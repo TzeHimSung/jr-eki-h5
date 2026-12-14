@@ -11,16 +11,16 @@ const guide = makeGuide(osaka)
 test('All named public spaces connect to the station on foot', () => {
   const back = guide(start)
   for (const p of places) {
-    assert.equal(walkY(p.x, p.y, p.z), p.y, p.name)
+    assert.equal(walkY(p.x, p.y, p.z), p.y, p.id)
     const path = back(p)
-    assert.ok(path.length, p.name)
+    assert.ok(path.length, p.id)
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1],
         b = path[i]
       for (let j = 1; j <= 10; j++) {
         const u = j / 10
         const h = walkY(a.x + (b.x - a.x) * u, a.y, a.z + (b.z - a.z) * u)
-        assert.ok(h !== undefined && Math.abs(h - (a.y + (b.y - a.y) * u)) < 0.001, p.name)
+        assert.ok(h !== undefined && Math.abs(h - (a.y + (b.y - a.y) * u)) < 0.001, p.id)
       }
     }
   }
@@ -55,7 +55,7 @@ test('The navigation paths can be followed with the real player collider', async
   const c = await controller({ root: new Group(), animate() {} }, new PerspectiveCamera())
   for (const target of places) {
     const path = guide(target)(start)
-    assert.ok(path.length, target.name)
+    assert.ok(path.length, target.id)
     c.warp(start.x, start.y, start.z)
     for (let i = 1; i < path.length; i++) {
       const a = path[i - 1],
@@ -63,7 +63,7 @@ test('The navigation paths can be followed with the real player collider', async
       for (let j = 0; j < 10; j++) c.step((b.x - a.x) / 10, (b.z - a.z) / 10)
       assert.ok(
         c.p.distanceTo(b) < 0.02,
-        JSON.stringify({ target: target.name, i, a, b, stopped: c.p.toArray() }),
+        JSON.stringify({ target: target.id, i, a, b, stopped: c.p.toArray() }),
       )
     }
   }
@@ -77,7 +77,7 @@ test('The 2F spawn faces the station entrance with Grand Front behind both hero 
   assert.equal(osaka.floorNames[osaka.floorIndex(c.p.y)], '2F')
   assert.equal(osaka.zone(c.p).jp, 'アトリウム広場')
   const entrance = ramps.find((r) => r.y === 6 && r.to === -52)
-  const mall = places.find((p) => p.name === 'Grand Front 南馆')
+  const mall = places.find((p) => p.id === 'grandFrontSouth')
   const towardEntry = new Vector3(entrance.x, entrance.y, entrance.from).sub(c.p).normalize()
   const towardMall = new Vector3().copy(mall).sub(c.p).normalize()
   for (const obj of [hero.root, camera]) {
@@ -103,12 +103,12 @@ test('Walking straight enters the station and turning around reaches Grand Front
   c.turn(Math.PI / 0.0028, 0)
   walkForward()
   assert.equal(c.p.y, 6)
-  assert.equal(osaka.zone(c.p).name, 'Grand Front 南馆')
+  assert.equal(osaka.zone(c.p).id, 'grandFrontSouth')
 })
 
 test('Navigation never teleports from the plaza to a different floor', () => {
-  const route = guide(places.find((p) => p.name === 'DIAMOR 大阪'))(start)
+  const route = guide(places.find((p) => p.id === 'diamor'))(start)
   assert.deepEqual([...new Set(route.map((v) => v.y).filter((y) => y % 6 === 0))], [6, 0, -6])
-  const upstairs = guide(places.find((p) => p.jp === '時空の広場'))(start)
+  const upstairs = guide(places.find((p) => p.id === 'tokiPlaza'))(start)
   assert.deepEqual([...new Set(upstairs.map((v) => v.y).filter((y) => y % 6 === 0))], [6, 12, 18])
 })

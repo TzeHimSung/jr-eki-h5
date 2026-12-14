@@ -62,10 +62,40 @@
   gap: 0.62em;
   margin-bottom: clamp(20px, 2.65vh, 44px);
 }
-#menu h2 span {
+#choose-alt {
   font-size: 0.74em;
   color: #b6c6d7;
   font-weight: 450;
+}
+.language-switch {
+  position: absolute;
+  top: clamp(18px, 3.7vh, 52px);
+  right: 4vw;
+  display: flex;
+  padding: 4px;
+  gap: 3px;
+  border-radius: 10px;
+  background: rgba(9, 24, 43, 0.94);
+  box-shadow: 0 2px 12px #06102030;
+}
+.language-switch button {
+  font-size: clamp(14px, 0.9vw, 19px);
+  font-weight: 600;
+  padding: 0.48em 1em;
+  line-height: 1.4;
+  background: transparent;
+  border-radius: 7px;
+}
+.language-switch button:hover {
+  background: #2b4055;
+}
+.language-switch button[aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--yellow);
+}
+.language-switch button:focus-visible {
+  outline-color: white;
+  outline-offset: 2px;
 }
 #station-list {
   display: grid;
@@ -171,6 +201,7 @@ button:disabled .station-text span {
 .unavailable {
   font-size: clamp(14px, 0.95vw, 21px);
   color: #aabbcb;
+  white-space: nowrap;
 }
 .unavailable svg {
   width: 1.1em;
@@ -195,7 +226,7 @@ button:disabled .station-text span {
   height: 1.75em;
   background: #28394f;
 }
-.menu-keys kbd + kbd {
+.menu-keys kbd:last-of-type {
   margin-left: 0.9em;
 }
 .location-note {
@@ -207,7 +238,7 @@ button:disabled .station-text span {
   width: 1.3em;
   height: 1.3em;
 }
-.location-note span {
+.location-note span:last-child {
   color: var(--yellow);
 }
 #loader {
@@ -243,6 +274,16 @@ button:disabled .station-text span {
   }
   #title {
     font-size: 42px;
+  }
+  .choices:lang(en) {
+    width: 410px;
+  }
+}
+@media (max-width: 360px) {
+  .unavailable:lang(en) {
+    white-space: normal;
+    width: 66px;
+    flex-shrink: 0;
   }
 }
 @media (max-width: 760px) {
@@ -290,5 +331,23 @@ button:disabled .station-text span {
   }
   .station-text span {
     font-size: 14px;
+  }
+}
+@media (max-width: 640px) {
+  .choices {
+    margin-top: 82px;
+  }
+  .language-switch {
+    right: var(--gutter);
+  }
+  #title:lang(en) {
+    font-size: min(8.5vw, 40px);
+  }
+  .station-text strong:lang(en) {
+    font-size: clamp(16px, 4.4vw, 22px);
+  }
+  .unavailable:lang(en) {
+    gap: 4px;
+    font-size: 12px;
   }
 }

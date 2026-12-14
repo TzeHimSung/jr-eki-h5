@@ -1,8 +1,16 @@
+import type { Localized } from '../i18n/index.ts'
+
 export type Pos = { x: number; y: number; z: number }
 export type Spawn = Pos & { yaw: number }
 export type Rect = { x0: number; z0: number; x1: number; z1: number; y: number }
 export type Area = Rect & { style: string }
-export type Place = Pos & { name: string; jp: string; info: string; kind: string }
+export type Place = Pos & {
+  id: string
+  name: Localized
+  jp: string
+  info: Localized
+  kind: 'mall' | 'rail' | 'view'
+}
 export type Ramp = { x: number; from: number; to: number; y: number; w: number }
 export type Lane = [y: number, x: number, z: number, endX: number, endZ: number, count: number]
 
@@ -17,7 +25,7 @@ export interface WalkMap {
   fixtures: Rect[]
   ramps: Ramp[]
   lanes: Lane[]
-  mapLabels: [string, number, number][]
+  mapLabels: [Localized, number, number][]
   miniLabels: string[]
   floorIndex(y: number): number
   zone(p: Pos): Place

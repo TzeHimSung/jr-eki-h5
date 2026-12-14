@@ -1,6 +1,7 @@
 import './menu.css'
 import { stations, type StationEntry } from '../stations/registry.ts'
 import { element as el } from '../core/icons.ts'
+import { dictionaries, getLocale, onLocaleChange, setLocale, t, translate, type MessageKey } from '../i18n/index.ts'
 
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
 const lock =
@@ -12,40 +13,64 @@ export function stationMenu(select: (station: StationEntry) => void) {
   const loader = el('loader')
   const error = el('load-error')
   const progress = loader.querySelector('progress')!
-  for (const station of stations) {
+  const status = loader.querySelector('p')!
+  const languages = root.querySelectorAll<HTMLButtonElement>('.language-switch button')
+  for (const button of languages) button.onclick = () => setLocale(button.lang)
+  const buttons = stations.map((station) => {
     const button = document.createElement('button')
     button.type = 'button'
     button.dataset.station = station.id
     button.disabled = !station.enabled
-    button.innerHTML = `
-      <span class="station-text"><strong>${station.name}</strong><span lang="en">${station.english}</span></span>
-      ${station.enabled ? '<span class="enter-icon">' + arrow + '</span>' : '<span class="unavailable">' + lock + '开发中</span>'}`
+    const badge = station.enabled
+      ? `<span class="enter-icon">${arrow}</span>`
+      : `<span class="unavailable">${lock}<span data-i18n="comingSoon"></span></span>`
+    button.innerHTML = `<span class="station-text"><strong></strong><span></span></span>${badge}`
     if (station.enabled) button.onclick = () => select(station)
     list.append(button)
-  }
-  function report(value: number, message: string) {
+    return button
+  })
+  let loading: StationEntry | undefined
+  function report(value: number, message: MessageKey) {
     progress.value = value
-    loader.querySelector('p')!.textContent = message
+    status.dataset.i18n = message
+    status.textContent = t(message)
   }
+  onLocaleChange(() => {
+    translate(root)
+    const lang = getLocale()
+    const other = lang === 'zh-CN' ? 'en' : 'zh-CN'
+    for (const button of languages) button.setAttribute('aria-pressed', String(button.lang === lang))
+    el('choose-alt').lang = other
+    el('choose-alt').textContent = dictionaries[other].selectStation
+    buttons.forEach((button, i) => {
+      const alt = button.querySelector<HTMLElement>('.station-text span')!
+      button.querySelector('strong')!.textContent = stations[i].name[lang]
+      alt.lang = other
+      alt.textContent = stations[i].name[other]
+    })
+    if (loading) loader.querySelector('h2')!.textContent = loading.name[lang]
+  })
   return {
     report,
     loading(station: StationEntry) {
       el('choose').hidden = true
       root.classList.add('loading')
       loader.hidden = false
-      loader.querySelector('h2')!.textContent = station.name
-      report(0.08, '正在加载车站…')
+      loading = station
+      loader.querySelector('h2')!.textContent = station.name[getLocale()]
+      report(0.08, 'loadStation')
     },
     hide() {
+      loading = undefined
       root.hidden = true
     },
     restore(failed: boolean) {
+      loading = undefined
       root.hidden = false
       root.classList.remove('loading')
       loader.hidden = true
       el('choose').hidden = false
       error.hidden = !failed
-      error.textContent = failed ? '加载失败，请检查网络和浏览器的 WebGL2 支持后重试。' : ''
       list.querySelector<HTMLButtonElement>('button:enabled')?.focus()
     },
   }

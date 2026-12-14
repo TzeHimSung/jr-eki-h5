@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { Visit } from '../stations/registry.ts'
 import type { WalkMap, Pos, Place, Spawn } from './world.ts'
+import { getLocale, onLocaleChange, setLocale, t, translate, type Localized } from '../i18n/index.ts'
 import { resetArt } from './art.ts'
 import { peopleLoader, crowds } from './people.ts'
 import { element as el, icons, icon } from './icons.ts'
@@ -13,10 +14,10 @@ import markup from './game.html?raw'
 interface StationScene {
   world: WalkMap
   japanese: string
-  mapTitle: string
-  area: string
-  home: string
-  shortcut?: { name: string; position: Spawn }
+  mapTitle: Localized
+  area: Localized
+  home: Localized
+  shortcut?: { name: Localized; position: Spawn }
   announcement: string
   build(scene: T.Scene): Promise<(time: number, p: Pos, quality: number) => void>
 }
@@ -28,12 +29,6 @@ export async function startGame(visit: Visit, station: StationScene) {
   host.innerHTML = markup
   icons()
   el('station-jp').textContent = station.japanese
-  el('station-en').textContent = visit.station.english
-  el('atlas-label').textContent = el('mini-label').textContent = station.mapTitle
-  el('atlas-area').textContent = station.area
-  el('home').textContent = '回到' + station.home
-  el('place').textContent = zone(start).jp
-  el('level').textContent = floorNames[floorIndex(start.y)]
   let toast = 0,
     animation = 0
   function notify(text: string) {
@@ -42,7 +37,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     clearTimeout(toast)
     toast = window.setTimeout(() => (el('hint').hidden = true), 2600)
   }
-  report(0.22, '正在准备车站与街区…')
+  report(0.22, 'prepareDistrict')
   const debugEnabled = import.meta.env.DEV || window.location.search.includes('test=1')
   const canvas = el<HTMLCanvasElement>('street')
   const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
@@ -96,9 +91,9 @@ export async function startGame(visit: Visit, station: StationScene) {
     model('pedestrian'),
     station.build(scene),
   ])
-  report(0.51, '正在载入人物与地图…')
+  report(0.51, 'loadPeople')
   const [{ controller }, traveller, office, pedestrian, animate] = await resources
-  report(0.78, '正在准备漫游…')
+  report(0.78, 'prepareWalk')
   await new Promise(requestAnimationFrame)
   const hero = traveller(true)
   scene.add(hero.root)
@@ -111,6 +106,25 @@ export async function startGame(visit: Visit, station: StationScene) {
       details.push({ mesh: obj, radius: obj.userData.drawDistance })
   })
   const p = c.p
+  const language = el<HTMLSelectElement>('language')
+  language.onchange = () => setLocale(language.value)
+  function updateLocation() {
+    const place = zone(p)
+    el('place').textContent = place.name[getLocale()]
+    el('place').title = place.jp
+    el('level').textContent = floorNames[floorIndex(p.y)]
+  }
+  onLocaleChange(() => {
+    const lang = getLocale()
+    translate(host)
+    language.value = lang
+    el('station-local').textContent = visit.station.name[lang]
+    el('atlas-label').textContent = el('mini-label').textContent = station.mapTitle[lang]
+    el('atlas-area').textContent = station.area[lang]
+    el('home').textContent = t('returnTo', { place: station.home[lang] })
+    if (station.shortcut) el('shortcut').textContent = t('returnTo', { place: station.shortcut.name[lang] })
+    updateLocation()
+  }, signal)
   const qualitySelect = el<HTMLSelectElement>('quality')
   qualitySelect.onchange = () => setQuality(qualitySelect.selectedIndex)
   el<HTMLInputElement>('sens').oninput = (e) => (sensitivity = Number((e.target as HTMLInputElement).value))
@@ -155,9 +169,9 @@ export async function startGame(visit: Visit, station: StationScene) {
   function showPlaceInfo() {
     const a = zone(p),
       info = el('info')
-    info.querySelector('h2')!.textContent = a.name
+    info.querySelector('h2')!.textContent = a.name[getLocale()]
     info.querySelector('small')!.textContent = a.jp + '   ·   ' + floorNames[floorIndex(a.y)]
-    info.querySelector('p')!.textContent = a.info
+    info.querySelector('p')!.textContent = a.info[getLocale()]
     el('infoMap').onclick = () => openMap(a)
     show('info')
   }
@@ -172,10 +186,9 @@ export async function startGame(visit: Visit, station: StationScene) {
   }
   el('home').onclick = () => returnTo(start)
   if (station.shortcut) {
-    const { name, position } = station.shortcut
+    const { position } = station.shortcut
     const shortcut = el('shortcut')
     shortcut.hidden = false
-    shortcut.textContent = '回到' + name
     shortcut.onclick = () => returnTo(position)
   }
   el('full').onclick = async () => {
@@ -183,18 +196,23 @@ export async function startGame(visit: Visit, station: StationScene) {
       if (document.fullscreenElement) await document.exitFullscreen()
       else await document.documentElement.requestFullscreen()
     } catch {
-      notify('此窗口无法全屏')
+      notify(t('fullscreenError'))
     }
   }
   el('sound').onclick = () => {
     const on = sound.toggle()
-    el('sound').innerHTML = icon(on ? 'audio' : 'mute')
-    el('sound').title = on ? '关闭环境声' : '开启环境声'
+    const button = el('sound')
+    const title = on ? 'soundOff' : 'soundOn'
+    button.innerHTML = icon(on ? 'audio' : 'mute')
+    button.setAttribute('aria-pressed', String(on))
+    button.dataset.i18nTitle = title
+    button.title = t(title)
   }
   document.addEventListener(
     'keydown',
     (e) => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (mode === 'settings' && e.code === 'Tab') return
       if (e.code === 'Tab' || (e.code === 'KeyM' && !(e.target instanceof HTMLInputElement))) {
         e.preventDefault()
         if (e.repeat) return
@@ -266,7 +284,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     renderer.render(scene, cam)
   }
   render(0)
-  report(1, '准备完成')
+  report(1, 'ready')
   let last = performance.now(),
     frames = 0,
     measure = last,
@@ -301,8 +319,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     frames++
     if (now - ui > 110 || ui === 0) {
       ui = now
-      el('place').textContent = zone(p).jp
-      el('level').textContent = floorNames[floorIndex(p.y)]
+      updateLocation()
       map.tick()
       drawTrail(map.path, showHUD)
     }

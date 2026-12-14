@@ -2,6 +2,10 @@
 
 每次启动或刷新页面都会先显示车站选择菜单。点击「大阪站」进入梅田，也可以按 `Tab` 选中大阪站，再按 `Enter` 进入。新宿站和东京站标为「开发中」，暂时不可进入。
 
+首次打开默认使用简体中文。点击选站页右上角的「中文」或「English」即可切换语言，选站菜单会将所选语言显示在上方。漫游中按 `Esc`，也可以点击右上角的设置按钮，在「语言 / Language」中切换。切换时会保留当前位置、镜头、导航路线和漫游设置。
+
+同一浏览器在同一站点会记住上次选择。浏览器禁用本地存储时，语言选择仅在当前页面生效。地图可以用中文、英文或日文地名搜索，英文不区分大小写。地点详情和地图选中面板保留日文原名，场景中的招牌与广播维持原样。
+
 ![车站选择菜单](docs/menu.jpg)
 
 ## 大阪站
@@ -56,10 +60,11 @@ npm run dev
 ## 维护与验证
 
 - `src/main.ts` 控制启动、加载与返回。选站前只加载菜单和大阪站实机背景图。
-- `src/stations/registry.ts` 按显示顺序注册车站。未开放站只需填写标识、中英文名称及 `enabled: false`。开放时添加独立的车站目录，把该项改为 `enabled: true` 并提供动态导入入口。
+- `src/i18n/` 管理中英文词典和语言偏好（`localStorage` 键为 `jr-eki.locale`）。界面文案用 `t()` 或 HTML 的 `data-i18n` 标记。场景内的语言更新通过 `onLocaleChange` 订阅，传入 `visit.signal` 后会在离开车站时自动解绑。
+- `src/stations/registry.ts` 按显示顺序注册车站。未开放站只需填写标识、含 `zh-CN` 和 `en` 的 `name` 及 `enabled: false`。开放时添加独立的车站目录，把该项改为 `enabled: true` 并提供动态导入入口。
 - `src/core/` 负责渲染、人物、碰撞、地图、寻路、输入和音效。车站模块通过 `enter(visit)` 启动场景，使用 `visit.signal` 清理专属资源。
-- `src/stations/osaka/` 包含大阪站建筑、街区、楼层、导视和人流配置。`world.ts` 定义步行区域、障碍物、换层通道与目的地。寻路、小地图和角色移动共享这些数据。
-- `npm test` 验证目的地连通性、所有换层点、Rapier 角色碰撞、北广场开场朝向及前往车站和 Grand Front 的路线。
+- `src/stations/osaka/` 包含大阪站建筑、街区、楼层、导视和人流配置。`world.ts` 定义步行区域、障碍物、换层通道与目的地。寻路、小地图和角色移动共享这些数据。`places.ts` 按地点 ID 提供中英文名称、说明和日文原名，随车站按需加载。
+- `npm test` 验证词典及地点翻译完整性、语言切换、目的地连通性、所有换层点、Rapier 角色碰撞、北广场开场朝向及前往车站和 Grand Front 的路线。
 - `npm run build` 后运行 `npm run check`。需要本机安装 Chrome 和 Edge，可用环境变量 `BROWSERS=chrome` 选择单个浏览器。测试使用空白浏览器配置，检查选站、按需加载、地图、鼠标锁定及连续五次进出场景的资源释放。截图放在 `.cache/screens/`。帧率测试按场景短时移动镜头，输出窗口和渲染缓冲区大小。
 - `tools/city.py` 从 PLATEAU 的 CityGML 压缩包按需提取局部轮廓，生成 `public/osaka.json`。需要 Python 3.11 和 requests。
 - 可选角色再生成流程使用 Python 3.11、bpy 4.5.8、NumPy 1.26 和 requests。在项目根目录执行 `python tools/people.py`，然后执行 `node tools/pack.mjs`。脚本会下载 MakeHuman 的 CC0 网格和系统资源，用 Blender 贴合服装，再打包 Meshopt 几何及 KTX2 贴图。常规开发直接使用仓库中的 GLB。

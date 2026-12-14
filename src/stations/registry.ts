@@ -1,7 +1,8 @@
+import type { Localized, MessageKey } from '../i18n/index.ts'
+
 export interface Station {
   id: string
-  name: string
-  english: string
+  name: Localized
 }
 
 export type StationEntry = Station &
@@ -14,7 +15,7 @@ export interface Visit {
   station: Station
   host: HTMLElement
   signal: AbortSignal
-  report: (progress: number, message: string) => void
+  report: (progress: number, message: MessageKey) => void
   leave: () => void
 }
 
@@ -22,11 +23,10 @@ export interface Visit {
 export const stations: readonly StationEntry[] = [
   {
     id: 'osaka',
-    name: '大阪站',
-    english: 'Osaka Station',
+    name: { 'zh-CN': '大阪站', en: 'Osaka Station' },
     enabled: true,
     load: () => import('./osaka/index.ts'),
   },
-  { id: 'shinjuku', name: '新宿站', english: 'Shinjuku Station', enabled: false },
-  { id: 'tokyo', name: '东京站', english: 'Tokyo Station', enabled: false },
+  { id: 'shinjuku', name: { 'zh-CN': '新宿站', en: 'Shinjuku Station' }, enabled: false },
+  { id: 'tokyo', name: { 'zh-CN': '东京站', en: 'Tokyo Station' }, enabled: false },
 ]

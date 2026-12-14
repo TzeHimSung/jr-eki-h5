@@ -5,6 +5,75 @@ import { mkdirSync } from 'node:fs'
 import { preview } from 'vite'
 import { selectionTests, testRecovery } from './selection.mjs'
 
+async function checkWalkLanguage(page, shot) {
+  await page.click('#sound')
+  await page.click('#gear')
+  await page.selectOption('#quality', '0')
+  await page.locator('#sens').press('ArrowRight')
+  await page.check('#stats')
+  const state = () =>
+    page.evaluate(() => ({
+      pos: walk.c.p.toArray(),
+      yaw: walk.c.yaw,
+      mode: walk.mode,
+      quality: document.querySelector('#quality').value,
+      sensitivity: document.querySelector('#sens').value,
+      fps: document.querySelector('#stats').checked,
+      sound: document.querySelector('#sound').getAttribute('aria-pressed'),
+      contexts: visitStats.created,
+    }))
+  const before = await state()
+  await page.selectOption('#language', 'en')
+  assert.deepEqual(await state(), before)
+  assert.equal(await page.title(), 'Osaka Station · JR Station Walk')
+  assert.equal(await page.textContent('#settings h2'), 'Walk Settings')
+  assert.equal(await page.getAttribute('#sound', 'title'), 'Turn off ambient sound')
+  assert.equal(await page.getAttribute('#gear', 'aria-label'), 'Settings')
+  assert.equal(await page.textContent('#place'), 'Central North Gate · Atrium Plaza')
+  await shot('settings-en')
+  await page.click('#resume')
+  assert.match(await page.textContent('#direction'), /Grand Front North Building/)
+  await page.keyboard.press('Tab')
+  assert.equal(await page.textContent('#atlas-label'), 'Umeda Map')
+  assert.equal(await page.textContent('#navigate'), 'Cancel Navigation')
+  assert.equal(await page.textContent('#selection h2'), 'Grand Front North Building')
+  assert.match(await page.textContent('#selection small'), /グランフロント大阪 北館/)
+  assert.equal(await page.locator('#destinations button').count(), 24)
+  assert.doesNotMatch(await page.textContent('#destinations'), /\p{Script=Han}/u)
+  await shot('map-en')
+  await page.setViewportSize({ width: 1024, height: 640 })
+  const selection = await page.locator('#selection').boundingBox()
+  const legend = await page.locator('#key').boundingBox()
+  assert.ok(selection.y + selection.height < legend.y)
+  const fitsOneLine = await page.locator('#selection h2').evaluate((h) => {
+    return h.offsetHeight <= Math.ceil(parseFloat(getComputedStyle(h).lineHeight))
+  })
+  assert.ok(fitsOneLine)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  for (const query of ['北馆', 'Grand Front NORTH', 'グランフロント大阪 北館']) {
+    await page.fill('#search', query)
+    assert.equal(await page.locator('#destinations button:visible').count(), 1)
+    assert.ok(await page.isVisible('[data-place=grandFrontNorth]'))
+  }
+  await page.keyboard.press('Tab')
+  await page.keyboard.press('e')
+  assert.equal(await page.textContent('#info h2'), 'Central North Gate · Atrium Plaza')
+  assert.match(await page.textContent('#info small'), /アトリウム広場/)
+  assert.match(await page.textContent('#info p'), /Osaka Station/)
+  await page.click('#dismiss')
+  await page.click('#gear')
+  await page.selectOption('#language', 'zh-CN')
+  assert.deepEqual(await state(), before)
+  assert.equal(await page.title(), '大阪站 · JR 车站漫游')
+  assert.equal(await page.getAttribute('#sound', 'title'), '关闭环境声')
+  await page.uncheck('#stats')
+  await page.locator('#sens').press('ArrowLeft')
+  await page.selectOption('#quality', '1')
+  await page.click('#resume')
+  await page.click('#sound')
+  assert.match(await page.textContent('#direction'), /Grand Front 北馆/)
+}
+
 const app = await preview({ preview: { port: 0, host: '127.0.0.1', open: false } })
 const base = app.resolvedUrls.local[0]
 const dir = '.cache/screens'
@@ -13,7 +82,7 @@ try {
   for (const channel of (process.env.BROWSERS || 'chrome,msedge').split(',')) {
     const browser = await chromium.launch({ channel, headless: true })
     try {
-      const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
+      const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1920, height: 1080 } })
       page.setDefaultTimeout(7500)
       const errors = []
       page.on('pageerror', (e) => errors.push(e.message))
@@ -85,6 +154,7 @@ try {
       await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('北馆'))
       await page.waitForTimeout(180)
       await shot('navigation')
+      await checkWalkLanguage(page, shot)
       await key('Tab')
       await page.click('#centre')
       await key('Escape')

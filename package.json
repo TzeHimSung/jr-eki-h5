@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Osaka Station — an interactive 3D walk through Umeda",
   "scripts": {
-    "test": "node --experimental-strip-types --test tests/walk.test.mjs",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

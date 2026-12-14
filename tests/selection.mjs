@@ -67,6 +67,7 @@ export async function selectionTests(page, shot) {
   let baseline
   async function menu() {
     const buttons = page.locator('#station-list button')
+    assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     assert.equal(await page.title(), 'JR 车站漫游')
     assert.deepEqual(await buttons.locator('strong').allTextContents(), ['大阪站', '新宿站', '东京站'])
     assert.deepEqual(await buttons.locator('[lang=en]').allTextContents(), [
@@ -76,6 +77,21 @@ export async function selectionTests(page, shot) {
     ])
     assert.deepEqual(await buttons.evaluateAll((bs) => bs.map((b) => b.disabled)), [false, true, true])
     assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['开发中', '开发中'])
+    await page.click('.language-switch [lang=en]')
+    assert.equal(await page.title(), 'JR Station Walk')
+    assert.equal(await page.locator('.language-switch [lang=en]').getAttribute('aria-pressed'), 'true')
+    assert.deepEqual(await buttons.locator('strong').allTextContents(), [
+      'Osaka Station',
+      'Shinjuku Station',
+      'Tokyo Station',
+    ])
+    assert.deepEqual(await buttons.locator('[lang=zh-CN]').allTextContents(), ['大阪站', '新宿站', '东京站'])
+    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['Coming Soon', 'Coming Soon'])
+    await page.reload()
+    assert.equal(await page.locator('html').getAttribute('lang'), 'en')
+    assert.equal(await page.title(), 'JR Station Walk')
+    await shot('menu-en')
+    await page.click('.language-switch [lang=zh-CN]')
     for (const button of [buttons.nth(1), buttons.nth(2)]) {
       const box = await button.boundingBox()
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
@@ -128,7 +144,8 @@ export async function selectionTests(page, shot) {
         assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [0, 6, -79])
         assert.equal(await page.evaluate(() => walk.c.yaw), Math.PI)
         assert.equal(await page.locator('#level').textContent(), '2F')
-        assert.equal(await page.locator('#place').textContent(), 'アトリウム広場')
+        assert.equal(await page.locator('#place').textContent(), '中央北口 · 中庭广场')
+        assert.equal(await page.locator('#place').getAttribute('title'), 'アトリウム広場')
         await page.keyboard.press('Tab')
         assert.ok(await page.isVisible('#map'))
         assert.equal(await page.locator('#destinations button').count(), 24)
@@ -141,8 +158,10 @@ export async function selectionTests(page, shot) {
       await page.keyboard.press('Escape')
       assert.ok(await page.isVisible('#home'))
       if (i === 1) await shot('settings')
+      if (i === 5) await page.selectOption('#language', 'en')
       await page.click('#stations')
       assert.ok(await page.isVisible('#menu'))
+      assert.equal(await page.title(), i === 5 ? 'JR Station Walk' : 'JR 车站漫游')
       await page.waitForFunction(
         () => visitStats.created === visitStats.lost && visitStats.sounds.every((a) => a.state === 'closed'),
       )
@@ -181,19 +200,58 @@ export async function testRecovery(browser, base) {
   try {
     const uncaught = []
     page.on('pageerror', (error) => uncaught.push(error.message))
-    await page.route('**/osaka.json', (route) => route.abort(), { times: 1 })
+    // Hold the first city request so a language change during loading is deterministic.
+    const city = Promise.withResolvers()
+    await page.route('**/osaka.json', (route) => city.promise.then(() => route.abort()), { times: 1 })
     await page.goto(base + '?test=1')
+    await page.evaluate(() => localStorage.setItem('jr-eki.locale', 'invalid'))
+    await page.reload()
+    assert.equal(await page.title(), 'JR 车站漫游')
     await page.click('[data-station=osaka]')
+    await page.waitForSelector('#loader [data-i18n=loadPeople]')
+    const progress = await page.getAttribute('#loader progress', 'value')
+    await page.click('.language-switch [lang=en]')
+    assert.equal(await page.textContent('#loader h2'), 'Osaka Station')
+    assert.equal(await page.textContent('#loader p'), 'Loading characters and map…')
+    assert.equal(await page.getAttribute('#loader progress', 'aria-label'), 'Station loading progress')
+    assert.equal(await page.getAttribute('#loader progress', 'value'), progress)
+    city.resolve()
     await page.waitForSelector('#load-error')
+    assert.match(await page.textContent('#load-error'), /Unable to load/)
+    await page.click('.language-switch [lang=zh-CN]')
+    assert.match(await page.textContent('#load-error'), /加载失败/)
+    await page.click('.language-switch [lang=en]')
     assert.equal(await page.locator('#game canvas').count(), 0)
     await page.click('[data-station=osaka]')
     await page.waitForFunction(() => !!window.walk)
+    assert.equal(await page.title(), 'Osaka Station · JR Station Walk')
     await page.keyboard.press('Tab')
     assert.ok(await page.isVisible('#map'))
+    await page.click('[data-place=tokiPlaza]')
+    assert.equal(await page.textContent('#navigate'), 'Start Navigation')
+    await page.click('#navigate')
+    await page.waitForFunction(() => document.querySelector('#hint').textContent.startsWith('Heading to'))
+    await page.evaluate(() => walk.c.warp(0, 18, 8, 0))
+    await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('arrived'))
+    assert.equal(await page.textContent('#hint'), 'You’ve arrived at Time and Space Plaza')
     await page.reload()
     await page.waitForSelector('#station-list')
     assert.equal(await page.evaluate(() => !!window.walk), false)
     assert.ok(await page.isVisible('#menu'))
+    assert.equal(await page.title(), 'JR Station Walk')
+    await page.addInitScript(() => {
+      Object.defineProperty(window, 'localStorage', {
+        get() {
+          throw new DOMException('Storage denied', 'SecurityError')
+        },
+      })
+    })
+    await page.reload()
+    assert.equal(await page.title(), 'JR 车站漫游')
+    await page.click('.language-switch [lang=en]')
+    assert.equal(await page.title(), 'JR Station Walk')
+    await page.reload()
+    assert.equal(await page.title(), 'JR 车站漫游')
     assert.deepEqual(uncaught, [])
     console.log('Failed city load, retry and refresh PASS')
   } finally {

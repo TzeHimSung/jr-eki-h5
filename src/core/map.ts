@@ -1,10 +1,10 @@
 import type { Pos, Place, WalkMap } from './world.ts'
+import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
-const names: Record<string, string> = { mall: '商场', rail: '车站', view: '广场' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
 export function maps(
   c: Controller,
@@ -21,6 +21,7 @@ export function maps(
     selected = el('selection'),
     list = el('destinations'),
     input = el<HTMLInputElement>('search')
+  const controls = [el('leave'), el('floors'), el('zoom')]
   let x = 0,
     z = 0,
     zoom = 3,
@@ -38,6 +39,7 @@ export function maps(
       h = canvas.clientHeight,
       dpr = Math.min(2, devicePixelRatio * 1.35)
     if (!w || !h) return
+    const lang = getLocale()
     if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
       canvas.width = Math.round(w * dpr)
       canvas.height = Math.round(h * dpr)
@@ -70,9 +72,9 @@ export function maps(
       ctx.textBaseline = 'middle'
       ctx.strokeStyle = '#17283a'
       ctx.lineWidth = 3.5
-      ctx.strokeText(word, cx, cy)
+      ctx.strokeText(word, cx, cy, w - 8)
       ctx.fillStyle = color
-      ctx.fillText(word, cx, cy)
+      ctx.fillText(word, cx, cy, w - 8)
     }
     // Street grid, rail lines and the rest of the station give context on upper floors.
     for (let i = -7; i <= 7; i++)
@@ -90,17 +92,56 @@ export function maps(
       if (!tiny || scale > 2) text(a.y === floor ? '↑' : '↓', cx, cy, 14)
     }
     if (!tiny) {
-      for (const [t, px, pz] of world.mapLabels) {
+      for (const [label, px, pz] of world.mapLabels) {
         ctx.font = '700 20px ' + font
         ctx.textAlign = 'center'
         ctx.fillStyle = '#a2c0e445'
-        ctx.fillText(t, X(px), Z(pz))
+        ctx.fillText(label[lang], X(px), Z(pz))
       }
       width = w
       height = h
     }
-    // Ghost landmarks from other levels orient the player in the stacked station.
-    const anchors: number[][] = []
+    // Reserve space for the map controls before placing longer translated labels.
+    const occupied: [number, number, number, number][] = []
+    const toolbar: [number, number, number][] = []
+    if (!tiny) {
+      const origin = canvas.getBoundingClientRect()
+      for (const node of controls) {
+        const box = node.getBoundingClientRect()
+        toolbar.push([box.left - origin.left, box.top - origin.top, box.bottom - origin.top])
+      }
+      for (const panel of [el('key'), selected]) {
+        if (panel.hidden) continue
+        const box = panel.getBoundingClientRect()
+        occupied.push([
+          box.left - origin.left,
+          box.top - origin.top,
+          box.right - origin.left,
+          box.bottom - origin.top,
+        ])
+      }
+    }
+    function label(word: string, cx: number, cy: number, offset: number, size: number, color: string) {
+      ctx.font = '600 ' + size + 'px ' + font
+      const width = Math.min(w - 8, ctx.measureText(word).width)
+      for (const row of [cy + offset, cy - offset]) {
+        if (row < 10 || row > h - 10) continue
+        let right = w
+        for (const [x, top, bottom] of toolbar)
+          if (row + 10 > top && row - 10 < bottom) right = Math.min(right, x)
+        const left = Math.min(Math.max(4, cx - width / 2), right - width - 4)
+        if (left < 0 || cx > left + width + 4) continue
+        const overlaps = occupied.some(
+          ([x, y, endX, endY]) => left < endX + 6 && left + width + 6 > x && row + 10 > y && row - 10 < endY,
+        )
+        if (overlaps) continue
+        text(word, left + width / 2, row, size, color)
+        occupied.push([left, row - 10, left + width, row + 10])
+        break
+      }
+    }
+    // Ghost landmarks from other levels take lower priority than this floor's labels.
+    const secondaryLabels: [string, number, number][] = []
     const secondary = places
       .filter((p) => p.y !== floor)
       .sort((a, b) => Math.abs(b.y - floor) - Math.abs(a.y - floor))
@@ -113,19 +154,8 @@ export function maps(
         continue
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
-      if (
-        (!tiny || world.miniLabels.includes(p.name)) &&
-        !anchors.some(([u, v]) => Math.abs(u - cx) < (tiny ? 54 : 110) && Math.abs(v - cy) < 26)
-      ) {
-        text(
-          tiny ? p.name : p.name + ' · ' + floorNames[floorIndex(p.y)],
-          cx,
-          cy + (tiny ? 10 : 16),
-          tiny ? 10 : 13,
-          '#cee1ef',
-        )
-        anchors.push([cx, cy])
-      }
+      if (!tiny || world.miniLabels.includes(p.id))
+        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + floorNames[floorIndex(p.y)]), cx, cy])
       ctx.globalAlpha = 1
     }
     if (route.length) {
@@ -153,7 +183,7 @@ export function maps(
       }
       ctx.stroke()
     }
-    const labels: number[][] = []
+    const primaryLabels: [Place, number, number, boolean][] = []
     for (const p of places) {
       if (p.y !== floor) continue
       const cx = X(p.x),
@@ -163,18 +193,18 @@ export function maps(
       if (highlight) ring(cx, cy, 14, '#ffc34c66')
       ring(cx, cy, tiny ? 5 : 9, '#102238')
       ring(cx, cy, tiny ? 3 : 6, highlight ? '#ffc34c' : colors[p.kind])
-      if (!tiny || highlight || p === zone(c.p)) {
-        const label = tiny ? p.jp : p.name,
-          size = tiny ? 11 : 14
-        ctx.font = '600 ' + size + 'px ' + font
-        const rw = ctx.measureText(label).width / 2
-        const cy2 = cy + (Math.abs(cy - Z(c.p.z)) < 24 && cy < Z(c.p.z) ? -1 : 1) * (tiny ? 15 : 20)
-        if (highlight || !labels.some(([a, b, r]) => Math.abs(cx - a) < rw + r + 6 && Math.abs(cy2 - b) < 21)) {
-          text(label, cx, cy2, size, highlight ? '#ffc34c' : '#fff')
-          labels.push([cx, cy2, rw])
-        }
-      }
+      if (highlight) primaryLabels.unshift([p, cx, cy, true])
+      else if (!tiny || p === zone(c.p)) primaryLabels.push([p, cx, cy, false])
     }
+    for (const [p, cx, cy, highlight] of primaryLabels) {
+      const above = Math.abs(cy - Z(c.p.z)) < 24 && cy < Z(c.p.z)
+      const offset = (above ? -1 : 1) * (tiny ? 15 : 20)
+      label(p.name[lang], cx, cy, offset, tiny ? 11 : 14, highlight ? '#ffc34c' : '#fff')
+    }
+    ctx.globalAlpha = tiny ? 0.85 : 0.77
+    for (const [word, cx, cy] of secondaryLabels)
+      label(word, cx, cy, tiny ? 10 : 16, tiny ? 10 : 13, '#cee1ef')
+    ctx.globalAlpha = 1
     if (floor === levels[floorIndex(c.p.y)]) {
       ctx.save()
       ctx.translate(X(c.p.x), Z(c.p.z))
@@ -207,42 +237,45 @@ export function maps(
   const paint = () => {
     if (!screen.hidden) draw(atlas)
   }
-  function choose(p?: Place) {
+  function updateSelection() {
+    selected.hidden = !choice
+    if (choice) {
+      selected.querySelector('h2')!.textContent = choice.name[getLocale()]
+      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp
+      el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
+    }
+    for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
+  }
+  function choose(p?: Place, focus = true) {
     choice = p
-    selected.hidden = !p
-    if (p) {
-      selected.querySelector('h2')!.textContent = p.name
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(p.y)] + ' · ' + p.jp
-      el('navigate').textContent = dest === p ? '取消导航' : '开始导航'
+    updateSelection()
+    if (p && focus) {
       x = p.x
       z = p.z
       y = p.y
       if (zoom < 2.5) zoom = 2.5
     }
-    Array.from(list.children).forEach((b, i) => b.classList.toggle('selected', places[i] === p))
     floors()
     paint()
   }
-  for (const p of places) {
+  const destinations = places.map((p) => {
     const b = document.createElement('button')
-    b.innerHTML =
-      '<b style="background:' +
-      colors[p.kind] +
-      '"></b>' +
-      p.name +
-      '<span>' +
-      floorNames[floorIndex(p.y)] +
-      '</span>'
+    const dot = document.createElement('b')
+    dot.style.background = colors[p.kind]
+    const name = document.createTextNode('')
+    const floor = document.createElement('span')
+    floor.textContent = floorNames[floorIndex(p.y)]
+    b.append(dot, name, floor)
+    b.dataset.place = p.id
     b.title = p.jp
     b.onclick = () => choose(p)
     list.append(b)
-  }
+    const terms = [p.name['zh-CN'], p.name.en, p.jp, dictionaries['zh-CN'][p.kind], dictionaries.en[p.kind]]
+    return { button: b, name, place: p, search: terms.join('\n').normalize('NFKC').toLowerCase() }
+  })
   input.oninput = () => {
-    const term = input.value.trim().toLowerCase()
-    Array.from(list.children).forEach((b, i) => {
-      const p = places[i]
-      ;(b as HTMLButtonElement).hidden = !(p.name + p.jp + names[p.kind]).toLowerCase().includes(term)
-    })
+    const term = input.value.trim().normalize('NFKC').toLowerCase()
+    for (const { button, search } of destinations) button.hidden = !search.includes(term)
   }
   function floors() {
     Array.from(el('floors').children).forEach((b, i) =>
@@ -258,11 +291,10 @@ export function maps(
     }
     el('floors').prepend(b)
   }
-  function centre() {
+  function resetView() {
     x = c.p.x
     z = c.p.z
     y = levels[floorIndex(c.p.y)]
-    choose()
   }
   function magnify(factor: number, dx = 0, dz = 0) {
     const old = zoom
@@ -271,7 +303,10 @@ export function maps(
     z += dz / old - dz / zoom
     paint()
   }
-  el('centre').onclick = centre
+  el('centre').onclick = () => {
+    resetView()
+    choose()
+  }
   el('plus').onclick = () => magnify(1.35)
   el('minus').onclick = () => magnify(1 / 1.35)
   el('leave').onclick = close
@@ -312,7 +347,7 @@ export function maps(
     if (choice === dest) {
       clear()
       close()
-      notify('已取消导航')
+      notify(t('canceled'))
       return
     }
     if (!choice) return
@@ -320,36 +355,40 @@ export function maps(
     navigate = guide(choice)
     route = navigate(c.p)
     close()
-    notify('正在前往 ' + dest.name + ' · Tab 查看路线')
+    notify(t('navigating', { place: dest.name[getLocale()] }))
+  }
+  function updateDirection() {
+    if (!dest || !route.length) return
+    const p = route[Math.min(6, route.length - 1)]
+    const delta = Math.atan2(p.x - c.p.x, c.p.z - p.z) - c.yaw
+    const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round((delta * 4) / Math.PI) + 8 * 100000) % 8]
+    const lift = p.y > c.p.y + 0.1 ? t('up') : p.y < c.p.y - 0.1 ? t('down') : ''
+    const detail = t('direction', {
+      place: dest.name[getLocale()],
+      floor: floorNames[floorIndex(dest.y)],
+      distance: route.length - 1,
+    })
+    el('direction').textContent = [arrow, lift, detail].filter(Boolean).join('  ')
+    el('direction').hidden = false
   }
   function tick() {
     if (dest && navigate) {
       route = navigate(c.p)
       if (c.p.distanceTo(dest) < 2.7) {
-        notify('已到达 ' + dest.name)
+        notify(t('arrived', { place: dest.name[getLocale()] }))
         clear()
-      } else if (route.length) {
-        const p = route[Math.min(6, route.length - 1)]
-        const delta = Math.atan2(p.x - c.p.x, c.p.z - p.z) - c.yaw
-        const a = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][(Math.round((delta * 4) / Math.PI) + 8 * 100000) % 8]
-        const lift = p.y > c.p.y + 0.1 ? '上楼' : p.y < c.p.y - 0.1 ? '下楼' : ''
-        el('direction').textContent =
-          a +
-          '  ' +
-          lift +
-          '  ' +
-          dest.name +
-          ' · ' +
-          floorNames[floorIndex(dest.y)] +
-          '   ' +
-          (route.length - 1) +
-          ' m'
-        el('direction').hidden = false
-      }
+      } else updateDirection()
     }
     draw(mini, true)
   }
   window.addEventListener('resize', paint, { signal })
+  onLocaleChange(() => {
+    for (const { name, place } of destinations) name.data = place.name[getLocale()]
+    updateSelection()
+    updateDirection()
+    paint()
+    draw(mini, true)
+  }, signal)
   return {
     tick,
     get path() {
@@ -359,15 +398,8 @@ export function maps(
       input.value = ''
       input.dispatchEvent(new Event('input'))
       zoom = Math.max(1.25, Math.min(3.4, atlas.clientHeight / 328))
-      centre()
-      choose(p)
-      if (!p && dest) {
-        choice = dest
-        selected.hidden = false
-        selected.querySelector('h2')!.textContent = dest.name
-        selected.querySelector('small')!.textContent = dest.jp
-        el('navigate').textContent = '取消导航'
-      }
+      resetView()
+      choose(p ?? dest, !!p)
     },
     clear,
   }

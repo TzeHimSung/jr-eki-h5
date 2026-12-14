@@ -1,35 +1,40 @@
-<canvas id="street" aria-label="第三人称漫游，WASD 移动，Tab 地图"></canvas>
+<canvas id="street" data-i18n-aria-label="walkLabel"></canvas>
 <div id="hud">
   <header class="panel location">
     <img src="./mark.svg" width="47" height="47" alt="" />
     <div>
-      <div class="station-name"><span id="station-jp"></span> <span id="station-en"></span></div>
+      <div class="station-name"><span id="station-local"></span> <span id="station-jp" lang="ja"></span></div>
       <strong id="place"></strong>
     </div>
     <span id="level"></span>
   </header>
   <div class="toolbar">
     <div class="panel time"><i data-icon="sunset"></i>18:18</div>
-    <button class="panel" id="sound" title="开启环境声" aria-label="切换环境声">
+    <button class="panel" id="sound" data-i18n-title="soundOn" data-i18n-aria-label="toggleSound" aria-pressed="false">
       <i data-icon="mute"></i>
     </button>
-    <button class="panel" id="full" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
-    <button class="panel" id="gear" title="设置 (Esc)" aria-label="设置">
+    <button class="panel" id="full" data-i18n-title="fullscreen" data-i18n-aria-label="fullscreen">
+      <i data-icon="full"></i>
+    </button>
+    <button class="panel" id="gear" data-i18n-title="settingsHint" data-i18n-aria-label="settings">
       <i data-icon="settings"></i>
     </button>
   </div>
-  <button id="mini" class="panel" title="打开地图 (Tab)" aria-label="打开地图">
+  <button id="mini" class="panel" data-i18n-title="mapHint" data-i18n-aria-label="openMap">
     <canvas id="radar"></canvas
     ><span><i data-icon="map"></i> <span id="mini-label"></span> <kbd>Tab</kbd></span>
   </button>
   <div id="help" class="panel controls">
-    <span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span
-    ><span><i data-icon="mouse"></i> 转动视角</span><span><kbd>E</kbd> 地点</span><span><kbd>H</kbd> 隐藏</span>
+    <span><kbd>WASD</kbd><span data-i18n="move"></span></span>
+    <span><kbd>Shift</kbd><span data-i18n="run"></span></span>
+    <span><i data-icon="mouse"></i><span data-i18n="look"></span></span>
+    <span><kbd>E</kbd><span data-i18n="place"></span></span>
+    <span><kbd>H</kbd><span data-i18n="hide"></span></span>
   </div>
   <div class="panel" id="direction" hidden></div>
 </div>
 <div id="hint" class="panel" hidden></div>
-<section id="map" aria-label="地图" hidden>
+<section id="map" data-i18n-aria-label="map" hidden>
   <canvas id="atlas"></canvas>
   <aside>
     <div class="maptitle">
@@ -39,58 +44,77 @@
         <small id="atlas-area"></small>
       </div>
     </div>
-    <label class="search"
-      ><i data-icon="search"></i><input placeholder="搜索车站、广场、商场" id="search" autocomplete="off"
-    /></label>
+    <label class="search">
+      <i data-icon="search"></i>
+      <input data-i18n-placeholder="search" data-i18n-aria-label="search" id="search" autocomplete="off" />
+    </label>
     <div id="destinations"></div>
-    <div class="maplegend">公共步行区域示意图 · 非实地测绘</div>
+    <div class="maplegend" data-i18n="mapNote"></div>
   </aside>
   <div id="mapcontrols">
-    <button id="leave" class="panel"><kbd>Tab</kbd> 返回漫游 <i data-icon="close"></i></button>
+    <button id="leave" class="panel">
+      <kbd>Tab</kbd><span data-i18n="backToWalk"></span><i data-icon="close"></i>
+    </button>
     <div id="floors" class="panel"></div>
     <div id="zoom" class="panel">
-      <button aria-label="放大" id="plus">+</button><button aria-label="缩小" id="minus">−</button
-      ><button aria-label="我的位置" id="centre"><i data-icon="locate"></i></button>
+      <button data-i18n-aria-label="zoomIn" id="plus">+</button>
+      <button data-i18n-aria-label="zoomOut" id="minus">−</button>
+      <button data-i18n-aria-label="center" id="centre"><i data-icon="locate"></i></button>
     </div>
   </div>
   <div id="key" class="panel">
-    <span><b></b>当前位置</span><span><b></b>车站</span><span><b></b>商场</span><span><b></b>广场</span
-    ><span>⇅ 换层</span>
+    <span><b></b><span data-i18n="currentLocation"></span></span>
+    <span><b></b><span data-i18n="rail"></span></span>
+    <span><b></b><span data-i18n="mall"></span></span>
+    <span><b></b><span data-i18n="view"></span></span>
+    <span>⇅ <span data-i18n="changeFloors"></span></span>
   </div>
   <div id="selection" class="panel" hidden>
     <div>
       <h2></h2>
-      <small></small>
+      <small lang="ja"></small>
     </div>
-    <button class="primary" id="navigate">开始导航</button>
+    <button class="primary" id="navigate"></button>
   </div>
 </section>
 <div id="cover" hidden>
   <section id="settings" class="dialog panel" hidden>
-    <h2>漫游设置</h2>
-    <a class="credits" href="./CREDITS.txt" target="_blank" rel="noopener">素材与许可</a>
-    <label
-      >画质<select id="quality">
-        <option value="0">流畅</option>
-        <option value="1" selected>高画质</option>
-        <option value="2">极致</option>
-      </select></label
-    >
-    <label>鼠标灵敏度<input id="sens" type="range" min="0.35" max="2" step=".05" value="1" /></label>
-    <label>显示帧率<input type="checkbox" id="stats" /></label>
-    <p>点击画面锁定鼠标，或按住左键拖动视角。滚轮调整镜头距离，Tab 或 M 查看地图。</p>
+    <h2 data-i18n="walkSettings"></h2>
+    <a class="credits" href="./CREDITS.txt" target="_blank" rel="noopener" data-i18n="credits"></a>
+    <label>
+      <span data-i18n="language"></span>
+      <select id="language">
+        <option value="zh-CN" lang="zh-CN">中文</option>
+        <option value="en" lang="en">English</option>
+      </select>
+    </label>
+    <label>
+      <span data-i18n="quality"></span>
+      <select id="quality">
+        <option value="0" data-i18n="performance"></option>
+        <option value="1" selected data-i18n="high"></option>
+        <option value="2" data-i18n="ultra"></option>
+      </select>
+    </label>
+    <label>
+      <span data-i18n="sensitivity"></span>
+      <input id="sens" type="range" min="0.35" max="2" step=".05" value="1" />
+    </label>
+    <label><span data-i18n="showFps"></span><input type="checkbox" id="stats" /></label>
+    <p data-i18n="instructions"></p>
     <div class="actions">
       <button id="home"></button><button id="shortcut" hidden></button>
     </div>
-    <button id="resume" class="primary">继续漫游</button>
-    <button id="stations">返回车站选择</button>
+    <button id="resume" class="primary" data-i18n="resume"></button>
+    <button id="stations" data-i18n="stations"></button>
   </section>
   <section id="info" class="dialog panel" hidden>
     <h2></h2>
-    <small></small>
+    <small lang="ja"></small>
     <p></p>
     <div class="actions">
-      <button id="infoMap">在地图上看</button><button id="dismiss" class="primary">继续漫游</button>
+      <button id="infoMap" data-i18n="viewOnMap"></button>
+      <button id="dismiss" class="primary" data-i18n="resume"></button>
     </div>
   </section>
 </div>
