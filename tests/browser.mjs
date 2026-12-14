@@ -8,7 +8,7 @@ import { selectionTests, testRecovery } from './selection.mjs'
 async function checkWalkLanguage(page, shot) {
   await page.click('#sound')
   await page.click('#gear')
-  await page.selectOption('#quality', '0')
+  assert.equal(await page.locator('#quality').count(), 0)
   await page.locator('#sens').press('ArrowRight')
   await page.check('#stats')
   const state = () =>
@@ -16,7 +16,7 @@ async function checkWalkLanguage(page, shot) {
       pos: walk.c.p.toArray(),
       yaw: walk.c.yaw,
       mode: walk.mode,
-      quality: document.querySelector('#quality').value,
+      run: walk.c.running,
       sensitivity: document.querySelector('#sens').value,
       fps: document.querySelector('#stats').checked,
       sound: document.querySelector('#sound').getAttribute('aria-pressed'),
@@ -25,6 +25,7 @@ async function checkWalkLanguage(page, shot) {
   const before = await state()
   await page.selectOption('#language', 'en')
   assert.deepEqual(await state(), before)
+  assert.equal(await page.textContent('#pace'), 'Run')
   assert.equal(await page.title(), 'Osaka Station · JR Station Walk')
   assert.equal(await page.textContent('#settings h2'), 'Walk Settings')
   assert.equal(await page.getAttribute('#sound', 'title'), 'Turn off ambient sound')
@@ -38,7 +39,7 @@ async function checkWalkLanguage(page, shot) {
   assert.equal(await page.textContent('#navigate'), 'Cancel Navigation')
   assert.equal(await page.textContent('#selection h2'), 'Grand Front North Building')
   assert.match(await page.textContent('#selection small'), /グランフロント大阪 北館/)
-  assert.equal(await page.locator('#destinations button').count(), 24)
+  assert.equal(await page.locator('#destinations button').count(), 50)
   assert.doesNotMatch(await page.textContent('#destinations'), /\p{Script=Han}/u)
   await shot('map-en')
   await page.setViewportSize({ width: 1024, height: 640 })
@@ -68,13 +69,12 @@ async function checkWalkLanguage(page, shot) {
   assert.equal(await page.getAttribute('#sound', 'title'), '关闭环境声')
   await page.uncheck('#stats')
   await page.locator('#sens').press('ArrowLeft')
-  await page.selectOption('#quality', '1')
   await page.click('#resume')
   await page.click('#sound')
   assert.match(await page.textContent('#direction'), /Grand Front 北馆/)
 }
 
-const app = await preview({ preview: { port: 0, host: '127.0.0.1', open: false } })
+const app = await preview({ preview: { port: 5190, host: '127.0.0.1', open: false } })
 const base = app.resolvedUrls.local[0]
 const dir = '.cache/screens'
 mkdirSync(dir, { recursive: true })
@@ -117,9 +117,23 @@ try {
           walk.gl.getParameter(walk.gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
         ),
       )
+      await page.waitForTimeout(1050)
       await shot('north-plaza')
+      assert.deepEqual(
+        await page.evaluate(() => [walk.gl.drawingBufferWidth, walk.gl.drawingBufferHeight]),
+        [3840, 2160],
+      )
+      assert.equal(await page.textContent('#pace'), '步行')
+      await page.keyboard.down('ShiftLeft')
+      await page.keyboard.down('ShiftLeft')
+      await page.keyboard.up('ShiftLeft')
+      assert.equal(await page.textContent('#pace'), '奔跑')
+      await page.evaluate(() => window.dispatchEvent(new Event('blur')))
+      assert.equal(await page.evaluate(() => walk.c.running), true)
+      await page.keyboard.press('ShiftRight')
+      assert.equal(await page.textContent('#pace'), '步行')
       const spawn = await state()
-      assert.deepEqual(spawn.pos, [0, 6, -79])
+      assert.deepEqual(spawn.pos, [0, 6, -95])
       assert.equal(spawn.yaw, Math.PI)
       await mode('play')
       await page.keyboard.down('w')
@@ -139,6 +153,8 @@ try {
       await page.waitForTimeout(150)
       assert.deepEqual((await state()).pos, before.pos)
       await key('m')
+      await page.keyboard.press('ShiftLeft')
+      assert.equal(await page.evaluate(() => walk.c.running), false)
       await page.click('#floors button:has-text("2F")')
       await page.click('#plus')
       await page.mouse.move(960, 510)
@@ -154,6 +170,7 @@ try {
       await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('北馆'))
       await page.waitForTimeout(180)
       await shot('navigation')
+      await page.keyboard.press('ShiftLeft')
       await checkWalkLanguage(page, shot)
       await key('Tab')
       await page.click('#centre')
@@ -174,15 +191,12 @@ try {
       await page.click('#sound')
       await page.click('#sound')
       await page.click('#gear')
-      await page.selectOption('#quality', '2')
-      await page.click('#resume')
-      await page.waitForTimeout(320)
-      await page.click('#gear')
-      await page.selectOption('#quality', '0')
       await page.click('#shortcut')
       assert.equal((await state()).pos[1], 18)
       await page.click('#gear')
       await page.click('#home')
+      assert.equal(await page.textContent('#pace'), '奔跑')
+      await page.keyboard.press('ShiftRight')
       assert.deepEqual((await state()).pos, spawn.pos)
       assert.equal((await state()).yaw, spawn.yaw)
       await page.mouse.move(700, 450)
@@ -204,34 +218,100 @@ try {
       if (locked) assert.equal((await state()).lock, true, 'Tab must restore mouse capture')
       console.log(channel, 'lock and relock', locked, (await state()).lock)
       await page.evaluate(() => document.exitPointerLock())
-      await page.evaluate(() => walk.setQuality(1))
-      for (const [name, x, y, z, angle] of [
-        ['plaza', -3.5, 18, 17, 0.035],
-        ['grand-front-view', 0, 6, -79, 0],
+      await key('Tab')
+      await page.fill('#search', '21番のりば')
+      await page.click('[data-place=track21]')
+      await shot('map-b2')
+      await page.click('#navigate')
+      await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('21 番站台'))
+      await page.evaluate(() => walk.c.warp(-131.7, -12, -160))
+      await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('已到达'))
+      const views = [
+        ['plaza', 0, 18, 17, 0.035],
+        ['grand-front-view', 0, 6, -95, 0],
         ['concourse', 0, 0, 2, 0],
-        ['GrandFront', -4, 6, -123, 0],
-        ['park', -114, 0, -87, 1.13],
-        ['Hankyu', 118, 0, -20, 2.9],
-        ['Hanshin', 2, -6, 84, 1.57],
-        ['KITTE', -107, 0, 51, 3.12],
-      ]) {
+        ['GrandFront', 0, 6, -168, 0],
+        ['window', -12, 6, -168, -1.57],
+        ['window-shifted', -12, 6, -169.2, -1.57],
+        ['boutique', 32, 6, -168, 1.57],
+        ['park', -169, 0, -221, 1.13],
+        ['fountain', -150, 0, -185, Math.PI],
+        ['Hankyu', 291, 0, -15, 2.9],
+        ['Hanshin', 2, -6, 139, 1.57],
+        ['KITTE', -182, 0, 67, 3.12],
+        ['west', -121, 0, -5, 1.57],
+        ['bridge', 0, 12, 1, 1.57],
+        ['track1', 0, 6, 43, -1.57],
+        ['track21', -131, -12, -160, 0],
+        ['umekita', -93, -6, -155, -1.57],
+        ['southGate', 36, 0, 51, 0],
+        ['ekiMarche', -20, 0, 0, -1.57],
+      ]
+      for (const [name, x, y, z, angle] of views) {
         await page.evaluate((args) => walk.c.warp(...args), [x, y, z, angle])
-        await page.waitForTimeout(290)
-        if (name !== 'plaza') await shot(name)
+        await page.waitForTimeout(550)
+        await shot(name)
       }
       for (const [width, height] of [
+        [390, 844],
         [1920, 1080],
         [3440, 1440],
+        [3840, 2160],
       ]) {
         await page.setViewportSize({ width, height })
-        await page.evaluate(() => walk.setQuality(1))
+        await page.evaluate(() => walk.c.warp(0, 6, -95, Math.PI))
+        await page.waitForTimeout(480)
+        const pixels = await page.evaluate(() => {
+          const { gl } = walk
+          walk.render(0)
+          const w = gl.drawingBufferWidth,
+            h = gl.drawingBufferHeight
+          const a = new Uint8Array(w * 4)
+          gl.readPixels(0, Math.floor(h / 2), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, a)
+          return { w, h, colors: new Set(new Uint32Array(a.buffer)).size, error: gl.getError() }
+        })
+        assert.equal(pixels.error, 0)
+        assert.ok(pixels.colors > 70)
+        assert.ok(Math.abs(pixels.w * pixels.h - 3840 * 2160) < 5200)
+        if (width * 9 === height * 16) assert.deepEqual([pixels.w, pixels.h], [3840, 2160])
+        const fits = await page.evaluate(() => {
+          const overlap = (a, b) =>
+            a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top
+          const box = (s) => document.querySelector(s).getBoundingClientRect()
+          return !overlap(box('.location'), box('.toolbar')) && !overlap(box('#mini'), box('.controls'))
+        })
+        assert.ok(fits, 'HUD overlap at ' + width)
+        await shot('size-' + width)
+        if (width !== 3840) continue
+        const lighting = await page.evaluate(() => {
+          const surfaces = new Set()
+          let casters = 0,
+            receiver = false,
+            shadowMap = false
+          walk.scene.traverse((o) => {
+            if (o.isSkinnedMesh && o.castShadow) casters++
+            if (o.isDirectionalLight && o.shadow?.map?.width === 4096) shadowMap = true
+            const m = o.material
+            if (m?.normalMap && m?.roughnessMap && m?.aoMap && m?.metalnessMap) surfaces.add(m.id)
+            if (o.userData.bake && o.receiveShadow) receiver = true
+          })
+          return { casters, shadowMap, receiver, pbr: surfaces.size }
+        })
+        assert.ok(
+          lighting.casters > 10 && lighting.shadowMap && lighting.receiver && lighting.pbr > 4,
+          JSON.stringify(lighting),
+        )
+        await page.keyboard.press('h')
         for (const [name, x, y, z, angle] of [
-          ['plaza', -3.5, 18, 17, 0.035],
-          ['hall', 0, 0, 17, 0],
-          ['north-plaza', 0, 6, -79, Math.PI],
+          ['north-plaza', 0, 6, -95, Math.PI],
+          ...views.filter((v) =>
+            ['plaza', 'concourse', 'track1', 'track21', 'GrandFront', 'park'].includes(v[0]),
+          ),
         ]) {
           await page.evaluate((args) => walk.c.warp(...args), [x, y, z, angle])
-          await page.waitForTimeout(850)
+          await page.waitForTimeout(1200)
+          await shot('4k-' + name)
+          await page.waitForTimeout(350)
           const data = await page.evaluate(
             () =>
               new Promise((resolve) => {
@@ -242,8 +322,8 @@ try {
                   if (!start) start = t
                   if (prev) timings.push(t - prev)
                   prev = t
-                  walk.c.turn(0.5, 0)
-                  if (t - start < 2100) {
+                  walk.c.turn(3.5, 0)
+                  if (t - start < 3600) {
                     requestAnimationFrame(frame)
                     return
                   }
@@ -253,14 +333,17 @@ try {
                     fps: +((1000 * timings.length) / (t - start)).toFixed(1),
                     p95_ms: +timings[Math.floor(timings.length * 0.95)].toFixed(1),
                     buffer: [canvas.width, canvas.height],
+                    calls: walk.renderer.info.render.calls,
+                    triangles: walk.renderer.info.render.triangles,
                   })
                 }
                 requestAnimationFrame(frame)
               }),
           )
           console.log(channel, width, height, name, data)
-          if (name === 'north-plaza' && width === 3440) await shot('wide')
+          assert.deepEqual(data.buffer, [3840, 2160])
         }
+        await page.keyboard.press('h')
       }
       await selection.verifyVisits()
       assert.deepEqual(errors, [])

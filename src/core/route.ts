@@ -1,89 +1,53 @@
+import { init, importNavMesh, NavMeshQuery } from 'recast-navigation'
 import type { Pos, WalkMap } from './world.ts'
-type Vertex = Pos & { links: Vertex[]; next?: Vertex }
-function key(x: number, y: number, z: number) {
-  return ((y * 2 + 16) * 512 + z + 240) * 512 + x
+
+async function fetchMesh(name: string) {
+  const response = await fetch('./' + name)
+  if (!response.ok) throw Error('Navigation mesh: ' + response.status)
+  const stream = response.body!.pipeThrough(new DecompressionStream('gzip'))
+  return new Uint8Array(await new Response(stream).arrayBuffer())
 }
-export function makeGuide(world: WalkMap) {
-  const { areas, ramps, walkY, rampY } = world
-  let graph: Map<number, Vertex>
-  function build() {
-    graph = new Map()
-    function tile(x: number, y: number, z: number) {
-      if (walkY(x, y, z, 0.4) !== y) return
-      graph.set(key(x, y, z), { x, y, z, links: [] })
-    }
-    for (const a of areas)
-      for (let x = a.x0 + 1; x < a.x1; x++) for (let z = a.z0 + 1; z < a.z1; z++) tile(x, a.y, z)
-    // Include shared boundaries. Single-height surfaces can overlap on the same plan.
-    for (const a of areas)
-      for (let x = a.x0; x <= a.x1; x++)
-        for (let z = a.z0; z <= a.z1; z++) {
-          if (x !== a.x0 && x !== a.x1 && z !== a.z0 && z !== a.z1) continue
-          if (
-            [
-              [0.35, 0],
-              [-0.35, 0],
-              [0, 0.35],
-              [0, -0.35],
-            ].every(([dx, dz]) => walkY(x + dx, a.y, z + dz, 0.4) != null)
-          )
-            tile(x, a.y, z)
-        }
-    for (const r of ramps)
-      for (let x = r.x - r.w + 1; x < r.x + r.w; x++)
-        for (let z = Math.min(r.from, r.to); z <= Math.max(r.from, r.to); z++) tile(x, rampY(r, z), z)
-    for (const v of graph.values()) {
-      for (const [dx, dz] of [
-        [1, 0],
-        [0, 1],
-      ])
-        for (const dy of dz ? [0, -0.5, 0.5] : [0]) {
-          const b = graph.get(key(v.x + dx, v.y + dy, v.z + dz))
-          if (!b || walkY(v.x + dx / 2, v.y, v.z + dz / 2, 0.4) !== v.y + dy / 2) continue
-          v.links.push(b)
-          b.links.push(v)
-        }
-    }
-  }
-  function near(p: Pos) {
-    let best: Vertex | undefined,
-      dist = Infinity
-    for (let dx = -2; dx <= 2; dx++)
-      for (let dz = -2; dz <= 2; dz++)
-        for (let dy = -2; dy <= 2; dy++) {
-          const v = graph.get(key(Math.round(p.x) + dx, (Math.round(p.y * 2) + dy) / 2, Math.round(p.z) + dz))
-          if (!v) continue
-          const d = (v.x - p.x) ** 2 + (v.z - p.z) ** 2 + 4 * (v.y - p.y) ** 2
-          if (d < dist) {
-            best = v
-            dist = d
-          }
-        }
-    return best
-  }
-  return function guide(goal: Pos) {
-    if (!graph) build()
-    const dest = near(goal)
-    if (!dest) throw Error('Destination is outside the public path')
-    for (const v of graph.values()) v.next = undefined
-    const q = [dest]
-    dest.next = dest
-    for (let i = 0; i < q.length; i++)
-      for (const n of q[i].links) {
-        if (n.next) continue
-        n.next = q[i]
-        q.push(n)
-      }
+export async function makeGuide(world: WalkMap, load = fetchMesh) {
+  const [full, publicOnly] = await Promise.all([load('station.nav'), load('public.nav'), init()])
+  const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
+  const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 32768 }))
+  // A gate lane is area 1 in the station bake. Detours on the public
+  // concourse should be cheaper than exiting and entering a second time.
+  queries[0].defaultFilter.setAreaCost(1, 18)
+  function guide(goal: Pos) {
     return (p: Pos): Pos[] => {
-      let curr = near(p)
-      if (!curr?.next) return []
-      const route = [p]
-      while (curr && curr !== dest) {
-        route.push({ x: curr.x, y: curr.y, z: curr.z })
-        curr = curr.next
+      const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
+      const { success, path } = query.computePath(p, goal, {
+        halfExtents: { x: 2, y: 0.82, z: 2 },
+        maxPathPolys: 4096,
+        maxStraightPathPoints: 2048,
+      })
+      if (!success || !path.length) return []
+      const end = path.at(-1)!
+      if (Math.hypot(end.x - goal.x, end.y - goal.y, end.z - goal.z) > 1) return []
+      // The funnel skips coplanar turns in XZ, including straight flights.
+      // Lift samples onto the exact same surface the player uses.
+      const points: Pos[] = [{ x: p.x, y: p.y, z: p.z }]
+      let height = p.y
+      for (const b of path) {
+        const a = points.at(-1)!
+        const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.7)
+        for (let j = 1; j <= count; j++) {
+          const x = a.x + ((b.x - a.x) * j) / count,
+            z = a.z + ((b.z - a.z) * j) / count
+          const h = world.walkY(x, height, z, 0.26)
+          if (h === undefined) return []
+          height = h
+          points.push({ x, y: h, z })
+        }
       }
-      route.push(goal)
-      return route
+      return Math.abs(height - goal.y) < 0.35 ? points : []
     }
   }
+  return Object.assign(guide, {
+    dispose() {
+      queries.forEach((q) => q.destroy())
+      meshes.forEach((m) => m.destroy())
+    },
+  })
 }

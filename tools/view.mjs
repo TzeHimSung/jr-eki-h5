@@ -1,5 +1,9 @@
-// Local art review. Run against the dev server with an optional camera tour.
+// Local art review. Defaults to dist; GAME_URL may point to the Vite dev server.
 import { chromium } from 'playwright-core'
+import { preview } from 'vite'
+const server = process.env.GAME_URL
+  ? undefined
+  : await preview({ preview: { port: 5191, host: '127.0.0.1', open: false } })
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
   const [w, h, ...tour] = process.argv.slice(2)
@@ -8,20 +12,29 @@ try {
     if (['warning', 'error'].includes(m.type())) console.log(m.text().slice(0, 2500))
   })
   page.on('pageerror', (e) => console.log(e))
-  await page.goto((process.env.GAME_URL || 'http://127.0.0.1:5188/') + '?test=1')
+  await page.goto((process.env.GAME_URL || server.resolvedUrls.local[0]) + '?test=1')
   await page.click('[data-station="osaka"]')
-  await page.waitForFunction(() => window.walk, null, { timeout: 25000 })
+  await page.waitForFunction(() => window.walk || document.querySelector('#load-error')?.offsetWidth, null, {
+    timeout: 45000,
+  })
+  if (!(await page.evaluate(() => !!window.walk))) throw Error('failed to load')
+  if (process.env.HIDE_HUD) await page.keyboard.press('h')
+  let distance = 4.85
   for (const stop of tour.length ? tour : ['first']) {
     const [name, ...vals] = stop.split(',')
     if (name === 'map') await page.keyboard.press('Tab')
     else if (vals.length)
-      await page.evaluate((values) => {
-        const [x, y, z, a = 0, pitch = 0.135, d = 4.85] = values
-        const c = window.walk.c
-        c.warp(x, y, z, a)
-        c.turn(0, (pitch - 0.068) / 0.0025)
-        c.zoom((d - 4.85) / 0.005)
-      }, vals.map(Number))
+      await page.evaluate(
+        ({ values, previous }) => {
+          const [x, y, z, a = 0, pitch = 0.135, d = 4.85] = values
+          const c = window.walk.c
+          c.warp(x, y, z, a)
+          c.turn(0, (pitch - 0.068) / 0.0025)
+          c.zoom((d - previous) / 0.005)
+        },
+        { values: vals.map(Number), previous: distance },
+      )
+    if (vals.length) distance = Number(vals[5] ?? 4.85)
     await page.waitForTimeout(1050)
     await page.screenshot({ path: '.cache/' + name + '.jpg', quality: 91 })
     console.log(
@@ -41,4 +54,5 @@ try {
   }
 } finally {
   await browser.close()
+  await server?.close()
 }

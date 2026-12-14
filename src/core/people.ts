@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Batch, dark, shadow, solid, V, rand } from './art.ts'
-import type { Pos, WalkMap } from './world.ts'
+import { rampPoint, type Pos, type WalkMap } from './world.ts'
 
 const pack = new RoundedBoxGeometry(1, 1, 1, 3, 0.13)
 function backpack(parent: T.Object3D) {
@@ -28,9 +28,32 @@ function backpack(parent: T.Object3D) {
   b.pipe(-0.4, 2.93, -1.5, 0.4, 2.93, -1.5, 0.145, 0x302a26)
   b.finish()
 }
-export function peopleLoader(renderer: T.WebGLRenderer, signal: AbortSignal) {
-  const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(2)
-  signal.addEventListener('abort', () => textures.dispose(), { once: true })
+function luggage(root: T.Group, kind: number) {
+  const b = new Batch(root)
+  const tint = [0xb64e38, 0x365767, 0xcbbca0, 0x494046, 0x414846][Math.floor(rand() * 5)]
+  if (kind === 1) {
+    b.block(0.36, 0.36, -0.22, 0.32, 0.54, 0.23, tint, solid, 0, 0, 0, pack)
+    for (const dx of [-0.095, 0.095]) {
+      b.pipe(0.36 + dx, 0.6, -0.22, 0.36 + dx, 0.88, -0.1, 0.014, 0xc5cbce)
+      b.dot(0.36 + dx, 0.056, -0.22, 0.052, 0.089, 0.089, dark)
+    }
+    b.block(0.36, 0.88, -0.1, 0.23, 0.028, 0.04, dark)
+    for (let j = 0; j < 6; j++) b.block(0.25 + j * 0.043, 0.346, -0.333, 0.012, 0.402, 0.016, 0x38404a)
+  } else if (kind === 2) {
+    b.block(0.36, 0.6, 0.033, 0.19, 0.33, 0.31, 0xdec193)
+    b.block(0.36, 0.74, 0.033, 0.193, 0.044, 0.312, tint)
+    for (const d of [-1, 1]) b.pipe(0.36, 0.73, d * 0.097, 0.36, 0.9, 0, 0.009, dark)
+  } else if (kind === 3) {
+    b.block(0.104, 1.17, 0.313, 0.08, 0.148, 0.018, 0x161819, solid, 0, -0.48, 0, pack)
+    b.block(0.104, 1.17, 0.3, 0.065, 0.121, 0.012, 0x9fcdde, solid, 0, -0.48)
+  } else if (kind === 4) {
+    b.block(0, 1.18, -0.166, 0.285, 0.364, 0.14, tint, solid, 0, 0, 0, pack)
+    b.block(0, 1.11, -0.224, 0.227, 0.157, 0.078, 0x3b3430, solid, 0, 0, 0, pack)
+    for (const d of [-1, 1]) b.pipe(d * 0.1, 1.34, -0.15, d * 0.126, 1.39, 0.057, 0.033, dark)
+  }
+  b.finish()
+}
+export function peopleLoader(textures: KTX2Loader) {
   const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
   return async (file: string) => {
     const model = (await loader.loadAsync('./' + file + '.glb')).scene
@@ -96,12 +119,13 @@ export function peopleLoader(renderer: T.WebGLRenderer, signal: AbortSignal) {
       geometry.computeBoundingSphere()
       parts.push({ geo: geometry, mat, outfit: mat.name.includes('suit') })
     })
-    return (hero = false, tint = 0xffffff) => {
+    return (hero = false, tint = 0xffffff, gear = 0) => {
       const root = new T.Group(),
         body = new T.Group()
       root.add(body)
-      body.position.y = -0.048
+      body.position.y = -0.067
       body.scale.setScalar(hero ? 0.106 : 0.095 + rand() * 0.015)
+      if (!hero) body.scale.x *= 0.9 + rand() * 0.21
       const bones: T.Bone[] = []
       function bone(x: number, y: number, z: number, parent = -1) {
         const joint = new T.Bone()
@@ -125,15 +149,37 @@ export function peopleLoader(renderer: T.WebGLRenderer, signal: AbortSignal) {
       const skeleton = new T.Skeleton(bones)
       for (const { geo, mat, outfit } of parts) {
         const m = outfit ? mat.clone() : mat
-        if (outfit) m.color.set(tint)
+        if (outfit && !hero) {
+          m.color.set(tint)
+          m.onBeforeCompile = (shader) => {
+            shader.vertexShader =
+              'varying float altitude;\n' +
+              shader.vertexShader.replace(
+                '#include <begin_vertex>',
+                '#include <begin_vertex>\n altitude=position.y;',
+              )
+            shader.fragmentShader =
+              'varying float altitude;\n' +
+              shader.fragmentShader.replace(
+                '#include <map_fragment>',
+                `
+              #include <map_fragment>
+              float fabric=dot(diffuseColor.rgb/max(diffuse,vec3(.002)),vec3(.3,.56,.14));
+              vec3 top=diffuse*(.31+min(.97,2.7*fabric));
+              diffuseColor.rgb=mix(diffuseColor.rgb*1.35,top,smoothstep(8.6,9.12,altitude));`,
+              )
+          }
+        }
         const mesh = new T.SkinnedMesh(geo, m)
         mesh.bind(skeleton, new T.Matrix4())
         mesh.frustumCulled = false
-        mesh.castShadow = hero
+        mesh.castShadow = true
+        mesh.receiveShadow = true
         body.add(mesh)
       }
       body.add(bones[0])
       if (hero) backpack(bones[1])
+      else if (gear) luggage(root, gear)
       const shade = new T.Mesh(new T.PlaneGeometry(1.26, 1.75), shadow)
       shade.rotation.x = -Math.PI / 2
       shade.position.set(0.05, 0.026, -0.09)
@@ -157,9 +203,20 @@ export function peopleLoader(renderer: T.WebGLRenderer, signal: AbortSignal) {
           const flex = walk * (0.42 + 0.57 * run) * Math.max(0, d * Math.cos(phase))
           bones[i].rotation.set(-stride * d * amp - flex * 0.5 - 0.05, 0, -0.118 * d, 'ZXY')
           bones[i + 1].rotation.x = 0.085 + flex
-          bones[i + 2].rotation.set(stride * d * (0.38 + 0.27 * run) + 0.11, 0, -d * (0.45 - 0.06 * run), 'XZY')
+          bones[i + 2].rotation.set(
+            stride * d * (0.38 + 0.27 * run) + 0.11,
+            0,
+            -d * (0.45 - 0.06 * run),
+            'XZY',
+          )
           bones[i + 3].rotation.set(0.61 - run * 0.76 - 0.16 * walk, 0, -0.05 * d)
         }
+        if (gear === 3) {
+          bones[2].rotation.x = 0.35
+          bones[5].rotation.set(0.04, 0, -0.35, 'XZY')
+          bones[6].rotation.set(-0.79, 0.18, 0.34)
+        }
+        if (gear === 1 || gear === 2) bones[5].rotation.x = 0.23
       }
       animate(0, 0, 0)
       return { root, animate }
@@ -183,56 +240,99 @@ export function crowds(
     ratio: number
     dir: number
     index: number
+    y: number
+    facing?: number
+    ramp?: WalkMap['ramps'][number]
+    offset: number
   }[] = []
-  const palettes = [0xbfcbd6, 0xd49572, 0x556579, 0xd5be98, 0x809994, 0xf1dad1, 0x6a5357, 0xd6e3ef, 0x837099]
-  function lane(y: number, x: number, z: number, X: number, Z: number, n: number) {
+  const palettes = [
+    0xe9e9de, 0x90644e, 0x26394e, 0x227b7a, 0x58677a, 0xe5c6a5, 0xbc4c41, 0x667763, 0x364473, 0xefba61,
+    0xa7c1cd, 0x403743,
+  ]
+  function lane(
+    y: number,
+    x: number,
+    z: number,
+    X: number,
+    Z: number,
+    n: number,
+    facing?: number,
+    ramp?: WalkMap['ramps'][number],
+  ) {
     for (let i = 0; i < n; i++) {
-      const k = (i + rand() * 0.84) / n,
-        dir = rand() < 0.5 ? -1 : 1
-      const person = templates[rand() < 0.52 ? 0 : 1](false, palettes[Math.floor(rand() * palettes.length)])
-      const off = rand() * 2 - 1
-      if (x === X) {
-        x += off
-        X += off
-      } else {
-        z += off
-        Z += off
-      }
-      person.root.position.set(x, y, z)
+      const stationary = facing !== undefined
+      const off = (rand() - 0.5) * (ramp || stationary ? 0 : 1.9)
+      const dir = rand() < 0.5 ? -1 : 1
+      const gear = stationary && rand() < 0.49 ? 3 : [0, 0, 1, 2, 4][Math.floor(rand() * 5)]
+      const person = templates[rand() < 0.5 ? 0 : 1](
+        false,
+        palettes[Math.floor(rand() * palettes.length)],
+        gear,
+      )
       person.root.visible = false
       scene.add(person.root)
-      list.push({ person, ratio: k, dir, speed: 0.88 + rand() * 0.78, ax: x, az: z, bx: X, bz: Z, index: i })
+      const u = x === X ? off : 0,
+        v = z === Z ? off : 0
+      list.push({
+        person,
+        ratio: (i + rand() * 0.8) / n,
+        dir,
+        speed: stationary ? 0 : ramp ? 1.03 : 0.9 + rand() * 0.79,
+        ax: x + u,
+        az: z + v,
+        bx: X + u,
+        bz: Z + v,
+        index: i,
+        y,
+        ramp,
+        facing,
+        offset: ramp ? ramp.w * 0.75 * dir : 0,
+      })
     }
   }
   for (const track of world.lanes) lane(...track)
+  for (const t of world.tracks) {
+    const side = t.number % 2 ? -1 : 1
+    const d = side * 3.24
+    for (const offset of [-45, -25, 5, 35]) {
+      if (t.axis === 'x') lane(t.y, offset, t.z + d, offset + 3, t.z + d, 3, side < 0 ? 0 : Math.PI)
+      else lane(t.y, t.x + d, t.z + offset, t.x + d, t.z + offset + 3, 3, (-side * Math.PI) / 2)
+    }
+  }
+  for (const r of world.ramps)
+    if (r.moving) lane(r.from.y, r.from.x, r.from.z, r.to.x, r.to.z, 4, undefined, r)
   const frustum = new T.Frustum(),
     clip = new T.Matrix4(),
     bounds = new T.Sphere(new V(), 1.36)
-  return (dt: number, t: number, p: Pos, q: number, camera: T.Camera) => {
+  return (dt: number, t: number, p: Pos, camera: T.Camera) => {
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
     for (const l of list) {
       const group = l.person.root
       l.ratio += (l.speed * dt * l.dir) / Math.hypot(l.bx - l.ax, l.bz - l.az)
       if (l.ratio <= 0 || l.ratio >= 1) {
-        l.dir *= -1
-        l.ratio = T.MathUtils.clamp(l.ratio, 0, 1)
+        if (l.ramp) l.ratio = (l.ratio + 1) % 1
+        else {
+          l.dir *= -1
+          l.ratio = T.MathUtils.clamp(l.ratio, 0, 1)
+        }
       }
-      const x = T.MathUtils.lerp(l.ax, l.bx, l.ratio),
-        z = T.MathUtils.lerp(l.az, l.bz, l.ratio)
-      const d = Math.hypot(p.x - x, p.z - z, (p.y - group.position.y) * 2)
-      bounds.center.set(x, group.position.y + 0.9, z)
+      const { x, y, z } = l.ramp
+        ? rampPoint(l.ramp, l.ratio * l.ramp.length, l.offset)
+        : { x: T.MathUtils.lerp(l.ax, l.bx, l.ratio), z: T.MathUtils.lerp(l.az, l.bz, l.ratio), y: l.y }
+      const d = Math.hypot(p.x - x, p.z - z, (p.y - y) * 2)
+      bounds.center.set(x, y + 0.9, z)
       group.visible =
         frustum.intersectsSphere(bounds) &&
-        d < (q === 0 ? 23 : q === 1 ? 41 : 66) &&
-        d > 1 &&
-        Math.abs(p.y - group.position.y) < 9 &&
-        (q !== 0 || l.index % 2 === 0) &&
-        walkY(x, group.position.y, z) === group.position.y
+        d < 55 &&
+        d > 1.15 &&
+        Math.abs(y - p.y) < 5.9 &&
+        camera.position.distanceToSquared(bounds.center) > 2.7 &&
+        (!!l.ramp || walkY(x, y, z) === y)
       if (!group.visible) continue
-      group.position.set(x, group.position.y, z)
-      group.rotation.y = Math.atan2((l.bx - l.ax) * l.dir, (l.bz - l.az) * l.dir)
-      l.person.animate(dt, l.speed, t + l.index)
+      group.position.set(x, y, z)
+      group.rotation.y = l.facing ?? Math.atan2((l.bx - l.ax) * l.dir, (l.bz - l.az) * l.dir)
+      l.person.animate(dt, l.ramp ? 0 : l.speed, t + l.index)
     }
   }
 }

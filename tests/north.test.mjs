@@ -1,0 +1,98 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Raycaster, Scene, Vector3 } from 'three'
+import { areas, lanes, ramps } from '../src/stations/osaka/layout.ts'
+import { inRing, onRamp, within } from '../src/core/world.ts'
+import { northFixtures } from '../src/stations/osaka/northFixtures.ts'
+
+// Canvas is only used for sign textures. Exercise the actual batched geometry.
+const ctx = new Proxy({}, { get: () => () => ctx })
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+const scene = new Scene()
+const { northDistrict } = await import('../src/stations/osaka/northDistrict.ts')
+const update = northDistrict(scene)
+scene.updateMatrixWorld()
+
+test('the retail decks have solid street-level frontages without blocking the arcades', () => {
+  for (const [x, z, dx, dz, length] of [
+    [-24, -207, 1, 0, 18],
+    [15, -350, 1, 0, 14],
+    [102, -130, 0, -1, 15],
+    [-222, -80, 0, 1, 11],
+    [33, -109, 0, 1, 11],
+    [-264, -194, -1, 0, 15],
+  ]) {
+    const ray = new Raycaster(new Vector3(x, 1.6, z), new Vector3(dx, 0, dz), 0, length)
+    assert.ok(ray.intersectObject(scene).length, 'missing frontage at ' + [x, z])
+  }
+  for (const [x, z, dx, dz, length] of [
+    [-38, -188, 0, -1, 77],
+    [-38, -265, 34, -68, 76],
+    [-246, -80, 1, 0, 55],
+  ]) {
+    const ray = new Raycaster(new Vector3(x, 1.6, z), new Vector3(dx, 0, dz).normalize(), 0, length)
+    assert.equal(ray.intersectObject(scene).length, 0, 'blocked arcade at ' + [x, z])
+  }
+})
+
+test('Grand Front preserves the cross streets under the cantilever', () => {
+  for (const [x, z, dx, dz, length] of [
+    [42, -266, -5, -2, 5],
+    [32, -142, -4, -2, 4],
+    [25, -312, -5, -2, 5],
+  ]) {
+    const ray = new Raycaster(new Vector3(x, 1.4, z), new Vector3(dx, 0, dz).normalize(), 0, length)
+    assert.equal(ray.intersectObject(scene).length, 0, 'blocked footway at ' + [x, z])
+  }
+})
+
+test('park paths reach the landmark with their paving facing upwards', () => {
+  for (const [x, z] of [
+    [-169, -221],
+    [-179, -297],
+    [-179, -148],
+  ]) {
+    const ray = new Raycaster(new Vector3(x, 0.5, z), new Vector3(0, -1, 0), 0, 0.5)
+    const paving = ray.intersectObject(scene)[0]
+    assert.ok(paving?.face.normal.y > 0.99)
+    assert.ok(paving.object.material.map, 'missing paving texture')
+  }
+})
+
+test('north fixtures leave landings, pedestrian spines and park landmarks free', () => {
+  for (const a of northFixtures) {
+    assert.equal(a.y, 0)
+    for (const [x, z] of [
+      [-169, -221],
+      [-64, -155],
+    ])
+      assert.ok(!within(a, x, z, 2))
+    for (const [, x, z, X, Z] of lanes.filter((l) => l[0] === 0)) {
+      const n = Math.ceil(Math.hypot(X - x, Z - z))
+      for (let j = 0; j <= n; j++)
+        assert.ok(!within(a, x + ((X - x) * j) / n, z + ((Z - z) * j) / n, 0.8), JSON.stringify(a))
+    }
+    for (const x of [a.x0, a.x1])
+      for (const z of [a.z0, a.z1]) {
+        assert.ok(!ramps.some((r) => (r.from.y === 0 || r.to.y === 0) && onRamp(r, x, z, 1)))
+        assert.ok(!areas.some((p) => p.y === 0 && p.ring && inRing(p.ring, x, z)), JSON.stringify(a))
+      }
+  }
+})
+
+test('north scenery batches its geometry and disappears underground and across town', () => {
+  assert.equal(typeof update, 'function')
+  const visible = () => {
+    let count = 0
+    scene.traverseVisible((o) => {
+      if (o.isMesh) count++
+    })
+    return count
+  }
+  update({ x: -169, y: 0, z: -221 })
+  assert.ok(visible() > 0 && visible() < 120)
+  update({ x: -121, y: -6, z: -160 })
+  assert.equal(visible(), 0)
+  update({ x: 305, y: 0, z: 402 })
+  assert.equal(visible(), 0)
+})

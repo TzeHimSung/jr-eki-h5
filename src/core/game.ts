@@ -1,12 +1,15 @@
 import * as T from 'three'
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import type { Visit } from '../stations/registry.ts'
 import type { WalkMap, Pos, Place, Spawn } from './world.ts'
 import { getLocale, onLocaleChange, setLocale, t, translate, type Localized } from '../i18n/index.ts'
 import { resetArt } from './art.ts'
+import { film } from './film.ts'
 import { peopleLoader, crowds } from './people.ts'
 import { element as el, icons, icon } from './icons.ts'
 import { trail } from './trail.ts'
 import { maps } from './map.ts'
+import { makeGuide } from './route.ts'
 import { soundscape } from './sound.ts'
 import { disposeScene, loadTogether } from './lifecycle.ts'
 import markup from './game.html?raw'
@@ -19,7 +22,8 @@ interface StationScene {
   home: Localized
   shortcut?: { name: Localized; position: Spawn }
   announcement: string
-  build(scene: T.Scene): Promise<(time: number, p: Pos, quality: number) => void>
+  clockText(time: number): string
+  build(scene: T.Scene, textures: KTX2Loader): Promise<(time: number, p: Pos) => void>
 }
 
 export async function startGame(visit: Visit, station: StationScene) {
@@ -40,12 +44,13 @@ export async function startGame(visit: Visit, station: StationScene) {
   report(0.22, 'prepareDistrict')
   const debugEnabled = import.meta.env.DEV || window.location.search.includes('test=1')
   const canvas = el<HTMLCanvasElement>('street')
-  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
   const gl = renderer.getContext()
   renderer.info.autoReset = false
   const scene = new T.Scene(),
     cam = new T.PerspectiveCamera(56, 1, 0.065, 1350)
   const sound = soundscape(world.ramps, station.announcement)
+  let image: ReturnType<typeof film> | undefined
   signal.addEventListener(
     'abort',
     () => {
@@ -54,45 +59,44 @@ export async function startGame(visit: Visit, station: StationScene) {
       if (document.pointerLockElement === canvas) document.exitPointerLock()
       if (debugEnabled) Reflect.deleteProperty(window, 'walk')
       sound.dispose()
+      image?.dispose()
       disposeScene(scene, renderer)
       resetArt()
     },
     { once: true },
   )
-  let quality = 1,
-    scale = 1,
-    showHUD = true,
+  image = film(renderer, scene, cam)
+  let showHUD = true,
     mode = 'play',
     sensitivity = 1,
     time = 0,
     stats = false
   const resize = () => {
-    renderer.setSize(Math.floor(innerWidth * scale), Math.floor(innerHeight * scale), false)
+    if (!innerWidth || !innerHeight) return
     cam.aspect = innerWidth / innerHeight
+    const h = Math.sqrt((3840 * 2160) / cam.aspect)
+    renderer.setSize(Math.round(cam.aspect * h), Math.round(h), false)
     cam.fov = cam.aspect > 2 ? 53 : 56
     cam.updateProjectionMatrix()
   }
-  function setQuality(q: number) {
-    quality = q
-    scale =
-      q === 2
-        ? Math.min(1.35, devicePixelRatio)
-        : Math.min(1, (q === 0 ? 800 : Math.min(1050, (2340 * innerHeight) / innerWidth)) / innerHeight)
-    el<HTMLSelectElement>('quality').selectedIndex = q
-    resize()
-  }
-  setQuality(1)
+  resize()
   window.addEventListener('resize', resize, { signal })
-  const model = peopleLoader(renderer, signal)
+  const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(4)
+  signal.addEventListener('abort', () => textures.dispose(), { once: true })
+  const model = peopleLoader(textures)
   const resources = loadTogether([
     import('./controller.ts'),
     model('traveller'),
     model('office'),
     model('pedestrian'),
-    station.build(scene),
+    station.build(scene, textures),
+    makeGuide(world).then((guide) => {
+      signal.addEventListener('abort', guide.dispose, { once: true })
+      return guide
+    }),
   ])
   report(0.51, 'loadPeople')
-  const [{ controller }, traveller, office, pedestrian, animate] = await resources
+  const [{ controller }, traveller, office, pedestrian, animate, guide] = await resources
   report(0.78, 'prepareWalk')
   await new Promise(requestAnimationFrame)
   const hero = traveller(true)
@@ -106,6 +110,10 @@ export async function startGame(visit: Visit, station: StationScene) {
       details.push({ mesh: obj, radius: obj.userData.drawDistance })
   })
   const p = c.p
+  function updatePace() {
+    el('pace').textContent = t(c.running ? 'run' : 'walk')
+    el('pace').classList.toggle('running', c.running)
+  }
   const language = el<HTMLSelectElement>('language')
   language.onchange = () => setLocale(language.value)
   function updateLocation() {
@@ -124,9 +132,8 @@ export async function startGame(visit: Visit, station: StationScene) {
     el('home').textContent = t('returnTo', { place: station.home[lang] })
     if (station.shortcut) el('shortcut').textContent = t('returnTo', { place: station.shortcut.name[lang] })
     updateLocation()
+    updatePace()
   }, signal)
-  const qualitySelect = el<HTMLSelectElement>('quality')
-  qualitySelect.onchange = () => setQuality(qualitySelect.selectedIndex)
   el<HTMLInputElement>('sens').oninput = (e) => (sensitivity = Number((e.target as HTMLInputElement).value))
   el<HTMLInputElement>('stats').onchange = (e) => {
     stats = (e.target as HTMLInputElement).checked
@@ -160,7 +167,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (to === 'play' && returnLock) lock()
   }
   const back = () => show('play')
-  const map = maps(c, back, notify, world, signal),
+  const map = maps(c, back, notify, world, signal, guide),
     drawTrail = trail(scene)
   const openMap = (place?: Place) => {
     show('map')
@@ -228,6 +235,13 @@ export async function startGame(visit: Visit, station: StationScene) {
         return
       }
       if (mode !== 'play') return
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
+        if (!e.repeat) {
+          c.toggleRun()
+          updatePace()
+        }
+        return
+      }
       if (e.code === 'KeyH' && !e.repeat) {
         showHUD = !showHUD
         el('hud').hidden = !showHUD
@@ -236,7 +250,7 @@ export async function startGame(visit: Visit, station: StationScene) {
         showPlaceInfo()
         return
       }
-      c.keys.add(e.code)
+      if (/^Key[WASD]$/.test(e.code)) c.keys.add(e.code)
     },
     { signal },
   )
@@ -275,13 +289,14 @@ export async function startGame(visit: Visit, station: StationScene) {
     time += dt
     c.frame(dt, time)
     for (const { mesh, radius } of details) {
-      mesh.visible = tmp.copy(mesh.boundingSphere!.center).distanceTo(p) < radius + mesh.boundingSphere!.radius
+      mesh.visible =
+        tmp.copy(mesh.boundingSphere!.center).distanceTo(p) < radius + mesh.boundingSphere!.radius
     }
-    walkers(dt, time, p, quality, cam)
-    animate(time, p, quality)
-    sound.tick(dt, p, c.keys.size > 0)
+    walkers(dt, time, p, cam)
+    animate(time, p)
+    sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time))
     renderer.info.reset()
-    renderer.render(scene, cam)
+    image!.render()
   }
   render(0)
   report(1, 'ready')
@@ -296,7 +311,6 @@ export async function startGame(visit: Visit, station: StationScene) {
     renderer,
     scene,
     render,
-    setQuality,
     get fps() {
       return fps
     },
@@ -319,6 +333,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     frames++
     if (now - ui > 110 || ui === 0) {
       ui = now
+      el('clock').textContent = station.clockText(time)
       updateLocation()
       map.tick()
       drawTrail(map.path, showHUD)
@@ -328,17 +343,6 @@ export async function startGame(visit: Visit, station: StationScene) {
       if (stats) el('fps').textContent = Math.round(fps) + ' FPS · ' + canvas.width + ' × ' + canvas.height
       frames = 0
       measure = now
-      if (quality !== 2) {
-        const next = T.MathUtils.clamp(
-          scale * (fps < 33 ? 0.9 : fps > 45 ? 1.045 : 1),
-          0.48,
-          Math.min(1, quality === 1 ? 1250 / innerHeight : 850 / innerHeight),
-        )
-        if (Math.abs(next - scale) > 0.008) {
-          scale = next
-          resize()
-        }
-      }
     }
   }
   animation = requestAnimationFrame(loop)

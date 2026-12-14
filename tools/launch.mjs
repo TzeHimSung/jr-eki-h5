@@ -13,6 +13,9 @@ const mime = {
   '.json': 'application/json',
   '.svg': 'image/svg+xml',
   '.glb': 'model/gltf-binary',
+  '.ktx2': 'image/ktx2',
+  '.jpg': 'image/jpeg',
+  '.nav': 'application/octet-stream',
   '.wasm': 'application/wasm',
   '.txt': 'text/plain; charset=utf-8',
 }

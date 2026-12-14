@@ -38,7 +38,9 @@ test('Language updates are immediate, ignore invalid values and stop on leaving 
 
 test('Station names, map labels and all destinations have both translations and stable IDs', () => {
   const ids = new Set(places.map((p) => p.id))
-  assert.equal(places.length, 24)
+  assert.ok(places.length >= 24 + 15)
+  for (const id of ['umekitaGate', 'bridgeGate', 'tokiPlaza', 'whity', 'kitashinchi'])
+    assert.ok(ids.has(id), id)
   assert.equal(ids.size, places.length)
   assert.equal(mapLabels.length, 4)
   for (const id of miniLabels) assert.ok(ids.has(id), id)

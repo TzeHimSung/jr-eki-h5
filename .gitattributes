@@ -3,3 +3,5 @@
 *.glb binary
 *.jpg binary
 *.png binary
+*.ktx2 binary
+*.nav binary

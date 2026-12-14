@@ -13,8 +13,8 @@ export const placeText = {
     name: { 'zh-CN': '南北连络桥', en: 'North–South Bridge' },
     jp: '南北連絡橋・連絡橋口',
     info: {
-      'zh-CN': '北端通向 LUCUA 和中央北口，南端通向大丸梅田店。',
-      en: 'The north end leads to LUCUA and the Central North Gate. The south end leads to Daimaru Umeda.',
+      'zh-CN': '北端通向 LUCUA 和中央北口，南端通向大丸梅田店。经连络桥口检票后可下行至高架站台。',
+      en: 'The north end leads to LUCUA and the south to Daimaru. The Bridge Gate connects to the elevated platforms.',
     },
   },
   atriumPlaza: {

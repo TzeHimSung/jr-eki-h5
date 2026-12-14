@@ -175,6 +175,13 @@ svg {
 .controls > span {
   gap: 7px;
 }
+#pace {
+  min-width: 2.3em;
+}
+#pace.running {
+  color: var(--yellow);
+  font-weight: 700;
+}
 kbd {
   display: inline-flex;
   align-items: center;
@@ -527,5 +534,118 @@ select,
   #floors button,
   #zoom button {
     height: 32px;
+  }
+}
+@media (max-width: 730px) {
+  .location {
+    max-width: calc(100% - 174px);
+    padding: 9px 11px;
+    gap: 5px;
+  }
+  .location img,
+  #station-jp,
+  .controls > span:not(:nth-child(2)) {
+    display: none;
+  }
+  .station-name {
+    font-size: 11px;
+  }
+  #place {
+    max-width: none;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+  }
+  #level {
+    font-size: 13px;
+    padding: 4px 6px;
+  }
+  .toolbar {
+    gap: 5px;
+  }
+  .toolbar button {
+    width: 39px;
+    height: 39px;
+  }
+  .controls {
+    padding: 9px;
+  }
+  #mini {
+    width: 144px;
+    height: 146px;
+  }
+  #mini > span {
+    font-size: 12px;
+    padding: 0 8px;
+  }
+  #mini kbd,
+  #key {
+    display: none;
+  }
+  #direction {
+    top: 120px;
+    width: 90%;
+  }
+  #hint {
+    bottom: 182px;
+    width: 88%;
+  }
+  #map {
+    --bar: 0px;
+  }
+  aside {
+    width: 100%;
+    height: 34%;
+    bottom: auto;
+    gap: 5px;
+    padding: 8px;
+  }
+  .maptitle,
+  .maplegend[data-i18n] {
+    display: none;
+  }
+  .maplegend {
+    font-size: 11px;
+  }
+  #atlas {
+    top: 34%;
+    width: 100%;
+    height: 66%;
+  }
+  #mapcontrols {
+    top: calc(34% + 5px);
+    right: 6px;
+    gap: 4px;
+  }
+  #leave {
+    padding: 7px;
+    font-size: 13px;
+  }
+  #leave kbd {
+    display: none;
+  }
+  #floors,
+  #zoom {
+    padding: 2px;
+  }
+  #floors button,
+  #zoom button {
+    height: 31px;
+    width: 34px;
+    font-size: 14px;
+  }
+  #selection {
+    left: calc(50% - 20px);
+    bottom: 6px;
+    width: calc(100% - 64px);
+    padding: 8px;
+  }
+  #selection h2 {
+    font-size: 15px;
+  }
+  #selection button {
+    padding: 6px 10px;
+  }
+  #selection small {
+    font-size: 12px;
   }
 }

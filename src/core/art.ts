@@ -11,7 +11,7 @@ export function random(seed: number) {
 export let rand = random(7462)
 export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.13 })
 export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
-export const glow = new T.MeshBasicMaterial({ toneMapped: false })
+export const glow = new T.MeshBasicMaterial({ toneMapped: false, color: new T.Color(2.3, 2.3, 2.3) })
 export const glass = new T.MeshStandardMaterial({
   transparent: true,
   opacity: 0.27,
@@ -117,6 +117,15 @@ export class Batch {
         mesh.setColorAt(i, colors[i])
       }
       mesh.computeBoundingSphere()
+      if (mat instanceof T.MeshStandardMaterial && !mat.transparent) {
+        mesh.receiveShadow = true
+        mesh.castShadow =
+          geo !== quad &&
+          matrices.some((m) => {
+            const e = m.elements
+            return Math.hypot(e[4], e[5], e[6]) > 0.24
+          })
+      }
       this.parent.add(mesh)
       if (distance < Infinity) mesh.userData.drawDistance = distance
     }
@@ -154,6 +163,9 @@ export function label(
 const signs = new Map<string, T.MeshBasicMaterial>()
 export function resetArt() {
   signs.clear()
+  for (const material of [steel, solid]) {
+    material.map = material.normalMap = material.metalnessMap = material.aoMap = material.roughnessMap = null
+  }
   rand = random(7462)
 }
 export function board(

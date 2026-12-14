@@ -1,0 +1,391 @@
+import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
+import { Batch, board, canvas, glass, glow, label, random, solid, steel } from '../../core/art.ts'
+import { carLength, trackFrame, type Track, type trainState } from './rail.ts'
+
+const graphite = 0x19222c
+const alloy = 0xc3cacc
+const pane = 0x78acb1
+const inside = new T.MeshStandardMaterial({ roughness: 0.74, emissive: 0x332a21 })
+const upholstery = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0x130e0c })
+const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 16)
+const strap = new T.TorusGeometry(0.061, 0.011, 5, 10)
+
+// A single vertex-coloured mesh per seated pose, instanced only in nearby cars.
+function passenger(coat: number, longHair: boolean) {
+  const parts: T.BufferGeometry[] = []
+  const skin = longHair ? 0xf3c29f : 0xcd9675
+  const hair = longHair ? 0x352932 : 0x221e22
+  function part(x: number, y: number, z: number, w: number, h: number, d: number, c: number, angle = 0) {
+    const g = new T.SphereGeometry(0.5, 7, 5).scale(w, h, d).rotateX(angle).translate(x, y, z)
+    const col = new T.Color(c)
+    const colors = new Float32Array(g.attributes.position.count * 3)
+    for (let i = 0; i < colors.length; i += 3) col.toArray(colors, i)
+    g.setAttribute('color', new T.BufferAttribute(colors, 3))
+    parts.push(g)
+  }
+  part(0, 0.76, 0, 0.43, 0.69, 0.31, coat, 0.11)
+  part(0, 1.08, 0.043, 0.135, 0.19, 0.13, skin)
+  part(0, 1.204, 0.078, 0.201, 0.263, 0.227, skin, 0.34)
+  part(0, 1.263, 0.058, 0.236, 0.206, 0.257, hair, 0.35)
+  if (longHair) part(0, 1.136, -0.007, 0.248, 0.374, 0.159, hair, 0.22)
+  for (const d of [-1, 1]) {
+    part(d * 0.036, 1.191, 0.184, 0.032, 0.011, 0.007, hair)
+    part(d * 0.188, 0.886, 0.06, 0.139, 0.364, 0.154, coat, -0.25)
+    part(d * 0.134, 0.77, 0.189, 0.114, 0.129, 0.292, coat, -0.32)
+    part(d * 0.071, 0.826, 0.298, 0.094, 0.116, 0.075, skin)
+    part(d * 0.108, 0.532, 0.183, 0.165, 0.17, 0.578, 0x343848)
+    part(d * 0.104, 0.305, 0.392, 0.137, 0.526, 0.138, 0x343848, 0.06)
+    part(d * 0.104, 0.092, 0.459, 0.13, 0.117, 0.266, hair)
+  }
+  part(0, 0.877, 0.315, 0.12, 0.166, 0.021, graphite, 0.33)
+  return mergeGeometries(parts)!
+}
+
+const riders = [passenger(0x988377, true), passenger(0x29354a, false), passenger(0xa9b4b9, false)]
+
+function livery(t: Track) {
+  switch (t.stock) {
+    case 'haruka':
+      return [0xf7f8ff, 0x405bb7, 0x878ba7]
+    case 'express':
+      return [0xe6ebef, t.number === 11 ? 0x2851a6 : 0x942a44, 0xb0b6bc]
+    case 'east':
+      return [0xece7dc, 0x957969, 0x386dc8]
+    case 'rapid':
+      return [alloy, 0x7e6650, 0x2862a4]
+    case 'local':
+      return [alloy, 0x263854, 0xee7e27]
+    case 'loop':
+      return [alloy, 0xf3742a, 0x423b40]
+  }
+}
+
+function doorMaterial(t: Track) {
+  const [metal, stripe, trim] = livery(t).map((c) => '#' + new T.Color(c).getHexString())
+  const map = canvas(256, 768, (c) => {
+    c.fillStyle = metal
+    c.fillRect(0, 0, 256, 768)
+    c.fillStyle = stripe
+    c.fillRect(0, 518, 256, 77)
+    c.fillStyle = trim
+    c.fillRect(0, 602, 256, 18)
+    c.fillStyle = '#222c34'
+    c.lineWidth = 10
+    c.strokeStyle = '#18202a'
+    c.strokeRect(0, 0, 256, 768)
+    c.beginPath()
+    c.roundRect(26, 86, 204, 349, 36)
+    c.fill()
+    c.beginPath()
+    c.roundRect(35, 94, 186, 332, 31)
+    c.clip()
+    c.clearRect(0, 0, 256, 768)
+    c.fillStyle = '#ffce59'
+    c.fillRect(44, 361, 168, 40)
+    label(c, 'ドアにご注意', 128, 382, 20, '#362523', 700, 'center')
+  })
+  return new T.MeshStandardMaterial({
+    map,
+    metalness: 0.33,
+    roughness: 0.36,
+    alphaTest: 0.5,
+    side: T.DoubleSide,
+  })
+}
+
+// The cab tapers in both axes; the glass and the wipers share this profile.
+function cabDepth(y: number, z: number, slope: number) {
+  const f = Math.abs(z / 1.447)
+  const curve = slope * 0.39 * Math.sin(3.26 * (1.24 - y))
+  return 0.328 + (2.27 - y) * slope + curve - f * f * 0.106 - f ** 17 * (0.643 + 1.88 * slope)
+}
+
+function cabFace(t: Track) {
+  const express = t.doors.length === 2
+  const slope = { haruka: 0.457, express: 0.292, rapid: 0.163, local: 0.055, east: 0.128, loop: 0.085 }[
+    t.stock
+  ]
+  const [paint, stripe, trim] = livery(t).map((c) => '#' + new T.Color(c).getHexString())
+  const map = canvas(768, 672, (c) => {
+    c.fillStyle = express || t.stock === 'east' ? paint : '#17212a'
+    c.fillRect(0, 0, 768, 672)
+    c.fillStyle = stripe
+    c.fillRect(0, 462, 768, 52)
+    c.fillStyle = trim
+    c.fillRect(0, 519, 768, 12)
+    c.fillStyle = '#0a121b'
+    c.beginPath()
+    c.roundRect(29, 19, 710, 431, express ? 121 : 61)
+    c.fill()
+    const reflection = c.createLinearGradient(80, 102, 165, 400)
+    reflection.addColorStop(0, '#243545')
+    reflection.addColorStop(0.46, '#587581')
+    reflection.addColorStop(0.49, '#405761')
+    reflection.addColorStop(0.76, '#253441')
+    reflection.addColorStop(1, '#122634')
+    c.fillStyle = reflection
+    c.beginPath()
+    c.roundRect(44, 149, 680, 262, express ? 55 : 23)
+    c.fill()
+    if (t.stock === 'haruka') {
+      c.fillStyle = paint
+      c.fillRect(0, 351, 768, 321)
+      c.strokeStyle = '#868f9c'
+      c.lineWidth = 4
+      c.strokeRect(283, 364, 202, 301)
+      c.fillStyle = stripe
+      c.fillRect(0, 477, 768, 44)
+      label(c, 'HARUKA', 384, 499, 26, '#ffffff', 600, 'center')
+    } else if (express) {
+      c.fillStyle = paint
+      c.fillRect(293, 157, 182, 304)
+      c.fillStyle = '#273241'
+      c.fillRect(318, 181, 132, 137)
+      c.fillRect(380, 161, 8, 501)
+    } else {
+      c.fillStyle = '#172029'
+      for (const x of [278, 476]) c.fillRect(x, 133, 16, 296)
+      if (t.stock === 'loop') {
+        c.fillStyle = stripe
+        c.fillRect(0, 0, 768, 27)
+        c.fillRect(0, 27, 28, 326)
+        c.fillRect(740, 27, 28, 326)
+      }
+    }
+    for (const x of [80, 543]) {
+      c.fillStyle = '#0f1922'
+      c.beginPath()
+      c.roundRect(x, 541, 145, 85, 24)
+      c.fill()
+    }
+  })
+  const material = new T.MeshStandardMaterial({ map, metalness: 0.19, roughness: 0.219 })
+  const geometry = new T.BufferGeometry()
+  const positions = [],
+    uv = [],
+    faces = []
+  const rows = [0, 0.117, 0.32, 0.45, 0.76, 0.98, 1.23, 1.56, 1.75, 2.08, 2.418, 2.531]
+  for (const [i, y] of rows.entries()) {
+    for (let j = 0; j <= 40; j++) {
+      const z = ((j - 20) / 20) * 1.447
+      const x = cabDepth(y, z, slope) - (y === 0 || y > 2.42 ? 0.214 : 0)
+      positions.push(x, y, z)
+      // Looking at the +X cab from outside, screen right points toward -Z.
+      uv.push(1 - j / 40, y / 2.531)
+      const k = i * 41 + j
+      if (j && i) faces.push(k - 42, k - 1, k, k - 42, k, k - 41)
+    }
+  }
+  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
+  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+  geometry.setIndex(faces)
+  geometry.computeVertexNormals()
+  return { geometry, material, slope }
+}
+
+function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: ReturnType<typeof cabFace>) {
+  const { geometry, material, slope } = face
+  const lamps = t.stock === 'east' ? new T.MeshBasicMaterial({ toneMapped: false }) : undefined
+  const light = lamps ? 0xffffff : d === t.direction ? 0xfff5d0 : 0xff2821
+  const front = (y: number, z: number) => x + d * (cabDepth(y, z, slope) + 0.032)
+  b.block(x, 0, 0, 1, 1, 1, 0xffffff, material, d > 0 ? 0 : Math.PI, 0, 0, geometry)
+  const bottom = x + d * (0.176 + 1.89 * slope)
+  b.block(bottom - d * 0.26, -0.224, 0, 0.668, 0.536, 2.56, 0x636f7b, steel)
+  b.block(bottom + d * 0.045, -0.221, 0, 0.23, 0.32, 0.87, graphite)
+  b.block(bottom + d * 0.21, -0.19, 0, 0.34, 0.16, 0.39, 0x58606a, steel)
+  for (const side of [-1, 1]) {
+    const z = side * 0.872
+    for (const off of [-0.087, 0.087]) {
+      b.block(front(0.32, z + off), 0.32, z + off, 0.067, 0.113, 0.138, light, lamps ?? glow)
+    }
+    b.block(x - 0.84 * d, 1.37, side * 1.446, 1.191, 0.94, 0.042, 0x253039, steel)
+    b.pipe(front(0.928, z), 0.928, z, front(1.481, 0.676), 1.481, side * 0.676, 0.026, graphite, solid, true)
+    b.pipe(
+      front(1.141, 0.676),
+      1.141,
+      side * 0.676,
+      front(1.749, 0.676),
+      1.749,
+      side * 0.676,
+      0.034,
+      graphite,
+      solid,
+      true,
+    )
+  }
+  b.wall(front(1.957, 0), 2.166, 0, 1.98, 0.41, (d * Math.PI) / 2, dest)
+  return { lamps, d }
+}
+
+function chassis(b: Batch, detail: Batch, x: number, i: number) {
+  b.block(x, -0.318, 0, 12.26, 0.482, 2.38, graphite)
+  for (const s of [-1, 1]) {
+    const axle = x + 6.85 * s
+    b.block(axle, -0.424, 0, 3.22, 0.408, 1.95, 0x2e3941)
+    for (const d of [-1, 1]) {
+      detail.block(axle + d * 0.99, -0.695, 0, 0.83, 1.33, 0.83, graphite, steel, 0, Math.PI / 2, 0, wheel)
+      detail.block(axle + d * 0.99, -0.675, 0, 0.31, 2.03, 0.31, 0x60636b, steel, 0, Math.PI / 2, 0, wheel)
+      detail.block(x + d * 2.71, -0.39, s * 1.14, 4.31, 0.476, 0.21, 0x454946)
+    }
+    b.block(x + s * 3.58, 2.936, 0, 3.91, 0.34, 1.96, 0x8a969e)
+    for (let j = -6; j <= 6; j++)
+      detail.block(x + s * 3.58 + j * 0.228, 3.118, 0, 0.118, 0.031, 1.57, 0x424c54)
+  }
+  if (i % 3 !== 1) return
+  b.block(x - 0.76, 2.91, 0, 1.2, 0.247, 1.37, 0x535963)
+  for (const s of [-0.41, 0.41]) {
+    b.pipe(x - 1.06, 2.96, s, x + 0.52, 3.42, s, 0.062, graphite, solid, true)
+    b.pipe(x + 0.52, 3.42, s, x - 0.63, 3.922, s, 0.049, graphite, solid, true)
+  }
+  b.block(x - 0.63, 3.93, 0, 0.143, 0.05, 1.68, graphite)
+}
+
+function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: () => number) {
+  const bench = t.stock === 'loop' || t.stock === 'local'
+  const color = t.stock === 'loop' ? 0x7b483b : t.stock === 'haruka' ? 0x657296 : 0x345d6c
+  const n = Math.floor((width - 0.42) / (bench ? 0.51 : 1.06))
+  if (n < 1) return
+  b.block(x, 1.879, 0.99 * s, width - 0.32, 0.04, 0.45, 0xc8c4bc, steel)
+  b.block(x, 1.991, 0.655 * s, width, 0.037, 0.037, alloy, steel)
+  for (const d of [-1, 1]) {
+    b.block(x + d * (width / 2 - 0.155), 1.026, 0.73 * s, 0.039, 1.97, 0.039, alloy, steel)
+  }
+  if (bench) {
+    b.block(x, 0.355, s * 1.023, n * 0.51, 0.187, 0.55, color, inside)
+    b.block(x, 0.664, s * 1.263, n * 0.51, 0.52, 0.11, color, inside, 0, s * 0.12)
+  }
+  for (let i = 0; i < n; i++) {
+    const X = x + (i - (n - 1) / 2) * (bench ? 0.51 : 1.06)
+    if (bench) {
+      b.block(X, 1.905, 0.655 * s, 0.029, 0.17, 0.02, 0xf9f1e2, inside)
+      b.block(X, 1.762, 0.655 * s, 1, 1, 1, 0xf9f1e2, inside, 0, 0, 0, strap)
+    } else {
+      b.block(X, 0.358, s * 0.852, 0.49, 0.19, 0.96, color, inside)
+      b.block(
+        X - t.direction * 0.234,
+        0.804,
+        s * 0.852,
+        0.12,
+        0.91,
+        0.96,
+        color,
+        inside,
+        0,
+        0,
+        t.direction * 0.12,
+      )
+      b.block(X - t.direction * 0.24, 1.172, s * 0.852, 0.152, 0.2, 0.89, 0xf4eee1, inside)
+    }
+    for (const z of bench ? [1.068] : [0.619, 1.091]) {
+      if (rand() < 0.32) continue
+      const yaw = bench ? (s > 0 ? Math.PI : 0) : (t.direction * Math.PI) / 2
+      const rider = riders[Math.floor(rand() * riders.length)]
+      b.block(X, 0, z * s, 1, 0.95 + rand() * 0.11, 1, 0xffffff, upholstery, yaw, 0, 0, rider)
+    }
+  }
+}
+
+export function carriages(parent: T.Group, t: Track) {
+  const train = new T.Group()
+  train.name = 'train-' + t.number
+  parent.add(train)
+  const body = new Batch(train)
+  const leaves = [-1, 1].map((dir) => {
+    const group = new T.Group()
+    group.name = 'door-' + dir
+    train.add(group)
+    return { group, dir, batch: new Batch(group) }
+  })
+  const panels = doorMaterial(t)
+  const [paint, stripe, trim] = livery(t)
+  const { side } = trackFrame(t)
+  const rand = random(321 + t.number)
+  const half = t.doors.length === 2 ? 0.516 : 0.659
+  const dest = board(t.service + '  ' + t.destination, '', '#0e1820', '#ffd992')
+  const details: { x: number; group: T.Group }[] = []
+  const extent = (t.cars * carLength) / 2
+  for (let i = 0; i < t.cars; i++) {
+    const x = (i + 0.5) * carLength - extent
+    const group = new T.Group()
+    train.add(group)
+    details.push({ x, group })
+    const near = new Batch(group)
+    chassis(body, near, x, i)
+    body.block(x, -0.079, 0, 19.68, 0.208, 2.824, 0x7a8085)
+    body.block(x, 2.54, 0, 19.62, 0.218, 2.73, paint, steel)
+    body.block(x, 2.693, 0, 19.58, 0.173, 2.15, 0x959fa7)
+    for (const d of [-1, 1]) {
+      const X = x + d * 9.768
+      body.block(X, 1.187, 0, 0.083, 2.38, 2.65, 0xc2c8c5, inside)
+      body.block(X - d * 0.047, 1.025, 0, 0.04, 2.055, 0.97, 0x52616c)
+      body.block(X - d * 0.073, 1.334, 0, 0.031, 0.89, 0.674, 0x203443)
+    }
+    if (i) body.block(x - 10, 1.165, 0, 0.395, 2.438, 2.31, graphite)
+    for (const s of [-1, 1]) {
+      const z = 1.409 * s
+      body.block(x, 2.635, 1.207 * s, 19.61, 0.155, 0.431, paint, steel, 0, 0.41 * s)
+      body.block(x, 2.306, z, 19.67, 0.46, 0.086, paint, steel)
+      body.block(x, 2.348, 1.457 * s, 19.61, 0.072, 0.023, stripe)
+      body.block(x, 2.393, 0.721 * s, 18.971, 0.094, 0.168, 0xfff2d8, glow)
+      body.block(x, 2.132, 1.227 * s, 19.12, 0.422, 0.099, 0xf9ebdf, inside, 0, 0.41 * s)
+      body.wall(x + 4.85, 2.13, 1.473 * s, 1.57, 0.306, s > 0 ? 0 : Math.PI, dest)
+      for (const dx of t.doors) {
+        body.block(x + dx, 0.036, 1.354 * s, half * 2, 0.062, 0.215, 0xffcd40)
+        body.block(x + dx, 2.089, 1.464 * s, half * 2, 0.038, 0.027, graphite)
+        body.block(x + dx + half + 0.099, 2.146, 1.464 * s, 0.087, 0.06, 0.023, 0xe35138, glow)
+        for (const leaf of leaves) {
+          const door = s === side ? leaf.batch : body
+          const X = x + dx + (leaf.dir * half) / 2
+          door.wall(X, 1.071, 1.343 * s, half, 2.01, s > 0 ? 0 : Math.PI, panels)
+          door.block(X, 1.395, 1.332 * s, half * 0.82, 0.942, 0.009, pane, glass)
+        }
+      }
+      const bounds = [-9.824 - half, ...t.doors, 9.824 + half]
+      for (let j = 1; j < bounds.length; j++) {
+        const center = x + (bounds[j] + bounds[j - 1]) / 2
+        const width = bounds[j] - bounds[j - 1] - 2 * half
+        const windows = Math.max(1, Math.round((width - 1.34) / 1.61))
+        const aperture = (width - 1.34) / windows
+        body.block(center, 0.449, z, width, 0.889, 0.089, paint, steel)
+        body.block(center, 0.624, 1.46 * s, width, 0.201, 0.027, stripe)
+        body.block(center, 0.474, 1.46 * s, width, 0.047, 0.027, trim)
+        body.block(center, 1.977, z, width, 0.217, 0.089, paint, steel)
+        for (const d of [-1, 1]) {
+          body.block(center + (d * (width - 0.67)) / 2, 1.385, z, 0.67, 0.99, 0.089, paint, steel)
+          body.block(center + (d * (width - 0.028)) / 2, 1.057, 1.444 * s, 0.047, 2.034, 0.032, graphite)
+        }
+        body.block(center, 1.38, 1.41 * s, width - 1.32, 1.013, 0.026, pane, glass)
+        for (const h of [0.916, 1.85]) body.block(center, h, z, width - 1.31, 0.061, 0.111, graphite)
+        for (let k = 0; k <= windows; k++) {
+          const X = center + (k - windows / 2) * aperture
+          body.block(X, 1.383, z, 0.075, 0.931, 0.108, graphite)
+          near.block(X, 1.381, 1.469 * s, 0.024, 0.972, 0.019, alloy, steel)
+        }
+        near.block(center, 1.68, 1.4 * s, width - 1.35, 0.026, 0.048, graphite)
+        saloon(near, t, center, width, s, rand)
+      }
+    }
+    near.finish()
+  }
+  const face = cabFace(t)
+  const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, dest, face))
+  body.finish()
+  for (const l of leaves) l.batch.finish()
+  return (
+    state: ReturnType<typeof trainState>,
+    direction: number,
+    along: number,
+    lateral: number,
+    nearDeck: boolean,
+  ) => {
+    const { offset, doors } = state
+    train.visible = state.phase !== 'away' && Math.abs(along - offset) < extent + 335
+    if (!train.visible) return
+    train.position.x = offset
+    for (const { lamps, d } of cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
+    for (const l of leaves) l.group.position.x = l.dir * doors * half
+    for (const { x, group } of details)
+      group.visible = nearDeck && (along - offset - x) ** 2 + lateral ** 2 < 41 ** 2
+  }
+}

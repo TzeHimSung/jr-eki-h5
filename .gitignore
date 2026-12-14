@@ -10,5 +10,6 @@ dist/
 .DS_Store
 .taste-skill/
 .venv/
+.ruff_cache/
 __pycache__/
 *.zip

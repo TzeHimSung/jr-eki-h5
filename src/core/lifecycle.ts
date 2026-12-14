@@ -22,14 +22,16 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
   if (scene.environment) textures.add(scene.environment)
   if (scene.background instanceof T.Texture) textures.add(scene.background)
   scene.traverse((object) => {
+    if (object instanceof T.DirectionalLight || object instanceof T.SpotLight) object.shadow.dispose()
     if (object instanceof T.SkinnedMesh) skeletons.add(object.skeleton)
     if (object instanceof T.InstancedMesh) object.dispose()
     if (object instanceof T.Mesh || object instanceof T.Sprite) {
       geometries.add(object.geometry)
       if (object instanceof Reflector) {
         // The reflector owns its color attachment. Its baked texture belongs to the level.
-        const bake = (object.material as T.ShaderMaterial).uniforms.bake?.value
+        const bake = object.userData.bake
         if (bake) textures.add(bake)
+        materials.add(object.material as T.Material)
         object.dispose()
       } else {
         for (const m of Array.isArray(object.material) ? object.material : [object.material]) materials.add(m)
@@ -38,6 +40,8 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
   })
   for (const m of materials) {
     for (const prop of Object.values(m)) if (prop instanceof T.Texture) textures.add(prop)
+    if (m instanceof T.ShaderMaterial)
+      for (const { value } of Object.values(m.uniforms)) if (value instanceof T.Texture) textures.add(value)
     m.dispose()
   }
   for (const s of skeletons) s.dispose()

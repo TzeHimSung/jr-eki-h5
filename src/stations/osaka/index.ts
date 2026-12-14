@@ -4,7 +4,12 @@ import * as world from './world.ts'
 import { placeText } from './places.ts'
 import { station } from './station.ts'
 import { district } from './district.ts'
-import { light, skyline, ground, prepareFacades, clearFacades } from './environment.ts'
+import { light, ground } from './environment.ts'
+import { skyline } from './city.ts'
+import { surfaces } from './materials.ts'
+import { clockText } from './rail.ts'
+import { streets } from './street.ts'
+import { loadTogether } from '../../core/lifecycle.ts'
 import { posters, preparePosters } from './posters.ts'
 
 export function enter(visit: Visit) {
@@ -16,25 +21,29 @@ export function enter(visit: Visit) {
     home: { 'zh-CN': '北广场', en: 'North Plaza' },
     shortcut: { name: placeText.tokiPlaza.name, position: world.tokiPlaza },
     announcement: '大阪駅へようこそ。お足もとにご注意ください。',
-    async build(scene) {
+    clockText,
+    async build(scene, textures) {
       visit.signal.addEventListener(
         'abort',
         () => {
           posters.length = 0
-          clearFacades()
         },
         { once: true },
       )
       preparePosters()
-      prepareFacades()
-      light(scene)
-      const reflect = ground(scene)
-      station(scene)
+      const illuminate = light(scene)
+      const { stone, road } = await surfaces(textures, visit.signal)
+      const reflect = ground(scene, stone)
+      const landmarks = station(scene)
       const animate = district(scene)
-      await skyline(scene)
-      return (time, position, quality) => {
-        reflect(quality, position.y)
-        animate(time, position, quality)
+      const [city, traffic] = await loadTogether([skyline(scene, road), streets(scene)])
+      return (time, position) => {
+        city(position)
+        traffic(time, position)
+        illuminate(time, position)
+        reflect(position)
+        landmarks(time, position)
+        animate(time, position)
       }
     },
   })

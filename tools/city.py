@@ -5,6 +5,7 @@ import io
 import json
 import re
 import struct
+import sys
 import xml.etree.ElementTree as ET
 import zipfile
 import zlib
@@ -60,10 +61,62 @@ with s.get(url, headers={"Range": "bytes=0-15"}, timeout=60, stream=True) as hea
     f = find_dir(url, int(header.headers["Content-Range"].split("/")[-1]))
 
 out = []
+detail = "--detail" in sys.argv
+
+
+def coords(ring):
+    v = list(map(float, ring.text.split()))
+    for lat, lng, alt in zip(v[::3], v[1::3], v[2::3]):
+        a, b = (lng - 135.496) * 91590, (34.7025 - lat) * 110936
+        yield (
+            round(0.853 * a - 0.523 * b + 12, 2),
+            round(0.523 * a + 0.853 * b - 5, 2),
+            round(alt, 2),
+        )
+
+
+def local_geometry(tree):
+    for t in tree.iter("Road"):
+        for ring in t.findall(".//lod1MultiSurface//exterior//posList"):
+            pts = [[x, z] for x, z, _ in coords(ring)][:-1]
+            if len(pts) > 2 and any(x * x + z * z < 650**2 for x, z in pts):
+                yield pts
+    for t in tree.iter("Building"):
+        if t.find("lod2Solid") is None:
+            continue
+        ring = t.find(".//lod0FootPrint//exterior//posList")
+        if ring is None:
+            ring = t.find(".//lod0RoofEdge//exterior//posList")
+        if ring is None:
+            continue
+        pts = list(coords(ring))
+        if not any(x * x + z * z < 660**2 for x, z, _ in pts):
+            continue
+        cx, cz = [round((min(a) + max(a)) / 2, 1) for a in list(zip(*pts))[:2]]
+        faces = [
+            list(coords(s))[:-1]
+            for s in t.findall(".//lod2MultiSurface//exterior//posList")
+        ]
+        if not any(faces):
+            continue
+        ground = min(p[2] for f in faces for p in f)
+        yield {
+            "center": [cx, cz],
+            "faces": [
+                [[x, round(h - ground, 2), z] for x, z, h in f]
+                for f in faces
+                if len(f) >= 3
+            ],
+        }
 
 
 def parse(a):
-    if not re.search(r"/(523503[345][89]|523504[345]0)_bldg.*gml$", a.filename):
+    if not re.search(
+        r"/(523503[345][89]|523504[345]0)_"
+        + ("(bldg|tran)" if detail else "bldg")
+        + r".*gml$",
+        a.filename,
+    ):
         return []
     path = Path(".cache", Path(a.filename).name)
     if not path.exists():
@@ -71,6 +124,8 @@ def parse(a):
     tree = ET.parse(path)
     for t in tree.iter():
         t.tag = t.tag.split("}")[-1]
+    if detail:
+        return list(local_geometry(tree))
     result = []
     for t in tree.iter("Building"):
         h = float(t.findtext("measuredHeight") or 0)
@@ -102,5 +157,13 @@ with concurrent.futures.ThreadPoolExecutor(4) as p:
         out.extend(r)
 if not out:
     raise ValueError("No Osaka footprints were found")
-Path("public/osaka.json").write_text(json.dumps(out, separators=(",", ":")))
+if detail:
+    data = {
+        "roads": [a for a in out if isinstance(a, list)],
+        "buildings": [a for a in out if isinstance(a, dict)],
+    }
+    print(len(data["roads"]), "roads", len(data["buildings"]), "buildings")
+    Path("public/umeda.json").write_text(json.dumps(data, separators=(",", ":")))
+else:
+    Path("public/osaka.json").write_text(json.dumps(out, separators=(",", ":")))
 print(len(out), "building outlines")

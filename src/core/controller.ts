@@ -1,37 +1,63 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
-import type { WalkMap } from './world.ts'
+import { along, across, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { Person } from './people.ts'
+import { tessellate } from './surface.ts'
 
 const ready = RAPIER.init()
 export async function controller(hero: Person, camera: T.PerspectiveCamera, station: WalkMap) {
-  const { areas, fixtures, obstacles, boundary, ramps, onRamp, walkY, start } = station
+  const { areas, fixtures, obstacles, boundary, ramps, walkY, start } = station
   await ready
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 })
   function collider(x: number, y: number, z: number, w: number, h: number, d: number) {
     return world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z))
   }
-  for (const a of [...areas, ...obstacles]) {
-    const h = obstacles.includes(a) ? 4.65 : -0.43
-    collider((a.x0 + a.x1) / 2, a.y + h / 2, (a.z0 + a.z1) / 2, a.x1 - a.x0, Math.abs(h), a.z1 - a.z0)
+  for (const a of [...obstacles, ...fixtures]) {
+    const h = obstacles.includes(a) ? 4 : 2.4
+    collider((a.x0 + a.x1) / 2, a.y + h / 2, (a.z0 + a.z1) / 2, a.x1 - a.x0, h, a.z1 - a.z0)
   }
-  for (const a of fixtures)
-    collider((a.x0 + a.x1) / 2, a.y + 1.6, (a.z0 + a.z1) / 2, a.x1 - a.x0, 3.2, a.z1 - a.z0)
-  // Only the camera sweeps these sloped solids. Feet stay on the exact moving surface.
   for (const r of ramps) {
-    const angle = -Math.sign(r.to - r.from) * Math.atan(0.5)
-    const rotation = { x: Math.sin(angle / 2), y: 0, z: 0, w: Math.cos(angle / 2) }
-    const z = (r.from + r.to) * 0.5
-    const slope = collider(r.x, r.y + 2.78, z, r.w * 2, 0.38, 13.41)
+    const mid = rampPoint(r, r.length / 2)
+    const rise = r.to.y - r.from.y
+    const rotation = new T.Quaternion().setFromEuler(
+      new T.Euler(-Math.atan2(rise, r.length), Math.atan2(r.dx, r.dz), 0, 'YXZ'),
+    )
+    const slope = collider(mid.x, mid.y - 0.23, mid.z, r.w * 2, 0.34, Math.hypot(r.length, rise))
     slope.setRotation(rotation)
     slope.setSensor(true)
     for (const sign of [-1, 1]) {
-      const side = collider(r.x + sign * r.w, r.y + 3.45, z, 0.2, 1.12, 13.45)
-      side.setRotation(rotation)
-      side.setSensor(true)
+      const p = rampPoint(r, r.length / 2, sign * r.w)
+      const rail = collider(p.x, p.y + 0.5, p.z, 0.12, 1.03, Math.hypot(r.length, rise))
+      rail.setRotation(rotation)
+      rail.setSensor(true)
     }
   }
+  const vertices: number[] = [],
+    indices: number[] = []
+  for (const s of station.surfaces) {
+    const { points, faces } = tessellate(s)
+    const start = vertices.length / 3
+    for (const { x, y } of points) vertices.push(x, s.y, -y)
+    for (const [a, b, c] of faces) indices.push(start + a, start + b, start + c)
+  }
+  world
+    .createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(vertices), new Uint32Array(indices)))
+    .setSensor(true)
   for (const a of areas) {
+    if (a.style === 'platform') {
+      const w = a.x1 - a.x0,
+        d = a.z1 - a.z0
+      for (const s of [-1, 1])
+        collider(
+          (a.x0 + a.x1) / 2 + (d > w ? (s * w) / 2 : 0),
+          a.y + 1.5,
+          (a.z0 + a.z1) / 2 + (w > d ? (s * d) / 2 : 0),
+          w > d ? w : 0.15,
+          3,
+          d > w ? d : 0.15,
+        ).setSensor(true)
+    }
+
     const shell = station.enclosure(a)
     if (!shell) continue
     const { indoor: inside, height: h, atrium } = shell
@@ -45,7 +71,14 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
         Math.abs(z - Z) || 0.12,
       ).setSensor(true)
     })
-    if (inside && !atrium) {
+    if (
+      inside &&
+      !atrium &&
+      !ramps.some(
+        (r) =>
+          r.from.y === a.y && r.from.x >= a.x0 && r.from.x <= a.x1 && r.from.z >= a.z0 && r.from.z <= a.z1,
+      )
+    ) {
       collider((a.x0 + a.x1) / 2, a.y + h, (a.z0 + a.z1) / 2, a.x1 - a.x0, 0.23, a.z1 - a.z0).setSensor(true)
     }
   }
@@ -55,6 +88,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   const rotation = { x: 0, y: 0, z: 0, w: 1 }
   const p = hero.root.position
   const keys = new Set<string>()
+  let running = false
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
     velocity = new T.Vector3()
@@ -68,7 +102,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     hero.root.rotation.y = Math.PI - angle
     velocity.set(0, 0, 0)
     yaw = angle
-    pitch = 0.068
+    pitch = x === start.x && y === start.y && z === start.z ? -0.048 : 0.068
     tilt = pitch
     keys.clear()
     actual = distance
@@ -94,37 +128,39 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
     const v = new T.Vector3(x, 0, z).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
-    const speed = keys.has('ShiftLeft') || keys.has('ShiftRight') ? 5.8 : 2.5
+    const speed = running ? 5.8 : 2.5
     velocity.lerp(v.multiplyScalar(speed), 1 - Math.exp(-dt * 16))
     if (velocity.length() > 0.1) {
       const a = Math.atan2(velocity.x, velocity.z) - hero.root.rotation.y
       hero.root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 14))
     }
-    const r = ramps.find(
-      (a) => onRamp(a, p.x, p.z) && Math.abs(a.y + (6 * (p.z - a.from)) / (a.to - a.from) - p.y) < 0.15,
+    const r = ramps.find((a) => onRamp(a, p.x, p.z) && Math.abs(rampY(a, p.x, p.z) - p.y) < 0.2)
+    let belt = 0
+    if (
+      r?.moving &&
+      Math.abs(across(r, p.x, p.z)) > r.w * 0.5 &&
+      along(r, p.x, p.z) > 0.15 &&
+      along(r, p.x, p.z) < r.length - 0.15
     )
-    let lift = 0
-    if (r && Math.abs(p.x - r.x) > 1.98 && Math.abs(p.z - r.from) > 0.15 && Math.abs(p.z - r.to) > 0.15) {
-      lift = Math.sign(r.to - r.from) * Math.sign(p.x - r.x) * 1.03
-    }
+      belt = 1.03 * Math.sign(across(r, p.x, p.z))
+    const beltX = (r?.dx ?? 0) * belt,
+      beltZ = (r?.dz ?? 0) * belt + station.walkwaySpeed(p)
     const n = Math.max(1, Math.ceil(((speed + 1) * dt) / 0.12))
     const previous = p.clone()
-    lift += station.walkwaySpeed(p)
     for (let i = 0; i < n; i++) {
-      step((velocity.x * dt) / n, 0)
-      step(0, ((velocity.z + lift) * dt) / n)
+      step(((velocity.x + beltX) * dt) / n, 0)
+      step(0, ((velocity.z + beltZ) * dt) / n)
     }
-    hero.animate(dt, dt ? Math.max(0, p.distanceTo(previous) / dt - Math.abs(lift)) : 0, t)
-    aim.set(p.x, p.y + 1.24, p.z)
+    hero.animate(dt, dt ? Math.max(0, p.distanceTo(previous) / dt - Math.hypot(beltX, beltZ)) : 0, t)
+    aim.set(p.x, p.y + 1.38, p.z)
     let slope = 0
     for (const a of ramps) {
-      const sign = Math.sign(a.to - a.from)
-      if (Math.abs(p.x - a.x) > a.w + 1.5 || p.y < a.y - 0.1 || p.y > a.y + 6.1) continue
-      const progress = (p.z - a.from) * sign
-      if (progress > -4 && progress < 17 && Math.abs(p.y - a.y - T.MathUtils.clamp(progress / 2, 0, 6)) < 1) {
-        const ease = Math.min(1, (progress + 4) / 3, (17 - progress) / 4)
-        slope = Math.max(slope, ease * Math.max(0, sign * Math.cos(yaw)))
-      }
+      const progress = along(a, p.x, p.z)
+      if (Math.abs(across(a, p.x, p.z)) > a.w + 1 || progress < -3 || progress > a.length + 3) continue
+      const h = rampPoint(a, T.MathUtils.clamp(progress, 0, a.length)).y
+      if (Math.abs(h - p.y) > 0.55) continue
+      const ease = Math.min(1, (progress + 3) / 3, (a.length + 3 - progress) / 3)
+      slope = Math.max(slope, ease * (a.dx * Math.sin(yaw) - a.dz * Math.cos(yaw)))
     }
     tilt = T.MathUtils.damp(tilt, pitch + Math.max(0, 0.52 - pitch) * slope, 10, dt)
     offset.set(-Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt))
@@ -139,6 +175,12 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     dispose: () => world.free(),
     p,
     keys,
+    get running() {
+      return running
+    },
+    toggleRun() {
+      running = !running
+    },
     warp,
     step,
     frame,

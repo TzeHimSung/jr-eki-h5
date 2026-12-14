@@ -1,159 +1,189 @@
 import * as T from 'three'
-import { Batch, dark, glow, steel, steelGray, warm, solid, rand, board } from '../../core/art.ts'
-import { ramps, type Pos } from './world.ts'
+import { Batch, board, glass, glow, steel, steelGray, warm, solid } from '../../core/art.ts'
+import { ramps, platformCenters, type Pos } from './world.ts'
+import { trains } from './trains.ts'
 
-function escalators(scene: T.Scene) {
+// Local +Z points uphill, local +X is the uphill belt. All visible treads
+// follow the same grade as the continuous walking surface.
+function flights(scene: T.Scene) {
   const units = ramps.map((r) => {
     const group = new T.Group()
     scene.add(group)
+    group.position.copy(r.from)
+    group.rotation.y = Math.atan2(r.dx, r.dz)
     const b = new Batch(group)
-    const dir = Math.sign(r.to - r.from)
-    for (const x of [r.x - r.w, r.x + r.w]) {
-      b.pipe(x, r.y - 0.2, r.from, x, r.y + 5.8, r.to, 0.29, dark, solid, true)
-      b.pipe(x, r.y + 1, r.from, x, r.y + 7, r.to, 0.14, 0x0d1821)
-      b.pipe(x, r.y + 0.87, r.from, x, r.y + 6.87, r.to, 0.063, 0xffe9bf, glow)
-      for (let i = 0; i <= 24; i++) {
-        b.block(x, r.y + i * 0.25 + 0.41, r.from + i * 0.5 * dir, 0.12, 0.92, 0.52, steelGray, steel)
+    const h = r.to.y - r.from.y,
+      l = r.length,
+      w = r.w,
+      n = Math.round(h / 0.17)
+    const rise = h / n,
+      run = l / n,
+      slope = Math.atan2(h, l)
+    b.block(0, h / 2 - 0.31, l / 2, 2 * w, 0.35, Math.hypot(h, l), 0x62707b, steel, 0, -slope)
+    for (const x of r.moving ? [-w, -w * 0.5, w * 0.5, w] : [-w, w]) {
+      for (const off of [0, 0.92, 1.03]) {
+        const d = off === 0 ? 0.17 : off === 0.92 ? 0.045 : 0.088
+        b.pipe(
+          x,
+          off,
+          -0.02,
+          x,
+          h + off,
+          l + 0.02,
+          d,
+          off === 0.92 ? warm : off ? 0x182023 : steelGray,
+          off === 0.92 ? glow : steel,
+          off === 0,
+        )
+      }
+      if (r.moving) {
+        b.block(x, h / 2 + 0.49, l / 2, 0.05, 0.85, Math.hypot(l, h), 0x92c2c9, glass, 0, -slope)
+        b.block(x, h / 2 + 0.095, l / 2, 0.14, 0.23, Math.hypot(l, h), 0xc5c9cc, steel, 0, -slope)
+      }
+      for (let i = 0; i <= n; i += r.moving ? 7 : 4)
+        b.pipe(x, i * rise, i * run, x, i * rise + 1, i * run, 0.052, 0xadb7b7, steel)
+      for (const k of [0, 1]) {
+        const z = k * l,
+          y = k * h,
+          s = k ? 1 : -1
+        b.pipe(x, y + 1.03, z, x, y + 1.03, z + s * 0.48, 0.09, 0x182023, steel)
+        b.pipe(x, y + 1.03, z + s * 0.48, x, y + 0.79, z + s * 0.71, 0.09, 0x182023, steel)
+        b.pipe(x, y + 0.8, z + s * 0.7, x, y + 0.08, z + s * 0.7, 0.09, 0x182023, steel)
+        b.block(x, y + 0.49, z + s * 0.27, 0.15, 0.9, 0.62, 0xa3abb0, steel)
+        if (r.moving)
+          b.block(x, y + 0.4, z + s * 0.59, 0.125, 0.14, 0.022, x > 0 !== !!k ? 0x66ffb5 : 0xff4436, glow)
       }
     }
-    b.block(
-      r.x,
-      r.y + 2.68,
-      (r.from + r.to) / 2,
-      r.w * 2,
-      0.32,
-      13.45,
-      0x394655,
-      steel,
-      0,
-      -dir * Math.atan(0.5),
-    )
-    const steps: T.Group[] = []
-    for (const s of [1, -1]) {
-      const X = r.x + s * 3
-      // The outside half is a moving stair. The inside is a normal stepped walkway.
-      const g = new T.Group()
-      steps.push(g)
-      group.add(g)
-      const detail = new Batch(g)
-      for (let j = 0; j < 32; j++) {
-        const z = r.from + (j + 0.5) * dir * 0.375
-        const h = r.y + (j + 0.5) * 0.1875 - 0.095
-        b.block(r.x + s * 1.0, h, z, 2.0, 0.19, 0.38, 0x9aa6af)
-        b.block(r.x + s * 1.0, h + 0.097, z - dir * 0.16, 1.88, 0.009, 0.037, warm, glow)
-        detail.block(X, h, z, 1.91, 0.19, 0.38, 0x424955, steel)
-        detail.block(X, h + 0.096, z - dir * 0.164, 1.91, 0.009, 0.043, 0xeab845, glow)
-        for (const d of [-0.88, 0.88]) detail.block(X + d, h + 0.096, z, 0.044, 0.01, 0.35, 0xf2bc4c, glow)
+    const width = r.moving ? w : 2 * w
+    for (let j = 0; j < n; j++) {
+      b.block(0, j * rise, (j + 0.5) * run, width, rise, run + 0.004, 0xafa9a2)
+      b.block(0, (j + 0.5) * rise + 0.005, j * run + 0.042, width - 0.12, 0.01, 0.043, 0x4b4842)
+      b.block(0, (j + 0.5) * rise + 0.009, j * run + 0.095, width - 0.12, 0.01, 0.018, 0xfee8bb, glow)
+    }
+    for (const k of [0, 1]) {
+      b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xe6ae36)
+      for (let i = -width / 2 + 0.15; i < width / 2 - 0.09; i += 0.088)
+        b.block(i, k * h + 0.046, k * l + (k ? 0.53 : -0.53), 0.027, 0.012, 0.29, 0xffda51)
+    }
+    const belts = r.moving
+      ? [-1, 1].map((s) => {
+          const belt = new T.Group(),
+            d = new Batch(belt)
+          group.add(belt)
+          const x = s * 0.75 * w,
+            ww = 0.5 * w - 0.09
+          for (let j = 0; j < n; j++) {
+            d.block(x, j * rise, (j + 0.5) * run, ww, rise, run + 0.002, 0x474d50, steel)
+            d.block(x, (j + 0.5) * rise + 0.008, j * run + 0.019, ww, 0.015, 0.038, 0xfcc328, glow)
+            for (const sign of [-1, 1])
+              d.block(
+                x + sign * (ww / 2 - 0.046),
+                (j + 0.5) * rise + 0.01,
+                (j + 0.5) * run,
+                0.044,
+                0.012,
+                run,
+                0xfbc639,
+                glow,
+              )
+          }
+          for (const i of [0, 1]) {
+            b.block(x, i * h + 0.035, i * l + (i ? 0.28 : -0.28), ww, 0.058, 0.61, steelGray, steel)
+            for (let j = -ww / 2 + 0.02; j < ww / 2; j += 0.032)
+              b.block(x + j, i * h + 0.069, i * l + (i ? 0.16 : -0.16), 0.01, 0.006, 0.3, 0x394248)
+          }
+          d.finish()
+          return { belt, s }
+        })
+      : []
+    b.finish()
+    return { group, belts, r, run, rise }
+  })
+  return (t: number, p: Pos) => {
+    for (const { group, belts, r, run, rise } of units) {
+      group.visible =
+        Math.hypot(p.x - r.from.x, p.z - r.from.z) < 120 && p.y >= r.from.y - 2 && p.y <= r.to.y + 8
+      if (group.visible)
+        for (const { belt, s } of belts) {
+          const d = ((t * 1.03) % run) * s
+          belt.position.set(0, (d * rise) / run, d)
+        }
+    }
+  }
+}
+function platforms(scene: T.Scene) {
+  const units = platformCenters.map(({ x, y, z, length, axis, number }) => {
+    const g = new T.Group(),
+      b = new Batch(g)
+    g.position.set(x, y, z)
+    if (axis === 'z') g.rotation.y = -Math.PI / 2
+    scene.add(g)
+    // Steel supports and translucent roof panels above the islands.
+    const underground = y < 0
+    const top = underground ? 4.68 : 4.94
+    for (let i = -length + 5; i < length; i += 10) {
+      if (!underground && i >= -13 && i <= 36) continue
+      if ((underground && Math.abs(Math.abs(i) - 25) <= 6) || (!underground && Math.abs(i - 40) < 10))
+        continue
+      b.block(i, top, 0, 9.99, 0.18, underground ? 16 : 8.9, underground ? 0xdddeda : 0x8e9ba6, solid)
+      b.block(i, top - 0.26, 0, 0.15, 0.37, 8.74, 0x525f68, steel)
+      for (const s of [-1, 1]) {
+        b.block(i, top - 0.36, 2.43 * s, 9.91, 0.1, 0.28, 0x383a3d, steel)
+        b.block(i, top - 0.425, 2.43 * s, 8.85, 0.05, 0.18, underground ? 0xfffbeb : 0xffe8c6, glow)
+        b.pipe(i - 5, top - 0.22, s * 3.8, i + 5, top - 0.22, s * 3.8, 0.07, steelGray)
+        for (let j = 0; j < 5; j++) b.block(i - 4 + j * 2, top - 0.125, 2.18 * s, 0.046, 0.09, 4.31, 0x647582)
       }
-      for (const i of [0, 1]) {
-        const z = i ? r.to : r.from,
-          y = r.y + 6 * i
-        b.block(X, y + 0.017, z, 1.94, 0.036, 0.5, steelGray, steel)
-        b.block(X, y + 0.039, z, 1.91, 0.014, 0.076, (s === 1) !== !!i ? 0x60dfbc : 0xff6146, glow)
+    }
+    if (underground) {
+      for (const d of [-1, 1]) b.block(0, 2.3, 8 * d, 2 * length, 4.75, 0.16, 0x505e66, steel)
+    }
+    for (const u of underground ? [-75, 3, 80] : [-130, -74, -14, 70, 120]) {
+      for (const dx of [-0.145, 0.145]) b.block(u + dx, 2.28, 0, 0.056, 4.56, 0.42, 0x9ba8af, steel)
+      b.block(u, 2.28, 0, 0.28, 4.56, 0.08, 0x75818a, steel)
+      b.block(u, 0.3, 0, 0.46, 0.61, 0.52, 0x474e54, steel)
+      for (const s of [-1, 1]) {
+        b.pipe(u, 3.15, 0, u, top - 0.43, s * 2, 0.13, steelGray, steel)
+        b.block(u, 1.85, s * 0.23, 0.34, 0.96, 0.045, 0x155498)
+        b.wall(u, 1.81, s * 0.26, 0.31, 0.6, s === 1 ? 0 : Math.PI, board('大 阪', 'OSAKA', '#15417b'))
+        b.block(u + s * 1.1, 0.4, 0, 1.67, 0.16, 0.61, 0x8e6c4b)
+        b.block(u + s * 1.1, 0.24, 0, 1.44, 0.36, 0.12, 0x666a6b, steel)
+        for (let j = 0; j < 3; j++) {
+          const px = u + s * (0.56 + j * 0.55)
+          b.block(px, 0.53, 0, 0.51, 0.09, 0.59, 0x5b8085)
+          b.block(px, 0.79, -0.25, 0.51, 0.55, 0.086, 0x597580, solid, 0, -0.15)
+          b.pipe(px + 0.24, 0.53, 0.18, px + 0.24, 0.68, -0.24, 0.043, 0x969ca0, steel)
+        }
+        b.wall(
+          u,
+          3.22,
+          s * 0.29,
+          3.7,
+          0.82,
+          s === 1 ? 0 : Math.PI,
+          board(
+            '大阪　おおさか',
+            'Osaka   /   ' + (underground ? 'うめきた' : '大阪駅'),
+            '#f3f4ed',
+            '#182937',
+          ),
+        )
       }
-      b.pipe(r.x + s * 2, r.y + 0.12, r.from, r.x + s * 2, r.y + 6.12, r.to, 0.04, 0xffe1a1)
-      detail.finish()
     }
     b.finish()
-    return { group, steps, r, dir }
+    return { g, x, y, z, number }
   })
-  return (t: number, p: Pos) => {
-    for (const { group, steps, r, dir } of units) {
-      group.visible = Math.abs(p.y - r.y) < 15 && Math.hypot(p.x - r.x, p.z - r.from) < 105
-      if (group.visible)
-        steps.forEach((g, i) => {
-          const off = ((t * 1.03) % 0.375) * (i === 0 ? 1 : -1)
-          g.position.set(0, 0.5 * off, dir * off)
-        })
-    }
+  return (p: Pos) => {
+    for (const { g, x, y, z } of units)
+      g.visible = y < 0 ? p.y < -5 && Math.abs(p.x - x) < 50 : p.y > 0 && Math.abs(p.z - z) < 175
   }
-}
-function commuter(stripe: number, variant: number) {
-  const g = new T.Group()
-  const b = new Batch(g)
-  const metal = 0xb2bdc7,
-    window = 0x193147
-  const dest = board(variant ? '新快速　京都' : '大阪環状線', '', '#0b1722', '#ffd18c')
-  for (let j = -2; j <= 2; j++) {
-    const x = j * 18
-    b.block(x, 7.29, 0, 17.82, 3.1, 2.94, metal, steel)
-    b.block(x, 9, 0, 17.74, 0.36, 2.83, 0x8794a1)
-    b.block(x, 5.68, 0, 16, 0.58, 2.43, dark)
-    for (const k of [-4, 4]) b.block(x + k, 9.32, 0, 4, 0.36, 1.71, 0x848a96)
-    for (const side of [-1, 1]) {
-      const z = 1.486 * side
-      b.block(x, 7.65, z, 17.67, 1.46, 0.05, window)
-      b.block(x, 6.67, z, 17.76, 0.35, 0.05, stripe, glow)
-      b.block(x, 8.64, z, 17.76, 0.098, 0.05, stripe)
-      for (let i = -5; i <= 5; i++) {
-        const X = x + i * 1.53
-        if (i % 4 === 0) {
-          b.block(X, 7.13, z + side * 0.03, 1.49, 2.46, 0.05, 0x8d9ba6, steel)
-          for (const k of [-1, 1])
-            b.block(X + k * 0.37, 7.55, z + side * 0.065, 0.46, 0.91, 0.04, 0xc2d4d2, glow)
-          b.block(X, 7.13, z + side * 0.075, 0.035, 2.39, 0.02, dark)
-        } else {
-          b.block(X, 7.66, z + side * 0.03, 1.32, 1.12, 0.05, rand() < 0.66 ? 0xe7d7bc : 0x96b7bc, glow)
-          b.block(X, 7.91, z + side * 0.06, 1.31, 0.047, 0.03, window)
-          if (rand() > 0.37) b.dot(X, 7.22, z + side * 0.066, 0.46, 0.65, 0.04, 0x3e4757, solid, true)
-        }
-      }
-    }
-  }
-  for (const d of [-1, 1]) {
-    const x = d * 44.94
-    b.block(x, 7.45, 0, 0.18, 2.86, 2.87, 0x102331, steel)
-    b.block(x + 0.1 * d, 6.55, 0, 0.04, 0.43, 2.88, stripe, glow)
-    b.block(x + 0.1 * d, 7.6, 0, 0.04, 1.07, 2.65, 0x425763, steel)
-    b.wall(x + 0.13 * d, 8.42, 0, 1.98, 0.41, (d * Math.PI) / 2, dest)
-    for (const z of [-1.04, 1.04])
-      b.block(x + 0.13 * d, 6.99, z, 0.1, 0.17, 0.35, d === 1 ? 0xfff7cf : 0xfa6250, glow)
-  }
-  b.finish()
-  return g
-}
-function vehicle(color: number) {
-  const g = new T.Group(),
-    b = new Batch(g)
-  b.block(0, 0.62, 0, 1.83, 0.84, 4.29, color, steel)
-  b.block(0, 1.26, -0.17, 1.65, 0.62, 2.32, 0x25364d, steel)
-  b.block(0, 1.61, -0.17, 1.68, 0.1, 2.4, color, steel)
-  for (const d of [-1, 1]) {
-    for (const k of [-1, 1]) b.block(0.93 * d, 0.36, k * 1.41, 0.22, 0.68, 0.72, 0x122135)
-    b.block(0.59 * d, 0.7, 2.15, 0.52, 0.19, 0.04, 0xffedd4, glow)
-    b.block(0.59 * d, 0.7, -2.15, 0.52, 0.2, 0.04, 0xfe4a30, glow)
-  }
-  b.finish()
-  return g
 }
 export function transport(scene: T.Scene) {
-  const lift = escalators(scene)
-  const trains = [0xff7f34, 0x428aff, 0xf5b545, 0x51ccbf].map((color, i) => {
-    const g = commuter(color, i % 2)
-    scene.add(g)
-    return g
-  })
-  const cars = [0xd4e0e6, 0xbe3437, 0x496672, 0xffffff, 0x9caabb, 0x28343c, 0xd8d6bf, 0x1f3449].map(
-    (color, i) => {
-      const g = vehicle(color)
-      scene.add(g)
-      g.rotation.y = i % 2 ? Math.PI : 0
-      return g
-    },
-  )
-  return (t: number, p: Pos) => {
-    lift(t, p)
-    for (const [i, g] of trains.entries()) {
-      g.visible = p.y > 3 && Math.abs(p.z) < 73 && Math.abs(p.x) < 116
-      const phase = (t + 6 + i * 6.6) % 34
-      const offset = phase < 11 ? -149 * (1 - phase / 11) ** 2 : phase < 22 ? 0 : 149 * ((phase - 22) / 12) ** 2
-      g.position.set(offset * (i % 2 ? -1 : 1), 0, [-20, 0, 10, 30][i])
-    }
-    cars.forEach((g, i) => {
-      const dir = i % 2 ? 1 : -1
-      const z = -dir * (((t * (6.5 + i * 0.31) + i * 41) % 210) - 105)
-      g.position.set(89 + dir * 2.6, 0, z)
-      g.visible = p.y >= 0 && p.x > 14 && Math.abs(p.z) < 90
-    })
+  const lift = flights(scene),
+    rail = trains(scene),
+    platform = platforms(scene)
+  return (time: number, p: Pos) => {
+    lift(time, p)
+    rail(time, p)
+    platform(p)
   }
 }

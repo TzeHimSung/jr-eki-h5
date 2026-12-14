@@ -4,7 +4,25 @@
 出典：大阪市「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を加工して作成。
 https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025
 https://www.mlit.go.jp/plateau/site-policy/
-使用 CityGML 建筑轮廓与高度，截取梅田附近区域，旋转、缩放、简化并程序化绘制远景。近景为原创的游览场景，距离、内部布局、橱窗、车次与时间均经过艺术处理。
+使用 CityGML 的建筑轮廓、高度、LOD2 建筑面与道路面，截取大阪站附近区域，转换至局部米制坐标系并简化。高架和地下轨道、出入口、楼层高度、商场内装、站名牌、车次与时间均为艺术重建，不是实测地图或实时交通信息。
+
+步行数据
+© OpenStreetMap contributors (Geofabrik Kansai, 2026-12-13).
+https://www.openstreetmap.org/copyright
+https://download.geofabrik.de/asia/japan/kansai.html
+Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+The extracted and modified pedestrian data is included in walkways.json under ODbL 1.0.
+The derived floor and navigation data (floors.json, *.nav) is also available under ODbL 1.0.
+Reproduction: tools/osm.py and tools/bake.mjs. Source: https://github.com/TzeHimSung/jr-eki-h5
+
+材质及模型
+Poly Haven (CC0), 2K PBR maps, repacked for this project with adjusted color/roughness:
+https://polyhaven.com/a/granite_tile
+https://polyhaven.com/a/grey_plaster
+https://polyhaven.com/a/metal_plate
+https://polyhaven.com/a/clean_asphalt
+https://polyhaven.com/license
+Original Blender models: lockers, drink machines, taxis and buses. Procedural brushed metal, signs, advertisements, shop interiors, train models and generated sound effects are original to this project.
 
 角色素材
 MakeHuman Community, hm08 base mesh and MakeHuman System Assets (CC0).
@@ -23,6 +41,7 @@ The following license texts apply to their respective components.
 The MIT License
 
 Copyright © 2010-2026 three.js authors
+Copyright © 2025 Isaac Mason (recast-navigation-js)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

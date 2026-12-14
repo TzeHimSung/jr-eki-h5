@@ -1,4 +1,4 @@
-import type { Ramp, Pos } from './world.ts'
+import type { Ramp, Pos, Ambience } from './world.ts'
 
 // A local soundscape. No station recordings, external voices or network requests.
 function build(ramps: Ramp[], announcement: string) {
@@ -13,6 +13,11 @@ function build(ramps: Ramp[], announcement: string) {
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   const pan = ctx.createStereoPanner()
   pan.connect(master)
+  const echo = ctx.createDelay(0.25),
+    reverb = ctx.createGain()
+  echo.delayTime.value = 0.115
+  reverb.gain.value = 0
+  master.connect(echo).connect(reverb).connect(ctx.destination)
   function wash(freq: number, q: number, out: AudioNode) {
     const source = ctx.createBufferSource(),
       band = ctx.createBiquadFilter(),
@@ -30,7 +35,9 @@ function build(ramps: Ramp[], announcement: string) {
   const rumble = wash(130, 0.66, pan),
     air = wash(1200, 0.78, pan),
     concourse = wash(465, 1.5, master),
-    belt = wash(232, 4, master)
+    belt = wash(232, 4, master),
+    brakes = wash(1460, 7, pan),
+    slide = wash(2450, 0.44, pan)
   function note(freq: number, at: number, len: number, level: number) {
     const oscillator = ctx.createOscillator(),
       gain = ctx.createGain()
@@ -58,14 +65,32 @@ function build(ramps: Ramp[], announcement: string) {
   let distance = 0,
     next = 1.4,
     previous: Pos | undefined
-  function tick(dt: number, p: Pos, moving: boolean) {
+  let last: Ambience | undefined
+  function tick(dt: number, p: Pos, moving: boolean, local: Ambience) {
     const t = ctx.currentTime
     const metro = Math.max(0, 1 - Math.hypot(p.x * 0.45, p.z) / 93)
-    const nearLift = ramps.some((r) => Math.hypot(p.x - r.x, p.z - (r.to + r.from) / 2, p.y - r.y - 3) < 9)
-    const passing = Math.pow(0.5 + 0.5 * Math.sin(t * 0.55), 4)
-    pan.pan.setTargetAtTime(Math.cos(t * 0.55) * 0.85, t, 0.15)
-    rumble.setTargetAtTime(0.12 + metro * (0.3 + 0.65 * passing), t, 0.3)
-    air.setTargetAtTime(0.028 + metro * (0.045 + 0.15 * passing), t, 0.24)
+    const nearLift = ramps.some(
+      (r) =>
+        r.moving &&
+        Math.hypot(
+          p.x - (r.from.x + r.to.x) / 2,
+          p.z - (r.from.z + r.to.z) / 2,
+          p.y - (r.from.y + r.to.y) / 2,
+        ) < 9,
+    )
+    const passing = Math.min(1, local.speed / 6)
+    pan.pan.setTargetAtTime(local.pan, t, 0.15)
+    reverb.gain.setTargetAtTime(local.indoor ? 0.18 : 0.035, t, 0.4)
+    rumble.setTargetAtTime(0.1 + metro * 0.21 + 0.92 * passing, t, 0.3)
+    air.setTargetAtTime(0.028 + metro * 0.04 + 0.15 * passing, t, 0.24)
+    brakes.setTargetAtTime(local.speed > 0.01 && local.speed < 2.6 ? 0.15 : 0, t, 0.19)
+    slide.setTargetAtTime(local.doors > 0 && local.doors < 1 ? 0.14 : 0, t, 0.08)
+    if (local.gate && !last?.gate) note(1160, t, 0.14, 0.09)
+    if (local.platform && last?.platform === local.platform && local.doors < last.doors && last.doors === 1) {
+      note(880, t, 0.22, 0.08)
+      note(660, t + 0.23, 0.22, 0.08)
+    }
+    last = local
     belt.setTargetAtTime(nearLift ? 0.25 : 0.012, t, 0.19)
     concourse.setTargetAtTime(p.y === 0 && p.z < -55 ? 0.045 : 0.18, t, 0.4)
     if (previous && moving) distance += Math.min(6 * dt, Math.hypot(previous.x - p.x, previous.z - p.z))
@@ -74,7 +99,7 @@ function build(ramps: Ramp[], announcement: string) {
       step(t)
       distance = 0
     }
-    if (t > next && metro > 0.4) {
+    if (t > next && (metro > 0.4 || local.platform)) {
       ;[659.26, 493.88, 554.37, 830.61, 740, 659.26].forEach((f, i) => {
         note(f, t + i * 0.245, 0.83, 0.074)
         note(f * 2, t + i * 0.245, 0.38, 0.011)
@@ -86,7 +111,11 @@ function build(ramps: Ramp[], announcement: string) {
       if (voice)
         announcementTimer = window.setTimeout(() => {
           if (ctx.state !== 'running' || synth.speaking) return
-          const msg = new SpeechSynthesisUtterance(announcement)
+          const msg = new SpeechSynthesisUtterance(
+            local.platform
+              ? local.platform + '番のりば、' + local.line + '方面です。お足もとにご注意ください。'
+              : announcement,
+          )
           speaking = msg
           msg.onend = msg.onerror = () => {
             speaking = undefined
@@ -125,8 +154,8 @@ export function soundscape(ramps: Ramp[], announcement: string) {
       }
       return on
     },
-    tick(dt: number, p: Pos, moving: boolean) {
-      if (on) audio?.tick(dt, p, moving)
+    tick(dt: number, p: Pos, moving: boolean, local: Ambience) {
+      if (on) audio?.tick(dt, p, moving, local)
     },
   }
 }

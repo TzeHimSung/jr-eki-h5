@@ -9,7 +9,7 @@
     <span id="level"></span>
   </header>
   <div class="toolbar">
-    <div class="panel time"><i data-icon="sunset"></i>18:18</div>
+    <div class="panel time"><i data-icon="sunset"></i><time id="clock">18:18</time></div>
     <button class="panel" id="sound" data-i18n-title="soundOn" data-i18n-aria-label="toggleSound" aria-pressed="false">
       <i data-icon="mute"></i>
     </button>
@@ -26,7 +26,7 @@
   </button>
   <div id="help" class="panel controls">
     <span><kbd>WASD</kbd><span data-i18n="move"></span></span>
-    <span><kbd>Shift</kbd><span data-i18n="run"></span></span>
+    <span><kbd>Shift</kbd><span id="pace" aria-live="polite"></span></span>
     <span><i data-icon="mouse"></i><span data-i18n="look"></span></span>
     <span><kbd>E</kbd><span data-i18n="place"></span></span>
     <span><kbd>H</kbd><span data-i18n="hide"></span></span>
@@ -50,6 +50,7 @@
     </label>
     <div id="destinations"></div>
     <div class="maplegend" data-i18n="mapNote"></div>
+    <a class="maplegend" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
   </aside>
   <div id="mapcontrols">
     <button id="leave" class="panel">
@@ -86,14 +87,6 @@
       <select id="language">
         <option value="zh-CN" lang="zh-CN">中文</option>
         <option value="en" lang="en">English</option>
-      </select>
-    </label>
-    <label>
-      <span data-i18n="quality"></span>
-      <select id="quality">
-        <option value="0" data-i18n="performance"></option>
-        <option value="1" selected data-i18n="high"></option>
-        <option value="2" data-i18n="ultra"></option>
       </select>
     </label>
     <label>
