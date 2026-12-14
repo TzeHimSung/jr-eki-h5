@@ -1,3 +1,4 @@
+import { posters } from './posters.ts'
 import * as T from 'three'
 import { type Pos } from './world.ts'
 import {
@@ -9,13 +10,12 @@ import {
   glow,
   greenery,
   hanging,
-  posters,
   rand,
   solid,
   steel,
   steelGray,
   warm,
-} from './art.ts'
+} from '../../core/art.ts'
 import { tower } from './environment.ts'
 import { transport } from './transport.ts'
 import { borders, storefronts } from './shops.ts'

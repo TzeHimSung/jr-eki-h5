@@ -54,7 +54,6 @@ canvas,
 #app,
 #hud,
 #map,
-#loader,
 #cover {
   position: absolute;
   inset: 0;
@@ -87,7 +86,7 @@ svg {
 .toolbar,
 .time,
 .controls,
-#mini span,
+#mini > span,
 .maptitle,
 .actions,
 .search,
@@ -120,7 +119,7 @@ svg {
   line-height: 1.35;
   color: #cdd8e4;
 }
-.station-name span {
+#station-en {
   margin-left: 4px;
   font-weight: 500;
 }
@@ -199,7 +198,7 @@ kbd {
 #radar {
   height: calc(100% - 40px);
 }
-#mini span {
+#mini > span {
   position: absolute;
   bottom: 0;
   width: 100%;
@@ -244,7 +243,6 @@ kbd {
   border-radius: 5px;
   font-size: 13px;
 }
-#loader,
 #cover {
   display: flex;
   align-items: center;
@@ -252,23 +250,7 @@ kbd {
   background: #071420a6;
   z-index: 5;
 }
-#loader {
-  background: #101f30;
-  flex-direction: column;
-  gap: 12px;
-  text-align: center;
-}
-#loader h1 {
-  font-size: 42px;
-}
-progress {
-  accent-color: var(--yellow);
-  height: 6px;
-  width: 300px;
-  margin-top: 20px;
-  border: none;
-}
-#loader p,
+
 small,
 .dialog p {
   color: var(--muted);
@@ -444,6 +426,10 @@ h2 {
   margin-top: 8px;
   font-size: 13px;
   color: var(--muted);
+}
+#stations {
+  width: 100%;
+  margin-top: 12px;
 }
 .dialog label {
   justify-content: space-between;

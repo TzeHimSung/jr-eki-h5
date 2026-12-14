@@ -9,6 +9,7 @@ try {
   })
   page.on('pageerror', (e) => console.log(e))
   await page.goto((process.env.GAME_URL || 'http://127.0.0.1:5188/') + '?test=1')
+  await page.click('[data-station="osaka"]')
   await page.waitForFunction(() => window.walk, null, { timeout: 25000 })
   for (const stop of tour.length ? tour : ['first']) {
     const [name, ...vals] = stop.split(',')
@@ -18,7 +19,7 @@ try {
         const [x, y, z, a = 0, pitch = 0.135, d = 4.85] = values
         const c = window.walk.c
         c.warp(x, y, z, a)
-        c.turn(0, (pitch - 0.055) / 0.0025)
+        c.turn(0, (pitch - 0.068) / 0.0025)
         c.zoom((d - 4.85) / 0.005)
       }, vals.map(Number))
     await page.waitForTimeout(1050)

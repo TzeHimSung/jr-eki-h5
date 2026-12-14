@@ -16,6 +16,6 @@ node tools\launch.mjs
 if errorlevel 1 goto :failed
 exit /b 0
 :failed
-echo Failed to start Osaka Station.
+echo Failed to start JR Station Walk.
 pause
 exit /b 1

@@ -4,7 +4,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { Batch, dark, shadow, solid, V, rand } from './art.ts'
-import { walkY, type Pos } from './world.ts'
+import type { Pos, WalkMap } from './world.ts'
 
 const pack = new RoundedBoxGeometry(1, 1, 1, 3, 0.13)
 function backpack(parent: T.Object3D) {
@@ -28,8 +28,9 @@ function backpack(parent: T.Object3D) {
   b.pipe(-0.4, 2.93, -1.5, 0.4, 2.93, -1.5, 0.145, 0x302a26)
   b.finish()
 }
-export function peopleLoader(renderer: T.WebGLRenderer) {
+export function peopleLoader(renderer: T.WebGLRenderer, signal: AbortSignal) {
   const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(2)
+  signal.addEventListener('abort', () => textures.dispose(), { once: true })
   const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
   return async (file: string) => {
     const model = (await loader.loadAsync('./' + file + '.glb')).scene
@@ -166,8 +167,12 @@ export function peopleLoader(renderer: T.WebGLRenderer) {
   }
 }
 export type Person = ReturnType<Awaited<ReturnType<ReturnType<typeof peopleLoader>>>>
-export async function crowds(scene: T.Scene, getModel: ReturnType<typeof peopleLoader>) {
-  const templates = await Promise.all([getModel('office'), getModel('pedestrian')])
+export function crowds(
+  scene: T.Scene,
+  templates: Awaited<ReturnType<ReturnType<typeof peopleLoader>>>[],
+  world: WalkMap,
+) {
+  const { walkY } = world
   const list: {
     person: Person
     speed: number
@@ -199,24 +204,7 @@ export async function crowds(scene: T.Scene, getModel: ReturnType<typeof peopleL
       list.push({ person, ratio: k, dir, speed: 0.88 + rand() * 0.78, ax: x, az: z, bx: X, bz: Z, index: i })
     }
   }
-  lane(18, -6, 12, -6, -18, 3)
-  lane(18, 2, 29, 2, -28, 5)
-  lane(18, -7, -26, 6, -26, 2)
-  lane(12, -6, -43, -6, 39, 6)
-  lane(6, -65, -71, 120, -71, 13)
-  lane(6, -3, -148, -3, -74, 7)
-  lane(6, 39, -132, 39, -75, 5)
-  lane(6, -12, -200, -12, -132, 6)
-  lane(0, 3, -44, 3, 42, 9)
-  lane(0, -109, 36, 122, 36, 12)
-  lane(0, 119, -34, 119, 33, 8)
-  lane(0, -59, -36, -59, 34, 5)
-  lane(0, 61, -38, 61, 41, 6)
-  lane(0, -97, -114, -97, -61, 4)
-  lane(-6, -2, 64, -2, 136, 6)
-  lane(-6, 1, 84, 65, 84, 7)
-  lane(6, -31, 69, 31, 69, 4)
-  lane(0, -123, 56, -93, 56, 4)
+  for (const track of world.lanes) lane(...track)
   const frustum = new T.Frustum(),
     clip = new T.Matrix4(),
     bounds = new T.Sphere(new V(), 1.36)

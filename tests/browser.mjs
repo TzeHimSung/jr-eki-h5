@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { preview } from 'vite'
+import { selectionTests, testRecovery } from './selection.mjs'
 
 const app = await preview({ preview: { port: 0, host: '127.0.0.1', open: false } })
 const base = app.resolvedUrls.local[0]
@@ -33,8 +34,10 @@ try {
           lock: !!document.pointerLockElement,
         }))
       const mode = async (m) => assert.equal((await state()).mode, m)
-      const t = Date.now()
+      const selection = await selectionTests(page, shot)
       await page.goto(base + '?test=1')
+      await selection.menu()
+      const t = Date.now()
       await page.waitForFunction(() => !!window.walk, null, { timeout: 45000 })
       await page.waitForTimeout(200)
       console.log(
@@ -180,7 +183,9 @@ try {
           if (name === 'plaza' && width === 3440) await shot('wide')
         }
       }
+      await selection.verifyVisits()
       assert.deepEqual(errors, [])
+      await testRecovery(browser, base)
       console.log(channel, 'PASS')
     } finally {
       await browser.close()

@@ -1,10 +1,12 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
-import { areas, obstacles, fixtures, boundary, ramps, onRamp, walkY, start } from './world.ts'
+import type { WalkMap } from './world.ts'
 import type { Person } from './people.ts'
 
-export async function controller(hero: Person, camera: T.PerspectiveCamera) {
-  await RAPIER.init()
+const ready = RAPIER.init()
+export async function controller(hero: Person, camera: T.PerspectiveCamera, station: WalkMap) {
+  const { areas, fixtures, obstacles, boundary, ramps, onRamp, walkY, start } = station
+  await ready
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 })
   function collider(x: number, y: number, z: number, w: number, h: number, d: number) {
     return world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z))
@@ -30,9 +32,9 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera) {
     }
   }
   for (const a of areas) {
-    if (a.y > 6) continue
-    const inside = ['underground', 'mall', 'hall'].includes(a.style)
-    const h = inside ? (a.y === 0 ? 3.66 : 5.3) : 1.05
+    const shell = station.enclosure(a)
+    if (!shell) continue
+    const { indoor: inside, height: h, atrium } = shell
     boundary(a, (x, z, X, Z) => {
       collider(
         (x + X) / 2,
@@ -43,8 +45,6 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera) {
         Math.abs(z - Z) || 0.12,
       ).setSensor(true)
     })
-    const atrium =
-      (a.y === 6 && (a.z1 <= -110 || (a.x0 === -80 && a.z1 === -62))) || a.x0 === -132 || a.z1 === 144
     if (inside && !atrium) {
       collider((a.x0 + a.x1) / 2, a.y + h, (a.z0 + a.z1) / 2, a.x1 - a.x0, 0.23, a.z1 - a.z0).setSensor(true)
     }
@@ -109,8 +109,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera) {
     }
     const n = Math.max(1, Math.ceil(((speed + 1) * dt) / 0.12))
     const previous = p.clone()
-    // Autowalk in the Hankyu arcade.
-    if (p.y === 0 && Math.abs(p.x - 114) < 1.87 && p.z > -23 && p.z < 11) lift = 0.83 * Math.sign(p.x - 114)
+    lift += station.walkwaySpeed(p)
     for (let i = 0; i < n; i++) {
       step((velocity.x * dt) / n, 0)
       step(0, ((velocity.z + lift) * dt) / n)
@@ -137,6 +136,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera) {
     hero.root.visible = actual > 1.04
   }
   return {
+    dispose: () => world.free(),
     p,
     keys,
     warp,

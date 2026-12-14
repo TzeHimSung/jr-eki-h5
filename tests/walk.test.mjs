@@ -1,9 +1,12 @@
-import { controller } from '../src/controller.ts'
+import { controller as startController } from '../src/core/controller.ts'
+import * as osaka from '../src/stations/osaka/world.ts'
 import { Group, PerspectiveCamera } from 'three'
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { guide } from '../src/route.ts'
-import { places, start, ramps, rampY, walkY } from '../src/world.ts'
+import { makeGuide } from '../src/core/route.ts'
+const { places, start, ramps, rampY, walkY } = osaka
+const controller = (hero, camera) => startController(hero, camera, osaka)
+const guide = makeGuide(osaka)
 
 test('All named public spaces connect to the station on foot', () => {
   const back = guide(start)

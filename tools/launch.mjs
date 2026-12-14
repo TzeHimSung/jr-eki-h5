@@ -39,7 +39,7 @@ app.on('error', (e) => {
 })
 app.on('listening', () => {
   const url = 'http://127.0.0.1:' + app.address().port + '/'
-  console.log('Osaka Station   ' + url + '\nKeep this window open during your visit. Ctrl+C to stop.')
+  console.log('JR Station Walk   ' + url + '\nKeep this window open during your visit. Ctrl+C to stop.')
   if (process.platform === 'win32' && !process.env.OSAKA_NO_OPEN)
     spawn('explorer.exe', [url], { windowsHide: true, stdio: 'ignore' }).unref()
 })

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { areas, obstacles, levels } from './world.ts'
-import { canvas, random, Batch, glow } from './art.ts'
+import { canvas, random, Batch, glow } from '../../core/art.ts'
 
 const tiled = {
   uniforms: {
@@ -271,7 +271,13 @@ function windows(seed: number) {
   tex.wrapS = tex.wrapT = T.RepeatWrapping
   return new T.MeshBasicMaterial({ map: tex })
 }
-export const facades = [windows(74), windows(43), windows(647)]
+const facades: T.MeshBasicMaterial[] = []
+export function prepareFacades() {
+  facades.push(windows(74), windows(43), windows(647))
+}
+export function clearFacades() {
+  facades.length = 0
+}
 export function tower(b: Batch, x: number, y: number, z: number, w: number, h: number, d: number, idx = 0) {
   b.block(x, y + h / 2, z, w, h, d, 0x3f5065)
   const nx = Math.max(1, Math.round(w / 40)),
@@ -305,7 +311,9 @@ export function tower(b: Batch, x: number, y: number, z: number, w: number, h: n
   b.dot(x + w * 0.26, y + h + 2.3, z, 0.5, 0.6, 0.5, 0xff472b, glow)
 }
 export async function skyline(scene: T.Scene) {
-  const data: [number, [number, number][]][] = await fetch('./osaka.json').then((r) => r.json())
+  const res = await fetch('./osaka.json')
+  if (!res.ok) throw new Error('City data: ' + res.status)
+  const data: [number, [number, number][]][] = await res.json()
   const pos: number[] = [],
     uv: number[] = [],
     indices: number[] = []

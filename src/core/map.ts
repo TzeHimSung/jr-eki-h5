@@ -1,23 +1,20 @@
-import {
-  areas,
-  obstacles,
-  places,
-  ramps,
-  floorIndex,
-  floorNames,
-  levels,
-  zone,
-  type Pos,
-  type Place,
-} from './world.ts'
-import { guide } from './route.ts'
+import type { Pos, Place, WalkMap } from './world.ts'
+import { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
 const names: Record<string, string> = { mall: '商场', rail: '车站', view: '广场' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
-export function maps(c: Controller, close: () => void, notify: (text: string) => void) {
+export function maps(
+  c: Controller,
+  close: () => void,
+  notify: (text: string) => void,
+  world: WalkMap,
+  signal: AbortSignal,
+) {
+  const { areas, obstacles, places, ramps, floorIndex, floorNames, levels, zone } = world
+  const guide = makeGuide(world)
   const atlas = el<HTMLCanvasElement>('atlas'),
     mini = el<HTMLCanvasElement>('radar')
   const screen = el('map'),
@@ -93,12 +90,7 @@ export function maps(c: Controller, close: () => void, notify: (text: string) =>
       if (!tiny || scale > 2) text(a.y === floor ? '↑' : '↓', cx, cy, 14)
     }
     if (!tiny) {
-      for (const [t, px, pz] of [
-        ['梅北', -103, -138],
-        ['大阪駅', -28, 1],
-        ['梅田', 167, 60],
-        ['西梅田', -114, 106],
-      ] as const) {
+      for (const [t, px, pz] of world.mapLabels) {
         ctx.font = '700 20px ' + font
         ctx.textAlign = 'center'
         ctx.fillStyle = '#a2c0e445'
@@ -122,7 +114,7 @@ export function maps(c: Controller, close: () => void, notify: (text: string) =>
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
       if (
-        (!tiny || ['LUCUA', '南门连廊', '樱桥口', '御堂筋口'].includes(p.name)) &&
+        (!tiny || world.miniLabels.includes(p.name)) &&
         !anchors.some(([u, v]) => Math.abs(u - cx) < (tiny ? 54 : 110) && Math.abs(v - cy) < 26)
       ) {
         text(
@@ -253,7 +245,9 @@ export function maps(c: Controller, close: () => void, notify: (text: string) =>
     })
   }
   function floors() {
-    Array.from(el('floors').children).forEach((b, i) => b.classList.toggle('active', levels[4 - i] === y))
+    Array.from(el('floors').children).forEach((b, i) =>
+      b.classList.toggle('active', levels[levels.length - 1 - i] === y),
+    )
   }
   for (const [i, h] of levels.entries()) {
     const b = document.createElement('button')
@@ -355,7 +349,7 @@ export function maps(c: Controller, close: () => void, notify: (text: string) =>
     }
     draw(mini, true)
   }
-  window.addEventListener('resize', paint)
+  window.addEventListener('resize', paint, { signal })
   return {
     tick,
     get path() {

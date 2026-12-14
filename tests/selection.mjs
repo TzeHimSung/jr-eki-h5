@@ -1,0 +1,201 @@
+import assert from 'node:assert/strict'
+
+// Observe real browser resources, independent of the game's own state flags.
+export async function selectionTests(page, shot) {
+  const client = await page.context().newCDPSession(page)
+  const requests = []
+  page.on('request', (req) => requests.push(new URL(req.url()).pathname))
+  await page.addInitScript(() => {
+    const frames = new Set()
+    const stats = (window.visitStats = { frames, created: 0, lost: 0, sounds: [], scenes: [], workers: 0 })
+    const context = HTMLCanvasElement.prototype.getContext
+    HTMLCanvasElement.prototype.getContext = function (type, ...args) {
+      if (type.startsWith('webgl') && this.id === 'street') {
+        stats.created++
+        this.addEventListener('webglcontextlost', () => stats.lost++, { once: true })
+      }
+      return context.call(this, type, ...args)
+    }
+    window.AudioContext = class extends AudioContext {
+      constructor(...args) {
+        super(...args)
+        stats.sounds.push(this)
+      }
+    }
+    window.Worker = class extends Worker {
+      constructor(...args) {
+        super(...args)
+        stats.workers++
+      }
+      terminate() {
+        stats.workers--
+        super.terminate()
+      }
+    }
+    const schedule = window.requestAnimationFrame.bind(window),
+      cancel = window.cancelAnimationFrame.bind(window)
+    window.requestAnimationFrame = (callback) => {
+      const id = schedule((time) => {
+        frames.delete(id)
+        callback(time)
+      })
+      frames.add(id)
+      return id
+    }
+    window.cancelAnimationFrame = (id) => {
+      frames.delete(id)
+      cancel(id)
+    }
+  })
+  async function listenerCount() {
+    const counts = {}
+    for (const expression of ['document', 'window']) {
+      const {
+        result: { objectId },
+      } = await client.send('Runtime.evaluate', { expression })
+      const { listeners } = await client.send('DOMDebugger.getEventListeners', { objectId })
+      for (const { type } of listeners) {
+        if (['keydown', 'keyup', 'blur', 'mousemove', 'resize'].includes(type)) {
+          const key = expression + '.' + type
+          counts[key] = (counts[key] || 0) + 1
+        }
+      }
+      await client.send('Runtime.releaseObject', { objectId })
+    }
+    return counts
+  }
+  let baseline
+  async function menu() {
+    const buttons = page.locator('#station-list button')
+    assert.equal(await page.title(), 'JR 车站漫游')
+    assert.deepEqual(await buttons.locator('strong').allTextContents(), ['大阪站', '新宿站', '东京站'])
+    assert.deepEqual(await buttons.locator('[lang=en]').allTextContents(), [
+      'Osaka Station',
+      'Shinjuku Station',
+      'Tokyo Station',
+    ])
+    assert.deepEqual(await buttons.evaluateAll((bs) => bs.map((b) => b.disabled)), [false, true, true])
+    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['开发中', '开发中'])
+    for (const button of [buttons.nth(1), buttons.nth(2)]) {
+      const box = await button.boundingBox()
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+      await button.evaluate((b) => {
+        b.focus()
+        b.click()
+        b.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+    }
+    await page.keyboard.press('m')
+    await page.keyboard.press('Escape')
+    assert.ok(await page.isVisible('#menu'))
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    assert.equal(await page.evaluate(() => window.visitStats.created), 0)
+    assert.deepEqual(
+      requests.filter((path) =>
+        /\.(glb|wasm|json)$|\/(osaka|controller)-[^/]+\.js$|basis_transcoder/.test(path),
+      ),
+      [],
+    )
+    baseline = await listenerCount()
+    await shot('menu')
+    await page.setViewportSize({ width: 3440, height: 1440 })
+    await shot('menu-wide')
+    for (const b of await buttons.all()) {
+      const box = await b.boundingBox()
+      assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width < 3440 && box.y + box.height < 1440)
+    }
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    // Disabled pointer hits move Chromium's sequential focus starting point. Check keyboard entry from a fresh document.
+    await page.reload()
+    await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'osaka')
+    await page.keyboard.press('Enter')
+    await page.waitForSelector('#loader')
+    await shot('loading')
+  }
+  async function verifyVisits() {
+    await page.setViewportSize({ width: 1920, height: 1080 })
+    for (let i = 1; i <= 5; i++) {
+      if (i !== 1) {
+        // Include a repeated activation in the same event turn.
+        if (i === 2)
+          await page.locator('[data-station=osaka]').evaluate((b) => {
+            b.click()
+            b.click()
+          })
+        else await page.click('[data-station=osaka]')
+        await page.waitForFunction(() => !!window.walk, null, { timeout: 35000 })
+        assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [-3.5, 18, 17])
+        assert.equal(await page.locator('#level').textContent(), '5F')
+        assert.equal(await page.locator('#place').textContent(), '時空の広場')
+        await page.keyboard.press('Tab')
+        assert.ok(await page.isVisible('#map'))
+        assert.equal(await page.locator('#destinations button').count(), 24)
+        assert.equal(await page.locator('#floors button').count(), 5)
+        await page.keyboard.press('Tab')
+        assert.equal(await page.evaluate(() => walk.mode), 'play')
+      }
+      await page.evaluate(() => window.visitStats.scenes.push(new WeakRef(walk.scene)))
+      await page.click('#sound')
+      await page.keyboard.press('Escape')
+      assert.ok(await page.isVisible('#home'))
+      if (i === 1) await shot('settings')
+      await page.click('#stations')
+      assert.ok(await page.isVisible('#menu'))
+      await page.waitForFunction(
+        () => visitStats.created === visitStats.lost && visitStats.sounds.every((a) => a.state === 'closed'),
+      )
+      assert.deepEqual(await listenerCount(), baseline)
+      await client.send('HeapProfiler.collectGarbage')
+      const metrics = await page.evaluate(() => ({
+        created: visitStats.created,
+        lost: visitStats.lost,
+        workers: visitStats.workers,
+        audio: visitStats.sounds.length,
+        frames: visitStats.frames.size,
+        retained: visitStats.scenes.filter((s) => s.deref()).length,
+        playing: !!window.walk,
+        canvases: document.querySelectorAll('canvas').length,
+      }))
+      console.log('Visit', i, JSON.stringify(metrics))
+      assert.deepEqual(metrics, {
+        created: i,
+        lost: i,
+        workers: 0,
+        audio: i,
+        frames: 0,
+        retained: 0,
+        playing: false,
+        canvases: 0,
+      })
+    }
+    await client.detach()
+  }
+  return { menu, verifyVisits }
+}
+
+// Keep intentional network errors out of the success-path console assertions.
+export async function testRecovery(browser, base) {
+  const page = await browser.newPage()
+  try {
+    const uncaught = []
+    page.on('pageerror', (error) => uncaught.push(error.message))
+    await page.route('**/osaka.json', (route) => route.abort(), { times: 1 })
+    await page.goto(base + '?test=1')
+    await page.click('[data-station=osaka]')
+    await page.waitForSelector('#load-error')
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    await page.click('[data-station=osaka]')
+    await page.waitForFunction(() => !!window.walk)
+    await page.keyboard.press('Tab')
+    assert.ok(await page.isVisible('#map'))
+    await page.reload()
+    await page.waitForSelector('#station-list')
+    assert.equal(await page.evaluate(() => !!window.walk), false)
+    assert.ok(await page.isVisible('#menu'))
+    assert.deepEqual(uncaught, [])
+    console.log('Failed city load, retry and refresh PASS')
+  } finally {
+    await page.close()
+  }
+}

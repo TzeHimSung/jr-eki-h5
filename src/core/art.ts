@@ -8,7 +8,7 @@ export function random(seed: number) {
     return seed / 4294967296
   }
 }
-export const rand = random(7462)
+export let rand = random(7462)
 export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.13 })
 export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
 export const glow = new T.MeshBasicMaterial({ toneMapped: false })
@@ -27,7 +27,6 @@ const leaf = new T.DodecahedronGeometry(0.5, 0)
 const quad = new T.PlaneGeometry()
 const obj = new T.Object3D()
 const up = new V(0, 1, 0)
-export const details: { obj: T.Object3D; radius: number }[] = []
 export class Batch {
   parent: T.Object3D
   batches = new Map<
@@ -119,7 +118,7 @@ export class Batch {
       }
       mesh.computeBoundingSphere()
       this.parent.add(mesh)
-      if (distance < Infinity) details.push({ obj: mesh, radius: distance })
+      if (distance < Infinity) mesh.userData.drawDistance = distance
     }
     this.batches.clear()
   }
@@ -153,6 +152,10 @@ export function label(
   ctx.fillText(s, x, y, width)
 }
 const signs = new Map<string, T.MeshBasicMaterial>()
+export function resetArt() {
+  signs.clear()
+  rand = random(7462)
+}
 export function board(
   top: string,
   bottom: string,
@@ -254,13 +257,7 @@ export function billboard(s: string, small: string, bg: string, fg: string, patt
   })
   return new T.MeshBasicMaterial({ map })
 }
-export const posters = [
-  billboard('梅田の夜', 'NIGHT WALK   /   OSAKA', '#142e50', '#ffefd4', 0),
-  billboard('旅に出よう。', 'OSAKA   →   KYOTO', '#f2ecda', '#16364b', 1),
-  billboard('花と暮らす', 'BLOOM   AT   UMEDA', '#c24c34', '#ffe3bb', 2),
-  billboard('珈琲日和', 'COFFEE   &   ROASTERS', '#154338', '#ffcf84', 0),
-  billboard('うめきた', 'GARDEN   MARKET', '#e9eca9', '#176a55', 2),
-]
+
 const haloMap = canvas(128, 128, (c) => {
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
   g.addColorStop(0, '#fff6d9cf')

@@ -1,7 +1,9 @@
-import { ramps, type Pos } from './world.ts'
+import type { Ramp, Pos } from './world.ts'
 
 // A local soundscape. No station recordings, external voices or network requests.
-function build() {
+function build(ramps: Ramp[], announcement: string) {
+  let announcementTimer: number | undefined
+  let speaking: SpeechSynthesisUtterance | undefined
   const ctx = new AudioContext()
   const master = ctx.createGain()
   master.gain.value = 0.44
@@ -82,9 +84,13 @@ function build() {
       const synth = window.speechSynthesis
       const voice = synth?.getVoices().find((v) => v.localService && v.lang.startsWith('ja'))
       if (voice)
-        setTimeout(() => {
+        announcementTimer = window.setTimeout(() => {
           if (ctx.state !== 'running' || synth.speaking) return
-          const msg = new SpeechSynthesisUtterance('大阪駅へようこそ。お足もとにご注意ください。')
+          const msg = new SpeechSynthesisUtterance(announcement)
+          speaking = msg
+          msg.onend = msg.onerror = () => {
+            speaking = undefined
+          }
           msg.voice = voice
           msg.volume = 0.24
           msg.rate = 0.93
@@ -92,17 +98,31 @@ function build() {
         }, 1900)
     }
   }
-  return { ctx, tick }
+  function silence() {
+    clearTimeout(announcementTimer)
+    if (speaking) window.speechSynthesis.cancel()
+    speaking = undefined
+  }
+  return { ctx, tick, silence }
 }
-export function soundscape() {
+export function soundscape(ramps: Ramp[], announcement: string) {
   let audio: ReturnType<typeof build> | undefined,
     on = false
   return {
+    dispose() {
+      audio?.silence()
+      if (audio) void audio.ctx.close()
+      audio = undefined
+      on = false
+    },
     toggle() {
-      audio ??= build()
+      audio ??= build(ramps, announcement)
       on = !on
       if (on) void audio.ctx.resume()
-      else void audio.ctx.suspend()
+      else {
+        audio.silence()
+        void audio.ctx.suspend()
+      }
       return on
     },
     tick(dt: number, p: Pos, moving: boolean) {

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, dark, glow, steel, steelGray, warm, solid, rand, board } from './art.ts'
+import { Batch, dark, glow, steel, steelGray, warm, solid, rand, board } from '../../core/art.ts'
 import { ramps, type Pos } from './world.ts'
 
 function escalators(scene: T.Scene) {

@@ -1,12 +1,12 @@
+import type { Area, Pos, Place, Rect, Ramp, Lane } from '../../core/world.ts'
+export type { Pos } from '../../core/world.ts'
+
 // Metres, Y up. Local X follows the tracks towards Kyoto, Z the south concourse.
 export const levels = [-6, 0, 6, 12, 18]
 export const floorNames = ['B1', '1F', '2F', '3F', '5F']
 export const floorIndex = (y: number) => Math.max(0, Math.min(4, Math.round((y + 6) / 6)))
-export type Pos = { x: number; y: number; z: number }
-export type Rect = { x0: number; z0: number; x1: number; z1: number; y: number }
-export type Place = Pos & { name: string; jp: string; info: string; kind: string }
 export const start: Pos = { x: -3.5, y: 18, z: 17 }
-export const areas: (Rect & { style: string })[] = []
+export const areas: Area[] = []
 export const obstacles: Rect[] = []
 export const fixtures: Rect[] = []
 function post(y: number, x: number, z: number, r: number) {
@@ -24,7 +24,6 @@ for (const s of [-1, 1]) {
   for (let i = 0; i < 7; i++) post(0, -146 + i * 14, -91 + 25 * s, 0.1)
   for (const z of [-28, -6, 9, 23]) post(18, s * 10.62, z, 0.46)
 }
-export type Ramp = { x: number; from: number; to: number; y: number; w: number }
 export const ramps: Ramp[] = []
 export const places: Place[] = []
 function add(y: number, x0: number, z0: number, x1: number, z1: number, style = 'deck') {
@@ -288,6 +287,47 @@ export function boundary(
     }
   }
 }
+export const lanes: Lane[] = [
+  [18, -6, 12, -6, -18, 3],
+  [18, 2, 29, 2, -28, 5],
+  [18, -7, -26, 6, -26, 2],
+  [12, -6, -43, -6, 39, 6],
+  [6, -65, -71, 120, -71, 13],
+  [6, -3, -148, -3, -74, 7],
+  [6, 39, -132, 39, -75, 5],
+  [6, -12, -200, -12, -132, 6],
+  [0, 3, -44, 3, 42, 9],
+  [0, -109, 36, 122, 36, 12],
+  [0, 119, -34, 119, 33, 8],
+  [0, -59, -36, -59, 34, 5],
+  [0, 61, -38, 61, 41, 6],
+  [0, -97, -114, -97, -61, 4],
+  [-6, -2, 64, -2, 136, 6],
+  [-6, 1, 84, 65, 84, 7],
+  [6, -31, 69, 31, 69, 4],
+  [0, -123, 56, -93, 56, 4],
+]
+export const mapLabels: [string, number, number][] = [
+  ['梅北', -103, -138],
+  ['大阪駅', -28, 1],
+  ['梅田', 167, 60],
+  ['西梅田', -114, 106],
+]
+export const miniLabels = ['LUCUA', '南门连廊', '樱桥口', '御堂筋口']
+export function walkwaySpeed(p: Pos) {
+  return p.y === 0 && Math.abs(p.x - 114) < 1.87 && p.z > -23 && p.z < 11 ? 0.83 * Math.sign(p.x - 114) : 0
+}
+export function enclosure(a: Area) {
+  if (a.y > 6) return
+  const indoor = ['underground', 'mall', 'hall'].includes(a.style)
+  const height = indoor ? (a.y === 0 ? 3.66 : 5.3) : 1.05
+  const atrium =
+    (a.y === 6 && (a.z1 <= -110 || (a.x0 === -80 && a.z1 === -62))) ||
+    a.x0 === -132 ||
+    (a.y < 0 && a.z1 === 144)
+  return { indoor, height, atrium }
+}
+
 export function nearest(p: Pos) {
   let best = places[0],
     d = Infinity

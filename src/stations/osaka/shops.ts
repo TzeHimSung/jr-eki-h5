@@ -1,6 +1,7 @@
+import { posters } from './posters.ts'
 import * as T from 'three'
-import { Batch, canvas, dark, glass, glow, label, posters, random, solid, steel, warm } from './art.ts'
-import { areas, obstacles, boundary } from './world.ts'
+import { Batch, canvas, dark, glass, glow, label, random, solid, steel, warm } from '../../core/art.ts'
+import { areas, obstacles, boundary, enclosure } from './world.ts'
 
 const shops = [
   ['喫茶  みどり', 'Coffee Roastery', '#234941', '#fcda93'],
@@ -155,33 +156,33 @@ function windowMaterial(s: string[], index: number) {
   })
   return new T.MeshBasicMaterial({ map })
 }
-const windows = shops.map(windowMaterial)
-const timetables = ['大阪環状線', 'JR 京都線', '神戸線・宝塚線'].map((s, n) => {
-  const map = canvas(1024, 384, (c) => {
-    c.fillStyle = '#111b25'
-    c.fillRect(0, 0, 1024, 384)
-    c.fillStyle = ['#ed6135', '#2470ca', '#bf8443'][n]
-    c.fillRect(0, 0, 1024, 74)
-    label(c, s, 32, 34, 48, 'white')
-    label(c, 'のりば    Platforms', 993, 37, 33, 'white', 500, 'right')
-    const lines = [
-      ['普通', '京橋', '天王寺'],
-      ['新快速', '京都', '野洲'],
-      ['快速', '三ノ宮', '姫路'],
-    ][n]
-    for (let i = 0; i < 4; i++) {
-      const y = i * 73 + 118
-      label(c, lines[0], 32, y, 43, i % 2 ? '#ff845a' : '#8ded9e')
-      label(c, '18 : ' + (21 + n + 8 * i), 271, y, 50, '#ffbc60')
-      label(c, lines[1 + (i % 2)], 553, y, 47, '#ffd691')
-      label(c, String(n * 3 + 1 + (i % 2)), 940, y, 55, 'white')
-      c.fillStyle = '#35434a'
-      c.fillRect(0, y + 33, 1024, 2)
-    }
-  })
-  return new T.MeshBasicMaterial({ map })
-})
 export function storefronts(scene: T.Scene) {
+  const windows = shops.map(windowMaterial)
+  const timetables = ['大阪環状線', 'JR 京都線', '神戸線・宝塚線'].map((s, n) => {
+    const map = canvas(1024, 384, (c) => {
+      c.fillStyle = '#111b25'
+      c.fillRect(0, 0, 1024, 384)
+      c.fillStyle = ['#ed6135', '#2470ca', '#bf8443'][n]
+      c.fillRect(0, 0, 1024, 74)
+      label(c, s, 32, 34, 48, 'white')
+      label(c, 'のりば    Platforms', 993, 37, 33, 'white', 500, 'right')
+      const lines = [
+        ['普通', '京橋', '天王寺'],
+        ['新快速', '京都', '野洲'],
+        ['快速', '三ノ宮', '姫路'],
+      ][n]
+      for (let i = 0; i < 4; i++) {
+        const y = i * 73 + 118
+        label(c, lines[0], 32, y, 43, i % 2 ? '#ff845a' : '#8ded9e')
+        label(c, '18 : ' + (21 + n + 8 * i), 271, y, 50, '#ffbc60')
+        label(c, lines[1 + (i % 2)], 553, y, 47, '#ffd691')
+        label(c, String(n * 3 + 1 + (i % 2)), 940, y, 55, 'white')
+        c.fillStyle = '#35434a'
+        c.fillRect(0, y + 33, 1024, 2)
+      }
+    })
+    return new T.MeshBasicMaterial({ map })
+  })
   let index = 0
   for (const a of obstacles) {
     if (a.y === 18) continue
@@ -259,11 +260,11 @@ export function storefronts(scene: T.Scene) {
 
 export function borders(scene: T.Scene) {
   for (const a of areas) {
-    if (a.y > 6) continue
+    const shell = enclosure(a)
+    if (!shell) continue
+    const { indoor, height: H, atrium } = shell
     const b = new Batch(scene)
-    const y = a.y,
-      indoor = ['underground', 'mall', 'hall'].includes(a.style)
-    const H = y === 0 ? 3.66 : 5.3
+    const y = a.y
     boundary(a, (x, z, X, Z, angle) => {
       const cx = (x + X) / 2,
         cz = (z + Z) / 2,
@@ -315,10 +316,6 @@ export function borders(scene: T.Scene) {
         cz = (a.z1 + a.z0) / 2,
         w = a.x1 - a.x0,
         d = a.z1 - a.z0
-      const atrium =
-        (y === 6 && (a.z1 < -108 || (a.x0 === -80 && a.z1 === -62))) ||
-        a.x0 === -132 ||
-        (a.y < 0 && a.z1 === 144)
       if (!atrium) b.block(cx, y + H + 0.035, cz, w, 0.12, d, 0x988f8a)
       if (!atrium) {
         for (let k = a.x0 + 1; k < a.x1; k += 3) {

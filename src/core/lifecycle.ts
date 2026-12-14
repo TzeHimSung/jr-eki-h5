@@ -1,0 +1,50 @@
+import * as T from 'three'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+
+// Wait for the other loaders to finish before cleaning up a failed visit.
+// A late GLB or city response must never add objects to an already disposed scene.
+export async function loadTogether<T extends readonly unknown[]>(
+  tasks: readonly [...T],
+): Promise<{ [K in keyof T]: Awaited<T[K]> }> {
+  try {
+    return await Promise.all(tasks)
+  } catch (error) {
+    await Promise.allSettled(tasks)
+    throw error
+  }
+}
+
+export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
+  const geometries = new Set<T.BufferGeometry>()
+  const materials = new Set<T.Material>()
+  const textures = new Set<T.Texture>()
+  const skeletons = new Set<T.Skeleton>()
+  if (scene.environment) textures.add(scene.environment)
+  if (scene.background instanceof T.Texture) textures.add(scene.background)
+  scene.traverse((object) => {
+    if (object instanceof T.SkinnedMesh) skeletons.add(object.skeleton)
+    if (object instanceof T.InstancedMesh) object.dispose()
+    if (object instanceof T.Mesh || object instanceof T.Sprite) {
+      geometries.add(object.geometry)
+      if (object instanceof Reflector) {
+        // The reflector owns its color attachment. Its baked texture belongs to the level.
+        const bake = (object.material as T.ShaderMaterial).uniforms.bake?.value
+        if (bake) textures.add(bake)
+        object.dispose()
+      } else {
+        for (const m of Array.isArray(object.material) ? object.material : [object.material]) materials.add(m)
+      }
+    }
+  })
+  for (const m of materials) {
+    for (const prop of Object.values(m)) if (prop instanceof T.Texture) textures.add(prop)
+    m.dispose()
+  }
+  for (const s of skeletons) s.dispose()
+  for (const t of textures) t.dispose()
+  for (const g of geometries) g.dispose()
+  scene.environment = null
+  scene.clear()
+  renderer.dispose()
+  renderer.forceContextLoss()
+}

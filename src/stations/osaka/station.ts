@@ -1,3 +1,4 @@
+import { posters } from './posters.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -11,14 +12,13 @@ import {
   greenery,
   hanging,
   label,
-  posters,
   railing,
   rand,
   solid,
   steel,
   steelGray,
   warm,
-} from './art.ts'
+} from '../../core/art.ts'
 import { tower } from './environment.ts'
 
 function clock(b: Batch, x: number, z: number, gold: boolean) {
