@@ -269,7 +269,7 @@ export function district(scene: T.Scene) {
   )
   glassHall(b, 46, 6, -131, 39, 40, 18, 'LINKS UMEDA', 'ヨドバシカメラ    マルチメディア梅田', 0x8c3035)
   glassHall(b, -104, 0, 60, 40, 31, 18, 'KITTE   OSAKA', 'ＫＩＴＴＥ大阪   /    西梅田', 0x745540)
-  glassHall(b, -1, 6, -75, 37, 22, 22, 'LUCUA   osaka', '中央北口   /    アトリウム広場', 0x25374d)
+  glassHall(b, 0, 6, -75, 37, 22, 22, 'JR 大阪駅　中央北口', 'Osaka Station   /   Central North Gate', 0x25374d)
   // North concourse and Hankyu department-store arcade.
   for (const [x, z, s, sub] of [
     [-43, -48, 'LUCUA  1100', 'ルクア イーレ'],

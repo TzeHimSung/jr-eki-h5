@@ -1,11 +1,13 @@
-import type { Area, Pos, Place, Rect, Ramp, Lane } from '../../core/world.ts'
+import type { Area, Pos, Place, Rect, Ramp, Lane, Spawn } from '../../core/world.ts'
 export type { Pos } from '../../core/world.ts'
 
 // Metres, Y up. Local X follows the tracks towards Kyoto, Z the south concourse.
 export const levels = [-6, 0, 6, 12, 18]
 export const floorNames = ['B1', '1F', '2F', '3F', '5F']
 export const floorIndex = (y: number) => Math.max(0, Math.min(4, Math.round((y + 6) / 6)))
-export const start: Pos = { x: -3.5, y: 18, z: 17 }
+// 2F Atrium Plaza, looking south (+Z) into the station, away from Grand Front.
+export const start: Spawn = { x: 0, y: 6, z: -79, yaw: Math.PI }
+export const tokiPlaza: Spawn = { x: -3.5, y: 18, z: 17, yaw: 0.035 }
 export const areas: Area[] = []
 export const obstacles: Rect[] = []
 export const fixtures: Rect[] = []
@@ -85,7 +87,7 @@ at(
   -75,
   '中央北口 · 中庭广场',
   'アトリウム広場',
-  '两侧是 LUCUA 和 LUCUA 1100。正面的空中步道通往 Grand Front 南馆。',
+  '这里是大阪站二楼北广场。向南进入车站，向北沿空中步道前往 Grand Front 南馆。',
   'view',
 )
 at(6, 52, -72, '钟琴广场', 'カリヨン広場', '沿东侧天桥可到阪急大阪梅田站，北侧步道通往友都八喜。', 'view')

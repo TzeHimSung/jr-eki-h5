@@ -1,6 +1,6 @@
 import * as T from 'three'
 import type { Visit } from '../stations/registry.ts'
-import type { WalkMap, Pos, Place } from './world.ts'
+import type { WalkMap, Pos, Place, Spawn } from './world.ts'
 import { resetArt } from './art.ts'
 import { peopleLoader, crowds } from './people.ts'
 import { element as el, icons, icon } from './icons.ts'
@@ -16,6 +16,7 @@ interface StationScene {
   mapTitle: string
   area: string
   home: string
+  shortcut?: { name: string; position: Spawn }
   announcement: string
   build(scene: T.Scene): Promise<(time: number, p: Pos, quality: number) => void>
 }
@@ -164,10 +165,18 @@ export async function startGame(visit: Visit, station: StationScene) {
   el('gear').onclick = () => show('settings')
   el('dismiss').onclick = el('resume').onclick = back
   el('stations').onclick = () => visit.leave()
-  el('home').onclick = () => {
-    c.warp(start.x, start.y, start.z)
+  function returnTo({ x, y, z, yaw }: Spawn) {
+    c.warp(x, y, z, yaw)
     map.clear()
     back()
+  }
+  el('home').onclick = () => returnTo(start)
+  if (station.shortcut) {
+    const { name, position } = station.shortcut
+    const shortcut = el('shortcut')
+    shortcut.hidden = false
+    shortcut.textContent = '回到' + name
+    shortcut.onclick = () => returnTo(position)
   }
   el('full').onclick = async () => {
     try {

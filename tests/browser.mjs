@@ -48,7 +48,10 @@ try {
           walk.gl.getParameter(walk.gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
         ),
       )
-      await shot('plaza')
+      await shot('north-plaza')
+      const spawn = await state()
+      assert.deepEqual(spawn.pos, [0, 6, -79])
+      assert.equal(spawn.yaw, Math.PI)
       await mode('play')
       await page.keyboard.down('w')
       await page.waitForTimeout(420)
@@ -60,7 +63,7 @@ try {
       await page.waitForTimeout(270)
       assert.deepEqual((await state()).pos, before.pos)
       await page.keyboard.up('w')
-      assert.ok(before.pos[2] < 16.85)
+      assert.ok(before.pos[2] > spawn.pos[2] + 0.15)
       await shot('map')
       await key('Tab')
       await mode('play')
@@ -106,7 +109,12 @@ try {
       await page.waitForTimeout(320)
       await page.click('#gear')
       await page.selectOption('#quality', '0')
+      await page.click('#shortcut')
+      assert.equal((await state()).pos[1], 18)
+      await page.click('#gear')
       await page.click('#home')
+      assert.deepEqual((await state()).pos, spawn.pos)
+      assert.equal((await state()).yaw, spawn.yaw)
       await page.mouse.move(700, 450)
       await page.mouse.down()
       await page.mouse.move(840, 550, { steps: 8 })
@@ -129,6 +137,7 @@ try {
       await page.evaluate(() => walk.setQuality(1))
       for (const [name, x, y, z, angle] of [
         ['plaza', -3.5, 18, 17, 0.035],
+        ['grand-front-view', 0, 6, -79, 0],
         ['concourse', 0, 0, 2, 0],
         ['GrandFront', -4, 6, -123, 0],
         ['park', -114, 0, -87, 1.13],
@@ -149,7 +158,7 @@ try {
         for (const [name, x, y, z, angle] of [
           ['plaza', -3.5, 18, 17, 0.035],
           ['hall', 0, 0, 17, 0],
-          ['bridge', 0, 6, -83, 0],
+          ['north-plaza', 0, 6, -79, Math.PI],
         ]) {
           await page.evaluate((args) => walk.c.warp(...args), [x, y, z, angle])
           await page.waitForTimeout(850)
@@ -180,7 +189,7 @@ try {
               }),
           )
           console.log(channel, width, height, name, data)
-          if (name === 'plaza' && width === 3440) await shot('wide')
+          if (name === 'north-plaza' && width === 3440) await shot('wide')
         }
       }
       await selection.verifyVisits()

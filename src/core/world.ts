@@ -1,4 +1,5 @@
 export type Pos = { x: number; y: number; z: number }
+export type Spawn = Pos & { yaw: number }
 export type Rect = { x0: number; z0: number; x1: number; z1: number; y: number }
 export type Area = Rect & { style: string }
 export type Place = Pos & { name: string; jp: string; info: string; kind: string }
@@ -7,7 +8,7 @@ export type Lane = [y: number, x: number, z: number, endX: number, endZ: number,
 
 // A station supplies the same walkable surfaces to the camera, pathfinder, crowds and map.
 export interface WalkMap {
-  start: Pos
+  start: Spawn
   levels: number[]
   floorNames: string[]
   places: Place[]

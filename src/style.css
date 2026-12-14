@@ -427,6 +427,10 @@ h2 {
   font-size: 13px;
   color: var(--muted);
 }
+#settings .actions button {
+  flex: 1;
+}
+#resume,
 #stations {
   width: 100%;
   margin-top: 12px;

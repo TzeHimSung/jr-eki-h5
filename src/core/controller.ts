@@ -58,12 +58,12 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
     velocity = new T.Vector3()
-  let yaw = 0.035,
+  let yaw = start.yaw,
     pitch = 0.068,
     distance = 4.85,
     actual = distance,
     tilt = pitch
-  function warp(x: number, y: number, z: number, angle = 0.035) {
+  function warp(x: number, y: number, z: number, angle = start.yaw) {
     p.set(x, y, z)
     hero.root.rotation.y = Math.PI - angle
     velocity.set(0, 0, 0)

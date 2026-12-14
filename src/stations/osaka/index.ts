@@ -12,7 +12,8 @@ export function enter(visit: Visit) {
     japanese: '大阪駅',
     mapTitle: '梅田地图',
     area: '大阪・梅田　Umeda',
-    home: '时空广场',
+    home: '北广场',
+    shortcut: { name: '时空广场', position: world.tokiPlaza },
     announcement: '大阪駅へようこそ。お足もとにご注意ください。',
     async build(scene) {
       visit.signal.addEventListener(

@@ -79,7 +79,10 @@
     <label>鼠标灵敏度<input id="sens" type="range" min="0.35" max="2" step=".05" value="1" /></label>
     <label>显示帧率<input type="checkbox" id="stats" /></label>
     <p>点击画面锁定鼠标，或按住左键拖动视角。滚轮调整镜头距离，Tab 或 M 查看地图。</p>
-    <div class="actions"><button id="home"></button><button id="resume" class="primary">继续漫游</button></div>
+    <div class="actions">
+      <button id="home"></button><button id="shortcut" hidden></button>
+    </div>
+    <button id="resume" class="primary">继续漫游</button>
     <button id="stations">返回车站选择</button>
   </section>
   <section id="info" class="dialog panel" hidden>
