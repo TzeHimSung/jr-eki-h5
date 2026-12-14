@@ -1,0 +1,14 @@
+node_modules/
+dist/
+.cache/
+.tools/
+.env*
+*.log
+*.tsbuildinfo
+*.blend*
+.vite/
+.DS_Store
+.taste-skill/
+.venv/
+__pycache__/
+*.zip

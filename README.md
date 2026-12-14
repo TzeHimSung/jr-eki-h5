@@ -1,0 +1,58 @@
+# 大阪駅 · 梅田漫游
+
+从大阪站 5F 时空广场出发。沿着金银钟之间的步道向前，走下两段楼梯，穿过中央北口的连桥，就能到达 Grand Front Osaka 南馆。
+
+![从时空广场向北看](docs/plaza.jpg)
+
+## 运行
+
+使用支持 WebGL2 的桌面版 Chrome 或 Edge，推荐 Node.js 24。Windows 用户可以直接双击 `Start.cmd`。首次从源码启动时会通过 npm 安装依赖并构建。启动窗口显示本机网址，关闭窗口即可停止服务。已构建的运行包只需要 Node.js，无需联网。
+
+开发时运行以下命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+生产构建使用 `npm run build`。更新源码后重新构建，再双击启动脚本。也可以把 `dist/` 的内容放在静态 HTTP 服务上。模型、转码器和城市数据都从站点本地加载。
+
+## 操作
+
+| 键位 | 用途 |
+| --- | --- |
+| W A S D / Shift | 相对镜头方向行走 / 按住奔跑 |
+| 鼠标 | 单击锁定，或按住左键拖动视角。滚轮改变跟随距离 |
+| Tab / M | 打开或关闭地图。地图中滚轮缩放、拖动平移，右侧切换楼层 |
+| E | 查看当前位置说明 |
+| H | 隐藏或恢复漫游界面 |
+| Esc | 退出地图或打开暂停设置。部分浏览器会先解除鼠标锁定 |
+
+点击左下角小地图也能打开全屏地图。搜索地点或点击标记，按「开始导航」后沿黄色箭头前进。地图实线表示当前楼层路线，虚线表示其他楼层。两侧扶梯分别运行，中间是楼梯。右上角可切换环境声、全屏及画质。流畅和高画质使用动态分辨率，极致开启更高分辨率及每帧地面反射。设置中可以显示帧率和实际渲染尺寸。
+
+![全屏地图](docs/map.jpg)
+
+## 可以走到哪里
+
+地图包含 24 个目的地和 10 组跨层通道。
+
+- 从 5F 时空广场下到 3F 南北连络桥，向北前往 2F 中庭广场、LUCUA、LUCUA 1100、Grand Front 南北馆和 LINKS UMEDA。
+- 向东经钟琴广场到阪急大阪梅田站，下楼逛阪急百货，再经地面人行道回到御堂筋口。
+- 向南经南门连廊、大丸梅田店和中央口下到 B1，沿地下街游览阪神百货和 DIAMOR 圆形广场。
+- 向西经樱桥口、西口和 KITTE 大阪，或从北楼经过 INOGATE 到梅北广场与 Grand Green Osaka。
+
+这是对梅田公共区域的艺术化重建。保留主要地标和楼层关系，缩短了部分路线。距离为场景内估算，检票区与站台仅供观看。商场开放代表性公共区域，店面陈设、列车班次、广播和导视均为模拟内容。实际出行请以现场指示为准。
+
+## 维护与验证
+
+- `src/world.ts` 定义步行区域、障碍物、换层通道与目的地。寻路、小地图和角色移动共享这些数据。
+- `npm test` 验证目的地连通性、所有换层点、Rapier 角色碰撞和从开场直行到 Grand Front 的路径。
+- `npm run build` 后运行 `npm run check`。需要本机安装 Chrome 和 Edge，可用环境变量 `BROWSERS=chrome` 选择单个浏览器。测试使用空白浏览器配置，截图放在 `.cache/screens/`。帧率测试按场景短时移动镜头，输出窗口和渲染缓冲区大小。
+- `tools/city.py` 从 PLATEAU 的 CityGML 压缩包按需提取局部轮廓，生成 `public/osaka.json`。需要 Python 3.11 和 requests。
+- 可选角色再生成流程使用 Python 3.11、bpy 4.5.8、NumPy 1.26 和 requests。在项目根目录执行 `python tools/people.py`，然后执行 `node tools/pack.mjs`。脚本会下载 MakeHuman 的 CC0 网格和系统资源，用 Blender 贴合服装，再打包 Meshopt 几何及 KTX2 贴图。常规开发直接使用仓库中的 GLB。
+
+## 资料和署名
+
+远景使用 [大阪市 PLATEAU 2025 城市模型](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025) 的部分建筑轮廓和高度，经裁剪、旋转、缩放与简化。角色以 [MakeHuman 的 CC0 系统素材](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html) 为基础。详见[素材与许可](public/CREDITS.txt)。
+
+空间关系参考 [JR 西日本大阪站构内图](https://www.jr-odekake.net/station/img/premises/0610130.pdf)、[大阪站广场资料](https://osakastationcity.com/green/)、[大阪市多层步行路线](https://www.city.osaka.lg.jp/toshikeikaku/page/0000369380.html)、[阪急](https://www.hankyu-dept.co.jp/honten/map/index.html)、[阪神](https://www.hanshin-dept.jp/hshonten/map/index.html)、[Grand Front Osaka](https://www.grandfront-osaka.jp/about/access/) 和 [Grand Green Osaka](https://umekita.com/floor/) 的公开说明。

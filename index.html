@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#112035" />
+    <title>大阪駅 · 梅田漫游</title>
+    <link rel="icon" href="./mark.svg" />
+  </head>
+  <body>
+    <main id="app">
+      <canvas id="street" aria-label="大阪站第三人称漫游，WASD 移动，Tab 地图"></canvas>
+      <div id="hud">
+        <header class="panel location">
+          <img src="./mark.svg" width="47" height="47" alt="大阪站" />
+          <div>
+            <div class="station-name">大阪駅 <span>Osaka Station</span></div>
+            <strong id="place">時空の広場</strong>
+          </div>
+          <span id="level">5F</span>
+        </header>
+        <div class="toolbar">
+          <div class="panel time"><i data-icon="sunset"></i>18:18</div>
+          <button class="panel" id="sound" title="开启环境声" aria-label="切换环境声">
+            <i data-icon="mute"></i>
+          </button>
+          <button class="panel" id="full" title="全屏" aria-label="全屏"><i data-icon="full"></i></button>
+          <button class="panel" id="gear" title="设置 (Esc)" aria-label="设置">
+            <i data-icon="settings"></i>
+          </button>
+        </div>
+        <button id="mini" class="panel" title="打开地图 (Tab)" aria-label="打开地图">
+          <canvas id="radar"></canvas><span><i data-icon="map"></i> 梅田地图 <kbd>Tab</kbd></span>
+        </button>
+        <div id="help" class="panel controls">
+          <span><kbd>WASD</kbd> 移动</span><span><kbd>Shift</kbd> 奔跑</span
+          ><span><i data-icon="mouse"></i> 转动视角</span><span><kbd>E</kbd> 地点</span
+          ><span><kbd>H</kbd> 隐藏</span>
+        </div>
+        <div class="panel" id="direction" hidden></div>
+      </div>
+      <div id="hint" class="panel" hidden></div>
+      <section id="map" aria-label="梅田地图" hidden>
+        <canvas id="atlas"></canvas>
+        <aside>
+          <div class="maptitle">
+            <img src="./mark.svg" width="44" height="44" alt="" />
+            <div>
+              <h1>梅田地图</h1>
+              <small>大阪・梅田　Umeda</small>
+            </div>
+          </div>
+          <label class="search"
+            ><i data-icon="search"></i><input placeholder="搜索车站、广场、商场" id="search" autocomplete="off"
+          /></label>
+          <div id="destinations"></div>
+          <div class="maplegend">公共步行区域示意图 · 非实地测绘</div>
+        </aside>
+        <div id="mapcontrols">
+          <button id="leave" class="panel"><kbd>Tab</kbd> 返回漫游 <i data-icon="close"></i></button>
+          <div id="floors" class="panel"></div>
+          <div id="zoom" class="panel">
+            <button aria-label="放大" id="plus">+</button><button aria-label="缩小" id="minus">−</button
+            ><button aria-label="我的位置" id="centre"><i data-icon="locate"></i></button>
+          </div>
+        </div>
+        <div id="key" class="panel">
+          <span><b></b>当前位置</span><span><b></b>车站</span><span><b></b>商场</span><span><b></b>广场</span
+          ><span>⇅ 换层</span>
+        </div>
+        <div id="selection" class="panel" hidden>
+          <div>
+            <h2></h2>
+            <small></small>
+          </div>
+          <button class="primary" id="navigate">开始导航</button>
+        </div>
+      </section>
+      <div id="cover" hidden>
+        <section id="settings" class="dialog panel" hidden>
+          <h2>漫游设置</h2>
+          <a class="credits" href="./CREDITS.txt" target="_blank" rel="noopener">素材与许可</a>
+          <label
+            >画质<select id="quality">
+              <option value="0">流畅</option>
+              <option value="1" selected>高画质</option>
+              <option value="2">极致</option>
+            </select></label
+          >
+          <label>鼠标灵敏度<input id="sens" type="range" min="0.35" max="2" step=".05" value="1" /></label>
+          <label>显示帧率<input type="checkbox" id="stats" /></label>
+          <p>点击画面锁定鼠标，或按住左键拖动视角。滚轮调整镜头距离，Tab 或 M 查看地图。</p>
+          <div class="actions">
+            <button id="home">回到时空广场</button><button id="resume" class="primary">继续漫游</button>
+          </div>
+        </section>
+        <section id="info" class="dialog panel" hidden>
+          <h2></h2>
+          <small></small>
+          <p></p>
+          <div class="actions">
+            <button id="infoMap">在地图上看</button><button id="dismiss" class="primary">继续漫游</button>
+          </div>
+        </section>
+      </div>
+      <output id="fps" hidden></output>
+      <div id="loader">
+        <img src="./mark.svg" width="65" height="65" alt="" />
+        <h1>大阪駅</h1>
+        <div>Osaka Station　/　梅田漫游</div>
+        <progress value=".1" max="1"></progress>
+        <p>正在准备车站与街区…</p>
+      </div>
+    </main>
+    <script type="module" src="./src/main.ts"></script>
+  </body>
+</html>

@@ -1,0 +1,353 @@
+import * as T from 'three'
+
+export const V = T.Vector3
+export type Color = string | number
+export function random(seed: number) {
+  return () => {
+    seed = (1664525 * seed + 1013904223) >>> 0
+    return seed / 4294967296
+  }
+}
+export const rand = random(7462)
+export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.13 })
+export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
+export const glow = new T.MeshBasicMaterial({ toneMapped: false })
+export const glass = new T.MeshStandardMaterial({
+  transparent: true,
+  opacity: 0.27,
+  depthWrite: false,
+  metalness: 0.62,
+  roughness: 0.1,
+  side: T.DoubleSide,
+})
+export const cube = new T.BoxGeometry()
+const rod = new T.CylinderGeometry(0.5, 0.5, 1, 8)
+const ball = new T.SphereGeometry(0.5, 16, 12)
+const leaf = new T.DodecahedronGeometry(0.5, 0)
+const quad = new T.PlaneGeometry()
+const obj = new T.Object3D()
+const up = new V(0, 1, 0)
+export const details: { obj: T.Object3D; radius: number }[] = []
+export class Batch {
+  parent: T.Object3D
+  batches = new Map<
+    string,
+    { geo: T.BufferGeometry; mat: T.Material; matrices: T.Matrix4[]; colors: T.Color[] }
+  >()
+  constructor(parent: T.Object3D) {
+    this.parent = parent
+  }
+  put(geo: T.BufferGeometry, mat: T.Material, c: Color) {
+    const k = geo.id + '/' + mat.id
+    let set = this.batches.get(k)
+    if (!set) {
+      set = { geo, mat, matrices: [], colors: [] }
+      this.batches.set(k, set)
+    }
+    obj.updateMatrix()
+    set.matrices.push(obj.matrix.clone())
+    set.colors.push(new T.Color(c))
+  }
+  block(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: Color,
+    m: T.Material = solid,
+    ry = 0,
+    rx = 0,
+    rz = 0,
+    g: T.BufferGeometry = cube,
+  ) {
+    obj.position.set(x, y, z)
+    obj.rotation.set(rx, ry, rz, 'YXZ')
+    obj.scale.set(w, h, d)
+    this.put(g, m, c)
+  }
+  pipe(
+    x: number,
+    y: number,
+    z: number,
+    X: number,
+    Y: number,
+    Z: number,
+    d: number,
+    c: Color,
+    m: T.Material = solid,
+    rect = false,
+  ) {
+    obj.position.set((x + X) / 2, (y + Y) / 2, (z + Z) / 2)
+    const axis = new V(X - x, Y - y, Z - z)
+    obj.scale.set(d, axis.length(), d)
+    obj.quaternion.setFromUnitVectors(up, axis.normalize())
+    this.put(rect ? cube : rod, m, c)
+  }
+  dot(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    d: number,
+    c: Color,
+    m: T.Material = solid,
+    low = false,
+  ) {
+    this.block(x, y, z, w, h, d, c, m, rand() * 6, 0, 0, low ? leaf : ball)
+  }
+  wall(
+    x: number,
+    y: number,
+    z: number,
+    w: number,
+    h: number,
+    rot: number,
+    m: T.Material,
+    tint: Color = 0xffffff,
+  ) {
+    this.block(x, y, z, w, h, 1, tint, m, rot, 0, 0, quad)
+  }
+  finish(distance = Infinity) {
+    for (const { geo, mat, matrices, colors } of this.batches.values()) {
+      const mesh = new T.InstancedMesh(geo, mat, matrices.length)
+      for (let i = 0; i < matrices.length; i++) {
+        mesh.setMatrixAt(i, matrices[i])
+        mesh.setColorAt(i, colors[i])
+      }
+      mesh.computeBoundingSphere()
+      this.parent.add(mesh)
+      if (distance < Infinity) details.push({ obj: mesh, radius: distance })
+    }
+    this.batches.clear()
+  }
+}
+export function canvas(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+  const el = document.createElement('canvas')
+  el.width = w
+  el.height = h
+  draw(el.getContext('2d')!)
+  const t = new T.CanvasTexture(el)
+  t.colorSpace = T.SRGBColorSpace
+  t.anisotropy = 4
+  return t
+}
+export const font = '"Noto Sans JP","Meiryo","Microsoft YaHei",sans-serif'
+export function label(
+  ctx: CanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  c: string,
+  weight = 600,
+  align: CanvasTextAlign = 'left',
+  width = 4096,
+) {
+  ctx.fillStyle = c
+  ctx.font = weight + ' ' + size + 'px ' + font
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  ctx.fillText(s, x, y, width)
+}
+const signs = new Map<string, T.MeshBasicMaterial>()
+export function board(
+  top: string,
+  bottom: string,
+  bg = '#162431',
+  fg = '#fff9ed',
+  accent = '#ffbb32',
+  arrow = '',
+) {
+  const key = [top, bottom, bg, fg, accent, arrow].join(':')
+  if (!signs.has(key)) {
+    const map = canvas(1024, 216, (c) => {
+      c.fillStyle = bg
+      c.fillRect(0, 0, 1024, 216)
+      const offset = arrow ? 190 : 45
+      if (arrow) {
+        c.fillStyle = accent
+        c.fillRect(0, 0, 156, 216)
+        label(c, arrow, 77, 99, 121, '#162431', 900, 'center')
+      }
+      label(c, top, offset, bottom ? 69 : 102, bottom ? 82 : 100, fg, 700, 'left', 990 - offset)
+      if (bottom) label(c, bottom, offset, 164, 47, fg, 500, 'left', 990 - offset)
+    })
+    signs.set(key, new T.MeshBasicMaterial({ map, toneMapped: false }))
+  }
+  return signs.get(key)!
+}
+export function hanging(
+  b: Batch,
+  x: number,
+  y: number,
+  z: number,
+  name: string,
+  en: string,
+  arrow = '↑',
+  rot = 0,
+  w = 5.6,
+  accent = '#ffbb32',
+) {
+  b.block(x, y, z, w + 0.09, w * 0.211 + 0.08, 0.18, 0x18232b, steel, rot)
+  for (const d of [-1, 1]) {
+    const u = Math.sin(rot),
+      v = Math.cos(rot)
+    b.wall(
+      x + d * u * 0.095,
+      y,
+      z + d * v * 0.095,
+      w,
+      w * 0.211,
+      rot + (d < 0 ? Math.PI : 0),
+      board(name, en, '#111e2a', '#fffdf3', accent, arrow),
+    )
+    b.block(x + d * v * w * 0.39, y + 1.35, z - d * u * w * 0.39, 0.042, 2, 0.042, 0x3d4d5d)
+  }
+}
+export function billboard(s: string, small: string, bg: string, fg: string, pattern: number) {
+  const map = canvas(512, 704, (c) => {
+    c.fillStyle = bg
+    c.fillRect(0, 0, 512, 704)
+    c.save()
+    c.beginPath()
+    c.rect(18, 18, 476, 668)
+    c.clip()
+    if (pattern === 0) {
+      for (let j = 0; j < 15; j++) {
+        c.strokeStyle = j % 2 ? fg : '#f7b669'
+        c.lineWidth = 12
+        c.beginPath()
+        c.ellipse(360, 534, 50 + j * 21, 30 + j * 13, -1, 0, Math.PI * 2)
+        c.stroke()
+      }
+    } else if (pattern === 1) {
+      c.fillStyle = '#ec6647'
+      c.beginPath()
+      c.arc(294, 410, 163, 0, 7)
+      c.fill()
+      for (let j = 0; j < 14; j++) {
+        c.strokeStyle = j % 2 ? fg : '#528294'
+        c.lineWidth = 9
+        c.beginPath()
+        c.moveTo(0, 430 + j * 16)
+        c.bezierCurveTo(180, 276 + j * 13, 270, 700 + j * 7, 512, 360 + j * 17)
+        c.stroke()
+      }
+    } else {
+      c.translate(233, 422)
+      c.fillStyle = fg
+      for (let j = 0; j < 15; j++) {
+        c.rotate((Math.PI * 2) / 15)
+        c.beginPath()
+        c.ellipse(0, -121, 16 + j, 100, 0, 0, 7)
+        c.fill()
+      }
+    }
+    c.restore()
+    label(c, s, 29, 80, 68, fg, 850, 'left', 450)
+    label(c, small, 32, 163, 31, fg, 500, 'left', 445)
+    c.fillStyle = fg
+    c.fillRect(30, 210, 450, 3)
+  })
+  return new T.MeshBasicMaterial({ map })
+}
+export const posters = [
+  billboard('梅田の夜', 'NIGHT WALK   /   OSAKA', '#142e50', '#ffefd4', 0),
+  billboard('旅に出よう。', 'OSAKA   →   KYOTO', '#f2ecda', '#16364b', 1),
+  billboard('花と暮らす', 'BLOOM   AT   UMEDA', '#c24c34', '#ffe3bb', 2),
+  billboard('珈琲日和', 'COFFEE   &   ROASTERS', '#154338', '#ffcf84', 0),
+  billboard('うめきた', 'GARDEN   MARKET', '#e9eca9', '#176a55', 2),
+]
+const haloMap = canvas(128, 128, (c) => {
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+  g.addColorStop(0, '#fff6d9cf')
+  g.addColorStop(0.14, '#ffe18e62')
+  g.addColorStop(0.46, '#ffb45b22')
+  g.addColorStop(1, '#ffb76d00')
+  c.fillStyle = g
+  c.fillRect(0, 0, 128, 128)
+})
+const haloMat = new T.SpriteMaterial({
+  map: haloMap,
+  transparent: true,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+})
+export function halo(parent: T.Object3D, x: number, y: number, z: number, size: number) {
+  const spot = new T.Sprite(haloMat)
+  spot.position.set(x, y, z)
+  spot.scale.set(size, size, 1)
+  parent.add(spot)
+}
+const shadowMap = canvas(128, 128, (c) => {
+  const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
+  g.addColorStop(0, '#000c')
+  g.addColorStop(0.45, '#0006')
+  g.addColorStop(1, '#0000')
+  c.fillStyle = g
+  c.fillRect(0, 0, 128, 128)
+})
+export const shadow = new T.MeshBasicMaterial({ map: shadowMap, transparent: true, depthWrite: false })
+export function contact(b: Batch, x: number, y: number, z: number, w: number, d: number) {
+  b.block(x, y + 0.023, z, w, d, 1, 0xffffff, shadow, 0, -Math.PI / 2, 0, quad)
+}
+export function greenery(b: Batch, x: number, y: number, z: number, scale: number) {
+  const trunk = 0x523b2b
+  b.pipe(x, y, z, x + 0.13 * scale, y + 2.5 * scale, z, 0.14 * scale, trunk)
+  for (let i = 0; i < 12; i++) {
+    const a = rand() * Math.PI * 2,
+      r = rand() * 1.2 * scale
+    const X = x + Math.cos(a) * r,
+      Z = z + Math.sin(a) * r,
+      Y = y + scale * (2.65 + rand() * 0.87) - r * 0.33
+    b.pipe(x, y + scale * (1.25 + rand() * 0.86), z, X, Y, Z, 0.046 * scale, trunk)
+    for (let j = 0; j < 6; j++) {
+      b.dot(
+        X + scale * (rand() - 0.5),
+        Y + scale * (rand() - 0.5) * 0.75,
+        Z + scale * (rand() - 0.5),
+        scale * (rand() * 0.9 + 0.23),
+        scale * (0.28 + rand() * 0.46),
+        scale * 0.7,
+        [0x729441, 0x396840, 0x588641, 0x416d38, 0x9baa57][Math.floor(rand() * 5)],
+        solid,
+        true,
+      )
+    }
+  }
+  contact(b, x, y, z, scale * 3, scale * 2.5)
+}
+export const steelGray = 0x8e9fac
+export const dark = 0x233245
+export const warm = 0xffe4af
+export function railing(b: Batch, x: number, y: number, z: number, X: number, Z: number) {
+  const n = Math.ceil(Math.hypot(X - x, Z - z) / 2)
+  b.block(
+    (x + X) / 2,
+    y + 0.56,
+    (z + Z) / 2,
+    Math.abs(X - x) || 0.046,
+    1,
+    Math.abs(Z - z) || 0.046,
+    0x97c6d2,
+    glass,
+  )
+  for (let i = 0; i <= n; i++) {
+    b.block(x + ((X - x) * i) / n, y + 0.56, z + ((Z - z) * i) / n, 0.054, 1.12, 0.054, steelGray, steel)
+  }
+  for (const h of [0.12, 1.04, 1.13])
+    b.pipe(
+      x,
+      y + h,
+      z,
+      X,
+      y + h,
+      Z,
+      h === 1.04 ? 0.027 : 0.068,
+      h === 1.04 ? warm : steelGray,
+      h === 1.04 ? glow : steel,
+    )
+}
