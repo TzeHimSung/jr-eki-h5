@@ -1,4 +1,5 @@
 import {
+  wallBounds,
   type Area,
   type Pos,
   type Place,
@@ -9,16 +10,80 @@ import {
   inRing,
   onRamp,
   rampY,
+  underpassHeight,
+  railMargin,
   within,
+  indexAt,
+  contains,
+  type Spawn,
+  type CityEnvelope,
+  type StreetMap,
+  type Point,
+  localPoint,
+  footprint,
 } from '../../core/world.ts'
-import { areas, fixtures, obstacles, levels, ramps, gates } from './layout.ts'
+import { exposedEdges, floorLookup } from './exposedEdges.ts'
+import { landingEdges, platformEdges } from './flightEdges.ts'
+import postBases from './postBases.json' with { type: 'json' }
+import { postObstacles } from './streetPosts.ts'
+export { cameraCeilings } from './cameraCeilings.ts'
+import { areas, fixtures as indoorFixtures, obstacles, levels, ramps, gates } from './layout.ts'
+import { east, arcade, hankyu, movingWalk } from './eastLayout.ts'
+import { west, westDoorFrames } from './westLayout.ts'
+import { plaza } from './plazaLayout.ts'
+import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
+import { northDining, diningStaff } from './northDiningLayout.ts'
+import { northRoof } from './northRoofLayout.ts'
+import { flagship } from './flagshipLayout.ts'
+import { foodPlan, foodStaff } from './depachikaLayout.ts'
+import { marketPlan, marketStaff } from './hankyuMarketLayout.ts'
+import { sunDecks, lower as south14, upper as south16 } from './sunLayout.ts'
+import { south, waterFrame, waterOn } from './southGateLayout.ts'
+import { hanshin } from './hanshinLayout.ts'
+import { linksPlan, linksRows } from './linksLayout.ts'
+import { ggo, ggoRows } from './ggoLayout.ts'
+import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
+import { green } from './greenLayout.ts'
+import { grand, northWing, southWing } from './grandLayout.ts'
+import { southB1 } from './sanbangaiLayout.ts'
+import { transfers, juiceStaff } from './transferLayout.ts'
+import { underground } from './undergroundLayout.ts'
+import { interiors } from './interiorLayout.ts'
+import { barchica, barchicaStaff } from './barchicaLayout.ts'
+import { ino, coffee } from './inogateLayout.ts'
+import { greenTransit } from './greenTransitLayout.ts'
+import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
 import { placeText } from './places.ts'
-import { tracks, trainState } from './rail.ts'
+import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
+import { landmarkPins } from './landmarkLayout.ts'
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
+import { staff as storeStaff } from './interiorLayout.ts'
+import { counterStaff } from './retailRows.ts'
+export const staff = [
+  ...storeStaff,
+  ...counterStaff(greenPlaceRows),
+  ...counterStaff(ggoRows),
+  ...counterStaff(linksRows),
+  ...counterStaff(coffee),
+  ...barchicaStaff,
+  ...juiceStaff,
+  ...foodStaff,
+  ...marketStaff,
+  ...cinemaStaff,
+  ...diningStaff,
+  ...south14.diningStaff,
+  ...south16.diningStaff,
+]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
+import envelopes from './envelopes.json' with { type: 'json' }
+export const buildings: CityEnvelope[] = (envelopes as [number, number, Point[], string][]).map(
+  ([base, top, ring, id]) => ({ ...footprint(base, ring), ring, top, id }),
+)
+export const fixtures = [...indoorFixtures, ...postObstacles(postBases), ...westDoorFrames(buildings)]
+export const streetMap: StreetMap = { roads: [], parks: [] }
 export const surfaces = baked as Surface[]
 export const places: Place[] = []
 function at(y: number, x: number, z: number, id: keyof typeof placeText, kind: Place['kind'] = 'mall') {
@@ -26,28 +91,55 @@ function at(y: number, x: number, z: number, id: keyof typeof placeText, kind: P
 }
 at(18, 0, 8, 'tokiPlaza', 'view')
 at(12, 0, -14, 'northSouthBridge', 'rail')
-at(6, 0, -91, 'atriumPlaza', 'view')
+at(6, -3.75, -93, 'atriumPlaza', 'view')
 at(6, 99, -89, 'carillonPlaza', 'view')
 at(6, -60, -72, 'lucua1100')
 at(6, 58, -72, 'lucua')
-at(6, 0, -166, 'grandFrontSouth')
-at(6, 29, -334, 'grandFrontNorth')
-at(6, 112, -162, 'linksUmeda')
-at(6, 300, -81, 'hankyuStation', 'rail')
-at(6, -209, -80, 'inogate')
+at(6, ...grand.at(southWing).point(0, -10), 'grandFrontSouth')
+at(6, ...grand.at(northWing).point(-6, -73), 'grandFrontNorth')
+at(6, 144.8, -186.1, 'linksUmeda')
+at(6, ...east.at(hankyu).point(0, -95), 'hankyuStation', 'rail')
+at(6, -201.32, -70.35, 'inogate')
 at(6, 0, 86, 'southGate', 'rail')
-at(0, 3, 1, 'centralGate', 'rail')
-at(0, 72, -9, 'midosujiGate', 'rail')
-at(0, -65, 17, 'sakurabashiGate', 'rail')
-at(0, -121, -5, 'westGate', 'rail')
-at(0, -181, 65, 'kitte')
+at(0, -12, 1, 'centralGate', 'rail')
+at(0, 113, -9, 'midosujiGate', 'rail')
+at(0, -102, 41, 'sakurabashiGate', 'rail')
+at(0, -206, -5, 'westGate', 'rail')
+at(0, -216, 62, 'kitte')
 at(0, -12, 88, 'daimaru')
-at(0, 247, 15, 'hankyuStore')
+at(0, ...east.at(arcade).point(0, 43), 'hankyuStore')
+places.push(
+  ...east.pins,
+  ...forecourt.pins,
+  ...greenTransit.pins,
+  ...ino.pins,
+  ...barchica.pins,
+  ...west.pins,
+  ...underground.pins,
+  ...transfers.pins,
+  ...southB1.pins,
+  ...interiors.pins,
+  ...grand.pins,
+  ...green.pins,
+  ...plaza.pins,
+  ...greenPlace.pins,
+  ...ggo.pins,
+  ...linksPlan.pins,
+  ...hanshin.pins,
+  ...south.pins,
+  ...flagship.pins,
+  ...foodPlan.pins,
+  ...marketPlan.pins,
+  ...northRoof.pins,
+  ...northDining.pins,
+  ...cinemaPlan.pins,
+  ...sunDecks.pins,
+)
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
-at(-6, 0, 132, 'hanshinStation', 'rail')
-at(-6, 58, 141, 'hanshinStore')
-at(-6, 0, 262, 'diamor', 'view')
+at(-6, -6.83, 162.1, 'hanshinStation', 'rail')
+at(-6, 74, 214, 'hanshinStore')
+at(-6, 0, 257, 'diamor', 'view')
 function landmark(
   id: string,
   y: number,
@@ -73,20 +165,29 @@ function landmark(
   })
 }
 landmark('bridgeGate', 12, 3, 1, '连络桥口', 'Bridge Gate', '連絡橋口')
-landmark('umekitaGate', -6, -93, -155, '梅北地下口', 'Umekita Gate', 'うめきた地下口')
-landmark('southTicketGate', 0, 36, 50, 'JR 大阪站南口', 'JR South Gate', '大阪駅 南口')
-landmark('ekiMarcheGate', 0, -20, 0, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
-landmark('waterClock', 0, 15, 87, '水之时钟', 'Water Clock', '水の時計', 'view')
-landmark('whity', -6, 245, 99, 'Whity 梅田', 'Whity Umeda', 'ホワイティうめだ', 'mall')
-landmark('metroUmeda', -6, 184, 3, '地铁梅田站', 'Metro Umeda', '地下鉄梅田駅')
-landmark('higashi', -6, 221, 243, '东梅田站', 'Higashi-Umeda', '東梅田駅')
-landmark('nishi', -6, -101, 237, '西梅田站', 'Nishi-Umeda', '西梅田駅')
-landmark('kitashinchi', -6, -69, 424, '北新地站', 'Kitashinchi', '北新地駅')
-landmark('garden', -6, -176, 110, '花园大道', 'Garden Avenue', 'ガーデンアベニュー', 'mall')
+landmark('westTransfer', -12, -183, -102, '西口站内联络通道', 'West Gate Transfer', '改札内連絡通路')
+landmark('umekitaGate', -6, -179, -172, '梅北地下口', 'Umekita Gate', 'うめきた地下口')
+landmark('southTicketGate', 0, 79, 51, 'JR 大阪站南口', 'JR South Gate', '大阪駅 南口')
+landmark('ekiMarcheGate', 0, -53, 4, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
+landmark('whity', -6, 249, 210, 'Whity 梅田', 'Whity Umeda', 'ホワイティうめだ', 'mall')
+landmark('garden', -6, -217, 136.6, '花园大道', 'Garden Avenue', 'ガーデンアベニュー', 'mall')
+for (const p of landmarkPins)
+  landmark(p.id, 0, p.x, p.z, p.zh, p.en, p.jp, p.id.startsWith('sky') ? 'view' : 'mall')
+landmark('umekitaForest', 0, -127, -412, '梅北森林', 'Umekita Forest', 'うめきたの森', 'view')
+landmark('hirameki', 6, -153, -359, '灵感之道', 'Hirameki Walk', 'ひらめきの道', 'view')
+landmark(
+  'umekitaGreenPlace',
+  6,
+  -165,
+  -153,
+  '梅北 Green Place',
+  'Umekita Green Place',
+  'うめきたグリーンプレイス',
+  'mall',
+)
+landmark('northPark', 0, -66, -370, '梅北北公园', 'Umekita North Park', 'うめきた公園 北公園', 'view')
 for (const t of tracks) {
-  const lane = t.side * 3.7
-  const x = t.axis === 'x' ? 0 : t.x + lane,
-    z = t.axis === 'x' ? t.z + lane : t.z
+  const { x, z } = trackAt(t, 0, t.side * 3.7)
   landmark(
     'track' + t.number,
     t.y,
@@ -102,54 +203,83 @@ for (const t of tracks) {
     en: t.english + ' bound, platform ' + t.number + '.',
   }
 }
-export function floorIndex(y: number) {
+export function floorIndex(y: number, at?: Pick<Pos, 'x' | 'z'>) {
+  // A mezzanine elsewhere in the district need not exist on this flight.
+  // Use the two actual landings for the HUD, route layer and floor lighting.
+  if (at) {
+    const r = localRamps(at.x, at.z).find(
+      (r) => onRamp(r, at.x, at.z, 0.002) && Math.abs(rampY(r, at.x, at.z) - y) < 0.05,
+    )
+    if (r) y = y < (r.from.y + r.to.y) / 2 ? r.from.y : r.to.y
+  }
   let best = 0
   for (let i = 1; i < levels.length; i++) if (Math.abs(y - levels[i]) < Math.abs(y - levels[best])) best = i
   return best
 }
+export const localRamps = indexAt(ramps, (r) => ({
+  x0: Math.min(r.from.x, r.to.x) - r.w,
+  z0: Math.min(r.from.z, r.to.z) - r.w,
+  x1: Math.max(r.from.x, r.to.x) + r.w,
+  z1: Math.max(r.from.z, r.to.z) + r.w,
+  y: r.from.y,
+}))
+const paidArea = indexAt(
+  areas.filter((a) => a.paid),
+  (a) => a,
+  0.1,
+)
+const paidLevel = (p: Pos) =>
+  paidArea(p.x, p.z).some((a) => Math.abs(p.y - a.y) < 0.001 && contains(a, p.x, p.z, 0.001))
 export function paid(p: Pos) {
   return (
-    areas.some((a) => a.paid && a.y === p.y && within(a, p.x, p.z)) ||
-    ramps.some(
-      (r) =>
-        onRamp(r, p.x, p.z) &&
-        Math.abs(p.y - rampY(r, p.x, p.z)) < 0.2 &&
-        areas.some((a) => a.paid && a.y === r.from.y && within(a, r.from.x, r.from.z)),
+    paidLevel(p) ||
+    localRamps(p.x, p.z).some(
+      (r) => onRamp(r, p.x, p.z) && Math.abs(p.y - rampY(r, p.x, p.z)) < 0.2 && paidLevel(r.from),
     )
   )
 }
 
-const floors = levels.map((y) => surfaces.filter((s) => s.y === y))
-const solids = levels.map((y) => [...fixtures, ...obstacles].filter((s) => s.y === y))
+const pavingAt = floorLookup(surfaces, levels)
+export function surfaceAt(x: number, y: number, z: number) {
+  return pavingAt(floorIndex(y), x, z)
+}
+export const exposed = exposedEdges(surfaces, ramps, surfaceAt)
+const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims')
+const wells = landingEdges(ramps, surfaceAt)
+export const upperRails = wells.top
+export const wallEdges = [...exposed, ...upperRails, ...galleryRims]
+// Inclined stringers and the island perimeter have dedicated camera
+// surfaces in the controller. These extra bounds are for walking only.
+const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street')
+const borders = [...wallEdges, ...kerbs, ...wells.bottom, ...platformEdges(platforms)].map(wallBounds)
+export const solidLevels = levels.map((y) => [
+  ...[...fixtures, ...obstacles, ...borders].filter((s) => s.y === y),
+  ...(y === 0 || y === 6 ? buildings.filter((b) => b.y < y + 1.96 && b.top > y + 0.3) : []),
+])
+const solids = solidLevels.map((list) => indexAt(list, (s) => s, 3))
 export function walkY(x: number, y: number, z: number, clearance = 0.3): number | undefined {
-  for (const r of ramps) {
-    if (!onRamp(r, x, z)) continue
+  for (const r of localRamps(x, z)) {
+    if (!onRamp(r, x, z, 0.00012)) continue
     const h = rampY(r, x, z)
+    // The newels are wider than the inclined handrail. Keep their
+    // clearance along the entire belt so the rider cannot wedge at exit.
+    const lane = Math.abs(across(r, x, z))
+    const margin = clearance + railMargin(r)
+    if (r.moving && Math.abs(y - h) < 0.45 && Math.abs(lane - (r.paired ? 0 : r.w / 2)) < margin) return
     if (
       Math.abs(y - h) < 0.45 &&
-      Math.abs(across(r, x, z)) < r.w - clearance &&
-      along(r, x, z) >= 0 &&
-      along(r, x, z) <= r.length
+      lane < r.w - margin &&
+      along(r, x, z) >= -0.00012 &&
+      along(r, x, z) <= r.length + 0.00012
     )
-      return h
-    if (y < r.to.y + 0.1 && y >= r.from.y - 0.1 && h - y < 2.2 && h - y > -0.42) return
+      return Math.max(r.from.y, Math.min(h, r.to.y))
+    // Clearance is measured to the inclined underframe, not the treads.
+    if (y < r.to.y + 0.1 && y >= r.from.y - 0.1 && h - y < underpassHeight && h - y > -0.42) return
   }
   const i = floorIndex(y),
     floor = levels[i]
-  if (
-    Math.abs(floor - y) > 0.45 ||
-    solids[i].some(
-      (s) =>
-        within(s, x, z, clearance) &&
-        Math.hypot(Math.max(s.x0 - x, 0, x - s.x1), Math.max(s.z0 - z, 0, z - s.z1)) <
-          Math.max(0.001, clearance),
-    )
-  )
-    return
-  for (const a of floors[i]) {
-    if (!within(a, x, z) || !inRing(a.rings[0], x, z)) continue
-    if (!a.rings.some((ring, j) => j > 0 && inRing(ring, x, z))) return floor
-  }
+  if (Math.abs(floor - y) > 0.45 || solids[i](x, z).some((s) => contains(s, x, z, clearance))) return
+  if (pavingAt(i, x, z)) return floor
 }
 
 export const mapLabels: WalkMap['mapLabels'] = [
@@ -159,55 +289,193 @@ export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': '西梅田', en: 'Nishi-Umeda' }, -188, 157],
 ]
 export const miniLabels = ['lucua', 'southGate', 'sakurabashiGate', 'midosujiGate']
-export function walkwaySpeed(p: Pos) {
-  return p.y === 0 && Math.abs(p.x - 287) < 1.9 && p.z > -23 && p.z < 11 ? 0.83 * Math.sign(p.x - 287) : 0
+export function walkwaySpeed(p: Pos): Point {
+  if (p.y !== 0 || Math.abs(p.x - movingWalk.x) > 24) return [0, 0]
+  const { x, z, yaw } = movingWalk
+  const [u, v] = localPoint(0, 0, -yaw, p.x - x, p.z - z)
+  if (Math.abs(u) >= 1.78 || Math.abs(v) > 21.88) return [0, 0]
+  const speed = 0.83 * Math.sign(u)
+  return [Math.sin(yaw) * speed, Math.cos(yaw) * speed]
 }
-export function ambience(p: Pos, time: number) {
-  const gate = gates.some(
-    (g) =>
-      Math.abs(g.y - p.y) < 0.5 &&
-      Math.abs(p.x - g.x) < (g.south ? 6.6 : 0.44) &&
-      Math.abs(p.z - g.z) < (g.south ? 0.44 : 6.6),
-  )
+// Place waiting passengers in pairs by real door positions on the local
+// normal. Drop obstructed spots instead of burying a passenger in a stair.
+export const queues: Spawn[] = []
+export const meetingPoints: Spawn[] = []
+function waiting(x: number, y: number, z: number, yaw: number) {
+  if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
+}
+for (const p of [...jrBays, ...cityBays]) {
+  for (let j = 0; j < 4; j++) {
+    const [x, z] = localPoint(p.x, p.z, p.yaw, -0.62 - j * 0.27, -0.8 - j * 0.92)
+    waiting(x, 0, z, p.yaw - Math.PI / 2 + 0.18 * j)
+  }
+}
+for (const g of gates) {
+  for (const sign of [-1, 1])
+    for (let i = 0; i < 4; i++) {
+      const [x, z] = localPoint(g.x, g.z, g.yaw, g.sign * (1.35 + 0.35 * (i % 2)), sign * (8.62 + i * 1.53))
+      waiting(x, g.y, z, g.yaw - (g.sign * Math.PI) / 2)
+    }
+}
+for (let i = 0; i < 19; i++) {
+  const [x, z] = east.at(hankyu).point((i % 2 ? 1 : -1) * (3.41 + i * 0.52), -72 + Math.sin(i * 13) * 6)
+  waiting(x, 0, z, Math.PI + hankyu.yaw + (i % 2 ? 0.48 : -0.48))
+}
+for (const [x, y, z, angle] of [
+  [-9, 6, -89, 0.15],
+  [3, 6, -88, -0.2],
+  [8.8, 18, -24, 1.57],
+  [-6, 18, 24, -1.2],
+  [104, 6, -94, 2.88],
+]) {
+  for (let i = 0; i < 4; i++)
+    waiting(x + 0.87 * Math.cos(i * 1.571), y, z + 0.87 * Math.sin(i * 1.571), angle - 1.571 * (i + 1))
+}
+for (const t of tracks) {
+  const doors = doorCenters(t)
+  for (let d = 0; d < doors.length; d += t.doors.length * 2) {
+    for (let j = 0; j < 3; j++) {
+      const a = trackAt(t, doors[d] + (j === 1 ? 0.74 : -0.74), t.side * (3.35 + (j === 2 ? 0.8 : 0)))
+      if (walkY(a.x, t.y, a.z, 0.45) === t.y && paid(a))
+        queues.push({ ...a, yaw: a.yaw + (t.side < 0 ? 0 : Math.PI) })
+    }
+  }
+}
+function nearestPlatform(p: Pos) {
+  let best: number | undefined
+  let distance = 11,
+    along = 0
+  for (const [i, t] of tracks.entries()) {
+    if (Math.abs(t.y - p.y) > 2.6) continue
+    const q = nearestOnTrack(t, p.x, p.z)
+    if (q.along < t.start || q.along > t.end || q.cross * t.side < 0) continue
+    const d = Math.abs(q.cross) + Math.abs(t.y - p.y) * 2
+    if (d < distance) {
+      best = i
+      distance = d
+      along = q.along
+    }
+  }
+  if (best !== undefined) return { track: tracks[best], along }
+}
+export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
+  const gate = gates.some((g) => {
+    if (Math.abs(g.y - p.y) > 0.5) return false
+    const [u, v] = localPoint(0, 0, -g.yaw, p.x - g.x, p.z - g.z)
+    return Math.abs(u) < 0.44 && Math.abs(v) < 6.6
+  })
   const indoor =
     p.y < 0 ||
     areas.some(
-      (a) => a.y === p.y && within(a, p.x, p.z) && ['paid', 'hall', 'underground', 'mall'].includes(a.style),
+      (a) =>
+        a.y === p.y &&
+        contains(a, p.x, p.z) &&
+        ['paid', 'hall', 'underground', 'mall', 'gallery', 'cinema'].includes(a.style),
     )
-  let closest = 8
-  let track: (typeof tracks)[number] | undefined
-  for (const t of tracks) {
-    const distance = Math.abs(p.y - t.y) * 2 + Math.abs(t.axis === 'x' ? t.z - p.z : t.x - p.x)
-    if (distance < closest && Math.abs(t[t.axis] - p[t.axis]) < t.halfLength) {
-      closest = distance
-      track = t
-    }
-  }
-  if (!track) return { indoor, gate, speed: 0, doors: 0, pan: 0 }
+  const atRamp = localRamps(p.x, p.z).some(
+    (r) => onRamp(r, p.x, p.z) && Math.abs(rampY(r, p.x, p.z) - p.y) < 0.2,
+  )
+  const style = surfaceAt(p.x, p.y, p.z)?.style
+  const floor = atRamp
+    ? 'steps'
+    : style === 'platform'
+      ? 'platform'
+      : style === 'park'
+        ? 'park'
+        : style === 'cross'
+          ? 'asphalt'
+          : 'stone'
+  const falloff = (x: number, z: number, r: number) => Math.max(0, 1 - Math.hypot(x - p.x, z - p.z, p.y) / r)
+  const cascade = p.y < -6.2 ? 0 : 0.84 * falloff(-79, -144, 20)
+  const water =
+    p.y < -0.2
+      ? cascade
+      : Math.max(
+          cascade,
+          falloff(-67, -403, 27),
+          falloff(-200, -297, 29),
+          waterOn(time) ? falloff(waterFrame.x, waterFrame.z, 15) * 0.58 : 0,
+          falloff(-314, -506, 21) * 0.67,
+        )
+  const side = (x: number, z: number) =>
+    Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
+  const vehicle = p.y >= 0 ? streetMap.vehicle : undefined
+  const traffic = vehicle
+    ? falloff(vehicle.x, vehicle.z, 46) ** 2 * (0.28 + vehicle.speed / 13) * (indoor ? 0.11 : 1)
+    : 0
+  const trafficPan = vehicle ? side(vehicle.x, vehicle.z) : 0
+  const local = { gate, indoor, traffic, trafficPan, water, outside: indoor ? 0 : 1 }
+  const adjacent = nearestPlatform(p)
+  if (!adjacent) return { ...local, floor, speed: 0, doors: 0, pan: 0 }
+  const { track, along } = adjacent
   const { speed, doors, offset } = trainState(track, time)
-  const relative = track[track.axis] + offset - p[track.axis]
+  const relative = offset - along
+  const source = trackAt(track, along + Math.max(-24, Math.min(24, relative)))
   return {
-    gate,
-    indoor,
+    ...local,
+    floor,
     platform: track.number,
     line: track.destination,
     speed: speed / (1 + Math.abs(relative) / 125),
     doors,
-    pan: Math.tanh(relative / 95),
+    pan: side(source.x, source.z),
   }
 }
 export function enclosure(a: Area) {
-  if (a.ring || a.style === 'platform' || a.style === 'plaza' || a.style === 'bridge') return
+  if (a.style === 'subway' || a.style === 'footbridge' || a.style === 'roofGarden') return
+  if (a.y === 6 && a.style === 'mall' && a.x0 >= -120 && a.x1 <= 122 && a.z0 >= -104 && a.z1 <= -60) return
+  if (
+    (a.ring && !['underground', 'paid', 'hall'].includes(a.style)) ||
+    a.style === 'gallery' ||
+    a.style === 'square' ||
+    a.style === 'platform' ||
+    a.style === 'plaza' ||
+    a.style === 'bridge'
+  )
+    return
   const indoor = ['underground', 'mall', 'hall', 'paid'].includes(a.style)
   const atrium =
     indoor && ((a.y === 6 && a.z0 <= -100) || (a.y === 0 && a.x0 === -214) || (a.y === -6 && a.z1 === 285))
-  const height = indoor ? (a.y === 0 ? 4.05 : a.y === 3 ? 2.42 : 5.12) : 1.08
+  const height = indoor ? (a.y === 0 ? 4.05 : a.y === 3 ? 2.42 : a.y === -6 ? 4.34 : 5.12) : 1.08
   return { indoor, height, atrium }
 }
 export function boundary(
   a: Area,
   callback: (x: number, z: number, X: number, Z: number, rotation: number) => void,
 ) {
+  if (a.ring) {
+    for (let i = 0; i < a.ring.length; i++) {
+      const [x, z] = a.ring[i],
+        [X, Z] = a.ring[(i + 1) % a.ring.length]
+      const dx = X - x,
+        dz = Z - z,
+        len = Math.hypot(dx, dz),
+        n = Math.ceil(len * 2)
+      let begin = -1
+      for (let j = 0; j <= n; j++) {
+        const u = x + (dx * (j + 0.5)) / n + (0.25 * dz) / len,
+          v = z + (dz * (j + 0.5)) / n - (0.25 * dx) / len
+        if (
+          j < n &&
+          !areas.some((o) => o !== a && o.y === a.y && contains(o, u, v)) &&
+          !ramps.some((r) => (a.y === r.from.y || a.y === r.to.y) && onRamp(r, u, v, 0.28)) &&
+          walkY(u, a.y, v, 0) == null
+        ) {
+          if (begin < 0) begin = j
+        } else if (begin >= 0) {
+          callback(
+            x + (dx * begin) / n,
+            z + (dz * begin) / n,
+            x + (dx * j) / n,
+            z + (dz * j) / n,
+            Math.atan2(-dz, dx),
+          )
+          begin = -1
+        }
+      }
+    }
+    return
+  }
   for (let i = 0; i < 4; i++) {
     const angle = (i * Math.PI) / 2,
       dx = Math.round(Math.sin(angle)),
@@ -225,7 +493,9 @@ export function boundary(
         j < n &&
         !areas.some((o) => o.y === a.y && within(o, u, v) && (!o.ring || inRing(o.ring, u, v))) &&
         !ramps.some((r) => (a.y === r.from.y || a.y === r.to.y) && onRamp(r, u, v, 0.28)) &&
-        walkY(u, a.y, v, 0) == null
+        walkY(u, a.y, v, 0) == null &&
+        walkY(u - 0.38 * Math.abs(dz), a.y, v - 0.38 * Math.abs(dx), 0) == null &&
+        walkY(u + 0.38 * Math.abs(dz), a.y, v + 0.38 * Math.abs(dx), 0) == null
       ) {
         if (start < 0) start = j
       } else if (start >= 0) {
@@ -242,18 +512,15 @@ export function boundary(
   }
 }
 export function zone(p: Pos) {
-  const floor = levels[floorIndex(p.y)]
+  const floor = levels[floorIndex(p.y, p)]
+  const platform = nearestPlatform(p)
+  if (platform && paid(p)) return places.find((a) => a.id === 'track' + platform.track.number)!
   let best = places[0],
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
-    let d = Math.hypot(a.x - p.x, a.z - p.z)
-    if (a.id.startsWith('track')) {
-      const high = a.y === 6
-      const across = Math.abs(high ? a.z - p.z : a.x - p.x)
-      if (across > 6 || Math.abs(high ? p.x : p.z + 160) > (high ? 150 : 120)) continue
-      d = across
-    }
+    if (a.id.startsWith('track')) continue
+    const d = Math.hypot(a.x - p.x, a.z - p.z)
     if (d < dist) {
       dist = d
       best = a

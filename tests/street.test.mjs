@@ -3,6 +3,13 @@ import assert from 'node:assert/strict'
 import { existsSync } from 'node:fs'
 import { NodeIO } from '@gltf-transform/core'
 
+test('The foreground planting kit ships with four real alpha-cutout meshes', async () => {
+  assert.ok(existsSync('public/shrubs.glb'))
+  const doc = await new NodeIO().read('public/shrubs.glb')
+  assert.equal(doc.getRoot().listMeshes().length, 4)
+  assert.equal(doc.getRoot().listMaterials()[0].getAlphaMode(), 'MASK')
+})
+
 test('Street props ship locally in metre units, with physically modelled fronts and colour', async () => {
   const path = 'public/fixtures.glb'
   assert.ok(existsSync(path))
@@ -12,6 +19,11 @@ test('Street props ship locally in metre units, with physically modelled fronts 
     ['Lockers', 2.1],
     ['Taxi', 1.65],
     ['Bus', 3.2],
+    ['LowFloor', 3.2],
+    ['Coach', 3.64],
+    ['Wagon', 1.82],
+    ['Compact', 1.61],
+    ['Minivan', 1.94],
   ]) {
     const item = doc
       .getRoot()

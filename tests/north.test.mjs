@@ -10,17 +10,26 @@ const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 const scene = new Scene()
 const { northDistrict } = await import('../src/stations/osaka/northDistrict.ts')
+const { grandFront } = await import('../src/stations/osaka/grandFront.ts')
+const { grandGreenArt } = await import('../src/stations/osaka/grandGreen.ts')
+const { inogateArt } = await import('../src/stations/osaka/inogate.ts')
+const inogate = inogateArt(scene)
+const { linksDistrict } = await import('../src/stations/osaka/links.ts')
+const links = linksDistrict(scene)
+const campus = grandGreenArt(scene)
 const update = northDistrict(scene)
+const front = grandFront(scene)
+front({ x: 0, y: 0, z: -260 })
 scene.updateMatrixWorld()
 
 test('the retail decks have solid street-level frontages without blocking the arcades', () => {
   for (const [x, z, dx, dz, length] of [
     [-24, -207, 1, 0, 18],
     [15, -350, 1, 0, 14],
-    [102, -130, 0, -1, 15],
+    [102, -113, 0, -1, 9],
     [-222, -80, 0, 1, 11],
     [33, -109, 0, 1, 11],
-    [-264, -194, -1, 0, 15],
+    [-244, -194, -1, 0, 22],
   ]) {
     const ray = new Raycaster(new Vector3(x, 1.6, z), new Vector3(dx, 0, dz), 0, length)
     assert.ok(ray.intersectObject(scene).length, 'missing frontage at ' + [x, z])
@@ -28,7 +37,10 @@ test('the retail decks have solid street-level frontages without blocking the ar
   for (const [x, z, dx, dz, length] of [
     [-38, -188, 0, -1, 77],
     [-38, -265, 34, -68, 76],
-    [-246, -80, 1, 0, 55],
+    // The Inogate pilotis follow the sloping north wall. Stay inside
+    // the columns, then follow the measured w1320007646 arcade.
+    [-246, -75.44, 18.3, -1.96, Math.hypot(18.3, 1.96)],
+    [-227.7, -77.4, 46.8, -3.1, Math.hypot(46.8, 3.1)],
   ]) {
     const ray = new Raycaster(new Vector3(x, 1.6, z), new Vector3(dx, 0, dz).normalize(), 0, length)
     assert.equal(ray.intersectObject(scene).length, 0, 'blocked arcade at ' + [x, z])
@@ -82,6 +94,10 @@ test('north fixtures leave landings, pedestrian spines and park landmarks free',
 
 test('north scenery batches its geometry and disappears underground and across town', () => {
   assert.equal(typeof update, 'function')
+  inogate({ x: -220, y: -6, z: -73 })
+  front({ x: -154, y: -6, z: -193 })
+  campus(0, { x: 291, y: -12, z: 310 })
+  links(0, { x: 291, y: -12, z: 310 })
   const visible = () => {
     let count = 0
     scene.traverseVisible((o) => {

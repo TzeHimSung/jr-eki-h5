@@ -75,11 +75,30 @@ def coords(ring):
         )
 
 
+def feature_id(t):
+    return t.get("{http://www.opengis.net/gml}id")
+
+
+def appearances(tree):
+    textures = {}
+    for texture in tree.iter("ParameterizedTexture"):
+        name = Path(texture.findtext("imageURI")).name
+        for target in texture.findall("target"):
+            coords_by_ring = {}
+            for uv in target.iter("textureCoordinates"):
+                coords_by_ring[uv.get("ring").lstrip("#")] = [
+                    round(float(v), 6) for v in uv.text.split()[:-2]
+                ]
+            textures[target.get("uri").lstrip("#")] = (name, coords_by_ring)
+    return textures
+
+
 def local_geometry(tree):
+    textures = appearances(tree)
     for t in tree.iter("Road"):
         for ring in t.findall(".//lod1MultiSurface//exterior//posList"):
             pts = [[x, z] for x, z, _ in coords(ring)][:-1]
-            if len(pts) > 2 and any(x * x + z * z < 650**2 for x, z in pts):
+            if len(pts) > 2 and any(x * x + z * z < 825**2 for x, z in pts):
                 yield pts
     for t in tree.iter("Building"):
         if t.find("lod2Solid") is None:
@@ -90,23 +109,42 @@ def local_geometry(tree):
         if ring is None:
             continue
         pts = list(coords(ring))
-        if not any(x * x + z * z < 660**2 for x, z, _ in pts):
+        if not any(x * x + z * z < 825**2 for x, z, _ in pts):
             continue
         cx, cz = [round((min(a) + max(a)) / 2, 1) for a in list(zip(*pts))[:2]]
-        faces = [
-            list(coords(s))[:-1]
-            for s in t.findall(".//lod2MultiSurface//exterior//posList")
-        ]
+        faces, holes, mapping = [], {}, {}
+        image = None
+        for face in t.findall(".//lod2MultiSurface//Polygon"):
+            rings = face.findall("./exterior/LinearRing") + face.findall("./interior/LinearRing")
+            paths = [list(coords(r.find("posList")))[:-1] for r in rings]
+            if not paths or min(map(len,paths)) < 3:
+                continue
+            idx=len(faces)
+            faces.append(paths[0])
+            if len(paths)>1:
+                holes[idx]=paths[1:]
+            mapped = textures.get(feature_id(face))
+            if mapped:
+                name, uvs=mapped
+                if image and name!=image:
+                    raise ValueError(f"Multiple atlases for {feature_id(t)}")
+                image=name
+                uv=[v for r in rings for v in uvs.get(feature_id(r),[])]
+                if len(uv)==2*sum(map(len,paths)):
+                    mapping[idx]=uv
         if not any(faces):
             continue
         ground = min(p[2] for f in faces for p in f)
+        def ring3(path):
+            return [[x,round(h-ground,2),z] for x,z,h in path]
         yield {
+            "id": feature_id(t),
             "center": [cx, cz],
-            "faces": [
-                [[x, round(h - ground, 2), z] for x, z, h in f]
-                for f in faces
-                if len(f) >= 3
-            ],
+            "footprint":[[x,z] for x,z,_ in pts[:-1]],
+            "elevation":ground,
+            "faces":[ring3(p) for p in faces],
+            **({"holes":{i:[ring3(p) for p in paths] for i,paths in holes.items()}} if holes else {}),
+            **({"texture":image,"uv":mapping} if mapping else {}),
         }
 
 
@@ -162,7 +200,18 @@ if detail:
         "roads": [a for a in out if isinstance(a, list)],
         "buildings": [a for a in out if isinstance(a, dict)],
     }
-    print(len(data["roads"]), "roads", len(data["buildings"]), "buildings")
+    images={b["texture"] for b in data["buildings"] if "texture" in b}
+    out_dir=Path("public/city")
+    out_dir.mkdir(exist_ok=True)
+    atlas=[item for item in f if "_appearance/" in item.filename and Path(item.filename).name in images]
+    assert len(images)==len(atlas)
+    def extract_image(entry):
+        path=out_dir/Path(entry.filename).name
+        if not path.exists() or zlib.crc32(path.read_bytes()) != entry.CRC:
+            path.write_bytes(load(entry))
+    with concurrent.futures.ThreadPoolExecutor(4) as pool:
+        list(pool.map(extract_image,atlas))
+    print(len(data["roads"]), "roads", len(data["buildings"]), "buildings", len(images), "appearance maps")
     Path("public/umeda.json").write_text(json.dumps(data, separators=(",", ":")))
 else:
     Path("public/osaka.json").write_text(json.dumps(out, separators=(",", ":")))

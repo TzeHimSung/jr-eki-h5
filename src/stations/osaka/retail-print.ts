@@ -1,184 +1,87 @@
 import * as T from 'three'
 import { Batch, canvas, label, random } from '../../core/art.ts'
 
-// Each tenant has a fascia, a product list, four shelf tickets and a wall finish.
-// Prices and names are illustrative, not a directory of actual businesses.
+// Generic stock categories never put a made-up price or tenant name on a
+// real shop. The actual floor-specific fascia is selected separately.
 export const tenants = {
   patisserie: [
-    '菓子工房　花音',
-    'PATISSERIE  KANON',
+    '洋菓子',
+    'PATISSERIE',
     '#773949',
     '#ffe1a6',
     '苺タルト',
-    640,
     'モンブラン',
-    580,
     'ショコラ',
-    720,
     '季節のケーキ',
-    680,
   ],
-  bakery: [
-    '麦とバター',
-    'B O U L A N G E R I E',
-    '#74341f',
-    '#fff4db',
-    '塩パン',
-    210,
-    'クロワッサン',
-    320,
-    'メロンパン',
-    260,
-    'あんぱん',
-    280,
-  ],
-  coffee: [
-    '珈琲　みどり',
-    'MIDORI   /   COFFEE ROASTERS',
-    '#134136',
-    '#ffe7b0',
-    'カフェラテ',
-    540,
-    'ブレンド',
-    480,
-    'カプチーノ',
-    560,
-    'エスプレッソ',
-    420,
-  ],
-  bento: [
-    '旅の駅弁',
-    'OSAKA   /   LOCAL BENTO',
-    '#632626',
-    '#ffe9c3',
-    '幕の内弁当',
-    1280,
-    'すき焼き',
-    1480,
-    '鯖寿司',
-    980,
-    '季節の御膳',
-    1620,
-  ],
-  wagashi: [
-    '菓匠　なにわ',
-    'NANIWA   /   WAGASHI',
-    '#414025',
-    '#f6edcc',
-    '桜もち',
-    320,
-    '豆大福',
-    250,
-    '抹茶団子',
-    300,
-    '栗まんじゅう',
-    360,
-  ],
+  bakery: ['パン', 'BAKERY', '#74341f', '#fff4db', '塩パン', 'クロワッサン', 'メロンパン', 'あんぱん'],
+  coffee: ['喫茶', 'CAFE', '#134136', '#ffe7b0', 'カフェラテ', 'ブレンド', 'カプチーノ', 'コーヒー'],
+  bento: ['お食事', 'DINING', '#632626', '#ffe9c3', '惣菜', 'お弁当', 'おにぎり', '季節の御膳'],
+  wagashi: ['和菓子', 'WAGASHI', '#414025', '#f6edcc', '桜もち', '豆大福', '抹茶団子', '栗まんじゅう'],
   bags: [
-    'Atelier huit',
-    '鞄 と 革 小 物  ・  OSAKA',
+    '鞄・革小物',
+    'ACCESSORIES',
     '#efe0c5',
     '#483430',
     'トートバッグ',
-    21800,
     'ミニバッグ',
-    14800,
     '本革バッグ',
-    36400,
     'ハンドバッグ',
-    18500,
   ],
-  dress: [
-    'maison RUE',
-    'ウィメンズ   /   COLLECTION',
-    '#31272c',
-    '#fff5df',
-    'ワンピース',
-    19800,
-    'コート',
-    32800,
-    'ブラウス',
-    12900,
-    'スカート',
-    15200,
-  ],
-  tailor: [
-    'K I T O',
-    '紳士服   /   OSAKA  TAILOR',
-    '#183442',
-    '#fae7c4',
-    'ジャケット',
-    34600,
-    'シャツ',
-    13800,
-    'コート',
-    42800,
-    'パンツ',
-    16900,
-  ],
-  books: [
-    '青い書店',
-    'BOOKS   /   TRAVEL  &  DESIGN',
-    '#223967',
-    '#fff6de',
-    '大阪散歩',
-    1320,
-    '関西の旅',
-    1400,
-    'デザイン',
-    2200,
-    '建築と街',
-    1680,
-  ],
-  perfume: [
-    'É C L A T',
-    '香 り の 工 房   /   PARFUMS',
-    '#eed8d5',
-    '#572642',
-    'ローズ',
-    7800,
-    'ホワイトティー',
-    6900,
-    '金木犀',
-    8400,
-    'ゆず',
-    6600,
-  ],
-  knit: [
-    'n o i e',
-    'ニット と 暮らし   /   KNITWEAR',
-    '#446961',
-    '#fff3df',
-    'ニット',
-    8300,
-    'カーディガン',
-    14500,
-    'セーター',
-    12800,
-    'マフラー',
-    6400,
-  ],
+  dress: ['婦人服', 'WOMENSWEAR', '#31272c', '#fff5df', 'ワンピース', 'コート', 'ブラウス', 'スカート'],
+  tailor: ['紳士服', 'MENSWEAR', '#183442', '#fae7c4', 'ジャケット', 'シャツ', 'コート', 'パンツ'],
+  books: ['書籍', 'BOOKS', '#223967', '#fff6de', '旅行', '人文', 'デザイン', '建築と街'],
+  perfume: ['化粧品', 'BEAUTY', '#eed8d5', '#572642', 'ローズ', 'ホワイトティー', '金木犀', 'ゆず'],
+  knit: ['ニット', 'KNITWEAR', '#446961', '#fff3df', 'ニット', 'カーディガン', 'セーター', 'マフラー'],
   chocolate: [
-    'Cacao Noir',
-    '大阪チョコレート   /   CHOCOLATIER',
+    'チョコレート',
+    'CHOCOLATE',
     '#402326',
     '#ffc686',
     '生チョコ',
-    720,
     'トリュフ',
-    580,
     'プラリネ',
-    540,
     'ガトーショコラ',
-    760,
   ],
+  watches: ['時計', 'TIMEPIECES', '#24272e', '#faebc2', 'クロノグラフ', '腕時計', '自動巻', 'メンテナンス'],
+  camera: ['カメラ', 'CAMERAS', '#313641', '#f9e8c8', '交換レンズ', '一眼レフ', 'ミラーレス', 'カメラ用品'],
+  grocery: ['食品', 'GROCERY', '#554539', '#ffeecc', '食品', 'ドリンク', '菓子', '惣菜'],
+  electronics: [
+    '電子機器',
+    'ELECTRONICS',
+    '#292c34',
+    '#fff9ea',
+    'スマートフォン',
+    'タブレット',
+    'アクセサリー',
+    '充電器',
+  ],
+  glasses: ['めがね', 'EYEWEAR', '#343137', '#f1edf1', 'サングラス', 'フレーム', 'レンズ', 'メガネケース'],
+  tea: ['お茶', 'TEA', '#345640', '#f1eacb', '茶葉', 'ティーバッグ', '茶器', 'ギフト'],
+  jewelry: ['アクセサリー', 'JEWELRY', '#3c3536', '#efd1aa', 'リング', 'ネックレス', 'ピアス', 'イヤリング'],
+  plants: ['グリーン', 'PLANTS', '#293e31', '#f7ead6', '観葉植物', 'プランター', '鉢', '植物'],
+  exhibit: ['展示', 'EXHIBITION', '#222c36', '#fff7e5', '展示', '交流', 'イベント', '体験'],
+  lifestyle: ['雑貨', 'LIFESTYLE', '#a18262', '#fffbe5', '小物', '雑貨', '生活用品', 'ギフト'],
+  lounge: ['受付', 'RECEPTION', '#664535', '#eee6d8', '受付', 'ご案内', '予約', 'サービス'],
+  shoes: ['シューズ', 'FOOTWEAR', '#382a24', '#ffefdf', 'シューズ', 'スニーカー', 'レザー', 'ケア用品'],
+  spirits: ['洋酒', 'SPIRITS', '#282822', '#ebd090', 'グラス', '洋酒', 'ボトル', 'ギフト'],
+  takeaway: ['フード', 'FOOD', '#75362b', '#fff7ec', 'フード', 'サイド', 'ドリンク', 'テイクアウト'],
+  pharmacy: ['ドラッグストア', 'DRUGSTORE', '#16528c', '#ffffff', '日用品', '化粧品', '衛生用品', 'ヘアケア'],
+  atm: ['ATM', 'ATM', '#135b44', '#f5f8d4', 'ATM', '取扱時間', 'ご案内', 'お知らせ'],
+  repair: ['リペア', 'REPAIR', '#a63323', '#fff4db', '靴修理', '合カギ', '時計', 'バッグ'],
+  exchange: ['チケット', 'TICKETS', '#143653', '#f1f5fa', '商品券', '交通', '旅行', 'チケット'],
+  donut: ['ドーナツ', 'DONUTS', '#a03420', '#fff2dd', 'ドーナツ', 'パイ', 'コーヒー', '紅茶'],
+  service: ['駅のご案内', 'INFORMATION', '#155681', '#ffffff', 'きっぷ', '列車', '乗換', '駅構内図'],
 } as const
 
 export type Tenant = keyof typeof tenants
 const names = Object.keys(tenants) as Tenant[]
 const height = 256 * names.length
 
-export function printAtlas() {
+const byScene = new WeakMap<T.Object3D, T.MeshBasicMaterial>()
+export function printAtlas(scene: T.Object3D) {
+  const cached = byScene.get(scene)
+  if (cached) return cached
   const rng = random(371)
   const map = canvas(2048, height, (c) => {
     names.forEach((key, i) => {
@@ -202,14 +105,11 @@ export function printAtlas() {
       c.strokeRect(1035, 10, 360, 236)
       label(c, title, 1216, 47, 37, ink, 600, 'center', 326)
       for (let j = 0; j < 4; j++) {
-        const item = String(goods[2 * j]),
-          price = '¥' + goods[2 * j + 1]
-        label(c, item, 1056, 99 + j * 39, 23, ink, 500, 'left', 201)
-        label(c, price, 1373, 99 + j * 39, 23, ink, 600, 'right')
+        const item = goods[j]
+        label(c, item, 1215, 99 + j * 39, 24, ink, 500, 'center', 301)
         c.fillStyle = '#fff4df'
         c.fillRect(j * 256 + 3, 181, 250, 72)
-        label(c, item, j * 256 + 128, 202, 24, '#332624', 600, 'center', 231)
-        label(c, price, j * 256 + 128, 235, 29, bg === '#eed8d5' ? ink : '#873824', 700, 'center')
+        label(c, item, j * 256 + 128, 216, 28, '#332624', 600, 'center', 231)
       }
 
       // Warm downlight pools, millwork grain and recessed corners behind the actual stock.
@@ -235,34 +135,57 @@ export function printAtlas() {
       c.restore()
     })
   })
-  return new T.MeshBasicMaterial({ map, color: new T.Color(1.25, 1.2, 1.15) })
+  const material = new T.MeshBasicMaterial({ map, color: new T.Color(1.25, 1.2, 1.15) })
+  byScene.set(scene, material)
+  return material
 }
 
-// Combine the differently cropped prints into one indexed surface per spatial batch.
-export class Prints {
+export type Lease = readonly [name: string, category: Tenant, background?: string, ink?: string]
+const columns = 4,
+  sw = 768,
+  sh = 132
+export function storeSigns(stores: readonly Lease[]) {
+  const rows = Math.max(1, Math.ceil(stores.length / columns))
+  const map = canvas(sw * columns, sh * rows, (c) => {
+    stores.forEach(([name, key, bg, ink], i) => {
+      const left = (i % columns) * sw,
+        top = Math.floor(i / columns) * sh
+      c.fillStyle = bg ?? tenants[key][2]
+      c.fillRect(left, top, sw, sh)
+      const font =
+        key === 'bags' || key === 'dress' || key === 'tailor'
+          ? 'Georgia, "Yu Mincho", serif'
+          : '"Meiryo", sans-serif'
+      c.font = '600 83px ' + font
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillStyle = ink ?? tenants[key][3]
+      c.fillText(name, left + sw * 0.5, top + sh * 0.53, sw - 58)
+    })
+  })
+  return {
+    names: stores.map((a) => a[0]),
+    rows,
+    material: new T.MeshBasicMaterial({ map, color: new T.Color(1.28, 1.23, 1.18) }),
+  }
+}
+class Sheet {
   private positions: number[] = []
   private uvs: number[] = []
   private indices: number[] = []
 
   add(
-    key: Tenant,
-    part: 'sign' | 'menu' | 'back' | number,
     x: number,
     y: number,
     z: number,
     angle: number,
     w: number,
     h: number,
+    u: number,
+    v: number,
+    width: number,
+    size: number,
   ) {
-    const [u, v, width, size] =
-      part === 'sign'
-        ? [2, 2, 1020, 174]
-        : part === 'menu'
-          ? [1026, 2, 380, 252]
-          : part === 'back'
-            ? [1411, 3, 634, 250]
-            : [part * 256 + 5, 183, 246, 68]
-    const row = names.indexOf(key) * 256 + v
     const n = this.positions.length / 3
     for (const [a, b] of [
       [0, 0],
@@ -272,7 +195,7 @@ export class Prints {
     ]) {
       const s = (a - 0.5) * w
       this.positions.push(x + s * Math.cos(angle), y + (b - 0.5) * h, z - s * Math.sin(angle))
-      this.uvs.push((u + width * a) / 2048, 1 - (row + size * (1 - b)) / height)
+      this.uvs.push(u + width * a, 1 - v - size * (1 - b))
     }
     this.indices.push(n, n + 1, n + 2, n, n + 2, n + 3)
   }
@@ -284,5 +207,71 @@ export class Prints {
     geo.setAttribute('uv', new T.Float32BufferAttribute(this.uvs, 2))
     geo.setIndex(this.indices)
     b.block(0, 0, 0, 1, 1, 1, 0xffffff, material, 0, 0, 0, geo)
+  }
+}
+
+// Consolidate all merchandise labels and all shop names in two calls per bay group.
+export class Prints {
+  private goods = new Sheet()
+  private fronts = new Sheet()
+  private sheet?: ReturnType<typeof storeSigns>
+  private current = -1
+  constructor(sheet?: ReturnType<typeof storeSigns>) {
+    this.sheet = sheet
+  }
+  select(name: string) {
+    this.current = this.sheet?.names.indexOf(name) ?? -1
+    if (this.current < 0) throw Error('Unknown shop: ' + name)
+  }
+  add(
+    key: Tenant,
+    part: 'sign' | 'menu' | 'back' | number,
+    x: number,
+    y: number,
+    z: number,
+    angle: number,
+    w: number,
+    h: number,
+  ) {
+    if (part === 'sign' && this.current >= 0 && this.sheet) {
+      const rows = this.sheet.rows
+      this.fronts.add(
+        x,
+        y,
+        z,
+        angle,
+        w,
+        h,
+        ((this.current % columns) + 2 / sw) / columns,
+        (Math.floor(this.current / columns) + 2 / sh) / rows,
+        (1 - 4 / sw) / columns,
+        (1 - 4 / sh) / rows,
+      )
+      return
+    }
+    const [u, v, width, size] =
+      part === 'sign'
+        ? [2, 2, 1020, 174]
+        : part === 'menu'
+          ? [1026, 2, 380, 252]
+          : part === 'back'
+            ? [1411, 3, 634, 250]
+            : [part * 256 + 5, 183, 246, 68]
+    this.goods.add(
+      x,
+      y,
+      z,
+      angle,
+      w,
+      h,
+      u / 2048,
+      (names.indexOf(key) * 256 + v) / height,
+      width / 2048,
+      size / height,
+    )
+  }
+  flush(b: Batch, material: T.Material) {
+    this.goods.flush(b, material)
+    if (this.sheet) this.fronts.flush(b, this.sheet.material)
   }
 }

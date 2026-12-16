@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { Reflector } from 'three/addons/objects/Reflector.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import type { Visit } from '../stations/registry.ts'
 import type { WalkMap, Pos, Place, Spawn } from './world.ts'
@@ -12,6 +13,7 @@ import { maps } from './map.ts'
 import { makeGuide } from './route.ts'
 import { soundscape } from './sound.ts'
 import { disposeScene, loadTogether } from './lifecycle.ts'
+import { cabinLayer, liftAt, type LiftRide } from './lift.ts'
 import markup from './game.html?raw'
 
 interface StationScene {
@@ -23,7 +25,7 @@ interface StationScene {
   shortcut?: { name: Localized; position: Spawn }
   announcement: string
   clockText(time: number): string
-  build(scene: T.Scene, textures: KTX2Loader): Promise<(time: number, p: Pos) => void>
+  build(scene: T.Scene, textures: KTX2Loader): Promise<(time: number, p: Pos, ride?: LiftRide) => void>
 }
 
 export async function startGame(visit: Visit, station: StationScene) {
@@ -89,6 +91,9 @@ export async function startGame(visit: Visit, station: StationScene) {
     model('traveller'),
     model('office'),
     model('pedestrian'),
+    model('commuter'),
+    model('tailored'),
+    model('visitor'),
     station.build(scene, textures),
     makeGuide(world).then((guide) => {
       signal.addEventListener('abort', guide.dispose, { once: true })
@@ -96,16 +101,37 @@ export async function startGame(visit: Visit, station: StationScene) {
     }),
   ])
   report(0.51, 'loadPeople')
-  const [{ controller }, traveller, office, pedestrian, animate, guide] = await resources
+  const [{ controller }, traveller, office, pedestrian, commuter, tailored, visitor, animate, guide] =
+    await resources
   report(0.78, 'prepareWalk')
   await new Promise(requestAnimationFrame)
   const hero = traveller(true)
   scene.add(hero.root)
-  const walkers = crowds(scene, [office, pedestrian], world)
+  const walkers = crowds(scene, [office, pedestrian, commuter, tailored, visitor], world)
   const c = await controller(hero, cam, world)
   signal.addEventListener('abort', c.dispose, { once: true })
+  scene.updateMatrixWorld(true)
+  // The reflection and HDR passes use the same simulation pose. Update the
+  // hierarchy once, instead of recomputing the entire city for each camera.
+  scene.matrixWorldAutoUpdate = false
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
   scene.traverse((obj) => {
+    if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
+      // Keep the first-person camera out of the passenger's head, but
+      // include their pose in the cabin mirror's secondary view.
+      const draw = obj.onBeforeRender
+      obj.onBeforeRender = function (...args) {
+        if (args[2] !== cam || !c.ride) return
+        const shown = hero.root.visible
+        hero.root.visible = true
+        try {
+          hero.root.updateMatrixWorld(true)
+          draw.apply(this, args)
+        } finally {
+          hero.root.visible = shown
+        }
+      }
+    }
     if (obj instanceof T.InstancedMesh && obj.userData.drawDistance !== undefined)
       details.push({ mesh: obj, radius: obj.userData.drawDistance })
   })
@@ -115,12 +141,24 @@ export async function startGame(visit: Visit, station: StationScene) {
     el('pace').classList.toggle('running', c.running)
   }
   const language = el<HTMLSelectElement>('language')
-  language.onchange = () => setLocale(language.value)
+  // Controls can outlive the page in DevTools or assistive software.
+  // Link their listeners to the visit, not to the DOM node's lifetime.
+  language.addEventListener('change', () => setLocale(language.value), { signal })
   function updateLocation() {
+    const lift = liftAt(world, p)
+    el('hud').classList.toggle('riding', !!c.ride)
+    el('call-lift').hidden = !lift || !!c.ride
+    el('place-action').textContent = t(lift ? 'elevator' : 'place')
+    if (c.ride) {
+      el('place').textContent = c.ride.lift.name[getLocale()]
+      el('place').title = el('place').textContent ?? ''
+      el('level').textContent = c.ride.floor + 'F'
+      return
+    }
     const place = zone(p)
     el('place').textContent = place.name[getLocale()]
     el('place').title = place.jp
-    el('level').textContent = floorNames[floorIndex(p.y)]
+    el('level').textContent = floorNames[floorIndex(p.y, p)]
   }
   onLocaleChange(() => {
     const lang = getLocale()
@@ -134,11 +172,21 @@ export async function startGame(visit: Visit, station: StationScene) {
     updateLocation()
     updatePace()
   }, signal)
-  el<HTMLInputElement>('sens').oninput = (e) => (sensitivity = Number((e.target as HTMLInputElement).value))
-  el<HTMLInputElement>('stats').onchange = (e) => {
-    stats = (e.target as HTMLInputElement).checked
-    el('fps').hidden = !stats
-  }
+  el('sens').addEventListener(
+    'input',
+    (e) => {
+      sensitivity = Number((e.target as HTMLInputElement).value)
+    },
+    { signal },
+  )
+  el('stats').addEventListener(
+    'change',
+    (e) => {
+      stats = (e.target as HTMLInputElement).checked
+      el('fps').hidden = !stats
+    },
+    { signal },
+  )
   let returnLock = false,
     drag = false,
     dragged = false
@@ -151,15 +199,21 @@ export async function startGame(visit: Visit, station: StationScene) {
       }
     }
   }
+  function pauseAudio() {
+    sound.pause(mode !== 'play' || document.hidden)
+  }
+  document.addEventListener('visibilitychange', pauseAudio, { signal })
   function show(to: string) {
     if (mode === 'play') returnLock = !!document.pointerLockElement
     mode = to
+    pauseAudio()
     drag = false
     c.reset()
     if (to !== 'play' && document.pointerLockElement) document.exitPointerLock()
     el('hud').hidden = !showHUD || to !== 'play'
     el('map').hidden = to !== 'map'
-    el('cover').hidden = !['settings', 'info'].includes(to)
+    el('cover').hidden = !['settings', 'info', 'lift'].includes(to)
+    el('lift-choice').hidden = to !== 'lift'
     el('settings').hidden = to !== 'settings'
     el('info').hidden = to !== 'info'
     el('hint').hidden = true
@@ -170,6 +224,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   const map = maps(c, back, notify, world, signal, guide),
     drawTrail = trail(scene)
   const openMap = (place?: Place) => {
+    if (c.ride) return
     show('map')
     map.open(place)
   }
@@ -179,46 +234,101 @@ export async function startGame(visit: Visit, station: StationScene) {
     info.querySelector('h2')!.textContent = a.name[getLocale()]
     info.querySelector('small')!.textContent = a.jp + '   ·   ' + floorNames[floorIndex(a.y)]
     info.querySelector('p')!.textContent = a.info[getLocale()]
-    el('infoMap').onclick = () => openMap(a)
     show('info')
   }
-  el('mini').onclick = () => openMap()
-  el('gear').onclick = () => show('settings')
-  el('dismiss').onclick = el('resume').onclick = back
-  el('stations').onclick = () => visit.leave()
+  function selectLanding() {
+    const lift = liftAt(world, p)
+    if (c.ride) return
+    if (!lift) return showPlaceInfo()
+    const buttons = el('lift-buttons'),
+      next = map.nextLift()
+    el('lift-title').textContent = lift.name[getLocale()]
+    buttons.replaceChildren()
+    for (let i = lift.levels.length - 1; i >= 0; i--) {
+      const y = lift.levels[i]
+      const button = document.createElement('button')
+      const num = document.createElement('b')
+      num.textContent = lift.numbers[i] + 'F'
+      button.append(num, lift.stops[i][getLocale()])
+      button.disabled = y === p.y
+      if (button.disabled) button.setAttribute('aria-current', 'location')
+      button.dataset.liftLevel = String(y)
+      if (next?.lift === lift && next.to === y) button.className = 'primary'
+      buttons.append(button)
+    }
+    show('lift')
+    const first = buttons.querySelector('button.primary') ?? buttons.querySelector('button:enabled')
+    if (first instanceof HTMLButtonElement) first.focus()
+  }
+  el('lift-buttons').addEventListener(
+    'click',
+    (event) => {
+      const button =
+        event.target instanceof Element && event.target.closest<HTMLButtonElement>('button[data-lift-level]')
+      if (!button || button.disabled || !c.takeLift(Number(button.dataset.liftLevel))) return
+      drawTrail([], false)
+      updateLocation()
+      back()
+    },
+    { signal },
+  )
+  el('call-lift').addEventListener('click', selectLanding, { signal })
+  el('lift-back').addEventListener('click', back, { signal })
+  el('mini').addEventListener('click', () => openMap(), { signal })
+  el('infoMap').addEventListener('click', () => openMap(zone(p)), { signal })
+  el('gear').addEventListener('click', () => show('settings'), { signal })
+  el('dismiss').addEventListener('click', back, { signal })
+  el('resume').addEventListener('click', back, { signal })
+  el('stations').addEventListener('click', () => visit.leave(), { signal })
   function returnTo({ x, y, z, yaw }: Spawn) {
     c.warp(x, y, z, yaw)
     map.clear()
+    updateLocation()
     back()
   }
-  el('home').onclick = () => returnTo(start)
+  el('home').addEventListener('click', () => returnTo(start), { signal })
   if (station.shortcut) {
     const { position } = station.shortcut
     const shortcut = el('shortcut')
     shortcut.hidden = false
-    shortcut.onclick = () => returnTo(position)
+    shortcut.addEventListener('click', () => returnTo(position), { signal })
   }
-  el('full').onclick = async () => {
-    try {
-      if (document.fullscreenElement) await document.exitFullscreen()
-      else await document.documentElement.requestFullscreen()
-    } catch {
-      notify(t('fullscreenError'))
-    }
-  }
-  el('sound').onclick = () => {
-    const on = sound.toggle()
-    const button = el('sound')
-    const title = on ? 'soundOff' : 'soundOn'
-    button.innerHTML = icon(on ? 'audio' : 'mute')
-    button.setAttribute('aria-pressed', String(on))
-    button.dataset.i18nTitle = title
-    button.title = t(title)
-  }
+  el('full').addEventListener(
+    'click',
+    async () => {
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen()
+        else await document.documentElement.requestFullscreen()
+      } catch {
+        notify(t('fullscreenError'))
+      }
+    },
+    { signal },
+  )
+  el('sound').addEventListener(
+    'click',
+    () => {
+      const on = sound.toggle()
+      const button = el('sound')
+      const title = on ? 'soundOff' : 'soundOn'
+      button.innerHTML = icon(on ? 'audio' : 'mute')
+      button.setAttribute('aria-pressed', String(on))
+      button.dataset.i18nTitle = title
+      button.title = t(title)
+    },
+    { signal },
+  )
   document.addEventListener(
     'keydown',
     (e) => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (mode === 'lift' && e.code === 'Tab') {
+        const choices = Array.from(el('lift-choice').querySelectorAll<HTMLButtonElement>('button:enabled'))
+        const i = choices.indexOf(document.activeElement as HTMLButtonElement)
+        e.preventDefault()
+        choices[(i + choices.length + (e.shiftKey ? -1 : 1)) % choices.length]?.focus()
+        return
+      }
       if (mode === 'settings' && e.code === 'Tab') return
       if (e.code === 'Tab' || (e.code === 'KeyM' && !(e.target instanceof HTMLInputElement))) {
         e.preventDefault()
@@ -247,10 +357,10 @@ export async function startGame(visit: Visit, station: StationScene) {
         el('hud').hidden = !showHUD
       }
       if (e.code === 'KeyE' && !e.repeat) {
-        showPlaceInfo()
+        selectLanding()
         return
       }
-      if (/^Key[WASD]$/.test(e.code)) c.keys.add(e.code)
+      if (!c.ride && /^Key[WASD]$/.test(e.code)) c.keys.add(e.code)
     },
     { signal },
   )
@@ -263,16 +373,30 @@ export async function startGame(visit: Visit, station: StationScene) {
     },
     { signal },
   )
-  canvas.onpointerdown = (e) => {
-    drag = true
-    dragged = false
-    canvas.setPointerCapture(e.pointerId)
-  }
-  canvas.onpointerup = () => {
-    drag = false
-    if (!dragged) lock()
-  }
-  canvas.onpointercancel = () => (drag = false)
+  canvas.addEventListener(
+    'pointerdown',
+    (e) => {
+      drag = true
+      dragged = false
+      canvas.setPointerCapture(e.pointerId)
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'pointerup',
+    () => {
+      drag = false
+      if (!dragged) lock()
+    },
+    { signal },
+  )
+  canvas.addEventListener(
+    'pointercancel',
+    () => {
+      drag = false
+    },
+    { signal },
+  )
   document.addEventListener(
     'mousemove',
     (e) => {
@@ -283,18 +407,20 @@ export async function startGame(visit: Visit, station: StationScene) {
     },
     { signal },
   )
-  canvas.onwheel = (e) => c.zoom(e.deltaY)
+  canvas.addEventListener('wheel', (e) => c.zoom(e.deltaY), { signal })
   const tmp = new T.Vector3()
   function render(dt: number) {
     time += dt
     c.frame(dt, time)
     for (const { mesh, radius } of details) {
       mesh.visible =
-        tmp.copy(mesh.boundingSphere!.center).distanceTo(p) < radius + mesh.boundingSphere!.radius
+        tmp.copy(mesh.boundingSphere!.center).applyMatrix4(mesh.matrixWorld).distanceTo(p) <
+        radius + mesh.boundingSphere!.radius
     }
     walkers(dt, time, p, cam)
-    animate(time, p)
-    sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time))
+    animate(time, p, c.ride)
+    if (sound.enabled) sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time, c.yaw), c.ride)
+    scene.updateMatrixWorld()
     renderer.info.reset()
     image!.render()
   }
@@ -329,14 +455,15 @@ export async function startGame(visit: Visit, station: StationScene) {
       measure = now
       return
     }
+    const riding = !!c.ride
     render(Math.max(0, dt))
     frames++
-    if (now - ui > 110 || ui === 0) {
+    if (now - ui > 110 || ui === 0 || (riding && !c.ride)) {
       ui = now
       el('clock').textContent = station.clockText(time)
       updateLocation()
       map.tick()
-      drawTrail(map.path, showHUD)
+      drawTrail(map.path, showHUD && !c.ride)
     }
     if (now - measure >= 1100) {
       fps = (frames * 1000) / (now - measure)

@@ -3,6 +3,7 @@ import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import type { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
+import { liftAt, liftStep } from './lift.ts'
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
@@ -48,7 +49,7 @@ export function maps(
     const ctx = canvas.getContext('2d')!
     const fx = tiny ? c.p.x : x,
       fz = tiny ? c.p.z : z
-    const floor = tiny ? levels[floorIndex(c.p.y)] : y,
+    const floor = tiny ? levels[floorIndex(c.p.y, c.p)] : y,
       scale = tiny ? w / 164 : zoom
     const X = (v: number) => w / 2 + (v - fx) * scale,
       Z = (v: number) => h / 2 + (v - fz) * scale
@@ -77,9 +78,34 @@ export function maps(
       ctx.fillStyle = color
       ctx.fillText(word, cx, cy, w - 8)
     }
-    // Street grid, rail lines and the rest of the station give context on upper floors.
-    for (let i = -19; i <= 19; i++)
-      for (let j = -19; j <= 19; j++) rect(i * 32 + 2, j * 29 + 2, i * 32 + 31, j * 29 + 28, '#203348')
+    // Use the same street network and building outlines as the walk.
+    const outline = (ps: [number, number][]) => {
+      ctx.beginPath()
+      for (const [x, z] of ps) ctx.lineTo(X(x), Z(z))
+    }
+    ctx.globalAlpha = floor < 0 ? 0.38 : 0.91
+    for (const a of world.streetMap.parks) {
+      outline(a.points)
+      ctx.fillStyle = a.type === 'water' ? '#164864' : '#23483f'
+      ctx.fill()
+    }
+    for (const a of world.streetMap.roads) {
+      outline(a.points)
+      ctx.strokeStyle = '#273b4f'
+      ctx.lineWidth = Math.max(0.75, scale * a.width * 0.8)
+      ctx.stroke()
+    }
+    ctx.fillStyle = '#203245'
+    ctx.strokeStyle = '#2a4156'
+    ctx.lineWidth = 1
+    for (const b of world.buildings) {
+      if (X(b.x1) < 0 || X(b.x0) > w || Z(b.z1) < 0 || Z(b.z0) > h) continue
+      outline(b.ring)
+      ctx.closePath()
+      ctx.fill()
+      ctx.stroke()
+    }
+    ctx.globalAlpha = 1
     for (const a of surfaces) {
       if (a.y !== floor || X(a.x1) < 0 || X(a.x0) > w || Z(a.z1) < 0 || Z(a.z0) > h) continue
       ctx.beginPath()
@@ -94,18 +120,32 @@ export function maps(
     }
     for (const t of world.tracks) {
       if (t.y !== floor) continue
-      const dx = t.axis === 'x' ? t.halfLength : 1.5,
-        dz = t.axis === 'z' ? t.halfLength : 1.5
-      rect(t.x - dx, t.z - dz, t.x + dx, t.z + dz, '#101c28')
+      ctx.beginPath()
+      for (const [j, [x, z]] of t.path.entries()) {
+        if (j === 0) ctx.moveTo(X(x), Z(z))
+        else ctx.lineTo(X(x), Z(z))
+      }
+      ctx.strokeStyle = '#101c28'
+      ctx.lineWidth = Math.max(0.75, 2.94 * scale)
+      ctx.stroke()
       if (!tiny && scale > 1.7) {
-        const s = t.axis === 'x'
-        const offset = s ? 1 : 0
-        const number = t.number
-        for (const dir of [-1, 1])
-          text(String(number), X(t.x + dir * offset * 72), Z(t.z + dir * (1 - offset) * 58), 11, '#91d8ff')
+        for (const q of [0.22, 0.78]) {
+          const [u, v] = t.path[Math.floor(q * t.path.length)]
+          text(String(t.number), X(u), Z(v), 11, '#91d8ff')
+        }
       }
     }
-    for (const b of obstacles) if (b.y === floor) rect(b.x0, b.z0, b.x1, b.z1, '#334861')
+    for (const b of obstacles) {
+      if (b.y !== floor) continue
+      if (!b.ring) rect(b.x0, b.z0, b.x1, b.z1, '#334861')
+      else {
+        ctx.beginPath()
+        for (const [x, z] of b.ring) ctx.lineTo(X(x), Z(z))
+        ctx.closePath()
+        ctx.fillStyle = '#334861'
+        ctx.fill()
+      }
+    }
     for (const a of ramps) {
       if (a.from.y !== floor && a.to.y !== floor) continue
       const cx = X((a.from.x + a.to.x) / 2),
@@ -183,7 +223,7 @@ export function maps(
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
       if (!tiny || world.miniLabels.includes(p.id))
-        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + floorNames[floorIndex(p.y)]), cx, cy])
+        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + floorNames[floorIndex(p.y, p)]), cx, cy])
       ctx.globalAlpha = 1
     }
     if (route.length) {
@@ -201,7 +241,7 @@ export function maps(
       ctx.beginPath()
       let pen = false
       for (const p of route) {
-        if (floorIndex(p.y) !== floorIndex(floor)) {
+        if (floorIndex(p.y, p) !== floorIndex(floor)) {
           pen = false
           continue
         }
@@ -233,7 +273,7 @@ export function maps(
     for (const [word, cx, cy] of secondaryLabels)
       label(word, cx, cy, tiny ? 10 : 16, tiny ? 10 : 13, '#cee1ef')
     ctx.globalAlpha = 1
-    if (floor === levels[floorIndex(c.p.y)]) {
+    if (floor === levels[floorIndex(c.p.y, c.p)]) {
       ctx.save()
       ctx.translate(X(c.p.x), Z(c.p.z))
       ctx.rotate(c.yaw)
@@ -293,19 +333,23 @@ export function maps(
     dot.style.background = colors[p.kind]
     const name = document.createTextNode('')
     const floor = document.createElement('span')
-    floor.textContent = floorNames[floorIndex(p.y)]
+    floor.textContent = floorNames[floorIndex(p.y, p)]
     b.append(dot, name, floor)
     b.dataset.place = p.id
     b.title = p.jp
-    b.onclick = () => choose(p)
+    b.addEventListener('click', () => choose(p), { signal })
     list.append(b)
     const terms = [p.name['zh-CN'], p.name.en, p.jp, dictionaries['zh-CN'][p.kind], dictionaries.en[p.kind]]
     return { button: b, name, place: p, search: terms.join('\n').normalize('NFKC').toLowerCase() }
   })
-  input.oninput = () => {
-    const term = input.value.trim().normalize('NFKC').toLowerCase()
-    for (const { button, search } of destinations) button.hidden = !search.includes(term)
-  }
+  input.addEventListener(
+    'input',
+    () => {
+      const term = input.value.trim().normalize('NFKC').toLowerCase()
+      for (const { button, search } of destinations) button.hidden = !search.includes(term)
+    },
+    { signal },
+  )
   function floors() {
     Array.from(el('floors').children).forEach((b, i) =>
       b.classList.toggle('active', levels[levels.length - 1 - i] === y),
@@ -314,16 +358,20 @@ export function maps(
   for (const [i, h] of levels.entries()) {
     const b = document.createElement('button')
     b.textContent = floorNames[i]
-    b.onclick = () => {
-      y = h
-      choose()
-    }
+    b.addEventListener(
+      'click',
+      () => {
+        y = h
+        choose()
+      },
+      { signal },
+    )
     el('floors').prepend(b)
   }
   function resetView() {
     x = c.p.x
     z = c.p.z
-    y = levels[floorIndex(c.p.y)]
+    y = levels[floorIndex(c.p.y, c.p)]
   }
   function magnify(factor: number, dx = 0, dz = 0) {
     const old = zoom
@@ -332,71 +380,111 @@ export function maps(
     z += dz / old - dz / zoom
     paint()
   }
-  el('centre').onclick = () => {
-    resetView()
-    choose()
-  }
-  el('plus').onclick = () => magnify(1.35)
-  el('minus').onclick = () => magnify(1 / 1.35)
-  el('leave').onclick = close
-  atlas.onwheel = (e) => {
-    e.preventDefault()
-    magnify(Math.exp(-e.deltaY * 0.0017), e.offsetX - width / 2, e.offsetY - height / 2)
-  }
-  atlas.onpointerdown = (e) => {
-    atlas.setPointerCapture(e.pointerId)
-    drag = true
-    moved = false
-  }
-  atlas.onpointermove = (e) => {
-    if (!drag) return
-    if (e.movementX || e.movementY) moved = true
-    x -= e.movementX / zoom
-    z -= e.movementY / zoom
-    paint()
-  }
-  atlas.onpointerup = (e) => {
-    drag = false
-    if (!moved) {
-      const hit = (p: Place) =>
-        Math.hypot(e.offsetX - width / 2 - (p.x - x) * zoom, e.offsetY - height / 2 - (p.z - z) * zoom) < 20
-      const matches = places
-        .filter(hit)
-        .sort(
-          (a, b) =>
-            Number(a.y !== y) - Number(b.y !== y) ||
-            Math.hypot(e.offsetX - width / 2 - (a.x - x) * zoom, e.offsetY - height / 2 - (a.z - z) * zoom) -
-              Math.hypot(e.offsetX - width / 2 - (b.x - x) * zoom, e.offsetY - height / 2 - (b.z - z) * zoom),
-        )
-      choose(matches[0])
-    }
-  }
-  atlas.onlostpointercapture = () => {
-    drag = false
-  }
+  el('centre').addEventListener(
+    'click',
+    () => {
+      resetView()
+      choose()
+    },
+    { signal },
+  )
+  el('plus').addEventListener('click', () => magnify(1.35), { signal })
+  el('minus').addEventListener('click', () => magnify(1 / 1.35), { signal })
+  el('leave').addEventListener('click', close, { signal })
+  atlas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault()
+      magnify(Math.exp(-e.deltaY * 0.0017), e.offsetX - width / 2, e.offsetY - height / 2)
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'pointerdown',
+    (e) => {
+      atlas.setPointerCapture(e.pointerId)
+      drag = true
+      moved = false
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'pointermove',
+    (e) => {
+      if (!drag) return
+      if (e.movementX || e.movementY) moved = true
+      x -= e.movementX / zoom
+      z -= e.movementY / zoom
+      paint()
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'pointerup',
+    (e) => {
+      drag = false
+      if (!moved) {
+        const hit = (p: Place) =>
+          Math.hypot(e.offsetX - width / 2 - (p.x - x) * zoom, e.offsetY - height / 2 - (p.z - z) * zoom) < 20
+        const matches = places
+          .filter(hit)
+          .sort(
+            (a, b) =>
+              Number(a.y !== y) - Number(b.y !== y) ||
+              Math.hypot(
+                e.offsetX - width / 2 - (a.x - x) * zoom,
+                e.offsetY - height / 2 - (a.z - z) * zoom,
+              ) -
+                Math.hypot(
+                  e.offsetX - width / 2 - (b.x - x) * zoom,
+                  e.offsetY - height / 2 - (b.z - z) * zoom,
+                ),
+          )
+        choose(matches[0])
+      }
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'lostpointercapture',
+    () => {
+      drag = false
+    },
+    { signal },
+  )
   function clear() {
     navigate = undefined
     dest = undefined
     route = []
     el('direction').hidden = true
   }
-  el('navigate').onclick = () => {
-    if (choice === dest) {
-      clear()
+  el('navigate').addEventListener(
+    'click',
+    () => {
+      if (choice === dest) {
+        clear()
+        close()
+        notify(t('canceled'))
+        return
+      }
+      if (!choice) return
+      dest = choice
+      navigate = guide(choice)
+      route = navigate(c.p)
       close()
-      notify(t('canceled'))
-      return
-    }
-    if (!choice) return
-    dest = choice
-    navigate = guide(choice)
-    route = navigate(c.p)
-    close()
-    notify(t('navigating', { place: dest.name[getLocale()] }))
-  }
+      notify(t('navigating', { place: dest.name[getLocale()] }))
+    },
+    { signal },
+  )
   function updateDirection() {
     if (!dest || !route.length) return
-    const p = route[Math.min(6, route.length - 1)]
+    const ride = nextLift()
+    if (ride && liftAt(world, c.p) === ride.lift) {
+      el('direction').textContent = t('liftRide', { floor: floorNames[floorIndex(ride.to)] })
+      el('direction').hidden = false
+      return
+    }
+    const p = route[Math.min(6, (ride?.index ?? route.length) - 1)]
     const delta = Math.atan2(p.x - c.p.x, c.p.z - p.z) - c.yaw
     const arrow = ['↑', '↗', '→', '↘', '↓', '↙', '←', '↖'][
       (Math.round((delta * 4) / Math.PI) + 8 * 100000) % 8
@@ -414,9 +502,16 @@ export function maps(
     el('direction').textContent = [arrow, lift, detail].filter(Boolean).join('  ')
     el('direction').hidden = false
   }
+  function nextLift() {
+    for (let i = 1; i < route.length; i++) {
+      const ride = liftStep(world, route[i - 1], route[i])
+      if (ride) return { ...ride, index: i }
+    }
+  }
   function tick() {
+    if (c.ride) return
     if (dest && navigate) {
-      route = navigate(c.p)
+      if (!route.length || c.p.distanceToSquared(route[0]) > 0.2 ** 2) route = navigate(c.p)
       if (!route.length) el('direction').hidden = true
       if (c.p.distanceTo(dest) < (dest.id.startsWith('track') ? 1.7 : 2.7)) {
         notify(t('arrived', { place: dest.name[getLocale()] }))
@@ -438,6 +533,7 @@ export function maps(
     get path() {
       return route
     },
+    nextLift,
     open: (p?: Place) => {
       input.value = ''
       input.dispatchEvent(new Event('input'))

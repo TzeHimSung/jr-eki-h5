@@ -1,0 +1,117 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Scene, Raycaster, Vector3, Box3 } from 'three'
+import { contains, localPoint, inRing, rampPoint } from '../src/core/world.ts'
+import {
+  walkY,
+  ambience,
+  places,
+  fixtures,
+  surfaceAt,
+  buildings,
+  ramps,
+} from '../src/stations/osaka/world.ts'
+import { readFileSync } from 'node:fs'
+
+const ctx = new Proxy({}, { get: () => () => ctx })
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+
+test('SHIP is a grounded venue, not the old LOD2 shell suspended above the plaza', () => {
+  assert.equal(
+    buildings.find((a) => a.id.startsWith('bldg_5d13efbc')),
+    undefined,
+  )
+  for (const x of [-15, -7, 3, 14, 20]) {
+    const p = localPoint(-75.5, -173, 0.99, x, 0)
+    assert.ok(fixtures.some((f) => f.y === 0 && contains(f, ...p)))
+    const [u, v] = localPoint(-75.5, -173, 0.99, x, 9)
+    assert.equal(walkY(u, 0, v), 0)
+  }
+  for (const [x, z] of [
+    [-64, -155],
+    [-51, -163],
+    [-54, -175],
+    [-34, -174],
+    [-43, -144],
+  ]) {
+    assert.equal(walkY(x, 0, z), 0)
+  }
+})
+test('The stepped cascade in the sunken garden stays below 1F with a public B1 route', () => {
+  const p = places.find((p) => p.id === 'umekitaCellar')
+  assert.ok(p && p.y === -6 && walkY(p.x, p.y, p.z, 0.6) === p.y)
+  assert.equal(walkY(-81, 0, -144), undefined)
+  assert.equal(walkY(-88, -6, -144), undefined)
+  assert.equal(walkY(-74, -6, -144), -6)
+  assert.ok(ambience({ x: -75, y: -6, z: -145 }, 0).water > 0.42)
+  assert.equal(ambience({ x: -75, y: -12, z: -145 }, 0).water, 0)
+  assert.ok(surfaceAt(-53, -6, -149) && surfaceAt(-65, -6, -179))
+  const rings = JSON.parse(readFileSync('src/stations/osaka/soffits.json'))
+  assert.ok(
+    !rings.some(
+      ([exterior, ...holes]) => inRing(exterior, -81, -144) && !holes.some((h) => inRing(h, -81, -144)),
+    ),
+  )
+})
+test('The triangulated city base and survey roads do not close over the B1 stair mouths', async () => {
+  const { triangulate } = await import('../src/stations/osaka/cityGeometry.ts')
+  const { ground, clipped } = JSON.parse(readFileSync('src/stations/osaka/subgrade.json'))
+  const flat = (r) => r.map(([x, z]) => [x, -0.18, z])
+  const triangles = [...ground, ...Object.values(clipped).flat()].flatMap(([r, ...holes]) => {
+    const { indices, points } = triangulate(flat(r), holes.map(flat))
+    const triangles = []
+    for (let i = 0; i < indices.length; i += 3)
+      triangles.push(indices.slice(i, i + 3).map((j) => [points[j].x, points[j].z]))
+    return triangles
+  })
+  for (const r of ramps.filter((r) => r.to.y === 0)) {
+    for (const t of [0.38, 0.71, 0.97]) {
+      const { x, z } = rampPoint(r, r.length * t, 0)
+      assert.ok(!triangles.some((ring) => inRing(ring, x, z)), JSON.stringify(r.from))
+    }
+  }
+  assert.ok(!triangles.some((ring) => inRing(ring, -81, -144)))
+  assert.ok(triangles.some((ring) => inRing(ring, -74, -154)))
+})
+test('SHIP glazing, tapering frames, sunken cascade and Cellar stair clearance', async () => {
+  const { plaza } = await import('../src/stations/osaka/plazaLayout.ts')
+  const { umekitaPlaza } = await import('../src/stations/osaka/umekitaPlaza.ts')
+  const scene = new Scene()
+  const tick = umekitaPlaza(scene)
+  scene.updateMatrixWorld(true)
+  const ship = scene.getObjectByName('Umekita SHIP')
+  const bounds = new Box3().setFromObject(ship)
+  assert.ok(bounds.min.y < 0.14 && bounds.max.y > 12 && bounds.max.y < 14)
+  const [x, z] = localPoint(-75.5, -173, 0.99, 4, 10)
+  for (const h of [1.47, 8.19]) {
+    const hits = new Raycaster(
+      new Vector3(x, h, z),
+      new Vector3(-Math.sin(0.99), 0, -Math.cos(0.99)),
+      0,
+      12,
+    ).intersectObject(ship)
+    assert.ok(hits.some((i) => i.object.material.transparent))
+  }
+  for (const r of plaza.ramps) {
+    const a = r.from,
+      b = r.to,
+      dir = new Vector3(b.x - a.x, 6, b.z - a.z),
+      len = dir.length()
+    for (const h of [0.66, 1.7]) {
+      const hit = new Raycaster(new Vector3(a.x, a.y + h, a.z), dir.normalize(), 0, len).intersectObject(
+        scene,
+      )[0]
+      assert.ok(!hit, JSON.stringify([r.from, hit?.point]))
+    }
+  }
+  const jet = scene.getObjectByName('Cellar cascade')
+  assert.ok(new Box3().setFromObject(jet).min.y < -5.6)
+  tick(1, { x: -74, y: -6, z: -144 })
+  assert.ok(jet.visible)
+  tick(2, { x: 98, y: -12, z: -44 })
+  let visible = 0
+  scene.traverseVisible((o) => {
+    if (o.isMesh) visible++
+  })
+  assert.equal(visible, 0)
+})

@@ -3,6 +3,7 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { along, across, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { Person } from './people.ts'
 import { tessellate } from './surface.ts'
+import { cabinLayer, liftAt, LiftRide } from './lift.ts'
 
 const ready = RAPIER.init()
 export async function controller(hero: Person, camera: T.PerspectiveCamera, station: WalkMap) {
@@ -12,8 +13,24 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   function collider(x: number, y: number, z: number, w: number, h: number, d: number) {
     return world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z))
   }
+  function perimeter(a: WalkMap['fixtures'][number], h: number, sensor: boolean) {
+    const ring = a.ring!
+    for (let i = 0; i < ring.length; i++) {
+      const [x, z] = ring[i],
+        [X, Z] = ring[(i + 1) % ring.length]
+      const length = Math.hypot(X - x, Z - z)
+      if (length < 0.001) continue
+      const edge = collider((x + X) / 2, a.y + h / 2, (z + Z) / 2, length, h, sensor ? 0.12 : 0.022)
+      edge.setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(z - Z, X - x)))
+      edge.setSensor(sensor)
+    }
+  }
   for (const a of [...obstacles, ...fixtures]) {
-    const h = obstacles.includes(a) ? 4 : 2.4
+    const h = a.height ?? (obstacles.includes(a) ? 4 : 2.4)
+    if (a.ring) {
+      perimeter(a, h, false)
+      continue
+    }
     collider((a.x0 + a.x1) / 2, a.y + h / 2, (a.z0 + a.z1) / 2, a.x1 - a.x0, h, a.z1 - a.z0)
   }
   for (const r of ramps) {
@@ -34,46 +51,62 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   }
   const vertices: number[] = [],
     indices: number[] = []
-  for (const s of station.surfaces) {
+  for (const s of [...station.surfaces, ...station.cameraCeilings]) {
     const { points, faces } = tessellate(s)
     const start = vertices.length / 3
     for (const { x, y } of points) vertices.push(x, s.y, -y)
     for (const [a, b, c] of faces) indices.push(start + a, start + b, start + c)
+    if ('top' in s) {
+      // Close the plenum around each shaft too. A slanting camera can
+      // otherwise enter it sideways above the plane of the false ceiling.
+      for (const ring of s.rings) {
+        const first = vertices.length / 3
+        for (const [x, z] of ring) vertices.push(x, s.y, z, x, s.top, z)
+        for (let i = 1; i < ring.length; i++) {
+          const a = first + 2 * (i - 1)
+          if (ring[i][0] === ring[i - 1][0] && ring[i][1] === ring[i - 1][1]) continue
+          indices.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+        }
+      }
+    }
+  }
+  for (const { x, z, X, Z, y, h } of station.wallEdges) {
+    const a = vertices.length / 3
+    vertices.push(x, y, z, x, y + h, z, X, y, Z, X, y + h, Z)
+    indices.push(a, a + 1, a + 2, a + 2, a + 1, a + 3)
+  }
+  // Wall strips share a single Rapier mesh with the floors. Using large
+  // convex volumes here would also hide the camera in doorways and courtyards.
+  for (const { y, top, ring } of station.buildings) {
+    if (y > 24) continue
+    const first = vertices.length / 3
+    for (const [x, z] of ring) vertices.push(x, y, z, x, Math.min(top, 25), z)
+    for (let i = 0; i < ring.length; i++) {
+      const a = first + i * 2,
+        b = first + ((i + 1) % ring.length) * 2
+      if (ring[i][0] === ring[(i + 1) % ring.length][0] && ring[i][1] === ring[(i + 1) % ring.length][1])
+        continue
+      indices.push(a, b, a + 1, b, b + 1, a + 1)
+    }
   }
   world
     .createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(vertices), new Uint32Array(indices)))
     .setSensor(true)
   for (const a of areas) {
-    if (a.style === 'platform') {
-      const w = a.x1 - a.x0,
-        d = a.z1 - a.z0
-      for (const s of [-1, 1])
-        collider(
-          (a.x0 + a.x1) / 2 + (d > w ? (s * w) / 2 : 0),
-          a.y + 1.5,
-          (a.z0 + a.z1) / 2 + (w > d ? (s * d) / 2 : 0),
-          w > d ? w : 0.15,
-          3,
-          d > w ? d : 0.15,
-        ).setSensor(true)
-    }
+    if (a.style === 'platform' && a.ring) perimeter(a, 3, true)
 
     const shell = station.enclosure(a)
     if (!shell) continue
     const { indoor: inside, height: h, atrium } = shell
     boundary(a, (x, z, X, Z) => {
-      collider(
-        (x + X) / 2,
-        a.y + h / 2,
-        (z + Z) / 2,
-        Math.abs(x - X) || 0.12,
-        h,
-        Math.abs(z - Z) || 0.12,
-      ).setSensor(true)
+      const wall = collider((x + X) / 2, a.y + h / 2, (z + Z) / 2, Math.hypot(x - X, z - Z), h, 0.12)
+      wall.setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(z - Z, X - x)))
+      wall.setSensor(true)
     })
     if (
       inside &&
       !atrium &&
+      !a.ring &&
       !ramps.some(
         (r) =>
           r.from.y === a.y && r.from.x >= a.x0 && r.from.x <= a.x1 && r.from.z >= a.z0 && r.from.z <= a.z1,
@@ -89,6 +122,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   const p = hero.root.position
   const keys = new Set<string>()
   let running = false
+  let ride: LiftRide | undefined
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
     velocity = new T.Vector3()
@@ -98,6 +132,9 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     actual = distance,
     tilt = pitch
   function warp(x: number, y: number, z: number, angle = start.yaw) {
+    ride = undefined
+    camera.layers.set(0)
+    hero.root.visible = true
     p.set(x, y, z)
     hero.root.rotation.y = Math.PI - angle
     velocity.set(0, 0, 0)
@@ -106,6 +143,14 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     tilt = pitch
     keys.clear()
     actual = distance
+  }
+  function takeLift(to: number) {
+    const bank = liftAt(station, p)
+    if (ride || !bank || to === p.y || !bank.levels.includes(to)) return false
+    keys.clear()
+    velocity.set(0, 0, 0)
+    ride = new LiftRide(bank, p, to)
+    return true
   }
   warp(start.x, start.y, start.z)
   function step(dx: number, dz: number) {
@@ -123,8 +168,31 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     )
       return
     p.set(x, y, z)
+    return true
   }
   function frame(dt: number, t: number) {
+    if (ride) {
+      keys.clear()
+      const previousZ = p.z
+      ride.advance(dt)
+      const { x, y, z, moving } = ride
+      p.set(x, y, z)
+      if (!ride.finished) {
+        // Inside the closed cabin only its own shell is visible. Intervening
+        // storeys have ordinary solid floors, not holes into a lift shaft.
+        camera.layers.set(0)
+        if (moving) camera.layers.set(cabinLayer)
+        else camera.layers.enable(cabinLayer)
+        hero.root.visible = false
+        yaw = ride.yaw
+        hero.root.rotation.y = Math.PI - yaw
+        hero.animate(dt, dt ? Math.abs(z - previousZ) / dt : 0, t)
+        camera.position.set(x, y + 1.55, z)
+        camera.rotation.set(ride.pitch, -yaw, 0, 'YXZ')
+        return
+      }
+      warp(x, y, z, Math.PI)
+    }
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
     const v = new T.Vector3(x, 0, z).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
@@ -136,39 +204,53 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     }
     const r = ramps.find((a) => onRamp(a, p.x, p.z) && Math.abs(rampY(a, p.x, p.z) - p.y) < 0.2)
     let belt = 0
-    if (
-      r?.moving &&
-      Math.abs(across(r, p.x, p.z)) > r.w * 0.5 &&
-      along(r, p.x, p.z) > 0.15 &&
-      along(r, p.x, p.z) < r.length - 0.15
-    )
-      belt = 1.03 * Math.sign(across(r, p.x, p.z))
-    const beltX = (r?.dx ?? 0) * belt,
-      beltZ = (r?.dz ?? 0) * belt + station.walkwaySpeed(p)
+    if (r?.moving) {
+      const lane = across(r, p.x, p.z),
+        progress = along(r, p.x, p.z)
+      const boarded = lane > 0 ? progress > 0.15 : progress < r.length - 0.15
+      if (boarded && (r.paired || Math.abs(lane) > r.w * 0.5)) belt = 1.03 * Math.sign(lane)
+    }
+    const [carryX, carryZ] = station.walkwaySpeed(p)
+    const beltX = (r?.dx ?? 0) * belt + carryX,
+      beltZ = (r?.dz ?? 0) * belt + carryZ
     const n = Math.max(1, Math.ceil(((speed + 1) * dt) / 0.12))
     const previous = p.clone()
     for (let i = 0; i < n; i++) {
-      step(((velocity.x + beltX) * dt) / n, 0)
-      step(0, ((velocity.z + beltZ) * dt) / n)
+      const dx = ((velocity.x + beltX) * dt) / n,
+        dz = ((velocity.z + beltZ) * dt) / n
+      // Walk parallel to narrow diagonal rails in one continuous step.
+      // Only split the motion when sliding along a blocked wall.
+      if (!step(dx, dz) && dx && dz) {
+        step(dx, 0)
+        step(0, dz)
+      }
     }
     hero.animate(dt, dt ? Math.max(0, p.distanceTo(previous) / dt - Math.hypot(beltX, beltZ)) : 0, t)
     aim.set(p.x, p.y + 1.38, p.z)
-    let slope = 0
+    let correction = 0
     for (const a of ramps) {
       const progress = along(a, p.x, p.z)
       if (Math.abs(across(a, p.x, p.z)) > a.w + 1 || progress < -3 || progress > a.length + 3) continue
       const h = rampPoint(a, T.MathUtils.clamp(progress, 0, a.length)).y
       if (Math.abs(h - p.y) > 0.55) continue
       const ease = Math.min(1, (progress + 3) / 3, (a.length + 3 - progress) / 3)
-      slope = Math.max(slope, ease * (a.dx * Math.sin(yaw) - a.dz * Math.cos(yaw)))
+      const direction = a.dx * Math.sin(yaw) - a.dz * Math.cos(yaw)
+      const grade = Math.atan2(a.to.y - a.from.y, a.length)
+      const amount = -direction * grade * ease * (direction > 0 ? 0.565 : 0.94)
+      if (Math.abs(amount) > Math.abs(correction)) correction = amount
     }
-    tilt = T.MathUtils.damp(tilt, pitch + Math.max(0, 0.52 - pitch) * slope, 10, dt)
-    offset.set(-Math.sin(yaw) * Math.cos(tilt), Math.sin(tilt), Math.cos(yaw) * Math.cos(tilt))
+    // Face up the flight on ascent and look over the lip on descent.
+    tilt = T.MathUtils.damp(tilt, T.MathUtils.clamp(pitch + correction, -1.45, 1.17), 10, dt)
+    // Above the horizon pivot the lens, not the entire camera boom. Otherwise
+    // looking at the sky garden drives the camera into the paving.
+    const boom = Math.max(-0.035, tilt)
+    offset.set(-Math.sin(yaw) * Math.cos(boom), Math.sin(boom), Math.cos(yaw) * Math.cos(boom))
     const hit = world.castShape(aim, rotation, offset, cameraBall, 0.01, distance, true)
     const target = hit ? Math.max(0.28, hit.time_of_impact - 0.06) : distance
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
+    camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
   }
   return {
@@ -182,14 +264,21 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
       running = !running
     },
     warp,
+    takeLift,
+    get ride() {
+      return ride
+    },
     step,
     frame,
     get yaw() {
       return yaw
     },
+    get pitch() {
+      return pitch
+    },
     turn: (x: number, y: number) => {
       yaw += x * 0.0028
-      pitch = T.MathUtils.clamp(pitch + y * 0.0025, -0.61, 1.17)
+      pitch = T.MathUtils.clamp(pitch + y * 0.0025, -1.45, 1.17)
     },
     zoom: (d: number) => {
       distance = T.MathUtils.clamp(distance + d * 0.005, 2, 9)

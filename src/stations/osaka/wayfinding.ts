@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { Batch, board, canvas, dark, glow, hanging, label, steel, steelGray, warm } from '../../core/art.ts'
-import { ramps, platformCenters, surfaces, walkY, type Pos } from './world.ts'
-import { tracks } from './rail.ts'
+import { ramps, fareWalls, exposed, type Pos } from './world.ts'
+import { platforms, tracks } from './rail.ts'
+import { hiramekiRail } from './parkDeck.ts'
+import { onHirameki } from './greenLayout.ts'
+import soffits from './soffits.json' with { type: 'json' }
 
 function platformBoard(n: number) {
   const t = tracks.find((t) => t.number === n)!
@@ -50,7 +53,7 @@ function galleryScreen() {
   return new T.MeshBasicMaterial({ map })
 }
 export function wayfinding(scene: T.Scene) {
-  const boards = platformCenters.map((p) => platformBoard(p.number))
+  const boards = platforms.map((p) => platformBoard(p.number))
   const layers = new Map<number, T.Group>()
   for (const y of [-12, -6, 0, 3, 6, 12]) {
     const g = new T.Group(),
@@ -58,12 +61,10 @@ export function wayfinding(scene: T.Scene) {
     scene.add(g)
     layers.set(y, g)
     for (const r of ramps) {
-      const m = platformCenters.findIndex((c) =>
-        c.axis === 'x' ? c.z === r.from.z && r.dx !== 0 : c.x === r.from.x,
-      )
+      const m = platforms.findIndex((p) => p.number === r.platform)
       if (m < 0) continue
-      const atIsland = r.from.y === y && y === platformCenters[m].y
-      const below = r.to.y === y && y === platformCenters[m].y
+      const atIsland = r.from.y === y && y === platforms[m].y
+      const below = r.to.y === y && y === platforms[m].y
       if (!atIsland && !below && y !== r.from.y && y !== r.to.y) continue
       const a = y === r.from.y ? r.from : r.to
       const d = a === r.from ? -1 : 1
@@ -76,68 +77,88 @@ export function wayfinding(scene: T.Scene) {
           ? 'うめきた地下口'
           : atIsland
             ? '連絡橋口'
-            : r.to.x < -80
+            : r.to.x < -145
               ? '西口'
-              : r.to.x < 0
+              : r.to.x < -80
                 ? '桜橋口'
-                : '中央口 ・ 御堂筋口'
+                : r.to.x < 0
+                  ? '中央口 ・ エキマルシェ大阪口'
+                  : '御堂筋口 ・ 南口'
       const face = atIsland || below ? board(exit, 'Exit   /   Transfer', '#f5bb3f', '#181f21') : boards[m]
       const w = y === 3 ? 2.52 : 3.7
       b.block(x, y + h, z, w + 0.09, w * 0.18 + 0.05, 0.15, dark, steel, angle)
-      b.wall(x + 0.08 * r.dx * d, y + h, z + 0.08 * r.dz * d, w, w * 0.18, angle, face)
+      for (const side of [-1, 1]) {
+        b.wall(
+          x + 0.08 * r.dx * d * side,
+          y + h,
+          z + 0.08 * r.dz * d * side,
+          w,
+          w * 0.18,
+          angle + (side < 0 ? Math.PI : 0),
+          face,
+        )
+      }
       for (const s of [-1, 1])
         b.block(x + s * r.dz * w * 0.38, y + h + 0.77, z - s * r.dx * w * 0.38, 0.04, 1.2, 0.04, steelGray)
     }
     if (y === 0) {
-      for (const f of [0, 1]) {
-        const z = f === 1 ? 46 : -46
-        for (const [a, c] of [
-          [-116, -80],
-          [-59, -24],
-          [10, 62],
-        ]) {
-          if (z === 46 && a === 10) continue
-          for (const [x, X] of z === -46 && a === -116
-            ? [
-                [-116, -108],
-                [-100, -80],
-              ]
-            : [[a, c]]) {
-            b.block((x + X) / 2, 1.99, z, X - x, 3.98, 0.26, 0xd5d3c9)
-            for (const h of [0.2, 1.12, 3.76]) b.block((x + X) / 2, h, z, X - x, 0.13, 0.29, 0x5a646c, steel)
-            for (let i = x + 1; i < X; i += 2) b.block(i, 2, z, 0.032, 4, 0.28, 0x66737e)
-          }
-        }
-      }
-      for (const x of [-80]) {
-        b.block(x, 1.96, 0, 0.29, 3.94, 92, 0xe5e3d7)
-        for (const h of [0.18, 1.37, 3.78]) b.block(x, h, 0, 0.33, 0.12, 92, 0x4a545b, steel)
+      for (const a of fareWalls) {
+        const w = a.x1 - a.x0,
+          d = a.z1 - a.z0,
+          x = (a.x0 + a.x1) / 2,
+          z = (a.z0 + a.z1) / 2
+        const yaw = w > d ? 0 : Math.PI / 2,
+          len = Math.max(w, d)
+        const mezz = a.x0 < -15 && a.x1 > -120
+        const h = mezz ? 2.77 : 3.98
+        b.block(x, h / 2, z, len, h, 0.26, 0xd8d7d2, steel, yaw)
+        for (const y of [0.17, 1.08, h - 0.19]) b.block(x, y, z, len, 0.113, 0.29, 0x58636c, steel, yaw)
+        for (let i = 1; i < len; i += 2)
+          b.block(
+            x + (w > d ? i - len / 2 : 0),
+            h / 2,
+            z + (d > w ? i - len / 2 : 0),
+            0.026,
+            h,
+            0.287,
+            0x81919a,
+            steel,
+            yaw,
+          )
       }
       for (const [x, z, n, en] of [
-        [-130, 30, '西口 ・ KITTE 大阪', 'West Gate   /   KITTE'],
-        [-100, -30, 'うめきた地下口', 'Umekita  21–24'],
-        [77, -35, '御堂筋口', 'Midosuji Gate'],
+        [-210, 30, '西口', 'West Gate'],
+        [-183, -44.61, 'うめきた地下口', 'Umekita  21–24'],
+        [120, -35, '御堂筋口', 'Midosuji Gate'],
         [298, -31, '阪急 大阪梅田駅', 'Hankyu Railway'],
       ] as const)
-        hanging(b, x, 3.09, z, n, en, '↑', 0, 5.5)
+        hanging(
+          b,
+          x,
+          3.09,
+          z,
+          n,
+          en,
+          '↑',
+          x === 120 ? Math.PI : 0,
+          5.5,
+          '#ffbb32',
+          x === -210 ? ['KITTE大阪', 'KITTE Osaka', '↑'] : undefined,
+        )
     }
     if (y === -6) {
       const screen = galleryScreen()
-      for (const s of [-1, 1]) {
-        const z = -159 + 50.9 * s
-        b.block(-141, -3.29, z, 20, 3.9, 0.2, dark)
-        b.wall(-141, -3.28, z - 0.125 * s, 19.8, 3.76, s > 0 ? Math.PI : 0, screen)
-        for (let i = -159; i < -120; i += 1.24) b.block(i, -1.23, z - 0.3 * s, 0.08, 0.29, 0.13, warm, glow)
-      }
+      b.block(-119, -3.29, -144.86, 22.6, 3.87, 0.24, dark, steel)
+      b.wall(-119, -3.29, -144.72, 22.4, 3.72, 0, screen)
       for (let i = 0; i < 22; i++) {
-        const z = -200 + i * 4
-        for (const x of [-123, -166]) {
-          b.block(x, -1.24, z, 5.1, 0.115, 0.2, 0x45899c, steel)
-          b.block(x, -1.32, z, 5, 0.037, 0.086, 0xbffff9, glow)
+        const x = -141 + i * 4
+        for (const z of [-135, -128]) {
+          b.block(x, -1.78, z, 0.12, 0.09, 5.1, 0x45899c, steel)
+          b.block(x, -1.85, z, 0.057, 0.04, 5, 0xbffff9, glow)
         }
       }
       for (const [x, z, n, en, angle] of [
-        [-140, -153, '21–24  のりば', 'JR Lines', Math.PI / 2],
+        [-205, -161, '21–24  のりば', 'JR Lines', Math.PI / 2 + 0.54],
         [-100, -143, 'うめきた広場', 'Umekita Plaza', Math.PI],
         [0, 228, 'ディアモール大阪', 'DIAMOR  /  Kitashinchi', Math.PI],
         [183, 99, '東梅田  ・  ホワイティ', 'Higashi-Umeda  /  Whity', -Math.PI / 2],
@@ -149,17 +170,17 @@ export function wayfinding(scene: T.Scene) {
     if (y === -12) {
       for (let j = 0; j < 14; j++) {
         const z = -119 + j * 3.6
-        for (const x of [-113.87, -97.15]) {
+        for (const x of [-190.87, -175.15]) {
           b.block(x, -9.4, z, 0.12, 4.9, 0.22, 0x456977, steel)
           b.block(x, -8.06, z, 0.16, 1.04, 0.12, 0x92faff, glow)
         }
       }
-      b.wall(-113.82, -9.46, -100, 10.59, 2.64, Math.PI / 2, galleryScreen())
+      b.wall(-190.82, -9.46, -100, 10.59, 2.64, Math.PI / 2, galleryScreen())
       hanging(
         b,
-        -103,
+        -183,
         -8.81,
-        -74,
+        -86,
         '西口  ・  1–11 のりば',
         'West Gate   /   Platforms 1–11',
         '↗',
@@ -167,57 +188,58 @@ export function wayfinding(scene: T.Scene) {
         6.4,
       )
     }
+    if (y === 12) {
+      b.block(11, 12.59, -59, 10, 1.18, 0.22, 0x636a69, steel)
+      b.block(11, 13.23, -59, 10, 0.11, 0.29, 0xbdc8cb, steel)
+    }
     if (y === 6) {
       for (const [x, z, n, en] of [
         [88, -85, '阪急 大阪梅田駅', 'Hankyu Railway'],
         [-95, -82, 'イノゲート大阪', 'Inogate Osaka'],
-        [70, -113, 'ヨドバシ梅田', 'LINKS UMEDA'],
+        [143.2, -101, 'ヨドバシ梅田', 'LINKS UMEDA'],
         [0, 79, '大丸梅田店', 'Daimaru   /   South Gate'],
       ] as const)
-        hanging(b, x, 9.4, z, n, en, '↑', x > 80 ? -Math.PI / 2 : x < 0 ? Math.PI / 2 : 0)
+        hanging(b, x, 9.4, z, n, en, '↑', z < -91 ? 0 : x > 80 ? -Math.PI / 2 : x < 0 ? Math.PI / 2 : 0)
     }
-    if (y === 6 || y === -6) {
-      for (const s of surfaces.filter((s) => s.y === y && ['subway', 'footbridge'].includes(s.style))) {
-        if (y === -6) {
-          const rings = s.rings.map((r) => r.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)))
+    if (y === 6 || y === -6 || y === 12 || y === 3) {
+      const park = new Batch(g)
+      if (y === -6) {
+        const roofs = soffits.map((poly) => {
+          const rings = poly.map((r) => r.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)))
           const roof = new T.Shape(rings[0])
           roof.holes = rings.slice(1).map((r) => new T.Path(r))
-          const m = new T.Mesh(
-            new T.ShapeGeometry(roof),
-            new T.MeshStandardMaterial({ color: 0xd3d0bc, side: T.BackSide }),
-          )
-          m.rotation.x = -Math.PI / 2
-          m.position.y = y + 4.3
-          g.add(m)
-        }
-        // Only exposed section edges get a parapet. Never fence a walkway
-        // where a clipped OSM segment joins an authored landing.
-        for (const ring of s.rings)
-          for (let i = 1; i < ring.length; i++) {
-            const [x, z] = ring[i - 1],
-              [X, Z] = ring[i]
-            const len = Math.hypot(X - x, Z - z)
-            if (len < 0.1) continue
-            const dx = (X - x) / len,
-              dz = (Z - z) / len
-            const n = Math.ceil(len / 3.2)
-            for (let j = 0; j < n; j++) {
-              const a = x + (dx * (j + 0.5) * len) / n,
-                c = z + (dz * (j + 0.5) * len) / n
-              if (
-                walkY(a + 0.15 * dz, y, c - 0.15 * dx, 0) != null &&
-                walkY(a - 0.15 * dz, y, c + 0.15 * dx, 0) != null
-              )
-                continue
-              const angle = Math.atan2(dx, dz),
-                h = y === 6 ? 1.1 : 4.4
-              b.block(a, y + h / 2, c, 0.105, h, len / n, y === 6 ? 0x677a83 : 0xd5ccbf, steel, angle)
-              b.block(a, y + h - 0.13, c, 0.14, 0.076, len / n, warm, glow, angle)
-              b.block(a, y + 0.113, c, 0.176, 0.222, len / n, dark, steel, angle)
-              b.block(a, y + h / 2, c, 0.148, h, 0.041, steelGray, steel, angle)
-            }
-          }
+          return roof
+        })
+        const ceiling = new T.ShapeGeometry(roofs)
+        ceiling.clearGroups()
+        const m = new T.Mesh(ceiling, new T.MeshStandardMaterial({ color: 0xd3d0bc, side: T.BackSide }))
+        m.rotation.x = -Math.PI / 2
+        m.position.y = y + 4.3
+        g.add(m)
       }
+      for (const { x, z, X, Z, y: floor, h } of exposed) {
+        if (floor !== y) continue
+        const dx = X - x,
+          dz = Z - z,
+          len = Math.hypot(dx, dz),
+          angle = Math.atan2(dx, dz)
+        const n = Math.ceil(len / 2.65),
+          pitch = len / n
+        for (let j = 0; j < n; j++) {
+          const t = (j + 0.5) / n,
+            a = x + dx * t,
+            c = z + dz * t
+          if (y === 6 && onHirameki(a, c)) {
+            hiramekiRail(park, a, c, angle, pitch)
+            continue
+          }
+          b.block(a, y + h / 2, c, 0.105, h, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
+          b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch, warm, glow, angle)
+          b.block(a, y + 0.113, c, 0.176, 0.222, pitch, dark, steel, angle)
+          b.block(a, y + h / 2, c, 0.148, h, 0.041, steelGray, steel, angle)
+        }
+      }
+      park.finish(82)
     }
     b.finish()
   }

@@ -1,5 +1,27 @@
 import { init, importNavMesh, NavMeshQuery } from 'recast-navigation'
-import type { Pos, WalkMap } from './world.ts'
+import { landing, liftStep } from './lift.ts'
+import { across, along, beltLanding, rampY, railMargin, type Pos, type Ramp, type WalkMap } from './world.ts'
+
+function clearNewel(escalators: Ramp[], p: Pos) {
+  for (const r of escalators) {
+    const t = along(r, p.x, p.z)
+    if (t < -0.89 || t > r.length + 0.89) continue
+    const lane = across(r, p.x, p.z),
+      half = Math.abs(lane)
+    const margin = railMargin(r)
+    if (half >= r.w - margin || half <= (r.paired ? 0 : r.w / 2) + margin) continue
+    const direction = Math.sign(lane)
+    // Someone standing between the posts is already on the landing.
+    // Snap outwards first, otherwise Detour may pick the central stair
+    // on the other side of the handrail as its nearest polygon.
+    if (t <= 0 || t >= r.length) {
+      const high = t >= r.length
+      if (p.y === (high ? r.to.y : r.from.y)) return beltLanding(r, direction, high === direction > 0)
+    } else if (Math.abs(rampY(r, p.x, p.z) - p.y) < 0.13) {
+      return beltLanding(r, direction, true)
+    }
+  }
+}
 
 async function fetchMesh(name: string) {
   const response = await fetch('./' + name)
@@ -10,14 +32,19 @@ async function fetchMesh(name: string) {
 export async function makeGuide(world: WalkMap, load = fetchMesh) {
   const [full, publicOnly] = await Promise.all([load('station.nav'), load('public.nav'), init()])
   const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
-  const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 32768 }))
+  const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 49152 }))
   // A gate lane is area 1 in the station bake. Detours on the public
   // concourse should be cheaper than exiting and entering a second time.
   queries[0].defaultFilter.setAreaCost(1, 18)
+  // A short diagonal across the lawn should not send a traveller down
+  // and back up two storeys instead of continuing on the same deck.
+  for (const q of queries) q.defaultFilter.setAreaCost(2, 2.36)
+  const escalators = world.ramps.filter((r) => r.moving)
   function guide(goal: Pos) {
     return (p: Pos): Pos[] => {
       const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
-      const { success, path } = query.computePath(p, goal, {
+      const origin = clearNewel(escalators, p) ?? p
+      const { success, path } = query.computePath(origin, goal, {
         halfExtents: { x: 2, y: 0.82, z: 2 },
         maxPathPolys: 4096,
         maxStraightPathPoints: 2048,
@@ -29,13 +56,21 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
       // Lift samples onto the exact same surface the player uses.
       const points: Pos[] = [{ x: p.x, y: p.y, z: p.z }]
       let height = p.y
-      for (const b of path) {
+      for (const b of origin === p ? path : [origin, ...path]) {
         const a = points.at(-1)!
-        const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.7)
+        const change = liftStep(world, a, b)
+        if (change) {
+          height = change.to
+          points.push(landing(change.lift, height))
+          continue
+        }
+        // Even at the 38 degree bake limit a sample must rise less than
+        // walkY's 45 cm floor tolerance (including straight stair flights).
+        const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.54)
         for (let j = 1; j <= count; j++) {
           const x = a.x + ((b.x - a.x) * j) / count,
             z = a.z + ((b.z - a.z) * j) / count
-          const h = world.walkY(x, height, z, 0.26)
+          const h = world.walkY(x, height, z)
           if (h === undefined) return []
           height = h
           points.push({ x, y: h, z })

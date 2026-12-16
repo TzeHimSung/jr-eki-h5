@@ -1,3 +1,4 @@
+import { floorNames, places, start as spawn } from '../src/stations/osaka/world.ts'
 import assert from 'node:assert/strict'
 
 // Observe real browser resources, independent of the game's own state flags.
@@ -141,21 +142,35 @@ export async function selectionTests(page, shot) {
           })
         else await page.click('[data-station=osaka]')
         await page.waitForFunction(() => !!window.walk, null, { timeout: 35000 })
-        assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [0, 6, -95])
-        assert.equal(await page.evaluate(() => walk.c.yaw), Math.PI)
+        assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [spawn.x, spawn.y, spawn.z])
+        assert.equal(await page.evaluate(() => walk.c.yaw), spawn.yaw)
         assert.equal(await page.locator('#level').textContent(), '2F')
         assert.equal(await page.evaluate(() => walk.c.running), false)
         assert.equal(await page.locator('#place').textContent(), '中央北口 · 中庭广场')
         assert.equal(await page.locator('#place').getAttribute('title'), 'アトリウム広場')
         await page.keyboard.press('Tab')
         assert.ok(await page.isVisible('#map'))
-        assert.equal(await page.locator('#destinations button').count(), 50)
-        assert.equal(await page.locator('#floors button').count(), 7)
+        assert.equal(await page.locator('#destinations button').count(), places.length)
+        assert.deepEqual(await page.locator('#floors button').allTextContents(), [...floorNames].reverse())
         await page.keyboard.press('Tab')
         assert.equal(await page.evaluate(() => walk.mode), 'play')
       }
-      await page.evaluate(() => window.visitStats.scenes.push(new WeakRef(walk.scene)))
-      await page.click('#sound')
+      await page.evaluate(() => {
+        visitStats.scenes.push(new WeakRef(walk.scene))
+        // DevTools, automation and accessibility tools may retain detached
+        // elements. No control may retain the scene after leaving a visit.
+        visitStats.detached = ['#call-lift', '#street', '#gear', '#home', '#navigate', '[data-place]'].map(
+          (selector) => document.querySelector(selector),
+        )
+      })
+      if (i === 3) {
+        // Unmount while Web Audio still has a resume in flight.
+        await page.locator('#sound').evaluate((b) => {
+          b.click()
+          b.click()
+          b.click()
+        })
+      } else await page.click('#sound')
       await page.keyboard.press('Escape')
       assert.ok(await page.isVisible('#home'))
       if (i === 1) await shot('settings')
@@ -178,6 +193,9 @@ export async function selectionTests(page, shot) {
         playing: !!window.walk,
         canvases: document.querySelectorAll('canvas').length,
       }))
+      await page.evaluate(() => {
+        delete visitStats.detached
+      })
       console.log('Visit', i, JSON.stringify(metrics))
       assert.deepEqual(metrics, {
         created: i,

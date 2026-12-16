@@ -1,0 +1,460 @@
+import * as T from 'three'
+import {
+  Batch,
+  board,
+  canvas,
+  contact,
+  glass,
+  glow,
+  hanging,
+  label,
+  random,
+  solid,
+  steel,
+} from '../../core/art.ts'
+import { localPoint, onRamp, type Pos } from '../../core/world.ts'
+import { greeneryKit } from './parkFlora.ts'
+import { planter } from './planter.ts'
+import { southElevation } from './southElevation.ts'
+import { showcases } from './showcases.ts'
+import {
+  arcPillars,
+  beautyIslands,
+  beds,
+  daimaruRows,
+  forepillars,
+  roofPiers,
+  skyPosts,
+  skyway,
+  southEdges,
+  watchIslands,
+} from './southGateLayout.ts'
+import { ramps } from './layout.ts'
+
+const pi = Math.PI,
+  ivory = 0xd4cec2,
+  aluminum = 0x999d9d,
+  charcoal = 0x383b39
+const soffit = new T.MeshStandardMaterial({ emissive: 0x443f32, roughness: 0.68 })
+const stone = new T.MeshStandardMaterial({ emissive: 0x362e23, roughness: 0.77 })
+const drum = new T.CylinderGeometry(0.5, 0.5, 1, 22)
+const face = new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateX(pi / 2)
+const wingGlass = glass.clone()
+wingGlass.opacity = 0.173
+wingGlass.side = T.FrontSide
+
+function doors(g: T.Group) {
+  const b = new Batch(g),
+    detail = new Batch(g)
+  for (const { x, y, z, length: w, yaw: a, open } of southEdges) {
+    const part = (
+      u: number,
+      h: number,
+      t: number,
+      width: number,
+      H: number,
+      D: number,
+      color: number,
+      m: T.Material = solid,
+      batch = b,
+    ) => {
+      const [U, V] = localPoint(x, z, a, u, t)
+      batch.block(U, y + h, V, width, H, D, color, m, a)
+    }
+    if (y === 6 && z < 75 && Math.abs(x) < 5.21) continue
+    if (y === 0 && z < 62.01 && open) continue
+    const outside = z > 93 && y === 0
+    part(0, 4.868, 0, w + 0.087, 0.793, 0.369, charcoal, steel)
+    part(0, 4.424, 0.042, w, 0.071, 0.342, 0xffedcb, glow)
+    if (open) {
+      if (y === 0 && z === 96.5 && w > 14) continue
+      if (y === 6 && z > 109) continue
+      part(0, 3.947, 0, w, 0.816, 0.083, 0x98b6c2, glass)
+      part(0, 3.466, 0, w, 0.179, 0.116, aluminum, steel)
+      if (y === 0 && x < -22 && z > 103)
+        b.wall(
+          x,
+          4.024,
+          z + 0.123,
+          w - 0.243,
+          0.815,
+          0,
+          board('ホテルグランヴィア大阪', 'HOTEL GRANVIA OSAKA', '#453522'),
+        )
+      continue
+    }
+    const skirting = outside ? 0x594d47 : 0x727878
+    part(0, 2.283, 0, w, 4.519, 0.042, 0xa2bfc4, wingGlass)
+    for (const h of [0.186, 1.136, 3.483]) part(0, h, 0, w, h < 0.2 ? 0.327 : 0.087, 0.146, skirting, steel)
+    const n = Math.ceil(w / 1.616)
+    for (let i = 0; i < n; i++) {
+      const u = (i / n - 0.5) * w
+      part(u, 2.32, 0, 0.12, 4.617, 0.136, skirting, steel)
+      part(u, 2.21, 0.087, 0.036, 4.168, 0.049, aluminum, steel, detail)
+      if (outside && i % 3 === 1) part(u + 0.62, 4.12, 0, 0.773, 0.044, 0.18, 0xf6e1b6, glow)
+    }
+  }
+  const granite = canvas(512, 512, (c) => {
+    const r = random(415)
+    c.fillStyle = '#ada69f'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < 72000; i++) {
+      c.fillStyle = i % 3 ? '#41373258' : '#fff0d383'
+      c.fillRect(r() * 512, r() * 512, 0.5 + r() * 3, 0.3 + r() * 2)
+    }
+    for (let j = 0; j < 4; j++) {
+      c.fillStyle = '#6e6862'
+      c.fillRect(0, j * 128, 512, 2.03)
+      c.fillStyle = '#c5beb4'
+      c.fillRect(0, j * 128 + 2.03, 512, 1.45)
+    }
+  })
+  granite.anisotropy = 8
+  const clad = new T.MeshStandardMaterial({ map: granite, roughness: 0.48, emissive: 0x191814 })
+  for (const [x, z] of forepillars) {
+    b.block(x, 2.53, z, 1.492, 5.074, 1.492, 0xe8e3d9, clad)
+    b.block(x, 0.192, z, 1.5, 0.373, 1.5, 0x514a3f, steel)
+    b.block(x, 4.935, z, 1.606, 0.226, 1.606, 0x55534e)
+    for (const d of [-1, 1]) {
+      for (const o of [-0.69, 0.69])
+        detail.block(x + o, 2.54, z + d * 0.745, 0.048, 4.757, 0.029, 0xb4ada3, steel)
+    }
+    contact(b, x, 0.017, z, 4.86, 4.86)
+  }
+  for (const [x, z] of arcPillars) {
+    b.block(x, 5.52, z, 0.889, 11.073, 0.889, 0xdfd8cb, clad)
+    for (const y of [0, 6]) {
+      for (const h of [0.17, 1.19, 4.38])
+        b.block(x, y + h, z, 0.903, h < 0.2 ? 0.296 : 0.062, 0.906, aluminum, steel)
+      b.block(x, y + 4.68, z, 1.042, 0.552, 1.051, charcoal, steel)
+      b.block(x, y + 4.416, z, 1.049, 0.063, 1.058, 0xffedc8, glow)
+      contact(b, x, y + 0.017, z, 2.97, 2.97)
+    }
+  }
+  // Architectural band behind the water curtain and the adjacent ad bays.
+  b.block(18.1, 2.36, 100.167, 10.519, 4.71, 0.157, 0x6c6557, clad)
+  for (let k = 0; k < 4; k++) {
+    const x = 27.31 + k * 2.05
+    b.block(x, 2.164, 100.249, 2.017, 3.639, 0.112, 0x4b4440, steel)
+    b.wall(x, 2.07, 100.312, 1.731, 2.934, 0, poster(k))
+  }
+  b.finish(174)
+  detail.finish(74)
+}
+
+function poster(index: number) {
+  const colors = ['#244a46', '#946658', '#303847', '#658279']
+  const map = canvas(512, 896, (c) => {
+    const titles = ['大阪駅', '大丸梅田店', '時空の広場', '南ゲート広場']
+    const subs = ['OSAKA STATION', 'DAIMARU UMEDA', 'TOKI NO HIROBA', 'SOUTH GATE PLAZA']
+    c.fillStyle = colors[index]
+    c.fillRect(0, 0, 512, 896)
+    label(c, titles[index], 256, 91, 61, '#fff9e4', 660, 'center', 452)
+    label(c, subs[index], 256, 164, 29, '#fff9e4', 520, 'center', 451)
+    for (let j = 0; j < 36; j++) {
+      c.strokeStyle = j % 6 === 0 ? '#ffdc9b' : '#e9ddbc91'
+      c.lineWidth = j % 6 === 0 ? 4 : 2
+      c.beginPath()
+      c.moveTo(25, 361 + j * 12)
+      c.bezierCurveTo(182, 493 + j * 7, 354, 287 + j * 14, 487, 374 + j * 9)
+      c.stroke()
+    }
+    label(c, 'OSAKA STATION CITY', 256, 839, 37, '#fffced', 550, 'center', 470)
+  })
+  return new T.MeshBasicMaterial({ map })
+}
+
+function concourse(g: T.Group) {
+  const b = new Batch(g),
+    fine = new Batch(g)
+  for (const y of [0, 6]) {
+    const flights = ramps.filter((r) => r.from.y === y)
+    for (let x = -60.73; x < 56; x += 3.16)
+      for (let z = 63.43; z < 120; z += 3.86) {
+        if ((z > 96 && x > 48) || (z < 96 && x < -59) || (x > 52 && z < 96)) continue
+        if (flights.some((r) => onRamp(r, x, z, 2.65))) continue
+        const low = y + (y ? 4.912 : 4.851)
+        const stoneway = z > 96 && y === 0
+        b.block(x, low + 0.157, z, 3.155, 0.172, 3.857, stoneway ? 0x9d9b8c : 0xd6cdbb, soffit)
+        b.block(x - 1.547, low + 0.064, z, 0.052, 0.077, 3.852, 0x5a574e, steel)
+        if (stoneway) {
+          for (let j = -15; j <= 15; j++)
+            fine.block(x + 0.098 * j, low + 0.023, z, 0.031, 0.114, 3.848, 0x6f6c63, steel)
+          for (const d of [-1, 1]) {
+            b.block(x, low - 0.087, z + d * 1.23, 0.254, 0.076, 0.316, charcoal, steel)
+            b.block(x, low - 0.132, z + d * 1.23, 0.189, 0.021, 0.239, 0xffebc9, glow)
+          }
+        } else {
+          b.block(x, low - 0.021, z, 0.251, 0.177, 3.767, 0x777269, steel)
+          b.block(x, low - 0.119, z, 0.154, 0.046, 3.31, y ? 0xffebcc : 0xfff1d8, glow)
+        }
+      }
+  }
+  // Pale ribbons in the granite distinguish the public route from sales areas.
+  for (const x of [-15.91, -11.5, -6.2, -0.56, 4.79, 10.26, 15.58, 20.84, 26.23, 31.66, 37.08]) {
+    b.block(x, 0.011, 110.83, 0.917, 0.016, 20.75, 0xc2beb2, stone)
+  }
+  for (const z of [77.6, 95.7, 103.63, 119.68]) {
+    b.block(-7, 0.018, z, 99, 0.015, 0.093, 0x886b53, steel)
+  }
+  for (const [x, z, X, Z] of [
+    [-6, 80, -6, 121.9],
+    [-6, 121.9, -6, 133.6],
+    [-6, 103.56, 17, 103.56],
+    [-6, 119.5, -36, 119.5],
+  ]) {
+    const len = Math.hypot(X - x, Z - z),
+      angle = Math.atan2(X - x, Z - z)
+    for (const o of [-0.103, -0.035, 0.035, 0.103]) {
+      b.block(
+        (x + X) / 2 + Math.cos(angle) * o,
+        0.043,
+        (z + Z) / 2 - Math.sin(angle) * o,
+        0.032,
+        0.027,
+        len,
+        0xf4bc27,
+        solid,
+        angle,
+      )
+    }
+    b.block((x + X) / 2, 0.024, (z + Z) / 2, 0.326, 0.019, len, 0xdfa832, solid, angle)
+  }
+  hanging(
+    b,
+    -5.65,
+    3.297,
+    96.5,
+    '中央南口    ・    水の時計',
+    'Central South Exit    /    Water Clock',
+    '↑',
+    pi,
+    6.79,
+    '#ffbb32',
+    ['JR 大阪駅  ・  中央口', 'Osaka Station    /    Central Gate', '↑'],
+  )
+  hanging(b, 17.47, 3.327, 80.33, '大丸梅田店   1F', 'DAIMARU UMEDA    /    1F', '', pi / 2, 4.43)
+  hanging(b, -7.02, 9.56, 97.62, '桜橋口    ・    KITTE 大阪', 'Sakurabashi   /   KITTE OSAKA', '→', pi, 5.76)
+  hanging(
+    b,
+    40.53,
+    9.4,
+    114.82,
+    '阪神梅田本店  ・  阪急百貨店',
+    'Hanshin   /   Hankyu',
+    '↑',
+    -pi / 2,
+    5.41,
+    '#ffbb32',
+    ['大丸  ・  KITTE大阪', 'Daimaru    /    KITTE Osaka', '↑'],
+  )
+  b.finish(125)
+  fine.finish(54)
+}
+
+function liftLobby(parent: T.Group) {
+  const g = new T.Group()
+  g.name = 'Granvia lift lobby'
+  parent.add(g)
+  const b = new Batch(g)
+  b.block(-52.73, 2.411, 90.31, 11.47, 4.818, 14.209, 0x674635, stone)
+  b.block(-46.91, 2.366, 90.31, 0.163, 4.69, 14.24, 0x382b27)
+  for (let j = -1; j <= 1; j++) {
+    const z = 90.31 + j * 4.31
+    b.block(-46.823, 1.412, z, 0.031, 2.824, 3.16, 0x906b44, steel)
+    for (const s of [-1, 1]) {
+      b.block(-46.812, 1.319, z + s * 0.681, 0.043, 2.638, 1.336, 0xc3ac8a, steel)
+      b.block(-46.799, 1.271, z + s * 1.723, 0.038, 0.785, 0.169, charcoal)
+      b.block(-46.778, 1.391, z + s * 1.723, 0.01, 0.067, 0.073, 0xffde87, glow)
+    }
+    b.block(-46.792, 3.023, z, 0.035, 0.238, 0.835, 0x1b1c1d)
+    b.block(-46.771, 3.023, z, 0.011, 0.072, 0.191, 0xf8c05a, glow)
+    b.block(-46.813, 3.42, z, 0.067, 0.084, 3.49, 0xffdd9d, glow)
+  }
+  b.wall(
+    -46.79,
+    4.029,
+    90.31,
+    6.94,
+    1,
+    pi / 2,
+    board('ホテルグランヴィア大阪', '19F    Hotel Granvia Osaka    /    Front Desk', '#422c21', '#f7e5c7'),
+  )
+  for (let j = 0; j < 81; j++) {
+    b.block(-41.44, 4.464, 83.5 + j * 0.17, 10.47, 0.168, 0.071, 0x8f6945, stone)
+  }
+  for (const x of [-45.35, -40.82, -37.72]) b.block(x, 4.369, 90.31, 0.095, 0.065, 13.728, 0xffe1ad, glow)
+  b.block(-38.93, 0.018, 93.09, 15.66, 0.021, 21.42, 0x8c7b6c)
+  for (const x of [-45.27, -42.77, -40.27, -37.77, -35.27, -32.77]) {
+    for (const z of [84.42, 88.73, 93.04, 97.35, 101.66]) {
+      b.block(x, 0.038, z, 2.47, 0.018, 4.274, 0xb3a59a, stone)
+    }
+  }
+  b.finish(79)
+}
+
+function casework(g: T.Group) {
+  const b = new Batch(g),
+    fine = new Batch(g)
+  for (const y of [0, 6]) {
+    const beauty = y === 6,
+      finish = beauty ? 0x382b25 : 0x67462f,
+      w = beauty ? 6.76 : 6.33
+    for (const [x, z] of beauty ? beautyIslands : watchIslands) {
+      b.block(x, y + 0.493, z, w, 0.979, 1.824, finish)
+      b.block(x, y + 0.156, z, w, 0.302, 1.841, 0x322c28, steel)
+      b.block(x, y + 0.984, z, w, 0.053, 1.873, ivory)
+      for (const d of [-1, 1]) {
+        b.block(x, y + 0.952, z + d * 0.904, w, 0.071, 0.047, 0xffd590, glow)
+        b.block(x + d * (w / 2 - 0.035), y + 1.31, z, 0.061, 0.71, 1.824, aluminum, steel)
+        for (let j = -6; j <= 6; j++) {
+          const a = x + j * 0.466,
+            c = z + d * 0.544,
+            h = y + 1.05 + 0.046 * (j % 2)
+          fine.block(a, h, c, 0.363, 0.103, 0.391, beauty ? ivory : 0x24242c)
+          if (beauty) {
+            for (const k of [-1, 1]) {
+              const metal = j % 2 ? 0xb38c58 : 0xc4c1b6
+              fine.block(
+                a + 0.084 * k,
+                h + 0.189,
+                c,
+                0.096,
+                0.258,
+                0.095,
+                k > 0 ? 0x9b3440 : 0x372f34,
+                solid,
+                0,
+                0,
+                0,
+                drum,
+              )
+              fine.block(a + 0.084 * k, h + 0.359, c, 0.089, 0.099, 0.09, metal, steel, 0, 0, 0, drum)
+            }
+          } else {
+            fine.block(a, h + 0.17, c, 0.089, 0.24, 0.047, 0x584535)
+            fine.block(
+              a,
+              h + 0.186,
+              c + d * 0.071,
+              0.158,
+              0.158,
+              0.075,
+              j % 2 ? 0xc79b4a : 0xaaaeb3,
+              steel,
+              0,
+              0,
+              0,
+              face,
+            )
+            fine.block(
+              a,
+              h + 0.186,
+              c + d * 0.115,
+              0.136,
+              0.136,
+              0.015,
+              j % 3 ? ivory : 0x1b2230,
+              solid,
+              0,
+              0,
+              0,
+              face,
+            )
+            fine.block(a + 0.007, h + 0.208, c + d * 0.126, 0.009, 0.087, 0.008, 0x62574c, steel)
+            fine.block(a - 0.017, h + 0.171, c + d * 0.128, 0.047, 0.01, 0.006, 0x62574c)
+          }
+        }
+      }
+      if (!beauty) {
+        b.block(x, y + 1.291, z, w - 0.073, 0.536, 1.841, 0xa2d8da, glass)
+        b.block(x, y + 1.578, z, w, 0.025, 1.849, 0xd5e7df, glass)
+      }
+      contact(b, x, y + 0.012, z, w + 2.1, 3.54)
+    }
+  }
+  b.finish(68)
+  fine.finish(33)
+}
+
+function deck(g: T.Group, scene: T.Scene) {
+  const b = new Batch(g)
+  // Covered connector between the 2F South Gate west end and JP Tower.
+  for (let j = 1; j < skyway.length; j++) {
+    const [x, z] = skyway[j - 1],
+      [X, Z] = skyway[j]
+    const len = Math.hypot(x - X, z - Z),
+      angle = Math.atan2(X - x, Z - z)
+    const n = Math.ceil(len / 4.51)
+    for (const h of [5.61, 10.566])
+      b.block(
+        (x + X) / 2,
+        h,
+        (z + Z) / 2,
+        6.22,
+        h < 6 ? 0.682 : 0.34,
+        len + 0.48,
+        h < 6 ? 0x5d5d57 : ivory,
+        steel,
+        angle,
+      )
+    for (let i = 0; i < n; i++) {
+      const v = (len * (i + 0.5)) / n
+      for (const side of [-1, 1]) {
+        const [X, Z] = localPoint(x, z, angle, side * 2.541, v)
+        b.block(X, 10.318, Z, 0.159, 0.146, len / n, 0xffe5bb, glow, angle)
+        const [a, c] = localPoint(x, z, angle, side * 3.083, v)
+        b.block(a, 5.528, c, 0.22, 0.628, len / n, 0x857764, steel, angle)
+        b.block(a, 5.271, c, 0.229, 0.056, len / n, 0xffd88f, glow, angle)
+      }
+      const [a, c] = localPoint(x, z, angle, 0.82, v)
+      b.block(a, 6.032, c, 0.329, 0.046, len / n, 0xeeaf26, solid, angle)
+    }
+  }
+  for (const { x, z, yaw } of skyPosts) b.block(x, 8.275, z, 0.103, 4.556, 0.161, aluminum, steel, yaw)
+  for (const [x, z] of roofPiers) {
+    b.block(x, 2.62, z, 1.322, 5.49, 1.167, 0xb5afa2, stone)
+    b.block(x, 5.13, z, 1.418, 0.638, 5.867, 0x83827a, steel)
+    contact(b, x, 0.017, z, 3.51, 3.98)
+  }
+  hanging(
+    b,
+    -110.1,
+    9.294,
+    101.52,
+    'ＫＩＴＴＥ大阪   ・  西口',
+    'KITTE OSAKA     /     West Gate',
+    '↑',
+    pi / 2,
+    4.86,
+    '#ffbb32',
+    ['大阪駅  ・  大丸梅田店', 'Osaka Station   /   Daimaru', '↑'],
+  )
+  const kit = greeneryKit(scene)
+  for (const [i, [x, z, w, d]] of beds.entries())
+    planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49)
+  b.finish(212)
+}
+
+export function southGate(scene: T.Scene) {
+  const building = new T.Group(),
+    lobby = new T.Group(),
+    bridge = new T.Group()
+  scene.add(building, lobby, bridge)
+  building.name = 'South Gate Building'
+  lobby.name = 'South Gate Plaza'
+  bridge.name = 'JP Tower pedestrian deck'
+  southElevation(building)
+  doors(lobby)
+  concourse(lobby)
+  liftLobby(lobby)
+  casework(lobby)
+  deck(bridge, scene)
+  const displays = showcases(scene, daimaruRows, 'Daimaru Umeda')
+  return (p: Pos) => {
+    displays(p)
+    building.visible = p.y >= -2.71 && Math.hypot(p.x, p.z - 88) < 868
+    lobby.visible = p.y >= -2.71 && Math.hypot(p.x, p.z - 92) < 213
+    bridge.visible = p.y >= -1 && Math.hypot(p.x + 83, p.z - 111) < 257
+  }
+}

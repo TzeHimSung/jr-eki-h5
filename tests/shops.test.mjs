@@ -8,6 +8,60 @@ const context = new Proxy({}, { get: () => () => context })
 globalThis.document = { createElement: () => ({ getContext: () => context }) }
 const { preparePosters } = await import('../src/stations/osaka/posters.ts')
 const { storefronts } = await import('../src/stations/osaka/shops.ts')
+test('Station leases are attached to their host floor and shopfront, independent of iteration order', async () => {
+  const { stationLeases } = await import('../src/stations/osaka/stationLeases.ts')
+  for (const obstacle of obstacles) {
+    const leases = stationLeases[obstacle.directory]
+    assert.ok(leases, JSON.stringify(obstacle))
+    assert.equal(obstacle.y, leases.y)
+  }
+  for (const [district, name] of [
+    ['northEast', 'CLANE'],
+    ['northWest', 'KALDI COFFEE FARM'],
+    ['southCosmetics', 'SHISEIDO'],
+    ['southTimepieces', 'OMEGA'],
+    ['ekiMarket', 'BIO-RAL'],
+    ['barchica', '猿田彦珈琲'],
+    ['links', 'UNIQLO'],
+  ]) {
+    assert.ok(
+      stationLeases[district].stores.some((a) => a[0] === name),
+      name,
+    )
+  }
+  const a = new Scene()
+  assert.equal(retail.printAtlas(a), retail.printAtlas(a))
+  assert.notEqual(retail.printAtlas(a), retail.printAtlas(new Scene()))
+})
+const retail = await import('../src/stations/osaka/retail-print.ts')
+test('Named fascias share one sheet without fictitious leases or invented price tickets', () => {
+  const labels = [
+    ['カスカード', 'bakery'],
+    ['タリーズコーヒー', 'coffee'],
+    ['成城石井', 'bento'],
+  ]
+  const sheet = retail.storeSigns(labels)
+  const print = new retail.Prints(sheet)
+  for (const [name, key] of labels) {
+    print.select(name)
+    print.add(key, 'sign', 0, 5, 0, 0, 4, 0.7)
+  }
+  let submitted = 0
+  print.flush(
+    {
+      block(...args) {
+        const geometry = args.at(-1)
+        assert.equal(geometry.getAttribute('position').count, 12)
+        submitted++
+      },
+    },
+    null,
+  )
+  assert.equal(submitted, 1)
+  assert.equal(sheet.names.length, 3)
+  assert.throws(() => print.select('Unknown lease'))
+  assert.ok(Object.values(retail.tenants).every((r) => !r.some((x) => typeof x === 'number')))
+})
 preparePosters()
 const scene = new Scene()
 storefronts(scene)
@@ -43,32 +97,8 @@ test('retail geometry is contained within the collision footprints on every floo
   assert.equal(used.size, obstacles.length)
 })
 
-test('both Grand Front windows have real depth from glazing through merchandise to a rear wall', () => {
-  for (const [x, dir] of [
-    [-14, -1],
-    [34, 1],
-  ]) {
-    const layers = new Set()
-    for (const dz of [-1.5, -0.7, 0, 0.7, 1.5]) {
-      const ray = new Raycaster(new Vector3(x - dir, 7.25, -168 + dz), new Vector3(dir, 0, 0), 1, 3.8)
-      for (const hit of ray.intersectObjects(meshes)) {
-        const depth = hit.distance - 1
-        if (hit.object.material.transparent && depth < 0.2) layers.add('glass')
-        if (
-          hit.object.userData.drawDistance === 36 &&
-          !hit.object.material.transparent &&
-          hit.object.geometry.type !== 'BoxGeometry' &&
-          depth > 0.3 &&
-          depth < 1.6
-        )
-          layers.add('display')
-        if (!hit.object.material.transparent && depth > 2) layers.add('back')
-      }
-    }
-    assert.deepEqual(layers, new Set(['glass', 'display', 'back']), 'incomplete window at x=' + x)
-  }
-})
-
+// The rotated Grand Front displays have their own glazing/merchandise
+// depth checks in grand-art.test.mjs.
 test('aisle views stay below 130 retail submissions after distance and frustum culling', () => {
   const camera = new PerspectiveCamera(65, 16 / 9, 0.1, 700)
   for (const [x, y, z] of [

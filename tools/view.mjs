@@ -29,7 +29,7 @@ try {
           const [x, y, z, a = 0, pitch = 0.135, d = 4.85] = values
           const c = window.walk.c
           c.warp(x, y, z, a)
-          c.turn(0, (pitch - 0.068) / 0.0025)
+          c.turn(0, (pitch - c.pitch) / 0.0025)
           c.zoom((d - previous) / 0.005)
         },
         { values: vals.map(Number), previous: distance },

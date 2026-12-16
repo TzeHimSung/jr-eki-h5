@@ -246,6 +246,52 @@ kbd {
   top: var(--edge);
   color: #ffdb87;
 }
+#call-lift {
+  position: absolute;
+  bottom: max(8%, calc(var(--edge) + 63px));
+  left: 50%;
+  translate: -50% 0;
+  background: var(--yellow);
+  color: var(--ink);
+  padding: 11px 20px;
+  font-weight: 650;
+}
+#hud.riding :is(#mini, .controls, #direction, #call-lift) {
+  display: none;
+}
+#hud:has(#call-lift:not([hidden])) + #hint {
+  bottom: 31%;
+}
+#lift-title {
+  font-size: 21px;
+}
+#lift-buttons {
+  display: grid;
+  margin: 21px 0;
+  gap: 9px;
+}
+#lift-buttons button {
+  justify-content: flex-start;
+  padding: 12px;
+  text-align: left;
+  gap: 13px;
+  min-height: 53px;
+}
+#lift-buttons b {
+  font-size: 19px;
+  text-align: center;
+  width: 52px;
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+#lift-buttons button:disabled {
+  background: #ffffff0a;
+  color: var(--muted);
+  cursor: default;
+}
+#lift-back {
+  width: 100%;
+}
 #fps {
   top: 106px;
   right: var(--edge);

@@ -1,0 +1,122 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, Raycaster, Scene, Vector3 } from 'three'
+import { east, hankyu, arcade, windows } from '../src/stations/osaka/eastLayout.ts'
+import * as w from '../src/stations/osaka/world.ts'
+const ctx = new Proxy({}, { get: () => () => ctx })
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+const { eastDistrict } = await import('../src/stations/osaka/east.ts')
+const scene = new Scene()
+const update = eastDistrict(scene)
+scene.updateMatrixWorld(true)
+
+test('Hankyu department gallery has seven deep 8m x 9m display windows behind the outer glazing', () => {
+  const g = scene.getObjectByName('Hankyu arcade')
+  assert.ok(g)
+  assert.equal(windows.length, 7)
+  for (const z of windows) {
+    for (const dx of [-3.9, 3.9])
+      for (const y of [0.85, 9.28]) {
+        const [x, Z] = east.at(arcade).point(-6, z + dx)
+        const hits = new Raycaster(
+          new Vector3(x, y, Z),
+          new Vector3(-Math.cos(arcade.yaw), 0, Math.sin(arcade.yaw)),
+          0,
+          10,
+        ).intersectObject(g)
+        assert.ok(
+          hits.some((h) => h.object.material.transparent),
+          [y, z, dx].join(),
+        )
+        assert.ok(hits.at(-1).distance - hits[0].distance > 1.6, 'recess at ' + z)
+      }
+  }
+})
+test('BIGMAN hangs over the waiting area on 1F at the actual 208 inch panel size', () => {
+  const screen = scene.getObjectByName('BIGMAN')
+  assert.ok(screen)
+  assert.deepEqual([screen.geometry.parameters.width, screen.geometry.parameters.height], [4.6, 2.6])
+  const box = new Box3().setFromObject(screen)
+  assert.ok(box.min.y > 2.04 && box.max.y < 6)
+  const [x, z] = east.at(hankyu).point(0, -73)
+  const before = screen.material.map.version
+  update(26, { x, y: 0, z })
+  assert.ok(screen.material.map.version > before)
+})
+test('Hankyu station and shops leave each flight and landing clear at eye height', () => {
+  for (const r of east.ramps)
+    for (const o of [-0.65, 0, 0.65]) {
+      const p = new Vector3(r.from.x + r.dz * r.w * o, r.from.y + 1.55, r.from.z - r.dx * r.w * o)
+      const d = new Vector3(r.to.x - r.from.x, r.to.y - r.from.y, r.to.z - r.from.z)
+      const length = d.length()
+      const ray = new Raycaster(p, d.normalize(), 0, length)
+      const hit = ray.intersectObject(scene)[0]
+      assert.ok(!hit, JSON.stringify([r.from, r.to, hit?.point]))
+    }
+})
+test('The eastern terminal only draws nearby shop floors and disappears underground', () => {
+  let n = 0
+  const visible = () => {
+    n = 0
+    scene.traverseVisible((o) => {
+      if (o.isMesh) n++
+    })
+    return n
+  }
+  update(11, { x: 340, y: 0, z: -100 })
+  assert.ok(visible() > 8 && n < 240, n)
+  update(12, { x: 340, y: -6, z: -100 })
+  assert.equal(visible(), 0)
+  update(13, { x: -165, y: 0, z: 6 })
+  assert.equal(visible(), 0)
+})
+test('The bridge and eastern arcade enter through actual facade openings', () => {
+  for (const [u, v, y, axis] of [
+    [-45.3, 0, 6, 'z'],
+    [50, -111, 0, 'x'],
+  ]) {
+    const [x, z] = east.at(hankyu).point(u, v)
+    const d = new Vector3(Number(axis === 'x'), 0, Number(axis === 'z')).applyAxisAngle(
+      new Vector3(0, 1, 0),
+      hankyu.yaw,
+    )
+    const ray = new Raycaster(new Vector3(x, y + 1.55, z).addScaledVector(d, -1), d, 0, 2)
+    assert.ok(!ray.intersectObject(scene).length, 'closed portal ' + [u, v, y])
+  }
+  for (const [u, v] of [
+    [8.23, 6.5],
+    [8.23, 101.5],
+    [-14.63, 45.67],
+    [-14.63, 91.72],
+  ]) {
+    const [x, z] = east.at(arcade).point(u, v)
+    assert.equal(w.walkY(x, 0, z), undefined, 'obstruction ' + [u, v])
+  }
+  for (const [x, z] of [
+    [50, -53],
+    [50, -133],
+  ]) {
+    const [u, v] = east.at(hankyu).point(x, z)
+    assert.equal(w.walkY(u, 0, v), undefined, 'eastern glass ' + z)
+  }
+})
+
+test('No Hankyu glazing, eaves or piers project through the car body on JR 10 or 11', async () => {
+  const { trackAt } = await import('../src/stations/osaka/rail.ts')
+  const facade = scene.getObjectByName('Hankyu terminal facade')
+  for (const track of w.tracks.filter((t) => t.number === 10 || t.number === 11)) {
+    for (const side of [-1.5, 0.44, 1.49]) {
+      for (let u = 318; u < 412; u += 2) {
+        const a = trackAt(track, u, side),
+          b = trackAt(track, u + 2, side)
+        const d = new Vector3(b.x - a.x, 0, b.z - a.z)
+        const len = d.length()
+        for (const y of [5.16, 6.06, 7.6, 9.133]) {
+          const ray = new Raycaster(new Vector3(a.x, y, a.z), d.normalize(), 0, len)
+          const hit = ray.intersectObject(facade)[0]
+          assert.ok(!hit, JSON.stringify([track.number, side, hit?.point]))
+        }
+      }
+    }
+  }
+})

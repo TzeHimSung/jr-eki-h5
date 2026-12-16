@@ -1,11 +1,18 @@
-export type Track = {
-  number: number
+import { profile, trackAt, type Profile } from './railProfiles.ts'
+
+export {
+  nearestOnTrack,
+  platformAt,
+  platformFixtures,
+  platforms,
+  trackAt,
+  type Platform,
+  type Point,
+} from './railProfiles.ts'
+
+export type Track = Profile & {
   x: number
-  y: number
   z: number
-  axis: 'x' | 'z'
-  side: 1 | -1
-  halfLength: number
   line: string
   service: string
   destination: string
@@ -20,6 +27,13 @@ export type Track = {
   period: number
 }
 
+// One consist per track. After the 35 s acceleration / braking section,
+// elevated services coast for another 35 s each way. Add both sections to the
+// headway so that the previous service clears before its successor enters.
+const dwell = 32
+const accelerationTime = 35
+const coast = 35
+
 function track(
   number: number,
   line: string,
@@ -32,17 +46,14 @@ function track(
   firstDeparture: number,
   period: number,
 ): Track {
-  const underground = number >= 21
+  const route = profile(number)
+  const { x, z } = trackAt(route, 0)
   const express = stock === 'express' || stock === 'haruka'
   return {
-    number,
-    x: underground ? [-128, -140, -144, -156][number - 21] : 0,
-    z: underground ? -160 : [48, 36, 32, 20, 16, 4, 0, -12, -16, -28, -32][number - 1],
-    y: underground ? -12 : 6,
-    axis: underground ? 'z' : 'x',
-    halfLength: underground ? 120 : 150,
-    side: number % 2 ? -1 : 1,
-    direction: number === 2 || number === 21 || (number >= 7 && number <= 11) ? 1 : -1,
+    ...route,
+    x,
+    z,
+    direction: number === 2 || number >= 22 || (number >= 7 && number <= 11) ? 1 : -1,
     barrier: [1, 2, 6, 7].includes(number)
       ? 'sliding'
       : number === 5 || number === 8
@@ -58,7 +69,7 @@ function track(
     cars,
     color,
     firstDeparture,
-    period,
+    period: period + (route.y > 0 ? 2 * coast : 0),
     doors: express ? [-7.3, 7.3] : stock === 'local' ? [-7, -2.35, 2.35, 7] : [-6.35, 0, 6.35],
   }
 }
@@ -83,17 +94,53 @@ export const tracks: Track[] = [
   track(24, '京都方面', '特急はるか', '京都', 'Kyoto', 'haruka', 9, 0x385aca, 40, 151),
 ]
 
-export const carLength = 20
+const nextStops: Record<number, [string, string, string]> = {
+  1: ['JR-O11', '福島', 'Fukushima'],
+  2: ['JR-O11', '天満', 'Temma'],
+  3: ['JR-G47', '尼崎', 'Amagasaki'],
+  4: ['JR-G47', '尼崎', 'Amagasaki'],
+  5: ['JR-A47', '尼崎', 'Amagasaki'],
+  6: ['JR-A47', '塚本', 'Tsukamoto'],
+  21: ['JR-O11', '天王寺', 'Tennoji'],
+  22: ['JR-F01', '新大阪', 'Shin-Osaka'],
+  23: ['JR-F01', '新大阪', 'Shin-Osaka'],
+}
 
-// All geometry is authored longitudinally along local +X. Rotating it to
-// face south maps local +Z to west, so the door side must flip as well.
-export function trackFrame(t: Track) {
-  return t.axis === 'x' ? { yaw: 0, side: t.side } : { yaw: -Math.PI / 2, side: -t.side }
+export function stationSign(t: Track) {
+  const [code, next, english] = nextStops[t.number] ?? ['JR-A47', '新大阪', 'Shin-Osaka']
+  return { code, next, english, right: -t.side * t.direction > 0 }
+}
+
+export const carLength = 20
+export const bogieOffset = 6.85
+
+// A rigid car spans the chord between the trucks, not the tangent at the
+// midpoint of the consist. This keeps all the wheelsets on the Umekita arc.
+export function carAt(t: Track, along: number) {
+  const a = trackAt(t, along - bogieOffset)
+  const b = trackAt(t, along + bogieOffset)
+  return { x: (a.x + b.x) / 2, y: t.y, z: (a.z + b.z) / 2, yaw: Math.atan2(a.z - b.z, b.x - a.x) }
+}
+
+// Cars are drawn west to east. In the nine-car Thunderbird, the Green car
+// numbered 1 leads toward Tsuruga; the other formations number from the west.
+export function carNumber(t: Track, index: number) {
+  return t.number === 11 ? t.cars - index : index + 1
+}
+
+// Representative 287 (4+3), 683-4000 and 281 (6+3) vestibule layouts.
+// The door offsets are scaled to the shared 20 m body, not survey dimensions.
+export function carDoors(t: Track, index: number) {
+  const n = carNumber(t, index)
+  if (t.number === 3 && n !== 2 && n !== 6) return [t.doors[0]]
+  if (t.number === 11 && n !== 3 && n !== 4) return [t.doors[1]]
+  if (t.stock === 'haruka' && (n === 1 || n === 6)) return [t.doors[n === 1 ? 1 : 0]]
+  return t.doors
 }
 
 export function doorCenters(t: Track) {
   return Array.from({ length: t.cars }, (_, i) =>
-    t.doors.map((x) => (i - (t.cars - 1) / 2) * carLength + x),
+    carDoors(t, i).map((x) => (i - (t.cars - 1) / 2) * carLength + x),
   ).flat()
 }
 
@@ -106,20 +153,29 @@ export function ropePosts(t: Track) {
   return Array.from({ length: t.cars * 3 + 1 }, (_, i) => (i * carLength) / 3 - barrierExtent(t))
 }
 
+export function localMinutes(time: number) {
+  return (18 * 60 + 18 + Math.floor(time / 60)) % (24 * 60)
+}
 export function clockText(time: number) {
-  const minutes = 18 * 60 + 18 + Math.floor(time / 60)
+  const minutes = localMinutes(time)
   const pad = (n: number) => String(n).padStart(2, '0')
   return pad(Math.floor(minutes / 60) % 24) + ':' + pad(minutes % 60)
 }
 
-const dwell = 32
-const travel = 35
+// Beyond the walkable district, blend distant rolling stock into the haze.
+// Measure from the trailing car, so a long consist never loses its tail in view.
+export function consistOpacity(t: Track, offset: number) {
+  if (t.y < 0) return 1
+  const rear = Math.abs(offset) - (t.cars * carLength) / 2
+  const u = Math.max(0, Math.min(1, (rear - 975) / 305))
+  return 1 - u * u * (3 - 2 * u)
+}
 
 export function headlightEnd(t: Track, time: number) {
   if (t.stock !== 'east') return t.direction
-  const sinceApproach = time - t.firstDeparture + dwell + travel
+  const sinceApproach = time - t.firstDeparture + dwell + accelerationTime
   const elapsed = sinceApproach - Math.floor(sinceApproach / t.period) * t.period
-  return elapsed < travel + dwell / 2 ? -t.direction : t.direction
+  return elapsed < accelerationTime + dwell / 2 ? -t.direction : t.direction
 }
 
 export function trainState(t: Track, time: number) {
@@ -131,6 +187,7 @@ export function trainState(t: Track, time: number) {
     const u = Math.min(1, Math.max(0, (Math.min(dwell - until, until) - 1) / 2))
     return { phase: 'stopped' as const, offset: 0, speed: 0, doors: u * u * (3 - 2 * u), departure }
   }
+  const travel = accelerationTime + (t.y > 0 ? coast : 0)
   const inbound = until <= dwell + travel
   if (!inbound && elapsed > travel)
     return { phase: 'away' as const, offset: 0, speed: 0, doors: 0, departure }
@@ -138,10 +195,11 @@ export function trainState(t: Track, time: number) {
   // Osaka Higashi services reverse here; all other trains pass through.
   const sign = inbound && t.stock !== 'east' ? -t.direction : t.direction
   const seconds = inbound ? until - dwell : elapsed
-  const speed = 0.78 * seconds
+  const ramp = Math.min(accelerationTime, seconds)
+  const speed = 0.78 * ramp
   return {
     phase: inbound ? ('approach' as const) : ('depart' as const),
-    offset: (sign * speed * seconds) / 2,
+    offset: sign * speed * (seconds - ramp / 2),
     speed,
     doors: 0,
     departure,

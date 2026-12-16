@@ -97,45 +97,96 @@ for i in range(6):
 box(0, 2.155, 0, 2.54, 0.15, 0.74, navy, 0.016)
 finish("Lockers")
 
-for bus in (False, True):
-    w, d = (2.42, 10.62) if bus else (1.79, 4.64)
-    length = d / 2
-    c = 0xE8EAE0 if bus else 0x243448
+# +Z is the front. The left side (+X) faces the platform at the bus stop.
+for kind,w,d,top,c in (
+    ("Taxi",1.79,4.64,1.55,0x243448),
+    ("Wagon",1.84,4.75,1.74,0xE9E9E5),
+    ("Compact",1.67,3.78,1.55,0x953435),
+    ("Minivan",1.86,4.89,1.87,0x384246),
+    ("Bus",2.42,10.62,2.91,0xEDE5C4),
+    ("LowFloor",2.42,10.62,2.91,0xF2F2EF),
+    ("Coach",2.49,11.94,3.43,0xE7EDF4),
+):
+    bus=d>9
+    coach=kind=="Coach"
+    taxi=kind=="Taxi"
+    length=d/2
     box(0, 0.76, 0, w, 1.05 if bus else 0.84, d, c, 0.145)
-    top = 2.91 if bus else 1.55
-    roof = d - 0.14 if bus else d * 0.59
-    middle = 1.91 if bus else 1.24
-    box(0, middle, 0, w - 0.125, 1.89 if bus else 0.76, roof, glass, 0.11)
-    box(0, top, 0, w - 0.08, 0.142, roof, c, 0.068)
+    roof=d-.14 if bus else d*(.59 if taxi else .83 if kind=="Minivan" else .74)
+    middle=(top+1)/2
+    shift=0 if bus or taxi else (roof-d)*.45
+    box(0,middle,shift,w-.125,top-1.07,roof,glass,.11)
+    box(0,top,shift,w-.08,.142,roof,c,.068)
+    for s in [-1,1]:
+        box(0,.32,s*(length-.041),w-.28,.116,.091,black,.03)
+        box(0,.51,s*(length+.009),.43,.208,.05,silver,.015)
+        box(0,.51,s*(length+.041),.397,.183,.045,0x16402C if taxi or bus else white)
+        for k in [-1,1]:
+            box(k*w*.438,.763,(length+.015)*s,.083,.156,.051,0xD98719)
+        if not bus:
+            box(0,1.197,s*.66*d/2+shift,w*.48,.04,.023,black)
+            box(0,.99,s*(length-.13),.77,.042,.26,silver)
+        for y in [.66,.729,.798,.867]:
+            box(0,y,length+.014,w*.409,.046,.038,0x172129)
+    box(0,.92,length+.028,.19,.084,.042,silver,.019)
     if bus:
-        box(0, 3.088, 0, 1.8, 0.24, 4.3, white, 0.079)
+        box(0,top+.178,0,1.8,.24,4.3,white,.079)
+        for j in range(10):
+            box(0,top+.31,j*.32-1.52,1.27,.02,.083,silver)
+        for j in range(4):
+            box(-.33,.98+j*.076,-length-.035,.93,.035,.021,black)
+        for j in [-1,1]:
+            box(j*.55,1.42,length-.022,.95,.034,.046,black)
+            box(j*1.04,top-.49,length-.049,.09,.12,.094,white)
         for s in [-1, 1]:
-            box(s * (w / 2 - 0.041), 2.65, 0, 0.067, 0.43, roof, c)
+            box(s*(w/2-.041),top-.26,0,.067,.43,roof,c)
             for j in range(9):
                 box(
                     s * (w / 2 - 0.05),
-                    1.96,
-                    -4.82 + j * 1.22,
+                    middle,
+                    (j-4)*roof*.116,
                     0.064,
-                    1.88,
+                    top-1,
                     0.076,
                     black,
                 )
-            box(s * w / 2, 1, 0, 0.037, 0.25, d - 0.2, 0x379477)
-            box(s * w / 2, 0.81, 0, 0.038, 0.064, d - 0.2, 0xE2A93C)
-            for z in (4.31, -0.78):
+            if coach:
+                for j in range(4):
+                    box(s*w/2,1.26,j*2.12-3.55,.04,.96,2.09,0x275092)
+                    box(s*w/2,.69,j*2.12-3.55,.045,.13,2.09,0x4187CB)
+                box(s*w/2,top-.39,0,.042,.19,roof,0x30578C)
+                box(s*w/2,1.77,0,.04,.067,roof,0x52A2D6)
+            elif kind=="LowFloor":
+                for z,width,paint_color in [(-3.78,2.75,0x689FCA),(-1.88,1.01,0x87C7E3),(.1,2.89,0x70B14E)]:
+                    box(s*w/2,.86,z,.039,.88,width,paint_color)
+                box(s*w/2,2.67,-3.78,.039,.38,2.75,0x689FCA)
+                box(s*w/2,2.67,.1,.039,.38,2.89,0x70B14E)
+            else:
+                box(s*w/2,1,0,.037,.25,d-.2,0x379477)
+                box(s*w/2,.81,0,.038,.064,d-.2,0xE2A93C)
+            for z in ([length-.98] if coach else [4.31,-.78]) if s>0 else []:
                 box(s * (w / 2 + 0.034), 1.4, z, 0.05, 2.12, 1.09, black)
                 for u in [-0.25, 0.25]:
                     box(s * (w / 2 + 0.064), 1.58, z + u, 0.02, 1.44, 0.429, 0x4D6877)
-        box(0, 2.69, length - 0.028, 2.14, 0.396, 0.127, black)
+        box(0,top-.22,length-.028,2.14,.396,.127,black)
+        if not coach:
+            box(w/2+.04,.79,-d*.31,.05,.59,1.18,c,.045)
+        box(w/2+.02,1.84,.81,.063,.4,1.53,black)
+        for i in range(8):
+            box(-w/2+.039,1.44,-3.97+i*1.07,.055,.49,.59,0x314354)
     else:
-        box(0, 1.69, 0, 0.416, 0.174, 0.24, 0xFFBB51, 0.045)
+        if taxi:box(0,1.69,0,.416,.174,.24,0xFFBB51,.045)
+        if kind in ("Minivan","Wagon"):
+            for s in [-1,1]:box(s*w*.367,top+.1,shift,.062,.07,roof*.86,silver,.021)
+        box(0,top-.15,shift-roof/2,1.39,.045,.071,red)
+        for s in [-1,1]:box(s*w*.32,.454,length,.21,.069,.055,white)
         for s in [-1, 1]:
-            for z in [-1.26, 0, 1.26]:
-                box(s * 0.83, 1.25, z, 0.067, 0.58, 0.087, c)
-            box(s * 0.905, 0.93, 0, 0.015, 0.07, d - 0.24, 0xF5BF49)
-            for z in [-0.94, 0.27]:
-                box(s * 0.91, 1.06, z, 0.038, 0.04, 0.165, silver)
+            for z in [-.45,-.08,.12,.44]:
+                box(s*(w/2-.058),middle,shift+z*roof,.067,top-1.06,.078,c)
+            if taxi:box(s*.905,.93,0,.015,.07,d-.24,0xF5BF49)
+            for z in [-.39,.04]:
+                box(s*(w/2+.009),1.06,z*roof+shift,.038,.04,.165,silver)
+                box(s*(w/2+.005),.86,z*roof+shift-.1,.014,.53,.018,black)
     for s in [-1, 1]:
         box(
             s * (w / 2 + 0.047),
@@ -164,7 +215,7 @@ for bus in (False, True):
             cylinder(s * (w * 0.475 + 0.1), r, z, r * 0.59, 0.03, silver, True)
             cylinder(s * (w * 0.475 + 0.125), r, z, r * 0.31, 0.033, 0x4F555B, True)
         box(0, 0.55, s * length, 0.36, 0.173, 0.04, 0x194633)
-    finish("Bus" if bus else "Taxi")
+    finish(kind)
 bm.free()
 bpy.ops.export_scene.gltf(
     filepath=str(Path("public/fixtures.glb").absolute()),

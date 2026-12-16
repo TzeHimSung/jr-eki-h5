@@ -1,0 +1,67 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { Box3, Scene, Vector3, Raycaster } from 'three'
+import { west } from '../src/stations/osaka/westLayout.ts'
+const ctx = new Proxy({}, { get: () => () => ctx })
+globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+const { westDistrict } = await import('../src/stations/osaka/west.ts')
+const scene = new Scene()
+const update = westDistrict(scene)
+scene.updateMatrixWorld(true)
+const ray = (x, y, z, u, v, len, obj = scene) =>
+  new Raycaster(new Vector3(x, y, z), new Vector3(u, 0, v).normalize(), 0, len).intersectObject(obj)
+
+test('JP Tower reaches 188 m without sealing the station entrance or the original 18 m postal facade', () => {
+  const tower = scene.getObjectByName('JP Tower Osaka')
+  assert.ok(tower)
+  assert.ok(Math.abs(new Box3().setFromObject(tower).max.y - 188) < 0.6)
+  const old = scene.getObjectByName('Central Post Office')
+  const box = new Box3().setFromObject(old)
+  assert.ok(Math.abs(box.max.y - 18) < 0.5)
+  for (const y of [1.52, 7.61, 13.58]) {
+    if (y < 5) assert.equal(ray(-216, y, 47, 0, 1, 32).length, 0, 'entrance')
+    assert.ok(ray(-216, y, 72, 0, 1, 14, old).length, 'missing brick and steel at ' + y)
+  }
+  assert.ok(ray(-219, 1, 68, -1, 0, 10).length, 'information counter')
+})
+test('KITTE escalator headroom and open west retail entrance', () => {
+  for (const r of west.ramps.filter((a) => a.from.x < -165 && a.from.x > -260 && a.from.z < 120)) {
+    for (const d of [-0.65, 0, 0.65]) {
+      const p = new Vector3(r.from.x + r.dz * r.w * d, r.from.y + 1.55, r.from.z - r.dx * r.w * d)
+      const dir = new Vector3(r.to.x - r.from.x, r.to.y - r.from.y, r.to.z - r.from.z)
+      const len = dir.length()
+      const hit = new Raycaster(p, dir.normalize(), 0, len).intersectObject(scene)[0]
+      assert.ok(!hit, JSON.stringify([r.from, r.to, hit?.point]))
+    }
+  }
+  assert.equal(ray(-282, 1.56, 45, 0, 1, 8).length, 0, 'THE CORNER entrance')
+})
+test('Nishi-Umeda is not a generic skyline or the old cylindrical Marubiru', () => {
+  for (const name of ['HERBIS ENT', 'HERBIS OSAKA', 'Hilton Plaza', 'Marubiru worksite']) {
+    const m = scene.getObjectByName(name)
+    assert.ok(m, name)
+    const size = new Box3().setFromObject(m).getSize(new Vector3())
+    assert.ok(size.x > 8 && size.y > 2, name)
+    if (name.includes('Marubiru')) assert.ok(size.y < 55)
+  }
+  update(12, { x: 0, y: 6, z: -108 })
+  assert.ok(!scene.getObjectByName('Central Post Office').parent.visible)
+})
+test('The upper KITTE galleries meet glazed perimeter walls on every exposed side', () => {
+  for (const y of [6, 12])
+    for (const [x, z, dx, dz] of [
+      [-219, 111, 0, 1],
+      [-180.5, 82, 1, 0],
+      [-299, 108, -1, 0],
+      [-204, 103, 1, 0],
+    ]) {
+      for (const h of [0.45, 1.6, 4])
+        assert.ok(
+          ray(x, y + h, z, dx, dz, 2.25).some((v) => v.object.material.transparent),
+          [x, y, z, h].join(),
+        )
+    }
+})
+test('INOGATE windows are outside the 2F public promenade', () => {
+  assert.equal(ray(-216, 7.55, -75, 0, 1, 7).length, 0)
+})

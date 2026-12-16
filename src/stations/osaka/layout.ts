@@ -1,4 +1,10 @@
 import {
+  footprint,
+  localPoint,
+  orientedRect,
+  rampPoint,
+  railOffsets,
+  newelHalfWidth,
   type Area,
   type Pos,
   type Rect,
@@ -7,40 +13,80 @@ import {
   type Point,
   type Spawn,
 } from '../../core/world.ts'
-import { tracks } from './rail.ts'
-import { northFixtures } from './northFixtures.ts'
+import { platforms, platformFixtures, platformAt } from './rail.ts'
+import { ino } from './inogateLayout.ts'
+import { barchica } from './barchicaLayout.ts'
+import { flagship } from './flagshipLayout.ts'
+import { foodPlan } from './depachikaLayout.ts'
+import { marketPlan } from './hankyuMarketLayout.ts'
+import { east } from './eastLayout.ts'
+import { west } from './westLayout.ts'
+import { southExpress, sunDecks } from './sunLayout.ts'
+import { south } from './southGateLayout.ts'
+import { hanshin } from './hanshinLayout.ts'
+import { linksPlan } from './linksLayout.ts'
+import { ggo } from './ggoLayout.ts'
+import { greenPlace } from './greenPlaceLayout.ts'
+import { green } from './greenLayout.ts'
+import { plaza } from './plazaLayout.ts'
+import { grand } from './grandLayout.ts'
+import { stationLeases, type DirectoryKey } from './stationLeases.ts'
+import { southB1 } from './sanbangaiLayout.ts'
+import { transfers } from './transferLayout.ts'
+import { underground } from './undergroundLayout.ts'
+import { interiors } from './interiorLayout.ts'
+import { lanesPlan } from './shoppingLanes.ts'
+import { cinemaPlan } from './cinemaLayout.ts'
+import { northDining } from './northDiningLayout.ts'
+import { northRoof } from './northRoofLayout.ts'
+import { greenTransit } from './greenTransitLayout.ts'
+import { forecourt } from './forecourtLayout.ts'
+import { northFixtures, parkBenches } from './northFixtures.ts'
+import { landmarkAreas, landmarkFixtures } from './landmarkLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const levels = [-12, -6, 0, 3, 6, 12, 18]
-export const floorNames = ['B2', 'B1', '1F', 'M2', '2F', '3F', '5F']
-export const start: Spawn = { x: 0, y: 6, z: -95, yaw: Math.PI }
+export const lifts = [southExpress]
+export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
+export const floorNames = [
+  'B2',
+  'B1',
+  '1F',
+  'M2',
+  '2F',
+  '3F',
+  '4F',
+  '5F',
+  '7F',
+  '10F',
+  '11F',
+  '14F',
+  '15F',
+  '16F',
+  '17F',
+]
+export const start: Spawn = { x: 4.7, y: 6, z: -108, yaw: Math.atan2(-10.4, -34) }
 export const tokiPlaza: Spawn = { x: 0, y: 18, z: 17, yaw: 0.035 }
 export const areas: Area[] = []
-export const obstacles: Rect[] = []
-export const fixtures: Rect[] = [...northFixtures]
+export const obstacles: (Rect & { directory: DirectoryKey })[] = []
+export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures]
 export const ramps: Ramp[] = []
 export const lanes: Lane[] = []
-export const gates: {
-  x: number
-  y: number
-  z: number
+// Surface coordinates relative to each ticket line. Alternate lanes have
+// their own IC gates, not a single trigger across the whole concourse.
+export const gates: (Pos & {
   name: string
   en: string
   sign: number
   min: number
   max: number
-  south: boolean
-}[] = []
-export const platformCenters = tracks
-  .filter((t) => t.number % 2 === 1)
-  .map((t) => ({
-    y: t.y,
-    axis: t.axis,
-    x: t.axis === 'x' ? t.x : t.x - 6,
-    z: t.axis === 'x' ? t.z - 6 : t.z,
-    length: t.halfLength,
-    number: t.number,
-  }))
+  yaw: number
+})[] = []
+export const fareWalls: Rect[] = []
+function fareWall(x0: number, z0: number, x1: number, z1: number) {
+  const wall = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
+  fixtures.push(wall)
+  fareWalls.push(wall)
+}
 function area(y: number, x0: number, z0: number, x1: number, z1: number, style = 'deck', paid = false) {
   areas.push({ x0, z0, x1, z1, y, style, paid })
 }
@@ -68,13 +114,23 @@ function path(y: number, points: Point[], width: number, style = 'sidewalk') {
     })
   }
 }
-function shop(y: number, x0: number, z0: number, x1: number, z1: number) {
-  obstacles.push({ y, x0, z0, x1, z1 })
+function shop(directory: DirectoryKey, x0: number, z0: number, x1: number, z1: number) {
+  obstacles.push({ directory, y: stationLeases[directory].y, x0, z0, x1, z1 })
 }
 function fixture(y: number, x: number, z: number, w: number, d: number) {
   fixtures.push({ y, x0: x - w / 2, x1: x + w / 2, z0: z - d / 2, z1: z + d / 2 })
 }
-function ramp(y: number, x: number, z: number, X: number, Z: number, w = 4, h = 6, moving = w >= 3) {
+function ramp(
+  y: number,
+  x: number,
+  z: number,
+  X: number,
+  Z: number,
+  w = 4,
+  h = 6,
+  moving = w >= 3,
+  platform?: number,
+) {
   const length = Math.hypot(X - x, Z - z)
   ramps.push({
     from: { x, y, z },
@@ -84,9 +140,9 @@ function ramp(y: number, x: number, z: number, X: number, Z: number, w = 4, h = 
     dx: (X - x) / length,
     dz: (Z - z) / length,
     moving,
+    platform,
   })
 }
-// The solid line between concourses is broken only by the lanes between readers.
 function gate(
   y: number,
   x: number,
@@ -94,255 +150,273 @@ function gate(
   name: string,
   en: string,
   sign: number,
-  min = -46,
-  max = 46,
-  south = false,
+  min: number,
+  max: number,
+  yaw = 0,
 ) {
-  gates.push({ x, y, z, name, en, sign, min, max, south })
-  const position = south ? 0 : z
+  gates.push({ x, y, z, name, en, sign, min, max, yaw })
   function part(mid: number, w: number, d: number) {
-    if (south) fixture(y, x - mid, z, d, w)
-    else fixture(y, x, mid, w, d)
+    const [X, Z] = localPoint(x, z, yaw, 0, mid)
+    fixtures.push(orientedRect(y, X, Z, w, d, yaw))
   }
-  for (let i = -4; i <= 4; i++) part(position + i * 1.62, 1.64, 0.32)
+  for (let i = -4; i <= 4; i++) part(i * 1.62, 1.64, 0.32)
   for (const [a, b] of [
-    [min, position - 6.48],
-    [position + 6.48, max],
+    [min, -6.48],
+    [6.48, max],
   ])
     part((a + b) / 2, 0.4, b - a)
+  const [X, Z] = localPoint(x, z, yaw, 0.442 * sign, 9.33)
+  fixtures.push({ ...orientedRect(y, X, Z, 0.519, 4.12, yaw), height: 2.17 })
 }
 area(18, -18.5, -41.5, 18.5, 41.5, 'plaza')
-area(12, -12, -66, 6, 62, 'bridge')
-area(12, 6, -46, 34, 46, 'bridge', true)
-gate(12, 6, 1, '連絡橋口', 'Bridge Gate', -1)
+area(12, -12, -59, 6, 62, 'bridge')
+area(12, -26, -70, 16, -59, 'bridge')
+area(12, 6, -59, 34, 46, 'bridge', true)
+gate(12, 6, 1, '連絡橋口', 'Bridge Gate', -1, -60, 45)
+fixture(12, 11, -59, 10, 0.24)
 ramp(12, 0, -54, 0, -42)
 area(18, -4, -42, 4, -41.5, 'plaza')
 ramp(12, -6, 54, -6, 42, 3.4)
 area(18, -9.4, 41.5, -2.6, 42, 'plaza')
-ramp(6, 0, -78, 0, -66)
+for (const x of [-18.55, 11.05]) ramp(6, x, -82.4, x, -70, 1.96, 6, true)
+ramp(6, -22.75, -82.4, -22.75, -70, 2)
+for (const y of [0, 6]) fixture(y, 15.85, -76.5, 3.9, 9.5)
 ramp(6, 0, 74, 0, 62)
 export const clocks = [
-  { x: 4, z: -21, gold: true },
-  { x: -4, z: 21, gold: false },
+  { x: 0, z: -24, gold: true },
+  { x: 0, z: 24, gold: false },
 ]
 for (const c of clocks) fixture(18, c.x, c.z, 3.5, 3.5)
-for (const x of [-16.4, 16.4]) for (const z of [-30, -8, 7, 30]) fixture(18, x, z, 2, 4)
-fixture(18, 13.7, 17, 6, 10)
+for (const x of [-16.4, 16.4]) for (const z of [-34, -8, 7, 30]) fixture(18, x, z, 2, 4)
+fixture(18, 13.7, -24, 6, 10)
+for (const x of [-10.4, 10.4])
+  for (let z = -33; z <= 33; z += 6) if (x < 0 || (z !== -27 && z !== -21)) fixture(18, x, z, 0.52, 0.52)
+for (const x of [-13.5, -4.5, 4.5, 13.5]) fixture(18, x, 37.5, 1.35, 1.35)
 lanes.push(
   [18, -9, -37, -9, 36, 10],
-  [18, 1, 36, 1, -37, 12],
+  [18, 4, 36, 4, -37, 12],
   [18, 8, -36, 8, 36, 8],
   [12, -6, -47, -6, 48, 20],
 )
 
 // North Gate / South Gate and the elevated public galleries.
-area(6, -120, -104, 122, -78, 'mall')
-area(6, -120, -78, -5, -52, 'mall')
-area(6, 5, -78, 122, -52, 'mall')
-area(6, -65, 74, 52, 104, 'mall')
-area(6, -65, 60, -5, 74, 'mall')
-area(6, 5, 60, 52, 74, 'mall')
-ramp(0, -13, -64, -13, -76)
+area(6, -120, -104, 122, -82.4, 'mall')
+area(6, -120, -82.4, -16.25, -60, 'mall')
+area(6, 8.75, -82.4, 122, -60, 'mall')
+for (const x of [-14.15, 6.65]) ramp(0, x, -71.6, x, -82.4, 1.88, 6, true)
+area(6, -16.25, -82.4, 8.75, -82.15, 'mall')
+fixture(6, -3.75, -82.44, 16.7, 0.15)
 ramp(0, 14, 62, 14, 74)
-shop(6, -119, -103, -38, -97)
-shop(6, -119, -62, -23, -52)
-shop(6, 19, -62, 121, -52)
-shop(6, 24, -104, 58, -98)
-shop(6, 86, -104, 121, -98)
-shop(6, -65, 97, 52, 104)
-area(6, -10, -144, 10, -104)
-area(6, -23, -273, 46, -144, 'mall')
-area(6, -6, -296, 12, -273)
-area(6, -19, -366, 67, -296, 'mall')
-area(6, 36, -424, 97, -366, 'mall')
-path(
-  6,
-  [
-    [14, -315],
-    [51, -391],
-    [91, -472],
-  ],
-  32,
-  'gallery',
-)
-shop(6, -23, -273, -14, -152)
-shop(6, 34, -273, 46, -152)
-shop(6, -19, -366, -10, -296)
-shop(6, 53, -366, 67, -296)
-area(6, 62, -139, 80, -104)
-area(6, 55, -139, 62, -128)
-area(6, 59, -200, 197, -139, 'mall')
-shop(6, 59, -200, 197, -190)
-shop(6, 188, -190, 197, -139)
-area(6, 122, -88, 279, -78)
-area(6, 279, -159, 338, -48, 'mall')
-shop(6, 279, -159, 338, -150)
-shop(6, 329, -150, 338, -48)
-area(6, -198, -87, -120, -74)
-area(6, -235, -98, -198, -58, 'mall')
-shop(6, -235, -98, -225, -58)
-ramp(0, 298, -36, 298, -48)
-ramp(0, -147, -62, -147, -74)
-ramp(0, -27, -116, -27, -104)
+shop('northWestCosmetics', -119, -103, -38, -97)
+shop('northWest', -119, -68, -26, -60)
+shop('northEast', 21, -68, 98, -60)
+shop('northEastDoor', 24, -104, 58, -98)
+shop('carillon', 86, -104, 121, -98)
+ramp(0, -137.8, -71.2, -137.9, -83, 2.46)
 fixture(6, 102, -89, 3, 3)
-lanes.push(
-  [6, -103, -88, 278, -88, 44],
-  [6, -3, -255, -3, -89, 28],
-  [6, 70, -178, 70, -79, 12],
-  [6, 3, -359, 3, -257, 10],
-  [6, -53, 87, 45, 87, 12],
-  [6, -218, -80, -80, -80, 12],
-  [6, 311, -146, 311, -55, 10],
-)
+lanes.push([6, -103, -88, 116, -88, 32], [6, -53, 87, 45, 87, 12], [6, -132, -81, -80, -81, 8])
 
 // Continuous public hall around three separate paid concourses.
 lanes.push(
-  [6, -17, -83, 17, -83, 9],
+  [6, -17, -85, 17, -85, 9],
   [6, -23, -91, 16, -91, 7],
-  [6, 6, -217, 6, -114, 13],
-  [6, 16, -250, 16, -156, 11],
-  [6, -10, -234, -10, -164, 10],
   [12, 10, -40, 10, 42, 13],
   [12, 27, -36, 27, 38, 9],
 )
-area(0, -160, -64, 103, -46, 'hall')
-area(0, -160, 46, 103, 62, 'hall')
-area(0, -160, -46, -116, 46, 'hall')
-area(0, -116, -46, -80, 46, 'paid', true)
-area(0, -80, -46, -59, 46, 'hall')
-area(0, -59, -46, -24, 46, 'paid', true)
-area(0, -24, -46, 10, 46, 'hall')
-area(0, 10, -46, 62, 46, 'paid', true)
-area(0, 62, -46, 103, 46, 'hall')
-gate(0, 10, 1, '中央口', 'Central Gate', -1)
-gate(0, 62, -9, '御堂筋口', 'Midosuji Gate', 1)
-gate(0, -59, 17, '桜橋口', 'Sakurabashi Gate', -1)
-gate(0, -116, -5, '西口', 'West Gate', -1)
-gate(0, -24, 0, 'エキマルシェ大阪口', 'Eki Marche Osaka Gate', 1)
-gate(0, 36, 46, '南口', 'South Gate', 1, -26, 26, true)
-for (const [x0, x1] of [
-  [-116, -80],
-  [-59, -24],
-  [10, 62],
-]) {
-  for (const z of [-46, 46]) {
-    if (x0 === 10 && z === 46) continue
-    if (x0 === -116 && z === -46) {
-      fixture(0, -112, -46, 8, 0.33)
-      fixture(0, -90, -46, 20, 0.33)
-    } else fixture(0, (x0 + x1) / 2, z, x1 - x0, 0.33)
-  }
+// JR Osaka 1F. Central and Eki Marche are opposing gates on the west
+// side of the central passage. South opens off the Midosuji paid area.
+const paidHalls = [
+  [-201, -172, 40.8],
+  [-122, -82, 37],
+  [-48, -17, 46],
+  [53, 108, 46],
+]
+area(0, -181.27, -76, 148, -60, 'hall')
+area(0, -232, -76, -181.27, -60, 'gallery')
+area(0, -21, -85, 13.8, -76, 'square')
+area(0, -232, 46, -180, 50.7, 'hall')
+area(0, -180, 46, 148, 62, 'hall')
+let left = -232
+for (const [x0, x1, end] of paidHalls) {
+  area(0, left, -60, x0, 46, 'hall')
+  area(0, x0, -60, x1, end, 'paid', true)
+  if (end < 46) area(0, x0, end, x1, 46, 'hall')
+  if (x0 === -201) {
+    fareWall(x0, -60, -187, -60)
+    fareWall(-179, -60, x1, -60)
+    fareWall(x1, -60, x1, end)
+  } else fareWall(x0, -60, x1, -60)
+  if (x0 === -122 || x0 === 53) fareWall(x0, -60, x0, end)
+  if (x0 === -122) fareWall(x1, -60, x1, end)
+  if (x0 === -201 || x0 === -48) fareWall(x0, end, x1, end)
+  left = x1
 }
-fixture(0, -80, 0, 0.33, 92)
-for (const [x, z] of [
-  [-37.6, -77],
-  [-31.4, -77],
-  [-25.2, -77],
-  [-14, -320],
-])
-  fixture(0, x, z, 0.72, 0.72)
-shop(0, -23, -45, -14, -11)
-shop(0, -23, 8, -14, 44)
-shop(0, 92, -44, 103, -20)
-shop(0, 92, 8, 103, 28)
-shop(0, -159, 7, -144, 43)
+area(0, left, -60, 148, 46, 'hall')
+gate(0, -17, 1, '中央口', 'Central Gate', 1, -61, 45)
+gate(0, 108, -9, '御堂筋口', 'Midosuji Gate', 1, -51, 55)
+gate(0, -102, 37, '桜橋口', 'Sakurabashi Gate', 1, -20, 20, -Math.PI / 2)
+gate(0, -201, -5, '西口', 'West Gate', -1, -55, 45.8)
+gate(0, -48, 4, 'エキマルシェ大阪口', 'Eki Marche Osaka Gate', -1, -64, 42)
+gate(0, 79, 46, '南口', 'South Gate', 1, -29, 26, -Math.PI / 2)
+export const viaductPiers = [
+  [-391, -25, 22],
+  [-365, -28, 23],
+  [-340, -31, 25],
+  [-311, -37, 26],
+  [-280, -39, 27],
+  [-253, -39, 29],
+  [152, -32, 24],
+  [184, -28, 18],
+  [220, -24, 19],
+  [273, -15, 12],
+  [327, -14, 14],
+  [358, -12, 16],
+  [403, -12, 17],
+]
+for (const [x, n, s] of viaductPiers) for (const z of [n, s]) fixture(0, x, z, 1.44, 1.76)
+shop('ekiNorth', -79, -48, -63, -7)
+shop('ekiMarket', -79, 12, -60, 23.5)
+shop('stationService', 10, -43, 46, -13)
+shop('entreMarche', 10, 9, 46, 34)
+shop('sakura', -141, 7, -135, 32)
+shop('eastCourt', 129, -43, 146, -19)
+shop('midosuji', 129, 7, 146, 27)
 for (const z of [-38, -25, -12, 14, 27, 40])
-  for (const x of [-10, 5, 69, 88, -71, -125]) fixture(0, x, z, 1, 1)
+  for (const x of [-10, 5, 115, 126, -54, -129]) fixture(0, x, z, 1, 1)
 lanes.push(
-  [0, 1, -62, 1, 61, 24],
+  [0, 1, -66, 1, 61, 24],
   [0, -6, -60, -6, 60, 16],
-  [0, 77, -60, 77, 58, 18],
-  [0, -66, -60, -66, 61, 14],
-  [0, -130, -60, -130, 60, 14],
-  [0, -136, 53, 96, 53, 20],
-  [0, -112, -55, 92, -55, 18],
+  [0, 120, -60, 120, 58, 18],
+  [0, -55, -57, -55, 61, 14],
+  [0, -132, -58, -132, 60, 14],
+  [0, -210, -67, -210, 58, 12],
+  [0, -212, 53, 130, 53, 30],
+  [0, -142, -65, 130, -65, 20],
 )
-area(0, -58, 62, 39, 110, 'mall')
-shop(0, -57, 101, 39, 110)
-area(0, -214, 54, -160, 120, 'mall')
-shop(0, -214, 110, -160, 120)
-shop(0, -214, 54, -207, 110)
 area(0, -252, -119, -151, -54, 'square')
-area(0, -265, -347, -77, -119, 'park')
-area(0, -151, -229, -21, -105, 'square')
+area(0, -263, -218, -76, -112, 'square')
+area(0, -76, -230, -21, -105, 'square')
+area(0, -170, -283, -78, -218, 'square')
 area(0, -41, -105, -20, -64, 'deck')
-area(0, -166, -119, -145, -62, 'deck')
+area(0, -166, -119, -144, -62, 'deck')
 ramp(-6, -84, -128, -84, -116)
-area(0, 103, -16, 278, -4, 'cross')
-area(0, 103, 32, 278, 44, 'cross')
+area(0, 191, -16, 278, -4, 'gallery')
+area(0, 191, 32, 278, 44, 'gallery')
+path(
+  0,
+  [
+    [138.9, 41.3],
+    [162.1, 39.2],
+    [190.9, 42.4],
+    [205, 40],
+  ],
+  8,
+  'cross',
+)
 area(0, 193, -51, 217, 53, 'hall')
-area(0, 278, -47, 314, 44, 'hall')
+area(0, 278, -25, 314, 37, 'hall')
 area(0, 217, -3, 278, 32, 'mall')
-shop(0, 219, 26, 276, 32)
-shop(0, 219, -3, 276, 3)
+shop('shinSouth', 219, 26, 276, 32)
+shop('shinNorth', 219, -3, 276, 3)
 lanes.push(
-  [0, -179, -327, -179, -135, 16],
-  [0, -50, -213, -50, -113, 10],
+  [0, -179, -327, -179, -251, 9],
+  [0, -50, -181, -50, -113, 8],
   [0, 297, -39, 297, 36, 14],
-  [0, 103, -10, 292, -10, 18],
-  [0, -201, 70, -166, 70, 6],
+  [0, 200, -10, 292, -10, 12],
   [0, 239, 15, 292, 15, 8],
 )
-for (const x of [-210, -176, -135, -100]) for (const z of [-172, -275]) fixture(0, x, z, 4, 0.8)
-for (const x of [-45, 22]) fixture(0, x, 88, 2, 2)
-fixture(0, -151, -164, 24, 6)
+for (const [x, z] of parkBenches) fixture(0, x, z, 4, 0.8)
 
 // Transfer corridors below Umeda. Keep the West Gate link separate from the Hankyu subway.
-area(-6, -16, 74, 10, 239, 'underground')
+area(-6, -16, 74, 10, 188, 'underground')
+area(-6, -16, 188, 10, 239, 'gallery')
 ramp(-6, -3, 74, -3, 62)
 area(-6, 10, 125, 185, 156, 'underground')
-area(-6, 167, 40, 203, 125, 'underground')
-area(-6, 170, -50, 202, 40, 'underground')
-area(-6, 202, -44, 295, -24, 'underground')
-area(-6, 203, 89, 322, 112, 'underground')
-area(-6, 141, 156, 165, 285, 'underground')
+area(-6, 140, 156, 165, 185, 'underground')
 area(-6, -32, 239, 31, 285, 'underground')
 area(-6, -115, 256, -32, 274, 'underground')
 area(-6, -115, 100, -91, 256, 'underground')
-area(-6, -215, 96, -91, 118, 'underground')
-area(-6, -91, 145, -16, 162, 'underground')
-ramp(-6, 186, 52, 186, 40)
-ramp(-6, -181, 101, -181, 89)
+area(-6, -189, 96, -91, 118, 'underground')
+area(-6, 124, 43, 167, 60, 'underground')
+area(-6, 124, 59.86, 132.49, 61.834, 'subway')
+ramp(-6, 128.4, 58.9, 128.4, 46.9, 2.25, 6, true)
 ramp(-6, 285, -25, 285, -13)
-shop(-6, 13, 126, 132, 132)
-shop(-6, 13, 150, 132, 156)
-shop(-6, -32, 240, -26, 254)
-shop(-6, 24, 241, 31, 283)
-for (const x of [-12, 12]) for (const z of [250, 274]) fixture(-6, x, z, 1, 1)
-lanes.push(
-  [-6, 0, 82, 0, 275, 25],
-  [-6, 3, 140, 180, 140, 22],
-  [-6, 188, -40, 188, 112, 22],
-  [-6, -108, 264, 5, 264, 12],
+shop('hanshinNorth', 13, 126, 38, 132)
+shop('hanshinNorth', 57, 126, 132, 132)
+shop('hanshinSouth', 13, 150, 132, 156)
+shop('crost', -106, 31, -18, 37)
+lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22], [-6, -108, 264, 5, 264, 12])
+// The Umekita concourse crosses the underground alignment obliquely.
+// Coordinate zero is the fare line. The route to 1–11 stays inside JR.
+export const umekita = { x: -184, z: -169, yaw: 0.54 }
+const { x: ux, z: uz, yaw: uy } = umekita
+function subHall(x0: number, z0: number, x1: number, z1: number, paid: boolean) {
+  const [x, z] = localPoint(ux, uz, uy, (x0 + x1) / 2, (z0 + z1) / 2)
+  areas.push({ ...orientedRect(-6, x, z, x1 - x0, z1 - z0, uy), style: paid ? 'paid' : 'underground', paid })
+}
+subHall(-68, -24, 0, 40, true)
+subHall(0, -24, 36, 40, false)
+gate(-6, ux, uz, 'うめきた地下口', 'Umekita Gate', 1, -24, 40, uy)
+area(-6, -155, -145, -51, -121, 'subway')
+path(
+  -6,
+  [
+    [-156, -140],
+    [-133, -134],
+    [-111, -134],
+  ],
+  12,
+  'subway',
 )
-area(-6, -97, -211, -51, -108, 'underground')
-area(-6, -172, -211, -97, -108, 'paid', true)
-gate(-6, -97, -155, 'うめきた地下口', 'Umekita Gate', 1, -211, -108)
-area(-12, -114, -148, -97, -43, 'paid', true)
-ramp(-12, -104, -67, -104, -43, 3.7, 12)
-ramp(-12, -104, -123, -104, -135)
-lanes.push([-6, -123, -200, -123, -113, 12], [-12, -103, -109, -103, -71, 6])
+ramp(-6, -173, -159, -158.2, -169.2, 2.82, 6, true)
+area(-12, -191, -122, -175, -56, 'paid', true)
+// Keep the upper lip clear of the w1320007646 crossing.
+ramp(-12, -183, -79.46, -183, -57.7, 3.66, 12)
+ramp(-12, -183, -122, -183, -134, 3.1)
+lanes.push([-6, -219, -158, -167, -189, 14], [-6, -142, -131, -87, -131, 9], [-12, -178, -118, -178, -78, 6])
 
-// Stair openings follow the platform centre lines. The central flights have an M2 landing.
-for (const { axis, x, z, y, length } of platformCenters) {
-  if (axis === 'x') {
-    area(y, -length, z - 4.4, length, z + 4.4, 'platform', true)
-    ramp(0, -93, z, -105, z, 1.36)
-    ramp(0, -38, z, -50, z, 1.36)
-    ramp(0, 15, z, 21, z, 1.36, 3)
-    area(3, 21, z - 1.55, 25, z + 1.55, 'paid', true)
-    ramp(3, 25, z, 31, z, 1.36, 3)
-    ramp(6, 46, z, 34, z, 1.36)
-    for (const x of [-130, -74, -14, 70, 120]) fixture(y, x, z, 4.6, 0.95)
-    for (const d of [-2.42, 2.42]) lanes.push([y, -132, z + d, 133, z + d, 16])
+// Both mezzanines are through passages, with a cross-passage near 3/4.
+// The Midosuji end has short mezzanines only for 1/2 and 11.
+area(3, -113, -58, -101, 45, 'paid', true)
+area(3, -43, -58, -29, 45, 'paid', true)
+area(3, -101, 24, -43, 30, 'paid', true)
+ramp(0, -107, 33, -107, 27, 1.86, 3)
+for (const z of [-27, -7, 11, 30]) ramp(0, -23, z, -29, z, 1.49, 3)
+lanes.push([3, -108, -54, -108, 38, 10], [3, -40, -54, -40, 41, 8], [3, -106, 27, -40, 27, 6])
+for (const p of platforms) {
+  const { number, y } = p
+  areas.push({ ...footprint(y, p.points), style: 'platform', paid: true })
+  function flight(floor: number, x: number, X: number, h = 6, w = 1.45) {
+    const z = platformAt(p, x).z,
+      Z = platformAt(p, X).z
+    ramp(floor, x, z, X, Z, w, h, false, number)
+  }
+  if (y === 6) {
+    flight(0, -186, -174)
+    flight(3, -101, -95, 3)
+    flight(3, -34, -28, 3)
+    flight(6, 46, 34, 6, 1.67)
+    if (number === 1 || number === 11) {
+      const z = platformAt(p, 70).z
+      area(3, 63.86, z - 3.26, 70.14, z + 3.26, 'paid', true)
+      flight(0, 76, 70, 3)
+      flight(3, 64, 58, 3)
+    } else flight(0, 76, 64, 6, 1.77)
   } else {
-    area(y, x - 4.4, z - length, x + 4.4, z + length, 'platform', true)
-    ramp(y, x, -126, x, -138, 1.5)
-    ramp(y, x, -188, x, -176, 1.5)
-    for (const Z of [-235, -157, -80]) fixture(y, x, Z, 0.95, 4.6)
-    for (const d of [-2.42, 2.42]) lanes.push([y, x + d, -264, x + d, -52, 14])
+    flight(y, -212, -222)
+    flight(y, -201, -191)
+  }
+  const a = Math.max(p.from + 13, y === 6 ? -162 : -264),
+    b = Math.min(p.to - 10, y === 6 ? 108 : -124)
+  for (const d of [-2.25, 2.25]) {
+    for (let x = a; x < b; x += 60) {
+      const A = platformAt(p, x, d),
+        B = platformAt(p, Math.min(x + 60, b), d)
+      lanes.push([y, A.x, A.z, B.x, B.z, Math.ceil((B.x - A.x) / 10)])
+    }
   }
 }
+for (const f of platformFixtures) fixtures.push(orientedRect(f.y, f.x, f.z, 4, 0.96, f.yaw))
 
 // Anchor the different local networks to their signed pedestrian approaches.
 path(
@@ -369,8 +443,7 @@ path(
 path(
   0,
   [
-    [20, 93],
-    [54, 132],
+    [112, 183],
     [174, 194],
     [245, 206],
     [308, 168],
@@ -383,8 +456,7 @@ path(
     [88, -50],
     [127, -94],
     [181, -121],
-    [272, -108],
-    [299, -42],
+    [196.2, -121.8],
   ],
   8,
 )
@@ -411,7 +483,9 @@ path(
   0,
   [
     [302, 38],
-    [300, 87],
+    [301, 45],
+    [295, 69],
+    [301, 156],
     [330, 161],
     [426, 195],
   ],
@@ -429,24 +503,12 @@ path(
 path(
   -6,
   [
-    [188, 98],
-    [252, 144],
-    [253, 202],
-    [214, 251],
-    [160, 263],
-    [17, 267],
+    [-64, 344],
+    [-87, 388],
+    [-65, 419],
+    [-74, 433],
   ],
-  12,
-  'subway',
-)
-path(
-  -6,
-  [
-    [-99, 262],
-    [-86, 322],
-    [-68, 431],
-  ],
-  12,
+  11,
   'subway',
 )
 path(
@@ -464,49 +526,6 @@ path(
 path(
   6,
   [
-    [46, 85],
-    [59, 85],
-    [59, 117],
-    [73, 118],
-  ],
-  7,
-  'footbridge',
-)
-path(
-  6,
-  [
-    [-59, 86],
-    [-70, 86],
-    [-70, 113],
-  ],
-  6,
-  'footbridge',
-)
-path(
-  6,
-  [
-    [70, -130],
-    [55, -143],
-    [55, -208],
-    [84, -215],
-    [145, -218],
-    [195, -197],
-  ],
-  6,
-  'footbridge',
-)
-path(
-  6,
-  [
-    [-177, -81],
-    [-177, -69],
-  ],
-  5,
-  'footbridge',
-)
-path(
-  6,
-  [
     [164, 318],
     [147, 355],
     [131, 418],
@@ -516,41 +535,268 @@ path(
 )
 
 // Free-standing utilities reserve their own collision and navigation space.
+areas.push(...landmarkAreas)
+for (const district of [
+  east,
+  forecourt,
+  greenTransit,
+  ino,
+  barchica,
+  west,
+  underground,
+  transfers,
+  southB1,
+  interiors,
+  lanesPlan,
+  grand,
+  green,
+  plaza,
+  greenPlace,
+  ggo,
+  linksPlan,
+  hanshin,
+  south,
+  flagship,
+  foodPlan,
+  marketPlan,
+  northRoof,
+  northDining,
+  cinemaPlan,
+  sunDecks,
+]) {
+  areas.push(...district.areas)
+  fixtures.push(...district.fixtures)
+  lanes.push(...district.lanes)
+  ramps.push(...district.ramps)
+}
+path(
+  0,
+  [
+    [-20, -293],
+    [-17, -299],
+  ],
+  5,
+)
+// The two levels of the park meet at the central and northern landings of
+// Hirameki-no-michi. Keep the ground walk distinct from the curved viaduct.
+path(
+  0,
+  [
+    [-179, -288],
+    [-177, -331],
+    [-175, -368],
+    [-200, -390],
+    [-224, -415],
+    [-251, -432],
+    [-233, -473],
+    [-225, -473],
+  ],
+  7.6,
+)
+path(
+  0,
+  [
+    [-212.2, -393.5],
+    [-209.9, -390.2],
+    [-203.9, -389.3],
+    [-199, -388],
+  ],
+  5.4,
+)
+path(
+  0,
+  [
+    [-250, -446],
+    [-244, -454],
+    [-239, -466],
+  ],
+  5.2,
+)
+path(
+  0,
+  [
+    [-179, -320],
+    [-147, -345],
+    [-114, -370],
+    [-106, -392],
+    [-114, -411],
+  ],
+  6,
+)
+path(
+  0,
+  [
+    [-164, -372],
+    [-155, -405],
+    [-173, -431],
+    [-209, -472],
+    [-232, -473],
+  ],
+  6,
+)
+path(
+  0,
+  [
+    [-106, -392],
+    [-77, -363],
+    [-36, -354],
+    [-22, -396],
+    [-36, -448],
+    [-81, -493],
+    [-155, -453],
+    [-189, -476],
+    [-224, -469],
+  ],
+  6,
+)
+path(
+  0,
+  [
+    [-78, -470],
+    [-38, -476],
+    [-11, -474],
+  ],
+  6,
+)
+path(
+  0,
+  [
+    [-179, -240],
+    [-151, -219],
+    [-160, -172],
+    [-118, -134],
+  ],
+  6,
+)
+path(
+  0,
+  [
+    [-153, -456],
+    [-133, -459],
+    [-80, -462],
+  ],
+  6,
+)
+path(
+  6,
+  [
+    [-228.3, -186.5],
+    [-225, -185],
+  ],
+  5,
+  'footbridge',
+)
+path(
+  6,
+  [
+    [-156, -319],
+    [-147, -319],
+    [-151, -340],
+  ],
+  5,
+  'footbridge',
+)
+path(
+  6,
+  [
+    [-155, -403],
+    [-162, -397],
+    [-160, -390],
+  ],
+  5,
+  'footbridge',
+)
+area(6, -163, -399, -154, -391, 'footbridge')
+path(
+  6,
+  [
+    [-81.4, -490],
+    [-72.3, -476.3],
+    [-56.5, -480.8],
+  ],
+  5,
+  'footbridge',
+)
+path(
+  6,
+  [
+    [-154.8, -400],
+    [-155, -398.9],
+    [-159, -400.1],
+  ],
+  4.1,
+  'footbridge',
+)
+ramp(0, -163, -323, -149, -319, 1.84)
+// Both routes turn on a landing. A single long ramp here would consume
+// the water's-edge level paths alongside the lower flights.
+ramp(0, -144.2, -389, -151.3, -391, 1.19, 3)
+path(
+  3,
+  [
+    [-151.3, -391],
+    [-152.8, -391.4],
+    [-153.2, -392.8],
+  ],
+  3.43,
+  'footbridge',
+)
+ramp(3, -153.2, -392.8, -155, -398.9, 1.12, 3)
+ramp(0, -88.2, -471.7, -81, -473.8, 1.04, 3)
+path(
+  3,
+  [
+    [-81, -473.8],
+    [-77.7, -474.7],
+  ],
+  3.41,
+  'footbridge',
+)
+ramp(3, -77.7, -474.7, -72.3, -476.3, 1.2, 3)
+ramp(0, -225, -173, -225, -185, 2.6)
+// Include each newel on its own landing. The visible rails project
+// beyond the slope, where a route can otherwise cut sideways through them.
+for (const r of ramps) {
+  for (const t of railOffsets(r)) {
+    for (const end of [false, true]) {
+      const extension = r.moving ? 0.27 : 0.105
+      const d = end ? r.length + extension : -extension
+      const { x, z } = rampPoint(r, d, r.w * t)
+      fixtures.push(
+        orientedRect(
+          end ? r.to.y : r.from.y,
+          x,
+          z,
+          r.moving ? 2 * newelHalfWidth : 0.096,
+          r.moving ? 0.62 : 0.29,
+          Math.atan2(r.dx, r.dz),
+        ),
+      )
+    }
+  }
+}
 export const equipment: { x: number; y: number; z: number; sign: number; locker: boolean }[] = []
 export const islands: Pos[] = []
 for (const [y, x, z] of [
-  [6, 10, -184],
-  [6, 10, -229],
-  [6, 10, -259],
-  [6, 33, -333],
-  [6, -6, -329],
-  [6, 106, -157],
-  [6, 161, -170],
-  [0, -195, 79],
-  [0, -172, 79],
   [0, 227, 7],
   [0, 258, 22],
-  [0, -33, 84],
 ]) {
   fixture(y, x, z, 3, 6)
   islands.push({ x, y, z })
 }
 for (const [x, y, z, sign] of [
-  [-13.2, 0, -20, 1],
+  [-16.2, 0, -22, 1],
   [9.25, 0, -24, -1],
   [9.25, 0, 25, -1],
-  [-122, 0, -23, -1],
-  [63, 0, 20, 1],
+  [-123, 0, -23, -1],
+  [109, 0, 20, 1],
   [-58, 6, -96, 1],
   [28, 6, -97, -1],
-  [-23, 6, -73, 1],
-  [-12.6, 6, -182, 1],
-  [31, 6, -201, -1],
-  [-96, -6, -183, 1],
+  [-29, 6, -73, 1],
+  [-96, -6, -141, 1],
   [-96, -6, -134, 1],
-  [-113, -12, -95, 1],
+  [-190.2, -12, -95, 1],
   [9, -6, 104, -1],
-  [199, -6, 72, -1],
   [216, 0, -20, -1],
 ]) {
   for (const locker of [false, true]) {
@@ -559,9 +805,8 @@ for (const [x, y, z, sign] of [
     fixture(y, x, Z, 0.94, locker ? 2.54 : 1.1)
   }
 }
-for (const { x, y, z, axis } of platformCenters) {
-  const X = axis === 'x' ? x + 56 : x,
-    Z = axis === 'x' ? z : z + 52
-  equipment.push({ x: X, y, z: Z, sign: 1, locker: false })
-  fixture(y, X, Z, 0.94, 1.1)
+for (const p of platforms) {
+  const { x, y, z } = platformAt(p, p.y === 6 ? 10 : -163)
+  equipment.push({ x, y, z, sign: 1, locker: false })
+  fixture(y, x, z, 0.94, 1.1)
 }

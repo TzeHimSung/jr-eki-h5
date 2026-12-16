@@ -3,9 +3,11 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
-import { Batch, dark, shadow, solid, V, rand } from './art.ts'
-import { rampPoint, type Pos, type WalkMap } from './world.ts'
+import { AnimatedGroup, Batch, dark, shadow, solid, V, rand } from './art.ts'
+import { type Pos, type WalkMap } from './world.ts'
+import { pedestrians } from './pedestrians.ts'
 
+const sole = new T.PlaneGeometry(1.26, 1.75)
 const pack = new RoundedBoxGeometry(1, 1, 1, 3, 0.13)
 function backpack(parent: T.Object3D) {
   const b = new Batch(parent)
@@ -53,22 +55,138 @@ function luggage(root: T.Group, kind: number) {
   }
   b.finish()
 }
+function carry(root: T.Group, body: T.Group, bones: T.Bone[], gear: number) {
+  const grip = new T.Group(),
+    item = new T.Group()
+  grip.name = 'Hand grip'
+  root.add(grip)
+  grip.add(item)
+  luggage(item, gear)
+  if (gear === 1) item.position.set(-0.36, -0.88, 0.1)
+  if (gear === 2) item.position.set(-0.36, -0.9, 0)
+  if (gear === 3) item.position.set(-0.104, -1.13, -0.311)
+  // Palm centre in the fitted forearm's rest frame. Compose the local
+  // chain so bags stay upright even as the elbow and shoulders swing.
+  const chain = [bones[6], bones[5], bones[1], bones[0]]
+  return () => {
+    const hand = grip.position.set(1.53, -1.71, 2.35)
+    for (const b of chain) hand.applyQuaternion(b.quaternion).add(b.position)
+    hand.multiply(body.scale).add(body.position)
+    if (gear === 1) grip.scale.y = hand.y / 0.88
+  }
+}
+const scarf = new T.TorusGeometry(0.73, 0.185, 6, 16)
+const frames = new T.TorusGeometry(0.232, 0.021, 4, 14)
+const hat = new T.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.56)
+const band = new T.CylinderGeometry(0.5, 0.5, 1, 18)
+const wool = [0x834033, 0x262b34, 0x3d594a, 0xf1e3cc, 0xa76d39, 0x4c576f]
+function accessories(head: T.Bone, chest: T.Bone, style: number) {
+  const color = wool[style % wool.length],
+    b = new Batch(head)
+  if (style % 7 === 0) {
+    b.block(0, 1.856, 0.28, 1.982, 1.805, 2.373, color, solid, 0, 0.153, 0, hat)
+    b.block(0, 1.94, 0.28, 2.05, 0.364, 2.41, color, solid, 0, 0.153, 0, band)
+    b.block(0, 2.01, 0.295, 2.09, 0.05, 2.433, 0xbbab91, solid, 0, 0.153, 0, band)
+  } else if (style % 4 === 1) {
+    for (const side of [-1, 1]) {
+      b.block(side * 0.312, 1.262, 1.18, 1.12, 0.82, 1, 0x302924, solid, -side * 0.17, 0, 0, frames)
+      b.pipe(side * 0.56, 1.295, 1.14, side * 0.82, 1.283, 0.35, 0.047, 0x322e2b)
+    }
+    b.pipe(-0.076, 1.28, 1.206, 0.076, 1.28, 1.206, 0.04, 0x34272a)
+  }
+  b.finish()
+  if (style % 3 !== 1) {
+    const neck = new Batch(chest)
+    for (let j = 0; j < 2; j++)
+      neck.block(
+        0,
+        3.14 + j * 0.219,
+        0.196,
+        1.52,
+        1.36,
+        1.16,
+        color,
+        solid,
+        0,
+        Math.PI / 2 + 0.11,
+        j * 0.19,
+        scarf,
+      )
+    neck.block(0.335, 2.58, 1.137, 0.419, 1.18, 0.186, color, solid, 0, -0.221, 0.145, pack)
+    for (let k = 0; k < 3; k++) neck.block(0.419, 2.056 + k * 0.077, 1.352, 0.38, 0.028, 0.035, 0xe4be91)
+    neck.finish()
+  }
+}
+const apron = new T.LatheGeometry(
+  [
+    [-2.41, 1.73],
+    [-1.5, 1.72],
+    [-0.12, 1.76],
+    [0.98, 1.72],
+    [1.72, 1.51],
+  ].map(([y, r]) => new T.Vector2(r, y)),
+  16,
+  -1.11,
+  2.22,
+)
+function uniform(chest: T.Bone, food: boolean, style: number) {
+  const b = new Batch(chest)
+  if (food) {
+    const c = style % 2 ? 0x25282b : 0x214737
+    b.block(0, 0, 0, 1, 1, 1, c, solid, 0, 0, 0, apron)
+    for (const d of [-1, 1]) {
+      b.pipe(d * 0.81, 1.6, 1.32, d * 0.86, 2.21, 1.13, 0.136, c, solid, true)
+      b.pipe(d * 0.86, 2.21, 1.13, d * 0.89, 2.83, 0.42, 0.136, c, solid, true)
+    }
+    b.block(0, -0.087, 1.726, 1.021, 0.59, 0.081, 0x344540)
+  }
+  b.block(-0.648, 1.097, 1.59, 0.61, 0.336, 0.046, 0xf7eddb, solid, -0.38)
+  b.block(-0.666, 1.144, 1.624, 0.46, 0.047, 0.018, 0x232f35, solid, -0.38)
+  b.finish()
+}
+
+function winterMaterial(template: T.MeshStandardMaterial, tint: number, hair: number) {
+  const m = template.clone()
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.outerwear = { value: new T.Color(tint) }
+    shader.uniforms.hairTint = { value: new T.Color(hair) }
+    shader.vertexShader =
+      'varying vec3 tailoring;\n' +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\n tailoring=vec3(uv,position.y);',
+      )
+    shader.fragmentShader =
+      'uniform vec3 outerwear,hairTint; varying vec3 tailoring;\n' +
+      shader.fragmentShader.replace(
+        '#include <map_fragment>',
+        `#include <map_fragment>
+      if(tailoring.x<.33333 && tailoring.y<.5){
+        float f=dot(diffuseColor.rgb,vec3(.28,.58,.14));
+        vec3 cloth=outerwear*(.24+min(1.08,sqrt(max(f,.0))*1.61));
+        diffuseColor.rgb=mix(diffuseColor.rgb*1.21,mix(cloth,diffuseColor.rgb,.17),smoothstep(8.37,9.33,tailoring.z));
+      }else if(tailoring.x>.66667){
+        diffuseColor.rgb*=hairTint;
+      }`,
+      )
+  }
+  return m
+}
+
 export function peopleLoader(textures: KTX2Loader) {
   const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
   return async (file: string) => {
     const model = (await loader.loadAsync('./' + file + '.glb')).scene
     model.updateMatrixWorld()
-    const parts: { geo: T.BufferGeometry; mat: T.MeshStandardMaterial; outfit: boolean }[] = []
+    const parts: { geo: T.BufferGeometry; mat: T.MeshStandardMaterial }[] = []
+    const materials = new Map<string, T.MeshStandardMaterial>()
     model.traverse((src) => {
       if (!(src instanceof T.Mesh)) return
       // Meshopt may have encoded a different dequantization transform for each mesh.
       const geometry = src.geometry.clone()
       const mat = src.material as T.MeshStandardMaterial
-      if (/bob|short|eyebrow/.test(mat.name)) {
-        mat.alphaTest = 0.4
-        mat.side = T.DoubleSide
-        mat.color.set(0x5c5055)
-      }
+      mat.alphaTest = 0.38
+      mat.side = T.DoubleSide
       const g = geometry.getAttribute('position')
       const pos = new Float32Array(g.count * 3),
         ids = new Uint16Array(g.count * 4),
@@ -117,10 +235,10 @@ export function peopleLoader(textures: KTX2Loader) {
       geometry.setAttribute('skinIndex', new T.BufferAttribute(ids, 4))
       geometry.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
       geometry.computeBoundingSphere()
-      parts.push({ geo: geometry, mat, outfit: mat.name.includes('suit') })
+      parts.push({ geo: geometry, mat })
     })
-    return (hero = false, tint = 0xffffff, gear = 0) => {
-      const root = new T.Group(),
+    return (hero = false, tint = 0xffffff, gear = 0, style = 0) => {
+      const root = new AnimatedGroup(),
         body = new T.Group()
       root.add(body)
       body.position.y = -0.067
@@ -147,29 +265,11 @@ export function peopleLoader(textures: KTX2Loader) {
       }
       bones[0].updateMatrixWorld(true)
       const skeleton = new T.Skeleton(bones)
-      for (const { geo, mat, outfit } of parts) {
-        const m = outfit ? mat.clone() : mat
-        if (outfit && !hero) {
-          m.color.set(tint)
-          m.onBeforeCompile = (shader) => {
-            shader.vertexShader =
-              'varying float altitude;\n' +
-              shader.vertexShader.replace(
-                '#include <begin_vertex>',
-                '#include <begin_vertex>\n altitude=position.y;',
-              )
-            shader.fragmentShader =
-              'varying float altitude;\n' +
-              shader.fragmentShader.replace(
-                '#include <map_fragment>',
-                `
-              #include <map_fragment>
-              float fabric=dot(diffuseColor.rgb/max(diffuse,vec3(.002)),vec3(.3,.56,.14));
-              vec3 top=diffuse*(.31+min(.97,2.7*fabric));
-              diffuseColor.rgb=mix(diffuseColor.rgb*1.35,top,smoothstep(8.6,9.12,altitude));`,
-              )
-          }
-        }
+      const hair = [0x61595a, 0x413536, 0x494040, 0x977252, 0x8b8784][style % 5]
+      for (const { geo, mat } of parts) {
+        const key = mat.id + ':' + tint + ':' + hair
+        if (!materials.has(key)) materials.set(key, hero ? mat : winterMaterial(mat, tint, hair))
+        const m = materials.get(key)!
         const mesh = new T.SkinnedMesh(geo, m)
         mesh.bind(skeleton, new T.Matrix4())
         mesh.frustumCulled = false
@@ -178,9 +278,14 @@ export function peopleLoader(textures: KTX2Loader) {
         body.add(mesh)
       }
       body.add(bones[0])
+      const hold = gear >= 1 && gear <= 3 ? carry(root, body, bones, gear) : undefined
       if (hero) backpack(bones[1])
-      else if (gear) luggage(root, gear)
-      const shade = new T.Mesh(new T.PlaneGeometry(1.26, 1.75), shadow)
+      else if (gear === 5 || gear === 6) uniform(bones[1], gear === 5, style)
+      else {
+        if (gear === 4) luggage(root, gear)
+        accessories(bones[2], bones[1], style)
+      }
+      const shade = new T.Mesh(sole, shadow)
       shade.rotation.x = -Math.PI / 2
       shade.position.set(0.05, 0.026, -0.09)
       root.add(shade)
@@ -216,7 +321,16 @@ export function peopleLoader(textures: KTX2Loader) {
           bones[5].rotation.set(0.04, 0, -0.35, 'XZY')
           bones[6].rotation.set(-0.79, 0.18, 0.34)
         }
-        if (gear === 1 || gear === 2) bones[5].rotation.x = 0.23
+        if (gear === 1 || gear === 2) {
+          bones[5].rotation.x = gear === 1 ? 0.38 : 0.16
+          bones[5].rotation.z = -0.34
+        }
+        hold?.()
+        if (gear >= 5) {
+          bones[2].rotation.x = 0.09 + 0.12 * Math.sin(time * 0.71)
+          bones[1].rotation.y = 0.17 * Math.sin(time * 0.44)
+          bones[6].rotation.x = -0.74 + 0.11 * Math.cos(time * 1.36)
+        }
       }
       animate(0, 0, 0)
       return { root, animate }
@@ -229,110 +343,53 @@ export function crowds(
   templates: Awaited<ReturnType<ReturnType<typeof peopleLoader>>>[],
   world: WalkMap,
 ) {
-  const { walkY } = world
-  const list: {
-    person: Person
-    speed: number
-    ax: number
-    az: number
-    bx: number
-    bz: number
-    ratio: number
-    dir: number
-    index: number
-    y: number
-    facing?: number
-    ramp?: WalkMap['ramps'][number]
-    offset: number
-  }[] = []
   const palettes = [
-    0xe9e9de, 0x90644e, 0x26394e, 0x227b7a, 0x58677a, 0xe5c6a5, 0xbc4c41, 0x667763, 0x364473, 0xefba61,
-    0xa7c1cd, 0x403743,
+    0xe5dfd3, 0x724536, 0x2b333b, 0x5f4c54, 0x38383a, 0xd1cabd, 0x71584a, 0x3b484e, 0x714148, 0x3b4058,
+    0x202838, 0x444e47, 0x3c584e, 0xb6a691, 0x8d7666,
   ]
-  function lane(
-    y: number,
-    x: number,
-    z: number,
-    X: number,
-    Z: number,
-    n: number,
-    facing?: number,
-    ramp?: WalkMap['ramps'][number],
-  ) {
-    for (let i = 0; i < n; i++) {
-      const stationary = facing !== undefined
-      const off = (rand() - 0.5) * (ramp || stationary ? 0 : 1.9)
-      const dir = rand() < 0.5 ? -1 : 1
-      const gear = stationary && rand() < 0.49 ? 3 : [0, 0, 1, 2, 4][Math.floor(rand() * 5)]
-      const person = templates[rand() < 0.5 ? 0 : 1](
-        false,
-        palettes[Math.floor(rand() * palettes.length)],
-        gear,
-      )
-      person.root.visible = false
-      scene.add(person.root)
-      const u = x === X ? off : 0,
-        v = z === Z ? off : 0
-      list.push({
-        person,
-        ratio: (i + rand() * 0.8) / n,
-        dir,
-        speed: stationary ? 0 : ramp ? 1.03 : 0.9 + rand() * 0.79,
-        ax: x + u,
-        az: z + v,
-        bx: X + u,
-        bz: Z + v,
-        index: i,
-        y,
-        ramp,
-        facing,
-        offset: ramp ? ramp.w * 0.75 * dir : 0,
-      })
-    }
-  }
-  for (const track of world.lanes) lane(...track)
-  for (const t of world.tracks) {
-    const side = t.number % 2 ? -1 : 1
-    const d = side * 3.24
-    for (const offset of [-45, -25, 5, 35]) {
-      if (t.axis === 'x') lane(t.y, offset, t.z + d, offset + 3, t.z + d, 3, side < 0 ? 0 : Math.PI)
-      else lane(t.y, t.x + d, t.z + offset, t.x + d, t.z + offset + 3, 3, (-side * Math.PI) / 2)
-    }
-  }
-  for (const r of world.ramps)
-    if (r.moving) lane(r.from.y, r.from.x, r.from.z, r.to.x, r.to.z, 4, undefined, r)
+  const { agents, step } = pedestrians(world)
+  const list = agents.map((a) => {
+    const style = Math.floor(rand() * 325)
+    const gear =
+      a.role === 'food'
+        ? 5
+        : a.role
+          ? 6
+          : a.ramp
+            ? 0
+            : a.waiting && rand() < 0.44
+              ? 3
+              : [0, 0, 0, 0, 1, 2, 2, 4, 4][Math.floor(rand() * 9)]
+    const factory = templates[a.role ? (style % 2 === 0 ? 0 : 3) : Math.floor(rand() * templates.length)]
+    const color =
+      a.role === 'food' ? 0xf0efed : a.role ? 0x345275 : palettes[Math.floor(rand() * palettes.length)]
+    const person = factory(false, color, gear, style)
+    person.root.visible = false
+    scene.add(person.root)
+    return { a, person }
+  })
   const frustum = new T.Frustum(),
     clip = new T.Matrix4(),
-    bounds = new T.Sphere(new V(), 1.36)
-  return (dt: number, t: number, p: Pos, camera: T.Camera) => {
+    bounds = new T.Sphere(new V(), 1.21)
+  return (dt: number, time: number, p: Pos, camera: T.Camera) => {
+    step(dt, p)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    for (const l of list) {
-      const group = l.person.root
-      l.ratio += (l.speed * dt * l.dir) / Math.hypot(l.bx - l.ax, l.bz - l.az)
-      if (l.ratio <= 0 || l.ratio >= 1) {
-        if (l.ramp) l.ratio = (l.ratio + 1) % 1
-        else {
-          l.dir *= -1
-          l.ratio = T.MathUtils.clamp(l.ratio, 0, 1)
-        }
-      }
-      const { x, y, z } = l.ramp
-        ? rampPoint(l.ramp, l.ratio * l.ramp.length, l.offset)
-        : { x: T.MathUtils.lerp(l.ax, l.bx, l.ratio), z: T.MathUtils.lerp(l.az, l.bz, l.ratio), y: l.y }
-      const d = Math.hypot(p.x - x, p.z - z, (p.y - y) * 2)
+    for (const { a, person } of list) {
+      const { x, y, z } = a
+      const d2 = (p.x - x) ** 2 + (p.z - z) ** 2 + 4 * (p.y - y) ** 2
       bounds.center.set(x, y + 0.9, z)
-      group.visible =
+      const root = person.root
+      root.visible =
+        d2 < 55 ** 2 &&
+        d2 > 1.24 &&
+        Math.abs(y - p.y) < 5.82 &&
         frustum.intersectsSphere(bounds) &&
-        d < 55 &&
-        d > 1.15 &&
-        Math.abs(y - p.y) < 5.9 &&
-        camera.position.distanceToSquared(bounds.center) > 2.7 &&
-        (!!l.ramp || walkY(x, y, z) === y)
-      if (!group.visible) continue
-      group.position.set(x, y, z)
-      group.rotation.y = l.facing ?? Math.atan2((l.bx - l.ax) * l.dir, (l.bz - l.az) * l.dir)
-      l.person.animate(dt, l.ramp ? 0 : l.speed, t + l.index)
+        camera.position.distanceToSquared(bounds.center) > 2.7
+      if (!root.visible) continue
+      root.position.set(x, y, z)
+      root.rotation.y = a.yaw
+      person.animate(dt, a.ramp || a.hold > 0 ? 0 : a.speed, time + a.index)
     }
   }
 }

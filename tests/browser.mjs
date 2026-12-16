@@ -1,9 +1,17 @@
 // Tests exercise the production output in a fresh browser profile.
+import { places, start, walkY } from '../src/stations/osaka/world.ts'
+const point = (id) => {
+  const { x, y, z } = places.find((p) => p.id === id)
+  assert.equal(walkY(x, y, z), y, id)
+  return [x, y, z]
+}
+const startAt = [start.x, start.y, start.z, start.yaw]
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { preview } from 'vite'
 import { selectionTests, testRecovery } from './selection.mjs'
+import { verifyLift } from './lift.mjs'
 
 async function checkWalkLanguage(page, shot) {
   await page.click('#sound')
@@ -39,7 +47,7 @@ async function checkWalkLanguage(page, shot) {
   assert.equal(await page.textContent('#navigate'), 'Cancel Navigation')
   assert.equal(await page.textContent('#selection h2'), 'Grand Front North Building')
   assert.match(await page.textContent('#selection small'), /グランフロント大阪 北館/)
-  assert.equal(await page.locator('#destinations button').count(), 50)
+  assert.equal(await page.locator('#destinations button').count(), places.length)
   assert.doesNotMatch(await page.textContent('#destinations'), /\p{Script=Han}/u)
   await shot('map-en')
   await page.setViewportSize({ width: 1024, height: 640 })
@@ -51,7 +59,7 @@ async function checkWalkLanguage(page, shot) {
   })
   assert.ok(fitsOneLine)
   await page.setViewportSize({ width: 1920, height: 1080 })
-  for (const query of ['北馆', 'Grand Front NORTH', 'グランフロント大阪 北館']) {
+  for (const query of ['Grand Front 北馆', 'Grand Front NORTH', 'グランフロント大阪 北館']) {
     await page.fill('#search', query)
     assert.equal(await page.locator('#destinations button:visible').count(), 1)
     assert.ok(await page.isVisible('[data-place=grandFrontNorth]'))
@@ -85,6 +93,11 @@ try {
       const page = await browser.newPage({ locale: 'en-US', viewport: { width: 1920, height: 1080 } })
       page.setDefaultTimeout(7500)
       const errors = []
+      page.on('request', (request) => {
+        const url = new URL(request.url())
+        if (['http:', 'https:'].includes(url.protocol) && url.origin !== new URL(base).origin)
+          errors.push('Non-local dependency: ' + request.url())
+      })
       page.on('pageerror', (e) => errors.push(e.message))
       page.on('console', (m) => {
         if (m.type() === 'error') errors.push(m.text())
@@ -133,8 +146,8 @@ try {
       await page.keyboard.press('ShiftRight')
       assert.equal(await page.textContent('#pace'), '步行')
       const spawn = await state()
-      assert.deepEqual(spawn.pos, [0, 6, -95])
-      assert.equal(spawn.yaw, Math.PI)
+      assert.deepEqual(spawn.pos, startAt.slice(0, 3))
+      assert.equal(spawn.yaw, start.yaw)
       await mode('play')
       await page.keyboard.down('w')
       await page.waitForTimeout(420)
@@ -163,7 +176,8 @@ try {
       await page.mouse.up()
       await page.mouse.wheel(0, 160)
       await page.fill('#search', 'grand front')
-      assert.equal(await page.locator('#destinations button:visible').count(), 2)
+      assert.equal(await page.locator('#destinations button:visible').count(), 3)
+      assert.ok(await page.isVisible('[data-place=muji]'))
       await page.click('#destinations button:has-text("Grand Front 北馆")')
       await page.click('#navigate')
       await mode('play')
@@ -224,31 +238,46 @@ try {
       await shot('map-b2')
       await page.click('#navigate')
       await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('21 番站台'))
-      await page.evaluate(() => walk.c.warp(-131.7, -12, -160))
+      await page.evaluate((args) => walk.c.warp(...args), point('track21'))
       await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('已到达'))
       const views = [
         ['plaza', 0, 18, 17, 0.035],
-        ['grand-front-view', 0, 6, -95, 0],
-        ['concourse', 0, 0, 2, 0],
-        ['GrandFront', 0, 6, -168, 0],
-        ['window', -12, 6, -168, -1.57],
-        ['window-shifted', -12, 6, -169.2, -1.57],
-        ['boutique', 32, 6, -168, 1.57],
+        ['grand-front-view', start.x, 6, start.z, 0],
+        ['concourse', -3, 0, 12, -1.04],
+        ['GrandFront', ...point('grandFrontSouth'), 0.348, -0.105],
+        ['window', 6.61, 6, -168.15, 1.919],
+        ['window-shifted', 7.02, 6, -169.28, 1.919],
+        ['boutique', ...point('muji'), -1.57],
         ['park', -169, 0, -221, 1.13],
-        ['fountain', -150, 0, -185, Math.PI],
-        ['Hankyu', 291, 0, -15, 2.9],
-        ['Hanshin', 2, -6, 139, 1.57],
-        ['KITTE', -182, 0, 67, 3.12],
-        ['west', -121, 0, -5, 1.57],
+        ['fountain', -179, 0, -297, -1.57],
+        ['Hankyu', ...point('bigman'), 0.36, -0.109],
+        ['Hanshin', 143, -6, 267, Math.PI, -0.06],
+        ['KITTE', ...point('kitte'), Math.PI, -0.231],
+        ['izumi', 442, -6, 316, 1.82, -0.09],
+        ['apple', ...point('appleUmeda'), 0.38, 0.028],
+        ['knowledge', 86, 0, -390, 0.38, -0.38],
+        ['metro', ...point('metroUmeda'), -1.276, -0.072],
+        ['cityBus', ...point('cityBus'), 2.26, -0.04],
+        ['west', -215, 0, -5, 1.57],
         ['bridge', 0, 12, 1, 1.57],
-        ['track1', 0, 6, 43, -1.57],
-        ['track21', -131, -12, -160, 0],
-        ['umekita', -93, -6, -155, -1.57],
-        ['southGate', 36, 0, 51, 0],
-        ['ekiMarche', -20, 0, 0, -1.57],
+        ['track1', ...point('track1'), 1.57],
+        ['track21', ...point('track21'), 1.04],
+        ['umekita', ...point('umekitaGate'), -2.11],
+        ['southGate', ...point('southTicketGate'), 0],
+        ['ekiMarche', ...point('ekiMarcheGate'), 1.57],
+        ['hepFive', 350, 0, 54, 1.53, -0.54],
+        ['skyBuilding', ...point('skyBuilding'), 0.2, -1.29],
+        ['hirameki', ...point('hirameki'), -0.08, -0.08],
       ]
-      for (const [name, x, y, z, angle] of views) {
-        await page.evaluate((args) => walk.c.warp(...args), [x, y, z, angle])
+      for (const [name, x, y, z, angle, pitch] of views) {
+        await page.evaluate(
+          (args) => {
+            const c = walk.c
+            c.warp(...args.slice(0, 4))
+            if (args[4] != null) c.turn(0, (args[4] - c.pitch) / 0.0025)
+          },
+          [x, y, z, angle, pitch],
+        )
         await page.waitForTimeout(550)
         await shot(name)
       }
@@ -259,7 +288,7 @@ try {
         [3840, 2160],
       ]) {
         await page.setViewportSize({ width, height })
-        await page.evaluate(() => walk.c.warp(0, 6, -95, Math.PI))
+        await page.evaluate((args) => walk.c.warp(...args), startAt)
         await page.waitForTimeout(480)
         const pixels = await page.evaluate(() => {
           const { gl } = walk
@@ -302,13 +331,34 @@ try {
           JSON.stringify(lighting),
         )
         await page.keyboard.press('h')
-        for (const [name, x, y, z, angle] of [
-          ['north-plaza', 0, 6, -95, Math.PI],
+        for (const [name, x, y, z, angle, pitch] of [
+          ['north-plaza', ...startAt],
           ...views.filter((v) =>
-            ['plaza', 'concourse', 'track1', 'track21', 'GrandFront', 'park'].includes(v[0]),
+            [
+              'plaza',
+              'concourse',
+              'track1',
+              'track21',
+              'GrandFront',
+              'park',
+              'hepFive',
+              'skyBuilding',
+              'hirameki',
+              'KITTE',
+              'izumi',
+              'Hankyu',
+              'apple',
+            ].includes(v[0]),
           ),
         ]) {
-          await page.evaluate((args) => walk.c.warp(...args), [x, y, z, angle])
+          await page.evaluate(
+            (args) => {
+              const c = walk.c
+              c.warp(...args.slice(0, 4))
+              if (args[4] != null) c.turn(0, (args[4] - c.pitch) / 0.0025)
+            },
+            [x, y, z, angle, pitch],
+          )
           await page.waitForTimeout(1200)
           await shot('4k-' + name)
           await page.waitForTimeout(350)
@@ -345,6 +395,8 @@ try {
         }
         await page.keyboard.press('h')
       }
+      await page.setViewportSize({ width: 1920, height: 1080 })
+      await verifyLift(page, shot)
       await selection.verifyVisits()
       assert.deepEqual(errors, [])
       await testRecovery(browser, base)

@@ -4,16 +4,16 @@
 出典：大阪市「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を加工して作成。
 https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025
 https://www.mlit.go.jp/plateau/site-policy/
-使用 CityGML 的建筑轮廓、高度、LOD2 建筑面与道路面，截取大阪站附近区域，转换至局部米制坐标系并简化。高架和地下轨道、出入口、楼层高度、商场内装、站名牌、车次与时间均为艺术重建，不是实测地图或实时交通信息。
+使用 CityGML 的建筑轮廓、高度、LOD2 建筑面、内环、立面外观图集（city/）与道路面，截取大阪站附近区域，转换至局部米制坐标系并简化。对部分街区另建可步行的底层和夜间外立面。高架和地下轨道、出入口、楼层高度、商场内装、站名牌、车次与时间均为艺术重建，不是实测地图或实时交通信息。
 
 步行数据
 © OpenStreetMap contributors (Geofabrik Kansai, 2026-12-13).
 https://www.openstreetmap.org/copyright
 https://download.geofabrik.de/asia/japan/kansai.html
 Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/
-The extracted and modified pedestrian data is included in walkways.json under ODbL 1.0.
-The derived floor and navigation data (floors.json, *.nav) is also available under ODbL 1.0.
-Reproduction: tools/osm.py and tools/bake.mjs. Source: https://github.com/TzeHimSung/jr-eki-h5
+The extracted and modified OSM street, pedestrian, railway, building, commercial and landscape data is included in walkways.json and street.json under ODbL 1.0.
+The derived geometry and navigation data (parkSurvey.ts coordinates, floors.json, soffits.json, subgrade.json and *.nav) is also available under ODbL 1.0.
+Reproduction: tools/osm.py, tools/city.py and tools/bake.mjs. Source: https://github.com/TzeHimSung/jr-eki-h5
 
 材质及模型
 Poly Haven (CC0), 2K PBR maps, repacked for this project with adjusted color/roughness:
@@ -21,8 +21,10 @@ https://polyhaven.com/a/granite_tile
 https://polyhaven.com/a/grey_plaster
 https://polyhaven.com/a/metal_plate
 https://polyhaven.com/a/clean_asphalt
+Poly Haven (CC0), Shrub 03, 1K glTF repackaged as shrubs.glb:
+https://polyhaven.com/a/shrub_03
 https://polyhaven.com/license
-Original Blender models: lockers, drink machines, taxis and buses. Procedural brushed metal, signs, advertisements, shop interiors, train models and generated sound effects are original to this project.
+Original Blender models: lockers, drink machines, road vehicles and buses. Procedural brushed metal, signs, retail displays, train models and generated sound effects are original to this project. Brand and location names identify real places; this independent reconstruction is not affiliated with those operators.
 
 角色素材
 MakeHuman Community, hm08 base mesh and MakeHuman System Assets (CC0).

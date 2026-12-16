@@ -1,4 +1,5 @@
 import type { Ramp, Pos, Ambience } from './world.ts'
+import type { LiftRide } from './lift.ts'
 
 // A local soundscape. No station recordings, external voices or network requests.
 function build(ramps: Ramp[], announcement: string) {
@@ -13,6 +14,8 @@ function build(ramps: Ramp[], announcement: string) {
   for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
   const pan = ctx.createStereoPanner()
   pan.connect(master)
+  const trafficPan = ctx.createStereoPanner()
+  trafficPan.connect(master)
   const echo = ctx.createDelay(0.25),
     reverb = ctx.createGain()
   echo.delayTime.value = 0.115
@@ -37,7 +40,12 @@ function build(ramps: Ramp[], announcement: string) {
     concourse = wash(465, 1.5, master),
     belt = wash(232, 4, master),
     brakes = wash(1460, 7, pan),
-    slide = wash(2450, 0.44, pan)
+    slide = wash(2450, 0.44, pan),
+    engines = wash(118, 2.1, trafficPan),
+    tires = wash(1010, 1.16, trafficPan),
+    wind = wash(376, 0.68, master),
+    water = wash(4200, 0.63, master),
+    spray = wash(1650, 0.78, master)
   function note(freq: number, at: number, len: number, level: number) {
     const oscillator = ctx.createOscillator(),
       gain = ctx.createGain()
@@ -49,25 +57,50 @@ function build(ramps: Ramp[], announcement: string) {
     oscillator.start(at)
     oscillator.stop(at + len)
   }
-  function step(t: number) {
+  function step(t: number, floor: Ambience['floor'], running: boolean) {
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
       filter = ctx.createBiquadFilter()
     source.buffer = noise
     filter.type = 'lowpass'
-    filter.frequency.value = 540 + Math.random() * 200
+    const timbre = {
+      asphalt: [936, 0.49],
+      park: [351, 0.48],
+      steps: [1280, 0.53],
+      platform: [858, 0.56],
+      stone: [688, 0.6],
+    }[floor]
+    filter.frequency.value = timbre[0] + Math.random() * 180
     source.connect(filter).connect(gain).connect(master)
-    gain.gain.setValueAtTime(0.64, t)
+    gain.gain.setValueAtTime(timbre[1] * (running ? 1.21 : 1), t)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17)
     source.start(t, Math.random() * 5, 0.2)
     note(104 + Math.random() * 17, t, 0.085, 0.045)
+    if (floor === 'steps') note(242 + Math.random() * 24, t + 0.022, 0.096, 0.014)
+    if (floor === 'park' || floor === 'asphalt') note(79 + Math.random() * 11, t + 0.032, 0.061, 0.019)
   }
   let distance = 0,
     next = 1.4,
     previous: Pos | undefined
   let last: Ambience | undefined
-  function tick(dt: number, p: Pos, moving: boolean, local: Ambience) {
+  let traveling = false
+  function tick(dt: number, p: Pos, moving: boolean, local: Ambience, ride?: LiftRide) {
     const t = ctx.currentTime
+    if (ride?.moving) {
+      if (!traveling) silence()
+      traveling = true
+      for (const gain of [concourse, engines, tires, wind, water, spray, brakes, slide, belt])
+        gain.setTargetAtTime(0, t, 0.15)
+      rumble.setTargetAtTime(0.145, t, 0.13)
+      air.setTargetAtTime(0.032, t, 0.2)
+      pan.pan.setTargetAtTime(0, t, 0.1)
+      return
+    }
+    if (traveling && ride) {
+      note(880, t, 0.71, 0.085)
+      note(659.25, t + 0.153, 0.79, 0.072)
+    }
+    traveling = false
     const metro = Math.max(0, 1 - Math.hypot(p.x * 0.45, p.z) / 93)
     const nearLift = ramps.some(
       (r) =>
@@ -80,11 +113,18 @@ function build(ramps: Ramp[], announcement: string) {
     )
     const passing = Math.min(1, local.speed / 6)
     pan.pan.setTargetAtTime(local.pan, t, 0.15)
+    trafficPan.pan.setTargetAtTime(local.trafficPan, t, 0.17)
+    engines.setTargetAtTime(local.traffic * 0.64, t, 0.14)
+    tires.setTargetAtTime(local.traffic * 0.205, t, 0.13)
+    wind.setTargetAtTime(local.outside * (0.055 + 0.019 * Math.sin(t * 0.54)), t, 0.68)
+    water.setTargetAtTime(local.water * (0.11 + 0.014 * Math.sin(t * 2.8)), t, 0.31)
+    spray.setTargetAtTime(local.water * (0.14 + 0.02 * Math.sin(t * 1.7)), t, 0.18)
     reverb.gain.setTargetAtTime(local.indoor ? 0.18 : 0.035, t, 0.4)
     rumble.setTargetAtTime(0.1 + metro * 0.21 + 0.92 * passing, t, 0.3)
     air.setTargetAtTime(0.028 + metro * 0.04 + 0.15 * passing, t, 0.24)
     brakes.setTargetAtTime(local.speed > 0.01 && local.speed < 2.6 ? 0.15 : 0, t, 0.19)
-    slide.setTargetAtTime(local.doors > 0 && local.doors < 1 ? 0.14 : 0, t, 0.08)
+    const opening = ride?.open ?? local.doors
+    slide.setTargetAtTime(opening > 0 && opening < 1 ? 0.14 : 0, t, 0.08)
     if (local.gate && !last?.gate) note(1160, t, 0.14, 0.09)
     if (local.platform && last?.platform === local.platform && local.doors < last.doors && last.doors === 1) {
       note(880, t, 0.22, 0.08)
@@ -92,12 +132,15 @@ function build(ramps: Ramp[], announcement: string) {
     }
     last = local
     belt.setTargetAtTime(nearLift ? 0.25 : 0.012, t, 0.19)
-    concourse.setTargetAtTime(p.y === 0 && p.z < -55 ? 0.045 : 0.18, t, 0.4)
-    if (previous && moving) distance += Math.min(6 * dt, Math.hypot(previous.x - p.x, previous.z - p.z))
+    concourse.setTargetAtTime(local.indoor ? 0.153 : 0.033, t, 0.4)
+    const travel = previous && moving ? Math.min(6 * dt, Math.hypot(previous.x - p.x, previous.z - p.z)) : 0
+    const running = travel > dt * 3.45
+    distance += travel
     previous = { x: p.x, y: p.y, z: p.z }
-    if (distance > 0.83) {
-      step(t)
-      distance = 0
+    const stride = running ? 1.22 : local.floor === 'steps' ? 0.49 : 0.768
+    if (distance > stride && travel > 0) {
+      step(t, local.floor, running)
+      distance -= stride
     }
     if (t > next && (metro > 0.4 || local.platform)) {
       ;[659.26, 493.88, 554.37, 830.61, 740, 659.26].forEach((f, i) => {
@@ -136,26 +179,44 @@ function build(ramps: Ramp[], announcement: string) {
 }
 export function soundscape(ramps: Ramp[], announcement: string) {
   let audio: ReturnType<typeof build> | undefined,
-    on = false
+    on = false,
+    paused = false
+  async function power(current: ReturnType<typeof build>, enabled: boolean) {
+    try {
+      if (enabled) await current.ctx.resume()
+      else await current.ctx.suspend()
+    } catch (error) {
+      // Leaving the station closes the context and rejects pending resumes.
+      // Do not mask an error belonging to a still-active visit.
+      if (audio === current && current.ctx.state !== 'closed') console.error(error)
+    }
+  }
   return {
+    get enabled() {
+      return on
+    },
     dispose() {
       audio?.silence()
-      if (audio) void audio.ctx.close()
+      if (audio && audio.ctx.state !== 'closed') void audio.ctx.close()
       audio = undefined
       on = false
+    },
+    pause(value: boolean) {
+      if (paused === value) return
+      paused = value
+      if (!audio || !on) return
+      if (paused) audio.silence()
+      void power(audio, !paused)
     },
     toggle() {
       audio ??= build(ramps, announcement)
       on = !on
-      if (on) void audio.ctx.resume()
-      else {
-        audio.silence()
-        void audio.ctx.suspend()
-      }
+      if (!on) audio.silence()
+      void power(audio, on && !paused)
       return on
     },
-    tick(dt: number, p: Pos, moving: boolean, local: Ambience) {
-      if (on) audio?.tick(dt, p, moving, local)
+    tick(dt: number, p: Pos, moving: boolean, local: Ambience, ride?: LiftRide) {
+      if (on && !paused) audio?.tick(dt, p, moving, local, ride)
     },
   }
 }

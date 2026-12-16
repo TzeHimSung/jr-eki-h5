@@ -1,36 +1,14 @@
 import { posters } from './posters.ts'
 import * as T from 'three'
-import { Batch, glass, glow, solid, steel, warm } from '../../core/art.ts'
-import { type Rect } from '../../core/world.ts'
-import { areas, obstacles, boundary, enclosure, walkY } from './world.ts'
-import { printAtlas, Prints, type Tenant } from './retail-print.ts'
+import { Batch, board, glass, glow, solid, steel, warm } from '../../core/art.ts'
+import { stationLeases } from './stationLeases.ts'
+import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY } from './world.ts'
+import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
 
-function selection(a: Rect): Tenant[] {
-  if (a.y < 0) return ['bento', 'patisserie', 'bags', 'coffee', 'wagashi', 'books', 'bakery']
-  if (a.y === 0 && a.x0 > 200)
-    return ['chocolate', 'perfume', 'wagashi', 'patisserie', 'bags', 'bento', 'coffee']
-  if (a.y === 0 && a.z1 < 50)
-    return ['bento', 'coffee', 'bakery', 'wagashi', 'books', 'patisserie', 'chocolate']
-  if (a.y === 6 && a.z1 <= -150)
-    return [
-      'coffee',
-      'patisserie',
-      'knit',
-      'books',
-      'bags',
-      'bakery',
-      'perfume',
-      'tailor',
-      'chocolate',
-      'dress',
-      'wagashi',
-    ]
-  return ['bags', 'tailor', 'knit', 'coffee', 'perfume', 'dress', 'chocolate', 'books']
-}
-
 export function storefronts(scene: T.Scene) {
-  const atlas = printAtlas()
+  const atlas = printAtlas(scene)
+  const signs = storeSigns(Object.values(stationLeases).flatMap<Lease>((area) => area.stores))
   const pane = glass.clone()
   pane.side = T.FrontSide
   pane.opacity = 0.135
@@ -43,8 +21,10 @@ export function storefronts(scene: T.Scene) {
     const x = (a.x0 + a.x1) / 2,
       z = (a.z0 + a.z1) / 2
     const height = a.y === 0 ? 4.02 : 4.94
-    const mix = selection(a)
-    const count = Math.max(1, Math.round((Math.max(w, d) - 2 * depth) / 8.92))
+    const { face, stores }: { face: number; stores: Lease[] } = stationLeases[a.directory]
+    const bays = Math.max(1, stores.length)
+    const perShop = Math.max(1, Math.round((Math.max(w, d) - 2 * depth) / (8.92 * bays)))
+    const count = bays * perShop
     const length = (Math.max(w, d) - 2 * depth) / count
 
     // Keep both sides of each ~40 m section together. Small stock can disappear
@@ -52,7 +32,7 @@ export function storefronts(scene: T.Scene) {
     for (let start = 0; start < count; start += 5) {
       const shell = new Batch(scene),
         stock = new Batch(scene),
-        prints = new Prints()
+        prints = new Prints(signs)
       const end = Math.min(start + 5, count)
       const center = (length * (start + end - count)) / 2
       const run = (end - start) * length
@@ -71,34 +51,91 @@ export function storefronts(scene: T.Scene) {
           dz = Math.round(Math.cos(angle))
         const long = (i % 2 === 0) === w > d
         if (!long && ((dx + dz > 0 && end !== count) || (dx + dz < 0 && start !== 0))) continue
-        const n = long ? count : Math.max(1, Math.floor(Math.min(w, d) / 6))
+        const n = long
+          ? count
+          : i === face && stores.length
+            ? bays
+            : Math.max(1, Math.floor(Math.min(w, d) / 6))
+        const repeat = long ? perShop : 1
         const width = long ? length : Math.min(w, d) / n
         for (let j = long ? start : 0; j < (long ? end : n); j++) {
           const offset = width * (j + 0.5 - n / 2)
           const X = x + (dx * w) / 2 + Math.abs(dz) * offset
           const Z = z + (dz * d) / 2 + Math.abs(dx) * offset
-          // A party wall facing outside the public floor needs no merchandise.
-          if (walkY(X + dx * 0.8, a.y, Z + dz * 0.8) === undefined) {
-            shell.block(
-              X - (dx * depth) / 2,
-              a.y + height / 2,
-              Z - (dz * depth) / 2,
+          const publicSide = walkY(X + dx * 0.84, a.y, Z + dz * 0.84) !== undefined
+          if (!publicSide || i !== face || !stores.length) {
+            const kiosk = !stores.length
+            const panel = (
+              u: number,
+              h: number,
+              inset: number,
+              W: number,
+              H: number,
+              D: number,
+              color: number,
+              m = solid,
+            ) =>
+              shell.block(X + u * dz - dx * inset, a.y + h, Z - u * dx - dz * inset, W, H, D, color, m, angle)
+            panel(
+              0,
+              height / 2,
+              (depth + 0.057) / 2,
               width,
               height,
-              depth,
-              0x644e43,
-              solid,
-              angle,
+              depth - 0.057,
+              kiosk ? 0xc9c9c0 : 0x746962,
             )
+            if (publicSide) {
+              for (const h of [0.11, 0.26, height - 0.35])
+                panel(0, h, 0.027, width, 0.082, 0.05, 0x5e656b, steel)
+              for (let k = -0.44; k <= 0.451; k += 0.145)
+                panel(width * k, height / 2, 0.013, 0.018, height, 0.024, 0x393f41)
+              panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca)
+              if (kiosk) {
+                const map = board(
+                  j % 3 === 0
+                    ? '阪神 大阪梅田駅'
+                    : j % 3 === 1
+                      ? '西梅田駅  ・  四つ橋線'
+                      : '梅田駅  ・  御堂筋線',
+                  j % 3 === 0
+                    ? 'Hanshin Osaka-Umeda'
+                    : j % 3 === 1
+                      ? 'Nishi-Umeda   /   Yotsubashi Line'
+                      : 'Umeda   /   Midosuji Line',
+                  j % 3 === 0 ? '#004982' : j % 3 === 1 ? '#17768f' : '#94292e',
+                )
+                const widthSign = Math.min(4.84, width - 0.64)
+                shell.wall(X, a.y + 2.6, Z, widthSign, widthSign * 0.21, angle, map)
+                for (const side of [-1, 1])
+                  panel(side * width * 0.38, 1.95, 0.062, 0.216, 2.79, 0.11, 0x636e77, steel)
+              } else if (width > 5) {
+                panel(0, 1.37, 0.038, 1.65, 2.69, 0.068, 0x544f49)
+                panel(0, 1.72, 0.012, 1.135, 0.424, 0.021, 0xb9d2d1, steel)
+                panel(0.669, 0.99, 0.023, 0.059, 0.562, 0.041, 0xb5b3a4, steel)
+              }
+            }
             continue
           }
           const seed = 1 + index * 31 + i * 11 + j
-          // Anchor each Grand Front South run at its gallery entrance, leaving
-          // the remaining tenants in sequence rather than duplicating a window.
-          const anchor =
-            a.y === 6 && a.z0 === -273 && long ? mix.indexOf(X === -14 ? 'patisserie' : 'dress') : -1
-          const key = mix[(anchor < 0 ? seed : anchor + n - j - 2 + mix.length) % mix.length]
-          showroom(shell, stock, prints, pane, key, seed, X, a.y, Z, angle, width, height)
+          const [name, key] = stores[Math.floor(j / repeat)]
+          prints.select(name)
+          showroom(
+            shell,
+            stock,
+            prints,
+            pane,
+            key,
+            seed,
+            X,
+            a.y,
+            Z,
+            angle,
+            width,
+            height,
+            j % repeat === Math.floor(repeat / 2),
+            stores[Math.floor(j / repeat)][2],
+          )
         }
       }
       prints.flush(shell, atlas)
@@ -110,12 +147,7 @@ export function storefronts(scene: T.Scene) {
 
 export function borders(scene: T.Scene) {
   for (const a of areas) {
-    if (
-      (a.y === 6 && a.x0 === -120 && a.z1 === -78) ||
-      a.style === 'paid' ||
-      (a.y === 0 && a.style === 'hall') ||
-      (a.y === -6 && a.style === 'underground')
-    )
+    if (a.style === 'paid' || (a.y === 0 && a.style === 'hall') || (a.y === -6 && a.style === 'underground'))
       continue
     const shell = enclosure(a)
     if (!shell) continue
@@ -179,17 +211,18 @@ export function borders(scene: T.Scene) {
       }
     })
     if (indoor) {
-      const cx = (a.x1 + a.x0) / 2,
-        cz = (a.z1 + a.z0) / 2,
-        w = a.x1 - a.x0,
+      const w = a.x1 - a.x0,
         d = a.z1 - a.z0
-      if (!atrium) b.block(cx, y + H + 0.035, cz, w, 0.12, d, 0x988f8a)
       if (!atrium) {
-        for (let k = a.x0 + 1; k < a.x1; k += 3) {
-          b.block(k, y + H - 0.096, cz, 0.145, 0.13, d, 0x655e5a)
-          for (let j = a.z0 + 2; j < a.z1 - 1; j += 5)
-            b.block(k, y + H - 0.18, j, 0.24, 0.065, 2.18, 0xfff7e4, glow)
-        }
+        const sx = w / Math.ceil(w / 3),
+          sz = d / Math.ceil(d / 4)
+        for (let x = a.x0 + sx / 2; x < a.x1; x += sx)
+          for (let z = a.z0 + sz / 2; z < a.z1; z += sz) {
+            if (ramps.some((r) => r.from.y === y && onRamp(r, x, z, 2.36))) continue
+            b.block(x, y + H + 0.035, z, sx, 0.12, sz, 0xb3b3ad)
+            b.block(x, y + H - 0.096, z, 0.145, 0.13, sz, 0x655e5a)
+            b.block(x, y + H - 0.18, z, 0.24, 0.065, sz * 0.61, 0xfff7e4, glow)
+          }
       }
     }
     b.finish(75)

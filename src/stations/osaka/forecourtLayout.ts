@@ -1,0 +1,374 @@
+import { floorplan } from './floorplan.ts'
+
+export const forecourt = floorplan()
+const g = forecourt.at()
+
+// Osaka Metro April 2026 platform plan, over the OSM stop points in
+// front of the south building. Bay 0 has no departing service.
+const bays: [number, number, string[], string][] = [
+  [97.7, 60, ['8', '53'], 'なんば・船津橋'],
+  [80.3, 66.9, ['88'], '天保山'],
+  [68.7, 82.1, ['62', '75'], '住吉車庫前・なんば'],
+  [66.7, 102.1, ['36', '55'], '地下鉄門真南・鶴町四丁目'],
+  [101.1, 116.2, ['69', '97'], '榎木橋・加島駅前'],
+  [119.1, 109.9, ['37', '93'], '井高野車庫前'],
+  [129.9, 95.8, ['78', '83'], '守口車庫前・花博記念公園北口'],
+  [133.3, 81, ['41', '56', '59'], '榎木橋・酉島車庫前・北港ヨットハーバー'],
+  [148.1, 93.9, ['34'], '守口車庫前'],
+  [160.6, 28.2, ['42', '92'], '中島二丁目・福町'],
+  [163.8, 15.4, ['43', '58'], '酉島車庫前・野田阪神前'],
+]
+export const cityBays = bays.map(([x, z, lines, destination], i) => ({
+  number: i + 1,
+  x,
+  z,
+  lines,
+  destination,
+  yaw: i >= 8 ? -Math.PI - 0.205 : Math.atan2((88 - z) / 29, (x - 100) / 35),
+}))
+g.passage(
+  0,
+  [
+    [143, 55],
+    [128, 54],
+    [105, 57],
+    [96, 58.6],
+    [79, 65.1],
+    [66.7, 81],
+    [64.7, 102.3],
+    [64, 110],
+  ],
+  8,
+)
+g.polygon(
+  0,
+  [
+    [57, 61],
+    [85, 61],
+    [80.8, 65],
+    [67, 81],
+    [57, 87],
+  ],
+  'sidewalk',
+)
+g.passage(
+  0,
+  [
+    [47, 78],
+    [66, 82],
+  ],
+  8,
+)
+g.passage(
+  0,
+  [
+    [58.8, 85],
+    [58.5, 107.2],
+  ],
+  5.9,
+)
+g.passage(
+  0,
+  [
+    [56, 107],
+    [65, 107],
+  ],
+  6,
+)
+g.passage(
+  0,
+  [
+    [87, 120],
+    [100, 118],
+    [119.6, 111.6],
+    [132, 96],
+    [135, 80],
+    [135, 69],
+    [126, 58],
+  ],
+  7,
+)
+g.passage(
+  0,
+  [
+    [137, 55],
+    [144, 66],
+    [153, 73],
+    [149, 94],
+    [141, 109],
+    [131, 122],
+    [113, 133],
+  ],
+  7,
+)
+g.passage(
+  0,
+  [
+    [136, 95],
+    [148, 94],
+  ],
+  8,
+)
+g.passage(
+  0,
+  [
+    [157, 40],
+    [160, 24],
+    [165, 2],
+  ],
+  6.8,
+)
+for (const p of cityBays) {
+  const s = forecourt.at(p)
+  s.block(0, 1.47, 2.31, 0.192, 0.976, 0, 3.61)
+  if (p.number <= 8) s.block(0, 2.96, -1, 1.1, 3.6)
+}
+g.passage(
+  6,
+  [
+    [56.5, 116.6],
+    [133.1, 124.7],
+    [182.3, 122.9],
+  ],
+  5.3,
+  'footbridge',
+)
+g.passage(
+  6,
+  [
+    [124, 181],
+    [136.7, 122.9],
+    [157.2, 126.9],
+    [172.1, 56.3],
+    [157.9, 53.3],
+  ],
+  6,
+  'footbridge',
+)
+g.passage(
+  6,
+  [
+    [151.8, 75.4],
+    [160.2, 61.6],
+    [197.2, 52.8],
+  ],
+  7,
+  'footbridge',
+)
+g.passage(
+  6,
+  [
+    [188, 54],
+    [197.2, 52.8],
+  ],
+  6,
+  'footbridge',
+)
+g.passage(
+  0,
+  [
+    [146.25, 44.29],
+    [148, 46],
+  ],
+  6.12,
+)
+g.stairs(0, 148, 46, 156.8, 54.6, 2.95, true)
+g.stairs(0, 149.4, 86.7, 151.8, 75.4, 1.68)
+g.stairs(0, 138.6, 109.3, 136.7, 122.9, 1.9)
+g.stairs(0, 110.6, 180.3, 120.6, 181.6, 1.66)
+g.passage(
+  0,
+  [
+    [91, 180],
+    [105, 181],
+    [124, 182],
+    [139, 188],
+  ],
+  8,
+)
+g.passage(
+  6,
+  [
+    [120.6, 181.6],
+    [124, 182],
+    [133, 188],
+  ],
+  6.7,
+  'footbridge',
+)
+g.lane(0, 123, 56, 91, 59, 5)
+g.lane(6, 65, 117, 133, 124, 8)
+g.lane(6, 162, 119, 192, 56, 7)
+g.pin(
+  0,
+  83,
+  64.3,
+  'cityBus',
+  'rail',
+  '大阪站前巴士总站',
+  'Osaka City Bus Terminal',
+  '大阪駅前バスのりば',
+  '御堂筋南口外的环形巴士站。经空中步道可至南侧站台和阪神百货方向。',
+  'Local bus bays outside Midosuji South Exit. The elevated walk serves the southern stops and the Hanshin side.',
+)
+
+// The west taxi and drop-off loop is separated from the city bus loop.
+g.passage(
+  0,
+  [
+    [-132, 50],
+    [-121, 57],
+    [-102, 60],
+    [-78, 60],
+    [-51, 60],
+  ],
+  9,
+)
+g.passage(
+  0,
+  [
+    [-129, 57],
+    [-120, 74],
+    [-113, 83],
+    [-114, 107],
+  ],
+  6,
+)
+g.passage(
+  0,
+  [
+    [-82, 56],
+    [-80, 69],
+    [-79, 84],
+  ],
+  6,
+)
+g.block(0, -97.5, 63.71, 29.9, 0.12)
+g.lane(0, -120, 57, -69, 57, 7)
+g.pin(
+  0,
+  -95,
+  60,
+  'taxiStand',
+  'rail',
+  '樱桥口出租车站',
+  'Sakurabashi Taxi Stand',
+  '桜橋口 タクシーのりば',
+  '面向大阪格兰比亚大酒店和西梅田的车辆回转区，沿站舍回到樱桥口。',
+  'The taxi loop beside Hotel Granvia faces Nishi-Umeda. The station frontage leads back to Sakurabashi Gate.',
+)
+
+// JR highway buses run along the north face. The two pedestrian passages
+// across the carriageway are kept between bays and off the stopping lanes.
+export const busGlass = [
+  [-120, -42],
+  [-20, 51],
+  [65, 115],
+]
+for (const [x, X] of busGlass) g.block(0, (x + X) / 2, -102.5, X - x, 0.096, 0, 2.152)
+export const jrBays = [-111, -89, -68, -48, -20, 4, 28, 47, 78].map((x, i) => ({
+  x,
+  z: -86.4,
+  yaw: -Math.PI / 2,
+  number: i + 1,
+}))
+g.floor(0, -121, -91, 119, -75.7, 'gallery')
+g.passage(
+  0,
+  [
+    [116, -80],
+    [130, -82],
+    [142, -78],
+    [144, -58],
+  ],
+  10,
+)
+g.passage(
+  0,
+  [
+    [-36, -89],
+    [-36, -105],
+  ],
+  5,
+  'cross',
+)
+g.passage(
+  0,
+  [
+    [57.5, -89],
+    [57.5, -105],
+    [55, -111],
+  ],
+  5.8,
+  'cross',
+)
+g.passage(
+  0,
+  [
+    [-110, -106],
+    [-36, -107],
+    [18, -106],
+    [68, -107],
+    [118, -105],
+  ],
+  6,
+)
+g.passage(
+  0,
+  [
+    [-36, -107],
+    [-36, -117],
+  ],
+  5,
+)
+for (const p of jrBays) {
+  g.block(0, p.x - 5.8, -89.9, 0.26, 0.26)
+  g.block(0, p.x + 4.73, -89.6, 4.76, 0.74)
+}
+for (let j = 0; j < 15; j++) g.block(0, -112 + j * 6.2, -77, 0.72, 0.72)
+g.block(0, -108, -78.66, 17.2, 3.05)
+g.lane(0, -115, -84, -43, -84, 11)
+g.lane(0, -40, -85, 104, -85, 19)
+g.pin(
+  0,
+  -99,
+  -84,
+  'jrBus',
+  'rail',
+  'JR 高速巴士总站',
+  'JR Highway Bus Terminal',
+  '大阪駅 JR高速バスターミナル',
+  '北楼一层，1 号站台前设有高速巴士售票中心。沿站台向东可回到中央北口。',
+  'On 1F of the North Gate Building. The coach ticket centre is opposite bay 1. Walk east for the Central North Exit.',
+)
+
+export const parked: [
+  kind: 'Coach' | 'Taxi' | 'Bus' | 'LowFloor',
+  x: number,
+  z: number,
+  yaw: number,
+  display: string,
+][] = [
+  ['Coach', -111, -94.25, -Math.PI / 2, 'JR 高速バス'],
+  ['Coach', -68, -94.25, -Math.PI / 2, 'JR 高速バス'],
+  ['Coach', 4, -94.25, -Math.PI / 2, 'JR 高速バス'],
+  ['Coach', 78, -94.25, -Math.PI / 2, '回送'],
+  ...[-101, -93, -85].map((x): ['Taxi', number, number, number, string] => [
+    'Taxi',
+    x,
+    69,
+    Math.PI / 2,
+    'TAXI',
+  ]),
+  ['Taxi', -105, 84, Math.PI, 'TAXI'],
+]
+for (const i of [0, 2, 4, 6]) {
+  const p = cityBays[i],
+    s = forecourt.at(p)
+  const [x, z] = s.point(-4.64, -0.85)
+  parked.push([i % 4 ? 'Bus' : 'LowFloor', x, z, p.yaw, p.lines[0] + '   ' + p.destination.split('・')[0]])
+}
+for (const [name, x, z, yaw] of parked)
+  forecourt
+    .at({ x, z, yaw })
+    .block(0, 0, 0, name === 'Taxi' ? 1.8 : 2.43, name === 'Coach' ? 11.94 : name === 'Taxi' ? 4.64 : 10.62)

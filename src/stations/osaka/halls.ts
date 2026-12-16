@@ -16,6 +16,7 @@ import {
   contact,
 } from '../../core/art.ts'
 import { areas, gates, fixtures, ramps, onRamp, boundary, enclosure, type Pos } from './world.ts'
+import { contains, localPoint } from '../../core/world.ts'
 import { clockText, tracks, trainState } from './rail.ts'
 
 const rounded = new RoundedBoxGeometry(1, 1, 1, 1, 0.09)
@@ -48,7 +49,11 @@ function signboard(underground: boolean) {
       label(c, t.destination, 1310, y, 60, '#fff4d8', 600, 'left', 456)
       label(
         c,
-        state.phase === 'stopped' ? '停車中' : state.phase === 'approach' ? '到着' : '',
+        state.phase === 'stopped'
+          ? '停車中'
+          : state.phase === 'approach' && Math.abs(state.offset) < 480
+            ? '到着'
+            : '',
         1800,
         y,
         46,
@@ -108,15 +113,14 @@ function ticketGates(scene: T.Scene) {
   const flapMaterial = new T.MeshStandardMaterial({ color: 0x1b5e95 })
   const boards = [signboard(false), signboard(true)]
   const arrow = board('↑', 'IC', '#0b2d22', '#96ffac')
-  const groups = gates.map(({ x: cx, y, z: cz, sign, name, en, min, max, south }) => {
+  const groups = gates.map(({ x: cx, y, z: cz, sign, name, en, min, max, yaw }) => {
     const g = new T.Group(),
       b = new Batch(g)
-    const x = south ? 0 : cx,
-      z = south ? 0 : cz
-    if (south) {
-      g.position.set(cx, 0, cz)
-      g.rotation.y = -Math.PI / 2
-    }
+    const low = y === 0 && areas.some((s) => s.y === 3 && contains(s, cx, cz))
+    const x = 0,
+      z = 0
+    g.position.set(cx, 0, cz)
+    g.rotation.y = yaw
     scene.add(g)
     const plates: T.Mesh[] = []
     for (let n = -4; n <= 4; n++) {
@@ -146,27 +150,40 @@ function ticketGates(scene: T.Scene) {
       const rot = (s * Math.PI) / 2
       b.wall(
         x + s * 0.375,
-        y + 3.05,
+        y + (low ? 2.473 : 3.05),
         z,
         7.4,
-        1.32,
+        low ? 0.564 : 1.32,
         rot,
         board('JR  ' + name, 'Osaka Station   /   ' + en, '#05508b', '#ffffff'),
       )
       for (const d of [-1, 1]) {
-        b.wall(x + s * 0.385, y + 3.01, z + d * 11.2, 7.16, 1.78, rot, boards[Number(y < 0)].material)
-        b.block(x + s * 0.24, y + 3, z + d * 11.2, 0.18, 1.98, 7.43, 0x15212a)
+        b.wall(
+          x + s * 0.385,
+          y + (low ? 2.477 : 3.01),
+          z + d * 11.2,
+          7.16,
+          low ? 0.554 : 1.78,
+          rot,
+          boards[Number(y < 0)].material,
+        )
+        b.block(x + s * 0.24, y + (low ? 2.472 : 3), z + d * 11.2, 0.18, low ? 0.684 : 1.98, 7.43, 0x15212a)
       }
     }
-    b.block(x, y + 3, z, 0.7, 1.57, 15.04, 0x103355)
+    b.block(x, y + (low ? 2.472 : 3), z, 0.7, low ? 0.682 : 1.57, 15.04, 0x103355)
     const bottom = min,
       top = max
     for (const [a, end] of [
       [bottom, z - 6.52],
       [z + 6.52, top],
     ]) {
-      b.block(x, y + 2, (a + end) / 2, 0.18, 4, end - a, 0xc0c5c2, glass)
-      for (let k = a; k < end; k += 1.58) b.block(x, y + 1.96, k, 0.16, 3.92, 0.08, 0x606665, steel)
+      const roof =
+        low ||
+        (y === 0 && areas.some((m) => m.y === 3 && contains(m, ...localPoint(cx, cz, yaw, x, (a + end) / 2))))
+          ? 2.79
+          : 4
+      b.block(x, y + roof / 2, (a + end) / 2, 0.18, roof, end - a, 0xc0c5c2, glass)
+      for (let k = a; k < end; k += 1.58) b.block(x, y + roof / 2, k, 0.16, roof, 0.08, 0x606665, steel)
       b.block(x, y + 0.14, (a + end) / 2, 0.26, 0.28, end - a, 0x808789, steel)
       b.block(x, y + 1.28, (a + end) / 2, 0.21, 0.098, end - a, 0x12579a)
     }
@@ -228,18 +245,17 @@ function ticketGates(scene: T.Scene) {
       }
     }
     b.finish()
-    return { x: cx, y, z: cz, g, plates, south }
+    return { x: cx, y, z: cz, g, plates, yaw }
   })
   return (time: number, p: Pos) => {
     boards.forEach((b) => b.draw(time))
-    for (const { g, x, y, z, plates, south } of groups) {
+    for (const { g, x, y, z, plates, yaw } of groups) {
       g.visible = Math.abs(y - p.y) < 8 && Math.hypot(p.x - x, p.z - z) < 118
       if (!g.visible) continue
+      const [u, v] = localPoint(0, 0, -yaw, p.x - x, p.z - z)
       for (const plate of plates) {
         const { lane, side } = plate.userData
-        const distance = south
-          ? Math.hypot(z - p.z, (x - p.x - lane) * 1.4)
-          : Math.hypot(x - p.x, (p.z - lane) * 1.4)
+        const distance = Math.hypot(u, (v - lane) * 1.4)
         const open = 1 - T.MathUtils.smoothstep(distance, 1.5, 3.3)
         plate.scale.z = 1 - open * 0.96
         plate.position.z = lane - side * (0.39 + 0.25 * open)
@@ -269,6 +285,7 @@ function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number
 export function halls(scene: T.Scene) {
   const tick = ticketGates(scene)
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
+  const mezzanine = areas.filter((a) => a.y === 3)
   for (const a of areas) {
     if (!['paid', 'hall', 'underground'].includes(a.style)) continue
     const { y } = a,
@@ -313,32 +330,55 @@ export function halls(scene: T.Scene) {
         )
     })
     // Modular soffit leaves the headroom over every flight completely open.
-    const nx = Math.ceil(w / 3),
-      nz = Math.ceil(d / 4),
-      sx = w / nx,
-      sz = d / nz
+    const roof = new T.Group()
+    g.add(roof)
+    const lights = new Batch(roof)
+    roof.position.set(cx, 0, cz)
+    const [first, next, other] = a.ring ?? []
+    const width = a.ring ? Math.hypot(next[0] - first[0], next[1] - first[1]) : w
+    const depth = a.ring ? Math.hypot(other[0] - next[0], other[1] - next[1]) : d
+    if (a.ring) roof.rotation.y = Math.atan2(first[1] - next[1], next[0] - first[0])
+    const nx = Math.ceil(width / 3),
+      nz = Math.ceil(depth / 4),
+      sx = width / nx,
+      sz = depth / nz
     if (!enclosure(a)!.atrium)
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < nz; j++) {
-          const x = a.x0 + (i + 0.5) * sx,
-            z = a.z0 + (j + 0.5) * sz
-          if (ramps.some((r) => r.from.y === y && onRamp(r, x, z, 2.02))) continue
-          b.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce)
+          const x = -width / 2 + (i + 0.5) * sx,
+            z = -depth / 2 + (j + 0.5) * sz
+          const [u, v] = localPoint(cx, cz, roof.rotation.y, x, z)
+          if (ramps.some((r) => r.from.y <= y && r.to.y > y && onRamp(r, u, v, 2.02))) continue
+          if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
+          if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
+          lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce)
           for (let k = 0; k < 3; k++)
-            b.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
+            lights.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
           if (i % 2 === 0) {
-            b.block(x, top - 0.11, z, 0.51, 0.13, sz - 0.16, 0x384249, steel)
+            lights.block(x, top - 0.11, z, 0.51, 0.13, sz - 0.16, 0x384249, steel)
             for (const o of [-0.123, 0.123])
-              b.block(x + o, top - 0.188, z, 0.156, 0.03, sz - 0.41, y < 0 ? 0xfff3de : 0xf6faff, glow)
+              lights.block(x + o, top - 0.188, z, 0.156, 0.03, sz - 0.41, y < 0 ? 0xfff3de : 0xf6faff, glow)
           } else if (j % 3 === 1) {
-            b.block(x, top - 0.078, z, 1.21, 0.058, 0.69, 0x64676b)
+            lights.block(x, top - 0.078, z, 1.21, 0.058, 0.69, 0x64676b)
             for (let k = 0; k < 10; k++)
-              b.block(x, top - 0.11, z - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
-            b.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8)
+              lights.block(x, top - 0.11, z - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
+            lights.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8)
           }
         }
+    lights.finish(54)
     if (a.style === 'hall' && w >= 15 && d >= 40) {
-      const px = a.x0 === -24 ? -3 : cx + 1.8
+      const px =
+        a.x0 === -17
+          ? -3
+          : a.x0 === 108
+            ? 120
+            : a.x0 === -82
+              ? -56
+              : a.x0 === -150
+                ? -132
+                : a.x0 === -232
+                  ? -211.76
+                  : cx + 1.8
       tactile(b, y, px, a.z0, px, a.z1)
     }
     b.finish()
@@ -347,8 +387,10 @@ export function halls(scene: T.Scene) {
   for (const f of fixtures.filter((f) => f.y === 0 && f.x1 - f.x0 === 1)) {
     const x = f.x0 + 0.5,
       z = f.z0 + 0.5
-    b.block(x, 2, z, 0.96, 4, 0.96, 0xcfcfc8, steel)
-    for (const h of [0.12, 0.34, 1.32, 2.87, 3.62]) b.block(x, h, z, 1, 0.042, 1, 0x5c666c, steel)
+    const top = mezzanine.some((a) => contains(a, x, z, 0.54)) ? 2.84 : 4
+    b.block(x, top / 2, z, 0.96, top, 0.96, 0xcfcfc8, steel)
+    for (const h of [0.12, 0.34, 1.32, 2.87, 3.62])
+      if (h < top) b.block(x, h, z, 1, 0.042, 1, 0x5c666c, steel)
     b.block(x, 1.77, z, 1, 0.21, 1, 0x175995)
     for (const sign of [-1, 1]) {
       b.wall(
@@ -360,20 +402,21 @@ export function halls(scene: T.Scene) {
         sign === 1 ? 0 : Math.PI,
         board('大阪駅', 'OSAKA', '#13549a'),
       )
-      b.block(x + sign * 0.488, 2.3, z, 0.012, 2.42, 0.041, warm, glow)
+      b.block(x + sign * 0.488, top / 2 + 0.23, z, 0.012, top - 1.07, 0.041, warm, glow)
     }
     contact(b, x, 0, z, 3, 3)
   }
-  tactile(b, 0, -3, 1, 10, 1)
+  tactile(b, 0, -3, 1, -17, 1)
+  tactile(b, 0, 120, -9, 108, -9)
+  tactile(b, 0, -102, 37, -102, 52)
+  tactile(b, 0, -211.76, -5, -201, -5)
   tactile(b, 12, -2, -44, -2, 45)
-  tactile(b, 6, -94, -84, 108, -84)
+  tactile(b, 6, -94, -87, 108, -87)
   hanging(b, -1, 3.1, -22, '中央北口 ・ ルクア', 'North Gate   /   LUCUA', '↑', 0, 5.9)
   hanging(b, -1, 3.12, 32, '中央南口 ・ 阪神電車', 'South Gate   /   Hanshin', '↑', Math.PI, 6)
-  hanging(b, -13, 8.96, -78.6, '中央口 ・ 御堂筋口', 'Central Gate  /  1F', '↘', Math.PI, 5.7)
-  hanging(b, 0, 9.69, -104, 'グランフロント大阪', 'GRAND FRONT OSAKA', '↑', 0, 7)
   hanging(b, 0, 15.63, -58, '連絡橋口 ・ 時空の広場', 'Bridge Gate  /  5F', '↑', Math.PI, 6.4)
   hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
-  hanging(b, -104, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
+  hanging(b, -183, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
   b.finish(92)
   return (time: number, p: Pos) => {
     tick(time, p)

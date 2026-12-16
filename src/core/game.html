@@ -9,7 +9,7 @@
     <span id="level"></span>
   </header>
   <div class="toolbar">
-    <div class="panel time"><i data-icon="sunset"></i><time id="clock">18:18</time></div>
+    <div class="panel time"><i data-icon="moon"></i><time id="clock">18:18</time></div>
     <button class="panel" id="sound" data-i18n-title="soundOn" data-i18n-aria-label="toggleSound" aria-pressed="false">
       <i data-icon="mute"></i>
     </button>
@@ -28,10 +28,11 @@
     <span><kbd>WASD</kbd><span data-i18n="move"></span></span>
     <span><kbd>Shift</kbd><span id="pace" aria-live="polite"></span></span>
     <span><i data-icon="mouse"></i><span data-i18n="look"></span></span>
-    <span><kbd>E</kbd><span data-i18n="place"></span></span>
+    <span><kbd>E</kbd><span id="place-action" data-i18n="place"></span></span>
     <span><kbd>H</kbd><span data-i18n="hide"></span></span>
   </div>
   <div class="panel" id="direction" hidden></div>
+  <button type="button" class="panel" id="call-lift" data-i18n="selectFloor" hidden></button>
 </div>
 <div id="hint" class="panel" hidden></div>
 <section id="map" data-i18n-aria-label="map" hidden>
@@ -79,6 +80,11 @@
   </div>
 </section>
 <div id="cover" hidden>
+  <section id="lift-choice" class="dialog panel" role="dialog" aria-labelledby="lift-title" aria-modal="true" hidden>
+    <h2 id="lift-title"></h2>
+    <div id="lift-buttons"></div>
+    <button id="lift-back" data-i18n="backToWalk"></button>
+  </section>
   <section id="settings" class="dialog panel" hidden>
     <h2 data-i18n="walkSettings"></h2>
     <a class="credits" href="./CREDITS.txt" target="_blank" rel="noopener" data-i18n="credits"></a>

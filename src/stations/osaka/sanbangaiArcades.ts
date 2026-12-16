@@ -1,0 +1,181 @@
+import * as T from 'three'
+import { Batch, board, glow, hanging, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { onRamp, type Pos } from '../../core/world.ts'
+import { hankyu } from './eastLayout.ts'
+import { northMall, passageIslands, passageRows, southB1 } from './sanbangaiLayout.ts'
+import { showcases } from './showcases.ts'
+import type { Site } from './floorplan.ts'
+import { ramps } from './layout.ts'
+
+const pi = Math.PI,
+  cream = 0xe1dbcc,
+  ink = 0x302e2c
+const metal = new T.MeshStandardMaterial({ metalness: 0.61, roughness: 0.31, emissive: 0x201b13 })
+const parentAt = southB1.at(hankyu)
+const annulus = new T.RingGeometry(0.4, 0.5, 48)
+
+// Osaka City's photographic checkpoints show three different ceiling
+// grids along the same walk, and square stone borders following the bends.
+function corridor(
+  g: T.Group,
+  site: Site,
+  x: number,
+  z: number,
+  yaw: number,
+  width: number,
+  length: number,
+  kind: number,
+) {
+  const room = new T.Group()
+  g.add(room)
+  room.position.set(x, 0, z)
+  room.rotation.y = yaw
+  const b = new Batch(room)
+  const cuts = ramps.filter((r) => r.from.y === -6)
+  const toWorld = southB1.at(site)
+  const n = Math.ceil(length / 4.24),
+    pitch = length / n
+  for (let i = 0; i < n; i++) {
+    const v = (i + 0.5 - n * 0.5) * pitch
+    const [a, c] = toWorld.point(x + v * Math.sin(yaw), z + v * Math.cos(yaw))
+    if (cuts.some((r) => onRamp(r, a, c, width * 0.62))) continue
+    const base = kind === 2 ? 3.84 : 4.01
+    const ring = kind === 1 && i % 3 === 1
+    b.block(0, base, v, width, 0.094, pitch - 0.02, kind === 0 ? 0xd3bc99 : cream)
+    b.block(0, base - 0.061, v - pitch / 2, width, 0.049, 0.052, steelGray, steel)
+    for (const d of [-1, 1]) {
+      const radius = width * 0.453
+      b.block(
+        d * radius,
+        base - 0.146,
+        v,
+        0.592,
+        0.242,
+        pitch - 0.025,
+        kind === 0 ? 0x6c4d36 : 0xada9a7,
+        metal,
+      )
+      b.block(d * (radius - 0.21), base - 0.28, v, 0.113, 0.04, pitch - 0.034, warm, glow)
+      b.block(d * width * 0.35, 0.019, v, 0.114, 0.013, pitch, kind === 0 ? 0xb9845c : 0x837764)
+      b.block(d * width * 0.35, 0.019, v - pitch / 2, 0.703, 0.014, 0.441, 0xc2ab8b)
+      if (!ring) {
+        for (const j of [-1, 1])
+          b.block(d * width * 0.213, base - 0.059, v + j * 0.88, 0.189, 0.056, 0.183, 0xfff6dc, glow)
+      }
+    }
+    if (i % 2 === 0) {
+      b.block(0, 0.018, v, width * 0.766, 0.014, 0.084, 0xae9a80)
+      b.block(0, 0.018, v + 0.185, width * 0.735, 0.014, 0.058, 0xa69a8e)
+    }
+    if (ring) {
+      for (const [w, h] of [
+        [4.16, 0.11],
+        [3.58, 0.134],
+      ]) {
+        b.block(
+          0,
+          base - h,
+          v,
+          w,
+          w,
+          1,
+          h > 0.12 ? warm : ink,
+          h > 0.12 ? glow : metal,
+          0,
+          pi / 2,
+          0,
+          annulus,
+        )
+      }
+    } else if (kind === 2) {
+      b.block(0, base - 0.182, v, 4.98, 0.25, 2.321, 0xe7e5df)
+      for (let k = -2; k < 3; k++) b.block(k * 0.93, base - 0.324, v, 0.88, 0.055, 2.14, 0xffecce, glow)
+    } else {
+      b.block(0, base - 0.096, v, 0.6, 0.123, pitch - 0.37, 0x796e5d, metal)
+      b.block(0, base - 0.166, v, 0.471, 0.046, pitch - 0.45, 0xffebc9, glow)
+    }
+    const u = kind === 1 ? -1.5 : -0.91
+    b.block(u, 0.031, v, 0.321, 0.024, pitch, 0xd7aa3c, solid)
+    for (const d of [-1.5, -0.5, 0.5, 1.5])
+      b.block(u + 0.067 * d, 0.052, v, 0.024, 0.022, pitch - 0.12, 0xffcc4a)
+  }
+  b.finish(91)
+}
+
+export function sanbangaiArcades(scene: T.Scene) {
+  const section = (name: string, site: Site) => {
+    const g = new T.Group()
+    g.name = name
+    g.position.set(site.x, -6, site.z)
+    g.rotation.y = site.yaw
+    scene.add(g)
+    return g
+  }
+  const stores = showcases(scene, passageRows, 'North Mall and Sanbangai')
+  const mall = section('Whity North Mall', northMall)
+  const south = section('Hankyu South B1', hankyu)
+  const petit = section('Petit Champ', hankyu)
+  corridor(mall, northMall, 56, 0, pi / 2, 11.28, 111, 2)
+  corridor(petit, hankyu, 58.31, -55.75, 0, 10.18, 177, 1)
+  for (const [u, v, w] of [
+    [-13.8, -27.55, 116.42],
+    [-10, -52.78, 68.5],
+    [3.38, -86.6, 97.31],
+    [2.82, -126.41, 96.5],
+  ]) {
+    corridor(south, hankyu, u, v, pi / 2, 9.64, w, 0)
+  }
+  corridor(south, hankyu, -45.61, -76.4, 0, 9.33, 86.6, 0)
+  corridor(south, hankyu, 23.56, -102.83, 0, 9.73, 34.41, 0)
+  corridor(south, hankyu, -27.28, 0.81, 0, 9.96, 40.84, 0)
+  const core = new Batch(south)
+  for (const [u, v, w, d] of passageIslands) {
+    core.block(u, 2.079, v, w, 4.15, d, 0x7c6856)
+    for (const s of [-1, 1]) {
+      const x = u + s * (w / 2 + 0.031)
+      for (let i = 0; i < d; i += 0.223)
+        core.block(x, 2.034, v - d / 2 + i, 0.072, 4.07, 0.078, 0x43382e, steel)
+      for (const y of [0.18, 3.88]) core.block(x + s * 0.043, y, v, 0.083, 0.037, d, warm, glow)
+    }
+  }
+  for (const u of [-36, 38]) {
+    hanging(core, u, 2.932, -27.55, 'ホワイティうめだ', 'WHITY UMEDA', '↑', -pi / 2, 4.986, '#ecad31', [
+      '御堂筋線　梅田駅',
+      'Midosuji Line',
+      '↑',
+    ])
+  }
+  const s = board('阪急三番街   南館', 'HANKYU SANBAN GAI    SOUTH   B1F', '#32281f')
+  core.block(-27.31, 3.05, -7.43, 6.31, 1.1, 0.16, ink)
+  core.wall(-27.31, 3.05, -7.338, 6.26, 1.064, 0, s)
+  core.finish(115)
+  const b = new Batch(petit)
+  for (const z of [-76.4, -28.6]) {
+    hanging(b, 58.31, 3.08, z, 'プチシャン', 'Petit Champ   /   Whity', '', 0, 4.63)
+  }
+  b.finish(116)
+  const p = new Batch(mall)
+  hanging(p, 34, 2.95, 0, 'ノースモール', 'NORTH MALL', '', -pi / 2, 4.87)
+  hanging(
+    p,
+    92,
+    2.95,
+    0,
+    '阪急電車  ・  阪急三番街',
+    'Hankyu Railway   /   Sanbangai',
+    '↑',
+    -pi / 2,
+    5.7,
+    '#efce5e',
+    ['東梅田駅  ・  泉の広場', 'Higashi-Umeda   /   Izumi no Hiroba', '↑'],
+  )
+  p.finish(126)
+  const [x, z] = parentAt.point(1, -67)
+  return (q: Pos) => {
+    const visible = q.y <= -0.21 && q.y >= -10
+    mall.visible = visible && Math.hypot(q.x - 304, q.z - 134) < 164
+    south.visible = visible && Math.hypot(q.x - x, q.z - z) < 182
+    petit.visible = visible && Math.hypot(q.x - 394, q.z + 63) < 192
+    stores(q)
+  }
+}

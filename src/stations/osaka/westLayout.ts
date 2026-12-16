@@ -1,0 +1,770 @@
+import { floorplan, wallRuns } from './floorplan.ts'
+import { footprint, localPoint, orientedRect, type Point, type Rect } from '../../core/world.ts'
+
+export type Frontage = [id: string, shop: string, sign: string, bg: string, ink: string, glass: number]
+export const westSide: Frontage[] = [
+  ['7db6a1f4', 'HERBIS PLAZA ENT', '大阪四季劇場', '#292323', '#ffe5ba', 0x928479],
+  ['c0fcb54b', 'HERBIS PLAZA', 'HERBIS OSAKA', '#312822', '#fbdfa2', 0x928b7c],
+  ['51acab0d', 'HERBIS OSAKA', 'ハービスホール', '#39342d', '#e8c680', 0x897667],
+  ['ddb54323', 'HERBIS OSAKA', 'ハービス大阪', '#312822', '#dfbc8c', 0x827668],
+  ['e8020f1e', 'HERBIS OSAKA', 'ハービス大阪', '#312822', '#f4ddbf', 0x978576],
+  ['bb821372', 'HILTON PLAZA', 'EAST', '#3f281c', '#ffdfb1', 0x967463],
+  ['a35e5411', 'HILTON PLAZA', 'WEST', '#192934', '#ecdfc3', 0x39536b],
+  ['5ee6e0d5', '大阪駅前第１ビル', 'OSAKA EKIMAE  1', '#264433', '#e3ecd5', 0x49644a],
+  ['a92e275e', '大阪駅前第２ビル', 'OSAKA EKIMAE  2', '#754332', '#f4debc', 0x746053],
+  ['f62b1869', '大阪駅前第３ビル', 'OSAKA EKIMAE  3', '#223751', '#f7f8e3', 0x485967],
+  ['c1d78a73', '大阪駅前第４ビル', 'OSAKA EKIMAE  4', '#2d425b', '#eee6ce', 0x5d7488],
+]
+
+export const jamb = { offset: 2.01, width: 0.18, depth: 0.21, at: 0.27, height: 3.06 }
+export function westDoorFrames(sites: { id: string; ring: Point[] }[]) {
+  const out: Rect[] = []
+  for (const [id] of westSide) {
+    const site = sites.find((s) => s.id.startsWith('bldg_' + id))
+    if (!site) continue
+    wallRuns(site.ring, (x, z, yaw, len) => {
+      if (len < 11) return
+      for (const d of [-1, 1]) {
+        const [X, Z] = localPoint(x, z, yaw, d * jamb.offset, jamb.at)
+        out.push({ ...orientedRect(0, X, Z, jamb.width, jamb.depth, yaw), height: 3.1 })
+      }
+    })
+  }
+  return out
+}
+
+export const west = floorplan()
+const g = west.at()
+// JP Tower street perimeter and access from the JR West Gate. The station
+// hotel, retained postal structure and retail galleries surround one void.
+export const jpFootprint: Point[] = [
+  [-340, 131],
+  [-309, 50],
+  [-180, 51],
+  [-179, 98],
+  [-194, 98],
+  [-194, 118],
+  [-266, 118],
+]
+g.polygon(0, jpFootprint, 'gallery')
+g.passage(
+  0,
+  [
+    [-312, 46],
+    [-245, 46],
+    [-217, 47],
+    [-179, 47],
+  ],
+  9,
+  'gallery',
+)
+g.passage(
+  0,
+  [
+    [-324, 56],
+    [-337, 97],
+    [-344, 129],
+  ],
+  6,
+)
+g.passage(
+  0,
+  [
+    [-334, 69],
+    [-324, 56],
+    [-311, 46],
+  ],
+  7,
+)
+g.passage(
+  0,
+  [
+    [-320, 125],
+    [-266, 121],
+    [-228.9, 118.1],
+    [-178, 117],
+    [-175, 68],
+  ],
+  9,
+)
+g.passage(
+  0,
+  [
+    [-189, 46],
+    [-175, 60],
+    [-176, 111],
+  ],
+  6,
+)
+// Historic 18 m bay with two public entrance pockets at its sides.
+// Sidelights behind the automated West Gate entrance. The doors slide in
+// front of these panes; the clear opening is the central five metres.
+export const kittePockets: Point[] = [
+  [-228, -218.5],
+  [-213.5, -211],
+]
+for (const [x, X] of kittePockets) g.block(0, (x + X) / 2, 51, X - x, 0.31)
+g.block(0, -216, 91, 18, 18)
+g.block(0, -216, 81.7, 18.24, 0.72)
+g.block(0, -227.5, 68, 4.2, 11.6)
+g.block(0, -252, 105, 37, 23)
+g.block(0, -295, 98, 41, 43)
+g.block(0, -259, 57.2, 11, 12.4)
+g.block(0, -186, 81, 12, 32)
+g.block(0, -197, 56.5, 28, 10)
+g.block(0, -240, 58, 24, 13)
+g.block(0, -236, 99, 5.9, 10)
+for (const y of [6, 12]) {
+  g.floor(y, -300, 51, -179.5, 58, 'gallery')
+  g.floor(y, -300, 58, -230, 112, 'gallery')
+  g.floor(y, -203, 58, -179.5, 98, 'gallery')
+  g.floor(y, -230, 81, -203, 112, 'gallery')
+  g.block(y, -216, 91, 18, 18)
+  g.block(y, -216, 81.7, 18.24, 0.72)
+  g.block(y, -190, 80, 10, 31)
+  g.block(y, -254, 58.5, 34, 14.5)
+  g.block(y, -262, 100, 51, 24)
+  g.block(y, -293.5, 76.9, 11.9, 49)
+  for (const [x, z] of [
+    [-234, 56],
+    [-200, 56],
+    [-236.5, 85],
+    [-201, 85],
+  ])
+    g.block(y, x, z, 0.86, 0.86)
+  g.lane(y, -282, 75, -245, 75, 7)
+  g.lane(y, -236, 55, -201, 55, 6)
+}
+g.stairs(0, -233.7, 67.8, -233.7, 78, 2.61, true)
+g.stairs(6, -199.4, 79, -199.4, 67, 2.5, true)
+g.stairs(-6, -194, 117, -194, 105, 2.53, true)
+g.passage(
+  -6,
+  [
+    [-194, 116],
+    [-202, 128],
+    [-215, 136.4],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-295, 129.7],
+    [-286, 120.6],
+    [-274, 117],
+  ],
+  8,
+  'subway',
+)
+g.floor(-6, -299, 68, -189, 120, 'underground')
+g.lane(0, -279, 69, -237, 69, 7)
+g.lane(0, -221, 44, -221, 79, 10)
+g.lane(0, -230, 112, -230, 80, 5)
+g.lane(-6, -291, 95, -198, 95, 10)
+g.pin(
+  0,
+  -230,
+  114,
+  'postOffice',
+  'view',
+  '大阪中央邮局',
+  'Osaka Central Post Office',
+  '大阪中央郵便局',
+  '西口前的旧大阪中央邮局局舍有一部分被保留、移设到中庭。营业窗口位于商场一楼南侧。',
+  'The south side of KITTE houses the postal counter. Part of the original post office stands inside the atrium.',
+)
+g.pin(
+  6,
+  -244,
+  73,
+  'kitteJapan',
+  'mall',
+  'KITTE 地方特产街',
+  'KITTE Feel Japan Journey',
+  'KITTE大阪 2F',
+  '围绕挑空中庭的二楼回廊汇集了日本各地的特产店。',
+  'The second-floor galleries around the atrium host regional food and craft shops.',
+)
+
+// G- and 6-series entrances connect the public spine along Garden Avenue.
+// OSM w1318982038 and w1323837466 include the turn at Nishi-Umeda.
+export const gardenAvenue: Point[] = [
+  [-114.9, 135.9],
+  [-130.3, 150],
+  [-159.1, 142.7],
+  [-169.2, 138.3],
+  [-216.9, 136.4],
+  [-239.6, 136.5],
+  [-281.1, 141.2],
+  [-353.4, 163.3],
+  [-606, 192.6],
+]
+g.passage(-6, gardenAvenue, 10.8, 'subway')
+g.passage(
+  -6,
+  [
+    [-130.3, 150],
+    [-134.9, 168.5],
+    [-148.4, 193.9],
+    [-168, 226.5],
+    [-256.4, 358.3],
+  ],
+  12,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-93.3, 191.1],
+    [-104.1, 192.9],
+    [-110.7, 196.2],
+    [-115.9, 201.1],
+    [-143.5, 242.5],
+    [-168, 226.5],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-130.4, 223],
+    [-135.3, 219.8],
+    [-129.8, 207.6],
+    [-148.4, 193.9],
+  ],
+  7,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-159, 143],
+    [-178.7, 157.7],
+    [-207, 164],
+    [-246, 165],
+    [-285, 177],
+  ],
+  7,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-217.8, 152],
+    [-217, 136],
+  ],
+  8,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-166, 224],
+    [-184, 210],
+    [-195, 190],
+    [-212, 169],
+  ],
+  10,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-262, 145],
+    [-265, 161],
+    [-268, 187],
+  ],
+  10,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-338, 157],
+    [-347, 173],
+    [-368, 181],
+  ],
+  8,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-430, 173],
+    [-450, 194],
+    [-477, 199],
+    [-538, 212],
+    [-560, 198],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-481, 179],
+    [-478, 199],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-480, 187],
+    [-467, 189],
+    [-465, 196],
+  ],
+  7,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-136, 215],
+    [-107, 204],
+    [-92.8, 188],
+  ],
+  8,
+  'subway',
+)
+for (const [y, u, v, U, V, n] of [
+  [-6, -196, 138, -264, 140, 9],
+  [-6, -273, 140, -350, 162, 9],
+  [-6, -365, 164, -501, 181, 15],
+  [-6, -139, 181, -214, 295, 18],
+  [-6, -221, 165, -277, 174, 6],
+  [-6, -449, 195, -533, 211, 9],
+])
+  g.lane(y, u, v, U, V, n)
+g.passage(
+  0,
+  [
+    [-185, 155],
+    [-222, 153],
+    [-258, 154],
+    [-285, 160],
+    [-315, 164],
+    [-338, 174],
+    [-367, 183],
+    [-423, 183],
+    [-478, 191],
+    [-560, 202],
+  ],
+  8,
+)
+g.passage(
+  0,
+  [
+    [-179, 151],
+    [-178, 165],
+    [-175, 179],
+    [-162, 189],
+  ],
+  5.4,
+)
+g.passage(
+  0,
+  [
+    [-190, 157],
+    [-178, 155],
+    [-172, 150],
+  ],
+  5,
+)
+g.passage(
+  0,
+  [
+    [-126, 196],
+    [-120, 187],
+    [-114, 182],
+    [-76, 181],
+    [-60, 181],
+  ],
+  7,
+)
+g.passage(
+  0,
+  [
+    [-129, 203],
+    [-135.4, 215.7],
+    [-140, 224],
+    [-149, 231],
+  ],
+  6,
+)
+g.passage(
+  0,
+  [
+    [-436, 156],
+    [-499, 162],
+    [-578, 174],
+  ],
+  5.8,
+)
+g.passage(
+  -6,
+  [
+    [-426, 154.8],
+    [-424, 172],
+  ],
+  6,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-557, 199],
+    [-541, 202],
+  ],
+  7,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-321, 161.3],
+    [-312, 151],
+  ],
+  7,
+  'subway',
+)
+g.stairs(-6, -129.8, 207.6, -135.4, 215.7, 1.27)
+g.stairs(-6, -178.7, 157.7, -189.9, 159.3, 1.65)
+g.stairs(-6, -319.4, 160.7, -328.8, 163.5, 1.34)
+g.stairs(-6, -471.8, 189.1, -480.7, 190.6, 1.54)
+g.stairs(-6, -541.4, 202, -557.1, 203.6, 1.49)
+g.lane(0, -316, 165, -248, 154, 9)
+g.lane(0, -411, 181, -521, 198, 13)
+g.pin(
+  0,
+  -267,
+  154.4,
+  'herbisEnt',
+  'mall',
+  'HERBIS PLAZA ENT',
+  'Herbis Plaza ENT',
+  'ハービスPLAZA ENT',
+  '沿西梅田的街道向西可抵达 HERBIS 大阪，地下层与花园大道相接。',
+  'From the front of Herbis ENT, continue west to Herbis Osaka or descend to Garden Avenue.',
+)
+g.pin(
+  0,
+  -529,
+  197.8,
+  'herbisOsaka',
+  'mall',
+  'HERBIS 大阪',
+  'Herbis Osaka',
+  'ハービスOSAKA',
+  '大阪四季剧场位于相邻的 HERBIS ENT。花园大道将两栋楼的地下层与大阪站相连。',
+  'The western Herbis complex connects back to Osaka Station by way of Garden Avenue.',
+)
+g.pin(
+  -6,
+  -195,
+  190,
+  'hiltonWest',
+  'mall',
+  '希尔顿广场西馆',
+  'Hilton Plaza West',
+  'ヒルトンプラザ ウエスト',
+  '西梅田站西侧的商业回廊，向北通往 HERBIS 和花园大道。',
+  'West of Nishi-Umeda Station. The underground arcade continues north to Herbis and Garden Avenue.',
+)
+g.pin(
+  -6,
+  -107,
+  204,
+  'hiltonEast',
+  'mall',
+  '希尔顿广场东馆',
+  'Hilton Plaza East',
+  'ヒルトンプラザ イースト',
+  '从东馆前往四桥线西梅田站，也可沿地下街返回大阪站。',
+  'The eastern plaza links the Yotsubashi Line at Nishi-Umeda with the Osaka Station passages.',
+)
+
+// City block numbers run west to east. The third and fourth share the
+// diagonal between the Dia Mall passage and the Kitashinchi concourse.
+export const ekimae = [
+  { x: -156, z: 363, yaw: -0.565, n: 1 },
+  { x: -52, z: 434, yaw: -0.56, n: 2 },
+  { x: 44, z: 463, yaw: -0.55, n: 3 },
+  { x: 79, z: 383, yaw: -0.41, n: 4 },
+]
+g.passage(
+  -6,
+  [
+    [-4, 250],
+    [-64, 344],
+    [-132, 451],
+  ],
+  13,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-4, 250],
+    [8, 261],
+    [27, 311],
+    [22, 397],
+    [-6, 508],
+  ],
+  12,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-64, 344],
+    [22, 397],
+    [67, 424],
+    [134, 457],
+  ],
+  10,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-256, 358],
+    [-132, 451],
+    [-50, 508],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-182, 323],
+    [-127, 357],
+    [-91, 378],
+    [-43, 408],
+    [12, 439],
+    [54, 465],
+  ],
+  10,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [-221, 348],
+    [-193, 364],
+    [-154, 384],
+    [-116, 413],
+    [-25, 469],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [68, 426],
+    [102, 393],
+    [141, 360],
+    [165, 317],
+  ],
+  8.2,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [22, 381],
+    [77, 389],
+    [134, 414],
+    [141, 360],
+  ],
+  9,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [39, 332],
+    [82, 351],
+    [114, 366],
+    [141, 362],
+  ],
+  7.6,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [4, 427],
+    [57, 451],
+    [121, 437],
+    [140, 364],
+    [188, 377],
+  ],
+  8.1,
+  'subway',
+)
+g.passage(
+  -6,
+  [
+    [122, 437],
+    [107, 488],
+    [96, 497],
+  ],
+  7.1,
+  'subway',
+)
+for (const building of ekimae) {
+  const a = west.at(building)
+  a.passage(
+    -6,
+    [
+      [-51, 0],
+      [49, 0],
+    ],
+    9,
+    'subway',
+  )
+  for (const x of [-28, 0, 26])
+    a.passage(
+      -6,
+      [
+        [x, -42],
+        [x, 40],
+      ],
+      8,
+      'subway',
+    )
+  a.lane(-6, -39, 0, 35, 0, 10)
+  a.pin(
+    -6,
+    0,
+    0,
+    'ekimae' + building.n,
+    'mall',
+    '大阪站前第' + building.n + '大楼',
+    'Osaka Ekimae Building ' + building.n,
+    '大阪駅前第' + building.n + 'ビル',
+    '站前大楼的地下餐饮街。可经地下通道前往北新地站、DIAMOR 或西梅田。',
+    'Underground dining and shopping streets between Kitashinchi Station, Diamor and Nishi-Umeda.',
+  )
+}
+g.passage(
+  -6,
+  [
+    [-64, 344],
+    [-43, 332],
+    [-24, 305],
+    [-13, 284],
+  ],
+  8,
+  'subway',
+)
+g.passage(
+  0,
+  [
+    [-121, 295],
+    [-97, 257],
+    [-70, 254],
+    [-26, 254],
+    [3, 241],
+    [1, 199],
+  ],
+  5.2,
+)
+export const marubiruFence: Point[] = [
+  [-105.6, 305.9],
+  [-106.4, 300],
+  [-84.1, 265.8],
+  [-78, 261.7],
+  [-71.6, 259.4],
+  [-62, 258.2],
+  [-30, 258.8],
+  [-26.3, 265.1],
+  [-64.8, 324.2],
+  [-71, 326.3],
+]
+west.fixtures.push({ ...footprint(0, marubiruFence), height: 3.3 })
+// The diagonal path meets both survey edges at the Marubiru kerb.
+g.passage(
+  0,
+  [
+    [-87.2, 260.5],
+    [-79.3, 257.6],
+    [-70.3, 256.5],
+  ],
+  3.6,
+)
+g.passage(
+  0,
+  [
+    [-72, 341],
+    [-44, 334],
+    [-16, 284],
+    [-17, 261],
+  ],
+  5,
+)
+g.passage(
+  0,
+  [
+    [-67, 331],
+    [-45, 344],
+    [-21, 358],
+    [14, 378],
+    [47, 401],
+    [86, 424],
+    [121, 451],
+  ],
+  6.6,
+)
+g.passage(
+  0,
+  [
+    [27, 320],
+    [23, 370],
+    [21, 398],
+    [11, 425],
+    [-4, 497],
+  ],
+  6.7,
+)
+g.passage(
+  0,
+  [
+    [-24, 317],
+    [-16, 289],
+    [-5, 280],
+    [27, 319],
+  ],
+  4,
+)
+g.stairs(-6, -43, 332.4, -44.7, 340.6, 1.23)
+g.stairs(-6, 20.3, 348.7, 12.6, 357.9, 1.53)
+g.stairs(-6, -50.4, 325.4, -51.8, 313.2, 1.31)
+g.passage(
+  -6,
+  [
+    [-50.4, 325.4],
+    [-39.1, 330.8],
+  ],
+  6,
+  'subway',
+)
+g.pin(
+  0,
+  -78,
+  255.5,
+  'marubiru',
+  'view',
+  '大阪丸大楼重建地',
+  'Osaka Marubiru Site',
+  '大阪マルビル 建替工事',
+  '原圆筒形大楼已拆除。这里呈现 2026 年 12 月开工阶段，从围挡外可以看到施工场地。',
+  'The former cylindrical hotel has been removed. This public pavement faces the site as work began in December 2026.',
+)

@@ -1,6 +1,7 @@
 """Fit CC0 MakeHuman system clothing to the hm08 mesh. Run in a venv with bpy 4.5."""
 
 import re
+import sys
 from pathlib import Path
 from zipfile import ZipFile
 
@@ -29,6 +30,9 @@ for name, url in [
                     f.write(p)
 z = ZipFile(cache / "system.zip")
 files = z.namelist()
+if "--list" in sys.argv:
+    print(" ".join(sorted(Path(f).stem for f in files if f.endswith(".obj"))))
+    raise SystemExit(0)
 
 
 def obj(s):
@@ -72,7 +76,7 @@ def fitted(s):
     return np.array(pts)
 
 
-def part(name, tex, gender, casual):
+def part(name, tex, gender):
     uv = []
     tri = []
     tuv = []
@@ -93,13 +97,16 @@ def part(name, tex, gender, casual):
                 and abs(x) < 0.99
                 or abs(x) > 3.93
                 and y < 3.1
-                or casual
-                and abs(x) > 2.45
-                and 0.90 < y < 4.4
             ):
                 continue
         tri.append(vi)
         tuv.extend([uv[t] for v, t in face])
+    # Apply the profile to all face, hair and eye parts in the same space.
+    if name in ("base", "low-poly", hair, brow):
+        head=np.clip((coords[:,1]-5.5)/.85,0.,1.)
+        coords=coords.copy()
+        coords[:,0]*=1+(head_width-1)*head
+        coords[:,2]*=1+(head_depth-1)*head
     mesh = bpy.data.meshes.new(name)
     # X east, Y up and +Z facing after glTF export.
     mesh.from_pydata([(x, -d, y + 8.32) for x, y, d in coords], [], tri)
@@ -127,28 +134,25 @@ def part(name, tex, gender, casual):
         bpy.ops.object.modifier_apply(modifier=m.name)
 
 
-for slot, gender, suit, hair in [
-    ("traveller", "male", "male_casualsuit05", "short04"),
-    ("office", "male", "male_casualsuit01", "short04"),
-    ("pedestrian", "female", "female_casualsuit01", "bob01"),
+# The universal hm08 fit lets us share the full-length warm outer layers.
+for slot, gender, suit, hair, brow, age, head_width, head_depth in [
+    ("traveller","male","male_casualsuit05","short04","eyebrow001","young",1.,1.),
+    ("office","male","male_elegantsuit01","short02","eyebrow003","middleage",1.045,.985),
+    ("pedestrian","female","male_casualsuit05","bob02","eyebrow005","young",.946,.98),
+    ("commuter","male","male_casualsuit01","short03","eyebrow002","young",.982,1.06),
+    ("tailored","female","male_elegantsuit01","ponytail01","eyebrow007","middleage",1.027,.972),
+    ("visitor","female","male_casualsuit01","long01","eyebrow004","young",.966,1.013),
 ]:
     bpy.ops.wm.read_factory_settings(use_empty=True)
     for name, tex in [
-        (
-            "base",
-            "skins/young_asian_"
-            + gender
-            + "/young_lightskinned_"
-            + gender
-            + "_diffuse3.png",
-        ),
+        ("base", next(e for e in files if e.startswith(f"skins/{age}_asian_{gender}/") and e.endswith(".png") and "diffuse" in e)),
         (suit, "/" + suit + "_diffuse.png"),
         (hair, "/" + hair + "_diffuse.png"),
         ("low-poly", "/brown_eye.png"),
-        ("eyebrow001", "/eyebrow001.png"),
+        (brow, "/"+brow+".png"),
         ("shoes03", "/shoes03_diffuse.png"),
     ]:
-        part(name, tex, gender, slot == "pedestrian")
+        part(name,tex,gender)
     bpy.ops.export_scene.gltf(
         filepath=str((cache / (slot + ".glb")).absolute()),
         export_format="GLB",

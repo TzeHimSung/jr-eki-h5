@@ -1,15 +1,28 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, board, canvas, glass, glow, label, random, solid, steel } from '../../core/art.ts'
-import { carLength, trackFrame, type Track, type trainState } from './rail.ts'
+import { Batch, canvas, glass, glow, label, random, solid, steel } from '../../core/art.ts'
+import {
+  bogieOffset,
+  carAt,
+  carDoors,
+  carLength,
+  carNumber,
+  consistOpacity,
+  trackAt,
+  type Track,
+  type trainState,
+} from './rail.ts'
+import { bindCars } from './railMotion.ts'
 
 const graphite = 0x19222c
 const alloy = 0xc3cacc
 const pane = 0x78acb1
 const inside = new T.MeshStandardMaterial({ roughness: 0.74, emissive: 0x332a21 })
 const upholstery = new T.MeshStandardMaterial({ vertexColors: true, emissive: 0x130e0c })
-const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 16)
-const strap = new T.TorusGeometry(0.061, 0.011, 5, 10)
+const glazing = glass.clone()
+glazing.forceSinglePass = true
+const wheel = new T.CylinderGeometry(0.5, 0.5, 1, 12)
+const strap = new T.TorusGeometry(0.061, 0.011, 4, 8)
 
 // A single vertex-coloured mesh per seated pose, instanced only in nearby cars.
 function passenger(coat: number, longHair: boolean) {
@@ -17,7 +30,11 @@ function passenger(coat: number, longHair: boolean) {
   const skin = longHair ? 0xf3c29f : 0xcd9675
   const hair = longHair ? 0x352932 : 0x221e22
   function part(x: number, y: number, z: number, w: number, h: number, d: number, c: number, angle = 0) {
-    const g = new T.SphereGeometry(0.5, 7, 5).scale(w, h, d).rotateX(angle).translate(x, y, z)
+    const face = y > 1 && w >= 0.19
+    const g = new T.SphereGeometry(0.5, face ? 7 : 5, face ? 5 : 3)
+      .scale(w, h, d)
+      .rotateX(angle)
+      .translate(x, y, z)
     const col = new T.Color(c)
     const colors = new Float32Array(g.attributes.position.count * 3)
     for (let i = 0; i < colors.length; i += 3) col.toArray(colors, i)
@@ -70,6 +87,13 @@ function doorMaterial(t: Track) {
     c.fillRect(0, 518, 256, 77)
     c.fillStyle = trim
     c.fillRect(0, 602, 256, 18)
+    c.fillStyle = '#d8ae35'
+    c.fillRect(0, 747, 256, 14)
+    c.fillStyle = '#ccd0cb'
+    for (const x of [11, 230]) c.fillRect(x, 22, 12, 715)
+    c.fillStyle = '#1a242e'
+    c.fillRect(19, 22, 218, 43)
+    label(c, '引き込まれに注意', 128, 42, 20, '#f4eeda', 700, 'center', 202)
     c.fillStyle = '#222c34'
     c.lineWidth = 10
     c.strokeStyle = '#18202a'
@@ -92,6 +116,32 @@ function doorMaterial(t: Track) {
     alphaTest: 0.5,
     side: T.DoubleSide,
   })
+}
+
+function destination(t: Track) {
+  const accent = '#' + new T.Color(t.color).getHexString()
+  const service = t.service.replace('特急', '')
+  const map = canvas(768, 168, (c) => {
+    c.fillStyle = '#0b141e'
+    c.fillRect(0, 0, 768, 168)
+    c.fillStyle = accent
+    c.fillRect(10, 11, 242, 146)
+    label(c, service, 131, 67, 65, '#fff', 730, 'center', 225)
+    const kind =
+      t.stock === 'rapid'
+        ? service === '新快速'
+          ? 'Special Rapid'
+          : 'Rapid'
+        : t.service.startsWith('特急')
+          ? 'Ltd. Express'
+          : 'Local'
+    label(c, kind, 131, 126, 33, '#fff', 600, 'center', 222)
+    label(c, t.destination, 506, 58, 83, '#fff6dc', 730, 'center', 478)
+    label(c, t.english, 506, 126, 39, '#ffdb86', 600, 'center', 478)
+    c.fillStyle = '#0e151b44'
+    for (let y = 2; y < 168; y += 5) c.fillRect(0, y, 768, 1.1)
+  })
+  return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 
 // The cab tapers in both axes; the glass and the wipers share this profile.
@@ -194,12 +244,35 @@ function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: R
   b.block(bottom - d * 0.26, -0.224, 0, 0.668, 0.536, 2.56, 0x636f7b, steel)
   b.block(bottom + d * 0.045, -0.221, 0, 0.23, 0.32, 0.87, graphite)
   b.block(bottom + d * 0.21, -0.19, 0, 0.34, 0.16, 0.39, 0x58606a, steel)
+  b.block(bottom + d * 0.39, -0.19, 0, 0.038, 0.19, 0.415, graphite)
+  b.block(bottom - d * 0.18, -0.512, 0, 0.392, 0.092, 2.27, 0x35414a, steel)
   for (const side of [-1, 1]) {
     const z = side * 0.872
     for (const off of [-0.087, 0.087]) {
-      b.block(front(0.32, z + off), 0.32, z + off, 0.067, 0.113, 0.138, light, lamps ?? glow)
+      const X = front(0.32, z + off)
+      b.block(X, 0.32, z + off, 0.153, 0.071, 0.153, alloy, steel, 0, 0, Math.PI / 2, wheel)
+      b.block(
+        X + d * 0.04,
+        0.32,
+        z + off,
+        0.122,
+        0.035,
+        0.122,
+        light,
+        lamps ?? glow,
+        0,
+        0,
+        Math.PI / 2,
+        wheel,
+      )
     }
+    for (let i = 0; i < 4; i++) b.block(bottom + d * 0.08, -0.07 - i * 0.075, z, 0.018, 0.036, 0.47, graphite)
+    for (const off of [-0.39, 0.39])
+      b.pipe(bottom + d * 0.103, -0.08, z + off, bottom + d * 0.103, -0.38, z + off, 0.026, alloy, steel)
+    b.block(x - 0.84 * d, 1.35, side * 1.449, 1.24, 1.025, 0.032, alloy, steel)
     b.block(x - 0.84 * d, 1.37, side * 1.446, 1.191, 0.94, 0.042, 0x253039, steel)
+    b.block(x - 1.5 * d, 1.091, side * 1.465, 0.031, 1.91, 0.009, graphite)
+    b.block(x - 1.34 * d, 0.824, side * 1.475, 0.177, 0.033, 0.034, alloy, steel)
     b.pipe(front(0.928, z), 0.928, z, front(1.481, 0.676), 1.481, side * 0.676, 0.026, graphite, solid, true)
     b.pipe(
       front(1.141, 0.676),
@@ -221,12 +294,25 @@ function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: R
 function chassis(b: Batch, detail: Batch, x: number, i: number) {
   b.block(x, -0.318, 0, 12.26, 0.482, 2.38, graphite)
   for (const s of [-1, 1]) {
-    const axle = x + 6.85 * s
+    const axle = x + bogieOffset * s
     b.block(axle, -0.424, 0, 3.22, 0.408, 1.95, 0x2e3941)
     for (const d of [-1, 1]) {
-      detail.block(axle + d * 0.99, -0.695, 0, 0.83, 1.33, 0.83, graphite, steel, 0, Math.PI / 2, 0, wheel)
-      detail.block(axle + d * 0.99, -0.675, 0, 0.31, 2.03, 0.31, 0x60636b, steel, 0, Math.PI / 2, 0, wheel)
+      const X = axle + d * 0.99
+      detail.block(X, -0.66, 0, 0.18, 2.07, 0.18, 0x60636b, steel, 0, Math.PI / 2, 0, wheel)
+      for (const z of [-1, 1]) {
+        detail.block(X, -0.66, z * 0.562, 0.83, 0.13, 0.83, graphite, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X, -0.66, z * 0.636, 0.63, 0.042, 0.63, 0x55595a, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X, -0.66, z * 0.933, 0.385, 0.33, 0.285, 0x384047)
+        detail.block(X, -0.66, z * 1.092, 0.215, 0.028, 0.215, 0x67717b, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X, -0.453, z * 1.056, 0.493, 0.17, 0.173, 0x343e47)
+      }
       detail.block(x + d * 2.71, -0.39, s * 1.14, 4.31, 0.476, 0.21, 0x454946)
+      for (let j = 0; j < 5; j++)
+        detail.block(x + d * 2.71, -0.26 - j * 0.064, s * 1.251, 3.57, 0.02, 0.027, graphite)
+    }
+    for (const z of [-1, 1]) {
+      detail.block(axle, -0.48, z * 1.012, 2.06, 0.13, 0.1, 0x454f52)
+      detail.block(axle, -0.32, z * 1.038, 0.48, 0.32, 0.48, graphite, steel, 0, 0, 0, wheel)
     }
     b.block(x + s * 3.58, 2.936, 0, 3.91, 0.34, 1.96, 0x8a969e)
     for (let j = -6; j <= 6; j++)
@@ -286,31 +372,70 @@ function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: (
   }
 }
 
+// A single instanced silhouette carries the same rigid car frames out of the
+// district without uploading full passenger and door meshes in the distance.
+function distantCars(train: T.Group, t: Track) {
+  const group = new T.Group()
+  train.add(group)
+  const m = new T.MeshBasicMaterial({ transparent: true })
+  const [paint, stripe] = livery(t)
+  const b = new Batch(group)
+  for (let i = 0; i < t.cars; i++) {
+    const x = (i - (t.cars - 1) / 2) * carLength
+    b.block(x, 1.25, 0, 19.68, 2.63, 2.83, paint, m)
+    b.block(x, 2.72, 0, 19.42, 0.31, 2.42, 0x939c9e, m)
+    b.block(x, -0.386, 0, 18.12, 0.643, 2.27, graphite, m)
+    b.block(x, 0.617, 0, 19.69, 0.23, 2.901, stripe, m)
+    for (let j = 0; j < 10; j++)
+      b.block(x + (j - 4.5) * 1.877, 1.38, 0, 1.636, 0.983, 2.872, j % 3 ? 0x63868b : 0x92abb0, m)
+    if (i === 0 || i === t.cars - 1) {
+      const end = i ? 1 : -1
+      b.block(x + end * 9.85, 1.54, 0, 0.14, 1.566, 2.56, graphite, m)
+      for (const z of [-0.865, 0.865])
+        b.block(x + end * 9.91, 0.46, z, 0.075, 0.154, 0.307, end === t.direction ? 0xfffada : 0xff3a2b, m)
+    }
+  }
+  b.finish()
+  const pose = bindCars(group, t.cars)
+  return { group, pose, material: m }
+}
+
 export function carriages(parent: T.Group, t: Track) {
   const train = new T.Group()
   train.name = 'train-' + t.number
   parent.add(train)
-  const body = new Batch(train)
-  const leaves = [-1, 1].map((dir) => {
+  const full = new T.Group()
+  train.add(full)
+  const far = t.y > 0 ? distantCars(train, t) : undefined
+  const body = new Batch(full)
+  const single = t.doors.length === 2
+  const leaves = (single ? [1] : [-1, 1]).map((dir) => {
     const group = new T.Group()
     group.name = 'door-' + dir
-    train.add(group)
+    full.add(group)
     return { group, dir, batch: new Batch(group) }
   })
   const panels = doorMaterial(t)
   const [paint, stripe, trim] = livery(t)
-  const { side } = trackFrame(t)
+  const { side } = t
   const rand = random(321 + t.number)
-  const half = t.doors.length === 2 ? 0.516 : 0.659
-  const dest = board(t.service + '  ' + t.destination, '', '#0e1820', '#ffd992')
+  const half = single ? 0.516 : 0.659
+  const leafWidth = single ? 2 * half : half
+  const dest = destination(t)
   const details: { x: number; group: T.Group }[] = []
   const extent = (t.cars * carLength) / 2
   for (let i = 0; i < t.cars; i++) {
     const x = (i + 0.5) * carLength - extent
-    const group = new T.Group()
-    train.add(group)
+    const doors = carDoors(t, i)
+    const group = new T.Group(),
+      local = new T.Group()
+    group.name = 'car-' + t.number + '-' + carNumber(t, i)
+    local.position.x = -x
+    group.add(local)
+    group.matrixAutoUpdate = false
+    full.add(group)
     details.push({ x, group })
-    const near = new Batch(group)
+    const near = new Batch(local)
     chassis(body, near, x, i)
     body.block(x, -0.079, 0, 19.68, 0.208, 2.824, 0x7a8085)
     body.block(x, 2.54, 0, 19.62, 0.218, 2.73, paint, steel)
@@ -321,7 +446,11 @@ export function carriages(parent: T.Group, t: Track) {
       body.block(X - d * 0.047, 1.025, 0, 0.04, 2.055, 0.97, 0x52616c)
       body.block(X - d * 0.073, 1.334, 0, 0.031, 0.89, 0.674, 0x203443)
     }
-    if (i) body.block(x - 10, 1.165, 0, 0.395, 2.438, 2.31, graphite)
+    if (i) {
+      body.block(x - 10, 1.165, 0, 0.55, 2.438, 2.31, graphite)
+      for (const offset of [-0.094, 0, 0.094])
+        near.block(x - 10 + offset, 1.165, 0, 0.048, 2.486, 2.37, 0x354048)
+    }
     for (const s of [-1, 1]) {
       const z = 1.409 * s
       body.block(x, 2.635, 1.207 * s, 19.61, 0.155, 0.431, paint, steel, 0, 0.41 * s)
@@ -329,19 +458,25 @@ export function carriages(parent: T.Group, t: Track) {
       body.block(x, 2.348, 1.457 * s, 19.61, 0.072, 0.023, stripe)
       body.block(x, 2.393, 0.721 * s, 18.971, 0.094, 0.168, 0xfff2d8, glow)
       body.block(x, 2.132, 1.227 * s, 19.12, 0.422, 0.099, 0xf9ebdf, inside, 0, 0.41 * s)
-      body.wall(x + 4.85, 2.13, 1.473 * s, 1.57, 0.306, s > 0 ? 0 : Math.PI, dest)
-      for (const dx of t.doors) {
+      body.wall(x + 4.83, 2.13, 1.473 * s, 1.56, 0.336, s > 0 ? 0 : Math.PI, dest)
+      for (const dx of doors) {
         body.block(x + dx, 0.036, 1.354 * s, half * 2, 0.062, 0.215, 0xffcd40)
         body.block(x + dx, 2.089, 1.464 * s, half * 2, 0.038, 0.027, graphite)
         body.block(x + dx + half + 0.099, 2.146, 1.464 * s, 0.087, 0.06, 0.023, 0xe35138, glow)
+        for (const d of [-1, 1]) {
+          const edge = x + dx + d * (half + 0.112)
+          near.block(edge, 1.057, 1.478 * s, 0.136, 0.205, 0.031, 0x27343b)
+          near.block(edge, 1.072, 1.502 * s, 0.089, 0.028, 0.089, 0x77f3bc, glow, 0, Math.PI / 2, 0, wheel)
+          near.block(edge, 0.943, 1.496 * s, 0.117, 0.03, 0.014, 0xbac2cb)
+        }
         for (const leaf of leaves) {
           const door = s === side ? leaf.batch : body
-          const X = x + dx + (leaf.dir * half) / 2
-          door.wall(X, 1.071, 1.343 * s, half, 2.01, s > 0 ? 0 : Math.PI, panels)
-          door.block(X, 1.395, 1.332 * s, half * 0.82, 0.942, 0.009, pane, glass)
+          const X = x + dx + (single ? 0 : (leaf.dir * half) / 2)
+          door.wall(X, 1.071, 1.343 * s, leafWidth, 2.01, s > 0 ? 0 : Math.PI, panels)
+          door.block(X, 1.395, 1.332 * s, leafWidth * 0.82, 0.942, 0.009, pane, glazing)
         }
       }
-      const bounds = [-9.824 - half, ...t.doors, 9.824 + half]
+      const bounds = [-9.824 - half, ...doors, 9.824 + half]
       for (let j = 1; j < bounds.length; j++) {
         const center = x + (bounds[j] + bounds[j - 1]) / 2
         const width = bounds[j] - bounds[j - 1] - 2 * half
@@ -355,7 +490,7 @@ export function carriages(parent: T.Group, t: Track) {
           body.block(center + (d * (width - 0.67)) / 2, 1.385, z, 0.67, 0.99, 0.089, paint, steel)
           body.block(center + (d * (width - 0.028)) / 2, 1.057, 1.444 * s, 0.047, 2.034, 0.032, graphite)
         }
-        body.block(center, 1.38, 1.41 * s, width - 1.32, 1.013, 0.026, pane, glass)
+        body.block(center, 1.38, 1.41 * s, width - 1.32, 1.013, 0.026, pane, glazing)
         for (const h of [0.916, 1.85]) body.block(center, h, z, width - 1.31, 0.061, 0.111, graphite)
         for (let k = 0; k <= windows; k++) {
           const X = center + (k - windows / 2) * aperture
@@ -367,11 +502,23 @@ export function carriages(parent: T.Group, t: Track) {
       }
     }
     near.finish()
+    // The shell casts the carriage shadow; seats and tiny underframe parts
+    // inside it cannot improve that silhouette in the 4K shadow pass.
+    local.traverse((m) => {
+      m.castShadow = false
+    })
   }
   const face = cabFace(t)
   const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, dest, face))
   body.finish()
   for (const l of leaves) l.batch.finish()
+  const articulate = bindCars(full, t.cars)
+  const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bindCars(l.group, t.cars) }))
+  const frames = details.map(({ group }) => group.matrix)
+  const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)
+  for (const m of full.children) m.castShadow = false
+  let lastOffset = NaN,
+    lastDoors = NaN
   return (
     state: ReturnType<typeof trainState>,
     direction: number,
@@ -380,12 +527,37 @@ export function carriages(parent: T.Group, t: Track) {
     nearDeck: boolean,
   ) => {
     const { offset, doors } = state
-    train.visible = state.phase !== 'away' && Math.abs(along - offset) < extent + 335
+    const opacity = consistOpacity(t, offset)
+    train.visible =
+      state.phase !== 'away' && opacity > 0 && (far !== undefined || Math.abs(along - offset) < extent + 335)
     if (!train.visible) return
-    train.position.x = offset
+    if (far) {
+      const distant = Math.abs(along - offset) > extent + 350 || opacity < 1
+      if (distant !== far.group.visible) lastOffset = NaN
+      full.visible = !distant
+      far.group.visible = distant
+      far.material.opacity = opacity
+    }
+    const close = lateral < 33 && Math.abs(along - offset) < extent + 36
+    for (const m of shell) m.castShadow = close
+    if (offset !== lastOffset) {
+      const mid = trackAt(t, offset)
+      train.position.set(mid.x, 0, mid.z)
+      for (const { x, group } of details) {
+        const p = carAt(t, x + offset)
+        group.matrix.makeRotationY(p.yaw).setPosition(p.x - mid.x, 0, p.z - mid.z)
+        group.matrixWorldNeedsUpdate = true
+      }
+      if (far?.group.visible) far.pose(frames)
+      else articulate(frames)
+    }
+    if (offset !== lastOffset || doors !== lastDoors) {
+      if (full.visible) for (const l of panelsAt) l.move(frames, l.dir * doors * leafWidth)
+      lastOffset = offset
+      lastDoors = doors
+    }
     for (const { lamps, d } of cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
-    for (const l of leaves) l.group.position.x = l.dir * doors * half
     for (const { x, group } of details)
-      group.visible = nearDeck && (along - offset - x) ** 2 + lateral ** 2 < 41 ** 2
+      group.visible = nearDeck && (along - offset - x) ** 2 + lateral ** 2 < 28 ** 2
   }
 }

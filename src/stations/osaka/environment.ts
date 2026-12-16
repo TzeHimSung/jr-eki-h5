@@ -1,20 +1,40 @@
 import * as T from 'three'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tessellate } from '../../core/surface.ts'
-import { areas, obstacles, levels, fixtures, surfaces, clocks, floorIndex, type Pos } from './world.ts'
-import { canvas } from '../../core/art.ts'
+import { within, inRing, contains, onRamp, rampY } from '../../core/world.ts'
+import {
+  areas,
+  obstacles,
+  levels,
+  fixtures,
+  surfaces,
+  clocks,
+  floorIndex,
+  localRamps,
+  type Pos,
+} from './world.ts'
+import { m16, t20, y11, jr44 } from './transferLayout.ts'
+import type { Site } from './floorplan.ts'
+import { arcade } from './eastLayout.ts'
+import { furniture } from './sunLayout.ts'
+import { canvas, random } from '../../core/art.ts'
 
 function bakeFloor(y: number) {
   const t = canvas(2048, 2048, (c) => {
     c.fillStyle = y < 0 ? '#c0b8b3' : y === 0 ? '#b7b2b5' : '#c1c5c9'
     c.fillRect(0, 0, 2048, 2048)
-    c.scale(2, 2)
-    c.translate(512, 512)
+    c.scale(2048 / 1536, 2048 / 1536)
+    c.translate(768, 768)
     for (const a of [...obstacles, ...fixtures].filter((a) => a.y === y)) {
       c.fillStyle = '#4a4240'
-      c.shadowColor = obstacles.includes(a) ? '#ffb261' : '#1b1d2a'
-      c.shadowBlur = obstacles.includes(a) ? 16 : 4
-      c.fillRect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0)
+      c.shadowColor = 'directory' in a ? '#ffb261' : '#1b1d2a'
+      c.shadowBlur = 'directory' in a ? 16 : 4
+      if (a.ring) {
+        c.beginPath()
+        for (const [x, z] of a.ring) c.lineTo(x, z)
+        c.closePath()
+        c.fill()
+      } else c.fillRect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0)
     }
     c.shadowBlur = 0
     function wash(x: number, z: number, r: number, color: string) {
@@ -26,10 +46,17 @@ function bakeFloor(y: number) {
     }
     if (y === 18) for (const clock of clocks) wash(clock.x, clock.z, 10, '#ffd781')
     for (const a of areas.filter(
-      (a) => a.y === y && ['hall', 'mall', 'underground', 'paid'].includes(a.style),
+      (a) => a.y === y && ['hall', 'mall', 'underground', 'paid', 'gallery'].includes(a.style),
     ))
       for (let x = a.x0 + 3; x < a.x1; x += 6)
-        for (let z = a.z0 + 4; z < a.z1; z += 8) wash(x, z, 4.8, '#ffe9c28a')
+        for (let z = a.z0 + 4; z < a.z1; z += 8) if (contains(a, x, z)) wash(x, z, 4.8, '#ffe9c28a')
+    if (y >= 60)
+      for (const item of furniture) {
+        if (y === item.y && item.kind !== 'table') wash(item.x, item.z, item.size * 1.96 + 1.16, '#ff9d42cd')
+      }
+    if (y === 6) {
+      for (const x of [-14.15, 6.65]) wash(x, -83, 13, '#fbe0b2c2')
+    }
   })
   t.colorSpace = T.NoColorSpace
   t.flipY = false
@@ -46,11 +73,137 @@ const paving: Record<string, number> = {
   hall: 0xccc8bc,
   paid: 0xbfc4c1,
   bridge: 0xd3cbbb,
-  plaza: 0xb2a9a2,
+  plaza: 0x767c87,
   underground: 0xdecfb9,
   square: 0xbcada1,
+  gallery: 0xcac6be,
+  roofGarden: 0xc8beaa,
+  cinema: 0x79332c,
   subway: 0xc8bfac,
   platform: 0xbab7ad,
+}
+// Each historic passage has its own setting-out line. Project the same
+// survey frames used for gate locations onto the uninterrupted floor mesh.
+function floorAxis({ x, z, yaw }: Site) {
+  const c = Math.cos(yaw).toFixed(7),
+    sn = Math.sin(yaw).toFixed(7)
+  return `mat2(${c},${sn},${-Math.sin(yaw)},${c})*(groundPos-vec2(${x.toFixed(3)},${z.toFixed(3)}))`
+}
+function localFinish(y: number) {
+  if (y >= 56)
+    return `
+    bool patio=${y === 60 ? 'groundPos.y>105.32 && (groundPos.x> -17.04||groundPos.y>111.04||groundPos.x< -24.29)' : y === 65 ? '(groundPos.x>=22.24&&groundPos.y>104.6)||(groundPos.x>=17.89&&groundPos.y>109.13)' : y === 70 ? 'true' : 'false'};
+    if(patio){
+      tile=groundPos/vec2(2.007,.154);
+      tile.x+=.25*mod(floor(tile.y),4.);
+      if(groundPos.y>114.34&&groundPos.x>45.){
+        vec2 corner=groundPos-vec2(44.88,103.78);
+        tile=vec2(atan(corner.x,corner.y)*6.46,length(corner)/.152);
+      }
+      vec2 plank=floor(tile);
+      float seam=fract(dot(plank,vec2(.2811,.236)));
+      float grain=sin(groundPos.y*76.4+sin(groundPos.x*3.1));
+      diffuseColor.rgb*=mix(vec3(.24,.115,.064),vec3(.54,.323,.211),seam*.72+.19+.059*grain);
+      glaze=.145;
+    }else{
+      tile=groundPos/vec2(.572,.586);
+      float stone=fract(dot(floor(tile),vec2(.18,.357)));
+      diffuseColor.rgb*=vec3(.974,.862,.747)*(.953+.086*stone);
+      glaze=.57;
+      if(groundPos.x>14.4 && groundPos.y<83.1 && ${y === 65 ? 'true' : 'false'}){
+        tile=groundPos/vec2(.145,1.26);
+        tile.y+=.333*mod(floor(tile.x),3.);
+        diffuseColor.rgb*=mix(vec3(.389,.136,.081),vec3(.76,.335,.155),fract(dot(floor(tile),vec2(.414,.265))));
+      }
+    }`
+  if (y === 45)
+    return `
+    if(groundPos.x> -13.6&&groundPos.x<20.4&&groundPos.y> -86.4&&groundPos.y< -57.){
+      vec2 yarn=groundPos/vec2(.345,.282);
+      yarn.x+=.5*mod(floor(yarn.y),2.);
+      vec2 p=fract(yarn)-.5;
+      float dash=step(1.,mod(floor(yarn.y)+floor(yarn.x),3.))*.216;
+      float stitch=length(vec2(max(0.,abs(p.x)-dash),p.y*.817));
+      float band=1.-smoothstep(.013,.026+fwidth(stitch),abs(stitch-.095));
+      float margin=smoothstep(2.93,4.18,abs(groundPos.x-3.4));
+      float weave=step(.33,fract(.427*floor(yarn.y)+.731*floor(yarn.x)));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.534,.291,.095),band*margin*(.34+.27*weave));
+      glaze=0.;
+    }else if(groundPos.y< -95.2&&groundPos.x< -32.){
+      tile=groundPos/vec2(.205,1.88);
+      tile.y+=mod(floor(tile.x),3.)*.333;
+      diffuseColor.rgb*=vec3(.825,.604,.44);
+      glaze=.09;
+    }`
+  if (y === 39)
+    return `
+    if(groundPos.y> -99.75){
+      tile=groundPos/vec2(.64,.428);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      vec2 uv=floor(tile);
+      float tint=fract(sin(dot(uv,vec2(3.21,79.055)))*218.54);
+      diffuseColor.rgb*=mix(vec3(.43,.363,.293),vec3(.91,.773,.584),tint);
+      glaze=.27;
+    }`
+  if (y === -12)
+    return `
+    if(groundPos.x>180.){
+      vec2 market=${floorAxis(arcade)};
+      tile=market/.646;
+      if(market.y>66.7&&market.x< -22.){
+        tile=market/vec2(.174,1.144);
+        tile.y+=.5*mod(floor(tile.x),2.);
+        diffuseColor.rgb*=vec3(.827,.564,.334);
+      }
+      glaze=.49;
+    }else if(groundPos.x>100.){
+      tile=groundPos/vec2(.601,.407);
+      tile.x+=mod(floor(tile.y),2.)*.5;
+      diffuseColor.rgb*=vec3(.49,.554,.626);
+      glaze=.28;
+    }`
+  if (y !== -6) return ''
+  return `
+    vec2 passage=${floorAxis(m16)};
+    vec2 valley=${floorAxis(t20)};
+    vec2 terminal=${floorAxis(y11)};
+    vec2 tozai=${floorAxis(jr44)};
+    vec2 hankyu=${floorAxis(arcade)};
+    if(abs(passage.x)<26.&&passage.y> -129.&&passage.y<113.){
+      tile=passage/vec2(.447,.447);
+      diffuseColor.rgb*=vec3(.74,.808,.91);
+      glaze=.42;
+    }else if(abs(valley.x)<11.1&&valley.y> -121.33&&valley.y<48.){
+      tile=valley/vec2(.441,.44);
+      float edgeBand=step(6.83,abs(valley.x));
+      diffuseColor.rgb*=mix(vec3(.624,.741,.882),vec3(.49,.46,.544),edgeBand);
+      glaze=.38;
+    }else if(abs(terminal.x)<15.9&&abs(terminal.y)<91.){
+      tile=terminal/vec2(.562,.439);
+      diffuseColor.rgb*=vec3(.72,.824,.974);
+      glaze=.45;
+    }else if(abs(tozai.x)<88.&&abs(tozai.y)<13.81){
+      tile=tozai/vec2(.67,.67);
+      diffuseColor.rgb*=vec3(.81,.926,.965);
+      glaze=.55;
+    }else if(groundPos.x>199.&&groundPos.x<344.&&abs(groundPos.y-29.45-max(0.,groundPos.x-296.)*.224)<4.79){
+      vec2 lane=vec2(groundPos.x,groundPos.y-29.45-max(0.,groundPos.x-296.)*.224);
+      tile=lane/.608;
+      float trim=step(.427,abs(fract(tile.x/7.)-.5))+step(3.21,abs(lane.y));
+      diffuseColor.rgb*=mix(vec3(.97,.959,.952),vec3(.265,.23,.212),min(trim,1.));
+      glaze=.54;
+    }else if(hankyu.x> -67.&&hankyu.x<42.&&hankyu.y>8.&&hankyu.y<138.&&groundPos.y>34.){
+      tile=hankyu/vec2(.672,.672);
+      diffuseColor.rgb*=vec3(1.052,.99,.942);
+      glaze=.56;
+    }else if(groundPos.x> -87.&&groundPos.x<163.&&groundPos.y>136.3&&groundPos.y<178.8){
+      tile=groundPos/vec2(.653,.531);
+      diffuseColor.rgb*=vec3(.53,.636,.736);
+      glaze=.51;
+    }
+    vec2 code=floor(tile);
+    float speckle=fract(17.81*fract(dot(code,vec2(.4831,.571))));
+    diffuseColor.rgb*=.951+.092*speckle;`
 }
 export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
   const mirrors = levels.map((y) => {
@@ -68,7 +221,11 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
         pos.push(v.x, v.y, 0)
         colors.push(color.r, color.g, color.b)
         polish.push(
-          ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck'].includes(a.style) ? 0.04 : 1,
+          a.style === 'cinema'
+            ? 0
+            : ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck'].includes(a.style)
+              ? 0.04
+              : 1,
         )
         uv.push(v.x / 3.6, v.y / 3.6)
       }
@@ -96,6 +253,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
     const lights = bakeFloor(y)
     const active = { value: 0 }
     mirror.userData.bake = lights
+    m.customProgramCacheKey = () => (y === 6 || y < 0 || y >= 39 ? 'station-paving-' + y : 'station-paving')
     // Retain the Reflector camera projection, but shade the actual stone with
     // the same lights, tangent normals and shadow map as the architecture.
     m.onBeforeCompile = (shader) => {
@@ -123,12 +281,31 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
+        float glaze=finish;
         vec2 tile=groundPos/vec2(.9,.6);
+        ${localFinish(y)}
         vec2 edge=abs(fract(tile+.5)-.5);
         float seam=1.-smoothstep(.0,.006+length(fwidth(tile)),min(edge.x,edge.y));
         float trim=step(5.45,abs(mod(groundPos.x+5.7,11.4)-5.7));
-        diffuseColor.rgb*=1.-finish*(.26*seam+.24*trim);
-        diffuseColor.rgb*=texture2D(spill,groundPos/1024.+.5).rgb*1.52;`,
+        diffuseColor.rgb*=1.-finish*(.31*seam+.24*glaze*trim);
+        diffuseColor.rgb*=texture2D(spill,groundPos/1536.+.5).rgb*1.52;
+        ${
+          y === 6
+            ? `
+        // Blue-grey stone setts on the North Gate landing; pale paired inlays
+        // continue across the apron between the south mall and the bridge.
+        vec2 apron=groundPos-vec2(-3.75,-94.2);
+        if(abs(apron.x)<23.9 && groundPos.y < -80. && groundPos.y> -111.2){
+          vec2 grid=apron/vec2(6.,5.4);
+          vec2 line=abs(fract(grid+.5)-.5);
+          float groove=1.-smoothstep(.006,.017+length(fwidth(grid)),min(line.x,line.y));
+          float fine=1.-smoothstep(.001,.003+length(fwidth(grid)),abs(min(line.x,line.y)-.027));
+          vec3 slate=vec3(.109,.174,.267);
+          diffuseColor.rgb*=mix(slate,vec3(.93,.91,.85),max(groove,fine*.74));
+        }`
+            : ''
+        }
+        `,
           )
           .replace(
             '#include <opaque_fragment>',
@@ -139,8 +316,8 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
           vec2 blur=vec2(.0014,.0023)*(1.+roughnessFactor);
           vec3 refl=texture2D(reflected,lookup+jitter).rgb*2.;
           refl+=texture2D(reflected,lookup+jitter+blur).rgb+texture2D(reflected,lookup+jitter-blur).rgb;
-          float fresnel=pow(1.-abs(normalize(vViewPosition).z),2.);
-          outgoingLight=mix(outgoingLight,refl*.25,clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4));
+          float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+          outgoingLight=mix(outgoingLight,refl*.25,glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4));
         }
         #include <opaque_fragment>`,
           )
@@ -151,16 +328,18 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
     return { mirror, active, draw: mirror.onBeforeRender, y }
   })
   const skip = () => {}
+  const islands = areas.filter((a) => a.style === 'platform')
   return (p: Pos) => {
     for (const { mirror, active, draw, y } of mirrors) {
       const on =
-        y === levels[floorIndex(p.y)] &&
+        y === levels[floorIndex(p.y, p)] &&
         Math.abs(p.y - y) < 2.9 &&
-        (y !== 6 || Math.abs(p.z) > 50) &&
-        (y !== -12 || p.x > -123) &&
+        !islands.some((a) => a.y === y && contains(a, p.x, p.z, 1)) &&
         (y !== 0 ||
-          (Math.abs(p.x) < 162 && Math.abs(p.z) < 112) ||
-          (p.x > 192 && p.x < 325 && Math.abs(p.z) < 63))
+          areas.some(
+            (a) =>
+              a.y === y && ['mall', 'hall', 'gallery', 'paid'].includes(a.style) && contains(a, p.x, p.z, 14),
+          ))
       mirror.onBeforeRender = on ? draw : skip
       active.value = on ? 1 : 0
       if (on) mirror.getRenderTarget().setSize(1920, 1080)
@@ -168,7 +347,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
   }
 }
 export function light(scene: T.Scene) {
-  scene.fog = new T.FogExp2(0x657999, 0.00175)
+  scene.fog = new T.FogExp2(0x192137, 0.00187)
   const hemi = new T.HemisphereLight(0xbacfef, 0xd4ad9f, 1.45)
   const sun = new T.DirectionalLight(0xffce99, 1.48)
   sun.position.set(-86, 60, -43)
@@ -199,11 +378,11 @@ export function light(scene: T.Scene) {
     void main(){
       vec3 v=normalize(dir);
       float h=max(0.,v.y);
-      vec3 col=mix(vec3(.95,.59,.45),vec3(.25,.48,.83),smoothstep(-.04,.22,h));
-      col=mix(col,vec3(.042,.12,.32),sqrt(h));
-      vec2 uv=v.xz/(h+.12)*vec2(1.,3.4);
+      vec3 col=mix(vec3(.048,.052,.10),vec3(.011,.025,.065),smoothstep(-.01,.20,h));
+      col=mix(col,vec3(.0016,.004,.014),sqrt(h));
+      vec2 uv=v.xz/(h+.125)*vec2(.75,2.9);
       float cloud=noise(uv*2.)*.52+noise(uv*5.)*.25+noise(uv*12.)*.13+noise(uv*24.)*.06;
-      col+=vec3(.16,.1,.08)*smoothstep(.44,.75,cloud);
+      col+=vec3(.034,.026,.026)*smoothstep(.37,.78,cloud)*pow(1.-h,1.6);
       gl_FragColor=vec4(col,1.);
     }`,
     }),
@@ -211,41 +390,100 @@ export function light(scene: T.Scene) {
   sky.renderOrder = -20
   sky.frustumCulled = false
   scene.add(sky)
-  const env = canvas(512, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256)
-    ;['#3866b1', '#badcff', '#ebcba6', '#505079', '#271f21'].forEach((s, i) => g.addColorStop(i / 4, s))
+  const env = canvas(1024, 512, (c) => {
+    const rng = random(141)
+    const g = c.createLinearGradient(0, 0, 0, 512)
+    ;['#08112c', '#23335a', '#9e99a7', '#464150', '#212432'].forEach((s, i) => g.addColorStop(i / 4, s))
     c.fillStyle = g
-    c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 13; i++) {
-      c.fillStyle = i % 2 ? '#ffffff' : '#333947'
-      c.fillRect(i * 41, 53, 18, 100)
+    c.fillRect(0, 0, 1024, 512)
+    for (let x = 0; x < 1024; x += 28) {
+      const y = 96 + rng() * 137
+      c.fillStyle = '#1f2c40'
+      c.fillRect(x, y, 27, 292 - y)
+      for (let v = y + 5; v < 285; v += 10)
+        for (let dx = 1; dx < 26; dx += 8) {
+          c.fillStyle = rng() < 0.56 ? '#faf0cb' : '#495267'
+          c.fillRect(x + dx, v, 6, 5)
+        }
+      if (rng() < 0.5) {
+        c.fillStyle = rng() < 0.5 ? '#ffd19a' : '#b1cfeb'
+        c.fillRect(x, 264, 23, 25)
+      }
+    }
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = '#fff9e0'
+      c.fillRect(29 + i * 256, 45, 115, 24)
+      c.fillRect(205 + i * 256, 98, 18, 125)
     }
   })
   env.mapping = T.EquirectangularReflectionMapping
   scene.environment = env
-  scene.environmentIntensity = 0.42
+  scene.environmentIntensity = 0.34
+  const lamps = Array.from({ length: 4 }, () => {
+    const lamp = new T.PointLight(0xffe3be, 0, 12, 2)
+    scene.add(lamp)
+    return lamp
+  })
+  const cool = new T.Color(0x91acfa),
+    warm = new T.Color(0xffeed8)
+  const interior = areas.filter((a) =>
+    [
+      'mall',
+      'hall',
+      'paid',
+      'underground',
+      'bridge',
+      'shop',
+      'subway',
+      'atrium',
+      'platform',
+      'gallery',
+      'cinema',
+    ].includes(a.style),
+  )
   let inside = 0,
     prev = 0
-  return (time: number, p: Pos) => {
+  return (time: number, p: Pos, inCar = false) => {
+    const floor = levels[floorIndex(p.y, p)]
+    const northApron = floor === 6 && p.z >= -112 && p.z < -100 && Math.abs(p.x) < 16
     const closed =
+      inCar ||
       p.y < 0 ||
-      (p.y < 4.4 && Math.abs(p.z) < 67) ||
-      (p.y === 6 && Math.abs(p.z) > 145) ||
-      p.y === 12 ||
-      (p.y === 6 && p.z < -53 && p.z > -108)
-    inside = T.MathUtils.damp(inside, Number(closed), 5, Math.max(0, time - prev))
+      northApron ||
+      interior.some((a) => a.y === floor && within(a, p.x, p.z) && (!a.ring || inRing(a.ring, p.x, p.z)))
+    inside = T.MathUtils.damp(inside, Number(closed), 4.5, Math.max(0, time - prev))
     prev = time
-    hemi.intensity = 1.25 + inside * 0.35
-    hemi.color.set(0xc6d9ff).lerp(new T.Color(0xffedd6), inside)
-    fill.intensity = 0.77 + inside * 0.2
-    sun.intensity = 2.05 - inside * 0.94
-    sun.color.set(0xffcc91).lerp(new T.Color(0xffecd3), inside)
-    // Snap to shadow texels and restrict the indoor key to the current floor.
+    hemi.intensity = 0.62 + inside * 0.82
+    hemi.color.copy(cool).lerp(warm, inside)
+    hemi.groundColor.set(0x8b7372).lerp(new T.Color(0xc0b4a6), inside)
+    fill.intensity = 0.34 + inside * 0.31
+    sun.intensity = 0.55 + inside * 0.65
+    sun.color.set(0xffd4b2).lerp(warm, inside)
     const x = Math.round(p.x * 64) / 64,
       z = Math.round(p.z * 64) / 64
     sun.target.position.set(x, p.y, z)
-    sun.position.set(x - 31 + inside * 23, p.y + 26, z - 13 + inside * 8)
-    sun.shadow.camera.near = 0.3 + inside * 23.55
+    sun.position.set(x - 19 + inside * 11, p.y + 26, z - 14 + inside * 7)
+    sun.shadow.camera.near = 1 + inside * 22.9
     sun.shadow.camera.updateProjectionMatrix()
+    // Four active local pools. Blend away the trailing edge before changing
+    // the grid cell, instead of creating a light for every luminaire.
+    const gx = p.x / 6 - 0.5,
+      gz = p.z / 8 - 0.5
+    for (let i = 0; i < lamps.length; i++) {
+      const lamp = lamps[i],
+        u = Math.floor(gx) + (i % 2),
+        v = Math.floor(gz) + (i >> 1)
+      let weight = (1 - Math.abs(gx - u)) * (1 - Math.abs(gz - v))
+      lamp.position.set(3 + 6 * u, p.y + 3.46, 4 + 8 * v)
+      // The next vertical cell can fall directly on a diagonal belt.
+      // Fade its contribution before the metal treads intersect the lamp.
+      const q = lamp.position
+      for (const r of localRamps(q.x, q.z)) {
+        if (!onRamp(r, q.x, q.z, 0.22)) continue
+        weight *= T.MathUtils.smoothstep(Math.abs(q.y - rampY(r, q.x, q.z)), 0.67, 2.13)
+      }
+      lamp.color.set((u + v) % 3 === 0 ? 0xffffed : 0xffdfad)
+      lamp.intensity = weight * (12 + inside * 24)
+    }
   }
 }

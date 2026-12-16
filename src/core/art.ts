@@ -1,6 +1,13 @@
 import * as T from 'three'
 
 export const V = T.Vector3
+// Three normally traverses every hidden skeleton as well as visible ones.
+// Only use on actors whose visibility is decided before the world update.
+export class AnimatedGroup extends T.Group {
+  override updateMatrixWorld(force?: boolean) {
+    if (this.visible) super.updateMatrixWorld(force)
+  }
+}
 export type Color = string | number
 export function random(seed: number) {
   return () => {
@@ -181,11 +188,13 @@ export function board(
     const map = canvas(1024, 216, (c) => {
       c.fillStyle = bg
       c.fillRect(0, 0, 1024, 216)
-      const offset = arrow ? 190 : 45
+      // Numbered exits and line codes share the arrow column.
+      const slot = Math.min(392, 156 + Math.max(0, Array.from(arrow).length - 1) * 49)
+      const offset = arrow ? slot + 34 : 45
       if (arrow) {
         c.fillStyle = accent
-        c.fillRect(0, 0, 156, 216)
-        label(c, arrow, 77, 99, 121, '#162431', 900, 'center')
+        c.fillRect(0, 0, slot, 216)
+        label(c, arrow, slot / 2, 102, 121, '#162431', 900, 'center', slot - 18)
       }
       label(c, top, offset, bottom ? 69 : 102, bottom ? 82 : 100, fg, 700, 'left', 990 - offset)
       if (bottom) label(c, bottom, offset, 164, 47, fg, 500, 'left', 990 - offset)
@@ -205,11 +214,17 @@ export function hanging(
   rot = 0,
   w = 5.6,
   accent = '#ffbb32',
+  opposite?: readonly [name: string, en: string, arrow: string],
+  ceiling?: number,
 ) {
   b.block(x, y, z, w + 0.09, w * 0.211 + 0.08, 0.18, 0x18232b, steel, rot)
+  // A second face serves people walking in the opposite direction.
+  // A down arrow still means below; a forward arrow is not reversible.
+  const reverse = arrow === '←' ? '→' : arrow === '→' ? '←' : arrow === '↓' ? '↓' : ''
   for (const d of [-1, 1]) {
     const u = Math.sin(rot),
       v = Math.cos(rot)
+    const [jp, english, mark] = d > 0 ? [name, en, arrow] : (opposite ?? [name, en, reverse])
     b.wall(
       x + d * u * 0.095,
       y,
@@ -217,9 +232,10 @@ export function hanging(
       w,
       w * 0.211,
       rot + (d < 0 ? Math.PI : 0),
-      board(name, en, '#111e2a', '#fffdf3', accent, arrow),
+      board(jp, english, '#111e2a', '#fffdf3', accent, mark),
     )
-    b.block(x + d * v * w * 0.39, y + 1.35, z - d * u * w * 0.39, 0.042, 2, 0.042, 0x3d4d5d)
+    const leg = ceiling === undefined ? 2 : ceiling - y - 0.35
+    b.block(x + d * v * w * 0.39, y + 0.35 + leg / 2, z - d * u * w * 0.39, 0.042, leg, 0.042, 0x3d4d5d)
   }
 }
 export function billboard(s: string, small: string, bg: string, fg: string, pattern: number) {

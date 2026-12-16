@@ -29,6 +29,7 @@ export function trail(scene: T.Scene) {
     for (let i = 2; i < route.length - 1 && arrows.count < 18; i += 2) {
       const a = route[i],
         b = route[i + 1]
+      if (Math.abs(a.y - route[i - 1].y) > 0.45 || Math.abs(b.y - a.y) > 0.45) break
       const dy = b.y - a.y,
         dx = b.x - a.x,
         dz = b.z - a.z
