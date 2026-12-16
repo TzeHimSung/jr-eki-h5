@@ -1,6 +1,7 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { along, across, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
+import type { CameraCast } from './cameraClip.ts'
 import type { Person } from './people.ts'
 import { tessellate } from './surface.ts'
 import { cabinLayer, liftAt, LiftRide } from './lift.ts'
@@ -13,22 +14,21 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   function collider(x: number, y: number, z: number, w: number, h: number, d: number) {
     return world.createCollider(RAPIER.ColliderDesc.cuboid(w / 2, h / 2, d / 2).setTranslation(x, y, z))
   }
-  function perimeter(a: WalkMap['fixtures'][number], h: number, sensor: boolean) {
+  function perimeter(a: WalkMap['fixtures'][number], h: number) {
     const ring = a.ring!
     for (let i = 0; i < ring.length; i++) {
       const [x, z] = ring[i],
         [X, Z] = ring[(i + 1) % ring.length]
       const length = Math.hypot(X - x, Z - z)
       if (length < 0.001) continue
-      const edge = collider((x + X) / 2, a.y + h / 2, (z + Z) / 2, length, h, sensor ? 0.12 : 0.022)
+      const edge = collider((x + X) / 2, a.y + h / 2, (z + Z) / 2, length, h, 0.022)
       edge.setRotation(new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 1, 0), Math.atan2(z - Z, X - x)))
-      edge.setSensor(sensor)
     }
   }
   for (const a of [...obstacles, ...fixtures]) {
     const h = a.height ?? (obstacles.includes(a) ? 4 : 2.4)
     if (a.ring) {
-      perimeter(a, h, false)
+      perimeter(a, h)
       continue
     }
     collider((a.x0 + a.x1) / 2, a.y + h / 2, (a.z0 + a.z1) / 2, a.x1 - a.x0, h, a.z1 - a.z0)
@@ -93,8 +93,6 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     .createCollider(RAPIER.ColliderDesc.trimesh(new Float32Array(vertices), new Uint32Array(indices)))
     .setSensor(true)
   for (const a of areas) {
-    if (a.style === 'platform' && a.ring) perimeter(a, 3, true)
-
     const shell = station.enclosure(a)
     if (!shell) continue
     const { indoor: inside, height: h, atrium } = shell
@@ -107,6 +105,9 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
       inside &&
       !atrium &&
       !a.ring &&
+      !areas.some(
+        (m) => m.y > a.y && m.y < a.y + h && m.x1 > a.x0 && m.x0 < a.x1 && m.z1 > a.z0 && m.z0 < a.z1,
+      ) &&
       !ramps.some(
         (r) =>
           r.from.y === a.y && r.from.x >= a.x0 && r.from.x <= a.x1 && r.from.z >= a.z0 && r.from.z <= a.z1,
@@ -253,7 +254,21 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
   }
+  function constrainCamera(cast: CameraCast) {
+    if (ride) return
+    const near = camera.near
+    const height = Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * near
+    const radius = Math.max(0.122, Math.hypot(near, height * camera.aspect, height) + 0.01)
+    const limit = Math.max(0.19, cast(aim, offset, actual, radius))
+    if (limit >= actual) return
+    // Change the distance, not the player's aim. The existing boom damper
+    // eases out again on subsequent frames when the obstruction passes.
+    actual = limit
+    camera.position.copy(aim).addScaledVector(offset, actual)
+    hero.root.visible = actual > 1.04
+  }
   return {
+    constrainCamera,
     dispose: () => world.free(),
     p,
     keys,

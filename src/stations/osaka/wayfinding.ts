@@ -71,7 +71,7 @@ export function wayfinding(scene: T.Scene) {
       const angle = Math.atan2(r.dx * d, r.dz * d)
       const x = a.x + r.dx * d * 1.22,
         z = a.z + r.dz * d * 1.22
-      const h = y === 3 ? 2.18 : 2.86
+      const h = y === 3 ? 2.43 : 2.86
       const exit =
         r.to.y === -6
           ? 'うめきた地下口'
@@ -86,20 +86,30 @@ export function wayfinding(scene: T.Scene) {
                   : '御堂筋口 ・ 南口'
       const face = atIsland || below ? board(exit, 'Exit   /   Transfer', '#f5bb3f', '#181f21') : boards[m]
       const w = y === 3 ? 2.52 : 3.7
-      b.block(x, y + h, z, w + 0.09, w * 0.18 + 0.05, 0.15, dark, steel, angle)
+      const faceH = y === 3 ? 0.382 : w * 0.18
+      b.block(x, y + h, z, w + 0.09, faceH + 0.05, 0.15, dark, steel, angle)
       for (const side of [-1, 1]) {
         b.wall(
           x + 0.08 * r.dx * d * side,
           y + h,
           z + 0.08 * r.dz * d * side,
           w,
-          w * 0.18,
+          faceH,
           angle + (side < 0 ? Math.PI : 0),
           face,
         )
       }
+      const stem = y === 3 ? 0.083 : 1.2
       for (const s of [-1, 1])
-        b.block(x + s * r.dz * w * 0.38, y + h + 0.77, z - s * r.dx * w * 0.38, 0.04, 1.2, 0.04, steelGray)
+        b.block(
+          x + s * r.dz * w * 0.38,
+          y + h + stem / 2 + 0.17,
+          z - s * r.dx * w * 0.38,
+          0.04,
+          stem,
+          0.04,
+          steelGray,
+        )
     }
     if (y === 0) {
       for (const a of fareWalls) {
@@ -129,7 +139,6 @@ export function wayfinding(scene: T.Scene) {
       for (const [x, z, n, en] of [
         [-210, 30, '西口', 'West Gate'],
         [-183, -44.61, 'うめきた地下口', 'Umekita  21–24'],
-        [120, -35, '御堂筋口', 'Midosuji Gate'],
         [298, -31, '阪急 大阪梅田駅', 'Hankyu Railway'],
       ] as const)
         hanging(
@@ -140,7 +149,7 @@ export function wayfinding(scene: T.Scene) {
           n,
           en,
           '↑',
-          x === 120 ? Math.PI : 0,
+          0,
           5.5,
           '#ffbb32',
           x === -210 ? ['KITTE大阪', 'KITTE Osaka', '↑'] : undefined,
@@ -199,7 +208,23 @@ export function wayfinding(scene: T.Scene) {
         [143.2, -101, 'ヨドバシ梅田', 'LINKS UMEDA'],
         [0, 79, '大丸梅田店', 'Daimaru   /   South Gate'],
       ] as const)
-        hanging(b, x, 9.4, z, n, en, '↑', z < -91 ? 0 : x > 80 ? -Math.PI / 2 : x < 0 ? Math.PI / 2 : 0)
+        hanging(
+          b,
+          x,
+          9.4,
+          z,
+          n,
+          en,
+          '↑',
+          z < -91 ? 0 : x > 80 ? -Math.PI / 2 : x < 0 ? Math.PI / 2 : 0,
+          5.6,
+          '#ffbb32',
+          x === 88
+            ? ['アトリウム広場', 'Atrium Plaza', '↑']
+            : x === 143.2
+              ? ['JR 大阪駅', 'Osaka Station', '↑']
+              : undefined,
+        )
     }
     if (y === 6 || y === -6 || y === 12 || y === 3) {
       const park = new Batch(g)

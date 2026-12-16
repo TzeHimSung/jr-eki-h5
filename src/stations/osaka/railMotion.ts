@@ -35,12 +35,13 @@ export function bindCars(group: T.Group, cars: number) {
   }
 }
 
-export function bindGates(group: T.Group) {
+export function bindGates(group: T.Group, reach = 1) {
   const batches = group.children
     .filter((m) => m instanceof T.InstancedMesh)
     .map((mesh) => {
       mesh.instanceMatrix.setUsage(T.DynamicDrawUsage)
-      if (mesh.boundingSphere) mesh.boundingSphere.radius += 1
+      mesh.userData.slideReach = reach
+      if (mesh.boundingSphere) mesh.boundingSphere.radius += reach
       const m = mesh.instanceMatrix.array
       const axes = Array.from({ length: mesh.count }, (_, i) => {
         const k = i * 16

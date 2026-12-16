@@ -41,7 +41,7 @@ async function cameraCity(scene, road) {
   }
 }
 
-export async function createClearance({ sight = false } = {}) {
+export async function createClearance({ sight = false, prepareScene } = {}) {
   const scene = new Scene()
   function section(name) {
     if (!sight) return scene
@@ -84,7 +84,7 @@ export async function createClearance({ sight = false } = {}) {
     const towers = sight ? await cameraCity(section('city'), road) : residences(scene)
     const street = await streets(section('streets'), data, road)
     const park = await parkland(section('park'), data)
-    return visualProbe(scene, (p) => {
+    const display = (p) => {
       stationView(0, p)
       lift(0, p)
       districtView(0, p)
@@ -92,7 +92,12 @@ export async function createClearance({ sight = false } = {}) {
       park(0, p)
       towers(p)
       if (sight) street(0, p)
-    })
+    }
+    if (prepareScene) {
+      scene.updateMatrixWorld(true)
+      prepareScene(scene, display)
+    }
+    return visualProbe(scene, display)
   } finally {
     load.mock.restore()
   }
@@ -127,7 +132,7 @@ export function visualProbe(scene, applyView) {
   const doors = new Map()
   scene.traverse((o) => {
     if (o.userData.slideOpenX !== undefined) {
-      doors.set(o, o.position.x - o.userData.slideOpenX)
+      doors.set(o, (o.userData.slideClosedX ?? o.position.x) - o.userData.slideOpenX)
       o.position.x = o.userData.slideOpenX
     }
   })
@@ -322,15 +327,27 @@ function sightProbe(scene, applyView, doors) {
     if (!o.geometry.boundingBox) o.geometry.computeBoundingBox()
     let movement
     for (let a = o; a; a = a.parent)
-      if (doors.has(a)) {
-        movement = new Vector3().setFromMatrixColumn(a.parent.matrixWorld, 0).multiplyScalar(doors.get(a))
+      if (doors.has(a) || a.userData.liftOpenY !== undefined) {
+        // A live camera may have already moved the leaf when this lazy
+        // index is built. Bound both endpoints from its current transform.
+        const rising = a.userData.liftOpenY !== undefined
+        const axis = new Vector3().setFromMatrixColumn(a.parent.matrixWorld, rising ? 1 : 0)
+        const delta = rising ? a.userData.liftOpenY - a.position.y : a.userData.slideOpenX - a.position.x
+        const open = axis.clone().multiplyScalar(delta)
+        const closed = axis.multiplyScalar(rising ? -a.position.y : delta + doors.get(a))
+        movement = { lo: open.clone().min(closed), hi: open.max(closed) }
         sliding.add(o)
         break
       }
+    if (o.userData.slideReach) sliding.add(o)
     for (let i = 0; i < (o.isInstancedMesh ? o.count : 1); i++) {
       place(o, i)
       box.copy(o.geometry.boundingBox).applyMatrix4(proxy.matrixWorld)
-      if (movement) box.union(box.clone().translate(movement))
+      if (o.userData.slideReach) box.expandByScalar(o.userData.slideReach * o.matrixWorld.getMaxScaleOnAxis())
+      if (movement) {
+        box.min.add(movement.lo)
+        box.max.add(movement.hi)
+      }
       const { min, max } = box
       if (box.isEmpty()) continue
       pieces.push({ o, owner, i, x0: min.x, y: min.y, z0: min.z, x1: max.x, top: max.y, z1: max.z })

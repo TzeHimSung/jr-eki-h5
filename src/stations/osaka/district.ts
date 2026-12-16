@@ -36,12 +36,18 @@ import {
   warm,
 } from '../../core/art.ts'
 import { transport } from './transport.ts'
+import { carillonArt } from './carillon.ts'
+import { lucuaArt } from './lucua.ts'
+import { jrTicketing } from './jrTicketing.ts'
 import { borders, storefronts } from './shops.ts'
 
 export function district(scene: T.Scene) {
   const rail = transport(scene)
-  const hall = halls(scene)
+  const ticketing = jrTicketing()
+  const hall = halls(scene, ticketing)
   const signs = wayfinding(scene)
+  const lucua = lucuaArt(scene)
+  const carillon = carillonArt(scene)
   const north = northDistrict(scene)
   const plaza = umekitaPlaza(scene)
   const terraces = greenPlaceArt(scene)
@@ -61,7 +67,7 @@ export function district(scene: T.Scene) {
   const basement = arcades(scene)
   const b = new Batch(scene)
   borders(scene)
-  storefronts(scene)
+  storefronts(scene, ticketing)
   for (const [x, z] of bridgePiers) {
     b.pipe(x, -0.31, z, x, 5.88, z, 1.13, 0xa7a6a2)
     b.block(x, 5.6, z, 3.7, 0.47, 3.75, 0x777d7b)
@@ -153,6 +159,7 @@ export function district(scene: T.Scene) {
       leaf.block(0, 3.96, 0, 2.51, 0.121, 0.09, dark)
       leaf.finish()
       g.position.set(x + d * 1.25, y, z)
+      g.userData.slideClosedX = g.position.x
       g.userData.slideOpenX = x + d * 3.73
       scene.add(g)
       return g
@@ -163,12 +170,13 @@ export function district(scene: T.Scene) {
   return (time: number, p: Pos) => {
     for (const { leaves, x, y, z } of doors) {
       const t = 1 - T.MathUtils.smoothstep(Math.hypot(x - p.x, y - p.y, z - p.z), 2.8, 6)
-      leaves.forEach(
-        (g, i) => (g.position.x = T.MathUtils.lerp(x + (i ? 1.25 : -1.25), g.userData.slideOpenX, t)),
-      )
+      for (const g of leaves)
+        g.position.x = T.MathUtils.lerp(g.userData.slideClosedX, g.userData.slideOpenX, t)
     }
     hall(time, p)
     signs(p)
+    lucua(p)
+    carillon(p)
     north(p)
     plaza(time, p)
     terraces(p)

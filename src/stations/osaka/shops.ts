@@ -1,3 +1,4 @@
+import { jrTicketing } from './jrTicketing.ts'
 import { posters } from './posters.ts'
 import * as T from 'three'
 import { Batch, board, glass, glow, solid, steel, warm } from '../../core/art.ts'
@@ -6,7 +7,7 @@ import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY } from './w
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
 
-export function storefronts(scene: T.Scene) {
+export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
   const atlas = printAtlas(scene)
   const signs = storeSigns(Object.values(stationLeases).flatMap<Lease>((area) => area.stores))
   const pane = glass.clone()
@@ -16,6 +17,10 @@ export function storefronts(scene: T.Scene) {
   // End bays use the full short face. Long runs stop at their partition walls.
   const depth = 2.66
   for (const [index, a] of obstacles.entries()) {
+    if (a.directory === 'stationService') {
+      ticketing.office(scene, a)
+      continue
+    }
     const w = a.x1 - a.x0,
       d = a.z1 - a.z0
     const x = (a.x0 + a.x1) / 2,

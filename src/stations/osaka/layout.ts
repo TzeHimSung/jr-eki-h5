@@ -43,6 +43,10 @@ import { greenTransit } from './greenTransitLayout.ts'
 import { forecourt } from './forecourtLayout.ts'
 import { northFixtures, parkBenches } from './northFixtures.ts'
 import { landmarkAreas, landmarkFixtures } from './landmarkLayout.ts'
+import { displayFixtures } from './jrMediaLayout.ts'
+import { jrCrossingPlan } from './jrCrossingLayout.ts'
+import { lucua } from './lucuaLayout.ts'
+import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = [southExpress]
@@ -155,18 +159,17 @@ function gate(
   yaw = 0,
 ) {
   gates.push({ x, y, z, name, en, sign, min, max, yaw })
-  function part(mid: number, w: number, d: number) {
-    const [X, Z] = localPoint(x, z, yaw, 0, mid)
-    fixtures.push(orientedRect(y, X, Z, w, d, yaw))
+  function part(mid: number, w: number, d: number, height: number, offset = 0) {
+    const [X, Z] = localPoint(x, z, yaw, offset, mid)
+    fixtures.push({ ...orientedRect(y, X, Z, w, d, yaw), height })
   }
-  for (let i = -4; i <= 4; i++) part(i * 1.62, 1.64, 0.32)
-  for (const [a, b] of [
-    [min, -6.48],
-    [6.48, max],
-  ])
-    part((a + b) / 2, 0.4, b - a)
-  const [X, Z] = localPoint(x, z, yaw, 0.442 * sign, 9.33)
-  fixtures.push({ ...orientedRect(y, X, Z, 0.519, 4.12, yaw), height: 2.17 })
+  for (let i = -4; i <= 4; i++) part(i * 1.62, 1.64, 0.32, 1.11)
+  for (const side of [-1, 1]) {
+    part(7.27 * side, 1.5, 1.26, name === '桜橋口' ? 2.82 : 4)
+    part(11.17 * side, 0.9, 6.54, 2.19, 0.25 * sign)
+    const end = side < 0 ? min : max
+    part((14.44 * side + end) / 2, 0.4, Math.abs(end) - 14.44, 2.23)
+  }
 }
 area(18, -18.5, -41.5, 18.5, 41.5, 'plaza')
 area(12, -12, -59, 6, 62, 'bridge')
@@ -209,11 +212,10 @@ fixture(6, -3.75, -82.44, 16.7, 0.15)
 ramp(0, 14, 62, 14, 74)
 shop('northWestCosmetics', -119, -103, -38, -97)
 shop('northWest', -119, -68, -26, -60)
-shop('northEast', 21, -68, 98, -60)
-shop('northEastDoor', 24, -104, 58, -98)
-shop('carillon', 86, -104, 121, -98)
+shop('northEast', 21, -68, 113.768, -60)
+shop('northEastDoor', 20.82, -104, 40.73, -97.12)
+shop('lucuaFacing', 23.36, -82.028, 115.62, -76.61)
 ramp(0, -137.8, -71.2, -137.9, -83, 2.46)
-fixture(6, 102, -89, 3, 3)
 lanes.push([6, -103, -88, 116, -88, 32], [6, -53, 87, 45, 87, 12], [6, -132, -81, -80, -81, 8])
 
 // Continuous public hall around three separate paid concourses.
@@ -254,6 +256,9 @@ for (const [x0, x1, end] of paidHalls) {
 area(0, left, -60, 148, 46, 'hall')
 gate(0, -17, 1, '中央口', 'Central Gate', 1, -61, 45)
 gate(0, 108, -9, '御堂筋口', 'Midosuji Gate', 1, -51, 55)
+// Ticket machines at the two entrances to the Midosuji passage.
+export const midoTicketEnds = [-47.8, 34.88]
+for (const z of midoTicketEnds) fixture(0, 108.45, z, 0.52, 6.5)
 gate(0, -102, 37, '桜橋口', 'Sakurabashi Gate', 1, -20, 20, -Math.PI / 2)
 gate(0, -201, -5, '西口', 'West Gate', -1, -55, 45.8)
 gate(0, -48, 4, 'エキマルシェ大阪口', 'Eki Marche Osaka Gate', -1, -64, 42)
@@ -281,8 +286,10 @@ shop('entreMarche', 10, 9, 46, 34)
 shop('sakura', -141, 7, -135, 32)
 shop('eastCourt', 129, -43, 146, -19)
 shop('midosuji', 129, 7, 146, 27)
-for (const z of [-38, -25, -12, 14, 27, 40])
-  for (const x of [-10, 5, 115, 126, -54, -129]) fixture(0, x, z, 1, 1)
+fixtures.push(...displayFixtures)
+for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, -129]) fixture(0, x, z, 1, 1)
+for (const z of [-25, 27]) fixture(0, -10, z, 1, 1)
+for (const x of [115, 126]) for (const z of [-27, -19.5, -12, 0.16, 39.36]) fixture(0, x, z, 1, 1)
 lanes.push(
   [0, 1, -66, 1, 61, 24],
   [0, -6, -60, -6, 60, 16],
@@ -418,6 +425,22 @@ for (const p of platforms) {
 }
 for (const f of platformFixtures) fixtures.push(orientedRect(f.y, f.x, f.z, 4, 0.96, f.yaw))
 
+// The waiting space lies between the entrances to 5/6 and 7/8. Keep the
+// longitudinal aisle west of the newels open, including the turn to B2.
+export const westPiers = [-183.69, -179.42, -175.15].flatMap((x, i) =>
+  [-10.22, -5.48, -0.74].map((z, j) => ({ x, z, pattern: (i + 2 * j) % 4 })),
+)
+for (const { x, z } of westPiers) fixture(0, x, z, 1.78, 1.78)
+export const westPosts = ramps
+  .filter((r) => r.from.y === 0 && r.from.x === -186)
+  .map((r) => {
+    const side = r.platform === 1 ? -1 : 1
+    const { x, z } = rampPoint(r, 1.16, -side * (r.w + 0.472))
+    const yaw = Math.atan2(-r.dz, r.dx)
+    fixtures.push({ ...orientedRect(0, x, z, 1.968, 0.822, yaw), height: 3.93 })
+    return { x, z, yaw, side, platform: r.platform! }
+  })
+
 // Anchor the different local networks to their signed pedestrian approaches.
 path(
   0,
@@ -538,6 +561,8 @@ path(
 areas.push(...landmarkAreas)
 for (const district of [
   east,
+  carillon,
+  jrCrossingPlan,
   forecourt,
   greenTransit,
   ino,
@@ -754,6 +779,11 @@ path(
 )
 ramp(3, -77.7, -474.7, -72.3, -476.3, 1.2, 3)
 ramp(0, -225, -173, -225, -185, 2.6)
+// Preserve the existing survey flight numbers. Both floors of this
+// wing are already part of North Gate; only the openings are new.
+ramps.push(...lucua.ramps)
+fixtures.push(...lucua.fixtures)
+lanes.push(...lucua.lanes)
 // Include each newel on its own landing. The visible rails project
 // beyond the slope, where a route can otherwise cut sideways through them.
 for (const r of ramps) {
@@ -762,8 +792,8 @@ for (const r of ramps) {
       const extension = r.moving ? 0.27 : 0.105
       const d = end ? r.length + extension : -extension
       const { x, z } = rampPoint(r, d, r.w * t)
-      fixtures.push(
-        orientedRect(
+      fixtures.push({
+        ...orientedRect(
           end ? r.to.y : r.from.y,
           x,
           z,
@@ -771,7 +801,8 @@ for (const r of ramps) {
           r.moving ? 0.62 : 0.29,
           Math.atan2(r.dx, r.dz),
         ),
-      )
+        height: 1.08,
+      })
     }
   }
 }
@@ -786,12 +817,10 @@ for (const [y, x, z] of [
 }
 for (const [x, y, z, sign] of [
   [-16.2, 0, -22, 1],
-  [9.25, 0, -24, -1],
   [9.25, 0, 25, -1],
   [-123, 0, -23, -1],
   [109, 0, 20, 1],
   [-58, 6, -96, 1],
-  [28, 6, -97, -1],
   [-29, 6, -73, 1],
   [-96, -6, -141, 1],
   [-96, -6, -134, 1],

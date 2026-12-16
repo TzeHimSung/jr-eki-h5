@@ -38,7 +38,7 @@ const stores = [
     ],
   ],
   ['muji', mx, 6, mz, Math.PI / 2 - 0.39, 41, 38, 5.25, [[0, 0, 0, 8]]],
-  ['teaCafe', 110, 6, -78, Math.PI, 22, 18, 5.1, [[0, 0, 0, 4.8]]],
+  ['teaCafe', 126.9, 6, -65.16, Math.PI / 2, 10.16, 133.22 / 10.16, 5.1, [[0, 0, 0, 3.22]]],
   [
     'kinokuniya',
     bx,
@@ -312,7 +312,7 @@ test('product tables, shelves, standing bars and service counters have physical 
     ['appleUmeda', -6.18, -6.3, 0.7, 0.86],
     ['appleUmeda', 6.18, -6.3, 0.8, 1.07],
     ['muji', 6.42, -9.72, 0.68, 0.89],
-    ['teaCafe', 6.19, -1.02, 0.4, 1.6],
+    ['teaCafe', 3.34, -1.02, 0.4, 1.6],
     ['kinokuniya', 0, -6.22, 0.55, 1.52],
     ['theCorner', 5.07, -3.22, 0.68, 0.76],
     ['snackPark', 4.82, -19.43, 0.89, 1.05],

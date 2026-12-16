@@ -3,6 +3,7 @@ import { Batch, canvas, contact, glass, glow, label, random, steel, steelGray, w
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import { artPillars, artVoid, portrait, timeSigns, windBeds } from './inogateLayout.ts'
 import { wallRuns } from './floorplan.ts'
+import { currentPrint, stationPosters } from './jrMedia.ts'
 import { clockText } from './rail.ts'
 
 const pi = Math.PI,
@@ -29,6 +30,10 @@ function screens(reactive = false) {
       flat varying float index;
       uniform float moment,proximity;
       uniform vec2 offset;
+      #ifndef PORTRAIT
+        uniform sampler2D travel;
+        uniform float program;
+      #endif
       float grain(vec2 p){
         vec3 v=fract(vec3(p.xyx)*vec3(.1099,.1134,.1869));
         v+=dot(v,v.yzx+19.31);
@@ -68,6 +73,13 @@ function screens(reactive = false) {
           }
         #endif
         gl_FragColor=vec4(c*1.54,1.);
+        #ifndef PORTRAIT
+          if(program> -0.5) {
+            vec2 cell=vec2(mod(program,2.),1.-floor(program*.5));
+            gl_FragColor=texture2D(travel,cell*.5+vec2(.0015,.001)+screen*vec2(.497,.498));
+          }
+          if(program< -1.5)gl_FragColor=vec4(0.,0.,0.,1.);
+        #endif
         #include <colorspace_fragment>
       }`,
   })
@@ -91,8 +103,8 @@ function westPassage(g: T.Group) {
         x,
         1.936,
         z + side * 0.957,
-        1.317,
-        2.275,
+        0.8094,
+        1.439,
         side > 0 ? 0 : pi,
         display,
         (24 + (i * 2 + (side > 0 ? 1 : 0)) * 19) * 0x010101,
@@ -270,6 +282,8 @@ export function westArt(scene: T.Scene) {
     garden = group('Garden lettering')
   const panel = westPassage(arcade),
     update = digital(gallery)
+  panel.uniforms.program = { value: -1 }
+  panel.uniforms.travel = { value: stationPosters(scene).map }
   monument(garden)
   atrium(well)
   return (time: number, p: Pos) => {
@@ -278,7 +292,10 @@ export function westArt(scene: T.Scene) {
     well.visible = above && Math.hypot(p.x + 230, p.z + 68) < 174
     gallery.visible = above && p.y < 13.6 && Math.hypot(p.x + 206, p.z + 72) < 123
     garden.visible = above && Math.hypot(p.x + 132, p.z + 79) < 147
-    if (arcade.visible) panel.uniforms.moment.value = time
+    if (arcade.visible) {
+      panel.uniforms.moment.value = time
+      panel.uniforms.program.value = currentPrint(time, 'west')
+    }
     if (gallery.visible) update(time, p)
   }
 }

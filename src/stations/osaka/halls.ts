@@ -1,8 +1,6 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {
   Batch,
-  board,
   hanging,
   glow,
   steel,
@@ -10,256 +8,200 @@ import {
   steelGray,
   dark,
   solid,
-  warm,
   canvas,
   label,
   contact,
 } from '../../core/art.ts'
-import { areas, gates, fixtures, ramps, onRamp, boundary, enclosure, type Pos } from './world.ts'
+import { areas, gates, ramps, onRamp, boundary, enclosure, type Pos } from './world.ts'
 import { contains, localPoint } from '../../core/world.ts'
-import { clockText, tracks, trainState } from './rail.ts'
+import { westWaiting } from './jrWestHall.ts'
+import { jrPassages, liner } from './jrPassages.ts'
+import { jrMedia } from './jrMedia.ts'
+import { jrPanels, lightIslands, stairLids, mezzanineLights } from './jrSoffits.ts'
+import { jrTurnstiles, jrIcLanes } from './jrTurnstiles.ts'
+import { jrTicketing } from './jrTicketing.ts'
+import { gateCeiling, jrWaymarks, type TicketLine } from './jrWaymarks.ts'
 
-const rounded = new RoundedBoxGeometry(1, 1, 1, 1, 0.09)
-function signboard(underground: boolean) {
-  const map = canvas(2048, 512, () => {})
-  const c = map.image.getContext('2d')!
-  const material = new T.MeshBasicMaterial({ map })
-  let second = -1
-  function draw(time: number) {
-    if (second === Math.floor(time)) return
-    second = Math.floor(time)
-    c.fillStyle = '#0b141c'
-    c.fillRect(0, 0, 2048, 512)
-    c.fillStyle = underground ? '#19485c' : '#075491'
-    c.fillRect(0, 0, 2048, 102)
-    label(c, '発車ご案内    Departures', 46, 51, 62, 'white')
-    label(c, clockText(time), 2000, 51, 66, '#fff8ce', 650, 'right')
-    const schedule = tracks
-      .filter((t) => t.y < 0 === underground)
-      .map((t) => ({ t, state: trainState(t, time) }))
-      .sort((a, b) => a.state.departure - b.state.departure)
-    for (const [i, { t, state }] of schedule.slice(0, 4).entries()) {
-      const y = 151 + i * 100
-      c.fillStyle = '#' + t.color.toString(16).padStart(6, '0')
-      c.fillRect(14, y - 34, 21, 70)
-      label(c, String(t.number), 127, y, 69, 'white', 700, 'center')
-      label(c, t.line, 220, y, 52, '#f5f5ea', 500, 'left', 400)
-      label(c, t.service, 650, y, 54, t.stock === 'local' ? '#64e9c7' : '#ff9e63', 700, 'left', 355)
-      label(c, clockText(state.departure), 1050, y, 64, '#ffc25e')
-      label(c, t.destination, 1310, y, 60, '#fff4d8', 600, 'left', 456)
-      label(
-        c,
-        state.phase === 'stopped'
-          ? '停車中'
-          : state.phase === 'approach' && Math.abs(state.offset) < 480
-            ? '到着'
-            : '',
-        1800,
-        y,
-        46,
-        '#88eabc',
-      )
-      c.fillStyle = '#374148'
-      c.fillRect(15, y + 49, 2020, 2)
-    }
-    map.needsUpdate = true
-  }
-  draw(0)
-  return { material, draw }
-}
-function transferDiagram() {
-  const map = canvas(1536, 768, (c) => {
-    c.fillStyle = '#f6f4e8'
-    c.fillRect(0, 0, 1536, 768)
-    c.fillStyle = '#173753'
-    c.fillRect(0, 0, 1536, 106)
-    label(c, '大阪駅　のりば案内', 52, 51, 56, 'white')
-    label(c, 'OSAKA    /    Platforms', 1488, 53, 43, 'white', 500, 'right')
-    const routes = [
-      ['1・2', '大阪環状線', '西九条・京橋', '#da483b'],
-      ['3–6', 'JR神戸線・宝塚線', '三ノ宮・姫路', '#147bb0'],
-      ['7–10', 'JR京都線', '新大阪・京都', '#147bb0'],
-      ['11', '特急', '北陸・東海方面', '#2b507a'],
-      ['21・24', 'はるか・くろしお', '関西空港・京都', '#654596'],
-      ['22・23', 'おおさか東線', '放出・久宝寺', '#189383'],
-    ]
-    for (const [i, [n, name, dir, hue]] of routes.entries()) {
-      const v = 172 + i * 104
-      c.fillStyle = i % 2 ? '#edebdf' : '#faf9f4'
-      c.fillRect(0, v - 51, 1536, 100)
-      c.fillStyle = hue
-      c.fillRect(40, v - 35, 219, 70)
-      label(c, n, 149, v, 48, 'white', 700, 'center')
-      label(c, name, 304, v, 48, '#263849')
-      label(c, dir, 1073, v, 42, '#263849')
-      c.fillRect(811, v - 6, 207, 12)
-      for (const p of [827, 886, 945, 1002]) {
-        c.beginPath()
-        c.arc(p, v, 16, 0, Math.PI * 2)
-        c.fill()
-        c.beginPath()
-        c.arc(p, v, 8, 0, Math.PI * 2)
-        c.fillStyle = 'white'
-        c.fill()
-        c.fillStyle = hue
-      }
-    }
+function cardDecal() {
+  const map = canvas(384, 464, (c) => {
+    c.fillStyle = '#4eabd6'
+    c.fillRect(0, 0, 384, 464)
+    c.fillStyle = '#f6f7ed'
+    c.fillRect(11, 11, 362, 332)
+    c.fillStyle = '#202629'
+    c.beginPath()
+    c.roundRect(102, 60, 169, 133, 24)
+    c.fill()
+    c.save()
+    c.translate(175, 116)
+    c.rotate(0.29)
+    c.fillStyle = '#ed5836'
+    c.fillRect(-60, -33, 127, 77)
+    label(c, 'IC', 7, 4, 58, 'white', 720, 'center')
+    c.restore()
+    label(c, '専用通路', 192, 270, 74, '#152326', 700, 'center')
+    label(c, 'IC Card Only', 192, 399, 48, 'white', 660, 'center')
   })
-  return new T.MeshBasicMaterial({ map })
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.name = 'IC lane'
+  return material
 }
-function ticketGates(scene: T.Scene) {
-  const diagram = transferDiagram()
-  const flapGeometry = new T.BoxGeometry(0.04, 0.42, 0.51)
-  const flapMaterial = new T.MeshStandardMaterial({ color: 0x1b5e95 })
-  const boards = [signboard(false), signboard(true)]
-  const arrow = board('↑', 'IC', '#0b2d22', '#96ffac')
-  const groups = gates.map(({ x: cx, y, z: cz, sign, name, en, min, max, yaw }) => {
+
+function thresholds(b: Batch, g: TicketLine, card: T.Material) {
+  const { y, sign, x, z, name } = g
+  const plate = new T.PlaneGeometry()
+  const width = 1.62
+  for (let n = -4; n <= 4; n++) contact(b, 0, y, n * width, 2.12, 0.736)
+  const lanes = jrIcLanes(g)
+  const side = lanes.includes(width * 3.5) && !lanes.includes(width * -3.5) ? -1 : 1
+  const near = side * width * 3.5
+  for (const d of [-1, 1]) {
+    b.block(d * 0.946, y + 0.009, 0, 0.105, 0.017, 13.194, 0x373938)
+    for (const v of lanes) {
+      b.block(
+        d * (Math.abs(v - near) < 0.1 ? 2.19 : 1.711),
+        y + 0.015,
+        v,
+        0.882,
+        1.102,
+        1,
+        0xffffff,
+        card,
+        (d * Math.PI) / 2,
+        -Math.PI / 2,
+        0,
+        plate,
+      )
+    }
+    const a = d * 1.319
+    // Raised warning studs stop in front of a passage, never at a stile.
+    b.block(a, y + 0.022, near, 0.533, 0.026, 0.674, 0xe2af28)
+    for (let i = -3; i <= 3; i++)
+      for (let j = -4; j <= 4; j++)
+        b.block(a + 0.071 * i, y + 0.042, near + 0.071 * j, 0.025, 0.014, 0.025, 0xffd349)
+  }
+  const aisle =
+    y === 12
+      ? 8
+      : y < 0
+        ? 8.62
+        : x === -17
+          ? 14
+          : x === 108
+            ? 12
+            : x === -201
+              ? 10.76
+              : x === -48
+                ? 8
+                : 52 - z
+  tactile(b, y, sign * (lanes.length === 8 ? 2.763 : 1.602), near, sign * aisle, near)
+  if (y === -6) tactile(b, y, sign * aisle, -3.27, sign * aisle, near)
+  if (name === '南口' || name === '桜橋口') tactile(b, y, aisle, near, aisle, -4.54)
+}
+
+function partition(b: Batch, g: TicketLine) {
+  const { name, y, min, max, sign } = g
+  const low = name === '桜橋口'
+  const umekita = y === -6
+  const bridge = y === 12
+  const finish = name === 'エキマルシェ大阪口' ? 0x886846 : umekita ? 0x939999 : bridge ? 0xbac0bc : 0xe0dbce
+  const cap = gateCeiling(g)
+  const hub = umekita ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : undefined
+  for (const side of [-1, 1]) {
+    const v = side * 7.27
+    b.block(
+      0,
+      y + cap / 2,
+      v,
+      umekita ? 1.196 : 1.451,
+      cap,
+      1.197,
+      finish,
+      umekita ? steel : solid,
+      0,
+      0,
+      0,
+      hub,
+    )
+    b.block(0, y + 0.128, v, umekita ? 1.25 : 1.479, 0.256, 1.236, 0x454542, steel, 0, 0, 0, hub)
+    for (const seam of [0.276, 1.209, 2.143, cap - 0.141]) {
+      b.block(0, y + seam, v, umekita ? 1.208 : 1.462, 0.017, 1.212, 0x686d6c, steel, 0, 0, 0, hub)
+    }
+    if (name === 'エキマルシェ大阪口') {
+      b.block(sign * 0.728, y + 1.986, v, 0.024, 3.412, 1.012, 0xbfd6d3, glow)
+      for (let j = -6; j <= 6; j++)
+        b.block(sign * 0.746, y + 1.985, v + j * 0.082, 0.026, 3.414, 0.015, 0x9f9580, steel)
+      for (let j = -20; j <= 20; j++)
+        b.block(sign * 0.746, y + 1.985 + j * 0.083, v, 0.026, 0.016, 1.028, 0x9f9580, steel)
+    }
+    contact(b, 0, y, v, 2.36, 1.94)
+    const half = (cap - 2.174) / 2
+    b.block(0, y + 2.174 + half, side * 11.162, 0.396, half * 2, 6.572, finish)
+    for (let j = -2; j <= 2; j++)
+      b.block(
+        sign * 0.205,
+        y + 2.174 + half,
+        side * 11.162 + j * 1.277,
+        0.023,
+        half * 2,
+        0.014,
+        0x666a67,
+        steel,
+      )
+    const extent = side > 0 ? max : -min
+    const length = extent - 14.44,
+      mid = side * (14.44 + length / 2)
+    const belowM2 = low || (name === 'エキマルシェ大阪口' && side > 0)
+    const height = bridge ? 1.453 : belowM2 ? 2.74 : umekita ? 3.99 : 3.88
+    const modules = Math.ceil(length / 1.815)
+    const panelSkin = bridge || (!low && !umekita)
+    b.block(
+      0,
+      y + height * 0.5,
+      mid,
+      0.141,
+      height,
+      length,
+      panelSkin ? 0x9eafb1 : 0xc8c9c4,
+      panelSkin ? glass : solid,
+    )
+    for (let i = 0; i <= modules; i++) {
+      const h = side * (14.44 + ((length - 0.07) * i) / modules)
+      b.block(0, y + height / 2, h, 0.158, height, 0.062, 0x6f7474, steel)
+    }
+    b.block(0, y + 0.117, mid, 0.233, 0.234, length, 0x636561, steel)
+    b.block(0, y + height - 0.059, mid, 0.174, 0.118, length, 0x5a6569, steel)
+    b.block(0, y + 1.221, mid, 0.176, 0.074, length, 0x9ca5a5, steel)
+  }
+}
+
+function ticketGates(scene: T.Scene, ticketing: ReturnType<typeof jrTicketing>) {
+  const cards = cardDecal(),
+    signs = jrWaymarks()
+  const groups = gates.map((gate) => {
     const g = new T.Group(),
       b = new Batch(g)
-    const low = y === 0 && areas.some((s) => s.y === 3 && contains(s, cx, cz))
-    const x = 0,
-      z = 0
-    g.position.set(cx, 0, cz)
-    g.rotation.y = yaw
+    g.name = 'JR ' + gate.en
+    g.position.set(gate.x, 0, gate.z)
+    g.rotation.y = gate.yaw
     scene.add(g)
-    const plates: T.Mesh[] = []
-    for (let n = -4; n <= 4; n++) {
-      const Z = z + n * 1.62
-      contact(b, x, y, Z, 2.6, 0.86)
-      b.block(x, y + 0.48, Z, 1.61, 0.95, 0.315, 0xa9b1b0, steel, 0, 0, 0, rounded)
-      b.block(x, y + 0.09, Z, 1.64, 0.18, 0.33, 0x24292a)
-      b.block(x, y + 0.98, Z, 1.66, 0.16, 0.345, 0x135283, solid, 0, 0, 0, rounded)
-      for (const d of [-1, 1]) {
-        b.block(x + d * 0.61, y + 1.074, Z, 0.27, 0.045, 0.238, 0x121f26, steel)
-        b.block(x + d * 0.61, y + 1.102, Z, 0.18, 0.018, 0.178, 0x63c0f1, glow)
-        b.block(x + d * 0.81, y + 0.84, Z, 0.05, 0.17, 0.23, 0x102e2a)
-        b.wall(x + d * 0.84, y + 0.83, Z, 0.213, 0.15, (d * Math.PI) / 2, arrow)
-        b.block(x + d * 0.822, y + 0.55, Z, 0.03, 0.09, 0.21, 0x19191c)
-        b.block(x + d * 0.825, y + 0.59, Z, 0.04, 0.016, 0.2, 0xffac22, glow)
-        b.block(x + d * 0.3, y + 0.99, Z, 0.06, 0.18, 0.36, 0x91c97e, glow)
-        if ((n === 4 && d === 1) || (n === -4 && d === -1)) continue
-        const flap = new T.Mesh(flapGeometry, flapMaterial)
-        flap.userData.lane = Z + d * 0.81
-        flap.userData.side = d
-        flap.position.set(x, y + 0.68, Z + d * 0.42)
-        g.add(flap)
-        plates.push(flap)
-      }
-    }
-    for (const s of [-1, 1]) {
-      const rot = (s * Math.PI) / 2
-      b.wall(
-        x + s * 0.375,
-        y + (low ? 2.473 : 3.05),
-        z,
-        7.4,
-        low ? 0.564 : 1.32,
-        rot,
-        board('JR  ' + name, 'Osaka Station   /   ' + en, '#05508b', '#ffffff'),
-      )
-      for (const d of [-1, 1]) {
-        b.wall(
-          x + s * 0.385,
-          y + (low ? 2.477 : 3.01),
-          z + d * 11.2,
-          7.16,
-          low ? 0.554 : 1.78,
-          rot,
-          boards[Number(y < 0)].material,
-        )
-        b.block(x + s * 0.24, y + (low ? 2.472 : 3), z + d * 11.2, 0.18, low ? 0.684 : 1.98, 7.43, 0x15212a)
-      }
-    }
-    b.block(x, y + (low ? 2.472 : 3), z, 0.7, low ? 0.682 : 1.57, 15.04, 0x103355)
-    const bottom = min,
-      top = max
-    for (const [a, end] of [
-      [bottom, z - 6.52],
-      [z + 6.52, top],
-    ]) {
-      const roof =
-        low ||
-        (y === 0 && areas.some((m) => m.y === 3 && contains(m, ...localPoint(cx, cz, yaw, x, (a + end) / 2))))
-          ? 2.79
-          : 4
-      b.block(x, y + roof / 2, (a + end) / 2, 0.18, roof, end - a, 0xc0c5c2, glass)
-      for (let k = a; k < end; k += 1.58) b.block(x, y + roof / 2, k, 0.16, roof, 0.08, 0x606665, steel)
-      b.block(x, y + 0.14, (a + end) / 2, 0.26, 0.28, end - a, 0x808789, steel)
-      b.block(x, y + 1.28, (a + end) / 2, 0.21, 0.098, end - a, 0x12579a)
-    }
-    // Ticket machine bank and a staffed service window at either end of the gate line.
-    for (const d of [-1, 1]) {
-      const Z = z + d * 10.68
-      const rot = (sign * Math.PI) / 2
-      b.block(x, y + 1.07, Z, 0.46, 2.13, 7.3, d < 0 ? 0x385347 : 0x32424d)
-      b.wall(
-        x + sign * 0.267,
-        y + 1.89,
-        Z,
-        6.95,
-        0.5,
-        rot,
-        d < 0
-          ? board('みどりの券売機', 'Tickets', '#127542')
-          : board('ご案内  ・  精算', 'Information   /   Fare Adjustment'),
-      )
-      const panel = Z + d * 6.38
-      b.block(x, y + 1.8, panel, 0.34, 2.35, 4.41, 0x46525d, steel)
-      b.wall(x + sign * 0.18, y + 1.8, panel, 4.19, 2.1, rot, diagram)
-      b.block(x, y + 3, panel, 0.43, 0.063, 4.52, warm, glow)
-      b.block(x + sign * 0.22, y + 1.14, panel + d * 2.5, 0.23, 1.06, 0.49, 0xb23124)
-      b.wall(x + sign * 0.35, y + 1.39, panel + d * 2.5, 0.45, 0.17, rot, board('消火器', '', '#b52223'))
-      if (d > 0) {
-        const counter = Z - 1.35
-        b.block(x + sign * 0.27, y + 1.26, counter, 0.089, 0.9, 3.84, 0xc9e0e1, glow)
-        b.block(x + sign * 0.29, y + 0.44, counter, 0.25, 0.87, 3.88, 0x2e5f77, steel)
-        b.block(x + sign * 0.46, y + 0.9, counter, 0.46, 0.08, 4.05, 0xf1edd8)
-        for (const offset of [-1.93, 0, 1.93])
-          b.block(x + sign * 0.42, y + 1.31, counter + offset, 0.078, 0.86, 0.066, 0x586369, steel)
-        for (const offset of [-1, 1]) {
-          const k = counter + offset
-          b.block(x + sign * 0.38, y + 1.04, k, 0.14, 0.26, 0.37, dark)
-          b.block(x + sign * 0.48, y + 1.42, k, 0.036, 0.55, 1.85, 0x77b1b9, glass)
-          b.wall(
-            x + sign * 0.512,
-            y + 1.53,
-            k,
-            0.41,
-            0.17,
-            rot,
-            board(offset < 0 ? '案内' : '精算', '', '#065688'),
-          )
-          b.block(x + sign * 0.59, y + 0.99, k - 0.43, 0.12, 0.113, 0.126, 0x116449)
-        }
-      }
-      for (let k = d > 0 ? 1 : -2; k <= 2; k++) {
-        const v = Z + 1.29 * k
-        b.block(x + sign * 0.24, y + 0.7, v, 0.29, 1.42, 1.23, 0xc7c9c3, steel)
-        b.block(x + sign * 0.4, y + 1.19, v, 0.055, 0.52, 0.79, 0x161f26)
-        b.block(x + sign * 0.433, y + 1.19, v, 0.018, 0.41, 0.67, 0xb2ecdd, glow)
-        for (let j = 0; j < 3; j++)
-          b.block(x + sign * 0.456, y + 1.21 - j * 0.084, v, 0.012, 0.034, 0.51, 0x336687)
-        b.block(x + sign * 0.45, y + 0.8, v, 0.16, 0.099, 1.08, 0x678586, steel)
-        b.block(x + sign * 0.39, y + 0.54, v, 0.1, 0.16, 0.59, 0x272d2f)
-        b.block(x + sign * 0.47, y + 0.71, v + 0.32, 0.15, 0.076, 0.23, 0xfba532)
-      }
-    }
+    thresholds(b, gate, cards)
+    const open = jrTurnstiles(b, gate)
+    partition(b, gate)
+    const boards = signs.place(b, gate)
+    ticketing.place(b, gate)
     b.finish()
-    return { x: cx, y, z: cz, g, plates, yaw }
+    return { gate, g, open, boards }
   })
   return (time: number, p: Pos) => {
-    boards.forEach((b) => b.draw(time))
-    for (const { g, x, y, z, plates, yaw } of groups) {
+    for (const { gate, g, open, boards } of groups) {
+      const { x, y, z, yaw } = gate
       g.visible = Math.abs(y - p.y) < 8 && Math.hypot(p.x - x, p.z - z) < 118
       if (!g.visible) continue
       const [u, v] = localPoint(0, 0, -yaw, p.x - x, p.z - z)
-      for (const plate of plates) {
-        const { lane, side } = plate.userData
-        const distance = Math.hypot(u, (v - lane) * 1.4)
-        const open = 1 - T.MathUtils.smoothstep(distance, 1.5, 3.3)
-        plate.scale.z = 1 - open * 0.96
-        plate.position.z = lane - side * (0.39 + 0.25 * open)
-      }
+      open(u, v)
+      if (boards.length) signs.clock.update(time)
+      for (const board of boards) board.update(time)
     }
   }
 }
@@ -282,8 +224,14 @@ function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number
     )
   }
 }
-export function halls(scene: T.Scene) {
-  const tick = ticketGates(scene)
+export function halls(scene: T.Scene, ticketing = jrTicketing()) {
+  const tick = ticketGates(scene, ticketing),
+    west = westWaiting(scene),
+    islands = lightIslands(scene),
+    media = jrMedia(scene),
+    passages = jrPassages(scene, ticketing.legend),
+    undercroft = mezzanineLights(scene),
+    panel = jrPanels()
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
   const mezzanine = areas.filter((a) => a.y === 3)
   for (const a of areas) {
@@ -303,6 +251,10 @@ export function halls(scene: T.Scene) {
       const length = Math.hypot(x - X, z - Z),
         midX = (x + X) / 2,
         midZ = (z + Z) / 2
+      if (y === 3 && a.z0 >= -58) {
+        liner(b, midX, midZ, length, angle)
+        return
+      }
       b.block(
         midX,
         y + H / 2,
@@ -351,6 +303,7 @@ export function halls(scene: T.Scene) {
           if (ramps.some((r) => r.from.y <= y && r.to.y > y && onRamp(r, u, v, 2.02))) continue
           if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
           if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
+          if (panel(lights, a, x, z, u, v, i, j, sx, sz, top)) continue
           lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce)
           for (let k = 0; k < 3; k++)
             lights.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
@@ -384,42 +337,58 @@ export function halls(scene: T.Scene) {
     b.finish()
   }
   const b = new Batch(scene)
-  for (const f of fixtures.filter((f) => f.y === 0 && f.x1 - f.x0 === 1)) {
-    const x = f.x0 + 0.5,
-      z = f.z0 + 0.5
-    const top = mezzanine.some((a) => contains(a, x, z, 0.54)) ? 2.84 : 4
-    b.block(x, top / 2, z, 0.96, top, 0.96, 0xcfcfc8, steel)
-    for (const h of [0.12, 0.34, 1.32, 2.87, 3.62])
-      if (h < top) b.block(x, h, z, 1, 0.042, 1, 0x5c666c, steel)
-    b.block(x, 1.77, z, 1, 0.21, 1, 0x175995)
-    for (const sign of [-1, 1]) {
-      b.wall(
-        x,
-        2.16,
-        z + sign * 0.502,
-        0.9,
-        0.48,
-        sign === 1 ? 0 : Math.PI,
-        board('大阪駅', 'OSAKA', '#13549a'),
-      )
-      b.block(x + sign * 0.488, top / 2 + 0.23, z, 0.012, top - 1.07, 0.041, warm, glow)
-    }
-    contact(b, x, 0, z, 3, 3)
+  stairLids(b)
+  tactile(b, 3, -38, -53.14, -38, 39.7)
+  tactile(b, 3, -106, -53.1, -106, 26.305)
+  tactile(b, 3, -106, 26.06, -38, 26.06)
+  for (const z of [-35.8, -16.5, 2.48, 19.91, 39.78]) {
+    tactile(b, 3, -38, z, -34.36, z)
+    if (z < 25) tactile(b, 3, -106, z, -101.29, z)
   }
-  tactile(b, 0, -3, 1, -17, 1)
-  tactile(b, 0, 120, -9, 108, -9)
-  tactile(b, 0, -102, 37, -102, 52)
-  tactile(b, 0, -211.76, -5, -201, -5)
   tactile(b, 12, -2, -44, -2, 45)
-  tactile(b, 6, -94, -87, 108, -87)
-  hanging(b, -1, 3.1, -22, '中央北口 ・ ルクア', 'North Gate   /   LUCUA', '↑', 0, 5.9)
-  hanging(b, -1, 3.12, 32, '中央南口 ・ 阪神電車', 'South Gate   /   Hanshin', '↑', Math.PI, 6)
+  // The tactile route to Hankyu passes north of the tower. A branch
+  // runs along the open event apron to the entrance beside the tea shop.
+  tactile(b, 6, -94, -87, 22, -87)
+  for (const run of [
+    [
+      [22, -87],
+      [41.1, -82.9],
+      [115.4, -84.1],
+      [133.8, -83.2],
+      [142.9, -83.3],
+      [159.5, -80.3],
+      [182, -73],
+      [239, -53.3],
+      [271, -40.1],
+    ],
+    [
+      [133.8, -83.2],
+      [133.43, -71.4],
+      [126.942, -71.5],
+    ],
+    [
+      [133.43, -71.4],
+      [133.3, -65.7],
+      [137, -64],
+    ],
+  ]) {
+    for (let i = 1; i < run.length; i++) {
+      const [x, z] = run[i - 1],
+        [X, Z] = run[i]
+      tactile(b, 6, x, z, X, Z)
+    }
+  }
   hanging(b, 0, 15.63, -58, '連絡橋口 ・ 時空の広場', 'Bridge Gate  /  5F', '↑', Math.PI, 6.4)
   hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
   hanging(b, -183, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
   b.finish(92)
   return (time: number, p: Pos) => {
     tick(time, p)
+    west(p)
+    islands(p)
+    undercroft(p)
+    media(time, p)
+    passages(time, p)
     for (const { group, x, y, z, r } of groups)
       group.visible = p.y >= y - 7 && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
   }

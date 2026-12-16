@@ -39,6 +39,9 @@ import { foodPlan, foodStaff } from './depachikaLayout.ts'
 import { marketPlan, marketStaff } from './hankyuMarketLayout.ts'
 import { sunDecks, lower as south14, upper as south16 } from './sunLayout.ts'
 import { south, waterFrame, waterOn } from './southGateLayout.ts'
+import { jrCrossingPlan } from './jrCrossingLayout.ts'
+import { lucua } from './lucuaLayout.ts'
+import { carillonPlaza } from './carillonLayout.ts'
 import { hanshin } from './hanshinLayout.ts'
 import { linksPlan, linksRows } from './linksLayout.ts'
 import { ggo, ggoRows } from './ggoLayout.ts'
@@ -92,7 +95,7 @@ function at(y: number, x: number, z: number, id: keyof typeof placeText, kind: P
 at(18, 0, 8, 'tokiPlaza', 'view')
 at(12, 0, -14, 'northSouthBridge', 'rail')
 at(6, -3.75, -93, 'atriumPlaza', 'view')
-at(6, 99, -89, 'carillonPlaza', 'view')
+at(carillonPlaza.y, carillonPlaza.x, carillonPlaza.z, 'carillonPlaza', 'view')
 at(6, -60, -72, 'lucua1100')
 at(6, 58, -72, 'lucua')
 at(6, ...grand.at(southWing).point(0, -10), 'grandFrontSouth')
@@ -134,6 +137,8 @@ places.push(
   ...northDining.pins,
   ...cinemaPlan.pins,
   ...sunDecks.pins,
+  ...lucua.pins,
+  ...jrCrossingPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -247,11 +252,10 @@ export const exposed = exposedEdges(surfaces, ramps, surfaceAt)
 const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims')
 const wells = landingEdges(ramps, surfaceAt)
 export const upperRails = wells.top
-export const wallEdges = [...exposed, ...upperRails, ...galleryRims]
-// Inclined stringers and the island perimeter have dedicated camera
-// surfaces in the controller. These extra bounds are for walking only.
+export const wallEdges = [...exposed, ...upperRails, ...galleryRims, ...platformEdges(platforms, ramps)]
+// The camera can look over a kerb or along the sloping stringers.
 const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street')
-const borders = [...wallEdges, ...kerbs, ...wells.bottom, ...platformEdges(platforms)].map(wallBounds)
+const borders = [...wallEdges, ...kerbs, ...wells.bottom].map(wallBounds)
 export const solidLevels = levels.map((y) => [
   ...[...fixtures, ...obstacles, ...borders].filter((s) => s.y === y),
   ...(y === 0 || y === 6 ? buildings.filter((b) => b.y < y + 1.96 && b.top > y + 0.3) : []),
@@ -436,7 +440,7 @@ export function enclosure(a: Area) {
   const indoor = ['underground', 'mall', 'hall', 'paid'].includes(a.style)
   const atrium =
     indoor && ((a.y === 6 && a.z0 <= -100) || (a.y === 0 && a.x0 === -214) || (a.y === -6 && a.z1 === 285))
-  const height = indoor ? (a.y === 0 ? 4.05 : a.y === 3 ? 2.42 : a.y === -6 ? 4.34 : 5.12) : 1.08
+  const height = indoor ? (a.y === 0 ? 4.05 : a.y === 3 ? 2.68 : a.y === -6 ? 4.34 : 5.12) : 1.08
   return { indoor, height, atrium }
 }
 export function boundary(

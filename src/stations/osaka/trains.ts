@@ -367,6 +367,9 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
   if (t.barrier === 'rope') {
     const lift = new T.Group()
     const sleeve = new T.Group()
+    const stroke = 1.953
+    lift.userData.liftOpenY = stroke
+    sleeve.userData.liftOpenY = stroke / 2
     parent.add(lift, sleeve)
     const moving = new TrackBatch(lift, t)
     const supports = new TrackBatch(sleeve, t)
@@ -383,7 +386,7 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
     moving.finish()
     supports.finish()
     return (open: number) => {
-      lift.position.y = open * 1.953
+      lift.position.y = open * stroke
       sleeve.position.y = lift.position.y / 2
     }
   }
@@ -441,7 +444,7 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
   }
   const leaves = gates.map((g) => {
     g.batch.finish()
-    return { dir: g.dir, move: bindGates(g.group) }
+    return { dir: g.dir, move: bindGates(g.group, half) }
   })
   return (open: number) => {
     for (const leaf of leaves) leaf.move(open * half * leaf.dir)

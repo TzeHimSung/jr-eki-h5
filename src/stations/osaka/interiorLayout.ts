@@ -1,6 +1,7 @@
 import { localPoint, type Spawn } from '../../core/world.ts'
 import { hankyu } from './eastLayout.ts'
 import { northWing, southWing } from './grandLayout.ts'
+import { teaDoor } from './carillonLayout.ts'
 import { floorplan } from './floorplan.ts'
 
 export const interiors = floorplan()
@@ -141,21 +142,24 @@ muji.pin(
   'The entrance stage and apparel floor on 2F of the North Building, with winter clothing, knitwear and ReMUJI.',
 )
 
-export const tea = room('teaCafe', 110, 6, -78, Math.PI, 22, 18, 5.04)
-tea.front(4.8)
-export const teaBar = tea.block(0, -15.68, 21.6, 4.61)
-export const teaGifts = tea.block(6.19, -1.02, 5.95, 0.89)
-export const teaWindow = tea.block(-6.86, -1.16, 7.06, 1.51)
-export const teaSeats: Stand[] = []
-for (const x of [-8.24, -4.38, 4.38, 8.24]) {
-  for (const z of [-4.28, -7.42, -10.56]) teaSeats.push(tea.block(x, z, 2.1, 1))
-}
-export const teaBench = tea.block(10.1, -7.48, 7.55, 1.18, -side)
-tea.lane(0, -1.13, 0, -11.52, 2)
-tea.lane(-8.52, -12.03, 8.18, -12.03, 3)
+// A corner shop looking east over the small outdoor tables. The long
+// glazed elevation faces the tracks; the bar runs down the other side.
+export const tea = room('teaCafe', teaDoor.x, 6, teaDoor.z, teaDoor.yaw, teaDoor.width, teaDoor.depth, 5.04)
+tea.door(0, -0.18, 3.22)
+const flank = tea.w / 2 - 0.14
+for (const d of [-1, 1]) tea.pane(d * (flank + 1.61) * 0.5, -0.18, flank - 1.61)
+tea.pane(-flank, -(tea.d - 0.034) / 2, tea.d - 0.394, -side)
+tea.wall(flank, -(tea.d + 0.18) / 2, tea.d - 0.18, -side)
+export const teaBar = tea.block(3.267, -7.61, 10.421, 3.144, -side)
+export const teaGifts = tea.block(3.34, -1.026, 2.82, 0.908)
+export const teaWindow = { ...tea.block(-4.195, -5.985, 10.388, 1.346, -side), seats: 10 }
+export const teaSeats = [-3.327, -5.476, -7.625, -9.774].map((z) => tea.block(-1.27, z, 2.074, 1))
+export const teaBench = { ...tea.block(-1.408, -12.127, 4.371, 1.325, Math.PI), seats: 4 }
+tea.lane(0.63, -0.894, 0.63, -10.72, 2)
+tea.lane(-2.92, -2.407, -2.92, -10.719, 1)
 tea.pin(
-  0,
-  -8.27,
+  0.799,
+  -5.18,
   '星巴克 茶饮与咖啡',
   'Starbucks Tea & Café',
   'スターバックス ティー ＆ カフェ ルクア 2階店',
@@ -292,7 +296,7 @@ behind(apple, genius, -5.53, -0.61, 0.08)
 behind(apple, genius, 1.97, -0.61, -0.09)
 behind(apple, pickup, -2.46, -0.61, 0.08)
 for (const x of [-4.65, 1.51, 7.85]) behind(muji, register, x, 0.31, x * 0.013)
-for (const x of [-4.72, -1.81, 2.53, 5.61]) behind(tea, teaBar, x, 0.53, -x * 0.033)
+for (const x of [-3.716, -1.184, 1.366, 3.966]) behind(tea, teaBar, x, 0.021, -x * 0.039)
 for (const [i, f] of cashiers.entries()) behind(books, f, i ? -0.69 : 0.79, -0.189)
 for (const x of [-7.34, -2.48, 3.01, 7.53]) behind(corner, kitchen, x, 0.412, x * 0.032)
 for (const f of stalls) {

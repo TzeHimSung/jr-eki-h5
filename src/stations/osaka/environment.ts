@@ -17,6 +17,7 @@ import { m16, t20, y11, jr44 } from './transferLayout.ts'
 import type { Site } from './floorplan.ts'
 import { arcade } from './eastLayout.ts'
 import { furniture } from './sunLayout.ts'
+import { umekita } from './layout.ts'
 import { canvas, random } from '../../core/art.ts'
 
 function bakeFloor(y: number) {
@@ -90,6 +91,133 @@ function floorAxis({ x, z, yaw }: Site) {
   return `mat2(${c},${sn},${-Math.sin(yaw)},${c})*(groundPos-vec2(${x.toFixed(3)},${z.toFixed(3)}))`
 }
 function localFinish(y: number) {
+  if (y === 0)
+    return `
+    // Different settings of the same stone: diagrammatic interlocking
+    // bands, checkerboards and small single inlays on the JR concourses.
+    vec2 p=groundPos;
+    if(p.x>19.46&&p.x<107.88&&p.y> -82.16&&p.y< -60.0){
+      bool interior=p.y< -69.52;
+      tile=(p-vec2(19.47,-69.52))/(interior?vec2(.834,.765):vec2(.607,.607));
+      float shade=.953+.092*fract(dot(floor(tile),vec2(.472,.7139)));
+      diffuseColor.rgb*=shade*(interior?vec3(.861,.886,.922):vec3(.902,.925,.966));
+      glaze=interior?.454:.343;
+      trim=0.;
+    }else if(p.y> -60. && p.y<62. && p.x> -232. && p.x<148. && finish>.9){
+      vec3 lightStone=vec3(.945,.967,.957);
+      vec3 charcoal=vec3(.102,.116,.137);
+      vec3 stone=lightStone;
+      float inlay=0.;
+      tile=p/.557;
+      glaze=.62;
+      if(p.x> -17. && p.x<10. && p.y<46.){
+        vec2 wing=(p-vec2(-3.25,1.))/.487;
+        tile=wing;
+        vec2 key=mod(floor(wing),vec2(10.,12.));
+        if(key.y>5.5) key=vec2(9.-key.x,11.-key.y);
+        // Opposing L's alternate at half-pitch along the central route.
+        inlay=float((key.x==1.&&key.y<=4.)||(key.x>=1.&&key.x<=6.&&key.y==4.)||
+          (key.x>=5.&&key.x<=8.&&key.y==1.)||(key.x==8.&&key.y<=1.));
+        float margin=abs(p.x+3.25);
+        if(margin>9.84)inlay=float(mod(floor(tile.x),4.)==0.&&mod(floor(tile.y),4.)==0.);
+        if(abs(margin-9.82)<.2)inlay=1.;
+        stone=vec3(.955,.942,.887);
+        charcoal=vec3(.142,.151,.148);
+      }else if(p.x> -201.&&p.x< -172. && p.y<40.8){
+        vec2 west = p-vec2(-190.,-5.);
+        tile=west/.604;
+        if(west.x>3.51 && abs(west.y)<7.1){
+          tile=mat2(.7071068,.7071068,-.7071068,.7071068)*west/.614;
+          vec2 anchor=abs(mod(west+2.35,4.7)-2.35);
+          inlay=step(.245,anchor.x+anchor.y);
+        }else if(abs(west.y)<2.74 && west.x<3.51){
+          inlay=mod(dot(floor(tile),vec2(1.)),2.);
+        }else if(west.x>2.71||west.x< -7.571){
+          inlay=1.;
+        }else{
+          vec2 edge=mod(floor(tile),vec2(8.,6.));
+          inlay=float(edge.x==4.&&edge.y==2.);
+        }
+        stone=vec3(.842,.878,.907);
+        charcoal=vec3(.073,.083,.099);
+        glaze=.82;
+      }else if(p.x< -201.){
+        tile=p/.637;
+        vec2 k=mod(floor(tile),vec2(4.,6.));
+        inlay=float((k.x<2.&&k.y==1.)||(k.x>=2.&&k.y==4.));
+        charcoal=vec3(.337,.35,.351);
+      }else if(p.x>54.&&p.x<129.&&p.y<46.){
+        tile=(p-vec2(108.,-9.))/.479;
+        bool checked=(p.x>105.&&p.x<128.&&
+          (abs(p.y+9.)<6.754||p.y< -49.93 || p.y>37.3))||
+          (p.x>84.5&&p.x<99.&&(abs(p.y+9.)<5.3||abs(p.y-26.)<3.931));
+        inlay=checked?mod(dot(floor(tile),vec2(1.)),2.):
+          float(mod(floor(tile.x),5.)==0.&&mod(floor(tile.y),5.)==0.);
+        charcoal=vec3(.149,.157,.163);
+      }else if(p.x> -150.&&p.x<129.){
+        tile=(p-vec2(-102.,37.))/.446;
+        vec2 dots=mod(floor(tile),vec2(5.));
+        inlay=float(dots.x==0.&&dots.y==0.);
+      }
+      vec2 tileId=floor(tile);
+      float noise=fract(dot(tileId,vec2(.7631,.5413)));
+      diffuseColor.rgb*=mix(stone,charcoal,inlay)*(.945+.114*noise);
+      trim=0.;
+    }`
+  if (y === 3)
+    return `
+    if(groundPos.y> -58.1&&groundPos.y<45.1){
+      tile=groundPos/.389;
+      vec2 stone=mod(floor(tile),vec2(6.));
+      bool accent=stone.x==0.&&stone.y==0.;
+      diffuseColor.rgb*=accent?vec3(.112,.119,.128):vec3(.924,.921,.923);
+      glaze=.46;
+      trim=0.;
+    }`
+  if (y === 6)
+    return `
+    // The outdoor return and adjoining tea bar meet at a glazed threshold.
+    vec2 deck=groundPos-vec2(126.9,-65.16);
+    if(deck.x<=0.&&deck.x>=-13.1122&&abs(deck.y)<5.08){
+      tile=deck/vec2(.826,.812);
+      float stone=.945+.1*fract(dot(floor(tile),vec2(.21,.329)));
+      diffuseColor.rgb*=vec3(1.03,.926,.804)*stone;
+      trim=0.;
+      glaze=.32;
+    }else if(groundPos.x>=114.37&&groundPos.x<160.5&&groundPos.y> -87.74&&groundPos.y < -56.5){
+      tile=deck/vec2(.382,.379);
+      grout=.91;
+      float band=mod(floor(tile.x),11.);
+      float stripe=step(3.,band+0.01);
+      if(deck.x>14.82)stripe*=.67;
+      if(deck.x>4.1 && deck.x<5.04)stripe=0.;
+      float dust=fract(dot(floor(tile),vec2(.41,.553)));
+      diffuseColor.rgb*=mix(vec3(1.536,1.42,1.19),vec3(1.122,.771,.543),stripe)*(.859+.181*dust);
+      if(groundPos.x <126.915&&groundPos.y> -75.68)diffuseColor.rgb*=vec3(.926,1.178,1.419);
+      trim=0.;
+      glaze=.17;
+    }else if(groundPos.x>20.36&&groundPos.x<115.71&&groundPos.y> -82.06&&groundPos.y< -60.){
+      tile=(groundPos-vec2(20.36,-76.61))/vec2(.81,.81);
+      float shade=.953+.088*fract(dot(floor(tile),vec2(.727,.312)));
+      float edge=min(abs(groundPos.y+76.24),abs(groundPos.y+68.39));
+      diffuseColor.rgb*=vec3(.842,.881,.949)*shade;
+      diffuseColor.rgb*=mix(vec3(.604,.538,.411),vec3(1.),smoothstep(.009,.023+fwidth(edge),edge));
+      glaze=.432;
+      trim=0.;
+    }`
+  if (y === 12)
+    return `
+    if(groundPos.x> -12.&&groundPos.x<34.&&groundPos.y> -59.&&groundPos.y<46.){
+      vec2 bridge=groundPos-vec2(6.,1.);
+      tile=bridge/vec2(.806,.403);
+      float run=mod(floor(tile.y),4.);
+      float darkBand=float((run==0.&&bridge.x> -10.66&&bridge.x<9.6)||
+            (run==1.&&bridge.x>9.59&&bridge.x<22.4));
+      if(bridge.x>11.&&bridge.x<12.4)darkBand=1.;
+      diffuseColor.rgb*=mix(vec3(.91,.929,.951),vec3(.154,.163,.168),darkBand);
+      glaze=.546;
+      trim=0.;
+    }`
   if (y >= 56)
     return `
     bool patio=${y === 60 ? 'groundPos.y>105.32 && (groundPos.x> -17.04||groundPos.y>111.04||groundPos.x< -24.29)' : y === 65 ? '(groundPos.x>=22.24&&groundPos.y>104.6)||(groundPos.x>=17.89&&groundPos.y>109.13)' : y === 70 ? 'true' : 'false'};
@@ -169,7 +297,15 @@ function localFinish(y: number) {
     vec2 terminal=${floorAxis(y11)};
     vec2 tozai=${floorAxis(jr44)};
     vec2 hankyu=${floorAxis(arcade)};
-    if(abs(passage.x)<26.&&passage.y> -129.&&passage.y<113.){
+    vec2 apron=${floorAxis(umekita)};
+    if(apron.x> -68.&&apron.x<36.&&apron.y> -24.&&apron.y<40.){
+      tile=apron/.915;
+      vec2 k=floor(tile);
+      float variation=fract(dot(k,vec2(.3113,.4329)));
+      diffuseColor.rgb*=mix(vec3(.483,.527,.573),vec3(.743,.779,.81),variation);
+      glaze=.288;
+      trim=0.;
+    }else if(abs(passage.x)<26.&&passage.y> -129.&&passage.y<113.){
       tile=passage/vec2(.447,.447);
       diffuseColor.rgb*=vec3(.74,.808,.91);
       glaze=.42;
@@ -253,7 +389,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
     const lights = bakeFloor(y)
     const active = { value: 0 }
     mirror.userData.bake = lights
-    m.customProgramCacheKey = () => (y === 6 || y < 0 || y >= 39 ? 'station-paving-' + y : 'station-paving')
+    m.customProgramCacheKey = () => (y <= 6 || y === 12 || y >= 39 ? 'station-paving-' + y : 'station-paving')
     // Retain the Reflector camera projection, but shade the actual stone with
     // the same lights, tangent normals and shadow map as the architecture.
     m.onBeforeCompile = (shader) => {
@@ -281,13 +417,13 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
           .replace(
             '#include <color_fragment>',
             `#include <color_fragment>
-        float glaze=finish;
+        float glaze=finish,grout=finish;
+        float trim=step(5.45,abs(mod(groundPos.x+5.7,11.4)-5.7));
         vec2 tile=groundPos/vec2(.9,.6);
         ${localFinish(y)}
         vec2 edge=abs(fract(tile+.5)-.5);
         float seam=1.-smoothstep(.0,.006+length(fwidth(tile)),min(edge.x,edge.y));
-        float trim=step(5.45,abs(mod(groundPos.x+5.7,11.4)-5.7));
-        diffuseColor.rgb*=1.-finish*(.31*seam+.24*glaze*trim);
+        diffuseColor.rgb*=1.-grout*.31*seam-.24*finish*glaze*trim;
         diffuseColor.rgb*=texture2D(spill,groundPos/1536.+.5).rgb*1.52;
         ${
           y === 6
@@ -387,6 +523,7 @@ export function light(scene: T.Scene) {
     }`,
     }),
   )
+  sky.userData.cameraIgnore = true
   sky.renderOrder = -20
   sky.frustumCulled = false
   scene.add(sky)

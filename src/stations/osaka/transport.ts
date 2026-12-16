@@ -21,6 +21,7 @@ import {
   newelHalfWidth,
   type Pos,
 } from '../../core/world.ts'
+import { fenceSpans } from './flightEdges.ts'
 import { areas, ramps } from './layout.ts'
 import { posters } from './posters.ts'
 import {
@@ -454,17 +455,7 @@ function furniture(b: Bay, p: Platform) {
       for (const h of [0.16, 0.569, 1.15]) b.block(0, h, mid, 0.067, 0.081, len, steelGray, steel)
       if (len > 1.48) b.wall(face * 0.051, 0.825, mid, 1.414, 0.341, (face * Math.PI) / 2, stop)
     }
-    // Platforms 1/2 and 11 end over the slope from West Gate. Intersect
-    // the local end plane with the well, instead of fencing across heads.
-    const stair = ramps.find((r) => r.platform === p.number && r.to.y === p.y && r.from.x < x && r.to.x > x)
-    if (stair) {
-      const cross = across(stair, f.x, f.z)
-      const delta = stair.dz * Math.sin(f.yaw) - stair.dx * Math.cos(f.yaw)
-      const mid = -cross / delta,
-        radius = (stair.w + 0.058) / Math.abs(delta)
-      fence(-f.width / 2, mid - radius)
-      fence(mid + radius, f.width / 2)
-    } else fence(-f.width / 2, f.width / 2)
+    for (const [a, b] of fenceSpans(p, x, ramps)) fence(a, b)
   }
 }
 

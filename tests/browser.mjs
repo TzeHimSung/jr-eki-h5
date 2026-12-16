@@ -11,6 +11,7 @@ import assert from 'node:assert/strict'
 import { mkdirSync } from 'node:fs'
 import { preview } from 'vite'
 import { selectionTests, testRecovery } from './selection.mjs'
+import { verifyShoulder } from './camera.mjs'
 import { verifyLift } from './lift.mjs'
 
 async function checkWalkLanguage(page, shot) {
@@ -396,6 +397,7 @@ try {
         await page.keyboard.press('h')
       }
       await page.setViewportSize({ width: 1920, height: 1080 })
+      await verifyShoulder(page, shot)
       await verifyLift(page, shot)
       await selection.verifyVisits()
       assert.deepEqual(errors, [])

@@ -196,3 +196,67 @@ test('An invalid pin is reported as a missed view instead of being checked from 
   assert.equal(missed.length, 1)
   assert.equal(missed[0].id, 'bogus')
 })
+
+test('Distance-stress sweeps retain the original sample count and use the requested arm and viewport', async () => {
+  const { surveySightlines } = await import('../tools/sightlines.mjs')
+  const poses = []
+  const world = {
+    ...station,
+    places: [],
+    ramps: [],
+    start: { x: 1556, y: 0, z: 1556, yaw: 0.33 },
+    walkY: () => 0,
+  }
+  const audit = {
+    sight(p, camera) {
+      poses.push([camera.aspect, camera.position.distanceTo(p.clone().add(new Vector3(0, 1.38, 0)))])
+      return []
+    },
+  }
+  const { summary } = await surveySightlines({ world, audit, distance: 9, aspect: 3440 / 1440 })
+  assert.equal(summary.stopViews, 25)
+  for (const [a, d] of poses) {
+    assert.equal(a, 3440 / 1440)
+    assert.ok(Math.abs(d - 9) < 0.01, d)
+  }
+})
+
+test('The independent ray survey sees a lifting rail only at its current height, even after indexing', () => {
+  const scene = new Scene(),
+    moving = new Group()
+  moving.userData.liftOpenY = 1.953
+  const beam = new InstancedMesh(new BoxGeometry(1, 0.09, 0.095), undefined, 1)
+  beam.setMatrixAt(0, new Matrix4().makeTranslation(0, 0.637, 2))
+  moving.add(beam)
+  scene.add(moving)
+  const probe = visualProbe(scene, (p) => {
+    moving.position.y = p.x > 0 ? moving.userData.liftOpenY : 0
+  })
+  for (const x of [-0.1, 0.1, -0.1]) {
+    const visitor = new Vector3(x, 0, 0)
+    const hits = probe.sight(visitor, cameraAt(x, 3.8, 4))
+    assert.equal(hits.length, x > 0 ? 1 : 0)
+  }
+})
+
+test('The survey indexes both ends even when the first live view has already shut a door', () => {
+  const scene = new Scene(),
+    frame = new Group()
+  frame.position.x = 1.25
+  frame.userData.slideOpenX = 3.73
+  const jamb = new InstancedMesh(new BoxGeometry(0.089, 3, 0.095), undefined, 1)
+  jamb.setMatrixAt(0, new Matrix4().makeTranslation(1.21, 1.5, 1))
+  frame.add(jamb)
+  scene.add(frame)
+  const display = (p) => {
+    frame.position.x = p.x > 3 ? 3.73 : 1.25
+  }
+  const probe = visualProbe(scene, display)
+  const visitor = new Vector3(0, 0, 0)
+  display(visitor)
+  frame.updateWorldMatrix(true, true)
+  assert.equal(probe.sight(visitor, cameraAt(0, 1.38, 4)).length, 0)
+  for (const x of [4.94, 2.46, 4.94]) {
+    assert.equal(probe.sight(new Vector3(x, 0, 0), cameraAt(x, 1.38, 4)).length, 1)
+  }
+})

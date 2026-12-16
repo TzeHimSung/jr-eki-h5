@@ -734,7 +734,8 @@ s.passage(
   'subway',
 )
 s.stairs(-6, -21.62, -0.95, -6.4, -0.95, 2.52)
-s.stairs(-6, -95.2, 8.02, -95.2, 29.77, 1.62, true)
+export const marketFlight = { x: -95.2, z: 8.02, end: 29.77, half: 1.62 }
+s.stairs(-6, marketFlight.x, marketFlight.z, marketFlight.x, marketFlight.end, marketFlight.half, true)
 s.passage(
   -6,
   [

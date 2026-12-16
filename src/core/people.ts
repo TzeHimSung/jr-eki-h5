@@ -6,6 +6,8 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { AnimatedGroup, Batch, dark, shadow, solid, V, rand } from './art.ts'
 import { type Pos, type WalkMap } from './world.ts'
 import { pedestrians } from './pedestrians.ts'
+import { shoulderVisibility } from './crowdView.ts'
+import { retainMaterial } from './lifecycle.ts'
 
 const sole = new T.PlaneGeometry(1.26, 1.75)
 const pack = new RoundedBoxGeometry(1, 1, 1, 3, 0.13)
@@ -338,6 +340,59 @@ export function peopleLoader(textures: KTX2Loader) {
   }
 }
 export type Person = ReturnType<Awaited<ReturnType<ReturnType<typeof peopleLoader>>>>
+
+// A passer-by between the player and the shoulder camera must not replace
+// the player in the frame. Use hashed coverage at the edges, reserving
+// variants only for meshes that fade at the same time. The winter tint
+// shader and shared clothing textures stay intact.
+function crowdFade(scene: T.Scene) {
+  const pools = new Map<T.Material, { frame: number; count: number; copies: T.Material[] }>()
+  const changed: T.Mesh[] = [],
+    originals: (T.Material | T.Material[])[] = []
+  let frame = 0,
+    coverage = 1
+  function variant(base: T.Material) {
+    let pool = pools.get(base)
+    if (!pool) {
+      pool = { frame, count: 0, copies: [] }
+      pools.set(base, pool)
+      retainMaterial(scene, base)
+    }
+    if (pool.frame !== frame) {
+      pool.frame = frame
+      pool.count = 0
+    }
+    let copy = pool.copies[pool.count++]
+    if (!copy) {
+      copy = base.clone()
+      copy.onBeforeCompile = base.onBeforeCompile
+      copy.customProgramCacheKey = base.customProgramCacheKey
+      copy.alphaHash = !base.transparent
+      pool.copies.push(copy)
+      retainMaterial(scene, copy)
+    }
+    copy.opacity = base.opacity * coverage
+    copy.alphaTest = base.alphaTest * coverage
+    return copy
+  }
+  function apply(o: T.Object3D) {
+    if (!(o instanceof T.Mesh)) return
+    changed.push(o)
+    originals.push(o.material)
+    o.material = Array.isArray(o.material) ? o.material.map(variant) : variant(o.material)
+  }
+  function reset() {
+    for (let i = 0; i < changed.length; i++) changed[i].material = originals[i]
+    changed.length = originals.length = 0
+    frame++
+  }
+  function fade(root: T.Group, amount: number) {
+    coverage = amount
+    root.traverse(apply)
+  }
+  return { reset, fade }
+}
+
 export function crowds(
   scene: T.Scene,
   templates: Awaited<ReturnType<ReturnType<typeof peopleLoader>>>[],
@@ -348,6 +403,7 @@ export function crowds(
     0x202838, 0x444e47, 0x3c584e, 0xb6a691, 0x8d7666,
   ]
   const { agents, step } = pedestrians(world)
+  const occlusion = crowdFade(scene)
   const list = agents.map((a) => {
     const style = Math.floor(rand() * 325)
     const gear =
@@ -372,6 +428,7 @@ export function crowds(
     clip = new T.Matrix4(),
     bounds = new T.Sphere(new V(), 1.21)
   return (dt: number, time: number, p: Pos, camera: T.Camera) => {
+    occlusion.reset()
     step(dt, p)
     camera.updateMatrixWorld()
     frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
@@ -387,6 +444,12 @@ export function crowds(
         frustum.intersectsSphere(bounds) &&
         camera.position.distanceToSquared(bounds.center) > 2.7
       if (!root.visible) continue
+      const coverage = shoulderVisibility(p, camera.position, a)
+      if (coverage === 0) {
+        root.visible = false
+        continue
+      }
+      if (coverage < 1) occlusion.fade(root, coverage)
       root.position.set(x, y, z)
       root.rotation.y = a.yaw
       person.animate(dt, a.ramp || a.hold > 0 ? 0 : a.speed, time + a.index)

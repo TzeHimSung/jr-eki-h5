@@ -25,6 +25,29 @@
 - 站内商铺参考 [Eki Marche](https://osaka.ekimaru.com/floor)、[LUCUA 东楼](https://www.lucua.jp/en/floormap/lucua_2_en.html)、[LUCUA 1100](https://www.lucua.jp/en/floormap/lucua1100_2_en.html)、[大丸 1F](https://www.daimaru.co.jp/umedamise/floor/1f.html)、[2F](https://www.daimaru.co.jp/umedamise/floor/2f.html)和[バルチカ03](https://barchica03.com/floorguide/)。对应楼层、经营类别与主要朝向，不保证每个柜位和门宽完全相同。
 - [大阪 City Bus 站点](https://bus.osakametro.co.jp/bus_stop/)、[西日本 JR 巴士站点](https://nishinihonjrbus.co.jp/express/bus_stop/osaka/01.php)和[总站步行照片](https://scroll-map-japan.com/jr_osaka_bus_terminal/)用于区分南侧市巴士、出租车回车区和北侧高速巴士。车辆遵循左行，停车线和让行按模拟相位演算，不连接实况。
 
+### 检票口与通道
+
+- 以 [JR 西日本营业项目](https://eki.jr-odekake.net/top?id=0610130)和[现行站内图](https://eki.jr-odekake.net/premises?id=0610130)区分设备。对照 [2026 年中央口实拍](https://osaka-news.jp/sightseeing/jr-osaka-shinkansen-shinosaka/)和[御堂筋口实拍](https://osaka-news.jp/sightseeing/midousujiguchi-shinosaka/)，两处均把纸票通道放在北侧。中央口对面为售票与旅游问讯大厅，闸侧另有售票和取票设备；御堂筋通道两端均设绿色售票机，南端另有取票机。樱桥口、连络桥口、西口和梅北地下口也有绿色售票机，只在梅北地下口表现「プラス」机。南口和 Eki Marché 大阪口不沿用同一排售票设备。柜内面板是静态绘制，不提供售票服务。
+- [各口照片](https://kaisatsugazo.net/osaka.html)、[闸机近景](https://ja.ysrl.org/atc/case.php?org=westjr)、[JR 西日本更新公告](https://www.westjr.co.jp/press/article/items/260130_00_press_shinkaoninsho.pdf)和[设备位置图](https://tetsudo-ch.com/13021883.html/2)：南口使用 IC 通道，连络桥口和梅北地下口表现 2026 年 3 月更换后的低矮设备外形，不放旧式通道拱门。仅有外观和通行动画，不接入任何采集或识别功能。游戏每条检票线保留 8 个能让角色通过的间隙，台数、间距和分组不是设备普查。
+- [大阪站图像集](https://www.osakadesign.com/shinosaka/osaka_photo/index.html)用于比对铺地、柱脚与灯槽；中央口牌面优先采用[2026 年会场指引第 65 页](https://www.tanabeconsulting-group.com/cms/wp-content/uploads/2026/06/140120260601556903.pdf#page=65)。结合[从闸内和闸外拍摄的照片](https://osaka-news.jp/umeda-guide/osaka-station/)，分开进站主牌和黄色出口牌。模拟列车分组显示于发车屏，不照抄照片中的时刻。
+- 西口闸内候车区对照 [JR 西日本设计访谈](https://www.westjr.co.jp/company/info/issue/bsignal/23_vol_199/rail/)、[土木学会关西支部项目资料第 27 页](https://www.jsce-kansai.net/wp-content/uploads/2025/02/gijutsu2024-2.pdf#page=27)和[松下照明实绩](https://www2.panasonic.biz/jp/works/led/region/detail/id/721190000/)。深色石柱发光格栅取意淀屋桥、天神桥、水晶桥、戎桥。[开通现场照片](https://www.watch.impress.co.jp/docs/topic/1486781.html)也用于比对梅北地下口错层圆盘灯及分片吊顶。柱网、灯数及构件尺寸按现有楼梯和净空近似布置。
+- [2026 年 JR 站内屏规格图第 1–6 页](https://www.jr-ad.net/wp-content/uploads/2021/03/jrw_01_ds_01jad.pdf)分别为 LUCUA 前 30 面、中央口 12 面、南口 10 面、樱桥口 13 面、连络桥口 16 面、西口 12 面；其中西口用现有艺术柱的 65 英寸竖屏，其他为 70 英寸。[御堂筋口布置图](https://nanayou-k.co.jp/assets/img/ad/pdf/JR-DSmidosujiguchi.pdf)另有 21 柱 42 面。[中央 M2 南侧](https://nanayou-k.co.jp/assets/img/ad/pdf/JR-cm2j6.pdf)、[北侧](https://nanayou-k.co.jp/assets/img/ad/pdf/JR-cm2nj.pdf)为组合海报；[Eki Marché 发布资料](https://prtimes.jp/main/html/rd/p/000000078.000095753.html)用于比对闸内约 4.5 × 1 米的横屏。这里校对的是物理载体，不是特定时刻的广告。图案与旅行海报为项目原创，未将实拍照片或广告视频打包。竖屏按照 15 秒时段循环，西口每轮 6 分钟的前 1 分钟显示动态艺术，御堂筋口采用 3 分钟短轮。轮播次序为模拟。
+
+### 樱桥口与中央口之间的 M2
+
+[JR 西日本 Daily Service Net 分层目录](https://www.dailyservice.co.jp/shop/map?type=osaka)和[带位置标记的中二层图](https://www.dailyservice.co.jp/shop/detail/4908)用于核对检票内横向通道。沿北侧由西向东为 [A-1 Bakery](https://www.dailyservice.co.jp/shop/detail/5469)、[Heart-in](https://www.dailyservice.co.jp/shop/detail/4908)、[麺亭しおつる](https://www.dailyservice.co.jp/shop/detail/4538)和[おにぎり家一粒](https://www.dailyservice.co.jp/shop/detail/5478)。南侧由西向东为 [mini らぽ PLUS+](https://www.dailyservice.co.jp/shop/detail/4737) 与 [BAGEL & BAGEL](https://www.dailyservice.co.jp/shop/detail/4743)。3 号位未列店名，不据此推断实际空置或装修。8 号位在御堂筋一侧，不搬到这条通道。这里按傍晚营业状态表现面向走道的店头，柜深、食品和陈设为近似；不模拟交易和营业时间变化。
+
+### LUCUA 东馆
+
+- [官方 1F 图](https://www.lucua.jp/en/floormap/lucua_1_en.html)与[2F 图](https://www.lucua.jp/en/floormap/lucua_2_en.html)：一楼北侧六家店、面向站内的三个柜位；UNITED ARROWS 的两段橱窗之间留出向北出馆的通道。两组扶梯对齐楼上的店内通道。二楼以北另有一条连接中庭与钟琴广场的公共廊道，按 w974021327 保留。形状、店宽和两组扶梯的长度按既有楼板和通行净空调整，并非测绘。南面开口、字牌与悬屏参考[从中央口到一楼的照片](https://osaka-news.jp/life/osaka-lucua-and-lucua1100/)。
+- 一楼橱窗参考 [UNITED ARROWS](https://www.lucua.jp/shopguide/id18.html)、[Garland of Dew](https://www.shuken.jp/works/shop/5154/)、[Davines](https://www.lucua.jp/shopguide/id1085.html)、[IL BISONTE](https://www.ilbisonte.jp/shops/stockdata?c=lucuaosaka)、[ARTIDA OUD](https://www.artidaoud.com/lucuaosaka)、[CONVERSE TOKYO](https://www.lucua.jp/shopguide/id726.html)、[ajew / A SCENE](https://ima-ima.com/works/ajew-a-scene/)、[LADURÉE](https://www.lucua.jp/shopguide/id945.html)与 [Daniel](https://www.lucua.jp/shopguide/id27.html) 的店铺或内装资料。只表现公开店面和可见货架，无店内漫游；商品和陈列是自绘近似。
+
+### 钟琴广场
+
+- 使用 [2F 东侧广场平面图第 3 页](https://www.jcomm.co.jp/wp/wp-content/themes/original-theme/assets/pdf/osc/02_carillon.pdf#page=3)的 5 × 5 米活动区、座沿、花箱及四台电梯的门厅位置，对照[大阪站城介绍](https://osakastationcity.com/green/carillon/)与[御堂筋北口方向的实拍](https://osaka-station.net/archives/417)。钟塔按 OSM [n3551327411](https://www.openstreetmap.org/node/3551327411) 放在室外广场，底座斜转 45 度，四面钟保持同一站内时间，金属悬臂挂 13 口钟。底座外缘、总高和装饰比例由照片估计；电梯为外观，不增加未经核对的停层或垂直路线。
+- 北侧廊道 w974021327 经 w548973590 接阪急，w850398035 向友都八喜，w496684940 和 w974021328 由钟西侧折返店内；修掉旧连廊在茶饮店内残留的一段玻璃栏杆。铺地与收边参考[广场实景](https://umeda-burabura.com/gourmet/cafe/starbucks-lucua-2f/)，商场上方的玻璃及橱窗为远景模拟。
+- [茶饮店位置](https://www.openstreetmap.org/node/14026329297)与[门面、室外座位照片](https://rurubu.jp/andmore/article/16253)用来定位东向入口。[开业资料](https://digitalpr.jp/pdf.php?r=55667#page=2)给出面积 133.22 平方米、当时 28 席；模型以该面积约束长宽，用 [LUCUA 现行店铺资料](https://www.lucua.jp/shopguide/id1069.html)的 34 席。室内 22 席、室外 12 席是根据照片分配的近似值。红茶色拼墙、茶罐层板、玻璃窗、斜挂灯条与点单台参考[开业时的室内照片](https://www.pretty-online.jp/news/3770/)，不是复刻当日海报。
+
 ## 北门大厦上层
 
 - [大阪站城无障碍图](https://osakastationcity.com/pdf/hitoyasa_guide.pdf)、[从中央口上楼的连续照片](https://osaka-station.net/archives/409)和[登楼实景](https://mediall.jp/landmark/123081)：在 5F 绕开椭圆挑空，乘两段扶梯到 7F、10F。两段均为上下行并列的扶梯，中间只有扶手。7F 连廊两端的橱窗参照 [LUCUA 1100 西馆](https://www.lucua.jp/assets/images/floormap/ja-jp/lucua-1100-7f/lucua-1100-7f-jp-20261203-map.webp)与 [LUCUA 东馆](https://www.lucua.jp/assets/images/floormap/ja-jp/lucua-7f/lucua-7f-map.webp)，不将整层商场视作已开放区域。

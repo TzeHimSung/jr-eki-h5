@@ -14,9 +14,18 @@ export async function loadTogether<T extends readonly unknown[]>(
   }
 }
 
+// Temporary variants can be detached from their meshes on the last frame.
+// Own them with the scene so that shared textures are still disposed once.
+const detached = new WeakMap<T.Scene, Set<T.Material>>()
+export function retainMaterial(scene: T.Scene, material: T.Material) {
+  let set = detached.get(scene)
+  if (!set) detached.set(scene, (set = new Set()))
+  set.add(material)
+}
 export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
   const geometries = new Set<T.BufferGeometry>()
-  const materials = new Set<T.Material>()
+  const materials = detached.get(scene) ?? new Set<T.Material>()
+  detached.delete(scene)
   const textures = new Set<T.Texture>()
   const skeletons = new Set<T.Skeleton>()
   if (scene.environment) textures.add(scene.environment)

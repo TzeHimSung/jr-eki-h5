@@ -10,10 +10,10 @@ import {
   random,
   solid,
   steel,
-  steelGray,
   warm,
 } from '../../core/art.ts'
 import { clocks } from './layout.ts'
+import { carillonClock } from './carillonLayout.ts'
 import { sunDial } from './sunLayout.ts'
 import { stoneClock, roseClock } from './northRoofLayout.ts'
 import { waterCurtain } from './waterCurtain.ts'
@@ -42,37 +42,25 @@ const lightHand = new T.BoxGeometry(0.078, 1.21, 0.049).translate(0, 0.395, 0)
 const ink = new T.MeshBasicMaterial({ color: 0x141b28 })
 const opal = new T.MeshBasicMaterial({ color: new T.Color(2.3, 2.24, 2.12), toneMapped: false })
 
-function dial(roman: boolean) {
+function dial(foil: boolean) {
   const map = canvas(1024, 1024, (c) => {
     c.translate(512, 512)
     const field = c.createRadialGradient(-48, -78, 50, 0, 0, 512)
-    field.addColorStop(0, roman ? '#fffefb' : '#3d505d')
-    field.addColorStop(0.91, roman ? '#f3efff' : '#111d29')
-    field.addColorStop(1, roman ? '#bca993' : '#08101d')
+    field.addColorStop(0, foil ? '#fffefb' : '#fffffc')
+    field.addColorStop(0.91, foil ? '#f3efff' : '#fff9df')
+    field.addColorStop(1, foil ? '#bca993' : '#dcc59a')
     c.fillStyle = field
     c.fillRect(-512, -512, 1024, 1024)
-    c.fillStyle = c.strokeStyle = roman ? '#212344' : '#fff8d3'
-    if (roman) {
-      c.font = 'bold 226px Georgia,serif'
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      for (const hour of ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) {
-        c.save()
-        c.scale(0.43, 1)
-        c.fillText(hour, 0, -356)
-        c.restore()
-        c.rotate(tau / 12)
-      }
-    } else {
-      c.beginPath()
-      c.arc(0, 0, 494, 0, tau)
-      c.lineWidth = 5
-      c.stroke()
-      for (let i = 0; i < 60; i++) {
-        const w = i % 5 ? 5 : 19
-        c.fillRect(-w / 2, -480, w, i % 5 ? 22 : 89)
-        c.rotate(tau / 60)
-      }
+    c.fillStyle = foil ? '#212344' : '#181c2c'
+    c.font = 'bold 226px Georgia,serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    for (const hour of ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI']) {
+      c.save()
+      c.scale(0.43, 1)
+      c.fillText(hour, 0, -356)
+      c.restore()
+      c.rotate(tau / 12)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -98,10 +86,7 @@ function pointers(
   group.scale.setScalar(r)
   const light = name === 'Light'
   const mount = (key: string, w: number, h: number, d: number) => {
-    const m = new T.Mesh(
-      light ? lightHand : hand,
-      light || name === 'Carillon' || name.startsWith('Rose') ? opal : ink,
-    )
+    const m = new T.Mesh(light ? lightHand : hand, light || name.startsWith('Rose') ? opal : ink)
     m.name = name + ' ' + key
     m.position.z = d
     m.scale.set(w, h, 1)
@@ -151,7 +136,6 @@ function face(
 ) {
   const u = Math.sin(yaw),
     v = Math.cos(yaw)
-  const lit = name === 'Carillon'
   const layer = (
     depth: number,
     radius: number,
@@ -178,11 +162,11 @@ function face(
   )
   layer(0.01, 1, 1, emblem ? finish : 0xffffff, plate, disk)
   layer(0.019, 1.116, 1.45, finish, steel, bezel)
-  layer(0.028, 1.072, 1, lit ? warm : name === 'Gold' ? 0xb18438 : 0x979aae, glow, bezel)
+  layer(0.028, 1.072, 1, name === 'Gold' || name === 'Carillon' ? 0xb18438 : 0x979aae, glow, bezel)
   layer(0.047, 1.012, 1.7, finish, steel, bezel)
   if (emblem) return
   pointers(b, hands, name, x, y, z, yaw, r)
-  layer(0.078, 0.071, 1, lit ? 0xffcd72 : 0x352723, glow, disk)
+  layer(0.078, 0.071, 1, 0x352723, glow, disk)
   layer(0.081, 0.028, 1, 0xf6ce76, glow, disk)
 }
 
@@ -301,9 +285,7 @@ function toki(b: Batch, hands: Hands[]) {
   }
 }
 
-function carillon(b: Batch, hands: Hands[], plate: T.Material) {
-  const x = 102,
-    z = -89
+function carillonBells(b: Batch) {
   const bell = new T.LatheGeometry(
     [
       [0.024, 0],
@@ -321,31 +303,172 @@ function carillon(b: Batch, hands: Hands[], plate: T.Material) {
       .map(([r, y]) => new T.Vector2(r, y)),
     32,
   )
-  contact(b, x, 6, z, 5, 5)
-  b.block(x, 6.2, z, 2.8, 0.4, 2.8, 0x423f3d)
-  b.block(x, 6.43, z, 2.88, 0.09, 2.88, 0x998577, steel)
-  for (const s of [-1, 1]) {
-    const X = x + s * 1.03
-    for (const dz of [-0.42, 0.42]) {
-      b.pipe(X, 6.36, z + dz, X, 15.8, z + dz, 0.16, steelGray, steel)
-      b.block(X + s * 0.078, 11.21, z + dz, 0.022, 8.93, 0.024, warm, glow)
-    }
-    b.block(X, 11.13, z, 0.1, 9.35, 0.85, 0xd5d4c9)
-    face(b, hands, 'Carillon', plate, x, 14.46, z + 0.32 * s, s < 0 ? Math.PI : 0, 0.82, 0xb6c5d2)
+  const hang = (x: number, y: number, z: number, diameter: number) => {
+    const scale = diameter / 0.54
+    const lip = y - 0.2 - 0.38 * scale
+    b.block(x, y, z, 0.136, 0.41, 0.136, aluminum, steel)
+    b.pipe(x, y - 0.19, z, x, lip, z, 0.032, dark, steel)
+    b.block(x, y - 0.2, z, scale, scale, scale, 0xc19b66, steel, 0, 0, 0, bell)
+    b.dot(x, lip + 0.022, z, 0.075, 0.075, 0.075, 0x71513a, steel)
   }
-  for (let i = 0; i < 5; i++) {
-    const y = 8.69 + 1.04 * i,
-      count = i < 2 ? 2 : 3,
-      size = 1.44 - i * 0.16
-    b.block(x, y, z, 2.13, 0.077, 0.42, 0xc3c2ba, steel)
-    for (let j = 0; j < count; j++) {
-      const X = x + ((j - (count - 1) / 2) * 1.91) / count
-      b.pipe(X, y, z, X, y - 0.59 * size, z, 0.05, dark, steel)
-      b.block(X, y - 0.143, z, size, size, size, 0xf4c77e, steel, 0, 0, 0, bell)
-      b.dot(X, y - 0.59 * size, z, 0.124, 0.124, 0.124, 0xf3a95d, steel)
+  // Two axial bells, with eleven smaller ones on overlapping square-section
+  // cantilevers. Each pair gives the offset along an arm and the mouth diameter.
+  hang(0, 7.43, 0, 0.48)
+  hang(0, 4.79, 0, 0.5)
+  b.block(0, 4.79, 0, 0.152, 0.15, 1.08, aluminum, steel)
+  const arm = (side: number, h: number, lo: number, hi: number, ...bells: [number, number][]) => {
+    const yaw = (side * tau) / 4
+    const u = Math.sin(yaw),
+      v = Math.cos(yaw)
+    const X = (t: number) => 0.61 * u + t * v
+    const Z = (t: number) => 0.61 * v - t * u
+    const mid = (lo + hi) / 2
+    b.block(X(mid), h, Z(mid), hi - lo, 0.14, 0.138, aluminum, steel, yaw)
+    for (const [t, diameter] of bells) {
+      b.block(X(t), h, Z(t), 0.133, 0.135, 0.41, aluminum, steel, yaw)
+      hang(X(t), h, Z(t), diameter)
     }
   }
-  b.block(x, 15.8, z, 2.41, 0.16, 1.19, steelGray, steel)
+  arm(0, 7.1, -0.91, 0.65, [0, 0.3])
+  arm(1, 6.96, -0.65, 1.39, [1.16, 0.4])
+  arm(2, 6.82, -1.39, 0.65, [-1.16, 0.34])
+  arm(3, 6.26, -0.65, 1.39, [0, 0.32], [1.16, 0.41])
+  arm(0, 6.12, -1.39, 0.65, [-1.16, 0.35], [0, 0.42])
+  arm(1, 5.98, -0.65, 1.39, [0, 0.33], [1.16, 0.39])
+  arm(2, 5.84, -1.39, 0.65, [-1.16, 0.31])
+  arm(3, 5.23, -0.65, 1.39, [1.16, 0.29])
+}
+
+function carillonVane(b: Batch, yaw: number) {
+  // Geographic north expressed in the tower frame (tools/osm.py).
+  const north = Math.atan2(0.523, -0.853) - yaw
+  const iron = 0x393b42
+  b.pipe(0, 8.59, 0, 0, 9.18, 0, 0.034, iron, steel)
+  // N, E, S, W in bent wire. The east arm doubles as the middle bar of E.
+  const marks = [
+    [
+      [44, -6],
+      [44, 6],
+      [53, -6],
+      [53, 6],
+    ],
+    [
+      [44, 6],
+      [53, 6],
+      [53, -6],
+      [44, -6],
+    ],
+    [
+      [44, 6],
+      [53, 6],
+      [53, 0],
+      [44, 0],
+      [44, -6],
+      [53, -6],
+    ],
+    [
+      [43, 6],
+      [46, -6],
+      [49, 2],
+      [52, -6],
+      [55, 6],
+    ],
+  ]
+  for (const [i, points] of marks.entries()) {
+    const a = north - (i * tau) / 4
+    const u = Math.sin(a) / 100,
+      v = Math.cos(a) / 100
+    const length = i === 1 ? 53 : 45
+    b.pipe(0, 8.78, 0, length * u, 8.78, length * v, 0.015, iron, steel)
+    for (let j = 1; j < points.length; j++) {
+      const [r, h] = points[j - 1],
+        [R, H] = points[j]
+      b.pipe(r * u, 8.78 + h / 100, r * v, R * u, 8.78 + H / 100, R * v, 0.013, iron, steel)
+    }
+  }
+  b.block(0, 9, 0, 0.75, 0.022, 0.024, iron, steel)
+  b.block(0.38, 9, 0, 0.056, 0.158, 0.015, iron, steel, 0, 0, -Math.PI / 2, new T.ConeGeometry(1, 1, 3))
+  for (const s of [-1, 1]) b.block(-0.3, 9 + s * 0.029, 0, 0.188, 0.05, 0.017, iron, steel, 0, 0, -s * 0.28)
+  const crest = new T.Shape()
+  crest.moveTo(-0.25, 0.02)
+  crest.bezierCurveTo(-0.29, 0.25, -0.17, 0.29, -0.07, 0.22)
+  crest.bezierCurveTo(0.055, 0.16, 0.012, 0.37, 0.1, 0.4)
+  for (const [x, y] of [
+    [0.075, 0.47],
+    [0.122, 0.44],
+    [0.137, 0.49],
+    [0.16, 0.44],
+    [0.195, 0.473],
+    [0.179, 0.4],
+    [0.239, 0.366],
+    [0.18, 0.356],
+  ])
+    crest.lineTo(x, y)
+  crest.bezierCurveTo(0.2, 0.15, 0.07, 0.026, -0.079, 0.129)
+  crest.bezierCurveTo(-0.176, 0.231, -0.2, 0.126, -0.25, 0.02)
+  const vane = new T.ExtrudeGeometry(crest, { depth: 0.021, bevelEnabled: false, curveSegments: 6 })
+  b.block(0, 9.07, -0.011, 1, 1, 1, 0xeaba62, steel, 0, 0, 0, vane)
+}
+
+function carillon(scene: T.Scene, hands: Hands[]) {
+  // The 1:200 plaza plan shows the tower turned 45 degrees to the deck.
+  const tower = new T.Group()
+  tower.name = 'Carillon tower'
+  tower.position.copy(carillonClock)
+  tower.rotation.y = carillonClock.yaw
+  scene.add(tower)
+  const b = new Batch(tower)
+  const width = carillonClock.seatWidth
+  contact(b, 0, 0, 0, width, width)
+  b.block(0, 0.04, 0, 1.55, 0.08, 1.55, aluminum, steel)
+  for (const h of [0.15, 0.3]) b.block(0, h, 0, 1.54, 0.143, 1.54, 0x816958)
+  b.block(0, 0.383, 0, width - 0.02, 0.03, width - 0.02, 0x493d33)
+  const wood = [0xc5ac91, 0xd6baa1, 0xcdb496, 0xbfa78f]
+  for (let i = 0; i < 16; i++)
+    b.block(
+      0,
+      0.42,
+      ((i - 7.5) * (width - 0.006)) / 16,
+      width,
+      0.052,
+      (width - 0.006) / 16 - 0.004,
+      wood[i % 4],
+    )
+  b.block(0, 1, 0, 1.17, 1.15, 1.17, 0x4d463e)
+  for (let i = 0; i < 10; i++) {
+    const w = 1.427 - i * 0.025
+    b.block(0, 0.5 + i * 0.115, 0, w, 0.108, w, wood[i % 4])
+  }
+
+  // Warm uplight fades up the four posts, without a plaza-wide point light.
+  const posts = new T.MeshStandardMaterial({
+    roughness: 0.31,
+    metalness: 0.51,
+    emissive: 0xffd6a6,
+    emissiveMap: canvas(16, 128, (c) => {
+      const g = c.createLinearGradient(0, 128, 0, 0)
+      g.addColorStop(0, '#907e73')
+      g.addColorStop(0.052, '#fffaee')
+      g.addColorStop(0.17, '#493d35')
+      g.addColorStop(0.36, '#000')
+      c.fillStyle = g
+      c.fillRect(0, 0, 16, 128)
+    }),
+  })
+  const plate = dial(false)
+  b.block(0, 8.05, 0, 1.133, 1.167, 1.133, 0xb8bdc4, steel)
+  for (let i = 0; i < 4; i++) {
+    const a = (i * tau) / 4
+    const u = Math.sin(a),
+      v = Math.cos(a)
+    b.block((u + v) * 0.5, 5.1, (v - u) * 0.5, 0.152, 7.07, 0.152, aluminum, posts)
+    b.block(0.5 * u, 4.79, 0.5 * v, 1, 0.16, 0.15, aluminum, steel, a)
+    b.block(0.57 * u, 8.05, 0.57 * v, 0.841, 0.84, 0.016, 0xdad9d5, solid, a)
+    face(b, hands, 'Carillon', plate, 0.673 * u, 8.05, 0.673 * v, a, 0.364, 0xd69f49)
+  }
+  carillonBells(b)
+  carillonVane(b, tower.rotation.y)
+  b.finish()
 }
 
 function terraceClocks(b: Batch, hands: Hands[]) {
@@ -473,13 +596,11 @@ function sunClock(b: Batch, hands: Hands[]) {
 export function clockwork(scene: T.Scene) {
   const b = new Batch(scene),
     hands: Hands[] = []
-  const darkFace = dial(false)
   light(b, hands)
   b.finish()
   toki(b, hands)
   b.finish()
-  carillon(b, hands, darkFace)
-  b.finish()
+  carillon(scene, hands)
   terraceClocks(b, hands)
   sunClock(b, hands)
   b.finish(105)

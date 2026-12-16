@@ -87,7 +87,7 @@ for (const x of [-248.4, -240.1, -232.6, -225.6, -219.8, -214, -208.1, -202.34, 
 }
 // West Art Project: six double-sided column displays, a light well between
 // public levels, and two pieces along the second floor pedestrian gallery.
-export const artPillars: Point[] = [-38, -25, -12, 14, 27, 40].map((z) => [-215, z])
+export const artPillars: Point[] = [-43.4, -36.8, -30.2, -23.6, 16.1, 22.7].map((z) => [-215, z])
 for (const [x, z] of artPillars) p.block(0, x, z, 1.892, 1.914)
 export const artVoid: Point[] = [
   [-231.7, -68.03],

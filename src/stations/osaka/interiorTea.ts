@@ -109,13 +109,13 @@ function gifts(b: Shop) {
   for (const s of [-1, 1]) p.block(s * (w / 2 - 0.029), 1.238, 0, 0.057, 2.476, 0.813, ivory, glaze)
   for (let j = 0; j < 6; j++) ledge(p, 0, 0.286 + j * 0.444, 0, w, 0.833, ash)
   for (let j = 0; j < 5; j++)
-    for (let i = 0; i < 19; i++) {
-      const x = (i - 9) * 0.3,
+    for (let i = 0; i < 9; i++) {
+      const x = (i - 4) * 0.294,
         y = 0.286 + j * 0.444
       for (const s of [-1, 1]) {
         const z = s * 0.197
         if (j === 0 || j === 1) {
-          cup(p, x, y + 0.004, z, [0xa2c2aa, 0xf2d8c1, 0xc9b7c6, 0xe4e5c5][Math.floor(i / 5)])
+          cup(p, x, y + 0.004, z, [0xa2c2aa, 0xf2d8c1, 0xc9b7c6, 0xe4e5c5][Math.floor(i / 3)])
         } else {
           p.round(x, y + 0.138, z, 0.19, 0.271, j === 2 ? ivory : copper, glaze)
           p.round(x, y + 0.277, z, 0.201, 0.024, brass, steel)
@@ -153,19 +153,19 @@ function bar(b: Shop) {
   p.block(0, 0.89, front + 0.519, w - 0.053, 0.032, 0.025, 0xffd491, glow)
   p.block(0, 0.129, front + 0.498, w - 0.035, 0.242, 0.044, 0x523729, wood)
   p.block(0, 0.5, back + 0.372, w, 0.988, 0.834, 0xa86d4f, wood)
-  const centre = 2.759
-  p.stamp(name, centre, 2.584, back + 0.027, 5.582, 0.975)
+  const centre = 0.68
+  p.stamp(name, centre, 2.584, back + 0.027, 3.057, 0.549)
   p.stamp(
     plaque('STARBUCKS    TEA & CAFÉ', '', '', '#fff3da', 530, 64),
     centre,
-    2.131,
+    2.108,
     back + 0.03,
-    3.473,
-    0.286,
+    2.172,
+    0.232,
   )
-  ledge(p, centre, 1.434, back + 0.29, 5.346, 0.562, ash)
+  ledge(p, centre, 1.434, back + 0.29, 3.123, 0.562, ash)
   for (let j = 0; j < 7; j++) {
-    const x = centre + 0.734 * (j - 3),
+    const x = centre + 0.424 * (j - 3),
       z = back + 0.282
     p.round(x, 1.648, z, 0.289, 0.423, 0xc4e5e4, windowGlass)
     p.round(x, 1.458, z, 0.291, 0.044, brass, steel)
@@ -190,26 +190,27 @@ function bar(b: Shop) {
     for (const [j, name] of teaNames.entries())
       label(c, name, 209, 176 + j * 66, 35, '#ffefd3', 570, 'center')
   })
-  for (const x of [-7.88, 9.063]) {
-    p.block(x, 2.314, back + 0.078, 1.668, 2.623, 0.136, iron, steel)
-    if (x < 0) p.wall(x, 2.314, back + 0.156, 1.559, 2.543, 0, display)
-    else p.stamp(menu, x, 2.314, back + 0.156, 1.559, 2.543)
+  for (const x of [-4.327, 4.371]) {
+    espresso(p, x, 1, back + 0.39)
+    p.block(x, 2.837, back + 0.078, 1.371, 2.171, 0.136, iron, steel)
+    if (x < 0) p.wall(x, 2.837, back + 0.156, 1.306, 2.108, 0, display)
+    else p.stamp(menu, x, 2.837, back + 0.156, 1.306, 2.108)
   }
-  for (const x of [-4.414, 6.721])
+  for (const x of [-2.321, 2.918])
     for (let j = 0; j < 3; j++) {
       const y = 1.342 + j * 0.487,
         z = back + 0.262
-      ledge(p, x, y, z, 2.575, 0.499, ash)
-      for (let k = -4; k <= 4; k++) {
+      ledge(p, x, y, z, x < 0 ? 2.253 : 1.22, 0.499, ash)
+      const reach = x < 0 ? 3 : 1
+      for (let k = -reach; k <= reach; k++) {
         if (j === 2) {
           p.block(x + k * 0.258, y + 0.154, z, 0.202, 0.304, 0.138, 0xf5e7cd)
           p.stamp(labels[(k + 5) % 4], x + k * 0.258, y + 0.164, z + 0.071, 0.176, 0.22)
         } else cup(p, x + k * 0.258, y, z, ivory)
       }
     }
-  for (const x of [-2.102, 2.633]) {
+  for (const x of [-1.625, 1.158]) {
     terminal(p, x, 1.001, front + 0.041, till)
-    espresso(p, x - 1.074, 1, back + 0.377)
     for (let i = 0; i < 6; i++) {
       p.round(x - 0.489, 1.048 + i * 0.041, front, 0.136, 0.083, ivory, glaze)
       p.round(x - 0.489, 1.083 + i * 0.041, front, 0.143, 0.012, 0xd0bc94, glaze)
@@ -222,9 +223,9 @@ function bar(b: Shop) {
   for (let j = -4; j <= 4; j++)
     p.block(-0.397 + j * 0.014, 1.188, front + 0.164, 0.009, 0.273, 0.012, ivory, solid, 0, 0, -0.035 * j)
   for (let j = 0; j < 3; j++) cup(p, -0.07 + j * 0.147, 1.001, front + 0.226, hues[j + 2], true)
-  pastries(p, -5.254, 1, front, 3.321)
+  pastries(p, -3.758, 1, front, 2.405)
   for (let j = 0; j < 4; j++) {
-    const x = 4.511 + j * 0.456
+    const x = 2.592 + j * 0.57
     p.round(x, 1.317, front, 0.318, 0.64, 0xbab9ae, steel)
     p.round(x, 1.627, front, 0.321, 0.083, iron, steel)
     p.pipe(x, 1.273, front + 0.145, x, 1.273, front + 0.23, 0.04, iron, steel)
@@ -232,26 +233,27 @@ function bar(b: Shop) {
     p.stamp(labels[j], x, 1.45, front + 0.164, 0.206, 0.118)
     cup(p, x, 1.011, front + 0.384, hues[j], true)
   }
-  for (const s of [-1, 1]) {
-    const sideWall = b.at({ x: s * 10.725, z: -7.191, yaw: -s * side })
-    for (let k = -6; k <= 6; k++) sideWall.block(k * 0.876, 2.219, 0, 0.859, 4.42, 0.071, 0xd5cabc)
-    sideWall.block(0, 3.804, 0.12, 7.02, 0.097, 0.128, brass, steel)
-    sideWall.stamp(
-      print(644, 282, (c, w, h) => leaves(c, w, h, s > 0)),
-      0,
-      2.46,
-      0.111,
-      6.133,
-      2.601,
-    )
-    sideWall.light(0, 2.699, 0.141, 6.84, 2.255)
-  }
+  // At the end of the window seats a botanical panel fills the rear return.
+  const wall = b.at({ x: 0, z: -tea.d + 0.268, yaw: 0 })
+  wall.block(0, 2.407, 0, 9.468, 4.726, 0.071, 0xdad7cb)
+  for (let i = -6; i <= 6; i++) wall.block(i * 0.731, 2.277, 0.044, 0.016, 4.422, 0.021, 0x756a5e, steel)
+  for (let j = 0; j < 6; j++) wall.block(0, 0.747 + j * 0.689, 0.044, 9.398, 0.016, 0.032, 0x857867, steel)
+  wall.block(-1.343, 3.924, 0.12, 5.731, 0.097, 0.128, brass, steel)
+  wall.stamp(
+    print(972, 481, (c, w, h) => leaves(c, w, h, false)),
+    -1.343,
+    2.591,
+    0.111,
+    5.24,
+    2.336,
+  )
+  wall.light(-1.343, 2.767, 0.141, 5.46, 2.402)
 }
 
 function seating(b: Shop) {
   for (const [f, n] of [
-    [teaWindow, 6],
-    [teaBench, 4],
+    [teaWindow, teaWindow.seats],
+    [teaBench, teaBench.seats],
   ] as const) {
     const p = b.at(f)
     p.block(0, 0.49, 0.261, f.w - 0.01, 0.977, 0.413, ash, wood)
@@ -259,7 +261,7 @@ function seating(b: Shop) {
     for (let i = 0; i < n; i++) {
       const x = ((i - (n - 1) / 2) * (f.w - 0.296)) / n
       chair(p, x, -0.332, pi, i % 2 ? ash : 0x8c926c, true)
-      if (i % 3 === 1) cup(p, x, 1.067, 0.196, hues[i], true)
+      if (i % 3 === 1) cup(p, x, 1.067, 0.196, hues[i % hues.length], true)
     }
   }
   for (const [i, f] of teaSeats.entries()) {
@@ -281,9 +283,9 @@ function seating(b: Shop) {
 }
 
 export function teaStore(b: Shop) {
-  const { h } = tea
-  b.block(0, 4.035, -0.201, 4.831, 1.868, 0.154, 0xf4f4eb, windowGlass)
-  b.block(0, 3.747, -0.182, 6.898, 1.125, 0.294, 0x075544, glaze)
+  const { h, d } = tea
+  b.block(0, 4.035, -0.201, 3.256, 1.868, 0.154, 0xf4f4eb, windowGlass)
+  b.block(0, 3.747, -0.182, 6.898, 1.125, 0.294, 0x513528, glaze)
   b.stamp(
     plaque('STARBUCKS', 'ティー ＆ カフェ', '', '#fffff9', 924, 146),
     -0.238,
@@ -305,23 +307,35 @@ export function teaStore(b: Shop) {
     }
   })
   b.stamp(sprig, 2.826, 3.766, -0.028, 0.53, 0.67)
-  for (const x of [-7.618, 7.618]) {
-    b.block(x, h - 0.392, -9, 6.186, 0.442, 17.65, 0xf1ebde)
-    b.block(x * 0.608, h - 0.187, -9, 0.144, 0.032, 17.523, 0xffde9d, glow)
-    for (let j = 0; j < 7; j++)
-      for (const off of [-1.922, 0.867]) downlight(b, x + off, h - 0.625, -1.676 - 2.344 * j)
+  // Recess the timber ceiling around the narrow, suspended green pendants.
+  for (const s of [-1, 1]) {
+    b.block(s * 3.681, h - 0.392, -d / 2, 2.395, 0.442, d - 0.362, 0xf1ebde)
+    b.block(s * 2.428, h - 0.261, -d / 2, 0.163, 0.031, d - 0.52, 0xffde9d, glow)
+    for (let j = 0; j < 7; j++) downlight(b, s * 3.41, h - 0.625, -1.114 - 1.703 * j)
   }
-  for (let j = 0; j < 8; j++) {
-    const x = j % 2 ? 1.714 : -1.714,
-      z = -3.085 - Math.floor(j / 2) * 3.242,
-      a = j % 2 ? -0.467 : 0.627
-    b.round(x, 4.216, z, 0.026, 1.359, brass, steel)
-    b.block(x, 3.543, z, 3.704, 0.112, 0.096, brass, steel, a)
-    b.block(x, 3.479, z, 3.652, 0.029, 0.079, j % 3 ? 0xbaffdc : 0xffefbc, glow, a)
+  for (let j = 0; j < 4; j++) {
+    const z = -1.884 - j * 2.862,
+      a = j % 2 ? -0.436 : 0.27
+    b.round(0.247, 4.218, z, 0.027, 1.393, brass, steel)
+    b.block(0.247, 3.54, z, 3.743, 0.092, 0.087, brass, steel, a)
+    for (const k of [-1, 1]) {
+      const x = 0.247 + k * 0.908 * Math.cos(a)
+      b.block(
+        x,
+        3.494,
+        z - k * 0.908 * Math.sin(a),
+        1.759,
+        0.025,
+        0.081,
+        k === (j % 2 ? 1 : -1) ? 0x86f4c4 : 0xffefbd,
+        glow,
+        a,
+      )
+    }
   }
-  b.block(0, 4.411, -14.251, 21.378, 0.168, 1.424, 0xefe9cf)
-  for (let j = -8; j <= 8; j++) downlight(b, j * 1.21, 4.291, -14.264)
-  for (const s of [-1, 1]) b.block(s * 10.514, 4.514, -7, 0.058, 0.066, 12.24, leaf, steel)
+  b.block(0, 4.411, -d + 0.728, 9.872, 0.168, 0.982, 0xefe9cf)
+  for (let j = -4; j <= 4; j++) downlight(b, j * 1.074, 4.291, -d + 0.725)
+  for (const s of [-1, 1]) b.block(s * 4.832, 4.513, -d / 2, 0.058, 0.065, d - 0.712, leaf, steel)
   gifts(b)
   seating(b)
   bar(b)

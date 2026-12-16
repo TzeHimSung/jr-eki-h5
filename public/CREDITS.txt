@@ -37,6 +37,7 @@ The backpack, character motion, architecture, displays, sounds and interfaces we
 
 运行时
 Three.js and addons, MIT. Meshoptimizer by Arseny Kapoulkine, MIT.
+three-mesh-bvh by Garrett Johnson, MIT. https://github.com/gkjohnson/three-mesh-bvh
 Rapier by Dimforge, Apache-2.0. Basis Universal by Binomial, Apache-2.0.
 The following license texts apply to their respective components.
 
@@ -66,6 +67,7 @@ THE SOFTWARE.
 MIT License
 
 Copyright (c) 2016-2026 Arseny Kapoulkine
+Copyright (c) 2018 Garrett Johnson (three-mesh-bvh)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

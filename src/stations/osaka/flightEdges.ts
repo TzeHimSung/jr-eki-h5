@@ -1,5 +1,14 @@
-import type { Platform } from './rail.ts'
-import { onRamp, rampPoint, rampY, underpassHeight, type Ramp, type Wall } from '../../core/world.ts'
+import { platformAt, type Platform } from './rail.ts'
+import {
+  across,
+  localPoint,
+  onRamp,
+  rampPoint,
+  rampY,
+  underpassHeight,
+  type Ramp,
+  type Wall,
+} from '../../core/world.ts'
 
 // The guard around a drop is almost never an entire rectangle. Adjacent
 // balconies and stacked flights can each cover part of the same well.
@@ -56,17 +65,40 @@ export function landingEdges(ramps: Ramp[], surfaceAt: (x: number, y: number, z:
   return { top, bottom }
 }
 
-export function platformEdges(platforms: Platform[]) {
+// Two short islands end directly above the west stair. Both the
+// fence and the camera barrier stop at the edge of the actual opening.
+export function fenceSpans(p: Platform, x: number, ramps: Ramp[]): [number, number][] {
+  const f = platformAt(p, x)
+  const stair = ramps.find((r) => r.platform === p.number && r.to.y === p.y && r.from.x < x && r.to.x > x)
+  if (!stair) return [[-f.width / 2, f.width / 2]]
+  const delta = stair.dz * Math.sin(f.yaw) - stair.dx * Math.cos(f.yaw)
+  const mid = -across(stair, f.x, f.z) / delta,
+    radius = (stair.w + 0.058) / Math.abs(delta)
+  return [
+    [-f.width / 2, mid - radius],
+    [mid + radius, f.width / 2],
+  ]
+}
+
+export function platformEdges(platforms: Platform[], ramps: Ramp[]) {
   const limits: Wall[] = []
   // The train centre lies 1.61 m beyond the paving, but a door panel or
   // rope standard at 1.804 m projects into the platform, as does its cap.
-  for (const { points, y } of platforms) {
+  for (const p of platforms) {
+    const { points, y } = p
     const n = points.length
     for (let i = 0; i < n; i++) {
       const [x, z] = points[i],
         [X, Z] = points[(i + 1) % n]
-      const end = i === n / 2 - 1 || i === n - 1
-      limits.push({ x, z, X, Z, y, h: end ? 1.23 : 1.41, width: end ? 0.136 : 0.748 })
+      if (i !== n / 2 - 1 && i !== n - 1) limits.push({ x, z, X, Z, y, h: 3, width: 0.748 })
+    }
+    for (const end of [p.from, p.to]) {
+      const f = platformAt(p, end)
+      for (const [a, b] of fenceSpans(p, end, ramps)) {
+        const [x, z] = localPoint(f.x, f.z, f.yaw, 0, a)
+        const [X, Z] = localPoint(f.x, f.z, f.yaw, 0, b)
+        limits.push({ x, z, X, Z, y, h: 1.23, width: 0.136 })
+      }
     }
   }
   return limits

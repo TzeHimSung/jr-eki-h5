@@ -139,7 +139,8 @@ export async function skyline(scene: T.Scene, road: T.MeshStandardMaterial, sign
       pending.delete(key)
       const [x, z] = key.split(':').map(Number)
       const g = new T.Group()
-      g.userData = { x: x * 115 + 57, z: z * 115 + 57 }
+      // Streamed towers use their surveyed collision outlines in Rapier.
+      g.userData = { x: x * 115 + 57, z: z * 115 + 57, cameraIgnore: true }
       const buffer = new Map<T.Material, Geometry>()
       for (const b of cells.get(key)!) addBuilding(buffer, b, walls, tops, photos.get(b.texture ?? ''))
       for (const [m, buf] of buffer) if (buf.indices.length) g.add(mesh(buf, m))

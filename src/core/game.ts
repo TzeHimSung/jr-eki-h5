@@ -5,6 +5,7 @@ import type { Visit } from '../stations/registry.ts'
 import type { WalkMap, Pos, Place, Spawn } from './world.ts'
 import { getLocale, onLocaleChange, setLocale, t, translate, type Localized } from '../i18n/index.ts'
 import { resetArt } from './art.ts'
+import { cameraClip } from './cameraClip.ts'
 import { film } from './film.ts'
 import { peopleLoader, crowds } from './people.ts'
 import { element as el, icons, icon } from './icons.ts'
@@ -105,6 +106,9 @@ export async function startGame(visit: Visit, station: StationScene) {
     await resources
   report(0.78, 'prepareWalk')
   await new Promise(requestAnimationFrame)
+  // Index only the building and furniture batches, before adding actors.
+  scene.updateMatrixWorld(true)
+  const cast = cameraClip(scene)
   const hero = traveller(true)
   scene.add(hero.root)
   const walkers = crowds(scene, [office, pedestrian, commuter, tailored, visitor], world)
@@ -417,8 +421,9 @@ export async function startGame(visit: Visit, station: StationScene) {
         tmp.copy(mesh.boundingSphere!.center).applyMatrix4(mesh.matrixWorld).distanceTo(p) <
         radius + mesh.boundingSphere!.radius
     }
-    walkers(dt, time, p, cam)
     animate(time, p, c.ride)
+    c.constrainCamera(cast)
+    walkers(dt, time, p, cam)
     if (sound.enabled) sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time, c.yaw), c.ride)
     scene.updateMatrixWorld()
     renderer.info.reset()

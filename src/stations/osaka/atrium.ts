@@ -591,9 +591,8 @@ export function atrium(scene: T.Scene, windows: T.Material) {
   railing(b, -120, 6, -104, -120, windLanding.north)
   railing(b, -120, 6, windLanding.south, -120, -60)
   railing(b, -120, 6, -60, -16.25, -60)
-  railing(b, 8.75, 6, -60, 122, -60)
+  railing(b, 8.75, 6, -60, 119.56, -60)
   railing(b, 122, 6, -104, 122, -87.63)
-  railing(b, 122, 6, -80.16, 122, -60)
   b.finish(122)
   return (time: number) => {
     feed(time)

@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../core/art.ts'
-import { markets, seats, tables } from './ggoLayout.ts'
+import { markets, seats, tables, marketFlight } from './ggoLayout.ts'
 
 const black = 0x1d1c1a,
   oak = 0xb07947,
@@ -56,17 +56,51 @@ export function marketHall(parent: T.Object3D) {
     [-84, -5.03, half],
   ])
     emblem(b, x, z, a, sign)
-  b.block(-59, -1.885, -4.16, 80.86, 0.228, 39.91, black)
+  // Open the ceiling and terminate the slats at the same well on the
+  // sloping west bank. The deepest timber return needs 2.5 m below it.
+  const halfWell = marketFlight.half + 0.245
+  const left = marketFlight.x - halfWell,
+    right = marketFlight.x + halfWell
+  const header = marketFlight.z + (marketFlight.end - marketFlight.z) * 0.18
+  const north = -24.115,
+    south = 15.795
+  function beam(
+    x: number,
+    h: number,
+    w: number,
+    H: number,
+    start: number,
+    end: number,
+    ink: number,
+    m: T.Material = solid,
+  ) {
+    if (x + w / 2 > left && x - w / 2 < right) end = Math.min(end, header)
+    b.block(x, h, (start + end) / 2, w, H, end - start, ink, m)
+  }
+  beam(-59, -1.885, 80.86, 0.228, north, header, black)
+  for (const [x, X] of [
+    [-99.43, left],
+    [right, -18.57],
+  ]) {
+    b.block((X + x) / 2, -1.885, (header + south) / 2, X - x, 0.228, south - header, black)
+  }
+  for (const x of [left, right]) {
+    b.block(x, -2.07, (header + south) / 2, 0.096, 0.587, south - header, 0x433732, steel)
+    b.block(x, -2.362, (header + south) / 2, 0.063, 0.037, south - header, warm, glow)
+  }
+  b.block(marketFlight.x, -2.07, header, halfWell * 2, 0.587, 0.142, 0x483b33, steel)
+  b.block(marketFlight.x, -2.351, header, halfWell * 2, 0.056, 0.069, warm, glow)
   for (let i = 0; i < 174; i++) {
     const x = -96.8 + i * 0.427
     const gap = i % 29
     if (gap < 6) {
-      if (gap === 2) b.block(x, -2.09, -4.1, 0.49, 0.487, 36.9, 0x323338, steel)
-      if (gap === 4) b.pipe(x, -2.18, -21, x, -2.18, 12, 0.125, 0x5d4331, steel)
+      if (gap === 2) beam(x, -2.09, 0.49, 0.487, -22.55, 14.35, 0x323338, steel)
+      if (gap === 4)
+        b.pipe(x, -2.18, -21, x, -2.18, x > left && x < right ? header : 12, 0.125, 0x5d4331, steel)
       continue
     }
-    b.block(x, -2.163, -4.21, 0.102, 0.327, 39.25, i % 3 === 0 ? oak : wood)
-    b.block(x, -2.331, -4.21, 0.107, 0.037, 39.29, 0xab6e45)
+    beam(x, -2.163, 0.102, 0.327, -23.835, 15.415, i % 3 === 0 ? oak : wood)
+    beam(x, -2.331, 0.107, 0.037, -23.855, 15.435, 0xab6e45)
   }
   for (let i = 0; i < 14; i++) {
     const x = -95.41 + i * 5.182

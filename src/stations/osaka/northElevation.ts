@@ -230,6 +230,84 @@ function westWall(g: T.Group) {
   close.finish(178)
 }
 
+// The high return faces a brightly lit department store. Frosted spandrels,
+// deep ceiling rails and visible display cases break up the window rows.
+function carillonWindows() {
+  const rng = random(840)
+  const map = canvas(2400, 1680, (c) => {
+    const racks = ['#322c2e', '#844630', '#e3d5be', '#48565e', '#c6905b', '#55403c', '#d9b097']
+    for (let storey = 0; storey < 7; storey++) {
+      c.save()
+      c.translate(0, 240 * storey)
+      for (let store = 0; store < 5; store++) {
+        c.save()
+        c.translate(store * 480, 0)
+        const cool = rng() < 0.22
+        const room = c.createLinearGradient(0, 0, 0, 240)
+        room.addColorStop(0, '#152128')
+        room.addColorStop(0.267, cool ? '#8f9899' : '#c7b092')
+        room.addColorStop(0.7, cool ? '#455458' : '#977960')
+        room.addColorStop(1, '#3f4a4a')
+        c.fillStyle = room
+        c.fillRect(0, 0, 480, 240)
+        c.fillStyle = cool ? '#e7ece8' : '#ffeed0'
+        c.fillRect(12, 31, 466, 3)
+        for (let k = 0; k < 14; k++) c.fillRect(5 + 34 * k, 50 + rng() * 16, 8, 3)
+        for (let rack = 0; rack < 4; rack++) {
+          const x = 4 + rack * 119
+          if (rng() < 0.46) {
+            c.fillStyle = '#51463c'
+            c.fillRect(x, 72, 113, 112)
+            for (let j = 0; j < 4; j++) {
+              const y = 97 + j * 25
+              c.fillStyle = '#e3c292'
+              c.fillRect(x + 5, y, 104, 2)
+              for (let k = 0; k < 8; k++) {
+                const h = 6 + 10 * rng()
+                c.fillStyle = racks[Math.floor(rng() * racks.length)]
+                c.fillRect(x + 9 + k * 12, y - h - 1, 8, h)
+              }
+            }
+          } else {
+            c.fillStyle = '#383733'
+            c.fillRect(x + 7, 105, 102, 2)
+            c.fillRect(x + 7, 105, 2, 79)
+            c.fillRect(x + 107, 105, 2, 79)
+            for (let j = 0; j < 5; j++) {
+              const u = x + 16 + 16 * j,
+                y = 109 + 6 * rng(),
+                h = 30 + 30 * rng()
+              c.fillStyle = racks[Math.floor(rng() * racks.length)]
+              c.fillRect(u, y, 12, h)
+              c.fillRect(u - 2, y + 4, 16, h * 0.43)
+            }
+          }
+          c.fillStyle = cool ? '#344245' : '#53473b'
+          c.fillRect(x - 4, 175, 124, 53)
+        }
+        const pane = c.createLinearGradient(0, 0, 489, 173)
+        pane.addColorStop(0, '#1b2a397e')
+        pane.addColorStop(0.466, '#2e46545d')
+        pane.addColorStop(0.485, '#9ab5c553')
+        pane.addColorStop(0.721, '#9ebacc4a')
+        pane.addColorStop(0.75, '#5479864e')
+        pane.addColorStop(1, '#34425387')
+        c.fillStyle = pane
+        c.fillRect(0, 0, 480, 240)
+        c.fillStyle = '#a9c0bf7a'
+        c.fillRect(0, 168, 480, 72)
+        c.fillStyle = '#c7d9cf'
+        c.fillRect(0, 166, 480, 3)
+        c.fillStyle = '#223139'
+        c.fillRect(0, 223, 480, 16)
+        c.restore()
+      }
+      c.restore()
+    }
+  })
+  return new T.MeshBasicMaterial({ map, name: 'Carillon retail windows' })
+}
+
 function eastWall(g: T.Group) {
   const b = new Batch(g),
     detail = new Batch(g)
@@ -243,20 +321,36 @@ function eastWall(g: T.Group) {
   b.wall(82.97, 24.768, -85.592, 83.16, 27.53, pi, shops)
   b.block(82.97, 25.01, -84.215, 83.57, 28.061, 2.213, 0xbaa88c)
   b.block(120.085, 30.669, -65.84, 7.36, 38.837, 39.31, 0xb4ab9f, porcelain)
-  const glaze = new T.MeshBasicMaterial({ color: 0xcbe5df, transparent: true, opacity: 0.393 })
+  // At the Carillon corner the retail windows turn back over the 2F doors.
+  // Keep the translucent spandrels separate from the lit rooms, instead of
+  // making every shop floor a single luminous strip.
+  const court = carillonWindows()
+  const glaze = new T.MeshStandardMaterial({
+    color: 0x84a6ad,
+    transparent: true,
+    opacity: 0.17,
+    depthWrite: false,
+    roughness: 0.21,
+    metalness: 0.37,
+  })
+  b.block(125.286, 25.179, -67.342, 3.328, 28.128, 35.79, 0x6d7474, porcelain)
+  b.wall(126.965, 25.126, -67.358, 35.641, 27.979, pi / 2, court, 0xeef3f5)
+  b.block(127.012, 25.136, -67.358, 0.035, 27.89, 35.648, 0xb8d8dc, glaze)
+  b.wall(125.261, 25.136, -85.266, 3.31, 27.91, pi, litRooms(3, 7, 484, true), 0x85929e)
+  b.wall(125.261, 25.136, -49.42, 3.31, 27.91, 0, litRooms(3, 7, 479, true), 0x9ba6ad)
   for (let i = 0; i < 7; i++) {
     const h = 11.14 + 3.996 * i
     b.block(82.94, h, -85.51, 83.212, 0.816, 0.547, 0x908783, steel)
     b.block(25.41, h, -114.635, 10.687, 0.434, 0.882, ivory, steel)
-    b.block(120.02, h + 1.943, -65.22, 8.019, 3.277, 39.93, 0xe3f1e4, glaze)
-    b.block(120.05, h, -65.24, 8.12, 0.56, 39.82, 0x5a5653, steel)
-    for (const sign of [-1, 1])
-      b.block(120.07, h + 1.706, -65.22 + sign * 19.963, 7.85, 3.083, 0.05, 0xdbfffc, glow)
-    b.block(124.044, h + 1.751, -65.14, 0.089, 3.111, 39.735, 0xb9e9ef, glow)
+    b.block(127.136, h, -67.363, 0.356, 0.64, 35.781, 0x485055, steel)
+    b.block(127.191, h + 0.244, -67.363, 0.385, 0.076, 35.772, 0xb6b5ae, steel)
+    for (const z of [-81.26, -73.54, -65.61, -57.76])
+      detail.block(127.223, h + 0.386, z, 0.105, 0.037, 6.934, 0xffefdb, glow)
   }
-  for (let j = 0; j <= 44; j++) {
-    const z = -85.096 + j * 0.906
-    b.block(124.177, 25.091, z, 0.158, 28.451, 0.042, 0x20313a, steel)
+  for (let j = 0; j <= 25; j++) {
+    const z = -85.154 + j * 1.425
+    b.block(127.116, 25.063, z, 0.171, 28.317, 0.079, 0x34414a, steel)
+    if (j % 5 === 0) b.block(127.276, 25.16, z, 0.434, 28.148, 0.273, 0x9a9d9a, steel)
   }
   for (let i = 0; i <= 61; i++)
     b.block(41.55 + i * 1.347, 24.85, -85.69, 0.081, 27.576, 0.264, 0x383738, steel)

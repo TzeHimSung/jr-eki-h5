@@ -1,6 +1,7 @@
 // Check the real, post-collision shoulder camera against the rendered meshes.
 // Run: node --experimental-strip-types tools/sightlines.mjs [--json]
 import { Group, PerspectiveCamera } from 'three'
+import { cameraClip } from '../src/core/cameraClip.ts'
 import { controller } from '../src/core/controller.ts'
 import { across, along, beltCenter, rampPoint } from '../src/core/world.ts'
 import * as station from '../src/stations/osaka/world.ts'
@@ -8,11 +9,28 @@ import { createClearance } from './clearance.mjs'
 
 const pitches = [0.068, 0.58, 1.17]
 
-export async function surveySightlines({ audit, world = station } = {}) {
-  audit ??= await createClearance({ sight: true })
-  const camera = new PerspectiveCamera(56, 1, 0.065, 1350)
+export async function surveySightlines({
+  audit,
+  world = station,
+  onView,
+  distance = 4.85,
+  aspect = 16 / 9,
+} = {}) {
+  let prepare
+  audit ??= await createClearance({
+    sight: true,
+    prepareScene(scene, display) {
+      const clip = cameraClip(scene)
+      prepare = (c) => {
+        display(c.p)
+        c.constrainCamera(clip)
+      }
+    },
+  })
+  const camera = new PerspectiveCamera(aspect > 2 ? 53 : 56, aspect, 0.065, 1350)
   const root = new Group(),
     c = await controller({ root, animate() {} }, camera, world)
+  c.zoom((distance - 4.85) / 0.005)
   const hits = [],
     missed = []
   const stops = [{ id: 'start', ...world.start }, ...world.places]
@@ -20,7 +38,9 @@ export async function surveySightlines({ audit, world = station } = {}) {
     rideViews = 0,
     blocked = 0
   function sample(id) {
+    prepare?.(c)
     const collisions = audit.sight(c.p, camera, root)
+    onView?.(id, c, camera, root)
     if (!collisions.length) return
     blocked++
     const { x, y, z } = c.p

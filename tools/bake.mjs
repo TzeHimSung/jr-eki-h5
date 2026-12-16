@@ -235,7 +235,7 @@ const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims')
 // At a sharp kerb Recast can rasterize either side of a sub-cell
 // gap as a single path. Keep the navmesh inboard of the paving itself.
 const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street')
-const borders = [...edges, ...galleryRims, ...kerbs, ...landings.top, ...platformEdges(platforms)].map(
+const borders = [...edges, ...galleryRims, ...kerbs, ...landings.top, ...platformEdges(platforms, ramps)].map(
   wallBounds,
 )
 await init()
