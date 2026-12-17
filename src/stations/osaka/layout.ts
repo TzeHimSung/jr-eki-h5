@@ -13,13 +13,20 @@ import {
   type Point,
   type Spawn,
 } from '../../core/world.ts'
-import { platforms, platformFixtures, platformAt } from './rail.ts'
+import { platforms, platformFixtures, platformPosts, platformAt } from './rail.ts'
 import { ino } from './inogateLayout.ts'
 import { barchica } from './barchicaLayout.ts'
 import { flagship } from './flagshipLayout.ts'
 import { foodPlan } from './depachikaLayout.ts'
 import { marketPlan } from './hankyuMarketLayout.ts'
 import { east } from './eastLayout.ts'
+import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
+import { servicePlan } from './diamorWestLayout.ts'
+import { dessertPlan } from './godivaLayout.ts'
+import { diamorNorth } from './diamorNorthLayout.ts'
+import { diamorPlan } from './diamorLayout.ts'
+import { marubiruPlan } from './marubiruLayout.ts'
+import { herbisPlan } from './herbisLayout.ts'
 import { west } from './westLayout.ts'
 import { southExpress, sunDecks } from './sunLayout.ts'
 import { south } from './southGateLayout.ts'
@@ -40,16 +47,23 @@ import { cinemaPlan } from './cinemaLayout.ts'
 import { northDining } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
+import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { midoWells } from './midoBeltsLayout.ts'
+import { midoLanding } from './midoLandingLayout.ts'
+import { midoNorth } from './midoNorthLayout.ts'
+import { midoStreet } from './midoStreetLayout.ts'
 import { forecourt } from './forecourtLayout.ts'
 import { northFixtures, parkBenches } from './northFixtures.ts'
 import { landmarkAreas, landmarkFixtures } from './landmarkLayout.ts'
 import { displayFixtures } from './jrMediaLayout.ts'
 import { jrCrossingPlan } from './jrCrossingLayout.ts'
+import { jrStandPlan } from './jrStandsLayout.ts'
+import { courtPlan } from './eastCourtLayout.ts'
 import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [southExpress]
+export const lifts = [southExpress, ...jrLifts, herbisLift]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -254,6 +268,7 @@ for (const [x0, x1, end] of paidHalls) {
   left = x1
 }
 area(0, left, -60, 148, 46, 'hall')
+areas.push(...midoStreet.areas, ...midoNorth.areas)
 gate(0, -17, 1, '中央口', 'Central Gate', 1, -61, 45)
 gate(0, 108, -9, '御堂筋口', 'Midosuji Gate', 1, -51, 55)
 // Ticket machines at the two entrances to the Midosuji passage.
@@ -284,8 +299,6 @@ shop('ekiMarket', -79, 12, -60, 23.5)
 shop('stationService', 10, -43, 46, -13)
 shop('entreMarche', 10, 9, 46, 34)
 shop('sakura', -141, 7, -135, 32)
-shop('eastCourt', 129, -43, 146, -19)
-shop('midosuji', 129, 7, 146, 27)
 fixtures.push(...displayFixtures)
 for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, -129]) fixture(0, x, z, 1, 1)
 for (const z of [-25, 27]) fixture(0, -10, z, 1, 1)
@@ -341,18 +354,17 @@ ramp(-6, -3, 74, -3, 62)
 area(-6, 10, 125, 185, 156, 'underground')
 area(-6, 140, 156, 165, 185, 'underground')
 area(-6, -32, 239, 31, 285, 'underground')
-area(-6, -115, 256, -32, 274, 'underground')
 area(-6, -115, 100, -91, 256, 'underground')
 area(-6, -189, 96, -91, 118, 'underground')
 area(-6, 124, 43, 167, 60, 'underground')
 area(-6, 124, 59.86, 132.49, 61.834, 'subway')
-ramp(-6, 128.4, 58.9, 128.4, 46.9, 2.25, 6, true)
+ramp(-6, 128.4, 58.9, 128.4, 46.9, 2.25, 6, false)
 ramp(-6, 285, -25, 285, -13)
 shop('hanshinNorth', 13, 126, 38, 132)
 shop('hanshinNorth', 57, 126, 132, 132)
 shop('hanshinSouth', 13, 150, 132, 156)
 shop('crost', -106, 31, -18, 37)
-lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22], [-6, -108, 264, 5, 264, 12])
+lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22])
 // The Umekita concourse crosses the underground alignment obliquely.
 // Coordinate zero is the fare line. The route to 1–11 stays inside JR.
 export const umekita = { x: -184, z: -169, yaw: 0.54 }
@@ -403,12 +415,6 @@ for (const p of platforms) {
     flight(3, -101, -95, 3)
     flight(3, -34, -28, 3)
     flight(6, 46, 34, 6, 1.67)
-    if (number === 1 || number === 11) {
-      const z = platformAt(p, 70).z
-      area(3, 63.86, z - 3.26, 70.14, z + 3.26, 'paid', true)
-      flight(0, 76, 70, 3)
-      flight(3, 64, 58, 3)
-    } else flight(0, 76, 64, 6, 1.77)
   } else {
     flight(y, -212, -222)
     flight(y, -201, -191)
@@ -423,7 +429,14 @@ for (const p of platforms) {
     }
   }
 }
-for (const f of platformFixtures) fixtures.push(orientedRect(f.y, f.x, f.z, 4, 0.96, f.yaw))
+for (const f of platformPosts)
+  fixtures.push({ ...orientedRect(f.y, f.x, f.z, 0.468, 0.495, f.yaw), height: 4.82 })
+for (const f of platformFixtures) {
+  // The whole bench occupies the walkway, but only the narrow upright
+  // rises past eye level. Leave the camera clear over both rows of seats.
+  fixtures.push({ ...orientedRect(f.y, f.x, f.z, 4, 0.96, f.yaw), height: 0.982 })
+  fixtures.push({ ...orientedRect(f.y, f.x, f.z, 0.523, 0.556, f.yaw), height: f.y < 0 ? 4.62 : 4.82 })
+}
 
 // The waiting space lies between the entrances to 5/6 and 7/8. Keep the
 // longitudinal aisle west of the newels open, including the turn to B2.
@@ -563,11 +576,19 @@ for (const district of [
   east,
   carillon,
   jrCrossingPlan,
+  jrStandPlan,
   forecourt,
   greenTransit,
   ino,
   barchica,
   west,
+  herbisPlan,
+  marubiruPlan,
+  diamorPlan,
+  diamorNorth,
+  dessertPlan,
+  servicePlan,
+  herbisLink,
   underground,
   transfers,
   southB1,
@@ -784,6 +805,23 @@ ramp(0, -225, -173, -225, -185, 2.6)
 ramps.push(...lucua.ramps)
 fixtures.push(...lucua.fixtures)
 lanes.push(...lucua.lanes)
+fixtures.push(...jrLiftPlan.fixtures, ...midoWells.fixtures)
+ramps.push(...midoWells.ramps)
+lanes.push(...midoWells.lanes)
+areas.push(...midoLanding.areas)
+ramps.push(...midoLanding.ramps)
+fixtures.push(...midoLanding.fixtures)
+lanes.push(...midoLanding.lanes)
+areas.push(...courtPlan.areas)
+ramps.push(...courtPlan.ramps)
+fixtures.push(...courtPlan.fixtures)
+lanes.push(...courtPlan.lanes)
+ramps.push(...midoStreet.ramps)
+fixtures.push(...midoStreet.fixtures)
+lanes.push(...midoStreet.lanes)
+fixtures.push(...midoNorth.fixtures)
+lanes.push(...midoNorth.lanes)
+ramps.push(...midoNorth.ramps)
 // Include each newel on its own landing. The visible rails project
 // beyond the slope, where a route can otherwise cut sideways through them.
 for (const r of ramps) {

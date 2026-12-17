@@ -53,6 +53,11 @@ const routeSpecs = [
 export function arterial(road: Street) {
   return routeSpecs.some(([, ids]) => ids.some((n) => 'w' + Math.abs(n) === road.id))
 }
+// The streets around the Marubiru site have formal crossings
+// but do not carry the animated arterial traffic.
+export function markedRoad(road: Street) {
+  return road.id === 'w44394396' || road.id === 'w1011009031' || road.id === 'w1501623156' || arterial(road)
+}
 export function roadWidth(r: Street) {
   return Math.min(r.lanes * 3.12 + 0.42, r.oneway === 'yes' ? 14.8 : 22)
 }
@@ -223,8 +228,12 @@ function itineraries(data: UrbanData) {
       .sort((a, b) => a.s - b.s)
     const stops: Stop[] = []
     for (const { p, s, dx } of candidates) {
-      const stop = s - 12
-      if (stop < 36 || stop > length - 29 || stop - (stops.at(-1)?.s ?? -100) < 45) continue
+      // The two poles at Hankyu are already 11–14 m upstream of
+      // the crossing. The northern approach also passes a distinct
+      // bus-loop signal less than 45 m before this one.
+      const crossing = p.id === 'n13789673291' || p.id === 'n13789673292'
+      const stop = crossing ? s : s - 12
+      if (stop < 36 || stop > length - 29 || stop - (stops.at(-1)?.s ?? -100) < (crossing ? 33 : 45)) continue
       const phase = Math.abs(dx) > 0.8 ? 1 : 0
       stops.push({ s: stop, phase, source: p.id, name: p.name ?? '' })
     }

@@ -71,8 +71,8 @@ export async function createClearance({ sight = false, prepareScene } = {}) {
     const { streets } = await import('../src/stations/osaka/street.ts')
     const { parkland } = await import('../src/stations/osaka/parkland.ts')
     const { residences } = await import('../src/stations/osaka/residences.ts')
-    const { southLiftArt } = await import('../src/stations/osaka/southLiftArt.ts')
-    const lift = southLiftArt(section('lift'))
+    const { stationLifts } = await import('../src/stations/osaka/jrLiftArt.ts')
+    const lift = stationLifts(section('lift'))
     if (sight) {
       const { ground } = await import('../src/stations/osaka/environment.ts')
       ground(section('floor slabs'), new MeshStandardMaterial())

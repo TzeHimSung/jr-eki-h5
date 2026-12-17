@@ -50,6 +50,7 @@ export type Ramp = {
   moving: boolean
   paired?: boolean
   platform?: number
+  // A lone moving belt next to independent stairs (no centre divider).
   direction?: 1 | -1
 }
 export type Lane = [y: number, x: number, z: number, endX: number, endZ: number, count: number]
@@ -60,10 +61,17 @@ export const newelHalfWidth = 0.075
 // Stringers flare out slightly below the handrail at the last tread.
 export const railMargin = (r: Ramp) => (r.moving ? 0.086 : 0.053)
 
-// A concourse bank has a centre stair. Narrow links between shopping
-// floors are simply two one-way escalators sharing a handrail.
-export const railOffsets = (r: Ramp) => (!r.moving ? [-1, 1] : r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1])
-export const beltCenter = (r: Ramp, d: number) => r.w * d * (r.paired ? 0.5 : 0.75)
+// A mixed bank has two belts around the central stair. Smaller
+// openings take a pair of belts or just one beside a separate stair.
+export const railOffsets = (r: Ramp) =>
+  !r.moving || r.direction ? [-1, 1] : r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1]
+export const beltDirections = (r: Ramp) => (!r.moving ? [] : r.direction ? [r.direction] : [-1, 1])
+export const beltHalfWidth = (r: Ramp) => r.w * (r.direction ? 1 : r.paired ? 0.5 : 0.25)
+export const beltCenter = (r: Ramp, d: number) => (r.direction ? 0 : (r.w - beltHalfWidth(r)) * d)
+export function beltAt(r: Ramp, lane: number) {
+  return r.direction ?? (r.moving && (r.paired || Math.abs(lane) > r.w * 0.5) ? Math.sign(lane) : 0)
+}
+
 export function beltLanding(r: Ramp, d: number, arrival: boolean) {
   const upper = arrival === d > 0
   const p = rampPoint(r, upper ? r.length + 1.03 : -1.03, beltCenter(r, d))
@@ -198,6 +206,7 @@ export interface WalkMap {
   lifts: LiftBank[]
   levels: number[]
   floorNames: string[]
+  floorLabel(p: Pos): string
   places: Place[]
   areas: Area[]
   surfaces: Surface[]

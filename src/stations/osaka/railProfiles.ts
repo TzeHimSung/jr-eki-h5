@@ -176,11 +176,22 @@ export const platforms = [
 ]
 
 export const platformFixtures = platforms.flatMap((p) => {
-  const anchors = p.y < 0 ? [-264, -236, -182, -125] : [-216, -140, -118, -71, -47, 86, 110, 138]
+  const east = p.number >= 3 && p.number <= 9 ? 79.914 : 86
+  const anchors = p.y < 0 ? [-264, -236, -182, -125] : [-216, -140, -118, -71, -47, east, 110, 138]
   return anchors
     .filter((x) => x > p.from + 5 && x < p.to - 5)
     .map((x) => ({ number: p.number, ...platformAt(p, x) }))
 })
+
+// The older canopies are carried by single centre posts between the
+// furniture bays. Keep the longer spans across the stairs and transfer wells.
+export const platformPosts = platforms
+  .filter((p) => p.y === 6)
+  .flatMap((p) =>
+    [-236, -203, -158, -129, -107, -85, -61.4, -39, -19, 53.2, 126, 151]
+      .filter((x) => x > p.from + 5 && x < p.to - 5)
+      .map((x) => ({ number: p.number, ...platformAt(p, x) })),
+  )
 
 // Surveyed throat envelopes, from south to north. Keep independent clearances
 // past the points: this service model does not simulate shared turnouts.

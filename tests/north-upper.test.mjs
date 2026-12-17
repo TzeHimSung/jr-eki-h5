@@ -5,7 +5,17 @@ import { gunzipSync } from 'node:zlib'
 import { Group, PerspectiveCamera } from 'three'
 import { controller } from '../src/core/controller.ts'
 import { makeGuide } from '../src/core/route.ts'
-import { rampPoint, across, along, onRamp, rampY, beltCenter, beltLanding } from '../src/core/world.ts'
+import {
+  rampPoint,
+  across,
+  along,
+  onRamp,
+  rampY,
+  beltCenter,
+  beltLanding,
+  beltDirections,
+  beltHalfWidth,
+} from '../src/core/world.ts'
 import * as w from '../src/stations/osaka/world.ts'
 
 const pin = (id) => w.places.find((q) => q.id === id)
@@ -81,8 +91,8 @@ test('After boarding a belt, releasing W still carries the visitor to a level la
   const c = await controller({ root, animate() {} }, camera, w)
   t.after(() => c.dispose())
   for (const r of w.ramps.filter((r) => r.moving))
-    for (const d of [-1, 1]) {
-      const q = rampPoint(r, d === 1 ? 0.5 : r.length - 0.5, r.w * d * (r.paired ? 0.5 : 0.75))
+    for (const d of beltDirections(r)) {
+      const q = rampPoint(r, d === 1 ? 0.5 : r.length - 0.5, beltCenter(r, d))
       c.warp(q.x, q.y, q.z, Math.atan2(r.dx * d, -r.dz * d))
       const steps = Math.ceil(r.length * 30)
       for (let i = 0; i < steps; i++) c.frame(1 / 30, i / 30)
@@ -176,11 +186,11 @@ test('JTB is straight ahead from the west dining escalators; the sports club is 
   const lawn = guide(door)(pin('kaze'))
   assert.ok(lawn.length && lawn.every((p) => p.y === 45))
 })
-test('Navigation can start on either belt of every mixed and paired bank', async (t) => {
+test('Navigation can start aboard every mixed, paired and single belt', async (t) => {
   const guide = await load(t)
   const bad = []
   for (const r of w.ramps.filter((a) => a.moving))
-    for (const d of [1, -1]) {
+    for (const d of beltDirections(r)) {
       const p = rampPoint(r, r.length * 0.43, beltCenter(r, d))
       for (const id of ['cinema', 'tokiPlaza']) {
         const path = guide(pin(id))(p)
@@ -196,7 +206,7 @@ test('Neither side of an escalator can pinch a rider at the landing post', async
   t.after(() => c.dispose())
   const blocked = []
   for (const r of w.ramps.filter((a) => a.moving))
-    for (const d of [1, -1])
+    for (const d of beltDirections(r))
       for (const key of ['KeyA', 'KeyD']) {
         const p = beltLanding(r, d, false)
         c.warp(p.x, p.y, p.z, Math.atan2(d * r.dx, -d * r.dz))
@@ -215,8 +225,8 @@ test('Neither side of an escalator can pinch a rider at the landing post', async
 test('The upper and lower landing cover the full usable width of each belt, not just its centre', () => {
   const holes = []
   for (const r of w.ramps.filter((r) => r.moving))
-    for (const d of [-1, 1]) {
-      const usable = r.w * (r.paired ? 0.5 : 0.25) - 0.391
+    for (const d of beltDirections(r)) {
+      const usable = beltHalfWidth(r) - 0.391
       for (const f of [-1, -0.5, 0, 0.5, 1])
         for (const extension of [0.03, 0.39, 0.64])
           for (const upper of [true, false]) {
@@ -234,14 +244,25 @@ test('Staying still at an escalator exit keeps navigation alive and on the corre
   t.after(() => c.dispose())
   const lost = []
   for (const r of w.ramps.filter((r) => r.moving))
-    for (const d of [-1, 1]) {
+    for (const d of beltDirections(r)) {
       const p = rampPoint(r, d > 0 ? r.length - 0.6 : 0.6, beltCenter(r, d))
       c.warp(p.x, p.y, p.z, Math.atan2(d * r.dx, -d * r.dz))
       for (let j = 0; j < 76; j++) c.frame(1 / 60, j / 60)
       assert.equal(c.p.y, d > 0 ? r.to.y : r.from.y)
       const path = toStart(c.p)
       if (!path.length) lost.push([r.from, d])
-      else assert.ok(path.slice(0, 3).every((q) => q.y === c.p.y && Math.sign(across(r, q.x, q.z)) === d))
+      else
+        assert.ok(
+          path
+            .slice(0, 3)
+            .every(
+              (q) =>
+                q.y === c.p.y &&
+                (r.direction
+                  ? Math.abs(across(r, q.x, q.z)) < r.w - 0.3
+                  : Math.sign(across(r, q.x, q.z)) === d),
+            ),
+        )
     }
   assert.equal(lost.length, 0, JSON.stringify(lost.slice(0, 3)))
 })
@@ -250,16 +271,22 @@ test('An approach inside either pair of landing posts first joins the flat conco
   const guide = (await load(t))(w.start),
     bad = []
   for (const r of w.ramps.filter((r) => r.moving))
-    for (const d of [-1, 1])
+    for (const d of beltDirections(r))
       for (const high of [true, false]) {
-        const spread = r.w * (r.paired ? 0.5 : 0.25) - 0.391
+        const spread = beltHalfWidth(r) - 0.391
         for (const extension of [0.002, 0.337, 0.713])
           for (const side of [-1, 0, 1]) {
             const p = rampPoint(r, high ? r.length + extension : -extension, beltCenter(r, d) + side * spread)
             p.y = high ? r.to.y : r.from.y
             if (w.walkY(p.x, p.y, p.z) !== p.y) continue
             const path = guide(p)
-            if (!path.length || path[1]?.y !== p.y || Math.sign(across(r, path[1].x, path[1].z)) !== d)
+            if (
+              !path.length ||
+              path[1]?.y !== p.y ||
+              (r.direction
+                ? Math.abs(across(r, path[1].x, path[1].z)) > r.w - 0.3
+                : Math.sign(across(r, path[1].x, path[1].z)) !== d)
+            )
               bad.push([r.from, high, d, side, extension])
           }
       }

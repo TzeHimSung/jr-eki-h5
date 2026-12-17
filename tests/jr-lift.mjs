@@ -1,0 +1,139 @@
+import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
+import { makeGuide } from '../src/core/route.ts'
+import * as osaka from '../src/stations/osaka/world.ts'
+import { jrLifts } from '../src/stations/osaka/jrLiftLayout.ts'
+import { landing } from '../src/core/lift.ts'
+
+// Walk between the cars on M2 without a warp. A direct jump would
+// not catch a wall, broken guide or blocked last turn at the lockers.
+async function followChange(page, from, to) {
+  const guide = await makeGuide(osaka, async (f) =>
+    gunzipSync(await readFile(new URL('../public/' + f, import.meta.url))),
+  )
+  try {
+    const path = guide(to)(from)
+    assert.ok(path.length > 20 && path.every((p) => p.y === 3 && osaka.paid(p)))
+    const fast = await page.evaluate(() => walk.c.running)
+    if (!fast) await page.keyboard.press('Shift')
+    await page.keyboard.down('w')
+    try {
+      const result = await page.evaluate(
+        (points) =>
+          new Promise((resolve) => {
+            const c = walk.c
+            let i = 0,
+              last = -1,
+              frames = 0
+            const walkAhead = () => {
+              while (i < points.length && c.p.distanceTo(points[i]) < 0.39) i++
+              frames = i === last ? frames + 1 : 0
+              last = i
+              if (i === points.length || frames > 102 || c.p.y !== 3) {
+                c.keys.delete('KeyW')
+                resolve({ n: i, count: points.length, pos: c.p.toArray() })
+                return
+              }
+              const q = points[i]
+              c.turn((Math.atan2(q.x - c.p.x, c.p.z - q.z) - c.yaw) / 0.0028, 0)
+              requestAnimationFrame(walkAhead)
+            }
+            walkAhead()
+          }),
+        path,
+      )
+      assert.equal(result.n, result.count, JSON.stringify(result))
+    } finally {
+      await page.keyboard.up('w')
+      if (!fast) await page.keyboard.press('Shift')
+    }
+  } finally {
+    guide.dispose()
+  }
+}
+
+export async function verifyJRChange(page, shot) {
+  const via = jrLifts.find((l) => l.platform === 3),
+    loop = jrLifts.find((l) => l.platform === 1)
+  const at = async (lift, y) => {
+    const p = landing(lift, y)
+    const heading = -lift.shaft.yaw + (lift.shaft.sides[lift.levels.indexOf(y)] < 0 ? Math.PI : 0)
+    await page.evaluate(({ p, heading }) => walk.c.warp(p.x, p.y, p.z, heading), { p, heading })
+    await page.locator('#call-lift').waitFor({ timeout: 6000 })
+  }
+  const pace = await page.evaluate(() => walk.c.running)
+  await at(via, 0)
+  await page.keyboard.press('Tab')
+  await page.fill('#search', '1・2番のりば')
+  await page.click('[data-place=jrLift1Platform]')
+  await page.click('#navigate')
+  for (const [lift, y, label, tag] of [
+    [via, 3, 'M2', 'mido'],
+    [loop, 6, '2F', 'loop'],
+  ]) {
+    if (lift === loop) {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await followChange(page, landing(via, 3), landing(loop, 3))
+      await page.locator('#call-lift').waitFor({ timeout: 5000 })
+    }
+    await page.waitForFunction((s) => document.querySelector('#direction').innerText.includes(s), label, {
+      timeout: 5800,
+    })
+    await page.keyboard.press('e')
+    assert.ok(await page.isVisible('#lift-choice'))
+    const active = page.locator('#lift-buttons button.primary')
+    assert.equal(await active.getAttribute('data-lift-level'), String(y))
+    assert.equal(await active.locator('b').innerText(), label)
+    assert.equal(await page.locator('#lift-buttons button:disabled').count(), 1)
+    await shot('jr-' + tag + '-panel')
+    await page.keyboard.press('Enter')
+    await page.waitForFunction(() => walk.c.ride?.moving, null, { timeout: 16500 })
+    const result = await page.evaluate(() => {
+      const { c, cam, scene, render, gl } = walk
+      render(0)
+      const w = gl.drawingBufferWidth,
+        h = gl.drawingBufferHeight
+      const row = new Uint8Array(w * 4)
+      gl.readPixels(0, Math.floor(h * 0.5), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+      return {
+        closed: c.ride.open === 0,
+        mask: cam.layers.mask,
+        shown: scene.getObjectByName('JR platform cabin').visible,
+        other: scene.getObjectByName('South express cabin').visible,
+        err: gl.getError(),
+        count: new Set(new Uint32Array(row.buffer)).size,
+        px: w * h,
+      }
+    })
+    assert.ok(
+      result.closed &&
+        result.mask === 2 &&
+        result.shown &&
+        !result.other &&
+        result.err === 0 &&
+        result.count > 40 &&
+        Math.abs(result.px - 8294400) < 7600,
+      JSON.stringify(result),
+    )
+    await shot('jr-' + tag + '-cabin')
+    await page.waitForFunction(
+      (expected) => !walk.c.ride && document.querySelector('#level').textContent === expected,
+      label,
+      { timeout: 15900 },
+    )
+    const p = landing(lift, y)
+    const end = await page.evaluate(() => ({
+      p: walk.c.p.toArray(),
+      mask: walk.cam.layers.mask,
+      visible: walk.scene.getObjectByName('JR platform cabin').visible,
+      pace: walk.c.running,
+    }))
+    assert.ok(Math.hypot(end.p[0] - p.x, end.p[2] - p.z, end.p[1] - p.y) < 0.02, JSON.stringify(end))
+    assert.ok(!end.visible && end.mask === 1 && end.pace === pace)
+    await shot('jr-' + tag + '-arrival')
+  }
+  await page.waitForFunction(() => document.querySelector('#direction').hidden)
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  console.log('JR lifts: map change at M2, through doors, 4K cabin and platform exit PASS')
+}

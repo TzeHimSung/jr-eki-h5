@@ -182,7 +182,7 @@ function serviceBoard(numbers: number[], title: string) {
   update(0)
   return { material, update }
 }
-function departureClock() {
+export function departureClock() {
   const map = canvas(256, 256, () => {}),
     c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })

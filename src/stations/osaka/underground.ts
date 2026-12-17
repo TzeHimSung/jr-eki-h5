@@ -17,9 +17,20 @@ import {
 import { localPoint, onRamp, type Pos, type Point } from '../../core/world.ts'
 import { ramps } from './layout.ts'
 import { ekimae, gardenAvenue } from './westLayout.ts'
-import { foodStands, izumi, nomoka, whity } from './undergroundLayout.ts'
-import { waterTree, rotunda, galleria } from './underPlazas.ts'
-import { casual, fashionable, market, shopRuns, shopCenter, variety } from './shoppingLanes.ts'
+import { diamor, foodStands, izumi, nomoka, whity } from './undergroundLayout.ts'
+import { rotunda } from './diamorPlaza.ts'
+import { southCaps } from './diamorStore.ts'
+import { walletWindow } from './diamorPopup.ts'
+import { tableware } from './cocole.ts'
+import { westBranch } from './diamorWest.ts'
+import { godivaCafe } from './godiva.ts'
+import { cafeAxis } from './godivaLayout.ts'
+import { northPassage } from './diamorNorth.ts'
+import { newEra } from './diamorNorthLayout.ts'
+import { waterTree } from './underPlazas.ts'
+import { diamond } from './diamorLayout.ts'
+import { casualPassage } from './diamorCasual.ts'
+import { fashionable, market, shopRuns, shopCenter, variety } from './shoppingLanes.ts'
 import { Prints, printAtlas, storeSigns } from './retail-print.ts'
 import { showroom } from './retail.ts'
 import type { Site } from './floorplan.ts'
@@ -191,7 +202,8 @@ function diamorAisle(g: T.Group, len: number, title: string) {
     b.block(i, 4.06, 0, 0.127, 0.19, 9.36, 0xc5ad88)
     b.block(i, 3.94, 0, 0.076, 0.04, 6.9, 0xffefd0, glow)
   }
-  hanging(b, 23, 3.21, 0, title, 'DIAMOR OSAKA', '↑', -face, 4.7, '#ccad72')
+  if (title !== 'マーケットストリート')
+    hanging(b, 23, 3.21, 0, title, 'DIAMOR OSAKA', '↑', -face, 4.7, '#ccad72')
   b.finish()
 }
 function tenants(g: T.Group, n: number) {
@@ -329,15 +341,20 @@ export function arcades(scene: T.Scene) {
     return g
   }
   const tree = waterTree(part('Water Tree', 449, 319, 134, izumi))
-  rotunda(part('Diamor rotunda', -4, 250, 114))
-  galleria(part('Diamor Galleria', -3, 213, 103))
+  casualPassage(part('カジュアルストリート', -40, 290, 122, diamond))
+  rotunda(part('Diamor rotunda', diamor.x, diamor.z, 123, diamor))
+  northPassage(part('Diamor north passage', -4, 214, 114))
+  walletWindow(part('DIAMOR and.', -20, 266, 71))
+  tableware(part('CocoLe by le-noble', -20, 254, 65))
+  westBranch(part('Diamor west branch', -29, 256, 91))
+  const desserts = godivaCafe(part('GODIVA café DIAMOR OSAKA', -23, 248, 78, cafeAxis))
+  const headwear = southCaps(part('New Era Umeda South', newEra.x, newEra.z, 81, newEra))
   eastMall(part('Whity East Mall', 343, 260, 206, whity))
   marketLights(part('NOMOKA', 468, 279, 94, nomoka))
   avenue(part('Garden Avenue', -356, 167, 354), gardenAvenue)
   for (const a of ekimae) tenants(part('Ekimae ' + a.n, a.x, a.z, 122, a), a.n)
   for (const [site, len, title] of [
     [market, 145, 'マーケットストリート'],
-    [casual, 89, 'カジュアルストリート'],
     [variety, 78, 'バラエティストリート'],
     [fashionable, 145, 'ファッショナブルストリート'],
   ] as const) {
@@ -370,6 +387,8 @@ export function arcades(scene: T.Scene) {
   return (time: number, p: Pos) => {
     for (const { g, x, z, r } of parts)
       g.visible = p.y < -0.75 && p.y > -11 && (p.x - x) ** 2 + (p.z - z) ** 2 < r * r
+    desserts.visible = Math.hypot(p.x + 23, p.z - 248) < 44
+    headwear.visible = Math.hypot(p.x - newEra.x, p.z - newEra.z) < 46
     concourses(time, p)
     tree(time)
   }

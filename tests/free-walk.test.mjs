@@ -107,8 +107,8 @@ test('The first and last stair bays stay inside the paid concourse and meet the 
     const west = w.ramps.find((r) => r.from.y === 0 && r.platform === p.number && r.from.x < -145)
     assert.ok(west && west.to.x > p.from + 1 && west.to.x < -172, p.number)
     assert.ok(w.paid(west.from) && w.paid(west.to))
-    for (const r of w.ramps.filter((r) => r.platform === p.number && r.to.y === 3 && r.to.x === 70)) {
-      for (const offset of [-0.73, 0.73]) {
+    for (const r of w.ramps.filter((r) => r.platform === p.number && r.to.y === 3 && r.to.x > 53)) {
+      for (const offset of r.paired ? [-0.65, 0.65] : [-0.73, 0.73]) {
         const u = rampPoint(r, r.length + 0.001, offset * r.w)
         assert.equal(w.walkY(u.x, 3, u.z), 3, p.number)
       }
@@ -264,12 +264,18 @@ test('The last tread reserves the same fixed handrail clearance as the lower lan
 test('The projecting entrance frames are solid even beyond the surveyed wall line', () => {
   for (const [x, z] of [
     [-136.127, 219.22122],
-    [-246.84223, 158.16914],
+    [-295.3452, 168.3923], // ENT west of the recessed bus frontage
+    [-256.9476, 162.25353], // left and right waiting room sidelights
+    [-254.58176, 161.99377],
     [77.68507, 417.89127],
     [12.80347, 477.53178],
   ]) {
     assert.equal(w.walkY(x, 0, z), undefined, [x, z].join())
   }
+})
+
+test('The former street jamb is inside the open HERBIS bus concourse', () => {
+  assert.equal(w.walkY(-246.84223, 0, 158.16914, 0.59), 0)
 })
 
 test('The champagne cladding of the north bank leaves full headroom beneath the first passable tread', async () => {

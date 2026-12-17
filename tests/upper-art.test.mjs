@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Box3, Scene, Vector3, Raycaster } from 'three'
 import { rampPoint } from '../src/core/world.ts'
 import { northRoof } from '../src/stations/osaka/northRoofLayout.ts'
+import { ramps } from '../src/stations/osaka/world.ts'
 import { lucua } from '../src/stations/osaka/lucuaLayout.ts'
 const context = new Proxy({}, { get: () => () => context })
 globalThis.document = { createElement: () => ({ getContext: () => context }) }
@@ -31,9 +32,10 @@ test('The north Toki Plaza rail is interrupted at both apron arms, not at the ov
     assert.ok(trace(scene, [7.6 * d, 18.83, -39.4], [7.6 * d, 18.83, -44]))
   }
 })
-test('The upper North Gate flights and both LUCUA banks have unobstructed paired belts', () => {
+test('The paired belts north of JR include North Gate, both LUCUA banks and the M16 east atrium', () => {
   const paired = scene.children.filter((g) => g.name === 'Paired escalators' && g.position.z < 0)
-  const banks = [...northRoof.ramps, ...lucua.ramps]
+  const banks = ramps.filter((r) => r.paired && r.from.z < 0)
+  for (const r of [...northRoof.ramps, ...lucua.ramps]) assert.ok(banks.includes(r))
   assert.equal(paired.length, banks.length)
   for (const r of banks) {
     assert.ok(paired.some((g) => g.position.distanceTo(r.from) < 0.001))

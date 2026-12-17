@@ -172,7 +172,10 @@ g.passage(
   ],
   6.12,
 )
-g.stairs(0, 148, 46, 156.8, 54.6, 2.95, true)
+// Mean of w879781078 (ascending) and w879781079 (descending). The
+// separate stair on their southwest side has its own landing and grade.
+g.stairs(0, 148.5, 46.6, 157.35, 53.95, 1.552, 'pair')
+export const southBelts = forecourt.ramps.at(-1)!
 g.stairs(0, 149.4, 86.7, 151.8, 75.4, 1.68)
 g.stairs(0, 138.6, 109.3, 136.7, 122.9, 1.9)
 g.stairs(0, 110.6, 180.3, 120.6, 181.6, 1.66)

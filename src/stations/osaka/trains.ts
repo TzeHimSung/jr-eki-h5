@@ -1,16 +1,14 @@
 import * as T from 'three'
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, board, canvas, glass, glow, label, random, steel, type Color } from '../../core/art.ts'
+import { Batch, canvas, glass, glow, random, solid, steel, type Color } from '../../core/art.ts'
 import { contains, onRamp, type Pos } from '../../core/world.ts'
 import { carriages } from './carriages.ts'
+import { approachPortals, overheadLine, umekitaMedian } from './overheadLine.ts'
 import { areas, ramps } from './layout.ts'
+import { boardingMarks, numberAtlas } from './platformMarkers.ts'
 import { bindGates } from './railMotion.ts'
 import { betweenRails, distantDecks, ribbon, viaductWidth } from './railSurfaces.ts'
 import {
   barrierExtent,
-  carLength,
-  carNumber,
-  clockText,
   doorCenters,
   headlightEnd,
   ropePosts,
@@ -21,7 +19,6 @@ import {
   type Track,
 } from './rail.ts'
 
-const plane = new T.PlaneGeometry()
 const dark = 0x212b33
 const aluminum = 0xb3c0c4
 const porcelain = 0xe1e4df
@@ -153,9 +150,73 @@ class TrackBatch extends Batch {
 
 // The linked girders carry the line outside the station envelope. No opaque
 // tube on the open-air approaches, no slab across the station's stair wells.
+// Pale, weathered twin plate girders above the crossing to Hankyu.
+// All members follow the curved southern edge, outside track 1.
+function crossingGirder(b: Batch, x: number, z: number, yaw: number, length: number) {
+  const cream = 0xd2c9b3,
+    rust = 0x865442,
+    edge = 0xbcb29b
+  const bay = (
+    u: number,
+    y: number,
+    v: number,
+    w: number,
+    h: number,
+    d: number,
+    ink: number,
+    m: T.Material = steel,
+  ) => {
+    b.block(
+      x + u * Math.cos(yaw) + v * Math.sin(yaw),
+      y,
+      z - u * Math.sin(yaw) + v * Math.cos(yaw),
+      w,
+      h,
+      d,
+      ink,
+      m,
+      yaw,
+    )
+  }
+  const l = length + 0.022
+  bay(0, 4.683, 0.175, l, 1.283, 0.231, cream, solid)
+  for (const h of [4.034, 5.337]) {
+    bay(0, h, 0.244, l, 0.116, 0.589, edge)
+    bay(0, h + 0.054, 0.494, l, 0.035, 0.126, cream)
+  }
+  bay(0, 5.874, 0.106, l, 0.916, 0.143, cream, solid)
+  bay(0, 6.338, 0.113, l, 0.06, 0.211, edge)
+  bay(0, 5.252, 0.357, l, 0.073, 0.121, 0x5a504a)
+  const weather = random(119 + x)
+  for (const side of [-1, 1]) {
+    const u = side * length * 0.25
+    bay(u, 4.686, 0.411, 0.136, 1.215, 0.287, edge)
+    bay(u, 4.677, 0.53, 0.18, 1.19, 0.084, cream)
+    bay(u, 5.862, 0.188, 0.058, 0.851, 0.07, edge)
+    for (let i = 0; i < 7; i++) {
+      bay(u, 4.157 + i * 0.172, 0.579, 0.046, 0.046, 0.022, i % 3 ? edge : rust)
+      const drip = weather() * 0.497 + 0.071
+      const offset = (weather() - 0.5) * 0.66
+      bay(
+        u + offset,
+        5.235 - drip / 2,
+        0.293,
+        weather() * 0.035 + 0.009,
+        drip,
+        0.004,
+        i % 3 ? 0xbba48a : 0xa8886b,
+        solid,
+      )
+    }
+    bay(u, 4.24, 0.446, 0.303, 0.104, 0.344, 0x89827a)
+    bay(u + 0.044, 5.481, 0.182, 0.008, 0.172, 0.014, rust)
+  }
+}
+
 function viaduct(scene: T.Scene) {
   const group = new T.Group()
   group.name = 'jr-viaduct'
+  approachPortals(group)
   scene.add(group)
   const detail = new T.Group()
   group.add(
@@ -186,6 +247,10 @@ function viaduct(scene: T.Scene) {
         const center = (a[side] + c[side]) / 2
         const length = Math.hypot(4, a[side] - c[side])
         const yaw = Math.atan2(a[side] - c[side], 4)
+        if (side === 'south' && x >= 152 && x < 204) {
+          crossingGirder(b, x + 2, center, yaw, length)
+          continue
+        }
         b.block(x + 2, 4.68, center, length + 0.012, 1.43, 0.35, 0x757f82, steel, yaw)
         for (const y of [4, 4.93, 5.4]) {
           b.block(x + 2, y, center, length + 0.012, 0.093, 0.55, 0xa6afb0, steel, yaw)
@@ -229,14 +294,11 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     ties.block(x, -1.317, 0, 0.225, 0.151, 2.126, underground ? 0x696c70 : 0x817c73)
     for (const z of [-0.566, 0.566]) ties.block(x, -1.221, z, 0.154, 0.067, 0.324, 0x554b41, steel)
   }
-  b.block(bed, 3.965, 0, to - from, 0.027, 0.024, 0x473e3d)
+  overheadLine(b.parent, t, from, to)
   for (let x = start; x < end - 1; x += 10) {
     b.block(x, -0.171, 1.574 * side, 0.046, 0.29, 0.061, dark)
     b.block(x + 1, -0.358, side * 1.562, 0.716, 0.043, 0.112, 0xffdf9e, glow)
-    b.block(x, 4.168, 0, 0.037, 0.412, 0.036, 0x414552)
-    b.block(x, 4.309, -side * 0.819, 0.095, 0.087, 1.83, 0x586069)
   }
-  b.block(bed, 4.375, 0, to - from, 0.029, 0.03, 0x404048)
   if (underground) {
     // Only the two outside walls bound the cavern. Tracks 22 and 23 share
     // the central void, giving sight lines to the opposite island.
@@ -262,92 +324,7 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
         }
       }
     }
-  } else {
-    for (const [a, c] of [
-      [from, start],
-      [end, to],
-    ]) {
-      for (let x = a + 8; x < c - 4; x += 26) {
-        b.block(x, 1.624, -side * 1.743, 0.139, 5.96, 0.155, 0x657178)
-        b.block(x, 4.402, -side * 0.648, 0.137, 0.133, 2.317, 0x647179)
-        b.block(x, 4.155, 0, 0.071, 0.496, 0.07, dark)
-      }
-    }
   }
-}
-
-function numberAtlas() {
-  const map = canvas(1024, 384, (c) => {
-    c.fillStyle = '#0c243a'
-    c.fillRect(0, 0, 1024, 384)
-    for (let i = 0; i < 12; i++) {
-      const x = (i % 4) * 256,
-        y = Math.floor(i / 4) * 128
-      label(c, String(i + 1), x + 77, y + 65, 94, '#fff', 740, 'center', 121)
-      label(c, '号車', x + 185, y + 43, 43, '#fff', 670, 'center')
-      label(c, 'Car', x + 185, y + 90, 38, '#cddae3', 570, 'center')
-    }
-  })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
-}
-
-function boardingMarks(b: Batch, t: Track, numbers: T.Material) {
-  const { side } = t
-  const ink = '#' + new T.Color(t.color).getHexString()
-  const map = canvas(512, 192, (c) => {
-    c.fillStyle = '#f5efe4'
-    c.fillRect(0, 0, 512, 192)
-    c.fillStyle = ink
-    c.fillRect(7, 7, 498, 178)
-    label(c, '↑', 73, 98, 121, '#fff', 800, 'center')
-    label(c, t.line, 142, 57, 61, '#fff', 700, 'left', 336)
-    label(c, t.cars + '両   乗車位置', 142, 116, 39, '#fff', 650, 'left', 325)
-    label(c, 'Boarding point', 142, 156, 27, '#fff', 600, 'left', 330)
-  })
-  const mat = new T.MeshStandardMaterial({ map })
-  const yaw = side > 0 ? 0 : Math.PI
-  const plates: T.BufferGeometry[] = []
-  function plate(car: number, s: number, h: number, z: number, w: number, rot: number, flat = false) {
-    const g = plane.clone()
-    const p = trackAt(t, s, z)
-    const uv = g.attributes.uv
-    for (let i = 0; i < uv.count; i++) {
-      const u = (car % 4) + 0.02 + uv.getX(i) * 0.96
-      const v = 2 - Math.floor(car / 4) + 0.02 + uv.getY(i) * 0.96
-      uv.setXY(i, u / 4, v / 3)
-    }
-    g.scale(w, w / 2, 1)
-    if (flat) g.rotateX(-Math.PI / 2)
-    plates.push(g.rotateY(p.yaw + rot).translate(p.x, h, p.z))
-  }
-  for (const x of doorCenters(t)) {
-    b.block(x, 0.024, side * 2.879, 0.866, 0.326, 1, 0xffffff, mat, yaw, -Math.PI / 2, 0, plane)
-    const car = carNumber(t, Math.floor(x / carLength + t.cars / 2)) - 1
-    plate(car, x, 0.023, side * 3.279, 0.523, yaw, true)
-    for (const d of [-1, 1]) {
-      b.block(x + d * 0.578, 0.019, side * 3.169, 0.035, 0.008, 0.885, 0xf9f6e8)
-      b.block(x + d * 0.483, 0.019, side * 3.593, 0.172, 0.008, 0.035, t.color)
-    }
-  }
-  const full = t.barrier === 'screen'
-  const airport = full ? board('関西空港・和歌山方面', 'Kansai-airport / Wakayama', '#15304a') : null
-  for (let i = 0; i < t.cars; i++) {
-    const x = (i - (t.cars - 1) / 2) * carLength
-    const car = carNumber(t, i) - 1
-    if (full && airport) {
-      plate(car, x, 3.315, side * 1.985, 1.041, yaw)
-      b.wall(x + 2.71, 3.315, side * 1.985, 3.69, 0.757, yaw, airport)
-    } else {
-      const z = side * 2.752
-      b.block(x, 3.806, z, 0.093, 0.493, 0.904, dark)
-      b.block(x, 3.601, z, 0.097, 0.072, 0.903, t.color)
-      for (const d of [-1, 1]) {
-        b.block(x, 4.226, z + 0.285 * d, 0.029, 0.409, 0.046, aluminum, steel)
-        plate(car, x + 0.05 * d, 3.831, z, 0.796, (d * Math.PI) / 2)
-      }
-    }
-  }
-  b.parent.add(new T.Mesh(mergeGeometries(plates), numbers))
 }
 
 function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
@@ -451,53 +428,6 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
   }
 }
 
-function departures(b: Batch, t: Track, side: number) {
-  const map = canvas(1024, 288, () => {})
-  const c = (map.image as HTMLCanvasElement).getContext('2d')!
-  const display = new T.MeshBasicMaterial({ map, toneMapped: false })
-  const accent = '#' + new T.Color(t.color).getHexString()
-  const z = side * 3.04
-  const boards = t.y < 0 ? [-83, -42, 12, 78] : [-130, -59, 13, 67, 104]
-  for (const x of boards) {
-    b.block(x, 3.029, z, 0.21, 0.76, 2.584, dark)
-    for (const s of [-1, 1]) {
-      b.wall(x + s * 0.112, 3.034, z, 2.467, 0.689, (s * Math.PI) / 2, display)
-      b.block(x, 3.921, z + s * 0.832, 0.056, 1.106, 0.061, aluminum, steel)
-    }
-  }
-  let last = ''
-  return (state: ReturnType<typeof trainState>) => {
-    const eta = clockText(state.departure)
-    const arriving = state.phase === 'approach' && Math.abs(state.offset) < 480
-    const status =
-      state.phase === 'stopped'
-        ? state.doors === 1
-          ? '停車中'
-          : 'ドア注意'
-        : arriving
-          ? '電車がまいります'
-          : '次の電車'
-    if (status + eta === last) return
-    last = status + eta
-    c.fillStyle = '#131a21'
-    c.fillRect(0, 0, 1024, 288)
-    c.fillStyle = accent
-    c.fillRect(0, 0, 169, 288)
-    c.fillRect(169, 84, 855, 6)
-    label(c, String(t.number), 84, 119, 137, '#fff', 750, 'center', 153)
-    label(c, 'のりば', 84, 212, 39, '#fff', 650, 'center')
-    label(c, 'Platform', 84, 253, 28, '#fff', 650, 'center')
-    label(c, t.line, 201, 45, 51, '#f4f5ec', 700, 'left', 402)
-    label(c, status, 993, 45, 42, arriving ? '#ff7251' : '#aaeab9', 700, 'right', 343)
-    label(c, t.service, 199, 149, 65, '#70dcff', 700, 'left', 252)
-    label(c, eta, 478, 149, 69, '#ffb747', 650)
-    label(c, t.destination, 994, 147, 73, '#ffe689', 650, 'right', 288)
-    label(c, t.cars + ' 両', 201, 239, 50, '#f7eed7')
-    label(c, t.english, 992, 237, 51, '#f7eed7', 600, 'right', 574)
-    map.needsUpdate = true
-  }
-}
-
 export function trains(scene: T.Scene) {
   const concourses = areas.filter((a) => a.y === 0 && ['hall', 'paid', 'mall'].includes(a.style))
   const mezzanines = areas.filter((a) => a.y === 3)
@@ -526,6 +456,7 @@ export function trains(scene: T.Scene) {
       for (const z of [-1.745, -1.858])
         base.block((t.end + t.start) / 2, -1.354, z, t.end - t.start, 0.078, 0.076, 0x444d4f, steel)
     }
+    if (t.number === 22) umekitaMedian(bed, t, tracks[index + 1])
     ties.finish()
     base.finish()
     bed.traverse((m) => {
@@ -534,12 +465,11 @@ export function trains(scene: T.Scene) {
     const platform = new T.Group()
     group.add(platform)
     const edge = new TrackBatch(platform, t)
-    boardingMarks(edge, t, numbers)
+    const updateSeats = boardingMarks(edge, t, numbers)
     const gates = barriers(platform, edge, t, t.side)
-    const updates = departures(edge, t, t.side)
     edge.finish()
     const move = carriages(group, t)
-    return { group, bed, sleepers, platform, t, move, gates, updates }
+    return { group, bed, sleepers, platform, t, move, gates, updateSeats }
   })
   return (time: number, p: Pos) => {
     // Warm up a level on its stairway, while the slab still obscures the platform.
@@ -556,7 +486,7 @@ export function trains(scene: T.Scene) {
       p.y <= -6 &&
       ((p.y < -6 && islands.some((a) => contains(a, p.x, p.z, 1))) ||
         stairs.some((r) => onRamp(r, p.x, p.z, 2)))
-    for (const { group, bed, sleepers, platform, t, move, gates, updates } of units) {
+    for (const { group, bed, sleepers, platform, t, move, gates, updateSeats } of units) {
       group.visible = t.y < 0 ? underground : elevated
       if (!group.visible) continue
       const { along, cross } = nearestOnTrack(t, p.x, p.z)
@@ -569,7 +499,7 @@ export function trains(scene: T.Scene) {
       const state = trainState(t, time)
       if (platform.visible) {
         gates?.(state.doors)
-        updates(state)
+        updateSeats?.(state)
       }
       move(state, headlightEnd(t, time), along, lateral, Math.abs(p.y - t.y) < 3.5)
     }

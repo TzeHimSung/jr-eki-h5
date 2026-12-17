@@ -1,3 +1,4 @@
+import { herbisAt, terminalRun } from './herbisLayout.ts'
 import { floorplan, wallRuns } from './floorplan.ts'
 import { footprint, localPoint, orientedRect, type Point, type Rect } from '../../core/world.ts'
 
@@ -22,8 +23,8 @@ export function westDoorFrames(sites: { id: string; ring: Point[] }[]) {
   for (const [id] of westSide) {
     const site = sites.find((s) => s.id.startsWith('bldg_' + id))
     if (!site) continue
-    wallRuns(site.ring, (x, z, yaw, len) => {
-      if (len < 11) return
+    wallRuns(site.ring, (x, z, yaw, len, i) => {
+      if (len < 11 || terminalRun(id, i)) return
       for (const d of [-1, 1]) {
         const [X, Z] = localPoint(x, z, yaw, d * jamb.offset, jamb.at)
         out.push({ ...orientedRect(0, X, Z, jamb.width, jamb.depth, yaw), height: 3.1 })
@@ -344,9 +345,9 @@ g.passage(
   0,
   [
     [-185, 155],
-    [-222, 153],
-    [-258, 154],
-    [-285, 160],
+    herbisAt(34.1, 1.741),
+    herbisAt(23.3, 2.105),
+    herbisAt(-24.645, 2.105),
     [-315, 164],
     [-338, 174],
     [-367, 183],
@@ -437,20 +438,8 @@ g.stairs(-6, -178.7, 157.7, -189.9, 159.3, 1.65)
 g.stairs(-6, -319.4, 160.7, -328.8, 163.5, 1.34)
 g.stairs(-6, -471.8, 189.1, -480.7, 190.6, 1.54)
 g.stairs(-6, -541.4, 202, -557.1, 203.6, 1.49)
-g.lane(0, -316, 165, -248, 154, 9)
+g.lane(0, -316, 165, ...herbisAt(-21.8, 1.401), 6)
 g.lane(0, -411, 181, -521, 198, 13)
-g.pin(
-  0,
-  -267,
-  154.4,
-  'herbisEnt',
-  'mall',
-  'HERBIS PLAZA ENT',
-  'Herbis Plaza ENT',
-  'ハービスPLAZA ENT',
-  '沿西梅田的街道向西可抵达 HERBIS 大阪，地下层与花园大道相接。',
-  'From the front of Herbis ENT, continue west to Herbis Osaka or descend to Garden Avenue.',
-)
 g.pin(
   0,
   -529,
@@ -689,7 +678,7 @@ export const marubiruFence: Point[] = [
   [-64.8, 324.2],
   [-71, 326.3],
 ]
-west.fixtures.push({ ...footprint(0, marubiruFence), height: 3.3 })
+west.fixtures.push({ ...footprint(0, marubiruFence), height: 4.26 })
 // The diagonal path meets both survey edges at the Marubiru kerb.
 g.passage(
   0,
@@ -746,16 +735,6 @@ g.passage(
 )
 g.stairs(-6, -43, 332.4, -44.7, 340.6, 1.23)
 g.stairs(-6, 20.3, 348.7, 12.6, 357.9, 1.53)
-g.stairs(-6, -50.4, 325.4, -51.8, 313.2, 1.31)
-g.passage(
-  -6,
-  [
-    [-50.4, 325.4],
-    [-39.1, 330.8],
-  ],
-  6,
-  'subway',
-)
 g.pin(
   0,
   -78,

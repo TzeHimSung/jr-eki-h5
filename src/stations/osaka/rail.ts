@@ -4,6 +4,7 @@ export {
   nearestOnTrack,
   platformAt,
   platformFixtures,
+  platformPosts,
   platforms,
   trackAt,
   type Platform,
@@ -77,7 +78,7 @@ function track(
 // Illustrative evening headways in seconds, not a live timetable. The first
 // column of times deliberately staggers the approaches at the start of a visit.
 export const tracks: Track[] = [
-  track(1, '大阪環状線', '普通', '西九条・弁天町', 'Nishikujo / Bentencho', 'loop', 8, 0xea4623, 19, 106),
+  track(1, '大阪環状線', '普通', '西九条・新今宮', 'Nishikujo / Shin-Imamiya', 'loop', 8, 0xea4623, 19, 106),
   track(2, '大阪環状線', '普通', '京橋・鶴橋', 'Kyobashi / Tsuruhashi', 'loop', 8, 0xea4623, 43, 109),
   track(3, 'JR宝塚線', '特急こうのとり', '城崎温泉', 'Kinosakionsen', 'express', 7, 0xf2bc17, 75, 162),
   track(4, 'JR宝塚線', '丹波路快速', '篠山口', 'Sasayamaguchi', 'rapid', 8, 0xf2bc17, 6, 134),
@@ -113,6 +114,8 @@ export function stationSign(t: Track) {
 
 export const carLength = 20
 export const bogieOffset = 6.85
+// Underside of the contact wire, measured from the platform datum.
+export const contactHeight = 3.9515
 
 // A rigid car spans the chord between the trucks, not the tangent at the
 // midpoint of the consist. This keeps all the wheelsets on the Umekita arc.
@@ -122,10 +125,10 @@ export function carAt(t: Track, along: number) {
   return { x: (a.x + b.x) / 2, y: t.y, z: (a.z + b.z) / 2, yaw: Math.atan2(a.z - b.z, b.x - a.x) }
 }
 
-// Cars are drawn west to east. In the nine-car Thunderbird, the Green car
-// numbered 1 leads toward Tsuruga; the other formations number from the west.
+// Cars are drawn west to east. No. 1 faces Tsuruga on Thunderbird and
+// Kyoto on HARUKA, regardless of which way the train is currently moving.
 export function carNumber(t: Track, index: number) {
-  return t.number === 11 ? t.cars - index : index + 1
+  return t.number === 11 || t.stock === 'haruka' ? t.cars - index : index + 1
 }
 
 // Representative 287 (4+3), 683-4000 and 281 (6+3) vestibule layouts.
@@ -134,7 +137,7 @@ export function carDoors(t: Track, index: number) {
   const n = carNumber(t, index)
   if (t.number === 3 && n !== 2 && n !== 6) return [t.doors[0]]
   if (t.number === 11 && n !== 3 && n !== 4) return [t.doors[1]]
-  if (t.stock === 'haruka' && (n === 1 || n === 6)) return [t.doors[n === 1 ? 1 : 0]]
+  if (t.stock === 'haruka' && (n === 1 || n === 6)) return [t.doors[n === 1 ? 0 : 1]]
   return t.doors
 }
 

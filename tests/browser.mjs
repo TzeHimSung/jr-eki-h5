@@ -12,6 +12,8 @@ import { mkdirSync } from 'node:fs'
 import { preview } from 'vite'
 import { selectionTests, testRecovery } from './selection.mjs'
 import { verifyShoulder } from './camera.mjs'
+import { verifyHerbisTransfer } from './herbis-lift.mjs'
+import { verifyJRChange } from './jr-lift.mjs'
 import { verifyLift } from './lift.mjs'
 
 async function checkWalkLanguage(page, shot) {
@@ -399,6 +401,8 @@ try {
       await page.setViewportSize({ width: 1920, height: 1080 })
       await verifyShoulder(page, shot)
       await verifyLift(page, shot)
+      await verifyJRChange(page, shot)
+      await verifyHerbisTransfer(page, shot)
       await selection.verifyVisits()
       assert.deepEqual(errors, [])
       await testRecovery(browser, base)

@@ -1,9 +1,12 @@
 import * as T from 'three'
 import { Batch, board, canvas, contact, glow, label, solid, steel, steelGray, warm } from '../../core/art.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
-import { crosswalkPaint, arterial, roadWidth, signalState, type Drive } from './traffic.ts'
+import { crosswalkPaint, arterial, markedRoad, roadWidth, signalState, type Drive } from './traffic.ts'
 import type { UrbanData } from './urbanData.ts'
 import { surfaceAt } from './world.ts'
+import { dropOff } from './midoStreetLayout.ts'
+import { herbisBays } from './herbisLayout.ts'
+import { u3 } from './marubiruLayout.ts'
 import { streetPosts } from './streetPosts.ts'
 
 const tarmac = -0.064
@@ -16,7 +19,7 @@ function asphalt(scene: T.Scene, data: UrbanData, material: T.MeshStandardMateri
   const vertices: number[] = [],
     indices: number[] = [],
     uv: number[] = []
-  for (const r of data.street.filter(arterial)) {
+  for (const r of data.street.filter(markedRoad)) {
     const w = roadWidth(r)
     for (let i = 1; i < r.points.length; i++) {
       const [x, z] = r.points[i - 1],
@@ -187,7 +190,8 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
     const b = district(x, z)
     const pos = (u: number, v: number) => localPoint(x, z, yaw, u, v)
     const low = Math.abs(z) < 55
-    const shaft = low ? 3.26 : 5.29
+    // Leave the low-floor fleet's 3.23 m roof below the signal head.
+    const shaft = low ? 3.635 : 5.29
     b.block(x, tarmac + 0.024, z, Math.max(2, h - 1), 0.027, 0.32, ivory, solid, yaw)
     const [arrowX, arrowZ] = pos(0, -8.94)
     b.block(arrowX, -0.028, arrowZ, 0.17, 0.023, 2.46, ivory, solid, yaw)
@@ -226,8 +230,37 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
   const disc = new T.CylinderGeometry(0.305, 0.305, 0.089, 22)
   const destination = board('大阪駅前', 'Osaka Station', '#f6eee1', '#1a5244')
   for (const a of busStops) {
+    if (a.id === u3.id || herbisBays.some((p) => p.id === a.id)) continue
     const { x, z, yaw } = a
     const b = district(x, z)
+    if (a.id === dropOff.id) {
+      // Former stop 12 became alighting-only G on 12 January 2026.
+      const banner = board('おりば専用', 'Alighting only', '#105948', '#ffffff', '#f7f6ec', dropOff.ref)
+      const marker = new T.MeshBasicMaterial({
+        toneMapped: false,
+        map: canvas(288, 512, (c) => {
+          c.fillStyle = '#f5f3da'
+          c.fillRect(0, 0, 288, 512)
+          c.fillStyle = '#105948'
+          c.fillRect(9, 9, 270, 105)
+          label(c, '大阪駅前', 144, 43, 46, '#fefcf7', 770, 'center', 251)
+          label(c, 'Osaka Station', 144, 89, 27, '#fefcf7', 570, 'center')
+          label(c, dropOff.ref, 144, 236, 212, '#105948', 840, 'center', 234)
+          label(c, 'おりば専用', 144, 391, 49, '#163f36', 760, 'center', 257)
+          label(c, 'Alighting only', 144, 463, 32, '#163f36', 620, 'center')
+        }),
+      })
+      b.pipe(x, 0, z, x, 3.658, z, 0.141, 0x345e4d, steel)
+      b.block(x, 1.334, z, 0.452, 2.634, 0.315, 0x266556, steel, yaw)
+      b.block(x, 2.958, z, 2.823, 0.836, 0.177, 0x18362f, steel, yaw)
+      for (const side of [-1, 1]) {
+        const [X, Z] = localPoint(x, z, yaw, 0, side * 0.093)
+        b.wall(X, 2.958, Z, 2.756, 0.771, yaw + (side > 0 ? 0 : Math.PI), banner)
+        const [u, v] = localPoint(x, z, yaw, 0, side * 0.161)
+        b.wall(u, 1.775, v, 0.431, 0.766, yaw + (side > 0 ? 0 : Math.PI), marker)
+      }
+      continue
+    }
     b.pipe(x, -0.14, z, x, 2.41, z, 0.077, 0x446055, steel)
     b.pipe(x, -0.14, z, x, 0.241, z, 0.367, 0x6b706c)
     b.block(x, 2.36, z, 1, 1, 1, 0x479b78, solid, yaw, Math.PI / 2, 0, disc)

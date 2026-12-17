@@ -1,5 +1,6 @@
 import * as T from 'three'
 import subgrade from './subgrade.json' with { type: 'json' }
+import { onDiamorStair } from './diamorLayout.ts'
 import { residences } from './residences.ts'
 import { facade, frontage } from './elevation.ts'
 import { random } from '../../core/art.ts'
@@ -123,7 +124,7 @@ export async function skyline(scene: T.Scene, road: T.MeshStandardMaterial, sign
   const blocks: T.Group[] = []
   return (p: Pos) => {
     towers(p)
-    const above = p.y > -2.45 || (p.y >= -6 && Math.hypot(p.x + 82, p.z + 145) < 30)
+    const above = p.y > -2.45 || onDiamorStair(p) || (p.y >= -6 && Math.hypot(p.x + 82, p.z + 145) < 30)
     // The underside closes the sky between tunnel shells. Its openings
     // are already cut around real stairwells and the sunken plazas.
     streets.visible = above

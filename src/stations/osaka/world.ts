@@ -27,8 +27,15 @@ import { landingEdges, platformEdges } from './flightEdges.ts'
 import postBases from './postBases.json' with { type: 'json' }
 import { postObstacles } from './streetPosts.ts'
 export { cameraCeilings } from './cameraCeilings.ts'
-import { areas, fixtures as indoorFixtures, obstacles, levels, ramps, gates } from './layout.ts'
+import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps, gates } from './layout.ts'
 import { east, arcade, hankyu, movingWalk } from './eastLayout.ts'
+import { herbisFloor, herbisLink } from './herbisLiftLayout.ts'
+import { servicePlan, serviceClerk } from './diamorWestLayout.ts'
+import { dessertPlan, cafeClerks, orderLine } from './godivaLayout.ts'
+import { diamorNorth, newEraClerk } from './diamorNorthLayout.ts'
+import { diamorPlan } from './diamorLayout.ts'
+import { marubiruPlan, maruStaff, maruQueue } from './marubiruLayout.ts'
+import { herbisPlan, busStaff, busQueues } from './herbisLayout.ts'
 import { west, westDoorFrames } from './westLayout.ts'
 import { plaza } from './plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
@@ -40,6 +47,8 @@ import { marketPlan, marketStaff } from './hankyuMarketLayout.ts'
 import { sunDecks, lower as south14, upper as south16 } from './sunLayout.ts'
 import { south, waterFrame, waterOn } from './southGateLayout.ts'
 import { jrCrossingPlan } from './jrCrossingLayout.ts'
+import { bridgeStaff, jrStandPlan } from './jrStandsLayout.ts'
+import { cafeStaff, courtPlan } from './eastCourtLayout.ts'
 import { lucua } from './lucuaLayout.ts'
 import { carillonPlaza } from './carillonLayout.ts'
 import { hanshin } from './hanshinLayout.ts'
@@ -55,6 +64,11 @@ import { interiors } from './interiorLayout.ts'
 import { barchica, barchicaStaff } from './barchicaLayout.ts'
 import { ino, coffee } from './inogateLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
+import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
+import { jrLiftPlan } from './jrLiftLayout.ts'
+import { midoLanding } from './midoLandingLayout.ts'
+import { midoNorth } from './midoNorthLayout.ts'
+import { midoStreet } from './midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
 import { placeText } from './places.ts'
 import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
@@ -66,6 +80,13 @@ import { staff as storeStaff } from './interiorLayout.ts'
 import { counterStaff } from './retailRows.ts'
 export const staff = [
   ...storeStaff,
+  ...cafeStaff,
+  ...busStaff,
+  maruStaff,
+  newEraClerk,
+  ...cafeClerks,
+  serviceClerk,
+  ...bridgeStaff,
   ...counterStaff(greenPlaceRows),
   ...counterStaff(ggoRows),
   ...counterStaff(linksRows),
@@ -114,10 +135,22 @@ at(0, ...east.at(arcade).point(0, 43), 'hankyuStore')
 places.push(
   ...east.pins,
   ...forecourt.pins,
+  ...midoStreet.pins,
+  ...midoNorth.pins,
+  ...midoLanding.pins,
+  ...jrLiftPlan.pins,
+  transferHall,
   ...greenTransit.pins,
   ...ino.pins,
   ...barchica.pins,
   ...west.pins,
+  ...herbisPlan.pins,
+  ...marubiruPlan.pins,
+  ...diamorPlan.pins,
+  ...diamorNorth.pins,
+  ...dessertPlan.pins,
+  ...servicePlan.pins,
+  ...herbisLink.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -139,12 +172,14 @@ places.push(
   ...sunDecks.pins,
   ...lucua.pins,
   ...jrCrossingPlan.pins,
+  ...jrStandPlan.pins,
+  ...courtPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
 at(-6, -6.83, 162.1, 'hanshinStation', 'rail')
 at(-6, 74, 214, 'hanshinStore')
-at(-6, 0, 257, 'diamor', 'view')
+at(-6, -4, 254.8, 'diamor', 'view')
 function landmark(
   id: string,
   y: number,
@@ -221,6 +256,9 @@ export function floorIndex(y: number, at?: Pick<Pos, 'x' | 'z'>) {
   for (let i = 1; i < levels.length; i++) if (Math.abs(y - levels[i]) < Math.abs(y - levels[best])) best = i
   return best
 }
+export function floorLabel(p: Pos) {
+  return herbisFloor(p) ?? floorNames[floorIndex(p.y, p)]
+}
 export const localRamps = indexAt(ramps, (r) => ({
   x0: Math.min(r.from.x, r.to.x) - r.w,
   z0: Math.min(r.from.z, r.to.z) - r.w,
@@ -269,7 +307,13 @@ export function walkY(x: number, y: number, z: number, clearance = 0.3): number 
     // clearance along the entire belt so the rider cannot wedge at exit.
     const lane = Math.abs(across(r, x, z))
     const margin = clearance + railMargin(r)
-    if (r.moving && Math.abs(y - h) < 0.45 && Math.abs(lane - (r.paired ? 0 : r.w / 2)) < margin) return
+    if (
+      r.moving &&
+      !r.direction &&
+      Math.abs(y - h) < 0.45 &&
+      Math.abs(lane - (r.paired ? 0 : r.w / 2)) < margin
+    )
+      return
     if (
       Math.abs(y - h) < 0.45 &&
       lane < r.w - margin &&
@@ -304,7 +348,7 @@ export function walkwaySpeed(p: Pos): Point {
 // Place waiting passengers in pairs by real door positions on the local
 // normal. Drop obstructed spots instead of burying a passenger in a stair.
 export const queues: Spawn[] = []
-export const meetingPoints: Spawn[] = []
+export const meetingPoints: Spawn[] = [...busQueues, ...maruQueue, ...orderLine]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
 }
@@ -517,8 +561,32 @@ export function boundary(
 }
 export function zone(p: Pos) {
   const floor = levels[floorIndex(p.y, p)]
-  const platform = nearestPlatform(p)
-  if (platform && paid(p)) return places.find((a) => a.id === 'track' + platform.track.number)!
+  if (paid(p)) {
+    const lift = jrLiftPlan.pins.find((q) => q.y === p.y && Math.hypot(p.x - q.x, p.z - q.z) < 1.11)
+    if (lift) return lift
+    // On a flight the HUD uses the current landing, not a public shop
+    // several halls away that happens to share the displayed floor.
+    if (
+      floor === 0 &&
+      escalatorBanks.some((bank) =>
+        bank.ramps.some((r) => {
+          const t = along(r, p.x, p.z)
+          // Include the flat comb, newels and warning strip at the foot.
+          return (
+            t >= -1.55 &&
+            t <= r.length &&
+            Math.abs(across(r, p.x, p.z)) <= r.w &&
+            Math.abs(Math.max(0, rampY(r, p.x, p.z)) - p.y) < 0.2
+          )
+        }),
+      )
+    )
+      return transferHall
+    if (floor === 6 || floor === -12) {
+      const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
+      if (platform) return places.find((a) => a.id === 'track' + platform.track.number)!
+    }
+  }
   let best = places[0],
     dist = Infinity
   for (const a of places) {

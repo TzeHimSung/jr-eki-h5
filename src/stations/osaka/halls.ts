@@ -13,9 +13,19 @@ import {
   contact,
 } from '../../core/art.ts'
 import { areas, gates, ramps, onRamp, boundary, enclosure, type Pos } from './world.ts'
-import { contains, localPoint } from '../../core/world.ts'
+import { contains, localPoint, type Point } from '../../core/world.ts'
 import { westWaiting } from './jrWestHall.ts'
 import { jrPassages, liner } from './jrPassages.ts'
+import { bridgeCafe } from './bridgeCafe.ts'
+import { deliCafe } from './deliCafe.ts'
+import { deli } from './eastCourtLayout.ts'
+import { eastCourtArt } from './eastCourt.ts'
+import { eastCurb, wallEast } from './midoStreetLayout.ts'
+import { midoBeltArt } from './midoBelts.ts'
+import { midoLandingArt } from './midoLanding.ts'
+import { midoLanding } from './midoLandingLayout.ts'
+import { midoExits } from './midoExits.ts'
+import { jrStands } from './jrStands.ts'
 import { jrMedia } from './jrMedia.ts'
 import { jrPanels, lightIslands, stairLids, mezzanineLights } from './jrSoffits.ts'
 import { jrTurnstiles, jrIcLanes } from './jrTurnstiles.ts'
@@ -224,16 +234,83 @@ function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number
     )
   }
 }
+function guidance(b: Batch, y: number, runs: Point[][]) {
+  for (const run of runs) {
+    for (let i = 1; i < run.length; i++) {
+      const [x, z] = run[i - 1],
+        [X, Z] = run[i]
+      tactile(b, y, x, z, X, Z)
+    }
+  }
+}
+
+function northGuidance(b: Batch) {
+  // Join the existing ribs in the local frame of the viaduct, not
+  // at its northern wall corner (the kerb is offset on a skew).
+  const { x, z, yaw, length } = wallEast
+  const end = localPoint(x, z, yaw, length * 0.5, 3.434 * Math.sin(yaw))
+  const bus: Point = [eastCurb(-50.34), -50.34]
+  guidance(b, 0, [
+    [
+      [120.181, -44.85],
+      [142.8, -44.85],
+      [143.7, -81.2],
+      [159.32, -80.713],
+    ],
+    [
+      [120.181, -59.6],
+      [143.16, -59.6],
+    ],
+    [
+      [130.85, -59.6],
+      [130.85, -64],
+      [131.85, -64],
+    ],
+    [
+      [140.17, -76.31],
+      [143.58, -76.31],
+    ],
+    [[143.06, -55.42], [168.55, -55.42], [168.55, -50.34], bus],
+    [
+      [151, -55.42],
+      [151, -58.84],
+    ],
+    [end, [179.7, -61.9]],
+  ])
+  for (const [x, z] of [
+    [120, -44.85],
+    [120, -59.6],
+    [130.85, -59.6],
+    [143.16, -59.6],
+    [143.58, -76.31],
+    [143.06, -55.42],
+    [151, -55.42],
+    bus,
+  ]) {
+    b.block(x, 0.036, z, 0.597, 0.018, 0.597, 0xe3aa31)
+    for (let i = -3; i <= 3; i++)
+      for (let j = -3; j <= 3; j++)
+        b.block(x + i * 0.079, 0.051, z + j * 0.079, 0.031, 0.012, 0.031, 0xffdd66)
+  }
+}
+
 export function halls(scene: T.Scene, ticketing = jrTicketing()) {
   const tick = ticketGates(scene, ticketing),
     west = westWaiting(scene),
     islands = lightIslands(scene),
     media = jrMedia(scene),
+    stalls = jrStands(scene),
+    court = eastCourtArt(scene),
+    cafe = deliCafe(scene),
+    express = bridgeCafe(scene),
+    exits = midoExits(scene),
+    midLevel = midoLandingArt(scene),
+    eastWells = midoBeltArt(scene),
     passages = jrPassages(scene, ticketing.legend),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
-  const mezzanine = areas.filter((a) => a.y === 3)
+  const mezzanine = areas.filter((a) => a.y === 3 && a.paid)
   for (const a of areas) {
     if (!['paid', 'hall', 'underground'].includes(a.style)) continue
     const { y } = a,
@@ -294,13 +371,15 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       nz = Math.ceil(depth / 4),
       sx = width / nx,
       sz = depth / nz
-    if (!enclosure(a)!.atrium)
+    if (!enclosure(a)!.atrium && !midoLanding.areas.includes(a))
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < nz; j++) {
           const x = -width / 2 + (i + 0.5) * sx,
             z = -depth / 2 + (j + 0.5) * sz
           const [u, v] = localPoint(cx, cz, roof.rotation.y, x, z)
           if (ramps.some((r) => r.from.y <= y && r.to.y > y && onRamp(r, u, v, 2.02))) continue
+          if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
+            continue
           if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
           if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
           if (panel(lights, a, x, z, u, v, i, j, sx, sz, top)) continue
@@ -346,10 +425,18 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     if (z < 25) tactile(b, 3, -106, z, -101.29, z)
   }
   tactile(b, 12, -2, -44, -2, 45)
+  northGuidance(b)
+  // The south branch jogs around the entrance post and joins the covered bus walk.
+  tactile(b, 0, 120.182, 40.38, 156.43, 40.38)
+  tactile(b, 0, 138.853, 40.571, 138.853, 43.803)
+  tactile(b, 0, 138.853, 43.803, 133.498, 45.692)
+  tactile(b, 0, 133.498, 45.692, 128.4, 45.692)
+  tactile(b, 0, 128.4, 45.695, 128.4, 46.614)
+  tactile(b, 0, 157.086, 40.156, 159.514, 36.451)
   // The tactile route to Hankyu passes north of the tower. A branch
   // runs along the open event apron to the entrance beside the tea shop.
   tactile(b, 6, -94, -87, 22, -87)
-  for (const run of [
+  guidance(b, 6, [
     [
       [22, -87],
       [41.1, -82.9],
@@ -371,13 +458,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       [133.3, -65.7],
       [137, -64],
     ],
-  ]) {
-    for (let i = 1; i < run.length; i++) {
-      const [x, z] = run[i - 1],
-        [X, Z] = run[i]
-      tactile(b, 6, x, z, X, Z)
-    }
-  }
+  ])
   hanging(b, 0, 15.63, -58, '連絡橋口 ・ 時空の広場', 'Bridge Gate  /  5F', '↑', Math.PI, 6.4)
   hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
   hanging(b, -183, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
@@ -385,6 +466,13 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
   return (time: number, p: Pos) => {
     tick(time, p)
     west(p)
+    stalls(p)
+    court(p)
+    cafe(p)
+    express(p)
+    exits(p)
+    midLevel(p)
+    eastWells(p)
     islands(p)
     undercroft(p)
     media(time, p)

@@ -14,7 +14,7 @@ import { urbanData } from './urbanData.ts'
 import { parkland } from './parkland.ts'
 import { loadTogether } from '../../core/lifecycle.ts'
 import { posters, preparePosters } from './posters.ts'
-import { southLiftArt } from './southLiftArt.ts'
+import { stationLifts } from './jrLiftArt.ts'
 import { cabinLayer } from '../../core/lift.ts'
 
 export function enter(visit: Visit) {
@@ -37,7 +37,7 @@ export function enter(visit: Visit) {
       )
       preparePosters()
       const illuminate = light(scene)
-      const lift = southLiftArt(scene)
+      const lift = stationLifts(scene)
       scene.traverse((o) => {
         if (o.type === 'HemisphereLight' || o.type === 'DirectionalLight') o.layers.enable(cabinLayer)
       })

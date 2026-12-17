@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, glow, label, random, solid, steel } from '../../core/art.ts'
 import { localPoint, type Point } from '../../core/world.ts'
 import { hotelHeight, newFront, roofLine, southOutline } from './linksLayout.ts'
@@ -11,67 +12,195 @@ const porcelain = new T.MeshStandardMaterial({ emissive: 0x494949, roughness: 0.
 const sheeting = new T.MeshStandardMaterial({ emissive: 0x272c36, roughness: 0.43, metalness: 0.39 })
 const white = 0xfff8e9
 
-function tenants() {
-  const mark = canvas(1024, 2048, (c) => {
-    const names = [
-      'ヨドバシカメラ',
-      'UNIQLO',
-      'GU',
-      'LINKS',
-      'AINZ & TULPE',
-      'DAISO',
-      'ニトリ',
-      '石井スポーツ',
-      'ABC-MART',
-      '3COINS',
-      'カメラ',
-      'JINS',
-    ]
-    const hues = [
-      '#b52621',
-      '#e02222',
-      '#1c497d',
-      '#222731',
-      '#c03a59',
-      '#ec4f7f',
-      '#24806e',
-      '#273a59',
-      '#9d3c2f',
-      '#657061',
-      '#bd2525',
-      '#aa1e1b',
-    ]
-    c.fillStyle = '#20232a'
-    c.fillRect(0, 0, 1024, 2048)
-    label(c, 'L I N K S', 512, 171, 154, '#faf7e1', 650, 'center', 875)
-    label(c, 'U M E D A', 512, 331, 79, '#f8f6eb', 450, 'center', 875)
-    for (let i = 0; i < names.length; i++) {
-      const x = (i % 2) * 512,
-        y = 474 + Math.floor(i / 2) * 256
-      c.fillStyle = '#505359'
-      c.fillRect(x + 7, y + 1, 493, 243)
-      c.fillStyle = hues[i]
-      c.fillRect(x + 19, y + 14, 469, 215)
-      label(c, names[i], x + 253, y + 121, 74, '#fff', 700, 'center', 427)
+// The grey ribs are dressed stone. Each bay has a real opening onto the
+// restaurant level; the lighter drum over the old store is nearly flush.
+function cladding(crown: boolean) {
+  const height = crown ? 640 : 1280
+  const rng = random(912)
+  const map = canvas(128, height, (c) => {
+    const g = c.createLinearGradient(0, 0, 128, 0)
+    g.addColorStop(0, crown ? '#d3d3d3' : '#777983')
+    g.addColorStop(0.09, '#d8d9d7')
+    g.addColorStop(0.89, '#ccccc9')
+    g.addColorStop(1, crown ? '#cececa' : '#969893')
+    c.fillStyle = g
+    c.fillRect(0, 0, 128, height)
+    c.fillStyle = '#43414370'
+    c.fillRect(57, 0, 14, crown ? height : 160)
+    if (!crown) c.fillRect(40, 160, 48, height - 160)
+    for (let y = 0; y < height; y += 40) {
+      const joints = !crown && y >= 160 ? [0, 40, 88, 128] : [0, 57, 71, 128]
+      for (let i = 0; i < joints.length - 1; i++) {
+        const x = joints[i]
+        c.fillStyle = rng() < 0.5 ? '#35312e0b' : '#fff8e815'
+        c.fillRect(x, y, joints[i + 1] - x, 40)
+        c.fillStyle = '#35363c66'
+        c.fillRect(x, y, 0.85, 40)
+      }
+      c.fillStyle = y % 200 ? '#272c333b' : '#2326319e'
+      c.fillRect(0, y, 128, y % 200 ? 0.83 : 1.65)
+    }
+    for (let n = 0; n < 4200; n++) {
+      c.fillStyle = n % 2 ? '#f8f3db32' : '#272c361f'
+      c.fillRect(rng() * 128, rng() * height, 0.5 + rng() * 3, 1.3)
     }
   })
-  return new T.MeshBasicMaterial({ map: mark, color: new T.Color(1.39, 1.35, 1.32) })
-}
-
-function storeName(text: string, color: string, panel = false) {
-  const map = canvas(2048, 352, (c) => {
-    if (panel) {
-      c.fillStyle = '#e7e8e4'
-      c.fillRect(0, 0, 2048, 352)
-    }
-    label(c, text, 1024, 184, 211, color, 790, 'center', 1901)
+  return new T.MeshStandardMaterial({
+    map,
+    emissiveMap: map,
+    emissive: crown ? 0x68696a : 0x504d4b,
+    roughness: 0.61,
+    metalness: 0.08,
   })
-  return new T.MeshBasicMaterial({ map, alphaTest: 0.3, color: new T.Color(1.61, 1.5, 1.42) })
 }
 
-// Follow the actual chords of each radius rather than cutting across an
-// aluminium fin with the corners of a flat billboard.
-function around(g: T.Group, edge: Point[], bottom: number, height: number, map: T.Material) {
+const toe = 12.22,
+  shoulder = 39.62,
+  sill = 33.08,
+  head = 35.33
+function piercedBay() {
+  const h = shoulder - toe
+  const stone = new T.Shape()
+  stone.moveTo(0, 0).lineTo(1, 0).lineTo(1, h).lineTo(0, h).closePath()
+  const hole = new T.Path()
+  hole
+    .moveTo(0.315, sill - toe)
+    .lineTo(0.315, head - toe)
+    .lineTo(0.685, head - toe)
+    .lineTo(0.685, sill - toe)
+    .closePath()
+  stone.holes.push(hole)
+  const geometry = new T.ExtrudeGeometry(stone, { depth: 0.2, bevelEnabled: false })
+  const uv = geometry.attributes.uv,
+    pos = geometry.attributes.position
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getY(i) / h)
+  return geometry.translate(-0.5, 0, 0)
+}
+
+function artwork(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
+  return new T.MeshBasicMaterial({
+    map: canvas(w, h, paint),
+    alphaTest: 0.25,
+    color: new T.Color(1.53, 1.49, 1.43),
+  })
+}
+
+function crownName(stacked: boolean) {
+  const mark = artwork(1408, stacked ? 436 : 240, (c) => {
+    c.font = '900 188px "Arial Rounded MT Bold", "Trebuchet MS", sans-serif'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.lineJoin = 'round'
+    function row(s: string, x: number, y: number, w: number) {
+      c.shadowColor = '#e8f5ff'
+      c.shadowBlur = 27
+      c.lineWidth = 16
+      c.strokeStyle = '#d6eaffcc'
+      c.strokeText(s, x, y, w)
+      c.shadowBlur = 0
+      c.strokeStyle = '#343440'
+      c.lineWidth = 14
+      c.strokeText(s, x, y + 9, w)
+      c.lineWidth = 9
+      c.strokeStyle = '#101422'
+      c.strokeText(s, x, y, w)
+      c.fillStyle = '#101422'
+      c.fillText(s, x, y, w)
+    }
+    if (stacked) {
+      row('Yodobashi', 562, 132, 1020)
+      row('Umeda', 978, 306, 702)
+    } else row('Yodobashi-Umeda', 704, 120, 1306)
+  })
+  mark.transparent = true
+  mark.depthWrite = false
+  mark.alphaTest = 0.01
+  return mark
+}
+
+// Separate manufacturer lightboxes on open frames. The two camera racks
+// match the different bay counts visible from Grand Front and Hankyu.
+const westRack = [
+  ['SIGMA', 'Nikon', 'audio-technica', 'CASIO'],
+  ['SHARP', 'HITACHI', 'UNIQLO', 'FUJIFILM'],
+  ['INADA', 'TCL', 'Lenovo', 'Panasonic'],
+  ['UQ', 'msi', 'TOSHIBA', 'SONY'],
+]
+const eastRack = [
+  ['SHARP', 'Microsoft', 'JBL', 'Y!mobile'],
+  ['TOSHIBA', 'エコリカ', 'Panasonic', 'HITACHI'],
+  ['MITSUBISHI', 'UNIQLO', 'DNP', 'SoftBank'],
+  ['BOSE', 'XEBIO', 'SUUNTO', 'docomo'],
+  ['PHILIPS', 'BUFFALO', 'HOLLYLAND', 'au'],
+  ['Nikon', 'SONY', 'brother', 'UQ'],
+]
+const flanks = [
+  ['LINKS DINING', 'SWEETS', 'FASHION', 'ART SPORTS', 'ほけんの窓口', 'Eat & Walk'],
+  ['DINING', 'BunBun', 'XEBIO', 'ABC-MART', 'SAKURA BUS', 'オイシイもの横丁'],
+]
+const colors: Partial<Record<string, string>> = {
+  SIGMA: '#24232a',
+  CASIO: '#1658bd',
+  UNIQLO: '#e30e22',
+  FUJIFILM: '#1668ba',
+  Lenovo: '#242124',
+  Panasonic: '#133887',
+  UQ: '#1473a3',
+  TOSHIBA: '#ce1820',
+  SONY: '#191924',
+  Microsoft: '#22222a',
+  JBL: '#fd4b18',
+  'Y!mobile': '#e41929',
+  エコリカ: '#00846c',
+  SoftBank: '#16151c',
+  BOSE: '#17234d',
+  docomo: '#e41228',
+  BUFFALO: '#dc1425',
+  HOLLYLAND: '#281d36',
+  au: '#f25213',
+  brother: '#1f3890',
+  ほけんの窓口: '#c91a28',
+  ニトリ: '#008f80',
+  BunBun: '#ffdf19',
+}
+
+function lightboxes(b: Batch) {
+  const names = [...new Set([...westRack, ...eastRack, ...flanks].flat().concat('ニトリ', ''))]
+  const rows = Math.ceil(names.length / 8)
+  const face = artwork(1024, rows * 128, (c) => {
+    names.forEach((s, i) => {
+      const x = (i % 8) * 128,
+        y = Math.floor(i / 8) * 128
+      const bg = colors[s]
+      c.fillStyle = bg ?? '#f4f3ef'
+      c.fillRect(x, y, 128, 128)
+      c.strokeStyle = '#201d2944'
+      c.lineWidth = 4
+      c.strokeRect(x + 2, y + 2, 124, 124)
+      const ink = bg && s !== 'BunBun' ? '#fff9f1' : s === 'SHARP' || s === 'TCL' ? '#be0f21' : '#1b2133'
+      if (s === 'UNIQLO') {
+        label(c, 'UNI', x + 64, y + 41, 47, ink, 850, 'center')
+        label(c, 'QLO', x + 64, y + 87, 47, ink, 850, 'center')
+      } else label(c, s, x + 64, y + 65, s.length <= 3 ? 51 : 29, ink, 800, 'center', 112)
+    })
+  })
+  const plates: T.BufferGeometry[] = []
+  function plate(x: number, y: number, z: number, a: number, w: number, h: number, s: string) {
+    b.block(x, y, z, w + 0.094, h + 0.094, 0.19, anthracite, steel, a)
+    const [X, Z] = localPoint(x, z, a, 0, 0.108)
+    const geo = new T.PlaneGeometry(w, h).rotateY(a).translate(X, y, Z)
+    const uv = geo.attributes.uv,
+      cell = names.indexOf(s)
+    for (let i = 0; i < 4; i++)
+      uv.setXY(i, ((cell % 8) + uv.getX(i)) / 8, 1 - (Math.floor(cell / 8) + 1 - uv.getY(i)) / rows)
+    plates.push(geo)
+  }
+  return { plate, finish: () => b.parent.add(new T.Mesh(mergeGeometries(plates), face)) }
+}
+
+// A wrap is offset along the mitres, so the edges of the signs never cut
+// across the shorter surveyed chords. UVs follow distance, not chord count.
+function wrap(edge: Point[], bottom: number, height: number, offset = 0.84) {
   const xy: number[] = [],
     uv: number[] = [],
     idx: number[] = []
@@ -85,7 +214,7 @@ function around(g: T.Group, edge: Point[], bottom: number, height: number, map: 
   for (const [i, [x, z]] of edge.entries()) {
     const a = runs[i - 1]?.yaw ?? runs[0].yaw,
       b = runs[i]?.yaw ?? a
-    const d = 0.335 / Math.max(0.72, Math.abs(Math.cos((a - b) / 2))) ** 2
+    const d = offset / (1 + Math.cos(a - b))
     const X = x + d * (Math.sin(a) + Math.sin(b)),
       Z = z + d * (Math.cos(a) + Math.cos(b))
     xy.push(X, bottom, Z, X, bottom + height, Z)
@@ -98,23 +227,227 @@ function around(g: T.Group, edge: Point[], bottom: number, height: number, map: 
   geo.setAttribute('position', new T.Float32BufferAttribute(xy, 3))
   geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geo.setIndex(idx)
-  g.add(new T.Mesh(geo, map))
+  return geo
 }
 
-// The rounded silver envelope of the older store and the lower tower
-// meet at the service court. Retain the original PLATEAU roof above 53 m.
+function directory(tower: boolean) {
+  return artwork(576, 1040, (c) => {
+    c.scale(576 / 672, 1040 / 1216)
+    c.shadowColor = '#0b0d17'
+    c.shadowBlur = 12
+    c.shadowOffsetY = 6
+    if (tower) label(c, 'wework', 157, 119, 70, '#fff', 900, 'center')
+    else {
+      c.fillStyle = '#009c83'
+      c.fillRect(23, 54, 268, 117)
+      label(c, 'ニトリ', 157, 99, 66, '#fff', 900, 'center')
+      label(c, 'NITORI', 157, 151, 27, '#fff', 800, 'center')
+    }
+    label(c, 'Hotel Hankyu', 478, 89, 37, '#ffeec6', 600, 'center')
+    label(c, 'RESPIRE', 486, 133, 58, '#fff', 800, 'center')
+    c.fillStyle = '#2471c0'
+    c.beginPath()
+    c.arc(230, 316, 57, 0, Math.PI * 2)
+    c.fill()
+    c.beginPath()
+    c.moveTo(177, 329)
+    c.lineTo(216, 276)
+    c.lineTo(232, 301)
+    c.lineTo(248, 282)
+    c.lineTo(281, 329)
+    c.fillStyle = '#fff'
+    c.fill()
+    label(c, '石井スポーツ', 412, 297, 41, '#fff', 700, 'center')
+    label(c, 'ISHII SPORTS', 412, 338, 31, '#fff', 600, 'center')
+    c.fillStyle = '#121e51'
+    c.fillRect(94, 450, 137, 124)
+    label(c, 'GU', 163, 517, 76, '#ffe829', 900, 'center')
+    label(c, 'ART', 436, 487, 56, '#fff', 900)
+    label(c, 'SPORTS', 436, 540, 55, '#fff', 900, 'left', 222)
+    c.fillStyle = '#d7331a'
+    c.beginPath()
+    c.moveTo(323, 556)
+    c.lineTo(373, 456)
+    c.lineTo(424, 556)
+    c.fill()
+    for (const i of [0, 1]) {
+      c.fillStyle = '#e40f1c'
+      c.fillRect(30 + i * 145, 639, 128, 130)
+      label(c, i ? 'UNI' : 'ユニ', 94 + i * 145, 682, 49, '#fff', 800, 'center')
+      label(c, i ? 'QLO' : 'クロ', 94 + i * 145, 731, 49, '#fff', 800, 'center')
+    }
+    c.font = 'bold 78px Georgia, serif'
+    c.fillStyle = '#fff'
+    c.fillText('Harves', 491, 710, 273)
+    label(c, 'ヨドバシカメラ', 302, 872, 41, '#ed1d2f', 900, 'center')
+    label(c, 'LINKS', 336, 956, 157, '#fffbf2', 900, 'center', 622)
+    label(c, 'U M E D A', 336, 1040, 37, '#fff', 600, 'center')
+    c.fillStyle = '#f6f3f7'
+    c.fillRect(171, 1099, 158, 102)
+    c.fillRect(346, 1099, 158, 102)
+    label(c, 'B1F', 250, 1150, 56, '#231c30', 800, 'center')
+    label(c, 'Harves', 425, 1150, 34, '#293323', 800, 'center')
+  })
+}
+
+function cameraTitle(east: boolean) {
+  return artwork(960, 240, (c) => {
+    c.shadowColor = '#070710'
+    c.shadowBlur = 10
+    c.shadowOffsetY = 5
+    function red(s: string, x: number, y: number, size: number) {
+      label(c, s, x, y, size, '#ed1420', 900, 'center')
+      c.save()
+      c.shadowBlur = c.shadowOffsetY = 0
+      c.strokeStyle = '#ffdfd7'
+      c.lineWidth = 8
+      c.strokeText(s, x, y)
+      c.fillText(s, x, y)
+      c.restore()
+    }
+    red('ヨドバシカメラ', east ? 364 : 480, 72, east ? 95 : 104)
+    if (east) {
+      label(c, 'マルチメディア', 600, 168, 61, '#fff', 900, 'center')
+      red('梅田', 897, 168, 55)
+    } else label(c, 'Yodobashi-Umeda', 480, 172, 97, '#fff', 900, 'center', 925)
+  })
+}
+
+function signs(b: Batch, original: Point[][], annex: Point[][]) {
+  const boxes = lightboxes(b)
+  const flags = ['ヨドバシカメラマルチメディア梅田', 'あさ9時30分からよる10時まで営業'].map((s, k) =>
+    artwork(128, 1344, (c) => {
+      c.fillStyle = '#131621'
+      c.fillRect(0, 0, 128, 1344)
+      // Keep the two-digit times upright on the vertical blade.
+      s.match(/\d+|./gu)?.forEach((ch, j) => {
+        const red = k ? /\d/.test(ch) : j < 7 || j >= 14
+        label(c, ch, 64, 59 + j * (k ? 80 : 64), 61, red ? '#ff4338' : '#fff', 900, 'center')
+      })
+      if (k === 0) {
+        label(c, 'TAX', 64, 1140, 51, '#ff4338', 900, 'center')
+        label(c, 'FREE', 64, 1201, 46, '#ff4338', 900, 'center')
+      }
+    }),
+  )
+  function rack(edge: Point[], kind: 'west' | 'east' | 'links' | 'tower' | 'return') {
+    const isMall = kind === 'links' || kind === 'tower'
+    for (const [i, [X, Z]] of edge.slice(1).entries()) {
+      const [x, z] = edge[i],
+        d = Math.hypot(X - x, Z - z),
+        a = Math.atan2(z - Z, X - x)
+      const at = (u: number, v: number) => localPoint(x, z, a, u + d / 2, v)
+      const side = i === 0 ? 0 : i === edge.length - 2 ? 1 : -1
+      const [u, v] = at(0, 0.635)
+      if (side >= 0 && isMall) {
+        flanks[side].forEach((s, j) => {
+          const name = kind === 'tower' && s === 'SWEETS' ? 'ニトリ' : s
+          boxes.plate(u, 29.4 - 2.6 * j, v, a, d * 0.81, 1.52, name)
+        })
+        continue
+      }
+      for (const rail of [-0.32, 0, 0.32]) {
+        const [r, t] = at(rail * d, 0.38)
+        b.block(r, 22.79, t, rail ? 0.125 : 0.073, 18.93, 0.328, anthracite, steel, a)
+      }
+      const [r, t] = at(0, 0.46)
+      for (let j = 0; j <= 8; j++)
+        b.block(r, 13.41 + 2.34 * j, t, d * 0.682, 0.114, 0.137, shadow, steel, a)
+      if (isMall) continue
+      if (kind === 'return') {
+        // The three columns facing the hotel entry have white, unlettered inserts.
+        for (let j = 0; j < 4; j++) boxes.plate(u, 30.8 - 3.16 * j, v, a, d * 0.7, 1.95, '')
+      } else if (side >= 0) {
+        b.block(u, 22.79, v, d * 0.653, 18.93, 0.172, shadow, steel, a)
+        const [q, f] = at(0, 0.74)
+        b.wall(q, 22.79, f, d * 0.61, 18.39, a, flags[side])
+      } else {
+        const names = (kind === 'west' ? westRack : eastRack)[i - 1]
+        names.forEach((s, j) => boxes.plate(u, 30.8 - 3.16 * j - 0.53 * (i % 2), v, a, d * 0.69, 1.97, s))
+      }
+    }
+    return edge.slice(1, -1)
+  }
+  function mount(map: T.Material, ...faces: T.BufferGeometry[]) {
+    const mesh = new T.Mesh(faces.length === 1 ? faces[0] : mergeGeometries(faces), map)
+    if (map.transparent) mesh.renderOrder = 1
+    b.parent.add(mesh)
+  }
+  function crown(edge: Point[], stacked: boolean) {
+    const bottom = stacked ? 40.95 : 42.02
+    for (const [i, [X, Z]] of edge.slice(1).entries()) {
+      const [x, z] = edge[i],
+        a = Math.atan2(z - Z, X - x)
+      const start = i === 0 ? 1.16 : 0,
+        end = i === edge.length - 2 ? 1.16 : 0
+      const [u, v] = localPoint((x + X) / 2, (z + Z) / 2, a, (start - end) / 2, 0.314)
+      const h = stacked && i >= edge.length / 2 ? 42.45 : 44.6
+      b.block(u, h, v, Math.hypot(x - X, z - Z) - start - end, 0.063, 0.401, silver, steel, a)
+    }
+    return wrap(edge, bottom, stacked ? 5.31 : 5.16, 0.55)
+  }
+  // Each list starts at a survey vertex. Include a final endpoint after
+  // the two blades and the four (west) or six (east) electronics columns.
+  const south = original[8]
+  const west = original
+    .slice(1)
+    .flat()
+    .slice(0, westRack.length + 3)
+  const east = original
+    .slice(9)
+    .flat()
+    .slice(0, eastRack.length + 3)
+  const back = original.slice(18, 25).flat()
+  mount(crownName(false), crown([south[12], south[23]], false), crown(east, false))
+  mount(crownName(true), crown(west, true), crown(back, true))
+  mount(cameraTitle(false), wrap(rack(west, 'west'), 13.56, 3.14))
+  mount(cameraTitle(true), wrap(rack(east, 'east'), 13.56, 3.14))
+  rack(back.slice(2, 6), 'return')
+  mount(directory(false), wrap(rack(south.slice(26, 33), 'links'), 13.22, 19.06))
+  mount(
+    directory(true),
+    wrap(rack(annex.slice(3, 8).flat().slice(0, 7), 'tower'), 13.22, 19.06),
+    wrap(rack(annex.slice(10, 15).flat().slice(0, 7), 'tower'), 13.22, 19.06),
+  )
+  mount(
+    artwork(624, 218, (c) => {
+      label(c, 'LINKS', 312, 88, 169, '#fff', 900, 'center')
+      label(c, 'U M E D A', 312, 185, 40, '#fff', 700, 'center')
+    }),
+    wrap([annex[9][15], annex[9][19]], 35.91, 3.1),
+  )
+  boxes.finish()
+}
+
+// The existing store uses cool white light. Only the new tower, with its
+// warmer hotel entrances, gets the amber wash (Tomoru Design, 2019).
 export function shoppingPodium(scene: T.Group) {
   const b = new Batch(scene)
-  const ads = tenants(),
-    title = storeName('ヨドバシカメラ', '#a1241b', true),
-    en = storeName('Yodobashi Umeda', '#16151b', true)
-  const pool = canvas(128, 256, (c) => {
-    const g = c.createLinearGradient(0, 0, 0, 256)
-    g.addColorStop(0, '#ffffff00')
-    g.addColorStop(0.8, '#f7c9916a')
-    g.addColorStop(1, '#fce5c3ea')
+  const face = cladding(false),
+    cap = cladding(true),
+    bay = piercedBay()
+  const pane = artwork(96, 192, (c) => {
+    const g = c.createLinearGradient(0, 0, 0, 192)
+    for (const [t, ink] of ['#332f32', '#faefdc', '#a7a3a1', '#606871', '#303339'].entries())
+      g.addColorStop(t / 4, ink)
     c.fillStyle = g
-    c.fillRect(0, 0, 128, 256)
+    c.fillRect(0, 0, 96, 192)
+    c.fillStyle = '#eff3ff'
+    c.fillRect(8, 32, 80, 8)
+    c.fillStyle = '#191d23'
+    c.fillRect(0, 138, 96, 5)
+    c.fillRect(61, 0, 5, 192)
+    c.fillRect(6, 144, 41, 33)
+  })
+  const pool = canvas(160, 512, (c) => {
+    c.scale(1, 6.4)
+    const g = c.createRadialGradient(80, 80, 0, 80, 80, 80)
+    g.addColorStop(0, '#ffffffff')
+    g.addColorStop(0.22, '#fffffdb5')
+    g.addColorStop(0.51, '#fffafa38')
+    g.addColorStop(1, '#ffffff00')
+    c.fillStyle = g
+    c.fillRect(0, 0, 160, 80)
   })
   const wash = new T.MeshBasicMaterial({
     map: pool,
@@ -122,10 +455,13 @@ export function shoppingPodium(scene: T.Group) {
     depthWrite: false,
     blending: T.AdditiveBlending,
   })
+  const rng = random(17279)
+  const slabs = [0xf5f4f2, 0xffffff, 0xf4f6fd, 0xf9f7fb]
+  const glass = [0x36475c, 0x436572, 0x223346, 0xd0cec1, 0xf6b572, 0xc38f69, 0xf9cd8a]
   const topEdge = (contour: Point[], height: number, annex: boolean) => {
-    const low = 11.7
+    const points: Point[][] = []
     wallRuns(contour, (x, z, a, w, i) => {
-      const length = w
+      const at = (u: number, v: number) => localPoint(x, z, a, u, v)
       function place(
         u: number,
         h: number,
@@ -134,67 +470,61 @@ export function shoppingPodium(scene: T.Group) {
         H: number,
         D: number,
         ink: number,
-        m: T.Material = solid,
+        m: T.Material,
       ) {
-        const [X, Z] = localPoint(x, z, a, u, v)
+        const [X, Z] = at(u, v)
         b.block(X, h, Z, W, H, D, ink, m, a)
       }
-      place(0, (height + low) / 2, -0.241, w + 0.143, height - low, 0.564, shadow, sheeting)
-      place(0, low + 0.139, 0.085, w + 0.22, 0.568, 0.413, anthracite, steel)
-      place(0, low - 0.188, 0.29, w + 0.086, 0.084, 0.12, white, glow)
-      place(0, height - 0.488, 0.03, length + 0.29, 1.14, 0.65, silver, porcelain)
-      place(0, height - 0.059, 0.427, w + 0.165, 0.166, 0.122, white, glow)
-      const spacing = annex ? 1.816 : 1.632
-      const columns = Math.max(1, Math.round(w / spacing)),
-        d = w / columns
-      for (let j = 0; j < columns; j++) {
-        const u = (j + 0.5 - columns / 2) * d
-        place(
-          u,
-          (height + 12) * 0.5,
-          0.116,
-          d * 0.612,
-          height - 12,
-          0.32,
-          annex ? 0xc0c2c2 : 0xcfd0cb,
-          porcelain,
-        )
-        place(u - 0.318 * d, (height + 12) * 0.5, 0.247, 0.064, height - 12, 0.314, silver, porcelain)
-        place(u + 0.318 * d, (height + 12) * 0.5, 0.247, 0.046, height - 12, 0.321, 0x86898a, steel)
-        if (annex || length > 8) {
-          const w = 0.339 * d
-          for (const y of [height - 4.49, height - 9.08]) {
-            place(u + d * 0.494, y, 0.148, w, 2.98, 0.113, 0x28353e)
-            if ((i * 11 + j * 19 + y) % 5 < 1.9)
-              place(u + d * 0.494, y + 1.22, 0.218, w * 0.865, 0.38, 0.035, 0xffe4b7, glow)
+      place(0, (height + 11.7) / 2, -0.286, w + 0.134, height - 11.7, 0.51, shadow, sheeting)
+      place(0, 11.839, 0.085, w + 0.22, 0.568, 0.413, anthracite, steel)
+      place(0, 11.512, 0.29, w + 0.086, 0.084, 0.12, white, glow)
+      place(0, 12.19, 0.178, w + 0.134, 0.273, 0.598, silver, porcelain)
+      place(0, height - 0.38, 0.066, w + 0.094, 0.69, 0.241, anthracite, steel)
+      place(0, height - 0.188, 0.315, w + 0.156, 0.376, 0.407, silver, porcelain)
+      const tint = annex ? 0xffc384 : 0xe2edff
+      place(0, height - 0.142, 0.527, w + 0.18, 0.211, 0.044, tint, glow)
+      if (!annex) {
+        place(0, shoulder, 0.145, w + 0.147, 0.163, 0.691, silver, porcelain)
+        place(0, shoulder + 0.089, 0.357, w + 0.14, 0.054, 0.1, tint, glow)
+      }
+      const count = Math.max(1, Math.round(w / 2.68)),
+        d = w / count
+      points[i] = []
+      for (let j = 0; j < count; j++) {
+        const left = (j - count / 2) * d,
+          u = left + d / 2
+        const [X, Z] = at(u, 0)
+        points[i].push(at(left, 0))
+        const shade = slabs[Math.floor(rng() * slabs.length)]
+        b.block(X, toe, Z, d, 1, 1, shade, face, a, 0, 0, bay)
+        place(left, (toe + shoulder) / 2, 0.25, 0.128, shoulder - toe, 0.444, silver, porcelain)
+        const [wx, wz] = at(u, 0.017)
+        const color = glass[Math.floor(rng() * glass.length)]
+        b.wall(wx, (sill + head) / 2, wz, d * 0.383, head - sill + 0.051, a, pane, color)
+        if (!annex) {
+          const h = height - shoulder - 0.58
+          place(u, shoulder + h / 2, -0.014, d, h, 0.263, shade, cap)
+          place(left, height - 2.04, 0.153, 0.108, 3.97, 0.363, silver, steel)
+          if (i === 8 && Math.abs(u) < 20)
+            place(u, 42.53, 0.141, d * 0.119, 1.425, 0.062, anthracite, steel)
+          const [cx, cz] = at(u, 0.221)
+          b.wall(cx, shoulder + 3.7, cz, d * 1.4, 7.2, a, wash, 0xaec6dd)
+        }
+        if (j % 3 === 1 || (count === 1 && i % 3 === 1)) {
+          for (const side of [-1, 1]) {
+            const q = left + side * 0.59
+            const [x1, z1] = at(q, 0.264)
+            b.wall(x1, 16.94, z1, 0.99, 9.07, a, wash, tint)
+            place(q, 12.38, 0.406, 0.381, 0.209, 0.355, shadow, steel)
+            place(q, 12.49, 0.511, 0.283, 0.056, 0.179, tint, glow)
           }
         }
-        if (j % 4 === 1 && w > 13) {
-          const [u1, v1] = localPoint(x, z, a, u, 0.461)
-          b.wall(u1, 17.23, v1, d * 0.893, 10.02, a, wash)
-          place(u, 12.33, 0.456, 0.628, 0.136, 0.33, 0xffda9e, glow)
-        }
-      }
-      for (let h = 14.8; h < height - 1.37; h += 4.6) place(0, h, 0.099, w, 0.099, 0.41, 0x747579, steel)
-      if (annex && w > 45) {
-        const [u, v] = localPoint(x, z, a, 2, 0.56)
-        b.wall(u, 37.87, v, 15.98, 2.413, a, storeName('LINKS  UMEDA', '#fffbe5'))
-      }
-      if (!annex && i === 8) {
-        const [X, Z] = localPoint(x, z, a, 0.6, 0.663)
-        b.wall(X, 32.27, Z, 31.38, 5.394, a, title)
       }
     })
     roof(b, contour, height, 0x696b6e)
+    return points
   }
-  topEdge(southOutline, 53.01, false)
-  topEdge(newFront, 39.62, true)
-  // Eastern tower face wraps round the north-east corner above the arcade.
-  around(scene, newFront.slice(3, 9), 13.16, 18.32, ads)
-  around(scene, newFront.slice(10, 15), 13.16, 18.32, ads)
-  around(scene, southOutline.slice(12, 16), 13.49, 19.36, ads)
-  around(scene, southOutline.slice(12, 18), 40.6, 4.51, en)
-  around(scene, southOutline.slice(0, 7), 40.6, 4.19, en)
+  signs(b, topEdge(southOutline, 53.01, false), topEdge(newFront, shoulder, true))
   b.finish()
 }
 

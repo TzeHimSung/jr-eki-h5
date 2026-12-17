@@ -146,22 +146,6 @@ export const stationLeases = {
       ['STARBUCKS COFFEE', 'coffee'],
     ],
   },
-  eastCourt: {
-    y: 0,
-    face: 3,
-    stores: [
-      ['いかり', 'grocery'],
-      ['旅弁当', 'bento'],
-    ],
-  },
-  midosuji: {
-    y: 0,
-    face: 3,
-    stores: [
-      ['麺屋大阪みどう', 'bento'],
-      ['551蓬莱', 'bento', '#bc1a2d'],
-    ],
-  },
   southTimepieces: {
     y: 0,
     face: 2,

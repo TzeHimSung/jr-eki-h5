@@ -1,5 +1,6 @@
 import * as T from 'three'
 import type { Pos } from '../../core/world.ts'
+import { onDiamorStair } from './diamorLayout.ts'
 import { sky } from './landmarkLayout.ts'
 import { hep } from './hep.ts'
 import { skyBuilding } from './skyBuilding.ts'
@@ -20,14 +21,15 @@ export function landmarks(scene: T.Scene) {
   const wheel = hep(section)
   const water = skyBuilding(section(sky, 1080), section(sky, 435), section(sky, 185))
   return (time: number, p: Pos) => {
+    const above = p.y >= -1 || onDiamorStair(p)
     for (const {
       group,
       range,
       site: { x, z },
     } of sections) {
-      group.visible = p.y >= -1 && Math.hypot(x - p.x, z - p.z) < range
+      group.visible = above && Math.hypot(x - p.x, z - p.z) < range
     }
-    if (p.y < -1) return
+    if (!above) return
     wheel(time)
     water(time)
   }

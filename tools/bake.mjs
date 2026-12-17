@@ -17,13 +17,17 @@ import {
 import { landing } from '../src/core/lift.ts'
 import { cityBuildings, podiumHeight } from '../src/stations/osaka/cityGeometry.ts'
 import { postBases, postObstacles, streetPosts } from '../src/stations/osaka/streetPosts.ts'
-import { arterial, roadWidth, trafficModel } from '../src/stations/osaka/traffic.ts'
+import { markedRoad, roadWidth, trafficModel } from '../src/stations/osaka/traffic.ts'
 import { atriumVoid } from '../src/stations/osaka/grandLayout.ts'
 import { aobaVoid, lowerVoid } from '../src/stations/osaka/greenPlaceLayout.ts'
 import { artVoid } from '../src/stations/osaka/inogateLayout.ts'
+import { jointWells, midoLanding } from '../src/stations/osaka/midoLandingLayout.ts'
 import { linksVoid } from '../src/stations/osaka/linksLayout.ts'
 import { exposedEdges, floorLookup } from '../src/stations/osaka/exposedEdges.ts'
 import { landingEdges, platformEdges } from '../src/stations/osaka/flightEdges.ts'
+import { entCut, entWallID, herbisRoad } from '../src/stations/osaka/herbisLayout.ts'
+import { u3Apron } from '../src/stations/osaka/marubiruLayout.ts'
+import { crownRadius, diamorCircle, plazaCover } from '../src/stations/osaka/undergroundLayout.ts'
 import { westDoorFrames } from '../src/stations/osaka/westLayout.ts'
 import { platforms } from '../src/stations/osaka/rail.ts'
 import {
@@ -35,6 +39,7 @@ import {
   orientedRect,
   underpassHeight,
   beltLanding,
+  beltDirections,
 } from '../src/core/world.ts'
 
 const { surfaces: osm } = JSON.parse(readFileSync('public/walkways.json', 'utf8'))
@@ -58,6 +63,12 @@ for (const b of cityBuildings(city.buildings, lod1)) {
   const top = Math.max(...b.faces.flat().map((p) => p[1]))
   if (top < 0.3 || b.footprint.length < 3) continue
   envelopes.push([base, top, b.footprint, b.id])
+  if (b.id.startsWith(entWallID)) {
+    const lower = pc.difference([b.footprint], [entCut])
+    if (lower.length !== 1 || lower[0].length !== 1)
+      throw Error('Check the HERBIS recess against the source outline')
+    envelopes.push([0, base, lower[0][0].slice(0, -1), 'herbis-street'])
+  }
 }
 fixtures.push(...westDoorFrames(envelopes.map(([, , ring, id]) => ({ ring, id }))))
 writeFileSync('src/stations/osaka/envelopes.json', JSON.stringify(envelopes))
@@ -102,7 +113,21 @@ function ribbon(points, width, pad) {
   }
   return pieces
 }
-const roads = union(street.filter(arterial).flatMap((a) => ribbon(a.points, roadWidth(a), 0.28)))
+// Seal the spaces between the 1F panels, except for the two M2 rooms
+// and their shafts. Do not seal the vertical path beside a second belt.
+const paidEast = areas.find((a) => a.paid && a.y === 0 && a.x0 === 53)
+const eastApertures = ramps.filter((r) => r.platform && r.from.x > 53 && r.from.y < 6)
+const hatch = pc.difference(
+  box({ ...paidEast, x1: 120 }),
+  ...midoLanding.areas.map(box),
+  ...eastApertures.map((r) => opening(r)),
+  ...jointWells.map(box),
+)
+writeFileSync('src/stations/osaka/midoCeiling.json', JSON.stringify(hatch))
+const roads = union([
+  [u3Apron],
+  ...street.filter(markedRoad).flatMap((a) => ribbon(a.points, roadWidth(a), 0.28)),
+])
 const walks = union(crosswalks.flatMap((a) => ribbon(a.points, Math.max(a.width, 4.2), 2.65)))
 const trafficSpace = pc.difference(roads, walks)
 // Stroke the wall on both sides so a Recast contour simplified across a
@@ -139,6 +164,7 @@ function strip(input, y, style) {
 for (const y of levels) {
   const covered = []
   const cuts = ramps.filter((r) => r.to.y === y).map((r) => opening(r))
+  for (const well of jointWells) if (well.y === y) cuts.push(box(well))
   if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid])
   if (y === 12) cuts.push([aobaVoid])
   if (y === 0)
@@ -147,6 +173,7 @@ for (const y of levels) {
       trafficSpace,
       [landscape.find((a) => a.id === 'w1316347305').points],
       [linksVoid],
+      [herbisRoad],
     )
   if (y === 0 || y === 6) {
     const buildings = envelopes
@@ -198,7 +225,11 @@ const stairWells = ramps
 const cellar = [landscape.find((a) => a.id === 'w501012850').points]
 writeFileSync(
   'src/stations/osaka/soffits.json',
-  JSON.stringify(pc.difference(union(ceiling), ...stairWells, cellar, [linksVoid])),
+  JSON.stringify(
+    pc.difference(union([...ceiling, [plazaCover]]), [diamorCircle(crownRadius)], ...stairWells, cellar, [
+      linksVoid,
+    ]),
+  ),
 )
 
 // The secondary road survey and the subgrade plane sit just beneath 1F.
@@ -355,6 +386,12 @@ function bake(publicOnly) {
   }
   const offMeshConnections = []
   for (const lift of lifts) {
+    const inside = lift.levels.map((y) => {
+      const p = landing(lift, y)
+      return areas.some((a) => a.paid && a.y === y && contains(a, p.x, p.z))
+    })
+    if (inside.some((paid) => paid !== inside[0])) throw Error('Lift crosses fare boundary: ' + lift.name.en)
+    if (publicOnly && inside[0]) continue
     for (const [i, from] of lift.levels.entries())
       for (const to of lift.levels.slice(i + 1)) {
         offMeshConnections.push({
@@ -362,20 +399,21 @@ function bake(publicOnly) {
           endPosition: landing(lift, to),
           radius: 0.48,
           bidirectional: true,
+          area: inside[0] ? 4 : 0,
         })
       }
   }
   for (const r of ramps) {
     if (publicOnly && areas.some((a) => a.paid && a.y === r.from.y && contains(a, r.from.x, r.from.z, 0.01)))
       continue
-    if (r.paired) {
-      for (const d of [-1, 1])
+    if (r.paired || r.direction) {
+      for (const d of beltDirections(r))
         offMeshConnections.push({
           startPosition: beltLanding(r, d, false),
           endPosition: beltLanding(r, d, true),
           radius: 0.47,
           bidirectional: false,
-          area: 2,
+          area: 3,
         })
       continue
     }
@@ -410,6 +448,7 @@ function bake(publicOnly) {
   for (const r of ramps) {
     if (
       r.paired ||
+      r.direction ||
       (publicOnly && areas.some((a) => a.paid && a.y === r.from.y && contains(a, r.from.x, r.from.z, 0.01)))
     )
       continue

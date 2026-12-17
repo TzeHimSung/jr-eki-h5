@@ -90,10 +90,10 @@ test('Sakurabashi M2 clears shop roofs and the Eki Marche gate partition to the 
   }
 })
 
-test('Both escalator layouts have clear belts, solid dividers and matching landing posts', async () => {
+test('Mixed, paired and individual escalators have clear belts, solid dividers and matching landing posts', async () => {
   const { rampPoint } = await import('../src/core/world.ts')
   for (const r of w.ramps.filter((r) => r.moving)) {
-    for (const offset of r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1]) {
+    for (const offset of r.direction ? [-1, 1] : r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1]) {
       const a = rampPoint(r, r.length / 2, r.w * offset)
       assert.equal(w.walkY(a.x, a.y, a.z), undefined, JSON.stringify(a))
       for (const t of [-0.33, r.length + 0.31]) {
@@ -101,7 +101,7 @@ test('Both escalator layouts have clear belts, solid dividers and matching landi
         assert.equal(w.walkY(tip.x, t < 0 ? r.from.y : r.to.y, tip.z), undefined, JSON.stringify(tip))
       }
     }
-    for (const offset of r.paired ? [-0.5, 0.5] : [0, -0.75, 0.75]) {
+    for (const offset of r.direction ? [-0.4, 0, 0.4] : r.paired ? [-0.5, 0.5] : [0, -0.75, 0.75]) {
       const a = rampPoint(r, r.length / 2, r.w * offset)
       assert.ok(Math.abs(w.walkY(a.x, a.y, a.z) - a.y) < 0.001, JSON.stringify(a))
     }

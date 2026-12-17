@@ -345,7 +345,7 @@ export function downlight(b: Shop, x: number, y: number, z: number, diameter = 0
 
 export function terminal(b: Shop, x: number, y: number, z: number, face: Print) {
   b.soft(x, y + 0.023, z, 0.29, 0.035, 0.23, 0x2d2928, steel)
-  b.block(x, y + 0.116, z, 0.063, 0.19, 0.062, 0x464446, steel)
+  b.block(x, y + 0.116, z - 0.028, 0.063, 0.19, 0.062, 0x464446, steel)
   b.soft(x, y + 0.247, z, 0.365, 0.234, 0.052, 0x231f22, steel)
   b.stamp(face, x, y + 0.247, z + 0.028, 0.331, 0.198)
   b.block(x + 0.325, y + 0.061, z, 0.158, 0.122, 0.21, 0xc6c2b9, glaze)

@@ -1,12 +1,38 @@
 import { floorplan } from './floorplan.ts'
-import type { Point } from '../../core/world.ts'
+import { footprint, type Point } from '../../core/world.ts'
 
 export const underground = floorplan()
 const g = underground.at()
 export const izumi = { x: 449, z: 319, yaw: -0.499 }
 export const whity = { x: 247.3, z: 209, yaw: -0.499 }
 export const nomoka = { x: 449, z: 319, yaw: 1.132 }
-export const diamor = { x: -4, z: 250, yaw: 0 }
+// Junction of w1010195558, w1010195569, w1010195570 and w1010195572.
+export const diamor = { x: -4, z: 249.8, yaw: 0 }
+export function diamorCircle(radius: number, segments = 96): Point[] {
+  return Array.from({ length: segments }, (_, i) => {
+    const a = (i * Math.PI * 2) / segments
+    return [diamor.x + radius * Math.sin(a), diamor.z + radius * Math.cos(a)]
+  })
+}
+export const crownRadius = 7.82
+export const plazaCover: Point[] = [
+  [-43.19, 252.514],
+  [-32, 252.514],
+  [-32, 239],
+  [-26.21, 239],
+  [-26.21, 236.707],
+  [-16.946, 236.707],
+  [-16.946, 188],
+  [10, 188],
+  [10, 239],
+  [31, 239],
+  [31, 285],
+  [-32, 285],
+  [-32, 258.312],
+  [-42.974, 258.312],
+  [-42.974, 256],
+  [-43.19, 256],
+]
 export { stations } from './transferLayout.ts'
 
 // Concourses surveyed in w1010195556 / 5568 / 5576 / 5578. The long
@@ -416,18 +442,18 @@ g.passage(
   7,
 )
 
-// The central Diamor ornament, lamp and the glazed Galleria are distinct.
-g.block(-6, -4, 250, 1.22, 1.22)
-g.block(-6, -14.6, 218, 0.92, 42)
-export const diamorColumns: Point[] = []
-for (let i = 0; i < 8; i++) {
-  const angle = ((i + 0.5) * Math.PI) / 4,
-    x = -4 + Math.sin(angle) * 10,
-    z = 250 + Math.cos(angle) * 10
-  g.block(-6, x, z, 1.18, 1.18)
-  diamorColumns.push([x, z])
-}
-for (const u of [-13.1, 5.1]) for (let j = 0; j < 5; j++) g.block(-6, u, 195 + 9.6 * j, 1.34, 1.34)
+// The ring of seats stops feet, not the view over the back of the seat.
+underground.fixtures.push({ ...footprint(-6, diamorCircle(1.218, 32)), height: 0.49 })
+g.block(-6, diamor.x, diamor.z, 0.789, 0.789, 0, 3.96)
+// The six black discs in the operator plan surround the lamp. The
+// drawing is north-up; the station axes are rotated by the OSM transform.
+export const piazzaYaw = Math.PI / 6 - Math.atan2(0.523, 0.853)
+export const diamorColumns: Point[] = Array.from({ length: 6 }, (_, i) => {
+  const a = piazzaYaw + (i * Math.PI) / 3
+  return [diamor.x + 8.85 * Math.sin(a), diamor.z + 8.85 * Math.cos(a)]
+})
+for (const [x, z] of diamorColumns) g.block(-6, x, z, 1.268, 1.268, 0, 4.13)
+
 g.passage(
   -6,
   [

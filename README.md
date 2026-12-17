@@ -2,9 +2,9 @@
 
 在浏览器里以第三人称步行探索 **JR 大阪站与梅田商圈**。大阪时间 18:18，你站在 2F 中庭广场，面向光之钟。绕过中央挑空可以上到时空广场，进闸可以看列车停靠，转身沿连桥则能走到 Grand Front 大阪。
 
-当前开放大阪站，新宿站和东京站仍在开发。大阪站地图有 **149 个目的地、15 个导航层、8 处 JR 检票口、169 段楼梯及扶梯通道**，另有南楼餐厅直达电梯。
+当前开放大阪站，新宿站和东京站仍在开发。大阪站地图有 **198 个目的地、15 个导航层、8 处 JR 检票口、197 段楼梯及扶梯通道**。可乘坐御堂筋口内六部站台电梯、南楼餐厅直达电梯和 HERBIS 的 6-71 公共电梯。
 
-[快速开始](#快速开始) · [操作](#操作) · [推荐路线](#推荐路线) · [进度与待办](docs/umeda-progress.md) · [实景资料](docs/osaka-reference.md) · [开发与验证](#开发与验证)
+[快速开始](#快速开始) · [操作](#操作) · [推荐路线](#推荐路线) · [DIAMOR 地下街](#从阪神站逛到圆形广场) · [进度与待办](docs/umeda-progress.md) · [实景资料](docs/osaka-reference.md) · [开发与验证](#开发与验证)
 
 [![JR 大阪站中央口：站钟、分线发车屏、检票通道与拼花地面](docs/umeda-progress/ticket.jpg)](docs/umeda-progress/ticket.jpg)
 
@@ -33,7 +33,7 @@ npm run dev
 | 左或右 `Shift` | 单按切换步行与奔跑，再按一次切回。每次进站默认步行 |
 | 鼠标 | 单击锁定鼠标，或按住左键拖动视角。滚轮调整跟随距离 |
 | `Tab` / `M` | 打开或关闭地图。也可点击小地图进入，滚轮缩放、拖动平移、右侧切换楼层 |
-| `E` | 查看地点说明；在南楼东北直达电梯门前选择楼层 |
+| `E` | 查看地点说明；靠近可乘坐的电梯后选择楼层 |
 | `H` | 隐藏或恢复漫游界面，方便截图 |
 | `Esc` | 关闭当前面板或打开暂停设置。部分浏览器会先解除鼠标锁定 |
 
@@ -49,6 +49,18 @@ npm run dev
 
 按顺序将每一站设为导航目的地。下图均为浏览器实机截图，点击可查看大图。
 
+### 从阪神站逛到圆形广场
+
+阪神大阪梅田站 → NEW ERA 大阪梅田南店 → DIAMOR 大阪 → GODIVA 咖啡店 → CocoLe 西洋餐具 → DIAMOR 西侧服务区。
+
+这段路全在 B1，不用过闸。沿 [D-24、D-23 之间的通道](docs/umeda-progress/diamor-north.jpg)向南，经过 [NEW ERA 的两处入口](docs/umeda-progress/new-era.jpg)，就到了有六根圆柱、八朵地面拼花的圆形广场。绕过铜像旁的环形木椅，向西可以看见咖啡店的[开放厨房](docs/umeda-progress/godiva-window.jpg)和隔壁的餐具店。两家店都能进去。
+
+从餐具店出来，沿寄存柜走到公共前厅，附近的 D-31 通往伊丹机场巴士站。想继续逛地下街，可改搜「DIAMOR and. 快闪店」，从小皮夹橱窗旁转入休闲街。
+
+| 圆形广场的铜像与拼花 | CocoLe 的瓷器和餐桌 |
+| --- | --- |
+| [![圆形广场的铜像、环形木椅与石材拼花](docs/umeda-progress/diamor-mosaic.jpg)](docs/umeda-progress/diamor-mosaic.jpg) | [![CocoLe 沿斜墙的五格拱柜与四人餐桌](docs/umeda-progress/cocole-table.jpg)](docs/umeda-progress/cocole-table.jpg) |
+
 ### 从樱桥口到中央口
 
 樱桥口（1F） → 樱桥口与中央口夹层（M2） → JR 大阪站中央口（1F）。
@@ -59,11 +71,33 @@ npm run dev
 | --- | --- |
 | [![M2 的面包柜、便利店和中央出口导视](docs/umeda-progress/m2-central.jpg)](docs/umeda-progress/m2-central.jpg) | [![M2 两侧的贝果、饭团和面店](docs/umeda-progress/m2-sakurabashi.jpg)](docs/umeda-progress/m2-sakurabashi.jpg) |
 
+### 从御堂筋口到环状线
+
+先到 1F 御堂筋口，闸外是有上下两层的 [DELI CAFE](docs/umeda-progress/deli-bakery.jpg)。进站后可看[便当柜台](docs/umeda-progress/mido-bento.jpg)和通往 3 至 10 番站台的[两排扶梯](docs/umeda-progress/mido-triple.jpg)。环状线和 11 番站台各自经过独立的中二层。
+
+试走双电梯路线：进闸后先导航到「3・4 番站台电梯」（1F），抵达后改选「1・2 番站台·电梯口」（2F）。按 `E` 选 `M2`，出轿厢后向右，顺着通道经过 QB HOUSE 和寄存柜。到第二部电梯前再按 `E` 选 `2F`。这段不能坐一部电梯直达。
+
+| 中二层的 QB HOUSE | 换乘至环状线 |
+| --- | --- |
+| [![面向 1、2 番站台东侧楼梯的店面](docs/umeda-progress/qb-house.jpg)](docs/umeda-progress/qb-house.jpg) | [![中二层的环状线站台电梯](docs/umeda-progress/jr-loop-lift.jpg)](docs/umeda-progress/jr-loop-lift.jpg) |
+
+### 从 JR 西口去 HERBIS 巴士总站
+
+从西口出闸，经 KITTE 方向的地下通道前往「HERBIS 花园大道电梯」。到 [6-71 口](docs/umeda-progress/herbis-71.jpg) 后，按 `E` 选 `B1`，从另一侧出轿，沿站台经过 3、2 号站，就能看到[候车厅](docs/umeda-progress/herbis-room.jpg)和 [1 号机场巴士站](docs/umeda-progress/herbis-coach.jpg)。
+
+这里的楼层牌按 HERBIS 的标法：花园大道是 B2，街面是 B1，办公入口外的露台是 1F。大地图按连续标高显示，分别在 B1、1F、2F 图层。
+
+### 绕大阪丸大楼走一圈
+
+从 B1「DIAMOR 大阪」出发，绕到咖啡店南侧，沿机场巴士指示找到「DIAMOR D-31 出口」。上到街面后沿工地外的人行道走到 [U3 伊丹机场巴士站](docs/umeda-progress/marubiru-board.jpg)。原来的圆塔已经拆除，围挡内是施工现场。
+
+沿原路回到 D-31，经过[石雕与自行车架](docs/umeda-progress/marubiru-stone.jpg)，在街角右转。从 [D-33 的拱棚](docs/umeda-progress/diamor-33.jpg)下楼，沿[休闲街](docs/umeda-progress/diamor-casual.jpg)的橱窗走到 D-39、D-41 共用的入口。两座楼梯都能回到街面。
+
 ### 从高架站台换乘到地下
 
 2F 中庭广场 → 3F 连络桥口 → 1 番站台 → 西口站内联络通道 → 21 番站台 → 梅北地下口 → 梅北广场。
 
-高架 2F 有 1 至 11 番，地下 B2 有 21 至 24 番。可以在站台查看发车屏，等一班列车进站。换乘时注意西口候车区的四种桥梁纹样灯柱，以及梅北地下口上方的分片圆形灯盘。
+高架 2F 有 1 至 11 番，地下 B2 有 21 至 24 番。3 至 10 番的发车牌用箭头标明列车停在哪一侧。到 22、23 番等大阪东线时，留意发车牌上的站台号：两边都会显示对侧的班次。可在[连络桥口咖啡店窗前](docs/umeda-progress/window-trains.jpg)看 8、9 番列车交会。换乘时注意西口候车区的四种桥梁纹样灯柱，以及梅北地下口上方的分片圆形灯盘。
 
 | 西口检票内候车区 | 梅北地下口 |
 | --- | --- |
@@ -83,7 +117,7 @@ LUCUA 东馆 1F → LUCUA（2F） → 钟琴广场 → 星巴克 茶饮与咖啡
 
 - **楼上**：从 5F 时空广场绕过挑空，经 7F 连廊、10F 和之庭上到 11F 风之广场与影院大厅。南楼东北直达电梯停靠 1F、14F、16F，换乘扶梯可到 15F 太阳广场。
 - **北侧**：从北广场到 Grand Front 南馆的 Apple 梅田，经连桥到北馆的无印良品和知识广场。继续前往 Grand Green 大阪、梅北公园和梅田蓝天大厦的地面庭院。
-- **东侧**：从钟琴广场向北到友都八喜和 LINKS UMEDA，向东到阪急大阪梅田站、BIGMAN 与纪伊国屋书店，再去 HEP FIVE、HEP NAVIO 或茶屋町。
+- **东侧**：从钟琴广场向北过[友都八喜 A 连桥](docs/umeda-progress/links-a.jpg)。屏幕正对桥头，向左去西入口，向右去东入口。可到 [LINKS 北侧连廊](docs/umeda-progress/links-c.jpg)，或经[梅田站 5 号口](docs/umeda-progress/metro-five.jpg)进地下街。向东的连桥通往阪急大阪梅田站、BIGMAN 与纪伊国屋书店，再去 HEP FIVE、HEP NAVIO 或茶屋町。
 - **南侧和西侧**：经南门连廊、大丸梅田店下到 B1，逛阪神百货和 DIAMOR。西口通往 KITTE 大阪，也可沿地下的 Garden Avenue 到 HERBIS，或从梅北地下口检票区外去 Time Out Market。
 
 ## 实景与模拟
@@ -94,7 +128,7 @@ LUCUA 东馆 1F → LUCUA（2F） → 钟琴广场 → 星巴克 茶饮与咖啡
 
 ## 开发与验证
 
-[2026-12-17 版本](docs/umeda-progress.md#本轮验证)通过 489 项测试及 Chrome、Edge 浏览器回归。以 149 个目的地加开场点为起终点，22,350 条有向路线均通过检查；36,691 个镜头采样中没有发现建筑遮挡或漏跑。采样结果不代表所有动态场景。旧版对照见[渲染与画质评审](docs/rendering-review.md)。
+[2026-12-17 验收记录](docs/umeda-progress.md#本轮验证)：863 项测试和 Chrome、Edge 的 4K 回归均通过。以 198 个目的地和开场点为起终点，39,402 条有向路线全部可达；42,400 个镜头采样未发现静态遮挡。采样不覆盖所有动态场景。旧版对照见[渲染与画质评审](docs/rendering-review.md)。
 
 | 命令 | 检查内容 |
 | --- | --- |
@@ -104,7 +138,7 @@ LUCUA 东馆 1F → LUCUA（2F） → 钟琴广场 → 星巴克 茶饮与咖啡
 | `npm run sightlines` | 从固定地点和双向梯段检查镜头到人物肩部的视线；加 `-- --json` 输出命中位置和物体信息 |
 | `npm run build` | TypeScript 类型检查和 Vite 生产构建 |
 | `npm run check` | 用本机 Chrome 和 Edge 检查生产构建，包括 4K 渲染、走跑切换、导航、资源释放和加载失败恢复。截图在 `.cache/screens/` |
-| `npm run survey -- paid-crossing paid-east carillon` | 用 Chrome 拍摄指定机位，输出截图和测量数据到 `.cache/survey/` |
+| `npm run survey -- diamor-lamp godiva-cafe cocole-table diamor-and` | 用 Chrome 拍摄指定机位，输出截图和测量数据到 `.cache/survey/` |
 
 修改布局或步行数据后，先运行 `npm run bake`，将楼板数据和 `public/public.nav`、`public/station.nav` 两份导航网格一起更新。运行 `check` 和 `survey` 前先构建；只测 Chrome 时可在 PowerShell 中用 `$env:BROWSERS = 'chrome'` 设置 `check` 的浏览器。
 

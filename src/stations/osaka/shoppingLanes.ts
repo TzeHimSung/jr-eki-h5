@@ -1,6 +1,8 @@
 import type { Lease } from './retail-print.ts'
 import { ekimae } from './westLayout.ts'
 import { whity, nomoka, eastShops } from './undergroundLayout.ts'
+import { casualLeases, casualStreet, casualEdge, casualAxis } from './diamorLayout.ts'
+import { northArcade, northLeases } from './diamorNorthLayout.ts'
 import { floorplan, type Site } from './floorplan.ts'
 import { localPoint } from '../../core/world.ts'
 
@@ -103,9 +105,19 @@ row(
 // DIAMOR, November 2026 directory. X runs from the rotunda to the
 // connecting doorways; keep entries across the four street junctions.
 export const market = { x: -4, z: 250, yaw: -0.0125 }
-export const casual = { x: -4, z: 250, yaw: -2.139 }
 export const fashionable = { x: -64, z: 344, yaw: -0.551 }
 export const variety = { x: 27, z: 311, yaw: -1.629 }
+for (const shop of northLeases) {
+  const key = shop.edge > 0 ? 'dress' : 'bags'
+  row(
+    northArcade,
+    shop.from,
+    shop.to - shop.from,
+    shop.edge,
+    [[shop.name, key, shop.edge > 0 ? '#827562' : '#252426', '#fffefc']],
+    false,
+  )
+}
 row(market, 20, 69, -5.45, [
   ['PIERRE HERMÉ PARIS', 'patisserie'],
   ['TULLY’S COFFEE', 'coffee'],
@@ -129,13 +141,20 @@ row(market, 86, 46, 5.45, [
   ['DOUTOR', 'coffee'],
   ['青山フラワーマーケット', 'plants'],
 ])
-row(casual, 19, 52, 5.3, [
-  ['URBAN RESEARCH ROSSO', 'dress'],
-  ['Stola.', 'dress'],
-  ['YECCA VECCA', 'knit'],
-  ['JILL by JILL STUART', 'dress'],
-  ['Te chichi', 'dress'],
-])
+const casualShops: Lease[][] = [
+  [['12Twelve Agenda', 'dress']],
+  [
+    ['URBAN RESEARCH ROSSO', 'dress'],
+    ['Stola.', 'dress'],
+    ['YECCA VECCA', 'knit'],
+    ['Jil Purple', 'dress'],
+  ],
+  [['Te chichi', 'dress']],
+]
+for (const [i, [a, to]] of casualLeases.entries()) {
+  const from = i === 0 ? 3.152 : a
+  row(casualStreet, from, to - from, casualAxis - casualEdge, casualShops[i], false)
+}
 row(variety, 12, 19.5, 5.23, [
   ['RANDA', 'shoes'],
   ['Lia', 'dress'],

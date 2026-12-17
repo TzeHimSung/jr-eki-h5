@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { onDiamorStair } from './diamorLayout.ts'
 import { Batch, canvas, glass, glow, random, solid, steel } from '../../core/art.ts'
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import { wallRuns } from './floorplan.ts'
@@ -499,7 +500,8 @@ export function residences(scene: T.Scene) {
   northTower(north, windows)
   southTower(south, windows)
   return (p: Pos) => {
-    north.visible = p.y > -2.45 && Math.hypot(p.x - 12.3, p.z + 558) < 960
-    south.visible = p.y > -2.45 && Math.hypot(p.x - southSite.x, p.z - southSite.z) < 920
+    const above = p.y > -2.45 || onDiamorStair(p)
+    north.visible = above && Math.hypot(p.x - 12.3, p.z + 558) < 960
+    south.visible = above && Math.hypot(p.x - southSite.x, p.z - southSite.z) < 920
   }
 }

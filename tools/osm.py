@@ -126,7 +126,13 @@ def extract():
         elif food in ("bench","waste_basket","vending_machine","bicycle_parking","parking_entrance","toilets","drinking_water"):kind=food
         elif tags.get("barrier")=="bollard":kind="bollard"
         if kind and geom.intersects(disk):
+            # Some platforms still carry highway=bus_stop in this extract
+            # after the final UMEGLE service on 31 December 2025.
+            if road=="bus_stop" and (tags.get("disused")=="yes" or
+                  tags.get("network") in ("梅田エリア巡回バス","うめぐるバス")):
+                continue
             p=point(kind)
+            if road=="bus_stop" and tags.get("local_ref"):p["ref"]=tags["local_ref"]
             if road=="steps":p.update(points=pts,conveying=tags.get("conveying","no"),incline=tags.get("incline",""))
             result["walkways"].append(p)
         if o.is_node() or geom.length<.5:continue
@@ -150,7 +156,7 @@ def output(name,data):
     name.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf8")
 
 
-source=cache/"kansai-261213-umeda-v2.json"
+source=cache/"kansai-261213-umeda-v3.json"
 if not source.exists() or "--extract" in sys.argv:
     output(source,extract())
 paths,street=json.loads(source.read_text(encoding="utf8"))

@@ -1,5 +1,8 @@
 import { localPoint, rampPoint, type Point, type Ramp, type WalkMap } from '../../core/world.ts'
 import { upperEdge, barchica } from './barchicaLayout.ts'
+import { express } from './jrStandsLayout.ts'
+import { deli, deliStair, loftEdge } from './eastCourtLayout.ts'
+import { linksPlan, linksC, deckEdges } from './linksLayout.ts'
 import { arcade } from './eastLayout.ts'
 import { basement, marketPlan } from './hankyuMarketLayout.ts'
 import { apple, books, corner, muji, snack, tea } from './interiorLayout.ts'
@@ -32,6 +35,40 @@ function room(outline: Point[], y: number, clear: number, top: number, ramps: Ra
   }
   cameraCeilings.push({ y: y + clear, top, rings })
 }
+function cafeRoom(site: typeof express | typeof deli, edge = 0) {
+  const { x, z, yaw, width, depth } = site
+  const point = (u: number, v: number) => localPoint(x, z, yaw, u, v)
+  return [
+    point(-width / 2, -edge),
+    point(width / 2, -edge),
+    point(width / 2, -depth),
+    point(-width / 2, -depth),
+  ]
+}
+const northWindows = linksPlan.at(linksC)
+for (const y of [0, 6])
+  room(
+    [
+      [-3.6, 0.04],
+      [86.4, 0.04],
+      [86.4, 6.18],
+      [-3.6, 6.18],
+    ].map(([u, v]) => northWindows.point(u, v)),
+    y,
+    3.405,
+    y + 6,
+  )
+// The original store has a fabric roof over its perimeter deck, not
+// between its two road bridges and the station. Use its lower chord.
+for (let j = 1; j < deckEdges.length; j++) {
+  if (j > 19 && j < 26) continue
+  const [a, b] = deckEdges[j - 1],
+    [c, d] = deckEdges[j]
+  room([a, b, d, c], 6, 3.035, 10.06)
+}
+room(cafeRoom(deli, loftEdge), 0, 2.67, 3, [deliStair])
+room(cafeRoom(deli), 3, 2.386, 6)
+room(cafeRoom(express), express.y, 3.76, express.y + express.height)
 room(
   basement.map((q) => marketPlan.at(arcade).point(...q)),
   -12,

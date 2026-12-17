@@ -1,12 +1,40 @@
-import type { Pos, Place, WalkMap } from './world.ts'
+import type { Pos, Place, Ramp, WalkMap } from './world.ts'
 import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import type { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
-import { liftAt, liftStep } from './lift.ts'
+import { liftAt, liftFloor, liftStep } from './lift.ts'
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
+// The footprint is visible on both levels, but a one-way belt can
+// only be boarded at one end. At ordinary zoom use one arrow per bank.
+export function rampArrows(ramps: Ramp[], floor: number, scale: number) {
+  const result: { x: number; z: number; label: string }[] = []
+  if (scale <= 1.55) return result
+  for (const a of ramps) {
+    const up = a.from.y === floor
+    if (!up && a.to.y !== floor) continue
+    if (a.direction && a.direction !== (up ? 1 : -1)) continue
+    const x = (a.from.x + a.to.x) * 0.5,
+      z = (a.from.z + a.to.z) * 0.5,
+      label = up ? '↑' : '↓'
+    const near = result.find((m) => Math.abs(m.x - x) * scale < 13 && Math.abs(m.z - z) * scale < 16)
+    if (!near) result.push({ x, z, label })
+    else if (near.label !== label) near.label = '↕'
+  }
+  return result
+}
+
+export function atDestination(world: WalkMap, position: Pos, dest: Place) {
+  const lift = liftAt(world, dest)
+  if (lift) return position.y === dest.y && liftAt(world, position) === lift
+  return (
+    Math.hypot(position.x - dest.x, position.y - dest.y, position.z - dest.z) <
+    (dest.id.startsWith('track') ? 1.7 : 2.7)
+  )
+}
+
 export function maps(
   c: Controller,
   close: () => void,
@@ -156,9 +184,9 @@ export function maps(
       ctx.fillStyle = '#829aaf'
       ctx.fillRect((-a.length * scale) / 2, -a.w * scale, a.length * scale, a.w * 2 * scale)
       ctx.restore()
-      if (!tiny && scale > 1.55) text(a.from.y === floor ? '↑' : '↓', cx, cy, 14)
     }
     if (!tiny) {
+      for (const m of rampArrows(ramps, floor, scale)) text(m.label, X(m.x), Z(m.z), 14)
       for (const [label, px, pz] of world.mapLabels) {
         ctx.font = '700 20px ' + font
         ctx.textAlign = 'center'
@@ -480,7 +508,9 @@ export function maps(
     if (!dest || !route.length) return
     const ride = nextLift()
     if (ride && liftAt(world, c.p) === ride.lift) {
-      el('direction').textContent = t('liftRide', { floor: floorNames[floorIndex(ride.to)] })
+      el('direction').textContent = t('liftRide', {
+        floor: liftFloor(ride.lift.numbers[ride.lift.levels.indexOf(ride.to)]),
+      })
       el('direction').hidden = false
       return
     }
@@ -492,7 +522,7 @@ export function maps(
     const lift = p.y > c.p.y + 0.1 ? t('up') : p.y < c.p.y - 0.1 ? t('down') : ''
     const detail = t('direction', {
       place: dest.name[getLocale()],
-      floor: floorNames[floorIndex(dest.y)],
+      floor: world.floorLabel(dest),
       distance: Math.round(
         route
           .slice(1)
@@ -513,7 +543,7 @@ export function maps(
     if (dest && navigate) {
       if (!route.length || c.p.distanceToSquared(route[0]) > 0.2 ** 2) route = navigate(c.p)
       if (!route.length) el('direction').hidden = true
-      if (c.p.distanceTo(dest) < (dest.id.startsWith('track') ? 1.7 : 2.7)) {
+      if (atDestination(world, c.p, dest)) {
         notify(t('arrived', { place: dest.name[getLocale()] }))
         clear()
       } else updateDirection()

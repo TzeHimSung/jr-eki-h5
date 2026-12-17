@@ -261,8 +261,10 @@ test('The default approach to the Midosuji lower stairs leaves room behind the v
   const root = new T.Group(),
     c = await controller({ root, animate() {} }, cam, osaka)
   t.after(() => c.dispose())
-  for (const r of osaka.ramps.filter((r) => r.from.x === 76 && r.to.y === 3)) {
-    const p = rampPoint(r, r.length + 1.15)
+  const lower = osaka.ramps.filter((r) => r.platform && r.from.x > 53 && r.to.y === 3)
+  assert.ok(lower.length >= 5)
+  for (const r of lower) {
+    const p = rampPoint(r, r.length + 1.15, r.paired ? -r.w * 0.5 : 0)
     c.warp(p.x, r.to.y, p.z, Math.atan2(-r.dx, r.dz))
     for (let i = 0; i < 35; i++) c.frame(1 / 30, i / 30)
     c.keys.add('KeyW')
@@ -326,4 +328,76 @@ test('A large, tilted roof keeps its window and original index without scanning 
   }
   assert.deepEqual(roof.index.array, original)
   assert.ok(reads < 12000, 'Vertex visits per sweep: ' + reads)
+})
+
+test('Looking up the paid mezzanine belts keeps the low signs out of the centre of a portrait view', async (t) => {
+  const { halls } = await import('../src/stations/osaka/halls.ts')
+  const { midoBanks } = await import('../src/stations/osaka/midoLandingLayout.ts')
+  const { beltCenter, rampPoint } = await import('../src/core/world.ts')
+  const scene = new T.Scene(),
+    draw = halls(scene)
+  const clip = await lens(scene)
+  const cam = new T.PerspectiveCamera(56, 390 / 844, 0.065, 1350),
+    root = new T.Group()
+  const c = await controller({ root, animate() {} }, cam, osaka)
+  t.after(() => c.dispose())
+  const target = new T.Vector3(),
+    ray = new T.Raycaster(),
+    hits = []
+  let tested = 0
+  for (const pitch of [-0.048, 0, 0.068, 0.102])
+    for (const bank of midoBanks)
+      for (const r of bank.ramps.filter((r) => r.moving && r.direction !== -1)) {
+        const p = rampPoint(r, -1.38, beltCenter(r, 1))
+        c.warp(p.x, r.from.y, p.z, Math.atan2(r.dx, -r.dz))
+        c.turn(0, (pitch - c.pitch) / 0.0025)
+        for (let k = 0; k < 18; k++) c.frame(1 / 60, k / 60)
+        c.keys.add('KeyW')
+        let previous
+        for (let i = 0; i < 224; i++) {
+          c.frame(1 / 60, i / 60)
+          draw(i / 60, c.p)
+          c.constrainCamera(clip)
+          if (i === 65) c.keys.clear()
+          if (c.p.y >= r.to.y) break
+          const range = cam.position.distanceTo(target.copy(c.p).add(aim))
+          assert.ok(root.visible && range >= 1.05, JSON.stringify([bank.id, pitch, i, range]))
+          if (previous !== undefined)
+            assert.ok(Math.abs(range - previous) < 0.41, JSON.stringify([bank.id, pitch, i, previous, range]))
+          previous = range
+          tested++
+          const dir = cam.getWorldDirection(target)
+          ray.set(cam.position, dir)
+          ray.far = range - 0.185
+          const hit = ray.intersectObject(scene.getObjectByName('Midosuji M2'))[0]
+          if (hit) hits.push([bank.id, pitch, i, hit.point.toArray().map((q) => +q.toFixed(2))])
+        }
+      }
+  assert.ok(tested > 3800, String(tested))
+  assert.equal(hits.length, 0, JSON.stringify(hits.slice(0, 5)))
+})
+
+test('The approach to banks 37 to 43 looks over the seats instead of colliding with an invisible wall', async (t) => {
+  const { escalatorBanks } = await import('../src/stations/osaka/midoBeltsLayout.ts')
+  const { rampPoint, beltCenter } = await import('../src/core/world.ts')
+  const { transport } = await import('../src/stations/osaka/transport.ts')
+  const scene = new T.Scene(),
+    tick = transport(scene),
+    clip = await lens(scene)
+  const root = new T.Group(),
+    camera = new T.PerspectiveCamera(53, 2560 / 1080, 0.065, 1350)
+  const c = await controller({ root, animate() {} }, camera, osaka)
+  t.after(() => c.dispose())
+  for (const b of escalatorBanks.filter((b) => !b.triple)) {
+    const [r] = b.ramps
+    const q = rampPoint(r, r.length + 1.38, beltCenter(r, -1))
+    c.warp(q.x, 6, q.z, Math.atan2(-r.dx, r.dz))
+    for (let i = 0; i < 21; i++) {
+      c.frame(1 / 30, i / 30)
+      tick(i / 30, c.p)
+      c.constrainCamera(clip)
+    }
+    const range = camera.position.distanceTo(c.p.clone().add(aim))
+    assert.ok(root.visible && range > 1.37, JSON.stringify([b.id, range]))
+  }
 })

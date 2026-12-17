@@ -25,7 +25,10 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
     r.levels.map((y) => w.floorNames[w.floorIndex(y)]),
     ['1F', '14F', '16F'],
   )
-  assert.equal(w.lifts.length, 1)
+  assert.deepEqual(
+    w.lifts.filter((b) => b.levels.some((y) => !w.paid(landing(b, y)))),
+    [r, (await import('../src/stations/osaka/herbisLiftLayout.ts')).herbisLift],
+  )
   for (const level of r.levels) {
     const p = landing(r, level)
     assert.equal(w.walkY(p.x, p.y, p.z, 0.4), level)

@@ -14,7 +14,7 @@ import { maps } from './map.ts'
 import { makeGuide } from './route.ts'
 import { soundscape } from './sound.ts'
 import { disposeScene, loadTogether } from './lifecycle.ts'
-import { cabinLayer, liftAt, type LiftRide } from './lift.ts'
+import { cabinLayer, liftAt, liftFloor, type LiftRide } from './lift.ts'
 import markup from './game.html?raw'
 
 interface StationScene {
@@ -32,7 +32,7 @@ interface StationScene {
 export async function startGame(visit: Visit, station: StationScene) {
   const { host, signal, report } = visit
   const { world } = station
-  const { start, zone, floorIndex, floorNames } = world
+  const { start, zone, floorLabel } = world
   host.innerHTML = markup
   icons()
   el('station-jp').textContent = station.japanese
@@ -156,13 +156,13 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (c.ride) {
       el('place').textContent = c.ride.lift.name[getLocale()]
       el('place').title = el('place').textContent ?? ''
-      el('level').textContent = c.ride.floor + 'F'
+      el('level').textContent = liftFloor(c.ride.floor)
       return
     }
     const place = zone(p)
     el('place').textContent = place.name[getLocale()]
     el('place').title = place.jp
-    el('level').textContent = floorNames[floorIndex(p.y, p)]
+    el('level').textContent = floorLabel(p)
   }
   onLocaleChange(() => {
     const lang = getLocale()
@@ -236,7 +236,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     const a = zone(p),
       info = el('info')
     info.querySelector('h2')!.textContent = a.name[getLocale()]
-    info.querySelector('small')!.textContent = a.jp + '   ·   ' + floorNames[floorIndex(a.y)]
+    info.querySelector('small')!.textContent = a.jp + '   ·   ' + floorLabel(a)
     info.querySelector('p')!.textContent = a.info[getLocale()]
     show('info')
   }
@@ -252,7 +252,7 @@ export async function startGame(visit: Visit, station: StationScene) {
       const y = lift.levels[i]
       const button = document.createElement('button')
       const num = document.createElement('b')
-      num.textContent = lift.numbers[i] + 'F'
+      num.textContent = liftFloor(lift.numbers[i])
       button.append(num, lift.stops[i][getLocale()])
       button.disabled = y === p.y
       if (button.disabled) button.setAttribute('aria-current', 'location')

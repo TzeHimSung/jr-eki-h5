@@ -24,6 +24,10 @@ test('1F, the bridge and Umekita keep independent paving even when the renderer 
   const materials = [3, 0, 12, -6, 6].map(at)
   assert.equal(new Set(materials.map((m) => m.customProgramCacheKey())).size, 5)
   assert.equal(new Set(materials.map(code)).size, 5)
+  // A floor snippet can declare a local frame. It must not be scoped
+  // inside the trailing else of an unrelated treatment on the same floor.
+  for (const fragment of materials.map(code))
+    assert.doesNotMatch(fragment, /\belse\s+(?:vec[234]|float)\s+\w+\s*=/)
   for (const a of slabs)
     for (const b of slabs) {
       if (a.material.customProgramCacheKey() === b.material.customProgramCacheKey())
@@ -143,7 +147,8 @@ test('The underside of each paid mezzanine has a finished ceiling at 1F with the
     [-109, -12],
     [-35, -10],
     [-70, 26.72],
-    [66, -52.65],
+    [81.94, -52.65],
+    [104.83, 28.43],
     [68, 38.52],
   ]) {
     const hits = ray(scene, x, 1.84, z, 0, 1, 0, 1.035)

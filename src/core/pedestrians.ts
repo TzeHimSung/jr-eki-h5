@@ -1,4 +1,12 @@
-import { beltCenter, rampPoint, type Pos, type Ramp, type Spawn, type WalkMap } from './world.ts'
+import {
+  beltCenter,
+  beltDirections,
+  rampPoint,
+  type Pos,
+  type Ramp,
+  type Spawn,
+  type WalkMap,
+} from './world.ts'
 
 type Span = { x: number; z: number; dx: number; dz: number; length: number }
 type Walker = Pos & {
@@ -94,7 +102,7 @@ export function pedestrians(world: WalkMap) {
   }
   for (const ramp of world.ramps.filter((a) => a.moving)) {
     const path = { ...ramp.from, dx: ramp.dx, dz: ramp.dz, length: ramp.length }
-    for (const dir of [-1, 1])
+    for (const dir of beltDirections(ramp))
       for (let j = 0; j < 2; j++)
         person(path, ramp.from.y, (j + random()) * 0.5 * ramp.length, dir, undefined, ramp)
   }

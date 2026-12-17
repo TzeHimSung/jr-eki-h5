@@ -36,7 +36,7 @@ export function ribbon(
   return g
 }
 
-function atX(t: Track, x: number) {
+export function sectionAtX(t: Track, x: number) {
   const samples = t.samples
   let lo = 0,
     hi = samples.length - 1
@@ -47,11 +47,12 @@ function atX(t: Track, x: number) {
   }
   const a = samples[lo],
     b = samples[hi]
-  return a.z + ((b.z - a.z) * (x - a.x)) / (b.x - a.x)
+  const f = (x - a.x) / (b.x - a.x)
+  return { z: a.z + (b.z - a.z) * f, along: a.s + (b.s - a.s) * f }
 }
 
 export function viaductWidth(x: number, first = 1, last = 11) {
-  return { north: atX(tracks[last - 1], x) - 2.16, south: atX(tracks[first - 1], x) + 2.16 }
+  return { north: sectionAtX(tracks[last - 1], x).z - 2.16, south: sectionAtX(tracks[first - 1], x).z + 2.16 }
 }
 
 // Outside the detailed approaches, a single solid silhouette per branch
@@ -96,7 +97,7 @@ export function betweenRails(south: Track, north: Track) {
     indices: number[] = []
   for (let x = from; x < to + 3; x += 3) {
     const i = vertices.length / 3
-    vertices.push(x, -1.448, atX(south, x) - 1, x, -1.448, atX(north, x) + 1)
+    vertices.push(x, -1.448, sectionAtX(south, x).z - 1, x, -1.448, sectionAtX(north, x).z + 1)
     if (i) indices.push(i - 2, i, i - 1, i, i + 1, i - 1)
   }
   const g = new T.BufferGeometry()

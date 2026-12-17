@@ -1,29 +1,19 @@
 import * as T from 'three'
-import {
-  Batch,
-  board,
-  canvas,
-  glass,
-  glow,
-  label,
-  steel,
-  steelGray,
-  warm,
-  solid,
-  type Color,
-} from '../../core/art.ts'
+import { Batch, board, canvas, glass, glow, label, steel, steelGray, warm, solid } from '../../core/art.ts'
 import {
   across,
   beltCenter,
+  beltDirections,
+  beltHalfWidth,
   contains,
-  localPoint,
   railOffsets,
   newelHalfWidth,
   type Pos,
 } from '../../core/world.ts'
 import { fenceSpans } from './flightEdges.ts'
 import { areas, ramps } from './layout.ts'
-import { posters } from './posters.ts'
+import { platformBoards } from './platformBoards.ts'
+import { Bay, canopy } from './platformRoof.ts'
 import {
   platformAt,
   platformFixtures,
@@ -40,7 +30,7 @@ import { trains } from './trains.ts'
 function flights(scene: T.Scene) {
   const units = ramps.map((r) => {
     const group = new T.Group()
-    group.name = r.paired ? 'Paired escalators' : 'Station stairs'
+    group.name = r.direction ? 'Single escalator' : r.paired ? 'Paired escalators' : 'Station stairs'
     scene.add(group)
     group.position.copy(r.from)
     group.rotation.y = Math.atan2(r.dx, r.dz)
@@ -141,28 +131,38 @@ function flights(scene: T.Scene) {
         b.pipe(x, y + 0.8, z + s * 0.7, x, y + 0.08, z + s * 0.7, 0.09, 0x182023, steel)
         if (r.moving) b.block(x, y + 0.49, z + s * 0.27, newelHalfWidth * 2, 0.9, 0.62, 0xa3abb0, steel)
         if (r.moving)
-          b.block(x, y + 0.4, z + s * 0.59, 0.125, 0.14, 0.022, x > 0 !== !!k ? 0x66ffb5 : 0xff4436, glow)
+          b.block(
+            x,
+            y + 0.4,
+            z + s * 0.59,
+            0.125,
+            0.14,
+            0.022,
+            (r.direction ? r.direction > 0 : x > 0) !== !!k ? 0x66ffb5 : 0xff4436,
+            glow,
+          )
       }
     }
+    const fixed = !r.paired && !r.direction
     const width = r.moving ? w : 2 * w
-    for (let j = 0; !r.paired && j < n; j++) {
+    for (let j = 0; fixed && j < n; j++) {
       b.block(0, j * rise, (j + 0.5) * run, width, rise, run + 0.004, 0xafa9a2)
       b.block(0, (j + 0.5) * rise + 0.005, j * run + 0.042, width - 0.12, 0.01, 0.043, 0x4b4842)
       b.block(0, (j + 0.5) * rise + 0.009, j * run + 0.095, width - 0.12, 0.01, 0.018, 0xfee8bb, glow)
     }
-    if (!r.paired)
+    if (fixed)
       for (const k of [0, 1]) {
         b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xe6ae36)
         for (let i = -width / 2 + 0.15; i < width / 2 - 0.09; i += 0.088)
           b.block(i, k * h + 0.046, k * l + (k ? 0.53 : -0.53), 0.027, 0.012, 0.29, 0xffda51)
       }
     const belts = r.moving
-      ? [-1, 1].map((s) => {
+      ? beltDirections(r).map((s) => {
           const belt = new T.Group(),
             d = new Batch(belt)
           group.add(belt)
           const x = beltCenter(r, s),
-            ww = (r.paired ? 1 : 0.5) * w - 0.09
+            ww = 2 * beltHalfWidth(r) - 0.09
           for (let j = 0; j < n; j++) {
             d.block(x, j * rise, (j + 0.5) * run, ww, rise, run + 0.002, 0x474d50, steel)
             d.block(x, (j + 0.5) * rise + 0.008, j * run + 0.019, ww, 0.015, 0.038, 0xfcc328, glow)
@@ -196,7 +196,7 @@ function flights(scene: T.Scene) {
         Math.hypot(other.to.x - r.to.x, other.to.z - r.to.z) < 0.1,
     )
     const low =
-      r.paired && r.from.y < 39
+      r.paired && r.from.y >= 0 && r.from.y < 39
         ? 0
         : (below?.from.y ?? (!r.platform && r.from.z < -105 && r.from.y > 0 ? -1 : r.from.y - 2))
     return { group, belts, r, run, rise, low }
@@ -212,48 +212,6 @@ function flights(scene: T.Scene) {
     }
   }
 }
-// A local frame for the transverse members, furniture and island signs.
-// Bake it into the instances so the long platform does not cost a draw per bay.
-class Bay extends Batch {
-  origin = { x: 0, z: 0, yaw: 0 }
-  at(x: number, z: number) {
-    return localPoint(this.origin.x, this.origin.z, this.origin.yaw, x, z)
-  }
-  override block(
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    h: number,
-    d: number,
-    c: Color,
-    m?: T.Material,
-    ry = 0,
-    rx = 0,
-    rz = 0,
-    g?: T.BufferGeometry,
-  ) {
-    const [X, Z] = this.at(x, z)
-    super.block(X, y, Z, w, h, d, c, m, ry + this.origin.yaw, rx, rz, g)
-  }
-  override pipe(
-    x: number,
-    y: number,
-    z: number,
-    X: number,
-    Y: number,
-    Z: number,
-    d: number,
-    c: Color,
-    m?: T.Material,
-    rect = false,
-  ) {
-    const a = this.at(x, z),
-      b = this.at(X, Z)
-    super.pipe(a[0], y, a[1], b[0], Y, b[1], d, c, m, rect)
-  }
-}
-
 function nameplate(t: Track) {
   const { code, next, english, right } = stationSign(t)
   const ink = '#' + new T.Color(t.color).getHexString()
@@ -295,95 +253,6 @@ function columnSign(p: Platform) {
     label(c, 'Osaka', 96, 710, 50, '#fff', 660, 'center', 173)
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
-}
-
-function canopy(b: Bay, p: Platform) {
-  const below = p.y < 0
-  const stairs = ramps.filter((r) => r.platform === p.number && r.from.y === p.y)
-  const top = below ? 4.76 : 4.98
-  const bays = Math.ceil((p.to - p.from) / (below ? 4.25 : 6.25))
-  for (let i = 0; i < bays; i++) {
-    const x0 = p.from + (i * (p.to - p.from)) / bays
-    const x1 = p.from + ((i + 1) * (p.to - p.from)) / bays
-    const x = (x0 + x1) / 2
-    const f = platformAt(p, x)
-    const l = (x1 - x0) / Math.cos(f.yaw)
-    const half = f.width / 2
-    const opening = stairs.find(
-      (r) => x0 < Math.max(r.from.x, r.to.x) + 1.8 && x1 > Math.min(r.from.x, r.to.x) - 1.8,
-    )
-    const gap = opening ? opening.w + 0.43 : 0
-    const bridge = !below && x > -12 && x < 34
-    const glazed = !below && x > -93 && x < 93
-    const cover = below ? half + 5.65 : half + 0.44
-    b.origin = f
-    for (const s of [-1, 1]) {
-      const width = cover - gap
-      const v = (s * (cover + gap)) / 2
-      if (!bridge) {
-        b.block(
-          0,
-          top + (i % 2) * 0.008,
-          v,
-          l + 0.085,
-          0.115,
-          width,
-          below ? 0xd6dddf : glazed ? 0xaed0d7 : 0x8998a1,
-          glazed ? glass : solid,
-        )
-        b.block(0, top - 0.132, v, 0.13, 0.211, width, below ? 0xafbec2 : 0x53626b, steel)
-        b.block(0, top - 0.225, v, 0.232, 0.044, width, 0xb7c3c6, steel)
-        if (gap) b.block(0, top - 0.17, s * gap, l + 0.09, 0.38, 0.14, 0x61737c, steel)
-        if (!below) {
-          for (const u of [-0.33, -0.165, 0.165, 0.33])
-            b.block(u * l, top - 0.091, v, 0.043, 0.074, width, 0x73818a)
-          b.block(0, top - 0.14, s * cover, l + 0.05, 0.31, 0.17, 0xb1babc, steel)
-          b.pipe(
-            -l / 2,
-            top - 0.298,
-            s * (cover - 0.26),
-            l / 2,
-            top - 0.298,
-            s * (cover - 0.26),
-            0.089,
-            steelGray,
-          )
-        } else {
-          for (let j = 0; j < 6; j++)
-            b.block(((j - 2.5) * l) / 6, top - 0.112, v, 0.028, 0.105, width, 0x99a8ad)
-        }
-      }
-      const rail = Math.max(gap + 0.28, half - 1.42) * s
-      b.block(0, top - 0.312, rail, l + 0.04, 0.135, 0.421, below ? 0xc7d4d8 : 0x464f55, steel)
-      b.block(0, top - 0.39, rail, l - 0.31, 0.037, 0.294, below ? 0xe7faff : 0xffeed4, glow)
-      if (below) b.block(0, top - 0.268, rail + s * 0.29, l - 0.12, 0.034, 0.098, 0xd6f3ff, glow)
-      if (bridge) {
-        for (const u of [-0.32, 0.32]) b.block(l * u, 4.98, rail, 0.069, 0.78, 0.079, steelGray, steel)
-        b.block(0, 5.173, v, 0.218, 0.287, width, 0x5c686b, steel)
-        b.block(0, 5.031, v, 0.423, 0.063, width, 0xadbbb9, steel)
-        for (let j = 0; j < 7; j++) b.block(((j - 3) * l) / 7, 5.283, v, 0.828, 0.071, width, 0x909593)
-        if (!opening) {
-          b.block(0, 5.117, s * 0.635, l, 0.215, 0.528, 0x263740, steel)
-          b.block(0, 4.997, s * 0.635, l - 0.12, 0.037, 0.137, 0xffebc7, glow)
-        }
-        for (const off of [-0.33, 0.33])
-          b.block(0, 5.087, rail + off, l + 0.025, 0.125, 0.123, 0x465358, steel)
-      }
-    }
-    if (p.number === 11) {
-      b.block(0, 2.36, -half + 0.1, l + 0.02, 4.76, 0.193, 0x65727d)
-      b.block(0, 1.66, -half + 0.211, l - 0.16, 2.32, 0.066, 0xb4bdbc)
-      b.block(0, 2.96, -half + 0.223, l, 0.093, 0.076, 0x165c94)
-      b.block(0, 3.47, -half + 0.22, l - 0.4, 0.069, 0.025, warm, glow)
-      if (i % 3 === 1 && posters.length) {
-        b.block(0, 1.645, -half + 0.261, 4.32, 1.94, 0.084, 0x313940, steel)
-        for (let j = 0; j < 3; j++) {
-          const mat = posters[(i + j) % posters.length]
-          b.wall((j - 1) * 1.401, 1.645, -half + 0.306, 1.351, 1.831, 0, mat)
-        }
-      }
-    }
-  }
 }
 
 // Seats face along the line, not toward the rails. The whole unit including
@@ -469,16 +338,18 @@ function platformArt(scene: T.Scene) {
     scene.add(g)
     canopy(b, p)
     furniture(b, p)
+    const display = platformBoards(b, p)
     b.finish()
     const casters = g.children.filter((m) => m.castShadow)
-    return { g, p, casters }
+    return { g, p, casters, display }
   })
-  return (pos: Pos) => {
+  return (time: number, pos: Pos) => {
     const mezzanine = pos.y === 3 && mezzanines.some((a) => contains(a, pos.x, pos.z, 0.2))
-    for (const { g, p, casters } of units) {
+    for (const { g, p, casters, display } of units) {
       const f = platformAt(p, pos.x)
       const distance = Math.hypot(f.x - pos.x, f.z - pos.z)
       g.visible = p.y < 0 ? pos.y < -5 && distance < 89 : pos.y > 0 && !mezzanine && distance < 173
+      if (g.visible && distance < 69) display(time)
       for (const m of casters) m.castShadow = distance < 37
     }
   }
@@ -490,6 +361,6 @@ export function transport(scene: T.Scene) {
   return (time: number, p: Pos) => {
     lift(time, p)
     rail(time, p)
-    platform(p)
+    platform(time, p)
   }
 }

@@ -14,6 +14,8 @@ import { depachika } from './depachika.ts'
 import { hankyuMarket } from './hankyuMarket.ts'
 import { upperDistrict } from './northRoof.ts'
 import { eastDistrict } from './east.ts'
+import { northReturn } from './midoNorth.ts'
+import { midoStreetArt } from './midoStreet.ts'
 import { halls } from './halls.ts'
 import { wayfinding } from './wayfinding.ts'
 import { parkBenches } from './northFixtures.ts'
@@ -45,6 +47,8 @@ export function district(scene: T.Scene) {
   const rail = transport(scene)
   const ticketing = jrTicketing()
   const hall = halls(scene, ticketing)
+  const eastExit = midoStreetArt(scene)
+  const northPassage = northReturn(scene)
   const signs = wayfinding(scene)
   const lucua = lucuaArt(scene)
   const carillon = carillonArt(scene)
@@ -174,6 +178,8 @@ export function district(scene: T.Scene) {
         g.position.x = T.MathUtils.lerp(g.userData.slideClosedX, g.userData.slideOpenX, t)
     }
     hall(time, p)
+    eastExit(time, p)
+    northPassage(p)
     signs(p)
     lucua(p)
     carillon(p)

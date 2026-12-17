@@ -55,8 +55,8 @@ test('The lower plaza stays under the clock. The public guide can take the whole
   )
   t.after(guide.dispose)
   const plaza = pin('carillonPlaza')
-  const r = w.ramps.find((f) => f.from.x === 151.7 && f.from.z === -59.6)
-  assert.ok(r)
+  const { northFlight: r } = await import('../src/stations/osaka/midoNorthLayout.ts')
+  assert.ok(w.ramps.includes(r))
   const from = rampPoint(r, -1.15)
   from.y = 0
   const back = rampPoint(r, r.length + 1.15)

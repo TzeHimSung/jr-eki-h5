@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 const { places, start, ramps, walkY } = osaka
 import { platformAt, platforms, trackAt } from '../src/stations/osaka/rail.ts'
-import { inRing, rampPoint, along } from '../src/core/world.ts'
+import { inRing, rampPoint, along, beltDirections, beltCenter } from '../src/core/world.ts'
 const place = (id) => places.find((p) => p.id === id)
 test('Public landmark walks are on the transport map, not background labels', () => {
   for (const id of [
@@ -123,18 +123,18 @@ test('Fares, signs and audio follow the platform polygons, not straight bounding
   }
   assert.ok(osaka.queues.length >= osaka.tracks.length * 2)
 })
-test('Rapier can climb and descend every flight at walking and running speed', async (t) => {
+test('Rapier traverses every flight in all supported directions at walking and running speed', async (t) => {
   const c = await player(t)
   for (const fast of [false, true]) {
     if (fast) c.toggleRun()
     for (const r of ramps)
-      for (const dir of [1, -1]) {
+      for (const dir of r.direction ? [r.direction] : [1, -1]) {
         const side = r.paired ? (dir * r.w) / 2 : 0
         const a = rampPoint(r, dir > 0 ? 0 : r.length, side),
           b = rampPoint(r, dir > 0 ? r.length : 0, side)
         c.warp(a.x, a.y, a.z, Math.atan2(b.x - a.x, a.z - b.z))
         c.keys.add('KeyW')
-        const speed = (fast ? 5.8 : 2.5) + (r.paired ? 1.03 : 0)
+        const speed = (fast ? 5.8 : 2.5) + (r.paired || r.direction ? 1.03 : 0)
         for (let i = 0; i < Math.ceil(((r.length + 1) * 60) / speed); i++) c.frame(1 / 60, i / 60)
         assert.ok(
           Math.abs(c.p.y - b.y) < 0.05 &&
@@ -150,8 +150,8 @@ test('Both escalator belts can be boarded and exited past their newels', async (
   const blocked = []
   for (const r of ramps) {
     if (!r.moving) continue
-    for (const direction of [-1, 1]) {
-      const side = r.w * direction * (r.paired ? 0.5 : 0.75)
+    for (const direction of beltDirections(r)) {
+      const side = beltCenter(r, direction)
       const from = rampPoint(r, direction > 0 ? -0.92 : r.length + 0.92, side)
       const start = direction > 0 ? r.from : r.to
       const end = direction > 0 ? r.to : r.from

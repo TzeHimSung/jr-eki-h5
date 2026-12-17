@@ -1,9 +1,16 @@
 import { barchicaArt } from './barchica.ts'
-import { marubiruFence, westSide, jamb, type Frontage } from './westLayout.ts'
+import { marubiruBus } from './marubiruBus.ts'
+import { diamorNorthPavement } from './diamorNorthStreet.ts'
+import { diamorPavement } from './diamorPavement.ts'
+import { worksite } from './marubiru.ts'
+import { westSide, jamb, type Frontage } from './westLayout.ts'
+import { terminalRun, entWallID } from './herbisLayout.ts'
+import { herbisWalk } from './herbisWalk.ts'
+import { herbisTerminal } from './herbisTerminal.ts'
 import { westArt } from './westArt.ts'
 import { inogateArt } from './inogate.ts'
 import * as T from 'three'
-import { Batch, board, canvas, dark, glass, glow, label, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, board, canvas, glass, glow, random, solid, steel, warm } from '../../core/art.ts'
 import { localPoint, type Pos, type Point } from '../../core/world.ts'
 import { buildings } from './world.ts'
 import { wallRuns } from './office.ts'
@@ -67,8 +74,8 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
     old = shop.startsWith('大阪駅前')
   const h = old ? 4.29 : 5.47
   let names = 0
-  wallRuns(site.ring, (x, z, yaw, len) => {
-    if (len < 1.5) return
+  wallRuns(site.ring, (x, z, yaw, len, i) => {
+    if (len < 1.5 || terminalRun(id, i) || (flagship && i === 8)) return
     const at = (t: number, v: number) => localPoint(x, z, yaw, t, v)
     const strip = (
       t: number,
@@ -125,67 +132,41 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
   })
   b.finish()
 }
-function worksite(g: T.Group) {
-  const b = new Batch(g)
-  const poster = board('大阪マルビル 建替工事', 'OSAKA MARUBIRU', '#22383c', '#e3e9da')
-  const plans = canvas(768, 536, (c) => {
-    c.fillStyle = '#f8f7ef'
-    c.fillRect(0, 0, 768, 536)
-    label(c, '建築計画のお知らせ', 384, 56, 48, '#232728', 650, 'center')
-    const a = ['建築物の名称', '地名地番', '主要用途', '着工時期']
-    const v = ['大阪マルビル', '大阪市北区梅田 1丁目', 'ホテル ・ オフィス ・ ホール', '2026 年 12 月']
-    c.strokeStyle = '#3d4041'
-    c.lineWidth = 2
-    for (let i = 0; i < a.length; i++) {
-      c.strokeRect(43, 111 + i * 89, 682, 89)
-      c.strokeRect(43, 111 + i * 89, 194, 89)
-      label(c, a[i], 54, 155 + i * 89, 25, '#2d3033', 550, 'left', 171)
-      label(c, v[i], 255, 155 + i * 89, 29, '#212630', 550, 'left', 450)
-    }
+// Clipping the surveyed podium removes even the short unglazed returns.
+// Keep them below the PLATEAU skin and close the original northern face
+// when the detailed recessed frontage is beyond its draw range.
+function entPlinth(scene: T.Scene) {
+  const tower = buildings.find((b) => b.id.startsWith(entWallID))!
+  const base = new T.Group(),
+    north = new T.Group()
+  base.name = 'ENT plinth'
+  base.add(north)
+  scene.add(base)
+  const backing = new Batch(base),
+    fallback = new Batch(north)
+  wallRuns(tower.ring, (x, z, yaw, length, i) => {
+    const [u, v] = localPoint(x, z, yaw, 0, -0.049)
+    const bus = terminalRun('7db6a1f4', i)
+    const b = bus ? fallback : backing
+    b.block(
+      u,
+      tower.y * 0.5,
+      v,
+      length + 0.067,
+      tower.y + 0.015,
+      0.105,
+      bus ? 0x873242 : 0x665d57,
+      solid,
+      yaw,
+    )
   })
-  const paper = new T.MeshBasicMaterial({ map: plans })
-  wallRuns(marubiruFence, (x, z, angle, length) => {
-    b.block(x, 1.61, z, length + 0.1, 3.26, 0.09, 0xd7dddb, steel, angle)
-    b.block(x, 0.25, z, length, 0.37, 0.12, 0x385662, steel, angle)
-    b.block(x, 3.19, z, length + 0.03, 0.165, 0.14, 0x73858e, steel, angle)
-    const n = Math.ceil(length / 1.21)
-    for (let i = 0; i < n; i++) {
-      const [u, v] = localPoint(x, z, angle, length * (i / n - 0.5), 0.045)
-      b.block(u, 1.61, v, 0.021, 3.06, 0.033, 0x899295, steel, angle)
-      if (i % 5 === 0) {
-        b.block(u, 3.36, v, 0.33, 0.17, 0.21, dark, steel, angle)
-        b.block(u, 3.24, v, 0.296, 0.049, 0.199, warm, glow, angle)
-      }
-    }
-    if (length > 10 || (z < 265 && length > 8)) {
-      const [u, v] = localPoint(x, z, angle, 0, 0.074)
-      b.wall(u, 1.87, v, 6.75, 1.4, angle, poster)
-      const [a, d] = localPoint(x, z, angle, 4.29, 0.087)
-      b.wall(a, 1.58, d, 1.53, 1.1, angle, paper)
-    }
-  })
-  // Early foundation work only. Do not put the demolished cylinder or a
-  // finished proposed hotel back on the 2026 site.
-  for (let k = 0; k < 3; k++) {
-    const x = -80 + 10 * k,
-      z = 294 - 8 * k
-    b.block(x, 1.73, z, 7.11, 3.21, 4.03, 0xb8c5c7)
-    for (let i = -2; i <= 2; i++) b.block(x + i, 2, z - 2.03, 0.85, 1.15, 0.13, 0x466173)
-    b.block(x, 3.49, z, 7.35, 0.21, 4.31, 0x4e626e)
+  backing.finish()
+  fallback.finish()
+  base.traverse((o) => (o.castShadow = false))
+  return (p: Pos, detailed: boolean) => {
+    base.visible = p.y >= -1.5
+    north.visible = !detailed
   }
-  for (const [x, z] of [
-    [-64, 288],
-    [-86, 303],
-  ]) {
-    b.block(x, 0.62, z, 4.7, 1.35, 6.21, 0x4a4c49)
-    b.block(x, 1.92, z, 3.92, 1.44, 5.63, 0xf1b133)
-    b.block(x + 1.01, 3.11, z + 1.38, 1.48, 1.67, 1.86, 0x40616a, steel)
-    for (const s of [-1, 1]) b.pipe(x + s * 0.44, 1.47, z, x + s * 0.44, 18.43, z, 0.21, 0xf6aa3d)
-    for (let i = 0; i < 16; i++) b.pipe(x - 0.46, 2.4 + i, z, x + 0.46, 2.4 + i, z, 0.11, 0x534d3b)
-    b.pipe(x, 17.6, z, x, 21.31, z - 2.1, 0.34, 0xe5a124)
-    b.pipe(x, 21.31, z - 2.1, x, 5, z - 2.1, 0.094, 0x454454)
-  }
-  b.finish()
 }
 
 export function westDistrict(scene: T.Scene) {
@@ -199,10 +180,17 @@ export function westDistrict(scene: T.Scene) {
   }
   jpTower(region('JP Tower Osaka', -248, 88, 1050))
   kitte(region('KITTE Atrium', -233, 79, 161, -1, 25))
+  const terminal = herbisTerminal(scene)
+  const walk = herbisWalk(scene)
+  const plinth = entPlinth(scene)
   const inogate = inogateArt(scene)
   const art = westArt(scene)
   const dining = barchicaArt(scene)
-  worksite(region('Marubiru worksite', -70, 290, 208))
+  // The fence and north pavement remain in view from the open D-31 well.
+  worksite(region('Marubiru worksite', -70, 290, 208, -4.82))
+  const north = diamorNorthPavement(region('Diamor north pavement', -7, 216, 163, -4.8))
+  const pavement = diamorPavement(region('Marubiru east pavement', -40, 286, 194, -4.82))
+  const u3Details = marubiruBus(region('Marubiru U3', -94, 280, 191))
   const windows = [0, 1, 2, 3].map(showcase)
   for (const [index, site] of westSide.entries()) {
     const b = buildings.find((b) => b.id.startsWith('bldg_' + site[0]))!
@@ -213,10 +201,15 @@ export function westDistrict(scene: T.Scene) {
   }
   return (time: number, p: Pos) => {
     art(time, p)
+    u3Details.visible = Math.hypot(p.x + 94, p.z - 280) < 89
+    plinth(p, terminal(p))
+    walk(p)
     dining(p)
     inogate(p)
     for (const { g, x, z, r, low, high } of groups) {
       g.visible = p.y >= low && p.y <= high && (x - p.x) ** 2 + (z - p.z) ** 2 < r * r
     }
+    north.visible = Math.hypot(p.x + 7, p.z - 216) < 78
+    pavement(time, p.x, p.z)
   }
 }

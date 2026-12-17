@@ -112,6 +112,7 @@ const replacement = new Map<string, number>([
   ['2661cf17', Infinity],
   ['000ffa86', Infinity], // old Marubiru, now under reconstruction
   ['f440ed45', Infinity], // previous postal site beneath JP Tower
+  ['7db6a1f4', 5.64], // HERBIS bus hall and waiting room below the public terrace
   ['947f6fc4', 30],
   ['99632e72', 35.2], // shopping galleries below office towers
   ['30063c01', 53],
@@ -146,7 +147,10 @@ export function surveyExterior(b: Building) {
 // the navigable structures. Do not suppress the whole surrounding block.
 const rebuilt = new Set([
   '0:0',
+  '174:-59', // Midosuji north: projecting first-floor canopy over the bus walk
+  '161:-51', // folded bookshop / Episode corner
   '144:-205',
+  '-227:152', // 6-71 public lift between Garden Avenue, the bus stops and the upper terrace
   '-274:3',
   '-250:5',
   '-284:4',

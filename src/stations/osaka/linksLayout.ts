@@ -10,6 +10,13 @@ export { linksEdges, linksRows }
 const p = linksPlan.at()
 const origin = { x: 0, z: 0, yaw: 0 }
 const pi = Math.PI
+// The long northern curtain wall and the shop aisle share a tangent.
+// +u runs from the hotel corner towards Shibata; +v points indoors.
+export const linksC = { x: 101.72, z: -235.08, yaw: Math.atan2(-40.48, 94.98) }
+const avenue = linksPlan.at(linksC)
+const northDoor = (u: number) => avenue.point(u, 0)[0]
+export const aDeck = { x: 143, z: -119.464568, yaw: Math.atan2(0.1, 93.7) }
+
 // South edge from PLATEAU 30063c01, north tangent from the tower survey.
 // 2F glazing is recessed behind the public promenade (w766957710).
 export const southOutline: Point[] = [
@@ -84,9 +91,9 @@ export const groundOutline: Point[] = [
   [204.81, -188.7],
   [201.92, -192.2],
   [196.7, -194.6],
-  [101.72, -235.08],
-  [97.62, -236.41],
-  [95.23, -233.1],
+  [linksC.x, linksC.z],
+  avenue.point(-7.87, -0.36),
+  avenue.point(-7.89, 6.63),
   [92.04, -224.25],
   [82.1, -190.2],
   [78.5, -183.3],
@@ -102,9 +109,19 @@ for (const y of [-6, 0, 6]) {
           [213.45, -167.32],
           [215.17, -183.8],
           [214, -191.73],
-          ...groundOutline.slice(34),
+          // Harves and the food alley extend below the northern setback.
+          avenue.point(108.33, -5.758),
+          avenue.point(3.752, -5.62),
+          ...groundOutline.slice(35),
         ]
-      : groundOutline
+      : y === 0
+        ? [
+            ...groundOutline.slice(0, 18),
+            [210.426, -153.767],
+            [211.579, -158.201],
+            ...groundOutline.slice(20),
+          ]
+        : groundOutline
   building(
     origin,
     walls,
@@ -115,16 +132,43 @@ for (const y of [-6, 0, 6]) {
           [9, 179.15, 6.04],
           [10, 184.15, 4.43],
         ]
-      : [
-          [0, -134.3, 5.74],
-          [8, 143, 5.47],
-          [8, 91, 6.61],
-          [13, -130.33, 5.4],
-          [38, -202.64, 8.5],
-          ...(y === 6 ? [[27, -172.41, 5.4] as [number, number, number]] : []),
-        ],
+      : y === 6
+        ? [
+            // Enter at the end of B or by the east corner. The 2F face
+            // opposite the A bridge is an advertising wall, not a door.
+            [0, -133.4, 5.74],
+            [11, 187.7, 4.84],
+            // Stop before the shallow return into the Shibata corner.
+            [27, -172.737, 4.37],
+            [34, northDoor(101.31), 4.22],
+            [34, northDoor(1.83), 3.55],
+            [38, -202.64, 8.5],
+          ]
+        : [
+            [3, -125.7, 3.52],
+            [8, 173.3, 3.204],
+            [12, 193.4, 4.52],
+            [18, -155.96, 4.438],
+            [34, northDoor(6.08), 4.11],
+            [36, -236.747, 3.371],
+            [38, -202.64, 8.5],
+          ],
   )
 }
+// Reserve the screen, side direction panels and plinth in front of the mullions.
+linksPlan.at(aDeck).block(6, 0, 0.236, 9.79, 0.452, 0, 3.37)
+p.pin(
+  6,
+  143,
+  -116.82,
+  'linksA',
+  'mall',
+  '友都八喜 A 连桥',
+  'Yodobashi Bridge A',
+  'ヨドバシ梅田 Aデッキ',
+  '从钟琴广场过桥，正面是横屏。沿外廊左转到西侧入口和 B 连桥，右转到东侧入口。',
+  'Cross from Carillon Plaza to the screen, then turn left for the west entrance and Bridge B or right for the east entrance.',
+)
 export const hoshi = { x: 146.86, z: -204.65, yaw: -0.398 }
 export const hotelHeight = 149.34
 export const roofLine: Point[] = [
@@ -198,6 +242,12 @@ for (let j = 1; j < deckEdges.length; j++) {
   const [a, b] = deckEdges[j - 1],
     [u, v] = deckEdges[j]
   p.polygon(6, [a, b, v, u], 'footbridge')
+}
+// The northern deck bends away from the straight curtain by up to
+// 31 cm. Carry the paving across both doorways before extracting rails.
+for (const door of linksEdges.filter((f) => f.open && f.y === 6 && f.z < -191 && f.yaw > 2.7)) {
+  const half = door.length * 0.5 + 0.38
+  linksPlan.at(door).floor(6, -half, -0.61, half, 2.362, 'footbridge')
 }
 p.passage(0, linksDeck, 10.32)
 p.passage(
@@ -335,7 +385,31 @@ p.passage(
   'subway',
 )
 p.stairs(0, 77.79, -198.4, 75.3, -188.9, 1.43)
-export const visionSite = { x: 190.9, z: -136.6, yaw: 1.075 }
+// Grid stair 3-2 emerges on the southern pavement. The shop wall
+// returns along the well, leaving the top approach on the street side.
+p.stairs(-6, 173.16, -128.689, 173.3, -119.1, 1.597)
+export const exitFour = linksPlan.ramps.at(-1)!
+export const fourHead = { x: exitFour.to.x, z: exitFour.to.z, yaw: Math.atan2(exitFour.dx, exitFour.dz) }
+const four = linksPlan.at(fourHead)
+for (const d of [-1, 1]) four.block(0, d * 1.784, -exitFour.length * 0.5, 0.337, exitFour.length, 0, 3.681)
+four.block(0, 0, -exitFour.length - 0.146, 3.88, 0.315, 0, 3.683)
+four.pin(
+  0,
+  0,
+  1.21,
+  'metro4',
+  'rail',
+  '梅田站 4 号口',
+  'Umeda Exit 4',
+  '地下鉄梅田駅 4号出入口',
+  '友都八喜南侧的固定楼梯，通往地下铁御堂筋线北检票口。',
+  'Stairs on the south side of Yodobashi to the Midosuji Line North Gate.',
+)
+
+// At 3-4, street node n5916069662 locates the fixed steps, not the
+// centre of the much wider opening. Facing up, both belts are to the left.
+const [vx, vz] = localPoint(202.7, -153.4, linksC.yaw, -1.987, 13.61)
+export const visionSite = { x: vx, z: vz, yaw: linksC.yaw }
 const entrance = linksPlan.at(visionSite)
 export const linksVoid = [
   [-5.56, -13.55],
@@ -343,9 +417,34 @@ export const linksVoid = [
   [5.56, 1.37],
   [-5.56, 1.37],
 ].map(([x, z]) => entrance.point(x, z))
-entrance.stairs(-6, 0, -1.36, 0, -13.61, 3.18, true)
+entrance.stairs(-6, -2.102, -1.36, -2.102, -13.61, 1.936, 'pair')
+export const visionBelts = linksPlan.ramps.at(-1)!
+entrance.stairs(-6, 1.987, -1.36, 1.987, -13.61, 1.921)
+export const exitFive = linksPlan.ramps.at(-1)!
+entrance.pin(
+  0,
+  1.91,
+  -16.066,
+  'metro5',
+  'rail',
+  '梅田站 5 号口',
+  'Umeda Exit 5',
+  '地下鉄梅田駅 5号出入口',
+  'LINKS 东侧中庭的楼梯与双向扶梯，下至地下美食街和梅田站北检票口。',
+  'Stairs and paired escalators inside the LINKS east atrium, above the food alley approach and Umeda North Gate.',
+)
+export const glassCore = { u: 4.808, v: -11.308, w: 1.164, d: 3.117 }
+for (const y of [-6, 0]) entrance.block(y, glassCore.u, glassCore.v, glassCore.w, glassCore.d, 0, 5.9)
+entrance.lane(-6, -2.898, 2.166, -1.393, 13.77, 4)
+entrance.lane(0, -2.763, -15.914, 8.012, -16.085, 4)
+
 for (const d of [-1, 1]) entrance.block(0, d * 5.56, -6.09, 0.17, 14.92)
 entrance.block(0, 0, 1.37, 11.28, 0.17)
+export const wellEnds = [
+  [-5.568, -4.038],
+  [3.908, 5.568],
+]
+for (const [lo, hi] of wellEnds) entrance.block(0, (lo + hi) * 0.5, -13.637, hi - lo, 0.124, 0, 1.124)
 p.stairs(0, 143.3, -137.8, 143.3, -153.24, 2.7, true)
 p.stairs(-6, 114, -202.1, 114, -188.5, 2.61, true)
 p.stairs(0, 120.26, -188.83, 120.26, -203.1, 2.6, true)
@@ -388,7 +487,8 @@ p.pin(
   '沿友都八喜西侧二楼步行廊可到酒店入口，九楼酒店大堂不开放漫游。',
   'Follow the west side of the second-floor deck to the hotel entrance. The hotel lobby is on 9F.',
 )
-export const oishii = { x: 192.8, z: -162.86, yaw: -0.295 }
+const [ox, oz] = avenue.point(115.614, 15.43)
+export const oishii = { x: ox, z: oz, yaw: -0.295 }
 const stalls = linksPlan.at(oishii)
 stalls.pin(
   -6,
@@ -444,30 +544,71 @@ for (const y of [-6, 0, 6]) {
 p.lane(6, 9, -128, 34, -128, 7)
 p.lane(6, 35, -128, 64, -132.7, 9)
 p.lane(6, 143, -85.6, 143, -116.95, 6)
-p.lane(6, 72.2, -121.9, 139, -117, 8)
-p.lane(6, 108, -116.8, 186, -117, 9)
+p.lane(6, 80.6, -117.03, 139, -117, 8)
+p.lane(6, 108, -116.8, 178, -116.62, 9)
 p.lane(6, 111, -195, 173.2, -181, 9)
 
 const [ainz, uniqlo, burger] = stationLeases.links.stores
-row(origin, 6, 103.48, -207.4, 24.1, 0, 13.2, [ainz], 4.73)
-// Recess the western corner clear of both handrails on the 2F landing.
-row(origin, 6, 146.975, -195.007, 50.28, -0.327, 14.8, [uniqlo], 4.97)
+// Leave a full-width aisle inside the northern glazing. The old rows
+// tapered to a dead end at Shibata and looked through their stock rooms.
+export const cWindows = [
+  { y: 6, start: -0.28, end: 18.13, store: ainz[0] },
+  { y: 6, start: 32.68, end: 82.21, store: uniqlo[0] },
+  { y: 0, start: 32.68, end: 48.13, store: 'PLST' },
+  { y: 0, start: 48.13, end: 82.21, store: uniqlo[0] },
+]
+export const shopLine = 6.06
+const stock = 8.94
+for (const { start, end, y } of cWindows)
+  avenue.block(y, (start + end) * 0.5, (shopLine + stock) * 0.5, end - start, stock - shopLine, 0, 4.73)
+row(linksC, 6, 8.925, 20.97, 18.41, 0, 20.97 - stock, [ainz], 4.73)
+row(linksC, 6, 57.445, 19.63, 49.53, 0, 19.63 - stock, [uniqlo], 4.97)
 row(origin, 6, 194.17, -165.97, 11.2, pi, 5.09, [burger], 4.73)
 row(
-  origin,
+  linksC,
   0,
-  148.2,
-  -195.3,
-  51,
-  -0.327,
-  14.8,
+  57.445,
+  19.63,
+  49.53,
+  0,
+  19.63 - stock,
   [
-    ['UNIQLO', 'dress', '#bd2125', '#fff'],
     ['PLST', 'dress', '#f7f4f2', '#333'],
+    ['UNIQLO', 'dress', '#bd2125', '#fff'],
   ],
   4.94,
 )
-row(origin, 0, 98.94, -213.42, 13.63, 0, 8.93, [['FamilyMart', 'grocery', '#18826a']], 4.62)
+row(linksC, 0, 4.51, 18.55, 13.62, 0, 8.25, [['FamilyMart', 'grocery', '#18826a']], 4.62)
+export const marion = { x: 5.01, z: shopLine, yaw: pi, w: 5.331, depth: 10.3 - shopLine }
+avenue.block(0, marion.x, marion.z + 0.5 * marion.depth, marion.w, marion.depth, 0, 3.942)
+export const atm = { x: -6.612, z: 4.111, yaw: pi / 2 }
+avenue.block(0, atm.x, atm.z, 0.998, 1.573, 0, 2.407)
+
+export const cPiers = [0, 6].flatMap((y) =>
+  Array.from({ length: y === 0 ? 8 : 12 }, (_, k) => {
+    const u = y === 0 ? 9.28 + k * 7.53 : 4.986 + k * 5.224
+    const v = 0.847
+    const sides = y === 6 && k === 11 ? [-1] : [-1, 1]
+    avenue.block(y, u, v, 1.768, 1.546, 0, 3.763)
+    return { u, v, y, sides }
+  }),
+)
+for (const y of [0, 6]) {
+  avenue.lane(y, 1.86, 3.437, 89.31, 3.437, 11)
+  avenue.lane(y, 23.53, 3.46, 23.53, 21.74, 4)
+}
+avenue.pin(
+  0,
+  36.69,
+  3.297,
+  'linksC',
+  'mall',
+  'LINKS 北侧连廊',
+  'LINKS North Passage',
+  'リンクス梅田 C連絡通路',
+  '北面玻璃幕墙内的连廊。沿着柱屏经过 PLST 和优衣库，向西可到可丽饼柜台与便利店。',
+  'Follow the digital pillars inside the north windows past PLST and UNIQLO. The crepe counter and convenience store are at the west end.',
+)
 row(
   origin,
   0,
@@ -484,13 +625,13 @@ row(
   4.7,
 )
 row(
-  origin,
+  visionSite,
   0,
-  191.04,
-  -152.64,
-  13.98,
+  -10.118,
+  -5.991,
+  11.68,
   -pi / 2,
-  5.39,
+  3.17,
   [
     ['文房具', 'books'],
     ['日用品', 'grocery'],
@@ -570,33 +711,33 @@ row(
   4.12,
 )
 row(
-  origin,
+  oishii,
   -6,
-  198.52,
-  -160.84,
-  28.82,
-  -pi / 2 - 0.309,
-  4.67,
+  6.612,
+  -1.186,
+  21.687,
+  -pi / 2,
+  3.281,
   [
     ['漁師酒場あらき', 'bento'],
-    ['函館函太郎', 'bento'],
+    ['竹乃屋', 'bento', '#591a21'],
     ['中華そば 桐麺', 'bento'],
     ['くれおーる', 'bento'],
   ],
   4.19,
 )
 row(
-  origin,
+  visionSite,
   -6,
-  185.13,
-  -160.69,
-  15.8,
-  pi / 2 - 0.321,
-  4.32,
+  -8.921,
+  -6.336,
+  18.581,
+  pi / 2,
+  4.22,
   [
-    ['Starbucks Coffee', 'coffee'],
-    ['青山フラワーマーケット', 'plants'],
     ['貢茶', 'coffee'],
+    ['青山フラワーマーケット', 'plants'],
+    ['Starbucks Coffee', 'coffee'],
   ],
   4.19,
 )
@@ -611,7 +752,7 @@ row(
   [
     ['堂山食堂', 'bento', '#54372b'],
     ['ボトルバード', 'spirits', '#812c1f'],
-    ['ODD', 'spirits', '#37291d'],
+    ['ニューすしセンター200', 'bento', '#252729'],
   ],
   4.15,
 )
@@ -624,29 +765,34 @@ row(
   -pi / 2,
   2.774,
   [
-    ['ニューすしセンター200', 'bento', '#252729'],
-    ['竹乃屋', 'bento', '#591a21'],
-    ['焼肉ジャパン', 'bento', '#83241c'],
+    ['ODD', 'spirits', '#37291d'],
+    ['函館函太郎', 'bento'],
+    ['ビストロ酒場 ウオスケ', 'bento', '#40332c'],
   ],
   4.15,
 )
 row(
   oishii,
   -6,
-  0.33,
-  -18.35,
-  21.13,
+  0.088,
+  -13.936,
+  19.882,
   0,
-  4.23,
+  3.714,
   [
     ['肉処 大阪ブラウン', 'bento', '#591e20'],
-    ['ビストロ酒場 ウオスケ', 'bento', '#40332c'],
+    ['うまいもん酒場 源喜', 'bento', '#734434'],
+    ['焼肉ジャパン', 'bento', '#83241c'],
     ['大衆中華酒場 若林', 'bento', '#933727'],
   ],
   4.13,
-  ['grill', 'seafood', 'chinese'],
+  ['grill', 'seafood', 'grill', 'chinese'],
 )
-for (const u of [-4.48, 4.19]) stalls.lane(-6, u, -15.81, u, 11.98, 9)
+row(oishii, -6, -17.111, -12.883, 9.62, 0, 3.721, [['鈴音', 'bento', '#23424b']], 4.11, ['seafood'])
+row(oishii, -6, -10.714, 0.128, 7.96, pi / 2, 2.887, [['ポンパドウル', 'takeaway', '#a21925']], 4.11, [
+  'cakes',
+])
+for (const u of [-4.48, 4.19]) stalls.lane(-6, u, -12.555, u, 11.98, 9)
 export const pubCrates: Point[] = [
   [5.59, 10.81],
   [5.7, 4.64],
@@ -669,9 +815,10 @@ row(
   ],
   4.16,
 )
-export const roundScreen = { x: 163.9, z: -129.16 }
+export const roundScreen = { x: 180.59, z: -125.97 }
 p.block(-6, roundScreen.x, roundScreen.z, 1.98, 1.98)
-p.block(-6, 171.83, -131.4, 10.43, 1.77, 0)
+export const curveSite = { x: 174.462, z: -132.112, yaw: 0.302 }
+linksPlan.at(curveSite).block(-6, 0, -0.727, 10.43, 1.77, 0)
 export const atriumPosts = [
   [-5.88, -1.71, 3],
   [-5.88, -6.62, 2],

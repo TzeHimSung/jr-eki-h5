@@ -1,14 +1,79 @@
 # 大阪站与梅田漫游进度
 
-**2026-12-17 暂停点** · 上一版 [c7a3f1b](https://github.com/TzeHimSung/jr-eki-h5/commit/c7a3f1b) · 实景参照日 2026-12-15 · 游戏从大阪当地 18:18 开始
+**2026-12-17 暂停记录** · 续作基线 [217d908](https://github.com/TzeHimSung/jr-eki-h5/commit/217d908) · 实景参照日 2026-12-15 · 游戏从大阪当地 18:18 开始
 
-本轮停在 **JR 大阪站樱桥口与中央口之间的 M2 检票内通道**。上次检查的 36,271 个镜头里有 2,401 个被建筑遮住；保留原有机位、方向和仰俯角复测，已降至 0。本次还重做了八处检票口、LUCUA 东馆一二楼、钟琴广场和茶饮店。其余街区未全部复核，不把这些进展视作全城验收。
+**按要求暂停在 DIAMOR 圆形广场西侧。** 已完成从阪神方向到圆形广场、西侧店铺、D-31 和休闲街北端的公共动线。最后一次改动修正 D-33 背侧的墙角、员工门和把手碰撞。圆形广场东侧的三个街角尚未开工，后续按[接手顺序](#接手顺序)继续。
+
+**本轮范围**：大阪站御堂筋口与连络桥口、15 条番线、南北站口、友都八喜与 LINKS、HERBIS 巴士总站、大阪丸大楼工地周边及 DIAMOR 的部分通道。较基线净增 49 个地图目的地、28 段步梯及扶梯通道、7 部可乘电梯。不是整片梅田的实测复刻。
+
+**复走最后一段**：在地图上依次搜索「阪神大阪梅田站」「NEW ERA 大阪梅田南店」「DIAMOR 大阪」「GODIVA 咖啡店」「CocoLe 西洋餐具」「DIAMOR 西侧服务区」。从公共前厅向西上 D-31 可到 U3 乘车处，回到南侧岔路可看[快闪店的转角橱窗](umeda-progress/diamor-and.jpg)。
 
 [实景资料与取舍](osaka-reference.md) · [分项计划](superpowers/plans/2026-12-15-umeda.md) · [运行说明](../README.md) · [数据和素材许可](../public/CREDITS.txt)
 
 ## 实机画面
 
-下图取自本机浏览器，隐藏了 HUD。场景按 4K 渲染，截图按窗口尺寸保存。不是现场照片，也不是离线效果图。
+下图为各阶段的浏览器实机截图，场景按固定 4K 像素预算渲染，图片按窗口尺寸保存。不是现场照片。
+
+| 圆形广场的托花铜像与环椅 | 咖啡店与西洋餐具店的转角 |
+| --- | --- |
+| [![圆形广场的托花铜像与环椅](umeda-progress/diamor-lamp.jpg)](umeda-progress/diamor-lamp.jpg) | [![咖啡店与西洋餐具店的转角](umeda-progress/cocole-godiva.jpg)](umeda-progress/cocole-godiva.jpg) |
+| GODIVA 咖啡店的座席和吧台 | CocoLe 的五格展柜与四人餐桌 |
+| [![GODIVA 咖啡店的座席和吧台](umeda-progress/godiva-cafe.jpg)](umeda-progress/godiva-cafe.jpg) | [![CocoLe 的五格展柜与四人餐桌](umeda-progress/cocole-table.jpg)](umeda-progress/cocole-table.jpg) |
+
+<details>
+<summary>DIAMOR 北通道、圆形广场与西侧店内细节</summary>
+
+| D-23、D-24 之间的北通道 | D-27 街面雨棚 |
+| --- | --- |
+| [![D-23、D-24 之间的北通道](umeda-progress/diamor-north.jpg)](umeda-progress/diamor-north.jpg) | [![D-27 街面雨棚](umeda-progress/diamor-27.jpg)](umeda-progress/diamor-27.jpg) |
+| NEW ERA 的两个入口 | 面向收银台的陈列岛 |
+| [![NEW ERA 的两个入口](umeda-progress/new-era.jpg)](umeda-progress/new-era.jpg) | [![面向收银台的陈列岛](umeda-progress/new-era-desk.jpg)](umeda-progress/new-era-desk.jpg) |
+| 六柱环绕的圆形广场 | 地面八朵拼花 |
+| [![六柱环绕的圆形广场](umeda-progress/diamor-mosaic.jpg)](umeda-progress/diamor-mosaic.jpg) | [![地面八朵拼花](umeda-progress/diamor-tile.jpg)](umeda-progress/diamor-tile.jpg) |
+| 广场一侧的 GODIVA 入口 | 面向通道的开放厨房 |
+| [![广场一侧的 GODIVA 入口](umeda-progress/godiva.jpg)](umeda-progress/godiva.jpg) | [![面向通道的开放厨房](umeda-progress/godiva-window.jpg)](umeda-progress/godiva-window.jpg) |
+| 甜点柜与展示盘 | CocoLe 杯碟与盘饰 |
+| [![甜点柜与展示盘](umeda-progress/godiva-pastry.jpg)](umeda-progress/godiva-pastry.jpg) | [![CocoLe 杯碟与盘饰](umeda-progress/cocole-porcelain.jpg)](umeda-progress/cocole-porcelain.jpg) |
+| 斜墙外的 pikuraku PORTER | D-31 附近的公共前厅 |
+| [![斜墙外的 pikuraku PORTER](umeda-progress/pikuraku.jpg)](umeda-progress/pikuraku.jpg) | [![D-31 附近的公共前厅](umeda-progress/diamor-services.jpg)](umeda-progress/diamor-services.jpg) |
+
+</details>
+
+<details>
+<summary>大阪站、LINKS、HERBIS、丸大楼周边与休闲街</summary>
+
+| 御堂筋南口与 Grand Vision | 御堂筋北口书店与巴士通道 |
+| --- | --- |
+| [![御堂筋南口与 Grand Vision](umeda-progress/mido-south.jpg)](umeda-progress/mido-south.jpg) | [![御堂筋北口书店与巴士通道](umeda-progress/book-studio.jpg)](umeda-progress/book-studio.jpg) |
+| 从咖啡店看 8、9 番交会 | 环状线的排队区与下车通道 |
+| [![从咖啡店看 8、9 番交会](umeda-progress/window-trains.jpg)](umeda-progress/window-trains.jpg) | [![环状线的排队区与下车通道](umeda-progress/loop-stickers.jpg)](umeda-progress/loop-stickers.jpg) |
+| 3、4 番的双向发车板 | 梅北地下站台 21、22 番 |
+| [![3、4 番的双向发车板](umeda-progress/jr-departures.jpg)](umeda-progress/jr-departures.jpg) | [![梅北地下站台 21、22 番](umeda-progress/haruka-departures.jpg)](umeda-progress/haruka-departures.jpg) |
+| 御堂筋口检票内便当店 | 闸外 DELI CAFE 面包台与夹层 |
+| [![御堂筋口检票内便当店](umeda-progress/mido-bento.jpg)](umeda-progress/mido-bento.jpg) | [![闸外 DELI CAFE 面包台与夹层](umeda-progress/deli-bakery.jpg)](umeda-progress/deli-bakery.jpg) |
+| 连络桥口 iicot | 通往 5、6 番站台的三联扶梯 |
+| [![连络桥口 iicot](umeda-progress/iicot.jpg)](umeda-progress/iicot.jpg) | [![通往 5、6 番站台的三联扶梯](umeda-progress/mido-triple.jpg)](umeda-progress/mido-triple.jpg) |
+| 3、4 番站台电梯 | 中二层的环状线方向标志 |
+| [![3、4 番站台电梯](umeda-progress/jr-platform-lift.jpg)](umeda-progress/jr-platform-lift.jpg) | [![中二层的环状线方向标志](umeda-progress/jr-lift-cabin.jpg)](umeda-progress/jr-lift-cabin.jpg) |
+| QB HOUSE 候座与理发台 | 通往 1、2 番站台的第二部电梯 |
+| [![QB HOUSE 候座与理发台](umeda-progress/qb-house.jpg)](umeda-progress/qb-house.jpg) | [![通往 1、2 番站台的第二部电梯](umeda-progress/jr-loop-lift.jpg)](umeda-progress/jr-loop-lift.jpg) |
+| A 连桥尽头的屏幕和双向入口 | LINKS 北侧连廊的服装橱窗与柱屏 |
+| [![A 连桥尽头的屏幕和双向入口](umeda-progress/links-a.jpg)](umeda-progress/links-a.jpg) | [![LINKS 北侧连廊的服装橱窗与柱屏](umeda-progress/links-c.jpg)](umeda-progress/links-c.jpg) |
+| HERBIS 1 号站与关西机场巴士 | HERBIS 候车厅与售票处 |
+| [![HERBIS 1 号站与关西机场巴士](umeda-progress/herbis-coach.jpg)](umeda-progress/herbis-coach.jpg) | [![HERBIS 候车厅与售票处](umeda-progress/herbis-room.jpg)](umeda-progress/herbis-room.jpg) |
+| 花园大道 6-71 口 | 电梯 B1 开门面向总站 |
+| [![花园大道 6-71 口](umeda-progress/herbis-71.jpg)](umeda-progress/herbis-71.jpg) | [![电梯 B1 开门面向总站](umeda-progress/herbis-lift-open.jpg)](umeda-progress/herbis-lift-open.jpg) |
+| 大阪丸大楼 U3 乘车处 | 伊丹机场巴士候车棚 |
+| [![大阪丸大楼 U3 乘车处](umeda-progress/marubiru-board.jpg)](umeda-progress/marubiru-board.jpg) | [![伊丹机场巴士候车棚](umeda-progress/marubiru-markings.jpg)](umeda-progress/marubiru-markings.jpg) |
+| 北侧自行车架与《花の二人》 | 东侧 D-33 拱棚 |
+| [![北侧自行车架与《花の二人》](umeda-progress/marubiru-stone.jpg)](umeda-progress/marubiru-stone.jpg) | [![东侧 D-33 拱棚](umeda-progress/diamor-33.jpg)](umeda-progress/diamor-33.jpg) |
+| 休闲街的单侧拱廊 | D-39 与 D-41 共用的入口 |
+| [![休闲街的单侧拱廊](umeda-progress/diamor-casual.jpg)](umeda-progress/diamor-casual.jpg) | [![D-39 与 D-41 共用的入口](umeda-progress/diamor-casual-exit.jpg)](umeda-progress/diamor-casual-exit.jpg) |
+
+</details>
+
+<details>
+<summary>上一版的中央口、樱桥口、LUCUA 和钟琴广场</summary>
 
 | M2 向东：中央口方向 | M2 向西：樱桥口方向 |
 | --- | --- |
@@ -19,6 +84,8 @@
 | [![梅北地下口](umeda-progress/umekita.jpg)](umeda-progress/umekita.jpg) | [![LUCUA 一楼南侧入口](umeda-progress/lucua-1f.jpg)](umeda-progress/lucua-1f.jpg) |
 | **2F 钟琴广场** | **东侧茶饮店** |
 | [![四面钟与室外广场](umeda-progress/carillon.jpg)](umeda-progress/carillon.jpg) | [![茶饮店吧台](umeda-progress/tea-bar.jpg)](umeda-progress/tea-bar.jpg) |
+
+</details>
 
 <details>
 <summary>上一版的上层广场、阪急和直达梯画面</summary>
@@ -35,12 +102,33 @@
 
 | 区域 | 已落地 | 校对边界 |
 | --- | --- | --- |
+| 御堂筋口 | 1F 闸内六处柜台，闸外 East Court 七处店面和 8、9 号地铁出入口。DELI CAFE 两层共 145 席，可穿过感应门，从店内楼梯上楼。 | 大厅按运营方分层图与照片布置，座位分配、货架与商品是模拟。 |
+| 连络桥口与 11 番 | 三处 Heart-in、iicot、站台便当柜和 22 席的 DELI CAFE Express。从窗前可以俯视 8、9 番线的模拟列车交会。 | 不模拟消费和乘车。 |
+| 列车 | 15 组共 128 节车厢，240 台弧形空调、单臂或交叉式受电弓、备用弓、端部天线。修正两条轨道上「はるか」的车号、门位和京都方向。 | 选择代表编组；车体、设备尺寸并非实车测绘。 |
+| 八座站台 | 露空段、斜玻璃板、拱形膜顶、西端新上屋、并排灯管及 56 根新增支柱。高架用交错接触线，环状线双组；地下的低净空吊具、混凝土墩与低墙沿曲线转弯。 | 覆盖率与结构分界按照片近似。 |
+| 发车及候车 | 3 至 10 番双面合并显示，11 番另有指定席指示，22 和 23 番互相提示对面班次。348 个门位配地贴。 | 实体发车牌按实景用日、英两种文字轮换。班次使用游戏时钟，不作乘车依据。 |
+| 南北两端 | 南口补 217 英寸 Grand Vision、铁路桥梁、过街信号和到阪急的楼梯。北端把挡住步道的整楼改为悬挑店面，重排书店、寄存柜、钟琴广场梯组与 3A 口。可沿高架下从 10、11 乘车点走到 G、D 下车点。 | 公交站号按 2026 年换位处理。屏幕轮播为自制内容。 |
+| 御堂筋口内换乘 | 修正 3 至 10 番的八组共 20 条扶梯，5 至 8 番西排有 24 面墙贴。环状线与 11 番各有独立的中二层，东南端增设 QB HOUSE。 | JR 图上的梯号只供定位，不印在实体指示牌上。运行方向和灯色等按晚高峰模拟。 |
+| 电梯 | 六部站台电梯、13 个候梯点；选层、同侧回转、异侧出轿、关门后隔离镜头均可用。换乘路径经过中层寄存柜和店面，导航到电梯须抵达能呼梯的一侧才会结束。 | 停靠关系以站图为准，井道尺寸、材质和行程时间为近似。楼层统一标高，不作无障碍出行保证。 |
+| 友都八喜与 LINKS | 友都八喜旧馆和新塔分开表现，A 连桥尽头从入口改为横屏与左右指示。重做 C 连廊两层 39 面柱屏和店面。地下连接 4、5 号口、餐饮横丁和带 11 米屏的挑空。[查看 5 号口](umeda-progress/metro-five.jpg) | 仅还原有参照的部分商场空间；5 号口玻璃井道仅作外观。 |
+| HERBIS | 三座巴士站牌、机场巴士售票机、高速巴士窗口、候车室和 1 号站前的关西机场巴士。6-71 口步梯通街面，贯通式电梯还可去办公楼外的露台。移除停运的 UMEGLE 站牌。 | 花园大道、总站街面、露台分别是楼内 B2、B1、1F。地图按连续标高，轿厢和到达提示按楼内称呼。不模拟售票或乘车，办公室内部不开放。 |
+| 大阪丸大楼 | 重做灰白围挡、折叠门、履带吊及工地设备；保留希尔顿东侧 U3 乘车处，配伊丹机场巴士、时刻表、护栏、售票人员和候车队列。从 D-31 沿现场侧的人行道寻路约 57 米。 | 施工阶段参照 2026 年末，机位、车辆停靠与作业情况并非当天实时记录。 |
+| DIAMOR 休闲街 | 恢复 D-33、D-39，按测绘线修正 D-41 下端。D-33 有四跨连拱雨棚；D-39 和 D-41 两座楼梯相向，在两间店之间共用支廊。休闲街重排 7 个店面和一排 9 根圆柱。 | 按连续坡度模拟梯段，D-33 的推门始终打开。支廊尺寸与店内货品近似。 |
+| 阪神至圆形广场 | 补齐 D-23、D-24、D-27 楼梯及街面雨棚，修正北通道灯箱、地砖、绿带和盲道。依次布置三井住友银行 ATM、CHARLES & KEITH、le.coeur blanc 与有两个入口的 NEW ERA。 | 帽店可进，384 顶帽子为场景陈列数，并非门店库存。 |
+| 圆形广场 | 按场地图与广告位资料将中心改为六根圆柱，地面保留八朵拼花。补环形木椅、托花铜像、内凹灯带、石材拼边和各向导视。 | 六根柱与八朵花并不一一对应。座椅、灯具尺寸和石纹按照片估计。 |
+| GODIVA 咖啡店 | 以 130.86 平方米和 44 席为依据，布置 12 个单人席、16 张双人桌、甜点柜、吧台及开放厨房。移除穿过丸大楼重建地的 83 米地下捷径，D-27 和 D-31 分别从店北、店南的公共通道抵达。 | 桌椅分布、斜墙形状和电源位置为推定。不能通过店内或工地直穿到希尔顿。 |
+| 西侧支路 | 可进入 CocoLe，绕行四人餐桌与圆形展台，查看拱柜中的杯碟。斜墙外接寄存柜和带水纹顶棚的服务区，休闲街北端还原 12 月 8 至 27 日的小皮夹快闪橱窗。 | 服务区止于无障碍洗手间与婴儿室等入口，员工门关闭。寄存柜、收银台和快闪店不提供交易。 |
+
+## 上个阶段
+
+| 区域 | 已落地 | 校对边界 |
+| --- | --- | --- |
 | 镜头 | [相机空间索引](../src/core/cameraIndex.ts)和[实体检测](../src/core/cameraClip.ts)在物理碰撞后再检查吊顶、窗框、灯箱、升降绳和门扇。收近时不改视角，离开障碍后平滑恢复。修正了樱桥、御堂筋、西口楼梯和 Time Out Market 的局部净空。 | 保留狭窄位置的近距第一人称模式。无建筑遮挡不等于角色在每帧都可见。 |
 | 行人 | 把人群裁剪移到镜头定位之后。挡在相机与主角之间的行人逐渐隐去，邻带仍可见；共用衣料不被改色。LUCUA 双向扶梯的同组 508 帧回放里，人体穿过肩部视线由 85 帧降至 0。 | 这是定点回放，不是全城各时段客流的模拟验收。 |
 | 八处 JR 检票口 | 分开进站和出站牌面，补足 IC 与纸票通道、取票机、分线发车屏、站钟、盲道、柱脚、吊顶及铺地图案。西口增加四种桥梁图案灯柱，梅北地下口增加分片灯盘。 | 每口保留八条可玩通道，不等同现场设备台数；检票设备仅有模型动画。 |
 | 商业通道 | 按 2026 年位置图校对六处共 93 面屏，另设御堂筋口 42 面。LUCUA 东馆一楼有九家店、十三段展示面，两端扶梯可往返二楼。UNITED ARROWS 两段橱窗间可通往北侧巴士站。 | 屏幕与商品为原创表现，不是实拍广告。新店头不可穿过柜台。 |
 | 钟琴广场 | 钟塔移到测绘点，原位置偏离约 41 米。增加斜置木座、13 口钟、四面时钟、风向标、座椅和花箱；打通与阪急、友都八喜及 LUCUA 的连接。茶饮店按 133.22 平方米、34 席重排。 | 门厅电梯仅为外观。室内外座位分配、钟塔高度和铺地细节是近似值。 |
-| M2 通道 | 地图可搜「樱桥口与中央口夹层」，新增检票内目的地，按运营方编号排列北侧 1、2、4、5 与南侧 7、6 号柜位；保留目录中没有店名的 3 号位置。两端指向不同检票口。 | 还未扩展到御堂筋口、连络桥口和 11 番站台的其他店铺。 |
+| M2 通道 | 地图可搜「樱桥口与中央口夹层」，新增检票内目的地，按运营方编号排列北侧 1、2、4、5 与南侧 7、6 号柜位；保留目录中没有店名的 3 号位置。两端指向不同检票口。 | 本轮补了御堂筋口、连络桥口和 11 番站台。 |
 
 ## 此前基础
 
@@ -55,9 +143,27 @@
 | 地下与店内 | 校正 M16、T20、Y11、HS01、JR-H44 换乘入口、Whity、泉之广场、DIAMOR、阪急三番街等。阪急百货 B1、B2 分层设置食品柜台和扶梯。六处重点内景包括 Apple、无印良品、茶饮店、纪伊国屋书店、THE CORNER 和阪神 Snack Park。 |
 | 交通与运行 | 增补通勤者、行李、员工、道路车辆、环境声与脚步声。修复扶梯离手后停在出口时的导航丢失；修复暂停时电梯声音未停、到站首帧提示过时，以及退出后旧控件仍引用场景的问题。 |
 
-**当前规模**：149 个地图目的地，另有开场点。15 个导航层为 B2、B1、1F、M2、2F、3F、4F、5F、7F、10F、11F、14F、15F、16F、17F，并非每栋建筑都开放全部楼层。169 段步梯及扶梯通道中，92 段为固定楼梯，66 组带中央步梯，11 组为独立上下行双扶梯。直达电梯单独计。
+**当前规模**：198 个地图目的地，另有开场点。15 个导航层为 B2、B1、1F、M2、2F、3F、4F、5F、7F、10F、11F、14F、15F、16F、17F，并非每栋建筑都开放全部楼层。197 段步梯及扶梯通道中，102 段为固定楼梯、64 组带中央步梯、25 组为独立双扶梯、6 条为单向侧带。另有 8 部可乘电梯，含 JR 站台 6 部、南楼直达梯与 HERBIS 的 6-71 电梯。
 
 ## 本轮验证
+
+| 检查 | 本次交付结果 |
+| --- | --- |
+| `npm run bake`、`npm run build` | 已重建公共区与全站导航网格，分别为 57,516 和 63,834 个三角形。TypeScript 检查与 Vite 生产构建通过。 |
+| `npm test` | 863 项测试全部通过，无失败、跳过或取消。 |
+| `npm run routes` | 199 个起终点、39,402 条有向路线、4,514,224 个行走子步和 28 条电梯换层边。失败、断层和可见几何阻挡均为 0。 |
+| `npm run grid` | 15 层、197 段坡梯、22,070 个实体边界、915,844 个可见几何包围体。三高度检查未发现阻挡。 |
+| `npm run sightlines` | 4,777 个固定视角与 37,623 个行进视角，合计 42,400 个。受阻、命中、漏跑均为 0。 |
+| `npm run check` | Chrome、Edge 均通过。验证 390 × 844、1920 × 1080、3440 × 1440、3840 × 2160 四种窗口的实际画布像素和界面布局，检查单按 Shift、导航、肩后镜头、三类电梯和加载失败恢复。各进出 5 次，最后均无残留场景、Worker 或画布。 |
+| README 路线 | 按推荐顺序在新导航网格上重放 31 段路线，逐段校验进出闸次数。从阪神到西侧服务区、快闪店和休闲街的 7 段全程位于公共区 B1。 |
+| Chrome 站内实走 | 试乘御堂筋口 20 条直达扶梯和六部站台电梯全部 16 种乘坐方向；从 1F 乘到 M2，步行至下一部电梯，再到环状线站台。另走查商店、站台、高架下、A/B 连桥、连廊和地铁入口，核对列车进出与发车牌语言、时刻变化。 |
+| 西梅田实走 | 从 JR 西口至 HERBIS，试乘 6-71 电梯全部 6 种方向，检查手机地图定位及轿厢出入口。往返圆形广场和 U3 乘车处，走查工地两侧的过街点与四个出口，逐段确认三座东侧楼梯上下行、休闲街和 D-39/D-41 支廊的画面与落点。 |
+| DIAMOR 实走 | 从阪神一侧进圆形广场，双向走 D-23、D-24 和 D-27。经地下公共通道进出 NEW ERA、GODIVA、CocoLe，绕过柜台、座椅及展桌，再走到西侧前厅、快闪店和 D-31。最后重拍西支路 9 个机位。 |
+
+**固定 4K 实测**：本机 RTX 5080、Playwright 无头模式，Chrome 和 Edge 各测 14 个机位，每处转动视角约 3.6 秒。按机位统计，平均帧率范围分别为 34.6 至 106.8 FPS 和 32.7 至 109.7 FPS。两者最低值均在开场的 2F 中庭广场（`north-plaza`），该处帧时间 P95 均为 34.9 毫秒。画质没有降档，也没有达到全场稳定 60 FPS；这些短采样不代表长时间运行性能。
+
+<details>
+<summary>上一阶段验收结果</summary>
 
 | 检查 | 结果 |
 | --- | --- |
@@ -69,14 +175,18 @@
 | `npm run check` | Chrome、Edge 的生产构建回归均通过，包括固定 4K、镜头、地图、走跑切换、电梯、场景加载失败恢复和各 5 次进退场景。第 5 次退出后两端均无保留的场景、活动 Worker 或残留画布。 |
 | 定点实走 | Chrome 实走八处闸口、LUCUA 两组扶梯、钟琴广场和茶饮店。16:9、竖屏及超宽屏均检查过实际画布像素。开发服务器首次探测曾等待 68 秒超时，重试后正常；搜到 M2 目的地后，从樱桥端连续跑至中央端，五次采样均位于 M2，画布 3840 × 2160，无 WebGL 错误。 |
 
+</details>
+
 本轮已用 `npm run bake` 重新生成楼板与两份导航网格。自动化验证仅覆盖上述采样和模拟路径。步行检查问的是“人物能否通过”，镜头检查问的是“相机到人物肩部之间有没有不透明物体”。同一个视角可能命中多件物体。镜头扫查覆盖静态建筑和按位置开合的门，不含行人、列车及所有动态时刻，也不等于逐像素可见性检查。
 
 ## 接手顺序
 
-1. **从站内商铺继续。** 按[运营方分层名录](https://www.dailyservice.co.jp/shop/map?type=osaka)补御堂筋检票内外、连络桥口和 11 番站台，逐个核对入口、售卖方向及站台净空。保留无店名的空位。M2 已做的六处不要重复建。
-2. **西侧和东侧街区。** 继续核对西侧巴士站、Hilton、HERBIS、旧邮局、大阪丸大楼工地、Garden Avenue 及大阪站前大楼地下街。INOGATE 一楼北端仍有整面深色墙；阪急站内和茶屋町有空旷区。御堂筋南口向阪急的入口立面也未核完。
-3. **人物、植被和地图。** 蓝天大厦瀑布花园与冬季植被、晚高峰排队及扶梯口让行、15 层地图的窄屏排版和双语定位仍需专项复查。
-4. **最终验收。** 固定巡检已更新部分站内机位，其余机位、开场图、README 和[渲染评审](rendering-review.md)未全面更新。冷启动、显存和跨层裁剪的专项优化尚未完成，旧版帧率不能作为本版性能结论。
+以下均未完成。本次已按要求停在西侧，不把计划中的内容算入现有模型。
+
+1. **DIAMOR 东侧。** 对照 11 月店铺图和 10 月测绘点核对 Venchi、Pierre Hermé、Kokumin 三处街角，处理市场街方向的重复店面。继续核对 Market、Variety 与 Fashionable Street。北通道已移除错误的玻璃顶，南侧时尚街的采光廊尚未按实景重建。先确认 Snow Fantasy 的场地与时间，再决定怎样表现 18:18 的现场。
+2. **梅田其余街区。** 检查 Hilton、HERBIS 其余入口、原邮局地块、Garden Avenue 和大阪站前大楼地下街。INOGATE 一楼北端仍有整面深色墙；阪急站内、BIGMAN 周边及茶屋町仍有空旷区。
+3. **人群、植被和地图。** 核对蓝天大厦瀑布花园和冬季植被，补查商店座席、队列和扶梯口的让行。15 层地图还要检查窄屏双语标签，尤其是楼梯和寄存柜旁可能优先显示邻店名的情况。
+4. **渲染和性能。** 继续复核其余机位、开场图、冷启动、显存占用与跨层裁剪。[渲染评审](rendering-review.md)仍是历史记录，旧版帧率不代表本版表现。
 
 ## 复现
 
@@ -89,6 +199,8 @@ npm run routes
 npm run grid
 npm run sightlines -- --json
 npm run check
+npm run survey -- diamor-north new-era diamor-lamp diamor-tile godiva-cafe
+npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku diamor-services diamor-venice diamor-kiosk diamor-and
 ```
 
 镜头 JSON 中可按 `id`、`yaw`、`pitch`、`owner` 和 `bounds` 定位实例。改动楼层、通道、障碍物或建筑轮廓后，先执行 `npm run bake`，将生成的楼板、净空数据和 `public/station.nav`、`public/public.nav` 一并更新。不要将本地缓存、临时测量文件或构建目录提交为运行资源。

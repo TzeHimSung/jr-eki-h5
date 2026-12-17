@@ -64,6 +64,8 @@ test('The moving figure cannot walk straight through street signals, lamps or bu
     postBases(plan),
     'rebake after changing road furniture',
   )
+  assert.ok(data.walkways.some((p) => p.id === 'n5359174879' && p.ref === 'D'))
+  assert.ok(!busStops.some((p) => p.id === 'n5359174879'), 'Midosuji North already owns D')
   for (const { x, z, yaw } of lights) {
     for (const d of [0, -0.78, -1.56]) {
       const [a, b] = localPoint(x, z, yaw, d, 0)
@@ -71,7 +73,15 @@ test('The moving figure cannot walk straight through street signals, lamps or bu
     }
   }
   assert.equal(signals.length, masts(data, lanes).length)
-  assert.ok(busStops.some((p) => p.name === 'グランフロント大阪（南）'))
+  // UMEGLE ended 31 December 2025. The active Osaka City Bus pole by
+  // Midosuji must no longer be deduplicated against the obsolete loop.
+  for (const id of ['n1839329769', 'n4779167102', 'n4779167110', 'n11099142912', 'n11099142913'])
+    assert.ok(!busStops.some((p) => p.id === id), id)
+  for (const id of ['n5359174881', 'n9284646617', 'n2299296323'])
+    assert.ok(
+      busStops.some((p) => p.id === id),
+      id,
+    )
   for (const { x, z } of [...lights, ...busStops]) {
     assert.equal(walkY(x, 0, z), undefined, JSON.stringify([x, z]))
   }

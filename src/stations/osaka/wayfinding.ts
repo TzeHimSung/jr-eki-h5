@@ -2,7 +2,12 @@ import * as T from 'three'
 import { Batch, board, canvas, dark, glow, hanging, label, steel, steelGray, warm } from '../../core/art.ts'
 import { ramps, fareWalls, exposed, type Pos } from './world.ts'
 import { platforms, tracks } from './rail.ts'
+import { escalatorOf } from './midoBeltsLayout.ts'
+import { bankOf } from './midoLandingLayout.ts'
+import { linksRail } from './linksDeck.ts'
+import { forecourtRail } from './forecourt.ts'
 import { hiramekiRail } from './parkDeck.ts'
+import { onHerbisTerrace } from './herbisLiftLayout.ts'
 import { onHirameki } from './greenLayout.ts'
 import soffits from './soffits.json' with { type: 'json' }
 
@@ -62,7 +67,7 @@ export function wayfinding(scene: T.Scene) {
     layers.set(y, g)
     for (const r of ramps) {
       const m = platforms.findIndex((p) => p.number === r.platform)
-      if (m < 0) continue
+      if (m < 0 || bankOf.has(r) || escalatorOf.has(r)) continue
       const atIsland = r.from.y === y && y === platforms[m].y
       const below = r.to.y === y && y === platforms[m].y
       if (!atIsland && !below && y !== r.from.y && y !== r.to.y) continue
@@ -99,7 +104,13 @@ export function wayfinding(scene: T.Scene) {
           face,
         )
       }
-      const stem = y === 3 ? 0.083 : 1.2
+      const onPlatform = atIsland || below
+      const stem = y === 3 ? 0.083 : onPlatform ? 1.571 : 1.2
+      if (onPlatform) {
+        // Span the stair opening to both trimmers where the centre
+        // raceway has to stop at the upper deck.
+        b.block(x, y + 4.606, z, w + 1.14, 0.142, 0.122, steelGray, steel, angle)
+      }
       for (const s of [-1, 1])
         b.block(
           x + s * r.dz * w * 0.38,
@@ -169,7 +180,6 @@ export function wayfinding(scene: T.Scene) {
       for (const [x, z, n, en, angle] of [
         [-205, -161, '21–24  のりば', 'JR Lines', Math.PI / 2 + 0.54],
         [-100, -143, 'うめきた広場', 'Umekita Plaza', Math.PI],
-        [0, 228, 'ディアモール大阪', 'DIAMOR  /  Kitashinchi', Math.PI],
         [183, 99, '東梅田  ・  ホワイティ', 'Higashi-Umeda  /  Whity', -Math.PI / 2],
         [-101, 231, '西梅田駅', 'Nishi-Umeda', 0],
         [45, 141, '阪神梅田本店', 'Hanshin Department Store', -Math.PI / 2],
@@ -254,6 +264,12 @@ export function wayfinding(scene: T.Scene) {
           const t = (j + 0.5) / n,
             a = x + dx * t,
             c = z + dz * t
+          if (y === 6 && a > 139 && a < 198.1 && c > 48 && c < 134) {
+            forecourtRail(park, a, c, angle, pitch)
+            continue
+          }
+          if (y === 6 && onHerbisTerrace(a, c)) continue
+          if (y === 6 && linksRail(b, a, c, angle, pitch)) continue
           if (y === 6 && onHirameki(a, c)) {
             hiramekiRail(park, a, c, angle, pitch)
             continue

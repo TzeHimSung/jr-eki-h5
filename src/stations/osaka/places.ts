@@ -189,8 +189,8 @@ export const placeText = {
     name: { 'zh-CN': 'DIAMOR 大阪', en: 'DIAMOR Osaka' },
     jp: 'ディアモール大阪 円形広場',
     info: {
-      'zh-CN': '日光穹顶下的圆形广场，北侧通道通往阪神和 JR 大阪站。',
-      en: 'The circular plaza sits beneath a skylight. Take the passage north to Hanshin and JR Osaka Station.',
+      'zh-CN': '圆形广场中央的花灯和木椅是交会点。北侧通道通往阪神和 JR 大阪站。',
+      en: 'Meet by the lamp and wooden bench at the centre of Circular Plaza. Take the passage north to Hanshin and JR Osaka Station.',
     },
   },
 } satisfies Record<string, Pick<Place, 'name' | 'jp' | 'info'>>

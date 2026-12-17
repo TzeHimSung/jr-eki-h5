@@ -2,6 +2,9 @@ import * as T from 'three'
 import { Batch, canvas, glow, steel, warm } from '../../core/art.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Area, type Pos } from '../../core/world.ts'
 import { surfaces } from './world.ts'
+import eastLid from './midoCeiling.json' with { type: 'json' }
+import { bankOf } from './midoLandingLayout.ts'
+import { deliStair } from './eastCourtLayout.ts'
 import { ramps, umekita } from './layout.ts'
 
 const panel = new T.CylinderGeometry(1, 1, 0.069, 36, 1, false, 0, (Math.PI * 2) / 3 - 0.012)
@@ -183,7 +186,9 @@ export function jrPanels() {
 // Close the plenum above the short 1F to M2 stairs. A flat 1F ceiling
 // clips heads at the top; leaving out whole tiles opens a view to the sky.
 export function stairLids(b: Batch) {
-  for (const r of ramps.filter((r) => r.from.y === 0 && r.to.y === 3 && r.from.z > -60)) {
+  for (const r of ramps.filter(
+    (r) => r.from.y === 0 && r.to.y === 3 && r.from.z > -60 && r !== deliStair && !bankOf.has(r),
+  )) {
     const a = rampPoint(r, r.length * 0.5 - 1.3)
     const angle = Math.atan2(r.dx, r.dz)
     const w = 2 * (r.w + 3.496),
@@ -202,6 +207,17 @@ export function mezzanineLights(scene: T.Scene) {
     b = new Batch(g)
   scene.add(g)
   g.name = 'JR undercroft'
+  const shapes = eastLid.map(([outer, ...holes]) => {
+    const polygon = (points: number[][]) => points.slice(0, -1).map(([x, z]) => new T.Vector2(x, z))
+    const shape = new T.Shape(polygon(outer))
+    shape.holes = holes.map((a) => new T.Path(polygon(a)))
+    return shape
+  })
+  const cap = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshStandardMaterial({ color: 0xe1ddd3 }))
+  cap.name = 'Midosuji continuous soffit'
+  cap.rotation.x = Math.PI / 2
+  cap.position.y = 4.082
+  g.add(cap)
   const metal = sheet(8, true)
   metal.map!.wrapS = metal.map!.wrapT = T.RepeatWrapping
   metal.map!.repeat.set(1 / 4.34, 1 / 2.371)

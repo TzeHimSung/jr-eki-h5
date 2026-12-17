@@ -1,6 +1,7 @@
 import { mixJuice } from './mixJuice.ts'
 import { undergroundDetails } from './transferDetails.ts'
 import * as T from 'three'
+import { tactile } from './metroTactile.ts'
 import {
   Batch,
   board,
@@ -42,15 +43,6 @@ const origin = { x: 0, z: 0, yaw: 0 }
 const translucent = new T.MeshStandardMaterial({ emissive: 0x302b20, roughness: 0.56 })
 type Zone = (name: string, site: Site, y: number, distance: number, center?: Point) => T.Group
 
-function tactile(b: Batch, x: number, z: number, X: number, Z: number) {
-  const angle = Math.atan2(X - x, Z - z),
-    len = Math.hypot(X - x, Z - z)
-  b.block((x + X) / 2, 0.02, (z + Z) / 2, 0.337, 0.018, len, 0xe5b432, solid, angle)
-  for (let k = -2; k <= 2; k++) {
-    const [u, v] = localPoint(x, z, angle, k * 0.066, len / 2)
-    b.block(u, 0.034, v, 0.026, 0.014, len - 0.028, 0xffdb58, solid, angle)
-  }
-}
 function stationRim(g: T.Group, s: TransferGate) {
   const b = new Batch(g)
   const hs = s.code === 'HS01',

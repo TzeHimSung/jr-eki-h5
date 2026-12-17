@@ -13,7 +13,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
-import type { Pos } from '../../core/world.ts'
+import { localPoint, type Pos } from '../../core/world.ts'
 import { fleet } from './traffic.ts'
 import { pickups } from './greenTransitLayout.ts'
 import { greenTransitArt } from './greenTransit.ts'
@@ -178,6 +178,23 @@ function taxi(g: T.Group) {
   b.wall(-95, 2.71, 62.22, 5.78, 1.02, Math.PI, board('タクシーのりば', 'Taxi Stand', '#194857'))
   b.finish()
 }
+// The Umeda pedestrian deck has white metal pickets and a deep fascia.
+// Use the baked perimeter so the rows stop at the two separate landings.
+export function forecourtRail(b: Batch, x: number, z: number, yaw: number, len: number) {
+  const white = 0xf0f1e9
+  b.block(x, 5.822, z, 0.164, 0.379, len + 0.014, 0x888a88, steel, yaw)
+  b.block(x, 6.102, z, 0.127, 0.095, len + 0.005, white, solid, yaw)
+  b.block(x, 7.054, z, 0.143, 0.081, len + 0.007, white, solid, yaw)
+  b.block(x, 7.099, z, 0.066, 0.021, len, steelGray, steel, yaw)
+  const n = Math.max(1, Math.round(len / 0.132))
+  for (let i = 0; i < n; i++) {
+    const [u, v] = localPoint(x, z, yaw, 0, len * ((i + 0.5) / n - 0.5))
+    const post = i === 0 || i === Math.floor(n / 2)
+    b.block(u, 6.566, v, post ? 0.106 : 0.038, 0.973, post ? 0.072 : 0.031, white, solid, yaw)
+    if (post) b.block(u, 6.147, v, 0.115, 0.15, 0.101, 0xc3c7c5, steel, yaw)
+  }
+}
+
 const ivory = 0xe3e1d6
 export function transitStops(
   scene: T.Scene,

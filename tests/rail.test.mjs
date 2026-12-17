@@ -194,7 +194,14 @@ test('platforms follow the eight measured Osaka islands, including the Umekita c
     for (const x of clear) assert.ok(Math.abs(f.x - x) > 14, 'stairway ' + f.number)
     if (f.y > 0) {
       assert.ok(f.x < -37 || f.x > -4, 'central stairs')
-      assert.ok(f.x < 59 || f.x > 83, 'Midosuji stairs')
+      // The eastern seat bay is between two distinct Midosuji
+      // openings. Its 4 m bench must clear both wells and newels.
+      for (const r of ramps.filter((r) => r.platform === f.number && r.from.x > 53 && r.to.y === 6)) {
+        assert.ok(
+          f.x + 2 < Math.min(r.from.x, r.to.x) - 1.45 || f.x - 2 > Math.max(r.from.x, r.to.x) + 1.38,
+          JSON.stringify([r.from, f.x]),
+        )
+      }
     }
   }
 })
@@ -300,8 +307,8 @@ test('express vestibuled cars use the doorway order of the simulated formations'
   const formations = new Map([
     [3, [1, 2, 1, 1, 1, 2, 1]],
     [11, [1, 1, 1, 1, 1, 2, 2, 1, 1]],
-    [21, [1, 2, 2, 2, 2, 1, 2, 2, 2]],
-    [24, [1, 2, 2, 2, 2, 1, 2, 2, 2]],
+    [21, [2, 2, 2, 1, 2, 2, 2, 2, 1]],
+    [24, [2, 2, 2, 1, 2, 2, 2, 2, 1]],
   ])
   for (const [number, counts] of formations) {
     const t = tracks.find((t) => t.number === number)
@@ -310,9 +317,12 @@ test('express vestibuled cars use the doorway order of the simulated formations'
       actual.map((a) => a.length),
       counts,
     )
-    assert.equal(rail.carNumber(t, 0), number === 11 ? 9 : 1)
-    assert.equal(rail.carNumber(t, t.cars - 1), number === 11 ? 1 : t.cars)
-    if (number >= 21) assert.ok(actual[0][0] > 0 && actual[5][0] < 0)
+    const greenAtEast = number === 11 || number === 21 || number === 24
+    assert.equal(rail.carNumber(t, 0), greenAtEast ? t.cars : 1)
+    assert.equal(rail.carNumber(t, t.cars - 1), greenAtEast ? 1 : t.cars)
+    // HARUKA No. 1 faces Kyoto, at the east end of both tracks, so its
+    // only doorway is west of the saloon. No. 6 has a cab at the coupling.
+    if (number >= 21) assert.ok(actual[8][0] < 0 && actual[3][0] > 0)
     assert.deepEqual(
       doorCenters(t),
       actual.flatMap((a, i) => a.map((u) => u + (i - (t.cars - 1) / 2) * rail.carLength)),

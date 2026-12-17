@@ -15,6 +15,9 @@ import {
 } from './world.ts'
 import { m16, t20, y11, jr44 } from './transferLayout.ts'
 import type { Site } from './floorplan.ts'
+import { express } from './jrStandsLayout.ts'
+import { deli } from './eastCourtLayout.ts'
+import { linksC, visionSite } from './linksLayout.ts'
 import { arcade } from './eastLayout.ts'
 import { furniture } from './sunLayout.ts'
 import { umekita } from './layout.ts'
@@ -90,19 +93,66 @@ function floorAxis({ x, z, yaw }: Site) {
     sn = Math.sin(yaw).toFixed(7)
   return `mat2(${c},${sn},${-Math.sin(yaw)},${c})*(groundPos-vec2(${x.toFixed(3)},${z.toFixed(3)}))`
 }
+// Continuous oak strips at both window counters. Light ceramic squares
+// replace the timber only in the bakery's serving aisle.
+function cafeFloor(site: typeof express | typeof deli, lower = false) {
+  return `
+    vec2 cafe=${floorAxis(site)};
+    if(abs(cafe.x)<${(site.width / 2).toFixed(3)} && cafe.y<-.165 && cafe.y>-${site.depth}){
+      tile=cafe/vec2(.166,1.419);
+      tile.y+=fract(floor(tile.x)*.3688);
+      float strip=fract(dot(floor(tile),vec2(.7573,.3672)));
+      float fiber=sin(tile.x*18.+strip*2.+sin(tile.y*2.41+tile.x*2.3));
+      diffuseColor.rgb*=vec3(.778,.392,.18)*(.725+.413*strip+.055*fiber);
+      glaze=.521;
+      grout=.48;
+      trim=0.;
+      ${
+        lower
+          ? `
+      if(cafe.x< -1.021 && cafe.y< -2.262 && (cafe.y> -8.351 || cafe.x< -6.636)){
+        tile=cafe/.385;
+        diffuseColor.rgb=vec3(.726,.653,.517)*(.897+strip*.075);
+        glaze=.338;
+        grout=.516;
+      }`
+          : ''
+      }
+    }else `
+}
+// Set out the stone from the north shop glazing. It has much less
+// polish than the electronics floor, and a separate neutral grout.
+const linksFloor = `
+    vec2 avenue=${floorAxis(linksC)};
+    if(avenue.x> -3.6&&avenue.x<86.4&&avenue.y>0.05&&avenue.y<6.12&&finish>.8){
+      tile=avenue/vec2(.762,.371);
+      float grain=fract(dot(floor(tile),vec2(.5513,.4678)));
+      diffuseColor.rgb*=vec3(.67,.704,.758)*(.92+.132*grain);
+      trim=0.;
+      grout=.914;
+      glaze=.21;
+    }
+    `
 function localFinish(y: number) {
   if (y === 0)
     return `
     // Different settings of the same stone: diagrammatic interlocking
     // bands, checkerboards and small single inlays on the JR concourses.
     vec2 p=groundPos;
-    if(p.x>19.46&&p.x<107.88&&p.y> -82.16&&p.y< -60.0){
+    ${linksFloor}${cafeFloor(deli, true)}if(p.x>19.46&&p.x<107.88&&p.y> -82.16&&p.y< -60.0){
       bool interior=p.y< -69.52;
       tile=(p-vec2(19.47,-69.52))/(interior?vec2(.834,.765):vec2(.607,.607));
       float shade=.953+.092*fract(dot(floor(tile),vec2(.472,.7139)));
       diffuseColor.rgb*=shade*(interior?vec3(.861,.886,.922):vec3(.902,.925,.966));
       glaze=interior?.454:.343;
       trim=0.;
+    }else if(p.x>=148. && p.x<158.4 && p.y>36.36 && p.y<56.4 && finish>.9){
+      tile=(p-vec2(148.,36.4))/.479;
+      float inlayKey=mod(floor(tile.x),6.)+mod(floor(tile.y),6.);
+      vec3 base=mix(vec3(1.05,1.057,1.03),vec3(.24,.25,.259),float(inlayKey==0.));
+      diffuseColor.rgb*=base;
+      trim=0.;
+      glaze=.427;
     }else if(p.y> -60. && p.y<62. && p.x> -232. && p.x<148. && finish>.9){
       vec3 lightStone=vec3(.945,.967,.957);
       vec3 charcoal=vec3(.102,.116,.137);
@@ -166,7 +216,7 @@ function localFinish(y: number) {
     }`
   if (y === 3)
     return `
-    if(groundPos.y> -58.1&&groundPos.y<45.1){
+    ${cafeFloor(deli)}if(groundPos.y> -58.1&&groundPos.y<45.1){
       tile=groundPos/.389;
       vec2 stone=mod(floor(tile),vec2(6.));
       bool accent=stone.x==0.&&stone.y==0.;
@@ -178,7 +228,14 @@ function localFinish(y: number) {
     return `
     // The outdoor return and adjoining tea bar meet at a glazed threshold.
     vec2 deck=groundPos-vec2(126.9,-65.16);
-    if(deck.x<=0.&&deck.x>=-13.1122&&abs(deck.y)<5.08){
+    ${linksFloor}if(groundPos.x>139.&&groundPos.x<198.1&&groundPos.y>48.&&groundPos.y<134.&&finish<.1){
+      vec2 uv=mat2(.98,-.2,.2,.98)*(groundPos-vec2(163.,54.));
+      tile=uv/.278;
+      float paver=fract(dot(floor(tile),vec2(.52871,.69103)));
+      diffuseColor.rgb*=mix(vec3(.528,.409,.363),vec3(1.017,.661,.495),paver)*1.19;
+      grout=.78;
+      trim=0.;
+    }else if(deck.x<=0.&&deck.x>=-13.1122&&abs(deck.y)<5.08){
       tile=deck/vec2(.826,.812);
       float stone=.945+.1*fract(dot(floor(tile),vec2(.21,.329)));
       diffuseColor.rgb*=vec3(1.03,.926,.804)*stone;
@@ -207,7 +264,7 @@ function localFinish(y: number) {
     }`
   if (y === 12)
     return `
-    if(groundPos.x> -12.&&groundPos.x<34.&&groundPos.y> -59.&&groundPos.y<46.){
+    ${cafeFloor(express)}if(groundPos.x> -12.&&groundPos.x<34.&&groundPos.y> -59.&&groundPos.y<46.){
       vec2 bridge=groundPos-vec2(6.,1.);
       tile=bridge/vec2(.806,.403);
       float run=mod(floor(tile.y),4.);
@@ -298,7 +355,18 @@ function localFinish(y: number) {
     vec2 tozai=${floorAxis(jr44)};
     vec2 hankyu=${floorAxis(arcade)};
     vec2 apron=${floorAxis(umekita)};
-    if(apron.x> -68.&&apron.x<36.&&apron.y> -24.&&apron.y<40.){
+    vec2 links=${floorAxis(visionSite)};
+    if(links.x> -12.07&&links.x<8.18&&links.y> -18.63&&links.y<29.1){
+      tile=links/.602;
+      vec2 layer=floor(tile);
+      float speck=fract(dot(layer,vec2(.428,.737)));
+      float shade=mix(.892,1.063,speck);
+      float edge=step(4.763,abs(links.x+1.317));
+      diffuseColor.rgb*=mix(vec3(.372,.412,.46),vec3(.512,.555,.606),edge)*shade;
+      grout=.85;
+      glaze=.352;
+      trim=0.;
+    }else if(apron.x> -68.&&apron.x<36.&&apron.y> -24.&&apron.y<40.){
       tile=apron/.915;
       vec2 k=floor(tile);
       float variation=fract(dot(k,vec2(.3113,.4329)));

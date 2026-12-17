@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel } from '../../core/art.ts'
 import { downlight, pi, plaque, print, Shop, terminal, windowGlass, wood } from './interiorArt.ts'
+import { heartMark, sevenStripe } from './jrKonbini.ts'
 import { crossingShops } from './jrCrossingLayout.ts'
 
 const brass = 0xa58959, iron = 0x3b3836, cream = 0xffedcf
@@ -192,23 +193,8 @@ function bakery(b: Shop) {
 }
 
 function market(b: Shop) {
-  const stripe = print(96, 120, (c, w, h) => {
-    c.fillStyle = '#fffdf6'
-    c.fillRect(0, 0, w, h)
-    ;['#ff792e', '#00995e', '#e42c39'].forEach((color, i) => {
-      c.fillStyle = color
-      c.fillRect(0, 18 + i * 32, w, 21)
-    })
-  })
-  b.stamp(stripe, 0, 2.207, -0.019, 9.78, 0.394)
-  const logo = print(224, 165, (c, w, h) => {
-    c.fillStyle = '#fffef8'
-    c.fillRect(0, 0, w, h)
-    label(c, '7', 112, 58, 128, '#df3833', 900, 'center')
-    label(c, 'ELEVEN', 112, 68, 27, '#008453', 900, 'center')
-    label(c, 'Heart-in', 112, 138, 37, '#8b3348', 800, 'center')
-  })
-  for (const x of [-2.39, 2.39]) b.stamp(logo, x, 2.207, -0.014, 0.53, 0.394)
+  b.stamp(sevenStripe, 0, 2.207, -0.019, 9.78, 0.394)
+  for (const x of [-2.39, 2.39]) b.stamp(heartMark, x, 2.207, -0.014, 0.417, 0.394)
   const colors = [0x308e68, 0xd65232, 0xf3ae2a, 0x7bb8cd, 0xeae4ca, 0x9d584b, 0x325396]
   const packets = ['抹茶', '珈琲', 'お茶', '水', 'ミルク', 'チョコ', 'のり'].map((s) =>
     plaque(s, '', '#ffffed', '#3f4144', 68, 30))
@@ -230,7 +216,7 @@ function market(b: Shop) {
     for (const dx of [-2.29, -1.17, 0, 1.17, 2.29])
       b.block(center + dx, 1.013, -0.101, 0.064, 1.961, 0.085, 0x9f9e97, steel)
     b.block(center, 1.013, -0.091, 4.534, 1.955, 0.024, 0xc3d6e5, windowGlass)
-    b.stamp(stripe, center, 0.912, -0.052, 4.546, 0.079)
+    b.stamp(sevenStripe, center, 0.912, -0.052, 4.546, 0.079)
     b.stamp(plaque('自動', 'AUTO', '#ffffff', '#235842', 106, 64), center, 1.03, -0.05, 0.185, 0.106)
   }
   b.block(0, 1.004, -0.249, 0.459, 1.98, 0.4, 0xc3baaf)

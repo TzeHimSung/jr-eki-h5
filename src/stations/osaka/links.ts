@@ -1,17 +1,5 @@
 import * as T from 'three'
-import {
-  Batch,
-  board,
-  canvas,
-  contact,
-  glass,
-  glow,
-  hanging,
-  label,
-  solid,
-  steel,
-  warm,
-} from '../../core/art.ts'
+import { Batch, board, contact, glass, glow, hanging, solid, steel, warm } from '../../core/art.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
 import { foodAlley } from './oishii.ts'
 import {
@@ -22,14 +10,17 @@ import {
   hotelDoor,
   atriumPosts,
   visionSite,
+  curveSite,
   roundScreen,
-  yodoBridges,
-  tunnelSupports,
-  linksDeck,
   hoshi,
 } from './linksLayout.ts'
 import { hotel, shoppingPodium } from './linksTower.ts'
 import { showcases } from './showcases.ts'
+import { linksPassage } from './linksPassage.ts'
+import { shelter } from './linksDeck.ts'
+import { linksAccess } from './linksAccess.ts'
+import { linksVision } from './linksVision.ts'
+import { aLanding } from './linksMedia.ts'
 import { electronics } from './electronics.ts'
 
 const pi = Math.PI,
@@ -37,80 +28,6 @@ const pi = Math.PI,
   grey = 0x969c99
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 32)
 const lightStone = new T.MeshStandardMaterial({ emissive: 0x5a5148, roughness: 0.59, side: T.DoubleSide })
-
-function shelter(parent: T.Group) {
-  const roof = new Batch(parent),
-    fine = new Batch(parent)
-  const pos: number[] = [],
-    ix: number[] = []
-  // B-deck and A-deck have a barrel canopy. The perimeter follows the
-  // changes in tangent on both buildings, including the wrap at Shibata.
-  for (const line of [...yodoBridges, linksDeck]) {
-    const outdoor = line === linksDeck
-    for (let i = 1; i < line.length; i++) {
-      const [x, z] = line[i - 1],
-        [X, Z] = line[i],
-        angle = Math.atan2(X - x, Z - z)
-      const length = Math.hypot(X - x, Z - z)
-      if (length < 0.05) continue
-      const at = (u: number, v: number) => localPoint(x, z, angle, u, v)
-      const n = Math.ceil(length / (outdoor ? 3.63 : 2.43))
-      const half = outdoor ? 2.37 : 2.83
-      const edge = (k: number, t: number): [number, number, number] => {
-        const phi = (k * pi) / 12,
-          [a, c] = at(half * Math.cos(phi), t)
-        return [a, 9.054 + Math.sin(phi) * (outdoor ? 0.783 : 1.314), c]
-      }
-      for (let k = 0; k < 12; k++) {
-        const j = pos.length / 3
-        pos.push(
-          ...edge(k, -0.104),
-          ...edge(k + 1, -0.104),
-          ...edge(k + 1, length + 0.104),
-          ...edge(k, length + 0.104),
-        )
-        ix.push(j, j + 1, j + 2, j, j + 2, j + 3)
-        if (k % 3 === 0) roof.pipe(...edge(k, 0), ...edge(k, length), 0.082, frame, steel, true)
-        for (let m = 0; m < n; m++)
-          fine.pipe(...edge(k, (length * m) / n), ...edge(k + 1, (length * m) / n), 0.103, frame, steel, true)
-      }
-      for (const d of [-1, 1]) {
-        const [u, v] = at(d * half, length / 2)
-        roof.block(u, 9.01, v, 0.19, 0.193, length + 0.13, frame, steel, angle)
-        roof.block(u, 8.911, v, 0.072, 0.031, length + 0.11, 0xffebcb, glow, angle)
-        if (!outdoor) {
-          const [a, c] = at(d * 3.08, length / 2)
-          roof.block(a, 5.681, c, 0.344, 0.753, length + 0.29, 0x383d42, steel, angle)
-          roof.block(a, 5.45, c, 0.383, 0.068, length + 0.29, 0xffdd94, glow, angle)
-        }
-      }
-      // Recessed, flush line through the two approaches; no rails
-      // crossing the level join to the perimeter.
-      if (!outdoor) {
-        const [u, v] = at(0.83, length / 2)
-        roof.block(u, 6.016, v, 0.316, 0.027, length, 0xe4b13c, solid, angle)
-        for (const off of [-0.109, -0.037, 0.037, 0.109]) {
-          const [a, c] = at(0.83 + off, length / 2)
-          fine.block(a, 6.036, c, 0.024, 0.018, length, 0xffdb5d, solid, angle)
-        }
-      }
-    }
-  }
-  for (const [x, z] of tunnelSupports) {
-    roof.pipe(x, 6, z, x, 9.16, z, 0.129, frame, steel, true)
-    roof.pipe(x, 6, z, x, 6.26, z, 0.174, grey, steel, true)
-    roof.pipe(x, 6.988, z, x, 7.092, z, 0.151, warm, glow)
-  }
-  const sheet = new T.BufferGeometry()
-  sheet.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-  sheet.setIndex(ix)
-  sheet.computeVertexNormals()
-  const glazing = glass.clone()
-  glazing.opacity = 0.184
-  parent.add(new T.Mesh(sheet, glazing))
-  roof.finish(207)
-  fine.finish(91)
-}
 
 function facade(g: T.Group) {
   const b = new Batch(g),
@@ -234,7 +151,17 @@ function facade(g: T.Group) {
   hanging(b, 142.96, 9.311, -172.28, 'LINKS UMEDA', 'ユニクロ  ・  ホテル阪急レスパイア大阪', '↑', 0, 5.53)
   hanging(b, 125.43, 3.689, -157.53, 'スマートフォン  ・  携帯電話', 'Mobile Phones', '', pi / 2, 4.15)
   hanging(b, 132.3, -2.976, -131.9, 'ヨドバシカメラ   B1', 'PC    /    Apple shop', '↑', 0, 4.93)
-  hanging(b, 190.61, -2.927, -142.08, 'オイシイもの横丁', 'LINKS UMEDA     /     B1', '↑', -0.293, 4.21)
+  hanging(
+    b,
+    oishii.x - 3.78,
+    -2.927,
+    oishii.z + 12.368,
+    'オイシイもの横丁',
+    'LINKS UMEDA     /     B1',
+    '↑',
+    oishii.yaw,
+    4.21,
+  )
   b.finish(227)
   trim.finish(106)
 }
@@ -243,13 +170,17 @@ const metal = 0x676a6a,
   white = 0xfffaec
 function displays(g: T.Group) {
   const b = new Batch(g)
-  // Published LINKS Vision dimensions: the atrium, curved B1 portal and
-  // cylindrical column all carry a low-rate original wayfinding loop.
-  const map = canvas(1536, 438, () => {})
-  const video = new T.MeshBasicMaterial({ map, toneMapped: false, color: new T.Color(1.24, 1.22, 1.21) })
+  const video = linksVision()
   const light = new T.MeshBasicMaterial({ color: 0xfff2dc })
-  const screen = (name: string, x: number, y: number, z: number, geometry: T.BufferGeometry) => {
-    const m = new T.Mesh(geometry, video)
+  const screen = (
+    material: T.Material,
+    name: string,
+    x: number,
+    y: number,
+    z: number,
+    geometry: T.BufferGeometry,
+  ) => {
+    const m = new T.Mesh(geometry, material)
     m.name = name
     m.position.set(x, y, z)
     g.add(m)
@@ -260,16 +191,8 @@ function displays(g: T.Group) {
   const [X, Z] = at(0, -14.58)
   b.block(X, 3.982, Z, 11.21, 3.169, 0.33, frame, steel, yaw)
   const [sx, sz] = at(0, -14.39)
-  const main = screen('1F LINKS Vision', sx, 3.99, sz, new T.PlaneGeometry(11, 3))
+  const main = screen(video.atrium, '1F LINKS Vision', sx, 3.99, sz, new T.PlaneGeometry(11, 3))
   main.rotation.y = yaw
-  const portraitMap = canvas(384, 672, (c) => {
-    c.fillStyle = '#fffdf5'
-    c.fillRect(0, 0, 384, 672)
-    label(c, 'ヨドバシカメラ', 192, 255, 42, '#9d2a27', 650, 'center', 329)
-    label(c, 'L I N K S', 192, 346, 74, '#202121', 670, 'center', 331)
-    label(c, 'U M E D A', 192, 414, 34, '#242229', 620, 'center')
-  })
-  const portrait = new T.MeshBasicMaterial({ map: portraitMap })
   const plate = new T.PlaneGeometry(0.9603, 1.6824)
   for (const [i, [u, v, count]] of atriumPosts.entries()) {
     const [x, z] = at(u, v)
@@ -278,7 +201,7 @@ function displays(g: T.Group) {
     for (let j = 0; j < count; j++) {
       const a = yaw + dirs[j]
       const [U, V] = localPoint(x, z, a, 0, 0.59)
-      const panel = new T.Mesh(plate, portrait)
+      const panel = new T.Mesh(plate, video.portrait)
       panel.rotation.y = a
       panel.position.set(U, -4.331, V)
       panel.name = 'B1 portrait'
@@ -309,18 +232,30 @@ function displays(g: T.Group) {
   const { x, z } = roundScreen
   const r = 6 / (2 * pi)
   b.block(x, -3.858, z, 1.896, 4.271, 1.896, 0xb5b5ae, steel, 0, 0, 0, drum)
-  screen('B1 LINKS column', x, -3.895, z, new T.CylinderGeometry(r, r, 3.06, 60, 1, true, -pi, 2 * pi))
+  screen(
+    video.column,
+    'B1 LINKS column',
+    x,
+    -3.895,
+    z,
+    new T.CylinderGeometry(r, r, 3.06, 60, 1, true, -pi, 2 * pi),
+  )
   const angle = 9.36 / 8.92
-  b.block(171.83, -3.89, -132.1, 10.321, 4.208, 0.23, 0x343637)
+  const arc = (x: number, z: number) => localPoint(curveSite.x, curveSite.z, curveSite.yaw, x, z)
+  const [bx, bz] = arc(0, -1.45)
+  b.block(bx, -3.89, bz, 10.321, 4.208, 0.23, 0x343637, steel, curveSite.yaw)
   const curve = new T.CylinderGeometry(8.92, 8.92, 2.64, 32, 1, true, -angle / 2, angle)
-  const curved = screen('B1 LINKS curved entrance', 171.83, -3.976, -139.59, curve)
+  const [cx, cz] = arc(0, -8.92)
+  const curved = screen(video.curve, 'B1 LINKS curved entrance', cx, -3.976, cz, curve)
+  curved.rotation.y = curveSite.yaw
+  const [ux, uz] = arc(0, 0.079)
   b.wall(
-    171.83,
+    ux,
     -2.304,
-    -130.591,
+    uz,
     6.144,
     0.653,
-    0,
+    curveSite.yaw,
     board(
       'JR 大阪駅    ・    梅田駅',
       'Osaka Station    /    Umeda Station',
@@ -331,42 +266,13 @@ function displays(g: T.Group) {
     ),
   )
   const back = new T.Mesh(curve, light)
-  back.position.copy(curved.position)
-  back.rotation.y = 0
-  back.position.z -= 0.061
+  const [ex, ez] = arc(0, -8.981)
+  back.position.set(ex, -3.976, ez)
+  back.rotation.y = curveSite.yaw
   light.side = T.BackSide
   g.add(back)
   b.finish(131)
-  let last = -1
-  return (time: number) => {
-    const n = Math.floor(time * 6)
-    if (n === last) return
-    last = n
-    const c = map.image.getContext('2d')!
-    c.fillStyle = '#fff9ee'
-    c.fillRect(0, 0, 1536, 438)
-    const step = n % 120
-    for (let j = 0; j < 10; j++) {
-      c.fillStyle = j % 2 ? '#b51b2c' : '#da5053'
-      c.fillRect(((n * 11 + j * 17) % 1840) - 174, 414, 9, 24)
-    }
-    if (step < 77) {
-      label(c, 'ヨドバシカメラ', 768, 85, 101, '#ac2023', 900, 'center')
-      label(c, 'L I N K S', 768, 235, 177, '#202428', 640, 'center')
-      label(c, 'U  M  E  D  A', 768, 365, 64, '#202428', 640, 'center')
-    } else {
-      for (const [i, [a, text]] of [
-        ['B1', 'パソコン'],
-        ['1F', '携帯電話'],
-        ['2F', 'カメラ'],
-      ].entries()) {
-        const x = 260 + 508 * i
-        label(c, a, x, 132, 175, '#c41823', 760, 'center')
-        label(c, text, x, 306, 98, '#232627', 700, 'center')
-      }
-    }
-    map.needsUpdate = true
-  }
+  return video.update
 }
 
 export function linksDistrict(scene: T.Scene) {
@@ -389,6 +295,9 @@ export function linksDistrict(scene: T.Scene) {
   facade(glasshouse)
   const screens = group('LINKS Vision')
   const video = displays(screens)
+  linksAccess(screens)
+  const landing = aLanding(scene)
+  const passage = linksPassage(scene)
   const alley = group('Oishii Mono Yokocho')
   alley.position.set(oishii.x, -6, oishii.z)
   alley.rotation.y = oishii.yaw
@@ -407,6 +316,8 @@ export function linksDistrict(scene: T.Scene) {
     walk.visible = above && distance < 221
     screens.visible = p.y >= -6.2 && p.y < 10.1 && distance < 111
     if (screens.visible) video(time)
+    landing(time, p)
+    passage(time, p)
     alley.visible = p.y >= -7 && p.y < -0.21 && distance < 152
     shop(p)
     for (const { g, y } of counters)

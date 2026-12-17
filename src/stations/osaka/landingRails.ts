@@ -1,13 +1,21 @@
 import * as T from 'three'
 import { Batch, board, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
-import { rampPoint, type Pos, type Ramp, type Wall } from '../../core/world.ts'
+import { across, along, rampPoint, type Pos, type Ramp, type Wall } from '../../core/world.ts'
 import { ramps, upperRails } from './world.ts'
+import { escalatorBanks } from './midoBeltsLayout.ts'
+import { metroAccess } from './linksAccess.ts'
+import { diamorExit } from './diamorExit.ts'
+import { northMouths } from './diamorNorthLayout.ts'
+import { diamorWells } from './diamorLayout.ts'
+import { midosujiAccess } from './midoExits.ts'
 import type { UrbanData } from './urbanData.ts'
 
 // Underground entrance numbers identify street exits. A store escalator
 // near an exit must not inherit its sign merely because it is the nearest.
 export function entranceNumber(data: UrbanData, r: Ramp) {
   if (r.from.y !== -6 || r.to.y !== 0 || r.platform !== undefined) return
+  const mouth = northMouths.find(({ r: flight }) => flight === r)
+  if (mouth) return data.walkways.find((p) => p.id === mouth.id && p.type === 'subway_entrance')?.ref
   return data.walkways.find(
     (p) => p.type === 'subway_entrance' && p.ref && Math.hypot(p.x - r.to.x, p.z - r.to.z) < 0.45,
   )?.ref
@@ -24,11 +32,19 @@ function direction(ref: string) {
 }
 
 function entry(group: T.Group, r: Ramp, ref: string) {
+  // These references identify the street grid; inside the station
+  // use the Metro's own exit number and the direction of the landing.
+  if (ref === '3-2' || ref === '3-4') return metroAccess(group, ref === '3-2' ? 4 : 5)
+  if (ref === '5-38' || ref === '5-42') return midosujiAccess(group, r, ref === '5-38' ? 8 : 9)
+  if (diamorWells.includes(r)) return diamorExit(group, r, ref)
   const b = new Batch(group),
     w = r.w,
     run = r.length
   const [jp, en, bg] = direction(ref)
-  const label = board(jp, en, bg, '#fffcf5', '#ffc041', ref)
+  const label =
+    ref === '3-1'
+      ? board('御堂筋線　梅田駅', 'Midosuji Line  /  Umeda', bg, '#fffcf5', '#df283b', 'M16')
+      : board(jp, en, bg, '#fffcf5', '#ffc041', ref)
   const span = Math.min(w * 1.92, 4.62)
   const angle = Math.atan2(r.dx, r.dz)
   const marker = run - 0.51
@@ -45,7 +61,7 @@ function entry(group: T.Group, r: Ramp, ref: string) {
     const { x, z } = rampPoint(r, v, u)
     b.block(x, h, z, W, H, D, ink, m, angle)
   }
-  const struts = ref === '6-70' || ref === '5-38' || ref === 'F23' || ref === 'D-22'
+  const struts = ref === '6-70' || ref === 'F23' || ref === 'D-22'
   const height = struts ? 2.824 : 2.93
   for (const d of [-1, 1]) {
     part(d * (w - 0.04), 1.517, marker, 0.105, 3.064, 0.12, 0x444c53, steel)
@@ -57,7 +73,10 @@ function entry(group: T.Group, r: Ramp, ref: string) {
     const { x, z } = rampPoint(r, marker + d * 0.151)
     b.wall(x, height + 0.04, z, span, 0.689, angle + (d < 0 ? Math.PI : 0), label)
   }
-  const lower = board('出口   Exit', ref, '#f7c23c', '#161b1c', '#f7c23c', '↑')
+  const lower =
+    ref === '3-1'
+      ? board('大阪駅　御堂筋北口', 'JR Osaka Station', '#f7c23c', '#161b1c', '#f7c23c', '3A')
+      : board('出口   Exit', ref, '#f7c23c', '#161b1c', '#f7c23c', '↑')
   const { x, z } = rampPoint(r, -0.42)
   part(0, -3.019, -0.42, span, 0.728, 0.18, 0x31353a)
   b.wall(x - r.dx * 0.096, -3.02, z - r.dz * 0.096, span - 0.04, 0.672, angle + Math.PI, lower)
@@ -98,6 +117,31 @@ export function stationExits(scene: T.Scene, data: UrbanData) {
     }
   }
   for (const r of upperRails) {
+    if (r.y === 0) {
+      const x = (r.x + r.X) * 0.5,
+        z = (r.z + r.Z) * 0.5
+      if (
+        diamorWells.some(
+          (m) => along(m, x, z) >= 0 && along(m, x, z) < m.length && Math.abs(across(m, x, z)) <= m.w,
+        )
+      )
+        continue
+    }
+    // These wells have full-height tiled walls instead of transparent railings.
+    if (
+      r.y === 6 &&
+      escalatorBanks.some((q) => {
+        const x = (r.x + r.X) / 2,
+          z = (r.z + r.Z) / 2
+        return q.ramps.some(
+          (s) =>
+            along(s, x, z) > -0.061 &&
+            along(s, x, z) < s.length + 0.076 &&
+            Math.abs(across(s, x, z)) < s.w + 0.056,
+        )
+      })
+    )
+      continue
     const { y } = r,
       x = Math.floor(r.X / 90) * 90 + 45,
       z = Math.floor(r.Z / 90) * 90 + 45

@@ -1,16 +1,26 @@
 import { init, importNavMesh, NavMeshQuery } from 'recast-navigation'
 import { landing, liftStep } from './lift.ts'
-import { across, along, beltLanding, rampY, railMargin, type Pos, type Ramp, type WalkMap } from './world.ts'
+import {
+  across,
+  along,
+  beltAt,
+  beltCenter,
+  beltHalfWidth,
+  beltLanding,
+  rampY,
+  railMargin,
+  type Pos,
+  type Ramp,
+  type WalkMap,
+} from './world.ts'
 
 function clearNewel(escalators: Ramp[], p: Pos) {
   for (const r of escalators) {
     const t = along(r, p.x, p.z)
     if (t < -0.89 || t > r.length + 0.89) continue
     const lane = across(r, p.x, p.z),
-      half = Math.abs(lane)
-    const margin = railMargin(r)
-    if (half >= r.w - margin || half <= (r.paired ? 0 : r.w / 2) + margin) continue
-    const direction = Math.sign(lane)
+      direction = beltAt(r, lane)
+    if (!direction || Math.abs(lane - beltCenter(r, direction)) >= beltHalfWidth(r) - railMargin(r)) continue
     // Someone standing between the posts is already on the landing.
     // Snap outwards first, otherwise Detour may pick the central stair
     // on the other side of the handrail as its nearest polygon.
@@ -38,7 +48,15 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
   queries[0].defaultFilter.setAreaCost(1, 18)
   // A short diagonal across the lawn should not send a traveller down
   // and back up two storeys instead of continuing on the same deck.
-  for (const q of queries) q.defaultFilter.setAreaCost(2, 2.36)
+  for (const q of queries) {
+    q.defaultFilter.setAreaCost(2, 2.36)
+    // Boarding a powered flight is a shorter walk than detouring to
+    // the adjacent steps, even with the approach to the correct lane.
+    q.defaultFilter.setAreaCost(3, 1.79)
+    // Account for the opening, boarding and exit phases. Passing a
+    // working escalator to reach a lift shouldn't gain a few metres.
+    q.defaultFilter.setAreaCost(4, 2)
+  }
   const escalators = world.ramps.filter((r) => r.moving)
   function guide(goal: Pos) {
     return (p: Pos): Pos[] => {

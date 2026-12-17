@@ -13,6 +13,7 @@ import {
   type trainState,
 } from './rail.ts'
 import { bindCars } from './railMotion.ts'
+import { carRoof } from './railRoofs.ts'
 
 const graphite = 0x19222c
 const alloy = 0xc3cacc
@@ -291,7 +292,7 @@ function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: R
   return { lamps, d }
 }
 
-function chassis(b: Batch, detail: Batch, x: number, i: number) {
+function chassis(b: Batch, detail: Batch, x: number) {
   b.block(x, -0.318, 0, 12.26, 0.482, 2.38, graphite)
   for (const s of [-1, 1]) {
     const axle = x + bogieOffset * s
@@ -314,17 +315,7 @@ function chassis(b: Batch, detail: Batch, x: number, i: number) {
       detail.block(axle, -0.48, z * 1.012, 2.06, 0.13, 0.1, 0x454f52)
       detail.block(axle, -0.32, z * 1.038, 0.48, 0.32, 0.48, graphite, steel, 0, 0, 0, wheel)
     }
-    b.block(x + s * 3.58, 2.936, 0, 3.91, 0.34, 1.96, 0x8a969e)
-    for (let j = -6; j <= 6; j++)
-      detail.block(x + s * 3.58 + j * 0.228, 3.118, 0, 0.118, 0.031, 1.57, 0x424c54)
   }
-  if (i % 3 !== 1) return
-  b.block(x - 0.76, 2.91, 0, 1.2, 0.247, 1.37, 0x535963)
-  for (const s of [-0.41, 0.41]) {
-    b.pipe(x - 1.06, 2.96, s, x + 0.52, 3.42, s, 0.062, graphite, solid, true)
-    b.pipe(x + 0.52, 3.42, s, x - 0.63, 3.922, s, 0.049, graphite, solid, true)
-  }
-  b.block(x - 0.63, 3.93, 0, 0.143, 0.05, 1.68, graphite)
 }
 
 function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: () => number) {
@@ -436,10 +427,10 @@ export function carriages(parent: T.Group, t: Track) {
     full.add(group)
     details.push({ x, group })
     const near = new Batch(local)
-    chassis(body, near, x, i)
+    chassis(body, near, x)
+    carRoof(body, x, t, i)
     body.block(x, -0.079, 0, 19.68, 0.208, 2.824, 0x7a8085)
     body.block(x, 2.54, 0, 19.62, 0.218, 2.73, paint, steel)
-    body.block(x, 2.693, 0, 19.58, 0.173, 2.15, 0x959fa7)
     for (const d of [-1, 1]) {
       const X = x + d * 9.768
       body.block(X, 1.187, 0, 0.083, 2.38, 2.65, 0xc2c8c5, inside)

@@ -64,7 +64,10 @@ g.passage(
   10,
   'footbridge',
 )
-g.stairs(0, 151.7, -59.6, 155.1, -75.6, 3.72, true)
+// w553431474 and w557024424 flank the two walking lines on the
+// common centre staircase (w330561954 and w1313244364).
+g.stairs(0, 151.3, -59.5, 154.75, -75.3, 4.1, true)
+export const northFlight = east.ramps.at(-1)!
 g.passage(
   0,
   [

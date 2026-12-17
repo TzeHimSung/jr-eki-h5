@@ -1,6 +1,6 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
-import { along, across, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
+import { along, across, beltAt, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { CameraCast } from './cameraClip.ts'
 import type { Person } from './people.ts'
 import { tessellate } from './surface.ts'
@@ -126,12 +126,15 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   let ride: LiftRide | undefined
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
+    highAim = new T.Vector3(),
+    highRay = new T.Vector3(),
     velocity = new T.Vector3()
   let yaw = start.yaw,
     pitch = 0.068,
     distance = 4.85,
     actual = distance,
-    tilt = pitch
+    tilt = pitch,
+    assisted = false
   function warp(x: number, y: number, z: number, angle = start.yaw) {
     ride = undefined
     camera.layers.set(0)
@@ -142,6 +145,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     yaw = angle
     pitch = x === start.x && y === start.y && z === start.z ? -0.048 : 0.068
     tilt = pitch
+    assisted = false
     keys.clear()
     actual = distance
   }
@@ -174,7 +178,8 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   function frame(dt: number, t: number) {
     if (ride) {
       keys.clear()
-      const previousZ = p.z
+      const previousX = p.x,
+        previousZ = p.z
       ride.advance(dt)
       const { x, y, z, moving } = ride
       p.set(x, y, z)
@@ -187,12 +192,12 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
         hero.root.visible = false
         yaw = ride.yaw
         hero.root.rotation.y = Math.PI - yaw
-        hero.animate(dt, dt ? Math.abs(z - previousZ) / dt : 0, t)
+        hero.animate(dt, dt ? Math.hypot(x - previousX, z - previousZ) / dt : 0, t)
         camera.position.set(x, y + 1.55, z)
         camera.rotation.set(ride.pitch, -yaw, 0, 'YXZ')
         return
       }
-      warp(x, y, z, Math.PI)
+      warp(x, y, z, ride.yaw)
     }
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
@@ -208,8 +213,9 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     if (r?.moving) {
       const lane = across(r, p.x, p.z),
         progress = along(r, p.x, p.z)
-      const boarded = lane > 0 ? progress > 0.15 : progress < r.length - 0.15
-      if (boarded && (r.paired || Math.abs(lane) > r.w * 0.5)) belt = 1.03 * Math.sign(lane)
+      const direction = beltAt(r, lane)
+      const boarded = direction > 0 ? progress > 0.15 : progress < r.length - 0.15
+      if (boarded) belt = 1.03 * direction
     }
     const [carryX, carryZ] = station.walkwaySpeed(p)
     const beltX = (r?.dx ?? 0) * belt + carryX,
@@ -251,6 +257,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
+    assisted = correction < 0 && tilt < -0.035 && pitch > -0.14
     camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
   }
@@ -259,10 +266,28 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     const near = camera.near
     const height = Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * near
     const radius = Math.max(0.122, Math.hypot(near, height * camera.aspect, height) + 0.01)
-    const limit = Math.max(0.19, cast(aim, offset, actual, radius))
+    let limit = Math.max(0.19, cast(aim, offset, actual, radius))
+    // An upward grade lifts the centre of the screen above the shoulder.
+    // As the camera contracts, this line moves with it, so the first hit
+    // on the original ray isn't the correct boom length.
+    if (assisted && limit > 1.04) {
+      camera.getWorldDirection(highRay).negate()
+      const blocked = (d: number) => {
+        highAim.copy(aim).addScaledVector(offset, d).addScaledVector(highRay, -d)
+        return cast(highAim, highRay, d, radius) < d
+      }
+      if (blocked(limit)) {
+        let near = 0.19,
+          far = limit
+        for (let i = 0; i < 6; i++) {
+          const d = (near + far) * 0.5
+          if (blocked(d)) far = d
+          else near = d
+        }
+        limit = near
+      }
+    }
     if (limit >= actual) return
-    // Change the distance, not the player's aim. The existing boom damper
-    // eases out again on subsequent frames when the obstruction passes.
     actual = limit
     camera.position.copy(aim).addScaledVector(offset, actual)
     hero.root.visible = actual > 1.04
