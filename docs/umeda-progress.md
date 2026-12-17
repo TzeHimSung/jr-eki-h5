@@ -2,7 +2,7 @@
 
 [文档目录](README.md) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**模型检查点：2026-12-17，[2468a32](https://github.com/TzeHimSung/jr-eki-h5/commit/2468a3289d566f3d5269cc93117b0690612cb874)**。相对 [217d908](https://github.com/TzeHimSung/jr-eki-h5/commit/217d908) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
+**模型检查点：2026-12-17，[8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)**。相对 [b946fa0](https://github.com/TzeHimSung/jr-eki-h5/commit/b946fa0604fda3a0631baa651f4ec0adec9f8192) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
 
 **暂停在 DIAMOR 圆形广场西侧。** 已接通阪神方向、圆形广场、西侧店铺、D-31 和休闲街北端。最后修正了 D-33 背侧墙角、员工门和把手的碰撞。可按[地下街路线](walkthrough.md#从阪神站逛到圆形广场)复走：从公共前厅向西上 D-31 能到 U3 乘车处，回到南侧岔路可看[快闪店橱窗](umeda-progress/diamor-and.jpg)。
 
@@ -57,7 +57,7 @@
 
 ## 本轮验证
 
-| 检查 | 2468a32 实测结果 |
+| 检查 | 8fb5dab 实测结果 |
 | --- | --- |
 | `npm run bake`、`npm run build` | 已重建公共区与全站导航网格，分别为 57,516 和 63,834 个三角形。TypeScript 检查与 Vite 生产构建通过。 |
 | `npm test` | 863 项测试全部通过，无失败、跳过或取消。 |
@@ -171,10 +171,10 @@ npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku di
 
 ## 历次交付
 
-- [09f8bb9](https://github.com/TzeHimSung/jr-eki-h5/commit/09f8bb9)：[固定 4K、单按走跑与铁路基础](superpowers/plans/2026-12-14-osaka-4k.md)。
-- [c7a3f1b](https://github.com/TzeHimSung/jr-eki-h5/commit/c7a3f1b)：[商圈、地下街和上下层公共空间](superpowers/plans/2026-12-15-umeda.md#城市与公共空间)。
-- [a23436a](https://github.com/TzeHimSung/jr-eki-h5/commit/a23436a)：[镜头、八口、LUCUA、钟琴广场与 M2](superpowers/plans/2026-12-15-umeda.md#镜头和检票口)。
-- [2468a32](#本轮改动)：从御堂筋口、站台及换乘设施推进到 DIAMOR 西侧。
+- [1ca7bbc](https://github.com/TzeHimSung/jr-eki-h5/commit/1ca7bbc56dd5a3216363c2a24c2199277cd87875)：[固定 4K、单按走跑与铁路基础](superpowers/plans/2026-12-14-osaka-4k.md)。
+- [1de2af4](https://github.com/TzeHimSung/jr-eki-h5/commit/1de2af4fdef0eced85f5b2fcc6ebcf68336ff777)：[商圈、地下街和上下层公共空间](superpowers/plans/2026-12-15-umeda.md#城市与公共空间)。
+- [78c059c](https://github.com/TzeHimSung/jr-eki-h5/commit/78c059c5c470696a2be1f690148d1c6c99f5fc76)：[镜头、八口、LUCUA、钟琴广场与 M2](superpowers/plans/2026-12-15-umeda.md#镜头和检票口)。
+- [8fb5dab](#本轮改动)：从御堂筋口、站台及换乘设施推进到 DIAMOR 西侧。
 
 <details>
 <summary>镜头、八处检票口、LUCUA 与 M2</summary>

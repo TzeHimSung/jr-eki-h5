@@ -2,7 +2,7 @@
 
 [文档目录](README.md) · [实机画面](umeda-progress.md#实机画面) · [本轮功能验收](umeda-progress.md#本轮验证) · [复测方法](#复测方法) · [历史对照](rendering-review/2026-12-14.md)
 
-**2026-12-17，模型版本 [2468a32](https://github.com/TzeHimSung/jr-eki-h5/commit/2468a3289d566f3d5269cc93117b0690612cb874)。** 固定 4K 不等于稳定 60 FPS。两款浏览器中，最慢的短测机位都是开场的 2F 中庭广场，Chrome 平均 34.6 FPS、Edge 32.7 FPS，帧时间 P95 均为 34.9 毫秒。优先复查这里和中央口，不能通过降分辨率改善数字。
+**2026-12-17，模型版本 [8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)。** 固定 4K 不等于稳定 60 FPS。两款浏览器中，最慢的短测机位都是开场的 2F 中庭广场，Chrome 平均 34.6 FPS、Edge 32.7 FPS，帧时间 P95 均为 34.9 毫秒。优先复查这里和中央口，不能通过降分辨率改善数字。
 
 ## 画质约束
 
@@ -13,7 +13,7 @@
 
 ## 逐机位结果
 
-数据来自提交 `2468a32` 前最后一次 [`npm run check` 的双浏览器验收](umeda-progress.md#本轮验证)，按控制台输出中的同名机位配对，**不是文档整理时重跑的数据**。环境为 Windows、GeForce RTX 5080、ANGLE / Direct3D 11，生产构建，无头 Chrome 和 Edge，3840 × 2160。
+数据来自提交 `8fb5dab` 前最后一次 [`npm run check` 的双浏览器验收](umeda-progress.md#本轮验证)，按控制台输出中的同名机位配对，**不是文档整理时重跑的数据**。环境为 Windows、GeForce RTX 5080、ANGLE / Direct3D 11，生产构建，无头 Chrome 和 Edge，3840 × 2160。
 
 每格为平均 FPS / 帧时间 P95（毫秒）。后两列为 Chrome 最后一个采样帧的渲染器计数，不是全场景资产总量。
 
