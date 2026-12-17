@@ -5,10 +5,22 @@ import { localPoint, rampPoint } from '../src/core/world.ts'
 import { escalatorBanks, escalatorOf } from '../src/stations/osaka/midoBeltsLayout.ts'
 import { bankOf, midoBanks } from '../src/stations/osaka/midoLandingLayout.ts'
 import { walkY, ramps } from '../src/stations/osaka/world.ts'
-import { platforms, platformAt, tracks, clockText, trainState } from '../src/stations/osaka/rail.ts'
+import {
+  platforms,
+  platformAt,
+  platformFixtures,
+  platformPosts,
+  trackAt,
+  doorCenters,
+  tracks,
+  clockText,
+  stationSign,
+  trainState,
+} from '../src/stations/osaka/rail.ts'
 
 function paper() {
-  const words = []
+  const words = [],
+    angles = []
   const ctx = new Proxy(
     {
       fillText(text, x, y, cap) {
@@ -16,11 +28,15 @@ function paper() {
       },
       clearRect() {
         words.length = 0
+        angles.length = 0
+      },
+      rotate(angle) {
+        angles.push(angle)
       },
     },
     { get: (t, k) => t[k] ?? (() => ctx) },
   )
-  return { words, getContext: () => ctx }
+  return { words, angles, getContext: () => ctx }
 }
 globalThis.document = { createElement: paper }
 const { transport } = await import('../src/stations/osaka/transport.ts')
@@ -174,6 +190,135 @@ test('approach, departure and a language change are visible on separate Loop Lin
   assert.ok(texts(a).includes(clockText(trainState(tracks[0], 20).departure)))
 })
 
+test('the bridge hangs each Loop sign separately, with a fifth tube for the clock', () => {
+  tick(1, 0, 1.5)
+  for (const x of [-7.72, 1.5, 19.75]) {
+    const f = platformAt(base(1), x)
+    const plate = x === 1.5
+    const axis = plate ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)
+    axis.applyAxisAngle(new Vector3(0, 1, 0), f.yaw)
+    const span = plate ? 1.2 : 3.02
+    for (const h of [3.97, 4.52]) {
+      const start = new Vector3(f.x, f.y + h, f.z).addScaledVector(axis, -span)
+      const hits = new Raycaster(start, axis, 0, 2 * span).intersectObject(island(1))
+      assert.equal(hits.length, plate ? 2 : 5, 'suspension at ' + [x, h])
+    }
+  }
+})
+
+test('both sides of the suspended Osaka sign and all Loop Line column signs face their next stop', () => {
+  tick(1, 0, 1.5)
+  const bridge = platformAt(base(1), 1.5)
+  for (const f of [bridge, ...platformFixtures.filter((f) => f.number === 1)]) {
+    for (const t of tracks.filter((t) => t.number <= 2)) {
+      const point = (z, h) => {
+        const [x, v] = localPoint(f.x, f.z, f.yaw, 0, -t.side * z)
+        return new Vector3(x, f.y + h, v)
+      }
+      const eye = point(3.1, 1.61)
+      const cast = (height) => {
+        const ray = new Raycaster(
+          eye,
+          point(f === bridge ? 0.06 : 0.35, height)
+            .sub(eye)
+            .normalize(),
+          0,
+          4,
+        )
+        return ray.intersectObject(island(1))[0]?.object
+      }
+      const plate = cast(3)
+      assert.ok(plate?.material.map?.image?.words, 'missing nameplate at ' + [f.x, t.number])
+      assert.equal(cast(f === bridge ? 3.22 : 3.35), plate, 'strut through station name at ' + f.x)
+      const words = plate.material.map.image.words
+      const { english, right } = stationSign(t)
+      const x = (word) => words.find((w) => w.text === word)?.x
+      for (const word of ['大　阪', 'おおさか', 'Ōsaka', '阪', 'ふくしま', 'てんま', 'Fukushima', 'Temma'])
+        assert.ok(x(word) > 0, 'missing ' + word + ' on platform ' + t.number)
+      assert.equal(x(english) > x('大　阪'), right)
+      assert.equal(x('Fukushima') < x('Temma'), t.number === 1)
+    }
+  }
+})
+
+test('Loop Line printed directions flank the correct five-row timetable on both approaches', () => {
+  tick(1, 0)
+  for (const face of [-1, 1]) {
+    for (const t of tracks.filter((t) => t.number <= 2)) {
+      const n = t.number
+      const words = badge(n, face).material.map.image.words
+      const at = (s) => words.find((w) => w.text === s)
+      assert.ok(at(t.line + (n === 1 ? '（内回り）' : '（外回り）')))
+      assert.equal(at(String(n)).x < at('O').x, t.side * face < 0)
+      assert.equal(words.filter((w) => w.text === t.destination).length, 5)
+      assert.ok(at('Boarding Position'))
+      for (const code of 'PQRS') assert.equal(Boolean(at(code)), n === 1)
+      for (const stop of ['ユニバーサルシティ', '奈良', '関西空港', '和歌山', 'Kansai-airport'])
+        assert.equal(
+          words.some((w) => w.text.includes(stop)),
+          n === 1,
+        )
+    }
+  }
+})
+
+test('on both sides of each Loop pillar the arrows follow the actual access stairs', () => {
+  tick(1, 0)
+  for (const post of platformPosts.filter((p) => p.number === 1)) {
+    for (const side of [1, -1]) {
+      const point = (v) => {
+        const [x, z] = localPoint(post.x, post.z, post.yaw, 0, v * side)
+        return new Vector3(x, post.y + 1.65, z)
+      }
+      const eye = point(1.12)
+      const hit = new Raycaster(eye, point(0).sub(eye).normalize(), 0, 1.12).intersectObject(island(1))[0]
+      assert.ok(hit?.object.material.map, 'missing pillar directions at ' + post.x)
+      assert.ok(hit.distance >= 1.12 - 0.2475, 'outside the collision post')
+      const words = hit.object.material.map.image.words
+      for (const [exit, x] of [
+        ['連絡橋出口', 46],
+        ['桜橋出口', -95],
+        ['中央出口', -28],
+        ['21–24', -174],
+      ]) {
+        const row = words.find((w) => w.text === exit)
+        assert.ok(row, exit)
+        const arrow = words.find(
+          (w) => (w.text === '←' || w.text === '→') && w.y >= row.y - 120 && w.y <= row.y + 12,
+        )
+        assert.equal(arrow?.text, side * (x - post.x) > 0 ? '→' : '←', [post.x, side, exit].join())
+      }
+    }
+  }
+})
+
+test('Loop safety plates face passengers, stay on the fixed housings and clear each boarding aperture', () => {
+  for (const t of tracks.slice(0, 2)) {
+    const gate = scene.getObjectByName('track-' + t.number)
+    for (const time of [0, t.firstDeparture + 25]) {
+      tick(1, time, 0)
+      // Distant train proxies have no pose while hidden.
+      const visible = []
+      gate.traverseVisible((o) => {
+        if (o.isMesh) visible.push(o)
+      })
+      for (const x of doorCenters(t)) {
+        for (const d of [1, -1]) {
+          const mark = x + 1.53 * d
+          const q = trackAt(t, mark, t.side * 2.65)
+          const dir = new Vector3(0, 0, -t.side).applyAxisAngle(new Vector3(0, 1, 0), q.yaw)
+          const hit = new Raycaster(new Vector3(q.x, t.y + 1.054, q.z), dir, 0, 1).intersectObjects(
+            visible,
+            false,
+          )[0]
+          assert.equal(hit?.object.material.name, 'Loop gate notice', [t.number, mark, time].join())
+          assert.ok(hit.distance > 0.665 && hit.distance < 0.722)
+        }
+      }
+    }
+  }
+})
+
 test('the dedicated Thunderbird platform has a three-row departure panel and reserved-seat signs at the doors', () => {
   tick(11, 0)
   for (const d of [-1, 1]) {
@@ -205,6 +350,12 @@ test('green station clocks beside the elevated departure panels advance by stati
     assert.equal(dial.version, version)
     tick(n, 60)
     assert.equal(dial.version, version + 1)
+    if (n === 1) {
+      // At 18:19 the short hand is already heading towards seven.
+      const angles = dial.image.angles.slice(-2)
+      for (const phase of [(6 * 60 + 19) / 720, 19 / 60])
+        assert.ok(angles.some((a) => Math.abs(Math.cos(a - phase * Math.PI * 2) - 1) < 1e-10))
+    }
   }
 })
 

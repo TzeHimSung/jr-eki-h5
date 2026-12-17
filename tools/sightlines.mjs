@@ -7,8 +7,6 @@ import { across, along, beltCenter, rampPoint } from '../src/core/world.ts'
 import * as station from '../src/stations/osaka/world.ts'
 import { createClearance } from './clearance.mjs'
 
-const pitches = [0.068, 0.58, 1.17]
-
 export async function surveySightlines({
   audit,
   world = station,
@@ -16,6 +14,9 @@ export async function surveySightlines({
   distance = 4.85,
   aspect = 16 / 9,
 } = {}) {
+  // Walkers can reach any staircase without having touched the camera.
+  const pitches = new Set([0.068, 0.58, 1.17])
+  if (world.start.pitch !== undefined) pitches.add(world.start.pitch)
   let prepare
   audit ??= await createClearance({
     sight: true,

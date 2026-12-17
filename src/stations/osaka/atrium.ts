@@ -13,9 +13,12 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
-import { areas, fixtures } from './layout.ts'
+import { beltCenter, rampPoint } from '../../core/world.ts'
+import { areas, atriumFlights, fixtures } from './layout.ts'
 
 import { flightX as longFlightX } from './northRoofLayout.ts'
+import { galleryWall } from './atriumGallery.ts'
+import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
 const pi = Math.PI
 const ivory = 0xf1e9db,
   aluminum = 0xc9ced0,
@@ -31,7 +34,7 @@ const landing = areas.find((a) => a.style === 'bridge' && a.z0 === -70)!
 const apron = fixtures.find((f) => f.y === 6 && f.z0 < -82.4 && f.z1 > -82.4 && f.x1 - f.x0 > 16)!
 const mid = (apron.x0 + apron.x1) / 2
 
-export const lightClock = { x: mid, y: landing.y - 0.44, z: landing.z0 - 0.73 }
+export const lightClock = { x: mid, y: landing.y - 0.756, z: landing.z0 - 0.73 }
 
 export function lettering(title: string, subtitle = '', color = '#fff7e9') {
   const map = canvas(1280, 256, (c) => {
@@ -46,17 +49,95 @@ export function lettering(title: string, subtitle = '', color = '#fff7e9') {
   })
 }
 
-// OSC's two displays share a feed. Paint a night view of the sloping station
-// roof and the white interstitial once; no video or texture upload per frame.
+// Original clock-tower illustration, with the pale winter palette seen
+// from the north approach. This is media on the screens, not a new landmark.
+function winterFrame(c: CanvasRenderingContext2D) {
+  c.save()
+  c.translate(0, 1440)
+  const rng = random(256)
+  const sky = c.createLinearGradient(0, 0, 0, 720)
+  sky.addColorStop(0, '#889edc')
+  sky.addColorStop(0.6, '#d4cde9')
+  sky.addColorStop(1, '#f7decd')
+  c.fillStyle = sky
+  c.fillRect(0, 0, 1280, 720)
+  for (let layer = 0; layer < 3; layer++) {
+    c.fillStyle = ['#9c99bc', '#716382', '#433958'][layer]
+    for (let x = -50; x < 1340; x += 23 + 64 * rng()) {
+      const y = 314 + layer * 107 + 173 * rng()
+      for (let i = 0; i < 5; i++) {
+        const r = i * 14 + 24
+        c.beginPath()
+        c.moveTo(x, y + i * 48)
+        c.lineTo(x + r, y + i * 48 + 107)
+        c.lineTo(x - r, y + i * 48 + 107)
+        c.fill()
+      }
+    }
+  }
+  c.translate(640, 370)
+  c.fillStyle = '#382639'
+  c.fillRect(-148, -108, 296, 456)
+  c.fillRect(-5, -295, 10, 126)
+  for (const [u, v] of [
+    [-172, -25],
+    [141, 17],
+    [218, 9],
+  ]) {
+    const d = 152 + v
+    c.beginPath()
+    c.moveTo(0, u - d)
+    c.lineTo(d + 69, u + 97)
+    c.lineTo(-d - 69, u + 97)
+    c.closePath()
+    c.fill()
+    c.strokeStyle = '#ecd7d9'
+    c.lineWidth = 10
+    c.stroke()
+  }
+  for (const [r, tone] of [
+    [123, '#b38275'],
+    [115, '#4e3645'],
+    [105, '#281f34'],
+  ] as const) {
+    c.fillStyle = tone
+    c.beginPath()
+    c.arc(0, 0, r, 0, 2 * pi)
+    c.fill()
+  }
+  c.fillStyle = '#ffe0aa'
+  for (let i = 0; i < 12; i++) {
+    c.rotate(pi / 6)
+    c.fillRect(-4, -100, 8, 18)
+  }
+  c.rotate(-pi / 3)
+  c.fillRect(-5, -64, 10, 76)
+  c.rotate((2 * pi) / 3)
+  c.fillRect(-4, -90, 8, 106)
+  c.rotate(-pi / 3)
+  for (let i = -2; i <= 2; i++) {
+    c.fillRect(i * 52 - 16, 264, 32, 61)
+    c.fillRect(i * 52 - 14, 147, 28, 58)
+  }
+  for (let i = 0; i < 660; i++) {
+    c.fillStyle = i % 4 ? '#fffcf4b7' : '#ffeed875'
+    c.beginPath()
+    c.arc(1280 * rng() - 640, 720 * rng() - 370, 1 + rng() * 3, 0, 2 * pi)
+    c.fill()
+  }
+  c.restore()
+}
+
+// Both O-Vision panels share the same three frames, uploaded only once.
 function stationFeed() {
-  const map = canvas(1280, 1440, (c) => {
+  const map = canvas(1280, 2160, (c) => {
     const rng = random(8842)
     const sky = c.createLinearGradient(0, 0, 0, 720)
     for (const [i, tone] of ['#101d46', '#234b98', '#f1a270', '#0b213e'].entries())
       sky.addColorStop(i / 3, tone)
     c.fillStyle = sky
     c.fillRect(0, 0, 1280, 720)
-    for (let x = 0; x < 1280; ) {
+    for (let x = 0; x < 1280;) {
       const w = 31 + rng() * 89,
         y = 275 + rng() * 192 - (x > 1020 ? 162 : 0)
       c.fillStyle = rng() < 0.5 ? '#14375c' : '#202947'
@@ -117,11 +198,11 @@ function stationFeed() {
       c.stroke()
       label(c, 'OSAKA  STATION  CITY', 241, h, 87, j ? '#27313c' : '#fff', 700, 'left', 942)
     }
-    c.fillStyle = '#0b192d1c'
-    for (let y = 0; y < 1440; y += 4) c.fillRect(0, y, 1280, 1)
+    winterFrame(c)
+    c.fillStyle = '#0b192d25'
+    for (let y = 0; y < 2160; y += 4) c.fillRect(0, y, 1280, 1)
   })
-  map.repeat.y = 0.5
-  map.offset.y = 0.5
+  map.repeat.y = 1 / 3
   const material = new T.MeshBasicMaterial({ map, toneMapped: false, color: new T.Color(1.32, 1.32, 1.32) })
   material.name = 'O-Vision'
   return material
@@ -134,7 +215,7 @@ function displays(b: Batch) {
   const width = ((175 * 0.0254) / Math.hypot(16, 9)) * 16
   for (const sign of [-1, 1]) {
     const x = mid + sign * 4.9
-    b.block(x, 7.75, z + 0.195, 4.21, 3.48, 0.54, 0xe1e1df, stone)
+    b.block(x, 7.704, z + 0.195, 4.21, 3.388, 0.54, 0xdbd8ce, stone)
     b.block(x, 6.09, z + 0.18, 4.28, 0.18, 0.61, 0x505863, steel)
     b.block(x, 8.2, z - 0.091, 4.02, 2.32, 0.052, 0x191d25, steel)
     b.wall(x, 8.2, z - 0.12, width, (width * 9) / 16, pi, feed)
@@ -143,10 +224,10 @@ function displays(b: Batch) {
     b.block(x, 6.557, z - 0.102, 1.41, 0.284, 0.027, 0xe5e9ec, stone)
     for (let k = -3; k <= 3; k++)
       b.block(x + k * 0.176, 6.556, z - 0.122, 0.096, 0.096, 0.016, 0x6b8896, steel)
-    b.block(x, 9.505, z + 0.19, 4.26, 0.06, 0.57, aluminum, steel)
+    b.block(x, 9.405, z + 0.19, 4.26, 0.043, 0.57, aluminum, steel)
     for (const s of [-1, 1]) {
-      b.block(x + 2.08 * s, 7.851, z + 0.189, 0.064, 3.31, 0.565, steelGray, steel)
-      b.block(x + 2.023 * s, 7.857, z - 0.094, 0.009, 3.22, 0.021, 0x465260, steel)
+      b.block(x + 2.08 * s, 7.795, z + 0.189, 0.064, 3.188, 0.565, steelGray, steel)
+      b.block(x + 2.023 * s, 7.818, z - 0.094, 0.009, 3.12, 0.021, 0x465260, steel)
       b.block(x + 1.926 * s, 6.247, z - 0.092, 0.074, 0.035, 0.026, 0xd8e0eb, glow)
       for (let k = 0; k < 11; k++)
         b.block(x + 1.49 * s, 6.385 + 0.047 * k, z - 0.084, 0.826, 0.023, 0.022, 0x737a82, steel)
@@ -161,42 +242,62 @@ function displays(b: Batch) {
   b.block(mid, 5.76, z + 0.125, 16.75, 0.48, 0.3, 0x99958d, steel)
   b.block(mid, 5.53, z + 0.162, 16.44, 0.052, 0.31, warm, glow)
   return (time: number) => {
-    feed.map!.offset.y = time % 22 < 16 ? 0.5 : 0
+    const phase = time % 30
+    feed.map!.offset.y = phase < 13 ? 0 : phase < 25 ? 2 / 3 : 1 / 3
   }
 }
 
 function flightSigns(b: Batch) {
   const headings = [
-    ['中央口', 'Central Gate', '1F'],
-    ['連絡橋口', 'Bridge Gate', '3F'],
-    ['アトリウム広場', 'Atrium Plaza', '2F'],
+    ['中央口', 'Central Gate', '1F', '↓'],
+    ['連絡橋口', 'Bridge Gate', '3F', '↑'],
+    ['アトリウム広場', 'Atrium Plaza', '2F', '↓'],
   ].map(
-    ([jp, en, floor]) =>
+    ([jp, en, floor, arrow]) =>
       new T.MeshBasicMaterial({
-        map: canvas(896, 312, (c) => {
-          c.fillStyle = '#1e2834'
-          c.fillRect(0, 0, 896, 312)
-          label(c, '↑', 99, 149, 160, '#fff', 700, 'center')
-          label(c, jp, 218, 91, 114, '#fffcf0', 600, 'left', 434)
-          label(c, floor, 784, 97, 92, '#fffcf0', 600, 'center', 153)
-          c.fillStyle = '#dcdfdb'
-          c.fillRect(203, 177, 666, 5)
-          label(c, en, 218, 239, 65, '#fff', 500)
+        map: canvas(1024, 360, (c) => {
+          const up = arrow === '↑'
+          const ink = up ? '#151419' : '#fffdf5'
+          c.fillStyle = up ? '#fffdf5' : '#17161b'
+          c.fillRect(0, 0, 1024, 360)
+          label(c, arrow, 155, 116, 134, ink, 790, 'center')
+          label(c, floor, 298, 85, 86, ink, 780, 'center')
+          label(c, jp, 398, 75, 98, ink, 720, 'left', 592)
+          label(c, en, 398, 173, 54, ink, 580)
+          c.fillStyle = '#1e1c20'
+          c.fillRect(0, 224, 1024, 136)
+          c.fillStyle = up ? '#e7e6de' : '#ffcf26'
+          c.fillRect(0, 224, 1024, 8)
+          c.fillRect(33, 246, 128, 101)
+          label(c, up ? '5F' : 'JR', 97, 294, 63, '#181720', 780, 'center')
+          label(c, up ? '時空の広場' : 'JR線のりば', 206, 269, 62, '#fffdf6', 660)
+          label(c, up ? 'Toki-no-Hiroba Plaza' : 'JR Lines', 206, 328, 38, '#fffdf6', 520)
+          label(c, up ? 'LUCUA' : '大阪駅', 967, 290, 51, '#fbf8f4', 640, 'right')
         }),
         toneMapped: false,
       }),
   )
-  for (const s of [-1, 1]) {
-    for (const i of [0, 1]) {
-      const x = mid + s * (i ? 16.88 : 8.22)
-      const z = -82.21
-      b.block(x, 7.62, z, 0.156, 3.24, 0.196, 0x353e4b, steel)
-      b.block(x, 6.32, z, 0.29, 0.64, 0.26, 0x454e59, steel)
-      const u = x + (i ? -1 : 1) * s * 0.85
-      b.block(u, 9.03, z, 1.92, 0.741, 0.184, 0x363b43, steel)
-      b.wall(u, 9.03, z - 0.1, 1.83, 0.64, pi, headings[i])
-      b.block(u, 8.633, z, 1.82, 0.049, 0.174, warm, glow)
+  // Both pairs carry passengers on the same side, not a mirror image.
+  // Mount on the outer handrail of the departing belt, clear of the steps.
+  for (const r of atriumFlights) {
+    const dir = r.from.y === 6 ? 1 : -1
+    const t = dir === 1 ? 0.19 : r.length - 0.19
+    const { x, z } = rampPoint(r, t, r.w * dir)
+    const u = rampPoint(r, t, beltCenter(r, dir)).x - 0.22
+    b.block(x, 8.01, z, 0.117, 2.46, 0.171, 0x353e4b, steel)
+    b.block(x, 7.117, z, 0.133, 0.24, 0.186, 0x454e59, steel)
+    b.block(u, 9.03, z, 1.92, 0.741, 0.184, 0x363b43, steel)
+    b.wall(u, 9.03, z - 0.1, 1.83, 0.64, pi, headings[dir > 0 ? 1 : 0])
+    b.block(u, 8.633, z, 1.82, 0.049, 0.174, warm, glow)
+    for (const d of [-1, 1]) {
+      b.block(u + d * 0.94, 9.033, z, 0.043, 0.724, 0.211, 0x292728, steel)
+      b.pipe(u + d * 0.937, 9.255, z - 0.1, u + d * 0.937, 9.255, z - 0.112, 0.026, aluminum, steel)
     }
+    b.block(x, 8.33, z, 0.177, 0.262, 0.209, 0x424246, steel)
+    b.block(x, 8.33, z - 0.113, 0.121, 0.198, 0.027, 0xcfcdbe)
+    b.block(x, 8.336, z - 0.13, 0.084, 0.141, 0.009, 0x272422)
+  }
+  for (const s of [-1, 1]) {
     const x = mid + 12.5 * s
     railing(b, x, 6, -71.51, x, -60)
     b.block(x, 5.615, -71.18, 0.176, 0.77, 22.36, aluminum, steel)
@@ -222,30 +323,45 @@ function liftBank(b: Batch) {
   const h = 42.6
   const tint = new T.MeshStandardMaterial({
     transparent: true,
-    opacity: 0.33,
+    opacity: 0.25,
     depthWrite: false,
     metalness: 0.5,
     roughness: 0.16,
     side: T.DoubleSide,
   })
   const upright = 0xc9c9c5
-  b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0xabcddd)
-  b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x95c1d7)
-  b.block(f.x1 - 0.22, h / 2, z, 0.44, h, d, 0x8f867d)
-  b.block(f.x1 - 0.91, h / 2, f.z0 + 0.08, 1.81, h, 0.16, ivory, stone)
-  b.block(x, h / 2, f.z1 - 0.071, w, h, 0.14, 0x757571)
+  b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)
+  b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x344954)
+  b.block(f.x1 - 0.22, h / 2, z, 0.44, h, d, 0x263140)
+  const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)
+  grille.map!.repeat.y = 19
+  b.block(f.x1 - 0.91, h / 2, f.z0 + 0.08, 1.81, h, 0.16, 0xffffff, grille)
+  for (const dx of [0.023, 1.796]) {
+    b.block(f.x1 - dx, h / 2, f.z0 - 0.014, 0.043, h, 0.044, 0xc8b4a2, steel)
+    b.block(f.x1 - dx, h / 2, f.z0 - 0.039, 0.014, h, 0.013, 0xffdaaa, glow)
+  }
+  for (const dx of [0.086, 1.059, 2.017]) {
+    b.block(f.x0 + dx, h / 2, f.z0 - 0.017, 0.058, h, 0.097, 0x808889, steel)
+    b.block(f.x0 + dx, h / 2, f.z0 + 0.191, 0.096, h, 0.137, 0x2e383c, steel)
+  }
+  b.block(x, h / 2, f.z1 - 0.071, w, h, 0.14, 0x1e2938)
   for (let i = 0; i <= 6; i++) {
     const Z = f.z0 + (i * d) / 6
     b.block(f.x0 + 0.052, h / 2, Z, 0.111, h, i % 2 ? 0.045 : 0.115, upright, steel)
     if (i % 2) continue
     b.block(x, h / 2, Z, 0.147, h, 0.146, 0x3d4853, steel)
-    b.block(x + 1.43, h / 2, Z, 0.175, h, 0.177, 0x4c5964, steel)
+    b.block(x + 1.43, h / 2, Math.max(f.z0 + 0.16, Z), 0.175, h, 0.177, 0x4c5964, steel)
   }
   for (let y = 0.27; y < h; y += 2.75) {
     b.block(f.x0 + 0.068, y, z, 0.129, 0.067, d, upright, steel)
     b.block(x, y, f.z0 + 0.056, w, 0.066, 0.1, upright, steel)
     b.block(x, y, f.z1 - 0.135, w, 0.11, 0.08, aluminum, steel)
-    b.block(f.x1 - 0.91, y, f.z0 - 0.009, 1.81, 0.017, 0.042, 0x857f75)
+    b.block(f.x1 - 0.91, y, f.z0 - 0.009, 1.81, 0.012, 0.02, 0x857f75)
+    for (const dx of [0.1, 2.03]) b.block(f.x0 + dx, y, f.z0 - 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
+    for (const side of [-1, 1]) {
+      b.block(f.x0 + 0.113, y, z + (side * d) / 6, 0.141, 0.113, 0.166, 0x687381, steel)
+      b.block(x, y, z + (side * d) / 6, w - 0.25, 0.174, 0.106, 0x394259, steel)
+    }
   }
   const car = new T.Group()
   car.name = 'North Gate observation lift'
@@ -253,6 +369,9 @@ function liftBank(b: Batch) {
   for (let i = -1; i <= 1; i++) {
     const Z = z + (i * d) / 3
     const X = x - 0.15
+    for (let j = 0; j < 4; j++) {
+      b.pipe(f.x0 + 0.255, 0, Z + j * 0.068, f.x0 + 0.255, h, Z + j * 0.068, 0.023, 0x39404a, steel)
+    }
     for (const side of [-1, 1]) {
       b.pipe(X, 0, Z + side * 1.38, X, h, Z + side * 1.38, 0.047, bronze, steel)
       b.block(f.x1 + 0.004, 7.28, Z + side * 0.492, 0.029, 2.56, 0.974, 0x939395, steel)
@@ -316,6 +435,7 @@ function links(b: Batch) {
   finish.map.wrapS = finish.map.wrapT = T.RepeatWrapping
   finish.map.repeat.set(1 / 3.6, 1 / 2.4)
   b.block(0, 17.964, 0, 1, 1, 1, ivory, finish, 0, pi / 2, 0, deck)
+  ovalSoffit(b, edge)
   for (let i = 0; i < 32; i++) {
     const a = (pi * i) / 32,
       A = (pi * (i + 1)) / 32
@@ -344,7 +464,10 @@ function links(b: Batch) {
   ]) {
     const w = x1 - x0,
       x = (x0 + x1) / 2
-    if (y > 18) b.block(x, y - 0.614, z + depth / 2, w, 1.16, depth, ivory, stone)
+    if (y > 18) {
+      b.block(x, y - 0.614, z + depth / 2, w, 1.16, depth, ivory, stone)
+      upperCrossing(b, x0, x1, z, depth)
+    }
     if (y === 18) railing(b, x0, y, z, x1, z)
     else {
       railing(b, x0, y, z, longFlightX - 1.86, z)
@@ -354,7 +477,6 @@ function links(b: Batch) {
     b.block(x, y - 0.98, z - 0.126, w, 0.052, 0.048, bronze, steel)
     for (let u = x0; u < x1; u += 1.42) {
       b.block(u, y - 0.56, z - 0.122, 0.021, 1.11, 0.024, steelGray, steel)
-      if (u < x1 - 0.6) b.block(u + 0.62, y - 1.171, z + 1.18, 0.14, 0.036, 0.14, 0xfff1ce, glow)
     }
   }
   for (const [x, end] of [
@@ -394,8 +516,6 @@ function links(b: Batch) {
       b.block(x, 10.637, z, 0.198, 0.024, 0.212, 0xffe6ac, glow)
     }
   }
-  for (const x of [-20, -14, 14, 17])
-    for (let z = -63; z < -42; z += 2.48) b.block(x, 16.883, z, 0.203, 0.049, 0.203, 0xfff2d5, glow)
 }
 
 function recessedShops(b: Batch, windows: T.Material) {
@@ -424,59 +544,6 @@ function recessedShops(b: Batch, windows: T.Material) {
   b.block(mid, 10.276, -60.709, 25.27, 0.081, 0.187, 0xffe3ac, glow)
   b.block(mid, 5.596, -60.412, 25.1, 0.647, 1.458, 0xb9b4a1, steel)
   b.block(mid, 5.252, -60.563, 24.43, 0.041, 0.616, warm, glow)
-}
-
-function flank(b: Batch, sign: number, windows: T.Material) {
-  const x = sign < 0 ? -26.4 : 19.25
-  const rng = random(sign < 0 ? 531 : 677)
-  // Deep reveals, limestone spandrels and a narrow gallery beside the entrance.
-  for (let level = 0; level < 6; level++) {
-    const y = 12 + level * 4.5
-    b.block(x + sign * 1.71, y - 0.61, -83, 3.62, 1.22, 42, ivory, stone)
-    const gap = sign < 0 ? [-76, -71.24] : [-71.39, -65.43]
-    const spans =
-      level === 3
-        ? [
-            [-104, gap[0]],
-            [gap[1], -62],
-          ]
-        : [[-104, -62]]
-    for (const [a, c] of spans) {
-      b.block(x + sign * 0.48, y + 1.61, (a + c) / 2, 0.34, 3.3, c - a, 0x284654, steel)
-      b.block(x + sign * 0.13, y + 1.61, (a + c) / 2, 0.079, 3.3, c - a, 0x84adb3, glass)
-    }
-    for (let i = 0; i < 24; i++) {
-      const z = -103.125 + 1.75 * i
-      if (level === 3 && z + 0.92 > gap[0] && z - 0.92 < gap[1]) continue
-      b.block(x + sign * 0.21, y + 1.56, z + 0.875, 0.21, 3.4, 0.044, 0x7a7773, steel)
-      b.block(x - 0.104 * sign, y - 0.63, z + 0.875, 0.024, 1.19, 0.022, 0x948577)
-      if (rng() < 0.43) b.block(x + sign * 0.175, y + 1.63, z, 0.027, 3.21, 1.688, 0x284652, steel)
-      if (i % 8 === 0 && level !== 3)
-        b.wall(
-          x + sign * 0.222,
-          y + 1.63,
-          z + 6.125,
-          14,
-          3.21,
-          (-sign * pi) / 2,
-          windows,
-          level > 3 ? 0xcec0b2 : 0xfff3e7,
-        )
-    }
-    b.block(x - sign * 0.116, y - 0.61, -83, 0.036, 0.024, 42, 0x92857d)
-    b.block(x - sign * 1.49, y - 0.61, -96.65, 2.99, 1.22, 14.7, 0xece6da, stone)
-    b.block(x - sign * 3.01, y - 1.09, -96.65, 0.057, 0.036, 14.7, 0x87765e, steel)
-    railing(b, x - sign * 2.91, y, -104, x - sign * 2.91, -89.3)
-    railing(b, x - sign * 2.91, y, -89.3, x, -89.3)
-    for (let z = -103.2; z < -89.3; z += 2.1) {
-      b.block(x - sign * 3, y - 0.63, z, 0.022, 1.18, 0.024, 0x948577)
-      b.block(x - sign * 2.19, y - 1.24, z, 0.174, 0.041, 0.174, 0xffefc9, glow)
-    }
-  }
-  for (const z of [-103.46, -89.44, -80.64, sign < 0 ? -70.57 : -72.19, -63.17]) {
-    b.block(x, 24.76, z, 0.74, 27.94, 1.12, 0xe7decd, stone)
-    for (let y = 11.87; y < 38.7; y += 0.9) b.block(x - 0.379 * sign, y, z, 0.019, 0.016, 1.12, 0x908678)
-  }
 }
 
 function ceiling(b: Batch) {
@@ -528,8 +595,56 @@ function ceiling(b: Batch) {
   cutout.absellipse(x, 98.8, 2.13, 1.23, 0, pi, false)
   cutout.closePath()
   ledge.holes.push(cutout)
-  const underside = new T.MeshStandardMaterial({ emissive: 0x696354, side: T.DoubleSide })
-  b.block(0, 37.71, 0, 1, 1, 1, 0xd9d4c9, underside, 0, -pi / 2, 0, new T.ShapeGeometry(ledge, 32))
+  const rows = [-78.88, -83.7, -88.52, -93.34, -98.16]
+  const soffit = new T.ShapeGeometry(ledge, 32)
+  const points = soffit.getAttribute('position')
+  const uv = soffit.getAttribute('uv')
+  for (let i = 0; i < points.count; i++)
+    uv.setXY(i, (points.getX(i) + 26.78) / 46.64, (points.getY(i) - 75.73) / 27.18)
+  const underside = new T.MeshBasicMaterial({
+    name: 'Atrium vaulted lining',
+    side: T.DoubleSide,
+    map: canvas(2048, 1280, (c) => {
+      const light = c.createLinearGradient(0, 0, 0, 1280)
+      light.addColorStop(0, '#806853')
+      light.addColorStop(0.22, '#b89f84')
+      light.addColorStop(0.68, '#cdb495')
+      light.addColorStop(1, '#96826a')
+      c.fillStyle = light
+      c.fillRect(0, 0, 2048, 1280)
+      // Transverse aluminium strips and a shallow light trough along each joint.
+      for (const z of rows) {
+        const v = (1280 * (102.91 + z)) / 27.18
+        const wash = c.createLinearGradient(0, v - 124, 0, v + 124)
+        wash.addColorStop(0, '#fff6d500')
+        wash.addColorStop(0.42, '#fff0cb55')
+        wash.addColorStop(0.48, '#67482a21')
+        wash.addColorStop(0.52, '#402d1e86')
+        wash.addColorStop(0.68, '#69483336')
+        wash.addColorStop(1, '#20160800')
+        c.fillStyle = wash
+        c.fillRect(0, v - 124, 2048, 248)
+      }
+      for (let y = 0; y < 1280; y += 7) {
+        c.fillStyle = '#54391c54'
+        c.fillRect(0, y, 2048, 1)
+        c.fillStyle = '#ffebbc36'
+        c.fillRect(0, y + 1, 2048, 1)
+      }
+      for (let j = 0; j < 8; j++) {
+        c.fillStyle = '#4738256e'
+        c.fillRect(j * 256, 0, 1, 1280)
+      }
+      const shade = c.createLinearGradient(0, 0, 2048, 0)
+      shade.addColorStop(0, '#2518079f')
+      shade.addColorStop(0.29, '#38200800')
+      shade.addColorStop(0.66, '#38200800')
+      shade.addColorStop(1, '#2518079f')
+      c.fillStyle = shade
+      c.fillRect(0, 0, 2048, 1280)
+    }),
+  })
+  b.block(0, 37.71, 0, 1, 1, 1, 0xffffff, underside, 0, -pi / 2, 0, soffit)
   for (let j = 0; j < 28; j++) {
     const a = (pi * j) / 28,
       c = (pi * (j + 1)) / 28
@@ -545,14 +660,31 @@ function ceiling(b: Batch) {
       steel,
     )
   }
-  for (let X = -26.57; X <= 19.72; X += 0.58) {
-    const gap = Math.abs(X - x) < 2.24,
-      length = gap ? 10.46 : 26.93
-    b.block(X, 37.671, -75.89 - length / 2, 0.047, 0.061, length, 0x968e7a, steel)
+  for (const z of rows) {
+    for (const [lo, hi] of z > -86
+      ? [[-26.78, 19.86]]
+      : [
+          [-26.78, x - 2.16],
+          [x + 2.16, 19.86],
+        ]) {
+      b.block((lo + hi) / 2, 37.664, z, hi - lo, 0.093, 0.216, 0x977f65, steel)
+      b.block((lo + hi) / 2, 37.611, z - 0.092, hi - lo, 0.018, 0.027, 0xffecdb)
+      for (let i = -7; i <= 7; i++) {
+        const X = mid + i * 2.98
+        if (X <= lo + 0.2 || X >= hi - 0.2) continue
+        b.pipe(X, 37.62, z, X, 37.567, z, 0.221, 0x3a322d, steel)
+        b.pipe(X, 37.566, z, X, 37.557, z, 0.15, warm, glow)
+      }
+    }
   }
-  for (let X = -24.26; X <= 17.5; X += 4.16)
-    for (let z = -78.83; z > -100; z -= 4.82)
-      if (z > -86 || Math.abs(X - x) > 2.34) b.block(X, 37.595, z, 0.177, 0.059, 0.189, warm, glow)
+  for (const u of [-21.16, 11.34]) {
+    b.block(u, 37.655, -89.32, 0.132, 0.117, 27.18, 0x302a24, steel)
+    for (const z of [-79.41, -91.3]) {
+      b.pipe(u, 37.568, z, u, 36.97, z, 0.028, bronze, steel)
+      b.pipe(u, 36.97, z, u, 36.78, z, 0.151, 0x292728)
+      b.pipe(u, 36.76, z, u, 36.749, z, 0.122, warm, glow)
+    }
+  }
   for (let x = mid - 20.7; x <= mid + 20.7; x += 4.6)
     b.block(x, 36.062, -63.65, 0.028, 0.033, 24.296, 0x907d60, steel)
   for (let i = 0; i < 7; i++) {
@@ -577,8 +709,8 @@ export function atrium(scene: T.Scene, windows: T.Material) {
   recessedShops(b, windows)
   b.finish(93)
   links(b)
-  flank(b, -1, windows)
-  flank(b, 1, windows)
+  galleryWall(b, -1)
+  galleryWall(b, 1)
   ceiling(b)
   b.finish(182)
   // The central deck opens to Grand Front on an offset axis, not on x=0.

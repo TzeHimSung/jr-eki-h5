@@ -459,7 +459,23 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       [137, -64],
     ],
   ])
-  hanging(b, 0, 15.63, -58, '連絡橋口 ・ 時空の広場', 'Bridge Gate  /  5F', '↑', Math.PI, 6.4)
+  // Mount at the approaches to the two banks. The central stair has no
+  // ceiling to hang a board from: it is under the open oval on 5F.
+  for (const x of [-12.76, 7.27])
+    hanging(
+      b,
+      x,
+      15.38,
+      -65.72,
+      '連絡橋口 ・ 時空の広場',
+      'Bridge Gate  /  Toki-no-Hiroba',
+      x < 0 ? '↖' : '↗',
+      Math.PI,
+      3.84,
+      '#ffbb32',
+      ['中央北口・アトリウム広場', 'Central North Gate  /  Atrium', x < 0 ? '↖' : '↗'],
+      16.85,
+    )
   hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
   hanging(b, -183, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
   b.finish(92)

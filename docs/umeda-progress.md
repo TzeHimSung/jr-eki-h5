@@ -2,9 +2,39 @@
 
 [文档目录](README.md) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**模型检查点：2026-12-17，[8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)**。相对 [b946fa0](https://github.com/TzeHimSung/jr-eki-h5/commit/b946fa0604fda3a0631baa651f4ec0adec9f8192) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
+**当前优先级：先校对 JR 大阪站，再继续外围商圈。** 从北侧中庭出发，穿过 3F 连络桥口，沿站内换乘路线到 1、2 番站台。重点是照片中从行人视角能辨认的空间层次和导视方向，保留 18:18 的模拟时间。未扩展新街区。
 
-**暂停在 DIAMOR 圆形广场西侧。** 已接通阪神方向、圆形广场、西侧店铺、D-31 和休闲街北端。最后修正了 D-33 背侧墙角、员工门和把手的碰撞。可按[地下街路线](walkthrough.md#从阪神站逛到圆形广场)复走：从公共前厅向西上 D-31 能到 U3 乘车处，回到南侧岔路可看[快闪店橱窗](umeda-progress/diamor-and.jpg)。
+## 本轮改动
+
+**2026-12-17 实拍校对检查点**：[从中庭走到环状线](../README.md#从中庭到大阪环状线)。本次以三张现场照片为依据，完成北侧中庭和环状线的第一轮近景校对。原照片不随项目发布；[画廊](#实机画面)只收录模型实机画面。
+
+| 部位 | 对照实拍的调整 |
+| --- | --- |
+| [北侧中庭](reference/station.md#中庭广场与光時計) | 重新取景，区分电梯格栅、东西两翼的窗后陈列和竖向遮板、光時計背板、5F 椭圆开口、7F 连桥底面及高处横向吊顶。2F 牌面对应实际出发梯带；3F 反向导视引到两侧而不是正前方护栏。 |
+| 时空广场 | 金钟底座增加按模拟时间点亮的金色灯串。中庭双屏使用同一张原创冬季节目图集，不复制现场临时舞台或商业广告。 |
+| [大阪环状线](reference/rail.md#环状线一二番站台) | 按正反面区分福岛、天满；重做独立吊杆、暖白站名灯箱、双联发车标、绿面钟、顶棚双筒灯和广播音箱。柱面箭头根据实际梯口推导，门边标贴留在固定箱体。 |
+| 客流与镜头 | 通道普通行人由 3,561 人减至 1,545 人，站台队列、员工、会合点和扶梯乘客保留。[行人更新专项](rendering-review.md#行人更新专项)分开报告模拟成本。抬头时减少上行自动仰角，避免在御堂筋夹层突然收近。 |
+
+**仍需校对**：立柱间距、光色、屏幕安装尺寸和远处楼层的室内陈设为近似值；不同机位需继续核对。1、2 番站台不能作为其他番线的通用模板。
+
+## 本轮验证
+
+本轮以 [76aa7a6](https://github.com/TzeHimSung/jr-eki-h5/commit/76aa7a6b8af735cfaaca82be33e12250ff7b6ec8) 为起点。原有布局未增加目的地、闸机或跨层连接。重新运行 `npm run bake` 后，两份导航网格和派生 JSON 内容无变化。
+
+| 项目 | JR 大阪站实拍校对 |
+| --- | --- |
+| 测试与构建 | 880 项 Node 测试全部通过，失败、跳过和取消均为 0。TypeScript 检查与 Vite 生产构建通过。 |
+| 导航与通行 | 199 个起终点、39,402 条有向路线、4,514,224 个行走子步、28 条电梯换层边。全图抽查 197 段坡梯、22,070 个实体边界和 917,697 个可见几何包围体。无失败、断层或几何阻挡。 |
+| 镜头 | 将开场仰角纳入各站点和梯段后，6,369 个固定视角和 50,164 个行进视角合计 56,533 个，无受阻、命中或漏跑。额外回放御堂筋夹层竖屏上行，复查低吊牌前的镜头收近。 |
+| 连续实走 | Chrome 从选站页进入，用中文、日文、英文依次搜索连络桥口、1 番站台、2 番站台，再经连络桥口返回中庭，退出重进。用键盘持续移动和切换走跑，脚本按路线调转视角，不用传送代替实走。五段各显示到达，进出闸次数依次为 0、1、0、1、0。 |
+| 定点复查 | 10 个新增机位与 3 个原机位通过巡检。另在 4:3 机位校对照片，检查站名灯箱和发车标的反面，在 16:9、竖屏和超宽屏检查实际画布像素。 |
+| 浏览器 | 最新生产包通过 `npm run check`。Chrome 和 Edge 均完成 4K 像素、地图、走跑、肩后视角、三类电梯、失败恢复及 5 次进退场景检查，第 5 次退出后保留场景、活动 Worker 和画布均为 0。见[逐机位结果](rendering-review.md#逐机位结果)。 |
+
+## 梅田阶段基线
+
+**前一模型检查点：2026-12-17，[8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)**。相对 [b946fa0](https://github.com/TzeHimSung/jr-eki-h5/commit/b946fa0604fda3a0631baa651f4ec0adec9f8192) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
+
+**外围商圈仍停在 DIAMOR 圆形广场西侧。** 已接通阪神方向、圆形广场、西侧店铺、D-31 和休闲街北端。最后修正了 D-33 背侧墙角、员工门和把手的碰撞。可按[地下街路线](walkthrough.md#从阪神站逛到圆形广场)复走：从公共前厅向西上 D-31 能到 U3 乘车处，回到南侧岔路可看[快闪店橱窗](umeda-progress/diamor-and.jpg)。
 
 | 范围 | 检查点状态 |
 | --- | --- |
@@ -15,9 +45,9 @@
 
 ## 接手顺序
 
-以下是从[梅田阶段计划](superpowers/plans/2026-12-15-umeda.md)移入的**未完成工作**，不是新的开工指令。先按本次授权选择一项。不要把历史记录里的勾选当作整片梅田已完成。
+JR 大阪站优先。下次先在中庭至站台的行程上复核视线、换乘导视、列车经过时的照明与遮挡，再沿实际站图检查其他番线的差别。下面是从[梅田阶段计划](superpowers/plans/2026-12-15-umeda.md)移入的未完成事项，不表示已开始扩建外围商圈。
 
-### 下一个可独立验证的区域
+### 外围商圈后续
 
 - [ ] **圆形广场东侧三个街角。** 用 10 月测绘点、11 月店铺图和有日期的实景核对 Venchi、Pierre Hermé、Kokumin 的楼层、朝向和门面。先查[原有店列](../src/stations/osaka/shoppingLanes.ts)，避免前两家在市场街重复出现。保留[六根立柱与八朵拼花](reference/west.md#圆形广场)、D-27 北侧通道和 D-31 南侧绕行。
 - [ ] **地下街与季节活动。** 对照四条街的入口，复核 Market、Variety、Fashionable Street 和去北新地、站前大楼的公共路线。北通道的错误玻璃顶已移除，南侧采光廊尚未按实景重建。先查清 2026 年 Snow Fantasy 的场地和时段，再判断开场时间应呈现什么；活动图形自制。
@@ -32,7 +62,7 @@
 - [ ] **性能。** 复查冷启动、热启动、帧时间尖峰、显存与绘制调用。裁剪被完全遮住的楼层时，保留从相邻连廊、移动楼梯和列车经过处可见的部分。
 - [ ] **整体验收。** 检查至少 40 个固定机位和双向移动画面，复核选站背景图并解决缺陷。按[验证矩阵](development.md#验证矩阵)完成全量回归，再按实际变化更新评审、首页和素材署名。
 
-## 本轮改动
+## 梅田阶段改动
 
 该轮覆盖大阪站御堂筋口与连络桥口、15 条番线、南北站口、友都八喜与 LINKS、HERBIS 巴士总站、丸大楼工地周边和部分 DIAMOR 通道。具体位置依据见[实景校对记录](osaka-reference.md)。
 
@@ -55,7 +85,7 @@
 | GODIVA 咖啡店 | 以 130.86 平方米和 44 席为依据，布置 12 个单人席、16 张双人桌、甜点柜、吧台及开放厨房。移除穿过丸大楼重建地的 83 米地下捷径，D-27 和 D-31 分别从店北、店南的公共通道抵达。 | 桌椅分布、斜墙形状和电源位置为推定。不能通过店内或工地直穿到希尔顿。 |
 | 西侧支路 | 可进入 CocoLe，绕行四人餐桌与圆形展台，查看拱柜中的杯碟。斜墙外接寄存柜和带水纹顶棚的服务区，休闲街北端还原 12 月 8 至 27 日的小皮夹快闪橱窗。 | 服务区止于无障碍洗手间与婴儿室等入口，员工门关闭。寄存柜、收银台和快闪店不提供交易。 |
 
-## 本轮验证
+## 梅田阶段验证
 
 | 检查 | 8fb5dab 实测结果 |
 | --- | --- |
@@ -74,9 +104,11 @@
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。下面两组为本阶段的 Chrome 定点复查，先运行 `npm run build`。每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。前两组复查 JR 大阪站，后两组保留前期梅田机位，先运行 `npm run build`。每次调用都会改写 `.cache/survey/checkpoints.json`。
 
 ```sh
+npm run survey -- jr-light jr-glass jr-oval jr-gold
+npm run survey -- loop-osaka loop-temma loop-dial loop-dial-east loop-dial-back loop-exit-post
 npm run survey -- diamor-north new-era diamor-lamp diamor-tile godiva-cafe
 npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku diamor-services diamor-venice diamor-kiosk diamor-and
 ```
@@ -85,11 +117,24 @@ npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku di
 
 下图为各阶段的浏览器实机截图，场景按固定 4K 像素预算渲染，图片按窗口尺寸保存。不是现场照片。
 
+| 北侧入口与光時計 | 1 番侧的红带站名牌 |
+| --- | --- |
+| [![北侧入口与光時計](umeda-progress/jr-atrium.jpg)](umeda-progress/jr-atrium.jpg) | [![1 番侧的红带站名牌](umeda-progress/loop-osaka.jpg)](umeda-progress/loop-osaka.jpg) |
+| 双联发车屏和绿面钟 | 柱面导视和站台门 |
+| [![双联发车屏和绿面钟](umeda-progress/loop-dial.jpg)](umeda-progress/loop-dial.jpg) | [![柱面导视和站台门](umeda-progress/loop-exit-post.jpg)](umeda-progress/loop-exit-post.jpg) |
+| 从 3F 看椭圆开口 | 时空广场金钟 |
+| [![从 3F 看椭圆开口](umeda-progress/jr-oval.jpg)](umeda-progress/jr-oval.jpg) | [![时空广场金钟](umeda-progress/jr-gold.jpg)](umeda-progress/jr-gold.jpg) |
+
+<details>
+<summary>前期：DIAMOR 圆形广场与西支路</summary>
+
 | 圆形广场的托花铜像与环椅 | 咖啡店与西洋餐具店的转角 |
 | --- | --- |
 | [![圆形广场的托花铜像与环椅](umeda-progress/diamor-lamp.jpg)](umeda-progress/diamor-lamp.jpg) | [![咖啡店与西洋餐具店的转角](umeda-progress/cocole-godiva.jpg)](umeda-progress/cocole-godiva.jpg) |
 | GODIVA 咖啡店的座席和吧台 | CocoLe 的五格展柜与四人餐桌 |
 | [![GODIVA 咖啡店的座席和吧台](umeda-progress/godiva-cafe.jpg)](umeda-progress/godiva-cafe.jpg) | [![CocoLe 的五格展柜与四人餐桌](umeda-progress/cocole-table.jpg)](umeda-progress/cocole-table.jpg) |
+
+</details>
 
 <details>
 <summary>DIAMOR 北通道、圆形广场与西侧店内细节</summary>
@@ -174,7 +219,7 @@ npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku di
 - [1ca7bbc](https://github.com/TzeHimSung/jr-eki-h5/commit/1ca7bbc56dd5a3216363c2a24c2199277cd87875)：[固定 4K、单按走跑与铁路基础](superpowers/plans/2026-12-14-osaka-4k.md)。
 - [1de2af4](https://github.com/TzeHimSung/jr-eki-h5/commit/1de2af4fdef0eced85f5b2fcc6ebcf68336ff777)：[商圈、地下街和上下层公共空间](superpowers/plans/2026-12-15-umeda.md#城市与公共空间)。
 - [78c059c](https://github.com/TzeHimSung/jr-eki-h5/commit/78c059c5c470696a2be1f690148d1c6c99f5fc76)：[镜头、八口、LUCUA、钟琴广场与 M2](superpowers/plans/2026-12-15-umeda.md#镜头和检票口)。
-- [8fb5dab](#本轮改动)：从御堂筋口、站台及换乘设施推进到 DIAMOR 西侧。
+- [8fb5dab](#梅田阶段改动)：从御堂筋口、站台及换乘设施推进到 DIAMOR 西侧。
 
 <details>
 <summary>镜头、八处检票口、LUCUA 与 M2</summary>

@@ -12,6 +12,7 @@ import {
 } from '../../core/world.ts'
 import { fenceSpans } from './flightEdges.ts'
 import { areas, ramps } from './layout.ts'
+import { hangLoopPlate, loopPlate } from './loopSigns.ts'
 import { platformBoards } from './platformBoards.ts'
 import { Bay, canopy } from './platformRoof.ts'
 import {
@@ -279,12 +280,17 @@ function seats(b: Bay, side: number, paint: number) {
 
 function furniture(b: Bay, p: Platform) {
   const below = p.y < 0
+  const loop = p.number === 1
   const column = columnSign(p)
   const sides = tracks
     .filter((t) => t.number === p.number || t.number === p.number + 1)
-    .map((t) => ({ side: -t.side, material: nameplate(t) }))
+    .map((t, i, pair) => ({ side: -t.side, material: loop ? loopPlate(t, pair[1 - i]) : nameplate(t) }))
   const top = below ? 4.62 : 4.82
   const signs = board('非常ボタン', 'Emergency', '#c4331e')
+  if (loop) {
+    b.origin = platformAt(p, 1.5)
+    hangLoopPlate(b, sides, true)
+  }
   for (const f of platformFixtures.filter((f) => f.number === p.number)) {
     b.origin = f
     b.block(0, top / 2, 0, 0.392, top, 0.433, below ? 0xe0e2de : 0x8b999f, steel)
@@ -297,12 +303,15 @@ function furniture(b: Bay, p: Platform) {
       b.block(0, 2.557, s * 0.223, 0.381, 0.074, 0.044, below ? 0x138eae : 0x1b598c)
       seats(b, s, below ? 0x708792 : 0x537c80)
     }
-    b.block(0, 3.168, 0, 3.74, 1.096, 0.602, 0x333e46, steel)
-    for (const { side, material } of sides) {
-      b.wall(0, 3.168, side * 0.307, 3.641, 1.024, side > 0 ? 0 : Math.PI, material)
-      b.block(0, 3.729, side * 0.285, 3.37, 0.033, 0.093, 0xfbf6e9, glow)
+    if (loop) hangLoopPlate(b, sides, false)
+    else {
+      b.block(0, 3.168, 0, 3.74, 1.096, 0.602, 0x333e46, steel)
+      for (const { side, material } of sides) {
+        b.wall(0, 3.168, side * 0.307, 3.641, 1.024, side > 0 ? 0 : Math.PI, material)
+        b.block(0, 3.729, side * 0.285, 3.37, 0.033, 0.093, 0xfbf6e9, glow)
+      }
+      for (const u of [-1.512, 1.512]) b.pipe(u, 3.69, 0, u, top, 0, 0.053, 0x69747c, steel)
     }
-    for (const u of [-1.512, 1.512]) b.pipe(u, 3.69, 0, u, top, 0, 0.053, 0x69747c, steel)
     b.block(-0.352, 1.575, 0, 0.232, 0.38, 0.319, 0xc33b24)
     b.block(-0.352, 1.809, 0, 0.252, 0.06, 0.331, 0xf3562e, glow)
     for (const s of [-1, 1]) {

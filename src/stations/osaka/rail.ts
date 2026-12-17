@@ -95,9 +95,9 @@ export const tracks: Track[] = [
   track(24, '京都方面', '特急はるか', '京都', 'Kyoto', 'haruka', 9, 0x385aca, 40, 151),
 ]
 
-const nextStops: Record<number, [string, string, string]> = {
-  1: ['JR-O11', '福島', 'Fukushima'],
-  2: ['JR-O11', '天満', 'Temma'],
+const nextStops: Record<number, [string, string, string, string?]> = {
+  1: ['JR-O11', '福島', 'Fukushima', 'ふくしま'],
+  2: ['JR-O11', '天満', 'Temma', 'てんま'],
   3: ['JR-G47', '尼崎', 'Amagasaki'],
   4: ['JR-G47', '尼崎', 'Amagasaki'],
   5: ['JR-A47', '尼崎', 'Amagasaki'],
@@ -108,8 +108,8 @@ const nextStops: Record<number, [string, string, string]> = {
 }
 
 export function stationSign(t: Track) {
-  const [code, next, english] = nextStops[t.number] ?? ['JR-A47', '新大阪', 'Shin-Osaka']
-  return { code, next, english, right: -t.side * t.direction > 0 }
+  const [code, next, english, reading = next] = nextStops[t.number] ?? ['JR-A47', '新大阪', 'Shin-Osaka']
+  return { code, next, english, reading, right: -t.side * t.direction > 0 }
 }
 
 export const carLength = 20

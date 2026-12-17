@@ -345,7 +345,7 @@ test('Looking up the paid mezzanine belts keeps the low signs out of the centre 
     ray = new T.Raycaster(),
     hits = []
   let tested = 0
-  for (const pitch of [-0.048, 0, 0.068, 0.102])
+  for (const pitch of [osaka.start.pitch, -0.048, 0, 0.068, 0.102])
     for (const bank of midoBanks)
       for (const r of bank.ramps.filter((r) => r.moving && r.direction !== -1)) {
         const p = rampPoint(r, -1.38, beltCenter(r, 1))
@@ -373,7 +373,7 @@ test('Looking up the paid mezzanine belts keeps the low signs out of the centre 
           if (hit) hits.push([bank.id, pitch, i, hit.point.toArray().map((q) => +q.toFixed(2))])
         }
       }
-  assert.ok(tested > 3800, String(tested))
+  assert.ok(tested > 4750, String(tested))
   assert.equal(hits.length, 0, JSON.stringify(hits.slice(0, 5)))
 })
 

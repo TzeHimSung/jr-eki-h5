@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, board, canvas, dark, glow, hanging, label, steel, steelGray, warm } from '../../core/art.ts'
-import { ramps, fareWalls, exposed, type Pos } from './world.ts'
+import { ramps, fareWalls, exposed, platformExits, type Pos } from './world.ts'
 import { platforms, tracks } from './rail.ts'
 import { escalatorOf } from './midoBeltsLayout.ts'
 import { bankOf } from './midoLandingLayout.ts'
@@ -77,18 +77,7 @@ export function wayfinding(scene: T.Scene) {
       const x = a.x + r.dx * d * 1.22,
         z = a.z + r.dz * d * 1.22
       const h = y === 3 ? 2.43 : 2.86
-      const exit =
-        r.to.y === -6
-          ? 'うめきた地下口'
-          : atIsland
-            ? '連絡橋口'
-            : r.to.x < -145
-              ? '西口'
-              : r.to.x < -80
-                ? '桜橋口'
-                : r.to.x < 0
-                  ? '中央口 ・ エキマルシェ大阪口'
-                  : '御堂筋口 ・ 南口'
+      const exit = r.to.y === -6 ? 'うめきた地下口' : (platformExits.get(r)?.heading ?? '御堂筋口 ・ 南口')
       const face = atIsland || below ? board(exit, 'Exit   /   Transfer', '#f5bb3f', '#181f21') : boards[m]
       const w = y === 3 ? 2.52 : 3.7
       const faceH = y === 3 ? 0.382 : w * 0.18

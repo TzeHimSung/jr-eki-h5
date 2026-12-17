@@ -202,7 +202,7 @@ export type StreetMap = {
   vehicle?: { x: number; z: number; speed: number }
 }
 export interface WalkMap {
-  start: Spawn
+  start: Spawn & { pitch?: number }
   lifts: LiftBank[]
   levels: number[]
   floorNames: string[]

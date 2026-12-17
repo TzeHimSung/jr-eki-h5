@@ -143,7 +143,8 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     hero.root.rotation.y = Math.PI - angle
     velocity.set(0, 0, 0)
     yaw = angle
-    pitch = x === start.x && y === start.y && z === start.z ? -0.048 : 0.068
+    const atStart = x === start.x && y === start.y && z === start.z
+    pitch = atStart && start.pitch !== undefined ? start.pitch : 0.068
     tilt = pitch
     assisted = false
     keys.clear()
@@ -247,7 +248,10 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
       if (Math.abs(amount) > Math.abs(correction)) correction = amount
     }
     // Face up the flight on ascent and look over the lip on descent.
-    tilt = T.MathUtils.damp(tilt, T.MathUtils.clamp(pitch + correction, -1.45, 1.17), 10, dt)
+    // A view already tilted toward an upper gallery needs less automatic
+    // lift on an incline. Don't add the full grade to that upward angle.
+    const desired = correction < 0 ? Math.min(pitch, Math.max(pitch, -0.048) + correction) : pitch + correction
+    tilt = T.MathUtils.damp(tilt, T.MathUtils.clamp(desired, -1.45, 1.17), 10, dt)
     // Above the horizon pivot the lens, not the entire camera boom. Otherwise
     // looking at the sky garden drives the camera into the paving.
     const boom = Math.max(-0.035, tilt)
@@ -257,7 +261,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
-    assisted = correction < 0 && tilt < -0.035 && pitch > -0.14
+    assisted = desired < pitch && tilt < -0.035
     camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
   }

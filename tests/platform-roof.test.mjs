@@ -63,6 +63,39 @@ test('the Loop Line is open under the dome, and the higher north side carries mo
   }
 })
 
+test('the Loop Line bridge has a low continuous liner where the hanging signs attach, not over the stair', () => {
+  for (const x of [-11.76, -8.526, -6.953, -3.12, 1.5, 7.993, 12.05, 18.978, 20.538, 25.45]) {
+    for (const z of [-4.13, -2.73, -1.06, 1.06, 2.73, 4.13]) {
+      const liner = beams(1, x, z).find((h) => h.object.material.name === 'Loop Line soffit')
+      assert.ok(liner, 'open liner at ' + [x, z])
+      assert.ok(Math.abs(liner.point.y - 10.57) < 0.015)
+    }
+  }
+  for (const x of [-16.9, 32.45, 36.1, 53.4]) {
+    assert.ok(!beams(1, x, 0.13).some((h) => h.object.material.name === 'Loop Line soffit'))
+  }
+  for (const n of [3, 5, 7, 9, 11]) {
+    assert.ok(!beams(n, 7.993, 1.06).some((h) => h.object.material.name === 'Loop Line soffit'))
+  }
+})
+
+test('the acoustic panels alternate paired recessed downlights with a ribbed return at both edges', () => {
+  for (const side of [-1, 1]) {
+    // Seen across the tracks the lamps recede; along the tracks they sit side by side.
+    for (const x of [-4.81, -1.94]) {
+      const lit = []
+      for (let z = 1.24; z < 2.02; z += 0.028) {
+        const hit = beams(1, x, side * z)[0]
+        if (hit?.object.material.name === 'Loop twin light') lit.push(z)
+      }
+      const spaces = lit.slice(1).filter((v, i) => v - lit[i] > 0.044)
+      assert.ok(lit.length >= 10 && spaces.length === 1, 'two lamps across the island: ' + lit)
+    }
+    const trim = beams(1, -3.49, side * 4.66)[0]
+    assert.equal(trim?.object.material.name, 'Loop edge blades')
+  }
+})
+
 test('glass pitches towards the gutters and is divided into narrow panels without solid backing', () => {
   for (const n of [3, 5, 7, 9]) {
     for (const s of [-1, 1]) {

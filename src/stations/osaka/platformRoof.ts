@@ -4,7 +4,11 @@ import { localPoint } from '../../core/world.ts'
 import { ramps } from './layout.ts'
 import { platformAt, platformPosts, type Platform } from './rail.ts'
 import { platformVault } from './platformVault.ts'
+import { loopCeiling } from './loopCeiling.ts'
+import { pillarDirections } from './loopDetails.ts'
 import { posters } from './posters.ts'
+
+export const loopSoffitY = 4.57
 
 // A local frame for the transverse members, furniture and island signs.
 // Bake it into the instances so the long platform does not cost a draw per bay.
@@ -328,6 +332,7 @@ export function canopy(b: Bay, p: Platform) {
         platformVault(b, l, half + 0.44, end)
       }
       steelwork(b, kind, l, half, gap)
+      if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
       if (p.number === 11) northWall(b, half, l, i, kind === 'west')
     }
   }
@@ -353,4 +358,5 @@ export function canopy(b: Bay, p: Platform) {
     b.block(0, 4.718, 0, 0.288, 0.036, f.width + 0.892, aluminium, steel)
   }
   uprights(b, p)
+  if (p.number === 1) pillarDirections(b, p)
 }

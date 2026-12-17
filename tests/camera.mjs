@@ -51,7 +51,7 @@ export async function verifyShoulder(page, shot) {
   const begin = { x: platform.x, y: 3, z: platform.z, yaw: Math.PI, pitch: 0.068 }
   for (const [label, position, lo, hi] of [
     ['taxi-canopy', { ...gate, yaw: 0, pitch: 0.58 }, 1.52, 3.28],
-    ['open-view', { ...start, pitch: -0.048 }, 4.74, 4.86],
+    ['open-view', start, 4.74, 4.86],
     ['mezzanine', begin, 1.18, 4.4],
   ]) {
     await freeze(position)

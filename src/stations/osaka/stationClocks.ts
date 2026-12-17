@@ -17,7 +17,7 @@ import { carillonClock } from './carillonLayout.ts'
 import { sunDial } from './sunLayout.ts'
 import { stoneClock, roseClock } from './northRoofLayout.ts'
 import { waterCurtain } from './waterCurtain.ts'
-import { clockText } from './rail.ts'
+import { localMinutes } from './rail.ts'
 import { lightClock } from './atrium.ts'
 
 const tau = 2 * Math.PI
@@ -105,17 +105,19 @@ function light(b: Batch, hands: Hands[]) {
   const r = 1.04
   // Only the axle touches the bridge. Two slim straps carry the open rim,
   // leaving the joints in the silver fascia visible between all twelve ticks.
-  b.block(x, y, z + 0.438, 0.251, 0.289, 0.251, 0x584f4c, steel, 0, Math.PI / 2, 0, drum)
+  b.block(x, y, z + 0.294, 0.248, 0.246, 0.248, 0x514842, steel, 0, Math.PI / 2, 0, drum)
+  b.block(x, y, z + 0.132, 0.238, 0.094, 0.238, 0xd4c8bc, steel, 0, Math.PI / 2, 0, drum)
+  b.block(x, y, z + 0.075, 0.182, 0.026, 0.182, 0x70635c, steel, 0, Math.PI / 2, 0, drum)
   b.pipe(x, y, z + 0.37, x, y, z - 0.104, 0.089, 0x5d5b57, steel)
-  b.block(x, y, z + 0.016, 2 * r, 0.036, 0.057, aluminum, steel)
-  b.block(x, y, z + 0.016, 0.036, 2 * r, 0.057, aluminum, steel)
+  b.block(x, y, z + 0.016, 2 * r, 0.036, 0.057, 0x4a4141, steel)
+  b.block(x, y, z + 0.016, 0.036, 2 * r, 0.057, 0x4a4141, steel)
   b.block(x, y, z, r, r, 1.63, aluminum, steel, 0, 0, 0, bezel)
   for (let i = 0; i < 12; i++) {
     const a = (i * tau) / 12,
       X = x + r * Math.sin(a),
       Y = y + r * Math.cos(a)
-    b.block(X, Y, z - 0.028, 0.127, 0.384, 0.067, 0x9a9a99, steel, 0, 0, -a)
-    b.block(X, Y, z - 0.069, 0.106, 0.362, 0.023, 0xfff7e9, glow, 0, 0, -a)
+    b.block(X, Y, z - 0.028, 0.123, 0.434, 0.067, 0x716a66, steel, 0, 0, -a)
+    b.block(X, Y, z - 0.069, 0.097, 0.404, 0.023, 0xfff7e9, glow, 0, 0, -a)
   }
   pointers(b, hands, 'Light', x, y, z - 0.028, Math.PI, r)
   b.block(x, y, z - 0.16, 0.072, 0.072, 1, aluminum, steel, Math.PI, 0, 0, disk)
@@ -593,21 +595,89 @@ function sunClock(b: Batch, hands: Hands[]) {
   b.block(x - 0.084, y, z, 0.075, 0.075, 1, 0x14161c, solid, yaw, 0, 0, disk)
 }
 
+// December 2026: warm festival lights around the gold clock. Both
+// sections stay inside the existing base and clear of the scroll and dial.
+function goldLights(b: Batch) {
+  const { x, z } = clocks.find((c) => c.gold)!
+  const bulbs = new T.MeshBasicMaterial({ name: 'Toki gold lights', toneMapped: false })
+  const led = new T.IcosahedronGeometry(0.5)
+  const rng = random(1215)
+  for (const [bottom, top, foot, tip] of [
+    [18.34, 21.248, 1.316, 0.369],
+    [21.912, 24.23, 0.559, 0.192],
+  ]) {
+    const n = bottom < 20 ? 24 : 16
+    for (let i = 0; i < n; i++) {
+      const a = (i * tau) / n
+      const dx = Math.sin(a),
+        dz = Math.cos(a)
+      b.pipe(x + dx * foot, bottom, z + dz * foot, x + dx * tip, top, z + dz * tip, 0.013, 0x74502a, steel)
+      for (let j = 0; j < 20; j++) {
+        const t = (j + rng() * 0.72) / 20,
+          r = foot + (tip - foot) * t
+        const size = 0.039 + rng() * 0.034
+        b.block(
+          x + dx * r,
+          bottom + (top - bottom) * t,
+          z + dz * r,
+          size,
+          size,
+          size,
+          j % 3 ? 0xffd582 : 0xfff3cf,
+          bulbs,
+          a,
+          0,
+          0,
+          led,
+        )
+      }
+    }
+    for (const [y, r] of [
+      [bottom, foot],
+      [top, tip],
+    ]) {
+      for (let k = 0; k < n; k++) {
+        const a = (k * tau) / n,
+          u = ((k + 1) * tau) / n
+        b.pipe(
+          x + r * Math.sin(a),
+          y,
+          z + r * Math.cos(a),
+          x + r * Math.sin(u),
+          y,
+          z + r * Math.cos(u),
+          0.03,
+          0x936a3b,
+          steel,
+        )
+      }
+      for (let k = 0; k < 4; k++) {
+        const a = (k * tau) / 4
+        b.pipe(x, y, z, x + r * Math.sin(a), y, z + r * Math.cos(a), 0.024, 0x81663f, steel)
+      }
+    }
+  }
+  return bulbs
+}
+
 export function clockwork(scene: T.Scene) {
   const b = new Batch(scene),
     hands: Hands[] = []
   light(b, hands)
   b.finish()
   toki(b, hands)
+  const lights = goldLights(b)
   b.finish()
   carillon(scene, hands)
   terraceClocks(b, hands)
   sunClock(b, hands)
   b.finish(105)
   const water = waterCurtain(scene)
-  const [h, m] = clockText(0).split(':').map(Number)
+  const start = localMinutes(0)
   return (time: number) => {
-    const seconds = time + (h * 60 + m) * 60
+    const seconds = time + start * 60
+    const minute = localMinutes(time)
+    lights.color.setScalar(minute >= 17 * 60 && minute < 23 * 60 ? 5.2 : 0.2)
     for (const { hour, minute } of hands) {
       hour.rotation.z = (-tau * (seconds % 43200)) / 43200
       minute.rotation.z = (-tau * (seconds % 3600)) / 3600

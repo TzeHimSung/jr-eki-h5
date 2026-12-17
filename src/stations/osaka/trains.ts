@@ -5,6 +5,7 @@ import { carriages } from './carriages.ts'
 import { approachPortals, overheadLine, umekitaMedian } from './overheadLine.ts'
 import { areas, ramps } from './layout.ts'
 import { boardingMarks, numberAtlas } from './platformMarkers.ts'
+import { gateNotice } from './loopDetails.ts'
 import { bindGates } from './railMotion.ts'
 import { betweenRails, distantDecks, ribbon, viaductWidth } from './railSurfaces.ts'
 import {
@@ -327,7 +328,7 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
   }
 }
 
-function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
+function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.Material) {
   const z = side * 1.804
   const full = t.barrier === 'screen'
   const extent = barrierExtent(t)
@@ -400,6 +401,16 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number) {
     b.block(mid, 0.824, z + 0.13 * side, width, 0.121, 0.021, full ? 0x425b6d : t.color)
     start = x + half
     if (x >= extent) break
+    if (t.stock === 'loop') {
+      for (const d of [-1, 1]) {
+        const u = x + d * (half + 0.588)
+        b.wall(u, 1.049, z + side * 0.132, 0.472, 0.202, side < 0 ? Math.PI : 0, notice)
+        const hinge = x + d * (half + 0.038)
+        b.block(hinge, 0.684, z + side * 0.133, 0.056, 1.034, 0.027, 0x9b9c96, steel)
+        for (const h of [0.263, 0.733, 0.916])
+          b.block(hinge, h, z + side * 0.152, 0.023, 0.022, 0.012, 0x4d4c47, steel)
+      }
+    }
     for (const { batch, dir } of gates) {
       const X = x + (dir * half) / 2
       batch.block(X, height / 2, z, half, height - 0.076, 0.039, 0x87b7bf, glass)
@@ -438,6 +449,7 @@ export function trains(scene: T.Scene) {
   const gravel = ballast()
   const strip = platformStrip()
   const numbers = numberAtlas()
+  const notice = gateNotice()
   const drainage = new T.MeshStandardMaterial({ color: 0x494c50, roughness: 0.87 })
   const units = tracks.map((t, index) => {
     const group = new T.Group()
@@ -466,7 +478,7 @@ export function trains(scene: T.Scene) {
     group.add(platform)
     const edge = new TrackBatch(platform, t)
     const updateSeats = boardingMarks(edge, t, numbers)
-    const gates = barriers(platform, edge, t, t.side)
+    const gates = barriers(platform, edge, t, t.side, notice)
     edge.finish()
     const move = carriages(group, t)
     return { group, bed, sleepers, platform, t, move, gates, updateSeats }

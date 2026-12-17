@@ -82,7 +82,8 @@ export const floorNames = [
   '16F',
   '17F',
 ]
-export const start: Spawn = { x: 4.7, y: 6, z: -108, yaw: Math.atan2(-10.4, -34) }
+// Show the suspended gallery as well as the clock from the north approach.
+export const start = { x: 4.7, y: 6, z: -108, yaw: Math.atan2(-10.4, -34), pitch: -0.14 }
 export const tokiPlaza: Spawn = { x: 0, y: 18, z: 17, yaw: 0.035 }
 export const areas: Area[] = []
 export const obstacles: (Rect & { directory: DirectoryKey })[] = []
@@ -150,7 +151,7 @@ function ramp(
   platform?: number,
 ) {
   const length = Math.hypot(X - x, Z - z)
-  ramps.push({
+  const flight = {
     from: { x, y, z },
     to: { x: X, y: y + h, z: Z },
     w,
@@ -159,7 +160,9 @@ function ramp(
     dz: (Z - z) / length,
     moving,
     platform,
-  })
+  }
+  ramps.push(flight)
+  return flight
 }
 function gate(
   y: number,
@@ -195,7 +198,7 @@ ramp(12, 0, -54, 0, -42)
 area(18, -4, -42, 4, -41.5, 'plaza')
 ramp(12, -6, 54, -6, 42, 3.4)
 area(18, -9.4, 41.5, -2.6, 42, 'plaza')
-for (const x of [-18.55, 11.05]) ramp(6, x, -82.4, x, -70, 1.96, 6, true)
+export const atriumFlights = [-18.55, 11.05].map((x) => ramp(6, x, -82.4, x, -70, 1.96, 6, true))
 ramp(6, -22.75, -82.4, -22.75, -70, 2)
 for (const y of [0, 6]) fixture(y, 15.85, -76.5, 3.9, 9.5)
 ramp(6, 0, 74, 0, 62)
@@ -220,7 +223,7 @@ lanes.push(
 area(6, -120, -104, 122, -82.4, 'mall')
 area(6, -120, -82.4, -16.25, -60, 'mall')
 area(6, 8.75, -82.4, 122, -60, 'mall')
-for (const x of [-14.15, 6.65]) ramp(0, x, -71.6, x, -82.4, 1.88, 6, true)
+for (const x of [-14.15, 6.65]) atriumFlights.push(ramp(0, x, -71.6, x, -82.4, 1.88, 6, true))
 area(6, -16.25, -82.4, 8.75, -82.15, 'mall')
 fixture(6, -3.75, -82.44, 16.7, 0.15)
 ramp(0, 14, 62, 14, 74)
@@ -402,19 +405,37 @@ area(3, -101, 24, -43, 30, 'paid', true)
 ramp(0, -107, 33, -107, 27, 1.86, 3)
 for (const z of [-27, -7, 11, 30]) ramp(0, -23, z, -29, z, 1.49, 3)
 lanes.push([3, -108, -54, -108, 38, 10], [3, -40, -54, -40, 41, 8], [3, -106, 27, -40, 27, 6])
+// The pillar strips and suspended signs share the actual stair mouth.
+// The two M2 staircases serve different 1F exits, not a public shortcut.
+const approach = {
+  west: { heading: '西口', jp: '西出口', en: 'West Exit', floor: '1F', transfer: true },
+  sakurabashi: { heading: '桜橋口', jp: '桜橋出口', en: 'Sakurabashi Exit', floor: '1F' },
+  central: { heading: '中央口 ・ エキマルシェ大阪口', jp: '中央出口', en: 'Central Exit', floor: '1F' },
+  bridge: { heading: '連絡橋口', jp: '連絡橋出口', en: 'Bridge Exit', floor: '3F' },
+}
+export const platformExits = new Map<
+  Ramp,
+  {
+    heading: string
+    jp: string
+    en: string
+    floor: string
+    transfer?: boolean
+  }
+>()
 for (const p of platforms) {
   const { number, y } = p
   areas.push({ ...footprint(y, p.points), style: 'platform', paid: true })
   function flight(floor: number, x: number, X: number, h = 6, w = 1.45) {
     const z = platformAt(p, x).z,
       Z = platformAt(p, X).z
-    ramp(floor, x, z, X, Z, w, h, false, number)
+    return ramp(floor, x, z, X, Z, w, h, false, number)
   }
   if (y === 6) {
-    flight(0, -186, -174)
-    flight(3, -101, -95, 3)
-    flight(3, -34, -28, 3)
-    flight(6, 46, 34, 6, 1.67)
+    platformExits.set(flight(0, -186, -174), approach.west)
+    platformExits.set(flight(3, -101, -95, 3), approach.sakurabashi)
+    platformExits.set(flight(3, -34, -28, 3), approach.central)
+    platformExits.set(flight(6, 46, 34, 6, 1.67), approach.bridge)
   } else {
     flight(y, -212, -222)
     flight(y, -201, -191)

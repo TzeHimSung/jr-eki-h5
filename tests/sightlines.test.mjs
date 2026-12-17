@@ -153,7 +153,17 @@ test('A controller sweep covers the pin, the initial view and both full rides in
       return probe.sight(p, camera)
     },
   }
-  const { summary, hits, missed } = await surveySightlines({ audit, world })
+  const withEntryPitch = new Map()
+  const { summary, hits, missed } = await surveySightlines({
+    audit,
+    world,
+    onView(id, c) {
+      if (Math.abs(c.pitch - world.start.pitch) < 1e-6)
+        withEntryPitch.set(id, 1 + (withEntryPitch.get(id) ?? 0))
+    },
+  })
+  assert.equal(withEntryPitch.get(pin.id), 8)
+  for (const dir of ['up', 'down']) assert.ok(withEntryPitch.get('ramp:0:' + dir) >= 5)
   assert.deepEqual(missed, [])
   assert.equal(summary.stops, 2)
   assert.equal(summary.flights, 1)

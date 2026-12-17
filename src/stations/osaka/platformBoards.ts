@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvas, label, steel } from '../../core/art.ts'
 import { departureClock } from './jrWaymarks.ts'
+import { loopClock, loopRack } from './loopSigns.ts'
 import { boarding, displayEnglish, platformRows, trackOnLeft } from './platformDepartures.ts'
 import { clockText, platformAt, tracks, type Platform, type Track } from './rail.ts'
 import type { Bay } from './platformRoof.ts'
@@ -16,14 +17,6 @@ const casing = 0x222428,
   hanger = 0x52595a
 const curve = new RoundedBoxGeometry(2.128, 1.164, 0.227, 2, 0.112)
 const headings: Record<number, [string, string, string, string, string]> = {
-  1: [
-    'O',
-    '大阪環状線（内回り）',
-    'Osaka Loop Line',
-    '西九条・新今宮・天王寺  方面',
-    'for Nishikujo, Shin-Imamiya, Tennoji',
-  ],
-  2: ['O', '大阪環状線（外回り）', 'Osaka Loop Line', '京橋・鶴橋  方面', 'for Kyobashi, Tsuruhashi'],
   3: [
     'G',
     'JR宝塚線',
@@ -71,7 +64,93 @@ const notices: Record<number, [string, string]> = {
   11: ['北陸新幹線へは敦賀駅でお乗り換えください', 'Change at Tsuruga for the Hokuriku Shinkansen.'],
 }
 
+const loopColumns = [
+  [146, '種　別', 'Type'],
+  [362, '乗 車 位 置', 'Boarding Position'],
+  [585, '時　刻', 'Departure Time'],
+  [872, '行　先', 'Destination'],
+  [1150, '遅　れ', 'Delay'],
+] as const
+
+function airport(c: Context, x: number) {
+  c.fillStyle = white
+  c.beginPath()
+  c.roundRect(x, 10, 34, 34, 5)
+  c.fill()
+  c.fillStyle = '#1b1b20'
+  c.beginPath()
+  c.moveTo(x + 17, 13)
+  for (const [u, v] of [
+    [19, 16],
+    [19, 23],
+    [30, 30],
+    [30, 33],
+    [19, 29],
+    [19, 35],
+    [22, 38],
+    [22, 40],
+    [17, 39],
+    [12, 40],
+    [12, 38],
+    [15, 35],
+    [15, 29],
+    [4, 33],
+    [4, 30],
+    [15, 23],
+    [15, 16],
+  ])
+    c.lineTo(x + u, v)
+  c.closePath()
+  c.fill()
+}
+
+function loopHeader(c: Context, t: Track, face: number) {
+  const left = trackOnLeft(t, face)
+  const inner = t.number === 1
+  const x = inner ? (left ? 136 : 44) : 289
+  c.fillStyle = '#27272c'
+  c.fillRect(0, 0, 1280, 85)
+  label(c, String(t.number), left ? 68 : 1212, 41, 84, white, 610, 'center')
+  const badge = (code: string, u: number, y: number, size: number, fill: string) => {
+    c.fillStyle = fill
+    c.fillRect(u, y, size, size)
+    label(c, code, u + size / 2, y + size / 2, size * 0.84, code === 'R' ? '#171210' : white, 740, 'center')
+  }
+  badge('O', x, 11, 39, '#c52a31')
+  label(c, t.line + (inner ? '（内回り）' : '（外回り）'), x + 47, 21, 22, white, 690, 'left', 148)
+  label(c, 'Osaka Loop Line', x + 47, 43, 18, white, 660, 'left', 148)
+  const start = x + 204
+  if (inner) {
+    const colors = ['#17468c', '#1a9c7c', '#f59a31', '#243a6e']
+    for (const [i, color] of colors.entries()) badge('PQRS'[i], x + i * 26, 56, 23, color)
+    label(c, '西九条・新今宮・天王寺・ユニバーサルシティ・奈良・', start, 28, 33, white, 670, 'left', 549)
+    airport(c, start + 551)
+    label(c, '関西空港・和歌山 方面', start + 590, 28, 33, white, 670, 'left', 275)
+    label(
+      c,
+      'for Nishikujō, Shin-Imamiya, Tennōji, Universal-city, Nara, Kansai-airport, Wakayama',
+      start,
+      63,
+      28,
+      white,
+      570,
+      'left',
+      865,
+    )
+  } else {
+    label(c, '京橋・鶴橋  方面', start, 28, 33, white, 670)
+    label(c, 'for Kyobashi, Tsuruhashi', start, 63, 28, white, 570)
+  }
+  c.fillStyle = '#18191f'
+  c.fillRect(0, 85, 1280, 48)
+  for (const [u, jp, en] of loopColumns) {
+    label(c, jp, u, 97, 23, white, 680, 'center')
+    label(c, en, u, 120, 19, '#f1ede5', 640, 'center')
+  }
+}
+
 function header(c: Context, n: number, face: number, t: Track, time: number) {
+  if (n <= 2) return loopHeader(c, t, face)
   const combined = n >= 3 && n <= 9
   const inner = n === 22 || n === 23
   const left = trackOnLeft(t, face)
@@ -87,7 +166,7 @@ function header(c: Context, n: number, face: number, t: Track, time: number) {
     const [code, line, english, to, direction] = headings[route]
     const x = shared ? (route === 5 ? 135 : 648) : mid - (inner ? 316 : 415)
     if (code) {
-      c.fillStyle = code === 'G' ? '#f6cd36' : code === 'O' ? '#ba2739' : '#1569a4'
+      c.fillStyle = code === 'G' ? '#f6cd36' : '#1569a4'
       c.fillRect(x, 18, 54, 55)
       label(c, code, x + 27, 46, 43, code === 'G' ? '#151515' : white, 750, 'center')
     }
@@ -137,8 +216,22 @@ function lamps(c: Context, n: number, row: Row, face: number, y: number, h: numb
   const { track: t, departure, state } = row
   const warn = state === 'arriving'
   const accent = t.doors.length === 2 || t.service === '新快速' ? red : t.service === '普通' ? green : amber
-  const put = (text: string, x: number, w: number, color: string) =>
-    label(c, text, x, y, h * 0.788, color, 560, 'center', w)
+  const put = (text: string, x: number, w: number, color: string, scale = 0.788) =>
+    label(c, text, x, y, h * scale, color, 560, 'center', w)
+  const approaching = en
+    ? 'Train Approaching'
+    : t.doors.length === 2
+      ? '列車がまいります'
+      : '電車がまいります'
+  if (n <= 2) {
+    const [[type], [slot], [clock], [target]] = loopColumns
+    put(service(t, en), type, 151, accent)
+    if (warn) put(approaching, slot, 249, amber, en ? 0.56 : 0.66)
+    else put(position(t, en), slot, 204, green)
+    put(clockText(departure), clock, 171, amber)
+    put(en ? t.english : t.destination, target, 375, green, en ? 0.598 : 0.788)
+    return
+  }
   if (n >= 3 && n <= 11) {
     const left = trackOnLeft(t, face)
     put(left ? '←' : '→', left ? 33 : 1247, 57, amber)
@@ -151,11 +244,7 @@ function lamps(c: Context, n: number, row: Row, face: number, y: number, h: numb
         ? 'Track ' + t.number
         : t.number + '番のりば'
       : warn
-        ? en
-          ? 'Train Approaching'
-          : t.doors.length === 2
-            ? '列車がまいります'
-            : '電車がまいります'
+        ? approaching
         : en
           ? 'This Train'
           : '停車中'
@@ -167,7 +256,7 @@ function lamps(c: Context, n: number, row: Row, face: number, y: number, h: numb
     put(word, 428, 326, other ? amber : '#251917')
   } else put(position(t, en), 429, 331, t.doors.length === 2 ? amber : green)
   put(clockText(departure), 699, 176, amber)
-  const via = n === 11 ? (en ? 'via Kosei' : '湖西経由') : n === 1 ? (en ? 'for' : '環状線') : null
+  const via = n === 11 ? (en ? 'via Kosei' : '湖西経由') : null
   if (via) label(c, via, 879, y, h * 0.43, green, 550, 'center', 127)
   const dest = en ? t.english : t.destination
   put(dest, via ? 1071 : 952, via ? 238 : 298, green)
@@ -175,8 +264,11 @@ function lamps(c: Context, n: number, row: Row, face: number, y: number, h: numb
 
 function panel(n: number, face: number, t: Track) {
   const underground = n > 20
-  const w = underground ? 960 : 1280,
-    h = 512
+  const loop = n <= 2
+  const w = underground ? 960 : 1280
+  const { h, start, end, inset, gap, pitch, line } = loop
+    ? { h: 576, start: 136, end: 561, inset: 37, gap: 10, pitch: 3, line: 0.85 }
+    : { h: 512, start: 145, end: 495, inset: 11, gap: 2, pitch: 4, line: 1.12 }
   const map = canvas(w, h, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false, alphaTest: underground ? 0.41 : 0 })
@@ -184,19 +276,21 @@ function panel(n: number, face: number, t: Track) {
   function paint(time: number, rows: Row[], en: boolean) {
     c.save()
     c.clearRect(0, 0, w, h)
-    c.scale(w / 1280, h / 512)
+    c.scale(w / 1280, 1)
     c.beginPath()
-    c.roundRect(0, 0, 1280, 512, underground ? 45 : 0)
+    c.roundRect(0, 0, 1280, h, underground ? 45 : 0)
     c.clip()
-    c.fillStyle = '#1b1d20'
-    c.fillRect(0, 0, 1280, 512)
+    c.fillStyle = loop ? '#15151a' : '#1b1d20'
+    c.fillRect(0, 0, 1280, h)
     header(c, n, face, t, time)
     const message = notices[n]
-    const step = 350 / (rows.length + Number(!!message))
+    const step = (end - start) / (rows.length + Number(!!message))
+    const rowHeight = loop ? step - gap : step
     for (const [i, row] of rows.entries()) {
-      c.fillStyle = i % 2 ? '#171b1b' : '#202222'
-      c.fillRect(11, 145 + i * step, 1258, step - 2)
-      lamps(c, n, row, face, 145 + (i + 0.5) * step, step, en)
+      const top = start + i * step
+      c.fillStyle = loop ? '#382b24' : i % 2 ? '#171b1b' : '#202222'
+      c.fillRect(inset, top, 1280 - 2 * inset, step - gap)
+      lamps(c, n, row, face, top + rowHeight / 2, rowHeight, en)
     }
     if (message) {
       c.fillStyle = '#111518'
@@ -205,9 +299,9 @@ function panel(n: number, face: number, t: Track) {
     }
     // Diodes have dark gaps in both directions. Keep printed labels
     // above the panel crisp at oblique platform sight lines.
-    c.fillStyle = '#08100f65'
-    for (let v = 144; v < 495; v += 4) c.fillRect(11, v, 1258, 1.12)
-    for (let u = 10; u < 1267; u += 4) c.fillRect(u, 144, 1.12, 350)
+    c.fillStyle = loop ? '#110a0966' : '#08100f65'
+    for (let v = start - 1; v < end; v += pitch) c.fillRect(inset, v, 1280 - 2 * inset, line)
+    for (let u = inset - 1; u < 1280 - inset - 2; u += pitch) c.fillRect(u, start - 1, line, end - start)
     c.restore()
     map.needsUpdate = true
   }
@@ -235,7 +329,7 @@ function display(t: Track) {
     for (const face of faces) face.paint(time, rows, en)
   }
   update(0)
-  return { faces, update }
+  return { track: t, faces, update }
 }
 
 export function platformBoards(b: Bay, p: Platform) {
@@ -251,22 +345,27 @@ export function platformBoards(b: Bay, p: Platform) {
   const positions = underground
     ? [-252.33, -205.8, -173.6, -141.96]
     : [-197.5, -150.7, -80.5, -54.56, -7.72, 19.75, ...east]
-  const w = underground ? 2.128 : loop ? 2.736 : 3.568
-  const h = underground ? 1.164 : loop ? 1.14 : 1.377
+  const w = underground ? 2.128 : 3.568
+  const h = underground ? 1.164 : 1.377
   const y = 3.346
-  const split = loop ? 0.666 : 0.046
-  const dial = loop || p.number === 3 || p.number === 7 ? departureClock() : null
+  const split = 0.046
+  const dial = loop ? loopClock() : p.number === 3 || p.number === 7 ? departureClock() : null
   if (dial) dial.material.name = 'Platform clock'
   for (const x of positions) {
     if (x < p.from + 4 || x > p.to - 4) continue
     b.origin = platformAt(p, x)
-    const roof = underground ? 4.65 : x > -12 && x < 34 ? 5.229 : 4.67
+    const bridge = x > -12 && x < 34
+    if (loop && dial) {
+      loopRack(b, bridge, panels, dial.material)
+      continue
+    }
+    const roof = underground ? 4.65 : bridge ? 5.229 : 4.67
     const top = y + h / 2
-    const length = double ? 2 * w + split : w + (dial ? 0.65 : 0)
-    const middle = dial && !double ? 0.325 : 0
+    const length = underground ? 2 * w + split : w + (dial ? 0.65 : 0)
+    const middle = dial ? 0.325 : 0
     b.block(0, roof - 0.064, middle, 0.122, 0.121, length, hanger, steel)
     for (const [i, board] of panels.entries()) {
-      const z = double ? (i ? -0.5 : 0.5) * (w + split) : 0
+      const z = underground ? (i ? -0.5 : 0.5) * (w + split) : 0
       if (underground) b.block(0, y, z, 1, 1, 1, casing, steel, Math.PI / 2, 0, 0, curve)
       else {
         b.block(0, y, z, 0.228, h, w, casing)
@@ -284,7 +383,7 @@ export function platformBoards(b: Bay, p: Platform) {
         b.wall(d * 0.116, y, z, w - 0.047, h - 0.06, (d * Math.PI) / 2, material)
     }
     if (dial) {
-      const z = loop ? 0 : w / 2 + 0.326
+      const z = w / 2 + 0.326
       b.block(0, y, z, 0.205, 0.609, 0.619, 0x272b2c)
       b.block(0, (roof + y + 0.3) / 2, z, 0.047, roof - y - 0.3, 0.064, hanger)
       for (const d of [-1, 1]) b.wall(0.104 * d, y, z, 0.565, 0.565, (d * Math.PI) / 2, dial.material)

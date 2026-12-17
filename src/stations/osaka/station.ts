@@ -18,7 +18,8 @@ import {
 } from '../../core/art.ts'
 import { areas, fixtures, ramps } from './layout.ts'
 import { clockwork } from './stationClocks.ts'
-import { atrium, lettering } from './atrium.ts'
+import { atrium, lettering, lightClock } from './atrium.ts'
+import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
@@ -178,13 +179,8 @@ function bridges(b: Batch) {
         // The two side arms continue into North Gate around the oval.
         const north = deck === plaza && z === plaza.z0
         railing(b, north ? Math.max(-11, lo) : lo, deck.y, z, north ? Math.min(11, hi) : hi, z)
-        if (deck === landing) {
-          const panels = Math.ceil((hi - lo) / 1.48)
-          const step = (hi - lo) / panels
-          b.block((lo + hi) / 2, 11.25, z, hi - lo, 1.5, 0.46, 0x86827d, steel)
-          for (let j = 0; j < panels; j++)
-            b.block(lo + (j + 0.5) * step, 11.25, z - 0.228, step - 0.018, 1.46, 0.088, 0xf0eadd)
-        } else {
+        if (deck === landing) clockFascia(b, lo, hi, z, lightClock.x)
+        else {
           b.block((lo + hi) / 2, deck.y - 0.376, z, hi - lo, 0.73, 0.29, 0xa7b4ba, steel)
           b.block((lo + hi) / 2, deck.y - 0.26, z, hi - lo, 0.05, 0.32, warm, glow)
         }

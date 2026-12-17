@@ -11,6 +11,12 @@
 - 站内商铺参考 [Eki Marche](https://osaka.ekimaru.com/floor)、[LUCUA 东楼](https://www.lucua.jp/en/floormap/lucua_2_en.html)、[LUCUA 1100](https://www.lucua.jp/en/floormap/lucua1100_2_en.html)、[大丸 1F](https://www.daimaru.co.jp/umedamise/floor/1f.html)、[2F](https://www.daimaru.co.jp/umedamise/floor/2f.html)和[バルチカ03](https://barchica03.com/floorguide/)。对应楼层、经营类别与主要朝向，不保证每个柜位和门宽完全相同。
 - [大阪 City Bus 站点](https://bus.osakametro.co.jp/bus_stop/)、[西日本 JR 巴士站点](https://nishinihonjrbus.co.jp/express/bus_stop/osaka/01.php)和[总站步行照片](https://scroll-map-japan.com/jr_osaka_bus_terminal/)用于区分南侧市巴士、出租车回车区和北侧高速巴士。车辆遵循左行，停车线和让行按模拟相位演算，不连接实况。
 
+## 中庭广场与光時計
+
+- 用户提供的第一张现场照片由北向南拍摄。[运营方广场说明](https://osakastationcity.com/green/atrium/)和[场地资料](https://www.jcomm.co.jp/wp/wp-content/themes/original-theme/assets/pdf/osc/01_atrium.pdf)用于区分永久设施与临时活动。按近处玻璃井道、双屏、两侧梯组、3F 钟面、5F 椭圆开口和 7F 连桥的遮挡顺序校对。井道的细横栅、明暗不同的两组吊顶、桥边灯条、竖向格栅和橱窗依据图中可见关系制作。缝距、窗后陈列和灯位为估计值。
+- 内侧导视向下指 1F 中央口，外侧向上指 3F 连络桥口。3F 的换向牌吊在椭圆洞口两侧有顶板处。光時計保留透空轮缘和随模拟时间转动的指针。屏幕用自绘冬景、车站夜景和场间画面，不复制临时舞台或实拍广告。照片用于观察，不随仓库分发，也不据此改成白天或满场客流。
+- [大阪站城 12 月活动公告](https://media.osakastationcity.com/shop/28155/)记录了 2026 年 11 月 11 日至 12 月 25 日在时空广场金钟一带的灯饰。按基准日采用 17:00 至 23:00 的点灯时段。灯串在既有钟座范围内重新设计，密度、轮廓不作实测；不引入活动联名角色，也不将[其他日期的中庭活动](https://www.osakastationcity.com/twf2026/)常驻化。
+
 ## 检票口与通道
 
 - 以 [JR 西日本营业项目](https://eki.jr-odekake.net/top?id=0610130)和[现行站内图](https://eki.jr-odekake.net/premises?id=0610130)区分设备。对照 [2026 年中央口实拍](https://osaka-news.jp/sightseeing/jr-osaka-shinkansen-shinosaka/)和[御堂筋口实拍](https://osaka-news.jp/sightseeing/midousujiguchi-shinosaka/)，两处均把纸票通道放在北侧。中央口对面为售票与旅游问讯大厅，闸侧另有售票和取票设备；御堂筋通道两端均设绿色售票机，南端另有取票机。樱桥口、连络桥口、西口和梅北地下口也有绿色售票机，只在梅北地下口表现「プラス」机。南口和 Eki Marché 大阪口不沿用同一排售票设备。柜内面板是静态绘制，不提供售票服务。

@@ -25,6 +25,7 @@ type Walker = Pos & {
   role?: 'food' | 'retail'
 }
 const clamp = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x))
+const walkingDensity = 0.45
 
 // Clip a crowd lane into uninterrupted spans once. Do not let somebody
 // disappear into a wall and emerge on the far side half a minute later.
@@ -81,12 +82,16 @@ export function pedestrians(world: WalkMap) {
       yaw: wait?.yaw ?? Math.atan2(dx * direction, dz * direction),
     })
   }
-  for (const [y, x, z, X, Z, n] of world.lanes) {
-    for (const d of [-1, 1]) {
+  for (const d of [-1, 1]) {
+    // Carry rounding errors across spans so short, split lanes get their share in both directions.
+    let remainder = 0
+    for (const [y, x, z, X, Z, n] of world.lanes) {
       const paths = clearSpans(world, y, x, z, X, Z, d * 0.68)
       const total = paths.reduce((s, a) => s + a.length, 0)
       for (const path of paths) {
-        const count = Math.min(Math.ceil(path.length / 3), Math.round((path.length * n) / (total * 2)))
+        remainder += walkingDensity * Math.min(path.length / 3, (path.length * n) / (total * 2))
+        const count = Math.round(remainder)
+        remainder -= count
         for (let j = 0; j < count; j++)
           person(path, y, (path.length * (j + 0.14 + random() * 0.72)) / count, d)
       }
@@ -164,7 +169,9 @@ export function pedestrians(world: WalkMap) {
       const t = clamp(a.along + a.direction * a.speed * dt, 0, path.length)
       const x = path.x + t * dx,
         z = path.z + t * dz
-      if (world.walkY(x + dz * shift, a.y, z - dx * shift, 0.39) === a.y) {
+      // On the centre line clearSpans checked within 0.13 m at 0.56 m clearance.
+      // Keep probing until a previous sidestep has eased all the way back.
+      if ((!local && a.shift === 0) || world.walkY(x + dz * shift, a.y, z - dx * shift, 0.39) === a.y) {
         a.along = t
         a.shift = shift
         a.x = x + dz * shift
