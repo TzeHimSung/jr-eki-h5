@@ -31,6 +31,8 @@ import { jrPanels, lightIslands, stairLids, mezzanineLights } from './jrSoffits.
 import { jrTurnstiles, jrIcLanes } from './jrTurnstiles.ts'
 import { jrTicketing } from './jrTicketing.ts'
 import { gateCeiling, jrWaymarks, type TicketLine } from './jrWaymarks.ts'
+import { westTransfer } from './westTransfer.ts'
+import { linkHall } from './westTransferLayout.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -297,6 +299,7 @@ function northGuidance(b: Batch) {
 export function halls(scene: T.Scene, ticketing = jrTicketing()) {
   const tick = ticketGates(scene, ticketing),
     west = westWaiting(scene),
+    link = westTransfer(scene),
     islands = lightIslands(scene),
     media = jrMedia(scene),
     stalls = jrStands(scene),
@@ -312,7 +315,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
   const mezzanine = areas.filter((a) => a.y === 3 && a.paid)
   for (const a of areas) {
-    if (!['paid', 'hall', 'underground'].includes(a.style)) continue
+    if (a === linkHall || !['paid', 'hall', 'underground'].includes(a.style)) continue
     const { y } = a,
       cx = (a.x0 + a.x1) / 2,
       cz = (a.z0 + a.z1) / 2,
@@ -477,11 +480,11 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       16.85,
     )
   hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
-  hanging(b, -183, -8.46, -111, '21–24　うめきた地下口', 'Umekita Gate  /  B1', '↗')
   b.finish(92)
   return (time: number, p: Pos) => {
     tick(time, p)
     west(p)
+    link(p)
     stalls(p)
     court(p)
     cafe(p)

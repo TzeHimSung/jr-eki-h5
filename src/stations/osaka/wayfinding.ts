@@ -9,6 +9,7 @@ import { forecourtRail } from './forecourt.ts'
 import { hiramekiRail } from './parkDeck.ts'
 import { onHerbisTerrace } from './herbisLiftLayout.ts'
 import { onHirameki } from './greenLayout.ts'
+import { westPlatformSigns } from './westPlatformSigns.ts'
 import soffits from './soffits.json' with { type: 'json' }
 
 function platformBoard(n: number) {
@@ -71,6 +72,10 @@ export function wayfinding(scene: T.Scene) {
       const atIsland = r.from.y === y && y === platforms[m].y
       const below = r.to.y === y && y === platforms[m].y
       if (!atIsland && !below && y !== r.from.y && y !== r.to.y) continue
+      if (below && platformExits.get(r)?.transfer) {
+        westPlatformSigns(b, r)
+        continue
+      }
       const a = y === r.from.y ? r.from : r.to
       const d = a === r.from ? -1 : 1
       const angle = Math.atan2(r.dx * d, r.dz * d)
@@ -138,7 +143,6 @@ export function wayfinding(scene: T.Scene) {
       }
       for (const [x, z, n, en] of [
         [-210, 30, '西口', 'West Gate'],
-        [-183, -44.61, 'うめきた地下口', 'Umekita  21–24'],
         [298, -31, '阪急 大阪梅田駅', 'Hankyu Railway'],
       ] as const)
         hanging(
@@ -174,27 +178,6 @@ export function wayfinding(scene: T.Scene) {
         [45, 141, '阪神梅田本店', 'Hanshin Department Store', -Math.PI / 2],
       ] as const)
         hanging(b, x, -2.59, z, n, en, '↑', angle, 6.1)
-    }
-    if (y === -12) {
-      for (let j = 0; j < 14; j++) {
-        const z = -119 + j * 3.6
-        for (const x of [-190.87, -175.15]) {
-          b.block(x, -9.4, z, 0.12, 4.9, 0.22, 0x456977, steel)
-          b.block(x, -8.06, z, 0.16, 1.04, 0.12, 0x92faff, glow)
-        }
-      }
-      b.wall(-190.82, -9.46, -100, 10.59, 2.64, Math.PI / 2, galleryScreen())
-      hanging(
-        b,
-        -183,
-        -8.81,
-        -86,
-        '西口  ・  1–11 のりば',
-        'West Gate   /   Platforms 1–11',
-        '↗',
-        Math.PI,
-        6.4,
-      )
     }
     if (y === 12) {
       b.block(11, 12.59, -59, 10, 1.18, 0.22, 0x636a69, steel)

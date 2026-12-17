@@ -48,6 +48,7 @@ import { northDining } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
 import { midoWells } from './midoBeltsLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoNorth } from './midoNorthLayout.ts'
@@ -63,7 +64,7 @@ import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [southExpress, ...jrLifts, herbisLift]
+export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -391,11 +392,10 @@ path(
   'subway',
 )
 ramp(-6, -173, -159, -158.2, -169.2, 2.82, 6, true)
-area(-12, -191, -122, -175, -56, 'paid', true)
-// Keep the upper lip clear of the w1320007646 crossing.
-ramp(-12, -183, -79.46, -183, -57.7, 3.66, 12)
-ramp(-12, -183, -122, -183, -134, 3.1)
-lanes.push([-6, -219, -158, -167, -189, 14], [-6, -142, -131, -87, -131, 9], [-12, -178, -118, -178, -78, 6])
+areas.push(linkHall)
+fixtures.push(...transferPlan.fixtures)
+ramps.push(...transferPlan.ramps)
+lanes.push([-6, -219, -158, -167, -189, 14], [-6, -142, -131, -87, -131, 9], ...transferPlan.lanes)
 
 // Both mezzanines are through passages, with a cross-passage near 3/4.
 // The Midosuji end has short mezzanines only for 1/2 and 11.
@@ -883,7 +883,6 @@ for (const [x, y, z, sign] of [
   [-29, 6, -73, 1],
   [-96, -6, -141, 1],
   [-96, -6, -134, 1],
-  [-190.2, -12, -95, 1],
   [9, -6, 104, -1],
   [216, 0, -20, -1],
 ]) {

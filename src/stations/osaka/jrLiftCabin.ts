@@ -171,11 +171,15 @@ function readout(captions?: Trim['captions']) {
     c.fillRect(327, 20, 2, 104)
     const [jp, en] =
       captions?.[floor] ??
-      (floor === '2F'
-        ? ['ホーム', 'Platforms']
-        : floor === 'M2'
-          ? ['中2階', 'Mezzanine']
-          : ['改札階', 'Ticket Gates'])
+      (floor === 'B2'
+        ? ['連絡通路', 'Transfer passage']
+        : floor === 'B1'
+          ? ['うめきた地下口', 'Umekita Gate']
+          : floor === '2F'
+            ? ['ホーム', 'Platforms']
+            : floor === 'M2'
+              ? ['中2階', 'Mezzanine']
+              : ['改札階', 'Ticket Gates'])
     label(c, jp, 476, 51, 54, white, 650, 'center', 271)
     label(c, en, 476, 107, 32, '#b8d6e8', 550, 'center', 271)
     c.fillStyle = '#07203136'

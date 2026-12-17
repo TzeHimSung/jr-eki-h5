@@ -23,6 +23,7 @@ import {
   footprint,
 } from '../../core/world.ts'
 import { exposedEdges, floorLookup } from './exposedEdges.ts'
+import { liftAt } from '../../core/lift.ts'
 import { landingEdges, platformEdges } from './flightEdges.ts'
 import postBases from './postBases.json' with { type: 'json' }
 import { postObstacles } from './streetPosts.ts'
@@ -65,7 +66,8 @@ import { barchica, barchicaStaff } from './barchicaLayout.ts'
 import { ino, coffee } from './inogateLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
-import { jrLiftPlan } from './jrLiftLayout.ts'
+import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoNorth } from './midoNorthLayout.ts'
 import { midoStreet } from './midoStreetLayout.ts'
@@ -139,6 +141,7 @@ places.push(
   ...midoNorth.pins,
   ...midoLanding.pins,
   ...jrLiftPlan.pins,
+  ...transferPlan.pins,
   transferHall,
   ...greenTransit.pins,
   ...ino.pins,
@@ -205,7 +208,21 @@ function landmark(
   })
 }
 landmark('bridgeGate', 12, 3, 1, '连络桥口', 'Bridge Gate', '連絡橋口')
-landmark('westTransfer', -12, -183, -102, '西口站内联络通道', 'West Gate Transfer', '改札内連絡通路')
+const linkPin: Place = {
+  id: 'westTransfer',
+  x: westBank.from.x,
+  y: linkHall.y,
+  z: -102,
+  kind: 'rail',
+  name: { 'zh-CN': '西口站内联络通道', en: 'West Gate Transfer' },
+  jp: '改札内連絡通路',
+  info: {
+    'zh-CN':
+      '往西口和 1 至 11 番站台上至 1F；往梅北地下口和 21 至 24 番站台上至 B1。两端可乘电梯，不必出闸。',
+    en: 'Go up to 1F for the West Gate and platforms 1–11, or B1 for the Umekita Gate and platforms 21–24. Lifts at both ends are inside the gates.',
+  },
+}
+places.push(linkPin)
 landmark('umekitaGate', -6, -179, -172, '梅北地下口', 'Umekita Gate', 'うめきた地下口')
 landmark('southTicketGate', 0, 79, 51, 'JR 大阪站南口', 'JR South Gate', '大阪駅 南口')
 landmark('ekiMarcheGate', 0, -53, 4, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
@@ -559,11 +576,22 @@ export function boundary(
     }
   }
 }
+const paidLiftPins = [...jrLiftPlan.pins, ...transferPlan.pins]
+const paidBanks = { lifts: [...jrLifts, ...transferLifts] }
+const paidDoors = paidLiftPins.map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
 export function zone(p: Pos) {
   const floor = levels[floorIndex(p.y, p)]
   if (paid(p)) {
-    const lift = jrLiftPlan.pins.find((q) => q.y === p.y && Math.hypot(p.x - q.x, p.z - q.z) < 1.11)
-    if (lift) return lift
+    const lift = liftAt(paidBanks, p)
+    if (lift) {
+      const door = paidDoors.find(({ pin, bank }) => pin.y === p.y && bank === lift)
+      if (door) return door.pin
+    }
+    if (
+      (p.y === linkHall.y && contains(linkHall, p.x, p.z)) ||
+      transferPlan.ramps.some((r) => onRamp(r, p.x, p.z) && Math.abs(p.y - rampY(r, p.x, p.z)) < 0.2)
+    )
+      return linkPin
     // On a flight the HUD uses the current landing, not a public shop
     // several halls away that happens to share the displayed floor.
     if (
@@ -591,6 +619,7 @@ export function zone(p: Pos) {
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
+    if (transferPlan.pins.includes(a)) continue
     if (a.id.startsWith('track')) continue
     const d = Math.hypot(a.x - p.x, a.z - p.z)
     if (d < dist) {

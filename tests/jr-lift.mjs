@@ -5,16 +5,17 @@ import { makeGuide } from '../src/core/route.ts'
 import * as osaka from '../src/stations/osaka/world.ts'
 import { jrLifts } from '../src/stations/osaka/jrLiftLayout.ts'
 import { landing } from '../src/core/lift.ts'
+import { transferLifts } from '../src/stations/osaka/westTransferLayout.ts'
 
-// Walk between the cars on M2 without a warp. A direct jump would
-// not catch a wall, broken guide or blocked last turn at the lockers.
+// Walk between the cars on M2 or B2 without a warp. A direct jump would
+// not catch a wall, broken guide or blocked last turn at the lockers or the transfer corridor.
 async function followChange(page, from, to) {
   const guide = await makeGuide(osaka, async (f) =>
     gunzipSync(await readFile(new URL('../public/' + f, import.meta.url))),
   )
   try {
     const path = guide(to)(from)
-    assert.ok(path.length > 20 && path.every((p) => p.y === 3 && osaka.paid(p)))
+    assert.ok(path.length > 20 && path.every((p) => p.y === from.y && osaka.paid(p)))
     const fast = await page.evaluate(() => walk.c.running)
     if (!fast) await page.keyboard.press('Shift')
     await page.keyboard.down('w')
@@ -30,7 +31,7 @@ async function followChange(page, from, to) {
               while (i < points.length && c.p.distanceTo(points[i]) < 0.39) i++
               frames = i === last ? frames + 1 : 0
               last = i
-              if (i === points.length || frames > 102 || c.p.y !== 3) {
+              if (i === points.length || frames > 102 || c.p.y !== points[0].y) {
                 c.keys.delete('KeyW')
                 resolve({ n: i, count: points.length, pos: c.p.toArray() })
                 return
@@ -53,9 +54,7 @@ async function followChange(page, from, to) {
   }
 }
 
-export async function verifyJRChange(page, shot) {
-  const via = jrLifts.find((l) => l.platform === 3),
-    loop = jrLifts.find((l) => l.platform === 1)
+async function transfer(page, shot, search, id, legs) {
   const at = async (lift, y) => {
     const p = landing(lift, y)
     const heading = -lift.shaft.yaw + (lift.shaft.sides[lift.levels.indexOf(y)] < 0 ? Math.PI : 0)
@@ -63,18 +62,16 @@ export async function verifyJRChange(page, shot) {
     await page.locator('#call-lift').waitFor({ timeout: 6000 })
   }
   const pace = await page.evaluate(() => walk.c.running)
-  await at(via, 0)
+  await at(legs[0][0], 0)
   await page.keyboard.press('Tab')
-  await page.fill('#search', '1・2番のりば')
-  await page.click('[data-place=jrLift1Platform]')
+  await page.fill('#search', search)
+  await page.click('[data-place=' + id + ']')
   await page.click('#navigate')
-  for (const [lift, y, label, tag] of [
-    [via, 3, 'M2', 'mido'],
-    [loop, 6, '2F', 'loop'],
-  ]) {
-    if (lift === loop) {
+  const [via, change] = legs[0]
+  for (const [lift, y, label, tag] of legs) {
+    if (lift !== via) {
       await page.setViewportSize({ width: 390, height: 844 })
-      await followChange(page, landing(via, 3), landing(loop, 3))
+      await followChange(page, landing(via, change), landing(lift, change))
       await page.locator('#call-lift').waitFor({ timeout: 5000 })
     }
     await page.waitForFunction((s) => document.querySelector('#direction').innerText.includes(s), label, {
@@ -135,5 +132,17 @@ export async function verifyJRChange(page, shot) {
   }
   await page.waitForFunction(() => document.querySelector('#direction').hidden)
   await page.setViewportSize({ width: 1920, height: 1080 })
+}
+
+export async function verifyJRChange(page, shot) {
+  await transfer(page, shot, '1・2番のりば', 'jrLift1Platform', [
+    [jrLifts.find((l) => l.platform === 3), 3, 'M2', 'mido'],
+    [jrLifts.find((l) => l.platform === 1), 6, '2F', 'loop'],
+  ])
   console.log('JR lifts: map change at M2, through doors, 4K cabin and platform exit PASS')
+  await transfer(page, shot, 'Umekita transfer lift', 'umekitaLinkGate', [
+    [transferLifts[0], -12, 'B2', 'west'],
+    [transferLifts[1], -6, 'B1', 'umekita'],
+  ])
+  console.log('JR lifts: West Gate to Umekita inside the gates, B2 transfer and B1 lobby PASS')
 }

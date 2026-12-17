@@ -11,7 +11,7 @@ const white = '#fffffb'
 
 // Public side: train pictogram. Paid side: yellow exit with the destinations
 // on the traveller's left and right, not on the drawing's west and east.
-const onward: Record<string, [string, string, string, string]> = {
+export const onward: Record<string, [string, string, string, string]> = {
   中央口: ['中央北口　LUCUA', 'Central North Gate', '中央南口　阪神電車', 'Central South Gate / Hanshin'],
   御堂筋口: ['阪急電車　御堂筋線', 'Hankyu / Midosuji Line', '阪神電車　谷町線', 'Hanshin / Tanimachi Line'],
   桜橋口: ['中央南口', 'Central South Gate', '四つ橋線　北新地駅', 'Yotsubashi Line / Kitashinchi'],

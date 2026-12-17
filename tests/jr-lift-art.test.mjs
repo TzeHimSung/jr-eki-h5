@@ -4,6 +4,7 @@ import * as T from 'three'
 import { landing, LiftRide } from '../src/core/lift.ts'
 import { localPoint } from '../src/core/world.ts'
 import { jrLifts } from '../src/stations/osaka/jrLiftLayout.ts'
+import { transferLifts } from '../src/stations/osaka/westTransferLayout.ts'
 import { southExpress } from '../src/stations/osaka/sunLayout.ts'
 const ink = []
 const ctx = new Proxy({ fillText: (s) => ink.push(s) }, { get: (o, k) => o[k] ?? (() => ctx) })
@@ -31,9 +32,10 @@ function ray(root, b, y, u, h, from = 2.7, to = 0.64) {
   return rc.intersectObject(root)[0]
 }
 const portal = (scene, b, y) => scene.getObjectByName('JR lift ' + b.ref + ' ' + y)
-test('Thirteen actual doorways have a solid rear return, a signed header and a level waiting pad', async () => {
+const allJR = [...jrLifts, ...transferLifts]
+test('JR platform and passage lifts have a solid rear return, a signed header and a level waiting pad', async () => {
   const { scene, update, cabin, south } = await mounts()
-  for (const b of jrLifts)
+  for (const b of allJR)
     for (const y of b.levels) {
       update(landing(b, y))
       assert.ok(!cabin.visible && !south.visible)
@@ -55,11 +57,12 @@ test('Thirteen actual doorways have a solid rear return, a signed header and a l
       assert.ok(!ink.includes(b.ref), 'diagram letters are not on the station sign')
     }
   update({ x: -360, y: 0, z: 520 })
-  assert.ok(jrLifts.every((b) => b.levels.every((y) => !portal(scene, b, y).visible)))
+  assert.ok(allJR.every((b) => b.levels.every((y) => !portal(scene, b, y).visible)))
+  for (const b of transferLifts) for (const label of b.signs) assert.ok(ink.includes(label), label)
 })
 test('A docked platform car and only its active landing open on the correct side of the shaft', async () => {
   const { scene, update, cabin, south } = await mounts()
-  for (const b of jrLifts)
+  for (const b of allJR)
     for (const from of b.levels)
       for (const to of b.levels) {
         if (from === to) continue
@@ -85,7 +88,7 @@ test('A docked platform car and only its active landing open on the correct side
 })
 test('Switching lift families keeps exactly one moving cabin on the isolated layer, with the served floor in view', async () => {
   const { scene, update, cabin, south } = await mounts()
-  for (const b of [jrLifts[4], southExpress, jrLifts[5]]) {
+  for (const b of [jrLifts[4], southExpress, ...transferLifts, jrLifts[5]]) {
     const ride = new LiftRide(b, landing(b, b.levels[0]), b.levels.at(-1))
     ride.advance(4.71)
     update(ride, ride)
@@ -120,7 +123,7 @@ test('Switching lift families keeps exactly one moving cabin on the isolated lay
 test('Overhead views see a closed shaft on every served level with a clear lintel at the waiting marker', async () => {
   const { scene, update } = await mounts()
   let stops = 0
-  for (const b of jrLifts)
+  for (const b of allJR)
     for (const y of b.levels) {
       stops++
       const p = landing(b, y)
@@ -138,5 +141,5 @@ test('Overhead views see a closed shaft on every served level with a clear linte
       rc.set(new T.Vector3(p.x, y + 1.7, p.z), new T.Vector3(0, 1, 0))
       assert.equal(rc.intersectObject(g).length, 0, g.name)
     }
-  assert.equal(stops, 13)
+  assert.equal(stops, 17)
 })

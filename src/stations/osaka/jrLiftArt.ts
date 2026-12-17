@@ -5,6 +5,7 @@ import { herbisLift } from './herbisLiftLayout.ts'
 import { liftFloor as title, type LiftRide } from '../../core/lift.ts'
 import type { Pos } from '../../core/world.ts'
 import { jrLifts, type JRLift } from './jrLiftLayout.ts'
+import { transferLifts, type TransferLift } from './westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from './sunLayout.ts'
@@ -127,7 +128,7 @@ function artwork() {
   return { metal, symbol, notice }
 }
 
-function plaque(b: JRLift, y: number) {
+function platformLegend(b: JRLift, y: number) {
   const n = b.platform,
     no = n === 11 ? '11' : n + '・' + (n + 1)
   const platforms = n === 11 ? 'Platform 11' : 'Platforms ' + n + ' & ' + (n + 1)
@@ -143,6 +144,19 @@ function plaque(b: JRLift, y: number) {
       ? 'Midosuji / South Gate · Transfer at M2'
       : 'Midosuji Gate / South Gate'
     : platforms + (n === 3 ? (y === 3 ? ' / Gates' : ' · Change at M2 for Loop Line') : '')
+  return { jp, en, upper }
+}
+
+function plaque(b: JRLift | TransferLift, y: number) {
+  const i = b.levels.indexOf(y) === 0 ? 1 : 0
+  const { jp, en, upper } =
+    'platform' in b
+      ? platformLegend(b, y)
+      : {
+          jp: b.signs[i],
+          en: b.stops[i].en,
+          upper: i === 1,
+        }
   return new T.MeshBasicMaterial({
     map: canvas(906, 155, (c) => {
       const bg = upper ? '#ffcf27' : '#14171a',
@@ -180,7 +194,7 @@ function indicator(n: number) {
 
 function portal(
   scene: T.Scene,
-  lift: JRLift,
+  lift: JRLift | TransferLift,
   index: number,
   finish: ReturnType<typeof artwork>,
   led: T.Material,
@@ -276,7 +290,7 @@ function throughLifts(scene: T.Scene) {
     ent = jrLiftCabin(herbisCabin)
   jr.group.visible = ent.group.visible = false
   scene.add(jr.group, ent.group)
-  const banks = [...jrLifts, herbisLift].map((lift) => {
+  const banks = [...jrLifts, ...transferLifts, herbisLift].map((lift) => {
     const led = indicator(lift.numbers[0])
     const stops = lift.numbers.map(title)
     const levels = lift.levels.map((y, i) =>

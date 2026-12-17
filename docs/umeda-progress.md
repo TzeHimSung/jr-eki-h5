@@ -2,9 +2,35 @@
 
 [文档目录](README.md) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**当前优先级：先校对 JR 大阪站，再继续外围商圈。** 从北侧中庭出发，穿过 3F 连络桥口，沿站内换乘路线到 1、2 番站台。重点是照片中从行人视角能辨认的空间层次和导视方向，保留 18:18 的模拟时间。未扩展新街区。
+**当前优先级：JR 大阪站。** 这次从中庭、环状线继续沿西端换乘路线走到梅北地下站台，未扩建外围商圈。实景参照日仍为 2026-12-15，开场是大阪时间 18:18。
 
 ## 本轮改动
+
+**2026-12-18 01:00（台北时间）暂停，西口至梅北的检票内换乘已完成本轮验收。** 接续 [7b7fba5](https://github.com/TzeHimSung/jr-eki-h5/commit/7b7fba5d9f71d70e7631e0e73ce6bc4109682245) 的[中庭与环状线实拍校对](#实拍阶段改动)。地图现有 **202 个目的地、15 个导航层、8 处 JR 检票口、197 段梯道和 10 部可乘电梯**。本轮新增 4 个候梯点、2 部电梯，未增加闸口或开放轨道。
+
+| 位置 | 走到这里能看到什么 |
+| --- | --- |
+| 2F 高架站台西端 | 六座高架站台的西端梯口重做了双面导视。白底是换乘 21 至 24 番，列出大阪东线、HARUKA 和 KUROSHIO；黄底是西出口和梅北地下出口。走过梯口回头看，箭头也会指回楼梯。 |
+| 1F 西口、B2 联络通道、B1 梅北 | 修正下到 B2 后迎面指回西口的旧牌。往北读地下番线，反向读高架番线。补齐梯段围墙和盲道支线，改用间距不一的顶墙线灯、金属分板和四根发光方柱。移除缺少实景依据的柜机与广告屏。 |
+| 两端电梯 | [西口 1F ↔ B2、梅北 B2 ↔ B1](walkthrough.md#从高架站台换乘到地下)各自独立，开门侧相对。选择大厅侧的电梯可导航换乘；带「· B2」的是下层候梯点。抵达判定检查楼层和可呼梯的一面。 |
+| 通行与导航 | 封住西口梯下空间、井道背面与收边缝，移开贴墙的盲道。普通站台换乘优先步梯与扶梯，不为缩短步行距离默认连续乘梯。两个公共点之间仍只走公共网。 |
+
+[实景依据与近似边界](reference/station.md#西口至梅北的检票内换乘) · [布局与候梯点](../src/stations/osaka/westTransferLayout.ts) · [通道模型](../src/stations/osaka/westTransfer.ts) · [双向牌面](../src/stations/osaka/westTransferSigns.ts) · [选路](../src/core/route.ts)
+
+## 本轮验证
+
+| 项目 | 西口换乘实测 |
+| --- | --- |
+| 测试与构建 | `npm test` 894 项全部通过，失败、跳过、取消均为 0。TypeScript 检查和 Vite 生产构建通过。 |
+| 烘焙与寻路 | 全站网 63,857 个三角形，公共网 57,516 个。重烘焙后只有全站网和 B2 楼板轮廓变化，公共网内容未变。含开场点共 203 个起终点、41,006 条有向路线、4,560,038 个行走子步、32 条电梯换层边，无失败、断层或几何阻挡。 |
+| 换乘抽查 | 高架 1 至 11 番与地下 21 至 24 番之间双向共 88 条路线都经过 B2 通道，不出闸、不调用电梯。另用寻路器从通道内重算到站台的 432 条路线和到大厅侧电梯的 336 条路线，均未越过票区，后者均选中正确的电梯。 |
+| 通行与镜头 | 197 段梯道、22,083 个实体边界、918,277 个可见几何包围体，无阻挡。6,497 个固定视角与 50,164 个行进视角合计 56,661 个，无受阻、命中或漏跑。 |
+| 定点复查 | 新增 10 个机位，连同原有的 `transfer` 检查两端梯口、B2 正反面、候梯区和长梯视线。[实机画面](#实机画面)收录其中 6 张。 |
+| 连续实走 | Chrome 从选站页经中庭、连络桥口到 1 番，在西口、梅北两端分别乘梯，步行到 21 番。从 24 番反向坐两部电梯返回西口，再经长梯复查通道，回到 2 番。只在进站时过闸一次。全程使用地图搜索、键盘移动与选层，脚本随路线调整视角。退出重进后恢复步行。 |
+| 不选电梯的连续实走 | 另从选站页出发，进连络桥口后从 1 番直接搜「24番のりば」。按 2F → 1F → B2 → B1 → B2 顺序到达，未乘电梯，也未额外过闸。再搜「Umekita Gate」出闸一次，到梅北广场后退回选站页并重进。两次实走均未用传送。 |
+| 浏览器 | 最新构建通过 `npm run check`。Chrome 和 Edge 均验证 4K 像素、地图、走跑、肩后视角、东西两侧 JR 换梯、两部公共电梯和失败恢复。各自 5 次进退后，保留场景、活动 Worker 及画布数均为 0。见[西口通道双向跑动与帧时间](rendering-review.md#西口通道实走)。 |
+
+## 实拍阶段改动
 
 **2026-12-17 实拍校对检查点**：[从中庭走到环状线](../README.md#从中庭到大阪环状线)。本次以三张现场照片为依据，完成北侧中庭和环状线的第一轮近景校对。原照片不随项目发布；[画廊](#实机画面)只收录模型实机画面。
 
@@ -17,9 +43,9 @@
 
 **仍需校对**：立柱间距、光色、屏幕安装尺寸和远处楼层的室内陈设为近似值；不同机位需继续核对。1、2 番站台不能作为其他番线的通用模板。
 
-## 本轮验证
+## 实拍阶段验证
 
-本轮以 [76aa7a6](https://github.com/TzeHimSung/jr-eki-h5/commit/76aa7a6b8af735cfaaca82be33e12250ff7b6ec8) 为起点。原有布局未增加目的地、闸机或跨层连接。重新运行 `npm run bake` 后，两份导航网格和派生 JSON 内容无变化。
+本阶段以 [76aa7a6](https://github.com/TzeHimSung/jr-eki-h5/commit/76aa7a6b8af735cfaaca82be33e12250ff7b6ec8) 为起点。原有布局未增加目的地、闸机或跨层连接。重新运行 `npm run bake` 后，两份导航网格和派生 JSON 内容无变化。
 
 | 项目 | JR 大阪站实拍校对 |
 | --- | --- |
@@ -28,11 +54,11 @@
 | 镜头 | 将开场仰角纳入各站点和梯段后，6,369 个固定视角和 50,164 个行进视角合计 56,533 个，无受阻、命中或漏跑。额外回放御堂筋夹层竖屏上行，复查低吊牌前的镜头收近。 |
 | 连续实走 | Chrome 从选站页进入，用中文、日文、英文依次搜索连络桥口、1 番站台、2 番站台，再经连络桥口返回中庭，退出重进。用键盘持续移动和切换走跑，脚本按路线调转视角，不用传送代替实走。五段各显示到达，进出闸次数依次为 0、1、0、1、0。 |
 | 定点复查 | 10 个新增机位与 3 个原机位通过巡检。另在 4:3 机位校对照片，检查站名灯箱和发车标的反面，在 16:9、竖屏和超宽屏检查实际画布像素。 |
-| 浏览器 | 最新生产包通过 `npm run check`。Chrome 和 Edge 均完成 4K 像素、地图、走跑、肩后视角、三类电梯、失败恢复及 5 次进退场景检查，第 5 次退出后保留场景、活动 Worker 和画布均为 0。见[逐机位结果](rendering-review.md#逐机位结果)。 |
+| 浏览器 | 该阶段生产包通过 `npm run check`。Chrome 和 Edge 均完成 4K 像素、地图、走跑、肩后视角、三类电梯、失败恢复及 5 次进退场景检查，第 5 次退出后保留场景、活动 Worker 和画布均为 0。见[逐机位结果](rendering-review.md#逐机位结果)。 |
 
 ## 梅田阶段基线
 
-**前一模型检查点：2026-12-17，[8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)**。相对 [b946fa0](https://github.com/TzeHimSung/jr-eki-h5/commit/b946fa0604fda3a0631baa651f4ec0adec9f8192) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
+**梅田模型检查点：2026-12-17，[8fb5dab](https://github.com/TzeHimSung/jr-eki-h5/commit/8fb5dab1b673252555be0a633449cfaac1042dbc)**。相对 [b946fa0](https://github.com/TzeHimSung/jr-eki-h5/commit/b946fa0604fda3a0631baa651f4ec0adec9f8192) 净增 49 个目的地、28 段步梯及扶梯通道、7 部可乘电梯。参照日为 2026-12-15，开场时间为大阪当地 18:18。
 
 **外围商圈仍停在 DIAMOR 圆形广场西侧。** 已接通阪神方向、圆形广场、西侧店铺、D-31 和休闲街北端。最后修正了 D-33 背侧墙角、员工门和把手的碰撞。可按[地下街路线](walkthrough.md#从阪神站逛到圆形广场)复走：从公共前厅向西上 D-31 能到 U3 乘车处，回到南侧岔路可看[快闪店橱窗](umeda-progress/diamor-and.jpg)。
 
@@ -45,7 +71,9 @@
 
 ## 接手顺序
 
-JR 大阪站优先。下次先在中庭至站台的行程上复核视线、换乘导视、列车经过时的照明与遮挡，再沿实际站图检查其他番线的差别。下面是从[梅田阶段计划](superpowers/plans/2026-12-15-umeda.md)移入的未完成事项，不表示已开始扩建外围商圈。
+**下次仍先做 JR 大阪站。** 大厅之间的两部电梯已经能用，但地上站台至西口大厅、梅北大厅至地下站台的直梯尚未按西端实景补齐，不能把这段换乘当作端到端无障碍路线。下次先沿西端站图核对各梯口的位置、开门侧和净空，再复查列车经过时的照明、视线和各番线的差别。
+
+下面是从[梅田阶段计划](superpowers/plans/2026-12-15-umeda.md)移入的未完成事项，不表示已开始扩建外围商圈。
 
 ### 外围商圈后续
 
@@ -104,9 +132,10 @@ JR 大阪站优先。下次先在中庭至站台的行程上复核视线、换�
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。前两组复查 JR 大阪站，后两组保留前期梅田机位，先运行 `npm run build`。每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。前三组复查 JR 大阪站，后两组保留前期梅田机位，先运行 `npm run build`。每次调用都会改写 `.cache/survey/checkpoints.json`。
 
 ```sh
+npm run survey -- west-transfer-stairs west-link west-link-back west-link-lift umekita-link umekita-link-lift umekita-descent west-descent west-link-1f west-link-aisle transfer
 npm run survey -- jr-light jr-glass jr-oval jr-gold
 npm run survey -- loop-osaka loop-temma loop-dial loop-dial-east loop-dial-back loop-exit-post
 npm run survey -- diamor-north new-era diamor-lamp diamor-tile godiva-cafe
@@ -116,6 +145,14 @@ npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku di
 ## 实机画面
 
 下图为各阶段的浏览器实机截图，场景按固定 4K 像素预算渲染，图片按窗口尺寸保存。不是现场照片。
+
+| 1 番站台西端换乘指示 | 从西口沿长梯下到 B2 |
+| --- | --- |
+| [![1 番站台西端换乘指示](umeda-progress/west-transfer-stairs.jpg)](umeda-progress/west-transfer-stairs.jpg) | [![从西口沿长梯下到 B2](umeda-progress/west-descent.jpg)](umeda-progress/west-descent.jpg) |
+| 往梅北地下口和 21 至 24 番 | 反向回西口和 1 至 11 番 |
+| [![往梅北地下口和 21 至 24 番](umeda-progress/west-link.jpg)](umeda-progress/west-link.jpg) | [![反向回西口和 1 至 11 番](umeda-progress/west-link-back.jpg)](umeda-progress/west-link-back.jpg) |
+| 梅北侧 B2 梯口和候梯点 | 从 B1 大厅下到联络通道 |
+| [![梅北侧 B2 梯口和候梯点](umeda-progress/umekita-link-lift.jpg)](umeda-progress/umekita-link-lift.jpg) | [![从 B1 大厅下到联络通道](umeda-progress/umekita-descent.jpg)](umeda-progress/umekita-descent.jpg) |
 
 | 北侧入口与光時計 | 1 番侧的红带站名牌 |
 | --- | --- |
@@ -220,6 +257,7 @@ npm run survey -- cocole-godiva cocole cocole-table cocole-porcelain pikuraku di
 - [1de2af4](https://github.com/TzeHimSung/jr-eki-h5/commit/1de2af4fdef0eced85f5b2fcc6ebcf68336ff777)：[商圈、地下街和上下层公共空间](superpowers/plans/2026-12-15-umeda.md#城市与公共空间)。
 - [78c059c](https://github.com/TzeHimSung/jr-eki-h5/commit/78c059c5c470696a2be1f690148d1c6c99f5fc76)：[镜头、八口、LUCUA、钟琴广场与 M2](superpowers/plans/2026-12-15-umeda.md#镜头和检票口)。
 - [8fb5dab](#梅田阶段改动)：从御堂筋口、站台及换乘设施推进到 DIAMOR 西侧。
+- [7b7fba5](#实拍阶段改动)：回到 JR 大阪站，按三张实拍校对中庭和环状线，减少普通行人与更新开销。
 
 <details>
 <summary>镜头、八处检票口、LUCUA 与 M2</summary>

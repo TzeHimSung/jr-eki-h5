@@ -1,5 +1,5 @@
 import { init, importNavMesh, NavMeshQuery } from 'recast-navigation'
-import { landing, liftStep } from './lift.ts'
+import { landing, liftAt, liftStep } from './lift.ts'
 import {
   across,
   along,
@@ -53,15 +53,18 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
     // Boarding a powered flight is a shorter walk than detouring to
     // the adjacent steps, even with the approach to the correct lane.
     q.defaultFilter.setAreaCost(3, 1.79)
-    // Account for the opening, boarding and exit phases. Passing a
-    // working escalator to reach a lift shouldn't gain a few metres.
-    q.defaultFilter.setAreaCost(4, 2)
   }
   const escalators = world.ramps.filter((r) => r.moving)
   function guide(goal: Pos) {
+    // A direct vertical edge has no walking approach inside the shaft.
+    // Include waiting, boarding and exiting on ordinary platform walks,
+    // but favour the cars when navigating to a lift landing explicitly.
+    const paidLiftCost = liftAt(world, goal) ? 2 : 5.5
     return (p: Pos): Pos[] => {
       const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
       const origin = clearNewel(escalators, p) ?? p
+      // The query is shared by active guides; select the cost per call.
+      query.defaultFilter.setAreaCost(4, paidLiftCost)
       const { success, path } = query.computePath(origin, goal, {
         halfExtents: { x: 2, y: 0.82, z: 2 },
         maxPathPolys: 4096,

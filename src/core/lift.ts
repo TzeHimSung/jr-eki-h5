@@ -27,7 +27,7 @@ export function landing(lift: LiftBank, y: number): Pos {
   return { x, y, z }
 }
 
-export function liftAt(world: WalkMap, p: Pos) {
+export function liftAt(world: Pick<WalkMap, 'lifts'>, p: Pos) {
   return world.lifts.find((b) => {
     const i = b.levels.indexOf(p.y)
     if (i < 0) return false

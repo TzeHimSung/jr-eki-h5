@@ -21,6 +21,7 @@ import { linksC, visionSite } from './linksLayout.ts'
 import { arcade } from './eastLayout.ts'
 import { furniture } from './sunLayout.ts'
 import { umekita } from './layout.ts'
+import { linkHall, liftWall, westBank } from './westTransferLayout.ts'
 import { canvas, random } from '../../core/art.ts'
 
 function bakeFloor(y: number) {
@@ -330,9 +331,17 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.43,.363,.293),vec3(.91,.773,.584),tint);
       glaze=.27;
     }`
-  if (y === -12)
+  if (y === linkHall.y)
     return `
-    if(groundPos.x>180.){
+    if(groundPos.x>${linkHall.x0.toFixed(2)}&&groundPos.x<${linkHall.x1.toFixed(2)}
+       &&groundPos.y>${linkHall.z0.toFixed(2)}&&groundPos.y<${linkHall.z1.toFixed(2)}
+       &&(groundPos.y<${westBank.from.z.toFixed(2)}||groundPos.x<${liftWall.toFixed(2)})){
+      tile=groundPos/.90;
+      diffuseColor.rgb*=vec3(.62,.67,.74);
+      glaze=.31;
+      grout=.74;
+      trim=0.;
+    }else if(groundPos.x>180.){
       vec2 market=${floorAxis(arcade)};
       tile=market/.646;
       if(market.y>66.7&&market.x< -22.){
