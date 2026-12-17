@@ -1,0 +1,97 @@
+# 开发与验证
+
+[文档目录](README.md) · [协作约定](../AGENTS.md) · [玩家操作](../README.md#操作) · [实景校对](osaka-reference.md) · [上次验收](umeda-progress.md#本轮验证)
+
+已有模型、贴图、楼板和导航网格随仓库提供。普通开发只需要 Node.js 和 npm，不需要 Blender、Python 或原始地理数据。所有命令在仓库根目录执行，脚本定义以 [package.json](../package.json) 为准。
+
+## 本地启动
+
+使用 Node.js 24（已用 24.14.0 验证）。首次安装或锁文件变化后运行 `npm ci`。测试脚本直接加载 TypeScript，不要用旧版 Node 替代。
+
+| 目的 | 命令 | 读取内容 |
+| --- | --- | --- |
+| 边改边看 | `npm run dev` | 当前源码，打开 Vite 输出的网址 |
+| 生产构建 | `npm run build` | 先 `tsc --noEmit`，再由 Vite 输出 `dist/`。不烘焙、不跑测试 |
+| 检查生产包 | `npm run preview` | 已有 `dist/`，不会自动重建 |
+| 本机离线运行 | `node tools/launch.mjs` | 仅需 Node、启动脚本和完整的 `dist/`。默认监听 127.0.0.1:4188，占用时自动换端口 |
+
+[Start.cmd](../Start.cmd) 仅在缺少 `dist/index.html` 时尝试安装缺失的工具并构建。拉取更新后若画面不变，先重建，再重新启动。部署时保留 [Vite 的相对路径](../vite.config.mjs) 和整个输出目录，通过 HTTP 提供服务。两份 `.nav` 是应用自己解压的 gzip 数据；不要让服务器把文件本身的压缩标成 HTTP 内容编码，导致浏览器提前解压。
+
+## 代码入口
+
+| 改什么 | 从哪里开始 | 检查什么 |
+| --- | --- | --- |
+| 选站、进入和返回 | [main.ts](../src/main.ts) → [registry.ts](../src/stations/registry.ts) → [大阪站入口](../src/stations/osaka/index.ts) → [game.ts](../src/core/game.ts) | 未开放站用 `enabled: false` 且不提供加载器。开放站按需导入，实现 `enter(visit)`。失败和返回都走 `abort`，用[生命周期工具](../src/core/lifecycle.ts)管理加载与释放 |
+| 店铺、广场、通道 | [floorplan.ts](../src/stations/osaka/floorplan.ts)、各区布局 → [layout.ts](../src/stations/osaka/layout.ts) 与 [world.ts](../src/stations/osaka/world.ts) | 为通道保留开口、净空和正确票区。复用已有局部坐标系。区域模型引用相同的布局数据，地点合入 `world.places` |
+| 脚下与寻路 | [共享类型](../src/core/world.ts)、[Rapier 控制器](../src/core/controller.ts)、[Recast 导航](../src/core/route.ts)、[地图](../src/core/map.ts) | `walkY` 无法站立时返回 `undefined`，0 是有效街面。两端都在公共区时用公共网格；有一端在检票内才用全站网格 |
+| 换层 | [梯段与扶梯车道](../src/core/world.ts)、[电梯](../src/core/lift.ts)、[HERBIS 楼层映射](../src/stations/osaka/herbisLiftLayout.ts) | 扶梯按允许方向上带；电梯是独立乘坐过程。地图图层用 `floorIndex`，楼内提示用 `floorLabel`，电梯按钮看实际停层，不能按高度拼接文案 |
+| 渲染与视角 | [后处理](../src/core/film.ts)、[环境](../src/stations/osaka/environment.ts)、[镜头索引](../src/core/cameraIndex.ts)、[镜头检测](../src/core/cameraClip.ts)、[行人遮挡](../src/core/crowdView.ts) | 把角色碰撞、建筑遮挡和人群遮挡分开查。注意高低楼板、悬牌、玻璃、滑门及扶梯上的镜头恢复 |
+| 铁路 | [轨道几何](../src/stations/osaka/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail.ts)、[列车](../src/stations/osaka/trains.ts)、[发车板](../src/stations/osaka/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
+| 地名与界面 | [地点词条](../src/stations/osaka/places.ts)、区域 `pin`、[词典入口](../src/i18n/index.ts)、[简中](../src/i18n/zh-CN.ts)、[英文](../src/i18n/en.ts) | UI 用 `t()` 或 `data-i18n`，两份词典键和参数一致。场景内用 `onLocaleChange` 订阅并传入 `visit.signal`。语言偏好键为 `jr-eki.locale`；切换不重置行程 |
+
+## 导航烘焙
+
+改动楼板、步道、开口、实体边界、检票线、换层连接或城市几何输入后，先执行 `npm run bake`。仅改颜色、说明或视角通常不需要。以 [bake.mjs](../tools/bake.mjs) 的读写为准：
+
+1. 输入为站区布局、几何和轨道等源码，以及 `public/` 下的 `osaka.json`、`umeda.json`、`walkways.json`、`street.json`。这些地理数据本身由下文的离线工具生成。
+2. 派生几何写到 `src/stations/osaka/` 下的 `postBases.json`、`envelopes.json`、`midoCeiling.json`、`floors.json`、`soffits.json`、`subgrade.json`。
+3. 寻路网格写到 `public/station.nav`（全站）和 `public/public.nav`（公共区）。两张网都要检查；JR 闸内电梯不能接入公共网，电梯两端不能跨票区。
+4. 用 `git diff --stat` 核对派生文件；若没有预期的变化，先核查布局注册和输入，不手修导出数据。按下表验证、重建 `dist/`。交付时将源文件和此次实际改变的烘焙产物一并提交。
+
+## 验证矩阵
+
+先复现再修改。按变更选行，跨项取并集。这里的命令是验证手段，不是每次修改都要重跑全部检查。
+
+| 范围 | 检查 | 通过标准 |
+| --- | --- | --- |
+| 文档 | 核对路径、标题锚点、图片、命令和来源；`git diff --check`，暂存后 `git diff --cached --check` | 链接按文件所在目录解析，大小写正确。区分当前要求和历史数据 |
+| 局部逻辑 | 先运行涉及的 `*.test.mjs`，再 `npm run build` | 修复前能暴露问题，修复后目标与相邻行为都通过 |
+| 共享契约、跨模块修改 | `npm test`、`npm run build` | Node 测试与类型检查通过。报告未运行、跳过或失败的项目 |
+| 导航与通行 | [`npm run routes`](../tools/routes.mjs)、[`npm run grid`](../tools/clearance.mjs) | 有向路线无失败、断层、异常过闸或几何阻挡，路线以外的地面、坡梯和实体边缘也无阻挡 |
+| 模型、开口与镜头 | [`npm run sightlines`](../tools/sightlines.mjs)、相关美术测试、指定机位与双向实走 | `blocked`、`hits`、`missed` 均为 0；实机不穿模、不夹镜头，两个方向都能看清标识 |
+| 玩家交互、渲染、加载与退出 | 最新构建上执行 [`npm run check`](../tests/browser.mjs)，再从选站页试走受影响路径 | 检查像素、HUD、控制、换乘、语言和失败恢复；退出后可再次进站，无残留场景、活动 Worker 或画布 |
+
+示例：调整 DIAMOR 西侧门框，先用对应的逻辑和几何测试复现，改完布局按下列顺序验证。只排查界面翻译时，可以从 `tests/i18n.test.mjs` 开始，不必重新烘焙。
+
+```sh
+npm run bake
+node --experimental-strip-types --test tests/diamor-west.test.mjs tests/diamor-west-art.test.mjs
+npm test
+npm run routes
+npm run grid
+npm run sightlines
+npm run build
+npm run check
+npm run survey -- cocole-table diamor-services diamor-and
+```
+
+**如何定位失败：**
+
+- `routes` 对开场点和全部目的地做有向两两检查。两端票区相同应过闸 0 次，不同应为 1 次。检查高度突变时先区分合法电梯换层和缺失的楼板。导航能到不等于真实控制器能从任意角度通过。
+- `grid` 在可步行面按 0.5 米间距采样，并查坡梯与边缘。在离地 0.56、1.07 和 1.59 米检测可见几何，能发现偏离路线的门把手、灯杆等突起。包围体抽样不能代替实走。
+- `npm run sightlines -- --json` 输出详细报告。按 `id`、`yaw`、`pitch` 复现，再按 `owner` 和 `bounds` 定位遮挡物。相机到肩部的视线与人的通行体积是两件事；还要在列车和行人移动时观察。
+
+## 浏览器和机位
+
+`check` 和 `survey` 都会启动自己的 Vite 预览，**均不执行构建**。使用 `playwright-core` 与本机浏览器，不自动安装 Chrome 或 Edge。需要支持 WebGL2 和 `EXT_color_buffer_float` 的图形环境。
+
+- `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
+- [survey.mjs](../tools/survey.mjs) 只用 Chrome。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`，重建后运行 `npm run survey -- diamor-lamp godiva-cafe`。对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
+- [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。
+
+## 资源再生成
+
+**按需执行，不是安装步骤。** 这些工具可能下载较大的原始数据或覆盖已跟踪资产。先核对版本、授权与缓存，再只运行目标命令。示例用 `uv` 隔离 Python 依赖；材质、角色打包还依赖 `npm ci` 安装的工具。
+
+| 资源 | 命令 | 结果 |
+| --- | --- | --- |
+| PLATEAU 轮廓 | `uv run --python 3.12 --with requests tools/city.py` | `public/osaka.json` |
+| PLATEAU 细节 | `uv run --python 3.12 --with requests tools/city.py --detail` | `public/umeda.json` 及 `public/city/` 的外观图集，含建筑内环、UV 和道路数据 |
+| 关西 OSM | `uv run --python 3.12 --with osmium --with shapely --with requests tools/osm.py` | `public/walkways.json`、`public/street.json`；修改提取逻辑时加 `--extract` 重新解析缓存的 PBF |
+| 车辆和街具 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 tools/fixtures.py` | `public/fixtures.glb` |
+| 角色 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 --with requests tools/people.py`，再执行 `node tools/pack.mjs` | MakeHuman 原始网格经 Blender 贴合服装后先导出到 `.cache/`，再压缩为六个角色 GLB |
+| 材质 | `uv run --python 3.12 --with numpy --with Pillow --with requests tools/surfaces.py` | `public/surfaces/` 下的 KTX2 贴图 |
+| 灌木 | `node tools/foliage.mjs` | 调用 curl 获取并校验 [Shrub 03](https://polyhaven.com/a/shrub_03)，输出 `public/shrubs.glb` |
+
+更改城市或步行输入后回到[导航烘焙](#导航烘焙)。更新数据或素材时保留来源、日期、加工方式和分发条件，核对随包发布的 [CREDITS.txt](../public/CREDITS.txt)。不要提交 `.cache/`、`dist/`、`node_modules/` 或原始下载包。

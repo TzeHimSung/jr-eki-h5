@@ -1,0 +1,29 @@
+# JR 大阪站：站台与列车
+
+[实景校对总览](../osaka-reference.md) · [取舍与标高](../osaka-reference.md#校对原则) · [检票口与站内换乘](station.md)
+
+先按番线确认站台侧、车型、编组和停车方向，再核对车门、排队标记与发车牌。以下为模拟运行的依据，不是乘车时刻表。
+
+## 站台和运行边界
+
+- [JR 西日本构内图](https://www.jr-odekake.net/station/img/premises/0610130.pdf)及[站点信息](https://eki.jr-odekake.net/premises?id=0610130)：八处检票口、地上 1 至 11 番、地下 21 至 24 番、夹层和西口站内换乘。与[分层站图](https://osakaloop.mi-ktt.ne.jp/wp-content/themes/simple/premises/osaka.pdf)交叉核对。站台与轨道共用曲线；候车位跟随编组的车门，而非统一等间距。
+- [こうのとり](https://train.mi-ktt.ne.jp/jrw/konotori/)、[サンダーバード](https://train.mi-ktt.ne.jp/jrw/thunderbird/)和[はるか](https://train.mi-ktt.ne.jp/jrw/haruka/)的车厢资料用于核对门序、端部和车类差异。车长和停车位置经过统一，车辆、发车间隔及屏蔽设施动作是模拟值，不是营运时刻表。
+
+## 车顶与编组
+
+- 从 [DELI CAFE 窗边的照片 7、8](https://tetsudoulab.com/25shoka-12osaka-eki-cafe/)看，空调罩有弧形端盖，风扇在上，屋面两肩沿车长压筋。参照 [WAU708 罩壳差异](https://ttakewebpage.com/archives/29335848.html)，重画格栅、护网与检修面板，沿每节车两台转向架确定的弦线放置。机组尺寸、支架、天线和线缆走向是外观近似。15 组模拟列车共 128 节、240 台空调；不是当日配车记录。
+- 1、2 番的 323 系按 [JR 西日本技术说明第 5 节](https://www.westjr.co.jp/company/action/technology/technical/pdf/36_3.pdf#page=2)和[森之宫编组表](https://4gousya.net/line/8316.php)给 2、5、8 号车装单臂弓，2 号车另带折叠备用弓。6、7 番用 [321 系](https://www.rail.ac/jr/car/321/table.html)的双弓车排列，4 番按[宝塚线四节编组](https://4gousya.net/line/8317.php)的 [223 系 6000 番](https://jrrollingstock.travel.coocan.jp/Urban/223-6000~jp.html)重联。两者在这里都不模拟东西线双弓升起。
+- 5、8、9、10 番按[网干编组表](https://4gousya.net/line/8311.php)区分 [225 系](https://jrrollingstock.travel.coocan.jp/Urban/225-0~jp.html)和 [223 系](https://jrrollingstock.travel.coocan.jp/Urban/223-2000~jp.html)，12 节车在 8、9 号车间重联。22、23 番参考[奈良六节编组](https://4gousya.net/line/8315.php)的 [221 系](https://www.kanorail.com/221/221kei.htm)，3、6 号车带弓。
+- 3 番的 [287 系](https://www.itreni.net/jnrkeishikipage/ec/jrec287.html)按福知山 4+3 节编组表现，前位除霜弓收起。11 番的 [683 系 4000 番](https://jrrollingstock.travel.coocan.jp/intercity/683-4000~jp.html)使用九节固定编组，在サハ682上布置单臂弓及高压设备。这两组特急每节一台集中式空调。21、24 番的[はるか](https://www.itreni.net/jnrkeishikipage/ec/jrec281.html)取 281 系 6+3 编组，2、5、9 号车为动车，其余车顶带 JR 字样。两条轨道的 1 号车都在京都端，站台车号、队列与屏蔽门随之调整，未模拟 271 系增结车。
+
+## 站台上屋与架线
+
+- 对照[玻璃雨棚装设前后](https://saitoshika-west.com/blog-entry-1417.html)、[灯管、管线和支架特写](https://saitoshika-west.com/blog-entry-1525.html)与[连络桥咖啡店窗外](https://tetsudoulab.com/25shoka-12osaka-eki-cafe/)，在大屋顶下保留 1、2 番的露空段，3 至 6 番约一半、7 至 10 番近八成的区间有玻璃覆盖。靠近连络桥的板缝、排水边、旧钢梁、并排灯管与线缆槽均为独立构件。在玻璃之外保留起拱的浅色膜屋顶，两侧略向上翘。结合[西口延伸段实景](https://saitoshika-west.com/blog-entry-6937.html)单独处理西端与 11 番挡风墙。分界和梁柱间距为照片推定，未按支座逐个测量。
+- [JR 西日本《データで見る JR 西日本 2025》架线方式图](https://www.westjr.co.jp/company/info/issue/data/pdf/data2025.pdf#page=67)列举大阪环状线采用双组简单链形悬挂。1、2 番各设两组承力索、吊弦和接触线，其余高架按单组简化。按单车两端转向架校核受电弓与偏移接触线的交点。高架桥外以共用门形架替代车道中间的细柱，东侧在环状线与干线分开后分成两跨。
+- [梅北开通时的照片](https://news.railway-pressnet.com/archives/49786)与[站台实拍](https://rail.hobidas.com/feature/431194/)中，站台内缘的线灯连续，22、23 番轨道之间有低墙与间隔混凝土墩，仍能看见对面列车。低净空下用贴顶短吊架、蓝色绝缘件与扁平导电条表现，不据此推断完整供电制式。
+
+## 发车标与候车列
+
+- [高架月台各型发车标](https://kansai-jruser.com/archives/51885968.html)、[2024 年停靠显示](https://kansai-jruser.com/archives/osaka-this-train.html)及 [2025 年的 9、10 番实拍](https://kansai-jruser.com/archives/osaka-rakuraku-harima-for-kyoto.html)用来区分两面板的站台号和箭头。1、2 番分列；3 至 10 番以岛式站台合并四行，列车到达后在乘车位置栏交替显示「停車中」和 This Train。11 番另有三行时刻与[各车厢乘车口显示器](https://kansai-jruser.com/archives/osaka-thunderbird-for-tsuruga.html)，按 1 号车绿色车厢、其余指定席处理。
+- [地下站牌照片](https://kansai-jruser.com/archives/osaka-track21-24-electric-bulletin-board.html)和 [22、23 番的相互提示](https://kansai-jruser.com/archives/osaka-for-kyuhoji-track22.html)：圆角双板，时钟在大阪东线一侧。久宝寺方向按两条轨道的模拟发车时刻混排，对面站台发车的行单独标明位置，白色三角 3 至 8 指六节车的乘车位置，并非 3 至 8 号车。班次从场景运行逻辑推算，不读取实时数据，不伪造延误或列车番号。
+- [JR 足下引导说明](https://www.westjr.co.jp/company/action/service/voice/2019/0302.html)、[樱桥口一侧的条纹](https://yatatetsu.hatenablog.com/entry/16411899)、[1 番候车分色](https://kansai-norikae.com/osaka-station-track1/)及 [2 番的方格与圆圈、三角形](https://kansai-jruser.com/archives/osaka-boarding-position2021.html)用于区分红色环状线、绿色大和路方向和蓝橙两色的机场、和歌山方向。1 番电子牌按[西九条、新今宫方向](https://kansai-jruser.com/archives/52002943.html)显示。各色地贴按现场样式绘制，不代表所有这些车型都会在漫游里进站。踏印列数和标记分界为近似。
