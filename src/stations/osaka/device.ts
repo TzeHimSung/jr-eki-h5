@@ -107,18 +107,20 @@ export async function createDevice(
   // hierarchy once, instead of recomputing the entire city for each camera.
   scene.matrixWorldAutoUpdate = false
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
-  // Large alpha-tested atlases (e.g. boarding decals) can be behind a
-  // distance gate in every view from spawn. Prime each shared material once.
-  const cutouts = new Map<T.Material, T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>()
+  // Distance gates can hide both large decal atlases and custom shaders
+  // (e.g. the LED pillars) from every loading view. Prime each material once.
+  const deferred = new Map<T.Material, T.Mesh>()
   scene.traverse((obj) => {
-    if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
+    if (obj instanceof T.Mesh) {
       const m = obj.material
       if (
-        m.alphaTest > 0 &&
-        m.map instanceof T.CanvasTexture &&
-        m.map.image.width * m.map.image.height >= 1024 ** 2
+        (m instanceof T.ShaderMaterial && obj.userData.drawDistance !== undefined) ||
+        (m instanceof T.MeshStandardMaterial &&
+          m.alphaTest > 0 &&
+          m.map instanceof T.CanvasTexture &&
+          m.map.image.width * m.map.image.height >= 1024 ** 2)
       )
-        cutouts.set(m, obj)
+        deferred.set(m, obj)
     }
     if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
       // Keep the first-person camera out of the passenger's head, but
@@ -157,12 +159,14 @@ export async function createDevice(
     const direction = cam.quaternion.clone()
     const y = new T.Vector3(0, 1, 0)
     const rotation = new T.Quaternion()
-    image!.prepare(cutouts.values())
-    cutouts.clear()
+    image!.prepare(deferred.values())
+    deferred.clear()
+    let fadeReady = false
     renderer.setSize(320, 180, false)
     for (let i = 1; i < 6; i++) {
       cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
       walkers.present(frame.data, frame.count, frame.p, cam)
+      fadeReady ||= walkers.warmFade()
       scene.updateMatrixWorld()
       image!.render(display.fast)
     }

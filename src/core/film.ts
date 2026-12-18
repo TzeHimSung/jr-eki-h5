@@ -138,13 +138,14 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
   return {
     // Compile against the same linear target as the scene. Compiling against
     // the sRGB canvas would leave the actual HDR program cold.
-    prepare(meshes: Iterable<T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>) {
+    prepare(meshes: Iterable<T.Mesh>) {
       const previous = renderer.getRenderTarget()
       renderer.setRenderTarget(hdr)
       try {
         for (const mesh of meshes) {
           withStationPCF(() => renderer.compile(mesh, camera, scene))
-          renderer.initTexture(mesh.material.map!)
+          const m = mesh.material
+          if (m instanceof T.MeshStandardMaterial && m.map) renderer.initTexture(m.map)
         }
       } finally {
         renderer.setRenderTarget(previous)
