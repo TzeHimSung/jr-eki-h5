@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { withStationPCF } from './shadows.ts'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
@@ -142,7 +143,7 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
       renderer.setRenderTarget(hdr)
       try {
         for (const mesh of meshes) {
-          renderer.compile(mesh, camera, scene)
+          withStationPCF(() => renderer.compile(mesh, camera, scene))
           renderer.initTexture(mesh.material.map!)
         }
       } finally {
@@ -168,7 +169,7 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
         occlusion.setSize(Math.max(1, w >> shift), Math.max(1, h >> shift))
       }
       renderer.setRenderTarget(hdr)
-      renderer.render(scene, camera)
+      withStationPCF(() => renderer.render(scene, camera))
       occlusion.render(renderer, hdr, hdr, 0, false)
       renderer.setRenderTarget(bright)
       quad.material = highlight

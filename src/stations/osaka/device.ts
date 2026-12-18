@@ -3,6 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { disposeScene, loadTogether } from '../../core/lifecycle.ts'
 import { resetArt } from '../../core/art.ts'
+import { tightenBatchBounds } from '../../core/batchBounds.ts'
 import { cameraClip } from '../../core/cameraClip.ts'
 import { cameraBoom } from '../../core/boom.ts'
 import { film } from '../../core/film.ts'
@@ -135,8 +136,11 @@ export async function createDevice(
         }
       }
     }
-    if (obj instanceof T.InstancedMesh && obj.userData.drawDistance !== undefined)
-      details.push({ mesh: obj, radius: obj.userData.drawDistance })
+    if (obj instanceof T.InstancedMesh) {
+      tightenBatchBounds(obj)
+      if (obj.userData.drawDistance !== undefined)
+        details.push({ mesh: obj, radius: obj.userData.drawDistance })
+    }
   })
   const tmp = new T.Vector3(),
     aim = new T.Vector3(),
