@@ -54,6 +54,18 @@
 
 用 `?test=1` 进入后，可从 `walk.threads.stats` 查看最近一帧的统计。需要检查真实绘图尺寸、镜头和像素时用 `await walk.inspect()`。它会触发测试帧和同步读回，计时期间请勿调用。
 
+### 异步 Shader 编译与缓存
+
+[设备线程](../src/stations/osaka/device.ts) 为本次进站的 WebGL 上下文建立[编译队列](../src/core/shaderQueue.ts)。后处理确定后立即提交屏幕材质。站体、街区和城市网格每完成一批，队列收集新增绘制对象和换过材质的对象。相同材质和几何的带颜色实例合并提交，骨骼蒙皮、普通网格和不同顶点布局仍分别处理。建筑材质沿用实际光源、PCF 和线性 HDR 目标，FXAA 按最终画布编译。
+
+支持 `KHR_parallel_shader_compile` 时，队列通过 [Three.js 的 compileAsync](https://threejs.org/docs/pages/WebGLRenderer#compileAsync) 提交各批任务，建模和加载继续进行。在预热视角首次用到这些程序之前统一等待，退出或上下文丢失时停止等待。缺少扩展时走同一批次的同步编译。正式游玩期间没有逐帧轮询。程序由 Three.js 在当前上下文内缓存，退出车站时随渲染器释放。浏览器和驱动能否复用跨会话缓存取决于运行环境。
+
+`node tools/turn.mjs` 和测试会话的 `(await walk.inspect()).shaders` 提供以下指标。
+
+- `parallel` 表示是否启用并行编译，`batches` 表示提交批数。每批可包含多种程序。
+- `programs` 统计提交各批期间渲染器记录的程序数增量，`resident` 为检查时渲染器持有的程序总数。两者不能用于推算驱动缓存命中率。
+- `submitMs` 是提交批次时设备线程的累计耗时，`waitMs` 是预热阶段尚需等待的时间。两者均以毫秒计，不能相加当作 GPU 编译总耗时。同步回退时 `waitMs` 为零，首次绘制仍可能等待驱动。
+
 ### 首次行人淡出
 
 进站时，[设备线程](../src/stations/osaka/device.ts) 在已有的预热视角中挑选一名带实例化配件的近景行人，通过[行人材质池](../src/core/people.ts) 将覆盖率设为 50%，实际绘制一次衣物和配件的淡出效果。下一次 `present()` 先还原原始材质，再处理真实遮挡。仅调用 `renderer.compile()` 时，某些驱动仍会在首次绘制时等待。距离限制可能遮住的自定义特效和大型裁切贴图则在同一 HDR 目标上预编译。

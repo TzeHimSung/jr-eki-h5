@@ -70,7 +70,7 @@ export async function createDevice(
     },
   )
   signal.throwIfAborted()
-  image = film(renderer, scene, cam)
+  image = film(renderer, scene, cam, signal)
   // Loaders use document-relative names. Keep the blob aliases local to
   // this visit and let Three's own worker pool transcode compressed maps.
   const urls = new Map<string, string>()
@@ -88,11 +88,12 @@ export async function createDevice(
   const [traveller, others, animate] = await loadTogether([
     model('traveller'),
     loadTogether(bodies.map((name) => model(name))),
-    buildScene(scene, textures, display, signal, district),
+    buildScene(scene, textures, display, signal, district, image.enqueue),
     crowdReady,
   ])
   revoke()
   signal.throwIfAborted()
+  image.enqueue()
   prepareDepth(scene, cam)
   scene.updateMatrixWorld(true)
   const cast = cameraClip(scene),
@@ -107,20 +108,18 @@ export async function createDevice(
   // hierarchy once, instead of recomputing the entire city for each camera.
   scene.matrixWorldAutoUpdate = false
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
-  // Distance gates can hide both large decal atlases and custom shaders
-  // (e.g. the LED pillars) from every loading view. Prime each material once.
-  const deferred = new Map<T.Material, T.Mesh>()
+  // Large cutout atlases can be out of range in every loading view.
+  // Allocate their texture storage while the driver finishes linking.
+  const cutouts = new Set<T.Texture>()
   scene.traverse((obj) => {
-    if (obj instanceof T.Mesh) {
+    if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
       const m = obj.material
       if (
-        (m instanceof T.ShaderMaterial && obj.userData.drawDistance !== undefined) ||
-        (m instanceof T.MeshStandardMaterial &&
-          m.alphaTest > 0 &&
-          m.map instanceof T.CanvasTexture &&
-          m.map.image.width * m.map.image.height >= 1024 ** 2)
+        m.alphaTest > 0 &&
+        m.map instanceof T.CanvasTexture &&
+        m.map.image.width * m.map.image.height >= 1024 ** 2
       )
-        deferred.set(m, obj)
+        cutouts.add(m.map)
     }
     if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
       // Keep the first-person camera out of the passenger's head, but
@@ -155,19 +154,27 @@ export async function createDevice(
   const start = performance.now()
   // Compile the views behind the initial camera and initialize their texture
   // storage before showing the station. This never advances simulation time.
-  function warm(frame: Frame) {
+  async function warm(frame: Frame) {
     const direction = cam.quaternion.clone()
     const y = new T.Vector3(0, 1, 0)
     const rotation = new T.Quaternion()
-    image!.prepare(deferred.values())
-    deferred.clear()
+    for (const map of cutouts) renderer.initTexture(map)
+    cutouts.clear()
     let fadeReady = false
     renderer.setSize(320, 180, false)
-    for (let i = 1; i < 6; i++) {
+    // Start behind the player where the near crowd is dense, so the fade
+    // programs can link alongside the first batch of character shaders.
+    for (const i of [3, 2, 4, 1, 5]) {
       cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
       walkers.present(frame.data, frame.count, frame.p, cam)
-      fadeReady ||= walkers.warmFade()
+      const fade = !fadeReady && walkers.warmFade()
+      if (fade) fadeReady = true
       scene.updateMatrixWorld()
+      if (i === 3 || fade) {
+        image!.enqueue()
+        await image!.ready()
+        signal.throwIfAborted()
+      }
       image!.render(display.fast)
     }
     cam.quaternion.copy(direction)
@@ -212,6 +219,7 @@ export async function createDevice(
       error: gl.getError(),
       gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
+      shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
       lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow },
       layers: cam.layers.mask,
       jr: scene.getObjectByName('JR platform cabin')?.visible,
@@ -222,10 +230,9 @@ export async function createDevice(
       stale,
     }
   }
-  function draw(frame: Frame) {
-    const begin = performance.now()
+  function pose(frame: Frame) {
     Object.assign(display, frame.display)
-    const { width, height, fast } = display
+    const { width, height } = display
     if (!first && (canvas.width !== width || canvas.height !== height)) renderer.setSize(width, height, false)
     const { p, time } = frame
     if (cam.aspect !== frame.aspect || first) {
@@ -261,7 +268,10 @@ export async function createDevice(
     }
     lastTime = time
     drawTrail(frame.trail, !!frame.trail.length)
-    if (first) warm(frame)
+  }
+  function draw(frame: Frame, begin: number) {
+    const { p } = frame
+    const { width, height, fast } = display
     let stale = false
     const original = cam.updateMatrixWorld
     if (boot.debug && frame.inspect) {
@@ -301,12 +311,19 @@ export async function createDevice(
     })
   }
   render.onmessageerror = () => report({ kind: 'error', error: 'Invalid render frame' })
-  render.onmessage = ({ data }: MessageEvent<Frame>) => {
+  render.onmessage = async ({ data }: MessageEvent<Frame>) => {
     if (signal.aborted) return
     try {
-      draw(data)
+      const begin = performance.now()
+      pose(data)
+      if (first) {
+        await warm(data)
+        if (signal.aborted) return
+      }
+      draw(data, begin)
       render.postMessage({ kind: 'submitted', id: data.id } satisfies DeviceReceipt)
     } catch (error) {
+      if (signal.aborted) return
       report({ kind: 'error', error: String(error) })
     }
   }

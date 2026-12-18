@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { shaderQueue } from './shaderQueue.ts'
 import { withStationPCF } from './shadows.ts'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -6,7 +7,12 @@ import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 
 // Keep the full-resolution HDR image intact. GTAO reconstructs normals from
 // its depth so the station and its planar reflection need no second G-buffer draw.
-export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
+export function film(
+  renderer: T.WebGLRenderer,
+  scene: T.Scene,
+  camera: T.PerspectiveCamera,
+  signal: AbortSignal,
+) {
   if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('HDR requires float color buffers')
   const hdr = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
@@ -135,22 +141,22 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
     }`,
   })
   const quad = new FullScreenQuad(highlight)
+  const shaders = shaderQueue(renderer, signal)
+  // Match FullScreenQuad's position/UV layout and empty lighting. Only FXAA
+  // writes to the sRGB canvas. All other passes use linear render targets.
+  const screen = new T.PlaneGeometry().deleteAttribute('normal')
+  const screenCamera = new T.OrthographicCamera()
+  shaders.submit(
+    new T.Mesh(screen, [occlusion.gtaoMaterial, occlusion.pdMaterial, highlight, grade]),
+    screenCamera,
+    bright,
+  )
+  shaders.submit(new T.Mesh(screen, antialias), screenCamera, null)
+  screen.dispose()
   return {
-    // Compile against the same linear target as the scene. Compiling against
-    // the sRGB canvas would leave the actual HDR program cold.
-    prepare(meshes: Iterable<T.Mesh>) {
-      const previous = renderer.getRenderTarget()
-      renderer.setRenderTarget(hdr)
-      try {
-        for (const mesh of meshes) {
-          withStationPCF(() => renderer.compile(mesh, camera, scene))
-          const m = mesh.material
-          if (m instanceof T.MeshStandardMaterial && m.map) renderer.initTexture(m.map)
-        }
-      } finally {
-        renderer.setRenderTarget(previous)
-      }
-    },
+    shaders: shaders.stats,
+    enqueue: () => shaders.collect(scene, camera, hdr),
+    ready: shaders.drain,
     render(fast: boolean) {
       const { width: w, height: h } = renderer.domElement
       const samples = fast ? 0 : 4

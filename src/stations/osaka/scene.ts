@@ -25,6 +25,7 @@ export async function buildScene(
   display: RenderSettings,
   signal: AbortSignal,
   districtData: Promise<readonly [UrbanData, CityAssets]>,
+  enqueueShaders: () => void,
 ) {
   signal.addEventListener(
     'abort',
@@ -42,8 +43,12 @@ export async function buildScene(
   const { stone, road } = await surfaces(textures, signal)
   const reflect = ground(scene, stone, display)
   const stationClock = station(scene)
+  // The lights, environment, and PBR maps are now final. Let the driver
+  // compile the station while the CPU builds the district, then the city.
+  enqueueShaders()
   const skylineLife = landmarks(scene)
   const animate = district(scene)
+  enqueueShaders()
   const [data, assets] = await districtData
   signal.throwIfAborted()
   const [city, traffic, park] = await loadTogether([

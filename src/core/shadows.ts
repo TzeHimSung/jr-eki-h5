@@ -39,11 +39,11 @@ const stable =
 
 // Shader chunks are shared by all renderers in a JS realm. Scope the
 // replacement to synchronous program creation, including nested mirrors.
-export function withStationPCF(draw: () => void) {
+export function withStationPCF<R>(draw: () => R): R {
   if (ShaderChunk.shadowmap_pars_fragment !== stock) return draw()
   ShaderChunk.shadowmap_pars_fragment = stable
   try {
-    draw()
+    return draw()
   } finally {
     ShaderChunk.shadowmap_pars_fragment = stock
   }

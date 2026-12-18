@@ -153,7 +153,13 @@ try {
       assert.ok(pipeline.prepared.id > 1 && pipeline.prepared.inputBytes > 0)
       assert.ok(pipeline.prepared.inputBytes < pipeline.frameBytes)
       assert.equal(pipeline.returned, false, 'Device should return only metadata and requested pixels')
-      const crowd = await page.evaluate(async () => (await walk.inspect()).crowd)
+      const { crowd, shaders } = await page.evaluate(async () => {
+        const { crowd, shaders } = await walk.inspect()
+        return { crowd, shaders }
+      })
+      assert.ok(shaders.batches >= 4 && shaders.programs > 0 && shaders.resident > 0, JSON.stringify(shaders))
+      assert.ok(Number.isFinite(shaders.waitMs) && shaders.waitMs >= 0)
+      console.log(channel, 'shader queue', shaders)
       assert.ok(crowd.rigs < crowd.total / 10 && crowd.medium > 0 && crowd.low > 0)
       assert.equal(crowd.cards, crowd.distant)
       assert.ok(crowd.cards > 0 && crowd.sizes.length === 10 && Math.max(...crowd.sizes) <= 2000)

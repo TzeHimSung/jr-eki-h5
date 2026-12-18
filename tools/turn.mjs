@@ -71,6 +71,7 @@ try {
   const { ticks, submissions, prepared } = await page.evaluate(() => samples)
   const result = await page.evaluate(() => walk.inspect())
   console.log(result.gpu, result.w, result.h)
+  console.log('Shader queue', result.shaders)
   assert.deepEqual([result.w, result.h, result.error], [2560, 1440, 0])
   assert.deepEqual(errors, [])
   const summary = (values) => {
