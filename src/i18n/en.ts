@@ -15,7 +15,7 @@ export const en: typeof zh = {
   ready: 'Ready',
   loadError: 'Unable to load the station. Check your connection and WebGL2 support, then try again.',
 
-  walkLabel: 'Third-person walk. Move with WASD and open the map with Tab.',
+  walkLabel: 'Third-person walk. Move with WASD, toggle running with Shift, jump with Space and open the map with Tab.',
   toggleSound: 'Toggle ambient sound',
   soundOn: 'Turn on ambient sound',
   soundOff: 'Turn off ambient sound',
@@ -28,6 +28,8 @@ export const en: typeof zh = {
   move: 'Move',
   walk: 'Walk',
   run: 'Run',
+  spaceKey: 'Space',
+  jump: 'Jump',
   look: 'Look around',
   place: 'Place info',
   hide: 'Hide UI',
@@ -67,7 +69,7 @@ export const en: typeof zh = {
   sensitivity: 'Mouse sensitivity',
   showFps: 'Show FPS',
   instructions:
-    'Click to lock the pointer or drag to look around. Scroll to zoom. Press Tab or M to open the map.',
+    'Click to lock the pointer or drag to look around. Scroll to zoom. Tap Space to jump. Press Tab or M for the map.',
   returnTo: 'Return to {place}',
   resume: 'Resume Walk',
   stations: 'Back to Station Selection',
