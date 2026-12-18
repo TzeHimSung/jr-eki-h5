@@ -5,6 +5,7 @@ import * as w from '../src/stations/osaka/world.ts'
 import { lucua } from '../src/stations/osaka/lucuaLayout.ts'
 import { controller } from '../src/core/controller.ts'
 import { along, beltCenter, rampPoint } from '../src/core/world.ts'
+import { stride } from '../src/core/frameData.ts'
 import { disposeScene } from '../src/core/lifecycle.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
@@ -17,6 +18,43 @@ function camera(x = 0, z = 4.85) {
   cam.lookAt(0, 1.38, 0)
   return cam
 }
+
+test('A loading view primes both fade programs on a visible rig and the next real frame restores its outfit', () => {
+  const scene = new T.Scene()
+  const coat = new T.MeshStandardMaterial({ alphaTest: 0.38 })
+  const bag = new T.MeshStandardMaterial()
+  const cube = new T.BoxGeometry()
+  const template = (_hero, _color, gear) => {
+    const model = empty()
+    model.root.add(new T.SkinnedMesh(cube, coat))
+    if (gear) model.root.add(new T.InstancedMesh(cube, bag, 1))
+    return model
+  }
+  const outfits = [0, 1].map((gear) => ({ profile: 0, color: 0xffffff, gear, style: 0 }))
+  const actors = crowds(scene, [template], outfits)
+  const [plain, equipped] = scene.children
+  const cam = camera()
+  const data = new Float32Array(stride * 3)
+  data.set([0, -1, 0, -2], stride)
+  data.set([1, 1, 0, -2], 2 * stride)
+  const present = (count) => actors.present(data, count, p, cam)
+  present(1)
+  assert.equal(actors.warmFade(), false)
+  assert.equal(equipped.visible, false)
+  present(2)
+  assert.equal(actors.warmFade(), true)
+  assert.equal(plain.children[0].material, coat)
+  const warm = equipped.children.map((mesh) => mesh.material)
+  assert.ok(warm.every((mat) => mat.alphaHash && mat.opacity > 0 && mat.opacity < 1))
+  assert.equal(warm[0].alphaTest, coat.alphaTest * warm[0].opacity)
+  present(2)
+  assert.equal(equipped.children[0].material, coat)
+  assert.equal(equipped.children[1].material, bag)
+  data.set([1, 0.4, 0, 2], 2 * stride)
+  present(2)
+  for (const [i, mesh] of equipped.children.entries()) assert.equal(mesh.material, warm[i])
+  assert.equal(scene.children.length, 2)
+})
 
 test('Two crossing commuters sharing an outfit can fade independently without tinting bystanders or losing pooled materials on exit', () => {
   const scene = new T.Scene()

@@ -508,5 +508,17 @@ export function crowds(
     const { data, count } = prepare(motion, time, 0)
     present(data, count, p, camera, dt, time)
   }
-  return Object.assign(update, { stats, settings, present })
+  // Loading views only. A real draw primes the skinned coat and the instanced
+  // accessories together, including driver work deferred past compile().
+  // The next present() restores the originals before assigning any new poses.
+  function warmFade() {
+    for (const { root } of active.values()) {
+      if (!root.visible || !root.getObjectByProperty('isInstancedMesh', true)) continue
+      occlusion.reset()
+      occlusion.fade(root, 0.5)
+      return true
+    }
+    return false
+  }
+  return Object.assign(update, { stats, settings, present, warmFade })
 }
