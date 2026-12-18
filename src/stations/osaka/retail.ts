@@ -90,8 +90,9 @@ export function showroom(
   // Full-height shopfront, stone reveal, recessed brass door hardware and glass.
   block(0, 0.062, 1.33, span, 0.12, 2.6, boutique ? 0xe5d1b7 : 0xac8568)
   block(0, top + 0.04, 1.34, span, 0.08, 2.58, 0x514139)
-  block(0, top + (height - top) / 2, 1.34, width - 0.01, height - top, 2.62, tint)
-  block(0, top + 0.019, 0.068, span, 0.036, 0.09, warm, glow)
+  // The underside is its own board, not a second face of the fascia.
+  block(0, (height + top + 0.08) / 2, 1.34, width - 0.01, height - top - 0.08, 2.62, tint)
+  block(0, top + 0.019, 0.068, span - 0.03, 0.036, 0.09, warm, glow)
   const signW = Math.min(span - 0.28, y === 0 ? 4.7 : 5.86)
   if (displayName) decal('sign', 0, (height + top) / 2, 0.018, signW, signW * 0.17)
   block(0, 0.14, 0.102, span, 0.1, 0.15, trim, steel)
@@ -146,7 +147,7 @@ export function showroom(
     const u = ((i + 0.5) / lamps - 0.5) * (span - 0.5)
     const h = top - (boutique ? 0.46 : 0.68) - (i % 2) * (japanese ? 0 : 0.21)
     const depth = 0.71 + rnd() * 0.34
-    block(u, (top + h) / 2, depth, 0.016, top - h, 0.016, espresso)
+    block(u, (top + h + 0.16) / 2, depth, 0.016, top - h - 0.16, 0.016, espresso)
     block(u, h + 0.08, depth, 0.1, 0.16, 0.1, brass, steel)
     item(u, h - 0.091, depth, 0.27, japanese ? 0.45 : 0.27, 0.27, porcelain, glow, orb)
     if (!boutique && !japanese) item(u, h - 0.03, depth, 0.43, 0.21, 0.43, tint, solid, flare)

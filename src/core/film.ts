@@ -1,14 +1,15 @@
 import * as T from 'three'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
+import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 
 // Keep the full-resolution HDR image intact. GTAO reconstructs normals from
 // its depth so the station and its planar reflection need no second G-buffer draw.
 export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.PerspectiveCamera) {
-  if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('4K HDR requires float color buffers')
+  if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('HDR requires float color buffers')
   const hdr = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
-    depthTexture: new T.DepthTexture(1, 1),
+    depthTexture: new T.DepthTexture(1, 1, camera.reversedDepth ? T.FloatType : T.UnsignedIntType),
     samples: 4,
   })
   const bright = new T.WebGLRenderTarget(1, 1, {
@@ -16,6 +17,42 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
     depthBuffer: false,
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
+  })
+  // Filter after tone mapping so FXAA sees the displayed contrast, including
+  // cutout edges, neon, and subpixel lines inside the geometry.
+  let display = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  let history = display.clone()
+  const previousVP = new T.Matrix4()
+  const reprojection = new T.Matrix4()
+  const previousEye = new T.Vector3()
+  const previousRotation = new T.Quaternion()
+  let valid = false
+  const pixel = new T.Vector2()
+  const antialias = new T.ShaderMaterial({
+    ...FXAAShader,
+    // The edge search has divergent loops and the input has only one level.
+    // Use Three's FXAA functions with a single unconditional output on ANGLE.
+    // History alpha stores depth and must never become the canvas opacity.
+    fragmentShader:
+      FXAAShader.fragmentShader
+        .split('vec4 ApplyFXAA')[0]
+        .replace('texture( tex2D, uv )', 'textureLod( tex2D, uv, 0.0 )') +
+      `
+      void main(){
+        vec2 at = vUv;
+        LuminanceData l = SampleLuminanceNeighborhood(tDiffuse,resolution,at);
+        if (!ShouldSkipPixel(l)) {
+          EdgeData edge = DetermineEdge(resolution,l);
+          float blend = max(DeterminePixelBlendFactor(l),
+            DetermineEdgeBlendFactor(tDiffuse,resolution,l,edge,at));
+          at += (edge.isHorizontal ? vec2(0.,1.) : vec2(1.,0.))*edge.pixelStep*blend;
+        }
+        gl_FragColor=vec4(textureLod(tDiffuse,at,0.).rgb,1.);
+      }`,
+    depthTest: false,
+    depthWrite: false,
+    toneMapped: false,
+    uniforms: { tDiffuse: { value: display.texture }, resolution: { value: pixel } },
   })
   const occlusion = new GTAOPass(scene, camera, 1, 1, { depthTexture: hdr.depthTexture! })
   occlusion.output = GTAOPass.OUTPUT.Off
@@ -30,36 +67,91 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
   const highlight = new T.ShaderMaterial({
     ...common,
     toneMapped: false,
-    uniforms: { source: { value: hdr.texture } },
-    fragmentShader: `varying vec2 v;uniform sampler2D source;
-    void main(){vec3 c=texture2D(source,v).rgb;
-      gl_FragColor=vec4(max(c-vec3(1.06),vec3(0.)),1.);}`,
+    uniforms: { source: { value: hdr.texture }, pixel: { value: pixel } },
+    fragmentShader: `varying vec2 v;uniform sampler2D source;uniform vec2 pixel;
+    vec3 brightTap(vec2 uv){return max(texture2D(source,uv).rgb-vec3(1.06),vec3(0.));}
+    void main(){
+      // Cover the entire 4x4 footprint of each quarter-resolution pixel.
+      vec2 d=vec2(pixel.x,-pixel.y);
+      vec3 c=brightTap(v+pixel)+brightTap(v-pixel)+brightTap(v+d)+brightTap(v-d);
+      gl_FragColor=vec4(.25*c,1.);}`,
   })
   const grade = new T.ShaderMaterial({
     ...common,
+    toneMapped: false,
     uniforms: {
+      toneMappingExposure: { value: renderer.toneMappingExposure },
       source: { value: hdr.texture },
       glare: { value: bright.texture },
       ao: { value: occlusion.pdRenderTarget.texture },
+      depthMap: { value: hdr.depthTexture },
+      previous: { value: history.texture },
+      reproject: { value: reprojection },
+      reuse: { value: false },
+      pixel: { value: pixel },
     },
-    fragmentShader: `varying vec2 v;uniform sampler2D source,glare,ao;
+    fragmentShader: `
+    #include <tonemapping_pars_fragment>
+    varying vec2 v;uniform sampler2D source,glare,ao;
+    uniform sampler2D depthMap,previous;
+    uniform mat4 reproject;
+    uniform bool reuse;
+    uniform vec2 pixel;
+    // Log depth in the spare alpha channel distinguishes disoccluded surfaces
+    // in the distance, where raw 8-bit window depth would round to 1.
+    #ifdef USE_REVERSED_DEPTH_BUFFER
+      float nearWeight(float z){return z;}
+      float clipDepth(float z){return z;}
+      float bufferDepth(float z){return z;}
+    #else
+      float nearWeight(float z){return 1.-z;}
+      float clipDepth(float z){return z*2.-1.;}
+      float bufferDepth(float z){return z*.5+.5;}
+    #endif
+    float depthKey(float z){return -log2(max(nearWeight(z),.00001526))/16.;}
     void main(){
       vec3 c=texture2D(source,v).rgb;
       c*=mix(.45,1.,texture2D(ao,v).r);
       c+=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
-      gl_FragColor=vec4(c,1.);
-      #include <tonemapping_fragment>
-      #include <colorspace_fragment>
+      vec3 current=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
+      float z=texture2D(depthMap,v).r;
+      vec3 limit=.013+min(vec3(.24),fwidth(current)*.62);
+      if(reuse && nearWeight(z)>0.){
+        vec4 old=reproject*vec4(v*2.-1.,clipDepth(z),1.);
+        vec3 ndc=old.xyz/max(old.w,.0001);
+        vec3 p=vec3(ndc.xy*.5+.5,bufferDepth(ndc.z));
+        float motion=length((p.xy-v)/pixel);
+        if(old.w>0. && all(greaterThan(p,vec3(0.))) && all(lessThan(p,vec3(1.))) && motion<40.){
+          vec4 sampleOld=textureLod(previous,p.xy,0.);
+          float matches=1.-smoothstep(.003,.010,abs(depthKey(p.z)-sampleOld.a));
+          // No camera jitter. Reuse only moving edges, limiting contributions
+          // from characters and trains that have moved independently.
+          float weight=.66*matches*smoothstep(.01,.22,motion)*(1.-smoothstep(6.,40.,motion));
+          current+=weight*clamp(sampleOld.rgb-current,-limit,limit);
+        }
+      }
+      gl_FragColor=vec4(current,depthKey(z));
     }`,
   })
   const quad = new FullScreenQuad(highlight)
   return {
-    render() {
+    render(fast: boolean) {
       const { width: w, height: h } = renderer.domElement
-      if (hdr.width !== w || hdr.height !== h) {
+      const samples = fast ? 0 : 4
+      if (hdr.width !== w || hdr.height !== h || hdr.samples !== samples) {
+        // Changing samples also needs a fresh framebuffer at the same size.
+        if (hdr.samples !== samples) {
+          hdr.dispose()
+          hdr.samples = samples
+        }
         hdr.setSize(w, h)
-        bright.setSize(w >> 2, h >> 2)
-        occlusion.setSize(w >> 1, h >> 1)
+        display.setSize(w, h)
+        history.setSize(w, h)
+        valid = false
+        pixel.set(1 / w, 1 / h)
+        bright.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2))
+        const shift = fast ? 2 : 1
+        occlusion.setSize(Math.max(1, w >> shift), Math.max(1, h >> shift))
       }
       renderer.setRenderTarget(hdr)
       renderer.render(scene, camera)
@@ -67,9 +159,27 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
       renderer.setRenderTarget(bright)
       quad.material = highlight
       quad.render(renderer)
-      renderer.setRenderTarget(null)
+      // Compose in double precision before uploading, even across large station coordinates.
+      reprojection.copy(previousVP).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
+      grade.uniforms.reuse.value =
+        valid &&
+        previousEye.distanceToSquared(camera.position) < 1 &&
+        Math.abs(previousRotation.dot(camera.quaternion)) > 0.996
+      grade.uniforms.previous.value = history.texture
+      renderer.setRenderTarget(display)
       quad.material = grade
       quad.render(renderer)
+      renderer.setRenderTarget(null)
+      antialias.uniforms.tDiffuse.value = display.texture
+      quad.material = antialias
+      quad.render(renderer)
+      previousVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+      previousEye.copy(camera.position)
+      previousRotation.copy(camera.quaternion)
+      valid = true
+      const swap = history
+      history = display
+      display = swap
     },
     dispose() {
       occlusion.gtaoMaterial.dispose()
@@ -77,6 +187,9 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
       occlusion.dispose()
       highlight.dispose()
       grade.dispose()
+      antialias.dispose()
+      display.dispose()
+      history.dispose()
       hdr.dispose()
       bright.dispose()
       quad.dispose()

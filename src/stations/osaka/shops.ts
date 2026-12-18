@@ -86,7 +86,7 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
               height / 2,
               (depth + 0.057) / 2,
               width,
-              height,
+              height - 0.014,
               depth - 0.057,
               kiosk ? 0xc9c9c0 : 0x746962,
             )
@@ -94,7 +94,7 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
               for (const h of [0.11, 0.26, height - 0.35])
                 panel(0, h, 0.027, width, 0.082, 0.05, 0x5e656b, steel)
               for (let k = -0.44; k <= 0.451; k += 0.145)
-                panel(width * k, height / 2, 0.013, 0.018, height, 0.024, 0x393f41)
+                panel(width * k, height / 2, 0.013, 0.018, height - 0.016, 0.024, 0x393f41)
               panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca)
               if (kiosk) {
                 const map = board(

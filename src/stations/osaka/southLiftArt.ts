@@ -517,6 +517,8 @@ function cabin(scene: T.Scene, metal: T.Material, indicator: T.Material) {
     color: 0xa4a4a4,
   })
   mirror.name = 'Cabin mirror'
+  mirror.getRenderTarget().texture.generateMipmaps = true
+  mirror.getRenderTarget().texture.minFilter = T.LinearMipmapLinearFilter
   mirror.position.set(0, 1.712, -2.777)
   g.add(mirror)
   b.block(0, -0.053, -1.48, 2.602, 0.133, 2.766, 0x9b8774)

@@ -236,6 +236,7 @@ try {
       if (msg.type() === 'error') errors.push(msg.text().slice(0, 1500))
     })
     await page.goto(app.resolvedUrls.local[0] + '?test=1')
+    if (!baseline) await page.selectOption('#menu-resolution', '2160p')
     await page.click('[data-station=osaka]')
     await page.waitForFunction(
       () => !!window.walk || document.querySelector('#load-error')?.offsetWidth,

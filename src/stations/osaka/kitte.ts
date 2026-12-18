@@ -152,7 +152,7 @@ function historicCube(g: T.Group) {
     const y = 2.24 + j * 4.48
     for (let i = 0; i < 4; i++)
       for (const d of [-1, 1]) b.wall(-222.75 + i * 4.5, y + d * 1.97, 81.99, 4.5, 0.61, Math.PI, cladding)
-    b.block(-216, y + 2.09, 83.48, 18, 0.21, 3.23, 0x74644e)
+    b.block(-216, y + 2.09, 83.48, 17.96, 0.21, 3.23, 0x74644e)
     b.block(-216, y + 2.05, 81.94, 18.08, 0.29, 0.64, 0x968d83)
     b.block(-216, y - 2.06, 81.91, 18.03, 0.19, 0.65, 0x797269, steel)
     for (const x of [-221.92, -216, -210.08]) {

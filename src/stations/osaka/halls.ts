@@ -179,7 +179,7 @@ function partition(b: Batch, g: TicketLine) {
     )
     for (let i = 0; i <= modules; i++) {
       const h = side * (14.44 + ((length - 0.07) * i) / modules)
-      b.block(0, y + height / 2, h, 0.158, height, 0.062, 0x6f7474, steel)
+      b.block(0, y + height / 2, h, 0.158, height - 0.032, 0.062, 0x6f7474, steel)
     }
     b.block(0, y + 0.117, mid, 0.233, 0.234, length, 0x636561, steel)
     b.block(0, y + height - 0.059, mid, 0.174, 0.118, length, 0x5a6569, steel)
@@ -347,14 +347,14 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         angle,
       )
       for (const off of [0.11, 1.26, H - 0.15])
-        b.block(midX, y + off, midZ, length, 0.13, 0.19, steelGray, steel, angle)
+        b.block(midX, y + off, midZ, length * 0.999, 0.13, 0.19, steelGray, steel, angle)
       for (let j = 0; j < length; j += 2.4)
         b.block(
           x + ((X - x) * j) / length,
           y + H / 2,
           z + ((Z - z) * j) / length,
           0.09,
-          H,
+          H - 0.02,
           0.16,
           dark,
           steel,
@@ -390,11 +390,11 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           for (let k = 0; k < 3; k++)
             lights.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
           if (i % 2 === 0) {
-            lights.block(x, top - 0.11, z, 0.51, 0.13, sz - 0.16, 0x384249, steel)
+            lights.block(x, top - 0.114, z, 0.51, 0.122, sz - 0.16, 0x384249, steel)
             for (const o of [-0.123, 0.123])
               lights.block(x + o, top - 0.188, z, 0.156, 0.03, sz - 0.41, y < 0 ? 0xfff3de : 0xf6faff, glow)
           } else if (j % 3 === 1) {
-            lights.block(x, top - 0.078, z, 1.21, 0.058, 0.69, 0x64676b)
+            lights.block(x, top - 0.083, z, 1.21, 0.048, 0.69, 0x64676b)
             for (let k = 0; k < 10; k++)
               lights.block(x, top - 0.11, z - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
             lights.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8)

@@ -7,7 +7,10 @@ import { getLocale, onLocaleChange, setLocale, t, translate, type Localized } fr
 import { resetArt } from './art.ts'
 import { cameraClip } from './cameraClip.ts'
 import { film } from './film.ts'
+import { prepareDepth, walkCamera } from './depth.ts'
+import { resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
 import { peopleLoader, crowds } from './people.ts'
+import { crowdReady } from './crowdLod.ts'
 import { element as el, icons, icon } from './icons.ts'
 import { trail } from './trail.ts'
 import { maps } from './map.ts'
@@ -26,7 +29,11 @@ interface StationScene {
   shortcut?: { name: Localized; position: Spawn }
   announcement: string
   clockText(time: number): string
-  build(scene: T.Scene, textures: KTX2Loader): Promise<(time: number, p: Pos, ride?: LiftRide) => void>
+  build(
+    scene: T.Scene,
+    textures: KTX2Loader,
+    display: RenderSettings,
+  ): Promise<(time: number, p: Pos, ride?: LiftRide) => void>
 }
 
 export async function startGame(visit: Visit, station: StationScene) {
@@ -47,11 +54,15 @@ export async function startGame(visit: Visit, station: StationScene) {
   report(0.22, 'prepareDistrict')
   const debugEnabled = import.meta.env.DEV || window.location.search.includes('test=1')
   const canvas = el<HTMLCanvasElement>('street')
-  const renderer = new T.WebGLRenderer({ canvas, powerPreference: 'high-performance' })
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    powerPreference: 'high-performance',
+    reversedDepthBuffer: true,
+  })
   const gl = renderer.getContext()
   renderer.info.autoReset = false
   const scene = new T.Scene(),
-    cam = new T.PerspectiveCamera(56, 1, 0.065, 1350)
+    cam = walkCamera(renderer.capabilities.reversedDepthBuffer)
   const sound = soundscape(world.ramps, station.announcement)
   let image: ReturnType<typeof film> | undefined
   signal.addEventListener(
@@ -73,17 +84,26 @@ export async function startGame(visit: Visit, station: StationScene) {
     mode = 'play',
     sensitivity = 1,
     time = 0,
-    stats = false
-  const resize = () => {
-    if (!innerWidth || !innerHeight) return
-    cam.aspect = innerWidth / innerHeight
-    const h = Math.sqrt((3840 * 2160) / cam.aspect)
-    renderer.setSize(Math.round(cam.aspect * h), Math.round(h), false)
-    cam.fov = cam.aspect > 2 ? 53 : 56
-    cam.updateProjectionMatrix()
-  }
-  resize()
-  window.addEventListener('resize', resize, { signal })
+    stats = false,
+    redraw = false
+  const display: RenderSettings = { width: 1, height: 1, fast: false }
+  savedSelect(el('effects'), 'jr-eki.effects', signal, (value) => {
+    display.fast = value === 'fast'
+    redraw = true
+  })
+  resolutionControl(
+    el<HTMLSelectElement>('resolution'),
+    (width, height) => {
+      display.width = width
+      display.height = height
+      cam.aspect = innerWidth / innerHeight
+      if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false)
+      cam.fov = cam.aspect > 2 ? 53 : 56
+      cam.updateProjectionMatrix()
+      redraw = true
+    },
+    signal,
+  )
   const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(4)
   signal.addEventListener('abort', () => textures.dispose(), { once: true })
   const model = peopleLoader(textures)
@@ -95,11 +115,12 @@ export async function startGame(visit: Visit, station: StationScene) {
     model('commuter'),
     model('tailored'),
     model('visitor'),
-    station.build(scene, textures),
+    station.build(scene, textures, display),
     makeGuide(world).then((guide) => {
       signal.addEventListener('abort', guide.dispose, { once: true })
       return guide
     }),
+    crowdReady,
   ])
   report(0.51, 'loadPeople')
   const [{ controller }, traveller, office, pedestrian, commuter, tailored, visitor, animate, guide] =
@@ -107,11 +128,19 @@ export async function startGame(visit: Visit, station: StationScene) {
   report(0.78, 'prepareWalk')
   await new Promise(requestAnimationFrame)
   // Index only the building and furniture batches, before adding actors.
+  prepareDepth(scene, cam)
   scene.updateMatrixWorld(true)
   const cast = cameraClip(scene)
   const hero = traveller(true)
   scene.add(hero.root)
-  const walkers = crowds(scene, [office, pedestrian, commuter, tailored, visitor], world)
+  const walkers = crowds(scene, [office, pedestrian, commuter, tailored, visitor], world, {
+    renderer,
+    signal,
+  })
+  savedSelect(el('crowd-distance'), 'jr-eki.crowdDistance', signal, (value) => {
+    walkers.settings.distance = Number(value)
+    redraw = true
+  })
   const c = await controller(hero, cam, world)
   signal.addEventListener('abort', c.dispose, { once: true })
   scene.updateMatrixWorld(true)
@@ -333,7 +362,11 @@ export async function startGame(visit: Visit, station: StationScene) {
         choices[(i + choices.length + (e.shiftKey ? -1 : 1)) % choices.length]?.focus()
         return
       }
-      if (mode === 'settings' && e.code === 'Tab') return
+      if (
+        mode === 'settings' &&
+        (e.code === 'Tab' || (e.target instanceof HTMLSelectElement && e.code !== 'Escape'))
+      )
+        return
       if (e.code === 'Tab' || (e.code === 'KeyM' && !(e.target instanceof HTMLInputElement))) {
         e.preventDefault()
         if (e.repeat) return
@@ -414,6 +447,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   canvas.addEventListener('wheel', (e) => c.zoom(e.deltaY), { signal })
   const tmp = new T.Vector3()
   function render(dt: number) {
+    redraw = false
     time += dt
     c.frame(dt, time)
     for (const { mesh, radius } of details) {
@@ -427,7 +461,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (sound.enabled) sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time, c.yaw), c.ride)
     scene.updateMatrixWorld()
     renderer.info.reset()
-    image!.render()
+    image!.render(display.fast)
   }
   render(0)
   report(1, 'ready')
@@ -440,6 +474,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     c,
     cam,
     renderer,
+    crowd: { stats: walkers.stats, settings: walkers.settings },
     scene,
     render,
     get fps() {
@@ -456,6 +491,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     const dt = Math.min(0.085, (now - last) / 1000)
     last = now
     if (mode !== 'play' || document.hidden) {
+      if (redraw && !document.hidden) render(0)
       frames = 0
       measure = now
       return

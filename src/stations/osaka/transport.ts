@@ -26,9 +26,63 @@ import {
 } from './rail.ts'
 import { trains } from './trains.ts'
 
+// Paint the nosing on the tread itself. Separate boxes at the top of each
+// step used to overlap at the corners and intersect the next moving riser.
+function treadMaterial(moving: boolean) {
+  const base = moving ? steel : solid
+  const material = base.clone()
+  material.name = moving ? 'Escalator tread' : 'Stair tread'
+  material.customProgramCacheKey = () => material.name
+  material.onBeforeCompile = (shader, renderer) => {
+    base.onBeforeCompile(shader, renderer)
+    const vars = 'varying vec4 treadCoord; varying vec2 treadFace;\n'
+    shader.vertexShader =
+      vars +
+      shader.vertexShader.replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      vec3 sizeM=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+      treadCoord=vec4(vec3(position.x,.5-position.y,.5+position.z)*sizeM,.5*sizeM.x);
+      treadFace=max(vec2(normal.y,-normal.z),vec2(0.));`,
+      )
+    shader.fragmentShader =
+      vars +
+      shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `
+      float sideDist=treadCoord.w-abs(treadCoord.x);
+      float runDist=treadCoord.z;
+      vec3 pixelWidth=max(fwidth(treadCoord.xyz),vec3(.0001));
+      ${
+        moving
+          ? `
+        float band=1.-smoothstep(.038-.5*pixelWidth.z,.038+.5*pixelWidth.z,runDist);
+        float side=1.-smoothstep(.022-.5*pixelWidth.x,.022+.5*pixelWidth.x,abs(sideDist-.046));
+        float front=1.-smoothstep(.017-.5*pixelWidth.y,.017+.5*pixelWidth.y,treadCoord.y);
+        float paint=treadFace.x*max(band,side)+treadFace.y*front;
+        outgoingLight=mix(outgoingLight,vec3(2.22,1.26,.045),paint);
+      `
+          : `
+        float trim=treadFace.x*smoothstep(.056,.064,sideDist);
+        float grip=1.-smoothstep(.0215-.5*pixelWidth.z,.0215+.5*pixelWidth.z,abs(runDist-.042));
+        float band=1.-smoothstep(.009-.5*pixelWidth.z,.009+.5*pixelWidth.z,abs(runDist-.095));
+        outgoingLight*=1.-.82*grip*trim;
+        float front=1.-smoothstep(.012-.5*pixelWidth.y,.012+.5*pixelWidth.y,treadCoord.y);
+        float lip=treadFace.y*front*smoothstep(.056,.064,sideDist);
+        outgoingLight=mix(outgoingLight,vec3(1.32,1.10,.74),max(lip,band*trim*min(1.,.018/pixelWidth.z)));
+      `
+      }
+      #include <opaque_fragment>`,
+      )
+  }
+  return material
+}
+
 // Local +Z points uphill, local +X is the uphill belt. All visible treads
 // follow the same grade as the continuous walking surface.
 function flights(scene: T.Scene) {
+  const stoneTread = treadMaterial(false)
+  const movingTread = treadMaterial(true)
   const units = ramps.map((r) => {
     const group = new T.Group()
     group.name = r.direction ? 'Single escalator' : r.paired ? 'Paired escalators' : 'Station stairs'
@@ -146,11 +200,8 @@ function flights(scene: T.Scene) {
     }
     const fixed = !r.paired && !r.direction
     const width = r.moving ? w : 2 * w
-    for (let j = 0; fixed && j < n; j++) {
-      b.block(0, j * rise, (j + 0.5) * run, width, rise, run + 0.004, 0xafa9a2)
-      b.block(0, (j + 0.5) * rise + 0.005, j * run + 0.042, width - 0.12, 0.01, 0.043, 0x4b4842)
-      b.block(0, (j + 0.5) * rise + 0.009, j * run + 0.095, width - 0.12, 0.01, 0.018, 0xfee8bb, glow)
-    }
+    for (let j = 0; fixed && j < n; j++)
+      b.block(0, j * rise, (j + 0.5) * run, width, rise, run, 0xafa9a2, stoneTread)
     if (fixed)
       for (const k of [0, 1]) {
         b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xe6ae36)
@@ -164,23 +215,10 @@ function flights(scene: T.Scene) {
           group.add(belt)
           const x = beltCenter(r, s),
             ww = 2 * beltHalfWidth(r) - 0.09
-          for (let j = 0; j < n; j++) {
-            d.block(x, j * rise, (j + 0.5) * run, ww, rise, run + 0.002, 0x474d50, steel)
-            d.block(x, (j + 0.5) * rise + 0.008, j * run + 0.019, ww, 0.015, 0.038, 0xfcc328, glow)
-            for (const sign of [-1, 1])
-              d.block(
-                x + sign * (ww / 2 - 0.046),
-                (j + 0.5) * rise + 0.01,
-                (j + 0.5) * run,
-                0.044,
-                0.012,
-                run,
-                0xfbc639,
-                glow,
-              )
-          }
+          for (let j = 0; j < n; j++)
+            d.block(x, j * rise, (j + 0.5) * run, ww, rise, run, 0x474d50, movingTread)
           for (const i of [0, 1]) {
-            b.block(x, i * h + 0.035, i * l + (i ? 0.28 : -0.28), ww, 0.058, 0.61, steelGray, steel)
+            b.block(x, i * h + 0.035, i * l + (i ? 0.28 : -0.28), ww + 0.012, 0.058, 0.61, steelGray, steel)
             for (let j = -ww / 2 + 0.02; j < ww / 2; j += 0.032)
               b.block(x + j, i * h + 0.069, i * l + (i ? 0.16 : -0.16), 0.01, 0.006, 0.3, 0x394248)
           }

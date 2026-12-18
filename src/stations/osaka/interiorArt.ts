@@ -306,7 +306,7 @@ export function shell(b: Shop, room: Room, wall: number, ceiling: number, frame:
     shape.absarc(-x, depth, radius, pi, pi + side, false)
     const roof = new T.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false }).rotateX(-side)
     b.block(0, h - 0.163, 0, 1, 1, 1, ceiling, solid, 0, 0, 0, roof)
-  } else b.block(0, h - 0.083, -d / 2, w - 0.04, 0.16, d - 0.02, ceiling)
+  } else b.block(0, h - 0.083, -d / 2, w - 0.064, 0.16, d - 0.032, ceiling)
   for (const f of room.walls) {
     const p = b.at(f)
     p.block(0, h / 2, 0, f.w, h - 0.01, f.d, wall)

@@ -17,8 +17,6 @@ function glyphs() {
     [0, 1, 1, 1],
   ]
   const map = canvas(1536, 720, () => {})
-  map.generateMipmaps = false
-  map.minFilter = T.LinearFilter
   const c = map.image.getContext('2d')!
   return {
     map,
@@ -81,11 +79,13 @@ function curtain(mask: T.Texture) {
         float t=mod(seconds+1.84,7.);
         float centre=1.4-.9*smoothstep(0.,.86,t)-.9*smoothstep(3.18,4.02,t);
         float yy=.5+v.y-centre;
-        float ink=(yy>0.&&yy<1.)?texture2D(mask,vec2(u,yy)).a:0.;
+        // Differentiate the continuous surface, before snapping to nozzles.
+        float ink=textureGrad(mask,vec2(u,yy),dFdx(v),dFdy(v)).a*step(0.,yy)*step(yy,1.);
         float peak=fract(u*3.)-.5;
         vec2 motif=vec2(peak*2.3,(v.y-1.46+(t-4.02)*.669+.19*sin(floor(u*3.)*2.1))*3.);
         float winter=flake(motif)*step(4.,t);
         float flow=jet*(.26+1.06*bead)*(.68+.61*seed);
+        flow=mix(flow,.535,smoothstep(.35,1.1,fwidth(v.x)*n));
         float ripples=step(.75,sin(24.*u+8.*release)+.26*cos(release*6.));
         float glint=flow*(.021+.087*ripples+1.34*ink+1.12*winter);
         float fog=.015+.036*exp(-8.*y)+.03*exp(-21.*v.y);

@@ -210,11 +210,12 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
 // at real gaps in boundary(), never by walking through the glass.
 export function liner(b: Batch, x: number, z: number, length: number, angle: number) {
   const tile = 0xdedcd3
-  b.block(x, 4.34, z, length, 2.68, 0.134, tile, undefined, angle)
+  // Start tile above the 832 mm plinth. End caps are visible at every opening.
+  b.block(x, 4.756, z, length, 1.848, 0.134, tile, undefined, angle)
   b.block(x, 3.416, z, length, 0.832, 0.148, 0x666461, undefined, angle)
   for (const h of [0.17, 0.389, 0.608, 0.821, 2.558])
-    b.block(x, 3 + h, z, length, 0.014, 0.156, black, steel, angle)
-  b.block(x, 5.615, z, length, 0.059, 0.147, 0x827d73, steel, angle)
+    b.block(x, 3 + h, z, length - 0.016, 0.014, 0.156, black, steel, angle)
+  b.block(x, 5.615, z, length - 0.016, 0.059, 0.147, 0x827d73, steel, angle)
   const nx = Math.ceil(length / 1.276)
   for (let j = 1; j < nx; j++) {
     const t = length * (j / nx - 0.5)

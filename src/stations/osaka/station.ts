@@ -253,7 +253,7 @@ function gateBuildings(b: Batch) {
     #endif`,
     )
   }
-  function block(x0: number, x1: number, z0: number, z1: number, y: number, h: number) {
+  function block(x0: number, x1: number, z0: number, z1: number, y: number, h: number, court = 0) {
     const x = (x0 + x1) / 2,
       z = (z0 + z1) / 2
     const w = x1 - x0,
@@ -270,26 +270,27 @@ function gateBuildings(b: Batch) {
         const n = Math.ceil(w / 49)
         for (let i = 0; i < n; i++)
           b.wall(x0 + (w * (i + 0.5)) / n, Y, Z, w / n, h / levels, s < 0 ? Math.PI : 0, rooms)
-        b.wall(X, Y, z, d, h / levels, (s * Math.PI) / 2, rooms)
+        // galleryWall and the retail corner already supply the inner elevation.
+        if (s !== court) b.wall(X, Y, z, d, h / levels, (s * Math.PI) / 2, rooms)
       }
       for (let j = 0; j < rows; j++) {
         const Y = y + ((j + 0.09) * h) / rows
-        b.block(x, Y, Z, w, 0.49, 0.57, j % 3 ? 0xa5a9a8 : ivory, steel)
+        b.block(x, Y, Z, w - 0.032, 0.49, 0.57, j % 3 ? 0xa5a9a8 : ivory, steel)
       }
-      for (let u = x0; u <= x1; u += 6) b.block(u, y + h / 2, Z, 0.19, h, 0.73, ivory)
+      for (let u = x0; u <= x1; u += 6) b.block(u, y + h / 2, Z, 0.19, h - 0.024, 0.73, ivory)
     }
   }
   // Carve out the 7F crosswalk shops and the dining and cinema floors.
   // Splitting the podium instead of burying the walk in an opaque box
   // also keeps the correct silhouette beyond the open north terraces.
-  function podium(x0: number, x1: number, z0: number, z1: number, base: number) {
-    block(x0, x1, z0, z1, base, 25.53 - base)
-    block(x0, x1, z0, z1, 31.42, 7.15)
+  function podium(x0: number, x1: number, z0: number, z1: number, base: number, court = 0) {
+    block(x0, x1, z0, z1, base, 25.53 - base, court)
+    block(x0, x1, z0, z1, 31.42, 7.15, court)
   }
-  podium(-120, -26.6, -73, -52, 17.78)
-  podium(19.56, 122, -73, -52, 17.78)
-  podium(-120, -27, -104, -73.1, 11.28)
-  podium(19.93, 41, -104, -73.1, 11.28)
+  podium(-120, -27, -73, -52, 17.78, 1)
+  podium(19.93, 122, -73, -52, 17.78, -1)
+  podium(-120, -27, -104, -73.1, 11.28, 1)
+  podium(19.93, 41, -104, -73.1, 11.28, -1)
   podium(41, 116.22, -83.23, -73.1, 11.28)
   block(-120, -43.4, -104, -52, 25.53, 5.89)
   block(-43.4, -27, -104, -84.9, 25.53, 5.89)
@@ -338,9 +339,9 @@ function gateBuildings(b: Batch) {
     [-65, 52, 89, 30],
   ]) {
     const x = (a + c) / 2
-    b.block(x, 11.57, z, c - a, 0.63, depth, ivory)
+    b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
     for (let u = a + 1; u < c; u += 3) {
-      b.block(u, 11.185, z, 0.133, 0.21, depth, 0x645e59, steel)
+      b.block(u, 11.185, z, 0.133, 0.21, depth - 0.07, 0x645e59, steel)
       if (u < c - 1)
         for (const dz of [-8, 0, 8]) b.block(u + 0.28, 11.194, z + dz, 0.122, 0.096, 5.65, 0xffefd7, glow)
     }

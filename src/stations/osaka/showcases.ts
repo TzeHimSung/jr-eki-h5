@@ -36,16 +36,17 @@ export function showcases(scene: T.Scene, rows: Run[], prefix: string) {
         const x = d * (r.length / 2 - 0.037),
           z = -r.depth + end / 2
         b.block(x, r.y + h / 2, z, 0.063, h, end, 0xaf9f86)
-        for (const offset of [0.16, h - 0.39]) b.block(x, r.y + offset, z, 0.074, 0.119, end, 0x534d47, steel)
+        for (const offset of [0.16, h - 0.39])
+          b.block(x, r.y + offset, z, 0.074, 0.119, end - 0.024, 0x534d47, steel)
         for (let j = 0.1; j < end; j += 0.56)
-          b.block(x, r.y + h / 2, -r.depth + j, 0.074, h, 0.024, 0x4f473c, steel)
+          b.block(x, r.y + h / 2, -r.depth + j, 0.067, h - 0.024, 0.024, 0x4f473c, steel)
       }
       const z = -r.depth
       const n = Math.ceil(r.length / 4.74),
         w = r.length / n
       for (let j = 0; j < n; j++) {
         const u = (j + 0.5 - n / 2) * w
-        b.block(u, r.y + h / 2, z + 0.089, w - 0.024, h, 0.082, 0xc8b598)
+        b.block(u, r.y + h / 2, z + 0.089, w - 0.024, h - 0.018, 0.082, 0xc8b598)
         b.block(u, r.y + h - 0.42, z + 0.048, w, 0.126, 0.094, 0x6f665e, steel)
         b.block(u, r.y + h - 0.488, z + 0.026, w - 0.1, 0.041, 0.047, 0xffd597, glow)
         b.block(u, r.y + 0.137, z + 0.055, w, 0.264, 0.097, 0x57534d, steel)
@@ -56,7 +57,7 @@ export function showcases(scene: T.Scene, rows: Run[], prefix: string) {
         } else
           for (let k = 0; k < 8; k++) {
             const x = u + ((k - 3.5) * w) / 8
-            b.block(x, r.y + h / 2, z + 0.04, 0.033, h - 0.65, 0.078, k % 3 ? 0x736651 : 0x494436, steel)
+            b.block(x, r.y + h / 2, z + 0.046, 0.033, h - 0.65, 0.078, k % 3 ? 0x736651 : 0x494436, steel)
             if (k === 3 && j % 3 === 0)
               b.block(x + 0.059, r.y + 1.86, z + 0.024, 0.049, 1.875, 0.042, warm, glow)
           }

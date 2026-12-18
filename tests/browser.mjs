@@ -19,7 +19,7 @@ import { verifyLift } from './lift.mjs'
 async function checkWalkLanguage(page, shot) {
   await page.click('#sound')
   await page.click('#gear')
-  assert.equal(await page.locator('#quality').count(), 0)
+  assert.equal(await page.inputValue('#resolution'), '2160p')
   await page.locator('#sens').press('ArrowRight')
   await page.check('#stats')
   const state = () =>
@@ -135,6 +135,48 @@ try {
       )
       await page.waitForTimeout(1050)
       await shot('north-plaza')
+      const buffer = () => page.evaluate(() => [walk.gl.drawingBufferWidth, walk.gl.drawingBufferHeight])
+      assert.deepEqual(await buffer(), [1920, 1080])
+      const crowd = await page.evaluate(() => {
+        const sizes = []
+        let cards = 0
+        walk.scene.traverse((m) => {
+          if (m.name.startsWith('crowd-body-')) sizes.push(m.geometry.index.count / 3)
+          if (m.name === 'crowd-silhouettes') cards = m.count
+        })
+        return { sizes, cards, ...walk.crowd.stats }
+      })
+      assert.ok(crowd.rigs < crowd.total / 10 && crowd.medium > 0 && crowd.low > 0)
+      assert.equal(crowd.cards, crowd.distant)
+      assert.ok(crowd.cards > 0 && crowd.sizes.length === 10 && Math.max(...crowd.sizes) <= 2000)
+      await page.click('#gear')
+      for (const [effects, size] of [
+        ['fast', 1024],
+        ['full', 2048],
+      ]) {
+        await page.selectOption('#effects', effects)
+        const data = await page.evaluate(() => {
+          walk.render(0)
+          const sun = walk.scene.children.find((o) => o.isDirectionalLight && o.castShadow)
+          return [sun.shadow.map.width, walk.gl.drawingBufferWidth, walk.gl.getError()]
+        })
+        assert.deepEqual(data, [size, 1920, 0])
+      }
+      await page.selectOption('#crowd-distance', '55')
+      assert.equal(await page.evaluate(() => walk.crowd.settings.distance), 55)
+      await page.selectOption('#crowd-distance', '150')
+      for (const [preset, w, h] of [
+        ['720p', 1280, 720],
+        ['1080p', 1920, 1080],
+        ['1440p', 2560, 1440],
+        ['2160p', 3840, 2160],
+      ]) {
+        await page.selectOption('#resolution', preset)
+        assert.deepEqual(await buffer(), [w, h])
+        assert.equal(await page.inputValue('#menu-resolution'), preset)
+        assert.equal(await page.textContent('#settings .resolution-row output'), w + ' × ' + h)
+      }
+      await page.click('#resume')
       assert.deepEqual(
         await page.evaluate(() => [walk.gl.drawingBufferWidth, walk.gl.drawingBufferHeight]),
         [3840, 2160],

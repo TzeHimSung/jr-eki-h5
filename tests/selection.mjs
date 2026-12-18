@@ -159,9 +159,17 @@ export async function selectionTests(page, shot) {
         visitStats.scenes.push(new WeakRef(walk.scene))
         // DevTools, automation and accessibility tools may retain detached
         // elements. No control may retain the scene after leaving a visit.
-        visitStats.detached = ['#call-lift', '#street', '#gear', '#home', '#navigate', '[data-place]'].map(
-          (selector) => document.querySelector(selector),
-        )
+        visitStats.detached = [
+          '#effects',
+          '#resolution',
+          '#crowd-distance',
+          '#call-lift',
+          '#street',
+          '#gear',
+          '#home',
+          '#navigate',
+          '[data-place]',
+        ].map((selector) => document.querySelector(selector))
       })
       if (i === 3) {
         // Unmount while Web Audio still has a resume in flight.

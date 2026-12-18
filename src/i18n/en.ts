@@ -57,6 +57,12 @@ export const en: typeof zh = {
   direction: '{place} · {floor}   {distance} m',
 
   walkSettings: 'Walk Settings',
+  resolution: 'Render resolution',
+  autoSize: 'Auto · up to 2K',
+  crowdDistance: 'Crowd view distance',
+  effects: 'Visual effects',
+  fullEffects: 'Detailed',
+  fastEffects: 'Performance',
   credits: 'Credits and licenses',
   sensitivity: 'Mouse sensitivity',
   showFps: 'Show FPS',
