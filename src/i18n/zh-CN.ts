@@ -55,6 +55,12 @@ export const zh = {
   direction: '{place} · {floor}   {distance} m',
 
   walkSettings: '漫游设置',
+  resolution: '渲染分辨率',
+  autoSize: '自动 · 最高 2K',
+  crowdDistance: '人群可见距离',
+  effects: '画面效果',
+  fullEffects: '精细',
+  fastEffects: '流畅',
   credits: '素材与许可',
   sensitivity: '鼠标灵敏度',
   showFps: '显示帧率',

@@ -27,7 +27,7 @@ export function enter(visit: Visit) {
     shortcut: { name: placeText.tokiPlaza.name, position: world.tokiPlaza },
     announcement: '大阪駅へようこそ。お足もとにご注意ください。',
     clockText,
-    async build(scene, textures) {
+    async build(scene, textures, display) {
       visit.signal.addEventListener(
         'abort',
         () => {
@@ -36,13 +36,13 @@ export function enter(visit: Visit) {
         { once: true },
       )
       preparePosters()
-      const illuminate = light(scene)
+      const illuminate = light(scene, display)
       const lift = stationLifts(scene)
       scene.traverse((o) => {
         if (o.type === 'HemisphereLight' || o.type === 'DirectionalLight') o.layers.enable(cabinLayer)
       })
       const { stone, road } = await surfaces(textures, visit.signal)
-      const reflect = ground(scene, stone)
+      const reflect = ground(scene, stone, display)
       const stationClock = station(scene)
       const skylineLife = landmarks(scene)
       const animate = district(scene)

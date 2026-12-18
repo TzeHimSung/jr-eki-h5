@@ -1,6 +1,7 @@
 import './menu.css'
 import { stations, type StationEntry } from '../stations/registry.ts'
 import { element as el } from '../core/icons.ts'
+import { resolutionControl } from '../core/resolution.ts'
 import { dictionaries, getLocale, onLocaleChange, setLocale, t, translate, type MessageKey } from '../i18n/index.ts'
 
 const arrow = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>'
@@ -9,6 +10,7 @@ const lock =
 
 export function stationMenu(select: (station: StationEntry) => void) {
   const root = el('menu')
+  resolutionControl(el<HTMLSelectElement>('menu-resolution'))
   const list = el('station-list')
   const loader = el('loader')
   const error = el('load-error')

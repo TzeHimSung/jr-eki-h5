@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
+import { skylineLod } from './skylineLod.ts'
 import subgrade from './subgrade.json' with { type: 'json' }
 import { onDiamorStair } from './diamorLayout.ts'
 import { residences } from './residences.ts'
@@ -119,16 +121,16 @@ export async function skyline(scene: T.Scene, road: T.MeshStandardMaterial, sign
   const streets = mesh(asphalt, road)
   const soil = mesh(bottom, new T.MeshStandardMaterial({ color: 0x424349, side: T.DoubleSide }))
   scene.add(streets, soil)
-  await maps
+  await Promise.all([maps, MeshoptSimplifier.ready])
   const pending = new Set(cells.keys())
-  const blocks: T.Group[] = []
+  const blocks = skylineLod(scene, pending)
   return (p: Pos) => {
     towers(p)
     const above = p.y > -2.45 || onDiamorStair(p) || (p.y >= -6 && Math.hypot(p.x + 82, p.z + 145) < 30)
     // The underside closes the sky between tunnel shells. Its openings
     // are already cut around real stairwells and the sunken plazas.
     streets.visible = above
-    for (const g of blocks) g.visible = above && Math.hypot(p.x - g.userData.x, p.z - g.userData.z) < 1110
+    blocks.update(p, above)
     if (!above || !pending.size) return
     const dist = (key: string) => {
       const [x, z] = key.split(':').map(Number)
@@ -145,8 +147,7 @@ export async function skyline(scene: T.Scene, road: T.MeshStandardMaterial, sign
       const buffer = new Map<T.Material, Geometry>()
       for (const b of cells.get(key)!) addBuilding(buffer, b, walls, tops, photos.get(b.texture ?? ''))
       for (const [m, buf] of buffer) if (buf.indices.length) g.add(mesh(buf, m))
-      scene.add(g)
-      blocks.push(g)
+      blocks.add(key, g)
       cells.delete(key)
     }
   }

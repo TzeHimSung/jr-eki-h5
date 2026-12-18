@@ -394,7 +394,7 @@ function northGate(b: Batch, windows: T.Material) {
     b.wall(x, y, -50.96, w, h, 0, new T.MeshBasicMaterial({ map }))
   }
   // Blue-grey louvers, a single glazed ribbon and the roof ventilation slots.
-  b.block(1, 48.928, -51.49, 242, 25.69, 0.368, 0xbbb0a0, porcelain)
+  b.block(1, 48.928, -51.49, 241.96, 25.69, 0.368, 0xbbb0a0, porcelain)
   for (let x = -119; x <= 120; x += 3.1) b.block(x, 48.928, -51.296, 0.025, 25.69, 0.029, 0x81776c)
   for (let y = 36.113; y < 61.71; y += 2.34) b.block(1, y, -51.29, 242, 0.027, 0.03, 0x81776c)
   b.block(1, 41.2, -51.257, 242, 4.178, 0.186, 0x47515c, steel)

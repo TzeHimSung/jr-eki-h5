@@ -95,6 +95,26 @@
         <option value="en" lang="en">English</option>
       </select>
     </label>
+    <div class="resolution-row">
+      <label for="resolution" data-i18n="resolution"></label>
+      <output for="resolution"></output>
+      <select id="resolution"><option value="auto" data-i18n="autoSize"></option></select>
+    </div>
+    <label>
+      <span data-i18n="effects"></span>
+      <select id="effects">
+        <option value="full" data-i18n="fullEffects"></option>
+        <option value="fast" data-i18n="fastEffects"></option>
+      </select>
+    </label>
+    <label>
+      <span data-i18n="crowdDistance"></span>
+      <select id="crowd-distance">
+        <option value="55">55 m</option>
+        <option value="100">100 m</option>
+        <option value="150" selected>150 m</option>
+      </select>
+    </label>
     <label>
       <span data-i18n="sensitivity"></span>
       <input id="sens" type="range" min="0.35" max="2" step=".05" value="1" />

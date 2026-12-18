@@ -137,7 +137,7 @@ function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Mat
       const interval = hs ? 0.107 : 0.557
       if (i % 2 || jr || hs)
         for (let k = interval; k < 3.65; k += interval)
-          part(0, k, 0, len, 0.015, 0.069, 0x90877a, solid, details)
+          part(0, k, 0, len * 0.999, 0.015, 0.069, 0x90877a, solid, details)
     },
   )
   b.finish(114)

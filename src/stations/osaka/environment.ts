@@ -1,4 +1,5 @@
 import * as T from 'three'
+import type { RenderSettings } from '../../core/resolution.ts'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tessellate } from '../../core/surface.ts'
 import { within, inRing, contains, onRamp, rampY } from '../../core/world.ts'
@@ -288,7 +289,7 @@ function localFinish(y: number) {
       }
       vec2 plank=floor(tile);
       float seam=fract(dot(plank,vec2(.2811,.236)));
-      float grain=sin(groundPos.y*76.4+sin(groundPos.x*3.1));
+      float grain=sin(groundPos.y*76.4+sin(groundPos.x*3.1))*(1.-smoothstep(.019,.046,fwidth(groundPos.y)));
       diffuseColor.rgb*=mix(vec3(.24,.115,.064),vec3(.54,.323,.211),seam*.72+.19+.059*grain);
       glaze=.145;
     }else{
@@ -418,7 +419,7 @@ function localFinish(y: number) {
     float speckle=fract(17.81*fract(dot(code,vec2(.4831,.571))));
     diffuseColor.rgb*=.951+.092*speckle;`
 }
-export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
+export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
   const mirrors = levels.map((y) => {
     const pos: number[] = [],
       uv: number[] = [],
@@ -457,6 +458,8 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
       scene.add(soffit)
     }
     const mirror = new Reflector(geo, { textureWidth: 1, textureHeight: 1, multisample: 0, clipBias: 0.001 })
+    mirror.getRenderTarget().texture.generateMipmaps = true
+    mirror.getRenderTarget().texture.minFilter = T.LinearMipmapLinearFilter
     mirror.rotation.x = -Math.PI / 2
     mirror.position.y = y + 0.003
     mirror.receiveShadow = true
@@ -495,11 +498,17 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
             '#include <color_fragment>',
             `#include <color_fragment>
         float glaze=finish,grout=finish;
-        float trim=step(5.45,abs(mod(groundPos.x+5.7,11.4)-5.7));
+        float trimAA=max(.0001,.5*fwidth(groundPos.x));
+        float trim=smoothstep(5.45-trimAA,5.45+trimAA,abs(mod(groundPos.x+5.7,11.4)-5.7));
         vec2 tile=groundPos/vec2(.9,.6);
         ${localFinish(y)}
         vec2 edge=abs(fract(tile+.5)-.5);
-        float seam=1.-smoothstep(.0,.006+length(fwidth(tile)),min(edge.x,edge.y));
+        // A pixel can span several rows but still be narrower than a
+        // vertical grout line. Integrate each axis separately.
+        vec2 width=max(vec2(.0001),fwidth(tile));
+        vec2 mortar=(1.-smoothstep(vec2(0.),vec2(.006)+width,edge))*(.006/(.006+width));
+        mortar=mix(mortar,vec2(.006),smoothstep(.4,1.,width));
+        float seam=max(mortar.x,mortar.y);
         diffuseColor.rgb*=1.-grout*.31*seam-.24*finish*glaze*trim;
         diffuseColor.rgb*=texture2D(spill,groundPos/1536.+.5).rgb*1.52;
         ${
@@ -511,8 +520,11 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
         if(abs(apron.x)<23.9 && groundPos.y < -80. && groundPos.y> -111.2){
           vec2 grid=apron/vec2(6.,5.4);
           vec2 line=abs(fract(grid+.5)-.5);
-          float groove=1.-smoothstep(.006,.017+length(fwidth(grid)),min(line.x,line.y));
-          float fine=1.-smoothstep(.001,.003+length(fwidth(grid)),abs(min(line.x,line.y)-.027));
+          vec2 extent=max(fwidth(grid),vec2(.0001));
+          vec2 cut=(1.-smoothstep(vec2(.006),.017+extent,line))*(.023/(.023+extent));
+          vec2 rim=(1.-smoothstep(vec2(.001),.003+extent,abs(line-.027)))*(.004/(.004+extent));
+          float groove=max(cut.x,cut.y);
+          float fine=max(rim.x,rim.y);
           vec3 slate=vec3(.109,.174,.267);
           diffuseColor.rgb*=mix(slate,vec3(.93,.91,.85),max(groove,fine*.74));
         }`
@@ -525,12 +537,13 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
             `
         if(strength>.0 && finish>.1){
           vec2 lookup=mirrorUV.xy/mirrorUV.w;
-          vec2 jitter=(texture2D(normalMap,vNormalMapUv).xy-.5)*.011;
-          vec2 blur=vec2(.0014,.0023)*(1.+roughnessFactor);
-          vec3 refl=texture2D(reflected,lookup+jitter).rgb*2.;
-          refl+=texture2D(reflected,lookup+jitter+blur).rgb+texture2D(reflected,lookup+jitter-blur).rgb;
+          // Filter rough reflections before distortion. High-frequency normals
+          // would otherwise move sharp point lights across several texels.
+          vec2 jitter=(texture2D(normalMap,vNormalMapUv,.8).xy-.5)*.006;
+          float blur=.48+2.7*roughnessFactor;
+          vec3 refl=textureLod(reflected,lookup+jitter,blur).rgb;
           float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
-          outgoingLight=mix(outgoingLight,refl*.25,glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4));
+          outgoingLight=mix(outgoingLight,refl,glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4));
         }
         #include <opaque_fragment>`,
           )
@@ -545,6 +558,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
   return (p: Pos) => {
     for (const { mirror, active, draw, y } of mirrors) {
       const on =
+        !viewport?.fast &&
         y === levels[floorIndex(p.y, p)] &&
         Math.abs(p.y - y) < 2.9 &&
         !islands.some((a) => a.y === y && contains(a, p.x, p.z, 1)) &&
@@ -555,11 +569,13 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial) {
           ))
       mirror.onBeforeRender = on ? draw : skip
       active.value = on ? 1 : 0
-      if (on) mirror.getRenderTarget().setSize(1920, 1080)
+      if (on && viewport) {
+        mirror.getRenderTarget().setSize(Math.max(1, viewport.width >> 1), Math.max(1, viewport.height >> 1))
+      }
     }
   }
 }
-export function light(scene: T.Scene) {
+export function light(scene: T.Scene, viewport?: RenderSettings) {
   scene.fog = new T.FogExp2(0x192137, 0.00187)
   const hemi = new T.HemisphereLight(0xbacfef, 0xd4ad9f, 1.45)
   const sun = new T.DirectionalLight(0xffce99, 1.48)
@@ -657,7 +673,13 @@ export function light(scene: T.Scene) {
   )
   let inside = 0,
     prev = 0
+  const lightOffset = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3()
   return (time: number, p: Pos, inCar = false) => {
+    if (viewport) {
+      const size = viewport.fast ? 1024 : viewport.width * viewport.height > 4_000_000 ? 4096 : 2048
+      sun.shadow.mapSize.set(size, size)
+      sun.shadow.radius = 2.7 * size / 4096
+    }
     const floor = levels[floorIndex(p.y, p)]
     const northApron = floor === 6 && p.z >= -112 && p.z < -100 && Math.abs(p.x) < 16
     const closed =
@@ -673,10 +695,16 @@ export function light(scene: T.Scene) {
     fill.intensity = 0.34 + inside * 0.31
     sun.intensity = 0.55 + inside * 0.65
     sun.color.set(0xffd4b2).lerp(warm, inside)
-    const x = Math.round(p.x * 64) / 64,
-      z = Math.round(p.z * 64) / 64
-    sun.target.position.set(x, p.y, z)
-    sun.position.set(x - 19 + inside * 11, p.y + 26, z - 14 + inside * 7)
+    // Snap in light space using the actual texel size, including on stairs.
+    lightOffset.set(-19 + inside * 11, 26, -14 + inside * 7)
+    right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
+    up.crossVectors(lightOffset, right).normalize()
+    const centre = sun.target.position.set(p.x, p.y, p.z)
+    const pitch = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x
+    const u = centre.dot(right), v = centre.dot(up)
+    centre.addScaledVector(right, Math.round(u / pitch) * pitch - u)
+    centre.addScaledVector(up, Math.round(v / pitch) * pitch - v)
+    sun.position.copy(centre).add(lightOffset)
     sun.shadow.camera.near = 1 + inside * 22.9
     sun.shadow.camera.updateProjectionMatrix()
     // Four active local pools. Blend away the trailing edge before changing

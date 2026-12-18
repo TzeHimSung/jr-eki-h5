@@ -5,6 +5,8 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { AnimatedGroup, Batch, dark, shadow, solid, V, rand } from './art.ts'
 import { type Pos, type WalkMap } from './world.ts'
+import { humanSkeleton, humanPose, winterShader } from './human.ts'
+import { crowdBatches } from './crowdLod.ts'
 import { pedestrians } from './pedestrians.ts'
 import { shoulderVisibility } from './crowdView.ts'
 import { retainMaterial } from './lifecycle.ts'
@@ -82,14 +84,17 @@ const frames = new T.TorusGeometry(0.232, 0.021, 4, 14)
 const hat = new T.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.56)
 const band = new T.CylinderGeometry(0.5, 0.5, 1, 18)
 const wool = [0x834033, 0x262b34, 0x3d594a, 0xf1e3cc, 0xa76d39, 0x4c576f]
+function headwear(style: number) {
+  return style % 7 === 0 ? 1 : style % 4 === 1 ? 2 : 0
+}
 function accessories(head: T.Bone, chest: T.Bone, style: number) {
   const color = wool[style % wool.length],
     b = new Batch(head)
-  if (style % 7 === 0) {
+  if (headwear(style) === 1) {
     b.block(0, 1.856, 0.28, 1.982, 1.805, 2.373, color, solid, 0, 0.153, 0, hat)
     b.block(0, 1.94, 0.28, 2.05, 0.364, 2.41, color, solid, 0, 0.153, 0, band)
     b.block(0, 2.01, 0.295, 2.09, 0.05, 2.433, 0xbbab91, solid, 0, 0.153, 0, band)
-  } else if (style % 4 === 1) {
+  } else if (headwear(style) === 2) {
     for (const side of [-1, 1]) {
       b.block(side * 0.312, 1.262, 1.18, 1.12, 0.82, 1, 0x302924, solid, -side * 0.17, 0, 0, frames)
       b.pipe(side * 0.56, 1.295, 1.14, side * 0.82, 1.283, 0.35, 0.047, 0x322e2b)
@@ -160,17 +165,7 @@ function winterMaterial(template: T.MeshStandardMaterial, tint: number, hair: nu
       )
     shader.fragmentShader =
       'uniform vec3 outerwear,hairTint; varying vec3 tailoring;\n' +
-      shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-      if(tailoring.x<.33333 && tailoring.y<.5){
-        float f=dot(diffuseColor.rgb,vec3(.28,.58,.14));
-        vec3 cloth=outerwear*(.24+min(1.08,sqrt(max(f,.0))*1.61));
-        diffuseColor.rgb=mix(diffuseColor.rgb*1.21,mix(cloth,diffuseColor.rgb,.17),smoothstep(8.37,9.33,tailoring.z));
-      }else if(tailoring.x>.66667){
-        diffuseColor.rgb*=hairTint;
-      }`,
-      )
+      shader.fragmentShader.replace('#include <map_fragment>', winterShader)
   }
   return m
 }
@@ -239,46 +234,34 @@ export function peopleLoader(textures: KTX2Loader) {
       geometry.computeBoundingSphere()
       parts.push({ geo: geometry, mat })
     })
-    return (hero = false, tint = 0xffffff, gear = 0, style = 0) => {
+    const create = (hero = false, tint = 0xffffff, gear = 0, style = 0) => {
       const root = new AnimatedGroup(),
         body = new T.Group()
       root.add(body)
       body.position.y = -0.067
       body.scale.setScalar(hero ? 0.106 : 0.095 + rand() * 0.015)
       if (!hero) body.scale.x *= 0.9 + rand() * 0.21
-      const bones: T.Bone[] = []
-      function bone(x: number, y: number, z: number, parent = -1) {
-        const joint = new T.Bone()
-        joint.position.set(x, y + 8.32, z)
-        if (parent >= 0) {
-          joint.position.sub(bones[parent].getWorldPosition(new V()))
-          bones[parent].add(joint)
-        }
-        bones.push(joint)
-      }
-      bone(0, 0.49, 0.12)
-      bone(0, 2.8, 0.26, 0)
-      bone(0, 6, 0.3, 1)
-      for (const d of [1, -1]) {
-        bone(d * 1.1, 0.49, 0.12, 0)
-        bone(d * 1.58, -3.69, 0.32, bones.length - 1)
-        bone(d * 1.68, 5.25, 0.15, 1)
-        bone(d * 3.13, 3.49, 0.13, bones.length - 1)
-      }
-      bones[0].updateMatrixWorld(true)
-      const skeleton = new T.Skeleton(bones)
-      const hair = [0x61595a, 0x413536, 0x494040, 0x977252, 0x8b8784][style % 5]
-      for (const { geo, mat } of parts) {
-        const key = mat.id + ':' + tint + ':' + hair
-        if (!materials.has(key)) materials.set(key, hero ? mat : winterMaterial(mat, tint, hair))
-        const m = materials.get(key)!
-        const mesh = new T.SkinnedMesh(geo, m)
+      const skeleton = humanSkeleton()
+      const { bones } = skeleton
+      const meshes = parts.map(({ geo, mat }) => {
+        const mesh = new T.SkinnedMesh(geo, mat)
         mesh.bind(skeleton, new T.Matrix4())
         mesh.frustumCulled = false
         mesh.castShadow = true
         mesh.receiveShadow = true
         body.add(mesh)
+        return mesh
+      })
+      function dress(color: number, variant: number) {
+        const hair = [0x61595a, 0x413536, 0x494040, 0x977252, 0x8b8784][variant % 5]
+        for (const [i, mesh] of meshes.entries()) {
+          const mat = parts[i].mat
+          const key = mat.id + ':' + color + ':' + hair
+          if (!materials.has(key)) materials.set(key, winterMaterial(mat, color, hair))
+          mesh.material = materials.get(key)!
+        }
       }
+      if (!hero) dress(tint, style)
       body.add(bones[0])
       const hold = gear >= 1 && gear <= 3 ? carry(root, body, bones, gear) : undefined
       if (hero) backpack(bones[1])
@@ -293,31 +276,12 @@ export function peopleLoader(textures: KTX2Loader) {
       root.add(shade)
       let phase = hero ? 0 : rand() * 6.28,
         pace = 0
-      function animate(dt: number, speed: number, time: number) {
-        pace = T.MathUtils.damp(pace, speed, 12, dt)
+      function animate(dt: number, speed: number, time: number, cycle?: number) {
+        pace = cycle === undefined ? T.MathUtils.damp(pace, speed, 12, dt) : speed
         const walk = Math.min(1, pace / 1.2),
           run = T.MathUtils.clamp((pace - 2) / 3, 0, 1)
-        phase += dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
-        const amp = 0.45 + run * 0.35
-        const stride = Math.sin(phase) * walk
-        bones[0].position.y =
-          8.81 + walk * (0.31 + 0.17 * run) * Math.abs(Math.cos(phase)) + 0.031 * Math.sin(time * 2)
-        bones[0].rotation.y = stride * 0.095
-        bones[1].rotation.set(0.037 + run * 0.2 + Math.sin(time * 2) * 0.012, -stride * 0.19, stride * 0.025)
-        bones[2].rotation.set(-0.016 - run * 0.14, 0.09 * Math.sin(time * 0.87) + stride * 0.042, 0)
-        for (const d of [1, -1]) {
-          const i = d === 1 ? 3 : 7
-          const flex = walk * (0.42 + 0.57 * run) * Math.max(0, d * Math.cos(phase))
-          bones[i].rotation.set(-stride * d * amp - flex * 0.5 - 0.05, 0, -0.118 * d, 'ZXY')
-          bones[i + 1].rotation.x = 0.085 + flex
-          bones[i + 2].rotation.set(
-            stride * d * (0.38 + 0.27 * run) + 0.11,
-            0,
-            -d * (0.45 - 0.06 * run),
-            'XZY',
-          )
-          bones[i + 3].rotation.set(0.61 - run * 0.76 - 0.16 * walk, 0, -0.05 * d)
-        }
+        phase = cycle ?? phase + dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
+        humanPose(bones, phase, walk, run, time)
         if (gear === 3) {
           bones[2].rotation.x = 0.35
           bones[5].rotation.set(0.04, 0, -0.35, 'XZY')
@@ -335,8 +299,9 @@ export function peopleLoader(textures: KTX2Loader) {
         }
       }
       animate(0, 0, 0)
-      return { root, animate }
+      return { root, body, dress, animate }
     }
+    return Object.assign(create, { parts })
   }
 }
 export type Person = ReturnType<Awaited<ReturnType<ReturnType<typeof peopleLoader>>>>
@@ -397,6 +362,7 @@ export function crowds(
   scene: T.Scene,
   templates: Awaited<ReturnType<ReturnType<typeof peopleLoader>>>[],
   world: WalkMap,
+  gpu?: { renderer: T.WebGLRenderer; signal: AbortSignal },
 ) {
   const palettes = [
     0xe5dfd3, 0x724536, 0x2b333b, 0x5f4c54, 0x38383a, 0xd1cabd, 0x71584a, 0x3b484e, 0x714148, 0x3b4058,
@@ -404,6 +370,7 @@ export function crowds(
   ]
   const { agents, step } = pedestrians(world)
   const occlusion = crowdFade(scene)
+  const population = templates.map(() => 0)
   const list = agents.map((a) => {
     const style = Math.floor(rand() * 325)
     const gear =
@@ -416,43 +383,118 @@ export function crowds(
             : a.waiting && rand() < 0.44
               ? 3
               : [0, 0, 0, 0, 1, 2, 2, 4, 4][Math.floor(rand() * 9)]
-    const factory = templates[a.role ? (style % 2 === 0 ? 0 : 3) : Math.floor(rand() * templates.length)]
+    const profile = a.role
+      ? style % 2 === 0
+        ? 0
+        : 3 % templates.length
+      : Math.floor(rand() * templates.length)
+    population[profile]++
     const color =
       a.role === 'food' ? 0xf0efed : a.role ? 0x345275 : palettes[Math.floor(rand() * palettes.length)]
-    const person = factory(false, color, gear, style)
-    person.root.visible = false
-    scene.add(person.root)
-    return { a, person }
+    const size = 0.095 + rand() * 0.015,
+      width = 0.9 + rand() * 0.21
+    const look = { profile, tint: new T.Color(color), size, width }
+    // Body tint and height can be changed on a reused actor. Accessories are
+    // fixed geometry, so only pool actors with the same hat, scarf and gear.
+    const trim = gear >= 5 ? style % 2 : headwear(style) * wool.length + (style % wool.length)
+    const key = (profile * 8 + gear) * (3 * wool.length) + trim
+    return { a, look, color, gear, style, key, phase: rand() * Math.PI * 2, tier: -1 }
   })
+  const batches =
+    gpu &&
+    crowdBatches(
+      scene,
+      gpu.renderer,
+      gpu.signal,
+      templates.map((t) => t.parts[0]),
+      population,
+    )
+  const active = new Map<number, Person>()
+  const pool = new Map<number, Person[]>()
+  const stats = { total: agents.length, rigs: 0, near: 0, medium: 0, low: 0, distant: 0 }
+  const settings = { distance: batches ? 150 : 55 }
+  function acquire(entry: (typeof list)[number]) {
+    const { a, key, gear, color, style, look } = entry
+    let person = active.get(a.index)
+    if (person) return person
+    person = pool.get(key)?.pop()
+    if (person) {
+      for (const child of person.body.children) {
+        if (child instanceof T.SkinnedMesh) retainMaterial(scene, child.material as T.Material)
+      }
+      person.dress(color, style)
+    } else {
+      person = templates[look.profile](false, color, gear, style)
+      scene.add(person.root)
+      stats.rigs++
+    }
+    if (person.body) person.body.scale.set(look.size * look.width, look.size, look.size)
+    active.set(a.index, person)
+    return person
+  }
+  // CPU-only scenes can supply arbitrary actors without a common skinned mesh.
+  if (!batches) for (const entry of list) acquire(entry).root.visible = false
   const frustum = new T.Frustum(),
     clip = new T.Matrix4(),
     bounds = new T.Sphere(new V(), 1.21)
-  return (dt: number, time: number, p: Pos, camera: T.Camera) => {
+  function update(dt: number, time: number, p: Pos, camera: T.Camera) {
     occlusion.reset()
-    step(dt, p)
+    batches?.begin()
+    stats.near = stats.medium = stats.low = stats.distant = 0
+    for (const person of active.values()) person.root.visible = false
+    const candidates = step(dt, p, settings.distance)
     camera.updateMatrixWorld()
-    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
-    for (const { a, person } of list) {
+    frustum.setFromProjectionMatrix(
+      clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse),
+      camera.coordinateSystem,
+      camera.reversedDepth,
+    )
+    for (const a of candidates) {
+      const entry = list[a.index]
       const { x, y, z } = a
+      if (Math.abs(y - p.y) >= 5.82) continue
       const d2 = (p.x - x) ** 2 + (p.z - z) ** 2 + 4 * (p.y - y) ** 2
+      if (d2 >= settings.distance ** 2 || d2 <= 1.24) continue
       bounds.center.set(x, y + 0.9, z)
-      const root = person.root
-      root.visible =
-        d2 < 55 ** 2 &&
-        d2 > 1.24 &&
-        Math.abs(y - p.y) < 5.82 &&
-        frustum.intersectsSphere(bounds) &&
-        camera.position.distanceToSquared(bounds.center) > 2.7
-      if (!root.visible) continue
-      const coverage = shoulderVisibility(p, camera.position, a)
-      if (coverage === 0) {
-        root.visible = false
+      if (!frustum.intersectsSphere(bounds) || camera.position.distanceToSquared(bounds.center) <= 2.7)
+        continue
+      const speed = a.ramp || a.hold > 0 ? 0 : a.speed
+      const cycle = entry.phase + time * (5.9 + 1.4 * Math.min(1, a.targetSpeed))
+      // Separate enter/leave thresholds keep walkers from flickering at boundaries.
+      const previous = entry.tier
+      const near = previous === 0 ? 17 : 15
+      const middle = previous === 1 ? 43 : 40
+      const far = previous === 2 ? 85 : 80
+      if (batches && d2 >= near * near) {
+        const tier = d2 < middle * middle ? 1 : d2 < far * far ? 2 : 3
+        entry.tier = tier
+        if (tier === 1) stats.medium++
+        else if (tier === 2) stats.low++
+        else stats.distant++
+        batches.put(a, entry.look, cycle, speed > 0.22, tier, camera.position)
         continue
       }
+      const coverage = shoulderVisibility(p, camera.position, a)
+      if (coverage === 0) continue
+      const person = acquire(entry)
+      const root = person.root
+      entry.tier = 0
+      root.visible = true
+      stats.near++
       if (coverage < 1) occlusion.fade(root, coverage)
       root.position.set(x, y, z)
       root.rotation.y = a.yaw
-      person.animate(dt, a.ramp || a.hold > 0 ? 0 : a.speed, time + a.index)
+      person.animate(dt, speed, time + a.index, cycle)
+    }
+    if (!batches) return
+    batches.finish()
+    for (const [id, person] of active) {
+      if (person.root.visible) continue
+      active.delete(id)
+      const { key } = list[id]
+      if (!pool.has(key)) pool.set(key, [])
+      pool.get(key)!.push(person)
     }
   }
+  return Object.assign(update, { stats, settings })
 }

@@ -16,6 +16,11 @@
           <div id="choose">
             <h2 id="choose-title"><span data-i18n="selectStation"></span><span id="choose-alt"></span></h2>
             <div id="station-list" role="group" aria-labelledby="choose-title"></div>
+            <div class="resolution-row">
+              <label for="menu-resolution" data-i18n="resolution"></label>
+              <output for="menu-resolution"></output>
+              <select id="menu-resolution"><option value="auto" data-i18n="autoSize"></option></select>
+            </div>
             <p id="load-error" role="alert" data-i18n="loadError" hidden></p>
           </div>
           <div id="loader" role="status" hidden>

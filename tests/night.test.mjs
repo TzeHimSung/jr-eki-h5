@@ -4,6 +4,25 @@ import * as T from 'three'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 const { light } = await import('../src/stations/osaka/environment.ts')
+test('A walking camera keeps the light grid aligned to shadow texels in both effects modes', () => {
+  const scene = new T.Scene()
+  const display = { width: 2560, height: 1440, fast: false }
+  const update = light(scene, display)
+  const sun = scene.children.find((o) => o.isDirectionalLight && o.castShadow)
+  for (const fast of [true, false]) {
+    display.fast = fast
+    for (const x of [1.012, 1.039, 1.103]) {
+      update(0, { x, y: 0, z: 2.317 })
+      scene.updateMatrixWorld(true)
+      sun.shadow.updateMatrices(sun)
+      const origin = new T.Vector3().applyMatrix4(sun.shadow.matrix)
+      for (const n of [origin.x, origin.y]) {
+        const texel = n * sun.shadow.mapSize.x
+        assert.ok(Math.abs(texel - Math.round(texel)) < 1e-6)
+      }
+    }
+  }
+})
 test('Winter lighting at 18:18 uses local lamps and brighter indoor bounce, not daylight', () => {
   const scene = new T.Scene()
   const update = light(scene)

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
+import { LinearMipmapLinearFilter, Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
 import { localPoint, rampPoint } from '../src/core/world.ts'
 import { gates, walkY, ramps } from '../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
@@ -11,6 +11,11 @@ test('1F, the bridge and Umekita keep independent paving even when the renderer 
   const scene = new Scene()
   ground(scene, new MeshStandardMaterial())
   const slabs = scene.children.filter((m) => m.userData.bake)
+  for (const slab of slabs) {
+    const texture = slab.getRenderTarget().texture
+    assert.equal(texture.generateMipmaps, true)
+    assert.equal(texture.minFilter, LinearMipmapLinearFilter)
+  }
   const at = (y) => slabs.find((m) => Math.abs(m.position.y - y) < 0.006).material
   const code = (m) => {
     const s = {

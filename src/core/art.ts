@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { finishBoxFaces } from './faces.ts'
 
 export const V = T.Vector3
 // Three normally traverses every hidden skeleton as well as visible ones.
@@ -117,6 +118,7 @@ export class Batch {
     this.block(x, y, z, w, h, 1, tint, m, rot, 0, 0, quad)
   }
   finish(distance = Infinity) {
+    finishBoxFaces(this.batches.values(), cube)
     for (const { geo, mat, matrices, colors } of this.batches.values()) {
       const mesh = new T.InstancedMesh(geo, mat, matrices.length)
       for (let i = 0; i < matrices.length; i++) {

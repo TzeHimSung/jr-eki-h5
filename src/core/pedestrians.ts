@@ -112,38 +112,96 @@ export function pedestrians(world: WalkMap) {
         person(path, ramp.from.y, (j + random()) * 0.5 * ramp.length, dir, undefined, ramp)
   }
 
-  function step(dt: number, player: Pos) {
+  // Cache whole lane extents, not just current positions. A passenger walking
+  // into the view from the far end of a long platform must still be scheduled.
+  let cellX = NaN,
+    cellY = NaN,
+    cellZ = NaN,
+    range = 0,
+    time = 0
+  let scheduled = agents
+  const state = agents.map((a) => ({ last: 0, steerAt: 0, preferred: 0, pace: a.targetSpeed }))
+  function step(dt: number, player: Pos, radius = Infinity) {
+    time += dt
+    const x = Math.round(player.x / 24) * 24
+    const z = Math.round(player.z / 24) * 24
+    const y = Math.round(player.y / 3) * 3
+    if (radius !== range || (Number.isFinite(radius) && (x !== cellX || y !== cellY || z !== cellZ))) {
+      cellX = x
+      cellY = y
+      cellZ = z
+      range = radius
+      const reach = Math.max(radius, 43) + 15
+      scheduled = !Number.isFinite(radius)
+        ? agents
+        : agents.filter((a) => {
+            if (a.ramp) {
+              if (a.ramp.to.y < y - 10 || a.ramp.from.y > y + 10) return false
+            } else if (Math.abs(a.y - y) > 10) return false
+            const lane = a.path
+            const endX = lane.x + lane.length * lane.dx,
+              endZ = lane.z + lane.length * lane.dz
+            return (
+              Math.min(lane.x, endX) <= x + reach &&
+              Math.max(lane.x, endX) >= x - reach &&
+              Math.min(lane.z, endZ) <= z + reach &&
+              Math.max(lane.z, endZ) >= z - reach
+            )
+          })
+    }
     // Only neighbors sharing a floor can influence a passing decision.
     const nearby = new Map<number, Walker[]>()
     const key = (x: number, z: number) => Math.floor(x / 2.5) * 1024 + Math.floor(z / 2.5)
-    for (const a of agents) {
-      if (Math.abs(a.y - player.y) > 9 || Math.abs(a.x - player.x) > 66 || Math.abs(a.z - player.z) > 66)
+    for (const a of scheduled) {
+      if (!a.waiting) {
+        const s = state[a.index]
+        const elapsed = time - s.last
+        s.last = time
+        const path = a.path
+        if (a.ramp) {
+          const distance = a.along + elapsed * a.direction * 1.03
+          a.along = ((distance % path.length) + path.length) % path.length
+          const point = rampPoint(a.ramp, a.along, a.belt)
+          a.x = point.x
+          a.y = point.y
+          a.z = point.z
+        } else if (elapsed > dt + 1e-6) {
+          // Fold elapsed travel back onto the clear span after returning to a
+          // dormant cell. Never replay missed frames or extrapolate through walls.
+          const length = path.length
+          const before = a.direction > 0 ? a.along : 2 * length - a.along
+          const travel = before + Math.max(0, elapsed - dt - a.hold) * a.targetSpeed
+          const at = travel % (2 * length)
+          a.direction = at < length ? 1 : -1
+          a.along = Math.min(at, 2 * length - at)
+          a.shift = 0
+          a.hold = Math.max(0, a.hold - elapsed + dt)
+          a.x = path.x + path.dx * a.along
+          a.z = path.z + path.dz * a.along
+          a.yaw = Math.atan2(path.dx * a.direction, path.dz * a.direction)
+          s.steerAt = 0
+        }
+      }
+      if (Math.abs(a.y - player.y) > 8 || Math.abs(a.x - player.x) > 43 || Math.abs(a.z - player.z) > 43)
         continue
       const id = key(a.x, a.z)
       if (!nearby.has(id)) nearby.set(id, [])
       nearby.get(id)!.push(a)
     }
-    for (const a of agents) {
-      if (a.waiting) continue
+    for (const a of scheduled) {
+      if (a.waiting || a.ramp) continue
       const path = a.path
-      if (a.ramp) {
-        a.along = (a.along + dt * a.direction * 1.03 + path.length) % path.length
-        const p = rampPoint(a.ramp, a.along, a.belt)
-        a.x = p.x
-        a.y = p.y
-        a.z = p.z
-        continue
-      }
       if (a.hold > 0) {
         a.hold -= dt
         continue
       }
       const { dx, dz } = path
-      const local =
-        Math.abs(a.x - player.x) < 65 && Math.abs(a.z - player.z) < 65 && Math.abs(a.y - player.y) < 8
+      const d2 = (a.x - player.x) ** 2 + (a.z - player.z) ** 2 + 4 * (a.y - player.y) ** 2
+      const local = d2 < 40 ** 2 && Math.abs(a.y - player.y) < 6
+      const s = state[a.index]
       let preferred = 0,
         pace = a.targetSpeed
-      if (local) {
+      if (local && time >= s.steerAt) {
         const avoid = (p: Pos) => {
           const rx = p.x - a.x,
             rz = p.z - a.z
@@ -163,6 +221,12 @@ export function pedestrians(world: WalkMap) {
             const cell = nearby.get(id + 1024 * j + k)
             if (cell) for (const b of cell) if (a !== b) avoid(b)
           }
+        s.preferred = preferred
+        s.pace = pace
+        s.steerAt = time + 1 / (d2 < 15 ** 2 ? 30 : 15)
+      } else if (local) {
+        preferred = s.preferred
+        pace = s.pace
       }
       a.speed += (pace - a.speed) * Math.min(dt * 6, 1)
       const shift = a.shift + clamp(clamp(preferred, -0.94, 0.94) - a.shift, -dt * 0.91, dt * 0.91)
@@ -193,6 +257,7 @@ export function pedestrians(world: WalkMap) {
       const theta = Math.atan2(dx * a.direction, dz * a.direction) - a.yaw
       a.yaw += Math.atan2(Math.sin(theta), Math.cos(theta)) * Math.min(1, dt * 5.9)
     }
+    return scheduled
   }
   return { agents, step }
 }

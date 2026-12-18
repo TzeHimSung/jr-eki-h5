@@ -181,7 +181,7 @@ function shell(b: Batch, d: Batch, s: GateDesign) {
   b.block(0, 1.94, -7.4, w, 3.88, 0.141, stone, hs ? steel : enamel)
   b.block(0, 0.105, -7.312, w, 0.21, 0.04, 0x7b8081, steel)
   for (let y = 0.25; y < 3.77; y += hs ? 0.109 : 0.571)
-    d.block(0, y, -7.321, w, 0.009, 0.025, hs ? 0x5e5249 : 0x878b8b)
+    d.block(0, y, -7.321, w - 0.03, 0.009, 0.025, hs ? 0x5e5249 : 0x878b8b)
   for (let x = -w / 2 + 1.06; x < w / 2 - 0.09; x += hs ? 1.26 : 0.984)
     d.block(x, 1.93, -7.323, 0.009, 3.72, 0.019, 0x8c8984)
   for (const side of [-1, 1]) {
@@ -199,7 +199,7 @@ function shell(b: Batch, d: Batch, s: GateDesign) {
       -3.125,
       grid ? 0.079 : 0.012,
       grid ? 0.125 : 0.028,
-      8.64,
+        8.61,
       grid ? black : 0x777a78,
       steel,
     )

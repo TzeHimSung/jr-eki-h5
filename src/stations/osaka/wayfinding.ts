@@ -127,14 +127,15 @@ export function wayfinding(scene: T.Scene) {
         const mezz = a.x0 < -15 && a.x1 > -120
         const h = mezz ? 2.77 : 3.98
         b.block(x, h / 2, z, len, h, 0.26, 0xd8d7d2, steel, yaw)
-        for (const y of [0.17, 1.08, h - 0.19]) b.block(x, y, z, len, 0.113, 0.29, 0x58636c, steel, yaw)
+        for (const y of [0.17, 1.08, h - 0.19])
+          b.block(x, y, z, len - 0.012, 0.113, 0.29, 0x58636c, steel, yaw)
         for (let i = 1; i < len; i += 2)
           b.block(
             x + (w > d ? i - len / 2 : 0),
             h / 2,
             z + (d > w ? i - len / 2 : 0),
             0.026,
-            h,
+            h - 0.018,
             0.287,
             0x81919a,
             steel,
@@ -247,9 +248,9 @@ export function wayfinding(scene: T.Scene) {
             continue
           }
           b.block(a, y + h / 2, c, 0.105, h, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
-          b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch, warm, glow, angle)
-          b.block(a, y + 0.113, c, 0.176, 0.222, pitch, dark, steel, angle)
-          b.block(a, y + h / 2, c, 0.148, h, 0.041, steelGray, steel, angle)
+          b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch * 0.996, warm, glow, angle)
+          b.block(a, y + 0.113, c, 0.176, 0.222, pitch * 0.996, dark, steel, angle)
+          b.block(a, y + h / 2, c, 0.148, h - 0.016, 0.041, steelGray, steel, angle)
         }
       }
       park.finish(82)

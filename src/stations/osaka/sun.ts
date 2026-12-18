@@ -76,7 +76,7 @@ function frontage(g: T.Group, y: number) {
           max * 0.5,
           0,
           clock ? 0.008 : 0.018,
-          max,
+          max - 0.022,
           D + 0.014,
           clock ? 0xdad7d2 : 0x9c927e,
           plaster,
@@ -87,7 +87,7 @@ function frontage(g: T.Group, y: number) {
         piece(0, max - 0.09, 0, w, 0.183, D + 0.097, silver, steel)
         piece(0, 0.382, -0.321, w - 0.051, 0.052, 0.018, 0xffdc93, glow)
       } else {
-        for (let k = 1; k <= 3; k++) piece(0, k * max * 0.25, 0, w, 0.017, D + 0.032, tan, steel)
+        for (let k = 1; k <= 3; k++) piece(0, k * max * 0.25, 0, w - 0.016, 0.017, D + 0.032, tan, steel)
         piece(0, 3.204, 0, w, 0.062, D + 0.089, warm, glow)
         piece(0, 3.29, 0, w, 0.119, D + 0.177, bronze, steel)
       }
@@ -112,7 +112,7 @@ function frontage(g: T.Group, y: number) {
         piece(0, 1.16, 0, w, 0.077, 0.077, 0xb9b3a4, steel)
         piece(0, 2.693, 0, w, 0.127, 0.164, silver, steel)
         piece(0, 3.278, 0, w, 0.077, 0.134, warm, glow)
-        piece(0, (3.442 + max) * 0.5, 0, w, max - 3.442, 0.154, 0xb8a898, plaster)
+        piece(0, (3.442 + max) * 0.5, 0, w, max - 3.442, 0.14, 0xb8a898, plaster)
       }
     }
     if (y !== 70) {
