@@ -46,9 +46,10 @@ export function costumes(agents: Walker[], profiles: number) {
 }
 export type Costume = ReturnType<typeof costumes>[number]
 
-// One transferable allocation makes the round trip main -> render -> device
-// -> main. The first record is the player. Every other record contains
-// id, position, yaw, speed, distance², cycle, tier, then a matrix or a pose.
+// Logic sends only id, x/y/z, yaw, speed and squared distance per candidate.
+// Render expands these into GPU records: player first, then one record per
+// candidate with cycle, LOD and room for either a model matrix or 11 joints.
+export const motionStride = 7
 export const stride = 54
 export const poseOffset = 9
 export interface ViewSnapshot {
@@ -67,23 +68,30 @@ export interface ViewSnapshot {
   liftIndex: number
   trail: Pos[]
 }
-export interface Frame extends ViewSnapshot {
+interface FrameHeader extends ViewSnapshot {
   id: number
-  count: number
-  data: Float32Array<ArrayBuffer>
   cars: Float32Array<ArrayBuffer>
   inspect: boolean
+}
+
+export interface MotionFrame extends FrameHeader {
+  motion: Float32Array<ArrayBuffer>
+}
+
+export interface Frame extends FrameHeader {
+  count: number
+  data: Float32Array<ArrayBuffer>
   prepMs: number
 }
 
-export function packWalkers(data: Float32Array, actors: Walker[], p: Pos, distance: number) {
+export function packWalkers(data: Float32Array<ArrayBuffer>, actors: Walker[], p: Pos, distance: number) {
   let count = 0
   for (const a of actors) {
     const dy = a.y - p.y
     if (Math.abs(dy) >= 5.82) continue
     const d2 = (a.x - p.x) ** 2 + (a.z - p.z) ** 2 + 4 * dy * dy
     if (d2 >= distance * distance || d2 <= 1.24) continue
-    const offset = ++count * stride
+    const offset = count++ * motionStride
     data[offset] = a.index
     data[offset + 1] = a.x
     data[offset + 2] = a.y
@@ -92,7 +100,9 @@ export function packWalkers(data: Float32Array, actors: Walker[], p: Pos, distan
     data[offset + 5] = a.ramp || a.hold > 0 ? 0 : a.speed
     data[offset + 6] = d2
   }
-  return count
+  // postMessage clones the backing store of a view. A subarray would also
+  // serialize every inactive actor beyond the end of the visible range.
+  return data.slice(0, count * motionStride)
 }
 
 export function animator(looks: Costume[], lod = true) {
@@ -111,7 +121,11 @@ export function animator(looks: Costume[], lod = true) {
       start += 4
     }
   }
-  return (data: Float32Array, count: number, time: number, speed: number) => {
+  let data = new Float32Array()
+  return (motion: Float32Array, time: number, speed: number) => {
+    const count = motion.length / motionStride
+    const size = (count + 1) * stride
+    if (data.length !== size) data = new Float32Array(size)
     const dt = time - previousTime
     previousTime = time
     pace = T.MathUtils.damp(pace, speed, 12, dt)
@@ -119,8 +133,10 @@ export function animator(looks: Costume[], lod = true) {
     phase += dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
     pose(data, poseOffset, phase, pace, time, 0)
     for (let i = 1; i <= count; i++) {
-      const k = i * stride,
-        id = data[k],
+      const k = i * stride
+      const source = (i - 1) * motionStride
+      for (let j = 0; j < motionStride; j++) data[k + j] = motion[source + j]
+      const id = data[k],
         look = looks[id]
       const d2 = data[k + 6],
         old = tiers[id]
@@ -139,5 +155,6 @@ export function animator(looks: Costume[], lod = true) {
         transform.toArray(data, k + poseOffset)
       }
     }
+    return { data, count }
   }
 }

@@ -13,7 +13,13 @@ import { trail } from '../../core/trail.ts'
 import { cabinLayer } from '../../core/lift.ts'
 import { poseOffset, type Frame } from '../../core/frameData.ts'
 import { buildScene } from './scene.ts'
-import { bodies, type DeviceBoot, type DeviceMessage, type VisualAssets } from './messages.ts'
+import {
+  bodies,
+  type DeviceBoot,
+  type DeviceMessage,
+  type DeviceReceipt,
+  type VisualAssets,
+} from './messages.ts'
 import type { BakedCity } from './cityBake.ts'
 
 function receive<T>(port: MessagePort) {
@@ -26,7 +32,7 @@ function receive<T>(port: MessagePort) {
 export async function createDevice(
   boot: DeviceBoot,
   signal: AbortSignal,
-  report: (message: DeviceMessage, transfer?: Transferable[]) => void,
+  report: (message: DeviceMessage) => void,
 ) {
   const { canvas, render, loader, looks, display } = boot
   const renderer = new T.WebGLRenderer({
@@ -271,29 +277,27 @@ export async function createDevice(
       triangles: renderer.info.render.triangles,
       textures: renderer.info.memory.textures,
       geometries: renderer.info.memory.geometries,
+      deviceStart: performance.timeOrigin + begin,
       deviceMs: now - begin,
+      frameBytes: frame.data.byteLength + frame.cars.byteLength,
       prepMs: frame.prepMs,
       stamp: now - start,
       interval: lastSubmit ? now - lastSubmit : 0,
     }
     first = false
     lastSubmit = now
-    report(
-      {
-        kind: 'frame',
-        stats,
-        pixels: boot.debug && frame.inspect ? inspect(frame, stale) : undefined,
-        data: frame.data,
-        cars: frame.cars,
-      },
-      [frame.data.buffer, frame.cars.buffer],
-    )
+    report({
+      kind: 'frame',
+      stats,
+      pixels: boot.debug && frame.inspect ? inspect(frame, stale) : undefined,
+    })
   }
   render.onmessageerror = () => report({ kind: 'error', error: 'Invalid render frame' })
   render.onmessage = ({ data }: MessageEvent<Frame>) => {
     if (signal.aborted) return
     try {
       draw(data)
+      render.postMessage({ kind: 'submitted', id: data.id } satisfies DeviceReceipt)
     } catch (error) {
       report({ kind: 'error', error: String(error) })
     }

@@ -145,6 +145,14 @@ try {
           return [w, h]
         })
       assert.deepEqual(await buffer(), [1920, 1080])
+      const pipeline = await page.evaluate(() => ({
+        prepared: visitStats.prepared,
+        frameBytes: walk.threads.stats.frameBytes,
+        returned: visitStats.returnedBuffers,
+      }))
+      assert.ok(pipeline.prepared.id > 1 && pipeline.prepared.inputBytes > 0)
+      assert.ok(pipeline.prepared.inputBytes < pipeline.frameBytes)
+      assert.equal(pipeline.returned, false, 'Device should return only metadata and requested pixels')
       const crowd = await page.evaluate(async () => (await walk.inspect()).crowd)
       assert.ok(crowd.rigs < crowd.total / 10 && crowd.medium > 0 && crowd.low > 0)
       assert.equal(crowd.cards, crowd.distant)

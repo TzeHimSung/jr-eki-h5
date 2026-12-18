@@ -1,6 +1,6 @@
-// Only consume a snapshot when the previous one has returned its buffers.
-// Simulation keeps running under GPU pressure. A resize, pause or late input
-// replaces the pending work, never a FIFO of increasingly old camera poses.
+// Each link has one outstanding message and one replaceable pending state.
+// IDs originate on the main thread. Gaps are legal when the previous link
+// coalesced ticks. A pending readback follows the newest state at either link.
 export function frameQueue(submit: (id: number, inspect: boolean) => void) {
   let latest = 0,
     active = 0,
@@ -15,9 +15,9 @@ export function frameQueue(submit: (id: number, inspect: boolean) => void) {
     submit(active, inspect)
   }
   return {
-    request(inspect = false) {
-      if (!stopped) {
-        latest++
+    request(inspect = false, id = latest + 1) {
+      if (!stopped && id > latest) {
+        latest = id
         probe ||= inspect
         pump()
       }

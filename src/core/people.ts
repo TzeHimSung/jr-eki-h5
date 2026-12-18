@@ -7,7 +7,15 @@ import { AnimatedGroup, Batch, dark, shadow, solid, V, rand } from './art.ts'
 import { type Pos, type WalkMap } from './world.ts'
 import { humanSkeleton, actorPose, winterShader } from './human.ts'
 import { crowdBatches } from './crowdLod.ts'
-import { animator, packWalkers, poseOffset, stride, costumes, type Costume } from './frameData.ts'
+import {
+  animator,
+  motionStride,
+  packWalkers,
+  poseOffset,
+  stride,
+  costumes,
+  type Costume,
+} from './frameData.ts'
 import { pedestrians } from './pedestrians.ts'
 import { shoulderVisibility } from './crowdView.ts'
 import { retainMaterial } from './lifecycle.ts'
@@ -362,7 +370,7 @@ export function crowds(
   const local = Array.isArray(source) ? undefined : pedestrians(source)
   const outfits = Array.isArray(source) ? source : costumes(local!.agents, templates.length)
   const prepare = local && animator(outfits, !!gpu)
-  const scratch = local && new Float32Array((outfits.length + 1) * stride)
+  const scratch = local && new Float32Array(outfits.length * motionStride)
   const occlusion = crowdFade(scene)
   const population = templates.map(() => 0)
   const list = outfits.map(({ profile, color, size, width, gear, style }, index) => {
@@ -465,9 +473,9 @@ export function crowds(
   }
   function update(dt: number, time: number, p: Pos, camera: T.Camera) {
     if (!local || !scratch || !prepare) throw Error('A device scene requires a prepared frame')
-    const count = packWalkers(scratch, local.step(dt, p, settings.distance), p, settings.distance)
-    prepare(scratch, count, time, 0)
-    present(scratch, count, p, camera, dt, time)
+    const motion = packWalkers(scratch, local.step(dt, p, settings.distance), p, settings.distance)
+    const { data, count } = prepare(motion, time, 0)
+    present(data, count, p, camera, dt, time)
   }
   return Object.assign(update, { stats, settings, present })
 }

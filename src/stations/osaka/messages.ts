@@ -31,6 +31,11 @@ export interface DeviceBoot {
 }
 export const bodies = ['office', 'pedestrian', 'commuter', 'tailored', 'visitor']
 
+export type RenderMessage =
+  | { kind: 'prepared'; id: number; preparedAt: number; inputBytes: number }
+  | { kind: 'error'; error: string }
+export type DeviceReceipt = { kind: 'submitted'; id: number }
+
 export type DeviceMessage =
   | { kind: 'context' | 'ready' }
   | { kind: 'closed'; lost: boolean }
@@ -45,12 +50,12 @@ export type DeviceMessage =
         triangles: number
         textures: number
         geometries: number
+        deviceStart: number
         deviceMs: number
+        frameBytes: number
         prepMs: number
         stamp: number
         interval: number
       }
       pixels?: unknown
-      data: Float32Array<ArrayBuffer>
-      cars: Float32Array<ArrayBuffer>
     }

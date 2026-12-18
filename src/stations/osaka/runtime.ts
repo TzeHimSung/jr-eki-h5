@@ -1,5 +1,11 @@
 import { frameQueue } from '../../core/frameQueue.ts'
-import { costumes, packWalkers, stride, type Frame, type ViewSnapshot } from '../../core/frameData.ts'
+import {
+  costumes,
+  motionStride,
+  packWalkers,
+  type MotionFrame,
+  type ViewSnapshot,
+} from '../../core/frameData.ts'
 import { pedestrians } from '../../core/pedestrians.ts'
 import { makeGuide } from '../../core/route.ts'
 import type { OpenGraphics } from '../../core/view.ts'
@@ -12,6 +18,7 @@ import {
   type LoaderBoot,
   type LogicAssets,
   type RenderBoot,
+  type RenderMessage,
 } from './messages.ts'
 
 function gate<T>() {
@@ -29,7 +36,7 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
     ready = gate<void>(),
     first = gate<void>()
   const observers = new Map<number, ReturnType<typeof gate<unknown>>>()
-  const stats = { frames: 0, width: 0, height: 0, threaded: false }
+  const stats = { frames: 0, prepared: 0, width: 0, height: 0, threaded: false }
   const loading = new Worker(new URL('./loading.worker.ts', import.meta.url), {
     type: 'module',
     name: 'loading',
@@ -88,7 +95,13 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
   const render = worker
   loading.onmessageerror = worker.onmessageerror = () => fail(Error('Invalid worker reply'))
   worker.onerror = error
-  worker.onmessage = (e) => fail(Error(e.data.error))
+  worker.onmessage = ({ data }: MessageEvent<RenderMessage>) => {
+    if (stopped) return
+    if (data.kind === 'error') return fail(Error(data.error))
+    // Render can take another simulation tick as soon as it has prepared
+    // this one. The device independently signals when it can draw again.
+    if (queue?.complete(data.id)) stats.prepared++
+  }
   const volume = new MessageChannel(),
     images = new MessageChannel(),
     draws = new MessageChannel()
@@ -105,8 +118,7 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
   const looks = costumes(simulation.agents, bodies.length)
   const prepare: RenderBoot = { loader: volume.port2, device: draws.port1, looks }
   render.postMessage(prepare, [prepare.loader, prepare.device])
-  let data = new Float32Array((looks.length + 1) * stride),
-    cars = new Float32Array()
+  const scratch = new Float32Array(looks.length * motionStride)
   function receive(message: DeviceMessage) {
     if (message.kind === 'closed') return release()
     if (stopped) return
@@ -116,8 +128,6 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
       ready.resolve()
     }
     if (message.kind !== 'frame') return
-    data = message.data
-    cars = message.cars
     Object.assign(stats, message.stats)
     stats.frames++
     if (!shown) {
@@ -131,7 +141,6 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
           observer.resolve(message.pixels)
         }
     }
-    queue!.complete(message.stats.id)
   }
   const setup: DeviceBoot = {
     loader: images.port2,
@@ -179,14 +188,14 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
   const [{ guide, traffic }] = await Promise.race([Promise.all([logic, ready.promise]), failure.promise])
   started = true
   const carState = new Float32Array(traffic.cars.length * 3)
-  cars = new Float32Array(carState.length)
   let actors = simulation.agents,
     latest: ViewSnapshot
   queue = frameQueue((id, inspect) => {
-    const count = packWalkers(data, actors, latest.p, latest.distance)
-    cars.set(carState)
-    const frame: Frame = { ...latest, id, count, data, cars, inspect, prepMs: 0 }
-    render.postMessage(frame, [data.buffer, cars.buffer])
+    const motion = packWalkers(scratch, actors, latest.p, latest.distance)
+    const frame: MotionFrame = { ...latest, id, motion, cars: carState, inspect }
+    // Structured clone copies the typed arrays as well as the nested view
+    // state. Neither producer buffer is detached or shared with the worker.
+    render.postMessage(frame)
   })
   return {
     guide,

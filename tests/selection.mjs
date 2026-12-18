@@ -28,11 +28,18 @@ export async function selectionTests(page, shot) {
         super(...args)
         stats.workers++
         const name = args[1]?.name
+        if (name === 'render')
+          this.addEventListener('message', ({ data }) => {
+            if (data.kind === 'prepared') stats.prepared = data
+          })
         if (name === 'device')
           this.addEventListener('message', ({ data }) => {
             if (data.kind === 'context') stats.created++
             if (data.kind === 'closed' && data.lost) stats.lost++
-            if (data.kind === 'frame') stats.sample?.(data.stats)
+            if (data.kind === 'frame') {
+              stats.returnedBuffers ||= !!(data.data || data.cars)
+              stats.sample?.(data.stats)
+            }
           })
       }
       terminate() {

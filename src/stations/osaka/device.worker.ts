@@ -7,7 +7,7 @@ self.onmessage = ({ data }: MessageEvent<DeviceBoot | 'close'>) => {
     visit.abort()
     return
   }
-  createDevice(data, visit.signal, (message, transfer) => self.postMessage(message, { transfer })).catch(
-    (error) => self.postMessage({ kind: 'error', error: String(error) }),
+  createDevice(data, visit.signal, (message) => self.postMessage(message)).catch((error) =>
+    self.postMessage({ kind: 'error', error: String(error) }),
   )
 }

@@ -2,7 +2,9 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Matrix4, Vector3 } from 'three'
 import { frameQueue } from '../src/core/frameQueue.ts'
-import { animator, packWalkers, poseOffset, stride } from '../src/core/frameData.ts'
+import { renderFrames } from '../src/core/renderFrames.ts'
+import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads'
+import { animator, packWalkers, motionStride, poseOffset, stride } from '../src/core/frameData.ts'
 import { actorPose, humanSkeleton } from '../src/core/human.ts'
 import { bakeCity, cityTransfers } from '../src/stations/osaka/cityBake.ts'
 
@@ -29,7 +31,7 @@ test('A slow device receives only the newest pose and keeps a requested readback
   assert.equal(deliveries.length, 3)
 })
 
-test('Transferred frame records isolate the player, 11-bone poses and instanced LOD transforms', () => {
+test('Copied motion records isolate the player, 11-bone poses and instanced LOD transforms', () => {
   const looks = [0, 3, 1, 6].map((gear) => ({
     gear,
     size: 0.1,
@@ -46,15 +48,18 @@ test('Transferred frame records isolate the player, 11-bone poses and instanced 
     index,
   }))
   const prepare = animator(looks)
-  const source = new Float32Array((looks.length + 1) * stride)
+  const scratch = new Float32Array(100 * motionStride)
   const p = { x: 0, y: 0, z: 0 }
-  const count = packWalkers(source, agents, p, 150)
+  const motion = packWalkers(scratch, agents, p, 150)
+  assert.equal(motion.byteLength, 4 * 7 * 4)
+  assert.equal(motion.buffer.byteLength, motion.byteLength)
+  const render = structuredClone(motion)
+  motion.fill(NaN)
+  const { data, count } = prepare(render, 0.125, 2.5)
   assert.equal(count, 4)
-  const render = structuredClone(source, { transfer: [source.buffer] })
-  assert.equal(source.byteLength, 0)
-  prepare(render, count, 0.125, 2.5)
-  const device = structuredClone(render, { transfer: [render.buffer] })
-  assert.equal(render.byteLength, 0)
+  const device = structuredClone(data)
+  assert.equal(data.length, (count + 1) * stride)
+  data.fill(NaN)
   assert.ok(device[poseOffset] > 8)
   assert.deepEqual(
     agents.map(({ index }) => device[(index + 1) * stride + 8]),
@@ -74,9 +79,55 @@ test('Transferred frame records isolate the player, 11-bone poses and instanced 
   }
   const m = new Matrix4().fromArray(device, 3 * stride + poseOffset)
   assert.ok(new Vector3().setFromMatrixPosition(m).distanceTo(new Vector3(0, -0.067, 24)) < 1e-5)
-  const reuse = structuredClone(device, { transfer: [device.buffer] })
-  assert.equal(packWalkers(reuse, agents, p, 55), 3)
-  assert.equal(packWalkers(reuse, agents, { ...p, y: 12 }, 150), 0)
+  assert.equal(packWalkers(scratch, agents, p, 55).length, 3 * motionStride)
+  assert.equal(packWalkers(scratch, agents, { ...p, y: 12 }, 150).length, 0)
+  assert.equal(prepare(new Float32Array(), 0.25, 0).data.length, stride)
+})
+
+test('Render advances past a stalled device and hands off only the newest complete private copy', (t) => {
+  const { port1, port2 } = new MessageChannel()
+  t.after(() => {
+    port1.close()
+    port2.close()
+  })
+  const looks = [{ gear: 0, size: 0.1, width: 1, rate: 6.9, phase: 0 }]
+  const stage = renderFrames(looks, (frame) => port1.postMessage(frame))
+  const input = (id) => ({
+    id,
+    time: id / 60,
+    speed: 1,
+    inspect: id === 11,
+    eye: [id, 0, 0],
+    display: { width: id },
+    cars: new Float32Array([id, 0, 0]),
+    motion: new Float32Array([0, id, 0, 3, 0, 0, 9]),
+  })
+  const source = input(1)
+  stage.prepare(source)
+  // Sender may immediately overwrite its own buffers after postMessage.
+  source.eye[0] = source.cars[0] = source.motion[1] = -1
+  assert.equal(source.cars.byteLength, 12)
+  for (const id of [3, 5, 11, 15, 20, 4]) stage.prepare(input(id))
+  const take = () => receiveMessageOnPort(port2)?.message
+  const first = take()
+  assert.deepEqual([first.id, first.cars[0], first.eye[0], first.data[stride + 1]], [1, 1, 1, 1])
+  assert.equal(first.motion, undefined)
+  assert.equal(take(), undefined)
+  assert.equal(stage.submitted(15), false)
+  assert.equal(take(), undefined)
+  assert.equal(stage.submitted(1), true)
+  const last = take()
+  assert.deepEqual(
+    [last.id, last.cars[0], last.eye[0], last.data[stride + 1], last.display.width],
+    [20, 20, 20, 20, 20],
+  )
+  assert.equal(last.inspect, true)
+  assert.equal(stage.submitted(1), false)
+  assert.equal(take(), undefined)
+  stage.prepare(input(22))
+  stage.submitted(20)
+  assert.equal(take().inspect, false)
+  assert.equal(take(), undefined)
 })
 
 test('A panorama upload transfers shared cell and proxy buffers exactly once', async () => {
