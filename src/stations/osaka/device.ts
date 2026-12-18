@@ -12,7 +12,7 @@ import { peopleLoader, crowds } from '../../core/people.ts'
 import { crowdReady } from '../../core/crowdLod.ts'
 import { trail } from '../../core/trail.ts'
 import { cabinLayer } from '../../core/lift.ts'
-import { poseOffset, type Frame } from '../../core/frameData.ts'
+import type { Frame } from '../../core/frameData.ts'
 import { buildScene } from './scene.ts'
 import {
   bodies,
@@ -245,7 +245,7 @@ export async function createDevice(
     cam.quaternion.fromArray(frame.rotation)
     hero.root.position.copy(p)
     hero.root.rotation.y = frame.yaw
-    hero.applyPose(frame.data, poseOffset)
+    hero.applyPose(frame.player, 0)
     riding = !!frame.ride
     for (const { mesh, radius } of details) {
       mesh.visible =
@@ -254,7 +254,7 @@ export async function createDevice(
     }
     animate(frame)
     hero.root.visible = false
-    aim.set(p.x, p.y + 1.38, p.z)
+    aim.set(p.x, frame.boom.aimY, p.z)
     if (!riding) {
       offset.subVectors(cam.position, aim)
       let length = offset.length()
@@ -297,7 +297,7 @@ export async function createDevice(
       geometries: renderer.info.memory.geometries,
       deviceStart: performance.timeOrigin + begin,
       deviceMs: now - begin,
-      frameBytes: frame.data.byteLength + frame.cars.byteLength,
+      frameBytes: frame.player.byteLength + frame.data.byteLength + frame.cars.byteLength,
       prepMs: frame.prepMs,
       stamp: now - start,
       interval: lastSubmit ? now - lastSubmit : 0,

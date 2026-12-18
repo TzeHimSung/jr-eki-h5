@@ -3,6 +3,8 @@ import RAPIER from '@dimforge/rapier3d-compat'
 import { along, across, beltAt, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { CameraCast } from './cameraClip.ts'
 import { cameraBoom } from './boom.ts'
+import { Jump, jumpPeak } from './jump.ts'
+import { playerMotion } from './playerPose.ts'
 import { tessellate } from './surface.ts'
 import { cabinLayer, liftAt, LiftRide } from './lift.ts'
 
@@ -121,9 +123,17 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   const shape = new RAPIER.Capsule(0.54, 0.27),
     cameraBall = new RAPIER.Ball(0.17)
   const rotation = { x: 0, y: 0, z: 0, w: 1 }
+  const player = playerMotion()
   const p = hero.root.position
   const keys = new Set<string>()
   let running = false
+  let jump: Jump | undefined
+  const up = new T.Vector3(0, 1, 0)
+  function headroom(x: number, y: number, z: number) {
+    // 头顶约 1.8 米。顶棚、楼板和梯段也参与扫球，不能排除传感器。
+    const hit = world.castShape({ x, y: y + 1.66, z }, rotation, up, cameraBall, 0.01, jumpPeak, true)
+    return hit ? hit.time_of_impact : jumpPeak
+  }
   let ride: LiftRide | undefined
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
@@ -140,6 +150,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   function warp(x: number, y: number, z: number, angle = start.yaw) {
     revision++
     ride = undefined
+    jump = undefined
     camera.layers.set(0)
     hero.root.visible = true
     p.set(x, y, z)
@@ -155,7 +166,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   }
   function takeLift(to: number) {
     const bank = liftAt(station, p)
-    if (ride || !bank || to === p.y || !bank.levels.includes(to)) return false
+    if (ride || jump || !bank || to === p.y || !bank.levels.includes(to)) return false
     keys.clear()
     velocity.set(0, 0, 0)
     ride = new LiftRide(bank, p, to)
@@ -167,6 +178,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       z = p.z + dz,
       y = walkY(x, p.y, z)
     if (y == null) return
+    if (jump && jump.height > 0 && headroom(x, y, z) < jump.height) return
     if (
       world.intersectionWithShape(
         { x, y: y + 0.91, z },
@@ -196,7 +208,9 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
         hero.root.visible = false
         yaw = ride.yaw
         hero.root.rotation.y = Math.PI - yaw
-        hero.animate(dt, dt ? Math.hypot(x - previousX, z - previousZ) / dt : 0, t)
+        const speed = dt ? Math.hypot(x - previousX, z - previousZ) / dt : 0
+        hero.animate(dt, speed, t)
+        player.animate(dt, speed, t)
         camera.position.set(x, y + 1.55, z)
         camera.rotation.set(ride.pitch, -yaw, 0, 'YXZ')
         return
@@ -207,10 +221,15 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
     const v = new T.Vector3(x, 0, z).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
     const speed = running ? 5.8 : 2.5
-    velocity.lerp(v.multiplyScalar(speed), 1 - Math.exp(-dt * 16))
+    // 空中保留起跳惯性，允许小幅调整方向。松开移动键后逐渐减速。
+    const air = jump?.stage === 'flight'
+    const response = air ? (x || z ? 3.2 : 0.65) : 16
+    velocity.lerp(v.multiplyScalar(speed), 1 - Math.exp(-dt * response))
+    let turn = 0
     if (velocity.length() > 0.1) {
       const a = Math.atan2(velocity.x, velocity.z) - hero.root.rotation.y
-      hero.root.rotation.y += Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 14))
+      turn = Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 14))
+      hero.root.rotation.y += turn
     }
     const r = ramps.find((a) => onRamp(a, p.x, p.z) && Math.abs(rampY(a, p.x, p.z) - p.y) < 0.2)
     let belt = 0
@@ -224,7 +243,10 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     const [carryX, carryZ] = station.walkwaySpeed(p)
     const beltX = (r?.dx ?? 0) * belt + carryX,
       beltZ = (r?.dz ?? 0) * belt + carryZ
-    const n = Math.max(1, Math.ceil(((speed + 1) * dt) / 0.12))
+    const event = jump?.advance(dt, jump.stage === 'land' ? 0 : headroom(p.x, p.y, p.z))
+    if (event === 'done') jump = undefined
+    const maxSpeed = jump ? Math.hypot(velocity.x + beltX, velocity.z + beltZ) : speed + 1
+    const n = Math.max(1, Math.ceil((maxSpeed * dt) / 0.12))
     const previous = p.clone()
     for (let i = 0; i < n; i++) {
       const dx = ((velocity.x + beltX) * dt) / n,
@@ -236,8 +258,12 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
         step(0, dz)
       }
     }
-    hero.animate(dt, dt ? Math.max(0, p.distanceTo(previous) / dt - Math.hypot(beltX, beltZ)) : 0, t)
-    aim.set(p.x, p.y + 1.38, p.z)
+    // 以相对传送带的水平位移驱动步态。扶梯带来的高度差不应触发迈步。
+    const travel = Math.hypot(p.x - previous.x - beltX * dt, p.z - previous.z - beltZ * dt)
+    const pace = dt ? Math.min(velocity.length(), travel / dt) : 0
+    hero.animate(dt, pace, t)
+    const footstep = player.animate(dt, pace, t, dt ? turn / dt : 0, jump)
+    aim.set(p.x, p.y + 1.38 + (jump?.height ?? 0) * 0.3, p.z)
     let correction = 0
     for (const a of ramps) {
       const progress = along(a, p.x, p.z)
@@ -268,6 +294,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     assisted = desired < pitch && tilt < -0.035
     camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
+    return event === 'land' ? 'land' : footstep
   }
   function constrainCamera(cast: CameraCast) {
     if (ride) return
@@ -280,13 +307,29 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   return {
     constrainCamera,
     get boom() {
-      return { assisted, revision, target }
+      return { assisted, revision, target, aimY: ride ? p.y + 1.38 : aim.y }
     },
     dispose: () => world.free(),
     p,
     keys,
     get running() {
       return running
+    },
+    jump() {
+      if (jump || ride) return false
+      const clearance = headroom(p.x, p.y, p.z)
+      if (clearance < 0.12) return false
+      jump = new Jump(clearance, velocity.length())
+      return true
+    },
+    get jumping() {
+      return !!jump
+    },
+    playerPose() {
+      return player.snapshot(jump?.height ?? 0)
+    },
+    get jumpHeight() {
+      return jump?.height ?? 0
     },
     toggleRun() {
       running = !running

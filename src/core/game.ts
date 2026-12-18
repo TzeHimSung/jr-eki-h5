@@ -117,7 +117,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   function updateLocation() {
     const lift = liftAt(world, p)
     el('hud').classList.toggle('riding', !!c.ride)
-    el('call-lift').hidden = !lift || !!c.ride
+    el('call-lift').hidden = !lift || !!c.ride || c.jumping
     el('place-action').textContent = t(lift ? 'elevator' : 'place')
     if (c.ride) {
       el('place').textContent = c.ride.lift.name[getLocale()]
@@ -210,6 +210,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     const lift = liftAt(world, p)
     if (c.ride) return
     if (!lift) return showPlaceInfo()
+    if (c.jumping) return
     const buttons = el('lift-buttons'),
       next = map.nextLift()
     el('lift-title').textContent = lift.name[getLocale()]
@@ -323,6 +324,11 @@ export async function startGame(visit: Visit, station: StationScene) {
         return
       }
       if (mode !== 'play') return
+      if (e.code === 'Space') {
+        e.preventDefault()
+        if (!e.repeat) c.jump()
+        return
+      }
       if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
         if (!e.repeat) {
           c.toggleRun()
@@ -389,9 +395,9 @@ export async function startGame(visit: Visit, station: StationScene) {
   function render(dt: number) {
     redraw = false
     time += dt
-    c.frame(dt, time)
+    const footstep = c.frame(dt, time)
     graphics.update({ c, cam, time, dt, distance, trail, speed, yaw: hero.root.rotation.y })
-    if (sound.enabled) sound.tick(dt, p, c.keys.size > 0, world.ambience(p, time, c.yaw), c.ride)
+    if (sound.enabled) sound.tick(p, footstep, world.ambience(p, time, c.yaw), c.ride)
   }
   render(0)
   await graphics.first

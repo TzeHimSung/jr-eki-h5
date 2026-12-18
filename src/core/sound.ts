@@ -1,4 +1,5 @@
 import type { Ramp, Pos, Ambience } from './world.ts'
+import type { Footstep } from './locomotion.ts'
 import type { LiftRide } from './lift.ts'
 
 // A local soundscape. No station recordings, external voices or network requests.
@@ -57,7 +58,8 @@ function build(ramps: Ramp[], announcement: string) {
     oscillator.start(at)
     oscillator.stop(at + len)
   }
-  function step(t: number, floor: Ambience['floor'], running: boolean) {
+  function step(t: number, floor: Ambience['floor'], contact: Footstep) {
+    const landing = contact === 'land'
     const source = ctx.createBufferSource(),
       gain = ctx.createGain(),
       filter = ctx.createBiquadFilter()
@@ -72,19 +74,18 @@ function build(ramps: Ramp[], announcement: string) {
     }[floor]
     filter.frequency.value = timbre[0] + Math.random() * 180
     source.connect(filter).connect(gain).connect(master)
-    gain.gain.setValueAtTime(timbre[1] * (running ? 1.21 : 1), t)
+    gain.gain.setValueAtTime(timbre[1] * (landing ? 1.38 : contact === 'run' ? 1.21 : 1), t)
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.17)
     source.start(t, Math.random() * 5, 0.2)
-    note(104 + Math.random() * 17, t, 0.085, 0.045)
+    if (landing) note(76, t, 0.15, 0.095)
+    else note(104 + Math.random() * 17, t, 0.085, 0.045)
     if (floor === 'steps') note(242 + Math.random() * 24, t + 0.022, 0.096, 0.014)
     if (floor === 'park' || floor === 'asphalt') note(79 + Math.random() * 11, t + 0.032, 0.061, 0.019)
   }
-  let distance = 0,
-    next = 1.4,
-    previous: Pos | undefined
+  let next = 1.4
   let last: Ambience | undefined
   let traveling = false
-  function tick(dt: number, p: Pos, moving: boolean, local: Ambience, ride?: LiftRide) {
+  function tick(p: Pos, footstep: Footstep | undefined, local: Ambience, ride?: LiftRide) {
     const t = ctx.currentTime
     if (ride?.moving) {
       if (!traveling) silence()
@@ -133,15 +134,7 @@ function build(ramps: Ramp[], announcement: string) {
     last = local
     belt.setTargetAtTime(nearLift ? 0.25 : 0.012, t, 0.19)
     concourse.setTargetAtTime(local.indoor ? 0.153 : 0.033, t, 0.4)
-    const travel = previous && moving ? Math.min(6 * dt, Math.hypot(previous.x - p.x, previous.z - p.z)) : 0
-    const running = travel > dt * 3.45
-    distance += travel
-    previous = { x: p.x, y: p.y, z: p.z }
-    const stride = running ? 1.22 : local.floor === 'steps' ? 0.49 : 0.768
-    if (distance > stride && travel > 0) {
-      step(t, local.floor, running)
-      distance -= stride
-    }
+    if (footstep) step(t, local.floor, footstep)
     if (t > next && (metro > 0.4 || local.platform)) {
       ;[659.26, 493.88, 554.37, 830.61, 740, 659.26].forEach((f, i) => {
         note(f, t + i * 0.245, 0.83, 0.074)
@@ -215,8 +208,8 @@ export function soundscape(ramps: Ramp[], announcement: string) {
       void power(audio, on && !paused)
       return on
     },
-    tick(dt: number, p: Pos, moving: boolean, local: Ambience, ride?: LiftRide) {
-      if (on && !paused) audio?.tick(dt, p, moving, local, ride)
+    tick(p: Pos, footstep: Footstep | undefined, local: Ambience, ride?: LiftRide) {
+      if (on && !paused) audio?.tick(p, footstep, local, ride)
     },
   }
 }

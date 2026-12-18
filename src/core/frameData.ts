@@ -7,6 +7,7 @@ import type { LiftRide } from './lift.ts'
 import type { RenderSettings } from './resolution.ts'
 
 type Walker = ReturnType<typeof pedestrians>['agents'][number]
+const strideAngle = (2 * Math.PI) / 13.2
 export function costumes(agents: Walker[], profiles: number) {
   // The simulation, render worker and GPU must agree on actor IDs even if
   // some unrelated scene textures finish in a different order.
@@ -40,7 +41,7 @@ export function costumes(agents: Walker[], profiles: number) {
       style,
       color,
       phase: rand() * Math.PI * 2,
-      rate: 5.9 + 1.4 * Math.min(1, a.targetSpeed),
+      rate: (strideAngle * a.targetSpeed) / size,
     }
   })
 }
@@ -60,10 +61,11 @@ export interface ViewSnapshot {
   p: Pos
   yaw: number
   speed: number
+  player: Float32Array<ArrayBuffer>
   eye: number[]
   rotation: number[]
   layers: number
-  boom: { assisted: boolean; revision: number; target: number }
+  boom: { assisted: boolean; revision: number; target: number; aimY: number }
   ride?: LiftRide
   liftIndex: number
   trail: Pos[]
@@ -107,6 +109,7 @@ export function packWalkers(data: Float32Array<ArrayBuffer>, actors: Walker[], p
 
 export function animator(looks: Costume[], lod = true) {
   const tiers = new Int8Array(looks.length).fill(-1)
+  const gait = looks.map(() => ({ x: 0, z: 0, cycle: 0, pace: 0 }))
   const { bones } = humanSkeleton()
   const transform = new T.Matrix4(),
     scale = new T.Vector3()
@@ -127,6 +130,7 @@ export function animator(looks: Costume[], lod = true) {
     const size = (count + 1) * stride
     if (data.length !== size) data = new Float32Array(size)
     const dt = time - previousTime
+    const settle = 1 - Math.exp(-19 * dt)
     previousTime = time
     pace = T.MathUtils.damp(pace, speed, 12, dt)
     const run = T.MathUtils.clamp((pace - 2) / 3, 0, 1)
@@ -144,10 +148,24 @@ export function animator(looks: Costume[], lod = true) {
       const medium = old === 1 ? 43 : 40
       const far = old === 2 ? 85 : 80
       const tier = !lod || d2 < near * near ? 0 : d2 < medium * medium ? 1 : d2 < far * far ? 2 : 3
-      const cycle = look.phase + time * look.rate
-      data[k + 7] = cycle
+      // 按行人编号跟踪步幅，避免排序、模型切档和渲染跳帧改变落脚时机。
+      const step = gait[id], x = data[k + 1], z = data[k + 3], speed = data[k + 5]
+      if (old < 0) {
+        step.cycle = look.phase + time * look.rate
+        step.pace = speed
+      } else {
+        // 扶梯带动的位移与候车停留不计步。
+        if (speed > 0 && dt > 0) {
+          const distance = Math.hypot(x - step.x, z - step.z)
+          step.cycle = (step.cycle + (distance * strideAngle) / look.size) % (2 * Math.PI)
+        }
+        step.pace += (speed - step.pace) * settle
+      }
+      step.x = x
+      step.z = z
+      data[k + 7] = step.cycle
       data[k + 8] = tiers[id] = tier
-      if (!tier) pose(data, k + poseOffset, cycle, data[k + 5], time + id, look.gear)
+      if (!tier) pose(data, k + poseOffset, step.cycle, step.pace, time + id, look.gear)
       else if (tier < 3) {
         const s = look.size
         transform.makeRotationY(data[k + 4]).scale(scale.set(s * look.width, s, s))

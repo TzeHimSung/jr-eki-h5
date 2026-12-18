@@ -28,7 +28,7 @@ self.onmessage = ({ data: { loader, device, looks } }: MessageEvent<RenderBoot>)
       kind: 'prepared',
       id: frame.id,
       preparedAt: performance.timeOrigin + performance.now(),
-      inputBytes: frame.motion.byteLength + frame.cars.byteLength,
+      inputBytes: frame.player.byteLength + frame.motion.byteLength + frame.cars.byteLength,
     } satisfies RenderMessage)
   }
 }

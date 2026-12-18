@@ -16,6 +16,7 @@ import {
   costumes,
   type Costume,
 } from './frameData.ts'
+import { applyPlayerPose, travellerScale } from './playerPose.ts'
 import { pedestrians } from './pedestrians.ts'
 import { shoulderVisibility } from './crowdView.ts'
 import { retainMaterial } from './lifecycle.ts'
@@ -179,9 +180,24 @@ function winterMaterial(template: T.MeshStandardMaterial, tint: number, hair: nu
   return m
 }
 
+// 旅行者的原始手型是五指张开的绑定姿势。在前臂坐标系内一次性放松指节。
+const palmFrame = new T.Quaternion().setFromEuler(new T.Euler(0.8, 0, -0.73))
+const inversePalm = palmFrame.clone().invert()
+function relaxHand(p: T.Vector3) {
+  const side = Math.sign(p.x)
+  p.set(Math.abs(p.x) - 3.13, p.y - 11.81, p.z - 0.13).applyQuaternion(palmFrame)
+  const tip = Math.max(0, -p.y - 3.02)
+  p.z *= 1 - 0.28 * T.MathUtils.smoothstep(-p.y, 2.56, 3.78)
+  p.x -= 0.24 * Math.sin(1.8 * tip) ** 2
+  p.y += 0.46 * tip * tip
+  p.applyQuaternion(inversePalm)
+  p.set(side * (3.13 + p.x), p.y + 11.81, p.z + 0.13)
+}
+
 export function peopleLoader(textures: KTX2Loader) {
   const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
   return async (file: string) => {
+    const traveller = file === 'traveller'
     const model = (await loader.loadAsync('./' + file + '.glb')).scene
     model.updateMatrixWorld()
     const parts: { geo: T.BufferGeometry; mat: T.MeshStandardMaterial }[] = []
@@ -213,6 +229,11 @@ export function peopleLoader(textures: KTX2Loader) {
             parent = joint
             joint++
             mix = clamp((-3.05 - y) / 1.23, 0, 1)
+            if (traveller && p.y < 1.85) {
+              parent = joint
+              joint = side ? 12 : 11
+              mix = 1 - T.MathUtils.smoothstep(p.y, 0.94, 1.85)
+            }
           }
         } else if (y > 5.86) {
           joint = 2
@@ -235,6 +256,7 @@ export function peopleLoader(textures: KTX2Loader) {
         ids[i * 4 + 1] = parent
         weights[i * 4] = mix
         weights[i * 4 + 1] = 1 - mix
+        if (traveller && x > 3.6) relaxHand(p)
         p.toArray(pos, i * 3)
       }
       geometry.setAttribute('position', new T.BufferAttribute(pos, 3))
@@ -247,10 +269,10 @@ export function peopleLoader(textures: KTX2Loader) {
       const root = new AnimatedGroup(),
         body = new T.Group()
       root.add(body)
-      body.position.y = -0.067
-      body.scale.setScalar(hero ? 0.106 : 0.095 + rand() * 0.015)
+      body.position.y = hero && traveller ? 0 : -0.067
+      body.scale.setScalar(hero ? travellerScale : 0.095 + rand() * 0.015)
       if (!hero) body.scale.x *= 0.9 + rand() * 0.21
-      const skeleton = humanSkeleton()
+      const skeleton = humanSkeleton(traveller)
       const { bones } = skeleton
       const meshes = parts.map(({ geo, mat }) => {
         const mesh = new T.SkinnedMesh(geo, mat)
@@ -283,6 +305,7 @@ export function peopleLoader(textures: KTX2Loader) {
       shade.rotation.x = -Math.PI / 2
       shade.position.set(0.05, 0.026, -0.09)
       root.add(shade)
+      if (hero && traveller) shade.material = shadow.clone()
       let phase = hero ? 0 : rand() * 6.28,
         pace = 0
       function animate(dt: number, speed: number, time: number, cycle?: number) {
@@ -293,6 +316,14 @@ export function peopleLoader(textures: KTX2Loader) {
         hold?.()
       }
       function applyPose(data: Float32Array, offset: number) {
+        if (hero && traveller) {
+          // 车站以 root 识别楼层和接触阴影，跳跃只抬高带有背包的身体。
+          const height = applyPlayerPose(bones, data)
+          body.position.y = height
+          shade.material.opacity = 1 / (1 + 2.4 * height)
+          shade.scale.setScalar(1 + 0.37 * height)
+          return
+        }
         bones[0].position.y = data[offset++]
         for (const bone of bones) {
           bone.quaternion.fromArray(data, offset)
