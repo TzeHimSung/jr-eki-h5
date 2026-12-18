@@ -4,7 +4,7 @@ import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import type { Pos } from '../../core/world.ts'
 
 type Cluster = { pending: number; children: T.Group[]; proxy?: T.Group }
-const parentKey = (key: string) =>
+export const parentKey = (key: string) =>
   key
     .split(':')
     .map((i) => Math.floor(Number(i) / 2))
@@ -12,6 +12,29 @@ const parentKey = (key: string) =>
 
 // The survey meshes already use world coordinates. Keep their atlas, façade
 // attributes and clipped podium edges intact when combining four adjacent cells.
+export function mergeSkyline(geometries: T.BufferGeometry[]) {
+  let geo = geometries[0]
+  if (geometries.length > 1) {
+    geo = mergeGeometries(geometries)
+    const original = geo.index!
+    const [indices] = MeshoptSimplifier.simplify(
+      new Uint32Array(original.array),
+      geo.getAttribute('position').array as Float32Array,
+      3,
+      Math.floor((original.count * 0.65) / 3) * 3,
+      0.15,
+      ['LockBorder', 'ErrorAbsolute'],
+    )
+    geo.setIndex(
+      new T.BufferAttribute(
+        geo.getAttribute('position').count > 65535 ? indices : new Uint16Array(indices),
+        1,
+      ),
+    )
+  }
+  return geo
+}
+
 function farModel(cells: T.Group[]) {
   const parts = new Map<T.Material, T.BufferGeometry[]>()
   for (const cell of cells) {
@@ -25,25 +48,7 @@ function farModel(cells: T.Group[]) {
   group.name = 'skyline-proxy'
   group.userData.cameraIgnore = true
   for (const [mat, geometries] of parts) {
-    let geo = geometries[0]
-    if (geometries.length > 1) {
-      geo = mergeGeometries(geometries)
-      const original = geo.index!
-      const [indices] = MeshoptSimplifier.simplify(
-        new Uint32Array(original.array),
-        geo.getAttribute('position').array as Float32Array,
-        3,
-        Math.floor((original.count * 0.65) / 3) * 3,
-        0.15,
-        ['LockBorder', 'ErrorAbsolute'],
-      )
-      geo.setIndex(
-        new T.BufferAttribute(
-          geo.getAttribute('position').count > 65535 ? indices : new Uint16Array(indices),
-          1,
-        ),
-      )
-    }
+    const geo = mergeSkyline(geometries)
     const mesh = new T.Mesh(geo, mat)
     mesh.receiveShadow = true
     group.add(mesh)
@@ -51,7 +56,7 @@ function farModel(cells: T.Group[]) {
   return group
 }
 
-export function skylineLod(scene: T.Scene, keys: Iterable<string>) {
+export function skylineLod(scene: T.Scene, keys: Iterable<string>, prepared?: (key: string) => T.Group) {
   const clusters = new Map<string, Cluster>()
   for (const key of keys) {
     const parent = parentKey(key)
@@ -66,7 +71,7 @@ export function skylineLod(scene: T.Scene, keys: Iterable<string>) {
   }
   function update(p: Pos, above: boolean) {
     let built = false
-    for (const cluster of clusters.values()) {
+    for (const [key, cluster] of clusters) {
       const cells = cluster.children
       const near = cluster.proxy?.visible ? 420 : 460
       let distant = above && cluster.pending === 0 && cells.length > 1
@@ -78,7 +83,7 @@ export function skylineLod(scene: T.Scene, keys: Iterable<string>) {
       // Limit streaming spikes and keep individual tiles until the entire
       // group is ready. A partial group never shows a missing or duplicate tower.
       if (distant && !cluster.proxy && !built) {
-        cluster.proxy = farModel(cells)
+        cluster.proxy = prepared ? prepared(key) : farModel(cells)
         scene.add(cluster.proxy)
         built = true
       }

@@ -263,15 +263,16 @@ try {
       await page.waitForTimeout(i ? 550 : 2000)
       const photo = await page.screenshot({ type: 'jpeg', quality: 91, path: folder + '/' + name + '.jpg' })
       const stats = await sharp(photo).stats()
-      const frame = await page.evaluate(() => {
-        const r = walk.renderer
+      const frame = await page.evaluate(async () => {
+        const r = walk.threads.stats
+        const { position } = await walk.inspect()
         return {
           place: document.querySelector('#place').textContent,
-          cam: walk.cam.position.toArray(),
-          calls: r.info.render.calls,
-          triangles: r.info.render.triangles,
-          w: r.domElement.width,
-          h: r.domElement.height,
+          cam: position,
+          calls: r.calls,
+          triangles: r.triangles,
+          w: r.width,
+          h: r.height,
         }
       })
       const deviation = +stats.channels[1].stdev.toFixed(2)

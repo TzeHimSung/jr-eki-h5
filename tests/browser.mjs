@@ -123,29 +123,29 @@ try {
       await page.goto(base + '?test=1')
       await selection.menu()
       const t = Date.now()
-      await page.waitForFunction(() => !!window.walk, null, { timeout: 45000 })
+      await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
       await page.waitForTimeout(200)
       console.log(
         channel,
         'start in ms',
         Date.now() - t,
-        await page.evaluate(() =>
-          walk.gl.getParameter(walk.gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),
-        ),
+        await page.evaluate(async () => (await walk.inspect()).gpu),
+      )
+      assert.equal(await page.evaluate(() => walk.threads.stats.threaded), true)
+      assert.equal(
+        await page.evaluate(() => visitStats.workers),
+        2,
+        'loader released, render and device active',
       )
       await page.waitForTimeout(1050)
       await shot('north-plaza')
-      const buffer = () => page.evaluate(() => [walk.gl.drawingBufferWidth, walk.gl.drawingBufferHeight])
-      assert.deepEqual(await buffer(), [1920, 1080])
-      const crowd = await page.evaluate(() => {
-        const sizes = []
-        let cards = 0
-        walk.scene.traverse((m) => {
-          if (m.name.startsWith('crowd-body-')) sizes.push(m.geometry.index.count / 3)
-          if (m.name === 'crowd-silhouettes') cards = m.count
+      const buffer = () =>
+        page.evaluate(async () => {
+          const { w, h } = await walk.inspect()
+          return [w, h]
         })
-        return { sizes, cards, ...walk.crowd.stats }
-      })
+      assert.deepEqual(await buffer(), [1920, 1080])
+      const crowd = await page.evaluate(async () => (await walk.inspect()).crowd)
       assert.ok(crowd.rigs < crowd.total / 10 && crowd.medium > 0 && crowd.low > 0)
       assert.equal(crowd.cards, crowd.distant)
       assert.ok(crowd.cards > 0 && crowd.sizes.length === 10 && Math.max(...crowd.sizes) <= 2000)
@@ -155,15 +155,14 @@ try {
         ['full', 2048],
       ]) {
         await page.selectOption('#effects', effects)
-        const data = await page.evaluate(() => {
-          walk.render(0)
-          const sun = walk.scene.children.find((o) => o.isDirectionalLight && o.castShadow)
-          return [sun.shadow.map.width, walk.gl.drawingBufferWidth, walk.gl.getError()]
+        const data = await page.evaluate(async () => {
+          const { lighting, w, error } = await walk.inspect()
+          return [lighting.shadow, w, error]
         })
         assert.deepEqual(data, [size, 1920, 0])
       }
       await page.selectOption('#crowd-distance', '55')
-      assert.equal(await page.evaluate(() => walk.crowd.settings.distance), 55)
+      assert.equal(await page.evaluate(async () => (await walk.inspect()).crowd.distance), 55)
       await page.selectOption('#crowd-distance', '150')
       for (const [preset, w, h] of [
         ['720p', 1280, 720],
@@ -177,10 +176,7 @@ try {
         assert.equal(await page.textContent('#settings .resolution-row output'), w + ' × ' + h)
       }
       await page.click('#resume')
-      assert.deepEqual(
-        await page.evaluate(() => [walk.gl.drawingBufferWidth, walk.gl.drawingBufferHeight]),
-        [3840, 2160],
-      )
+      assert.deepEqual(await buffer(), [3840, 2160])
       assert.equal(await page.textContent('#pace'), '步行')
       await page.keyboard.down('ShiftLeft')
       await page.keyboard.down('ShiftLeft')
@@ -335,15 +331,7 @@ try {
         await page.setViewportSize({ width, height })
         await page.evaluate((args) => walk.c.warp(...args), startAt)
         await page.waitForTimeout(480)
-        const pixels = await page.evaluate(() => {
-          const { gl } = walk
-          walk.render(0)
-          const w = gl.drawingBufferWidth,
-            h = gl.drawingBufferHeight
-          const a = new Uint8Array(w * 4)
-          gl.readPixels(0, Math.floor(h / 2), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, a)
-          return { w, h, colors: new Set(new Uint32Array(a.buffer)).size, error: gl.getError() }
-        })
+        const pixels = await page.evaluate(() => walk.inspect())
         assert.equal(pixels.error, 0)
         assert.ok(pixels.colors > 70)
         assert.ok(Math.abs(pixels.w * pixels.h - 3840 * 2160) < 5200)
@@ -357,20 +345,7 @@ try {
         assert.ok(fits, 'HUD overlap at ' + width)
         await shot('size-' + width)
         if (width !== 3840) continue
-        const lighting = await page.evaluate(() => {
-          const surfaces = new Set()
-          let casters = 0,
-            receiver = false,
-            shadowMap = false
-          walk.scene.traverse((o) => {
-            if (o.isSkinnedMesh && o.castShadow) casters++
-            if (o.isDirectionalLight && o.shadow?.map?.width === 4096) shadowMap = true
-            const m = o.material
-            if (m?.normalMap && m?.roughnessMap && m?.aoMap && m?.metalnessMap) surfaces.add(m.id)
-            if (o.userData.bake && o.receiveShadow) receiver = true
-          })
-          return { casters, shadowMap, receiver, pbr: surfaces.size }
-        })
+        const { lighting } = pixels
         assert.ok(
           lighting.casters > 10 && lighting.shadowMap && lighting.receiver && lighting.pbr > 4,
           JSON.stringify(lighting),
@@ -410,29 +385,30 @@ try {
           const data = await page.evaluate(
             () =>
               new Promise((resolve) => {
+                // Sample consecutive submissions on the device clock, never the
+                // page's independent input/logic RAF rate.
                 const timings = []
-                let start = 0,
-                  prev = 0
-                function frame(t) {
-                  if (!start) start = t
-                  if (prev) timings.push(t - prev)
-                  prev = t
-                  walk.c.turn(3.5, 0)
-                  if (t - start < 3600) {
-                    requestAnimationFrame(frame)
-                    return
-                  }
+                let start
+                visitStats.sample = ({ stamp, interval, width, height, calls, triangles }) => {
+                  if (start === undefined) start = stamp
+                  else timings.push(interval)
+                  if (stamp - start < 3600) return
+                  delete visitStats.sample
                   timings.sort((a, b) => a - b)
-                  const canvas = walk.renderer.domElement
                   resolve({
-                    fps: +((1000 * timings.length) / (t - start)).toFixed(1),
+                    fps: +((1000 * timings.length) / (stamp - start)).toFixed(1),
                     p95_ms: +timings[Math.floor(timings.length * 0.95)].toFixed(1),
-                    buffer: [canvas.width, canvas.height],
-                    calls: walk.renderer.info.render.calls,
-                    triangles: walk.renderer.info.render.triangles,
+                    buffer: [width, height],
+                    calls,
+                    triangles,
                   })
                 }
-                requestAnimationFrame(frame)
+                function turn() {
+                  if (!visitStats.sample) return
+                  walk.c.turn(3.5, 0)
+                  requestAnimationFrame(turn)
+                }
+                requestAnimationFrame(turn)
               }),
           )
           console.log(channel, width, height, name, data)

@@ -1,4 +1,4 @@
-import type { Point, Pos } from '../../core/world.ts'
+import type { Point, Pos, StreetMap } from '../../core/world.ts'
 import type { Street, UrbanData } from './urbanData.ts'
 
 // Signed OSM way IDs, in driving order. Negative means the returning
@@ -399,4 +399,31 @@ export function masts(data: UrbanData, lanes: Drive[]) {
       }
     }
   return result
+}
+
+// Keep the cars, crossing decisions and the nearest audio source on the
+// simulation clock. Frames sent to the GPU may be skipped without skipping AI.
+export function advanceTraffic(
+  model: ReturnType<typeof trafficModel>,
+  map: StreetMap,
+  cars: Float32Array,
+  time: number,
+  p: Pos,
+) {
+  model.advance(time, p)
+  map.vehicle = undefined
+  if (p.y < -1) return
+  let nearest = 55 ** 2
+  for (let i = 0; i < model.cars.length; i++) {
+    const { lane, s, speed } = model.cars[i]
+    const { x, z, yaw } = laneAt(lane, s)
+    const distance = (x - p.x) ** 2 + (z - p.z) ** 2
+    if (distance < nearest) {
+      nearest = distance
+      map.vehicle = { x, z, speed }
+    }
+    cars[3 * i] = x
+    cars[3 * i + 1] = z
+    cars[3 * i + 2] = yaw
+  }
 }

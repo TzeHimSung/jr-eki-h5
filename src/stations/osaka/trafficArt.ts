@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { board, canvas, cube, glow, shadow } from '../../core/art.ts'
 import type { Pos, StreetMap } from '../../core/world.ts'
-import { fleet, laneAt, trafficModel, type Vehicle } from './traffic.ts'
+import { advanceTraffic, fleet, trafficModel, type Vehicle } from './traffic.ts'
 import { roadside } from './roadside.ts'
 import type { UrbanData } from './urbanData.ts'
 
@@ -89,21 +89,22 @@ export function trafficArt(
     else if (kind === 'Taxi') part(plane, taxi, 0, 1.69, 0.122, 0.39, 0.128)
     byKind.set(kind, parts)
   }
-  return (time: number, p: Pos) => {
-    model.advance(time, p)
+  const local = new Float32Array(model.cars.length * 3)
+  return (time: number, p: Pos, cars?: Float32Array) => {
+    // Offline scene audits do not have the game's simulation thread.
+    if (!cars) {
+      advanceTraffic(model, map, local, time, p)
+      cars = local
+    }
     signals(time, p)
-    let nearest = 55 ** 2
-    map.vehicle = undefined
     for (const parts of byKind.values()) for (const part of parts) part.count = 0
     if (p.y >= -1)
-      for (const { kind, lane, s, speed } of model.cars) {
-        const { x, z, yaw } = laneAt(lane, s)
-        const distance = (x - p.x) ** 2 + (z - p.z) ** 2
-        if (distance > 196 ** 2) continue
-        if (distance < nearest) {
-          nearest = distance
-          map.vehicle = { x, z, speed }
-        }
+      for (let i = 0; i < model.cars.length; i++) {
+        const { kind } = model.cars[i]
+        const x = cars[3 * i],
+          z = cars[3 * i + 1],
+          yaw = cars[3 * i + 2]
+        if ((x - p.x) ** 2 + (z - p.z) ** 2 > 196 ** 2) continue
         obj.position.set(x, -0.055, z)
         obj.rotation.set(0, yaw, 0)
         obj.scale.setScalar(1)

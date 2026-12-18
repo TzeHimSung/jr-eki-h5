@@ -45,6 +45,25 @@ export function humanPose(bones: T.Bone[], phase: number, walk: number, run: num
   }
 }
 
+export function actorPose(bones: T.Bone[], phase: number, speed: number, time: number, gear: number) {
+  const run = T.MathUtils.clamp((speed - 2) / 3, 0, 1)
+  humanPose(bones, phase, Math.min(1, speed / 1.2), run, time)
+  if (gear === 3) {
+    bones[2].rotation.x = 0.35
+    bones[5].rotation.set(0.04, 0, -0.35, 'XZY')
+    bones[6].rotation.set(-0.79, 0.18, 0.34)
+  }
+  if (gear === 1 || gear === 2) {
+    bones[5].rotation.x = gear === 1 ? 0.38 : 0.16
+    bones[5].rotation.z = -0.34
+  }
+  if (gear >= 5) {
+    bones[2].rotation.x = 0.09 + 0.12 * Math.sin(time * 0.71)
+    bones[1].rotation.y = 0.17 * Math.sin(time * 0.44)
+    bones[6].rotation.x = -0.74 + 0.11 * Math.cos(time * 1.36)
+  }
+}
+
 export const winterShader = `#include <map_fragment>
       if(tailoring.x<.33333 && tailoring.y<.5){
         float f=dot(diffuseColor.rgb,vec3(.28,.58,.14));

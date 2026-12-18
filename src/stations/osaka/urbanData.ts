@@ -27,8 +27,8 @@ export type UrbanData = {
   sites: (Feature & { points: Point[]; height: number; stories: number })[]
   landscape: (Feature & { points: Point[] })[]
 }
-export async function urbanData(): Promise<UrbanData> {
-  const res = await fetch('./street.json')
+export async function urbanData(base = './'): Promise<UrbanData> {
+  const res = await fetch(base + 'street.json')
   if (!res.ok) throw Error('Street geometry: ' + res.status)
   return res.json()
 }

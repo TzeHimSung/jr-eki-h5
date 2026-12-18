@@ -129,10 +129,13 @@ function bodyBatch(part: Part, limit: number, capacity: number, poses: T.DataTex
   geometry.setAttribute('outfit', outfit)
   const mesh = instances(geometry, animatedMaterial(part.mat, poses), capacity, 'crowd-body-' + limit)
   mesh.receiveShadow = limit > 1000
-  function put(a: Agent, look: Outfit, frame: number) {
+  function put(a: Agent, look: Outfit, frame: number, data?: Float32Array, offset = 0) {
     const { size, tint, width } = look
-    matrix.makeRotationY(a.yaw).scale(scale.set(size * width, size, size))
-    matrix.setPosition(a.x, a.y - 0.067, a.z)
+    if (data) matrix.fromArray(data, offset)
+    else {
+      matrix.makeRotationY(a.yaw).scale(scale.set(size * width, size, size))
+      matrix.setPosition(a.x, a.y - 0.067, a.z)
+    }
     outfit.setXYZW(mesh.count, tint.r, tint.g, tint.b, frame)
     mesh.setMatrixAt(mesh.count++, matrix)
   }
@@ -263,12 +266,21 @@ export function crowdBatches(
     begin() {
       for (const mesh of meshes) mesh.count = 0
     },
-    put(a: Agent, look: Outfit, cycle: number, walking: boolean, tier: number, eye: Pos) {
+    put(
+      a: Agent,
+      look: Outfit,
+      cycle: number,
+      walking: boolean,
+      tier: number,
+      eye: Pos,
+      data: Float32Array,
+      offset: number,
+    ) {
       const frame = walking ? Math.floor(((cycle / tau) % 1) * frames) : frames
       if (tier === 3) cards.put(a, look, frame, eye)
       else {
         const batch = tier === 1 ? medium : low
-        batch[look.profile].put(a, look, frame)
+        batch[look.profile].put(a, look, frame, data, offset)
         matrix.makeRotationY(a.yaw).setPosition(a.x, a.y + 0.026, a.z)
         contact.setMatrixAt(contact.count++, matrix)
       }

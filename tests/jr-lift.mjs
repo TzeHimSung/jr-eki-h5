@@ -86,21 +86,17 @@ async function transfer(page, shot, search, id, legs) {
     await shot('jr-' + tag + '-panel')
     await page.keyboard.press('Enter')
     await page.waitForFunction(() => walk.c.ride?.moving, null, { timeout: 16500 })
-    const result = await page.evaluate(() => {
-      const { c, cam, scene, render, gl } = walk
-      render(0)
-      const w = gl.drawingBufferWidth,
-        h = gl.drawingBufferHeight
-      const row = new Uint8Array(w * 4)
-      gl.readPixels(0, Math.floor(h * 0.5), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    const result = await page.evaluate(async () => {
+      const closed = walk.c.ride.open === 0
+      const frame = await walk.inspect()
       return {
-        closed: c.ride.open === 0,
-        mask: cam.layers.mask,
-        shown: scene.getObjectByName('JR platform cabin').visible,
-        other: scene.getObjectByName('South express cabin').visible,
-        err: gl.getError(),
-        count: new Set(new Uint32Array(row.buffer)).size,
-        px: w * h,
+        closed,
+        mask: frame.layers,
+        shown: frame.jr,
+        other: frame.express,
+        err: frame.error,
+        count: frame.colors,
+        px: frame.w * frame.h,
       }
     })
     assert.ok(
@@ -120,12 +116,10 @@ async function transfer(page, shot, search, id, legs) {
       { timeout: 15900 },
     )
     const p = landing(lift, y)
-    const end = await page.evaluate(() => ({
-      p: walk.c.p.toArray(),
-      mask: walk.cam.layers.mask,
-      visible: walk.scene.getObjectByName('JR platform cabin').visible,
-      pace: walk.c.running,
-    }))
+    const end = await page.evaluate(async () => {
+      const frame = await walk.inspect()
+      return { p: walk.c.p.toArray(), mask: frame.layers, visible: frame.jr, pace: walk.c.running }
+    })
     assert.ok(Math.hypot(end.p[0] - p.x, end.p[2] - p.z, end.p[1] - p.y) < 0.02, JSON.stringify(end))
     assert.ok(!end.visible && end.mask === 1 && end.pace === pace)
     await shot('jr-' + tag + '-arrival')

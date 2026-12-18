@@ -14,36 +14,11 @@ export async function verifyShoulder(page, shot) {
       c.turn(0, (pitch - c.pitch) / 0.0025)
     }, pose)
   const stats = () =>
-    page.evaluate(() => {
-      const { gl, c, cam, scene } = walk
-      const poses = []
-      const update = cam.updateMatrixWorld
-      // Crowds read the camera transform before the renderer starts.
-      // Both must observe the same, already retracted, shoulder view.
-      cam.updateMatrixWorld = function (...args) {
-        poses.push(this.position.clone())
-        return update.apply(this, args)
-      }
-      try {
-        walk.render(1 / 60)
-      } finally {
-        cam.updateMatrixWorld = update
-      }
-      const rider = scene.children.find((o) => o.position === c.p)
-      const width = gl.drawingBufferWidth,
-        height = gl.drawingBufferHeight
-      const row = new Uint8Array(width * 4)
-      gl.readPixels(0, Math.floor(height / 2), width, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
-      const d = Math.hypot(cam.position.x - c.p.x, cam.position.y - c.p.y - 1.38, cam.position.z - c.p.z)
-      return {
-        width,
-        height,
-        colors: new Set(new Uint32Array(row.buffer)).size,
-        d,
-        visible: rider?.visible,
-        stale: poses.some((p) => p.distanceTo(cam.position) > 0.001),
-        error: gl.getError(),
-      }
+    page.evaluate(async () => {
+      // The probe runs inside the device, on the same frame as the pixel
+      // readback, and checks every camera matrix update during the draw.
+      const { w, h, colors, d, visible, stale, error } = await walk.inspect()
+      return { width: w, height: h, colors, d, visible, stale, error }
     })
   const gate = places.find((p) => p.id === 'taxiStand')
   const stairs = ramps.find((r) => r.from.x === -107 && r.to.y === 3)

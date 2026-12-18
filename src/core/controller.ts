@@ -2,12 +2,13 @@ import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { along, across, beltAt, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { CameraCast } from './cameraClip.ts'
-import type { Person } from './people.ts'
+import { cameraBoom } from './boom.ts'
 import { tessellate } from './surface.ts'
 import { cabinLayer, liftAt, LiftRide } from './lift.ts'
 
 const ready = RAPIER.init()
-export async function controller(hero: Person, camera: T.PerspectiveCamera, station: WalkMap) {
+type Player = { root: T.Group; animate(dt: number, speed: number, time: number): void }
+export async function controller(hero: Player, camera: T.PerspectiveCamera, station: WalkMap) {
   const { areas, fixtures, obstacles, boundary, ramps, walkY, start } = station
   await ready
   const world = new RAPIER.World({ x: 0, y: 0, z: 0 })
@@ -126,16 +127,18 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   let ride: LiftRide | undefined
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
-    highAim = new T.Vector3(),
-    highRay = new T.Vector3(),
+    retract = cameraBoom(camera),
     velocity = new T.Vector3()
   let yaw = start.yaw,
     pitch = 0.068,
     distance = 4.85,
     actual = distance,
     tilt = pitch,
-    assisted = false
+    assisted = false,
+    target = distance,
+    revision = 0
   function warp(x: number, y: number, z: number, angle = start.yaw) {
+    revision++
     ride = undefined
     camera.layers.set(0)
     hero.root.visible = true
@@ -250,14 +253,15 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
     // Face up the flight on ascent and look over the lip on descent.
     // A view already tilted toward an upper gallery needs less automatic
     // lift on an incline. Don't add the full grade to that upward angle.
-    const desired = correction < 0 ? Math.min(pitch, Math.max(pitch, -0.048) + correction) : pitch + correction
+    const desired =
+      correction < 0 ? Math.min(pitch, Math.max(pitch, -0.048) + correction) : pitch + correction
     tilt = T.MathUtils.damp(tilt, T.MathUtils.clamp(desired, -1.45, 1.17), 10, dt)
     // Above the horizon pivot the lens, not the entire camera boom. Otherwise
     // looking at the sky garden drives the camera into the paving.
     const boom = Math.max(-0.035, tilt)
     offset.set(-Math.sin(yaw) * Math.cos(boom), Math.sin(boom), Math.cos(yaw) * Math.cos(boom))
     const hit = world.castShape(aim, rotation, offset, cameraBall, 0.01, distance, true)
-    const target = hit ? Math.max(0.28, hit.time_of_impact - 0.06) : distance
+    target = hit ? Math.max(0.28, hit.time_of_impact - 0.06) : distance
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
@@ -267,30 +271,7 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   }
   function constrainCamera(cast: CameraCast) {
     if (ride) return
-    const near = camera.near
-    const height = Math.tan(T.MathUtils.degToRad(camera.fov / 2)) * near
-    const radius = Math.max(0.122, Math.hypot(near, height * camera.aspect, height) + 0.01)
-    let limit = Math.max(0.19, cast(aim, offset, actual, radius))
-    // An upward grade lifts the centre of the screen above the shoulder.
-    // As the camera contracts, this line moves with it, so the first hit
-    // on the original ray isn't the correct boom length.
-    if (assisted && limit > 1.04) {
-      camera.getWorldDirection(highRay).negate()
-      const blocked = (d: number) => {
-        highAim.copy(aim).addScaledVector(offset, d).addScaledVector(highRay, -d)
-        return cast(highAim, highRay, d, radius) < d
-      }
-      if (blocked(limit)) {
-        let near = 0.19,
-          far = limit
-        for (let i = 0; i < 6; i++) {
-          const d = (near + far) * 0.5
-          if (blocked(d)) far = d
-          else near = d
-        }
-        limit = near
-      }
-    }
+    const limit = retract(cast, aim, offset, actual, assisted)
     if (limit >= actual) return
     actual = limit
     camera.position.copy(aim).addScaledVector(offset, actual)
@@ -298,6 +279,9 @@ export async function controller(hero: Person, camera: T.PerspectiveCamera, stat
   }
   return {
     constrainCamera,
+    get boom() {
+      return { assisted, revision, target }
+    },
     dispose: () => world.free(),
     p,
     keys,

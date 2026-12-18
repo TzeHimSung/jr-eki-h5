@@ -1,3 +1,4 @@
+import { drawingSurface, context2D } from '../../core/canvas.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import type { Batch } from '../../core/art.ts'
@@ -19,10 +20,8 @@ const scale = 170,
   height = 704
 
 function print(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
-  const el = document.createElement('canvas')
-  el.width = w
-  el.height = h
-  draw(el.getContext('2d')!)
+  const el = drawingSurface(w, h)
+  draw(context2D(el))
   const t = new T.CanvasTexture(el)
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4

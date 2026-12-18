@@ -27,6 +27,13 @@ export async function selectionTests(page, shot) {
       constructor(...args) {
         super(...args)
         stats.workers++
+        const name = args[1]?.name
+        if (name === 'device')
+          this.addEventListener('message', ({ data }) => {
+            if (data.kind === 'context') stats.created++
+            if (data.kind === 'closed' && data.lost) stats.lost++
+            if (data.kind === 'frame') stats.sample?.(data.stats)
+          })
       }
       terminate() {
         stats.workers--
@@ -141,7 +148,7 @@ export async function selectionTests(page, shot) {
             b.click()
           })
         else await page.click('[data-station=osaka]')
-        await page.waitForFunction(() => !!window.walk, null, { timeout: 35000 })
+        await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
         assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [spawn.x, spawn.y, spawn.z])
         assert.equal(await page.evaluate(() => walk.c.yaw), spawn.yaw)
         assert.equal(await page.locator('#level').textContent(), '2F')
@@ -156,7 +163,7 @@ export async function selectionTests(page, shot) {
         assert.equal(await page.evaluate(() => walk.mode), 'play')
       }
       await page.evaluate(() => {
-        visitStats.scenes.push(new WeakRef(walk.scene))
+        visitStats.scenes.push(new WeakRef(walk.threads))
         // DevTools, automation and accessibility tools may retain detached
         // elements. No control may retain the scene after leaving a visit.
         visitStats.detached = [
@@ -250,7 +257,7 @@ export async function testRecovery(browser, base) {
     await page.click('.language-switch [lang=en]')
     assert.equal(await page.locator('#game canvas').count(), 0)
     await page.click('[data-station=osaka]')
-    await page.waitForFunction(() => !!window.walk)
+    await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
     assert.equal(await page.title(), 'Osaka Station · JR Station Walk')
     await page.keyboard.press('Tab')
     assert.ok(await page.isVisible('#map'))

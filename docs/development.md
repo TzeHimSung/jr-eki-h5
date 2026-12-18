@@ -29,6 +29,23 @@
 | 铁路 | [轨道几何](../src/stations/osaka/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail.ts)、[列车](../src/stations/osaka/trains.ts)、[发车板](../src/stations/osaka/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
 | 地名与界面 | [地点词条](../src/stations/osaka/places.ts)、区域 `pin`、[词典入口](../src/i18n/index.ts)、[简中](../src/i18n/zh-CN.ts)、[英文](../src/i18n/en.ts) | UI 用 `t()` 或 `data-i18n`，两份词典键和参数一致。场景内用 `onLocaleChange` 订阅并传入 `visit.signal`。语言偏好键为 `jr-eki.locale`；切换不重置行程 |
 
+## 逻辑、渲染和加载
+
+选站后，[大阪站运行时](../src/stations/osaka/runtime.ts) 为本次进站创建 Worker 和消息通道。各线程的分工如下。
+
+| 线程 | 工作 | 交接数据 |
+| --- | --- | --- |
+| [主线程](../src/core/game.ts) | 输入、模拟时钟、碰撞、角色与车辆逻辑、寻路、地图和声音 | 提交玩家、镜头、乘梯状态、指路箭头和附近行人的同一时刻快照 |
+| [加载 Worker](../src/stations/osaka/loading.worker.ts) | 并行读取本地资源，解压导航网格，解析城市数据并解码立面图集 | 导航和路网交给主线程，建筑轮廓交给渲染线程，模型、材质与位图交给设备线程。交付后退出 |
+| [渲染 Worker](../src/stations/osaka/render.worker.ts) | [城市几何](../src/stations/osaka/cityBake.ts)三角化、法线和合并远景，逐帧计算[角色骨骼姿态和实例矩阵](../src/core/frameData.ts) | 静态顶点缓冲区一次转移。逐帧复用姿态与车辆缓冲区 |
+| [设备 Worker](../src/stations/osaka/device.ts) | 持有 OffscreenCanvas、Three.js 场景与 WebGL 上下文，更新设备侧场景动画，按实际可见几何收回镜头，裁剪并提交绘制 | 返回已提交的帧号、时间和可复用缓冲区。缺少画布转移能力时在页面执行同一设备代码 |
+
+[帧队列](../src/core/frameQueue.ts) 同时只允许一帧在处理。设备忙时主线程继续模拟，待提交状态只保留最新一份。暂停期间停止模拟，设置变化可以触发重绘。退站或加载失败会清理本次访问的线程、音频、图形资源和事件监听。
+
+运行 `npm run build` 后执行 `node tools/turn.mjs`，用 Chrome 无头模式在 2560 × 1440 精细档下从进站点连续转两圈。每圈 180 次逻辑更新，每次转 2°。脚本分别输出主线程耗时、渲染准备耗时、设备处理耗时、相邻绘制提交间隔与超过 50 毫秒的次数。比较时同时看提交帧数和间隔，避免遗漏被合并的更新。提交间隔包含设备等待，不等于显示器实际呈现间隔或 GPU 纯执行时间。
+
+用 `?test=1` 进入后，可从 `walk.threads.stats` 查看最近一帧的统计。需要检查真实绘图尺寸、镜头和像素时用 `await walk.inspect()`。它会触发测试帧和同步读回，计时期间请勿调用。
+
 ## 导航烘焙
 
 改动楼板、步道、开口、实体边界、检票线、换层连接或城市几何输入后，先执行 `npm run bake`。仅改颜色、说明或视角通常不需要。以 [bake.mjs](../tools/bake.mjs) 的读写为准：

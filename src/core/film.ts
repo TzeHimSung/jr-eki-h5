@@ -135,6 +135,20 @@ export function film(renderer: T.WebGLRenderer, scene: T.Scene, camera: T.Perspe
   })
   const quad = new FullScreenQuad(highlight)
   return {
+    // Compile against the same linear target as the scene. Compiling against
+    // the sRGB canvas would leave the actual HDR program cold.
+    prepare(meshes: Iterable<T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>) {
+      const previous = renderer.getRenderTarget()
+      renderer.setRenderTarget(hdr)
+      try {
+        for (const mesh of meshes) {
+          renderer.compile(mesh, camera, scene)
+          renderer.initTexture(mesh.material.map!)
+        }
+      } finally {
+        renderer.setRenderTarget(previous)
+      }
+    },
     render(fast: boolean) {
       const { width: w, height: h } = renderer.domElement
       const samples = fast ? 0 : 4

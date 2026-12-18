@@ -41,6 +41,7 @@ async function enter(station: StationEntry) {
     updateDocument()
     menu.hide()
   } catch (error) {
+    if (visit.signal.aborted) return
     console.error('Unable to start station', station.id, error)
     leave(true)
   }

@@ -1,3 +1,5 @@
+import { random } from './random.ts'
+import { drawingSurface, context2D } from './canvas.ts'
 import * as T from 'three'
 import { finishBoxFaces } from './faces.ts'
 
@@ -10,12 +12,7 @@ export class AnimatedGroup extends T.Group {
   }
 }
 export type Color = string | number
-export function random(seed: number) {
-  return () => {
-    seed = (1664525 * seed + 1013904223) >>> 0
-    return seed / 4294967296
-  }
-}
+export { random }
 export let rand = random(7462)
 export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.13 })
 export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
@@ -142,11 +139,9 @@ export class Batch {
   }
 }
 export function canvas(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
-  const el = document.createElement('canvas')
-  el.width = w
-  el.height = h
-  draw(el.getContext('2d')!)
-  const t = new T.CanvasTexture(el)
+  const el = drawingSurface(w, h)
+  draw(context2D(el))
+  const t = new T.CanvasTexture(el) as T.CanvasTexture
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
   return t

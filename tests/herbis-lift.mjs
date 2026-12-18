@@ -35,28 +35,18 @@ export async function verifyHerbisTransfer(page, shot) {
   await shot('herbis-lift-panel')
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => walk.c.ride?.moving, null, { timeout: 14000 })
-  const sample = await page.evaluate(() => {
-    const { gl, c, cam, scene, render } = walk
-    render(0)
-    const row = new Uint8Array(gl.drawingBufferWidth * 4)
-    gl.readPixels(
-      0,
-      Math.floor(gl.drawingBufferHeight * 0.61),
-      gl.drawingBufferWidth,
-      1,
-      gl.RGBA,
-      gl.UNSIGNED_BYTE,
-      row,
-    )
+  const sample = await page.evaluate(async () => {
+    const open = walk.c.ride.open
+    const frame = await walk.inspect()
     return [
-      c.ride.open,
-      cam.layers.mask,
-      scene.getObjectByName('HERBIS transfer cabin').visible,
-      scene.getObjectByName('JR platform cabin').visible,
-      scene.getObjectByName('South express cabin').visible,
-      gl.getError(),
-      new Set(new Uint32Array(row.buffer)).size,
-      gl.drawingBufferWidth * gl.drawingBufferHeight,
+      open,
+      frame.layers,
+      frame.herbis,
+      frame.jr,
+      frame.express,
+      frame.error,
+      frame.cabinColors,
+      frame.w * frame.h,
     ]
   })
   assert.deepEqual(sample.slice(0, 6), [0, 2, true, false, false, 0])
@@ -70,7 +60,10 @@ export async function verifyHerbisTransfer(page, shot) {
     null,
     { timeout: 12000 },
   )
-  const [x, y, z, mask] = await page.evaluate(() => [...walk.c.p.toArray(), walk.cam.layers.mask])
+  const [x, y, z, mask] = await page.evaluate(async () => [
+    ...walk.c.p.toArray(),
+    (await walk.inspect()).layers,
+  ])
   assert.ok(mask === 1 && Math.hypot(x - goal.x, y, z - goal.z) < 0.018)
   await page.waitForFunction(() => document.querySelector('#direction').hidden)
   console.log('Herbis: local floor names, map via B2, public 4K lift to street B1 PASS')

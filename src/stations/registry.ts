@@ -16,7 +16,7 @@ export interface Visit {
   host: HTMLElement
   signal: AbortSignal
   report: (progress: number, message: MessageKey) => void
-  leave: () => void
+  leave: (failed?: boolean) => void
 }
 
 // Keep the boot bundle independent of every station, including the renderer.

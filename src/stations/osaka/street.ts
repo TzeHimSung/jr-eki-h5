@@ -54,8 +54,8 @@ export async function streets(scene: T.Scene, data: UrbanData, road: T.MeshStand
   const exits = stationExits(scene, data)
   const stops = transitStops(scene, paint, geometry, data, road)
   const update = trafficArt(scene, data, road, streetMap, paint, geometry)
-  return (time: number, p: Pos) => {
-    update(time, p)
+  return (time: number, p: Pos, cars?: Float32Array) => {
+    update(time, p, cars)
     stops(p)
     exits(p)
     for (const { g, p: q } of cabinets)

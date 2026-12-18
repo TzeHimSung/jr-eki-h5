@@ -39,14 +39,15 @@ try {
     await page.screenshot({ path: '.cache/' + name + '.jpg', quality: 91 })
     console.log(
       name,
-      await page.evaluate(() => {
-        const { renderer: r, c, fps, cam } = window.walk
+      await page.evaluate(async () => {
+        const { c, fps, threads } = window.walk
+        const { position } = await walk.inspect()
         return [
           c.p.toArray(),
-          cam.position.toArray(),
-          r.info.render.calls,
-          r.info.render.triangles,
-          r.domElement.width,
+          position,
+          threads.stats.calls,
+          threads.stats.triangles,
+          threads.stats.width,
           fps,
         ]
       }),

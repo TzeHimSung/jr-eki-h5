@@ -1,0 +1,302 @@
+import * as T from 'three'
+import { Reflector } from 'three/addons/objects/Reflector.js'
+import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import { disposeScene, loadTogether } from '../../core/lifecycle.ts'
+import { resetArt } from '../../core/art.ts'
+import { cameraClip } from '../../core/cameraClip.ts'
+import { cameraBoom } from '../../core/boom.ts'
+import { film } from '../../core/film.ts'
+import { prepareDepth, walkCamera } from '../../core/depth.ts'
+import { peopleLoader, crowds } from '../../core/people.ts'
+import { crowdReady } from '../../core/crowdLod.ts'
+import { trail } from '../../core/trail.ts'
+import { cabinLayer } from '../../core/lift.ts'
+import { poseOffset, type Frame } from '../../core/frameData.ts'
+import { buildScene } from './scene.ts'
+import { bodies, type DeviceBoot, type DeviceMessage, type VisualAssets } from './messages.ts'
+import type { BakedCity } from './cityBake.ts'
+
+function receive<T>(port: MessagePort) {
+  return new Promise<T>((resolve, reject) => {
+    port.onmessage = (e) => resolve(e.data)
+    port.onmessageerror = () => reject(Error('Could not deserialize scene data'))
+  })
+}
+
+export async function createDevice(
+  boot: DeviceBoot,
+  signal: AbortSignal,
+  report: (message: DeviceMessage, transfer?: Transferable[]) => void,
+) {
+  const { canvas, render, loader, looks, display } = boot
+  const renderer = new T.WebGLRenderer({
+    canvas,
+    powerPreference: 'high-performance',
+    reversedDepthBuffer: true,
+  })
+  renderer.info.autoReset = false
+  const gl = renderer.getContext()
+  const scene = new T.Scene(),
+    cam = walkCamera(renderer.capabilities.reversedDepthBuffer)
+  let image: ReturnType<typeof film> | undefined
+  const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(4)
+  signal.addEventListener(
+    'abort',
+    () => {
+      render.close()
+      loader.close()
+      textures.dispose()
+      image?.dispose()
+      disposeScene(scene, renderer)
+      resetArt()
+      report({ kind: 'closed', lost: gl.isContextLost() })
+    },
+    { once: true },
+  )
+  report({ kind: 'context' })
+  const geometry = receive<BakedCity>(render)
+  const files = await receive<Map<string, Blob>>(loader)
+  const district = Promise.all([receive<VisualAssets>(loader), geometry]).then(
+    ([{ streets, maps }, geometry]) => {
+      loader.close()
+      return [streets, { geometry, maps }] as const
+    },
+  )
+  signal.throwIfAborted()
+  image = film(renderer, scene, cam)
+  // Loaders use document-relative names. Keep the blob aliases local to
+  // this visit and let Three's own worker pool transcode compressed maps.
+  const urls = new Map<string, string>()
+  if (typeof document === 'undefined') {
+    for (const [name, blob] of files) urls.set(name, URL.createObjectURL(blob))
+    T.DefaultLoadingManager.setURLModifier((url) => urls.get(url) ?? url)
+  }
+  const revoke = () => {
+    for (const url of urls.values()) URL.revokeObjectURL(url)
+    urls.clear()
+    files.clear()
+  }
+  signal.addEventListener('abort', revoke, { once: true })
+  const model = peopleLoader(textures)
+  const [traveller, others, animate] = await loadTogether([
+    model('traveller'),
+    loadTogether(bodies.map((name) => model(name))),
+    buildScene(scene, textures, display, signal, district),
+    crowdReady,
+  ])
+  revoke()
+  signal.throwIfAborted()
+  prepareDepth(scene, cam)
+  scene.updateMatrixWorld(true)
+  const cast = cameraClip(scene),
+    retract = cameraBoom(cam)
+  const hero = traveller(true)
+  scene.add(hero.root)
+  const walkers = crowds(scene, others, looks, { renderer, signal })
+  const drawTrail = trail(scene)
+  let riding = false
+  scene.updateMatrixWorld(true)
+  // The reflection and HDR passes use the same simulation pose. Update the
+  // hierarchy once, instead of recomputing the entire city for each camera.
+  scene.matrixWorldAutoUpdate = false
+  const details: { mesh: T.InstancedMesh; radius: number }[] = []
+  // Large alpha-tested atlases (e.g. boarding decals) can be behind a
+  // distance gate in every view from spawn. Prime each shared material once.
+  const cutouts = new Map<T.Material, T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>>()
+  scene.traverse((obj) => {
+    if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
+      const m = obj.material
+      if (
+        m.alphaTest > 0 &&
+        m.map instanceof T.CanvasTexture &&
+        m.map.image.width * m.map.image.height >= 1024 ** 2
+      )
+        cutouts.set(m, obj)
+    }
+    if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
+      // Keep the first-person camera out of the passenger's head, but
+      // include their pose in the cabin mirror's secondary view.
+      const draw = obj.onBeforeRender
+      obj.onBeforeRender = function (...args) {
+        if (args[2] !== cam || !riding) return
+        const shown = hero.root.visible
+        hero.root.visible = true
+        try {
+          hero.root.updateMatrixWorld(true)
+          draw.apply(this, args)
+        } finally {
+          hero.root.visible = shown
+        }
+      }
+    }
+    if (obj instanceof T.InstancedMesh && obj.userData.drawDistance !== undefined)
+      details.push({ mesh: obj, radius: obj.userData.drawDistance })
+  })
+  const tmp = new T.Vector3(),
+    aim = new T.Vector3(),
+    offset = new T.Vector3()
+  let revision = -1,
+    previous = 0,
+    lastTime = 0,
+    first = true,
+    lastSubmit = 0
+  const start = performance.now()
+  // Compile the views behind the initial camera and initialize their texture
+  // storage before showing the station. This never advances simulation time.
+  function warm(frame: Frame) {
+    const direction = cam.quaternion.clone()
+    const y = new T.Vector3(0, 1, 0)
+    const rotation = new T.Quaternion()
+    image!.prepare(cutouts.values())
+    cutouts.clear()
+    renderer.setSize(320, 180, false)
+    for (let i = 1; i < 6; i++) {
+      cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
+      walkers.present(frame.data, frame.count, frame.p, cam)
+      scene.updateMatrixWorld()
+      image!.render(display.fast)
+    }
+    cam.quaternion.copy(direction)
+    renderer.setSize(display.width, display.height, false)
+  }
+
+  // Only test sessions explicitly request a synchronous pixel readback.
+  function inspect(frame: Frame, stale: boolean) {
+    const w = gl.drawingBufferWidth,
+      h = gl.drawingBufferHeight
+    const row = new Uint8Array(w * 4)
+    gl.readPixels(0, Math.floor(h / 2), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    const herbis = scene.getObjectByName('HERBIS transfer cabin')?.visible
+    const colors = new Set(new Uint32Array(row.buffer)).size
+    if (herbis) gl.readPixels(0, Math.floor(h * 0.61), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    const sizes: number[] = [],
+      surfaces = new Set<number>()
+    let cards = 0,
+      shadow = 0,
+      casters = 0,
+      receiver = false
+    scene.traverse((o) => {
+      if (o instanceof T.DirectionalLight && o.castShadow) shadow = o.shadow.map?.width ?? 0
+      if (o instanceof T.SkinnedMesh && o.castShadow) casters++
+      if (o instanceof T.InstancedMesh) {
+        if (o.name.startsWith('crowd-body-')) sizes.push(o.geometry.index!.count / 3)
+        if (o.name === 'crowd-silhouettes') cards = o.count
+      }
+      if (o instanceof T.Mesh) {
+        const m = o.material
+        if (m.normalMap && m.roughnessMap && m.aoMap && m.metalnessMap) surfaces.add(m.id)
+      }
+      if (o.userData.bake && o.receiveShadow) receiver = true
+    })
+    const ext = gl.getExtension('WEBGL_debug_renderer_info')
+    return {
+      w,
+      h,
+      colors,
+      herbis,
+      cabinColors: herbis ? new Set(new Uint32Array(row.buffer)).size : 0,
+      error: gl.getError(),
+      gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
+      crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
+      lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow },
+      layers: cam.layers.mask,
+      jr: scene.getObjectByName('JR platform cabin')?.visible,
+      express: scene.getObjectByName('South express cabin')?.visible,
+      position: cam.position.toArray(),
+      d: cam.position.distanceTo(aim),
+      visible: hero.root.visible,
+      stale,
+    }
+  }
+  function draw(frame: Frame) {
+    const begin = performance.now()
+    Object.assign(display, frame.display)
+    const { width, height, fast } = display
+    if (!first && (canvas.width !== width || canvas.height !== height)) renderer.setSize(width, height, false)
+    const { p, time } = frame
+    if (cam.aspect !== frame.aspect || first) {
+      cam.aspect = frame.aspect
+      cam.fov = cam.aspect > 2 ? 53 : 56
+      cam.updateProjectionMatrix()
+    }
+    cam.layers.mask = frame.layers
+    cam.position.fromArray(frame.eye)
+    cam.quaternion.fromArray(frame.rotation)
+    hero.root.position.copy(p)
+    hero.root.rotation.y = frame.yaw
+    hero.applyPose(frame.data, poseOffset)
+    riding = !!frame.ride
+    for (const { mesh, radius } of details) {
+      mesh.visible =
+        tmp.copy(mesh.boundingSphere!.center).applyMatrix4(mesh.matrixWorld).distanceTo(p) <
+        radius + mesh.boundingSphere!.radius
+    }
+    animate(frame)
+    hero.root.visible = false
+    aim.set(p.x, p.y + 1.38, p.z)
+    if (!riding) {
+      offset.subVectors(cam.position, aim)
+      let length = offset.length()
+      offset.normalize()
+      if (frame.boom.revision === revision && length > previous)
+        length = Math.min(length, T.MathUtils.damp(previous, frame.boom.target, 9, time - lastTime))
+      previous = retract(cast, aim, offset, length, frame.boom.assisted)
+      revision = frame.boom.revision
+      cam.position.copy(aim).addScaledVector(offset, previous)
+      hero.root.visible = previous > 1.04
+    }
+    lastTime = time
+    drawTrail(frame.trail, !!frame.trail.length)
+    if (first) warm(frame)
+    let stale = false
+    const original = cam.updateMatrixWorld
+    if (boot.debug && frame.inspect) {
+      const eye = cam.position.clone()
+      cam.updateMatrixWorld = function (force) {
+        if (eye.distanceTo(this.position) > 0.001) stale = true
+        original.call(this, force)
+      }
+    }
+    walkers.present(frame.data, frame.count, p, cam)
+    scene.updateMatrixWorld()
+    renderer.info.reset()
+    image!.render(fast)
+    if (boot.debug && frame.inspect) cam.updateMatrixWorld = original
+    const now = performance.now()
+    const stats = {
+      id: frame.id,
+      width,
+      height,
+      calls: renderer.info.render.calls,
+      triangles: renderer.info.render.triangles,
+      textures: renderer.info.memory.textures,
+      geometries: renderer.info.memory.geometries,
+      deviceMs: now - begin,
+      prepMs: frame.prepMs,
+      stamp: now - start,
+      interval: lastSubmit ? now - lastSubmit : 0,
+    }
+    first = false
+    lastSubmit = now
+    report(
+      {
+        kind: 'frame',
+        stats,
+        pixels: boot.debug && frame.inspect ? inspect(frame, stale) : undefined,
+        data: frame.data,
+        cars: frame.cars,
+      },
+      [frame.data.buffer, frame.cars.buffer],
+    )
+  }
+  render.onmessageerror = () => report({ kind: 'error', error: 'Invalid render frame' })
+  render.onmessage = ({ data }: MessageEvent<Frame>) => {
+    if (signal.aborted) return
+    try {
+      draw(data)
+    } catch (error) {
+      report({ kind: 'error', error: String(error) })
+    }
+  }
+  report({ kind: 'ready' })
+}

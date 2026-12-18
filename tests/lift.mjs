@@ -42,13 +42,13 @@ export async function verifyLift(page, shot) {
   await page.keyboard.press('Enter')
   await page.waitForFunction(() => walk.c.ride?.moving, null, { timeout: 9000 })
   const cabin = () =>
-    page.evaluate(() => {
-      const group = walk.scene.getObjectByName('South express cabin')
+    page.evaluate(async () => {
+      const frame = await walk.inspect()
       return {
         level: document.querySelector('#level').innerText,
         y: walk.c.p.y,
-        visible: group.visible,
-        layers: walk.cam.layers.mask,
+        visible: frame.express,
+        layers: frame.layers,
       }
     })
   const during = await cabin()
@@ -99,7 +99,7 @@ export async function verifyLift(page, shot) {
   await page.keyboard.press('Escape')
   await page.click('#home')
   const away = await cabin()
-  assert.ok(away.y === 6 && away.layers === 1)
+  assert.ok(away.y === 6 && away.layers === 1 && !away.visible, JSON.stringify(away))
   assert.equal(await page.evaluate(() => !!walk.c.ride), false)
   await page.click('#sound')
   console.log('Express elevator: panel, ride, pause, arrival and reset PASS')

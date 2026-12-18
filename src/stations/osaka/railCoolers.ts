@@ -1,3 +1,4 @@
+import { drawingSurface, context2D } from '../../core/canvas.ts'
 import * as T from 'three'
 import type { Batch } from '../../core/art.ts'
 
@@ -144,10 +145,8 @@ function sheet(c: Brush, early: boolean) {
 // core/art.ts creates sprites at import time. Keep this module DOM-free
 // until the moving train actually needs the shared canvas.
 function finish() {
-  const el = document.createElement('canvas')
-  el.width = width
-  el.height = height
-  const c = el.getContext('2d')!
+  const el = drawingSurface(width, height)
+  const c = context2D(el)
   c.fillStyle = '#c5cbcb'
   c.fillRect(0, 0, width, height)
   sheet(c, true)

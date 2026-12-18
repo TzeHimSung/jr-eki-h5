@@ -1,3 +1,4 @@
+import { fetchMesh } from './navigationData.ts'
 import { init, importNavMesh, NavMeshQuery } from 'recast-navigation'
 import { landing, liftAt, liftStep } from './lift.ts'
 import {
@@ -33,12 +34,6 @@ function clearNewel(escalators: Ramp[], p: Pos) {
   }
 }
 
-async function fetchMesh(name: string) {
-  const response = await fetch('./' + name)
-  if (!response.ok) throw Error('Navigation mesh: ' + response.status)
-  const stream = response.body!.pipeThrough(new DecompressionStream('gzip'))
-  return new Uint8Array(await new Response(stream).arrayBuffer())
-}
 export async function makeGuide(world: WalkMap, load = fetchMesh) {
   const [full, publicOnly] = await Promise.all([load('station.nav'), load('public.nav'), init()])
   const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
