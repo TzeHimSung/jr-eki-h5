@@ -1,5 +1,6 @@
 import { random } from './random.ts'
-import { drawingSurface, context2D } from './canvas.ts'
+import { drawingSurface, context2D, label } from './canvas.ts'
+export { font, label } from './canvas.ts'
 import * as T from 'three'
 import { finishBoxFaces } from './faces.ts'
 
@@ -145,24 +146,6 @@ export function canvas(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
   return t
-}
-export const font = '"Noto Sans JP","Meiryo","Microsoft YaHei",sans-serif'
-export function label(
-  ctx: CanvasRenderingContext2D,
-  s: string,
-  x: number,
-  y: number,
-  size: number,
-  c: string,
-  weight = 600,
-  align: CanvasTextAlign = 'left',
-  width = 4096,
-) {
-  ctx.fillStyle = c
-  ctx.font = weight + ' ' + size + 'px ' + font
-  ctx.textAlign = align
-  ctx.textBaseline = 'middle'
-  ctx.fillText(s, x, y, width)
 }
 const signs = new Map<string, T.MeshBasicMaterial>()
 export function resetArt() {

@@ -161,3 +161,24 @@ test('Without parallel compilation the same HDR and canvas batches use the synch
   assert.equal(queue.stats.parallel, false)
   assert.ok(jobs.every((j) => !j.resolve))
 })
+
+test('Cold uniform and attribute discovery finishes before the first interactive camera turn', async () => {
+  for (const parallel of [true, false]) {
+    const { scene, queue, camera, hdr, renderer, jobs } = setup(parallel)
+    let reads = 0
+    renderer.info.programs.push({
+      getUniforms() {
+        reads++
+      },
+    })
+    scene.add(new T.Mesh())
+    queue.collect(scene, camera, hdr)
+    const ready = queue.drain()
+    if (parallel) {
+      assert.equal(reads, 0)
+      jobs[0].resolve()
+    }
+    await ready
+    assert.equal(reads, 1)
+  }
+})

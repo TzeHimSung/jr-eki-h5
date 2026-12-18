@@ -13,3 +13,22 @@ export function context2D(canvas: ReturnType<typeof drawingSurface>) {
   if (!ctx) throw Error('A 2D texture canvas is required')
   return ctx as CanvasRenderingContext2D
 }
+
+export const font = '"Noto Sans JP","Meiryo","Microsoft YaHei",sans-serif'
+export function label(
+  ctx: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
+  s: string,
+  x: number,
+  y: number,
+  size: number,
+  c: string,
+  weight = 600,
+  align: CanvasTextAlign = 'left',
+  width = 4096,
+) {
+  ctx.fillStyle = c
+  ctx.font = weight + ' ' + size + 'px ' + font
+  ctx.textAlign = align
+  ctx.textBaseline = 'middle'
+  ctx.fillText(s, x, y, width)
+}

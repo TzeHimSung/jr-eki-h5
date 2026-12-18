@@ -74,7 +74,7 @@ export function shaderQueue(renderer: T.WebGLRenderer, signal: AbortSignal) {
     if (batch.children.length) submit(batch, camera, target, scene)
   }
 
-  async function drain() {
+  async function waitForLinks() {
     signal.throwIfAborted()
     const lost = Error('WebGL context lost while preparing shaders')
     if (gl.isContextLost()) throw lost
@@ -97,6 +97,13 @@ export function shaderQueue(renderer: T.WebGLRenderer, signal: AbortSignal) {
       renderer.domElement.removeEventListener('webglcontextlost', onLost)
       stats.waitMs += performance.now() - start
     }
+  }
+  async function drain() {
+    await waitForLinks()
+    signal.throwIfAborted()
+    // Three defers uniform and attribute discovery until first use. A cold
+    // lookup during a turn can block behind all the draws already submitted.
+    for (const program of renderer.info.programs ?? []) program.getUniforms()
   }
   return { collect, submit, drain, stats }
 }
