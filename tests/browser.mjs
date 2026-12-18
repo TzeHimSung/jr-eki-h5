@@ -431,6 +431,9 @@ try {
         await page.keyboard.press('h')
       }
       await page.setViewportSize({ width: 1920, height: 1080 })
+      const boards = await page.evaluate(async () => (await walk.inspect()).boards)
+      assert.ok(boards.uploaded > 0, JSON.stringify(boards))
+      console.log(channel, 'platform displays', boards)
       await verifyShoulder(page, shot)
       await verifyLift(page, shot)
       await verifyJRChange(page, shot)

@@ -1,3 +1,4 @@
+import type { BoardRequest } from './boardQueue.ts'
 import { station } from './station.ts'
 import { landmarks } from './landmarks.ts'
 import { district } from './district.ts'
@@ -26,6 +27,7 @@ export async function buildScene(
   signal: AbortSignal,
   districtData: Promise<readonly [UrbanData, CityAssets]>,
   enqueueShaders: () => void,
+  boards: BoardRequest,
 ) {
   signal.addEventListener(
     'abort',
@@ -47,7 +49,7 @@ export async function buildScene(
   // compile the station while the CPU builds the district, then the city.
   enqueueShaders()
   const skylineLife = landmarks(scene)
-  const animate = district(scene)
+  const animate = district(scene, boards)
   enqueueShaders()
   const [data, assets] = await districtData
   signal.throwIfAborted()

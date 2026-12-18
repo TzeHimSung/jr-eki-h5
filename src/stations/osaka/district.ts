@@ -1,3 +1,4 @@
+import type { BoardRequest } from './boardQueue.ts'
 import { linksDistrict } from './links.ts'
 import { westDistrict } from './west.ts'
 import { publicInteriors } from './interiors.ts'
@@ -43,8 +44,8 @@ import { lucuaArt } from './lucua.ts'
 import { jrTicketing } from './jrTicketing.ts'
 import { borders, storefronts } from './shops.ts'
 
-export function district(scene: T.Scene) {
-  const rail = transport(scene)
+export function district(scene: T.Scene, boards?: BoardRequest) {
+  const rail = transport(scene, boards)
   const ticketing = jrTicketing()
   const hall = halls(scene, ticketing)
   const eastExit = midoStreetArt(scene)

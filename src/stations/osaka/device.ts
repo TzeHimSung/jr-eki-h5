@@ -3,9 +3,11 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { disposeScene, loadTogether } from '../../core/lifecycle.ts'
 import { resetArt } from '../../core/art.ts'
+import { prepareStationMatrices } from '../../core/stationMatrices.ts'
 import { tightenBatchBounds } from '../../core/batchBounds.ts'
 import { cameraClip } from '../../core/cameraClip.ts'
 import { cameraBoom } from '../../core/boom.ts'
+import { firstFrameReady } from '../../core/firstFrame.ts'
 import { film } from '../../core/film.ts'
 import { prepareDepth, walkCamera } from '../../core/depth.ts'
 import { peopleLoader, crowds } from '../../core/people.ts'
@@ -13,6 +15,7 @@ import { crowdReady } from '../../core/crowdLod.ts'
 import { trail } from '../../core/trail.ts'
 import { cabinLayer } from '../../core/lift.ts'
 import type { Frame } from '../../core/frameData.ts'
+import { boardQueue } from './boardQueue.ts'
 import { buildScene } from './scene.ts'
 import {
   bodies,
@@ -84,11 +87,12 @@ export async function createDevice(
     files.clear()
   }
   signal.addEventListener('abort', revoke, { once: true })
+  const boards = boardQueue(signal, (map) => renderer.initTexture(map))
   const model = peopleLoader(textures)
   const [traveller, others, animate] = await loadTogether([
     model('traveller'),
     loadTogether(bodies.map((name) => model(name))),
-    buildScene(scene, textures, display, signal, district, image.enqueue),
+    buildScene(scene, textures, display, signal, district, image.enqueue, boards.request),
     crowdReady,
   ])
   revoke()
@@ -107,6 +111,7 @@ export async function createDevice(
   // The reflection and HDR passes use the same simulation pose. Update the
   // hierarchy once, instead of recomputing the entire city for each camera.
   scene.matrixWorldAutoUpdate = false
+  prepareStationMatrices(scene)
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
   // Large cutout atlases can be out of range in every loading view.
   // Allocate their texture storage while the driver finishes linking.
@@ -150,6 +155,7 @@ export async function createDevice(
     previous = 0,
     lastTime = 0,
     first = true,
+    firstFrameWaitMs = 0,
     lastSubmit = 0
   const start = performance.now()
   // Compile the views behind the initial camera and initialize their texture
@@ -219,6 +225,8 @@ export async function createDevice(
       error: gl.getError(),
       gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
+      firstFrameWaitMs,
+      boards: boards.stats,
       shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
       lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow },
       layers: cam.layers.mask,
@@ -253,6 +261,7 @@ export async function createDevice(
         radius + mesh.boundingSphere!.radius
     }
     animate(frame)
+    boards.step()
     hero.root.visible = false
     aim.set(p.x, frame.boom.aimY, p.z)
     if (!riding) {
@@ -269,9 +278,9 @@ export async function createDevice(
     lastTime = time
     drawTrail(frame.trail, !!frame.trail.length)
   }
-  function draw(frame: Frame, begin: number) {
+  function draw(frame: Frame) {
     const { p } = frame
-    const { width, height, fast } = display
+    const { fast } = display
     let stale = false
     const original = cam.updateMatrixWorld
     if (boot.debug && frame.inspect) {
@@ -286,6 +295,10 @@ export async function createDevice(
     renderer.info.reset()
     image!.render(fast)
     if (boot.debug && frame.inspect) cam.updateMatrixWorld = original
+    return stale
+  }
+  function reportFrame(frame: Frame, begin: number, stale: boolean) {
+    const { width, height } = display
     const now = performance.now()
     const stats = {
       id: frame.id,
@@ -320,7 +333,14 @@ export async function createDevice(
         await warm(data)
         if (signal.aborted) return
       }
-      draw(data, begin)
+      const stale = draw(data)
+      if (first) {
+        const submitted = performance.now()
+        await firstFrameReady(gl, signal)
+        if (signal.aborted) return
+        firstFrameWaitMs = performance.now() - submitted
+      }
+      reportFrame(data, begin, stale)
       render.postMessage({ kind: 'submitted', id: data.id } satisfies DeviceReceipt)
     } catch (error) {
       if (signal.aborted) return

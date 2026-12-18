@@ -1,3 +1,4 @@
+import type { BoardRequest } from './boardQueue.ts'
 import * as T from 'three'
 import { Batch, board, canvas, glass, glow, label, steel, steelGray, warm, solid } from '../../core/art.ts'
 import {
@@ -375,7 +376,7 @@ function furniture(b: Bay, p: Platform) {
   }
 }
 
-function platformArt(scene: T.Scene) {
+function platformArt(scene: T.Scene, boards?: BoardRequest) {
   const mezzanines = areas.filter((a) => a.y === 3)
   const units = platforms.map((p) => {
     const g = new T.Group(),
@@ -396,15 +397,15 @@ function platformArt(scene: T.Scene) {
       const f = platformAt(p, pos.x)
       const distance = Math.hypot(f.x - pos.x, f.z - pos.z)
       g.visible = p.y < 0 ? pos.y < -5 && distance < 89 : pos.y > 0 && !mezzanine && distance < 173
-      if (g.visible && distance < 69) display(time)
+      if (g.visible && distance < 69) display(time, distance, boards)
       for (const m of casters) m.castShadow = distance < 37
     }
   }
 }
-export function transport(scene: T.Scene) {
+export function transport(scene: T.Scene, boards?: BoardRequest) {
   const lift = flights(scene),
     rail = trains(scene),
-    platform = platformArt(scene)
+    platform = platformArt(scene, boards)
   return (time: number, p: Pos) => {
     lift(time, p)
     rail(time, p)
