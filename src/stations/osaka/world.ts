@@ -72,6 +72,7 @@ import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
 import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
+import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoNorth } from './midoNorthLayout.ts'
@@ -147,6 +148,7 @@ places.push(
   ...midoLanding.pins,
   ...jrLiftPlan.pins,
   ...westLiftPlan.pins,
+  ...bridgeLiftPlan.pins,
   ...transferPlan.pins,
   transferHall,
   ...greenTransit.pins,
@@ -586,11 +588,16 @@ export function boundary(
     }
   }
 }
-const paidLiftPins = new Set([...jrLiftPlan.pins, ...westLiftPlan.pins, ...transferPlan.pins])
+const paidLiftPins = new Set([
+  ...jrLiftPlan.pins,
+  ...westLiftPlan.pins,
+  ...bridgeLiftPlan.pins,
+  ...transferPlan.pins,
+])
 const publicLiftPins = new Set([...atriumLiftPlan.pins, ...carillonLiftPlan.pins])
 const publicLiftBanks = { lifts: [atriumLift, carillonLift] }
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
-const paidBanks = { lifts: [...jrLifts, ...westLifts, ...transferLifts] }
+const paidBanks = { lifts: [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts] }
 const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
 const jrGateIds = new Set([
   'centralGate',

@@ -270,6 +270,9 @@ const stations = [
   ['carillon-lift-b1', 122.65, -6, -69.8, 122.65, -75.68, -0.04, 3.4],
   ['carillon-lift-1f', 122.65, 0, -69.5, 121.25, -75.68, -0.04, 3.6],
   ['carillon-lift-2f', 122.65, 6, -71.8, 122.65, -75.68, -0.03, 2.8],
+  ['bridge-lift-3f', 19.2, 12, 6.8, 12.6, 2.46, -0.02, 3.6],
+  ['bridge-lift-p1', 18.8, 6, 39.68, 12.6, 39.68, -0.04, 3.2],
+  ['bridge-lift-p11', 18.8, 6, -53.04, 12.6, -53.04, -0.04, 3.2],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

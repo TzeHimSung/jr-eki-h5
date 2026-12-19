@@ -6,6 +6,7 @@ import { liftFloor as title, type LiftRide } from '../../core/lift.ts'
 import type { Pos } from '../../core/world.ts'
 import { jrLifts, type JRLift } from './jrLiftLayout.ts'
 import { westLifts, type WestLift } from './westLiftLayout.ts'
+import { bridgeLifts, type BridgeLift } from './bridgeLiftLayout.ts'
 import { transferLifts, type TransferLift } from './westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
@@ -159,7 +160,7 @@ function platformLegend(b: JRLift, y: number) {
   return { jp, en, upper }
 }
 
-function plaque(b: JRLift | TransferLift | WestLift, y: number) {
+function plaque(b: JRLift | TransferLift | WestLift | BridgeLift, y: number) {
   const i = b.levels.indexOf(y) === 0 ? 1 : 0
   const { jp, en, upper } =
     'area' in b
@@ -237,7 +238,7 @@ function indicator(n: number) {
 
 function portal(
   scene: T.Scene,
-  lift: JRLift | TransferLift | WestLift,
+  lift: JRLift | TransferLift | WestLift | BridgeLift,
   index: number,
   finish: ReturnType<typeof artwork>,
   led: T.Material,
@@ -247,7 +248,7 @@ function portal(
   const w = shaft.width * 0.5,
     d = shaft.depth * 0.5,
     y = levels[index]
-  const h = y === 6 ? 3.658 : y === 3 ? 2.636 : levels[index + 1] === 3 ? 2.82 : 4.051
+  const h = y === 6 ? (levels.includes(12) ? 5.22 : 3.658) : y === 3 ? 2.636 : levels[index + 1] === 3 ? 2.82 : 4.051
   g.name = 'JR lift ' + lift.ref + ' ' + y
   g.position.set(lift.x, y, lift.z)
   g.rotation.y = shaft.yaw + (shaft.sides[index] === 1 ? 0 : pi)
@@ -333,7 +334,7 @@ function throughLifts(scene: T.Scene) {
     ent = jrLiftCabin(herbisCabin)
   jr.group.visible = ent.group.visible = false
   scene.add(jr.group, ent.group)
-  const banks = [...jrLifts, ...westLifts, ...transferLifts, herbisLift].map((lift) => {
+  const banks = [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts, herbisLift].map((lift) => {
     const led = indicator(lift.numbers[0])
     const stops = lift.numbers.map(title)
     const levels = lift.levels.map((y, i) =>
