@@ -39,7 +39,7 @@ import { diamorPlan } from './diamorLayout.ts'
 import { marubiruPlan, maruStaff, maruQueue } from './marubiruLayout.ts'
 import { herbisPlan, busStaff, busQueues } from './herbisLayout.ts'
 import { west, westDoorFrames } from './westLayout.ts'
-import { plaza } from './plazaLayout.ts'
+import { plaza, iceRinkSite } from './plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
 import { northDining, diningStaff } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
@@ -60,7 +60,7 @@ import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
 import { green } from './greenLayout.ts'
 import { grand, northWing, southWing } from './grandLayout.ts'
 import { southB1 } from './sanbangaiLayout.ts'
-import { foodHallPlan } from './foodHallLayout.ts'
+import { foodHallPlan, foodHallRows } from './foodHallLayout.ts'
 import { transfers, juiceStaff } from './transferLayout.ts'
 import { underground } from './undergroundLayout.ts'
 import { interiors } from './interiorLayout.ts'
@@ -98,6 +98,7 @@ export const staff = [
   ...counterStaff(greenPlaceRows),
   ...counterStaff(ggoRows),
   ...counterStaff(linksRows),
+  ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
   ...barchicaStaff,
   ...juiceStaff,
@@ -407,6 +408,75 @@ for (const [x, y, z, angle] of [
 ]) {
   for (let i = 0; i < 4; i++)
     waiting(x + 0.87 * Math.cos(i * 1.571), y, z + 0.87 * Math.sin(i * 1.571), angle - 1.571 * (i + 1))
+}
+// Evening visitors admiring HANKYU BRICK MUSEUM vitrines (Sanbangai North 1F)
+for (const [u, v] of [
+  [8.6, -193.6],
+  [8.9, -194.6],
+  [8.7, -199.1],
+  [8.8, -204.2],
+  [8.6, -205.3],
+  [8.7, -209.8],
+  [8.8, -215.1],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, 0, z, hankyu.yaw - Math.PI / 2)
+}
+// Evening rinkside spectators & skate-rental queue at Umeda Ice Rink Tsurun-Tsurun
+for (const [u, v, face] of [
+  [-6.8, 7.55, Math.PI],
+  [-5.6, 7.65, Math.PI],
+  [5.4, 7.55, Math.PI],
+  [6.7, 7.62, Math.PI],
+  [-4.2, -7.55, 0],
+  [4.8, -7.55, 0],
+  [12.55, -1.2, -Math.PI / 2],
+  [12.55, 1.4, -Math.PI / 2],
+  [-14.6, -5.8, Math.PI],
+  [-13.5, -5.9, Math.PI],
+]) {
+  const [x, z] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, u, v)
+  waiting(x, 0, z, iceRinkSite.yaw + face)
+}
+// Sightseers pausing near TED HYBER water-spouting bear at Umekita Plaza
+for (const [x, z, a] of [
+  [-96.4, -137.4, -2.25],
+  [-95.6, -136.6, -2.35],
+  [-92.8, -138.2, -2.18],
+])
+  waiting(x, 0, z, a)
+// Evening shoppers admiring the DIAMOR Snow Fantasy Wonder Christmas tree
+for (let i = 0; i < 6; i++) {
+  const a = -2.2 + i * 0.72
+  const r = 3.6 + (i % 2) * 0.55
+  waiting(-12.24 + Math.cos(a) * r, -6, 375.33 + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)))
+}
+// Evening diners ordering at UMEDA FOOD HALL B2 kitchens & central bar pergola
+for (const [u, v, face] of [
+  [-22, -208.2, Math.PI],
+  [-10, -208.2, Math.PI],
+  [2, -208.2, Math.PI],
+  [-26, -148.8, 0],
+  [-12, -148.8, 0],
+  [-44.5, -157.0, -Math.PI / 2],
+  [-44.5, -166.0, -Math.PI / 2],
+  [-11.8, -174.2, Math.PI],
+  [-9.8, -174.2, Math.PI],
+  [-11.0, -181.8, 0],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, -12, z, hankyu.yaw + face)
+}
+// Evening shoppers pausing outside KIDDY LAND & Popondetta on Sanbangai North B1
+for (const [u, v, face] of [
+  [-32, -187.5, -Math.PI / 2],
+  [-31.5, -185.8, -Math.PI / 2],
+  [-14, -214.0, Math.PI],
+  [8, -214.0, Math.PI],
+  [18, -196.0, Math.PI / 2],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, -6, z, hankyu.yaw + face)
 }
 for (const t of tracks) {
   const doors = doorCenters(t)

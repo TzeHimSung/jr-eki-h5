@@ -1,7 +1,7 @@
 import { localPoint, type Point } from '../../core/world.ts'
 import { hankyu } from './eastLayout.ts'
 import { floorplan } from './floorplan.ts'
-import { shops } from './retailRows.ts'
+import { shops, type Dish } from './retailRows.ts'
 import type { Lease } from './retail-print.ts'
 
 // Hankyu Sanbangai North B2F — UMEDA FOOD HALL (ウメダフードホール).
@@ -22,45 +22,77 @@ k.floor(-12, -51.5, -216, 30.5, -141, 'gallery')
 k.stairs(-12, -45.61, -192, -45.61, -180, 1.82, 'pair')
 k.stairs(-12, 23.56, -158, 23.56, -146, 1.82, 'pair')
 
-function kitchen(u: number, v: number, l: number, a: number, d: number, stores: Lease[]) {
-  row(hankyu, -12, u, v, l, a, d, stores, 4.15)
+function kitchen(u: number, v: number, l: number, a: number, d: number, stores: Lease[], meals: Dish[]) {
+  row(hankyu, -12, u, v, l, a, d, stores, 4.15, meals)
   const ends = [-l / 2, l / 2].map((i) => localPoint(u, v, a, i, 0))
   const back = [l / 2, -l / 2].map((i) => localPoint(u, v, a, i, -d))
   k.polygon(-12, [...ends, ...back], 'gallery')
 }
 
 // North noodle & seafood wing (6 kitchens, facing south into dining hall)
-kitchen(-11, -210.2, 66, 0, 5.4, [
-  ['宮武讃岐うどん', 'bento', '#efe4ce', '#32251d'],
-  ['どうとんぼり神座', 'bento', '#923427', '#fff5e4'],
-  ['四川辣麺', 'bento', '#8a201b', '#ffe9b8'],
-  ['舎鈴', 'bento', '#28303b', '#f6efe0'],
-  ['らーめん玉', 'bento', '#3d281f', '#ffe7be'],
-  ['大阪・堂島 とろ家', 'bento', '#1b3854', '#f7f2e5'],
-])
+kitchen(
+  -11,
+  -210.2,
+  66,
+  0,
+  5.4,
+  [
+    ['宮武讃岐うどん', 'bento', '#efe4ce', '#32251d'],
+    ['どうとんぼり神座', 'bento', '#923427', '#fff5e4'],
+    ['四川辣麺', 'bento', '#8a201b', '#ffe9b8'],
+    ['舎鈴', 'bento', '#28303b', '#f6efe0'],
+    ['らーめん玉', 'bento', '#3d281f', '#ffe7be'],
+    ['大阪・堂島 とろ家', 'bento', '#1b3854', '#f7f2e5'],
+  ],
+  ['udon', 'ramen', 'ramen', 'ramen', 'ramen', 'seafood'],
+)
 
 // South meat & Asian wing (5 kitchens, facing north into dining hall)
-kitchen(-16, -146.8, 54, pi, 5.4, [
-  ['みそかつ 矢場とん', 'bento', '#b52d23', '#fff7e6'],
-  ['1ポンドステーキ タケル', 'bento', '#2e2624', '#f5c86b'],
-  ['仙台牛たん 三代目 文治', 'bento', '#42332a', '#f5e8d0'],
-  ['ダパイダン105', 'bento', '#a62b26', '#ffebba'],
-  ['越南路（エツナンルー）', 'bento', '#1e614a', '#fff8e6'],
-])
+kitchen(
+  -16,
+  -146.8,
+  54,
+  pi,
+  5.4,
+  [
+    ['みそかつ 矢場とん', 'bento', '#b52d23', '#fff7e6'],
+    ['1ポンドステーキ タケル', 'bento', '#2e2624', '#f5c86b'],
+    ['仙台牛たん 三代目 文治', 'bento', '#42332a', '#f5e8d0'],
+    ['ダパイダン105', 'bento', '#a62b26', '#ffebba'],
+    ['越南路（エツナンルー）', 'bento', '#1e614a', '#fff8e6'],
+  ],
+  ['grill', 'steak', 'grill', 'chinese', 'thai'],
+)
 
 // East bar, Italian & cafe wing (4 kitchens, facing west into dining hall)
-kitchen(25.5, -187, 40, -pi / 2, 4.6, [
-  ['リ・エント楽韓堂', 'bento', '#592424', '#ffebcc'],
-  ['イタリアンダイニング ペスカ', 'bento', '#2a4d3c', '#fff7e8'],
-  ['ラグー', 'bento', '#3d2c28', '#f2dfc2'],
-  ['BURN SIDE ST CAFE', 'coffee', '#3b2b22', '#f8efe0'],
-])
+kitchen(
+  25.5,
+  -187,
+  40,
+  -pi / 2,
+  4.6,
+  [
+    ['リ・エント楽韓堂', 'bento', '#592424', '#ffebcc'],
+    ['イタリアンダイニング ペスカ', 'bento', '#2a4d3c', '#fff7e8'],
+    ['ラグー', 'bento', '#3d2c28', '#f2dfc2'],
+    ['BURN SIDE ST CAFE', 'coffee', '#3b2b22', '#f8efe0'],
+  ],
+  ['korean', 'pizza', 'grill', 'coffee'],
+)
 
 // West sweets & bakery cafe wing (2 kitchens, facing east into dining hall)
-kitchen(-46.8, -161.5, 24, pi / 2, 4.5, [
-  ['YORKYS Creperie / sucréuf', 'patisserie', '#f7ede0', '#6e3928'],
-  ['&COFFEE MAISON KAYSER', 'coffee', '#2b2421', '#e8caa0'],
-])
+kitchen(
+  -46.8,
+  -161.5,
+  24,
+  pi / 2,
+  4.5,
+  [
+    ['YORKYS Creperie / sucréuf', 'patisserie', '#f7ede0', '#6e3928'],
+    ['&COFFEE MAISON KAYSER', 'coffee', '#2b2421', '#e8caa0'],
+  ],
+  ['cakes', 'coffee'],
+)
 
 // Central bar pergola island + 8 spacious dining seating clusters.
 export const hallBar = { u: -11, v: -178, w: 8.6, d: 5.2 }
