@@ -165,6 +165,7 @@ export const skyLights: Point[] = [
 for (const [x, z] of skyLights) post(sitePoint(sky, x, z), 0.28)
 
 export const fiveGuide: Point = [7.6, 7]
+export const hepTree = { u: 14, v: 12, r: 1.85 }
 export const skyGuide: Point = [68, 31.2]
 export const benches: Point[] = [
   [56, 40],
@@ -174,6 +175,17 @@ export const benches: Point[] = [
   [17.2, 54.5],
 ]
 post(sitePoint(five, ...fiveGuide), 0.88)
+// HEP FIVE BEYOND KAWAII CHRISTMAS 2026 (live Hokkaido Tokachi fir tree on the 1F entrance forecourt)
+landmarkFixtures.push({
+  ...footprint(
+    0,
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4 + Math.PI / 8
+      return sitePoint(five, hepTree.u + Math.cos(a) * hepTree.r, hepTree.v + Math.sin(a) * hepTree.r)
+    }),
+  ),
+  height: 7.0,
+})
 post(sitePoint(sky, ...skyGuide), 1.31)
 for (const [x, z] of benches) post(sitePoint(sky, x, z), 1.18)
 // UMEDA SKY BUILDING Christmas 2026 (25 m LED symbol tree dais + 4 Wonder Christmas Marche timber Hüttes)

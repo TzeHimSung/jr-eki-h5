@@ -80,7 +80,7 @@ import { midoStreet } from './midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
 import { placeText } from './places.ts'
 import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
-import { landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './landmarkLayout.ts'
+import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './landmarkLayout.ts'
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
@@ -543,6 +543,17 @@ for (const [dx, dz] of [
   [2.2, 2.5],
 ]) {
   waiting(kitteTree.x + dx, 0, kitteTree.z + dz, Math.atan2(-dx, -dz))
+}
+// Evening visitors taking holiday photos at HEP FIVE BEYOND KAWAII CHRISTMAS 2026 fir tree
+for (const [du, dv] of [
+  [-2.4, 2.2],
+  [-0.8, 3.1],
+  [1.1, 2.9],
+  [2.6, 1.5],
+  [2.2, -1.8],
+]) {
+  const [x, z] = sitePoint(five, hepTree.u + du, hepTree.v + dv)
+  waiting(x, 0, z, five.yaw + Math.atan2(-du, -dv))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)

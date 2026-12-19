@@ -219,3 +219,19 @@ test('UMEDA SKY BUILDING Christmas 2026 renders animated 25 m Starlight LED tree
   leds.getColorAt(0, c1)
   assert.ok(!c0.equals(c1), 'Starlight LED mapping colors should animate over time')
 })
+
+test('HEP FIVE entrance forecourt hosts BEYOND KAWAII CHRISTMAS 2026 Tokachi fir tree', async () => {
+  const { five, hepTree, sitePoint } = await import('../src/stations/osaka/landmarkLayout.ts')
+  const w = await import('../src/stations/osaka/world.ts')
+  const [tx, tz] = sitePoint(five, hepTree.u, hepTree.v)
+  assert.equal(w.walkY(tx, 0, tz), undefined, 'HEP FIVE tree dais must block walking')
+  const [vx, vz] = sitePoint(five, hepTree.u, hepTree.v + 3.2)
+  assert.equal(w.walkY(vx, 0, vz), 0, 'HEP FIVE tree forecourt viewing apron must stay open')
+  await render(0, { x: five.x, y: 0, z: five.z })
+  const matNames = new Set()
+  scene.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of mats) if (m?.name) matNames.add(m.name)
+  })
+  assert.ok(matNames.has('HEP FIVE Christmas 2026 plaque'), 'missing HEP FIVE Christmas 2026 plaque')
+})
