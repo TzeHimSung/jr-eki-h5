@@ -5,8 +5,8 @@ export const placeText = {
     name: { 'zh-CN': '时空广场', en: 'Time and Space Plaza' },
     jp: '時空の広場',
     info: {
-      'zh-CN': '抬头是钢架大屋顶。沿栏杆可以望见列车进出大阪站，向北下楼可到南北连络桥。',
-      en: 'Look up at the steel roof or watch trains come and go from the railing. Take the stairs down at the north end to the North–South Bridge.',
+      'zh-CN': '抬头可见钢架大屋顶与冬季金色星帘灯饰「Twilight Fantasy 2026」，沿栏杆可望见列车进出大阪站。',
+      en: 'Look up at the steel roof and the Twilight Fantasy 2026 golden star-veil canopy, or watch trains below before heading north to the bridge.',
     },
   },
   northSouthBridge: {

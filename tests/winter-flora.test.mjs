@@ -119,6 +119,17 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
     assert.equal(lucuaTree.visible, true, 'LUCUA wall tree must stay visible from Carillon / above-ground decks')
     updateStation(1.5, { x: 150, y: -6, z: -76 })
     assert.equal(lucuaTree.visible, false, 'LUCUA wall tree should cull underground')
+
+    // Twilight Fantasy 2026 ~MIRACLE CHRISTMAS~ 5F Toki-no-Hiroba canopy
+    const twilight = stScene.getObjectByName('Twilight Fantasy 2026 Canopy')
+    const twilightLeds = stScene.getObjectByName('Twilight Fantasy 2026 LEDs')
+    assert.ok(twilight, 'Twilight Fantasy 2026 canopy must exist in station scene')
+    assert.ok(twilightLeds && twilightLeds.isInstancedMesh, 'Twilight Fantasy LEDs must be GPU-instanced')
+    assert.equal(twilightLeds.count, 420, 'Twilight Fantasy canopy should suspend 420 crystal LEDs')
+    updateStation(1.5, { x: 0, y: 18, z: -20 })
+    assert.equal(twilight.visible, true, 'Twilight Fantasy canopy must be visible on 5F Toki-no-Hiroba')
+    updateStation(1.5, { x: 0, y: -6, z: 0 })
+    assert.equal(twilight.visible, false, 'Twilight Fantasy canopy should cull underground')
   } finally {
     globalThis.document = prevDoc
   }

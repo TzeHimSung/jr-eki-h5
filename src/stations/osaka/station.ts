@@ -505,12 +505,36 @@ function lamps(b: Batch) {
         label(c, line, 108, 223 + i * 55, 29, '#2a2c32', 700, 'center', 173)
     }),
   })
+  const winterPennant = new T.MeshBasicMaterial({
+    toneMapped: false,
+    map: canvas(216, 432, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 432)
+      g.addColorStop(0, '#1e1630')
+      g.addColorStop(0.52, '#3a1b2d')
+      g.addColorStop(1, '#1d1429')
+      c.fillStyle = g
+      c.fillRect(0, 0, 216, 432)
+      c.strokeStyle = '#f0ca72'
+      c.lineWidth = 6
+      c.strokeRect(10, 10, 196, 412)
+      c.fillStyle = '#ffe599'
+      c.beginPath()
+      c.arc(108, 92, 26, 0, Math.PI * 2)
+      c.fill()
+      label(c, 'TWILIGHT', 108, 178, 30, '#ffdf92', 800, 'center', 180)
+      label(c, 'FANTASY', 108, 222, 30, '#ffdf92', 800, 'center', 180)
+      label(c, '2026', 108, 274, 40, '#fff7dc', 800, 'center', 170)
+      label(c, 'MIRACLE', 108, 336, 22, '#ffd0e0', 650, 'center', 176)
+      label(c, 'CHRISTMAS', 108, 370, 22, '#ffd0e0', 650, 'center', 176)
+    }),
+  })
   const lantern = new T.CylinderGeometry(0.44, 0.34, 1, 12)
   const cap = new T.CylinderGeometry(0.25, 0.5, 1, 12)
   for (const f of fixtures.filter((f) => f.y === 18 && Math.abs(f.x1 - f.x0 - 0.52) < 0.01)) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2
     const s = Math.sign(x)
+    const banner = Math.abs(Math.round((z + 33) / 6)) % 2 === 1 ? winterPennant : pennant
     contact(b, x, 18, z, 1.61, 1.42)
     b.pipe(x, 18, z, x, 20.97, z, 0.149, 0xcbd1d1, steel)
     for (const h of [18.086, 18.22, 20.51, 20.62])
@@ -520,7 +544,7 @@ function lamps(b: Batch) {
     for (const u of [-0.185, 0.185]) b.pipe(x + u, 20.66, z, x + u, 21.071, z, 0.037, steelGray, steel)
     for (const y of [19.469, 20.354]) b.pipe(x, y, z, x + s * 0.538, y, z, 0.046, 0xa8b1b9, steel)
     for (const d of [-1, 1])
-      b.wall(x + s * 0.31, 19.91, z + d * 0.011, 0.403, 0.839, d < 0 ? Math.PI : 0, pennant)
+      b.wall(x + s * 0.31, 19.91, z + d * 0.011, 0.403, 0.839, d < 0 ? Math.PI : 0, banner)
   }
 }
 
@@ -712,6 +736,93 @@ function lucuaWallTree(scene: T.Scene) {
   return update
 }
 
+// Osaka Station City "Twilight Fantasy 2026 ~MIRACLE CHRISTMAS~" (2026-11-11 to 12-25, 17:00-23:00):
+// Suspended champagne-gold star-veil light canopy hung from the 5F space-frame roof between the Gold & Silver Clocks.
+function twilightFantasy(scene: T.Scene) {
+  const g = new T.Group()
+  g.name = 'Twilight Fantasy 2026 Canopy'
+  scene.add(g)
+  const b = new Batch(g)
+  const rows = [-15, -9, -3, 3, 9, 15]
+  const segs = 12
+  const span = 10.6
+  for (const z of rows) {
+    const roofH = roofY(z) - 4.1
+    for (const sx of [-1, 1]) {
+      b.pipe(sx * span, 25.4, z, sx * span, roofH, z, 0.028, 0x9aa2a8, steel)
+      b.dot(sx * span, 25.4, z, 0.24, 0.24, 0.24, 0xffe49c, glow)
+    }
+    for (let i = 0; i < segs; i++) {
+      const t0 = (i / segs) * 2 - 1
+      const t1 = ((i + 1) / segs) * 2 - 1
+      const x0 = t0 * span
+      const x1 = t1 * span
+      const y0 = 23.8 + 1.6 * t0 * t0
+      const y1 = 23.8 + 1.6 * t1 * t1
+      b.pipe(x0, y0, z, x1, y1, z, 0.042, 0xffe396, glow)
+    }
+    // Delicate hanging champagne-gold curtain icicles (22.6-24.9 m, >= 4.6 m clear of 5F deck)
+    for (let i = -5; i <= 5; i++) {
+      const t = i / 5.5
+      const x = t * span
+      const topY = 23.8 + 1.6 * t * t
+      const drop = 0.65 + (Math.abs(i) % 2 === 0 ? 0.58 : 0.22)
+      b.pipe(x, topY, z, x, topY - drop, z, 0.018, 0xfff0c2, glow)
+    }
+  }
+  // Longitudinal warm gold catenary ribbons along x = ±10.6 tying the 6 arches together
+  for (const sx of [-1, 1]) {
+    b.pipe(sx * span, 25.4, -15, sx * span, 25.4, 15, 0.036, 0xffdf88, glow)
+  }
+  b.finish(120)
+
+  const ledCount = 420
+  const gemGeo = new T.OctahedronGeometry(0.085, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  leds.name = 'Twilight Fantasy 2026 LEDs'
+  leds.frustumCulled = false
+  g.add(leds)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const meta: { phase: number; warmIdx: number }[] = []
+  const rng = random(20261111)
+  for (let i = 0; i < ledCount; i++) {
+    const z = rows[i % rows.length] + (rng() - 0.5) * 0.45
+    const t = rng() * 2 - 1
+    const x = t * span
+    const archY = 23.8 + 1.6 * t * t
+    const y = archY - rng() * 1.15
+    pos.set(x, y, z)
+    const s = 0.72 + rng() * 0.65
+    scl.set(s, s * 1.25, s)
+    m4.compose(pos, quat, scl)
+    leds.setMatrixAt(i, m4)
+    meta.push({ phase: x * 0.35 + z * 0.22 + rng() * 6.28, warmIdx: i % 4 })
+  }
+  leds.instanceMatrix.needsUpdate = true
+  const goldCol = new T.Color(0xffdf82)
+  const creamCol = new T.Color(0xfff7dc)
+  const amberCol = new T.Color(0xffb85c)
+  const cur = new T.Color()
+  const update = (time: number, p?: Pos) => {
+    g.visible = !p || p.y >= -1
+    if (!g.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { phase, warmIdx } = meta[i]
+      const shimmer = 0.5 + 0.5 * Math.sin(time * 2.1 + phase)
+      cur.copy(warmIdx === 0 ? amberCol : goldCol).lerp(creamCol, shimmer * 0.68)
+      cur.multiplyScalar(0.85 + 0.35 * shimmer)
+      leds.setColorAt(i, cur)
+    }
+    if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  }
+  update(0)
+  return update
+}
+
 export function station(scene: T.Scene) {
   const retail = shopWindows()
   const updateAtrium = atrium(scene, retail)
@@ -725,6 +836,7 @@ export function station(scene: T.Scene) {
   scene.add(tokiGroup)
   tokiDetails(new Batch(tokiGroup))
   const updateLucuaTree = lucuaWallTree(scene)
+  const updateTwilight = twilightFantasy(scene)
   const tick = clockwork(scene)
   const update = (time: number, p?: Pos) => {
     if (p) {
@@ -732,6 +844,7 @@ export function station(scene: T.Scene) {
       tokiGroup.visible = p.y >= -1
     }
     updateLucuaTree(time, p)
+    updateTwilight(time, p)
     updateAtrium(time)
     updateSouth(tick(time))
   }
