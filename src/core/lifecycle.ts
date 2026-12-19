@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { releaseDrawingSurface } from './canvas.ts'
 import { Reflector } from 'three/addons/objects/Reflector.js'
 
 // Wait for the other loaders to finish before cleaning up a failed visit.
@@ -55,7 +56,10 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
     m.dispose()
   }
   for (const s of skeletons) s.dispose()
-  for (const t of textures) t.dispose()
+  for (const t of textures) {
+    t.dispose()
+    if (t instanceof T.CanvasTexture) releaseDrawingSurface(t.image)
+  }
   for (const g of geometries) g.dispose()
   scene.environment = null
   scene.clear()

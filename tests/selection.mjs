@@ -1,3 +1,4 @@
+import { once } from 'node:events'
 import { floorNames, places, start as spawn } from '../src/stations/osaka/world.ts'
 import assert from 'node:assert/strict'
 
@@ -204,6 +205,10 @@ export async function selectionTests(page, shot) {
         () => visitStats.created === visitStats.lost && visitStats.sounds.every((a) => a.state === 'closed'),
       )
       assert.deepEqual(await listenerCount(), baseline)
+      // Calling Worker.terminate() is not proof that its thread has exited.
+      const signal = AbortSignal.timeout(5000)
+      await Promise.all(page.workers().map((worker) => once(worker, 'close', { signal })))
+      assert.equal(page.workers().length, 0)
       await client.send('HeapProfiler.collectGarbage')
       const metrics = await page.evaluate(() => ({
         created: visitStats.created,

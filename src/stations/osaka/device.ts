@@ -60,7 +60,9 @@ export async function createDevice(
       image?.dispose()
       disposeScene(scene, renderer)
       resetArt()
-      report({ kind: 'closed', lost: gl.isContextLost() })
+      // The receiver may terminate this worker immediately. Let later abort
+      // listeners close their nested workers and images before acknowledging.
+      queueMicrotask(() => report({ kind: 'closed', lost: gl.isContextLost() }))
     },
     { once: true },
   )
