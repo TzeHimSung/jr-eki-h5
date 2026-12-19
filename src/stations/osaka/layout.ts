@@ -450,7 +450,10 @@ for (const p of platforms) {
     platformExits.set(flight(0, -186, -174), approach.west)
     platformExits.set(flight(3, -101, -95, 3), approach.sakurabashi)
     platformExits.set(flight(3, -34, -28, 3), approach.central)
-    platformExits.set(flight(6, 46, 34, 6, 1.67), approach.bridge)
+    const bridgeEsc = flight(6, 46, 34, 6, 1.67)
+    bridgeEsc.moving = true
+    bridgeEsc.paired = true
+    platformExits.set(bridgeEsc, approach.bridge)
   } else {
     flight(y, -212, -222)
     const esc = flight(y, -201, -191, 6, 1.32)

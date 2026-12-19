@@ -51,8 +51,10 @@ test('Bridge Gate puts two different Heart-ins on opposite sides of the glass, i
     open({ x: 17.52, y: 12, z })
   }
   for (const r of w.ramps.filter((r) => r.platform && r.to.y === 12)) {
-    for (let x = 15; x < 33.6; x += 0.18)
-      for (const offset of [-1.14, 0, 1.14]) open({ x, y: 12, z: r.to.z + offset })
+    for (const offset of [-1.14, -0.84, 0, 0.84, 1.14]) {
+      const limit = r.paired && offset === 0 ? 32.8 : 33.6
+      for (let x = 15; x < limit; x += 0.18) open({ x, y: 12, z: r.to.z + offset })
+    }
   }
 })
 

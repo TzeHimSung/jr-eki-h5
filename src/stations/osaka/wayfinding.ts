@@ -136,7 +136,7 @@ export function wayfinding(scene: T.Scene) {
             )
           }
           return jrSplitBoard(
-            `plat-stair-${gateKey}-${behind ? 'back' : 'front'}`,
+            `plat-${r.paired ? 'esc' : 'stair'}-${gateKey}-${behind ? 'back' : 'front'}`,
             w,
             faceH,
             [
@@ -148,7 +148,7 @@ export function wayfinding(scene: T.Scene) {
                 jp,
                 en,
                 sub: subTag,
-                icons: ['stairs'],
+                icons: [r.paired ? (up ? 'escalatorUp' : 'escalatorDown') : 'stairs'],
               },
               {
                 tone: 'transfer',

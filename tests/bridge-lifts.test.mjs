@@ -101,3 +101,12 @@ test('Riding all six Connecting Bridge platform lifts finishes outside the east 
     }
   }
 })
+
+test('All six Connecting Bridge platform flights (1–11) run as paired moving escalators', () => {
+  const flights = w.ramps.filter((r) => r.platform && r.from.y === 6 && r.to.y === 12)
+  assert.equal(flights.length, 6)
+  for (const r of flights) {
+    assert.equal(r.moving, true, 'bridge flight on platform ' + r.platform + ' should be moving')
+    assert.equal(r.paired, true, 'bridge flight on platform ' + r.platform + ' should be paired')
+  }
+})
