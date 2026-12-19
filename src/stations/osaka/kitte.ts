@@ -6,6 +6,7 @@ import {
   dark,
   glass,
   glow,
+  label,
   railing,
   random,
   solid,
@@ -13,10 +14,10 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
-import { umedaFaceMaterial, umedaHangingSign, type SignThemeId } from './signage/index.ts'
+import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } from './signage/index.ts'
 import type { Point } from '../../core/world.ts'
 import { curtainWall, glazedStrip, wallRuns } from './office.ts'
-import { jpFootprint, kittePockets } from './westLayout.ts'
+import { jpFootprint, kittePockets, kitteTree } from './westLayout.ts'
 
 const stone = 0xdbd8cc,
   bronze = 0x50433d,
@@ -378,7 +379,7 @@ export function kitte(g: T.Group) {
       58.5,
       34,
       14.5,
-      y === 6 ? ['沖縄宝島', '北海道うまいもの館', 'クラシキ'] : ['KITTE OSAKA  3F'],
+      y === 6 ? ['沖縄宝島', '北海道うまいもの館', 'クラシキ'] : ['今治浴巾', '石見銀山 群言堂', '天埜真珠'],
       0,
     )
     retailBox(
@@ -388,7 +389,7 @@ export function kitte(g: T.Group) {
       100,
       51,
       24,
-      y === 6 ? ['HOKURIKU+', 'ひろしまIPPIN', 'みやざき館 KONNE'] : ['KITTE OSAKA   /   3F'],
+      y === 6 ? ['HOKURIKU+', 'ひろしまIPPIN', 'みやざき館 KONNE'] : ['garage OSAKA', '養庄園', '杉養蜂園'],
       2,
     )
     retailBox(
@@ -398,10 +399,19 @@ export function kitte(g: T.Group) {
       80,
       10,
       31,
-      y === 6 ? ['コメダ珈琲店', 'あのん CAFE'] : ['KITTE OSAKA   /   3F'],
+      y === 6 ? ['コメダ珈琲店', 'あのん CAFE'] : ['パラマウントベッド 眠りギャラリー', 'devirock'],
       -1,
     )
-    retailBox(b, -293.5, y, 76.9, 11.9, 49, y === 6 ? ['巡る徳島・香川'] : ['KITTE OSAKA'], 1)
+    retailBox(
+      b,
+      -293.5,
+      y,
+      76.9,
+      11.9,
+      49,
+      y === 6 ? ['巡る徳島・香川'] : ['カプコンコネクトスペース', 'ちいかわベーカリー OSAKA'],
+      1,
+    )
     for (const [x, z] of [
       [-234, 56],
       [-200, 56],
@@ -477,5 +487,127 @@ export function kitte(g: T.Group) {
     }
     for (const z of [52.5, 56.5]) b.block(-216.5, y, z, 28, 0.116, 0.109, warm, glow)
   }
+
+  // KITTE OSAKA "Merry go Christmas 2026" — 5.2 m sculpted hinoki-wood & evergreen tree
+  // encircled by a rotating wooden karakuri mechanical toy carousel in the 1F Grand Atrium.
+  const { x: tx, z: tz } = kitteTree
+  const hinoki = 0xdfc090
+  const cedar = 0xb88652
+  const crimson = 0x8f2432
+  const brass = 0xd4ad5b
+  const spruce = 0x1e523a
+  contact(b, tx, 0.014, tz, 4.6, 4.6)
+  b.pipe(tx, 0, tz, tx, 0.26, tz, 1.9, cedar)
+  b.pipe(tx, 0.26, tz, tx, 0.32, tz, 1.82, 0xffe09c, glow)
+  b.pipe(tx, 0.32, tz, tx, 0.56, tz, 1.86, hinoki)
+  b.pipe(tx, 0.56, tz, tx, 0.62, tz, 1.88, crimson)
+  b.pipe(tx, 0.62, tz, tx, 0.72, tz, 1.48, hinoki)
+  // Warm sculpted hinoki wood & evergreen pine conical tree rising to y = 5.18 m
+  const coneGeo = new T.CylinderGeometry(0.32, 1, 1, 16)
+  for (let tier = 0; tier < 8; tier++) {
+    const f = tier / 7
+    const y0 = 0.74 + tier * 0.5
+    const h = 0.62 - f * 0.1
+    const r = 1.24 * (1 - f * 0.78)
+    b.block(tx, y0 + h * 0.5, tz, r, h, r, tier % 2 === 0 ? spruce : hinoki, solid, tier * 0.39, 0, 0, coneGeo)
+    // Brushed brass & warm fairy-light wood ribbon rings + festive wooden baubles
+    b.pipe(tx, y0 + 0.04, tz, tx, y0 + 0.08, tz, r * 0.99, tier % 2 === 0 ? 0xffe49c : brass, tier % 2 === 0 ? glow : steel)
+    const nOrn = Math.max(4, 10 - tier)
+    for (let k = 0; k < nOrn; k++) {
+      const a = (k / nOrn) * Math.PI * 2 + tier * 0.52
+      const ox = tx + Math.cos(a) * (r * 0.92)
+      const oz = tz + Math.sin(a) * (r * 0.92)
+      b.dot(ox, y0 + 0.18, oz, 0.09, 0.09, 0.09, k % 2 === 0 ? 0xffe6a0 : crimson, k % 2 === 0 ? glow : solid)
+    }
+  }
+  // Carved golden-hinoki star finial at y = 5.14 m
+  b.block(tx, 5.14, tz, 0.1, 0.58, 0.08, 0xffe8a4, glow)
+  b.block(tx, 5.14, tz, 0.58, 0.1, 0.08, 0xffe8a4, glow)
+  b.block(tx, 5.14, tz, 0.08, 0.58, 0.1, 0xffe8a4, glow)
+  b.dot(tx, 5.14, tz, 0.22, 0.22, 0.22, 0xfff8dc, glow)
+  // Bilingual exhibition plaque facing JR West Gate entrance (-z)
+  b.block(tx, 0.54, tz - 1.9, 1.38, 0.5, 0.06, cedar, steel)
+  b.wall(
+    tx,
+    0.54,
+    tz - 1.936,
+    1.3,
+    0.44,
+    Math.PI,
+    signMaterial(
+      'kitte-christmas-2026-plaque',
+      1.3,
+      0.44,
+      (c, w, h) => {
+        c.fillStyle = '#3a221c'
+        c.fillRect(0, 0, w, h)
+        c.strokeStyle = '#e5be6e'
+        c.lineWidth = 4
+        c.strokeRect(4, 4, w - 8, h - 8)
+        label(c, 'KITTE OSAKA  Merry go Christmas 2026', w * 0.5, h * 0.3, h * 0.2, '#f9dd92', 780, 'center', w * 0.92)
+        label(c, '木製からくりおもちゃのクリスマスツリー', w * 0.5, h * 0.6, h * 0.17, '#fff7e8', 660, 'center', w * 0.92)
+        label(c, '1F アトリウム · 旧大阪中央郵便局', w * 0.5, h * 0.85, h * 0.13, '#e4cba0', 560, 'center', w * 0.92)
+      },
+      { pxPerMeter: 300, lit: true, name: 'KITTE Merry go Christmas 2026 plaque', theme: 'kitte', role: 'directory' },
+    ),
+  )
   b.finish()
+
+  // GPU-instanced rotating wooden karakuri mechanical toy carousel orbiting the base of the tree
+  const toyCount = 12
+  const toyGeo = new T.LatheGeometry(
+    [
+      new T.Vector2(0.01, -0.2),
+      new T.Vector2(0.14, -0.2),
+      new T.Vector2(0.11, -0.02),
+      new T.Vector2(0.15, 0.08),
+      new T.Vector2(0.09, 0.2),
+      new T.Vector2(0.01, 0.22),
+    ],
+    10,
+  )
+  const poleGeo = new T.LatheGeometry(
+    [new T.Vector2(0.018, 0), new T.Vector2(0.018, 0.84)],
+    6,
+  )
+  const toyMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.62 })
+  const poleMat = new T.MeshStandardMaterial({ color: brass, metalness: 0.72, roughness: 0.28 })
+  const toys = new T.InstancedMesh(toyGeo, toyMat, toyCount)
+  toys.name = 'KITTE Merry go Christmas karakuri'
+  toys.frustumCulled = false
+  const poles = new T.InstancedMesh(poleGeo, poleMat, toyCount)
+  poles.name = 'KITTE Merry go Christmas poles'
+  poles.frustumCulled = false
+  g.add(toys, poles)
+  const toyColors = [0xc2343e, 0xe5be72, 0x266b4c, 0xf2e4cc, 0xc96b38, 0x355c7d]
+  const col = new T.Color()
+  for (let i = 0; i < toyCount; i++) toys.setColorAt(i, col.setHex(toyColors[i % toyColors.length]))
+  if (toys.instanceColor) toys.instanceColor.needsUpdate = true
+
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const euler = new T.Euler()
+  const animate = (time: number) => {
+    if (!g.visible) return
+    for (let i = 0; i < toyCount; i++) {
+      const a = time * 0.42 + (i / toyCount) * Math.PI * 2
+      const ox = tx + Math.cos(a) * 1.58
+      const oz = tz + Math.sin(a) * 1.58
+      const bob = 0.96 + 0.12 * Math.sin(time * 2.1 + i * 1.1)
+      euler.set(0, -a, 0)
+      quat.setFromEuler(euler)
+      pos.set(ox, bob, oz)
+      m4.compose(pos, quat, scl)
+      toys.setMatrixAt(i, m4)
+      pos.set(ox, 0.58, oz)
+      m4.compose(pos, quat, scl)
+      poles.setMatrixAt(i, m4)
+    }
+    toys.instanceMatrix.needsUpdate = true
+    poles.instanceMatrix.needsUpdate = true
+  }
+  animate(0)
+  return animate
 }

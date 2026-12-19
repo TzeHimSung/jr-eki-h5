@@ -239,7 +239,7 @@ export function midoBeltArt(scene: T.Scene) {
   tactile(b, 73.901, 27.042, 78.851, 27.042)
   tactile(b, 73.901, 27.042, 73.901, 27.843)
   for (const z of [-44.643, ...amenities.map((a) => a.z - a.opening + 0.822), 27.042]) {
-    b.block(78.851, 0.036, z, 0.583, 0.018, 0.583, 0xe4b13a)
+    b.block(78.851, 0.038, z, 0.583, 0.018, 0.583, 0xe4b13a)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
         b.block(78.851 + i * 0.078, 0.051, z + j * 0.078, 0.034, 0.014, 0.034, 0xffdd53)

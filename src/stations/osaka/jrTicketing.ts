@@ -399,7 +399,7 @@ export function jrTicketing() {
 
   // Opposite the Central Gate rather than straddling it. The counter,
   // ticket machines and Tourist Information share the original footprint.
-  function office(scene: T.Scene, a: Rect) {
+  function office(scene: T.Object3D, a: Rect) {
     const g = new T.Group(),
       b = new Batch(g)
     g.name = 'JR Central ticket hall'

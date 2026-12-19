@@ -130,3 +130,21 @@ test('Each ordering window has a clear view to a server behind a real counter', 
     }
   }
 })
+
+test('Unit 107 has a closed metallic shutter on the south face of the east 1F tenancy block', async () => {
+  const { greenPlaceArt } = await import('../src/stations/osaka/greenPlace.ts')
+  const { hill } = await import('../src/stations/osaka/greenPlaceLayout.ts')
+  const scene = new Scene()
+  const update = greenPlaceArt(scene)
+  const [px, pz] = localPoint(hill.x, hill.z, hill.yaw, 34.81, 8.2)
+  assert.equal(walkY(px, 0, pz, 0.45), 0, 'south promenade outside unit 107 stays walkable')
+  update({ x: px, y: 0, z: pz })
+  scene.updateMatrixWorld(true)
+  const [tx, tz] = localPoint(hill.x, hill.z, hill.yaw, 34.81, 6.35)
+  const dir = new Vector3(tx - px, 0, tz - pz).normalize()
+  const hits = new Raycaster(new Vector3(px, 1.56, pz), dir, 0, 3).intersectObject(scene)
+  assert.ok(
+    hits.some((h) => h.object.material?.name === 'Green Place Unit 107 notice'),
+    'missing Unit 107 closed shutter notice',
+  )
+})

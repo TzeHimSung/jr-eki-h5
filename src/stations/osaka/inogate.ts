@@ -176,23 +176,91 @@ function portico(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
   const rng = random(12089)
+  const northGuide = umedaFaceMaterial(
+    {
+      jp: 'イノゲート大阪 · バルチカ03',
+      en: 'INOGATE OSAKA · BARCHICA 03 / JR West Gate',
+      arrow: 'left',
+      badges: ['JR'],
+    },
+    4.8,
+    0.86,
+    'inogate',
+    'INOGATE 1F north facade guide',
+  )
+  const lobbyGuide = umedaFaceMaterial(
+    {
+      jp: 'バルチカ03  2F–5F · 猿田彦珈琲 2F',
+      en: 'BARCHICA 03 Dining (2F–5F) / Office Lobby 6F',
+      align: 'center',
+    },
+    4.6,
+    0.86,
+    'inogate',
+    'INOGATE 1F lobby directory',
+  )
+  const eastApproachGuide = umedaFaceMaterial(
+    {
+      jp: 'イノゲート大阪 · 水の路',
+      en: 'INOGATE OSAKA · Water Walk / Umekita Park',
+      arrow: 'right',
+    },
+    4.4,
+    0.86,
+    'inogate',
+    'INOGATE 1F east approach guide',
+  )
   wallRuns(serviceRing, (x, z, r, w, i) => {
-    b.block(x, 2.765, z, w, 5.53, 0.246, 0x555254, solid, r)
+    // Warm granite base plinth + architectural taupe-stone upper cladding instead of flat dark gray.
+    b.block(x, 0.48, z, w, 0.96, 0.252, 0x8a8278, stone, r)
+    b.block(x, 3.245, z, w, 4.57, 0.246, 0x625d59, solid, r)
+    b.block(x, 5.26, z, w, 0.54, 0.264, 0x3b3836, steel, r)
     if (i !== 0 && i !== 1) return
-    const n = Math.ceil(w / 8.94)
+    const n = Math.ceil(w / 8.75)
     for (let j = 0; j < n; j++) {
       const u = w * ((j + 0.5) / n - 0.5)
-      const [a, c] = localPoint(x, z, r, u, 0.159)
-      b.block(a, 2.412, c, w / n - 0.85, 4.824, 0.054, 0x303333, steel, r)
-      for (let h = 0; h < 21; h++)
-        fine.block(a, 0.193 + h * 0.217, c, w / n - 0.86, 0.034, 0.118, 0x515356, steel, r)
-      const [X, Z] = localPoint(x, z, r, u, 0.253)
-      b.block(X, 4.899, Z, w / n - 1.17, 0.055, 0.084, warm, glow, r)
+      const bayW = w / n
+      const [a, c] = localPoint(x, z, r, u, 0.145)
+      if (i === 0 && j === 1) {
+        // Recessed glazed bicycle/facility vestibule bay near the west end
+        b.block(a, 2.38, c, bayW - 1.1, 4.46, 0.05, 0x2c3438, steel, r)
+        b.block(a, 2.24, c, bayW - 1.5, 4.12, 0.064, 0x8ea9b3, glass, r)
+        for (let m = -2; m <= 2; m++) {
+          const [mx, mz] = localPoint(x, z, r, u + m * ((bayW - 1.5) / 5), 0.165)
+          b.block(mx, 2.24, mz, 0.08, 4.14, 0.06, 0x45413e, steel, r)
+        }
+      } else {
+        // Warm bronze-charcoal architectural screen frame with fine vertical & horizontal ribs
+        b.block(a, 2.86, c, bayW - 0.96, 3.84, 0.048, 0x383635, steel, r)
+        for (let h = 0; h < 15; h++)
+          fine.block(a, 1.08 + h * 0.248, c, bayW - 1.02, 0.032, 0.095, 0x67615a, steel, r)
+        const [px, pz] = localPoint(x, z, r, u - bayW * 0.5 + 0.22, 0.155)
+        b.block(px, 2.86, pz, 0.34, 4.78, 0.075, 0x9b9287, stone, r)
+        const [lx, lz] = localPoint(x, z, r, u - bayW * 0.5 + 0.42, 0.175)
+        b.block(lx, 2.95, lz, 0.036, 3.65, 0.045, 0xffdfad, glow, r)
+      }
+      // Illuminated INOGATE directional fascia at the east bay closest to Water Walk entrance
+      if (i === 0 && j === n - 1) {
+        const [bx, bz] = localPoint(x, z, r, u, 0.195)
+        const [sx, sz] = localPoint(x, z, r, u, 0.218)
+        b.block(bx, 3.22, bz, 4.96, 0.98, 0.04, 0x262524, steel, r)
+        b.wall(sx, 3.22, sz, 4.8, 0.86, r, northGuide)
+      }
+      const [X, Z] = localPoint(x, z, r, u, 0.21)
+      b.block(X, 4.899, Z, bayW - 1.06, 0.052, 0.075, warm, glow, r)
     }
   })
+  const coreStone = [0x968c80, 0xaea69b, 0xa8a096, 0x958f85, 0x8c8275]
   for (const [i, [x, z, X, Z]] of cores1.entries()) {
-    const w = X - x
-    b.block((x + X) / 2, 2.63, (z + Z) / 2, w, 5.27, Z - z, i === 0 ? 0x6b6a69 : 0x282726)
+    const w = X - x,
+      d = Z - z
+    const cx = (x + X) / 2,
+      cz = (z + Z) / 2
+    // Inset main body 3 cm so stone/bronze architectural cladding stays strictly inside collision bounds.
+    b.block(cx, 2.63, cz, w - 0.06, 5.27, d - 0.06, 0x5c5752)
+    b.block(cx, 0.14, cz, w - 0.02, 0.28, d - 0.02, 0x3b3836, steel)
+    b.block(cx, 5.02, cz, w - 0.02, 0.48, d - 0.02, 0x343231, steel)
+    // North face: staggered architectural limestone strata + uplight/downlight coves
     for (let k = 0; k < 19; k++) {
       const n = Math.ceil(w / 1.843)
       for (let j = 0; j < n; j++) {
@@ -206,14 +274,56 @@ function portico(g: T.Group) {
           h - l - 0.014,
           0.252,
           0.09 + deep * 0.051,
-          [0x968c80, 0xaea69b, 0xa8a096, 0x958f85, 0x8c8275][Math.floor(rng() * 5)],
+          coreStone[Math.floor(rng() * 5)],
           stone,
         )
       }
     }
-    b.block((x + X) / 2, 0.147, z - 0.116, w, 0.03, 0.11, 0xeec28e, glow)
-    b.block((x + X) / 2, 4.878, z - 0.269, w, 0.153, 0.59, dark, steel)
-    b.block((x + X) / 2, 4.751, z - 0.274, w - 0.17, 0.04, 0.18, 0xffe7bb, glow)
+    b.block(cx, 0.147, z - 0.116, w, 0.03, 0.11, 0xeec28e, glow)
+    b.block(cx, 4.878, z - 0.269, w, 0.153, 0.59, dark, steel)
+    b.block(cx, 4.751, z - 0.274, w - 0.17, 0.04, 0.18, 0xffe7bb, glow)
+
+    // South, West, and East architectural cladding (warm limestone bays, bronze pilasters, indirect coves)
+    const cladZ = (faceZ: number, dir: -1 | 1) => {
+      const bays = Math.max(2, Math.round(w / 2.6))
+      for (let j = 0; j < bays; j++) {
+        const bx = x + 0.04 + ((w - 0.08) * (j + 0.5)) / bays
+        const bw = (w - 0.08) / bays - 0.06
+        b.block(bx, 2.52, faceZ - dir * 0.02, bw, 4.42, 0.035, coreStone[(i + j) % coreStone.length], stone)
+      }
+      for (let j = 0; j <= bays; j++) {
+        const px = x + 0.06 + ((w - 0.12) * j) / bays
+        b.block(px, 2.52, faceZ - dir * 0.012, 0.09, 4.44, 0.024, 0x725e4a, steel)
+      }
+      b.block(cx, 4.74, faceZ - dir * 0.01, w - 0.12, 0.042, 0.02, 0xffe7bb, glow)
+    }
+    const cladX = (faceX: number, dir: -1 | 1, skipCenter = false) => {
+      const bays = Math.max(2, Math.round(d / 2.8))
+      for (let j = 0; j < bays; j++) {
+        const bz = z + 0.04 + ((d - 0.08) * (j + 0.5)) / bays
+        const bd = (d - 0.08) / bays - 0.06
+        b.block(faceX - dir * 0.02, 2.52, bz, 0.035, 4.42, bd, coreStone[(i + j + 2) % coreStone.length], stone)
+      }
+      for (let j = 0; j <= bays; j++) {
+        const pz = z + 0.06 + ((d - 0.12) * j) / bays
+        if (skipCenter && Math.abs(pz - cz) < 2.5) continue
+        b.block(faceX - dir * 0.012, 2.52, pz, 0.024, 4.44, 0.09, 0x725e4a, steel)
+      }
+      b.block(faceX - dir * 0.01, 4.74, cz, 0.02, 0.042, d - 0.12, 0xffe7bb, glow)
+    }
+    cladZ(Z, 1)
+    cladX(x, -1, i === 1)
+    cladX(X, 1, i === 3)
+
+    // Backlit INOGATE directories on the main 1F lobby wall (cores1[1] west) & east approach (cores1[3] east)
+    if (i === 1) {
+      b.block(x + 0.008, 3.15, cz, 0.014, 0.96, 4.74, 0x262423, steel)
+      b.wall(x - 0.004, 3.15, cz, 4.6, 0.86, -pi / 2, lobbyGuide)
+    }
+    if (i === 3) {
+      b.block(X - 0.008, 3.15, cz, 0.014, 0.96, 4.54, 0x262423, steel)
+      b.wall(X + 0.004, 3.15, cz, 4.4, 0.86, pi / 2, eastApproachGuide)
+    }
   }
   for (const { x, y, z, count } of liftFronts) if (y === 0) lift(b, x, y, z, count)
   for (const [x, z] of pillars1) {
@@ -363,7 +473,7 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b.block(x, 8.672, z + 0.361, 0.053, 4.44, 0.041, warm, glow)
   }
   for (const [i, [x, z, w, d]] of seatBeds.entries()) {
-    planter(b, kit, x, 6, z, w, d, 0, 217 + i, i < 3 ? 0.596 : 0)
+    planter(b, kit, x, 6, z, w, d, 0, 217 + i, i < 3 ? 0.596 : 0, 0xfff4d6)
     b.block(x, 6.407, z + d / 2 - 0.185, w, 0.087, 0.368, oak, beam)
     for (let j = -2; j <= 2; j++)
       fine.block(x, 6.458, z + d / 2 - 0.184 + j * 0.072, w - 0.04, 0.044, 0.063, j % 2 ? 0xac7344 : 0xad855b)
@@ -441,7 +551,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b.block(-161.42, 9.77, -69.3 + d * 3.19, 40.32, 0.051, 0.14, 0xffe1b5, glow, angle)
   }
   for (const [i, [x, z, w, d]] of windBeds.entries()) {
-    planter(b, kit, x, 6, z, w, d, 0, 462 + i, i === 2 ? 0 : i < 2 ? 0.497 : 0.663)
+    planter(b, kit, x, 6, z, w, d, 0, 462 + i, i === 2 ? 0 : i < 2 ? 0.497 : 0.663, 0xfff4d6)
   }
   tactile(b, 6, [
     [-180.88, -69.4],

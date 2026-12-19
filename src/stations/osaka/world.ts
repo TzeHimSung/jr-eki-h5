@@ -29,16 +29,17 @@ import postBases from './postBases.json' with { type: 'json' }
 import { postObstacles } from './streetPosts.ts'
 export { cameraCeilings } from './cameraCeilings.ts'
 import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps, gates } from './layout.ts'
-import { east, arcade, hankyu, movingWalk } from './eastLayout.ts'
+import { east, arcade, hankyu, movingWalk, nu, nuTree } from './eastLayout.ts'
 import { herbisFloor, herbisLink } from './herbisLiftLayout.ts'
 import { servicePlan, serviceClerk } from './diamorWestLayout.ts'
+import { eastCornersPlan } from './diamorEastLayout.ts'
 import { dessertPlan, cafeClerks, orderLine } from './godivaLayout.ts'
 import { diamorNorth, newEraClerk } from './diamorNorthLayout.ts'
 import { diamorPlan } from './diamorLayout.ts'
 import { marubiruPlan, maruStaff, maruQueue } from './marubiruLayout.ts'
 import { herbisPlan, busStaff, busQueues } from './herbisLayout.ts'
-import { west, westDoorFrames } from './westLayout.ts'
-import { plaza } from './plazaLayout.ts'
+import { kitteTree, west, westDoorFrames } from './westLayout.ts'
+import { plaza, iceRinkSite } from './plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
 import { northDining, diningStaff } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
@@ -57,8 +58,9 @@ import { linksPlan, linksRows } from './linksLayout.ts'
 import { ggo, ggoRows } from './ggoLayout.ts'
 import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
 import { green } from './greenLayout.ts'
-import { grand, northWing, southWing } from './grandLayout.ts'
+import { grand, northWing, southWing, forestTreeCenter } from './grandLayout.ts'
 import { southB1 } from './sanbangaiLayout.ts'
+import { foodHallPlan, foodHallRows } from './foodHallLayout.ts'
 import { transfers, juiceStaff } from './transferLayout.ts'
 import { underground } from './undergroundLayout.ts'
 import { interiors } from './interiorLayout.ts'
@@ -67,6 +69,10 @@ import { ino, coffee } from './inogateLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
+import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
+import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
+import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoNorth } from './midoNorthLayout.ts'
@@ -74,7 +80,7 @@ import { midoStreet } from './midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
 import { placeText } from './places.ts'
 import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
-import { landmarkPins } from './landmarkLayout.ts'
+import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './landmarkLayout.ts'
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
@@ -92,6 +98,7 @@ export const staff = [
   ...counterStaff(greenPlaceRows),
   ...counterStaff(ggoRows),
   ...counterStaff(linksRows),
+  ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
   ...barchicaStaff,
   ...juiceStaff,
@@ -141,6 +148,8 @@ places.push(
   ...midoNorth.pins,
   ...midoLanding.pins,
   ...jrLiftPlan.pins,
+  ...westLiftPlan.pins,
+  ...bridgeLiftPlan.pins,
   ...transferPlan.pins,
   transferHall,
   ...greenTransit.pins,
@@ -153,10 +162,14 @@ places.push(
   ...diamorNorth.pins,
   ...dessertPlan.pins,
   ...servicePlan.pins,
+  ...eastCornersPlan.pins,
   ...herbisLink.pins,
+  ...atriumLiftPlan.pins,
+  ...carillonLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
+  ...foodHallPlan.pins,
   ...interiors.pins,
   ...grand.pins,
   ...green.pins,
@@ -193,21 +206,22 @@ function landmark(
   jp: string,
   kind: Place['kind'] = 'rail',
 ) {
+  const custom = (placeText as Record<string, Pick<Place, 'name' | 'jp' | 'info'> | undefined>)[id]
   places.push({
     id,
     x,
     y,
     z,
-    name: { 'zh-CN': zh, en },
-    jp,
+    name: custom?.name ?? { 'zh-CN': zh, en },
+    jp: custom?.jp ?? jp,
     kind,
-    info: {
+    info: custom?.info ?? {
       'zh-CN': zh + '，大阪站及梅田步行网络。',
       en: en + ' on the Osaka Station and Umeda pedestrian network.',
     },
   })
 }
-landmark('bridgeGate', 12, 3, 1, '连络桥口', 'Bridge Gate', '連絡橋口')
+at(12, 3, 1, 'bridgeGate', 'rail')
 const linkPin: Place = {
   id: 'westTransfer',
   x: westBank.from.x,
@@ -223,26 +237,18 @@ const linkPin: Place = {
   },
 }
 places.push(linkPin)
-landmark('umekitaGate', -6, -179, -172, '梅北地下口', 'Umekita Gate', 'うめきた地下口')
-landmark('southTicketGate', 0, 79, 51, 'JR 大阪站南口', 'JR South Gate', '大阪駅 南口')
-landmark('ekiMarcheGate', 0, -53, 4, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
-landmark('whity', -6, 249, 210, 'Whity 梅田', 'Whity Umeda', 'ホワイティうめだ', 'mall')
-landmark('garden', -6, -217, 136.6, '花园大道', 'Garden Avenue', 'ガーデンアベニュー', 'mall')
-for (const p of landmarkPins)
+at(-6, -179, -172, 'umekitaGate', 'rail')
+at(0, 79, 51, 'southTicketGate', 'rail')
+at(0, -53, 4, 'ekiMarcheGate', 'rail')
+at(-6, 249, 210, 'whity', 'mall')
+at(-6, -217, 136.6, 'garden', 'mall')
+for (const p of landmarkPins) {
   landmark(p.id, 0, p.x, p.z, p.zh, p.en, p.jp, p.id.startsWith('sky') ? 'view' : 'mall')
-landmark('umekitaForest', 0, -127, -412, '梅北森林', 'Umekita Forest', 'うめきたの森', 'view')
-landmark('hirameki', 6, -153, -359, '灵感之道', 'Hirameki Walk', 'ひらめきの道', 'view')
-landmark(
-  'umekitaGreenPlace',
-  6,
-  -165,
-  -153,
-  '梅北 Green Place',
-  'Umekita Green Place',
-  'うめきたグリーンプレイス',
-  'mall',
-)
-landmark('northPark', 0, -66, -370, '梅北北公园', 'Umekita North Park', 'うめきた公園 北公園', 'view')
+}
+at(0, -127, -412, 'umekitaForest', 'view')
+at(6, -153, -359, 'hirameki', 'view')
+at(6, -165, -153, 'umekitaGreenPlace', 'mall')
+at(0, -66, -370, 'northPark', 'view')
 for (const t of tracks) {
   const { x, z } = trackAt(t, 0, t.side * 3.7)
   landmark(
@@ -395,6 +401,144 @@ for (const [x, y, z, angle] of [
 ]) {
   for (let i = 0; i < 4; i++)
     waiting(x + 0.87 * Math.cos(i * 1.571), y, z + 0.87 * Math.sin(i * 1.571), angle - 1.571 * (i + 1))
+}
+// Evening visitors admiring HANKYU BRICK MUSEUM vitrines (Sanbangai North 1F)
+for (const [u, v] of [
+  [8.6, -193.6],
+  [8.9, -194.6],
+  [8.7, -199.1],
+  [8.8, -204.2],
+  [8.6, -205.3],
+  [8.7, -209.8],
+  [8.8, -215.1],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, 0, z, hankyu.yaw - Math.PI / 2)
+}
+// Evening rinkside spectators & skate-rental queue at Umeda Ice Rink Tsurun-Tsurun
+for (const [u, v, face] of [
+  [-6.8, 7.55, Math.PI],
+  [-5.6, 7.65, Math.PI],
+  [5.4, 7.55, Math.PI],
+  [6.7, 7.62, Math.PI],
+  [-4.2, -7.55, 0],
+  [4.8, -7.55, 0],
+  [12.55, -1.2, -Math.PI / 2],
+  [12.55, 1.4, -Math.PI / 2],
+  [-14.6, -5.8, Math.PI],
+  [-13.5, -5.9, Math.PI],
+]) {
+  const [x, z] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, u, v)
+  waiting(x, 0, z, iceRinkSite.yaw + face)
+}
+// Sightseers pausing near TED HYBER water-spouting bear at Umekita Plaza
+for (const [x, z, a] of [
+  [-96.4, -137.4, -2.25],
+  [-95.6, -136.6, -2.35],
+  [-92.8, -138.2, -2.18],
+])
+  waiting(x, 0, z, a)
+// Evening shoppers admiring the DIAMOR Snow Fantasy Wonder Christmas tree
+for (let i = 0; i < 6; i++) {
+  const a = -2.2 + i * 0.72
+  const r = 3.6 + (i % 2) * 0.55
+  waiting(-12.24 + Math.cos(a) * r, -6, 375.33 + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)))
+}
+// Evening diners ordering at UMEDA FOOD HALL B2 kitchens & central bar pergola
+for (const [u, v, face] of [
+  [-22, -208.2, Math.PI],
+  [-10, -208.2, Math.PI],
+  [2, -208.2, Math.PI],
+  [-26, -148.8, 0],
+  [-12, -148.8, 0],
+  [-44.5, -157.0, -Math.PI / 2],
+  [-44.5, -166.0, -Math.PI / 2],
+  [-11.8, -174.2, Math.PI],
+  [-9.8, -174.2, Math.PI],
+  [-11.0, -181.8, 0],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, -12, z, hankyu.yaw + face)
+}
+// Evening shoppers pausing outside KIDDY LAND & Popondetta on Sanbangai North B1
+for (const [u, v, face] of [
+  [-32, -187.5, -Math.PI / 2],
+  [-31.5, -185.8, -Math.PI / 2],
+  [-14, -214.0, Math.PI],
+  [8, -214.0, Math.PI],
+  [18, -196.0, Math.PI / 2],
+]) {
+  const [x, z] = east.at(hankyu).point(u, v)
+  waiting(x, -6, z, hankyu.yaw + face)
+}
+// Evening visitors gazing up at GRAND WISH CHRISTMAS 2026 Evergreen Forest Tree in Knowledge Plaza
+for (let i = 0; i < 6; i++) {
+  const a = 0.25 + i * 1.02
+  const r = 5.4 + (i % 2) * 0.7
+  const [x, z] = grand
+    .at(northWing)
+    .point(forestTreeCenter.u + Math.cos(a) * r, forestTreeCenter.v + Math.sin(a) * r)
+  waiting(x, 0, z, northWing.yaw + Math.atan2(-Math.cos(a), -Math.sin(a)))
+}
+// Evening visitors pausing at NU! CHRISTMAS! 2026 tufted tree in NU Chayamachi 1F Corridor Plaza
+for (const [du, dv] of [
+  [-2.3, 1.3],
+  [-0.8, 2.4],
+  [1.2, 2.2],
+  [2.5, 0.8],
+  [0.4, -2.1],
+]) {
+  const [x, z] = east.at(nu).point(nuTree.u + du, nuTree.v + dv)
+  waiting(x, 0, z, nu.yaw + Math.atan2(-du, -dv))
+}
+// Evening visitors admiring UMEDA SKY BUILDING Christmas 2026 25 m Starlight Tree & Wonder Christmas Marche
+for (const [u, v, fu, fv] of [
+  [-3.8, -6.4, skyTree.x, skyTree.z],
+  [-1.6, -5.8, skyTree.x, skyTree.z],
+  [2.2, -6.2, skyTree.x, skyTree.z],
+  [4.4, -8.5, skyTree.x, skyTree.z],
+  [-5.6, 13.6, wonderStalls[0].x, wonderStalls[0].z],
+  [-5.8, 14.8, wonderStalls[0].x, wonderStalls[0].z],
+  [-5.6, 19.4, wonderStalls[1].x, wonderStalls[1].z],
+  [5.6, 13.8, wonderStalls[2].x, wonderStalls[2].z],
+  [5.8, 14.9, wonderStalls[2].x, wonderStalls[2].z],
+  [5.6, 19.6, wonderStalls[3].x, wonderStalls[3].z],
+]) {
+  const [x, z] = sitePoint(sky, u, v)
+  waiting(x, 0, z, sky.yaw + Math.atan2(fu - u, fv - v))
+}
+// Evening window-gazers admiring Hankyu Umeda 1F Concourse Snow Globe Christmas windows
+for (const [u, v] of [
+  [-6.9, 13.5],
+  [-7.2, 23.8],
+  [-6.8, 34.4],
+  [-7.1, 56.2],
+  [-6.9, 67.6],
+  [-7.0, 79.4],
+]) {
+  const [x, z] = east.at(arcade).point(u, v)
+  waiting(x, 0, z, arcade.yaw - Math.PI / 2)
+}
+// Evening visitors admiring KITTE Osaka 1F Atrium "Merry go Christmas 2026" karakuri toy tree
+for (const [dx, dz] of [
+  [-2.8, -1.6],
+  [-1.2, -3.1],
+  [1.4, -2.9],
+  [3.0, -0.8],
+  [2.2, 2.5],
+]) {
+  waiting(kitteTree.x + dx, 0, kitteTree.z + dz, Math.atan2(-dx, -dz))
+}
+// Evening visitors taking holiday photos at HEP FIVE BEYOND KAWAII CHRISTMAS 2026 fir tree
+for (const [du, dv] of [
+  [-2.4, 2.2],
+  [-0.8, 3.1],
+  [1.1, 2.9],
+  [2.6, 1.5],
+  [2.2, -1.8],
+]) {
+  const [x, z] = sitePoint(five, hepTree.u + du, hepTree.v + dv)
+  waiting(x, 0, z, five.yaw + Math.atan2(-du, -dv))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)
@@ -576,12 +720,35 @@ export function boundary(
     }
   }
 }
-const paidLiftPins = [...jrLiftPlan.pins, ...transferPlan.pins]
-const paidBanks = { lifts: [...jrLifts, ...transferLifts] }
-const paidDoors = paidLiftPins.map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
+const paidLiftPins = new Set([
+  ...jrLiftPlan.pins,
+  ...westLiftPlan.pins,
+  ...bridgeLiftPlan.pins,
+  ...transferPlan.pins,
+])
+const publicLiftPins = new Set([...atriumLiftPlan.pins, ...carillonLiftPlan.pins])
+const publicLiftBanks = { lifts: [atriumLift, carillonLift] }
+const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
+const paidBanks = { lifts: [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts] }
+const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
+const jrGateIds = new Set([
+  'centralGate',
+  'midosujiGate',
+  'sakurabashiGate',
+  'westGate',
+  'bridgeGate',
+  'umekitaGate',
+  'southTicketGate',
+  'ekiMarcheGate',
+])
+const paidPin = new Map(places.map((a) => [a, paid(a)]))
+const platformShops = places.filter(
+  (a) => (a.y === 6 || a.y === -12) && !a.id.startsWith('track') && !paidLiftPins.has(a) && paidPin.get(a),
+)
 export function zone(p: Pos) {
   const floor = levels[floorIndex(p.y, p)]
-  if (paid(p)) {
+  const inPaid = paid(p)
+  if (inPaid) {
     const lift = liftAt(paidBanks, p)
     if (lift) {
       const door = paidDoors.find(({ pin, bank }) => pin.y === p.y && bank === lift)
@@ -611,17 +778,35 @@ export function zone(p: Pos) {
     )
       return transferHall
     if (floor === 6 || floor === -12) {
+      const shop = platformShops.find((a) => a.y === floor && Math.hypot(a.x - p.x, a.z - p.z) < 5.5)
+      if (shop) return shop
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number)!
+      if (floor === 6) {
+        const deck = westDecks.find(
+          (d) => p.x >= d.x0 - 0.2 && p.x <= d.x1 + 0.2 && p.z >= d.z0 - 0.2 && p.z <= d.z1 + 0.2,
+        )
+        if (deck) return places.find((a) => a.id === 'track' + deck.platform)!
+      }
+    }
+  }
+  if (!inPaid) {
+    const pubLift = liftAt(publicLiftBanks, p)
+    if (pubLift) {
+      const door = publicLiftDoors.find(({ pin, bank }) => pin.y === p.y && bank === pubLift)
+      if (door) return door.pin
     }
   }
   let best = places[0],
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
-    if (transferPlan.pins.includes(a)) continue
+    if (paidLiftPins.has(a) || publicLiftPins.has(a)) continue
     if (a.id.startsWith('track')) continue
-    const d = Math.hypot(a.x - p.x, a.z - p.z)
+    const aPaid = paidPin.get(a) ?? false
+    if (!inPaid && aPaid) continue
+    if (inPaid && !aPaid && !jrGateIds.has(a.id)) continue
+    const d = Math.hypot(a.x - p.x, a.z - p.z) + (a.y !== floor ? 35 : 0)
     if (d < dist) {
       dist = d
       best = a

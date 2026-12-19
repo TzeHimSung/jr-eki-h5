@@ -151,11 +151,14 @@ function readout(captions?: Trim['captions']) {
   const map = canvas(624, 144, () => {})
   const c = map.image.getContext('2d')!
   let current = '',
-    direction = 0
-  function show(floor: string, motion: number) {
-    if (floor === current && motion === direction) return
+    direction = 0,
+    lastSub = ''
+  function show(floor: string, motion: number, subtitle?: readonly [string, string]) {
+    const subKey = subtitle ? subtitle[0] + '|' + subtitle[1] : ''
+    if (floor === current && motion === direction && subKey === lastSub) return
     current = floor
     direction = motion
+    lastSub = subKey
     c.clearRect(0, 0, 624, 144)
     c.fillStyle = '#0a1217'
     c.fillRect(0, 0, 624, 144)
@@ -170,6 +173,7 @@ function readout(captions?: Trim['captions']) {
     c.fillStyle = '#69727d'
     c.fillRect(327, 20, 2, 104)
     const [jp, en] =
+      subtitle ??
       captions?.[floor] ??
       (floor === 'B2'
         ? ['連絡通路', 'Transfer passage']
@@ -410,9 +414,10 @@ export function jrLiftCabin(style?: Trim) {
     destination: string,
     motion: -1 | 0 | 1,
     stops: readonly string[],
+    subtitle?: readonly [string, string],
   ) {
     slide(openSide, gap)
-    trim.indicator.show(floor, motion)
+    trim.indicator.show(floor, motion, subtitle)
     trim.floor.show(stops, floor === destination && !motion ? '' : destination)
   }
   return { group, set }

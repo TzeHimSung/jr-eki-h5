@@ -5,8 +5,8 @@ export const placeText = {
     name: { 'zh-CN': '时空广场', en: 'Time and Space Plaza' },
     jp: '時空の広場',
     info: {
-      'zh-CN': '抬头是钢架大屋顶。沿栏杆可以望见列车进出大阪站，向北下楼可到南北连络桥。',
-      en: 'Look up at the steel roof or watch trains come and go from the railing. Take the stairs down at the north end to the North–South Bridge.',
+      'zh-CN': '抬头可见钢架大屋顶与冬季金色星帘灯饰「Twilight Fantasy 2026」，沿栏杆可望见列车进出大阪站。',
+      en: 'Look up at the steel roof and the Twilight Fantasy 2026 golden star-veil canopy, or watch trains below before heading north to the bridge.',
     },
   },
   northSouthBridge: {
@@ -29,8 +29,8 @@ export const placeText = {
     name: { 'zh-CN': '钟琴广场', en: 'Carillon Plaza' },
     jp: 'カリヨン広場',
     info: {
-      'zh-CN': '沿东侧天桥可到阪急大阪梅田站，北侧步道通往友都八喜。',
-      en: 'Cross the footbridge to the east for Hankyu Osaka-Umeda Station, or take the north walkway to Yodobashi.',
+      'zh-CN': '抬头可见 LUCUA 东面 24 米圣诞灯树与钟琴钟楼。沿东侧天桥往阪急大阪梅田站，北侧通往 LINKS UMEDA。',
+      en: 'Look up at the 24 m LUCUA illuminated Christmas tree and Carillon Clock. Cross east for Hankyu Osaka-Umeda Station or north for LINKS UMEDA.',
     },
   },
   lucua1100: {
@@ -61,8 +61,8 @@ export const placeText = {
     name: { 'zh-CN': 'Grand Front 北馆', en: 'Grand Front North Building' },
     jp: 'グランフロント大阪 北館',
     info: {
-      'zh-CN': '连桥以北的挑空中庭，连接知识之都的公共空间。',
-      en: 'The open atrium north of the bridge leads to the public spaces of Knowledge Capital.',
+      'zh-CN': '知识广场挑空中庭内矗立着 12.8 米冬季圣诞树「Evergreen Forest Tree」，连接北馆商业与公共空间。',
+      en: 'The Knowledge Plaza atrium hosts the 12.8 m Evergreen Forest Christmas tree and links the North Building public halls.',
     },
   },
   linksUmeda: {
@@ -133,8 +133,8 @@ export const placeText = {
     name: { 'zh-CN': 'KITTE 大阪', en: 'KITTE Osaka' },
     jp: 'ＫＩＴＴＥ大阪',
     info: {
-      'zh-CN': '走进西口旁的中庭，沿北侧通道回到大阪站。',
-      en: 'Step into the atrium next to the West Gate. The north passage leads back to Osaka Station.',
+      'zh-CN': '紧邻西口的挑空中庭，冬季展出 5.2 米木制机关旋转圣诞树「Merry go Christmas 2026」。',
+      en: 'Step into the atrium beside the West Gate featuring the 5.2 m wooden karakuri carousel tree for Merry go Christmas 2026.',
     },
   },
   daimaru: {
@@ -149,16 +149,16 @@ export const placeText = {
     name: { 'zh-CN': '阪急百货梅田本店', en: 'Hankyu Umeda Main Store' },
     jp: '阪急うめだ本店',
     info: {
-      'zh-CN': '南北大厅沿街陈列橱窗，北侧连接阪急车站。',
-      en: 'Shop windows line the street along the north–south hall. The north end connects to Hankyu Osaka-Umeda Station.',
+      'zh-CN': '1F 南北通廊挂满金色丝带灯饰「Lumière Ribbon」与 7 座巨型雪球圣诞橱窗，北侧连接阪急车站。',
+      en: 'The 1F concourse glows with Lumiere Ribbon lights and seven Snow Globe Christmas windows, linking north to Hankyu Station.',
     },
   },
   umekitaPlaza: {
     name: { 'zh-CN': '梅北广场', en: 'Umekita Plaza' },
     jp: 'うめきた広場',
     info: {
-      'zh-CN': 'Grand Front 南馆前的露天广场，西侧是梅北公园。',
-      en: 'This open-air plaza sits in front of the Grand Front South Building. Umekita Park is to the west.',
+      'zh-CN': 'Grand Front 南馆前的露天广场，冬季设有真冰滑冰场「つるんつるん」与绿熊喷泉「TED HYBER」。',
+      en: 'The open plaza before Grand Front South hosts the winter Umeda Ice Rink Tsurun-Tsurun and the TED HYBER fountain.',
     },
   },
   grandGreen: {
@@ -189,8 +189,129 @@ export const placeText = {
     name: { 'zh-CN': 'DIAMOR 大阪', en: 'DIAMOR Osaka' },
     jp: 'ディアモール大阪 円形広場',
     info: {
-      'zh-CN': '圆形广场中央的花灯和木椅是交会点。北侧通道通往阪神和 JR 大阪站。',
-      en: 'Meet by the lamp and wooden bench at the centre of Circular Plaza. Take the passage north to Hanshin and JR Osaka Station.',
+      'zh-CN': '圆形广场冬季展出「DIAMOR Snow Fantasy 2026」圣诞树与飘雪灯饰，北侧通往阪神与 JR 大阪站。',
+      en: 'Circular Plaza hosts the DIAMOR Snow Fantasy 2026 tree and snowfall lights. Follow the north passage to Hanshin and JR Osaka Station.',
+    },
+  },
+  bridgeGate: {
+    name: { 'zh-CN': '连络桥口', en: 'Bridge Gate' },
+    jp: '連絡橋口',
+    info: {
+      'zh-CN': '位于 3F 南北连络桥中央的 JR 检票口，闸内经 11 座电梯、6 组扶梯与楼梯直下 1 至 11 番站台。',
+      en: 'Central JR ticket gate on the 3F North–South Bridge, with eleven lifts, six escalator pairs and stairs down to platforms 1–11.',
+    },
+  },
+  umekitaGate: {
+    name: { 'zh-CN': '梅北地下口', en: 'Umekita Gate' },
+    jp: 'うめきた地下口',
+    info: {
+      'zh-CN': 'JR 大阪站梅北地下区 B1 检票口，闸内连接 21 至 24 番地下站台，以及通往西口的无障碍联络通道。',
+      en: 'Underground JR gate on B1 serving platforms 21–24 and the paid barrier-free transfer passage toward West Gate.',
+    },
+  },
+  southTicketGate: {
+    name: { 'zh-CN': 'JR 大阪站南口', en: 'JR South Gate' },
+    jp: '大阪駅 南口',
+    info: {
+      'zh-CN': '面向南口广场与大丸百货的 1F JR 检票口，出闸即达御堂筋方向地面人行道与地下街入口。',
+      en: '1F JR ticket gate opening onto South Gate Plaza beside Daimaru, Midosuji crosswalks and underground entrances.',
+    },
+  },
+  ekiMarcheGate: {
+    name: { 'zh-CN': 'Eki Marche 大阪口', en: 'Eki Marche Gate' },
+    jp: 'エキマルシェ大阪口',
+    info: {
+      'zh-CN': 'JR 大阪站 1F 西南侧通往 Eki Marche 商业街与樱桥方向的专用检票口。',
+      en: '1F JR ticket gate on the southwest concourse opening directly into the Eki Marche Osaka dining and shopping arcade.',
+    },
+  },
+  whity: {
+    name: { 'zh-CN': 'Whity 梅田', en: 'Whity Umeda' },
+    jp: 'ホワイティうめだ',
+    info: {
+      'zh-CN': '横贯梅田东侧地下的大型商业地下街，西接大阪站与阪急三番街，东达泉之广场。',
+      en: 'Major east Umeda underground shopping concourse linking Osaka Station and Hankyu Sanbangai eastward to Izumi-no-Hiroba.',
+    },
+  },
+  garden: {
+    name: { 'zh-CN': '花园大道', en: 'Garden Avenue' },
+    jp: 'ガーデンアベニュー',
+    info: {
+      'zh-CN': '西梅田 B1 拱顶地下步道，北连 KITTE 大阪与西口，西接 HERBIS PLAZA 及 ENT 地下层。',
+      en: 'Vaulted B1 pedestrian avenue in West Umeda connecting KITTE Osaka and West Gate westward to HERBIS PLAZA and ENT.',
+    },
+  },
+  hepFive: {
+    name: { 'zh-CN': 'HEP FIVE 摩天轮', en: 'HEP FIVE' },
+    jp: 'ＨＥＰ ＦＩＶＥ',
+    info: {
+      'zh-CN': '梅田东侧标志性红色屋顶摩天轮商业大厦，冬季门前广场矗立 6.8 米北海道十胜真杉圣诞树。',
+      en: 'East Umeda landmark topped by a red rooftop Ferris wheel, with a 6.8 m live Tokachi fir Christmas tree on its forecourt.',
+    },
+  },
+  hepNavio: {
+    name: { 'zh-CN': 'HEP NAVIO', en: 'HEP NAVIO' },
+    jp: 'ヘップナビオ',
+    info: {
+      'zh-CN': '紧邻 HEP FIVE 与阪急百货的梅田商业影院大楼，地面拱廊串联阪急东通与御堂筋北端。',
+      en: 'Shopping and cinema complex beside HEP FIVE and Hankyu Department Store, linking Hankyu East streets to north Midosuji.',
+    },
+  },
+  skyBuilding: {
+    name: { 'zh-CN': '梅田蓝天大厦', en: 'Umeda Sky Building' },
+    jp: '梅田スカイビル',
+    info: {
+      'zh-CN': '新梅田城双塔连体高空地标，底层 Wonder Square 冬季举办 25 米星光圣诞树与圣诞集市。',
+      en: 'Twin-tower landmark of Shin-Umeda City whose ground-level Wonder Square hosts the 25 m Starlight Christmas tree and market.',
+    },
+  },
+  skyGarden: {
+    name: { 'zh-CN': '中自然之森', en: 'Naka-Shizen no Mori' },
+    jp: '中自然の森',
+    info: {
+      'zh-CN': '梅田蓝天大厦东侧的城市溪流林园，以石径、叠水与冬日林木衔接新梅田城与梅北公园。',
+      en: 'Urban woodland stream garden on the east flank of Umeda Sky Building linking Shin-Umeda City toward Umekita Park.',
+    },
+  },
+  skyChristmas: {
+    name: { 'zh-CN': '星光圣诞树与圣诞集市', en: 'Starlight Tree & Christmas Marche' },
+    jp: '梅田スカイビル クリスマス 2026',
+    info: {
+      'zh-CN':
+        'UMEDA SKY BUILDING Christmas 2026「THE STARLIGHT TOWN」25 米 LED 巨型圣诞树与德式木屋圣诞集市 Wonder Christmas Marche，2026 年 11 月 13 日至 12 月 25 日亮灯。',
+      en: 'UMEDA SKY BUILDING Christmas 2026 "THE STARLIGHT TOWN" — 25 m LED mapping symbol tree and European timber Hutte Wonder Christmas Marche (Nov 13 – Dec 25, 2026).',
+    },
+  },
+  umekitaForest: {
+    name: { 'zh-CN': '梅北森林', en: 'Umekita Forest' },
+    jp: 'うめきたの森',
+    info: {
+      'zh-CN': 'Grand Green Osaka 梅北北公园的林荫步道与冬日灯饰区，西望梅田蓝天大厦。',
+      en: 'Wooded paths and winter-lit trees in Umekita North Park of Grand Green Osaka, looking west toward Umeda Sky Building.',
+    },
+  },
+  hirameki: {
+    name: { 'zh-CN': '灵感之道', en: 'Hirameki Walk' },
+    jp: 'ひらめきの道',
+    info: {
+      'zh-CN': '跨越道路连接梅北公园南园与北园的 2F 高架步行桥，可俯瞰公园灯海与蓝天大厦轮廓。',
+      en: '2F elevated pedestrian bridge spanning between South and North Umekita Park, overlooking the winter illuminations and Sky Building.',
+    },
+  },
+  umekitaGreenPlace: {
+    name: { 'zh-CN': '梅北 Green Place', en: 'Umekita Green Place' },
+    jp: 'うめきたグリーンプレイス',
+    info: {
+      'zh-CN': '坐落于梅北地下站上方的多层阶梯商业连廊，以空中步道衔接大阪站北侧与梅北南公园。',
+      en: 'Terraced dining and retail complex above Umekita Station linking north Osaka Station to South Umekita Park via 2F walkways.',
+    },
+  },
+  northPark: {
+    name: { 'zh-CN': '梅北北公园', en: 'Umekita North Park' },
+    jp: 'うめきた公園 北公園',
+    info: {
+      'zh-CN': 'Grand Green Osaka 北侧开阔草坪与亲水林园，向南过灵感之道可达南园与大阪站。',
+      en: 'Open lawns and wooded promenade of North Umekita Park in Grand Green Osaka, linked south to South Park via Hirameki Walk.',
     },
   },
 } satisfies Record<string, Pick<Place, 'name' | 'jp' | 'info'>>

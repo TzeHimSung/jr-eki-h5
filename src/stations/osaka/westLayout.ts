@@ -3,6 +3,15 @@ import { floorplan, wallRuns } from './floorplan.ts'
 import { footprint, localPoint, orientedRect, type Point, type Rect } from '../../core/world.ts'
 
 export type Frontage = [id: string, shop: string, sign: string, bg: string, ink: string, glass: number]
+export type StreetFlagship = {
+  title: string
+  sub: string
+  bg: string
+  ink: string
+  trim: number
+  accent: number
+  canopy: number
+}
 export const westSide: Frontage[] = [
   ['7db6a1f4', 'HERBIS PLAZA ENT', '大阪四季劇場', '#292323', '#ffe5ba', 0x928479],
   ['c0fcb54b', 'HERBIS PLAZA', 'HERBIS OSAKA', '#312822', '#fbdfa2', 0x928b7c],
@@ -16,6 +25,172 @@ export const westSide: Frontage[] = [
   ['f62b1869', '大阪駅前第３ビル', 'OSAKA EKIMAE  3', '#223751', '#f7f8e3', 0x485967],
   ['c1d78a73', '大阪駅前第４ビル', 'OSAKA EKIMAE  4', '#2d425b', '#eee6ce', 0x5d7488],
 ]
+// Verified 2026-12 street-level flagship entrances along Nishi-Umeda (Hilton Plaza East/West & HERBIS).
+export const streetFlagships: Record<string, Record<number, StreetFlagship>> = {
+  '7db6a1f4': {
+    13: {
+      title: 'GUCCI',
+      sub: 'GUCCI OSAKA',
+      bg: '#232122',
+      ink: '#f7f1e4',
+      trim: 0x3a3430,
+      accent: 0xd9c292,
+      canopy: 0x2c2827,
+    },
+    18: {
+      title: 'HERBIS PLAZA ENT',
+      sub: '大阪四季劇場 · BILLBOARD LIVE',
+      bg: '#292323',
+      ink: '#ffe5ba',
+      trim: 0x4a3d33,
+      accent: 0xdfb97a,
+      canopy: 0x332b29,
+    },
+    40: {
+      title: 'TIFFANY & CO.',
+      sub: 'HERBIS PLAZA ENT',
+      bg: '#2c8a83',
+      ink: '#fbfaf5',
+      trim: 0x4b5458,
+      accent: 0xdbe6e3,
+      canopy: 0x354246,
+    },
+  },
+  c0fcb54b: {
+    14: {
+      title: 'JACOB COHËN',
+      sub: 'HERBIS PLAZA 1F',
+      bg: '#1e2a3b',
+      ink: '#f3ebd8',
+      trim: 0x35445a,
+      accent: 0xd4b986,
+      canopy: 0x293545,
+    },
+    36: {
+      title: 'EMPORIO ARMANI',
+      sub: 'HERBIS PLAZA 1F',
+      bg: '#202327',
+      ink: '#eef1f5',
+      trim: 0x3d4249,
+      accent: 0xcfd6de,
+      canopy: 0x2b2f35,
+    },
+    38: {
+      title: 'HERBIS PLAZA',
+      sub: 'BLT STEAK OSAKA · B1–4F',
+      bg: '#2f2620',
+      ink: '#fae0a5',
+      trim: 0x574434,
+      accent: 0xd9b374,
+      canopy: 0x3c322b,
+    },
+    42: {
+      title: 'Louis Poulsen',
+      sub: 'HERBIS PLAZA 1F',
+      bg: '#282e34',
+      ink: '#f5edd9',
+      trim: 0x454e57,
+      accent: 0xe2cca0,
+      canopy: 0x343b42,
+    },
+  },
+  '51acab0d': {
+    7: {
+      title: 'THE RITZ-CARLTON, OSAKA',
+      sub: 'ザ・リッツ・カールトン大阪',
+      bg: '#182233',
+      ink: '#ecd190',
+      trim: 0x2e3b4e,
+      accent: 0xdab972,
+      canopy: 0x212c3e,
+    },
+    9: {
+      title: 'HERBIS OSAKA',
+      sub: 'ハービスホール · HERBIS HALL',
+      bg: '#37312a',
+      ink: '#efd08c',
+      trim: 0x54483a,
+      accent: 0xd9b975,
+      canopy: 0x423a31,
+    },
+  },
+  bb821372: {
+    6: {
+      title: 'HILTON OSAKA',
+      sub: 'ヒルトン大阪 · HILTON PLAZA EAST',
+      bg: '#34241c',
+      ink: '#fae0b4',
+      trim: 0x533e31,
+      accent: 0xdcb982,
+      canopy: 0x392b23,
+    },
+    9: {
+      title: 'ROLEX',
+      sub: 'ROLEX BOUTIQUE HILTON PLAZA',
+      bg: '#0f4c34',
+      ink: '#f0d78d',
+      trim: 0x1e5c42,
+      accent: 0xe0c072,
+      canopy: 0x183c2d,
+    },
+    10: {
+      title: 'HERMÈS',
+      sub: 'OSAKA HILTON PLAZA',
+      bg: '#4a2b1d',
+      ink: '#fce7c8',
+      trim: 0x6b412c,
+      accent: 0xe6b67c,
+      canopy: 0x3d2419,
+    },
+    19: {
+      title: 'HILTON PLAZA EAST',
+      sub: 'ヒルトンプラザ イースト · HERMÈS / ROLEX',
+      bg: '#38241b',
+      ink: '#ffdfb1',
+      trim: 0x5b3f30,
+      accent: 0xdfb97f,
+      canopy: 0x3d2b22,
+    },
+  },
+  a35e5411: {
+    2: {
+      title: 'LOUIS VUITTON',
+      sub: 'HILTON PLAZA WEST',
+      bg: '#241a15',
+      ink: '#f4ddb0',
+      trim: 0x463428,
+      accent: 0xdfb97a,
+      canopy: 0x2e221c,
+    },
+    3: {
+      title: 'BVLGARI',
+      sub: 'OSAKA HILTON PLAZA',
+      bg: '#1e1b18',
+      ink: '#eed59e',
+      trim: 0x3c352d,
+      accent: 0xe1c180,
+      canopy: 0x2b2621,
+    },
+    4: {
+      title: 'LOUIS VUITTON',
+      sub: 'OSAKA HILTON PLAZA',
+      bg: '#241a15',
+      ink: '#f4ddb0',
+      trim: 0x463428,
+      accent: 0xdfb97a,
+      canopy: 0x2e221c,
+    },
+    7: {
+      title: 'HILTON PLAZA WEST',
+      sub: 'ヒルトンプラザ ウエスト · LV / BVLGARI',
+      bg: '#192934',
+      ink: '#ecdfc3',
+      trim: 0x2e4555,
+      accent: 0xd8be8c,
+      canopy: 0x223340,
+    },
+  },
+}
 
 export const jamb = { offset: 2.01, width: 0.18, depth: 0.21, at: 0.27, height: 3.06 }
 export function westDoorFrames(sites: { id: string; ring: Point[] }[]) {
@@ -115,6 +290,18 @@ g.block(0, -186, 81, 12, 32)
 g.block(0, -197, 56.5, 28, 10)
 g.block(0, -240, 58, 24, 13)
 g.block(0, -236, 99, 5.9, 10)
+// KITTE Osaka 1F Atrium "Merry go Christmas 2026" 5 m wooden karakuri toy tree carousel dais
+export const kitteTree = { x: -207.0, z: 72.0, r: 1.95 }
+west.fixtures.push({
+  ...footprint(
+    0,
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4 + Math.PI / 8
+      return [kitteTree.x + Math.cos(a) * kitteTree.r, kitteTree.z + Math.sin(a) * kitteTree.r]
+    }),
+  ),
+  height: 5.5,
+})
 for (const y of [6, 12]) {
   g.floor(y, -300, 51, -179.5, 58, 'gallery')
   g.floor(y, -300, 58, -230, 112, 'gallery')
@@ -187,6 +374,18 @@ g.pin(
   'KITTE大阪 2F',
   '围绕挑空中庭的二楼回廊汇集了日本各地的特产店。',
   'The second-floor galleries around the atrium host regional food and craft shops.',
+)
+g.pin(
+  12,
+  -244,
+  73,
+  'kitteThird',
+  'mall',
+  'KITTE 大阪 3F 工艺生活',
+  'KITTE Osaka 3F',
+  'KITTE大阪 3F',
+  '三楼回廊汇集了今治毛巾、石见银山群言堂、天埜真珠、盆栽园艺与文创店铺。',
+  'The third-floor galleries feature Japanese craft, Imabari towels, pearl jewellery, botanicals and character goods.',
 )
 
 // G- and 6-series entrances connect the public spine along Garden Avenue.

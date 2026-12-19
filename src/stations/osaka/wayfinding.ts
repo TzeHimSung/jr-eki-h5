@@ -109,18 +109,17 @@ export function wayfinding(scene: T.Scene) {
           const subTag = behind ? `後方 Behind · ${destSub}` : destSub
           if (r.to.y === -6) {
             return jrSplitBoard(
-              `umekita-stair-${behind ? 'back' : 'front'}`,
+              `umekita-${r.paired ? 'esc' : 'stair'}-${behind ? 'back' : 'front'}`,
               w,
               faceH,
               [
                 {
                   tone: 'transfer',
-                  weight: 1.05,
+                  weight: 1.15,
                   arrow,
-                  floor: 'B2',
-                  jp: '1–11番のりば のりかえ',
-                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · Tracks 1–11',
-                  badges: ['O', 'G', 'A'],
+                  trackNum: '1–11',
+                  jp: 'のりかえ',
+                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · 1–11',
                 },
                 {
                   tone: 'exit',
@@ -130,14 +129,14 @@ export function wayfinding(scene: T.Scene) {
                   jp,
                   en,
                   sub: subTag,
-                  icons: ['stairs'],
+                  icons: [r.paired ? 'escalatorUp' : 'stairs'],
                 },
               ],
               'Umekita platform stair sign',
             )
           }
           return jrSplitBoard(
-            `plat-stair-${gateKey}-${behind ? 'back' : 'front'}`,
+            `plat-${r.paired ? 'esc' : 'stair'}-${gateKey}-${behind ? 'back' : 'front'}`,
             w,
             faceH,
             [
@@ -149,7 +148,7 @@ export function wayfinding(scene: T.Scene) {
                 jp,
                 en,
                 sub: subTag,
-                icons: ['stairs'],
+                icons: [r.paired ? (up ? 'escalatorUp' : 'escalatorDown') : 'stairs'],
               },
               {
                 tone: 'transfer',
@@ -484,7 +483,7 @@ export function wayfinding(scene: T.Scene) {
             hiramekiRail(park, a, c, angle, pitch)
             continue
           }
-          b.block(a, y + h / 2, c, 0.105, h, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
+          b.block(a, y + h / 2 + 0.003, c, 0.105, h - 0.006, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
           b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch * 0.996, warm, glow, angle)
           b.block(a, y + 0.113, c, 0.176, 0.222, pitch * 0.996, dark, steel, angle)
           b.block(a, y + h / 2, c, 0.148, h - 0.016, 0.041, steelGray, steel, angle)

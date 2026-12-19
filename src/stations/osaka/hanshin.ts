@@ -324,7 +324,8 @@ function crossing(g: T.Group, scene: T.Scene) {
   }
   for (const [i, [x, z]] of trunks.entries()) {
     const yaw = z > 211 ? 1.832 : z > 186 ? -0.55 : 0
-    planter(b, plants, x, 0, z, 2.92, 1.54, yaw, 359 + i, z > 194 ? 0.52 : 0.67)
+    // Midosuji Illumination 2026 (Candlelight Gold) along Hanshin-mae street planters
+    planter(b, plants, x, 0, z, 2.92, 1.54, yaw, 359 + i, z > 194 ? 0.52 : 0.67, 0xffd482)
   }
   b.finish(159)
 }

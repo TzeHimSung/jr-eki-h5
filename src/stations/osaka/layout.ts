@@ -22,6 +22,7 @@ import { marketPlan } from './hankyuMarketLayout.ts'
 import { east } from './eastLayout.ts'
 import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
 import { servicePlan } from './diamorWestLayout.ts'
+import { eastCornersPlan } from './diamorEastLayout.ts'
 import { dessertPlan } from './godivaLayout.ts'
 import { diamorNorth } from './diamorNorthLayout.ts'
 import { diamorPlan } from './diamorLayout.ts'
@@ -39,6 +40,7 @@ import { plaza } from './plazaLayout.ts'
 import { grand } from './grandLayout.ts'
 import { stationLeases, type DirectoryKey } from './stationLeases.ts'
 import { southB1 } from './sanbangaiLayout.ts'
+import { foodHallPlan } from './foodHallLayout.ts'
 import { transfers } from './transferLayout.ts'
 import { underground } from './undergroundLayout.ts'
 import { interiors } from './interiorLayout.ts'
@@ -48,6 +50,10 @@ import { northDining } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
+import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
+import { westLiftPlan, westLifts } from './westLiftLayout.ts'
+import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
 import { midoWells } from './midoBeltsLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
@@ -64,7 +70,16 @@ import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts]
+export const lifts = [
+  southExpress,
+  ...jrLifts,
+  herbisLift,
+  ...transferLifts,
+  ...westLifts,
+  ...bridgeLifts,
+  atriumLift,
+  carillonLift,
+]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -152,7 +167,7 @@ function ramp(
   platform?: number,
 ) {
   const length = Math.hypot(X - x, Z - z)
-  const flight = {
+  const flight: Ramp = {
     from: { x, y, z },
     to: { x: X, y: y + h, z: Z },
     w,
@@ -435,10 +450,15 @@ for (const p of platforms) {
     platformExits.set(flight(0, -186, -174), approach.west)
     platformExits.set(flight(3, -101, -95, 3), approach.sakurabashi)
     platformExits.set(flight(3, -34, -28, 3), approach.central)
-    platformExits.set(flight(6, 46, 34, 6, 1.67), approach.bridge)
+    const bz = platformAt(p, 40).z
+    const bridgeEsc = ramp(6, 45.6, bz, 34, bz, 1.67, 6, true, number)
+    bridgeEsc.paired = true
+    platformExits.set(bridgeEsc, approach.bridge)
   } else {
     flight(y, -212, -222)
-    flight(y, -201, -191)
+    const esc = flight(y, -201, -191, 6, 1.32)
+    esc.moving = true
+    esc.paired = true
   }
   const a = Math.max(p.from + 13, y === 6 ? -162 : -264),
     b = Math.min(p.to - 10, y === 6 ? 108 : -124)
@@ -609,10 +629,12 @@ for (const district of [
   diamorNorth,
   dessertPlan,
   servicePlan,
+  eastCornersPlan,
   herbisLink,
   underground,
   transfers,
   southB1,
+  foodHallPlan,
   interiors,
   lanesPlan,
   grand,
@@ -630,6 +652,10 @@ for (const district of [
   northDining,
   cinemaPlan,
   sunDecks,
+  westLiftPlan,
+  bridgeLiftPlan,
+  atriumLiftPlan,
+  carillonLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

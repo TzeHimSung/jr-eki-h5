@@ -77,7 +77,7 @@ function panel(b: Shop, f: Frontage, menu?: Print) {
     h = y === 18 ? 3.2 : 2.79
   const shutter = use === 507 || use === 508
   const color = shutter ? 0x999ea0 : y === 12 ? 0x97735b : y === 15 ? 0xb58459 : 0x665247
-  b.block(0, h / 2, -0.123, w + 0.024, h, 0.173, color, shutter ? steel : wood)
+  b.block(0, h / 2 + 0.004, -0.123, w + 0.024, h - 0.008, 0.173, color, shutter ? steel : wood)
   b.block(0, 0.084, -0.037, w, 0.168, 0.07, iron, steel)
   b.block(0, h - 0.21, -0.04, w, 0.24, 0.115, soot, steel)
   b.block(0, h - 0.34, -0.028, w - 0.06, 0.033, 0.064, warm, glow)

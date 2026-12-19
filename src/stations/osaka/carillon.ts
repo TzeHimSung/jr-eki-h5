@@ -56,7 +56,12 @@ function liftFaces(b: Batch) {
     d = z1 - z0,
     x = (x0 + x1) / 2,
     z = (z0 + z1) / 2
-  b.block(x, 8.596, z - 0.152, w - 0.08, 5.178, d - 0.358, 0xcfc9bd)
+  const rideX = x0 + (w * 2.5) / 4
+  const doorLo = rideX - 0.86
+  const doorHi = rideX + 0.86
+  b.block((x0 + 0.04 + doorLo) / 2, 8.596, z - 0.152, doorLo - x0 - 0.04, 5.178, d - 0.358, 0xcfc9bd)
+  b.block((doorHi + x1 - 0.04) / 2, 8.596, z - 0.152, x1 - 0.04 - doorHi, 5.178, d - 0.358, 0xcfc9bd)
+  b.block(rideX, (8.4 + 11.185) / 2, z - 0.152, doorHi - doorLo, 11.185 - 8.4, d - 0.358, 0xcfc9bd)
   const panel = new T.MeshBasicMaterial({
     map: canvas(144, 79, (c) => {
       c.fillStyle = '#201e1a'
@@ -67,10 +72,15 @@ function liftFaces(b: Batch) {
   panel.name = 'Midosuji lift indicator'
   for (let i = 0; i < 4; i++) {
     const X = x0 + (w * (i + 0.5)) / 4
-    b.block(X, 7.398, z1 - 0.201, 2.159, 2.801, 0.241, 0x514e4d, steel)
-    b.block(X, 7.207, z1 - 0.158, 1.749, 2.419, 0.157, iron)
+    if (i !== 2) {
+      b.block(X, 7.398, z1 - 0.201, 2.159, 2.801, 0.241, 0x514e4d, steel)
+      b.block(X, 7.207, z1 - 0.158, 1.749, 2.419, 0.157, iron)
+    } else {
+      for (const side of [-1, 1]) b.block(X + side * 0.96, 7.2, z1 - 0.14, 0.22, 2.4, 0.18, 0x514e4d, steel)
+      b.block(X, 8.6, z1 - 0.14, 2.159, 0.4, 0.18, 0x514e4d, steel)
+    }
     for (const side of [-1, 1]) {
-      b.block(X + side * 0.418, 7.172, z1 - 0.062, 0.829, 2.306, 0.041, 0xb6b6af, steel)
+      if (i !== 2) b.block(X + side * 0.418, 7.172, z1 - 0.062, 0.829, 2.306, 0.041, 0xb6b6af, steel)
       b.block(X + side * 0.844, 7.208, z1 - 0.061, 0.048, 2.388, 0.046, 0x777775, steel)
       b.block(X + side * (w / 8 - 0.154), 7.405, z1 - 0.174, 0.307, 2.81, 0.342, ivory)
     }

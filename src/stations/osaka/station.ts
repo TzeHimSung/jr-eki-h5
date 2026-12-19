@@ -7,7 +7,6 @@ import {
   dark,
   glass,
   glow,
-  greenery,
   label,
   railing,
   random,
@@ -16,11 +15,13 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { greeneryKit } from './parkFlora.ts'
 import { areas, fixtures, ramps } from './layout.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
+import { signMaterial } from './signage/index.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
 // The roofing sits 0.55 m above the top chord.
@@ -91,7 +92,7 @@ function dome(scene: T.Scene) {
   }
   for (let z = -50; z <= 50; z += 2.5) b.block(0, y(z) + 0.19, z, 180, 0.27, 0.115, 0xd7dcd8, solid, 0, angle)
   for (const z of [-50, 50]) {
-    b.block(0, y(z) - 4.02, z, 180, 0.72, 0.86, 0xd8dad8)
+    b.block(0, y(z) - 4.02, z, 179.96, 0.72, 0.86, 0xd8dad8)
     b.block(0, y(z) - 0.27, z, 180, 1.55, 0.44, 0xe7ebe9)
     for (let x = -88; x <= 88; x += 11) {
       b.block(x, y(z) - 4.51, z, 1.92, 0.33, 1.44, dark, steel)
@@ -504,12 +505,36 @@ function lamps(b: Batch) {
         label(c, line, 108, 223 + i * 55, 29, '#2a2c32', 700, 'center', 173)
     }),
   })
+  const winterPennant = new T.MeshBasicMaterial({
+    toneMapped: false,
+    map: canvas(216, 432, (c) => {
+      const g = c.createLinearGradient(0, 0, 0, 432)
+      g.addColorStop(0, '#1e1630')
+      g.addColorStop(0.52, '#3a1b2d')
+      g.addColorStop(1, '#1d1429')
+      c.fillStyle = g
+      c.fillRect(0, 0, 216, 432)
+      c.strokeStyle = '#f0ca72'
+      c.lineWidth = 6
+      c.strokeRect(10, 10, 196, 412)
+      c.fillStyle = '#ffe599'
+      c.beginPath()
+      c.arc(108, 92, 26, 0, Math.PI * 2)
+      c.fill()
+      label(c, 'TWILIGHT', 108, 178, 30, '#ffdf92', 800, 'center', 180)
+      label(c, 'FANTASY', 108, 222, 30, '#ffdf92', 800, 'center', 180)
+      label(c, '2026', 108, 274, 40, '#fff7dc', 800, 'center', 170)
+      label(c, 'MIRACLE', 108, 336, 22, '#ffd0e0', 650, 'center', 176)
+      label(c, 'CHRISTMAS', 108, 370, 22, '#ffd0e0', 650, 'center', 176)
+    }),
+  })
   const lantern = new T.CylinderGeometry(0.44, 0.34, 1, 12)
   const cap = new T.CylinderGeometry(0.25, 0.5, 1, 12)
   for (const f of fixtures.filter((f) => f.y === 18 && Math.abs(f.x1 - f.x0 - 0.52) < 0.01)) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2
     const s = Math.sign(x)
+    const banner = Math.abs(Math.round((z + 33) / 6)) % 2 === 1 ? winterPennant : pennant
     contact(b, x, 18, z, 1.61, 1.42)
     b.pipe(x, 18, z, x, 20.97, z, 0.149, 0xcbd1d1, steel)
     for (const h of [18.086, 18.22, 20.51, 20.62])
@@ -519,7 +544,7 @@ function lamps(b: Batch) {
     for (const u of [-0.185, 0.185]) b.pipe(x + u, 20.66, z, x + u, 21.071, z, 0.037, steelGray, steel)
     for (const y of [19.469, 20.354]) b.pipe(x, y, z, x + s * 0.538, y, z, 0.046, 0xa8b1b9, steel)
     for (const d of [-1, 1])
-      b.wall(x + s * 0.31, 19.91, z + d * 0.011, 0.403, 0.839, d < 0 ? Math.PI : 0, pennant)
+      b.wall(x + s * 0.31, 19.91, z + d * 0.011, 0.403, 0.839, d < 0 ? Math.PI : 0, banner)
   }
 }
 
@@ -534,7 +559,15 @@ function tokiDetails(b: Batch) {
   }
   lamps(b)
   const rng = random(742)
-  for (const f of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2)) {
+  const {
+    mat: winterMat,
+    trees: winterTrees,
+    lights: winterLights,
+    lightMat: winterLightMat,
+    grass: winterGrass,
+    shrubbery: winterShrub,
+  } = greeneryKit(b.parent)
+  for (const [idx, f] of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2).entries()) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2,
       s = Math.sign(x)
@@ -542,26 +575,252 @@ function tokiDetails(b: Batch) {
     b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x393434)
     b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x6e5b49)
     b.block(x + s * 0.28, 18.827, z, 1.43, 0.054, 3.96, 0xb0a083, steel)
+    b.block(x + s * 0.28, 18.86, z, 1.24, 0.03, 3.68, 0x332b22)
     b.block(x - s * 0.952, 18.258, z, 0.066, 0.042, 3.76, warm, glow)
     for (let k = 0; k < 22; k++)
       b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0x995d38 : 0xab7552)
-    greenery(b, x + s * 0.24, 18.81, z, 0.89)
-    for (let i = 0; i < 45; i++)
-      b.dot(
-        x + s * 0.29 + (rng() - 0.5) * 1.13,
-        18.951 + 0.19 * rng(),
-        z + (rng() - 0.5) * 3.61,
-        0.4,
-        0.29,
-        0.43,
-        [0x638146, 0x5d8448, 0x849a55, 0x415735][i % 4],
-        solid,
-        true,
+    const treeScale = 0.27 + rng() * 0.04
+    const kind = idx % 2 === 0 ? 0 : 3
+    const treeYaw = rng() * 6.28
+    b.block(
+      x + s * 0.3,
+      18.86,
+      z,
+      treeScale * 0.58,
+      treeScale,
+      treeScale * 0.58,
+      kind === 0 ? 0xd9e8c5 : 0xf6ebd4,
+      winterMat,
+      treeYaw,
+      0,
+      0,
+      winterTrees[kind],
+    )
+    // Twilight Fantasy 2026 warm gold illumination on Toki-no-Hiroba winter trees
+    b.block(
+      x + s * 0.3,
+      18.86,
+      z,
+      treeScale * 0.58,
+      treeScale,
+      treeScale * 0.58,
+      0xfff4d6,
+      winterLightMat,
+      treeYaw,
+      0,
+      0,
+      winterLights[kind],
+    )
+    for (let i = 0; i < 12; i++) {
+      const reed = i % 4 === 0
+      const sc = 0.44 + rng() * 0.26
+      b.block(
+        x + s * 0.28 + (rng() - 0.5) * 0.72,
+        18.86,
+        z + ((i + 0.5) / 12 - 0.5) * 3.35,
+        sc,
+        reed ? sc * 0.92 : sc * 0.72,
+        sc,
+        reed ? 0xcab677 : 0x9fb578,
+        winterMat,
+        rng() * 6.28,
+        0,
+        0,
+        reed ? winterGrass : winterShrub,
       )
+    }
   }
   b.finish(74)
   cafe(b)
   b.finish(74)
+}
+
+// LUCUA osaka CHRISTMAS 2026 (2026-11-04 to 12-25, sunset-23:00):
+// Iconic ~24 m illuminated Christmas tree mounted on LUCUA Osaka's east curtain wall (x = 127.64, facing Carillon Plaza & LINKS).
+function lucuaWallTree(scene: T.Scene) {
+  const g = new T.Group()
+  g.name = 'LUCUA 24m Christmas Tree'
+  scene.add(g)
+  const b = new Batch(g)
+  const x = 127.64
+  const cz = -67.36
+  // Illuminated header bar beneath tree base (y = 12.1 m, cleanly clearing the 127.49 m facade piers)
+  b.block(x - 0.04, 12.1, cz, 0.08, 1.04, 10.6, 0x2a1822, steel)
+  b.wall(
+    x + 0.02,
+    12.1,
+    cz,
+    10.4,
+    0.94,
+    Math.PI / 2,
+    signMaterial(
+      'lucua-christmas-2026-wall',
+      10.4,
+      0.94,
+      (c, w, h) => {
+        c.fillStyle = '#251420'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#e8c474'
+        c.fillRect(0, 0, w, 6)
+        c.fillRect(0, h - 6, w, 6)
+        label(c, 'LUCUA osaka  CHRISTMAS 2026', w * 0.5, h * 0.42, h * 0.37, '#ffdf9e', 800, 'center', w * 0.92)
+        label(c, '2026.11.4 – 12.25   ·   24m ILLUMINATION TREE', w * 0.5, h * 0.79, h * 0.21, '#ffd4e4', 620, 'center', w * 0.92)
+      },
+      { pxPerMeter: 140, lit: true, name: 'LUCUA Christmas 2026 banner', theme: 'lucua', role: 'fascia' },
+    ),
+  )
+  // 14 sweeping golden champagne & rose chevron tree tiers rising 24 m (y = 13.0 -> 35.6 m)
+  b.pipe(x - 0.02, 12.8, cz, x - 0.02, 35.9, cz, 0.09, 0x735b3a, steel)
+  for (let tier = 0; tier < 14; tier++) {
+    const f = tier / 13
+    const yBase = 13.0 + tier * 1.66
+    const halfW = 7.6 * (1 - f * 0.87)
+    const tipY = yBase + 1.18 - f * 0.35
+    for (const s of [-1, 1]) {
+      b.pipe(x, tipY, cz, x, yBase, cz + s * halfW, 0.105, 0xe8c474, steel)
+      b.pipe(x + 0.05, tipY - 0.04, cz, x + 0.05, yBase - 0.04, cz + s * halfW, 0.068, tier % 3 === 0 ? 0xff9ec4 : 0xffe8a6, glow)
+    }
+    b.pipe(x + 0.04, yBase, cz - halfW, x + 0.04, yBase, cz + halfW, 0.052, 0xfff0c2, glow)
+  }
+  // Radiant 2.5 m LUCUA starburst finial at y = 36.5 m
+  b.block(x + 0.05, 36.5, cz, 0.14, 2.45, 0.26, 0xfff0b2, glow)
+  b.block(x + 0.08, 36.5, cz, 0.14, 0.26, 2.45, 0xfff0b2, glow)
+  b.block(x + 0.02, 36.5, cz, 0.12, 1.62, 1.62, 0xffd978, glow, 0, Math.PI / 4, 0)
+  b.dot(x + 0.13, 36.5, cz, 0.68, 0.68, 0.68, 0xff6b9d, glow)
+  b.finish()
+
+  // Single-draw-call GPU-instanced animated LED matrix (420 twinkling gems across the 24 m wall tree)
+  const ledCount = 420
+  const gemGeo = new T.OctahedronGeometry(0.13, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  leds.name = 'LUCUA 24m Christmas Tree LEDs'
+  leds.frustumCulled = false
+  g.add(leds)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const meta: { frac: number; idx: number }[] = []
+  const rng = random(20261104)
+  for (let i = 0; i < ledCount; i++) {
+    const frac = Math.pow(rng(), 0.72)
+    const y = 12.95 + frac * 22.5
+    const halfW = 7.6 * (1 - frac * 0.9)
+    const z = cz + (rng() * 2 - 1) * halfW
+    pos.set(x + 0.1, y, z)
+    const s = 0.8 + rng() * 0.6
+    scl.set(s, s, s)
+    m4.compose(pos, quat, scl)
+    leds.setMatrixAt(i, m4)
+    meta.push({ frac, idx: i })
+  }
+  leds.instanceMatrix.needsUpdate = true
+  const goldCol = new T.Color(0xffe49c)
+  const whiteCol = new T.Color(0xfff9ea)
+  const roseCol = new T.Color(0xff7ca8)
+  const cur = new T.Color()
+  const update = (time: number, p?: Pos) => {
+    g.visible = !p || p.y >= -1
+    if (!g.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { frac, idx } = meta[i]
+      const wave = 0.5 + 0.5 * Math.sin(frac * 14 - time * 2.2 + idx * 0.13)
+      cur.copy(idx % 5 === 0 ? roseCol : goldCol).lerp(whiteCol, wave * 0.65)
+      cur.multiplyScalar(0.84 + 0.36 * wave)
+      leds.setColorAt(i, cur)
+    }
+    if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  }
+  update(0)
+  return update
+}
+
+// Osaka Station City "Twilight Fantasy 2026 ~MIRACLE CHRISTMAS~" (2026-11-11 to 12-25, 17:00-23:00):
+// Suspended champagne-gold star-veil light canopy hung from the 5F space-frame roof between the Gold & Silver Clocks.
+function twilightFantasy(scene: T.Scene) {
+  const g = new T.Group()
+  g.name = 'Twilight Fantasy 2026 Canopy'
+  scene.add(g)
+  const b = new Batch(g)
+  const rows = [-15, -9, -3, 3, 9, 15]
+  const segs = 12
+  const span = 10.6
+  for (const z of rows) {
+    const roofH = roofY(z) - 4.1
+    for (const sx of [-1, 1]) {
+      b.pipe(sx * span, 25.4, z, sx * span, roofH, z, 0.028, 0x9aa2a8, steel)
+      b.dot(sx * span, 25.4, z, 0.24, 0.24, 0.24, 0xffe49c, glow)
+    }
+    for (let i = 0; i < segs; i++) {
+      const t0 = (i / segs) * 2 - 1
+      const t1 = ((i + 1) / segs) * 2 - 1
+      const x0 = t0 * span
+      const x1 = t1 * span
+      const y0 = 23.8 + 1.6 * t0 * t0
+      const y1 = 23.8 + 1.6 * t1 * t1
+      b.pipe(x0, y0, z, x1, y1, z, 0.042, 0xffe396, glow)
+    }
+    // Delicate hanging champagne-gold curtain icicles (22.6-24.9 m, >= 4.6 m clear of 5F deck)
+    for (let i = -5; i <= 5; i++) {
+      const t = i / 5.5
+      const x = t * span
+      const topY = 23.8 + 1.6 * t * t
+      const drop = 0.65 + (Math.abs(i) % 2 === 0 ? 0.58 : 0.22)
+      b.pipe(x, topY, z, x, topY - drop, z, 0.018, 0xfff0c2, glow)
+    }
+  }
+  // Longitudinal warm gold catenary ribbons along x = ±10.6 tying the 6 arches together
+  for (const sx of [-1, 1]) {
+    b.pipe(sx * span, 25.4, -15, sx * span, 25.4, 15, 0.036, 0xffdf88, glow)
+  }
+  b.finish(120)
+
+  const ledCount = 420
+  const gemGeo = new T.OctahedronGeometry(0.085, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  leds.name = 'Twilight Fantasy 2026 LEDs'
+  leds.frustumCulled = false
+  g.add(leds)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const meta: { phase: number; warmIdx: number }[] = []
+  const rng = random(20261111)
+  for (let i = 0; i < ledCount; i++) {
+    const z = rows[i % rows.length] + (rng() - 0.5) * 0.45
+    const t = rng() * 2 - 1
+    const x = t * span
+    const archY = 23.8 + 1.6 * t * t
+    const y = archY - rng() * 1.15
+    pos.set(x, y, z)
+    const s = 0.72 + rng() * 0.65
+    scl.set(s, s * 1.25, s)
+    m4.compose(pos, quat, scl)
+    leds.setMatrixAt(i, m4)
+    meta.push({ phase: x * 0.35 + z * 0.22 + rng() * 6.28, warmIdx: i % 4 })
+  }
+  leds.instanceMatrix.needsUpdate = true
+  const goldCol = new T.Color(0xffdf82)
+  const creamCol = new T.Color(0xfff7dc)
+  const amberCol = new T.Color(0xffb85c)
+  const cur = new T.Color()
+  const update = (time: number, p?: Pos) => {
+    g.visible = !p || p.y >= -1
+    if (!g.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { phase, warmIdx } = meta[i]
+      const shimmer = 0.5 + 0.5 * Math.sin(time * 2.1 + phase)
+      cur.copy(warmIdx === 0 ? amberCol : goldCol).lerp(creamCol, shimmer * 0.68)
+      cur.multiplyScalar(0.85 + 0.35 * shimmer)
+      leds.setColorAt(i, cur)
+    }
+    if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  }
+  update(0)
+  return update
 }
 
 export function station(scene: T.Scene) {
@@ -572,10 +831,20 @@ export function station(scene: T.Scene) {
   bridges(new Batch(scene))
   gateBuildings(new Batch(scene))
   const north = northElevation(scene)
-  tokiDetails(new Batch(scene))
+  const tokiGroup = new T.Group()
+  tokiGroup.name = 'Toki-no-Hiroba details'
+  scene.add(tokiGroup)
+  tokiDetails(new Batch(tokiGroup))
+  const updateLucuaTree = lucuaWallTree(scene)
+  const updateTwilight = twilightFantasy(scene)
   const tick = clockwork(scene)
   const update = (time: number, p?: Pos) => {
-    if (p) north(p)
+    if (p) {
+      north(p)
+      tokiGroup.visible = p.y >= -1
+    }
+    updateLucuaTree(time, p)
+    updateTwilight(time, p)
     updateAtrium(time)
     updateSouth(tick(time))
   }

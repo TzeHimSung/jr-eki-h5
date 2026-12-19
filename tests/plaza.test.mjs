@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Raycaster, Vector3, Box3 } from 'three'
+import { Scene, Raycaster, Vector3, Box3, InstancedMesh, Matrix4 } from 'three'
 import { contains, localPoint, inRing, rampPoint } from '../src/core/world.ts'
 import {
   walkY,
@@ -114,4 +114,64 @@ test('SHIP glazing, tapering frames, sunken cascade and Cellar stair clearance',
     if (o.isMesh) visible++
   })
   assert.equal(visible, 0)
+})
+
+test('TED HYBER stands ~3.5 m tall at the cascade headwater with animated water arc and walkable viewing pin', async () => {
+  const { umekitaPlaza } = await import('../src/stations/osaka/umekitaPlaza.ts')
+  const pin = places.find((p) => p.id === 'tedHyber')
+  assert.ok(pin && pin.y === 0 && walkY(pin.x, 0, pin.z, 0.5) === 0, 'tedHyber pin must be walkable')
+  const scene = new Scene()
+  const tick = umekitaPlaza(scene)
+  tick(0, { x: pin.x, y: 0, z: pin.z })
+  scene.updateMatrixWorld(true)
+  const bear = scene.getObjectByName('TED HYBER')
+  assert.ok(bear && bear.visible)
+  const box = new Box3().setFromObject(bear)
+  assert.ok(box.max.y >= 3.3 && box.max.y <= 3.9, `expected ~3.5 m bear height, got ${box.max.y}`)
+  const arc = scene.getObjectByName('TED HYBER water arc')
+  assert.ok(arc instanceof InstancedMesh && arc.count === 22, 'water arc should be GPU-instanced')
+  const m0 = new Matrix4()
+  const m1 = new Matrix4()
+  arc.getMatrixAt(0, m0)
+  const y0 = new Vector3().setFromMatrixPosition(m0).y
+  tick(0.4, { x: pin.x, y: 0, z: pin.z })
+  arc.getMatrixAt(0, m1)
+  assert.notEqual(new Vector3().setFromMatrixPosition(m1).y, y0, 'water arc should animate')
+})
+
+test('Umeda Ice Rink Tsurun-Tsurun occupies the Umekita Plaza oval with open skater entry gates, chalet and animated skaters', async () => {
+  const { umekitaPlaza } = await import('../src/stations/osaka/umekitaPlaza.ts')
+  const { iceRinkSite } = await import('../src/stations/osaka/plazaLayout.ts')
+  const pin = places.find((p) => p.id === 'umedaIceRink')
+  assert.ok(pin && pin.y === 0 && walkY(pin.x, 0, pin.z, 0.5) === 0, 'umedaIceRink pin must be walkable')
+  // South & west 3.4 m skater entry gates and interior ice remain walkable; dasher wall blocks crossing
+  for (const [u, v] of [
+    [0, 6.5],
+    [-11.5, 0],
+    [0, 0],
+  ]) {
+    const [x, z] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, u, v)
+    assert.equal(walkY(x, 0, z, 0.35), 0, `expected open gate/ice at (${u}, ${v})`)
+  }
+  const [wx, wz] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, 0, -6.5)
+  assert.equal(walkY(wx, 0, wz, 0.1), undefined, 'north dasher board must be solid')
+
+  const scene = new Scene()
+  const tick = umekitaPlaza(scene)
+  tick(0, { x: pin.x, y: 0, z: pin.z })
+  scene.updateMatrixWorld(true)
+  const rink = scene.getObjectByName('Umeda Ice Rink')
+  assert.ok(rink && rink.visible)
+  const skaters = rink.getObjectByName('Umeda Ice Rink skaters')
+  assert.ok(skaters instanceof InstancedMesh && skaters.count === 8, 'expected 8 GPU-instanced skaters on the rink')
+  const m0 = new Matrix4()
+  const m1 = new Matrix4()
+  skaters.getMatrixAt(0, m0)
+  const p0 = new Vector3().setFromMatrixPosition(m0)
+  tick(1.2, { x: pin.x, y: 0, z: pin.z })
+  skaters.getMatrixAt(0, m1)
+  const p1 = new Vector3().setFromMatrixPosition(m1)
+  assert.ok(p1.distanceTo(p0) > 1.5, 'skaters should glide across the ice')
+  tick(2.0, { x: pin.x, y: -6, z: pin.z })
+  assert.equal(rink.visible, false, 'ice rink must cull underground')
 })

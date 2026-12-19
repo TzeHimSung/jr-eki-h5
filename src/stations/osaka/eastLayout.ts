@@ -229,7 +229,7 @@ for (const x of [-13.4, 13.4]) {
   for (const z of [-20, -41, -64, -84, -137]) k.block(0, x, z, 1.03, 1.03)
   for (const z of [-48, -73, -94]) k.block(6, x, z, 1.03, 1.03)
 }
-for (const [y, u, v, w, d] of [
+export const terminalBlocks: readonly (readonly [y: number, u: number, v: number, w: number, d: number])[] = [
   [0, -39, -49, 18, 70],
   [0, 41, -56, 15, 72],
   [0, -39, -115, 18, 44],
@@ -242,8 +242,8 @@ for (const [y, u, v, w, d] of [
   [0, -5, -217, 23, 53],
   [6, -35.8, -191, 9, 28],
   [6, 32, -191, 8, 28],
-])
-  k.block(y, u, v, w, d)
+]
+for (const [y, u, v, w, d] of terminalBlocks) k.block(y, u, v, w, d)
 // BIGMAN is a 4.6 x 2.6 m suspended display over the floor maps.
 // Kinokuniya has its own doorway, sales floor and bookshelves behind it.
 k.block(0, -0.5, -86, 5.64, 1.12)
@@ -435,6 +435,8 @@ g.passage(
 
 // NU Chayamachi's 1F arcade runs from the pedestrian shopping lane to
 // the eastern street through the building (OSM w509396427 / 428).
+export const nuTree = { u: 14, v: -3.0, r: 1.08 }
+export const chayamachiLamps = [-16, -10.5, -5.5]
 n.passage(
   0,
   [
@@ -446,6 +448,9 @@ n.passage(
 )
 n.floor(0, 0, -8, 52, 6, 'gallery')
 n.lane(0, -17, 1, 48, 1, 10)
+n.block(0, nuTree.u, nuTree.v, nuTree.r * 2, nuTree.r * 2, 0, 4.2)
+for (const u of chayamachiLamps)
+  for (const side of [-1, 1]) n.block(0, u, side * 3.38, 0.24, 0.24, 0, 4.9)
 for (const u of [7, 21, 36, 49]) n.block(0, u, -5.8, 0.72, 0.72, 0, 5.6)
 for (const z of [-9.093, 8.593]) n.block(0, 26, z, 51.6, 5.193, 0, 5.22)
 for (const [z, d] of [
@@ -503,6 +508,18 @@ k.pin(
   'Under the railway terminal, with Chayamachi to the east and the Chayamachi Gate on 2F.',
 )
 k.pin(
+  0,
+  10.8,
+  -204.5,
+  'brickMuseum',
+  'mall',
+  '阪急积木博物馆',
+  'Hankyu Brick Museum',
+  'HANKYU BRICK MUSEUM',
+  '阪急三番街北馆一楼常设积木艺术长廊，免费展出日本首位乐高认证专业拼砌大师三井淳平的立体大作。',
+  'Permanent free-admission brick art gallery on Hankyu Sanbangai North 1F showcasing 3D sculptures by LEGO Certified Professional Jumpei Mitsui.',
+)
+k.pin(
   6,
   2,
   -182,
@@ -535,6 +552,6 @@ n.pin(
   'NU 茶屋町',
   'NU Chayamachi',
   'NU茶屋町',
-  '从阪急茶屋町口向东出站，穿过购物街即到一楼通道。',
-  'The ground-floor arcade opens onto the shopping lanes east of the Hankyu Chayamachi Gate.',
+  '从阪急茶屋町口向东穿过冬季灯饰步道即到一楼长廊广场，冬季展示 NU! CHRISTMAS! 2026 编织圣诞树。',
+  'East of Hankyu Chayamachi Gate along the lit shopping lane; the 1F Corridor Plaza hosts the NU! CHRISTMAS! 2026 tufted tree.',
 )

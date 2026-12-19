@@ -46,7 +46,7 @@ function services(b: Shop) {
   b.block(-10.365, 0.168, 196.562, 0.809, 0.326, 3.14, 0x837d7b)
 }
 function plantedSeats(b: Shop) {
-  const { mat, trees, shrubbery } = greeneryKit(b.parent)
+  const { mat, trees, lights, lightMat, shrubbery } = greeneryKit(b.parent)
   for (const [i, z] of hanshinBeds.entries()) {
     const q = b.at({ x: 10.823, z, yaw: 0 })
     q.block(0, 0.176, 0, 1.817, 0.349, 4.461, 0x837a6b)
@@ -57,7 +57,10 @@ function plantedSeats(b: Shop) {
       q.block(-0.691, 0.548, v, 0.395, 0.05, 0.046, 0x777773, steel)
       q.block(-0.524, 0.511, v, 0.052, 0.117, 0.044, 0x777773, steel)
     }
-    q.block(0.235, 0.363, 0, 0.785, 1.047, 0.864, 0xc8b79f, mat, i * 2.35, 0, 0, trees[i % 2 === 0 ? 0 : 3])
+    const kind = i % 2 === 0 ? 0 : 3
+    q.block(0.235, 0.363, 0, 0.785, 1.047, 0.864, 0xc8b79f, mat, i * 2.35, 0, 0, trees[kind])
+    // Midosuji Illumination 2026 (Candlelight Gold) at Hanshin-mae north gateway
+    q.block(0.235, 0.363, 0, 0.785, 1.047, 0.864, 0xffd482, lightMat, i * 2.35, 0, 0, lights[kind])
     for (let j = -5; j <= 5; j++) {
       if (!j) continue
       q.block(0.169, 0.363, j * 0.393, 0.623, 0.479, 0.566, 0x9fb176, mat, j * 1.197, 0, 0, shrubbery)

@@ -111,7 +111,7 @@ function edges(g: T.Group, y: number) {
     }
     if (y > 26) {
       block(0, -0.398, 0, w, 0.823, 0.182, ivory, plaster)
-      block(0, -0.745, 0, w, 0.121, 0.226, gold, steel)
+      block(0, -0.745, 0, w - 0.03, 0.121, 0.226, gold, steel)
     }
   }
   b.finish(219)
@@ -182,8 +182,8 @@ function columnDetails(g: T.Group) {
     }
     contact(b, x, 0.004, z, 2.55, 2.55)
   }
-  for (let i = -1; i <= 1; i++) {
-    const z = -76.5 + i * 3.13
+  for (let i = -1; i <= 0; i++) {
+    const z = -76.5 + (i * 9.5) / 3
     for (const a of [-1, 1]) b.block(17.81, 1.354, z + a * 0.539, 0.08, 2.68, 1.06, silver, steel)
     b.block(17.81, 2.928, z, 0.139, 0.198, 0.417, warm, glow)
     b.wall(

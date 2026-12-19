@@ -100,12 +100,57 @@ function atlas() {
 
 // Build an entire specimen once per variant. Even the tapering branch
 // forks and individual sprays share one draw per grove, with no sprites.
-function specimen(kind: number) {
+// Tree variants (kind 0..3) also build a matching champagne-gold winter
+// fairy-light garland geometry along the exact same trunk & bough skeleton.
+function specimenWithLights(kind: number) {
   const rand = random(3115 + kind * 314),
     pos: number[] = [],
     uv: number[] = [],
     rgb: number[] = [],
     ix: number[] = []
+  const lPos: number[] = [],
+    lRgb: number[] = [],
+    lIx: number[] = []
+  const hues = [
+    new T.Color(0xffe79e),
+    new T.Color(0xffd46a),
+    new T.Color(0xfff3cc),
+    new T.Color(0xf5c256),
+  ]
+  const lRand = random(9041 + kind * 137)
+  function bead(p: T.Vector3, r: number) {
+    const k = lPos.length / 3
+    const c = hues[Math.floor(lRand() * hues.length)]
+    // 4-vertex regular tetrahedron (4 tris) keeps 342-tree park GPU load tiny.
+    const a = r,
+      b = r * 0.866
+    lPos.push(
+      p.x,
+      p.y + a,
+      p.z,
+      p.x + b,
+      p.y - a * 0.5,
+      p.z + a * 0.5,
+      p.x - b,
+      p.y - a * 0.5,
+      p.z + a * 0.5,
+      p.x,
+      p.y - a * 0.5,
+      p.z - a,
+    )
+    for (let i = 0; i < 4; i++) lRgb.push(c.r, c.g, c.b)
+    lIx.push(k, k + 1, k + 2, k, k + 2, k + 3, k, k + 3, k + 1, k + 1, k + 3, k + 2)
+  }
+  function strand(a: T.Vector3, b: T.Vector3, count: number, jitter: number, r: number) {
+    for (let i = 1; i <= count; i++) {
+      const t = i / (count + 0.5)
+      const p = a.clone().lerp(b, t)
+      p.x += (lRand() - 0.5) * jitter
+      p.y += (lRand() - 0.5) * jitter
+      p.z += (lRand() - 0.5) * jitter
+      bead(p, r * (0.82 + lRand() * 0.42))
+    }
+  }
   function vertex(p: T.Vector3, cell: number, u: number, v: number, hex: number) {
     const color = new T.Color(hex)
     pos.push(p.x, p.y, p.z)
@@ -155,17 +200,29 @@ function specimen(kind: number) {
     let trunk = new T.Vector3(0.104, 2.53, -0.097)
     stem(foot, collar, 0.202, 0.135)
     stem(collar, trunk, 0.135, 0.102)
+    // Spiral champagne-gold fairy lights wrapping the lower trunk (0.68..2.52 m)
+    for (let s = 0; s < 44; s++) {
+      const t = s / 43
+      const p = collar.clone().lerp(trunk, 0.18 + t * 0.82)
+      const ang = t * Math.PI * 12 + kind * 1.1
+      const rad = 0.142 - t * 0.025
+      p.x += Math.cos(ang) * rad
+      p.z += Math.sin(ang) * rad
+      bead(p, 0.024)
+    }
     for (let j = 0; j < 10; j++) {
       const yaw = 2.4 * j + rand() * 0.83
       const reach = (2.04 + rand() * 0.74) * (1 - 0.068 * j)
       const shoulder = trunk.clone().addScaledVector(radial(yaw), reach * 0.4)
       shoulder.y += 0.58 + rand() * 0.54
       stem(trunk, shoulder, 0.063 - j * 0.003, 0.037 - j * 0.002)
+      strand(trunk, shoulder, 5, 0.14, 0.026)
       for (const s of [-1, 1]) {
         const angle = yaw + s * (0.25 + rand() * 0.51)
         const tip = shoulder.clone().addScaledVector(radial(angle), reach * 0.49)
         tip.y += 0.29 + rand() * 0.73
         stem(shoulder, tip, 0.032, 0.012)
+        strand(shoulder, tip, 6, 0.28, 0.028)
         const size = 1.62 + rand() * 0.84
         spray(tip, angle - Math.PI / 2, size, size * 0.84, size * 0.33)
         spray(tip, angle - 0.23, size * 0.87, size * 0.72, s * 0.68)
@@ -173,9 +230,18 @@ function specimen(kind: number) {
       const next = trunk.clone().addScaledVector(radial(yaw + 1.54), 0.075 + rand() * 0.17)
       next.y += 0.294
       stem(trunk, next, 0.107 - j * 0.009, 0.098 - j * 0.009)
+      strand(trunk, next, 3, 0.12, 0.025)
       trunk = next
     }
     for (let i = 0; i < 4; i++) spray(trunk, i * 1.9, 2.1, 2.63, 0.42)
+    // Crown apex shimmer cluster
+    for (let i = 0; i < 12; i++) {
+      const a = (i / 12) * Math.PI * 2
+      bead(
+        new T.Vector3(trunk.x + Math.cos(a) * (0.35 + lRand() * 0.6), trunk.y + 0.3 + lRand() * 1.1, trunk.z + Math.sin(a) * (0.35 + lRand() * 0.6)),
+        0.029,
+      )
+    }
   }
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
@@ -183,7 +249,11 @@ function specimen(kind: number) {
   geometry.setAttribute('color', new T.Float32BufferAttribute(rgb, 3))
   geometry.setIndex(ix)
   geometry.computeVertexNormals()
-  return geometry
+  const lights = new T.BufferGeometry()
+  lights.setAttribute('position', new T.Float32BufferAttribute(lPos, 3))
+  lights.setAttribute('color', new T.Float32BufferAttribute(lRgb, 3))
+  lights.setIndex(lIx)
+  return { geometry, lights }
 }
 
 function patches(data: UrbanData) {
@@ -231,7 +301,21 @@ function fallenLeaves() {
 }
 
 function palette() {
-  return { mat: atlas(), trees: [0, 1, 2, 3].map(specimen), grass: specimen(4), shrubbery: specimen(5) }
+  const built = [0, 1, 2, 3].map(specimenWithLights)
+  const lightMat = new T.MeshBasicMaterial({
+    color: new T.Color(1.22, 1.08, 0.78),
+    vertexColors: true,
+    toneMapped: false,
+    name: 'Umekita champagne illumination',
+  })
+  return {
+    mat: atlas(),
+    trees: built.map((b) => b.geometry),
+    lights: built.map((b) => b.lights),
+    lightMat,
+    grass: specimenWithLights(4).geometry,
+    shrubbery: specimenWithLights(5).geometry,
+  }
 }
 
 const palettes = new WeakMap<T.Object3D, ReturnType<typeof palette>>()
@@ -247,7 +331,7 @@ export function greeneryKit(scene: T.Object3D) {
 
 export function parkFlora(parent: T.Object3D, data: UrbanData, plants: T.Mesh[]) {
   const rand = random(5211)
-  const { mat, trees, grass, shrubbery } = greeneryKit(parent)
+  const { mat, trees, lights, lightMat, grass, shrubbery } = greeneryKit(parent)
   const details = plants.map(({ geometry, material }) => {
     geometry.computeBoundingBox()
     const { min, max } = geometry.boundingBox!
@@ -277,7 +361,13 @@ export function parkFlora(parent: T.Object3D, data: UrbanData, plants: T.Mesh[])
     const k = [0, 1, 2, 3, 3, 0, 3, 1, 2, 0][i % 10],
       s = 0.76 + rand() * 0.43
     const w = s * (0.67 + rand() * 0.45)
-    tall.block(x, 0, z, w, s, w, i % 3 ? 0xfff4df : 0xd7e8c8, mat, rand() * 6.28, 0, 0, trees[k])
+    const yaw = rand() * 6.28
+    tall.block(x, 0, z, w, s, w, i % 3 ? 0xfff4df : 0xd7e8c8, mat, yaw, 0, 0, trees[k])
+    // Champagne Gold Illumination in UMEKITA (2026-11-04 – 2027-02-28, 17:00–24:00):
+    // wrap Keyaki-namiki / Grand Front edge, South Park gateway & promenade trees.
+    if (x > -135 || z > -305 || i % 2 === 0) {
+      tall.block(x, 0, z, w, s, w, 0xfff4d6, lightMat, yaw, 0, 0, lights[k])
+    }
     contact(tall, x, 0.016, z, 3.8 * w, 3.8 * w)
     if (k === 1 || k === 2)
       near.block(x, 0.03, z, 3.9 * w, 3.1 * w, 1, 0xad977b, litter, i, -Math.PI / 2, 0, quad)
@@ -324,6 +414,24 @@ export function parkFlora(parent: T.Object3D, data: UrbanData, plants: T.Mesh[])
         )
       }
     }
+  }
+  // Champagne-gold illuminated zelkova trees planted inside the 4 surveyed Umekita Plaza & Park raised beds.
+  const bedTrees: readonly (readonly [x: number, z: number, k: number, s: number])[] = [
+    [-132.2, -132.1, 3, 0.96],
+    [-128.4, -132.3, 1, 0.88],
+    [-106.2, -136.8, 3, 0.94],
+    [-244.0, -260.0, 2, 0.98],
+    [-244.0, -255.0, 3, 1.04],
+    [-244.0, -250.0, 1, 0.92],
+    [-217.2, -248.0, 3, 0.95],
+    [-212.8, -248.0, 2, 0.89],
+  ]
+  for (const [bx, bz, k, s] of bedTrees) {
+    const { tall } = grove(bx, bz)
+    const w = s * 0.84
+    const yaw = rand() * 6.28
+    tall.block(bx, 0, bz, w, s, w, 0xfff4df, mat, yaw, 0, 0, trees[k])
+    tall.block(bx, 0, bz, w, s, w, 0xfff4d6, lightMat, yaw, 0, 0, lights[k])
   }
   for (const g of groves.values()) {
     g.tall.finish(155)

@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { Batch, contact, glow, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glow, label, random, solid, steel, warm } from '../../core/art.ts'
 import { izumiColumns } from './undergroundLayout.ts'
-import { umedaFaceMaterial } from './signage/index.ts'
+import { signMaterial, umedaFaceMaterial } from './signage/index.ts'
 
 const ring = new T.TorusGeometry(1, 0.012, 6, 60)
 const plate = new T.CircleGeometry(1, 80)
@@ -122,6 +122,54 @@ export function waterTree(g: T.Group) {
   for (const yaw of [Math.PI / 2, -Math.PI / 2]) {
     const s = Math.sin(yaw)
     b.wall(s * 13.88, 2.54, 0, 7.33, 1.49, -yaw, portalFace)
+  }
+  // Whity Umeda Winter 2026 ("Sweets Wonderland", 2026-11-20 to 12-25) festive overhead
+  // column garlands & pastel-gold holiday ceiling pendants around WATER TREE (all y >= 3.4 m).
+  const wreathGeo = new T.TorusGeometry(0.51, 0.085, 8, 20)
+  const wreathLight = new T.TorusGeometry(0.57, 0.024, 6, 20)
+  const pastel = [0xffb7d5, 0x9be8d8, 0xffe49c, 0xd8b8ff]
+  for (const [ci, [x, z]] of izumiColumns.entries()) {
+    b.block(x, 3.66, z, 1, 1, 1, 0x1f543c, solid, 0, Math.PI / 2, 0, wreathGeo)
+    b.block(x, 3.66, z, 1, 1, 1, 0xffe59e, glow, 0, Math.PI / 2, 0, wreathLight)
+    for (let k = 0; k < 6; k++) {
+      const a = (k / 6) * Math.PI * 2 + ci * 0.4
+      b.dot(
+        x + Math.cos(a) * 0.56,
+        3.56,
+        z + Math.sin(a) * 0.56,
+        0.095,
+        0.095,
+        0.095,
+        pastel[(ci + k) % pastel.length],
+        k % 2 === 0 ? glow : steel,
+      )
+    }
+  }
+  for (let i = 0; i < 16; i++) {
+    const a = (i * Math.PI) / 8 + Math.PI / 16
+    const rx = Math.sin(a) * 9.15
+    const rz = Math.cos(a) * 9.15
+    const hy = 3.55 + (i % 2) * 0.18
+    b.pipe(rx, hy + 0.08, rz, rx, 4.14, rz, 0.014, 0xd4b168, steel)
+    b.block(rx, hy, rz, 0.16, 0.16, 0.16, pastel[i % pastel.length], glow, a, Math.PI / 4, 0, leaf)
+  }
+  const winterRibbon = signMaterial(
+    'whity-winter-2026-izumi',
+    5.4,
+    0.42,
+    (c, w, h) => {
+      c.fillStyle = '#2d1c2e'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#f2cc78'
+      c.fillRect(0, 0, w, 4)
+      c.fillRect(0, h - 4, w, 4)
+      label(c, 'Whity Umeda Winter 2026   ·   SWEETS WONDERLAND   11.20–12.25', w * 0.5, h * 0.52, h * 0.44, '#fff4dc', 740, 'center', w * 0.94)
+    },
+    { pxPerMeter: 180, lit: true, name: 'Whity Izumi Winter 2026 ribbon', theme: 'whity', role: 'fascia' },
+  )
+  for (const yaw of [Math.PI / 2, -Math.PI / 2]) {
+    const s = Math.sin(yaw)
+    b.wall(s * 13.88, 3.52, 0, 5.4, 0.42, -yaw, winterRibbon)
   }
   b.finish()
   return (t: number) => {

@@ -95,7 +95,7 @@ function median(parent: T.Group) {
   g.name = 'Herbis planted median'
   parent.add(g)
   const b = new Batch(g),
-    { trees, mat, shrubbery } = greeneryKit(g)
+    { trees, lights, lightMat, mat, shrubbery } = greeneryKit(g)
   const shape = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
   const curb = new T.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false }).rotateX(-side)
   b.block(0, -0.124, 0, 1, 1, 1, 0x737774, solid, 0, 0, 0, curb)
@@ -108,7 +108,9 @@ function median(parent: T.Group) {
   for (const [i, x] of [-6.755, 2.057, 11.084].entries()) {
     const z = i === 2 ? -10.143 : -10.497
     const h = 0.88 + 0.196 * r()
-    b.block(x, 0.119, z, 0.806, h, 0.753, 0xd7d4bd, mat, i * 2.47, 0, 0, trees[i === 1 ? 0 : 3])
+    const kind = i === 1 ? 0 : 3
+    b.block(x, 0.119, z, 0.806, h, 0.753, 0xd7d4bd, mat, i * 2.47, 0, 0, trees[kind])
+    b.block(x, 0.119, z, 0.806, h, 0.753, 0xffd482, lightMat, i * 2.47, 0, 0, lights[kind])
     contact(b, x, 0.135, z, 2.83, 1.575)
     for (const s of [-1, 1]) {
       b.pipe(x + s * 0.556, 0.173, z, x, 1.624, z, 0.067, 0x78563e)

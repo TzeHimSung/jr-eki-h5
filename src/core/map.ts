@@ -251,7 +251,7 @@ export function maps(
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
       if (!tiny || world.miniLabels.includes(p.id))
-        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + floorNames[floorIndex(p.y, p)]), cx, cy])
+        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + world.floorLabel(p)), cx, cy])
       ctx.globalAlpha = 1
     }
     if (route.length) {
@@ -361,7 +361,7 @@ export function maps(
     dot.style.background = colors[p.kind]
     const name = document.createTextNode('')
     const floor = document.createElement('span')
-    floor.textContent = floorNames[floorIndex(p.y, p)]
+    floor.textContent = world.floorLabel(p)
     b.append(dot, name, floor)
     b.dataset.place = p.id
     b.title = p.jp

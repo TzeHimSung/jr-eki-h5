@@ -17,6 +17,7 @@ import { beltCenter, rampPoint } from '../../core/world.ts'
 import { areas, atriumFlights, fixtures } from './layout.ts'
 
 import { flightX as longFlightX } from './northRoofLayout.ts'
+import { atriumLiftZ } from './atriumLiftLayout.ts'
 import { galleryWall } from './atriumGallery.ts'
 import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
 import { JR, SIGN_THEMES, drawArrow, drawFloorCircle, drawOperatorBadge, signMaterial } from './signage/index.ts'
@@ -362,7 +363,19 @@ function liftBank(b: Batch) {
   const upright = 0xc9c9c5
   b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)
   b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x344954)
-  b.block(f.x1 - 0.22, h / 2, z, 0.44, h, d, 0x263140)
+  // Split the east shaft backing wall cleanly around the south car's
+  // interactive doorways on 1F (0..2.26), 2F (6..8.26) and 10F (39..41.26).
+  const doorLo = atriumLiftZ - 0.62
+  const doorHi = atriumLiftZ + 0.62
+  b.block(f.x1 - 0.22, h / 2, (f.z0 + doorLo) / 2, 0.44, h, doorLo - f.z0, 0x263140)
+  b.block(f.x1 - 0.22, h / 2, (doorHi + f.z1) / 2, 0.44, h, f.z1 - doorHi, 0x263140)
+  for (const [y0, y1] of [
+    [2.26, 6],
+    [8.26, 39],
+    [41.26, h],
+  ]) {
+    b.block(f.x1 - 0.22, (y0 + y1) / 2, atriumLiftZ, 0.44, y1 - y0, doorHi - doorLo, 0x263140)
+  }
   const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)
   grille.map!.repeat.y = 19
   b.block(f.x1 - 0.91, h / 2, f.z0 + 0.08, 1.81, h, 0.16, 0xffffff, grille)
@@ -404,11 +417,15 @@ function liftBank(b: Batch) {
     }
     for (const side of [-1, 1]) {
       b.pipe(X, 0, Z + side * 1.38, X, h, Z + side * 1.38, 0.047, bronze, steel)
-      b.block(f.x1 + 0.004, 7.28, Z + side * 0.492, 0.029, 2.56, 0.974, 0x939395, steel)
-      b.block(f.x1 + 0.041, 7.33, Z + side * 1.027, 0.076, 2.67, 0.084, aluminum, steel)
+      if (i !== 1) {
+        b.block(f.x1 + 0.004, 7.28, Z + side * 0.492, 0.029, 2.56, 0.974, 0x939395, steel)
+        b.block(f.x1 + 0.041, 7.33, Z + side * 1.027, 0.076, 2.67, 0.084, aluminum, steel)
+      }
     }
-    b.block(f.x1 + 0.051, 8.72, Z, 0.099, 0.17, 2.15, aluminum, steel)
-    b.block(f.x1 + 0.111, 8.713, Z, 0.043, 0.12, 0.43, 0xffdb90, glow)
+    if (i !== 1) {
+      b.block(f.x1 + 0.051, 8.72, Z, 0.099, 0.17, 2.15, aluminum, steel)
+      b.block(f.x1 + 0.111, 8.713, Z, 0.043, 0.12, 0.43, 0xffdb90, glow)
+    }
     const cab = i === 0 ? new Batch(car) : b
     const y = i < 0 ? 12 : i > 0 ? 27 : 0
     cab.block(X, y + 1.36, Z, 2.61, 2.48, 2.54, 0x7f9aa1, glass)

@@ -178,7 +178,7 @@ function strips(b: Shop) {
   ])
   path([
     [105.962, 19.62],
-    [104.921, 19.62],
+    [105.84, 19.62],
   ])
   path([
     [77.87, 39.123],
@@ -219,7 +219,7 @@ function hallDetails(b: Shop) {
   for (const p of [
     b.at({ x: 86.85, z: 44.811, yaw: pi }),
     b.at({ x: 106.634, z: 29.978, yaw: -side }),
-    b.at({ x: 89.8, z: -56.883, yaw: 0 }),
+    b.at({ x: 89.8, z: -56.879, yaw: 0 }),
   ]) {
     p.block(0, 4.194, 0.056, 1.897, 2.322, 0.042, metal, steel)
     for (const d of [-1, 1]) {

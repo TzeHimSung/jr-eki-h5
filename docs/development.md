@@ -15,7 +15,7 @@
 | 检查生产包 | `npm run preview` | 已有 `dist/`，不会自动重建 |
 | 本机离线运行 | `node tools/launch.mjs` | 仅需 Node、启动脚本和完整的 `dist/`。默认监听 127.0.0.1:4188，占用时自动换端口 |
 
-[Start.cmd](../Start.cmd) 仅在缺少 `dist/index.html` 时尝试安装缺失的工具并构建。拉取更新后若画面不变，先重建，再重新启动。部署时保留 [Vite 的相对路径](../vite.config.mjs) 和整个输出目录，通过 HTTP 提供服务。两份 `.nav` 是应用自己解压的 gzip 数据；不要让服务器把文件本身的压缩标成 HTTP 内容编码，导致浏览器提前解压。
+[Start.cmd](../Start.cmd)（Windows）与 [start.sh](../start.sh)（macOS / Linux）仅在缺少 `dist/index.html` 时尝试安装缺失依赖并构建，随后启动本地离线服务并自动打开浏览器。拉取更新后若画面不变，先重建，再重新启动。部署时保留 [Vite 的相对路径](../vite.config.mjs) 和整个输出目录，通过 HTTP 提供服务。两份 `.nav` 是应用自己解压的 gzip 数据；不要让服务器把文件本身的压缩标成 HTTP 内容编码，导致浏览器提前解压。
 
 ## 代码入口
 
@@ -111,7 +111,7 @@
 | 局部逻辑 | 先运行涉及的 `*.test.mjs`，再 `npm run build` | 修复前能暴露问题，修复后目标与相邻行为都通过 |
 | 共享契约、跨模块修改 | `npm test`、`npm run build` | Node 测试与类型检查通过。报告未运行、跳过或失败的项目 |
 | 导航与通行 | [`npm run routes`](../tools/routes.mjs)、[`npm run grid`](../tools/clearance.mjs) | 有向路线无失败、断层、异常过闸或几何阻挡，路线以外的地面、坡梯和实体边缘也无阻挡 |
-| 模型、开口与镜头 | [`npm run sightlines`](../tools/sightlines.mjs)、相关美术测试、指定机位与双向实走 | `blocked`、`hits`、`missed` 均为 0；实机不穿模、不夹镜头，两个方向都能看清标识 |
+| 模型、开口与镜头 | [`npm run sightlines`](../tools/sightlines.mjs)、[`coplanar.mjs`](../tools/coplanar.mjs)、相关美术测试、指定机位与双向实走 | `blocked`、`hits`、`missed` 均为 0；静态共面审计 `largeDifferent` 不新增可见闪烁（当前基线 `52`）；实机不穿模、不夹镜头，两个方向都能看清标识 |
 | 玩家交互、渲染、加载与退出 | 最新构建上执行 [`npm run check`](../tests/browser.mjs)，再从选站页试走受影响路径 | 检查像素、HUD、控制、换乘、语言和失败恢复；退出后可再次进站，无残留场景、活动 Worker 或画布 |
 
 示例：调整 DIAMOR 西侧门框，先用对应的逻辑和几何测试复现，改完布局按下列顺序验证。只排查界面翻译时，可以从 `tests/i18n.test.mjs` 开始，不必重新烘焙。
@@ -139,7 +139,8 @@ npm run survey -- cocole-table diamor-services diamor-and
 `check` 和 `survey` 都会启动自己的 Vite 预览，**均不执行构建**。使用 `playwright-core` 与本机浏览器，不自动安装 Chrome 或 Edge。需要支持 WebGL2 和 `EXT_color_buffer_float` 的图形环境。
 
 - `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
-- [survey.mjs](../tools/survey.mjs) 只用 Chrome。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`，重建后运行 `npm run survey -- diamor-lamp godiva-cafe`。对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- [survey.mjs](../tools/survey.mjs)（现内置 **293 个机位**）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- 静态共面审计：`node --experimental-strip-types tools/coplanar.mjs`（加 `--details` 打印明细）检查世界轴对齐的不透明实例化盒体与矩形面交叠（当前零可见闪烁基线 `largeDifferent: 52`），新增或调整建筑、展柜、招牌、灯箱后建议复核。
 - 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
 - [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。
 

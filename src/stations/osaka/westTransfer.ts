@@ -256,7 +256,7 @@ function chamber(b: Batch) {
       b.block(x + side * (w / 2 - 0.021), floor + 2.112, z, 0.04, 4.15, d + 0.03, nickel, steel)
   }
   for (const { x, z, shaft } of transferLifts)
-    b.block(x, ceiling - 0.08, z, shaft.width, 0.171, shaft.depth, 0x898f8f, steel)
+    b.block(x, ceiling - 0.08, z, shaft.width + 0.04, 0.171, shaft.depth + 0.04, 0x898f8f, steel)
   lightPosts(b)
 }
 

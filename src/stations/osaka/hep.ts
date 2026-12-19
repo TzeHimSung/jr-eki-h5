@@ -16,12 +16,13 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
-import { umedaFaceMaterial } from './signage/index.ts'
+import { signMaterial, umedaFaceMaterial } from './signage/index.ts'
 import type { Point } from '../../core/world.ts'
 import {
   five,
   fiveGuide,
   fivePlan,
+  hepTree,
   navio,
   navioPlan,
   mallFacades,
@@ -719,6 +720,73 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
     for (const z of [-5.64, -4.14, -2.64]) b.block(6.28, height / 2, z, 0.11, height, 0.12, silver, steel)
     for (const z of [-4.87, -3.41]) b.block(6.27, 1.36, z, 0.07, 2.72, 1.4, silver, steel)
     b.wall(6.22, 3.24, -4.14, 2.98, 0.65, -pi / 2, sign)
+    // HEP FIVE "BEYOND KAWAII CHRISTMAS 2026" — 6.8 m Hokkaido Tokachi live fir tree
+    // decorated in pastel-kawaii ornaments & fairy lights on the 1F entrance forecourt.
+    const { u: tx, v: tz } = hepTree
+    const coneGeo = new T.CylinderGeometry(0.32, 1, 1, 16)
+    const pastel = [0xffb7d5, 0x9be8d8, 0xd4b5ff, 0xffe394, 0x9cd8ff, 0xf24b60]
+    contact(b, tx, 0.014, tz, 4.4, 4.4)
+    b.pipe(tx, 0, tz, tx, 0.24, tz, 1.82, 0xf7eef2)
+    b.pipe(tx, 0.24, tz, tx, 0.3, tz, 1.76, 0xffd5e6, glow)
+    b.pipe(tx, 0.3, tz, tx, 0.54, tz, 1.72, red)
+    b.pipe(tx, 0.54, tz, tx, 0.6, tz, 1.74, 0xfff4f8)
+    for (let tier = 0; tier < 9; tier++) {
+      const f = tier / 8
+      const y0 = 0.64 + tier * 0.62
+      const h = 0.78 - f * 0.1
+      const r = 1.56 * (1 - f * 0.8)
+      b.block(tx, y0 + h * 0.5, tz, r, h, r, tier % 2 === 0 ? 0x1e543a : 0x266345, solid, tier * 0.42, 0, 0, coneGeo)
+      b.pipe(tx, y0 + 0.06, tz, tx, y0 + 0.11, tz, r * 0.99, tier % 2 === 0 ? 0xffe49c : 0xffcce2, glow)
+      const nOrn = Math.max(5, 13 - tier)
+      for (let k = 0; k < nOrn; k++) {
+        const a = (k / nOrn) * tau + tier * 0.5
+        const ox = tx + Math.cos(a) * (r * 0.92)
+        const oz = tz + Math.sin(a) * (r * 0.92)
+        const col = pastel[(tier * 3 + k) % pastel.length]
+        b.dot(ox, y0 + 0.24, oz, 0.125, 0.125, 0.125, col, k % 3 === 0 ? glow : steel)
+      }
+    }
+    // Luminous pastel-gold star topper at y = 6.72 m
+    b.block(tx, 6.72, tz, 0.12, 0.68, 0.09, 0xfff0b2, glow)
+    b.block(tx, 6.72, tz, 0.68, 0.12, 0.09, 0xfff0b2, glow)
+    b.block(tx, 6.72, tz, 0.09, 0.68, 0.12, 0xfff0b2, glow)
+    b.dot(tx, 6.72, tz, 0.26, 0.26, 0.26, 0xfff9e6, glow)
+    // Pastel holiday gift parcels around the tree base
+    for (const [dx, dz, gw, gh, col] of [
+      [-1.08, 0.68, 0.44, 0.38, 0xffb7d5],
+      [1.04, 0.72, 0.42, 0.34, 0x9be8d8],
+      [-0.78, -1.04, 0.4, 0.36, 0xd4b5ff],
+      [0.84, -0.96, 0.46, 0.4, 0xffe394],
+    ] as const) {
+      b.block(tx + dx, 0.6 + gh * 0.5, tz + dz, gw, gh, gw, col)
+      b.block(tx + dx, 0.6 + gh * 0.5, tz + dz, gw + 0.02, gh + 0.016, 0.055, red, steel)
+    }
+    // Illuminated bilingual stage plaque facing the forecourt approach (+z)
+    b.block(tx, 0.54, tz + 1.82, 1.44, 0.52, 0.06, 0x38202c, steel)
+    b.wall(
+      tx,
+      0.54,
+      tz + 1.856,
+      1.36,
+      0.46,
+      0,
+      signMaterial(
+        'hep-christmas-2026-plaque',
+        1.36,
+        0.46,
+        (c, w, h) => {
+          c.fillStyle = '#331a29'
+          c.fillRect(0, 0, w, h)
+          c.strokeStyle = '#ffb7d5'
+          c.lineWidth = 4
+          c.strokeRect(4, 4, w - 8, h - 8)
+          label(c, 'HEP FIVE  BEYOND KAWAII CHRISTMAS 2026', w * 0.5, h * 0.29, h * 0.19, '#ffdf9e', 800, 'center', w * 0.92)
+          label(c, '北海道・十勝産 生木クリスマスツリー', w * 0.5, h * 0.59, h * 0.17, '#ffffff', 680, 'center', w * 0.92)
+          label(c, '2026.11.6 – 12.25   HEP FIVE 1F', w * 0.5, h * 0.85, h * 0.13, '#ffcce2', 580, 'center', w * 0.92)
+        },
+        { pxPerMeter: 300, lit: true, name: 'HEP FIVE Christmas 2026 plaque', theme: 'hep', role: 'directory' },
+      ),
+    )
   } else {
     for (let i = 0; i < 64; i++) {
       const a = i * 0.52,

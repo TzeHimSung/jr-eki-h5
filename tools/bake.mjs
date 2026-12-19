@@ -28,6 +28,7 @@ import { landingEdges, platformEdges } from '../src/stations/osaka/flightEdges.t
 import { entCut, entWallID, herbisRoad } from '../src/stations/osaka/herbisLayout.ts'
 import { u3Apron } from '../src/stations/osaka/marubiruLayout.ts'
 import { crownRadius, diamorCircle, plazaCover } from '../src/stations/osaka/undergroundLayout.ts'
+import { diamorGalleryWells } from '../src/stations/osaka/diamorEastLayout.ts'
 import { westDoorFrames } from '../src/stations/osaka/westLayout.ts'
 import { platforms } from '../src/stations/osaka/rail.ts'
 import {
@@ -226,7 +227,7 @@ const cellar = [landscape.find((a) => a.id === 'w501012850').points]
 writeFileSync(
   'src/stations/osaka/soffits.json',
   JSON.stringify(
-    pc.difference(union([...ceiling, [plazaCover]]), [diamorCircle(crownRadius)], ...stairWells, cellar, [
+    pc.difference(union([...ceiling, [plazaCover]]), [diamorCircle(crownRadius)], ...diamorGalleryWells.map((w) => [w]), ...stairWells, cellar, [
       linksVoid,
     ]),
   ),
@@ -394,12 +395,22 @@ function bake(publicOnly) {
     if (publicOnly && inside[0]) continue
     for (const [i, from] of lift.levels.entries())
       for (const to of lift.levels.slice(i + 1)) {
+        const a = landing(lift, from),
+          b = landing(lift, to)
+        const besideEscalator =
+          inside[0] ||
+          ramps.some(
+            (r) =>
+              r.moving &&
+              ((r.from.y === from && r.to.y === to) || (r.from.y === to && r.to.y === from)) &&
+              Math.hypot(r.from.x - a.x, r.from.z - a.z) < 35,
+          )
         offMeshConnections.push({
-          startPosition: landing(lift, from),
-          endPosition: landing(lift, to),
+          startPosition: a,
+          endPosition: b,
           radius: 0.48,
           bidirectional: true,
-          area: inside[0] ? 4 : 0,
+          area: besideEscalator ? 4 : 0,
         })
       }
   }

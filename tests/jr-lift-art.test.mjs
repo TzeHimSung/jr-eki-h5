@@ -4,6 +4,7 @@ import * as T from 'three'
 import { landing, LiftRide } from '../src/core/lift.ts'
 import { localPoint } from '../src/core/world.ts'
 import { jrLifts } from '../src/stations/osaka/jrLiftLayout.ts'
+import { westLifts } from '../src/stations/osaka/westLiftLayout.ts'
 import { transferLifts } from '../src/stations/osaka/westTransferLayout.ts'
 import { southExpress } from '../src/stations/osaka/sunLayout.ts'
 const ink = []
@@ -32,7 +33,7 @@ function ray(root, b, y, u, h, from = 2.7, to = 0.64) {
   return rc.intersectObject(root)[0]
 }
 const portal = (scene, b, y) => scene.getObjectByName('JR lift ' + b.ref + ' ' + y)
-const allJR = [...jrLifts, ...transferLifts]
+const allJR = [...jrLifts, ...westLifts, ...transferLifts]
 test('JR platform and passage lifts have a solid rear return, a signed header and a level waiting pad', async () => {
   const { scene, update, cabin, south } = await mounts()
   for (const b of allJR)
@@ -141,5 +142,5 @@ test('Overhead views see a closed shaft on every served level with a clear linte
       rc.set(new T.Vector3(p.x, y + 1.7, p.z), new T.Vector3(0, 1, 0))
       assert.equal(rc.intersectObject(g).length, 0, g.name)
     }
-  assert.equal(stops, 17)
+  assert.equal(stops, 33)
 })

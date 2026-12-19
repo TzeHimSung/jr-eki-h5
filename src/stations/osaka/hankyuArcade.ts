@@ -12,31 +12,44 @@ import {
   warm,
 } from '../../core/art.ts'
 import { windows, arcadeColumns, doorClear, arches } from './eastLayout.ts'
-import { umedaHangingSign } from './signage/index.ts'
+import { signMaterial, umedaHangingSign } from './signage/index.ts'
 
 const brass = 0xae8751,
   bronze = 0x372a27,
   stone = 0xe3ceae
 const west = Math.PI / 2
 
-// Freestanding folded paper and textile displays instead of freezing a
-// seasonal campaign in the concourse. Each sits several metres behind glass.
+// 2026 Hankyu Umeda Main Store 1F Concourse Windows ("Warmest White Christmas" /
+// "The Secret Christmas Party", 2026-11-12 to 12-25): 7 giant illuminated Snow Domes.
 function displays(b: Batch) {
-  const rng = random(1936)
-  const colors = [
-    [0xb95747, 0xf1bc81, 0x4f262a],
-    [0x366470, 0x9cc7cb, 0x274054],
-    [0xb06a8c, 0xefabad, 0x5a3249],
-    [0x626ca2, 0xe2d6a7, 0x252343],
-    [0x47785b, 0xe7b565, 0x234743],
-    [0xb07842, 0xf0d795, 0x804037],
-    [0xc17884, 0xc2d8be, 0x4c4850],
+  const rng = random(20261112)
+  const themes: readonly [
+    title: string,
+    main: number,
+    accent: number,
+    back: number,
+    pedestal: number,
+  ][] = [
+    ['FOREST PARTY', 0x1d4d3a, 0xf2d184, 0x142622, 0x7c1d2a],
+    ['DEEP SEA NOEL', 0x1e5c72, 0x9ce2ee, 0x102536, 0x1b3754],
+    ['CLOUD PALACE', 0x5c6896, 0xf5e3c2, 0x222645, 0x453058],
+    ['STARRY NIGHT', 0x263566, 0xf5d682, 0x121933, 0x202b4f],
+    ['NORDIC HEARTH', 0x78362a, 0xf3cc82, 0x2e1a18, 0x6b2824],
+    ['TOY CAROUSEL', 0x8f2438, 0xf4d689, 0x331622, 0x7c1d2a],
+    ['WHITE FINALE', 0x3b6859, 0xf9eed5, 0x1e2c32, 0x28473b],
   ]
-  const fan = new T.CylinderGeometry(0.05, 0.5, 1, 7)
+  const domeGeo = new T.SphereGeometry(1.66, 22, 16)
+  const coneGeo = new T.CylinderGeometry(0.08, 0.5, 1, 12)
+  const snowGlass = glass.clone()
+  snowGlass.opacity = 0.22
+  snowGlass.color.set(0xe6f4fb)
+  snowGlass.side = T.FrontSide
+
   for (const [i, z] of windows.entries()) {
-    const [main, accent, back] = colors[i]
+    const [title, main, accent, back, pedestal] = themes[i]
+    // Deep recessed architectural vitrine walls & festive starlight ribbed backdrop
     b.block(-13.74, 5, z, 0.23, 9.52, 8.17, back)
-    b.block(-11.7, 0.44, z, 4.1, 0.23, 8.22, main)
+    b.block(-11.7, 0.44, z, 4.1, 0.23, 8.22, pedestal)
     for (const s of [-1, 1]) {
       b.block(-11.61, 4.94, z + s * 4.11, 4.34, 9.36, 0.155, bronze)
       b.block(-9.63, 4.94, z + s * 4.1, 0.49, 9.47, 0.31, bronze, steel)
@@ -52,45 +65,96 @@ function displays(b: Batch) {
     }
     for (let j = -3; j <= 3; j++) b.block(-9.62, 8.01, z + j * 1.02, 0.15, 2.9, 0.082, bronze, steel)
     for (const d of [-1.99, 1.99]) b.block(-9.7, 3.52, z + d, 0.11, 6.08, 0.039, 0x4a4339, steel)
-    for (let j = 0; j < 5; j++) {
-      const Z = z + (j - 2) * 1.31,
-        x = -11.48 + 0.43 * Math.cos(j * 2 + i)
-      const h = 0.79 + 1.46 * (0.5 + 0.5 * Math.sin(i + j * 1.32))
-      b.block(x, 0.55 + h / 2, Z, 1.07, h, 1.08, j % 2 ? accent : main, solid, 0.06)
-      b.block(x, 0.56 + h, Z, 1.22, 0.08, 1.21, 0xffddb1, glow)
-      b.pipe(x, 0.66 + h, Z, x, 3.17 + h, Z, 0.04, brass, steel)
-      // A turned, tapered dress form with a three-dimensional pleated skirt.
-      const coat = j % 2 ? 0xf5e6d2 : back
-      b.dot(x, 1.89 + h, Z, 0.38, 0.74, 0.64, coat)
-      b.block(x, 1.12 + h, Z, 0.92, 1.05, 1.2, coat, solid, 0, 0, 0, fan)
-      b.dot(x, 2.53 + h, Z, 0.25, 0.39, 0.27, 0xe3d6c3)
-      for (const side of [-1, 1])
-        b.pipe(x, 2.12 + h, Z + 0.22 * side, x + 0.07, 1.47 + h, Z + 0.44 * side, 0.119, coat)
-    }
-    for (let k = 0; k < 11; k++) {
-      const X = -12.2 + rng() * 1.49,
-        Y = 4.6 + rng() * 3.49,
-        Z = z - 3.48 + k * 0.669
-      const r = 0.38 + rng() * 0.93,
-        tilt = rng() * 1.4 - 0.7
-      b.pipe(X, 9.22, Z, X, Y, Z, 0.012, 0xe2c48a)
-      for (let l = 0; l < 12; l++) {
-        const a = tilt + l * 0.204
-        b.block(
-          X + 0.017 * (l % 2),
-          Y + Math.sin(a) * r * 0.53,
-          Z + Math.cos(a) * r * 0.53,
-          0.078,
-          0.25 * r,
-          r,
-          k % 3 ? accent : main,
-          l % 4 ? solid : glow,
-          0,
-          -a,
-        )
+
+    // Giant centerpiece Snow Globe (pedestal + snowy floor + bespoke miniature holiday vignette + crystal dome)
+    const gx = -11.65
+    b.pipe(gx, 0.56, z, gx, 1.56, z, 1.72, pedestal, solid)
+    b.pipe(gx, 1.56, z, gx, 1.66, z, 1.78, brass, steel)
+    b.pipe(gx, 1.66, z, gx, 1.73, z, 1.64, 0xffe4a0, glow)
+    b.pipe(gx, 1.73, z, gx, 1.94, z, 1.62, 0xf2f6fa, solid)
+    // Unique 3D Christmas Party diorama inside each of the 7 snow globes
+    if (i === 0 || i === 4 || i === 6) {
+      // Snowy woodland / hearth / white finale conifer trees & glowing party house
+      const treeCol = i === 6 ? 0xeaf2f5 : 0x1f563d
+      for (const [dx, dz, h, r] of [
+        [-0.35, -0.58, 1.95, 0.58],
+        [0.42, 0.52, 1.52, 0.46],
+        [-0.55, 0.62, 1.24, 0.38],
+      ] as const) {
+        b.block(gx + dx, 1.94 + h * 0.5, z + dz, r * 2, h, r * 2, treeCol, solid, 0, 0, 0, coneGeo)
+        b.dot(gx + dx, 1.98 + h, z + dz, 0.18, 0.18, 0.18, 0xffe69c, glow)
       }
-      b.dot(X + 0.11, Y, Z, 0.14, 0.13, 0.13, 0xffdb87, glow, true)
+      b.block(gx + 0.34, 2.38, z - 0.32, 0.72, 0.86, 0.82, i === 4 ? 0x995838 : 0x8f2438)
+      b.block(gx + 0.72, 2.34, z - 0.32, 0.04, 0.34, 0.34, 0xffe09c, glow)
+      b.block(gx + 0.34, 2.94, z - 0.32, 0.92, 0.36, 0.96, 0xf4f7fa, solid, 0, 0, 0, coneGeo)
+    } else if (i === 1 || i === 2 || i === 3) {
+      // Deep Sea / Cloud Palace / Starry Night glowing celestial arches & golden party spire
+      b.pipe(gx, 1.94, z, gx, 3.88, z, 0.32, accent, steel)
+      b.dot(gx, 4.18, z, 0.42, 0.42, 0.42, 0xffe8a0, glow)
+      for (let k = 0; k < 5; k++) {
+        const a = (k / 5) * Math.PI * 2 + i * 0.5
+        const px = gx + Math.cos(a) * 0.86,
+          pz = z + Math.sin(a) * 0.86
+        b.dot(px, 2.34 + (k % 2) * 0.42, pz, 0.48, 0.48, 0.48, i === 2 ? 0xf5f0e8 : main)
+        b.dot(px, 2.86 + (k % 2) * 0.42, pz, 0.16, 0.16, 0.16, 0xffe49c, glow)
+      }
+      b.pipe(gx, 2.86, z - 0.96, gx, 2.86, z + 0.96, 0.07, 0xffdf8c, glow)
+    } else {
+      // Window 5: Golden Holiday Toy Carousel inside the Snow Globe
+      b.pipe(gx, 1.94, z, gx, 3.85, z, 0.18, brass, steel)
+      b.block(gx, 3.92, z, 2.1, 0.78, 2.1, 0x9e2436, solid, 0, 0, 0, coneGeo)
+      b.pipe(gx, 3.52, z, gx, 3.58, z, 1.08, 0xffe39a, glow)
+      for (let k = 0; k < 6; k++) {
+        const a = (k / 6) * Math.PI * 2
+        const px = gx + Math.cos(a) * 0.78,
+          pz = z + Math.sin(a) * 0.78
+        b.pipe(px, 1.94, pz, px, 3.52, pz, 0.036, brass, steel)
+        b.block(px, 2.45 + (k % 2) * 0.22, pz, 0.24, 0.22, 0.34, k % 2 ? 0xf4ead8 : 0xd69a42, solid, -a)
+      }
     }
+    // Floating snow particles suspended inside the crystal snow globe
+    for (let s = 0; s < 14; s++) {
+      const a = rng() * Math.PI * 2
+      const r = 0.35 + rng() * 0.98
+      const sy = 2.4 + rng() * 2.4
+      b.dot(gx + Math.cos(a) * r, sy, z + Math.sin(a) * r, 0.075, 0.075, 0.075, 0xffffff, glow)
+    }
+    // Translucent crystal Snow Globe dome enveloping the miniature scene
+    b.block(gx, 3.56, z, 1, 1, 1, 0xe8f6fc, snowGlass, 0, 0, 0, domeGeo)
+
+    // Flanking holiday gift piles & hanging crystal stars on left/right of the Snow Globe
+    for (const side of [-1, 1]) {
+      const gz = z + side * 2.68
+      b.block(gx + 0.18, 0.92, gz, 0.84, 0.74, 0.84, side > 0 ? pedestal : main)
+      b.block(gx + 0.18, 0.92, gz, 0.87, 0.76, 0.1, brass, steel)
+      b.block(gx + 0.18, 1.56, gz - side * 0.18, 0.56, 0.52, 0.56, accent)
+      b.block(gx + 0.18, 1.56, gz - side * 0.18, 0.59, 0.54, 0.08, 0xffe6a6, glow)
+      for (let k = 0; k < 3; k++) {
+        const sy = 5.9 + k * 0.98
+        const sz = z + side * (1.85 + k * 0.62)
+        b.pipe(gx + 0.25, 9.22, sz, gx + 0.25, sy, sz, 0.012, brass)
+        b.block(gx + 0.25, sy, sz, 0.08, 0.38, 0.38, k % 2 ? 0xffe49c : 0xffffff, glow, 0, Math.PI / 4)
+      }
+    }
+    // Brass-framed campaign plaque inside window base behind outer glass
+    const badge = signMaterial(
+      `hankyu-xmas-window-${i}`,
+      2.3,
+      0.46,
+      (c, w, h) => {
+        c.fillStyle = '#24181b'
+        c.fillRect(0, 0, w, h)
+        c.strokeStyle = '#e5c174'
+        c.lineWidth = 4
+        c.strokeRect(4, 4, w - 8, h - 8)
+        label(c, 'Warmest White Christmas 2026', w * 0.5, h * 0.36, h * 0.28, '#f7da8c', 760, 'center', w * 0.92)
+        label(c, `The Secret Christmas Party  ·  ${title}`, w * 0.5, h * 0.74, h * 0.24, '#fff8eb', 640, 'center', w * 0.92)
+      },
+      { pxPerMeter: 220, lit: true, name: `Hankyu Christmas window ${i + 1}`, theme: 'hankyuDept', role: 'directory' },
+    )
+    b.block(-9.82, 0.92, z, 0.06, 0.5, 2.38, brass, steel)
+    b.wall(-9.78, 0.92, z, 2.3, 0.46, west, badge)
+
     b.block(-9.58, 5.015, z, 0.043, 9.01, 8, 0xcde4e7, glass)
   }
 }
@@ -236,5 +300,81 @@ export function departmentArcade(g: T.Group) {
     }
   })
   b.wall(7.614, 2.24, 48, 1.21, 2.21, -west, new T.MeshBasicMaterial({ map: directory }))
+
+  // Lumière Ribbon Illumination 2026 (~75,000 LED gift ribbons overhead across the 100 m granite concourse)
+  // Sweeps cleanly at y ∈ [6.9, 9.4] above the y = 4.27 hanging signs with full 6.5 m+ headroom.
+  for (const strand of [-1, 1]) {
+    let px = -0.6 + strand * 4.8,
+      py = 8.4,
+      pz = 6
+    for (let s = 1; s <= 46; s++) {
+      const z = 6 + (s / 46) * 90
+      const phase = (z / 90) * Math.PI * 4 + (strand > 0 ? 0 : Math.PI)
+      const x = -0.6 + Math.sin(phase) * 5.2
+      const y = 8.15 + Math.cos(phase * 1.5) * 0.85
+      b.pipe(px, py, pz, x, y, z, 0.11, strand > 0 ? 0xe7c16c : 0xf4e8d2, steel)
+      b.pipe(px, py - 0.12, pz, x, y - 0.12, z, 0.045, 0xffe8a8, glow)
+      px = x
+      py = y
+      pz = z
+    }
+  }
+  // Three sculptural luminous gift bows suspended along the central concourse spine
+  for (const bz of [26, 51, 76]) {
+    b.pipe(-0.6, 8.65, bz, -0.6, 9.88, bz, 0.03, brass, steel)
+    b.dot(-0.6, 8.42, bz, 0.72, 0.72, 0.72, 0xffe39c, glow)
+    for (const s of [-1, 1]) {
+      b.block(-0.6 + s * 1.45, 8.55, bz, 2.4, 0.42, 0.16, 0xedd088, steel, 0, 0, s * 0.28)
+      b.block(-0.6 + s * 1.45, 8.32, bz, 2.32, 0.08, 0.19, 0xfff0be, glow, 0, 0, s * 0.28)
+      b.block(-0.6 + s * 0.92, 7.65, bz, 0.36, 1.45, 0.12, 0xd8a84c, steel, 0, 0, -s * 0.34)
+    }
+  }
   b.finish()
+
+  // Single-draw-call GPU-instanced shimmering Lumière Ribbon LED pearls (780 lights)
+  const ledCount = 780
+  const pearlGeo = new T.OctahedronGeometry(0.058, 0)
+  const pearlMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const pearls = new T.InstancedMesh(pearlGeo, pearlMat, ledCount)
+  pearls.name = 'Hankyu Lumiere Ribbon LEDs'
+  pearls.frustumCulled = false
+  g.add(pearls)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const meta: { z: number; idx: number }[] = []
+  for (let i = 0; i < ledCount; i++) {
+    const strand = i % 2 === 0 ? 1 : -1
+    const frac = Math.floor(i / 2) / (ledCount / 2)
+    const z = 6 + frac * 90
+    const phase = frac * Math.PI * 4 + (strand > 0 ? 0 : Math.PI)
+    const spread = ((i % 5) - 2) * 0.19
+    const x = -0.6 + Math.sin(phase) * 5.2 + spread
+    const y = 7.98 + Math.cos(phase * 1.5) * 0.85 - Math.abs(spread) * 0.28
+    pos.set(x, y, z)
+    const s = 0.78 + (i % 3) * 0.22
+    scl.set(s, s, s)
+    m4.compose(pos, quat, scl)
+    pearls.setMatrixAt(i, m4)
+    meta.push({ z, idx: i })
+  }
+  pearls.instanceMatrix.needsUpdate = true
+  const goldCol = new T.Color(0xffe194)
+  const ivoryCol = new T.Color(0xfff9ea)
+  const amberCol = new T.Color(0xffc966)
+  const cur = new T.Color()
+  const animate = (time: number) => {
+    if (!g.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { z, idx } = meta[i]
+      const wave = 0.5 + 0.5 * Math.sin(z * 0.22 - time * 1.9 + idx * 0.09)
+      cur.copy(idx % 3 === 0 ? amberCol : goldCol).lerp(ivoryCol, wave)
+      cur.multiplyScalar(0.82 + 0.34 * wave)
+      pearls.setColorAt(i, cur)
+    }
+    if (pearls.instanceColor) pearls.instanceColor.needsUpdate = true
+  }
+  animate(0)
+  return animate
 }

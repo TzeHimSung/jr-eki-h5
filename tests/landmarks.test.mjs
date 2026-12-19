@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
+import { Color, InstancedMesh, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { contains, inRing, within } from '../src/core/world.ts'
 
 const walks = [
@@ -196,4 +196,42 @@ test('HEP window displays include distinct tenant prints and three-dimensional m
     assert.ok(prints.size >= 2, 'identical display windows at ' + site.x)
     assert.ok(models >= 4, 'missing merchandise at ' + site.x)
   }
+})
+
+test('UMEDA SKY BUILDING Christmas 2026 renders animated 25 m Starlight LED tree and 4 Wonder Christmas Marche stalls', async () => {
+  const { sky, skyTree, wonderStalls, sitePoint } = await import('../src/stations/osaka/landmarkLayout.ts')
+  const w = await import('../src/stations/osaka/world.ts')
+  const pin = w.places.find((p) => p.id === 'skyChristmas')
+  assert.ok(pin && pin.y === 0 && w.walkY(pin.x, 0, pin.z, 0.5) === 0, 'skyChristmas pin must be walkable')
+  const [tx, tz] = sitePoint(sky, skyTree.x, skyTree.z)
+  assert.equal(w.walkY(tx, 0, tz), undefined, '25 m tree dais must block walking')
+  for (const s of wonderStalls) {
+    const [sx, sz] = sitePoint(sky, s.x, s.z)
+    assert.equal(w.walkY(sx, 0, sz), undefined, `stall ${s.title} must block walking`)
+  }
+  await render(0, { x: sky.x, y: 0, z: sky.z })
+  const leds = scene.getObjectByName('Sky Building Starlight LEDs')
+  assert.ok(leds instanceof InstancedMesh && leds.count === 840, 'Starlight LED mapping mesh missing')
+  const c0 = new Color(),
+    c1 = new Color()
+  leds.getColorAt(0, c0)
+  await render(3.2, { x: sky.x, y: 0, z: sky.z })
+  leds.getColorAt(0, c1)
+  assert.ok(!c0.equals(c1), 'Starlight LED mapping colors should animate over time')
+})
+
+test('HEP FIVE entrance forecourt hosts BEYOND KAWAII CHRISTMAS 2026 Tokachi fir tree', async () => {
+  const { five, hepTree, sitePoint } = await import('../src/stations/osaka/landmarkLayout.ts')
+  const w = await import('../src/stations/osaka/world.ts')
+  const [tx, tz] = sitePoint(five, hepTree.u, hepTree.v)
+  assert.equal(w.walkY(tx, 0, tz), undefined, 'HEP FIVE tree dais must block walking')
+  const [vx, vz] = sitePoint(five, hepTree.u, hepTree.v + 3.2)
+  assert.equal(w.walkY(vx, 0, vz), 0, 'HEP FIVE tree forecourt viewing apron must stay open')
+  await render(0, { x: five.x, y: 0, z: five.z })
+  const matNames = new Set()
+  scene.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of mats) if (m?.name) matNames.add(m.name)
+  })
+  assert.ok(matNames.has('HEP FIVE Christmas 2026 plaque'), 'missing HEP FIVE Christmas 2026 plaque')
 })

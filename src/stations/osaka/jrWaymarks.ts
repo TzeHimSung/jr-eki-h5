@@ -321,7 +321,7 @@ export function jrWaymarks() {
     const parts = indices.map((index) => boards[index])
     const h = short ? 0.624 : umekita ? 0.756 : 0.817
     const w = short ? 2.99 : umekita ? 2.6 : 2.38
-    const cx = short ? 0 : -sign * (bridge ? 5.45 : umekita ? 4.82 : 4.05)
+    const cx = short ? 0 : -sign * (bridge ? 4.35 : umekita ? 4.82 : 4.05)
     const cy = y + (short ? 2.467 : bridge ? 3.39 : 2.866)
     const clockWidth = h + 0.06
     const run = indices.length * (w + 0.07) + (short ? 0 : clockWidth)

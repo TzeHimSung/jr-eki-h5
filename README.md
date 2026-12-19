@@ -6,7 +6,7 @@
 
 [![从 JR 大阪站 2F 中庭仰看光之钟、两侧大屏和连桥](docs/umeda-progress/jr-atrium.jpg)](docs/umeda-progress/jr-atrium.jpg)
 
-目前只开放大阪站，新宿站和东京站尚不可进入。大阪与梅田覆盖 **202 个目的地、15 个导航层、8 处 JR 检票口**，另有 197 段步梯及扶梯通道和 10 部可乘电梯。[查看各区域进度与未完成内容](docs/umeda-progress.md)
+目前只开放大阪站，新宿站和东京站尚不可进入。大阪与梅田覆盖 **251 个目的地、15 个导航层、8 处 JR 检票口**，另有 200 段步梯及扶梯通道（206 条扶梯带）和 **26 部可乘电梯**，完整还原 2026 年 12 月 15 日晚间的梅田圣诞灯饰与全天真实平日列车时刻。[查看各区域进度与实机画廊](docs/umeda-progress.md)
 
 ## 快速开始
 
@@ -24,7 +24,7 @@
 
 运行 `node --experimental-strip-types tools/coplanar.mjs --details` 可检查大阪站静态场景中同向的共面候选。检查对象是与世界坐标轴对齐的不透明实例盒体和矩形面，按 0.1 毫米量化平面位置，忽略小于 1 平方厘米的交叠。结果包括不可见的内部面，未覆盖所有旋转构件、曲面和动态物体。
 
-**在 Windows 上运行**：安装 Node.js 后双击 [Start.cmd](Start.cmd)。首次从源码启动会安装依赖、构建并打开浏览器。保持终端开启，按 `Ctrl+C` 停止。脚本会复用已有的 `dist/`；拉取新版本后，先运行 `npm ci` 和 `npm run build`，再重新启动。
+**在 Windows / macOS / Linux 上一键运行**：安装 Node.js 24 后，Windows 双击 [Start.cmd](Start.cmd)，macOS / Linux 在终端运行 `./start.sh`（[start.sh](start.sh)）。首次从源码启动会安装依赖、构建并自动打开浏览器。保持终端开启，按 `Ctrl+C` 停止。脚本会复用已有的 `dist/`；拉取新版本后，先运行 `npm ci` 和 `npm run build`，再重新启动。
 
 **从源码运行**：在仓库根目录执行以下命令，然后打开终端显示的本地网址。不要双击 HTML 文件。
 

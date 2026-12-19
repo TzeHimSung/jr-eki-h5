@@ -197,7 +197,7 @@ function concourse(g: T.Group) {
   }
   // Pale ribbons in the granite distinguish the public route from sales areas.
   for (const x of [-15.91, -11.5, -6.2, -0.56, 4.79, 10.26, 15.58, 20.84, 26.23, 31.66, 37.08]) {
-    b.block(x, 0.011, 110.83, 0.917, 0.016, 20.75, 0xc2beb2, stone)
+    b.block(x, 0.014, 110.83, 0.917, 0.016, 20.75, 0xc2beb2, stone)
   }
   for (const z of [77.6, 95.7, 103.63, 119.68]) {
     b.block(-7, 0.018, z, 99, 0.015, 0.093, 0x886b53, steel)
@@ -470,8 +470,9 @@ function deck(g: T.Group, scene: T.Scene) {
     name: 'JP Tower 2F bridge sign',
   })
   const kit = greeneryKit(scene)
+  // Midosuji Illumination 2026 (Candlelight Gold) on South Gate Plaza street trees
   for (const [i, [x, z, w, d]] of beds.entries())
-    planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49)
+    planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49, 0xffd482)
   b.finish(212)
 }
 

@@ -52,3 +52,9 @@
 - [GODIVA café DIAMOR OSAKA 开店资料](https://www.godiva.co.jp/cafe/press_release/press_release_2025_02_12_1.pdf#page=3)给出 130.86 平方米及 44 席，[门店列表](https://www.godiva.co.jp/cafe/)记录 12 个单人席和 12 个电源席。按[店内照片](https://www.amakaratecho.jp/info/odekake/1334784_15147.html)制作玻璃格栅、开放厨房、木柜、甜点架、双色瓷砖和长椅。模型假设 12 个单人席为电源席，另设 16 组双人桌。依店铺图、`n14330885765` 和两侧出入口推算斜墙；面积和席数是已知数，墙体多边形和桌位分配不是实测。菜单、柜内数量及营业活动只作布景。
 - [CocoLe 门店资料](https://www.diamor.jp/shop/cocole/)、[开店照片](https://www.le-noble.com/blog/archives/35748)与[餐具陈列照片](https://www.le-noble.com/c/event/shopinfo/cocole_open_event)用于还原相邻的玻璃转角店、拱形展柜与餐桌。五格展柜、四人餐桌、圆展台的尺寸和间距是按通道宽度推算的；瓷器纹样为自制。
 - 根据 10 月的寄存柜 `n14330885760` 和公共设施 `n14330885761` 两处记录，将 pikuraku PORTER 布置在餐具店外的斜面。前厅参考[商场设施说明](https://www.diamor.jp/about/service-info/)和[5 月改造资料](https://prtimes.jp/main/html/rd/p/000000011.000144974.html)的水纹金属顶面、曲线灯带与导向标识。模型止于各设施入口，寄存柜和橱窗不提供交易。
+
+## 2026-12-15 DIAMOR 东角与西梅田全域补录
+
+- **DIAMOR 东侧三街角、采光穹顶与 `Snow Fantasy 2026`**：依 [2026 年 11 月 DIAMOR 楼层图](https://www.diamor.jp/wp-content/uploads/2026/11/2026_1112.pdf) 在圆形广场东侧实装 `Made in ピエール・エルメ`、`Venchi`、`コクミン 药妆` 并从市场街去重；Market / Variety / Fashionable Street 重建为意式 Galleria 拱肋采光穹顶；圆形广场增设 3D `DIAMOR Snow Fantasy 2026` 圣诞树与飘雪。
+- **西梅田沿街旗舰与地下街**：Hilton Plaza 东/西馆与 HERBIS PLAZA / ENT / Ritz-Carlton 1F 沿街实装 `HERMÈS`、`ROLEX`、`LOUIS VUITTON`、`BVLGARI`、`GUCCI`、`TIFFANY & CO.`、`EMPORIO ARMANI` 等实名旗舰门头；细化花园大道拱顶、Hilton 东/西馆 B1 与大阪站前第 1–4 大楼 B1（32 家实名商户）；Whity 泉之广场增补 2026 冬日花环与顶饰。
+- **INOGATE 1F 与 KITTE 大阪**：细化 INOGATE 1F 北侧服务环墙与核心筒立面；KITTE 3F 替换占位牌为真实工艺生活商户；KITTE 1F 中庭依 `Merry go Christmas 2026` 布置 5.2 米桧木旋转机关圣诞树与 12 组 GPU 实例化木偶装置。

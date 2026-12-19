@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Batch, contact, dark, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
-import { umedaFaceMaterial } from './signage/index.ts'
+import { Batch, contact, dark, glass, glow, label, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { signMaterial, umedaFaceMaterial } from './signage/index.ts'
 import { busGlass } from './forecourtLayout.ts'
 import { parkPaths } from './parkPaving.ts'
 import type { Pos } from '../../core/world.ts'
@@ -35,6 +35,65 @@ function planting(b: Batch) {
       b.block(x, 0.28, z + (side * d) / 2, w - 0.4, 0.034, 0.042, warm, glow)
       b.block(x + (side * w) / 2, 0.28, z, 0.042, 0.034, d - 0.4, warm, glow)
     }
+  }
+  // Champagne Gold Illumination in UMEKITA 2026 event totem inside the Umekita Plaza north-west stone bed.
+  const tx = -126.9,
+    tz = -131.5,
+    tYaw = 0.62
+  const totemSign = signMaterial(
+    'umekita-champagne-gold-2026',
+    1.18,
+    1.76,
+    (c, w, h) => {
+      const g = c.createLinearGradient(0, 0, 0, h)
+      g.addColorStop(0, '#101522')
+      g.addColorStop(0.65, '#191d2b')
+      g.addColorStop(1, '#2a2218')
+      c.fillStyle = g
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#e8c474'
+      c.lineWidth = 8
+      c.strokeRect(10, 10, w - 20, h - 20)
+      // Bokeh champagne-gold sparkle dots
+      const dots = [
+        [0.18, 0.16, 12],
+        [0.82, 0.14, 15],
+        [0.26, 0.28, 8],
+        [0.74, 0.24, 10],
+        [0.5, 0.14, 18],
+        [0.16, 0.84, 11],
+        [0.84, 0.86, 14],
+        [0.32, 0.79, 8],
+        [0.68, 0.81, 9],
+      ]
+      for (const [dx, dy, r] of dots) {
+        c.fillStyle = 'rgba(255,226,140,0.45)'
+        c.beginPath()
+        c.arc(w * dx, h * dy, r * 1.7, 0, Math.PI * 2)
+        c.fill()
+        c.fillStyle = '#fff3cc'
+        c.beginPath()
+        c.arc(w * dx, h * dy, r * 0.65, 0, Math.PI * 2)
+        c.fill()
+      }
+      label(c, 'WINTER 2026–2027', w * 0.5, h * 0.26, h * 0.042, '#e8c474', 700, 'center', w * 0.82)
+      label(c, 'Champagne Gold', w * 0.5, h * 0.39, h * 0.088, '#fff7de', 800, 'center', w * 0.86)
+      label(c, 'Illumination', w * 0.5, h * 0.49, h * 0.084, '#f8d882', 780, 'center', w * 0.86)
+      label(c, 'in UMEKITA', w * 0.5, h * 0.585, h * 0.056, '#ffffff', 720, 'center', w * 0.82)
+      c.fillStyle = '#e8c474'
+      c.fillRect(w * 0.22, h * 0.64, w * 0.56, 3)
+      label(c, 'シャンパンゴールドイルミネーション', w * 0.5, h * 0.705, h * 0.036, '#f6e7c4', 650, 'center', w * 0.88)
+      label(c, '2026.11.4 – 2027.2.28  ·  17:00 – 24:00', w * 0.5, h * 0.775, h * 0.034, '#d8d2c2', 600, 'center', w * 0.88)
+      label(c, 'GRAND FRONT OSAKA · GRAND GREEN OSAKA', w * 0.5, h * 0.86, h * 0.028, '#c5b89a', 560, 'center', w * 0.88)
+    },
+    { pxPerMeter: 360, maxW: 512, maxH: 768, name: 'Umekita Champagne Gold Illumination 2026', theme: 'grandFront' },
+  )
+  b.block(tx, 1.57, tz, 1.28, 2.12, 0.18, 0x22252c, steel, tYaw)
+  b.block(tx, 2.66, tz, 1.32, 0.05, 0.22, 0xd8b468, steel, tYaw)
+  const sinT = Math.sin(tYaw),
+    cosT = Math.cos(tYaw)
+  for (const s of [-1, 1]) {
+    b.wall(tx + sinT * 0.105 * s, 1.64, tz + cosT * 0.105 * s, 1.18, 1.76, s > 0 ? tYaw : tYaw + pi, totemSign)
   }
   for (const [x, z] of lanterns) {
     b.pipe(x, 0, z, x, 0.49, z, 0.29, 0x383d43)

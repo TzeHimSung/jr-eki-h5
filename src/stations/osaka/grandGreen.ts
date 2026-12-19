@@ -277,7 +277,7 @@ function signs(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   const b = new Batch(g)
   const [X, Z, w, , angle] = plantedEdges[0]
   for (const [i, [x, z, width, depth, yaw]] of plantedEdges.entries()) {
-    planter(b, kit, x, 0, z, width, depth, yaw, 169 + i, i === 0 ? 0 : 0.75)
+    planter(b, kit, x, 0, z, width, depth, yaw, 169 + i, i === 0 ? 0 : 0.75, 0xfff4d6)
   }
   // The white stand letters are on the low planted plinth at the park
   // entrance, not a billboard floating above the lawn.

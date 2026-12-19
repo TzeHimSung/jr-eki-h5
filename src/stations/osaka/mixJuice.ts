@@ -117,7 +117,7 @@ export function mixJuice(scene: T.Scene) {
   b.block(0, 1.041, -0.442, w, 0.067, 0.873, cream, steel)
   b.block(0, 0.983, -0.056, w - 0.152, 0.039, 0.068, warm, glow)
   b.block(0, 3.405, -1.848, w, 1.174, 3.595, orange)
-  b.wall(0, 3.426, -0.037, w - 0.303, 1.076, 0, fruitPanels())
+  b.wall(0, 3.426, -0.033, w - 0.303, 1.076, 0, fruitPanels())
   b.wall(0, 2.637, -0.022, w - 0.29, 0.375, 0, strip())
   for (const x of [-w * 0.477, -w * 0.126, w * 0.126, w * 0.477]) {
     b.block(x, 0.522, -0.017, 0.037, 1.028, 0.037, steelGray, steel)

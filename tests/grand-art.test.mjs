@@ -13,7 +13,8 @@ function ray(x, y, z, dx, dy, dz, d) {
   return new Raycaster(new Vector3(x, y, z), new Vector3(dx, dy, dz).normalize(), 0, d).intersectObject(scene)
 }
 test('The seven tiers leave the Knowledge Plaza void open and roofed', () => {
-  const [x, z] = grand.at(northWing).point(-8, -95)
+  // Cast just clear of the 12.8 m GRAND WISH CHRISTMAS 2026 Evergreen Forest Tree at (-8, -95)
+  const [x, z] = grand.at(northWing).point(-8, -89)
   const hits = ray(x, 1.72, z, 0, 1, 0, 48)
   assert.ok(hits[0] && hits[0].distance > 14 && hits.at(-1).distance > 27)
   const atrium = scene.getObjectByName('Knowledge Plaza')

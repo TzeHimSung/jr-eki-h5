@@ -195,7 +195,7 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       'Umekita Green Place Food Court fascia',
     ),
   )
-  planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265)
+  planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265, 0xfff4d6)
   b.finish()
   details.finish(55)
 }
@@ -278,9 +278,9 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     }
   }
   for (const [i, [y, x, z, w, yaw]] of terraces.entries()) {
-    planter(detail, kit, x, y, z, w, 1.19, yaw, i, y === 12 ? 0.39 : 0.326)
+    planter(detail, kit, x, y, z, w, 1.19, yaw, i, y === 12 ? 0.39 : 0.326, 0xfff4d6)
   }
-  for (const s of [-1, 1]) planter(b, kit, -6.84, 18.14, s * 8.12, 48, 1.82, s * 0.107, s + 24, 0.312)
+  for (const s of [-1, 1]) planter(b, kit, -6.84, 18.14, s * 8.12, 48, 1.82, s * 0.107, s + 24, 0.312, 0xfff4d6)
   // Greenery and seating rise with the grand stairs at Midoribe Hill.
   for (const r of greenPlace.ramps.slice(1, 3)) {
     const angle = Math.atan2(r.dx, r.dz) - hill.yaw
@@ -313,6 +313,52 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     back: { jp: 'みどりべの丘・フードコート', en: 'Midoribe Hill / Food Court', arrow: 'up' },
     name: 'Midoribe Hill 2F sign',
   })
+  // Unit 107 closed rolling shutter on the south face of the east 1F tenancy
+  // block (proud of KITH OSAKA's rear shell at lz = 6.27, clear of the promenade).
+  const shutterX = 34.81,
+    shutterZ = 6.35,
+    shutterW = 11.4,
+    shutterH = 3.92
+  b.block(shutterX, shutterH / 2 + 0.04, shutterZ, shutterW + 0.32, shutterH, 0.06, frame, steel)
+  b.block(shutterX, shutterH - 0.16, shutterZ + 0.05, shutterW + 0.36, 0.44, 0.12, 0x3b403e, steel)
+  for (const s of [-1, 1]) {
+    b.block(shutterX + s * (shutterW / 2 + 0.1), shutterH / 2 + 0.04, shutterZ + 0.04, 0.14, shutterH, 0.09, frame, steel)
+  }
+  b.block(shutterX, 1.82, shutterZ + 0.025, shutterW - 0.06, 3.42, 0.03, 0x9ca1a2, steel)
+  for (let y = 0.22; y < 3.48; y += 0.118) {
+    detail.block(shutterX, y, shutterZ + 0.046, shutterW - 0.1, 0.022, 0.022, 0x676c6d, steel)
+  }
+  b.block(shutterX, 0.09, shutterZ + 0.045, shutterW - 0.04, 0.12, 0.055, frame, steel)
+  b.wall(
+    shutterX,
+    shutterH - 0.16,
+    shutterZ + 0.118,
+    2.6,
+    0.34,
+    0,
+    umedaFaceMaterial(
+      { jp: '107  準備中', en: 'Unit 107 · Temporarily Closed', align: 'center' },
+      2.6,
+      0.34,
+      'grandGreen',
+      'Green Place Unit 107 shutter header',
+    ),
+  )
+  b.wall(
+    shutterX,
+    1.56,
+    shutterZ + 0.066,
+    1.16,
+    0.72,
+    0,
+    umedaFaceMaterial(
+      { jp: '区画 107 休業中', en: 'Temporarily Closed', align: 'center' },
+      1.16,
+      0.72,
+      'oscLight',
+      'Green Place Unit 107 notice',
+    ),
+  )
   b.finish()
   detail.finish(106)
 }
