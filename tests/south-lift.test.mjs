@@ -27,7 +27,12 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
   )
   assert.deepEqual(
     w.lifts.filter((b) => b.levels.some((y) => !w.paid(landing(b, y)))),
-    [r, (await import('../src/stations/osaka/herbisLiftLayout.ts')).herbisLift],
+    [
+      r,
+      (await import('../src/stations/osaka/herbisLiftLayout.ts')).herbisLift,
+      (await import('../src/stations/osaka/atriumLiftLayout.ts')).atriumLift,
+      (await import('../src/stations/osaka/carillonLiftLayout.ts')).carillonLift,
+    ],
   )
   for (const level of r.levels) {
     const p = landing(r, level)
