@@ -519,7 +519,7 @@ export function arcades(scene: T.Scene) {
   ] as const) {
     diamorAisle(part(title, site.x, site.z, len + 69, site), len, title, start)
   }
-  fashionableGallery(part('ファッショナブルストリート', fashionable.x, fashionable.z, 214, fashionable))
+  const snow = fashionableGallery(part('ファッショナブルストリート', fashionable.x, fashionable.z, 214, fashionable))
   const concourses = transferArt(scene)
   hanshin(new Batch(part('Hanshin food hall', 84, 216, 148)))
   const labels = storeSigns(shopRuns.flatMap((a) => a.tenants)),
@@ -551,5 +551,6 @@ export function arcades(scene: T.Scene) {
     headwear.visible = Math.hypot(p.x - newEra.x, p.z - newEra.z) < 46
     concourses(time, p)
     tree(time)
+    snow(time)
   }
 }

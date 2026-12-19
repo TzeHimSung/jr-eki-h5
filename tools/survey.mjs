@@ -253,6 +253,7 @@ const stations = [
   ['hilton-east-b1', -123.67, -6, 212.75, -134.76, 229.39, -0.02, 3.5],
   ['ekimae1-b1', -176.27, -6, 350.15, -147.55, 368.35, -0.02, 3.5],
   ['ekimae3-b1', 23.54, -6, 450.46, 52.53, 468.23, -0.02, 3.5],
+  ['diamor-snow-fantasy', -19.67, -6, 373.47, -12.24, 375.33, -0.1, 2.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

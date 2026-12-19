@@ -88,7 +88,7 @@ export const fashionableWell: Point[] = [
   localPoint(fashionable.x, fashionable.z, fashionable.yaw, fashionableStart, fashionableHalfWidth),
 ]
 
-const [fx, fz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, 48, 0)
+const [fx, fz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, 44, 0)
 g.pin(
   -6,
   fx,
@@ -100,4 +100,35 @@ g.pin(
   'ディアモール大阪 ファッショナブルストリート',
   '以米兰拱廊为灵感的采光廊，头顶拱形玻璃天窗引入天光，通往大阪站前第 1–4 大楼与北新地。',
   'Milan-inspired daylight skylight gallery linking Casual Street and Variety Street toward the Ekimae buildings and Kitashinchi.',
+)
+
+// DIAMOR Snow Fantasy 2026 ("Wonder Christmas", 11.13–12.25) main tree dais
+// centered on the u = 60 Galleria medallion under the 5.40 m skylight vault,
+// leaving >3.5 m clear walkable promenade on both sides.
+export const snowTreeU = 60
+export const snowTreeRadius = 1.44
+export const snowTreeFootprint: Point[] = Array.from({ length: 12 }, (_, i) => {
+  const a = (i * Math.PI * 2) / 12
+  return localPoint(
+    fashionable.x,
+    fashionable.z,
+    fashionable.yaw,
+    snowTreeU + snowTreeRadius * Math.cos(a),
+    snowTreeRadius * Math.sin(a),
+  )
+})
+eastCornersPlan.fixtures.push({ ...footprint(-6, snowTreeFootprint), height: 5.1 })
+
+const [sx, sz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, snowTreeU - 4.8, 0)
+g.pin(
+  -6,
+  sx,
+  sz,
+  'diamorSnowFantasy',
+  'view',
+  'DIAMOR 圣诞树 · Snow Fantasy',
+  'Diamor Snow Fantasy Tree',
+  'ディアモール大阪 スノーファンタジー ツリー',
+  '2026 年 11 月 13 日至 12 月 25 日冬季限定的采光廊主圣诞树与降雪光影装置。',
+  'Seasonal Wonder Christmas tree and snowfall illumination under the Fashionable Street skylight (Nov 13 – Dec 25, 2026).',
 )

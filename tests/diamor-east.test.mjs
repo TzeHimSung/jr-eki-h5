@@ -26,7 +26,7 @@ test('Venchi and PIERRE HERMÉ PARIS are moved out of generic Market Street rows
 test('all three Circular Plaza east corners are solid, signed, and reachable on the public network', async (t) => {
   const guide = await makeGuide(w, async (name) => gunzipSync(readFileSync('public/' + name)))
   t.after(guide.dispose)
-  for (const id of ['pierreHerme', 'venchi', 'kokuminDiamor', 'diamorFashionable']) {
+  for (const id of ['pierreHerme', 'venchi', 'kokuminDiamor', 'diamorFashionable', 'diamorSnowFantasy']) {
     const pin = w.places.find((p) => p.id === id)
     assert.ok(pin, 'missing pin ' + id)
     assert.equal(pin.y, -6, id)
@@ -35,7 +35,13 @@ test('all three Circular Plaza east corners are solid, signed, and reachable on 
     const route = guide(pin)(w.start)
     assert.ok(route.length > 0 && !route.some(w.paid), 'public route failed for ' + id)
   }
-  assert.equal(eastCornersPlan.fixtures.length, 3)
+  assert.equal(eastCornersPlan.fixtures.length, 4)
+  for (const side of [-2.8, 2.8]) {
+    const [ax, az] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, 60, side)
+    assert.equal(w.walkY(ax, -6, az, 0.45), -6, 'Snow Fantasy flank blocked at z=' + side)
+  }
+  const [tx, tz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, 60, 0)
+  assert.equal(w.walkY(tx, -6, tz), undefined, 'Snow Fantasy tree dais should be solid')
   for (const [name, ring] of [
     ['pierreHerme', pierreHermeFootprint],
     ['venchi', venchiFootprint],
@@ -86,7 +92,7 @@ test('east corner boutiques and Fashionable Street daylight skylight vault rende
     scene.updateMatrixWorld(true)
     const gallery = scene.getObjectByName('ファッショナブルストリート')
     assert.ok(gallery?.visible, 'Fashionable Street gallery should be visible')
-    for (const u of [28, 44, 60, 76, 108, 124]) {
+    for (const u of [28, 44, 76, 108, 124]) {
       assert.ok(u > fashionableStart && u < fashionableEnd)
       const [ux, uz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, u, 0)
       const up = new T.Raycaster(new T.Vector3(ux, -6 + 2.0, uz), new T.Vector3(0, 1, 0), 0, 4.5).intersectObject(
@@ -98,6 +104,16 @@ test('east corner boutiques and Fashionable Street daylight skylight vault rende
       )[0]
       assert.ok(down && down.object.material?.map, `Missing Galleria floor mosaic medallion at u=${u}`)
     }
+    // Verify Snow Fantasy 2026 tree centerpiece & animated snowflakes at u = 60
+    assert.ok(words.has('Diamor Snow Fantasy 2026'), 'missing Snow Fantasy plaque text')
+    const flakes = gallery.getObjectByName('Snow Fantasy flakes')
+    assert.ok(flakes?.isInstancedMesh && flakes.count >= 60, 'missing Snow Fantasy snowfall mesh')
+    const before = new T.Matrix4()
+    const after = new T.Matrix4()
+    flakes.getMatrixAt(0, before)
+    visit(3.5, { x: fx, y: -6, z: fz })
+    flakes.getMatrixAt(0, after)
+    assert.notDeepEqual(after.elements, before.elements, 'Snow Fantasy flakes should animate over time')
   } finally {
     globalThis.document = prevDoc
   }

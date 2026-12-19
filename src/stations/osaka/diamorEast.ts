@@ -8,6 +8,7 @@ import {
   fashionableStart,
   kokuminFootprint,
   pierreHermeFootprint,
+  snowTreeU,
   venchiFootprint,
 } from './diamorEastLayout.ts'
 import { umedaHangingSign } from './signage/index.ts'
@@ -495,5 +496,142 @@ export function fashionableGallery(g: T.Group) {
     },
   })
 
+  // 6. DIAMOR Snow Fantasy 2026 ("Wonder Christmas", 11.13–12.25) main tree & snowfall
+  const tu = snowTreeU
+  const cone = (rTop: number, rBot: number, h: number) => new T.CylinderGeometry(rTop, rBot, h, 16)
+  // Tiered ivory marble, crimson velvet & brushed-gold podium inside the 1.44 m fixture ring
+  b.dot(tu, 0.09, 0, 2.74, 0.18, 2.74, 0xf2eadb, solid, true)
+  b.dot(tu, 0.19, 0, 2.78, 0.036, 2.78, gold, steel, true)
+  b.dot(tu, 0.24, 0, 2.66, 0.032, 2.66, 0xffe8b0, glow, true)
+  b.dot(tu, 0.34, 0, 2.48, 0.22, 2.48, 0x8c2435, solid, true)
+  b.dot(tu, 0.46, 0, 2.54, 0.04, 2.54, 0xe8c474, steel, true)
+  // Wrapped Wonder Christmas gift parcels & brass perimeter stanchions around the base
+  const gifts: [number, number, number, number, number, number][] = [
+    [-0.78, 0.56, 0.42, 0.36, 0.32, 0xb82e41],
+    [-0.56, 0.72, -0.52, 0.44, 0.38, 0x1c5c43],
+    [0.64, 0.68, 0.52, 0.38, 0.34, 0xd8b164],
+    [0.74, 0.54, -0.44, 0.34, 0.3, 0xf4ece0],
+    [0.12, 0.78, 0.74, 0.32, 0.28, 0x8c2435],
+    [-0.18, 0.62, -0.78, 0.36, 0.3, 0x2a4f78],
+  ]
+  for (const [gx, gz, gw, gh, gd, col] of gifts) {
+    b.block(tu + gx, 0.48 + gh * 0.5, gz, gw, gh, gd, col)
+    b.block(tu + gx, 0.48 + gh * 0.5, gz, gw + 0.018, gh + 0.016, 0.045, 0xf2d58a, steel)
+    b.block(tu + gx, 0.48 + gh * 0.5, gz, 0.045, gh + 0.016, gd + 0.018, 0xf2d58a, steel)
+  }
+  // Event plaque facing Circular Plaza (-u approach)
+  const plaqueMat = new T.MeshBasicMaterial({
+    toneMapped: false,
+    map: canvas(512, 192, (c) => {
+      c.fillStyle = '#183f32'
+      c.fillRect(0, 0, 512, 192)
+      c.strokeStyle = '#e8c474'
+      c.lineWidth = 6
+      c.strokeRect(8, 8, 496, 176)
+      label(c, 'Diamor Snow Fantasy 2026', 256, 52, 34, '#f5d98e', 740, 'center', 460)
+      label(c, 'Wonder Christmas   11.13 – 12.25', 256, 108, 26, '#fffaf0', 640, 'center', 460)
+      label(c, 'ファッショナブルストリート · DIAMOR OSAKA', 256, 152, 20, '#d8e6dc', 580, 'center', 460)
+    }),
+  })
+  b.block(tu - 1.29, 0.34, 0, 0.045, 0.34, 0.88, gold, steel)
+  b.wall(tu - 1.32, 0.34, 0, 0.82, 0.3, -side, plaqueMat)
+  b.block(tu + 1.29, 0.34, 0, 0.045, 0.34, 0.88, gold, steel)
+  b.wall(tu + 1.32, 0.34, 0, 0.82, 0.3, side, plaqueMat)
+
+  // Sculpted 9-tier spruce Christmas tree rising to y = 4.96 m under the 5.40 m skylight
+  b.dot(tu, 0.82, 0, 0.34, 0.72, 0.34, 0x4b3424, solid, true)
+  const rand = random(20261215)
+  const ornaments = [0xd42d3f, 0xf3d47d, 0xfaf7ef, 0x288464, 0xe89c4a]
+  for (let tier = 0; tier < 9; tier++) {
+    const f = tier / 8
+    const yBase = 0.92 + tier * 0.42
+    const h = 0.66 - f * 0.14
+    const rBot = 1.22 * (1 - f * 0.78)
+    const rTop = Math.max(0.06, rBot * 0.32)
+    const shade = tier % 2 ? 0x1a4b38 : 0x143d2d
+    b.block(tu, yBase + h * 0.5, 0, 1, 1, 1, shade, solid, tier * 0.35, 0, 0, cone(rTop, rBot, h))
+    // Subtle frosted snow highlight rim at the upper collar of each tier
+    b.block(
+      tu,
+      yBase + h * 0.76,
+      0,
+      1,
+      1,
+      1,
+      0xdce9f2,
+      solid,
+      tier * 0.35,
+      0,
+      0,
+      cone(rTop * 1.02, rBot * 0.62, h * 0.24),
+    )
+    // Spiral warm golden fairy lights & jewel ornaments around each tier
+    const ringCount = Math.max(6, Math.round(18 - tier * 1.3))
+    for (let k = 0; k < ringCount; k++) {
+      const a = (k * pi * 2) / ringCount + tier * 0.42
+      const r = rBot * 0.88
+      const oy = yBase + 0.12 + ((k % 3) * 0.09)
+      const ox = tu + Math.cos(a) * r
+      const oz = Math.sin(a) * r
+      if (k % 2 === 0) {
+        b.dot(ox, oy, oz, 0.058, 0.058, 0.058, 0xffeaa8, glow)
+      } else {
+        b.dot(ox, oy, oz, 0.095, 0.095, 0.095, ornaments[(tier * 3 + k) % ornaments.length], steel)
+      }
+    }
+  }
+  // Radiant golden star finial at apex (y = 4.96 m, clear of 5.40 m skylight apex)
+  b.block(tu, 4.95, 0, 0.07, 0.42, 0.07, 0xfff0b2, glow)
+  b.block(tu, 4.95, 0, 0.42, 0.07, 0.07, 0xfff0b2, glow)
+  b.block(tu, 4.95, 0, 0.07, 0.07, 0.42, 0xfff0b2, glow)
+  b.block(tu, 4.95, 0, 0.28, 0.28, 0.06, 0xffdc78, glow, 0, 0, pi * 0.25)
+  b.block(tu, 4.95, 0, 0.06, 0.28, 0.28, 0xffdc78, glow, 0, pi * 0.25, 0)
+  b.dot(tu, 4.95, 0, 0.22, 0.22, 0.22, 0xfff7d6, glow)
+
   b.finish()
+
+  // Single-draw-call animated snowfall particles drifting gently under the skylight
+  const flakeCount = 88
+  const flakeGeo = new T.OctahedronGeometry(0.028, 0)
+  const flakeMat = new T.MeshBasicMaterial({
+    color: 0xf4fbff,
+    transparent: true,
+    opacity: 0.86,
+    depthWrite: false,
+    toneMapped: false,
+  })
+  const flakes = new T.InstancedMesh(flakeGeo, flakeMat, flakeCount)
+  flakes.name = 'Snow Fantasy flakes'
+  flakes.frustumCulled = false
+  const seeds = Array.from({ length: flakeCount }, () => ({
+    u: tu + (rand() - 0.5) * 14.5,
+    z: (rand() - 0.5) * 6.4,
+    phase: rand(),
+    speed: 0.11 + rand() * 0.08,
+    drift: (rand() - 0.5) * 0.45,
+    scale: 0.65 + rand() * 0.75,
+  }))
+  const dummy = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3()
+  function updateSnow(time: number) {
+    if (!g.visible) return
+    for (let i = 0; i < flakeCount; i++) {
+      const f = seeds[i]
+      const cycle = (f.phase + time * f.speed) % 1
+      const y = 5.08 - cycle * 4.92
+      const sway = Math.sin(time * 0.9 + f.phase * 12) * 0.22
+      const fade = cycle < 0.08 ? cycle / 0.08 : cycle > 0.9 ? (1 - cycle) / 0.1 : 1
+      const s = f.scale * Math.max(0.05, fade)
+      pos.set(f.u + sway * f.drift, y, f.z + Math.cos(time * 0.7 + f.phase * 10) * 0.18)
+      scl.set(s, s, s)
+      dummy.compose(pos, quat, scl)
+      flakes.setMatrixAt(i, dummy)
+    }
+    flakes.instanceMatrix.needsUpdate = true
+  }
+  g.add(flakes)
+  updateSnow(0)
+  return updateSnow
 }
