@@ -2,11 +2,10 @@ import * as T from 'three'
 import { canvas, label, shadow, steel } from '../../core/art.ts'
 import { loopSoffitY, type Bay } from './platformRoof.ts'
 import { localMinutes, stationSign, type Track } from './rail.ts'
+import { drawJrMonogram, jrStationNameplate } from './signage/index.ts'
 
-type Ink = CanvasRenderingContext2D
 const black = 0x2e2e35
 const graphite = 0x4d4c53
-const blue = '#173b84'
 const cap = new T.SphereGeometry(0.5, 16, 6, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2)
 const panelFace = new T.PlaneGeometry()
 const indirect = shadow.clone()
@@ -16,87 +15,35 @@ function ceilingContact(b: Bay, x: number, z: number) {
   b.block(x, loopSoffitY - 0.004, z, 0.46, 0.41, 1, 0xffffff, shadow, 0, Math.PI / 2, 0, panelFace)
 }
 
-// The J and R share one upright on the lightbox and on the clock dial.
-function monogram(c: Ink, x: number, y: number, scale: number, color: string) {
-  c.save()
-  c.translate(x, y)
-  c.scale(scale, scale)
-  c.beginPath()
-  c.moveTo(0, 18)
-  c.lineTo(11, 18)
-  c.lineTo(11, 32)
-  c.bezierCurveTo(11, 39, 34, 39, 34, 32)
-  c.lineTo(34, 0)
-  c.lineTo(74, 0)
-  c.bezierCurveTo(91, 0, 91, 29, 74, 29)
-  c.lineTo(88, 47)
-  c.lineTo(74, 47)
-  c.lineTo(51, 19)
-  c.lineTo(71, 19)
-  c.bezierCurveTo(77, 19, 77, 10, 71, 10)
-  c.lineTo(45, 10)
-  c.lineTo(45, 32)
-  c.bezierCurveTo(45, 53, 0, 53, 0, 32)
-  c.closePath()
-  c.fillStyle = color
-  c.fill()
-  c.restore()
-}
-
-export function loopPlate(t: Track, opposite: Track) {
-  const next = stationSign(t)
-  const previous = stationSign(opposite)
-  const map = canvas(1536, 496, (c) => {
-    const panel = c.createLinearGradient(0, 0, 0, 496)
-    panel.addColorStop(0, '#fffde2')
-    panel.addColorStop(0.72, '#f7ecd5')
-    panel.addColorStop(0.72, '#ce3320')
-    panel.addColorStop(1, '#bb2919')
-    c.fillStyle = panel
-    c.fillRect(0, 0, 1536, 496)
-    monogram(c, 280, 48, 1.31, blue)
-    c.fillStyle = blue
-    c.fillRect(1412, 37, 87, 87)
-    label(c, '阪', 1455, 80, 75, '#fffced', 670, 'center')
-    label(c, '大　阪', 768, 124, 177, '#101015', 850, 'center')
-    label(c, 'おおさか', 601, 277, 69, '#101015', 780, 'center')
-    label(c, 'Ōsaka', 954, 277, 78, '#101015', 720, 'center', 253)
-    const white = '#fff8e9'
-    const neighbour = (stop: typeof next, x: number) => {
-      label(c, stop.reading, x, 405, 49, white, 680)
-      label(c, stop.english, x, 454, 41, white, 500, 'left', 213)
-    }
-    neighbour(next, next.right ? 1147 : 175)
-    neighbour(previous, next.right ? 54 : 1288)
-    // Only the departing neighbour gets the full-height white arrow.
-    c.translate(next.right ? 1496 : 40, 427)
-    c.scale(next.right ? -1 : 1, 1)
-    c.beginPath()
-    c.moveTo(0, 0)
-    for (const [x, y] of [
-      [42, -42],
-      [61, -42],
-      [27, -8],
-      [99, -8],
-      [99, 8],
-      [27, 8],
-      [61, 42],
-      [42, 42],
-    ])
-      c.lineTo(x, y)
-    c.closePath()
-    c.fillStyle = white
-    c.fill()
+export function stationPlate(t: Track) {
+  const info = stationSign(t)
+  const departing = { reading: info.reading, english: info.english }
+  const opposite = info.previous ? { reading: info.previous.reading, english: info.previous.english } : undefined
+  return jrStationNameplate({
+    trackNumber: t.number,
+    line: info.line,
+    left: info.right ? opposite : departing,
+    right: info.right ? departing : opposite,
+    arrowSide: info.right ? 'right' : 'left',
+    name: (t.number <= 2 ? 'Loop nameplate ' : 'JR nameplate ') + t.number,
   })
-  return new T.MeshBasicMaterial({ map, toneMapped: false, name: 'Loop nameplate ' + t.number })
 }
 
-export function hangLoopPlate(b: Bay, sides: { side: number; material: T.Material }[], free: boolean) {
-  // Under the bridge the two faces share one box. At the seats two
-  // shallow cabinets straddle the existing post, below its diagonal ties.
+export const loopPlate = stationPlate
+
+export function hangLoopPlate(
+  b: Bay,
+  sides: { side: number; material: T.Material }[],
+  free: boolean,
+  ceilingY?: number,
+) {
+  // Under the bridge the two faces share one slim cabinet. At platform
+  // fixture posts, shallow cabinets straddle the upright below its diagonal ties.
   const y = free ? 2.92 : 3.046
   const top = y + 0.42
-  const roof = free ? loopSoffitY : 4.495
+  const roof = ceilingY ?? (free ? loopSoffitY : 4.495)
+  const single = !free && sides.length === 1
+  const barZ = single ? sides[0].side * 0.297 : 0
   if (free) b.block(0, y, 0, 2.4, 0.84, 0.114, graphite, steel)
   if (free) b.block(0, roof - 0.002, 0, 4.1, 1.26, 1, 0xffffff, indirect, 0, Math.PI / 2, 0, panelFace)
   for (const { side, material } of sides) {
@@ -111,14 +58,14 @@ export function hangLoopPlate(b: Bay, sides: { side: number; material: T.Materia
   }
   for (const x of [-0.706, 0.706]) {
     if (free) ceilingContact(b, x, 0)
-    b.block(x, roof + 0.002, 0, 0.181, 0.222, 0.181, black, steel, 0, 0, 0, cap)
-    b.pipe(x, roof - 0.094, 0, x, roof - 0.133, 0, 0.052, graphite, steel)
-    b.pipe(x, roof - 0.122, 0, x, top + 0.142, 0, 0.035, black)
-    b.pipe(x, top + 0.216, 0, x, top + 0.124, 0, 0.046, graphite, steel)
-    b.block(x, top + 0.014, 0, 0.082, 0.035, free ? 0.086 : 0.653, black, steel)
+    b.block(x, roof + 0.002, barZ, 0.181, 0.222, 0.181, black, steel, 0, 0, 0, cap)
+    b.pipe(x, roof - 0.094, barZ, x, roof - 0.133, barZ, 0.052, graphite, steel)
+    b.pipe(x, roof - 0.122, barZ, x, top + 0.142, barZ, 0.035, black)
+    b.pipe(x, top + 0.216, barZ, x, top + 0.124, barZ, 0.046, graphite, steel)
+    b.block(x, top + 0.014, barZ, 0.082, 0.035, free || single ? 0.108 : 0.653, black, steel)
     for (const s of [-1, 1]) {
-      b.pipe(x + s * 0.029, top + 0.142, 0, x + s * 0.016, top + 0.027, 0, 0.016, graphite, steel)
-      b.pipe(x - 0.044, top + 0.094 + s * 0.048, 0, x + 0.044, top + 0.094 + s * 0.048, 0, 0.02, black)
+      b.pipe(x + s * 0.029, top + 0.142, barZ, x + s * 0.016, top + 0.027, barZ, 0.016, graphite, steel)
+      b.pipe(x - 0.044, top + 0.094 + s * 0.048, barZ, x + 0.044, top + 0.094 + s * 0.048, barZ, 0.02, black)
     }
   }
 }
@@ -143,8 +90,8 @@ export function loopClock() {
     enamel.addColorStop(1, '#052217')
     c.fillStyle = enamel
     c.fillRect(0, 0, 512, 512)
-    monogram(c, 218, 143, 0.87, '#9cbe71')
-    monogram(c, 221, 145, 0.81, '#206573')
+    drawJrMonogram(c, 218, 143, 0.87, '#9cbe71')
+    drawJrMonogram(c, 221, 145, 0.81, '#206573')
     c.translate(256, 256)
     for (let i = 0; i < 60; i++) {
       const a = (i * Math.PI) / 30

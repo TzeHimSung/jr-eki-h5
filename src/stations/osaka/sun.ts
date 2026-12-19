@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, glass, glow, hanging, solid, steel, warm } from '../../core/art.ts'
+import { Batch, glass, glow, solid, steel, warm } from '../../core/art.ts'
+import { parseArrow, umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../core/world.ts'
 import { diningBays } from './northDining.ts'
 import { patio } from './sunPatio.ts'
@@ -45,21 +46,33 @@ function frontage(g: T.Group, y: number) {
       for (const d of [-1, 1]) {
         piece(d * w * 0.5, 1.374, 0, 0.083, 2.786, 0.166, silver, steel)
         const [u, v] = localPoint(x, z, a, 0, d * 0.131)
+        const sw = Math.min(w - 0.155, 4.817)
         b.wall(
           u,
           3.292,
           v,
-          Math.min(w - 0.155, 4.817),
+          sw,
           0.833,
           d > 0 ? a : a + pi,
           d > 0
-            ? board(
-                y === 60 ? 'ルクア サウス   15F' : 'LUCUA SOUTH',
-                y === 60 ? 'DINING     14F   /   16F' : 'DINING     16F',
-                '#483830',
-                '#faebcb',
+            ? umedaFaceMaterial(
+                {
+                  jp: y === 60 ? 'ルクア サウス' : 'LUCUA SOUTH',
+                  en: y === 60 ? 'DINING  14F / 16F' : 'DINING  16F',
+                  floor: y === 60 ? '15F' : '16F',
+                },
+                sw,
+                0.833,
+                'osc',
+                'LUCUA South door',
               )
-            : board('太陽の広場', 'Taiyo-no-hiroba Plaza', '#e9e1d4', '#463326', '#fabb32', '↑'),
+            : umedaFaceMaterial(
+                { jp: '太陽の広場', en: 'Taiyo-no-hiroba Plaza', arrow: 'up' },
+                sw,
+                0.833,
+                'oscLight',
+                'Taiyo Plaza door',
+              ),
         )
       }
       continue
@@ -185,8 +198,24 @@ function ceiling(g: T.Group, y: number, ring: Point[]) {
 
 export function southTerraces(scene: T.Scene) {
   const signs = new Batch(scene)
-  for (const { x, y, z, width, yaw, front, back } of southBlades)
-    hanging(signs, x, y, z, ...front, yaw, width, '#edb272', back, y < 60 ? 59.69 : y < 65 ? 64.51 : 69.57)
+  for (const { x, y, z, width, yaw, front, back } of southBlades) {
+    const fArr = parseArrow(front[2])
+    const bArr = back ? parseArrow(back[2]) : undefined
+    umedaHangingSign(signs, {
+      x,
+      y,
+      z,
+      w: width,
+      rot: yaw,
+      theme: 'osc',
+      front: { jp: front[0], en: front[1], arrow: fArr },
+      back: back
+        ? { jp: back[0], en: back[1], arrow: bArr }
+        : { jp: '太陽の広場', en: 'Taiyo-no-hiroba Plaza', arrow: fArr === 'up' ? 'up' : undefined },
+      ceilingY: y < 60 ? 59.69 : y < 65 ? 64.51 : 69.57,
+      name: `Sun terrace ${front[0]}`,
+    })
+  }
   signs.finish(106)
   const mall = [56, 60, 65, 70].map((y, i) => {
     const g = new T.Group()

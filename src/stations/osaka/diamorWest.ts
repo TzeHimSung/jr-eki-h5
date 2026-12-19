@@ -6,20 +6,21 @@ import type { Point } from '../../core/world.ts'
 import { lockerBay } from './northServices.ts'
 import { lockerRun, serviceColumns, rearPier, westReturn } from './diamorWestLayout.ts'
 import { tactile } from './metroTactile.ts'
+import { drawArrow, drawPictogram } from './signage/index.ts'
 
 const outbound = print(946, 188, (c, w, h) => {
-  c.fillStyle = '#3b3531'
+  c.fillStyle = '#2d2b28'
   c.fillRect(0, 0, w, h)
-  c.fillStyle = '#f8cb50'
+  c.fillStyle = '#ffd400'
   c.fillRect(0, 0, 267, h)
-  label(c, 'D-31', 134, 72, 89, '#302a25', 700, 'center', 229)
-  label(c, '出口　Exit', 134, 147, 37, '#342e28', 640, 'center')
-  label(c, '↑', 331, 92, 97, '#ffefcd', 660, 'center')
-  c.fillStyle = '#115b89'
+  label(c, 'D-31', 134, 72, 89, '#14161a', 780, 'center', 229)
+  label(c, '出口　Exit', 134, 147, 37, '#14161a', 680, 'center')
+  drawArrow(c, 331, 94, 82, 'up', '#ffefcd')
+  c.fillStyle = '#0f4c81'
   c.fillRect(395, 36, 112, 119)
-  label(c, 'U3', 451, 96, 68, '#fafbfe', 750, 'center', 98)
-  label(c, '大阪（伊丹）空港バス', 719, 57, 41, '#fdf6ec', 670, 'center', 387)
-  label(c, '大阪マルビル', 718, 102, 31, '#f8eada', 640, 'center')
+  label(c, 'U3', 451, 96, 68, '#fafbfe', 780, 'center', 98)
+  label(c, '大阪（伊丹）空港バス', 719, 57, 41, '#fdf6ec', 690, 'center', 387)
+  label(c, '大阪マルビル', 718, 102, 31, '#f8eada', 660, 'center')
   label(c, 'Osaka Marubiru / Itami Airport', 718, 146, 23, '#ebd9af', 520, 'center', 386)
 })
 const inward = plaque('円形広場', 'Circular Plaza   /   JR Osaka', '#35302c', '#f7efde', 744, 151)
@@ -103,46 +104,15 @@ const wave = new T.MeshStandardMaterial({
   }),
 })
 const amenityLogo = print(845, 156, (c, w, h) => {
-  c.fillStyle = '#403631'
+  c.fillStyle = '#352e2a'
   c.fillRect(0, 0, w, h)
-  label(c, 'トイレ', 439, 51, 54, '#fffdf6', 650, 'center')
-  label(c, 'Restrooms', 439, 116, 32, '#f2c797', 560, 'center')
-  for (const [x, color, dress] of [
-    [98, '#a5d7ea', false],
-    [206, '#f8b6aa', true],
-  ] as const) {
-    c.fillStyle = color
-    c.beginPath()
-    c.arc(x, 34, 13, 0, 2 * pi)
-    c.fill()
-    c.fillRect(x - 16, 53, 32, 43)
-    for (const k of [-1, 1]) {
-      c.fillRect(x + k * 8 - 5, 93, 10, 40)
-      c.fillRect(x + k * 23 - 4, 54, 8, 38)
-    }
-    if (dress) {
-      c.beginPath()
-      c.moveTo(x, 39)
-      c.lineTo(x - 27, 104)
-      c.lineTo(x + 27, 104)
-      c.fill()
-    }
-  }
-  c.strokeStyle = '#fffbe8'
-  c.lineWidth = 7
-  c.beginPath()
-  c.arc(673, 96, 34, 0.16 * pi, pi * 1.455)
-  c.stroke()
-  c.fillStyle = '#fffbe8'
-  c.beginPath()
-  c.arc(676, 32, 12, 0, pi * 2)
-  c.fill()
-  c.beginPath()
-  c.moveTo(674, 48)
-  c.lineTo(685, 87)
-  c.lineTo(714, 87)
-  c.lineTo(733, 118)
-  c.stroke()
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 8)
+  label(c, 'トイレ', 439, 53, 54, '#fffdf6', 680, 'center')
+  label(c, 'Restrooms', 439, 117, 32, '#f2c797', 560, 'center')
+  drawPictogram(c, 98, 82, 104, 'restroomM', '#7dc7ea', '#352e2a')
+  drawPictogram(c, 206, 82, 104, 'restroomF', '#f4a398', '#352e2a')
+  drawPictogram(c, 692, 82, 104, 'wheelchair', '#fffbe8', '#352e2a')
 })
 function amenities(b: Shop) {
   const white = 0xeae4d6,

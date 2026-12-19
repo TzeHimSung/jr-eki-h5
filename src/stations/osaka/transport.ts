@@ -1,7 +1,7 @@
 import type { bindCars } from './railMotion.ts'
 import type { BoardRequest } from './boardQueue.ts'
 import * as T from 'three'
-import { Batch, board, canvas, glass, glow, label, steel, steelGray, warm, solid } from '../../core/art.ts'
+import { Batch, canvas, glass, glow, steel, steelGray, warm, solid } from '../../core/art.ts'
 import {
   across,
   beltCenter,
@@ -14,7 +14,8 @@ import {
 } from '../../core/world.ts'
 import { fenceSpans } from './flightEdges.ts'
 import { areas, ramps } from './layout.ts'
-import { hangLoopPlate, loopPlate } from './loopSigns.ts'
+import { hangLoopPlate, stationPlate } from './loopSigns.ts'
+import { jrColumnNameplate, umedaFaceMaterial } from './signage/index.ts'
 import { platformBoards } from './platformBoards.ts'
 import { Bay, canopy } from './platformRoof.ts'
 import {
@@ -253,49 +254,6 @@ function flights(scene: T.Scene) {
     }
   }
 }
-function nameplate(t: Track) {
-  const { code, next, english, right } = stationSign(t)
-  const ink = '#' + new T.Color(t.color).getHexString()
-  const map = canvas(1024, 288, (c) => {
-    c.fillStyle = '#faf9f2'
-    c.fillRect(0, 0, 1024, 288)
-    c.fillStyle = '#0a3b73'
-    c.fillRect(0, 184, 1024, 104)
-    c.fillStyle = ink
-    c.fillRect(0, 168, 1024, 16)
-    const pos = right ? 42 : 852
-    c.fillRect(pos, 15, 135, 134)
-    label(c, code.slice(0, 4), pos + 68, 53, 54, '#fff', 750, 'center', 120)
-    label(c, code.slice(4), pos + 68, 111, 69, '#fff', 750, 'center', 116)
-    label(c, '大  阪', 512, 72, 111, '#121d29', 730, 'center')
-    label(c, 'お お さ か', 512, 137, 38, '#1e2632', 550, 'center')
-    label(c, 'Osaka', 512, 234, 69, '#fff', 680, 'center')
-    const end = right ? 911 : 113,
-      align = right ? 'right' : 'left'
-    label(c, next, end, 216, 46, '#fff', 670, align, 231)
-    label(c, english, end, 260, 30, '#fff', 560, align, 240)
-    label(c, right ? '→' : '←', right ? 966 : 58, 231, 73, '#fff', 730, 'center')
-    label(c, t.number + ' 番のりば', right ? 65 : 959, 233, 36, '#fff', 640, right ? 'left' : 'right')
-  })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
-}
-
-function columnSign(p: Platform) {
-  const map = canvas(192, 768, (c) => {
-    c.fillStyle = '#f6f6ee'
-    c.fillRect(0, 0, 192, 768)
-    c.fillStyle = '#183d74'
-    c.fillRect(0, 573, 192, 195)
-    c.fillStyle = p.y < 0 || p.number === 1 ? '#d54132' : '#108ac5'
-    c.fillRect(0, 543, 192, 30)
-    for (const [i, char] of Array.from('おおさか').entries())
-      label(c, char, 99, 86 + i * 124, 115, '#152537', 670, 'center')
-    label(c, '大阪', 96, 633, 65, '#fff', 680, 'center')
-    label(c, 'Osaka', 96, 710, 50, '#fff', 660, 'center', 173)
-  })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
-}
-
 // Seats face along the line, not toward the rails. The whole unit including
 // the baseplate and armrests fits the 4.0 x 0.96 m obstacle used for routing.
 function seats(b: Bay, side: number, paint: number) {
@@ -321,12 +279,16 @@ function seats(b: Bay, side: number, paint: number) {
 function furniture(b: Bay, p: Platform) {
   const below = p.y < 0
   const loop = p.number === 1
-  const column = columnSign(p)
-  const sides = tracks
-    .filter((t) => t.number === p.number || t.number === p.number + 1)
-    .map((t, i, pair) => ({ side: -t.side, material: loop ? loopPlate(t, pair[1 - i]) : nameplate(t) }))
+  const islandTracks = tracks.filter((t) => t.number === p.number || t.number === p.number + 1)
+  const sides = islandTracks.map((t) => ({ side: -t.side, material: stationPlate(t) }))
   const top = below ? 4.62 : 4.82
-  const signs = board('非常ボタン', 'Emergency', '#c4331e')
+  const signs = umedaFaceMaterial(
+    { jp: '非常ボタン', en: 'Emergency', align: 'center' },
+    0.22,
+    0.079,
+    'alert',
+    'Emergency button',
+  )
   if (loop) {
     b.origin = platformAt(p, 1.5)
     hangLoopPlate(b, sides, true)
@@ -336,22 +298,16 @@ function furniture(b: Bay, p: Platform) {
     b.block(0, top / 2, 0, 0.392, top, 0.433, below ? 0xe0e2de : 0x8b999f, steel)
     b.block(0, 0.19, 0, 0.523, 0.39, 0.556, 0x4b545a, steel)
     for (const s of [-1, 1]) {
+      const faceTrack = islandTracks.find((t) => -t.side === s) ?? islandTracks[0]
+      const faceLine = stationSign(faceTrack).line
       b.block(0.191 * s, top / 2, 0, 0.061, top, 0.48, 0xc8cfcf, steel)
       b.pipe(0, 3.487, 0, 0, top - 0.18, s * 2.17, 0.123, steelGray, steel)
       b.pipe(0, 3.802, 0, 0, top - 0.13, s * 1.24, 0.064, 0x657680, steel)
-      b.wall(0, 1.793, s * 0.252, 0.321, 1.284, s === 1 ? 0 : Math.PI, column)
-      b.block(0, 2.557, s * 0.223, 0.381, 0.074, 0.044, below ? 0x138eae : 0x1b598c)
+      b.wall(0, 1.793, s * 0.252, 0.321, 1.284, s === 1 ? 0 : Math.PI, jrColumnNameplate(faceLine))
+      b.block(0, 2.557, s * 0.223, 0.381, 0.074, 0.044, faceTrack.color)
       seats(b, s, below ? 0x708792 : 0x537c80)
     }
-    if (loop) hangLoopPlate(b, sides, false)
-    else {
-      b.block(0, 3.168, 0, 3.74, 1.096, 0.602, 0x333e46, steel)
-      for (const { side, material } of sides) {
-        b.wall(0, 3.168, side * 0.307, 3.641, 1.024, side > 0 ? 0 : Math.PI, material)
-        b.block(0, 3.729, side * 0.285, 3.37, 0.033, 0.093, 0xfbf6e9, glow)
-      }
-      for (const u of [-1.512, 1.512]) b.pipe(u, 3.69, 0, u, top, 0, 0.053, 0x69747c, steel)
-    }
+    hangLoopPlate(b, sides, false, below ? 4.46 : 4.495)
     b.block(-0.352, 1.575, 0, 0.232, 0.38, 0.319, 0xc33b24)
     b.block(-0.352, 1.809, 0, 0.252, 0.06, 0.331, 0xf3562e, glow)
     for (const s of [-1, 1]) {
@@ -360,7 +316,13 @@ function furniture(b: Bay, p: Platform) {
       b.block(-0.352, 1.529, 0.189 * s, 0.097, 0.097, 0.023, 0xda3923)
     }
   }
-  const stop = board('立入禁止', 'Staff only', '#b72f27')
+  const stop = umedaFaceMaterial(
+    { jp: '立入禁止', en: 'Staff only', icons: ['noEntry'], align: 'center' },
+    1.414,
+    0.341,
+    'alert',
+    'Platform staff only',
+  )
   for (const x of [p.from, p.to]) {
     const f = platformAt(p, x)
     b.origin = f

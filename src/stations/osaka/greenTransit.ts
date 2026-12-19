@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glow,
@@ -12,6 +11,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { localPoint } from '../../core/world.ts'
 import { wallRuns } from './floorplan.ts'
 import { bayWidth, coachStands, rotary, shelters, shelterColumns, standSite } from './greenTransitLayout.ts'
@@ -126,10 +126,16 @@ function platform(b: Batch, i: number) {
     strip(j * 1.015 - w / 2, 3.331, 0, 0.045, 0.137, 3.844, steelGray, steel)
     strip(j * 1.015 - w / 2, 3.571, 0, 0.052, 0.059, 4.01, 0xbab9b4, steel)
   }
+  const plate = umedaFaceMaterial(
+    { jp: title, en: english, icons: [i === 0 ? 'bus' : 'taxi'] },
+    3.78,
+    0.66,
+    'bus',
+    `Green Transit ${title}`,
+  )
   for (const k of [-1, 1]) {
     const u = k * w * 0.343
     strip(u, 2.944, 0.27, 3.86, 0.72, 0.234, 0x25333c)
-    const plate = board(title, english, '#16282f', '#fffef6')
     for (const d of [-1, 1]) {
       const [a, c] = at(u, 0.27 + 0.123 * d)
       b.wall(a, 2.944, c, 3.78, 0.66, yaw + (d * side === 1 ? 0 : pi), plate)
@@ -194,7 +200,13 @@ export function greenTransitArt(g: T.Group, data: UrbanData, road: T.MeshStandar
     6.72,
     0.572,
     0,
-    board('バス駐車場   ・   事前予約制', 'UMEKITA GREEN PLACE', '#252e32'),
+    umedaFaceMaterial(
+      { jp: 'バス駐車場・事前予約制', en: 'UMEKITA GREEN PLACE BUS PARKING', icons: ['bus'] },
+      6.72,
+      0.572,
+      'grandGreen',
+      'Umekita Green Place Bus Parking',
+    ),
   )
   for (const d of [-1, 1]) {
     const x = -277.99 + d * 0.32

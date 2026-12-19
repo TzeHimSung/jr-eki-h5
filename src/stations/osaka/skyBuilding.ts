@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   dark,
@@ -15,6 +14,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { benches, skyGuide, skyLights, towerWindows, pools, banks, forestTrees } from './landmarkLayout.ts'
 
 const pi = Math.PI,
@@ -273,8 +273,20 @@ function lobbies(b: Batch) {
   })
   const letters = new T.MeshBasicMaterial({ map: plaque, alphaTest: 0.3, color: new T.Color(2, 2, 2) })
   const names = [
-    board('タワーイースト', 'TOWER EAST', '#192530'),
-    board('タワーウエスト', 'TOWER WEST', '#192530'),
+    umedaFaceMaterial(
+      { jp: 'タワーイースト', en: 'TOWER EAST', align: 'center' },
+      5.18,
+      0.92,
+      'sky',
+      'Sky Building Tower East',
+    ),
+    umedaFaceMaterial(
+      { jp: 'タワーウエスト', en: 'TOWER WEST', align: 'center' },
+      5.18,
+      0.92,
+      'sky',
+      'Sky Building Tower West',
+    ),
   ]
   function panes(x: number, z: number, yaw: number, width: number, tower: number) {
     const s = Math.sin(yaw),
@@ -349,12 +361,48 @@ function lobbies(b: Batch) {
 
 function streetLevel(b: Batch) {
   const [x, z] = skyGuide
-  const entrance = board('空中庭園展望台', 'KUCHU TEIEN OBSERVATORY', '#111f31', '#fdecc8', '#dcc494', '↑')
-  const name = board('梅田スカイビル', 'UMEDA SKY BUILDING', '#182532', '#f3f1df')
+  const name = umedaFaceMaterial(
+    { jp: '梅田スカイビル', en: 'UMEDA SKY BUILDING', align: 'center' },
+    2.51,
+    0.67,
+    'sky',
+    'Sky Building monolith title',
+  )
+  const entrance = umedaFaceMaterial(
+    { jp: '空中庭園展望台', en: 'KUCHU TEIEN OBSERVATORY', arrow: 'up' },
+    2.51,
+    0.67,
+    'sky',
+    'Sky Building monolith observatory',
+  )
+  const backStation = umedaFaceMaterial(
+    { jp: 'JR大阪駅・うめきた公園', en: 'JR Osaka Station / Umekita Park', badges: ['JR'], arrow: 'up' },
+    2.51,
+    0.67,
+    'umedaTransit',
+    'Sky Building monolith return',
+  )
+  const forestSign = umedaFaceMaterial(
+    { jp: '中自然の森', en: 'NAKA-SHIZEN NO MORI', align: 'center' },
+    2.51,
+    0.63,
+    'grandGreen',
+    'Sky Building monolith forest',
+  )
+  const canopySign = umedaFaceMaterial(
+    { jp: '空中庭園展望台', en: 'KUCHU TEIEN OBSERVATORY', arrow: 'up' },
+    10.64,
+    1.91,
+    'sky',
+    'Sky Building Observatory canopy',
+  )
   b.block(x, 2.12, z, 0.46, 4.24, 2.68, 0x34424e, steel)
-  b.wall(x + 0.24, 3.6, z, 2.51, 0.67, pi / 2, name)
-  b.wall(x + 0.24, 2.84, z, 2.51, 0.67, pi / 2, entrance)
-  b.wall(x + 0.24, 2.15, z, 2.51, 0.63, pi / 2, board('中自然の森', 'NAKA-SHIZEN NO MORI', '#244b45'))
+  for (const side of [-1, 1]) {
+    const yaw = (side * pi) / 2
+    b.wall(x + side * 0.24, 3.6, z, 2.51, 0.67, yaw, name)
+    b.wall(x + side * 0.24, 2.84, z, 2.51, 0.67, yaw, side > 0 ? entrance : backStation)
+    b.wall(x + side * 0.24, 2.15, z, 2.51, 0.63, yaw, forestSign)
+  }
   b.block(x, 4.21, z, 0.55, 0.075, 2.7, warm, glow)
   b.block(x, 0.14, z, 0.69, 0.28, 2.84, 0x9aa0a1)
   contact(b, x, 0, z, 1.76, 4.46)
@@ -376,7 +424,7 @@ function streetLevel(b: Batch) {
   b.block(0, 4.92, -20.84, 18.4, 0.36, 4.9, aluminium, steel)
   b.block(0, 4.75, -18.38, 18.5, 0.059, 0.11, warm, glow)
   b.block(0, 5.89, -18.72, 10.8, 1.99, 0.21, dark, steel)
-  b.wall(0, 5.91, -18.58, 10.64, 1.91, 0, entrance)
+  b.wall(0, 5.91, -18.58, 10.64, 1.91, 0, canopySign)
 }
 
 function forest(b: Batch) {

@@ -4,6 +4,7 @@ import { back, casualEdge, casualLeases, casualPiers } from './diamorLayout.ts'
 import { downlight, glaze, pi, plaque, print, Shop, side } from './interiorArt.ts'
 import { tactile } from './metroTactile.ts'
 import { greeneryKit } from './parkFlora.ts'
+import { drawArrow, drawOperatorBadge } from './signage/index.ts'
 
 const cream = 0xf0e5d2,
   pewter = 0x888582,
@@ -30,32 +31,38 @@ const alabaster = new T.MeshStandardMaterial({
 })
 
 const overhead = print(1012, 169, (c, w, h) => {
-  c.fillStyle = '#3b342e'
+  c.fillStyle = '#322e29'
   c.fillRect(0, 0, w, h)
-  label(c, '↑', 84, 82, 92, '#f8d78d', 690, 'center')
-  label(c, 'カジュアルストリート', 494, 58, 58, '#fffdf7', 630, 'center')
-  label(c, 'Casual Street', 494, 125, 34, '#e7d7ac', 550, 'center')
-  label(c, 'DIAMOR', 873, 83, 35, '#fff5d9', 630, 'center', 188)
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 9)
+  drawArrow(c, 84, 88, 76, 'up', '#f8d78d')
+  label(c, 'カジュアルストリート', 494, 62, 58, '#fffdf7', 700, 'center')
+  label(c, 'Casual Street', 494, 127, 34, '#e7d7ac', 550, 'center')
+  label(c, 'DIAMOR', 873, 86, 35, '#fff5d9', 650, 'center', 188)
 })
-const facing = plaque(
-  '円形広場　　阪神大阪梅田駅',
-  'Circular Plaza   /   Hanshin Osaka-Umeda',
-  '#353430',
-  '#fffce8',
-  849,
-  167,
-)
-const eastGuide = plaque('ディアモール大阪', 'DIAMOR OSAKA', '#413932', '#fffbe9', 542, 94)
+const facing = print(849, 167, (c, w, h) => {
+  c.fillStyle = '#2d2b28'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 9)
+  drawArrow(c, 64, 88, 72, 'up', '#f8d78d')
+  drawOperatorBadge(c, 162, 88, 76, 'HS')
+  label(c, '円形広場　阪神大阪梅田駅', 515, 62, 48, '#fffce8', 700, 'center', 590)
+  label(c, 'Circular Plaza / Hanshin Osaka-Umeda', 515, 126, 26, '#e5d9be', 540, 'center', 590)
+})
+const eastGuide = plaque('ディアモール大阪', 'DIAMOR OSAKA', '#35312c', '#fffbe9', 542, 94)
 const fire = plaque('消火栓', '', '#eee3d1', '#bc3c30', 162, 55)
-const backplate = plaque('地上出口', 'Exit to street', '#433d31', '#fffbed', 412, 136)
+const backplate = plaque('地上出口', 'Exit to street', '#3b362d', '#fffbed', 412, 136)
 const passage = (ref: string) =>
   print(819, 161, (c, w, h) => {
-    c.fillStyle = '#393631'
+    c.fillStyle = '#302d29'
     c.fillRect(0, 0, w, h)
-    label(c, '↑', 68, 84, 90, '#f3d895', 700, 'center')
-    label(c, ref, 323, 82, 65, '#fffcf6', 710, 'center', 361)
-    label(c, '地上出口', 648, 54, 46, '#fffaf5', 680, 'center')
-    label(c, 'Street Level', 648, 115, 33, '#ead6a2', 530, 'center')
+    c.fillStyle = '#ffd400'
+    c.fillRect(0, 0, w, 9)
+    drawArrow(c, 68, 86, 74, 'up', '#ffd400')
+    label(c, ref, 323, 84, 65, '#fffcf6', 740, 'center', 361)
+    label(c, '地上出口', 648, 56, 46, '#fffaf5', 680, 'center')
+    label(c, 'Street Level', 648, 117, 33, '#ead6a2', 530, 'center')
   })
 const guide = (v: number) =>
   print(317, 433, (c, w, h) => {

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, steel } from '../../core/art.ts'
+import { Batch, contact, glass, glow, steel } from '../../core/art.ts'
 import { gatePrints, type GatePrints } from './interchangeSigns.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 
 export type GateDesign = {
   code: 'M16' | 'T20' | 'Y11' | 'HS01' | 'JR-H44'
@@ -403,9 +404,18 @@ function fascia(b: Batch, s: GateDesign, p: GatePrints, edge: number) {
 function windows(b: Batch, d: Batch, s: GateDesign, x: number, w: number) {
   const intercom = s.code === 'JR-H44' && s.exit === '東改札口'
   const trim = s.code === 'HS01' ? 0x293a47 : s.code === 'JR-H44' ? blue : 0x1b3988
-  const title = intercom
-    ? board('インターホン', 'Intercom', '#172432')
-    : board('ごあんない', 'Information', '#183049')
+  const theme = s.code === 'HS01' ? 'hanshin' : s.code === 'JR-H44' ? 'jrDark' : 'metro'
+  const boardWidth = Math.min(w - 0.129, 3.109)
+  const boardHeight = boardWidth * 0.212
+  const title = umedaFaceMaterial(
+    intercom
+      ? { jp: 'インターホン', en: 'Intercom', align: 'center' }
+      : { jp: 'ごあんない', en: 'Information', icons: ['info'], align: 'center' },
+    boardWidth,
+    boardHeight,
+    theme,
+    `Interchange ${s.code} ${intercom ? 'intercom' : 'info'}`,
+  )
   b.block(x, 1.89, -1.484, w, 3.78, 0.159, 0xb3b4ae)
   b.block(x, 1.602, -1.381, w * 0.815, 0.802, 0.082, 0x39434c)
   b.block(x, 0.454, -0.482, w, 0.908, 2.049, 0xb8bbb7, steel)
@@ -422,9 +432,8 @@ function windows(b: Batch, d: Batch, s: GateDesign, x: number, w: number) {
     d.block(x + side * w * 0.271, 1.63, -1.326, w * 0.212, 0.07, 0.046, 0xc6d4d7)
   }
   b.block(x, 1.847, 0.488, w, 0.063, 0.068, silver, steel)
-  const boardWidth = Math.min(w - 0.129, 3.109)
-  b.block(x, 2.742, 0.573, boardWidth + 0.061, boardWidth * 0.212 + 0.05, 0.107, black)
-  b.wall(x, 2.742, 0.643, boardWidth, boardWidth * 0.212, 0, title)
+  b.block(x, 2.742, 0.573, boardWidth + 0.061, boardHeight + 0.05, 0.107, black)
+  b.wall(x, 2.742, 0.643, boardWidth, boardHeight, 0, title)
   b.block(x - 0.241, 1.177, -0.125, 0.076, 0.432, 0.125, black)
   b.block(x - 0.241, 1.346, -0.105, 0.58, 0.401, 0.077, 0x293036, steel, 0.254)
   b.block(x + 0.258, 1.192, 0.611, 0.298, 0.443, 0.184, intercom ? 0xf3c13e : 0x13899c)

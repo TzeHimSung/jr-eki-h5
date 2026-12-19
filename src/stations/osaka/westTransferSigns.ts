@@ -3,33 +3,42 @@ import { canvas, label, steel, type Batch } from '../../core/art.ts'
 import { onward } from './jrWaymarks.ts'
 import { transferLegend } from './westPlatformSigns.ts'
 import { umekitaBank, westBank, linkPiers } from './westTransferLayout.ts'
+import {
+  JR,
+  drawArrow,
+  drawFloorCircle,
+  drawLineBadge,
+  type JrLineCode,
+} from './signage/index.ts'
 
-const black = '#16181b',
-  white = '#fffef6',
-  gold = '#ffdc22'
+const black = JR.darkBg,
+  white = JR.whiteBg,
+  gold = JR.exitBg
 const graphite = 0x292b2d,
   metal = 0x888e91
 type Ink = CanvasRenderingContext2D
-type Service = [string, string, string, string, string]
+type Service = [string, JrLineCode | '', string, string]
 const services: Service[] = [
-  ['1・2', 'O', '大阪環状線', 'Osaka Loop Line', '#c6302f'],
-  ['3・4', 'G', 'JR宝塚線', 'JR Takarazuka Line', '#e4a300'],
-  ['5・6', 'A', 'JR神戸線', 'JR Kobe Line', '#1480bc'],
-  ['7–10', 'A', 'JR京都線', 'JR Kyoto Line', '#1480bc'],
-  ['11', '', '特急サンダーバード', 'THUNDERBIRD', '#181818'],
+  ['1・2', 'O', '大阪環状線', 'Osaka Loop Line'],
+  ['3・4', 'G', 'JR宝塚線', 'JR Takarazuka Line'],
+  ['5・6', 'A', 'JR神戸線', 'JR Kobe Line'],
+  ['7–10', 'A', 'JR京都線', 'JR Kyoto Line'],
+  ['11', '', '特急サンダーバード', 'THUNDERBIRD'],
 ]
 function lines(c: Ink) {
-  for (const [i, [number, code, jp, en, color]] of services.entries()) {
-    const x = 200 + i * 281
-    label(c, number, x + 120, 79, 108, white, 620, 'center', 235)
-    if (code) {
-      c.fillStyle = color
-      c.fillRect(x + 8, 157, 52, 52)
-      label(c, code, x + 34, 184, 41, code === 'G' ? black : white, 720, 'center')
+  for (const [i, [number, code, jp, en]] of services.entries()) {
+    const x = 188 + i * 282
+    if (i > 0) {
+      c.fillStyle = '#474e5a'
+      c.fillRect(x - 6, 30, 3, 212)
     }
-    const left = x + (code ? 68 : 0)
-    label(c, jp, left, 166, 34, white, 690, 'left', 198)
-    label(c, en, left, 202, 25, white, 550, 'left', 206)
+    label(c, number, x + 132, 76, 102, white, 680, 'center', 240)
+    if (code) {
+      drawLineBadge(c, x + 36, 184, 52, code)
+    }
+    const left = x + (code ? 70 : 12)
+    label(c, jp, left, 166, 33, white, 700, 'left', 194)
+    label(c, en, left, 204, 24, JR.darkMuted, 540, 'left', 198)
   }
 }
 
@@ -39,44 +48,40 @@ function directory(north: boolean, descending: boolean) {
   const map = canvas(2560, 272, (c) => {
     c.fillStyle = north ? white : black
     c.fillRect(0, 0, 2560, 272)
-    const arrow = descending ? '↓' : '↑'
-    label(c, arrow, 95, 133, 145, north ? black : white, 780, 'center')
+    const dir = descending ? 'down' : 'up'
+    drawArrow(c, 92, 136, 128, dir, north ? JR.exitInk : white)
     if (north) {
       transferLegend(c, 218, 0, 614, 272)
     } else lines(c)
     const start = north ? 882 : 1608
     c.fillStyle = gold
     c.fillRect(start, 0, 2560 - start, 272)
-    label(c, arrow, start + 85, 121, 156, black, 740, 'center')
+    drawArrow(c, start + 82, 136, 128, dir, JR.exitInk)
     const title = north ? 'うめきた地下出口' : '西出口'
-    label(c, title, start + 197, 71, 90, black, 700, 'left', north ? 738 : 307)
+    label(c, title, start + 188, 72, 86, JR.exitInk, 760, 'left', north ? 738 : 307)
     label(
       c,
       north ? 'Umekita Underground Exit' : 'West Exit',
-      start + 197,
+      start + 188,
       160,
-      52,
-      black,
-      630,
+      50,
+      JR.exitInk,
+      620,
       'left',
       north ? 716 : 270,
     )
-    label(c, north ? '우메키타 지하 출구' : '서쪽 출구', start + 200, 222, 33, black, 600)
+    label(c, north ? '우메키타 지하 출구' : '서쪽 출구', start + 190, 222, 32, '#24272e', 580)
     const badge = north ? 1876 : 2158
-    c.fillStyle = black
-    c.beginPath()
-    c.arc(badge, 71, 51, 0, Math.PI * 2)
-    c.fill()
-    label(c, north ? 'B1' : '1F', badge, 74, 49, gold, 740, 'center')
+    drawFloorCircle(c, badge, 74, 102, north ? 'B1' : '1F', JR.exitInk, gold)
     const [a, A, b, B] = onward[north ? 'うめきた地下口' : '西口']
     for (const [y, jp, en] of [
-      [61, a, A],
-      [193, b, B],
+      [64, a, A],
+      [194, b, B],
     ] as const) {
-      const x = badge + 89,
-        w = 2520 - x
-      label(c, jp, x, y - 14, 44, black, 710, 'left', w)
-      label(c, en, x, y + 34, 31, black, 570, 'left', w)
+      const x = badge + 86,
+        w = 2524 - x
+      label(c, jp, x, y - 14, 44, JR.exitInk, 720, 'left', w)
+      label(c, en, x, y + 34, 30, '#24272e', 560, 'left', w)
     }
   })
   return new T.MeshBasicMaterial({ name: north ? 'To Umekita' : 'To West Gate', map, toneMapped: false })
@@ -115,37 +120,38 @@ function pierGuide(north: boolean) {
     c.fillRect(0, 0, 496, 1240)
     c.fillStyle = gold
     c.fillRect(0, 0, 496, 235)
-    label(c, north ? 'うめきた地下出口' : '西出口', 30, 62, 53, black, 720, 'left', 351)
-    label(c, north ? 'Umekita Underground Exit' : 'West Exit', 30, 123, 30, black, 630, 'left', 350)
-    label(c, north ? 'B1' : '1F', 35, 187, 49, black, 820)
-    label(c, '↑', 426, 116, 96, black, 720, 'center')
+    label(c, north ? 'うめきた地下出口' : '西出口', 30, 58, 50, JR.exitInk, 760, 'left', 340)
+    label(c, north ? 'Umekita Underground Exit' : 'West Exit', 30, 118, 28, '#24272e', 600, 'left', 340)
+    drawFloorCircle(c, 74, 184, 72, north ? 'B1' : '1F', JR.exitInk, gold)
+    drawArrow(c, 424, 118, 88, 'up', JR.exitInk)
     if (north) {
       transferLegend(c, 0, 251, 496, 228)
-      for (const [j, [n, jp, en]] of [
-        ['21', '関西空港・和歌山', 'Kansai-airport / Wakayama'],
-        ['22・23', 'おおさか東線', 'Osaka Higashi Line'],
-        ['24', '新大阪・京都', 'Shin-Osaka / Kyoto'],
-      ].entries()) {
+      for (const [j, [n, lineCode, jp, en]] of [
+        ['21', 'O', '関西空港・和歌山', 'Kansai-airport / Wakayama'],
+        ['22・23', 'F', 'おおさか東線', 'Osaka Higashi Line'],
+        ['24', 'A', '新大阪・京都', 'Shin-Osaka / Kyoto'],
+      ].entries() as IterableIterator<[number, [string, JrLineCode, string, string]]>) {
         const y = 566 + j * 201
-        label(c, n, 29, y - 29, 61, white, 710)
-        label(c, jp, 29, y + 37, 42, white, 680)
-        label(c, en, 29, y + 93, 28, white, 590, 'left', 402)
-        c.fillStyle = white
+        label(c, n, 29, y - 29, 58, white, 740)
+        drawLineBadge(c, 260, y - 34, 54, lineCode)
+        label(c, jp, 29, y + 37, 40, white, 700, 'left', 350)
+        label(c, en, 29, y + 93, 27, JR.darkMuted, 560, 'left', 350)
+        drawArrow(c, 428, y + 20, 72, 'up', white)
+        c.fillStyle = '#4a505c'
         c.fillRect(26, y + 144, 445, 2)
       }
     } else {
-      for (const [i, [n, code, jp, en, color]] of services.entries()) {
+      for (const [i, [n, code, jp, en]] of services.entries()) {
         const y = 344 + i * 192
-        label(c, n, 21, y - 39, 68, white, 650)
+        label(c, n, 21, y - 39, 64, white, 700)
         if (code) {
-          c.fillStyle = color
-          c.fillRect(225, y - 77, 64, 64)
-          label(c, code, 257, y - 44, 52, white, 700, 'center')
+          // Uses drawLineBadge so G renders high-contrast black ink on yellow!
+          drawLineBadge(c, 254, y - 44, 62, code)
         }
-        label(c, jp, 23, y + 26, 39, white, 690, 'left', 350)
-        label(c, en, 24, y + 68, 27, white, 540, 'left', 344)
-        label(c, '↑', 425, y, 82, white, 780, 'center')
-        c.fillStyle = white
+        label(c, jp, 23, y + 26, 38, white, 700, 'left', 346)
+        label(c, en, 24, y + 68, 26, JR.darkMuted, 540, 'left', 344)
+        drawArrow(c, 425, y, 76, 'up', white)
+        c.fillStyle = '#4a505c'
         c.fillRect(24, y + 98, 446, 2)
       }
     }

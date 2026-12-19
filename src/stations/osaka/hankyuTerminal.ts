@@ -1,12 +1,10 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glass,
   glow,
-  hanging,
   label,
   random,
   steel,
@@ -15,16 +13,26 @@ import {
 } from '../../core/art.ts'
 import { clockText } from './rail.ts'
 import { departures, hkGates } from './eastLayout.ts'
+import {
+  drawArrow,
+  drawLedGrid,
+  drawOperatorBadge,
+  hangingLightbox,
+  signMaterial,
+  umedaFaceMaterial,
+  umedaHangingSign,
+  type OperatorBadgeId,
+} from './signage/index.ts'
 
 const maroon = 0x5c1727,
   ivory = 0xe2ddcf
 const lines = [
-  ['神戸線', 'Kobe Line', '神戸三宮・新開地', 0x007bbf, '7•8•9'],
-  ['宝塚線', 'Takarazuka Line', '豊中・川西能勢口・宝塚', 0xe78b22, '4•5•6'],
-  ['京都線', 'Kyoto Line', '高槻市・京都河原町', 0x008b63, '1•2•3'],
+  ['神戸線', 'Kobe Line', '神戸三宮・新開地', 0x0072bc, '7・8・9', 'HK-K' as OperatorBadgeId],
+  ['宝塚線', 'Takarazuka Line', '豊中・川西能勢口・宝塚', 0xef7a00, '4・5・6', 'HK-T' as OperatorBadgeId],
+  ['京都線', 'Kyoto Line', '高槻市・京都河原町', 0x008c45, '1・2・3', 'HK-Y' as OperatorBadgeId],
 ] as const
 function departurePanels() {
-  return lines.map(([jp, en, , tint, numbers], i) => {
+  return lines.map(([jp, en, , tint, numbers, badge], i) => {
     const texture = canvas(1024, 344, () => {})
     const m = new T.MeshBasicMaterial({ map: texture })
     const c = texture.image.getContext('2d')!
@@ -33,20 +41,22 @@ function departurePanels() {
       c.fillRect(0, 0, 1024, 344)
       c.fillStyle = '#' + tint.toString(16).padStart(6, '0')
       c.fillRect(0, 0, 1024, 77)
-      label(c, jp, 24, 38, 54, '#fff')
-      label(c, en, 259, 40, 34, '#fff')
-      label(c, numbers, 987, 38, 48, '#fff', 690, 'right')
+      drawOperatorBadge(c, 48, 38, 56, badge)
+      label(c, jp, 92, 38, 52, '#fff', 760)
+      label(c, en, 306, 40, 32, '#fff', 560)
+      label(c, numbers, 987, 38, 48, '#fff', 720, 'right')
       for (const [j, train] of departures(i, time).entries()) {
         const y = 124 + 86 * j
-        c.fillStyle = train.type === '特急' ? '#a72432' : train.type === '普通' ? '#2d4737' : '#16508e'
+        c.fillStyle = train.type === '特急' ? '#b81d2d' : train.type === '普通' ? '#2c4f3b' : '#16589e'
         c.fillRect(15, y - 34, 193, 68)
-        label(c, train.type, 111, y, 42, 'white', 680, 'center')
-        label(c, clockText(train.time), 244, y, 48, '#ffdd7b')
+        label(c, train.type, 111, y, 42, 'white', 720, 'center')
+        label(c, clockText(train.time), 244, y, 48, '#ffdd7b', 680)
         label(c, train.destination, 470, y, 44, '#f5f7ed', 650, 'left', 404)
-        label(c, String(train.track), 960, y, 48, '#b8ffeb', 640, 'center')
+        label(c, String(train.track), 960, y, 48, '#b8ffeb', 700, 'center')
         c.fillStyle = '#474b50'
         c.fillRect(8, y + 40, 1008, 2)
       }
+      drawLedGrid(c, 0, 77, 1024, 267, 6)
       texture.needsUpdate = true
     }
     tick(0)
@@ -64,8 +74,25 @@ function gateLine(
   const face = d > 0 ? 0 : Math.PI
   const front = (x: number, h: number, off: number, w: number, height: number, m: T.Material) =>
     b.wall(x, y + h, z + d * off, w, height, face, m)
-  const pass = board('↑', 'IC', '#0e2e26', '#bbffb8')
-  const tag = board('阪急電車    ' + title, 'Hankyu Railway    /    ' + en, '#381725')
+  const pass = signMaterial(
+    'hankyu-gate-ic-pass',
+    0.258,
+    0.264,
+    (c, w, h) => {
+      c.fillStyle = '#0e1b18'
+      c.fillRect(0, 0, w, h)
+      drawArrow(c, w * 0.5, h * 0.4, h * 0.46, 'up', '#72ff43')
+      label(c, 'IC', w * 0.5, h * 0.82, h * 0.24, '#c7ffbe', 800, 'center')
+    },
+    { pxPerMeter: 512, maxW: 128, maxH: 128, name: 'Hankyu gate IC pass', theme: 'hankyu', arrows: ['up'] },
+  )
+  const tag = umedaFaceMaterial(
+    { jp: '阪急電車  ' + title, en: 'Hankyu Railway  /  ' + en, badges: ['HK'], icons: ['train'], align: 'center' },
+    7.97,
+    1.66,
+    'hankyu',
+    `Hankyu gate ${title}`,
+  )
   for (let j = -10; j <= 10; j++) {
     const x = j * 1.18
     b.block(x, y + 0.46, z, 0.38, 0.92, 1.75, steelGray, steel)
@@ -85,10 +112,42 @@ function gateLine(
   front(0, 3.46, 0.25, 7.97, 1.66, tag)
   for (const [i, line] of lines.entries()) {
     const x = (i - 1) * 6.38
-    const m = board(line[4] + '   ' + line[0], line[1], '#' + line[3].toString(16).padStart(6, '0'))
-    front(x, 2.86, -5, 5.1, 1.05, m)
-    b.block(x, y + 3.52, z - 5 * d, 5.15, 0.15, 0.14, 0xd4bf99)
-    for (const s of [-1, 1]) b.block(x + s * 2, y + 4.43, z - 5 * d, 0.042, 2, 0.042, steelGray)
+    const lineHex = '#' + line[3].toString(16).padStart(6, '0')
+    const lineMat = signMaterial(
+      `hankyu-line-board-${line[5]}`,
+      5.1,
+      1.05,
+      (c, w, h) => {
+        c.fillStyle = lineHex
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#ffffff'
+        c.fillRect(0, h - Math.max(6, h * 0.06), w, Math.max(6, h * 0.06))
+        drawOperatorBadge(c, h * 0.56, h * 0.47, h * 0.62, line[5])
+        label(c, line[4], h * 1.06, h * 0.47, h * 0.44, '#ffffff', 820, 'left', w * 0.28)
+        label(c, line[0], w * 0.52, h * 0.35, h * 0.42, '#ffffff', 780, 'left', w * 0.44)
+        label(c, line[1], w * 0.52, h * 0.72, h * 0.22, '#f5f8fc', 560, 'left', w * 0.44)
+      },
+      { pxPerMeter: 200, maxW: 1024, maxH: 256, name: `Hankyu ${line[1]}`, theme: 'hankyu' },
+    )
+    const exitMat = umedaFaceMaterial(
+      { jp: '出口  ' + title, en: 'Exit  /  ' + en, arrow: 'up' },
+      5.1,
+      1.05,
+      'umedaExit',
+      `Hankyu ${title} exit back`,
+    )
+    hangingLightbox(b, {
+      x,
+      y: y + 2.86,
+      z: z - 5 * d,
+      w: 5.1,
+      h: 1.05,
+      rot: face,
+      front: lineMat,
+      back: exitMat,
+      theme: 'hankyu',
+      ceilingY: y + 5.45,
+    })
   }
   for (const s of [-1, 1]) {
     const x = 18.52 * s
@@ -100,10 +159,18 @@ function gateLine(
       0.77,
       8.95,
       1.02,
-      board(
-        s < 0 ? 'きっぷうりば' : 'ごあんない',
-        'Hankyu Railway   /   ' + (s < 0 ? 'Tickets' : 'Information'),
-        '#4a2028',
+      umedaFaceMaterial(
+        {
+          jp: s < 0 ? 'きっぷうりば' : 'ごあんない',
+          en: 'Hankyu Railway  /  ' + (s < 0 ? 'Tickets' : 'Information'),
+          badges: ['HK'],
+          icons: [s < 0 ? 'ticket' : 'info'],
+          align: 'center',
+        },
+        8.95,
+        1.02,
+        'hankyu',
+        s < 0 ? 'Hankyu tickets' : 'Hankyu info',
       ),
     )
     if (s < 0) {
@@ -177,18 +244,81 @@ function headhouse(b: Batch) {
     }
     b.block(x, 13.13, z + 0.07, 0.687, 2.41, 0.094, 0x7a2436, steel)
     b.block(x, 13.45, z + 0.13, 0.541, 1.19, 0.058, 0x2b393d)
-    b.wall(x + 0.774, 14.54, z + 0.17, 0.96, 0.27, 0, board(t[2].split('・')[0], '', '#171918'))
-    b.wall(x - 0.831, 12.65, z + 0.14, 0.42, 0.116, 0, board(String(9000 + j * 3), '', '#5b1623'))
+    const destText = t[2].split('・')[0]
     b.wall(
-      x - 2.21,
-      15.17,
-      -77,
+      x + 0.774,
+      14.54,
+      z + 0.17,
+      0.96,
+      0.27,
+      0,
+      signMaterial(
+        `hankyu-train-dest-${destText}`,
+        0.96,
+        0.27,
+        (c, w, h) => {
+          c.fillStyle = '#111417'
+          c.fillRect(0, 0, w, h)
+          label(c, destText, w / 2, h / 2, h * 0.62, '#fff7e0', 760, 'center', w * 0.9)
+        },
+        { pxPerMeter: 360, maxW: 384, maxH: 128, name: `Hankyu train ${destText}`, theme: 'hankyu' },
+      ),
+    )
+    const carNo = String(9000 + j * 3)
+    b.wall(
+      x - 0.831,
+      12.65,
+      z + 0.14,
+      0.42,
+      0.116,
+      0,
+      signMaterial(
+        `hankyu-car-no-${carNo}`,
+        0.42,
+        0.116,
+        (c, w, h) => {
+          c.fillStyle = '#5b1623'
+          c.fillRect(0, 0, w, h)
+          label(c, carNo, w / 2, h / 2, h * 0.68, '#f5e6c8', 740, 'center', w * 0.9)
+        },
+        { pxPerMeter: 460, maxW: 256, maxH: 64, name: `Hankyu car ${carNo}`, theme: 'hankyu' },
+      ),
+    )
+    const trackNo = String(9 - j)
+    const lineHex = '#' + t[3].toString(16).padStart(6, '0')
+    const trackPlate = signMaterial(
+      `hankyu-track-plate-${trackNo}-${t[5]}`,
       1.97,
       1.07,
-      0,
-      board(String(9 - j), t[1], '#' + t[3].toString(16).padStart(6, '0')),
+      (c, w, h) => {
+        c.fillStyle = '#1d1f24'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = lineHex
+        c.fillRect(0, 0, w, h * 0.24)
+        label(c, t[0] + '  ' + t[1], w / 2, h * 0.12, h * 0.14, '#ffffff', 720, 'center', w * 0.92)
+        c.fillStyle = lineHex
+        c.beginPath()
+        c.roundRect(w * 0.08, h * 0.34, h * 0.54, h * 0.54, 12)
+        c.fill()
+        label(c, trackNo, w * 0.08 + h * 0.27, h * 0.61, h * 0.42, '#ffffff', 840, 'center')
+        label(c, trackNo + '号線', w * 0.46, h * 0.51, h * 0.24, '#f8f7f2', 760, 'left', w * 0.5)
+        label(c, 'Track ' + trackNo, w * 0.46, h * 0.77, h * 0.15, '#c8cdd4', 560, 'left', w * 0.5)
+      },
+      { pxPerMeter: 260, maxW: 512, maxH: 288, name: `Hankyu Track ${trackNo}`, theme: 'hankyu' },
     )
-    b.block(x - 2.21, 16.61, -77, 0.064, 1.98, 0.066, steelGray, steel)
+    hangingLightbox(b, {
+      x: x - 2.21,
+      y: 15.17,
+      z: -77,
+      w: 1.97,
+      h: 1.07,
+      rot: 0,
+      front: trackPlate,
+      back: trackPlate,
+      theme: 'hankyu',
+      ceilingY: 17.31,
+      rods: 2,
+    })
   }
   b.block(0, 11.78, -69.2, 87, 0.41, 13, 0xab9d8d)
   for (let i = -4; i <= 4; i++) {
@@ -211,11 +341,47 @@ function bigman(g: T.Group, b: Batch) {
   screen.position.set(-0.5, 3.71, -85.53)
   g.add(screen)
   b.block(-0.5, 3.68, -86, 5.11, 3.17, 0.86, 0x222023, steel)
-  b.wall(-0.5, 2.289, -85.55, 1.67, 0.186, 0, board('B I G  M A N', '', '#242221', '#ffd059'))
+  b.wall(
+    -0.5,
+    2.289,
+    -85.55,
+    1.67,
+    0.186,
+    0,
+    umedaFaceMaterial({ jp: 'B I G  M A N', align: 'center' }, 1.67, 0.186, 'osc', 'BIGMAN badge'),
+  )
   for (const x of [-2.53, 1.53]) b.block(x, 5.31, -86, 0.113, 0.96, 0.25, 0x3e3d39, steel)
   b.block(-0.5, 0.96, -86, 5.64, 1.91, 1.12, 0x743236)
-  b.wall(-1.82, 1.41, -85.43, 2.42, 0.44, 0, board('梅田   Umeda', '阪急三番街   /   1F', '#623334'))
-  b.wall(0.79, 1.43, -85.43, 2.49, 0.56, 0, board('フロア案内', 'FLOOR GUIDE', '#fff9ec', '#503137'))
+  b.wall(
+    -1.82,
+    1.41,
+    -85.43,
+    2.42,
+    0.44,
+    0,
+    umedaFaceMaterial(
+      { jp: '梅田  Umeda', en: '阪急三番街 / 1F', floor: '1F', align: 'center' },
+      2.42,
+      0.44,
+      'hankyu',
+      'BIGMAN Umeda',
+    ),
+  )
+  b.wall(
+    0.79,
+    1.43,
+    -85.43,
+    2.49,
+    0.56,
+    0,
+    umedaFaceMaterial(
+      { jp: 'フロア案内', en: 'FLOOR GUIDE', icons: ['info'], align: 'center' },
+      2.49,
+      0.56,
+      'oscLight',
+      'BIGMAN floor guide',
+    ),
+  )
   const paper = canvas(1024, 272, (c) => {
     c.fillStyle = '#fff4df'
     c.fillRect(0, 0, 1024, 272)
@@ -284,20 +450,88 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
           batch.block(x + side * 0.515, floor + 2.81, z, 0.048, 2.24, 0.17, warm, glow)
         contact(batch, x, floor, z, 2.51, 2.51)
       }
-  hanging(b, 0, 3.15, -36, '阪急三番街    BIG MAN', 'Hankyu Sanbangai', '↑', 0, 5.87, '#f9dba4')
-  hanging(
-    b,
-    0,
-    3.12,
-    -12,
-    'JR大阪駅 ・ 阪神電車',
-    'JR Osaka Station   /   Hanshin Railway',
-    '↑',
-    Math.PI,
-    5.82,
-  )
-  hanging(c, -25, 9.25, -57, '大阪梅田駅　中央改札口', 'Osaka-Umeda  Central Gate', '↑')
-  hanging(n, 4, 3.1, -226, '茶屋町口 ・ NU茶屋町', 'Chayamachi Gate   /   NU CHAYAMACHI', '→')
+  umedaHangingSign(b, {
+    x: 0,
+    y: 3.15,
+    z: -36,
+    w: 5.87,
+    h: 0.86,
+    rot: 0,
+    ceilingY: 5.45,
+    theme: 'hankyu',
+    front: { jp: '阪急三番街・BIG MAN', en: 'Hankyu Sanbangai / BIG MAN', badges: ['HK'], arrow: 'up' },
+    back: {
+      theme: 'umedaExit',
+      jp: 'JR大阪駅・阪神電車・地下鉄',
+      en: 'JR Osaka Sta. / Hanshin / Osaka Metro',
+      badges: ['JR', 'HS', 'M16'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(b, {
+    x: 0,
+    y: 3.12,
+    z: -12,
+    w: 5.82,
+    h: 0.86,
+    rot: Math.PI,
+    ceilingY: 5.45,
+    theme: 'umedaExit',
+    front: {
+      jp: 'JR大阪駅・阪神電車',
+      en: 'JR Osaka Station / Hanshin Railway',
+      badges: ['JR', 'HS'],
+      arrow: 'up',
+    },
+    back: {
+      theme: 'hankyu',
+      jp: '阪急電車 大阪梅田駅・阪急三番街',
+      en: 'Hankyu Osaka-Umeda Sta. / Sanbangai',
+      badges: ['HK'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(c, {
+    x: -25,
+    y: 9.25,
+    z: -57,
+    w: 5.2,
+    h: 0.82,
+    rot: 0,
+    ceilingY: 11.45,
+    theme: 'hankyu',
+    front: {
+      jp: '大阪梅田駅 中央改札口',
+      en: 'Osaka-Umeda Central Gate',
+      floor: '2F',
+      badges: ['HK'],
+      icons: ['train'],
+      arrow: 'up',
+    },
+    back: {
+      theme: 'umedaExit',
+      jp: 'JR大阪駅・ヨドバシ梅田・グランフロント',
+      en: 'JR Osaka Sta. / Yodobashi / Grand Front',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(n, {
+    x: 4,
+    y: 3.1,
+    z: -226,
+    w: 5.2,
+    h: 0.82,
+    rot: 0,
+    ceilingY: 5.45,
+    theme: 'hankyu',
+    front: {
+      jp: '茶屋町口・NU茶屋町',
+      en: 'Chayamachi Gate / NU CHAYAMACHI',
+      badges: ['HK'],
+      arrow: 'right',
+    },
+  })
   for (const [y, batch, x0, x1, z0, z1] of [
     [0, b, -48, 51, -150, 1],
     [6, c, -49, 49, -106, 2],

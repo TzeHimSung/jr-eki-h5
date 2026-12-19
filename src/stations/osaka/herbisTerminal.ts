@@ -23,6 +23,7 @@ import { downlight, glaze, pi, plaque, print, Shop, side, windowGlass } from './
 import { greeneryKit } from './parkFlora.ts'
 import { tactile } from './metroTactile.ts'
 import { drinks, lockerBay } from './northServices.ts'
+import { drawArrow, drawPictogram } from './signage/index.ts'
 
 const red = 0xb72340,
   crimson = '#bc213f',
@@ -323,23 +324,19 @@ function redPanels(b: Shop) {
     }
   })
   b.stamp(guide, 18.348, 2.209, busFront - 0.03, 6.637, 1.855, pi)
-  b.stamp(
-    plaque('待合ロビー   →', 'Waiting Room', '', '#fff3ec', 368, 101),
-    13.259,
-    1.933,
-    busFront - 0.026,
-    2.375,
-    0.635,
-    pi,
-  )
-  const direction = plaque(
-    'バス案内所   /   きっぷうりば  →',
-    'Bus Information  /  Tickets',
-    crimson,
-    'white',
-    624,
-    126,
-  )
+  const lobbyWay = print(376, 100, (c, w, h) => {
+    label(c, '待合ロビー', 14, h * 0.36, 42, '#fff3ec', 720, 'left', w - 98)
+    label(c, 'Waiting Room', 14, h * 0.74, 24, '#ffe2d8', 560, 'left', w - 98)
+    drawArrow(c, w - 42, h * 0.5, 50, 'right', '#fff3ec')
+  })
+  b.stamp(lobbyWay, 13.259, 1.933, busFront - 0.026, 2.375, 0.635, pi)
+  const direction = print(840, 80, (c, w, h) => {
+    c.fillStyle = crimson
+    c.fillRect(0, 0, w, h)
+    label(c, 'バス案内所 / きっぷうりば', 20, h * 0.36, 36, '#ffffff', 760, 'left', w - 104)
+    label(c, 'Bus Information / Tickets', 20, h * 0.76, 21, '#ffe4de', 560, 'left', w - 104)
+    drawArrow(c, w - 44, h * 0.5, 48, 'right', '#ffffff')
+  })
   b.stamp(direction, 16.859, 3.385, busFront - 0.029, 4.022, 0.383, pi)
   const list = print(575, 456, (c, w, h) => {
     c.fillStyle = '#f6f2e7'
@@ -467,14 +464,14 @@ function waitingRoom(b: Shop) {
     0.538,
     pi,
   )
-  b.stamp(
-    plaque('←  バスきっぷうりば', 'BUS TICKETS', crimson, 'white', 472, 115),
-    7.686,
-    3.166,
-    busFront + 0.095,
-    2.71,
-    0.624,
-  )
+  const ticketsWay = print(472, 109, (c, w, h) => {
+    c.fillStyle = crimson
+    c.fillRect(0, 0, w, h)
+    drawArrow(c, 48, h * 0.5, 54, 'left', '#ffffff')
+    label(c, 'バスきっぷうりば', 92, h * 0.37, 42, '#ffffff', 760, 'left', w - 110)
+    label(c, 'BUS TICKETS', 92, h * 0.76, 24, '#ffe6e0', 580, 'left', w - 110)
+  })
+  b.stamp(ticketsWay, 7.686, 3.166, busFront + 0.095, 2.71, 0.624)
   // Mirrors the waiting bench and lockers reserved in herbisLayout.
   for (const s of [-1, 1]) {
     for (let j = 0; j < 6; j++) {
@@ -499,14 +496,14 @@ function waitingRoom(b: Shop) {
   const wc = b.at({ x: right, z: 6.811, yaw: -side })
   wc.block(0, 1.168, 0, 1.472, 2.33, 0.092, 0x6a6762, steel)
   wc.block(0.081, 1.119, 0.04, 1.133, 2.214, 0.073, 0xdadbcf)
-  wc.stamp(
-    plaque('多目的トイレ', 'Accessible Toilet', '#273e4a', 'white', 377, 105),
-    0,
-    2.155,
-    0.081,
-    1.308,
-    0.335,
-  )
+  const wcSign = print(392, 100, (c, w, h) => {
+    c.fillStyle = '#243a47'
+    c.fillRect(0, 0, w, h)
+    drawPictogram(c, 50, h * 0.5, 58, 'wheelchair', '#ffffff', '#243a47')
+    label(c, '多目的トイレ', 96, h * 0.38, 38, '#ffffff', 740, 'left', w - 112)
+    label(c, 'Accessible Toilet', 96, h * 0.75, 22, '#d8e4ec', 560, 'left', w - 112)
+  })
+  wc.stamp(wcSign, 0, 2.155, 0.081, 1.308, 0.335)
   wc.block(-0.734, 1.117, 0.079, 0.132, 0.259, 0.051, 0x96a6a5, steel)
   wc.block(-0.732, 1.117, 0.121, 0.071, 0.13, 0.017, 0x8bddb0, glow)
 }

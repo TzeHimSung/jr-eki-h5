@@ -4,7 +4,6 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import {
   Batch,
   billboard,
-  board,
   canvas,
   contact,
   dark,
@@ -17,6 +16,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import type { Point } from '../../core/world.ts'
 import {
   five,
@@ -591,13 +591,14 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
   const frame = mens ? 0x433d3a : 0xd5d9d9,
     trim = mens ? 0xc5a375 : 0xf23344
   const title = letters(mens ? "HANKYU MEN'S OSAKA" : 'HEP FIVE', mens ? '#ffeec7' : '#ffffff', mens)
-  const sign = board(
-    mens ? 'ナビオ ダイニング' : '観覧車　7F',
-    mens ? 'NAVIO DINING  6F / 7F' : 'FERRIS WHEEL',
-    mens ? '#252126' : '#b51020',
-    '#ffffff',
-    '#ffd585',
-    '↑',
+  const sign = umedaFaceMaterial(
+    mens
+      ? { jp: 'ナビオ ダイニング', en: 'NAVIO DINING 6F / 7F', arrow: 'up' }
+      : { jp: '観覧車', en: 'FERRIS WHEEL', floor: '7F', arrow: 'up' },
+    4.7,
+    1.0,
+    mens ? 'hankyuDept' : 'hep',
+    mens ? 'HEP NAVIO Dining' : 'HEP FIVE Ferris Wheel',
   )
   const ad = mens
     ? billboard('NAVIO', 'DINING   /   6F  7F', '#152731', '#f3cc93', 0)
@@ -700,10 +701,19 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
     b.wall(gx, 1.53, gz + 0.16, 1.42, 1.9, 0, ad)
     b.wall(gx, 0.35, gz + 0.16, 1.44, 0.31, 0, sign)
     b.wall(gx, 1.53, gz - 0.16, 1.42, 1.9, pi, ad)
+    b.wall(gx, 0.35, gz - 0.16, 1.44, 0.31, pi, sign)
     contact(b, gx, 0, gz, 2.35, 1.55)
     b.block(-6.83, 0.56, -5.24, 1.16, 1.12, 3.92, silver)
     b.block(-6.83, 1.15, -5.24, 1.24, 0.08, 3.98, red, steel)
-    b.wall(-6.235, 0.73, -5.24, 2.83, 0.59, pi / 2, board('ご案内', 'INFORMATION', '#ba1129'))
+    b.wall(
+      -6.235,
+      0.73,
+      -5.24,
+      2.83,
+      0.59,
+      pi / 2,
+      umedaFaceMaterial({ jp: 'ご案内', en: 'INFORMATION', icons: ['info'] }, 2.83, 0.59, 'hep', 'HEP FIVE Info'),
+    )
     b.block(-6.63, 1.48, -5.18, 0.12, 0.55, 0.78, dark)
     b.block(6.9, height / 2, -4.14, 1.33, height, 3.22, 0x5f7786, glass)
     for (const z of [-5.64, -4.14, -2.64]) b.block(6.28, height / 2, z, 0.11, height, 0.12, silver, steel)

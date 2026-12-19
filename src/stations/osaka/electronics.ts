@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, canvas, contact, glow, label, random, steel } from '../../core/art.ts'
+import { Batch, canvas, contact, glow, label, random, steel } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { columns, demoTables } from './linksLayout.ts'
 
 const black = 0x242529,
@@ -206,7 +207,13 @@ export function electronics(group: T.Group, y: number) {
     }
     contact(b, x, y + 0.011, z, w + 1.87, 2.91)
   }
-  const finish = board('ヨドバシカメラ', floor + '    マルチメディア梅田', '#a11823')
+  const finish = umedaFaceMaterial(
+    { jp: 'ヨドバシカメラ', en: 'マルチメディア梅田', floor },
+    0.879,
+    0.336,
+    'links',
+    `Yodobashi column ${floor}`,
+  )
   for (const [x, z] of columns) {
     b.block(x, y + height / 2, z, 0.946, height, 0.947, 0xebe6db)
     for (const h of [0.16, 1.457, 2.11, height - 0.57])

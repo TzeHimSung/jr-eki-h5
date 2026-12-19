@@ -15,6 +15,7 @@ import {
 import { herbisAxis } from './herbisLayout.ts'
 import { Shop, downlight, pi, plaque, print, side, windowGlass, glaze } from './interiorArt.ts'
 import { tactile } from './metroTactile.ts'
+import { drawArrow } from './signage/index.ts'
 import { greeneryKit } from './parkFlora.ts'
 
 const metal = 0xb4b6b5,
@@ -73,7 +74,7 @@ function signs() {
     label(c, 'Exit', 406, 132, 28, '#1b2738', 600, 'center')
     c.fillStyle = '#14202c'
     c.fillRect(0, 221, w, 185)
-    label(c, '↖', 55, 293, 67, 'white', 730, 'center')
+    drawArrow(c, 55, 304, 62, 'upLeft', '#ffffff')
     for (const [i, [jp, en]] of [
       ['空港バス', 'Airport Bus'],
       ['高速バス', 'Express Bus'],
@@ -83,7 +84,8 @@ function signs() {
       label(c, '(ハービス OSAKA)', 249, v + 4, 24, '#fffae8', 510)
       label(c, en + '  (HERBIS OSAKA)', 104, v + 39, 25, 'white', 520, 'left', 348)
     }
-    label(c, '←　桜橋渡辺病院', 24, 449, 34, '#273135', 670)
+    drawArrow(c, 48, 464, 42, 'left', '#273135')
+    label(c, '桜橋渡辺病院', 85, 449, 34, '#273135', 670)
     label(c, 'Sakurabashi Watanabe Hospital', 85, 491, 21, '#283432')
     label(c, 'HERBIS', w / 2, 598, 59, wine, 620, 'center')
     label(c, 'B2  /  GARDEN AVENUE', w / 2, 654, 25, '#3a3333', 530, 'center')
@@ -109,14 +111,16 @@ function lowerHall(scene: T.Scene) {
     k.stamp(brand, 0, 1.82, -0.622, 1.748, 0.897, pi)
     k.light(0, 2.358, 0.676, w - 0.055, h * 0.413)
   }
-  const dispatch = plaque(
-    '空港バス・高速バス　←　6-71',
-    'Airport & Expressway Bus     /     HERBIS OSAKA',
-    '#2c302f',
-    '#fffefa',
-    1013,
-    154,
-  )
+  const dispatch = print(1013, 154, (c, w, h) => {
+    c.fillStyle = '#24292c'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#ffd400'
+    c.fillRect(w - 190, 14, 172, h - 28)
+    label(c, '6-71', w - 104, h * 0.52, 68, '#14161a', 820, 'center', 156)
+    drawArrow(c, 58, h * 0.5, 68, 'left', '#ffffff')
+    label(c, '空港バス・高速バス', 118, h * 0.36, 56, '#fffefa', 760, 'left', w - 330)
+    label(c, 'Airport & Expressway Bus / HERBIS OSAKA', 118, h * 0.75, 28, '#dfe4e8', 560, 'left', w - 330)
+  })
   b.block(-217.672, 3.117, 146.966, 3.609, 0.601, 0.227, 0x393c38, steel)
   b.stamp(dispatch, -217.672, 3.117, 146.849, 3.506, 0.54, pi)
   b.stamp(
@@ -195,14 +199,14 @@ function lowerHall(scene: T.Scene) {
   const info = b.at({ x: -223.312, z: 146.849, yaw: 0 })
   info.block(0, 1.935, 0, 2.617, 1.64, 0.091, metal, steel)
   info.stamp(way, -0.77, 1.936, 0.051, 0.987, 1.498)
-  info.stamp(
-    plaque('← バスのりば', 'BY ELEVATOR', wine, 'white', 449, 151),
-    0.496,
-    2.405,
-    0.052,
-    1.384,
-    0.484,
-  )
+  const busLift = print(449, 151, (c, w, h) => {
+    c.fillStyle = wine
+    c.fillRect(0, 0, w, h)
+    drawArrow(c, 52, h * 0.5, 58, 'left', '#ffffff')
+    label(c, 'バスのりば', 102, h * 0.36, 54, '#ffffff', 760, 'left', w - 120)
+    label(c, 'BY ELEVATOR', 102, h * 0.74, 28, '#ffe6e0', 580, 'left', w - 120)
+  })
+  info.stamp(busLift, 0.496, 2.405, 0.052, 1.384, 0.484)
   info.stamp(
     plaque('関西空港　KIX', '大阪（伊丹） ITM', '#eeeae2', '#393730', 458, 237),
     0.496,

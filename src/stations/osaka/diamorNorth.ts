@@ -3,6 +3,7 @@ import { canvas, glow, label, random, steel } from '../../core/art.ts'
 import { vendingKiosk } from './herbisTickets.ts'
 import { downlight, pi, plaque, print, Shop, side } from './interiorArt.ts'
 import { tactile } from './metroTactile.ts'
+import { drawArrow, drawOperatorBadge } from './signage/index.ts'
 
 const frame = 0x565351,
   porcelain = 0xe8dfd1,
@@ -41,21 +42,33 @@ const logo = print(871, 152, (c, w, h) => {
 })
 const service = plaque('ATMコーナー', 'Automated Teller Machines', '#f5f8ed', '#18583d', 472, 88)
 const north = print(1292, 169, (c, w, h) => {
-  c.fillStyle = '#292d2d'
+  c.fillStyle = '#252930'
   c.fillRect(0, 0, w, h)
-  c.fillStyle = '#686d6a'
-  c.fillRect(0, 0, w, 14)
-  for (const [x, jp, en, head] of [
-    [0, '阪神 大阪梅田駅', 'Hanshin Osaka-Umeda', 'HS'],
-    [688, 'JR 大阪駅', 'Osaka Station', 'JR'],
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 12)
+  for (const [x, jp, en, badge] of [
+    [0, '阪神 大阪梅田駅', 'Hanshin Osaka-Umeda', 'HS' as const],
+    [688, 'JR 大阪駅', 'Osaka Station', 'JR' as const],
   ] as const) {
-    c.fillStyle = x ? '#155398' : '#e47024'
-    c.fillRect(x + 114, 44, 91, 87)
-    label(c, head, x + 160, 92, 43, '#fff', 680, 'center')
-    label(c, '↑', x + 53, 82, 82, '#f9f6ee', 730, 'center')
-    label(c, jp, x + 225, 68, 53, '#fffef3', 665, 'left', 419)
+    drawArrow(c, x + 53, 88, 72, 'up', '#f9f6ee')
+    drawOperatorBadge(c, x + 158, 88, 84, badge)
+    label(c, jp, x + 225, 68, 53, '#fffef3', 700, 'left', 419)
     label(c, en, x + 227, 124, 30, '#e8eeea', 540, 'left', 424)
   }
+})
+const south = print(1292, 169, (c, w, h) => {
+  c.fillStyle = '#252930'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 12)
+  drawArrow(c, 58, 88, 72, 'up', '#f9f6ee')
+  label(c, 'ディアモール大阪', 130, 66, 54, '#fffef3', 720, 'left', 490)
+  label(c, 'DIAMOR OSAKA', 130, 124, 30, '#e5d4a6', 560, 'left', 490)
+  c.fillStyle = '#6f6b63'
+  c.fillRect(654, 30, 3, 114)
+  drawOperatorBadge(c, 722, 88, 78, 'H44')
+  label(c, '円形広場', 784, 66, 48, '#fffef3', 680, 'left', 480)
+  label(c, 'JR 北新地駅', 784, 124, 38, '#e8eeea', 600, 'left', 480)
 })
 function bank(b: Shop) {
   const q = b.at({ x: 2.12, z: 214.808, yaw: -side })
@@ -160,15 +173,7 @@ function passage(b: Shop) {
   const entry = b.at({ x: -4, z: 198.926, yaw: 0 })
   entry.block(0, 3.029, 0, 7.146, 0.956, 0.168, frame)
   entry.stamp(north, 0, 3.046, 0.092, 7.092, 0.921)
-  entry.stamp(
-    plaque('ディアモール大阪', '円形広場　 /　 JR 北新地駅', '#2b2f2e', '#faf7ea', 1073, 164),
-    0,
-    3.039,
-    -0.091,
-    6.11,
-    0.893,
-    pi,
-  )
+  entry.stamp(south, 0, 3.046, -0.092, 7.092, 0.921, pi)
   for (const k of [-1, 1]) entry.block(k * 2.573, 3.757, 0, 0.05, 0.601, 0.051, 0x63676c, steel)
 }
 export function northPassage(g: T.Group) {

@@ -1,7 +1,8 @@
 import { jrTicketing } from './jrTicketing.ts'
 import { posters } from './posters.ts'
 import * as T from 'three'
-import { Batch, board, glass, glow, solid, steel, warm } from '../../core/art.ts'
+import { Batch, glass, glow, solid, steel, warm } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { stationLeases } from './stationLeases.ts'
 import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY } from './world.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
@@ -97,21 +98,33 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
                 panel(width * k, height / 2, 0.013, 0.018, height - 0.016, 0.024, 0x393f41)
               panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca)
               if (kiosk) {
-                const map = board(
-                  j % 3 === 0
-                    ? '阪神 大阪梅田駅'
-                    : j % 3 === 1
-                      ? '西梅田駅  ・  四つ橋線'
-                      : '梅田駅  ・  御堂筋線',
-                  j % 3 === 0
-                    ? 'Hanshin Osaka-Umeda'
-                    : j % 3 === 1
-                      ? 'Nishi-Umeda   /   Yotsubashi Line'
-                      : 'Umeda   /   Midosuji Line',
-                  j % 3 === 0 ? '#004982' : j % 3 === 1 ? '#17768f' : '#94292e',
-                )
                 const widthSign = Math.min(4.84, width - 0.64)
-                shell.wall(X, a.y + 2.6, Z, widthSign, widthSign * 0.21, angle, map)
+                const heightSign = widthSign * 0.21
+                const map =
+                  j % 3 === 0
+                    ? umedaFaceMaterial(
+                        { jp: '阪神 大阪梅田駅', en: 'Hanshin Osaka-Umeda', badges: ['HS'] },
+                        widthSign,
+                        heightSign,
+                        'hanshin',
+                        'Concourse kiosk Hanshin',
+                      )
+                    : j % 3 === 1
+                      ? umedaFaceMaterial(
+                          { jp: '西梅田駅・四つ橋線', en: 'Nishi-Umeda / Yotsubashi Line', badges: ['Y11'] },
+                          widthSign,
+                          heightSign,
+                          'metro',
+                          'Concourse kiosk Yotsubashi',
+                        )
+                      : umedaFaceMaterial(
+                          { jp: '梅田駅・御堂筋線', en: 'Umeda / Midosuji Line', badges: ['M16'] },
+                          widthSign,
+                          heightSign,
+                          'metro',
+                          'Concourse kiosk Midosuji',
+                        )
+                shell.wall(X, a.y + 2.6, Z, widthSign, heightSign, angle, map)
                 for (const side of [-1, 1])
                   panel(side * width * 0.38, 1.95, 0.062, 0.216, 2.79, 0.11, 0x636e77, steel)
               } else if (width > 5) {

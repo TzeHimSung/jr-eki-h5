@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, hanging, steel, solid, warm } from '../../core/art.ts'
+import { Batch, contact, glass, glow, steel, solid, warm } from '../../core/art.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Pos, type Ramp } from '../../core/world.ts'
 import { arcade } from './eastLayout.ts'
 import {
@@ -15,6 +15,7 @@ import {
 import { depachikaCases } from './depachikaCases.ts'
 import { marketPlan } from './hankyuMarketLayout.ts'
 import { showcases } from './showcases.ts'
+import { umedaFaceMaterial, umedaHangingSign, type OperatorBadgeId } from './signage/index.ts'
 
 const pi = Math.PI,
   gilding = 0xbc9052,
@@ -24,12 +25,12 @@ const lit = new T.MeshStandardMaterial({ roughness: 0.39, emissive: 0x36261a })
 const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 24)
 const flared = new T.CylinderGeometry(0.51, 0.32, 1, 24)
 
-const outside: Record<number, [string, string]> = {
-  1: ['大阪メトロ 谷町線', 'Higashi-Umeda Station'],
-  2: ['阪神電車 ・ 御堂筋線', 'Hanshin Railway   /   Midosuji Line'],
-  3: ['大阪メトロ 御堂筋線', 'Umeda Station'],
-  5: ['阪急電車 ・ JR 大阪駅', 'Hankyu Railway   /   JR Osaka Station'],
-  6: ['ホワイティうめだ', 'Whity Umeda'],
+const outside: Record<number, [string, string, readonly OperatorBadgeId[]]> = {
+  1: ['大阪メトロ 谷町線', 'Higashi-Umeda Station', ['T20']],
+  2: ['阪神電車・御堂筋線', 'Hanshin Railway / Midosuji Line', ['HS', 'M16']],
+  3: ['大阪メトロ 御堂筋線', 'Umeda Station', ['M16']],
+  5: ['阪急電車・JR大阪駅', 'Hankyu Railway / JR Osaka Station', ['HK', 'JR']],
+  6: ['ホワイティうめだ', 'Whity Umeda', []],
 }
 function perimeter(g: T.Group) {
   const b = new Batch(g),
@@ -62,7 +63,7 @@ function perimeter(g: T.Group) {
       continue
     }
     const { number } = entries.find((e) => e.x === x && e.z === z)!
-    const [jp, en] = outside[number]
+    const [jp, en, badges] = outside[number]
     piece(0, 3.429, 0, w, 1.761, 0.452, 0x412a23, lit)
     for (const h of [2.585, 3.72]) {
       piece(0, h, 0, w, 0.092, 0.557, 0xa2743e, steel)
@@ -70,21 +71,38 @@ function perimeter(g: T.Group) {
     }
     for (const d of [-1, 1]) {
       const [X, Z] = at(0, d * 0.239)
+      const signW = w - 0.345
       b.wall(
         X,
         3.142,
         Z,
-        w - 0.345,
+        signW,
         0.98,
         d > 0 ? yaw : yaw + pi,
-        board(
-          d > 0 ? '阪急うめだ本店' : jp,
-          d > 0 ? 'HANKYU   UMEDA   ·   B1     Food' : en,
-          '#44241f',
-          '#fff5da',
-          '#f8daa0',
-          String(number),
-        ),
+        d > 0
+          ? umedaFaceMaterial(
+              {
+                jp: '阪急うめだ本店',
+                en: 'HANKYU UMEDA · B1 Food',
+                exitCode: String(number),
+              },
+              signW,
+              0.98,
+              'hankyuDept',
+              `Depachika entry ${number} in`,
+            )
+          : umedaFaceMaterial(
+              {
+                jp,
+                en,
+                exitCode: String(number),
+                badges,
+              },
+              signW,
+              0.98,
+              'umedaExit',
+              `Depachika entry ${number} out`,
+            ),
       )
       const outer = d * (w * 0.5 - 0.095)
       piece(outer, 1.323, 0, 0.198, 2.648, 0.479, gilding, steel)
@@ -107,7 +125,13 @@ function perimeter(g: T.Group) {
         3.9,
         0.743,
         yaw + (d === 1 ? 0 : pi),
-        board(area + '    エレベーター', 'B1     ELEVATORS', '#42352b', '#fff5da'),
+        umedaFaceMaterial(
+          { jp: area + '  エレベーター', en: 'ELEVATORS', floor: 'B1', icons: ['elevator'], align: 'center' },
+          3.9,
+          0.743,
+          'hankyuDept',
+          `Depachika lift ${area}`,
+        ),
       )
       for (const side of [-1, 1]) {
         const [U, V] = at(1.126 * side, 1.781 * d)
@@ -221,25 +245,50 @@ function ceiling(g: T.Group) {
     }
     contact(b, x, 0.014, z, 2.5, 2.5)
   }
-  hanging(
-    b,
-    -3.8,
-    3.091,
-    64.41,
-    '海外お客様カウンター',
-    'International Customer Service',
-    '↑',
-    -pi / 2,
-    4.73,
-    '#efc987',
-    ['食品    和洋菓子 ・ 惣菜', 'Food   /   Sweets   /   Deli', '↑'],
-  )
-  hanging(b, -28.84, 3.046, 76.2, '惣菜 ・ 弁当', 'Deli   /   Bento', '↑', pi, 4.443, '#efc987', [
-    '和菓子 ・ 洋菓子',
-    'Sweets',
-    '↑',
-  ])
-  hanging(b, -36.69, 3.111, 44.8, '和洋菓子 ・ パン', 'Sweets   /   Bakery', '', 0, 4.37, '#efc987')
+  umedaHangingSign(b, {
+    x: -3.8,
+    y: 3.091,
+    z: 64.41,
+    w: 4.73,
+    h: 0.78,
+    rot: -pi / 2,
+    ceilingY: 4.02,
+    theme: 'hankyuDept',
+    front: {
+      jp: '海外お客様カウンター',
+      en: 'International Customer Service',
+      icons: ['info'],
+      arrow: 'up',
+    },
+    back: {
+      jp: '食品  和洋菓子・惣菜',
+      en: 'Food / Sweets / Deli',
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(b, {
+    x: -28.84,
+    y: 3.046,
+    z: 76.2,
+    w: 4.443,
+    h: 0.76,
+    rot: pi,
+    ceilingY: 4.02,
+    theme: 'hankyuDept',
+    front: { jp: '惣菜・弁当', en: 'Deli / Bento', arrow: 'up' },
+    back: { jp: '和菓子・洋菓子', en: 'Sweets', arrow: 'up' },
+  })
+  umedaHangingSign(b, {
+    x: -36.69,
+    y: 3.111,
+    z: 44.8,
+    w: 4.37,
+    h: 0.76,
+    rot: 0,
+    ceilingY: 4.02,
+    theme: 'hankyuDept',
+    front: { jp: '和洋菓子・パン', en: 'Sweets / Bakery', align: 'center' },
+  })
   b.finish(122)
   fine.finish(42)
 }
@@ -279,19 +328,24 @@ function arcadeLights(scene: T.Scene) {
     [256.26, 29.4, -pi / 2],
     [328.41, 36.13, -pi / 2 - 0.22],
   ]) {
-    hanging(
-      b,
+    umedaHangingSign(b, {
       x,
-      3.055,
+      y: 3.055,
       z,
-      '阪急サン広場   ホワイティうめだ',
-      'Sun Plaza   /   Whity Umeda',
-      '↑',
-      yaw,
-      4.89,
-      '#ecc490',
-      ['地下鉄 御堂筋線   JR 大阪駅', 'Midosuji Line   /   JR Osaka Station', '↑'],
-    )
+      w: 4.89,
+      h: 0.78,
+      rot: yaw,
+      ceilingY: 4.01,
+      theme: 'whity',
+      front: { jp: '阪急サン広場・ホワイティうめだ', en: 'Sun Plaza / Whity Umeda', arrow: 'up' },
+      back: {
+        theme: 'metro',
+        jp: '地下鉄 御堂筋線・JR大阪駅',
+        en: 'Midosuji Line / JR Osaka Station',
+        badges: ['M16', 'JR'],
+        arrow: 'up',
+      },
+    })
   }
   b.finish(132)
   return g

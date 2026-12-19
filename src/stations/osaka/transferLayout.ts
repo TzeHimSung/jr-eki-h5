@@ -13,11 +13,11 @@ export const y11 = { x: -190.5, z: 263.8, yaw: -0.6132 }
 export const jr44 = { x: -127.7, z: 444.8, yaw: -0.626 }
 const origin = { x: 0, z: 0, yaw: 0 }
 const service = {
-  M16: { name: '梅田', en: 'Umeda', line: '御堂筋線', color: '#df283b' },
-  T20: { name: '東梅田', en: 'Higashi-Umeda', line: '谷町線', color: '#8953a4' },
-  Y11: { name: '西梅田', en: 'Nishi-Umeda', line: '四つ橋線', color: '#168fbd' },
-  HS01: { name: '大阪梅田', en: 'Osaka-Umeda', line: '阪神電車', color: '#1357a4' },
-  'JR-H44': { name: '北新地', en: 'Kitashinchi', line: 'JR東西線', color: '#d7508a' },
+  M16: { name: '梅田', en: 'Umeda', line: '御堂筋線', color: '#e5171f' },
+  T20: { name: '東梅田', en: 'Higashi-Umeda', line: '谷町線', color: '#522886' },
+  Y11: { name: '西梅田', en: 'Nishi-Umeda', line: '四つ橋線', color: '#0078ba' },
+  HS01: { name: '大阪梅田', en: 'Osaka-Umeda', line: '阪神電車', color: '#005bac' },
+  'JR-H44': { name: '北新地', en: 'Kitashinchi', line: 'JR東西線', color: '#e4007f' },
 }
 type Code = keyof typeof service
 type Mode = 'out' | 'in' | 'both' | 'am'

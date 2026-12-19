@@ -2,7 +2,8 @@ import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel, warm } from '../../core/art.ts'
 import type { Pos } from '../../core/world.ts'
 import { westPiers, westPosts } from './layout.ts'
-import { tracks } from './rail.ts'
+import { stationSign, tracks } from './rail.ts'
+import { JR, JR_LINES, drawArrow, drawLineBadge } from './signage/index.ts'
 
 // The four ironwork families in the West Gate waiting area are inspired
 // by the bridges at Yodoyabashi, Tenjinbashi, Suishobashi and Ebisubashi.
@@ -92,35 +93,39 @@ function granite() {
 
 function platformSigns(n: number) {
   const t = tracks.find((t) => t.number === n)!
+  const lineCode = stationSign(t).line
   const paired = n !== 11
-  const band = '#' + t.color.toString(16).padStart(6, '0')
+  const band = JR_LINES[lineCode].bg
   const pair = paired ? n + 1 + ' / ' + n : '11'
   const map = canvas(784, 1456, (c) => {
-    c.fillStyle = '#1d2025'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 784, 1456)
     if (paired) {
-      label(c, String(n + 1), 212, 489, 592, '#ececeb', 540, 'center', 336)
-      label(c, String(n), 558, 783, 592, '#ececeb', 540, 'center', 338)
-    } else label(c, '11', 392, 650, 543, '#ececeb', 550, 'center')
+      label(c, String(n + 1), 212, 489, 592, '#ececeb', 560, 'center', 336)
+      label(c, String(n), 558, 783, 592, '#ececeb', 560, 'center', 338)
+    } else label(c, '11', 392, 650, 543, '#ececeb', 560, 'center')
     c.fillStyle = band
-    c.fillRect(0, 664, 784, 19)
-    c.fillStyle = '#141719'
-    c.fillRect(94, 654, 291, 43)
-    label(c, t.line, 240, 674, 39, 'white', 650, 'center', 274)
+    c.fillRect(0, 664, 784, 20)
+    c.fillStyle = JR.darkBg
+    c.fillRect(68, 638, 368, 72)
+    drawLineBadge(c, 110, 674, 58, lineCode)
+    label(c, t.line, 152, 674, 39, '#ffffff', 700, 'left', 274)
   })
   const end = canvas(368, 1456, (c) => {
-    c.fillStyle = '#1d2025'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 368, 1456)
-    label(c, paired ? n + '・' + (n + 1) : '11', 184, 207, 138, 'white', 590, 'center', 302)
-    label(c, 'のりば', 184, 329, 57, 'white', 540, 'center')
-    label(c, t.line, 184, 445, 42, '#faf8ec', 625, 'center', 331)
-    label(c, t.destination + '方面', 184, 524, 41, 'white', 540, 'center', 310)
-    label(c, t.english, 184, 577, 29, 'white', 500, 'center', 331)
+    drawLineBadge(c, 184, 108, 78, lineCode)
+    if (n === 3) drawLineBadge(c, 276, 108, 68, 'A')
+    label(c, paired ? n + '・' + (n + 1) : '11', 184, 232, 134, '#ffffff', 660, 'center', 302)
+    label(c, 'のりば', 184, 344, 54, '#ffffff', 600, 'center')
+    label(c, t.line, 184, 448, 42, '#faf8ec', 680, 'center', 331)
+    label(c, t.destination + '方面', 184, 524, 40, '#ffffff', 600, 'center', 310)
+    label(c, t.english, 184, 578, 28, JR.darkMuted, 520, 'center', 331)
     c.fillStyle = band
-    c.fillRect(0, 664, 368, 19)
-    label(c, '↑', 184, 805, 129, 'white', 520, 'center')
+    c.fillRect(0, 664, 368, 20)
+    drawArrow(c, 184, 816, 128, 'up', '#ffffff')
   })
-  return { pair, front: new T.MeshBasicMaterial({ map: end }), side: new T.MeshBasicMaterial({ map }) }
+  return { pair, front: new T.MeshBasicMaterial({ map: end, toneMapped: false }), side: new T.MeshBasicMaterial({ map, toneMapped: false }) }
 }
 
 export function westWaiting(scene: T.Scene) {

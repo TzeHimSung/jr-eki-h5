@@ -7,45 +7,48 @@ import { d33, d39, d41, outerSill } from './diamorLayout.ts'
 import { diamorNorth } from './diamorNorthLayout.ts'
 import { d31 } from './marubiruLayout.ts'
 import { tactile } from './metroTactile.ts'
+import { drawArrow } from './signage/index.ts'
 
 const fascia = print(942, 252, (c, w, h) => {
-  c.fillStyle = '#2c302f'
+  c.fillStyle = '#252930'
   c.fillRect(0, 0, w, h)
-  c.fillStyle = '#f2c841'
+  c.fillStyle = '#ffd400'
   c.fillRect(14, 14, 248, h - 28)
-  label(c, '出口', 138, 53, 44, '#302b28', 690, 'center')
-  label(c, 'D-31', 138, 133, 94, '#232522', 750, 'center', 236)
-  label(c, 'Exit', 138, 208, 39, '#262522', 560, 'center')
-  label(c, '大阪（伊丹）空港バス', 601, 55, 61, '#fffdf5', 670, 'center', 606)
+  label(c, '出口', 138, 53, 44, '#14161a', 720, 'center')
+  label(c, 'D-31', 138, 133, 94, '#14161a', 800, 'center', 236)
+  label(c, 'Exit', 138, 208, 39, '#14161a', 600, 'center')
+  label(c, '大阪（伊丹）空港バス', 601, 55, 61, '#fffdf5', 700, 'center', 606)
   label(c, 'Osaka (Itami) Airport Bus', 601, 109, 37, '#e5e4dd', 530, 'center', 596)
   c.fillStyle = '#908579'
   c.fillRect(292, 144, 608, 2)
-  label(c, 'ヒルトン大阪', 514, 185, 41, '#fffdf7', 620, 'center')
+  label(c, 'ヒルトン大阪', 514, 185, 41, '#fffdf7', 650, 'center')
   label(c, 'Hilton Osaka', 520, 225, 24, '#efebe5', 500, 'center')
-  label(c, '↑', 815, 192, 76, '#faf8ed', 700, 'center')
+  drawArrow(c, 815, 194, 68, 'up', '#faf8ed')
 })
 const inward = (ref: string) =>
   print(756, 184, (c, w, h) => {
     c.fillStyle = '#343734'
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#7c7259'
+    c.fillStyle = '#bfa46d'
     c.fillRect(0, h - 9, w, 9)
-    label(c, ref, 118, 92, 73, '#f8e1a7', 710, 'center', 194)
-    label(c, 'ディアモール大阪', 473, 67, 56, '#fbfbef', 680, 'center')
+    label(c, ref, 118, 92, 73, '#f8e1a7', 740, 'center', 194)
+    label(c, 'ディアモール大阪', 473, 67, 56, '#fbfbef', 700, 'center')
     label(c, 'DIAMOR OSAKA', 473, 132, 37, '#edd8a7', 590, 'center')
   })
 const exitPlate = (ref: string) =>
   print(852, 239, (c, w, h) => {
-    c.fillStyle = '#3d3830'
+    c.fillStyle = '#2f2b26'
     c.fillRect(0, 0, w, h)
-    label(c, ref, 258, 82, 84, '#fcfbef', 690, 'center')
-    label(c, '出口', 446, 90, 47, '#fcfbef', 630, 'center')
+    c.fillStyle = '#ffd400'
+    c.fillRect(0, 0, 14, h)
+    label(c, ref, 258, 82, 84, '#fcfbef', 740, 'center')
+    label(c, '出口', 446, 90, 47, '#fcfbef', 660, 'center')
     label(c, 'Exit', 553, 91, 38, '#fbfdff', 590, 'center')
     label(c, '地上出口', 275, 177, 37, '#fafbf9', 650, 'center')
     label(c, 'Street Level', 509, 178, 32, '#e5e4dc', 600, 'center')
-    c.fillStyle = '#f1e3bc'
+    c.fillStyle = '#bfa46d'
     c.fillRect(656, 39, 3, 163)
-    label(c, '↑', 739, 126, 92, '#fbf6e1', 690, 'center')
+    drawArrow(c, 748, 120, 86, 'up', '#ffd400')
   })
 const fire = plaque('非常口', 'EXIT', '#138155', '#f6fffc', 187, 86)
 const brick = canvas(682, 362, (c) => {
@@ -120,15 +123,18 @@ export function diamorExit(g: T.Group, r: Ramp, ref: string) {
     f.block(0, -3.879, l - 0.063, 2 * w, 4.264, 0.134, 0xe6deca)
     f.block(0, -5.828, l + 0.015, 2 * w, 0.327, 0.042, 0x867768, steel)
     f.block(0, -3.446, l + 0.032, w * 1.783, 0.512, 0.059, 0x393737, steel)
-    const label = r === d39 ? '←  D-39 出口' : 'D-41 出口  →'
-    f.stamp(
-      plaque(label, 'Exit to street', '#403c37', '#fffced', 482, 118),
-      0,
-      -3.438,
-      l + 0.065,
-      w * 1.724,
-      0.47,
-    )
+    const dir = r === d39 ? 'left' : 'right'
+    const text = r === d39 ? 'D-39 出口' : 'D-41 出口'
+    const plate = print(482, 118, (c, pw, ph) => {
+      c.fillStyle = '#35312c'
+      c.fillRect(0, 0, pw, ph)
+      c.fillStyle = '#ffd400'
+      c.fillRect(0, 0, pw, 8)
+      drawArrow(c, dir === 'left' ? 52 : pw - 52, ph * 0.54, 56, dir, '#ffd400')
+      label(c, text, pw * 0.5, ph * 0.39, 44, '#fffced', 740, 'center', pw - 140)
+      label(c, 'Exit to street', pw * 0.5, ph * 0.78, 24, '#e5dcc6', 540, 'center', pw - 140)
+    })
+    f.stamp(plate, 0, -3.438, l + 0.065, w * 1.724, 0.47)
     f.block(0, -3.759, l + 0.041, w * 1.63, 0.036, 0.103, 0xffedcb, glow)
     for (const k of [-1, 1]) f.block(k * (w - 0.043), -3.91, l + 0.01, 0.069, 4.183, 0.04, steelGrey, steel)
   }

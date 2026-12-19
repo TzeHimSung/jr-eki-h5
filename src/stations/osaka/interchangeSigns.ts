@@ -1,12 +1,13 @@
 import * as T from 'three'
 import { canvas, label } from '../../core/art.ts'
 import type { GateDesign } from './interchangeGate.ts'
+import { drawArrow, drawJrMonogram, drawPictogram } from './signage/index.ts'
 
 type Ink = CanvasRenderingContext2D
 const paper = '#f4f7fa',
   black = '#14191f',
-  metro = '#212a91',
-  jr = '#0059b0'
+  metro = '#0f2461',
+  jr = '#0072bc'
 const gateNames: Record<string, string> = {
   北改札: 'Kita',
   中北東改札: 'Naka-kita-higashi',
@@ -67,21 +68,7 @@ function disc(c: Ink, x: number, y: number, r: number, color: string) {
   c.fill()
 }
 function train(c: Ink, x: number, y: number, ink: string, bg: string) {
-  c.fillStyle = ink
-  c.beginPath()
-  c.roundRect(x, y, 90, 86, 16)
-  c.fill()
-  rect(c, x + 7, y + 17, 76, 36, bg)
-  rect(c, x + 27, y + 6, 36, 6, bg)
-  for (const d of [-1, 1]) {
-    disc(c, x + 45 + d * 29, y + 68, 7, bg)
-    c.beginPath()
-    c.moveTo(x + 45 + d * 19, y + 80)
-    c.lineTo(x + 45 + d * 39, y + 103)
-    c.strokeStyle = ink
-    c.lineWidth = 9
-    c.stroke()
-  }
+  drawPictogram(c, x + 45, y + 48, 92, 'train', ink, bg)
 }
 function header(c: Ink, s: GateDesign) {
   const gate = gateNames[s.exit] + ' Gate',
@@ -186,19 +173,19 @@ export function gatePrints(g: T.Group, s: GateDesign) {
         label(c, String(n), 58, 63, 96, paper, 520, 'center')
       }),
     tap: () =>
-      print('tap', 480, 108, (c) => {
-        rect(c, 0, 0, 480, 108, '#1051ad')
+      print('tap', 512, 108, (c) => {
+        rect(c, 0, 0, 512, 108, '#0c4ca3')
         c.lineWidth = 5
         c.strokeStyle = paper
         c.lineCap = 'round'
         for (let k = 0; k < 4; k++) {
           c.beginPath()
-          c.arc(26, 53, 19 + k * 12, -0.674, 0.674)
+          c.arc(28, 53, 19 + k * 12, -0.674, 0.674)
           c.stroke()
         }
-        label(c, 'タッチ決済', 117, 34, 44, paper, 730)
-        label(c, 'Tap to ride', 121, 80, 24, paper, 550)
-        label(c, '↓', 421, 52, 87, '#ffdf4f', 740, 'center')
+        label(c, 'タッチ決済', 120, 34, 44, paper, 730)
+        label(c, 'Tap to ride', 124, 80, 24, paper, 550)
+        drawArrow(c, 446, 54, 62, 'down', '#ffd400')
       }),
     lantern: () =>
       print('lantern', 164, 432, (c) => {
@@ -214,27 +201,35 @@ export function gatePrints(g: T.Group, s: GateDesign) {
         for (const x of [9, 21, 143, 155]) rect(c, x, 0, 2, 432, '#5c5046')
         for (const y of [9, 33, 91, 129, 215, 221, 225, 398, 421]) rect(c, 0, y, 164, 2, '#5b534d')
       }),
-    indicator: (entry: boolean) =>
-      print(entry ? 'go' : 'stop', 96, 100, (c) => {
+    indicator: (entry: boolean) => {
+      const m = print(entry ? 'go' : 'stop', 96, 100, (c) => {
         rect(c, 0, 0, 96, 100, '#0e1518')
-        label(
-          c,
-          entry ? '←' : '×',
-          48,
-          45,
-          entry ? 99 : 118,
-          entry ? '#72ff43' : '#ff273b',
-          900,
-          'center',
-          87,
-        )
-      }),
+        if (entry) {
+          drawArrow(c, 48, 50, 68, 'left', '#72ff43')
+        } else {
+          c.strokeStyle = '#ff273b'
+          c.lineWidth = 14
+          c.lineCap = 'round'
+          c.beginPath()
+          c.moveTo(22, 24)
+          c.lineTo(74, 76)
+          c.moveTo(74, 24)
+          c.lineTo(22, 76)
+          c.stroke()
+        }
+      })
+      m.userData.signMeta = {
+        kind: entry ? 'gate-go' : 'gate-stop',
+        arrows: entry ? ['left'] : [],
+      }
+      return m
+    },
     reader: () =>
-      print('pad', 128, 112, (c) => {
-        rect(c, 0, 0, 128, 112, '#132143')
-        disc(c, 64, 56, 50, '#47d4ff')
-        disc(c, 64, 56, 43, '#1a71d1')
-        label(c, 'IC', 64, 56, 48, '#f8fbfd', 800, 'center')
+      print('pad', 112, 120, (c) => {
+        rect(c, 0, 0, 112, 120, '#132143')
+        disc(c, 56, 60, 46, '#47d4ff')
+        disc(c, 56, 60, 39, '#1a71d1')
+        label(c, 'IC', 56, 60, 44, '#f8fbfd', 800, 'center')
       }),
     decal: () =>
       print('entry' + brand, 256, 164, (c) => {
@@ -244,7 +239,7 @@ export function gatePrints(g: T.Group, s: GateDesign) {
         c.strokeRect(6, 6, 244, 152)
         label(c, hanshin ? 'タッチ決済' : 'IC専用', 22, 66, 45, paper, 700, 'left', 152)
         label(c, hanshin ? 'Tap to ride' : 'IC Card Only', 22, 120, 23, paper, 520, 'left', 150)
-        label(c, '↑', 211, 74, 110, paper, 760, 'center', 70)
+        drawArrow(c, 211, 82, 74, 'up', paper)
       }),
     restriction: () =>
       print('mode' + s.mode, 576, 124, (c) => {
@@ -323,7 +318,7 @@ export function gatePrints(g: T.Group, s: GateDesign) {
           rect(c, 0, 273, 200, 6, s.color)
         } else {
           rect(c, 0, 0, 200, 128, jr)
-          label(c, 'JR', 100, 67, 105, 'white', 900, 'center')
+          drawJrMonogram(c, 27, 25, 1.65, '#ffffff')
           rect(c, 35, 151, 130, 48, s.color)
           label(c, s.code, 100, 176, 28, 'white', 670, 'center')
           for (const [i, t] of [...(s.name + '駅')].entries())

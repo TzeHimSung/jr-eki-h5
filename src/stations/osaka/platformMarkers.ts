@@ -1,30 +1,36 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, board, canvas, label, steel } from '../../core/art.ts'
+import { Batch, canvas, label, steel } from '../../core/art.ts'
 import { boardingArt } from './boardingArt.ts'
 import { boarding } from './platformDepartures.ts'
 import { carLength, carNumber, clockText, doorCenters, trackAt, type Track, type trainState } from './rail.ts'
+import { JR, JR_LINES, drawLineBadge, drawPictogram, signMaterial } from './signage/index.ts'
 
 const marks = ['', '○', '△', '↑']
-const ink = 0x151d26,
+const ink = 0x181b20,
   silver = 0x9faaaa
 type Stop = ReturnType<typeof trainState>
 
 export function numberAtlas() {
   const map = canvas(1024, 1536, (c) => {
-    c.fillStyle = '#112231'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 1024, 1536)
     for (const [k, symbol] of marks.entries()) {
       for (let i = 0; i < 12; i++) {
         const x = (i % 4) * 256,
           y = 384 * k + Math.floor(i / 4) * 128
+        // Crisp JR West charcoal hanging car-number plate with subtle top trim
+        c.fillStyle = '#242932'
+        c.fillRect(x + 4, y + 4, 248, 120)
+        c.fillStyle = JR.darkBg
+        c.fillRect(x + 8, y + 8, 240, 112)
         if (symbol) {
-          label(c, symbol, x + 56, y + 61, 77, k === 3 ? '#6be78e' : '#ffffff', 760, 'center', 78)
-          label(c, String(i + 1), x + 174, y + 62, 93, '#fff', 750, 'center', 126)
+          label(c, symbol, x + 56, y + 63, 74, k === 3 ? '#6be78e' : '#f8f7f2', 780, 'center', 78)
+          label(c, String(i + 1), x + 172, y + 64, 92, '#ffffff', 780, 'center', 124)
         } else {
-          label(c, String(i + 1), x + 77, y + 65, 94, '#fff', 740, 'center', 121)
-          label(c, '号車', x + 185, y + 43, 43, '#fff', 670, 'center')
-          label(c, 'Car', x + 185, y + 90, 38, '#cddae3', 570, 'center')
+          label(c, String(i + 1), x + 78, y + 66, 92, '#ffffff', 780, 'center', 120)
+          label(c, '号車', x + 184, y + 45, 42, '#f8f7f2', 700, 'center')
+          label(c, 'Car', x + 184, y + 90, 34, '#c8cfd8', 560, 'center')
         }
       }
     }
@@ -104,7 +110,37 @@ export function boardingMarks(b: Batch, t: Track, numbers: T.Material) {
     }
   } else {
     const airport =
-      t.barrier === 'screen' ? board('関西空港・和歌山方面', 'Kansai-airport / Wakayama', '#15304a') : null
+      t.barrier === 'screen'
+        ? signMaterial(
+            'umekita-screen-header-21',
+            3.69,
+            0.757,
+            (c, w, h) => {
+              c.fillStyle = JR.darkBg
+              c.fillRect(0, 0, w, h)
+              // Loop Red band + Kansai Airport blue accent matching Umekita Track 21
+              c.fillStyle = JR_LINES.O.bg
+              c.fillRect(0, h - Math.max(8, h * 0.1), w, Math.max(8, h * 0.1))
+              const pad = h * 0.18
+              const bsz = h * 0.56
+              drawLineBadge(c, pad + bsz * 0.5, h * 0.45, bsz, 'S')
+              drawPictogram(c, pad + bsz * 1.65, h * 0.45, bsz * 0.96, 'airplane', '#ffffff', JR.darkBg)
+              const tx = pad + bsz * 2.4
+              const avail = w - tx - pad
+              label(c, '関西空港・和歌山方面　特急はるか・くろしお', tx, h * 0.34, h * 0.28, '#ffffff', 760, 'left', avail)
+              label(c, 'for Kansai-airport / Wakayama  (Limited Express HARUKA / KUROSHIO)', tx, h * 0.68, h * 0.17, '#cfd5dd', 540, 'left', avail)
+            },
+            {
+              pxPerMeter: 280,
+              maxW: 1280,
+              maxH: 320,
+              name: 'Umekita Track 21 screen header',
+              theme: 'jrDark',
+              texts: ['関西空港・和歌山方面', 'Kansai-airport / Wakayama'],
+              role: 'umekita-screen-fascia',
+            },
+          )
+        : null
     for (let i = 0; i < t.cars; i++) {
       const x = (i - (t.cars - 1) / 2) * carLength
       const k = 12 * marks.indexOf(mark) + carNumber(t, i) + first - 2

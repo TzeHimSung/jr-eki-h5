@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, contact, glow, hanging, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glow, steel, warm } from '../../core/art.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../core/world.ts'
 import { wellTrim } from './depachika.ts'
 import { depachikaCases } from './depachikaCases.ts'
@@ -15,6 +15,7 @@ import {
   marketPlan,
   piers,
 } from './hankyuMarketLayout.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 
 const pi = Math.PI,
   bronze = 0xae865a,
@@ -113,7 +114,21 @@ function perimeter(g: T.Group) {
     for (const c of [-1, 1]) b.block(u + 0.467 * c, 1.219, z - 1.888, 0.908, 2.43, 0.052, 0xceb282, steel)
     b.block(u, 2.747, z - 1.834, 0.414, 0.081, 0.082, warm, glow)
   }
-  b.wall(x, 3.219, z - 1.842, 4, 0.778, pi, board('JR側    エレベーター', 'B2    ELEVATORS', '#352c24'))
+  b.wall(
+    x,
+    3.219,
+    z - 1.842,
+    4,
+    0.778,
+    pi,
+    umedaFaceMaterial(
+      { jp: 'JR側  エレベーター', en: 'ELEVATORS', floor: 'B2', icons: ['elevator'], align: 'center' },
+      4,
+      0.778,
+      'hankyuDept',
+      'Hankyu B2 lift',
+    ),
+  )
   const lock = chilledLockers
   b.block(lock.x, 1.204, lock.z, 0.824, 2.406, 4.17, 0x44615f, steel)
   b.wall(
@@ -123,7 +138,13 @@ function perimeter(g: T.Group) {
     3.08,
     0.471,
     lock.yaw,
-    board('冷蔵コインロッカー', 'Refrigerated lockers', '#2b5c64'),
+    umedaFaceMaterial(
+      { jp: '冷蔵コインロッカー', en: 'Refrigerated Lockers', icons: ['locker'], align: 'center' },
+      3.08,
+      0.471,
+      'bus',
+      'Hankyu B2 lockers',
+    ),
   )
   for (let i = -4; i <= 4; i++)
     for (let j = 0; j < 4; j++) {
@@ -151,13 +172,23 @@ function departments(g: T.Group) {
   for (const [x, z, name, en, yaw, width] of [
     [-39.24, 19.62, 'コミューナルフードマーケット', 'COMMUNAL FOOD MARKET', 0.581, 5.832],
     [-36.48, 43.29, 'ワールドフードマーケット', 'WORLD FOOD MARKET', 0, 5.162],
-    [-51.91, 45.35, '和洋酒', 'Sake  /  Wines', pi / 2, 3.707],
-    [-11.27, 42.64, '銘品 ・ 銘茶', 'Japanese Specialties  /  Tea', 0, 4.46],
+    [-51.91, 45.35, '和洋酒', 'Sake / Wines', pi / 2, 3.707],
+    [-11.27, 42.64, '銘品・銘茶', 'Japanese Specialties / Tea', 0, 4.46],
     [-11.85, 66.92, '鮮魚', 'Fresh Seafood', 0, 3.792],
     [-45.83, 62.24, '精肉', 'Meat', pi, 3.816],
-    [-31.66, 66.67, '野菜 ・ 果物', 'Produce  /  Fruit', pi, 4.511],
+    [-31.66, 66.67, '野菜・果物', 'Produce / Fruit', pi, 4.511],
   ] as const) {
-    hanging(b, x, 3.121, z, name, en, '', yaw, width)
+    umedaHangingSign(b, {
+      x,
+      y: 3.121,
+      z,
+      w: width,
+      h: 0.78,
+      rot: yaw,
+      ceilingY: 4.084,
+      theme: 'hankyuDept',
+      front: { jp: name, en, align: 'center' },
+    })
   }
   b.finish(113)
 }

@@ -3,6 +3,7 @@ import { canvas, contact, glow, label, random, solid, steel } from '../../core/a
 import { diamorLamp } from './diamorLamp.ts'
 import { downlight, pi, plaque, print, Shop, side } from './interiorArt.ts'
 import { crownRadius, diamor, diamorColumns, piazzaYaw } from './undergroundLayout.ts'
+import { drawArrow } from './signage/index.ts'
 
 const ivory = 0xebdfc8,
   champagne = 0xbc9f71,
@@ -309,7 +310,14 @@ const approach = print(863, 123, (c, w, h) => {
   label(c, '円形広場', 692, 46, 39, '#fdfaf4', 640, 'center')
   label(c, 'Circular Plaza', 692, 94, 26, '#e3d7b9', 540, 'center')
 })
-const center = plaque('円形広場', 'Circular Plaza', '#322f2a', '#fffaee', 550, 112)
+const center = print(954, 130, (c, w, h) => {
+  c.fillStyle = '#2c2c2b'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#bfa46d'
+  c.fillRect(0, 0, w, 8)
+  label(c, '円形広場', w * 0.5, 54, 48, '#fffaee', 720, 'center')
+  label(c, 'Circular Plaza  /  DIAMOR OSAKA', w * 0.5, 102, 26, '#e3d7b9', 540, 'center')
+})
 const stationMouth = 2.934
 const routes: [number, number, string, string, string][] = [
   [side, 13.59, 'マーケットストリート', 'Market Street', '東梅田駅'],
@@ -322,14 +330,14 @@ function pendant(b: Shop, a: number, r: number, title: string, sub: string, to: 
   const art = print(954, 130, (c, w, h) => {
     c.fillStyle = '#2c2c2b'
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#686155'
+    c.fillStyle = '#bfa46d'
     c.fillRect(0, 0, w, 8)
-    label(c, '↑', 53, 74, 68, '#f7efdc', 660, 'center')
-    label(c, title, 344, 56, 43, '#fefef3', 660, 'center', 469)
+    drawArrow(c, 53, 69, 60, 'up', '#f7efdc')
+    label(c, title, 344, 56, 43, '#fefef3', 680, 'center', 469)
     label(c, sub, 344, 103, 25, '#d6e3df', 590, 'center', 431)
     c.fillStyle = '#938c80'
     c.fillRect(592, 26, 2, 82)
-    label(c, to, 772, 71, 34, '#f8eddb', 620, 'center', 318)
+    label(c, to, 772, 71, 34, '#f8eddb', 640, 'center', 318)
   })
   q.block(0, 3.126, 0, 4.765, 0.719, 0.174, 0x464444, steel)
   q.stamp(art, 0, 3.126, 0.092, 4.669, 0.642)
@@ -338,8 +346,8 @@ function pendant(b: Shop, a: number, r: number, title: string, sub: string, to: 
     0,
     3.126,
     -0.092,
-    a === stationMouth ? 4.659 : 3.013,
-    0.608,
+    4.669,
+    0.642,
     pi,
   )
   for (const k of [-1, 1]) q.block(k * 1.874, 3.883, 0, 0.038, 0.875, 0.048, pewter, steel)

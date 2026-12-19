@@ -5,7 +5,15 @@ import { Shop, downlight, pi, plaque, print, side } from './interiorArt.ts'
 import { amenities, escalatorBanks, type EscalatorBank } from './midoBeltsLayout.ts'
 import { jrEscalatorPosters } from './jrEscalatorPosters.ts'
 import { tactile } from './metroTactile.ts'
-import { tracks } from './rail.ts'
+import { stationSign, tracks } from './rail.ts'
+import {
+  JR,
+  JR_LINES,
+  drawArrow,
+  drawFloorCircle,
+  drawLineBadge,
+  drawPictogram,
+} from './signage/index.ts'
 
 const iron = 0x2a292b,
   steelGrey = 0x707472,
@@ -25,47 +33,51 @@ const direction = {
 function board(site: EscalatorBank, up: boolean) {
   const { platform: n } = site
   const track = tracks.find((t) => t.number === n)!
+  const lineCode = stationSign(track).line
   const [dest, en] = direction[n]
   return print(1197, 178, (c, w, h) => {
-    const ink = up ? '#fffef7' : '#15191b'
-    c.fillStyle = up ? '#dddcd6' : '#202120'
+    const ink = up ? JR.darkInk : JR.exitInk
+    c.fillStyle = up ? JR.darkBg : JR.exitBg
     c.fillRect(0, 0, w, h)
-    c.fillStyle = up ? '#191a1c' : '#ffcf21'
-    c.beginPath()
-    c.roundRect(4, 4, w - 8, h - 8, 26)
-    c.fill()
+    // Slim hairline finish matching real JR West overhead lightboxes (no thick rounded white border)
+    c.fillStyle = up ? '#30343d' : '#dfb600'
+    c.fillRect(0, 0, w, 4)
+    c.fillRect(0, h - 4, w, 4)
     if (up) {
-      c.fillStyle = '#fafdfa'
-      c.fillRect(34, 43, 91, 91)
-      c.strokeStyle = '#202124'
-      c.lineWidth = 9
-      c.beginPath()
-      c.moveTo(42, 112)
-      c.lineTo(61, 112)
-      c.lineTo(98, 63)
-      c.lineTo(118, 63)
-      c.stroke()
-      label(c, n + '・' + (n + 1), 256, 86, 93, ink, 750, 'center', 235)
-      label(c, track.line, 488, 61, 46, ink, 720, 'center', 198)
+      drawPictogram(c, 74, 86, 86, 'escalatorUp', JR.darkInk, JR.darkBg)
+      drawLineBadge(c, 168, 86, 68, lineCode)
+      if (n === 3) {
+        drawLineBadge(c, 242, 86, 68, 'A')
+      }
+      const numX = n === 3 ? 358 : 302
+      label(c, n + '・' + (n + 1), numX, 86, 88, ink, 780, 'center', 180)
+      c.fillStyle = '#484f5b'
+      c.fillRect(numX + 106, 26, 3, 126)
+      const lineX = numX + 126
+      label(c, track.line, lineX, 58, 42, ink, 740, 'left', 220)
       label(
         c,
         n === 3 ? 'JR Takarazuka Line' : n === 5 ? 'JR Kobe Line' : 'JR Kyoto Line',
-        488,
-        113,
-        26,
-        ink,
+        lineX,
+        112,
+        24,
+        JR.darkMuted,
         560,
-        'center',
-        193,
+        'left',
+        220,
       )
-      label(c, dest, 631, 62, 52, ink, 740, 'left', 526)
-      label(c, en, 631, 119, 32, ink, 575, 'left', 514)
-      c.fillStyle = '#' + track.color.toString(16).padStart(6, '0')
-      c.fillRect(34, 146, 333, 13)
+      const destX = lineX + 236
+      const destW = w - destX - 28
+      label(c, dest, destX, 58, 46, ink, 740, 'left', destW)
+      label(c, en, destX, 114, 28, JR.darkMuted, 560, 'left', destW)
+      c.fillStyle = JR_LINES[lineCode].bg
+      c.fillRect(0, h - 10, w, 10)
     } else {
-      label(c, '↓', 97, 93, 107, ink, 790, 'center')
-      label(c, '御堂筋口・南口', 226, 64, 72, ink, 730, 'left', 707)
-      label(c, 'Midosuji Gate / South Gate', 229, 135, 39, ink, 590, 'left', 868)
+      drawArrow(c, 78, 89, 88, 'down', ink)
+      drawFloorCircle(c, 182, 89, 80, '1F', ink, JR.exitBg)
+      label(c, '御堂筋口・南口', 252, 62, 68, ink, 780, 'left', 700)
+      label(c, 'Midosuji Gate / South Gate', 255, 130, 36, '#23262c', 580, 'left', 740)
+      drawPictogram(c, w - 76, 89, 82, 'escalatorDown', ink, JR.exitBg)
     }
   })
 }
@@ -155,56 +167,15 @@ function well(b: Shop, site: EscalatorBank) {
 
 function restroomSign(women: boolean) {
   return print(216, 552, (c, w, h) => {
-    const color = women ? '#c63548' : '#2460a1'
-    c.fillStyle = '#f9f7f1'
+    const color = women ? '#cc2929' : '#1062b5'
+    c.fillStyle = JR.whiteBg
     c.fillRect(0, 0, w, h)
-    c.fillStyle = color
-    c.beginPath()
-    c.arc(w * 0.5, 49, 24, 0, 2 * pi)
-    c.fill()
-    c.lineWidth = 18
-    c.lineCap = 'round'
-    c.strokeStyle = color
-    for (const d of [-1, 1]) {
-      c.beginPath()
-      c.moveTo(108, 93)
-      c.lineTo(108 + d * 41, 99)
-      c.lineTo(108 + 56 * d, 163)
-      c.stroke()
-      c.fillRect(98 + d * 15, 162, 21, 58)
-    }
-    c.fillRect(82, 86, 52, 86)
-    if (women) {
-      c.beginPath()
-      c.moveTo(81, 104)
-      c.lineTo(62, 179)
-      c.lineTo(154, 179)
-      c.lineTo(132, 104)
-      c.fill()
-    }
-    label(c, women ? '女子トイレ' : '男子トイレ', 108, 252, 29, '#222322', 690, 'center', 184)
-    label(c, women ? 'Women' : 'Men', 108, 288, 24, '#242529', 570, 'center')
-    c.fillStyle = '#333333'
-    c.fillRect(0, 322, w, 7)
-    c.strokeStyle = '#242323'
-    c.lineWidth = 14
-    c.beginPath()
-    c.arc(87, 454, 53, 0.31, 4.23)
-    c.stroke()
-    c.beginPath()
-    c.arc(90, 372, 12, 0, pi * 2)
-    c.stroke()
-    c.beginPath()
-    c.moveTo(87, 399)
-    c.lineTo(91, 440)
-    c.lineTo(143, 440)
-    c.lineTo(163, 483)
-    c.lineTo(184, 478)
-    c.stroke()
-    c.beginPath()
-    c.moveTo(89, 412)
-    c.lineTo(136, 412)
-    c.stroke()
+    drawPictogram(c, w * 0.5, 116, 176, women ? 'restroomF' : 'restroomM', color, JR.whiteBg)
+    label(c, women ? '女子トイレ' : '男子トイレ', w * 0.5, 250, 29, JR.exitInk, 720, 'center', 186)
+    label(c, women ? 'Women' : 'Men', w * 0.5, 286, 23, '#383d46', 580, 'center')
+    c.fillStyle = '#2c3038'
+    c.fillRect(16, 320, w - 32, 4)
+    drawPictogram(c, w * 0.5, 434, 152, 'wheelchair', '#1062b5', JR.whiteBg)
   })
 }
 function restroom(b: Shop, a: (typeof amenities)[number]) {
@@ -234,7 +205,6 @@ function restroom(b: Shop, a: (typeof amenities)[number]) {
   const x = opening - 0.5 * span - 0.273
   b.block(x, 1.282, -0.014, 0.563, 2.512, 0.099, iron, steel)
   b.stamp(signal, x, 1.837, 0.044, 0.495, 1.252)
-  b.stamp(signal, x - 0.914, 2.668, 0.016, 0.371, 0.938)
   b.block(x - 0.901, 1.376, -0.002, 0.661, 0.774, 0.023, silver, steel)
   b.stamp(plaque('ご案内', 'INFORMATION', '#f7f3ef', '#222', 248, 98), x - 0.901, 1.601, 0.013, 0.6, 0.212)
   for (let i = -2; i <= 2; i++)

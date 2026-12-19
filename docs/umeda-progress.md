@@ -6,6 +6,28 @@
 
 ## 本轮改动
 
+**2026-12-19 全域路牌与指示牌实景规范重建已完成并验收。** 覆盖 JR 大阪站全 15 条番线、8 处检票口与通道、Osaka Station City、五座换乘铁道站（M16 / T20 / Y11 / HS01 / H44）、地上地下出入口、地下街（Whity / 泉之广场 / DIAMOR / 花园大道 / 站前大楼）及周边商业综合体（Grand Front / Grand Green / Green Place / LINKS / KITTE / INOGATE / HERBIS / HEP / 蓝天大厦 / 交通标识）。地图结构、目的地数（202 个）、导航层（15 层）与烘焙导航网格均未变动。
+
+| 模块 | 实景规范化成果 |
+| --- | --- |
+| [统一标识引擎](../src/stations/osaka/signage/index.ts) | 建立 `palette`（27 套运营商主题与官方线色）、`glyphs`（JIS 矢量箭头/象形/路线与运营商标徽/JR 标）、`canvas`（按世界宽高比自动匹配贴图尺寸并接入 `onResetArt()` 回收）、`hardware`（铝型材双面灯箱、壁挂箱、悬挑牌、双面防镜像条幅、双面户外立牌）、`jrBoards` 与 `umedaSigns`，全仓清零旧版 `art.ts` `hanging()` / `board()` 与 `#111e2a` 遗留色。 |
+| JR 全站台与发车标 | 1–11、21–24 番站名灯箱全面按实景线色与邻站重制（3–4 番宝塚线黄 `#f3c11d` 配深黑字、21 番红带西九条/新大阪、22–23 番终到西侧留空）；「新快速」LED 种别色改回蓝色 `#35a3ff`；修复站台地贴与柱面贴纸比例和色带。 |
+| JR 八口与站内通道 | 八处检票口门楣、售票处/绿色窗口、M2 夹层、御堂筋东西通道与出口门楣、西口大厅、B2 联络通道及 JR 站台电梯门楣全部对齐 JR 西日本 2026-12-15 规范，消除所有图面专用编号泄露风险。 |
+| OSC、换乘铁道与商业区 | 重做 2F/3F 中庭、南北大门与公交出租站牌；对齐 Osaka Metro / 阪急 / 阪神 / JR 北新地及地面出口黄黑规范；修复阪急与多处地下街浮空/单面空白背板、Knowledge Capital 背面镜像条幅、Inogate Bridge 缺失吊牌、DIAMOR 反面缩窄灯箱、北广场误用 `↓` 箭头及全部 UV 拉伸问题。 |
+
+## 本轮验证
+
+| 项目 | 全域标识重建实测 |
+| --- | --- |
+| 单元测试与审计 | `npm test` **961 项全部通过**（失败、跳过、取消均为 0），新增 [signage-engine.test.mjs](../tests/signage-engine.test.mjs) 与 [signage-audit.test.mjs](../tests/signage-audit.test.mjs) 锁定零旧牌遗留、15 番线真值表、`新快速` 蓝字、零 `DoubleSide` 防镜像、全场景标识纵横比偏差 ≤ 12% 与缓存回收。 |
+| 构建与首包 | `npm run build`（`tsc --noEmit && vite build`）通过，选站首包 `index-*.js` 保持 `12.18 kB`，未引入 Three.js 或标识资源。 |
+| 寻路、行走与视线 | `npm run routes`（203 起终点、41,006 路线、4,560,038 子步、32 电梯边，0 失败 / 0 断层 / 0 阻挡）、`npm run grid`（15 标高层、197 梯段、889,003 可见包围体，0 阻挡）与 `npm run sightlines`（56,661 视线，0 受阻 / 0 命中 / 0 漏跑）全部通过。 |
+| 浏览器 4K 回归 | 最新生产构建通过 `npm run check`：Chrome 与 Edge 固定 4K `3840 × 2160` 14 机位实测 56.6–57.0 FPS（p95 18.3–19.0 ms），发车屏 88 面零丢弃；连续 5 次进退场景后保留场景、Worker 与画布均为 0；肩视角、直达梯、JR 换乘梯、HERBIS 跨建筑楼层与失败重试均 PASS。 |
+| 4K 实机审图 | 分 5 阶段通过 `npm run survey` 逐张核验 40 个关键机位（含 JR 高架与地下站台、中央/御堂筋/西口/梅北与 B2 反向视角、中庭与钟琴广场、阪急/阪神/地铁/北新地、Whity/泉之广场/DIAMOR/Grand Front/Grand Green/LINKS/INOGATE/HERBIS/HEP FIVE/蓝天大厦），确认字体清晰、正反独立、吊杆锚固与零遮挡。 |
+
+<details>
+<summary>上一轮：2026-12-18 西口至梅北的检票内换乘</summary>
+
 **2026-12-18 01:00（台北时间）暂停，西口至梅北的检票内换乘已完成本轮验收。** 接续 [7b7fba5](https://github.com/TzeHimSung/jr-eki-h5/commit/7b7fba5d9f71d70e7631e0e73ce6bc4109682245) 的[中庭与环状线实拍校对](#实拍阶段改动)。地图现有 **202 个目的地、15 个导航层、8 处 JR 检票口、197 段梯道和 10 部可乘电梯**。本轮新增 4 个候梯点、2 部电梯，未增加闸口或开放轨道。
 
 | 位置 | 走到这里能看到什么 |
@@ -17,8 +39,6 @@
 
 [实景依据与近似边界](reference/station.md#西口至梅北的检票内换乘) · [布局与候梯点](../src/stations/osaka/westTransferLayout.ts) · [通道模型](../src/stations/osaka/westTransfer.ts) · [双向牌面](../src/stations/osaka/westTransferSigns.ts) · [选路](../src/core/route.ts)
 
-## 本轮验证
-
 | 项目 | 西口换乘实测 |
 | --- | --- |
 | 测试与构建 | `npm test` 894 项全部通过，失败、跳过、取消均为 0。TypeScript 检查和 Vite 生产构建通过。 |
@@ -29,6 +49,8 @@
 | 连续实走 | Chrome 从选站页经中庭、连络桥口到 1 番，在西口、梅北两端分别乘梯，步行到 21 番。从 24 番反向坐两部电梯返回西口，再经长梯复查通道，回到 2 番。只在进站时过闸一次。全程使用地图搜索、键盘移动与选层，脚本随路线调整视角。退出重进后恢复步行。 |
 | 不选电梯的连续实走 | 另从选站页出发，进连络桥口后从 1 番直接搜「24番のりば」。按 2F → 1F → B2 → B1 → B2 顺序到达，未乘电梯，也未额外过闸。再搜「Umekita Gate」出闸一次，到梅北广场后退回选站页并重进。两次实走均未用传送。 |
 | 浏览器 | 最新构建通过 `npm run check`。Chrome 和 Edge 均验证 4K 像素、地图、走跑、肩后视角、东西两侧 JR 换梯、两部公共电梯和失败恢复。各自 5 次进退后，保留场景、活动 Worker 及画布数均为 0。见[西口通道双向跑动与帧时间](rendering-review.md#西口通道实走)。 |
+
+</details>
 
 ## 实拍阶段改动
 

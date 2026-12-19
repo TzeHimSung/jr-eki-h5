@@ -9,6 +9,13 @@ import { transferLifts, type TransferLift } from './westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from './sunLayout.ts'
+import {
+  JR,
+  JR_LINES,
+  drawFloorCircle,
+  drawPictogram,
+  type JrLineCode,
+} from './signage/index.ts'
 
 const ink = 0x23282b,
   trim = 0x9b9fa2,
@@ -157,19 +164,35 @@ function plaque(b: JRLift | TransferLift, y: number) {
           en: b.stops[i].en,
           upper: i === 1,
         }
+  const targetFloor = title(b.numbers[i])
+  const lineCode: JrLineCode | undefined =
+    'platform' in b
+      ? b.platform === 1
+        ? 'O'
+        : b.platform === 3
+          ? 'G'
+          : 'A'
+      : b.ref === 'AC'
+        ? 'F'
+        : undefined
   return new T.MeshBasicMaterial({
+    toneMapped: false,
     map: canvas(906, 155, (c) => {
-      const bg = upper ? '#ffcf27' : '#14171a',
-        fg = upper ? '#16191c' : '#fff'
+      const bg = upper ? JR.exitBg : JR.darkBg,
+        fg = upper ? JR.exitInk : JR.darkInk
       c.fillStyle = bg
       c.fillRect(0, 0, 906, 155)
-      c.fillStyle = fg
-      c.fillRect(15, 31, 104, 96)
-      c.fillStyle = bg
-      c.fillRect(22, 38, 90, 82)
-      label(c, '↕', 67, 75, 78, fg, 810, 'center', 84)
-      label(c, jp, 145, 51, 49, fg, 710, 'left', 736)
-      label(c, en, 145, 112, 34, fg, 570, 'left', 738)
+      drawPictogram(c, 66, 78, 96, 'elevator', fg, bg)
+      let x = 132
+      drawFloorCircle(c, x + 40, 78, 76, targetFloor, fg, bg)
+      x += 96
+      if (lineCode && !upper) {
+        c.fillStyle = JR_LINES[lineCode].bg
+        c.fillRect(0, 0, 18, 155)
+      }
+      const avail = 886 - x
+      label(c, jp, x, 51, 48, fg, 760, 'left', avail)
+      label(c, en, x, 112, 32, upper ? '#24272e' : JR.darkMuted, 560, 'left', avail)
     }),
   })
 }

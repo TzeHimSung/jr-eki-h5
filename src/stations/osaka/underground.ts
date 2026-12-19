@@ -2,18 +2,16 @@ import { transferArt } from './transferArt.ts'
 import * as T from 'three'
 import {
   Batch,
-  board,
   contact,
-  dark,
   glass,
   glow,
-  hanging,
   random,
   solid,
   steel,
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, onRamp, type Pos, type Point } from '../../core/world.ts'
 import { ramps } from './layout.ts'
 import { ekimae, gardenAvenue } from './westLayout.ts'
@@ -60,26 +58,24 @@ function eastMall(g: T.Group) {
   }
   for (let i = 0; i < 4; i++) {
     const x = 40 + i * 49
-    const f = board(
-      '泉の広場  ・  NOMOKA',
-      'Izumi no Hiroba    /   Water Tree',
-      '#213544',
-      '#fff',
-      '#ffca5d',
-      '↑',
-    )
-    const r = board(
-      '梅田駅  ・  阪急電車',
-      'Osaka Metro   /   Hankyu Railway',
-      '#223747',
-      '#fff',
-      '#ffca5d',
-      '↑',
-    )
-    b.block(x, 3.16, 0, 0.17, 1.06, 5.12, dark, steel)
-    b.wall(x - 0.095, 3.16, 0, 5.09, 1.01, -face, f)
-    b.wall(x + 0.095, 3.16, 0, 5.09, 1.01, face, r)
-    for (const s of [-1, 1]) b.block(x, 3.96, s * 2, 0.036, 0.68, 0.04, dark)
+    umedaHangingSign(b, {
+      x,
+      y: 3.16,
+      z: 0,
+      w: 5.09,
+      h: 0.92,
+      rot: -face,
+      ceilingY: 4.22,
+      theme: 'whity',
+      front: { jp: '泉の広場・NOMOKA', en: 'Izumi no Hiroba / Water Tree', arrow: 'up' },
+      back: {
+        theme: 'metro',
+        jp: '梅田駅・阪急電車',
+        en: 'Osaka Metro / Hankyu Railway',
+        badges: ['M16', 'HK'],
+        arrow: 'up',
+      },
+    })
   }
   b.finish()
 }
@@ -99,7 +95,15 @@ function marketLights(g: T.Group) {
     }
     b.block(x, 4.12, 0, 0.178, 0.21, 6, 0x563b2f)
   }
-  b.wall(17.66, 3.25, 0, 4.56, 1.104, -face, board('N O M O K A', 'Whity Umeda', '#452721'))
+  const nomokaFace = umedaFaceMaterial(
+    { jp: 'N O M O K A', en: 'Whity Umeda', align: 'center' },
+    4.56,
+    1.104,
+    'whity',
+    'NOMOKA entrance',
+  )
+  b.wall(17.66, 3.25, 0, 4.56, 1.104, -face, nomokaFace)
+  b.wall(17.96, 3.25, 0, 4.56, 1.104, face, nomokaFace)
   b.block(17.81, 3.25, 0, 0.25, 1.174, 4.78, 0x381d12)
   b.finish()
 }
@@ -135,35 +139,27 @@ function avenue(g: T.Group, points: Point[]) {
         b.dot(u, 4.03, v, 0.27, 0.094, 0.27, 0xffe4b3, glow, true)
       }
       if (j % 7 === 3 || (i === 4 && j === 1)) {
-        const [x, z] = at(0.1),
-          dest = x > -316 ? 'ハービスPLAZA ENT' : 'ハービスOSAKA'
-        const label = x > -316 ? 'Herbis Plaza ENT' : 'Herbis Osaka'
-        b.block(x, 3.137, z, 5.09, 1.032, 0.18, 0x263832, steel, yaw)
-        for (const sign of [-1, 1]) {
-          const [u, v] = at(0.1, 0.101 * sign)
-          b.wall(
-            u,
-            3.12,
-            v,
-            5.06,
-            0.991,
-            yaw + (sign < 0 ? Math.PI : 0),
-            sign < 0
-              ? board(dest, label, '#123e35', '#fffbeb', '#e2a84c', '↑')
-              : board(
-                  'JR 大阪駅 ・ 西梅田駅',
-                  'Osaka Station   /   Nishi-Umeda',
-                  '#123e35',
-                  '#fff9ed',
-                  '#e2a84c',
-                  '↑',
-                ),
-          )
-        }
-        for (const off of [-1.74, 1.74]) {
-          const [u, v] = at(off)
-          b.pipe(u, 3.59, v, u, 4.14, v, 0.037, 0x213531)
-        }
+        const [sx, sz] = at(0.1),
+          dest = sx > -316 ? 'ハービスPLAZA ENT' : 'ハービスOSAKA'
+        const enDest = sx > -316 ? 'Herbis Plaza ENT' : 'Herbis Osaka'
+        umedaHangingSign(b, {
+          x: sx,
+          y: 3.13,
+          z: sz,
+          w: 5.06,
+          h: 0.92,
+          rot: yaw + Math.PI,
+          ceilingY: 4.12,
+          theme: 'herbis',
+          front: { jp: dest, en: enDest, arrow: 'up' },
+          back: {
+            theme: 'umedaTransit',
+            jp: 'JR大阪駅・西梅田駅',
+            en: 'JR Osaka Station / Nishi-Umeda',
+            badges: ['JR', 'Y11'],
+            arrow: 'up',
+          },
+        })
       }
     }
   }
@@ -203,7 +199,23 @@ function diamorAisle(g: T.Group, len: number, title: string) {
     b.block(i, 3.94, 0, 0.076, 0.04, 6.9, 0xffefd0, glow)
   }
   if (title !== 'マーケットストリート')
-    hanging(b, 23, 3.21, 0, title, 'DIAMOR OSAKA', '↑', -face, 4.7, '#ccad72')
+    umedaHangingSign(b, {
+      x: 23,
+      y: 3.21,
+      z: 0,
+      w: 4.7,
+      h: 0.78,
+      rot: -face,
+      ceilingY: 4.06,
+      theme: 'diamor',
+      front: { jp: title, en: 'DIAMOR OSAKA', arrow: 'up' },
+      back: {
+        jp: '円形広場・JR大阪駅',
+        en: 'Circular Plaza / JR Osaka Sta.',
+        badges: ['JR'],
+        arrow: 'up',
+      },
+    })
   b.finish()
 }
 function tenants(g: T.Group, n: number) {
@@ -220,7 +232,23 @@ function tenants(g: T.Group, n: number) {
       for (let i = -6; i < 7; i++) b.block(x + i * 0.124, 3.61, 0, 0.038, 0.036, 0.746, 0x494952, steel)
     }
   }
-  hanging(b, -8, 2.95, 0, '大阪駅前第' + n + 'ビル  B1', 'Osaka Ekimae Building ' + n, '↑', -face, 4.62)
+  umedaHangingSign(b, {
+    x: -8,
+    y: 2.95,
+    z: 0,
+    w: 4.62,
+    h: 0.76,
+    rot: -face,
+    ceilingY: 4.1,
+    theme: 'umedaTransit',
+    front: { jp: '大阪駅前第' + n + 'ビル', en: 'Osaka Ekimae Building ' + n, floor: 'B1', arrow: 'up' },
+    back: {
+      jp: 'ディアモール大阪・JR北新地駅',
+      en: 'Diamor Osaka / JR Kitashinchi',
+      badges: ['H44'],
+      arrow: 'up',
+    },
+  })
   b.finish()
 }
 
@@ -288,7 +316,13 @@ function hanshin(b: Batch) {
         4.5,
         1.01,
         d === 1 ? 0 : Math.PI,
-        board(names[i], 'HANSHIN    B1', '#422f2b', '#f8dfbf'),
+        umedaFaceMaterial(
+          { jp: names[i], en: 'HANSHIN FOOD HALL', floor: 'B1', align: 'center' },
+          4.5,
+          1.01,
+          'hanshinDept',
+          `Hanshin B1 ${names[i]}`,
+        ),
       )
       for (const side of [-1, 1])
         b.pipe(x + side * 5.91, 0, z + d * 1.83, x + side * 5.91, 3.4, z + d * 1.83, 0.101, brass, steel)
@@ -323,8 +357,41 @@ function hanshin(b: Batch) {
   }
   b.block(140, 4.45, 257, 42, 0.16, 31.9, 0xe7e1d7)
   for (let j = 0; j < 7; j++) b.block(140, 4.32, 244 + j * 4.5, 40, 0.079, 0.167, 0xfff1e5, glow)
-  hanging(b, 139, 3.19, 255, 'スナックパーク', 'Snack Park', '↑', Math.PI)
-  hanging(b, 74, 3.34, 194, '阪神梅田本店    阪神食品館', 'Hanshin Department Store', '↑', Math.PI, 6.3)
+  umedaHangingSign(b, {
+    x: 139,
+    y: 3.19,
+    z: 255,
+    w: 4.8,
+    h: 0.8,
+    rot: Math.PI,
+    ceilingY: 4.45,
+    theme: 'hanshinDept',
+    front: { jp: 'スナックパーク', en: 'Snack Park', floor: 'B1', arrow: 'up' },
+    back: {
+      jp: '阪神食品館・大阪メトロ',
+      en: 'Hanshin Food Hall / Osaka Metro',
+      badges: ['M16', 'T20'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(b, {
+    x: 74,
+    y: 3.34,
+    z: 194,
+    w: 6.3,
+    h: 0.88,
+    rot: Math.PI,
+    ceilingY: 4.45,
+    theme: 'hanshinDept',
+    front: { jp: '阪神梅田本店 阪神食品館', en: 'Hanshin Department Store Food Hall', arrow: 'up' },
+    back: {
+      theme: 'umedaExit',
+      jp: '阪神大阪梅田駅・JR大阪駅',
+      en: 'Hanshin Osaka-Umeda / JR Osaka Sta.',
+      badges: ['HS', 'JR'],
+      arrow: 'up',
+    },
+  })
   b.finish()
 }
 

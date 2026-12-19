@@ -2,11 +2,24 @@ import * as T from 'three'
 import { Batch, canvas, label, steel, glow, solid } from '../../core/art.ts'
 import type { gates } from './layout.ts'
 import { clockText, localMinutes, tracks, trainState } from './rail.ts'
+import {
+  JR,
+  JR_LINES,
+  drawArrow,
+  drawFloorCircle,
+  drawJrMonogram,
+  drawLedGrid,
+  drawLineBadge,
+  drawOperatorBadge,
+  drawPictogram,
+  type JrLineCode,
+  type OperatorBadgeId,
+} from './signage/index.ts'
 
 export type TicketLine = (typeof gates)[number]
 type Ink = CanvasRenderingContext2D
-const black = '#17191e'
-const yellow = '#ffdd26'
+const black = JR.darkBg
+const yellow = JR.exitBg
 const white = '#fffffb'
 
 // Public side: train pictogram. Paid side: yellow exit with the destinations
@@ -27,33 +40,24 @@ export const onward: Record<string, [string, string, string, string]> = {
   ],
 }
 
+const gateExitBadges: Record<string, { floor: string; left?: OperatorBadgeId[]; right?: OperatorBadgeId[]; multi?: string }> = {
+  中央口: { floor: '1F', left: ['BUS'], right: ['HS', 'M16', 'H44'], multi: '中央检票口　중앙 개찰구' },
+  御堂筋口: { floor: '1F', left: ['HK', 'M16'], right: ['HS', 'T20'], multi: '御堂筋口　미도스지 출구' },
+  桜橋口: { floor: '1F', right: ['Y11', 'H44'], multi: '樱桥口　사쿠라바시 게이트' },
+  南口: { floor: '1F', right: ['BUS'], multi: '南口　남쪽 출구' },
+  エキマルシェ大阪口: { floor: '1F', right: ['BUS'], multi: 'Eki Marché Osaka Gate' },
+  連絡橋口: { floor: '3F', multi: '联络桥口　렌라쿠바시 게이트' },
+  西口: { floor: '1F', multi: '西口　서쪽 출구' },
+  うめきた地下口: { floor: 'B1', multi: '梅北地下口　우메키타 지하 출구' },
+}
+
 function trainMark(c: Ink, x: number, y: number) {
   c.save()
-  c.translate(x, y)
   c.fillStyle = white
   c.beginPath()
-  c.roundRect(-73, -72, 146, 144, 14)
+  c.roundRect(x - 72, y - 72, 144, 144, 14)
   c.fill()
-  c.fillStyle = black
-  c.beginPath()
-  c.roundRect(-45, -57, 90, 92, 16)
-  c.fill()
-  c.strokeStyle = black
-  c.lineWidth = 11
-  for (const d of [-1, 1]) {
-    c.beginPath()
-    c.moveTo(d * 19, 22)
-    c.lineTo(d * 45, 57)
-    c.stroke()
-  }
-  c.fillStyle = white
-  c.fillRect(-18, -52, 36, 8)
-  c.fillRect(-36, -36, 72, 39)
-  for (const d of [-1, 1]) {
-    c.beginPath()
-    c.arc(d * 28, 19, 6, 0, Math.PI * 2)
-    c.fill()
-  }
+  drawPictogram(c, x, y, 120, 'train', JR.exitInk, white)
   c.restore()
 }
 
@@ -61,30 +65,39 @@ function entrance({ name, en }: TicketLine) {
   const central = name === '中央口',
     west = name === '西口',
     basement = name === 'うめきた地下口'
+  const meta = gateExitBadges[name]
   const map = canvas(1792, 224, (c) => {
-    c.fillStyle = central ? '#49423e' : black
+    // Authentic JR West matte charcoal gate fascia with subtle bronze undertone at Central Gate
+    c.fillStyle = central ? '#252321' : black
     c.fillRect(0, 0, 1792, 224)
+    c.fillStyle = central ? '#8c765a' : '#353a44'
+    c.fillRect(0, 0, 1792, 6)
+    c.fillRect(0, 218, 1792, 6)
     if (name === '桜橋口') {
-      label(c, name, 896, 56, 73, white, 650, 'center')
-      label(c, en, 896, 130, 49, white, 570, 'center')
-      label(c, '사쿠라바시 게이트　　樱桥口', 896, 189, 32, '#dfe4eb', 530, 'center')
+      drawOperatorBadge(c, 535, 112, 118, 'JR')
+      label(c, name, 920, 56, 73, white, 760, 'center')
+      label(c, en, 920, 129, 48, white, 580, 'center')
+      label(c, '사쿠라바시 게이트　　樱桥口', 920, 188, 30, '#d8dde6', 530, 'center')
       return
     }
     if (basement) {
       trainMark(c, 100, 112)
-      label(c, 'JR大阪駅', 193, 39, 42, white)
-      label(c, 'うめきた地下口', 191, 131, 76, white, 670, 'left', 501)
-      label(c, 'Umekita Underground Gate', 194, 193, 32, white, 550, 'left', 491)
-      c.fillStyle = '#edf7ff'
-      c.fillRect(731, 0, 1061, 224)
-      label(c, '↑ 21–24', 778, 110, 91, '#18273c', 670, 'left', 347)
-      label(c, 'おおさか東線', 1177, 52, 47, '#153846')
-      label(c, '関西空港・和歌山方面', 1179, 115, 45, '#153846', 640, 'left', 574)
-      label(c, 'Osaka Higashi Line / Kansai-airport', 1180, 176, 29, '#153846', 500, 'left', 565)
+      label(c, 'JR大阪駅', 193, 39, 42, white, 700)
+      label(c, 'うめきた地下口', 191, 128, 74, white, 780, 'left', 501)
+      label(c, 'Umekita Underground Gate', 194, 191, 31, '#d6dce6', 560, 'left', 491)
+      c.fillStyle = JR.whiteBg
+      c.fillRect(728, 0, 1064, 224)
+      drawArrow(c, 788, 112, 92, 'up', JR.exitInk)
+      label(c, '21–24', 955, 112, 96, JR.exitInk, 800, 'center', 240)
+      drawLineBadge(c, 1128, 60, 62, 'F')
+      drawPictogram(c, 1128, 152, 58, 'airplane', JR.exitInk, JR.whiteBg)
+      label(c, 'おおさか東線', 1182, 56, 46, JR.exitInk, 740)
+      label(c, '関西空港・和歌山方面', 1182, 118, 44, JR.exitInk, 700, 'left', 574)
+      label(c, 'Osaka Higashi Line / Kansai-airport', 1182, 178, 29, '#2b3440', 540, 'left', 565)
       return
     }
     const long = name === 'エキマルシェ大阪口'
-    const start = long ? 251 : 416
+    const start = long ? 220 : 380
     trainMark(c, start, 112)
     const main = central || west ? 'JR大阪駅　' + name : 'JR線のりば（' + name + '）'
     const sub = central
@@ -92,50 +105,67 @@ function entrance({ name, en }: TicketLine) {
       : west
         ? 'JR Osaka Station West Gate'
         : 'JR Lines (' + en + ')'
-    label(c, main, start + 118, 76, 82, white, 660, 'left', long ? 1310 : 1030)
-    label(c, sub, start + 120, 165, 55, white, 550, 'left', long ? 1310 : 1030)
+    label(c, main, start + 114, 68, 78, white, 760, 'left', long ? 1340 : 1080)
+    label(c, sub, start + 116, 144, 48, '#e3e7ee', 560, 'left', long ? 1340 : 1080)
+    if (meta?.multi) label(c, meta.multi, start + 116, 194, 26, '#b8c0cc', 500, 'left', 920)
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 function exit({ name, en }: TicketLine) {
+  const meta = gateExitBadges[name] ?? { floor: '1F' }
   const map = canvas(2048, 216, (c) => {
     const [left, englishLeft, right, englishRight] = onward[name]
     c.fillStyle = yellow
     c.fillRect(0, 0, 2048, 216)
     for (const edge of [626, 1422]) {
-      c.fillStyle = '#b29d28'
-      c.fillRect(edge, 18, 2, 180)
+      c.fillStyle = '#1d1f24'
+      c.fillRect(edge, 18, 3, 180)
     }
     const title = name.replace(/口$/, '出口')
     const translated = en.replace(/Gate$/, 'Exit').replace('Umekita ', 'Umekita Underground ')
-    label(c, '↑', 710, 100, 145, black, 700, 'center', 127)
-    label(c, title, 795, 66, 67, black, 740, 'left', 589)
-    label(c, translated, 798, 156, 42, black, 600, 'left', 586)
-    label(c, '←', 74, 102, 101, black, 700, 'center')
-    label(c, '→', 1976, 102, 101, black, 700, 'center')
-    for (const [x, jp, sub] of [
-      [149, left, englishLeft],
-      [1463, right, englishRight],
-    ] as const) {
-      label(c, jp, x, 72, 47, black, 630, 'left', 438)
-      label(c, sub, x, 144, 31, black, 490, 'left', 440)
+    drawArrow(c, 696, 108, 108, 'up', JR.exitInk)
+    drawFloorCircle(c, 816, 108, 96, meta.floor, JR.exitInk, yellow)
+    label(c, title, 888, 72, 64, JR.exitInk, 780, 'left', 514)
+    label(c, translated, 890, 152, 38, JR.exitInk, 600, 'left', 514)
+
+    drawArrow(c, 74, 108, 92, 'left', JR.exitInk)
+    drawArrow(c, 1974, 108, 92, 'right', JR.exitInk)
+
+    let lx = 146
+    if (meta.left?.length) {
+      for (const bId of meta.left) {
+        drawOperatorBadge(c, lx + 26, 154, 46, bId)
+        lx += 58
+      }
     }
+    label(c, left, 146, 72, 46, JR.exitInk, 720, 'left', 456)
+    label(c, englishLeft, meta.left?.length ? lx + 8 : 146, 152, 30, '#22252b', 540, 'left', 456 - (lx - 146))
+
+    let rx = 1456
+    if (meta.right?.length) {
+      for (const bId of meta.right) {
+        drawOperatorBadge(c, rx + 24, 154, 44, bId)
+        rx += 54
+      }
+    }
+    label(c, right, 1456, 72, 46, JR.exitInk, 720, 'left', 446)
+    label(c, englishRight, meta.right?.length ? rx + 8 : 1456, 152, 30, '#22252b', 540, 'left', 446 - (rx - 1456))
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 
 // Each bank lists a corridor, not four arbitrary early departures from
 // the entire station. All clocks and destination fields follow the trains.
-const families: [number[], string][] = [
-  [[1, 2], '大阪環状線'],
-  [[3, 4], 'JR宝塚線'],
-  [[5, 6], 'JR神戸線'],
-  [[7, 8, 9, 10], 'JR京都線'],
-  [[11], '北陸方面　特急'],
-  [[21, 24], '関西空港・京都方面'],
-  [[22, 23], 'おおさか東線'],
+const families: [number[], string, JrLineCode | 'AIR'][] = [
+  [[1, 2], '大阪環状線', 'O'],
+  [[3, 4], 'JR宝塚線', 'G'],
+  [[5, 6], 'JR神戸線', 'A'],
+  [[7, 8, 9, 10], 'JR京都線', 'A'],
+  [[11], '北陸方面　特急', 'A'],
+  [[21, 24], '関西空港・京都方面', 'AIR'],
+  [[22, 23], 'おおさか東線', 'F'],
 ]
-function serviceBoard(numbers: number[], title: string) {
+function serviceBoard(numbers: number[], title: string, badgeCode: JrLineCode | 'AIR') {
   const lines = tracks.filter((t) => numbers.includes(t.number))
   const map = canvas(1024, 352, () => {})
   const c = map.image.getContext('2d')!
@@ -149,34 +179,41 @@ function serviceBoard(numbers: number[], title: string) {
       .sort((a, b) => a.departure - b.departure)
     until = rows[0].departure
     c.clearRect(0, 0, 1024, 352)
-    c.fillStyle = '#080c0e'
+    c.fillStyle = '#0a0d10'
     c.fillRect(0, 0, 1024, 352)
-    c.fillStyle = '#24282b'
-    c.fillRect(0, 0, 1024, 65)
+    c.fillStyle = '#20242a'
+    c.fillRect(0, 0, 1024, 68)
     c.fillStyle = '#' + lines[0].color.toString(16).padStart(6, '0')
-    c.fillRect(0, 0, 18, 65)
-    label(c, title, 42, 31, 43, white, 620, 'left', 452)
-    label(c, '種別　　　 時刻　　　 行先　　　 のりば', 1001, 33, 26, '#dddddd', 500, 'right', 492)
-    for (const [i, { t, departure }] of rows.entries()) {
-      const h = 72 + i * 69
-      c.fillStyle = i % 2 ? '#0f171b' : '#11181a'
-      c.fillRect(0, h, 1024, 63)
-      const limited = t.service.startsWith('特急')
-      label(
-        c,
-        t.service,
-        24,
-        h + 30,
-        45,
-        limited ? '#ff755b' : t.service === '普通' ? '#82ddbc' : '#ffa653',
-        600,
-        'left',
-        272,
-      )
-      label(c, clockText(departure), 312, h + 30, 53, '#ffe0a9', 600, 'left', 175)
-      label(c, t.destination, 502, h + 30, 46, '#edfff6', 640, 'left', 383)
-      label(c, String(t.number), 956, h + 30, 53, '#fcfcf2', 650, 'center')
+    c.fillRect(0, 0, 14, 68)
+    if (badgeCode === 'AIR') {
+      drawPictogram(c, 48, 34, 44, 'airplane', '#ffffff', '#20242a')
+    } else {
+      drawLineBadge(c, 48, 34, 46, badgeCode)
     }
+    label(c, title, 84, 34, 39, white, 720, 'left', 436)
+    label(c, '種別　　　 時刻　　　 行先　　　 のりば', 1004, 34, 24, '#d8dde6', 540, 'right', 480)
+    for (const [i, { t, departure }] of rows.entries()) {
+      const h = 74 + i * 68
+      c.fillStyle = i % 2 ? '#0e1318' : '#12181e'
+      c.fillRect(0, h, 1024, 62)
+      const limited = t.service.startsWith('特急')
+      const serviceColor = limited
+        ? JR.led.express
+        : t.service === '新快速'
+          ? JR.led.specialRapid
+          : t.service === '普通'
+            ? JR.led.local
+            : JR.led.rapid
+      label(c, t.service, 24, h + 31, 44, serviceColor, 680, 'left', 270)
+      label(c, clockText(departure), 310, h + 31, 52, JR.led.amber, 680, 'left', 176)
+      label(c, t.destination, 502, h + 31, 45, '#e8fff2', 680, 'left', 382)
+      c.fillStyle = '#1f262e'
+      c.beginPath()
+      c.roundRect(916, h + 7, 80, 48, 6)
+      c.fill()
+      label(c, String(t.number), 956, h + 32, 48, '#fcfcf2', 740, 'center')
+    }
+    drawLedGrid(c, 0, 72, 1024, 280, 7)
     map.needsUpdate = true
   }
   update(0)
@@ -200,6 +237,7 @@ export function departureClock() {
     c.beginPath()
     c.arc(0, 0, 115, 0, Math.PI * 2)
     c.fill()
+    drawJrMonogram(c, -26, -68, 0.56, '#719e5c')
     for (let i = 0; i < 60; i++) {
       const a = (i * Math.PI) / 30
       c.fillStyle = i % 5 ? '#628749' : '#c3ff77'
@@ -230,7 +268,7 @@ export function gateCeiling({ name, y }: TicketLine) {
   return name === '桜橋口' ? 2.814 : y === 12 ? 5.346 : y === -6 ? 4.29 : 4.005
 }
 export function jrWaymarks() {
-  const boards = families.map(([tracks, title]) => serviceBoard(tracks, title))
+  const boards = families.map(([tracks, title, badgeCode]) => serviceBoard(tracks, title, badgeCode))
   const clock = departureClock()
   function place(b: Batch, g: TicketLine) {
     const { sign, y, name } = g

@@ -1,13 +1,11 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   dark,
   glass,
   glow,
-  hanging,
   label,
   random,
   solid,
@@ -15,6 +13,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import { wallRuns } from './floorplan.ts'
 import { greeneryKit } from './parkFlora.ts'
@@ -50,8 +49,11 @@ const ceiling = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide 
 const disk = new T.CircleGeometry(0.5, 96)
 const tube = new T.CylinderGeometry(0.5, 0.5, 1, 96)
 
-function letters(text: string, tint = '#ffefda') {
-  const map = canvas(1536, 256, (c) => label(c, text, 768, 128, 171, tint, 630, 'center', 1487))
+function letters(text: string, worldW: number, worldH: number, tint = '#ffefda') {
+  const aspect = Math.max(1, worldW / Math.max(0.1, worldH))
+  const w = Math.min(1536, Math.max(512, Math.round(aspect >= 6 ? 1536 : 256 * aspect)))
+  const h = Math.max(128, Math.round(w / aspect))
+  const map = canvas(w, h, (c) => label(c, text, w / 2, h * 0.52, h * 0.68, tint, 630, 'center', w * 0.96))
   return new T.MeshBasicMaterial({ map, color: new T.Color(1.68, 1.58, 1.42), alphaTest: 0.36 })
 }
 
@@ -149,7 +151,13 @@ function lift(b: Batch, x: number, y: number, z: number, count: number) {
     3.21,
     0.55,
     pi,
-    board('エレベーター', 'Elevators    /   ' + (y === 6 ? '2F' : '1F'), '#272423'),
+    umedaFaceMaterial(
+      { jp: 'エレベーター', en: 'Elevators', floor: y === 6 ? '2F' : '1F', icons: ['elevator'] },
+      3.21,
+      0.55,
+      'inogate',
+      `Inogate Elevator ${y === 6 ? '2F' : '1F'}`,
+    ),
   )
 }
 
@@ -225,8 +233,8 @@ function portico(g: T.Group) {
   }
   b.block(-231.95, 4.203, -69.05, 13.978, 1.44, 0.483, 0x2c2926)
   b.block(-231.95, 3.442, -69.16, 13.978, 0.047, 0.113, 0xffe3b4, glow)
-  b.wall(-231.96, 4.122, -69.318, 9.27, 1.01, pi, letters('JR  大阪駅   西口    Osaka Station'))
-  b.wall(-232.17, 4.227, -68.788, 8.01, 0.952, 0, letters('INOGATE  OSAKA'))
+  b.wall(-231.96, 4.122, -69.318, 9.27, 1.01, pi, letters('JR 大阪駅 西口  Osaka Station', 9.27, 1.01))
+  b.wall(-232.17, 4.227, -68.788, 8.01, 0.952, 0, letters('INOGATE OSAKA', 8.01, 0.952))
   lid(b, 5.17, [
     [-236.81, -67.81],
     [-231.77, -67.81],
@@ -290,7 +298,7 @@ function outerGlass(g: T.Group) {
       line(0, 8.649, 0.179, w, 0.038, 0.112, warm, glow)
       const [a, c] = localPoint(x, z, yaw, 0, 0.288)
       const east = x > -220
-      b.wall(a, 9.13, c, w - 0.49, 0.715, yaw, letters(east ? 'INOGATE  OSAKA' : 'イノゲート大阪'))
+      b.wall(a, 9.13, c, w - 0.49, 0.715, yaw, letters(east ? 'INOGATE OSAKA' : 'イノゲート大阪', w - 0.49, 0.715))
       continue
     }
     const n = Math.ceil(w / 1.57)
@@ -360,24 +368,38 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     for (let j = -2; j <= 2; j++)
       fine.block(x, 6.458, z + d / 2 - 0.184 + j * 0.072, w - 0.04, 0.044, 0.063, j % 2 ? 0xac7344 : 0xad855b)
   }
-  hanging(b, -212.46, 9.33, -70.34, 'バルチカ03   3・4・5F', 'BARCHICA 03', '↑', pi / 2, 4.64, '#e8bb74', [
-    'ルクア イーレ',
-    'LUCUA 1100',
-    '↑',
-  ])
-  hanging(
-    b,
-    -262.37,
-    9.25,
-    -69.42,
-    'グラングリーン大阪  南館',
-    'Grand Green Osaka  South',
-    '↑',
-    pi / 2,
-    4.57,
-    '#ffbe43',
-    ['大阪駅  西口', 'Osaka Station  West Gate', '↑'],
-  )
+  umedaHangingSign(b, {
+    x: -212.46,
+    y: 9.33,
+    z: -70.34,
+    w: 4.64,
+    h: 0.82,
+    rot: pi / 2,
+    ceilingY: 11.2,
+    theme: 'inogate',
+    front: { jp: 'バルチカ03 3・4・5F', en: 'BARCHICA 03', arrow: 'up' },
+    back: { jp: 'ルクア イーレ', en: 'LUCUA 1100', arrow: 'up', theme: 'osc' },
+    name: 'Inogate Colour Walk east',
+  })
+  umedaHangingSign(b, {
+    x: -262.37,
+    y: 9.25,
+    z: -69.42,
+    w: 4.57,
+    h: 0.82,
+    rot: pi / 2,
+    ceilingY: 11.2,
+    theme: 'inogate',
+    front: { jp: 'グラングリーン大阪 南館', en: 'Grand Green Osaka South', arrow: 'up', theme: 'grandGreen' },
+    back: {
+      jp: 'JR大阪駅 西口',
+      en: 'JR Osaka Station West Gate',
+      badges: ['JR'],
+      arrow: 'up',
+      theme: 'jrDark',
+    },
+    name: 'Inogate Colour Walk west',
+  })
   tactile(b, 6, [
     [-181.21, -69.4],
     [-201.81, -69.4],
@@ -429,19 +451,25 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     [-125.41, -85.1],
     [-129.7, -87.4],
   ])
-  hanging(
-    b,
-    -145.36,
-    9.051,
-    -69.18,
-    'イノゲート大阪  ・  バルチカ03',
-    'INOGATE OSAKA',
-    '↑',
-    pi / 2,
-    4.893,
-    '#e9bd61',
-    ['ルクア イーレ  ・  JR 大阪駅', 'LUCUA 1100   /   Osaka Station', '↑'],
-  )
+  umedaHangingSign(b, {
+    x: -145.36,
+    y: 9.051,
+    z: -69.18,
+    w: 4.893,
+    h: 0.8,
+    rot: pi / 2,
+    ceilingY: 9.95,
+    theme: 'inogate',
+    front: { jp: 'イノゲート大阪・バルチカ03', en: 'INOGATE OSAKA', arrow: 'up' },
+    back: {
+      jp: 'ルクア イーレ・JR大阪駅',
+      en: 'LUCUA 1100 / JR Osaka Station',
+      badges: ['JR'],
+      arrow: 'up',
+      theme: 'osc',
+    },
+    name: 'Wind Garden bridge overhead',
+  })
   b.finish(209)
 }
 

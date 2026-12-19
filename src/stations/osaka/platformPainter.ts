@@ -1,13 +1,15 @@
 import { label } from '../../core/canvas.ts'
 import { boarding, displayEnglish, platformRows, trackOnLeft } from './platformDepartures.ts'
 import { clockText, tracks, type Track } from './rail.ts'
+import { JR, JR_LINES, type JrLineCode } from './signage/palette.ts'
 
 export type BoardFace = { track: number; face: number; time: number }
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 type Row = ReturnType<typeof platformRows>[number]
-const amber = '#ffb76d',
-  green = '#a9dd76',
-  red = '#ff7063',
+const amber = JR.led.rapid,
+  green = JR.led.local,
+  red = JR.led.express,
+  blue = JR.led.specialRapid,
   white = '#fbfbef'
 const headings: Record<number, [string, string, string, string, string]> = {
   3: [
@@ -109,13 +111,13 @@ function loopHeader(c: Context, t: Track, face: number) {
     c.fillRect(u, y, size, size)
     label(c, code, u + size / 2, y + size / 2, size * 0.84, code === 'R' ? '#171210' : white, 740, 'center')
   }
-  badge('O', x, 11, 39, '#c52a31')
+  badge('O', x, 11, 39, JR_LINES.O.bg)
   label(c, t.line + (inner ? '（内回り）' : '（外回り）'), x + 47, 21, 22, white, 690, 'left', 148)
   label(c, 'Osaka Loop Line', x + 47, 43, 18, white, 660, 'left', 148)
   const start = x + 204
   if (inner) {
-    const colors = ['#17468c', '#1a9c7c', '#f59a31', '#243a6e']
-    for (const [i, color] of colors.entries()) badge('PQRS'[i], x + i * 26, 56, 23, color)
+    const codes: JrLineCode[] = ['P', 'Q', 'R', 'S']
+    for (const [i, code] of codes.entries()) badge(code, x + i * 26, 56, 23, JR_LINES[code].bg)
     label(c, '西九条・新今宮・天王寺・ユニバーサルシティ・奈良・', start, 28, 33, white, 670, 'left', 549)
     airport(c, start + 551)
     label(c, '関西空港・和歌山 方面', start + 590, 28, 33, white, 670, 'left', 275)
@@ -159,9 +161,10 @@ function header(c: Context, n: number, face: number, t: Track, time: number) {
     const [code, line, english, to, direction] = headings[route]
     const x = shared ? (route === 5 ? 135 : 648) : mid - (inner ? 316 : 415)
     if (code) {
-      c.fillStyle = code === 'G' ? '#f6cd36' : '#1569a4'
+      const lineSpec = JR_LINES[code as JrLineCode]
+      c.fillStyle = lineSpec ? lineSpec.bg : '#0072bc'
       c.fillRect(x, 18, 54, 55)
-      label(c, code, x + 27, 46, 43, code === 'G' ? '#151515' : white, 750, 'center')
+      label(c, code, x + 27, 46, 43, lineSpec ? lineSpec.fg : white, 780, 'center')
     }
     const start = x + (code ? 69 : 0)
     const column = shared ? 125 : inner ? 169 : 252
@@ -208,7 +211,16 @@ function position(t: Track, en: boolean) {
 function lamps(c: Context, n: number, row: Row, face: number, y: number, h: number, en: boolean) {
   const { track: t, departure, state } = row
   const warn = state === 'arriving'
-  const accent = t.doors.length === 2 || t.service === '新快速' ? red : t.service === '普通' ? green : amber
+  // JR West full-color LED service colors: Express=Red, Special Rapid=Blue,
+  // Rapid=Orange, Local=Green.
+  const accent =
+    t.doors.length === 2
+      ? red
+      : t.service === '新快速'
+        ? blue
+        : t.service === '普通'
+          ? green
+          : amber
   const put = (text: string, x: number, w: number, color: string, scale = 0.788) =>
     label(c, text, x, y, h * scale, color, 560, 'center', w)
   const approaching = en

@@ -5,6 +5,7 @@ import { cPiers, linksC, linksEdges, shopLine } from './linksLayout.ts'
 import { Shop, downlight, pi, print, side } from './interiorArt.ts'
 import { linksChannel } from './linksMedia.ts'
 import { linksNorth } from './linksNorth.ts'
+import { drawArrow, drawOperatorBadge } from './signage/index.ts'
 
 const ebony = 0x282627
 const stone = 0x928880
@@ -15,26 +16,9 @@ const white = 0xf4eee6
 const jr = print(904, 163, (c, w, h) => {
   c.fillStyle = '#fffdf9'
   c.fillRect(0, 0, w, h)
-  label(c, '↑', 44, 83, 86, '#222', 800, 'center')
-  for (const x of [131, 345]) {
-    c.fillStyle = '#242223'
-    c.beginPath()
-    c.roundRect(x - 47, 26, 94, 111, 7)
-    c.fill()
-    c.fillStyle = '#fefdf5'
-    c.beginPath()
-    c.roundRect(x - 34, 44, 68, 51, 13)
-    c.fill()
-    c.fillStyle = '#29252a'
-    c.fillRect(x - 27, 51, 54, 31)
-    c.fillStyle = '#fefdf5'
-    for (const d of [-1, 1]) {
-      c.beginPath()
-      c.arc(x + d * 21, 106, 6, 0, pi * 2)
-      c.fill()
-      c.fillRect(x + 21 * d - 3, 115, 6, 12)
-    }
-  }
+  drawArrow(c, 46, 82, 68, 'up', '#1b1d20')
+  drawOperatorBadge(c, 134, 82, 92, 'JR')
+  drawOperatorBadge(c, 348, 82, 92, 'M16')
   label(c, 'JR線', 194, 67, 36, '#252323', 680, 'left', 95)
   label(c, 'JR Lines', 194, 108, 22, '#282425', 560, 'left', 99)
   label(c, '御堂筋線', 407, 64, 33, '#272423', 670, 'left', 134)
@@ -45,7 +29,7 @@ const jr = print(904, 163, (c, w, h) => {
 const north = print(912, 154, (c, w, h) => {
   c.fillStyle = '#fffef9'
   c.fillRect(0, 0, w, h)
-  label(c, '↑', 50, 76, 91, '#222', 760, 'center')
+  drawArrow(c, 50, 77, 68, 'up', '#1b1d20')
   label(c, 'ホテル阪急レスパイア大阪', 106, 53, 49, '#242320', 650, 'left', 760)
   label(c, 'Hotel Hankyu RESPIRE OSAKA', 106, 113, 31, '#262729', 570, 'left', 746)
 })

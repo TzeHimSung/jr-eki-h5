@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, contact, dark, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, contact, dark, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { busGlass } from './forecourtLayout.ts'
 import { parkPaths } from './parkPaving.ts'
 import type { Pos } from '../../core/world.ts'
@@ -77,10 +78,11 @@ function plaza(b: Batch) {
   for (const [i, [x, z]] of guides.entries()) {
     const sign = i < 2 ? 'うめきた広場' : 'うめきた公園'
     const sub = i < 2 ? 'UMEKITA PLAZA' : 'UMEKITA PARK'
-    b.block(x, 1.24, z, 1.46, 2.48, 0.26, 0x203936)
+    const head = umedaFaceMaterial({ jp: sign, en: sub, align: 'center' }, 1.37, 0.36, 'grandGreen', `North totem ${sign}`)
+    b.block(x, 1.24, z, 1.46, 2.48, 0.26, 0x203936, steel)
     for (const side of [-1, 1]) {
       const angle = side < 0 ? pi : 0
-      b.wall(x, 2.23, z + 0.14 * side, 1.37, 0.36, angle, board(sign, sub, '#254943'))
+      b.wall(x, 2.23, z + 0.14 * side, 1.37, 0.36, angle, head)
       b.wall(
         x,
         1.77,
@@ -88,7 +90,18 @@ function plaza(b: Batch) {
         1.37,
         0.35,
         angle,
-        board('JR 大阪駅', 'Osaka Station', '#172934', '#fffaea', '#ffbe45', side < 0 ? '↑' : '↓'),
+        umedaFaceMaterial(
+          {
+            jp: 'JR大阪駅',
+            en: 'JR Osaka Station',
+            badges: ['JR'],
+            arrow: side < 0 ? 'up' : 'uturnLeft',
+          },
+          1.37,
+          0.35,
+          'umedaTransit',
+          `North totem JR ${side < 0 ? 'ahead' : 'behind'}`,
+        ),
       )
       b.wall(
         x,
@@ -97,13 +110,16 @@ function plaza(b: Batch) {
         1.37,
         0.35,
         angle,
-        board(
-          'グランフロント大阪',
-          'Grand Front Osaka',
-          '#172934',
-          '#fffaea',
-          '#ffbe45',
-          side < 0 ? '←' : '→',
+        umedaFaceMaterial(
+          {
+            jp: 'グランフロント大阪',
+            en: 'Grand Front Osaka',
+            arrow: side < 0 ? 'left' : 'right',
+          },
+          1.37,
+          0.35,
+          'grandFront',
+          `North totem GFO ${side < 0 ? 'left' : 'right'}`,
         ),
       )
       b.block(x, 0.83, z + side * 0.14, 1.39, 0.032, 0.032, warm, glow)

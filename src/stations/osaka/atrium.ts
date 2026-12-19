@@ -19,6 +19,7 @@ import { areas, atriumFlights, fixtures } from './layout.ts'
 import { flightX as longFlightX } from './northRoofLayout.ts'
 import { galleryWall } from './atriumGallery.ts'
 import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
+import { JR, SIGN_THEMES, drawArrow, drawFloorCircle, drawOperatorBadge, signMaterial } from './signage/index.ts'
 const pi = Math.PI
 const ivory = 0xf1e9db,
   aluminum = 0xc9ced0,
@@ -248,34 +249,62 @@ function displays(b: Batch) {
 }
 
 function flightSigns(b: Batch) {
-  const headings = [
-    ['中央口', 'Central Gate', '1F', '↓'],
-    ['連絡橋口', 'Bridge Gate', '3F', '↑'],
-    ['アトリウム広場', 'Atrium Plaza', '2F', '↓'],
-  ].map(
-    ([jp, en, floor, arrow]) =>
-      new T.MeshBasicMaterial({
-        map: canvas(1024, 360, (c) => {
-          const up = arrow === '↑'
-          const ink = up ? '#151419' : '#fffdf5'
-          c.fillStyle = up ? '#fffdf5' : '#17161b'
-          c.fillRect(0, 0, 1024, 360)
-          label(c, arrow, 155, 116, 134, ink, 790, 'center')
-          label(c, floor, 298, 85, 86, ink, 780, 'center')
-          label(c, jp, 398, 75, 98, ink, 720, 'left', 592)
-          label(c, en, 398, 173, 54, ink, 580)
-          c.fillStyle = '#1e1c20'
-          c.fillRect(0, 224, 1024, 136)
-          c.fillStyle = up ? '#e7e6de' : '#ffcf26'
-          c.fillRect(0, 224, 1024, 8)
-          c.fillRect(33, 246, 128, 101)
-          label(c, up ? '5F' : 'JR', 97, 294, 63, '#181720', 780, 'center')
-          label(c, up ? '時空の広場' : 'JR線のりば', 206, 269, 62, '#fffdf6', 660)
-          label(c, up ? 'Toki-no-Hiroba Plaza' : 'JR Lines', 206, 328, 38, '#fffdf6', 520)
-          label(c, up ? 'LUCUA' : '大阪駅', 967, 290, 51, '#fbf8f4', 640, 'right')
-        }),
-        toneMapped: false,
-      }),
+  const osc = SIGN_THEMES.osc
+  const light = SIGN_THEMES.oscLight
+  const specs = [
+    ['中央口', 'Central Gate', '1F', 'down' as const],
+    ['連絡橋口', 'Bridge Gate', '3F', 'up' as const],
+    ['アトリウム広場', 'Atrium Plaza', '2F', 'down' as const],
+  ] as const
+  const headings = specs.map(([jp, en, floor, dir]) =>
+    signMaterial(
+      `atrium-osc-flight-${jp}-${floor}-${dir}`,
+      1.83,
+      0.64,
+      (c, w, h) => {
+        const up = dir === 'up'
+        const topBg = up ? light.bg : osc.bg
+        const topInk = up ? light.fg : osc.fg
+        const topSub = up ? light.sub : osc.sub
+        const splitY = h * 0.62
+        c.fillStyle = topBg
+        c.fillRect(0, 0, w, splitY)
+        c.fillStyle = osc.topStripe!
+        c.fillRect(0, 0, w, Math.max(4, h * 0.025))
+
+        drawArrow(c, w * 0.12, splitY * 0.5, splitY * 0.58, dir, topInk)
+        drawFloorCircle(c, w * 0.25, splitY * 0.5, splitY * 0.56, floor, up ? osc.bg : JR.exitBg, up ? light.bg : JR.exitInk)
+        label(c, jp, w * 0.34, splitY * 0.36, splitY * 0.42, topInk, 780, 'left', w * 0.62)
+        label(c, en, w * 0.34, splitY * 0.76, splitY * 0.23, topSub, 560, 'left', w * 0.62)
+
+        c.fillStyle = '#1b1a1c'
+        c.fillRect(0, splitY, w, h - splitY)
+        c.fillStyle = up ? osc.topStripe! : JR.exitBg
+        c.fillRect(0, splitY, w, Math.max(4, h * 0.02))
+        const botMid = splitY + (h - splitY) * 0.52
+        if (up) {
+          drawFloorCircle(c, w * 0.1, botMid, (h - splitY) * 0.66, '5F', light.bg, osc.bg)
+          label(c, '時空の広場', w * 0.18, splitY + (h - splitY) * 0.36, (h - splitY) * 0.42, '#fffdf6', 700, 'left', w * 0.56)
+          label(c, 'Toki-no-Hiroba Plaza', w * 0.18, splitY + (h - splitY) * 0.76, (h - splitY) * 0.26, osc.sub, 520, 'left', w * 0.56)
+          label(c, 'LUCUA', w * 0.96, botMid, (h - splitY) * 0.36, '#fbf8f4', 700, 'right')
+        } else {
+          drawOperatorBadge(c, w * 0.1, botMid, (h - splitY) * 0.66, 'JR')
+          label(c, 'JR線のりば', w * 0.18, splitY + (h - splitY) * 0.36, (h - splitY) * 0.42, '#fffdf6', 700, 'left', w * 0.56)
+          label(c, 'JR Lines', w * 0.18, splitY + (h - splitY) * 0.76, (h - splitY) * 0.26, osc.sub, 520, 'left', w * 0.56)
+          label(c, '大阪駅', w * 0.96, botMid, (h - splitY) * 0.36, '#fbf8f4', 700, 'right')
+        }
+      },
+      {
+        pxPerMeter: 520,
+        maxW: 1024,
+        maxH: 384,
+        name: `Atrium flight sign ${jp}`,
+        theme: dir === 'up' ? 'oscLight' : 'osc',
+        arrows: [dir],
+        texts: [jp, en, floor],
+        role: 'osc-atrium-flight',
+      },
+    ),
   )
   // Both pairs carry passengers on the same side, not a mirror image.
   // Mount on the outer handrail of the departing belt, clear of the steps.
@@ -286,12 +315,11 @@ function flightSigns(b: Batch) {
     const u = rampPoint(r, t, beltCenter(r, dir)).x - 0.22
     b.block(x, 8.01, z, 0.117, 2.46, 0.171, 0x353e4b, steel)
     b.block(x, 7.117, z, 0.133, 0.24, 0.186, 0x454e59, steel)
-    b.block(u, 9.03, z, 1.92, 0.741, 0.184, 0x363b43, steel)
-    b.wall(u, 9.03, z - 0.1, 1.83, 0.64, pi, headings[dir > 0 ? 1 : 0])
-    b.block(u, 8.633, z, 1.82, 0.049, 0.174, warm, glow)
+    b.block(u, 9.03, z, 1.92, 0.72, 0.13, osc.frame, steel)
+    b.wall(u, 9.03, z - 0.072, 1.83, 0.64, pi, headings[dir > 0 ? 1 : 0])
+    b.block(u, 8.645, z, 1.82, 0.036, 0.13, warm, glow)
     for (const d of [-1, 1]) {
-      b.block(u + d * 0.94, 9.033, z, 0.043, 0.724, 0.211, 0x292728, steel)
-      b.pipe(u + d * 0.937, 9.255, z - 0.1, u + d * 0.937, 9.255, z - 0.112, 0.026, aluminum, steel)
+      b.block(u + d * 0.94, 9.033, z, 0.04, 0.71, 0.15, osc.cabinet, steel)
     }
     b.block(x, 8.33, z, 0.177, 0.262, 0.209, 0x424246, steel)
     b.block(x, 8.33, z - 0.113, 0.121, 0.198, 0.027, 0xcfcdbe)
@@ -306,11 +334,13 @@ function flightSigns(b: Batch) {
     for (const dx of [-0.265, 0.265])
       b.block(x - s * 0.31 + dx, 8.33, -70.857, 0.037, 4.87, 0.04, 0xc3c6c4, steel)
     b.block(x - s * 0.31, 10.382, -70.525, 0.696, 0.158, 0.72, 0xffda9e, glow)
+    // Slim balustrade directional plaque at 3F outer edge, clear of
+    // the z=-65.72 suspended overhead OSC lightboxes.
     const X = x + 0.11 * s
-    b.block(X, 13.344, -70.071, 0.099, 2.69, 0.125, bronze, steel)
-    b.block(X - s * 0.886, 14.208, -70.071, 1.882, 0.708, 0.136, 0x392c26, steel)
-    b.wall(X - s * 0.886, 14.208, -70.145, 1.785, 0.621, pi, headings[1])
-    b.wall(X - s * 0.886, 14.208, -69.996, 1.785, 0.621, 0, headings[2])
+    b.block(X, 13.15, -70.071, 0.092, 2.3, 0.118, bronze, steel)
+    b.block(X - s * 0.84, 13.86, -70.071, 1.62, 0.59, 0.11, osc.frame, steel)
+    b.wall(X - s * 0.84, 13.86, -70.132, 1.54, 0.53, pi, headings[1])
+    b.wall(X - s * 0.84, 13.86, -70.01, 1.54, 0.53, 0, headings[2])
   }
 }
 
