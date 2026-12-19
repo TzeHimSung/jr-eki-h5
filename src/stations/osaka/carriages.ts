@@ -365,7 +365,7 @@ function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: (
 
 // A single instanced silhouette carries the same rigid car frames out of the
 // district without uploading full passenger and door meshes in the distance.
-function distantCars(train: T.Group, t: Track) {
+function distantCars(train: T.Group, t: Track, bind: typeof bindCars) {
   const group = new T.Group()
   train.add(group)
   const m = new T.MeshBasicMaterial({ transparent: true })
@@ -387,17 +387,19 @@ function distantCars(train: T.Group, t: Track) {
     }
   }
   b.finish()
-  const pose = bindCars(group, t.cars)
-  return { group, pose, material: m }
+  const pose = bind(group, t.cars)
+  // All distant boxes use one material, including its per-train GPU variant.
+  const mesh = group.children[0] as T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>
+  return { group, pose, material: mesh.material }
 }
 
-export function carriages(parent: T.Group, t: Track) {
+export function carriages(parent: T.Group, t: Track, bind = bindCars) {
   const train = new T.Group()
   train.name = 'train-' + t.number
   parent.add(train)
   const full = new T.Group()
   train.add(full)
-  const far = t.y > 0 ? distantCars(train, t) : undefined
+  const far = t.y > 0 ? distantCars(train, t, bind) : undefined
   const body = new Batch(full)
   const single = t.doors.length === 2
   const leaves = (single ? [1] : [-1, 1]).map((dir) => {
@@ -503,10 +505,10 @@ export function carriages(parent: T.Group, t: Track) {
   const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, dest, face))
   body.finish()
   for (const l of leaves) l.batch.finish()
-  const articulate = bindCars(full, t.cars)
-  const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bindCars(l.group, t.cars) }))
-  const frames = details.map(({ group }) => group.matrix)
   const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)
+  const articulate = bind(full, t.cars)
+  const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bind(l.group, t.cars) }))
+  const frames = details.map(({ group }) => group.matrix)
   for (const m of full.children) m.castShadow = false
   let lastOffset = NaN,
     lastDoors = NaN

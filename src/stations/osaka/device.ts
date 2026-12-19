@@ -15,6 +15,7 @@ import { crowdReady } from '../../core/crowdLod.ts'
 import { trail } from '../../core/trail.ts'
 import { cabinLayer } from '../../core/lift.ts'
 import type { Frame } from '../../core/frameData.ts'
+import { textureStream } from './textureStream.ts'
 import { boardQueue } from './boardQueue.ts'
 import { buildScene } from './scene.ts'
 import {
@@ -115,8 +116,10 @@ export async function createDevice(
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
   // Large cutout atlases can be out of range in every loading view.
   // Allocate their texture storage while the driver finishes linking.
+  const stream = textureStream(renderer, signal)
   const cutouts = new Set<T.Texture>()
   scene.traverse((obj) => {
+    if (obj instanceof T.Mesh) stream.track(obj)
     if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
       const m = obj.material
       if (
@@ -227,6 +230,7 @@ export async function createDevice(
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
       firstFrameWaitMs,
       boards: boards.stats,
+      streaming: stream.stats,
       shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
       lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow },
       layers: cam.layers.mask,
@@ -328,12 +332,20 @@ export async function createDevice(
     if (signal.aborted) return
     try {
       const begin = performance.now()
+      const uploaded = boards.stats.uploaded
       pose(data)
       if (first) {
         await warm(data)
         if (signal.aborted) return
       }
       const stale = draw(data)
+      if (!first)
+        stream.step(
+          cam,
+          data.p,
+          data.time,
+          uploaded !== boards.stats.uploaded || performance.now() - begin > 30,
+        )
       if (first) {
         const submitted = performance.now()
         await firstFrameReady(gl, signal)

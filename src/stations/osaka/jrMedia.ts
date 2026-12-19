@@ -1,3 +1,4 @@
+import { visibleNear } from './textureStream.ts'
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel, steelGray } from '../../core/art.ts'
 import type { Pos } from '../../core/world.ts'
@@ -305,7 +306,10 @@ export function jrMedia(scene: T.Scene) {
       } else pillar(b, zone === 'Midosuji' ? mido : m, zone, x, z, i)
     }
     b.finish()
-    return { g, y, centers }
+    return visibleNear(
+      g,
+      (p) => Math.abs(p.y - y) < 5.99 && centers.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 94),
+    )
   })
   // Fixed campaign sheets on the central M2 wall. North is the wide
   // five-by-two bank, the southern array is three by two B0s.
@@ -356,7 +360,6 @@ export function jrMedia(scene: T.Scene) {
       set(m, currentPrint(time, 'station'))
       set(mido, currentPrint(time, 'mido'))
     }
-    for (const { g, y, centers } of runs)
-      g.visible = Math.abs(p.y - y) < 5.99 && centers.some(([x, z]) => Math.hypot(x - p.x, z - p.z) < 94)
+    for (const show of runs) show(p)
   }
 }

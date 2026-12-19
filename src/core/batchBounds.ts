@@ -11,6 +11,7 @@ export function tightenBatchBounds(mesh: T.InstancedMesh) {
     instanceMatrix.usage !== T.StaticDrawUsage ||
     !mesh.boundingSphere ||
     mesh.boundingSphere.radius < 3 ||
+    mesh.userData.vertexMotion ||
     mesh.morphTexture ||
     Array.isArray(mesh.material) ||
     mesh.material instanceof T.ShaderMaterial ||
