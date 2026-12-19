@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3, Scene, Vector3, Raycaster } from 'three'
-import { west } from '../src/stations/osaka/westLayout.ts'
+import { Box3, InstancedMesh, Matrix4, Scene, Vector3, Raycaster } from 'three'
+import { west, kitteTree } from '../src/stations/osaka/westLayout.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 const { westDistrict } = await import('../src/stations/osaka/west.ts')
@@ -113,4 +113,21 @@ test('Hilton Plaza East/West and HERBIS PLAZA/ENT street portals display verifie
   }
   const hilton = scene.getObjectByName('Hilton Plaza')
   assert.ok(hilton && new Box3().setFromObject(hilton).getSize(new Vector3()).y > 5)
+})
+
+test('KITTE Osaka 1F Atrium hosts Merry go Christmas 2026 wooden karakuri toy tree with animated carousel', async () => {
+  const w = await import('../src/stations/osaka/world.ts')
+  assert.equal(w.walkY(kitteTree.x, 0, kitteTree.z), undefined, 'KITTE tree dais must block walking')
+  assert.equal(w.walkY(kitteTree.x, 0, kitteTree.z - 3.6), 0, 'north approach to KITTE tree must remain open')
+  update(0, { x: kitteTree.x, y: 0, z: kitteTree.z - 4 })
+  const toys = scene.getObjectByName('KITTE Merry go Christmas karakuri')
+  assert.ok(toys instanceof InstancedMesh && toys.count === 12, 'expected 12 GPU-instanced wooden karakuri toys')
+  const m0 = new Matrix4(),
+    m1 = new Matrix4()
+  toys.getMatrixAt(0, m0)
+  const p0 = new Vector3().setFromMatrixPosition(m0)
+  update(1.8, { x: kitteTree.x, y: 0, z: kitteTree.z - 4 })
+  toys.getMatrixAt(0, m1)
+  const p1 = new Vector3().setFromMatrixPosition(m1)
+  assert.ok(p1.distanceTo(p0) > 0.5, 'karakuri toys should orbit the carousel over time')
 })

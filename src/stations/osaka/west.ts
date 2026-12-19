@@ -225,7 +225,7 @@ export function westDistrict(scene: T.Scene) {
     return g
   }
   jpTower(region('JP Tower Osaka', -248, 88, 1050))
-  kitte(region('KITTE Atrium', -233, 79, 161, -1, 25))
+  const tickKitte = kitte(region('KITTE Atrium', -233, 79, 161, -1, 25))
   const terminal = herbisTerminal(scene)
   const walk = herbisWalk(scene)
   const plinth = entPlinth(scene)
@@ -252,6 +252,7 @@ export function westDistrict(scene: T.Scene) {
     walk(p)
     dining(p)
     inogate(p)
+    tickKitte(time)
     for (const { g, x, z, r, low, high } of groups) {
       g.visible = p.y >= low && p.y <= high && (x - p.x) ** 2 + (z - p.z) ** 2 < r * r
     }

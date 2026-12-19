@@ -290,6 +290,18 @@ g.block(0, -186, 81, 12, 32)
 g.block(0, -197, 56.5, 28, 10)
 g.block(0, -240, 58, 24, 13)
 g.block(0, -236, 99, 5.9, 10)
+// KITTE Osaka 1F Atrium "Merry go Christmas 2026" 5 m wooden karakuri toy tree carousel dais
+export const kitteTree = { x: -207.0, z: 72.0, r: 1.95 }
+west.fixtures.push({
+  ...footprint(
+    0,
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4 + Math.PI / 8
+      return [kitteTree.x + Math.cos(a) * kitteTree.r, kitteTree.z + Math.sin(a) * kitteTree.r]
+    }),
+  ),
+  height: 5.5,
+})
 for (const y of [6, 12]) {
   g.floor(y, -300, 51, -179.5, 58, 'gallery')
   g.floor(y, -300, 58, -230, 112, 'gallery')

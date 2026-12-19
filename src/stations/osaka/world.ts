@@ -38,7 +38,7 @@ import { diamorNorth, newEraClerk } from './diamorNorthLayout.ts'
 import { diamorPlan } from './diamorLayout.ts'
 import { marubiruPlan, maruStaff, maruQueue } from './marubiruLayout.ts'
 import { herbisPlan, busStaff, busQueues } from './herbisLayout.ts'
-import { west, westDoorFrames } from './westLayout.ts'
+import { kitteTree, west, westDoorFrames } from './westLayout.ts'
 import { plaza, iceRinkSite } from './plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
 import { northDining, diningStaff } from './northDiningLayout.ts'
@@ -533,6 +533,16 @@ for (const [u, v] of [
 ]) {
   const [x, z] = east.at(arcade).point(u, v)
   waiting(x, 0, z, arcade.yaw - Math.PI / 2)
+}
+// Evening visitors admiring KITTE Osaka 1F Atrium "Merry go Christmas 2026" karakuri toy tree
+for (const [dx, dz] of [
+  [-2.8, -1.6],
+  [-1.2, -3.1],
+  [1.4, -2.9],
+  [3.0, -0.8],
+  [2.2, 2.5],
+]) {
+  waiting(kitteTree.x + dx, 0, kitteTree.z + dz, Math.atan2(-dx, -dz))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)
