@@ -134,3 +134,33 @@ test('A raster failure after a successful update releases the old bitmap on loca
   visit.abort()
   assert.equal(first.closed, 1)
 })
+
+test('Board queue works over a transferred MessagePort and closes cleanly on visit abort', () => {
+  const sent = [],
+    uploaded = []
+  let closed = false
+  const visit = new AbortController()
+  const port = {
+    postMessage(task) {
+      sent.push(task)
+    },
+    close() {
+      closed = true
+    },
+    onmessage: null,
+    onmessageerror: null,
+  }
+  const queue = boardQueue(visit.signal, (tex) => uploaded.push(tex.image), port)
+  const tex = new Texture()
+  queue.request(tex, { track: 1, face: 1, time: 10 }, 4, () => {})
+  queue.step()
+  assert.equal(sent.length, 1)
+  const bmp = { closed: 0, close() { this.closed++ } }
+  port.onmessage({ data: bmp })
+  queue.step()
+  assert.deepEqual(uploaded, [bmp])
+  visit.abort()
+  assert.equal(closed, true)
+  assert.equal(bmp.closed, 1)
+  assert.equal(queue.stats.threaded, false)
+})

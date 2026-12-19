@@ -130,6 +130,14 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
     assert.equal(twilight.visible, true, 'Twilight Fantasy canopy must be visible on 5F Toki-no-Hiroba')
     updateStation(1.5, { x: 0, y: -6, z: 0 })
     assert.equal(twilight.visible, false, 'Twilight Fantasy canopy should cull underground')
+
+    // UMEDA MEETS HEART 2026 LINKS UMEDA 2F A/B bridge & south deck winter fairy lights
+    const { shelter } = await import('../src/stations/osaka/linksDeck.ts')
+    const linksGroup = new Group()
+    shelter(linksGroup)
+    const linksLeds = linksGroup.getObjectByName('LINKS 2F Deck Winter LEDs')
+    assert.ok(linksLeds && linksLeds.isInstancedMesh, 'LINKS 2F deck winter lights must be GPU-instanced')
+    assert.ok(linksLeds.count >= 200, 'LINKS 2F A/B bridges & south promenade should mount >=200 winter LEDs')
   } finally {
     globalThis.document = prevDoc
   }

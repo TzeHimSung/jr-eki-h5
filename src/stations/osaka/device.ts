@@ -90,7 +90,7 @@ export async function createDevice(
     files.clear()
   }
   signal.addEventListener('abort', revoke, { once: true })
-  const boards = boardQueue(signal, (map) => renderer.initTexture(map))
+  const boards = boardQueue(signal, (map) => renderer.initTexture(map), boot.boards)
   const model = peopleLoader(textures)
   const [traveller, others, animate] = await loadTogether([
     model('traveller'),

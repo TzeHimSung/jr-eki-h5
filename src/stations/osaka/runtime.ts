@@ -41,7 +41,7 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
     type: 'module',
     name: 'loading',
   })
-  let worker: Worker | undefined, device: Worker | undefined
+  let worker: Worker | undefined, device: Worker | undefined, boards: Worker | undefined
   let loaderClosed = false,
     initialized = false,
     stopped = false
@@ -63,6 +63,8 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
     queue?.close()
     closeLoader()
     worker?.terminate()
+    boards?.terminate()
+    boards = undefined
     for (const observer of observers.values()) observer.reject(new DOMException('Visit closed', 'AbortError'))
     observers.clear()
     if (device && initialized) {
@@ -142,9 +144,25 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
         }
     }
   }
+  let boardPort: MessagePort | undefined
+  if (typeof OffscreenCanvas !== 'undefined') {
+    const channel = new MessageChannel()
+    boards = new Worker(new URL('./boards.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'platform-boards',
+    })
+    boards.onerror = (e) => {
+      e.preventDefault()
+      boards?.terminate()
+      boards = undefined
+    }
+    boards.postMessage(channel.port1, [channel.port1])
+    boardPort = channel.port2
+  }
   const setup: DeviceBoot = {
     loader: images.port2,
     render: draws.port2,
+    boards: boardPort,
     display,
     looks,
     canvas,
@@ -157,7 +175,9 @@ export const openGraphics: OpenGraphics = async (canvas, display, signal, debug,
     device.onmessage = (e) => receive(e.data)
     const surface = canvas.transferControlToOffscreen()
     stats.threaded = true
-    device.postMessage({ ...setup, canvas: surface }, [surface, setup.loader, setup.render])
+    const transfer: Transferable[] = [surface, setup.loader, setup.render]
+    if (setup.boards) transfer.push(setup.boards)
+    device.postMessage({ ...setup, canvas: surface }, transfer)
   } else {
     // Older WebGL2 browsers still use the loader and CPU render worker.
     import('./device.ts').then(({ createDevice }) => createDevice(setup, signal, receive)).catch(fail)
