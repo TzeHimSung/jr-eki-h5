@@ -67,6 +67,7 @@ import { ino, coffee } from './inogateLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoNorth } from './midoNorthLayout.ts'
@@ -141,6 +142,7 @@ places.push(
   ...midoNorth.pins,
   ...midoLanding.pins,
   ...jrLiftPlan.pins,
+  ...westLiftPlan.pins,
   ...transferPlan.pins,
   transferHall,
   ...greenTransit.pins,
@@ -576,8 +578,8 @@ export function boundary(
     }
   }
 }
-const paidLiftPins = [...jrLiftPlan.pins, ...transferPlan.pins]
-const paidBanks = { lifts: [...jrLifts, ...transferLifts] }
+const paidLiftPins = [...jrLiftPlan.pins, ...westLiftPlan.pins, ...transferPlan.pins]
+const paidBanks = { lifts: [...jrLifts, ...westLifts, ...transferLifts] }
 const paidDoors = paidLiftPins.map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
 export function zone(p: Pos) {
   const floor = levels[floorIndex(p.y, p)]
@@ -613,13 +615,19 @@ export function zone(p: Pos) {
     if (floor === 6 || floor === -12) {
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number)!
+      if (floor === 6) {
+        const deck = westDecks.find(
+          (d) => p.x >= d.x0 - 0.2 && p.x <= d.x1 + 0.2 && p.z >= d.z0 - 0.2 && p.z <= d.z1 + 0.2,
+        )
+        if (deck) return places.find((a) => a.id === 'track' + deck.platform)!
+      }
     }
   }
   let best = places[0],
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
-    if (transferPlan.pins.includes(a)) continue
+    if (transferPlan.pins.includes(a) || westLiftPlan.pins.includes(a)) continue
     if (a.id.startsWith('track')) continue
     const d = Math.hypot(a.x - p.x, a.z - p.z)
     if (d < dist) {

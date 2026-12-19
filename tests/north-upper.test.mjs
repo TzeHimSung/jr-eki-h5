@@ -173,7 +173,7 @@ test('JTB is straight ahead from the west dining escalators; the sports club is 
   const { upperRows } = await import('../src/stations/osaka/northDiningLayout.ts')
   const row = (name) => upperRows.find((r) => r.stores.some((c) => c[0] === name))
   const gym = row('KONAMI SPORTS CLUB')
-  const bank = w.ramps.find((r) => r.paired && r.from.x < -70)
+  const bank = w.ramps.find((r) => r.paired && r.from.y === 39 && r.from.x < -70)
   const counter = row('JTB')
   assert.ok(Math.abs(counter.x - bank.to.x) < 1.5 && counter.z > bank.to.z)
   assert.ok(gym.x > bank.to.x && Math.sin(gym.yaw) < -0.9)

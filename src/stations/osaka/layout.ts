@@ -48,6 +48,7 @@ import { northDining } from './northDiningLayout.ts'
 import { northRoof } from './northRoofLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
 import { midoWells } from './midoBeltsLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
@@ -64,7 +65,7 @@ import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts]
+export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts, ...westLifts]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -152,7 +153,7 @@ function ramp(
   platform?: number,
 ) {
   const length = Math.hypot(X - x, Z - z)
-  const flight = {
+  const flight: Ramp = {
     from: { x, y, z },
     to: { x: X, y: y + h, z: Z },
     w,
@@ -438,7 +439,9 @@ for (const p of platforms) {
     platformExits.set(flight(6, 46, 34, 6, 1.67), approach.bridge)
   } else {
     flight(y, -212, -222)
-    flight(y, -201, -191)
+    const esc = flight(y, -201, -191, 6, 1.32)
+    esc.moving = true
+    esc.paired = true
   }
   const a = Math.max(p.from + 13, y === 6 ? -162 : -264),
     b = Math.min(p.to - 10, y === 6 ? 108 : -124)
@@ -630,6 +633,7 @@ for (const district of [
   northDining,
   cinemaPlan,
   sunDecks,
+  westLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

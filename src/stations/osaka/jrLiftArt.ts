@@ -5,6 +5,7 @@ import { herbisLift } from './herbisLiftLayout.ts'
 import { liftFloor as title, type LiftRide } from '../../core/lift.ts'
 import type { Pos } from '../../core/world.ts'
 import { jrLifts, type JRLift } from './jrLiftLayout.ts'
+import { westLifts, type WestLift } from './westLiftLayout.ts'
 import { transferLifts, type TransferLift } from './westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
@@ -154,27 +155,42 @@ function platformLegend(b: JRLift, y: number) {
   return { jp, en, upper }
 }
 
-function plaque(b: JRLift | TransferLift, y: number) {
+function plaque(b: JRLift | TransferLift | WestLift, y: number) {
   const i = b.levels.indexOf(y) === 0 ? 1 : 0
   const { jp, en, upper } =
-    'platform' in b
-      ? platformLegend(b, y)
-      : {
+    'area' in b
+      ? {
           jp: b.signs[i],
           en: b.stops[i].en,
-          upper: i === 1,
+          // Heading toward gates/exits uses JR exit yellow; heading toward train platforms uses dark JR signage.
+          upper: b.area === 'west' ? i === 0 : i === 1,
         }
+      : 'platform' in b
+        ? platformLegend(b, y)
+        : {
+            jp: b.signs[i],
+            en: b.stops[i].en,
+            upper: i === 1,
+          }
   const targetFloor = title(b.numbers[i])
   const lineCode: JrLineCode | undefined =
-    'platform' in b
-      ? b.platform === 1
-        ? 'O'
-        : b.platform === 3
-          ? 'G'
-          : 'A'
-      : b.ref === 'AC'
+    'area' in b
+      ? b.area === 'umekita'
         ? 'F'
-        : undefined
+        : b.platform === 1
+          ? 'O'
+          : b.platform === 3
+            ? 'G'
+            : 'A'
+      : 'platform' in b
+        ? b.platform === 1
+          ? 'O'
+          : b.platform === 3
+            ? 'G'
+            : 'A'
+        : b.ref === 'AC'
+          ? 'F'
+          : undefined
   return new T.MeshBasicMaterial({
     toneMapped: false,
     map: canvas(906, 155, (c) => {
@@ -217,7 +233,7 @@ function indicator(n: number) {
 
 function portal(
   scene: T.Scene,
-  lift: JRLift | TransferLift,
+  lift: JRLift | TransferLift | WestLift,
   index: number,
   finish: ReturnType<typeof artwork>,
   led: T.Material,
@@ -313,7 +329,7 @@ function throughLifts(scene: T.Scene) {
     ent = jrLiftCabin(herbisCabin)
   jr.group.visible = ent.group.visible = false
   scene.add(jr.group, ent.group)
-  const banks = [...jrLifts, ...transferLifts, herbisLift].map((lift) => {
+  const banks = [...jrLifts, ...westLifts, ...transferLifts, herbisLift].map((lift) => {
     const led = indicator(lift.numbers[0])
     const stops = lift.numbers.map(title)
     const levels = lift.levels.map((y, i) =>
@@ -347,13 +363,19 @@ function throughLifts(scene: T.Scene) {
       car.visible = true
       car.rotation.y = lift.shaft.yaw
       car.position.set(lift.x, active.y, lift.z)
+      const floorText = title(active.floor)
+      const subtitle: readonly [string, string] | undefined =
+        'area' in lift && lift.area === 'umekita' && floorText === 'B2'
+          ? ['地下ホーム', 'Underground Platforms']
+          : undefined
       cabin.set(
         side,
         docked ? active.open : 0,
-        title(active.floor),
+        floorText,
         stops[lift.levels.indexOf(active.to)],
         motion,
         stops,
+        subtitle,
       )
     }
   }

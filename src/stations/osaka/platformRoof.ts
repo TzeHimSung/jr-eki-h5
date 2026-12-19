@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glow, solid, steel, warm, type Color } from '../../core/art.ts'
 import { localPoint } from '../../core/world.ts'
 import { ramps } from './layout.ts'
+import { westDeckFor } from './westLiftLayout.ts'
 import { platformAt, platformPosts, type Platform } from './rail.ts'
 import { platformVault } from './platformVault.ts'
 import { loopCeiling } from './loopCeiling.ts'
@@ -343,6 +344,18 @@ export function canopy(b: Bay, p: Platform) {
   }
   const limit = p.number === 1 || p.number === 11 ? 91 : p.number < 7 ? 62 : 81
   const middle = p.number === 1 ? 'open' : p.number === 11 ? 'north' : 'glass'
+  const deck = westDeckFor(p.number)
+  if (deck) {
+    const count = Math.ceil((p.from - deck.x0) / 6.23)
+    const centerZ = (deck.z0 + deck.z1) / 2
+    const half = (deck.z1 - deck.z0) / 2
+    for (let j = 0; j < count; j++, i++) {
+      const x0 = deck.x0 + (j * (p.from - deck.x0)) / count,
+        x1 = deck.x0 + ((j + 1) * (p.from - deck.x0)) / count
+      b.origin = { x: (x0 + x1) / 2, z: centerZ, yaw: 0 }
+      steelwork(b, 'west', x1 - x0, half, 0)
+    }
+  }
   span(p.from, -147, 'west')
   span(-147, -limit, 'vault')
   span(-limit, -12, middle)

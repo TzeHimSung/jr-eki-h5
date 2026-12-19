@@ -1,4 +1,5 @@
 import { platformAt, type Platform } from './rail.ts'
+import { westDeckFor } from './westLiftLayout.ts'
 import {
   across,
   localPoint,
@@ -65,19 +66,36 @@ export function landingEdges(ramps: Ramp[], surfaceAt: (x: number, y: number, z:
   return { top, bottom }
 }
 
-// Two short islands end directly above the west stair. Both the
-// fence and the camera barrier stop at the edge of the actual opening.
+// Two short islands end directly above the west stair and continue onto
+// paid 2F lift walkways. Stop both the fence and barrier at real openings.
 export function fenceSpans(p: Platform, x: number, ramps: Ramp[]): [number, number][] {
   const f = platformAt(p, x)
+  const deck = x === p.from ? westDeckFor(p.number) : undefined
+  let spans: [number, number][] = [[-f.width / 2, f.width / 2]]
+  const subtract = (lo: number, hi: number) => {
+    const next: [number, number][] = []
+    for (const [a, b] of spans) {
+      if (hi <= a || lo >= b) {
+        next.push([a, b])
+        continue
+      }
+      if (lo > a + 0.25) next.push([a, lo])
+      if (hi < b - 0.25) next.push([hi, b])
+    }
+    spans = next
+  }
+  if (deck) {
+    const cos = Math.cos(f.yaw)
+    subtract((deck.z0 - f.z) / cos, (deck.z1 - f.z) / cos)
+  }
   const stair = ramps.find((r) => r.platform === p.number && r.to.y === p.y && r.from.x < x && r.to.x > x)
-  if (!stair) return [[-f.width / 2, f.width / 2]]
-  const delta = stair.dz * Math.sin(f.yaw) - stair.dx * Math.cos(f.yaw)
-  const mid = -across(stair, f.x, f.z) / delta,
-    radius = (stair.w + 0.058) / Math.abs(delta)
-  return [
-    [-f.width / 2, mid - radius],
-    [mid + radius, f.width / 2],
-  ]
+  if (stair) {
+    const delta = stair.dz * Math.sin(f.yaw) - stair.dx * Math.cos(f.yaw)
+    const mid = -across(stair, f.x, f.z) / delta,
+      radius = (stair.w + 0.058) / Math.abs(delta)
+    subtract(mid - radius, mid + radius)
+  }
+  return spans
 }
 
 export function platformEdges(platforms: Platform[], ramps: Ramp[]) {

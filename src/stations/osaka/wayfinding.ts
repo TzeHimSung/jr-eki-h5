@@ -109,18 +109,17 @@ export function wayfinding(scene: T.Scene) {
           const subTag = behind ? `後方 Behind · ${destSub}` : destSub
           if (r.to.y === -6) {
             return jrSplitBoard(
-              `umekita-stair-${behind ? 'back' : 'front'}`,
+              `umekita-${r.paired ? 'esc' : 'stair'}-${behind ? 'back' : 'front'}`,
               w,
               faceH,
               [
                 {
                   tone: 'transfer',
-                  weight: 1.05,
+                  weight: 1.15,
                   arrow,
-                  floor: 'B2',
-                  jp: '1–11番のりば のりかえ',
-                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · Tracks 1–11',
-                  badges: ['O', 'G', 'A'],
+                  trackNum: '1–11',
+                  jp: 'のりかえ',
+                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · 1–11',
                 },
                 {
                   tone: 'exit',
@@ -130,7 +129,7 @@ export function wayfinding(scene: T.Scene) {
                   jp,
                   en,
                   sub: subTag,
-                  icons: ['stairs'],
+                  icons: [r.paired ? 'escalatorUp' : 'stairs'],
                 },
               ],
               'Umekita platform stair sign',

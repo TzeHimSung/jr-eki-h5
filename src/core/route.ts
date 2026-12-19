@@ -38,9 +38,9 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
   const [full, publicOnly] = await Promise.all([load('station.nav'), load('public.nav'), init()])
   const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
   const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 49152 }))
-  // A gate lane is area 1 in the station bake. Detours on the public
-  // concourse should be cheaper than exiting and entering a second time.
-  queries[0].defaultFilter.setAreaCost(1, 18)
+  // A gate lane is area 1 in the station bake. Staying inside the fare
+  // zone must always beat exiting and re-entering through a second gate.
+  queries[0].defaultFilter.setAreaCost(1, 50)
   // A short diagonal across the lawn should not send a traveller down
   // and back up two storeys instead of continuing on the same deck.
   for (const q of queries) {
@@ -54,7 +54,7 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
     // A direct vertical edge has no walking approach inside the shaft.
     // Include waiting, boarding and exiting on ordinary platform walks,
     // but favour the cars when navigating to a lift landing explicitly.
-    const paidLiftCost = liftAt(world, goal) ? 2 : 5.5
+    const paidLiftCost = liftAt(world, goal) ? 2 : 6.8
     return (p: Pos): Pos[] => {
       const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
       const origin = clearNewel(escalators, p) ?? p
