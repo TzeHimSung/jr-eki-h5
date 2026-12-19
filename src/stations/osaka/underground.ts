@@ -29,7 +29,15 @@ import { newEra } from './diamorNorthLayout.ts'
 import { waterTree } from './underPlazas.ts'
 import { diamond } from './diamorLayout.ts'
 import { casualPassage } from './diamorCasual.ts'
-import { fashionable, market, shopRuns, shopCenter, variety } from './shoppingLanes.ts'
+import {
+  fashionable,
+  hiltonEastSite,
+  hiltonWestSite,
+  market,
+  shopRuns,
+  shopCenter,
+  variety,
+} from './shoppingLanes.ts'
 import { Prints, printAtlas, storeSigns } from './retail-print.ts'
 import { showroom } from './retail.ts'
 import type { Site } from './floorplan.ts'
@@ -111,6 +119,10 @@ function marketLights(g: T.Group) {
 
 function avenue(g: T.Group, points: Point[]) {
   const b = new Batch(g)
+  // Good Design Award renewal of Osaka Garden City's Garden Avenue:
+  // rhythmic warm-champagne curving light arches spanning the ceiling
+  // between bronze longitudinal cornices, paired with civic wayfinding.
+  const archY = (u: number) => 3.74 + 0.34 * Math.cos((u / 3.62) * (Math.PI / 2))
   for (let i = 1; i < points.length; i++) {
     const [x, z] = points[i - 1],
       [X, Z] = points[i]
@@ -119,6 +131,8 @@ function avenue(g: T.Group, points: Point[]) {
     const n = Math.max(1, Math.round(length / 6.24))
     for (let j = 0; j < n; j++) {
       const at = (off: number, t = 0) => localPoint(x, z, yaw, off, ((j + 0.5) * length) / n + t)
+      const [cx, cz] = at(0)
+      const nearStair = ramps.some((r) => r.from.y === -6 && onRamp(r, cx, cz, 4.4))
       for (const d of [-1, 1]) {
         const [u, v] = at(d * 3.93)
         b.block(u, 4.012, v, 0.88, 0.245, length / n + 0.03, 0x9b8a70, steel, yaw)
@@ -133,21 +147,39 @@ function avenue(g: T.Group, points: Point[]) {
           b.block(U, 3.994, V, 0.17, 0.345, 1.25, 0xbeaf95, steel, yaw)
         }
       }
-      const [a, c] = at(0)
-      b.block(a, 4.096, c, 6.71, 0.094, 0.174, 0xd4cebc, solid, yaw)
+      if (!nearStair) {
+        for (let k = 0; k < 8; k++) {
+          const u0 = -3.62 + (k * 7.24) / 8
+          const u1 = -3.62 + ((k + 1) * 7.24) / 8
+          const [x0, z0] = at(u0)
+          const [x1, z1] = at(u1)
+          b.pipe(x0, archY(u0), z0, x1, archY(u1), z1, 0.135, 0xcab99b, steel, true)
+          b.pipe(x0, archY(u0) - 0.082, z0, x1, archY(u1) - 0.082, z1, 0.046, 0xffe8be, glow, true)
+        }
+      }
       for (const off of [-2.09, 0, 2.09]) {
         const [u, v] = at(off)
-        b.dot(u, 4.03, v, 0.27, 0.094, 0.27, 0xffe4b3, glow, true)
+        b.dot(u, 4.03, v, 0.25, 0.082, 0.25, 0xffe4b3, glow, true)
       }
       if (j % 7 === 3 || (i === 4 && j === 1)) {
-        const [sx, sz] = at(0.1),
-          dest = sx > -316 ? 'ハービスPLAZA ENT' : 'ハービスOSAKA'
-        const enDest = sx > -316 ? 'Herbis Plaza ENT' : 'Herbis Osaka'
+        const [sx, sz] = at(0.1)
+        const westEnd = sx <= -316
+        const eastEnd = sx > -210
+        const dest = westEnd
+          ? 'ハービスOSAKA・リッツ・カールトン'
+          : eastEnd
+            ? 'ハービスPLAZA ENT・四季劇場'
+            : 'ハービスOSAKA・ヒルトンプラザ'
+        const enDest = westEnd
+          ? 'Herbis Osaka / The Ritz-Carlton'
+          : eastEnd
+            ? 'Herbis Plaza ENT / Osaka Shiki Theatre'
+            : 'Herbis Osaka / Hilton Plaza West'
         umedaHangingSign(b, {
           x: sx,
           y: 3.13,
           z: sz,
-          w: 5.06,
+          w: 5.26,
           h: 0.92,
           rot: yaw + Math.PI,
           ceilingY: 4.12,
@@ -155,8 +187,8 @@ function avenue(g: T.Group, points: Point[]) {
           front: { jp: dest, en: enDest, arrow: 'up' },
           back: {
             theme: 'umedaTransit',
-            jp: 'JR大阪駅・西梅田駅',
-            en: 'JR Osaka Station / Nishi-Umeda',
+            jp: 'KITTE大阪・JR大阪駅・西梅田駅',
+            en: 'KITTE Osaka / JR Osaka / Nishi-Umeda',
             badges: ['JR', 'Y11'],
             arrow: 'up',
           },
@@ -164,6 +196,44 @@ function avenue(g: T.Group, points: Point[]) {
       }
     }
   }
+  b.finish()
+}
+function hiltonArcade(g: T.Group, start: number, len: number, halfW: number, jp: string, en: string) {
+  const b = new Batch(g)
+  const step = 4.5
+  const count = Math.max(1, Math.floor(len / step))
+  for (let i = 0; i < count; i++) {
+    const x = start + (i + 0.5) * (len / count)
+    const seg = len / count
+    b.block(x, 4.12, 0, 0.14, 0.15, halfW * 2 - 0.8, 0x8f7759, steel)
+    b.block(x, 4.17, 0, seg - 0.12, 0.06, halfW * 2 - 1.4, 0xe8decb)
+    b.dot(x, 4.02, 0, 0.72, 0.075, 0.72, 0x5c4632, steel, true)
+    b.dot(x, 3.97, 0, 0.54, 0.05, 0.54, 0xffe6b8, glow, true)
+    for (const d of [-1, 1]) {
+      b.block(x, 3.95, d * (halfW - 0.55), seg + 0.02, 0.34, 0.72, 0x3b2f26, steel)
+      b.block(x, 3.76, d * (halfW - 0.88), seg - 0.08, 0.048, 0.08, 0xffe4b3, glow)
+      b.block(x, 0.022, d * (halfW - 1.12), seg, 0.02, 0.095, 0x9b7e53, steel)
+      b.block(x, 0.02, d * (halfW - 1.32), seg, 0.018, 0.04, 0x453528)
+    }
+  }
+  umedaHangingSign(b, {
+    x: start + len * 0.5,
+    y: 3.16,
+    z: 0,
+    w: 4.9,
+    h: 0.84,
+    rot: -face,
+    ceilingY: 4.12,
+    theme: 'herbis',
+    front: { jp, en, floor: 'B1', arrow: 'up' },
+    back: {
+      theme: 'umedaTransit',
+      jp: '西梅田駅・ガーデンアベニュー',
+      en: 'Nishi-Umeda Sta. / Garden Avenue',
+      badges: ['Y11'],
+      arrow: 'up',
+    },
+  })
   b.finish()
 }
 function diamorAisle(g: T.Group, len: number, title: string, start = 14) {
@@ -221,35 +291,40 @@ function diamorAisle(g: T.Group, len: number, title: string, start = 14) {
 }
 function tenants(g: T.Group, n: number) {
   const b = new Batch(g)
+  const accent = [0x2a563d, 0x7c4632, 0x264463, 0x3b4d68][n - 1] ?? 0x3b4d68
   for (let x = -46; x <= 44; x += 4) {
     b.block(x, 4.107, 0, 0.077, 0.13, 8.13, steelGray)
     for (const d of [-1, 1]) {
       b.block(x, 4.1, d * 2.64, 3.91, 0.123, 0.38, 0x686a6a, steel)
       b.block(x, 4.02, d * 2.64, 3.62, 0.033, 0.251, 0xf2f9fe, glow)
+      b.block(x, 3.96, d * 3.45, 3.96, 0.14, 0.12, accent)
       b.block(x, 0.026, d * 2.97, 3.99, 0.021, 0.086, 0x603b24)
+      b.block(x, 0.023, d * 2.75, 3.99, 0.018, 0.042, 0xa88a68)
     }
     if (x % 12 === -2 || x % 12 === 10) {
       b.block(x, 3.73, 0, 2, 0.21, 0.878, 0xb5b4a9)
       for (let i = -6; i < 7; i++) b.block(x + i * 0.124, 3.61, 0, 0.038, 0.036, 0.746, 0x494952, steel)
     }
   }
-  umedaHangingSign(b, {
-    x: -8,
-    y: 2.95,
-    z: 0,
-    w: 4.62,
-    h: 0.76,
-    rot: -face,
-    ceilingY: 4.1,
-    theme: 'umedaTransit',
-    front: { jp: '大阪駅前第' + n + 'ビル', en: 'Osaka Ekimae Building ' + n, floor: 'B1', arrow: 'up' },
-    back: {
-      jp: 'ディアモール大阪・JR北新地駅',
-      en: 'Diamor Osaka / JR Kitashinchi',
-      badges: ['H44'],
-      arrow: 'up',
-    },
-  })
+  for (const sx of [-28, -8, 26]) {
+    umedaHangingSign(b, {
+      x: sx,
+      y: 2.95,
+      z: 0,
+      w: 4.62,
+      h: 0.76,
+      rot: -face,
+      ceilingY: 4.1,
+      theme: 'umedaTransit',
+      front: { jp: '大阪駅前第' + n + 'ビル', en: 'Osaka Ekimae Building ' + n, floor: 'B1', arrow: 'up' },
+      back: {
+        jp: 'ディアモール大阪・JR北新地駅',
+        en: 'Diamor Osaka / JR Kitashinchi',
+        badges: ['H44'],
+        arrow: 'up',
+      },
+    })
+  }
   b.finish()
 }
 
@@ -421,6 +496,22 @@ export function arcades(scene: T.Scene) {
   eastMall(part('Whity East Mall', 343, 260, 206, whity))
   marketLights(part('NOMOKA', 468, 279, 94, nomoka))
   avenue(part('Garden Avenue', -356, 167, 354), gardenAvenue)
+  hiltonArcade(
+    part('Hilton Plaza West B1', -203, 180, 96, hiltonWestSite),
+    3,
+    21,
+    4.6,
+    'ヒルトンプラザ ウエスト',
+    'HILTON PLAZA WEST',
+  )
+  hiltonArcade(
+    part('Hilton Plaza East B1', -128, 222, 96, hiltonEastSite),
+    12,
+    34,
+    4.1,
+    'ヒルトンプラザ イースト',
+    'HILTON PLAZA EAST',
+  )
   for (const a of ekimae) tenants(part('Ekimae ' + a.n, a.x, a.z, 122, a), a.n)
   for (const [site, len, title, start] of [
     [market, 145, 'マーケットストリート', 29.5],

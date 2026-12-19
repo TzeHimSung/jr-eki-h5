@@ -186,6 +186,29 @@ row(fashionable, 102, 38, 5, [
   ['TO THE HERBS', 'bento'],
 ])
 
+// Hilton Plaza West & East B1F verified luxury tenants (hiltonplaza.com).
+export const hiltonWestSite = { x: -195, z: 190, yaw: 2.2513 }
+export const hiltonEastSite = { x: -115.9, z: 201.1, yaw: -2.1588 }
+row(hiltonWestSite, 3, 21, -4.4, [
+  ['HUNTING WORLD', 'bags', '#1d362a', '#f2e4c4'],
+  ['TUMI', 'bags', '#1f2228', '#f5f5f5'],
+  ['genten', 'bags', '#5e3c26', '#f7ebd4'],
+])
+row(hiltonWestSite, 5, 18, 4.4, [
+  ['ARTISAN PJ', 'jewelry', '#2c2529', '#f2d9b1'],
+  ['H.R.M.', 'dress', '#382f35', '#f7efe3'],
+])
+row(hiltonEastSite, 12, 34, -3.9, [
+  ['HERMÈS', 'bags', '#a8521b', '#fff5e6'],
+  ['PESERICO', 'dress', '#3b3430', '#f7efe3'],
+  ['LAZARE DIAMOND', 'jewelry', '#1d2738', '#f0e2c4'],
+  ['GLASS FACTORY', 'glasses', '#23262d', '#f5f2eb'],
+])
+row(hiltonEastSite, 30, 15, 3.9, [
+  ['ケーニヒスクローネ', 'patisserie', '#632824', '#ffe7bd'],
+  ['ligne roset', 'lifestyle', '#2b2826', '#f5efe6'],
+])
+
 const tenants: Lease[][] = [
   [
     ['マヅラ', 'coffee', '#50301e'],
@@ -212,9 +235,23 @@ const tenants: Lease[][] = [
     ['The Second Room', 'coffee'],
   ],
 ]
+// Additional verified Osaka Ekimae Buildings 1-4 B1F rows on open non-junction spans.
+const ekimaeExtra: [buildingIndex: number, start: number, length: number, edge: number, shops: Lease[]][] = [
+  [0, -22, 16, 3.9, [['モスクワプリュスシェミ', 'bento', '#4a2926', '#ffe9c8'], ['海鮮串オカピ', 'bento']]],
+  [0, 5, 15.5, -3.9, [['銀座屋', 'spirits', '#3c2a1e', '#ffe4b3'], ['湯浅港', 'bento']]],
+  [1, 5, 15.5, -3.9, [['立食焼肉 一穂', 'bento', '#58201e', '#ffebc8'], ['堂山食堂', 'bento']]],
+  [1, 31, 15, -3.9, [['台湾料理 味仙', 'bento', '#781f1b', '#fff0cf'], ['立呑屋 楠木フサエ', 'spirits']]],
+  [2, -22, 16, 3.9, [['すし酒場 さしす', 'bento', '#243546', '#fff5e0'], ['居酒屋じんべえ', 'spirits']]],
+  [2, 31, 15, -3.9, [['四文屋', 'spirits', '#4a2e20', '#ffe8be'], ['北新地からあげ 勝男', 'takeaway']]],
+  [3, 5, 15.5, -3.9, [['立ち呑み 庶民', 'spirits', '#52291c', '#ffe9c4'], ['立呑み 晩杯屋', 'spirits']]],
+  [3, -47, 14, -3.9, [['汁なし担担麺 キング軒', 'bento', '#6e211b', '#ffefcf'], ['大衆酒場 天神大ホール', 'bento']]],
+]
 for (const [i, a] of ekimae.entries()) {
   row(a, -22, 16, -3.9, tenants[i].slice(0, 2))
   row(a, 5, 15.5, 3.9, tenants[i].slice(2))
+}
+for (const [i, start, length, edge, shops] of ekimaeExtra) {
+  row(ekimae[i], start, length, edge, shops)
 }
 const kitte = { x: -252, z: 94, yaw: 0 }
 row(kitte, -39, 75, -14, [

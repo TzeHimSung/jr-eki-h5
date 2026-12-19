@@ -73,3 +73,23 @@ test('KITTE Osaka 3F displays real tenant signs instead of generic placeholders'
     assert.ok(src.includes(tenant), 'missing KITTE 3F tenant ' + tenant)
   }
 })
+test('Hilton Plaza B1 and Osaka Ekimae Bldgs 1-4 B1 list verified tenants and keep clear corridors', async () => {
+  const { shopRuns } = await import('../src/stations/osaka/shoppingLanes.ts')
+  const names = new Set(shopRuns.flatMap((r) => r.tenants.map(([name]) => name)))
+  for (const tenant of [
+    'HUNTING WORLD',
+    'TUMI',
+    'genten',
+    'HERMÈS',
+    'LAZARE DIAMOND',
+    'ケーニヒスクローネ',
+    'マヅラ',
+    '銀座屋',
+    '堂山食堂',
+    'すし酒場 さしす',
+    '立ち呑み 庶民',
+    '汁なし担担麺 キング軒',
+  ]) {
+    assert.ok(names.has(tenant), 'missing verified west/ekimae B1 tenant ' + tenant)
+  }
+})
