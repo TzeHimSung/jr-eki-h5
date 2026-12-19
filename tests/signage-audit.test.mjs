@@ -124,9 +124,10 @@ test('all 15 JR Osaka tracks match real-world line colors, band ink, neighbors a
 test('JR West Special Rapid (新快速) renders in official blue #35a3ff on LED departure boards', () => {
   drawnCalls.length = 0
   const ctx = makeCtx()
-  paintPlatform(ctx, { track: 5, face: 1, time: 0 })
+  // Track 3/4 & 9/10 run Special Rapids at 18:18 evening rush; Track 5 runs them off-peak.
+  paintPlatform(ctx, { track: 3, face: 1, time: 0 })
   const specialRapid = drawnCalls.find((d) => d.text === '新快速')
-  assert.ok(specialRapid, '新快速 should be painted on Track 5 LED board')
+  assert.ok(specialRapid, '新快速 should be painted on Track 3/4 LED board at 18:18')
   assert.equal(specialRapid.fillStyle.toLowerCase(), '#35a3ff')
 })
 

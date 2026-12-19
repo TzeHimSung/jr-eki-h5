@@ -473,14 +473,14 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
   const adjacent = nearestPlatform(p)
   if (!adjacent) return { ...local, floor, speed: 0, doors: 0, pan: 0 }
   const { track, along } = adjacent
-  const { speed, doors, offset } = trainState(track, time)
+  const { speed, doors, offset, activeTrip } = trainState(track, time)
   const relative = offset - along
   const source = trackAt(track, along + Math.max(-24, Math.min(24, relative)))
   return {
     ...local,
     floor,
     platform: track.number,
-    line: track.destination,
+    line: activeTrip.destination,
     speed: speed / (1 + Math.abs(relative) / 125),
     doors,
     pan: side(source.x, source.z),

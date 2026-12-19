@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { gates, fixtures, walkY } from '../src/stations/osaka/world.ts'
 import { localPoint, contains } from '../src/core/world.ts'
-import { tracks, clockText, trainState } from '../src/stations/osaka/rail.ts'
+import { tracks, clockText, nextDepartures } from '../src/stations/osaka/rail.ts'
 
 const paper = () => {
   const text = []
@@ -102,12 +102,19 @@ test('The central overhead array carries all five line groups, a station clock a
   assert.equal(boards.size, 5)
   const dial = line(g).getObjectByName('JR departures clock')
   assert.ok(dial)
+  const elevatedFamilies = [[1, 2], [3, 4], [5, 6], [7, 8, 9, 10], [11]]
   for (const seconds of [0, 69, 777]) {
     tick(seconds, g)
     const text = [...boards].flatMap((m) => m.image.text)
-    for (const t of tracks.filter((t) => t.y === 6)) {
-      assert.ok(text.includes(t.destination), [t.number, t.destination, seconds])
-      assert.ok(text.includes(clockText(trainState(t, seconds).departure)), [t.number, seconds])
+    for (const family of elevatedFamilies) {
+      const top = family
+        .flatMap((n) => nextDepartures(n, seconds, 4))
+        .sort((a, b) => a.departure - b.departure || a.trip.track - b.trip.track)
+        .slice(0, 4)
+      for (const { trip, departure } of top) {
+        assert.ok(text.includes(trip.destination), [trip.track, trip.destination, seconds])
+        assert.ok(text.includes(clockText(departure)), [trip.track, clockText(departure), seconds])
+      }
     }
     const versions = [...boards].map((m) => m.version)
     tick(seconds + 0.05, g)
@@ -121,7 +128,13 @@ test('The central overhead array carries all five line groups, a station clock a
   assert.equal(line(g).visible, false)
   assert.equal(line(far).visible, true)
   const departures = signage(line(far))
-  for (const t of tracks.filter((t) => t.y < 0)) assert.ok(departures.includes(t.destination))
+  for (const family of [[21, 24], [22, 23]]) {
+    const top = family
+      .flatMap((n) => nextDepartures(n, 800, 4))
+      .sort((a, b) => a.departure - b.departure || a.trip.track - b.trip.track)
+      .slice(0, 4)
+    for (const { trip } of top) assert.ok(departures.includes(trip.destination), [trip.track, trip.destination])
+  }
 })
 
 test('The nine housings at each gate constrain the body but do not create a phantom wall at face height', () => {

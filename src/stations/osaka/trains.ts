@@ -511,7 +511,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
       const state = trainState(t, time)
       if (platform.visible) {
         gates?.(state.doors)
-        updateSeats?.(state)
+        updateSeats?.(state, time)
       }
       move(state, headlightEnd(t, time), along, lateral, Math.abs(p.y - t.y) < 3.5)
     }

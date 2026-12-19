@@ -4,69 +4,56 @@ import { Box3, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import {
   carAt,
   carLength,
-  carNumber,
+  jrTimetable,
+  jrVariants,
   nearestOnTrack,
   trackAt,
   tracks,
   trainState,
+  variantCarNumber,
 } from '../src/stations/osaka/rail.ts'
-
-// Car numbers, not the west-to-east mesh indices. Spare and frost-clearing
-// collectors are carried folded in the Osaka stopping scene.
-const loop = [[2, 5, 8], [2]]
-const local = [
-  [2, 5, 7],
-  [2, 5, 7],
-]
-const main = [2, 5, 8, 10, 12]
-const airport = [[2, 5, 9], []]
-const equipment = {
-  1: loop,
-  2: loop,
-  3: [
-    [2, 4, 7],
-    [2, 4, 7],
-  ],
-  4: [
-    [2, 4, 6, 8],
-    [2, 4, 6, 8],
-  ],
-  5: [main, []],
-  6: local,
-  7: local,
-  8: [main, []],
-  9: [[2, 5, 8], []],
-  10: [main, [2, 10]],
-  11: [[2, 4, 8], []],
-  21: airport,
-  22: [[3, 6], []],
-  23: [[3, 6], []],
-  24: airport,
-}
 
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 const { trains: makeRailway } = await import('../src/stations/osaka/trains.ts')
+const { roofEquipment } = await import('../src/stations/osaka/railRoofs.ts')
 const scene = new Scene()
 const render = makeRailway(scene)
-const trains = tracks.map((t) => {
+
+// Build a helper to render any track at the exact departure time of a specific
+// real trip so all 43 consist variants across the 15 tracks are verified.
+const sampleVariantTrips = tracks.flatMap((t) => {
+  const list = jrTimetable.get(t.number)
+  const variants = jrVariants.get(t.number)
   const root = scene.getObjectByName('train-' + t.number)
   const track = root.parent.children.filter((g) => g !== root)
   const eye = trackAt(t, 0, t.side * 4)
   if (t.y > 0) eye.y = 12
-  return (seconds) => {
-    const time = t.firstDeparture + seconds
-    render(time, eye)
-    scene.updateMatrixWorld(true)
-    assert.ok(root.visible && root.parent.visible)
-    return { root, track, offset: trainState(t, time).offset }
-  }
+  return variants.map((v) => {
+    const trip = list.find((item) => item.stock === v.stock && item.cars === v.cars)
+    assert.ok(trip, `no trip for ${t.number} ${v.key}`)
+    return {
+      t,
+      v,
+      trip,
+      at(seconds) {
+        const time = trip.relSec + seconds
+        render(time, eye)
+        scene.updateMatrixWorld(true)
+        assert.ok(root.visible && root.parent.visible, `hidden train-${t.number} (${v.key})`)
+        const state = trainState(t, time)
+        assert.equal(state.activeTrip.stock, v.stock)
+        assert.equal(state.activeTrip.cars, v.cars)
+        return { root, track, offset: state.offset }
+      },
+    }
+  })
 })
 delete globalThis.document
 
 // Read back the rendered metalwork without relying on a second copy of its
 // placement code. A current collector carries a horizontal strip across Z.
-function stripLocations(t, { root, track, offset }) {
+function stripLocations(t, v, { root, track, offset }) {
   const strips = [[], []]
   const box = new Box3(),
     m = new Matrix4(),
@@ -85,8 +72,8 @@ function stripLocations(t, { root, track, offset }) {
       if (box.max.y < 3.224 || span < 1.17 || box.max.y - box.min.y > 0.055) continue
       box.getCenter(p)
       const { along, cross } = nearestOnTrack(t, p.x, p.z)
-      const index = Math.floor((along - offset) / carLength + t.cars / 2)
-      const car = carAt(t, (index + 0.5 - t.cars / 2) * carLength + offset)
+      const index = Math.floor((along - offset) / carLength + v.cars / 2)
+      const car = carAt(t, (index + 0.5 - v.cars / 2) * carLength + offset)
       assert.ok(
         Math.abs(Math.atan2(m.elements[8], m.elements[10]) - car.yaw) < 1e-5,
         'transverse to the rigid body',
@@ -103,32 +90,30 @@ function stripLocations(t, { root, track, offset }) {
         }
         assert.ok(
           !crosses(-0.001) && crosses(0.001),
-          'shoe touches underside of actual wire, track ' + t.number,
+          'shoe touches underside of actual wire, track ' + t.number + ' ' + v.key,
         )
       } else assert.ok(box.max.y < 3.38, 'spare is folded')
-      const end = t.stock === 'haruka' ? 1 : -1
+      const end = v.stock === '281' ? 1 : -1
       assert.equal(Math.sign(x), active ? end : -end)
-      strips[active ? 0 : 1].push(carNumber(t, index))
+      strips[active ? 0 : 1].push(variantCarNumber(t, v.stock, v.cars, index))
     }
   })
   return strips.map((s) => s.sort((a, b) => a - b))
 }
 
-test('roof equipment follows individual consists, including spare and frost collectors', () => {
-  for (const [i, t] of tracks.entries()) {
-    const update = trains[i]
-    for (const seconds of [-45, -20, 7])
-      assert.deepEqual(
-        stripLocations(t, update(seconds)),
-        equipment[t.number].map((cars) => cars.flatMap((n) => [n, n])),
-        'track ' + t.number + ' t=' + seconds,
-      )
+test('roof equipment follows every real rolling-stock variant, including diesel DMUs and spare collectors', () => {
+  for (const { t, v, at } of sampleVariantTrips) {
+    const eq = roofEquipment(v.stock, v.cars, t.number)
+    const expected = [eq.live.flatMap((n) => [n, n]).sort((a, b) => a - b), eq.folded.flatMap((n) => [n, n]).sort((a, b) => a - b)]
+    for (const seconds of [-45, -20, 7]) {
+      assert.deepEqual(stripLocations(t, v, at(seconds)), expected, `track ${t.number} ${v.key} t=${seconds}`)
+    }
   }
 })
 
 test('the radio aerials sit beside the cabs, including both coupled unit ends', () => {
-  for (const [i, t] of tracks.entries()) {
-    const { root } = trains[i](-10)
+  for (const { t, v, at } of sampleVariantTrips) {
+    const { root } = at(-10)
     const positions = new Set()
     const m = new Matrix4(),
       p = new Vector3()
@@ -139,28 +124,28 @@ test('the radio aerials sit beside the cabs, including both coupled unit ends', 
         if (m.elements[13] < 3.06) continue
         p.setFromMatrixPosition(m.premultiply(mesh.matrixWorld))
         const { along } = nearestOnTrack(t, p.x, p.z)
-        const boundary = Math.round(along / carLength + t.cars / 2)
-        const dx = along - (boundary - t.cars / 2) * carLength
+        const boundary = Math.round(along / carLength + v.cars / 2)
+        const dx = along - (boundary - v.cars / 2) * carLength
         if (Math.abs(dx) > 0.86 || Math.abs(dx) < 0.22) continue
         positions.add(2 * boundary + Math.sign(dx))
       }
     })
-    const split =
-      t.cars === 12 ? 8 : t.number === 3 || t.number === 4 ? 4 : t.stock === 'haruka' ? 3 : undefined
-    const wanted = split ? [1, 2 * split - 1, 2 * split + 1, t.cars * 2 - 1] : [1, t.cars * 2 - 1]
+    const { split } = roofEquipment(v.stock, v.cars, t.number)
+    const wanted = split ? [1, 2 * split - 1, 2 * split + 1, v.cars * 2 - 1] : [1, v.cars * 2 - 1]
     assert.deepEqual(
       [...positions].sort((a, b) => a - b),
       wanted,
-      'track ' + t.number,
+      `track ${t.number} ${v.key}`,
     )
   }
 })
 
 test('limited expresses use one central casing; all other cars, including HARUKA, have a pair', () => {
-  for (const [i, t] of tracks.entries()) {
-    const { root } = trains[i](-12)
-    const index = t.number === 11 ? 0 : 2
-    const p = carAt(t, (index + 0.5 - t.cars / 2) * carLength)
+  for (const { t, v, at } of sampleVariantTrips) {
+    const { root } = at(-12)
+    const { cooler } = roofEquipment(v.stock, v.cars, t.number)
+    const index = v.stock === '683' ? 0 : Math.min(2, v.cars - 1)
+    const p = carAt(t, (index + 0.5 - v.cars / 2) * carLength)
     const hits = [-3.95, 0, 3.95].map((dx) => {
       const top = new Vector3(p.x + Math.cos(p.yaw) * dx, t.y + 3.66, p.z - Math.sin(p.yaw) * dx)
       const visible = []
@@ -172,17 +157,18 @@ test('limited expresses use one central casing; all other cars, including HARUKA
     })
     assert.deepEqual(
       hits.map(Boolean),
-      t.stock === 'express' ? [false, true, false] : [true, false, true],
-      'track ' + t.number,
+      cooler === 704 ? [false, true, false] : [true, false, true],
+      `track ${t.number} ${v.key}`,
     )
-    if (t.stock !== 'express') assert.ok(hits[0] === hits[2])
+    if (cooler !== 704) assert.ok(hits[0] === hits[2])
   }
 })
 
 test('crossed frames have paired outboard joints; only the 683 carries a switch rack', () => {
   const m = new Matrix4()
-  for (const [i, t] of tracks.entries()) {
-    const { root } = trains[i](-10)
+  for (const { t, v, at } of sampleVariantTrips) {
+    const { root } = at(-10)
+    const eq = roofEquipment(v.stock, v.cars, t.number)
     const bars = [],
       elbows = []
     root.traverseVisible((mesh) => {
@@ -197,17 +183,14 @@ test('crossed frames have paired outboard joints; only the 683 carries a switch 
         if (m.elements[13] > 3.15 && Math.hypot(m.elements[0], m.elements[2]) > 2.5) {
           const p = new Vector3().setFromMatrixPosition(m.premultiply(mesh.matrixWorld))
           const { along } = nearestOnTrack(t, p.x, p.z)
-          bars.push(carNumber(t, Math.floor(along / carLength + t.cars / 2)))
+          bars.push(variantCarNumber(t, v.stock, v.cars, Math.floor(along / carLength + v.cars / 2)))
         }
       }
     })
-    const single = [1, 2, 3, 5, 10, 11].includes(t.number)
-    assert.equal(
-      elbows.length,
-      equipment[t.number].flat().length * (single ? 1 : 2),
-      'joints at track ' + t.number,
-    )
+    const single = eq.collector === 'single'
+    const collectors = eq.live.length + eq.folded.length
+    assert.equal(elbows.length, collectors * (single ? 1 : 2), `joints at track ${t.number} ${v.key}`)
     assert.ok(elbows.every((span) => (single ? span < 0.4 : span > 0.7)))
-    assert.deepEqual(bars.sort(), t.number === 11 ? [2, 2, 4, 4, 8, 8] : [])
+    assert.deepEqual(bars.sort((a, b) => a - b), v.stock === '683' ? [2, 2, 4, 4, 8, 8] : [])
   }
 })

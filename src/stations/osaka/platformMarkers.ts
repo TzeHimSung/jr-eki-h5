@@ -3,13 +3,22 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, label, steel } from '../../core/art.ts'
 import { boardingArt } from './boardingArt.ts'
 import { boarding } from './platformDepartures.ts'
-import { carLength, carNumber, clockText, doorCenters, trackAt, type Track, type trainState } from './rail.ts'
+import {
+  carLength,
+  carNumber,
+  clockText,
+  doorCenters,
+  nextDepartures,
+  trackAt,
+  type Track,
+  type TrainState,
+} from './rail.ts'
 import { JR, JR_LINES, drawLineBadge, drawPictogram, signMaterial } from './signage/index.ts'
 
 const marks = ['', '○', '△', '↑']
 const ink = 0x181b20,
   silver = 0x9faaaa
-type Stop = ReturnType<typeof trainState>
+type Stop = TrainState
 
 export function numberAtlas() {
   const map = canvas(1024, 1536, (c) => {
@@ -44,11 +53,13 @@ function reservations(t: Track) {
   const face = new T.MeshBasicMaterial({ map, toneMapped: false })
   const lamps = new T.MeshBasicMaterial({ toneMapped: false })
   face.name = 'Thunderbird boarding'
-  let last = -1
-  function update(state: Stop) {
+  let lastKey = ''
+  function update(state: Stop, time: number) {
     lamps.color.set(state.phase === 'stopped' && state.doors > 0 ? 0x629dff : 0x272f3e)
-    if (last === state.departure) return
-    last = state.departure
+    const upcoming = nextDepartures(t.number, time, 2)
+    const key = upcoming.map((u) => u.trip.id + '@' + u.departure).join('|')
+    if (lastKey === key) return
+    lastKey = key
     c.clearRect(0, 0, 1920, 756)
     c.fillStyle = '#161b1c'
     c.fillRect(0, 0, 1920, 756)
@@ -57,16 +68,27 @@ function reservations(t: Track) {
         y = Math.floor(i / 3) * 252
       label(c, '特急・急行列車の乗車口', x + 320, y + 35, 35, '#f3ecdf', 650, 'center', 578)
       label(c, 'Limited Express / Express Train Car Number', x + 320, y + 68, 21, '#d4d6d2', 500, 'center')
-      for (const row of [0, 1]) {
+      for (const [row, { trip, departure }] of upcoming.entries()) {
         const v = y + 123 + row * 66
         c.fillStyle = '#222721'
         c.fillRect(x + 15, v - 30, 610, 57)
         label(c, row ? '次発' : '先発', x + 47, v, 23, '#efdfc7', 600, 'center', 52)
-        label(c, 'サンダーバード', x + 85, v, 31, '#ffa464', 600, 'left', 174)
-        label(c, clockText(last + row * t.period), x + 318, v, 34, '#ff6b62', 660, 'center', 98)
-        label(c, '敦賀', x + 407, v, 29, '#a2e676', 600, 'center', 68)
-        label(c, i + 1 + '号車', x + 489, v, 27, '#a2e676', 600, 'center', 84)
-        label(c, i === 0 ? 'グリーン車' : '指定席', x + 576, v, 27, '#a2e676', 600, 'center', 87)
+        label(c, trip.trainName || trip.service, x + 85, v, 31, '#ffa464', 600, 'left', 174)
+        label(c, clockText(departure), x + 318, v, 34, '#ff6b62', 660, 'center', 98)
+        label(c, trip.destination, x + 407, v, 29, '#a2e676', 600, 'center', 68)
+        const stopsHere = i < trip.cars
+        label(c, stopsHere ? i + 1 + '号車' : '---', x + 489, v, 27, '#a2e676', 600, 'center', 84)
+        label(
+          c,
+          stopsHere ? (i === 0 ? 'グリーン車' : '指定席') : '',
+          x + 576,
+          v,
+          27,
+          '#a2e676',
+          600,
+          'center',
+          87,
+        )
       }
     }
     map.needsUpdate = true

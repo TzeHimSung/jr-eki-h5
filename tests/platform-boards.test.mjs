@@ -16,7 +16,9 @@ import {
   clockText,
   stationSign,
   trainState,
+  nextDepartures,
 } from '../src/stations/osaka/rail.ts'
+import { platformRows } from '../src/stations/osaka/platformDepartures.ts'
 
 function paper() {
   const words = [],
@@ -161,10 +163,10 @@ test('Umekita boards cross-post the opposite local and integrate the digital tim
       const board = (k) => maps.find((m) => m.material.name === 'Platform display ' + k + ' ' + face)
       const contents = texts(board(local))
       assert.ok(contents.includes(clockText(0)))
-      assert.ok(contents.includes('白△3～8'))
+      assert.ok(contents.includes(local === 22 ? '白△1～8' : '白△3～8'))
       assert.ok(contents.includes(45 - local + '番のりば'))
       assert.ok(!texts(board(airport)).includes(45 - local + '番のりば'))
-      assert.ok(texts(board(airport)).includes('はるか'))
+      assert.ok(texts(board(airport)).some((s) => s.includes('はるか')))
       tick(n, 68)
       assert.ok(texts(board(local)).includes('Kyuhoji'))
       assert.ok(texts(board(local)).includes('Track ' + (45 - local)))
@@ -175,19 +177,24 @@ test('Umekita boards cross-post the opposite local and integrate the digital tim
 })
 
 test('approach, departure and a language change are visible on separate Loop Line displays', () => {
-  tick(1, 0)
+  const approachT1 = tracks[0].firstDeparture - 43
+  tick(1, approachT1)
   const a = badge(1, 1),
     b = badge(2, 1)
   assert.ok(a && b)
-  assert.ok(texts(a).includes('○1～8'))
-  assert.ok(texts(a).includes(tracks[0].destination) && texts(b).includes(tracks[1].destination))
-  assert.ok(texts(b).includes('電車がまいります'))
+  assert.ok(texts(a).includes('電車がまいります'))
+  assert.ok(texts(b).includes('○1～8'))
+  assert.ok(texts(a).includes(platformRows(1, approachT1)[0].trip.destination))
+  assert.ok(texts(b).includes(platformRows(2, approachT1)[0].trip.destination))
   assert.ok(!texts(a).includes('停車中'))
-  tick(1, 7)
-  assert.ok(texts(a).includes(tracks[0].english) && texts(b).includes(tracks[1].english))
-  assert.ok(texts(a).includes('Local') && texts(b).includes('Train Approaching'))
-  tick(1, 20)
-  assert.ok(texts(a).includes(clockText(trainState(tracks[0], 20).departure)))
+  const enTime = Math.floor(approachT1 / 10) * 10 + 7
+  tick(1, enTime)
+  assert.ok(texts(a).includes(platformRows(1, enTime)[0].trip.english))
+  assert.ok(texts(b).includes(platformRows(2, enTime)[0].trip.english))
+  assert.ok(texts(a).includes('Train Approaching') && texts(b).includes('Local'))
+  const afterT1 = tracks[0].firstDeparture + 5
+  tick(1, afterT1)
+  assert.ok(texts(a).includes(clockText(trainState(tracks[0], afterT1).departure)))
 })
 
 test('the bridge hangs each Loop sign separately, with a fifth tube for the clock', () => {
@@ -250,7 +257,12 @@ test('Loop Line printed directions flank the correct five-row timetable on both 
       const at = (s) => words.find((w) => w.text === s)
       assert.ok(at(t.line + (n === 1 ? '（内回り）' : '（外回り）')))
       assert.equal(at(String(n)).x < at('O').x, t.side * face < 0)
-      assert.equal(words.filter((w) => w.text === t.destination).length, 5)
+      const rows = platformRows(n, 0)
+      assert.equal(rows.length, 5)
+      for (const r of rows) {
+        assert.ok(words.some((w) => w.text === r.trip.destination), 'missing row dest ' + r.trip.destination)
+        assert.ok(words.some((w) => w.text === clockText(r.departure)), 'missing row time ' + clockText(r.departure))
+      }
       assert.ok(at('Boarding Position'))
       for (const code of 'PQRS') assert.equal(Boolean(at(code)), n === 1)
       for (const stop of ['ユニバーサルシティ', '奈良', '関西空港', '和歌山', 'Kansai-airport'])
@@ -322,10 +334,15 @@ test('Loop safety plates face passengers, stay on the fixed housings and clear e
 
 test('the dedicated Thunderbird platform has a three-row departure panel and reserved-seat signs at the doors', () => {
   tick(11, 0)
+  const upcoming = nextDepartures(11, 0, 3)
+  assert.equal(upcoming.length, 3)
   for (const d of [-1, 1]) {
     const map = badge(11, d)
     assert.ok(map)
-    assert.equal(texts(map).filter((t) => t === 'サンダーバード').length, 3)
+    for (const { trip } of upcoming) {
+      assert.ok(texts(map).includes(trip.trainName), 'missing ' + trip.trainName)
+    }
+    assert.ok(texts(map).filter((s) => s.startsWith('サンダーバード')).length >= 2)
     const t = tracks.find((f) => f.number === 11)
     const numbers = new Set()
     scene.getObjectByName('track-11').traverseVisible((o) => {
@@ -382,16 +399,17 @@ test('boarding plates and rank markings use the same position on both local curv
 
 test('Thunderbird vestibules have one blue-lit reservation screen per real door and update at departure', () => {
   const t = tracks.find((t) => t.number === 11)
-  tick(11, 11)
+  const [first, second] = nextDepartures(11, 0, 2)
+  tick(11, first.departure - 10)
   const bank = scene.getObjectByName('track-11').getObjectByName('Boarding positions')
   assert.ok(bank)
   assert.equal(bank.geometry.index.count, 11 * 6)
-  assert.ok(texts(bank).includes(clockText(t.firstDeparture)))
+  assert.ok(texts(bank).includes(clockText(first.departure)))
   const version = bank.material.map.version
-  tick(11, 30)
+  tick(11, first.departure + 5)
   assert.ok(bank.material.map.version > version)
-  assert.ok(texts(bank).includes(clockText(t.firstDeparture + t.period)))
-  assert.ok(!texts(bank).includes(clockText(t.firstDeparture)))
+  assert.ok(texts(bank).includes(clockText(second.departure)))
+  assert.ok(!texts(bank).includes(clockText(first.departure)))
 })
 
 test('exit arrows at the rail ends of each stair bank are tied into the overhead frame', () => {
