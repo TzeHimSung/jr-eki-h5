@@ -283,15 +283,23 @@ function turf(b: Batch) {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 0.368, uv.getY(i) * 0.368)
   const rng = random(431)
   const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#637d41'
+    // Mid-December dormant rooftop lawn: warm straw-olive with subtle dry
+    // grass fibres and scattered copper winter leaves matching Umekita Park.
+    c.fillStyle = '#8b905c'
     c.fillRect(0, 0, 512, 512)
-    for (let j = 0; j < 83807; j++) {
-      c.fillStyle = ['#455d298c', '#283e1e9d', '#a4b65b81'][j % 3]
-      c.fillRect(rng() * 512, rng() * 512, 1.57, 1 + rng() * 3)
+    for (let j = 0; j < 78000; j++) {
+      c.fillStyle = ['#6d724788', '#b9a66b85', '#4c52348c', '#c8b87872'][j % 4]
+      c.fillRect(rng() * 512, rng() * 512, 1.5, 1 + rng() * 3)
+    }
+    for (let j = 0; j < 44; j++) {
+      c.fillStyle = ['#9c5934', '#d49445', '#ab7b32'][j % 3]
+      c.beginPath()
+      c.ellipse(rng() * 512, rng() * 512, 1.4 + rng() * 1.6, 2.6 + rng() * 2.8, rng() * pi, 0, 2 * pi)
+      c.fill()
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  const grass = new T.MeshStandardMaterial({ map, roughness: 0.93, emissive: 0x0d1505 })
+  const grass = new T.MeshStandardMaterial({ map, roughness: 0.94, emissive: 0x1c1810 })
   b.block(0, 0.019, 0, 1, 1, 1, 0xffffff, grass, 0, -pi / 2, 0, geo)
 }
 
@@ -445,9 +453,19 @@ export function windPlaza(g: T.Group) {
     let u = x + (i - 1) * 0.37
     for (let k = 0; k < 31; k++) {
       const v = x + (i - 1) * 0.371 + 0.12 * Math.sin(k * 0.64 + i)
-      b.pipe(u, 0.06 + k * 0.085, z - 0.373, v, 0.14 + k * 0.085, z - 0.373, 0.015, 0x4f4d28)
-      if (k % 3 === 0 && k < 22)
-        b.dot(v + 0.066, 0.148 + k * 0.085, z - 0.409, 0.139, 0.204, 0.093, 0x467044, solid, true)
+      b.pipe(u, 0.06 + k * 0.085, z - 0.373, v, 0.14 + k * 0.085, z - 0.373, 0.015, 0x5c4738)
+      if (k % 4 === 0 && k < 20)
+        b.dot(
+          v + 0.066,
+          0.148 + k * 0.085,
+          z - 0.409,
+          0.12,
+          0.17,
+          0.085,
+          [0x535e3d, 0x7e5a3b, 0x8e3a2d][((k / 4) + i) % 3],
+          solid,
+          true,
+        )
       u = v
     }
   }

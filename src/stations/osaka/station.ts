@@ -7,7 +7,6 @@ import {
   dark,
   glass,
   glow,
-  greenery,
   label,
   railing,
   random,
@@ -16,6 +15,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { greeneryKit } from './parkFlora.ts'
 import { areas, fixtures, ramps } from './layout.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
@@ -534,7 +534,8 @@ function tokiDetails(b: Batch) {
   }
   lamps(b)
   const rng = random(742)
-  for (const f of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2)) {
+  const { mat: winterMat, trees: winterTrees, grass: winterGrass, shrubbery: winterShrub } = greeneryKit(b.parent)
+  for (const [idx, f] of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2).entries()) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2,
       s = Math.sign(x)
@@ -542,22 +543,44 @@ function tokiDetails(b: Batch) {
     b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x393434)
     b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x6e5b49)
     b.block(x + s * 0.28, 18.827, z, 1.43, 0.054, 3.96, 0xb0a083, steel)
+    b.block(x + s * 0.28, 18.86, z, 1.24, 0.03, 3.68, 0x332b22)
     b.block(x - s * 0.952, 18.258, z, 0.066, 0.042, 3.76, warm, glow)
     for (let k = 0; k < 22; k++)
       b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0x995d38 : 0xab7552)
-    greenery(b, x + s * 0.24, 18.81, z, 0.89)
-    for (let i = 0; i < 45; i++)
-      b.dot(
-        x + s * 0.29 + (rng() - 0.5) * 1.13,
-        18.951 + 0.19 * rng(),
-        z + (rng() - 0.5) * 3.61,
-        0.4,
-        0.29,
-        0.43,
-        [0x638146, 0x5d8448, 0x849a55, 0x415735][i % 4],
-        solid,
-        true,
+    const treeScale = 0.27 + rng() * 0.04
+    const kind = idx % 2 === 0 ? 0 : 3
+    b.block(
+      x + s * 0.3,
+      18.86,
+      z,
+      treeScale * 0.58,
+      treeScale,
+      treeScale * 0.58,
+      kind === 0 ? 0xd9e8c5 : 0xf6ebd4,
+      winterMat,
+      rng() * 6.28,
+      0,
+      0,
+      winterTrees[kind],
+    )
+    for (let i = 0; i < 12; i++) {
+      const reed = i % 4 === 0
+      const sc = 0.44 + rng() * 0.26
+      b.block(
+        x + s * 0.28 + (rng() - 0.5) * 0.72,
+        18.86,
+        z + ((i + 0.5) / 12 - 0.5) * 3.35,
+        sc,
+        reed ? sc * 0.92 : sc * 0.72,
+        sc,
+        reed ? 0xcab677 : 0x9fb578,
+        winterMat,
+        rng() * 6.28,
+        0,
+        0,
+        reed ? winterGrass : winterShrub,
       )
+    }
   }
   b.finish(74)
   cafe(b)

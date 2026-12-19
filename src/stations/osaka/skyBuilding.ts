@@ -6,7 +6,6 @@ import {
   dark,
   glass,
   glow,
-  greenery,
   label,
   random,
   solid,
@@ -14,6 +13,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { greeneryKit } from './parkFlora.ts'
 import { umedaFaceMaterial } from './signage/index.ts'
 import { benches, skyGuide, skyLights, towerWindows, pools, banks, forestTrees } from './landmarkLayout.ts'
 
@@ -468,8 +468,10 @@ function forest(b: Batch) {
     side: T.DoubleSide,
     depthWrite: false,
   })
+  const { mat: foliage, trees, grass, shrubbery } = greeneryKit(b.parent)
   const curtain = new T.PlaneGeometry()
   const stone = [0x6e7771, 0x536056, 0x666154, 0x544e47]
+  let bankIndex = 0
   for (const [left, right] of pools) {
     const width = right - left,
       x = (left + right) / 2
@@ -485,16 +487,37 @@ function forest(b: Batch) {
           const dx = (X === left ? 1 : -1) * (0.42 + rand() * 0.4)
           const h = 0.21 + rand() * 0.94
           b.dot(X + dx, 0.08 + h * 0.18, Z, 1.12, h, 1.06, stone[j % 4], solid, true)
-          if (rand() > 0.44)
-            b.dot(X + dx, h * 0.62, Z, 1.2, h, 1.24, j % 2 ? 0x436b38 : 0x344f39, solid, true)
+          if (rand() > 0.44) {
+            const s = 0.55 + rand() * 0.38
+            const reed = j % 3 === 0
+            b.block(
+              X + dx,
+              h * 0.36,
+              Z,
+              s,
+              reed ? s * 0.95 : s * 0.72,
+              s,
+              reed ? 0xcab677 : j % 2 ? 0x99ae76 : 0x7e8f61,
+              foliage,
+              rand() * tau,
+              0,
+              0,
+              reed ? grass : shrubbery,
+            )
+          }
         }
       }
       for (const Z of [start, end]) b.block(x, 0.14, Z, width, 0.28, 0.2, 0x797b78)
       // Face the falls toward the central bridge rather than the boundary.
       const dir = start < 50 ? 1 : -1
       const bank = dir > 0 ? start : end
-      for (const side of [-1, 1])
-        greenery(b, x + side * (width / 2 - 1.2), 0.18, bank + dir * (length - 1.45), 1.53 + rand() * 0.96)
+      for (const side of [-1, 1]) {
+        const s = 0.52 + rand() * 0.26
+        const kind = [0, 1, 3, 2][bankIndex++ % 4]
+        const tx = x + side * (width / 2 - 1.2)
+        const tz = bank + dir * (length - 1.45)
+        b.block(tx, 0.18, tz, s * 0.78, s, s * 0.78, kind === 0 ? 0xd9e8c5 : 0xfff1dc, foliage, rand() * tau, 0, 0, trees[kind])
+      }
       // Tiered basalt banks and a recirculating curtain below the trees.
       for (let i = 0; i < 3; i++) {
         const h = 0.78 * i + 0.49
@@ -517,8 +540,21 @@ function forest(b: Batch) {
         const Z = bank + dir * (0.88 + rand() * 0.54)
         const h = 1.71 + rand() * 0.75
         b.dot(X, h / 2, Z, 1.61, h, 1.73, stone[j % 4], solid, true)
-        b.dot(X, h, Z, 1.4, 0.83, 1.23, j % 3 ? 0x4c773d : 0x73954a, solid, true)
-        b.dot(X, h + 0.26, Z, 0.72, 0.51, 0.7, 0x83ac50, solid, true)
+        const s = 0.68 + rand() * 0.34
+        b.block(
+          X,
+          h * 0.88,
+          Z,
+          s,
+          s * 0.78,
+          s,
+          j % 3 === 0 ? 0xc2ab70 : j % 3 === 1 ? 0x91a66f : 0xa5744a,
+          foliage,
+          rand() * tau,
+          0,
+          0,
+          j % 3 === 0 ? grass : shrubbery,
+        )
       }
       b.block(x, 1.12, bank + dir * 2.49, 3.3, 2.36, 1, 0xb8e5ef, falls, 0, -dir * 0.36, 0, curtain)
       b.block(x, 0.15, bank + dir * 2.96, 3.65, 0.085, 0.21, 0x7bc2e4, glow)
@@ -536,7 +572,13 @@ function forest(b: Batch) {
         )
     }
   }
-  for (const [x, z] of forestTrees) greenery(b, x, 0, z, 1.83 + rand() * 1.76)
+  for (const [idx, [x, z]] of forestTrees.entries()) {
+    const kind = [0, 1, 3, 0, 2, 3, 1, 0][idx % 8]
+    const s = 0.56 + rand() * 0.34
+    const w = s * (0.68 + rand() * 0.22)
+    b.block(x, 0, z, w, s, w, kind === 0 ? 0xd9e9c7 : 0xfff3de, foliage, rand() * tau, 0, 0, trees[kind])
+    contact(b, x, 0.016, z, 2.8 * w, 2.8 * w)
+  }
   for (const z of [47, 62.5]) {
     for (const x of [-2.84, 2.84]) {
       b.block(x, 1, z, 0.11, 0.09, 9.23, 0xc6bba2, steel)

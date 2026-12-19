@@ -1,0 +1,94 @@
+import assert from 'node:assert/strict'
+import { readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { test } from 'node:test'
+import { Group, Scene } from 'three'
+
+const osakaDir = new URL('../src/stations/osaka', import.meta.url).pathname.replace(/^\/([A-Za-z]:)/, '$1')
+
+function walkTs(dir) {
+  const files = []
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const full = join(dir, entry.name)
+    if (entry.isDirectory()) files.push(...walkTs(full))
+    else if (entry.name.endsWith('.ts')) files.push(full)
+  }
+  return files
+}
+
+test('no Osaka module uses the legacy summer greenery() tree spheres', () => {
+  for (const file of walkTs(osakaDir)) {
+    const source = readFileSync(file, 'utf8')
+    assert.ok(!/\bgreenery\s*\(/.test(source), 'legacy greenery() call in ' + file)
+  }
+})
+
+test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal atlas per scene', async () => {
+  const fills = []
+  const gradientStops = []
+  const ctx = new Proxy(
+    {
+      set fillStyle(v) {
+        if (typeof v === 'string') fills.push(v.toLowerCase())
+      },
+      get fillStyle() {
+        return ''
+      },
+      createLinearGradient: () => ({
+        addColorStop: (_t, color) => gradientStops.push(String(color).toLowerCase()),
+      }),
+      createRadialGradient: () => ({
+        addColorStop: (_t, color) => gradientStops.push(String(color).toLowerCase()),
+      }),
+      measureText: (t) => ({ width: String(t).length * 12 }),
+    },
+    {
+      get(target, prop) {
+        if (prop in target) return target[prop]
+        return () => target
+      },
+      set(target, prop, value) {
+        target[prop] = value
+        return true
+      },
+    },
+  )
+  const prevDoc = globalThis.document
+  globalThis.document = { createElement: () => ({ width: 512, height: 512, getContext: () => ctx }) }
+  try {
+    const { greeneryKit } = await import('../src/stations/osaka/parkFlora.ts')
+    const { skyBuilding } = await import('../src/stations/osaka/skyBuilding.ts')
+    const { windPlaza } = await import('../src/stations/osaka/roofGardens.ts')
+
+    const scene = new Scene()
+    const kit = greeneryKit(scene)
+    const far = new Group()
+    const mid = new Group()
+    const near = new Group()
+    scene.add(far, mid, near)
+    skyBuilding(far, mid, near)
+
+    let skyWinterMeshes = 0
+    near.traverse((o) => {
+      if (o.isMesh && o.material === kit.mat) skyWinterMeshes++
+    })
+    assert.ok(skyWinterMeshes >= 5, 'Sky Building forest should use shared winter greeneryKit material')
+
+    fills.length = 0
+    const gardenRoot = new Group()
+    scene.add(gardenRoot)
+    windPlaza(gardenRoot)
+    assert.ok(!fills.includes('#637d41'), '11F Wind Plaza turf must not use summer #637d41 green')
+    assert.ok(
+      fills.some((c) => c === '#8b905c' || c === '#a59b65'),
+      '11F Wind Plaza turf should paint December straw-olive dormant grass',
+    )
+    let windWinterMeshes = 0
+    gardenRoot.traverse((o) => {
+      if (o.isMesh && o.material === kit.mat) windWinterMeshes++
+    })
+    assert.ok(windWinterMeshes >= 1, 'Wind Plaza planters should share the scene winter greeneryKit atlas')
+  } finally {
+    globalThis.document = prevDoc
+  }
+})

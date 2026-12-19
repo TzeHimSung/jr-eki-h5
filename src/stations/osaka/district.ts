@@ -32,13 +32,12 @@ import {
   dark,
   glass,
   glow,
-  greenery,
-  rand,
-  solid,
+  random,
   steel,
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { greeneryKit } from './parkFlora.ts'
 import { transport } from './transport.ts'
 import { carillonArt } from './carillon.ts'
 import { lucuaArt } from './lucua.ts'
@@ -113,27 +112,54 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     for (let i = -22; i <= 22; i += 2) frame.block(x, 0.53, i, 0.099, 1.01, 0.064, steelGray, steel)
   }
   frame.finish()
-  for (const { x, y, z } of islands) {
+  const { mat: winterMat, trees: winterTrees, grass: winterGrass, shrubbery: winterShrub } = greeneryKit(scene)
+  const islandRng = random(4913)
+  for (const [idx, { x, y, z }] of islands.entries()) {
     b.block(x, y + 0.32, z, 1.66, 0.64, 5.86, 0x725540)
     b.block(x, y + 0.66, z, 1.72, 0.11, 5.92, 0xc2bca7)
-    b.block(x, y + 0.72, z, 1.55, 0.04, 5.77, 0x484a2e)
-    greenery(b, x, y + 0.54, z, 0.93)
+    b.block(x, y + 0.72, z, 1.55, 0.04, 5.77, 0x342c22)
+    for (const [t, dz] of [-1.45, 1.45].entries()) {
+      const s = 0.39 + islandRng() * 0.07
+      const kind = (idx + t) % 2 === 0 ? 0 : 3
+      b.block(
+        x + (islandRng() - 0.5) * 0.18,
+        y + 0.73,
+        z + dz,
+        s * 0.62,
+        s,
+        s * 0.62,
+        kind === 0 ? 0xddebc7 : 0xf7ebd2,
+        winterMat,
+        islandRng() * 6.28,
+        0,
+        0,
+        winterTrees[kind],
+      )
+      for (const p of [-1, 1])
+        b.pipe(x + p * 0.19, y + 0.68, z + dz, x, y + 0.73 + 1.45 * s, z + dz, 0.036, 0x795638)
+    }
     for (const s of [-1, 1]) {
       for (let j = 0; j < 6; j++) b.block(x + s * (0.88 + j * 0.1), y + 0.45, z, 0.083, 0.09, 5.5, 0xaf774b)
       b.block(x + s * 1.18, y + 0.23, z, 0.5, 0.4, 5.06, 0x544c44)
       b.block(x + s * 1.43, y + 0.37, z, 0.038, 0.044, 5.1, warm, glow)
-      for (let i = 0; i < 25; i++)
-        b.dot(
-          x + rand() * 1.1 - 0.55,
-          y + 0.88 + rand() * 0.21,
-          z + s * 2.43 * rand(),
-          0.53,
-          0.47,
-          0.48,
-          i % 4 ? 0x518137 : 0x95a753,
-          solid,
-          true,
-        )
+    }
+    for (let i = 0; i < 16; i++) {
+      const reed = i % 4 === 0
+      const sc = 0.5 + islandRng() * 0.32
+      b.block(
+        x + (islandRng() - 0.5) * 0.96,
+        y + 0.72,
+        z + ((i + 0.5) / 16 - 0.5) * 5.2,
+        sc,
+        reed ? sc : sc * 0.76,
+        sc,
+        reed ? 0xcab677 : 0xa5bc7b,
+        winterMat,
+        islandRng() * 6.28,
+        0,
+        0,
+        reed ? winterGrass : winterShrub,
+      )
     }
     contact(b, x, y, z, 5.8, 9.2)
   }

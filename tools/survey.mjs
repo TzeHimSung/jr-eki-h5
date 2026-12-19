@@ -226,6 +226,10 @@ const stations = [
   ['umekita-lift-b1', -219.5, -6, -138.0, -228.2, -131.5, -0.02, 3.4],
   ['umekita-esc-b2', -206.0, -12, -141.1, -198.0, -145.5, -0.05, 3.2],
   ['umekita-lift-b2', -234.0, -12, -127.6, -228.2, -130.0, -0.02, 3.2],
+  ['wind-plaza', -50.0, 45, -101.0, -64.0, -102.0, 0.08, 3.6],
+  ['toki-planter', 12.2, 18, 17.0, 16.4, 21.0, 0.04, 3.2],
+  ['east-island', 246.0, 0, 16.0, 258.0, 22.0, -0.04, 3.8],
+  ['sky-forest', -305.5, 0, -519.5, -318.0, -503.0, 0.02, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
