@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, glass, glow, label, steel, warm } from '../../core/art.ts'
+import { Batch, glass, glow, label, random, steel, warm } from '../../core/art.ts'
 import { localPoint, type Point } from '../../core/world.ts'
 import { Shop, plaque, print, pi } from './interiorArt.ts'
 import { deckEdges, yodoBridges, linksDeck, linksEdges, tunnelSupports } from './linksLayout.ts'
@@ -340,6 +340,69 @@ export function shelter(parent: T.Group) {
   const cloth = new T.Mesh(sheet, membrane)
   cloth.name = 'Yodobashi promenade membrane'
   parent.add(cloth)
+
+  // UMEDA MEETS HEART 2026 winter fairy-light arches along the 2F A/B pedestrian bridges
+  // and LINKS south promenade ribs (y = 9.05..10.35 m, cleanly > 3.0 m above the 2F deck).
+  const ledPos: [number, number, number, number][] = []
+  const rng = random(20261215)
+  for (const [li, line] of [...yodoBridges, linksDeck].entries()) {
+    const perimeter = li === 2
+    for (let i = 1; i < line.length; i++) {
+      if (perimeter && i > 12) continue
+      if (li === 0 && i === 1) continue
+      const [x, z] = line[i - 1],
+        [X, Z] = line[i]
+      const l = Math.hypot(X - x, Z - z),
+        a = Math.atan2(X - x, Z - z)
+      const at = (u: number, v: number) => localPoint(x, z, a, u, v)
+      const n = Math.ceil(l / (perimeter ? 3.55 : 2.43))
+      const half = perimeter ? 2.482 : 2.83
+      for (let j = 0; j < n; j++) {
+        if (perimeter && j % 2 === 1) continue
+        const t = j / n
+        for (const k of [1, 3, 5, 7, 9, 11]) {
+          const phi = (k * pi) / 12
+          const dx = half * Math.cos(phi)
+          let [u, v] = at(dx, t * l)
+          if (perimeter) {
+            const off = (idx: number, dim: 0 | 1) => (deckEdges[idx][1][dim] - line[idx][dim]) / 3.38
+            u = x + t * (X - x) + dx * ((1 - t) * off(i - 1, 0) + t * off(i, 0))
+            v = z + t * (Z - z) + dx * ((1 - t) * off(i - 1, 1) + t * off(i, 1))
+          }
+          const y = 9.054 + Math.sin(phi) * (perimeter ? 0.91 : 1.314) - 0.14
+          ledPos.push([u, y, v, k === 5 || k === 7 ? 1 : 0])
+        }
+      }
+    }
+  }
+  const gemGeo = new T.OctahedronGeometry(0.068, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledPos.length)
+  leds.name = 'LINKS 2F Deck Winter LEDs'
+  const m4 = new T.Matrix4()
+  const vec = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3()
+  const champagne = new T.Color(0xffe6a6)
+  const ivory = new T.Color(0xfff9e6)
+  const heart = new T.Color(0xff7aa8)
+  const col = new T.Color()
+  for (let i = 0; i < ledPos.length; i++) {
+    const [u, y, v, crown] = ledPos[i]
+    vec.set(u, y, v)
+    const s = 0.8 + rng() * 0.45
+    scl.set(s, s * 1.25, s)
+    m4.compose(vec, quat, scl)
+    leds.setMatrixAt(i, m4)
+    col.copy(crown && i % 4 === 0 ? heart : i % 3 === 0 ? ivory : champagne)
+    leds.setColorAt(i, col)
+  }
+  leds.instanceMatrix.needsUpdate = true
+  if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  leds.computeBoundingSphere()
+  leds.userData.drawDistance = 140
+  parent.add(leds)
+
   roof.finish(207)
   fine.finish(91)
   entryBoards(parent)
