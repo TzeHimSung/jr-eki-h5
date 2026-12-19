@@ -1,3 +1,4 @@
+import type { bindCars } from './railMotion.ts'
 import type { BoardRequest } from './boardQueue.ts'
 import * as T from 'three'
 import { Batch, board, canvas, glass, glow, label, steel, steelGray, warm, solid } from '../../core/art.ts'
@@ -402,9 +403,9 @@ function platformArt(scene: T.Scene, boards?: BoardRequest) {
     }
   }
 }
-export function transport(scene: T.Scene, boards?: BoardRequest) {
+export function transport(scene: T.Scene, boards?: BoardRequest, bind?: typeof bindCars) {
   const lift = flights(scene),
-    rail = trains(scene),
+    rail = trains(scene, bind),
     platform = platformArt(scene, boards)
   return (time: number, p: Pos) => {
     lift(time, p)

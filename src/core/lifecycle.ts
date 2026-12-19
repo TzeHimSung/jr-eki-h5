@@ -34,6 +34,7 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
     if (object instanceof T.DirectionalLight || object instanceof T.SpotLight) object.shadow.dispose()
     if (object instanceof T.SkinnedMesh) skeletons.add(object.skeleton)
     if (object instanceof T.InstancedMesh) object.dispose()
+    if (object instanceof T.Mesh && object.customDepthMaterial) materials.add(object.customDepthMaterial)
     if (object instanceof T.Mesh || object instanceof T.Sprite) {
       geometries.add(object.geometry)
       if (object instanceof Reflector) {

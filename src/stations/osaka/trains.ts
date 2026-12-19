@@ -6,7 +6,7 @@ import { approachPortals, overheadLine, umekitaMedian } from './overheadLine.ts'
 import { areas, ramps } from './layout.ts'
 import { boardingMarks, numberAtlas } from './platformMarkers.ts'
 import { gateNotice } from './loopDetails.ts'
-import { bindGates } from './railMotion.ts'
+import { bindGates, type bindCars } from './railMotion.ts'
 import { betweenRails, distantDecks, ribbon, viaductWidth } from './railSurfaces.ts'
 import {
   barrierExtent,
@@ -439,7 +439,7 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
   }
 }
 
-export function trains(scene: T.Scene) {
+export function trains(scene: T.Scene, bind?: typeof bindCars) {
   const concourses = areas.filter((a) => a.y === 0 && ['hall', 'paid', 'mall'].includes(a.style))
   const mezzanines = areas.filter((a) => a.y === 3)
   const lowerFlights = ramps.filter((r) => r.to.y === 3)
@@ -480,7 +480,7 @@ export function trains(scene: T.Scene) {
     const updateSeats = boardingMarks(edge, t, numbers)
     const gates = barriers(platform, edge, t, t.side, notice)
     edge.finish()
-    const move = carriages(group, t)
+    const move = carriages(group, t, bind)
     return { group, bed, sleepers, platform, t, move, gates, updateSeats }
   })
   return (time: number, p: Pos) => {

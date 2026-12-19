@@ -1,3 +1,4 @@
+import { visibleNear } from './textureStream.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -203,12 +204,16 @@ function ticketGates(scene: T.Scene, ticketing: ReturnType<typeof jrTicketing>) 
     const boards = signs.place(b, gate)
     ticketing.place(b, gate)
     b.finish()
-    return { gate, g, open, boards }
+    const show = visibleNear(
+      g,
+      (p) => Math.abs(gate.y - p.y) < 8 && Math.hypot(p.x - gate.x, p.z - gate.z) < 118,
+    )
+    return { gate, g, open, boards, show }
   })
   return (time: number, p: Pos) => {
-    for (const { gate, g, open, boards } of groups) {
-      const { x, y, z, yaw } = gate
-      g.visible = Math.abs(y - p.y) < 8 && Math.hypot(p.x - x, p.z - z) < 118
+    for (const { gate, g, open, boards, show } of groups) {
+      const { x, z, yaw } = gate
+      show(p)
       if (!g.visible) continue
       const [u, v] = localPoint(0, 0, -yaw, p.x - x, p.z - z)
       open(u, v)

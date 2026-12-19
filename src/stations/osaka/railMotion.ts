@@ -1,8 +1,115 @@
 import * as T from 'three'
-import { carLength } from './rail.ts'
+import { carLength, tracks } from './rail.ts'
 
-// Keep one draw per material across a whole train. Each instance belongs to
-// one rigid car; only its local frame changes when the train rounds a curve.
+// One texel holds the yaw and X/Z offset for a whole rigid car. A single
+// palette per visit lets trains share materials and depth draws. Bake the slot
+// into the otherwise zero bottom row of the affine rest matrix once.
+const vertex = `
+uniform highp sampler2D railPose;
+void main() {
+  vec4 pose = texelFetch(railPose, ivec2(int(instanceMatrix[0].w), 0), 0);
+  mat2 turn = mat2(pose.x, pose.y, -pose.y, pose.x);
+  mat4 articulated = instanceMatrix;
+  articulated[0].w = 0.;
+  articulated[0].xz = turn * articulated[0].xz;
+  articulated[1].xz = turn * articulated[1].xz;
+  articulated[2].xz = turn * articulated[2].xz;
+  articulated[3].xz = turn * articulated[3].xz + pose.zw;
+  #define instanceMatrix articulated
+`
+
+export function gpuCarBatches() {
+  // At most a body, a distant shell and two moving door sets per train.
+  const slots = tracks.reduce((sum, t) => sum + t.cars * 4, 0)
+  const pose = new Float32Array(slots * 4)
+  const palette = new T.DataTexture(pose, slots, 1, T.RGBAFormat, T.FloatType)
+  const variants = new Map<T.Material, T.Material>()
+  let next = 0
+  function patch<M extends T.Material>(material: M, base: T.Material) {
+    const key = base.customProgramCacheKey()
+    const prepare = base.onBeforeCompile
+    material.customProgramCacheKey = () => key + '/rail'
+    material.onBeforeCompile = function (shader, renderer) {
+      prepare.call(this, shader, renderer)
+      shader.uniforms.railPose = { value: palette }
+      shader.vertexShader = shader.vertexShader.replace('void main() {', vertex)
+    }
+    return material
+  }
+  const depth = new T.MeshDepthMaterial()
+  patch(depth, depth)
+  depth.addEventListener('dispose', () => palette.dispose())
+
+  return function bind(group: T.Group, cars: number) {
+    const half = (cars * carLength) / 2
+    // One moving bound per rigid batch group. A train-length sphere also
+    // reaches floors well above the train, especially in the mirror.
+    const rest = new T.Box3(),
+      posed = new T.Box3(),
+      world = new T.Box3()
+    const box = new T.Box3(),
+      local = new T.Matrix4(),
+      previous = new T.Matrix4()
+    let dirty = true
+    function intersects(this: T.InstancedMesh, frustum: T.Frustum) {
+      if (dirty || !previous.equals(this.matrixWorld)) {
+        previous.copy(this.matrixWorld)
+        world.copy(posed).applyMatrix4(previous)
+        dirty = false
+      }
+      return frustum.intersectsBox(world)
+    }
+    const start = next
+    next += cars
+    if (next > slots) throw Error('Rail pose palette exhausted')
+    for (const mesh of group.children) {
+      if (!(mesh instanceof T.InstancedMesh)) continue
+      const base = mesh.material as T.MeshStandardMaterial | T.MeshBasicMaterial
+      let variant = variants.get(base)
+      if (!variant) {
+        const copy = base.clone()
+        copy.color = base.color // the cab switches its head and tail lights
+        variant = patch(copy, base)
+        variants.set(base, variant)
+      }
+      mesh.material = variant
+      mesh.customDepthMaterial = depth
+      mesh.userData.vertexMotion = true
+      mesh.boundingSphere = new T.Sphere(new T.Vector3(), half + 4)
+      mesh.intersectsFrustum = intersects
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
+      const m = mesh.instanceMatrix.array
+      for (let i = 0; i < mesh.count * 16; i += 16) {
+        const car = T.MathUtils.clamp(Math.floor((m[i + 12] + half) / carLength), 0, cars - 1)
+        m[i + 12] -= (car + 0.5) * carLength - half
+        local.fromArray(m, i)
+        rest.union(box.copy(mesh.geometry.boundingBox!).applyMatrix4(local))
+        m[i + 3] = start + car
+      }
+    }
+    return (frames: T.Matrix4[], slide = 0) => {
+      posed.makeEmpty()
+      for (let i = 0; i < cars; i++) {
+        const m = frames[i].elements
+        const k = (start + i) * 4
+        pose[k] = m[0]
+        pose[k + 1] = m[2]
+        pose[k + 2] = m[12] + slide * m[0]
+        pose[k + 3] = m[14] + slide * m[2]
+        box.copy(rest)
+        box.min.x += slide
+        box.max.x += slide
+        posed.union(box.applyMatrix4(frames[i]))
+      }
+      posed.expandByScalar(0.001)
+      dirty = true
+      // All groups finish posing before Three binds the palette for any pass.
+      palette.needsUpdate = true
+    }
+  }
+}
+
+// CPU path for geometry audits and raycasts without a WebGL renderer.
 export function bindCars(group: T.Group, cars: number) {
   const half = (cars * carLength) / 2
   const batches = group.children
