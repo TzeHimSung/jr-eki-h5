@@ -195,7 +195,7 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       'Umekita Green Place Food Court fascia',
     ),
   )
-  planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265)
+  planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265, 0xfff4d6)
   b.finish()
   details.finish(55)
 }
@@ -278,9 +278,9 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     }
   }
   for (const [i, [y, x, z, w, yaw]] of terraces.entries()) {
-    planter(detail, kit, x, y, z, w, 1.19, yaw, i, y === 12 ? 0.39 : 0.326)
+    planter(detail, kit, x, y, z, w, 1.19, yaw, i, y === 12 ? 0.39 : 0.326, 0xfff4d6)
   }
-  for (const s of [-1, 1]) planter(b, kit, -6.84, 18.14, s * 8.12, 48, 1.82, s * 0.107, s + 24, 0.312)
+  for (const s of [-1, 1]) planter(b, kit, -6.84, 18.14, s * 8.12, 48, 1.82, s * 0.107, s + 24, 0.312, 0xfff4d6)
   // Greenery and seating rise with the grand stairs at Midoribe Hill.
   for (const r of greenPlace.ramps.slice(1, 3)) {
     const angle = Math.atan2(r.dx, r.dz) - hill.yaw

@@ -473,7 +473,7 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b.block(x, 8.672, z + 0.361, 0.053, 4.44, 0.041, warm, glow)
   }
   for (const [i, [x, z, w, d]] of seatBeds.entries()) {
-    planter(b, kit, x, 6, z, w, d, 0, 217 + i, i < 3 ? 0.596 : 0)
+    planter(b, kit, x, 6, z, w, d, 0, 217 + i, i < 3 ? 0.596 : 0, 0xfff4d6)
     b.block(x, 6.407, z + d / 2 - 0.185, w, 0.087, 0.368, oak, beam)
     for (let j = -2; j <= 2; j++)
       fine.block(x, 6.458, z + d / 2 - 0.184 + j * 0.072, w - 0.04, 0.044, 0.063, j % 2 ? 0xac7344 : 0xad855b)
@@ -551,7 +551,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b.block(-161.42, 9.77, -69.3 + d * 3.19, 40.32, 0.051, 0.14, 0xffe1b5, glow, angle)
   }
   for (const [i, [x, z, w, d]] of windBeds.entries()) {
-    planter(b, kit, x, 6, z, w, d, 0, 462 + i, i === 2 ? 0 : i < 2 ? 0.497 : 0.663)
+    planter(b, kit, x, 6, z, w, d, 0, 462 + i, i === 2 ? 0 : i < 2 ? 0.497 : 0.663, 0xfff4d6)
   }
   tactile(b, 6, [
     [-180.88, -69.4],

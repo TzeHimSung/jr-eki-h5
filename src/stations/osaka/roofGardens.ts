@@ -417,7 +417,7 @@ export function windPlaza(g: T.Group) {
   deckLights(b)
   for (const [x, z] of terraceSeats) pergola(b, x, z)
   for (const [i, [x, z]] of deckPlanters.entries()) {
-    planter(b, plants, x, 0.014, z, 4.35, 2.87, 0, 11 + i, 0.616)
+    planter(b, plants, x, 0.014, z, 4.35, 2.87, 0, 11 + i, 0.616, 0xfff4d6)
     for (const side of [-1, 1]) {
       for (let j = 0; j < 4; j++) b.block(x, 0.268 + 0.113 * j, z + side * 1.444, 4.347, 0.097, 0.062, teak)
       b.block(x, 0.174, z + 1.463 * side, 4.343, 0.048, 0.044, 0xffdc94, glow)
