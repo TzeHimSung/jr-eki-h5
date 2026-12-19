@@ -65,3 +65,11 @@ test('The upper KITTE galleries meet glazed perimeter walls on every exposed sid
 test('INOGATE windows are outside the 2F public promenade', () => {
   assert.equal(ray(-216, 7.55, -75, 0, 1, 7).length, 0)
 })
+test('KITTE Osaka 3F displays real tenant signs instead of generic placeholders', async () => {
+  const { readFileSync } = await import('node:fs')
+  const src = readFileSync(new URL('../src/stations/osaka/kitte.ts', import.meta.url), 'utf8')
+  assert.ok(!/KITTE OSAKA\s+(?:\/\s+)?3F/.test(src), 'placeholder 3F sign found in kitte.ts')
+  for (const tenant of ['今治浴巾', '石見銀山 群言堂', '天埜真珠', 'garage OSAKA', '養庄園', '杉養蜂園', 'カプコンコネクトスペース']) {
+    assert.ok(src.includes(tenant), 'missing KITTE 3F tenant ' + tenant)
+  }
+})

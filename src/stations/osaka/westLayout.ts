@@ -188,6 +188,18 @@ g.pin(
   '围绕挑空中庭的二楼回廊汇集了日本各地的特产店。',
   'The second-floor galleries around the atrium host regional food and craft shops.',
 )
+g.pin(
+  12,
+  -244,
+  73,
+  'kitteThird',
+  'mall',
+  'KITTE 大阪 3F 工艺生活',
+  'KITTE Osaka 3F',
+  'KITTE大阪 3F',
+  '三楼回廊汇集了今治毛巾、石见银山群言堂、天埜真珠、盆栽园艺与文创店铺。',
+  'The third-floor galleries feature Japanese craft, Imabari towels, pearl jewellery, botanicals and character goods.',
+)
 
 // G- and 6-series entrances connect the public spine along Garden Avenue.
 // OSM w1318982038 and w1323837466 include the turn at Nishi-Umeda.

@@ -378,7 +378,7 @@ export function kitte(g: T.Group) {
       58.5,
       34,
       14.5,
-      y === 6 ? ['沖縄宝島', '北海道うまいもの館', 'クラシキ'] : ['KITTE OSAKA  3F'],
+      y === 6 ? ['沖縄宝島', '北海道うまいもの館', 'クラシキ'] : ['今治浴巾', '石見銀山 群言堂', '天埜真珠'],
       0,
     )
     retailBox(
@@ -388,7 +388,7 @@ export function kitte(g: T.Group) {
       100,
       51,
       24,
-      y === 6 ? ['HOKURIKU+', 'ひろしまIPPIN', 'みやざき館 KONNE'] : ['KITTE OSAKA   /   3F'],
+      y === 6 ? ['HOKURIKU+', 'ひろしまIPPIN', 'みやざき館 KONNE'] : ['garage OSAKA', '養庄園', '杉養蜂園'],
       2,
     )
     retailBox(
@@ -398,10 +398,19 @@ export function kitte(g: T.Group) {
       80,
       10,
       31,
-      y === 6 ? ['コメダ珈琲店', 'あのん CAFE'] : ['KITTE OSAKA   /   3F'],
+      y === 6 ? ['コメダ珈琲店', 'あのん CAFE'] : ['パラマウントベッド 眠りギャラリー', 'devirock'],
       -1,
     )
-    retailBox(b, -293.5, y, 76.9, 11.9, 49, y === 6 ? ['巡る徳島・香川'] : ['KITTE OSAKA'], 1)
+    retailBox(
+      b,
+      -293.5,
+      y,
+      76.9,
+      11.9,
+      49,
+      y === 6 ? ['巡る徳島・香川'] : ['カプコンコネクトスペース', 'ちいかわベーカリー OSAKA'],
+      1,
+    )
     for (const [x, z] of [
       [-234, 56],
       [-200, 56],

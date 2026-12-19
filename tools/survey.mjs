@@ -240,6 +240,9 @@ const stations = [
   ['diamor-venchi', 8.5, -6, 253.8, 17.5, 258.5, -0.02, 3.3],
   ['diamor-kokumin', -1.5, -6, 260.5, -1.5, 271.0, -0.02, 3.3],
   ['diamor-fashionable', -36.5, -6, 360.8, 8.0, 388.2, -0.08, 3.6],
+  ['inogate-north-wall', -266.0, 0, -82.0, -278.0, -75.0, -0.02, 3.6],
+  ['inogate-1f-cores', -187.5, 0, -67.0, -195.0, -66.5, 0.0, 3.3],
+  ['kitte-3f', -244.0, 12, 73.0, -254.0, 62.0, -0.02, 3.4],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
