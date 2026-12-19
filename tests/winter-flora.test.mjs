@@ -95,6 +95,16 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
     for (const geo of kit.lights) {
       assert.ok(geo.attributes.position.count >= 400, 'champagne-gold tree garland should contain dense LED beads')
     }
+    // Midosuji Illumination 2026 (Candlelight Gold) on South Gate & Hanshin street planters
+    const { southGate } = await import('../src/stations/osaka/southGate.ts')
+    const { hanshinDistrict } = await import('../src/stations/osaka/hanshin.ts')
+    southGate(scene)
+    hanshinDistrict(scene)
+    let midoLit = 0
+    scene.traverse((o) => {
+      if (o.isMesh && o.material === kit.lightMat) midoLit++
+    })
+    assert.ok(midoLit >= 2, 'Midosuji Illumination 2026 should illuminate South Gate & Hanshin street trees')
   } finally {
     globalThis.document = prevDoc
   }

@@ -189,10 +189,11 @@ const pedestrian = print(216, 216, (c, w, h) => {
   for (let i = 0; i < 5; i++) c.fillRect(49 + i * 25, 169, 17, 11)
 })
 function verge(b: Shop) {
-  const { trees, mat, shrubbery } = greeneryKit(b.parent)
+  const { trees, lights, lightMat, mat, shrubbery } = greeneryKit(b.parent)
   b.block(-17.357, 0.061, -3.196, 3.004, 0.118, 1.617, 0x7b7973)
   b.block(-17.357, 0.119, -3.196, 2.786, 0.053, 1.414, 0x4d4634)
   b.block(-17.336, 0.135, -3.286, 0.735, 0.868, 0.794, 0xffefd5, mat, 1.125, 0, 0, trees[3])
+  b.block(-17.336, 0.135, -3.286, 0.735, 0.868, 0.794, 0xffd482, lightMat, 1.125, 0, 0, lights[3])
   for (let i = 0; i < 7; i++) {
     const x = -18.52 + i * 0.386
     b.block(

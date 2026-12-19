@@ -112,7 +112,14 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     for (let i = -22; i <= 22; i += 2) frame.block(x, 0.53, i, 0.099, 1.01, 0.064, steelGray, steel)
   }
   frame.finish()
-  const { mat: winterMat, trees: winterTrees, grass: winterGrass, shrubbery: winterShrub } = greeneryKit(scene)
+  const {
+    mat: winterMat,
+    trees: winterTrees,
+    lights: winterLights,
+    lightMat: winterLightMat,
+    grass: winterGrass,
+    shrubbery: winterShrub,
+  } = greeneryKit(scene)
   const islandRng = random(4913)
   for (const [idx, { x, y, z }] of islands.entries()) {
     b.block(x, y + 0.32, z, 1.66, 0.64, 5.86, 0x725540)
@@ -121,8 +128,10 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     for (const [t, dz] of [-1.45, 1.45].entries()) {
       const s = 0.39 + islandRng() * 0.07
       const kind = (idx + t) % 2 === 0 ? 0 : 3
+      const tx = x + (islandRng() - 0.5) * 0.18
+      const treeYaw = islandRng() * 6.28
       b.block(
-        x + (islandRng() - 0.5) * 0.18,
+        tx,
         y + 0.73,
         z + dz,
         s * 0.62,
@@ -130,10 +139,24 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
         s * 0.62,
         kind === 0 ? 0xddebc7 : 0xf7ebd2,
         winterMat,
-        islandRng() * 6.28,
+        treeYaw,
         0,
         0,
         winterTrees[kind],
+      )
+      b.block(
+        tx,
+        y + 0.73,
+        z + dz,
+        s * 0.62,
+        s,
+        s * 0.62,
+        0xffd482,
+        winterLightMat,
+        treeYaw,
+        0,
+        0,
+        winterLights[kind],
       )
       for (const p of [-1, 1])
         b.pipe(x + p * 0.19, y + 0.68, z + dz, x, y + 0.73 + 1.45 * s, z + dz, 0.036, 0x795638)

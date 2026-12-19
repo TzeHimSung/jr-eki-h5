@@ -470,8 +470,9 @@ function deck(g: T.Group, scene: T.Scene) {
     name: 'JP Tower 2F bridge sign',
   })
   const kit = greeneryKit(scene)
+  // Midosuji Illumination 2026 (Candlelight Gold) on South Gate Plaza street trees
   for (const [i, [x, z, w, d]] of beds.entries())
-    planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49)
+    planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49, 0xffd482)
   b.finish(212)
 }
 

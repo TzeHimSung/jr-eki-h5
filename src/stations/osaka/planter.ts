@@ -15,9 +15,10 @@ export function planter(
   yaw: number,
   seed: number,
   tree = 0.47,
+  lit = 0,
 ) {
   const randomize = random(5861 + seed * 45)
-  const { mat, trees, grass, shrubbery } = plants
+  const { mat, trees, lights, lightMat, grass, shrubbery } = plants
   b.block(x, y + 0.207, z, width - 0.19, 0.408, depth - 0.16, 0x37383b, steel, yaw)
   b.block(x, y + 0.312, z, width, 0.451, depth, 0xaba794, solid, yaw)
   b.block(x, y + 0.552, z, width - 0.225, 0.039, depth - 0.156, 0x302b22, solid, yaw)
@@ -31,7 +32,10 @@ export function planter(
     for (let i = 0; i < count; i++) {
       const [u, v] = localPoint(x, z, yaw, ((i + 0.5) / count - 0.5) * width, (randomize() - 0.5) * 0.29)
       const s = tree * (0.83 + 0.28 * randomize())
-      b.block(u, y + 0.556, v, s, s, s, 0xf7ffcf, mat, randomize() * 6, 0, 0, trees[i % 3 === 1 ? 3 : 0])
+      const kind = i % 3 === 1 ? 3 : 0
+      const treeYaw = randomize() * 6
+      b.block(u, y + 0.556, v, s, s, s, 0xf7ffcf, mat, treeYaw, 0, 0, trees[kind])
+      if (lit) b.block(u, y + 0.556, v, s, s, s, lit, lightMat, treeYaw, 0, 0, lights[kind])
       b.pipe(u + 0.21, y + 0.51, v, u, y + 1.91 * s + 0.53, v, 0.042, 0x795638)
       b.pipe(u - 0.21, y + 0.51, v, u, y + 1.91 * s + 0.53, v, 0.042, 0x795638)
     }
