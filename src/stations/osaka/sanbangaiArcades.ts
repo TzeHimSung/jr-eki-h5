@@ -39,7 +39,7 @@ function corridor(
   for (let i = 0; i < n; i++) {
     const v = (i + 0.5 - n * 0.5) * pitch
     const [a, c] = toWorld.point(x + v * Math.sin(yaw), z + v * Math.cos(yaw))
-    if (cuts.some((r) => onRamp(r, a, c, width * 0.62))) continue
+    if (cuts.some((r) => onRamp(r, a, c, Math.min(width * 0.45, 2.8)))) continue
     const base = kind === 2 ? 3.84 : 4.01
     const ring = kind === 1 && i % 3 === 1
     b.block(0, base, v, width, 0.094, pitch - 0.02, kind === 0 ? 0xd3bc99 : cream)
@@ -115,6 +115,7 @@ export function sanbangaiArcades(scene: T.Scene) {
   const stores = showcases(scene, passageRows, 'North Mall and Sanbangai')
   const mall = section('Whity North Mall', northMall)
   const south = section('Hankyu South B1', hankyu)
+  const north = section('Hankyu North B1', hankyu)
   const petit = section('Petit Champ', hankyu)
   corridor(mall, northMall, 56, 0, pi / 2, 11.28, 111, 2)
   corridor(petit, hankyu, 58.31, -55.75, 0, 10.18, 177, 1)
@@ -129,15 +130,92 @@ export function sanbangaiArcades(scene: T.Scene) {
   corridor(south, hankyu, -45.61, -76.4, 0, 9.33, 86.6, 0)
   corridor(south, hankyu, 23.56, -102.83, 0, 9.73, 34.41, 0)
   corridor(south, hankyu, -27.28, 0.81, 0, 9.96, 40.84, 0)
+  // Hankyu Sanbangai North B1 corridors (Kiddy Land & Hobby/Popondetta avenues)
+  for (const [u, v, w] of [
+    [-11, -168, 68.5],
+    [-11, -206, 68.5],
+  ]) {
+    corridor(north, hankyu, u, v, pi / 2, 10.2, w, 0)
+  }
+  corridor(north, hankyu, -45.61, -166.2, 0, 9.4, 79.5, 0)
+  corridor(north, hankyu, 23.56, -166.2, 0, 11.8, 79.5, 0)
+  const northSigns = new Batch(north)
+  umedaHangingSign(northSigns, {
+    x: -11,
+    y: 3.05,
+    z: -168,
+    w: 5.8,
+    h: 0.92,
+    rot: -pi / 2,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: { jp: '阪急三番街 北館 · キデイランド', en: 'SANBANGAI NORTH · KIDDY LAND', floor: 'B1', align: 'center' },
+    back: { jp: '阪急三番街 北館 · ホビー街', en: 'Sanbangai North B1', floor: 'B1', align: 'center' },
+  })
+  umedaHangingSign(northSigns, {
+    x: -11,
+    y: 3.05,
+    z: -206,
+    w: 5.9,
+    h: 0.92,
+    rot: -pi / 2,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: { jp: 'ポポンデッタ · ユザワヤ · フードホール', en: 'Popondetta / Yuzawaya / UMEDA FOOD HALL B2', floor: 'B1', align: 'center' },
+    back: { jp: 'キデイランド · 阪急三番街南館', en: 'Kiddy Land / Sanbangai South', floor: 'B1', align: 'center' },
+  })
+  umedaHangingSign(northSigns, {
+    x: 23.56,
+    y: 3.05,
+    z: -148,
+    w: 5.4,
+    h: 0.88,
+    rot: 0,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: { jp: '阪急三番街 北館 B1 · 1F 茶屋町口', en: 'Sanbangai North B1 / 1F Chayamachi', arrow: 'up' },
+    back: { jp: '阪急三番街 南館 · 御堂筋線梅田駅', en: 'Sanbangai South / Midosuji Line', badges: ['M16'], arrow: 'up' },
+  })
+  // Warm-lit 1F stairwell enclosure & B1 escalator-mouth header (visible only underground)
+  northSigns.block(23.56, 11.38, -181.5, 11.6, 0.16, 26, 0xded5c5)
+  for (const dx of [-2.4, 0, 2.4]) northSigns.block(23.56 + dx, 11.27, -181.5, 0.24, 0.05, 22, 0xffeed0, glow)
+  northSigns.block(23.56, 8.75, -168.6, 11.6, 5.4, 0.16, 0xd8cfc0)
+  for (const dx of [-5.72, 5.72]) northSigns.block(23.56 + dx, 8.75, -181.5, 0.16, 5.4, 26, 0xd2c8b8)
+  umedaHangingSign(northSigns, {
+    x: 23.56,
+    y: 3.12,
+    z: -191.2,
+    w: 4.8,
+    h: 0.78,
+    rot: pi,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: {
+      jp: '阪急三番街 北館 · 茶屋町口',
+      en: 'Sanbangai North 1F / Chayamachi Gate',
+      floor: '1F',
+      icons: ['escalatorUp'],
+      arrow: 'up',
+    },
+    back: {
+      jp: 'ポポンデッタ · ユザワヤ · フードホール',
+      en: 'Popondetta / Yuzawaya / Food Hall',
+      floor: 'B1',
+      arrow: 'up',
+    },
+  })
+  northSigns.finish(118)
   const core = new Batch(south)
   for (const [u, v, w, d] of passageIslands) {
-    core.block(u, 2.079, v, w, 4.15, d, 0x7c6856)
+    const target = v < -130 ? new Batch(north) : core
+    target.block(u, 2.079, v, w, 4.15, d, 0x7c6856)
     for (const s of [-1, 1]) {
       const x = u + s * (w / 2 + 0.031)
       for (let i = 0; i < d; i += 0.223)
-        core.block(x, 2.034, v - d / 2 + i, 0.072, 4.07, 0.078, 0x43382e, steel)
-      for (const y of [0.18, 3.88]) core.block(x + s * 0.043, y, v, 0.083, 0.037, d, warm, glow)
+        target.block(x, 2.034, v - d / 2 + i, 0.072, 4.07, 0.078, 0x43382e, steel)
+      for (const y of [0.18, 3.88]) target.block(x + s * 0.043, y, v, 0.083, 0.037, d, warm, glow)
     }
+    if (target !== core) target.finish(115)
   }
   for (const u of [-36, 38]) {
     umedaHangingSign(core, {
@@ -235,10 +313,12 @@ export function sanbangaiArcades(scene: T.Scene) {
   })
   p.finish(126)
   const [x, z] = parentAt.point(1, -67)
+  const [nx, nz] = parentAt.point(-11, -175)
   return (q: Pos) => {
     const visible = q.y <= -0.21 && q.y >= -10
     mall.visible = visible && Math.hypot(q.x - 304, q.z - 134) < 164
     south.visible = visible && Math.hypot(q.x - x, q.z - z) < 182
+    north.visible = visible && Math.hypot(q.x - nx, q.z - nz) < 185
     petit.visible = visible && Math.hypot(q.x - 394, q.z + 63) < 192
     stores(q)
   }

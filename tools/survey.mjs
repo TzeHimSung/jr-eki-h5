@@ -254,6 +254,10 @@ const stations = [
   ['ekimae1-b1', -176.27, -6, 350.15, -147.55, 368.35, -0.02, 3.5],
   ['ekimae3-b1', 23.54, -6, 450.46, 52.53, 468.23, -0.02, 3.5],
   ['diamor-snow-fantasy', -19.67, -6, 373.47, -12.24, 375.33, -0.1, 2.8],
+  ['sanbangai-kiddyland', 343.36, -6, -199.21, 384.54, -183.71, -0.02, 3.5],
+  ['sanbangai-popondetta', 356.75, -6, -234.77, 397.93, -219.27, -0.02, 3.5],
+  ['sanbangai-north-esc', 406.74, -6, -204.2, 398.64, -182.67, -0.08, 3.4],
+  ['sanbangai-north-esc-1f', 397.94, 0, -180.8, 404.98, -199.52, 0.08, 3.4],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

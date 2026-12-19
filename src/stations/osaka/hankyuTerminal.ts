@@ -775,6 +775,30 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
     },
   })
   umedaHangingSign(n, {
+    x: 23.56,
+    y: 3.22,
+    z: -175.2,
+    w: 5.4,
+    h: 0.84,
+    rot: 0,
+    ceilingY: 5.45,
+    theme: 'hankyu',
+    front: {
+      jp: '阪急三番街 北館 · キデイランド',
+      en: 'Sanbangai North B1 / Kiddy Land / Popondetta',
+      floor: 'B1',
+      icons: ['escalatorDown'],
+      arrow: 'down',
+    },
+    back: {
+      theme: 'umedaExit',
+      jp: '茶屋町口・NU茶屋町',
+      en: 'Chayamachi Gate / NU CHAYAMACHI',
+      badges: ['HK'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(n, {
     x: 17.5,
     y: 3.18,
     z: -226,

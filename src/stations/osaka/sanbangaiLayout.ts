@@ -39,9 +39,28 @@ k.passage(
   [
     [-45.61, -26],
     [-45.61, -126.41],
+    [-45.61, -206],
+    [23.56, -206],
+  ],
+  10.87,
+  'subway',
+)
+k.passage(
+  -6,
+  [
+    [-45.61, -126.41],
     [58, -126.41],
   ],
   10.87,
+  'subway',
+)
+k.passage(
+  -6,
+  [
+    [-45.61, -168],
+    [23.56, -168],
+  ],
+  11.2,
   'subway',
 )
 k.passage(
@@ -56,6 +75,7 @@ k.passage(
 k.passage(
   -6,
   [
+    [23.56, -206],
     [23.56, -126.41],
     [23.56, -86.6],
     [23.56, -26],
@@ -74,10 +94,14 @@ k.passage(
   'subway',
 )
 k.stairs(-6, 25.64, -56.85, 25.64, -44.68, 1.87, true)
+// Paired escalator connecting Sanbangai North B1 directly to Sanbangai North 1F concourse.
+k.stairs(-6, 23.56, -188.5, 23.56, -176.5, 1.87, true)
 k.lane(-6, -56.47, -27.17, 57.46, -27.17, 18)
-k.lane(-6, -45.77, -120.08, -45.77, -26.2, 14)
+k.lane(-6, -45.77, -201, -45.77, -26.2, 20)
 k.lane(-6, -41.64, -86.72, 51.7, -86.72, 12)
-k.lane(-6, 20.61, -111.78, 20.61, -30.04, 9)
+k.lane(-6, 20.61, -163, 20.61, -30.04, 14)
+k.lane(-6, -41, -168, 19, -168, 12)
+k.lane(-6, -41, -206, 19, -206, 10)
 k.pin(
   -6,
   -3.2,
@@ -89,6 +113,30 @@ k.pin(
   '阪急三番街 南館 地下1階',
   '阪急车站楼下的服饰街。向西是御堂筋线北改札，向东可以进入 Whity 梅田的プチシャン。',
   'Below the Hankyu terminal, between the Midosuji Line north concourse and Whity Umeda at Petit Champ.',
+)
+k.pin(
+  -6,
+  -11,
+  -168,
+  'sanbangaiNorthB1',
+  'mall',
+  '阪急三番街北馆 B1 · KIDDY LAND',
+  'Sanbangai North B1 · Kiddy Land',
+  '阪急三番街 北館 B1F キデイランド',
+  '聚集キデイランド大阪梅田店、史努比、米菲、橡子共和国等动漫与角色周边的地下街。',
+  'Character and hobby underground avenue home to Kiddy Land Osaka Umeda, Snoopy Town, miffy style and Donguri Republic.',
+)
+k.pin(
+  -6,
+  -22,
+  -206,
+  'popondetta',
+  'mall',
+  'ポポンデッタ 铁道模型店',
+  'Popondetta Model Trains',
+  '鉄道模型の店 ポポンデッタ 阪急三番街',
+  '位于阪急三番街北馆 B1 的大型铁道模型与 N 比例实景沙盘专卖店，毗邻ユザワヤ与カワチ画材。',
+  'Model railway and N-gauge diorama specialty store in Sanbangai North B1 beside Yuzawaya and Kawachi Art.',
 )
 k.pin(
   -6,
@@ -161,10 +209,41 @@ export const passageIslands = [
   [-9.65, -43.77, 56.31, 7.2],
   [-14.18, -70.39, 53.17, 3.66],
   [-21, -104.8, 24, 27.4],
+  [-11, -147.15, 52, 12.6],
+  [-11, -187.0, 52, 8.9],
 ]
 for (const [u, v, w, d] of passageIslands) {
   k.block(-6, u, v, w, d)
 }
+// Hankyu Sanbangai North B1 verified character, hobby & lifestyle tenants (h-sanbangai.com).
+run(hankyu, -11, -131.8, 52, 0, 9, [
+  ['ちいかわらんど', 'lifestyle', '#e88aa1', '#ffffff'],
+  ['リラックマストア', 'lifestyle', '#8c5636', '#fff6e0'],
+  ['すみっコぐらしshop', 'lifestyle', '#5b9ea6', '#ffffff'],
+])
+run(hankyu, -11, -162.5, 52, pi, 9, [
+  ['KIDDY LAND 大阪梅田店', 'lifestyle', '#d9282f', '#ffffff'],
+  ['スヌーピータウンショップ', 'lifestyle', '#1f3b6e', '#fff9e8'],
+  ['miffy style', 'lifestyle', '#e6861e', '#ffffff'],
+  ['どんぐり共和国', 'plants', '#2b5438', '#fff7e6'],
+])
+run(hankyu, -11, -173.5, 52, 0, 9, [
+  ['ウルトラマンワールドM78', 'exhibit', '#1d2945', '#f5e2a8'],
+  ['hololive official shop', 'exhibit', '#2388c9', '#ffffff'],
+  ['サンリオギフトゲート', 'lifestyle', '#c9436b', '#ffffff'],
+  ['キャラパーク', 'lifestyle', '#3e5469', '#fff6e0'],
+])
+run(hankyu, -11, -200.5, 52, pi, 9, [
+  ['ポポンデッタ 阪急三番街', 'exhibit', '#1a4a7a', '#fff5dc'],
+  ['ユザワヤ', 'lifestyle', '#942937', '#fff6e4'],
+  ['カワチ画材', 'books', '#2b3c4d', '#f8f1df'],
+  ['ニトリ デコホーム', 'lifestyle', '#1b7a6e', '#ffffff'],
+])
+run(hankyu, -11, -211.5, 52, 0, 7.2, [
+  ['宇奈とと', 'bento', '#4a261c', '#ffe7b8'],
+  ['らーめん古潭', 'bento', '#63221d', '#ffeed2'],
+  ['UMEDA FOOD HALL 連絡口', 'bento', '#2c3238', '#f5dfb0'],
+])
 run(hankyu, 63.43, -107.05, 43.71, -pi / 2, 6.61, [
   ['アイシティ', 'glasses'],
   ['au Style', 'electronics'],
