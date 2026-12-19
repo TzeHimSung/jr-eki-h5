@@ -251,7 +251,7 @@ export function maps(
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
       if (!tiny || world.miniLabels.includes(p.id))
-        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + floorNames[floorIndex(p.y, p)]), cx, cy])
+        secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + world.floorLabel(p)), cx, cy])
       ctx.globalAlpha = 1
     }
     if (route.length) {
@@ -337,7 +337,7 @@ export function maps(
     selected.hidden = !choice
     if (choice) {
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp
+      selected.querySelector('small')!.textContent = world.floorLabel(choice) + ' · ' + choice.jp
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
@@ -361,7 +361,7 @@ export function maps(
     dot.style.background = colors[p.kind]
     const name = document.createTextNode('')
     const floor = document.createElement('span')
-    floor.textContent = floorNames[floorIndex(p.y, p)]
+    floor.textContent = world.floorLabel(p)
     b.append(dot, name, floor)
     b.dataset.place = p.id
     b.title = p.jp

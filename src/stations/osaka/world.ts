@@ -580,12 +580,27 @@ export function boundary(
     }
   }
 }
-const paidLiftPins = [...jrLiftPlan.pins, ...westLiftPlan.pins, ...transferPlan.pins]
+const paidLiftPins = new Set([...jrLiftPlan.pins, ...westLiftPlan.pins, ...transferPlan.pins])
 const paidBanks = { lifts: [...jrLifts, ...westLifts, ...transferLifts] }
-const paidDoors = paidLiftPins.map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
+const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
+const jrGateIds = new Set([
+  'centralGate',
+  'midosujiGate',
+  'sakurabashiGate',
+  'westGate',
+  'bridgeGate',
+  'umekitaGate',
+  'southTicketGate',
+  'ekiMarcheGate',
+])
+const paidPin = new Map(places.map((a) => [a, paid(a)]))
+const platformShops = places.filter(
+  (a) => (a.y === 6 || a.y === -12) && !a.id.startsWith('track') && !paidLiftPins.has(a) && paidPin.get(a),
+)
 export function zone(p: Pos) {
   const floor = levels[floorIndex(p.y, p)]
-  if (paid(p)) {
+  const inPaid = paid(p)
+  if (inPaid) {
     const lift = liftAt(paidBanks, p)
     if (lift) {
       const door = paidDoors.find(({ pin, bank }) => pin.y === p.y && bank === lift)
@@ -615,6 +630,8 @@ export function zone(p: Pos) {
     )
       return transferHall
     if (floor === 6 || floor === -12) {
+      const shop = platformShops.find((a) => a.y === floor && Math.hypot(a.x - p.x, a.z - p.z) < 5.5)
+      if (shop) return shop
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number)!
       if (floor === 6) {
@@ -629,9 +646,12 @@ export function zone(p: Pos) {
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
-    if (transferPlan.pins.includes(a) || westLiftPlan.pins.includes(a)) continue
+    if (paidLiftPins.has(a)) continue
     if (a.id.startsWith('track')) continue
-    const d = Math.hypot(a.x - p.x, a.z - p.z)
+    const aPaid = paidPin.get(a) ?? false
+    if (!inPaid && aPaid) continue
+    if (inPaid && !aPaid && !jrGateIds.has(a.id)) continue
+    const d = Math.hypot(a.x - p.x, a.z - p.z) + (a.y !== floor ? 35 : 0)
     if (d < dist) {
       dist = d
       best = a
