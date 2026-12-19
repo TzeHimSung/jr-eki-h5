@@ -1,8 +1,18 @@
 import { boardSize, paintPlatform, type BoardFace } from './platformPainter.ts'
 
 let canvas: OffscreenCanvas | undefined
-self.onmessage = ({ data }: MessageEvent<BoardFace>) => {
-  render(data).catch(() => self.postMessage(null))
+function handle(reply: (image: ImageBitmap | null) => void, data: BoardFace) {
+  render(data)
+    .then((image) => reply(image))
+    .catch(() => reply(null))
+}
+self.onmessage = ({ data }: MessageEvent<BoardFace | MessagePort>) => {
+  if (data instanceof MessagePort) {
+    data.onmessage = (event: MessageEvent<BoardFace>) =>
+      handle((image) => (image ? data.postMessage(image, [image]) : data.postMessage(null)), event.data)
+    return
+  }
+  handle((image) => (image ? self.postMessage(image, { transfer: [image] }) : self.postMessage(null)), data)
 }
 async function render(data: BoardFace) {
   const { w, h } = boardSize(data.track)
@@ -11,10 +21,9 @@ async function render(data: BoardFace) {
   paintPlatform(ctx, data)
   // WebGL ignores UNPACK_FLIP_Y_WEBGL for ImageBitmap. Match CanvasTexture's
   // orientation before transferring ownership to the device.
-  const image = await createImageBitmap(canvas, {
+  return createImageBitmap(canvas, {
     imageOrientation: 'flipY',
     premultiplyAlpha: 'none',
     colorSpaceConversion: 'none',
   })
-  self.postMessage(image, { transfer: [image] })
 }

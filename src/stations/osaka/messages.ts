@@ -26,6 +26,7 @@ export interface DeviceBoot {
   display: RenderSettings
   loader: MessagePort
   render: MessagePort
+  boards?: MessagePort
   looks: Costume[]
   debug: boolean
 }

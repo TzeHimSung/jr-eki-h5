@@ -3,8 +3,16 @@ import type { BoardFace } from './platformPainter.ts'
 
 type Job = { map: Texture; face: BoardFace; distance: number; paint: () => void }
 export type BoardRequest = ReturnType<typeof boardQueue>['request']
+type BoardChannel = {
+  postMessage: (message: BoardFace) => void
+  onmessage: ((event: MessageEvent<ImageBitmap | null>) => void) | null
+  onmessageerror: ((event: MessageEvent) => void) | null
+  onerror?: ((event: ErrorEvent) => void) | null
+  terminate?: () => void
+  close?: () => void
+}
 
-function startWorker() {
+function startWorker(): BoardChannel | null {
   if (typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined') return null
   try {
     return new Worker(new URL('./boards.worker.ts', import.meta.url), {
@@ -18,14 +26,19 @@ function startWorker() {
 
 // One bitmap in flight per visit. Never queue historical departures or allow a
 // burst of worker replies to turn into a burst of mipmap uploads on one draw.
-export function boardQueue(signal: AbortSignal, upload: (map: Texture) => void, worker = startWorker()) {
+export function boardQueue(
+  signal: AbortSignal,
+  upload: (map: Texture) => void,
+  worker: BoardChannel | null = startWorker(),
+) {
   const pending = new Map<Texture, Job>()
   const displayed = new Map<Texture, ImageBitmap>()
   let active: Job | undefined
   let ready: ImageBitmap | undefined
   const stats = { threaded: !!worker, uploaded: 0, discarded: 0 }
   function stop() {
-    worker?.terminate()
+    worker?.terminate?.()
+    worker?.close?.()
     worker = null
     stats.threaded = false
   }
@@ -35,9 +48,11 @@ export function boardQueue(signal: AbortSignal, upload: (map: Texture) => void, 
       if (!worker || !active || signal.aborted) data.close()
       else ready = data
     }
-    worker.onerror = (event) => {
-      event.preventDefault()
-      stop()
+    if ('terminate' in worker) {
+      worker.onerror = (event) => {
+        event.preventDefault()
+        stop()
+      }
     }
     worker.onmessageerror = stop
   }
