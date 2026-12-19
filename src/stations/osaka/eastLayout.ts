@@ -229,7 +229,7 @@ for (const x of [-13.4, 13.4]) {
   for (const z of [-20, -41, -64, -84, -137]) k.block(0, x, z, 1.03, 1.03)
   for (const z of [-48, -73, -94]) k.block(6, x, z, 1.03, 1.03)
 }
-for (const [y, u, v, w, d] of [
+export const terminalBlocks: readonly (readonly [y: number, u: number, v: number, w: number, d: number])[] = [
   [0, -39, -49, 18, 70],
   [0, 41, -56, 15, 72],
   [0, -39, -115, 18, 44],
@@ -242,8 +242,8 @@ for (const [y, u, v, w, d] of [
   [0, -5, -217, 23, 53],
   [6, -35.8, -191, 9, 28],
   [6, 32, -191, 8, 28],
-])
-  k.block(y, u, v, w, d)
+]
+for (const [y, u, v, w, d] of terminalBlocks) k.block(y, u, v, w, d)
 // BIGMAN is a 4.6 x 2.6 m suspended display over the floor maps.
 // Kinokuniya has its own doorway, sales floor and bookshelves behind it.
 k.block(0, -0.5, -86, 5.64, 1.12)

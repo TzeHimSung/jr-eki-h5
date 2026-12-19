@@ -230,6 +230,12 @@ const stations = [
   ['toki-planter', 12.2, 18, 17.0, 16.4, 21.0, 0.04, 3.2],
   ['east-island', 246.0, 0, 16.0, 258.0, 22.0, -0.04, 3.8],
   ['sky-forest', -305.5, 0, -519.5, -318.0, -503.0, 0.02, 3.8],
+  ['hankyu-jizo', 329.71, 0, -135.96, 329.49, -151.0, 0.02, 3.3],
+  ['hankyu-2f-east', 358.43, 6, -80.28, 378.34, -92.01, 0.02, 3.4],
+  ['hankyu-2f-island', 353.3, 6, -95.03, 338.18, -80.42, 0.02, 3.5],
+  ['hankyu-north-island', 397.79, 0, -199.02, 397.47, -227.99, 0.02, 3.5],
+  ['hankyu-chayamachi-west', 371.11, 6, -204.79, 354.98, -221.55, 0.02, 3.3],
+  ['hankyu-chayamachi-east', 389.83, 6, -197.75, 410.19, -200.76, 0.02, 3.3],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

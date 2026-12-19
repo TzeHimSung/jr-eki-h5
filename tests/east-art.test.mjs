@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Raycaster, Scene, Vector3 } from 'three'
-import { east, hankyu, arcade, windows } from '../src/stations/osaka/eastLayout.ts'
+import { east, hankyu, arcade, windows, terminalBlocks } from '../src/stations/osaka/eastLayout.ts'
 import * as w from '../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
@@ -118,5 +118,49 @@ test('No Hankyu glazing, eaves or piers project through the car body on JR 10 or
         }
       }
     }
+  }
+})
+
+test('Every Hankyu terminal collision block has visible architectural or storefront faces on every walkable side', () => {
+  const toWorld = (u, v) => east.at(hankyu).point(u, v)
+  const dirWorld = (du, dv) =>
+    new Vector3(du, 0, dv).applyAxisAngle(new Vector3(0, 1, 0), hankyu.yaw).normalize()
+  for (const name of ['Hankyu BIGMAN', 'Hankyu 2F', 'Hankyu Sanbangai North']) {
+    const g = scene.getObjectByName(name)
+    assert.ok(g, 'missing group ' + name)
+    g.visible = true
+  }
+  scene.updateMatrixWorld(true)
+
+  for (const [idx, [y, u, v, bw, bd]] of terminalBlocks.entries()) {
+    const x0 = u - bw / 2,
+      x1 = u + bw / 2,
+      z0 = v - bd / 2,
+      z1 = v + bd / 2
+    const probes = [
+      ['west', -1, 0, x0 - 1.1, v, 0, bd],
+      ['east', 1, 0, x1 + 1.1, v, 0, bd],
+      ['north', 0, -1, u, z0 - 1.1, bw, 0],
+      ['south', 0, 1, u, z1 + 1.1, bw, 0],
+    ]
+    let checkedWalkableSides = 0
+    for (const [sideName, nx, nz, cx, cz, spanX, spanZ] of probes) {
+      let walkable = false
+      for (const t of [-0.27, 0.04, 0.27]) {
+        const su = cx + spanX * t,
+          sv = cz + spanZ * t
+        const [wx, wz] = toWorld(su, sv)
+        if (w.walkY(wx, y, wz) !== y) continue
+        walkable = true
+        const ray = new Raycaster(new Vector3(wx, y + 1.65, wz), dirWorld(-nx, -nz), 0, 4.2)
+        const hit = ray.intersectObject(scene)[0]
+        assert.ok(
+          hit && hit.distance < 4.0,
+          `Block #${idx} (${y},${u},${v},${bw},${bd}) invisible on walkable ${sideName} side at t=${t} (hit=${hit?.distance})`,
+        )
+      }
+      if (walkable) checkedWalkableSides++
+    }
+    assert.ok(checkedWalkableSides >= 1, `Block #${idx} should have at least one walkable side`)
   }
 })

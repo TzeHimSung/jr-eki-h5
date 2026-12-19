@@ -28,6 +28,12 @@ const tenants = {
     ['Soup Stock Tokyo', 'bento', '#413a32'],
     ['CAFÉ de CRIÉ', 'coffee', '#663425'],
   ],
+  southWestNorth: [
+    ['中華料理 梅香', 'bento', '#6e2420'],
+    ['一香一会', 'perfume', '#4a3b32', '#fff5ea'],
+    ['杉本梁江堂', 'books', '#3e332c'],
+    ['りーちあーと', 'books', '#373c46'],
+  ],
   books: [
     ['中尾松泉堂書店', 'books'],
     ['古書肆 梁山泊', 'books', '#582d25'],
@@ -40,6 +46,7 @@ const tenants = {
     ['カラーフィールド', 'perfume'],
     ['成城石井', 'bento', '#801e24'],
   ],
+  centralEast: [['LAWSON HB', 'grocery', '#145ba8']],
   northWest: [
     ['赤白', 'bento'],
     ['ビクター', 'coffee'],
@@ -57,6 +64,17 @@ const tenants = {
     ['Gready Brilliant', 'dress'],
     ['久世福商店', 'bento', '#272323'],
   ],
+  northCentreEast: [
+    ['Francfranc', 'lifestyle', '#2c2a2e'],
+    ['Afternoon Tea LIVING', 'lifestyle', '#4a5b54'],
+    ['OWNDAYS', 'glasses', '#24262b'],
+    ['ザボディショップ', 'perfume', '#1d4b3c', '#fff7ee'],
+  ],
+  chayamachiWest: [
+    ['若菜そば', 'bento', '#4a3225'],
+    ['atelier haruka', 'perfume', '#352e3a', '#fff5ea'],
+  ],
+  chayamachiEast: [['QB PREMIUM', 'lounge', '#223047']],
   nuNorth: [
     ['BIG TIME', 'tailor'],
     ['bois de gui et', 'bags'],
@@ -105,12 +123,17 @@ function windows(ground: T.Group, central: T.Group, north: T.Group, shopping: T.
   }
   const side = Math.PI / 2
   row(ground, tenants.southWest, -30, 0, -49, 70, side)
+  row(ground, tenants.southWestNorth, -30, 0, -115, 44, side)
   row(ground, tenants.southEast, 33.5, 0, -56, 72, -side)
   row(ground, tenants.books, 33.5, 0, -123, 40, -side)
   row(central, tenants.upper, -38, 6, -71, 62, side)
+  row(central, tenants.centralEast, 36.5, 6, -93, 12, -side)
   row(north, tenants.northWest, -33.5, 0, -221, 48, side)
   row(north, tenants.northEast, 28.5, 0, -218, 43, -side)
   row(north, tenants.northCentre, -16.5, 0, -217, 53, -side)
+  row(north, tenants.northCentreEast, 6.5, 0, -217, 53, side)
+  row(north, tenants.chayamachiWest, -31.3, 6, -191, 24, side)
+  row(north, tenants.chayamachiEast, 28, 6, -197.5, 13, -side)
   row(shopping, tenants.nuNorth, 26, 0, -6.5, 51.6, 0)
   row(shopping, tenants.nuSouth, 26, 0, 6, 51.6, Math.PI)
 }

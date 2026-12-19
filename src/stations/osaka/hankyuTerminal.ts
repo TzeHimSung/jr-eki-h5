@@ -442,6 +442,246 @@ function bigman(g: T.Group, b: Batch) {
   }
 }
 
+function concoursePosterMaterials() {
+  const defs = [
+    ['京都線・嵐山方面', 'KYOTO LINE · ARASHIYAMA', '#00733d', '#e8f5ec', '特急 20分間隔 / Limited Express'],
+    ['宝塚線・箕面方面', 'TAKARAZUKA LINE · MINOO', '#d46b08', '#fff4e6', '急行・普通 / Express & Local'],
+    ['神戸線・三宮方面', 'KOBE LINE · KOBE-SANNOMIYA', '#0062a8', '#e9f4fc', '特急 10分間隔 / Limited Express'],
+  ] as const
+  return defs.map(([jp, en, accent, pale, sub], i) =>
+    signMaterial(
+      `hankyu-concourse-poster-${i}`,
+      2.3,
+      1.42,
+      (c, w, h) => {
+        c.fillStyle = '#1b1a1f'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = accent
+        c.fillRect(0, 0, w, h * 0.28)
+        c.fillStyle = '#5c1727'
+        c.fillRect(0, h * 0.82, w, h * 0.18)
+        c.fillStyle = pale
+        c.fillRect(w * 0.04, h * 0.34, w * 0.92, h * 0.42)
+        drawOperatorBadge(c, w * 0.09, h * 0.14, h * 0.18, 'HK')
+        label(c, jp, w * 0.16, h * 0.14, h * 0.14, '#ffffff', 760, 'left', w * 0.8)
+        label(c, en, w * 0.5, h * 0.49, h * 0.11, '#1e2126', 740, 'center', w * 0.86)
+        label(c, sub, w * 0.5, h * 0.65, h * 0.095, accent, 650, 'center', w * 0.86)
+        label(c, 'HANKYU OSAKA-UMEDA  2F CONCOURSE', w * 0.5, h * 0.91, h * 0.082, '#f4e8d2', 660, 'center', w * 0.9)
+      },
+      { pxPerMeter: 200, maxW: 512, maxH: 320, name: `Hankyu 2F poster ${i}`, theme: 'hankyu' },
+    ),
+  )
+}
+
+function directoryMapMaterial() {
+  return signMaterial(
+    'hankyu-terminal-floor-guide',
+    3.6,
+    1.15,
+    (c, w, h) => {
+      c.fillStyle = '#faf3e4'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#5c1727'
+      c.fillRect(0, 0, w, h * 0.22)
+      label(c, '構内・フロアご案内  STATION & FLOOR GUIDE', w * 0.5, h * 0.11, h * 0.115, '#fff7e8', 720, 'center', w * 0.92)
+      const cols = ['#d8b998', '#c6d4cc', '#d4c3b4', '#bfc7d8', '#dfc9ab']
+      for (let i = 0; i < 10; i++)
+        for (let j = 0; j < 2; j++) {
+          c.fillStyle = cols[(i + j * 2) % cols.length]
+          c.fillRect(w * 0.04 + i * w * 0.092, h * 0.3 + j * h * 0.31, w * 0.082, h * 0.25)
+        }
+      c.fillStyle = '#5c1727'
+      c.fillRect(w * 0.04, h * 0.89, w * 0.92, h * 0.04)
+    },
+    { pxPerMeter: 180, maxW: 768, maxH: 256, name: 'Hankyu station floor guide', theme: 'hankyu' },
+  )
+}
+
+function terminalCores(b: Batch, c: Batch, n: Batch) {
+  const stone = 0xdfd5c5
+  const plinth = 0x4b1d27
+  const bronze = 0x85685a
+  const lockerBody = 0x2b3036
+  const lockerDoor = 0x777d84
+  const lockerAlt = 0x676d74
+  const posters = concoursePosterMaterials()
+  const floorGuide = directoryMapMaterial()
+  const lockerHeader = umedaFaceMaterial(
+    { jp: 'コインロッカー', en: 'Coin Lockers · IC / Cash', align: 'center' },
+    4.6,
+    0.58,
+    'hankyu',
+    'Hankyu coin lockers',
+  )
+
+  type Span = readonly [number, number]
+  type Sides = {
+    west?: boolean | readonly Span[]
+    east?: boolean | readonly Span[]
+    north?: boolean | readonly Span[]
+    south?: boolean | readonly Span[]
+  }
+  const blocked = (pos: number, spans: boolean | readonly Span[] | undefined) =>
+    Array.isArray(spans) && spans.some(([lo, hi]) => pos > lo && pos < hi)
+  function coreShell(batch: Batch, y: number, x0: number, x1: number, z0: number, z1: number, sides: Sides) {
+    const cx = (x0 + x1) * 0.5
+    const cz = (z0 + z1) * 0.5
+    const w = x1 - x0
+    const d = z1 - z0
+    // Stacked non-overlapping strata: plinth (0..0.28), stone body (0.282..4.598), maroon frieze (4.60..5.22).
+    batch.block(cx, y + 0.14, cz, w, 0.28, d, plinth)
+    batch.block(cx, y + 2.44, cz, w, 4.316, d, stone)
+    batch.block(cx, y + 4.91, cz, w, 0.62, d, maroon)
+    const addXWall = (edgeX: number, dir: -1 | 1, opt: boolean | readonly Span[]) => {
+      const px = edgeX + dir * 0.02
+      batch.block(px, y + 4.585, cz, 0.036, 0.055, d - 0.08, 0xffeac2, glow)
+      const count = Math.max(2, Math.round(d / 5.5))
+      for (let i = 0; i <= count; i++) {
+        const z = z0 + 0.12 + ((d - 0.24) * i) / count
+        if (i > 0 && i < count && blocked(z, opt)) continue
+        batch.block(px, y + 2.44, z, 0.036, 4.28, 0.16, bronze, steel)
+      }
+    }
+    const addZWall = (edgeZ: number, dir: -1 | 1, opt: boolean | readonly Span[]) => {
+      const pz = edgeZ + dir * 0.02
+      batch.block(cx, y + 4.585, pz, w - 0.08, 0.055, 0.036, 0xffeac2, glow)
+      const count = Math.max(2, Math.round(w / 5.2))
+      for (let i = 0; i <= count; i++) {
+        const x = x0 + 0.12 + ((w - 0.24) * i) / count
+        if (i > 0 && i < count && blocked(x, opt)) continue
+        batch.block(x, y + 2.44, pz, 0.16, 4.28, 0.036, bronze, steel)
+      }
+    }
+    if (sides.west) addXWall(x0, -1, sides.west)
+    if (sides.east) addXWall(x1, 1, sides.east)
+    if (sides.north) addZWall(z0, -1, sides.north)
+    if (sides.south) addZWall(z1, 1, sides.south)
+  }
+
+  function lockerBank(batch: Batch, y: number, faceX: number, dir: -1 | 1, z0: number, z1: number) {
+    const len = z1 - z0
+    const cz = (z0 + z1) * 0.5
+    const rot = dir > 0 ? Math.PI / 2 : -Math.PI / 2
+    batch.block(faceX + dir * 0.015, y + 1.24, cz, 0.03, 2.24, len, lockerBody, steel)
+    batch.block(faceX + dir * 0.024, y + 2.38, cz, 0.028, 0.05, len - 0.16, warm, glow)
+    const cols = Math.max(8, Math.floor((len - 0.4) / 0.46))
+    const step = (len - 0.4) / cols
+    const mid = Math.floor(cols / 2)
+    for (let i = 0; i < cols; i++) {
+      const z = z0 + 0.2 + (i + 0.5) * step
+      if (i === mid) {
+        // IC payment console column
+        batch.block(faceX + dir * 0.032, y + 1.38, z, 0.02, 0.52, step * 0.86, 0x161b20, steel)
+        batch.block(faceX + dir * 0.044, y + 1.46, z, 0.008, 0.26, step * 0.64, 0x8be2f0, glow)
+        continue
+      }
+      for (let r = 0; r < 4; r++) {
+        const ly = y + 0.42 + r * 0.47
+        batch.block(faceX + dir * 0.032, ly, z, 0.018, 0.42, step * 0.88, (i + r) % 2 ? lockerDoor : lockerAlt, steel)
+      }
+    }
+    const signW = Math.min(len - 0.8, 4.6)
+    batch.wall(faceX + dir * 0.042, y + 2.86, cz, signW, 0.58, rot, lockerHeader)
+  }
+
+  function posterBays(batch: Batch, y: number, faceX: number, dir: -1 | 1, zs: readonly number[]) {
+    const rot = dir > 0 ? Math.PI / 2 : -Math.PI / 2
+    for (const [i, z] of zs.entries()) {
+      batch.block(faceX + dir * 0.016, y + 2.18, z, 0.03, 1.56, 2.44, 0x232428, steel)
+      batch.wall(faceX + dir * 0.036, y + 2.18, z, 2.3, 1.42, rot, posters[i % posters.length])
+    }
+  }
+
+  function serviceDoors(batch: Batch, y: number, faceX: number, dir: -1 | 1, zs: readonly number[]) {
+    for (const z of zs) {
+      batch.block(faceX + dir * 0.014, y + 1.28, z, 0.028, 2.48, 1.72, 0x3b3330, steel)
+      for (const s of [-1, 1]) {
+        batch.block(faceX + dir * 0.028, y + 1.24, z + s * 0.39, 0.016, 2.34, 0.74, 0xa2a7ac, steel)
+        batch.block(faceX + dir * 0.04, y + 1.15, z + s * 0.07, 0.012, 0.42, 0.035, 0x3c3d42, steel)
+      }
+      batch.block(faceX + dir * 0.03, y + 2.58, z, 0.02, 0.08, 1.4, warm, glow)
+    }
+  }
+
+  function endDirectory(batch: Batch, y: number, x: number, faceZ: number, rot: number, jp: string, en: string, w: number) {
+    const dir = rot === 0 ? 1 : -1
+    const header = umedaFaceMaterial(
+      { jp, en, badges: ['HK'], align: 'center' },
+      w,
+      0.92,
+      'hankyu',
+      `Hankyu core ${en}`,
+    )
+    batch.block(x, y + 3.46, faceZ + dir * 0.016, w + 0.16, 1.04, 0.03, 0x2c1b20, steel)
+    batch.wall(x, y + 3.46, faceZ + dir * 0.036, w, 0.92, rot, header)
+    const mapW = Math.min(w - 0.6, 3.6)
+    batch.block(x, y + 1.62, faceZ + dir * 0.016, mapW + 0.16, 1.28, 0.03, 0x3f3430, steel)
+    batch.wall(x, y + 1.62, faceZ + dir * 0.036, mapW, 1.15, rot, floorGuide)
+  }
+
+  // 1F South blocks (0..3): seal back/end faces behind the 2.64 m showrooms.
+  coreShell(b, 0, -47.94, -32.68, -83.94, -14.06, { south: true, north: true })
+  coreShell(b, 0, 36.18, 48.44, -91.94, -20.06, { south: true, north: true })
+  coreShell(b, 0, -47.94, -32.68, -136.94, -93.06, { south: true, north: true })
+  coreShell(b, 0, 36.18, 48.44, -142.94, -103.06, { south: true, north: true })
+
+  // 2F Central blocks (4..6): west rear, east concourse wall + lockers + signage, central island pavilion.
+  const posterSpans = (zs: readonly number[]): Span[] => zs.map((z) => [z - 1.45, z + 1.45])
+  const doorSpans = (zs: readonly number[]): Span[] => zs.map((z) => [z - 1.1, z + 1.1])
+  const eastPosters = [-64, -56, -48, -40, -34.5]
+  const islandWestPosters = [-54, -42, -26]
+  const islandWestDoors = [-34, -20.5]
+  const islandEastPosters = [-55, -24]
+
+  coreShell(c, 6, -48.52, -40.68, -101.94, -40.06, { south: true, north: true })
+  coreShell(c, 6, 39.18, 47.44, -100.94, -31.06, { south: true, north: true })
+  coreShell(c, 6, 36.56, 39.15, -86.96, -31.06, {
+    west: [[-84, -70], ...posterSpans(eastPosters)],
+    south: true,
+  })
+  coreShell(c, 6, 36.56, 39.15, -100.94, -99.04, { west: true, north: true })
+  lockerBank(c, 6, 36.56, -1, -83.5, -70.5)
+  posterBays(c, 6, 36.56, -1, eastPosters)
+
+  coreShell(c, 6, -0.94, 6.94, -62.44, -15.56, {
+    west: [...posterSpans(islandWestPosters), ...doorSpans(islandWestDoors)],
+    east: [[-47, -33], ...posterSpans(islandEastPosters)],
+    north: [[-0.5, 6.5]],
+    south: [[-0.5, 6.5]],
+  })
+  endDirectory(
+    c,
+    6,
+    3,
+    -62.44,
+    Math.PI,
+    '阪急 大阪梅田駅  2F 中央コンコース',
+    'Kobe 7-9 / Takarazuka 4-6 / Kyoto 1-3',
+    6.4,
+  )
+  endDirectory(c, 6, 3, -15.56, 0, '↑ 2階中央改札口・3階ホーム', '2F Central Gate · 3F Platforms', 6.4)
+  posterBays(c, 6, -0.94, -1, islandWestPosters)
+  serviceDoors(c, 6, -0.94, -1, islandWestDoors)
+  lockerBank(c, 6, 6.94, 1, -46.5, -33.5)
+  posterBays(c, 6, 6.94, 1, islandEastPosters)
+
+  // 1F North blocks (7..9): seal west corridor wall, east rear, and 1F North central island ends.
+  coreShell(n, 0, -44.44, -36.18, -244.94, -197.06, { west: true, south: true, north: true })
+  coreShell(n, 0, 31.18, 37.44, -239.44, -196.56, { south: true, north: true })
+  coreShell(n, 0, -13.82, 3.82, -243.44, -190.56, { north: [[-9.8, -0.2]], south: [[-9.8, -0.2]] })
+  endDirectory(n, 0, -5, -190.56, 0, '阪急三番街 北館 1F', 'HANKYU SANBANGAI NORTH · 1F', 8.6)
+  endDirectory(n, 0, -5, -243.44, Math.PI, '阪急三番街 北館 1F · 茶屋町方面', 'SANBANGAI NORTH 1F · Chayamachi', 8.6)
+
+  // 2F Chayamachi Gate blocks (10..11): west/east concourse cores & east coin lockers.
+  coreShell(n, 6, -40.24, -33.98, -204.94, -177.06, { west: true, north: true, south: true })
+  coreShell(n, 6, -33.95, -31.36, -204.94, -203.04, { east: true, north: true })
+  coreShell(n, 6, -33.95, -31.36, -178.96, -177.06, { east: true, south: true })
+  coreShell(n, 6, 30.68, 35.94, -204.94, -177.06, { east: true, north: true, south: true })
+  coreShell(n, 6, 28.06, 30.65, -190.96, -177.06, { west: [[-190, -178]], south: true })
+  coreShell(n, 6, 28.06, 30.65, -204.94, -204.04, { west: true, north: true })
+  lockerBank(n, 6, 28.06, -1, -189.5, -178.5)
+}
+
 export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, north: T.Group) {
   const b = new Batch(ground),
     c = new Batch(central),
@@ -454,6 +694,7 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
   gateLine(u, hkGates[1], '3階改札口', '3F Gate', panels)
   gateLine(n, hkGates[2], '茶屋町口改札口', 'Chayamachi Gate', panels)
   headhouse(u)
+  terminalCores(b, c, n)
   for (const [floor, batch, rows] of [
     [0, b, [-20, -41, -64, -84, -137]],
     [6, c, [-48, -73, -94]],
@@ -534,8 +775,8 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
     },
   })
   umedaHangingSign(n, {
-    x: 4,
-    y: 3.1,
+    x: 17.5,
+    y: 3.18,
     z: -226,
     w: 5.2,
     h: 0.82,
@@ -547,6 +788,13 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
       en: 'Chayamachi Gate / NU CHAYAMACHI',
       badges: ['HK'],
       arrow: 'right',
+    },
+    back: {
+      theme: 'umedaExit',
+      jp: '阪急三番街南館・BIG MAN・JR大阪駅',
+      en: 'Sanbangai South / BIG MAN / JR Osaka Sta.',
+      badges: ['JR'],
+      arrow: 'up',
     },
   })
   for (const [y, batch, x0, x1, z0, z1] of [
