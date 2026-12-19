@@ -111,7 +111,7 @@ function edges(g: T.Group, y: number) {
     }
     if (y > 26) {
       block(0, -0.398, 0, w, 0.823, 0.182, ivory, plaster)
-      block(0, -0.745, 0, w, 0.121, 0.226, gold, steel)
+      block(0, -0.745, 0, w - 0.03, 0.121, 0.226, gold, steel)
     }
   }
   b.finish(219)

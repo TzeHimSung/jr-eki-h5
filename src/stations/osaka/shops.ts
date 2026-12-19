@@ -238,7 +238,7 @@ export function borders(scene: T.Scene) {
           for (let z = a.z0 + sz / 2; z < a.z1; z += sz) {
             if (ramps.some((r) => r.from.y === y && onRamp(r, x, z, 2.36))) continue
             b.block(x, y + H + 0.035, z, sx, 0.12, sz, 0xb3b3ad)
-            b.block(x, y + H - 0.096, z, 0.145, 0.13, sz, 0x655e5a)
+            b.block(x, y + H - 0.096, z, 0.145, 0.13, sz - 0.01, 0x655e5a)
             b.block(x, y + H - 0.18, z, 0.24, 0.065, sz * 0.61, 0xfff7e4, glow)
           }
       }

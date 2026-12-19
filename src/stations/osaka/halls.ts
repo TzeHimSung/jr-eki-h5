@@ -182,7 +182,7 @@ function partition(b: Batch, g: TicketLine) {
       const h = side * (14.44 + ((length - 0.07) * i) / modules)
       b.block(0, y + height / 2, h, 0.158, height - 0.032, 0.062, 0x6f7474, steel)
     }
-    b.block(0, y + 0.117, mid, 0.233, 0.234, length, 0x636561, steel)
+    b.block(0, y + 0.12, mid, 0.233, 0.234, length, 0x636561, steel)
     b.block(0, y + height - 0.059, mid, 0.174, 0.118, length, 0x5a6569, steel)
     b.block(0, y + 1.221, mid, 0.176, 0.074, length, 0x9ca5a5, steel)
   }

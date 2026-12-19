@@ -184,7 +184,7 @@ export function galleryWall(b: Batch, sign: number) {
   for (const z of [-103.46, -89.44, -80.64, east ? -72.19 : -70.57, -63.17]) {
     b.block(x, 24.76, z, 0.74, 27.94, 1.12, frame)
     for (let y = 11.25; y < 38.7; y += 0.9) {
-      b.block(x - sign * 0.037, y, z, 0.78, 0.89, 1.147, 0xfff7e8, granite)
+      b.block(x - sign * 0.043, y, z, 0.78, 0.89, 1.147, 0xfff7e8, granite)
     }
   }
 }

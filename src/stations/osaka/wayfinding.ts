@@ -483,7 +483,7 @@ export function wayfinding(scene: T.Scene) {
             hiramekiRail(park, a, c, angle, pitch)
             continue
           }
-          b.block(a, y + h / 2, c, 0.105, h, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
+          b.block(a, y + h / 2 + 0.003, c, 0.105, h - 0.006, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
           b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch * 0.996, warm, glow, angle)
           b.block(a, y + 0.113, c, 0.176, 0.222, pitch * 0.996, dark, steel, angle)
           b.block(a, y + h / 2, c, 0.148, h - 0.016, 0.041, steelGray, steel, angle)

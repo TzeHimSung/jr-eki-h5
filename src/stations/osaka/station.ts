@@ -91,7 +91,7 @@ function dome(scene: T.Scene) {
   }
   for (let z = -50; z <= 50; z += 2.5) b.block(0, y(z) + 0.19, z, 180, 0.27, 0.115, 0xd7dcd8, solid, 0, angle)
   for (const z of [-50, 50]) {
-    b.block(0, y(z) - 4.02, z, 180, 0.72, 0.86, 0xd8dad8)
+    b.block(0, y(z) - 4.02, z, 179.96, 0.72, 0.86, 0xd8dad8)
     b.block(0, y(z) - 0.27, z, 180, 1.55, 0.44, 0xe7ebe9)
     for (let x = -88; x <= 88; x += 11) {
       b.block(x, y(z) - 4.51, z, 1.92, 0.33, 1.44, dark, steel)
