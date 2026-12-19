@@ -80,7 +80,7 @@ import { midoStreet } from './midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
 import { placeText } from './places.ts'
 import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
-import { landmarkPins } from './landmarkLayout.ts'
+import { landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './landmarkLayout.ts'
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
@@ -241,8 +241,16 @@ landmark('southTicketGate', 0, 79, 51, 'JR 大阪站南口', 'JR South Gate', '�
 landmark('ekiMarcheGate', 0, -53, 4, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
 landmark('whity', -6, 249, 210, 'Whity 梅田', 'Whity Umeda', 'ホワイティうめだ', 'mall')
 landmark('garden', -6, -217, 136.6, '花园大道', 'Garden Avenue', 'ガーデンアベニュー', 'mall')
-for (const p of landmarkPins)
+for (const p of landmarkPins) {
   landmark(p.id, 0, p.x, p.z, p.zh, p.en, p.jp, p.id.startsWith('sky') ? 'view' : 'mall')
+  if (p.id === 'skyChristmas') {
+    places.at(-1)!.info = {
+      'zh-CN':
+        'UMEDA SKY BUILDING Christmas 2026「THE STARLIGHT TOWN」25 米 LED 巨型圣诞树与德式木屋圣诞集市 Wonder Christmas Marche，2026 年 11 月 13 日至 12 月 25 日亮灯。',
+      en: 'UMEDA SKY BUILDING Christmas 2026 "THE STARLIGHT TOWN" — 25 m LED mapping symbol tree and European timber Hütte Wonder Christmas Marche (Nov 13 – Dec 25, 2026).',
+    }
+  }
+}
 landmark('umekitaForest', 0, -127, -412, '梅北森林', 'Umekita Forest', 'うめきたの森', 'view')
 landmark('hirameki', 6, -153, -359, '灵感之道', 'Hirameki Walk', 'ひらめきの道', 'view')
 landmark(
@@ -497,6 +505,22 @@ for (const [du, dv] of [
 ]) {
   const [x, z] = east.at(nu).point(nuTree.u + du, nuTree.v + dv)
   waiting(x, 0, z, nu.yaw + Math.atan2(-du, -dv))
+}
+// Evening visitors admiring UMEDA SKY BUILDING Christmas 2026 25 m Starlight Tree & Wonder Christmas Marche
+for (const [u, v, fu, fv] of [
+  [-3.8, -6.4, skyTree.x, skyTree.z],
+  [-1.6, -5.8, skyTree.x, skyTree.z],
+  [2.2, -6.2, skyTree.x, skyTree.z],
+  [4.4, -8.5, skyTree.x, skyTree.z],
+  [-5.6, 13.6, wonderStalls[0].x, wonderStalls[0].z],
+  [-5.8, 14.8, wonderStalls[0].x, wonderStalls[0].z],
+  [-5.6, 19.4, wonderStalls[1].x, wonderStalls[1].z],
+  [5.6, 13.8, wonderStalls[2].x, wonderStalls[2].z],
+  [5.8, 14.9, wonderStalls[2].x, wonderStalls[2].z],
+  [5.6, 19.6, wonderStalls[3].x, wonderStalls[3].z],
+]) {
+  const [x, z] = sitePoint(sky, u, v)
+  waiting(x, 0, z, sky.yaw + Math.atan2(fu - u, fv - v))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)

@@ -11,6 +11,54 @@ export function sitePoint(origin: typeof sky, x: number, z: number): Point {
   return [origin.x + c * x + s * z, origin.z - s * x + c * z]
 }
 
+export const skyTree = { x: 0, z: -11.5, r: 3.25 }
+export const wonderStalls: readonly {
+  x: number
+  z: number
+  yaw: number
+  title: string
+  sub: string
+  banner: string
+  accent: number
+}[] = [
+  {
+    x: -8.2,
+    z: 14.0,
+    yaw: Math.PI / 2,
+    title: 'GLÜHWEIN & HOT COCOA',
+    sub: 'グリューワイン・ホットココア',
+    banner: '#6b1d28',
+    accent: 0xd9a84e,
+  },
+  {
+    x: -8.2,
+    z: 19.6,
+    yaw: Math.PI / 2,
+    title: 'GERMAN SAUSAGE',
+    sub: '本場ソーセージ・プレッツェル',
+    banner: '#1e4230',
+    accent: 0xe3b85d,
+  },
+  {
+    x: 8.2,
+    z: 14.0,
+    yaw: -Math.PI / 2,
+    title: '2026 ORIGINAL MUG',
+    sub: '2026限定マグカップ・雑貨',
+    banner: '#1a2d4c',
+    accent: 0xf0cc78,
+  },
+  {
+    x: 8.2,
+    z: 19.6,
+    yaw: -Math.PI / 2,
+    title: 'WINTER SWEETS',
+    sub: 'チュロス・ホットスイーツ',
+    banner: '#5e2c1f',
+    accent: 0xe8bc6b,
+  },
+]
+const [skyTreePinX, skyTreePinZ] = sitePoint(sky, 0, -5.2)
 export const landmarkPins = [
   { id: 'hepFive', x: 389, z: 58, zh: 'HEP FIVE 摩天轮', en: 'HEP FIVE', jp: 'HEP FIVE' },
   { id: 'hepNavio', x: 356, z: 106, zh: 'HEP NAVIO', en: 'HEP NAVIO', jp: 'HEP NAVIO' },
@@ -21,6 +69,14 @@ export const landmarkPins = [
     zh: '梅田蓝天大厦',
     en: 'Umeda Sky Building',
     jp: '梅田スカイビル',
+  },
+  {
+    id: 'skyChristmas',
+    x: skyTreePinX,
+    z: skyTreePinZ,
+    zh: '梅田蓝天大厦 25m 圣诞树',
+    en: 'Umeda Sky 25m Christmas Tree',
+    jp: 'ワンダースクエア 25mクリスマスツリー',
   },
   { id: 'skyGarden', x: -314.7, z: -506.27, zh: '中自然之森', en: 'Naka-Shizen no Mori', jp: '中自然の森' },
 ]
@@ -120,6 +176,18 @@ export const benches: Point[] = [
 post(sitePoint(five, ...fiveGuide), 0.88)
 post(sitePoint(sky, ...skyGuide), 1.31)
 for (const [x, z] of benches) post(sitePoint(sky, x, z), 1.18)
+// UMEDA SKY BUILDING Christmas 2026 (25 m LED symbol tree dais + 4 Wonder Christmas Marche timber Hüttes)
+landmarkFixtures.push({
+  ...footprint(
+    0,
+    Array.from({ length: 8 }, (_, i) => {
+      const a = (i * Math.PI) / 4 + Math.PI / 8
+      return sitePoint(sky, skyTree.x + Math.cos(a) * skyTree.r, skyTree.z + Math.sin(a) * skyTree.r)
+    }),
+  ),
+  height: 25.5,
+})
+for (const stall of wonderStalls) block(sky, stall.x, stall.z, 4.12, 2.52, 3.65, stall.yaw)
 
 // The HEP entrances are double-height openings, not holes through the
 // whole building. The measured bows are shared with the elevation mesh.

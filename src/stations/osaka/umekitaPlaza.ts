@@ -625,8 +625,27 @@ function iceRink(g: T.Group) {
   const coatPalette = [0x9e242c, 0x264b78, 0xd8a846, 0x2a6654, 0x6b3a66, 0xc75c32, 0x3b4958, 0xd6d2c8]
   const scarfPalette = [0xf2e8d5, 0xd6483e, 0x1e3552, 0xf2c96b, 0x8ecae6, 0xe8d9c0, 0xc43c44, 0x2a5c4a]
   const headGeo = new T.SphereGeometry(0.115, 10, 8)
-  const torsoGeo = new T.CylinderGeometry(0.13, 0.19, 0.62, 10)
-  const legGeo = new T.BoxGeometry(0.1, 0.68, 0.11)
+  const torsoGeo = new T.LatheGeometry(
+    [
+      new T.Vector2(0.01, -0.31),
+      new T.Vector2(0.21, -0.31),
+      new T.Vector2(0.17, -0.05),
+      new T.Vector2(0.15, 0.24),
+      new T.Vector2(0.11, 0.31),
+      new T.Vector2(0.01, 0.31),
+    ],
+    12,
+  )
+  const legGeo = new T.LatheGeometry(
+    [
+      new T.Vector2(0.01, -0.34),
+      new T.Vector2(0.058, -0.34),
+      new T.Vector2(0.052, -0.18),
+      new T.Vector2(0.064, 0.34),
+      new T.Vector2(0.01, 0.34),
+    ],
+    8,
+  )
   const scarfGeo = new T.TorusGeometry(0.125, 0.036, 6, 12)
   scarfGeo.rotateX(pi / 2)
   const bladeGeo = new T.BoxGeometry(0.025, 0.04, 0.28)

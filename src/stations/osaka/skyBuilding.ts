@@ -14,8 +14,18 @@ import {
   warm,
 } from '../../core/art.ts'
 import { greeneryKit } from './parkFlora.ts'
-import { umedaFaceMaterial } from './signage/index.ts'
-import { benches, skyGuide, skyLights, towerWindows, pools, banks, forestTrees } from './landmarkLayout.ts'
+import { signMaterial, umedaFaceMaterial } from './signage/index.ts'
+import {
+  benches,
+  skyGuide,
+  skyLights,
+  skyTree,
+  towerWindows,
+  wonderStalls,
+  pools,
+  banks,
+  forestTrees,
+} from './landmarkLayout.ts'
 
 const pi = Math.PI,
   tau = 2 * pi
@@ -593,6 +603,203 @@ function forest(b: Batch) {
   }
 }
 
+// UMEDA SKY BUILDING Christmas 2026 ("THE STARLIGHT TOWN", 2026-11-13 to 12-25, 12:00-23:00):
+// 25 m giant LED mapping symbol tree in Wonder Square + 4 European timber Hütte market stalls.
+function wonderChristmas(midBatch: Batch, nearBatch: Batch, midGroup: T.Group) {
+  const { x: tx, z: tz } = skyTree
+  // 1. Stepped octagonal Starlight dais & illuminated bilingual stage plaque (near)
+  contact(nearBatch, tx, 0.015, tz, 7.6, 7.6)
+  nearBatch.pipe(tx, 0, tz, tx, 0.36, tz, 3.2, 0x1a2335, steel)
+  nearBatch.pipe(tx, 0.36, tz, tx, 0.44, tz, 3.04, 0xffdf99, glow)
+  nearBatch.pipe(tx, 0.44, tz, tx, 0.78, tz, 2.94, 0x22304a, steel)
+  nearBatch.pipe(tx, 0.78, tz, tx, 0.84, tz, 2.98, 0xd9b366, steel)
+  nearBatch.block(tx, 0.92, tz + 3.06, 2.16, 0.74, 0.1, 0x182236, steel)
+  nearBatch.wall(
+    tx,
+    0.92,
+    tz + 3.12,
+    2.04,
+    0.64,
+    0,
+    signMaterial(
+      'sky-christmas-2026-plaque',
+      2.04,
+      0.64,
+      (c, w, h) => {
+        c.fillStyle = '#111b30'
+        c.fillRect(0, 0, w, h)
+        c.strokeStyle = '#e6c172'
+        c.lineWidth = 4
+        c.strokeRect(5, 5, w - 10, h - 10)
+        label(c, 'UMEDA SKY BUILDING Christmas 2026', w * 0.5, h * 0.27, h * 0.19, '#f7da8c', 800, 'center', w * 0.92)
+        label(c, 'THE STARLIGHT TOWN  ·  25m SYMBOL TREE', w * 0.5, h * 0.57, h * 0.16, '#ffffff', 700, 'center', w * 0.92)
+        label(c, '2026.11.13 – 12.25   12:00–23:00   Wonder Square', w * 0.5, h * 0.83, h * 0.13, '#b8d7f5', 560, 'center', w * 0.92)
+      },
+      { pxPerMeter: 260, lit: true, name: 'Umeda Sky Christmas 2026 plaque', theme: 'sky', role: 'directory' },
+    ),
+  )
+
+  // 2. Towering 25 m conical LED symbol tree visible from across Umekita Park (mid)
+  const coneGeo = new T.CylinderGeometry(0.54, 1, 1, 18)
+  const treeMat = new T.MeshStandardMaterial({ color: 0x1e4a38, roughness: 0.78, emissive: 0x0b1f18 })
+  for (let tier = 0; tier < 16; tier++) {
+    const f = tier / 15
+    const y0 = 0.86 + tier * 1.44
+    const h = 1.72 - f * 0.18
+    const r = 3.05 * (1 - f * 0.88)
+    const tint = tier % 2 === 0 ? 0x204f3b : 0x1a3e38
+    midBatch.block(tx, y0 + h * 0.5, tz, r, h, r, tint, treeMat, tier * 0.31, 0, 0, coneGeo)
+    if (tier < 15) midBatch.pipe(tx, y0 + 0.08, tz, tx, y0 + 0.14, tz, r * 0.99, 0xf2cf7d, glow)
+  }
+  // Radiant 1.9 m Bethlehem Starlight crown finial at y = 24.75 m
+  midBatch.block(tx, 24.75, tz, 0.18, 1.85, 0.14, 0xfff0b2, glow)
+  midBatch.block(tx, 24.75, tz, 1.85, 0.18, 0.14, 0xfff0b2, glow)
+  midBatch.block(tx, 24.75, tz, 0.14, 1.85, 0.18, 0xfff0b2, glow)
+  midBatch.block(tx, 24.75, tz, 1.24, 1.24, 0.12, 0xffd978, glow, 0, 0, pi / 4)
+  midBatch.block(tx, 24.75, tz, 0.12, 1.24, 1.24, 0xffd978, glow, 0, pi / 4, 0)
+  midBatch.dot(tx, 24.75, tz, 0.58, 0.58, 0.58, 0xfffbe0, glow)
+
+  // Single-draw-call GPU-instanced animated Starlight LED mapping array (840 tightly-fitted pixel gems)
+  const ledCount = 840
+  const gemGeo = new T.OctahedronGeometry(0.072, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  leds.name = 'Sky Building Starlight LEDs'
+  leds.frustumCulled = false
+  midGroup.add(leds)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const ledMeta: { frac: number; angle: number }[] = []
+  for (let i = 0; i < ledCount; i++) {
+    const frac = (i + 0.5) / ledCount
+    const y = 0.98 + frac * 22.9
+    // Interpolate exact outer radius on the host cone tier so every LED hugs the foliage tightly
+    const tierFloat = Math.min(15.99, Math.max(0, (y - 0.86) / 1.44))
+    const tier = Math.floor(tierFloat)
+    const localT = tierFloat - tier
+    const f = tier / 15
+    const rBase = 3.05 * (1 - f * 0.88)
+    const r = rBase * (1 - localT * 0.44) + 0.045
+    const angle = frac * tau * 26 + (i % 7) * 0.31
+    pos.set(tx + Math.cos(angle) * r, y, tz + Math.sin(angle) * r)
+    const s = 0.82 + (1 - frac) * 0.38
+    scl.set(s, s, s)
+    m4.compose(pos, quat, scl)
+    leds.setMatrixAt(i, m4)
+    ledMeta.push({ frac, angle })
+  }
+  leds.instanceMatrix.needsUpdate = true
+  const palette = [new T.Color(0xffe796), new T.Color(0x5ec2ff), new T.Color(0xfffaf0), new T.Color(0x63e8c9)]
+  const curCol = new T.Color()
+  const animateLeds = (time: number) => {
+    if (!midGroup.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { frac, angle } = ledMeta[i]
+      const wave = (frac * 3.4 - time * 0.36 + angle * 0.08 + 100) % 4
+      const idx = Math.floor(wave)
+      const mix = wave - idx
+      curCol.copy(palette[idx]).lerp(palette[(idx + 1) % 4], mix)
+      const sparkle = 0.85 + 0.35 * Math.sin(time * 2.8 + i * 1.7)
+      curCol.multiplyScalar(sparkle)
+      leds.setColorAt(i, curCol)
+    }
+    if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  }
+  animateLeds(0)
+
+  // 3. Wonder Christmas Marche — 4 European timber Hütte wooden market stalls (near)
+  const timber = 0x996542
+  const darkWood = 0x5c3b25
+  const snowWhite = 0xf0f4f8
+  const firGreen = 0x245a40
+  for (const [idx, stall] of wonderStalls.entries()) {
+    const { x, z, yaw, title, sub, banner, accent } = stall
+    const s = Math.sin(yaw),
+      c = Math.cos(yaw)
+    const put = (
+      u: number,
+      y: number,
+      v: number,
+      w: number,
+      h: number,
+      d: number,
+      tint: number,
+      mat: T.Material = solid,
+      pitch = 0,
+      roll = 0,
+    ) => nearBatch.block(x + u * c + v * s, y, z - u * s + v * c, w, h, d, tint, mat, yaw, pitch, roll)
+
+    contact(nearBatch, x, 0.015, z, 4.9, 3.4)
+    // Lower cedar counter wall & timber side/back enclosure
+    put(0, 0.52, 0, 3.96, 1.04, 2.26, timber)
+    put(0, 1.06, 0.06, 4.04, 0.07, 2.38, darkWood)
+    put(0, 1.76, -0.98, 3.96, 1.38, 0.24, timber)
+    for (const side of [-1, 1]) {
+      put(side * 1.88, 1.76, 0, 0.2, 1.38, 2.26, timber)
+      put(side * 1.94, 1.32, 1.1, 0.14, 2.48, 0.14, darkWood)
+    }
+    // Warm cozy interior backwall with wooden display shelves, holiday wares & under-eave counter light
+    put(0, 1.76, -0.82, 3.46, 1.18, 0.04, 0xe8b976, glow)
+    for (const sy of [1.46, 1.86]) put(0, sy, -0.72, 3.36, 0.055, 0.18, darkWood)
+    for (let k = -4; k <= 4; k++) {
+      const col = (k + idx) % 3 === 0 ? 0xb82e3b : (k + idx) % 3 === 1 ? 0x1e4d37 : accent
+      put(k * 0.36, 1.56, -0.71, 0.12, 0.15, 0.12, col, steel)
+      if (k % 2 === 0) put(k * 0.36, 1.97, -0.71, 0.14, 0.16, 0.12, 0xf2e4cc, steel)
+    }
+    put(0, 2.36, 0.92, 3.6, 0.04, 0.08, 0xffe4aa, glow)
+    for (let k = -3; k <= 3; k++) {
+      const col = (k + idx) % 2 === 0 ? 0xb82e3b : accent
+      put(k * 0.44, 1.18, 0.72, 0.14, 0.16, 0.14, col, steel)
+    }
+    // Pitched Alpine gable roof with snow-frosted eaves
+    put(0, 2.94, 0.68, 4.34, 0.12, 1.62, darkWood, solid, 0.44)
+    put(0, 2.94, -0.68, 4.34, 0.12, 1.62, darkWood, solid, -0.44)
+    put(0, 3.01, 0.68, 4.36, 0.05, 1.56, snowWhite, solid, 0.44)
+    put(0, 3.01, -0.68, 4.36, 0.05, 1.56, snowWhite, solid, -0.44)
+    put(0, 3.38, 0, 4.38, 0.14, 0.22, snowWhite)
+    // Evergreen garland & warm golden fairy bulbs along front eave
+    put(0, 2.44, 1.24, 3.98, 0.14, 0.14, firGreen)
+    for (let k = -3; k <= 3; k++) put(k * 0.56, 2.38, 1.34, 0.075, 0.075, 0.075, 0xffe49c, glow)
+    // Backlit bilingual Wonder Christmas Marche wooden chalet signboard
+    put(0, 2.74, 1.24, 3.54, 0.52, 0.08, darkWood, steel)
+    const signMat = signMaterial(
+      `wonder-hutte-${idx}`,
+      3.42,
+      0.46,
+      (ctx, w, h) => {
+        ctx.fillStyle = banner
+        ctx.fillRect(0, 0, w, h)
+        ctx.strokeStyle = '#f0cc78'
+        ctx.lineWidth = 4
+        ctx.strokeRect(4, 4, w - 8, h - 8)
+        label(ctx, title, w * 0.5, h * 0.39, h * 0.36, '#fffaf0', 800, 'center', w * 0.92)
+        label(ctx, sub, w * 0.5, h * 0.77, h * 0.23, '#f6dfb0', 620, 'center', w * 0.92)
+      },
+      { pxPerMeter: 220, lit: true, name: `Wonder Marche ${title}`, theme: 'sky', role: 'fascia' },
+    )
+    nearBatch.wall(x + 1.29 * s, 2.74, z + 1.29 * c, 3.42, 0.46, yaw, signMat)
+  }
+
+  // 4. Warm golden overhead fairy-light strands spanning between west & east Hütte rows (y >= 4.65 m)
+  for (const lz of [12.6, 16.8, 21.0]) {
+    for (const side of [-1, 1]) nearBatch.pipe(side * 7.2, 3.05, lz, side * 7.2, 5.05, lz, 0.045, darkWood, steel)
+    let px = -7.2,
+      py = 5.02
+    for (let k = 1; k <= 12; k++) {
+      const t = k / 12
+      const nx = -7.2 + t * 14.4
+      const ny = 5.02 - 0.38 * 4 * t * (1 - t)
+      nearBatch.pipe(px, py, lz, nx, ny, lz, 0.014, 0x2c2824, steel)
+      if (k < 12) nearBatch.block(nx, ny - 0.055, lz, 0.08, 0.08, 0.08, k % 2 ? 0xffe49c : 0xffca7a, glow)
+      px = nx
+      py = ny
+    }
+  }
+  return animateLeds
+}
+
 export function skyBuilding(silhouette: T.Group, mid: T.Group, ground: T.Group) {
   const crown = new Batch(silhouette),
     walls = new Batch(mid),
@@ -601,9 +808,13 @@ export function skyBuilding(silhouette: T.Group, mid: T.Group, ground: T.Group) 
   offices(walls)
   lobbies(near)
   streetLevel(near)
-  const animate = forest(near)
+  const animateWater = forest(near)
+  const animateLeds = wonderChristmas(walls, near, mid)
   crown.finish()
   walls.finish()
   near.finish()
-  return animate
+  return (time: number) => {
+    animateWater(time)
+    animateLeds(time)
+  }
 }
