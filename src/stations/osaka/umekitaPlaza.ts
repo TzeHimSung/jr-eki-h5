@@ -366,24 +366,21 @@ function tedHyber(g: T.Group) {
   b.wall(0, 0.36, 1.882, 1.16, 0.32, 0, new T.MeshBasicMaterial({ map: plaqueMap }))
   b.finish(145)
 
-  // Animated shimmering water jet arching from TED HYBER's snout into the basin
+  // Animated shimmering water jet arching from TED HYBER's snout into the basin (GPU instanced)
   const jetMat = new T.MeshBasicMaterial({
     color: 0xdff9ff,
     transparent: true,
     opacity: 0.82,
     depthWrite: false,
   })
-  const jetGroup = new T.Group()
-  jetGroup.name = 'TED HYBER water arc'
-  g.add(jetGroup)
-  const drops: { mesh: T.Mesh; phase: number }[] = []
+  const dropCount = 22
   const dropGeo = new T.SphereGeometry(0.068, 8, 6)
-  for (let i = 0; i < 22; i++) {
-    const m = new T.Mesh(dropGeo, jetMat)
-    jetGroup.add(m)
-    drops.push({ mesh: m, phase: i / 22 })
-  }
-  const ripples: { mesh: T.Mesh; phase: number }[] = []
+  const dropInst = new T.InstancedMesh(dropGeo, jetMat, dropCount)
+  dropInst.name = 'TED HYBER water arc'
+  dropInst.frustumCulled = false
+  g.add(dropInst)
+
+  const rippleCount = 3
   const rippleMat = new T.MeshBasicMaterial({
     color: 0xeafbff,
     transparent: true,
@@ -391,28 +388,40 @@ function tedHyber(g: T.Group) {
     depthWrite: false,
     side: T.DoubleSide,
   })
-  for (let i = 0; i < 3; i++) {
-    const m = new T.Mesh(ringGeo, rippleMat)
-    m.rotation.x = -pi / 2
-    m.position.set(0, 0.295, 1.46)
-    jetGroup.add(m)
-    ripples.push({ mesh: m, phase: i / 3 })
-  }
-  return (time: number) => {
-    for (const d of drops) {
-      const t = (time * 0.85 + d.phase) % 1
+  const rippleInst = new T.InstancedMesh(ringGeo, rippleMat, rippleCount)
+  rippleInst.name = 'TED HYBER water ripples'
+  rippleInst.frustumCulled = false
+  g.add(rippleInst)
+
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const flatQ = new T.Quaternion().setFromEuler(new T.Euler(-pi / 2, 0, 0))
+  const scl = new T.Vector3()
+  const update = (time: number) => {
+    for (let i = 0; i < dropCount; i++) {
+      const t = (time * 0.85 + i / dropCount) % 1
       const z = 0.72 + t * 0.78
       const y = 2.84 - 2.55 * t * t + 0.22 * t
-      d.mesh.position.set(0, y, z)
       const s = 0.82 + 0.52 * t
-      d.mesh.scale.set(s, s * 1.45, s)
+      pos.set(0, y, z)
+      scl.set(s, s * 1.45, s)
+      m4.compose(pos, quat, scl)
+      dropInst.setMatrixAt(i, m4)
     }
-    for (const r of ripples) {
-      const t = (time * 0.55 + r.phase) % 1
+    dropInst.instanceMatrix.needsUpdate = true
+    for (let i = 0; i < rippleCount; i++) {
+      const t = (time * 0.55 + i / rippleCount) % 1
       const scale = 0.22 + t * 1.25
-      r.mesh.scale.set(scale, scale, 1)
+      pos.set(0, 0.295, 1.46)
+      scl.set(scale, scale, 1)
+      m4.compose(pos, flatQ, scl)
+      rippleInst.setMatrixAt(i, m4)
     }
+    rippleInst.instanceMatrix.needsUpdate = true
   }
+  update(0)
+  return update
 }
 
 // Seasonal outdoor ice skating rink "Umeda Ice Rink Tsurun-Tsurun"
@@ -612,7 +621,7 @@ function iceRink(g: T.Group) {
   b.wall(cx, 2.94, cz + 1.665, 4.3, 0.32, 0, rentalSign)
   b.finish(135)
 
-  // Eight animated ice skaters in winter coats & scarves gliding around concentric oval loops
+  // Eight GPU-instanced ice skaters in winter coats & scarves gliding around concentric oval loops
   const coatPalette = [0x9e242c, 0x264b78, 0xd8a846, 0x2a6654, 0x6b3a66, 0xc75c32, 0x3b4958, 0xd6d2c8]
   const scarfPalette = [0xf2e8d5, 0xd6483e, 0x1e3552, 0xf2c96b, 0x8ecae6, 0xe8d9c0, 0xc43c44, 0x2a5c4a]
   const headGeo = new T.SphereGeometry(0.115, 10, 8)
@@ -621,11 +630,12 @@ function iceRink(g: T.Group) {
   const scarfGeo = new T.TorusGeometry(0.125, 0.036, 6, 12)
   scarfGeo.rotateX(pi / 2)
   const bladeGeo = new T.BoxGeometry(0.025, 0.04, 0.28)
+  const coatMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.72 })
+  const scarfMat = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.8 })
   const skinMat = new T.MeshStandardMaterial({ color: 0xe6bfa0, roughness: 0.65 })
   const pantsMat = new T.MeshStandardMaterial({ color: 0x232a36, roughness: 0.78 })
   const bladeMat = new T.MeshStandardMaterial({ color: 0xe6edf2, metalness: 0.85, roughness: 0.18 })
 
-  const skaters: { group: T.Group; rx: number; rz: number; speed: number; phase: number; left: T.Mesh; right: T.Mesh }[] = []
   const tracks: readonly [number, number, number, number][] = [
     [9.1, 4.45, 0.42, 0.0],
     [9.1, 4.45, 0.42, 2.1],
@@ -636,47 +646,90 @@ function iceRink(g: T.Group) {
     [3.9, 1.75, 0.62, 1.5],
     [3.9, 1.75, 0.62, 4.6],
   ]
-  for (const [i, [rx, rz, speed, phase]] of tracks.entries()) {
-    const sk = new T.Group()
-    const coatMat = new T.MeshStandardMaterial({ color: coatPalette[i % coatPalette.length], roughness: 0.72 })
-    const scarfMat = new T.MeshStandardMaterial({ color: scarfPalette[i % scarfPalette.length], roughness: 0.8 })
-    const left = new T.Mesh(legGeo, pantsMat)
-    left.position.set(-0.085, 0.39, 0)
-    const right = new T.Mesh(legGeo, pantsMat)
-    right.position.set(0.085, 0.39, 0)
-    const bladeL = new T.Mesh(bladeGeo, bladeMat)
-    bladeL.position.set(0, -0.35, 0.03)
-    left.add(bladeL)
-    const bladeR = new T.Mesh(bladeGeo, bladeMat)
-    bladeR.position.set(0, -0.35, 0.03)
-    right.add(bladeR)
-    const torso = new T.Mesh(torsoGeo, coatMat)
-    torso.position.set(0, 1.02, 0)
-    const scarf = new T.Mesh(scarfGeo, scarfMat)
-    scarf.position.set(0, 1.35, 0)
-    const head = new T.Mesh(headGeo, skinMat)
-    head.position.set(0, 1.49, 0)
-    const hat = new T.Mesh(headGeo, scarfMat)
-    hat.scale.set(1.06, 0.65, 1.06)
-    hat.position.set(0, 1.56, 0)
-    sk.add(left, right, torso, scarf, head, hat)
-    g.add(sk)
-    skaters.push({ group: sk, rx, rz, speed, phase, left, right })
+  const n = tracks.length
+  const makeInst = (geo: T.BufferGeometry, mat: T.Material, count: number, name: string) => {
+    const mesh = new T.InstancedMesh(geo, mat, count)
+    mesh.name = name
+    mesh.frustumCulled = false
+    g.add(mesh)
+    return mesh
   }
+  const coatsInst = makeInst(torsoGeo, coatMat, n, 'Umeda Ice Rink skaters')
+  const scarvesInst = makeInst(scarfGeo, scarfMat, n, 'Umeda Ice Rink scarves')
+  const headsInst = makeInst(headGeo, skinMat, n, 'Umeda Ice Rink heads')
+  const hatsInst = makeInst(headGeo, scarfMat, n, 'Umeda Ice Rink hats')
+  const legsInst = makeInst(legGeo, pantsMat, n * 2, 'Umeda Ice Rink legs')
+  const bladesInst = makeInst(bladeGeo, bladeMat, n * 2, 'Umeda Ice Rink blades')
+  const color = new T.Color()
+  for (let i = 0; i < n; i++) {
+    coatsInst.setColorAt(i, color.setHex(coatPalette[i % coatPalette.length]))
+    const sc = color.setHex(scarfPalette[i % scarfPalette.length])
+    scarvesInst.setColorAt(i, sc)
+    hatsInst.setColorAt(i, sc)
+  }
+  if (coatsInst.instanceColor) coatsInst.instanceColor.needsUpdate = true
+  if (scarvesInst.instanceColor) scarvesInst.instanceColor.needsUpdate = true
+  if (hatsInst.instanceColor) hatsInst.instanceColor.needsUpdate = true
+
+  const rootM = new T.Matrix4()
+  const partM = new T.Matrix4()
+  const outM = new T.Matrix4()
+  const legM = new T.Matrix4()
+  const pVec = new T.Vector3()
+  const sVec = new T.Vector3(1, 1, 1)
+  const hatS = new T.Vector3(1.06, 0.65, 1.06)
+  const qRoot = new T.Quaternion()
+  const qLeg = new T.Quaternion()
+  const qId = new T.Quaternion()
+  const euler = new T.Euler()
+  const legEuler = new T.Euler()
+  const bladeLocal = new T.Matrix4().makeTranslation(0, -0.35, 0.03)
+  const torsoLocal = new T.Matrix4().makeTranslation(0, 1.02, 0)
+  const scarfLocal = new T.Matrix4().makeTranslation(0, 1.35, 0)
+  const headLocal = new T.Matrix4().makeTranslation(0, 1.49, 0)
+  const hatLocal = new T.Matrix4().compose(new T.Vector3(0, 1.56, 0), qId, hatS)
 
   const update = (time: number) => {
-    for (const s of skaters) {
-      const a = time * s.speed + s.phase
-      const x = Math.cos(a) * s.rx
-      const z = Math.sin(a) * s.rz
-      const vx = -Math.sin(a) * s.rx * s.speed
-      const vz = Math.cos(a) * s.rz * s.speed
-      s.group.position.set(x, 0.044 + Math.abs(Math.sin(a * 4)) * 0.025, z)
-      s.group.rotation.set(0.08, Math.atan2(vx, vz), 0.14)
+    for (let i = 0; i < n; i++) {
+      const [rx, rz, speed, phase] = tracks[i]
+      const a = time * speed + phase
+      const x = Math.cos(a) * rx
+      const z = Math.sin(a) * rz
+      const vx = -Math.sin(a) * rx * speed
+      const vz = Math.cos(a) * rz * speed
+      pVec.set(x, 0.044 + Math.abs(Math.sin(a * 4)) * 0.025, z)
+      euler.set(0.08, Math.atan2(vx, vz), 0.14)
+      qRoot.setFromEuler(euler)
+      rootM.compose(pVec, qRoot, sVec)
+
+      outM.multiplyMatrices(rootM, torsoLocal)
+      coatsInst.setMatrixAt(i, outM)
+      outM.multiplyMatrices(rootM, scarfLocal)
+      scarvesInst.setMatrixAt(i, outM)
+      outM.multiplyMatrices(rootM, headLocal)
+      headsInst.setMatrixAt(i, outM)
+      outM.multiplyMatrices(rootM, hatLocal)
+      hatsInst.setMatrixAt(i, outM)
+
       const stride = Math.sin(a * 4) * 0.34
-      s.left.rotation.x = stride
-      s.right.rotation.x = -stride
+      for (let side = 0; side < 2; side++) {
+        const idx = i * 2 + side
+        pVec.set(side === 0 ? -0.085 : 0.085, 0.39, 0)
+        legEuler.set(side === 0 ? stride : -stride, 0, 0)
+        qLeg.setFromEuler(legEuler)
+        partM.compose(pVec, qLeg, sVec)
+        legM.multiplyMatrices(rootM, partM)
+        legsInst.setMatrixAt(idx, legM)
+        outM.multiplyMatrices(legM, bladeLocal)
+        bladesInst.setMatrixAt(idx, outM)
+      }
     }
+    coatsInst.instanceMatrix.needsUpdate = true
+    scarvesInst.instanceMatrix.needsUpdate = true
+    headsInst.instanceMatrix.needsUpdate = true
+    hatsInst.instanceMatrix.needsUpdate = true
+    legsInst.instanceMatrix.needsUpdate = true
+    bladesInst.instanceMatrix.needsUpdate = true
   }
   update(0)
   return update

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Scene, Raycaster, Vector3, Box3 } from 'three'
+import { Scene, Raycaster, Vector3, Box3, InstancedMesh, Matrix4 } from 'three'
 import { contains, localPoint, inRing, rampPoint } from '../src/core/world.ts'
 import {
   walkY,
@@ -129,10 +129,14 @@ test('TED HYBER stands ~3.5 m tall at the cascade headwater with animated water 
   const box = new Box3().setFromObject(bear)
   assert.ok(box.max.y >= 3.3 && box.max.y <= 3.9, `expected ~3.5 m bear height, got ${box.max.y}`)
   const arc = scene.getObjectByName('TED HYBER water arc')
-  assert.ok(arc && arc.children.length > 10)
-  const y0 = arc.children[0].position.y
+  assert.ok(arc instanceof InstancedMesh && arc.count === 22, 'water arc should be GPU-instanced')
+  const m0 = new Matrix4()
+  const m1 = new Matrix4()
+  arc.getMatrixAt(0, m0)
+  const y0 = new Vector3().setFromMatrixPosition(m0).y
   tick(0.4, { x: pin.x, y: 0, z: pin.z })
-  assert.notEqual(arc.children[0].position.y, y0, 'water arc should animate')
+  arc.getMatrixAt(0, m1)
+  assert.notEqual(new Vector3().setFromMatrixPosition(m1).y, y0, 'water arc should animate')
 })
 
 test('Umeda Ice Rink Tsurun-Tsurun occupies the Umekita Plaza oval with open skater entry gates, chalet and animated skaters', async () => {
@@ -158,11 +162,16 @@ test('Umeda Ice Rink Tsurun-Tsurun occupies the Umekita Plaza oval with open ska
   scene.updateMatrixWorld(true)
   const rink = scene.getObjectByName('Umeda Ice Rink')
   assert.ok(rink && rink.visible)
-  const skaters = rink.children.filter((c) => c.type === 'Group')
-  assert.equal(skaters.length, 8, 'expected 8 animated skaters on the rink')
-  const p0 = skaters[0].position.clone()
+  const skaters = rink.getObjectByName('Umeda Ice Rink skaters')
+  assert.ok(skaters instanceof InstancedMesh && skaters.count === 8, 'expected 8 GPU-instanced skaters on the rink')
+  const m0 = new Matrix4()
+  const m1 = new Matrix4()
+  skaters.getMatrixAt(0, m0)
+  const p0 = new Vector3().setFromMatrixPosition(m0)
   tick(1.2, { x: pin.x, y: 0, z: pin.z })
-  assert.ok(skaters[0].position.distanceTo(p0) > 1.5, 'skaters should glide across the ice')
+  skaters.getMatrixAt(0, m1)
+  const p1 = new Vector3().setFromMatrixPosition(m1)
+  assert.ok(p1.distanceTo(p0) > 1.5, 'skaters should glide across the ice')
   tick(2.0, { x: pin.x, y: -6, z: pin.z })
   assert.equal(rink.visible, false, 'ice rink must cull underground')
 })

@@ -4,7 +4,7 @@ import * as T from 'three'
 import { Batch, glass, glow, solid, steel, warm } from '../../core/art.ts'
 import { umedaFaceMaterial } from './signage/index.ts'
 import { stationLeases } from './stationLeases.ts'
-import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY } from './world.ts'
+import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY, type Pos } from './world.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
 
@@ -15,11 +15,23 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
   pane.side = T.FrontSide
   pane.opacity = 0.135
   pane.color.set(0xa3d5dc)
+  const floors = new Map<number, T.Group>()
+  const layer = (y: number) => {
+    let group = floors.get(y)
+    if (!group) {
+      group = new T.Group()
+      group.name = `Storefronts y=${y}`
+      scene.add(group)
+      floors.set(y, group)
+    }
+    return group
+  }
   // End bays use the full short face. Long runs stop at their partition walls.
   const depth = 2.66
   for (const [index, a] of obstacles.entries()) {
+    const parent = layer(a.y)
     if (a.directory === 'stationService') {
-      ticketing.office(scene, a)
+      ticketing.office(parent, a)
       continue
     }
     const w = a.x1 - a.x0,
@@ -36,8 +48,8 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
     // Keep both sides of each ~40 m section together. Small stock can disappear
     // earlier than the fascia, cabinets and backlighting without exposing holes.
     for (let start = 0; start < count; start += 5) {
-      const shell = new Batch(scene),
-        stock = new Batch(scene),
+      const shell = new Batch(parent),
+        stock = new Batch(parent),
         prints = new Prints(signs)
       const end = Math.min(start + 5, count)
       const center = (length * (start + end - count)) / 2
@@ -159,6 +171,14 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
       prints.flush(shell, atlas)
       shell.finish(86)
       stock.finish(36)
+    }
+  }
+  return (p: Pos) => {
+    for (const [y, group] of floors) {
+      // Strictly cull only behind full multi-floor concrete slabs so open atriums
+      // and escalator wells never lose visible storefronts.
+      group.visible =
+        y < 0 ? p.y <= 1.5 : y === 0 ? p.y >= -4.5 && p.y <= 11.5 : p.y >= -1.5
     }
   }
 }

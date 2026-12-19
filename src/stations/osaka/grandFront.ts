@@ -559,17 +559,11 @@ function evergreenForestTree(parent: T.Group) {
     depthWrite: false,
     toneMapped: false,
   })
-  const shower = new T.Group()
-  shower.name = 'Evergreen Forest light shower'
-  g.add(shower)
-  const drops: { mesh: T.Mesh; angle: number; radius: number; phase: number; speed: number }[] = []
+  const drops: { angle: number; radius: number; phase: number; speed: number }[] = []
   for (let i = 0; i < 16; i++) {
     const angle = (i / 16) * Math.PI * 2
     for (let j = 0; j < 2; j++) {
-      const m = new T.Mesh(dropGeo, dropMat)
-      shower.add(m)
       drops.push({
-        mesh: m,
         angle,
         radius: 3.42 - j * 0.14,
         phase: (i * 0.17 + j * 0.5) % 1,
@@ -577,14 +571,25 @@ function evergreenForestTree(parent: T.Group) {
       })
     }
   }
+  const shower = new T.InstancedMesh(dropGeo, dropMat, drops.length)
+  shower.name = 'Evergreen Forest light shower'
+  shower.frustumCulled = false
+  g.add(shower)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3()
   const animate = (time: number) => {
-    for (const d of drops) {
+    for (let i = 0; i < drops.length; i++) {
+      const d = drops[i]
       const t = (time * d.speed + d.phase) % 1
       const y = 13.55 - t * 12.1
-      d.mesh.position.set(Math.cos(d.angle) * d.radius, y, Math.sin(d.angle) * d.radius)
-      const pulse = 0.7 + 0.55 * Math.sin(t * Math.PI)
-      d.mesh.scale.set(1, pulse, 1)
+      pos.set(Math.cos(d.angle) * d.radius, y, Math.sin(d.angle) * d.radius)
+      scl.set(1, 0.7 + 0.55 * Math.sin(t * Math.PI), 1)
+      m4.compose(pos, quat, scl)
+      shower.setMatrixAt(i, m4)
     }
+    shower.instanceMatrix.needsUpdate = true
   }
   animate(0)
   return animate

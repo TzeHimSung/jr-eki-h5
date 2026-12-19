@@ -72,7 +72,7 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
   const basement = arcades(scene)
   const b = new Batch(scene)
   borders(scene)
-  storefronts(scene, ticketing)
+  const retailFloors = storefronts(scene, ticketing)
   for (const [x, z] of bridgePiers) {
     b.pipe(x, -0.31, z, x, 5.88, z, 1.13, 0xa7a6a2)
     b.block(x, 5.6, z, 3.7, 0.47, 3.75, 0x777d7b)
@@ -228,6 +228,7 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     sun(time, p)
     rooms(time, p)
     basement(time, p)
+    retailFloors(p)
     walkway.visible = Math.abs(p.y) < 7 && Math.hypot(p.x - movingWalk.x, p.z - movingWalk.z) < 120
     for (const { line, s } of belts) line.position.z = ((time * 0.83) % 0.495) * s
     rail(time, p)

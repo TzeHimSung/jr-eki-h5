@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
-import { Box3, Scene } from 'three'
+import { Box3, InstancedMesh, Matrix4, Scene, Vector3 } from 'three'
 import { inRing } from '../src/core/world.ts'
 import { makeGuide } from '../src/core/route.ts'
 import { forestTreeCenter, grand, northWing } from '../src/stations/osaka/grandLayout.ts'
@@ -86,10 +86,14 @@ test('GRAND WISH CHRISTMAS 2026 Evergreen Forest Tree rises ~13 m in Knowledge P
     const box = new Box3().setFromObject(tree)
     assert.ok(box.max.y >= 13 && box.max.y <= 35, `unexpected tree max height ${box.max.y}`)
     const shower = scene.getObjectByName('Evergreen Forest light shower')
-    assert.ok(shower && shower.children.length >= 16, 'light shower droplets missing')
-    const y0 = shower.children[0].position.y
+    assert.ok(shower instanceof InstancedMesh && shower.count >= 16, 'light shower droplets should be GPU-instanced')
+    const m0 = new Matrix4()
+    const m1 = new Matrix4()
+    shower.getMatrixAt(0, m0)
+    const y0 = new Vector3().setFromMatrixPosition(m0).y
     update(kp, 1.5)
-    assert.notEqual(shower.children[0].position.y, y0, 'light shower should animate over time')
+    shower.getMatrixAt(0, m1)
+    assert.notEqual(new Vector3().setFromMatrixPosition(m1).y, y0, 'light shower should animate over time')
     update({ x: kp.x, y: -6, z: kp.z }, 2.0)
     assert.equal(scene.getObjectByName('Knowledge Plaza').visible, false, 'Knowledge Plaza must cull underground')
   } finally {

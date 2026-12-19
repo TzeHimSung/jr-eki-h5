@@ -618,10 +618,16 @@ export function station(scene: T.Scene) {
   bridges(new Batch(scene))
   gateBuildings(new Batch(scene))
   const north = northElevation(scene)
-  tokiDetails(new Batch(scene))
+  const tokiGroup = new T.Group()
+  tokiGroup.name = 'Toki-no-Hiroba details'
+  scene.add(tokiGroup)
+  tokiDetails(new Batch(tokiGroup))
   const tick = clockwork(scene)
   const update = (time: number, p?: Pos) => {
-    if (p) north(p)
+    if (p) {
+      north(p)
+      tokiGroup.visible = p.y >= -1
+    }
     updateAtrium(time)
     updateSouth(tick(time))
   }
