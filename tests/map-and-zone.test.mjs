@@ -57,10 +57,13 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
   assert.equal(w.zone({ x: -11.5, y: 6, z: -53.02 }).id, 'track11')
 })
 
-test('map UI uses world.floorLabel() so multi-elevation buildings like HERBIS display local floor names everywhere', () => {
+test('map UI distinguishes map slab elevation in #selection from local building floorLabel() on canvas and search pills', () => {
   const mapSource = readFileSync(new URL('../src/core/map.ts', import.meta.url), 'utf8')
-  assert.ok(!mapSource.includes('floorNames[floorIndex(p.y'), 'map.ts should use world.floorLabel(p)')
-  assert.ok(!mapSource.includes('floorNames[floorIndex(choice.y'), 'map.ts should use world.floorLabel(choice)')
+  assert.ok(!mapSource.includes('floorNames[floorIndex(p.y'), 'map canvas/list should use world.floorLabel(p)')
+  assert.ok(
+    mapSource.includes("selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)]"),
+    '#selection small must preserve map slab elevation alongside choice.jp local floor name (AGENTS.md / herbis-lift.mjs)',
+  )
   for (const [id, expected] of [
     ['herbisLiftB2', 'B2'],
     ['herbisLiftB1', 'B1'],

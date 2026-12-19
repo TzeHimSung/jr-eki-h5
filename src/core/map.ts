@@ -337,7 +337,7 @@ export function maps(
     selected.hidden = !choice
     if (choice) {
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = world.floorLabel(choice) + ' · ' + choice.jp
+      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
