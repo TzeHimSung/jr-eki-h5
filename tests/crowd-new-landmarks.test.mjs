@@ -43,18 +43,32 @@ test('New 2026 landmarks and food hall host evening visitors and uniformed kitch
   assert.ok(near('diamorSnowFantasy', 12) >= 4, 'DIAMOR Snow Fantasy tree should have evening viewers')
 })
 
-test('All 250 Osaka/Umeda places have unique IDs, complete bilingual copy, and self-consistent zone()', () => {
+test('All 251 Osaka/Umeda places and 26 lifts have unique IDs, complete non-generic bilingual copy, and self-consistent zone()', () => {
+  const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/
   const ids = new Set()
   for (const p of w.places) {
     assert.ok(!ids.has(p.id), 'duplicate place id: ' + p.id)
     ids.add(p.id)
     assert.ok(p.name['zh-CN']?.trim(), 'missing zh-CN name: ' + p.id)
     assert.ok(p.name.en?.trim(), 'missing en name: ' + p.id)
+    assert.ok(!cjk.test(p.name.en), 'CJK/Kana in en name: ' + p.id + ' -> ' + p.name.en)
     assert.ok(p.jp?.trim(), 'missing jp name: ' + p.id)
     assert.ok(p.info?.['zh-CN']?.trim(), 'missing zh-CN info: ' + p.id)
     assert.ok(p.info?.en?.trim(), 'missing en info: ' + p.id)
+    assert.ok(!cjk.test(p.info.en), 'CJK/Kana in en info: ' + p.id + ' -> ' + p.info.en)
+    assert.ok(!p.info['zh-CN'].includes('大阪站及梅田步行网络'), 'generic zh-CN placeholder info: ' + p.id)
+    assert.ok(!p.info.en.includes('Umeda walking network'), 'generic en placeholder info: ' + p.id)
     const z = w.zone(p)
     assert.equal(z.id, p.id, `zone(${p.id}) resolved to ${z.id}`)
   }
-  assert.ok(w.places.length >= 250)
+  assert.ok(w.places.length >= 251)
+  assert.equal(w.lifts.length, 26)
+  for (const bank of w.lifts) {
+    assert.ok(bank.name['zh-CN']?.trim(), 'missing lift zh-CN name: ' + bank.id)
+    assert.ok(bank.name.en?.trim(), 'missing lift en name: ' + bank.id)
+    assert.ok(!cjk.test(bank.name.en), 'CJK/Kana in lift en name: ' + bank.id)
+    for (const s of bank.stops) {
+      if (s.label) assert.ok(!cjk.test(s.label.en), 'CJK/Kana in lift stop label: ' + bank.id)
+    }
+  }
 })

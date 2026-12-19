@@ -206,21 +206,22 @@ function landmark(
   jp: string,
   kind: Place['kind'] = 'rail',
 ) {
+  const custom = (placeText as Record<string, Pick<Place, 'name' | 'jp' | 'info'> | undefined>)[id]
   places.push({
     id,
     x,
     y,
     z,
-    name: { 'zh-CN': zh, en },
-    jp,
+    name: custom?.name ?? { 'zh-CN': zh, en },
+    jp: custom?.jp ?? jp,
     kind,
-    info: {
+    info: custom?.info ?? {
       'zh-CN': zh + '，大阪站及梅田步行网络。',
       en: en + ' on the Osaka Station and Umeda pedestrian network.',
     },
   })
 }
-landmark('bridgeGate', 12, 3, 1, '连络桥口', 'Bridge Gate', '連絡橋口')
+at(12, 3, 1, 'bridgeGate', 'rail')
 const linkPin: Place = {
   id: 'westTransfer',
   x: westBank.from.x,
@@ -236,34 +237,18 @@ const linkPin: Place = {
   },
 }
 places.push(linkPin)
-landmark('umekitaGate', -6, -179, -172, '梅北地下口', 'Umekita Gate', 'うめきた地下口')
-landmark('southTicketGate', 0, 79, 51, 'JR 大阪站南口', 'JR South Gate', '大阪駅 南口')
-landmark('ekiMarcheGate', 0, -53, 4, 'Eki Marche 大阪口', 'Eki Marche Gate', 'エキマルシェ大阪口')
-landmark('whity', -6, 249, 210, 'Whity 梅田', 'Whity Umeda', 'ホワイティうめだ', 'mall')
-landmark('garden', -6, -217, 136.6, '花园大道', 'Garden Avenue', 'ガーデンアベニュー', 'mall')
+at(-6, -179, -172, 'umekitaGate', 'rail')
+at(0, 79, 51, 'southTicketGate', 'rail')
+at(0, -53, 4, 'ekiMarcheGate', 'rail')
+at(-6, 249, 210, 'whity', 'mall')
+at(-6, -217, 136.6, 'garden', 'mall')
 for (const p of landmarkPins) {
   landmark(p.id, 0, p.x, p.z, p.zh, p.en, p.jp, p.id.startsWith('sky') ? 'view' : 'mall')
-  if (p.id === 'skyChristmas') {
-    places.at(-1)!.info = {
-      'zh-CN':
-        'UMEDA SKY BUILDING Christmas 2026「THE STARLIGHT TOWN」25 米 LED 巨型圣诞树与德式木屋圣诞集市 Wonder Christmas Marche，2026 年 11 月 13 日至 12 月 25 日亮灯。',
-      en: 'UMEDA SKY BUILDING Christmas 2026 "THE STARLIGHT TOWN" — 25 m LED mapping symbol tree and European timber Hütte Wonder Christmas Marche (Nov 13 – Dec 25, 2026).',
-    }
-  }
 }
-landmark('umekitaForest', 0, -127, -412, '梅北森林', 'Umekita Forest', 'うめきたの森', 'view')
-landmark('hirameki', 6, -153, -359, '灵感之道', 'Hirameki Walk', 'ひらめきの道', 'view')
-landmark(
-  'umekitaGreenPlace',
-  6,
-  -165,
-  -153,
-  '梅北 Green Place',
-  'Umekita Green Place',
-  'うめきたグリーンプレイス',
-  'mall',
-)
-landmark('northPark', 0, -66, -370, '梅北北公园', 'Umekita North Park', 'うめきた公園 北公園', 'view')
+at(0, -127, -412, 'umekitaForest', 'view')
+at(6, -153, -359, 'hirameki', 'view')
+at(6, -165, -153, 'umekitaGreenPlace', 'mall')
+at(0, -66, -370, 'northPark', 'view')
 for (const t of tracks) {
   const { x, z } = trackAt(t, 0, t.side * 3.7)
   landmark(
