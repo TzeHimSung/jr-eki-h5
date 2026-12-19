@@ -17,7 +17,7 @@ import { ramps } from './layout.ts'
 import { ekimae, gardenAvenue } from './westLayout.ts'
 import { diamor, foodStands, izumi, nomoka, whity } from './undergroundLayout.ts'
 import { rotunda } from './diamorPlaza.ts'
-import { eastCorners, fashionableGallery } from './diamorEast.ts'
+import { eastCorners, fashionableGallery, galleriaMosaic, skylightGlass } from './diamorEast.ts'
 import { southCaps } from './diamorStore.ts'
 import { walletWindow } from './diamorPopup.ts'
 import { tableware } from './cocole.ts'
@@ -238,55 +238,106 @@ function hiltonArcade(g: T.Group, start: number, len: number, halfW: number, jp:
 }
 function diamorAisle(g: T.Group, len: number, title: string, start = 14) {
   const b = new Batch(g)
-  for (let i = start; i < len; i += 5.32) {
-    const [x, z] = localPoint(g.position.x, g.position.z, g.rotation.y, i, 0)
-    if (ramps.some((r) => r.from.y === -6 && onRamp(r, x, z, 4.87))) continue
-    for (const side of [-1, 1]) {
-      const z = side * 4.6
-      b.block(i, 3.96, z, 5.32, 0.42, 0.61, 0xe1cda8)
-      b.block(i, 3.72, z - side * 0.26, 5.19, 0.083, 0.09, warm, glow)
-      b.block(i, 0.019, z - side * 0.56, 5.31, 0.023, 0.127, 0x68503e, solid)
-      b.block(i, 0.022, z - side * 0.87, 5.31, 0.024, 0.118, green, steel)
-      b.block(i, 0.023, z - side * 0.72, 5.31, 0.021, 0.138, 0xb45e35)
-      for (let j = 0; j < 13; j++) {
-        const angle = (j * Math.PI) / 13,
-          A = ((j + 1) * Math.PI) / 13
-        b.pipe(
-          i + 2.52 * Math.cos(angle),
-          2.78 + 0.92 * Math.sin(angle),
-          z,
-          i + 2.52 * Math.cos(A),
-          2.78 + 0.92 * Math.sin(A),
-          z,
-          0.094,
-          green,
-          steel,
-          true,
-        )
+  const mosaicMat = galleriaMosaic()
+  const skyMat = skylightGlass()
+  const mosaicGeo = new T.PlaneGeometry(3.4, 3.4)
+  const pitch = 4.8
+  const hw = 4.32
+  const springY = 4.16
+  const riseY = 1.18
+  const segs = 8
+  const halfPi = Math.PI / 2
+
+  const clearRuns: [number, number][] = []
+  let activeRun: [number, number] | null = null
+  for (let idx = 0, i = start; i < len - 1.5; idx++, i += pitch) {
+    const seg = Math.min(pitch, len - i)
+    const mid = i + seg * 0.5
+    const [wx, wz] = localPoint(g.position.x, g.position.z, g.rotation.y, mid, 0)
+    if (ramps.some((r) => r.from.y === -6 && onRamp(r, wx, wz, 4.9))) {
+      if (activeRun) {
+        clearRuns.push(activeRun)
+        activeRun = null
       }
-      b.dot(i, 3.44, z, 0.127, 0.37, 0.137, 0xffdfad, glow, true)
+      continue
     }
-    b.block(i, 4.06, 0, 0.127, 0.19, 9.36, 0xc5ad88)
-    b.block(i, 3.94, 0, 0.076, 0.04, 6.9, 0xffefd0, glow)
+    if (!activeRun) activeRun = [i, i + seg]
+    else activeRun[1] = i + seg
+
+    // Milanese marble floor runners & inlaid Galleria center medallion every 3rd bay
+    for (const s of [-1, 1]) {
+      b.block(mid, 0.015, s * 4.08, seg - 0.02, 0.018, 0.13, 0x5c4a3c)
+      b.block(mid, 0.017, s * 3.9, seg - 0.02, 0.018, 0.16, 0xaa6444)
+      b.block(mid, 0.016, s * 3.72, seg - 0.02, 0.018, 0.12, green, steel)
+      // Warm travertine upper entablature cornices above 4.14 m shopfronts + recessed cove glow
+      b.block(mid, 4.26, s * 4.62, seg - 0.02, 0.22, 0.78, 0xf2e8d7)
+      b.block(mid, 4.17, s * 4.26, seg - 0.02, 0.046, 0.07, 0xffecc6, glow)
+      b.dot(mid, 4.13, s * 4.62, 0.15, 0.04, 0.15, 0xfff0ce, glow, true)
+      if (idx % 2 === 1) {
+        b.pipe(mid, 4.13, s * 4.24, mid, 3.85, s * 4.24, 0.026, brass, steel)
+        b.dot(mid, 3.75, s * 4.24, 0.2, 0.22, 0.2, 0xffe4b0, glow)
+      }
+    }
+    if (idx % 3 === 1) {
+      b.block(mid, 0.022, 0, 1, 1, 1, 0xffffff, mosaicMat, 0, -halfPi, 0, mosaicGeo)
+    }
+
+    // Arched faux-daylight Galleria barrel skylight vault per clear bay
+    for (let k = 0; k < segs; k++) {
+      const a0 = -halfPi + (Math.PI * k) / segs
+      const a1 = -halfPi + (Math.PI * (k + 1)) / segs
+      const z0 = hw * Math.sin(a0),
+        y0 = springY + riseY * Math.cos(a0)
+      const z1 = hw * Math.sin(a1),
+        y1 = springY + riseY * Math.cos(a1)
+      const cz = (z0 + z1) * 0.5,
+        cy = (y0 + y1) * 0.5
+      const chord = Math.hypot(z1 - z0, y1 - y0)
+      const tilt = -Math.atan2(y1 - y0, z1 - z0)
+      b.block(mid, cy + 0.04, cz, seg - 0.02, 0.04, chord + 0.02, 0xffffff, skyMat, 0, tilt, 0)
+      if (k > 0) b.block(mid, y0, z0, seg - 0.02, 0.07, 0.07, 0xede7db, steel)
+      b.pipe(i + 0.04, y0 - 0.03, z0, i + 0.04, y1 - 0.03, z1, 0.085, 0xede7db, steel, true)
+    }
+    b.block(mid, springY + riseY - 0.02, 0, seg - 0.02, 0.1, 0.13, 0xede7db, steel)
   }
-  if (title !== 'マーケットストリート')
-    umedaHangingSign(b, {
-      x: 23,
-      y: 3.21,
-      z: 0,
-      w: 4.7,
-      h: 0.78,
-      rot: -face,
-      ceilingY: 4.06,
-      theme: 'diamor',
-      front: { jp: title, en: 'DIAMOR OSAKA', arrow: 'up' },
-      back: {
-        jp: '円形広場・JR大阪駅',
-        en: 'Circular Plaza / JR Osaka Sta.',
-        badges: ['JR'],
-        arrow: 'up',
-      },
-    })
+  if (activeRun) clearRuns.push(activeRun)
+  // Close each skylight vault span with arched travertine end gables (no sky leaks at stairwell gaps)
+  for (const [u0, u1] of clearRuns) {
+    for (const endU of [u0, u1]) {
+      for (let k = 0; k < segs; k++) {
+        const a = -halfPi + (Math.PI * (k + 0.5)) / segs
+        const z = hw * Math.sin(a)
+        const topY = springY + riseY * Math.cos(a)
+        const h = Math.max(0.12, topY - 4.12)
+        b.block(endU, 4.12 + h * 0.5, z, 0.14, h, (hw * 2) / segs + 0.06, 0xe8decb)
+      }
+    }
+  }
+
+  const enTitle =
+    title === 'マーケットストリート'
+      ? 'Market Street · DIAMOR OSAKA'
+      : title === 'バラエティストリート'
+        ? 'Variety Street · DIAMOR OSAKA'
+        : 'DIAMOR OSAKA'
+  const signX = title === 'マーケットストリート' ? 68 : 23
+  umedaHangingSign(b, {
+    x: signX,
+    y: 3.22,
+    z: 0,
+    w: 4.8,
+    h: 0.8,
+    rot: -face,
+    ceilingY: springY + riseY - 0.02,
+    theme: 'diamor',
+    front: { jp: title, en: enTitle, arrow: 'up' },
+    back: {
+      jp: '円形広場・JR大阪駅',
+      en: 'Circular Plaza / JR Osaka Sta.',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+  })
   b.finish()
 }
 function tenants(g: T.Group, n: number) {

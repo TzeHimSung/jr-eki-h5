@@ -28,7 +28,7 @@ import { landingEdges, platformEdges } from '../src/stations/osaka/flightEdges.t
 import { entCut, entWallID, herbisRoad } from '../src/stations/osaka/herbisLayout.ts'
 import { u3Apron } from '../src/stations/osaka/marubiruLayout.ts'
 import { crownRadius, diamorCircle, plazaCover } from '../src/stations/osaka/undergroundLayout.ts'
-import { fashionableWell } from '../src/stations/osaka/diamorEastLayout.ts'
+import { diamorGalleryWells } from '../src/stations/osaka/diamorEastLayout.ts'
 import { westDoorFrames } from '../src/stations/osaka/westLayout.ts'
 import { platforms } from '../src/stations/osaka/rail.ts'
 import {
@@ -227,7 +227,7 @@ const cellar = [landscape.find((a) => a.id === 'w501012850').points]
 writeFileSync(
   'src/stations/osaka/soffits.json',
   JSON.stringify(
-    pc.difference(union([...ceiling, [plazaCover]]), [diamorCircle(crownRadius)], [fashionableWell], ...stairWells, cellar, [
+    pc.difference(union([...ceiling, [plazaCover]]), [diamorCircle(crownRadius)], ...diamorGalleryWells.map((w) => [w]), ...stairWells, cellar, [
       linksVoid,
     ]),
   ),

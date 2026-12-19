@@ -300,7 +300,7 @@ export function eastCorners(g: T.Group) {
 }
 
 // Milanese Galleria mosaic floor medallion for Fashionable Street
-function galleriaMosaic() {
+export function galleriaMosaic() {
   const map = canvas(512, 512, (c) => {
     const rand = random(4219)
     c.fillStyle = '#ddd2bf'
@@ -356,7 +356,7 @@ function galleriaMosaic() {
 }
 
 // Dusk-lit daylight skylight glass material (18:18 winter twilight overhead)
-function skylightGlass() {
+export function skylightGlass() {
   const map = canvas(512, 256, (c) => {
     const grad = c.createLinearGradient(0, 0, 0, 256)
     grad.addColorStop(0, '#c2dcf0')

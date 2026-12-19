@@ -284,6 +284,8 @@ const stations = [
   ['umeda-ice-rink-chalet', -53.02, 0, -148.39, -58.01, -163.16, -0.04, 3.8],
   ['knowledge-tree-1f', 84.07, 0, -387.95, 89.02, -400.51, -0.22, 3.8],
   ['knowledge-tree-2f', 102.54, 6, -387.38, 89.02, -400.51, -0.05, 3.6],
+  ['diamor-market', 42.0, -6, 250.57, 80.99, 251.06, -0.07, 3.5],
+  ['diamor-variety', 25.95, -6, 328.97, 23.74, 366.91, -0.07, 3.5],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

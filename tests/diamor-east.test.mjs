@@ -14,7 +14,7 @@ import {
   pierreHermeFootprint,
   venchiFootprint,
 } from '../src/stations/osaka/diamorEastLayout.ts'
-import { fashionable, market, shopRuns } from '../src/stations/osaka/shoppingLanes.ts'
+import { fashionable, market, variety, shopRuns } from '../src/stations/osaka/shoppingLanes.ts'
 
 test('Venchi and PIERRE HERMÉ PARIS are moved out of generic Market Street rows without duplicates', () => {
   const marketTenants = shopRuns.filter((r) => r.site === market).flatMap((r) => r.tenants.map((t) => t[0]))
@@ -114,6 +114,20 @@ test('east corner boutiques and Fashionable Street daylight skylight vault rende
     visit(3.5, { x: fx, y: -6, z: fz })
     flakes.getMatrixAt(0, after)
     assert.notDeepEqual(after.elements, before.elements, 'Snow Fantasy flakes should animate over time')
+
+    // Verify Market Street & Variety Street also feature the vaulted Milan Galleria skylight ceilings
+    for (const [site, name, u] of [
+      [market, 'マーケットストリート', 52],
+      [variety, 'バラエティストリート', 56],
+    ]) {
+      const [sx, sz] = localPoint(site.x, site.z, site.yaw, u, 0)
+      visit(0, { x: sx, y: -6, z: sz })
+      scene.updateMatrixWorld(true)
+      const g = scene.getObjectByName(name)
+      assert.ok(g?.visible, `${name} should be visible`)
+      const up = new T.Raycaster(new T.Vector3(sx, -6 + 2.0, sz), new T.Vector3(0, 1, 0), 0, 4.5).intersectObject(g)[0]
+      assert.ok(up && up.point.y > -6 + 5.0, `${name} vault apex too low at u=${u}: y=${up?.point.y}`)
+    }
   } finally {
     globalThis.document = prevDoc
   }

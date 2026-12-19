@@ -10,7 +10,7 @@ import soffits from './soffits.json' with { type: 'json' }
 import { eastHall, transfers } from './transferLayout.ts'
 import { screens, southBlades, south14, south15, south16, sunDecks } from './sunLayout.ts'
 import { northRoof, diningEdge, escalatorSigns, flightX, blades, upperEdges } from './northRoofLayout.ts'
-import { fashionableWell } from './diamorEastLayout.ts'
+import { diamorGalleryWells } from './diamorEastLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
 // and their vertical returns, not just the structural decks a storey above.
@@ -78,7 +78,7 @@ room(
   marketPlan.ramps,
 )
 room(eastHall, -12, 3.67, -6, transfers.ramps)
-room(fashionableWell, -6, 3.92, 0)
+for (const well of diamorGalleryWells) room(well, -6, 3.92, 0)
 room(
   diningEdge,
   39,

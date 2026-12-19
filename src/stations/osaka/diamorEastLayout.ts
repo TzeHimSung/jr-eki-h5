@@ -1,6 +1,6 @@
 import { footprint, localPoint, type Point } from '../../core/world.ts'
 import { floorplan } from './floorplan.ts'
-import { fashionable } from './shoppingLanes.ts'
+import { fashionable, market, variety } from './shoppingLanes.ts'
 
 // East perimeter corners of DIAMOR Circular Plaza (Nov 2026 floor map):
 // NE corner: Made in PIERRE HERMÉ (between North Passage & Market Street)
@@ -86,6 +86,18 @@ export const fashionableWell: Point[] = [
   localPoint(fashionable.x, fashionable.z, fashionable.yaw, fashionableEnd, -fashionableHalfWidth),
   localPoint(fashionable.x, fashionable.z, fashionable.yaw, fashionableEnd, fashionableHalfWidth),
   localPoint(fashionable.x, fashionable.z, fashionable.yaw, fashionableStart, fashionableHalfWidth),
+]
+const aisleWell = (site: { x: number; z: number; yaw: number }, u0: number, u1: number, hw = 4.22): Point[] => [
+  localPoint(site.x, site.z, site.yaw, u0, -hw),
+  localPoint(site.x, site.z, site.yaw, u1, -hw),
+  localPoint(site.x, site.z, site.yaw, u1, hw),
+  localPoint(site.x, site.z, site.yaw, u0, hw),
+]
+export const diamorGalleryWells: Point[][] = [
+  fashionableWell,
+  aisleWell(market, 29.5, 144.7),
+  aisleWell(variety, 14.0, 33.2),
+  aisleWell(variety, 42.8, 78.0),
 ]
 
 const [fx, fz] = localPoint(fashionable.x, fashionable.z, fashionable.yaw, 44, 0)
