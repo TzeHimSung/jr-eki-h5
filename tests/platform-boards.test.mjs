@@ -355,13 +355,13 @@ test('the dedicated Thunderbird platform has a three-row departure panel and res
 })
 
 test('green station clocks beside the elevated departure panels advance by station minute', () => {
-  for (const n of [1, 3, 7]) {
+  for (const n of [1, 3, 5, 7, 9, 11]) {
     tick(n, 2)
     const clocks = []
     island(n).traverseVisible((m) => {
       if (m.material?.name === 'Platform clock') clocks.push(m)
     })
-    assert.equal(clocks.length, 1)
+    assert.equal(clocks.length, 1, 'island ' + n)
     const dial = clocks[0].material.map
     const version = dial.version
     tick(n, 59)
@@ -373,6 +373,38 @@ test('green station clocks beside the elevated departure panels advance by stati
       const angles = dial.image.angles.slice(-2)
       for (const phase of [(6 * 60 + 19) / 720, 19 / 60])
         assert.ok(angles.some((a) => Math.abs(Math.cos(a - phase * Math.PI * 2) - 1) < 1e-10))
+    }
+  }
+})
+
+test('platforms 3-11 hang double-sided under-bridge station nameplates with track-accurate arrows', () => {
+  for (const n of [3, 5, 7, 9, 11]) {
+    tick(n, 0, 5.25)
+    const bridge = platformAt(base(n), 5.25)
+    const islandTracks = tracks.filter((t) => t.number === n || t.number === n + 1)
+    const faces =
+      islandTracks.length === 1
+        ? [
+            { track: islandTracks[0], side: -islandTracks[0].side, flip: false },
+            { track: islandTracks[0], side: islandTracks[0].side, flip: true },
+          ]
+        : islandTracks.map((t) => ({ track: t, side: -t.side, flip: false }))
+    for (const { track, side, flip } of faces) {
+      const point = (z, h) => {
+        const [x, v] = localPoint(bridge.x, bridge.z, bridge.yaw, 0, side * z)
+        return new Vector3(x, bridge.y + h, v)
+      }
+      const eye = point(3.1, 1.61)
+      const hit = new Raycaster(eye, point(0.06, 2.92).sub(eye).normalize(), 0, 4).intersectObject(island(n))[0]
+      const plate = hit?.object
+      assert.ok(plate?.material.map?.image?.words, 'missing bridge nameplate on island ' + [n, side])
+      const words = plate.material.map.image.words
+      const { english, right } = stationSign(track)
+      const expectedRight = flip ? !right : right
+      const x = (word) => words.find((w) => w.text === word)?.x
+      for (const word of ['大　阪', 'おおさか', 'Ōsaka', '阪', english])
+        assert.ok(x(word) > 0, 'missing ' + word + ' on bridge plate ' + [n, track.number, flip])
+      assert.equal(x(english) > x('大　阪'), expectedRight, 'arrow side on ' + [n, track.number, flip])
     }
   }
 })

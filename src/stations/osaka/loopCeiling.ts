@@ -75,13 +75,23 @@ const grille = new T.MeshBasicMaterial({
   }),
 })
 
-function fittings(b: Bay, y: number, side: number) {
+export function platformFittings(
+  b: Bay,
+  y: number,
+  side: number,
+  cameraZ = 0.53,
+  dark = false,
+  speakerZ = 1.98,
+) {
   // The PA cases face opposite ways. The camera has a separate tilted
   // yoke, a hood, a lens and a short return of exposed cable.
-  const v = -side * 1.98
+  const body = dark ? 0x262b30 : shell
+  const trim = dark ? 0x454d54 : seam
+  const hood = dark ? 0x384047 : 0xd5d2c7
+  const v = -side * speakerZ
   const u = side * 1.069
-  b.block(u, y - 0.085, v, 0.22, 0.14, 0.37, shell)
-  b.block(u, y - 0.24, v, 0.249, 0.237, 0.475, shell, undefined, 0, 0, -side * 0.2)
+  b.block(u, y - 0.085, v, 0.22, 0.14, 0.37, body)
+  b.block(u, y - 0.24, v, 0.249, 0.237, 0.475, body, undefined, 0, 0, -side * 0.2)
   b.block(
     u + side * 0.125,
     y - 0.265,
@@ -89,22 +99,22 @@ function fittings(b: Bay, y: number, side: number) {
     0.454,
     0.213,
     1,
-    0xffffff,
+    dark ? 0x869099 : 0xffffff,
     grille,
     (side * Math.PI) / 2,
     0.2,
     0,
     sheet,
   )
-  b.block(-0.6, y - 0.014, side * 0.53, 0.24, 0.028, 0.21, seam, steel)
-  b.pipe(-0.6, y, side * 0.53, -0.6, y - 0.239, side * 0.53, 0.047, shell)
-  b.pipe(-0.677, y, side * 0.52, -0.74, y - 0.197, side * 0.52, 0.012, graphite)
-  b.pipe(-0.74, y - 0.197, side * 0.52, -0.59, y - 0.234, side * 0.52, 0.012, graphite)
+  b.block(-0.6, y - 0.014, side * cameraZ, 0.24, 0.028, 0.21, trim, steel)
+  b.pipe(-0.6, y, side * cameraZ, -0.6, y - 0.239, side * cameraZ, 0.047, body)
+  b.pipe(-0.677, y, side * (cameraZ - 0.01), -0.74, y - 0.197, side * (cameraZ - 0.01), 0.012, graphite)
+  b.pipe(-0.74, y - 0.197, side * (cameraZ - 0.01), -0.59, y - 0.234, side * (cameraZ - 0.01), 0.012, graphite)
   const a = Math.PI / 2 - side * 0.24
-  b.block(-0.61, y - 0.32, side * 0.53, 0.13, 0.12, 0.307, shell, undefined, a, 0.45)
-  b.block(-0.58, y - 0.269, side * 0.537, 0.168, 0.022, 0.349, 0xd5d2c7, steel, a, 0.45)
-  b.block(-0.471, y - 0.39, side * 0.564, 0.094, 0.083, 0.014, graphite, undefined, a, 0.45)
-  b.block(-0.456, y - 0.397, side * 0.569, 0.053, 0.022, 0.053, 0x13263c, steel, a, 2.02, 0, disc)
+  b.block(-0.61, y - 0.32, side * cameraZ, 0.13, 0.12, 0.307, body, undefined, a, 0.45)
+  b.block(-0.58, y - 0.269, side * (cameraZ + 0.007), 0.168, 0.022, 0.349, hood, steel, a, 0.45)
+  b.block(-0.471, y - 0.39, side * (cameraZ + 0.034), 0.094, 0.083, 0.014, graphite, undefined, a, 0.45)
+  b.block(-0.456, y - 0.397, side * (cameraZ + 0.039), 0.053, 0.022, 0.053, 0x13263c, steel, a, 2.02, 0, disc)
 }
 
 export function loopCeiling(b: Bay, length: number, gap: number, index: number, y: number) {
@@ -147,7 +157,7 @@ export function loopCeiling(b: Bay, length: number, gap: number, index: number, 
     b.block(-0.12, y - 0.008, s * 2.87, 0.576, 0.01, 0.576, 0xd9d6cf, lining)
     b.block(0.124, y - 0.016, s * 2.875, 0.031, 0.012, 0.031, 0x494744, steel)
   }
-  if (index === 1 || index === 5) fittings(b, y, index === 1 ? 1 : -1)
+  if (index === 1 || index === 5) platformFittings(b, y, index === 1 ? 1 : -1)
   if (index === 0 || index === 6)
     b.block(((index ? 1 : -1) * length) / 2, y + 0.303, 0, 0.067, 0.627, 8.65, shell)
 }

@@ -283,8 +283,16 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
   b.block(mid, -0.288, side * 1.617, length, 0.039, 0.11, dark)
   b.block(mid, -0.907, side * 1.767, length, 1.261, 0.239, 0x5c5b59)
   if (t.number === 24) {
-    // Guide channels were in construction on the Kyoto side in autumn 2026.
-    for (const z of [1.825, 1.919]) b.block(mid, 0.022, z, length - 8, 0.012, 0.046, 0x747c7d, steel)
+    // Guide channels were in construction on the Kyoto side in autumn 2026:
+    // twin brushed-steel rails flanking a dark recessed track-door slot with
+    // periodic anchor plates and caution end caps.
+    const guideLen = length - 8
+    b.block(mid, 0.021, 1.872, guideLen, 0.006, 0.088, 0x1e2429)
+    for (const z of [1.822, 1.922]) b.block(mid, 0.023, z, guideLen, 0.01, 0.044, 0x9aa4a8, steel)
+    for (let x = start + 6; x < end - 6; x += 2.4)
+      b.block(x, 0.025, 1.872, 0.16, 0.006, 0.162, 0x7b8589, steel)
+    for (const endX of [start + 4.15, end - 4.15])
+      b.block(endX, 0.025, 1.872, 0.32, 0.008, 0.17, 0xd8a82e)
   }
   for (const z of [-0.566, 0.566]) {
     b.block(bed, -1.166, z, to - from, 0.147, 0.055, 0x70503e, steel)
@@ -305,9 +313,28 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     // the central void, giving sight lines to the opposite island.
     if (t.number === 21 || t.number === 24) {
       const wall = -side * 2.59
-      b.block(mid, 1.56, wall, length, 6.28, 0.28, 0x3b444d)
-      for (const y of [0.15, 1.11, 3.18]) b.block(mid, y, wall + side * 0.18, length, 0.098, 0.129, 0x6e787f)
-      for (let x = start; x < end; x += 6) b.block(x, 1.59, wall + side * 0.13, 0.216, 6.09, 0.25, 0x5d6b75)
+      b.block(mid, 1.56, wall, length, 6.28, 0.28, 0x2a323b)
+      // Upper architectural dark valance and cool-white Umekita indirect cove light
+      b.block(mid, 4.28, wall + side * 0.18, length, 0.14, 0.11, 0x455059, steel)
+      b.block(mid, 4.19, wall + side * 0.165, length - 4, 0.036, 0.038, 0xa8e0f5, glow)
+      for (const y of [0.15, 1.11, 2.35, 3.18])
+        b.block(mid, y, wall + side * 0.18, length, 0.092, 0.122, 0x5c6770, steel)
+      for (let x = start; x < end; x += 3) {
+        const major = (x - start) % 6 === 0
+        b.block(
+          x,
+          1.59,
+          wall + side * (major ? 0.145 : 0.155),
+          major ? 0.216 : 0.068,
+          6.09,
+          major ? 0.24 : 0.072,
+          major ? 0x586670 : 0x3f4a53,
+          steel,
+        )
+        if (major && x + 3 < end) {
+          b.block(x + 3, 0.56, wall + side * 0.165, 0.58, 0.045, 0.03, 0xcbe8f5, glow)
+        }
+      }
     }
     for (const [a, c] of [
       [from, start],

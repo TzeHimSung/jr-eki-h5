@@ -75,7 +75,7 @@ export function platformBoards(b: Bay, p: Platform) {
   const h = underground ? 1.164 : 1.377
   const y = 3.346
   const split = 0.046
-  const dial = loop ? loopClock() : p.number === 3 || p.number === 7 ? departureClock() : null
+  const dial = loop ? loopClock() : !underground ? departureClock() : null
   if (dial) dial.material.name = 'Platform clock'
   for (const x of positions) {
     if (x < p.from + 4 || x > p.to - 4) continue

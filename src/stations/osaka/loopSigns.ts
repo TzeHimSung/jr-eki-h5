@@ -11,21 +11,22 @@ const panelFace = new T.PlaneGeometry()
 const indirect = shadow.clone()
 indirect.opacity = 0.21
 
-function ceilingContact(b: Bay, x: number, z: number) {
-  b.block(x, loopSoffitY - 0.004, z, 0.46, 0.41, 1, 0xffffff, shadow, 0, Math.PI / 2, 0, panelFace)
+function ceilingContact(b: Bay, x: number, z: number, y = loopSoffitY) {
+  b.block(x, y - 0.004, z, 0.46, 0.41, 1, 0xffffff, shadow, 0, Math.PI / 2, 0, panelFace)
 }
 
-export function stationPlate(t: Track) {
+export function stationPlate(t: Track, flip = false) {
   const info = stationSign(t)
+  const right = flip ? !info.right : info.right
   const departing = { reading: info.reading, english: info.english }
   const opposite = info.previous ? { reading: info.previous.reading, english: info.previous.english } : undefined
   return jrStationNameplate({
     trackNumber: t.number,
     line: info.line,
-    left: info.right ? opposite : departing,
-    right: info.right ? departing : opposite,
-    arrowSide: info.right ? 'right' : 'left',
-    name: (t.number <= 2 ? 'Loop nameplate ' : 'JR nameplate ') + t.number,
+    left: right ? opposite : departing,
+    right: right ? departing : opposite,
+    arrowSide: right ? 'right' : 'left',
+    name: (t.number <= 2 ? 'Loop nameplate ' : 'JR nameplate ') + t.number + (flip ? ' back' : ''),
   })
 }
 
@@ -45,7 +46,21 @@ export function hangLoopPlate(
   const single = !free && sides.length === 1
   const barZ = single ? sides[0].side * 0.297 : 0
   if (free) b.block(0, y, 0, 2.4, 0.84, 0.114, graphite, steel)
-  if (free) b.block(0, roof - 0.002, 0, 4.1, 1.26, 1, 0xffffff, indirect, 0, Math.PI / 2, 0, panelFace)
+  if (free)
+    b.block(
+      0,
+      roof - 0.002,
+      0,
+      4.1,
+      roof > loopSoffitY + 0.1 ? 0.68 : 1.26,
+      1,
+      0xffffff,
+      indirect,
+      0,
+      Math.PI / 2,
+      0,
+      panelFace,
+    )
   for (const { side, material } of sides) {
     if (!free) b.block(0, y, side * 0.297, 2.4, 0.84, 0.108, graphite, steel)
     const z = side * (free ? 0.061 : 0.355)
@@ -57,7 +72,7 @@ export function hangLoopPlate(
     b.block(0, y - 0.421, z - side * 0.037, 2.36, 0.006, 0.046, 0xbbbab2, steel)
   }
   for (const x of [-0.706, 0.706]) {
-    if (free) ceilingContact(b, x, 0)
+    if (free) ceilingContact(b, x, 0, roof)
     b.block(x, roof + 0.002, barZ, 0.181, 0.222, 0.181, black, steel, 0, 0, 0, cap)
     b.pipe(x, roof - 0.094, barZ, x, roof - 0.133, barZ, 0.052, graphite, steel)
     b.pipe(x, roof - 0.122, barZ, x, top + 0.142, barZ, 0.035, black)

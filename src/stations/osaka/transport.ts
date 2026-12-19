@@ -289,9 +289,15 @@ function furniture(b: Bay, p: Platform) {
     'alert',
     'Emergency button',
   )
-  if (loop) {
-    b.origin = platformAt(p, 1.5)
-    hangLoopPlate(b, sides, true)
+  if (!below) {
+    // Under the Connecting Bridge, hang an illuminated station nameplate
+    // centred between the structural cross-girders on every elevated island.
+    b.origin = platformAt(p, loop ? 1.5 : 5.25)
+    const bridgeSides =
+      sides.length === 1
+        ? [sides[0], { side: -sides[0].side, material: stationPlate(islandTracks[0], true) }]
+        : sides
+    hangLoopPlate(b, bridgeSides, true, loop ? undefined : 5.247)
   }
   for (const f of platformFixtures.filter((f) => f.number === p.number)) {
     b.origin = f

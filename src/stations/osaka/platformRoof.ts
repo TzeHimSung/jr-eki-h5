@@ -5,7 +5,7 @@ import { ramps } from './layout.ts'
 import { westDeckFor } from './westLiftLayout.ts'
 import { platformAt, platformPosts, type Platform } from './rail.ts'
 import { platformVault } from './platformVault.ts'
-import { loopCeiling } from './loopCeiling.ts'
+import { loopCeiling, platformFittings } from './loopCeiling.ts'
 import { pillarDirections } from './loopDetails.ts'
 import { posters } from './posters.ts'
 
@@ -235,7 +235,7 @@ function steelwork(b: Bay, kind: Cover, l: number, half: number, gap: number) {
   }
 }
 
-function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean) {
+function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayIndex: number, worldX: number) {
   const crown = 4.751 + (odd ? 0.008 : 0)
   for (const s of [-1, 1]) {
     const width = half + 5.65 - gap,
@@ -257,6 +257,14 @@ function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean) {
     b.block(0, 4.428, s * (rail + 0.024), l + 0.077, 0.095, 0.032, aluminium, steel)
     b.block(0, 4.436, s * (rail - 0.343), l + 0.034, 0.154, 0.233, 0xffffff, louvres)
     b.block(0, 4.612, s * (half - 0.16), l + 0.038, 0.125, 0.834, 0xbcbfbd)
+  }
+  const clearOfLiftsAndBoards =
+    !gap &&
+    half > 4.3 &&
+    Math.abs(worldX + 228.2) > 4.8 &&
+    [-252.33, -205.8, -173.6, -141.96].every((bx) => Math.abs(worldX - bx) > 4.0)
+  if (clearOfLiftsAndBoards && (bayIndex % 9 === 2 || bayIndex % 9 === 6)) {
+    platformFittings(b, crown - 0.198, bayIndex % 9 === 2 ? 1 : -1, 0.92, true, Math.min(1.82, half - 2.25))
   }
 }
 
@@ -325,7 +333,7 @@ export function canopy(b: Bay, p: Platform) {
       const gap = opening ? opening.w + 0.43 : 0
       b.origin = f
       if (kind === 'tunnel') {
-        tunnel(b, l, half, gap, i % 2 === 1)
+        tunnel(b, l, half, gap, i % 2 === 1, j, f.x)
         continue
       }
       if (kind === 'vault') {
@@ -334,6 +342,7 @@ export function canopy(b: Bay, p: Platform) {
       }
       steelwork(b, kind, l, half, gap)
       if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
+      else if (kind === 'bridge' && !gap && (j === 1 || j === 5)) platformFittings(b, 5.247, j === 1 ? 1 : -1, 1.22)
       if (p.number === 11) northWall(b, half, l, i, kind === 'west')
     }
   }
