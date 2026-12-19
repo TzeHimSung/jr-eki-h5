@@ -5,7 +5,9 @@ import { shops } from './retailRows.ts'
 export const plaza = floorplan()
 const p = plaza.at()
 export const ship = { x: -75.5, z: -173, yaw: 0.99 }
+export const iceRinkSite = { x: -47.9, z: -162.6, yaw: 0.519 }
 const deck = plaza.at(ship)
+const rink = plaza.at(iceRinkSite)
 const origin = { x: 0, z: 0, yaw: 0 }
 const { rows, row } = shops(plaza)
 export { rows as cellarRows }
@@ -98,10 +100,35 @@ p.pin(
   '立于梅北广场水景边的绿色喷水小熊艺术雕像，高约 3.5 米，12 月披着冬季红金围巾，是 Grand Front 大阪的代表性会合地标。',
   'Fabrice Hyber’s 3.5 m emerald-green water-spouting bear overlooking Umekita Plaza’s cascade basin, dressed in a winter scarf for December.',
 )
+// Seasonal outdoor skating rink "Umeda Ice Rink Tsurun-Tsurun" (Nov 1, 2026 – Feb 23, 2027;
+// weekdays 12:00–21:00) on the Umekita Plaza oval. Two 3.4 m skater entry gates (south & west)
+// keep the ice sheet walkable for visitors while dasher boards frame the 23 × 13 m rink.
+rink.block(0, 0, -6.5, 22.68, 0.28, 0, 1.48)
+rink.block(0, -6.52, 6.5, 9.64, 0.28, 0, 1.48)
+rink.block(0, 6.52, 6.5, 9.64, 0.28, 0, 1.48)
+rink.block(0, -11.5, -4.16, 0.28, 4.92, 0, 1.48)
+rink.block(0, -11.5, 4.16, 0.28, 4.92, 0, 1.48)
+rink.block(0, 11.5, 0, 0.28, 13.24, 0, 1.48)
+for (const sx of [-1, 1]) for (const sz of [-1, 1]) rink.block(0, sx * 12.15, sz * 7.05, 0.36, 0.36, 0, 6.6)
+// Tickets & Skate Rental chalet northwest of the rink
+rink.block(0, -14.4, -8.2, 4.4, 2.6, 0, 3.2)
+rink.pin(
+  0,
+  0,
+  9.0,
+  'umedaIceRink',
+  'view',
+  '梅田滑冰场 つるんつるん',
+  'Umeda Ice Rink Tsurun-Tsurun',
+  'ウメダ☆アイスリンク つるんつるん',
+  '2026年11月1日至2027年2月23日在 Grand Front 大阪梅北广场开放的露天滑冰场，平日 12:00–21:00 营业，配有暖金灯串与滑冰租鞋亭。',
+  'Seasonal outdoor ice skating rink on Grand Front Osaka’s Umekita Plaza oval (Nov 1, 2026 – Feb 23, 2027; 12:00–21:00 weekdays), with festival lights and skate rental chalet.',
+)
 p.lane(-6, -63.4, -162, -63.16, -180, 9)
 p.lane(-6, -24.7, -178, -11.7, -155, 7)
 p.lane(-6, -69.4, -133.7, -9, -133, 8)
-p.lane(0, -66.2, -154, -32, -173, 6)
+rink.lane(0, -14.5, 9.6, 14.5, 9.6, 7)
+rink.lane(0, -10.5, -10.2, 14.5, -10.2, 6)
 p.lane(0, -79, -142, -44, -140, 7)
 row(
   origin,

@@ -134,3 +134,35 @@ test('TED HYBER stands ~3.5 m tall at the cascade headwater with animated water 
   tick(0.4, { x: pin.x, y: 0, z: pin.z })
   assert.notEqual(arc.children[0].position.y, y0, 'water arc should animate')
 })
+
+test('Umeda Ice Rink Tsurun-Tsurun occupies the Umekita Plaza oval with open skater entry gates, chalet and animated skaters', async () => {
+  const { umekitaPlaza } = await import('../src/stations/osaka/umekitaPlaza.ts')
+  const { iceRinkSite } = await import('../src/stations/osaka/plazaLayout.ts')
+  const pin = places.find((p) => p.id === 'umedaIceRink')
+  assert.ok(pin && pin.y === 0 && walkY(pin.x, 0, pin.z, 0.5) === 0, 'umedaIceRink pin must be walkable')
+  // South & west 3.4 m skater entry gates and interior ice remain walkable; dasher wall blocks crossing
+  for (const [u, v] of [
+    [0, 6.5],
+    [-11.5, 0],
+    [0, 0],
+  ]) {
+    const [x, z] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, u, v)
+    assert.equal(walkY(x, 0, z, 0.35), 0, `expected open gate/ice at (${u}, ${v})`)
+  }
+  const [wx, wz] = localPoint(iceRinkSite.x, iceRinkSite.z, iceRinkSite.yaw, 0, -6.5)
+  assert.equal(walkY(wx, 0, wz, 0.1), undefined, 'north dasher board must be solid')
+
+  const scene = new Scene()
+  const tick = umekitaPlaza(scene)
+  tick(0, { x: pin.x, y: 0, z: pin.z })
+  scene.updateMatrixWorld(true)
+  const rink = scene.getObjectByName('Umeda Ice Rink')
+  assert.ok(rink && rink.visible)
+  const skaters = rink.children.filter((c) => c.type === 'Group')
+  assert.equal(skaters.length, 8, 'expected 8 animated skaters on the rink')
+  const p0 = skaters[0].position.clone()
+  tick(1.2, { x: pin.x, y: 0, z: pin.z })
+  assert.ok(skaters[0].position.distanceTo(p0) > 1.5, 'skaters should glide across the ice')
+  tick(2.0, { x: pin.x, y: -6, z: pin.z })
+  assert.equal(rink.visible, false, 'ice rink must cull underground')
+})

@@ -280,6 +280,8 @@ const stations = [
   ['umekita-park-lights', -134.0, 0, -284.0, -88.0, -342.0, -0.06, 4.2],
   ['bridge-esc-p5', 52.0, 6, 2.46, 36.0, 2.46, -0.06, 3.4],
   ['bridge-esc-3f', 26.0, 12, 6.2, 37.5, 2.46, 0.08, 3.4],
+  ['umeda-ice-rink', -44.16, 0, -151.61, -52.32, -164.68, -0.05, 4.0],
+  ['umeda-ice-rink-chalet', -53.02, 0, -148.39, -58.01, -163.16, -0.04, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
