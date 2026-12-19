@@ -294,6 +294,8 @@ const stations = [
   ['nu-christmas-tree', 491.3, 0, -267.5, 498.6, -271.2, -0.09, 3.8],
   ['sky-christmas-tree', -289.9, 0, -547.9, -277.0, -559.83, -0.44, 4.2],
   ['sky-christmas-marche', -299.12, 0, -527.71, -288.22, -543.89, -0.14, 4.2],
+  ['hankyu-lumiere-ribbon', 280.98, 0, 46.5, 252.42, 87.72, -0.16, 4.0],
+  ['hankyu-christmas-window', 270.85, 0, 54.24, 262.84, 52.08, -0.18, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

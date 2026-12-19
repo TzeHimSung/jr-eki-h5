@@ -522,6 +522,18 @@ for (const [u, v, fu, fv] of [
   const [x, z] = sitePoint(sky, u, v)
   waiting(x, 0, z, sky.yaw + Math.atan2(fu - u, fv - v))
 }
+// Evening window-gazers admiring Hankyu Umeda 1F Concourse Snow Globe Christmas windows
+for (const [u, v] of [
+  [-6.9, 13.5],
+  [-7.2, 23.8],
+  [-6.8, 34.4],
+  [-7.1, 56.2],
+  [-6.9, 67.6],
+  [-7.0, 79.4],
+]) {
+  const [x, z] = east.at(arcade).point(u, v)
+  waiting(x, 0, z, arcade.yaw - Math.PI / 2)
+}
 for (const t of tracks) {
   const doors = doorCenters(t)
   for (let d = 0; d < doors.length; d += t.doors.length * 2) {

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3, Raycaster, Scene, Vector3 } from 'three'
+import { Box3, Color, InstancedMesh, Raycaster, Scene, Vector3 } from 'three'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import { east, hankyu, arcade, windows, terminalBlocks, nu, nuTree, chayamachiLamps } from '../src/stations/osaka/eastLayout.ts'
@@ -242,4 +242,27 @@ test('NU Chayamachi hosts NU! CHRISTMAS! 2026 tufted tree, Tower Records directo
   )[0]
   assert.ok(!hit, 'Chayamachi 1F promenade blocked at eye height: ' + JSON.stringify(hit?.point))
   assert.equal(chayamachiLamps.length, 3)
+})
+
+test('Hankyu 1F concourse displays Lumiere Ribbon 2026 animated LEDs and 7 Secret Christmas Party snow globes', () => {
+  const g = scene.getObjectByName('Hankyu arcade')
+  assert.ok(g, 'Hankyu arcade group missing')
+  g.visible = true
+  const leds = g.getObjectByName('Hankyu Lumiere Ribbon LEDs')
+  assert.ok(leds instanceof InstancedMesh && leds.count === 780, 'Lumiere Ribbon LED mesh missing')
+  const [x, z] = east.at(arcade).point(0, 46)
+  update(0, { x, y: 0, z })
+  const c0 = new Color(),
+    c1 = new Color()
+  leds.getColorAt(0, c0)
+  update(2.4, { x, y: 0, z })
+  leds.getColorAt(0, c1)
+  assert.ok(!c0.equals(c1), 'Lumiere Ribbon LEDs should shimmer over time')
+  const matNames = new Set()
+  g.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of mats) if (m?.name) matNames.add(m.name)
+  })
+  for (let i = 1; i <= 7; i++)
+    assert.ok(matNames.has(`Hankyu Christmas window ${i}`), `missing Christmas window plaque ${i}`)
 })

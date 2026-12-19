@@ -540,10 +540,11 @@ export function eastDistrict(scene: T.Scene) {
   windows(ground, central, north, shopping)
   exterior(frontage)
   chayamachi(shopping)
-  departmentArcade(south)
+  const ribbon = departmentArcade(south)
   return (time: number, p: Pos) => {
     for (const { g, low, high, x, z, range } of parts)
       g.visible = p.y >= low && p.y < high && Math.hypot(x - p.x, z - p.z) < range
     run(time)
+    ribbon(time)
   }
 }
