@@ -290,6 +290,8 @@ const stations = [
   ['hilton-west-lv', -169.8, 0, 175.2, -176.1, 184.2, -0.1, 4.0],
   ['herbis-plaza-armani', -397.6, 0, 180.7, -396.1, 188.5, -0.1, 4.0],
   ['herbis-ent-gucci', -298.2, 0, 160.9, -297.3, 168.9, -0.1, 4.0],
+  ['nu-chayamachi-street', 468.52, 0, -266.24, 484.83, -268.83, -0.07, 4.0],
+  ['nu-christmas-tree', 491.3, 0, -267.5, 498.6, -271.2, -0.09, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

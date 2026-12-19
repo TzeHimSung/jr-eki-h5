@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Box3, Raycaster, Scene, Vector3 } from 'three'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
-import { east, hankyu, arcade, windows, terminalBlocks } from '../src/stations/osaka/eastLayout.ts'
+import { east, hankyu, arcade, windows, terminalBlocks, nu, nuTree, chayamachiLamps } from '../src/stations/osaka/eastLayout.ts'
 import { makeGuide } from '../src/core/route.ts'
 import * as w from '../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
@@ -200,4 +200,46 @@ test('Hankyu Brick Museum exposes all 5 vitrines and is publicly reachable on Sa
     const hit = new Raycaster(new Vector3(wx, 1.9, wz), dir, 0, 5).intersectObject(north)[0]
     assert.ok(hit && hit.distance > 1.8 && hit.distance < 4.6, `vitrine ${ex.id} raycast failed (dist=${hit?.distance})`)
   }
+})
+
+test('NU Chayamachi hosts NU! CHRISTMAS! 2026 tufted tree, Tower Records directory and lit Chayamachi lane', () => {
+  const shopping = scene.getObjectByName('NU Chayamachi')
+  assert.ok(shopping, 'NU Chayamachi group missing')
+  shopping.visible = true
+  scene.updateMatrixWorld(true)
+
+  const matNames = new Set()
+  shopping.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of mats) if (m?.name) matNames.add(m.name)
+  })
+  for (const sign of [
+    'NU Tower Records directory',
+    'NU Christmas 2026 banner',
+    'Chayamachi winter banner',
+    'NU Christmas 2026 plaque',
+  ]) {
+    assert.ok(matNames.has(sign), 'missing NU Chayamachi sign ' + sign)
+  }
+
+  const n = east.at(nu)
+  const [tx, tz] = n.point(nuTree.u, nuTree.v)
+  assert.equal(w.walkY(tx, 0, tz), undefined, 'Kuuntele kuusta plinth must block walking')
+  for (const [u, v] of [
+    [nuTree.u, -5.2],
+    [nuTree.u, 0],
+    [-14, 0],
+  ]) {
+    const [wx, wz] = n.point(u, v)
+    assert.equal(w.walkY(wx, 0, wz), 0, `NU Chayamachi walkway (${u}, ${v}) must remain open`)
+  }
+  // Eye-height ray along the Chayamachi shopping lane approach must clear all streetlamps & festoons
+  const [ax, az] = n.point(-18, 0)
+  const [bx, bz] = n.point(48, 0)
+  const dir = new Vector3(bx - ax, 0, bz - az)
+  const hit = new Raycaster(new Vector3(ax, 1.65, az), dir.clone().normalize(), 0, dir.length()).intersectObject(
+    shopping,
+  )[0]
+  assert.ok(!hit, 'Chayamachi 1F promenade blocked at eye height: ' + JSON.stringify(hit?.point))
+  assert.equal(chayamachiLamps.length, 3)
 })

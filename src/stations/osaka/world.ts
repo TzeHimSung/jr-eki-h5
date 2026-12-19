@@ -29,7 +29,7 @@ import postBases from './postBases.json' with { type: 'json' }
 import { postObstacles } from './streetPosts.ts'
 export { cameraCeilings } from './cameraCeilings.ts'
 import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps, gates } from './layout.ts'
-import { east, arcade, hankyu, movingWalk } from './eastLayout.ts'
+import { east, arcade, hankyu, movingWalk, nu, nuTree } from './eastLayout.ts'
 import { herbisFloor, herbisLink } from './herbisLiftLayout.ts'
 import { servicePlan, serviceClerk } from './diamorWestLayout.ts'
 import { eastCornersPlan } from './diamorEastLayout.ts'
@@ -486,6 +486,17 @@ for (let i = 0; i < 6; i++) {
     .at(northWing)
     .point(forestTreeCenter.u + Math.cos(a) * r, forestTreeCenter.v + Math.sin(a) * r)
   waiting(x, 0, z, northWing.yaw + Math.atan2(-Math.cos(a), -Math.sin(a)))
+}
+// Evening visitors pausing at NU! CHRISTMAS! 2026 tufted tree in NU Chayamachi 1F Corridor Plaza
+for (const [du, dv] of [
+  [-2.3, 1.3],
+  [-0.8, 2.4],
+  [1.2, 2.2],
+  [2.5, 0.8],
+  [0.4, -2.1],
+]) {
+  const [x, z] = east.at(nu).point(nuTree.u + du, nuTree.v + dv)
+  waiting(x, 0, z, nu.yaw + Math.atan2(-du, -dv))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)

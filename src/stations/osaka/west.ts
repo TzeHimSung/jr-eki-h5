@@ -171,8 +171,8 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
       strip(0, 3.035, 0.27, 3.74, 0.11, 0.16, flag.accent, steel)
       for (const s of [-1, 1]) {
         strip(0, signY + s * (signH / 2 + 0.068), signV + 0.178, w + 0.14, 0.042, 0.032, flag.accent, steel)
-        strip(s * 3.2, 2.25, 0.27, 0.26, 1.58, 0.14, flag.trim, steel)
-        strip(s * 3.2, 2.25, 0.358, 0.11, 1.34, 0.028, 0xffebc2, glow)
+        strip(s * 3.2, 2.54, 0.23, 0.24, 1.04, 0.12, flag.trim, steel)
+        strip(s * 3.2, 2.54, 0.304, 0.11, 0.88, 0.024, 0xffebc2, glow)
       }
     }
   })

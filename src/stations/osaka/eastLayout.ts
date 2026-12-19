@@ -435,6 +435,8 @@ g.passage(
 
 // NU Chayamachi's 1F arcade runs from the pedestrian shopping lane to
 // the eastern street through the building (OSM w509396427 / 428).
+export const nuTree = { u: 14, v: -3.0, r: 1.08 }
+export const chayamachiLamps = [-16, -10.5, -5.5]
 n.passage(
   0,
   [
@@ -446,6 +448,9 @@ n.passage(
 )
 n.floor(0, 0, -8, 52, 6, 'gallery')
 n.lane(0, -17, 1, 48, 1, 10)
+n.block(0, nuTree.u, nuTree.v, nuTree.r * 2, nuTree.r * 2, 0, 4.2)
+for (const u of chayamachiLamps)
+  for (const side of [-1, 1]) n.block(0, u, side * 3.38, 0.24, 0.24, 0, 4.9)
 for (const u of [7, 21, 36, 49]) n.block(0, u, -5.8, 0.72, 0.72, 0, 5.6)
 for (const z of [-9.093, 8.593]) n.block(0, 26, z, 51.6, 5.193, 0, 5.22)
 for (const [z, d] of [
@@ -547,6 +552,6 @@ n.pin(
   'NU 茶屋町',
   'NU Chayamachi',
   'NU茶屋町',
-  '从阪急茶屋町口向东出站，穿过购物街即到一楼通道。',
-  'The ground-floor arcade opens onto the shopping lanes east of the Hankyu Chayamachi Gate.',
+  '从阪急茶屋町口向东穿过冬季灯饰步道即到一楼长廊广场，冬季展示 NU! CHRISTMAS! 2026 编织圣诞树。',
+  'East of Hankyu Chayamachi Gate along the lit shopping lane; the 1F Corridor Plaza hosts the NU! CHRISTMAS! 2026 tufted tree.',
 )
