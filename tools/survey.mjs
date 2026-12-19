@@ -276,6 +276,8 @@ const stations = [
   ['brick-museum', 398.03, 0, -210.47, 394.84, -221.29, -0.03, 3.4],
   ['brick-museum-wave', 395.64, 0, -209.23, 390.52, -212.66, -0.02, 2.9],
   ['brick-museum-garaku', 400.01, 0, -220.84, 395.31, -225.38, -0.02, 2.9],
+  ['umekita-champagne', -122.8, 0, -123.5, -130.2, -133.0, -0.04, 3.6],
+  ['umekita-park-lights', -134.0, 0, -284.0, -88.0, -342.0, -0.06, 4.2],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

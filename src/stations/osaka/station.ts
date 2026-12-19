@@ -534,7 +534,14 @@ function tokiDetails(b: Batch) {
   }
   lamps(b)
   const rng = random(742)
-  const { mat: winterMat, trees: winterTrees, grass: winterGrass, shrubbery: winterShrub } = greeneryKit(b.parent)
+  const {
+    mat: winterMat,
+    trees: winterTrees,
+    lights: winterLights,
+    lightMat: winterLightMat,
+    grass: winterGrass,
+    shrubbery: winterShrub,
+  } = greeneryKit(b.parent)
   for (const [idx, f] of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2).entries()) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2,
@@ -549,6 +556,7 @@ function tokiDetails(b: Batch) {
       b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0x995d38 : 0xab7552)
     const treeScale = 0.27 + rng() * 0.04
     const kind = idx % 2 === 0 ? 0 : 3
+    const treeYaw = rng() * 6.28
     b.block(
       x + s * 0.3,
       18.86,
@@ -558,10 +566,25 @@ function tokiDetails(b: Batch) {
       treeScale * 0.58,
       kind === 0 ? 0xd9e8c5 : 0xf6ebd4,
       winterMat,
-      rng() * 6.28,
+      treeYaw,
       0,
       0,
       winterTrees[kind],
+    )
+    // Twilight Fantasy 2026 warm gold illumination on Toki-no-Hiroba winter trees
+    b.block(
+      x + s * 0.3,
+      18.86,
+      z,
+      treeScale * 0.58,
+      treeScale,
+      treeScale * 0.58,
+      0xfff4d6,
+      winterLightMat,
+      treeYaw,
+      0,
+      0,
+      winterLights[kind],
     )
     for (let i = 0; i < 12; i++) {
       const reed = i % 4 === 0

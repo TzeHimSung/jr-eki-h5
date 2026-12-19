@@ -88,6 +88,13 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
       if (o.isMesh && o.material === kit.mat) windWinterMeshes++
     })
     assert.ok(windWinterMeshes >= 1, 'Wind Plaza planters should share the scene winter greeneryKit atlas')
+
+    // Champagne Gold Illumination in UMEKITA 2026 fairy-light garlands
+    assert.equal(kit.lights.length, 4, 'each of the 4 winter tree variants must have a paired champagne-gold garland')
+    assert.equal(kit.lightMat.name, 'Umekita champagne illumination')
+    for (const geo of kit.lights) {
+      assert.ok(geo.attributes.position.count >= 400, 'champagne-gold tree garland should contain dense LED beads')
+    }
   } finally {
     globalThis.document = prevDoc
   }
