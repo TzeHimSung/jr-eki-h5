@@ -134,8 +134,8 @@ try {
       assert.equal(await page.evaluate(() => walk.threads.stats.threaded), true)
       assert.equal(
         await page.evaluate(() => visitStats.workers),
-        2,
-        'loader released, render and device active',
+        3,
+        'loader released, render, device and boards active',
       )
       await page.waitForTimeout(1050)
       await shot('north-plaza')
