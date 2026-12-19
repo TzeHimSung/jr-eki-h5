@@ -267,6 +267,9 @@ const stations = [
   ['umeda-food-hall', 371.93, -12, -209.82, 366.3, -194.85, -0.02, 3.6],
   ['umeda-food-hall-noodles', 356.57, -12, -234.3, 398.1, -219.74, -0.02, 3.6],
   ['umeda-food-hall-sweets', 338.66, -12, -183.88, 330.37, -198.76, -0.02, 3.6],
+  ['carillon-lift-b1', 122.65, -6, -69.8, 122.65, -75.68, -0.04, 3.4],
+  ['carillon-lift-1f', 122.65, 0, -69.5, 121.25, -75.68, -0.04, 3.6],
+  ['carillon-lift-2f', 122.65, 6, -71.8, 122.65, -75.68, -0.03, 2.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

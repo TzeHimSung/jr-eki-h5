@@ -54,7 +54,7 @@ export async function makeGuide(world: WalkMap, load = fetchMesh) {
     // A direct vertical edge has no walking approach inside the shaft.
     // Include waiting, boarding and exiting on ordinary platform walks,
     // but favour the cars when navigating to a lift landing explicitly.
-    const paidLiftCost = liftAt(world, goal) ? 2 : 6.8
+    const paidLiftCost = liftAt(world, goal) ? 2 : 10.5
     return (p: Pos): Pos[] => {
       const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
       const origin = clearNewel(escalators, p) ?? p

@@ -12,6 +12,8 @@ import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from './sunLayout.ts'
 import { atriumLift } from './atriumLiftLayout.ts'
 import { atriumLiftArt } from './atriumLiftArt.ts'
+import { carillonLift } from './carillonLiftLayout.ts'
+import { carillonLiftArt } from './carillonLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -386,10 +388,12 @@ function throughLifts(scene: T.Scene) {
 export function stationLifts(scene: T.Scene) {
   const express = southLiftArt(scene),
     compact = throughLifts(scene),
-    observation = atriumLiftArt(scene)
+    observation = atriumLiftArt(scene),
+    midoSide = carillonLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
     observation(time, p, ride?.lift === atriumLift ? ride : undefined)
+    midoSide(time, p, ride?.lift === carillonLift ? ride : undefined)
   }
 }

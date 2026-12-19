@@ -51,6 +51,7 @@ import { northRoof } from './northRoofLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
+import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
 import { westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
 import { midoWells } from './midoBeltsLayout.ts'
@@ -68,7 +69,7 @@ import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts, ...westLifts, atriumLift]
+export const lifts = [southExpress, ...jrLifts, herbisLift, ...transferLifts, ...westLifts, atriumLift, carillonLift]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -640,6 +641,7 @@ for (const district of [
   sunDecks,
   westLiftPlan,
   atriumLiftPlan,
+  carillonLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)
