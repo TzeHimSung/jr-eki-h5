@@ -264,6 +264,9 @@ const stations = [
   ['atrium-lift-10f', 20.6, 39, -76.5, 17.8, -73.33, -0.02, 2.8],
   ['ted-hyber', -94.8, 0, -138.2, -101.8, -146.2, -0.05, 4.2],
   ['green-place-107', -105.6, 0, -226.4, -107.8, -231.5, -0.02, 3.6],
+  ['umeda-food-hall', 371.93, -12, -209.82, 366.3, -194.85, -0.02, 3.6],
+  ['umeda-food-hall-noodles', 356.57, -12, -234.3, 398.1, -219.74, -0.02, 3.6],
+  ['umeda-food-hall-sweets', 338.66, -12, -183.88, 330.37, -198.76, -0.02, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

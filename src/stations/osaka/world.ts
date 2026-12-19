@@ -60,6 +60,7 @@ import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
 import { green } from './greenLayout.ts'
 import { grand, northWing, southWing } from './grandLayout.ts'
 import { southB1 } from './sanbangaiLayout.ts'
+import { foodHallPlan } from './foodHallLayout.ts'
 import { transfers, juiceStaff } from './transferLayout.ts'
 import { underground } from './undergroundLayout.ts'
 import { interiors } from './interiorLayout.ts'
@@ -163,6 +164,7 @@ places.push(
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
+  ...foodHallPlan.pins,
   ...interiors.pins,
   ...grand.pins,
   ...green.pins,

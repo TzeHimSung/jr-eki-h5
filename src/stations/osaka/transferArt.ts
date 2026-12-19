@@ -35,6 +35,7 @@ import {
 } from './transferLayout.ts'
 import { showcases } from './showcases.ts'
 import { sanbangaiArcades } from './sanbangaiArcades.ts'
+import { umedaFoodHallArt } from './foodHall.ts'
 
 const pi = Math.PI,
   ink = 0x272a2e,
@@ -440,6 +441,7 @@ export function transferArt(scene: T.Scene) {
   const details = undergroundDetails(scene)
   const juice = mixJuice(scene)
   const passage = sanbangaiArcades(scene)
+  const foodHall = umedaFoodHallArt(scene)
   return (time: number, p: Pos) => {
     for (const { g, x, z, y, r } of groups)
       g.visible = p.y < -0.67 && Math.abs(p.y - y) < 6.07 && Math.hypot(x - p.x, z - p.z) < r
@@ -448,5 +450,6 @@ export function transferArt(scene: T.Scene) {
     juice(p)
     retail(p)
     passage(p)
+    foodHall(p)
   }
 }

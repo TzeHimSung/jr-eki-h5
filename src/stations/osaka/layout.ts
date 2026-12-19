@@ -40,6 +40,7 @@ import { plaza } from './plazaLayout.ts'
 import { grand } from './grandLayout.ts'
 import { stationLeases, type DirectoryKey } from './stationLeases.ts'
 import { southB1 } from './sanbangaiLayout.ts'
+import { foodHallPlan } from './foodHallLayout.ts'
 import { transfers } from './transferLayout.ts'
 import { underground } from './undergroundLayout.ts'
 import { interiors } from './interiorLayout.ts'
@@ -619,6 +620,7 @@ for (const district of [
   underground,
   transfers,
   southB1,
+  foodHallPlan,
   interiors,
   lanesPlan,
   grand,

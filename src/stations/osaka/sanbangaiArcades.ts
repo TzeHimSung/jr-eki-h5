@@ -33,6 +33,7 @@ function corridor(
   room.rotation.y = yaw
   const b = new Batch(room)
   const cuts = ramps.filter((r) => r.from.y === -6)
+  const downCuts = ramps.filter((r) => r.to.y === -6)
   const toWorld = southB1.at(site)
   const n = Math.ceil(length / 4.24),
     pitch = length / n
@@ -40,6 +41,7 @@ function corridor(
     const v = (i + 0.5 - n * 0.5) * pitch
     const [a, c] = toWorld.point(x + v * Math.sin(yaw), z + v * Math.cos(yaw))
     if (cuts.some((r) => onRamp(r, a, c, Math.min(width * 0.45, 2.8)))) continue
+    const overWell = downCuts.some((r) => onRamp(r, a, c, Math.min(width * 0.45, 2.8)))
     const base = kind === 2 ? 3.84 : 4.01
     const ring = kind === 1 && i % 3 === 1
     b.block(0, base, v, width, 0.094, pitch - 0.02, kind === 0 ? 0xd3bc99 : cream)
@@ -57,14 +59,16 @@ function corridor(
         metal,
       )
       b.block(d * (radius - 0.21), base - 0.28, v, 0.113, 0.04, pitch - 0.034, warm, glow)
-      b.block(d * width * 0.35, 0.019, v, 0.114, 0.013, pitch, kind === 0 ? 0xb9845c : 0x837764)
-      b.block(d * width * 0.35, 0.019, v - pitch / 2, 0.703, 0.014, 0.441, 0xc2ab8b)
+      if (!overWell) {
+        b.block(d * width * 0.35, 0.019, v, 0.114, 0.013, pitch, kind === 0 ? 0xb9845c : 0x837764)
+        b.block(d * width * 0.35, 0.019, v - pitch / 2, 0.703, 0.014, 0.441, 0xc2ab8b)
+      }
       if (!ring) {
         for (const j of [-1, 1])
           b.block(d * width * 0.213, base - 0.059, v + j * 0.88, 0.189, 0.056, 0.183, 0xfff6dc, glow)
       }
     }
-    if (i % 2 === 0) {
+    if (!overWell && i % 2 === 0) {
       b.block(0, 0.018, v, width * 0.766, 0.014, 0.084, 0xae9a80)
       b.block(0, 0.018, v + 0.185, width * 0.735, 0.014, 0.058, 0xa69a8e)
     }
@@ -95,10 +99,12 @@ function corridor(
       b.block(0, base - 0.096, v, 0.6, 0.123, pitch - 0.37, 0x796e5d, metal)
       b.block(0, base - 0.166, v, 0.471, 0.046, pitch - 0.45, 0xffebc9, glow)
     }
-    const u = kind === 1 ? -1.5 : -0.91
-    b.block(u, 0.031, v, 0.321, 0.024, pitch, 0xd7aa3c, solid)
-    for (const d of [-1.5, -0.5, 0.5, 1.5])
-      b.block(u + 0.067 * d, 0.052, v, 0.024, 0.022, pitch - 0.12, 0xffcc4a)
+    if (!overWell) {
+      const u = kind === 1 ? -1.5 : -0.91
+      b.block(u, 0.031, v, 0.321, 0.024, pitch, 0xd7aa3c, solid)
+      for (const d of [-1.5, -0.5, 0.5, 1.5])
+        b.block(u + 0.067 * d, 0.052, v, 0.024, 0.022, pitch - 0.12, 0xffcc4a)
+    }
   }
   b.finish(91)
 }
@@ -174,7 +180,19 @@ export function sanbangaiArcades(scene: T.Scene) {
     ceilingY: 4.01,
     theme: 'hankyu',
     front: { jp: '阪急三番街 北館 B1 · 1F 茶屋町口', en: 'Sanbangai North B1 / 1F Chayamachi', arrow: 'up' },
-    back: { jp: '阪急三番街 南館 · 御堂筋線梅田駅', en: 'Sanbangai South / Midosuji Line', badges: ['M16'], arrow: 'up' },
+    back: { jp: 'B2 ウメダフードホール · 南館', en: 'B2 UMEDA FOOD HALL / Sanbangai South', floor: 'B2', arrow: 'down' },
+  })
+  umedaHangingSign(northSigns, {
+    x: -45.61,
+    y: 3.05,
+    z: -175.5,
+    w: 5.4,
+    h: 0.88,
+    rot: pi,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: { jp: 'B2 ウメダフードホール', en: 'B2 UMEDA FOOD HALL (18 Kitchens)', floor: 'B2', arrow: 'down' },
+    back: { jp: 'キデイランド · 阪急三番街南館', en: 'Kiddy Land / Sanbangai South', arrow: 'up' },
   })
   // Warm-lit 1F stairwell enclosure & B1 escalator-mouth header (visible only underground)
   northSigns.block(23.56, 11.38, -181.5, 11.6, 0.16, 26, 0xded5c5)
