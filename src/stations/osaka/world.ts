@@ -58,7 +58,7 @@ import { linksPlan, linksRows } from './linksLayout.ts'
 import { ggo, ggoRows } from './ggoLayout.ts'
 import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
 import { green } from './greenLayout.ts'
-import { grand, northWing, southWing } from './grandLayout.ts'
+import { grand, northWing, southWing, forestTreeCenter } from './grandLayout.ts'
 import { southB1 } from './sanbangaiLayout.ts'
 import { foodHallPlan, foodHallRows } from './foodHallLayout.ts'
 import { transfers, juiceStaff } from './transferLayout.ts'
@@ -477,6 +477,15 @@ for (const [u, v, face] of [
 ]) {
   const [x, z] = east.at(hankyu).point(u, v)
   waiting(x, -6, z, hankyu.yaw + face)
+}
+// Evening visitors gazing up at GRAND WISH CHRISTMAS 2026 Evergreen Forest Tree in Knowledge Plaza
+for (let i = 0; i < 6; i++) {
+  const a = 0.25 + i * 1.02
+  const r = 5.4 + (i % 2) * 0.7
+  const [x, z] = grand
+    .at(northWing)
+    .point(forestTreeCenter.u + Math.cos(a) * r, forestTreeCenter.v + Math.sin(a) * r)
+  waiting(x, 0, z, northWing.yaw + Math.atan2(-Math.cos(a), -Math.sin(a)))
 }
 for (const t of tracks) {
   const doors = doorCenters(t)

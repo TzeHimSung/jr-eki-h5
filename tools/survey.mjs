@@ -282,6 +282,8 @@ const stations = [
   ['bridge-esc-3f', 26.0, 12, 6.2, 37.5, 2.46, 0.08, 3.4],
   ['umeda-ice-rink', -44.16, 0, -151.61, -52.32, -164.68, -0.05, 4.0],
   ['umeda-ice-rink-chalet', -53.02, 0, -148.39, -58.01, -163.16, -0.04, 3.8],
+  ['knowledge-tree-1f', 84.07, 0, -387.95, 89.02, -400.51, -0.22, 3.8],
+  ['knowledge-tree-2f', 102.54, 6, -387.38, 89.02, -400.51, -0.05, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

@@ -15,6 +15,7 @@ import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import {
   approachPosts,
   atriumEdge,
+  forestTreeCenter,
   grandRows,
   masts,
   northEdge,
@@ -404,6 +405,189 @@ function knowledge(g: T.Group, upper: T.Material) {
     name: 'Knowledge Plaza entry',
   })
   b.finish()
+  return evergreenForestTree(g)
+}
+
+// GRAND WISH CHRISTMAS 2026 — "Evergreen Forest Tree" (Nov 4 – Dec 25, 2026;
+// weekday lighting show 16:00–24:00 every 15 min) in Grand Front North 1F Knowledge Plaza.
+function evergreenForestTree(parent: T.Group) {
+  const g = new T.Group()
+  g.name = 'Evergreen Forest Tree'
+  g.position.set(forestTreeCenter.u, 0, forestTreeCenter.v)
+  parent.add(g)
+
+  const b = new Batch(g)
+  const coneGeo = new T.ConeGeometry(0.5, 1, 14)
+  const orbGeo = new T.SphereGeometry(0.5, 10, 8)
+  const starGeo = new T.OctahedronGeometry(0.5, 0)
+
+  // Three stepped warm-cedar forest stage rings (non-overlapping vertical strata, zero coplanar)
+  const steps: readonly [r: number, y0: number, y1: number, col: number][] = [
+    [3.38, 0.03, 0.23, 0x5c3e28],
+    [2.88, 0.236, 0.45, 0x734e32],
+    [2.36, 0.456, 0.68, 0x895e3c],
+  ]
+  for (const [r, y0, y1, col] of steps) {
+    const h = y1 - y0
+    b.block(0, (y0 + y1) * 0.5, 0, r * 2, h, r * 2, col, solid, 0, 0, 0, drum)
+    // Recessed warm champagne-gold LED halo beneath each timber step overhang
+    b.block(0, y1 - 0.018, 0, r * 2 + 0.04, 0.024, r * 2 + 0.04, 0xffe4a0, glow, 0, 0, 0, drum)
+  }
+  // Forest moss ring + 8 miniature surrounding evergreen fir saplings evoking "光の森"
+  b.block(0, 0.7, 0, 4.46, 0.032, 4.46, 0x1d4329, solid, 0, 0, 0, drum)
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.35
+    const sx = Math.cos(a) * 2.55
+    const sz = Math.sin(a) * 2.55
+    const sh = 1.05 + (i % 3) * 0.28
+    b.block(sx, 0.46 + sh * 0.45, sz, 0.72, sh, 0.72, i % 2 ? 0x1a4a2e : 0x225a37, solid, a, 0, 0, coneGeo)
+    b.dot(sx, 0.46 + sh * 0.96, sz, 0.08, 0.08, 0.08, 0xffe49e, glow)
+  }
+  // Robust cedar trunk core rising inside the canopy
+  b.block(0, 3.8, 0, 0.64, 6.2, 0.64, 0x452d1d, solid, 0, 0, 0, drum)
+
+  // Nine richly layered scalloped evergreen conifer canopy tiers soaring from y=0.78 to y=12.15 m
+  const foliagePalette = [0x153c26, 0x1c4d30, 0x133622, 0x205736]
+  const tiers = 9
+  for (let i = 0; i < tiers; i++) {
+    const t = i / (tiers - 1)
+    const yBase = 0.85 + i * 1.12
+    const h = 2.45 - t * 0.72
+    const rad = 2.95 * (1 - t * 0.79)
+    const col = foliagePalette[i % foliagePalette.length]
+    b.block(0, yBase + h * 0.5, 0, rad * 2, h, rad * 2, col, solid, i * 0.45, 0, 0, coneGeo)
+    // Scalloped outer bough clusters around each tier for rich evergreen silhouette
+    const boughs = Math.max(5, Math.round(12 - t * 7))
+    for (let k = 0; k < boughs; k++) {
+      const a = (k / boughs) * Math.PI * 2 + i * 0.61
+      const bx = Math.cos(a) * (rad * 0.74)
+      const bz = Math.sin(a) * (rad * 0.74)
+      b.block(
+        bx,
+        yBase + h * 0.22,
+        bz,
+        rad * 0.56,
+        h * 0.46,
+        rad * 0.56,
+        foliagePalette[(i + k) % foliagePalette.length],
+        solid,
+        a,
+        0,
+        0,
+        coneGeo,
+      )
+      // Warm champagne-gold & pearl glass ornament hanging near each bough tip
+      const ox = Math.cos(a + 0.14) * (rad * 0.88)
+      const oz = Math.sin(a + 0.14) * (rad * 0.88)
+      const ornCol = k % 3 === 0 ? 0xffe494 : k % 3 === 1 ? 0xfff5d8 : 0xe8b45a
+      b.block(ox, yBase + h * 0.14, oz, 0.14, 0.14, 0.14, ornCol, glow, 0, 0, 0, orbGeo)
+    }
+  }
+
+  // Sweeping double-helix champagne-gold fairy-light garland spiraling up the 12 m conifer
+  for (let strand = 0; strand < 2; strand++) {
+    const pts = 72
+    for (let i = 0; i < pts; i++) {
+      const t = i / (pts - 1)
+      const y = 1.05 + t * 10.65
+      const rad = 2.86 * (1 - t * 0.84) + 0.12
+      const a = t * Math.PI * 12 + strand * Math.PI
+      const gx = Math.cos(a) * rad
+      const gz = Math.sin(a) * rad
+      b.dot(gx, y, gz, 0.085, 0.085, 0.085, i % 3 ? 0xffe49c : 0xfff7dd, glow)
+    }
+  }
+
+  // Radiant golden geometric starburst crown at y = 12.42 m
+  b.block(0, 12.42, 0, 0.82, 1.05, 0.82, 0xfff0b8, glow, 0, 0, 0, starGeo)
+  b.block(0, 12.42, 0, 1.18, 0.26, 0.26, 0xffd978, glow, Math.PI / 4, 0, 0, starGeo)
+  b.block(0, 12.42, 0, 1.18, 0.26, 0.26, 0xffd978, glow, -Math.PI / 4, 0, 0, starGeo)
+
+  // Overhead illuminated "Evergreen Forest" golden halo ring at y = 13.75 m suspended beneath skylight
+  const haloR = 3.55
+  for (let i = 0; i < 24; i++) {
+    const a0 = (i / 24) * Math.PI * 2
+    const a1 = ((i + 1) / 24) * Math.PI * 2
+    b.pipe(
+      Math.cos(a0) * haloR,
+      13.75,
+      Math.sin(a0) * haloR,
+      Math.cos(a1) * haloR,
+      13.75,
+      Math.sin(a1) * haloR,
+      0.055,
+      0xffe7a8,
+      glow,
+    )
+  }
+  // Four thin suspension cables anchoring the halo up to the 34 m atrium skylight truss
+  for (let k = 0; k < 4; k++) {
+    const a = (k * Math.PI) / 2 + Math.PI / 4
+    b.pipe(Math.cos(a) * haloR, 13.78, Math.sin(a) * haloR, Math.cos(a) * haloR, 34.0, Math.sin(a) * haloR, 0.018, steelGray, steel)
+  }
+
+  // Official GRAND WISH CHRISTMAS 2026 plinth plaque facing south (+z) toward arriving visitors
+  const plaque = signMaterial(
+    'gfo-evergreen-forest-tree-2026',
+    1.76,
+    0.72,
+    (c, w, h) => {
+      const gr = c.createLinearGradient(0, 0, 0, h)
+      gr.addColorStop(0, '#0f2419')
+      gr.addColorStop(1, '#1a2e22')
+      c.fillStyle = gr
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#e8c474'
+      c.lineWidth = 6
+      c.strokeRect(8, 8, w - 16, h - 16)
+      label(c, 'GRAND WISH CHRISTMAS 2026', w * 0.5, h * 0.24, h * 0.145, '#e8c474', 740, 'center', w * 0.88)
+      label(c, 'Evergreen Forest Tree', w * 0.5, h * 0.51, h * 0.25, '#ffffff', 820, 'center', w * 0.88)
+      label(c, '光の森  ·  2026.11.4 – 12.25  ·  LIGHTING SHOW 16:00–24:00', w * 0.5, h * 0.79, h * 0.125, '#dcebd8', 600, 'center', w * 0.9)
+    },
+    { pxPerMeter: 360, maxW: 768, maxH: 320, name: 'GRAND WISH CHRISTMAS 2026 plaque', theme: 'grandFront' },
+  )
+  b.block(0, 0.68, 3.22, 1.86, 0.82, 0.12, 0x222624, steel)
+  b.wall(0, 0.7, 3.295, 1.76, 0.72, 0, plaque)
+  b.finish(155)
+
+  // Animated cascading "Shower of Light" (光のシャワー) curtain droplets descending around the tree
+  const dropGeo = new T.BoxGeometry(0.032, 0.34, 0.032)
+  const dropMat = new T.MeshBasicMaterial({
+    color: new T.Color(1.24, 1.08, 0.74),
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    toneMapped: false,
+  })
+  const shower = new T.Group()
+  shower.name = 'Evergreen Forest light shower'
+  g.add(shower)
+  const drops: { mesh: T.Mesh; angle: number; radius: number; phase: number; speed: number }[] = []
+  for (let i = 0; i < 16; i++) {
+    const angle = (i / 16) * Math.PI * 2
+    for (let j = 0; j < 2; j++) {
+      const m = new T.Mesh(dropGeo, dropMat)
+      shower.add(m)
+      drops.push({
+        mesh: m,
+        angle,
+        radius: 3.42 - j * 0.14,
+        phase: (i * 0.17 + j * 0.5) % 1,
+        speed: 0.16 + (i % 3) * 0.035,
+      })
+    }
+  }
+  const animate = (time: number) => {
+    for (const d of drops) {
+      const t = (time * d.speed + d.phase) % 1
+      const y = 13.55 - t * 12.1
+      d.mesh.position.set(Math.cos(d.angle) * d.radius, y, Math.sin(d.angle) * d.radius)
+      const pulse = 0.7 + 0.55 * Math.sin(t * Math.PI)
+      d.mesh.scale.set(1, pulse, 1)
+    }
+  }
+  animate(0)
+  return animate
 }
 
 function decks(g: T.Group) {
@@ -489,10 +673,12 @@ export function grandFront(scene: T.Scene) {
   )
   decks(add({ x: 0, z: 0, yaw: 0 }, 'Osaka Station approach', 4, -211, 262))
   promenade(add(southWing, 'Sozo no Michi', 0, -54, 174))
-  knowledge(add(northWing, 'Knowledge Plaza', -8, -95, 195), upper)
+  const plazaGroup = add(northWing, 'Knowledge Plaza', -8, -95, 195)
+  const animateTree = knowledge(plazaGroup, upper)
   const display = showcases(scene, grandRows, 'Grand Front')
-  return (p: Pos) => {
+  return (p: Pos, time = 0) => {
     display(p)
     for (const { g, x, z, r } of groups) g.visible = p.y > -1 && Math.hypot(p.x - x, p.z - z) < r
+    if (plazaGroup.visible) animateTree(time)
   }
 }

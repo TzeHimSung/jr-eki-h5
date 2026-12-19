@@ -215,7 +215,7 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     plaza(time, p)
     terraces(p)
     cityPark(time, p)
-    grand(p)
+    grand(p, time)
     yodobashi(time, p)
     east(time, p)
     flagship(p)

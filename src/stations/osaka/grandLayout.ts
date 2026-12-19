@@ -1,4 +1,4 @@
-import type { Point } from '../../core/world.ts'
+import { footprint, type Point } from '../../core/world.ts'
 import { shops } from './retailRows.ts'
 import { floorplan, type Site } from './floorplan.ts'
 
@@ -191,17 +191,33 @@ n.lane(0, 2, -2, 2, -132, 23)
 n.lane(0, -44, -90, 16, -90, 15)
 n.lane(0, -31, -108, 17, -108, 11)
 n.lane(6, -14, -127, -14, -172, 10)
+// GRAND WISH CHRISTMAS 2026 ("Evergreen Forest Tree", Nov 4 – Dec 25, 2026)
+// soaring 12.8 m centerpiece in the center of the 7-story Knowledge Plaza atrium.
+export const forestTreeCenter = { u: -8, v: -95, radius: 3.45 } as const
+grand.fixtures.push({
+  ...footprint(
+    0,
+    Array.from({ length: 16 }, (_, i) => {
+      const a = (i * Math.PI) / 8
+      return n.point(
+        forestTreeCenter.u + forestTreeCenter.radius * Math.cos(a),
+        forestTreeCenter.v + forestTreeCenter.radius * Math.sin(a),
+      )
+    }),
+  ),
+  height: 12.8,
+})
 n.pin(
   0,
   -8,
-  -95,
+  -87.8,
   'knowledgePlaza',
   'view',
   '知识广场',
   'Knowledge Plaza',
   'ナレッジプラザ',
-  'Grand Front 北馆的七层挑空中庭。楼上回廊通往无印良品和知识之都。',
-  'The seven-level atrium in Grand Front North is part of Knowledge Capital. Escalators connect it with the second-floor gallery and MUJI.',
+  'Grand Front 北馆的七层挑空中庭。12 月中庭中央矗立着 GRAND WISH CHRISTMAS 2026「Evergreen Forest Tree」光之森巨型圣诞树，楼上回廊通往无印良品和知识之都。',
+  'The seven-level atrium in Grand Front North hosting the 12.8 m Evergreen Forest Tree for GRAND WISH CHRISTMAS 2026 (Nov 4 – Dec 25). Escalators link the 2F gallery and MUJI.',
 )
 q.passage(
   6,

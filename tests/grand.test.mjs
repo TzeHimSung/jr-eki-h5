@@ -2,8 +2,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import { readFileSync } from 'node:fs'
+import { Box3, Scene } from 'three'
 import { inRing } from '../src/core/world.ts'
 import { makeGuide } from '../src/core/route.ts'
+import { forestTreeCenter, grand, northWing } from '../src/stations/osaka/grandLayout.ts'
 import * as w from '../src/stations/osaka/world.ts'
 const places = (id) => w.places.find((p) => p.id === id)
 test('The diagonal turn on the plaza footbridge stays inside the surveyed parapet between guidance samples', async (t) => {
@@ -64,5 +66,33 @@ test('The retail interiors are in the correct PLATEAU wing, not in the old axis-
   ]) {
     const p = places(id)
     assert.ok(p && inRing(buildings.find((b) => b.id.includes(ref)).footprint, p.x, p.z), id)
+  }
+})
+test('GRAND WISH CHRISTMAS 2026 Evergreen Forest Tree rises ~13 m in Knowledge Plaza with animated light shower', async () => {
+  const [tx, tz] = grand.at(northWing).point(forestTreeCenter.u, forestTreeCenter.v)
+  assert.equal(w.walkY(tx, 0, tz, 0.1), undefined, 'tree dais center must block walking')
+  const prevDoc = globalThis.document
+  const ctx = new Proxy({}, { get: () => () => ctx })
+  globalThis.document = { createElement: () => ({ width: 512, height: 512, getContext: () => ctx }) }
+  try {
+    const { grandFront } = await import('../src/stations/osaka/grandFront.ts')
+    const scene = new Scene()
+    const update = grandFront(scene)
+    const kp = places('knowledgePlaza')
+    update(kp, 0)
+    scene.updateMatrixWorld(true)
+    const tree = scene.getObjectByName('Evergreen Forest Tree')
+    assert.ok(tree, 'Evergreen Forest Tree group missing')
+    const box = new Box3().setFromObject(tree)
+    assert.ok(box.max.y >= 13 && box.max.y <= 35, `unexpected tree max height ${box.max.y}`)
+    const shower = scene.getObjectByName('Evergreen Forest light shower')
+    assert.ok(shower && shower.children.length >= 16, 'light shower droplets missing')
+    const y0 = shower.children[0].position.y
+    update(kp, 1.5)
+    assert.notEqual(shower.children[0].position.y, y0, 'light shower should animate over time')
+    update({ x: kp.x, y: -6, z: kp.z }, 2.0)
+    assert.equal(scene.getObjectByName('Knowledge Plaza').visible, false, 'Knowledge Plaza must cull underground')
+  } finally {
+    globalThis.document = prevDoc
   }
 })
