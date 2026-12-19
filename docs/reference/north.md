@@ -35,3 +35,11 @@
 - [JR 西日本站前广场示意及照片](https://prtimes.jp/main/html/rd/p/000001376.000095753.html)、[Green Place 乘降资料](https://umekita-greenplace.com/)与 [Times 车位规格](https://times-info.net/reservation/service/UG/map.html)：西面回车场按 w1347675247 和 w1347675248 布置。六个可容纳 12 米大巴的预约泊位与一般车辆、出租车在不同位置；泊位角度、停放车辆和顶棚分段是近似值，不保留 2025 年世博专线。
 - [Grand Green 开发商的栋别数据](https://umekita.com/project/)、[竣工立面与平面](https://skyskysky.net/construction/202413-4.html)、[Grand Front 南馆](https://www.mjd.co.jp/projects/27526/)及[北馆设计方](https://waf.ntt-f.co.jp/architect/building/grandfront-osaka.html)：按所在塔楼区分办公横带、酒店客房与纵向石肋。高层的夜间开灯位置均为模拟，并非住户或企业的真实活动。
 - [北住宅楼的实景与标高](https://skyskysky.net/construction/202413-6.html)：保留 PLATEAU 的首层与主塔轮廓，把测绘时的约 103 米在建外壳替换为 46 层、约 172.55 米的建成状态。南住宅楼参考[施工告示与塔吊照片](https://skyskysky.net/construction/202413-8.html)、[七月实景](https://saitoshika-west.com/blog-entry-8583.html)和[十月进度照片](https://towers.select/osaka/kita-ku/grand-gurinosaka-the-south-residence/reviews/)。围挡、已装玻璃和上层防护网按在建状态处理，约 118 米的施工面和两台塔吊的姿态是估计，不是十二月实测。
+
+## 2026-12-15 北梅田冬季灯饰与地标实景补录
+
+- **LUCUA 东墙 24 m 圣诞灯树（`LUCUA osaka CHRISTMAS 2026`）**：依 2026 年 11 月 4 日至 12 月 25 日（日落至 23:00）东侧玻璃幕墙实景，在钟琴广场上方幕墙外侧布置约 24 米香槟金与玫瑰粉 V 形灯架、星顶与 GPU 实例化灯珠。
+- **梅北广场冬季真冰滑冰场「つるんつるん」与 `TED HYBER` 绿熊喷泉**：梅北广场椭圆场地按 2026 年 11 月下旬至次年 2 月真冰滑冰场布局设置围栏、租鞋木屋与滑冰者；水景旁按法布里斯·伊贝尔《TED HYBER》尺寸近似还原绿色雕像与弧形喷水；Green Place 107 按基准日闭店状态设卷帘门。
+- **Grand Front 北馆 `GRAND WISH CHRISTMAS 2026`**：在知识广场 1F 挑空中庭布置 12.8 米「Evergreen Forest Tree」森林圣诞树与垂落光雨，保留二层四周走廊与视线。
+- **梅北全域冬季树灯（`Champagne Gold Illumination in UMEKITA 2026`）与 11F 风之广场**：2026 年 11 月 4 日至 2027 年 2 月 28 日（17:00–24:00），Grand Front、Grand Green、梅北公园、Green Place 与 11F 风之广场全部切换为 12 月冬季枝叶、枯黄草坪及香槟金色树灯。
+- **梅田蓝天大厦 `UMEDA SKY BUILDING Christmas 2026`**：中自然之森全面切换冬季林木图集；Wonder Square 广场按 2026 年 11 月 13 日至 12 月 25 日「THE STARLIGHT TOWN」活动布置 25 米星光 LED 映射圣诞树与 4 座德式木屋集市 `Wonder Christmas Marche`，保留广场中央圆形仰望视轴与东西大堂通路。
