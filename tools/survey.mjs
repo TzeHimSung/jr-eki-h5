@@ -258,6 +258,10 @@ const stations = [
   ['sanbangai-popondetta', 356.75, -6, -234.77, 397.93, -219.27, -0.02, 3.5],
   ['sanbangai-north-esc', 406.74, -6, -204.2, 398.64, -182.67, -0.08, 3.4],
   ['sanbangai-north-esc-1f', 397.94, 0, -180.8, 404.98, -199.52, 0.08, 3.4],
+  ['atrium-lift-b1', 23.0, -6, -73.33, 17.8, -73.33, -0.04, 3.4],
+  ['atrium-lift-1f', 23.2, 0, -73.33, 17.8, -73.33, -0.04, 3.4],
+  ['atrium-lift-2f', 23.4, 6, -73.33, 17.8, -73.33, -0.04, 3.4],
+  ['atrium-lift-10f', 20.6, 39, -76.5, 17.8, -73.33, -0.02, 2.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

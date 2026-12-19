@@ -10,6 +10,8 @@ import { transferLifts, type TransferLift } from './westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from './sunLayout.ts'
+import { atriumLift } from './atriumLiftLayout.ts'
+import { atriumLiftArt } from './atriumLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -383,9 +385,11 @@ function throughLifts(scene: T.Scene) {
 
 export function stationLifts(scene: T.Scene) {
   const express = southLiftArt(scene),
-    compact = throughLifts(scene)
+    compact = throughLifts(scene),
+    observation = atriumLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
+    observation(time, p, ride?.lift === atriumLift ? ride : undefined)
   }
 }

@@ -400,7 +400,7 @@ function bake(publicOnly) {
           endPosition: landing(lift, to),
           radius: 0.48,
           bidirectional: true,
-          area: inside[0] ? 4 : 0,
+          area: 4,
         })
       }
   }

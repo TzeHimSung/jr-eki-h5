@@ -68,6 +68,7 @@ import { ino, coffee } from './inogateLayout.ts'
 import { greenTransit } from './greenTransitLayout.ts'
 import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
+import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
 import { midoLanding } from './midoLandingLayout.ts'
@@ -158,6 +159,7 @@ places.push(
   ...servicePlan.pins,
   ...eastCornersPlan.pins,
   ...herbisLink.pins,
+  ...atriumLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -581,6 +583,8 @@ export function boundary(
   }
 }
 const paidLiftPins = new Set([...jrLiftPlan.pins, ...westLiftPlan.pins, ...transferPlan.pins])
+const atriumLiftPins = new Set([...atriumLiftPlan.pins])
+const atriumLiftBanks = { lifts: [atriumLift] }
 const paidBanks = { lifts: [...jrLifts, ...westLifts, ...transferLifts] }
 const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
 const jrGateIds = new Set([
@@ -642,11 +646,15 @@ export function zone(p: Pos) {
       }
     }
   }
+  if (!inPaid && liftAt(atriumLiftBanks, p)) {
+    const door = atriumLiftPlan.pins.find((pin) => pin.y === p.y)
+    if (door) return door
+  }
   let best = places[0],
     dist = Infinity
   for (const a of places) {
     if (a.y !== floor && !(floor === 3 && a.y === 0)) continue
-    if (paidLiftPins.has(a)) continue
+    if (paidLiftPins.has(a) || atriumLiftPins.has(a)) continue
     if (a.id.startsWith('track')) continue
     const aPaid = paidPin.get(a) ?? false
     if (!inPaid && aPaid) continue
