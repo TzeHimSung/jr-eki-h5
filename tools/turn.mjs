@@ -1,10 +1,12 @@
-// Repeatable cold and warm sweeps in a fresh profile. Use the submission
-// clock on the device, since the page may keep ticking while the GPU is busy.
+// Repeatable sweeps in a fresh profile. Device submissions and browser
+// swaps are separate clocks. Neither measures physical display scan-out.
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
+import { startSwapTrace } from './frameTrace.mjs'
 
-const moving = process.argv.includes('--walk')
+const tracing = process.argv.includes('--trace')
+const moving = tracing || process.argv.includes('--walk')
 
 // Use the real entrance and walking controller. Change the movement keys as
 // the camera turns so the player stays on the route without teleporting.
@@ -22,12 +24,14 @@ async function walkAndTurn(page) {
     z: target.z,
   })
   assert.ok(route.length > 1)
+  const finish = tracing ? await startSwapTrace(page) : null
   const result = await page.evaluate(
     (points) =>
       new Promise((resolve) => {
         const { c } = walk,
           start = performance.now(),
           yaw = c.yaw
+        performance.mark('orbit-start')
         const from = samples.submissions.length + 1
         let index = 0,
           stuck = 0,
@@ -39,7 +43,14 @@ async function walkAndTurn(page) {
           const seconds = (performance.now() - start) / 1000
           c.keys.clear()
           if (index === points.length || stuck > 140 || seconds > 120) {
-            resolve({ points: index, from, seconds, level: document.getElementById('level').textContent })
+            performance.mark('orbit-end')
+            resolve({
+              points: index,
+              from,
+              to: samples.submissions.length,
+              seconds,
+              level: document.getElementById('level').textContent,
+            })
             return
           }
           const p = points[index]
@@ -61,7 +72,7 @@ async function walkAndTurn(page) {
   )
   assert.equal(result.points, route.length)
   assert.equal(result.level, '3F')
-  return result
+  return { ...result, swaps: await finish?.() }
 }
 
 const app = await preview({ preview: { host: '127.0.0.1', port: 5191, open: false } })
@@ -142,13 +153,28 @@ try {
     return { p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), max: percentile(1) }
   }
   if (walkResult) {
-    const frames = submissions.slice(walkResult.from)
-    assert.ok(frames.length > 0 && result.boards.uploaded > 0)
+    const { swaps, ...route } = walkResult
+    const frames = submissions.slice(route.from, route.to)
+    assert.ok(frames.length > 1 && result.boards.uploaded > 0)
+    const distances = frames.map((f) => f.cameraDistance)
+    assert.ok(distances.every(Number.isFinite), 'Camera measurements require a matching test build')
+    const contractions = distances.slice(1).map((d, i) => Math.max(0, distances[i] - d))
+    const maxPull = Math.max(...contractions)
     const peak = frames.reduce((a, b) => (a.interval > b.interval ? a : b))
     console.log('Walk and orbit', {
-      ...walkResult,
+      ...route,
       submitted: frames.length,
+      camera: {
+        maxPullInM: +maxPull.toFixed(2),
+        maxPullSecond: +((frames[1 + contractions.indexOf(maxPull)].stamp - frames[0].stamp) / 1000).toFixed(
+          2,
+        ),
+        overOneMeter: contractions.filter((d) => d > 1).length,
+        meanDistanceM: +(distances.reduce((a, b) => a + b, 0) / distances.length).toFixed(2),
+        skippedFrames: frames.at(-1).id - frames[0].id + 1 - frames.length,
+      },
       boards: result.boards,
+      streaming: result.streaming,
       intervalMs: summary(frames.map((f) => f.interval)),
       deviceMs: summary(frames.map((f) => f.deviceMs)),
       over50ms: frames.filter((f) => f.interval > 50).length,
@@ -159,6 +185,16 @@ try {
         gapMs: +(peak.interval - peak.deviceMs).toFixed(1),
       },
     })
+    if (swaps) {
+      const { intervals, ...counts } = swaps
+      console.log('New canvas swaps', {
+        ...counts,
+        samples: intervals.length,
+        intervalMs: summary(intervals),
+        over50ms: intervals.filter((x) => x > 50).length,
+        over100ms: intervals.filter((x) => x > 100).length,
+      })
+    }
   }
   for (const offset of moving ? [] : [0, 180]) {
     // ID 1 is the loading pass. ID 2 establishes the first interactive timestamp.

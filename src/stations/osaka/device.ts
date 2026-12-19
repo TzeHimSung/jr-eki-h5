@@ -6,7 +6,7 @@ import { resetArt } from '../../core/art.ts'
 import { prepareStationMatrices } from '../../core/stationMatrices.ts'
 import { tightenBatchBounds } from '../../core/batchBounds.ts'
 import { cameraClip } from '../../core/cameraClip.ts'
-import { cameraBoom } from '../../core/boom.ts'
+import { cameraBoom, predictBoom } from '../../core/boom.ts'
 import { firstFrameReady } from '../../core/firstFrame.ts'
 import { film } from '../../core/film.ts'
 import { prepareDepth, walkCamera } from '../../core/depth.ts'
@@ -102,6 +102,7 @@ export async function createDevice(
   prepareDepth(scene, cam)
   scene.updateMatrixWorld(true)
   const cast = cameraClip(scene),
+    predict = predictBoom(cast),
     retract = cameraBoom(cam)
   const hero = traveller(true)
   scene.add(hero.root)
@@ -272,8 +273,10 @@ export async function createDevice(
       offset.subVectors(cam.position, aim)
       let length = offset.length()
       offset.normalize()
+      const dt = time - lastTime
       if (frame.boom.revision === revision && length > previous)
-        length = Math.min(length, T.MathUtils.damp(previous, frame.boom.target, 9, time - lastTime))
+        length = Math.min(length, previous + 9 * dt, T.MathUtils.damp(previous, frame.boom.target, 9, dt))
+      length = predict(aim, offset, length, time, frame.boom.revision)
       previous = retract(cast, aim, offset, length, frame.boom.assisted)
       revision = frame.boom.revision
       cam.position.copy(aim).addScaledVector(offset, previous)
@@ -318,6 +321,7 @@ export async function createDevice(
       prepMs: frame.prepMs,
       stamp: now - start,
       interval: lastSubmit ? now - lastSubmit : 0,
+      ...(boot.debug && !riding ? { cameraDistance: previous } : {}),
     }
     first = false
     lastSubmit = now

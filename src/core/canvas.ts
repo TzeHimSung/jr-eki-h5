@@ -9,7 +9,9 @@ export function drawingSurface(width: number, height: number) {
 }
 
 export function context2D(canvas: ReturnType<typeof drawingSurface>) {
-  const ctx = canvas.getContext('2d')
+  // These surfaces feed texture uploads and drawImage, never the display.
+  // Hint at frequent readback to avoid expensive GPU canvas imports on turns.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })
   if (!ctx) throw Error('A 2D texture canvas is required')
   return ctx as CanvasRenderingContext2D
 }

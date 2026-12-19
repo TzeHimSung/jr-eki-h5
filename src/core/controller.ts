@@ -2,7 +2,7 @@ import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
 import { along, across, beltAt, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
 import type { CameraCast } from './cameraClip.ts'
-import { cameraBoom } from './boom.ts'
+import { cameraBoom, predictBoom } from './boom.ts'
 import { Jump, jumpPeak } from './jump.ts'
 import { playerMotion } from './playerPose.ts'
 import { tessellate } from './surface.ts'
@@ -139,6 +139,11 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     offset = new T.Vector3(),
     retract = cameraBoom(camera),
     velocity = new T.Vector3()
+  function sweep(origin: T.Vector3, dir: T.Vector3, reach: number) {
+    const hit = world.castShape(origin, rotation, dir, cameraBall, 0.01, reach, true)
+    return hit ? Math.max(0.28, hit.time_of_impact - 0.06) : reach
+  }
+  const predict = predictBoom(sweep)
   let yaw = start.yaw,
     pitch = 0.068,
     distance = 4.85,
@@ -286,8 +291,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     // looking at the sky garden drives the camera into the paving.
     const boom = Math.max(-0.035, tilt)
     offset.set(-Math.sin(yaw) * Math.cos(boom), Math.sin(boom), Math.cos(yaw) * Math.cos(boom))
-    const hit = world.castShape(aim, rotation, offset, cameraBall, 0.01, distance, true)
-    target = hit ? Math.max(0.28, hit.time_of_impact - 0.06) : distance
+    target = predict(aim, offset, sweep(aim, offset, distance), t, revision)
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
