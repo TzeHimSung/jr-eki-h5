@@ -40,7 +40,7 @@
 | [渲染 Worker](../src/stations/osaka/render.worker.ts) | [城市几何](../src/stations/osaka/cityBake.ts)三角化、法线和合并远景，逐帧计算[角色骨骼姿态和实例矩阵](../src/core/frameData.ts) | 静态顶点缓冲区一次转移。动态姿态、实例与车辆数据每帧按值复制 |
 | [设备 Worker](../src/stations/osaka/device.ts) | 持有 OffscreenCanvas、Three.js 场景与 WebGL 上下文，更新设备侧场景动画，按实际可见几何收回镜头，裁剪并提交绘制 | 向渲染线程确认提交，向主线程返回帧号和统计。缺少画布转移能力时在页面执行同一设备代码 |
 
-设备线程另建一个[站台发车屏 Worker](../src/stations/osaka/boards.worker.ts)，按模拟时刻绘制车次文字和点阵图案。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/platformPainter.ts)。行走期间，[更新队列](../src/stations/osaka/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张发车屏更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
+运行时另在顶层创建[站台发车屏 Worker](../src/stations/osaka/boards.worker.ts)，通过 `MessageChannel` 直连设备线程，按模拟时刻绘制车次文字和点阵图案（退站时随 `render` / `loading` 一并由主线程终止，避免嵌套 Worker 关闭竞态）。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/platformPainter.ts)。行走期间，[更新队列](../src/stations/osaka/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张发车屏更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
 
 主线程与渲染线程、渲染线程与设备线程各自使用一个[帧队列](../src/core/frameQueue.ts)。渲染线程准备好第 N 帧就向主线程发出 `prepared`，此时设备可以还在绘制第 N−1 帧。设备完成 WebGL 提交后，直接向渲染线程发出 `submitted`。[渲染线程](../src/core/renderFrames.ts) 随即提交最新的完整快照。每段最多有一帧在处理，待处理状态只保留最新的一份。重复或过期的回执不能释放当前帧，像素读回请求随最新帧保留。
 

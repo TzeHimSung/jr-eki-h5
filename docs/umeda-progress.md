@@ -2,9 +2,9 @@
 
 [文档目录](README.md) · [现状总览](#分区与系统现状) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**当前检查点：2026-12-20（分支 `feat/osaka-barrier-free-and-umeda-polish` 代码冻结基线 [`92394b7`](https://github.com/TzeHimSung/jr-eki-h5/commit/92394b7)，全量回归验收同步）。** 实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；当前仅开放**大阪站与梅田商圈**，选站页中的新宿站、东京站保持未开放（`enabled: false`）。本轮历时 38 次提交，彻底补齐 **JR 大阪站端到端无障碍直梯与扶梯网**（全图增至 **26 部可乘电梯 / 27 台轿厢 / 58 个候梯点**与 **206 条扶梯带**），完成 **DIAMOR 东侧三街角与采光穹顶、阪急三番街北 B1/B2 美食厅与积木博物馆、西梅田奢牌沿街门头与地下街、全城冬季植物与 10 处 2026 年 12 月大型实景圣诞/灯饰盛典**，清零静态共面闪烁（`largeDifferent` 由 `93` 降至 `52`、实际可见共面闪烁为 0），并通过 GPU 实例化与密闭楼板裁剪进一步压降绘制调用；同时刷新 4K 选站页 5F 时空广场冬夜背景图与全部 **251 个可搜目的地**的双语文案。
+**当前检查点：2026-12-20（PR #9 [`be445be`](https://github.com/TzeHimSung/jr-eki-h5/commit/be445be4823988533d109eb3e0b659effa56e3e2) 合入后追加收口 [`f58db33`](https://github.com/TzeHimSung/jr-eki-h5/commit/f58db33)，Chrome 与 Edge 双端全量回归 100% 通过）。** 实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；当前仅开放**大阪站与梅田商圈**，选站页中的新宿站、东京站保持未开放（`enabled: false`）。本轮彻底补齐 **JR 大阪站端到端无障碍直梯与扶梯网**（全图增至 **26 部可乘电梯 / 27 台轿厢 / 58 个候梯点**与 **206 条扶梯带**），完成 **DIAMOR 东侧三街角与采光穹顶、阪急三番街北 B1/B2 美食厅与积木博物馆、西梅田奢牌沿街门头与地下街、全城冬季植物与 11 处 2026 年 12 月大型实景圣诞/灯饰盛典**，清零静态共面闪烁（`largeDifferent` 由 `93` 降至 `52`、实际可见共面闪烁为 0），并通过 GPU 实例化、密闭楼板裁剪及 `boards.worker` 顶层 `MessageChannel` 托管实现 **Chrome 与 Edge 双端 `npm run check`（含 5 次进退零残留）100% 全通**；同时刷新 4K 选站页 5F 时空广场冬夜背景图与全部 **251 个可搜目的地**的双语文案。
 
-| 维度 | 当前代码核验基线（`2026-12-20` / `92394b7`） |
+| 维度 | 当前代码核验基线（`2026-12-20` / `f58db33`） |
 | --- | --- |
 | 入口与跨平台启动 | 选站首包 `index-*.js` 维持 `12.18 kB`（不预引入 Three.js 或车站资产），背景图 [osaka-plaza.jpg](../public/osaka-plaza.jpg) 刷新为 2026-12-15 18:18 实机 4K 5F 时空广场冬夜全景；支持 Windows ([Start.cmd](../Start.cmd)) 与 macOS/Linux ([start.sh](../start.sh)) 本地离线启动及跨平台自动开浏览器 ([launch.mjs](../tools/launch.mjs))。 |
 | 空间与步行网 | **251 个可搜目的地**（含开场点共 **252 寻路端点**，全部具备独立中/英/日地名与双语说明）、**15 个导航层**（`B2`–`17F`；HERBIS 电梯、地图详情与 HUD 按楼内 B2/B1/1F 独立显示）、**1,220 个步行区**（烘焙为 **674 组楼板面**，全站网 **64,968 三角形** / 公共网 **58,392 三角形**）、**8 处 JR 检票口**、**200 段坡梯通道**（94 步梯 + 65 混编 + 35 双扶梯 + 6 单向侧带，合计 **206 条扶梯带**）、**26 部可乘电梯**（27 台轿厢、58 个候梯点，较上一基线净增 16 部）。 |
@@ -12,7 +12,7 @@
 | 全域标识与冬季盛典 | [统一标识引擎](../src/stations/osaka/signage/index.ts)（27 套运营商配色、22 枚标徽、20 类 JIS 矢量象形）；全域植物完成 12 月冬季化（0 处旧版夏绿 `greenery()`）；实装 **10 处 2026-12-15 实景冬季灯饰/圣诞装置**：梅北 51 万球香槟金树灯、梅田蓝天大厦 25 m 星光树与 4 座木屋集市、LUCUA 东墙 24 m 灯树、5F 时空广场 Twilight Fantasy 金色星帘、Grand Front 北馆 12.8 m 森林树、梅北广场真冰滑冰场与绿熊喷泉、阪急 1F Lumière 丝带灯与 7 座雪球橱窗、KITTE 5.2 m 旋转木偶树、NU 茶屋町 4 m 簇绒树、DIAMOR Snow Fantasy 飘雪树、HEP FIVE 6.8 m 真杉树、御堂筋烛光金街树与 Whity 泉之广场冬环。 |
 | 客流、动作与控制 | 全图 **2,666 名行人**（含新增美食厅 17 名厨师与 10 处冬景/博物馆/滑冰场晚间游客），3 档 GPU 简化网格 + 8×9 剪影图集 LOD；滑冰场 8 名滑冰者、绿熊水花、北馆光雨、蓝天 840 LED、阪急 780 LED、KITTE 12 旋转木偶、LUCUA 420 LED 与时空广场 420 星帘均采用单绘制调用 GPU 实例化动画；保留单按 `Shift` 走跑、`Space` 跳跃与中英双语切换。 |
 | 渲染与多线程管线 | 运行时默认 `auto`（封顶 **2560 × 1440 / 2K**），可选 720p/1080p/2K/4K、精细/流畅效果与 55/100/150 m 人群距离；**4+1 多线程 Worker 架构**、反向 32 位浮点深度、静态共面零闪烁（`largeDifferent: 52`）、按层密闭楼板裁剪、2×2 远景合并 LOD、PCF 稳定阴影、异步着色器编译、2 MiB 分条大贴图流与 4 探针预测镜头。 |
-| 测试与巡检覆盖 | **173 个** `*.test.mjs` 套件共 **1,021 项**单元/契约用例（全通）、**6 个**浏览器与电梯/镜头集成脚本、**293 个** [survey.mjs](../tools/survey.mjs) 机位，以及 `bake`、`routes`、`grid`、`sightlines`、`turn`、`coplanar`、`view` 等全套验证工具。 |
+| 测试与巡检覆盖 | **173 个** `*.test.mjs` 套件共 **1,022 项**单元/契约用例（全通）、**6 个** Chrome/Edge 双端浏览器与电梯/镜头集成脚本、**293 个** [survey.mjs](../tools/survey.mjs) 机位，以及 `bake`、`routes`、`grid`、`sightlines`、`turn`、`coplanar`、`view` 等全套验证工具。 |
 
 ## 本轮改动
 
@@ -25,8 +25,8 @@
 | **DIAMOR 东侧三街角、采光穹顶与 Snow Fantasy** | [diamorEastLayout.ts](../src/stations/osaka/diamorEastLayout.ts) 与 [diamorEast.ts](../src/stations/osaka/diamorEast.ts) 在圆形广场东侧实装 `Made in ピエール・エルメ`、`Venchi`、`コクミン 药妆`（从市场街去重）；[shoppingLanes.ts](../src/stations/osaka/shoppingLanes.ts) 将 Market / Variety / Fashionable Street 升级为拱肋采光穹顶（Galleria）；[diamorPlaza.ts](../src/stations/osaka/diamorPlaza.ts) 增设 `DIAMOR Snow Fantasy 2026` 圣诞树与飘雪。 |
 | **阪急站楼封补、三番街北 B1/B2 与茶屋町** | [eastLayout.ts](../src/stations/osaka/eastLayout.ts) 与 [east.ts](../src/stations/osaka/east.ts) 封齐全部 5 处隐形碰撞块与 1F 北馆东侧；实装[三番街北馆 B1（`KIDDY LAND`、`ポポンデッタ` 等 14 具名店）与地下扶梯](../src/stations/osaka/sanbangaiLayout.ts)、[B2 `UMEDA FOOD HALL`（17 名厨师 + 3D 餐盘座席）](../src/stations/osaka/foodHallLayout.ts)及 1F **`HANKYU BRICK MUSEUM`**（5 座积木雕塑展柜）；茶屋町新增冬季街灯、`6F TOWER RECORDS / 4F TOWER VINYL` 铜鳍导览与 `NU! CHRISTMAS! 2026` 4 米簇绒树 `Kuuntele kuusta`。 |
 | **西梅田沿街旗舰、INOGATE、KITTE 3F 与地下街** | [westLayout.ts](../src/stations/osaka/westLayout.ts) 与 [west.ts](../src/stations/osaka/west.ts) 实装 Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 1F 沿街奢牌旗舰门头（`HERMÈS`、`ROLEX`、`LOUIS VUITTON`、`BVLGARI`、`GUCCI`、`TIFFANY & CO.`、`EMPORIO ARMANI` 等，修正檐口遮挡）；细化花园大道拱廊、Hilton B1、站前第 1–4 大楼 B1（32 家实名店）、INOGATE 1F 北立面与核心筒、[KITTE 3F 工艺生活真实租户](../src/stations/osaka/kitte.ts)及 Green Place 107 闭店卷帘门。 |
-| **全域冬季化与 2026-12-15 圣诞灯饰盛典** | 清零全仓旧版夏绿 `greenery()`，蓝天大厦中自然之森、11F 风之广场、5F 时空广场与东侧街花坛全部切换冬季植物图集；上线 10 处有日期依据的 2026 年 12 月冬季景观：[梅田滑冰场 つるんつるん 与 TED HYBER 绿熊喷泉](../src/stations/osaka/umekitaPlaza.ts)、[北馆 12.8 m Evergreen Forest Tree](../src/stations/osaka/grandFront.ts)、[蓝天大厦 25 m 星光树与 Wonder Christmas Marche 4 座木屋集市](../src/stations/osaka/skyBuilding.ts)、[阪急 1F Lumière 丝带灯与 7 座雪球橱窗](../src/stations/osaka/hankyuArcade.ts)、[KITTE 5.2 m 木制机关圣诞树](../src/stations/osaka/kitte.ts)、[HEP FIVE 6.8 m 十胜真杉树](../src/stations/osaka/hep.ts)、[LUCUA 东墙 24 m 灯树与 5F 时空广场 Twilight Fantasy 星帘](../src/stations/osaka/station.ts)、[梅北 51 万球香槟金 + 御堂筋烛光金树灯](../src/stations/osaka/planter.ts)及 [Whity 泉之广场冬环](../src/stations/osaka/underPlazas.ts)。 |
-| **共面零闪烁、GPU 实例化、地图与双语文案** | 逐项排查清零全站静态共面冲突（`coplanar.mjs` `largeDifferent` 由 `93` 降至 `52`，0 处真实可见闪烁）；将滑冰者、水花、光雨、灯饰 LED 全部 GPU 实例化并按密闭楼板分楼层裁剪（大厅/商业层减少 147–220 绘制对象）；修正 [map.ts](../src/core/map.ts) 多建筑标高/楼层名显示与 `zone()` 票区一致性；为全部 251 个地点补全非占位双语说明并纳入契约测试；刷新 4K 选站背景图 [osaka-plaza.jpg](../public/osaka-plaza.jpg)。 |
+| **全域冬季化与 2026-12-15 圣诞灯饰盛典** | 清零全仓旧版夏绿 `greenery()`，蓝天大厦中自然之森、11F 风之广场、5F 时空广场与东侧街花坛全部切换冬季植物图集；上线 11 处有日期依据的 2026 年 12 月冬季景观：[梅田滑冰场 つるんつるん 与 TED HYBER 绿熊喷泉](../src/stations/osaka/umekitaPlaza.ts)、[北馆 12.8 m Evergreen Forest Tree](../src/stations/osaka/grandFront.ts)、[蓝天大厦 25 m 星光树与 Wonder Christmas Marche 4 座木屋集市](../src/stations/osaka/skyBuilding.ts)、[阪急 1F Lumière 丝带灯与 7 座雪球橱窗](../src/stations/osaka/hankyuArcade.ts)、[KITTE 5.2 m 木制机关圣诞树](../src/stations/osaka/kitte.ts)、[HEP FIVE 6.8 m 十胜真杉树](../src/stations/osaka/hep.ts)、[LUCUA 东墙 24 m 灯树与 5F 时空广场 Twilight Fantasy 星帘](../src/stations/osaka/station.ts)、[LINKS UMEDA 2F A/B 连桥与南步廊冬季灯串](../src/stations/osaka/linksDeck.ts)、[梅北 51 万球香槟金 + 御堂筋烛光金树灯](../src/stations/osaka/planter.ts)及 [Whity 泉之广场冬环](../src/stations/osaka/underPlazas.ts)。 |
+| **共面零闪烁、GPU 实例化、线程收口与双语文案** | 逐项排查清零全站静态共面冲突（`coplanar.mjs` `largeDifferent` 由 `93` 降至 `52`，0 处真实可见闪烁）；将滑冰者、水花、光雨、灯饰 LED 全部 GPU 实例化并按密闭楼板分楼层裁剪（大厅/商业层减少 147–220 绘制对象）；将 [boards.worker.ts](../src/stations/osaka/boards.worker.ts) 提升至 [runtime.ts](../src/stations/osaka/runtime.ts) 顶层经 `MessageChannel` 直连设备线程，彻底消除 Windows Chrome 嵌套 Worker 退站关闭竞态；修正 [map.ts](../src/core/map.ts) 多建筑标高/楼层名显示与 `zone()` 票区一致性；为全部 251 个地点补全非占位双语说明并纳入契约测试；刷新 4K 选站背景图 [osaka-plaza.jpg](../public/osaka-plaza.jpg)。 |
 
 <details>
 <summary>上一轮（2026-12-18 至 2026-12-19）：PR #1 – PR #7 架构、标识、动作与真实时刻表交付</summary>
@@ -72,14 +72,14 @@
 
 ## 本轮验证
 
-以下为 **2026-12-20** 代码冻结基线 [`92394b7`](https://github.com/TzeHimSung/jr-eki-h5/commit/92394b7) 的完整验收实测（Windows / RTX 5080 / Node.js v24.14.0 / 最新生产构建）：
+以下为 **2026-12-20** 最终冻结基线 [`f58db33`](https://github.com/TzeHimSung/jr-eki-h5/commit/f58db33) 的完整验收实测（Windows / RTX 5080 / Node.js v24.14.0 / 最新生产构建）：
 
-| 项目 | 2026-12-20 冻结基线 `92394b7` 实测结果 |
+| 项目 | 2026-12-20 最终基线 `f58db33` 实测结果 |
 | --- | --- |
-| 单元测试与契约审计 | `npm test` **1,021 / 1,021 项全部通过**（覆盖全部 **173 个** `*.test.mjs` 文件，失败、跳过、取消均为 0），含新增 [bridge-lifts.test.mjs](../tests/bridge-lifts.test.mjs)、[atrium-lift.test.mjs](../tests/atrium-lift.test.mjs)、[carillon-lift.test.mjs](../tests/carillon-lift.test.mjs)、[west-lifts.test.mjs](../tests/west-lifts.test.mjs)、[diamor-east.test.mjs](../tests/diamor-east.test.mjs)、[winter-flora.test.mjs](../tests/winter-flora.test.mjs)、[crowd-new-landmarks.test.mjs](../tests/crowd-new-landmarks.test.mjs) 与双语/票区契约。 |
-| 烘焙、构建与首包 | `npm run bake` 重建全站网（60,973 顶点 / **64,968 三角形**）与公共网（54,836 顶点 / **58,392 三角形**）；`npm run build`（`tsc --noEmit && vite build`）665 ms 通过；选站首包 `index-*.js` 保持 **`12.18 kB`**（gzip `5.85 kB`，不含 Three.js）。 |
+| 单元测试与契约审计 | `npm test` **1,022 / 1,022 项全部通过**（覆盖全部 **173 个** `*.test.mjs` 文件，失败、跳过、取消均为 0），含新增 [bridge-lifts.test.mjs](../tests/bridge-lifts.test.mjs)、[atrium-lift.test.mjs](../tests/atrium-lift.test.mjs)、[carillon-lift.test.mjs](../tests/carillon-lift.test.mjs)、[west-lifts.test.mjs](../tests/west-lifts.test.mjs)、[diamor-east.test.mjs](../tests/diamor-east.test.mjs)、[winter-flora.test.mjs](../tests/winter-flora.test.mjs)、[crowd-new-landmarks.test.mjs](../tests/crowd-new-landmarks.test.mjs) 及 `boardQueue` `MessagePort` 退站契约。 |
+| 烘焙、构建与首包 | `npm run bake` 重建全站网（60,973 顶点 / **64,968 三角形**）与公共网（54,836 顶点 / **58,392 三角形**）；`npm run build`（`tsc --noEmit && vite build`）676 ms 通过；选站首包 `index-*.js` 保持 **`12.18 kB`**（gzip `5.85 kB`，不含 Three.js）。 |
 | 寻路、行走、视线与共面 | `npm run routes`（**252 起终点、63,252 条有向路线、753,100 段、5,238,886 行走子步、78 条电梯边**，0 失败 / 0 断层 / 0 阻挡）、`npm run grid`（15 标高层、200 梯段、22,315 实体边界、922,114 可见包围体，0 阻挡）、`npm run sightlines`（8,065 停点 + 50,684 行进 = **58,749 视线**，0 受阻 / 0 命中 / 0 漏跑）及 `coplanar.mjs`（276,593 实例，**`largeDifferent: 52`**，0 处可见静态共面闪烁）全部通过。 |
-| 浏览器回归（Edge & Chrome） | **Edge (`msedge`) 完整通过 `tests/browser.mjs`**：冷启动 `10,168 ms`，着色器并行编译 6 批 / 115 程序（驻留 119），14 机位 4K 测速 **56.4–56.9 FPS / P95 18.3–19.6 ms**，发车屏 `uploaded: 72, discarded: 0`，肩视角 + 4 套电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。<br>**Chrome (`chrome`)**：全部 14 机位 4K 测速（**56.5–56.8 FPS / P95 18.3–20.0 ms**，发车屏 `72/0`）与全部 5 套肩视角/电梯集成通过，离开场景后 `visitStats` 为 `{ created: 1, lost: 1, workers: 0, sounds: ['closed'] }`；仅在经历 `verifyJRChange` 竖屏 390×844 切换后的 Windows 无头 Chrome 下出现 `selection.mjs:210` CDP 等待 `device.worker` `close` 事件超时（未复现于独立 5 轮进退或 Edge，详见[渲染评审](rendering-review.md)）。 |
+| 浏览器双端回归（Chrome & Edge） | 最新生产构建在单一 `npm run check` 中 **Chrome 与 Edge 双端 100% 全部通过**：<br>- **Chrome**：冷启动 `10,066 ms`，并行编译 6 批 / 115 程序（驻留 119），14 机位 4K **56.5–56.7 FPS / P95 18.5–19.7 ms**，发车屏 `uploaded: 70, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。<br>- **Edge**：冷启动 `10,126 ms`，并行编译 6 批 / 115 程序（驻留 119），14 机位 4K **56.4–56.8 FPS / P95 18.4–19.5 ms**，发车屏 `uploaded: 72, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。 |
 | 多线程转身与实走压测 | 2560 × 1440 精细档：`turn.mjs` 两圈转身 `over50ms: 0`（P95 间隔 `19.4–19.6 ms`，设备 P95 `12.4–12.8 ms`）；`turn.mjs --walk`（48.3 s 从 2F 中庭走至 3F 连络桥口、每秒扫视 110°）`2,737` 帧 **`over50ms: 0 / over100ms: 0`**（P95 `19.9 ms`，最大 `30.9 ms`，发车屏 `88/0`，流式贴图 `fallback: 0`）；`turn.mjs --trace` 2,736 帧 **`spikes: [] / repeated: 0 / over50ms: 0`**（P95 `19.8 ms`）。 |
 | 4K 实机全景巡检 | 通过 `npm run survey`（`2160p` 4K）集中实机审验 **42 个重点新增与经典机位**（全库共 **293 个**内置机位），0 控制台/页面报错，并收录 24 张最新 4K 实机图入下方画廊，同步刷新 4K 选站背景图 `public/osaka-plaza.jpg`（3840 × 2160）。 |
 
@@ -94,11 +94,11 @@
 | **北梅田（LUCUA / 梅北 / 蓝天大厦）** | LUCUA 东馆 1F + **24 m 东壁圣诞灯树**、钟琴广场 2F、Grand Front 南/北馆 1F–2F & B1 + **12.8 m Evergreen Forest Tree** + **梅北广场真冰滑冰场「つるんつるん」**与 **TED HYBER 绿熊喷泉**、Grand Green 南/北馆 + Time Out Market、梅北公园（342 棵实测冬树 + **51 万球香槟金树灯**）、Green Place 1F–3F（含 107 卷帘门）、**梅田蓝天大厦中自然之森冬季树林 + 25 m 星光 LED 圣诞树与 4 座木屋集市**。 | 蓝天大厦高空展望台/双塔大堂及 Grand Green 南馆 `parkTower` 私人办公区不开放进入。 |
 | **东与南梅田（LINKS / 阪急 / 阪神 / HEP）** | 友都八喜/LINKS B1–2F；阪急大阪梅田 1F–3F（**全部 5 处隐形块封补完毕** + 三番街南/北 1F + **北馆 B1 14 店含 KIDDY LAND / ポポンデッタ** + **B2 `UMEDA FOOD HALL` 17 厨师内景** + **1F `HANKYU BRICK MUSEUM`**）、**茶屋町冬季街灯 + Tower Records 导览 + `NU! CHRISTMAS! 2026` 4 m 簇绒树**、阪急百货 1F–2F & B1–B2 + **1F Lumière 丝带灯与 7 座雪球橱窗**、芝田拆除工地；阪神百货 1F–2F & B1 + **御堂筋烛光金树灯**；HEP FIVE（52 舱摩天轮 + **6.8 m 十胜真杉树**）/ HEP NAVIO。 | 摩天轮与高楼层办公/影院厅不开放乘坐或进入；茶屋町保持以 NU 茶屋町为核心的公共街段。 |
 | **西梅田、地下街与五座换乘站** | KITTE 大阪 B1–3F（含 **3F 真实工艺生活租户**与 **1F 5.2 m 木制机关圣诞树**）；**INOGATE 1F 北立面/核心筒细化** + バルチカ03 3F–5F；**Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 沿街奢牌旗舰门头** + HERBIS 总站与 6-71 公共梯 + **花园大道拱廊 / Hilton B1 / 站前第 1–4 大楼 B1（32 实名店）**；丸大楼工地与 U3；DIAMOR 全域（含**东侧三街角 Venchi / Pierre Hermé / Kokumin**、**Market / Variety / Fashionable 采光穹顶**与 **`DIAMOR Snow Fantasy 2026` 飘雪圣诞树**）；Whity 东街与**泉之广场冬环**；5 座换乘铁道站闸外。 | 非公开办公大堂与员工区关闭；站前大楼与 Hilton 止于公共通行层。 |
-| **核心引擎、标识与验证工具** | 统一标识引擎、4+1 Worker 多线程管线、GPU 列车/人群/冬饰实例化、密闭楼板裁剪、2×2 远景 LOD、32 位反向深度、静态共面零闪烁、分条大贴图流、预测镜头、主角逆解走跑跳跃、环境声与全站 251 地名双语契约；173 单元套件（1,021 用例）、6 浏览器套件、293 `survey` 机位。 | Windows 无头 Chrome 下 `selection.mjs` 在竖屏切换后的 `device.worker` CDP `close` 事件偶发延迟（Edge 全通），后续随 Chromium 版本持续观察。 |
+| **核心引擎、标识与验证工具** | 统一标识引擎、4+1 顶层 Worker 多线程管线（`boards.worker` 经 `MessageChannel` 直连设备线程，Chrome & Edge 双端退站 0 残留）、GPU 列车/人群/冬饰实例化、密闭楼板裁剪、2×2 远景 LOD、32 位反向深度、静态共面零闪烁、分条大贴图流、预测镜头、主角逆解走跑跳跃、环境声与全站 251 地名双语契约；173 单元套件（1,022 用例）、6 浏览器套件、293 `survey` 机位。 | 保持单站离线零外网运行与 4K/2K 帧时间稳定。 |
 
 ## 接手顺序
 
-大阪站与梅田核心区（2026-12-15 18:18 实景）已完成本阶段全部主线建设与验收，以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
+大阪站与梅田核心区（2026-12-15 18:18 实景）已完成本阶段全部主线建设、双端浏览器零残留验收与文档同步，以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
 
 ### 本阶段已收口项目
 
@@ -106,12 +106,11 @@
 - [x] **DIAMOR 东侧三街角、采光穹顶与 Snow Fantasy。** 补齐 Pierre Hermé / Venchi / Kokumin 东侧三街角（并从市场街去重），重建三条街 Galleria 采光穹顶及圆形广场 3D 飘雪圣诞树。
 - [x] **西梅田步道、INOGATE、KITTE 3F 与地下街。** 补齐 Hilton 东/西与 HERBIS 沿街旗舰门头、INOGATE 1F 北墙与核心筒、KITTE 3F 真实租户与 1F 木制机关圣诞树、花园大道拱廊、Hilton B1 与站前 1–4 大楼 B1（32 实名店）。
 - [x] **阪急封补、三番街北 B1/B2、积木博物馆与茶屋町。** 封补 5 处隐形块与北馆东侧，实装三番街北 B1、B2 `UMEDA FOOD HALL`、1F `HANKYU BRICK MUSEUM`、阪急 1F Lumière 丝带灯与 7 雪球橱窗及茶屋町冬街与 `NU! CHRISTMAS! 2026` 4 m 簇绒树。
-- [x] **全域冬季植被与 2026-12-15 圣诞灯饰。** 清零全仓旧版夏绿 `greenery()`，补齐蓝天大厦 25 m 星光树与圣诞集市、LUCUA 24 m 东墙灯树、时空广场 Twilight Fantasy 星帘、Grand Front 12.8 m 森林树、梅田滑冰场与 TED HYBER、HEP FIVE 6.8 m 真杉树、梅北香槟金 + 御堂筋烛光金树灯及 Whity 泉之广场冬环。
-- [x] **客流、地图双语、性能基线、选站背景与文档同步。** 客流扩至 2,666 人、全部 251 地名补齐非占位双语文案与契约测试、静态共面清零（`largeDifferent: 52`）、GPU 实例化与密闭楼板裁剪落地、4K 选站背景图刷新，并同步更新[渲染评审](rendering-review.md)、[开发指南](development.md)、[分区实景文档](osaka-reference.md)与[玩家首页](../README.md)。
+- [x] **全域冬季植被与 2026-12-15 圣诞灯饰。** 清零全仓旧版夏绿 `greenery()`，补齐蓝天大厦 25 m 星光树与圣诞集市、LUCUA 24 m 东墙灯树、时空广场 Twilight Fantasy 星帘、Grand Front 12.8 m 森林树、梅田滑冰场与 TED HYBER、HEP FIVE 6.8 m 真杉树、LINKS 2F 连桥冬季灯串、梅北香槟金 + 御堂筋烛光金树灯及 Whity 泉之广场冬环。
+- [x] **客流、地图双语、多线程退站收口、选站背景与文档同步。** 客流扩至 2,666 人、全部 251 地名补齐非占位双语文案与契约测试、静态共面清零（`largeDifferent: 52`）、GPU 实例化与密闭楼板裁剪落地、`boards.worker` 顶层托管彻底修复 Chrome 退站滞留（Chrome + Edge 双端 100% 全通）、4K 选站背景图刷新，并同步更新[渲染评审](rendering-review.md)、[开发指南](development.md)、[分区实景文档](osaka-reference.md)与[玩家首页](../README.md)。
 
 ### 远期规划（未立项）
 
-- [ ] **Windows 无头 Chrome 竖屏切换后 Worker 关闭时序排查。** 追踪 Chrome 在 `verifyJRChange` 390×844 切换后退站时 `device.worker` 的 CDP `close` 事件延迟（Edge 全通且上下文已释放）。
 - [ ] **远期新站（未立项）。** [registry.ts](../src/stations/registry.ts) 中预留的新宿站、东京站保持 `enabled: false` 占位，待新阶段立项。
 
 ## 复现
