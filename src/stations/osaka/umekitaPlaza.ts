@@ -268,6 +268,151 @@ function waterfall(g: T.Group) {
     noise.offset.y = time * 0.61
   }
 }
+
+// Fabrice Hyber's 3.5 m emerald-green water-spouting bear sculpture ("TED HYBER")
+// standing in the headwater reflecting basin of Umekita Plaza's stepped cascade,
+// wearing its mid-December winter scarf.
+function tedHyber(g: T.Group) {
+  const b = new Batch(g)
+  const bearMat = new T.MeshStandardMaterial({
+    color: 0x1d8e52,
+    roughness: 0.24,
+    metalness: 0.08,
+    emissive: 0x0b341d,
+    emissiveIntensity: 0.55,
+  })
+  const darkGloss = new T.MeshStandardMaterial({
+    color: 0x14181a,
+    roughness: 0.2,
+    metalness: 0.2,
+  })
+  const scarfRed = new T.MeshStandardMaterial({
+    color: 0x9e1f27,
+    roughness: 0.78,
+    emissive: 0x2c090c,
+    emissiveIntensity: 0.35,
+  })
+  const scarfGold = new T.MeshStandardMaterial({
+    color: 0xdcb45c,
+    roughness: 0.55,
+    emissive: 0x4b3812,
+    emissiveIntensity: 0.3,
+  })
+  const waterPool = new T.MeshStandardMaterial({
+    color: 0x2c6170,
+    roughness: 0.14,
+    metalness: 0.35,
+    emissive: 0x16424e,
+    emissiveIntensity: 0.45,
+  })
+  const sphere = new T.SphereGeometry(0.5, 22, 16)
+  const ringGeo = new T.RingGeometry(0.42, 0.5, 28)
+
+  // Shallow dark-granite reflecting basin crowning the cascade headwater
+  b.block(0, 0.12, 0, 3.72, 0.24, 3.72, 0x3b3d3e, solid)
+  b.block(0, 0.255, 0, 3.34, 0.04, 3.34, 0x5c96a4, waterPool)
+  for (const s of [-1, 1]) {
+    b.block(s * 1.76, 0.265, 0, 0.22, 0.08, 3.76, marble, solid)
+    b.block(0, 0.265, s * 1.76, 3.32, 0.08, 0.22, marble, solid)
+    b.block(s * 1.62, 0.285, 0, 0.03, 0.025, 3.24, 0x9ce3f0, glow)
+  }
+  // Submerged dark basalt plinth beneath the bear's feet
+  b.block(0, 0.33, 0, 1.46, 0.12, 1.46, 0x2e3133, solid)
+
+  // Sculptural 3.5 m standing emerald bear (facing local +Z)
+  // Legs & rounded paws
+  for (const s of [-1, 1]) {
+    b.block(s * 0.34, 0.52, 0.06, 0.42, 0.3, 0.58, 0xffffff, bearMat, 0, 0, 0, sphere)
+    b.pipe(s * 0.34, 0.55, 0, s * 0.31, 1.18, 0, 0.44, 0xffffff, bearMat)
+    b.block(s * 0.33, 0.92, 0, 0.47, 0.58, 0.48, 0xffffff, bearMat, 0, 0, 0, sphere)
+  }
+  // Plump lower belly, chest & shoulders
+  b.block(0, 1.54, 0, 1.38, 1.36, 1.24, 0xffffff, bearMat, 0, 0, 0, sphere)
+  b.block(0, 2.16, -0.02, 1.24, 1.02, 1.08, 0xffffff, bearMat, 0, 0, 0, sphere)
+  b.block(0, 1.16, -0.56, 0.3, 0.28, 0.28, 0xffffff, bearMat, 0, 0, 0, sphere) // bear tail
+  // Expressive slightly outstretched arms & paws
+  for (const s of [-1, 1]) {
+    b.pipe(s * 0.54, 2.34, 0.02, s * 0.88, 1.68, 0.26, 0.34, 0xffffff, bearMat, true)
+    b.block(s * 0.88, 1.66, 0.28, 0.38, 0.36, 0.4, 0xffffff, bearMat, 0, 0, 0, sphere)
+  }
+  // Rounded bear head, twin ears, snout & facial features
+  b.block(0, 2.94, 0.06, 1.04, 0.96, 1.0, 0xffffff, bearMat, 0, 0, 0, sphere)
+  b.block(0, 2.86, 0.54, 0.5, 0.4, 0.44, 0xffffff, bearMat, 0, 0, 0, sphere)
+  b.block(0, 2.94, 0.74, 0.16, 0.12, 0.12, 0xffffff, darkGloss, 0, 0, 0, sphere)
+  for (const s of [-1, 1]) {
+    b.block(s * 0.38, 3.38, 0.02, 0.32, 0.32, 0.22, 0xffffff, bearMat, 0, 0, 0, sphere)
+    b.block(s * 0.22, 3.04, 0.49, 0.09, 0.09, 0.09, 0xffffff, darkGloss, 0, 0, 0, sphere)
+  }
+
+  // Mid-December festive red-and-gold winter scarf wrapped around TED HYBER's neck
+  b.pipe(0, 2.48, 0.04, 0, 2.66, 0.04, 1.06, 0xffffff, scarfRed)
+  b.pipe(0, 2.54, 0.04, 0, 2.6, 0.04, 1.09, 0xffffff, scarfGold)
+  b.block(0.32, 2.08, 0.54, 0.24, 0.82, 0.12, 0xffffff, scarfRed, -0.14, 0.18, -0.1)
+  b.block(0.35, 1.72, 0.6, 0.25, 0.1, 0.13, 0xffffff, scarfGold, -0.14, 0.18, -0.1)
+  b.block(-0.18, 2.18, 0.56, 0.22, 0.64, 0.11, 0xffffff, scarfRed, 0.12, 0.2, 0.08)
+
+  // Bronze title plaque on the promenade-facing rim
+  const plaqueMap = canvas(512, 160, (c) => {
+    c.fillStyle = '#252627'
+    c.fillRect(0, 0, 512, 160)
+    c.strokeStyle = '#c5a56d'
+    c.lineWidth = 6
+    c.strokeRect(8, 8, 496, 144)
+    label(c, 'TED HYBER  テッド・イベール', 256, 62, 34, '#f7efd8', 700, 'center', 460)
+    label(c, 'Fabrice Hyber · Umekita Plaza', 256, 114, 24, '#d3c4a4', 520, 'center', 460)
+  })
+  b.block(0, 0.36, 1.76, 1.24, 0.36, 0.22, 0x2b2d2f, steel)
+  b.wall(0, 0.36, 1.882, 1.16, 0.32, 0, new T.MeshBasicMaterial({ map: plaqueMap }))
+  b.finish(145)
+
+  // Animated shimmering water jet arching from TED HYBER's snout into the basin
+  const jetMat = new T.MeshBasicMaterial({
+    color: 0xdff9ff,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+  })
+  const jetGroup = new T.Group()
+  jetGroup.name = 'TED HYBER water arc'
+  g.add(jetGroup)
+  const drops: { mesh: T.Mesh; phase: number }[] = []
+  const dropGeo = new T.SphereGeometry(0.068, 8, 6)
+  for (let i = 0; i < 22; i++) {
+    const m = new T.Mesh(dropGeo, jetMat)
+    jetGroup.add(m)
+    drops.push({ mesh: m, phase: i / 22 })
+  }
+  const ripples: { mesh: T.Mesh; phase: number }[] = []
+  const rippleMat = new T.MeshBasicMaterial({
+    color: 0xeafbff,
+    transparent: true,
+    opacity: 0.56,
+    depthWrite: false,
+    side: T.DoubleSide,
+  })
+  for (let i = 0; i < 3; i++) {
+    const m = new T.Mesh(ringGeo, rippleMat)
+    m.rotation.x = -pi / 2
+    m.position.set(0, 0.295, 1.46)
+    jetGroup.add(m)
+    ripples.push({ mesh: m, phase: i / 3 })
+  }
+  return (time: number) => {
+    for (const d of drops) {
+      const t = (time * 0.85 + d.phase) % 1
+      const z = 0.72 + t * 0.78
+      const y = 2.84 - 2.55 * t * t + 0.22 * t
+      d.mesh.position.set(0, y, z)
+      const s = 0.82 + 0.52 * t
+      d.mesh.scale.set(s, s * 1.45, s)
+    }
+    for (const r of ripples) {
+      const t = (time * 0.55 + r.phase) % 1
+      const scale = 0.22 + t * 1.25
+      r.mesh.scale.set(scale, scale, 1)
+    }
+  }
+}
 function cellar(g: T.Group) {
   const b = new Batch(g)
   for (let j = 0; j < 22; j++) {
@@ -371,20 +516,24 @@ export function umekitaPlaza(scene: T.Scene) {
   }
   const hall = make('Umekita SHIP', ship.x, ship.z, ship.yaw)
   const field = make('Umekita Plaza', -47.9, -162.6, 0.519)
+  const bear = make('TED HYBER', -104.2, -143.4, 0.72)
   const water = make('Cellar cascade'),
     underground = make('Umekita Cellar')
   const display = showcases(scene, cellarRows, 'Umekita Cellar')
   vessel(hall)
   ellipse(field)
+  const spout = tedHyber(bear)
   cellar(underground)
   const ripple = waterfall(water)
   return (time: number, p: Pos) => {
     const d = Math.hypot(p.x + 72, p.z + 153)
     hall.visible = p.y >= -6 && d < (p.y < -1 ? 32 : 285)
     field.visible = p.y >= -1 && d < 162
+    bear.visible = p.y >= -6.2 && d < 165
     underground.visible = p.y >= -6.2 && p.y <= 0.3 && d < 143
     water.visible = p.y >= -6.2 && d < 120
     if (water.visible) ripple(time)
+    if (bear.visible) spout(time)
     display(p)
   }
 }

@@ -115,3 +115,22 @@ test('SHIP glazing, tapering frames, sunken cascade and Cellar stair clearance',
   })
   assert.equal(visible, 0)
 })
+
+test('TED HYBER stands ~3.5 m tall at the cascade headwater with animated water arc and walkable viewing pin', async () => {
+  const { umekitaPlaza } = await import('../src/stations/osaka/umekitaPlaza.ts')
+  const pin = places.find((p) => p.id === 'tedHyber')
+  assert.ok(pin && pin.y === 0 && walkY(pin.x, 0, pin.z, 0.5) === 0, 'tedHyber pin must be walkable')
+  const scene = new Scene()
+  const tick = umekitaPlaza(scene)
+  tick(0, { x: pin.x, y: 0, z: pin.z })
+  scene.updateMatrixWorld(true)
+  const bear = scene.getObjectByName('TED HYBER')
+  assert.ok(bear && bear.visible)
+  const box = new Box3().setFromObject(bear)
+  assert.ok(box.max.y >= 3.3 && box.max.y <= 3.9, `expected ~3.5 m bear height, got ${box.max.y}`)
+  const arc = scene.getObjectByName('TED HYBER water arc')
+  assert.ok(arc && arc.children.length > 10)
+  const y0 = arc.children[0].position.y
+  tick(0.4, { x: pin.x, y: 0, z: pin.z })
+  assert.notEqual(arc.children[0].position.y, y0, 'water arc should animate')
+})

@@ -313,6 +313,52 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     back: { jp: 'みどりべの丘・フードコート', en: 'Midoribe Hill / Food Court', arrow: 'up' },
     name: 'Midoribe Hill 2F sign',
   })
+  // Unit 107 closed rolling shutter on the south face of the east 1F tenancy
+  // block (proud of KITH OSAKA's rear shell at lz = 6.27, clear of the promenade).
+  const shutterX = 34.81,
+    shutterZ = 6.35,
+    shutterW = 11.4,
+    shutterH = 3.92
+  b.block(shutterX, shutterH / 2 + 0.04, shutterZ, shutterW + 0.32, shutterH, 0.06, frame, steel)
+  b.block(shutterX, shutterH - 0.16, shutterZ + 0.05, shutterW + 0.36, 0.44, 0.12, 0x3b403e, steel)
+  for (const s of [-1, 1]) {
+    b.block(shutterX + s * (shutterW / 2 + 0.1), shutterH / 2 + 0.04, shutterZ + 0.04, 0.14, shutterH, 0.09, frame, steel)
+  }
+  b.block(shutterX, 1.82, shutterZ + 0.025, shutterW - 0.06, 3.42, 0.03, 0x9ca1a2, steel)
+  for (let y = 0.22; y < 3.48; y += 0.118) {
+    detail.block(shutterX, y, shutterZ + 0.046, shutterW - 0.1, 0.022, 0.022, 0x676c6d, steel)
+  }
+  b.block(shutterX, 0.09, shutterZ + 0.045, shutterW - 0.04, 0.12, 0.055, frame, steel)
+  b.wall(
+    shutterX,
+    shutterH - 0.16,
+    shutterZ + 0.118,
+    2.6,
+    0.34,
+    0,
+    umedaFaceMaterial(
+      { jp: '107  準備中', en: 'Unit 107 · Temporarily Closed', align: 'center' },
+      2.6,
+      0.34,
+      'grandGreen',
+      'Green Place Unit 107 shutter header',
+    ),
+  )
+  b.wall(
+    shutterX,
+    1.56,
+    shutterZ + 0.066,
+    1.16,
+    0.72,
+    0,
+    umedaFaceMaterial(
+      { jp: '区画 107 休業中', en: 'Temporarily Closed', align: 'center' },
+      1.16,
+      0.72,
+      'oscLight',
+      'Green Place Unit 107 notice',
+    ),
+  )
   b.finish()
   detail.finish(106)
 }

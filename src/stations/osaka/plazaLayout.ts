@@ -86,6 +86,18 @@ p.pin(
   '梅北广场地下的采光庭院。西边的阶梯水景旁有楼梯通往地面的 SHIP。',
   'Open-air court under Umekita Plaza. The stairs at the cascade lead up to Umekita SHIP.',
 )
+p.pin(
+  0,
+  -97.2,
+  -137.0,
+  'tedHyber',
+  'view',
+  '泰德·伊贝尔雕像',
+  'TED HYBER Sculpture',
+  'テッド・イベール',
+  '立于梅北广场水景边的绿色喷水小熊艺术雕像，高约 3.5 米，12 月披着冬季红金围巾，是 Grand Front 大阪的代表性会合地标。',
+  'Fabrice Hyber’s 3.5 m emerald-green water-spouting bear overlooking Umekita Plaza’s cascade basin, dressed in a winter scarf for December.',
+)
 p.lane(-6, -63.4, -162, -63.16, -180, 9)
 p.lane(-6, -24.7, -178, -11.7, -155, 7)
 p.lane(-6, -69.4, -133.7, -9, -133, 8)

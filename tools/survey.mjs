@@ -262,6 +262,8 @@ const stations = [
   ['atrium-lift-1f', 23.2, 0, -73.33, 17.8, -73.33, -0.04, 3.4],
   ['atrium-lift-2f', 23.4, 6, -73.33, 17.8, -73.33, -0.04, 3.4],
   ['atrium-lift-10f', 20.6, 39, -76.5, 17.8, -73.33, -0.02, 2.8],
+  ['ted-hyber', -94.8, 0, -138.2, -101.8, -146.2, -0.05, 4.2],
+  ['green-place-107', -105.6, 0, -226.4, -107.8, -231.5, -0.02, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
