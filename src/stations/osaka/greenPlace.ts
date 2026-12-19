@@ -1,18 +1,22 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
-  canvas,
   contact,
   glass,
   glow,
-  hanging,
   label,
   random,
   solid,
   steel,
   warm,
 } from '../../core/art.ts'
+import {
+  drawArrow,
+  hangingLightbox,
+  signMaterial,
+  umedaFaceMaterial,
+  umedaHangingSign,
+} from './signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import {
   greenPlace,
@@ -163,8 +167,34 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     }
     contact(details, x, 6.004, z, 3.6, 2.94)
   }
-  hanging(b, 5.88, 9.49, -5.26, 'フードコート', 'FOOD COURT', '', pi / 2, 3.82)
-  b.wall(7.35, 11.63, 6.32, 6.42, 0.736, pi / 2, board('UMEKITA GREEN PLACE', '', '#ebeae6', '#293429'))
+  umedaHangingSign(b, {
+    x: 5.88,
+    y: 9.49,
+    z: -5.26,
+    w: 3.82,
+    h: 0.74,
+    rot: pi / 2,
+    ceilingY: 11.04,
+    theme: 'grandGreen',
+    front: { jp: 'フードコート', en: 'FOOD COURT', align: 'center' },
+    back: { jp: 'フードコート', en: 'FOOD COURT', align: 'center' },
+    name: 'Umekita Green Place Food Court',
+  })
+  b.wall(
+    7.35,
+    11.63,
+    6.32,
+    6.42,
+    0.736,
+    pi / 2,
+    umedaFaceMaterial(
+      { jp: 'UMEKITA GREEN PLACE', align: 'center' },
+      6.42,
+      0.736,
+      'oscLight',
+      'Umekita Green Place Food Court fascia',
+    ),
+  )
   planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265)
   b.finish()
   details.finish(55)
@@ -193,7 +223,6 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   ]
   canopy(b, roof, 17.53)
   trim(b, roof, 18.37)
-  const id = board('UMEKITA GREEN PLACE', '', '#e7e5dc', '#293327')
   for (const y of [5.33, 11.32, 17.28]) {
     for (let i = -32; i < 26; i += 2.3) {
       const span = 11.6 - i * 0.104
@@ -207,8 +236,36 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       }
     }
   }
-  b.wall(-11.6, 11.56, -15.59, 13.28, 0.872, pi - 0.112, id)
-  b.wall(26.75, 18.03, 0.18, 7.17, 0.688, pi / 2, id)
+  b.wall(
+    -11.6,
+    11.56,
+    -15.59,
+    13.28,
+    0.872,
+    pi - 0.112,
+    umedaFaceMaterial(
+      { jp: 'UMEKITA GREEN PLACE', align: 'center' },
+      13.28,
+      0.872,
+      'oscLight',
+      'Umekita Green Place Hill north fascia',
+    ),
+  )
+  b.wall(
+    26.75,
+    18.03,
+    0.18,
+    7.17,
+    0.688,
+    pi / 2,
+    umedaFaceMaterial(
+      { jp: 'UMEKITA GREEN PLACE', align: 'center' },
+      7.17,
+      0.688,
+      'oscLight',
+      'Umekita Green Place Hill roof fascia',
+    ),
+  )
   for (const y of [5.05, 11.045, 17.074]) {
     const first = y > 10 ? -25 : -31,
       last = y > 12 ? 10 : 24
@@ -243,17 +300,19 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       }
     }
   }
-  hanging(
-    b,
-    -25.1,
-    9.39,
-    -0.14,
-    '緑葉の広場   ・   JR 大阪駅',
-    'Aoba Plaza     /     Osaka Station',
-    '↑',
-    pi / 2,
-    5.6,
-  )
+  umedaHangingSign(b, {
+    x: -25.1,
+    y: 9.39,
+    z: -0.14,
+    w: 5.6,
+    h: 0.84,
+    rot: pi / 2,
+    ceilingY: 11.05,
+    theme: 'grandGreen',
+    front: { jp: '緑葉の広場・JR大阪駅', en: 'Aoba Plaza / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    back: { jp: 'みどりべの丘・フードコート', en: 'Midoribe Hill / Food Court', arrow: 'up' },
+    name: 'Midoribe Hill 2F sign',
+  })
   b.finish()
   detail.finish(106)
 }
@@ -327,7 +386,13 @@ function aoba(g: T.Group) {
           2.18,
           0.459,
           yaw,
-          board('エレベーター', 'Elevator     ' + (1 + y / 6) + 'F', '#353530'),
+          umedaFaceMaterial(
+            { jp: 'エレベーター', en: 'Elevator', floor: `${1 + y / 6}F`, icons: ['elevator'] },
+            2.18,
+            0.459,
+            'grandGreen',
+            `Green Place Elevator ${1 + y / 6}F`,
+          ),
         )
       }
     }
@@ -353,57 +418,98 @@ function aoba(g: T.Group) {
     small.pipe(x, h, z, x, 18.71, z, 0.012, bar)
     small.block(x, h, z, 0.274, 0.86, 0.127, pigment[i % 5], i % 7 ? glass : glow, t, 0.33, -0.3, leaf)
   }
-  hanging(
-    b,
-    -176.25,
-    9.31,
-    -166.35,
-    'グラングリーン大阪 ・ うめきた公園',
-    'Grand Green Osaka     /     Umekita Park',
-    '↑',
-    0.549,
-    6.77,
-  )
-  hanging(
-    b,
-    -162.56,
-    9.38,
-    -150.7,
-    'ルクア イーレ  ・  JR 大阪駅',
-    'LUCUA 1100     /     Osaka Station',
-    '↑',
-    pi + 0.813,
-    6.45,
-  )
-  hanging(
-    b,
-    -161.91,
-    3.47,
-    -171.6,
-    '大阪駅　うめきた地下口',
-    'Osaka Station     /     Umekita Gate',
-    '↓',
-    1.022,
-    6.32,
-    '#9bb8f7',
-  )
+  umedaHangingSign(b, {
+    x: -176.25,
+    y: 9.31,
+    z: -166.35,
+    w: 6.77,
+    h: 0.86,
+    rot: 0.549,
+    ceilingY: 11.4,
+    theme: 'grandGreen',
+    front: { jp: 'グラングリーン大阪・うめきた公園', en: 'Grand Green Osaka / Umekita Park', arrow: 'up' },
+    back: { jp: 'JR大阪駅・ルクア イーレ', en: 'JR Osaka Station / LUCUA 1100', badges: ['JR'], arrow: 'up', theme: 'osc' },
+    name: 'Aoba Plaza 2F to Park',
+  })
+  umedaHangingSign(b, {
+    x: -162.56,
+    y: 9.38,
+    z: -150.7,
+    w: 6.45,
+    h: 0.86,
+    rot: pi + 0.813,
+    ceilingY: 11.4,
+    theme: 'osc',
+    front: { jp: 'ルクア イーレ・JR大阪駅', en: 'LUCUA 1100 / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    back: {
+      jp: 'うめきたグリーンプレイス・うめきた公園',
+      en: 'Umekita Green Place / Umekita Park',
+      arrow: 'up',
+      theme: 'grandGreen',
+    },
+    name: 'Aoba Plaza 2F to Station',
+  })
+  umedaHangingSign(b, {
+    x: -161.91,
+    y: 3.47,
+    z: -171.6,
+    w: 6.32,
+    h: 0.84,
+    rot: 1.022,
+    ceilingY: 5.5,
+    theme: 'jrDark',
+    front: { jp: '大阪駅 うめきた地下口', en: 'JR Osaka Station / Umekita Gate', badges: ['JR'], arrow: 'down' },
+    back: { jp: '緑葉の広場・うめきた公園', en: 'Aoba Plaza / Umekita Park', arrow: 'up', theme: 'grandGreen' },
+    name: 'Aoba Plaza 1F to Umekita Gate',
+  })
   b.finish()
   small.finish(81)
 }
 
 function approach(g: T.Group) {
   const b = new Batch(g)
-  const panel = canvas(2048, 260, (c) => {
-    c.fillStyle = '#2e2d27'
-    c.fillRect(0, 0, 2048, 260)
-    label(c, '↑    うめきたグリーンプレイス', 36, 73, 81, '#f8f8ed')
-    label(c, 'Umekita Green Place', 156, 183, 54, '#e7f0ef')
-    c.fillStyle = '#ffc52d'
-    c.fillRect(1214, 0, 834, 260)
-    label(c, '↑  うめきた公園', 1289, 74, 82, '#231e18')
-    label(c, 'Umekita Park', 1403, 185, 57, '#211e1a')
-  })
-  const sign = new T.MeshBasicMaterial({ map: panel })
+  const signFront = signMaterial(
+    'green-place-bridge-front',
+    4.65,
+    0.596,
+    (c, w, h) => {
+      const split = Math.round(w * 0.595)
+      c.fillStyle = '#262825'
+      c.fillRect(0, 0, split, h)
+      const asz = h * 0.54
+      drawArrow(c, h * 0.42, h * 0.5, asz, 'up', '#f6f6ee')
+      const lx = h * 0.82
+      const lw = split - lx - h * 0.16
+      label(c, 'うめきたグリーンプレイス', lx, h * 0.34, h * 0.34, '#f8f8ed', 780, 'left', lw)
+      label(c, 'Umekita Green Place', lx, h * 0.72, h * 0.21, '#dce5df', 560, 'left', lw)
+
+      c.fillStyle = '#ffd400'
+      c.fillRect(split, 0, w - split, h)
+      drawArrow(c, split + h * 0.42, h * 0.5, asz, 'up', '#14161a')
+      const rx = split + h * 0.82
+      const rw = w - rx - h * 0.14
+      label(c, 'うめきた公園', rx, h * 0.34, h * 0.34, '#14161a', 800, 'left', rw)
+      label(c, 'Umekita Park', rx, h * 0.72, h * 0.21, '#26282c', 600, 'left', rw)
+    },
+    {
+      pxPerMeter: 280,
+      maxW: 1536,
+      maxH: 256,
+      lit: true,
+      name: 'Green Place bridge sign front',
+      theme: 'grandGreen',
+      arrows: ['up', 'up'],
+      texts: ['うめきたグリーンプレイス', 'Umekita Green Place', 'うめきた公園', 'Umekita Park'],
+      role: 'umeda-wayfinding',
+    },
+  )
+  const signBack = umedaFaceMaterial(
+    { jp: 'JR大阪駅・ルクア大阪', en: 'JR Osaka Station / LUCUA osaka', badges: ['JR'], arrow: 'up' },
+    4.65,
+    0.596,
+    'osc',
+    'Green Place bridge sign back',
+  )
   for (let i = 1; i <= 4; i++) {
     const [x, z] = bridge[i - 1],
       [X, Z] = bridge[i]
@@ -434,13 +540,19 @@ function approach(g: T.Group) {
         b.block(A, 6.047, C, 0.021, 0.017, length / n, 0xffcd41, solid, yaw)
       }
       if (i === 4 && j === 4) {
-        const [d, f] = localPoint(u, v, yaw, 0, -0.095)
-        b.block(u, 9.214, v, 4.74, 0.66, 0.14, frame, steel, yaw)
-        b.wall(d, 9.21, f, 4.65, 0.596, yaw + pi, sign)
-        for (const s of [-1, 1]) {
-          const [a, c] = localPoint(u, v, yaw, 1.97 * s, 0)
-          b.pipe(a, 9.23, c, a, 10.1, c, 0.083, bar)
-        }
+        hangingLightbox(b, {
+          x: u,
+          y: 9.214,
+          z: v,
+          w: 4.65,
+          h: 0.596,
+          rot: yaw + pi,
+          front: signFront,
+          back: signBack,
+          theme: 'grandGreen',
+          ceilingY: 10.02,
+          depth: 0.12,
+        })
       }
     }
   }

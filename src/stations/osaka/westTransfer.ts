@@ -4,6 +4,7 @@ import { landing } from '../../core/lift.ts'
 import { beltCenter, rampPoint, type Pos, type Ramp } from '../../core/world.ts'
 import { tactile } from './metroTactile.ts'
 import { linkWayfinding } from './westTransferSigns.ts'
+import { drawArrow } from './signage/index.ts'
 import {
   linkHall,
   linkPiers,
@@ -353,7 +354,7 @@ const auto = new T.MeshBasicMaterial({
     c.fillRect(0, 0, 141, 322)
     c.fillStyle = '#183d88'
     c.fillRect(0, 0, 141, 145)
-    label(c, '↓', 72, 45, 80, 'white', 720, 'center')
+    drawArrow(c, 70, 48, 56, 'down', '#ffffff')
     label(c, 'AUTO', 72, 112, 36, 'white', 650, 'center')
     for (const [i, v] of [...'自動運転'].entries())
       label(c, v, 71, 171 + 41 * i, 34, '#121415', 680, 'center')

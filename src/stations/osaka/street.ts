@@ -3,7 +3,8 @@ import { localPoint } from '../../core/world.ts'
 import { stationExits } from './landingRails.ts'
 import * as T from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { Batch, board, glow, contact } from '../../core/art.ts'
+import { Batch, glow, contact } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { equipment, streetMap, type Pos } from './world.ts'
 import { transitStops } from './forecourt.ts'
 import { trafficArt } from './trafficArt.ts'
@@ -31,10 +32,18 @@ export async function streets(scene: T.Scene, data: UrbanData, road: T.MeshStand
         1.62,
         0.158,
         angle,
-        board('コインロッカー  /  LOCKERS', '', '#12335d'),
+        umedaFaceMaterial({ jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'] }, 1.62, 0.158, 'jrDark', 'Locker header'),
       )
     else {
-      b.wall(x + 0.42 * sign, y + 0.57, z + 0.195 * sign, 0.5, 0.16, angle, board('DRINKS', '', '#ca231f'))
+      b.wall(
+        x + 0.42 * sign,
+        y + 0.57,
+        z + 0.195 * sign,
+        0.5,
+        0.16,
+        angle,
+        umedaFaceMaterial({ jp: 'DRINKS', align: 'center' }, 0.5, 0.16, 'alert', 'Vending drinks'),
+      )
       b.block(x + 0.455 * sign, y + 1.783, z, 0.029, 0.028, 1, 0xe5f9ff, glow)
     }
     b.finish(48)
@@ -46,7 +55,15 @@ export async function streets(scene: T.Scene, data: UrbanData, road: T.MeshStand
     const b = new Batch(g)
     b.block(x, y, z, 1, 1, 1, 0xffffff, paint, yaw, 0, 0, geometry('Lockers'))
     const [a, c] = localPoint(x, z, yaw, 0, 0.382)
-    b.wall(a, y + 2.155, c, 1.8, 0.139, yaw, board('コインロッカー   /   LOCKERS', '', '#12335d'))
+    b.wall(
+      a,
+      y + 2.155,
+      c,
+      1.8,
+      0.139,
+      yaw,
+      umedaFaceMaterial({ jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'] }, 1.8, 0.139, 'jrDark', 'Station locker header'),
+    )
     contact(b, x, y, z, 3.06, 2.92)
     b.finish(46)
     return { g, p }

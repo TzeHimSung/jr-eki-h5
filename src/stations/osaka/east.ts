@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, contact, glass, glow, steel, steelGray, warm } from '../../core/art.ts'
 import type { Pos } from '../../core/world.ts'
 import { arcade, east, hankyu, nu, terminalBays, terminalSpans, terminalPosts } from './eastLayout.ts'
 import type { Site } from './floorplan.ts'
@@ -7,6 +7,7 @@ import { departmentArcade } from './hankyuArcade.ts'
 import { hankyuTerminal } from './hankyuTerminal.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 
 // Actual shops by building and level (Hankyu Sanbangai and NU floor guides).
 // The order along the smaller shop bays is approximate, not an indoor survey.
@@ -162,7 +163,21 @@ function exterior(group: T.Group) {
   }
   for (const { x, z } of terminalPosts) b.block(x, 8.6, z, 0.37, 17.2, 0.43, tile)
   b.block(0, 8.05, 0.53, 23.42, 2.53, 0.72, 0x441421)
-  b.wall(0, 8.05, 0.92, 13.64, 2.38, 0, board('阪急  大阪梅田駅', 'HANKYU    OSAKA-UMEDA    HK01', '#441421'))
+  b.wall(
+    0,
+    8.05,
+    0.92,
+    13.64,
+    2.38,
+    0,
+    umedaFaceMaterial(
+      { jp: '阪急 大阪梅田駅', en: 'HANKYU OSAKA-UMEDA  HK01', badges: ['HK'], align: 'center' },
+      13.64,
+      2.38,
+      'hankyu',
+      'Hankyu exterior fascia',
+    ),
+  )
   for (const d of [-1, 1]) {
     const z = d > 0 ? -173 : -151
     b.block(-4, 6.4, z, 93.7, 2.39, 0.55, 0xd3c8b4)
@@ -173,7 +188,13 @@ function exterior(group: T.Group) {
       12.05,
       2.28,
       d > 0 ? 0 : Math.PI,
-      board('阪急三番街', d > 0 ? 'NORTH BUILDING   /   北館' : 'SOUTH BUILDING   /   南館', '#421b22'),
+      umedaFaceMaterial(
+        { jp: '阪急三番街', en: d > 0 ? 'NORTH BUILDING / 北館' : 'SOUTH BUILDING / 南館', align: 'center' },
+        12.05,
+        2.28,
+        'hankyu',
+        `Sanbangai ${d > 0 ? 'North' : 'South'}`,
+      ),
     )
     for (let j = -5; j <= 4; j++) {
       b.block(j * 9.2, 4.72, z, 9.15, 0.2, 3.18, 0xe7ddcc)
@@ -211,11 +232,39 @@ function chayamachi(g: T.Group) {
     }
   }
   b.block(-0.03, 8.74, -1.16, 0.95, 2.63, 18.42, 0x28282a)
-  b.wall(-0.534, 8.74, -1.16, 12.78, 2.34, -Math.PI / 2, board('N U    茶屋町', 'NU   CHAYAMACHI', '#252526'))
+  b.wall(
+    -0.534,
+    8.74,
+    -1.16,
+    12.78,
+    2.34,
+    -Math.PI / 2,
+    umedaFaceMaterial(
+      { jp: 'NU 茶屋町', en: 'NU CHAYAMACHI', align: 'center' },
+      12.78,
+      2.34,
+      'lucua',
+      'NU Chayamachi fascia',
+    ),
+  )
   b.block(-0.37, 6.33, -1.07, 3.42, 0.35, 16.24, 0x45342f, steel)
   b.block(-2.02, 6.24, -1.07, 0.123, 0.091, 15.98, warm, glow)
   for (let i = 0; i < 12; i++) b.block(-0.14, 6.02, -7.73 + i * 1.2, 2.71, 0.115, 0.101, 0xffe1a5, glow)
-  b.wall(-0.116, 4.85, -14.1, 4, 3.31, -Math.PI / 2, board('NU', '茶屋町', '#322c2a'))
+  b.wall(
+    -0.116,
+    4.85,
+    -14.1,
+    4,
+    3.31,
+    -Math.PI / 2,
+    umedaFaceMaterial(
+      { jp: 'NU', en: '茶屋町', align: 'center' },
+      4,
+      3.31,
+      'lucua',
+      'NU Chayamachi blade',
+    ),
+  )
   b.finish()
 }
 

@@ -1,11 +1,9 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glow,
-  hanging,
   label,
   solid,
   steel,
@@ -15,6 +13,12 @@ import {
 import { localPoint, type Pos } from '../../core/world.ts'
 import { closedCores, lanterns, stations, type TransferGate } from './transferLayout.ts'
 import { wallRuns } from './floorplan.ts'
+import {
+  drawOperatorBadge,
+  umedaFaceMaterial,
+  umedaHangingSign,
+  type OperatorBadgeId,
+} from './signage/index.ts'
 
 const pi = Math.PI,
   cream = 0xe7e5de,
@@ -61,9 +65,15 @@ function lineBoard(s: TransferGate) {
           )
     for (const [i, line] of lines.entries()) {
       const x = 370 + i * 260
-      c.fillStyle = stations.find((t) => t.code === line)?.color ?? (line === 'JR' ? '#11569a' : '#822e55')
-      c.fillRect(x - 78, 458, 156, 81)
-      label(c, line, x, 501, 48, '#fffcf9', 600, 'center', 151)
+      const op: OperatorBadgeId =
+        line === 'HS01'
+          ? 'HS'
+          : line === 'HK01'
+            ? 'HK'
+            : line === 'M16' || line === 'T20' || line === 'Y11'
+              ? line
+              : 'JR'
+      drawOperatorBadge(c, x, 500, 82, op)
     }
   })
   return new T.MeshBasicMaterial({ map })
@@ -128,7 +138,21 @@ function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Mat
             part(a + sign * 0.097, 1.128, 0.133, 0.036, 0.302, 0.062, 0x5e6467, steel)
           }
           const [x, z] = pt(a, 0.112)
-          b.wall(x, 1.742, z, 1.243, 0.264, yaw, board('関係者以外立入禁止', 'Staff Only', '#393d3f'))
+          b.wall(
+            x,
+            1.742,
+            z,
+            1.243,
+            0.264,
+            yaw,
+            umedaFaceMaterial(
+              { jp: '関係者以外立入禁止', en: 'Staff Only', icons: ['noEntry'], align: 'center' },
+              1.243,
+              0.264,
+              'alert',
+              'Interchange staff only',
+            ),
+          )
         } else if (j % 18 === 9) {
           for (let k = 0; k < 19; k++)
             part(u, 0.491 + k * 0.054, 0.029, pitch - 0.22, 0.033, 0.091, 0x777572, steel, details)
@@ -204,18 +228,31 @@ export function undergroundDetails(scene: T.Scene) {
     [144.16, 141, 0],
     [150.85, 175.7, pi],
   ]) {
-    hanging(
-      signs,
+    umedaHangingSign(signs, {
       x,
-      3.14,
+      y: 3.14,
       z,
-      '阪神電車  大阪梅田駅  東口',
-      'Hanshin Railway    East Gate',
-      '↓',
-      angle,
-      5.36,
-      '#edbb40',
-    )
+      rot: angle,
+      w: 5.36,
+      h: 0.78,
+      ceilingY: 4.21,
+      theme: 'hanshin',
+      front: {
+        jp: '阪神電車 大阪梅田駅 東口',
+        en: 'Hanshin Railway  Osaka-Umeda Sta.  East Gate',
+        floor: 'B2',
+        badges: ['HS'],
+        icons: ['train'],
+        arrow: 'down',
+      },
+      back: {
+        theme: 'umedaExit',
+        jp: 'ホワイティうめだ・御堂筋線・JR大阪駅',
+        en: 'Whity Umeda / Midosuji Line / JR Osaka Sta.',
+        badges: ['M16', 'JR'],
+        arrow: 'up',
+      },
+    })
   }
   signs.finish(97)
   return (p: Pos) => {

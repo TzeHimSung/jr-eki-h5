@@ -26,6 +26,9 @@ globalThis.document = {
         fillRect(u, v, w, h) {
           if (w >= 90 && h >= 80) ink.push({ x: x + u + w / 2, y: y + v + h / 2, field: ctx.fillStyle })
         },
+        lineTo(u, v) {
+          ink.push({ x: x + u, y: y + v, edge: true })
+        },
         fillText(s, u, v) {
           ink.push({ x: x + u, y: y + v, s })
         },
@@ -137,7 +140,7 @@ test('The Loop has footprint rows, a clear exit and separate inner and outer que
       assert.ok(words.includes('△'))
       const nums = ink.filter((p) => /^\d+$/.test(p.s))
       assert.ok(nums.some((p) => p.depth < 3) && nums.some((p) => p.depth > 5.3))
-      assert.ok(ink.filter((p) => p.s === '↓' && Math.abs(p.along) < 0.03).length >= 3)
+      assert.ok(ink.filter((p) => p.edge && p.depth > 3.5 && Math.abs(p.along) < 0.35).length >= 18, 'three vector exit arrows')
       assert.ok(ink.filter((p) => p.h > 1.4 * p.w).length >= 24, 'paired shoe marks in rows')
       if (view.t.number === 1) {
         assert.ok(words.includes('大阪環状線内回り') && words.includes('大和路快速'))

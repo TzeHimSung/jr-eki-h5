@@ -1,13 +1,11 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   dark,
   glass,
   glow,
-  hanging,
   railing,
   random,
   solid,
@@ -15,6 +13,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign, type SignThemeId } from './signage/index.ts'
 import type { Point } from '../../core/world.ts'
 import { curtainWall, glazedStrip, wallRuns } from './office.ts'
 import { jpFootprint, kittePockets } from './westLayout.ts'
@@ -22,7 +21,8 @@ import { jpFootprint, kittePockets } from './westLayout.ts'
 const stone = 0xdbd8cc,
   bronze = 0x50433d,
   white = 0xf2eee1
-const plate = (name: string, sub = '', bg = '#393336', ink = '#f9efd4') => board(name, sub, bg, ink)
+const plate = (name: string, sub: string, w: number, h: number, theme: SignThemeId = 'kitte') =>
+  umedaFaceMaterial({ jp: name, en: sub || undefined, align: 'center' }, w, h, theme, `KITTE ${name}`)
 
 // The lower volume wraps the old postal site. The wider office floors
 // change to a glazed hotel crown above the tall mechanical belt.
@@ -105,7 +105,7 @@ export function jpTower(g: T.Group) {
       b.block(x, 87.2, z, 0.25, 89.5, 0.6, 0x637581, steel)
       b.block(x, 160.5, z, 0.22, 47.61, 0.72, 0xb7bbc0, steel)
     }
-  b.wall(-200.82, 129.93, 84, 22.8, 3.8, Math.PI / 2, plate('JP TOWER OSAKA', '', '#1c2a38', '#f5f1ea'))
+  b.wall(-200.82, 129.93, 84, 22.8, 3.8, Math.PI / 2, plate('JP TOWER OSAKA', '', 22.8, 3.8, 'sky'))
   // A deep canopy over the doorway opposite JR West Gate.
   b.block(-216, 5.73, 50.12, 25.8, 0.59, 4.68, 0xb4b7b7, steel)
   b.block(-216, 5.41, 48.07, 25.7, 0.095, 0.47, warm, glow)
@@ -122,8 +122,8 @@ export function jpTower(g: T.Group) {
   }
   b.block(-216, 4.09, 51, 10, 0.206, 0.51, bronze, steel)
   b.block(-216, 4.66, 51.13, 4.96, 1.21, 0.066, 0x91bac7, glass)
-  b.wall(-216, 4.64, 50.18, 8.21, 1.24, Math.PI, plate('ＫＩＴＴＥ   大阪', '', '#e9e2ce', '#322a25'))
-  b.wall(-179.56, 12.54, 78, 13.1, 2.7, Math.PI / 2, plate('ＫＩＴＴＥ', 'OSAKA', '#eceee8', '#292a2a'))
+  b.wall(-216, 4.64, 50.18, 8.21, 1.24, Math.PI, plate('ＫＩＴＴＥ 大阪', '', 8.21, 1.24, 'kitte'))
+  b.wall(-179.56, 12.54, 78, 13.1, 2.7, Math.PI / 2, plate('ＫＩＴＴＥ', 'OSAKA', 13.1, 2.7, 'kitte'))
   b.finish()
 }
 
@@ -202,8 +202,16 @@ function information(b: Batch) {
   b.block(x, 0.54, z, 4.14, 1.06, 11.51, 0xede7d9)
   b.block(x, 1.105, z, 4.28, 0.099, 11.66, 0xe6e0d6, steel)
   b.block(x, 0.996, z, 4.24, 0.044, 11.6, 0xffe8c9, glow)
-  b.wall(x + 2.081, 0.56, z, 3.14, 0.558, Math.PI / 2, plate('KITTE    OSAKA', '', '#ece6da', '#412e24'))
-  b.wall(x, 0.56, z - 5.77, 2.39, 0.58, Math.PI, plate('i    ご案内', 'Information', '#edeae0', '#4c3429'))
+  b.wall(x + 2.081, 0.56, z, 3.14, 0.558, Math.PI / 2, plate('KITTE OSAKA', '', 3.14, 0.558, 'kitte'))
+  b.wall(
+    x,
+    0.56,
+    z - 5.77,
+    2.39,
+    0.58,
+    Math.PI,
+    umedaFaceMaterial({ jp: 'ご案内', en: 'Information', icons: ['info'] }, 2.39, 0.58, 'kitte', 'KITTE info'),
+  )
   for (const s of [-1, 1]) {
     b.block(x + 0.38, 1.41, z + s * 3.19, 0.13, 0.47, 0.73, dark, steel)
     b.block(x + 0.44, 1.41, z + s * 3.19, 0.03, 0.41, 0.64, 0x6da8b7, glow)
@@ -241,11 +249,12 @@ function information(b: Batch) {
   contact(b, x, 0, z, 6.21, 13.1)
 }
 function signing(b: Batch) {
-  const back = plate('大阪中央郵便局', 'OSAKA CENTRAL POST OFFICE', '#aa2d21')
-  const bank = plate('ゆうちょ銀行   大阪支店', 'JAPAN POST BANK', '#247045')
+  const postWide = plate('大阪中央郵便局', 'OSAKA CENTRAL POST OFFICE', 9.64, 1.34, 'alert')
+  const postSide = plate('大阪中央郵便局', 'OSAKA CENTRAL POST OFFICE', 6.63, 1.31, 'alert')
+  const bank = plate('ゆうちょ銀行 大阪支店', 'JAPAN POST BANK', 9.64, 1.34, 'jrGreen')
   b.block(-252, 2.3, 105, 36.8, 4.62, 22.65, 0xb2a89a)
   for (const s of [-1, 1]) {
-    b.wall(-252, 3.32, 105 + 11.375 * s, 9.64, 1.34, s < 0 ? Math.PI : 0, s < 0 ? back : bank)
+    b.wall(-252, 3.32, 105 + 11.375 * s, 9.64, 1.34, s < 0 ? Math.PI : 0, s < 0 ? postWide : bank)
     b.block(-252, 4.24, 105 + s * 11.38, 37, 0.67, 0.17, s < 0 ? 0xb13a2d : 0x185e38)
     for (let j = -9; j <= 9; j++) {
       const x = -252 + 1.84 * j
@@ -255,15 +264,40 @@ function signing(b: Batch) {
       b.block(x + 0.893, 1.54, 105 + 11.51 * s, 0.08, 3, 0.155, steelGray, steel)
     }
   }
-  b.wall(-233.535, 2.86, 106, 6.63, 1.31, Math.PI / 2, back)
+  b.wall(-233.535, 2.86, 106, 6.63, 1.31, Math.PI / 2, postSide)
   for (let j = 0; j < 4; j++) {
     const z = 104 + j * 2.3
     b.block(-233.528, 1.11, z, 0.25, 2.16, 1.73, 0x44734a)
     b.block(-233.41, 1.16, z, 0.13, 0.76, 1.31, 0x293236)
     b.block(-233.33, 1.21, z, 0.06, 0.48, 1.12, 0x9ebaca, glow)
   }
-  b.wall(-216, 3.88, 52.32, 5.2, 0.93, 0, plate('JR 大阪駅　西口', 'Osaka Station   /   West Gate'))
-  hanging(b, -230.45, 3.64, 111, 'ガーデンアベニュー', 'Garden Avenue   /   B1F', '→', 0, 4.43)
+  b.wall(
+    -216,
+    3.88,
+    52.32,
+    5.2,
+    0.93,
+    0,
+    umedaFaceMaterial(
+      { jp: 'JR大阪駅 西口', en: 'JR Osaka Station / West Gate', badges: ['JR'] },
+      5.2,
+      0.93,
+      'jrDark',
+      'KITTE to JR West Gate',
+    ),
+  )
+  umedaHangingSign(b, {
+    x: -230.45,
+    y: 3.64,
+    z: 111,
+    w: 4.43,
+    h: 0.78,
+    rot: 0,
+    ceilingY: 5.65,
+    theme: 'kitte',
+    front: { jp: 'ガーデンアベニュー', en: 'Garden Avenue', floor: 'B1F', arrow: 'right' },
+    name: 'KITTE to Garden Avenue',
+  })
 }
 function retailBox(
   b: Batch,
@@ -289,14 +323,15 @@ function retailBox(
       v = Z - dx * offset
     const darkWood = i % 2 === 1 ? 0x73513e : 0x413331
     b.block(u, y + 2.02, v, pitch - 0.051, 3.98, 0.107, darkWood, steel, face)
+    const signW = Math.min(5.04, pitch * 0.86)
     b.wall(
       u + dx * 0.143,
       y + 4.22,
       v + dz * 0.143,
-      Math.min(5.04, pitch * 0.86),
+      signW,
       0.93,
       face,
-      plate(name, '', '#3a302b', '#ffebca'),
+      plate(name, '', signW, 0.93, 'hankyuDept'),
     )
     b.block(u + dx * 0.217, y + 3.8, v + dz * 0.217, pitch - 0.065, 0.061, 0.58, warm, glow, face)
     for (let j = 0; j < 3; j++) {

@@ -1,12 +1,13 @@
 import * as T from 'three'
-import { canvas, label, random } from '../../core/art.ts'
+import { canvas, label, onResetArt, random } from '../../core/art.ts'
 import { carLength, carNumber, doorCenters, trackAt, tracks, type Track } from './rail.ts'
+import { JR, JR_LINES, drawArrow, drawLineBadge, drawPictogram } from './signage/index.ts'
 
 type Brush = CanvasRenderingContext2D
 type Tile = [left: number, top: number, right: number, bottom: number]
-const ink = '#22232c',
+const ink = JR.exitInk,
   white = '#faf9f1',
-  red = '#db2848',
+  red = JR_LINES.O.bg,
   green = '#128457',
   blue = '#1774b7',
   orange = '#dc681e'
@@ -126,7 +127,7 @@ function exit(c: Brush) {
   label(c, 'ここをあけてください', 160, 206, 26, ink, 700, 'center')
   label(c, 'Area for getting off', 160, 252, 28, ink, 700, 'center', 266)
   label(c, 'Please keep clear', 160, 284, 24, ink, 600, 'center')
-  for (const x of [74, 160, 246]) label(c, '↓', x, 368, 121, ink, 900, 'center', 80)
+  for (const x of [74, 160, 246]) drawArrow(c, x, 368, 86, 'down', ink)
 }
 
 function heading(t: Track) {
@@ -174,11 +175,37 @@ function printSheet() {
     Array.from(names).forEach((s, i) => {
       tile(s, (i % 4) * 512, 672 + Math.floor(i / 4) * 112, 512, 112, () => {
         box(c, white, 0, 0, 512, 112)
-        box(c, s === 'おおさか東線' ? '#116552' : '#185080', 12, 12, 488, 93)
-        label(c, s, 166, 59, 51, white, 700, 'center', 284)
-        box(c, white, 318, 24, 2, 69)
-        label(c, '乗車位置', 410, 44, 32, white, 700, 'center')
-        label(c, 'Boarding Position', 410, 80, 20, white, 600, 'center', 156)
+        const isEast = s === 'おおさか東線'
+        const isTakarazuka = s === 'JR宝塚線'
+        const isExpress = s.startsWith('特急')
+        const fill = isEast
+          ? JR_LINES.F.bg
+          : isTakarazuka
+            ? JR_LINES.G.bg
+            : isExpress
+              ? '#1e242c'
+              : JR_LINES.A.bg
+        const fg = isTakarazuka ? ink : white
+        box(c, fill, 12, 12, 488, 93)
+        if (isExpress) {
+          box(c, s === '特急はるか' ? JR_LINES.S.bg : JR_LINES.O.bg, 12, 12, 16, 93)
+        }
+        let textX = 166
+        let textW = 284
+        if (isEast || isTakarazuka || s === 'JR神戸線' || s === 'JR京都線') {
+          const code = isEast ? 'F' : isTakarazuka ? 'G' : 'A'
+          drawLineBadge(c, 50, 58, 52, code)
+          textX = 192
+          textW = 224
+        } else if (s === '特急はるか') {
+          drawPictogram(c, 58, 58, 46, 'airplane', white, fill)
+          textX = 194
+          textW = 220
+        }
+        label(c, s, textX, 59, 46, fg, 760, 'center', textW)
+        box(c, fg, 318, 24, 2, 69)
+        label(c, '乗車位置', 410, 44, 32, fg, 740, 'center')
+        label(c, 'Boarding Position', 410, 80, 20, fg, 600, 'center', 156)
       })
     })
     for (let i = 0; i < 8; i++) {
@@ -201,6 +228,9 @@ function printSheet() {
 }
 
 let sheet: ReturnType<typeof printSheet> | undefined
+onResetArt(() => {
+  sheet = undefined
+})
 
 export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: number): void {
   const { tiles, material } = (sheet ??= printSheet())

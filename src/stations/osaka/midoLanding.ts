@@ -13,8 +13,16 @@ import { Shop, plaque, print, pi, side } from './interiorArt.ts'
 import { tactile } from './metroTactile.ts'
 import { lockerBay } from './northServices.ts'
 import { qbHouse } from './qbHouse.ts'
+import {
+  JR,
+  JR_LINES,
+  drawArrow,
+  drawFloorCircle,
+  drawLineBadge,
+  drawPictogram,
+} from './signage/index.ts'
 
-const iron = 0x343638,
+const iron = 0x262930,
   metal = 0x919292,
   cream = 0xeeeae3,
   stone = 0xd6d2c9,
@@ -22,24 +30,29 @@ const iron = 0x343638,
 function destination(b: MidoBank, up: boolean) {
   const loop = b.platform === 1
   return print(1197, 163, (c, w, h) => {
-    const ink = up ? '#faf9f6' : '#161714'
-    c.fillStyle = up ? '#18191a' : '#ffd12a'
+    const ink = up ? JR.darkInk : JR.exitInk
+    c.fillStyle = up ? JR.darkBg : JR.exitBg
     c.fillRect(0, 0, w, h)
     if (up) {
-      c.fillStyle = loop ? '#df2832' : '#1965a4'
-      c.fillRect(6, 6, 258, h - 12)
-      label(c, loop ? '1・2' : '11', 135, 78, 108, '#fff', 810, 'center', 226)
-    } else label(c, '↑', 128, 83, 106, ink, 800, 'center', 134)
-    const jp = up ? (loop ? '大阪環状線' : '特急 サンダーバード') : loop ? '御堂筋口・南口' : '御堂筋口'
-    const en = up
-      ? loop
-        ? 'Osaka Loop Line'
-        : 'Limited Express Thunderbird'
-      : loop
-        ? 'Midosuji Gate / South Gate'
-        : 'Midosuji Gate'
-    label(c, jp, 325, 52, 68, ink, 720, 'left', 801)
-    label(c, en, 327, 121, 38, ink, 570, 'left', 808)
+      const code = loop ? 'O' : 'A'
+      const line = JR_LINES[code]
+      drawArrow(c, 66, h / 2, 76, 'up', JR.darkInk)
+      drawLineBadge(c, 154, h / 2, 68, code)
+      c.fillStyle = line.bg
+      c.beginPath()
+      c.roundRect(204, 22, 166, h - 44, 8)
+      c.fill()
+      label(c, loop ? '1・2' : '11', 287, h / 2 + 2, 86, line.fg, 820, 'center', 150)
+      label(c, loop ? '大阪環状線' : '特急 サンダーバード', 404, 54, 62, ink, 760, 'left', 760)
+      label(c, loop ? 'Osaka Loop Line' : 'Limited Express Thunderbird', 406, 118, 34, JR.darkMuted, 560, 'left', 760)
+      c.fillStyle = line.bg
+      c.fillRect(0, h - 8, w, 8)
+    } else {
+      drawArrow(c, 74, h / 2, 82, 'down', ink)
+      drawFloorCircle(c, 174, h / 2, 78, '1F', ink, JR.exitBg)
+      label(c, loop ? '御堂筋口・南口' : '御堂筋口', 246, 54, 64, ink, 780, 'left', 820)
+      label(c, loop ? 'Midosuji Gate / South Gate' : 'Midosuji Gate', 248, 118, 35, '#23262c', 580, 'left', 820)
+    }
   })
 }
 function bank(b: Shop, bank: MidoBank) {
@@ -217,9 +230,24 @@ function hallDetails(b: Shop) {
     }
     p.stamp(plaque('関係者以外立入禁止', '', '#fff', '#333', 372, 85), 0, 4.783, 0.103, 0.691, 0.143)
   }
-  const frame = plaque('大阪環状線　のりば', 'Osaka Loop Line', '#ab2131', '#fff', 768, 126)
+  const frame = print(768, 126, (c, w, h) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = JR_LINES.O.bg
+    c.fillRect(0, h - 10, w, 10)
+    drawLineBadge(c, 58, h * 0.46, 68, 'O')
+    label(c, '大阪環状線　のりば', 112, 42, 46, JR.darkInk, 760, 'left', 630)
+    label(c, 'Osaka Loop Line · Platforms 1 & 2', 114, 92, 26, JR.darkMuted, 560, 'left', 630)
+  })
   b.stamp(frame, 106.552, 4.801, 37.073, 3.799, 0.631, -side)
-  const directory = plaque('御堂筋口・南口', 'Midosuji Gate / South Gate', '#f9c638', '#1d1b18', 645, 126)
+  const directory = print(645, 126, (c, w, h) => {
+    c.fillStyle = JR.exitBg
+    c.fillRect(0, 0, w, h)
+    drawArrow(c, 54, h / 2, 62, 'down', JR.exitInk)
+    drawFloorCircle(c, 130, h / 2, 62, '1F', JR.exitInk, JR.exitBg)
+    label(c, '御堂筋口・南口', 180, 44, 46, JR.exitInk, 780, 'left', 444)
+    label(c, 'Midosuji Gate / South Gate', 182, 94, 25, '#24272e', 580, 'left', 444)
+  })
   b.stamp(directory, 70.391, 4.73, 44.736, 3.682, 0.726, pi)
 }
 
@@ -231,11 +259,34 @@ function transferLobby(scene: T.Scene) {
   const b = new Shop(g)
   for (const [i, q] of transferLockers.entries())
     lockerBay(b.at(q), q.width, i + 1, i === 1 ? 'IC' : 'ロッカー', i === 1)
-  const title = plaque('コインロッカー', 'Coin Lockers', '#2a4244', '#fffdf2', 503, 93)
+  const title = print(503, 93, (c, w, h) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, w, h)
+    drawPictogram(c, 48, h / 2, 56, 'locker', JR.darkInk, JR.darkBg)
+    label(c, 'コインロッカー', 92, 34, 34, JR.darkInk, 740, 'left', 392)
+    label(c, 'Coin Lockers', 94, 68, 20, JR.darkMuted, 540, 'left', 392)
+  })
   b.block(82, 2.433, 44.113, 3.316, 0.198, 0.192, iron, steel)
   b.stamp(title, 82, 2.442, 44.006, 3.278, 0.19, pi)
-  const gate = plaque('改札口へ', 'Transfer for the gates', '#ffce29', '#151b23', 591, 108)
-  const loop = plaque('1・2番のりばへ', 'Osaka Loop Line lift', '#242524', '#fffdf8', 618, 115)
+  const gate = print(591, 108, (c, w, h) => {
+    c.fillStyle = JR.exitBg
+    c.fillRect(0, 0, w, h)
+    drawArrow(c, 48, h / 2, 54, 'up', JR.exitInk)
+    drawFloorCircle(c, 114, h / 2, 54, '1F', JR.exitInk, JR.exitBg)
+    label(c, '改札口へ', 158, 38, 42, JR.exitInk, 780, 'left', 414)
+    label(c, 'Transfer for the gates', 160, 82, 23, '#24272e', 580, 'left', 414)
+  })
+  const loop = print(618, 115, (c, w, h) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = JR_LINES.O.bg
+    c.fillRect(0, h - 8, w, 8)
+    drawArrow(c, 46, h * 0.46, 52, 'up', JR.darkInk)
+    drawLineBadge(c, 108, h * 0.46, 48, 'O')
+    label(c, '1・2番のりばへ', 148, 38, 42, JR.darkInk, 760, 'left', 382)
+    label(c, 'Osaka Loop Line lift', 150, 82, 23, JR.darkMuted, 540, 'left', 382)
+    drawPictogram(c, w - 48, h * 0.46, 54, 'elevator', JR.darkInk, JR.darkBg)
+  })
   for (const x of [80.82, 89.602]) {
     const u = x > 83 ? 40.071 : 39.127
     b.block(x, 2.406, u, 0.102, 0.401, 2.472, 0x242624, steel)
@@ -244,16 +295,18 @@ function transferLobby(scene: T.Scene) {
     for (const offset of [-0.956, 0.956]) b.block(x, 2.615, u + offset, 0.031, 0.192, 0.032, metal, steel)
   }
   const turn = print(693, 236, (c, w, h) => {
-    c.fillStyle = '#191d21'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#ca2533'
-    c.fillRect(0, 0, 197, h)
-    label(c, '大阪環状線', 99, 83, 36, '#fff', 740, 'center', 181)
-    label(c, 'Osaka Loop', 99, 146, 32, '#fff', 600, 'center', 181)
-    label(c, '1・2番のりば', 359, 64, 53, '#fff', 785, 'center', 299)
-    label(c, 'エレベーター', 361, 148, 38, '#fff', 650, 'center', 277)
-    label(c, 'Elevator', 359, 203, 28, '#ffecab', 630, 'center')
-    label(c, '→', 582, 112, 126, '#fff', 850, 'center')
+    c.fillStyle = JR_LINES.O.bg
+    c.fillRect(0, 0, 198, h)
+    drawLineBadge(c, 99, 54, 58, 'O')
+    label(c, '大阪環状線', 99, 128, 34, '#fff', 760, 'center', 180)
+    label(c, 'Osaka Loop', 99, 178, 27, '#ffe8e5', 600, 'center', 180)
+    drawPictogram(c, 248, 154, 62, 'elevator', JR.darkInk, JR.darkBg)
+    label(c, '1・2番のりば', 384, 64, 50, '#fff', 785, 'center', 320)
+    label(c, 'エレベーター', 410, 146, 36, '#fff', 680, 'center', 240)
+    label(c, 'Elevator', 410, 198, 26, JR.darkMuted, 580, 'center')
+    drawArrow(c, 610, 118, 102, 'right', '#fff')
   })
   b.block(107.428, 2.131, 19.605, 0.074, 0.552, 1.626, iron, steel)
   b.stamp(turn, 107.383, 2.131, 19.605, 1.565, 0.514, -side)

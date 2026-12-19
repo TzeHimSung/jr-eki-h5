@@ -148,8 +148,13 @@ export function canvas(w: number, h: number, draw: (ctx: CanvasRenderingContext2
   return t
 }
 const signs = new Map<string, T.MeshBasicMaterial>()
+const resetHooks: (() => void)[] = []
+export function onResetArt(fn: () => void) {
+  resetHooks.push(fn)
+}
 export function resetArt() {
   signs.clear()
+  for (const hook of resetHooks) hook()
   for (const material of [steel, solid]) {
     material.map = material.normalMap = material.metalnessMap = material.aoMap = material.roughnessMap = null
   }

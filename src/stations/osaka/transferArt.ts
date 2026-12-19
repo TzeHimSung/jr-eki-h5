@@ -4,7 +4,6 @@ import * as T from 'three'
 import { tactile } from './metroTactile.ts'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glow,
@@ -15,6 +14,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, onRamp, rampPoint, type Point, type Pos } from '../../core/world.ts'
 import { ramps } from './layout.ts'
 import { wallRuns, type Site } from './floorplan.ts'
@@ -267,12 +267,28 @@ function eastConcourse(g: T.Group) {
       b.block(x, 4.918, z, 0.119, 2.312, r.length + 0.177, 0xb0a99c, steel)
     }
   }
-  const banner = board('阪神電車  大阪梅田駅  東口', 'HANSHIN RAILWAY    Osaka-Umeda Station', '#0b3975')
   for (const d of [-1, 1]) {
     const u = 144.16 + (d > 0 ? 6.69 : 0),
       v = d < 0 ? 156.69 : 160.02
-    b.block(u, 3.036, v, 6.23, 0.97, 0.171, 0x102547)
-    for (const face of [-1, 1]) b.wall(u, 3.03, v + face * 0.095, 6.13, 0.904, face < 0 ? pi : 0, banner)
+    const face = {
+      jp: '阪神電車  大阪梅田駅  東口',
+      en: 'HANSHIN RAILWAY  Osaka-Umeda Station  East Gate',
+      badges: ['HS'] as const,
+      icons: ['train'] as const,
+      align: 'center' as const,
+    }
+    umedaHangingSign(b, {
+      x: u,
+      y: 3.03,
+      z: v,
+      rot: 0,
+      w: 6.13,
+      h: 0.904,
+      ceilingY: 3.96,
+      theme: 'hanshin',
+      front: face,
+      back: face,
+    })
   }
   tactile(b, 127.81, 134, 127.81, 173.33)
   tactile(b, 127.81, 158.41, 150.85, 158.41)
@@ -313,11 +329,20 @@ function midosuji(zone: Zone) {
   c.finish(94)
   const e = new Batch(east),
     yaw = -pi / 2 + 0.07
-  const sign = board('ekimo  梅田', 'UMEDA', '#282e2c', '#fff5d4')
   for (const z of [14.5, 93.5]) {
     const x = 14.78 + (z - 14.5) * 0.069
-    e.block(x, 2.967, z, 4.025, 0.816, 0.164, 0x292624)
-    for (const d of [-1, 1]) e.wall(x, 2.967, z + d * 0.09, 3.96, 0.772, d > 0 ? 0 : pi, sign)
+    umedaHangingSign(e, {
+      x,
+      y: 2.967,
+      z,
+      rot: 0,
+      w: 3.96,
+      h: 0.772,
+      ceilingY: 3.77,
+      theme: 'osc',
+      front: { jp: 'ekimo 梅田', en: 'ekimo UMEDA', align: 'center' },
+      back: { jp: 'ekimo 梅田', en: 'ekimo UMEDA', align: 'center' },
+    })
   }
   const rib = localPoint(23.92, 55.56, yaw, 0, 1.187)
   e.block(rib[0], 3.793, rib[1], 89.32, 0.194, 2.42, 0xf4dfc8, translucent, yaw)
@@ -344,7 +369,18 @@ function tanimachi(zone: Zone) {
     }
   }
   for (const { v: z, number } of eastClosures) {
-    const shut = board(number + '号出入口 閉鎖中', 'Exit ' + number + ' closed', '#9c3026')
+    const shut = umedaFaceMaterial(
+      {
+        jp: number + '号出入口 閉鎖中',
+        en: 'Exit ' + number + ' closed',
+        exitCode: String(number),
+        icons: ['noEntry'],
+      },
+      3.32,
+      0.69,
+      'alert',
+      `T20 closed exit ${number}`,
+    )
     b.block(8.31, 1.742, z, 0.179, 3.56, 4.58, 0xbbbbb5, steel)
     for (let j = 0; j < 15; j++)
       b.block(8.196, 1.725, z - 2.15 + j * 0.301, 0.047, 3.404, 0.018, 0x717679, steel)

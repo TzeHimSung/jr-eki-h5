@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, hanging, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glass, glow, random, solid, steel, warm } from '../../core/art.ts'
 import { inRing, localPoint, onRamp, type Point, type Pos } from '../../core/world.ts'
 import {
   balconyFloor,
@@ -17,6 +17,7 @@ import { showcases } from './showcases.ts'
 import { ramps } from './layout.ts'
 import { greeneryKit } from './parkFlora.ts'
 import { planter } from './planter.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 
 const pi = Math.PI,
   metal = 0xb6b6b0,
@@ -32,8 +33,6 @@ const plate = new T.MeshStandardMaterial({ emissive: 0x3b322b, roughness: 0.65, 
 function entrances(parent: T.Group) {
   const b = new Batch(parent),
     detail = new Batch(parent)
-  const plate1 = board('阪神梅田本店', 'HANSHIN    UMEDA', '#21483b')
-  const plate2 = board('サウステラス', 'SOUTH TERRACE', '#244739')
   const pane = glass.clone()
   pane.opacity = 0.189
   pane.side = T.FrontSide
@@ -58,7 +57,24 @@ function entrances(parent: T.Group) {
     if (open) {
       const south = z > 261
       const [X, Z] = localPoint(x, z, yaw, 0, 0.25)
-      b.wall(X, y + 4.329, Z, Math.min(5.43, w - 0.169), 1.089, yaw, south ? plate2 : plate1)
+      const signW = Math.min(5.43, w - 0.169)
+      b.wall(
+        X,
+        y + 4.329,
+        Z,
+        signW,
+        1.089,
+        yaw,
+        umedaFaceMaterial(
+          south
+            ? { jp: 'サウステラス', en: 'SOUTH TERRACE', align: 'center' }
+            : { jp: '阪神梅田本店', en: 'HANSHIN UMEDA MAIN STORE', align: 'center' },
+          signW,
+          1.089,
+          'hanshinDept',
+          south ? 'Hanshin South Terrace' : 'Hanshin Umeda entrance',
+        ),
+      )
       part(0, 4.386, 0, w, 1.3, 0.435, 0x1b3125)
       part(0, 3.715, 0.119, w, 0.102, 0.967, metal, steel)
       part(0, 3.615, 0.319, w, 0.06, 0.148, 0xfff0c6, glow)
@@ -116,7 +132,19 @@ function entrances(parent: T.Group) {
           2.89,
           0.583,
           d > 0 ? 0 : pi,
-          board('エレベーター', 'ELEVATOR    ' + (1 + y / 6) + 'F', '#463830'),
+          umedaFaceMaterial(
+            {
+              jp: 'エレベーター',
+              en: 'ELEVATOR',
+              floor: 1 + y / 6 + 'F',
+              icons: ['elevator'],
+              align: 'center',
+            },
+            2.89,
+            0.583,
+            'hanshinDept',
+            `Hanshin lift ${1 + y / 6}F`,
+          ),
         )
       }
     }
@@ -247,7 +275,13 @@ function islands(parent: T.Group, y: number) {
           4.93,
           0.974,
           d > 0 ? 0 : pi,
-          board('食祭テラス', 'SHOKUSAI TERRACE', '#773520'),
+          umedaFaceMaterial(
+            { jp: '食祭テラス', en: 'SHOKUSAI TERRACE', floor: '1F', align: 'center' },
+            4.93,
+            0.974,
+            'hanshinDept',
+            'Hanshin Shokusai Terrace canopy',
+          ),
         )
     }
     for (let j = 0; j < w - 1; j += 1.87) {
@@ -315,43 +349,79 @@ export function hanshinDistrict(scene: T.Scene) {
   islands(main, 0)
   islands(upper, 6)
   const b = new Batch(main)
-  hanging(
-    b,
-    57.32,
-    3.487,
-    195.53,
-    '食祭テラス    ・    おやつ',
-    'Shokusai Terrace   /   Sweets',
-    '↑',
-    pi,
-    5.84,
-  )
-  hanging(b, 141.46, 3.574, 292.18, 'サウステラス', 'SOUTH TERRACE', '↑', pi, 4.76)
-  hanging(
-    b,
-    99.27,
-    3.31,
-    196.3,
-    '御堂筋   ・   JR 大阪駅',
-    'Midosuji     /     Osaka Station',
-    '↑',
-    -pi / 2,
-    5.27,
-  )
+  umedaHangingSign(b, {
+    x: 57.32,
+    y: 3.487,
+    z: 195.53,
+    w: 5.84,
+    h: 0.86,
+    rot: pi,
+    ceilingY: 5.02,
+    theme: 'hanshinDept',
+    front: { jp: '食祭テラス・おやつ', en: 'Shokusai Terrace / Sweets', arrow: 'up' },
+    back: {
+      jp: '御堂筋・JR大阪駅・阪神電車',
+      en: 'Midosuji / JR Osaka Sta. / Hanshin',
+      badges: ['JR', 'HS'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(b, {
+    x: 141.46,
+    y: 3.574,
+    z: 292.18,
+    w: 4.76,
+    h: 0.82,
+    rot: pi,
+    ceilingY: 5.02,
+    theme: 'hanshinDept',
+    front: { jp: 'サウステラス', en: 'SOUTH TERRACE', arrow: 'up' },
+    back: { jp: '食祭テラス・阪神梅田本店', en: 'Shokusai Terrace / Hanshin Umeda', arrow: 'up' },
+  })
+  umedaHangingSign(b, {
+    x: 99.27,
+    y: 3.31,
+    z: 196.3,
+    w: 5.27,
+    h: 0.84,
+    rot: -pi / 2,
+    depth: 0.14,
+    ceilingY: 5.02,
+    theme: 'hanshinDept',
+    front: { jp: '御堂筋・JR大阪駅', en: 'Midosuji / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    back: { jp: '食祭テラス・サウステラス', en: 'Shokusai Terrace / South Terrace', arrow: 'up' },
+  })
   b.finish()
   const c = new Batch(upper)
-  hanging(
-    c,
-    110.71,
-    9.416,
-    203.44,
-    '雑貨・アクセサリー  2階',
-    'Lifestyle Goods   /   Accessories',
-    '↑',
-    pi / 2,
-    5.21,
-  )
-  hanging(c, 132.27, 9.389, 244.23, '化粧品', 'Cosmetics', '↑', pi, 4.74)
+  umedaHangingSign(c, {
+    x: 110.71,
+    y: 9.416,
+    z: 203.44,
+    w: 5.21,
+    h: 0.84,
+    rot: pi / 2,
+    ceilingY: 11.02,
+    theme: 'hanshinDept',
+    front: { jp: '雑貨・アクセサリー', en: 'Lifestyle Goods / Accessories', floor: '2F', arrow: 'up' },
+    back: {
+      jp: '化粧品・歩道橋・JR大阪駅',
+      en: 'Cosmetics / Pedestrian Deck / JR Osaka',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+  })
+  umedaHangingSign(c, {
+    x: 132.27,
+    y: 9.389,
+    z: 244.23,
+    w: 4.74,
+    h: 0.82,
+    rot: pi,
+    ceilingY: 11.02,
+    theme: 'hanshinDept',
+    front: { jp: '化粧品', en: 'Cosmetics', floor: '2F', arrow: 'up' },
+    back: { jp: '雑貨・サウステラス', en: 'Lifestyle Goods / South Terrace', floor: '2F', arrow: 'up' },
+  })
   c.finish()
   const display = showcases(scene, hanshinRows, 'Hanshin')
   return (p: Pos) => {

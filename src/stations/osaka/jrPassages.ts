@@ -5,27 +5,54 @@ import { crossingShops } from './jrCrossingLayout.ts'
 import { jrCrossing } from './jrCrossing.ts'
 import { clockText } from './rail.ts'
 import { areas, fixtures } from './layout.ts'
+import {
+  JR,
+  drawArrow,
+  drawFloorCircle,
+  drawLineBadge,
+  drawOperatorBadge,
+  type ArrowDir,
+  type OperatorBadgeId,
+} from './signage/index.ts'
 
-const black = 0x272729
-type Direction = [jp: string, en: string, arrow: string]
+const black = 0x262930
+type Direction = [jp: string, en: string, arrow: ArrowDir | string, badges?: readonly OperatorBadgeId[]]
 function interchange(title: Direction, lower: Direction[]) {
   const map = canvas(1920, 306, (c) => {
-    c.fillStyle = '#151718'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 1920, 306)
-    c.fillStyle = '#ffda25'
-    c.fillRect(0, 0, 1920, 131)
-    const [jp, en, transfer] = title
-    label(c, '↑', 108, 64, 104, '#151515', 810, 'center')
-    label(c, jp, 232, 48, 64, '#141616', 720)
-    label(c, en, 237, 102, 35, '#141616', 570)
-    label(c, transfer, 1839, 65, 57, '#151515', 650, 'right', 935)
-    for (const [i, [name, english, turn]] of lower.entries()) {
+    c.fillStyle = JR.exitBg
+    c.fillRect(0, 0, 1920, 134)
+    const [jp, en, transfer, topBadges] = title
+    drawArrow(c, 84, 67, 86, 'up', JR.exitInk)
+    drawFloorCircle(c, 186, 67, 78, '1F', JR.exitInk, JR.exitBg)
+    label(c, jp, 248, 48, 62, JR.exitInk, 780)
+    label(c, en, 252, 102, 34, '#22252b', 580)
+    let rightEdge = 1868
+    if (topBadges?.length) {
+      for (let k = topBadges.length - 1; k >= 0; k--) {
+        drawOperatorBadge(c, rightEdge - 28, 67, 52, topBadges[k])
+        rightEdge -= 64
+      }
+      rightEdge -= 12
+    }
+    label(c, String(transfer), rightEdge, 67, 50, JR.exitInk, 700, 'right', Math.max(420, rightEdge - 760))
+    for (const [i, [name, english, turn, badges]] of lower.entries()) {
       const x = i * 968
-      c.fillStyle = '#555557'
-      if (i) c.fillRect(x - 8, 153, 2, 134)
-      label(c, turn, x + 97, 209, 93, '#fffef9', 720, 'center')
-      label(c, name, x + 191, 184, 55, '#fffef9', 670, 'left', 724)
-      label(c, english, x + 192, 256, 34, '#e2e2d9', 500, 'left', 711)
+      c.fillStyle = '#4e545f'
+      if (i) c.fillRect(x - 8, 152, 3, 134)
+      drawArrow(c, x + 86, 218, 78, turn as ArrowDir, '#fffef9')
+      let textX = x + 158
+      if (badges?.length) {
+        for (const bId of badges) {
+          drawOperatorBadge(c, textX + 26, 218, 50, bId)
+          textX += 62
+        }
+        textX += 10
+      }
+      const avail = 944 - (textX - x)
+      label(c, name, textX, 190, 52, '#fffef9', 720, 'left', avail)
+      label(c, english, textX, 256, 33, '#d0d5de', 520, 'left', avail)
     }
   })
   const m = new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -34,10 +61,10 @@ function interchange(title: Direction, lower: Direction[]) {
 }
 
 function directionBoards(b: Batch) {
-  const centralNorth: Direction = ['中央北口', 'Central North Gate', 'JR 高速バス　グランフロント大阪']
-  const centralSouth: Direction = ['中央南口', 'Central South Gate', '阪神電車　地下鉄　JR 東西線']
-  const midoNorth: Direction = ['御堂筋北口', 'Midosuji North Gate', '阪急電車　地下鉄御堂筋線']
-  const midoSouth: Direction = ['御堂筋南口', 'Midosuji South Gate', '大阪シティバス　阪神電車']
+  const centralNorth: Direction = ['中央北口', 'Central North Gate', 'JR 高速バス　グランフロント大阪', ['BUS']]
+  const centralSouth: Direction = ['中央南口', 'Central South Gate', '阪神電車　地下鉄　JR 東西線', ['HS', 'M16', 'H44']]
+  const midoNorth: Direction = ['御堂筋北口', 'Midosuji North Gate', '阪急電車　地下鉄御堂筋線', ['HK', 'M16']]
+  const midoSouth: Direction = ['御堂筋南口', 'Midosuji South Gate', '大阪シティバス　阪神電車', ['BUS', 'HS']]
   for (const [x, z] of [
     [-1, -22],
     [-1, 32],
@@ -46,42 +73,42 @@ function directionBoards(b: Batch) {
   ]) {
     const mido = x > 0
     const w = mido ? 6.83 : 7.23
-    b.block(x, 3.079, z, w + 0.107, 1.156, 0.169, black, steel)
+    b.block(x, 3.079, z, w + 0.107, 1.156, 0.145, black, steel)
     for (const d of [-1, 1]) {
       const ahead = d * z > 0
-      const arrow = d > 0 ? '←' : '→'
+      const arrow: ArrowDir = d > 0 ? 'left' : 'right'
       const top = mido ? (d > 0 ? midoNorth : midoSouth) : d > 0 ? centralNorth : centralSouth
       const labels: Direction[] = mido
         ? ahead
           ? [
-              ['JR線のりば（御堂筋口）', 'JR Lines (Midosuji Gate)', arrow],
-              ['イーストコート', 'East Court', '↑'],
+              ['JR線のりば（御堂筋口）', 'JR Lines (Midosuji Gate)', arrow, ['JR']],
+              ['イーストコート', 'East Court', 'up'],
             ]
           : d > 0
             ? [
-                ['ルクア', 'LUCUA', '←'],
-                ['地下鉄御堂筋線　梅田駅', 'Midosuji Line / Umeda', '↑'],
+                ['ルクア', 'LUCUA', 'left'],
+                ['地下鉄御堂筋線　梅田駅', 'Midosuji Line / Umeda', 'up', ['M16']],
               ]
             : [
-                ['大阪シティバス', 'Osaka City Bus', '↑'],
-                ['南口　のりば', 'JR Lines (South Gate)', '→'],
+                ['大阪シティバス', 'Osaka City Bus', 'up', ['BUS']],
+                ['南口　のりば', 'JR Lines (South Gate)', 'right', ['JR']],
               ]
         : ahead
           ? [
-              ['JR大阪駅　中央口', 'JR Osaka Sta. (Central Gate)', arrow],
-              ['きっぷうりば', 'Tickets', '↑'],
+              ['JR大阪駅　中央口', 'JR Osaka Sta. (Central Gate)', arrow, ['JR']],
+              ['きっぷうりば', 'Tickets', 'up'],
             ]
           : d > 0
             ? [
-                ['ルクア イーレ', 'LUCUA 1100', '←'],
-                ['ルクア', 'LUCUA', '→'],
+                ['ルクア イーレ', 'LUCUA 1100', 'left'],
+                ['ルクア', 'LUCUA', 'right'],
               ]
             : [
-                ['阪神電車', 'Hanshin Railway', '↑'],
-                ['大丸梅田店', 'Daimaru Umeda', '↑'],
+                ['阪神電車', 'Hanshin Railway', 'up', ['HS']],
+                ['大丸梅田店', 'Daimaru Umeda', 'up'],
               ]
-      b.wall(x, 3.079, z + d * 0.09, w, 1.105, d > 0 ? 0 : Math.PI, interchange(top, labels))
-      b.block(x + d * w * 0.405, 3.842, z, 0.047, 0.381, 0.053, 0x646a6c, steel)
+      b.wall(x, 3.079, z + d * 0.078, w, 1.105, d > 0 ? 0 : Math.PI, interchange(top, labels))
+      b.block(x + d * w * 0.405, 3.842, z, 0.042, 0.381, 0.042, 0x52575e, steel)
     }
   }
 }
@@ -113,18 +140,26 @@ function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
 
 function crossingDirection(east: boolean) {
   const map = canvas(1248, 178, (c) => {
-    c.fillStyle = '#171b1e'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 1248, 178)
-    c.fillStyle = '#ffdc2b'
-    c.fillRect(279, 0, 690, 178)
-    label(c, '↑', 373, 82, 121, '#151617', 720, 'center')
-    label(c, east ? '中央出口' : '桜橋出口', 480, 58, 72, '#161719', 680)
-    label(c, east ? 'Central Exit' : 'Sakurabashi Exit', 481, 132, 39, '#181a1b', 540, 'left', 452)
+    c.fillStyle = JR.exitBg
+    c.fillRect(284, 0, 680, 178)
+    drawArrow(c, 348, 89, 86, 'up', JR.exitInk)
+    drawFloorCircle(c, 444, 89, 76, '1F', JR.exitInk, JR.exitBg)
+    label(c, east ? '中央出口' : '桜橋出口', 504, 62, 68, JR.exitInk, 760)
+    label(c, east ? 'Central Exit' : 'Sakurabashi Exit', 506, 130, 36, '#23262c', 560, 'left', 442)
     for (const side of [-1, 1]) {
-      const center = 624 + side * 486
+      const center = 624 + side * 484
       const north = east === side < 0
-      label(c, north ? '5–11' : '1–4', center, 51, 51, 'white', 710, 'center')
-      label(c, side < 0 ? '↰' : '↱', center, 125, 68, '#fffdf2', 490, 'center')
+      if (north) {
+        drawLineBadge(c, center - 78, 52, 42, 'A')
+        label(c, '5–11', center + 16, 54, 48, '#ffffff', 760, 'center')
+      } else {
+        drawLineBadge(c, center - 92, 52, 38, 'O')
+        drawLineBadge(c, center - 48, 52, 38, 'G')
+        label(c, '1–4', center + 36, 54, 48, '#ffffff', 760, 'center')
+      }
+      drawArrow(c, center, 126, 66, side < 0 ? 'turnLeft' : 'turnRight', '#fffef4')
     }
   })
   return new T.MeshBasicMaterial({

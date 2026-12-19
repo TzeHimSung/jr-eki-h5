@@ -4,6 +4,7 @@ import { type Pos } from '../../core/world.ts'
 import { localMinutes } from './rail.ts'
 import { plaque, print, Shop } from './interiorArt.ts'
 import { aDeck } from './linksLayout.ts'
+import { drawArrow } from './signage/index.ts'
 
 // Original stills, using the advertised 15-second slot rather than
 // decoding 40 videos. The two 49-inch panels can carry one tall print.
@@ -124,7 +125,7 @@ function direction(west: boolean) {
       c.fillRect(8, y, w - 16, 2)
     }
     label(c, west ? '西入口' : '東入口', w * 0.5, 49, 59, '#fff9f1', 680, 'center', 248)
-    label(c, west ? '←' : '→', west ? 54 : w - 54, 49, 62, '#fff9f1', 700, 'center')
+    drawArrow(c, west ? 54 : w - 54, 49, 56, west ? 'left' : 'right', '#fff9f1')
     label(c, 'ヨドバシカメラ', w * 0.5, 145, 48, '#f05a57', 940, 'center', w * 0.88)
     label(c, 'LINKS', w * 0.5, 222, 53, '#fff', 880, 'center')
     if (west) {

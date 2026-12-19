@@ -338,6 +338,7 @@ export function canopy(b: Bay, p: Platform) {
   }
   if (below) {
     span(p.from, p.to, 'tunnel')
+    pillarDirections(b, p)
     return
   }
   const limit = p.number === 1 || p.number === 11 ? 91 : p.number < 7 ? 62 : 81
@@ -358,5 +359,5 @@ export function canopy(b: Bay, p: Platform) {
     b.block(0, 4.718, 0, 0.288, 0.036, f.width + 0.892, aluminium, steel)
   }
   uprights(b, p)
-  if (p.number === 1) pillarDirections(b, p)
+  pillarDirections(b, p)
 }

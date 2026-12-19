@@ -1,7 +1,6 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   dark,
@@ -13,6 +12,7 @@ import {
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
 import { fleet } from './traffic.ts'
 import { pickups } from './greenTransitLayout.ts'
@@ -58,13 +58,18 @@ function highway(g: T.Group, table: T.Material) {
   }
   for (const { x, number } of jrBays) {
     const service = number === 9 ? '降車専用' : 'JR 高速バスのりば'
-    const sign = board(
-      service,
-      number === 9 ? 'Arrivals only' : 'Highway Bus',
-      '#132333',
-      '#fffffb',
-      '#f2b936',
-      String(number),
+    const sign = umedaFaceMaterial(
+      {
+        exitCode: String(number),
+        jp: service,
+        en: number === 9 ? 'Arrivals only' : 'JR Highway Bus',
+        badges: ['JR'],
+        icons: ['bus'],
+      },
+      6.37,
+      1.27,
+      'bus',
+      `JR Highway Bus bay ${number}`,
     )
     b.block(x, 3.11, -89.88, 6.52, 1.36, 0.19, 0x363c41, steel)
     b.wall(x, 3.11, -89.77, 6.37, 1.27, 0, sign)
@@ -95,7 +100,18 @@ function highway(g: T.Group, table: T.Material) {
     10.81,
     1.27,
     Math.PI,
-    board('JR 高速バスチケットセンター', 'JR Highway Bus Ticket Center', '#105892'),
+    umedaFaceMaterial(
+      {
+        jp: 'JR 高速バスチケットセンター',
+        en: 'JR Highway Bus Ticket Center',
+        badges: ['JR'],
+        icons: ['ticket', 'bus'],
+      },
+      10.81,
+      1.27,
+      'bus',
+      'JR Highway Bus Ticket Center',
+    ),
   )
   for (let i = -3; i <= 3; i++) {
     const x = counter + i * 2.05
@@ -130,13 +146,17 @@ function cityBuses(g: T.Group, table: T.Material) {
     stop.rotation.y = bay.yaw
     g.add(stop)
     const q = new Batch(stop)
-    const info = board(
-      bay.lines.join(' ・ ') + '    ' + bay.destination,
-      '大阪シティバス    /    Osaka City Bus',
-      '#155346',
-      '#fff',
-      '#e4b847',
-      String(bay.number),
+    const info = umedaFaceMaterial(
+      {
+        exitCode: String(bay.number),
+        jp: bay.lines.join(' ・ ') + '　' + bay.destination,
+        en: '大阪シティバス / Osaka City Bus',
+        icons: ['bus'],
+      },
+      3.66,
+      0.83,
+      'hanshinDept',
+      `City Bus bay ${bay.number}`,
     )
     q.pipe(1.47, -0.08, 2.3, 1.47, 3.6, 2.3, 0.139, 0x676a68, steel)
     q.block(1.47, 1.47, 2.31, 0.169, 1.45, 0.969, 0x58836a)
@@ -175,7 +195,21 @@ function taxi(g: T.Group) {
     for (const y of [1.3, 1.43]) b.block(x, y, 63.7, 4.83, 0.046, 0.08, ivory, steel)
     b.block(x, -0.032, 66.7, 4.48, 0.028, 0.13, ivory)
   }
-  b.wall(-95, 2.71, 62.22, 5.78, 1.02, Math.PI, board('タクシーのりば', 'Taxi Stand', '#194857'))
+  b.wall(
+    -95,
+    2.71,
+    62.22,
+    5.78,
+    1.02,
+    Math.PI,
+    umedaFaceMaterial(
+      { jp: 'タクシーのりば', en: 'Taxi Stand', badges: ['TAXI'], icons: ['taxi'] },
+      5.78,
+      1.02,
+      'jrDark',
+      'South Taxi Stand',
+    ),
+  )
   b.finish()
 }
 // The Umeda pedestrian deck has white metal pickets and a deep fascia.
@@ -227,8 +261,25 @@ export function transitStops(
       cab = kind === 'Taxi',
       bus = length > 8
     if (bus)
-      b.wall(0, coach ? 3.21 : 2.69, half + 0.05, 2.02, 0.329, 0, board(sign, '', '#151a1b', '#ffcd67'))
-    else if (cab) b.wall(0, 1.69, 0.123, 0.39, 0.148, 0, board('TAXI', '', '#ffbf38', '#24211b'))
+      b.wall(
+        0,
+        coach ? 3.21 : 2.69,
+        half + 0.05,
+        2.02,
+        0.329,
+        0,
+        umedaFaceMaterial({ jp: sign, align: 'center' }, 2.02, 0.329, 'jrDark', `Bus dest ${sign}`),
+      )
+    else if (cab)
+      b.wall(
+        0,
+        1.69,
+        0.123,
+        0.39,
+        0.148,
+        0,
+        umedaFaceMaterial({ jp: 'TAXI', align: 'center' }, 0.39, 0.148, 'jrExit', 'Taxi roof'),
+      )
     if (coach && !charter)
       for (const s of [-1, 1])
         b.wall(
@@ -238,7 +289,13 @@ export function transitStops(
           4.11,
           0.481,
           (Math.PI * s) / 2,
-          board('西日本JRバス', 'WEST JAPAN JR BUS', '#284b73'),
+          umedaFaceMaterial(
+            { jp: '西日本JRバス', en: 'WEST JAPAN JR BUS', badges: ['JR'], align: 'center' },
+            4.11,
+            0.481,
+            'bus',
+            'West Japan JR Bus',
+          ),
         )
     for (const side of [-1, 1]) {
       b.block(side * (bus ? 0.854 : width * 0.35), 0.75, half + 0.051, 0.253, 0.121, 0.034, warm, glow)

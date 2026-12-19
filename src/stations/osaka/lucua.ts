@@ -3,6 +3,7 @@ import { Batch, canvas, contact, glow, glass, label, steel, steelGray, warm } fr
 import type { Pos, Ramp } from '../../core/world.ts'
 import { northEntry, entranceZ, entryGlass, lucuaDoors, lucua, lucuaBays } from './lucuaLayout.ts'
 import { lucuaGround } from './lucuaGround.ts'
+import { drawArrow } from './signage/index.ts'
 
 const black = 0x222225,
   bead = 0x958369,
@@ -56,7 +57,7 @@ function direction(upper: boolean) {
     c.lineTo(1014, upper ? 177 : 48)
     c.lineTo(1072, upper ? 177 : 48)
     c.stroke()
-    label(c, upper ? '↘' : '↗', 921, upper ? 152 : 70, 100, 'white', 680, 'center')
+    drawArrow(c, 921, upper ? 152 : 76, 86, upper ? 'downRight' : 'upRight', '#ffffff')
   })
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
   material.name = upper ? 'LUCUA to 1F' : 'LUCUA to 2F'

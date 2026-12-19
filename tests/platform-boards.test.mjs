@@ -275,6 +275,8 @@ test('on both sides of each Loop pillar the arrows follow the actual access stai
       assert.ok(hit?.object.material.map, 'missing pillar directions at ' + post.x)
       assert.ok(hit.distance >= 1.12 - 0.2475, 'outside the collision post')
       const words = hit.object.material.map.image.words
+      const dirs = hit.object.material.userData.pillarDirs
+      assert.ok(Array.isArray(dirs) && dirs.length >= 4, 'missing vector pillarDirs metadata')
       for (const [exit, x] of [
         ['連絡橋出口', 46],
         ['桜橋出口', -95],
@@ -283,10 +285,9 @@ test('on both sides of each Loop pillar the arrows follow the actual access stai
       ]) {
         const row = words.find((w) => w.text === exit)
         assert.ok(row, exit)
-        const arrow = words.find(
-          (w) => (w.text === '←' || w.text === '→') && w.y >= row.y - 120 && w.y <= row.y + 12,
-        )
-        assert.equal(arrow?.text, side * (x - post.x) > 0 ? '→' : '←', [post.x, side, exit].join())
+        const entry = dirs.find((d) => d.jp === exit || d.transferLabel === exit)
+        assert.ok(entry, 'missing vector direction entry for ' + exit)
+        assert.equal(entry.dir, side * (x - post.x) > 0 ? 'right' : 'left', [post.x, side, exit].join())
       }
     }
   }

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, hanging, label, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../core/art.ts'
+import { umedaHangingSign } from './signage/index.ts'
 import type { Pos, Point } from '../../core/world.ts'
 import { ship, cellarRows } from './plazaLayout.ts'
 import { showcases } from './showcases.ts'
@@ -12,9 +13,12 @@ const pi = Math.PI
 
 // Narrow dimensional lettering on the sloping steel elevations. Only the
 // ink is opaque; lit rooms and reflections continue between the letters.
-function letters(text: string) {
-  const map = canvas(2048, 192, (c) => {
-    label(c, text, 1024, 97, 158, '#fffcea', 520, 'center', 2010)
+function letters(text: string, worldW: number, worldH: number) {
+  const aspect = Math.max(1, worldW / Math.max(0.1, worldH))
+  const w = 2048
+  const h = Math.max(128, Math.round(w / aspect))
+  const map = canvas(w, h, (c) => {
+    label(c, text, w / 2, h * 0.52, h * 0.82, '#fffcea', 520, 'center', w * 0.96)
   })
   return new T.MeshBasicMaterial({ map, alphaTest: 0.35, color: new T.Color(1.91, 1.86, 1.78) })
 }
@@ -69,9 +73,9 @@ function vessel(g: T.Group) {
       b.block(2, y, s * 5.57, len, k === 4 ? 0.754 : 0.1, 0.21, frame, steel)
       if (k === 4) b.block(2, y - 0.39, s * 5.77, len, 0.051, 0.13, 0xd6f6ec, glow)
     }
-    b.wall(1.9, 5.46, s * 5.952, 11.82, 0.92, s > 0 ? 0 : pi, letters('UMEKITA SHIP HALL'))
+    b.wall(1.9, 5.46, s * 5.952, 11.82, 0.92, s > 0 ? 0 : pi, letters('UMEKITA SHIP HALL', 11.82, 0.92))
     b.block(-8.1, 3.6, s * 6.018, 8.7, 1.17, 0.146, 0x242826, steel)
-    b.wall(-8.1, 3.592, s * 6.112, 7.1, 0.63, s > 0 ? 0 : pi, letters('GARB MONAQUE'))
+    b.wall(-8.1, 3.592, s * 6.112, 7.1, 0.63, s > 0 ? 0 : pi, letters('GARB MONAQUE', 7.1, 0.63))
   }
   for (const y of [5.43, 12.38]) {
     const len = 43.3 - 1.078 * y
@@ -288,19 +292,71 @@ function cellar(g: T.Group) {
       if (k % 2 === 1 || k % 2 === -1) b.block(u, -1.868, v, 0.042, 0.05, d - 0.21, warm, glow, yaw)
     }
   }
-  hanging(b, -63.2, -2.84, -175, 'うめきた広場  ・  南館', 'Umekita Plaza    /    South Building', '↑')
-  hanging(b, -56.9, -2.87, -147.2, 'うめきたセラー', 'UMEKITA CELLAR', '↑', -pi / 2, 5.2)
-  hanging(
-    b,
-    -37,
-    -2.91,
-    -131,
-    'JR 大阪駅　うめきた地下口',
-    'JR Osaka Station    /    Umekita Gate',
-    '↑',
-    pi / 2,
-    5.6,
-  )
+  umedaHangingSign(b, {
+    x: -63.2,
+    y: -2.84,
+    z: -175,
+    w: 5.2,
+    h: 0.84,
+    rot: 0,
+    ceilingY: -1.82,
+    theme: 'grandFront',
+    front: {
+      jp: 'うめきた広場・南館',
+      en: 'Umekita Plaza / South Building',
+      arrow: 'up',
+    },
+    back: {
+      jp: 'JR大阪駅・うめきた地下口',
+      en: 'JR Osaka Station / Umekita Gate',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    name: 'Umekita Cellar north',
+  })
+  umedaHangingSign(b, {
+    x: -56.9,
+    y: -2.87,
+    z: -147.2,
+    w: 5.2,
+    h: 0.84,
+    rot: -pi / 2,
+    ceilingY: -1.82,
+    theme: 'grandFront',
+    front: {
+      jp: 'うめきたセラー',
+      en: 'UMEKITA CELLAR',
+      arrow: 'up',
+    },
+    back: {
+      jp: 'うめきた広場・グラングリーン大阪',
+      en: 'Umekita Plaza / Grand Green Osaka',
+      arrow: 'up',
+    },
+    name: 'Umekita Cellar west',
+  })
+  umedaHangingSign(b, {
+    x: -37,
+    y: -2.91,
+    z: -131,
+    w: 5.6,
+    h: 0.86,
+    rot: pi / 2,
+    ceilingY: -1.82,
+    theme: 'grandFront',
+    front: {
+      jp: 'JR大阪駅 うめきた地下口',
+      en: 'JR Osaka Station / Umekita Gate',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    back: {
+      jp: 'うめきたセラー・南館',
+      en: 'Umekita Cellar / South Building',
+      arrow: 'up',
+    },
+    name: 'Umekita Cellar JR link',
+  })
   b.finish(88)
 }
 

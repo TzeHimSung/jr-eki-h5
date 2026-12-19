@@ -1,18 +1,16 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
-  canvas,
   contact,
   glass,
   glow,
-  hanging,
   label,
   solid,
   steel,
   steelGray,
   warm,
 } from '../../core/art.ts'
+import { doubleBanner, signMaterial, umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import {
   approachPosts,
@@ -197,9 +195,57 @@ function promenade(g: T.Group) {
       b.dot(-0.84 + s * 3.561, h - 0.14, z, 0.189, 0.046, 0.174, warm, glow, true)
     }
   }
-  hanging(b, -1, 9.43, -39, '北館   ナレッジキャピタル', 'North Building     /     Knowledge Capital', '↑')
-  hanging(b, -1, 9.48, -94, 'JR 大阪駅   うめきた広場', 'Osaka Station    /    Umekita Plaza', '↑', Math.PI)
-  const title = board('GRAND FRONT OSAKA', 'SHOPS & RESTAURANTS', '#292c29', '#ffffed')
+  umedaHangingSign(b, {
+    x: -1,
+    y: 9.43,
+    z: -39,
+    w: 5.4,
+    h: 0.88,
+    rot: 0,
+    ceilingY: 11.12,
+    theme: 'grandFront',
+    front: {
+      jp: '北館・ナレッジキャピタル',
+      en: 'North Building / Knowledge Capital',
+      arrow: 'up',
+    },
+    back: {
+      jp: 'JR大阪駅・うめきた広場',
+      en: 'JR Osaka Station / Umekita Plaza',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    name: 'Sozo no Michi South-to-North',
+  })
+  umedaHangingSign(b, {
+    x: -1,
+    y: 9.48,
+    z: -94,
+    w: 5.4,
+    h: 0.88,
+    rot: Math.PI,
+    ceilingY: 15.82,
+    theme: 'grandFront',
+    front: {
+      jp: 'JR大阪駅・うめきた広場',
+      en: 'JR Osaka Station / Umekita Plaza',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    back: {
+      jp: '北館・ナレッジキャピタル',
+      en: 'North Building / Knowledge Capital',
+      arrow: 'up',
+    },
+    name: 'Sozo no Michi North-to-South',
+  })
+  const title = umedaFaceMaterial(
+    { jp: 'GRAND FRONT OSAKA', en: 'SHOPS & RESTAURANTS', align: 'center' },
+    12.61,
+    2.3,
+    'grandFront',
+    'Grand Front South facade',
+  )
   b.wall(6.6, 13.07, 11.17, 12.61, 2.3, 0, title)
   b.finish()
 }
@@ -259,26 +305,56 @@ function knowledge(g: T.Group, upper: T.Material) {
   }
   b.block(-8, 0.018, -94.16, 36, 0.014, 0.109, 0xb92825)
   b.block(-18.4, 0.018, -95, 0.109, 0.014, 32, 0xb92825)
-  const flag = canvas(512, 1360, (c) => {
-    c.fillStyle = '#f5f6e9'
-    c.fillRect(0, 0, 512, 1360)
-    c.fillStyle = '#1f7559'
-    for (let j = 0; j < 25; j++)
-      c.fillRect(126 + j * 11, 177 - Math.sin(j * 0.12) * 52, 6, 296 + Math.sin(j * 0.12) * 96)
-    c.save()
-    c.translate(256, 887)
-    c.rotate(Math.PI / 2)
-    label(c, 'KNOWLEDGE CAPITAL', 0, 0, 64, '#29544d', 680, 'center', 741)
-    label(c, 'GRAND FRONT OSAKA', 0, 80, 31, '#496c5d', 560, 'center', 690)
-    c.restore()
-  })
-  const m = new T.MeshBasicMaterial({ map: flag, side: T.DoubleSide })
+  const bannerMat = signMaterial(
+    'gfo-knowledge-capital-banner',
+    4.43,
+    11.38,
+    (c, w, h) => {
+      c.fillStyle = '#f5f6e9'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#1f7559'
+      for (let j = 0; j < 25; j++) {
+        c.fillRect(
+          w * (0.246 + j * 0.0215),
+          h * (0.13 - Math.sin(j * 0.12) * 0.038),
+          Math.max(3, w * 0.0117),
+          h * (0.218 + Math.sin(j * 0.12) * 0.07),
+        )
+      }
+      c.save()
+      c.translate(w * 0.5, h * 0.652)
+      c.rotate(Math.PI / 2)
+      label(c, 'KNOWLEDGE CAPITAL', 0, 0, w * 0.125, '#29544d', 740, 'center', h * 0.5)
+      label(c, 'GRAND FRONT OSAKA', 0, w * 0.156, w * 0.06, '#496c5d', 690, 'center', h * 0.42)
+      c.restore()
+    },
+    {
+      pxPerMeter: 115,
+      maxW: 512,
+      maxH: 1360,
+      lit: true,
+      name: 'Knowledge Capital hanging banner',
+      theme: 'grandFront',
+      texts: ['KNOWLEDGE CAPITAL', 'GRAND FRONT OSAKA'],
+      role: 'banner',
+    },
+  )
   for (const d of [-1, 1])
     for (const a of [-1, 1]) {
       const x = -8 + d * 8.1,
         z = -95 + a * 10.2
-      b.wall(x, 19.29, z, 4.43, 11.38, a === 1 ? Math.PI : 0, m)
-      for (const s of [-1, 1]) b.pipe(x + s * 2, 24.89, z, x + s * 2, 34.99, z, 0.039, steelGray)
+      doubleBanner(b, {
+        x,
+        y: 19.29,
+        z,
+        w: 4.43,
+        h: 11.38,
+        rot: a === 1 ? Math.PI : 0,
+        front: bannerMat,
+        back: bannerMat,
+        ceilingY: 34.99,
+        theme: 'grandFront',
+      })
     }
   for (let i = 1; i < 5; i++) {
     const y = 6 + i * 4.8
@@ -297,9 +373,36 @@ function knowledge(g: T.Group, upper: T.Material) {
     14.8,
     1.83,
     0,
-    board('KNOWLEDGE CAPITAL', 'ナレッジキャピタル', '#2a2827', '#fff1d7'),
+    umedaFaceMaterial(
+      { jp: 'KNOWLEDGE CAPITAL', en: 'ナレッジキャピタル', align: 'center' },
+      14.8,
+      1.83,
+      'grandFront',
+      'Knowledge Capital header',
+    ),
   )
-  hanging(b, -0.47, 9.65, -48, 'ナレッジプラザ', 'Knowledge Plaza   /   The Lab.', '↑')
+  umedaHangingSign(b, {
+    x: -0.47,
+    y: 9.65,
+    z: -48,
+    w: 5.4,
+    h: 0.88,
+    rot: 0,
+    ceilingY: 11.58,
+    theme: 'grandFront',
+    front: {
+      jp: 'ナレッジプラザ',
+      en: 'Knowledge Plaza / The Lab.',
+      arrow: 'up',
+    },
+    back: {
+      jp: '南館・JR大阪駅',
+      en: 'South Building / JR Osaka Station',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    name: 'Knowledge Plaza entry',
+  })
   b.finish()
 }
 

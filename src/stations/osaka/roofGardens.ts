@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, canvas, contact, glow, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, canvas, contact, glow, random, solid, steel, warm } from '../../core/art.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 import { greeneryKit } from './parkFlora.ts'
 import { planter } from './planter.ts'
 import {
@@ -373,7 +374,7 @@ function farmGate(b: Batch) {
     4.333,
     0.812,
     pi / 2,
-    board('天空の農園', 'Tenku-no-noen Farm   14F', '#543a2a'),
+    umedaFaceMaterial({ jp: '天空の農園', en: 'Tenku-no-noen Farm', floor: '14F' }, 4.333, 0.812, 'osc', 'Tenku Farm gate'),
   )
   // The public farm closes at 18:00. Leave the real stairs visible
   // behind a barrier, not a route marker leading through a closed door.
@@ -397,7 +398,7 @@ function farmGate(b: Batch) {
     1.809,
     0.448,
     pi / 2,
-    board('本日の開園は終了しました', '7:00  -  18:00', '#f8f3e7', '#513428'),
+    umedaFaceMaterial({ jp: '本日の開園は終了しました', en: '7:00 – 18:00', align: 'center' }, 1.809, 0.448, 'oscLight', 'Tenku Farm closed'),
   )
 }
 
@@ -431,7 +432,13 @@ export function windPlaza(g: T.Group) {
       4.176,
       0.774,
       (d * pi) / 2,
-      board('Kaze-no-hiroba Plaza', 'OSAKA STATION CITY   /   NORTH GATE BUILDING', '#623d2c'),
+      umedaFaceMaterial(
+        { jp: '風の広場　Kaze-no-hiroba Plaza', en: 'OSAKA STATION CITY / NORTH GATE BUILDING', align: 'center' },
+        4.176,
+        0.774,
+        'osc',
+        'Kaze-no-hiroba monument',
+      ),
     )
   const { x, z } = roseClock
   for (let i = 0; i < 3; i++) {

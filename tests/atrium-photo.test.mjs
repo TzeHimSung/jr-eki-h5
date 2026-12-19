@@ -74,8 +74,10 @@ test('the lower signs point down to 1F; the outer signs direct visitors up to th
     const q = rampPoint(r, d === 1 ? 0 : r.length, beltCenter(r, d))
     const hit = look([q.x, 9.03, -86], [0, 0, 1], 4.7)[0]
     const words = hit?.object.material.map?.image.words ?? []
-    for (const item of d === 1 ? ['↑', '連絡橋口', '3F'] : ['↓', '中央口', '1F'])
+    const arrows = hit?.object.material.userData.signMeta?.arrows ?? []
+    for (const item of d === 1 ? ['連絡橋口', '3F'] : ['中央口', '1F'])
       assert.ok(words.includes(item), [q.x, item, ...words].join())
+    assert.ok(arrows.includes(d === 1 ? 'up' : 'down'), [q.x, ...arrows].join())
     const m = new Matrix4()
     hit.object.getMatrixAt(hit.instanceId, m)
     assert.equal(beltAt(r, across(r, m.elements[12], m.elements[14])), d)
@@ -94,13 +96,16 @@ test('bridge directions are mounted on the lined edge rather than suspended in e
     const plates = new Raycaster(new Vector3(x, 15.38, -69), new Vector3(0, 0, 1), 0, 6).intersectObject(
       signs,
     )
-    const arrow = x < 0 ? '↖' : '↗'
-    const front = plates[0]?.object.material.map?.image.words ?? []
-    assert.ok(front.includes('連絡橋口 ・ 時空の広場') && front.includes(arrow))
-    const back =
-      new Raycaster(new Vector3(x, 15.38, -62), new Vector3(0, 0, -1), 0, 6).intersectObject(signs)[0]?.object
-        .material.map?.image.words ?? []
-    assert.ok(back.includes('中央北口・アトリウム広場') && back.includes(arrow), back.join())
+    const dir = x < 0 ? 'upLeft' : 'upRight'
+    const frontMat = plates[0]?.object.material
+    const front = frontMat?.map?.image.words ?? []
+    assert.ok(front.includes('連絡橋口 ・ 時空の広場') && frontMat?.userData.signMeta?.arrows?.includes(dir))
+    const backHit = new Raycaster(new Vector3(x, 15.38, -62), new Vector3(0, 0, -1), 0, 6).intersectObject(signs)[0]
+    const back = backHit?.object.material.map?.image.words ?? []
+    assert.ok(
+      back.includes('中央北口・アトリウム広場') && backHit?.object.material.userData.signMeta?.arrows?.includes(dir),
+      back.join(),
+    )
     assert.ok(look([x, 16.5, -65.72], up, 0.4).length)
   }
 })

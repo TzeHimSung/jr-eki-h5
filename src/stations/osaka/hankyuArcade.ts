@@ -3,10 +3,8 @@ import {
   Batch,
   canvas,
   contact,
-  dark,
   glass,
   glow,
-  hanging,
   label,
   random,
   solid,
@@ -14,6 +12,7 @@ import {
   warm,
 } from '../../core/art.ts'
 import { windows, arcadeColumns, doorClear, arches } from './eastLayout.ts'
+import { umedaHangingSign } from './signage/index.ts'
 
 const brass = 0xae8751,
   bronze = 0x372a27,
@@ -182,18 +181,29 @@ export function departmentArcade(g: T.Group) {
     for (const x of [4.98, 5.43, 6.2, 8.98]) b.block(s * x, 0.016, 51, 0.043, 0.016, 100, 0x75604d, steel)
   }
   for (const z of [17, 51, 83]) {
-    hanging(
-      b,
-      -1.44,
-      4.27,
+    umedaHangingSign(b, {
+      x: -1.44,
+      y: 4.27,
       z,
-      '阪神電車 ・ 地下鉄谷町線',
-      'Hanshin Railway   /   Tanimachi Line',
-      '↑',
-      Math.PI,
-      5.4,
-    )
-    for (const d of [-1, 1]) b.pipe(-1.44 + d * 2.1, 5.69, z, -1.44 + d * 2.1, 9.93, z, 0.035, dark)
+      w: 5.4,
+      h: 0.86,
+      rot: Math.PI,
+      ceilingY: 9.93,
+      theme: 'hankyuDept',
+      front: {
+        jp: '阪神電車・地下鉄谷町線',
+        en: 'Hanshin Railway / Tanimachi Line',
+        badges: ['HS', 'T20'],
+        arrow: 'up',
+      },
+      back: {
+        theme: 'hankyu',
+        jp: '阪急電車 大阪梅田駅・JR大阪駅',
+        en: 'Hankyu Osaka-Umeda Sta. / JR Osaka Sta.',
+        badges: ['HK', 'JR'],
+        arrow: 'up',
+      },
+    })
   }
   // Brass-trimmed directory just inside the east arcade.
   const directory = canvas(630, 1092, (c) => {

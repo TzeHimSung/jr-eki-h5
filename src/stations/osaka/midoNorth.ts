@@ -5,6 +5,7 @@ import { wallRuns } from './floorplan.ts'
 import { downlight, glaze, pi, plaque, print, Shop, side, windowGlass, wood } from './interiorArt.ts'
 import { northServices } from './northServices.ts'
 import { bookReturn, episodeCorner, upperRoof, head79, northMetro } from './midoNorthLayout.ts'
+import { JR, drawArrow, drawOperatorBadge, drawPictogram } from './signage/index.ts'
 
 const silver = 0xc9c7bc,
   ash = 0x7b7b76,
@@ -39,7 +40,13 @@ function cladding(p: Shop, w: number, bottom: number, top: number, light: boolea
   if (light) p.block(0, bottom + 0.061, -0.016, w, 0.054, 0.094, 0xfff3df, glow)
 }
 
-const stationName = plaque('JR 大阪駅', 'OSAKA STATION', '#1a4977', '#fffdf7', 693, 151)
+const stationName = print(693, 151, (c, w, h) => {
+  c.fillStyle = '#0072bc'
+  c.fillRect(0, 0, w, h)
+  drawOperatorBadge(c, 74, h / 2, 92, 'JR')
+  label(c, 'JR 大阪駅', 406, 54, 62, '#ffffff', 800, 'center', 510)
+  label(c, 'OSAKA STATION', 406, 114, 32, '#e2f1ff', 600, 'center', 510)
+})
 function upper(b: Shop) {
   const { height, points } = upperRoof
   slab(b, points, height, 0x949798)
@@ -73,7 +80,20 @@ function upper(b: Shop) {
     p.block(0, 0.22, -0.009, w, 0.386, 0.049, ash, steel)
     if (i === 2) {
       p.block(0, 1.298, -0.022, w, 0.136, 0.078, 0x4a826c)
-      p.stamp(plaque('大阪駅前', 'Osaka Station', '#205c52', '#fff', 681, 151), 0, 2.887, 0.061, 2.861, 0.646)
+      p.stamp(
+        print(681, 151, (c, W, H) => {
+          c.fillStyle = '#0f4c81'
+          c.fillRect(0, 0, W, H)
+          drawPictogram(c, 74, H / 2, 86, 'bus', '#ffffff', '#0f4c81')
+          label(c, '大阪駅前', 396, 54, 62, '#ffffff', 780, 'center', 500)
+          label(c, 'Osaka Station Bus Terminal', 396, 114, 30, '#d8ebff', 560, 'center', 500)
+        }),
+        0,
+        2.887,
+        0.061,
+        2.861,
+        0.646,
+      )
       for (const s of [-1, 1]) {
         p.block(s * 2.62, 1.894, 0.012, 1.662, 0.874, 0.064, iron, steel)
         for (let k = -5; k <= 5; k++)
@@ -161,7 +181,20 @@ function streetEntry(b: Shop) {
       p.block(x, 1.958, -0.126 - ((d - 0.252) * j) / 5, 0.421, 2.753, 0.156, slate, steel)
     p.block(side * 1.488, 3.298, -d / 2, 0.179, 0.057, d - 0.482, 0xfff8db, glow)
     p.block(x, 2.117, -0.168, 0.469, 2.346, 0.297, slate, steel)
-    p.stamp(plaque('M16', '梅田駅', '#cf2c39', '#fff', 211, 274), x, 2.217, -0.015, 0.409, 0.536)
+    p.stamp(
+      print(211, 274, (c, W, H) => {
+        c.fillStyle = '#1c2026'
+        c.fillRect(0, 0, W, H)
+        drawOperatorBadge(c, W / 2, 92, 136, 'M16')
+        label(c, '梅田駅', W / 2, 198, 46, '#ffffff', 780, 'center', W - 20)
+        label(c, 'Umeda Sta.', W / 2, 242, 24, '#cfd5de', 560, 'center', W - 20)
+      }),
+      x,
+      2.217,
+      -0.015,
+      0.409,
+      0.536,
+    )
     p.block(x, -1.194, -d / 2, 0.52, 2.55, d + 0.04, cream)
     p.block(x, -2.404, -d / 2, 0.538, 0.117, d + 0.03, ash, steel)
     for (let j = 1; j < 6; j++) p.block(x, -1.2, (-j * d) / 6, 0.529, 2.317, 0.014, ash, steel)
@@ -209,12 +242,26 @@ function arcade(b: Shop) {
   }
   // Southward guidance from the outside of Book Studio and the north
   // footbridge stair. Both sign faces are backed by the physical header.
+  const busFace = print(685, 132, (c, W, H) => {
+    c.fillStyle = '#0f4c81'
+    c.fillRect(0, 0, W, H)
+    drawArrow(c, 52, H / 2, 62, 'up', '#ffffff')
+    drawPictogram(c, 132, H / 2, 64, 'bus', '#ffffff', '#0f4c81')
+    label(c, '大阪シティバス', 184, 46, 46, '#ffffff', 760, 'left', 480)
+    label(c, 'City Bus  10・11', 186, 98, 28, '#d9ecff', 580, 'left', 480)
+  })
+  const jrNorthFace = print(685, 132, (c, W, H) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, W, H)
+    drawArrow(c, 52, H / 2, 62, 'up', '#ffffff')
+    drawOperatorBadge(c, 130, H / 2, 62, 'JR')
+    label(c, '大阪駅 御堂筋北口', 178, 46, 46, '#ffffff', 760, 'left', 486)
+    label(c, 'Midosuji North Gate', 180, 98, 28, JR.darkMuted, 560, 'left', 486)
+  })
   b.block(160.276, 3.078, -55.78, 0.143, 0.684, 3.467, iron, steel)
   for (const s of [-1, 1]) {
     b.stamp(
-      s < 0
-        ? plaque('大阪シティバス', 'City Bus  10・11', '#1c5445', '#fff', 641, 122)
-        : plaque('大阪駅 御堂筋北口', 'Midosuji North Gate', '#171d22', '#ffda44', 685, 132),
+      s < 0 ? busFace : jrNorthFace,
       160.276 + s * 0.079,
       3.078,
       -55.78,

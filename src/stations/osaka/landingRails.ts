@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, glass, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
 import { across, along, rampPoint, type Pos, type Ramp, type Wall } from '../../core/world.ts'
 import { ramps, upperRails } from './world.ts'
 import { escalatorBanks } from './midoBeltsLayout.ts'
@@ -9,6 +9,7 @@ import { northMouths } from './diamorNorthLayout.ts'
 import { diamorWells } from './diamorLayout.ts'
 import { midosujiAccess } from './midoExits.ts'
 import type { UrbanData } from './urbanData.ts'
+import { umedaFaceMaterial, type OperatorBadgeId, type SignThemeId } from './signage/index.ts'
 
 // Underground entrance numbers identify street exits. A store escalator
 // near an exit must not inherit its sign merely because it is the nearest.
@@ -21,14 +22,14 @@ export function entranceNumber(data: UrbanData, r: Ramp) {
   )?.ref
 }
 
-function direction(ref: string) {
-  if (ref.startsWith('M-')) return ['ホワイティうめだ  泉の広場', 'Whity Umeda', '#762946']
-  if (ref.startsWith('6-')) return ['ガーデンアベニュー', 'Garden Avenue', '#254d40']
-  if (ref === '9') return ['谷町線 東梅田駅', 'T20  Higashi-Umeda', '#472a59']
-  if (ref.startsWith('11-')) return ['JR 北新地駅', 'Kitashinchi Station', '#123c76']
-  if (ref.startsWith('D-') || ref.startsWith('E-')) return ['ディアモール大阪', 'Diamor Osaka', '#2b4946']
-  if (ref.startsWith('F')) return ['大阪駅前地下道', 'Osaka Station Passage', '#243036']
-  return ['地下鉄 梅田駅', 'Osaka Metro Umeda', '#192f67']
+function direction(ref: string): [string, string, SignThemeId, OperatorBadgeId[]] {
+  if (ref.startsWith('M-')) return ['ホワイティうめだ 泉の広場', 'Whity Umeda', 'whity', []]
+  if (ref.startsWith('6-')) return ['ガーデンアベニュー', 'Garden Avenue', 'umedaTransit', ['Y11']]
+  if (ref === '9') return ['谷町線 東梅田駅', 'Tanimachi Line / Higashi-Umeda', 'metro', ['T20']]
+  if (ref.startsWith('11-')) return ['JR 北新地駅', 'JR Kitashinchi Station', 'jrDark', ['H44']]
+  if (ref.startsWith('D-') || ref.startsWith('E-')) return ['ディアモール大阪', 'Diamor Osaka', 'diamor', []]
+  if (ref.startsWith('F')) return ['大阪駅前地下道', 'Osaka Station Passage', 'umedaTransit', ['JR']]
+  return ['地下鉄 梅田駅', 'Osaka Metro Umeda', 'metro', ['M16']]
 }
 
 function entry(group: T.Group, r: Ramp, ref: string) {
@@ -40,12 +41,24 @@ function entry(group: T.Group, r: Ramp, ref: string) {
   const b = new Batch(group),
     w = r.w,
     run = r.length
-  const [jp, en, bg] = direction(ref)
-  const label =
-    ref === '3-1'
-      ? board('御堂筋線　梅田駅', 'Midosuji Line  /  Umeda', bg, '#fffcf5', '#df283b', 'M16')
-      : board(jp, en, bg, '#fffcf5', '#ffc041', ref)
+  const [jp, en, theme, badges] = direction(ref)
   const span = Math.min(w * 1.92, 4.62)
+  const topSign =
+    ref === '3-1'
+      ? umedaFaceMaterial(
+          { jp: '御堂筋線　梅田駅', en: 'Midosuji Line / Umeda', badges: ['M16'], icons: ['train'] },
+          span,
+          0.689,
+          'metro',
+          'Street exit M16',
+        )
+      : umedaFaceMaterial(
+          { jp, en, exitCode: ref, badges },
+          span,
+          0.689,
+          theme,
+          `Street exit ${ref}`,
+        )
   const angle = Math.atan2(r.dx, r.dz)
   const marker = run - 0.51
   const part = (
@@ -71,15 +84,44 @@ function entry(group: T.Group, r: Ramp, ref: string) {
   part(0, height - 0.384, marker, 2 * w - 0.082, 0.058, 0.297, warm, glow)
   for (const d of [-1, 1]) {
     const { x, z } = rampPoint(r, marker + d * 0.151)
-    b.wall(x, height + 0.04, z, span, 0.689, angle + (d < 0 ? Math.PI : 0), label)
+    b.wall(x, height + 0.04, z, span, 0.689, angle + (d < 0 ? Math.PI : 0), topSign)
   }
   const lower =
     ref === '3-1'
-      ? board('大阪駅　御堂筋北口', 'JR Osaka Station', '#f7c23c', '#161b1c', '#f7c23c', '3A')
-      : board('出口   Exit', ref, '#f7c23c', '#161b1c', '#f7c23c', '↑')
+      ? umedaFaceMaterial(
+          { jp: '大阪駅　御堂筋北口', en: 'JR Osaka Station', exitCode: '3A', badges: ['JR'], arrow: 'up' },
+          span - 0.04,
+          0.672,
+          'umedaExit',
+          'B1 exit 3A',
+        )
+      : umedaFaceMaterial(
+          { jp: '出口', en: 'Exit', exitCode: ref, arrow: 'up' },
+          span - 0.04,
+          0.672,
+          'umedaExit',
+          `B1 exit ${ref}`,
+        )
+  const lowerBack =
+    ref === '3-1'
+      ? umedaFaceMaterial(
+          { jp: '御堂筋線　梅田駅', en: 'Midosuji Line / Umeda', badges: ['M16'], arrow: 'up' },
+          span - 0.04,
+          0.672,
+          'metro',
+          'B1 arrival M16',
+        )
+      : umedaFaceMaterial(
+          { jp, en, badges, arrow: 'up' },
+          span - 0.04,
+          0.672,
+          theme,
+          `B1 arrival ${ref}`,
+        )
   const { x, z } = rampPoint(r, -0.42)
-  part(0, -3.019, -0.42, span, 0.728, 0.18, 0x31353a)
+  part(0, -3.019, -0.42, span, 0.728, 0.18, 0x262930, steel)
   b.wall(x - r.dx * 0.096, -3.02, z - r.dz * 0.096, span - 0.04, 0.672, angle + Math.PI, lower)
+  b.wall(x + r.dx * 0.096, -3.02, z + r.dz * 0.096, span - 0.04, 0.672, angle, lowerBack)
   for (const d of [-1, 1]) part(d * span * 0.395, -2.18, -0.42, 0.04, 1.21, 0.045, 0x48494b, steel)
   b.finish(79)
 }

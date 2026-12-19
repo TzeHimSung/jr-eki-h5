@@ -116,10 +116,12 @@ test('From the unpaid side the gate opens onto a deep, enclosed concourse at eye
 test('Visible gate labels, entry lights and ticket sales match each station and access mode', () => {
   for (const { id, code, exit, name, en, mode, words, meshes } of banks) {
     for (const word of [code, exit, name, en]) assert.ok(words.includes(word), id + ' missing ' + word)
-    const count = (word) =>
-      meshes.filter((m) => m.material.map?.image.words?.includes(word)).reduce((n, m) => n + m.count, 0)
-    assert.equal(count('×') > 0, mode !== 'in', id + ' red indicators')
-    assert.equal(count('←') > 0, mode !== 'out', id + ' green indicators')
+    const countKind = (kind) =>
+      meshes
+        .filter((m) => m.material.userData?.signMeta?.kind === kind)
+        .reduce((n, m) => n + m.count, 0)
+    assert.equal(countKind('gate-stop') > 0, mode !== 'in', id + ' red indicators')
+    assert.equal(countKind('gate-go') > 0, mode !== 'out', id + ' green indicators')
     if (mode === 'out') {
       assert.match(words, /出口専用/, id)
       assert.doesNotMatch(words, /きっぷうりば|Tickets|IC専用/, id)
@@ -191,5 +193,11 @@ test('The two Kitashinchi gates and the other operators share small printed asse
   }
   const area = [...maps].reduce((n, m) => n + m.image.width * m.image.height, 0)
   assert.ok(area < 12e6, 'gate texture pixels: ' + area)
-  assert.equal([...maps].filter((m) => m.image.words.includes('×')).length, 1)
+  const stopMaps = new Set(
+    banks
+      .flatMap((b) => b.meshes)
+      .filter((m) => m.material.userData?.signMeta?.kind === 'gate-stop')
+      .map((m) => m.material.map),
+  )
+  assert.equal(stopMaps.size, 1)
 })

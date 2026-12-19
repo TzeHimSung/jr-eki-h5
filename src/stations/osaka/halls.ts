@@ -2,7 +2,6 @@ import { visibleNear } from './textureStream.ts'
 import * as T from 'three'
 import {
   Batch,
-  hanging,
   glow,
   steel,
   glass,
@@ -13,6 +12,7 @@ import {
   label,
   contact,
 } from '../../core/art.ts'
+import { umedaHangingSign } from './signage/index.ts'
 import { areas, gates, ramps, onRamp, boundary, enclosure, type Pos } from './world.ts'
 import { contains, localPoint, type Point } from '../../core/world.ts'
 import { westWaiting } from './jrWestHall.ts'
@@ -469,22 +469,58 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
   ])
   // Mount at the approaches to the two banks. The central stair has no
   // ceiling to hang a board from: it is under the open oval on 5F.
+  // Authentic Osaka Station City bronze-charcoal slim double-sided lightboxes
+  // with diagonal vector arrows (zero visual clash with 2F/3F Atrium signs).
   for (const x of [-12.76, 7.27])
-    hanging(
-      b,
+    umedaHangingSign(b, {
       x,
-      15.38,
-      -65.72,
-      '連絡橋口 ・ 時空の広場',
-      'Bridge Gate  /  Toki-no-Hiroba',
-      x < 0 ? '↖' : '↗',
-      Math.PI,
-      3.84,
-      '#ffbb32',
-      ['中央北口・アトリウム広場', 'Central North Gate  /  Atrium', x < 0 ? '↖' : '↗'],
-      16.85,
-    )
-  hanging(b, -3, -2.25, 102, '阪神電車 ・ 地下街', 'Hanshin Railway  /  DIAMOR', '↑', Math.PI)
+      y: 15.38,
+      z: -65.72,
+      w: 3.84,
+      h: 0.76,
+      rot: Math.PI,
+      theme: 'osc',
+      front: {
+        jp: '連絡橋口 ・ 時空の広場',
+        en: 'Bridge Gate / Toki-no-Hiroba',
+        arrow: x < 0 ? 'upLeft' : 'upRight',
+        arrowSide: x < 0 ? 'left' : 'right',
+        floor: '3F',
+        badges: ['JR'],
+      },
+      back: {
+        jp: '中央北口・アトリウム広場',
+        en: 'Central North Gate / Atrium',
+        arrow: x < 0 ? 'upLeft' : 'upRight',
+        arrowSide: x < 0 ? 'left' : 'right',
+        floor: '2F',
+      },
+      ceilingY: 16.85,
+      name: 'Atrium 3F bridge sign',
+    })
+  umedaHangingSign(b, {
+    x: -3,
+    y: -2.25,
+    z: 102,
+    w: 5.2,
+    h: 0.88,
+    rot: Math.PI,
+    theme: 'umedaTransit',
+    front: {
+      jp: '阪神電車 ・ 地下街',
+      en: 'Hanshin Railway / DIAMOR',
+      arrow: 'up',
+      badges: ['HS'],
+    },
+    back: {
+      jp: 'JR 大阪駅 ・ 中央南口',
+      en: 'JR Osaka Station / Central South Gate',
+      arrow: 'up',
+      badges: ['JR'],
+    },
+    ceilingY: -1.68,
+    name: 'Central south B1 link',
+  })
   b.finish(92)
   return (time: number, p: Pos) => {
     tick(time, p)

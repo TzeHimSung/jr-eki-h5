@@ -4,6 +4,13 @@ import type { Pos, Ramp } from '../../core/world.ts'
 import { cheeks, lawson, portals } from './eastCourtLayout.ts'
 import { plaque, print, Shop, windowGlass } from './interiorArt.ts'
 import { convenience } from './jrKonbini.ts'
+import {
+  JR,
+  drawArrow,
+  drawExitCodeBox,
+  drawJrMonogram,
+  drawOperatorBadge,
+} from './signage/index.ts'
 
 const stone = 0xe8e6e0,
   alu = 0x9b9e9e,
@@ -13,22 +20,26 @@ function gate(b: Shop, site: (typeof portals)[number]) {
   const { width: w, jp, en } = site
   const north = site === portals[0]
   const outside = print(1098, 206, (c, w, h) => {
-    c.fillStyle = north ? '#e5e4da' : '#fffde9'
+    c.fillStyle = north ? '#efeee6' : '#faf9f2'
     c.fillRect(0, 0, w, h)
-    c.fillStyle = north ? '#eeeee6' : '#0757a2'
-    c.fillRect(0, 0, 227, h)
-    label(c, 'JR', 109, 99, 128, north ? '#0970b2' : '#f5fbff', 900, 'center', 195)
-    label(c, '大阪駅' + jp, 651, 72, 92, '#25262a', 760, 'center', 791)
-    label(c, 'Osaka Station ' + en, 651, 157, 46, '#282829', 640, 'center', 803)
+    c.fillStyle = north ? '#0072bc' : '#0072bc'
+    c.fillRect(0, 0, 224, h)
+    drawJrMonogram(c, 34, 62, 1.75, '#ffffff')
+    label(c, '大阪駅' + jp, 654, 72, 86, JR.exitInk, 780, 'center', 810)
+    label(c, 'Osaka Station ' + en, 654, 155, 44, '#2b2f38', 600, 'center', 810)
   })
   const inside = print(1098, 206, (c, w, h) => {
-    c.fillStyle = '#ffca13'
+    c.fillStyle = JR.exitBg
     c.fillRect(0, 0, w, h)
-    label(c, '↑', 93, 103, 149, '#141715', 720, 'center')
-    label(c, jp, 420, 71, 93, '#111315', 720, 'center', 467)
-    label(c, en, 420, 155, 48, '#17191b', 670, 'center', 477)
-    label(c, north ? '阪急電車' : '大阪シティバス', 879, 67, 49, '#111315', 700, 'center', 385)
-    label(c, north ? '地下鉄 御堂筋線' : '阪神電車', 879, 139, 49, '#171a18', 630, 'center', 385)
+    drawArrow(c, 78, h / 2, 102, 'up', JR.exitInk)
+    label(c, jp, 152, 70, 82, JR.exitInk, 780, 'left', 490)
+    label(c, en, 154, 154, 42, '#24272e', 600, 'left', 490)
+    c.fillStyle = '#1e2026'
+    c.fillRect(660, 28, 3, h - 56)
+    drawOperatorBadge(c, 712, 68, 52, north ? 'HK' : 'BUS')
+    drawOperatorBadge(c, 712, 142, 52, north ? 'M16' : 'HS')
+    label(c, north ? '阪急電車' : '大阪シティバス', 754, 68, 44, JR.exitInk, 720, 'left', 324)
+    label(c, north ? '地下鉄 御堂筋線' : '阪神電車', 754, 142, 44, JR.exitInk, 700, 'left', 324)
   })
   for (const s of [-1, 0, 1]) {
     const x = (s * w) / 2
@@ -67,31 +78,27 @@ function gate(b: Shop, site: (typeof portals)[number]) {
 }
 
 const metroName = print(978, 174, (c, w, h) => {
-  c.fillStyle = '#212326'
+  c.fillStyle = '#1c2026'
   c.fillRect(0, 0, w, h)
-  label(c, '↓', 89, 78, 128, '#fff', 720, 'center')
-  c.beginPath()
-  c.strokeStyle = '#e73542'
-  c.lineWidth = 16
-  c.arc(248, 86, 70, 0, Math.PI * 2)
-  c.stroke()
-  label(c, 'M16', 248, 84, 54, '#fff', 700, 'center')
-  label(c, '地下鉄 御堂筋線', 645, 53, 69, '#fffdf2', 700, 'center', 560)
-  label(c, 'Subway Midosuji Line', 645, 127, 43, '#fffdf2', 600, 'center', 568)
+  drawArrow(c, 74, h / 2, 92, 'down', '#ffffff')
+  drawOperatorBadge(c, 222, h / 2, 128, 'M16')
+  label(c, '地下鉄 御堂筋線　梅田駅', 322, 56, 56, '#ffffff', 760, 'left', 626)
+  label(c, 'Osaka Metro Midosuji Line · Umeda', 324, 124, 34, '#cfd5de', 560, 'left', 626)
 })
 
 function subway(b: Shop, x: number, z: number, upper: boolean, exit: number) {
   const h = upper ? 2.99 : -3.123
   const width = exit === 9 ? 3.32 : 4.76
   const arrow = print(1032, 181, (c, w, h) => {
-    c.fillStyle = '#1b1d22'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#ffcc26'
-    c.fillRect(0, 0, 345, h)
-    label(c, '出口 ' + exit, 131, 90, 72, '#222', 780, 'center', 207)
-    label(c, '↑', 292, 84, 79, '#222', 790, 'center')
-    label(c, 'JR線 大阪駅', 683, 56, 66, '#fff', 760, 'center')
-    label(c, exit === 9 ? 'Midosuji Gate' : 'South Gate / Bus', 681, 131, 50, '#fff', 580, 'center')
+    c.fillStyle = '#ffd200'
+    c.fillRect(0, 0, 360, h)
+    drawExitCodeBox(c, 132, h / 2, 200, 118, '出口 ' + exit, JR.exitInk, '#ffd200')
+    drawArrow(c, 294, h / 2, 82, 'up', JR.exitInk)
+    drawOperatorBadge(c, 434, h / 2, 88, 'JR')
+    label(c, 'JR線 大阪駅', 506, 56, 62, '#ffffff', 780, 'left', 498)
+    label(c, exit === 9 ? 'Midosuji Gate' : 'South Gate / Bus', 508, 128, 42, JR.darkMuted, 560, 'left', 498)
   })
   b.block(x, h, z, width + 0.103, 0.723, 0.148, dark, steel)
   for (const s of [-1, 1]) {

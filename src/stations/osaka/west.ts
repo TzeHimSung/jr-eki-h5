@@ -10,7 +10,8 @@ import { herbisTerminal } from './herbisTerminal.ts'
 import { westArt } from './westArt.ts'
 import { inogateArt } from './inogate.ts'
 import * as T from 'three'
-import { Batch, board, canvas, glass, glow, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../core/art.ts'
+import { signMaterial } from './signage/index.ts'
 import { localPoint, type Pos, type Point } from '../../core/world.ts'
 import { buildings } from './world.ts'
 import { wallRuns } from './office.ts'
@@ -65,11 +66,42 @@ function showcase(i: number) {
   })
   return new T.MeshBasicMaterial({ map, side: T.DoubleSide })
 }
+function fasciaPlate(title: string, sub: string, bg: string, ink: string, worldW: number, worldH: number) {
+  return signMaterial(
+    `west-fascia|${title}|${sub}|${bg}|${ink}|${(worldW / worldH).toFixed(2)}`,
+    worldW,
+    worldH,
+    (c, w, h) => {
+      c.fillStyle = bg
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = ink
+      c.globalAlpha = 0.25
+      c.fillRect(0, h - Math.max(3, h * 0.035), w, Math.max(3, h * 0.035))
+      c.globalAlpha = 1
+      const avail = w * 0.9
+      if (sub) {
+        label(c, title, w * 0.5, h * 0.38, h * 0.36, ink, 760, 'center', avail)
+        label(c, sub, w * 0.5, h * 0.74, h * 0.2, ink, 540, 'center', avail)
+      } else {
+        label(c, title, w * 0.5, h * 0.52, h * 0.44, ink, 760, 'center', avail)
+      }
+    },
+    {
+      pxPerMeter: 180,
+      maxW: 1280,
+      maxH: 384,
+      lit: true,
+      name: `West fascia ${title}`,
+      theme: 'herbis',
+      texts: sub ? [title, sub] : [title],
+      role: 'fascia',
+    },
+  )
+}
 function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
   const [id, shop, sign, bg, ink, hue] = record
   const site = buildings.find((a) => a.id.startsWith('bldg_' + id))!
   const b = new Batch(g)
-  const lettering = board(shop, sign, bg, ink)
   const flagship = id === '7db6a1f4',
     old = shop.startsWith('大阪駅前')
   const h = old ? 4.29 : 5.47
@@ -119,8 +151,15 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
     const [a, c] = at(0, 0.407)
     const m =
       flagship && names < 2
-        ? board(names === 0 ? 'GUCCI' : 'TIFFANY & CO.', '', names === 0 ? '#302c2c' : '#2f847d')
-        : lettering
+        ? fasciaPlate(
+            names === 0 ? 'GUCCI' : 'TIFFANY & CO.',
+            '',
+            names === 0 ? '#2b2829' : '#2c847d',
+            '#f8f5ec',
+            w,
+            1.56,
+          )
+        : fasciaPlate(shop, sign, bg, ink, w, 1.56)
     b.wall(a, h - 0.43, c, w, 1.56, yaw, m)
     names++
     for (const side of [-1, 1]) {

@@ -78,38 +78,66 @@ function track(
 // Illustrative evening headways in seconds, not a live timetable. The first
 // column of times deliberately staggers the approaches at the start of a visit.
 export const tracks: Track[] = [
-  track(1, '大阪環状線', '普通', '西九条・新今宮', 'Nishikujo / Shin-Imamiya', 'loop', 8, 0xea4623, 19, 106),
-  track(2, '大阪環状線', '普通', '京橋・鶴橋', 'Kyobashi / Tsuruhashi', 'loop', 8, 0xea4623, 43, 109),
-  track(3, 'JR宝塚線', '特急こうのとり', '城崎温泉', 'Kinosakionsen', 'express', 7, 0xf2bc17, 75, 162),
-  track(4, 'JR宝塚線', '丹波路快速', '篠山口', 'Sasayamaguchi', 'rapid', 8, 0xf2bc17, 6, 134),
-  track(5, 'JR神戸線', '新快速', '姫路', 'Himeji', 'rapid', 12, 0x168bdd, 36, 114),
-  track(6, 'JR神戸線', '普通', '西明石', 'Nishi-Akashi', 'local', 7, 0x168bdd, 68, 104),
-  track(7, 'JR京都線', '普通', '高槻', 'Takatsuki', 'local', 7, 0x168bdd, 14, 113),
-  track(8, 'JR京都線', '新快速', '米原', 'Maibara', 'rapid', 12, 0x168bdd, 99, 119),
-  track(9, 'JR京都線', '快速', '野洲', 'Yasu', 'rapid', 8, 0x168bdd, 53, 139),
-  track(10, 'JR京都線', '新快速', '長浜', 'Nagahama', 'rapid', 12, 0x168bdd, 114, 147),
-  track(11, '北陸方面', '特急サンダーバード', '敦賀', 'Tsuruga', 'express', 9, 0x3269bd, 25, 172),
-  track(21, '関西空港方面', '特急はるか', '関西空港', 'Kansai-airport', 'haruka', 9, 0x385aca, 23, 142),
-  track(22, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x19a8c5, 52, 133),
-  track(23, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x19a8c5, 112, 133),
-  track(24, '京都方面', '特急はるか', '京都', 'Kyoto', 'haruka', 9, 0x385aca, 40, 151),
+  track(1, '大阪環状線', '普通', '西九条・新今宮', 'Nishikujo / Shin-Imamiya', 'loop', 8, 0xd62a20, 19, 106),
+  track(2, '大阪環状線', '普通', '京橋・鶴橋', 'Kyobashi / Tsuruhashi', 'loop', 8, 0xd62a20, 43, 109),
+  track(3, 'JR宝塚線', '特急こうのとり', '城崎温泉', 'Kinosakionsen', 'express', 7, 0xf3c11d, 75, 162),
+  track(4, 'JR宝塚線', '丹波路快速', '篠山口', 'Sasayamaguchi', 'rapid', 8, 0xf3c11d, 6, 134),
+  track(5, 'JR神戸線', '新快速', '姫路', 'Himeji', 'rapid', 12, 0x0072bc, 36, 114),
+  track(6, 'JR神戸線', '普通', '西明石', 'Nishi-Akashi', 'local', 7, 0x0072bc, 68, 104),
+  track(7, 'JR京都線', '普通', '高槻', 'Takatsuki', 'local', 7, 0x0072bc, 14, 113),
+  track(8, 'JR京都線', '新快速', '米原', 'Maibara', 'rapid', 12, 0x0072bc, 99, 119),
+  track(9, 'JR京都線', '快速', '野洲', 'Yasu', 'rapid', 8, 0x0072bc, 53, 139),
+  track(10, 'JR京都線', '新快速', '長浜', 'Nagahama', 'rapid', 12, 0x0072bc, 114, 147),
+  track(11, '北陸方面', '特急サンダーバード', '敦賀', 'Tsuruga', 'express', 9, 0x0072bc, 25, 172),
+  track(21, '関西空港方面', '特急はるか', '関西空港', 'Kansai-airport', 'haruka', 9, 0xd62a20, 23, 142),
+  track(22, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x476f8f, 52, 133),
+  track(23, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x476f8f, 112, 133),
+  track(24, '京都方面', '特急はるか', '京都', 'Kyoto', 'haruka', 9, 0x0072bc, 40, 151),
 ]
 
-const nextStops: Record<number, [string, string, string, string?]> = {
-  1: ['JR-O11', '福島', 'Fukushima', 'ふくしま'],
-  2: ['JR-O11', '天満', 'Temma', 'てんま'],
-  3: ['JR-G47', '尼崎', 'Amagasaki'],
-  4: ['JR-G47', '尼崎', 'Amagasaki'],
-  5: ['JR-A47', '尼崎', 'Amagasaki'],
-  6: ['JR-A47', '塚本', 'Tsukamoto'],
-  21: ['JR-O11', '天王寺', 'Tennoji'],
-  22: ['JR-F01', '新大阪', 'Shin-Osaka'],
-  23: ['JR-F01', '新大阪', 'Shin-Osaka'],
+type StopSpec = {
+  readonly code: string
+  readonly line: 'O' | 'G' | 'A' | 'F'
+  readonly next: string
+  readonly english: string
+  readonly reading: string
+  readonly previous?: { readonly next: string; readonly english: string; readonly reading: string }
+}
+
+const FUKUSHIMA = { next: '福島', english: 'Fukushima', reading: 'ふくしま' } as const
+const TEMMA = { next: '天満', english: 'Temma', reading: 'てんま' } as const
+const TSUKAMOTO = { next: '塚本', english: 'Tsukamoto', reading: 'つかもと' } as const
+const SHIN_OSAKA = { next: '新大阪', english: 'Shin-Osaka', reading: 'しんおおさか' } as const
+const NISHIKUJO = { next: '西九条', english: 'Nishikujō', reading: 'にしくじょう' } as const
+
+// Real-world Osaka Station neighbor stations and line codes per platform track
+// as of 2026-12-15. Tracks 22-23 (JR-F01) terminate at Osaka so their west
+// side is blank; Track 21 (red) and Track 24 (blue) traverse the Umeda Freight
+// Line between Nishikujo and Shin-Osaka.
+const trackSignSpecs: Record<number, StopSpec> = {
+  1: { code: 'JR-O11', line: 'O', ...FUKUSHIMA, previous: TEMMA },
+  2: { code: 'JR-O11', line: 'O', ...TEMMA, previous: FUKUSHIMA },
+  3: { code: 'JR-G47', line: 'G', ...TSUKAMOTO, previous: SHIN_OSAKA },
+  4: { code: 'JR-G47', line: 'G', ...TSUKAMOTO, previous: SHIN_OSAKA },
+  5: { code: 'JR-A47', line: 'A', ...TSUKAMOTO, previous: SHIN_OSAKA },
+  6: { code: 'JR-A47', line: 'A', ...TSUKAMOTO, previous: SHIN_OSAKA },
+  7: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: TSUKAMOTO },
+  8: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: TSUKAMOTO },
+  9: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: TSUKAMOTO },
+  10: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: TSUKAMOTO },
+  11: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: TSUKAMOTO },
+  21: { code: 'JR-O11', line: 'O', ...NISHIKUJO, previous: SHIN_OSAKA },
+  22: { code: 'JR-F01', line: 'F', ...SHIN_OSAKA },
+  23: { code: 'JR-F01', line: 'F', ...SHIN_OSAKA },
+  24: { code: 'JR-A47', line: 'A', ...SHIN_OSAKA, previous: NISHIKUJO },
 }
 
 export function stationSign(t: Track) {
-  const [code, next, english, reading = next] = nextStops[t.number] ?? ['JR-A47', '新大阪', 'Shin-Osaka']
-  return { code, next, english, reading, right: -t.side * t.direction > 0 }
+  const spec = trackSignSpecs[t.number] ?? { code: 'JR-A47', line: 'A' as const, ...SHIN_OSAKA, previous: TSUKAMOTO }
+  return {
+    ...spec,
+    right: -t.side * t.direction > 0,
+  }
 }
 
 export const carLength = 20

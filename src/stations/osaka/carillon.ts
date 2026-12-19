@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, canvas, label, steel, steelGray, glass, contact, glow, warm } from '../../core/art.ts'
+import { Batch, canvas, label, steel, steelGray, glass, contact, glow, warm } from '../../core/art.ts'
+import { drawArrow, umedaFaceMaterial } from './signage/index.ts'
 import { stationLeases } from './stationLeases.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
 import { cafePatio, carillonClock, eastJambs, eventEdge, midoBank, teaDoor } from './carillonLayout.ts'
@@ -88,7 +89,13 @@ function liftFaces(b: Batch) {
     5.541,
     0.568,
     0,
-    board('御堂筋側 エレベーター', 'Midosuji-side Elevators', '#323335'),
+    umedaFaceMaterial(
+      { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators', icons: ['elevator'], align: 'left' },
+      5.541,
+      0.568,
+      'osc',
+      'Midosuji-side Elevators',
+    ),
   )
   b.block(x, 10.89, z1 - 0.023, w - 0.136, 0.069, 0.042, warm, glow)
   // Fluted side cheeks and a matching public arcade return.
@@ -132,7 +139,15 @@ function front(g: T.Group) {
   const z = -73.085
   b.block(lip, 9.183, z, 0.279, 0.752, 5.239, 0x493e3a, steel)
   b.wall(lip + 0.148, 9.182, z, 5.157, 0.695, pi / 2, sign)
-  b.wall(lip - 0.148, 9.182, z, 5.157, 0.695, -pi / 2, board('カリヨン広場', 'Carillon Plaza', '#3f3836'))
+  b.wall(
+    lip - 0.148,
+    9.182,
+    z,
+    5.157,
+    0.695,
+    -pi / 2,
+    umedaFaceMaterial({ jp: 'カリヨン広場', en: 'Carillon Plaza', align: 'center' }, 5.157, 0.695, 'osc', 'Carillon Plaza'),
+  )
   b.block(lip, 10.326, z, 0.071, 1.546, 5.258, 0x97adbc, glass)
   for (const s of [-1, 1]) {
     b.block(lip, 10.362, z + 1.269 * s, 0.087, 1.686, 0.033, 0x64594e, steel)
@@ -189,7 +204,7 @@ function directoryStrip() {
       const y = 359 + 128 * i
       c.fillStyle = '#607e74'
       c.fillRect(27, y - 52, 424, 2)
-      label(c, '←', 74, y + 11, 53, '#fffdf6', 570, 'center')
+      drawArrow(c, 74, y + 18, 48, 'left', '#fffdf6')
       label(c, s, 129, y, 38, 'white', 600, 'left', 286)
       label(c, t, 129, y + 48, 25, '#f4efe1')
     }

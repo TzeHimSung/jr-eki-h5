@@ -338,7 +338,7 @@ test('station signs point toward the next stop in the viewer’s local frame', (
     assert.equal(right, -t.side * t.direction > 0)
     if (t.number <= 2) assert.equal(code, 'JR-O11')
     if (t.number === 6) assert.equal(next, '塚本')
-    if (t.number === 21) assert.equal(next, '天王寺')
+    if (t.number === 21) assert.equal(next, '西九条')
     if (t.number === 22 || t.number === 23) assert.equal(code, 'JR-F01')
     if (t.number === 24 || t.number === 11) assert.equal(english, 'Shin-Osaka')
   }

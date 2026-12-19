@@ -1,17 +1,16 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glass,
   glow,
-  hanging,
   label,
   solid,
   steel,
   warm,
 } from '../../core/art.ts'
+import { parseArrow, umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../core/world.ts'
 import { cinemaHall } from './cinema.ts'
 import { diningBays } from './northDining.ts'
@@ -69,14 +68,21 @@ function edges(g: T.Group, y: number) {
             ? ['和らぎの庭', 'Yawaragi Garden']
             : ['LUCUA DINING', 'ルクアダイニング']
         const [u, v] = localPoint(x, z, a, 0, d * 0.135)
+        const signW = Math.min(6.5, w - 0.231)
         b.wall(
           u,
           3.44,
           v,
-          Math.min(6.5, w - 0.231),
+          signW,
           0.889,
           d > 0 ? a : a + pi,
-          board(sign[0], sign[1], support ? '#635345' : '#433b36'),
+          umedaFaceMaterial(
+            { jp: sign[0], en: sign[1], floor: support ? '11F' : '10F', align: 'center' },
+            signW,
+            0.889,
+            'osc',
+            `North roof ${sign[0]}`,
+          ),
         )
       }
       continue
@@ -180,7 +186,21 @@ function columnDetails(g: T.Group) {
     const z = -76.5 + i * 3.13
     for (const a of [-1, 1]) b.block(17.81, 1.354, z + a * 0.539, 0.08, 2.68, 1.06, silver, steel)
     b.block(17.81, 2.928, z, 0.139, 0.198, 0.417, warm, glow)
-    b.wall(17.892, 3.268, z, 2.539, 0.47, pi / 2, board('中央エレベーター', '10F    ELEVATORS', '#403428'))
+    b.wall(
+      17.892,
+      3.268,
+      z,
+      2.539,
+      0.47,
+      pi / 2,
+      umedaFaceMaterial(
+        { jp: '中央エレベーター', en: 'ELEVATORS', floor: '10F', icons: ['elevator'] },
+        2.539,
+        0.47,
+        'osc',
+        'North 10F elevators',
+      ),
+    )
   }
   // The return walls at the three junctions are visible from the
   // approaching corridors. Keep their directories in sync with the bays.
@@ -217,30 +237,35 @@ function columnDetails(g: T.Group) {
 function atriumSigns(scene: T.Scene) {
   const b = new Batch(scene)
   for (const [y, z] of escalatorSigns) {
-    b.block(flightX, y + 3.073, z, 4.22, 1.221, 0.168, black, steel)
+    b.block(flightX, y + 3.073, z, 4.22, 1.18, 0.14, black, steel)
     b.wall(
       flightX,
       y + 3.073,
-      z + 0.091,
+      z + 0.076,
       4.08,
       1.082,
       0,
-      board('シネマ ・ 風の広場    11F', 'LUCUA DINING    10F', '#eeece7', '#202327', '#ddd7ce', '↑'),
+      umedaFaceMaterial(
+        { jp: 'シネマ ・ 風の広場', en: 'OSC Cinema 11F / LUCUA Dining 10F', floor: '11F', arrow: 'up' },
+        4.08,
+        1.082,
+        'oscLight',
+        'Atrium upper escalator up',
+      ),
     )
     b.wall(
       flightX,
       y + 3.073,
-      z - 0.091,
+      z - 0.076,
       4.08,
       1.082,
       pi,
-      board(
-        y === 18 ? '時空の広場' : '時空の広場    5F',
-        'Toki-no-hiroba Plaza',
-        '#eeece7',
-        '#28282d',
-        '#e3ded5',
-        '↑',
+      umedaFaceMaterial(
+        { jp: '時空の広場', en: 'Toki-no-Hiroba Plaza', floor: '5F', arrow: 'up' },
+        4.08,
+        1.082,
+        'oscLight',
+        'Atrium upper escalator down',
       ),
     )
     const x = flightX - 2.26
@@ -248,8 +273,24 @@ function atriumSigns(scene: T.Scene) {
     for (const side of [-1, 1])
       b.block(x + side * 0.073, y + 1.9, z + 0.124, 0.033, 3.815, 0.032, silver, steel)
   }
-  for (const { x, y, z, width, yaw, front, back, accent } of blades)
-    hanging(b, x, y, z, ...front, yaw, width, accent, back)
+  for (const { x, y, z, width, yaw, front, back } of blades) {
+    const fArr = parseArrow(front[2])
+    const bArr = back ? parseArrow(back[2]) : undefined
+    umedaHangingSign(b, {
+      x,
+      y,
+      z,
+      w: width,
+      rot: yaw,
+      theme: front[0].includes('ルクア') ? 'lucua' : 'osc',
+      front: { jp: front[0], en: front[1], arrow: fArr },
+      back: back
+        ? { jp: back[0], en: back[1], arrow: bArr }
+        : { jp: '大阪ステーションシティ', en: 'Osaka Station City', arrow: fArr === 'up' ? 'up' : undefined },
+      drop: 1.5,
+      name: `North roof ${front[0]}`,
+    })
+  }
   b.finish(96)
 }
 
@@ -267,13 +308,12 @@ function galleryLighting(scene: T.Scene) {
     4.462,
     0.797,
     pi / 2,
-    board(
-      '風の広場  ・  サポートプラザ',
-      'Wind Plaza    /    Support Plaza',
-      '#463728',
-      '#fff6d3',
-      '#eddfce',
-      '11F',
+    umedaFaceMaterial(
+      { jp: '風の広場 ・ サポートプラザ', en: 'Wind Plaza / Support Plaza', floor: '11F' },
+      4.462,
+      0.797,
+      'osc',
+      'Wind Plaza 11F portal',
     ),
   )
   trim.wall(
@@ -283,13 +323,12 @@ function galleryLighting(scene: T.Scene) {
     4.462,
     0.792,
     -pi / 2,
-    board(
-      '和らぎの庭  ・  ルクアダイニング',
-      'Yawaragi Garden  /  LUCUA Dining',
-      '#463728',
-      '#fff6d3',
-      '#eddfce',
-      '10F',
+    umedaFaceMaterial(
+      { jp: '和らぎの庭 ・ ルクアダイニング', en: 'Yawaragi Garden / LUCUA Dining', floor: '10F' },
+      4.462,
+      0.792,
+      'osc',
+      'Yawaragi Garden 10F portal',
     ),
   )
   for (const z of [-113.46, -106.11]) {
@@ -317,11 +356,24 @@ function galleryLighting(scene: T.Scene) {
 
 function visitorServices(g: T.Group) {
   const b = new Batch(g)
-  const club = board('コナミスポーツクラブ', 'KONAMI SPORTS CLUB', '#981328')
+  const clubOuter = umedaFaceMaterial(
+    { jp: 'コナミスポーツクラブ', en: 'KONAMI SPORTS CLUB', align: 'center' },
+    5.212,
+    0.794,
+    'links',
+    'Konami Sports outer',
+  )
+  const clubInner = umedaFaceMaterial(
+    { jp: 'コナミスポーツクラブ', en: 'KONAMI SPORTS CLUB', align: 'center' },
+    6.748,
+    0.69,
+    'links',
+    'Konami Sports inner',
+  )
   b.block(-43.34, 4.408, -95.229, 5.28, 0.857, 0.286, 0x831327)
-  b.wall(-43.34, 4.406, -95.38, 5.212, 0.794, pi, club)
+  b.wall(-43.34, 4.406, -95.38, 5.212, 0.794, pi, clubOuter)
   b.block(-51.607, 3.101, -82.24, 6.86, 0.745, 0.13, 0x82172a)
-  b.wall(-51.607, 3.101, -82.322, 6.748, 0.69, pi, club)
+  b.wall(-51.607, 3.101, -82.322, 6.748, 0.69, pi, clubInner)
   const desk = upperRows.find((r) => r.stores[0][0] === 'JTB')!
   const leaflet = new T.MeshBasicMaterial({
     map: canvas(1056, 575, (c) => {

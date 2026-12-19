@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, canvas, contact, glow, label, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, canvas, contact, glow, label, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { signMaterial, umedaFaceMaterial } from './signage/index.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
 import { crosswalkPaint, arterial, markedRoad, roadWidth, signalState, type Drive } from './traffic.ts'
 import type { UrbanData } from './urbanData.ts'
@@ -215,7 +216,28 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
       const [u, v] = pos(1.94, 0.87)
       b.block(u, shaft, v, 1.84, 0.51, 0.14, 0xf1f3e7, solid, yaw)
       const [U, V] = pos(1.94, 0.78)
-      b.wall(U, shaft, V, 1.79, 0.44, yaw + Math.PI, board(stop.name, '', '#f7f6ea', '#172e45'))
+      b.wall(
+        U,
+        shaft,
+        V,
+        1.79,
+        0.44,
+        yaw + Math.PI,
+        signMaterial(
+          `road-intersection|${stop.name}`,
+          1.79,
+          0.44,
+          (c, w, h) => {
+            c.fillStyle = '#f8f8f2'
+            c.fillRect(0, 0, w, h)
+            c.strokeStyle = '#0f4c81'
+            c.lineWidth = Math.max(6, h * 0.08)
+            c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, w - c.lineWidth, h - c.lineWidth)
+            label(c, stop.name, w / 2, h * 0.52, h * 0.52, '#0f3358', 780, 'center', w * 0.86)
+          },
+          { name: `Intersection ${stop.name}`, theme: 'oscLight', texts: [stop.name], role: 'road-intersection' },
+        ),
+      )
     }
     const group = new T.Group()
     group.position.set(cx, shaft, cz)
@@ -228,14 +250,31 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
   }
 
   const disc = new T.CylinderGeometry(0.305, 0.305, 0.089, 22)
-  const destination = board('大阪駅前', 'Osaka Station', '#f6eee1', '#1a5244')
+  const destination = umedaFaceMaterial(
+    { jp: '大阪駅前', en: 'Osaka Station', align: 'center' },
+    0.48,
+    0.31,
+    'whity',
+    'Bus stop Osaka Station',
+  )
   for (const a of busStops) {
     if (a.id === u3.id || herbisBays.some((p) => p.id === a.id)) continue
     const { x, z, yaw } = a
     const b = district(x, z)
     if (a.id === dropOff.id) {
       // Former stop 12 became alighting-only G on 12 January 2026.
-      const banner = board('おりば専用', 'Alighting only', '#105948', '#ffffff', '#f7f6ec', dropOff.ref)
+      const banner = umedaFaceMaterial(
+        {
+          exitCode: dropOff.ref,
+          jp: 'おりば専用',
+          en: 'Alighting only',
+          icons: ['bus'],
+        },
+        2.756,
+        0.771,
+        'hanshinDept',
+        'Bus stop G banner',
+      )
       const marker = new T.MeshBasicMaterial({
         toneMapped: false,
         map: canvas(288, 512, (c) => {
@@ -274,7 +313,9 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
         0.48,
         0.31,
         yaw + (d > 0 ? 0 : Math.PI),
-        a.name === '大阪駅前' ? destination : board(a.name!, a.en ?? 'BUS', '#f6eee1', '#165b3d'),
+        a.name === '大阪駅前'
+          ? destination
+          : umedaFaceMaterial({ jp: a.name!, en: a.en ?? 'BUS', align: 'center' }, 0.48, 0.31, 'whity', `Bus stop ${a.name}`),
       )
       for (let j = 0; j < 13; j++)
         b.block(u, 1.81 - j * 0.071, v, 0.384, 0.017, 0.012, j % 4 ? steelGray : 0x22614a, solid, yaw)

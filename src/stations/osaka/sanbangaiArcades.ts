@@ -1,11 +1,12 @@
 import * as T from 'three'
-import { Batch, board, glow, hanging, solid, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, glow, solid, steel, steelGray, warm } from '../../core/art.ts'
 import { onRamp, type Pos } from '../../core/world.ts'
 import { hankyu } from './eastLayout.ts'
 import { northMall, passageIslands, passageRows, southB1 } from './sanbangaiLayout.ts'
 import { showcases } from './showcases.ts'
 import type { Site } from './floorplan.ts'
 import { ramps } from './layout.ts'
+import { umedaHangingSign } from './signage/index.ts'
 
 const pi = Math.PI,
   cream = 0xe1dbcc,
@@ -139,36 +140,99 @@ export function sanbangaiArcades(scene: T.Scene) {
     }
   }
   for (const u of [-36, 38]) {
-    hanging(core, u, 2.932, -27.55, 'ホワイティうめだ', 'WHITY UMEDA', '↑', -pi / 2, 4.986, '#ecad31', [
-      '御堂筋線　梅田駅',
-      'Midosuji Line',
-      '↑',
-    ])
+    umedaHangingSign(core, {
+      x: u,
+      y: 2.932,
+      z: -27.55,
+      w: 4.986,
+      h: 0.78,
+      rot: -pi / 2,
+      ceilingY: 4.01,
+      theme: 'whity',
+      front: { jp: 'ホワイティうめだ', en: 'WHITY UMEDA', arrow: 'up' },
+      back: {
+        theme: 'metro',
+        jp: '御堂筋線 梅田駅',
+        en: 'Midosuji Line / Umeda Sta.',
+        badges: ['M16'],
+        arrow: 'up',
+      },
+    })
   }
-  const s = board('阪急三番街   南館', 'HANKYU SANBAN GAI    SOUTH   B1F', '#32281f')
-  core.block(-27.31, 3.05, -7.43, 6.31, 1.1, 0.16, ink)
-  core.wall(-27.31, 3.05, -7.338, 6.26, 1.064, 0, s)
+  umedaHangingSign(core, {
+    x: -27.31,
+    y: 3.05,
+    z: -7.43,
+    w: 6.26,
+    h: 1.0,
+    rot: 0,
+    ceilingY: 4.01,
+    theme: 'hankyu',
+    front: {
+      jp: '阪急三番街 南館',
+      en: 'HANKYU SANBAN GAI  SOUTH',
+      floor: 'B1',
+      align: 'center',
+    },
+    back: {
+      theme: 'whity',
+      jp: 'ホワイティうめだ・御堂筋線',
+      en: 'Whity Umeda / Midosuji Line',
+      badges: ['M16'],
+      arrow: 'up',
+    },
+  })
   core.finish(115)
   const b = new Batch(petit)
   for (const z of [-76.4, -28.6]) {
-    hanging(b, 58.31, 3.08, z, 'プチシャン', 'Petit Champ   /   Whity', '', 0, 4.63)
+    umedaHangingSign(b, {
+      x: 58.31,
+      y: 3.08,
+      z,
+      w: 4.63,
+      h: 0.76,
+      rot: 0,
+      ceilingY: 4.01,
+      theme: 'whity',
+      front: { jp: 'プチシャン', en: 'Petit Champ / Whity Umeda', align: 'center' },
+    })
   }
   b.finish(116)
   const p = new Batch(mall)
-  hanging(p, 34, 2.95, 0, 'ノースモール', 'NORTH MALL', '', -pi / 2, 4.87)
-  hanging(
-    p,
-    92,
-    2.95,
-    0,
-    '阪急電車  ・  阪急三番街',
-    'Hankyu Railway   /   Sanbangai',
-    '↑',
-    -pi / 2,
-    5.7,
-    '#efce5e',
-    ['東梅田駅  ・  泉の広場', 'Higashi-Umeda   /   Izumi no Hiroba', '↑'],
-  )
+  umedaHangingSign(p, {
+    x: 34,
+    y: 2.95,
+    z: 0,
+    w: 4.87,
+    h: 0.76,
+    rot: -pi / 2,
+    ceilingY: 3.84,
+    theme: 'whity',
+    front: { jp: 'ノースモール', en: 'NORTH MALL / Whity Umeda', align: 'center' },
+  })
+  umedaHangingSign(p, {
+    x: 92,
+    y: 2.95,
+    z: 0,
+    w: 5.7,
+    h: 0.82,
+    rot: -pi / 2,
+    ceilingY: 3.84,
+    theme: 'hankyu',
+    front: {
+      jp: '阪急電車・阪急三番街',
+      en: 'Hankyu Railway / Sanbangai',
+      badges: ['HK'],
+      arrow: 'up',
+    },
+    back: {
+      theme: 'whity',
+      jp: '東梅田駅・泉の広場',
+      en: 'Higashi-Umeda / Izumi no Hiroba',
+      badges: ['T20'],
+      arrow: 'up',
+    },
+  })
   p.finish(126)
   const [x, z] = parentAt.point(1, -67)
   return (q: Pos) => {

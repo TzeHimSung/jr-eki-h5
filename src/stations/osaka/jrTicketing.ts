@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { Batch, board, canvas, label, steel, solid, glass, glow, contact } from '../../core/art.ts'
+import { Batch, canvas, label, steel, solid, glass, glow, contact } from '../../core/art.ts'
 import type { Rect } from '../../core/world.ts'
 import { midoTicketEnds } from './layout.ts'
 import type { TicketLine } from './jrWaymarks.ts'
+import { JR, JR_LINES, drawLineBadge, jrTicketHeader, umedaFaceMaterial, type JrLineCode } from './signage/index.ts'
 
 type Print = (ctx: CanvasRenderingContext2D) => void
-const ink = '#242829',
-  green = '#0a6642',
+const ink = JR.exitInk,
   ivory = 0xe8e5da,
   black = 0x272a29
 function face(w: number, h: number, draw: Print) {
@@ -101,27 +101,31 @@ function routeBands() {
 }
 function itinerary() {
   return face(640, 824, (c) => {
-    c.fillStyle = '#f2f1e8'
+    c.fillStyle = JR.whiteBg
     c.fillRect(0, 0, 640, 824)
-    c.fillStyle = '#132524'
+    c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 640, 80)
-    label(c, '大阪駅　のりば案内', 29, 40, 39, 'white')
-    const rows = [
-      ['1・2', '大阪環状線', 'Osaka Loop Line', '#da483b'],
-      ['3・4', 'JR宝塚線', 'JR Takarazuka Line', '#d4920d'],
-      ['5・6', 'JR神戸線', 'JR Kobe Line', '#147bb0'],
-      ['7–10', 'JR京都線', 'JR Kyoto Line', '#147bb0'],
-      ['11', '北陸方面', 'Hokuriku', '#2b507a'],
-      ['21・24', 'はるか・くろしお', 'Haruka / Kuroshio', '#544498'],
-      ['22・23', 'おおさか東線', 'Osaka Higashi Line', '#189383'],
+    label(c, '大阪駅　のりば案内', 29, 40, 38, '#ffffff', 740)
+    const rows: [string, JrLineCode, string, string][] = [
+      ['1・2', 'O', '大阪環状線', 'Osaka Loop Line'],
+      ['3・4', 'G', 'JR宝塚線', 'JR Takarazuka Line'],
+      ['5・6', 'A', 'JR神戸線', 'JR Kobe Line'],
+      ['7–10', 'A', 'JR京都線', 'JR Kyoto Line'],
+      ['11', 'A', '北陸方面　サンダーバード', 'Hokuriku / Thunderbird'],
+      ['21・24', 'O', 'はるか・くろしお', 'Haruka / Kuroshio'],
+      ['22・23', 'F', 'おおさか東線', 'Osaka Higashi Line'],
     ]
-    for (const [i, [n, jp, en, tint]] of rows.entries()) {
+    for (const [i, [n, code, jp, en]] of rows.entries()) {
       const y = 138 + i * 96
-      c.fillStyle = tint
-      c.fillRect(24, y - 36, 157, 74)
-      label(c, n, 103, y, 34, 'white', 670, 'center')
-      label(c, jp, 215, y - 12, 35, ink, 660, 'left', 397)
-      label(c, en, 216, y + 23, 23, ink)
+      const line = JR_LINES[code]
+      c.fillStyle = line.bg
+      c.beginPath()
+      c.roundRect(24, y - 34, 128, 68, 8)
+      c.fill()
+      label(c, n, 88, y + 2, 34, line.fg, 780, 'center', 118)
+      drawLineBadge(c, 186, y, 48, code)
+      label(c, jp, 224, y - 12, 33, ink, 700, 'left', 388)
+      label(c, en, 225, y + 23, 22, '#3d424b', 540, 'left', 388)
     }
     c.fillStyle = '#828579'
     c.fillRect(26, 774, 583, 2)
@@ -227,7 +231,14 @@ export function jrTicketing() {
     }
     function pair(t: number) {
       block(t, 1.91, 0.31, 1.19, 0.393, 0.51, 0xd8dbcf)
-      print(t, 1.91, 0.57, 1.146, 0.343, board('みどりの受取機', 'Ticket Pick-up', '#659c22'))
+      print(
+        t,
+        1.91,
+        0.57,
+        1.146,
+        0.343,
+        jrTicketHeader({ jp: 'みどりの受取機', en: 'Ticket Pick-up', kind: 'pickup', worldW: 1.146, worldH: 0.343 }),
+      )
       machine(t, false, true)
     }
     function bank(pass: boolean, plus: boolean, collect = false) {
@@ -253,11 +264,13 @@ export function jrTicketing() {
           0.56,
           1.203,
           0.337,
-          board(
-            title,
-            enhanced ? 'Ticket Machine Plus' : title === '定期券' ? 'Commuter Pass' : 'Reserved Seat Tickets',
-            green,
-          ),
+          jrTicketHeader({
+            jp: title,
+            en: enhanced ? 'Ticket Machine Plus' : title === '定期券' ? 'Commuter Pass' : 'Reserved Seat Tickets',
+            kind: title === '定期券' ? 'regular' : 'midori',
+            worldW: 1.203,
+            worldH: 0.337,
+          }),
         )
       }
       block(0, 2.154, 0.47, 6.48, 0.053, 0.39, black, steel)
@@ -268,7 +281,16 @@ export function jrTicketing() {
       block(t, 0.132, 0.52, width - 0.012, 0.213, 0.063, black)
       block(t, 0.859, 0.319, width, 0.077, 0.714, ivory, steel)
       block(t, 1.918, 0.103, width, 0.464, 0.535, 0x2a2c2c)
-      print(t, 1.917, 0.377, width - 0.08, 0.365, board(jp, en, jp === 'みどりの窓口' ? green : '#292d2e'))
+      print(
+        t,
+        1.917,
+        0.377,
+        width - 0.08,
+        0.365,
+        jp === 'みどりの窓口'
+          ? jrTicketHeader({ jp, en, kind: 'office', worldW: width - 0.08, worldH: 0.365 })
+          : umedaFaceMaterial({ jp, en, icons: ['info'], align: 'left' }, width - 0.08, 0.365, 'jrDark'),
+      )
       for (const i of [-0.5, 0, 0.5])
         block(t + (width - 0.07) * i, 1.296, 0.37, 0.065, 0.852, 0.072, 0x818483, steel)
       for (const d of [-1, 1]) {
@@ -297,13 +319,33 @@ export function jrTicketing() {
           block(t + 0.207, h + 0.155, 0.54, 0.039, 0.025, 0.012, (i + n) % 3 ? 0x8ad78e : 0xff8048, glow)
           block(t - 0.147, h + 0.223, 0.515, 0.176, 0.061, 0.019, 0xacae9d)
         }
-      print(0, 2.064, 0.529, 2.48, 0.214, board('コインロッカー', 'Coin Lockers', '#212322'))
+      print(
+        0,
+        2.064,
+        0.529,
+        2.48,
+        0.214,
+        umedaFaceMaterial({ jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'] }, 2.48, 0.214, 'jrDark'),
+      )
     }
     function gateMachines(side: number) {
       pair(-side * 2.578)
       const t = -side * 1.334
       block(t, 1.91, 0.31, 1.19, 0.393, 0.51, 0xd8dbcf)
-      print(t, 1.91, 0.57, 1.146, 0.343, board('みどりの券売機', 'クレジットカード専用', '#87b431'))
+      print(
+        t,
+        1.91,
+        0.57,
+        1.146,
+        0.343,
+        jrTicketHeader({
+          jp: 'みどりの券売機',
+          en: 'クレジットカード専用',
+          kind: 'midori',
+          worldW: 1.146,
+          worldH: 0.343,
+        }),
+      )
       machine(t, false, true)
     }
     return { block, print, bank, information, chart, lockers, gateMachines }
@@ -323,7 +365,13 @@ export function jrTicketing() {
           0.423,
           6.374,
           0.854,
-          board('みどりの券売機', '指定席・自由席特急券     Reserved Seat Tickets', '#5c892c'),
+          jrTicketHeader({
+            jp: 'みどりの券売機',
+            en: '指定席・自由席特急券　Reserved Seat Tickets',
+            kind: 'midori',
+            worldW: 6.374,
+            worldH: 0.854,
+          }),
         )
       }
     for (const d of [-1, 1]) {
@@ -381,11 +429,25 @@ export function jrTicketing() {
     office.information(0, 7.182, '鉄道・観光案内所', 'Travel Service Center OSAKA')
     const machines = counter(b, 0, -1, x + 0.71, a.z1 - 3.742)
     machines.bank(false, false)
-    machines.print(0, 2.694, 0.705, 5.938, 0.981, board('自動きっぷうりば', 'Tickets', '#191b1d'))
+    machines.print(
+      0,
+      2.694,
+      0.705,
+      5.938,
+      0.981,
+      umedaFaceMaterial({ jp: '自動きっぷうりば', en: 'Tickets', icons: ['ticket'] }, 5.938, 0.981, 'jrDark'),
+    )
     for (const center of [11.817, 19.349]) {
       const booth = counter(b, 0, -1, x + 0.71, z + center)
       booth.information(0, 6.528, 'みどりの窓口', 'JR Ticket Office')
-      booth.print(0, 2.714, 0.71, 5.172, 0.813, board('中央きっぷうりば', 'Tickets', '#1b1b1d'))
+      booth.print(
+        0,
+        2.714,
+        0.71,
+        5.172,
+        0.813,
+        umedaFaceMaterial({ jp: '中央きっぷうりば', en: 'Tickets', icons: ['ticket'] }, 5.172, 0.813, 'jrDark'),
+      )
       for (const t of [-2.28, -0.75, 0.75, 2.28]) {
         booth.block(t, 0.449, -1.47, 1.433, 0.889, 0.754, 0xcac6b8)
         booth.block(t, 0.961, -1.66, 0.833, 0.178, 0.442, 0x373f47)

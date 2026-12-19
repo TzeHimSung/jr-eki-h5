@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, hanging, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glass, glow, random, solid, steel, warm } from '../../core/art.ts'
 import { localPoint, inRing, onRamp, type Pos } from '../../core/world.ts'
 import { arcade, hankyu } from './eastLayout.ts'
 import {
@@ -15,6 +15,7 @@ import { flagshipTower } from './flagshipTower.ts'
 import { showcases } from './showcases.ts'
 import { shibataSite } from './shibata.ts'
 import type { Site } from './floorplan.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 
 const pi = Math.PI,
   bronze = 0xa07d50,
@@ -31,7 +32,6 @@ function arches(g: T.Group) {
   const pane = glass.clone()
   pane.opacity = 0.17
   pane.side = T.FrontSide
-  const sign = board('阪急うめだ本店', 'HANKYU    UMEDA', '#442c24', '#fae5bd')
   for (const { x, y, z, length: w, yaw, open } of flagshipEdges) {
     const strip = (
       u: number,
@@ -54,7 +54,22 @@ function arches(g: T.Group) {
       if (x > -16 && x < -15 && z < 101) continue
       strip(0, 4.182, 0, w, 1.64, 0.132, 0x957554, gold)
       const [a, c] = localPoint(x, z, yaw, 0, 0.131)
-      b.wall(a, y + 4.177, c, Math.min(w - 0.18, 6.63), 1.265, yaw, sign)
+      const signW = Math.min(w - 0.18, 6.63)
+      b.wall(
+        a,
+        y + 4.177,
+        c,
+        signW,
+        1.265,
+        yaw,
+        umedaFaceMaterial(
+          { jp: '阪急うめだ本店', en: 'HANKYU UMEDA MAIN STORE', align: 'center' },
+          signW,
+          1.265,
+          'hankyuDept',
+          'Hankyu flagship lintel',
+        ),
+      )
       strip(0, 3.284, 0, w, 0.149, 1.57, 0x51443b, steel)
       strip(0, 3.186, 0, w - 0.07, 0.055, 1.418, 0xffe3bb, glow)
       continue
@@ -117,7 +132,19 @@ function arches(g: T.Group) {
           2.468,
           0.472,
           (d * pi) / 2,
-          board('エレベーター', 'ELEVATOR    ' + (y === 0 ? '1F' : '2F'), '#4e3026'),
+          umedaFaceMaterial(
+            {
+              jp: 'エレベーター',
+              en: 'ELEVATOR',
+              floor: y === 0 ? '1F' : '2F',
+              icons: ['elevator'],
+              align: 'center',
+            },
+            2.468,
+            0.472,
+            'hankyuDept',
+            `Hankyu elevator ${y === 0 ? '1F' : '2F'}`,
+          ),
         )
       }
   }
@@ -148,7 +175,13 @@ function countersArt(g: T.Group, y: number) {
         3.44,
         0.728,
         (side * pi) / 2,
-        board(name, '', beauty ? '#282527' : '#7e6041', beauty ? '#fff' : '#fff6d0'),
+        umedaFaceMaterial(
+          { jp: name, align: 'center' },
+          3.44,
+          0.728,
+          beauty ? 'lucua' : 'hankyuDept',
+          `Hankyu counter ${name}`,
+        ),
       )
       for (let j = -8; j <= 8; j++) {
         const v = z + j * 0.412,
@@ -211,11 +244,51 @@ function countersArt(g: T.Group, y: number) {
       }
     }
   if (beauty) {
-    hanging(b, -48.48, 9.455, 53.41, 'HANKYU BEAUTY', '化粧品  ・  フレグランス', '', -pi / 2, 5.59)
-    hanging(b, -29.12, 9.45, 132.3, 'バッグギャラリー', 'Bag Gallery', '', -pi / 2, 5.22)
+    umedaHangingSign(b, {
+      x: -48.48,
+      y: 9.455,
+      z: 53.41,
+      w: 5.59,
+      h: 0.84,
+      rot: -pi / 2,
+      ceilingY: 10.97,
+      theme: 'hankyuDept',
+      front: { jp: 'HANKYU BEAUTY', en: '化粧品・フレグランス', floor: '2F', align: 'center' },
+    })
+    umedaHangingSign(b, {
+      x: -29.12,
+      y: 9.45,
+      z: 132.3,
+      w: 5.22,
+      h: 0.82,
+      rot: -pi / 2,
+      ceilingY: 10.97,
+      theme: 'hankyuDept',
+      front: { jp: 'バッグギャラリー', en: 'Bag Gallery', floor: '2F', align: 'center' },
+    })
   } else {
-    hanging(b, -25.71, 3.462, 42.5, 'アクセサリー   ・   時計', 'Accessories   /   Watches', '', pi / 2, 5.13)
-    hanging(b, -22.29, 3.426, 94.9, 'バッグギャラリー', 'Bag Gallery', '', pi / 2, 4.77)
+    umedaHangingSign(b, {
+      x: -25.71,
+      y: 3.462,
+      z: 42.5,
+      w: 5.13,
+      h: 0.82,
+      rot: pi / 2,
+      ceilingY: 4.97,
+      theme: 'hankyuDept',
+      front: { jp: 'アクセサリー・時計', en: 'Accessories / Watches', floor: '1F', align: 'center' },
+    })
+    umedaHangingSign(b, {
+      x: -22.29,
+      y: 3.426,
+      z: 94.9,
+      w: 4.77,
+      h: 0.8,
+      rot: pi / 2,
+      ceilingY: 4.97,
+      theme: 'hankyuDept',
+      front: { jp: 'バッグギャラリー', en: 'Bag Gallery', floor: '1F', align: 'center' },
+    })
   }
   b.finish(108)
   stock.finish(39)

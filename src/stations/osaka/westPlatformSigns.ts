@@ -3,12 +3,13 @@ import { canvas, label, steel, steelGray, type Batch } from '../../core/art.ts'
 import { rampPoint, type Ramp } from '../../core/world.ts'
 import { onward } from './jrWaymarks.ts'
 import { platformExits } from './layout.ts'
+import { JR, JR_LINES, drawPictogram } from './signage/index.ts'
 
 type Ink = CanvasRenderingContext2D
 type Exit = NonNullable<ReturnType<typeof platformExits.get>>
-const black = '#171b1a',
-  white = '#fffef2',
-  yellow = '#ffdc2e'
+const black = JR.exitInk,
+  white = JR.whiteBg,
+  yellow = JR.exitBg
 
 // The white transfer insert is independent of the arrow and the yellow exits.
 export function transferLegend(c: Ink, x: number, y: number, w: number, h: number) {
@@ -20,9 +21,9 @@ export function transferLegend(c: Ink, x: number, y: number, w: number, h: numbe
   label(c, 'のりかえ', 12, 60, 58, black, 740)
   label(c, 'Transfer', 14, 117, 40, black, 620)
   label(c, '21–24', 6, 225, 146, black, 720, 'left', 322)
-  c.fillStyle = '#215786'
+  c.fillStyle = JR_LINES.F.bg
   c.fillRect(351, 33, 90, 90)
-  label(c, 'F', 396, 79, 78, white, 760, 'center')
+  label(c, 'F', 396, 79, 78, white, 780, 'center')
   label(c, 'おおさか東線', 457, 54, 45, black, 710, 'left', 288)
   label(c, 'Osaka Higashi Line', 458, 106, 33, black, 610, 'left', 288)
   for (const [v, start, jp, en] of [
@@ -39,49 +40,37 @@ export function transferLegend(c: Ink, x: number, y: number, w: number, h: numbe
   }
   c.fillStyle = white
   c.fillRect(356, 149, 49, 50)
-  c.fillStyle = black
-  c.beginPath()
-  c.moveTo(380, 153)
-  for (const [u, v] of [
-    [384, 158],
-    [384, 169],
-    [401, 180],
-    [401, 184],
-    [384, 178],
-    [384, 187],
-    [389, 192],
-    [389, 195],
-    [380, 192],
-    [371, 195],
-    [371, 192],
-    [376, 187],
-    [376, 178],
-    [359, 184],
-    [359, 180],
-    [376, 169],
-    [376, 158],
-  ])
-    c.lineTo(u, v)
-  c.fill()
+  drawPictogram(c, 380, 174, 44, 'airplane', black, white)
   c.restore()
 }
 
+// JR West filled elongated arrow (straight down or U-turn behind stairwell).
 function arrow(c: Ink, x: number, y: number, behind: boolean) {
   c.save()
   c.translate(x, y)
+  c.fillStyle = black
   c.strokeStyle = black
-  c.lineWidth = 16
-  c.beginPath()
+  c.lineWidth = 15
+  c.lineCap = 'butt'
   const stem = behind ? -18 : 0
   if (behind) {
+    c.beginPath()
     c.moveTo(46, -6)
     c.arc(14, -6, 32, 0, Math.PI, true)
-  } else c.moveTo(0, -47)
-  c.lineTo(stem, 42)
-  c.moveTo(stem - 38, 4)
-  c.lineTo(stem, 42)
-  c.lineTo(stem + 38, 4)
-  c.stroke()
+    c.lineTo(stem, 24)
+    c.stroke()
+  } else {
+    c.fillRect(-8, -48, 16, 72)
+  }
+  c.beginPath()
+  c.moveTo(stem, 46)
+  c.lineTo(stem - 36, 10)
+  c.lineTo(stem - 36, -6)
+  c.lineTo(stem, 26)
+  c.lineTo(stem + 36, -6)
+  c.lineTo(stem + 36, 10)
+  c.closePath()
+  c.fill()
   c.restore()
 }
 

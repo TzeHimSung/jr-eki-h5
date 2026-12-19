@@ -1,7 +1,7 @@
 import * as T from 'three'
-import { Batch, board, canvas, dark, glow, hanging, label, steel, steelGray, warm } from '../../core/art.ts'
+import { Batch, canvas, dark, glow, label, steel, steelGray, warm } from '../../core/art.ts'
 import { ramps, fareWalls, exposed, platformExits, type Pos } from './world.ts'
-import { platforms, tracks } from './rail.ts'
+import { platforms, stationSign, tracks } from './rail.ts'
 import { escalatorOf } from './midoBeltsLayout.ts'
 import { bankOf } from './midoLandingLayout.ts'
 import { linksRail } from './linksDeck.ts'
@@ -10,27 +10,36 @@ import { hiramekiRail } from './parkDeck.ts'
 import { onHerbisTerrace } from './herbisLiftLayout.ts'
 import { onHirameki } from './greenLayout.ts'
 import { westPlatformSigns } from './westPlatformSigns.ts'
+import { onward } from './jrWaymarks.ts'
+import {
+  JR,
+  jrPlatformEntryBoard,
+  jrSplitBoard,
+  umedaHangingSign,
+  type JrTrackRow,
+} from './signage/index.ts'
 import soffits from './soffits.json' with { type: 'json' }
 
-function platformBoard(n: number) {
+function platformBoard(n: number, w: number, h: number, goingUp: boolean) {
   const t = tracks.find((t) => t.number === n)!
   const next = tracks.find((t) => t.number === n + 1)
-  const map = canvas(1536, 254, (c) => {
-    c.fillStyle = '#131919'
-    c.fillRect(0, 0, 1536, 254)
-    const rows = next ? [t, next] : [t]
-    for (const [i, r] of rows.entries()) {
-      const x = 768 * i
-      c.fillStyle = '#' + r.color.toString(16).padStart(6, '0')
-      c.fillRect(x + 10, 10, 194, 234)
-      label(c, String(r.number), x + 105, 126, 132, 'white', 740, 'center')
-      label(c, r.line, x + 232, 58, 57, 'white', 600, 'left', 509)
-      label(c, r.destination + '方面', x + 232, 133, 53, '#ffdb85', 600, 'left', 505)
-      label(c, r.english, x + 232, 204, 40, '#e5edef', 450, 'left', 503)
-    }
-    if (!next) label(c, '特急　Limited Express', 811, 130, 51, '#eee')
-  })
-  return new T.MeshBasicMaterial({ map })
+  const list = next ? [t, next] : [t]
+  const rows: JrTrackRow[] = list.map((r) => ({
+    number: String(r.number),
+    line: stationSign(r).line,
+    extraLine: r.number === 3 || r.number === 4 ? 'A' : undefined,
+    lineJp: r.line,
+    destJp: r.destination + '方面',
+    destEn: r.english,
+  }))
+  return jrPlatformEntryBoard(
+    `plat-entry-${n}-${goingUp ? 'up' : 'dn'}`,
+    w,
+    h,
+    rows,
+    goingUp ? 'up' : 'down',
+    `JR platform ${n} entry`,
+  )
 }
 function galleryScreen() {
   const map = canvas(2048, 512, (c) => {
@@ -59,7 +68,6 @@ function galleryScreen() {
   return new T.MeshBasicMaterial({ map })
 }
 export function wayfinding(scene: T.Scene) {
-  const boards = platforms.map((p) => platformBoard(p.number))
   const layers = new Map<number, T.Group>()
   for (const y of [-12, -6, 0, 3, 6, 12]) {
     const g = new T.Group(),
@@ -82,23 +90,120 @@ export function wayfinding(scene: T.Scene) {
       const x = a.x + r.dx * d * 1.22,
         z = a.z + r.dz * d * 1.22
       const h = y === 3 ? 2.43 : 2.86
-      const exit = r.to.y === -6 ? 'うめきた地下口' : (platformExits.get(r)?.heading ?? '御堂筋口 ・ 南口')
-      const face = atIsland || below ? board(exit, 'Exit   /   Transfer', '#f5bb3f', '#181f21') : boards[m]
       const w = y === 3 ? 2.52 : 3.7
       const faceH = y === 3 ? 0.382 : w * 0.18
-      b.block(x, y + h, z, w + 0.09, faceH + 0.05, 0.15, dark, steel, angle)
+      const onPlatform = atIsland || below
+      let frontFace: T.Material
+      let backFace: T.Material
+      if (onPlatform) {
+        const up = a === r.from
+        const info = platformExits.get(r)
+        const gateKey = r.to.y === -6 ? 'うめきた地下口' : (info?.heading ?? '御堂筋口')
+        const jp = r.to.y === -6 ? 'うめきた地下出口' : (info?.jp ?? '御堂筋出口')
+        const en = r.to.y === -6 ? 'Umekita Underground Exit' : (info?.en ?? 'Midosuji Exit')
+        const floor = r.to.y === -6 ? 'B1' : (info?.floor ?? '1F')
+        const [destA, , destB] = onward[gateKey] ?? ['大阪駅', '', '']
+        const destSub = destB ? `${destA}・${destB}` : destA
+        const makeFace = (behind: boolean) => {
+          const arrow = behind ? 'uturnLeft' : up ? 'up' : 'down'
+          const subTag = behind ? `後方 Behind · ${destSub}` : destSub
+          if (r.to.y === -6) {
+            return jrSplitBoard(
+              `umekita-stair-${behind ? 'back' : 'front'}`,
+              w,
+              faceH,
+              [
+                {
+                  tone: 'transfer',
+                  weight: 1.05,
+                  arrow,
+                  floor: 'B2',
+                  jp: '1–11番のりば のりかえ',
+                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · Tracks 1–11',
+                  badges: ['O', 'G', 'A'],
+                },
+                {
+                  tone: 'exit',
+                  weight: 1.2,
+                  arrow,
+                  floor,
+                  jp,
+                  en,
+                  sub: subTag,
+                  icons: ['stairs'],
+                },
+              ],
+              'Umekita platform stair sign',
+            )
+          }
+          return jrSplitBoard(
+            `plat-stair-${gateKey}-${behind ? 'back' : 'front'}`,
+            w,
+            faceH,
+            [
+              {
+                tone: 'exit',
+                weight: 1.45,
+                arrow,
+                floor,
+                jp,
+                en,
+                sub: subTag,
+                icons: ['stairs'],
+              },
+              {
+                tone: 'transfer',
+                weight: 0.9,
+                arrow,
+                jp: 'のりかえ',
+                en: behind ? 'Behind' : 'Transfer',
+                badges: ['O', 'G', 'A'],
+              },
+            ],
+            `Platform exit sign ${gateKey}`,
+          )
+        }
+        frontFace = makeFace(false)
+        backFace = makeFace(true)
+      } else {
+        // Concourse side of a paid platform stairhead:
+        // front faces approaching boarding passengers (charcoal track board),
+        // back faces passengers alighting off the stairs (yellow exit banner).
+        const goingUp = a === r.from
+        frontFace = platformBoard(platforms[m].number, w, faceH, goingUp)
+        const info = platformExits.get(r)
+        const gateKey = y === -6 ? 'うめきた地下口' : (info?.heading ?? '中央口')
+        const exitJp = y === -6 ? 'うめきた地下出口' : (info?.jp ?? '中央出口')
+        const exitEn = y === -6 ? 'Umekita Underground Exit' : (info?.en ?? 'Central Exit')
+        const floor = y === -6 ? 'B1' : (info?.floor ?? '1F')
+        backFace = jrSplitBoard(
+          `concourse-stair-exit-${gateKey}-${y}`,
+          w,
+          faceH,
+          [
+            {
+              tone: 'exit',
+              arrow: 'up',
+              floor,
+              jp: exitJp,
+              en: exitEn,
+            },
+          ],
+          `Concourse exit ${gateKey}`,
+        )
+      }
+      b.block(x, y + h, z, w + 0.08, faceH + 0.05, 0.12, JR.frame, steel, angle)
       for (const side of [-1, 1]) {
         b.wall(
-          x + 0.08 * r.dx * d * side,
+          x + 0.066 * r.dx * d * side,
           y + h,
-          z + 0.08 * r.dz * d * side,
+          z + 0.066 * r.dz * d * side,
           w,
           faceH,
           angle + (side < 0 ? Math.PI : 0),
-          face,
+          side > 0 ? frontFace : backFace,
         )
       }
-      const onPlatform = atIsland || below
       const stem = y === 3 ? 0.083 : onPlatform ? 1.571 : 1.2
       if (onPlatform) {
         // Span the stair opening to both trimmers where the centre
@@ -110,10 +215,10 @@ export function wayfinding(scene: T.Scene) {
           x + s * r.dz * w * 0.38,
           y + h + stem / 2 + 0.17,
           z - s * r.dx * w * 0.38,
-          0.04,
+          0.036,
           stem,
-          0.04,
-          steelGray,
+          0.036,
+          JR.rod,
         )
     }
     if (y === 0) {
@@ -142,23 +247,32 @@ export function wayfinding(scene: T.Scene) {
             yaw,
           )
       }
-      for (const [x, z, n, en] of [
-        [-210, 30, '西口', 'West Gate'],
-        [298, -31, '阪急 大阪梅田駅', 'Hankyu Railway'],
-      ] as const)
-        hanging(
-          b,
-          x,
-          3.09,
-          z,
-          n,
-          en,
-          '↑',
-          0,
-          5.5,
-          '#ffbb32',
-          x === -210 ? ['KITTE大阪', 'KITTE Osaka', '↑'] : undefined,
-        )
+      umedaHangingSign(b, {
+        x: -210,
+        y: 3.09,
+        z: 30,
+        w: 4.8,
+        h: 0.88,
+        rot: 0,
+        theme: 'inogate',
+        front: { jp: 'JR大阪駅 西口', en: 'JR Osaka Sta. West Gate', arrow: 'up', badges: ['JR'], floor: '1F' },
+        back: { jp: 'KITTE大阪', en: 'KITTE Osaka', arrow: 'up', theme: 'kitte' },
+        drop: 1.8,
+        name: 'West Gate approach',
+      })
+      umedaHangingSign(b, {
+        x: 298,
+        y: 3.09,
+        z: -31,
+        w: 4.8,
+        h: 0.88,
+        rot: 0,
+        theme: 'hankyu',
+        front: { jp: '阪急 大阪梅田駅', en: 'Hankyu Osaka-Umeda Sta.', arrow: 'up', badges: ['HK'] },
+        back: { jp: 'JR 大阪駅・御堂筋口', en: 'JR Osaka Station', arrow: 'up', badges: ['JR'], theme: 'jrDark' },
+        drop: 1.8,
+        name: 'Hankyu north approach',
+      })
     }
     if (y === -6) {
       const screen = galleryScreen()
@@ -171,43 +285,166 @@ export function wayfinding(scene: T.Scene) {
           b.block(x, -1.85, z, 0.057, 0.04, 5, 0xbffff9, glow)
         }
       }
-      for (const [x, z, n, en, angle] of [
-        [-205, -161, '21–24  のりば', 'JR Lines', Math.PI / 2 + 0.54],
-        [-100, -143, 'うめきた広場', 'Umekita Plaza', Math.PI],
-        [183, 99, '東梅田  ・  ホワイティ', 'Higashi-Umeda  /  Whity', -Math.PI / 2],
-        [-101, 231, '西梅田駅', 'Nishi-Umeda', 0],
-        [45, 141, '阪神梅田本店', 'Hanshin Department Store', -Math.PI / 2],
-      ] as const)
-        hanging(b, x, -2.59, z, n, en, '↑', angle, 6.1)
+      // Inside Umekita Underground Gate: authentic JR charcoal platforms / yellow exit
+      umedaHangingSign(b, {
+        x: -205,
+        y: -2.59,
+        z: -161,
+        w: 5.2,
+        h: 0.88,
+        rot: Math.PI / 2 + 0.54,
+        theme: 'jrDark',
+        front: {
+          jp: '21–24 番のりば',
+          en: 'Tracks 21–24 · Osaka Higashi / HARUKA',
+          arrow: 'down',
+          badges: ['F'],
+          icons: ['airplane'],
+        },
+        back: {
+          jp: 'うめきた地下出口',
+          en: 'Umekita Underground Exit',
+          arrow: 'up',
+          floor: 'B1',
+          theme: 'jrExit',
+        },
+        ceilingY: -1.7,
+        name: 'Umekita B1 concourse',
+      })
+      umedaHangingSign(b, {
+        x: -100,
+        y: -2.59,
+        z: -143,
+        w: 5.2,
+        h: 0.88,
+        rot: Math.PI,
+        theme: 'grandFront',
+        front: { jp: 'うめきた広場・グランフロント大阪', en: 'Umekita Plaza / Grand Front Osaka', arrow: 'up' },
+        back: {
+          jp: 'JR 大阪駅 うめきた地下口',
+          en: 'JR Osaka Sta. Umekita Underground Gate',
+          arrow: 'up',
+          badges: ['JR', 'F'],
+          theme: 'jrDark',
+        },
+        ceilingY: -1.7,
+        name: 'Umekita B1 gallery',
+      })
+      umedaHangingSign(b, {
+        x: 183,
+        y: -2.59,
+        z: 99,
+        w: 5.2,
+        h: 0.88,
+        rot: -Math.PI / 2,
+        theme: 'whity',
+        front: { jp: '東梅田駅・ホワイティうめだ', en: 'Higashi-Umeda Sta. / Whity Umeda', arrow: 'up', badges: ['T20'] },
+        back: {
+          jp: 'JR 大阪駅・阪神電車',
+          en: 'JR Osaka Station / Hanshin Railway',
+          arrow: 'up',
+          badges: ['JR', 'HS'],
+          theme: 'umedaTransit',
+        },
+        ceilingY: -1.7,
+        name: 'Whity west approach',
+      })
+      umedaHangingSign(b, {
+        x: -101,
+        y: -2.59,
+        z: 231,
+        w: 5.2,
+        h: 0.88,
+        rot: 0,
+        theme: 'metro',
+        front: { jp: '西梅田駅・ドージマ地下センター', en: 'Nishi-Umeda Sta. / Dojima', arrow: 'up', badges: ['Y11'] },
+        back: {
+          jp: 'JR 大阪駅・桜橋口',
+          en: 'JR Osaka Station / Sakurabashi Gate',
+          arrow: 'up',
+          badges: ['JR'],
+          theme: 'umedaTransit',
+        },
+        ceilingY: -1.7,
+        name: 'Nishi-Umeda approach',
+      })
+      umedaHangingSign(b, {
+        x: 45,
+        y: -2.59,
+        z: 141,
+        w: 5.2,
+        h: 0.88,
+        rot: -Math.PI / 2,
+        theme: 'hanshinDept',
+        front: { jp: '阪神梅田本店・阪神電車', en: 'Hanshin Dept. Store / Hanshin Railway', arrow: 'up', badges: ['HS'] },
+        back: {
+          jp: 'JR 大阪駅・ディアモール大阪',
+          en: 'JR Osaka Station / DIAMOR Osaka',
+          arrow: 'up',
+          badges: ['JR'],
+          theme: 'umedaTransit',
+        },
+        ceilingY: -1.7,
+        name: 'Hanshin B1 passage',
+      })
     }
     if (y === 12) {
       b.block(11, 12.59, -59, 10, 1.18, 0.22, 0x636a69, steel)
       b.block(11, 13.23, -59, 10, 0.11, 0.29, 0xbdc8cb, steel)
     }
     if (y === 6) {
-      for (const [x, z, n, en] of [
-        [88, -85, '阪急 大阪梅田駅', 'Hankyu Railway'],
-        [-95, -82, 'イノゲート大阪', 'Inogate Osaka'],
-        [143.2, -101, 'ヨドバシ梅田', 'LINKS UMEDA'],
-        [0, 79, '大丸梅田店', 'Daimaru   /   South Gate'],
-      ] as const)
-        hanging(
-          b,
-          x,
-          9.4,
-          z,
-          n,
-          en,
-          '↑',
-          z < -91 ? 0 : x > 80 ? -Math.PI / 2 : x < 0 ? Math.PI / 2 : 0,
-          5.6,
-          '#ffbb32',
-          x === 88
-            ? ['アトリウム広場', 'Atrium Plaza', '↑']
-            : x === 143.2
-              ? ['JR 大阪駅', 'Osaka Station', '↑']
-              : undefined,
-        )
+      umedaHangingSign(b, {
+        x: 88,
+        y: 9.4,
+        z: -85,
+        w: 5.0,
+        h: 0.88,
+        rot: -Math.PI / 2,
+        theme: 'osc',
+        front: { jp: '阪急 大阪梅田駅・カリヨン広場', en: 'Hankyu Railway / Carillon Plaza', arrow: 'up', badges: ['HK'] },
+        back: { jp: 'アトリウム広場・JR大阪駅', en: 'Atrium Plaza / JR Osaka Sta.', arrow: 'up', badges: ['JR'] },
+        drop: 1.8,
+        name: 'OSC 2F east deck',
+      })
+      umedaHangingSign(b, {
+        x: -95,
+        y: 9.4,
+        z: -82,
+        w: 5.0,
+        h: 0.88,
+        rot: Math.PI / 2,
+        theme: 'inogate',
+        front: { jp: 'イノゲート大阪・バルチカ03', en: 'INOGATE OSAKA / BARCHICA 03', arrow: 'up' },
+        back: { jp: 'アトリウム広場・LUCUA', en: 'Atrium Plaza / LUCUA', arrow: 'up', theme: 'osc' },
+        drop: 1.8,
+        name: 'OSC 2F west deck',
+      })
+      umedaHangingSign(b, {
+        x: 143.2,
+        y: 9.4,
+        z: -101,
+        w: 5.0,
+        h: 0.88,
+        rot: 0,
+        theme: 'links',
+        front: { jp: 'ヨドバシ梅田・LINKS UMEDA', en: 'Yodobashi Umeda / LINKS UMEDA', arrow: 'up' },
+        back: { jp: 'JR 大阪駅・アトリウム広場', en: 'JR Osaka Station / Atrium Plaza', arrow: 'up', badges: ['JR'], theme: 'jrDark' },
+        drop: 1.8,
+        name: 'LINKS 2F deck',
+      })
+      umedaHangingSign(b, {
+        x: 0,
+        y: 9.4,
+        z: 79,
+        w: 5.0,
+        h: 0.88,
+        rot: 0,
+        theme: 'daimaru',
+        front: { jp: '大丸梅田店・サウスゲートビル', en: 'Daimaru Umeda / South Gate Bldg.', arrow: 'up' },
+        back: { jp: 'JR 大阪駅・時空の広場', en: 'JR Osaka Station / Toki-no-Hiroba', arrow: 'up', badges: ['JR'], theme: 'osc' },
+        drop: 1.8,
+        name: 'South Gate 2F deck',
+      })
     }
     if (y === 6 || y === -6 || y === 12 || y === 3) {
       const park = new Batch(g)

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { Batch, board, contact, glow, random, solid, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glow, random, solid, steel, warm } from '../../core/art.ts'
 import { izumiColumns } from './undergroundLayout.ts'
+import { umedaFaceMaterial } from './signage/index.ts'
 
 const ring = new T.TorusGeometry(1, 0.012, 6, 60)
 const plate = new T.CircleGeometry(1, 80)
@@ -111,9 +112,16 @@ export function waterTree(g: T.Group) {
     const geo = new T.TorusGeometry(r, 0.029, 5, 72)
     b.block(0, 0.026, 0, 1, 1, 1, 0x807968, steel, 0, Math.PI / 2, 0, geo)
   }
+  const portalFace = umedaFaceMaterial(
+    { jp: '泉の広場', en: 'IZUMI NO HIROBA', align: 'center' },
+    7.33,
+    1.49,
+    'whity',
+    'Izumi no Hiroba portal',
+  )
   for (const yaw of [Math.PI / 2, -Math.PI / 2]) {
     const s = Math.sin(yaw)
-    b.wall(s * 13.88, 2.54, 0, 7.33, 1.49, -yaw, board('泉の広場', 'IZUMI NO HIROBA', '#e8e1d7', '#343332'))
+    b.wall(s * 13.88, 2.54, 0, 7.33, 1.49, -yaw, portalFace)
   }
   b.finish()
   return (t: number) => {

@@ -1,17 +1,16 @@
 import * as T from 'three'
 import {
   Batch,
-  board,
   canvas,
   contact,
   glass,
   glow,
-  hanging,
   label,
   random,
   solid,
   steel,
 } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, onRamp, type Pos } from '../../core/world.ts'
 import { greeneryKit } from './parkFlora.ts'
 import { planter } from './planter.ts'
@@ -79,7 +78,13 @@ function doors(g: T.Group) {
           w - 0.243,
           0.815,
           0,
-          board('ホテルグランヴィア大阪', 'HOTEL GRANVIA OSAKA', '#453522'),
+          umedaFaceMaterial(
+            { jp: 'ホテルグランヴィア大阪', en: 'HOTEL GRANVIA OSAKA', align: 'center' },
+            w - 0.243,
+            0.815,
+            'daimaru',
+            'Hotel Granvia Osaka',
+          ),
         )
       continue
     }
@@ -220,34 +225,57 @@ function concourse(g: T.Group) {
     }
     b.block((x + X) / 2, 0.024, (z + Z) / 2, 0.326, 0.019, len, 0xdfa832, solid, angle)
   }
-  hanging(
-    b,
-    -5.65,
-    3.297,
-    96.5,
-    '中央南口    ・    水の時計',
-    'Central South Exit    /    Water Clock',
-    '↑',
-    pi,
-    6.79,
-    '#ffbb32',
-    ['JR 大阪駅  ・  中央口', 'Osaka Station    /    Central Gate', '↑'],
-  )
-  hanging(b, 17.47, 3.327, 80.33, '大丸梅田店   1F', 'DAIMARU UMEDA    /    1F', '', pi / 2, 4.43)
-  hanging(b, -7.02, 9.56, 97.62, '桜橋口    ・    KITTE 大阪', 'Sakurabashi   /   KITTE OSAKA', '→', pi, 5.76)
-  hanging(
-    b,
-    40.53,
-    9.4,
-    114.82,
-    '阪神梅田本店  ・  阪急百貨店',
-    'Hanshin   /   Hankyu',
-    '↑',
-    -pi / 2,
-    5.41,
-    '#ffbb32',
-    ['大丸  ・  KITTE大阪', 'Daimaru    /    KITTE Osaka', '↑'],
-  )
+  umedaHangingSign(b, {
+    x: -5.65,
+    y: 3.297,
+    z: 96.5,
+    w: 5.8,
+    h: 0.92,
+    rot: pi,
+    theme: 'osc',
+    front: { jp: '中央南口 ・ 水の時計', en: 'Central South Exit / Water Clock', arrow: 'up', floor: '1F' },
+    back: { jp: 'JR 大阪駅 ・ 中央口', en: 'JR Osaka Station / Central Gate', arrow: 'up', badges: ['JR'], theme: 'jrDark' },
+    ceilingY: 4.9,
+    name: 'South Gate 1F concourse',
+  })
+  umedaHangingSign(b, {
+    x: 17.47,
+    y: 3.327,
+    z: 80.33,
+    w: 4.43,
+    h: 0.8,
+    rot: pi / 2,
+    theme: 'daimaru',
+    front: { jp: '大丸梅田店', en: 'DAIMARU UMEDA', floor: '1F', align: 'center' },
+    back: { jp: 'JR 大阪駅 ・ 中央南口', en: 'JR Osaka Station / Central South', floor: '1F', badges: ['JR'], theme: 'osc' },
+    ceilingY: 4.9,
+    name: 'Daimaru 1F entrance',
+  })
+  umedaHangingSign(b, {
+    x: -7.02,
+    y: 9.56,
+    z: 97.62,
+    w: 5.4,
+    h: 0.88,
+    rot: pi,
+    theme: 'osc',
+    front: { jp: '桜橋口 ・ KITTE大阪', en: 'Sakurabashi / KITTE OSAKA', arrow: 'right' },
+    ceilingY: 11.1,
+    name: 'South Gate 2F west',
+  })
+  umedaHangingSign(b, {
+    x: 40.53,
+    y: 9.4,
+    z: 114.82,
+    w: 5.2,
+    h: 0.88,
+    rot: -pi / 2,
+    theme: 'osc',
+    front: { jp: '阪神梅田本店 ・ 阪急百貨店', en: 'Hanshin / Hankyu', arrow: 'up', badges: ['HS', 'HK'] },
+    back: { jp: '大丸 ・ KITTE大阪', en: 'Daimaru / KITTE Osaka', arrow: 'up', theme: 'daimaru' },
+    drop: 1.5,
+    name: 'South Gate 2F east deck',
+  })
   b.finish(125)
   fine.finish(54)
 }
@@ -278,7 +306,18 @@ function liftLobby(parent: T.Group) {
     6.94,
     1,
     pi / 2,
-    board('ホテルグランヴィア大阪', '19F    Hotel Granvia Osaka    /    Front Desk', '#422c21', '#f7e5c7'),
+    umedaFaceMaterial(
+      {
+        jp: 'ホテルグランヴィア大阪',
+        en: 'Hotel Granvia Osaka / Front Desk',
+        floor: '19F',
+        icons: ['elevator'],
+      },
+      6.94,
+      1,
+      'daimaru',
+      'Granvia lift header',
+    ),
   )
   for (let j = 0; j < 81; j++) {
     b.block(-41.44, 4.464, 83.5 + j * 0.17, 10.47, 0.168, 0.071, 0x8f6945, stone)
@@ -417,19 +456,19 @@ function deck(g: T.Group, scene: T.Scene) {
     b.block(x, 5.13, z, 1.418, 0.638, 5.867, 0x83827a, steel)
     contact(b, x, 0.017, z, 3.51, 3.98)
   }
-  hanging(
-    b,
-    -110.1,
-    9.294,
-    101.52,
-    'ＫＩＴＴＥ大阪   ・  西口',
-    'KITTE OSAKA     /     West Gate',
-    '↑',
-    pi / 2,
-    4.86,
-    '#ffbb32',
-    ['大阪駅  ・  大丸梅田店', 'Osaka Station   /   Daimaru', '↑'],
-  )
+  umedaHangingSign(b, {
+    x: -110.1,
+    y: 9.294,
+    z: 101.52,
+    w: 4.86,
+    h: 0.86,
+    rot: pi / 2,
+    theme: 'kitte',
+    front: { jp: 'KITTE大阪 ・ 西口', en: 'KITTE OSAKA / West Gate', arrow: 'up', badges: ['JR'] },
+    back: { jp: '大阪駅 ・ 大丸梅田店', en: 'Osaka Station / Daimaru', arrow: 'up', badges: ['JR'], theme: 'daimaru' },
+    drop: 1.5,
+    name: 'JP Tower 2F bridge sign',
+  })
   const kit = greeneryKit(scene)
   for (const [i, [x, z, w, d]] of beds.entries())
     planter(b, kit, x, 0, z, w, d, 0, 179 + i, i < 3 ? 0.69 : 0.49)

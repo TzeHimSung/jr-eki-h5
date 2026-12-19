@@ -11,7 +11,7 @@
 | [北侧](reference/north.md) | LUCUA、[钟琴广场](reference/north.md#钟琴广场)、[北门大厦上层](reference/north.md#北门大厦上层)、[梅北](reference/north.md#梅北)、Grand Front 与 Grand Green |
 | [东南侧](reference/east-south.md) | [友都八喜与连桥](reference/east-south.md#友都八喜与连桥)、[阪急与茶屋町](reference/east-south.md#阪急与茶屋町)、[南口与阪神](reference/east-south.md#南口与阪神)、[南门大厦上层](reference/east-south.md#南门大厦餐饮层与太阳广场) |
 | [西侧与地下](reference/west.md) | KITTE、INOGATE、Whity、HERBIS、丸大楼、DIAMOR [圆形广场](reference/west.md#圆形广场)、[北通道](reference/west.md#阪神一侧北通道)和[西支路](reference/west.md#圆形广场西支路) |
-| 跨区 | [数据基底](#数据基底)、[行走边界](#行走边界)、[地下换乘](#地下换乘)、[重点店内](#重点店内) |
+| 跨区 | [数据基底](#数据基底)、[行走边界](#行走边界)、[地下换乘](#地下换乘)、[重点店内](#重点店内)、[全域导视与标识](#全域导视与标识体系) |
 
 ## 校对原则
 
@@ -44,3 +44,11 @@
 ## 重点店内
 
 [Apple 梅田](https://www.apple.com/jp/newsroom/2025/07/apple-umeda-opens-saturday-offering-customers-a-new-retail-destination-in-osaka/)、[无印良品 Grand Front 大阪](https://www.muji.com/jp/ja/shop/045589/articles/muji-staff/1376811)、[LUCUA 茶饮店](https://www.lucua.jp/shopguide/id1069.html)、[纪伊国屋梅田本店](https://store.kinokuniya.co.jp/floorguide/umeda-main-store/)、[KITTE 的 THE CORNER](https://osaka.jp-kitte.jp/shop/index.jsp?bf=1&fmt=6&shopid=110100)及[阪神 Snack Park](https://www.hanshin-dept.jp/hshonten/restaurantguide/snackpark/index.html)分别重建货架、展台、收银、座席或站食台。采用店方发布的空间特征、类别、座位或摊位数作依据，不声称所有内装细节、服务人员、价格或当日商品与现场一致。
+
+## 全域导视与标识体系
+
+全站及周边商圈所有静态/内照指示牌、动态 LED 发车案内与站台地贴统一由 [signage/](../src/stations/osaka/signage/index.ts) 绘制与装配，按 2026-12-15 大阪实景规范区分运营主体、载体造型、配色及双面指向，并由 [signage-audit.test.mjs](../tests/signage-audit.test.mjs) 锁定纵横比、单面防镜像与无遗留旧牌契约。
+
+- **JR 西日本大阪站（高架 1–11 番 & 地下 21–24 番）**：采用炭黑底（`#181b20`）番线与站内导视、官方黄底黑字（`#ffd400` / `#14161a`）出口标牌、绿色（`#007a3d`）售票处/绿色窗口、暖白上板配各线底带的站名灯箱（环状线 `O` 红 `#ce3320`、JR 宝塚线 `G` 黄 `#f3c11d` 配深黑字 `#14161a`、JR 神户/京都线 `A` 蓝 `#0072bc`、おおさか東線 `F` 蓝灰 `#476f8f`）。21 番线站名牌邻站为西九条与新大阪，22、23 番线终到西侧留空。LED 发车案内中「新快速」以蓝色（`#35a3ff`）显示。构内图专用梯号（`36–43`、`44–46`、`56–58`、`K–P`、`AB`、`AC`）不印在实体标识上。
+- **大阪梅田多运营主体**：Osaka Metro（深海蓝 `#0f2461` 及 `M16` 红 `#e5171f`、`T20` 紫 `#522886`、`Y11` 蓝 `#0078ba`）、阪急（栗红 `#7c1438` 及 `HK-K` / `HK-T` / `HK-Y`）、阪神（深蓝 `#005bac`）、JR 东西线北新地（洋红 `#e4007f` `H44`）、Osaka Station City、Whity/泉之广场、DIAMOR、Grand Front、Grand Green/梅北绿色广场、LINKS/友都八喜、KITTE、INOGATE、HERBIS、HEP FIVE/NAVIO 及梅田蓝天大厦均使用独立品牌色系与实景载体（超薄铝型材双面灯箱+天棚锚固吊杆、独立正反双面条幅、双面户外导视立牌）。
+- **方向语义与允许近似**：所有方向箭头与设施象形均采用 JIS 风格矢量绘制，双面吊牌正向与背向独立生成内容与指向，户外立牌背后目标使用掉头矢量箭头而不借用向下箭头。灯箱外框厚度、吊杆直径、个别商业区小字排版与租户辅助文字按实景视觉比例近似。

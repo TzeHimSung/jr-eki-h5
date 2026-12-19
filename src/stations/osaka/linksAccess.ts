@@ -1,10 +1,11 @@
 import * as T from 'three'
 import { glow, label, steel } from '../../core/art.ts'
-import { Shop, plaque, print, pi, side, downlight, windowGlass } from './interiorArt.ts'
+import { Shop, plaque, print, pi, downlight, windowGlass } from './interiorArt.ts'
 import { localPoint } from '../../core/world.ts'
 import { tactile } from './metroTactile.ts'
 import { m16 } from './transferLayout.ts'
 import { curveSite, wellEnds, exitFour, fourHead, glassCore, roundScreen, visionSite } from './linksLayout.ts'
+import { drawArrow, drawOperatorBadge, drawPictogram } from './signage/index.ts'
 
 const stone = 0xe2ded5,
   iron = 0x2b2c30,
@@ -12,32 +13,63 @@ const stone = 0xe2ded5,
 const grey = 0x666661,
   light = 0xffefd8,
   sugar = 0xfbf5ea
-const metro = plaque('御堂筋線　梅田駅', 'Midosuji Line / Umeda', '#122869', '#fff', 742, 155)
-const code = plaque('M16', '梅田', '#ce2731', '#fff', 169, 202)
+const metro = print(744, 150, (c, w, h) => {
+  c.fillStyle = '#0f2461'
+  c.fillRect(0, 0, w, h)
+  drawOperatorBadge(c, h * 0.54, h * 0.5, h * 0.64, 'M16')
+  label(c, '御堂筋線　梅田駅', h * 1.05, h * 0.37, h * 0.37, '#ffffff', 760, 'left', w - h * 1.9)
+  label(c, 'Midosuji Line / Umeda', h * 1.05, h * 0.76, h * 0.21, '#d3e1fa', 540, 'left', w - h * 1.9)
+  drawPictogram(c, w - h * 0.45, h * 0.5, h * 0.52, 'train', '#ffffff', '#0f2461')
+})
+const code = print(172, 212, (c, w, h) => {
+  c.fillStyle = '#e5171f'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#ffffff'
+  c.beginPath()
+  c.arc(w / 2, h * 0.34, Math.min(w, h) * 0.32, 0, pi * 2)
+  c.fill()
+  label(c, 'M', w / 2, h * 0.35, h * 0.35, '#e5171f', 820, 'center')
+  label(c, 'M16', w / 2, h * 0.72, h * 0.19, '#ffffff', 780, 'center')
+  label(c, '梅田', w / 2, h * 0.9, h * 0.13, '#ffffff', 660, 'center')
+})
 
 // The small numerals at the far end are the underground street grid.
 // The large badge is the number travellers see on the operator map.
 function exitNumber(n: 4 | 5) {
   return print(819, 159, (c, w, h) => {
-    c.fillStyle = '#ffc121'
+    c.fillStyle = '#ffd400'
     c.fillRect(0, 0, w, h)
-    c.fillStyle = '#1d1b1b'
+    drawArrow(c, 57, h * 0.5, 86, 'up', '#14161a')
+    c.fillStyle = '#14161a'
     c.beginPath()
     c.arc(164, 80, 51, 0, pi * 2)
     c.fill()
-    label(c, '↑', 57, 83, 96, '#1d1b19', 630, 'center')
-    label(c, String(n), 164, 77, 75, '#ffd441', 780, 'center')
-    label(c, '出口', 228, 61, 59, '#1d1b1b', 680, 'left', 139)
-    label(c, 'Exit', 230, 122, 29, '#1d1b1b', 670)
-    label(c, 'ヨドバシ梅田', 382, 57, 46, '#17191a', 650, 'left', 309)
-    label(c, 'Yodobashi-Umeda', 382, 115, 31, '#17191a', 630, 'left', 307)
-    label(c, '3', 730, 72, 46, '#222', 680, 'center')
-    label(c, n === 4 ? '2' : '4', 774, 83, 68, '#222', 690, 'center')
+    label(c, String(n), 164, 79, 75, '#ffd400', 800, 'center')
+    label(c, '出口', 228, 61, 59, '#14161a', 740, 'left', 139)
+    label(c, 'Exit', 230, 122, 29, '#14161a', 680)
+    label(c, 'ヨドバシ梅田', 382, 57, 46, '#14161a', 700, 'left', 309)
+    label(c, 'Yodobashi-Umeda', 382, 115, 31, '#14161a', 600, 'left', 307)
+    label(c, '3', 730, 72, 46, '#1d1f23', 680, 'center')
+    label(c, n === 4 ? '2' : '4', 774, 83, 68, '#1d1f23', 720, 'center')
   })
 }
-const transit = plaque('地下鉄　御堂筋線', 'Osaka Metro  Midosuji Line', '#20346e', '#fff', 644, 123)
-const station = plaque('JR 大阪駅 ・ 梅田駅', 'JR Osaka / Osaka Metro Umeda', '#161a22', '#fff7e8', 763, 135)
-const aisle = plaque('オイシイもの横丁', 'LINKS UMEDA   /   B1F', '#653323', '#fff0cc', 755, 161)
+const transit = print(688, 124, (c, w, h) => {
+  c.fillStyle = '#0f2461'
+  c.fillRect(0, 0, w, h)
+  drawOperatorBadge(c, h * 0.54, h * 0.5, h * 0.64, 'M16')
+  label(c, '地下鉄　御堂筋線', h * 1.05, h * 0.37, h * 0.37, '#ffffff', 760, 'left', w - h * 1.8)
+  label(c, 'Osaka Metro  Midosuji Line', h * 1.05, h * 0.77, h * 0.21, '#d3e1fa', 540, 'left', w - h * 1.8)
+  drawPictogram(c, w - h * 0.45, h * 0.5, h * 0.5, 'train', '#ffffff', '#0f2461')
+})
+const station = print(764, 134, (c, w, h) => {
+  c.fillStyle = '#181b20'
+  c.fillRect(0, 0, w, h)
+  drawOperatorBadge(c, h * 0.5, h * 0.5, h * 0.58, 'JR')
+  drawOperatorBadge(c, h * 1.2, h * 0.5, h * 0.58, 'M16')
+  label(c, 'JR 大阪駅 ・ 梅田駅', h * 1.66, h * 0.37, h * 0.36, '#f8f7f2', 760, 'left', w - h * 1.85)
+  label(c, 'JR Osaka / Osaka Metro Umeda', h * 1.66, h * 0.76, h * 0.21, '#c8cdd4', 540, 'left', w - h * 1.85)
+})
+const aisle = plaque('オイシイもの横丁', 'LINKS UMEDA   /   B1F', '#3d241c', '#fff3dc', 755, 161)
 
 function streetFour(b: Shop) {
   const d = exitFour.length
@@ -75,7 +107,7 @@ export function metroAccess(group: T.Group, number: 4 | 5) {
   else {
     const p = batch.at(visionSite)
     const ups = print(989, 172, (c, w, h) => {
-      c.fillStyle = '#201e1f'
+      c.fillStyle = '#1b1d22'
       c.fillRect(0, 0, w, h)
       for (let j = 0; j < 3; j++) {
         c.fillStyle = ['#ca2025', '#101111', '#174683'][j]
@@ -84,9 +116,11 @@ export function metroAccess(group: T.Group, number: 4 | 5) {
       label(c, 'UNI', 91, 53, 56, '#fff', 850, 'center')
       label(c, 'QLO', 91, 112, 56, '#fff', 850, 'center')
       label(c, 'PLST', 263, 85, 51, '#fff', 820, 'center', 137)
-      label(c, '1・2F ↑', 468, 84, 59, '#fff', 750, 'center', 219)
+      label(c, '1・2F', 432, 85, 56, '#fff', 750, 'center', 160)
+      drawArrow(c, 548, 86, 68, 'up', '#ffffff')
       label(c, 'GU', 678, 87, 77, '#ffd347', 880, 'center', 135)
-      label(c, '3F ↑', 868, 85, 58, '#fff', 740, 'center', 166)
+      label(c, '3F', 834, 85, 56, '#fff', 740, 'center', 110)
+      drawArrow(c, 926, 86, 68, 'up', '#ffffff')
     })
     // On the public approach, Exit 5 comes before the round screen.
     // The brand panel hangs to the left, out of the vision's centre.
@@ -207,7 +241,7 @@ function trim(p: Shop) {
   p.block(0, -2.405, 1.432, 11.257, 0.072, 0.174, 0xffefce, glow)
   p.block(-7.132, -2.797, 0.121, 3.531, 0.579, 0.102, 0x33251e)
   p.stamp(
-    plaque('Eat & Walk', 'LINKS MARCHE', '#36261b', '#fff0d6', 693, 128),
+    plaque('Eat & Walk', 'LINKS MARCHE', '#2c2019', '#fff3dc', 693, 128),
     -7.132,
     -2.788,
     0.18,

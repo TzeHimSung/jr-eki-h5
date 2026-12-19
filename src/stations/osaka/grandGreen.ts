@@ -5,13 +5,13 @@ import {
   contact,
   glass,
   glow,
-  hanging,
   label,
   random,
   solid,
   steel,
   warm,
 } from '../../core/art.ts'
+import { signMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../core/world.ts'
 import type { Site } from './floorplan.ts'
 import { glazedStrip, wallRuns } from './office.ts'
@@ -48,9 +48,12 @@ const transparent = glass.clone()
 transparent.opacity = 0.156
 transparent.side = T.FrontSide
 
-function nameplate(title: string, color = '#fffcef') {
-  const map = canvas(2048, 256, (c) => {
-    label(c, title, 1024, 132, 168, color, 505, 'center', 2003)
+function nameplate(title: string, worldW: number, worldH: number, color = '#fffcef') {
+  const aspect = Math.max(1, worldW / Math.max(0.1, worldH))
+  const w = Math.min(2048, Math.max(512, Math.round(aspect >= 8 ? 2048 : 256 * aspect)))
+  const h = Math.max(96, Math.round(w / aspect))
+  const map = canvas(w, h, (c) => {
+    label(c, title, w / 2, h * 0.52, h * 0.68, color, 505, 'center', w * 0.96)
   })
   return new T.MeshBasicMaterial({ map, alphaTest: 0.34, color: new T.Color(1.72, 1.69, 1.62) })
 }
@@ -130,7 +133,8 @@ function elevatorHalls(g: T.Group, north: boolean) {
   const b = new Batch(g)
   const cores = north ? jamCores : hotelCores
   const name = north ? 'JAM BASE' : 'HOTEL HANKYU GRAN RESPIRE OSAKA'
-  const place = nameplate(name)
+  const lastW = Math.min(cores[cores.length - 1][2] - 0.51, 13.1)
+  const place = nameplate(name, lastW, 0.969)
   for (const [i, [x, z, w, d, a]] of cores.entries()) {
     b.block(x, 5.96, z, w - 0.131, 11.94, d - 0.29, 0x4f5050, solid, a)
     for (const y of [0, 6])
@@ -193,18 +197,32 @@ function skyBridges(g: T.Group) {
 
 function gallery(g: T.Group) {
   const b = new Batch(g)
-  const card = canvas(2048, 512, (c) => {
-    c.fillStyle = '#213435'
-    c.fillRect(0, 0, 2048, 512)
-    label(c, 'GRAND GREEN OSAKA', 1024, 98, 109, '#efede3', 450, 'center')
-    c.fillStyle = '#bbb797'
-    c.fillRect(84, 201, 1880, 4)
-    label(c, '南館   B1F', 98, 291, 74, '#edf2e8')
-    label(c, 'Time Out Market Osaka', 560, 289, 72, '#e3cd9d')
-    label(c, '南館   1・2F', 98, 410, 71, '#edf2e8')
-    label(c, 'Shops & Restaurants', 560, 410, 72, '#e3cd9d')
-  })
-  const info = new T.MeshBasicMaterial({ map: card })
+  const info = signMaterial(
+    'ggo-south-b1-directory',
+    6.27,
+    1.61,
+    (c, w, h) => {
+      c.fillStyle = '#213435'
+      c.fillRect(0, 0, w, h)
+      label(c, 'GRAND GREEN OSAKA', w * 0.5, h * 0.19, h * 0.21, '#efede3', 450, 'center', w * 0.9)
+      c.fillStyle = '#bbb797'
+      c.fillRect(w * 0.04, h * 0.39, w * 0.92, Math.max(2, h * 0.008))
+      label(c, '南館 B1F', w * 0.05, h * 0.57, h * 0.145, '#edf2e8', 700, 'left', w * 0.22)
+      label(c, 'Time Out Market Osaka', w * 0.28, h * 0.57, h * 0.14, '#e3cd9d', 600, 'left', w * 0.67)
+      label(c, '南館 1・2F', w * 0.05, h * 0.8, h * 0.14, '#edf2e8', 700, 'left', w * 0.22)
+      label(c, 'Shops & Restaurants', w * 0.28, h * 0.8, h * 0.14, '#e3cd9d', 600, 'left', w * 0.67)
+    },
+    {
+      pxPerMeter: 220,
+      maxW: 1536,
+      maxH: 512,
+      lit: true,
+      name: 'Grand Green B1 directory',
+      theme: 'grandGreen',
+      texts: ['GRAND GREEN OSAKA', '南館 B1F', 'Time Out Market Osaka', '南館 1・2F', 'Shops & Restaurants'],
+      role: 'directory',
+    },
+  )
   for (let i = 1; i < gardenLink.length - 1; i++) {
     const [x, z] = gardenLink[i - 1],
       [X, Z] = gardenLink[i],
@@ -228,9 +246,24 @@ function gallery(g: T.Group) {
       }
     }
     if (i === 3 || i === 5) {
-      const title = i === 3 ? 'グラングリーン大阪 南館' : 'JR 大阪駅  ・  うめきた地下口'
-      const en = i === 3 ? 'Grand Green Osaka     /    South' : 'Osaka Station    /    Umekita Gate'
-      hanging(b, (x + X) / 2, -2.82, (z + Z) / 2, title, en, '↑', a + (i === 3 ? pi : 0), 5.34)
+      const toSouth = i === 3
+      umedaHangingSign(b, {
+        x: (x + X) / 2,
+        y: -2.82,
+        z: (z + Z) / 2,
+        w: 5.34,
+        h: 0.84,
+        rot: a + (toSouth ? pi : 0),
+        ceilingY: -1.82,
+        theme: 'grandGreen',
+        front: toSouth
+          ? { jp: 'グラングリーン大阪 南館', en: 'Grand Green Osaka South', arrow: 'up' }
+          : { jp: 'JR大阪駅・うめきた地下口', en: 'JR Osaka Station / Umekita Gate', badges: ['JR'], arrow: 'up' },
+        back: toSouth
+          ? { jp: 'JR大阪駅・うめきた地下口', en: 'JR Osaka Station / Umekita Gate', badges: ['JR'], arrow: 'up' }
+          : { jp: 'グラングリーン大阪 南館', en: 'Grand Green Osaka South / Time Out Market', arrow: 'up' },
+        name: toSouth ? 'Grand Green B1 approach South' : 'Grand Green B1 approach JR',
+      })
       for (const d of [-1, 1]) {
         const [q, r] = localPoint(x, z, a, d * 4.74, l / 2)
         b.wall(q, -4.12, r, 6.27, 1.61, a - (d * pi) / 2, info)
@@ -248,41 +281,68 @@ function signs(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   }
   // The white stand letters are on the low planted plinth at the park
   // entrance, not a billboard floating above the lawn.
-  b.wall(X, 1.26, Z, w - 0.13, 1.179, angle, nameplate('GRAND GREEN OSAKA'))
+  b.wall(X, 1.26, Z, w - 0.13, 1.179, angle, nameplate('GRAND GREEN OSAKA', w - 0.13, 1.179))
   for (let i = -12; i <= 12; i++) {
     const [x, z] = localPoint(X, Z, angle, i * 0.428, -0.032)
     b.block(x, 0.71, z, 0.043, 0.49, 0.053, 0xdbd8d1, steel, angle)
   }
-  const zara = nameplate('Z A R A')
-  b.wall(-9.7, 9.93, -10.75, 11.14, 1.64, -0.041, zara)
-  b.wall(8.49, 8.98, -26.66, 10.7, 2.03, 1.612, zara)
-  b.wall(2.61, 5.64, 15.79, 7.32, 0.938, 1.381, nameplate('Nike Umeda'))
-  b.wall(-7.721, 5.62, 7.336, 9.83, 0.85, 2.94622, nameplate('Nike Umeda'))
-  b.wall(-26.12, 10.61, 64.48, 20.75, 1.08, -0.036, nameplate('GRAND GREEN OSAKA     SOUTH'))
-  hanging(b, -51.91, 9.44, 54, 'グラングリーン大阪 南館', 'GRAND GREEN OSAKA    SOUTH', '↑', 0, 6.54)
-  hanging(
-    b,
-    -26.46,
-    9.52,
-    25.13,
-    'イノゲート大阪   ・   JR 大阪駅',
-    'Inogate Osaka     /     West Gate',
-    '↖',
-    pi / 2,
-    5.7,
-  )
-  hanging(
-    b,
-    -40.49,
-    3.52,
-    24.38,
-    'うめきた公園   ・   JR 大阪駅',
-    'Umekita Park     /     JR Osaka Station',
-    '↑',
-    -pi / 2,
-    5.84,
-  )
-  hanging(b, -12.47, 3.65, 32.87, '南館    ショップ＆レストラン', 'GRAND GREEN OSAKA', '↑', 0, 6.4)
+  b.wall(-9.7, 9.93, -10.75, 11.14, 1.64, -0.041, nameplate('Z A R A', 11.14, 1.64))
+  b.wall(8.49, 8.98, -26.66, 10.7, 2.03, 1.612, nameplate('Z A R A', 10.7, 2.03))
+  b.wall(2.61, 5.64, 15.79, 7.32, 0.938, 1.381, nameplate('Nike Umeda', 7.32, 0.938))
+  b.wall(-7.721, 5.62, 7.336, 9.83, 0.85, 2.94622, nameplate('Nike Umeda', 9.83, 0.85))
+  b.wall(-26.12, 10.61, 64.48, 20.75, 1.08, -0.036, nameplate('GRAND GREEN OSAKA   SOUTH', 20.75, 1.08))
+  umedaHangingSign(b, {
+    x: -51.91,
+    y: 9.44,
+    z: 54,
+    w: 6.54,
+    h: 0.88,
+    rot: 0,
+    ceilingY: 11.18,
+    theme: 'grandGreen',
+    front: { jp: 'グラングリーン大阪 南館', en: 'GRAND GREEN OSAKA SOUTH', arrow: 'up' },
+    back: { jp: 'イノゲート大阪・JR大阪駅', en: 'INOGATE OSAKA / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    name: 'Grand Green South 2F bridge landing',
+  })
+  umedaHangingSign(b, {
+    x: -26.46,
+    y: 9.52,
+    z: 25.13,
+    w: 5.7,
+    h: 0.88,
+    rot: pi / 2,
+    ceilingY: 11.18,
+    theme: 'grandGreen',
+    front: { jp: 'イノゲート大阪・JR大阪駅', en: 'Inogate Osaka / West Gate', badges: ['JR'], arrow: 'upLeft' },
+    back: { jp: 'グラングリーン大阪 南館', en: 'Grand Green South / Hotel Lobby', arrow: 'up' },
+    name: 'Grand Green South 2F concourse',
+  })
+  umedaHangingSign(b, {
+    x: -40.49,
+    y: 3.52,
+    z: 24.38,
+    w: 5.84,
+    h: 0.86,
+    rot: -pi / 2,
+    ceilingY: 5.18,
+    theme: 'grandGreen',
+    front: { jp: 'うめきた公園・JR大阪駅', en: 'Umekita Park / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    back: { jp: '南館 ショップ＆レストラン', en: 'South Bldg. Shops & Time Out Market', arrow: 'up' },
+    name: 'Grand Green South 1F west',
+  })
+  umedaHangingSign(b, {
+    x: -12.47,
+    y: 3.65,
+    z: 32.87,
+    w: 6.4,
+    h: 0.86,
+    rot: 0,
+    ceilingY: 5.18,
+    theme: 'grandGreen',
+    front: { jp: '南館 ショップ＆レストラン', en: 'GRAND GREEN OSAKA', arrow: 'up' },
+    back: { jp: 'うめきた公園・サンクンガーデン', en: 'Umekita Park / Sunken Garden', arrow: 'up' },
+    name: 'Grand Green South 1F east',
+  })
   b.finish(206)
 }
 
@@ -290,11 +350,47 @@ function concourse(g: T.Group, north: boolean) {
   const b = new Batch(g)
   const rng = random(8132)
   if (north) {
-    b.wall(1.509, 11.54, -0.429, 12.4, 0.914, 1.62485, nameplate('GRAND GREEN OSAKA'))
-    b.wall(-43.671, 5.62, -13.048, 10.5, 1.09, -1.32094, nameplate('JAM BASE'))
-    hanging(b, -8, 9.49, -3.64, '有隣堂   ・   JAM BASE', 'Yurindo    /    JAM BASE', '↑', pi / 2, 4.33)
-    hanging(b, -31.71, 3.36, -3.81, 'うめきた公園', 'UMEKITA PARK', '↑', pi / 2, 4.74)
-    hanging(b, -35, 9.43, -9.49, 'グランフロント大阪', 'Grand Front Osaka', '↖', pi + 0.254, 4.78)
+    b.wall(1.509, 11.54, -0.429, 12.4, 0.914, 1.62485, nameplate('GRAND GREEN OSAKA', 12.4, 0.914))
+    b.wall(-43.671, 5.62, -13.048, 10.5, 1.09, -1.32094, nameplate('JAM BASE', 10.5, 1.09))
+    umedaHangingSign(b, {
+      x: -8,
+      y: 9.49,
+      z: -3.64,
+      w: 4.33,
+      h: 0.82,
+      rot: pi / 2,
+      ceilingY: 11.18,
+      theme: 'grandGreen',
+      front: { jp: '有隣堂・JAM BASE', en: 'Yurindo / JAM BASE', arrow: 'up' },
+      back: { jp: 'グランフロント大阪 北館', en: 'Grand Front Osaka North', arrow: 'up', theme: 'grandFront' },
+      name: 'Grand Green North 2F east',
+    })
+    umedaHangingSign(b, {
+      x: -31.71,
+      y: 3.36,
+      z: -3.81,
+      w: 4.74,
+      h: 0.82,
+      rot: pi / 2,
+      ceilingY: 5.18,
+      theme: 'grandGreen',
+      front: { jp: 'うめきた公園', en: 'UMEKITA PARK', arrow: 'up' },
+      back: { jp: '北館・JAM BASE', en: 'North Bldg. / JAM BASE', arrow: 'up' },
+      name: 'Grand Green North 1F park exit',
+    })
+    umedaHangingSign(b, {
+      x: -35,
+      y: 9.43,
+      z: -9.49,
+      w: 4.78,
+      h: 0.84,
+      rot: pi + 0.254,
+      ceilingY: 11.18,
+      theme: 'grandGreen',
+      front: { jp: 'グランフロント大阪', en: 'Grand Front Osaka', arrow: 'upLeft', theme: 'grandFront' },
+      back: { jp: 'うめきた公園・JAM BASE', en: 'Umekita Park / JAM BASE', arrow: 'up' },
+      name: 'Grand Green North 2F link',
+    })
   }
   // Keep the plane of the beams above the public lobby. Portal and
   // escalator cutouts are omitted rather than filled with ceiling trim.
@@ -367,19 +463,31 @@ function connection(g: T.Group, path: Point[], width: number, white: boolean) {
       piece(0, 6.014, t, 0.32, 0.022, length / n, 0xddaf37)
       for (const q of [-0.111, -0.036, 0.036, 0.111]) piece(q, 6.034, t, 0.027, 0.017, length / n, 0xffce4a)
     }
-    if (length > 38) {
+    if (length > 30) {
       const [a, c] = localPoint(x, z, yaw, 0, length * 0.63)
-      hanging(
-        b,
-        a,
-        9.237,
-        c,
-        white ? 'グラングリーン大阪   南館' : 'グラングリーン大阪   北館',
-        white ? 'GRAND GREEN OSAKA   SOUTH' : 'GRAND GREEN OSAKA   NORTH',
-        '↑',
-        yaw + pi,
-        4.37,
-      )
+      umedaHangingSign(b, {
+        x: a,
+        y: 9.3,
+        z: c,
+        w: 4.37,
+        h: 0.72,
+        rot: yaw + pi,
+        ceilingY: 10.12,
+        theme: 'grandGreen',
+        front: white
+          ? { jp: 'グラングリーン大阪 南館', en: 'GRAND GREEN OSAKA SOUTH', arrow: 'up' }
+          : { jp: 'グラングリーン大阪 北館', en: 'GRAND GREEN OSAKA NORTH', arrow: 'up' },
+        back: white
+          ? {
+              jp: 'イノゲート大阪・JR大阪駅',
+              en: 'INOGATE OSAKA / JR Osaka Station',
+              badges: ['JR'],
+              arrow: 'up',
+              theme: 'inogate',
+            }
+          : { jp: 'グランフロント大阪 北館', en: 'GRAND FRONT OSAKA NORTH', arrow: 'up', theme: 'grandFront' },
+        name: white ? 'Inogate Bridge overhead sign' : 'Grand Front North bridge overhead sign',
+      })
     }
   }
   b.finish(166)

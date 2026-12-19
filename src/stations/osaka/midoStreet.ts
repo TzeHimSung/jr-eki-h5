@@ -5,41 +5,55 @@ import { pi, plaque, print, Shop, side } from './interiorArt.ts'
 import { screen, southColumns, pylon, wallEast, busPiers, wallStart } from './midoStreetLayout.ts'
 import { grandVision } from './grandVision.ts'
 import { signalState } from './traffic.ts'
+import {
+  JR,
+  SIGN_THEMES,
+  drawArrow,
+  drawFloorCircle,
+  drawJrMonogram,
+  drawOperatorBadge,
+  drawPictogram,
+} from './signage/index.ts'
 
 const pearl = 0xeee9df,
   bronze = 0x928978,
   iron = 0x454645
 const stationLetters = print(1844, 152, (c, w, h) => {
-  c.fillStyle = '#605e60'
+  c.fillStyle = '#4e4d50'
   c.fillRect(0, 0, w, h)
-  c.shadowBlur = 8
-  c.shadowColor = '#e7efff'
-  label(c, 'JR', 124, 77, 119, '#1152aa', 900, 'center', 186)
-  label(c, '大 阪 駅', 414, 76, 94, '#eef4ff', 720, 'center', 354)
+  drawJrMonogram(c, 58, 36, 1.68, '#1772c9')
+  label(c, '大 阪 駅', 414, 76, 94, '#f5f8ff', 760, 'center', 354)
   c.fillStyle = '#242426'
   c.fillRect(647, 29, 6, 94)
-  label(c, 'OSAKA STATION', 1241, 78, 92, '#eef4ff', 630, 'center', 1064)
+  label(c, 'OSAKA STATION', 1241, 78, 90, '#f5f8ff', 660, 'center', 1064)
 })
 const direction = print(1456, 228, (c, w, h) => {
-  c.fillStyle = '#171a1d'
+  c.fillStyle = JR.darkBg
   c.fillRect(0, 0, w, h)
-  c.fillStyle = '#ffca1d'
-  c.fillRect(0, 0, 902, 112)
-  label(c, '御堂筋南口', 71, 37, 55, '#171611', 660)
-  label(c, 'Midosuji South Gate', 75, 88, 32, '#171611', 510)
-  label(c, '阪急電車・阪急百貨店', 776, 46, 38, '#171611', 670, 'right')
-  label(c, 'Hankyu Railway', 774, 85, 26, '#171611', 530, 'right')
-  label(c, '←', 841, 54, 72, '#181616', 680, 'center')
-  label(c, '中央南口', 945, 43, 50, '#fff8e8', 710)
-  label(c, 'South Central Exit', 945, 89, 30, '#fff8e8', 530)
-  label(c, '→', 1384, 60, 75, '#fff', 660, 'center')
-  label(c, '↑', 57, 161, 72, '#fff', 660, 'center')
-  label(c, '地下鉄 御堂筋線', 111, 152, 39, '#fff', 630)
-  label(c, 'Midosuji Line', 114, 199, 28, '#fff', 450)
-  label(c, '市バス', 581, 152, 39, '#fff', 640)
-  label(c, 'City Bus', 583, 199, 28, '#fff', 450)
-  label(c, '阪神電車  ・  JR 東西線', 945, 152, 39, '#fff', 640)
-  label(c, 'Hanshin  /  JR Tozai Line', 947, 199, 27, '#fff', 450)
+  c.fillStyle = JR.exitBg
+  c.fillRect(0, 0, 910, 114)
+  drawFloorCircle(c, 58, 57, 68, '1F', JR.exitInk, JR.exitBg)
+  label(c, '御堂筋南口', 110, 38, 52, JR.exitInk, 780)
+  label(c, 'Midosuji South Gate', 112, 88, 30, '#23262c', 560)
+  drawOperatorBadge(c, 480, 57, 46, 'HK')
+  label(c, '阪急電車・阪急百貨店', 798, 42, 36, JR.exitInk, 700, 'right', 284)
+  label(c, 'Hankyu Railway', 796, 84, 24, '#23262c', 540, 'right', 284)
+  drawArrow(c, 852, 57, 62, 'left', JR.exitInk)
+  label(c, '中央南口', 944, 42, 48, '#fffdf6', 740)
+  label(c, 'South Central Exit', 944, 88, 28, JR.darkMuted, 540)
+  drawArrow(c, 1396, 57, 64, 'right', '#ffffff')
+
+  drawArrow(c, 54, 171, 64, 'up', '#ffffff')
+  drawOperatorBadge(c, 128, 171, 52, 'M16')
+  label(c, '地下鉄 御堂筋線', 170, 152, 38, '#ffffff', 700)
+  label(c, 'Midosuji Line', 172, 198, 26, JR.darkMuted, 500)
+  drawOperatorBadge(c, 542, 171, 48, 'BUS')
+  label(c, '市バス', 598, 152, 38, '#ffffff', 700)
+  label(c, 'City Bus', 600, 198, 26, JR.darkMuted, 500)
+  drawOperatorBadge(c, 922, 171, 46, 'HS')
+  drawOperatorBadge(c, 976, 171, 46, 'H44')
+  label(c, '阪神電車・JR東西線', 1018, 152, 38, '#ffffff', 700, 'left', 418)
+  label(c, 'Hanshin / JR Tozai Line', 1020, 198, 26, JR.darkMuted, 500, 'left', 418)
 })
 
 function southRoof(b: Shop) {
@@ -93,32 +107,44 @@ function southRoof(b: Shop) {
     b.block(142.456 + j * 0.284, 3.788, 49.152, 0.268, 0.067, 3.718, 0xccc6b8, steel)
   b.block(147.997, 3.813, 49.152, 0.118, 0.313, 3.83, steelGray, steel)
   b.block(145.158, 3.735, 50.213, 5.506, 0.04, 0.189, 0xfff6dd, glow)
-  // Header seen on the turn from the ticket hall to the crossing.
-  const board = plaque('JR 大阪駅', 'Osaka Station', '#f7f4ee', '#114280', 759, 180)
+  // Interior directional lightbox seen past the exterior JR Osaka Station fascia:
+  // east face guides into JR Midosuji Gate (distinct from the exterior fascia, no duplicate);
+  // west face guides out to Hankyu Railway in authentic Hankyu maroon.
+  const toJr = print(759, 180, (c, W, H) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, W, H)
+    drawArrow(c, 58, H / 2, 74, 'up', '#ffffff')
+    drawOperatorBadge(c, 154, H / 2, 84, 'JR')
+    label(c, 'JR線のりば・御堂筋口', 222, 64, 52, '#ffffff', 780, 'left', 514)
+    label(c, 'JR Lines · Midosuji Gate', 224, 128, 34, JR.darkMuted, 560, 'left', 514)
+  })
+  const toHankyu = print(759, 180, (c, W, H) => {
+    const h = SIGN_THEMES.hankyu
+    c.fillStyle = h.bg
+    c.fillRect(0, 0, W, H)
+    c.fillStyle = h.accent
+    c.fillRect(0, 0, W, 8)
+    drawArrow(c, 58, H / 2, 74, 'up', h.fg)
+    drawOperatorBadge(c, 154, H / 2, 82, 'HK')
+    label(c, '阪急電車・阪急うめだ本店', 220, 64, 48, h.fg, 760, 'left', 516)
+    label(c, 'Hankyu Railway / Dept. Store', 222, 128, 32, h.sub, 560, 'left', 516)
+  })
   b.block(143.681, 3.106, 40.114, 0.141, 0.704, 3.456, iron, steel)
-  b.stamp(board, 143.759, 3.106, 40.114, 3.37, 0.662, side)
-  b.stamp(
-    plaque('阪急電車', 'Hankyu Railway', '#201f23', '#fff9ed', 626, 149),
-    143.604,
-    3.106,
-    40.114,
-    3.37,
-    0.662,
-    -side,
-  )
+  b.stamp(toJr, 143.759, 3.106, 40.114, 3.37, 0.662, side)
+  b.stamp(toHankyu, 143.604, 3.106, 40.114, 3.37, 0.662, -side)
   for (const s of [-1, 1]) b.block(143.681, 3.566, 40.114 + s * 1.401, 0.034, 0.278, 0.038, iron, steel)
   const sign = b.at({ x: 136.756, z: 43.498, yaw: pi })
   sign.block(0, 3.078, 0, 6.191, 0.977, 0.167, iron, steel)
   sign.stamp(direction, 0, 3.078, 0.089, 6.106, 0.948)
-  sign.stamp(
-    plaque('大阪駅 御堂筋口', 'JR Osaka Station  /  Midosuji Gate', '#222421', '#fffbee', 1056, 162),
-    0,
-    3.078,
-    -0.089,
-    6.106,
-    0.948,
-    pi,
-  )
+  const backGate = print(1056, 162, (c, W, H) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, W, H)
+    drawArrow(c, 64, H / 2, 76, 'up', '#ffffff')
+    drawOperatorBadge(c, 162, H / 2, 86, 'JR')
+    label(c, '大阪駅 御堂筋口', 234, 58, 60, '#ffffff', 780, 'left', 780)
+    label(c, 'JR Osaka Station · Midosuji Gate', 236, 120, 34, JR.darkMuted, 560, 'left', 780)
+  })
+  sign.stamp(backGate, 0, 3.078, -0.089, 6.106, 0.948, pi)
   for (const s of [-1, 1]) sign.block(s * 2.651, 3.797, 0, 0.056, 0.533, 0.076, iron, steel)
   b.block(156.76, 0.027, 39.801, 0.621, 0.016, 3.877, 0xe1a329)
   for (let i = -3; i <= 3; i++)
@@ -311,9 +337,24 @@ function busArcade(b: Shop) {
     pitch = length / segments
   const directory = busGuide()
   const staff = plaque('関係者以外立入禁止', '', '#fff', '#373a3e', 318, 57)
-  const waiting = plaque('バスのりば', 'City Bus', '#145649', '#fff', 427, 132)
-  const toSouth = plaque('大阪駅 御堂筋南口', 'Midosuji South Gate', '#223c4e', '#fff7e3', 838, 152)
-  const toNorth = plaque('大阪駅 御堂筋北口', 'Midosuji North Gate', '#223c4e', '#fff7e3', 838, 152)
+  const waiting = print(427, 132, (c, W, H) => {
+    c.fillStyle = '#0f4c81'
+    c.fillRect(0, 0, W, H)
+    drawPictogram(c, 58, H / 2, 74, 'bus', '#ffffff', '#0f4c81')
+    label(c, 'バスのりば', 112, 46, 46, '#ffffff', 760, 'left', 298)
+    label(c, 'City Bus', 114, 96, 28, '#d9ecff', 580, 'left', 298)
+  })
+  const makeArcadeSign = (jp: string, en: string) =>
+    print(838, 152, (c, W, H) => {
+      c.fillStyle = JR.darkBg
+      c.fillRect(0, 0, W, H)
+      drawArrow(c, 56, H / 2, 68, 'up', '#ffffff')
+      drawOperatorBadge(c, 146, H / 2, 76, 'JR')
+      label(c, jp, 206, 54, 52, '#ffffff', 780, 'left', 606)
+      label(c, en, 208, 114, 30, JR.darkMuted, 560, 'left', 606)
+    })
+  const toSouth = makeArcadeSign('大阪駅 御堂筋南口', 'Midosuji South Gate')
+  const toNorth = makeArcadeSign('大阪駅 御堂筋北口', 'Midosuji North Gate')
   for (let i = 0; i < segments; i++) {
     const u = ((i + 0.5) / segments - 0.5) * length
     track.block(u, 3.754, center, pitch - 0.029, 0.051, 5.758, 0xd7d4c9)

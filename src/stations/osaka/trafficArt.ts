@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { board, canvas, cube, glow, shadow } from '../../core/art.ts'
+import { canvas, cube, glow, label, shadow } from '../../core/art.ts'
+import { drawLedGrid, signMaterial } from './signage/index.ts'
 import type { Pos, StreetMap } from '../../core/world.ts'
 import { advanceTraffic, fleet, trafficModel, type Vehicle } from './traffic.ts'
 import { roadside } from './roadside.ts'
@@ -39,8 +40,51 @@ export function trafficArt(
   const signals = roadside(scene, data, model.lanes, road)
   const plane = new T.PlaneGeometry()
   const puddle = beams()
-  const city = board('大阪駅前', 'Osaka Station', '#0a1010', '#ffbf53')
-  const taxi = board('TAXI', '', '#ffca54', '#36291b')
+  const city = signMaterial(
+    'traffic-bus-led-osaka',
+    2.04,
+    0.345,
+    (c, w, h) => {
+      c.fillStyle = '#090c0d'
+      c.fillRect(0, 0, w, h)
+      label(c, '大阪駅前', w * 0.5, h * 0.38, h * 0.44, '#ffb53a', 800, 'center', w * 0.9)
+      label(c, 'Osaka Station', w * 0.5, h * 0.78, h * 0.23, '#ffd27a', 640, 'center', w * 0.9)
+      drawLedGrid(c, 0, 0, w, h, 4)
+    },
+    {
+      pxPerMeter: 280,
+      maxW: 640,
+      maxH: 128,
+      lit: true,
+      name: 'City bus destination LED',
+      theme: 'bus',
+      texts: ['大阪駅前', 'Osaka Station'],
+      role: 'vehicle-led',
+    },
+  )
+  const taxi = signMaterial(
+    'traffic-taxi-lantern',
+    0.39,
+    0.128,
+    (c, w, h) => {
+      c.fillStyle = '#ffd046'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#2a2216'
+      c.lineWidth = Math.max(4, h * 0.08)
+      c.strokeRect(c.lineWidth / 2, c.lineWidth / 2, w - c.lineWidth, h - c.lineWidth)
+      label(c, 'TAXI', w * 0.5, h * 0.53, h * 0.62, '#1f1912', 850, 'center', w * 0.85)
+    },
+    {
+      pxPerMeter: 500,
+      maxW: 256,
+      maxH: 128,
+      lit: true,
+      name: 'Taxi roof lantern',
+      theme: 'umedaExit',
+      texts: ['TAXI'],
+      role: 'vehicle-lantern',
+    },
+  )
   type Instance = { mesh: T.InstancedMesh; local: T.Matrix4; count: number }
   const byKind = new Map<Vehicle['kind'], Instance[]>()
   const obj = new T.Object3D(),

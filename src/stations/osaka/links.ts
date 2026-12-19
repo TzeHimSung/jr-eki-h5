@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, board, contact, glass, glow, hanging, solid, steel, warm } from '../../core/art.ts'
+import { Batch, contact, glass, glow, solid, steel, warm } from '../../core/art.ts'
+import { umedaFaceMaterial, umedaHangingSign } from './signage/index.ts'
 import { localPoint, type Pos } from '../../core/world.ts'
 import { foodAlley } from './oishii.ts'
 import {
@@ -59,17 +60,16 @@ function facade(g: T.Group) {
         const n = Math.ceil(w / 2.527)
         for (let i = 0; i < n; i++) element((i / n - 0.5) * w, 2.131, 0, 0.048, 4.257, 0.196, grey, steel)
         if (w > 14) {
+          const b1Sign = umedaFaceMaterial(
+            { jp: 'ヨドバシカメラ・LINKS UMEDA', en: 'MULTIMEDIA UMEDA', floor: 'B1' },
+            5.54,
+            1.082,
+            'links',
+            'LINKS B1 wall fascia',
+          )
           for (const side of [-1, 1]) {
             const [a, c] = localPoint(x, z, yaw, 0, 0.099 * side)
-            b.wall(
-              a,
-              -3.56,
-              c,
-              5.54,
-              1.082,
-              yaw + (side === 1 ? 0 : pi),
-              board('ヨドバシカメラ  ・  LINKS UMEDA', 'B1    MULTIMEDIA UMEDA', '#942129'),
-            )
+            b.wall(a, -3.56, c, 5.54, 1.082, yaw + (side === 1 ? 0 : pi), b1Sign)
           }
         }
       } else {
@@ -138,30 +138,109 @@ function facade(g: T.Group) {
       9.29,
       1.175,
       hotelDoor.yaw,
-      board(
-        'ホテル阪急レスパイア大阪',
-        'Hotel Hankyu RESPIRE OSAKA     /     9F Lobby',
-        '#332b24',
-        '#f6e3bf',
+      umedaFaceMaterial(
+        {
+          jp: 'ホテル阪急レスパイア大阪',
+          en: 'Hotel Hankyu RESPIRE OSAKA / 9F Lobby',
+          align: 'center',
+        },
+        9.29,
+        1.175,
+        'hankyuDept',
+        'Hotel Hankyu Respire entrance',
       ),
     )
   }
-  hanging(b, 89.31, 9.257, -135.91, 'カメラ ・ 時計', 'Cameras   /   Watches', '↑', -pi / 2, 4.73)
-  hanging(b, 143.12, 9.206, -126.91, 'ヨドバシカメラ  2F', 'MULTIMEDIA UMEDA', '↑', 0, 5.16)
-  hanging(b, 142.96, 9.311, -172.28, 'LINKS UMEDA', 'ユニクロ  ・  ホテル阪急レスパイア大阪', '↑', 0, 5.53)
-  hanging(b, 125.43, 3.689, -157.53, 'スマートフォン  ・  携帯電話', 'Mobile Phones', '', pi / 2, 4.15)
-  hanging(b, 132.3, -2.976, -131.9, 'ヨドバシカメラ   B1', 'PC    /    Apple shop', '↑', 0, 4.93)
-  hanging(
-    b,
-    oishii.x - 3.78,
-    -2.927,
-    oishii.z + 12.368,
-    'オイシイもの横丁',
-    'LINKS UMEDA     /     B1',
-    '↑',
-    oishii.yaw,
-    4.21,
-  )
+  umedaHangingSign(b, {
+    x: 89.31,
+    y: 9.257,
+    z: -135.91,
+    w: 4.73,
+    h: 0.82,
+    rot: -pi / 2,
+    ceilingY: 11.16,
+    theme: 'links',
+    front: { jp: 'カメラ・時計', en: 'Cameras / Watches', arrow: 'up' },
+    back: { jp: 'ヨドバシカメラ・JR大阪駅', en: 'Yodobashi / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    name: 'Yodobashi 2F cameras',
+  })
+  umedaHangingSign(b, {
+    x: 143.12,
+    y: 9.206,
+    z: -126.91,
+    w: 5.16,
+    h: 0.84,
+    rot: 0,
+    ceilingY: 11.16,
+    theme: 'links',
+    front: { jp: 'ヨドバシカメラ', en: 'MULTIMEDIA UMEDA', floor: '2F', arrow: 'up' },
+    back: { jp: 'JR大阪駅・グランフロント大阪', en: 'JR Osaka Station / Grand Front', badges: ['JR'], arrow: 'up' },
+    name: 'Yodobashi 2F entry',
+  })
+  umedaHangingSign(b, {
+    x: 142.96,
+    y: 9.311,
+    z: -172.28,
+    w: 5.53,
+    h: 0.84,
+    rot: 0,
+    ceilingY: 11.16,
+    theme: 'links',
+    front: { jp: 'LINKS UMEDA', en: 'ユニクロ・ホテル阪急レスパイア大阪', arrow: 'up' },
+    back: { jp: 'ヨドバシカメラ・JR大阪駅', en: 'Yodobashi / JR Osaka Station', badges: ['JR'], arrow: 'up' },
+    name: 'LINKS 2F north',
+  })
+  umedaHangingSign(b, {
+    x: 125.43,
+    y: 3.689,
+    z: -157.53,
+    w: 4.15,
+    h: 0.78,
+    rot: pi / 2,
+    ceilingY: 5.16,
+    theme: 'links',
+    front: { jp: 'スマートフォン・携帯電話', en: 'Mobile Phones', floor: '1F', align: 'center' },
+    back: { jp: 'スマートフォン・携帯電話', en: 'Mobile Phones', floor: '1F', align: 'center' },
+    name: 'Yodobashi 1F mobile',
+  })
+  umedaHangingSign(b, {
+    x: 132.3,
+    y: -2.976,
+    z: -131.9,
+    w: 4.93,
+    h: 0.82,
+    rot: 0,
+    ceilingY: -1.94,
+    theme: 'links',
+    front: { jp: 'ヨドバシカメラ', en: 'PC / Apple Shop', floor: 'B1', arrow: 'up' },
+    back: {
+      jp: '地下鉄 梅田駅・JR大阪駅',
+      en: 'Osaka Metro Umeda / JR Osaka',
+      badges: ['M16', 'JR'],
+      arrow: 'up',
+      theme: 'umedaTransit',
+    },
+    name: 'Yodobashi B1 PC',
+  })
+  umedaHangingSign(b, {
+    x: oishii.x - 3.78,
+    y: -2.927,
+    z: oishii.z + 12.368,
+    w: 4.21,
+    h: 0.78,
+    rot: oishii.yaw,
+    ceilingY: -1.94,
+    theme: 'links',
+    front: { jp: 'オイシイもの横丁', en: 'LINKS UMEDA', floor: 'B1', arrow: 'up' },
+    back: {
+      jp: '地下鉄 梅田駅・ヨドバシ梅田',
+      en: 'Osaka Metro Umeda / Yodobashi',
+      badges: ['M16'],
+      arrow: 'up',
+      theme: 'umedaTransit',
+    },
+    name: 'LINKS B1 Oishii Mono Yokocho',
+  })
   b.finish(227)
   trim.finish(106)
 }
@@ -256,13 +335,17 @@ function displays(g: T.Group) {
     6.144,
     0.653,
     curveSite.yaw,
-    board(
-      'JR 大阪駅    ・    梅田駅',
-      'Osaka Station    /    Umeda Station',
-      '#292c2e',
-      '#fff4ca',
-      '#f9ce2c',
-      '↓',
+    umedaFaceMaterial(
+      {
+        jp: 'JR大阪駅・梅田駅',
+        en: 'JR Osaka Station / Umeda Station',
+        badges: ['JR', 'M16'],
+        arrow: 'down',
+      },
+      6.144,
+      0.653,
+      'umedaTransit',
+      'B1 LINKS curved portal transit header',
     ),
   )
   const back = new T.Mesh(curve, light)
