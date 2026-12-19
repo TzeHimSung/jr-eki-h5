@@ -1,4 +1,5 @@
 import { floorplan } from './floorplan.ts'
+import { nextHankyuDepartures } from './timetable.ts'
 
 // Hankyu terminus (OSM w139168082) and the former ground-level station
 // concourse run on two distinct alignments, not on the JR track axes.
@@ -6,33 +7,10 @@ export const hankyu = { x: 316, z: -30, yaw: -0.36 }
 export const arcade = { x: 284, z: 39, yaw: -0.532 }
 export const nu = { x: 482.9, z: -268.1, yaw: 0.115 }
 export const east = floorplan()
-// Relative to the same 18:18 simulation clock as JR. Refresh after each
-// departure, without silently rescheduling the train every minute.
-const services = [
-  [
-    ['特急', '新開地'],
-    ['普通', '神戸三宮'],
-    ['普通', '西宮北口'],
-  ],
-  [
-    ['急行', '宝塚'],
-    ['普通', '雲雀丘花屋敷'],
-    ['普通', '豊中'],
-  ],
-  [
-    ['特急', '京都河原町'],
-    ['準急', '京都河原町'],
-    ['普通', '高槻市'],
-  ],
-]
+// Real weekday departures for Hankyu Osaka-Umeda (2025-02-22 revision, active
+// 2026-12-15), on the same 18:18 JST simulation clock as JR Osaka Station.
 export function departures(line: number, t: number) {
-  const start = (2 + line) * 60
-  const first = Math.floor((t - start) / 240) + 1
-  return Array.from({ length: 3 }, (_, j) => {
-    const index = (first + j) % 3
-    const [type, destination] = services[line][index]
-    return { type, destination, track: 9 - line * 3 - index, time: start + (first + j) * 240 }
-  })
+  return nextHankyuDepartures(line, t, 3)
 }
 const k = east.at(hankyu),
   a = east.at(arcade),

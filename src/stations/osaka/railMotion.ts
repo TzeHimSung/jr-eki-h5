@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { carLength, tracks } from './rail.ts'
+import { carLength, jrVariants, tracks } from './rail.ts'
 
 // One texel holds the yaw and X/Z offset for a whole rigid car. A single
 // palette per visit lets trains share materials and depth draws. Bake the slot
@@ -19,8 +19,11 @@ void main() {
 `
 
 export function gpuCarBatches() {
-  // At most a body, a distant shell and two moving door sets per train.
-  const slots = tracks.reduce((sum, t) => sum + t.cars * 4, 0)
+  // At most a body, a distant shell and two moving door sets per consist variant.
+  const slots = tracks.reduce(
+    (sum, t) => sum + (jrVariants.get(t.number)?.reduce((s, v) => s + v.cars * 4, 0) ?? t.cars * 4),
+    0,
+  )
   const pose = new Float32Array(slots * 4)
   const palette = new T.DataTexture(pose, slots, 1, T.RGBAFormat, T.FloatType)
   const variants = new Map<T.Material, T.Material>()

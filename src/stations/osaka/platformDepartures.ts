@@ -1,4 +1,4 @@
-import { tracks, trainState, type Track } from './rail.ts'
+import { nextDepartures, tracks, trainState, type ScheduledTrip, type Track } from './rail.ts'
 
 // A numbered waiting position is not necessarily the same as the car
 // number. The six-car Osaka Higashi sets line up at triangles 3 to 8.
@@ -19,8 +19,9 @@ export function displayEnglish(n: number, time: number) {
   return (time + (n % 10) * 0.32) % 10 >= 6.25
 }
 
-type Row = {
+export type PlatformRow = {
   track: Track
+  trip: ScheduledTrip
   departure: number
   state: 'next' | 'arriving' | 'here' | 'other'
 }
@@ -42,19 +43,21 @@ for (const t of tracks) {
   } else sources.set(n, [t])
 }
 
-// Combine scheduled departures, not rows from the station-wide board.
-// 3–10 share a panel per island. Each Higashi panel also announces the
-// other platform, even when that service runs from the opposite island.
-export function platformRows(n: number, time: number) {
+// Combine real scheduled departures from the single timetable source.
+// Tracks 3–10 share a panel per island. Each Osaka Higashi panel (22/23)
+// also cross-posts the opposite platform's departures.
+export function platformRows(n: number, time: number): PlatformRow[] {
   const count = n <= 2 ? 5 : n === 11 ? 3 : 4
-  const rows: Row[] = []
+  const rows: PlatformRow[] = []
   for (const track of sources.get(n)!) {
     const board = trainState(track, time)
+    const upcoming = nextDepartures(track.number, time, count)
     const other = track.stock === 'east' && track.number !== n
-    for (let i = 0; i < count; i++) {
-      const row: Row = {
+    for (const [i, occ] of upcoming.entries()) {
+      const row: PlatformRow = {
         track,
-        departure: board.departure + i * track.period,
+        trip: occ.trip,
+        departure: occ.departure,
         state: other ? 'other' : 'next',
       }
       if (!other && !i) {

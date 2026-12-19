@@ -21,6 +21,7 @@ import {
   ropePosts,
   barrierExtent,
   headlightEnd,
+  nextDepartures,
 } from '../src/stations/osaka/rail.ts'
 
 const survey = JSON.parse(readFileSync(new URL('../public/street.json', import.meta.url)))
@@ -74,13 +75,14 @@ test('departures keep moving past the former 35-second cutoff beside Chayamachi'
   const t = tracks.find((t) => t.number === 11)
   const observer = { x: 394.3, y: 0, z: -43 }
   const train = scene.getObjectByName('train-11')
-  renderRail(59.99, observer)
+  const cutoff = t.firstDeparture + 35
+  renderRail(cutoff - 0.01, observer)
   const before = train.position.clone()
-  renderRail(60.01, observer)
+  renderRail(cutoff + 0.01, observer)
   assert.ok(train.parent.visible && train.visible)
   const distance = before.distanceTo(train.position)
   assert.ok(distance > 0.5 && distance < 0.56, String(distance))
-  assert.equal(trainState(t, 60.01).phase, 'depart')
+  assert.equal(trainState(t, cutoff + 0.01).phase, 'depart')
 })
 
 test('distant rolling stock remains on the two approach bundles and fades only beyond the district', () => {
@@ -96,7 +98,7 @@ test('distant rolling stock remains on the two approach bundles and fades only b
         const state = trainState(t, time)
         const center = rail.trackAt(t, state.offset)
         assert.ok(Math.hypot(center.x - train.position.x, center.z - train.position.z) < 0.01)
-        const opacity = rail.consistOpacity(t, state.offset)
+        const opacity = rail.consistOpacity(t, state.offset, state.activeTrip.cars) * state.fade
         let count = 0
         train.traverseVisible((m) => {
           if (m.isMesh) {
@@ -130,7 +132,8 @@ test('the distant silhouettes ride narrow separate decks rather than floating be
 
 test('the elevated signal block spans both ends of the walkable district and clears between runs', () => {
   for (const t of tracks.filter((t) => t.y > 0)) {
-    const half = (t.cars * rail.carLength) / 2
+    const firstCars = trainState(t, t.firstDeparture - 1).activeTrip.cars
+    const half = (firstCars * rail.carLength) / 2
     for (const sign of [-1, 1]) {
       const state = (sec) => trainState(t, t.firstDeparture + sign * sec - (sign < 0 ? 32 : 0))
       const first = state(35)
@@ -141,14 +144,14 @@ test('the elevated signal block spans both ends of the walkable district and cle
       const outer = state(55)
       assert.ok(Math.abs(outer.offset) - half > 850)
       assert.equal(outer.speed, first.speed)
-      assert.equal(rail.consistOpacity(t, outer.offset), 1)
+      assert.equal(rail.consistOpacity(t, outer.offset, outer.activeTrip.cars), 1)
       let previous = 1
-      for (let sec = 55.1; sec < t.period; sec += 0.1) {
+      for (let sec = 55.1; sec <= 75; sec += 0.1) {
         const curr = state(sec)
         if (curr.phase === 'away') break
         assert.equal(curr.phase, first.phase, 'overlapping runs on ' + t.number)
-        const opacity = rail.consistOpacity(t, curr.offset)
-        assert.ok(opacity <= previous && previous - opacity < 0.025)
+        const opacity = rail.consistOpacity(t, curr.offset, curr.activeTrip.cars) * curr.fade
+        assert.ok(opacity <= previous && previous - opacity < 0.03)
         previous = opacity
       }
       assert.equal(previous, 0)
@@ -497,23 +500,27 @@ test('platform clock and next departure roll over on the same simulation clock',
   assert.equal(clockText(60), '18:19')
   assert.equal(clockText(342 * 60), '00:00')
   for (const t of tracks) {
+    const [first, second] = nextDepartures(t.number, 0, 2)
     const departure = trainState(t, 0).departure
+    assert.equal(departure, first.departure)
     assert.ok(departure > 0)
     assert.equal(trainState(t, departure - 0.01).departure, departure)
     assert.equal(trainState(t, departure - 1).doors, 0)
     assert.equal(trainState(t, departure - 8).doors, 1)
     assert.equal(trainState(t, departure + 1).phase, 'depart')
-    assert.equal(trainState(t, departure + 1).departure, departure + t.period)
+    assert.equal(trainState(t, departure + 1).departure, second.departure)
   }
 })
 
 test('trains brake to the berth, open only when stopped, then accelerate away', () => {
   for (const t of tracks) {
     const phases = new Set()
-    let previous = trainState(t, 0)
+    const start = t.firstDeparture - 115
+    const end = t.firstDeparture + 85
+    let previous = trainState(t, start)
     let opening = false
     let closing = false
-    for (let time = 0.25; time <= t.period; time += 0.25) {
+    for (let time = start + 0.25; time <= end; time += 0.25) {
       const s = trainState(t, time)
       phases.add(s.phase)
       assert.ok(s.doors >= 0 && s.doors <= 1)

@@ -31,12 +31,24 @@ const lines = [
   ['宝塚線', 'Takarazuka Line', '豊中・川西能勢口・宝塚', 0xef7a00, '4・5・6', 'HK-T' as OperatorBadgeId],
   ['京都線', 'Kyoto Line', '高槻市・京都河原町', 0x008c45, '1・2・3', 'HK-Y' as OperatorBadgeId],
 ] as const
+function hankyuServiceColor(type: string) {
+  if (type.includes('特急')) return '#c81d25'
+  if (type.includes('急行')) return '#df6f00'
+  if (type === '快速') return '#16589e'
+  if (type === '準急') return '#008c45'
+  return '#262d34'
+}
+
 function departurePanels() {
   return lines.map(([jp, en, , tint, numbers, badge], i) => {
     const texture = canvas(1024, 344, () => {})
     const m = new T.MeshBasicMaterial({ map: texture })
     const c = texture.image.getContext('2d')!
+    let until = -1
     function tick(time: number) {
+      if (time < until) return
+      const rows = departures(i, time)
+      until = rows[0].time
       c.fillStyle = '#101518'
       c.fillRect(0, 0, 1024, 344)
       c.fillStyle = '#' + tint.toString(16).padStart(6, '0')
@@ -45,11 +57,16 @@ function departurePanels() {
       label(c, jp, 92, 38, 52, '#fff', 760)
       label(c, en, 306, 40, 32, '#fff', 560)
       label(c, numbers, 987, 38, 48, '#fff', 720, 'right')
-      for (const [j, train] of departures(i, time).entries()) {
+      for (const [j, train] of rows.entries()) {
         const y = 124 + 86 * j
-        c.fillStyle = train.type === '特急' ? '#b81d2d' : train.type === '普通' ? '#2c4f3b' : '#16589e'
+        c.fillStyle = hankyuServiceColor(train.type)
         c.fillRect(15, y - 34, 193, 68)
-        label(c, train.type, 111, y, 42, 'white', 720, 'center')
+        if (train.type === '普通') {
+          c.strokeStyle = '#6c7680'
+          c.lineWidth = 2
+          c.strokeRect(16, y - 33, 191, 66)
+        }
+        label(c, train.type, 111, y, 42, 'white', 720, 'center', 176)
         label(c, clockText(train.time), 244, y, 48, '#ffdd7b', 680)
         label(c, train.destination, 470, y, 44, '#f5f7ed', 650, 'left', 404)
         label(c, String(train.track), 960, y, 48, '#b8ffeb', 700, 'center')

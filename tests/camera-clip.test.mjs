@@ -178,7 +178,8 @@ test('A rising rope and its telescoping supports on platform 5 stay in front of 
   c.turn(0, (0.946360495 - c.pitch) / 0.0025)
   const lane = scene.getObjectByName('track-5')
   assert.ok(lane)
-  for (const time of [0, 20, 40]) {
+  const stopAt = tracks[4].firstDeparture - 16
+  for (const time of [0, stopAt, tracks[4].firstDeparture + 10]) {
     for (let i = 0; i < 45; i++) {
       c.frame(1 / 30, time)
       view(time, c.p)
@@ -191,7 +192,7 @@ test('A rising rope and its telescoping supports on platform 5 stay in front of 
     const ray = new T.Raycaster(cam.position, target.sub(cam.position).normalize(), 0, length)
     const hit = ray.intersectObject(lane).find(({ object }) => !object.material.transparent)
     assert.ok(!hit, JSON.stringify([time, length, hit?.instanceId, hit?.point]))
-    if (time === 20) assert.ok(length > 1.4 && length < 2.42, length)
+    if (time === stopAt) assert.ok(length > 1.4 && length < 2.42, length)
     else assert.ok(length > 4.12, length)
   }
 })

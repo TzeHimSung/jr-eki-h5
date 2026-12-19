@@ -1,19 +1,25 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, canvas, glass, glow, label, random, solid, steel } from '../../core/art.ts'
+import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, solid, steel } from '../../core/art.ts'
 import {
   bogieOffset,
   carAt,
-  carDoors,
   carLength,
-  carNumber,
   consistOpacity,
+  isExpressStock,
+  jrVariants,
+  stockDoors,
   trackAt,
+  variantCarDoors,
+  variantCarNumber,
+  type ConsistVariant,
+  type ScheduledTrip,
+  type StockId,
   type Track,
-  type trainState,
+  type TrainState,
 } from './rail.ts'
 import { bindCars } from './railMotion.ts'
-import { carRoof } from './railRoofs.ts'
+import { carRoof, warmRoofMaterials } from './railRoofs.ts'
 
 const graphite = 0x19222c
 const alloy = 0xc3cacc
@@ -62,25 +68,60 @@ function passenger(coat: number, longHair: boolean) {
 
 const riders = [passenger(0x988377, true), passenger(0x29354a, false), passenger(0xa9b4b9, false)]
 
-function livery(t: Track) {
-  switch (t.stock) {
-    case 'haruka':
-      return [0xf7f8ff, 0x405bb7, 0x878ba7]
-    case 'express':
-      return [0xe6ebef, t.number === 11 ? 0x2851a6 : 0x942a44, 0xb0b6bc]
-    case 'east':
+// Authentic JR West Osaka Station rolling-stock liveries [body, main stripe, secondary trim].
+export function stockLivery(stock: StockId): readonly [number, number, number] {
+  switch (stock) {
+    case '281':
+      return [0xf7f8ff, 0x405bb7, 0xd4a437]
+    case '683':
+      return [0xe6ebef, 0x2851a6, 0x1c2734]
+    case '287-red':
+      return [0xe6ebef, 0x942a44, 0xb0b6bc]
+    case '287-ocean':
+      return [0xe6ebef, 0x008b9e, 0xb0b6bc]
+    case '289-blue':
+      return [0xe6ebef, 0x2851a6, 0x942a44]
+    case 'hot7000':
+      return [0xc6cdd1, 0x1e60a6, 0xd8332c]
+    case 'kiha189':
+      return [0xc5cacd, 0x9e253b, 0x3b444c]
+    case '285':
+      return [0xe6d4b3, 0xa83834, 0xd9a845]
+    case '221':
       return [0xece7dc, 0x957969, 0x386dc8]
-    case 'rapid':
+    case '225-main':
       return [alloy, 0x7e6650, 0x2862a4]
-    case 'local':
+    case '223-6000':
+      return [alloy, 0x7e6650, 0xee7e27]
+    case '225-loop':
+      return [alloy, 0x1668b3, 0xe8f0f6]
+    case '321':
       return [alloy, 0x263854, 0xee7e27]
-    case 'loop':
+    case '323':
       return [alloy, 0xf3742a, 0x423b40]
   }
 }
 
-function doorMaterial(t: Track) {
-  const [metal, stripe, trim] = livery(t).map((c) => '#' + new T.Color(c).getHexString())
+const doorCache = new Map<StockId, T.MeshStandardMaterial>()
+const cabCache = new Map<StockId, { geometry: T.BufferGeometry; material: T.MeshStandardMaterial; slope: number }>()
+onResetArt(() => {
+  for (const m of doorCache.values()) {
+    m.map?.dispose()
+    m.dispose()
+  }
+  doorCache.clear()
+  for (const c of cabCache.values()) {
+    c.geometry.dispose()
+    c.material.map?.dispose()
+    c.material.dispose()
+  }
+  cabCache.clear()
+})
+
+function doorMaterial(stock: StockId) {
+  const cached = doorCache.get(stock)
+  if (cached) return cached
+  const [metal, stripe, trim] = stockLivery(stock).map((c) => '#' + new T.Color(c).getHexString())
   const map = canvas(256, 768, (c) => {
     c.fillStyle = metal
     c.fillRect(0, 0, 256, 768)
@@ -110,39 +151,44 @@ function doorMaterial(t: Track) {
     c.fillRect(44, 361, 168, 40)
     label(c, 'ドアにご注意', 128, 382, 20, '#362523', 700, 'center')
   })
-  return new T.MeshStandardMaterial({
+  const material = new T.MeshStandardMaterial({
     map,
     metalness: 0.33,
     roughness: 0.36,
     alphaTest: 0.5,
     side: T.DoubleSide,
   })
+  doorCache.set(stock, material)
+  return material
 }
 
-function destination(t: Track) {
-  const accent = '#' + new T.Color(t.color).getHexString()
-  const service = t.service.replace('特急', '')
-  const map = canvas(768, 168, (c) => {
+// One dynamic LED destination texture per track, updated only when the active
+// real trip changes so cab and side signs always match the arriving train.
+function destinationLed() {
+  const map = canvas(768, 168, () => {})
+  const c = map.image.getContext('2d')!
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  let lastId = ''
+  function update(trip: ScheduledTrip) {
+    if (trip.id === lastId) return
+    lastId = trip.id
+    const accent = '#' + new T.Color(trip.color).getHexString()
+    const head = trip.trainName || trip.service
+    const sub = trip.kind === 'express' ? 'Ltd. Express' : trip.serviceEn
+    c.clearRect(0, 0, 768, 168)
     c.fillStyle = '#0b141e'
     c.fillRect(0, 0, 768, 168)
     c.fillStyle = accent
     c.fillRect(10, 11, 242, 146)
-    label(c, service, 131, 67, 65, '#fff', 730, 'center', 225)
-    const kind =
-      t.stock === 'rapid'
-        ? service === '新快速'
-          ? 'Special Rapid'
-          : 'Rapid'
-        : t.service.startsWith('特急')
-          ? 'Ltd. Express'
-          : 'Local'
-    label(c, kind, 131, 126, 33, '#fff', 600, 'center', 222)
-    label(c, t.destination, 506, 58, 83, '#fff6dc', 730, 'center', 478)
-    label(c, t.english, 506, 126, 39, '#ffdb86', 600, 'center', 478)
+    label(c, head, 131, 67, 65, '#fff', 730, 'center', 225)
+    label(c, sub, 131, 126, 33, '#fff', 600, 'center', 222)
+    label(c, trip.destination, 506, 58, 83, '#fff6dc', 730, 'center', 478)
+    label(c, trip.english, 506, 126, 39, '#ffdb86', 600, 'center', 478)
     c.fillStyle = '#0e151b44'
     for (let y = 2; y < 168; y += 5) c.fillRect(0, y, 768, 1.1)
-  })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
+    map.needsUpdate = true
+  }
+  return { material, update }
 }
 
 // The cab tapers in both axes; the glass and the wipers share this profile.
@@ -152,14 +198,41 @@ function cabDepth(y: number, z: number, slope: number) {
   return 0.328 + (2.27 - y) * slope + curve - f * f * 0.106 - f ** 17 * (0.643 + 1.88 * slope)
 }
 
-function cabFace(t: Track) {
-  const express = t.doors.length === 2
-  const slope = { haruka: 0.457, express: 0.292, rapid: 0.163, local: 0.055, east: 0.128, loop: 0.085 }[
-    t.stock
-  ]
-  const [paint, stripe, trim] = livery(t).map((c) => '#' + new T.Color(c).getHexString())
+function cabSlope(stock: StockId) {
+  switch (stock) {
+    case '281':
+      return 0.457
+    case 'hot7000':
+      return 0.41
+    case '683':
+    case '287-red':
+    case '287-ocean':
+    case '289-blue':
+      return 0.292
+    case '285':
+    case 'kiha189':
+      return 0.22
+    case '225-main':
+    case '223-6000':
+    case '225-loop':
+      return 0.163
+    case '221':
+      return 0.128
+    case '323':
+      return 0.085
+    case '321':
+      return 0.055
+  }
+}
+
+function cabFace(stock: StockId) {
+  const cached = cabCache.get(stock)
+  if (cached) return cached
+  const express = isExpressStock(stock)
+  const slope = cabSlope(stock)
+  const [paint, stripe, trim] = stockLivery(stock).map((c) => '#' + new T.Color(c).getHexString())
   const map = canvas(768, 672, (c) => {
-    c.fillStyle = express || t.stock === 'east' ? paint : '#17212a'
+    c.fillStyle = express || stock === '221' ? paint : '#17212a'
     c.fillRect(0, 0, 768, 672)
     c.fillStyle = stripe
     c.fillRect(0, 462, 768, 52)
@@ -179,7 +252,7 @@ function cabFace(t: Track) {
     c.beginPath()
     c.roundRect(44, 149, 680, 262, express ? 55 : 23)
     c.fill()
-    if (t.stock === 'haruka') {
+    if (stock === '281') {
       c.fillStyle = paint
       c.fillRect(0, 351, 768, 321)
       c.strokeStyle = '#868f9c'
@@ -188,6 +261,12 @@ function cabFace(t: Track) {
       c.fillStyle = stripe
       c.fillRect(0, 477, 768, 44)
       label(c, 'HARUKA', 384, 499, 26, '#ffffff', 600, 'center')
+    } else if (stock === 'hot7000') {
+      c.fillStyle = stripe
+      c.fillRect(0, 430, 768, 72)
+      c.fillStyle = trim
+      c.fillRect(0, 502, 768, 18)
+      label(c, 'SUPER HAKUTO', 384, 466, 28, '#ffffff', 700, 'center')
     } else if (express) {
       c.fillStyle = paint
       c.fillRect(293, 157, 182, 304)
@@ -197,11 +276,15 @@ function cabFace(t: Track) {
     } else {
       c.fillStyle = '#172029'
       for (const x of [278, 476]) c.fillRect(x, 133, 16, 296)
-      if (t.stock === 'loop') {
+      if (stock === '323') {
         c.fillStyle = stripe
         c.fillRect(0, 0, 768, 27)
         c.fillRect(0, 27, 28, 326)
         c.fillRect(740, 27, 28, 326)
+      } else if (stock === '223-6000') {
+        // 223/225-6000 double orange identification bars on the cab front.
+        c.fillStyle = '#ee7e27'
+        c.fillRect(58, 436, 652, 22)
       }
     }
     for (const x of [80, 543]) {
@@ -232,7 +315,9 @@ function cabFace(t: Track) {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(faces)
   geometry.computeVertexNormals()
-  return { geometry, material, slope }
+  const built = { geometry, material, slope }
+  cabCache.set(stock, built)
+  return built
 }
 
 function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: ReturnType<typeof cabFace>) {
@@ -318,9 +403,9 @@ function chassis(b: Batch, detail: Batch, x: number) {
   }
 }
 
-function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: () => number) {
-  const bench = t.stock === 'loop' || t.stock === 'local'
-  const color = t.stock === 'loop' ? 0x7b483b : t.stock === 'haruka' ? 0x657296 : 0x345d6c
+function saloon(b: Batch, t: Track, stock: StockId, x: number, width: number, s: number, rand: () => number) {
+  const bench = stock === '323' || stock === '321'
+  const color = stock === '323' ? 0x7b483b : stock === '281' ? 0x657296 : stock === '287-red' ? 0x6e3142 : 0x345d6c
   const n = Math.floor((width - 0.42) / (bench ? 0.51 : 1.06))
   if (n < 1) return
   b.block(x, 1.879, 0.99 * s, width - 0.32, 0.04, 0.45, 0xc8c4bc, steel)
@@ -365,21 +450,21 @@ function saloon(b: Batch, t: Track, x: number, width: number, s: number, rand: (
 
 // A single instanced silhouette carries the same rigid car frames out of the
 // district without uploading full passenger and door meshes in the distance.
-function distantCars(train: T.Group, t: Track, bind: typeof bindCars) {
+function distantCars(parent: T.Group, t: Track, stock: StockId, cars: number, bind: typeof bindCars) {
   const group = new T.Group()
-  train.add(group)
+  parent.add(group)
   const m = new T.MeshBasicMaterial({ transparent: true })
-  const [paint, stripe] = livery(t)
+  const [paint, stripe] = stockLivery(stock)
   const b = new Batch(group)
-  for (let i = 0; i < t.cars; i++) {
-    const x = (i - (t.cars - 1) / 2) * carLength
+  for (let i = 0; i < cars; i++) {
+    const x = (i - (cars - 1) / 2) * carLength
     b.block(x, 1.25, 0, 19.68, 2.63, 2.83, paint, m)
     b.block(x, 2.72, 0, 19.42, 0.31, 2.42, 0x939c9e, m)
     b.block(x, -0.386, 0, 18.12, 0.643, 2.27, graphite, m)
     b.block(x, 0.617, 0, 19.69, 0.23, 2.901, stripe, m)
     for (let j = 0; j < 10; j++)
       b.block(x + (j - 4.5) * 1.877, 1.38, 0, 1.636, 0.983, 2.872, j % 3 ? 0x63868b : 0x92abb0, m)
-    if (i === 0 || i === t.cars - 1) {
+    if (i === 0 || i === cars - 1) {
       const end = i ? 1 : -1
       b.block(x + end * 9.85, 1.54, 0, 0.14, 1.566, 2.56, graphite, m)
       for (const z of [-0.865, 0.865])
@@ -387,42 +472,68 @@ function distantCars(train: T.Group, t: Track, bind: typeof bindCars) {
     }
   }
   b.finish()
-  const pose = bind(group, t.cars)
-  // All distant boxes use one material, including its per-train GPU variant.
+  const pose = bind(group, cars)
   const mesh = group.children[0] as T.InstancedMesh<T.BufferGeometry, T.MeshBasicMaterial>
   return { group, pose, material: mesh.material }
 }
 
-export function carriages(parent: T.Group, t: Track, bind = bindCars) {
-  const train = new T.Group()
-  train.name = 'train-' + t.number
-  parent.add(train)
+type VariantRig = {
+  readonly key: string
+  readonly stock: StockId
+  readonly cars: number
+  readonly extent: number
+  readonly root: AnimatedGroup
+  readonly full: T.Group
+  readonly far?: ReturnType<typeof distantCars>
+  readonly shell: T.Object3D[]
+  readonly details: { x: number; group: T.Group }[]
+  readonly frames: T.Matrix4[]
+  readonly articulate: ReturnType<typeof bindCars>
+  readonly panelsAt: { dir: number; move: ReturnType<typeof bindCars> }[]
+  readonly cabs: { lamps?: T.MeshBasicMaterial; d: number }[]
+  readonly leafWidth: number
+  lastOffset: number
+  lastDoors: number
+}
+
+function buildVariant(
+  train: T.Group,
+  t: Track,
+  variant: ConsistVariant,
+  dest: T.Material,
+  bind: typeof bindCars,
+  seedOffset: number,
+): VariantRig {
+  const { stock, cars } = variant
+  const root = new AnimatedGroup()
+  root.name = `consist-${t.number}-${stock}-${cars}`
+  root.visible = false
+  train.add(root)
   const full = new T.Group()
-  train.add(full)
-  const far = t.y > 0 ? distantCars(train, t, bind) : undefined
+  root.add(full)
+  const far = t.y > 0 ? distantCars(root, t, stock, cars, bind) : undefined
   const body = new Batch(full)
-  const single = t.doors.length === 2
+  const single = stockDoors(stock).length === 2
   const leaves = (single ? [1] : [-1, 1]).map((dir) => {
     const group = new T.Group()
     group.name = 'door-' + dir
     full.add(group)
     return { group, dir, batch: new Batch(group) }
   })
-  const panels = doorMaterial(t)
-  const [paint, stripe, trim] = livery(t)
+  const panels = doorMaterial(stock)
+  const [paint, stripe, trim] = stockLivery(stock)
   const { side } = t
-  const rand = random(321 + t.number)
+  const rand = random(321 + t.number * 31 + seedOffset)
   const half = single ? 0.516 : 0.659
   const leafWidth = single ? 2 * half : half
-  const dest = destination(t)
   const details: { x: number; group: T.Group }[] = []
-  const extent = (t.cars * carLength) / 2
-  for (let i = 0; i < t.cars; i++) {
+  const extent = (cars * carLength) / 2
+  for (let i = 0; i < cars; i++) {
     const x = (i + 0.5) * carLength - extent
-    const doors = carDoors(t, i)
+    const doors = variantCarDoors(t, stock, cars, i)
     const group = new T.Group(),
       local = new T.Group()
-    group.name = 'car-' + t.number + '-' + carNumber(t, i)
+    group.name = 'car-' + t.number + '-' + variantCarNumber(t, stock, cars, i)
     local.position.x = -x
     group.add(local)
     group.matrixAutoUpdate = false
@@ -430,7 +541,7 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
     details.push({ x, group })
     const near = new Batch(local)
     chassis(body, near, x)
-    carRoof(body, x, t, i)
+    carRoof(body, x, t, i, stock, cars)
     body.block(x, -0.079, 0, 19.68, 0.208, 2.824, 0x7a8085)
     body.block(x, 2.54, 0, 19.62, 0.218, 2.73, paint, steel)
     for (const d of [-1, 1]) {
@@ -491,66 +602,116 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
           near.block(X, 1.381, 1.469 * s, 0.024, 0.972, 0.019, alloy, steel)
         }
         near.block(center, 1.68, 1.4 * s, width - 1.35, 0.026, 0.048, graphite)
-        saloon(near, t, center, width, s, rand)
+        saloon(near, t, stock, center, width, s, rand)
       }
     }
     near.finish()
-    // The shell casts the carriage shadow; seats and tiny underframe parts
-    // inside it cannot improve that silhouette in the 4K shadow pass.
     local.traverse((m) => {
       m.castShadow = false
     })
   }
-  const face = cabFace(t)
+  const face = cabFace(stock)
   const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, dest, face))
   body.finish()
   for (const l of leaves) l.batch.finish()
   const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)
-  const articulate = bind(full, t.cars)
-  const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bind(l.group, t.cars) }))
+  const articulate = bind(full, cars)
+  const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bind(l.group, cars) }))
   const frames = details.map(({ group }) => group.matrix)
   for (const m of full.children) m.castShadow = false
-  let lastOffset = NaN,
-    lastDoors = NaN
-  return (
-    state: ReturnType<typeof trainState>,
-    direction: number,
-    along: number,
-    lateral: number,
-    nearDeck: boolean,
-  ) => {
-    const { offset, doors } = state
-    const opacity = consistOpacity(t, offset)
-    train.visible =
-      state.phase !== 'away' && opacity > 0 && (far !== undefined || Math.abs(along - offset) < extent + 335)
-    if (!train.visible) return
-    if (far) {
-      const distant = Math.abs(along - offset) > extent + 350 || opacity < 1
-      if (distant !== far.group.visible) lastOffset = NaN
-      full.visible = !distant
-      far.group.visible = distant
-      far.material.opacity = opacity
+  return {
+    key: variant.key,
+    stock,
+    cars,
+    extent,
+    root,
+    full,
+    far,
+    shell,
+    details,
+    frames,
+    articulate,
+    panelsAt,
+    cabs,
+    leafWidth,
+    lastOffset: NaN,
+    lastDoors: NaN,
+  }
+}
+
+export function carriages(parent: T.Group, t: Track, bind = bindCars) {
+  const train = new T.Group()
+  train.name = 'train-' + t.number
+  parent.add(train)
+  const dest = destinationLed()
+  const specs = jrVariants.get(t.number)!
+  // Pre-warm shared stock textures (<=14 door + <=14 cab + 3 roof claddings) at
+  // scene build time so lazy consist instantiation never creates canvases mid-visit.
+  warmRoofMaterials()
+  for (const s of specs) {
+    doorMaterial(s.stock)
+    cabFace(s.stock)
+  }
+  const specMap = new Map(specs.map((s, idx) => [s.key, { spec: s, idx }]))
+  const rigs = new Map<string, VariantRig>()
+  const getRig = (key: string) => {
+    let rig = rigs.get(key)
+    if (!rig) {
+      const entry = specMap.get(key)!
+      rig = buildVariant(train, t, entry.spec, dest.material, bind, entry.idx)
+      rigs.set(key, rig)
     }
-    const close = lateral < 33 && Math.abs(along - offset) < extent + 36
-    for (const m of shell) m.castShadow = close
-    if (offset !== lastOffset) {
+    return rig
+  }
+  // Eagerly build only the initial 18:18 consist per track (15 consists total)
+  // so startup, shader warm-up and exit teardown stay lean; secondary rolling
+  // stocks build lazily on first approach while sharing the pre-allocated pose palette.
+  let current: VariantRig | undefined = getRig(specs[0].key)
+  return (state: TrainState, direction: number, along: number, lateral: number, nearDeck: boolean) => {
+    const trip = state.activeTrip
+    const rig = getRig(trip.stock + ':' + trip.cars)
+    if (current !== rig) {
+      if (current) current.root.visible = false
+      current = rig
+      rig.lastOffset = NaN
+      rig.lastDoors = NaN
+    }
+    const { offset, doors, fade } = state
+    const opacity = consistOpacity(t, offset, rig.cars) * fade
+    train.visible =
+      state.phase !== 'away' &&
+      opacity > 0 &&
+      (rig.far !== undefined || Math.abs(along - offset) < rig.extent + 335)
+    rig.root.visible = train.visible
+    if (!train.visible) return
+    dest.update(trip)
+    if (rig.far) {
+      const distant = Math.abs(along - offset) > rig.extent + 350 || opacity < 1
+      if (distant !== rig.far.group.visible) rig.lastOffset = NaN
+      rig.full.visible = !distant
+      rig.far.group.visible = distant
+      rig.far.material.opacity = opacity
+    }
+    const close = lateral < 33 && Math.abs(along - offset) < rig.extent + 36
+    for (const m of rig.shell) m.castShadow = close
+    if (offset !== rig.lastOffset) {
       const mid = trackAt(t, offset)
       train.position.set(mid.x, 0, mid.z)
-      for (const { x, group } of details) {
+      for (const { x, group } of rig.details) {
         const p = carAt(t, x + offset)
         group.matrix.makeRotationY(p.yaw).setPosition(p.x - mid.x, 0, p.z - mid.z)
         group.matrixWorldNeedsUpdate = true
       }
-      if (far?.group.visible) far.pose(frames)
-      else articulate(frames)
+      if (rig.far?.group.visible) rig.far.pose(rig.frames)
+      else rig.articulate(rig.frames)
     }
-    if (offset !== lastOffset || doors !== lastDoors) {
-      if (full.visible) for (const l of panelsAt) l.move(frames, l.dir * doors * leafWidth)
-      lastOffset = offset
-      lastDoors = doors
+    if (offset !== rig.lastOffset || doors !== rig.lastDoors) {
+      if (rig.full.visible) for (const l of rig.panelsAt) l.move(rig.frames, l.dir * doors * rig.leafWidth)
+      rig.lastOffset = offset
+      rig.lastDoors = doors
     }
-    for (const { lamps, d } of cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
-    for (const { x, group } of details)
+    for (const { lamps, d } of rig.cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
+    for (const { x, group } of rig.details)
       group.visible = nearDeck && (along - offset - x) ** 2 + lateral ** 2 < 28 ** 2
   }
 }

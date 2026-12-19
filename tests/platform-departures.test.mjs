@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { trackAt, tracks, trainState, clockText } from '../src/stations/osaka/rail.ts'
+import { trackAt, tracks, trainState, clockText, nextDepartures } from '../src/stations/osaka/rail.ts'
 import {
   platformRows,
   boarding,
@@ -18,9 +18,7 @@ test('five Loop Line rows, the four shared JR Kyoto rows and three Thunderbird r
       const rows = platformRows(n, time)
       const expected = []
       for (const number of sources) {
-        const t = rail(number)
-        for (let next = trainState(t, time).departure; next <= time + count * t.period; next += t.period)
-          expected.push([number, next])
+        for (const occ of nextDepartures(number, time, count)) expected.push([number, occ.departure])
       }
       assert.deepEqual(
         rows.map(({ track, departure }) => [track.number, departure]),
@@ -52,14 +50,15 @@ test('combined signs reverse the arrow to each train across the two faces, inclu
 test('only 3–10 show This Train in the slot column; the approach message clears at arrival', () => {
   for (const t of tracks) {
     const n = t.number < 3 || t.number > 10 ? t.number : t.number - (1 - (t.number % 2))
-    const at = (dt) => platformRows(n, t.firstDeparture + dt).find((r) => r.track === t)
+    const [first, second] = nextDepartures(t.number, 0, 2)
+    const at = (dt) => platformRows(n, first.departure + dt).find((r) => r.track === t)
     assert.equal(at(-37).state, 'arriving')
     assert.equal(at(-32).state, n >= 3 && n < 11 ? 'here' : 'next')
     assert.equal(at(-1).state, n >= 3 && n < 11 ? 'here' : 'next')
     assert.equal(at(0.04).state, 'next')
-    assert.equal(at(0.04).departure, t.firstDeparture + t.period)
+    assert.equal(at(0.04).departure, second.departure)
     assert.ok(
-      platformRows(n, t.firstDeparture - 1)
+      platformRows(n, first.departure - 1)
         .filter((r) => r.track === t)
         .slice(1)
         .every((r) => r.state === 'next'),

@@ -1,11 +1,10 @@
 import { label } from '../../core/canvas.ts'
-import { boarding, displayEnglish, platformRows, trackOnLeft } from './platformDepartures.ts'
-import { clockText, tracks, type Track } from './rail.ts'
+import { displayEnglish, platformRows, trackOnLeft, type PlatformRow } from './platformDepartures.ts'
+import { clockText, tracks, type ScheduledTrip, type Track } from './rail.ts'
 import { JR, JR_LINES, type JrLineCode } from './signage/palette.ts'
 
 export type BoardFace = { track: number; face: number; time: number }
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
-type Row = ReturnType<typeof platformRows>[number]
 const amber = JR.led.rapid,
   green = JR.led.local,
   red = JR.led.express,
@@ -37,8 +36,8 @@ const headings: Record<number, [string, string, string, string, string]> = {
   ],
   21: [
     '',
-    '関空特急はるか',
-    'HARUKA',
+    '特急はるか・くろしお',
+    'HARUKA  /  KUROSHIO',
     '関西空港  ／  和歌山・白浜  方面',
     'for Kansai-airport, Wakayama, Shirahama',
   ],
@@ -191,57 +190,47 @@ function header(c: Context, n: number, face: number, t: Track, time: number) {
   }
 }
 
-function service(t: Track, en: boolean) {
-  if (t.doors.length === 2) return en ? 'Ltd. Exp.' : '特急'
-  if (!en) return t.service
-  if (t.service === '普通') return 'Local'
-  if (t.service === '新快速') return 'Special Rapid'
-  return t.number === 4 ? 'Tambaji Rapid' : 'Rapid'
-}
-function position(t: Track, en: boolean) {
-  if (t.doors.length === 2) {
-    if (!en) return t.service.replace('特急', '')
-    return t.number === 11 ? 'Thunderbird' : t.number === 3 ? 'Kounotori' : 'Haruka'
-  }
-  const { mark, first } = boarding(t)
-  const color = t.stock === 'east' && !en ? '白' : ''
-  return color + mark + first + '～' + (first + t.cars - 1)
+function service(trip: ScheduledTrip, en: boolean) {
+  return en ? trip.serviceEn : trip.service
 }
 
-function lamps(c: Context, n: number, row: Row, face: number, y: number, h: number, en: boolean) {
-  const { track: t, departure, state } = row
+function position(t: Track, trip: ScheduledTrip, en: boolean) {
+  if (trip.kind === 'express') {
+    return en ? trip.trainNameEn : trip.trainName
+  }
+  const color = t.stock === 'east' && !en ? '白' : ''
+  return color + trip.boardingMark + trip.boardingFirst + '～' + (trip.boardingFirst + trip.cars - 1)
+}
+
+function lamps(c: Context, n: number, row: PlatformRow, face: number, y: number, h: number, en: boolean) {
+  const { track: t, trip, departure, state } = row
   const warn = state === 'arriving'
+  const express = trip.kind === 'express'
   // JR West full-color LED service colors: Express=Red, Special Rapid=Blue,
   // Rapid=Orange, Local=Green.
   const accent =
-    t.doors.length === 2
-      ? red
-      : t.service === '新快速'
-        ? blue
-        : t.service === '普通'
-          ? green
-          : amber
+    express ? red : trip.kind === 'specialRapid' ? blue : trip.kind === 'local' ? green : amber
   const put = (text: string, x: number, w: number, color: string, scale = 0.788) =>
     label(c, text, x, y, h * scale, color, 560, 'center', w)
   const approaching = en
     ? 'Train Approaching'
-    : t.doors.length === 2
+    : express
       ? '列車がまいります'
       : '電車がまいります'
   if (n <= 2) {
     const [[type], [slot], [clock], [target]] = loopColumns
-    put(service(t, en), type, 151, accent)
+    put(service(trip, en), type, 210, accent, en ? 0.62 : 0.72)
     if (warn) put(approaching, slot, 249, amber, en ? 0.56 : 0.66)
-    else put(position(t, en), slot, 204, green)
+    else put(position(t, trip, en), slot, 204, green)
     put(clockText(departure), clock, 171, amber)
-    put(en ? t.english : t.destination, target, 375, green, en ? 0.598 : 0.788)
+    put(en ? trip.english : trip.destination, target, 375, green, en ? 0.598 : 0.788)
     return
   }
   if (n >= 3 && n <= 11) {
     const left = trackOnLeft(t, face)
     put(left ? '←' : '→', left ? 33 : 1247, 57, amber)
   }
-  put(service(t, en), 151, 178, accent)
+  put(service(trip, en), 151, 178, accent)
   if (warn || state === 'here' || state === 'other') {
     const other = state === 'other'
     const word = other
@@ -259,11 +248,11 @@ function lamps(c: Context, n: number, row: Row, face: number, y: number, h: numb
     c.fillRect(257, y - h * 0.416, 342, h * 0.832)
     c.strokeRect(257, y - h * 0.416, 342, h * 0.832)
     put(word, 428, 326, other ? amber : '#251917')
-  } else put(position(t, en), 429, 331, t.doors.length === 2 ? amber : green)
+  } else put(position(t, trip, en), 429, 331, express ? amber : green)
   put(clockText(departure), 699, 176, amber)
-  const via = n === 11 ? (en ? 'via Kosei' : '湖西経由') : null
+  const via = en ? trip.viaEn : trip.via
   if (via) label(c, via, 879, y, h * 0.43, green, 550, 'center', 127)
-  const dest = en ? t.english : t.destination
+  const dest = en ? trip.english : trip.destination
   put(dest, via ? 1071 : 952, via ? 238 : 298, green)
 }
 

@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, label, steel, glow, solid } from '../../core/art.ts'
 import type { gates } from './layout.ts'
-import { clockText, localMinutes, tracks, trainState } from './rail.ts'
+import { clockText, localMinutes, nextDepartures, tracks } from './rail.ts'
 import {
   JR,
   JR_LINES,
@@ -175,8 +175,9 @@ function serviceBoard(numbers: number[], title: string, badgeCode: JrLineCode | 
   function update(time: number) {
     if (time < until) return
     const rows = lines
-      .map((t) => ({ t, departure: trainState(t, time).departure }))
-      .sort((a, b) => a.departure - b.departure)
+      .flatMap((t) => nextDepartures(t.number, time, 4).map((occ) => ({ t, trip: occ.trip, departure: occ.departure })))
+      .sort((a, b) => a.departure - b.departure || a.t.number - b.t.number)
+      .slice(0, 4)
     until = rows[0].departure
     c.clearRect(0, 0, 1024, 352)
     c.fillStyle = '#0a0d10'
@@ -192,21 +193,22 @@ function serviceBoard(numbers: number[], title: string, badgeCode: JrLineCode | 
     }
     label(c, title, 84, 34, 39, white, 720, 'left', 436)
     label(c, '種別　　　 時刻　　　 行先　　　 のりば', 1004, 34, 24, '#d8dde6', 540, 'right', 480)
-    for (const [i, { t, departure }] of rows.entries()) {
+    for (const [i, { t, trip, departure }] of rows.entries()) {
       const h = 74 + i * 68
       c.fillStyle = i % 2 ? '#0e1318' : '#12181e'
       c.fillRect(0, h, 1024, 62)
-      const limited = t.service.startsWith('特急')
-      const serviceColor = limited
-        ? JR.led.express
-        : t.service === '新快速'
-          ? JR.led.specialRapid
-          : t.service === '普通'
-            ? JR.led.local
-            : JR.led.rapid
-      label(c, t.service, 24, h + 31, 44, serviceColor, 680, 'left', 270)
+      const serviceColor =
+        trip.kind === 'express'
+          ? JR.led.express
+          : trip.kind === 'specialRapid'
+            ? JR.led.specialRapid
+            : trip.kind === 'local'
+              ? JR.led.local
+              : JR.led.rapid
+      const kindText = trip.trainName ? trip.service + trip.trainName : trip.service
+      label(c, kindText, 24, h + 31, 44, serviceColor, 680, 'left', 270)
       label(c, clockText(departure), 310, h + 31, 52, JR.led.amber, 680, 'left', 176)
-      label(c, t.destination, 502, h + 31, 45, '#e8fff2', 680, 'left', 382)
+      label(c, trip.destination, 502, h + 31, 45, '#e8fff2', 680, 'left', 382)
       c.fillStyle = '#1f262e'
       c.beginPath()
       c.roundRect(916, h + 7, 80, 48, 6)

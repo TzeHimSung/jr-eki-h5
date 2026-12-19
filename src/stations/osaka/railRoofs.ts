@@ -1,41 +1,58 @@
 import * as T from 'three'
-import { Batch, canvas, label, random, solid, steel } from '../../core/art.ts'
-import { carNumber, contactHeight, type Track } from './rail.ts'
+import { Batch, canvas, label, onResetArt, random, solid, steel } from '../../core/art.ts'
+import { contactHeight, variantCarNumber, type StockId, type Track } from './rail.ts'
 import { railCoolers, type Cooler } from './railCoolers.ts'
 
-// Numbers are the passenger-facing car numbers within the representative
-// consists. A second collector (Tozai running, spare or frost service) is
+// Numbers are the passenger-facing car numbers within each rolling-stock
+// formation. A second collector (Tozai running, spare or frost service) is
 // stowed at Osaka. The split, in contrast, counts bodies from the west.
-type Roof = {
-  cooler: Cooler
-  collector: 'single' | 'cross'
-  live: number[]
-  folded: number[]
-  split?: number
+export type Roof = {
+  readonly cooler: Cooler
+  readonly collector: 'single' | 'cross'
+  readonly live: readonly number[]
+  readonly folded: readonly number[]
+  readonly split?: number
 }
-const mainLine = [2, 5, 8, 10, 12]
-const loop: Roof = { cooler: 708, collector: 'single', live: [2, 5, 8], folded: [2] }
-const local: Roof = { cooler: 708, collector: 'cross', live: [2, 5, 7], folded: [2, 5, 7] }
-const east: Roof = { cooler: 701, collector: 'cross', live: [3, 6], folded: [] }
-const airport: Roof = { cooler: 703, collector: 'cross', live: [2, 5, 9], folded: [], split: 3 }
-const rapid: Roof = { cooler: 705, collector: 'cross', live: mainLine, folded: [], split: 8 }
-const special: Roof = { cooler: 708, collector: 'single', live: mainLine, folded: [], split: 8 }
-const formations: Record<number, Roof> = {
-  1: loop,
-  2: loop, // 323
-  3: { cooler: 704, collector: 'single', live: [2, 4, 7], folded: [2, 4, 7], split: 4 }, // 287
-  4: { ...rapid, live: [2, 4, 6, 8], folded: [2, 4, 6, 8], split: 4 }, // 223-6000
-  5: special, // 225-0
-  6: local,
-  7: local, // 321
-  8: rapid, // 223-2000
-  9: { ...rapid, live: [2, 5, 8], split: undefined },
-  10: { ...special, folded: [2, 10] }, // 225-100
-  11: { cooler: 704, collector: 'single', live: [2, 4, 8], folded: [] }, // 683-4000
-  21: airport,
-  24: airport, // 281
-  22: east,
-  23: east, // 221
+
+const mainLine = [2, 5, 8, 10, 12] as const
+
+export function roofEquipment(stock: StockId, cars: number, trackNumber: number): Roof {
+  switch (stock) {
+    case '323':
+      return { cooler: 708, collector: 'single', live: [2, 5, 8], folded: [2] }
+    case '225-loop':
+      return { cooler: 708, collector: 'single', live: [2, 4, 6, 8], folded: [], split: 4 }
+    case '221':
+      return cars >= 8
+        ? { cooler: 701, collector: 'cross', live: [2, 4, 6, 8], folded: [], split: 4 }
+        : { cooler: 701, collector: 'cross', live: [3, 6], folded: [] }
+    case '321':
+      return { cooler: 708, collector: 'cross', live: [2, 5, 7], folded: [2, 5, 7] }
+    case '225-main':
+      if (cars >= 12) {
+        return trackNumber === 8
+          ? { cooler: 705, collector: 'cross', live: mainLine, folded: [], split: 8 }
+          : { cooler: 708, collector: 'single', live: mainLine, folded: trackNumber === 10 ? [2, 10] : [], split: 8 }
+      }
+      return { cooler: 705, collector: 'cross', live: [2, 5, 8], folded: [] }
+    case '223-6000':
+      return { cooler: 705, collector: 'cross', live: [2, 4, 6, 8], folded: [2, 4, 6, 8], split: 4 }
+    case '287-red':
+      return { cooler: 704, collector: 'single', live: [2, 4, 7], folded: [2, 4, 7], split: 4 }
+    case '287-ocean':
+    case '289-blue':
+      return { cooler: 704, collector: 'single', live: [2, 5], folded: [] }
+    case '683':
+      return { cooler: 704, collector: 'single', live: [2, 4, 8], folded: [] }
+    case '281':
+      return { cooler: 703, collector: 'cross', live: [2, 5, 9], folded: [], split: 3 }
+    case 'hot7000':
+    case 'kiha189':
+      // Diesel railcars (Super Hakuto / Hamakaze / RakuRaku Biwako 4 / Hida): no pantographs.
+      return { cooler: 704, collector: 'single', live: [], folded: [] }
+    case '285':
+      return { cooler: 704, collector: 'single', live: [3, 5, 9, 11], folded: [], split: 6 }
+  }
 }
 
 const deck = 2.7795
@@ -50,6 +67,13 @@ for (let i = 0; i < sheet.attributes.uv.count; i++) {
   if (sheet.attributes.normal.getY(i) < 1) sheet.attributes.uv.setXY(i, 0.04, 0.5)
 }
 const metal = new Map<'short' | 'long' | 'airport', T.MeshStandardMaterial>()
+onResetArt(() => {
+  for (const m of metal.values()) {
+    m.map?.dispose()
+    m.dispose()
+  }
+  metal.clear()
+})
 
 function cladding(kind: 'short' | 'long' | 'airport') {
   const cached = metal.get(kind)
@@ -184,11 +208,17 @@ function switchgear(b: Batch, x: number) {
   b.block(x + 0.566, deck + 0.184, 0, 0.514, 0.161, 1.076, silver)
 }
 
-export function carRoof(b: Batch, x: number, t: Track, i: number) {
-  const { collector, cooler, live, folded, split } = formations[t.number]
-  const n = carNumber(t, i)
+export function warmRoofMaterials() {
+  cladding('short')
+  cladding('long')
+  cladding('airport')
+}
+
+export function carRoof(b: Batch, x: number, t: Track, i: number, stock: StockId, cars: number) {
+  const { collector, cooler, live, folded, split } = roofEquipment(stock, cars, t.number)
+  const n = variantCarNumber(t, stock, cars, i)
   const powered = live.includes(n)
-  const trailer = t.stock === 'haruka' && !powered
+  const trailer = stock === '281' && !powered
   const finish = cladding(trailer ? 'airport' : cooler === 704 ? 'long' : 'short')
   b.block(x, 2.693, 0, 19.58, 0.173, 2.15, 0xffffff, finish, 0, 0, 0, sheet)
   railCoolers(b, x, cooler)
@@ -198,7 +228,7 @@ export function carRoof(b: Batch, x: number, t: Track, i: number) {
     b.block(x + s * 9.684, deck + 0.025, 0, 0.094, 0.049, 2.094, iron)
     b.block(x + s * 9.577, deck + 0.032, 0, 0.077, 0.062, 2.074, rib, steel)
   }
-  const nose = i === 0 || i === split ? -1 : i === t.cars - 1 || i + 1 === split ? 1 : 0
+  const nose = i === 0 || i === split ? -1 : i === cars - 1 || i + 1 === split ? 1 : 0
   if (nose) {
     const u = x + nose * 9.307
     b.block(u, deck + 0.043, 0, 0.52, 0.091, 0.327, rib, steel)
@@ -206,14 +236,14 @@ export function carRoof(b: Batch, x: number, t: Track, i: number) {
     b.block(u, deck + 0.269, 0, 0.095, 0.252, 0.089, 0xe5e2d6)
     b.block(u, deck + 0.39, 0, 0.259, 0.055, 0.097, 0xd6d8d4)
   }
-  const end = t.stock === 'haruka' ? 1 : -1
+  const end = stock === '281' ? 1 : -1
   if (powered) {
     pantograph(b, x, end, collector === 'cross', true)
     if (folded.includes(n)) pantograph(b, x, -end, collector === 'cross', false)
-    if (t.number === 11) switchgear(b, x + 6.974)
+    if (stock === '683') switchgear(b, x + 6.974)
   }
   for (const s of [-1, 1]) {
-    if (s === end ? powered : folded.includes(n) || (t.number === 11 && powered)) continue
+    if (s === end ? powered : folded.includes(n) || (stock === '683' && powered)) continue
     const u = x + s * 6.618
     b.block(u, deck + 0.023, -0.038, 0.958, 0.048, 0.739, rib)
     b.block(u, deck + 0.052, -0.038, 0.91, 0.035, 0.679, 0xadb1ae, steel)

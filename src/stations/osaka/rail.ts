@@ -1,4 +1,14 @@
 import { profile, trackAt, type Profile } from './railProfiles.ts'
+import {
+  jrTimetable,
+  jrVariants,
+  nextDepartures,
+  surroundingDepartures,
+  type ConsistVariant,
+  type ScheduledOccurrence,
+  type ScheduledTrip,
+  type StockId,
+} from './timetable.ts'
 
 export {
   nearestOnTrack,
@@ -10,6 +20,17 @@ export {
   type Platform,
   type Point,
 } from './railProfiles.ts'
+
+export {
+  jrTimetable,
+  jrVariants,
+  nextDepartures,
+  surroundingDepartures,
+  type ConsistVariant,
+  type ScheduledOccurrence,
+  type ScheduledTrip,
+  type StockId,
+} from './timetable.ts'
 
 export type Track = Profile & {
   x: number
@@ -25,31 +46,57 @@ export type Track = Profile & {
   direction: 1 | -1
   barrier: 'sliding' | 'rope' | 'screen' | 'paint'
   firstDeparture: number
-  period: number
 }
 
-// One consist per track. After the 35 s acceleration / braking section,
-// elevated services coast for another 35 s each way. Add both sections to the
-// headway so that the previous service clears before its successor enters.
-const dwell = 32
+export type TrainState = {
+  readonly phase: 'approach' | 'stopped' | 'depart' | 'away'
+  readonly offset: number
+  readonly speed: number
+  readonly doors: number
+  readonly departure: number
+  readonly nextTrip: ScheduledTrip
+  readonly activeTrip: ScheduledTrip
+  readonly fade: number
+}
+
+// Dwell and acceleration/coasting profile for Osaka Station arrivals and
+// departures. After the 35 s acceleration / braking ramp, elevated services
+// coast for another 35 s each way (capped symmetrically on 2-minute Loop peak
+// headways so the leaving train always clears before its successor enters).
+export const dwell = 32
 const accelerationTime = 35
 const coast = 35
+
+export function isExpressStock(stock: StockId) {
+  return (
+    stock === '287-red' ||
+    stock === '287-ocean' ||
+    stock === '289-blue' ||
+    stock === '683' ||
+    stock === '281' ||
+    stock === 'hot7000' ||
+    stock === 'kiha189' ||
+    stock === '285'
+  )
+}
+
+export function stockDoors(stock: StockId): number[] {
+  if (isExpressStock(stock)) return [-7.3, 7.3]
+  if (stock === '321') return [-7, -2.35, 2.35, 7]
+  return [-6.35, 0, 6.35]
+}
 
 function track(
   number: number,
   line: string,
-  service: string,
-  destination: string,
-  english: string,
   stock: Track['stock'],
   cars: number,
   color: number,
-  firstDeparture: number,
-  period: number,
 ): Track {
   const route = profile(number)
   const { x, z } = trackAt(route, 0)
   const express = stock === 'express' || stock === 'haruka'
+  const first = jrTimetable.get(number)![0]
   return {
     ...route,
     x,
@@ -63,36 +110,37 @@ function track(
           ? 'screen'
           : 'paint',
     line,
-    service,
-    destination,
-    english,
+    service: first.trainName ? first.service + first.trainName : first.service,
+    destination: first.destination,
+    english: first.english,
     stock,
     cars,
     color,
-    firstDeparture,
-    period: period + (route.y > 0 ? 2 * coast : 0),
+    firstDeparture: first.relSec,
     doors: express ? [-7.3, 7.3] : stock === 'local' ? [-7, -2.35, 2.35, 7] : [-6.35, 0, 6.35],
   }
 }
 
-// Illustrative evening headways in seconds, not a live timetable. The first
-// column of times deliberately staggers the approaches at the start of a visit.
+// Platform baseline definitions paired with the real 2026-12-15 weekday
+// timetable in timetable.ts. `cars`, `doors` and `stock` represent each
+// platform's fixed barrier/boarding geometry; actual incoming consists and
+// departure rows follow `jrTimetable`.
 export const tracks: Track[] = [
-  track(1, '大阪環状線', '普通', '西九条・新今宮', 'Nishikujo / Shin-Imamiya', 'loop', 8, 0xd62a20, 19, 106),
-  track(2, '大阪環状線', '普通', '京橋・鶴橋', 'Kyobashi / Tsuruhashi', 'loop', 8, 0xd62a20, 43, 109),
-  track(3, 'JR宝塚線', '特急こうのとり', '城崎温泉', 'Kinosakionsen', 'express', 7, 0xf3c11d, 75, 162),
-  track(4, 'JR宝塚線', '丹波路快速', '篠山口', 'Sasayamaguchi', 'rapid', 8, 0xf3c11d, 6, 134),
-  track(5, 'JR神戸線', '新快速', '姫路', 'Himeji', 'rapid', 12, 0x0072bc, 36, 114),
-  track(6, 'JR神戸線', '普通', '西明石', 'Nishi-Akashi', 'local', 7, 0x0072bc, 68, 104),
-  track(7, 'JR京都線', '普通', '高槻', 'Takatsuki', 'local', 7, 0x0072bc, 14, 113),
-  track(8, 'JR京都線', '新快速', '米原', 'Maibara', 'rapid', 12, 0x0072bc, 99, 119),
-  track(9, 'JR京都線', '快速', '野洲', 'Yasu', 'rapid', 8, 0x0072bc, 53, 139),
-  track(10, 'JR京都線', '新快速', '長浜', 'Nagahama', 'rapid', 12, 0x0072bc, 114, 147),
-  track(11, '北陸方面', '特急サンダーバード', '敦賀', 'Tsuruga', 'express', 9, 0x0072bc, 25, 172),
-  track(21, '関西空港方面', '特急はるか', '関西空港', 'Kansai-airport', 'haruka', 9, 0xd62a20, 23, 142),
-  track(22, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x476f8f, 52, 133),
-  track(23, 'おおさか東線', '普通', '久宝寺', 'Kyuhoji', 'east', 6, 0x476f8f, 112, 133),
-  track(24, '京都方面', '特急はるか', '京都', 'Kyoto', 'haruka', 9, 0x0072bc, 40, 151),
+  track(1, '大阪環状線', 'loop', 8, 0xd62a20),
+  track(2, '大阪環状線', 'loop', 8, 0xd62a20),
+  track(3, 'JR宝塚線', 'express', 7, 0xf3c11d),
+  track(4, 'JR宝塚線', 'rapid', 8, 0xf3c11d),
+  track(5, 'JR神戸線', 'rapid', 12, 0x0072bc),
+  track(6, 'JR神戸線', 'local', 7, 0x0072bc),
+  track(7, 'JR京都線', 'local', 7, 0x0072bc),
+  track(8, 'JR京都線', 'rapid', 12, 0x0072bc),
+  track(9, 'JR京都線', 'rapid', 8, 0x0072bc),
+  track(10, 'JR京都線', 'rapid', 12, 0x0072bc),
+  track(11, '北陸方面', 'express', 9, 0x0072bc),
+  track(21, '関西空港方面', 'haruka', 9, 0xd62a20),
+  track(22, 'おおさか東線', 'east', 6, 0x476f8f),
+  track(23, 'おおさか東線', 'east', 6, 0x476f8f),
+  track(24, '京都方面', 'haruka', 9, 0x0072bc),
 ]
 
 type StopSpec = {
@@ -154,13 +202,32 @@ export function carAt(t: Track, along: number) {
 }
 
 // Cars are drawn west to east. No. 1 faces Tsuruga on Thunderbird and
-// Kyoto on HARUKA, regardless of which way the train is currently moving.
+// Kyoto on HARUKA/Kuroshio, regardless of which way the train is moving.
 export function carNumber(t: Track, index: number) {
   return t.number === 11 || t.stock === 'haruka' ? t.cars - index : index + 1
 }
 
-// Representative 287 (4+3), 683-4000 and 281 (6+3) vestibule layouts.
-// The door offsets are scaled to the shared 20 m body, not survey dimensions.
+export function variantCarNumber(t: Track, stock: StockId, cars: number, index: number) {
+  return t.number === 11 || stock === '683' || stock === '281' || stock === '287-ocean' || stock === '285'
+    ? cars - index
+    : index + 1
+}
+
+// Representative 287 (4+3 / 6), 683-4000, 281 (6+3), 289, HOT7000, KiHa 189
+// and 285 vestibule layouts scaled to the shared 20 m body.
+export function variantCarDoors(t: Track, stock: StockId, cars: number, index: number) {
+  const doors = stockDoors(stock)
+  const n = variantCarNumber(t, stock, cars, index)
+  if (stock === '287-red' && n !== 2 && n !== 6) return [doors[0]]
+  if ((stock === '287-ocean' || stock === '289-blue') && n !== 2 && n !== 5) return [doors[0]]
+  if (stock === '683' && n !== 3 && n !== 4) return [doors[1]]
+  if (stock === '281' && (n === 1 || n === 6)) return [doors[n === 1 ? 0 : 1]]
+  if (stock === 'hot7000' && n !== 3) return [doors[0]]
+  if (stock === 'kiha189' && n !== 2 && n !== 5) return [doors[0]]
+  if (stock === '285' && n !== 3 && n !== 9) return [doors[1]]
+  return doors
+}
+
 export function carDoors(t: Track, index: number) {
   const n = carNumber(t, index)
   if (t.number === 3 && n !== 2 && n !== 6) return [t.doors[0]]
@@ -185,7 +252,7 @@ export function ropePosts(t: Track) {
 }
 
 export function localMinutes(time: number) {
-  return (18 * 60 + 18 + Math.floor(time / 60)) % (24 * 60)
+  return (((18 * 60 + 18 + Math.floor(time / 60)) % (24 * 60)) + 24 * 60) % (24 * 60)
 }
 export function clockText(time: number) {
   const minutes = localMinutes(time)
@@ -195,44 +262,85 @@ export function clockText(time: number) {
 
 // Beyond the walkable district, blend distant rolling stock into the haze.
 // Measure from the trailing car, so a long consist never loses its tail in view.
-export function consistOpacity(t: Track, offset: number) {
+export function consistOpacity(t: Track, offset: number, cars = t.cars) {
   if (t.y < 0) return 1
-  const rear = Math.abs(offset) - (t.cars * carLength) / 2
+  const rear = Math.abs(offset) - (cars * carLength) / 2
   const u = Math.max(0, Math.min(1, (rear - 975) / 305))
   return 1 - u * u * (3 - 2 * u)
 }
 
 export function headlightEnd(t: Track, time: number) {
   if (t.stock !== 'east') return t.direction
-  const sinceApproach = time - t.firstDeparture + dwell + accelerationTime
-  const elapsed = sinceApproach - Math.floor(sinceApproach / t.period) * t.period
-  return elapsed < accelerationTime + dwell / 2 ? -t.direction : t.direction
+  const state = trainState(t, time)
+  if (state.phase === 'approach') return -t.direction
+  if (state.phase === 'stopped') return state.departure - time > dwell / 2 ? -t.direction : t.direction
+  return t.direction
 }
 
-export function trainState(t: Track, time: number) {
-  const trip = Math.floor((time - t.firstDeparture) / t.period)
-  const departure = t.firstDeparture + (trip + 1) * t.period
-  const until = departure - time
-  const elapsed = t.period - until
+export function trainState(t: Track, time: number): TrainState {
+  const { prev, next } = surroundingDepartures(t.number, time)
+  const until = next.departure - time
+  const elapsed = time - prev.departure
   if (until <= dwell) {
     const u = Math.min(1, Math.max(0, (Math.min(dwell - until, until) - 1) / 2))
-    return { phase: 'stopped' as const, offset: 0, speed: 0, doors: u * u * (3 - 2 * u), departure }
+    return {
+      phase: 'stopped',
+      offset: 0,
+      speed: 0,
+      doors: u * u * (3 - 2 * u),
+      departure: next.departure,
+      nextTrip: next.trip,
+      activeTrip: next.trip,
+      fade: 1,
+    }
   }
   const travel = accelerationTime + (t.y > 0 ? coast : 0)
-  const inbound = until <= dwell + travel
-  if (!inbound && elapsed > travel)
-    return { phase: 'away' as const, offset: 0, speed: 0, doors: 0, departure }
+  const free = next.departure - dwell - prev.departure
+  const limit = free >= 2 * travel ? travel : Math.max(accelerationTime, free / 2)
 
-  // Osaka Higashi services reverse here; all other trains pass through.
-  const sign = inbound && t.stock !== 'east' ? -t.direction : t.direction
-  const seconds = inbound ? until - dwell : elapsed
-  const ramp = Math.min(accelerationTime, seconds)
-  const speed = 0.78 * ramp
+  if (elapsed < limit) {
+    const ramp = Math.min(accelerationTime, elapsed)
+    const speed = 0.78 * ramp
+    const fade = limit < travel ? Math.min(1, Math.max(0, (limit - elapsed) / 3)) : 1
+    return {
+      phase: 'depart',
+      offset: t.direction * speed * (elapsed - ramp / 2),
+      speed,
+      doors: 0,
+      departure: next.departure,
+      nextTrip: next.trip,
+      activeTrip: prev.trip,
+      fade,
+    }
+  }
+
+  const seconds = until - dwell
+  if (seconds <= limit) {
+    const ramp = Math.min(accelerationTime, seconds)
+    const speed = 0.78 * ramp
+    // Osaka Higashi services reverse at the underground stub-end; all others pass through.
+    const sign = t.stock !== 'east' ? -t.direction : t.direction
+    const fade = limit < travel ? Math.min(1, Math.max(0, (limit - seconds) / 3)) : 1
+    return {
+      phase: 'approach',
+      offset: sign * speed * (seconds - ramp / 2),
+      speed,
+      doors: 0,
+      departure: next.departure,
+      nextTrip: next.trip,
+      activeTrip: next.trip,
+      fade,
+    }
+  }
+
   return {
-    phase: inbound ? ('approach' as const) : ('depart' as const),
-    offset: sign * speed * (seconds - ramp / 2),
-    speed,
+    phase: 'away',
+    offset: 0,
+    speed: 0,
     doors: 0,
-    departure,
+    departure: next.departure,
+    nextTrip: next.trip,
+    activeTrip: next.trip,
+    fade: 1,
   }
 }

@@ -48,7 +48,7 @@ function display(t: Track) {
     const key = [
       en,
       n === 22 || n === 23 ? clockText(time) : '',
-      ...rows.map((r) => r.track.number + ':' + r.departure + ':' + r.state),
+      ...rows.map((r) => r.track.number + ':' + r.trip.id + ':' + r.departure + ':' + r.state),
     ].join('|')
     if (key === last) return
     last = key
