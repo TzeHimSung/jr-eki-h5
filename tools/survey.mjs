@@ -286,6 +286,10 @@ const stations = [
   ['knowledge-tree-2f', 102.54, 6, -387.38, 89.02, -400.51, -0.05, 3.6],
   ['diamor-market', 42.0, -6, 250.57, 80.99, 251.06, -0.07, 3.5],
   ['diamor-variety', 25.95, -6, 328.97, 23.74, 366.91, -0.07, 3.5],
+  ['hilton-east-hermes', -76.9, 0, 178.0, -77.0, 186.0, -0.1, 4.0],
+  ['hilton-west-lv', -169.8, 0, 175.2, -176.1, 184.2, -0.1, 4.0],
+  ['herbis-plaza-armani', -397.6, 0, 180.7, -396.1, 188.5, -0.1, 4.0],
+  ['herbis-ent-gucci', -298.2, 0, 160.9, -297.3, 168.9, -0.1, 4.0],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

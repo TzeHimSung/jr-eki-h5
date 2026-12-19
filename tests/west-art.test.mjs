@@ -93,3 +93,24 @@ test('Hilton Plaza B1 and Osaka Ekimae Bldgs 1-4 B1 list verified tenants and ke
     assert.ok(names.has(tenant), 'missing verified west/ekimae B1 tenant ' + tenant)
   }
 })
+test('Hilton Plaza East/West and HERBIS PLAZA/ENT street portals display verified 1F flagships', async () => {
+  const { streetFlagships } = await import('../src/stations/osaka/westLayout.ts')
+  const titles = new Set(
+    Object.values(streetFlagships).flatMap((runs) => Object.values(runs).map((f) => f.title)),
+  )
+  for (const brand of [
+    'HERMÈS',
+    'ROLEX',
+    'LOUIS VUITTON',
+    'BVLGARI',
+    'GUCCI',
+    'TIFFANY & CO.',
+    'EMPORIO ARMANI',
+    'Louis Poulsen',
+    'THE RITZ-CARLTON, OSAKA',
+  ]) {
+    assert.ok(titles.has(brand), 'missing verified west street flagship ' + brand)
+  }
+  const hilton = scene.getObjectByName('Hilton Plaza')
+  assert.ok(hilton && new Box3().setFromObject(hilton).getSize(new Vector3()).y > 5)
+})
