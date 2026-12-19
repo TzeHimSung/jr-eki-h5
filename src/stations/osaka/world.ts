@@ -32,6 +32,7 @@ import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps
 import { east, arcade, hankyu, movingWalk } from './eastLayout.ts'
 import { herbisFloor, herbisLink } from './herbisLiftLayout.ts'
 import { servicePlan, serviceClerk } from './diamorWestLayout.ts'
+import { eastCornersPlan } from './diamorEastLayout.ts'
 import { dessertPlan, cafeClerks, orderLine } from './godivaLayout.ts'
 import { diamorNorth, newEraClerk } from './diamorNorthLayout.ts'
 import { diamorPlan } from './diamorLayout.ts'
@@ -155,6 +156,7 @@ places.push(
   ...diamorNorth.pins,
   ...dessertPlan.pins,
   ...servicePlan.pins,
+  ...eastCornersPlan.pins,
   ...herbisLink.pins,
   ...underground.pins,
   ...transfers.pins,

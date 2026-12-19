@@ -236,6 +236,10 @@ const stations = [
   ['hankyu-north-island', 397.79, 0, -199.02, 397.47, -227.99, 0.02, 3.5],
   ['hankyu-chayamachi-west', 371.11, 6, -204.79, 354.98, -221.55, 0.02, 3.3],
   ['hankyu-chayamachi-east', 389.83, 6, -197.75, 410.19, -200.76, 0.02, 3.3],
+  ['diamor-pierre', 1.2, -6, 248.6, 10.5, 242.5, -0.02, 3.3],
+  ['diamor-venchi', 8.5, -6, 253.8, 17.5, 258.5, -0.02, 3.3],
+  ['diamor-kokumin', -1.5, -6, 260.5, -1.5, 271.0, -0.02, 3.3],
+  ['diamor-fashionable', -36.5, -6, 360.8, 8.0, 388.2, -0.08, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

@@ -17,6 +17,7 @@ import { ramps } from './layout.ts'
 import { ekimae, gardenAvenue } from './westLayout.ts'
 import { diamor, foodStands, izumi, nomoka, whity } from './undergroundLayout.ts'
 import { rotunda } from './diamorPlaza.ts'
+import { eastCorners, fashionableGallery } from './diamorEast.ts'
 import { southCaps } from './diamorStore.ts'
 import { walletWindow } from './diamorPopup.ts'
 import { tableware } from './cocole.ts'
@@ -165,9 +166,9 @@ function avenue(g: T.Group, points: Point[]) {
   }
   b.finish()
 }
-function diamorAisle(g: T.Group, len: number, title: string) {
+function diamorAisle(g: T.Group, len: number, title: string, start = 14) {
   const b = new Batch(g)
-  for (let i = 14; i < len; i += 5.32) {
+  for (let i = start; i < len; i += 5.32) {
     const [x, z] = localPoint(g.position.x, g.position.z, g.rotation.y, i, 0)
     if (ramps.some((r) => r.from.y === -6 && onRamp(r, x, z, 4.87))) continue
     for (const side of [-1, 1]) {
@@ -410,6 +411,7 @@ export function arcades(scene: T.Scene) {
   const tree = waterTree(part('Water Tree', 449, 319, 134, izumi))
   casualPassage(part('カジュアルストリート', -40, 290, 122, diamond))
   rotunda(part('Diamor rotunda', diamor.x, diamor.z, 123, diamor))
+  eastCorners(part('Diamor east corners', diamor.x + 8, diamor.z + 8, 123))
   northPassage(part('Diamor north passage', -4, 214, 114))
   walletWindow(part('DIAMOR and.', -20, 266, 71))
   tableware(part('CocoLe by le-noble', -20, 254, 65))
@@ -420,13 +422,13 @@ export function arcades(scene: T.Scene) {
   marketLights(part('NOMOKA', 468, 279, 94, nomoka))
   avenue(part('Garden Avenue', -356, 167, 354), gardenAvenue)
   for (const a of ekimae) tenants(part('Ekimae ' + a.n, a.x, a.z, 122, a), a.n)
-  for (const [site, len, title] of [
-    [market, 145, 'マーケットストリート'],
-    [variety, 78, 'バラエティストリート'],
-    [fashionable, 145, 'ファッショナブルストリート'],
+  for (const [site, len, title, start] of [
+    [market, 145, 'マーケットストリート', 29.5],
+    [variety, 78, 'バラエティストリート', 14],
   ] as const) {
-    diamorAisle(part(title, site.x, site.z, len + 69, site), len, title)
+    diamorAisle(part(title, site.x, site.z, len + 69, site), len, title, start)
   }
+  fashionableGallery(part('ファッショナブルストリート', fashionable.x, fashionable.z, 214, fashionable))
   const concourses = transferArt(scene)
   hanshin(new Batch(part('Hanshin food hall', 84, 216, 148)))
   const labels = storeSigns(shopRuns.flatMap((a) => a.tenants)),

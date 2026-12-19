@@ -119,7 +119,6 @@ for (const shop of northLeases) {
   )
 }
 row(market, 20, 69, -5.45, [
-  ['PIERRE HERMÉ PARIS', 'patisserie'],
   ['TULLY’S COFFEE', 'coffee'],
   ['AMOSTYLE', 'dress'],
   ['Wacoal', 'dress'],
@@ -130,8 +129,7 @@ row(market, 97, 41, -5.45, [
   ['サーティワン', 'patisserie'],
   ['JINS', 'glasses'],
 ])
-row(market, 22, 54, 5.45, [
-  ['Venchi', 'chocolate'],
+row(market, 28, 48, 5.45, [
   ['Krispy Kreme', 'bakery'],
   ['コーヒースタイルUCC', 'coffee'],
   ['アトリエはるか', 'perfume'],

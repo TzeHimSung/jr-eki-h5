@@ -22,6 +22,7 @@ import { marketPlan } from './hankyuMarketLayout.ts'
 import { east } from './eastLayout.ts'
 import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
 import { servicePlan } from './diamorWestLayout.ts'
+import { eastCornersPlan } from './diamorEastLayout.ts'
 import { dessertPlan } from './godivaLayout.ts'
 import { diamorNorth } from './diamorNorthLayout.ts'
 import { diamorPlan } from './diamorLayout.ts'
@@ -612,6 +613,7 @@ for (const district of [
   diamorNorth,
   dessertPlan,
   servicePlan,
+  eastCornersPlan,
   herbisLink,
   underground,
   transfers,
