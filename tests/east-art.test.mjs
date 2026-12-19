@@ -1,11 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Raycaster, Scene, Vector3 } from 'three'
+import { readFile } from 'node:fs/promises'
+import { gunzipSync } from 'node:zlib'
 import { east, hankyu, arcade, windows, terminalBlocks } from '../src/stations/osaka/eastLayout.ts'
+import { makeGuide } from '../src/core/route.ts'
 import * as w from '../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 const { eastDistrict } = await import('../src/stations/osaka/east.ts')
+const { brickExhibits } = await import('../src/stations/osaka/brickMuseum.ts')
 const scene = new Scene()
 const update = eastDistrict(scene)
 scene.updateMatrixWorld(true)
@@ -162,5 +166,38 @@ test('Every Hankyu terminal collision block has visible architectural or storefr
       if (walkable) checkedWalkableSides++
     }
     assert.ok(checkedWalkableSides >= 1, `Block #${idx} should have at least one walkable side`)
+  }
+})
+
+test('Hankyu Brick Museum exposes all 5 vitrines and is publicly reachable on Sanbangai North 1F', async (t) => {
+  const pin = w.places.find((p) => p.id === 'brickMuseum')
+  assert.ok(pin, 'brickMuseum pin missing')
+  assert.equal(pin.y, 0)
+  assert.equal(w.paid(pin), false)
+  const read = async (f) => gunzipSync(await readFile(new URL('../public/' + f, import.meta.url)))
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const pts = guide(pin)(w.start)
+  assert.ok(pts && pts.length > 1, 'public route to brickMuseum missing')
+  assert.ok(pts.every((p) => !w.paid(p)), 'public route to brickMuseum must not enter JR paid zone')
+
+  const north = scene.getObjectByName('Hankyu Sanbangai North')
+  assert.ok(north, 'Hankyu Sanbangai North group missing')
+  north.visible = true
+  scene.updateMatrixWorld(true)
+
+  const matNames = new Set()
+  north.traverse((o) => {
+    const mats = Array.isArray(o.material) ? o.material : o.material ? [o.material] : []
+    for (const m of mats) if (m?.name) matNames.add(m.name)
+  })
+  assert.ok(matNames.has('Hankyu Brick Museum hero'), 'missing Brick Museum hero fascia')
+  for (const ex of brickExhibits) {
+    assert.ok(matNames.has(`Brick Museum plaque ${ex.en}`), `missing plaque for ${ex.en}`)
+    assert.ok(matNames.has(`Brick Museum backdrop ${ex.id}`), `missing backdrop for ${ex.id}`)
+    const [wx, wz] = east.at(hankyu).point(8.6, ex.z)
+    const dir = new Vector3(-1, 0, 0).applyAxisAngle(new Vector3(0, 1, 0), hankyu.yaw).normalize()
+    const hit = new Raycaster(new Vector3(wx, 1.9, wz), dir, 0, 5).intersectObject(north)[0]
+    assert.ok(hit && hit.distance > 1.8 && hit.distance < 4.6, `vitrine ${ex.id} raycast failed (dist=${hit?.distance})`)
   }
 })

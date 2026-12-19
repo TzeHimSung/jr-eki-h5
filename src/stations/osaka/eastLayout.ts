@@ -503,6 +503,18 @@ k.pin(
   'Under the railway terminal, with Chayamachi to the east and the Chayamachi Gate on 2F.',
 )
 k.pin(
+  0,
+  10.8,
+  -204.5,
+  'brickMuseum',
+  'mall',
+  '阪急积木博物馆',
+  'Hankyu Brick Museum',
+  'HANKYU BRICK MUSEUM',
+  '阪急三番街北馆一楼常设积木艺术长廊，免费展出日本首位乐高认证专业拼砌大师三井淳平的立体大作。',
+  'Permanent free-admission brick art gallery on Hankyu Sanbangai North 1F showcasing 3D sculptures by LEGO Certified Professional Jumpei Mitsui.',
+)
+k.pin(
   6,
   2,
   -182,

@@ -273,6 +273,9 @@ const stations = [
   ['bridge-lift-3f', 19.2, 12, 6.8, 12.6, 2.46, -0.02, 3.6],
   ['bridge-lift-p1', 18.8, 6, 39.68, 12.6, 39.68, -0.04, 3.2],
   ['bridge-lift-p11', 18.8, 6, -53.04, 12.6, -53.04, -0.04, 3.2],
+  ['brick-museum', 398.03, 0, -210.47, 394.84, -221.29, -0.03, 3.4],
+  ['brick-museum-wave', 395.64, 0, -209.23, 390.52, -212.66, -0.02, 2.9],
+  ['brick-museum-garaku', 400.01, 0, -220.84, 395.31, -225.38, -0.02, 2.9],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

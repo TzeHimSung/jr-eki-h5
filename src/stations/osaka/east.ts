@@ -3,6 +3,7 @@ import { Batch, contact, glass, glow, steel, steelGray, warm } from '../../core/
 import type { Pos } from '../../core/world.ts'
 import { arcade, east, hankyu, nu, terminalBays, terminalSpans, terminalPosts } from './eastLayout.ts'
 import type { Site } from './floorplan.ts'
+import { hankyuBrickMuseum } from './brickMuseum.ts'
 import { departmentArcade } from './hankyuArcade.ts'
 import { hankyuTerminal } from './hankyuTerminal.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
@@ -65,10 +66,9 @@ const tenants = {
     ['久世福商店', 'bento', '#272323'],
   ],
   northCentreEast: [
+    ['レゴ®ストア', 'lifestyle', '#c8102e', '#ffffff'],
     ['Francfranc', 'lifestyle', '#2c2a2e'],
     ['Afternoon Tea LIVING', 'lifestyle', '#4a5b54'],
-    ['OWNDAYS', 'glasses', '#24262b'],
-    ['ザボディショップ', 'perfume', '#1d4b3c', '#fff7ee'],
   ],
   chayamachiWest: [
     ['若菜そば', 'bento', '#4a3225'],
@@ -131,7 +131,7 @@ function windows(ground: T.Group, central: T.Group, north: T.Group, shopping: T.
   row(north, tenants.northWest, -33.5, 0, -221, 48, side)
   row(north, tenants.northEast, 28.5, 0, -218, 43, -side)
   row(north, tenants.northCentre, -16.5, 0, -217, 53, -side)
-  row(north, tenants.northCentreEast, 6.5, 0, -217, 53, side)
+  row(north, tenants.northCentreEast, 6.5, 0, -231, 25, side)
   row(north, tenants.chayamachiWest, -31.3, 6, -191, 24, side)
   row(north, tenants.chayamachiEast, 28, 6, -197.5, 13, -side)
   row(shopping, tenants.nuNorth, 26, 0, -6.5, 51.6, 0)
@@ -311,6 +311,7 @@ export function eastDistrict(scene: T.Scene) {
   const south = part(arcade, 'Hankyu arcade', 0, 46, -1, 15, 148)
   const shopping = part(nu, 'NU Chayamachi', 22, -2, -1, 21, 187)
   const run = hankyuTerminal(ground, central, top, north)
+  hankyuBrickMuseum(north)
   windows(ground, central, north, shopping)
   exterior(frontage)
   chayamachi(shopping)
