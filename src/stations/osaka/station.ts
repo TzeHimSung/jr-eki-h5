@@ -21,6 +21,7 @@ import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
+import { signMaterial } from './signage/index.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
 // The roofing sits 0.55 m above the top chord.
@@ -610,6 +611,107 @@ function tokiDetails(b: Batch) {
   b.finish(74)
 }
 
+// LUCUA osaka CHRISTMAS 2026 (2026-11-04 to 12-25, sunset-23:00):
+// Iconic ~24 m illuminated Christmas tree mounted on LUCUA Osaka's east curtain wall (x = 127.64, facing Carillon Plaza & LINKS).
+function lucuaWallTree(scene: T.Scene) {
+  const g = new T.Group()
+  g.name = 'LUCUA 24m Christmas Tree'
+  scene.add(g)
+  const b = new Batch(g)
+  const x = 127.64
+  const cz = -67.36
+  // Illuminated header bar beneath tree base (y = 12.1 m, cleanly clearing the 127.49 m facade piers)
+  b.block(x - 0.04, 12.1, cz, 0.08, 1.04, 10.6, 0x2a1822, steel)
+  b.wall(
+    x + 0.02,
+    12.1,
+    cz,
+    10.4,
+    0.94,
+    Math.PI / 2,
+    signMaterial(
+      'lucua-christmas-2026-wall',
+      10.4,
+      0.94,
+      (c, w, h) => {
+        c.fillStyle = '#251420'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#e8c474'
+        c.fillRect(0, 0, w, 6)
+        c.fillRect(0, h - 6, w, 6)
+        label(c, 'LUCUA osaka  CHRISTMAS 2026', w * 0.5, h * 0.42, h * 0.37, '#ffdf9e', 800, 'center', w * 0.92)
+        label(c, '2026.11.4 – 12.25   ·   24m ILLUMINATION TREE', w * 0.5, h * 0.79, h * 0.21, '#ffd4e4', 620, 'center', w * 0.92)
+      },
+      { pxPerMeter: 140, lit: true, name: 'LUCUA Christmas 2026 banner', theme: 'lucua', role: 'fascia' },
+    ),
+  )
+  // 14 sweeping golden champagne & rose chevron tree tiers rising 24 m (y = 13.0 -> 35.6 m)
+  b.pipe(x - 0.02, 12.8, cz, x - 0.02, 35.9, cz, 0.09, 0x735b3a, steel)
+  for (let tier = 0; tier < 14; tier++) {
+    const f = tier / 13
+    const yBase = 13.0 + tier * 1.66
+    const halfW = 7.6 * (1 - f * 0.87)
+    const tipY = yBase + 1.18 - f * 0.35
+    for (const s of [-1, 1]) {
+      b.pipe(x, tipY, cz, x, yBase, cz + s * halfW, 0.105, 0xe8c474, steel)
+      b.pipe(x + 0.05, tipY - 0.04, cz, x + 0.05, yBase - 0.04, cz + s * halfW, 0.068, tier % 3 === 0 ? 0xff9ec4 : 0xffe8a6, glow)
+    }
+    b.pipe(x + 0.04, yBase, cz - halfW, x + 0.04, yBase, cz + halfW, 0.052, 0xfff0c2, glow)
+  }
+  // Radiant 2.5 m LUCUA starburst finial at y = 36.5 m
+  b.block(x + 0.05, 36.5, cz, 0.14, 2.45, 0.26, 0xfff0b2, glow)
+  b.block(x + 0.08, 36.5, cz, 0.14, 0.26, 2.45, 0xfff0b2, glow)
+  b.block(x + 0.02, 36.5, cz, 0.12, 1.62, 1.62, 0xffd978, glow, 0, Math.PI / 4, 0)
+  b.dot(x + 0.13, 36.5, cz, 0.68, 0.68, 0.68, 0xff6b9d, glow)
+  b.finish()
+
+  // Single-draw-call GPU-instanced animated LED matrix (420 twinkling gems across the 24 m wall tree)
+  const ledCount = 420
+  const gemGeo = new T.OctahedronGeometry(0.13, 0)
+  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  leds.name = 'LUCUA 24m Christmas Tree LEDs'
+  leds.frustumCulled = false
+  g.add(leds)
+  const m4 = new T.Matrix4()
+  const pos = new T.Vector3()
+  const quat = new T.Quaternion()
+  const scl = new T.Vector3(1, 1, 1)
+  const meta: { frac: number; idx: number }[] = []
+  const rng = random(20261104)
+  for (let i = 0; i < ledCount; i++) {
+    const frac = Math.pow(rng(), 0.72)
+    const y = 12.95 + frac * 22.5
+    const halfW = 7.6 * (1 - frac * 0.9)
+    const z = cz + (rng() * 2 - 1) * halfW
+    pos.set(x + 0.1, y, z)
+    const s = 0.8 + rng() * 0.6
+    scl.set(s, s, s)
+    m4.compose(pos, quat, scl)
+    leds.setMatrixAt(i, m4)
+    meta.push({ frac, idx: i })
+  }
+  leds.instanceMatrix.needsUpdate = true
+  const goldCol = new T.Color(0xffe49c)
+  const whiteCol = new T.Color(0xfff9ea)
+  const roseCol = new T.Color(0xff7ca8)
+  const cur = new T.Color()
+  const update = (time: number, p?: Pos) => {
+    g.visible = !p || p.y >= -1
+    if (!g.visible) return
+    for (let i = 0; i < ledCount; i++) {
+      const { frac, idx } = meta[i]
+      const wave = 0.5 + 0.5 * Math.sin(frac * 14 - time * 2.2 + idx * 0.13)
+      cur.copy(idx % 5 === 0 ? roseCol : goldCol).lerp(whiteCol, wave * 0.65)
+      cur.multiplyScalar(0.84 + 0.36 * wave)
+      leds.setColorAt(i, cur)
+    }
+    if (leds.instanceColor) leds.instanceColor.needsUpdate = true
+  }
+  update(0)
+  return update
+}
+
 export function station(scene: T.Scene) {
   const retail = shopWindows()
   const updateAtrium = atrium(scene, retail)
@@ -622,12 +724,14 @@ export function station(scene: T.Scene) {
   tokiGroup.name = 'Toki-no-Hiroba details'
   scene.add(tokiGroup)
   tokiDetails(new Batch(tokiGroup))
+  const updateLucuaTree = lucuaWallTree(scene)
   const tick = clockwork(scene)
   const update = (time: number, p?: Pos) => {
     if (p) {
       north(p)
       tokiGroup.visible = p.y >= -1
     }
+    updateLucuaTree(time, p)
     updateAtrium(time)
     updateSouth(tick(time))
   }

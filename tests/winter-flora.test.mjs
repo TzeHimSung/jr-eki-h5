@@ -105,6 +105,20 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
       if (o.isMesh && o.material === kit.lightMat) midoLit++
     })
     assert.ok(midoLit >= 2, 'Midosuji Illumination 2026 should illuminate South Gate & Hanshin street trees')
+
+    // LUCUA osaka CHRISTMAS 2026 24 m illuminated east wall tree
+    const { station } = await import('../src/stations/osaka/station.ts')
+    const stScene = new Scene()
+    const updateStation = station(stScene)
+    const lucuaTree = stScene.getObjectByName('LUCUA 24m Christmas Tree')
+    const lucuaLeds = stScene.getObjectByName('LUCUA 24m Christmas Tree LEDs')
+    assert.ok(lucuaTree, 'LUCUA 24m Christmas Tree group must exist in station scene')
+    assert.ok(lucuaLeds && lucuaLeds.isInstancedMesh, 'LUCUA tree LEDs must be GPU-instanced')
+    assert.equal(lucuaLeds.count, 420, 'LUCUA 24m tree should mount 420 LED gems')
+    updateStation(1.5, { x: 150, y: 6, z: -76 })
+    assert.equal(lucuaTree.visible, true, 'LUCUA wall tree must stay visible from Carillon / above-ground decks')
+    updateStation(1.5, { x: 150, y: -6, z: -76 })
+    assert.equal(lucuaTree.visible, false, 'LUCUA wall tree should cull underground')
   } finally {
     globalThis.document = prevDoc
   }
