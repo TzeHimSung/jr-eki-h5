@@ -112,15 +112,25 @@ export function galleryWall(b: Batch, sign: number) {
     const backEnd = east && i === 1 ? -65.2 : -62
     b.block(x + sign * 1.71, y - 0.61, (-104 + backEnd) / 2, 3.62, 1.22, backEnd - -104, frame)
     for (const v of [-1.192, -0.048]) {
-      b.block(x - sign * 0.154, y + v, -83, 0.132, 0.041, 42, 0xb6aa9d, steel)
+      if (east && (i === 2 || i === 4)) {
+        b.block(x - sign * 0.154, y + v, (-104 + -76.2) / 2, 0.132, 0.041, 27.8, 0xb6aa9d, steel)
+        b.block(x - sign * 0.154, y + v, (-68.4 + -62) / 2, 0.132, 0.041, 6.4, 0xb6aa9d, steel)
+      } else {
+        b.block(x - sign * 0.154, y + v, -83, 0.132, 0.041, 42, 0xb6aa9d, steel)
+      }
     }
     const spans =
-      i === 3
+      east && i === 1
         ? [
-            [-104, a],
-            [end, -62],
+            [-104, -76.2],
+            [-68.4, southEnd],
           ]
-        : [[-104, southEnd]]
+        : i === 3
+          ? [
+              [-104, east ? -76.2 : a],
+              [end, -62],
+            ]
+          : [[-104, southEnd]]
     for (const [lo, hi] of spans) {
       const width = hi - lo
       const n = Math.ceil(width / 7)
@@ -189,14 +199,22 @@ export function galleryWall(b: Batch, sign: number) {
     }
   }
   for (const z of [-103.46, -89.44, -80.64, east ? -72.19 : -70.57, -63.17]) {
-    // Keep the east 3F corridor portal clear below y=16.5; support the upper
-    // pier from the 4F spandrel lintel above the passage.
+    // Keep the east 3F corridor portal clear below y=16.5, and leave clean lobby
+    // doorways on 5F (17.85..21.2) and 7F (25.85..29.2) for the Atrium lift.
     const lifted = east && z === -63.17
-    const y0 = lifted ? 16.4 : 10.79
-    const y1 = 38.73
-    b.block(x, (y0 + y1) / 2, z, 0.74, y1 - y0, 1.12, frame)
-    for (let y = lifted ? 16.85 : 11.25; y < 38.7; y += 0.9) {
-      b.block(x - sign * 0.043, y, z, 0.78, 0.89, 1.147, 0xfff7e8, granite)
+    const liftLobbyPier = east && z === -72.19
+    const segments: readonly [number, number][] = liftLobbyPier
+      ? [
+          [10.79, 17.85],
+          [21.2, 25.85],
+          [29.2, 38.73],
+        ]
+      : [[lifted ? 16.4 : 10.79, 38.73]]
+    for (const [y0, y1] of segments) {
+      b.block(x, (y0 + y1) / 2, z, 0.74, y1 - y0, 1.12, frame)
+      for (let y = y0 + 0.45; y < y1 - 0.05; y += 0.9) {
+        b.block(x - sign * 0.043, y, z, 0.78, Math.min(0.89, y1 - y), 1.147, 0xfff7e8, granite)
+      }
     }
   }
 }

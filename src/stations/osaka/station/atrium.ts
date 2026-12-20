@@ -364,14 +364,17 @@ function liftBank(b: Batch) {
   b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)
   b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x344954)
   // Split the east shaft backing wall cleanly around the south car's
-  // interactive doorways on 1F (0..2.26), 2F (6..8.26) and 10F (39..41.26).
+  // interactive doorways on 1F (0..2.26), 2F (6..8.26), 5F (18..20.26),
+  // 7F (26..28.26) and 10F (39..41.26).
   const doorLo = atriumLiftZ - 0.62
   const doorHi = atriumLiftZ + 0.62
   b.block(f.x1 - 0.22, h / 2, (f.z0 + doorLo) / 2, 0.44, h, doorLo - f.z0, 0x263140)
   b.block(f.x1 - 0.22, h / 2, (doorHi + f.z1) / 2, 0.44, h, f.z1 - doorHi, 0x263140)
   for (const [y0, y1] of [
     [2.26, 6],
-    [8.26, 39],
+    [8.26, 18],
+    [20.26, 26],
+    [28.26, 39],
     [41.26, h],
   ]) {
     b.block(f.x1 - 0.22, (y0 + y1) / 2, atriumLiftZ, 0.44, y1 - y0, doorHi - doorLo, 0x263140)
@@ -426,8 +429,11 @@ function liftBank(b: Batch) {
       b.block(f.x1 + 0.051, 8.72, Z, 0.099, 0.17, 2.15, aluminum, steel)
       b.block(f.x1 + 0.111, 8.713, Z, 0.043, 0.12, 0.43, 0xffdb90, glow)
     }
+    // South car (i === 1) is the interactive atriumLift rendered dynamically by
+    // atriumLiftArt.ts; skip baking a static ghost cabin in its shaft.
+    if (i === 1) continue
     const cab = i === 0 ? new Batch(car) : b
-    const y = i < 0 ? 12 : i > 0 ? 27 : 0
+    const y = i < 0 ? 12 : 0
     cab.block(X, y + 1.36, Z, 2.61, 2.48, 2.54, 0x7f9aa1, glass)
     cab.block(X + 1.11, y + 1.36, Z, 0.16, 2.59, 2.59, 0xa69376, steel)
     for (const up of [0, 2.68]) {
@@ -515,8 +521,12 @@ function links(b: Batch) {
       b.block(x, y - 0.614, z + depth / 2, w, 1.16, depth, ivory, stone)
       upperCrossing(b, x0, x1, z, depth)
     }
-    if (y === 18) railing(b, x0, y, z, x1, z)
-    else {
+    if (y === 18) {
+      // Leave clean east access (x=17.8..19.86) to the 5F observation lift lobby
+      railing(b, x0, y, z, 17.8, z)
+      b.block(18.82, 17.41, -74.0, 2.08, 1.1, 4.0, ivory, stone)
+      railing(b, 17.8, y, -76.0, 19.86, -76.0)
+    } else {
       railing(b, x0, y, z, longFlightX - 1.86, z)
       railing(b, longFlightX + 1.86, y, z, x1, z)
     }

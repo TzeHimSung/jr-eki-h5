@@ -140,16 +140,18 @@ function cabinDirectory() {
     label(c, '中央エレベーター', 192, 84, 26, '#fff8ec', 600, 'center')
     const rows = [
       ['10F', 'LUCUA ダイニング・和らぎの庭'],
+      ['7F', 'ノースゲート 7F 連絡通路'],
+      ['5F', '時空の広場・金時計'],
       ['2F', 'アトリウム広場・中央北口'],
       ['1F', '中央北口・ルクア 1F'],
       ['B1', '北地下通道・御堂筋線'],
     ] as const
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 148 + i * 92
+      const y = 132 + i * 64
       c.fillStyle = '#4f463a'
-      c.fillRect(24, y - 24, 336, 2)
-      label(c, fl, 40, y + 16, 40, '#ffe3a6', 760, 'left')
-      label(c, desc, 126, y + 16, 22, '#f4efe6', 540, 'left', 238)
+      c.fillRect(24, y - 16, 336, 2)
+      label(c, fl, 40, y + 14, 32, '#ffe3a6', 760, 'left')
+      label(c, desc, 118, y + 14, 19, '#f4efe6', 540, 'left', 246)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -223,12 +225,12 @@ function landingPortal(
   b.block(0.92, 1.15, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
   b.block(0.92, 1.01, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
 
-  // OSC bilingual header plaque on B1, 1F, 2F, and 10F
+  // OSC bilingual header plaque on B1, 1F, 2F, 5F, 7F, and 10F
   const headerY = y === 39 ? 3.268 : 2.98
   const headerMat = umedaFaceMaterial(
     {
       jp: '中央エレベーター',
-      en: y === 39 ? 'ELEVATORS' : 'Central Elevators · B1 / 1F / 2F / 10F',
+      en: y === 39 ? 'ELEVATORS' : 'Central Elevators · B1–10F',
       floor: floorCode,
       icons: ['elevator'],
     },
@@ -346,11 +348,11 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   b.wall(0, 2.44, hd - 0.078, 0.52, 0.2, pi, ledMat)
 
   // Car Operating Panel on interior right-of-door wall (+X = south side, facing inward)
-  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.24, 0.46, darkFrame, steel)
-  b.wall(hw - 0.046, 1.56, hd - 0.56, 0.4, 0.56, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.84 + idx * 0.115
+  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.32, 0.46, darkFrame, steel)
+  b.wall(hw - 0.046, 1.66, hd - 0.56, 0.4, 0.52, -pi / 2, cabinDirectory())
+  const buttonY = (idx: number) => 0.78 + idx * 0.095
   for (let i = 0; i < atriumLift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.068, 0.16, 0x8f949a, steel)
+    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.058, 0.16, 0x8f949a, steel)
   }
   b.finish()
 

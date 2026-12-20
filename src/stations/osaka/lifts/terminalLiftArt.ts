@@ -300,7 +300,7 @@ function buildDaimaruBank(scene: T.Scene) {
     scene.add(g)
 
     const b = new Batch(g)
-    const h = y === 0 ? 4.82 : 4.88
+    const h = y < 0 ? 4.34 : y === 0 ? 4.82 : 4.88
     const pierW = hw - doorHalf
 
     // Warm South Gate travertine piers & champagne-bronze jambs
@@ -347,7 +347,7 @@ function buildDaimaruBank(scene: T.Scene) {
       umedaFaceMaterial(
         {
           jp: '大丸梅田店 エレベーター',
-          en: 'Daimaru · South Gate 1F–2F',
+          en: 'Daimaru · South Gate B1–2F',
           floor: liftFloor(daimaruLift.numbers[idx]),
           icons: ['elevator'],
         },
@@ -412,20 +412,21 @@ function buildDaimaruBank(scene: T.Scene) {
   cb.block(0, ch - 0.13, chd - 0.05, cw - 0.34, 0.18, 0.09, dmCharcoal, steel)
   cb.wall(0, ch - 0.13, chd - 0.11, 0.44, 0.15, pi, led.material)
 
-  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.68, 0.22, dmCharcoal, steel)
-  for (let i = 0; i < 2; i++) {
-    cb.block(chw - 0.124, 1.06 + i * 0.16, 0.44, 0.014, 0.068, 0.068, warm, glow)
+  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.78, 0.22, dmCharcoal, steel)
+  for (let i = 0; i < 3; i++) {
+    cb.block(chw - 0.124, 0.98 + i * 0.15, 0.44, 0.014, 0.068, 0.068, warm, glow)
   }
   cb.wall(
     chw - 0.1,
     1.46,
     -0.1,
     0.56,
-    0.52,
+    0.58,
     -pi / 2,
     directoryMat('DAIMARU UMEDA', '大丸梅田店・サウスゲート', '#b89660', [
       ['2F', 'South Gate · Cosmetics'],
       ['1F', 'Daimaru · Watch Salon'],
+      ['B1', 'Gochiso Paradise · B1'],
     ]),
   )
   cb.finish()

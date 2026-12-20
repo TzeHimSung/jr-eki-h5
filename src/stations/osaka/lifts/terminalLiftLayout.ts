@@ -33,11 +33,12 @@ export const daimaruLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } =
   x: -12,
   z: 71.8,
   offset: 0,
-  levels: [0, 6],
-  numbers: [1, 2],
-  shaft: { yaw: daimaruLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1] },
+  levels: [-6, 0, 6],
+  numbers: [-1, 1, 2],
+  shaft: { yaw: daimaruLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1, 1] },
   name: { 'zh-CN': '大丸梅田・南门电梯', en: 'Daimaru Umeda · South Gate Lift' },
   stops: [
+    { 'zh-CN': '地下一层 · 大丸食品馆・中央南地下', en: 'B1 · Daimaru Food Hall & South Underground' },
     { 'zh-CN': '一层 · 大丸梅田店 · 南口主厅', en: '1F · Daimaru Umeda & South Concourse' },
     { 'zh-CN': '二层 · 南门连廊 · 美妆馆', en: '2F · South Gate Concourse & Cosmetics' },
   ],
@@ -58,8 +59,18 @@ for (const y of hankyuTerminalLift.levels) {
     5.3,
   )
 }
+// Extend Central South B1 concourse slightly north to seat the Daimaru B1 lift shaft & vestibule.
+g.floor(-6, -15.8, 70.0, -8.2, 75.0, 'underground')
 for (const y of daimaruLift.levels) {
-  g.block(y, daimaruLift.x, daimaruLift.z, daimaruLift.shaft.width, daimaruLift.shaft.depth, daimaruLiftYaw, 4.86)
+  g.block(
+    y,
+    daimaruLift.x,
+    daimaruLift.z,
+    daimaruLift.shaft.width,
+    daimaruLift.shaft.depth,
+    daimaruLiftYaw,
+    y < 0 ? 4.34 : 4.86,
+  )
 }
 
 const stopCopy: Record<
@@ -93,6 +104,14 @@ const stopCopy: Record<
     ],
   },
   daimaru: {
+    [-6]: [
+      'daimaruLiftB1',
+      '大丸梅田电梯 B1',
+      'Daimaru Umeda Lift · B1',
+      '大丸梅田店・サウスゲート エレベーター B1',
+      '大丸梅田店地下一层「ごちそうパラダイス」食品馆与中央南口地下通道旁的电梯厅，可无障碍直上 1F 与 2F 连廊。',
+      'B1 elevator lobby beside Daimaru Gochiso Paradise food floor and the Central South underground passage, giving step-free access to 1F and 2F.',
+    ],
     0: [
       'daimaruLift1',
       '大丸梅田电梯 1F',

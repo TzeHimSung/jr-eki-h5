@@ -23,7 +23,7 @@ import { linksLift } from './linksLiftLayout.ts'
 import { linksLiftArt } from './linksLiftArt.ts'
 import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
 import { sanbangaiLiftArt } from './sanbangaiLiftArt.ts'
-import { inogateLift } from './inogateLiftLayout.ts'
+import { inogateLifts } from './inogateLiftLayout.ts'
 import { inogateLiftArt } from './inogateLiftArt.ts'
 import { ggoLift } from './ggoLiftLayout.ts'
 import { ggoLiftArt } from './ggoLiftArt.ts'
@@ -37,6 +37,8 @@ import { terminalLifts } from './terminalLiftLayout.ts'
 import { terminalLiftArt } from './terminalLiftArt.ts'
 import { westCorridorLift } from '../station/skyCorridorLayout.ts'
 import { westCorridorLiftArt } from '../station/skyCorridorArt.ts'
+import { southLocalLift } from './southLocalLiftLayout.ts'
+import { southLocalLiftArt } from './southLocalLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -270,7 +272,18 @@ function portal(
   const w = shaft.width * 0.5,
     d = shaft.depth * 0.5,
     y = levels[index]
-  const h = y === 6 ? (levels.includes(12) ? 5.22 : 3.658) : y === 3 ? 2.636 : levels[index + 1] === 3 ? 2.82 : 4.051
+  const h =
+    y === 6
+      ? levels.includes(12)
+        ? 5.22
+        : 3.658
+      : y === 3
+        ? 2.636
+        : y === -12
+          ? 4.62
+          : levels[index + 1] === 3
+            ? 2.82
+            : 4.051
   g.name = 'JR lift ' + lift.ref + ' ' + y
   g.position.set(lift.x, y, lift.z)
   g.rotation.y = shaft.yaw + (shaft.sides[index] === 1 ? 0 : pi)
@@ -423,7 +436,8 @@ export function stationLifts(scene: T.Scene) {
     umekitaNorth = umekitaNorthLiftArt(scene),
     deptStore = deptStoreLiftArt(scene),
     terminal = terminalLiftArt(scene),
-    westCorridor = westCorridorLiftArt(scene)
+    westCorridor = westCorridorLiftArt(scene),
+    southLocal = southLocalLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -433,12 +447,13 @@ export function stationLifts(scene: T.Scene) {
     kitte(time, p, ride?.lift === kitteLift ? ride : undefined)
     links(time, p, ride?.lift === linksLift ? ride : undefined)
     sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
-    inogate(time, p, ride?.lift === inogateLift ? ride : undefined)
+    inogate(time, p, ride && (inogateLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     ggo(time, p, ride?.lift === ggoLift ? ride : undefined)
     grandFront(time, p, ride && (grandFrontLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     umekitaNorth(time, p, ride && (umekitaNorthLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     deptStore(time, p, ride && (deptStoreLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     terminal(time, p, ride && (terminalLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     westCorridor(time, p, ride?.lift === westCorridorLift ? ride : undefined)
+    southLocal(time, p, ride?.lift === southLocalLift ? ride : undefined)
   }
 }

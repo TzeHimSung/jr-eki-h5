@@ -23,10 +23,10 @@ const controls = async (t) => {
   return { c, camera, root }
 }
 
-test('Umekita Green Place (1F-3F) and Grand Green North JAM BASE (1F-2F) lifts have walkable public landings', () => {
+test('Umekita Green Place (B1-3F) and Grand Green North JAM BASE (1F-2F) lifts have walkable public landings', () => {
   assert.deepEqual(
     greenPlaceLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['1F', '2F', '3F'],
+    ['B1', '1F', '2F', '3F'],
   )
   assert.deepEqual(
     jamBaseLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
@@ -41,7 +41,7 @@ test('Umekita Green Place (1F-3F) and Grand Green North JAM BASE (1F-2F) lifts h
       assert.equal(liftAt(w, p), lift, `callable at y=${y}`)
       const [bx, bz] = localPoint(lift.x, lift.z, lift.shaft.yaw, 0, -(lift.shaft.depth / 2 + 1.2))
       assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined)
-      assert.equal(liftAt(w, { ...p, y: -6 }), undefined)
+      assert.equal(liftAt(w, { ...p, y: -12 }), undefined)
     }
   }
 })

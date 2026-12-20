@@ -1,5 +1,5 @@
-// Single source of truth aggregating Osaka Station's 41 interactive lift banks
-// (22 paid JR barrier-free lifts + 19 public commercial/interchange lifts).
+// Single source of truth aggregating Osaka Station's 43 interactive lift banks
+// (22 paid JR barrier-free lifts + 21 public commercial/interchange lifts).
 import { southExpress } from '../districts/south/sunLayout.ts'
 import { westCorridorLift, westCorridorLiftPlan } from '../station/skyCorridorLayout.ts'
 import { transferLifts, transferPlan } from '../station/westTransferLayout.ts'
@@ -11,11 +11,12 @@ import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
 import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
 import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
 import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
-import { inogateLift, inogateLiftPlan } from './inogateLiftLayout.ts'
+import { inogateLiftPlan, inogateLifts } from './inogateLiftLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
 import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
 import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
+import { southLocalLift, southLocalLiftPlan } from './southLocalLiftLayout.ts'
 import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
 import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
 import { westLiftPlan, westLifts } from './westLiftLayout.ts'
@@ -27,12 +28,13 @@ export const commercialPublicLifts = [
   kitteLift,
   linksLift,
   sanbangaiLift,
-  inogateLift,
+  ...inogateLifts,
   ggoLift,
   ...grandFrontLifts,
   ...umekitaNorthLifts,
   ...deptStoreLifts,
   ...terminalLifts,
+  southLocalLift,
 ]
 
 export const commercialPublicLiftPlans = [
@@ -48,6 +50,7 @@ export const commercialPublicLiftPlans = [
   umekitaNorthLiftPlan,
   deptStoreLiftPlan,
   terminalLiftPlan,
+  southLocalLiftPlan,
 ]
 
 export const paidStationLiftPlans = [westLiftPlan, bridgeLiftPlan]
