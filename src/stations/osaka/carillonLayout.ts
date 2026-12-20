@@ -8,8 +8,9 @@ export const carillonClock = { x: 141.6, y: 6, z: -77.3, yaw: (3 * Math.PI) / 4,
 export const carillonPlaza = { x: 137.53, y: 6, z: -71.746 }
 const benchWidth = carillonClock.seatWidth + 0.03
 deck.block(6, carillonClock.x, carillonClock.z, benchWidth, benchWidth, carillonClock.yaw, 1.65)
-// The public platform reaches the east facade of the building but does
-// not fill the space above the stairs leading up from street level.
+// The public platform reaches the east facade of the building and bows gently
+// at the southeast corner (OSM w1313244354) to form the landing for the open-air
+// staircase up to the North Gate 3F east viewing deck.
 deck.polygon(
   6,
   [
@@ -18,8 +19,13 @@ deck.polygon(
     [146, -78.18],
     [144.82, -76.18],
     [143.84, -73.46],
-    [143.84, -56.61],
-    [131.61, -56.61],
+    [143.84, -64.2],
+    [145.1, -62.5],
+    [145.8, -60.6],
+    [145.8, -58.6],
+    [145.1, -56.9],
+    [143.7, -56.0],
+    [131.61, -56.0],
     [131.61, -59.97],
     [119.56, -59.97],
   ],

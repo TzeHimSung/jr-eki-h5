@@ -465,6 +465,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       [133.43, -71.4],
       [133.3, -65.7],
       [137, -64],
+      [142.4, -61.2],
+      [143.7, -58.6],
     ],
   ])
   // Mount at the approaches to the two banks. The central stair has no

@@ -42,6 +42,7 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
       ...(await import('../src/stations/osaka/umekitaNorthLiftLayout.ts')).umekitaNorthLifts,
       ...(await import('../src/stations/osaka/deptStoreLiftLayout.ts')).deptStoreLifts,
       ...(await import('../src/stations/osaka/terminalLiftLayout.ts')).terminalLifts,
+      (await import('../src/stations/osaka/skyCorridorLayout.ts')).westCorridorLift,
     ],
   )
   for (const level of r.levels) {

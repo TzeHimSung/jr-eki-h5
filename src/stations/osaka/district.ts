@@ -40,6 +40,7 @@ import {
 import { greeneryKit } from './parkFlora.ts'
 import { transport } from './transport.ts'
 import { carillonArt } from './carillon.ts'
+import { skyCorridorArt } from './skyCorridorArt.ts'
 import { lucuaArt } from './lucua.ts'
 import { jrTicketing } from './jrTicketing.ts'
 import { borders, storefronts } from './shops.ts'
@@ -53,6 +54,7 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
   const signs = wayfinding(scene)
   const lucua = lucuaArt(scene)
   const carillon = carillonArt(scene)
+  const skyDeck = skyCorridorArt(scene)
   const north = northDistrict(scene)
   const plaza = umekitaPlaza(scene)
   const terraces = greenPlaceArt(scene)
@@ -234,6 +236,7 @@ export function district(scene: T.Scene, boards?: BoardRequest) {
     signs(p)
     lucua(p)
     carillon(p)
+    skyDeck(p)
     north(p)
     plaza(time, p)
     terraces(p)

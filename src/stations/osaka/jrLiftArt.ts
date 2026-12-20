@@ -35,6 +35,8 @@ import { deptStoreLifts } from './deptStoreLiftLayout.ts'
 import { deptStoreLiftArt } from './deptStoreLiftArt.ts'
 import { terminalLifts } from './terminalLiftLayout.ts'
 import { terminalLiftArt } from './terminalLiftArt.ts'
+import { westCorridorLift } from './skyCorridorLayout.ts'
+import { westCorridorLiftArt } from './skyCorridorArt.ts'
 import {
   JR,
   JR_LINES,
@@ -420,7 +422,8 @@ export function stationLifts(scene: T.Scene) {
     grandFront = grandFrontLiftArt(scene),
     umekitaNorth = umekitaNorthLiftArt(scene),
     deptStore = deptStoreLiftArt(scene),
-    terminal = terminalLiftArt(scene)
+    terminal = terminalLiftArt(scene),
+    westCorridor = westCorridorLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -436,5 +439,6 @@ export function stationLifts(scene: T.Scene) {
     umekitaNorth(time, p, ride && (umekitaNorthLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     deptStore(time, p, ride && (deptStoreLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     terminal(time, p, ride && (terminalLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
+    westCorridor(time, p, ride?.lift === westCorridorLift ? ride : undefined)
   }
 }

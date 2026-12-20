@@ -103,7 +103,14 @@ export function galleryWall(b: Batch, sign: number) {
   for (let i = 0; i < 6; i++) {
     const y = 12 + i * 4.5
     const bands = east ? 0x897667 : 0xbda786
-    b.block(x + sign * 1.71, y - 0.61, -83, 3.62, 1.22, 42, frame)
+    // On 3F east (i===0), stop the gallery wall at z=-65.2 to open the portal
+    // into the public 3F East Sky Corridor (z∈[-65.0,-59.25]). On 4F east
+    // (i===1), stop the deep backing slab at z=-65.2 so it does not protrude
+    // east into the 3F corridor portal ceiling.
+    const eastPortal = east && i === 0
+    const southEnd = eastPortal ? -65.2 : -62
+    const backEnd = east && i === 1 ? -65.2 : -62
+    b.block(x + sign * 1.71, y - 0.61, (-104 + backEnd) / 2, 3.62, 1.22, backEnd - -104, frame)
     for (const v of [-1.192, -0.048]) {
       b.block(x - sign * 0.154, y + v, -83, 0.132, 0.041, 42, 0xb6aa9d, steel)
     }
@@ -113,7 +120,7 @@ export function galleryWall(b: Batch, sign: number) {
             [-104, a],
             [end, -62],
           ]
-        : [[-104, -62]]
+        : [[-104, southEnd]]
     for (const [lo, hi] of spans) {
       const width = hi - lo
       const n = Math.ceil(width / 7)
@@ -182,8 +189,13 @@ export function galleryWall(b: Batch, sign: number) {
     }
   }
   for (const z of [-103.46, -89.44, -80.64, east ? -72.19 : -70.57, -63.17]) {
-    b.block(x, 24.76, z, 0.74, 27.94, 1.12, frame)
-    for (let y = 11.25; y < 38.7; y += 0.9) {
+    // Keep the east 3F corridor portal clear below y=16.5; support the upper
+    // pier from the 4F spandrel lintel above the passage.
+    const lifted = east && z === -63.17
+    const y0 = lifted ? 16.4 : 10.79
+    const y1 = 38.73
+    b.block(x, (y0 + y1) / 2, z, 0.74, y1 - y0, 1.12, frame)
+    for (let y = lifted ? 16.85 : 11.25; y < 38.7; y += 0.9) {
       b.block(x - sign * 0.043, y, z, 0.78, 0.89, 1.147, 0xfff7e8, granite)
     }
   }

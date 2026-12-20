@@ -187,7 +187,7 @@ p.polygon(
     [-142.13, windLanding.north],
     [-119.67, windLanding.north],
     [-119.67, windLanding.south],
-    [-142.13, -61.59],
+    [-142.13, windLanding.south],
   ],
   'footbridge',
 )

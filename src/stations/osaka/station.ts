@@ -153,10 +153,13 @@ function bridges(b: Batch) {
     }
     railing(b, x, y, start, x, c)
   }
-  edge(publicDeck.x0, 12, publicDeck.z0, publicDeck.z1, -1)
+  // Leave clean walkway openings on 3F where the public West and East Sky
+  // Corridors join the 3F North-South Bridge (x=-12) and Atrium Landing (x=16).
+  edge(publicDeck.x0, 12, publicDeck.z0, -57.6, -1)
+  edge(publicDeck.x0, 12, -49.6, publicDeck.z1, -1)
   const landing = areas.find((a) => a.style === 'bridge' && a.z1 === publicDeck.z0)!
   edge(landing.x0, 12, landing.z0, landing.z1, -1)
-  edge(landing.x1, 12, landing.z0, landing.z1, 1)
+  edge(landing.x1, 12, landing.z0, -65.0, 1)
   railing(b, landing.x0, 12, landing.z1, publicDeck.x0, landing.z1)
   edge(publicDeck.x1, 12, paidDeck.z1, publicDeck.z1, 1)
   edge(paidDeck.x1, 12, paidDeck.z0, paidDeck.z1, 1, true)
@@ -312,14 +315,19 @@ function gateBuildings(b: Batch) {
   block(-17.91, 17.91, 60, 96.17, 30, 25.54)
   for (const sign of [-1, 1]) {
     const end = sign < 0 ? 120 : 62.6,
-      z = sign < 0 ? -52 : 56
+      // On North Gate 3F (sign < 0), recess the 3F building wall back to z=-58.3
+      // and start the east wing at x=55.6 so the semi-outdoor 3F sky corridor
+      // (z∈[-57.6,-49.6]) and east elbow (x∈[47.5,55.5]) sit cleanly beneath the
+      // 5F podium overhang (z=-52) matching real-world Osaka Station City.
+      z = sign < 0 ? -58.3 : 56,
+      depth = sign < 0 ? 14.0 : 20.38
     for (const [a, c] of [
       [-end, sign < 0 ? -26.4 : -12.4],
-      [sign < 0 ? 47 : 6.4, end],
+      [sign < 0 ? 55.6 : 6.4, end],
     ]) {
       const x = (a + c) / 2,
         len = c - a
-      b.block(x, 14.53, z + sign * 10.24, len, 6.5, 20.38, 0x303c46, steel)
+      b.block(x, 14.53, z + sign * (depth / 2 + 0.05), len, 6.5, depth, 0x303c46, steel)
       b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
       b.block(x, 12, z, len, 0.68, 0.84, ivory)
       for (let u = a; u < c; u += 2.72) b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)

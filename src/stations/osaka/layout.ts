@@ -78,6 +78,7 @@ import { jrStandPlan } from './jrStandsLayout.ts'
 import { courtPlan } from './eastCourtLayout.ts'
 import { lucua } from './lucuaLayout.ts'
 import { carillon } from './carillonLayout.ts'
+import { skyCorridor, westCorridorLift, westCorridorLiftPlan } from './skyCorridorLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = [
@@ -99,6 +100,7 @@ export const lifts = [
   ...umekitaNorthLifts,
   ...deptStoreLifts,
   ...terminalLifts,
+  westCorridorLift,
 ]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
@@ -686,6 +688,8 @@ for (const district of [
   umekitaNorthLiftPlan,
   deptStoreLiftPlan,
   terminalLiftPlan,
+  skyCorridor,
+  westCorridorLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)
