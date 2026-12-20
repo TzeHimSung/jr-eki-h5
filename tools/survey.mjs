@@ -310,6 +310,8 @@ const stations = [
   ['kitte-lift-2f', -228.0, 6, 99.5, -233.1, 99.5, -0.06, 3.8],
   ['links-lift-2f', 166.0, 6, -158.0, 166.0, -163.3, -0.05, 3.8],
   ['links-lift-b1', 166.0, -6, -158.0, 166.0, -163.3, -0.05, 3.8],
+  ['sanbangai-lift-b2', 392.4, -12, -176.5, 396.5, -174.9, -0.05, 3.8],
+  ['sanbangai-lift-1f', 392.4, 0, -176.5, 396.5, -174.9, -0.05, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
