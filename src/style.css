@@ -307,6 +307,21 @@ kbd {
   flex: none;
   font-variant-numeric: tabular-nums;
 }
+#lift-buttons kbd {
+  margin-left: auto;
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid #ffffff28;
+  background: #ffffff12;
+  color: var(--muted);
+  font: 600 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  flex: none;
+}
+#lift-buttons button.primary kbd {
+  border-color: #21160438;
+  background: #21160418;
+  color: #211604;
+}
 #lift-buttons button:disabled {
   background: #ffffff0a;
   color: var(--muted);

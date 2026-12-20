@@ -488,9 +488,44 @@ export function maps(
     'keydown',
     (e) => {
       if (screen.hidden || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
-      if (e.key === '/' && document.activeElement !== input) {
+      if (document.activeElement === input) return
+      if (e.key === '/') {
         e.preventDefault()
         input.focus()
+        return
+      }
+      if (e.code === 'PageUp' || e.code === 'BracketRight') {
+        e.preventDefault()
+        const idx = levels.indexOf(y)
+        if (idx >= 0 && idx < levels.length - 1) {
+          y = levels[idx + 1]
+          choose()
+        }
+        return
+      }
+      if (e.code === 'PageDown' || e.code === 'BracketLeft') {
+        e.preventDefault()
+        const idx = levels.indexOf(y)
+        if (idx > 0) {
+          y = levels[idx - 1]
+          choose()
+        }
+        return
+      }
+      if (e.key === '+' || e.key === '=') {
+        e.preventDefault()
+        magnify(1.25)
+        return
+      }
+      if (e.key === '-') {
+        e.preventDefault()
+        magnify(0.8)
+        return
+      }
+      if (e.key === '0') {
+        e.preventDefault()
+        resetView()
+        choose()
       }
     },
     { signal },
