@@ -137,7 +137,7 @@ function heading(t: Track) {
 function printSheet() {
   const tiles = new Map<string, Tile>()
   const width = 2048,
-    height = 2240
+    height = 2816
   const map = canvas(width, height, (c) => {
     function tile(key: string, x: number, y: number, w: number, h: number, draw: () => void) {
       c.save()
@@ -218,6 +218,39 @@ function printSheet() {
     for (const [i, name] of ['red', 'split', 'redStrips', 'splitStrips'].entries())
       tile(name, i * 416, 1664, 416, 576, () => queue(c, i % 2 === 1, i >= 2))
     tile('exit', 1664, 1664, 320, 448, () => exit(c))
+    // Mainline JR Kobe/Kyoto (A) and JR Takarazuka (G) colored queue lanes for Tracks 3-10.
+    const mainlineQueues = [
+      ['blueQueue', JR_LINES.A.bg, JR_LINES.A.bg, 'A', white],
+      ['rapidBlueQueue', JR_LINES.A.bg, orange, 'A', white],
+      ['yellowQueue', JR_LINES.G.bg, JR_LINES.G.bg, 'G', ink],
+    ] as const
+    for (const [i, [name, leftCol, rightCol, badgeCode, badgeInk]] of mainlineQueues.entries()) {
+      tile(name, i * 416, 2240, 416, 576, () => {
+        for (let col = 0; col < 2; col++) {
+          const w = 208
+          const x = col * w
+          const colFill = col === 0 ? leftCol : rightCol
+          for (let j = 0; j < 4; j++) {
+            const u = x + w / 2
+            const v = j * 144 + 72
+            box(c, colFill, x, v - 72, w, 144)
+            box(c, '#20222a48', x, v - 72, w, 3)
+            box(c, '#20222a48', x, v - 72, 3, 144)
+            box(c, '#343640', u - 38, v - 38, 76, 76, 10)
+            for (const d of [-15, 15]) {
+              box(c, white, u + d - 12, v - 31, 24, 42, 12)
+              box(c, white, u + d - 12, v + 14, 24, 17, 8)
+            }
+          }
+        }
+        // Center guide stripe with JR West line letter
+        box(c, ink, 198, 0, 20, 576)
+        for (let y = 72; y < 576; y += 144) {
+          box(c, leftCol, 194, y - 16, 28, 32, 5)
+          label(c, badgeCode, 208, y + 1, 24, badgeInk, 800, 'center')
+        }
+      })
+    }
     const rand = random(115)
     c.globalCompositeOperation = 'source-atop'
     for (let i = 0; i < 17000; i++)
@@ -266,6 +299,17 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
         decal(s, key, left, right, 5.22, 5.61)
       }
       decal(s, 'exit', -0.48, 0.48, 2.71, 4.342)
+    } else if (t.number >= 3 && t.number <= 10) {
+      // Mainline Tracks 3-10: keep line header + boarding position mark in front,
+      // add yellow clear-exit apron behind, flanked by line-colored 2-column queue mats.
+      decal(s, heading(t), -0.56, 0.56, 2.72, 2.96)
+      decal(s, mark ? mark : String(car), -0.56, 0, 2.96, 3.41)
+      decal(s, mark ? String(n) : '号車', 0, 0.56, 2.96, 3.41)
+      decal(s, 'exit', -0.48, 0.48, 3.44, 4.84)
+      const qKey =
+        t.number <= 4 ? 'yellowQueue' : t.stock === 'local' ? 'blueQueue' : 'rapidBlueQueue'
+      decal(s, qKey, -1.5, -0.58, 2.72, 4.86)
+      decal(s, qKey, 0.58, 1.5, 2.72, 4.86)
     } else {
       decal(s, heading(t), -0.56, 0.56, 2.72, 2.96)
       decal(s, mark ? (t.stock === 'east' ? '白' : '') + mark : String(car), -0.56, 0, 2.96, 3.41)

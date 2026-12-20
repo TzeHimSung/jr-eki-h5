@@ -3,7 +3,7 @@ import { canvas, label, steel } from '../../../core/art.ts'
 import { platformExits } from '../layout.ts'
 import { platformFixtures, platformPosts, type Platform } from './rail.ts'
 import type { Bay } from './platformRoof.ts'
-import { JR, drawArrow, drawFloorCircle, drawLineBadge, signMaterial } from '../signage/index.ts'
+import { JR, drawArrow, drawFloorCircle, drawLineBadge, signMaterial, type ArrowDir } from '../signage/index.ts'
 
 const ink = JR.exitInk
 const cream = JR.whiteBg
@@ -18,8 +18,21 @@ type PillarRow = {
   readonly transferBadges?: readonly ('O' | 'G' | 'A' | 'F')[]
 }
 
-function buildStrip(rows: readonly PillarRow[], postX: number, side: number, name: string) {
-  const dirs = rows.map((row) => ((row.x - postX) * side > 0 ? 'right' : 'left') as 'left' | 'right')
+function buildStrip(
+  rows: readonly PillarRow[],
+  postX: number,
+  side: number,
+  name: string,
+  axialFace?: 1 | -1,
+) {
+  const dirs: ArrowDir[] = rows.map((row) => {
+    if (axialFace) {
+      // Viewer looks toward -axialFace along the platform axis: exit ahead = 'up', behind = 'uturnLeft'/'uturnRight'.
+      const ahead = (row.x - postX) * -axialFace > 0
+      return ahead ? 'up' : axialFace > 0 ? 'uturnLeft' : 'uturnRight'
+    }
+    return (row.x - postX) * side > 0 ? 'right' : 'left'
+  })
   const key = [name, ...rows.map((r, i) => `${r.jp}:${dirs[i]}`)].join('|')
   const texts: string[] = []
   for (const r of rows) {
@@ -91,8 +104,10 @@ function buildStrip(rows: readonly PillarRow[], postX: number, side: number, nam
 
 export function pillarDirections(b: Bay, p: Platform) {
   if (p.y < 0) {
-    // Umekita underground islands (21-24): mount pillar direction strips on
-    // the +X face of each central column (clear of emergency box on -X and seats).
+    // Umekita underground islands (21-24): mount pillar direction strips on BOTH
+    // +X (y=1.679) and -X (y=2.68, safely above the y=1.38..1.84 emergency box)
+    // faces of every central column so passengers walking from either end see
+    // forward ('up') or turn-back ('uturn') guidance to the B1/1F exits & 1-11 transfer.
     const rows: PillarRow[] = [
       {
         floor: 'B1',
@@ -107,15 +122,16 @@ export function pillarDirections(b: Bay, p: Platform) {
     ]
     for (const f of platformFixtures.filter((fix) => fix.number === p.number)) {
       b.origin = f
-      // On +X face of fixture upright (half-width 0.196), normal points +X so
-      // viewer stands at +X looking toward -X; left is +Z (track side) and
-      // right is -Z. Put on both +/-Z faces above column nameplate? No, column
-      // nameplate occupies y=1.15..2.43 on +/-Z. Mount cleanly on +X face at
-      // y=1.68 (width 0.314 fits inside column depth 0.433, zero protrusion!).
-      const mat = buildStrip(rows, f.x, -1, 'Umekita pillar directions')
-      b.block(0.204, 1.679, 0, 0.016, 1.352, 0.33, 0x413e34, steel)
-      b.wall(0.214, 1.679, 0, 0.314, 1.319, Math.PI / 2, mat)
-      for (const y of [0.948, 2.401]) b.block(0.194, y, 0, 0.052, 0.059, 0.376, 0xbab9ac, steel)
+      for (const [axialFace, cy] of [
+        [1, 1.679],
+        [-1, 2.68],
+      ] as const) {
+        const mat = buildStrip(rows, f.x, -axialFace, 'Umekita pillar directions', axialFace)
+        b.block(axialFace * 0.204, cy, 0, 0.016, 1.352, 0.33, 0x413e34, steel)
+        b.wall(axialFace * 0.214, cy, 0, 0.314, 1.319, (axialFace * Math.PI) / 2, mat)
+        for (const dy of [-0.731, 0.722])
+          b.block(axialFace * 0.194, cy + dy, 0, 0.052, 0.059, 0.376, 0xbab9ac, steel)
+      }
     }
     return
   }

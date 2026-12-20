@@ -50,6 +50,7 @@ import { sunDecks, lower as south14, upper as south16 } from './districts/south/
 import { south, waterFrame, waterOn } from './station/southGateLayout.ts'
 import { jrCrossingPlan } from './station/jrCrossingLayout.ts'
 import { bridgeStaff, jrStandPlan } from './station/jrStandsLayout.ts'
+import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { cafeStaff, courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
@@ -198,6 +199,7 @@ places.push(
   ...lucua.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
+  ...platformAmenityPlan.pins,
   ...courtPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')

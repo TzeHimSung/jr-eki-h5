@@ -88,8 +88,9 @@ function doors({ t, parent }) {
       const s = corners.reduce((sum, p) => sum + p.along / 4, 0)
       const stop = stops.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))
       for (const p of corners) {
-        assert.ok(p.d >= 2.695 && p.d <= (t.stock === 'loop' ? 5.65 : 3.64))
-        assert.ok(Math.abs(p.along - stop.s) <= (t.stock === 'loop' ? 2.12 : 0.89))
+        const mainline = t.number >= 3 && t.number <= 10
+        assert.ok(p.d >= 2.695 && p.d <= (t.stock === 'loop' ? 5.65 : mainline ? 4.95 : 3.64))
+        assert.ok(Math.abs(p.along - stop.s) <= (t.stock === 'loop' ? 2.12 : mainline ? 1.56 : 0.89))
         for (const q of corners) {
           if (p.x < q.x && p.y === q.y) assert.ok((q.along - p.along) * t.side > 0, 'reader right')
           if (p.y < q.y && p.x === q.x) assert.ok(p.d < q.d, 'print faces the aisle')
@@ -123,11 +124,16 @@ test('Every vestibule faces the aisle beyond the tactile strip and reads the cor
     doors(view).forEach(({ s, near, far, ink }, i) => {
       const words = ink.map((p) => p.s).filter(Boolean)
       const id = t.number + ' at ' + s
-      assert.ok(near < 2.8 && far > (t.stock === 'loop' ? 5.4 : 3.4), id)
+      const mainline = t.number >= 3 && t.number <= 10
+      assert.ok(near < 2.8 && far > (t.stock === 'loop' ? 5.4 : mainline ? 4.7 : 3.4), id)
       assert.deepEqual([...new Set(words.filter((w) => /^\d+$/.test(w)))], [String(numbers[i])], id)
       assert.ok(words.includes(t.stock === 'east' ? '白△' : mark || '号車'), id)
       assert.equal(words.includes('号車'), !mark, id)
       if (t.stock !== 'loop') assert.ok(words.includes(mark ? t.line : t.service), id)
+      if (mainline) {
+        assert.equal(words.filter((w) => w === '降車エリア').length, 1, id)
+        assert.ok(ink.filter((p) => p.h > 1.4 * p.w).length >= 16, 'paired shoe marks on ' + id)
+      }
     })
   }
 })
