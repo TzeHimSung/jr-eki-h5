@@ -5,11 +5,15 @@ export type Pos = { x: number; y: number; z: number }
 export type Ambience = {
   gate: boolean
   indoor: boolean
-  floor: 'stone' | 'asphalt' | 'platform' | 'steps' | 'park'
+  floor: 'stone' | 'asphalt' | 'platform' | 'steps' | 'park' | 'wood' | 'carpet'
   traffic: number
   trafficPan: number
   water: number
   outside: number
+  rink?: number
+  dining?: number
+  carillon?: number
+  festive?: number
   platform?: number
   line?: string
   speed: number

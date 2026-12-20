@@ -45,3 +45,36 @@ test('Surface changes, nearby cascades and directional vehicles stay local to th
   assert.equal(osaka.ambience(ramp.from, 0).floor, 'steps')
   source.vehicle = undefined
 })
+
+test('Wood decks, cinema carpet, ice rink, dining halls, carillon bells and winter trees emit strictly local cues', () => {
+  const pin = (id) => osaka.places.find((p) => p.id === id)
+  // Cinema lobby carpet & roof-garden timber decks get distinct footstep surfaces
+  assert.equal(osaka.ambience(pin('cinema'), 0).floor, 'carpet')
+  assert.equal(osaka.ambience(pin('yawaragi'), 0).floor, 'wood')
+  assert.equal(osaka.ambience(pin('kaze'), 0).floor, 'wood')
+
+  // Umeda Ice Rink Tsurun-Tsurun skate cue stays strictly local on ground floor
+  const rink = osaka.ambience(pin('umedaIceRink'), 0)
+  assert.ok((rink.rink ?? 0) > 0.4, 'expected rink cue at Umeda Ice Rink')
+  assert.equal(osaka.ambience({ ...pin('umedaIceRink'), y: -6 }, 0).rink, 0, 'no rink cue underground')
+  assert.equal(osaka.ambience(osaka.start, 0).rink, 0)
+
+  // Food halls & dining districts trigger dining murmur only on their active floor
+  for (const id of ['umedaFoodHall', 'timeOutMarket', 'snackPark', 'lucuaDining', 'barchica3']) {
+    const a = osaka.ambience(pin(id), 0)
+    assert.ok((a.dining ?? 0) > 0.3, 'expected dining cue at ' + id)
+  }
+  assert.equal(osaka.ambience(pin('track1'), 0).dining, 0, 'no dining murmur on JR platform 1')
+  assert.equal(osaka.ambience(osaka.start, 0).dining, 0)
+
+  // Carillon Plaza & 5F Toki-no-Hiroba Gold Clock emit carillon chime locally
+  assert.ok((osaka.ambience(pin('carillonPlaza'), 0).carillon ?? 0) > 0.8)
+  assert.ok((osaka.ambience(pin('tokiPlaza'), 0).carillon ?? 0) > 0.8)
+  assert.equal(osaka.ambience(pin('sakurabashiGate'), 0).carillon, 0)
+
+  // Dec 2026 winter illumination landmarks emit festive sparkle strictly locally
+  for (const id of ['tokiPlaza', 'skyChristmas', 'kitte', 'diamorSnowFantasy', 'nuChayamachi']) {
+    assert.ok((osaka.ambience(pin(id), 0).festive ?? 0) > 0.25, 'expected festive cue at ' + id)
+  }
+  assert.equal(osaka.ambience(pin('track21'), 0).festive, 0)
+})
