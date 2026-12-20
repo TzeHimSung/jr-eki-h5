@@ -215,6 +215,7 @@ export async function startGame(visit: Visit, station: StationScene) {
       for (const row of board.rows) {
         const li = document.createElement('li')
         if (row.boarding) li.className = 'boarding'
+        else if (!row.time) li.className = 'dep-dir'
         const trk = document.createElement('span')
         trk.className = 'dep-track'
         trk.textContent = row.track
@@ -225,14 +226,18 @@ export async function startGame(visit: Visit, station: StationScene) {
         const dst = document.createElement('span')
         dst.className = 'dep-dest'
         dst.textContent = row.destination
-        const tm = document.createElement('time')
-        tm.className = 'dep-time'
-        tm.textContent = row.time
-        const meta = document.createElement('span')
-        meta.className = 'dep-meta'
-        const status = row.boarding ? t('boardingNow') : t('departInMin', { min: String(row.minutes ?? 0) })
-        meta.textContent = row.cars ? `${status} · ${t('carsUnit', { cars: String(row.cars) })}` : status
-        li.append(trk, svc, dst, tm, meta)
+        if (row.time) {
+          const tm = document.createElement('time')
+          tm.className = 'dep-time'
+          tm.textContent = row.time
+          const meta = document.createElement('span')
+          meta.className = 'dep-meta'
+          const status = row.boarding ? t('boardingNow') : t('departInMin', { min: String(row.minutes ?? 0) })
+          meta.textContent = row.cars ? `${status} · ${t('carsUnit', { cars: String(row.cars) })}` : status
+          li.append(trk, svc, dst, tm, meta)
+        } else {
+          li.append(trk, svc, dst)
+        }
         ul.append(li)
       }
       box.hidden = false

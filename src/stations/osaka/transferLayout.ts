@@ -12,13 +12,69 @@ export const t20 = { x: 199.54, z: 357.4, yaw: -0.258 }
 export const y11 = { x: -190.5, z: 263.8, yaw: -0.6132 }
 export const jr44 = { x: -127.7, z: 444.8, yaw: -0.626 }
 const origin = { x: 0, z: 0, yaw: 0 }
-const service = {
-  M16: { name: '梅田', en: 'Umeda', line: '御堂筋線', color: '#e5171f' },
-  T20: { name: '東梅田', en: 'Higashi-Umeda', line: '谷町線', color: '#522886' },
-  Y11: { name: '西梅田', en: 'Nishi-Umeda', line: '四つ橋線', color: '#0078ba' },
-  HS01: { name: '大阪梅田', en: 'Osaka-Umeda', line: '阪神電車', color: '#005bac' },
-  'JR-H44': { name: '北新地', en: 'Kitashinchi', line: 'JR東西線', color: '#e4007f' },
+export const interchangeService = {
+  M16: {
+    name: '梅田',
+    en: 'Umeda',
+    line: '御堂筋線',
+    lineZh: '御堂筋线',
+    lineEn: 'Midosuji Line',
+    color: '#e5171f',
+  },
+  T20: {
+    name: '東梅田',
+    en: 'Higashi-Umeda',
+    line: '谷町線',
+    lineZh: '谷町线',
+    lineEn: 'Tanimachi Line',
+    color: '#522886',
+  },
+  Y11: {
+    name: '西梅田',
+    en: 'Nishi-Umeda',
+    line: '四つ橋線',
+    lineZh: '四桥线',
+    lineEn: 'Yotsubashi Line',
+    color: '#0078ba',
+  },
+  HS01: {
+    name: '大阪梅田',
+    en: 'Osaka-Umeda',
+    line: '阪神電車',
+    lineZh: '阪神本线',
+    lineEn: 'Hanshin Railway',
+    color: '#005bac',
+  },
+  'JR-H44': {
+    name: '北新地',
+    en: 'Kitashinchi',
+    line: 'JR東西線',
+    lineZh: 'JR 东西线',
+    lineEn: 'JR Tozai Line',
+    color: '#e4007f',
+  },
+} as const
+// Fixed directions rather than a departure board with fictitious live times.
+export const interchangeTracks: Record<
+  keyof typeof interchangeService,
+  readonly [track: string, jp: string, zh: string, en: string][]
+> = {
+  M16: [
+    ['1', 'なんば・天王寺・なかもず', '难波・天王寺・中百舌鸟', 'Namba, Tennoji, Nakamozu'],
+    ['2', '新大阪・箕面萱野', '新大阪・箕面萱野', 'Shin-Osaka, Minoh-kayano'],
+  ],
+  T20: [
+    ['1', '天満橋・天王寺・八尾南', '天满桥・天王寺・八尾南', 'Temmabashi, Tennoji, Yaominami'],
+    ['2', '都島・大日', '都岛・大日', 'Miyakojima, Dainichi'],
+  ],
+  Y11: [['1·2', '本町・なんば・住之江公園', '本町・难波・住之江公园', 'Hommachi, Namba, Suminoekoen']],
+  HS01: [['1-4', '尼崎・甲子園・神戸三宮', '尼崎・甲子园・神户三宫', 'Amagasaki, Koshien, Kobe-Sannomiya']],
+  'JR-H44': [
+    ['1', '尼崎・宝塚・三ノ宮', '尼崎・宝冢・三之宫', 'Amagasaki, Takarazuka, Sannomiya'],
+    ['2', '京橋・四条畷・松井山手', '京桥・四条畷・松井山手', 'Kyobashi, Shijonawate, Matsuiyamate'],
+  ],
 }
+const service = interchangeService
 type Code = keyof typeof service
 type Mode = 'out' | 'in' | 'both' | 'am'
 export type TransferGate = Site &

@@ -209,7 +209,7 @@ export type DepartureRow = {
   track: string
   service: string
   destination: string
-  time: string
+  time?: string
   cars?: number
   color: string
   boarding?: boolean

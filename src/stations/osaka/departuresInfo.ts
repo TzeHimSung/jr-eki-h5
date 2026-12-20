@@ -2,6 +2,7 @@ import type { DepartureBoard, DepartureRow, Place } from '../../core/world.ts'
 import type { Locale } from '../../i18n/index.ts'
 import { clockText, dwell } from './rail.ts'
 import { DEPARTURE_SECOND, nextDepartures, nextHankyuDepartures } from './timetable.ts'
+import { interchangeService, interchangeTracks } from './transferLayout.ts'
 
 const JR_TRACK_BY_PLACE: Record<string, number> = {
   track1: 1,
@@ -37,6 +38,22 @@ const ELEVATED_GATE_IDS = new Set([
 ])
 
 const HANKYU_PLACE_IDS = new Set(['hankyuStation', 'hankyuThird', 'chayamachiGate'])
+
+const INTERCHANGE_CODE_BY_PLACE: Record<string, keyof typeof interchangeService> = {
+  metroUmeda: 'M16',
+  metroNorth: 'M16',
+  metroSouth: 'M16',
+  higashi: 'T20',
+  higashiNorth: 'T20',
+  higashiSouth: 'T20',
+  nishi: 'Y11',
+  nishiSouth: 'Y11',
+  hanshinStation: 'HS01',
+  hanshinWest: 'HS01',
+  hanshinEast: 'HS01',
+  kitashinchi: 'JR-H44',
+  kitashinchiWest: 'JR-H44',
+}
 
 const HANKYU_TYPE_EN: Record<string, string> = {
   特急: 'Ltd. Exp.',
@@ -147,6 +164,21 @@ export function osakaDepartures(place: Place, time: number, locale: Locale): Dep
       heading: locale === 'en' ? 'Next Hankyu Departures (Kobe / Takarazuka / Kyoto)' : '阪急大阪梅田近期发车（神户 / 宝冢 / 京都线）',
       rows: hankyuRows(time, locale, 5),
     }
+  }
+  const code = INTERCHANGE_CODE_BY_PLACE[place.id]
+  if (code) {
+    const svc = interchangeService[code]
+    const heading =
+      locale === 'en'
+        ? `${svc.lineEn} · Platform Directions (${code})`
+        : `${svc.lineZh} · 站台方向指引（${code}）`
+    const rows: DepartureRow[] = interchangeTracks[code].map(([track, , zh, en]) => ({
+      track: locale === 'en' ? `Tr. ${track}` : `${track}番`,
+      service: locale === 'en' ? code : `${svc.lineZh} ${code}`,
+      destination: locale === 'en' ? en : zh,
+      color: svc.color,
+    }))
+    return { heading, rows }
   }
   return undefined
 }

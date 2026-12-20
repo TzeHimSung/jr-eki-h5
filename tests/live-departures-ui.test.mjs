@@ -52,6 +52,42 @@ test('Single-track boarding flag stays synchronized with live 3D trainState() an
   }
 })
 
+test('Underground interchange stations (M16, T20, Y11, HS01, JR-H44) return fixed official directions without fabricated times', () => {
+  for (const id of [
+    'metroUmeda',
+    'metroNorth',
+    'metroSouth',
+    'higashi',
+    'higashiNorth',
+    'higashiSouth',
+    'nishi',
+    'nishiSouth',
+    'hanshinStation',
+    'hanshinWest',
+    'hanshinEast',
+    'kitashinchi',
+    'kitashinchiWest',
+  ]) {
+    const place = pin(id)
+    assert.ok(place, 'missing interchange place ' + id)
+    for (const locale of ['zh-CN', 'en']) {
+      const board = w.departures(place, 0, locale)
+      assert.ok(board && board.rows.length >= 1, `expected direction rows for ${id} (${locale})`)
+      if (locale === 'en') assert.ok(!cjk.test(board.heading), 'CJK in en heading: ' + board.heading)
+      for (const row of board.rows) {
+        assert.equal(row.time, undefined, `must not invent live departure time for ${id}`)
+        assert.match(row.color, /^#[0-9a-f]{6}$/i)
+        assert.ok(row.track && row.service && row.destination)
+        if (locale === 'en') {
+          assert.ok(!cjk.test(row.track), 'CJK in en track: ' + row.track)
+          assert.ok(!cjk.test(row.service), 'CJK in en service: ' + row.service)
+          assert.ok(!cjk.test(row.destination), 'CJK in en destination: ' + row.destination)
+        }
+      }
+    }
+  }
+})
+
 test('Non-rail places return undefined so the departure board stays hidden on plazas, malls, and lifts', () => {
   const startPlace = w.zone(w.start)
   assert.equal(w.departures(startPlace, 0, 'zh-CN'), undefined)
