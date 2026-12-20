@@ -135,3 +135,34 @@ export class LiftRide {
     this.finished = arrived >= 3.48
   }
 }
+
+export type LiftKeyAction =
+  | { type: 'focus'; index: number }
+  | { type: 'pick'; index: number }
+  | undefined
+
+// Pure keyboard navigation resolver for the elevator floor selector modal:
+// supports Tab / Shift+Tab, ArrowUp / ArrowDown, Home / End, and 1..9 quick floor picks.
+export function liftKeyAction(
+  code: string,
+  shift: boolean,
+  activeIndex: number,
+  enabledCount: number,
+  floorCount: number,
+): LiftKeyAction {
+  if (enabledCount > 0) {
+    if (code === 'Tab' || code === 'ArrowDown' || code === 'ArrowUp') {
+      const step = code === 'ArrowUp' || (code === 'Tab' && shift) ? -1 : 1
+      const base = activeIndex >= 0 ? activeIndex : step > 0 ? -1 : 0
+      return { type: 'focus', index: (base + enabledCount + step) % enabledCount }
+    }
+    if (code === 'Home') return { type: 'focus', index: 0 }
+    if (code === 'End') return { type: 'focus', index: enabledCount - 1 }
+  }
+  const digit = /^(?:Digit|Numpad)([1-9])$/.exec(code)
+  if (digit) {
+    const idx = Number(digit[1]) - 1
+    if (idx >= 0 && idx < floorCount) return { type: 'pick', index: idx }
+  }
+  return undefined
+}

@@ -7,7 +7,7 @@ import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
 import type { OpenGraphics } from './view.ts'
-import { liftAt, liftFloor } from './lift.ts'
+import { liftAt, liftFloor, liftKeyAction } from './lift.ts'
 import markup from './game.html?raw'
 
 interface StationScene {
@@ -223,6 +223,12 @@ export async function startGame(visit: Visit, station: StationScene) {
       button.append(num, lift.stops[i][getLocale()])
       button.disabled = y === p.y
       if (button.disabled) button.setAttribute('aria-current', 'location')
+      const keyNum = lift.levels.length - i
+      if (!button.disabled && keyNum <= 9) {
+        const kbd = document.createElement('kbd')
+        kbd.textContent = String(keyNum)
+        button.append(kbd)
+      }
       button.dataset.liftLevel = String(y)
       if (next?.lift === lift && next.to === y) button.className = 'primary'
       buttons.append(button)
@@ -297,12 +303,22 @@ export async function startGame(visit: Visit, station: StationScene) {
     'keydown',
     (e) => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
-      if (mode === 'lift' && e.code === 'Tab') {
+      if (mode === 'lift') {
         const choices = Array.from(el('lift-choice').querySelectorAll<HTMLButtonElement>('button:enabled'))
-        const i = choices.indexOf(document.activeElement as HTMLButtonElement)
-        e.preventDefault()
-        choices[(i + choices.length + (e.shiftKey ? -1 : 1)) % choices.length]?.focus()
-        return
+        const floors = Array.from(el('lift-buttons').querySelectorAll<HTMLButtonElement>('button[data-lift-level]'))
+        const action = liftKeyAction(
+          e.code,
+          e.shiftKey,
+          choices.indexOf(document.activeElement as HTMLButtonElement),
+          choices.length,
+          floors.length,
+        )
+        if (action) {
+          e.preventDefault()
+          if (action.type === 'focus') choices[action.index]?.focus()
+          else if (!e.repeat && floors[action.index] && !floors[action.index].disabled) floors[action.index].click()
+          return
+        }
       }
       if (
         mode === 'settings' &&
