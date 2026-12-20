@@ -79,4 +79,7 @@ export const en: typeof zh = {
   resume: 'Resume Walk',
   stations: 'Back to Station Selection',
   viewOnMap: 'View on Map',
+  boardingNow: 'Boarding',
+  departInMin: 'in {min}m',
+  carsUnit: '{cars} cars',
 }

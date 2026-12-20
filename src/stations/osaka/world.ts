@@ -91,6 +91,7 @@ import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } fr
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
+export { osakaDepartures as departures } from './departuresInfo.ts'
 import { staff as storeStaff } from './interiorLayout.ts'
 import { counterStaff } from './retailRows.ts'
 export const staff = [
