@@ -64,7 +64,7 @@ async function checkWalkLanguage(page, shot) {
   await page.setViewportSize({ width: 1920, height: 1080 })
   for (const query of ['Grand Front 北馆', 'Grand Front NORTH', 'グランフロント大阪 北館']) {
     await page.fill('#search', query)
-    assert.equal(await page.locator('#destinations button:visible').count(), 1)
+    assert.equal(await page.locator('#destinations button:visible').count(), 3)
     assert.ok(await page.isVisible('[data-place=grandFrontNorth]'))
   }
   await page.keyboard.press('Tab')
@@ -231,9 +231,9 @@ try {
       await page.mouse.up()
       await page.mouse.wheel(0, 160)
       await page.fill('#search', 'grand front')
-      assert.equal(await page.locator('#destinations button:visible').count(), 3)
+      assert.equal(await page.locator('#destinations button:visible').count(), 7)
       assert.ok(await page.isVisible('[data-place=muji]'))
-      await page.click('#destinations button:has-text("Grand Front 北馆")')
+      await page.click('[data-place=grandFrontNorth]')
       await page.click('#navigate')
       await mode('play')
       await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('北馆'))
