@@ -80,15 +80,23 @@ function stationRim(g: T.Group, s: TransferGate) {
 }
 
 // The horizontal and portrait fixtures differ in the north and central
-// passages. One local triptych runs on all 64 public display faces.
-function campaign() {
+// passages. Midosuji (M16) and Tanimachi (T20) each run their own local
+// Osaka Metro triptych across all 64 public display faces.
+function campaign(line: 'm16' | 't20' = 'm16') {
   const texture = canvas(1536, 912, (c) => {
-    const rng = random(502)
-    const poster = [
-      ['梅田', 'UMEDA', '#143970', '#469cc9', '#ffeead', 'M16'],
-      ['大阪城', 'OSAKA CASTLE', '#bb3e2a', '#eeaf75', '#fff0d3', 'T23'],
-      ['天王寺', 'TENNOJI', '#125b60', '#4a9386', '#ffe7a5', 'M23'],
-    ]
+    const rng = random(line === 't20' ? 520 : 502)
+    const poster =
+      line === 't20'
+        ? [
+            ['東梅田', 'HIGASHI-UMEDA', '#45206c', '#8e62c4', '#ffe9b8', 'T20'],
+            ['大阪城', 'OSAKA CASTLE', '#bb3e2a', '#eeaf75', '#fff0d3', 'T23'],
+            ['天王寺', 'TENNOJI', '#56297a', '#9872bf', '#ffe7a5', 'T27'],
+          ]
+        : [
+            ['梅田', 'UMEDA', '#143970', '#469cc9', '#ffeead', 'M16'],
+            ['大阪城', 'OSAKA CASTLE', '#bb3e2a', '#eeaf75', '#fff0d3', 'T23'],
+            ['天王寺', 'TENNOJI', '#125b60', '#4a9386', '#ffe7a5', 'M23'],
+          ]
     for (const [i, [jp, en, back, mid, hi, code]] of poster.entries()) {
       c.save()
       c.translate(i * 512, 0)
@@ -153,8 +161,10 @@ function campaign() {
 }
 
 function media(zone: Zone) {
-  const display = campaign()
+  const m16Display = campaign('m16')
+  const t20Display = campaign('t20')
   for (const hall of ['north', 'central', 'tanimachi'] as const) {
+    const display = hall === 'tanimachi' ? t20Display : m16Display
     const center: Point = hall === 'north' ? [209, -89] : hall === 'central' ? [177, 26] : [218, 280]
     const g = zone('Concourse screens ' + hall, origin, -6, 121, center)
     const b = new Batch(g)
@@ -179,7 +189,9 @@ function media(zone: Zone) {
     b.finish(97)
   }
   return (time: number) => {
-    display.map!.offset.x = (Math.floor(time / 10) % 3) / 3
+    const off = (Math.floor(time / 10) % 3) / 3
+    m16Display.map!.offset.x = off
+    t20Display.map!.offset.x = off
   }
 }
 
@@ -358,6 +370,8 @@ function midosuji(zone: Zone) {
 function tanimachi(zone: Zone) {
   const hall = zone('T20 public passage', t20, -6, 179, [210, 313])
   grid(hall, t20, -118.3, 46.53, -8.65, 8.65, 4.047)
+  // Cover the widened north-west approach bay seamlessly with matching ribbed ceiling & LEDs.
+  grid(hall, t20, -124.0, -96.0, -12.3, -8.65, 4.047)
   const b = new Batch(hall)
   // Illuminated rails drift with the shallow bend at the north end.
   for (let i = 0; i < 14; i++) {
