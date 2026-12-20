@@ -62,6 +62,35 @@ export function atDestination(world: WalkMap, position: Pos, dest: Place) {
   )
 }
 
+export type RouteSummary = {
+  distanceM: number
+  walkMin: number
+  liftCount: number
+  gateCrossings: number
+}
+
+// Compute walking distance, estimated walk time (~1.45 m/s), lift rides,
+// and JR ticket-gate crossings along a routed 3D path.
+export function routeSummary(world: WalkMap, path: readonly Pos[]): RouteSummary {
+  let dist = 0
+  let liftCount = 0
+  let gateCrossings = 0
+  for (let i = 1; i < path.length; i++) {
+    const a = path[i - 1],
+      b = path[i]
+    dist += Math.hypot(b.x - a.x, b.z - a.z, b.y - a.y)
+    if (liftStep(world, a, b)) liftCount++
+    if (world.paid(a) !== world.paid(b)) gateCrossings++
+  }
+  const distanceM = Math.round(dist)
+  return {
+    distanceM,
+    walkMin: Math.max(1, Math.round(distanceM / 84 + liftCount * 0.6)),
+    liftCount,
+    gateCrossings,
+  }
+}
+
 export function maps(
   c: Controller,
   close: () => void,
@@ -90,6 +119,7 @@ export function maps(
     zoom = 3,
     y = 0,
     choice: Place | undefined,
+    hovered: Place | undefined,
     dest: Place | undefined
   let route: Pos[] = [],
     navigate: ReturnType<typeof guide> | undefined
@@ -358,6 +388,35 @@ export function maps(
     for (const [word, cx, cy] of secondaryLabels)
       label(word, cx, cy, tiny ? 10 : 16, tiny ? 10 : 13, '#cee1ef')
     ctx.globalAlpha = 1
+    if (!tiny && hovered && hovered !== choice) {
+      const hx = X(hovered.x),
+        hy = Z(hovered.z)
+      if (hx >= -40 && hx <= w + 40 && hy >= -40 && hy <= h + 40) {
+        ctx.save()
+        ctx.strokeStyle = '#ffdf85'
+        ctx.lineWidth = 2.5
+        ctx.beginPath()
+        ctx.arc(hx, hy, 12, 0, Math.PI * 2)
+        ctx.stroke()
+        const tip = hovered.name[lang] + ' · ' + world.floorLabel(hovered)
+        ctx.font = '600 13px ' + font
+        const tw = ctx.measureText(tip).width + 18
+        const bx = Math.min(Math.max(8, hx - tw / 2), w - tw - 8)
+        const by = Math.max(8, hy - 38)
+        ctx.fillStyle = '#0d1a2be8'
+        ctx.strokeStyle = '#ffca4c99'
+        ctx.lineWidth = 1.5
+        ctx.beginPath()
+        ctx.roundRect(bx, by, tw, 26, 7)
+        ctx.fill()
+        ctx.stroke()
+        ctx.fillStyle = '#fff'
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillText(tip, bx + tw / 2, by + 13.5)
+        ctx.restore()
+      }
+    }
     if (floor === levels[floorIndex(c.p.y, c.p)]) {
       ctx.save()
       ctx.translate(X(c.p.x), Z(c.p.z))
@@ -394,8 +453,9 @@ export function maps(
     selected.hidden = !choice
     if (choice) {
       const meters = Math.round(Math.hypot(choice.x - c.p.x, choice.z - c.p.z, choice.y - c.p.y))
+      const eta = Math.max(1, Math.round(meters / 84))
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meters + ' m'
+      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meters + ' m (~' + eta + ' min)'
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
@@ -425,6 +485,14 @@ export function maps(
     b.dataset.place = p.id
     b.title = p.jp
     b.addEventListener('click', () => choose(p), { signal })
+    b.addEventListener(
+      'dblclick',
+      () => {
+        choose(p)
+        if (choice === p && dest !== p) el('navigate').click()
+      },
+      { signal },
+    )
     list.append(b)
     const terms = [
       p.name['zh-CN'],
@@ -582,22 +650,48 @@ export function maps(
     },
     { signal },
   )
+  function placeAtCanvas(offsetX: number, offsetY: number) {
+    const dist = (p: Place) =>
+      Math.hypot(offsetX - width / 2 - (p.x - x) * zoom, offsetY - height / 2 - (p.z - z) * zoom)
+    return places
+      .filter((p) => dist(p) < 20)
+      .sort((a, b) => Number(a.y !== y) - Number(b.y !== y) || dist(a) - dist(b))[0]
+  }
   atlas.addEventListener(
     'pointerdown',
     (e) => {
       atlas.setPointerCapture(e.pointerId)
       drag = true
       moved = false
+      atlas.style.cursor = 'grabbing'
     },
     { signal },
   )
   atlas.addEventListener(
     'pointermove',
     (e) => {
-      if (!drag) return
-      if (e.movementX || e.movementY) moved = true
-      x -= e.movementX / zoom
-      z -= e.movementY / zoom
+      if (drag) {
+        if (e.movementX || e.movementY) moved = true
+        x -= e.movementX / zoom
+        z -= e.movementY / zoom
+        paint()
+        return
+      }
+      const next = placeAtCanvas(e.offsetX, e.offsetY)
+      if (next !== hovered) {
+        hovered = next
+        atlas.style.cursor = hovered ? 'pointer' : 'grab'
+        paint()
+      }
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'pointerleave',
+    () => {
+      if (!hovered) return
+      hovered = undefined
+      atlas.style.cursor = 'grab'
       paint()
     },
     { signal },
@@ -607,24 +701,19 @@ export function maps(
     (e) => {
       drag = false
       if (!moved) {
-        const hit = (p: Place) =>
-          Math.hypot(e.offsetX - width / 2 - (p.x - x) * zoom, e.offsetY - height / 2 - (p.z - z) * zoom) < 20
-        const matches = places
-          .filter(hit)
-          .sort(
-            (a, b) =>
-              Number(a.y !== y) - Number(b.y !== y) ||
-              Math.hypot(
-                e.offsetX - width / 2 - (a.x - x) * zoom,
-                e.offsetY - height / 2 - (a.z - z) * zoom,
-              ) -
-                Math.hypot(
-                  e.offsetX - width / 2 - (b.x - x) * zoom,
-                  e.offsetY - height / 2 - (b.z - z) * zoom,
-                ),
-          )
-        choose(matches[0])
+        choose(placeAtCanvas(e.offsetX, e.offsetY))
       }
+      atlas.style.cursor = hovered ? 'pointer' : 'grab'
+    },
+    { signal },
+  )
+  atlas.addEventListener(
+    'dblclick',
+    (e) => {
+      const target = placeAtCanvas(e.offsetX, e.offsetY)
+      if (!target) return
+      choose(target)
+      if (dest !== target) el('navigate').click()
     },
     { signal },
   )
@@ -675,16 +764,14 @@ export function maps(
       (Math.round((delta * 4) / Math.PI) + 8 * 100000) % 8
     ]
     const lift = p.y > c.p.y + 0.1 ? t('up') : p.y < c.p.y - 0.1 ? t('down') : ''
+    const summary = routeSummary(world, route)
     const detail = t('direction', {
       place: dest.name[getLocale()],
       floor: world.floorLabel(dest),
-      distance: Math.round(
-        route
-          .slice(1)
-          .reduce((d, b, i) => d + Math.hypot(b.x - route[i].x, b.z - route[i].z, b.y - route[i].y), 0),
-      ),
+      distance: summary.distanceM,
     })
-    el('direction').textContent = [arrow, lift, detail].filter(Boolean).join('  ')
+    const rideTag = summary.liftCount > 0 ? `⇅×${summary.liftCount}` : ''
+    el('direction').textContent = [arrow, lift, detail, rideTag, `~${summary.walkMin} min`].filter(Boolean).join('  ')
     el('direction').hidden = false
   }
   function nextLift() {
