@@ -1,21 +1,37 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { LinearMipmapLinearFilter, Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
+import { Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
+import { disposeScene } from '../src/core/lifecycle.ts'
 import { localPoint, rampPoint } from '../src/core/world.ts'
-import { gates, walkY, ramps } from '../src/stations/osaka/world.ts'
+import { gates, places, walkY, ramps, start } from '../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 
 test('1F, the bridge and Umekita keep independent paving even when the renderer first sees an ordinary slab', async () => {
   const { ground } = await import('../src/stations/osaka/environment.ts')
   const scene = new Scene()
-  ground(scene, new MeshStandardMaterial())
+  const display = { width: 2560, height: 1440, fast: false }
+  const update = ground(scene, new MeshStandardMaterial(), display)
   const slabs = scene.children.filter((m) => m.userData.bake)
+  let pixels = 0
   for (const slab of slabs) {
-    const texture = slab.getRenderTarget().texture
-    assert.equal(texture.generateMipmaps, true)
-    assert.equal(texture.minFilter, LinearMipmapLinearFilter)
+    assert.ok(!slab.isReflector && !slab.getRenderTarget, 'paving must not render a second camera')
+    assert.ok(slab.receiveShadow && slab.material.isMeshStandardMaterial)
+    const { width, height } = slab.userData.bake.image
+    pixels += width * height
+    const shader = { vertexShader: '', fragmentShader: '', uniforms: {} }
+    slab.material.onBeforeCompile(shader)
+    const { x, y, z } = shader.uniforms.spillTransform.value
+    assert.equal(z, 2048 / 1536, 'keep the original light map texel density')
+    assert.ok(Number.isInteger(x) && Number.isInteger(y), 'preserve the texel grid')
+    const p = slab.geometry.getAttribute('position')
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * z + x
+      const v = -p.getY(i) * z + y // local Y points towards negative world Z
+      assert.ok(u >= 16 && u <= width - 16 && v >= 16 && v <= height - 16)
+    }
   }
+  assert.ok(pixels < 3 * 2048 ** 2, 'avoid a city-sized light map per floor')
   const at = (y) => slabs.find((m) => Math.abs(m.position.y - y) < 0.006).material
   const code = (m) => {
     const s = {
@@ -38,6 +54,18 @@ test('1F, the bridge and Umekita keep independent paving even when the renderer 
       if (a.material.customProgramCacheKey() === b.material.customProgramCacheKey())
         assert.equal(code(a.material), code(b.material))
     }
+  assert.equal(update(start), 6)
+  assert.equal(update(places.find((p) => p.id === 'track1')), null)
+  assert.equal(update({ x: 0, y: 0, z: 2 }), 0, 'the street level is a valid reflection plane')
+  display.fast = true
+  assert.equal(update(start), null)
+  display.fast = false
+  assert.equal(update(start), 6)
+  const released = new Set()
+  for (const slab of slabs)
+    slab.userData.bake.addEventListener('dispose', () => released.add(slab.userData.bake))
+  disposeScene(scene, { dispose() {}, forceContextLoss() {} })
+  assert.equal(released.size, slabs.length)
 })
 
 const { halls } = await import('../src/stations/osaka/halls.ts')

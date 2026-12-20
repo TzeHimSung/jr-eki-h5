@@ -1,6 +1,5 @@
 import * as T from 'three'
 import type { RenderSettings } from '../../core/resolution.ts'
-import { Reflector } from 'three/addons/objects/Reflector.js'
 import { tessellate } from '../../core/surface.ts'
 import { within, inRing, contains, onRamp, rampY } from '../../core/world.ts'
 import {
@@ -25,12 +24,21 @@ import { umekita } from './layout.ts'
 import { linkHall, liftWall, westBank } from './westTransferLayout.ts'
 import { canvas, random } from '../../core/art.ts'
 
-function bakeFloor(y: number) {
-  const t = canvas(2048, 2048, (c) => {
+function bakeFloor(y: number, bounds: T.Box3) {
+  // Preserve the city-wide texel grid and its first four mip levels. Only
+  // allocate the rectangle covered by this slab, with a gutter for filtering.
+  const scale = 2048 / 1536
+  const start = (v: number) => 16 * Math.floor((v * scale) / 16) - 16
+  const end = (v: number) => 16 * Math.ceil((v * scale) / 16) + 16
+  // The slab is tessellated in local XY, with local Y equal to -world Z.
+  const x = -start(bounds.min.x)
+  const z = -start(-bounds.max.y)
+  const width = x + end(bounds.max.x)
+  const height = z + end(-bounds.min.y)
+  const texture = canvas(width, height, (c) => {
     c.fillStyle = y < 0 ? '#c0b8b3' : y === 0 ? '#b7b2b5' : '#c1c5c9'
-    c.fillRect(0, 0, 2048, 2048)
-    c.scale(2048 / 1536, 2048 / 1536)
-    c.translate(768, 768)
+    c.fillRect(0, 0, width, height)
+    c.setTransform(scale, 0, 0, scale, x, z)
     for (const a of [...obstacles, ...fixtures].filter((a) => a.y === y)) {
       c.fillStyle = '#4a4240'
       c.shadowColor = 'directory' in a ? '#ffb261' : '#1b1d2a'
@@ -64,9 +72,9 @@ function bakeFloor(y: number) {
       for (const x of [-14.15, 6.65]) wash(x, -83, 13, '#fbe0b2c2')
     }
   })
-  t.colorSpace = T.NoColorSpace
-  t.flipY = false
-  return t
+  texture.colorSpace = T.NoColorSpace
+  texture.flipY = false
+  return { texture, transform: new T.Vector3(x, z, scale) }
 }
 
 const paving: Record<string, number> = {
@@ -420,7 +428,7 @@ function localFinish(y: number) {
     diffuseColor.rgb*=.951+.092*speckle;`
 }
 export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
-  const mirrors = levels.map((y) => {
+  const floors = levels.map((y) => {
     const pos: number[] = [],
       uv: number[] = [],
       colors: number[] = [],
@@ -457,42 +465,39 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
       soffit.position.y = y - 0.16
       scene.add(soffit)
     }
-    const mirror = new Reflector(geo, { textureWidth: 1, textureHeight: 1, multisample: 0, clipBias: 0.001 })
-    mirror.getRenderTarget().texture.generateMipmaps = true
-    mirror.getRenderTarget().texture.minFilter = T.LinearMipmapLinearFilter
-    mirror.rotation.x = -Math.PI / 2
-    mirror.position.y = y + 0.003
-    mirror.receiveShadow = true
-    const old = mirror.material as T.ShaderMaterial
     const m = stone.clone()
     m.vertexColors = true
-    const lights = bakeFloor(y)
+    const floor = new T.Mesh(geo, m)
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = y + 0.003
+    floor.receiveShadow = true
+    geo.computeBoundingBox()
+    const lights = bakeFloor(y, geo.boundingBox!)
     const active = { value: 0 }
-    mirror.userData.bake = lights
+    floor.userData.bake = lights.texture
     m.customProgramCacheKey = () => (y <= 6 || y === 12 || y >= 39 ? 'station-paving-' + y : 'station-paving')
-    // Retain the Reflector camera projection, but shade the actual stone with
-    // the same lights, tangent normals and shadow map as the architecture.
+    // The linear RGBA16F target has a spare alpha channel. A negative value
+    // marks polished stone only; ordinary coverage and additive lights cannot
+    // create a receiver. Keep the PBR environment as the fallback on misses.
     m.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, {
-        projection: old.uniforms.textureMatrix,
-        reflected: old.uniforms.tDiffuse,
-        spill: { value: lights },
+        spill: { value: lights.texture },
+        spillTransform: { value: lights.transform },
         strength: active,
       })
-      const vars = 'varying vec4 mirrorUV;varying vec2 groundPos;varying float finish;'
+      const vars = 'varying vec2 groundPos;varying float finish;'
       shader.vertexShader =
         vars +
-        'uniform mat4 projection;attribute float polish;\n' +
+        'attribute float polish;\n' +
         shader.vertexShader.replace(
           '#include <begin_vertex>',
           `#include <begin_vertex>
         groundPos=vec2(position.x,-position.y);
-        mirrorUV=projection*vec4(position,1.);
         finish=polish;`,
         )
       shader.fragmentShader =
         vars +
-        'uniform float strength;uniform sampler2D reflected,spill;\n' +
+        'uniform float strength;uniform sampler2D spill;uniform vec3 spillTransform;\n' +
         shader.fragmentShader
           .replace(
             '#include <color_fragment>',
@@ -510,7 +515,8 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         mortar=mix(mortar,vec2(.006),smoothstep(.4,1.,width));
         float seam=max(mortar.x,mortar.y);
         diffuseColor.rgb*=1.-grout*.31*seam-.24*finish*glaze*trim;
-        diffuseColor.rgb*=texture2D(spill,groundPos/1536.+.5).rgb*1.52;
+        vec2 spillUV=(groundPos*spillTransform.z+spillTransform.xy)/vec2(textureSize(spill,0));
+        diffuseColor.rgb*=texture2D(spill,spillUV).rgb*1.52;
         ${
           y === 6
             ? `
@@ -535,44 +541,30 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
           .replace(
             '#include <opaque_fragment>',
             `
-        if(strength>.0 && finish>.1){
-          vec2 lookup=mirrorUV.xy/mirrorUV.w;
-          // Filter rough reflections before distortion. High-frequency normals
-          // would otherwise move sharp point lights across several texels.
-          vec2 jitter=(texture2D(normalMap,vNormalMapUv,.8).xy-.5)*.006;
-          float blur=.48+2.7*roughnessFactor;
-          vec3 refl=textureLod(reflected,lookup+jitter,blur).rgb;
+        #include <opaque_fragment>
+        if(strength>.0 && finish>.1 && glaze>0.){
           float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
-          outgoingLight=mix(outgoingLight,refl,glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4));
-        }
-        #include <opaque_fragment>`,
+          gl_FragColor.a=-glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4);
+        }`,
           )
     }
-    mirror.material = m
-    old.dispose()
-    scene.add(mirror)
-    return { mirror, active, draw: mirror.onBeforeRender, y }
+    scene.add(floor)
+    return { active, y }
   })
-  const skip = () => {}
   const islands = areas.filter((a) => a.style === 'platform')
   return (p: Pos) => {
-    for (const { mirror, active, draw, y } of mirrors) {
-      const on =
-        !viewport?.fast &&
-        y === levels[floorIndex(p.y, p)] &&
-        Math.abs(p.y - y) < 2.9 &&
-        !islands.some((a) => a.y === y && contains(a, p.x, p.z, 1)) &&
-        (y !== 0 ||
-          areas.some(
-            (a) =>
-              a.y === y && ['mall', 'hall', 'gallery', 'paid'].includes(a.style) && contains(a, p.x, p.z, 14),
-          ))
-      mirror.onBeforeRender = on ? draw : skip
-      active.value = on ? 1 : 0
-      if (on && viewport) {
-        mirror.getRenderTarget().setSize(Math.max(1, viewport.width >> 1), Math.max(1, viewport.height >> 1))
-      }
-    }
+    const y = levels[floorIndex(p.y, p)]
+    const on =
+      !viewport?.fast &&
+      Math.abs(p.y - y) < 2.9 &&
+      !islands.some((a) => a.y === y && contains(a, p.x, p.z, 1)) &&
+      (y !== 0 ||
+        areas.some(
+          (a) =>
+            a.y === y && ['mall', 'hall', 'gallery', 'paid'].includes(a.style) && contains(a, p.x, p.z, 14),
+        ))
+    for (const floor of floors) floor.active.value = on && floor.y === y ? 1 : 0
+    return on ? y : null
   }
 }
 export function light(scene: T.Scene, viewport?: RenderSettings) {

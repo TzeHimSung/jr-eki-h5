@@ -13,18 +13,29 @@ export function visibleNear(group: T.Group, test: (p: Pos) => boolean) {
 
 const stripBytes = 2 * 1024 ** 2
 const speculativeBytes = 48 * 1024 ** 2
+// A soft limit for large static atlases only. Leave room for the scene,
+// shadows and full-resolution HDR/history buffers on a 4 GiB GPU.
+const residentBytes = 896 * 1024 ** 2
 type Entry = {
   map: T.CanvasTexture
   meshes: T.Mesh[]
   version: number
   row: number
   size: number
+  retired?: boolean
 }
 
-// Only predict first use. Live displays, KTX2 maps and images already seen
-// during warm-up continue to use the renderer's ordinary update path.
+function visible(mesh: T.Mesh) {
+  for (let node: T.Object3D | null = mesh; node; node = node.parent) {
+    if (!node.visible) return false
+  }
+  return true
+}
+
+// Keep live displays and KTX2 maps on the renderer's ordinary update path.
 export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
   const pending = new Map<T.CanvasTexture, Entry>()
+  const resident = new Map<Entry, number>()
   const stats = {
     tracked: 0,
     warm: 0,
@@ -35,6 +46,8 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     demand: 0,
     used: 0,
     evicted: 0,
+    residentBytes: 0,
+    retired: 0,
   }
   let active: Entry | undefined
   let reserved = 0
@@ -50,6 +63,8 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     () => {
       for (const item of pending.values()) remove(item)
       for (const { release } of speculative.values()) release()
+      resident.clear()
+      stats.residentBytes = 0
     },
     { once: true },
   )
@@ -71,6 +86,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       hooks.set(material, before)
       material.onBeforeRender = function (...args) {
         release()
+        retain(item)
         stats.used++
         before.apply(this, args)
       }
@@ -85,7 +101,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     const { width, height } = map.image
     const max = renderer.capabilities.maxTextureSize
     if (
-      width * height < 500000 ||
+      width * height < 65536 ||
       width > max ||
       height > max ||
       !map.source.dataReady ||
@@ -103,8 +119,13 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     if (map.onUpdate) return
     const size = Math.ceil(width * height * 4 * (map.generateMipmaps ? 4 / 3 : 1))
     const entry = { map, meshes: [mesh], version: map.version, row: 0, size }
-    pending.set(map, entry)
     stats.tracked++
+    watch(entry)
+  }
+
+  function watch(entry: Entry) {
+    const { map, size } = entry
+    pending.set(map, entry)
     map.onUpdate = () => {
       if (!map.source.dataReady) return
       if (entry.row) {
@@ -113,6 +134,46 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       } else if (last === -Infinity) stats.warm++
       else stats.demand++
       remove(entry)
+      retain(entry)
+    }
+  }
+
+  function retain(item: Entry) {
+    if (item.version !== item.map.version) return
+    stats.residentBytes += item.size
+    resident.set(item, -1)
+  }
+
+  // Screen/frustum visibility changes on every turn. Only retire a texture
+  // when *all* its owners are switched off, even across multiple floors.
+  let checked = -Infinity
+  function trim(time: number) {
+    if (stats.residentBytes <= residentBytes || time - checked < 0.16) return
+    checked = time
+    let count = 0
+    for (const [item, since] of resident) {
+      const { map } = item
+      const live = map.version !== item.version || map.onUpdate !== null
+      if (!live) {
+        if (item.meshes.some(visible)) {
+          if (since >= 0) resident.set(item, -1)
+          continue
+        }
+        if (since < 0) {
+          resident.set(item, time)
+          continue
+        }
+        if (time - since < 2 || count >= 12 || stats.residentBytes <= residentBytes) continue
+        // Keep the source canvas for regular drawing or strip prefetch on return.
+        map.dispose()
+        item.row = 0
+        item.retired = true
+        watch(item)
+        stats.retired++
+        count++
+      }
+      resident.delete(item)
+      stats.residentBytes -= item.size
     }
   }
 
@@ -149,6 +210,8 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     }
     let best = Infinity
     for (const item of pending.values()) {
+      // Smaller signs fit in a single strip. Keep their normal upload path.
+      if (item.map.image.width * item.map.image.height < 500000) continue
       if (reserved + item.size > speculativeBytes) continue
       if (item.map.version !== item.version) {
         remove(item)
@@ -168,6 +231,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
         while (parent?.visible) parent = parent.parent
         const entering = parent && activation.get(parent)?.(ahead)
         const boundary = limit !== undefined && d >= limit - 6
+        if (item.retired && !entering && (parent || !mesh.visible)) continue
         if (parent && !entering) {
           // Avoid filling the queue with hidden floors and remote districts.
           if (Math.abs(relative.y) > 10 || (!boundary && !mesh.userData.vertexMotion && d > 45)) continue
@@ -191,7 +255,9 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
   const box = new T.Box2(),
     offset = new T.Vector2()
   function step(camera: T.PerspectiveCamera, p: Pos, time: number, busy: boolean) {
-    if (signal.aborted || (!pending.size && !speculative.size) || busy) return
+    if (signal.aborted) return
+    trim(time)
+    if ((!pending.size && !speculative.size) || busy) return
     if (!active && time - last >= 0.16) choose(camera, p, time)
     if (!active) return
     const item = active

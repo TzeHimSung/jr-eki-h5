@@ -111,9 +111,9 @@ export async function createDevice(
   const walkers = crowds(scene, others, looks, { renderer, signal })
   const drawTrail = trail(scene)
   let riding = false
+  let reflectiveFloor: number | null = null
   scene.updateMatrixWorld(true)
-  // The reflection and HDR passes use the same simulation pose. Update the
-  // hierarchy once, instead of recomputing the entire city for each camera.
+  // The cabin mirror and HDR pass share the same world matrices.
   scene.matrixWorldAutoUpdate = false
   prepareStationMatrices(scene)
   const details: { mesh: T.InstancedMesh; radius: number }[] = []
@@ -187,7 +187,7 @@ export async function createDevice(
         await image!.ready()
         signal.throwIfAborted()
       }
-      image!.render(display.fast)
+      image!.render(display.fast, reflectiveFloor)
     }
     cam.quaternion.copy(direction)
     renderer.setSize(display.width, display.height, false)
@@ -202,6 +202,21 @@ export async function createDevice(
     const herbis = scene.getObjectByName('HERBIS transfer cabin')?.visible
     const colors = new Set(new Uint32Array(row.buffer)).size
     if (herbis) gl.readPixels(0, Math.floor(h * 0.61), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    // A non-empty confidence row distinguishes working SSR from a pass
+    // that compiled successfully but missed every ray (e.g. reversed depth).
+    const target = image!.reflectionTarget
+    let hits = 0
+    if (target) {
+      const reflected = new Float32Array(target.width * 4)
+      const saved = renderer.getRenderTarget()
+      try {
+        renderer.setRenderTarget(target)
+        gl.readPixels(0, target.height >> 2, target.width, 1, gl.RGBA, gl.FLOAT, reflected)
+        for (let i = 3; i < reflected.length; i += 4) if (reflected[i] > 0.1) hits++
+      } finally {
+        renderer.setRenderTarget(saved)
+      }
+    }
     const sizes: number[] = [],
       surfaces = new Set<number>()
     let cards = 0,
@@ -232,6 +247,7 @@ export async function createDevice(
       gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
       firstFrameWaitMs,
+      reflection: target && { width: target.width, height: target.height, hits },
       boards: boards.stats,
       streaming: stream.stats,
       shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
@@ -267,7 +283,7 @@ export async function createDevice(
         tmp.copy(mesh.boundingSphere!.center).applyMatrix4(mesh.matrixWorld).distanceTo(p) <
         radius + mesh.boundingSphere!.radius
     }
-    animate(frame)
+    reflectiveFloor = animate(frame)
     boards.step()
     hero.root.visible = false
     aim.set(p.x, frame.boom.aimY, p.z)
@@ -302,7 +318,7 @@ export async function createDevice(
     walkers.present(frame.data, frame.count, p, cam)
     scene.updateMatrixWorld()
     renderer.info.reset()
-    image!.render(fast)
+    image!.render(fast, reflectiveFloor)
     if (boot.debug && frame.inspect) cam.updateMatrixWorld = original
     return stale
   }

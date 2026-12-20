@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
 import { clipReflection, walkCamera } from '../src/core/depth.ts'
+import { floorReflection } from '../src/core/floorReflection.ts'
 import { finishBoxFaces } from '../src/core/faces.ts'
 
 const unit = new T.BoxGeometry()
@@ -60,6 +61,40 @@ test('Reversed float depth separates the former half-millimetre window conflict 
   assert.ok(camera.clone().reversedDepth)
   const normal = walkCamera(false)
   assert.ok(Math.abs(new T.Vector3(0, 0, -normal.near).applyMatrix4(normal.projectionMatrix).z + 1) < 1e-7)
+})
+
+test('Paving traces borrow resolved depth and follow the main eye and odd viewport sizes', () => {
+  for (const reversed of [true, false]) {
+    const camera = walkCamera(reversed)
+    const hdr = new T.WebGLRenderTarget(1, 1, { depthTexture: new T.DepthTexture(1, 1) })
+    const pass = floorReflection(camera, hdr)
+    const { target, material } = pass
+    const { source, depthMap, floorNormal, inverseLens } = material.uniforms
+    assert.equal(source.value, hdr.texture)
+    assert.equal(depthMap.value, hdr.depthTexture)
+    assert.equal(target.depthBuffer, false)
+    assert.ok(target.texture.generateMipmaps)
+    assert.equal(target.texture.minFilter, T.LinearMipmapLinearFilter)
+    pass.prepare()
+    assert.deepEqual([target.width, target.height], [1, 1])
+    hdr.setSize(2561, 1441)
+    camera.aspect = hdr.width / hdr.height
+    camera.updateProjectionMatrix()
+    camera.position.set(4, 9, -106)
+    camera.lookAt(0, 6, -95)
+    camera.updateMatrixWorld()
+    pass.prepare()
+    assert.deepEqual([target.width, target.height], [1280, 720])
+    assert.equal(inverseLens.value, camera.projectionMatrixInverse)
+    const up = floorNormal.value.clone().transformDirection(camera.matrixWorld)
+    assert.ok(up.distanceTo(new T.Vector3(0, 1, 0)) < 1e-6)
+    const disposed = []
+    for (const resource of [hdr, hdr.depthTexture, target, material])
+      resource.addEventListener('dispose', () => disposed.push(resource))
+    pass.dispose()
+    assert.deepEqual(disposed, [material, target])
+    hdr.dispose()
+  }
 })
 
 test('Reflected depth clips the underside of the floor and the back of a cabin mirror', () => {

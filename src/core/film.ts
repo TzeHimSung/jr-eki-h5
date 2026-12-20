@@ -1,12 +1,12 @@
 import * as T from 'three'
 import { shaderQueue } from './shaderQueue.ts'
 import { withStationPCF } from './shadows.ts'
+import { floorReflection } from './floorReflection.ts'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
 
-// Keep the full-resolution HDR image intact. GTAO reconstructs normals from
-// its depth so the station and its planar reflection need no second G-buffer draw.
+// GTAO and floor reflections both read the resolved HDR scene and its depth.
 export function film(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
@@ -25,6 +25,8 @@ export function film(
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
+  const reflection = floorReflection(camera, hdr)
+  let lastFloor: number | null = null
   // Filter after tone mapping so FXAA sees the displayed contrast, including
   // cutout edges, neon, and subpixel lines inside the geometry.
   let display = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
@@ -89,6 +91,8 @@ export function film(
     uniforms: {
       toneMappingExposure: { value: renderer.toneMappingExposure },
       source: { value: hdr.texture },
+      reflected: { value: reflection.target.texture },
+      reflectFloor: { value: false },
       glare: { value: bright.texture },
       ao: { value: occlusion.pdRenderTarget.texture },
       depthMap: { value: hdr.depthTexture },
@@ -100,9 +104,9 @@ export function film(
     fragmentShader: `
     #include <tonemapping_pars_fragment>
     varying vec2 v;uniform sampler2D source,glare,ao;
-    uniform sampler2D depthMap,previous;
+    uniform sampler2D depthMap,previous,reflected;
     uniform mat4 reproject;
-    uniform bool reuse;
+    uniform bool reuse,reflectFloor;
     uniform vec2 pixel;
     // Log depth in the spare alpha channel distinguishes disoccluded surfaces
     // in the distance, where raw 8-bit window depth would round to 1.
@@ -117,7 +121,15 @@ export function film(
     #endif
     float depthKey(float z){return -log2(max(nearWeight(z),.00001526))/16.;}
     void main(){
-      vec3 c=texture2D(source,v).rgb;
+      vec4 base=texture2D(source,v);
+      vec3 c=base.rgb;
+      float polish=reflectFloor?max(0.,-base.a):0.;
+      if(polish>0.){
+        // The stone's gloss includes its roughness map, local finish and Fresnel.
+        float blur=mix(2.5,.65,smoothstep(.015,.34,polish));
+        vec4 hit=textureLod(reflected,v,blur);
+        c+=polish*(hit.rgb-hit.a*c);
+      }
       c*=mix(.45,1.,texture2D(ao,v).r);
       c+=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
       vec3 current=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
@@ -134,6 +146,9 @@ export function film(
           // No camera jitter. Reuse only moving edges, limiting contributions
           // from characters and trains that have moved independently.
           float weight=.66*matches*smoothstep(.01,.22,motion)*(1.-smoothstep(6.,40.,motion));
+          // Filter the composited floor even at rest. Clamp to the current
+          // colour neighbourhood and drop history early during quick turns.
+          if(polish>0.) weight=.62*matches*(1.-smoothstep(3.,24.,motion));
           current+=weight*clamp(sampleOld.rgb-current,-limit,limit);
         }
       }
@@ -147,7 +162,7 @@ export function film(
   const screen = new T.PlaneGeometry().deleteAttribute('normal')
   const screenCamera = new T.OrthographicCamera()
   shaders.submit(
-    new T.Mesh(screen, [occlusion.gtaoMaterial, occlusion.pdMaterial, highlight, grade]),
+    new T.Mesh(screen, [occlusion.gtaoMaterial, occlusion.pdMaterial, reflection.material, highlight, grade]),
     screenCamera,
     bright,
   )
@@ -155,9 +170,12 @@ export function film(
   screen.dispose()
   return {
     shaders: shaders.stats,
+    get reflectionTarget() {
+      return lastFloor === null ? null : reflection.target
+    },
     enqueue: () => shaders.collect(scene, camera, hdr),
     ready: shaders.drain,
-    render(fast: boolean) {
+    render(fast: boolean, floor: number | null) {
       const { width: w, height: h } = renderer.domElement
       const samples = fast ? 0 : 4
       if (hdr.width !== w || hdr.height !== h || hdr.samples !== samples) {
@@ -177,6 +195,13 @@ export function film(
       }
       renderer.setRenderTarget(hdr)
       withStationPCF(() => renderer.render(scene, camera))
+      grade.uniforms.reflectFloor.value = floor !== null
+      if (floor !== null) {
+        reflection.prepare()
+        renderer.setRenderTarget(reflection.target)
+        quad.material = reflection.material
+        quad.render(renderer)
+      }
       occlusion.render(renderer, hdr, hdr, 0, false)
       renderer.setRenderTarget(bright)
       quad.material = highlight
@@ -185,6 +210,7 @@ export function film(
       reprojection.copy(previousVP).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
       grade.uniforms.reuse.value =
         valid &&
+        lastFloor === floor &&
         previousEye.distanceToSquared(camera.position) < 1 &&
         Math.abs(previousRotation.dot(camera.quaternion)) > 0.996
       grade.uniforms.previous.value = history.texture
@@ -198,6 +224,7 @@ export function film(
       previousVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       previousEye.copy(camera.position)
       previousRotation.copy(camera.quaternion)
+      lastFloor = floor
       valid = true
       const swap = history
       history = display
@@ -207,6 +234,7 @@ export function film(
       occlusion.gtaoMaterial.dispose()
       occlusion.blendMaterial.dispose()
       occlusion.dispose()
+      reflection.dispose()
       highlight.dispose()
       grade.dispose()
       antialias.dispose()
