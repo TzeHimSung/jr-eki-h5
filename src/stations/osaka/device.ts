@@ -120,7 +120,7 @@ export async function createDevice(
   // Large cutout atlases can be out of range in every loading view.
   // Allocate their texture storage while the driver finishes linking.
   const stream = textureStream(renderer, signal)
-  const cutouts = new Set<T.Texture>()
+  const cutouts = new Set<T.CanvasTexture>()
   scene.traverse((obj) => {
     if (obj instanceof T.Mesh) stream.track(obj)
     if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
@@ -170,7 +170,7 @@ export async function createDevice(
     const direction = cam.quaternion.clone()
     const y = new T.Vector3(0, 1, 0)
     const rotation = new T.Quaternion()
-    for (const map of cutouts) renderer.initTexture(map)
+    for (const map of cutouts) stream.prime(map)
     cutouts.clear()
     let fadeReady = false
     renderer.setSize(320, 180, false)

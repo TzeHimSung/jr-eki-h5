@@ -195,7 +195,8 @@ test('under texture pressure retire only long-hidden static maps and reload them
       disposed.push(i)
       versions.delete(map)
     })
-    renderer.initTexture(map)
+    if (i === 3) stream.prime(map)
+    else renderer.initTexture(map)
     return map
   })
   maps[1].needsUpdate = true
@@ -212,6 +213,7 @@ test('under texture pressure retire only long-hidden static maps and reload them
   step(6, true)
   assert.ok(disposed.length > 0 && disposed.length < maps.length)
   assert.ok(!disposed.includes(0) && !disposed.includes(1))
+  assert.ok(!disposed.includes(3), 'keep explicitly primed cutouts ready for the first approach')
   assert.ok(disposed.includes(2), 'smaller static signs also contribute to residency')
   const map = maps[disposed.find((i) => i !== 2)]
   assert.equal(map.image.width, 4096)

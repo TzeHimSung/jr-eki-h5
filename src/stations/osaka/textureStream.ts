@@ -23,6 +23,7 @@ type Entry = {
   row: number
   size: number
   retired?: boolean
+  pinned?: boolean
 }
 
 function visible(mesh: T.Mesh) {
@@ -144,6 +145,14 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     resident.set(item, -1)
   }
 
+  // Explicitly preloaded cutouts may be hidden from every warm-up view.
+  // Charge them to the budget but keep their storage for the first approach.
+  function prime(map: T.CanvasTexture) {
+    const item = pending.get(map)
+    if (item) item.pinned = true
+    renderer.initTexture(map)
+  }
+
   // Screen/frustum visibility changes on every turn. Only retire a texture
   // when *all* its owners are switched off, even across multiple floors.
   let checked = -Infinity
@@ -155,6 +164,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       const { map } = item
       const live = map.version !== item.version || map.onUpdate !== null
       if (!live) {
+        if (item.pinned) continue
         if (item.meshes.some(visible)) {
           if (since >= 0) resident.set(item, -1)
           continue
@@ -301,5 +311,5 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       item.version = map.version
     }
   }
-  return { track, step, stats }
+  return { track, prime, step, stats }
 }
