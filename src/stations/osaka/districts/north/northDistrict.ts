@@ -5,6 +5,7 @@ import { busGlass } from '../../city/forecourtLayout.ts'
 import { parkPaths } from '../umekita/parkPaving.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { beds, guides, lanterns } from './northFixtures.ts'
+import { lucua1100Ground } from './lucua1100Ground.ts'
 
 const pi = Math.PI
 function terminal(b: Batch) {
@@ -211,6 +212,7 @@ export function northDistrict(scene: T.Scene) {
   }
   const station = sector(-62, -84, 325)
   terminal(station)
+  lucua1100Ground(station)
   station.finish(205)
   const park = sector(-153, -216, 225)
   parkPaths(sector(-145, -320, 347).parent)

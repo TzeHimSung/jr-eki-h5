@@ -53,6 +53,7 @@ import { bridgeStaff, jrStandPlan } from './station/jrStandsLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { cafeStaff, courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
+import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
@@ -197,6 +198,7 @@ places.push(
   ...cinemaPlan.pins,
   ...sunDecks.pins,
   ...lucua.pins,
+  ...lucua1100GroundPlan.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
   ...platformAmenityPlan.pins,
@@ -255,6 +257,8 @@ at(0, -59.5, 2.5, 'ekiMarche', 'mall')
 at(0, -133, -24, 'umest', 'mall')
 at(0, 7.2, 21.5, 'entreMarche', 'mall')
 at(0, 7.2, -28, 'travelServiceCenter', 'rail')
+at(-6, -3, 88, 'daimaruB1', 'mall')
+at(-6, -62, 41, 'crost', 'mall')
 at(-6, 249, 210, 'whity', 'mall')
 at(-6, -217, 136.6, 'garden', 'mall')
 for (const p of landmarkPins) {

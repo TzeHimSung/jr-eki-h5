@@ -275,7 +275,27 @@ export const stationLeases = {
       ['7-ELEVEN Heart-in', 'grocery', '#ecf3ee', '#127349'],
     ],
   },
-  hanshinNorth: { y: -6, face: 0, stores: [] },
-  hanshinSouth: { y: -6, face: 2, stores: [] },
+  hanshinNorth: {
+    y: -6,
+    face: 0,
+    backFinish: 'warmStone',
+    stores: [
+      ['551蓬莱', 'bento', '#bb1c31'],
+      ['RF1', 'bento', '#2c5c3b'],
+      ['喜八洲総本舗', 'wagashi', '#6b3a24'],
+      ['ケーニヒスクローネ', 'bakery', '#8b5e2c'],
+    ],
+  },
+  hanshinSouth: {
+    y: -6,
+    face: 2,
+    backFinish: 'warmStone',
+    stores: [
+      ['堂島ロール Canvas', 'bakery', '#c48636'],
+      ['＆アールグレイ', 'coffee', '#234257'],
+      ['CHIHIRO the FINANCIER', 'wagashi', '#7a5a38'],
+      ['ニュー太陽ノ塔パーラー', 'coffee', '#8c362e'],
+    ],
+  },
 } satisfies Record<string, Directory>
 export type DirectoryKey = keyof typeof stationLeases

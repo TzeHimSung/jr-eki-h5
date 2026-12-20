@@ -342,17 +342,20 @@ function gateBuildings(b: Batch) {
   }
   b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory)
   // Soffits above the 2F retail galleries; open at the central escalator bay.
+  // Extend LUCUA 1100 west soffit south to z=-72.2 so the z∈[-78,-72.3] strip
+  // above the 2F west promenade seals cleanly against the 3F north wall.
   for (const [a, c, z, depth] of [
-    [-120, -26.6, -91, 26],
+    [-120, -26.6, -88.1, 31.8],
     [19.8, 82, -91, 26],
     [-65, 52, 89, 30],
   ]) {
     const x = (a + c) / 2
     b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
+    const lightRows = depth > 30 ? [-11, -3, 5, 12.5] : [-8, 0, 8]
     for (let u = a + 1; u < c; u += 3) {
       b.block(u, 11.185, z, 0.133, 0.21, depth - 0.07, 0x645e59, steel)
       if (u < c - 1)
-        for (const dz of [-8, 0, 8]) b.block(u + 0.28, 11.194, z + dz, 0.122, 0.096, 5.65, 0xffefd7, glow)
+        for (const dz of lightRows) b.block(u + 0.28, 11.194, z + dz, 0.122, 0.096, 5.65, 0xffefd7, glow)
     }
   }
   b.block(-6.5, 14.7, 89, 117, 6.38, 30, 0x44454b)

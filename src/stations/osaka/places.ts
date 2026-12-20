@@ -249,6 +249,22 @@ export const placeText = {
       en: 'Flagship souvenir, bento and convenience hall opposite Central Gate with 551 Horai, DELI CAFE and Kansai specialty gifts.',
     },
   },
+  daimaruB1: {
+    name: { 'zh-CN': '大丸梅田店 B1 美食街', en: 'Daimaru Umeda B1 Gochiso Paradise' },
+    jp: '大丸梅田店 B1 ごちそうパラダイス',
+    info: {
+      'zh-CN': '连接 JR 大阪站地下通道与阪神百货的 B1 食品楼层，云集 551 蓬莱、RF1、喜八洲总本铺与堂岛卷等人气品牌。',
+      en: 'B1 food hall linking JR Osaka Station underground concourses and Hanshin Department Store, featuring 551 Horai, RF1, Kiyasuhonpo and Dojima Roll.',
+    },
+  },
+  crost: {
+    name: { 'zh-CN': 'CROST 大阪站地下街', en: 'CROST Osaka Station B1' },
+    jp: 'クロスト 大阪駅地下街',
+    info: {
+      'zh-CN': '位于樱桥口与中央南侧之间的 B1 地下商业通道，两侧汇集服饰、咖啡、相机店与便利店，向南可至西梅田站。',
+      en: 'B1 shopping arcade between Sakurabashi and South concourses lined with fashion, camera shops and cafes, leading south to Nishi-Umeda.',
+    },
+  },
   travelServiceCenter: {
     name: { 'zh-CN': 'JR 绿色窗口 · 旅游服务中心', en: 'JR Ticket Office & Travel Service Center' },
     jp: 'みどりの窓口・鉄道観光案内所',
