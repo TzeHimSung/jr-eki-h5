@@ -141,7 +141,7 @@ function buildGreenPlaceBank(scene: T.Scene) {
     scene.add(g)
 
     const b = new Batch(g)
-    const h = 5.44
+    const h = y < 0 ? 4.34 : 5.44
     const pierW = hw - doorHalf // 0.73
     // Front structural steel piers & transom cleanly framing the sliding doorway
     for (const s of sides) {
@@ -151,10 +151,19 @@ function buildGreenPlaceBank(scene: T.Scene) {
     b.block(0, doorH + (h - 0.04 - doorH) / 2, hd - 0.12, doorHalf * 2, h - 0.04 - doorH, 0.2, 0x5c6466, steel)
     b.block(0, doorH + 0.12, hd - 0.01, doorHalf * 2 + 0.24, 0.24, 0.08, steelBar, steel)
 
-    // Matching horizontal perimeter bands on the 3 non-door sides at h = 4.1 & 5.52
-    for (const bandY of [4.1, 5.44]) {
-      for (const s of sides) b.block(s * (hw + 0.01), bandY, -0.06, 0.09, 0.13, d - 0.24, steelBar, steel)
-      b.block(0, bandY, -hd - 0.01, w - 0.18, 0.13, 0.09, steelBar, steel)
+    if (y < 0) {
+      // Enclosed stone-and-steel shaft walls on B1 inside the Umekita public concourse
+      for (const s of sides) {
+        b.block(s * (hw - 0.12), h / 2, -0.12, 0.24, h - 0.06, d - 0.3, travertine, stoneMat)
+      }
+      b.block(0, h / 2, -hd + 0.12, w - 0.06, h - 0.06, 0.24, travertine, stoneMat)
+      b.block(0, h - 0.16, 0, w + 0.08, 0.28, d + 0.08, darkBase, steel)
+    } else {
+      // Matching horizontal perimeter bands on the 3 non-door sides at h = 4.1 & 5.52
+      for (const bandY of [4.1, 5.44]) {
+        for (const s of sides) b.block(s * (hw + 0.01), bandY, -0.06, 0.09, 0.13, d - 0.24, steelBar, steel)
+        b.block(0, bandY, -hd - 0.01, w - 0.18, 0.13, 0.09, steelBar, steel)
+      }
     }
     // Warm transom light bar + live floor LED + call button + Grand Green signage
     b.block(0, doorH + 0.34, hd + 0.02, 1.76, 0.09, 0.1, warm, glow)
@@ -166,10 +175,11 @@ function buildGreenPlaceBank(scene: T.Scene) {
       b.block(doorHalf + 0.28, 1.16 + off, hd + 0.044, 0.064, 0.064, 0.016, warm, glow)
     }
 
-    b.block(0, 3.66, hd + 0.02, 2.48, 0.56, 0.06, darkBase, steel)
+    const headerY = y < 0 ? 3.52 : 3.66
+    b.block(0, headerY, hd + 0.02, 2.48, 0.56, 0.06, darkBase, steel)
     b.wall(
       0,
-      3.66,
+      headerY,
       hd + 0.056,
       2.38,
       0.48,
@@ -177,7 +187,7 @@ function buildGreenPlaceBank(scene: T.Scene) {
       umedaFaceMaterial(
         {
           jp: 'エレベーター · 緑葉の広場',
-          en: 'Elevators · 1F / 2F / 3F',
+          en: 'Elevators · B1–3F',
           floor: liftFloor(greenPlaceLift.numbers[idx]),
           icons: ['elevator'],
         },
@@ -258,9 +268,9 @@ function buildGreenPlaceBank(scene: T.Scene) {
   cb.block(0, ch - 0.13, chd - 0.05, cw - 0.38, 0.18, 0.09, darkBase, steel)
   cb.wall(0, ch - 0.13, chd - 0.11, 0.46, 0.15, pi, led.material)
 
-  cb.block(chw - 0.1, 1.18, 0.52, 0.04, 0.78, 0.22, darkBase, steel)
-  for (let i = 0; i < 3; i++) {
-    cb.block(chw - 0.124, 1.0 + i * 0.14, 0.52, 0.014, 0.072, 0.072, warm, glow)
+  cb.block(chw - 0.1, 1.18, 0.52, 0.04, 0.84, 0.22, darkBase, steel)
+  for (let i = 0; i < 4; i++) {
+    cb.block(chw - 0.124, 0.94 + i * 0.13, 0.52, 0.014, 0.066, 0.066, warm, glow)
   }
   cb.wall(
     chw - 0.1,
@@ -273,6 +283,7 @@ function buildGreenPlaceBank(scene: T.Scene) {
       ['3F', 'Midoribe Hill Terrace'],
       ['2F', 'Aoba Plaza · Food Court'],
       ['1F', 'Umekita Gate · Park'],
+      ['B1', 'Umekita Underground Hall'],
     ]),
   )
   cb.finish()

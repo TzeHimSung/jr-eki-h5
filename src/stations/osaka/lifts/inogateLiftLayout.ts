@@ -28,8 +28,37 @@ export const inogateLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } =
   ],
 }
 
+// 43rd interactive lift: INOGATE Osaka 1F Water Walk <-> 2F Colour Walk shuttle
+// elevator, activating the center car of the existing 1F 3-car bank at x = -245.89
+// (facing north -Z, opening cleanly onto 1F Water Walk and 2F Colour Walk).
+export const inogateShuttleLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
+  x: -245.89,
+  z: -69.53,
+  offset: 0,
+  levels: [0, 6],
+  numbers: [1, 2],
+  shaft: { yaw: Math.PI, width: 2.6, depth: 2.66, approach: 1.52, sides: [1, 1] },
+  name: { 'zh-CN': 'INOGATE 大阪 1F–2F 电梯', en: 'INOGATE Osaka 1F–2F Shuttle Lift' },
+  stops: [
+    { 'zh-CN': 'INOGATE 大阪 1F · 水之路', en: 'INOGATE Osaka 1F · Water Walk' },
+    { 'zh-CN': 'INOGATE 大阪 2F · 色彩通道', en: 'INOGATE Osaka 2F · Colour Walk' },
+  ],
+}
+
+export const inogateLifts = [inogateLift, inogateShuttleLift] as const
+
 export const inogateLiftPlan = floorplan()
 const g = inogateLiftPlan.at()
+// 1F shaft sits inside existing cores1[0] in inogateLayout.ts; add 2F shaft enclosure.
+g.block(
+  6,
+  inogateShuttleLift.x,
+  inogateShuttleLift.z,
+  inogateShuttleLift.shaft.width,
+  inogateShuttleLift.shaft.depth,
+  inogateShuttleLift.shaft.yaw,
+  4.6,
+)
 
 const stopCopy: Record<
   number,
@@ -73,5 +102,34 @@ for (const y of inogateLift.levels) {
   const p = landing(inogateLift, y)
   const [id, zh, en, jp, zhInfo, enInfo] = stopCopy[y]
   const code = liftFloor(inogateLift.numbers[inogateLift.levels.indexOf(y)])
+  g.pin(y, p.x, p.z, id, 'rail', zh, en, jp + (jp.includes(code) ? '' : ' ' + code), zhInfo, enInfo)
+}
+
+const shuttleCopy: Record<
+  number,
+  [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
+> = {
+  0: [
+    'inogateShuttleLift1',
+    'INOGATE 1F–2F 电梯 1F',
+    'INOGATE Shuttle Lift · 1F',
+    'イノゲート大阪 1F–2F エレベーター 1F',
+    'INOGATE 大阪一层水之路北侧电梯厅，可无障碍直上 2F 色彩通道并换乘バルチカ03 电梯至 3F–5F。',
+    '1F Water Walk elevator lobby in INOGATE Osaka offering step-free access up to 2F Colour Walk and BARCHICA03 lifts.',
+  ],
+  6: [
+    'inogateShuttleLift2',
+    'INOGATE 1F–2F 电梯 2F',
+    'INOGATE Shuttle Lift · 2F',
+    'イノゲート大阪 1F–2F エレベーター 2F',
+    'INOGATE 大阪二层色彩通道电梯厅，紧邻猿田彦咖啡与バルチカ03 电梯厅，可无障碍直下 1F 水之路与 JR 西口。',
+    '2F Colour Walk shuttle elevator lobby in INOGATE Osaka beside Sarutahiko Coffee, leading down to 1F Water Walk and West Gate.',
+  ],
+}
+
+for (const y of inogateShuttleLift.levels) {
+  const p = landing(inogateShuttleLift, y)
+  const [id, zh, en, jp, zhInfo, enInfo] = shuttleCopy[y]
+  const code = liftFloor(inogateShuttleLift.numbers[inogateShuttleLift.levels.indexOf(y)])
   g.pin(y, p.x, p.z, id, 'rail', zh, en, jp + (jp.includes(code) ? '' : ' ' + code), zhInfo, enInfo)
 }

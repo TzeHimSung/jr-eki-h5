@@ -65,19 +65,52 @@ function directionBoards(b: Batch) {
   const centralSouth: Direction = ['中央南口', 'Central South Gate', '阪神電車　地下鉄　JR 東西線', ['HS', 'M16', 'H44']]
   const midoNorth: Direction = ['御堂筋北口', 'Midosuji North Gate', '阪急電車　地下鉄御堂筋線', ['HK', 'M16']]
   const midoSouth: Direction = ['御堂筋南口', 'Midosuji South Gate', '大阪シティバス　阪神電車', ['BUS', 'HS']]
+  const ekiNorthDir: Direction = ['エキマルシェ大阪', 'Eki Marche Osaka', 'うめきた・ルクア イーレ 方面', ['JR']]
+  const ekiSouthDir: Direction = ['桜橋口・エキマルシェ', 'Sakurabashi / Eki Marche', '大丸梅田店・地下街', ['JR', 'Y11']]
+  const sakuraNorthDir: Direction = ['桜橋口・UMEST', 'Sakurabashi / UMEST', 'イノゲート大阪・うめきた方面', ['JR']]
+  const sakuraSouthDir: Direction = ['桜橋口・西梅田', 'Sakurabashi / Nishi-Umeda', '四つ橋線・KITTE大阪・ハービス', ['Y11', 'BUS']]
+  const westNorthDir: Direction = ['西口・イノゲート大阪', 'West Gate / INOGATE', 'バルチカ03・うめきた公園', ['JR']]
+  const westSouthDir: Direction = ['西口・KITTE大阪', 'West Gate / KITTE Osaka', 'ハービス・空港バス・西梅田', ['Y11', 'BUS']]
   for (const [x, z] of [
     [-1, -22],
     [-1, 32],
     [120, -34.5],
     [120, 27.525],
+    [-55, -18],
+    [-55, 35],
+    [-132, -16],
+    [-132, 31],
+    [-211, -20],
+    [-211, 29],
   ]) {
     const mido = x > 0
-    const w = mido ? 6.83 : 7.23
+    const eki = x === -55
+    const sakura = x === -132
+    const west = x === -211
+    const w = mido ? 6.83 : eki || sakura || west ? 6.2 : 7.23
     b.block(x, 3.079, z, w + 0.107, 1.156, 0.145, black, steel)
     for (const d of [-1, 1]) {
       const ahead = d * z > 0
       const arrow: ArrowDir = d > 0 ? 'left' : 'right'
-      const top = mido ? (d > 0 ? midoNorth : midoSouth) : d > 0 ? centralNorth : centralSouth
+      const top = mido
+        ? d > 0
+          ? midoNorth
+          : midoSouth
+        : eki
+          ? d > 0
+            ? ekiNorthDir
+            : ekiSouthDir
+          : sakura
+            ? d > 0
+              ? sakuraNorthDir
+              : sakuraSouthDir
+            : west
+              ? d > 0
+                ? westNorthDir
+                : westSouthDir
+              : d > 0
+                ? centralNorth
+                : centralSouth
       const labels: Direction[] = mido
         ? ahead
           ? [
@@ -93,20 +126,35 @@ function directionBoards(b: Batch) {
                 ['大阪シティバス', 'Osaka City Bus', 'up', ['BUS']],
                 ['南口　のりば', 'JR Lines (South Gate)', 'right', ['JR']],
               ]
-        : ahead
+        : eki
           ? [
-              ['JR大阪駅　中央口', 'JR Osaka Sta. (Central Gate)', arrow, ['JR']],
-              ['きっぷうりば', 'Tickets', 'up'],
+              ['エキマルシェ大阪口', 'Eki Marche Gate', d > 0 ? 'right' : 'left', ['JR']],
+              ['エキマルシェ大阪', 'Eki Marche Osaka', d > 0 ? 'left' : 'right'],
             ]
-          : d > 0
+          : sakura
             ? [
-                ['ルクア イーレ', 'LUCUA 1100', 'left'],
-                ['ルクア', 'LUCUA', 'right'],
+                ['JR大阪駅　桜橋口', 'Sakurabashi Gate', d > 0 ? 'right' : 'left', ['JR']],
+                ['エキマルシェ大阪 UMEST', 'Eki Marche UMEST', d > 0 ? 'left' : 'right'],
               ]
-            : [
-                ['阪神電車', 'Hanshin Railway', 'up', ['HS']],
-                ['大丸梅田店', 'Daimaru Umeda', 'up'],
-              ]
+            : west
+              ? [
+                  ['JR大阪駅　西口', 'JR West Gate', d > 0 ? 'right' : 'left', ['JR']],
+                  ['うめきた地下口・KITTE', 'Umekita / KITTE Osaka', 'up'],
+                ]
+              : ahead
+                ? [
+                    ['JR大阪駅　中央口', 'JR Osaka Sta. (Central Gate)', arrow, ['JR']],
+                    ['きっぷうりば', 'Tickets', 'up'],
+                  ]
+                : d > 0
+                  ? [
+                      ['ルクア イーレ', 'LUCUA 1100', 'left'],
+                      ['ルクア', 'LUCUA', 'right'],
+                    ]
+                  : [
+                      ['阪神電車', 'Hanshin Railway', 'up', ['HS']],
+                      ['大丸梅田店', 'Daimaru Umeda', 'up'],
+                    ]
       b.wall(x, 3.079, z + d * 0.078, w, 1.105, d > 0 ? 0 : Math.PI, interchange(top, labels))
       b.block(x + d * w * 0.405, 3.842, z, 0.042, 0.381, 0.042, 0x52575e, steel)
     }

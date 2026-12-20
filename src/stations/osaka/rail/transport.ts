@@ -18,6 +18,7 @@ import { areas, ramps } from '../layout.ts'
 import { hangLoopPlate, stationPlate } from './loopSigns.ts'
 import { jrColumnNameplate, umedaFaceMaterial } from '../signage/index.ts'
 import { platformBoards } from './platformBoards.ts'
+import { platformAmenities } from './platformAmenities.ts'
 import { Bay, canopy } from './platformRoof.ts'
 import {
   platformAt,
@@ -356,6 +357,7 @@ function platformArt(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     scene.add(g)
     canopy(b, p)
     furniture(b, p)
+    platformAmenities(b, p)
     const display = platformBoards(b, p)
     b.finish()
     const casters = g.children.filter((m) => m.castShadow)

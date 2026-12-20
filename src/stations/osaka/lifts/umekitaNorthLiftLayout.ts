@@ -14,11 +14,12 @@ export const greenPlaceLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
   x: gpx,
   z: gpz,
   offset: 0,
-  levels: [0, 6, 12],
-  numbers: [1, 2, 3],
-  shaft: { yaw: greenPlaceLiftYaw, width: 3.38, depth: 3.38, approach: 1.52, sides: [1, 1, 1] },
+  levels: [-6, 0, 6, 12],
+  numbers: [-1, 1, 2, 3],
+  shaft: { yaw: greenPlaceLiftYaw, width: 3.38, depth: 3.38, approach: 1.52, sides: [1, 1, 1, 1] },
   name: { 'zh-CN': '梅北绿境电梯', en: 'Umekita Green Place Lift' },
   stops: [
+    { 'zh-CN': '地下一层 · 梅北地下口公共大厅', en: 'B1 · Umekita Gate Public Concourse' },
     { 'zh-CN': '一层 · 梅北地下口 · 公园层', en: '1F · Umekita Gate & Park Level' },
     { 'zh-CN': '二层 · 绿叶广场 · 美食广场', en: '2F · Aoba Plaza & Food Court' },
     { 'zh-CN': '三层 · 绿丘露台 · 餐饮层', en: '3F · Midoribe Hill Terrace' },
@@ -49,8 +50,17 @@ export const umekitaNorthLifts = [greenPlaceLift, jamBaseLift] as const
 
 export const umekitaNorthLiftPlan = floorplan()
 const g = umekitaNorthLiftPlan.at()
-// Note: greenPlaceLift reuses the existing 3.5x3.5 collision block in greenPlaceLayout.ts.
-// Only jamBaseLift needs its new standalone shaft footprint blocks on 1F & 2F.
+// Note: greenPlaceLift reuses the existing 3.5x3.5 collision block on 1F-3F
+// in greenPlaceLayout.ts; add its matching B1 shaft enclosure inside the public Umekita concourse.
+g.block(
+  -6,
+  greenPlaceLift.x,
+  greenPlaceLift.z,
+  greenPlaceLift.shaft.width,
+  greenPlaceLift.shaft.depth,
+  greenPlaceLiftYaw,
+  4.34,
+)
 for (const y of jamBaseLift.levels) {
   g.block(y, jamBaseLift.x, jamBaseLift.z, jamBaseLift.shaft.width, jamBaseLift.shaft.depth, jamBaseLiftYaw, 5.25)
 }
@@ -60,6 +70,14 @@ const stopCopy: Record<
   Record<number, [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]>
 > = {
   green: {
+    [-6]: [
+      'greenPlaceLiftB1',
+      '梅北绿境电梯 B1',
+      'Umekita Green Place Lift · B1',
+      'うめきたグリーンプレイス エレベーター B1',
+      '梅北地下口闸外公共大厅的无障碍直梯，直通 1F 梅北公园地面、2F 绿叶广场美食廊与 3F 绿丘露台。',
+      'B1 barrier-free elevator lobby outside Umekita Gate, connecting the underground public hall directly to 1F Umekita Park, 2F Food Court and 3F Terrace.',
+    ],
     0: [
       'greenPlaceLift1',
       '梅北绿境电梯 1F',

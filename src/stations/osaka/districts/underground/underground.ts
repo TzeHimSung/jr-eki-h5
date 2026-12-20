@@ -1,4 +1,5 @@
 import { transferArt } from './transferArt.ts'
+import { stationUnderpass } from './stationUnderpass.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -575,6 +576,7 @@ export function arcades(scene: T.Scene) {
   const snow = fashionableGallery(part('ファッショナブルストリート', fashionable.x, fashionable.z, 214, fashionable))
   const concourses = transferArt(scene)
   hanshin(new Batch(part('Hanshin food hall', 84, 216, 148)))
+  stationUnderpass(part('JR Osaka B1 Underpasses', 0, 4, 218))
   const labels = storeSigns(shopRuns.flatMap((a) => a.tenants)),
     atlas = printAtlas(scene)
   const pane = glass.clone()

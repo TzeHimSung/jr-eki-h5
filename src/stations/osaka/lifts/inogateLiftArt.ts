@@ -10,6 +10,7 @@ import {
   inogateLiftFrontZ,
   inogateLiftX,
   inogateLiftZ,
+  inogateShuttleLift,
 } from './inogateLiftLayout.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 
@@ -344,6 +345,126 @@ function buildCabin(scene: T.Scene, ledMat: T.Material) {
   }
 }
 
+function buildShuttleBank(scene: T.Scene) {
+  const led = floorDisplay('1F')
+  const { x: sx, z: sz, shaft } = inogateShuttleLift
+  const w = shaft.width
+  const d = shaft.depth
+  const hw = w / 2
+  const hd = d / 2
+  const doorHalf = 0.88
+  const doorH = 2.38
+
+  const portals = inogateShuttleLift.levels.map((y, idx) => {
+    const code = liftFloor(inogateShuttleLift.numbers[idx])
+    const g = new T.Group()
+    g.name = `INOGATE Shuttle lift ${code}`
+    g.position.set(sx, y, sz)
+    g.rotation.y = shaft.yaw
+    scene.add(g)
+
+    const b = new Batch(g)
+    if (y === 0) {
+      // 1F portal matches neighboring liftFronts doors at local z = hd + 0.181 (world z = -71.21)
+      b.block(0, 1.52, hd + 0.08, 2.69, 3.06, 0.16, soot, steel)
+      b.block(0, 2.869, hd + 0.19, 0.52, 0.22, 0.04, soot, steel)
+      b.wall(0, 2.869, hd + 0.214, 0.44, 0.16, 0, led.material)
+      b.block(1.42, 1.12, hd + 0.19, 0.14, 0.36, 0.04, soot, steel)
+      b.block(1.42, 1.18, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
+      b.block(1.42, 1.06, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
+      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xe4b331)
+    } else {
+      // 2F freestanding travertine & bronze shuttle shaft on Colour Walk
+      const h = 4.56
+      const pierW = hw - doorHalf
+      for (const s of sides) {
+        b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, champagne, woodMat)
+        b.block(s * (doorHalf + 0.05), doorH / 2, hd - 0.02, 0.1, doorH, 0.08, bronze, steel)
+        b.block(s * (hw - 0.12), h / 2, -0.14, 0.24, h - 0.04, d - 0.56, champagne, woodMat)
+      }
+      b.block(0, doorH + (h - doorH) / 2, hd - 0.14, doorHalf * 2, h - doorH - 0.02, 0.28, champagne, woodMat)
+      b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, bronze, steel)
+      b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, champagne, woodMat)
+      b.block(0, h - 0.22, 0, w + 0.08, 0.36, d + 0.08, soot, steel)
+      b.block(0, h - 0.42, 0, w + 0.04, 0.044, d + 0.04, warm, glow)
+      b.block(0, doorH + 0.28, hd + 0.02, 0.48, 0.2, 0.03, soot, steel)
+      b.wall(0, doorH + 0.28, hd + 0.044, 0.42, 0.16, 0, led.material)
+      b.block(doorHalf + 0.22, 1.12, hd + 0.02, 0.14, 0.36, 0.04, soot, steel)
+      b.block(doorHalf + 0.22, 1.18, hd + 0.048, 0.056, 0.056, 0.014, warm, glow)
+      b.block(doorHalf + 0.22, 1.06, hd + 0.048, 0.056, 0.056, 0.014, warm, glow)
+      b.block(0, 3.48, hd + 0.02, 2.42, 0.54, 0.06, soot, steel)
+      b.wall(
+        0,
+        3.48,
+        hd + 0.056,
+        2.32,
+        0.46,
+        0,
+        umedaFaceMaterial(
+          { jp: 'エレベーター · 1F 水の路', en: 'Shuttle Lift · 1F–2F', floor: code, icons: ['elevator'] },
+          2.32,
+          0.46,
+          'inogate',
+          `INOGATE Shuttle Lift ${code}`,
+        ),
+      )
+      b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xe4b331)
+    }
+    b.finish(100)
+
+    const wHalf = y === 0 ? 1.11 : doorHalf
+    const hLeaf = y === 0 ? 2.64 : doorH - 0.04
+    const leafGeo = new T.BoxGeometry(wHalf, hLeaf, 0.068)
+    const leafZ = y === 0 ? hd + 0.181 : hd - 0.16
+    const leaves = sides.map((s) => {
+      const m = new T.Mesh(leafGeo, doorMetal)
+      m.position.set(s * (wHalf / 2 + 0.006), hLeaf / 2, leafZ)
+      g.add(m)
+      return m
+    })
+    return {
+      g,
+      y,
+      slide(open: number) {
+        const q = wHalf / 2 + 0.006 + Math.max(0, Math.min(1, open)) * (wHalf - 0.12)
+        leaves[0].position.x = -q
+        leaves[1].position.x = q
+      },
+    }
+  })
+
+  const cabin = buildCabin(scene, led.material)
+  cabin.root.name = 'INOGATE Shuttle lift cabin'
+  cabin.root.position.set(sx, 14.5, sz)
+  cabin.root.rotation.y = shaft.yaw
+
+  return (_time: number, p: Pos, ride?: LiftRide) => {
+    const dist = Math.hypot(p.x - sx, p.z - sz)
+    const docked = ride && (ride.y === ride.from || ride.y === ride.to)
+    const open = docked ? ride.open : 0
+    for (const { g, y, slide } of portals) {
+      g.visible = dist < 110 && Math.abs(p.y - y) < 8.5
+      slide(docked && Math.abs(ride.y - y) < 0.08 ? open : 0)
+    }
+    cabin.root.visible = !!ride
+    if (!ride) {
+      cabin.root.position.set(sx, 14.5, sz)
+      if (dist < 42) {
+        const nearest = inogateShuttleLift.levels.reduce(
+          (best, lv, i) => (Math.abs(lv - p.y) < Math.abs(inogateShuttleLift.levels[best] - p.y) ? i : best),
+          0,
+        )
+        led.draw(liftFloor(inogateShuttleLift.numbers[nearest]), 0)
+      }
+      return
+    }
+    const dir: -1 | 0 | 1 = ride.moving ? (ride.to > ride.from ? 1 : -1) : 0
+    led.draw(liftFloor(ride.floor), dir)
+    cabin.root.position.set(sx, ride.y, sz)
+    cabin.setDoors(open)
+  }
+}
+
 export function inogateLiftArt(scene: T.Scene) {
   const led = floorDisplay('2F')
   const landingWalls = inogateLift.levels.map((y) => ({ y, g: buildLandingWall(scene, y, led.material) }))
@@ -352,24 +473,29 @@ export function inogateLiftArt(scene: T.Scene) {
   scene.add(doorRoot)
   const doors = new Map(inogateLift.levels.map((y) => [y, doorPair(doorRoot, y)]))
   const cabin = buildCabin(scene, led.material)
+  const shuttle = buildShuttleBank(scene)
 
-  return (_time: number, p: Pos, ride?: LiftRide) => {
+  return (time: number, p: Pos, ride?: LiftRide) => {
+    const mainRide = ride?.lift === inogateLift ? ride : undefined
+    const shuttleRide = ride?.lift === inogateShuttleLift ? ride : undefined
+    shuttle(time, p, shuttleRide)
+
     const near = Math.hypot(p.x - inogateAlcoveX, p.z - inogateLiftFrontZ) < 120
-    doorRoot.visible = near || !!ride
+    doorRoot.visible = near || !!mainRide
     for (const { y, g } of landingWalls) {
-      g.visible = (near && Math.abs(p.y - y) < 14) || !!ride
+      g.visible = (near && Math.abs(p.y - y) < 14) || !!mainRide
     }
 
-    if (ride) {
-      const docked = ride.y === ride.from || ride.y === ride.to
-      const open = docked ? ride.open : 0
-      const dir: -1 | 0 | 1 = ride.moving ? (ride.to > ride.from ? 1 : -1) : 0
-      led.draw(liftFloor(ride.floor), dir)
+    if (mainRide) {
+      const docked = mainRide.y === mainRide.from || mainRide.y === mainRide.to
+      const open = docked ? mainRide.open : 0
+      const dir: -1 | 0 | 1 = mainRide.moving ? (mainRide.to > mainRide.from ? 1 : -1) : 0
+      led.draw(liftFloor(mainRide.floor), dir)
       cabin.root.visible = true
-      cabin.root.position.y = ride.y
+      cabin.root.position.y = mainRide.y
       cabin.setDoors(open)
       for (const [y, set] of doors) {
-        set(docked && Math.abs(y - ride.y) < 0.08 ? open : 0)
+        set(docked && Math.abs(y - mainRide.y) < 0.08 ? open : 0)
       }
     } else {
       cabin.root.visible = false

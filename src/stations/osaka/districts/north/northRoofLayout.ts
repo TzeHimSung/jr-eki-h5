@@ -46,6 +46,7 @@ for (let i = 0; i <= 32; i++) {
 }
 northApron.push([-11.14, -41.5], [-26, -41.5])
 g.polygon(18, northApron, 'gallery')
+g.floor(18, 17.7, -76.0, 19.86, -68.5, 'gallery')
 g.block(18, 15.85, -76.5, 3.9, 9.5)
 g.stairs(18, flightX, -58, flightX, -71.24, 1.79, 'pair', 8)
 g.lane(18, -14.47, -40.8, -14.65, -56.31, 6)
@@ -58,6 +59,7 @@ g.floor(26, 6.5, -72.32, 13.85, -65.43)
 g.floor(26, 10.52, -71.39, 31.23, -65.43)
 g.floor(26, -42.89, -84.47, -26.42, -62.17)
 g.floor(26, 19.47, -78.32, 34.71, -58.66)
+g.floor(26, 17.7, -76.0, 20.4, -70.6, 'gallery')
 g.block(26, 15.85, -76.5, 3.9, 9.5)
 g.stairs(26, flightX, -76, flightX, -98.8, 1.79, 'pair', 13)
 g.pin(
@@ -205,18 +207,20 @@ edge(26, 19.47, -78.32, 34.71, -78.32)
 edge(26, 34.71, -78.32, 34.71, -58.66)
 edge(26, 34.71, -58.66, 19.47, -58.66)
 edge(26, 19.47, -58.66, 19.47, -65.43)
-edge(26, 19.47, -71.39, 19.47, -78.32)
+// Leave z∈[-76.0, -71.39] open so the 7F observation lift lobby joins LUCUA 7F cleanly.
+edge(26, 19.47, -76.0, 19.47, -78.32)
 // Behind the glass, stone reveals project into the ends of the 7F gallery.
 for (const [x, z, Z] of [
   [-26.743, -84.47, -76],
   [-26.743, -71.24, -62.17],
-  [19.718, -78.32, -71.39],
+  [19.718, -78.32, -76.0],
   [19.718, -65.43, -62],
 ])
   g.block(26, x, (z + Z) / 2, x < 0 ? 0.634 : 0.482, Z - z, 0, 4.36)
 edge(26, 6.5, -71.24, 6.5, -65.43, 'rail')
 edge(26, 6.5, -65.43, 19.47, -65.43, 'rail')
-edge(26, 13.85, -71.39, 19.47, -71.39, 'rail')
+edge(26, 13.85, -71.39, 17.85, -71.39, 'rail')
+edge(26, 17.85, -76.0, 19.47, -76.0, 'rail')
 
 // Roof glass and the public doors under the Support Plaza canopy.
 // Interrupt the east windbreak at the top of the outdoor escalator.

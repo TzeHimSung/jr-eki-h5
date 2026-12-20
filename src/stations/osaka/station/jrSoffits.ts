@@ -141,13 +141,38 @@ export function jrPanels() {
     const south = v > 37 && u > 47
     const undercroft = u < -81 && v > 37 && u > -140
     const overGate = (u >= -23 && u < -17) || (u > 89 && u <= 108)
-    if (!below && !west && !mido && !central && !south && !undercroft && !overGate) return false
-    const metal = west || south
-    const color = below ? 0xdfdfdf : west ? 0xc6c6c2 : central ? 0xeee7d9 : 0xe7e6dd
+    const eki = !below && u >= -82 && u < -48 && v < 46
+    const paidHall =
+      !below &&
+      ((u >= -48 && u < -23 && v < 46) || (u >= -122 && u < -82 && v <= 37))
+    const sakuraWest = !below && u >= -172 && u < -122 && v < 46
+    if (!below && !west && !mido && !central && !south && !undercroft && !overGate && !eki && !paidHall && !sakuraWest)
+      return false
+    const metal = west || south || sakuraWest
+    const color = below
+      ? 0xdfdfdf
+      : eki
+        ? 0xe8d9c0
+        : west || sakuraWest
+          ? 0xc6c6c2
+          : central
+            ? 0xeee7d9
+            : 0xe7e6dd
     b.block(x, y, z, w - 0.011, 0.113, d - 0.01, color, metal ? ribbed : below ? alloy : porcelain)
     function spot(X: number, Z: number, diameter = 0.194) {
       b.block(X, y - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
       b.block(X, y - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
+    }
+    if (eki) {
+      // Warm timber slatted ceiling accents & spotlights for Eki Marche Osaka 1F
+      for (const s of [-0.95, 0, 0.95]) {
+        b.block(x + s, y - 0.088, z, 0.085, 0.068, d - 0.06, 0x8d6746)
+      }
+      if ((i + j) % 2 === 0) {
+        spot(x - 0.45, z, 0.18)
+        spot(x + 0.45, z, 0.18)
+      }
+      return true
     }
     if (undercroft) {
       // Slender, shallow arches of light over the Sakurabashi lobby.

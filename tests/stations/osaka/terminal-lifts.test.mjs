@@ -23,15 +23,15 @@ const controls = async (t) => {
   return { c, camera, root }
 }
 
-test('Hankyu Osaka-Umeda (1F-3F) and Daimaru South Gate (1F-2F) lifts serve walkable public landings', () => {
-  assert.equal(w.lifts.length, 41)
+test('Hankyu Osaka-Umeda (1F-3F) and Daimaru South Gate (B1-2F) lifts serve walkable public landings', () => {
+  assert.equal(w.lifts.length, 43)
   assert.deepEqual(
     hankyuTerminalLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
     ['1F', '2F', '3F'],
   )
   assert.deepEqual(
     daimaruLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['1F', '2F'],
+    ['B1', '1F', '2F'],
   )
   for (const lift of terminalLifts) {
     for (const y of lift.levels) {
@@ -42,7 +42,7 @@ test('Hankyu Osaka-Umeda (1F-3F) and Daimaru South Gate (1F-2F) lifts serve walk
       assert.equal(liftAt(w, p), lift, `callable at y=${y}`)
       const [bx, bz] = localPoint(lift.x, lift.z, lift.shaft.yaw, 0, -(lift.shaft.depth / 2 + 1.2))
       assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined)
-      assert.equal(liftAt(w, { ...p, y: -6 }), undefined)
+      assert.equal(liftAt(w, { ...p, y: -12 }), undefined)
     }
   }
 })

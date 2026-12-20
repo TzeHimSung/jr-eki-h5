@@ -34,6 +34,7 @@ import { jrTicketing } from './jrTicketing.ts'
 import { gateCeiling, jrWaymarks, type TicketLine } from '../signage/jrWaymarks.ts'
 import { westTransfer } from './westTransfer.ts'
 import { linkHall } from './westTransferLayout.ts'
+import { concourseFacilities } from './concourseFacilities.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -315,6 +316,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     midLevel = midoLandingArt(scene),
     eastWells = midoBeltArt(scene),
     passages = jrPassages(scene, ticketing.legend),
+    facilities = concourseFacilities(scene),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
@@ -539,6 +541,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     undercroft(p)
     media(time, p)
     passages(time, p)
+    facilities(p)
     for (const { group, x, y, z, r } of groups)
       group.visible = p.y >= y - 7 && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
   }

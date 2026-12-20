@@ -136,9 +136,10 @@ function lift(b: Batch, x: number, y: number, z: number, count: number) {
   const metal = 0x9e896c
   for (let i = 0; i < count; i++) {
     const u = x + (i + 0.5 - count / 2) * 2.94
-    b.block(u, y + 1.52, z - 0.08, 2.69, 3.06, 0.16, black)
+    const activeShuttle = y === 0 && i === 1
+    if (!activeShuttle) b.block(u, y + 1.52, z - 0.08, 2.69, 3.06, 0.16, black)
     for (const d of [-1, 1]) {
-      b.block(u + d * 0.564, y + 1.316, z - 0.181, 1.114, 2.644, 0.072, metal, steel)
+      if (!activeShuttle) b.block(u + d * 0.564, y + 1.316, z - 0.181, 1.114, 2.644, 0.072, metal, steel)
       b.block(u + d * 1.242, y + 1.331, z - 0.136, 0.222, 2.65, 0.23, 0x766148, steel)
       b.block(u + d * 1.242, y + 1.78, z - 0.254, 0.016, 1.045, 0.017, 0xfeb376, glow)
     }

@@ -82,9 +82,10 @@ LUCUA 东馆 1F → LUCUA → 钟琴广场 → 星巴克 茶饮与咖啡。
 
 ## 继续逛梅田
 
-- **楼上**：从 5F 时空广场绕过挑空，经 7F 连廊、10F 和之庭上到 11F 风之广场与影院大厅。南楼东北直达电梯停靠 1F、14F、16F，换乘扶梯可到 15F 太阳广场。
-- **北侧**：从北广场到 Grand Front 南馆的 Apple 梅田，经连桥到北馆的无印良品和知识广场。继续前往 Grand Green 大阪、梅北公园和梅田蓝天大厦的地面庭院。
+- **站内商街与站台体验**：1F 闸外可连逛 [Eki Marché 大阪](umeda-progress/eki-marche-gate.jpg)、樱桥西高架下的 [Eki Marché UMEST](umeda-progress/umest-1f.jpg)、中央口东侧三面开放的 [Entrée Marché](umeda-progress/entre-marche-west.jpg) 与北侧 [LUCUA 1100 1F 双面展馆](umeda-progress/lucua1100-1f.jpg)；进闸后可在 [5・6 番](umeda-progress/platform-waiting-56.jpg)或 [11 番](umeda-progress/platform-waiting-11.jpg)等七座站台查看空调玻璃候车室、彩色排队带、动态特急座席 LED 与 CURICO 饮品机。
+- **楼上与无障碍直梯**：可乘北楼中庭观光电梯直达 B1、1F、2F、[5F 时空广场](umeda-progress/atrium-lift-5f.jpg)、7F 连廊与 10F 和之庭，再经影院电梯或扶梯上到 11F 风之广场；3F 中庭北缘设有 [大阪站城综合问讯台](umeda-progress/osc-info-3f.jpg)并贯通全线 3F 室外空中连廊；南楼除了 1F/14F/16F 餐厅直达梯，还可乘 [南门太阳广场电梯](umeda-progress/south-sun-lift-15f.jpg)直达 15F 太阳广场与扭蛋世界。
+- **北侧**：从北广场到 Grand Front 南馆的 Apple 梅田，经连桥到北馆的无印良品和知识广场；从梅北地下口 B1 公共厅可直接乘 [梅北绿境电梯](umeda-progress/green-place-lift-b1.jpg)直上 1F–3F 梅北公园与露台，继续前往 Grand Green 大阪和梅田蓝天大厦。
 - **东侧**：从钟琴广场向北过[友都八喜 A 连桥](umeda-progress/links-a.jpg)。屏幕正对桥头，向左去西入口，向右去东入口。可到 [LINKS 北侧连廊](umeda-progress/links-c.jpg)，或经[梅田站 5 号口](umeda-progress/metro-five.jpg)进地下街。向东的连桥通往阪急大阪梅田站、BIGMAN 与纪伊国屋书店，再去 HEP FIVE、HEP NAVIO 或茶屋町。
-- **南侧和西侧**：经南门连廊、大丸梅田店下到 B1，逛阪神百货和 DIAMOR。西口通往 KITTE 大阪，也可沿地下的 Garden Avenue 到 HERBIS，或从梅北地下口检票区外去 Time Out Market。
+- **南侧和西侧**：经南门连廊或大丸中央电梯下到 B1，逛 [大丸梅田 B1 美食街](umeda-progress/daimaru-b1-hanshin.jpg)、CROST 地下街、阪神百货与 DIAMOR；西口通往 KITTE 大阪与 [INOGATE 大阪 1F–2F 穿梭梯](umeda-progress/inogate-shuttle-1f.jpg)，也可沿花园大道到 HERBIS。
 
 这里的路线供游戏内探索。场景以 2026 年 12 月的公开资料为参照，不提供实时乘车、售票或无障碍出行保证。[查看实景与模拟边界](../README.md#实景与模拟)

@@ -409,7 +409,81 @@ export function jrTicketing() {
       h = 4.01,
       d = a.z1 - z,
       w = a.x1 - x
-    b.block(x + (3.61 + w) / 2, h / 2, z + d / 2, w - 3.61, h, d, 0xd0cbc0)
+    // Recess core slightly inside north/south/east faces so stone pilasters,
+    // signage lightboxes, ATM niches and locker bays stay strictly within a.x0..a.x1, a.z0..a.z1.
+    const coreX0 = x + 3.61
+    const coreX1 = a.x1 - 0.18
+    const coreZ0 = z + 0.18
+    const coreZ1 = a.z1 - 0.18
+    b.block((coreX0 + coreX1) / 2, h / 2, (coreZ0 + coreZ1) / 2, coreX1 - coreX0, h, coreZ1 - coreZ0, 0xd8d3c8)
+    // Architectural stone cladding, bronze plinths & warm cornice light strips on north/south/east facades
+    for (const [sideZ, signZ, rot] of [
+      [z + 0.09, -1, Math.PI],
+      [a.z1 - 0.09, 1, 0],
+    ] as const) {
+      const spanW = coreX1 - coreX0
+      const spanCx = (coreX0 + coreX1) / 2
+      b.block(spanCx, 0.18, sideZ, spanW, 0.36, 0.14, 0x48443d, steel)
+      b.block(spanCx, 3.74, sideZ, spanW, 0.44, 0.14, 0xb4a588)
+      b.block(spanCx, 3.48, sideZ + signZ * 0.03, spanW - 0.4, 0.055, 0.04, 0xffecc6, glow)
+      for (let px = coreX0 + 0.4; px <= coreX1 - 0.3; px += 4.5) {
+        b.block(px, h / 2, sideZ, 0.34, h - 0.04, 0.16, ivory)
+        b.block(px, 0.28, sideZ + signZ * 0.01, 0.38, 0.54, 0.16, 0x48443d, steel)
+      }
+      if (signZ > 0) {
+        // South face (z = -13, facing the 22 m Central E-W concourse): JR West travel & map lightboxes
+        const southSign = umedaFaceMaterial(
+          { jp: 'JR大阪駅 きっぷうりば・みどりの窓口・観光案内所', en: 'JR Tickets · Midori-no-Madoguchi · Travel Service Center', icons: ['ticket', 'info'], align: 'center' },
+          8.6,
+          0.74,
+          'jrDark',
+          'Central service south fascia',
+        )
+        b.block(spanCx, 3.02, a.z1 - 0.05, 8.8, 0.84, 0.08, 0x262a31, steel)
+        b.wall(spanCx, 3.02, a.z1 - 0.008, 8.6, 0.74, rot, southSign)
+        // Center the 3 JR route/platform lightboxes cleanly inside full 4.5 m pilaster bays
+        // (pilasters sit at coreX0 + 0.4 + k*4.5 -> bays centered at k=1.5, 3.5, 5.5).
+        for (const [idx, k] of [1.5, 3.5, 5.5].entries()) {
+          const lx = coreX0 + 0.4 + k * 4.5
+          b.block(lx, 1.66, a.z1 - 0.06, 4.02, 1.68, 0.08, 0x3b4048, steel)
+          b.wall(lx, 1.66, a.z1 - 0.016, 3.84, 1.48, rot, idx === 1 ? routes : legend)
+        }
+      } else {
+        // North face (z = -43, facing Central North concourse): ATM / Foreign Exchange & Coin Locker bays
+        const atmSign = umedaFaceMaterial(
+          { jp: 'ATM・外貨両替・コインロッカー', en: 'ATM · Currency Exchange · Coin Lockers', icons: ['locker'], align: 'center' },
+          7.6,
+          0.66,
+          'jrDark',
+          'Central service north fascia',
+        )
+        b.block(spanCx - 5.2, 3.04, z + 0.05, 7.8, 0.74, 0.08, 0x262a31, steel)
+        b.wall(spanCx - 5.2, 3.04, z + 0.008, 7.6, 0.66, rot, atmSign)
+        for (let k = 0; k < 4; k++) {
+          const ax = coreX0 + 3.2 + k * 2.1
+          b.block(ax, 1.24, z + 0.1, 1.32, 2.12, 0.16, 0x2b3c4d, steel)
+          b.block(ax, 1.54, z + 0.018, 0.78, 0.56, 0.02, 0xd4eef9, glow)
+          b.block(ax, 0.86, z + 0.03, 0.86, 0.16, 0.06, 0x9aa3aa, steel)
+        }
+        // Embedded stainless coin locker bank on east half of north wall
+        const lx0 = coreX0 + 15.2
+        b.block(lx0 + 6.4, 1.28, z + 0.11, 12.6, 2.18, 0.15, 0x5c6268, steel)
+        for (let c = 0; c < 12; c++) {
+          const bx = lx0 + 0.65 + c * 1.02
+          for (let r = 0; r < 4; r++) {
+            b.block(bx, 0.52 + r * 0.48, z + 0.028, 0.88, 0.41, 0.03, c % 3 === 0 ? 0xc8ccd0 : 0xb5bcc2, steel)
+          }
+        }
+      }
+    }
+    // East face (x = a.x1 = 46): clean stone piers & horizontal bands
+    const eastX = a.x1 - 0.09
+    b.block(eastX, 0.18, z + d / 2, 0.14, 0.36, d - 0.36, 0x48443d, steel)
+    b.block(eastX, 3.74, z + d / 2, 0.14, 0.44, d - 0.36, 0xb4a588)
+    b.block(eastX + 0.03, 3.48, z + d / 2, 0.04, 0.055, d - 0.6, 0xffecc6, glow)
+    for (let pz = z + 2; pz <= a.z1 - 2; pz += 5.2) {
+      b.block(eastX, h / 2, pz, 0.16, h - 0.04, 0.34, ivory)
+    }
     for (const edge of [z + 0.085, a.z1 - 0.085]) b.block(x + 1.805, h / 2, edge, 3.61, h, 0.17, ivory)
     b.block(x + 1.807, 3.661, z + d / 2, 3.614, 0.698, d, 0xb4a588)
     for (let i = 0; i < 10; i++) {

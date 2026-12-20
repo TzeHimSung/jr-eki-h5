@@ -35,7 +35,7 @@
 
 ## 南门大厦餐饮层与太阳广场
 
-- [1F 门厅实拍](https://www.lmaga.jp/news/2026/11/1121367/)、[二期开业空间资料](https://www.watch.impress.co.jp/docs/news/2144580.html)和[11 月开业实拍](https://miyoca.jp/check/5079)：东北侧 11、12 号餐厅直达电梯连接 1F、14F、16F，不在 15F 停靠。按现场区分 1F 石材和大箭头门贴、14F 走廊、16F 木地面与成排的圆形灯箱，东扶梯旁保留绿墙、展示座椅及种植座台。进梯时的后壁镜面按当前视点反射乘客和门厅，轿厢材质、行程时长、LED 节目和小摆件是模拟，未复制授权角色、广告影片或现场音轨。南楼西南侧等其它电梯仅保留外观和实体阻挡。
+- [1F 门厅实拍](https://www.lmaga.jp/news/2026/11/1121367/)、[二期开业空间资料](https://www.watch.impress.co.jp/docs/news/2144580.html)和[11 月开业实拍](https://miyoca.jp/check/5079)：东北侧 11、12 号餐厅直达电梯连接 1F、14F、16F，不在 15F 停靠；2026-12-20 另在南门大楼 `x=10, z=82` 增设可乘的**南门太阳广场电梯（`1F/2F/14F/15F/16F`）**以实现 15F 太阳广场与扭蛋世界无障碍直达，并将大丸梅田中央电梯延伸至 B1（`B1/1F/2F`）。按现场区分 1F 石材和大箭头门贴、14F 走廊、16F 木地面与成排的圆形灯箱，东扶梯旁保留绿墙、展示座椅及种植座台。进梯时的后壁镜面按当前视点反射乘客和门厅，轿厢材质、行程时长、LED 节目和小摆件是模拟，未复制授权角色、广告影片或现场音轨。南楼西南侧等其它未活化电梯井保留外观与实体阻挡。
 - [LUCUA 南楼 14F](https://www.lucua.jp/floormap/lucuasouth_14.html)、[15F](https://www.lucua.jp/floormap/lucuasouth_15.html)、[16F](https://www.lucua.jp/floormap/lucuasouth_16.html)：按 11 家和 17 家餐饮门面还原走廊，未开业铺面保留围挡；不开放店内就餐、工作区或另行管理入场的楼层。[失物中心](https://www.lucua.jp/access/)、[なんぼや・八光堂](https://www.lucua.jp/shopguide/id2001.html)、[ガチャワールド](https://www.lucua.jp/shopguide/id2060.html)与[现场照片](https://metronine.osaka/article_tour/20261211-lucua-south-characters-world/)供 15F 柜台、扭蛋机和扶梯位置参考。机器数量、柜内样品、桌椅和室内定位均为目测近似。
 - [太阳广场](https://osakastationcity.com/green/taiyo/)、[太阳时钟](https://tic.citizen.co.jp/sample/osaka.html)与[夜间照明实拍](https://osakacityview.blog.fc2.com/blog-entry-243.html)：以 OSM `w1315853212` 和 PLATEAU `bldg_bfee20ad` 退台区分 15F 中央庭院、16F 弧形东露台和 17F 较高的西露台。15F 白墙上的放射形金色时钟使用场景时间。室外扶手玻璃、双旗灯柱和多边形木座台按照片近似；为连通行走系统，14F 至 17F 的模拟高度采用 56、60、65、70 米，非实际海拔或测量值。
 
