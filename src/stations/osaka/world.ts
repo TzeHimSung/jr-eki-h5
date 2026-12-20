@@ -80,6 +80,7 @@ import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
 import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
 import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
 import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
+import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
@@ -185,6 +186,7 @@ places.push(
   ...grandFrontLiftPlan.pins,
   ...umekitaNorthLiftPlan.pins,
   ...deptStoreLiftPlan.pins,
+  ...terminalLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -794,6 +796,7 @@ const publicLiftPins = new Set([
   ...grandFrontLiftPlan.pins,
   ...umekitaNorthLiftPlan.pins,
   ...deptStoreLiftPlan.pins,
+  ...terminalLiftPlan.pins,
 ])
 const publicLiftBanks = {
   lifts: [
@@ -808,6 +811,7 @@ const publicLiftBanks = {
     ...grandFrontLifts,
     ...umekitaNorthLifts,
     ...deptStoreLifts,
+    ...terminalLifts,
   ],
 }
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))

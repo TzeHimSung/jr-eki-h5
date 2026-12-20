@@ -61,6 +61,7 @@ import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
 import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
 import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
 import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
+import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
 import { westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
@@ -97,6 +98,7 @@ export const lifts = [
   ...grandFrontLifts,
   ...umekitaNorthLifts,
   ...deptStoreLifts,
+  ...terminalLifts,
 ]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
@@ -683,6 +685,7 @@ for (const district of [
   grandFrontLiftPlan,
   umekitaNorthLiftPlan,
   deptStoreLiftPlan,
+  terminalLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)
