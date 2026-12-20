@@ -52,6 +52,7 @@ import { greenTransit } from './greenTransitLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
 import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
+import { cinemaLift, cinemaLiftPlan } from './cinemaLiftLayout.ts'
 import { westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
@@ -79,6 +80,7 @@ export const lifts = [
   ...bridgeLifts,
   atriumLift,
   carillonLift,
+  cinemaLift,
 ]
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
@@ -656,6 +658,7 @@ for (const district of [
   bridgeLiftPlan,
   atriumLiftPlan,
   carillonLiftPlan,
+  cinemaLiftPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

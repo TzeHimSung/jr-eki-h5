@@ -71,6 +71,7 @@ import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
 import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
+import { cinemaLift, cinemaLiftPlan } from './cinemaLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
@@ -166,6 +167,7 @@ places.push(
   ...herbisLink.pins,
   ...atriumLiftPlan.pins,
   ...carillonLiftPlan.pins,
+  ...cinemaLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -726,8 +728,8 @@ const paidLiftPins = new Set([
   ...bridgeLiftPlan.pins,
   ...transferPlan.pins,
 ])
-const publicLiftPins = new Set([...atriumLiftPlan.pins, ...carillonLiftPlan.pins])
-const publicLiftBanks = { lifts: [atriumLift, carillonLift] }
+const publicLiftPins = new Set([...atriumLiftPlan.pins, ...carillonLiftPlan.pins, ...cinemaLiftPlan.pins])
+const publicLiftBanks = { lifts: [atriumLift, carillonLift, cinemaLift] }
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
 const paidBanks = { lifts: [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts] }
 const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))

@@ -300,6 +300,8 @@ const stations = [
   ['hep-christmas-tree', 351.2, 0, 56.5, 366.8, 50.2, -0.26, 4.0],
   ['izumi-water-tree', 442.0, -6, 316.0, 452.0, 314.0, -0.09, 3.6],
   ['lucua-wall-tree', 155.5, 6, -61.5, 127.6, -67.5, -0.44, 4.2],
+  ['cinema-lift-10f', -8.15, 39, -63.4, -8.15, -58.4, -0.05, 3.8],
+  ['cinema-lift-11f', -8.15, 45, -63.8, -8.15, -58.4, -0.06, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
