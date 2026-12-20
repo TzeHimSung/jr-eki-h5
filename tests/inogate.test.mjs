@@ -91,7 +91,6 @@ test('Inogate uses its own site and current operating leases, not the old tenant
   assert.ok(closed[2] < -260, '202 is west of the public lift bank')
   for (const [x, y, z] of [
     [-245.89, 0, -71.032],
-    [-256.725, 6, -63.57],
     [-219.6, 6, -63.61],
   ]) {
     for (const u of [-0.534, 0.534])
@@ -99,6 +98,12 @@ test('Inogate uses its own site and current operating leases, not the old tenant
     for (const u of [-1.47, 0, 1.47])
       for (let v = -3.62; v < -0.62; v += 0.21) assert.equal(w.walkY(x + u, y, z + v), y, 'lift approach')
   }
+  // 2F BARCHICA03 2-car bank is recessed to z = -60.15 to align vertically with 3F-5F
+  for (const u of [-0.534, 0.534])
+    assert.equal(w.walkY(-256.725 + u, 6, -60.15 + 0.181, 0.04), undefined, 'solid recessed lift threshold')
+  for (const u of [-1.47, 0, 1.47])
+    for (let v = -3.62; v < -0.62; v += 0.21)
+      assert.equal(w.walkY(-256.725 + u, 6, -60.15 + v), 6, 'recessed lift alcove approach')
   for (const r of ino.ramps) {
     for (const offset of r.moving ? [-0.75, 0, 0.75] : [0]) {
       const low = rampPoint(r, -0.86, r.w * offset),
