@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { canvas, label } from '../../core/art.ts'
+import { interchangeTracks } from './transferLayout.ts'
 import type { GateDesign } from './interchangeGate.ts'
 import { drawArrow, drawJrMonogram, drawPictogram } from './signage/index.ts'
 
@@ -39,23 +40,13 @@ const routes = {
   HS01: ['大阪梅田', '福島', '野田', '淀川', '姫島', '千船', '杭瀬', '大物'],
   'JR-H44': ['尼崎', '加島', '御幣島', '海老江', '新福島', '北新地', '大阪天満宮', '大阪城北詰', '京橋'],
 }
-// Fixed directions rather than a departure board with fictitious live times.
-const tracks = {
-  M16: [
-    ['1', 'なんば・天王寺・なかもず', 'Namba, Tennoji, Nakamozu'],
-    ['2', '新大阪・箕面萱野', 'Shin-Osaka, Minoh-kayano'],
-  ],
-  T20: [
-    ['1', '天満橋・天王寺・八尾南', 'Temmabashi, Tennoji, Yaominami'],
-    ['2', '都島・大日', 'Miyakojima, Dainichi'],
-  ],
-  Y11: [['1·2', '本町・なんば・住之江公園', 'Hommachi, Namba, Suminoekoen']],
-  HS01: [['1-4', '尼崎・甲子園・神戸三宮', 'Amagasaki, Koshien, Kobe-Sannomiya']],
-  'JR-H44': [
-    ['1', '尼崎・宝塚・三ノ宮', 'Amagasaki, Takarazuka, Sannomiya'],
-    ['2', '京橋・四条畷・松井山手', 'Kyobashi, Shijonawate, Matsuiyamate'],
-  ],
-}
+// Fixed directions shared with Place Info (no fictitious live times).
+const tracks = Object.fromEntries(
+  Object.entries(interchangeTracks).map(([code, rows]) => [
+    code,
+    rows.map(([track, jp, , en]) => [track, jp, en] as const),
+  ]),
+) as unknown as Record<keyof typeof interchangeTracks, readonly (readonly [string, string, string])[]>
 
 function rect(c: Ink, x: number, y: number, w: number, h: number, color: string) {
   c.fillStyle = color

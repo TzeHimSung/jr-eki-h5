@@ -114,7 +114,9 @@ function entrances(parent: T.Group) {
       contact(b, x, y + 0.01, z, 3.15, 3.15)
     }
   }
-  for (const [x, z] of publicElevators)
+  for (const [i, [x, z]] of publicElevators.entries()) {
+    // publicElevators[1] is replaced by the interactive B1-2F lift in deptStoreLiftArt.ts.
+    if (i === 1) continue
     for (const y of [0, 6]) {
       if (y === 6 && z > 326) continue
       b.block(x, y + 2.76, z, 4.298, 5.611, 2.995, 0x54473d)
@@ -148,6 +150,7 @@ function entrances(parent: T.Group) {
         )
       }
     }
+  }
   b.finish(196)
   detail.finish(89)
 }

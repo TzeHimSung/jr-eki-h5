@@ -205,6 +205,20 @@ export type StreetMap = {
   parks: { points: Point[]; type: string }[]
   vehicle?: { x: number; z: number; speed: number }
 }
+export type DepartureRow = {
+  track: string
+  service: string
+  destination: string
+  time?: string
+  cars?: number
+  color: string
+  boarding?: boolean
+  minutes?: number
+}
+export type DepartureBoard = {
+  heading: string
+  rows: DepartureRow[]
+}
 export interface WalkMap {
   start: Spawn & { pitch?: number }
   lifts: LiftBank[]
@@ -236,4 +250,5 @@ export interface WalkMap {
   ambience(p: Pos, time: number, yaw?: number): Ambience
   enclosure(a: Area): { indoor: boolean; height: number; atrium: boolean } | undefined
   boundary(a: Area, callback: (x: number, z: number, X: number, Z: number, rotation: number) => void): void
+  departures?(place: Place, time: number, locale: 'zh-CN' | 'en'): DepartureBoard | undefined
 }

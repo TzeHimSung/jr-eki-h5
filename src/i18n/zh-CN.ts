@@ -76,4 +76,7 @@ export const zh = {
   resume: '继续漫游',
   stations: '返回车站选择',
   viewOnMap: '在地图上看',
+  boardingNow: '乘车中',
+  departInMin: '{min}分后',
+  carsUnit: '{cars}节',
 }

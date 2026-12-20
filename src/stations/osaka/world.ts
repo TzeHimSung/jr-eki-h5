@@ -78,6 +78,9 @@ import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
 import { inogateLift, inogateLiftPlan } from './inogateLiftLayout.ts'
 import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
 import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
+import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
+import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
+import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
@@ -91,6 +94,7 @@ import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } fr
 import baked from './floors.json' with { type: 'json' }
 
 export * from './layout.ts'
+export { osakaDepartures as departures } from './departuresInfo.ts'
 import { staff as storeStaff } from './interiorLayout.ts'
 import { counterStaff } from './retailRows.ts'
 export const staff = [
@@ -180,6 +184,9 @@ places.push(
   ...inogateLiftPlan.pins,
   ...ggoLiftPlan.pins,
   ...grandFrontLiftPlan.pins,
+  ...umekitaNorthLiftPlan.pins,
+  ...deptStoreLiftPlan.pins,
+  ...terminalLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -787,6 +794,9 @@ const publicLiftPins = new Set([
   ...inogateLiftPlan.pins,
   ...ggoLiftPlan.pins,
   ...grandFrontLiftPlan.pins,
+  ...umekitaNorthLiftPlan.pins,
+  ...deptStoreLiftPlan.pins,
+  ...terminalLiftPlan.pins,
 ])
 const publicLiftBanks = {
   lifts: [
@@ -799,6 +809,9 @@ const publicLiftBanks = {
     inogateLift,
     ggoLift,
     ...grandFrontLifts,
+    ...umekitaNorthLifts,
+    ...deptStoreLifts,
+    ...terminalLifts,
   ],
 }
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))

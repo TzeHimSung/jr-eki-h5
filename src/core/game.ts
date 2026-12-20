@@ -141,6 +141,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (station.shortcut) el('shortcut').textContent = t('returnTo', { place: station.shortcut.name[lang] })
     updateLocation()
     updatePace()
+    if (mode === 'info') renderPlaceInfo()
   }, signal)
   el('sens').addEventListener(
     'input',
@@ -198,12 +199,54 @@ export async function startGame(visit: Visit, station: StationScene) {
     show('map')
     map.open(place)
   }
-  function showPlaceInfo() {
+  function renderPlaceInfo() {
     const a = zone(p),
-      info = el('info')
-    info.querySelector('h2')!.textContent = a.name[getLocale()]
+      info = el('info'),
+      lang = getLocale()
+    info.querySelector('h2')!.textContent = a.name[lang]
     info.querySelector('small')!.textContent = a.jp + '   ·   ' + floorLabel(a)
-    info.querySelector('p')!.textContent = a.info[getLocale()]
+    info.querySelector('p')!.textContent = a.info[lang]
+    const box = el('info-departures')
+    const board = world.departures?.(a, time, lang)
+    if (board && board.rows.length) {
+      box.querySelector('h3')!.textContent = board.heading
+      const ul = box.querySelector('ul')!
+      ul.replaceChildren()
+      for (const row of board.rows) {
+        const li = document.createElement('li')
+        if (row.boarding) li.className = 'boarding'
+        else if (!row.time) li.className = 'dep-dir'
+        const trk = document.createElement('span')
+        trk.className = 'dep-track'
+        trk.textContent = row.track
+        const svc = document.createElement('span')
+        svc.className = 'dep-svc'
+        svc.style.background = row.color
+        svc.textContent = row.service
+        const dst = document.createElement('span')
+        dst.className = 'dep-dest'
+        dst.textContent = row.destination
+        if (row.time) {
+          const tm = document.createElement('time')
+          tm.className = 'dep-time'
+          tm.textContent = row.time
+          const meta = document.createElement('span')
+          meta.className = 'dep-meta'
+          const status = row.boarding ? t('boardingNow') : t('departInMin', { min: String(row.minutes ?? 0) })
+          meta.textContent = row.cars ? `${status} · ${t('carsUnit', { cars: String(row.cars) })}` : status
+          li.append(trk, svc, dst, tm, meta)
+        } else {
+          li.append(trk, svc, dst)
+        }
+        ul.append(li)
+      }
+      box.hidden = false
+    } else {
+      box.hidden = true
+    }
+  }
+  function showPlaceInfo() {
+    renderPlaceInfo()
     show('info')
   }
   function selectLanding() {

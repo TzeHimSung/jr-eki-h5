@@ -409,7 +409,8 @@ function aoba(g: T.Group) {
       b.pipe(x, 16.84, z, x + Math.cos(yaw) * 3.49, 18.35, z + Math.sin(yaw) * 3.49, 0.156, white, steel)
     }
   }
-  for (const [x, z] of cores) {
+  for (const [i, [x, z]] of cores.entries()) {
+    if (i === 0) continue // cores[0] hosts the interactive 1F-3F panoramic elevator in umekitaNorthLiftArt.ts
     b.block(x, 8.89, z, 3.38, 17.79, 3.38, 0x90aeb1, glass, 0.545)
     for (const s of [-1, 1])
       for (const d of [-1, 1]) {

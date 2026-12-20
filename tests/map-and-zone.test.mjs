@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pedestrians } from '../src/core/pedestrians.ts'
 import { liftAt } from '../src/core/lift.ts'
-import { liftMarkers, matchesPlace } from '../src/core/map.ts'
+import { liftMarkers, matchesPlace, routeSummary } from '../src/core/map.ts'
 import { zh } from '../src/i18n/zh-CN.ts'
 import { en } from '../src/i18n/en.ts'
 import { transferLockers } from '../src/stations/osaka/midoLandingLayout.ts'
@@ -125,4 +125,23 @@ test('2D map category filters and search terms combine cleanly across all 5 filt
   assert.equal(matchesPlace(cinemaLift, true, 'lift', 'north gate cinema lift', 'cinema'), true)
   assert.equal(matchesPlace(cinemaLift, true, 'lift', 'north gate cinema lift', 'herbis'), false)
   assert.equal(matchesPlace(cinemaLift, true, 'mall', 'north gate cinema lift', ''), false)
+})
+
+test('2D map routeSummary() computes walking distance, ETA, lift rides, and gate crossings', () => {
+  const from = w.places.find((p) => p.id === 'cinemaLift10')
+  const to = w.places.find((p) => p.id === 'cinemaLift11')
+  assert.ok(from && to)
+  const s = routeSummary(w, [
+    { x: from.x, y: from.y, z: from.z - 20 },
+    from,
+    to,
+    { x: to.x, y: to.y, z: to.z - 80 },
+  ])
+  assert.equal(s.liftCount, 1)
+  assert.equal(s.gateCrossings, 0)
+  assert.ok(s.distanceM >= 100 && s.distanceM <= 115)
+  assert.ok(s.walkMin >= 1)
+  const mapSource = readFileSync(new URL('../src/core/map.ts', import.meta.url), 'utf8')
+  assert.ok(mapSource.includes('preview = p ? (p === dest ? route : guide(p)(c.p)) : []'))
+  assert.ok(mapSource.includes('#6ee2ff'))
 })

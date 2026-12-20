@@ -48,10 +48,10 @@ test('North and central Umeda have different portrait sizes and two-sided displa
   const counts = { 55: 0, 65: 0 }
   const matrix = new Matrix4(),
     scale = new Vector3()
-  let texture
+  const textures = new Set()
   scene.traverse((o) => {
     if (o.material?.name !== 'Concourse Vision') return
-    texture = o.material.map
+    textures.add(o.material.map)
     assert.ok(o.isInstancedMesh)
     for (let j = 0; j < o.count; j++) {
       o.getMatrixAt(j, matrix)
@@ -63,11 +63,12 @@ test('North and central Umeda have different portrait sizes and two-sided displa
     }
   })
   assert.deepEqual(counts, { 55: 52, 65: 12 })
+  assert.equal(textures.size, 2, 'M16 and T20 concourses use distinct line-specific campaign textures')
   const p = w.places.find((t) => t.id === 'higashiNorth')
   view(0, p)
-  const offset = texture.offset.x
+  const offsets = [...textures].map((t) => t.offset.x)
   view(12, p)
-  assert.notEqual(offset, texture.offset.x)
+  for (const [i, t] of [...textures].entries()) assert.notEqual(offsets[i], t.offset.x)
 })
 
 test('All gate assemblies face the public platform markers, not a blank wall or open sky', () => {

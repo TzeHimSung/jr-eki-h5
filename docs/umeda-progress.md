@@ -2,29 +2,40 @@
 
 [文档目录](README.md) · [现状总览](#分区与系统现状) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**当前检查点：2026-12-20（PR #11 [`8792123`](https://github.com/TzeHimSung/jr-eki-h5/commit/8792123) 合入后追加收口分支 `feat/osaka-grand-front-lifts-and-lift-ux` 基线 `f3e566f`，全量 1,052 项单测与 Chrome / Edge 双端回归 100% 通过）。** 实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；当前仅开放**大阪站与梅田商圈**，选站页中的新宿站、东京站保持未开放（`enabled: false`）。本轮将 **梅田全域所有主要多层商业综合体全部纳入交互式公共电梯网**（继 PR #11 新增北楼影院 10F–11F、KITTE 大阪 B1–3F、LINKS UMEDA B1–2F、阪急三番街北 B2–1F、INOGATE / バルチカ03 2F–5F、Grand Green 南馆 / Time Out Market B1–2F 后，进一步补齐 **Grand Front 大阪南馆 1F–2F 与北馆知识广场 1F–2F**，全图增至 **34 部可乘电梯 / 35 台轿厢 / 81 个候梯点** 与 **274 个可搜目的地**），升级 **2D 互动地图筛选、楼层/缩放键盘热键、`⇅` 电梯徽标** 以及 **电梯选层弹窗 `1–9`/`↑↓` 快捷键**，拓展 **纯本地 WebAudio 材质脚步声与分区空间氛围声场**，补齐 **Grand Green Holiday 2026 大顶棚星灯/南草坪镜池水灯与大阪站城 10F/11F/15F–17F 屋顶冬夜灯饰**，并通过 18 点位 4K 实机巡检修复宽幅连间店招缺字与旧机位遮挡；全站继续维持静态共面零新增（`largeDifferent: 52`）、`routes/grid/sightlines` 全 0 故障及 **Chrome / Edge 双端 `npm run check`（含 5 次进退零残留）与 `turn.mjs --walk` 0 卡顿 100% 全通**。
+**当前检查点：2026-12-20（PR #11 [`8792123`](https://github.com/TzeHimSung/jr-eki-h5/commit/8792123) 与 PR #12 [`06256e0`](https://github.com/TzeHimSung/jr-eki-h5/commit/06256e0) 合入并同步 `origin/main` 屏幕空间地面反射 [`da3df40`](https://github.com/TzeHimSung/jr-eki-h5/commit/da3df40) 后，本轮分支 `feat/osaka-departures-ui-dept-lifts-and-map-polish` 全量 1,068 项单测与 Chrome / Edge 双端回归 100% 通过）。** 实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；当前仅开放**大阪站与梅田商圈**，选站页中的新宿站、东京站保持未开放（`enabled: false`）。本轮完成 **40 部交互式电梯大满贯（41 台轿厢 / 98 个候梯点 / 291 个可搜目的地）**：在 PR #12 的 34 部基础上，进一步补齐 **梅北 Green Place 1F–3F 观光电梯、Grand Green 北馆 JAM BASE 1F–2F、阪急百货梅田本店 B2–2F、阪神梅田本店 B1–2F、阪急大阪梅田站 1F–3F 与大丸梅田/南门大楼 1F–2F** 共 6 部公共电梯；根治多停层电梯寻路三角不等式缺陷（[bake.mjs](../tools/bake.mjs) 统一按单部电梯井赋予一致的 `area` 代价，全站同梯折返归零）；在 **`E` 地点详情弹窗**上线 **JR 大阪站 1–11 / 21–24 番与阪急三线实时 2026-12-15 平日发车表** 以及 **大阪 Metro（M16/T20/Y11）、阪神（HS01）与 JR 东西线（JR-H44）官方站台方向指引**；为 **2D 互动地图**新增 **悬停标牌提示、双击直启导航、选中即显青色虚线步行路线预览及真实步行距离/耗时/乘梯数摘要**；并通过 32 点位 4K 实机深度巡检，将东梅田 `T20` 柱屏升级为谷町线专属紫底海报并封补北通道吊顶接缝、调整 NOMOKA 灯笼高度消除 `CRAFT BEER MARKET` 等招牌遮挡、修复 9 处旧版越界/贴墙巡检机位；合并 `main` 的半分辨率屏幕空间地面反射（SSR）与 896 MiB 静态贴图驻留预算后，4K 主大厅绘制调用再降约 40–50%、实走设备 P50 降至 `5.3 ms`，全站保持 `coplanar.mjs` `largeDifferent: 52`、`routes/grid/sightlines` 全 0 故障、Chrome / Edge 双端 `npm run check`（含 5 次进退零残留）与 `turn.mjs --walk` 0 卡顿 100% 通过。
 
-| 维度 | 当前代码核验基线（`2026-12-20` / `f3e566f`） |
+| 维度 | 当前代码核验基线（`2026-12-20` / 合并 `da3df40`） |
 | --- | --- |
-| 入口与跨平台启动 | 选站首包 `index-*.js` 维持 **`12.45 kB`**（gzip `5.98 kB`，不预引入 Three.js 或车站资产），背景图 [osaka-plaza.jpg](../public/osaka-plaza.jpg) 为 2026-12-15 18:18 实机 4K 5F 时空广场冬夜全景；支持 Windows ([Start.cmd](../Start.cmd)) 与 macOS/Linux ([start.sh](../start.sh)) 本地离线启动及跨平台自动开浏览器 ([launch.mjs](../tools/launch.mjs))。 |
-| 空间与步行网 | **274 个可搜目的地**（含开场点共 **275 寻路端点**，全部具备独立中/英/日地名与非占位双语说明）、**15 个导航层**（`B2`–`17F`；HERBIS 电梯、地图详情与 HUD 按楼内 B2/B1/1F 独立显示）、**1,220 个步行区**（烘焙全站网 **65,062 三角形** / 公共网 **58,486 三角形**）、**8 处 JR 检票口**、**200 段坡梯通道**（合计 **206 条扶梯带**）、**34 部可乘电梯**（35 台轿厢、**81 个候梯点**，其中 **12 部公共商业电梯**覆盖北楼中庭/影院/钟琴/南楼直达/HERBIS/KITTE/LINKS/三番街北/INOGATE/Grand Green 南馆/Grand Front 南馆/Grand Front 北馆 + **22 部 JR 闸内无障碍电梯**）。 |
-| 铁路与真实时刻表 | **8 座站台岛、15 条番线**（高架 1–11、梅北地下 21–24；3–11 番补齐连桥下双面站名灯箱、绿面站钟、广播/监控；21–24 番补齐隧道侧壁、柱灯与 24 番京都端施工导槽）；**1,354 班** JR 大阪站 + **798 班**阪急大阪梅田 3 线完整 24 小时平日时刻；**14 种** JR 西日本主力车型、**43 组**番线编组变体与 GPU 实例化共享位姿池。 |
-| 全域标识与冬季盛典 | [统一标识引擎](../src/stations/osaka/signage/index.ts)（27 套运营商配色、22 枚标徽、20 类 JIS 矢量象形）；宽幅多跨商铺招牌全面补齐居中/宽跨显示；全域植物完成 12 月冬季化（0 处旧版夏绿 `greenery()`）；实装 **14 处 2026-12-15 实景冬季灯饰/圣诞装置**：梅北 51 万球香槟金树灯、**Grand Green Holiday 2026 罗敦心广场大顶棚星灯与南草坪镜池水灯**、**10F 和之庭竹灯与 11F 风之广场/15F–17F 太阳广场冬夜灯饰**、梅田蓝天大厦 25 m 星光树与 4 座木屋集市、LUCUA 东墙 24 m 灯树、5F 时空广场 Twilight Fantasy 金色星帘、Grand Front 北馆 12.8 m 森林树、梅北广场真冰滑冰场与绿熊喷泉、阪急 1F Lumière 丝带灯与 7 座雪球橱窗、KITTE 5.2 m 旋转木偶树、NU 茶屋町 4 m 簇绒树、DIAMOR Snow Fantasy 飘雪树、HEP FIVE 6.8 m 真杉树、御堂筋烛光金街树与 Whity 泉之广场冬环。 |
-| 交互、声场与客流 | **2D 互动地图**支持 5 类分区筛选胶囊（全部/车站/商业/广场/电梯）、实时匹配计数、清空键、`/` 聚焦与 `Enter` 首选、`PageUp/PageDown`（或 `[/]`）切层、`+/-/0` 缩放居中、当前楼层高亮、目标直线距离与金/蓝 `⇅` 电梯徽标；**电梯选层弹窗**支持 `↑/↓`、`Home/End` 与 `1–9` 快捷直选并附 `<kbd>` 键位提示；**纯本地 WebAudio 声场**区分木栈道/地毯/石材脚步声，并在滑冰场、美食厅、钟琴/金钟与冬季圣诞树附近提供严格局部空间氛围音（乘梯移动时静音）；全图 **2,666 名行人** + 3 档 GPU LOD，保留单按 `Shift` 走跑、`Space` 跳跃与中英双语切换。 |
-| 渲染与多线程管线 | 运行时默认 `auto`（封顶 **2560 × 1440 / 2K**），可选 720p/1080p/2K/4K、精细/流畅效果与 55/100/150 m 人群距离；**4+1 多线程 Worker 架构**、反向 32 位浮点深度、静态共面零闪烁（`largeDifferent: 52`）、按层密闭楼板裁剪、2×2 远景合并 LOD、PCF 稳定阴影、异步着色器编译、2 MiB 分条大贴图流与 4 探针预测镜头。 |
-| 测试与巡检覆盖 | **181 个** `*.test.mjs` 套件共 **1,052 项**单元/契约用例（全通）、**6 个** Chrome/Edge 双端浏览器与电梯/镜头集成脚本、**315 个** [survey.mjs](../tools/survey.mjs) 机位，以及 `bake`、`routes`、`grid`、`sightlines`、`turn`、`coplanar`、`view` 等全套验证工具。 |
+| 入口与跨平台启动 | 选站首包 `index-*.js` 维持 **`12.59 kB`**（gzip `6.05 kB`，不预引入 Three.js 或车站资产），背景图 [osaka-plaza.jpg](../public/osaka-plaza.jpg) 为 2026-12-15 18:18 实机 4K 5F 时空广场冬夜全景；支持 Windows ([Start.cmd](../Start.cmd)) 与 macOS/Linux ([start.sh](../start.sh)) 本地离线启动及跨平台自动开浏览器 ([launch.mjs](../tools/launch.mjs))。 |
+| 空间与步行网 | **291 个可搜目的地**（含开场点共 **292 寻路端点**，全部具备独立中/英/日地名与非占位双语说明）、**15 个导航层**（`B2`–`17F`；HERBIS 电梯、地图详情与 HUD 按楼内 B2/B1/1F 独立显示）、**1,220 个步行区**（烘焙全站网 **65,134 三角形** / 公共网 **58,558 三角形**）、**8 处 JR 检票口**、**200 段坡梯通道**（合计 **206 条扶梯带**）、**40 部可乘电梯**（41 台轿厢、**98 个候梯点**，其中 **18 部公共商业与换乘电梯**覆盖北楼中庭/影院/钟琴/南楼直达/大丸南门/HERBIS/KITTE/LINKS/三番街北/阪急大阪梅田站/阪急百货/阪神百货/INOGATE/Grand Green 南馆与北馆 JAM BASE/梅北 Green Place/Grand Front 南馆与北馆 + **22 部 JR 闸内无障碍电梯**）。 |
+| 铁路与真实时刻表 | **8 座站台岛、15 条番线**（高架 1–11、梅北地下 21–24；3–11 番补齐连桥下双面站名灯箱、绿面站钟、广播/监控；21–24 番补齐隧道侧壁、柱灯与 24 番京都端施工导槽）；**1,354 班** JR 大阪站 + **798 班**阪急大阪梅田 3 线完整 24 小时平日时刻并与 **`E` 地点详情实时发车表**单一真源联动；5 座地下换乘站（M16/T20/Y11/HS01/JR-H44）在 `E` 详情提供官方固定方向指引（不虚构时刻）；**14 种** JR 西日本主力车型、**43 组**番线编组变体与 GPU 实例化共享位姿池。 |
+| 全域标识与冬季盛典 | [统一标识引擎](../src/stations/osaka/signage/index.ts)（27 套运营商配色、22 枚标徽、20 类 JIS 矢量象形）；东梅田 `T20` 14 根数字柱切换谷町线专属紫底轮播海报（与 M16 分离）、NOMOKA 居酒屋灯笼上移让清全街招牌、宽幅多跨商铺招牌全面补齐；全域植物完成 12 月冬季化（0 处旧版夏绿 `greenery()`）；实装 **14 处 2026-12-15 实景冬季灯饰/圣诞装置**：梅北 51 万球香槟金树灯、Grand Green Holiday 2026 罗敦心广场大顶棚星灯与南草坪镜池水灯、10F 和之庭竹灯与 11F 风之广场/15F–17F 太阳广场冬夜灯饰、梅田蓝天大厦 25 m 星光树与 4 座木屋集市、LUCUA 东墙 24 m 灯树、5F 时空广场 Twilight Fantasy 金色星帘、Grand Front 北馆 12.8 m 森林树、梅北广场真冰滑冰场与绿熊喷泉、阪急 1F Lumière 丝带灯与 7 座雪球橱窗、KITTE 5.2 m 旋转木偶树、NU 茶屋町 4 m 簇绒树、DIAMOR Snow Fantasy 飘雪树、HEP FIVE 6.8 m 真杉树、御堂筋烛光金街树与 Whity 泉之广场冬环。 |
+| 交互、声场与客流 | **2D 互动地图**支持 5 类分区筛选胶囊、实时匹配计数、清空键、`/` 聚焦与 `Enter` 首选、`PageUp/PageDown`（或 `[/]`）切层、`+/-/0` 缩放居中、**画布悬停浮标提示、双击直启导航、选中即显青色虚线步行路线预览及真实步行距离/耗时/乘梯数摘要**与金/蓝 `⇅` 电梯徽标；**`E` 地点详情弹窗**内嵌 JR/阪急实时发车表与 5 座地下换乘站官方方向指引；**电梯选层弹窗**支持 `↑/↓`、`Home/End` 与 `1–9` 快捷直选并附 `<kbd>` 键位提示；**纯本地 WebAudio 声场**区分石材/木栈道/地毯脚步声与 4 类局部空间氛围音；全图 **2,666 名行人** + 3 档 GPU LOD，保留单按 `Shift` 走跑、`Space` 跳跃与中英双语切换。 |
+| 渲染与多线程管线 | 运行时默认 `auto`（封顶 **2560 × 1440 / 2K**），可选 720p/1080p/2K/4K、精细/流畅效果与 55/100/150 m 人群距离；**4+1 多线程 Worker 架构**、半分辨率屏幕空间地面反射（SSR）、896 MiB 静态画布贴图驻留裁剪、反向 32 位浮点深度、静态共面零闪烁（`largeDifferent: 52`）、按层密闭楼板裁剪、2×2 远景合并 LOD、PCF 稳定阴影、异步着色器编译、2 MiB 分条大贴图流与 4 探针预测镜头。 |
+| 测试与巡检覆盖 | **185 个** `*.test.mjs` 套件共 **1,068 项**单元/契约用例（全通）、**6 个** Chrome/Edge 双端浏览器与电梯/镜头集成脚本、**328 个** [survey.mjs](../tools/survey.mjs) 机位，以及 `bake`、`routes`、`grid`、`sightlines`、`turn`、`coplanar`、`view` 等全套验证工具。 |
 
 ## 本轮改动
 
-**2026-12-20 梅田全域商业电梯大满贯（26 → 34 部）、2D 地图与乘梯快捷键、本地空间声场及冬夜公园/屋顶灯饰全量验收完成（PR #11 [`8792123`](https://github.com/TzeHimSung/jr-eki-h5/commit/8792123) + PR #12 分支 `feat/osaka-grand-front-lifts-and-lift-ux` 基线 `f3e566f`）。**
+**2026-12-20 40 部交互式电梯大满贯（34 → 40 部）、实时列车时刻/换乘指引弹窗、2D 地图路线预览与 32 点位 4K 深度巡检修复全量验收完成（分支 `feat/osaka-departures-ui-dept-lifts-and-map-polish`，基线 `7ab7606`）。**
 
 | 专题 | 本轮实装内容与涉及模块 |
 | --- | --- |
-| **商业综合体公共电梯全覆盖（26 → 34 部，58 → 81 候梯点）** | 新增 8 部严格隔离于 JR 闸外的交互式公共电梯：<br>1. [北楼影院电梯 10F–11F](../src/stations/osaka/cinemaLiftLayout.ts)（对齐 11F 影院大厅中央电梯井并在 10F 餐饮层雕凿匹配三梯石材核心筒，连结和之庭与影院/风之广场）；<br>2. [KITTE 大阪 B1–3F 电梯](../src/stations/osaka/kitteLiftLayout.ts)（对齐 1F 既有的古铜色核心筒，直通 B1 うめよこ、1F 旧邮局中庭、2F Feel JAPAN 与 3F 工艺生活）；<br>3. [LINKS UMEDA / 友都八喜 B1–2F 电梯](../src/stations/osaka/linksLiftLayout.ts)（位于中央挑空通道，红带浅石外观贯穿地下餐饮横丁与 1F/2F 连桥）；<br>4. [阪急三番街北馆 B2–1F 电梯](../src/stations/osaka/sanbangaiLiftLayout.ts)（直连 B2 `UMEDA FOOD HALL`、B1 `KIDDY LAND` 与 1F `HANKYU BRICK MUSEUM` / 茶屋町口，并增设 1F 街面铜檐遮雨亭）；<br>5. [INOGATE 大阪・バルチカ03 2F–5F 电梯](../src/stations/osaka/inogateLiftLayout.ts)（在 2F 色彩通道实凿与 3F–5F 毫米对齐的内凹电梯前厅，双梯外观东轿可乘，直达 3F BLUE YARD、4F 餐饮街与 5F 酒馆横丁）；<br>6. [Grand Green 南馆 / Time Out Market B1–2F 电梯](../src/stations/osaka/ggoLiftLayout.ts)（B1 深炭雪松、1F/2F 洞石古铜风格，直连 Time Out Market 东口、1F 下沉庭院与 2F 公园连廊）；<br>7. [Grand Front 大阪南馆 1F–2F 与北馆知识广场 1F–2F 电梯](../src/stations/osaka/grandFrontLiftLayout.ts)（珍珠石 + 雪松纵肋 + 古铜冠顶，南馆串联 `AUX BACCHANALES` 与 2F 精品长廊，北馆直临 7 层知识广场中庭与 12.8 m Evergreen Forest Tree）。 |
-| **2D 互动地图与乘梯键盘 UX 升级** | [map.ts](../src/core/map.ts)、[game.html](../src/core/game.html)、[game.ts](../src/core/game.ts)、[lift.ts](../src/core/lift.ts)、[style.css](../src/style.css) 与双语词典新增 5 枚分类筛选胶囊（全部 / 车站 / 商业 / 广场 / 电梯）、实时匹配计数与清空键、`/` 聚焦与 `Enter` 选定首项、`PageUp/PageDown`（或 `[/]`）切换楼层、`+/-/0` 缩放与居中、当前楼层高亮、目标直线距离、金/蓝 `⇅` 电梯徽标，以及电梯选层弹窗 `↑/↓`、`Home/End`、`1–9` 快捷直选与 `<kbd>` 键位提示。 |
-| **纯本地 WebAudio 声场与材质脚步声** | [sound.ts](../src/core/sound.ts)、[core/world.ts](../src/core/world.ts) 与 [osaka/world.ts](../src/stations/osaka/world.ts) 新增 `wood`（屋顶木平台/花园）与 `carpet`（影院大厅）材质脚步声，并零外网合成 4 类严格局部空间环境音：梅北滑冰场冰刀滑行声、主要美食厅/餐饮层人群与餐具低语、2F 钟琴/5F 金钟报时余韵及圣诞树冬夜钢片琴微响（乘梯移动时自动静音）。 |
-| **Grand Green Holiday 2026 & 站城屋顶冬夜灯饰** | [parkRoofs.ts](../src/stations/osaka/parkRoofs.ts) 为罗敦心广场大顶棚增设 18 盏星光吊灯与主拱星光节点；[parkWater.ts](../src/stations/osaka/parkWater.ts) 为南草坪镜池 `w1313936495` 增补 9 枚漂浮暖珀水灯球与加密池沿 LED；[roofGardens.ts](../src/stations/osaka/roofGardens.ts) 与 [sunPatio.ts](../src/stations/osaka/sunPatio.ts) 为 10F 和之庭增设 6 座竹条 `竹あかり` 地灯、11F 风之广场廊架挂串灯及 15F–17F 太阳广场树冠暖金星灯。 |
-| **18 点位 4K 实机巡检与修复** | 在 18 处经典大厅 4K 复检中发现宽幅多跨商铺间隔出招问题，优化 [showcases.ts](../src/stations/osaka/showcases.ts) 宽跨布招规则使 `BEAMS HOUSE`、`COACH`、`UNIQLO` 每段大跨立面皆清晰出招；同步修正 [survey.mjs](../tools/survey.mjs) 中 `kitte`、`herbis`、`sky-tower` 3 处过期贴墙旧机位，并新增 18 个新电梯与冬景 4K 巡检机位（全库共 **311 机位**）。 |
+| **6 部核心商业与枢纽电梯（34 → 40 部，81 → 98 候梯点）** | 新增 6 部严格隔离于 JR 闸外的交互式公共电梯（全图达 **40 部电梯 / 41 台轿厢 / 98 候梯点 / 291 地名**）：<br>1. [梅北 Green Place 1F–3F 观光电梯](../src/stations/osaka/umekitaNorthLiftLayout.ts)（无缝融入绿叶广场既有 3.5 m 玻璃观光井道 `cores[0]`，连通 1F 公园地面、2F 美食餐饮廊与 3F 屋顶露台）；<br>2. [Grand Green 北馆 JAM BASE 1F–2F 电梯](../src/stations/osaka/umekitaNorthLiftLayout.ts)（洞石雪松核心筒，串联北公园绿道与 2F 北馆连廊）；<br>3. [阪急百货梅田本店 B2–2F 电梯](../src/stations/osaka/deptStoreLiftLayout.ts)（奶油石灰石 + 阪急栗红冠顶 + 镀金门框，直通 B2 生鲜市场/木村水果、B1 Depachika 食品馆、1F 配饰馆与 2F 美妆馆）；<br>4. [阪神梅田本店 B1–2F 电梯](../src/stations/osaka/deptStoreLiftLayout.ts)（直接活化既有实测 `publicElevators[1]` 深胡桃石材电梯井，无障碍贯通 B1 食品馆/Snack Park、1F 食祭露台与 2F 步行天桥）；<br>5. [阪急大阪梅田站 1F–3F 电梯](../src/stations/osaka/terminalLiftLayout.ts)（象牙石材 + 阪急栗红冠顶与 `HK` 标徽，紧邻西侧扶梯群直通 1F BIGMAN/纪伊国屋、2F 中央检票口与 3F 站台检票层）；<br>6. [大丸梅田・南门大楼 1F–2F 电梯](../src/stations/osaka/terminalLiftLayout.ts)（对齐南门柱网轴线与炭黑泛光柱头，直连 1F 大丸腕表区与 2F 南门美妆连廊）。 |
+| **多停层电梯寻路三角不等式根治** | 修复 [bake.mjs](../tools/bake.mjs) 原按单层对判定 `besideEscalator` 导致同一电梯井内混用 `area: 4`（10.5×）与 `area: 0`（1.0×）的根因缺陷；改为按整部电梯井统一分配一致的 `area` 代价类别，根除 KITTE、INOGATE、Grand Green 南馆、阪急百货与阪神百货等约 30 条多跳同梯折返路径（全站同梯折返清零），并在 [dept-store-lifts.test.mjs](../tests/dept-store-lifts.test.mjs) 与 [terminal-lifts.test.mjs](../tests/terminal-lifts.test.mjs) 固化回归契约。 |
+| **`E` 地点详情：实时发车表与地下换乘方向指引** | 新增 [departuresInfo.ts](../src/stations/osaka/departuresInfo.ts) 并联动 [game.ts](../src/core/game.ts)、[game.html](../src/core/game.html)、[style.css](../src/style.css) 与 [transferLayout.ts](../src/stations/osaka/transferLayout.ts)：在 JR 1–11 / 21–24 番站台、各检票口与阪急大阪梅田站按 `E` 即时读取 2026-12-15 平日时刻表，显示车次色标、编组与与 3D `trainState()` 同步的「乘车中 / X 分后」倒计时；在大阪 Metro（M16/T20/Y11）、阪神（HS01）与 JR 东西线（JR-H44）13 处地下检票口复用单一真源展示官方固定站台方向指引（零虚构时刻），并配 [live-departures-ui.test.mjs](../tests/live-departures-ui.test.mjs) 全量校验。 |
+| **2D 互动地图悬停、双击导航与路线预览** | 升级 [map.ts](../src/core/map.ts)：新增画布地标悬停金环与圆角浮标提示、动态手型指针、画布/列表双击直接开导、**选中目的地即实时绘制青色虚线步行预览路线**（本层粗虚线 + 跨层细虚线），并在底部详情卡与实时导航栏显示真实步行距离、预计步行分钟数与乘梯次数（`⇅×N`）。 |
+| **32 点位 4K 深度巡检与实景修复** | 巡检 Whity、五座地下换乘站、NOMOKA、百货、屋顶冬景等 32 处 4K 机位，修复 3 类实景问题：<br>1. [transferArt.ts](../src/stations/osaka/transferArt.ts)：为东梅田 `T20` 14 根数字柱配置谷町线专属紫底轮播图（`東梅田 T20 / 大阪城 T23 / 天王寺 T27`）替代原蓝色 `梅田 M16`，并封补北通道西侧加宽段缺失的混凝土灯带吊顶；<br>2. [underground.ts](../src/stations/osaka/underground.ts)：将 NOMOKA 居酒屋灯笼内收并上移至 `3.52 m`，消除对 `CRAFT BEER MARKET`、`徳田酒店` 等店招的遮挡；<br>3. [survey.mjs](../tools/survey.mjs)：修复 `metro`、`gfo-north`、`fountain`、`hilton`、`track7`、`track21`、`track24`、`izumi`、`nu` 9 处越界/贴墙旧机位并新增 13 处新电梯与 NOMOKA 机位（全库 **328 机位**）。 |
+
+<details>
+<summary>上一轮（2026-12-20 PR #11 / #12）：商业电梯 26→34 部、地图筛选与快捷键、本地声场与屋顶冬景（06256e0）</summary>
+
+| 专题 | 实装内容与涉及模块 |
+| --- | --- |
+| **商业综合体公共电梯（26 → 34 部，58 → 81 候梯点）** | 新增北楼影院 10F–11F、KITTE 大阪 B1–3F、LINKS UMEDA B1–2F、阪急三番街北 B2–1F、INOGATE / バルチカ03 2F–5F、Grand Green 南馆 / Time Out Market B1–2F 以及 Grand Front 南/北馆 1F–2F 共 8 部交互式公共电梯。 |
+| **2D 互动地图筛选、乘梯快捷键与 WebAudio 声场** | 新增 5 类筛选胶囊、实时匹配计数、`/`/`Enter`/`PageUp`/`PageDown`/`+/-/0` 热键、金/蓝 `⇅` 电梯徽标、电梯弹窗 `1–9`/`↑↓`/`Home`/`End` 快捷键；新增木栈道/地毯脚步声与滑冰场/美食厅/钟琴/冬树 4 类纯本地 WebAudio 空间氛围音。 |
+| **Grand Green Holiday 2026、屋顶冬夜灯饰与宽幅店招修复** | 补齐罗敦心广场大顶棚星灯、南草坪镜池 9 枚漂浮水灯、10F 和之庭竹灯、11F 风之广场挂灯与 15F–17F 太阳广场树灯；优化 [showcases.ts](../src/stations/osaka/showcases.ts) 宽跨商铺布招并修正 3 处旧机位。 |
+
+</details>
 
 <details>
 <summary>上一轮（2026-12-20 PR #9 / #10）：JR 无障碍电梯网（10→26 部）、DIAMOR/三番街/西梅田与冬景盛典（f58db33）</summary>
@@ -87,16 +98,16 @@
 
 ## 本轮验证
 
-以下为 **2026-12-20** 最终冻结基线 `f3e566f` 的完整验收实测（Windows / RTX 5080 / Node.js v24.14.0 / 最新生产构建）：
+以下为 **2026-12-20** 合并 `origin/main`（[`da3df40`](https://github.com/TzeHimSung/jr-eki-h5/commit/da3df40)）后的完整冻结基线实测（Windows / RTX 5080 / Node.js v24.14.0 / 最新生产构建）：
 
-| 项目 | 2026-12-20 最终基线 `f3e566f` 实测结果 |
+| 项目 | 2026-12-20 合并后最终冻结基线实测结果 |
 | --- | --- |
-| 单元测试与契约审计 | `npm test` **1,052 / 1,052 项全部通过**（覆盖全部 **181 个** `*.test.mjs` 文件，失败、跳过、取消均为 0），含本轮新增 [cinema-lift.test.mjs](../tests/cinema-lift.test.mjs)、[kitte-lift.test.mjs](../tests/kitte-lift.test.mjs)、[links-lift.test.mjs](../tests/links-lift.test.mjs)、[sanbangai-lift.test.mjs](../tests/sanbangai-lift.test.mjs)、[inogate-lift.test.mjs](../tests/inogate-lift.test.mjs)、[ggo-lift.test.mjs](../tests/ggo-lift.test.mjs)、[grand-front-lifts.test.mjs](../tests/grand-front-lifts.test.mjs)、[lift-panel-keys.test.mjs](../tests/lift-panel-keys.test.mjs) 以及地图筛选、声场与 274 地名 / 34 电梯全量契约。 |
-| 烘焙、构建与首包 | `npm run bake` 重建全站网（61,039 顶点 / **65,062 三角形**）与公共网（54,902 顶点 / **58,486 三角形**）；`npm run build`（`tsc --noEmit && vite build`）716 ms 通过；选站首包 `index-*.js` 保持 **`12.45 kB`**（gzip `5.98 kB`，不含 Three.js）。 |
-| 寻路、行走、视线与共面 | `npm run routes`（**275 起终点、75,350 条有向路线、774,924 段、5,390,376 行走子步、126 条电梯边**，0 失败 / 0 断层 / 0 阻挡）、`npm run grid`（15 标高层、200 梯段、22,333 实体边界、922,913 可见包围体，0 阻挡）、`npm run sightlines`（8,801 停点 + 50,684 行进 = **59,485 视线**，0 受阻 / 0 命中 / 0 漏跑）及 `coplanar.mjs`（277,819 实例，**`largeDifferent: 52`**，0 处可见静态共面闪烁）全部通过。 |
-| 浏览器双端回归（Chrome & Edge） | 最新生产构建在单一 `npm run check` 中 **Chrome 与 Edge 双端 100% 全部通过**：<br>- **Chrome**：冷启动 `10,009 ms`，并行编译 6 批 / 115 程序（驻留 119），14 机位 4K **56.3–56.9 FPS / P95 18.3–19.5 ms**，发车屏 `uploaded: 70, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。<br>- **Edge**：冷启动 `10,031 ms`，并行编译 6 批 / 115 程序（驻留 119），14 机位 4K **56.4–56.8 FPS / P95 18.4–19.6 ms**，发车屏 `uploaded: 70, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。 |
-| 多线程实走压测 | 2560 × 1440 精细档：`node tools/turn.mjs --walk`（48.3 s 从 2F 中庭走至 3F 连络桥口、每秒扫视 110°，冷启动 `10,314 ms`，首帧同步 `9.0 ms`）共 `2,741` 提交帧，提交间隔 P50 `17.6 ms` / P95 `20.0 ms` / P99 `22.9 ms` / 最大 `28.4 ms`，设备耗时 P50 `8.8 ms` / P95 `12.2 ms` / 最大 `17.4 ms`，**`over50ms: 0 / over100ms: 0`**，发车屏 `88 / 0`，流式贴图 `22`（`fallback: 0`），`skippedFrames: 0`。 |
-| 4K 实机全景巡检 | 通过 `npm run survey`（`2160p` 4K）逐一实机审验全部 8 部新增公共电梯各层轿厅、4 处冬夜公园/屋顶灯饰与 18 处经典大厅（全库共 **315 个**内置机位），0 控制台/页面报错，并收录 19 张最新 4K 实机与地图交互图入下方画廊。 |
+| 单元测试与契约审计 | `npm test` **1,068 / 1,068 项全部通过**（覆盖全部 **185 个** `*.test.mjs` 文件，失败、跳过、取消均为 0），含本轮新增 [live-departures-ui.test.mjs](../tests/live-departures-ui.test.mjs)、[umekita-north-lifts.test.mjs](../tests/umekita-north-lifts.test.mjs)、[dept-store-lifts.test.mjs](../tests/dept-store-lifts.test.mjs)、[terminal-lifts.test.mjs](../tests/terminal-lifts.test.mjs) 以及屏幕空间反射、贴图驻留预算、多停层电梯三角不等式、2D 地图预览/摘要、T20 柱屏区分与 291 地名 / 40 电梯全量契约。 |
+| 烘焙、构建与首包 | `npm run bake` 重建全站网（61,087 顶点 / **65,134 三角形**）与公共网（54,950 顶点 / **58,558 三角形**）；`npm run build`（`tsc --noEmit && vite build`）683 ms 通过；选站首包 `index-*.js` 保持 **`12.59 kB`**（gzip `6.05 kB`，不含 Three.js）。 |
+| 寻路、行走、视线与共面 | `npm run routes`（**292 起终点、84,972 条有向路线、808,024 段、5,620,637 行走子步、160 条电梯边**，0 失败 / 0 断层 / 0 阻挡）、`npm run grid`（15 标高层、200 梯段、22,345 实体边界、923,416 可见包围体，0 阻挡）、`npm run sightlines`（9,345 停点 + 50,684 行进 = **60,029 视线**，0 受阻 / 0 命中 / 0 漏跑）及 `coplanar.mjs`（277,937 实例，**`largeDifferent: 52`**，0 处可见静态共面闪烁）全部通过。 |
+| 浏览器双端回归（Chrome & Edge） | 最新合并生产构建在单一 `npm run check` 中 **Chrome 与 Edge 双端 100% 全部通过**：<br>- **Chrome**：冷启动 **`9,875 ms`**，并行编译 6 批 / 116 程序（驻留 120），14 机位 4K **56.6–56.9 FPS / P95 18.3–19.6 ms**（主大厅绘制调用因 SSR 降至 `686–1,184`），发车屏 `uploaded: 72, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。<br>- **Edge**：冷启动 **`9,985 ms`**，并行编译 6 批 / 116 程序（驻留 120），14 机位 4K **56.5–56.8 FPS / P95 18.5–20.0 ms**，发车屏 `uploaded: 72, discarded: 0`，5 套肩视角/电梯集成全通，5 次进退零残留（`workers: 0, retained: 0, canvases: 0`）与失败重试全通。 |
+| 多线程实走压测 | 2560 × 1440 精细档：`node tools/turn.mjs --walk`（48.2 s 从 2F 中庭走至 3F 连络桥口、每秒扫视 110°，首帧同步 `9.9 ms`）共 `2,893` 提交帧，提交间隔 P50 **`16.6 ms`** / P95 **`18.1 ms`** / P99 **`20.0 ms`** / 最大 **`29.0 ms`**，设备耗时 P50 **`5.3 ms`** / P95 **`7.8 ms`** / P99 **`10.6 ms`** / 最大 **`18.1 ms`**，**`over50ms: 0 / over100ms: 0`**，发车屏 `88 / 0`，流式贴图 `23`（`fallback: 0`），`skippedFrames: 0`。 |
+| 4K 实机全景巡检 | 通过 `npm run survey`（`2160p` 4K）逐一实机审验全部 6 部新增公共电梯各层轿厅与 32 处地下街/换乘站/百货/冬景机位（全库共 **328 个**内置机位），0 控制台/页面报错，并收录 17 张最新 4K 实机与 UI 交互图入下方画廊。 |
 
 ## 分区与系统现状
 
@@ -104,22 +115,22 @@
 
 | 分区 / 子系统 | 已实装范围与核验规模 | 当前边界与后续方向 |
 | --- | --- | --- |
-| **JR 大阪站主体与八口** | 8 处检票口（各 8 通道动态闸翼 + 售票/取票机 + 123 面竖屏媒体）、2F/3F 中庭与光時計/双 O-Vision + **北楼中庭 B1–10F 观光电梯**、5F 时空广场（金银钟 + **Twilight Fantasy 2026 金色星帘灯棚与冬旗** + 冬季灯树花坛）、7F/10F/11F 北门公共层（37 餐厅、**和之庭竹灯**、**冬季风之广场挂灯**、影院大厅 + **北楼 10F–11F 影院电梯**）、14F–17F 南门餐饮与**太阳广场冬夜树灯**（28 营业 + 3 围挡 + 直达梯 11/12）、御堂筋东/西通道 + **钟琴广场御堂筋侧 B1–2F 电梯**、3 处独立 M2 夹层、**御堂筋 6 梯（K–P）+ 西口 6 梯（V–AA）+ 3F 连络桥 6 梯（B1–B11）+ 6 组连络桥双扶梯 + 梅北 B1–B2 2 梯（AD–AE）与双扶梯 + 西口—梅北 B2 换乘梯（AB/AC）**。 | 14F 天空农园 18:18 按实景闭园，影院 12 厅止于检票口；南门西南侧本地梯维持外观（已有主通道及 11/12 直达梯可达）。 |
-| **铁路、时刻表与站台** | 8 座站台岛、15 条番线、实测曲线与上屋/架线；1,354 班 JR + 798 班阪急真实平日时刻；14 种 JR 实车车型 / 43 编组与 GPU 位姿池；1–11 番双面站名灯箱、绿面站钟、广播/监控与 348 门位地贴；梅北 21–24 番隧道侧壁、柱灯与 24 番京都端施工导槽。 | 停站时长（32 s）与加减速曲线为统一模拟；24 番屏蔽门按 2026 年末施工状态保留京都端导槽。 |
-| **北梅田（LUCUA / 梅北 / 蓝天大厦）** | LUCUA 东馆 1F + **24 m 东壁圣诞灯树**、钟琴广场 2F、Grand Front 南/北馆 1F–2F & B1 + **南/北馆 1F–2F 公共电梯** + **12.8 m Evergreen Forest Tree** + **梅北广场真冰滑冰场「つるんつるん」**与 **TED HYBER 绿熊喷泉**、Grand Green 南/北馆 + Time Out Market + **南馆 B1–2F 公共电梯**、梅北公园（342 棵实测冬树 + **51 万球香槟金树灯** + **罗敦心广场大顶棚星灯与南草坪镜池水灯**）、Green Place 1F–3F（含 107 卷帘门）、**梅田蓝天大厦中自然之森冬季树林 + 25 m 星光 LED 圣诞树与 4 座木屋集市**。 | 蓝天大厦高空展望台/双塔大堂及 Grand Green 南馆 `parkTower` 私人办公区不开放进入。 |
-| **东与南梅田（LINKS / 阪急 / 阪神 / HEP）** | 友都八喜/LINKS B1–2F + **LINKS 中央 B1–2F 公共电梯**；阪急大阪梅田 1F–3F（全部 5 处隐形块封补完毕 + 三番街南/北 1F + 北馆 B1 14 店 + B2 `UMEDA FOOD HALL` + 1F `HANKYU BRICK MUSEUM` + **三番街北 B2–1F 公共电梯与 1F 遮雨亭**）、茶屋町冬季街灯 + Tower Records 导览 + `NU! CHRISTMAS! 2026` 4 m 簇绒树、阪急百货 1F–2F & B1–B2 + 1F Lumière 丝带灯与 7 座雪球橱窗、芝田拆除工地；阪神百货 1F–2F & B1 + 御堂筋烛光金树灯；HEP FIVE（52 舱摩天轮 + 6.8 m 十胜真杉树）/ HEP NAVIO。 | 摩天轮与高楼层办公/影院厅不开放乘坐或进入；茶屋町保持以 NU 茶屋町为核心的公共街段。 |
-| **西梅田、地下街与五座换乘站** | KITTE 大阪 B1–3F（含 3F 真实工艺生活租户、1F 5.2 m 木制机关圣诞树与 **KITTE B1–3F 古铜中庭公共电梯**）；INOGATE 1F 北立面/核心筒 + バルチカ03 3F–5F + **INOGATE 2F–5F 内凹电梯厅公共电梯**；Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 沿街奢牌旗舰门头 + HERBIS 总站与 6-71 公共梯 + 花园大道拱廊 / Hilton B1 / 站前第 1–4 大楼 B1（32 实名店）；丸大楼工地与 U3；DIAMOR 全域（含东侧三街角 Venchi / Pierre Hermé / Kokumin、Galleria 采光穹顶与 `DIAMOR Snow Fantasy 2026` 飘雪圣诞树）；Whity 东街与泉之广场冬环；5 座换乘铁道站闸外。 | 非公开办公大堂与员工区关闭；站前大楼与 Hilton 止于公共通行层。 |
-| **核心引擎、标识、地图与声场** | 统一标识引擎、4+1 顶层 Worker 多线程管线（Chrome & Edge 双端退站 0 残留）、GPU 列车/人群/冬饰实例化、密闭楼板裁剪、2×2 远景 LOD、32 位反向深度、静态共面零闪烁、分条大贴图流、预测镜头、主角逆解走跑跳跃、**2D 地图分类筛选 / 快捷键 / `⇅` 电梯徽标**、**电梯选层 `1–9`/`↑↓` 快捷键**、**本地 WebAudio 材质脚步声与分区空间声场**及全站 **274 地名 / 34 电梯**双语契约；**181 单元套件（1,052 用例）**、6 浏览器套件、**315 `survey` 机位**。 | 保持单站离线零外网运行与 4K/2K 帧时间稳定。 |
+| **JR 大阪站主体与八口** | 8 处检票口（各 8 通道动态闸翼 + 售票/取票机 + 123 面竖屏媒体）、2F/3F 中庭与光時計/双 O-Vision + **北楼中庭 B1–10F 观光电梯**、5F 时空广场（金银钟 + Twilight Fantasy 2026 金色星帘灯棚与冬旗 + 冬季灯树花坛）、7F/10F/11F 北门公共层（37 餐厅、和之庭竹灯、冬季风之广场挂灯、影院大厅 + **北楼 10F–11F 影院电梯**）、14F–17F 南门餐饮与太阳广场冬夜树灯（28 营业 + 3 围挡 + 直达梯 11/12）、**大丸梅田・南门大楼 1F–2F 中央电梯**、御堂筋东/西通道 + **钟琴广场御堂筋侧 B1–2F 电梯**、3 处独立 M2 夹层、**御堂筋 6 梯（K–P）+ 西口 6 梯（V–AA）+ 3F 连络桥 6 梯（B1–B11）+ 6 组连络桥双扶梯 + 梅北 B1–B2 2 梯（AD–AE）与双扶梯 + 西口—梅北 B2 换乘梯（AB/AC）**。 | 14F 天空农园 18:18 按实景闭园，影院 12 厅止于检票口；南门西南侧本地梯维持外观（已有主通道、1F–2F 中央梯及 11/12 直达梯可达）。 |
+| **铁路、时刻表与站台** | 8 座站台岛、15 条番线、实测曲线与上屋/架线；1,354 班 JR + 798 班阪急真实平日时刻，并与 **`E` 地点详情实时发车表**单一真源联动；5 座地下换乘站提供官方固定方向指引；14 种 JR 实车车型 / 43 编组与 GPU 位姿池；1–11 番双面站名灯箱、绿面站钟、广播/监控与 348 门位地贴；梅北 21–24 番隧道侧壁、柱灯与 24 番京都端施工导槽。 | 停站时长（32 s）与加减速曲线为统一模拟；24 番屏蔽门按 2026 年末施工状态保留京都端导槽。 |
+| **北梅田（LUCUA / 梅北 / 蓝天大厦）** | LUCUA 东馆 1F + 24 m 东壁圣诞灯树、钟琴广场 2F、Grand Front 南/北馆 1F–2F & B1 + **南/北馆 1F–2F 公共电梯** + 12.8 m Evergreen Forest Tree + 梅北广场真冰滑冰场与 TED HYBER 绿熊喷泉、Grand Green 南/北馆 + Time Out Market + **南馆 B1–2F 与北馆 JAM BASE 1F–2F 公共电梯**、梅北公园（342 棵实测冬树 + 51 万球香槟金树灯 + 罗敦心广场大顶棚星灯与南草坪镜池水灯）、Green Place 1F–3F（含 107 卷帘门与 **1F–3F 玻璃观光电梯**）、梅田蓝天大厦中自然之森冬季树林 + 25 m 星光 LED 圣诞树与 4 座木屋集市。 | 蓝天大厦高空展望台/双塔大堂及 Grand Green 南馆 `parkTower` 私人办公区不开放进入。 |
+| **东与南梅田（LINKS / 阪急 / 阪神 / HEP）** | 友都八喜/LINKS B1–2F + **LINKS 中央 B1–2F 公共电梯**；阪急大阪梅田 1F–3F（全部 5 处隐形块封补完毕 + **阪急大阪梅田站 1F–3F 电梯** + 三番街南/北 1F + 北馆 B1 14 店 + B2 `UMEDA FOOD HALL` + 1F `HANKYU BRICK MUSEUM` + **三番街北 B2–1F 公共电梯与 1F 遮雨亭**）、茶屋町冬季街灯 + Tower Records 导览 + `NU! CHRISTMAS! 2026` 4 m 簇绒树、阪急百货 1F–2F & B1–B2（+ **阪急百货 B2–2F 公共电梯** + 1F Lumière 丝带灯与 7 座雪球橱窗）、芝田拆除工地；阪神百货 1F–2F & B1（+ **阪神百货 B1–2F 公共电梯**）+ 御堂筋烛光金树灯；HEP FIVE（52 舱摩天轮 + 6.8 m 十胜真杉树）/ HEP NAVIO。 | 摩天轮与高楼层办公/影院厅不开放乘坐或进入；茶屋町保持以 NU 茶屋町为核心的公共街段。 |
+| **西梅田、地下街与五座换乘站** | KITTE 大阪 B1–3F（含 3F 真实工艺生活租户、1F 5.2 m 木制机关圣诞树与 **KITTE B1–3F 古铜中庭公共电梯**）；INOGATE 1F 北立面/核心筒 + バルチカ03 3F–5F + **INOGATE 2F–5F 内凹电梯厅公共电梯**；Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 沿街奢牌旗舰门头 + HERBIS 总站与 6-71 公共梯 + 花园大道拱廊 / Hilton B1 / 站前第 1–4 大楼 B1（32 实名店）；丸大楼工地与 U3；DIAMOR 全域（含东侧三街角、Galleria 采光穹顶与 `DIAMOR Snow Fantasy 2026` 飘雪圣诞树）；Whity 东街、NOMOKA（灯笼让清店招）与泉之广场冬环；5 座换乘铁道站闸外（东梅田 `T20` 紫底柱屏与北通道吊顶接缝已修复）。 | 非公开办公大堂与员工区关闭；站前大楼与 Hilton 止于公共通行层。 |
+| **核心引擎、标识、地图与声场** | 统一标识引擎、4+1 顶层 Worker 多线程管线（Chrome & Edge 双端退站 0 残留）、半分辨率屏幕空间地面反射（SSR）、896 MiB 静态画布贴图驻留裁剪、GPU 列车/人群/冬饰实例化、密闭楼板裁剪、2×2 远景 LOD、32 位反向深度、静态共面零闪烁、分条大贴图流、预测镜头、主角逆解走跑跳跃、**2D 地图分类筛选 / 悬停浮标 / 双击开导 / 青色虚线步行路线预览 / ETA 与乘梯摘要 / 快捷键 / `⇅` 电梯徽标**、**`E` 详情实时发车表与换乘方向指引**、**电梯选层 `1–9`/`↑↓` 快捷键**、**本地 WebAudio 材质脚步声与分区空间声场**及全站 **291 地名 / 40 电梯**双语契约；**185 单元套件（1,068 用例）**、6 浏览器套件、**328 `survey` 机位**。 | 保持单站离线零外网运行与 4K/2K 帧时间稳定。 |
 
 ## 接手顺序
 
-大阪站与梅田核心区（2026-12-15 18:18 实景）已完成全部商业与站内无障碍直梯闭环、2D 地图/乘梯键盘与声场升级、冬夜灯饰补全与双端浏览器零残留验收，以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
+大阪站与梅田核心区（2026-12-15 18:18 实景）已完成 40 部交互式电梯全域闭环、实时发车表与地下换乘方向弹窗、2D 地图路线预览与悬停/双击交互、32 点位 4K 深度巡检修复与双端浏览器零残留验收，以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
 
 ### 本阶段已收口项目
 
-- [x] **梅田全域 34 部无障碍直梯闭环（22 部 JR 闸内 + 12 部商业公共）。** 继 JR 站台与连络桥全覆盖后，本轮补齐北楼影院（10F–11F）、KITTE 大阪（B1–3F）、LINKS UMEDA（B1–2F）、阪急三番街北（B2–1F）、INOGATE / バルチカ03（2F–5F）、Grand Green 南馆 / Time Out Market（B1–2F）以及 Grand Front 南馆与北馆知识广场（1F–2F）共 8 部商业公共电梯（全图 34 部电梯 / 81 个候梯点 / 274 个可搜地名）。
-- [x] **2D 互动地图筛选、乘梯快捷键、本地空间声场与屋顶/公园冬夜灯饰。** 新增 5 类地图筛选胶囊、搜索/切层/缩放快捷键、距离提示与金/蓝 `⇅` 电梯徽标；电梯选层弹窗支持 `↑/↓`、`Home/End` 与 `1–9` 快捷直选；补齐木质/地毯脚步声与滑冰场/美食厅/报时钟/冬树局部 WebAudio 声场；补全 Grand Green Holiday 2026 大顶棚星灯、镜池水灯与 10F 和之庭 / 11F 风之广场 / 15F–17F 太阳广场冬夜灯饰，修复宽幅商铺招牌与 3 处旧机位。
-- [x] **DIAMOR、阪急三番街、西梅田、全域冬景与多线程退站零残留。** 全部 181 套件 1,052 项单测、`coplanar: 52`、`routes/grid/sightlines` 全 0 故障、Chrome & Edge 双端 `npm run check`（含 5 次进退零残留）与 `turn.mjs --walk`（0 卡顿）100% 通过，并同步更新[渲染评审](rendering-review.md)、[开发指南](development.md)、[分区实景文档](osaka-reference.md)与[玩家首页](../README.md)。
+- [x] **梅田全域 40 部无障碍直梯闭环（22 部 JR 闸内 + 18 部商业与枢纽公共）及多停层寻路根治。** 补齐梅北 Green Place（1F–3F）、Grand Green 北馆 JAM BASE（1F–2F）、阪急百货（B2–2F）、阪神百货（B1–2F）、阪急大阪梅田站（1F–3F）与大丸梅田・南门大楼（1F–2F）共 6 部电梯（全图 40 部电梯 / 41 台轿厢 / 98 个候梯点 / 291 个可搜地名），并在 `bake.mjs` 根治同梯折返寻路缺陷。
+- [x] **`E` 实时发车表、换乘方向指引与 2D 互动地图路线预览。** 接入 JR 大阪 1–11 / 21–24 番与阪急三线 2026-12-15 实时发车倒计时及 5 座地下换乘站官方固定方向指引；2D 地图新增画布悬停浮标、双击直启导航、选中即显青色虚线预览路线与真实步行距离/耗时/乘梯数摘要。
+- [x] **32 点位 4K 深度实机巡检修复与全量验收。** 升级东梅田 `T20` 谷町线紫底柱屏并补齐北通道吊顶接缝、上移 NOMOKA 居酒屋灯笼让清招牌、修复 9 处旧版越界/贴墙巡检机位；全部 185 套件 1,068 项单测、`coplanar: 52`、`routes/grid/sightlines` 全 0 故障、Chrome & Edge 双端 `npm run check`（含 5 次进退零残留）与 `turn.mjs --walk`（0 卡顿）100% 通过。
 
 ### 远期规划（未立项）
 
@@ -127,16 +138,15 @@
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **315 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **328 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
 
 ```sh
-npm run survey -- gfo-south-lift-1f gfo-south-lift-2f gfo-north-lift-1f gfo-north-lift-2f
-npm run survey -- cinema-lift-10f cinema-lift-11f kitte-lift-1f links-lift-2f sanbangai-lift-b2 sanbangai-lift-1f inogate-lift-2f inogate-lift-5f ggo-lift-b1 ggo-lift-1f
-npm run survey -- grand-green-canopy grand-green-pool yawaragi-winter sun-plaza-winter
-npm run survey -- bridge-lift-3f bridge-esc-p5 west-lift-1f umekita-esc-b2 atrium-lift-2f carillon-lift-2f
-npm run survey -- jr-gold lucua-wall-tree umeda-ice-rink ted-hyber knowledge-tree-1f sky-christmas-tree sky-christmas-marche
-npm run survey -- hankyu-lumiere-ribbon hankyu-christmas-window brick-museum umeda-food-hall nu-christmas-tree
-npm run survey -- diamor-snow-fantasy diamor-market kitte-christmas-tree hep-christmas-tree hilton-east-hermes izumi-water-tree
+npm run survey -- green-place-lift-1f green-place-lift-2f jam-base-lift-1f jam-base-lift-2f
+npm run survey -- hankyu-dept-lift-b1 hankyu-dept-lift-1f hanshin-dept-lift-b1 hanshin-dept-lift-1f
+npm run survey -- hankyu-terminal-lift-2f hankyu-terminal-lift-3f daimaru-lift-1f daimaru-lift-2f
+npm run survey -- higashi nomoka izumi metro gfo-north fountain hilton track7 track21 track24 nu
+npm run survey -- gfo-south-lift-1f gfo-north-lift-2f cinema-lift-10f kitte-lift-1f links-lift-2f sanbangai-lift-b2 inogate-lift-2f ggo-lift-b1
+npm run survey -- grand-green-canopy grand-green-pool yawaragi-winter sun-plaza-winter jr-gold lucua-wall-tree umeda-ice-rink knowledge-tree-1f
 ```
 
 如需复测多线程转身帧率、换帧追踪或静态共面候选，可在 `npm run build` 后运行（详见[开发与验证](development.md#逻辑渲染和加载)）：
@@ -152,7 +162,28 @@ node --experimental-strip-types tools/coplanar.mjs --details
 
 下图为各阶段的浏览器实机截图（在 `2160p` 4K 预算下渲染并按巡检窗口尺寸保存，均非现场照片；最新画面均可通过上方 `npm run survey` 复现）。
 
-### 2026-12-20 商业公共电梯全覆盖、2D 地图升级与公园/屋顶冬夜灯饰
+### 2026-12-20 40 部电梯大满贯、实时发车/换乘指引、地图路线预览与 4K 巡检修复
+
+| 梅北 Green Place 1F 观光电梯（1F–3F） | Grand Green 北馆 JAM BASE 1F 电梯（1F–2F） |
+| --- | --- |
+| [![梅北 Green Place 1F 电梯](umeda-progress/green-place-lift-1f.jpg)](umeda-progress/green-place-lift-1f.jpg) | [![Grand Green 北馆 JAM BASE 1F 电梯](umeda-progress/jam-base-lift-1f.jpg)](umeda-progress/jam-base-lift-1f.jpg) |
+| 阪急百货 B1 Depachika 食品馆电梯（B2–2F） | 阪急百货 1F 配饰馆电梯 |
+| [![阪急百货 B1 电梯](umeda-progress/hankyu-dept-lift-b1.jpg)](umeda-progress/hankyu-dept-lift-b1.jpg) | [![阪急百货 1F 电梯](umeda-progress/hankyu-dept-lift-1f.jpg)](umeda-progress/hankyu-dept-lift-1f.jpg) |
+| 阪神梅田本店 B1 食品馆电梯（B1–2F） | 阪神梅田本店 1F 食祭露台电梯 |
+| [![阪神百货 B1 电梯](umeda-progress/hanshin-dept-lift-b1.jpg)](umeda-progress/hanshin-dept-lift-b1.jpg) | [![阪神百货 1F 电梯](umeda-progress/hanshin-dept-lift-1f.jpg)](umeda-progress/hanshin-dept-lift-1f.jpg) |
+| 阪急大阪梅田站 2F 中央检票口电梯（1F–3F） | 阪急大阪梅田站 3F 检票层电梯与三线发车屏 |
+| [![阪急大阪梅田站 2F 电梯](umeda-progress/hankyu-terminal-lift-2f.jpg)](umeda-progress/hankyu-terminal-lift-2f.jpg) | [![阪急大阪梅田站 3F 电梯](umeda-progress/hankyu-terminal-lift-3f.jpg)](umeda-progress/hankyu-terminal-lift-3f.jpg) |
+| 大丸梅田・南门大楼 1F 电梯（1F–2F） | 大丸梅田・南门大楼 2F 连廊电梯 |
+| [![大丸梅田 1F 电梯](umeda-progress/daimaru-lift-1f.jpg)](umeda-progress/daimaru-lift-1f.jpg) | [![大丸梅田 2F 电梯](umeda-progress/daimaru-lift-2f.jpg)](umeda-progress/daimaru-lift-2f.jpg) |
+| 东梅田 T20 谷町线紫底柱屏与无缝吊顶 | Whity NOMOKA 居酒屋街（灯笼上移让清店招） |
+| [![东梅田 T20 紫底柱屏与吊顶修复](umeda-progress/higashi.jpg)](umeda-progress/higashi.jpg) | [![NOMOKA 居酒屋街清朗招牌](umeda-progress/nomoka.jpg)](umeda-progress/nomoka.jpg) |
+| `E` 地点详情：JR 1 番站台 2026-12-15 实时发车表 | `E` 地点详情：地铁梅田 M16 官方站台方向指引 |
+| [![JR 1 番站台实时发车表](umeda-progress/live-departures-track1.jpg)](umeda-progress/live-departures-track1.jpg) | [![地铁梅田 M16 方向指引](umeda-progress/interchange-info-m16.jpg)](umeda-progress/interchange-info-m16.jpg) |
+| 2D 互动地图：青色虚线步行路线预览与真实步行 ETA | 5F 时空广场金钟与 Twilight Fantasy 2026 金色星帘 |
+| [![2D 互动地图青色虚线预览](umeda-progress/map-route-preview.jpg)](umeda-progress/map-route-preview.jpg) | [![5F 时空广场 Twilight Fantasy 2026](umeda-progress/jr-gold.jpg)](umeda-progress/jr-gold.jpg) |
+
+<details>
+<summary>2026-12-20 PR #11 / #12 精选：首批商业电梯与公园/屋顶冬夜灯饰</summary>
 
 | 北楼影院 10F 中央石材电梯厅 | 北楼影院 11F 影院大厅电梯 |
 | --- | --- |
@@ -173,8 +204,8 @@ node --experimental-strip-types tools/coplanar.mjs --details
 | [![罗敦心广场大顶棚星灯](umeda-progress/grand-green-canopy.jpg)](umeda-progress/grand-green-canopy.jpg) | [![南草坪镜池漂浮水灯](umeda-progress/grand-green-pool.jpg)](umeda-progress/grand-green-pool.jpg) |
 | 10F 和之庭冬夜竹灯 `竹あかり` | 15F–17F 太阳广场冬夜树冠星灯 |
 | [![10F 和之庭冬夜竹灯](umeda-progress/yawaragi-winter.jpg)](umeda-progress/yawaragi-winter.jpg) | [![15F-17F 太阳广场冬夜灯饰](umeda-progress/sun-plaza-winter.jpg)](umeda-progress/sun-plaza-winter.jpg) |
-| 升级版 2D 互动地图（分类胶囊、计数与金/蓝 `⇅` 电梯徽标） | 5F 时空广场金钟与 Twilight Fantasy 2026 金色星帘 |
-| [![2D 互动地图分类筛选与电梯徽标](umeda-progress/map-filters.jpg)](umeda-progress/map-filters.jpg) | [![5F 时空广场 Twilight Fantasy 2026](umeda-progress/jr-gold.jpg)](umeda-progress/jr-gold.jpg) |
+
+</details>
 
 <details>
 <summary>2026-12-20 前序精选：JR 无障碍枢纽、梅田新街区与冬季灯饰</summary>

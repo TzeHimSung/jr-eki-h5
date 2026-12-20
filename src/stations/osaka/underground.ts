@@ -93,11 +93,13 @@ function marketLights(g: T.Group) {
   for (let i = 0; i < 19; i++) {
     const x = 16.3 + i * 2.71
     for (const d of [-1, 1]) {
-      b.block(x, 3.898, d * 3.12, 2.7, 0.44, 1.18, 0x5c4436)
+      // Keep the timber valance and izakaya globe lanterns cleanly above and inward
+      // of the z = ±3.87 shopfront fascias so every tenant sign stays unobstructed.
+      b.block(x, 3.98, d * 3.18, 2.7, 0.24, 1.06, 0x5c4436)
       for (const off of [-0.84, 0, 0.84]) {
-        b.pipe(x + off, 4.21, d * 2.83, x + off, 3.2, d * 2.83, 0.015, 0x212124)
-        b.dot(x + off, 3.07, d * 2.83, 0.281, 0.49, 0.281, i % 3 ? 0xffdfab : 0xff9b52, glow)
-        b.block(x + off, 3.27, d * 2.83, 0.214, 0.093, 0.218, 0x462e27, steel)
+        b.pipe(x + off, 4.18, d * 2.26, x + off, 3.64, d * 2.26, 0.015, 0x212124)
+        b.dot(x + off, 3.52, d * 2.26, 0.22, 0.34, 0.22, i % 3 ? 0xffdfab : 0xff9b52, glow)
+        b.block(x + off, 3.68, d * 2.26, 0.17, 0.072, 0.17, 0x462e27, steel)
       }
       b.pipe(x - 1.4, 4.1, d * 1.58, x + 1.4, 4.1, d * 1.58, 0.084, 0x634433, steel)
       b.block(x, 0.021, d * 3.22, 2.69, 0.022, 0.129, 0xb67b49)
