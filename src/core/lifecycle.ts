@@ -38,10 +38,9 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
     if (object instanceof T.Mesh && object.customDepthMaterial) materials.add(object.customDepthMaterial)
     if (object instanceof T.Mesh || object instanceof T.Sprite) {
       geometries.add(object.geometry)
+      // Floor light maps are injected as uniforms on standard materials.
+      if (object.userData.bake instanceof T.Texture) textures.add(object.userData.bake)
       if (object instanceof Reflector) {
-        // The reflector owns its color attachment. Its baked texture belongs to the level.
-        const bake = object.userData.bake
-        if (bake) textures.add(bake)
         materials.add(object.material as T.Material)
         object.dispose()
       } else {

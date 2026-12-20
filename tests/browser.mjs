@@ -169,11 +169,14 @@ try {
         ['full', 2048],
       ]) {
         await page.selectOption('#effects', effects)
-        const data = await page.evaluate(async () => {
-          const { lighting, w, error } = await walk.inspect()
-          return [lighting.shadow, w, error]
-        })
-        assert.deepEqual(data, [size, 1920, 0])
+        const { lighting, w, error, reflection } = await page.evaluate(() => walk.inspect())
+        assert.deepEqual([lighting.shadow, w, error], [size, 1920, 0])
+        if (effects === 'fast') assert.equal(reflection, null)
+        else {
+          const { width, height, hits } = reflection
+          assert.deepEqual([width, height], [960, 540])
+          assert.ok(hits > 0 && hits < width, 'Only polished parts of the lobby should reflect')
+        }
       }
       await page.selectOption('#crowd-distance', '55')
       assert.equal(await page.evaluate(async () => (await walk.inspect()).crowd.distance), 55)
@@ -347,6 +350,7 @@ try {
         await page.waitForTimeout(480)
         const pixels = await page.evaluate(() => walk.inspect())
         assert.equal(pixels.error, 0)
+        assert.deepEqual([pixels.reflection.width, pixels.reflection.height], [pixels.w >> 1, pixels.h >> 1])
         assert.ok(pixels.colors > 70)
         assert.ok(Math.abs(pixels.w * pixels.h - 3840 * 2160) < 5200)
         if (width * 9 === height * 16) assert.deepEqual([pixels.w, pixels.h], [3840, 2160])

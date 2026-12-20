@@ -175,3 +175,53 @@ test('predict entry into a hidden zone without changing the actual visibility', 
   show(p)
   assert.equal(group.visible, true)
 })
+
+test('under texture pressure retire only long-hidden static maps and reload them when a zone reopens', () => {
+  const { stream, step, renderer, controller, versions } = setup()
+  const hidden = new T.Group()
+  const shared = new T.Group()
+  const bind = (group, map) => {
+    const mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial({ map }))
+    group.add(mesh)
+    stream.track(mesh)
+  }
+  const disposed = []
+  const maps = Array.from({ length: 18 }, (_, i) => {
+    const size = i === 2 ? 512 : 4096
+    const map = new T.CanvasTexture({ width: size, height: size })
+    bind(hidden, map)
+    if (i === 0) bind(shared, map)
+    map.addEventListener('dispose', () => {
+      disposed.push(i)
+      versions.delete(map)
+    })
+    if (i === 3) stream.prime(map)
+    else renderer.initTexture(map)
+    return map
+  })
+  maps[1].needsUpdate = true
+  step(0, true)
+  hidden.visible = false
+  step(1, true)
+  assert.deepEqual(disposed, [])
+  hidden.visible = true
+  step(2, true)
+  hidden.visible = false
+  step(3, true)
+  step(3.5, true)
+  assert.deepEqual(disposed, [])
+  step(6, true)
+  assert.ok(disposed.length > 0 && disposed.length < maps.length)
+  assert.ok(!disposed.includes(0) && !disposed.includes(1))
+  assert.ok(!disposed.includes(3), 'keep explicitly primed cutouts ready for the first approach')
+  assert.ok(disposed.includes(2), 'smaller static signs also contribute to residency')
+  const map = maps[disposed.find((i) => i !== 2)]
+  assert.equal(map.image.width, 4096)
+  assert.equal(typeof map.onUpdate, 'function')
+  hidden.visible = true
+  renderer.initTexture(map)
+  assert.equal(map.onUpdate, null)
+  assert.equal(versions.get(map), map.version)
+  controller.abort()
+  assert.ok(maps.every((m) => m.onUpdate === null))
+})

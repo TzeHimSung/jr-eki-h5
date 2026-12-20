@@ -66,9 +66,9 @@ export async function buildScene(
     traffic(time, position, cars)
     park(time, position)
     illuminate(time, position, ride?.moving)
-    reflect(position)
     stationClock(time, position)
     skylineLife(time, position)
     animate(time, position)
+    return reflect(position)
   }
 }
