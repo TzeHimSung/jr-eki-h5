@@ -326,6 +326,10 @@ const stations = [
   ['green-place-lift-2f', -184.39, 6, -187.36, -181.2, -182.1, -0.05, 3.6],
   ['jam-base-lift-1f', -16.64, 0, -476.92, -11.83, -474.94, -0.05, 3.6],
   ['jam-base-lift-2f', -16.64, 6, -476.92, -11.83, -474.94, -0.05, 3.6],
+  ['hankyu-dept-lift-b1', 215.31, -6, 69.35, 210.83, 66.71, -0.05, 3.6],
+  ['hankyu-dept-lift-1f', 215.31, 0, 69.35, 210.83, 66.71, -0.05, 3.6],
+  ['hanshin-dept-lift-b1', 104.2, -6, 189.45, 104.2, 195.5, -0.05, 3.6],
+  ['hanshin-dept-lift-1f', 104.2, 0, 189.45, 104.2, 195.5, -0.05, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

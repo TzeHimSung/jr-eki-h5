@@ -393,18 +393,26 @@ function bake(publicOnly) {
     })
     if (inside.some((paid) => paid !== inside[0])) throw Error('Lift crosses fare boundary: ' + lift.name.en)
     if (publicOnly && inside[0]) continue
-    for (const [i, from] of lift.levels.entries())
-      for (const to of lift.levels.slice(i + 1)) {
-        const a = landing(lift, from),
-          b = landing(lift, to)
-        const besideEscalator =
-          inside[0] ||
-          ramps.some(
+    // Assign a single uniform area class per lift bank so all-pairs off-mesh
+    // edges in the same shaft always satisfy the triangle inequality (preventing
+    // Detour from routing a 1-floor trip via 2–3 zigzag rides in the same shaft).
+    const besideEscalator =
+      inside[0] ||
+      lift.levels.some((from, i) =>
+        lift.levels.slice(i + 1).some((to) => {
+          const a = landing(lift, from)
+          return ramps.some(
             (r) =>
               r.moving &&
               ((r.from.y === from && r.to.y === to) || (r.from.y === to && r.to.y === from)) &&
               Math.hypot(r.from.x - a.x, r.from.z - a.z) < 35,
           )
+        }),
+      )
+    for (const [i, from] of lift.levels.entries())
+      for (const to of lift.levels.slice(i + 1)) {
+        const a = landing(lift, from),
+          b = landing(lift, to)
         offMeshConnections.push({
           startPosition: a,
           endPosition: b,
