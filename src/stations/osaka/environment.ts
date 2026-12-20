@@ -284,6 +284,15 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.91,.929,.951),vec3(.154,.163,.168),darkBand);
       glaze=.546;
       trim=0.;
+    }else if(groundPos.y> -69.8&&groundPos.y< -49.2&&(groundPos.x< -11.5||groundPos.x>15.5)){
+      // North Gate 3F exterior sky corridor: light-grey rectangular paving
+      // with darker grey transverse accent bands (san-tatsu / osaka-news photos).
+      tile=groundPos/vec2(.6,.3);
+      float band=float(mod(floor(groundPos.x/6.),2.)==0.&&fract(groundPos.x/6.)<.12);
+      float grain=.95+.07*fract(dot(floor(tile),vec2(.613,.287)));
+      diffuseColor.rgb*=mix(vec3(.86,.88,.91)*grain,vec3(.42,.45,.48),band);
+      glaze=.34;
+      trim=0.;
     }`
   if (y >= 56)
     return `

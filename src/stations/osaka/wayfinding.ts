@@ -9,6 +9,7 @@ import { forecourtRail } from './forecourt.ts'
 import { hiramekiRail } from './parkDeck.ts'
 import { onHerbisTerrace } from './herbisLiftLayout.ts'
 import { onHirameki } from './greenLayout.ts'
+import { onCarillonBow } from './skyCorridorArt.ts'
 import { westPlatformSigns } from './westPlatformSigns.ts'
 import { onward } from './jrWaymarks.ts'
 import {
@@ -478,6 +479,7 @@ export function wayfinding(scene: T.Scene) {
             continue
           }
           if (y === 6 && onHerbisTerrace(a, c)) continue
+          if (y === 6 && onCarillonBow(a, c)) continue
           if (y === 6 && linksRail(b, a, c, angle, pitch)) continue
           if (y === 6 && onHirameki(a, c)) {
             hiramekiRail(park, a, c, angle, pitch)

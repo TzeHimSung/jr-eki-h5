@@ -236,3 +236,22 @@ room(
 room(south16, 65, 4.29, 70, sunDecks.ramps)
 for (const { x, y, z, width, finish } of screens)
   if (finish === 'door') plate(x, y + 3.736, z, width, 0.53, 2.27)
+// Covered soffit overhangs along the 3F North Gate sky corridor (north half
+// under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade).
+for (const [x0, z0, x1, z1, clear, top] of [
+  [-120, -57.6, -26.4, -52.0, 5.15, 18],
+  [16.24, -65.0, 52.0, -59.25, 4.1, 16.4],
+  [47.5, -57.6, 116.4, -52.0, 5.15, 18],
+  [116.2, -54.6, 127.6, -49.6, 5.15, 18],
+] as const)
+  room(
+    [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ],
+    12,
+    clear,
+    top,
+  )

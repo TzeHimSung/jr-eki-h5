@@ -320,7 +320,13 @@ function eastWall(g: T.Group) {
   b.wall(25.24, 24.686, -114.705, 10.33, 27.91, pi, shops)
   b.wall(82.97, 24.768, -85.592, 83.16, 27.53, pi, shops)
   b.block(82.97, 25.01, -84.215, 83.57, 28.061, 2.213, 0xbaa88c)
-  b.block(120.085, 30.669, -65.84, 7.36, 38.837, 39.31, 0xb4ab9f, porcelain)
+  // Split south of z=-54.6 so the 3F East Sky Corridor arcade (y∈[12,17.78])
+  // passes cleanly beneath the 4F-9F LUCUA southeast curtain wall without
+  // altering any glazed retail frontage north of z=-54.6.
+  const cutZ = -54.6
+  const upperY = 17.78
+  b.block(120.085, 30.669, (-85.495 + cutZ) / 2, 7.36, 38.837, cutZ - -85.495, 0xb4ab9f, porcelain)
+  b.block(120.085, (upperY + 50.09) / 2, (cutZ + -49.45) / 2, 7.36, 50.09 - upperY, -49.45 - cutZ, 0xb4ab9f, porcelain)
   // At the Carillon corner the retail windows turn back over the 2F doors.
   // Keep the translucent spandrels separate from the lit rooms, instead of
   // making every shop floor a single luminous strip.
@@ -333,25 +339,41 @@ function eastWall(g: T.Group) {
     roughness: 0.21,
     metalness: 0.37,
   })
-  b.block(125.286, 25.179, -67.342, 3.328, 28.128, 35.79, 0x6d7474, porcelain)
-  b.wall(126.965, 25.126, -67.358, 35.641, 27.979, pi / 2, court, 0xeef3f5)
-  b.block(127.012, 25.136, -67.358, 0.035, 27.89, 35.648, 0xb8d8dc, glaze)
+  const northD = cutZ - -85.237
+  const northCz = (-85.237 + cutZ) / 2
+  const southD = -49.447 - cutZ
+  const southCz = (cutZ + -49.447) / 2
+  const upperH = 39.243 - upperY
+  const upperCy = (upperY + 39.243) / 2
+  b.block(125.286, 25.179, northCz, 3.328, 28.128, northD, 0x6d7474, porcelain)
+  b.block(125.286, upperCy, southCz, 3.328, upperH, southD, 0x6d7474, porcelain)
+  b.wall(126.965, 25.126, northCz, northD - 0.08, 27.979, pi / 2, court, 0xeef3f5)
+  b.block(127.012, 25.136, northCz, 0.035, 27.89, northD - 0.08, 0xb8d8dc, glaze)
+  b.wall(126.965, upperCy, southCz, southD - 0.04, upperH - 0.1, pi / 2, litRooms(2, 5, 840, true), 0xeef3f5)
+  b.block(127.012, upperCy, southCz, 0.035, upperH - 0.12, southD - 0.04, 0xb8d8dc, glaze)
   b.wall(125.261, 25.136, -85.266, 3.31, 27.91, pi, litRooms(3, 7, 484, true), 0x85929e)
-  b.wall(125.261, 25.136, -49.42, 3.31, 27.91, 0, litRooms(3, 7, 479, true), 0x9ba6ad)
+  b.wall(125.261, upperCy, -49.42, 3.31, upperH - 0.12, 0, litRooms(3, 5, 479, true), 0x9ba6ad)
   for (let i = 0; i < 7; i++) {
     const h = 11.14 + 3.996 * i
     b.block(82.94, h, -85.51, 83.212, 0.816, 0.547, 0x908783, steel)
     b.block(25.41, h, -114.635, 10.687, 0.434, 0.882, ivory, steel)
-    b.block(127.136, h, -67.363, 0.356, 0.64, 35.781, 0x485055, steel)
-    b.block(127.191, h + 0.244, -67.363, 0.385, 0.076, 35.772, 0xb6b5ae, steel)
+    const spanLen = h < upperY ? northD : 35.781
+    const spanCz = h < upperY ? northCz : -67.363
+    b.block(127.136, h, spanCz, 0.356, 0.64, spanLen, 0x485055, steel)
+    b.block(127.191, h + 0.244, spanCz, 0.385, 0.076, spanLen - 0.01, 0xb6b5ae, steel)
     for (const z of [-81.26, -73.54, -65.61, -57.76])
-      detail.block(127.223, h + 0.386, z, 0.105, 0.037, 6.934, 0xffefdb, glow)
+      if (h >= upperY || z + 3.47 <= cutZ)
+        detail.block(127.223, h + 0.386, z, 0.105, 0.037, 6.934, 0xffefdb, glow)
   }
   for (let j = 0; j <= 25; j++) {
     const z = -85.154 + j * 1.425
-    b.block(127.116, 25.063, z, 0.171, 28.317, 0.079, 0x34414a, steel)
-    if (j % 5 === 0) b.block(127.276, 25.16, z, 0.434, 28.148, 0.273, 0x9a9d9a, steel)
+    const overArcade = z > cutZ
+    const my = overArcade ? upperCy : 25.063
+    const mh = overArcade ? upperH : 28.317
+    b.block(127.116, my, z, 0.171, mh, 0.079, 0x34414a, steel)
+    if (j % 5 === 0) b.block(127.276, overArcade ? upperCy : 25.16, z, 0.434, overArcade ? upperH : 28.148, 0.273, 0x9a9d9a, steel)
   }
+  b.block(127.276, 25.16, cutZ, 0.434, 28.148, 0.273, 0x9a9d9a, steel)
   for (let i = 0; i <= 61; i++)
     b.block(41.55 + i * 1.347, 24.85, -85.69, 0.081, 27.576, 0.264, 0x383738, steel)
   for (let j = 0; j < 6; j++) {

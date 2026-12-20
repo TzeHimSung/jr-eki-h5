@@ -335,6 +335,15 @@ const stations = [
   ['hankyu-terminal-lift-3f', 319.35, 12, -80.03, 314.19, -81.97, -0.05, 3.6],
   ['daimaru-lift-1f', -12, 0, 77.31, -12, 71.8, -0.05, 3.6],
   ['daimaru-lift-2f', -12, 6, 77.31, -12, 71.8, -0.05, 3.6],
+  ['carillon-stair-view', 157.5, 6, -76.5, 134.0, -58.5, -0.04, 4.85],
+  ['carillon-stair-2f', 144.4, 6, -59.0, 131.0, -53.2, -0.18, 4.2],
+  ['carillon-stair-3f', 129.6, 12, -52.6, 143.0, -58.2, 0.14, 4.4],
+  ['sky-corridor-east', 96.0, 12, -53.2, 52.0, -49.6, -0.02, 4.6],
+  ['sky-corridor-lockers', 48.0, 12, -62.0, 34.0, -64.4, -0.04, 4.2],
+  ['sky-corridor-east-junction', 26.0, 12, -62.0, 14.0, -62.0, -0.04, 4.2],
+  ['sky-corridor-west', -42.0, 12, -53.2, -96.0, -49.6, -0.02, 4.6],
+  ['west-stair-3f', -124.8, 12, -61.2, -139.0, -61.2, 0.12, 4.2],
+  ['north-west-lift-3f', -123.2, 12, -67.6, -121.6, -64.8, -0.04, 2.0],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

@@ -336,11 +336,16 @@ export function canopy(b: Bay, p: Platform) {
         tunnel(b, l, half, gap, i % 2 === 1, j, f.x)
         continue
       }
-      if (kind === 'vault') {
+      // Platform 11 sits beneath the continuous 3F North Gate sky corridor
+      // (x∈[-126.5,127.6], y=12): keep identical bay indices for wall posters
+      // while switching bays under the 3F deck from vaulted ribs to the flat
+      // enamel soffit (y=10.94 m).
+      const effectiveKind = p.number === 11 && kind === 'vault' && f.x >= -126 ? 'north' : kind
+      if (effectiveKind === 'vault') {
         const end = j === 0 ? -1 : j === count - 1 ? 1 : 0
         platformVault(b, l, half + 0.44, end)
       }
-      steelwork(b, kind, l, half, gap)
+      steelwork(b, effectiveKind, l, half, gap)
       if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
       else if (kind === 'bridge' && !gap && (j === 1 || j === 5)) platformFittings(b, 5.247, j === 1 ? 1 : -1, 1.22)
       if (p.number === 11) northWall(b, half, l, i, kind === 'west')
@@ -374,7 +379,8 @@ export function canopy(b: Bay, p: Platform) {
   span(limit, p.to, 'vault')
   // Cap both faces of each barrel. The flashing follows the actual
   // tangent at the joint, rather than either neighbouring panel's yaw.
-  for (const x of [-147, -limit, limit, p.to]) {
+  const caps = p.number === 11 ? [-147] : [-147, -limit, limit, p.to]
+  for (const x of caps) {
     const f = platformAt(p, x)
     b.origin = f
     b.block(0, 4.784, 0, 0.248, 0.113, f.width + 0.856, slate, steel)

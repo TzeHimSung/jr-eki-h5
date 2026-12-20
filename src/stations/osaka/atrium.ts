@@ -573,10 +573,20 @@ function recessedShops(b: Batch, windows: T.Material) {
     b.wall(x, 8.337, -60.255, 12.56, 4.54, pi, windows)
     b.block(x, 8.33, -60.367, 12.56, 4.58, 0.045, 0x96bcbb, glass)
     const side = sign === -1 ? -26.24 : 16.24
-    b.wall(side, 14.34, -64.46, 11.06, 4.41, (-sign * pi) / 2, windows)
-    b.block(side - sign * 0.081, 14.34, -64.46, 0.053, 4.41, 11.06, 0x89b6c7, glass)
-    for (let i = -3; i <= 3; i++)
-      b.block(side - sign * 0.132, 14.34, -64.46 + i * 1.59, 0.131, 4.46, 0.064, 0x69767c, steel)
+    // On the east side, stop the 3F storefront glazing at z=-64.94 to open the
+    // portal into the public 3F East Sky Corridor (z∈[-65.0,-59.25]), keeping
+    // the z=-65 return glazed and the full overhead lintel intact.
+    const zSpan = sign === 1 ? 5.05 : 11.06
+    const zMid = sign === 1 ? -67.465 : -64.46
+    b.wall(side, 14.34, zMid, zSpan, 4.41, (-sign * pi) / 2, windows)
+    b.block(side - sign * 0.081, 14.34, zMid, 0.053, 4.41, zSpan, 0x89b6c7, glass)
+    if (sign === 1) {
+      for (const mz of [-69.99, -68.3, -66.62, -64.94])
+        b.block(side - sign * 0.132, 14.34, mz, 0.131, 4.46, 0.064, 0x69767c, steel)
+    } else {
+      for (let i = -3; i <= 3; i++)
+        b.block(side - sign * 0.132, 14.34, -64.46 + i * 1.59, 0.131, 4.46, 0.064, 0x69767c, steel)
+    }
     b.block(side - sign * 0.048, 16.727, -64.46, 0.264, 0.411, 11.09, ivory, stone)
     b.block(side - sign * 0.206, 16.517, -64.46, 0.056, 0.052, 11.09, 0xf2d3a4, glow)
     b.block(side, 13.99, -70.14, 0.517, 5.77, 0.264, ivory, stone)
