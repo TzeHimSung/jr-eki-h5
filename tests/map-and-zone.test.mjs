@@ -141,4 +141,7 @@ test('2D map routeSummary() computes walking distance, ETA, lift rides, and gate
   assert.equal(s.gateCrossings, 0)
   assert.ok(s.distanceM >= 100 && s.distanceM <= 115)
   assert.ok(s.walkMin >= 1)
+  const mapSource = readFileSync(new URL('../src/core/map.ts', import.meta.url), 'utf8')
+  assert.ok(mapSource.includes('preview = p ? (p === dest ? route : guide(p)(c.p)) : []'))
+  assert.ok(mapSource.includes('#6ee2ff'))
 })

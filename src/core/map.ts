@@ -122,6 +122,7 @@ export function maps(
     hovered: Place | undefined,
     dest: Place | undefined
   let route: Pos[] = [],
+    preview: Pos[] = [],
     navigate: ReturnType<typeof guide> | undefined
   let width = 0,
     height = 0,
@@ -317,6 +318,30 @@ export function maps(
         secondaryLabels.push([p.name[lang] + (tiny ? '' : ' · ' + world.floorLabel(p)), cx, cy])
       ctx.globalAlpha = 1
     }
+    if (!tiny && preview.length && choice && choice !== dest) {
+      ctx.strokeStyle = '#5bc0e866'
+      ctx.lineWidth = 2.5
+      ctx.setLineDash([3, 7])
+      ctx.beginPath()
+      for (const p of preview) ctx.lineTo(X(p.x), Z(p.z))
+      ctx.stroke()
+      ctx.strokeStyle = '#6ee2ff'
+      ctx.lineWidth = 4
+      ctx.setLineDash([9, 6])
+      ctx.beginPath()
+      let pen = false
+      for (const p of preview) {
+        if (floorIndex(p.y, p) !== floorIndex(floor)) {
+          pen = false
+          continue
+        }
+        if (pen) ctx.lineTo(X(p.x), Z(p.z))
+        else ctx.moveTo(X(p.x), Z(p.z))
+        pen = true
+      }
+      ctx.stroke()
+      ctx.setLineDash([])
+    }
     if (route.length) {
       if (!tiny) {
         ctx.strokeStyle = '#b49042'
@@ -452,16 +477,25 @@ export function maps(
   function updateSelection() {
     selected.hidden = !choice
     if (choice) {
-      const meters = Math.round(Math.hypot(choice.x - c.p.x, choice.z - c.p.z, choice.y - c.p.y))
-      const eta = Math.max(1, Math.round(meters / 84))
+      const active = choice === dest && route.length ? route : preview
+      let meta: string
+      if (active.length >= 2) {
+        const s = routeSummary(world, active)
+        meta = s.distanceM + ' m (~' + s.walkMin + ' min)' + (s.liftCount ? ' · ⇅×' + s.liftCount : '')
+      } else {
+        const meters = Math.round(Math.hypot(choice.x - c.p.x, choice.z - c.p.z, choice.y - c.p.y))
+        const eta = Math.max(1, Math.round(meters / 84))
+        meta = meters + ' m (~' + eta + ' min)'
+      }
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meters + ' m (~' + eta + ' min)'
+      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meta
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
   }
   function choose(p?: Place, focus = true) {
     choice = p
+    preview = p ? (p === dest ? route : guide(p)(c.p)) : []
     updateSelection()
     if (p && focus) {
       x = p.x
@@ -742,7 +776,8 @@ export function maps(
       if (!choice) return
       dest = choice
       navigate = guide(choice)
-      route = navigate(c.p)
+      route = preview.length ? preview : navigate(c.p)
+      preview = []
       close()
       notify(t('navigating', { place: dest.name[getLocale()] }))
     },
