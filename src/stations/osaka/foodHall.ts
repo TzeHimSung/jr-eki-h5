@@ -185,7 +185,7 @@ export function umedaFoodHallArt(scene: T.Scene) {
   umedaHangingSign(b, {
     x: 23.56,
     y: 3.22,
-    z: -163.5,
+    z: -160.2,
     w: 5.4,
     h: 0.88,
     rot: 0,

@@ -45,3 +45,4 @@
 - **阪急梅田本店 1F 冬日橱窗与丝带灯饰**：依 2026 年 11 月 12 日至 12 月 25 日「Warmest White Christmas 2026」活动，在 1F 南北通廊顶棚布置香槟金与象牙白 `Lumière Ribbon` 丝带灯与 780 颗 LED，7 扇巨型展示窗改造为原创雪球主题场景。
 - **茶屋町与 `NU! CHRISTMAS! 2026`**：补齐 NU 茶屋町冬季路灯旗饰、南侧 `6F TOWER RECORDS / 4F TOWER VINYL` 铜鳍导览及 1F 入口 4 米毛绒簇绒圣诞树 `Kuuntele kuusta`（2026-11-15 至 12-25）。
 - **HEP FIVE、LINKS 2F 连桥与御堂筋灯饰**：HEP FIVE 1F 前广场布置 6.8 米北海道十胜真杉树（`BEYOND KAWAII CHRISTMAS 2026`，2026-11-06 至 12-25）；LINKS UMEDA 2F A/B 步行连桥与南侧拱棚沿屋架布置「UMEDA MEETS HEART 2026」香槟金与玫瑰红冬季灯串；南口、阪神前与东侧花坛树切换冬季图集并按「御堂筋イルミネーション 2026」梅田北段官方色温点亮烛光金色（`キャンドル色`，17:00–25:00）。
+- **LINKS UMEDA 与阪急三番街北公共电梯**：在 LINKS UMEDA / 友都八喜中央通道增设 B1 餐饮横丁 ↔ 1F ↔ 2F 连桥的 3 层公共电梯（浅石红带外观）；在阪急三番街北馆西大道侧增设 B2 `UMEDA FOOD HALL` ↔ B1 `KIDDY LAND` ↔ 1F `HANKYU BRICK MUSEUM` / 茶屋町口的 3 层公共电梯，并配 1F 街面铜檐遮雨亭（位置、井道尺寸与轿厢内景均为模拟近似）。

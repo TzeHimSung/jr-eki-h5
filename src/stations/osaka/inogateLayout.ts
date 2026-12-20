@@ -29,7 +29,6 @@ export const inogateRing: Point[] = [
 ]
 export const liftFronts = [
   { x: -245.89, y: 0, z: -71.032, count: 3 },
-  { x: -256.725, y: 6, z: -63.57, count: 2 },
   { x: -219.6, y: 6, z: -63.61, count: 3 },
 ]
 for (const { x, y, z, count } of liftFronts) p.block(y, x, z - 0.12, 2.94 * count, 0.282)
@@ -130,10 +129,12 @@ building(origin, inogateRing, 6, [
   [2, -69.32, 8.31],
 ])
 export const cores2 = [
-  [-305.47, -63.45, -238.6, -52.68],
+  [-305.47, -63.45, -259.89, -52.68],
   [-230.65, -63.49, -211.25, -52.34],
   [-201.05, -63.81, -184.15, -58.21],
   [-273.29, -66.71, -264.77, -63.37],
+  [-253.56, -63.45, -238.6, -52.68],
+  [-259.89, -60.15, -253.56, -52.68],
 ]
 for (const [x, z, X, Z] of cores2) p.block(6, (x + X) / 2, (z + Z) / 2, X - x, Z - z)
 row(origin, 6, -192.45, -77.68, 12.7, 0, 5.76, stationLeases.barchica.stores, 5.03, ['coffee'])

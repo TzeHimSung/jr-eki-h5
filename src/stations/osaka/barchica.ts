@@ -849,7 +849,7 @@ export function barchicaArt(scene: T.Scene) {
       for (const [i, f] of barchicaFronts.entries()) {
         if (f.y !== y || f.x < x - 20.5 || f.x >= x + 20.5) continue
         const q = b.at(f)
-        if (f.use === 'window') continue
+        if (f.use === 'window' || f.use === 'lift') continue
         if (f.use === 304) blueYard(b)
         else if (f.use === 514) meganedo(b)
         else if (f.use === 'tables') dining(q, f.w - 0.271, y === 18 ? 3.18 : 2.77, 0x8f4a32, 1.828)

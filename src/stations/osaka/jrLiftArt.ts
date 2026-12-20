@@ -15,6 +15,18 @@ import { atriumLift } from './atriumLiftLayout.ts'
 import { atriumLiftArt } from './atriumLiftArt.ts'
 import { carillonLift } from './carillonLiftLayout.ts'
 import { carillonLiftArt } from './carillonLiftArt.ts'
+import { cinemaLift } from './cinemaLiftLayout.ts'
+import { cinemaLiftArt } from './cinemaLiftArt.ts'
+import { kitteLift } from './kitteLiftLayout.ts'
+import { kitteLiftArt } from './kitteLiftArt.ts'
+import { linksLift } from './linksLiftLayout.ts'
+import { linksLiftArt } from './linksLiftArt.ts'
+import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
+import { sanbangaiLiftArt } from './sanbangaiLiftArt.ts'
+import { inogateLift } from './inogateLiftLayout.ts'
+import { inogateLiftArt } from './inogateLiftArt.ts'
+import { ggoLift } from './ggoLiftLayout.ts'
+import { ggoLiftArt } from './ggoLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -390,11 +402,23 @@ export function stationLifts(scene: T.Scene) {
   const express = southLiftArt(scene),
     compact = throughLifts(scene),
     observation = atriumLiftArt(scene),
-    midoSide = carillonLiftArt(scene)
+    midoSide = carillonLiftArt(scene),
+    cinema = cinemaLiftArt(scene),
+    kitte = kitteLiftArt(scene),
+    links = linksLiftArt(scene),
+    sanbangai = sanbangaiLiftArt(scene),
+    inogate = inogateLiftArt(scene),
+    ggo = ggoLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
     observation(time, p, ride?.lift === atriumLift ? ride : undefined)
     midoSide(time, p, ride?.lift === carillonLift ? ride : undefined)
+    cinema(time, p, ride?.lift === cinemaLift ? ride : undefined)
+    kitte(time, p, ride?.lift === kitteLift ? ride : undefined)
+    links(time, p, ride?.lift === linksLift ? ride : undefined)
+    sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
+    inogate(time, p, ride?.lift === inogateLift ? ride : undefined)
+    ggo(time, p, ride?.lift === ggoLift ? ride : undefined)
   }
 }

@@ -36,6 +36,11 @@ export const en: typeof zh = {
 
   map: 'Map',
   search: 'Search platforms, gates, shops',
+  clearSearch: 'Clear search',
+  filterPlaces: 'Filter places by category',
+  filterAll: 'All',
+  filterLifts: 'Lifts',
+  noMatches: 'No matching places',
   mapNote: 'Public walkways · Map not to scale',
   backToWalk: 'Back to walk',
   zoomIn: 'Zoom in',

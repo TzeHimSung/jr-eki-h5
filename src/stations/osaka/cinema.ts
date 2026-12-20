@@ -195,8 +195,28 @@ function architecture(b: Shop) {
   b.block(0, 4.9, -14.7, 34, 0.2, 29.4, 0xefe9d9)
   for (const f of walls) {
     const p = b.at(f)
+    if (!f.yaw) {
+      // Split the south wall around the center interactive cinema elevator doorway
+      // (local x ∈ [lifts.x - 1.05, lifts.x + 1.05], y ∈ [0, 2.50]).
+      const openLo = lifts.x - 1.05,
+        openHi = lifts.x + 1.05,
+        half = f.w / 2
+      const leftW = openLo + half,
+        rightW = half - openHi
+      p.block(-half + leftW / 2, 2.4, 0, leftW, 4.8, f.d, 0xead8bf)
+      p.block(openHi + rightW / 2, 2.4, 0, rightW, 4.8, f.d, 0xead8bf)
+      p.block(lifts.x, 3.65, 0, openHi - openLo, 2.3, f.d, 0xead8bf)
+      p.block(-half + leftW / 2, 0.093, 0.111, leftW, 0.185, 0.022, champagne, steel)
+      p.block(openHi + rightW / 2, 0.093, 0.111, rightW, 0.185, 0.022, champagne, steel)
+      for (let i = 1; i < f.w; i++) {
+        const u = i - half
+        if (u > openLo - 0.05 && u < openHi + 0.05) continue
+        p.block(u, 2.48, 0.103, 0.011, 4.52, 0.006, 0xd3bda6)
+      }
+      continue
+    }
     // Return the side walls behind the inset front cladding.
-    p.block(0, 2.4, 0, f.yaw ? f.w + 0.12 : f.w, 4.8, f.d, 0xead8bf)
+    p.block(0, 2.4, 0, f.w + 0.12, 4.8, f.d, 0xead8bf)
     p.block(0, 0.093, 0.111, f.w, 0.185, 0.022, champagne, steel)
     for (let i = 1; i < f.w; i++) p.block(i - f.w / 2, 2.48, 0.103, 0.011, 4.52, 0.006, 0xd3bda6)
   }
@@ -682,15 +702,25 @@ function ticketControl(b: Shop) {
   }
 
   const lobby = b.at(lifts)
-  lobby.block(0, 2.396, -0.132, lifts.w, 4.79, 0.958, 0xd7cbb6)
+  // Split backing limestone mass cleanly around the center interactive car (x ∈ [-1.05, 1.05], y ∈ [0, 2.50]).
+  const flankW = lifts.w / 2 - 1.05
+  for (const s of [-1, 1]) {
+    lobby.block(s * (1.05 + flankW / 2), 2.396, -0.132, flankW, 4.79, 0.958, 0xd7cbb6)
+  }
+  lobby.block(0, 3.645, -0.132, 2.1, 2.29, 0.958, 0xd7cbb6)
   const level = plaque('11F', '', '#30282c', '#ffbd65', 96, 44)
   const liftSign = plaque('中央エレベーター', 'CENTRAL ELEVATORS', '', '#46393f', 477, 112)
   lobby.stamp(liftSign, 0, 3.584, 0.36, 3.442, 0.804)
   for (const x of [-3.36, 0, 3.36]) {
-    lobby.block(x, 1.46, 0.407, 2.37, 2.92, 0.149, nickel, steel)
-    lobby.block(x, 1.261, 0.492, 2.126, 2.521, 0.048, coal)
-    for (const d of [-1, 1]) lobby.block(x + d * 0.512, 1.238, 0.536, 1.009, 2.474, 0.05, 0xb3a8a0, steel)
-    lobby.stamp(level, x, 2.732, 0.492, 0.456, 0.188)
+    if (x !== 0) {
+      lobby.block(x, 1.46, 0.407, 2.37, 2.92, 0.149, nickel, steel)
+      lobby.block(x, 1.261, 0.492, 2.126, 2.521, 0.048, coal)
+      for (const d of [-1, 1]) lobby.block(x + d * 0.512, 1.238, 0.536, 1.009, 2.474, 0.05, 0xb3a8a0, steel)
+      lobby.stamp(level, x, 2.732, 0.492, 0.456, 0.188)
+    } else {
+      for (const d of [-1, 1]) lobby.block(d * 1.11, 1.26, 0.407, 0.15, 2.52, 0.149, nickel, steel)
+      lobby.block(0, 2.72, 0.407, 2.37, 0.4, 0.149, nickel, steel)
+    }
     lobby.block(x + 1.401, 1.201, 0.394, 0.181, 0.47, 0.096, nickel, steel)
     lobby.block(x + 1.401, 1.194, 0.447, 0.119, 0.12, 0.023, coal, glaze)
   }

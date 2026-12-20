@@ -138,6 +138,28 @@ test('Sky Building forest, Wind Plaza turf, and winter kits share one seasonal a
     const linksLeds = linksGroup.getObjectByName('LINKS 2F Deck Winter LEDs')
     assert.ok(linksLeds && linksLeds.isInstancedMesh, 'LINKS 2F deck winter lights must be GPU-instanced')
     assert.ok(linksLeds.count >= 200, 'LINKS 2F A/B bridges & south promenade should mount >=200 winter LEDs')
+
+    // Twilight Fantasy 2026 rooftop garden illuminations (Yawaragi bamboo lanterns & Sun Plaza tree LEDs)
+    const { yawaragiGarden } = await import('../src/stations/osaka/roofGardens.ts')
+    const { patio } = await import('../src/stations/osaka/sunPatio.ts')
+    const { glow } = await import('../src/core/art.ts')
+    const yawaGroup = new Group()
+    scene.add(yawaGroup)
+    yawaragiGarden(yawaGroup)
+    let yawaGlowInstances = 0
+    yawaGroup.traverse((o) => {
+      if (o.isInstancedMesh && o.material === glow) yawaGlowInstances += o.count
+    })
+    assert.ok(yawaGlowInstances >= 16, 'Yawaragi Garden should include winter bamboo lanterns & warm accents: ' + yawaGlowInstances)
+
+    const sunGroup = new Group()
+    scene.add(sunGroup)
+    patio(sunGroup, 60)
+    let sunGlowInstances = 0
+    sunGroup.traverse((o) => {
+      if (o.isInstancedMesh && o.material === glow) sunGlowInstances += o.count
+    })
+    assert.ok(sunGlowInstances >= 120, '15F Sun Plaza should illuminate planter tree crowns & pennant collars: ' + sunGlowInstances)
   } finally {
     globalThis.document = prevDoc
   }

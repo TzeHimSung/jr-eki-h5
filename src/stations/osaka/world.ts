@@ -71,6 +71,12 @@ import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
 import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
+import { cinemaLift, cinemaLiftPlan } from './cinemaLiftLayout.ts'
+import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
+import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
+import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
+import { inogateLift, inogateLiftPlan } from './inogateLiftLayout.ts'
+import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
 import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
 import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
 import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
@@ -166,6 +172,12 @@ places.push(
   ...herbisLink.pins,
   ...atriumLiftPlan.pins,
   ...carillonLiftPlan.pins,
+  ...cinemaLiftPlan.pins,
+  ...kitteLiftPlan.pins,
+  ...linksLiftPlan.pins,
+  ...sanbangaiLiftPlan.pins,
+  ...inogateLiftPlan.pins,
+  ...ggoLiftPlan.pins,
   ...underground.pins,
   ...transfers.pins,
   ...southB1.pins,
@@ -589,12 +601,18 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     ? 'steps'
     : style === 'platform'
       ? 'platform'
-      : style === 'park'
-        ? 'park'
-        : style === 'cross'
-          ? 'asphalt'
-          : 'stone'
+      : style === 'cinema'
+        ? 'carpet'
+        : style === 'deck' || style === 'roofGarden'
+          ? 'wood'
+          : style === 'park'
+            ? 'park'
+            : style === 'cross'
+              ? 'asphalt'
+              : 'stone'
   const falloff = (x: number, z: number, r: number) => Math.max(0, 1 - Math.hypot(x - p.x, z - p.z, p.y) / r)
+  const localSpot = (x: number, y: number, z: number, r: number, yBand = 2.6) =>
+    Math.abs(p.y - y) > yBand ? 0 : Math.max(0, 1 - Math.hypot(x - p.x, z - p.z) / r)
   const cascade = p.y < -6.2 ? 0 : 0.84 * falloff(-79, -144, 20)
   const water =
     p.y < -0.2
@@ -606,6 +624,37 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
           waterOn(time) ? falloff(waterFrame.x, waterFrame.z, 15) * 0.58 : 0,
           falloff(-314, -506, 21) * 0.67,
         )
+  const rink = localSpot(iceRinkSite.x, 0, iceRinkSite.z, 26, 3.2)
+  const dining = Math.max(
+    localSpot(355, -12, -200, 34),
+    localSpot(-287.3, -6, -213.7, 30),
+    localSpot(143.0, -6, 293.7, 24),
+    localSpot(228.1, -6, 81.7, 26),
+    localSpot(-189.9, 6, -159.8, 22),
+    localSpot(-224, 12, -68.5, 24, 1.8),
+    localSpot(-242, 15, -69.3, 24, 1.8),
+    localSpot(-223, 18, -67.7, 24, 1.8),
+    localSpot(0, 39, -76, 68, 2.2),
+  )
+  const carillon = Math.max(
+    localSpot(carillonPlaza.x, carillonPlaza.y, carillonPlaza.z, 22),
+    localSpot(0, 18, 8, 22),
+  )
+  const [gfTreeX, gfTreeZ] = grand.at(northWing).point(forestTreeCenter.u, forestTreeCenter.v)
+  const [skyTreeX, skyTreeZ] = sitePoint(sky, skyTree.x, skyTree.z)
+  const [hankyuRibbonX, hankyuRibbonZ] = east.at(arcade).point(0, 46)
+  const [hepTreeX, hepTreeZ] = sitePoint(five, hepTree.u, hepTree.v)
+  const [nuTreeX, nuTreeZ] = east.at(nu).point(nuTree.u, nuTree.v)
+  const festive = Math.max(
+    localSpot(0, 18, 8, 26),
+    localSpot(skyTreeX, 0, skyTreeZ, 32),
+    localSpot(gfTreeX, 0, gfTreeZ, 28, 7.2),
+    localSpot(hankyuRibbonX, 0, hankyuRibbonZ, 28),
+    localSpot(kitteTree.x, 0, kitteTree.z, 22),
+    localSpot(hepTreeX, 0, hepTreeZ, 22),
+    localSpot(nuTreeX, 0, nuTreeZ, 20),
+    localSpot(-17.0, -6, 372.9, 22),
+  )
   const side = (x: number, z: number) =>
     Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
   const vehicle = p.y >= 0 ? streetMap.vehicle : undefined
@@ -613,7 +662,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     ? falloff(vehicle.x, vehicle.z, 46) ** 2 * (0.28 + vehicle.speed / 13) * (indoor ? 0.11 : 1)
     : 0
   const trafficPan = vehicle ? side(vehicle.x, vehicle.z) : 0
-  const local = { gate, indoor, traffic, trafficPan, water, outside: indoor ? 0 : 1 }
+  const local = { gate, indoor, traffic, trafficPan, water, outside: indoor ? 0 : 1, rink, dining, carillon, festive }
   const adjacent = nearestPlatform(p)
   if (!adjacent) return { ...local, floor, speed: 0, doors: 0, pan: 0 }
   const { track, along } = adjacent
@@ -726,8 +775,19 @@ const paidLiftPins = new Set([
   ...bridgeLiftPlan.pins,
   ...transferPlan.pins,
 ])
-const publicLiftPins = new Set([...atriumLiftPlan.pins, ...carillonLiftPlan.pins])
-const publicLiftBanks = { lifts: [atriumLift, carillonLift] }
+const publicLiftPins = new Set([
+  ...atriumLiftPlan.pins,
+  ...carillonLiftPlan.pins,
+  ...cinemaLiftPlan.pins,
+  ...kitteLiftPlan.pins,
+  ...linksLiftPlan.pins,
+  ...sanbangaiLiftPlan.pins,
+  ...inogateLiftPlan.pins,
+  ...ggoLiftPlan.pins,
+])
+const publicLiftBanks = {
+  lifts: [atriumLift, carillonLift, cinemaLift, kitteLift, linksLift, sanbangaiLift, inogateLift, ggoLift],
+}
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
 const paidBanks = { lifts: [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts] }
 const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))

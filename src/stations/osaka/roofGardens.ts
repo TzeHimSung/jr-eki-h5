@@ -257,6 +257,24 @@ export function yawaragiGarden(g: T.Group) {
   }
   stoneLantern(b, -5.99, 0.311, -112.61, 0.904)
   stoneLantern(b, 16.68, 0.264, -110.85, 0.822)
+  // Twilight Fantasy 2026 warm winter bamboo-slat garden lanterns (竹あかり) along the dry-gravel bed
+  for (const [idx, [lx, lz, lh]] of [
+    [-10.4, -111.55, 0.88],
+    [-2.4, -112.35, 1.04],
+    [0.6, -111.25, 0.78],
+    [6.1, -112.45, 0.98],
+    [12.4, -111.55, 0.9],
+    [19.2, -112.25, 0.84],
+  ].entries()) {
+    const baseY = 0.29
+    b.block(lx, baseY + 0.04, lz, 0.28, 0.08, 0.28, 0x4b4238, steel)
+    b.block(lx, baseY + 0.08 + lh / 2, lz, 0.16, lh - 0.06, 0.16, idx % 2 ? 0xffd584 : 0xffe7ab, glow, 0, 0, 0, drum)
+    for (let k = 0; k < 4; k++) {
+      const a = (k * pi) / 2 + pi / 4
+      b.block(lx + Math.cos(a) * 0.105, baseY + 0.08 + lh / 2, lz + Math.sin(a) * 0.105, 0.028, lh, 0.028, 0x5d432e)
+    }
+    b.block(lx, baseY + 0.09 + lh, lz, 0.26, 0.045, 0.26, 0x5c4c3a, steel, 0, 0, 0, drum)
+  }
   const tick = fountain(g, b, 2.85, -110.89)
   for (const u of [-9.12, 0.15, 10.36, 19.63]) {
     b.block(u, 0.217, -109.48, 2.691, 0.432, 0.68, granite)
@@ -322,6 +340,14 @@ function pergola(b: Batch, x: number, z: number) {
   for (const u of [-2.4, 0, 2.4]) {
     b.block(x + u, 3.115, z, 0.261, 0.064, 0.263, warm, glow)
     b.block(x + u, 3.11, z + 0.852, 1.43, 0.069, 0.053, 0xffdda9, glow)
+  }
+  // Twilight Fantasy 2026 champagne-gold fairy-light string garlands under the pergola eaves
+  for (const side of [-1, 1]) {
+    for (let j = -14; j <= 14; j++) {
+      const u = j * 0.245
+      const sag = 0.08 * Math.sin(((j + 14) % 7) * (pi / 7))
+      b.dot(x + u, 3.06 - sag, z + side * 1.18, 0.055, 0.055, 0.055, j % 3 === 0 ? 0xfff5d6 : 0xffcc70, glow)
+    }
   }
   for (const d of [-1, 1]) {
     b.block(x + d * 1.727, 0.59, z, 3.392, 0.446, 0.895, 0x764733)

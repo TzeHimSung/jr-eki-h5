@@ -435,6 +435,12 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   ])
   for (const [i, [x, z, X, Z]] of cores2.entries()) {
     const w = X - x
+    if (i === 5) {
+      // Recessed 2F BARCHICA03 lift lobby back wall & shaft live in inogateLiftArt.ts;
+      // keep only the rear solid core mass south of the lift shaft.
+      b.block((x + X) / 2, 8.67, (-57.3 + Z) / 2, w - 0.04, 5.336, Z + 57.3, black)
+      continue
+    }
     b.block((x + X) / 2, 8.67, (z + Z) / 2, w, 5.336, Z - z, black)
     const n = Math.ceil(w / 1.114)
     for (let j = 0; j < n; j++) {

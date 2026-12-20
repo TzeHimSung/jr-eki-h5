@@ -3,7 +3,34 @@ import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import type { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
-import { liftAt, liftFloor, liftStep } from './lift.ts'
+import { landing, liftAt, liftFloor, liftStep, type LiftBank } from './lift.ts'
+
+export type MapFilter = 'all' | 'rail' | 'mall' | 'view' | 'lift'
+
+export function liftMarkers(world: Pick<WalkMap, 'lifts' | 'paid'>, floor: number) {
+  const markers: { x: number; z: number; paid: boolean; lift: LiftBank }[] = []
+  for (const lift of world.lifts) {
+    if (!lift.levels.includes(floor)) continue
+    const p = landing(lift, floor)
+    markers.push({ x: p.x, z: p.z, paid: world.paid(p), lift })
+  }
+  return markers
+}
+
+export function matchesPlace(
+  place: Pick<Place, 'kind'>,
+  isLift: boolean,
+  filter: MapFilter,
+  searchText: string,
+  term: string,
+) {
+  if (filter === 'lift') {
+    if (!isLift) return false
+  } else if (filter !== 'all' && place.kind !== filter) {
+    return false
+  }
+  return !term || searchText.includes(term)
+}
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
@@ -50,8 +77,14 @@ export function maps(
   const screen = el('map'),
     selected = el('selection'),
     list = el('destinations'),
-    input = el<HTMLInputElement>('search')
+    input = el<HTMLInputElement>('search'),
+    clearSearch = el<HTMLButtonElement>('search-clear'),
+    matchCount = el('match-count'),
+    emptyState = el('map-empty'),
+    filterBar = el('map-filters')
+  const filterButtons = Array.from(filterBar.querySelectorAll<HTMLButtonElement>('button[data-filter]'))
   const controls = [el('leave'), el('floors'), el('zoom')]
+  let activeFilter: MapFilter = 'all'
   let x = 0,
     z = 0,
     zoom = 3,
@@ -280,17 +313,41 @@ export function maps(
       ctx.stroke()
     }
     const primaryLabels: [Place, number, number, boolean][] = []
+    const drawnLifts = !tiny && scale > 0.85
     for (const p of places) {
       if (p.y !== floor) continue
       const cx = X(p.x),
         cy = Z(p.z),
-        highlight = (!tiny && p === choice) || p === dest
+        highlight = (!tiny && p === choice) || p === dest,
+        isLift = drawnLifts && !!liftAt(world, p)
       if (cx < 0 || cx > w || cy < 0 || cy > h) continue
-      if (highlight) ring(cx, cy, 14, '#ffc34c66')
-      ring(cx, cy, tiny ? 5 : 9, '#102238')
-      ring(cx, cy, tiny ? 3 : 6, highlight ? '#ffc34c' : colors[p.kind])
+      if (highlight) ring(cx, cy, 15, '#ffc34c66')
+      if (!isLift) {
+        ring(cx, cy, tiny ? 5 : 9, '#102238')
+        ring(cx, cy, tiny ? 3 : 6, highlight ? '#ffc34c' : colors[p.kind])
+      }
       if (highlight) primaryLabels.unshift([p, cx, cy, true])
       else if (!tiny || p === zone(c.p)) primaryLabels.push([p, cx, cy, false])
+    }
+    if (drawnLifts) {
+      for (const m of liftMarkers(world, floor)) {
+        const cx = X(m.x),
+          cy = Z(m.z)
+        if (cx < -16 || cx > w + 16 || cy < -16 || cy > h + 16) continue
+        const s = scale > 1.8 ? 10 : 8
+        ctx.fillStyle = m.paid ? '#193b56' : '#4a3816'
+        ctx.strokeStyle = m.paid ? '#76c2ff' : '#ffca4c'
+        ctx.lineWidth = 1.8
+        ctx.beginPath()
+        ctx.roundRect(cx - s, cy - s, s * 2, s * 2, 4)
+        ctx.fill()
+        ctx.stroke()
+        ctx.font = '700 ' + (scale > 1.8 ? 12 : 10) + 'px ' + font
+        ctx.textAlign = 'center'
+        ctx.textBaseline = 'middle'
+        ctx.fillStyle = m.paid ? '#d8f1ff' : '#ffe6a3'
+        ctx.fillText('⇅', cx, cy + 0.5)
+      }
     }
     for (const [p, cx, cy, highlight] of primaryLabels) {
       const above = Math.abs(cy - Z(c.p.z)) < 24 && cy < Z(c.p.z)
@@ -336,8 +393,9 @@ export function maps(
   function updateSelection() {
     selected.hidden = !choice
     if (choice) {
+      const meters = Math.round(Math.hypot(choice.x - c.p.x, choice.z - c.p.z, choice.y - c.p.y))
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp
+      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meters + ' m'
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)
@@ -356,9 +414,10 @@ export function maps(
     paint()
   }
   const destinations = places.map((p) => {
+    const isLift = !!liftAt(world, p)
     const b = document.createElement('button')
     const dot = document.createElement('b')
-    dot.style.background = colors[p.kind]
+    dot.style.background = isLift ? '#ffca4c' : colors[p.kind]
     const name = document.createTextNode('')
     const floor = document.createElement('span')
     floor.textContent = world.floorLabel(p)
@@ -367,21 +426,82 @@ export function maps(
     b.title = p.jp
     b.addEventListener('click', () => choose(p), { signal })
     list.append(b)
-    const terms = [p.name['zh-CN'], p.name.en, p.jp, dictionaries['zh-CN'][p.kind], dictionaries.en[p.kind]]
-    return { button: b, name, place: p, search: terms.join('\n').normalize('NFKC').toLowerCase() }
+    const terms = [
+      p.name['zh-CN'],
+      p.name.en,
+      p.jp,
+      dictionaries['zh-CN'][p.kind],
+      dictionaries.en[p.kind],
+      ...(isLift ? [dictionaries['zh-CN'].elevator, dictionaries.en.elevator, dictionaries.en.filterLifts] : []),
+    ]
+    return { button: b, name, place: p, isLift, search: terms.join('\n').normalize('NFKC').toLowerCase() }
   })
+  function applyFilter() {
+    const term = input.value.trim().normalize('NFKC').toLowerCase()
+    let visible = 0
+    for (const item of destinations) {
+      const show = matchesPlace(item.place, item.isLift, activeFilter, item.search, term)
+      item.button.hidden = !show
+      if (show) visible++
+    }
+    clearSearch.hidden = !input.value
+    matchCount.textContent =
+      visible === destinations.length ? String(destinations.length) : visible + '/' + destinations.length
+    emptyState.hidden = visible > 0
+  }
+  function setFilter(next: MapFilter) {
+    activeFilter = next
+    for (const btn of filterButtons) {
+      const active = btn.dataset.filter === next
+      btn.classList.toggle('active', active)
+      btn.setAttribute('aria-pressed', String(active))
+    }
+    applyFilter()
+  }
+  for (const btn of filterButtons) {
+    btn.addEventListener('click', () => setFilter((btn.dataset.filter as MapFilter) ?? 'all'), { signal })
+  }
+  input.addEventListener('input', applyFilter, { signal })
   input.addEventListener(
-    'input',
+    'keydown',
+    (e) => {
+      if (e.key === 'Enter' && !e.isComposing) {
+        const first = destinations.find((d) => !d.button.hidden)
+        if (first) {
+          e.preventDefault()
+          choose(first.place)
+        }
+      }
+    },
+    { signal },
+  )
+  clearSearch.addEventListener(
+    'click',
     () => {
-      const term = input.value.trim().normalize('NFKC').toLowerCase()
-      for (const { button, search } of destinations) button.hidden = !search.includes(term)
+      input.value = ''
+      applyFilter()
+      input.focus()
+    },
+    { signal },
+  )
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (screen.hidden || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (e.key === '/' && document.activeElement !== input) {
+        e.preventDefault()
+        input.focus()
+      }
     },
     { signal },
   )
   function floors() {
-    Array.from(el('floors').children).forEach((b, i) =>
-      b.classList.toggle('active', levels[levels.length - 1 - i] === y),
-    )
+    const current = levels[floorIndex(c.p.y, c.p)]
+    Array.from(el('floors').children).forEach((b, i) => {
+      const h = levels[levels.length - 1 - i]
+      b.classList.toggle('active', h === y)
+      b.classList.toggle('current', h === current)
+    })
   }
   for (const [i, h] of levels.entries()) {
     const b = document.createElement('button')
@@ -566,7 +686,7 @@ export function maps(
     nextLift,
     open: (p?: Place) => {
       input.value = ''
-      input.dispatchEvent(new Event('input'))
+      setFilter('all')
       zoom = Math.max(0.58, Math.min(2.65, atlas.clientHeight / 670))
       resetView()
       choose(p ?? dest, !!p)

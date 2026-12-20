@@ -43,3 +43,4 @@
 - **Grand Front 北馆 `GRAND WISH CHRISTMAS 2026`**：在知识广场 1F 挑空中庭布置 12.8 米「Evergreen Forest Tree」森林圣诞树与垂落光雨，保留二层四周走廊与视线。
 - **梅北全域冬季树灯（`Champagne Gold Illumination in UMEKITA 2026`）与 11F 风之广场**：2026 年 11 月 4 日至 2027 年 2 月 28 日（17:00–24:00），Grand Front、Grand Green、梅北公园、Green Place 与 11F 风之广场全部切换为 12 月冬季枝叶、枯黄草坪及香槟金色树灯。
 - **梅田蓝天大厦 `UMEDA SKY BUILDING Christmas 2026`**：中自然之森全面切换冬季林木图集；Wonder Square 广场按 2026 年 11 月 13 日至 12 月 25 日「THE STARLIGHT TOWN」活动布置 25 米星光 LED 映射圣诞树与 4 座德式木屋集市 `Wonder Christmas Marche`，保留广场中央圆形仰望视轴与东西大堂通路。
+- **Grand Green Holiday 2026 公园冬夜照明与南馆 B1–2F 公共电梯**：罗敦心广场大顶棚下方增设 18 盏星光吊灯与主拱星光节点，南草坪镜池 `w1313936495` 增补 9 枚漂浮暖珀水灯球与池沿灯带；在 Grand Green 南馆北入口大堂实装 B1 Time Out Market Osaka（紧邻 BIO-RAL）↔ 1F 下沉庭院/梅北公园 ↔ 2F 公园连廊的 3 层公共电梯（B1 深炭雪松、1F/2F 洞石古铜外观，行程与轿厢尺寸为近似）。

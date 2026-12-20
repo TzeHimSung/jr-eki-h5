@@ -62,7 +62,13 @@ function shells(parent: T.Object3D, b: Batch) {
         ribs,
         !edge,
       )
-      if (edge) b.pipe(a.x, a.y - 0.241, a.z, c.x, c.y - 0.241, c.z, 0.026, 0xffd8a3, glow)
+      if (edge) {
+        b.pipe(a.x, a.y - 0.241, a.z, c.x, c.y - 0.241, c.z, 0.026, 0xffd8a3, glow)
+        // GRAND GREEN HOLIDAY 2026 warm champagne-gold starlight nodes along high main canopy arches
+        if (part === 0 && a.y > 4.4 && (i + j) % 2 === 0) {
+          b.dot(a.x, a.y - 0.31, a.z, 0.095, 0.095, 0.095, (i + j) % 4 === 0 ? 0xfff5d8 : 0xffcc72, glow)
+        }
+      }
     }
     for (let j = 0; j <= rows; j++)
       for (let i = 0; i <= cols; i++) {
@@ -165,6 +171,12 @@ function rig(b: Batch) {
         b.pipe(x, 9.52, z, cx + Math.cos(t) * 4.84, 9.52, cz + Math.sin(t) * 4.84, 0.06, frame, steel)
         b.block(x, 9.23, z, 0.27, 0.46, 0.24, 0x181c22, solid, -t, 0, 0.21)
         b.pipe(x + 0.055, 8.969, z, x + 0.055, 9.002, z, 0.182, warm, glow)
+        // GRAND GREEN HOLIDAY 2026 winter starlight pendant drops suspended beneath the Rohto Heart Square rig
+        const dropY = 7.45 + (i % 6) * 0.22
+        const px = cx + Math.cos(t) * 4.66,
+          pz = cz + Math.sin(t) * 4.66
+        b.pipe(px, 9.48, pz, px, dropY + 0.09, pz, 0.012, 0xcab998, steel)
+        b.dot(px, dropY, pz, 0.16, 0.21, 0.16, i % 4 === 0 ? 0xfff3d4 : 0xffcf78, glow)
       }
     }
   }

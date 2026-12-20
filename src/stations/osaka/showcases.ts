@@ -85,7 +85,7 @@ export function showcases(scene: T.Scene, rows: Run[], prefix: string) {
           0,
           pitch / fronts,
           h,
-          j === Math.floor(fronts / 2),
+          j === Math.floor(fronts / 2) || pitch / fronts >= 6.8,
           r.stores[k][2],
         )
       }

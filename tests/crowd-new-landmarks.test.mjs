@@ -43,7 +43,7 @@ test('New 2026 landmarks and food hall host evening visitors and uniformed kitch
   assert.ok(near('diamorSnowFantasy', 12) >= 4, 'DIAMOR Snow Fantasy tree should have evening viewers')
 })
 
-test('All 251 Osaka/Umeda places and 26 lifts have unique IDs, complete non-generic bilingual copy, and self-consistent zone()', () => {
+test('All 270 Osaka/Umeda places and 32 lifts have unique IDs, complete non-generic bilingual copy, and self-consistent zone()', () => {
   const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/
   const ids = new Set()
   for (const p of w.places) {
@@ -61,8 +61,8 @@ test('All 251 Osaka/Umeda places and 26 lifts have unique IDs, complete non-gene
     const z = w.zone(p)
     assert.equal(z.id, p.id, `zone(${p.id}) resolved to ${z.id}`)
   }
-  assert.ok(w.places.length >= 251)
-  assert.equal(w.lifts.length, 26)
+  assert.ok(w.places.length >= 270)
+  assert.equal(w.lifts.length, 32)
   for (const bank of w.lifts) {
     assert.ok(bank.name['zh-CN']?.trim(), 'missing lift zh-CN name: ' + bank.id)
     assert.ok(bank.name.en?.trim(), 'missing lift en name: ' + bank.id)

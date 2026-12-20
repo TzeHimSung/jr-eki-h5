@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pedestrians } from '../src/core/pedestrians.ts'
 import { liftAt } from '../src/core/lift.ts'
+import { liftMarkers, matchesPlace } from '../src/core/map.ts'
 import { zh } from '../src/i18n/zh-CN.ts'
 import { en } from '../src/i18n/en.ts'
 import { transferLockers } from '../src/stations/osaka/midoLandingLayout.ts'
@@ -99,4 +100,29 @@ test('all spawned non-staff pedestrians stand or ride on valid walkable surfaces
     if (a.ramp) assert.notEqual(wy, undefined, 'escalator rider off ramp ' + JSON.stringify(a))
     else assert.equal(wy, a.y, 'pedestrian obstructed ' + JSON.stringify([a.x, a.y, a.z, a.waiting]))
   }
+})
+
+test('2D map liftMarkers() exposes all interactive landings per floor with public vs paid classification', () => {
+  const totalLandings = w.levels.reduce((sum, y) => sum + liftMarkers(w, y).length, 0)
+  assert.equal(totalLandings, w.lifts.reduce((sum, l) => sum + l.levels.length, 0))
+  const level11 = liftMarkers(w, 45)
+  assert.equal(level11.length, 1)
+  assert.equal(level11[0].paid, false)
+  const level2 = liftMarkers(w, 6)
+  assert.ok(level2.some((m) => !m.paid) && level2.some((m) => m.paid))
+})
+
+test('2D map category filters and search terms combine cleanly across all 5 filter tabs', () => {
+  const liftPlaces = w.places.filter((p) => !!liftAt(w, p))
+  assert.ok(liftPlaces.length >= 50)
+  const mall = w.places.find((p) => p.id === 'lucua')
+  const cinemaLift = w.places.find((p) => p.id === 'cinemaLift11')
+  assert.ok(mall && cinemaLift)
+  assert.equal(matchesPlace(mall, false, 'all', 'lucua', ''), true)
+  assert.equal(matchesPlace(mall, false, 'mall', 'lucua', 'luc'), true)
+  assert.equal(matchesPlace(mall, false, 'rail', 'lucua', ''), false)
+  assert.equal(matchesPlace(mall, false, 'lift', 'lucua', ''), false)
+  assert.equal(matchesPlace(cinemaLift, true, 'lift', 'north gate cinema lift', 'cinema'), true)
+  assert.equal(matchesPlace(cinemaLift, true, 'lift', 'north gate cinema lift', 'herbis'), false)
+  assert.equal(matchesPlace(cinemaLift, true, 'mall', 'north gate cinema lift', ''), false)
 })
