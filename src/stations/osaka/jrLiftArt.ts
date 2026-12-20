@@ -19,6 +19,8 @@ import { cinemaLift } from './cinemaLiftLayout.ts'
 import { cinemaLiftArt } from './cinemaLiftArt.ts'
 import { kitteLift } from './kitteLiftLayout.ts'
 import { kitteLiftArt } from './kitteLiftArt.ts'
+import { linksLift } from './linksLiftLayout.ts'
+import { linksLiftArt } from './linksLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -396,7 +398,8 @@ export function stationLifts(scene: T.Scene) {
     observation = atriumLiftArt(scene),
     midoSide = carillonLiftArt(scene),
     cinema = cinemaLiftArt(scene),
-    kitte = kitteLiftArt(scene)
+    kitte = kitteLiftArt(scene),
+    links = linksLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -404,5 +407,6 @@ export function stationLifts(scene: T.Scene) {
     midoSide(time, p, ride?.lift === carillonLift ? ride : undefined)
     cinema(time, p, ride?.lift === cinemaLift ? ride : undefined)
     kitte(time, p, ride?.lift === kitteLift ? ride : undefined)
+    links(time, p, ride?.lift === linksLift ? ride : undefined)
   }
 }

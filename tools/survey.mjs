@@ -308,6 +308,8 @@ const stations = [
   ['sun-plaza-winter', -10.5, 60, 112.4, 6.0, 112.4, -0.05, 3.8],
   ['kitte-lift-1f', -228.0, 0, 99.5, -233.1, 99.5, -0.06, 3.8],
   ['kitte-lift-2f', -228.0, 6, 99.5, -233.1, 99.5, -0.06, 3.8],
+  ['links-lift-2f', 166.0, 6, -158.0, 166.0, -163.3, -0.05, 3.8],
+  ['links-lift-b1', 166.0, -6, -158.0, 166.0, -163.3, -0.05, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'
