@@ -315,6 +315,9 @@ const stations = [
   ['inogate-lift-2f', -256.4, 6, -66.8, -256.4, -60.2, -0.06, 3.8],
   ['inogate-lift-3f', -256.4, 12, -65.2, -256.4, -60.2, -0.04, 3.4],
   ['inogate-lift-5f', -256.8, 18, -64.4, -256.5, -60.2, -0.04, 3.3],
+  ['ggo-lift-b1', -281.53, -6, -203.13, -279.76, -198.68, -0.05, 3.6],
+  ['ggo-lift-1f', -281.53, 0, -203.13, -279.76, -198.68, -0.05, 3.6],
+  ['ggo-lift-2f', -281.53, 6, -203.13, -279.76, -198.68, -0.05, 3.6],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

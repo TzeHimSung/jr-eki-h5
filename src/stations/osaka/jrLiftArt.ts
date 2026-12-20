@@ -25,6 +25,8 @@ import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
 import { sanbangaiLiftArt } from './sanbangaiLiftArt.ts'
 import { inogateLift } from './inogateLiftLayout.ts'
 import { inogateLiftArt } from './inogateLiftArt.ts'
+import { ggoLift } from './ggoLiftLayout.ts'
+import { ggoLiftArt } from './ggoLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -405,7 +407,8 @@ export function stationLifts(scene: T.Scene) {
     kitte = kitteLiftArt(scene),
     links = linksLiftArt(scene),
     sanbangai = sanbangaiLiftArt(scene),
-    inogate = inogateLiftArt(scene)
+    inogate = inogateLiftArt(scene),
+    ggo = ggoLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -416,5 +419,6 @@ export function stationLifts(scene: T.Scene) {
     links(time, p, ride?.lift === linksLift ? ride : undefined)
     sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
     inogate(time, p, ride?.lift === inogateLift ? ride : undefined)
+    ggo(time, p, ride?.lift === ggoLift ? ride : undefined)
   }
 }
