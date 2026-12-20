@@ -201,8 +201,8 @@ if detail:
         "buildings": [a for a in out if isinstance(a, dict)],
     }
     images={b["texture"] for b in data["buildings"] if "texture" in b}
-    out_dir=Path("public/city")
-    out_dir.mkdir(exist_ok=True)
+    out_dir=Path("public/stations/osaka/city")
+    out_dir.mkdir(parents=True, exist_ok=True)
     atlas=[item for item in f if "_appearance/" in item.filename and Path(item.filename).name in images]
     assert len(images)==len(atlas)
     def extract_image(entry):
@@ -212,7 +212,7 @@ if detail:
     with concurrent.futures.ThreadPoolExecutor(4) as pool:
         list(pool.map(extract_image,atlas))
     print(len(data["roads"]), "roads", len(data["buildings"]), "buildings", len(images), "appearance maps")
-    Path("public/umeda.json").write_text(json.dumps(data, separators=(",", ":")))
+    Path("public/stations/osaka/city.json").write_text(json.dumps(data, separators=(",", ":")))
 else:
-    Path("public/osaka.json").write_text(json.dumps(out, separators=(",", ":")))
+    Path("public/stations/osaka/far.json").write_text(json.dumps(out, separators=(",", ":")))
 print(len(out), "building outlines")

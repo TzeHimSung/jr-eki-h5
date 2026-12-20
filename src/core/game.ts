@@ -1,26 +1,14 @@
 import * as T from 'three'
 import type { Visit } from '../stations/registry.ts'
-import type { WalkMap, Pos, Place, Spawn } from './world.ts'
-import { getLocale, onLocaleChange, setLocale, t, translate, type Localized } from '../i18n/index.ts'
+import type { Pos, Place, Spawn } from './world.ts'
+import type { StationScene } from './station.ts'
+import { getLocale, onLocaleChange, setLocale, t, translate } from '../i18n/index.ts'
 import { resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
 import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
-import type { OpenGraphics } from './view.ts'
 import { liftAt, liftFloor, liftKeyAction } from './lift.ts'
 import markup from './game.html?raw'
-
-interface StationScene {
-  world: WalkMap
-  japanese: string
-  mapTitle: Localized
-  area: Localized
-  home: Localized
-  shortcut?: { name: Localized; position: Spawn }
-  announcement: string
-  clockText(time: number): string
-  openGraphics: OpenGraphics
-}
 
 export async function startGame(visit: Visit, station: StationScene) {
   const { host, signal, report } = visit
@@ -41,7 +29,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   const debugEnabled = import.meta.env.DEV || window.location.search.includes('test=1')
   const canvas = el<HTMLCanvasElement>('street')
   const cam = new T.PerspectiveCamera(56, 1, 0.065, 1350)
-  const sound = soundscape(world.ramps, station.announcement)
+  const sound = soundscape(world.ramps, station.audio)
   signal.addEventListener(
     'abort',
     () => {

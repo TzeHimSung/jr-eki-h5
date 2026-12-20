@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { swapTimings } from '../../tools/frameTrace.mjs'
+
+const offscreen = 2147483648
+const first = '9223372036854775800',
+  second = '9223372036854775801',
+  third = '-9223372036854775802'
+function event(ts, payload) {
+  return (
+    '{"name":"Graphics.Pipeline","ts":' +
+    ts * 1000 +
+    ',"args":{"chrome_graphics_pipeline":{' +
+    payload +
+    '}}},'
+  )
+}
+function receive(t, frame, sink = offscreen) {
+  return event(
+    t,
+    '"step":"STEP_RECEIVE_COMPOSITOR_FRAME","frame_sink_id":{"frame_sink_client_id":1,"frame_sink_id":' +
+      sink +
+      '},"surface_frame_trace_id":' +
+      frame,
+  )
+}
+function swap(t, frame, display) {
+  return [
+    event(
+      t - 2,
+      '"step":"STEP_SURFACE_AGGREGATION","display_trace_id":' +
+        display +
+        ',"aggregated_surface_frame_trace_ids":[17,' +
+        frame +
+        ']',
+    ),
+    event(t, '"step":"STEP_FINISH_BUFFER_SWAP","display_trace_id":' + display),
+  ]
+}
+const mark = (key, t) => JSON.stringify({ name: 'orbit-' + key, ts: t * 1000 })
+const imported = (t) => JSON.stringify({ name: 'D3DImageBacking::ProduceGLTexturePassthrough', ts: t * 1000 })
+
+test('count new canvas swaps, ignoring UI repaints, repeated images and samples outside the measured walk', async () => {
+  const result = await swapTimings(
+    [
+      mark('start', 1),
+      receive(2, first),
+      receive(3, 17, 12),
+      ...swap(10, first, first),
+      ...swap(29, first, second),
+      receive(30, second),
+      ...swap(45, second, third),
+      imported(63),
+      imported(64),
+      receive(70, third),
+      ...swap(104, third, 19),
+      mark('end', 105),
+      receive(109, 20),
+      ...swap(170, 20, 21),
+    ].reverse(),
+  )
+  assert.deepEqual(result.intervals, [35, 59])
+  assert.equal(result.repeated, 1)
+  assert.equal(result.withImport, 1)
+  assert.equal(result.imports, 2)
+  assert.deepEqual(result.spikes, [{ second: 0.103, ms: 59, imported: true }])
+})
+test('missing trace data cannot be mistaken for a smooth walk', async () => {
+  await assert.rejects(
+    swapTimings([mark('start', 1), mark('end', 9), receive(2, 17, 1), ...swap(6, 17, 10)]),
+    /canvas/i,
+  )
+  await assert.rejects(swapTimings([]), /mark/i)
+})

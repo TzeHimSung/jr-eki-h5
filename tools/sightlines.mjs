@@ -4,21 +4,24 @@ import { Group, PerspectiveCamera } from 'three'
 import { cameraClip } from '../src/core/cameraClip.ts'
 import { controller } from '../src/core/controller.ts'
 import { across, along, beltCenter, rampPoint } from '../src/core/world.ts'
-import * as station from '../src/stations/osaka/world.ts'
 import { createClearance } from './clearance.mjs'
+import { loadStationTools, parseStationArgs } from './stations.mjs'
 
 export async function surveySightlines({
+  station = parseStationArgs().stationId,
   audit,
-  world = station,
+  world,
   onView,
   distance = 4.85,
   aspect = 16 / 9,
 } = {}) {
+  world ??= (await loadStationTools(station)).world
   // Walkers can reach any staircase without having touched the camera.
   const pitches = new Set([0.068, 0.58, 1.17])
   if (world.start.pitch !== undefined) pitches.add(world.start.pitch)
   let prepare
   audit ??= await createClearance({
+    station,
     sight: true,
     prepareScene(scene, display) {
       const clip = cameraClip(scene)

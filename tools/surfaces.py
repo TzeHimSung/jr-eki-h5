@@ -8,8 +8,8 @@ import numpy as np
 from PIL import Image
 from concurrent.futures import ThreadPoolExecutor
 
-folder = Path("public/surfaces")
-folder.mkdir(exist_ok=True)
+folder = Path("public/shared/surfaces")
+folder.mkdir(parents=True, exist_ok=True)
 work = Path(".cache/material")
 work.mkdir(exist_ok=True, parents=True)
 bin_dir = Path("node_modules/@gpu-tex-enc/basis/bin")

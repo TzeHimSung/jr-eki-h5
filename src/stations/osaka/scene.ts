@@ -1,17 +1,20 @@
-import type { BoardRequest } from './boardQueue.ts'
-import { station } from './station.ts'
-import { landmarks } from './landmarks.ts'
+import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
+import type { DeviceHooks } from '../../core/runtime/device.ts'
+import { surfaces } from '../../core/runtime/materials.ts'
+import { station } from './station/station.ts'
+import { landmarks } from './districts/umekita/landmarks.ts'
 import { district } from './district.ts'
-import { light, ground } from './environment.ts'
-import { skyline } from './city.ts'
-import { surfaces } from './materials.ts'
-import { streets } from './street.ts'
-import type { UrbanData } from './urbanData.ts'
-import type { CityAssets } from './city.ts'
-import { parkland } from './parkland.ts'
+import { light, ground } from './station/environment.ts'
+import { skyline } from './city/city.ts'
+import { streets } from './city/street.ts'
+import type { UrbanData } from '../../kit/city/types.ts'
+import type { CityAssets } from './city/city.ts'
+import type { BakedCity } from '../../kit/city/types.ts'
+import type { BoardFace } from './rail/platformPainter.ts'
+import { parkland } from './districts/umekita/parkland.ts'
 import { loadTogether } from '../../core/lifecycle.ts'
-import { posters, preparePosters } from './posters.ts'
-import { stationLifts } from './jrLiftArt.ts'
+import { posters, preparePosters } from './signage/posters.ts'
+import { stationLifts } from './lifts/jrLiftArt.ts'
 import { cabinLayer } from '../../core/lift.ts'
 
 import type { RenderSettings } from '../../core/resolution.ts'
@@ -25,9 +28,9 @@ export async function buildScene(
   textures: KTX2Loader,
   display: RenderSettings,
   signal: AbortSignal,
-  districtData: Promise<readonly [UrbanData, CityAssets]>,
+  districtData: Promise<readonly [UrbanData | undefined, CityAssets]>,
   enqueueShaders: () => void,
-  boards: BoardRequest,
+  boards: BoardRequest<BoardFace>,
 ) {
   signal.addEventListener(
     'abort',
@@ -55,8 +58,8 @@ export async function buildScene(
   signal.throwIfAborted()
   const [city, traffic, park] = await loadTogether([
     skyline(scene, road, signal, assets),
-    streets(scene, data, road),
-    parkland(scene, data),
+    streets(scene, data!, road),
+    parkland(scene, data!),
   ])
   return ({ time, p: position, ride, liftIndex, cars }: Frame) => {
     // Structured cloning does not preserve references to the local lift banks.
@@ -71,4 +74,24 @@ export async function buildScene(
     animate(time, position)
     return reflect(position)
   }
+}
+
+export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, BoardFace> = {
+  buildScene: ({ scene, textures, display, signal, district: districtData, enqueueShaders, boards }) =>
+    buildScene(scene, textures, display, signal, districtData, enqueueShaders, boards),
+  inspectStation(scene, gl, { w, h }) {
+    const herbis = scene.getObjectByName('HERBIS transfer cabin')?.visible
+    let cabinColors = 0
+    if (herbis) {
+      const row = new Uint8Array(w * 4)
+      gl.readPixels(0, Math.floor(h * 0.61), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+      cabinColors = new Set(new Uint32Array(row.buffer)).size
+    }
+    return {
+      herbis,
+      cabinColors,
+      jr: scene.getObjectByName('JR platform cabin')?.visible,
+      express: scene.getObjectByName('South express cabin')?.visible,
+    }
+  },
 }

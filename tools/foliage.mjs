@@ -33,4 +33,4 @@ const resources = Object.fromEntries(
   Object.entries(file.include).map(([path, { url, md5 }]) => [path, download(url, md5)]),
 )
 const io = new NodeIO()
-await io.write('public/shrubs.glb', await io.readJSON({ json, resources }))
+await io.write('public/shared/models/shrubs.glb', await io.readJSON({ json, resources }))

@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { makeGuide } from '../src/core/route.ts'
 import { liftStep, LiftRide } from '../src/core/lift.ts'
-import * as w from '../src/stations/osaka/world.ts'
+import { loadStationTools, parseStationArgs } from './stations.mjs'
 import {
   createClearance,
   gridClearance,
@@ -13,8 +13,11 @@ import {
   reportClearance,
 } from './clearance.mjs'
 
+const { stationId } = parseStationArgs()
+const adapter = await loadStationTools(stationId)
+const w = adapter.world
 const free = process.argv.includes('--grid')
-const audit = free || process.argv.includes('--geometry') ? await createClearance() : null
+const audit = free || process.argv.includes('--geometry') ? await createClearance({ station: stationId }) : null
 if (free) {
   console.table(gridClearance(w, audit))
   console.log(inclineClearance(w, audit))
@@ -23,7 +26,7 @@ if (free) {
 } else await checkRoutes()
 
 async function checkRoutes() {
-  const guide = await makeGuide(w, async (url) => gunzipSync(readFileSync('public/' + url)))
+  const guide = await makeGuide(w, async (url) => gunzipSync(readFileSync(`${adapter.assetsDir}/${url}`)))
   const checked = new Set(),
     gaps = new Map(),
     bad = []

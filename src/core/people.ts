@@ -20,6 +20,7 @@ import { applyPlayerPose, travellerScale } from './playerPose.ts'
 import { pedestrians } from './pedestrians.ts'
 import { shoulderVisibility } from './crowdView.ts'
 import { retainMaterial } from './lifecycle.ts'
+import { sharedModelPath } from './assets.ts'
 
 const sole = new T.PlaneGeometry(1.26, 1.75)
 const pack = new RoundedBoxGeometry(1, 1, 1, 3, 0.13)
@@ -198,7 +199,7 @@ export function peopleLoader(textures: KTX2Loader) {
   const loader = new GLTFLoader().setKTX2Loader(textures).setMeshoptDecoder(MeshoptDecoder)
   return async (file: string) => {
     const traveller = file === 'traveller'
-    const model = (await loader.loadAsync('./' + file + '.glb')).scene
+    const model = (await loader.loadAsync(sharedModelPath(file))).scene
     model.updateMatrixWorld()
     const parts: { geo: T.BufferGeometry; mat: T.MeshStandardMaterial }[] = []
     const materials = new Map<string, T.MeshStandardMaterial>()

@@ -18,6 +18,17 @@ export function stationMenu(select: (station: StationEntry) => void) {
   const status = loader.querySelector('p')!
   const languages = root.querySelectorAll<HTMLButtonElement>('.language-switch button')
   for (const button of languages) button.onclick = () => setLocale(button.lang)
+  const scenery = root.querySelector<HTMLImageElement>('.scenery')
+  const backdropLabel = root.querySelector<HTMLElement>('.location-note [data-i18n="backdrop"]')
+  const backdropLevel = backdropLabel?.nextElementSibling as HTMLElement | null
+  let featured = stations.find((s) => s.enabled && s.backdrop) ?? stations.find((s) => s.backdrop)
+  function applyBackdrop(station?: StationEntry) {
+    if (!station?.backdrop) return
+    featured = station
+    if (scenery && scenery.getAttribute('src') !== station.backdrop.image) scenery.src = station.backdrop.image
+    if (backdropLabel) backdropLabel.textContent = station.backdrop.label[getLocale()]
+    if (backdropLevel) backdropLevel.textContent = station.backdrop.level
+  }
   const buttons = stations.map((station) => {
     const button = document.createElement('button')
     button.type = 'button'
@@ -27,7 +38,13 @@ export function stationMenu(select: (station: StationEntry) => void) {
       ? `<span class="enter-icon">${arrow}</span>`
       : `<span class="unavailable">${lock}<span data-i18n="comingSoon"></span></span>`
     button.innerHTML = `<span class="station-text"><strong></strong><span></span></span>${badge}`
-    if (station.enabled) button.onclick = () => select(station)
+    if (station.enabled) {
+      button.onclick = () => select(station)
+      if (station.backdrop) {
+        button.onmouseenter = () => applyBackdrop(station)
+        button.onfocus = () => applyBackdrop(station)
+      }
+    }
     list.append(button)
     return button
   })
@@ -50,6 +67,10 @@ export function stationMenu(select: (station: StationEntry) => void) {
       alt.lang = other
       alt.textContent = stations[i].name[other]
     })
+    if (featured?.backdrop) {
+      if (backdropLabel) backdropLabel.textContent = featured.backdrop.label[lang]
+      if (backdropLevel) backdropLevel.textContent = featured.backdrop.level
+    }
     if (loading) loader.querySelector('h2')!.textContent = loading.name[lang]
   })
   return {

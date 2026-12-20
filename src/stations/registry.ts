@@ -1,14 +1,16 @@
 import type { Localized, MessageKey } from '../i18n/index.ts'
+import type { StationBackdrop } from '../core/station.ts'
 
 export interface Station {
-  id: string
-  name: Localized
+  readonly id: string
+  readonly name: Localized
+  readonly backdrop?: StationBackdrop
 }
 
 export type StationEntry = Station &
   (
-    | { enabled: true; load: () => Promise<{ enter: (visit: Visit) => Promise<void> }> }
-    | { enabled: false; load?: never }
+    | { readonly enabled: true; readonly load: () => Promise<{ enter: (visit: Visit) => Promise<void> }> }
+    | { readonly enabled: false; readonly load?: never }
   )
 
 export interface Visit {
@@ -24,6 +26,11 @@ export const stations: readonly StationEntry[] = [
   {
     id: 'osaka',
     name: { 'zh-CN': '大阪站', en: 'Osaka Station' },
+    backdrop: {
+      image: './stations/osaka/backdrop.jpg',
+      label: { 'zh-CN': '大阪站 · 时空广场', en: 'Osaka Station · Time and Space Plaza' },
+      level: '5F',
+    },
     enabled: true,
     load: () => import('./osaka/index.ts'),
   },

@@ -1,0 +1,257 @@
+import { localPoint, rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
+import { upperEdge, barchica } from '../districts/west/barchicaLayout.ts'
+import { express } from './jrStandsLayout.ts'
+import { deli, deliStair, loftEdge } from './eastCourtLayout.ts'
+import { linksPlan, linksC, deckEdges } from '../districts/east/linksLayout.ts'
+import { arcade } from '../districts/east/eastLayout.ts'
+import { basement, marketPlan } from '../districts/east/hankyuMarketLayout.ts'
+import { apple, books, corner, muji, snack, tea } from '../districts/interiors/interiorLayout.ts'
+import soffits from '../generated/soffits.json' with { type: 'json' }
+import { eastHall, transfers } from '../districts/underground/transferLayout.ts'
+import { screens, southBlades, south14, south15, south16, sunDecks } from '../districts/south/sunLayout.ts'
+import { northRoof, diningEdge, escalatorSigns, flightX, blades, upperEdges } from '../districts/north/northRoofLayout.ts'
+import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
+
+// Camera sweeps need the suspended ceilings (including recessed fixtures)
+// and their vertical returns, not just the structural decks a storey above.
+export const cameraCeilings: WalkMap['cameraCeilings'] = soffits.map((rings) => ({
+  y: -6 + 3.56,
+  top: 0,
+  rings: rings as Point[][],
+}))
+function room(outline: Point[], y: number, clear: number, top: number, ramps: Ramp[] = []) {
+  const rings = [[...outline, outline[0]]]
+  for (const r of ramps.filter((r) => r.from.y === y)) {
+    const hole: Point[] = []
+    for (const [s, t] of [
+      [-1, 0],
+      [1, 0],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      const p = rampPoint(r, t * r.length, s * r.w)
+      hole.push([p.x, p.z])
+    }
+    rings.push([...hole, hole[0]])
+  }
+  cameraCeilings.push({ y: y + clear, top, rings })
+}
+function cafeRoom(site: typeof express | typeof deli, edge = 0) {
+  const { x, z, yaw, width, depth } = site
+  const point = (u: number, v: number) => localPoint(x, z, yaw, u, v)
+  return [
+    point(-width / 2, -edge),
+    point(width / 2, -edge),
+    point(width / 2, -depth),
+    point(-width / 2, -depth),
+  ]
+}
+const northWindows = linksPlan.at(linksC)
+for (const y of [0, 6])
+  room(
+    [
+      [-3.6, 0.04],
+      [86.4, 0.04],
+      [86.4, 6.18],
+      [-3.6, 6.18],
+    ].map(([u, v]) => northWindows.point(u, v)),
+    y,
+    3.405,
+    y + 6,
+  )
+// The original store has a fabric roof over its perimeter deck, not
+// between its two road bridges and the station. Use its lower chord.
+for (let j = 1; j < deckEdges.length; j++) {
+  if (j > 19 && j < 26) continue
+  const [a, b] = deckEdges[j - 1],
+    [c, d] = deckEdges[j]
+  room([a, b, d, c], 6, 3.035, 10.06)
+}
+room(cafeRoom(deli, loftEdge), 0, 2.67, 3, [deliStair])
+room(cafeRoom(deli), 3, 2.386, 6)
+room(cafeRoom(express), express.y, 3.76, express.y + express.height)
+room(
+  basement.map((q) => marketPlan.at(arcade).point(...q)),
+  -12,
+  3.64,
+  -6,
+  marketPlan.ramps,
+)
+room(eastHall, -12, 3.67, -6, transfers.ramps)
+for (const well of diamorGalleryWells) room(well, -6, 3.92, 0)
+room(
+  diningEdge,
+  39,
+  3.42,
+  45,
+  northRoof.ramps.filter((r) => r.from.z > -100),
+)
+room(
+  [
+    [-26.78, -104],
+    [19.74, -104],
+    [19.74, -99.68],
+    [-26.78, -99.68],
+  ],
+  39,
+  3.29,
+  45,
+)
+// The round reveal starts partway up the long flight. Keep the boom
+// inside the rim until the camera is above the 10F floor.
+const edge: Point[] = [
+  [-26.78, -75.73],
+  [-26.78, -102.91],
+  [19.86, -102.91],
+  [19.86, -75.73],
+]
+const slot: Point[] = []
+for (let i = 0; i <= 24; i++) {
+  const t = (i * Math.PI) / 24
+  slot.push([flightX - 1.92 * Math.cos(t), -90.03 + 3.51 * Math.sin(t)])
+}
+slot.push([flightX + 1.92, -99.03], [flightX - 1.92, -99.03])
+cameraCeilings.push({
+  y: 37.57,
+  top: 39,
+  rings: [
+    [...edge, edge[0]],
+    [...slot, slot[0]],
+  ],
+})
+function plate(x: number, y: number, z: number, w: number, d: number, height: number) {
+  room(
+    [
+      [x - w / 2, z - d / 2],
+      [x + w / 2, z - d / 2],
+      [x + w / 2, z + d / 2],
+      [x - w / 2, z + d / 2],
+    ],
+    y - height / 2,
+    0,
+    y + height / 2,
+  )
+}
+for (const [y, z] of escalatorSigns) plate(flightX, y + 3.073, z, 4.22, 0.212, 1.221)
+plate(-21.711, 42.522, -109.44, 0.307, 6.054, 0.83)
+for (const { x, y, z, width, yaw } of [...blades, ...southBlades]) {
+  const d = Math.abs(Math.sin(yaw)) > 0.5
+  plate(x, y, z, d ? 0.217 : width + 0.095, d ? width + 0.095 : 0.217, width * 0.211 + 0.081)
+}
+for (const { x, y, z, width, finish } of upperEdges) {
+  if (finish === 'door') plate(x, y + 3.872, z, width, 0.547, 2.233)
+}
+plate(-51.607, 48.101, -82.24, 6.86, 0.174, 0.752)
+room(
+  [
+    [-13.6, -86.4],
+    [20.4, -86.4],
+    [20.4, -57],
+    [-13.6, -57],
+  ],
+  45,
+  4.39,
+  50,
+)
+room(
+  [
+    [-90.55, -95.59],
+    [-31.67, -95.59],
+    [-31.67, -72.36],
+    [-90.55, -72.36],
+  ],
+  45,
+  3.86,
+  50,
+)
+room(
+  [
+    [-42.89, -84.47],
+    [-26.42, -84.47],
+    [-26.42, -62.17],
+    [-42.89, -62.17],
+  ],
+  26,
+  4.19,
+  31,
+)
+room(
+  [
+    [19.47, -78.32],
+    [34.71, -78.32],
+    [34.71, -58.66],
+    [19.47, -58.66],
+  ],
+  26,
+  4.19,
+  31,
+)
+for (const y of [12, 15, 18])
+  room(upperEdge, y, y === 18 ? 4.04 : 2.56, y + (y === 18 ? 4.6 : 3), barchica.ramps)
+for (const { y, w, h, d, site } of [apple, muji, tea, books, corner, snack]) {
+  const corners: Point[] = [
+    [-w / 2, -d],
+    [w / 2, -d],
+    [w / 2, 0],
+    [-w / 2, 0],
+  ]
+  room(
+    corners.map((q) => localPoint(site.x, site.z, site.yaw, ...q)),
+    y,
+    h - 0.54,
+    y + h,
+  )
+}
+room(
+  [
+    [36.939, 61.53],
+    [53.08, 61.53],
+    [53.08, 83.552],
+    [36.939, 83.552],
+  ],
+  0,
+  4.608,
+  6,
+)
+plate(53.937, 2.416, 72.807, 0.347, 21.837, 4.832)
+room(
+  [
+    [46.679, 65.318],
+    [53.934, 65.318],
+    [53.934, 72.641],
+    [46.679, 72.641],
+  ],
+  65,
+  4.026,
+  70,
+)
+room(south14, 56, 3.35, 60, sunDecks.ramps)
+room(
+  south15,
+  60,
+  4.19,
+  65,
+  sunDecks.ramps.filter((r) => r.paired),
+)
+room(south16, 65, 4.29, 70, sunDecks.ramps)
+for (const { x, y, z, width, finish } of screens)
+  if (finish === 'door') plate(x, y + 3.736, z, width, 0.53, 2.27)
+// Covered soffit overhangs along the 3F North Gate sky corridor (north half
+// under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade).
+for (const [x0, z0, x1, z1, clear, top] of [
+  [-120, -57.6, -26.4, -52.0, 5.15, 18],
+  [16.24, -65.0, 52.0, -59.25, 4.1, 16.4],
+  [47.5, -57.6, 116.4, -52.0, 5.15, 18],
+  [116.2, -54.6, 127.6, -49.6, 5.15, 18],
+] as const)
+  room(
+    [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ],
+    12,
+    clear,
+    top,
+  )

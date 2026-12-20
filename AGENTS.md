@@ -30,10 +30,11 @@
 
 | 事实 | 定义与约束 |
 | --- | --- |
-| 启动和退出 | `src/main.ts`、`src/stations/registry.ts` 按需加载车站。不要把 Three.js 或车站资源引入选站首包。场景副作用绑定 `Visit.signal`，包括失败重试时的事件、声音、动画、Worker 和 GPU 资源回收。 |
-| 空间 | 在 `src/stations/osaka/` 的区域 `*Layout.ts` 或已有布局中维护米制位置、朝向、开口、障碍与稳定 ID，经 `layout.ts`、`world.ts` 提供给渲染、碰撞、地图和寻路。外观变化也要检查门框、柱脚、招牌及梯口两侧。 |
+| 分层与边界 | 四层严格单向依赖：`Layer 0` 选站外壳（`src/main.ts`、`src/menu/`、`src/i18n/`、`src/stations/registry.ts`，零 Three.js/WASM）→ `Layer 1` 跨站引擎与 4+1 运行时（`src/core/`、`src/core/runtime/`，不依赖 `kit` 或具体站点）→ `Layer 2` 跨站建站工具箱（`src/kit/`，只依赖 `core`）→ `Layer 3` 单站实现（`src/stations/<id>/`，互不交叉引用）。由 `tests/core/architecture.test.mjs` 与 `tests/core/station-contract.test.mjs` 自动守门。 |
+| 启动和退出 | `src/main.ts`、`src/stations/registry.ts` 按需加载车站。不要把 Three.js 或车站资源引入选站首包；未开放站（东京、新宿）在 `registry.ts` 保持 `enabled: false` 且无 `load`。场景副作用绑定 `Visit.signal`，包括失败重试时的事件、声音、动画、Worker 和 GPU 资源回收。 |
+| 空间与资源 | 在 `src/stations/<id>/` 下按标准蓝图（`station/`、`districts/`、`lifts/`、`rail/`、`city/`、`signage/`、`generated/`）维护米制位置、朝向、开口、障碍与稳定 ID，经 `layout.ts`、`world.ts` 提供给渲染、碰撞、地图和寻路。静态资源按 `public/shared/`（公共模型与 PBR 贴图）与 `public/stations/<id>/`（单站导航、街区与背景）隔离。外观变化也要检查门框、柱脚、招牌及梯口两侧。 |
 | 通行 | `src/core/world.ts` 定义共享类型和梯段语义；`route.ts`、`controller.ts`、`map.ts` 依此实现。公共到公共只走公共网；两端同票区不过闸，不同票区只过一次。保留扶梯方向、电梯停层与开门侧，区分地图标高和楼内称呼。 |
-| 运行和文案 | 番线、编组、门位和模拟时间以大阪站 `rail.ts` 及轨道数据为准。界面用 `src/i18n/` 的两套词典；地点的稳定 ID、双语名、日文名与坐标分开，不另维护搜索名单。 |
+| 运行和文案 | 番线、编组、门位和模拟时间以各站 `rail/`（大阪站 `src/stations/osaka/rail/rail.ts`）及 `manifest.ts` 为准。界面用 `src/i18n/` 的两套词典；地点的稳定 ID、双语名、日文名与坐标分开，不另维护搜索名单。 |
 
 ## 验证和交接
 

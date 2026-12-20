@@ -22,82 +22,79 @@ import {
   localPoint,
   footprint,
 } from '../../core/world.ts'
-import { exposedEdges, floorLookup } from './exposedEdges.ts'
+import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import { liftAt } from '../../core/lift.ts'
-import { landingEdges, platformEdges } from './flightEdges.ts'
-import postBases from './postBases.json' with { type: 'json' }
-import { postObstacles } from './streetPosts.ts'
-export { cameraCeilings } from './cameraCeilings.ts'
+import { landingEdges, platformEdges } from './station/flightEdges.ts'
+import postBases from './generated/postBases.json' with { type: 'json' }
+import { postObstacles } from './city/streetPosts.ts'
+export { cameraCeilings } from './station/cameraCeilings.ts'
 import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps, gates } from './layout.ts'
-import { east, arcade, hankyu, movingWalk, nu, nuTree } from './eastLayout.ts'
-import { herbisFloor, herbisLink } from './herbisLiftLayout.ts'
-import { servicePlan, serviceClerk } from './diamorWestLayout.ts'
-import { eastCornersPlan } from './diamorEastLayout.ts'
-import { dessertPlan, cafeClerks, orderLine } from './godivaLayout.ts'
-import { diamorNorth, newEraClerk } from './diamorNorthLayout.ts'
-import { diamorPlan } from './diamorLayout.ts'
-import { marubiruPlan, maruStaff, maruQueue } from './marubiruLayout.ts'
-import { herbisPlan, busStaff, busQueues } from './herbisLayout.ts'
-import { kitteTree, west, westDoorFrames } from './westLayout.ts'
-import { plaza, iceRinkSite } from './plazaLayout.ts'
-import { cinemaPlan, cinemaStaff } from './cinemaLayout.ts'
-import { northDining, diningStaff } from './northDiningLayout.ts'
-import { northRoof } from './northRoofLayout.ts'
-import { flagship } from './flagshipLayout.ts'
-import { foodPlan, foodStaff } from './depachikaLayout.ts'
-import { marketPlan, marketStaff } from './hankyuMarketLayout.ts'
-import { sunDecks, lower as south14, upper as south16 } from './sunLayout.ts'
-import { south, waterFrame, waterOn } from './southGateLayout.ts'
-import { jrCrossingPlan } from './jrCrossingLayout.ts'
-import { bridgeStaff, jrStandPlan } from './jrStandsLayout.ts'
-import { cafeStaff, courtPlan } from './eastCourtLayout.ts'
-import { lucua } from './lucuaLayout.ts'
-import { carillonPlaza } from './carillonLayout.ts'
-import { hanshin } from './hanshinLayout.ts'
-import { linksPlan, linksRows } from './linksLayout.ts'
-import { ggo, ggoRows } from './ggoLayout.ts'
-import { greenPlace, greenPlaceRows } from './greenPlaceLayout.ts'
-import { green } from './greenLayout.ts'
-import { grand, northWing, southWing, forestTreeCenter } from './grandLayout.ts'
-import { southB1 } from './sanbangaiLayout.ts'
-import { foodHallPlan, foodHallRows } from './foodHallLayout.ts'
-import { transfers, juiceStaff } from './transferLayout.ts'
-import { underground } from './undergroundLayout.ts'
-import { interiors } from './interiorLayout.ts'
-import { barchica, barchicaStaff } from './barchicaLayout.ts'
-import { ino, coffee } from './inogateLayout.ts'
-import { greenTransit } from './greenTransitLayout.ts'
-import { escalatorBanks, transferHall } from './midoBeltsLayout.ts'
-import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
-import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
-import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
-import { cinemaLift, cinemaLiftPlan } from './cinemaLiftLayout.ts'
-import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
-import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
-import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
-import { inogateLift, inogateLiftPlan } from './inogateLiftLayout.ts'
-import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
-import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
-import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
-import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
-import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
-import { skyCorridor, westCorridorLift, westCorridorLiftPlan } from './skyCorridorLayout.ts'
-import { westDecks, westLiftPlan, westLifts } from './westLiftLayout.ts'
-import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
-import { linkHall, transferPlan, westBank, transferLifts } from './westTransferLayout.ts'
-import { midoLanding } from './midoLandingLayout.ts'
-import { midoNorth } from './midoNorthLayout.ts'
-import { midoStreet } from './midoStreetLayout.ts'
-import { forecourt, cityBays, jrBays } from './forecourtLayout.ts'
+import { east, arcade, hankyu, movingWalk, nu, nuTree } from './districts/east/eastLayout.ts'
+import { herbisFloor } from './lifts/herbisLiftLayout.ts'
+import { servicePlan, serviceClerk } from './districts/underground/diamorWestLayout.ts'
+import { eastCornersPlan } from './districts/underground/diamorEastLayout.ts'
+import { dessertPlan, cafeClerks, orderLine } from './districts/underground/godivaLayout.ts'
+import { diamorNorth, newEraClerk } from './districts/underground/diamorNorthLayout.ts'
+import { diamorPlan } from './districts/underground/diamorLayout.ts'
+import { marubiruPlan, maruStaff, maruQueue } from './districts/west/marubiruLayout.ts'
+import { herbisPlan, busStaff, busQueues } from './districts/west/herbisLayout.ts'
+import { kitteTree, west, westDoorFrames } from './districts/west/westLayout.ts'
+import { plaza, iceRinkSite } from './districts/umekita/plazaLayout.ts'
+import { cinemaPlan, cinemaStaff } from './districts/north/cinemaLayout.ts'
+import { northDining, diningStaff } from './districts/north/northDiningLayout.ts'
+import { northRoof } from './districts/north/northRoofLayout.ts'
+import { flagship } from './districts/south/flagshipLayout.ts'
+import { foodPlan, foodStaff } from './districts/east/depachikaLayout.ts'
+import { marketPlan, marketStaff } from './districts/east/hankyuMarketLayout.ts'
+import { sunDecks, lower as south14, upper as south16 } from './districts/south/sunLayout.ts'
+import { south, waterFrame, waterOn } from './station/southGateLayout.ts'
+import { jrCrossingPlan } from './station/jrCrossingLayout.ts'
+import { bridgeStaff, jrStandPlan } from './station/jrStandsLayout.ts'
+import { cafeStaff, courtPlan } from './station/eastCourtLayout.ts'
+import { lucua } from './districts/north/lucuaLayout.ts'
+import { carillonPlaza } from './districts/north/carillonLayout.ts'
+import { hanshin } from './districts/south/hanshinLayout.ts'
+import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
+import { ggo, ggoRows } from './districts/umekita/ggoLayout.ts'
+import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
+import { green } from './districts/umekita/greenLayout.ts'
+import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
+import { southB1 } from './districts/east/sanbangaiLayout.ts'
+import { foodHallPlan, foodHallRows } from './districts/east/foodHallLayout.ts'
+import { transfers, juiceStaff } from './districts/underground/transferLayout.ts'
+import { underground } from './districts/underground/undergroundLayout.ts'
+import { interiors } from './districts/interiors/interiorLayout.ts'
+import { barchica, barchicaStaff } from './districts/west/barchicaLayout.ts'
+import { ino, coffee } from './districts/west/inogateLayout.ts'
+import { greenTransit } from './districts/umekita/greenTransitLayout.ts'
+import { escalatorBanks, transferHall } from './station/midoBeltsLayout.ts'
+import {
+  allPaidBankLifts,
+  allPaidLiftPlans,
+  allPublicBankLiftPlans,
+  allPublicBankLifts,
+  commercialPublicLiftPlans,
+  herbisLink,
+  jrLiftPlan,
+  paidStationLiftPlans,
+  westCorridorLiftPlan,
+} from './lifts/index.ts'
+import { skyCorridor } from './station/skyCorridorLayout.ts'
+import { westDecks } from './lifts/westLiftLayout.ts'
+import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
+import { midoLanding } from './station/midoLandingLayout.ts'
+import { midoNorth } from './station/midoNorthLayout.ts'
+import { midoStreet } from './station/midoStreetLayout.ts'
+import { forecourt, cityBays, jrBays } from './city/forecourtLayout.ts'
 import { placeText } from './places.ts'
-import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail.ts'
-import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './landmarkLayout.ts'
-import baked from './floors.json' with { type: 'json' }
+import { tracks, platforms, trainState, trackAt, nearestOnTrack, doorCenters } from './rail/rail.ts'
+import { five, hepTree, landmarkPins, sitePoint, sky, skyTree, wonderStalls } from './districts/umekita/landmarkLayout.ts'
+import baked from './generated/floors.json' with { type: 'json' }
 
 export * from './layout.ts'
-export { osakaDepartures as departures } from './departuresInfo.ts'
-import { staff as storeStaff } from './interiorLayout.ts'
-import { counterStaff } from './retailRows.ts'
+export { osakaDepartures as departures } from './rail/departuresInfo.ts'
+import { staff as storeStaff } from './districts/interiors/interiorLayout.ts'
+import { counterStaff } from './districts/interiors/retailRows.ts'
 export const staff = [
   ...storeStaff,
   ...cafeStaff,
@@ -123,7 +120,7 @@ export const staff = [
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
-import envelopes from './envelopes.json' with { type: 'json' }
+import envelopes from './generated/envelopes.json' with { type: 'json' }
 export const buildings: CityEnvelope[] = (envelopes as [number, number, Point[], string][]).map(
   ([base, top, ring, id]) => ({ ...footprint(base, ring), ring, top, id }),
 )
@@ -160,8 +157,7 @@ places.push(
   ...midoNorth.pins,
   ...midoLanding.pins,
   ...jrLiftPlan.pins,
-  ...westLiftPlan.pins,
-  ...bridgeLiftPlan.pins,
+  ...paidStationLiftPlans.flatMap((p) => p.pins),
   ...transferPlan.pins,
   transferHall,
   ...greenTransit.pins,
@@ -176,18 +172,7 @@ places.push(
   ...servicePlan.pins,
   ...eastCornersPlan.pins,
   ...herbisLink.pins,
-  ...atriumLiftPlan.pins,
-  ...carillonLiftPlan.pins,
-  ...cinemaLiftPlan.pins,
-  ...kitteLiftPlan.pins,
-  ...linksLiftPlan.pins,
-  ...sanbangaiLiftPlan.pins,
-  ...inogateLiftPlan.pins,
-  ...ggoLiftPlan.pins,
-  ...grandFrontLiftPlan.pins,
-  ...umekitaNorthLiftPlan.pins,
-  ...deptStoreLiftPlan.pins,
-  ...terminalLiftPlan.pins,
+  ...commercialPublicLiftPlans.flatMap((p) => p.pins),
   ...skyCorridor.pins,
   ...westCorridorLiftPlan.pins,
   ...underground.pins,
@@ -781,46 +766,13 @@ export function boundary(
     }
   }
 }
-const paidLiftPins = new Set([
-  ...jrLiftPlan.pins,
-  ...westLiftPlan.pins,
-  ...bridgeLiftPlan.pins,
-  ...transferPlan.pins,
-])
-const publicLiftPins = new Set([
-  ...atriumLiftPlan.pins,
-  ...carillonLiftPlan.pins,
-  ...cinemaLiftPlan.pins,
-  ...kitteLiftPlan.pins,
-  ...linksLiftPlan.pins,
-  ...sanbangaiLiftPlan.pins,
-  ...inogateLiftPlan.pins,
-  ...ggoLiftPlan.pins,
-  ...grandFrontLiftPlan.pins,
-  ...umekitaNorthLiftPlan.pins,
-  ...deptStoreLiftPlan.pins,
-  ...terminalLiftPlan.pins,
-  ...westCorridorLiftPlan.pins,
-])
+const paidLiftPins = new Set(allPaidLiftPlans.flatMap((p) => p.pins))
+const publicLiftPins = new Set(allPublicBankLiftPlans.flatMap((p) => p.pins))
 const publicLiftBanks = {
-  lifts: [
-    atriumLift,
-    carillonLift,
-    cinemaLift,
-    kitteLift,
-    linksLift,
-    sanbangaiLift,
-    inogateLift,
-    ggoLift,
-    ...grandFrontLifts,
-    ...umekitaNorthLifts,
-    ...deptStoreLifts,
-    ...terminalLifts,
-    westCorridorLift,
-  ],
+  lifts: allPublicBankLifts,
 }
 const publicLiftDoors = [...publicLiftPins].map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
-const paidBanks = { lifts: [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts] }
+const paidBanks = { lifts: allPaidBankLifts }
 const paidDoors = [...paidLiftPins].map((pin) => ({ pin, bank: liftAt(paidBanks, pin) }))
 const jrGateIds = new Set([
   'centralGate',

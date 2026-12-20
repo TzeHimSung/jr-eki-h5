@@ -19,29 +19,10 @@ import {
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beltCenter, indexAt, railMargin, rampPoint, underpassHeight } from '../src/core/world.ts'
-import { levels } from '../src/stations/osaka/layout.ts'
+import { loadStationTools, parseStationArgs } from './stations.mjs'
 
-async function cameraCity(scene, road) {
-  const { skyline } = await import('../src/stations/osaka/city.ts')
-  const { start, places, ramps } = await import('../src/stations/osaka/world.ts')
-  const files = mock.method(
-    globalThis,
-    'fetch',
-    async (file) => new Response(readFileSync(new URL('../public/' + file, import.meta.url))),
-  )
-  const textures = mock.method(TextureLoader.prototype, 'loadAsync', async () => new Texture())
-  try {
-    const city = await skyline(scene, road, new AbortController().signal)
-    // Commit the streamed city tiles near the survey before indexing.
-    for (const p of [start, ...places, ...ramps.flatMap((r) => [r.from, r.to])]) city(p)
-    return city
-  } finally {
-    textures.mock.restore()
-    files.mock.restore()
-  }
-}
-
-export async function createClearance({ sight = false, prepareScene } = {}) {
+export async function createClearance({ station = parseStationArgs().stationId, sight = false, prepareScene } = {}) {
+  const adapter = await loadStationTools(station)
   const scene = new Scene()
   function section(name) {
     if (!sight) return scene
@@ -62,42 +43,33 @@ export async function createClearance({ sight = false, prepareScene } = {}) {
     return this.parseAsync(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength), '')
   })
   try {
-    const data = JSON.parse(readFileSync('public/street.json', 'utf8'))
-    const { preparePosters } = await import('../src/stations/osaka/posters.ts')
-    preparePosters()
-    const { district } = await import('../src/stations/osaka/district.ts')
-    const { station } = await import('../src/stations/osaka/station.ts')
-    const { landmarks } = await import('../src/stations/osaka/landmarks.ts')
-    const { streets } = await import('../src/stations/osaka/street.ts')
-    const { parkland } = await import('../src/stations/osaka/parkland.ts')
-    const { residences } = await import('../src/stations/osaka/residences.ts')
-    const { stationLifts } = await import('../src/stations/osaka/jrLiftArt.ts')
-    const lift = stationLifts(section('lift'))
-    if (sight) {
-      const { ground } = await import('../src/stations/osaka/environment.ts')
-      ground(section('floor slabs'), new MeshStandardMaterial())
-    }
-    const stationView = station(section('station'))
-    const districtView = district(section('district'))
-    const landmarksView = landmarks(section('landmarks'))
     const road = new MeshStandardMaterial()
-    const towers = sight ? await cameraCity(section('city'), road) : residences(scene)
-    const street = await streets(section('streets'), data, road)
-    const park = await parkland(section('park'), data)
-    const display = (p) => {
-      stationView(0, p)
-      lift(0, p)
-      districtView(0, p)
-      landmarksView(0, p)
-      park(0, p)
-      towers(p)
-      if (sight) street(0, p)
-    }
+    const display = await adapter.buildOfflineScene({
+      scene,
+      sight,
+      road,
+      section,
+      readAssetJson: (file) => JSON.parse(readFileSync(`${adapter.assetsDir}/${file}`, 'utf8')),
+      async mockLocalCity(build) {
+        const files = mock.method(
+          globalThis,
+          'fetch',
+          async (file) => new Response(readFileSync(new URL('../public/' + file, import.meta.url))),
+        )
+        const textures = mock.method(TextureLoader.prototype, 'loadAsync', async () => new Texture())
+        try {
+          return await build()
+        } finally {
+          textures.mock.restore()
+          files.mock.restore()
+        }
+      },
+    })
     if (prepareScene) {
       scene.updateMatrixWorld(true)
       prepareScene(scene, display)
     }
-    return visualProbe(scene, display)
+    return visualProbe(scene, display, adapter.world.levels)
   } finally {
     load.mock.restore()
   }
@@ -128,7 +100,7 @@ function convexFaces(geometry) {
   return faces
 }
 
-export function visualProbe(scene, applyView) {
+export function visualProbe(scene, applyView, levels = [-12, 70]) {
   const doors = new Map()
   scene.traverse((o) => {
     if (o.userData.slideOpenX !== undefined) {
@@ -146,7 +118,7 @@ export function visualProbe(scene, applyView) {
         door.position.x = door.userData.slideOpenX
         door.updateWorldMatrix(true, true)
       }
-      walk = walkProbe(scene, applyView)
+      walk = walkProbe(scene, applyView, levels)
     }
     return walk
   }
@@ -171,7 +143,7 @@ function meshOwner(o) {
   return owner || o.geometry.type
 }
 
-function walkProbe(scene, applyView) {
+function walkProbe(scene, applyView, levels) {
   const pieces = [],
     round = new Map()
   const minY = Math.min(...levels) + 0.4,

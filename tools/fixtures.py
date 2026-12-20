@@ -218,7 +218,7 @@ for kind,w,d,top,c in (
     finish(kind)
 bm.free()
 bpy.ops.export_scene.gltf(
-    filepath=str(Path("public/fixtures.glb").absolute()),
+    filepath=str(Path("public/shared/models/fixtures.glb").absolute()),
     export_format="GLB",
     export_vertex_color="ACTIVE",
     export_materials="NONE",

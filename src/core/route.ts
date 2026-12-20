@@ -34,8 +34,17 @@ function clearNewel(escalators: Ramp[], p: Pos) {
   }
 }
 
-export async function makeGuide(world: WalkMap, load = fetchMesh) {
-  const [full, publicOnly] = await Promise.all([load('station.nav'), load('public.nav'), init()])
+export interface NavFiles {
+  readonly full: string
+  readonly publicOnly: string
+}
+
+export async function makeGuide(
+  world: WalkMap,
+  load = fetchMesh,
+  navFiles: NavFiles = { full: 'station.nav', publicOnly: 'public.nav' },
+) {
+  const [full, publicOnly] = await Promise.all([load(navFiles.full), load(navFiles.publicOnly), init()])
   const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
   const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 49152 }))
   // A gate lane is area 1 in the station bake. Staying inside the fare

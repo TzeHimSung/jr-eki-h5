@@ -1,19 +1,22 @@
 // Local art review. Defaults to dist; GAME_URL may point to the Vite dev server.
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { parseStationArgs } from './stations.mjs'
+
+const { stationId, rest } = parseStationArgs()
 const server = process.env.GAME_URL
   ? undefined
   : await preview({ preview: { port: 5191, host: '127.0.0.1', open: false } })
 const browser = await chromium.launch({ channel: 'chrome', headless: true })
 try {
-  const [w, h, ...tour] = process.argv.slice(2)
+  const [w, h, ...tour] = rest
   const page = await browser.newPage({ viewport: { width: +w || 1440, height: +h || 900 } })
   page.on('console', (m) => {
     if (['warning', 'error'].includes(m.type())) console.log(m.text().slice(0, 2500))
   })
   page.on('pageerror', (e) => console.log(e))
   await page.goto((process.env.GAME_URL || server.resolvedUrls.local[0]) + '?test=1')
-  await page.click('[data-station="osaka"]')
+  await page.click(`[data-station="${stationId}"]`)
   await page.waitForFunction(() => window.walk || document.querySelector('#load-error')?.offsetWidth, null, {
     timeout: 45000,
   })

@@ -1,9 +1,12 @@
 import type { Ramp, Pos, Ambience } from './world.ts'
 import type { Footstep } from './locomotion.ts'
 import type { LiftRide } from './lift.ts'
+import type { StationAudioConfig } from './station.ts'
+
+const defaultChime = [659.26, 493.88, 554.37, 830.61, 740, 659.26] as const
 
 // A local soundscape. No station recordings, external voices or network requests.
-function build(ramps: Ramp[], announcement: string) {
+function build(ramps: Ramp[], audio: StationAudioConfig) {
   let announcementTimer: number | undefined
   let speaking: SpeechSynthesisUtterance | undefined
   const ctx = new AudioContext()
@@ -115,7 +118,7 @@ function build(ramps: Ramp[], announcement: string) {
       note(659.25, t + 0.153, 0.79, 0.072)
     }
     traveling = false
-    const metro = Math.max(0, 1 - Math.hypot(p.x * 0.45, p.z) / 93)
+    const metro = audio.hubProximity?.(p) ?? 0
     const nearLift = ramps.some(
       (r) =>
         r.moving &&
@@ -175,7 +178,7 @@ function build(ramps: Ramp[], announcement: string) {
     concourse.setTargetAtTime(local.indoor ? 0.153 : 0.033, t, 0.4)
     if (footstep) step(t, local.floor, footstep)
     if (t > next && (metro > 0.4 || local.platform)) {
-      ;[659.26, 493.88, 554.37, 830.61, 740, 659.26].forEach((f, i) => {
+      ;(audio.chimeNotes ?? defaultChime).forEach((f, i) => {
         note(f, t + i * 0.245, 0.83, 0.074)
         note(f * 2, t + i * 0.245, 0.38, 0.011)
       })
@@ -188,8 +191,8 @@ function build(ramps: Ramp[], announcement: string) {
           if (ctx.state !== 'running' || synth.speaking) return
           const msg = new SpeechSynthesisUtterance(
             local.platform
-              ? local.platform + '番のりば、' + local.line + '方面です。お足もとにご注意ください。'
-              : announcement,
+              ? audio.platformAnnouncement(local.platform, local.line ?? '')
+              : audio.announcement,
           )
           speaking = msg
           msg.onend = msg.onerror = () => {
@@ -209,7 +212,7 @@ function build(ramps: Ramp[], announcement: string) {
   }
   return { ctx, tick, silence }
 }
-export function soundscape(ramps: Ramp[], announcement: string) {
+export function soundscape(ramps: Ramp[], config: StationAudioConfig) {
   let audio: ReturnType<typeof build> | undefined,
     on = false,
     paused = false
@@ -241,7 +244,7 @@ export function soundscape(ramps: Ramp[], announcement: string) {
       void power(audio, !paused)
     },
     toggle() {
-      audio ??= build(ramps, announcement)
+      audio ??= build(ramps, config)
       on = !on
       if (!on) audio.silence()
       void power(audio, on && !paused)

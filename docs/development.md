@@ -21,26 +21,36 @@
 
 | 改什么 | 从哪里开始 | 检查什么 |
 | --- | --- | --- |
-| 选站、进入和返回 | [main.ts](../src/main.ts) → [registry.ts](../src/stations/registry.ts) → [大阪站入口](../src/stations/osaka/index.ts) → [game.ts](../src/core/game.ts) | 未开放站用 `enabled: false` 且不提供加载器。开放站按需导入，实现 `enter(visit)`。失败和返回都走 `abort`，用[生命周期工具](../src/core/lifecycle.ts)管理加载与释放 |
-| 店铺、广场、通道 | [floorplan.ts](../src/stations/osaka/floorplan.ts)、各区布局 → [layout.ts](../src/stations/osaka/layout.ts) 与 [world.ts](../src/stations/osaka/world.ts) | 为通道保留开口、净空和正确票区。复用已有局部坐标系。区域模型引用相同的布局数据，地点合入 `world.places` |
+| 选站、进入和返回 | [main.ts](../src/main.ts) → [registry.ts](../src/stations/registry.ts) → [车站契约](../src/core/station.ts) → [大阪站入口](../src/stations/osaka/index.ts) → [game.ts](../src/core/game.ts) | 未开放站（`shinjuku`、`tokyo` 已预留骨架目录）用 `enabled: false` 且不提供 `load`。开放站按需导入，实现 `enter(visit)`。失败和返回都走 `abort`，用[生命周期工具](../src/core/lifecycle.ts)管理加载与释放 |
+| 店铺、广场、通道 | [floorplan.ts](../src/kit/floorplan.ts)、`src/stations/<id>/districts/` 与 `station/` 布局 → [layout.ts](../src/stations/osaka/layout.ts) 与 [world.ts](../src/stations/osaka/world.ts) | 为通道保留开口、净空和正确票区。复用 `src/kit/` 建站工具与已有局部坐标系。区域模型引用相同的布局数据，地点合入 `world.places` |
 | 脚下与寻路 | [共享类型](../src/core/world.ts)、[Rapier 控制器](../src/core/controller.ts)、[Recast 导航](../src/core/route.ts)、[地图](../src/core/map.ts) | `walkY` 无法站立时返回 `undefined`，0 是有效街面。两端都在公共区时用公共网格；有一端在检票内才用全站网格 |
-| 换层 | [梯段与扶梯车道](../src/core/world.ts)、[电梯](../src/core/lift.ts)、[HERBIS 楼层映射](../src/stations/osaka/herbisLiftLayout.ts) | 扶梯按允许方向上带；电梯是独立乘坐过程。地图图层用 `floorIndex`，楼内提示用 `floorLabel`，电梯按钮看实际停层，不能按高度拼接文案 |
-| 渲染与视角 | [后处理](../src/core/film.ts)、[环境](../src/stations/osaka/environment.ts)、[镜头索引](../src/core/cameraIndex.ts)、[镜头检测](../src/core/cameraClip.ts)、[行人遮挡](../src/core/crowdView.ts) | 把角色碰撞、建筑遮挡和人群遮挡分开查。注意高低楼板、悬牌、玻璃、滑门及扶梯上的镜头恢复 |
-| 铁路 | [轨道几何](../src/stations/osaka/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail.ts)、[列车](../src/stations/osaka/trains.ts)、[发车板](../src/stations/osaka/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
-| 地名与界面 | [地点词条](../src/stations/osaka/places.ts)、区域 `pin`、[词典入口](../src/i18n/index.ts)、[简中](../src/i18n/zh-CN.ts)、[英文](../src/i18n/en.ts) | UI 用 `t()` 或 `data-i18n`，两份词典键和参数一致。场景内用 `onLocaleChange` 订阅并传入 `visit.signal`。语言偏好键为 `jr-eki.locale`；切换不重置行程 |
+| 换层 | [梯段与扶梯车道](../src/core/world.ts)、[电梯](../src/core/lift.ts)、[全站电梯索引](../src/stations/osaka/lifts/index.ts)、[HERBIS 楼层映射](../src/stations/osaka/lifts/herbisLiftLayout.ts) | 扶梯按允许方向上带；电梯是独立乘坐过程。地图图层用 `floorIndex`，楼内提示用 `floorLabel`，电梯按钮看实际停层，不能按高度拼接文案 |
+| 渲染与视角 | [后处理](../src/core/film.ts)、[环境](../src/stations/osaka/station/environment.ts)、[镜头索引](../src/core/cameraIndex.ts)、[镜头检测](../src/core/cameraClip.ts)、[行人遮挡](../src/core/crowdView.ts) | 把角色碰撞、建筑遮挡和人群遮挡分开查。注意高低楼板、悬牌、玻璃、滑门及扶梯上的镜头恢复 |
+| 铁路与导视 | [跨站时刻与运动](../src/kit/rail/motion.ts)、[跨站导视画布](../src/kit/signage/index.ts)、[大阪轨道几何](../src/stations/osaka/rail/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail/rail.ts)、[列车](../src/stations/osaka/rail/trains.ts)、[发车板](../src/stations/osaka/rail/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
+| 地名与界面 | [清单](../src/stations/osaka/manifest.ts)、[地点词条](../src/stations/osaka/places.ts)、区域 `pin`、[词典入口](../src/i18n/index.ts)、[简中](../src/i18n/zh-CN.ts)、[英文](../src/i18n/en.ts) | UI 用 `t()` 或 `data-i18n`，两份词典键和参数一致。场景内用 `onLocaleChange` 订阅并传入 `visit.signal`。语言偏好键为 `jr-eki.locale`；切换不重置行程 |
+
+### 多站目录规范
+
+代码严格按四层单向依赖组织，由 [architecture.test.mjs](../tests/core/architecture.test.mjs) 与 [station-contract.test.mjs](../tests/core/station-contract.test.mjs) 持续守门：
+
+- **`src/core/` 与 `src/core/runtime/`**：跨站核心引擎与 4+1 多线程运行时，不依赖 `src/kit/` 或任何具体车站。
+- **`src/kit/`**：跨站建站工具箱（`floorplan.ts`、`edges.ts`、`city/`、`rail/`、`signage/`、`traffic/`、`workers/`），仅依赖 `src/core/`。
+- **`src/stations/<id>/`**：单站标准蓝图（含 `manifest.ts`、`index.ts`、`layout.ts`、`places.ts`、`world.ts`、`scene.ts`、`runtime.ts`、`tools.ts`、`workers/device.worker.ts` 及 `station/`、`districts/`、`lifts/`、`rail/`、`city/`、`signage/`、`generated/`），各站互不交叉引用。`tokyo/` 与 `shinjuku/` 已提供通过类型检查的空骨架与说明文档。
+- **`public/shared/` 与 `public/stations/<id>/`**：公共角色/街具/灌木 GLB 与 PBR KTX2 贴图放入 `public/shared/`；各站导航网格、街区轮廓、外观图集与背景图隔离在 `public/stations/<id>/`。
+- **`tools/`**：所有校验与烘焙脚本通过 [stations.mjs](../tools/stations.mjs) 解析 `--station <id>`（默认 `osaka`），新站接入无需复制 CLI 脚本。
 
 ## 逻辑、渲染和加载
 
-选站后，[大阪站运行时](../src/stations/osaka/runtime.ts) 为本次进站创建 Worker 和消息通道。各线程的分工如下。
+选站后，各站通过 [createCityStationRuntime](../src/kit/workers/runtime.ts) 复用 [核心运行时](../src/core/runtime/runtime.ts)（大阪站见 [runtime.ts](../src/stations/osaka/runtime.ts)）为本次进站创建 Worker 和消息通道。各线程的分工如下。
 
 | 线程 | 工作 | 交接数据 |
 | --- | --- | --- |
 | [主线程](../src/core/game.ts) | 输入、模拟时钟、碰撞、角色与车辆逻辑、寻路、地图和声音 | 提交玩家、镜头、乘梯状态、指路箭头和附近行人的同一时刻快照 |
-| [加载 Worker](../src/stations/osaka/loading.worker.ts) | 并行读取本地资源，解压导航网格，解析城市数据并解码立面图集 | 导航和路网交给主线程，建筑轮廓交给渲染线程，模型、材质与位图交给设备线程。交付后退出 |
-| [渲染 Worker](../src/stations/osaka/render.worker.ts) | [城市几何](../src/stations/osaka/cityBake.ts)三角化、法线和合并远景，逐帧计算[角色骨骼姿态和实例矩阵](../src/core/frameData.ts) | 静态顶点缓冲区一次转移。动态姿态、实例与车辆数据每帧按值复制 |
-| [设备 Worker](../src/stations/osaka/device.ts) | 持有 OffscreenCanvas、Three.js 场景与 WebGL 上下文，更新设备侧场景动画，按实际可见几何收回镜头，裁剪并提交绘制 | 向渲染线程确认提交，向主线程返回帧号和统计。缺少画布转移能力时在页面执行同一设备代码 |
+| [加载 Worker](../src/kit/workers/loading.worker.ts) | 并行读取本地资源，解压导航网格，解析城市数据并解码立面图集 | 导航和路网交给主线程，建筑轮廓交给渲染线程，模型、材质与位图交给设备线程。交付后退出 |
+| [渲染 Worker](../src/kit/workers/render.worker.ts) | [城市几何](../src/kit/city/bake.ts)三角化、法线和合并远景，逐帧计算[角色骨骼姿态和实例矩阵](../src/core/frameData.ts) | 静态顶点缓冲区一次转移。动态姿态、实例与车辆数据每帧按值复制 |
+| [设备 Worker](../src/core/runtime/device.ts) | 持有 OffscreenCanvas、Three.js 场景与 WebGL 上下文，调用站点 `DeviceHooks` 构建场景并更新动画，按实际可见几何收回镜头，裁剪并提交绘制 | 向渲染线程确认提交，向主线程返回帧号和统计。缺少画布转移能力时在页面执行同一设备代码 |
 
-运行时另在顶层创建[站台发车屏 Worker](../src/stations/osaka/boards.worker.ts)，通过 `MessageChannel` 直连设备线程，按模拟时刻绘制车次文字和点阵图案（退站时随 `render` / `loading` 一并由主线程终止，避免嵌套 Worker 关闭竞态）。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/platformPainter.ts)。行走期间，[更新队列](../src/stations/osaka/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张发车屏更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
+运行时另在顶层创建[站台发车屏 Worker](../src/stations/osaka/workers/boards.worker.ts)，通过 `MessageChannel` 直连设备线程，按模拟时刻绘制车次文字和点阵图案（退站时随 `render` / `loading` 一并由主线程终止，避免嵌套 Worker 关闭竞态）。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/rail/platformPainter.ts)。行走期间，[更新队列](../src/core/runtime/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张发车屏更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
 
 主线程与渲染线程、渲染线程与设备线程各自使用一个[帧队列](../src/core/frameQueue.ts)。渲染线程准备好第 N 帧就向主线程发出 `prepared`，此时设备可以还在绘制第 N−1 帧。设备完成 WebGL 提交后，直接向渲染线程发出 `submitted`。[渲染线程](../src/core/renderFrames.ts) 随即提交最新的完整快照。每段最多有一帧在处理，待处理状态只保留最新的一份。重复或过期的回执不能释放当前帧，像素读回请求随最新帧保留。
 
@@ -62,7 +72,7 @@
 
 ### 异步 Shader 编译与缓存
 
-[设备线程](../src/stations/osaka/device.ts) 为本次进站的 WebGL 上下文建立[编译队列](../src/core/shaderQueue.ts)。后处理确定后立即提交屏幕材质。站体、街区和城市网格每完成一批，队列收集新增绘制对象和换过材质的对象。相同材质和几何的带颜色实例合并提交，骨骼蒙皮、普通网格和不同顶点布局仍分别处理。建筑材质沿用实际光源、PCF 和线性 HDR 目标，FXAA 按最终画布编译。
+[设备线程](../src/core/runtime/device.ts) 为本次进站的 WebGL 上下文建立[编译队列](../src/core/shaderQueue.ts)。后处理确定后立即提交屏幕材质。站体、街区和城市网格每完成一批，队列收集新增绘制对象和换过材质的对象。相同材质和几何的带颜色实例合并提交，骨骼蒙皮、普通网格和不同顶点布局仍分别处理。建筑材质沿用实际光源、PCF 和线性 HDR 目标，FXAA 按最终画布编译。
 
 支持 `KHR_parallel_shader_compile` 时，队列通过 [Three.js 的 compileAsync](https://threejs.org/docs/pages/WebGLRenderer#compileAsync) 提交各批任务，建模和加载继续进行。在预热视角首次用到这些程序之前统一等待，退出或上下文丢失时停止等待。缺少扩展时走同一批次的同步编译。预热时还会查询已链接程序的 uniform 和顶点属性，避免首次转向时等待驱动。正式游玩期间没有逐帧轮询。程序由 Three.js 在当前上下文内缓存，退出车站时随渲染器释放。浏览器和驱动能否复用跨会话缓存取决于运行环境。
 
@@ -78,21 +88,21 @@
 
 ### 首次行人淡出
 
-进站时，[设备线程](../src/stations/osaka/device.ts) 在已有的预热视角中挑选一名带实例化配件的近景行人，通过[行人材质池](../src/core/people.ts) 将覆盖率设为 50%，实际绘制一次衣物和配件的淡出效果。下一次 `present()` 先还原原始材质，再处理真实遮挡。仅调用 `renderer.compile()` 时，某些驱动仍会在首次绘制时等待。距离限制可能遮住的自定义特效和大型裁切贴图则在同一 HDR 目标上预编译。
+进站时，[设备线程](../src/core/runtime/device.ts) 在已有的预热视角中挑选一名带实例化配件的近景行人，通过[行人材质池](../src/core/people.ts) 将覆盖率设为 50%，实际绘制一次衣物和配件的淡出效果。下一次 `present()` 先还原原始材质，再处理真实遮挡。仅调用 `renderer.compile()` 时，某些驱动仍会在首次绘制时等待。距离限制可能遮住的自定义特效和大型裁切贴图则在同一 HDR 目标上预编译。
 
-复测时，从新浏览器会话进入大阪站，搜索连络桥口，从 2F 中庭沿导航步行到 3F，记录相邻设备提交的 `interval`、设备耗时 `deviceMs` 和准备耗时 `prepMs`。只转动镜头可能遇不到穿过视线的行人。若再现长帧，检查该帧的程序数量是否增加，区分蒙皮衣物与实例化配件的首次使用。用[行人遮挡回归](../tests/shoulder-traffic.test.mjs) 核对材质还原和复用。
+复测时，从新浏览器会话进入大阪站，搜索连络桥口，从 2F 中庭沿导航步行到 3F，记录相邻设备提交的 `interval`、设备耗时 `deviceMs` 和准备耗时 `prepMs`。只转动镜头可能遇不到穿过视线的行人。若再现长帧，检查该帧的程序数量是否增加，区分蒙皮衣物与实例化配件的首次使用。用[行人遮挡回归](../tests/stations/osaka/shoulder-traffic.test.mjs) 核对材质还原和复用。
 
 ## 地面反射、实时阴影和剔除
 
-精细档的[地面反射](../src/core/floorReflection.ts)复用主画面的 HDR 和深度。石材在 RGBA16F 的 alpha 通道用负值标出反射强度，强度取决于铺装、粗糙度和视角。保持此通道为浮点格式，后续合成再恢复不透明输出。只对当前楼层的抛光地面做屏幕空间追踪，宽高各减半。射线越界或被遮挡时保留石材的环境光照，转动镜头时画面外的物体可能不出现在地面上。[电梯镜子](../src/stations/osaka/southLiftArt.ts)仍使用镜像相机。流畅档跳过地面反射。
+精细档的[地面反射](../src/core/floorReflection.ts)复用主画面的 HDR 和深度。石材在 RGBA16F 的 alpha 通道用负值标出反射强度，强度取决于铺装、粗糙度和视角。保持此通道为浮点格式，后续合成再恢复不透明输出。只对当前楼层的抛光地面做屏幕空间追踪，宽高各减半。射线越界或被遮挡时保留石材的环境光照，转动镜头时画面外的物体可能不出现在地面上。[电梯镜子](../src/stations/osaka/lifts/southLiftArt.ts)仍使用镜像相机。流畅档跳过地面反射。
 
 [后处理](../src/core/film.ts)按反射强度选择模糊层级，使用深度和相机重投影稳定画面。换层、切换画质、改变绘制尺寸或镜头跳变时丢弃历史。用 `?test=1` 的 `(await walk.inspect()).reflection` 检查反射尺寸与从下向上四分之一高度处的命中像素数。未启用时返回 `null`。像素读回只用于测试。
 
-地面光照图沿用 1536 米对应 2048 像素的密度，按每层铺装边界裁切并保留 16 像素的过滤余量。为给 HDR、反射和阴影留出显存，[纹理流送](../src/stations/osaka/textureStream.ts)对至少 65536 像素的静态画布贴图采用 896 MiB 软预算，含估算的 mip 开销。超出预算时，仅当共用贴图的所有网格或其父级都已隐藏至少两秒，才分批释放 GPU 副本。保留源画布供再次上传。单纯转出视野不会触发回收。进站时显式预载的大型透明裁切贴图计入预算并保留，避免靠近站台时重复上传。测试模式下可检查 `(await walk.inspect()).streaming` 的 `residentBytes` 和 `retired`，前者只统计这组已驻留贴图。
+地面光照图沿用 1536 米对应 2048 像素的密度，按每层铺装边界裁切并保留 16 像素的过滤余量。为给 HDR、反射和阴影留出显存，[纹理流送](../src/core/runtime/textureStream.ts)对至少 65536 像素的静态画布贴图采用 896 MiB 软预算，含估算的 mip 开销。超出预算时，仅当共用贴图的所有网格或其父级都已隐藏至少两秒，才分批释放 GPU 副本。保留源画布供再次上传。单纯转出视野不会触发回收。进站时显式预载的大型透明裁切贴图计入预算并保留，避免靠近站台时重复上传。测试模式下可检查 `(await walk.inspect()).streaming` 的 `residentBytes` 和 `retired`，前者只统计这组已驻留贴图。
 
-[场景照明](../src/stations/osaka/environment.ts) 中只有主方向光实时投影，地面另外使用烘焙光照，角色脚下有接触阴影。精细档在主画面不超过 400 万像素时用 2048² 阴影图，超过时用 4096²。流畅档用 1024²。
+[场景照明](../src/stations/osaka/station/environment.ts) 中只有主方向光实时投影，地面另外使用烘焙光照，角色脚下有接触阴影。精细档在主画面不超过 400 万像素时用 2048² 阴影图，超过时用 4096²。流畅档用 1024²。
 
-[PCF 过滤](../src/core/shadows.ts) 在光源的纹素网格内取样。精细档将 3×3 加权核拆成四次硬件双线性比较，流畅档使用一次。保留 Three.js 的深度方向、偏移和阴影强度处理。升级 Three.js 时，检查 `shadowmap_pars_fragment` 是否仍匹配，并运行 [阴影回归](../tests/shadow-filter.test.mjs)。过滤代码只在场景编译和绘制期间替换，无法匹配时沿用引擎默认实现。
+[PCF 过滤](../src/core/shadows.ts) 在光源的纹素网格内取样。精细档将 3×3 加权核拆成四次硬件双线性比较，流畅档使用一次。保留 Three.js 的深度方向、偏移和阴影强度处理。升级 Three.js 时，检查 `shadowmap_pars_fragment` 是否仍匹配，并运行 [阴影回归](../tests/core/shadow-filter.test.mjs)。过滤代码只在场景编译和绘制期间替换，无法匹配时沿用引擎默认实现。
 
 [静态实例剔除](../src/core/batchBounds.ts) 先检查包围球，再用包围盒排除实际落在视锥外的批次。主镜头、电梯镜子和阴影相机各自判定，保留画面外能投影到画面内的物体。父节点移动后重新计算世界包围盒，实例数据变化后回到原来的视锥检查。
 
@@ -100,11 +110,11 @@
 
 ## 导航烘焙
 
-改动楼板、步道、开口、实体边界、检票线、换层连接或城市几何输入后，先执行 `npm run bake`。仅改颜色、说明或视角通常不需要。以 [bake.mjs](../tools/bake.mjs) 的读写为准：
+改动楼板、步道、开口、实体边界、检票线、换层连接或城市几何输入后，先执行 `npm run bake`（指定其他站点可传 `-- --station <id>`）。仅改颜色、说明或视角通常不需要。以 [bake.mjs](../tools/bake.mjs) 与 [大阪工具适配器](../src/stations/osaka/tools.ts) 的读写为准：
 
-1. 输入为站区布局、几何和轨道等源码，以及 `public/` 下的 `osaka.json`、`umeda.json`、`walkways.json`、`street.json`。这些地理数据本身由下文的离线工具生成。
-2. 派生几何写到 `src/stations/osaka/` 下的 `postBases.json`、`envelopes.json`、`midoCeiling.json`、`floors.json`、`soffits.json`、`subgrade.json`。
-3. 寻路网格写到 `public/station.nav`（全站）和 `public/public.nav`（公共区）。两张网都要检查；JR 闸内电梯不能接入公共网，电梯两端不能跨票区。
+1. 输入为站区布局、几何和轨道等源码，以及 `public/stations/<id>/` 下的 `far.json`、`city.json`、`walkways.json`、`street.json`。这些地理数据本身由下文的离线工具生成。
+2. 派生几何写到 `src/stations/<id>/generated/` 下的 `postBases.json`、`envelopes.json`、`midoCeiling.json`、`floors.json`、`soffits.json`、`subgrade.json`。
+3. 寻路网格写到 `public/stations/<id>/station.nav`（全站）和 `public/stations/<id>/public.nav`（公共区）。两张网都要检查；JR 闸内电梯不能接入公共网，电梯两端不能跨票区。
 4. 用 `git diff --stat` 核对派生文件；若没有预期的变化，先核查布局注册和输入，不手修导出数据。按下表验证、重建 `dist/`。交付时将源文件和此次实际改变的烘焙产物一并提交。
 
 ## 验证矩阵
@@ -115,16 +125,16 @@
 | --- | --- | --- |
 | 文档 | 核对路径、标题锚点、图片、命令和来源；`git diff --check`，暂存后 `git diff --cached --check` | 链接按文件所在目录解析，大小写正确。区分当前要求和历史数据 |
 | 局部逻辑 | 先运行涉及的 `*.test.mjs`，再 `npm run build` | 修复前能暴露问题，修复后目标与相邻行为都通过 |
-| 共享契约、跨模块修改 | `npm test`、`npm run build` | Node 测试与类型检查通过。报告未运行、跳过或失败的项目 |
+| 共享契约、跨模块修改 | `npm run test:core`、`npm test`、`npm run build` | 核心、架构边界、站点契约与全量 Node 测试及类型检查通过。报告未运行、跳过或失败的项目 |
 | 导航与通行 | [`npm run routes`](../tools/routes.mjs)、[`npm run grid`](../tools/clearance.mjs) | 有向路线无失败、断层、异常过闸或几何阻挡，路线以外的地面、坡梯和实体边缘也无阻挡 |
 | 模型、开口与镜头 | [`npm run sightlines`](../tools/sightlines.mjs)、[`coplanar.mjs`](../tools/coplanar.mjs)、相关美术测试、指定机位与双向实走 | `blocked`、`hits`、`missed` 均为 0；静态共面审计 `largeDifferent` 不新增可见闪烁（当前基线 `52`）；实机不穿模、不夹镜头，两个方向都能看清标识 |
-| 玩家交互、渲染、加载与退出 | 最新构建上执行 [`npm run check`](../tests/browser.mjs)，再从选站页试走受影响路径 | 检查像素、HUD、控制、换乘、语言和失败恢复；退出后可再次进站，无残留场景、活动 Worker 或画布 |
+| 玩家交互、渲染、加载与退出 | 最新构建上执行 [`npm run check`](../tests/e2e/browser.mjs)，再从选站页试走受影响路径 | 检查像素、HUD、控制、换乘、语言和失败恢复；退出后可再次进站，无残留场景、活动 Worker 或画布 |
 
-示例：调整 DIAMOR 西侧门框，先用对应的逻辑和几何测试复现，改完布局按下列顺序验证。只排查界面翻译时，可以从 `tests/i18n.test.mjs` 开始，不必重新烘焙。
+示例：调整 DIAMOR 西侧门框，先用对应的逻辑和几何测试复现，改完布局按下列顺序验证。只排查界面翻译时，可以从 `tests/stations/osaka/i18n.test.mjs` 开始，不必重新烘焙。
 
 ```sh
 npm run bake
-node --experimental-strip-types --test tests/diamor-west.test.mjs tests/diamor-west-art.test.mjs
+node --experimental-strip-types --test tests/stations/osaka/diamor-west.test.mjs tests/stations/osaka/diamor-west-art.test.mjs
 npm test
 npm run routes
 npm run grid
@@ -145,7 +155,7 @@ npm run survey -- cocole-table diamor-services diamor-and
 `check` 和 `survey` 都会启动自己的 Vite 预览，**均不执行构建**。使用 `playwright-core` 与本机浏览器，不自动安装 Chrome 或 Edge。需要支持 WebGL2 和 `EXT_color_buffer_float` 的图形环境。
 
 - `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
-- [survey.mjs](../tools/survey.mjs)（现内置 **328 个机位**）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- [survey.mjs](../tools/survey.mjs)（现内置 **337 个机位**，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
 - 静态共面审计：`node --experimental-strip-types tools/coplanar.mjs`（加 `--details` 打印明细）检查世界轴对齐的不透明实例化盒体与矩形面交叠（当前零可见闪烁基线 `largeDifferent: 52`），新增或调整建筑、展柜、招牌、灯箱后建议复核。
 - 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
 - [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。
@@ -156,12 +166,12 @@ npm run survey -- cocole-table diamor-services diamor-and
 
 | 资源 | 命令 | 结果 |
 | --- | --- | --- |
-| PLATEAU 轮廓 | `uv run --python 3.12 --with requests tools/city.py` | `public/osaka.json` |
-| PLATEAU 细节 | `uv run --python 3.12 --with requests tools/city.py --detail` | `public/umeda.json` 及 `public/city/` 的外观图集，含建筑内环、UV 和道路数据 |
-| 关西 OSM | `uv run --python 3.12 --with osmium --with shapely --with requests tools/osm.py` | `public/walkways.json`、`public/street.json`；修改提取逻辑时加 `--extract` 重新解析缓存的 PBF |
-| 车辆和街具 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 tools/fixtures.py` | `public/fixtures.glb` |
-| 角色 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 --with requests tools/people.py`，再执行 `node tools/pack.mjs` | MakeHuman 原始网格经 Blender 贴合服装后先导出到 `.cache/`，再压缩为六个角色 GLB |
-| 材质 | `uv run --python 3.12 --with numpy --with Pillow --with requests tools/surfaces.py` | `public/surfaces/` 下的 KTX2 贴图 |
-| 灌木 | `node tools/foliage.mjs` | 调用 curl 获取并校验 [Shrub 03](https://polyhaven.com/a/shrub_03)，输出 `public/shrubs.glb` |
+| PLATEAU 轮廓 | `uv run --python 3.12 --with requests tools/city.py` | `public/stations/osaka/far.json` |
+| PLATEAU 细节 | `uv run --python 3.12 --with requests tools/city.py --detail` | `public/stations/osaka/city.json` 及 `public/stations/osaka/city/` 的外观图集，含建筑内环、UV 和道路数据 |
+| 关西 OSM | `uv run --python 3.12 --with osmium --with shapely --with requests tools/osm.py` | `public/stations/osaka/walkways.json`、`public/stations/osaka/street.json`；修改提取逻辑时加 `--extract` 重新解析缓存的 PBF |
+| 车辆和街具 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 tools/fixtures.py` | `public/shared/models/fixtures.glb` |
+| 角色 | `uv run --python 3.11 --with bpy==4.5.8 --with numpy==1.26.4 --with requests tools/people.py`，再执行 `node tools/pack.mjs` | MakeHuman 原始网格经 Blender 贴合服装后先导出到 `.cache/`，再压缩为 `public/shared/models/` 下六个角色 GLB |
+| 材质 | `uv run --python 3.12 --with numpy --with Pillow --with requests tools/surfaces.py` | `public/shared/surfaces/` 下的 KTX2 贴图 |
+| 灌木 | `node tools/foliage.mjs` | 调用 curl 获取并校验 [Shrub 03](https://polyhaven.com/a/shrub_03)，输出 `public/shared/models/shrubs.glb` |
 
 更改城市或步行输入后回到[导航烘焙](#导航烘焙)。更新数据或素材时保留来源、日期、加工方式和分发条件，核对随包发布的 [CREDITS.txt](../public/CREDITS.txt)。不要提交 `.cache/`、`dist/`、`node_modules/` 或原始下载包。

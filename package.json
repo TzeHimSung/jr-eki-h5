@@ -8,11 +8,13 @@
     "grid": "node --experimental-strip-types tools/routes.mjs --grid",
     "sightlines": "node --experimental-strip-types tools/sightlines.mjs",
     "survey": "node --experimental-strip-types tools/survey.mjs",
-    "test": "node --experimental-strip-types --test tests/*.test.mjs",
+    "test": "node --experimental-strip-types --test \"tests/**/*.test.mjs\"",
+    "test:core": "node --experimental-strip-types --test \"tests/core/*.test.mjs\"",
+    "test:osaka": "node --experimental-strip-types --test \"tests/stations/osaka/*.test.mjs\"",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
-    "check": "node tests/browser.mjs"
+    "check": "node tests/e2e/browser.mjs"
   },
   "type": "module",
   "dependencies": {

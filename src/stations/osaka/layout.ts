@@ -13,95 +13,67 @@ import {
   type Point,
   type Spawn,
 } from '../../core/world.ts'
-import { platforms, platformFixtures, platformPosts, platformAt } from './rail.ts'
-import { ino } from './inogateLayout.ts'
-import { barchica } from './barchicaLayout.ts'
-import { flagship } from './flagshipLayout.ts'
-import { foodPlan } from './depachikaLayout.ts'
-import { marketPlan } from './hankyuMarketLayout.ts'
-import { east } from './eastLayout.ts'
-import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
-import { servicePlan } from './diamorWestLayout.ts'
-import { eastCornersPlan } from './diamorEastLayout.ts'
-import { dessertPlan } from './godivaLayout.ts'
-import { diamorNorth } from './diamorNorthLayout.ts'
-import { diamorPlan } from './diamorLayout.ts'
-import { marubiruPlan } from './marubiruLayout.ts'
-import { herbisPlan } from './herbisLayout.ts'
-import { west } from './westLayout.ts'
-import { southExpress, sunDecks } from './sunLayout.ts'
-import { south } from './southGateLayout.ts'
-import { hanshin } from './hanshinLayout.ts'
-import { linksPlan } from './linksLayout.ts'
-import { ggo } from './ggoLayout.ts'
-import { greenPlace } from './greenPlaceLayout.ts'
-import { green } from './greenLayout.ts'
-import { plaza } from './plazaLayout.ts'
-import { grand } from './grandLayout.ts'
-import { stationLeases, type DirectoryKey } from './stationLeases.ts'
-import { southB1 } from './sanbangaiLayout.ts'
-import { foodHallPlan } from './foodHallLayout.ts'
-import { transfers } from './transferLayout.ts'
-import { underground } from './undergroundLayout.ts'
-import { interiors } from './interiorLayout.ts'
-import { lanesPlan } from './shoppingLanes.ts'
-import { cinemaPlan } from './cinemaLayout.ts'
-import { northDining } from './northDiningLayout.ts'
-import { northRoof } from './northRoofLayout.ts'
-import { greenTransit } from './greenTransitLayout.ts'
-import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
-import { atriumLift, atriumLiftPlan } from './atriumLiftLayout.ts'
-import { carillonLift, carillonLiftPlan } from './carillonLiftLayout.ts'
-import { cinemaLift, cinemaLiftPlan } from './cinemaLiftLayout.ts'
-import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
-import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
-import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
-import { inogateLift, inogateLiftPlan } from './inogateLiftLayout.ts'
-import { ggoLift, ggoLiftPlan } from './ggoLiftLayout.ts'
-import { grandFrontLiftPlan, grandFrontLifts } from './grandFrontLiftLayout.ts'
-import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
-import { deptStoreLiftPlan, deptStoreLifts } from './deptStoreLiftLayout.ts'
-import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
-import { westLiftPlan, westLifts } from './westLiftLayout.ts'
-import { bridgeLiftPlan, bridgeLifts } from './bridgeLiftLayout.ts'
-import { linkHall, transferLifts, transferPlan } from './westTransferLayout.ts'
-import { midoWells } from './midoBeltsLayout.ts'
-import { midoLanding } from './midoLandingLayout.ts'
-import { midoNorth } from './midoNorthLayout.ts'
-import { midoStreet } from './midoStreetLayout.ts'
-import { forecourt } from './forecourtLayout.ts'
-import { northFixtures, parkBenches } from './northFixtures.ts'
-import { landmarkAreas, landmarkFixtures } from './landmarkLayout.ts'
-import { displayFixtures } from './jrMediaLayout.ts'
-import { jrCrossingPlan } from './jrCrossingLayout.ts'
-import { jrStandPlan } from './jrStandsLayout.ts'
-import { courtPlan } from './eastCourtLayout.ts'
-import { lucua } from './lucuaLayout.ts'
-import { carillon } from './carillonLayout.ts'
-import { skyCorridor, westCorridorLift, westCorridorLiftPlan } from './skyCorridorLayout.ts'
+import { platforms, platformFixtures, platformPosts, platformAt } from './rail/rail.ts'
+import { ino } from './districts/west/inogateLayout.ts'
+import { barchica } from './districts/west/barchicaLayout.ts'
+import { flagship } from './districts/south/flagshipLayout.ts'
+import { foodPlan } from './districts/east/depachikaLayout.ts'
+import { marketPlan } from './districts/east/hankyuMarketLayout.ts'
+import { east } from './districts/east/eastLayout.ts'
+import { servicePlan } from './districts/underground/diamorWestLayout.ts'
+import { eastCornersPlan } from './districts/underground/diamorEastLayout.ts'
+import { dessertPlan } from './districts/underground/godivaLayout.ts'
+import { diamorNorth } from './districts/underground/diamorNorthLayout.ts'
+import { diamorPlan } from './districts/underground/diamorLayout.ts'
+import { marubiruPlan } from './districts/west/marubiruLayout.ts'
+import { herbisPlan } from './districts/west/herbisLayout.ts'
+import { west } from './districts/west/westLayout.ts'
+import { sunDecks } from './districts/south/sunLayout.ts'
+import { south } from './station/southGateLayout.ts'
+import { hanshin } from './districts/south/hanshinLayout.ts'
+import { linksPlan } from './districts/east/linksLayout.ts'
+import { ggo } from './districts/umekita/ggoLayout.ts'
+import { greenPlace } from './districts/umekita/greenPlaceLayout.ts'
+import { green } from './districts/umekita/greenLayout.ts'
+import { plaza } from './districts/umekita/plazaLayout.ts'
+import { grand } from './districts/umekita/grandLayout.ts'
+import { stationLeases, type DirectoryKey } from './station/stationLeases.ts'
+import { southB1 } from './districts/east/sanbangaiLayout.ts'
+import { foodHallPlan } from './districts/east/foodHallLayout.ts'
+import { transfers } from './districts/underground/transferLayout.ts'
+import { underground } from './districts/underground/undergroundLayout.ts'
+import { interiors } from './districts/interiors/interiorLayout.ts'
+import { lanesPlan } from './districts/underground/shoppingLanes.ts'
+import { cinemaPlan } from './districts/north/cinemaLayout.ts'
+import { northDining } from './districts/north/northDiningLayout.ts'
+import { northRoof } from './districts/north/northRoofLayout.ts'
+import { greenTransit } from './districts/umekita/greenTransitLayout.ts'
+import {
+  commercialPublicLiftPlans,
+  herbisLink,
+  jrLiftPlan,
+  osakaLifts,
+  paidStationLiftPlans,
+  westCorridorLiftPlan,
+} from './lifts/index.ts'
+import { linkHall, transferPlan } from './station/westTransferLayout.ts'
+import { midoWells } from './station/midoBeltsLayout.ts'
+import { midoLanding } from './station/midoLandingLayout.ts'
+import { midoNorth } from './station/midoNorthLayout.ts'
+import { midoStreet } from './station/midoStreetLayout.ts'
+import { forecourt } from './city/forecourtLayout.ts'
+import { northFixtures, parkBenches } from './districts/north/northFixtures.ts'
+import { landmarkAreas, landmarkFixtures } from './districts/umekita/landmarkLayout.ts'
+import { displayFixtures } from './signage/jrMediaLayout.ts'
+import { jrCrossingPlan } from './station/jrCrossingLayout.ts'
+import { jrStandPlan } from './station/jrStandsLayout.ts'
+import { courtPlan } from './station/eastCourtLayout.ts'
+import { lucua } from './districts/north/lucuaLayout.ts'
+import { carillon } from './districts/north/carillonLayout.ts'
+import { skyCorridor } from './station/skyCorridorLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
-export const lifts = [
-  southExpress,
-  ...jrLifts,
-  herbisLift,
-  ...transferLifts,
-  ...westLifts,
-  ...bridgeLifts,
-  atriumLift,
-  carillonLift,
-  cinemaLift,
-  kitteLift,
-  linksLift,
-  sanbangaiLift,
-  inogateLift,
-  ggoLift,
-  ...grandFrontLifts,
-  ...umekitaNorthLifts,
-  ...deptStoreLifts,
-  ...terminalLifts,
-  westCorridorLift,
-]
+export const lifts = osakaLifts
 export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
@@ -674,20 +646,8 @@ for (const district of [
   northDining,
   cinemaPlan,
   sunDecks,
-  westLiftPlan,
-  bridgeLiftPlan,
-  atriumLiftPlan,
-  carillonLiftPlan,
-  cinemaLiftPlan,
-  kitteLiftPlan,
-  linksLiftPlan,
-  sanbangaiLiftPlan,
-  inogateLiftPlan,
-  ggoLiftPlan,
-  grandFrontLiftPlan,
-  umekitaNorthLiftPlan,
-  deptStoreLiftPlan,
-  terminalLiftPlan,
+  ...paidStationLiftPlans,
+  ...commercialPublicLiftPlans,
   skyCorridor,
   westCorridorLiftPlan,
 ]) {

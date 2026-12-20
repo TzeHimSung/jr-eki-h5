@@ -10,12 +10,12 @@
 
 - [分辨率与档位](../src/core/resolution.ts)：运行时默认 `auto`（跟随物理像素含 DPR，横屏封顶 **2560 × 1440 / 2K**），选站页与暂停菜单可持久化切换 `720p` / `1080p` / `2K (1440p)` / `4K (2160p)`、画面效果（`full` 精细 / `fast` 流畅）与人群距离（55 / 100 / 150 m）。手动 `2160p` 在 16:9 下为 3840 × 2160，其他窗口比例按宽高比保持约 829 万像素预算。
 - [多线程与后处理](../src/core/film.ts)：主线程逻辑 + `loading` + `render` + `device` + `boards` 4+1 Worker 架构。半浮点 HDR 主画面支持 32 位浮点反向深度（`EXT_clip_control`），精细档启用 4× MSAA、半分辨率 GTAO、四分之一分辨率泛光、ACES 色调映射、时域深度稳定与 FXAA；流畅档关闭 4× MSAA 与镜面地面倒影，并降低 GTAO 与阴影图分辨率。
-- [阴影、LOD 与 GPU 实例化](../src/stations/osaka/environment.ts)：精细档主画面超 400 万像素（含 4K）使用 4096 × 4096 阴影图、400 万像素内使用 2048²，流畅档 1024²，均用光源网格 PCF 过滤。行人分 3 档简化网格 + 8×9 剪影图集；远处建筑按 2 × 2 街区在 460/420 m 合并；列车、滑冰者、绿熊水花、北馆光雨及大型灯饰 LED 均以单绘制调用 GPU 实例化渲染；`shops.ts` 商业体按楼层密闭楼板分片、`tokiDetails` 与室外冬饰在地下层安全剔除。
+- [阴影、LOD 与 GPU 实例化](../src/stations/osaka/station/environment.ts)：精细档主画面超 400 万像素（含 4K）使用 4096 × 4096 阴影图、400 万像素内使用 2048²，流畅档 1024²，均用光源网格 PCF 过滤。行人分 3 档简化网格 + 8×9 剪影图集；远处建筑按 2 × 2 街区在 460/420 m 合并；列车、滑冰者、绿熊水花、北馆光雨及大型灯饰 LED 均以单绘制调用 GPU 实例化渲染；`shops.ts` 商业体按楼层密闭楼板分片、`tokiDetails` 与室外冬饰在地下层安全剔除。
 - [镜头](../src/core/boom.ts) 4 探针预测收近、[行人淡出](../src/core/crowdView.ts)与建筑裁剪解决不同问题，需分别验证。
 
 ## 2026-12-20 全机位 4K 与多线程实走基线（40 电梯 + SSR 合并后）
 
-环境：Windows、GeForce RTX 5080、ANGLE / Direct3D 11、Node.js v24.14.0、最新生产构建。以下 14 个机位均在手动 `2160p`（3840 × 2160）精细档下，由 [tests/browser.mjs](../tests/browser.mjs) 通过**设备线程提交时钟**连续转头 3.6 秒测得（冷启动 Chrome `9,875 ms` / Edge `9,985 ms`，异步着色器并行编译 6 批 / 116 程序，驻留 120，发车屏工作线程 Chrome `72 / 0`、Edge `72 / 0`，双端 5 次进退均为 `workers: 0, retained: 0, canvases: 0`）。
+环境：Windows、GeForce RTX 5080、ANGLE / Direct3D 11、Node.js v24.14.0、最新生产构建。以下 14 个机位均在手动 `2160p`（3840 × 2160）精细档下，由 [tests/e2e/browser.mjs](../tests/e2e/browser.mjs) 通过**设备线程提交时钟**连续转头 3.6 秒测得（冷启动 Chrome `9,875 ms` / Edge `9,985 ms`，异步着色器并行编译 6 批 / 116 程序，驻留 120，发车屏工作线程 Chrome `72 / 0`、Edge `72 / 0`，双端 5 次进退均为 `workers: 0, retained: 0, canvases: 0`）。
 
 | 场景与机位 ID | Chrome（FPS / P95 ms） | Edge（FPS / P95 ms） | 绘制调用（Chrome） | 三角形（Chrome） | 较 2026-12-17 调用变化 |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -34,7 +34,7 @@
 | 蓝天大厦 `skyBuilding` | 56.7 / 18.3 | 56.8 / 18.5 | 74 | 1,132,789 | -32.7% |
 | 灵感之道 `hirameki` | 56.9 / 18.3 | 56.6 / 18.7 | 667 | 2,090,600 | -56.3% |
 
-> **说明**：[boards.worker.ts](../src/stations/osaka/boards.worker.ts) 现由 [runtime.ts](../src/stations/osaka/runtime.ts) 作为顶层 Worker 创建并通过 `MessageChannel` 直连设备线程，精细档抛光石材地面改由 [floorReflection.ts](../src/core/floorReflection.ts) 执行半分辨率屏幕空间追踪（SSR），Chrome 与 Edge 双端全套回归（27 视点、14 机位 4K 测速、5 组电梯/镜头集成、5 次进退零残留及失败恢复）均 100% 通过。
+> **说明**：[boards.worker.ts](../src/stations/osaka/workers/boards.worker.ts) 现由 [runtime.ts](../src/stations/osaka/runtime.ts) 作为顶层 Worker 创建并通过 `MessageChannel` 直连设备线程，精细档抛光石材地面改由 [floorReflection.ts](../src/core/floorReflection.ts) 执行半分辨率屏幕空间追踪（SSR），Chrome 与 Edge 双端全套回归（27 视点、14 机位 4K 测速、5 组电梯/镜头集成、5 次进退零残留及失败恢复）均 100% 通过。2026-12-20 完成多站四层模块化架构重构后复测 `npm run check`（Chrome 冷启动 `9,632 ms` / Edge `9,643 ms`，4K 14 机位双端 **59.9–60.0 FPS / P95 17.1–18.5 ms**，发车屏 `70 / 0`，5 次进退零残留），渲染与帧时间与重构前完全等价。
 
 ### 多线程转身、长时实走与换帧追踪（`turn.mjs`，2560 × 1440 精细档）
 
@@ -96,7 +96,7 @@ JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，�
 
 1. 按[开发指南](development.md#本地启动)安装依赖。关闭可能干扰测量的额外负载，记录版本、机器、显卡、驱动、浏览器和测试条件。
 2. 在根目录依次执行 `npm run build`、`npm run check`（测 14 机位 4K 3.6 s 设备提交时钟）、`node tools/turn.mjs`、`node tools/turn.mjs --walk`、`node tools/turn.mjs --trace` 与 `node --experimental-strip-types tools/coplanar.mjs`。
-3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 328 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
+3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 337 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
 
 ## 历史对照
 

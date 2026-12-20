@@ -90,5 +90,5 @@ for (const name of people) {
     meshopt({ encoder: MeshoptEncoder, level: 'medium', quantizePosition: 14 }),
   )
   if (root.listMeshes().length !== 1) throw Error('Unjoined profile ' + name)
-  await io.write('public/' + name + '.glb', doc)
+  await io.write('public/shared/models/' + name + '.glb', doc)
 }

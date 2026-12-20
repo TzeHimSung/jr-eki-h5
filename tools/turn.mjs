@@ -4,18 +4,22 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import assert from 'node:assert/strict'
 import { startSwapTrace } from './frameTrace.mjs'
+import { loadStationTools, parseStationArgs } from './stations.mjs'
 
-const tracing = process.argv.includes('--trace')
-const moving = tracing || process.argv.includes('--walk')
+const { stationId, rest } = parseStationArgs()
+const adapter = await loadStationTools(stationId)
+const tracing = rest.includes('--trace')
+const moving = tracing || rest.includes('--walk')
 
 // Use the real entrance and walking controller. Change the movement keys as
 // the camera turns so the player stays on the route without teleporting.
 async function walkAndTurn(page) {
-  const { places } = await import('../src/stations/osaka/world.ts')
-  const target = places.find((p) => p.id === 'bridgeGate')
+  const { placeId, expectedLevel } = adapter.turnTarget ?? { placeId: '', expectedLevel: '' }
+  const target = adapter.world.places.find((p) => p.id === placeId)
+  assert.ok(target, 'Missing turn walk target ' + placeId)
   await page.keyboard.press('m')
   await page.fill('#search', target.name['zh-CN'])
-  await page.click('[data-place=bridgeGate]')
+  await page.click(`[data-place=${placeId}]`)
   await page.click('#navigate')
   await page.waitForFunction(() => !document.getElementById('direction').hidden)
   const route = await page.evaluate((p) => walk.threads.guide(p)(walk.c.p), {
@@ -71,7 +75,7 @@ async function walkAndTurn(page) {
     route,
   )
   assert.equal(result.points, route.length)
-  assert.equal(result.level, '3F')
+  assert.equal(result.level, expectedLevel)
   return { ...result, swaps: await finish?.() }
 }
 
@@ -129,7 +133,7 @@ try {
   }, moving)
   await page.goto(app.resolvedUrls.local[0] + '?test=1')
   const start = Date.now()
-  await page.click('[data-station=osaka]')
+  await page.click(`[data-station=${stationId}]`)
   await page.waitForFunction(
     () => !!window.walk || document.querySelector('#load-error')?.offsetWidth,
     null,

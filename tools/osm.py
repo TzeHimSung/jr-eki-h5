@@ -176,7 +176,7 @@ for y in (0,6,-6):
         if poly.area<18:continue
         rings=[[[round(x,2),round(z,2)] for x,z in r.coords] for r in [poly.exterior,*poly.interiors]]
         surfaces.append(dict(y=y,rings=rings))
-output(Path("public/walkways.json"),dict(paths=paths,surfaces=surfaces))
+output(Path("public/stations/osaka/walkways.json"),dict(paths=paths,surfaces=surfaces))
 street["crosswalks"]=[p for p in paths if p["crossing"] and p["y"]==0]
-output(Path("public/street.json"),street)
+output(Path("public/stations/osaka/street.json"),street)
 print(len(paths),"paths",len(surfaces),"surfaces",{k:len(v) for k,v in street.items()})
