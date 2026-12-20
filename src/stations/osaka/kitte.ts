@@ -370,7 +370,12 @@ export function kitte(g: T.Group) {
   retailBox(b, -186, 0, 81, 12, 32, ['FOXEY', 'MIKIMOTO'], -1)
   retailBox(b, -240, 0, 58, 24, 13, ['La Pâtisserie TEISHABA'], 0)
   retailBox(b, -295, 0, 98, 41, 43, ['THE OSAKA STATION HOTEL'], 2)
-  b.block(-236, 2.43, 99, 5.91, 4.87, 10, bronze)
+  // Split 1F bronze core at (-236, 99) around the interactive KITTE elevator
+  // doorway (z ∈ [98.58, 100.42], y ∈ [0, 2.46]) on the east atrium side.
+  b.block(-236, 2.43, 96.29, 5.91, 4.87, 4.58, bronze)
+  b.block(-236, 2.43, 102.21, 5.91, 4.87, 3.58, bronze)
+  b.block(-236, 3.665, 99.5, 5.91, 2.4, 1.84, bronze)
+  b.block(-237.73, 1.23, 99.5, 2.45, 2.46, 1.84, bronze)
   for (const y of [6, 12]) {
     retailBox(
       b,
