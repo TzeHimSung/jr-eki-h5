@@ -34,6 +34,11 @@ export const zh = {
 
   map: '地图',
   search: '搜索站台、检票口、商场',
+  clearSearch: '清空搜索',
+  filterPlaces: '按类别筛选地点',
+  filterAll: '全部',
+  filterLifts: '电梯',
+  noMatches: '未找到匹配地点',
   mapNote: '公共步行区域示意图 · 非实地测绘',
   backToWalk: '返回漫游',
   zoomIn: '放大',

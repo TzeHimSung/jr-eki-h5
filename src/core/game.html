@@ -49,8 +49,18 @@
     <label class="search">
       <i data-icon="search"></i>
       <input data-i18n-placeholder="search" data-i18n-aria-label="search" id="search" autocomplete="off" />
+      <span id="match-count" aria-live="polite"></span>
+      <button type="button" id="search-clear" data-i18n-aria-label="clearSearch" hidden>×</button>
     </label>
+    <div id="map-filters" role="group" data-i18n-aria-label="filterPlaces">
+      <button type="button" data-filter="all" aria-pressed="true" class="active" data-i18n="filterAll"></button>
+      <button type="button" data-filter="rail" aria-pressed="false"><b class="dot-rail"></b><span data-i18n="rail"></span></button>
+      <button type="button" data-filter="mall" aria-pressed="false"><b class="dot-mall"></b><span data-i18n="mall"></span></button>
+      <button type="button" data-filter="view" aria-pressed="false"><b class="dot-view"></b><span data-i18n="view"></span></button>
+      <button type="button" data-filter="lift" aria-pressed="false"><b class="dot-lift"></b><span data-i18n="filterLifts"></span></button>
+    </div>
     <div id="destinations"></div>
+    <div id="map-empty" data-i18n="noMatches" hidden></div>
     <div class="maplegend" data-i18n="mapNote"></div>
     <a class="maplegend" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors · ODbL</a>
   </aside>
