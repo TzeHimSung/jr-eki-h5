@@ -302,6 +302,10 @@ const stations = [
   ['lucua-wall-tree', 155.5, 6, -61.5, 127.6, -67.5, -0.44, 4.2],
   ['cinema-lift-10f', -8.15, 39, -63.4, -8.15, -58.4, -0.05, 3.8],
   ['cinema-lift-11f', -8.15, 45, -63.8, -8.15, -58.4, -0.06, 3.8],
+  ['grand-green-canopy', -183.0, 0, -236.0, -191.9, -220.5, -0.22, 4.0],
+  ['grand-green-pool', -188.0, 0, -282.0, -200.0, -297.0, 0.04, 4.0],
+  ['yawaragi-winter', -1.5, 39, -106.4, 4.8, -112.2, 0.02, 3.6],
+  ['sun-plaza-winter', -10.5, 60, 112.4, 6.0, 112.4, -0.05, 3.8],
 ]
 const baseline = process.argv.includes('--baseline')
 const folder = baseline ? '.cache/survey-before' : '.cache/survey'

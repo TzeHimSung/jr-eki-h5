@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, random, steel, warm } from '../../core/art.ts'
-import { localPoint, type Point } from '../../core/world.ts'
+import { inRing, localPoint, type Point } from '../../core/world.ts'
 import { basaltArc, lintel, seats } from './greenLayout.ts'
 import { parkWays, terraces } from './parkSurvey.ts'
 import type { UrbanData } from './urbanData.ts'
@@ -241,6 +241,42 @@ export function parkWater(parent: T.Object3D, data: UrbanData) {
       apron.position.y = 0.017
       apron.receiveShadow = true
       parent.add(apron)
+
+      // GRAND GREEN HOLIDAY 2026 floating winter mirror-basin light-art orbs inside the reflecting pool
+      const pts = lake.points.slice(0, -1)
+      const cx = pts.reduce((s, p) => s + p[0], 0) / pts.length
+      const cz = pts.reduce((s, p) => s + p[1], 0) / pts.length
+      const edgeClear = (x: number, z: number) => {
+        if (!inRing(pts, x, z)) return false
+        for (let k = 0; k < pts.length; k++) {
+          const [ax, az] = pts[k],
+            [bx, bz] = pts[(k + 1) % pts.length]
+          const dx = bx - ax,
+            dz = bz - az
+          const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)))
+          if (Math.hypot(x - (ax + dx * t), z - (az + dz * t)) < 2.2) return false
+        }
+        return Math.hypot(x + 200, z + 297) > 1.8
+      }
+      const lanternRing: [number, number, number][] = [
+        [-4.2, -3.4, 0.36],
+        [3.6, -4.1, 0.32],
+        [-6.4, 1.5, 0.28],
+        [5.8, 0.8, 0.34],
+        [-2.8, 4.6, 0.31],
+        [3.4, 4.2, 0.37],
+        [0.4, -5.8, 0.29],
+        [-7.6, -2.6, 0.27],
+        [7.2, -2.1, 0.3],
+      ]
+      for (const [idx, [ox, oz, r]] of lanternRing.entries()) {
+        const lx = cx + ox,
+          lz = cz + oz
+        if (!edgeClear(lx, lz)) continue
+        b.pipe(lx, 0.016, lz, lx, 0.11, lz, r * 1.45, 0x3b3532, steel)
+        b.pipe(lx, 0.024, lz, lx, 0.048, lz, r * 2.15, 0xffcf82, glow)
+        b.dot(lx, 0.11 + r * 0.62, lz, r * 1.15, r * 1.28, r * 1.15, idx % 3 === 0 ? 0xfff3d0 : 0xffbe64, glow)
+      }
     }
     const wild = lake.z < -380
     for (let i = 1; i < lake.points.length; i++) {
@@ -252,7 +288,8 @@ export function parkWater(parent: T.Object3D, data: UrbanData) {
         len = Math.hypot(X - x, Z - z)
       const h = wild ? 0.33 : 0.093
       b.block((x + X) / 2, h / 2, (z + Z) / 2, wild ? 0.26 : 0.18, h, len + 0.066, 0x554f50, steel, yaw)
-      if (!wild && i % 3 === 0)
+      const step = lake.id === 'w1313936495' ? 2 : 3
+      if (!wild && i % step === 0)
         b.block((x + X) / 2, h + 0.003, (z + Z) / 2, 0.069, 0.021, 0.54, 0xffe0b1, glow, yaw)
     }
   }

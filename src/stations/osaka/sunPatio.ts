@@ -60,6 +60,23 @@ function plantedSeat(b: Batch, x: number, z: number, r: number, tree: boolean, i
       b.pipe(x + side * 0.36, 1.185, z, x, 2.169, z, 0.04, 0xce9c63)
       b.pipe(x, 1.183, z, x + side * 0.449, 2.91, z + side * 0.184, 0.056, 0x875c32)
     }
+    // Twilight Fantasy 2026 champagne-gold LED crown sparkles inside each Sun Plaza planter tree
+    for (let k = 0; k < 18; k++) {
+      const a = k * 2.39996 + id * 0.7
+      const hFrac = (k + 0.5) / 18
+      const rad = (0.45 + 0.65 * Math.sin(hFrac * pi)) * scale * 1.65
+      const ly = 1.95 + hFrac * scale * 3.85
+      b.dot(
+        x + Math.cos(a) * rad,
+        ly,
+        z + Math.sin(a) * rad,
+        0.072,
+        0.072,
+        0.072,
+        k % 3 === 0 ? 0xfff6dc : 0xffcb6d,
+        glow,
+      )
+    }
   }
   contact(b, x, 0.006, z, diameter * 1.44, diameter * 1.44)
 }
@@ -121,6 +138,7 @@ function pennant(b: Batch, x: number, z: number, marks: T.Material[]) {
   b.block(x, 0.096, z, 0.663, 0.191, 0.663, 0xe4ded0, solid, 0, 0, 0, circle)
   b.block(x, 0.198, z, 0.578, 0.021, 0.578, 0xffd096, lamp, 0, 0, 0, circle)
   b.pipe(x, 0.2, z, x, 4.347, z, 0.155, silver, steel)
+  b.block(x, 3.49, z, 0.24, 0.075, 0.24, 0xffd27a, glow, 0, 0, 0, circle)
   b.pipe(x - 0.732, 3.49, z, x + 0.732, 3.49, z, 0.044, silver, steel)
   for (const side of [-1, 1]) {
     for (const face of [-1, 1]) {
