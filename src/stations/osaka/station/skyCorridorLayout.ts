@@ -57,7 +57,10 @@ g.floor(12, -126.5, -69.6, -120.3, -57.0, 'bridge')
 export const eastCoinLockers = { x0: 36.0, x1: 45.2, z0: -65.0, z1: -63.95, y: 12, height: 2.32 }
 export const eastRestrooms = { x0: 23.5, x1: 33.5, z0: -65.0, z1: -64.35, y: 12, height: 3.4 }
 export const westRestrooms = { x0: -76.0, x1: -66.0, z0: -57.6, z1: -56.95, y: 12, height: 3.4 }
-for (const f of [eastCoinLockers, eastRestrooms, westRestrooms]) {
+// Osaka Station City North Information Counter on the 3F North-South Bridge apron
+// (clear of central tactile line x=-2, Atrium escalators at x=-18.55/11.05, and 5F escalator at z=-54).
+export const oscInfoDesk = { x0: -8.4, x1: -4.0, z0: -65.3, z1: -63.7, y: 12, height: 2.45 }
+for (const f of [eastCoinLockers, eastRestrooms, westRestrooms, oscInfoDesk]) {
   g.block(f.y, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, f.x1 - f.x0, f.z1 - f.z0, 0, f.height)
 }
 
@@ -153,6 +156,18 @@ g.pin(
   'ノースゲートビル 3F 東側通路',
   '沿 LUCUA 三楼南侧延伸的半室外高架连廊，西接 3F 连络桥口公共区、投币寄存柜与洗手间，东至 3F 东观景平台与下往钟琴广场的楼梯。',
   'Semi-outdoor 3F deck along the south face of LUCUA, linking the public Bridge Gate concourse, coin lockers and restrooms to the east viewing deck and Carillon Plaza stairs.',
+)
+g.pin(
+  12,
+  -6.2,
+  -62.2,
+  'oscInfo3f',
+  'rail',
+  '大阪站城 3F 综合问讯处',
+  'Osaka Station City Information (3F)',
+  '大阪ステーションシティ 北インフォメーション 3F',
+  '位于 3F 南北连络桥北侧中庭前厅的大阪站城综合问讯处，提供站内设施、商铺楼层与无障碍换乘导览。',
+  'Osaka Station City North Information Counter on the 3F North-South Bridge apron, offering bilingual floor guides, shop directions and barrier-free assistance.',
 )
 g.pin(
   12,

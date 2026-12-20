@@ -70,6 +70,7 @@ import { jrStandPlan } from './station/jrStandsLayout.ts'
 import { courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { carillon } from './districts/north/carillonLayout.ts'
+import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { skyCorridor } from './station/skyCorridorLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
@@ -312,7 +313,8 @@ shop('ekiMarket', -79, 12, -60, 23.5)
 shop('stationService', 10, -43, 46, -13)
 shop('entreMarche', 10, 9, 46, 34)
 shop('sakura', -141, 7, -135, 32)
-fixtures.push(...displayFixtures)
+shop('umest', -141, -48, -135, -4)
+fixtures.push(...displayFixtures, ...concourseFacilityPlan.fixtures)
 for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, -129]) fixture(0, x, z, 1, 1)
 for (const z of [-25, 27]) fixture(0, -10, z, 1, 1)
 for (const x of [115, 126]) for (const z of [-27, -19.5, -12, 0.16, 39.36]) fixture(0, x, z, 1, 1)

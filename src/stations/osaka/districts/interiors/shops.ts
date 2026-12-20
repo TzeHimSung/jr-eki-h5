@@ -10,7 +10,22 @@ import { showroom } from './retail.ts'
 
 export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
   const atlas = printAtlas(scene)
-  const signs = storeSigns(Object.values(stationLeases).flatMap<Lease>((area) => area.stores))
+  const seenLease = new Set<string>()
+  const allLeases: Lease[] = []
+  for (const area of Object.values(stationLeases)) {
+    const lists: Lease[][] = [area.stores]
+    if ('sideStores' in area && area.sideStores) {
+      for (const side of Object.values(area.sideStores)) if (side) lists.push(side)
+    }
+    for (const list of lists) {
+      for (const lease of list) {
+        if (seenLease.has(lease[0])) continue
+        seenLease.add(lease[0])
+        allLeases.push(lease)
+      }
+    }
+  }
+  const signs = storeSigns(allLeases)
   const pane = glass.clone()
   pane.side = T.FrontSide
   pane.opacity = 0.135
@@ -39,7 +54,15 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
     const x = (a.x0 + a.x1) / 2,
       z = (a.z0 + a.z1) / 2
     const height = a.y === 0 ? 4.02 : 4.94
-    const { face, stores }: { face: number; stores: Lease[] } = stationLeases[a.directory]
+    const leaseSpec = stationLeases[a.directory] as {
+      face: number
+      faces?: readonly number[]
+      sideStores?: Partial<Record<number, Lease[]>>
+      backFinish?: 'warmStone'
+      stores: Lease[]
+    }
+    const { face, stores, faces, sideStores, backFinish } = leaseSpec
+    const activeFaces = faces ?? [face]
     const bays = Math.max(1, stores.length)
     const perShop = Math.max(1, Math.round((Math.max(w, d) - 2 * depth) / (8.92 * bays)))
     const count = bays * perShop
@@ -69,20 +92,22 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
           dz = Math.round(Math.cos(angle))
         const long = (i % 2 === 0) === w > d
         if (!long && ((dx + dz > 0 && end !== count) || (dx + dz < 0 && start !== 0))) continue
+        const isActiveFace = activeFaces.includes(i)
+        const faceStores = sideStores?.[i] ?? stores
         const n = long
           ? count
-          : i === face && stores.length
-            ? bays
+          : isActiveFace && faceStores.length
+            ? faceStores.length
             : Math.max(1, Math.floor(Math.min(w, d) / 6))
-        const repeat = long ? perShop : 1
         const width = long ? length : Math.min(w, d) / n
         for (let j = long ? start : 0; j < (long ? end : n); j++) {
           const offset = width * (j + 0.5 - n / 2)
           const X = x + (dx * w) / 2 + Math.abs(dz) * offset
           const Z = z + (dz * d) / 2 + Math.abs(dx) * offset
           const publicSide = walkY(X + dx * 0.84, a.y, Z + dz * 0.84) !== undefined
-          if (!publicSide || i !== face || !stores.length) {
+          if (!publicSide || !isActiveFace || !faceStores.length) {
             const kiosk = !stores.length
+            const stoneBack = !kiosk && backFinish === 'warmStone'
             const panel = (
               u: number,
               h: number,
@@ -91,7 +116,7 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
               H: number,
               D: number,
               color: number,
-              m = solid,
+              m: T.Material = solid,
             ) =>
               shell.block(X + u * dz - dx * inset, a.y + h, Z - u * dx - dz * inset, W, H, D, color, m, angle)
             panel(
@@ -101,14 +126,14 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
               width,
               height - 0.014,
               depth - 0.057,
-              kiosk ? 0xc9c9c0 : 0x746962,
+              kiosk ? 0xc9c9c0 : stoneBack ? 0xd8d1c4 : 0x746962,
             )
             if (publicSide) {
               for (const h of [0.11, 0.26, height - 0.35])
-                panel(0, h, 0.027, width, 0.082, 0.05, 0x5e656b, steel)
+                panel(0, h, 0.027, width, 0.082, 0.05, stoneBack ? 0x5c5349 : 0x5e656b, steel)
               for (let k = -0.44; k <= 0.451; k += 0.145)
-                panel(width * k, height / 2, 0.013, 0.018, height - 0.016, 0.024, 0x393f41)
-              panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca)
+                panel(width * k, height / 2, 0.013, 0.018, height - 0.016, 0.024, stoneBack ? 0x8e8679 : 0x393f41)
+              panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca, stoneBack ? glow : solid)
               if (kiosk) {
                 const widthSign = Math.min(4.84, width - 0.64)
                 const heightSign = widthSign * 0.21
@@ -139,6 +164,10 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
                 shell.wall(X, a.y + 2.6, Z, widthSign, heightSign, angle, map)
                 for (const side of [-1, 1])
                   panel(side * width * 0.38, 1.95, 0.062, 0.216, 2.79, 0.11, 0x636e77, steel)
+              } else if (stoneBack) {
+                // Architectural warm travertine pilasters & frosted clerestory light band
+                panel(0, height - 0.85, 0.014, width - 0.36, 0.56, 0.024, 0xf7e7c8, glow)
+                panel(0, height - 1.16, 0.022, width - 0.24, 0.045, 0.036, 0x6c6052, steel)
               } else if (width > 5) {
                 panel(0, 1.37, 0.038, 1.65, 2.69, 0.068, 0x544f49)
                 panel(0, 1.72, 0.012, 1.135, 0.424, 0.021, 0xb9d2d1, steel)
@@ -148,7 +177,11 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
             continue
           }
           const seed = 1 + index * 31 + i * 11 + j
-          const [name, key] = stores[Math.floor(j / repeat)]
+          const storeIndex = long
+            ? Math.min(faceStores.length - 1, Math.floor((j * faceStores.length) / count))
+            : j
+          const [name, key, brandBg] = faceStores[storeIndex]
+          const repeat = long ? Math.max(1, Math.floor(count / faceStores.length)) : 1
           prints.select(name)
           showroom(
             shell,
@@ -163,8 +196,8 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
             angle,
             width,
             height,
-            j % repeat === Math.floor(repeat / 2),
-            stores[Math.floor(j / repeat)][2],
+            long ? j % repeat === Math.floor(repeat / 2) : true,
+            brandBg,
           )
         }
       }

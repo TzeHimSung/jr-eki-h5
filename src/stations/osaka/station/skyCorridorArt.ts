@@ -6,6 +6,7 @@ import {
   carillonStair,
   eastCoinLockers,
   eastRestrooms,
+  oscInfoDesk,
   westCorridorLift,
   westRestrooms,
   westStair,
@@ -249,7 +250,15 @@ function soffitOverhang(b: Batch, x0: number, x1: number, z0: number, z1: number
   }
 }
 
-function northFacadeWall(b: Batch, x0: number, x1: number, z: number, topY = 17.56) {
+function northFacadeWall(
+  b: Batch,
+  x0: number,
+  x1: number,
+  z: number,
+  topY = 17.56,
+  wing?: 'lucua' | 'lucua1100',
+  skipRange?: readonly [number, number],
+) {
   const w = x1 - x0
   const cx = (x0 + x1) / 2
   const upperH = Math.max(1.2, topY - 14.66)
@@ -259,9 +268,82 @@ function northFacadeWall(b: Batch, x0: number, x1: number, z: number, topY = 17.
   b.block(cx, 14.65 + upperH / 2, z - 0.08, w, upperH, 0.12, warmStone, stoneMat)
   b.block(cx, topY - 0.22, z - 0.04, w - 0.2, 0.05, 0.08, 0xffeed2, glow)
   const bays = Math.max(2, Math.round(w / 5.4))
+  const bayW = w / bays
   for (let i = 0; i <= bays; i++) {
-    const px = x0 + (w * i) / bays
+    const px = x0 + bayW * i
     b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xe2ddd2, stoneMat)
+  }
+  if (!wing) return
+  const portalMat = umedaFaceMaterial(
+    {
+      jp: wing === 'lucua' ? 'ルクア 3F 入口' : 'ルクア イーレ 3F 入口',
+      en: wing === 'lucua' ? 'LUCUA 3F Entrance' : 'LUCUA 1100 3F Entrance',
+      align: 'center',
+    },
+    3.6,
+    0.42,
+    'lucua',
+    `3F ${wing} sky corridor entrance`,
+  )
+  const midBay = Math.floor(bays / 2)
+  for (let i = 0; i < bays; i++) {
+    const bx = x0 + (i + 0.5) * bayW
+    if (skipRange && bx + bayW * 0.5 > skipRange[0] - 0.6 && bx - bayW * 0.5 < skipRange[1] + 0.6) continue
+    const winW = Math.max(2.6, bayW - 0.85)
+    const isPortal = i === midBay || (bays >= 10 && (i === 2 || i === bays - 3))
+    if (isPortal) {
+      // Recessed glazed double sliding door entry into LUCUA / LUCUA 1100 3F
+      b.block(bx, 13.38, z - 0.01, winW, 2.68, 0.06, 0x262a31, steel)
+      b.block(bx, 13.36, z + 0.025, winW - 0.26, 2.48, 0.02, 0xf2dfc0, glow)
+      b.block(bx, 13.36, z + 0.042, winW - 0.22, 2.5, 0.018, 0x7ea6b6, glass)
+      b.block(bx, 13.36, z + 0.055, 0.05, 2.52, 0.03, bronze, steel)
+      b.block(bx, 15.05, z + 0.02, Math.min(3.8, winW), 0.48, 0.06, 0x191a1d, steel)
+      b.wall(bx, 15.05, z + 0.056, Math.min(3.6, winW - 0.16), 0.42, 0, portalMat)
+    } else if (i % 2 === 0) {
+      // Illuminated 3F retail display showcase window
+      b.block(bx, 13.52, z - 0.005, winW, 2.16, 0.05, 0x3b3632, steel)
+      b.block(bx, 13.52, z + 0.024, winW - 0.22, 1.94, 0.02, i % 4 === 0 ? 0xf3e2c6 : 0xe5decb, glow)
+      b.block(bx, 13.52, z + 0.04, winW - 0.18, 1.98, 0.016, 0x9ac0ce, glass)
+      for (const h of [12.95, 13.55]) {
+        b.block(bx, h, z + 0.032, winW - 0.34, 0.045, 0.024, 0x6c5e50)
+      }
+    }
+  }
+}
+
+function oscInfoCounterArt(b: Batch) {
+  const cx = (oscInfoDesk.x0 + oscInfoDesk.x1) / 2
+  const cz = (oscInfoDesk.z0 + oscInfoDesk.z1) / 2
+  const w = oscInfoDesk.x1 - oscInfoDesk.x0
+  const d = oscInfoDesk.z1 - oscInfoDesk.z0
+  const y = oscInfoDesk.y
+  // Crisp marble-and-bronze Osaka Station City 3F North Information Counter
+  b.block(cx, y + 0.52, cz, w - 0.08, 1.04, d - 0.08, 0xf2ede4, stoneMat)
+  b.block(cx, y + 0.08, cz, w, 0.16, d, bronze, steel)
+  b.block(cx, y + 1.06, cz, w + 0.06, 0.08, d + 0.06, 0xe8e2d6, stoneMat)
+  b.block(cx, y + 0.96, cz + d / 2 - 0.02, w - 0.24, 0.04, 0.05, 0xffebc5, glow)
+  // Information sign pylon rising cleanly behind the counter
+  b.block(cx, y + 1.78, cz - 0.28, w - 0.5, 1.32, 0.18, 0x262930, steel)
+  b.block(cx, y + 2.45, cz - 0.28, w - 0.44, 0.07, 0.22, 0xcab082, steel)
+  const infoMat = umedaFaceMaterial(
+    {
+      jp: '総合インフォメーション',
+      en: 'OSAKA STATION CITY INFORMATION',
+      icons: ['info'],
+      align: 'center',
+    },
+    w - 0.72,
+    0.72,
+    'osc',
+    'OSC 3F Information Counter',
+  )
+  b.wall(cx, y + 2.02, cz - 0.18, w - 0.72, 0.72, 0, infoMat)
+  b.wall(cx, y + 2.02, cz - 0.38, w - 0.72, 0.72, pi, infoMat)
+  // Brochure racks flanking both ends of the counter
+  for (const s of sides) {
+    const rx = cx + s * (w / 2 - 0.32)
+    b.block(rx, y + 1.24, cz + 0.18, 0.42, 0.32, 0.24, bronze, steel)
+    b.block(rx, y + 1.28, cz + 0.24, 0.34, 0.22, 0.06, 0xf7f2e8)
   }
 }
 
@@ -356,9 +438,9 @@ export function skyCorridorArt(scene: T.Scene) {
 
   // 5. Recessed north building facades & covered soffit overhangs with circular downlights.
   northFacadeWall(b, 16.36, 55.5, -65.0, 16.36)
-  northFacadeWall(b, 55.5, 116.4, -57.6)
+  northFacadeWall(b, 55.5, 116.4, -57.6, 17.56, 'lucua')
   northFacadeWall(b, 116.4, 127.4, -54.56)
-  northFacadeWall(b, -120.3, -26.4, -57.6)
+  northFacadeWall(b, -120.3, -26.4, -57.6, 17.56, 'lucua1100', [westRestrooms.x0, westRestrooms.x1])
   soffitOverhang(b, 16.36, 52.0, -65.0, -59.25, 16.36)
   soffitOverhang(b, 47.5, 116.4, -57.6, -52.0)
   soffitOverhang(b, 116.4, 127.4, -54.6, -49.6)
@@ -366,10 +448,11 @@ export function skyCorridorArt(scene: T.Scene) {
   // Clean granite portal architrave at the 3F Atrium east opening (x=19.25, z∈[-65.2,-59.2])
   b.block(19.46, 15.96, -62.2, 0.42, 1.08, 6.2, 0x8a7d70, stoneMat)
 
-  // 6. Real-world facilities along the 3F corridor: Coin Lockers & Restrooms.
+  // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms & OSC Information Counter.
   coinLockerBank(b)
   restroomPortico(b, eastRestrooms.x0, eastRestrooms.x1, eastRestrooms.z0, eastRestrooms.y, '3F East restrooms')
   restroomPortico(b, westRestrooms.x0, westRestrooms.x1, westRestrooms.z0, westRestrooms.y, '3F West restrooms')
+  oscInfoCounterArt(b)
 
   // 7. Continuous yellow tactile paving along both 3F arms.
   tactilePath(b, 12, [
