@@ -149,10 +149,10 @@ function drawPavilion(b: Batch, p: Lucua1100Pavilion) {
 export function lucua1100Ground(b: Batch) {
   for (const p of lucua1100Pavilions) drawPavilion(b, p)
 
-  // Central pass-through portal archway linking JR North Concourse & JR Bus Bay 3 (x∈[-71.8,-66.2])
-  const archX = -69.0
+  // Central pass-through portal archway cleanly framed between colonnade pillars j=6 (-74.8) and j=7 (-68.6)
+  const archX = -71.7
   const archZ = -79.45
-  const archW = 5.6
+  const archW = 5.2
   const archD = 3.8
   b.block(archX, 3.63, archZ, archW, 0.78, archD, charcoal, steel)
   b.block(archX, 3.22, archZ, archW - 0.12, 0.04, archD - 0.2, warm, glow)

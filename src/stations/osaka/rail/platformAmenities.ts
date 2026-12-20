@@ -149,8 +149,12 @@ function curicoFace(w: number, h: number) {
       c.fillRect(0, 0, cw, ch)
       c.fillStyle = '#0072bc'
       c.fillRect(0, 0, cw, ch * 0.13)
-      label(c, 'CURICO', cw * 0.36, ch * 0.068, ch * 0.075, '#ffffff', 820, 'center')
-      label(c, 'ICOCA', cw * 0.79, ch * 0.068, ch * 0.055, '#a8e6ff', 760, 'center')
+      label(c, 'CURICO', cw * 0.08, ch * 0.068, ch * 0.06, '#ffffff', 820, 'left', cw * 0.48)
+      c.fillStyle = '#0c4f8a'
+      c.beginPath()
+      c.roundRect(cw * 0.62, ch * 0.032, cw * 0.32, ch * 0.072, 6)
+      c.fill()
+      label(c, 'ICOCA', cw * 0.78, ch * 0.068, ch * 0.042, '#9ce4ff', 760, 'center', cw * 0.28)
       // Chilled drinks glass window
       const pad = cw * 0.07
       const winY = ch * 0.16

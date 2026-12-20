@@ -365,13 +365,14 @@ function buildShuttleBank(scene: T.Scene) {
 
     const b = new Batch(g)
     if (y === 0) {
-      // 1F portal integrates flush inside the existing center doorway at z=-71.032 (local +hd)
-      b.block(0, doorH + 0.16, hd + 0.04, 0.48, 0.2, 0.03, soot, steel)
-      b.wall(0, doorH + 0.16, hd + 0.062, 0.42, 0.16, 0, led.material)
-      b.block(doorHalf + 0.22, 1.12, hd + 0.03, 0.14, 0.36, 0.04, soot, steel)
-      b.block(doorHalf + 0.22, 1.18, hd + 0.056, 0.056, 0.056, 0.014, warm, glow)
-      b.block(doorHalf + 0.22, 1.06, hd + 0.056, 0.056, 0.056, 0.014, warm, glow)
-      b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xe4b331)
+      // 1F portal matches neighboring liftFronts doors at local z = hd + 0.181 (world z = -71.21)
+      b.block(0, 1.52, hd + 0.08, 2.69, 3.06, 0.16, soot, steel)
+      b.block(0, 2.869, hd + 0.19, 0.52, 0.22, 0.04, soot, steel)
+      b.wall(0, 2.869, hd + 0.214, 0.44, 0.16, 0, led.material)
+      b.block(1.42, 1.12, hd + 0.19, 0.14, 0.36, 0.04, soot, steel)
+      b.block(1.42, 1.18, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
+      b.block(1.42, 1.06, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
+      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xe4b331)
     } else {
       // 2F freestanding travertine & bronze shuttle shaft on Colour Walk
       const h = 4.56
@@ -411,10 +412,13 @@ function buildShuttleBank(scene: T.Scene) {
     }
     b.finish(100)
 
-    const leafGeo = new T.BoxGeometry(doorHalf, doorH - 0.04, 0.046)
+    const wHalf = y === 0 ? 1.11 : doorHalf
+    const hLeaf = y === 0 ? 2.64 : doorH - 0.04
+    const leafGeo = new T.BoxGeometry(wHalf, hLeaf, 0.068)
+    const leafZ = y === 0 ? hd + 0.181 : hd - 0.16
     const leaves = sides.map((s) => {
       const m = new T.Mesh(leafGeo, doorMetal)
-      m.position.set(s * (doorHalf / 2), doorH / 2, hd - 0.16)
+      m.position.set(s * (wHalf / 2 + 0.006), hLeaf / 2, leafZ)
       g.add(m)
       return m
     })
@@ -422,7 +426,7 @@ function buildShuttleBank(scene: T.Scene) {
       g,
       y,
       slide(open: number) {
-        const q = doorHalf / 2 + Math.max(0, Math.min(1, open)) * (doorHalf - 0.08)
+        const q = wHalf / 2 + 0.006 + Math.max(0, Math.min(1, open)) * (wHalf - 0.12)
         leaves[0].position.x = -q
         leaves[1].position.x = q
       },

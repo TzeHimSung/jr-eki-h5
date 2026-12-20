@@ -241,6 +241,11 @@ function landingPortal(
   )
   b.block(0, headerY, d + 0.038, 2.6, 0.52, 0.07, darkFrame, steel)
   b.wall(0, headerY, d + 0.082, 2.54, 0.47, 0, headerMat)
+  // Warm overhead lobby light bar inside the 5F and 7F lift alcoves
+  if (y === 18 || y === 26) {
+    b.block(0, 3.22, d + 0.78, 2.4, 0.06, 0.28, darkFrame, steel)
+    b.block(0, 3.18, d + 0.78, 2.26, 0.03, 0.18, 0xffefd2, glow)
+  }
 
   // On 1F (y=0), also add matching closed architectural doors for the center &
   // north shafts (local x = +3.167, +6.333 in yaw=+PI/2 -> wait: local X maps

@@ -441,9 +441,12 @@ export function jrTicketing() {
         )
         b.block(spanCx, 3.02, a.z1 - 0.05, 8.8, 0.84, 0.08, 0x262a31, steel)
         b.wall(spanCx, 3.02, a.z1 - 0.008, 8.6, 0.74, rot, southSign)
-        for (const ox of [-9.4, 0, 9.4]) {
-          b.block(spanCx + ox, 1.66, a.z1 - 0.06, 5.2, 1.72, 0.08, 0x3b4048, steel)
-          b.wall(spanCx + ox, 1.66, a.z1 - 0.016, 4.9, 1.48, rot, ox === 0 ? routes : legend)
+        // Center the 3 JR route/platform lightboxes cleanly inside full 4.5 m pilaster bays
+        // (pilasters sit at coreX0 + 0.4 + k*4.5 -> bays centered at k=1.5, 3.5, 5.5).
+        for (const [idx, k] of [1.5, 3.5, 5.5].entries()) {
+          const lx = coreX0 + 0.4 + k * 4.5
+          b.block(lx, 1.66, a.z1 - 0.06, 4.02, 1.68, 0.08, 0x3b4048, steel)
+          b.wall(lx, 1.66, a.z1 - 0.016, 3.84, 1.48, rot, idx === 1 ? routes : legend)
         }
       } else {
         // North face (z = -43, facing Central North concourse): ATM / Foreign Exchange & Coin Locker bays

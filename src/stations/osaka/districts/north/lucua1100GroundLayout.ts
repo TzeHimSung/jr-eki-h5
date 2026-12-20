@@ -29,7 +29,7 @@ export const lucua1100Pavilions: readonly Lucua1100Pavilion[] = [
   {
     id: 'lucua1100-west',
     x0: -95.2,
-    x1: -71.8,
+    x1: -74.3,
     z0: -81.35,
     z1: -77.55,
     height: 4.02,
@@ -42,7 +42,7 @@ export const lucua1100Pavilions: readonly Lucua1100Pavilion[] = [
   },
   {
     id: 'lucua1100-east',
-    x0: -66.2,
+    x0: -69.1,
     x1: -43.4,
     z0: -81.35,
     z1: -77.55,
@@ -62,7 +62,7 @@ for (const p of lucua1100Pavilions) {
 
 ground.pin(
   0,
-  -69.0,
+  -71.7,
   -75.2,
   'lucua1100_1f',
   'mall',

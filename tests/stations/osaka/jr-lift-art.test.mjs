@@ -130,7 +130,7 @@ test('Overhead views see a closed shaft on every served level with a clear linte
       const p = landing(b, y)
       update(p)
       const g = portal(scene, b, y)
-      const roof = y + (y === 6 ? 3.658 : y === 3 ? 2.636 : b.levels.includes(3) ? 2.82 : 4.051)
+      const roof = y + (y === 6 ? 3.658 : y === 3 ? 2.636 : y === -12 ? 4.62 : b.levels.includes(3) ? 2.82 : 4.051)
       const rc = new T.Raycaster()
       for (const u of [-0.94, 0, 0.98])
         for (const v of [-1.21, 0, 1.29]) {

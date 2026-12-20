@@ -171,18 +171,21 @@ function ekiMarchePortal(scene: T.Scene) {
   b.wall(x + 0.25, 3.52, zMid, signW, signH, Math.PI / 2, portalMat)
   b.wall(x - 0.25, 3.52, zMid, signW, signH, -Math.PI / 2, portalMat)
 
-  // Overhead entrance sign for Eki Marche Osaka UMEST on the Sakurabashi concourse
-  const umestX = -134.9
-  const umestZ = -26.0
+  // Overhead double-sided entrance banner for Eki Marche Osaka UMEST centered cleanly over the Sakurabashi walkway
+  const umestX = -132.2
+  const umestZ = -21.0
   const umestMat = umedaFaceMaterial(
     { jp: 'エキマルシェ大阪 UMEST', en: 'EKIMARCHE OSAKA UMEST · West Dining', align: 'center' },
-    6.8,
-    0.66,
+    4.6,
+    0.62,
     'osc',
     'Eki Marche UMEST banner',
   )
-  b.block(umestX + 0.16, 3.62, umestZ, 0.14, 0.78, 7.1, darkFrame, steel)
-  b.wall(umestX + 0.24, 3.62, umestZ, 6.8, 0.66, Math.PI / 2, umestMat)
+  b.block(umestX, 3.36, umestZ, 4.78, 0.7, 0.16, darkFrame, steel)
+  for (const s of [-1, 1]) {
+    b.block(umestX + s * 1.9, 3.92, umestZ, 0.05, 0.48, 0.05, silver, steel)
+    b.wall(umestX, 3.36, umestZ + s * 0.09, 4.6, 0.62, s > 0 ? 0 : Math.PI, umestMat)
+  }
   b.finish(90)
   return (p: Pos) => {
     g.visible = p.y >= -2 && p.y <= 8 && p.x > -210 && p.x < 10 && Math.abs(p.z) < 90
