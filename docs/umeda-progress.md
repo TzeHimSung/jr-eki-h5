@@ -158,9 +158,11 @@
 
 ## 接手顺序
 
-大阪站与梅田核心区（2026-12-15 18:18 实景）已完成 JR 大阪站站内全域细节补齐（1F/3F 商业与设施、43 部电梯 112 停层闭环、8 座站台全面升级、LUCUA 1100 1F 与 B1 地下连廊）、多站四层模块化架构重构与双端浏览器零残留验收，以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
+大阪站与梅田核心区（2026-12-15 18:18 实景）已完成 JR 大阪站站内全域细节补齐（1F/3F 商业与设施、43 部电梯 112 停层闭环、8 座站台全面升级、LUCUA 1100 1F 与 B1 地下连廊）、多站四层模块化架构重构、独立私有实景素材子模块 `references/` 建设与双端浏览器零残留验收。**后续开展任何商业体精修或新站开发前，请先按[实景素材子模块](development.md#实景素材子模块)拉取并优先查阅 [`references/osaka/INDEX.md`](../references/osaka/INDEX.md) 中对应单元的楼层图、图纸与实景图，明确缺口后再上网补充资料。** 以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
 
 ### 本阶段已收口项目
+
+- [x] **独立实景素材子模块建设与双仓许可证切换（`2026-12-21`）。** 新建私有仓库 `TzeHimSung/jr-eki-references` 并以 Git Submodule 挂载至 `references/`（收录梅田 7 大分区 / 21 个商业综合体与换乘单元共 650 份官方楼层图、设计图纸与实景照片，配套 [tools/refs.mjs](../tools/refs.mjs) 审计/索引工具与 [architecture.test.mjs](../tests/core/architecture.test.mjs) 运行时隔离守门）；更新协作约定与项目文档确立“先查本地子模块、再补搜线上”的开发流程，并将主仓与素材子模块统一切换为 `MITNC-1.0` 许可证。
 
 - [x] **JR 大阪站站内全域细节补齐与 43 部无障碍电梯闭环（Wave 1–4）。** 完成 1F Eki Marché / UMEST / Entrée Marché 多面开放与中央服务大厅三面翻新、1F/3F/B1 闸内精算机与洗手间门廊、3F OSC 综合问讯台；北楼中庭梯扩停 5F/7F 并清零幽灵轿厢、新增第 42 部南门太阳广场电梯（1F–16F 覆盖 15F）与第 43 部 INOGATE 1F–2F 穿梭梯、延伸梅北绿境与大丸中央电梯至 B1 并封齐梅北 B2 井道；JR 8 座站台实装 7 座空调玻璃候车室、2 座站台亭、16 组 CURICO 饮品机与回收箱、3–10 番彩色排队带与降车区、3/21/24 番动态特急座席 LED、女性专用车与停止位置标牌及梅北双面柱牌；补齐 LUCUA 1100 1F 双面展馆、2F 吊顶封口、大丸 B1 `ごちそうパラダイス` 8 家实名店与中央北/CROST/大丸 B1 地下连廊导视。全量 1,087 项测试、`coplanar: 52`、`routes/grid/sightlines` 全 0 故障、14 张 4K 实机审图纠偏及 Chrome/Edge 双端 `npm run check` 100% 通过。
 - [x] **多站四层模块化架构重构与东京/新宿骨架预留。** 抽离 `src/core/runtime/` 与 `src/kit/`、隔离 `public/shared/` 与 `public/stations/<id>/`、统一多站 CLI（`--station <id>`）、将大阪站按标准蓝图归类并收口电梯至 `lifts/index.ts`、预置通过类型检查的 `src/stations/tokyo/` 与 `src/stations/shinjuku/` 空骨架（保持 `enabled: false`），并建立 `tests/core/architecture.test.mjs` 与 `station-contract.test.mjs` 守门测试。
@@ -442,6 +444,7 @@ node --experimental-strip-types tools/coplanar.mjs --details
 - **2026-12-20** [`e28d4d0`](https://github.com/TzeHimSung/jr-eki-h5/commit/e28d4d0) – [`fade763`](https://github.com/TzeHimSung/jr-eki-h5/commit/fade763)（PR #11–#14）：商业与枢纽无障碍电梯扩至 41 部、`E` 实时发车表与 2D 地图路线预览、SSR 地面反射、北门大厦 3F 全线公共空中连廊与钟琴广场 2F→3F 室外步梯。
 - **2026-12-20** [`b09d32c`](https://github.com/TzeHimSung/jr-eki-h5/commit/b09d32c)：全仓四层多站模块化架构重构（`src/core/runtime/`、`src/kit/`、`public/shared/` 与 `public/stations/<id>/` 隔离、东京/新宿空骨架与架构守门测试）。
 - **2026-12-20**（[本轮改动](#本轮改动)）：JR 大阪站站内全域细节补齐（1F/3F 多面商街与设施、43 部电梯 / 112 停层无障碍闭环、8 座站台 7 候车室/2 站台亭/16 贩卖机/3–10 排队带/3·21·24 特急 LED/梅北双面柱牌、LUCUA 1100 1F 双面展馆与大丸 B1/CROST 地下连廊，325 地名 / 351 机位）。
+- **2026-12-21** [`17a24e1`](https://github.com/TzeHimSung/jr-eki-h5/commit/17a24e1115c5f5309804f65e478579e56d5fdf2e)：新建并挂载独立私有实景素材子模块 `references/`（`TzeHimSung/jr-eki-references`，梅田 7 区 21 商业体 650 份图/纸/照），落地 `tools/refs.mjs` 与运行时隔离守门，确立“先查本地、再补搜线上”的开发规范，并将双仓统一切换为 `MITNC-1.0` 许可证。
 
 ---
 

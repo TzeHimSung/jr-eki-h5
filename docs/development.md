@@ -2,7 +2,7 @@
 
 [文档目录](README.md) · [协作约定](../AGENTS.md) · [玩家操作](../README.md#操作) · [实景校对](osaka-reference.md) · [上次验收](umeda-progress.md#本轮验证)
 
-已有模型、贴图、楼板和导航网格随仓库提供。普通开发只需要 Node.js 和 npm，不需要 Blender、Python 或原始地理数据。所有命令在仓库根目录执行，脚本定义以 [package.json](../package.json) 为准。
+已有模型、贴图、楼板和导航网格随仓库提供。普通开发、构建与运行只需要 Node.js 和 npm，不需要 Blender、Python、原始地理数据或实景素材子模块；若需开展新区域建模或实景精修，请按[实景素材子模块](#实景素材子模块)拉取并优先查阅本地资料库。所有命令在仓库根目录执行，脚本定义以 [package.json](../package.json) 为准。
 
 ## 本地启动
 
@@ -37,8 +37,41 @@
 - **`src/kit/`**：跨站建站工具箱（`floorplan.ts`、`edges.ts`、`city/`、`rail/`、`signage/`、`traffic/`、`workers/`），仅依赖 `src/core/`。
 - **`src/stations/<id>/`**：单站标准蓝图（含 `manifest.ts`、`index.ts`、`layout.ts`、`places.ts`、`world.ts`、`scene.ts`、`runtime.ts`、`tools.ts`、`workers/device.worker.ts` 及 `station/`、`districts/`、`lifts/`、`rail/`、`city/`、`signage/`、`generated/`），各站互不交叉引用。`tokyo/` 与 `shinjuku/` 已提供通过类型检查的空骨架与说明文档。
 - **`public/shared/` 与 `public/stations/<id>/`**：公共角色/街具/灌木 GLB 与 PBR KTX2 贴图放入 `public/shared/`；各站导航网格、街区轮廓、外观图集与背景图隔离在 `public/stations/<id>/`。
-- **`references/`（独立私有 Git Submodule：`TzeHimSung/jr-eki-references`）**：按站点与商业综合体分门别类存放离线参考地图（`maps/`）、设计图纸（`drawings/`）与实景图（`photos/`），与 `src/`、`public/`、`dist/` 物理隔离，主仓构建与运行不依赖此子模块。有权限的协作者可执行 `git submodule update --init references` 拉取本地资料库，并使用 `node tools/refs.mjs audit --station osaka` 与 `node tools/refs.mjs index --station osaka` 审计和刷新索引。
+- **`references/`（独立私有 Git Submodule：`TzeHimSung/jr-eki-references`）**：按站点与商业综合体分门别类存放离线参考地图（`maps/`）、设计图纸（`drawings/`）与实景图（`photos/`），与 `src/`、`public/`、`dist/` 物理隔离。详见下文[实景素材子模块](#实景素材子模块)。
 - **`tools/`**：所有校验与烘焙脚本通过 [stations.mjs](../tools/stations.mjs) 解析 `--station <id>`（默认 `osaka`），新站接入无需复制 CLI 脚本。
+
+## 实景素材子模块
+
+项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 650 份官方楼层图、建筑规范/设计图纸与实景照片，并预留 `tokyo/`、`shinjuku/` 目录）。
+
+### 为什么拆分独立私有子模块
+
+1. **主仓瘦身与运行时隔离**：数百 MB 的高分辨率图纸、PDF 与实景照片留在独立仓库，不拖慢主仓克隆、构建与测试；普通玩家与纯引擎/交互开发者无需拉取即可正常执行 `npm run dev`、`npm run build` 与 `npm test`。
+2. **版权与合规边界**：商业体楼层图、建筑图纸和实景照片仅限离线建模观察，严禁纳入公开主仓源码、`public/` 或 `dist/`；[architecture.test.mjs](../tests/core/architecture.test.mjs) 会持续守门，禁止 `src/` 直接或间接引用 `references/`。
+
+### 为什么新区域开发必须优先使用它
+
+1. **统一实景基准，避免口径冲突**：各单元均以 `manifest.json`（含来源 URL、日期、尺寸/页数与 SHA-256）和 `README.md` 固化了 `2026-12-15` 前后的可靠底图，防止多人或多轮会话各自搜图导致楼层称呼、开口坐标、通道净宽和租户年代互相冲突。
+2. **对抗外链失效与官网改版**：日本商场与交通运营方官网经常改版、下架往期楼层图或触发访问限制，离线归档能确保核心楼层图、断面/平面规范 PDF 和多角度实拍长期可复核。
+3. **先知缺口，避免盲目重复搜图**：每个商业体的 `README.md` 都明确记录了已收集范围与待补缺口。开发时**必须先查阅本地 `references/`**，确认哪些楼层或立面已有高清依据、哪里真正缺图，再针对缺口去网上补充最新资料。
+4. **沉淀团队增量资产**：后续上网补搜到的高价值官方图、图纸或带日期实拍应同步归档回 `references/`，让下一次精修与评审直接受益。
+
+### 拉取、校验与提交顺序
+
+- **首次拉取或更新**（需具备 `TzeHimSung/jr-eki-references` 协作者权限）：
+
+```sh
+git submodule update --init references
+```
+
+- **离线审计与刷新索引**（支持 `--station <id>`，默认 `osaka`）：
+
+```sh
+node tools/refs.mjs audit --station osaka
+node tools/refs.mjs index --station osaka
+```
+
+- **归档新资料后的推送顺序**：修改或新增素材后，**先在 `references/` 目录内提交并推送到远端**，再回到主仓提交更新后的 `references` 子模块指针并推送，避免其他协作者拉取到远端不存在的悬空提交。
 
 ## 逻辑、渲染和加载
 

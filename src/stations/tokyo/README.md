@@ -4,6 +4,7 @@
 
 ## 规划约定
 
+- **离线实景素材目录**：独立私有子模块 `references/tokyo/`（详见 [实景素材子模块](../../../docs/development.md#实景素材子模块)），启动实景建模前先按商业体分区收集并归档楼层图、图纸与实景照片，确保全队口径一致、严禁把第三方图片直接放入 `public/`。
 - **静态资源目录**：`public/stations/tokyo/`（`backdrop.jpg`、`station.nav`、`public.nav`、`street.json`、`walkways.json`、`city.json`、`far.json`、`city/*.jpg`）。
 - **轨道与运营方**：JR 东日本（山手线、京滨东北线、中央快速线、东海道线、上野东京线、横须贺·总武快速线地下、京叶线深层地下、东北/上越/北陆新干线）、JR 东海（东海道新干线）、东京 Metro 丸之内线。站台广播沿用东日本 `番線` 口径（见 `manifest.ts`）。
 - **推荐子目录拆分**：
