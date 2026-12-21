@@ -12,7 +12,7 @@
 | 核对现场位置、时代和开放范围 | [实景取舍与数据基底](osaka-reference.md) · [分区资料](#分区资料) |
 | 了解并使用离线实景素材子模块 | [子模块说明与使用必要性](development.md#实景素材子模块) · [素材库总览](../references/README.md) · [梅田商业体索引](../references/osaka/INDEX.md) |
 | 修改场景、导航、交互、多站架构或翻译 | [代码入口与多站目录规范](development.md#代码入口) · [导航烘焙](development.md#导航烘焙) · [按风险选测试](development.md#验证矩阵) |
-| 复查帧率、画面或遮挡 | [固定 4K 实测](rendering-review.md) · [机位工具](development.md#浏览器和机位) · [通行与镜头验收](umeda-progress.md#本轮验证) |
+| 复查帧率、画面或遮挡 | [渲染与 4K 实测](rendering-review.md) · [机位工具](development.md#浏览器和机位) · [通行与镜头验收](umeda-progress.md#本轮验证) |
 | 构建离线包或重新生成素材 | [本地启动与生产包](development.md#本地启动) · [离线资源工具](development.md#资源再生成) · [来源和分发条件](../public/CREDITS.txt) |
 
 ## 分区资料
