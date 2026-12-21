@@ -1,0 +1,4 @@
+[submodule "references"]
+	path = references
+	url = git@github.com:TzeHimSung/jr-eki-references.git
+	branch = main

@@ -37,6 +37,7 @@
 - **`src/kit/`**：跨站建站工具箱（`floorplan.ts`、`edges.ts`、`city/`、`rail/`、`signage/`、`traffic/`、`workers/`），仅依赖 `src/core/`。
 - **`src/stations/<id>/`**：单站标准蓝图（含 `manifest.ts`、`index.ts`、`layout.ts`、`places.ts`、`world.ts`、`scene.ts`、`runtime.ts`、`tools.ts`、`workers/device.worker.ts` 及 `station/`、`districts/`、`lifts/`、`rail/`、`city/`、`signage/`、`generated/`），各站互不交叉引用。`tokyo/` 与 `shinjuku/` 已提供通过类型检查的空骨架与说明文档。
 - **`public/shared/` 与 `public/stations/<id>/`**：公共角色/街具/灌木 GLB 与 PBR KTX2 贴图放入 `public/shared/`；各站导航网格、街区轮廓、外观图集与背景图隔离在 `public/stations/<id>/`。
+- **`references/`（独立私有 Git Submodule：`TzeHimSung/jr-eki-references`）**：按站点与商业综合体分门别类存放离线参考地图（`maps/`）、设计图纸（`drawings/`）与实景图（`photos/`），与 `src/`、`public/`、`dist/` 物理隔离，主仓构建与运行不依赖此子模块。有权限的协作者可执行 `git submodule update --init references` 拉取本地资料库，并使用 `node tools/refs.mjs audit --station osaka` 与 `node tools/refs.mjs index --station osaka` 审计和刷新索引。
 - **`tools/`**：所有校验与烘焙脚本通过 [stations.mjs](../tools/stations.mjs) 解析 `--station <id>`（默认 `osaka`），新站接入无需复制 CLI 脚本。
 
 ## 逻辑、渲染和加载

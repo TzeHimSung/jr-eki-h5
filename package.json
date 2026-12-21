@@ -2,6 +2,7 @@
   "name": "jr-eki-h5",
   "version": "1.0.0",
   "description": "Osaka Station — an interactive 3D walk through Umeda",
+  "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "bake": "node --experimental-strip-types tools/bake.mjs",
     "routes": "node --experimental-strip-types tools/routes.mjs --geometry",

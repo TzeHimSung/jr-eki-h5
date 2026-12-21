@@ -1,6 +1,6 @@
 # 大阪站与梅田：实景校对记录
 
-[文档目录](README.md) · [模型进度](umeda-progress.md) · [路线实走](walkthrough.md) · [数据与许可](../public/CREDITS.txt)
+[文档目录](README.md) · [模型进度](umeda-progress.md) · [本地实景资料库](../references/osaka/INDEX.md) · [路线实走](walkthrough.md) · [数据与许可](../public/CREDITS.txt)
 
 这里记录**为什么这样建**，不表示已完成每个区域的全部细节。先定位要复现的行程，再对照同一日期、楼层和方向的资料。
 
@@ -27,7 +27,7 @@
 
 - [大阪市 2025 年度 PLATEAU](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025) 提供建筑与道路几何、立面 UV 和外观图集。保留 LOD2 多边形的内环。对有实景重建的裙楼，按单栋建筑 ID 截去相应部分，保留可用的屋顶和高层。
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) 的 [Geofabrik 关西数据](https://download.geofabrik.de/asia/japan/kansai.html) 截至 2026-12-13。使用步道、楼梯、过街、站台、轨道、道路、绿地、水面和街具位置。并非每条原始线都能通行；不把旧建筑、桥下车行道或水面算作相邻人行层。参照[大阪市多层步行网络](https://www.city.osaka.lg.jp/toshikeikaku/page/0000369380.html)校对接续关系。
-- 站内和商业区的实景照片作为观察依据，没有将摄影作品、商场广告或官方楼层图贴进场景。看板、陈列、灯箱和示意图由程序绘制。城市外观图集来自上述 PLATEAU 数据。网格和素材来源详见 [CREDITS](../public/CREDITS.txt)。
+- 站内和商业区的官方楼层图、建筑设计图纸与实景照片统一归档在独立素材子模块 [`references/osaka/`](../references/osaka/INDEX.md)（仓库 `jr-eki-references`，按商业体分置 `maps/`、`drawings/`、`photos/`），仅作为离线建模观察依据，没有将摄影作品、商场广告或官方楼层图贴进场景。看板、陈列、灯箱和示意图由程序绘制。城市外观图集来自上述 PLATEAU 数据。网格和素材来源详见 [CREDITS](../public/CREDITS.txt)。
 
 ## 行走边界
 

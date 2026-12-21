@@ -142,3 +142,17 @@ test('public/ root keeps shared and per-station assets cleanly isolated', () => 
   const entries = readdirSync(resolve(ROOT, 'public')).sort()
   assert.deepEqual(entries, ['CREDITS.txt', 'shared', 'stations'])
 })
+
+test('Source files under src/ never import from offline references/ submodule', () => {
+  for (const abs of walkFiles(resolve(ROOT, 'src'), ['.ts'])) {
+    const fileRel = toPosixRel(abs)
+    const { staticSpecs, dynamicSpecs } = extractImports(readFileSync(abs, 'utf8'))
+    for (const spec of [...staticSpecs.map((s) => s.spec), ...dynamicSpecs]) {
+      const resolved = resolveImport(fileRel, spec)
+      assert.ok(
+        !resolved.startsWith('references/') && !spec.includes('references/'),
+        `${fileRel} must not import offline reference material (${spec})`,
+      )
+    }
+  }
+})
