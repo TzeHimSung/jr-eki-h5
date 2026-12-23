@@ -14,6 +14,8 @@ const aluminum = 0xc5c9cc
 const steelDoor = 0x9b9fa4
 const darkFrame = 0x262b33
 const darkFloor = 0x3b3835
+const panelBacking = 0x525c66
+const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
 const stone = new T.MeshStandardMaterial({
   roughness: 0.72,
@@ -136,26 +138,214 @@ function cabinDirectory() {
     c.fillRect(0, 0, 384, 560)
     c.fillStyle = '#b49464'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'NORTH GATE', 192, 44, 30, '#e5cfad', 700, 'center')
-    label(c, '中央エレベーター', 192, 80, 25, '#fff8ec', 600, 'center')
+    label(c, 'NORTH GATE', 192, 40, 28, '#e5cfad', 700, 'center')
+    label(c, '中央エレベーター', 192, 74, 24, '#fff8ec', 600, 'center')
     const rows = [
       ['10F', 'LUCUA ダイニング・和らぎの庭'],
       ['7F', 'ノースゲート 7F 連絡通路'],
       ['5F', '時空の広場・金時計'],
+      ['3F', '連絡橋口・3F 連絡通路'],
       ['2F', 'アトリウム広場・中央北口'],
       ['1F', '中央北口・ルクア 1F'],
       ['B1', 'ルクア B1・北地下通道'],
       ['B2', 'バルチカ・ルクア フードホール'],
     ] as const
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 122 + i * 60
+      const y = 114 + i * 54
       c.fillStyle = '#4f463a'
-      c.fillRect(24, y - 18, 336, 2)
-      label(c, fl, 40, y + 12, 30, '#ffe3a6', 760, 'left')
-      label(c, desc, 114, y + 12, 18, '#f4efe6', 540, 'left', 250)
+      c.fillRect(24, y - 16, 336, 2)
+      label(c, fl, 38, y + 10, 28, '#ffe3a6', 760, 'left')
+      label(c, desc, 112, y + 10, 17, '#f4efe6', 540, 'left', 252)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
+}
+
+// Architectural champagne-limestone, brushed-mullion, and glazed-transom cladding
+// mounted cleanly proud of atrium.ts's dark 0x263140 east shaft backing wall (x=17.80)
+// without overlapping any door leaves or static center/north car trims.
+function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
+  const uMin = -1.58
+  const fullBank = y === 0 || y === 6
+  const uMax = fullBank ? 7.92 : y === 39 ? 1.58 : 2.68
+  const cx = (uMin + uMax) / 2
+  const span = uMax - uMin
+  const zFace = d + 0.012
+  const doorTop = y === 6 ? 2.86 : 2.54
+
+  // Determine vertical pier strips clear of door cutouts (south car at u=0; center/north cars at 3.167, 6.333 on 1F/2F)
+  const cutouts: readonly [number, number][] = fullBank
+    ? y === 6
+      ? [
+          [-0.86, 0.86],
+          [3.167 - 1.12, 3.167 + 1.12],
+          [6.333 - 1.12, 6.333 + 1.12],
+        ]
+      : [
+          [-0.86, 0.86],
+          [3.167 - 0.88, 3.167 + 0.88],
+          [6.333 - 0.88, 6.333 + 0.88],
+        ]
+    : [[-0.86, 0.86]]
+
+  const piers: [number, number][] = []
+  let cursor = uMin
+  for (const [lo, hi] of cutouts) {
+    if (lo > cursor + 0.04) piers.push([cursor, lo])
+    cursor = Math.max(cursor, hi)
+  }
+  if (uMax > cursor + 0.04) piers.push([cursor, uMax])
+
+  // Lower warm limestone/champagne architectural piers with bronze plinth & horizontal joint reveals
+  for (const [lo, hi] of piers) {
+    const pw = hi - lo
+    const pu = (lo + hi) / 2
+    b.block(pu, doorTop / 2, zFace, pw, doorTop, 0.022, limestone, stone)
+    b.block(pu, 0.09, zFace + 0.014, pw, 0.18, 0.018, bronze, steel)
+    b.block(pu, 1.26, zFace + 0.012, pw - 0.02, 0.024, 0.014, bronze, steel)
+  }
+
+  // Upper transom / clerestory band above doors: glazed architectural panel bays with mullions & cornice cove
+  const upperH = wallH - doorTop
+  if (upperH > 0.25) {
+    const upperCy = doorTop + upperH / 2
+    b.block(cx, upperCy, zFace - 0.002, span, upperH, 0.016, champagne, stone)
+    // Recessed tinted architectural glass transom strips echoing the glass observation shaft behind
+    const glassBays: readonly [number, number][] = fullBank
+      ? [
+          [1.68, 4.66],
+          [4.84, 7.82],
+        ]
+      : y === 12 || y === 18 || y === 26
+        ? [[1.64, 2.58]]
+        : []
+    const gh = Math.max(0.28, upperH - 0.34)
+    const gCy = doorTop + 0.14 + gh / 2
+    for (const [lo, hi] of glassBays) {
+      const gw = hi - lo
+      const gu = (lo + hi) / 2
+      b.block(gu, gCy, zFace + 0.01, gw, gh, 0.014, panelBacking, steel)
+      b.block(gu, gCy, zFace + 0.024, gw - 0.06, gh - 0.06, 0.012, 0x89b3c0, glassTint)
+      const subs = Math.max(1, Math.round(gw / 0.85))
+      for (let i = 0; i <= subs; i++) {
+        b.block(lo + (gw * i) / subs, gCy, zFace + 0.028, 0.036, gh, 0.026, aluminum, steel)
+      }
+      b.block(gu, doorTop + 0.14, zFace + 0.028, gw, 0.036, 0.028, aluminum, steel)
+      b.block(gu, doorTop + 0.14 + gh, zFace + 0.028, gw, 0.036, 0.028, aluminum, steel)
+    }
+    // On 1F and 2F, continue the glazed architectural clerestory cleanly above the south car header (y>=3.44)
+    if (fullBank && wallH > 3.9) {
+      const sh = wallH - 3.66
+      const sCy = 3.44 + sh / 2
+      const slo = -1.46
+      const shi = 1.48
+      const sw = shi - slo
+      const su = (slo + shi) / 2
+      b.block(su, sCy, zFace + 0.01, sw, sh, 0.014, panelBacking, steel)
+      b.block(su, sCy, zFace + 0.024, sw - 0.06, sh - 0.06, 0.012, 0x89b3c0, glassTint)
+      for (let i = 0; i <= 3; i++) {
+        b.block(slo + (sw * i) / 3, sCy, zFace + 0.028, 0.036, sh, 0.026, aluminum, steel)
+      }
+      b.block(su, 3.44, zFace + 0.028, sw, 0.036, 0.028, aluminum, steel)
+      b.block(su, 3.44 + sh, zFace + 0.028, sw, 0.036, 0.028, aluminum, steel)
+    }
+    // Warm horizontal transom divider & upper cornice with recessed cove glow
+    b.block(cx, doorTop + 0.015, zFace + 0.018, span, 0.048, 0.024, bronze, steel)
+    b.block(cx, wallH - 0.06, zFace + 0.022, span + 0.02, 0.12, 0.038, bronze, steel)
+    b.block(cx, wallH - 0.145, zFace + 0.026, span - 0.12, 0.036, 0.024, warm, glow)
+  }
+
+  // Vertical brushed-aluminum & bronze architectural bay mullions framing each elevator shaft
+  const mullions = fullBank ? [-1.56, 1.58, 4.75, 7.9] : y === 39 ? [-1.56, 1.56] : [-1.56, 1.58, 2.65]
+  for (const mu of mullions) {
+    b.block(mu, wallH / 2, zFace + 0.022, 0.075, wallH, 0.042, bronze, steel)
+    b.block(mu, wallH / 2, zFace + 0.046, 0.032, wallH - 0.08, 0.016, aluminum, steel)
+  }
+}
+
+// Illuminated stone framing, ceiling soffit, cove lighting & architectural wall
+// articulation for the 3F (y=12), 5F (y=18), and 7F (y=26) lift lobbies.
+function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
+  const uNorth = 2.66 // world z = -76.0 (north balustrade)
+  // 3F extends south along access corridor to z=-65.0; 5F extends to z=-68.43 (clear of atriumGallery i===2 cut).
+  const uSouth = y === 12 ? -8.35 : y === 18 ? -4.9 : -1.58
+  const uMid = (uSouth + uNorth) / 2
+  const uLen = uNorth - uSouth
+  const v0 = d // 1.95 (east shaft wall x=17.80)
+  const vCanopy = 3.24 // world x = 19.09 (clear of atriumGallery east slabs)
+  const vMid = (v0 + vCanopy) / 2
+  const vDepth = vCanopy - v0 // 1.29 m
+
+  // Warm limestone ceiling canopy soffit with bronze edge fascia, dual linear LED coves & circular downlights
+  b.block(uMid, soffitH + 0.05, vMid, uLen, 0.1, vDepth, limestone, stone)
+  b.block(uMid, soffitH - 0.01, vCanopy - 0.03, uLen, 0.09, 0.07, bronze, steel)
+  b.block(uMid, soffitH - 0.015, v0 + 0.08, uLen - 0.16, 0.032, 0.05, 0xffefd2, glow)
+  b.block(uMid, soffitH - 0.015, vCanopy - 0.09, uLen - 0.16, 0.032, 0.05, 0xffefd2, glow)
+
+  const downlights = Math.max(3, Math.round(uLen / 1.9))
+  for (let i = 0; i < downlights; i++) {
+    const lu = uSouth + ((i + 0.5) * uLen) / downlights
+    b.block(lu, soffitH - 0.012, vMid, 0.24, 0.028, 0.24, bronze, steel, 0, 0, 0, discGeo)
+    b.block(lu, soffitH - 0.028, vMid, 0.17, 0.016, 0.17, 0xfff3d8, glow, 0, 0, 0, discGeo)
+  }
+
+  // On 3F (y=12) and 5F (y=18): full-height champagne-limestone east wall cladding +
+  // bright east-overhang acoustic soffit & warm LED strip across v∈[3.24, 3.96].
+  if (y === 12 || y === 18) {
+    const eastV = 3.96 // world x = 19.81 (cleanly inside x=19.84/19.93 wall, 0.75 m clear of x=19.06 landing)
+    const eastH = 3.2 // cleanly below 3.23 soffit (zero coplanar overlap)
+    b.block(uMid, eastH / 2, eastV, uLen, eastH, 0.04, champagne, stone)
+    b.block(uMid, 0.1, eastV - 0.024, uLen, 0.2, 0.024, bronze, steel)
+    b.block(uMid, eastH - 0.08, eastV - 0.028, uLen, 0.038, 0.026, 0xffefd2, glow)
+    // Bright acoustic soffit panel lining the east overhang strip (v ∈ [3.24, 3.96]) at local y = 3.23
+    b.block(uMid, 3.23, 3.6, uLen, 0.04, 0.72, limestone, stone)
+    b.block(uMid, 3.2, 3.6, uLen - 0.2, 0.025, 0.08, 0xfff1d4, glow)
+    const bays = Math.max(4, Math.round(uLen / 2.0))
+    for (let i = 0; i <= bays; i++) {
+      const pu = uSouth + (uLen * i) / bays
+      b.block(pu, eastH / 2, eastV - 0.026, 0.065, eastH, 0.036, bronze, steel)
+    }
+    if (y === 18) {
+      // Crisp bronze trim caps along the exposed west & south edges of the 5F entry canopy
+      const openLen = -1.58 - uSouth
+      b.block((uSouth - 1.58) / 2, soffitH + 0.02, v0 + 0.035, openLen, 0.14, 0.07, bronze, steel)
+      b.block(uSouth + 0.035, soffitH + 0.02, vMid, 0.07, 0.14, vDepth, bronze, steel)
+      b.block(uSouth + 0.035, 3.23, 3.6, 0.07, 0.08, 0.72, bronze, steel)
+    }
+  }
+
+  // On 3F (y=12): overhead double-sided OSC directional blade at the south shaft corner (u=-1.62, world z=-71.71).
+  if (y === 12) {
+    const bladeW = 1.24
+    const bladeH = 0.36
+    const bladeSouth = umedaFaceMaterial(
+      { jp: '中央エレベーター', en: 'Atrium Lift · B2–10F', floor: '3F', icons: ['elevator'] },
+      bladeW,
+      bladeH,
+      'osc',
+      'Atrium lift 3F approach blade south',
+    )
+    const bladeNorth = umedaFaceMaterial(
+      { jp: '連絡橋口・3F 連絡通路', en: 'Bridge Gate · 3F Sky Corridor', floor: '3F', badges: ['JR'] },
+      bladeW,
+      bladeH,
+      'osc',
+      'Atrium lift 3F approach blade north',
+    )
+    b.block(-1.62, 2.94, vMid, 0.08, bladeH + 0.06, bladeW + 0.06, darkFrame, steel)
+    b.wall(-1.666, 2.94, vMid, bladeW, bladeH, -pi / 2, bladeSouth)
+    b.wall(-1.574, 2.94, vMid, bladeW, bladeH, pi / 2, bladeNorth)
+    for (const rv of [vMid - 0.42, vMid + 0.42]) {
+      b.block(-1.62, 3.34, rv, 0.03, 0.44, 0.03, bronze, steel)
+    }
+  }
+
+  // On 7F (y=26): keep east side (x >= 19.47) 100% open into LUCUA 7F gallery,
+  // adding a bright warm under-overhang cove strip at local y = 2.74 (world 28.74).
+  if (y === 26) {
+    b.block(uMid, 2.74, 3.6, uLen, 0.04, 0.72, limestone, stone)
+    b.block(uMid, 2.71, 3.6, uLen - 0.2, 0.025, 0.08, 0xfff1d4, glow)
+  }
 }
 
 function landingPortal(
@@ -215,23 +405,34 @@ function landingPortal(
     )
     b.wall(hw + 0.032, 3.22, 0, 2.6, 0.48, pi / 2, sideSign)
     b.wall(-hw - 0.032, 3.22, 0, 2.6, 0.48, -pi / 2, sideSign)
+  } else {
+    // Architectural east shaft wall cladding & glazed transom articulation
+    // replacing the bare dark backing wall across 1F, 2F, 3F, 5F, 7F, and 10F.
+    const wallH = y === 0 ? 4.6 : y === 6 ? 4.95 : y === 12 ? 3.55 : y === 39 ? 4.18 : 3.45
+    dressEastShaftWall(b, y, d, wallH)
+    if (y === 12 || y === 18 || y === 26) {
+      dressUpperLobby(b, y, d, wallH)
+    }
   }
 
-  // Portal jambs, transom, brushed stainless surround, LED hall indicator, call button panel
+  // Portal jambs, transom, brushed stainless surround, warm LED door-jamb halos,
+  // LED hall indicator, and call button panel.
   for (const s of sides) {
-    b.block(s * (0.6 + jambW / 2), doorH / 2, d + 0.025, jambW, doorH, 0.09, aluminum, steel)
+    b.block(s * (0.6 + jambW / 2), doorH / 2, d + 0.032, jambW, doorH, 0.09, aluminum, steel)
     b.block(s * 0.59, doorH / 2, d - 0.04, 0.04, doorH, 0.14, bronze, steel)
+    b.block(s * 0.835, doorH / 2 + 0.04, d + 0.068, 0.022, doorH - 0.16, 0.02, 0xfff2d6, glow)
   }
-  b.block(0, doorH + 0.14, d + 0.03, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
-  b.block(0, doorH + 0.14, d + 0.088, 0.56, 0.22, 0.026, darkFrame, steel)
-  b.wall(0, doorH + 0.14, d + 0.104, 0.46, 0.18, 0, ledMat)
+  b.block(0, doorH + 0.14, d + 0.036, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
+  b.block(0, doorH + 0.004, d + 0.055, 1.24, 0.022, 0.05, 0xfff2d6, glow)
+  b.block(0, doorH + 0.14, d + 0.094, 0.56, 0.22, 0.026, darkFrame, steel)
+  b.wall(0, doorH + 0.14, d + 0.11, 0.46, 0.18, 0, ledMat)
 
-  // Call button column on right jamb (+X in local frame = south side)
-  b.block(0.92, 1.08, d + 0.04, 0.16, 0.42, 0.05, darkFrame, steel)
-  b.block(0.92, 1.15, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
-  b.block(0.92, 1.01, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
+  // Call button column on right jamb (+X in local frame = north side)
+  b.block(0.96, 1.08, d + 0.044, 0.16, 0.42, 0.05, darkFrame, steel)
+  b.block(0.96, 1.15, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
+  b.block(0.96, 1.01, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
 
-  // OSC bilingual header plaque on B2, B1, 1F, 2F, 5F, 7F, and 10F
+  // OSC bilingual header plaque on B2, B1, 1F, 2F, 3F, 5F, 7F, and 10F
   const headerY = y === 39 ? 3.268 : 2.98
   const headerMat = umedaFaceMaterial(
     {
@@ -245,26 +446,19 @@ function landingPortal(
     'osc',
     `Atrium lift header ${floorCode}`,
   )
-  b.block(0, headerY, d + 0.038, 2.6, 0.52, 0.07, darkFrame, steel)
-  b.wall(0, headerY, d + 0.082, 2.54, 0.47, 0, headerMat)
-  // Warm overhead lobby light bar inside the 5F and 7F lift alcoves
-  if (y === 18 || y === 26) {
-    b.block(0, 3.22, d + 0.78, 2.4, 0.06, 0.28, darkFrame, steel)
-    b.block(0, 3.18, d + 0.78, 2.26, 0.03, 0.18, 0xffefd2, glow)
-  }
+  b.block(0, headerY, d + 0.042, 2.6, 0.52, 0.07, darkFrame, steel)
+  b.wall(0, headerY, d + 0.086, 2.54, 0.47, 0, headerMat)
 
   // On 1F (y=0), also add matching closed architectural doors for the center &
-  // north shafts (local x = +3.167, +6.333 in yaw=+PI/2 -> wait: local X maps
-  // to world -Z! Let's check: localPoint(x, z, +PI/2, u, 0) = (x, z - u)!)
-  // So u = +3.167 -> world z = -76.50, u = +6.333 -> world z = -79.667!
+  // north shafts (u = +3.167 -> world z = -76.50, u = +6.333 -> world z = -79.667).
   if (y === 0) {
     for (const u of [9.5 / 3, (9.5 * 2) / 3]) {
       for (const s of sides) {
         b.block(u + s * 0.305, doorH / 2, d + 0.006, 0.59, doorH, 0.032, steelDoor, steel)
-        b.block(u + s * (0.62 + jambW / 2), doorH / 2, d + 0.025, jambW, doorH, 0.09, aluminum, steel)
+        b.block(u + s * (0.62 + jambW / 2), doorH / 2, d + 0.032, jambW, doorH, 0.09, aluminum, steel)
       }
-      b.block(u, doorH + 0.14, d + 0.03, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
-      b.block(u, doorH + 0.14, d + 0.088, 0.42, 0.13, 0.03, 0xffdb90, glow)
+      b.block(u, doorH + 0.14, d + 0.036, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
+      b.block(u, doorH + 0.14, d + 0.094, 0.42, 0.13, 0.03, 0xffdb90, glow)
     }
   }
 
@@ -361,9 +555,9 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   // Car Operating Panel on interior right-of-door wall (+X = south side, facing inward)
   b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.38, 0.46, darkFrame, steel)
   b.wall(hw - 0.046, 1.7, hd - 0.56, 0.4, 0.54, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.72 + idx * 0.098
+  const buttonY = (idx: number) => 0.68 + idx * 0.088
   for (let i = 0; i < atriumLift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.056, 0.16, 0x8f949a, steel)
+    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.052, 0.16, 0x8f949a, steel)
   }
   b.finish()
 
@@ -417,7 +611,16 @@ export function atriumLiftArt(scene: T.Scene) {
     }
 
     cabin.g.visible = !!ride
-    if (!ride) return
+    if (!ride) {
+      if (dist < 95) {
+        let best = 0
+        for (let i = 1; i < atriumLift.levels.length; i++) {
+          if (Math.abs(atriumLift.levels[i] - p.y) < Math.abs(atriumLift.levels[best] - p.y)) best = i
+        }
+        led.draw(liftFloor(atriumLift.numbers[best]), 0)
+      }
+      return
+    }
     const dir: -1 | 0 | 1 = ride.moving ? (ride.to > ride.from ? 1 : -1) : 0
     led.draw(liftFloor(ride.floor), dir)
     cabin.g.position.set(atriumLift.x, ride.y, atriumLift.z)

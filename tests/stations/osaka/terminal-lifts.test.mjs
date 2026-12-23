@@ -24,7 +24,7 @@ const controls = async (t) => {
 }
 
 test('Hankyu Osaka-Umeda (1F-3F) and Daimaru South Gate (B1-2F) lifts serve walkable public landings', () => {
-  assert.equal(w.lifts.length, 43)
+  assert.equal(w.lifts.length, 44)
   assert.deepEqual(
     hankyuTerminalLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
     ['1F', '2F', '3F'],

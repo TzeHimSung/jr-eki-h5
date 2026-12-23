@@ -161,6 +161,7 @@ function at(y: number, x: number, z: number, id: keyof typeof placeText, kind: P
   places.push({ x, y, z, id, ...placeText[id], kind })
 }
 at(18, 0, 8, 'tokiPlaza', 'view')
+at(18, 0, 58.2, 'daimaru6fToki', 'mall')
 at(12, 0, -14, 'northSouthBridge', 'rail')
 at(6, -3.75, -93, 'atriumPlaza', 'view')
 at(carillonPlaza.y, carillonPlaza.x, carillonPlaza.z, 'carillonPlaza', 'view')

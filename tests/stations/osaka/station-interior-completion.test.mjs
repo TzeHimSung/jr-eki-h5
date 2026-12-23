@@ -52,17 +52,17 @@ test('Wave 1: multi-face 1F concourse leases, UMEST and 3F OSC info desk are act
   }
 })
 
-test('Wave 2: barrier-free lift network closes all 43 lifts and 116 landings cleanly', () => {
-  assert.equal(lifts.length, 43)
+test('Wave 2: barrier-free lift network closes all 44 lifts and 119 landings cleanly', () => {
+  assert.equal(lifts.length, 44)
   const landings = lifts.reduce((sum, l) => sum + l.stops.length, 0)
-  assert.equal(landings, 116)
+  assert.equal(landings, 119)
 
   const byStops = (match) => lifts.find((l) => l.name.en.includes(match))
   const ys = (l) => l.levels
 
   const atrium = lifts.find((l) => Math.abs(l.x - 16.5) < 2 && Math.abs(l.z + 73.33) < 1)
   assert.ok(atrium, 'missing Atrium lift')
-  assert.deepEqual(ys(atrium), [-12, -6, 0, 6, 18, 26, 39])
+  assert.deepEqual(ys(atrium), [-12, -6, 0, 6, 12, 18, 26, 39])
 
   const carillon = byStops('Carillon Lift')
   assert.ok(carillon, 'missing Carillon lift')

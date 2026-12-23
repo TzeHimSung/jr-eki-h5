@@ -31,12 +31,13 @@ function kiosk(s, paid = true) {
 test('Bridge Gate puts two different Heart-ins on opposite sides of the glass, iicot across the paid aisle', () => {
   const { bridgePublic, bridgePaid, express } = retail
   assert.ok(bridgePublic && bridgePaid && express)
-  assert.deepEqual([bridgePublic.id, express.id, ...bridgePaid.map((a) => a.id)], [1, 1, 2, 3])
-  const [iicot, inside] = bridgePaid
-  for (const s of [bridgePublic, iicot, inside, express]) assert.equal(s.y, 12)
+  assert.deepEqual([bridgePublic.id, express.id, ...bridgePaid.map((a) => a.id)], [1, 1, 2, 3, 4])
+  const [iicot, inside, northInside] = bridgePaid
+  for (const s of [bridgePublic, iicot, inside, northInside, express]) assert.equal(s.y, 12)
   assert.match(bridgePublic.name, /ハートイン/)
   assert.match(iicot.name, /イイコット/)
   assert.match(inside.name, /ハートイン/)
+  assert.match(northInside.name, /ハートイン/)
   assert.ok(bridgePublic.x < 6 && bridgePublic.z < -35 && bridgePublic.yaw < 0)
   assert.ok(iicot.x > 24 && inside.x < 14 && iicot.yaw < 0 && inside.yaw > 0)
   assert.ok(inside.z > 23 && inside.z < 36 && Math.abs(iicot.z - inside.z) < 1)
@@ -46,6 +47,7 @@ test('Bridge Gate puts two different Heart-ins on opposite sides of the glass, i
   kiosk(bridgePublic, false)
   kiosk(iicot)
   kiosk(inside)
+  kiosk(northInside)
   for (let z = -51; z <= 44; z += 0.21) {
     if (z >= -44) open({ x: -2, y: 12, z }, false)
     open({ x: 17.52, y: 12, z })

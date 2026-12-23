@@ -81,6 +81,7 @@ import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { skyCorridor } from './station/skyCorridorLayout.ts'
+import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
@@ -674,6 +675,7 @@ for (const district of [
   ...commercialPublicLiftPlans,
   skyCorridor,
   westCorridorLiftPlan,
+  tokiPlazaPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

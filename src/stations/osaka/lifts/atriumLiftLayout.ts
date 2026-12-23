@@ -3,25 +3,26 @@ import { floorplan } from '../../../kit/floorplan.ts'
 
 // South car of the existing 3-car North Gate Building see-through elevator
 // bank (Fujitec Sky Saloon on the east side of Atrium Plaza: x∈[13.9, 17.8],
-// z∈[-81.25, -71.75]). Connects all seven walkable public concourses aligned
+// z∈[-81.25, -71.75]). Connects all eight walkable public concourses aligned
 // with the shaft: B2 LUCUA Food Hall & Barchica, B1 North Underground / LUCUA B1,
-// 1F Central North / LUCUA 1F, 2F Atrium Plaza, 5F Toki-no-Hiroba, 7F North Gate
-// Gallery, and 10F LUCUA Dining.
+// 1F Central North / LUCUA 1F, 2F Atrium Plaza, 3F North Gate Sky Corridor /
+// Bridge Gate, 5F Toki-no-Hiroba, 7F North Gate Gallery, and 10F LUCUA Dining.
 export const atriumLiftZ = -76.5 + 9.5 / 3
 
 export const atriumLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
   x: 15.85,
   z: atriumLiftZ,
   offset: 0,
-  levels: [-12, -6, 0, 6, 18, 26, 39],
-  numbers: [-2, -1, 1, 2, 5, 7, 10],
-  shaft: { yaw: Math.PI / 2, width: 2.9, depth: 3.9, approach: 1.26, sides: [1, 1, 1, 1, 1, 1, 1] },
+  levels: [-12, -6, 0, 6, 12, 18, 26, 39],
+  numbers: [-2, -1, 1, 2, 3, 5, 7, 10],
+  shaft: { yaw: Math.PI / 2, width: 2.9, depth: 3.9, approach: 1.26, sides: [1, 1, 1, 1, 1, 1, 1, 1] },
   name: { 'zh-CN': '北楼中庭观光电梯', en: 'North Gate Atrium Observation Lift' },
   stops: [
     { 'zh-CN': '地下二层 · LUCUA 美食大厅・バルチカ', en: 'B2 · LUCUA Food Hall & Barchica' },
     { 'zh-CN': '北地下通道 · 御堂筋线・梅北地下', en: 'North Underground · Midosuji / Umekita Cellar' },
     { 'zh-CN': '中央北口 · LUCUA 1F', en: 'Central North Gate · LUCUA 1F' },
     { 'zh-CN': '中庭广场 · LUCUA 2F', en: 'Atrium Plaza · LUCUA 2F' },
+    { 'zh-CN': '连络桥口 · 北楼 3F 空中连廊', en: 'Bridge Gate · North Gate 3F Sky Corridor' },
     { 'zh-CN': '时空广场 · 金银钟 5F', en: 'Toki-no-Hiroba Plaza · 5F' },
     { 'zh-CN': '北楼七层连廊 · LUCUA 7F', en: 'North Gate Gallery · LUCUA 7F' },
     { 'zh-CN': 'LUCUA 餐饮层 · 和之庭 10F', en: 'LUCUA Dining · Yawaragi Garden 10F' },
@@ -32,7 +33,9 @@ export const atriumLiftPlan = floorplan()
 const g = atriumLiftPlan.at()
 
 // 1F, 2F, 5F, 7F, and 10F already carry the 3.9 × 9.5 m 3-car shaft fixture
-// in layout.ts and northRoofLayout.ts; add the matching B2 and B1 shaft enclosures.
+// in layout.ts and northRoofLayout.ts; add the matching B2 and B1 shaft
+// enclosures plus the public 3F east observation lift lobby & shaft block
+// connecting north off the 3F East Sky Corridor (z∈[-65.0, -59.25]).
 for (const y of [-12, -6]) {
   g.block(
     y,
@@ -44,6 +47,8 @@ for (const y of [-12, -6]) {
     4.34,
   )
 }
+g.floor(12, 17.7, -76.0, 19.86, -64.8, 'gallery')
+g.block(12, 15.85, -76.5, 3.9, 9.5)
 
 const stopCopy: Record<
   number,
@@ -78,16 +83,24 @@ const stopCopy: Record<
     '北楼中庭观光电梯 2F',
     'Atrium Observation Lift · 2F',
     'ノースゲートビルディング 中央エレベーター 2F',
-    '中庭广场东侧的三联玻璃观光电梯，东向开门，可直达 B1、1F、5F 时空广场、7F 连廊与 10F 和之庭。',
-    '2F Atrium Plaza east side of the three-car glass observation lift bank, serving B1, 1F, 5F Toki-no-Hiroba, 7F Gallery and 10F LUCUA Dining.',
+    '中庭广场东侧的三联玻璃观光电梯，东向开门，可直达 B2–1F、3F 连络桥口、5F 时空广场、7F 连廊与 10F 和之庭。',
+    '2F Atrium Plaza east side of the three-car glass observation lift bank, serving B2–1F, 3F Bridge Gate, 5F Toki-no-Hiroba, 7F Gallery and 10F LUCUA Dining.',
+  ],
+  12: [
+    'atriumLift3',
+    '北楼中庭观光电梯 3F',
+    'Atrium Observation Lift · 3F',
+    'ノースゲートビルディング 中央エレベーター 3F',
+    '北门大厦三联观光电梯的 3F 公共乘梯厅，向南连通 3F 东侧空中连廊与连络桥口公共区，可无障碍往返 5F 时空广场、7F 连廊、10F 餐饮层与 B2–2F。',
+    '3F public lobby of the North Gate panoramic observation lift bank off the 3F East Sky Corridor near Bridge Gate, providing step-free service to 5F Toki-no-Hiroba, 7F Gallery, 10F Dining and B2–2F.',
   ],
   18: [
     'atriumLift5',
     '北楼中庭观光电梯 5F',
     'Atrium Observation Lift · 5F',
     'ノースゲートビルディング 中央エレベーター 5F',
-    '5F 时空广场北端东侧的观光电梯厅，紧邻金钟与椭圆挑空回廊，可无障碍往返 B1–2F、7F 连廊及 10F 和之庭。',
-    '5F Toki-no-Hiroba northeast observation lift lobby beside the oval atrium gallery, giving step-free access across B1, 1F, 2F, 7F and 10F.',
+    '5F 时空广场北端东侧的观光电梯厅，紧邻金钟与椭圆挑空回廊，可无障碍往返 B2–3F、7F 连廊及 10F 和之庭。',
+    '5F Toki-no-Hiroba northeast observation lift lobby beside the oval atrium gallery, giving step-free access across B2–3F, 7F and 10F.',
   ],
   26: [
     'atriumLift7',

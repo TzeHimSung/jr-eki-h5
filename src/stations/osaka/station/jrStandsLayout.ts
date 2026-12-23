@@ -88,6 +88,20 @@ export const bridgePaid = [
     4.21,
     3.72,
   ),
+  // 2nd paid 7-Eleven Heart-in in the northern Bridge Gate bay (between Platforms 7/8 & 9/10,
+  // directly opposite DELI CAFE Express, matching JR premises map 0610130.pdf p. 2).
+  stand(
+    12,
+    4,
+    'セブン-イレブン ハートイン JR大阪駅連絡橋口内北店',
+    'heart',
+    10.47,
+    -26.4,
+    east,
+    8.6,
+    4.21,
+    3.72,
+  ),
 ]
 
 const platform11 = platforms.find((p) => p.number === 11)!

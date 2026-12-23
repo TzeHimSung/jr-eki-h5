@@ -37,6 +37,8 @@ import { terminalLifts } from './terminalLiftLayout.ts'
 import { terminalLiftArt } from './terminalLiftArt.ts'
 import { westCorridorLift } from '../station/skyCorridorLayout.ts'
 import { westCorridorLiftArt } from '../station/skyCorridorArt.ts'
+import { southGateBridgeLift } from './southGateBridgeLiftLayout.ts'
+import { southGateBridgeLiftArt } from './southGateBridgeLiftArt.ts'
 import { southLocalLift } from './southLocalLiftLayout.ts'
 import { southLocalLiftArt } from './southLocalLiftArt.ts'
 import {
@@ -273,17 +275,19 @@ function portal(
     d = shaft.depth * 0.5,
     y = levels[index]
   const h =
-    y === 6
-      ? levels.includes(12)
-        ? 5.22
-        : 3.658
-      : y === 3
-        ? 2.636
-        : y === -12
-          ? 4.62
-          : levels[index + 1] === 3
-            ? 2.82
-            : 4.051
+    y === 12
+      ? 5.35
+      : y === 6
+        ? levels.includes(12)
+          ? 5.22
+          : 3.658
+        : y === 3
+          ? 2.636
+          : y === -12
+            ? 4.62
+            : levels[index + 1] === 3
+              ? 2.82
+              : 4.051
   g.name = 'JR lift ' + lift.ref + ' ' + y
   g.position.set(lift.x, y, lift.z)
   g.rotation.y = shaft.yaw + (shaft.sides[index] === 1 ? 0 : pi)
@@ -332,6 +336,17 @@ function portal(
     b.block(0, 3.207, d - 0.024, w * 2, 0.048, 0.091, 0xdfeff7, glow)
     for (let k = -4; k <= 4; k++)
       b.block(0, 2.937 + 0.047 * k, d - 0.006, w * 2 - 0.095, 0.025, 0.03, trim, steel)
+  }
+  // On 3F Bridge Gate paid concourse (y=12), extend the shaft cleanly up to the
+  // ceiling beams (y=17.25..17.35) with non-coplanar metallic horizontal fascia
+  // and top ceiling-collar trim (and an extra collar just under B11's y=16.85 soffit).
+  if (y === 12) {
+    b.block(0, 4.22, 0, w * 2 + 0.05, 0.072, d * 2 + 0.05, trim, steel)
+    b.block(0, 4.165, 0, w * 2 + 0.036, 0.03, d * 2 + 0.036, ink, steel)
+    b.block(0, 4.275, 0, w * 2 + 0.036, 0.03, d * 2 + 0.036, ink, steel)
+    const collarY = lift.z < -42 ? 4.74 : 5.12
+    b.block(0, collarY, 0, w * 2 + 0.08, 0.24, d * 2 + 0.08, 0x3b4249, steel)
+    b.block(0, collarY - 0.145, 0, w * 2 + 0.06, 0.042, d * 2 + 0.06, silver, steel)
   }
   b.block(0, 0.144, -d + 0.041, w * 2, 0.233, 0.129, ink, steel)
   b.wall(0, 1.698, -d - 0.014, 0.492, 0.863, pi, finish.notice)
@@ -386,6 +401,7 @@ function throughLifts(scene: T.Scene) {
       const active = ride?.lift === lift ? ride : undefined
       const range = Math.hypot(p.x - lift.x, p.z - lift.z)
       const docked = active && (active.y === active.from || active.y === active.to)
+      let anyVisible = false
       for (const { g, y, slide } of levels) {
         g.visible =
           lift === herbisLift
@@ -393,9 +409,19 @@ function throughLifts(scene: T.Scene) {
               ? p.y < 0 && range < 90
               : p.y > -5.95 && range < 245
             : range < 76 && Math.abs(p.y - y) < 4.95
+        if (g.visible) anyVisible = true
         slide(docked && active.y === y ? active.open : 0)
       }
-      if (!active) continue
+      if (!active) {
+        if (anyVisible) {
+          let best = 0
+          for (let i = 1; i < lift.levels.length; i++) {
+            if (Math.abs(lift.levels[i] - p.y) < Math.abs(lift.levels[best] - p.y)) best = i
+          }
+          led.show(lift.numbers[best], 0)
+        }
+        continue
+      }
       const end = active.y === active.from ? active.from : active.to
       const side = lift.shaft.sides[lift.levels.indexOf(end)]
       const motion = active.moving ? (active.to > active.from ? 1 : -1) : 0
@@ -437,6 +463,7 @@ export function stationLifts(scene: T.Scene) {
     deptStore = deptStoreLiftArt(scene),
     terminal = terminalLiftArt(scene),
     westCorridor = westCorridorLiftArt(scene),
+    southGateBridge = southGateBridgeLiftArt(scene),
     southLocal = southLocalLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
@@ -454,6 +481,7 @@ export function stationLifts(scene: T.Scene) {
     deptStore(time, p, ride && (deptStoreLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     terminal(time, p, ride && (terminalLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     westCorridor(time, p, ride?.lift === westCorridorLift ? ride : undefined)
+    southGateBridge(time, p, ride?.lift === southGateBridgeLift ? ride : undefined)
     southLocal(time, p, ride?.lift === southLocalLift ? ride : undefined)
   }
 }

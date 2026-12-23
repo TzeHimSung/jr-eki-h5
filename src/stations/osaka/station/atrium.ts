@@ -364,15 +364,18 @@ function liftBank(b: Batch) {
   b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)
   b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x344954)
   // Split the east shaft backing wall cleanly around the south car's
-  // interactive doorways on 1F (0..2.26), 2F (6..8.26), 5F (18..20.26),
-  // 7F (26..28.26) and 10F (39..41.26).
+  // interactive doorways on 1F (0..2.26), 2F (6..8.26), 3F (12..14.26),
+  // 5F (18..20.26), 7F (26..28.26) and 10F (39..41.26). Stop 0.16 m short of
+  // f.z1 so the south fluted champagne grille panel seats cleanly with zero overlap.
   const doorLo = atriumLiftZ - 0.62
   const doorHi = atriumLiftZ + 0.62
+  const southInner = f.z1 - 0.16
   b.block(f.x1 - 0.22, h / 2, (f.z0 + doorLo) / 2, 0.44, h, doorLo - f.z0, 0x263140)
-  b.block(f.x1 - 0.22, h / 2, (doorHi + f.z1) / 2, 0.44, h, f.z1 - doorHi, 0x263140)
+  b.block(f.x1 - 0.22, h / 2, (doorHi + southInner) / 2, 0.44, h, southInner - doorHi, 0x263140)
   for (const [y0, y1] of [
     [2.26, 6],
-    [8.26, 18],
+    [8.26, 12],
+    [14.26, 18],
     [20.26, 26],
     [28.26, 39],
     [41.26, h],
@@ -382,28 +385,41 @@ function liftBank(b: Batch) {
   const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)
   grille.map!.repeat.y = 19
   b.block(f.x1 - 0.91, h / 2, f.z0 + 0.08, 1.81, h, 0.16, 0xffffff, grille)
+  // Mirror the architectural champagne-taupe grille + silver-framed glazed shaft
+  // articulation onto the south face (f.z1) so 3F/5F approaches never see a dark blank wall.
+  b.block(f.x1 - 0.91, h / 2, f.z1 - 0.08, 1.81, h, 0.16, 0xffffff, grille)
+  b.wall(f.x0 + 1.045, h / 2, f.z1 - 0.021, 2.09, h, 0, tint, 0x557781)
   for (const dx of [0.023, 1.796]) {
     b.block(f.x1 - dx, h / 2, f.z0 - 0.014, 0.043, h, 0.044, 0xc8b4a2, steel)
     b.block(f.x1 - dx, h / 2, f.z0 - 0.039, 0.014, h, 0.013, 0xffdaaa, glow)
+    b.block(f.x1 - dx, h / 2, f.z1 + 0.014, 0.043, h, 0.044, 0xc8b4a2, steel)
+    b.block(f.x1 - dx, h / 2, f.z1 + 0.039, 0.014, h, 0.013, 0xffdaaa, glow)
   }
   for (const dx of [0.086, 1.059, 2.017]) {
     b.block(f.x0 + dx, h / 2, f.z0 - 0.017, 0.058, h, 0.097, 0x808889, steel)
     b.block(f.x0 + dx, h / 2, f.z0 + 0.191, 0.096, h, 0.137, 0x2e383c, steel)
+    b.block(f.x0 + dx, h / 2, f.z1 + 0.017, 0.058, h, 0.097, upright, steel)
+    b.block(f.x0 + dx, h / 2, f.z1 - 0.191, 0.096, h, 0.137, 0x2e383c, steel)
   }
-  b.block(x, h / 2, f.z1 - 0.071, w, h, 0.14, 0x1e2938)
   for (let i = 0; i <= 6; i++) {
     const Z = f.z0 + (i * d) / 6
     b.block(f.x0 + 0.052, h / 2, Z, 0.111, h, i % 2 ? 0.045 : 0.115, upright, steel)
     if (i % 2) continue
-    b.block(x, h / 2, Z, 0.147, h, 0.146, 0x3d4853, steel)
-    b.block(x + 1.43, h / 2, Math.max(f.z0 + 0.16, Z), 0.175, h, 0.177, 0x4c5964, steel)
+    const innerZ = Math.min(f.z1 - 0.24, Math.max(f.z0 + 0.16, Z))
+    b.block(x, h / 2, i === 6 ? innerZ : Z, 0.147, h, 0.146, 0x3d4853, steel)
+    b.block(x + 1.43, h / 2, innerZ, 0.175, h, 0.177, 0x4c5964, steel)
   }
   for (let y = 0.27; y < h; y += 2.75) {
     b.block(f.x0 + 0.068, y, z, 0.129, 0.067, d, upright, steel)
     b.block(x, y, f.z0 + 0.056, w, 0.066, 0.1, upright, steel)
-    b.block(x, y, f.z1 - 0.135, w, 0.11, 0.08, aluminum, steel)
+    b.block(f.x0 + 1.045, y, f.z1 - 0.056, 2.08, 0.066, 0.1, upright, steel)
+    b.block(f.x0 + 1.045, y, f.z1 - 0.165, 2.08, 0.11, 0.08, aluminum, steel)
     b.block(f.x1 - 0.91, y, f.z0 - 0.009, 1.81, 0.012, 0.02, 0x857f75)
-    for (const dx of [0.1, 2.03]) b.block(f.x0 + dx, y, f.z0 - 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
+    b.block(f.x1 - 0.91, y, f.z1 + 0.009, 1.81, 0.012, 0.02, 0x857f75)
+    for (const dx of [0.1, 2.03]) {
+      b.block(f.x0 + dx, y, f.z0 - 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
+      b.block(f.x0 + dx, y, f.z1 + 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
+    }
     for (const side of [-1, 1]) {
       b.block(f.x0 + 0.113, y, z + (side * d) / 6, 0.141, 0.113, 0.166, 0x687381, steel)
       b.block(x, y, z + (side * d) / 6, w - 0.25, 0.174, 0.106, 0x394259, steel)
@@ -522,10 +538,16 @@ function links(b: Batch) {
       upperCrossing(b, x0, x1, z, depth)
     }
     if (y === 18) {
-      // Leave clean east access (x=17.8..19.86) to the 5F observation lift lobby
-      railing(b, x0, y, z, 17.8, z)
+      // Leave clean east access (x=17.8..19.86) to the 5F observation lift lobby;
+      // stop railing at x=17.68 so its end-post stays clear of the 5F lift pier.
+      railing(b, x0, y, z, 17.68, z)
       b.block(18.82, 17.41, -74.0, 2.08, 1.1, 4.0, ivory, stone)
       railing(b, 17.8, y, -76.0, 19.86, -76.0)
+      // Matching 3F observation lift lobby slab & glass guardrails connecting
+      // north off the 3F East Sky Corridor (z=-65.0) to the 3F lift landing.
+      b.block(18.78, 11.56, -70.4, 2.16, 0.8, 11.2, ivory, stone)
+      railing(b, 17.8, 12, -76.0, 19.86, -76.0)
+      railing(b, 17.7, 12, -71.75, 17.7, -65.0)
     } else {
       railing(b, x0, y, z, longFlightX - 1.86, z)
       railing(b, longFlightX + 1.86, y, z, x1, z)
