@@ -51,12 +51,14 @@ import { addLucuaB1 } from './districts/north/lucuaB1Art.ts'
 import { addLucuaFoodHall } from './districts/north/lucuaFoodHallArt.ts'
 import { addLucuaBarchica } from './districts/north/lucuaBarchicaArt.ts'
 import { jrTicketing } from './station/jrTicketing.ts'
+import { ekiMarcheArt } from './districts/station/ekiMarcheArt.ts'
 import { borders, storefronts } from './districts/interiors/shops.ts'
 
 export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const rail = transport(scene, boards, gpuCarBatches())
   const ticketing = jrTicketing()
   const hall = halls(scene, ticketing)
+  const ekiMarche = ekiMarcheArt(scene)
   const eastExit = midoStreetArt(scene)
   const northPassage = northReturn(scene)
   const signs = wayfinding(scene)
@@ -89,7 +91,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const basement = arcades(scene)
   const b = new Batch(scene)
   borders(scene)
-  const retailFloors = storefronts(scene, ticketing)
+  const retailFloors = storefronts(scene)
   for (const [x, z] of bridgePiers) {
     b.pipe(x, -0.31, z, x, 5.88, z, 1.13, 0xa7a6a2)
     b.block(x, 5.6, z, 3.7, 0.47, 3.75, 0x777d7b)
@@ -246,6 +248,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
         g.position.x = T.MathUtils.lerp(g.userData.slideClosedX, g.userData.slideOpenX, t)
     }
     hall(time, p)
+    ekiMarche(p)
     eastExit(time, p)
     northPassage(p)
     signs(p)

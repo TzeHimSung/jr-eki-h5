@@ -348,7 +348,56 @@ export function jrTicketing() {
       )
       machine(t, false, true)
     }
-    return { block, print, bank, information, chart, lockers, gateMachines }
+    function customBank(
+      specs: readonly { jp: string; en: string; kind: 'midori' | 'pickup' | 'regular'; plus?: boolean }[],
+      pitch = 1.22,
+      banner?: { jp: string; en: string },
+    ) {
+      const span = specs.length * pitch + 0.24
+      block(0, 1.088, 0.11, span, 2.175, 0.56, ivory)
+      block(0, 1.915, 0.446, span - 0.06, 0.408, 0.216, 0x333735)
+      for (let i = 0; i < specs.length; i++) {
+        const s = specs[i]
+        const t = (i - (specs.length - 1) / 2) * pitch
+        const isPickup = s.kind === 'pickup'
+        machine(t, !!s.plus, isPickup)
+        print(
+          t,
+          1.921,
+          0.565,
+          pitch - 0.04,
+          0.337,
+          jrTicketHeader({
+            jp: s.jp,
+            en: s.en,
+            kind: s.kind,
+            worldW: pitch - 0.04,
+            worldH: 0.337,
+            name: `Central ${s.jp} ${i}`,
+          }),
+        )
+      }
+      block(0, 2.154, 0.47, span, 0.053, 0.39, black, steel)
+      block(0, 2.115, 0.586, span - 0.08, 0.031, 0.065, 0xfff8e6, glow)
+      if (banner) {
+        block(0, 2.43, 0.28, span, 0.5, 0.36, 0x262930, steel)
+        print(
+          0,
+          2.43,
+          0.485,
+          span - 0.16,
+          0.42,
+          umedaFaceMaterial(
+            { jp: banner.jp, en: banner.en, icons: ['ticket'], align: 'center' },
+            span - 0.16,
+            0.42,
+            'jrDark',
+            `Central bank ${banner.jp}`,
+          ),
+        )
+      }
+    }
+    return { block, print, bank, customBank, information, chart, lockers, gateMachines }
   }
 
   function place(b: Batch, g: TicketLine) {
@@ -532,5 +581,59 @@ export function jrTicketing() {
     contact(b, x + 0.377, 0, z + d * 0.5, 0.742, d)
     b.finish(92)
   }
-  return { place, office, legend }
+
+  // Coordinated 1F Central Service Core ticket machine banks for the walk-in glass hall
+  // (all housings sit strictly inside svTicket_westBank & svTicket_eastBank collision rects).
+  function centralTicketBanks(b: Batch) {
+    // 1. West back-to-back island (svTicket_westBank: x∈[12.2, 14.6], z∈[-21.3, -16.1])
+    b.block(13.4, 1.34, -18.7, 0.88, 2.68, 5.14, 0xd8d3c8)
+    b.block(13.4, 0.16, -18.7, 0.96, 0.32, 5.18, 0x3b3d42, steel)
+    b.block(13.4, 2.68, -18.7, 1.56, 0.08, 5.18, 0x2b2e34, steel)
+    for (const endZ of [-21.25, -16.15]) {
+      b.block(13.4, 1.34, endZ, 1.52, 2.68, 0.1, ivory)
+      b.block(13.4, 0.35, endZ, 1.56, 0.7, 0.12, 0x3d3f44, steel)
+    }
+
+    // West face (facing Central Gate concourse): Plus / Midori / 5489-EX Pick-up / Commuter Pass
+    const westFace = counter(b, 0, -1, 12.95, -18.7)
+    westFace.customBank(
+      [
+        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
+        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
+        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
+        { jp: '定期券・乗車券', en: 'Commuter Pass / Tickets', kind: 'regular' },
+      ],
+      1.22,
+      { jp: '自動きっぷうりば (みどりの券売機プラス / 5489 / EX)', en: 'Automatic Ticket Machines · 5489 / EX Pick-up' },
+    )
+
+    // East face (facing inside walk-in Midori-no-Madoguchi ticket hall)
+    const eastFace = counter(b, 0, 1, 13.85, -18.7)
+    eastFace.customBank(
+      [
+        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
+        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
+        { jp: 'みどりの券売機', en: 'Shinkansen / Express', kind: 'midori' },
+        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
+      ],
+      1.22,
+      { jp: '指定席・特急券・5489 / EX きっぷ受取', en: 'Shinkansen · Express · Online Ticket Pick-up' },
+    )
+    contact(b, 13.4, 0, -18.7, 2.6, 5.4)
+
+    // 2. East wall express bank inside Midori hall (svTicket_eastBank: x∈[43.9, 45.2], z∈[-25.6, -21.6])
+    const eastWall = counter(b, 0, -1, 44.62, -23.6)
+    eastWall.customBank(
+      [
+        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
+        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
+        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
+      ],
+      1.22,
+      { jp: 'みどりの券売機・受取コーナー', en: 'Reserved Seat & Pick-up Corner' },
+    )
+    contact(b, 44.55, 0, -23.6, 1.5, 4.1)
+  }
+
+  return { place, office, centralTicketBanks, legend, routes }
 }

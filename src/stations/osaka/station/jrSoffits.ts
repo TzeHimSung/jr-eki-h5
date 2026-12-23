@@ -5,6 +5,7 @@ import { surfaces } from '../world.ts'
 import eastLid from '../generated/midoCeiling.json' with { type: 'json' }
 import { bankOf } from './midoLandingLayout.ts'
 import { deliStair } from './eastCourtLayout.ts'
+import { COURT_BOUNDS, SERVICE_BOUNDS, type RectBounds } from './centralServiceLayout.ts'
 import { ramps, umekita } from '../layout.ts'
 
 const panel = new T.CylinderGeometry(1, 1, 0.069, 36, 1, false, 0, (Math.PI * 2) / 3 - 0.012)
@@ -93,10 +94,54 @@ function sheet(ribs: number, warm: boolean) {
     metalness: warm ? 0.14 : 0.37,
   })
 }
+function subtractRect(box: RectBounds, cut: RectBounds): RectBounds[] {
+  if (box.x1 <= cut.x0 + 0.01 || box.x0 >= cut.x1 - 0.01 || box.z1 <= cut.z0 + 0.01 || box.z0 >= cut.z1 - 0.01) {
+    return [box]
+  }
+  const out: RectBounds[] = []
+  if (box.x0 < cut.x0 - 0.01) out.push({ x0: box.x0, x1: cut.x0, z0: box.z0, z1: box.z1 })
+  if (box.x1 > cut.x1 + 0.01) out.push({ x0: cut.x1, x1: box.x1, z0: box.z0, z1: box.z1 })
+  const midX0 = Math.max(box.x0, cut.x0)
+  const midX1 = Math.min(box.x1, cut.x1)
+  if (midX1 - midX0 > 0.02) {
+    if (box.z0 < cut.z0 - 0.01) out.push({ x0: midX0, x1: midX1, z0: box.z0, z1: cut.z0 })
+    if (box.z1 > cut.z1 + 0.01) out.push({ x0: midX0, x1: midX1, z0: cut.z1, z1: box.z1 })
+  }
+  return out
+}
+
+function clipOutsideHoles(box: RectBounds, holes: readonly RectBounds[]): RectBounds[] {
+  let parts: RectBounds[] = [box]
+  for (const h of holes) {
+    parts = parts.flatMap((p) => subtractRect(p, h))
+  }
+  return parts
+}
+
+function frostedTroughMaterial() {
+  const map = canvas(256, 256, (c) => {
+    const g = c.createLinearGradient(0, 0, 256, 0)
+    g.addColorStop(0, '#ffe8b4')
+    g.addColorStop(0.5, '#fff8e2')
+    g.addColorStop(1, '#ffe5a8')
+    c.fillStyle = g
+    c.fillRect(0, 0, 256, 256)
+    c.fillStyle = '#d3b888'
+    for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 3)
+    c.fillRect(0, 0, 4, 256)
+    c.fillRect(252, 0, 4, 256)
+  })
+  return new T.MeshBasicMaterial({ map, toneMapped: false })
+}
+
 export function jrPanels() {
   const ribbed = sheet(31, false),
+    ribbedWhite = sheet(36, true),
     porcelain = sheet(4, true),
-    alloy = sheet(2, false)
+    alloy = sheet(2, false),
+    frostedLight = frostedTroughMaterial()
+  const mahogany = 0x5b3726
+  const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS]
   const arc = new T.RingGeometry(4.076, 4.182, 32, 1, -0.312, 0.624)
   arc.rotateZ(Math.PI / 2)
   arc.rotateX(Math.PI / 2)
@@ -137,8 +182,9 @@ export function jrPanels() {
     if (!below && (a.y !== 0 || u < -232 || u > 148 || v < -60 || v > 62)) return false
     const west = !below && u < -172 && v < 46
     const mido = u >= 108 && u < 130
-    const central = u > -17 && u < 10 && v < 46
-    const south = v > 37 && u > 47
+    const central = !below && u > -17 && u < 9.25 && v < 46
+    const centralEast = !below && a.y === 0 && u >= 9.25 && u < 53 && v >= -60 && v < 46
+    const south = v > 37 && u > 47 && !centralEast
     const undercroft = u < -81 && v > 37 && u > -140
     const overGate = (u >= -23 && u < -17) || (u > 89 && u <= 108)
     const eki = !below && u >= -82 && u < -48 && v < 46
@@ -146,8 +192,127 @@ export function jrPanels() {
       !below &&
       ((u >= -48 && u < -23 && v < 46) || (u >= -122 && u < -82 && v <= 37))
     const sakuraWest = !below && u >= -172 && u < -122 && v < 46
-    if (!below && !west && !mido && !central && !south && !undercroft && !overGate && !eki && !paidHall && !sakuraWest)
+    if (
+      !below &&
+      !west &&
+      !mido &&
+      !central &&
+      !centralEast &&
+      !south &&
+      !undercroft &&
+      !overGate &&
+      !eki &&
+      !paidHall &&
+      !sakuraWest
+    )
       return false
+    function spot(X: number, Z: number, diameter = 0.194, baseY = y) {
+      b.block(X, baseY - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
+      b.block(X, baseY - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
+    }
+
+    // Custom Central 1F white ribbed-arch soffit + warm frosted-glass light trough + mahogany edge trim
+    // across x∈[10,53], z∈[-60,46], cleanly clipped around stationService & entreMarche interior halls.
+    if (centralEast) {
+      const tileBox: RectBounds = { x0: u - w / 2, x1: u + w / 2, z0: v - d / 2, z1: v + d / 2 }
+      const pieces = clipOutsideHoles(tileBox, centralHoles)
+      const dxOff = x - u
+      const dzOff = z - v
+      for (const p of pieces) {
+        const pw = p.x1 - p.x0
+        const pd = p.z1 - p.z0
+        if (pw < 0.04 || pd < 0.04) continue
+        const pu = (p.x0 + p.x1) * 0.5
+        const pv = (p.z0 + p.z1) * 0.5
+        const lx = pu + dxOff
+        const lz = pv + dzOff
+
+        const inEastPassage = pu >= 46.0
+        const inEwConcourse = !inEastPassage && pv >= -13.0 && pv <= 9.0
+
+        if (inEwConcourse) {
+          // 22 m Central E-W concourse: white fine-ribbed arched vault rising toward z=-2.
+          // In Three.js right-handed coords, +rx tilts +Z downward so rx = +t * 0.051 matches d(arch)/dz.
+          const t = (pv + 2.0) / 11.0
+          const arch = 0.28 * Math.max(0, 1 - t * t)
+          const cy = y + arch
+          const tiltX = t * 0.051
+          b.block(lx, cy, lz, pw + 0.015, 0.11, pd + 0.025, 0xf3efe6, ribbedWhite, 0, tiltX, 0)
+          // Transverse aluminum arch rib at bay joint
+          b.block(lx - pw * 0.5 + 0.03, cy - 0.068, lz, 0.048, 0.045, pd + 0.01, 0xc9c6be, steel, 0, tiltX, 0)
+          // Watertight vertical closure spandrels at west (x=9.25) and east (x=46.0) ends of E-W vault
+          if (p.x0 <= 9.3) {
+            b.block(9.26 + dxOff, y + 0.18, lz, 0.08, 0.42, pd + 0.02, 0xe8e2d5, porcelain)
+          }
+          if (p.x1 >= 45.9) {
+            b.block(45.98 + dxOff, y + 0.18, lz, 0.08, 0.42, pd + 0.02, 0xe8e2d5, porcelain)
+          }
+          // North & south perimeter mahogany trim + warm frosted-glass light trough along z=-13 and z=9
+          // Bulkheads span y∈[3.78, 4.24] & overlap ±0.06 m into storefront headers so zero slit is ever visible.
+          if (p.z0 <= -12.6 && p.z1 > -12.6) {
+            const edgeZ = -12.74 + dzOff
+            b.block(lx, y - 0.04, edgeZ, pw + 0.02, 0.46, 0.64, 0xe8e2d5, porcelain)
+            b.block(lx, y - 0.28, edgeZ + 0.26, pw + 0.02, 0.075, 0.24, mahogany, steel)
+            b.block(lx, y - 0.16, edgeZ + 0.46, pw - 0.02, 0.24, 0.14, 0xfff3d4, frostedLight, 0, -0.35, 0)
+          } else if (p.z0 <= 8.6 && p.z1 > 8.6) {
+            const edgeZ = 8.74 + dzOff
+            b.block(lx, y - 0.04, edgeZ, pw + 0.02, 0.46, 0.64, 0xe8e2d5, porcelain)
+            b.block(lx, y - 0.28, edgeZ - 0.26, pw + 0.02, 0.075, 0.24, mahogany, steel)
+            b.block(lx, y - 0.16, edgeZ - 0.46, pw - 0.02, 0.24, 0.14, 0xfff3d4, frostedLight, 0, 0.35, 0)
+          } else if (pw > 1.2 && pd > 1.2) {
+            for (const sx of [-0.55, 0.55]) spot(lx + sx, lz, 0.16, cy)
+          }
+        } else if (inEastPassage) {
+          // Activated 7 m East Passage (x∈[46,53]): white fine-ribbed shallow arch + west mahogany trim + east warm light trough
+          const t = (pu - 49.5) / 3.5
+          const arch = 0.14 * Math.max(0, 1 - t * t)
+          const cy = y + arch
+          b.block(lx, cy, lz, pw - 0.01, 0.11, pd - 0.01, 0xf2eee5, ribbedWhite)
+          // West mahogany edge molding bordering stationService / entreMarche
+          if (p.x0 <= 46.2 && p.x1 > 46.2) {
+            const wx = 46.18 + dxOff
+            b.block(wx, y - 0.18, lz, 0.28, 0.24, pd, mahogany, steel)
+            b.block(wx + 0.19, y - 0.09, lz, 0.14, 0.08, pd - 0.04, 0xfff3d6, frostedLight)
+          }
+          // East warm frosted-glass cove + neat vertical closure to Midosuji y=4.082 soffit (zero z-fighting)
+          if (p.x0 <= 52.5 && p.x1 > 52.5) {
+            const ex = 52.52 + dxOff
+            b.block(ex, y - 0.15, lz, 0.36, 0.22, pd, 0xdfd8ca, porcelain)
+            b.block(ex - 0.22, y - 0.14, lz, 0.14, 0.24, pd - 0.04, 0xfff2d2, frostedLight, 0, 0, 0.32)
+            b.block(52.93 + dxOff, y + 0.06, lz, 0.08, 0.18, pd, 0xd8d4ca)
+          }
+          if (pu > 47.6 && pu < 51.4 && pw > 1.0 && pd > 1.0) {
+            spot(lx, lz - pd * 0.22, 0.17, cy)
+            spot(lx, lz + pd * 0.22, 0.17, cy)
+          }
+        } else {
+          // North passage (z∈[-60,-43]), South passage (z∈[34,46]), and narrow x∈[9.25,10] storefront apron
+          const isNorth = pv < -43.0
+          const isSouth = pv > 34.0
+          const midZ = isNorth ? -51.5 : 40.0
+          const span = isNorth ? 8.5 : 6.0
+          const t = (pv - midZ) / span
+          const arch = isNorth || isSouth ? 0.12 * Math.max(0, 1 - t * t) : 0
+          const cy = y + arch
+          b.block(lx, cy, lz, pw - 0.01, 0.11, pd - 0.01, 0xf1ede4, isNorth || isSouth ? ribbedWhite : porcelain)
+          // Mahogany edge trim + linear frosted glow strip along stationService north (z=-43) and entreMarche south (z=34)
+          if (isNorth && p.z0 <= -43.3 && p.z1 > -43.3) {
+            const nz = -43.25 + dzOff
+            b.block(lx, y - 0.16, nz, pw, 0.22, 0.32, mahogany, steel)
+            b.block(lx, y - 0.1, nz - 0.22, pw - 0.04, 0.14, 0.14, 0xfff3d4, frostedLight)
+          } else if (isSouth && p.z0 <= 34.3 && p.z1 > 34.3) {
+            const sz = 34.25 + dzOff
+            b.block(lx, y - 0.16, sz, pw, 0.22, 0.32, mahogany, steel)
+            b.block(lx, y - 0.1, sz + 0.22, pw - 0.04, 0.14, 0.14, 0xfff3d4, frostedLight)
+          }
+          if (pw > 1.0 && pd > 1.0) {
+            spot(lx, lz, 0.18, cy)
+          }
+        }
+      }
+      return true
+    }
+
     const metal = west || south || sakuraWest
     const color = below
       ? 0xdfdfdf
@@ -156,13 +321,18 @@ export function jrPanels() {
         : west || sakuraWest
           ? 0xc6c6c2
           : central
-            ? 0xeee7d9
+            ? 0xf2ede3
             : 0xe7e6dd
-    b.block(x, y, z, w - 0.011, 0.113, d - 0.01, color, metal ? ribbed : below ? alloy : porcelain)
-    function spot(X: number, Z: number, diameter = 0.194) {
-      b.block(X, y - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
-      b.block(X, y - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
-    }
+    b.block(
+      x,
+      y,
+      z,
+      w - 0.011,
+      0.113,
+      d - 0.01,
+      color,
+      metal ? ribbed : below ? alloy : central && i >= 2 && i <= 7 ? ribbedWhite : porcelain,
+    )
     if (eki) {
       // Warm timber slatted ceiling accents & spotlights for Eki Marche Osaka 1F
       for (const s of [-0.95, 0, 0.95]) {
@@ -183,10 +353,27 @@ export function jrPanels() {
     if (central && (i === 1 || i === 8)) {
       const dir = i === 1 ? 1 : -1
       const lip = x + dir * (w * 0.5 - 0.193)
-      b.block(x, y - 0.207, z, w, 0.319, d, 0xd7cebe)
-      b.block(lip, y - 0.39, z, 0.403, 0.064, d, 0x624a39, steel)
-      b.block(lip + dir * 0.243, y - 0.253, z, 0.136, 0.333, d, 0xffedc7, glow)
-      b.block(lip + dir * 0.685, y - 0.085, z, 0.813, 0.064, d, 0xfff7dc, glow)
+      b.block(x, y - 0.207, z, w, 0.319, d, 0xdfd8ca)
+      // Mahogany architectural trim on east edge (i===8), silver frame on west frosted light trough (i===1)
+      b.block(lip, y - 0.39, z, 0.42, 0.075, d, i === 8 ? mahogany : 0x5d6166, steel)
+      if (i === 1) {
+        // Iconic tilted warm frosted-glass segmented light trough facing east into central concourse
+        b.block(lip + 0.36, y - 0.24, z, 0.64, 0.34, d - 0.06, 0xfff3d4, frostedLight, 0, 0, 0.42)
+        for (const mz of [-d * 0.33, 0, d * 0.33]) {
+          b.block(lip + 0.36, y - 0.24, z + mz, 0.68, 0.36, 0.036, 0x8d9094, steel, 0, 0, 0.42)
+        }
+      } else {
+        b.block(lip + dir * 0.243, y - 0.253, z, 0.136, 0.333, d, 0xffedc7, glow)
+        b.block(lip + dir * 0.685, y - 0.085, z, 0.813, 0.064, d, 0xfff7dc, glow)
+      }
+      return true
+    }
+    if (central && i >= 2 && i <= 7) {
+      // Subtle shallow white-ribbed vault ribs across the N-S central concourse (keeps y=4.05 rods seated!)
+      const centerDist = Math.abs(i - 4.5)
+      const ribDrop = 0.065 + centerDist * 0.022
+      b.block(x, y - ribDrop, z - d * 0.5 + 0.04, w - 0.04, 0.034, 0.048, 0xd4d0c7, steel)
+      for (const s of [-1, 1]) spot(x + s * 0.34, z, 0.145)
       return true
     }
     if (west && u < -201 && (i === 1 || i === 5 || i === 9)) {

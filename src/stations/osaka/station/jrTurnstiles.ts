@@ -20,8 +20,7 @@ function revisedLane(gate: (typeof gates)[number]) {
 export function jrIcLanes(gate: (typeof gates)[number]): number[] {
   const revised = revisedLane(gate)
   return lanes.filter((z) => {
-    if (gate.name === 'エキマルシェ大阪口') return false
-    if (gate.name === '南口') return true
+    if (gate.name === 'エキマルシェ大阪口' || gate.name === '南口') return true
     if (gate.name === '中央口') return z !== lanes[0] && z !== lanes[3]
     if (gate.name === '御堂筋口') return z > 0 || Math.abs(z) < 2 * pitch
     return Math.abs(z) < 2 * pitch || z === revised

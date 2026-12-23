@@ -94,8 +94,7 @@ test('Each approach presents its own right-hand IC pad, indicator and matching t
       assert.equal(ends[0], ends[1], name + ' same lane')
       if (!ends[0]) marked.push(lane)
     }
-    if (name === '南口') assert.deepEqual(marked, lanes)
-    else if (name === 'エキマルシェ大阪口') assert.deepEqual(marked, [])
+    if (name === '南口' || name === 'エキマルシェ大阪口') assert.deepEqual(marked, lanes)
     else assert.ok(marked.length > 0 && marked.length < lanes.length, name + ' mixed and IC-only')
     if (name === '中央口')
       assert.deepEqual(

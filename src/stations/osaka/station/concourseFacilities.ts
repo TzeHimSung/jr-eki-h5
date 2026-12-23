@@ -4,7 +4,6 @@ import type { Pos } from '../../../core/world.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 import { facilityBanks, umekitaFrame, type FacilityBank } from './concourseFacilityLayout.ts'
 
-const timber = 0x7b583a
 const oak = 0x9c7852
 const darkFrame = 0x262930
 const limestone = 0xe3ddd2
@@ -142,36 +141,12 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
   b.finish(78)
 }
 
-function ekiMarchePortal(scene: T.Scene) {
-  // Overhead timber & warm-glow entrance arch facing Eki Marche Osaka Gate (x=-48, z=4)
-  // spanning the open 19 m entrance gap between ekiNorth (z=-7) and ekiMarket (z=12).
-  // Bottom clearance is y=2.98 m (zero walkway or sightline obstruction).
+function umestBanner(scene: T.Scene) {
+  // Overhead double-sided entrance banner for Eki Marche Osaka UMEST centered cleanly over the Sakurabashi walkway
   const g = new T.Group()
-  g.name = 'Eki Marche Osaka Entrance Portal'
+  g.name = 'Eki Marche Osaka UMEST Banner'
   scene.add(g)
   const b = new Batch(g)
-  const x = -62.4
-  const zMid = 2.5
-  const span = 19.0
-  b.block(x, 3.52, zMid, 0.46, 0.92, span, timber)
-  b.block(x, 3.04, zMid, 0.52, 0.09, span, darkFrame, steel)
-  b.block(x, 3.08, zMid, 0.54, 0.04, span - 0.6, warm, glow)
-  for (let z = -6.2; z <= 11.2; z += 1.45) {
-    b.block(x, 3.52, z, 0.52, 0.86, 0.08, oak)
-  }
-  const signW = 7.4
-  const signH = 0.72
-  const portalMat = umedaFaceMaterial(
-    { jp: 'エキマルシェ大阪', en: 'EKIMARCHE OSAKA · Dining & Sweets', align: 'center' },
-    signW,
-    signH,
-    'osc',
-    'Eki Marche Osaka entrance portal',
-  )
-  b.wall(x + 0.25, 3.52, zMid, signW, signH, Math.PI / 2, portalMat)
-  b.wall(x - 0.25, 3.52, zMid, signW, signH, -Math.PI / 2, portalMat)
-
-  // Overhead double-sided entrance banner for Eki Marche Osaka UMEST centered cleanly over the Sakurabashi walkway
   const umestX = -132.2
   const umestZ = -21.0
   const umestMat = umedaFaceMaterial(
@@ -206,11 +181,11 @@ export function concourseFacilities(scene: T.Scene) {
   for (const bank of facilityBanks) {
     drawBank(bank.local === 'umekita' ? umekitaGroup : worldGroup, bank)
   }
-  const showPortal = ekiMarchePortal(scene)
+  const showUmest = umestBanner(scene)
 
   return (p: Pos) => {
     worldGroup.visible = p.y >= -3 && p.y <= 18 && p.x > -180 && p.x < 95 && Math.abs(p.z) < 105
     umekitaGroup.visible = p.y < 1 && p.y >= -13 && Math.hypot(p.x - umekitaFrame.x, p.z - umekitaFrame.z) < 115
-    showPortal(p)
+    showUmest(p)
   }
 }

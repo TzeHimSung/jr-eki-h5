@@ -82,6 +82,8 @@ import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { skyCorridor } from './station/skyCorridorLayout.ts'
 import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
+import { centralServicePlan } from './station/centralServiceLayout.ts'
+import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
@@ -319,11 +321,6 @@ export const viaductPiers = [
   [403, -12, 17],
 ]
 for (const [x, n, s] of viaductPiers) for (const z of [n, s]) fixture(0, x, z, 1.44, 1.76)
-shop('ekiNorth', -79, -48, -63, -7)
-shop('ekiMarket', -79, 12, -60, 23.5)
-shop('stationService', 10, -43, 46, -13)
-shop('entreMarche', 10, 9, 46, 34)
-shop('sakura', -141, 7, -135, 32)
 shop('umest', -141, -48, -135, -4)
 fixtures.push(
   ...displayFixtures,
@@ -676,6 +673,8 @@ for (const district of [
   skyCorridor,
   westCorridorLiftPlan,
   tokiPlazaPlan,
+  centralServicePlan,
+  ekiMarchePlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

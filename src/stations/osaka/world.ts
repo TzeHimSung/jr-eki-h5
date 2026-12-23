@@ -104,6 +104,12 @@ import {
   westCorridorLiftPlan,
 } from './lifts/index.ts'
 import { skyCorridor } from './station/skyCorridorLayout.ts'
+import { centralServicePlan, centralServiceStaff } from './station/centralServiceLayout.ts'
+import {
+  ekiMarcheMeetingPoints,
+  ekiMarchePlan,
+  ekiMarcheStaff,
+} from './districts/station/ekiMarcheLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -146,6 +152,8 @@ export const staff = [
   ...lucuaBarchicaStaff,
   ...south14.diningStaff,
   ...south16.diningStaff,
+  ...centralServiceStaff,
+  ...ekiMarcheStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -236,6 +244,8 @@ places.push(
   ...jrStandPlan.pins,
   ...platformAmenityPlan.pins,
   ...courtPlan.pins,
+  ...centralServicePlan.pins,
+  ...ekiMarchePlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -432,6 +442,7 @@ export const meetingPoints: Spawn[] = [
   ...lucuaBarchicaMeetingPoints,
   ...hankyu9fMeetingPoints,
   ...hankyu10fMeetingPoints,
+  ...ekiMarcheMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
