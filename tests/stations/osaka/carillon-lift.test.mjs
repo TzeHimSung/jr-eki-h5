@@ -16,11 +16,11 @@ const paper = () => {
 const read = async (f) => gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('Carillon Midosuji-side lift connects B1, 1F and 2F on the public south side only', () => {
+test('Carillon Midosuji-side lift connects B2, B1, 1F and 2F on the public south side only', () => {
   assert.ok(w.lifts.includes(carillonLift))
-  assert.deepEqual(carillonLift.levels, [-6, 0, 6])
-  assert.deepEqual(carillonLift.numbers, [-1, 1, 2])
-  assert.equal(carillonLiftPlan.pins.length, 3)
+  assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6])
+  assert.deepEqual(carillonLift.numbers, [-2, -1, 1, 2])
+  assert.equal(carillonLiftPlan.pins.length, 4)
 
   for (const y of carillonLift.levels) {
     const p = landing(carillonLift, y)
@@ -40,10 +40,13 @@ test('Carillon Midosuji-side lift connects B1, 1F and 2F on the public south sid
   assert.equal(w.zone({ x: 137.5, y: 6, z: -71.7 })?.id, 'carillonPlaza')
 })
 
-test('Public navigation uses the Carillon Midosuji-side lift between B1, 1F and 2F without entering JR paid areas', async (t) => {
+test('Public navigation uses the Carillon Midosuji-side lift between B2, B1, 1F and 2F without entering JR paid areas', async (t) => {
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
   for (const [fromId, toId] of [
+    ['carillonLiftB2', 'carillonLift2'],
+    ['carillonLift2', 'carillonLiftB2'],
+    ['carillonLiftB2', 'carillonLiftB1'],
     ['carillonLiftB1', 'carillonLift2'],
     ['carillonLift2', 'carillonLift1'],
     ['carillonLift1', 'carillonLiftB1'],
@@ -59,7 +62,7 @@ test('Public navigation uses the Carillon Midosuji-side lift between B1, 1F and 
   }
 })
 
-test('Riding the Carillon Midosuji-side lift across B1, 1F and 2F finishes cleanly and walks south', async (t) => {
+test('Riding the Carillon Midosuji-side lift across B2, B1, 1F and 2F finishes cleanly and walks south', async (t) => {
   const c = await controller(
     { root: new T.Group(), animate() {} },
     new T.PerspectiveCamera(56, 16 / 9, 0.065, 1350),
@@ -67,7 +70,8 @@ test('Riding the Carillon Midosuji-side lift across B1, 1F and 2F finishes clean
   )
   t.after(() => c.dispose())
   for (const [from, to] of [
-    [6, -6],
+    [6, -12],
+    [-12, -6],
     [-6, 0],
     [0, 6],
   ]) {
@@ -96,7 +100,7 @@ test('Carillon Midosuji-side lift portals and 1F core render cleanly with animat
   const tick = carillonLiftArt(scene)
   tick(0, landing(carillonLift, 6), undefined)
   delete globalThis.document
-  for (const code of ['B1', '1F', '2F']) {
+  for (const code of ['B2', 'B1', '1F', '2F']) {
     const portal = scene.getObjectByName('Carillon Midosuji lift ' + code)
     assert.ok(portal, 'missing portal ' + code)
     assert.equal(portal.children.filter((o) => o.userData.slideOpenX !== undefined).length, 2)

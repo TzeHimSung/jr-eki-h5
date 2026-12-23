@@ -359,6 +359,37 @@ function localFinish(y: number) {
       glaze=.31;
       grout=.74;
       trim=0.;
+    }else if(groundPos.x>= -112.2&&groundPos.x<=126.2&&groundPos.y>= -104.2&&groundPos.y<= -63.8){
+      if(groundPos.x< -73.8){
+        // Kitchen & Market warm brown European crazy-paving flagstone (#a89074)
+        tile=groundPos/vec2(.66,.52);
+        tile.x+=fract(floor(tile.y)*.417);
+        vec2 flag=floor(tile);
+        float stone=fract(dot(flag,vec2(.5231,.7193)));
+        diffuseColor.rgb*=mix(vec3(.74,.61,.47),vec3(.92,.79,.63),stone);
+        glaze=.18;
+        grout=.84;
+        trim=0.;
+      }else if(groundPos.x< -16.){
+        // LUCUA Food Hall east concourse large pale beige-grey stone tiles (#d8d2c7)
+        tile=groundPos/.72;
+        tile.x+=.5*mod(floor(tile.y),2.);
+        float grain=fract(dot(floor(tile),vec2(.3817,.6413)));
+        diffuseColor.rgb*=vec3(1.06,1.03,.98)*(.955+.075*grain);
+        glaze=.36;
+        grout=.78;
+        trim=0.;
+      }else{
+        // LUCUA Barchica warm honey oak long-plank wood-grain tile laid E-W (#a98155)
+        tile=groundPos/vec2(1.38,.185);
+        tile.x+=fract(floor(tile.y)*.3819);
+        float plank=fract(dot(floor(tile),vec2(.6137,.4219)));
+        float grain=sin(groundPos.y*58.+sin(groundPos.x*2.4+plank*4.));
+        diffuseColor.rgb*=mix(vec3(.72,.52,.33),vec3(.93,.71,.46),plank*.72+.18+.05*grain);
+        glaze=.34;
+        grout=.62;
+        trim=0.;
+      }
     }else if(groundPos.x>180.){
       vec2 market=${floorAxis(arcade)};
       tile=market/.646;
@@ -383,7 +414,21 @@ function localFinish(y: number) {
     vec2 hankyu=${floorAxis(arcade)};
     vec2 apron=${floorAxis(umekita)};
     vec2 links=${floorAxis(visionSite)};
-    if(links.x> -12.07&&links.x<8.18&&links.y> -18.63&&links.y<29.1){
+    if(groundPos.x>=18.8&&groundPos.x<=118.2&&groundPos.y>= -93.2&&groundPos.y<= -75.2){
+      // LUCUA East B1F warm cream polished terrazzo (#d6cec0)
+      tile=(groundPos-vec2(19.,-84.5))/.64;
+      diffuseColor.rgb*=vec3(1.07,1.045,.995);
+      glaze=.58;
+      grout=.88;
+      trim=0.;
+    }else if(groundPos.x>= -112.2&&groundPos.x<= -22.4&&groundPos.y>= -104.2&&groundPos.y<= -63.8){
+      // LUCUA 1100 B1F cool light-grey matte retail tile (#cfd2d5)
+      tile=(groundPos-vec2(-112.,-104.))/.60;
+      diffuseColor.rgb*=vec3(.99,1.03,1.08);
+      glaze=.26;
+      grout=.84;
+      trim=0.;
+    }else if(links.x> -12.07&&links.x<8.18&&links.y> -18.63&&links.y<29.1){
       tile=links/.602;
       vec2 layer=floor(tile);
       float speck=fract(dot(layer,vec2(.428,.737)));

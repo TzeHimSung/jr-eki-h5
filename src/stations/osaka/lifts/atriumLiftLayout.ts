@@ -3,20 +3,22 @@ import { floorplan } from '../../../kit/floorplan.ts'
 
 // South car of the existing 3-car North Gate Building see-through elevator
 // bank (Fujitec Sky Saloon on the east side of Atrium Plaza: x∈[13.9, 17.8],
-// z∈[-81.25, -71.75]). Connects all six walkable public concourses aligned
-// with the shaft: B1 North Underground, 1F Central North / LUCUA 1F, 2F
-// Atrium Plaza, 5F Toki-no-Hiroba, 7F North Gate Gallery, and 10F LUCUA Dining.
+// z∈[-81.25, -71.75]). Connects all seven walkable public concourses aligned
+// with the shaft: B2 LUCUA Food Hall & Barchica, B1 North Underground / LUCUA B1,
+// 1F Central North / LUCUA 1F, 2F Atrium Plaza, 5F Toki-no-Hiroba, 7F North Gate
+// Gallery, and 10F LUCUA Dining.
 export const atriumLiftZ = -76.5 + 9.5 / 3
 
 export const atriumLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
   x: 15.85,
   z: atriumLiftZ,
   offset: 0,
-  levels: [-6, 0, 6, 18, 26, 39],
-  numbers: [-1, 1, 2, 5, 7, 10],
-  shaft: { yaw: Math.PI / 2, width: 2.9, depth: 3.9, approach: 1.26, sides: [1, 1, 1, 1, 1, 1] },
+  levels: [-12, -6, 0, 6, 18, 26, 39],
+  numbers: [-2, -1, 1, 2, 5, 7, 10],
+  shaft: { yaw: Math.PI / 2, width: 2.9, depth: 3.9, approach: 1.26, sides: [1, 1, 1, 1, 1, 1, 1] },
   name: { 'zh-CN': '北楼中庭观光电梯', en: 'North Gate Atrium Observation Lift' },
   stops: [
+    { 'zh-CN': '地下二层 · LUCUA 美食大厅・バルチカ', en: 'B2 · LUCUA Food Hall & Barchica' },
     { 'zh-CN': '北地下通道 · 御堂筋线・梅北地下', en: 'North Underground · Midosuji / Umekita Cellar' },
     { 'zh-CN': '中央北口 · LUCUA 1F', en: 'Central North Gate · LUCUA 1F' },
     { 'zh-CN': '中庭广场 · LUCUA 2F', en: 'Atrium Plaza · LUCUA 2F' },
@@ -30,21 +32,31 @@ export const atriumLiftPlan = floorplan()
 const g = atriumLiftPlan.at()
 
 // 1F, 2F, 5F, 7F, and 10F already carry the 3.9 × 9.5 m 3-car shaft fixture
-// in layout.ts and northRoofLayout.ts; add the matching B1 shaft enclosure.
-g.block(
-  -6,
-  atriumLift.x,
-  atriumLift.z,
-  atriumLift.shaft.width,
-  atriumLift.shaft.depth,
-  atriumLift.shaft.yaw,
-  4.34,
-)
+// in layout.ts and northRoofLayout.ts; add the matching B2 and B1 shaft enclosures.
+for (const y of [-12, -6]) {
+  g.block(
+    y,
+    atriumLift.x,
+    atriumLift.z,
+    atriumLift.shaft.width,
+    atriumLift.shaft.depth,
+    atriumLift.shaft.yaw,
+    4.34,
+  )
+}
 
 const stopCopy: Record<
   number,
   [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
 > = {
+  [-12]: [
+    'atriumLiftB2',
+    '北楼中庭观光电梯 B2',
+    'Atrium Observation Lift · B2',
+    'ノースゲートビルディング 中央エレベーター B2',
+    '北门大厦三联观光电梯的地下二层乘梯口，位于 LUCUA バルチカ（Barchica）宽厅与东窄廊交汇处，向西直通 LUCUA 美食大厅（Food Hall），可无障碍直达 B1、1F、2F、5F、7F 与 10F。',
+    'B2 lobby of the North Gate panoramic observation lift bank between LUCUA Barchica and LUCUA Food Hall, offering step-free service across B1, 1F, 2F, 5F, 7F and 10F.',
+  ],
   [-6]: [
     'atriumLiftB1',
     '北楼中庭观光电梯 B1',

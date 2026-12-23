@@ -54,6 +54,17 @@ import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { cafeStaff, courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
+import { lucuaB1MeetingPoints, lucuaB1Plan, lucuaB1Staff } from './districts/north/lucuaB1Layout.ts'
+import {
+  lucuaFoodHallMeetingPoints,
+  lucuaFoodHallPlan,
+  lucuaFoodHallStaff,
+} from './districts/north/lucuaFoodHallLayout.ts'
+import {
+  lucuaBarchicaMeetingPoints,
+  lucuaBarchicaPlan,
+  lucuaBarchicaStaff,
+} from './districts/north/lucuaBarchicaLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
@@ -117,6 +128,9 @@ export const staff = [
   ...marketStaff,
   ...cinemaStaff,
   ...diningStaff,
+  ...lucuaB1Staff,
+  ...lucuaFoodHallStaff,
+  ...lucuaBarchicaStaff,
   ...south14.diningStaff,
   ...south16.diningStaff,
 ]
@@ -199,6 +213,9 @@ places.push(
   ...sunDecks.pins,
   ...lucua.pins,
   ...lucua1100GroundPlan.pins,
+  ...lucuaB1Plan.pins,
+  ...lucuaFoodHallPlan.pins,
+  ...lucuaBarchicaPlan.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
   ...platformAmenityPlan.pins,
@@ -390,7 +407,14 @@ export function walkwaySpeed(p: Pos): Point {
 // Place waiting passengers in pairs by real door positions on the local
 // normal. Drop obstructed spots instead of burying a passenger in a stair.
 export const queues: Spawn[] = []
-export const meetingPoints: Spawn[] = [...busQueues, ...maruQueue, ...orderLine]
+export const meetingPoints: Spawn[] = [
+  ...busQueues,
+  ...maruQueue,
+  ...orderLine,
+  ...lucuaB1MeetingPoints,
+  ...lucuaFoodHallMeetingPoints,
+  ...lucuaBarchicaMeetingPoints,
+]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
 }
@@ -634,6 +658,9 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
   const rink = localSpot(iceRinkSite.x, 0, iceRinkSite.z, 26, 3.2)
   const dining = Math.max(
     localSpot(355, -12, -200, 34),
+    localSpot(-60, -12, -84, 52),
+    localSpot(13.4, -12, -84.5, 34),
+    localSpot(75, -12, -84.5, 48),
     localSpot(-287.3, -6, -213.7, 30),
     localSpot(143.0, -6, 293.7, 24),
     localSpot(228.1, -6, 81.7, 26),

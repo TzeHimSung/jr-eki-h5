@@ -10,6 +10,7 @@ import soffits from '../generated/soffits.json' with { type: 'json' }
 import { eastHall, transfers } from '../districts/underground/transferLayout.ts'
 import { screens, southBlades, south14, south15, south16, sunDecks } from '../districts/south/sunLayout.ts'
 import { northRoof, diningEdge, escalatorSigns, flightX, blades, upperEdges } from '../districts/north/northRoofLayout.ts'
+import { LUCUA_B2_CAMERA_CLEAR, lucuaB2Outline, lucuaB2Ramps } from '../districts/north/lucuaUndergroundLinks.ts'
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -78,6 +79,7 @@ room(
   marketPlan.ramps,
 )
 room(eastHall, -12, 3.67, -6, transfers.ramps)
+room(lucuaB2Outline, -12, LUCUA_B2_CAMERA_CLEAR, -6, [...lucuaB2Ramps])
 for (const well of diamorGalleryWells) room(well, -6, 3.92, 0)
 room(
   diningEdge,

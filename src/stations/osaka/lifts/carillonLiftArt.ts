@@ -65,24 +65,25 @@ function floorDisplay(initial: string) {
 }
 
 function cabinDirectory() {
-  const map = canvas(384, 420, (c) => {
+  const map = canvas(384, 460, (c) => {
     c.fillStyle = '#1d1c1a'
-    c.fillRect(0, 0, 384, 420)
+    c.fillRect(0, 0, 384, 460)
     c.fillStyle = '#c2a472'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'NORTH GATE', 192, 46, 28, '#e8d4b4', 700, 'center')
-    label(c, '御堂筋側エレベーター', 192, 82, 24, '#fff8ec', 600, 'center')
+    label(c, 'NORTH GATE', 192, 44, 28, '#e8d4b4', 700, 'center')
+    label(c, '御堂筋側エレベーター', 192, 80, 24, '#fff8ec', 600, 'center')
     const rows = [
       ['2F', 'カリヨン広場・ルクア 2F'],
       ['1F', '御堂筋北口・ルクア 1F'],
-      ['B1', '北地下通道・御堂筋線'],
+      ['B1', 'ルクア B1・御堂筋線 梅田駅'],
+      ['B2', 'ルクア バルチカ'],
     ] as const
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 148 + i * 86
+      const y = 136 + i * 74
       c.fillStyle = '#534a3e'
-      c.fillRect(24, y - 24, 336, 2)
-      label(c, fl, 40, y + 16, 38, '#ffd98a', 760, 'left')
-      label(c, desc, 122, y + 16, 22, '#f5efe6', 540, 'left', 240)
+      c.fillRect(24, y - 20, 336, 2)
+      label(c, fl, 40, y + 14, 34, '#ffd98a', 760, 'left')
+      label(c, desc, 118, y + 14, 20, '#f5efe6', 540, 'left', 244)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -140,7 +141,7 @@ function groundCore(g: T.Group, ledMat: T.Material) {
     0.56,
     0,
     umedaFaceMaterial(
-      { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B1 / 1F / 2F', floor: '1F', icons: ['elevator'], align: 'left' },
+      { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: '1F', icons: ['elevator'], align: 'left' },
       5.54,
       0.56,
       'osc',
@@ -171,9 +172,33 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
   const doorH = 2.3
   const doorHalfW = 0.825
 
-  if (y === -6) {
-    // B1 recessed portal frame flush on the north concourse wall
-    const h = 4.3
+  if (y === -6 || y === -12) {
+    const h = y === -12 ? 4.35 : 4.3
+    const hw = shaft.width / 2
+    // Full freestanding limestone casing on B2 (sits open inside the east flare of Barchica)
+    if (y === -12) {
+      b.block(0, h / 2, -d + 0.14, shaft.width - 0.56, h, 0.28, limestone, stone)
+      for (const s of sides) {
+        b.block(s * (hw - 0.14), h / 2, -0.14, 0.28, h, shaft.depth - 0.32, limestone, stone)
+        b.block(s * (hw - 0.01), h / 2, -d + 0.01, 0.08, h, 0.08, bronze, steel)
+        b.block(s * (hw - 0.01), h / 2, d - 0.01, 0.08, h, 0.08, bronze, steel)
+        b.block(s * (hw + 0.01), 0.12, 0, 0.04, 0.24, shaft.depth - 0.12, iron, steel)
+        b.block(s * (hw + 0.01), h - 0.14, 0, 0.04, 0.22, shaft.depth - 0.12, bronze, steel)
+        b.block(s * (hw + 0.02), h - 0.27, 0, 0.03, 0.04, shaft.depth - 0.2, warm, glow)
+      }
+      b.block(0, 0.12, -d - 0.01, shaft.width - 0.12, 0.24, 0.04, iron, steel)
+      b.block(0, h - 0.14, -d - 0.01, shaft.width - 0.12, 0.22, 0.04, bronze, steel)
+      const sideSign = umedaFaceMaterial(
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: 'B2', icons: ['elevator'] },
+        2.6,
+        0.48,
+        'osc',
+        'Midosuji-side Elevators B2 side',
+      )
+      b.wall(-hw - 0.032, 3.22, 0, 2.6, 0.48, -pi / 2, sideSign)
+      b.wall(hw + 0.032, 3.22, 0, 2.6, 0.48, pi / 2, sideSign)
+    }
+    // Front (+Z) portal frame facing the B1 concourse / B2 Barchica east lobby
     for (const s of sides) {
       b.block(s * 1.12, h / 2, d - 0.14, 0.56, h, 0.28, champagne, stone)
       b.block(s * 0.84, doorH / 2, d - 0.03, 0.06, doorH, 0.12, 0x514e4d, steel)
@@ -194,11 +219,11 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
       0.48,
       0,
       umedaFaceMaterial(
-        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · 1F / 2F', floor: 'B1', icons: ['elevator'] },
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: code, icons: ['elevator'] },
         2.64,
         0.48,
         'osc',
-        'Midosuji-side Elevators B1',
+        `Midosuji-side Elevators ${code}`,
       ),
     )
   }
@@ -276,9 +301,9 @@ function carillonCabin(scene: T.Scene, ledMat: T.Material) {
   b.block(0, 2.46, hd - 0.035, w - 0.04, 0.32, 0.07, iron, steel)
   b.wall(0, 2.46, hd - 0.078, 0.48, 0.18, pi, ledMat)
 
-  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.12, 0.44, iron, steel)
-  b.wall(hw - 0.046, 1.56, hd - 0.56, 0.38, 0.44, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.88 + idx * 0.12
+  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.24, 0.44, iron, steel)
+  b.wall(hw - 0.046, 1.62, hd - 0.56, 0.38, 0.46, -pi / 2, cabinDirectory())
+  const buttonY = (idx: number) => 0.8 + idx * 0.125
   for (let i = 0; i < carillonLift.levels.length; i++) {
     b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.068, 0.16, 0x8f949a, steel)
   }
