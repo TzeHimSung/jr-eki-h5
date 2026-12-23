@@ -52,10 +52,10 @@ test('Wave 1: multi-face 1F concourse leases, UMEST and 3F OSC info desk are act
   }
 })
 
-test('Wave 2: barrier-free lift network closes all 43 lifts and 114 landings cleanly', () => {
+test('Wave 2: barrier-free lift network closes all 43 lifts and 116 landings cleanly', () => {
   assert.equal(lifts.length, 43)
   const landings = lifts.reduce((sum, l) => sum + l.stops.length, 0)
-  assert.equal(landings, 114)
+  assert.equal(landings, 116)
 
   const byStops = (match) => lifts.find((l) => l.name.en.includes(match))
   const ys = (l) => l.levels

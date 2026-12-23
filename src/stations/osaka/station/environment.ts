@@ -339,15 +339,69 @@ function localFinish(y: number) {
       diffuseColor.rgb*=vec3(.825,.604,.44);
       glaze=.09;
     }`
+  if (y === 33)
+    return `
+    vec2 hk=${floorAxis(arcade)};
+    bool inPlaza=hk.x>= -39.2&&hk.x<= -10.8&&hk.y>=37.8&&hk.y<=86.2;
+    if(inPlaza){
+      // Hankyu 9F Festival Plaza: warm honey sandstone flagstone with cream travertine divider bands
+      float border=min(min(abs(hk.x+39.0),abs(hk.x+11.0)),min(abs(hk.y-38.0),abs(hk.y-86.0)));
+      float band=min(abs(hk.x+25.0),abs(hk.y-66.0));
+      if(border<1.25||band<0.55){
+        tile=hk/.68;
+        float grain=fract(dot(floor(tile),vec2(.413,.629)));
+        diffuseColor.rgb*=vec3(1.07,1.01,.89)*(.95+.08*grain);
+        glaze=.42;
+        grout=.62;
+      }else{
+        tile=hk/vec2(.74,.58);
+        tile.x+=fract(floor(tile.y)*.3819);
+        float flag=fract(dot(floor(tile),vec2(.5231,.7193)));
+        diffuseColor.rgb*=mix(vec3(.92,.78,.56),vec3(1.08,.95,.72),flag);
+        glaze=.30;
+        grout=.74;
+      }
+      trim=0.;
+    }else{
+      // 9F surrounding Event Hall, cafes & cultural wing: warm cream limestone tile
+      tile=hk/.68;
+      float grain=fract(dot(floor(tile),vec2(.371,.613)));
+      diffuseColor.rgb*=vec3(1.07,1.02,.93)*(.96+.07*grain);
+      glaze=.38;
+      grout=.68;
+      trim=0.;
+    }`
   if (y === 39)
     return `
-    if(groundPos.y> -99.75){
+    if(groundPos.x<160.&&groundPos.y> -99.75){
       tile=groundPos/vec2(.64,.428);
       tile.x+=.5*mod(floor(tile.y),2.);
       vec2 uv=floor(tile);
       float tint=fract(sin(dot(uv,vec2(3.21,79.055)))*218.54);
       diffuseColor.rgb*=mix(vec3(.43,.363,.293),vec3(.91,.773,.584),tint);
       glaze=.27;
+    }else if(groundPos.x>=160.){
+      vec2 hk=${floorAxis(arcade)};
+      if(hk.y<89.0){
+        // Hankyu 10F Umeda SOUQ & Gift Salon: warm honey birch long-plank wood floor (#dcc194)
+        tile=hk/vec2(.18,1.35);
+        tile.y+=fract(floor(tile.x)*.3819);
+        float plank=fract(dot(floor(tile),vec2(.6137,.4219)));
+        float fiber=sin(hk.x*54.+sin(hk.y*2.2+plank*4.));
+        diffuseColor.rgb*=mix(vec3(.92,.77,.56),vec3(1.09,.95,.73),plank*.7+.2+.05*fiber);
+        glaze=.32;
+        grout=.56;
+        trim=0.;
+      }else{
+        // Hankyu 10F HANKYU BEAUTY MAISON (2026-11 renovation): luminous warm white marble
+        tile=hk/.78;
+        float grain=fract(dot(floor(tile),vec2(.419,.673)));
+        float vein=smoothstep(.45,.95,abs(sin(hk.x*1.6+hk.y*1.1+sin(hk.y*2.4)*.8)));
+        diffuseColor.rgb*=mix(vec3(1.10,1.08,1.04),vec3(1.16,1.14,1.10),vein)*(.96+.06*grain);
+        glaze=.68;
+        grout=.42;
+        trim=0.;
+      }
     }`
   if (y === linkHall.y)
     return `
@@ -529,7 +583,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
     const lights = bakeFloor(y, geo.boundingBox!)
     const active = { value: 0 }
     floor.userData.bake = lights.texture
-    m.customProgramCacheKey = () => (y <= 6 || y === 12 || y >= 39 ? 'station-paving-' + y : 'station-paving')
+    m.customProgramCacheKey = () => (y <= 6 || y === 12 || y >= 33 ? 'station-paving-' + y : 'station-paving')
     // The linear RGBA16F target has a spare alpha channel. A negative value
     // marks polished stone only; ordinary coverage and additive lights cannot
     // create a receiver. Keep the PBR environment as the fallback on misses.

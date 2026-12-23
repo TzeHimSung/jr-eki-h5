@@ -17,6 +17,9 @@ import { platforms, platformFixtures, platformPosts, platformAt } from './rail/r
 import { ino } from './districts/west/inogateLayout.ts'
 import { barchica } from './districts/west/barchicaLayout.ts'
 import { flagship } from './districts/south/flagshipLayout.ts'
+import { hankyuUpperLinksPlan } from './districts/south/hankyuUpperLinks.ts'
+import { hankyu9fPlazaPlan } from './districts/south/hankyu9fPlazaLayout.ts'
+import { hankyu10fSouqPlan } from './districts/south/hankyu10fSouqLayout.ts'
 import { foodPlan } from './districts/east/depachikaLayout.ts'
 import { marketPlan } from './districts/east/hankyuMarketLayout.ts'
 import { east } from './districts/east/eastLayout.ts'
@@ -81,7 +84,7 @@ import { skyCorridor } from './station/skyCorridorLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
-export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 39, 45, 56, 60, 65, 70]
+export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 33, 39, 45, 56, 60, 65, 70]
 export const floorNames = [
   'B2',
   'B1',
@@ -92,6 +95,7 @@ export const floorNames = [
   '4F',
   '5F',
   '7F',
+  '9F',
   '10F',
   '11F',
   '14F',
@@ -655,6 +659,9 @@ for (const district of [
   flagship,
   foodPlan,
   marketPlan,
+  hankyuUpperLinksPlan,
+  hankyu9fPlazaPlan,
+  hankyu10fSouqPlan,
   northRoof,
   northDining,
   cinemaPlan,

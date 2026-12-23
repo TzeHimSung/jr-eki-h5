@@ -4,9 +4,10 @@ import { floorplan } from '../../../kit/floorplan.ts'
 import { arcade } from '../districts/east/eastLayout.ts'
 import { publicElevators } from '../districts/south/hanshinLayout.ts'
 
-// 1. Hankyu Department Store Umeda Main Store 4-storey elevator (37th lift):
-// B2 Fresh Market <-> B1 Depachika Food Hall <-> 1F Accessories <-> 2F Beauty.
-// Placed at arcade local (-49, 61) facing +u (east) where all 4 floors are open and lane-free.
+// 1. Hankyu Department Store Umeda Main Store 6-storey elevator (37th lift):
+// B2 Fresh Market <-> B1 Depachika Food Hall <-> 1F Accessories <-> 2F Beauty
+// <-> 9F Festival Plaza (祝祭広場) <-> 10F Umeda SOUQ & Beauty Maison.
+// Placed at arcade local (-49, 61) facing +u (east) where all 6 floors are open and lane-free.
 const [hkx, hkz] = localPoint(arcade.x, arcade.z, arcade.yaw, -49, 61)
 export const hankyuDeptLiftYaw = arcade.yaw + Math.PI / 2 // faces +u
 
@@ -14,15 +15,17 @@ export const hankyuDeptLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
   x: hkx,
   z: hkz,
   offset: 0,
-  levels: [-12, -6, 0, 6],
-  numbers: [-2, -1, 1, 2],
-  shaft: { yaw: hankyuDeptLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1, 1, 1] },
+  levels: [-12, -6, 0, 6, 33, 39],
+  numbers: [-2, -1, 1, 2, 9, 10],
+  shaft: { yaw: hankyuDeptLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1, 1, 1, 1, 1] },
   name: { 'zh-CN': '阪急百货梅田本店电梯', en: 'Hankyu Department Store Lift' },
   stops: [
     { 'zh-CN': '地下二层 · 生鲜市场 · 木村水果', en: 'B2 · Fresh Market & Kimura Fruit' },
     { 'zh-CN': '地下一层 · 食品馆 Depachika', en: 'B1 · Depachika Food Hall' },
     { 'zh-CN': '一层 · 配饰馆 · 主大堂', en: '1F · Accessories & Main Concourse' },
     { 'zh-CN': '二层 · 美妆馆 · 连廊', en: '2F · Cosmetics & Skybridge' },
+    { 'zh-CN': '九层 · 祝祭广场 · 催场 · 咖啡', en: '9F · Festival Plaza, Event Hall & Cafes' },
+    { 'zh-CN': '十层 · 梅田集市 Souq · 美妆馆', en: '10F · Umeda SOUQ & Beauty Maison' },
   ],
 }
 
@@ -52,7 +55,7 @@ export const deptStoreLifts = [hankyuDeptLift, hanshinDeptLift] as const
 export const deptStoreLiftPlan = floorplan()
 const g = deptStoreLiftPlan.at()
 for (const y of hankyuDeptLift.levels) {
-  const h = y === -12 ? 4.04 : y === -6 ? 4.24 : 5.36
+  const h = y === -12 ? 4.04 : y === -6 ? 4.24 : y >= 33 ? 4.82 : 5.36
   g.block(y, hankyuDeptLift.x, hankyuDeptLift.z, hankyuDeptLift.shaft.width, hankyuDeptLift.shaft.depth, hankyuDeptLiftYaw, h)
 }
 // Hanshin 1F & 2F already carry the 4.3 x 3.29 collision block in hanshinLayout.ts; add B1 only.
@@ -68,32 +71,48 @@ const stopCopy: Record<
       '阪急百货电梯 B2',
       'Hankyu Department Store Lift · B2',
       '阪急うめだ本店 エレベーター B2',
-      '阪急百货梅田本店地下二层生鲜市场电梯厅，紧邻木村水果与生鲜柜台，可无障碍直达 B1 食品馆、1F 配饰馆与 2F 美妆馆。',
-      'B2 Fresh Market elevator lobby inside Hankyu Department Store Umeda beside Kimura Fruit, connecting directly to B1 Depachika, 1F Accessories and 2F Beauty.',
+      '阪急百货梅田本店地下二层生鲜市场电梯厅，紧邻木村水果与生鲜柜台，可无障碍直达 B1 食品馆、1F–2F 主馆及 9F 祝祭广场、10F 梅田集市。',
+      'B2 Fresh Market elevator lobby inside Hankyu Department Store Umeda beside Kimura Fruit, connecting directly to B1 Depachika, 1F-2F and 9F-10F.',
     ],
     [-6]: [
       'hankyuDeptLiftB1',
       '阪急百货电梯 B1',
       'Hankyu Department Store Lift · B1',
       '阪急うめだ本店 エレベーター B1',
-      '阪急百货梅田本店地下一层 Depachika 食品馆电梯厅，可无障碍换乘至 B2 生鲜市场、1F 主大堂与 2F 美妆馆。',
-      'B1 Depachika Food Hall elevator lobby in Hankyu Department Store Umeda, offering step-free travel across B2 Fresh Market, 1F and 2F.',
+      '阪急百货梅田本店地下一层 Depachika 食品馆电梯厅，可无障碍直达 B2 生鲜市场、1F–2F 及 9F 祝祭广场、10F 梅田集市。',
+      'B1 Depachika Food Hall elevator lobby in Hankyu Department Store Umeda, offering step-free travel across B2 Fresh Market, 1F-2F and 9F-10F.',
     ],
     0: [
       'hankyuDeptLift1',
       '阪急百货电梯 1F',
       'Hankyu Department Store Lift · 1F',
       '阪急うめだ本店 エレベーター 1F',
-      '阪急百货梅田本店一层配饰馆电梯厅，毗邻 1F 南北丝带灯通廊与圣诞橱窗，直通地下食品层与 2F 美妆馆。',
-      '1F Accessories lobby elevator inside Hankyu Department Store Umeda near the Lumiere Ribbon concourse and Christmas windows, serving B2 to 2F.',
+      '阪急百货梅田本店一层配饰馆电梯厅，毗邻 1F 南北丝带灯通廊与圣诞橱窗，直通地下食品层、2F 美妆馆及 9F 祝祭广场、10F 梅田集市。',
+      '1F Accessories lobby elevator inside Hankyu Department Store Umeda near the Lumiere Ribbon concourse and Christmas windows, serving B2 to 10F.',
     ],
     6: [
       'hankyuDeptLift2',
       '阪急百货电梯 2F',
       'Hankyu Department Store Lift · 2F',
       '阪急うめだ本店 エレベーター 2F',
-      '阪急百货梅田本店二层美妆馆电梯厅，可无障碍直下 1F 主层、B1 食品馆与 B2 生鲜市场，并衔接二层步行连桥。',
-      '2F Cosmetics gallery elevator lobby in Hankyu Department Store Umeda linking the pedestrian bridge with 1F, B1 Depachika and B2 Fresh Market.',
+      '阪急百货梅田本店二层美妆馆电梯厅，衔接二层步行连桥，可无障碍直达 B2–1F 各层以及 9F 祝祭广场与 10F 梅田集市。',
+      '2F Cosmetics gallery elevator lobby in Hankyu Department Store Umeda linking the pedestrian bridge with B2-1F, 9F Festival Plaza and 10F Umeda SOUQ.',
+    ],
+    33: [
+      'hankyuDeptLift9',
+      '阪急百货电梯 9F',
+      'Hankyu Department Store Lift · 9F',
+      '阪急うめだ本店 エレベーター 9F',
+      '阪急百货梅田本店九层 JR 侧电梯厅，步出即达挑高祝祭广场、大阶梯与冬季市集，可无障碍直达十层梅田集市与 B2–2F 各层。',
+      '9F JR-side elevator lobby inside Hankyu Department Store Umeda opening onto the soaring Festival Plaza, grand staircase and seasonal market, serving B2 to 10F.',
+    ],
+    39: [
+      'hankyuDeptLift10',
+      '阪急百货电梯 10F',
+      'Hankyu Department Store Lift · 10F',
+      '阪急うめだ本店 エレベーター 10F',
+      '阪急百货梅田本店十层 JR 侧电梯厅，面向祝祭广场中庭回廊与梅田集市 Souq，南侧衔接美妆馆，可直下 9F 及 B2–2F。',
+      '10F JR-side elevator lobby in Hankyu Department Store Umeda facing the Festival Plaza overlook gallery, Umeda SOUQ and Beauty Maison, with direct service to 9F and B2-2F.',
     ],
   },
   hanshin: {

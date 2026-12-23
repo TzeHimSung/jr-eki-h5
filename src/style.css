@@ -805,13 +805,13 @@ select,
     text-align: center;
   }
 }
-@media (max-height: 650px) {
+@media (max-height: 860px) {
   #mapcontrols {
     gap: 8px;
   }
   #floors button,
   #zoom button {
-    height: 32px;
+    height: 30px;
   }
 }
 @media (max-width: 730px) {
