@@ -43,6 +43,10 @@ import { transport } from './rail/transport.ts'
 import { carillonArt } from './districts/north/carillon.ts'
 import { skyCorridorArt } from './station/skyCorridorArt.ts'
 import { lucuaArt } from './districts/north/lucua.ts'
+import { addLucuaUndergroundLinks } from './districts/north/lucuaUndergroundLinksArt.ts'
+import { addLucuaB1 } from './districts/north/lucuaB1Art.ts'
+import { addLucuaFoodHall } from './districts/north/lucuaFoodHallArt.ts'
+import { addLucuaBarchica } from './districts/north/lucuaBarchicaArt.ts'
 import { jrTicketing } from './station/jrTicketing.ts'
 import { borders, storefronts } from './districts/interiors/shops.ts'
 
@@ -54,6 +58,10 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const northPassage = northReturn(scene)
   const signs = wayfinding(scene)
   const lucua = lucuaArt(scene)
+  const lucuaLinks = addLucuaUndergroundLinks(scene)
+  const lucuaB1 = addLucuaB1(scene)
+  const lucuaFoodHall = addLucuaFoodHall(scene)
+  const lucuaBarchica = addLucuaBarchica(scene)
   const carillon = carillonArt(scene)
   const skyDeck = skyCorridorArt(scene)
   const north = northDistrict(scene)
@@ -236,6 +244,10 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     northPassage(p)
     signs(p)
     lucua(p)
+    lucuaLinks(time, p)
+    lucuaB1(p)
+    lucuaFoodHall(p)
+    lucuaBarchica(p)
     carillon(p)
     skyDeck(p)
     north(p)

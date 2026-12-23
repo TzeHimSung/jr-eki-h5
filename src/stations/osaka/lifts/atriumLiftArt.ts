@@ -131,27 +131,28 @@ function atriumPanorama() {
 }
 
 function cabinDirectory() {
-  const map = canvas(384, 540, (c) => {
+  const map = canvas(384, 560, (c) => {
     c.fillStyle = '#1b1d22'
-    c.fillRect(0, 0, 384, 540)
+    c.fillRect(0, 0, 384, 560)
     c.fillStyle = '#b49464'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'NORTH GATE', 192, 46, 30, '#e5cfad', 700, 'center')
-    label(c, '中央エレベーター', 192, 84, 26, '#fff8ec', 600, 'center')
+    label(c, 'NORTH GATE', 192, 44, 30, '#e5cfad', 700, 'center')
+    label(c, '中央エレベーター', 192, 80, 25, '#fff8ec', 600, 'center')
     const rows = [
       ['10F', 'LUCUA ダイニング・和らぎの庭'],
       ['7F', 'ノースゲート 7F 連絡通路'],
       ['5F', '時空の広場・金時計'],
       ['2F', 'アトリウム広場・中央北口'],
       ['1F', '中央北口・ルクア 1F'],
-      ['B1', '北地下通道・御堂筋線'],
+      ['B1', 'ルクア B1・北地下通道'],
+      ['B2', 'バルチカ・ルクア フードホール'],
     ] as const
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 132 + i * 64
+      const y = 122 + i * 60
       c.fillStyle = '#4f463a'
-      c.fillRect(24, y - 16, 336, 2)
-      label(c, fl, 40, y + 14, 32, '#ffe3a6', 760, 'left')
-      label(c, desc, 118, y + 14, 19, '#f4efe6', 540, 'left', 246)
+      c.fillRect(24, y - 18, 336, 2)
+      label(c, fl, 40, y + 12, 30, '#ffe3a6', 760, 'left')
+      label(c, desc, 114, y + 12, 18, '#f4efe6', 540, 'left', 250)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -177,10 +178,10 @@ function landingPortal(
   const doorH = 2.24
   const jambW = 0.22
 
-  // Full freestanding architectural tower enclosure on B1 (1F/2F/10F sit inside
-  // the 42.6 m glass shaft built by atrium.ts).
-  if (y === -6) {
-    const h = 4.34
+  // Full freestanding architectural tower enclosure on B2 and B1 (1F/2F/5F/7F/10F
+  // sit inside the 42.6 m glass shaft built by atrium.ts).
+  if (y === -6 || y === -12) {
+    const h = y === -12 ? 4.35 : 4.34
     // Back (-Z) and side (±X) limestone walls with bronze corner reveals
     b.block(0, h / 2, -d + 0.14, shaft.width - 0.6, h, 0.28, limestone, stone)
     for (const s of sides) {
@@ -199,13 +200,18 @@ function landingPortal(
       b.block(s * 1.02, h / 2, d - 0.14, 0.84, h, 0.28, champagne, stone)
     }
     b.block(0, doorH + (h - doorH) / 2, d - 0.14, 1.2, h - doorH - 0.01, 0.28, champagne, stone)
-    // B1 wayfinding plaques on north (-X) and south (+X) shaft faces
+    // B2/B1 wayfinding plaques on north (-X) and south (+X) shaft faces
     const sideSign = umedaFaceMaterial(
-      { jp: '中央エレベーター', en: 'North Gate Elevators · 1F / 2F / 10F', floor: 'B1', icons: ['elevator'] },
+      {
+        jp: '中央エレベーター',
+        en: y === -12 ? 'North Gate Elevators · B1–10F' : 'North Gate Elevators · B2–10F',
+        floor: floorCode,
+        icons: ['elevator'],
+      },
       2.6,
       0.48,
       'osc',
-      'Atrium lift B1 side',
+      `Atrium lift ${floorCode} side`,
     )
     b.wall(hw + 0.032, 3.22, 0, 2.6, 0.48, pi / 2, sideSign)
     b.wall(-hw - 0.032, 3.22, 0, 2.6, 0.48, -pi / 2, sideSign)
@@ -225,12 +231,12 @@ function landingPortal(
   b.block(0.92, 1.15, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
   b.block(0.92, 1.01, d + 0.072, 0.06, 0.06, 0.018, 0xffe096, glow)
 
-  // OSC bilingual header plaque on B1, 1F, 2F, 5F, 7F, and 10F
+  // OSC bilingual header plaque on B2, B1, 1F, 2F, 5F, 7F, and 10F
   const headerY = y === 39 ? 3.268 : 2.98
   const headerMat = umedaFaceMaterial(
     {
       jp: '中央エレベーター',
-      en: y === 39 ? 'ELEVATORS' : 'Central Elevators · B1–10F',
+      en: y === 39 ? 'ELEVATORS' : 'Central Elevators · B2–10F',
       floor: floorCode,
       icons: ['elevator'],
     },
@@ -353,17 +359,17 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   b.wall(0, 2.44, hd - 0.078, 0.52, 0.2, pi, ledMat)
 
   // Car Operating Panel on interior right-of-door wall (+X = south side, facing inward)
-  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.32, 0.46, darkFrame, steel)
-  b.wall(hw - 0.046, 1.66, hd - 0.56, 0.4, 0.52, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.78 + idx * 0.095
+  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.38, 0.46, darkFrame, steel)
+  b.wall(hw - 0.046, 1.7, hd - 0.56, 0.4, 0.54, -pi / 2, cabinDirectory())
+  const buttonY = (idx: number) => 0.72 + idx * 0.098
   for (let i = 0; i < atriumLift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.058, 0.16, 0x8f949a, steel)
+    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.056, 0.16, 0x8f949a, steel)
   }
   b.finish()
 
   // Live glowing destination button highlight
   const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.076, 0.172),
+    new T.BoxGeometry(0.022, 0.072, 0.172),
     new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
   )
   activeBtn.visible = false

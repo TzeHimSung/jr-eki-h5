@@ -20,12 +20,12 @@ delete globalThis.document
 const read = async (f) => gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('North Gate Atrium observation lift connects B1, 1F, 2F, 5F, 7F and 10F on the public east side only', () => {
+test('North Gate Atrium observation lift connects B2, B1, 1F, 2F, 5F, 7F and 10F on the public east side only', () => {
   assert.ok(w.lifts.includes(atriumLift))
-  assert.deepEqual(atriumLift.levels, [-6, 0, 6, 18, 26, 39])
-  assert.deepEqual(atriumLift.numbers, [-1, 1, 2, 5, 7, 10])
+  assert.deepEqual(atriumLift.levels, [-12, -6, 0, 6, 18, 26, 39])
+  assert.deepEqual(atriumLift.numbers, [-2, -1, 1, 2, 5, 7, 10])
   assert.equal(atriumLift.levels.length, atriumLift.stops.length)
-  assert.equal(atriumLiftPlan.pins.length, 6)
+  assert.equal(atriumLiftPlan.pins.length, 7)
 
   for (const y of atriumLift.levels) {
     const p = landing(atriumLift, y)
@@ -48,15 +48,18 @@ test('North Gate Atrium observation lift connects B1, 1F, 2F, 5F, 7F and 10F on 
   assert.equal(w.zone({ x: 29, y: 39, z: -61 })?.id, 'lucuaDining')
 })
 
-test('Public navigation uses the Atrium observation lift between B1, 1F, 2F and 10F without entering JR paid areas', async (t) => {
+test('Public navigation uses the Atrium observation lift between B2, B1, 1F, 2F and 10F without entering JR paid areas', async (t) => {
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
   for (const [fromId, toId, mustRideLift] of [
     ['atriumLift2', 'atriumLift5', true],
     ['atriumLift5', 'atriumLift7', true],
     ['atriumLift2', 'atriumLift10', true],
-    ['atriumLift10', 'atriumLiftB1', true],
+    ['atriumLift10', 'atriumLiftB2', true],
+    ['atriumLiftB2', 'atriumLiftB1', true],
     ['atriumLiftB1', 'atriumLift1', true],
+    ['atriumLift2', 'atriumLiftB2', true],
+    ['atriumPlaza', 'lucuaFoodHall', false],
     ['atriumPlaza', 'lucuaDining', false],
     ['umekitaCellar', 'yawaragi', false],
   ]) {
@@ -79,7 +82,7 @@ test('Public navigation uses the Atrium observation lift between B1, 1F, 2F and 
   }
 })
 
-test('Riding the Atrium lift from 2F to 10F, 10F to B1, and B1 to 1F completes cleanly and walks forward', async (t) => {
+test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cleanly and walks forward', async (t) => {
   const c = await controller(
     { root: new T.Group(), animate() {} },
     new T.PerspectiveCamera(56, 16 / 9, 0.065, 1350),
@@ -90,7 +93,8 @@ test('Riding the Atrium lift from 2F to 10F, 10F to B1, and B1 to 1F completes c
     [6, 18],
     [18, 26],
     [26, 39],
-    [39, -6],
+    [39, -12],
+    [-12, -6],
     [-6, 0],
     [0, 6],
   ]) {
@@ -120,13 +124,13 @@ test('Riding the Atrium lift from 2F to 10F, 10F to B1, and B1 to 1F completes c
   }
 })
 
-test('Atrium lift portals slide open cleanly on all 6 floors with unobstructed cabin entry', () => {
+test('Atrium lift portals slide open cleanly on all 7 floors with unobstructed cabin entry', () => {
   globalThis.document = { createElement: paper }
   const scene = new T.Scene()
   const tick = atriumLiftArt(scene)
   tick(0, landing(atriumLift, 6), undefined)
   delete globalThis.document
-  for (const code of ['B1', '1F', '2F', '5F', '7F', '10F']) {
+  for (const code of ['B2', 'B1', '1F', '2F', '5F', '7F', '10F']) {
     const portal = scene.getObjectByName('Atrium observation lift ' + code)
     assert.ok(portal, 'missing portal ' + code)
     const sliding = portal.children.filter((o) => o.userData.slideOpenX !== undefined)

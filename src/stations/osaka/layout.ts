@@ -70,6 +70,10 @@ import { jrStandPlan } from './station/jrStandsLayout.ts'
 import { courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
+import { lucuaUndergroundLinksPlan } from './districts/north/lucuaUndergroundLinks.ts'
+import { lucuaB1Plan } from './districts/north/lucuaB1Layout.ts'
+import { lucuaFoodHallPlan } from './districts/north/lucuaFoodHallLayout.ts'
+import { lucuaBarchicaPlan } from './districts/north/lucuaBarchicaLayout.ts'
 import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
@@ -654,6 +658,10 @@ for (const district of [
   northRoof,
   northDining,
   cinemaPlan,
+  lucuaUndergroundLinksPlan,
+  lucuaB1Plan,
+  lucuaFoodHallPlan,
+  lucuaBarchicaPlan,
   sunDecks,
   ...paidStationLiftPlans,
   ...commercialPublicLiftPlans,

@@ -4,7 +4,8 @@ import { floorplan } from '../../../kit/floorplan.ts'
 
 // Car #3 (i = 2, east-center bay) of the 4-car North Gate Building
 // Midosuji-side elevator bank (御堂筋側 エレベーター) facing south onto
-// Carillon Plaza 2F, Midosuji North 1F, and the B1 North Underground Concourse.
+// Carillon Plaza 2F, Midosuji North 1F, B1 North Underground Concourse,
+// and B2 LUCUA Barchica east end.
 export const carillonLiftX = midoBank.x0 + ((midoBank.x1 - midoBank.x0) * 2.5) / 4
 export const carillonLiftDepth = 3.9
 export const carillonLiftZ = midoBank.z1 - carillonLiftDepth / 2
@@ -13,11 +14,12 @@ export const carillonLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } 
   x: carillonLiftX,
   z: carillonLiftZ,
   offset: 0,
-  levels: [-6, 0, 6],
-  numbers: [-1, 1, 2],
-  shaft: { yaw: 0, width: 2.74, depth: carillonLiftDepth, approach: 1.54, sides: [1, 1, 1] },
+  levels: [-12, -6, 0, 6],
+  numbers: [-2, -1, 1, 2],
+  shaft: { yaw: 0, width: 2.74, depth: carillonLiftDepth, approach: 1.54, sides: [1, 1, 1, 1] },
   name: { 'zh-CN': '御堂筋侧钟琴电梯', en: 'Midosuji-side Carillon Lift' },
   stops: [
+    { 'zh-CN': '地下二层 · LUCUA バルチカ', en: 'B2 · LUCUA Barchica' },
     { 'zh-CN': '北地下通道 · 御堂筋线梅田站北口', en: 'North Underground · Midosuji Line North Gate' },
     { 'zh-CN': '御堂筋北口 · LUCUA 东馆 1F', en: 'Midosuji North Gate · LUCUA East 1F' },
     { 'zh-CN': '钟琴广场 · LUCUA 2F', en: 'Carillon Plaza · LUCUA 2F' },
@@ -28,7 +30,7 @@ export const carillonLiftPlan = floorplan()
 const g = carillonLiftPlan.at()
 
 // 2F (y = 6) already carries the full 4-car midoBank collision block in
-// carillonLayout.ts. Add matching 1F core block and B1 recessed shaft seal.
+// carillonLayout.ts. Add matching 1F core block and B2/B1 shaft seals.
 g.block(
   0,
   (midoBank.x0 + midoBank.x1) / 2,
@@ -38,20 +40,30 @@ g.block(
   0,
   5.1,
 )
-g.block(
-  -6,
-  carillonLift.x,
-  carillonLift.z,
-  carillonLift.shaft.width,
-  carillonLift.shaft.depth,
-  0,
-  4.34,
-)
+for (const y of [-12, -6]) {
+  g.block(
+    y,
+    carillonLift.x,
+    carillonLift.z,
+    carillonLift.shaft.width,
+    carillonLift.shaft.depth,
+    0,
+    4.34,
+  )
+}
 
 const stopCopy: Record<
   number,
   [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
 > = {
+  [-12]: [
+    'carillonLiftB2',
+    '御堂筋侧电梯 B2',
+    'Midosuji-side Lift · B2',
+    'ノースゲートビルディング 御堂筋側エレベーター B2',
+    'LUCUA バルチカ（Barchica）东端尽头的御堂筋侧电梯厅，可无障碍直上 B1 御堂筋线梅田站北口、1F 御堂筋北口与 2F 钟琴广场。',
+    'B2 lobby of the Midosuji-side elevator bank at the east end of LUCUA Barchica, serving B1 Midosuji Line North Gate, 1F Midosuji North and 2F Carillon Plaza.',
+  ],
   [-6]: [
     'carillonLiftB1',
     '御堂筋侧电梯 B1',
