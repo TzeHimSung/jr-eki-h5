@@ -11,6 +11,15 @@ import { eastHall, transfers } from '../districts/underground/transferLayout.ts'
 import { screens, southBlades, south14, south15, south16, sunDecks } from '../districts/south/sunLayout.ts'
 import { northRoof, diningEdge, escalatorSigns, flightX, blades, upperEdges } from '../districts/north/northRoofLayout.ts'
 import { LUCUA_B2_CAMERA_CLEAR, lucuaB2Outline, lucuaB2Ramps } from '../districts/north/lucuaUndergroundLinks.ts'
+import {
+  HANKYU_9F_CAMERA_CLEAR,
+  HANKYU_9F_Y,
+  HANKYU_10F_CAMERA_CLEAR,
+  HANKYU_10F_Y,
+  HANKYU_ATRIUM_VOID,
+  hankyuEscalatorRamps,
+  hankyuUpperOutline,
+} from '../districts/south/hankyuUpperLinks.ts'
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -238,6 +247,40 @@ room(
 room(south16, 65, 4.29, 70, sunDecks.ramps)
 for (const { x, y, z, width, finish } of screens)
   if (finish === 'door') plate(x, y + 3.736, z, width, 0.53, 2.27)
+// Hankyu Dept 9F & 10F surrounding corridor ceilings, cutting out the central
+// 28 x 48 m Festival Plaza atrium void (and 9F escalator wells) so the camera
+// soars freely inside the 4-storey atrium and up the Grand Staircase.
+{
+  const voidRing = [...HANKYU_ATRIUM_VOID, HANKYU_ATRIUM_VOID[0]]
+  const escHoles = hankyuEscalatorRamps.map((r) => {
+    const hole: Point[] = []
+    for (const [s, t] of [
+      [-1, 0],
+      [1, 0],
+      [1, 1],
+      [-1, 1],
+    ]) {
+      const p = rampPoint(r, t * r.length, s * r.w)
+      hole.push([p.x, p.z])
+    }
+    return [...hole, hole[0]]
+  })
+  cameraCeilings.push({
+    y: HANKYU_9F_Y + HANKYU_9F_CAMERA_CLEAR,
+    top: HANKYU_10F_Y,
+    rings: [[...hankyuUpperOutline, hankyuUpperOutline[0]], voidRing, ...escHoles],
+  })
+  cameraCeilings.push({
+    y: HANKYU_10F_Y + HANKYU_10F_CAMERA_CLEAR,
+    top: 44.6,
+    rings: [[...hankyuUpperOutline, hankyuUpperOutline[0]], voidRing],
+  })
+  cameraCeilings.push({
+    y: 49.0,
+    top: 50.5,
+    rings: [voidRing],
+  })
+}
 // Covered soffit overhangs along the 3F North Gate sky corridor (north half
 // under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade).
 for (const [x0, z0, x1, z1, clear, top] of [

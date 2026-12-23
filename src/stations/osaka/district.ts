@@ -13,6 +13,9 @@ import { southGate } from './station/southGate.ts'
 import { southTerraces } from './districts/south/sun.ts'
 import { hanshinDistrict } from './districts/south/hanshin.ts'
 import { flagshipDistrict } from './districts/south/flagship.ts'
+import { addHankyuUpperLinks } from './districts/south/hankyuUpperLinksArt.ts'
+import { addHankyu9fPlaza } from './districts/south/hankyu9fPlazaArt.ts'
+import { addHankyu10fSouq } from './districts/south/hankyu10fSouqArt.ts'
 import { depachika } from './districts/east/depachika.ts'
 import { hankyuMarket } from './districts/east/hankyuMarket.ts'
 import { upperDistrict } from './districts/north/northRoof.ts'
@@ -72,6 +75,9 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const yodobashi = linksDistrict(scene)
   const east = eastDistrict(scene)
   const flagship = flagshipDistrict(scene)
+  const hankyuLinks = addHankyuUpperLinks(scene)
+  const hankyu9f = addHankyu9fPlaza(scene)
+  const hankyu10f = addHankyu10fSouq(scene)
   const foodHall = depachika(scene)
   const market = hankyuMarket(scene)
   const roofs = upperDistrict(scene)
@@ -258,6 +264,9 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     yodobashi(time, p)
     east(time, p)
     flagship(p)
+    hankyuLinks(p)
+    hankyu9f(p)
+    hankyu10f(p)
     foodHall(p)
     market(p)
     roofs(time, p)

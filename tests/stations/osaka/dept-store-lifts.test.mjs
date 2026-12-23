@@ -23,10 +23,10 @@ const controls = async (t) => {
   return { c, camera, root }
 }
 
-test('Hankyu (B2-2F) and Hanshin (B1-2F) Department Store lifts serve walkable public landings', () => {
+test('Hankyu (B2-2F, 9F-10F) and Hanshin (B1-2F) Department Store lifts serve walkable public landings', () => {
   assert.deepEqual(
     hankyuDeptLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['B2', 'B1', '1F', '2F'],
+    ['B2', 'B1', '1F', '2F', '9F', '10F'],
   )
   assert.deepEqual(
     hanshinDeptLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
@@ -46,7 +46,7 @@ test('Hankyu (B2-2F) and Hanshin (B1-2F) Department Store lifts serve walkable p
   }
 })
 
-test('Riding Hankyu (B2->2F->B1) and Hanshin (B1->2F->1F) Department Store lifts preserves running mode', async (t) => {
+test('Riding Hankyu (B2->2F->9F->10F->B1) and Hanshin (B1->2F->1F) Department Store lifts preserves running mode', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, pairs] of [
@@ -54,7 +54,9 @@ test('Riding Hankyu (B2->2F->B1) and Hanshin (B1->2F->1F) Department Store lifts
       hankyuDeptLift,
       [
         [-12, 6],
-        [6, -6],
+        [6, 33],
+        [33, 39],
+        [39, -6],
         [-6, 0],
       ],
     ],
@@ -88,7 +90,11 @@ test('Public routes connect Hankyu Depachika and Hanshin Snack Park across floor
   t.after(guide.dispose)
   for (const [fromId, toId] of [
     ['hankyuDeptLiftB2', 'hankyuDeptLift2'],
+    ['hankyuDeptLift2', 'hankyuDeptLift9'],
+    ['hankyuDeptLift9', 'hankyuDeptLift10'],
     ['hankyuFood', 'hankyuBeauty'],
+    ['hankyuBeauty', 'hankyuFestivalPlaza'],
+    ['hankyuFestivalPlaza', 'hankyuUmedaSouq'],
     ['hanshinDeptLiftB1', 'hanshinDeptLift2'],
     ['hanshinStore', 'hanshinDeck'],
   ]) {

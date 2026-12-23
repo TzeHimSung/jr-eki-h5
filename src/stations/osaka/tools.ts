@@ -8,6 +8,7 @@ import { diamorGalleryWells } from './districts/underground/diamorEastLayout.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
 import { atriumVoid } from './districts/umekita/grandLayout.ts'
 import { aobaVoid, lowerVoid } from './districts/umekita/greenPlaceLayout.ts'
+import { HANKYU_ATRIUM_VOID } from './districts/south/hankyuUpperLinks.ts'
 import { entCut, entWallID, herbisRoad } from './districts/west/herbisLayout.ts'
 import { artVoid } from './districts/west/inogateLayout.ts'
 import { areas, fixtures as layoutFixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
@@ -79,6 +80,7 @@ async function bakeOsaka(io: BakeIO) {
     for (const well of jointWells) if (well.y === y) cuts.push(box(well))
     if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid])
     if (y === 12) cuts.push([aobaVoid])
+    if (y === 39) cuts.push([HANKYU_ATRIUM_VOID])
     if (y === 0)
       cuts.push(
         ...lakes.map((a) => [a.points]),

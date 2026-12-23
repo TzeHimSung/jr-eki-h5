@@ -13,6 +13,11 @@ import { umedaFaceMaterial } from '../signage/index.ts'
 const pi = Math.PI
 const sides = [-1, 1] as const
 const hkCream = 0xdfd5c5
+const hkUpperLimestone = 0xe8dfd0
+const hkFlutedBronze = 0x5c4c3f
+const hkChampagne = 0xb79b78
+const hkOpalGlass = 0xf2f0e6
+const hkAmberLintel = 0xffca6e
 const hkMaroon = 0x5c2231
 const hkBrass = 0xc39766
 const hsStone = 0x54473d
@@ -81,21 +86,25 @@ function directoryMat(title: string, subtitle: string, accent: string, rows: rea
     c.fillRect(0, 0, 384, 420)
     c.fillStyle = accent
     c.fillRect(0, 0, 384, 8)
-    label(c, title, 192, 42, 24, '#eeddc2', 700, 'center')
-    label(c, subtitle, 192, 76, 22, '#fff8ec', 600, 'center')
-    const step = Math.floor(270 / rows.length)
+    label(c, title, 192, 40, 24, '#eeddc2', 700, 'center')
+    label(c, subtitle, 192, 72, 21, '#fff8ec', 600, 'center')
+    const compact = rows.length > 4
+    const startY = compact ? 116 : 136
+    const step = Math.floor((compact ? 290 : 270) / rows.length)
+    const flSize = compact ? 27 : 34
+    const descSize = compact ? 18 : 20
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 136 + i * step
+      const y = startY + i * step
       c.fillStyle = '#50423b'
-      c.fillRect(24, y - 20, 336, 2)
-      label(c, fl, 38, y + 14, 34, '#ffd482', 760, 'left')
-      label(c, desc, 114, y + 14, 20, '#f4efe6', 540, 'left', 248)
+      c.fillRect(24, y - (compact ? 16 : 20), 336, 2)
+      label(c, fl, 36, y + (compact ? 11 : 14), flSize, '#ffd482', 760, 'left')
+      label(c, desc, 114, y + (compact ? 11 : 14), descSize, '#f4efe6', 540, 'left', 248)
     }
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 
-// 1. Hankyu Department Store Umeda Main Store (B2-2F)
+// 1. Hankyu Department Store Umeda Main Store (B2-2F, 9F-10F)
 function buildHankyuDeptBank(scene: T.Scene) {
   const led = floorDisplay('1F', '#2a121a', '#c39766')
   const { width: w, depth: d } = hankyuDeptLift.shaft // 2.66 x 2.66
@@ -112,44 +121,68 @@ function buildHankyuDeptBank(scene: T.Scene) {
     scene.add(g)
 
     const b = new Batch(g)
-    const h = y === -12 ? 4.0 : y === -6 ? 4.2 : 5.32
+    const upper = y >= 33
+    const h = y === -12 ? 4.0 : y === -6 ? 4.2 : upper ? 4.78 : 5.32
     const pierW = hw - doorHalf
+    const stoneColor = upper ? hkUpperLimestone : hkCream
+    const jambColor = upper ? hkChampagne : hkBrass
 
-    // Warm cream limestone piers & gilded brass jambs
+    // Front piers & doorway surround
     for (const s of sides) {
-      b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, hkCream, stoneMat)
-      b.block(s * (doorHalf + 0.055), doorH / 2 + 0.01, hd - 0.02, 0.11, doorH - 0.02, 0.08, hkBrass, steel)
+      b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, stoneColor, stoneMat)
+      b.block(s * (doorHalf + 0.055), doorH / 2 + 0.01, hd - 0.02, 0.11, doorH - 0.02, 0.08, jambColor, steel)
     }
-    b.block(0, doorH + (h - 0.02 - doorH) / 2, hd - 0.14, doorHalf * 2, h - 0.02 - doorH, 0.28, hkCream, stoneMat)
-    b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, hkBrass, steel)
+    b.block(0, doorH + (h - 0.02 - doorH) / 2, hd - 0.14, doorHalf * 2, h - 0.02 - doorH, 0.28, stoneColor, stoneMat)
+    b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, jambColor, steel)
 
     // Side walls strictly behind front piers
     const sideD = d - 0.58
     for (const s of sides) {
-      b.block(s * (hw - 0.12), h / 2, -0.14, 0.24, h - 0.04, sideD, hkCream, stoneMat)
+      b.block(s * (hw - 0.12), h / 2, -0.14, 0.24, h - 0.04, sideD, stoneColor, stoneMat)
       for (const v of [-0.66, 0, 0.66]) {
-        b.block(s * (hw + 0.024), h / 2, v - 0.14, 0.048, h - 0.42, 0.08, hkBrass, steel)
+        b.block(s * (hw + 0.024), h / 2, v - 0.14, 0.048, h - 0.42, 0.08, upper ? hkFlutedBronze : hkBrass, steel)
       }
     }
-    b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, hkCream, stoneMat)
+    b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, stoneColor, stoneMat)
     b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, darkBase)
 
-    // Hankyu signature maroon plinth & gilded cornice halo
-    b.block(0, 0.11, -0.14, w + 0.08, 0.22, d - 0.44, hkMaroon, steel)
-    b.block(0, h - 0.14, 0, w + 0.1, 0.24, d + 0.1, hkMaroon, steel)
-    b.block(0, h - 0.3, 0, w + 0.06, 0.045, d + 0.06, warm, glow)
-
-    // Live floor LED, glowing call buttons & official hankyuDept header
-    b.block(0, doorH + 0.26, hd + 0.02, 0.48, 0.2, 0.028, hkMaroon, steel)
-    b.wall(0, doorH + 0.26, hd + 0.04, 0.42, 0.16, 0, led.material)
-
-    b.block(doorHalf + 0.24, 1.16, hd + 0.015, 0.16, 0.42, 0.045, hkMaroon, steel)
-    for (const off of [-0.078, 0.078]) {
-      b.block(doorHalf + 0.24, 1.16 + off, hd + 0.044, 0.064, 0.064, 0.016, warm, glow)
+    if (upper) {
+      // Real-world 9F/10F architectural portal: cream limestone + dark bronze vertically-fluted outer piers
+      // + frosted illuminated white-opal glass side pilasters + continuous glowing warm amber-gold lintel bar.
+      for (const s of sides) {
+        // Dark-bronze vertically fluted outer pier ribs
+        for (const off of [0.05, 0.11, 0.17]) {
+          b.block(s * (hw - off), h / 2, hd + 0.012, 0.032, h - 0.22, 0.036, hkFlutedBronze, steel)
+        }
+        // Frosted illuminated white-opal glass vertical light-box pilaster beside champagne jamb
+        b.block(s * (doorHalf + 0.185), doorH / 2 + 0.08, hd + 0.008, 0.092, doorH + 0.14, 0.026, hkOpalGlass, glow)
+        b.block(s * (doorHalf + 0.245), doorH / 2 + 0.08, hd + 0.01, 0.026, doorH + 0.18, 0.032, hkChampagne, steel)
+      }
+      // Continuous glowing warm amber-gold horizontal lintel bar across portal width
+      b.block(0, doorH + 0.045, hd + 0.026, w - 0.16, 0.068, 0.024, hkAmberLintel, glow)
+      // Dark bronze base plinth & champagne-bronze crown cornice with warm indirect halo
+      b.block(0, 0.11, -0.14, w + 0.08, 0.22, d - 0.44, hkFlutedBronze, steel)
+      b.block(0, h - 0.12, 0, w + 0.1, 0.2, d + 0.1, hkChampagne, steel)
+      b.block(0, h - 0.25, 0, w + 0.06, 0.045, d + 0.06, warm, glow)
+    } else {
+      // Hankyu signature maroon plinth & gilded cornice halo (B2–2F)
+      b.block(0, 0.11, -0.14, w + 0.08, 0.22, d - 0.44, hkMaroon, steel)
+      b.block(0, h - 0.14, 0, w + 0.1, 0.24, d + 0.1, hkMaroon, steel)
+      b.block(0, h - 0.3, 0, w + 0.06, 0.045, d + 0.06, warm, glow)
     }
 
-    const headerY = y < 0 ? 3.36 : 3.68
-    b.block(0, headerY, hd + 0.02, 2.52, 0.62, 0.06, hkMaroon, steel)
+    // Live floor LED, glowing call buttons & official hankyuDept header
+    const plateColor = upper ? hkFlutedBronze : hkMaroon
+    b.block(0, doorH + 0.28, hd + 0.02, 0.48, 0.2, 0.028, plateColor, steel)
+    b.wall(0, doorH + 0.28, hd + 0.04, 0.42, 0.16, 0, led.material)
+
+    b.block(doorHalf + 0.28, 1.16, hd + 0.024, 0.15, 0.42, 0.04, plateColor, steel)
+    for (const off of [-0.078, 0.078]) {
+      b.block(doorHalf + 0.28, 1.16 + off, hd + 0.05, 0.06, 0.06, 0.016, warm, glow)
+    }
+
+    const headerY = y < 0 ? 3.36 : upper ? 3.56 : 3.68
+    b.block(0, headerY, hd + 0.02, 2.52, 0.62, 0.06, plateColor, steel)
     b.wall(
       0,
       headerY,
@@ -160,7 +193,7 @@ function buildHankyuDeptBank(scene: T.Scene) {
       umedaFaceMaterial(
         {
           jp: '阪急うめだ本店 エレベーター',
-          en: 'Hankyu Dept. · B2–2F',
+          en: 'Hankyu Dept. · B2–10F',
           floor: liftFloor(hankyuDeptLift.numbers[idx]),
           icons: ['elevator'],
         },
@@ -225,9 +258,9 @@ function buildHankyuDeptBank(scene: T.Scene) {
   cb.block(0, ch - 0.13, chd - 0.05, cw - 0.34, 0.18, 0.09, hkMaroon, steel)
   cb.wall(0, ch - 0.13, chd - 0.11, 0.44, 0.15, pi, led.material)
 
-  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.84, 0.22, hkMaroon, steel)
-  for (let i = 0; i < 4; i++) {
-    cb.block(chw - 0.124, 0.94 + i * 0.12, 0.44, 0.014, 0.068, 0.068, warm, glow)
+  cb.block(chw - 0.1, 1.24, 0.44, 0.04, 0.96, 0.22, hkMaroon, steel)
+  for (let i = 0; i < 6; i++) {
+    cb.block(chw - 0.124, 0.90 + i * 0.11, 0.44, 0.014, 0.062, 0.062, warm, glow)
   }
   cb.wall(
     chw - 0.1,
@@ -237,6 +270,8 @@ function buildHankyuDeptBank(scene: T.Scene) {
     0.6,
     -pi / 2,
     directoryMat('HANKYU UMEDA', '阪急うめだ本店', '#c39766', [
+      ['10F', 'Umeda SOUQ · Beauty'],
+      ['9F', 'Festival Plaza · Event Hall'],
       ['2F', 'Cosmetics · Deck'],
       ['1F', 'Accessories · Concourse'],
       ['B1', 'Depachika Food Hall'],
@@ -260,7 +295,7 @@ function buildHankyuDeptBank(scene: T.Scene) {
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
     for (const { g, y, slide } of portals) {
-      g.visible = dist < 105 && Math.abs(p.y - y) < 8.5
+      g.visible = dist < 115 && Math.abs(p.y - y) < 8.5
       slide(docked && ride.y === y ? open : 0)
     }
     cabinG.visible = !!ride

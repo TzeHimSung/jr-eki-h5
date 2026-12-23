@@ -44,6 +44,17 @@ import { cinemaPlan, cinemaStaff } from './districts/north/cinemaLayout.ts'
 import { northDining, diningStaff } from './districts/north/northDiningLayout.ts'
 import { northRoof } from './districts/north/northRoofLayout.ts'
 import { flagship } from './districts/south/flagshipLayout.ts'
+import { HANKYU_9F_Y, HANKYU_10F_Y, hankyuLocal } from './districts/south/hankyuUpperLinks.ts'
+import {
+  hankyu9fMeetingPoints,
+  hankyu9fPlazaPlan,
+  hankyu9fStaff,
+} from './districts/south/hankyu9fPlazaLayout.ts'
+import {
+  hankyu10fMeetingPoints,
+  hankyu10fSouqPlan,
+  hankyu10fStaff,
+} from './districts/south/hankyu10fSouqLayout.ts'
 import { foodPlan, foodStaff } from './districts/east/depachikaLayout.ts'
 import { marketPlan, marketStaff } from './districts/east/hankyuMarketLayout.ts'
 import { sunDecks, lower as south14, upper as south16 } from './districts/south/sunLayout.ts'
@@ -126,6 +137,8 @@ export const staff = [
   ...juiceStaff,
   ...foodStaff,
   ...marketStaff,
+  ...hankyu9fStaff,
+  ...hankyu10fStaff,
   ...cinemaStaff,
   ...diningStaff,
   ...lucuaB1Staff,
@@ -207,6 +220,8 @@ places.push(
   ...flagship.pins,
   ...foodPlan.pins,
   ...marketPlan.pins,
+  ...hankyu9fPlazaPlan.pins,
+  ...hankyu10fSouqPlan.pins,
   ...northRoof.pins,
   ...northDining.pins,
   ...cinemaPlan.pins,
@@ -414,6 +429,8 @@ export const meetingPoints: Spawn[] = [
   ...lucuaB1MeetingPoints,
   ...lucuaFoodHallMeetingPoints,
   ...lucuaBarchicaMeetingPoints,
+  ...hankyu9fMeetingPoints,
+  ...hankyu10fMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -656,6 +673,10 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
           falloff(-314, -506, 21) * 0.67,
         )
   const rink = localSpot(iceRinkSite.x, 0, iceRinkSite.z, 26, 3.2)
+  const [hkPlazaX, hkPlazaZ] = hankyuLocal(-25, 66)
+  const [hkMarufukuX, hkMarufukuZ] = hankyuLocal(-48, 84)
+  const [hkStarbucksX, hkStarbucksZ] = hankyuLocal(-3, 72)
+  const [hkUnirX, hkUnirZ] = hankyuLocal(-25, 31)
   const dining = Math.max(
     localSpot(355, -12, -200, 34),
     localSpot(-60, -12, -84, 52),
@@ -668,6 +689,9 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(-224, 12, -68.5, 24, 1.8),
     localSpot(-242, 15, -69.3, 24, 1.8),
     localSpot(-223, 18, -67.7, 24, 1.8),
+    localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
+    localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
+    localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),
     localSpot(0, 39, -76, 68, 2.2),
   )
   const carillon = Math.max(
@@ -684,6 +708,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(skyTreeX, 0, skyTreeZ, 32),
     localSpot(gfTreeX, 0, gfTreeZ, 28, 7.2),
     localSpot(hankyuRibbonX, 0, hankyuRibbonZ, 28),
+    localSpot(hkPlazaX, HANKYU_9F_Y, hkPlazaZ, 44, 9.0),
     localSpot(kitteTree.x, 0, kitteTree.z, 22),
     localSpot(hepTreeX, 0, hepTreeZ, 22),
     localSpot(nuTreeX, 0, nuTreeZ, 20),
