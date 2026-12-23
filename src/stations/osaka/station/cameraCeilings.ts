@@ -21,6 +21,8 @@ import {
   hankyuUpperOutline,
 } from '../districts/south/hankyuUpperLinks.ts'
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
+import { centralCameraRooms } from './centralServiceLayout.ts'
+import { ekiMarcheCameraCeilings } from '../districts/station/ekiMarcheLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
 // and their vertical returns, not just the structural decks a storey above.
@@ -337,3 +339,17 @@ for (const [x0, z0, x1, z1] of [
     4.55,
     11.4,
   )
+// 1F Central Service Core, Central Court / Entree Marche, Eki Marche Osaka & Sakurabashi Paid Hall ceilings
+for (const r of centralCameraRooms)
+  room(
+    [
+      [r.x0, r.z0],
+      [r.x1, r.z0],
+      [r.x1, r.z1],
+      [r.x0, r.z1],
+    ],
+    r.y,
+    r.clear,
+    r.top,
+  )
+for (const c of ekiMarcheCameraCeilings) room(c.outline, c.y, c.clear, c.top)

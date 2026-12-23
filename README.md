@@ -6,7 +6,7 @@
 
 [![从 JR 大阪站 2F 中庭仰看光之钟、两侧大屏和连桥](docs/umeda-progress/jr-atrium.jpg)](docs/umeda-progress/jr-atrium.jpg)
 
-目前只开放大阪站，新宿站和东京站尚不可进入。大阪与梅田覆盖 **344 个目的地、16 个导航层、8 处 JR 检票口**，另有 209 段步梯及扶梯通道（218 条扶梯带）和 **44 部可乘电梯**（45 台轿厢、119 个候梯点，含 22 部商业与枢纽公共电梯、22 部 JR 闸内无障碍电梯），完整还原 JR 大阪站 1F Eki Marché / UMEST / Entrée Marché 与 LUCUA 1100 1F 商街、**3F 连络桥口闸内铝条板吊顶 / ICOCA 精算与第二座北侧 Heart-in / 南北连络桥与 2026 南门紫红白玻璃格墙（`DAIMARU` / `LUCUA SOUTH` / `Nintendo OSAKA`）/ 中庭观光梯 3F 停层与南门连络桥玻璃贯通梯**、**5F 时空广场 2026 乃村工艺社翻新（人造草坪、雕塑座椅、三层木栅银钟、`Bar del Sole` 夜色露台与直通大丸 6F 南散步道）**、北门大楼 LUCUA & LUCUA 1100 B1F 商业通道（26 家 2026 实名店 + Grand Front 北连廊）与 B2F 美食层（LUCUA Food Hall / Kitchen & Market 15 店 + LUCUA バルチカ 26 店）、阪急百货梅田本店 9F 祝祭广场（四层挑高 2026 圣诞集市「Tie the Magic」、8 m 镜球圣诞树与旋转木马、大阶梯、催场、丸福珈琲店 / 星巴克茶馆 / À le Loïc 与艺廊剧场）及 10F うめだスーク 梅田集市 / HANKYU BEAUTY MAISON 俯瞰回廊、8 座站台 7 处空调玻璃候车室与 3–10 番彩色排队系统、北门大厦 3F 室外空中连廊与综合问讯台、大丸 B1 美食街与地下连廊，以及 2026 年 12 月 15 日晚间的梅田圣诞灯饰与全天真实平日列车时刻。[查看各区域进度与实机画廊](docs/umeda-progress.md)
+目前只开放大阪站，新宿站和东京站尚不可进入。大阪与梅田覆盖 **352 个目的地、16 个导航层、8 处 JR 检票口**（南口与 Eki Marché 大阪口为全 IC 卡专用），另有 209 段步梯及扶梯通道（218 条扶梯带）和 **44 部可乘电梯**（45 台轿厢、119 个候梯点，含 22 部商业与枢纽公共电梯、22 部 JR 闸内无障碍电梯），完整还原 **JR 大阪站 1F 步入式中央服务核心（`TiS`、`Travel Service Center OSAKA`、`みどりの窓口` 7 席窗口、红楣 `Crosta 大阪`）、可穿行中央商业厅 / `Entrée Marché`（`551 蓬莱`、`OPAQUE.CLIP`、`ラ・パレット`、`DELI CAFE KITCHEN`）与中央白肋拱顶、50 店可穿行 1F `Eki Marché 大阪`（`エキマルひろば`、`With Green`、双通道 `BIO-RAL`、厨房餐饮街与西南角 `Eki Donki` / 星巴克）、Eki Marché 口竖纹磨砂门廊、1F 樱桥口闸内大厅（ICOCA 发光斜翼柱、暖亮站务室与 `エキマルスイーツ 大阪店`）、1F UMEST 与 LUCUA 1100 1F 商街**、3F 连络桥口闸内铝条板吊顶 / ICOCA 精算与第二座北侧 Heart-in / 南北连络桥与 2026 南门紫红白玻璃格墙（`DAIMARU` / `LUCUA SOUTH` / `Nintendo OSAKA`）/ 中庭观光梯 3F 停层与南门连络桥玻璃贯通梯、5F 时空广场 2026 乃村工艺社翻新（人造草坪、雕塑座椅、三层木栅银钟、`Bar del Sole` 夜色露台与直通大丸 6F 南散步道）、北门大楼 LUCUA & LUCUA 1100 B1F 商业通道（26 家 2026 实名店 + Grand Front 北连廊）与 B2F 美食层（LUCUA Food Hall / Kitchen & Market 15 店 + LUCUA バルチカ 26 店）、阪急百货梅田本店 9F 祝祭广场（四层挑高 2026 圣诞集市「Tie the Magic」、8 m 镜球圣诞树与旋转木马、大阶梯、催场、丸福珈琲店 / 星巴克茶馆 / À le Loïc 与艺廊剧场）及 10F うめだスーク 梅田集市 / HANKYU BEAUTY MAISON 俯瞰回廊、8 座站台 7 处空调玻璃候车室与 3–10 番彩色排队系统、北门大厦 3F 室外空中连廊与综合问讯台、大丸 B1 美食街与地下连廊，以及 2026 年 12 月 15 日晚间的梅田圣诞灯饰与全天真实平日列车时刻。[查看各区域进度与实机画廊](docs/umeda-progress.md)
 
 ## 快速开始
 
@@ -105,7 +105,7 @@ npm run dev
 ## 开发与验证
 
 - [开发指南](docs/development.md)：生产构建、离线运行、四层多站目录规范（已预留东京站、新宿站骨架）、导航烘焙、回归命令和资源再生成。修改前请读 [AGENTS.md](AGENTS.md)。
-- [实景素材子模块（`references/`）](docs/development.md#实景素材子模块)：独立私有子模块仓库 `TzeHimSung/jr-eki-references`，按站点与商业综合体归档官方楼层图、建筑图纸与多角度实景照片（当前已收录梅田 7 大分区 / 21 商业体共 730 份资料）。普通游玩、构建与运行测试**不需要**拉取；**参与场景建模或实景开发时必须先通过 `git submodule update --init references` 拉取并优先查阅**，以统一 `2026-12-15` 实景口径、避免外链失效和重复搜图。
+- [实景素材子模块（`references/`）](docs/development.md#实景素材子模块)：独立私有子模块仓库 `TzeHimSung/jr-eki-references`，按站点与商业综合体归档官方楼层图、建筑图纸与多角度实景照片（当前已收录梅田 7 大分区 / 21 商业体共 760 份资料 / 348.30 MB）。普通游玩、构建与运行测试**不需要**拉取；**参与场景建模或实景开发时必须先通过 `git submodule update --init references` 拉取并优先查阅**，以统一 `2026-12-15` 实景口径、避免外链失效和重复搜图。
 - [阶段验收](docs/umeda-progress.md#本轮验证)与[渲染实测](docs/rendering-review.md)：区分角色通行、镜头遮挡、浏览器实走和帧时间。原版 4K 的测试数据仅供对照。
 - [行人更新对照](docs/rendering-review.md#行人更新专项)：减少普通通道人流，保留站台队列、工作人员和扶梯乘客。远处行人继续行走，但不再每帧重复检测已验证过的路段中心线。
 - [实景校对](docs/osaka-reference.md)：按站台、检票口、商业街和换乘点查位置依据、建模取舍与模拟边界。

@@ -34,11 +34,6 @@ const { transport } = await import('../../../src/stations/osaka/rail/transport.t
 const { station } = await import('../../../src/stations/osaka/station/station.ts')
 
 test('Wave 1: multi-face 1F concourse leases, UMEST and 3F OSC info desk are active with valid pins', () => {
-  assert.equal(stationLeases.ekiNorth.face, 1)
-  assert.deepEqual(stationLeases.ekiNorth.faces, [1, 3])
-  assert.deepEqual(stationLeases.ekiMarket.faces, [0, 1, 2])
-  assert.deepEqual(stationLeases.entreMarche.faces, [2, 3, 0])
-  assert.deepEqual(stationLeases.sakura.faces, [1, 3])
   assert.deepEqual(stationLeases.umest.faces, [1, 3])
   assert.ok(stationLeases.umest.stores.length >= 6)
   assert.equal(stationLeases.northWest.backFinish, 'warmStone')

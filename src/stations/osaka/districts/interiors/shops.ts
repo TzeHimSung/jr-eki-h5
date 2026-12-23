@@ -1,4 +1,3 @@
-import { jrTicketing } from '../../station/jrTicketing.ts'
 import { posters } from '../../signage/posters.ts'
 import * as T from 'three'
 import { Batch, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
@@ -8,7 +7,7 @@ import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY, type Pos }
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
 
-export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
+export function storefronts(scene: T.Scene) {
   const atlas = printAtlas(scene)
   const seenLease = new Set<string>()
   const allLeases: Lease[] = []
@@ -45,10 +44,6 @@ export function storefronts(scene: T.Scene, ticketing = jrTicketing()) {
   const depth = 2.66
   for (const [index, a] of obstacles.entries()) {
     const parent = layer(a.y)
-    if (a.directory === 'stationService') {
-      ticketing.office(parent, a)
-      continue
-    }
     const w = a.x1 - a.x0,
       d = a.z1 - a.z0
     const x = (a.x0 + a.x1) / 2,

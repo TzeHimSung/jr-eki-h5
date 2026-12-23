@@ -89,7 +89,7 @@ test('The ticket machines are not cloned into the South and Eki Marche crossings
   assert.deepEqual(includes('定期券'), ['桜橋口', '連絡橋口', '西口', 'うめきた地下口'].sort())
   assert.deepEqual(includes('みどりの窓口'), [])
   assert.ok(
-    signage(scene.getObjectByName('JR Central ticket hall')).some((t) => t.includes('みどりの券売機')),
+    signage(scene.getObjectByName('JR Central Service Core 1F')).some((t) => t.includes('みどりの券売機')),
   )
 })
 
@@ -280,6 +280,6 @@ test('Collection and booking machines are on the correct side of Central and nea
     assert.deepEqual(locations(name, 'みどりの券売機'), [-1, 1])
     assert.deepEqual(locations(name, 'みどりの受取機'), name === '中央口' ? [-1, 1] : [1])
   }
-  const hall = signage(scene.getObjectByName('JR Central ticket hall'))
+  const hall = signage(scene.getObjectByName('JR Central Service Core 1F'))
   assert.ok(hall.includes('中央きっぷうりば') && hall.includes('自動きっぷうりば'))
 })

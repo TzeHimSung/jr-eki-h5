@@ -229,16 +229,16 @@ export const placeText = {
     name: { 'zh-CN': 'Eki Marche 大阪口', en: 'Eki Marche Gate' },
     jp: 'エキマルシェ大阪口',
     info: {
-      'zh-CN': 'JR 大阪站 1F 西南侧通往 Eki Marche 商业街与樱桥方向的专用检票口。',
-      en: '1F JR ticket gate on the southwest concourse opening directly into the Eki Marche Osaka dining and shopping arcade.',
+      'zh-CN': 'JR 大阪站 1F 西南侧全通道 IC 卡专用检票口，设有原木玻璃迎宾门廊与出站提示牌，出闸即达 Eki Marche 大阪广场区。',
+      en: 'IC-card-only 1F JR ticket gate on the southwest concourse with an illuminated timber portal opening directly onto Eki Maru Hiroba and Eki Marche Osaka.',
     },
   },
   ekiMarche: {
     name: { 'zh-CN': 'Eki Marche 大阪', en: 'Eki Marche Osaka' },
     jp: 'エキマルシェ大阪',
     info: {
-      'zh-CN': '位于 JR 大阪站 1F 樱桥口与中央口之间的高架下美食市集，汇集北极星、利久牛舌、がんこ寿司、BIO-RAL 等人气餐饮与熟食店。',
-      en: 'Under-viaduct dining and food hall on 1F of JR Osaka Station featuring Hokkyokusei, Rikyu, Ganko Sushi, BIO-RAL and takeaway counters.',
+      'zh-CN': '位于 JR 大阪站 1F 中央口与樱桥口之间的可穿行室内商业街，以 Eki Maru 广场为核心串联厨房餐饮街、双通道 BIO-RAL 自然超市、7-Eleven Heart-in 以及西南角 Eki Donki 与星巴克。',
+      en: 'Walk-through 1F indoor shopping and dining street between Central and Sakurabashi Gates centered on Eki Maru Hiroba, with Kitchen Marche, dual-aisle BIO-RAL supermarket, 7-Eleven Heart-in, and southwest Eki Donki and Starbucks.',
     },
   },
   umest: {
@@ -253,8 +253,8 @@ export const placeText = {
     name: { 'zh-CN': 'Entree Marche 大阪', en: 'Entree Marche Osaka' },
     jp: 'アントレマルシェ大阪店',
     info: {
-      'zh-CN': '中央口东侧的大型大阪伴手礼与便当复合店，三面开放橱窗汇集 551 蓬莱、DELI CAFE、关西特产与 7-Eleven Heart-in。',
-      en: 'Flagship souvenir, bento and convenience hall opposite Central Gate with 551 Horai, DELI CAFE and Kansai specialty gifts.',
+      'zh-CN': '中央口东侧可东西南北穿行的 1F 中央商业厅，涵盖 Entree Marche 大阪（7-Eleven Heart-in 伴手礼岛与结账区）、551 蓬莱冷藏专卖店、DELI CAFE KITCHEN 与东侧 7 米通路。',
+      en: 'Walk-through 1F Central Court opposite Central Gate housing Entree Marche Osaka (7-Eleven Heart-in souvenir islands and checkout), 551 Horai Chilled Shop, DELI CAFE KITCHEN, OPAQUE.CLIP, and La Palette.',
     },
   },
   daimaruB1: {
@@ -277,8 +277,8 @@ export const placeText = {
     name: { 'zh-CN': 'JR 绿色窗口 · 旅游服务中心', en: 'JR Ticket Office & Travel Service Center' },
     jp: 'みどりの窓口・鉄道観光案内所',
     info: {
-      'zh-CN': '正对 JR 大阪站 1F 中央口的综合票务与多语种观光案内大厅，外侧配备自动售票机、外币兑换 ATM 与投币寄存柜。',
-      en: 'Main 1F JR ticket office and multilingual Travel Service Center opposite Central Gate, flanked by ticket machines, currency ATMs and coin lockers.',
+      'zh-CN': '正对 JR 大阪站 1F 中央口的可步入式玻璃服务大厅，汇集大阪观光与铁路案内所、日本旅行 TiS 大阪与外币兑换、自动售票机群、中央绿色窗口以及北侧 Crosta 大阪行李寄存处。',
+      en: 'Walk-in 1F glass service hall opposite Central Gate housing Travel Service Center OSAKA, Nippon Travel Agency TiS and currency exchange, automatic ticket machines, Midori-no-Madoguchi, and Crosta Osaka baggage storage.',
     },
   },
   whity: {
