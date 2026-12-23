@@ -282,10 +282,12 @@ for (const { x, y, z, width, finish } of screens)
   })
 }
 // Covered soffit overhangs along the 3F North Gate sky corridor (north half
-// under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade).
+// under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade)
+// and the 3F Atrium observation lift lobby canopy.
 for (const [x0, z0, x1, z1, clear, top] of [
   [-120, -57.6, -26.4, -52.0, 5.15, 18],
   [16.24, -65.0, 52.0, -59.25, 4.1, 16.4],
+  [17.7, -76.0, 19.86, -64.8, 3.15, 16.4],
   [47.5, -57.6, 116.4, -52.0, 5.15, 18],
   [116.2, -54.6, 127.6, -49.6, 5.15, 18],
 ] as const)
@@ -299,4 +301,39 @@ for (const [x0, z0, x1, z1, clear, top] of [
     12,
     clear,
     top,
+  )
+// 3F Bridge Gate paid concourse slatted white soffit (y=17.09..17.19), split
+// around ovalSoffit (x∈[11, 19], z∈[-59, -41.4]) to stay cleanly clear of it.
+for (const [x0, z0, x1, z1] of [
+  [6.15, -41.4, 34.35, 46.2],
+  [19.0, -59.0, 34.35, -41.4],
+  [6.15, -59.0, 11.0, -41.4],
+] as const)
+  room(
+    [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ],
+    12,
+    4.95,
+    17.32,
+  )
+// South Gate 2F/3F transfer landing ribbed silver soffit (y=10.76, downlights 10.68).
+for (const [x0, z0, x1, z1] of [
+  [-13.8, 74.2, 9.2, 80.4],
+  [-10.55, 69.8, -5.25, 74.2],
+  [-11.5, 64.5, -5.25, 69.8],
+] as const)
+  room(
+    [
+      [x0, z0],
+      [x1, z0],
+      [x1, z1],
+      [x0, z1],
+    ],
+    6,
+    4.55,
+    11.4,
   )

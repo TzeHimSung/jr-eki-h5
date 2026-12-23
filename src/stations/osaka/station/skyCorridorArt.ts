@@ -11,7 +11,8 @@ import {
   westRestrooms,
   westStair,
 } from './skyCorridorLayout.ts'
-import { drawPictogram, umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
+import { skyCorridorAmenities } from './concourseFacilityLayout.ts'
+import { drawPictogram, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
@@ -257,9 +258,10 @@ function northFacadeWall(
   z: number,
   topY = 17.56,
   wing?: 'lucua' | 'lucua1100',
-  skipRange?: readonly [number, number],
+  skipRanges?: readonly (readonly [number, number])[],
 ) {
   const w = x1 - x0
+  if (w < 0.2) return
   const cx = (x0 + x1) / 2
   const upperH = Math.max(1.2, topY - 14.66)
   // Warm limestone dado & upper horizontal-ribbed cladding along the building side.
@@ -267,13 +269,66 @@ function northFacadeWall(
   b.block(cx, 13.5, z - 0.08, w, 2.3, 0.12, limestone, stoneMat)
   b.block(cx, 14.65 + upperH / 2, z - 0.08, w, upperH, 0.12, warmStone, stoneMat)
   b.block(cx, topY - 0.22, z - 0.04, w - 0.2, 0.05, 0.08, 0xffeed2, glow)
-  const bays = Math.max(2, Math.round(w / 5.4))
+  const bays = Math.max(1, Math.round(w / 5.4))
   const bayW = w / bays
   for (let i = 0; i <= bays; i++) {
     const px = x0 + bayW * i
     b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xe2ddd2, stoneMat)
   }
-  if (!wing) return
+  const skipped = (bx: number, halfSpan: number) =>
+    !!skipRanges?.some(([s0, s1]) => bx + halfSpan > s0 - 0.45 && bx - halfSpan < s1 + 0.45)
+
+  if (!wing) {
+    // Enrich blank curtain-wall segments with dark-framed architectural glass bays,
+    // slim silver mullions, warm transom glow, and OSC gallery showcase frames.
+    const galleryMat = signMaterial(
+      'sky-corridor-osc-showcase',
+      1.72,
+      1.18,
+      (c, cw, ch) => {
+        const g = c.createLinearGradient(0, 0, cw, ch)
+        g.addColorStop(0, '#272426')
+        g.addColorStop(1, '#3b3430')
+        c.fillStyle = g
+        c.fillRect(0, 0, cw, ch)
+        c.strokeStyle = '#d6b87c'
+        c.lineWidth = 4
+        c.strokeRect(10, 10, cw - 20, ch - 20)
+        c.beginPath()
+        c.arc(cw * 0.5, ch * 0.32, ch * 0.14, 0, pi * 2)
+        c.fillStyle = '#f4d13b'
+        c.fill()
+        c.lineWidth = 5
+        c.strokeStyle = '#fff9eb'
+        c.stroke()
+        label(c, 'OSAKA STATION CITY', cw * 0.5, ch * 0.62, ch * 0.14, '#fffaf0', 760, 'center', cw * 0.86)
+        label(c, 'NORTH GATE BLDG. · 3F SKY CORRIDOR', cw * 0.5, ch * 0.8, ch * 0.085, '#dfd4c0', 540, 'center', cw * 0.86)
+      },
+      { pxPerMeter: 220, lit: true, name: '3F Sky Corridor gallery panel', theme: 'osc', role: 'showcase' },
+    )
+    for (let i = 0; i < bays; i++) {
+      const bx = x0 + (i + 0.5) * bayW
+      if (skipped(bx, bayW * 0.48)) continue
+      const winW = Math.max(1.8, bayW - 0.72)
+      const frameH = Math.min(3.55, topY - 12.62)
+      const frameCy = 12.42 + frameH / 2
+      b.block(bx, frameCy, z - 0.004, winW, frameH, 0.06, bronze, steel)
+      b.block(bx, frameCy, z + 0.022, winW - 0.2, frameH - 0.22, 0.018, i % 2 === 0 ? 0x3b444c : 0x4b443e, stoneMat)
+      b.block(bx, frameCy, z + 0.036, winW - 0.18, frameH - 0.18, 0.016, 0x8bb2c0, glass)
+      // Intermediate vertical mullions & transom bar
+      const subs = Math.max(2, Math.round(winW / 1.45))
+      for (let m = 1; m < subs; m++) {
+        b.block(bx - winW / 2 + (winW * m) / subs, frameCy, z + 0.044, 0.052, frameH - 0.08, 0.048, silver, steel)
+      }
+      b.block(bx, 12.42 + frameH * 0.68, z + 0.044, winW - 0.08, 0.06, 0.048, silver, steel)
+      b.block(bx, 12.42 + frameH - 0.18, z + 0.03, winW - 0.24, 0.038, 0.03, 0xffebc5, glow)
+      if (winW >= 2.2 && i % 2 === 0) {
+        b.block(bx, 13.78, z + 0.052, 1.82, 1.26, 0.04, 0x262425, steel)
+        b.wall(bx, 13.78, z + 0.078, 1.72, 1.18, 0, galleryMat)
+      }
+    }
+    return
+  }
   const portalMat = umedaFaceMaterial(
     {
       jp: wing === 'lucua' ? 'ルクア 3F 入口' : 'ルクア イーレ 3F 入口',
@@ -288,7 +343,7 @@ function northFacadeWall(
   const midBay = Math.floor(bays / 2)
   for (let i = 0; i < bays; i++) {
     const bx = x0 + (i + 0.5) * bayW
-    if (skipRange && bx + bayW * 0.5 > skipRange[0] - 0.6 && bx - bayW * 0.5 < skipRange[1] + 0.6) continue
+    if (skipped(bx, bayW * 0.5)) continue
     const winW = Math.max(2.6, bayW - 0.85)
     const isPortal = i === midBay || (bays >= 10 && (i === 2 || i === bays - 3))
     if (isPortal) {
@@ -307,6 +362,18 @@ function northFacadeWall(
       for (const h of [12.95, 13.55]) {
         b.block(bx, h, z + 0.032, winW - 0.34, 0.045, 0.024, 0x6c5e50)
       }
+      for (const s of sides) {
+        b.block(bx + s * (winW * 0.26), 13.52, z + 0.048, 0.04, 2.02, 0.03, bronze, steel)
+      }
+    } else {
+      // Architectural glass mullion bay separating retail showcases
+      b.block(bx, 13.78, z - 0.004, winW, 2.86, 0.05, bronze, steel)
+      b.block(bx, 13.78, z + 0.026, winW - 0.18, 2.68, 0.018, 0x3a434a, stoneMat)
+      b.block(bx, 13.78, z + 0.038, winW - 0.16, 2.7, 0.014, 0x8bb0be, glass)
+      for (const s of [-0.25, 0, 0.25]) {
+        b.block(bx + s * winW, 13.78, z + 0.048, 0.044, 2.74, 0.04, silver, steel)
+      }
+      b.block(bx, 14.32, z + 0.048, winW - 0.08, 0.05, 0.04, silver, steel)
     }
   }
 }
@@ -314,37 +381,206 @@ function northFacadeWall(
 function oscInfoCounterArt(b: Batch) {
   const cx = (oscInfoDesk.x0 + oscInfoDesk.x1) / 2
   const cz = (oscInfoDesk.z0 + oscInfoDesk.z1) / 2
-  const w = oscInfoDesk.x1 - oscInfoDesk.x0
-  const d = oscInfoDesk.z1 - oscInfoDesk.z0
+  const w = oscInfoDesk.x1 - oscInfoDesk.x0 // 4.4 m
+  const d = oscInfoDesk.z1 - oscInfoDesk.z0 // 1.6 m
   const y = oscInfoDesk.y
-  // Crisp marble-and-bronze Osaka Station City 3F North Information Counter
-  b.block(cx, y + 0.52, cz, w - 0.08, 1.04, d - 0.08, 0xf2ede4, stoneMat)
-  b.block(cx, y + 0.08, cz, w, 0.16, d, bronze, steel)
-  b.block(cx, y + 1.06, cz, w + 0.06, 0.08, d + 0.06, 0xe8e2d6, stoneMat)
-  b.block(cx, y + 0.96, cz + d / 2 - 0.02, w - 0.24, 0.04, 0.05, 0xffebc5, glow)
-  // Information sign pylon rising cleanly behind the counter
-  b.block(cx, y + 1.78, cz - 0.28, w - 0.5, 1.32, 0.18, 0x262930, steel)
-  b.block(cx, y + 2.45, cz - 0.28, w - 0.44, 0.07, 0.22, 0xcab082, steel)
-  const infoMat = umedaFaceMaterial(
-    {
-      jp: '総合インフォメーション',
-      en: 'OSAKA STATION CITY INFORMATION',
-      icons: ['info'],
-      align: 'center',
-    },
-    w - 0.72,
-    0.72,
-    'osc',
-    'OSC 3F Information Counter',
-  )
-  b.wall(cx, y + 2.02, cz - 0.18, w - 0.72, 0.72, 0, infoMat)
-  b.wall(cx, y + 2.02, cz - 0.38, w - 0.72, 0.72, pi, infoMat)
-  // Brochure racks flanking both ends of the counter
-  for (const s of sides) {
-    const rx = cx + s * (w / 2 - 0.32)
-    b.block(rx, y + 1.24, cz + 0.18, 0.42, 0.32, 0.24, bronze, steel)
-    b.block(rx, y + 1.28, cz + 0.24, 0.34, 0.22, 0.06, 0xf7f2e8)
+  const halfW = w / 2
+  const halfD = d / 2
+
+  // Authentic Osaka Station City 3F Glass Information Counter (3f_ns_bridge_osc_info_counter_10.webp):
+  // sleek white counter base, dark kick plinth, glass enclosure framing, glowing white fascia with
+  // matte-black roof cap, 3 rear blue LCD displays, desktop brochures, and Prayer Room / AED / Wi-Fi signage.
+  b.block(cx, y + 0.08, cz, w - 0.02, 0.16, d - 0.02, 0x25282e, steel)
+  b.block(cx, y + 0.56, cz, w - 0.08, 0.84, d - 0.08, 0xf3f2ed, stoneMat)
+  b.block(cx, y + 1.02, cz, w + 0.04, 0.08, d + 0.04, 0xebe8e0, stoneMat)
+  b.block(cx, y + 0.94, cz + halfD - 0.01, w - 0.18, 0.036, 0.04, 0xfff3d8, glow)
+  // Dark service desk inset recess behind front glass counter
+  b.block(cx, y + 1.54, cz - halfD + 0.1, w - 0.14, 1.08, 0.14, 0x2a2d33, steel)
+
+  // Slim silver corner & transom glazing frame around the booth
+  for (const sx of sides) {
+    for (const sz of sides) {
+      b.block(cx + sx * (halfW - 0.06), y + 1.58, cz + sz * (halfD - 0.06), 0.07, 1.12, 0.07, silver, steel)
+    }
+    b.block(cx + sx * (halfW - 0.05), y + 1.56, cz, 0.032, 1.04, d - 0.18, 0x9ec2cf, glass)
+    // Flanking glass wind-wings on the front counter corners (open central counter window)
+    b.block(cx + sx * (halfW - 0.52), y + 1.56, cz + halfD - 0.04, 0.86, 1.04, 0.032, 0xa8cad6, glass)
+    b.block(cx + sx * (halfW - 0.96), y + 1.58, cz + halfD - 0.05, 0.05, 1.08, 0.06, silver, steel)
   }
+
+  // 3 iconic rear blue LCD monitors mounted on the back wall inside the counter
+  const lcdSpecs = [
+    ['OSAKA STATION CITY', 'フロア・施設案内', 'Floor & Facility Guide'],
+    ['周辺交通・乗換案内', 'JR · 阪急 · 阪神 · Metro', 'Transit & Transfer Info'],
+    ['祈祷室・多言語案内', 'Prayer Room · Free Wi-Fi', 'Multilingual Support'],
+  ] as const
+  for (let i = 0; i < 3; i++) {
+    const mx = cx + (i - 1) * 1.12
+    const [top, mid, bot] = lcdSpecs[i]
+    const lcdMat = signMaterial(
+      `osc-info-3f-lcd-${i}`,
+      0.86,
+      0.52,
+      (c, cw, ch) => {
+        const g = c.createLinearGradient(0, 0, 0, ch)
+        g.addColorStop(0, '#0f4c85')
+        g.addColorStop(0.55, '#1969b2')
+        g.addColorStop(1, '#123d6b')
+        c.fillStyle = g
+        c.fillRect(0, 0, cw, ch)
+        c.fillStyle = '#6ec6ff'
+        c.fillRect(0, 0, cw, 10)
+        label(c, top, cw * 0.5, ch * 0.28, ch * 0.18, '#ffffff', 760, 'center', cw * 0.9)
+        label(c, mid, cw * 0.5, ch * 0.56, ch * 0.17, '#ffe79e', 700, 'center', cw * 0.9)
+        label(c, bot, cw * 0.5, ch * 0.82, ch * 0.13, '#d9efff', 540, 'center', cw * 0.9)
+      },
+      { pxPerMeter: 360, lit: true, name: `OSC Info 3F LCD ${i + 1}`, theme: 'osc', role: 'info-screen' },
+    )
+    b.block(mx, y + 1.62, cz - halfD + 0.19, 0.92, 0.58, 0.05, 0x16191f, steel)
+    b.wall(mx, y + 1.62, cz - halfD + 0.225, 0.86, 0.52, 0, lcdMat)
+  }
+
+  // Glowing white architectural canopy fascia + matte-black cap (y=14.12..14.66)
+  const fasciaW = w + 0.16
+  const fasciaD = d + 0.16
+  const fasciaY = y + 2.34
+  const fasciaH = 0.42
+  b.block(cx, fasciaY, cz, fasciaW, fasciaH, fasciaD, 0xfaf8f2, glow)
+  b.block(cx, fasciaY + fasciaH / 2 + 0.055, cz, fasciaW + 0.08, 0.11, fasciaD + 0.08, 0x1e2024, steel)
+  b.block(cx, fasciaY - fasciaH / 2 - 0.025, cz, fasciaW + 0.04, 0.05, fasciaD + 0.04, 0x262930, steel)
+
+  const fasciaFront = signMaterial(
+    'osc-info-3f-fascia-front',
+    fasciaW - 0.06,
+    fasciaH - 0.04,
+    (c, cw, ch) => {
+      c.fillStyle = '#fbfaf5'
+      c.fillRect(0, 0, cw, ch)
+      c.fillStyle = '#e5e0d4'
+      c.fillRect(0, ch - 5, cw, 5)
+      // Yellow-ring Osaka Station City emblem on the left
+      const r = ch * 0.28
+      c.beginPath()
+      c.arc(cw * 0.075, ch * 0.5, r, 0, pi * 2)
+      c.fillStyle = '#ffd52b'
+      c.fill()
+      c.lineWidth = Math.max(3, ch * 0.065)
+      c.strokeStyle = '#252930'
+      c.stroke()
+      label(c, 'OSAKA STATION CITY', cw * 0.125, ch * 0.52, ch * 0.34, '#24272d', 740, 'left', cw * 0.38)
+      // Vertical divider + "? 案内所 / Information"
+      c.fillStyle = '#c5beb0'
+      c.fillRect(cw * 0.54, ch * 0.18, 3, ch * 0.64)
+      drawPictogram(c, cw * 0.59, ch * 0.5, ch * 0.66, 'info', '#1d2229', '#fbfaf5')
+      label(c, '案内所', cw * 0.645, ch * 0.42, ch * 0.46, '#1a1e24', 820, 'left', cw * 0.18)
+      label(c, 'Information', cw * 0.645, ch * 0.8, ch * 0.22, '#4a4e56', 600, 'left', cw * 0.24)
+      label(c, '3F', cw * 0.94, ch * 0.52, ch * 0.4, '#1b3564', 820, 'center')
+    },
+    { pxPerMeter: 320, lit: true, name: 'OSC Info 3F fascia', theme: 'oscLight', role: 'fascia' },
+  )
+  const fasciaSide = signMaterial(
+    'osc-info-3f-fascia-side',
+    fasciaD - 0.06,
+    fasciaH - 0.04,
+    (c, cw, ch) => {
+      c.fillStyle = '#fbfaf5'
+      c.fillRect(0, 0, cw, ch)
+      drawPictogram(c, cw * 0.24, ch * 0.5, ch * 0.66, 'info', '#1d2229', '#fbfaf5')
+      label(c, '案内所', cw * 0.42, ch * 0.42, ch * 0.44, '#1a1e24', 800, 'left', cw * 0.52)
+      label(c, 'Info', cw * 0.42, ch * 0.8, ch * 0.24, '#4a4e56', 600, 'left', cw * 0.52)
+    },
+    { pxPerMeter: 320, lit: true, name: 'OSC Info 3F side fascia', theme: 'oscLight', role: 'fascia' },
+  )
+  b.wall(cx, fasciaY, cz + fasciaD / 2 + 0.02, fasciaW - 0.06, fasciaH - 0.04, 0, fasciaFront)
+  b.wall(cx, fasciaY, cz - fasciaD / 2 - 0.02, fasciaW - 0.06, fasciaH - 0.04, pi, fasciaFront)
+  b.wall(cx + fasciaW / 2 + 0.02, fasciaY, cz, fasciaD - 0.06, fasciaH - 0.04, pi / 2, fasciaSide)
+  b.wall(cx - fasciaW / 2 - 0.02, fasciaY, cz, fasciaD - 0.06, fasciaH - 0.04, -pi / 2, fasciaSide)
+
+  // Prayer Room Reception, AED & Free Wi-Fi service plaque on the east counter flank
+  const serviceMat = signMaterial(
+    'osc-info-3f-services',
+    0.96,
+    0.76,
+    (c, cw, ch) => {
+      c.fillStyle = '#1e2228'
+      c.fillRect(0, 0, cw, ch)
+      c.fillStyle = '#d6b87c'
+      c.fillRect(0, 0, cw, 8)
+      label(c, 'ご案内サービス / Services', cw * 0.5, ch * 0.16, ch * 0.11, '#f4e8ce', 720, 'center', cw * 0.9)
+      const items = [
+        ['祈祷室受付', 'Prayer Room Reception', '#4aa89a'],
+        ['AED 設置場所', 'Automated External Defibrillator', '#d83832'],
+        ['Free Wi-Fi / 充電', 'OSC Free Wi-Fi · Guide Maps', '#3588d8'],
+      ] as const
+      for (let i = 0; i < items.length; i++) {
+        const ry = ch * (0.34 + i * 0.24)
+        c.fillStyle = items[i][2]
+        c.fillRect(16, ry - ch * 0.07, 14, ch * 0.14)
+        label(c, items[i][0], 44, ry - ch * 0.02, ch * 0.11, '#ffffff', 740, 'left', cw - 56)
+        label(c, items[i][1], 44, ry + ch * 0.08, ch * 0.075, '#cfd5de', 520, 'left', cw - 56)
+      }
+    },
+    { pxPerMeter: 360, lit: true, name: 'OSC Info 3F services plaque', theme: 'osc', role: 'directory' },
+  )
+  b.block(cx + halfW + 0.015, y + 0.62, cz, 0.03, 0.82, 1.02, 0x262930, steel)
+  b.wall(cx + halfW + 0.04, y + 0.62, cz, 0.96, 0.76, pi / 2, serviceMat)
+
+  // Countertop brochure racks & guest guidance tablets
+  for (const s of sides) {
+    const rx = cx + s * (halfW - 0.54)
+    b.block(rx, y + 1.18, cz + halfD - 0.24, 0.52, 0.26, 0.2, bronze, steel)
+    for (let k = -1; k <= 1; k++) {
+      b.block(rx + k * 0.14, y + 1.24, cz + halfD - 0.2, 0.11, 0.22, 0.04, k === 0 ? 0xf6eedf : 0xdde9f2)
+    }
+    // Tilted counter information tablet
+    const tx = cx + s * 0.62
+    b.block(tx, y + 1.13, cz + halfD - 0.28, 0.34, 0.18, 0.06, 0x22252b, steel, 0, -0.45)
+    b.block(tx, y + 1.14, cz + halfD - 0.25, 0.29, 0.14, 0.02, 0x9cd8ff, glow, 0, -0.45)
+  }
+}
+
+function skyCorridorFurniture(b: Batch) {
+  for (const item of skyCorridorAmenities) {
+    const benchW = item.hasPlanter ? item.w - 0.96 : item.w
+    const benchX = item.hasPlanter ? item.x - 0.48 : item.x
+    // Architectural slatted cedar bench with dark charcoal steel legs & armrests
+    b.block(benchX, item.y + 0.43, item.z, benchW, 0.075, 0.56, 0x9e744e)
+    b.block(benchX, item.y + 0.72, item.z - 0.24, benchW, 0.36, 0.065, 0x916744)
+    for (const dx of [-benchW * 0.4, 0, benchW * 0.4]) {
+      b.block(benchX + dx, item.y + 0.22, item.z, 0.07, 0.42, 0.52, 0x2f343a, steel)
+    }
+    for (const s of sides) {
+      b.block(benchX + s * (benchW / 2 - 0.04), item.y + 0.56, item.z, 0.055, 0.045, 0.52, silver, steel)
+    }
+    if (item.hasPlanter) {
+      const px = item.x + item.w / 2 - 0.44
+      b.block(px, item.y + 0.34, item.z, 0.76, 0.68, 0.72, 0x5c5249, stoneMat)
+      b.block(px, item.y + 0.69, item.z, 0.8, 0.05, 0.76, 0xd8d2c6, stoneMat)
+      b.block(px, item.y + 0.67, item.z, 0.64, 0.04, 0.6, 0x352b22)
+      // Sculptural evergreen foliage crown (clean low-poly botanical cluster)
+      b.dot(px, item.y + 0.96, item.z, 0.56, 0.42, 0.52, 0x3a633b)
+      b.dot(px - 0.14, item.y + 1.12, item.z + 0.08, 0.38, 0.34, 0.36, 0x4b7a49)
+      b.dot(px + 0.14, item.y + 1.08, item.z - 0.08, 0.36, 0.32, 0.34, 0x2f5332)
+    }
+  }
+
+  // East Sky Deck panoramic railway overlook plaque along south glass rail (x=129.4, z=-49.72)
+  const deckPlaque = signMaterial(
+    'east-sky-deck-overlook-plaque',
+    1.64,
+    0.42,
+    (c, cw, ch) => {
+      c.fillStyle = '#20242a'
+      c.fillRect(0, 0, cw, ch)
+      c.fillStyle = '#d6b87c'
+      c.fillRect(0, 0, cw, 6)
+      label(c, '大阪駅 大屋根・1–11番線 展望デッキ', cw * 0.5, ch * 0.36, ch * 0.28, '#fffaf0', 760, 'center', cw * 0.92)
+      label(c, 'Great Roof & JR Tracks 1–11 Panoramic Overlook', cw * 0.5, ch * 0.74, ch * 0.19, '#d6dde6', 540, 'center', cw * 0.92)
+    },
+    { pxPerMeter: 360, lit: true, name: 'East Sky Deck overlook plaque', theme: 'osc', role: 'plaque' },
+  )
+  b.block(129.4, 13.08, -49.72, 1.72, 0.48, 0.06, bronze, steel)
+  b.wall(129.4, 13.08, -49.76, 1.64, 0.42, pi, deckPlaque)
 }
 
 export function skyCorridorArt(scene: T.Scene) {
@@ -437,10 +673,20 @@ export function skyCorridorArt(scene: T.Scene) {
   glassBarrier(b, 12, -120.3, -63.5, -120.3, -57.6, 1.54, false)
 
   // 5. Recessed north building facades & covered soffit overhangs with circular downlights.
-  northFacadeWall(b, 16.36, 55.5, -65.0, 16.36)
+  // Split east facade around x∈[17.70, 19.86] so the 3F Atrium Lift (atriumLift3) lobby
+  // opens cleanly northward from the 3F East Sky Corridor (per #69).
+  b.block(17.03, 14.18, -65.06, 1.34, 4.36, 0.16, limestone, stoneMat)
+  b.block(17.03, 12.18, -65.05, 1.34, 0.36, 0.18, bronze, steel)
+  // Overhead limestone header above the x∈[17.70, 19.86] Atrium Lift 3F portal (y=15.30..16.36)
+  b.block(18.78, 15.83, -65.04, 2.24, 1.06, 0.18, limestone, stoneMat)
+  b.block(18.78, 15.32, -65.02, 2.2, 0.04, 0.14, 0xffeed2, glow)
+  northFacadeWall(b, 19.86, 55.5, -65.0, 16.36, undefined, [
+    [eastRestrooms.x0, eastRestrooms.x1],
+    [eastCoinLockers.x0, eastCoinLockers.x1],
+  ])
   northFacadeWall(b, 55.5, 116.4, -57.6, 17.56, 'lucua')
   northFacadeWall(b, 116.4, 127.4, -54.56)
-  northFacadeWall(b, -120.3, -26.4, -57.6, 17.56, 'lucua1100', [westRestrooms.x0, westRestrooms.x1])
+  northFacadeWall(b, -120.3, -26.4, -57.6, 17.56, 'lucua1100', [[westRestrooms.x0, westRestrooms.x1]])
   soffitOverhang(b, 16.36, 52.0, -65.0, -59.25, 16.36)
   soffitOverhang(b, 47.5, 116.4, -57.6, -52.0)
   soffitOverhang(b, 116.4, 127.4, -54.6, -49.6)
@@ -448,11 +694,12 @@ export function skyCorridorArt(scene: T.Scene) {
   // Clean granite portal architrave at the 3F Atrium east opening (x=19.25, z∈[-65.2,-59.2])
   b.block(19.46, 15.96, -62.2, 0.42, 1.08, 6.2, 0x8a7d70, stoneMat)
 
-  // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms & OSC Information Counter.
+  // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms, OSC Info & Trackside Benches.
   coinLockerBank(b)
   restroomPortico(b, eastRestrooms.x0, eastRestrooms.x1, eastRestrooms.z0, eastRestrooms.y, '3F East restrooms')
   restroomPortico(b, westRestrooms.x0, westRestrooms.x1, westRestrooms.z0, westRestrooms.y, '3F West restrooms')
   oscInfoCounterArt(b)
+  skyCorridorFurniture(b)
 
   // 7. Continuous yellow tactile paving along both 3F arms.
   tactilePath(b, 12, [

@@ -9,6 +9,14 @@ export const placeText = {
       en: 'Look up at the steel roof and the Twilight Fantasy 2026 golden star-veil canopy, or watch trains below before heading north to the bridge.',
     },
   },
+  daimaru6fToki: {
+    name: { 'zh-CN': '大丸梅田店 6F · 时空广场连廊', en: 'Daimaru 6F · Toki Entrance' },
+    jp: '大丸梅田店 6F 連絡口',
+    info: {
+      'zh-CN': '位于 5F 时空广场南端散步道尽头，穿过四座 LED 沙漏柱直达大丸梅田店 6F 与 LUCUA SOUTH 联络门，西侧扶梯下往 3F 南北连络桥。',
+      en: 'South promenade entrance off 5F Toki-no-Hiroba Plaza past the four LED hourglass columns, linking directly to Daimaru Umeda 6F and LUCUA SOUTH with escalators west down to the 3F North–South Bridge.',
+    },
+  },
   northSouthBridge: {
     name: { 'zh-CN': '南北连络桥', en: 'North–South Bridge' },
     jp: '南北連絡橋・連絡橋口',

@@ -211,39 +211,70 @@ function toki(b: Batch, hands: Hands[]) {
       b.block(x, y, z, radius, h, radius, color, m, Math.PI / 8, 0, 0, y < 22 ? plinth : drum)
     const foot = gold ? 0x202126 : 0x66402e
     if (!gold) {
-      ring(18.18, 1.44, 0.36, foot, solid)
-      ring(18.35, 1.45, 0.048, 0x554239)
-      for (let i = 0; i < 72; i++) {
-        const a = (tau * i) / 72
-        b.block(
-          x + Math.sin(a) * 1.27,
-          18.431,
-          z + Math.cos(a) * 1.27,
-          0.099,
-          0.12,
-          0.74,
-          [0xb6774a, 0xcf895c, 0xa6673b, 0x9a583a][i % 4],
-          solid,
-          a,
-        )
+      // 2026 Nomura renovation: multi-tiered octagonal horizontal-slatted cedar seating pedestal
+      // with warm under-lip step accent LEDs and vertical cedar-clad lower mast (nomura_2026_02/04/05/06).
+      const cedar = [0xc78449, 0xd49358, 0xb8753e, 0xce8c51]
+      const groove = 0x4b2e1b
+      const underLed = 0xffd082
+      const slatRing = (yCenter: number, rad: number, h: number, c: number) =>
+        b.block(x, yCenter, z, rad, h, rad, c, solid, Math.PI / 8, 0, 0, plinth)
+      // Recessed bronze toe-kick & warm ambient floor-wash LED ring
+      ring(18.045, 1.8, 0.09, 0x3b2c22, steel)
+      ring(18.082, 1.84, 0.022, underLed, glow)
+      // Tier 1: Outer low cedar seating bench (y = 18.09..18.48, radius 1.94 m)
+      for (let k = 0; k < 5; k++) {
+        const ySlat = 18.12 + k * 0.068
+        slatRing(ySlat, 1.94, 0.052, cedar[k % 4])
+        if (k < 4) slatRing(ySlat + 0.034, 1.905, 0.016, groove)
       }
-      ring(18.421, 0.98, 0.13, foot, solid)
+      // Mitered overhanging cedar seat cap
+      slatRing(18.458, 1.975, 0.048, 0xd8995e)
+      // Tier 2: Stepped horizontal-slatted backrest terrace (y = 18.48..19.08, radius 1.54 -> 1.38 m)
+      ring(18.492, 1.505, 0.024, underLed, glow)
+      for (let k = 0; k < 7; k++) {
+        const t = k / 6
+        const ySlat = 18.532 + k * 0.074
+        const rad = 1.54 - t * 0.16
+        slatRing(ySlat, rad, 0.056, cedar[(k + 1) % 4])
+        if (k < 6) slatRing(ySlat + 0.037, rad - 0.032, 0.018, groove)
+      }
+      slatRing(19.055, 1.44, 0.046, 0xd8995e)
+      // Tier 3: Upper octagonal cedar podium (y = 19.08..19.74, radius 1.18 -> 1.06 m)
+      ring(19.092, 1.15, 0.024, underLed, glow)
+      for (let k = 0; k < 7; k++) {
+        const t = k / 6
+        const ySlat = 19.132 + k * 0.08
+        const rad = 1.18 - t * 0.12
+        slatRing(ySlat, rad, 0.062, cedar[(k + 2) % 4])
+        if (k < 6) slatRing(ySlat + 0.04, rad - 0.03, 0.018, groove)
+      }
+      slatRing(19.72, 1.13, 0.052, 0xd8995e)
+      // Cedar-clad lower clock column transitioning up to the silver "時空の広場" scroll
+      ring(19.8, 0.42, 0.11, 0x563925, steel)
+      slatRing(20.6, 0.285, 1.56, 0xbe7b43)
+      for (let i = 0; i < 8; i++) {
+        const a = (i * tau) / 8 + Math.PI / 8
+        b.block(x + Math.sin(a) * 0.285, 20.6, z + Math.cos(a) * 0.285, 0.026, 1.54, 0.026, 0xcad0d8, steel, a)
+      }
+      ring(21.41, 0.31, 0.075, trim, steel)
+      ring(21.56, 0.189, 1.36, 0x765038, solid)
+    } else {
+      ring(18.081, 1.17, 0.162, foot)
+      ring(18.19, 1.21, 0.056, 0x454447)
+      ring(18.253, 0.93, 0.074, foot)
+      ring(18.401, 0.84, 0.266, 0x36343b)
+      ring(18.565, 0.851, 0.068, foot)
+      b.block(x, 18.73, z, 0.76, 0.32, 0.76, foot, steel, Math.PI / 8, 0, 0, base)
+      ring(18.93, 0.33, 0.14, 0x424044)
+      ring(19.91, 0.213, 2.07, foot, solid)
+      ring(21.56, 0.189, 1.36, foot, solid)
     }
-    ring(18.081, 1.17, 0.162, foot)
-    ring(18.19, 1.21, 0.056, 0x454447)
-    ring(18.253, 0.93, 0.074, foot)
-    ring(18.401, 0.84, 0.266, 0x36343b)
-    ring(18.565, 0.851, 0.068, foot)
-    b.block(x, 18.73, z, 0.76, 0.32, 0.76, foot, steel, Math.PI / 8, 0, 0, base)
-    ring(18.93, 0.33, 0.14, 0x424044)
-    ring(19.91, 0.213, 2.07, foot, solid)
-    ring(21.56, 0.189, 1.36, foot, solid)
     b.block(x, 21.583, z, 1, 1, 1, trim, title, Math.PI / 2, 0, 0, scroll)
     b.block(x, 21.458, z, 0.782, 0.782, 1, trim, steel, 0, Math.PI / 2, 0, bezel)
     for (const a of [0, Math.PI / 2]) b.block(x, 21.458, z, 1.56, 0.029, 0.037, trim, steel, a)
-    for (const y of [19.05, 20.82, 22.2]) {
-      ring(y, 0.246, 0.068, trim)
-      ring(y - 0.068, 0.228, 0.042, accent)
+    for (const y of gold ? [19.05, 20.82, 22.2] : [20.82, 22.2]) {
+      ring(y, gold ? 0.246 : 0.312, 0.068, trim)
+      ring(y - 0.068, gold ? 0.228 : 0.295, 0.042, accent)
     }
     ring((22.18 + center) / 2, 0.131, center - 22.12, trim)
     ring(center, 0.163, r * 1.96, accent)

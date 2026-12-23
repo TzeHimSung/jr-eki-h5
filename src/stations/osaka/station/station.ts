@@ -21,6 +21,8 @@ import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
+import { bridgeConcourseArt } from './bridgeConcourseArt.ts'
+import { tokiPlaza2026 } from './tokiPlaza2026.ts'
 import { signMaterial } from '../signage/index.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
@@ -170,7 +172,6 @@ function bridges(b: Batch) {
     [landing, landing.z0],
     [publicDeck, publicDeck.z1],
     [plaza, plaza.z0],
-    [plaza, plaza.z1],
   ] as const) {
     const entries = ramps
       .filter((r) => r.to.y === deck.y && Math.abs(r.to.z - z) < 1 && r.to.x >= deck.x0 && r.to.x <= deck.x1)
@@ -182,20 +183,34 @@ function bridges(b: Batch) {
       if (hi > lo) {
         // The two side arms continue into North Gate around the oval.
         const north = deck === plaza && z === plaza.z0
-        railing(b, north ? Math.max(-11, lo) : lo, deck.y, z, north ? Math.min(11, hi) : hi, z)
-        if (deck === landing) clockFascia(b, lo, hi, z, lightClock.x)
-        else {
-          b.block((lo + hi) / 2, deck.y - 0.376, z, hi - lo, 0.73, 0.29, 0xa7b4ba, steel)
-          b.block((lo + hi) / 2, deck.y - 0.26, z, hi - lo, 0.05, 0.32, warm, glow)
+        // Leave x∈[-9.20, -6.60] open at the 3F south bridge edge (z=62.0) so the glass
+        // railing and fascia clear the panoramic South Gate Bridge Lift (Lift I) shaft.
+        const southLiftGap = deck === publicDeck && z === publicDeck.z1
+        const pieces: [number, number][] = []
+        if (southLiftGap && lo < -6.6 && hi > -9.2) {
+          if (lo < -9.2) pieces.push([lo, -9.2])
+          if (hi > -6.6) pieces.push([-6.6, hi])
+        } else {
+          pieces.push([lo, hi])
+        }
+        for (const [a, c] of pieces) {
+          railing(b, north ? Math.max(-11, a) : a, deck.y, z, north ? Math.min(11, c) : c, z)
+          if (deck === landing) clockFascia(b, a, c, z, lightClock.x)
+          else {
+            b.block((a + c) / 2, deck.y - 0.376, z, c - a, 0.73, 0.29, 0xa7b4ba, steel)
+            b.block((a + c) / 2, deck.y - 0.26, z, c - a, 0.05, 0.32, warm, glow)
+          }
         }
       }
       if (entry) lo = entry.to.x + entry.w + 0.1
     }
   }
-  // Deep perimeter beams and a suspended luminous ceiling over the bridge.
+  // Deep perimeter beams and suspended luminous troughs over the public North-South Bridge
+  // (trimmed to x∈[-18.45, 6.15] so the 3F paid concourse white slatted soffit at y=17.14 and
+  // Bridge Lifts B1–B11 at x=13.08 stay completely unobstructed with zero light-box clipping).
   for (let z = -40; z <= 40; z += 4) {
-    b.block(0, 17.18, z, 36.91, 0.42, 0.37, 0xb4b7b9)
-    for (let x = -15; x <= 15; x += 5) {
+    b.block(-6.15, 17.18, z, 24.6, 0.42, 0.37, 0xb4b7b9)
+    for (let x = -15; x <= 5; x += 5) {
       b.block(x, 16.94, z, 3.8, 0.145, 0.56, 0x525c63, steel)
       b.block(x, 16.855, z, 3.69, 0.034, 0.32, 0xfff3d6, glow)
     }
@@ -206,7 +221,9 @@ function bridges(b: Batch) {
     ]) {
       if (x === 6 && Math.abs(z) < 8) continue
       b.block(x, 14.35, z, 0.29, 5.23, 0.38, steelGray, steel)
-      b.pipe(x, 15.62, z, x + side * 4.2, 17.22, z, 0.225, 0xd6d9d7)
+      // Keep the diagonal west overhang strut at x=-12 only; skip x=6 so no diagonal
+      // pipes pierce the white slatted 3F Bridge Gate paid concourse ceiling (y=17.14).
+      if (x !== 6) b.pipe(x, 15.62, z, x + side * 4.2, 17.22, z, 0.225, 0xd6d9d7)
     }
   }
   for (let x = -18; x <= 18; x++) b.block(x, 17.4, 0, 0.984, 0.12, 82.98, x % 5 ? 0xacb0aa : 0x585d64)
@@ -358,8 +375,9 @@ function gateBuildings(b: Batch) {
         for (const dz of lightRows) b.block(u + 0.28, 11.194, z + dz, 0.122, 0.096, 5.65, 0xffefd7, glow)
     }
   }
+  // Structural South Gate 3F podium block (north face at z=74.0 is dressed by the 2026
+  // illuminated purple-magenta-white glass grid wall in bridgeConcourseArt.ts).
   b.block(-6.5, 14.7, 89, 117, 6.38, 30, 0x44454b)
-  b.wall(-6.5, 14.68, 73.97, 15.83, 3.16, Math.PI, lettering('大 丸 梅 田 店', 'DAIMARU   UMEDA'))
   b.finish()
 }
 
@@ -842,16 +860,19 @@ export function station(scene: T.Scene) {
   bridges(new Batch(scene))
   gateBuildings(new Batch(scene))
   const north = northElevation(scene)
+  const updateBridge3f = bridgeConcourseArt(scene)
   const tokiGroup = new T.Group()
   tokiGroup.name = 'Toki-no-Hiroba details'
   scene.add(tokiGroup)
   tokiDetails(new Batch(tokiGroup))
+  tokiPlaza2026(tokiGroup)
   const updateLucuaTree = lucuaWallTree(scene)
   const updateTwilight = twilightFantasy(scene)
   const tick = clockwork(scene)
   const update = (time: number, p?: Pos) => {
     if (p) {
       north(p)
+      updateBridge3f(p)
       tokiGroup.visible = p.y >= -1
     }
     updateLucuaTree(time, p)

@@ -19,7 +19,7 @@ const pin = (id) => w.places.find((p) => p.id === id)
 
 test('Hankyu Sanbangai North lift connects B2, B1 and 1F on the public west avenue side only', () => {
   assert.ok(w.lifts.includes(sanbangaiLift))
-  assert.equal(w.lifts.length, 43)
+  assert.equal(w.lifts.length, 44)
   assert.deepEqual(sanbangaiLift.levels, [-12, -6, 0])
   assert.deepEqual(sanbangaiLift.numbers, [-2, -1, 1])
   assert.equal(sanbangaiLiftPlan.pins.length, 3)

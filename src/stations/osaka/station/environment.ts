@@ -58,7 +58,11 @@ function bakeFloor(y: number, bounds: T.Box3) {
       c.fillStyle = g
       c.fillRect(x - r, z - r, 2 * r, 2 * r)
     }
-    if (y === 18) for (const clock of clocks) wash(clock.x, clock.z, 10, '#ffd781')
+    if (y === 18) {
+      for (const clock of clocks) wash(clock.x, clock.z, 10, '#ffd781')
+      for (const hx of [-13.5, -4.5, 4.5, 13.5]) wash(hx, 37.5, 6.8, '#d49cffaa')
+      wash(12.2, -11.5, 9.5, '#ffca7a94')
+    }
     for (const a of areas.filter(
       (a) => a.y === y && ['hall', 'mall', 'underground', 'paid', 'gallery'].includes(a.style),
     ))
@@ -293,6 +297,34 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.86,.88,.91)*grain,vec3(.42,.45,.48),band);
       glaze=.34;
       trim=0.;
+    }`
+  if (y === 18)
+    return `
+    if(groundPos.x> -18.6 && groundPos.x<18.6 && groundPos.y> -41.55 && groundPos.y<62.6){
+      // 5F Toki-no-Hiroba & South Promenade (2026 Nomura dark/light granite paving)
+      vec2 p=groundPos;
+      if(abs(p.x)>11.0 && p.y<41.5){
+        // West & east overlook walkways: alternating dark/light transverse stone bands
+        tile=p/vec2(1.2,.45);
+        float stripe=mod(floor(tile.y),2.);
+        float grain=.95+.07*fract(dot(floor(tile),vec2(.513,.387)));
+        diffuseColor.rgb*=mix(vec3(.44,.47,.51),vec3(.82,.84,.85),stripe)*grain;
+        glaze=.34;
+        grout=.56;
+        trim=0.;
+      }else{
+        // Central & south plaza: polished charcoal-slate tiles framed by pale grey structural bands
+        tile=p/.9;
+        float grain=.94+.09*fract(dot(floor(tile),vec2(.431,.617)));
+        bool paleBand=abs(mod(p.x+5.2,10.4)-5.2)<.42 || abs(mod(p.y+3.,6.)-3.)<.36;
+        if(p.y>34.){
+          paleBand=abs(mod(p.x+4.5,9.)-4.5)<.48 || abs(mod(p.y-37.5,8.9))<.48;
+        }
+        diffuseColor.rgb*=mix(vec3(.43,.46,.51),vec3(.92,.93,.91),float(paleBand))*grain;
+        glaze=paleBand?.46:.78;
+        grout=.52;
+        trim=0.;
+      }
     }`
   if (y >= 56)
     return `
@@ -583,7 +615,8 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
     const lights = bakeFloor(y, geo.boundingBox!)
     const active = { value: 0 }
     floor.userData.bake = lights.texture
-    m.customProgramCacheKey = () => (y <= 6 || y === 12 || y >= 33 ? 'station-paving-' + y : 'station-paving')
+    m.customProgramCacheKey = () =>
+      y <= 6 || y === 12 || y === 18 || y >= 33 ? 'station-paving-' + y : 'station-paving'
     // The linear RGBA16F target has a spare alpha channel. A negative value
     // marks polished stone only; ordinary coverage and additive lights cannot
     // create a receiver. Keep the PBR environment as the fallback on misses.

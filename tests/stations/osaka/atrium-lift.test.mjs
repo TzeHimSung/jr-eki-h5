@@ -20,12 +20,12 @@ delete globalThis.document
 const read = async (f) => gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('North Gate Atrium observation lift connects B2, B1, 1F, 2F, 5F, 7F and 10F on the public east side only', () => {
+test('North Gate Atrium observation lift connects B2, B1, 1F, 2F, 3F, 5F, 7F and 10F on the public east side only', () => {
   assert.ok(w.lifts.includes(atriumLift))
-  assert.deepEqual(atriumLift.levels, [-12, -6, 0, 6, 18, 26, 39])
-  assert.deepEqual(atriumLift.numbers, [-2, -1, 1, 2, 5, 7, 10])
+  assert.deepEqual(atriumLift.levels, [-12, -6, 0, 6, 12, 18, 26, 39])
+  assert.deepEqual(atriumLift.numbers, [-2, -1, 1, 2, 3, 5, 7, 10])
   assert.equal(atriumLift.levels.length, atriumLift.stops.length)
-  assert.equal(atriumLiftPlan.pins.length, 7)
+  assert.equal(atriumLiftPlan.pins.length, 8)
 
   for (const y of atriumLift.levels) {
     const p = landing(atriumLift, y)
@@ -52,6 +52,9 @@ test('Public navigation uses the Atrium observation lift between B2, B1, 1F, 2F 
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
   for (const [fromId, toId, mustRideLift] of [
+    ['atriumLift2', 'atriumLift3', true],
+    ['atriumLift3', 'atriumLift5', true],
+    ['atriumLift5', 'atriumLift3', true],
     ['atriumLift2', 'atriumLift5', true],
     ['atriumLift5', 'atriumLift7', true],
     ['atriumLift2', 'atriumLift10', true],
@@ -82,7 +85,7 @@ test('Public navigation uses the Atrium observation lift between B2, B1, 1F, 2F 
   }
 })
 
-test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cleanly and walks forward', async (t) => {
+test('Riding the Atrium lift across B2, B1, 1F, 2F, 3F, 5F, 7F and 10F completes cleanly and walks forward', async (t) => {
   const c = await controller(
     { root: new T.Group(), animate() {} },
     new T.PerspectiveCamera(56, 16 / 9, 0.065, 1350),
@@ -90,7 +93,8 @@ test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cle
   )
   t.after(() => c.dispose())
   for (const [from, to] of [
-    [6, 18],
+    [6, 12],
+    [12, 18],
     [18, 26],
     [26, 39],
     [39, -12],
@@ -101,7 +105,7 @@ test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cle
     const start = landing(atriumLift, from)
     c.warp(start.x, start.y, start.z, -Math.PI / 2)
     assert.equal(c.takeLift(from), false)
-    assert.equal(c.takeLift(12), false)
+    assert.equal(c.takeLift(3), false)
     assert.ok(c.takeLift(to), `failed to board Atrium lift from y=${from} to y=${to}`)
     let moved = false
     for (let i = 0; i < 960 && c.ride; i++) {
@@ -115,8 +119,8 @@ test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cle
     assert.ok(c.p.distanceTo(new T.Vector3(end.x, end.y, end.z)) < 0.05, `exited off landing on y=${to}`)
     assert.equal(w.paid(c.p), false)
     const out = c.p.clone()
-    // Walk south (+Z, yaw=PI) out of the narrow 5F/7F east lobby bays into the open concourse
-    if (to === 18 || to === 26) c.warp(end.x, end.y, end.z, Math.PI)
+    // Walk south (+Z, yaw=PI) out of the narrow 3F/5F/7F east lobby bays into the open concourse
+    if (to === 12 || to === 18 || to === 26) c.warp(end.x, end.y, end.z, Math.PI)
     c.keys.add('KeyW')
     for (let j = 0; j < 24; j++) c.frame(1 / 60, j / 60)
     c.keys.delete('KeyW')
@@ -124,13 +128,13 @@ test('Riding the Atrium lift across B2, B1, 1F, 2F, 5F, 7F and 10F completes cle
   }
 })
 
-test('Atrium lift portals slide open cleanly on all 7 floors with unobstructed cabin entry', () => {
+test('Atrium lift portals slide open cleanly on all 8 floors with unobstructed cabin entry', () => {
   globalThis.document = { createElement: paper }
   const scene = new T.Scene()
   const tick = atriumLiftArt(scene)
   tick(0, landing(atriumLift, 6), undefined)
   delete globalThis.document
-  for (const code of ['B2', 'B1', '1F', '2F', '5F', '7F', '10F']) {
+  for (const code of ['B2', 'B1', '1F', '2F', '3F', '5F', '7F', '10F']) {
     const portal = scene.getObjectByName('Atrium observation lift ' + code)
     assert.ok(portal, 'missing portal ' + code)
     const sliding = portal.children.filter((o) => o.userData.slideOpenX !== undefined)

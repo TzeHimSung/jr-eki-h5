@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glass, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
 import { fixtures } from '../layout.ts'
+import { signMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const bronze = 0x664335,
@@ -169,29 +170,103 @@ function southEntrance(b: Batch) {
     [-2.46, 18.45, 41.5],
     [-9.53, -2.46, 54.25],
   ])
-    b.block((x0 + x1) / 2, 17.61, (z0 + 64) / 2, x1 - x0, 0.78, 64 - z0, 0xa4a398, solid)
+    // Keep top at y = 17.97 (0.033 m below ground mesh at 18.003) so the extended walkable 5F south deck never z-fights.
+    b.block((x0 + x1) / 2, 17.59, (z0 + 64) / 2, x1 - x0, 0.76, 64 - z0, 0xa4a398, solid)
   for (const s of [-1, 1]) {
     for (const x of [2, 14]) {
       b.block(x * s, 21.07, 46.42, 0.72, 6.18, 0.732, pearl, porcelain)
       for (const y of [18.173, 20.24, 22.31]) b.block(x * s, y, 46.42, 0.731, 0.042, 0.744, 0x908679, steel)
     }
-    b.block(18.23 * s, 21.08, 51.52, 0.19, 6.16, 17.13, 0xb0c6ca, glass)
-    for (let z = 43; z <= 60; z += 1.94) b.block(18.23 * s, 21.08, z, 0.23, 6.16, 0.115, pearl, steel)
+    b.block(18.23 * s, 21.08, 51.95, 0.19, 6.16, 20.9, 0xb0c6ca, glass)
+    for (let z = 41.6; z <= 62.4; z += 1.9) b.block(18.23 * s, 21.08, z, 0.23, 6.16, 0.115, pearl, steel)
   }
-  // The rear wall is a low-contrast grid of recessed glass over pale metal
-  // skirting, not a video screen. Leave the light to the four front columns.
-  const tones = [0x788399, 0x526179, 0x6c8090, 0x777589, 0x515e6f]
+  // 2026 South Gate 6F backdrop: alternating dark-charcoal & glowing purple /
+  // magenta / blue frosted square lightbox matrix (nomura_2026_02..05).
+  const lightboxGlow = new T.MeshBasicMaterial({
+    name: 'South 5F lightbox matrix',
+    color: new T.Color(1.42, 1.42, 1.46),
+    toneMapped: false,
+  })
+  const lightboxUpper = new T.MeshBasicMaterial({
+    name: 'South 5F lightbox upper',
+    color: new T.Color(0.86, 0.84, 0.94),
+    toneMapped: false,
+  })
+  const heroPalette = [0xa876ff, 0xe46cc8, 0x769eff, 0xecdcff, 0xc77df4, 0x8a82ff, 0xd88ce8]
+  const upperPalette = [0x4c4476, 0x3b4874, 0x624472, 0x454f7a, 0x564878]
   const rng = random(480)
-  b.block(0, 24.93, 63.17, 36, 9.29, 0.39, 0x98989c, porcelain)
+  b.block(0, 24.93, 63.17, 36, 9.29, 0.39, 0x242632, porcelain)
   for (let u = -20; u < 20; u++) {
     const x = (u + 0.5) * 0.9
     for (let j = 2; j < 11; j++) {
       if (Math.abs(x) < 4.5 && j < 4) continue
       const lit = (u + j) % 2 !== 0
-      const color = lit ? tones[Math.floor(rng() * tones.length)] : 0x536173
-      b.block(x, 18.553 + 1.08 * j, lit ? 62.804 : 62.569, 0.833, 1.012, 0.25, color, lit ? solid : steel)
+      const heroBand = j >= 2 && j <= 5
+      if (lit) {
+        // Horizontal color wave across the matrix: cool blue-violet east, magenta-violet center, purple-blue west
+        const waveIdx = Math.abs(Math.floor(u * 0.35 + j * 1.7 + rng() * 2.4))
+        const color = heroBand
+          ? heroPalette[waveIdx % heroPalette.length]
+          : upperPalette[Math.floor(rng() * upperPalette.length)]
+        b.block(x, 18.553 + 1.08 * j, 62.74, 0.82, 1.0, 0.18, color, heroBand ? lightboxGlow : lightboxUpper)
+      } else {
+        b.block(x, 18.553 + 1.08 * j, 62.58, 0.84, 1.02, 0.24, 0x232631, steel)
+      }
     }
   }
+  // Glowing cyan-teal DAIMARU emblem + wordmark mounted across the checkered lightbox wall
+  // directly above the central Daimaru 6F portal (nomura_2026_01/03/06).
+  const wallDaimaru = signMaterial(
+    'toki-south-wall-daimaru-2026',
+    5.4,
+    1.04,
+    (c, w, h) => {
+      c.clearRect(0, 0, w, h)
+      c.fillStyle = 'rgba(22, 24, 34, 0.72)'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#6fe6ee'
+      c.lineWidth = Math.max(4, h * 0.03)
+      c.strokeRect(4, 4, w - 8, h - 8)
+      const r = h * 0.34
+      const cx = w * 0.14
+      const cy = h * 0.5
+      c.beginPath()
+      c.arc(cx, cy, r, 0, pi * 2)
+      c.fillStyle = '#3ad6df'
+      c.fill()
+      c.lineWidth = Math.max(3, h * 0.025)
+      c.strokeStyle = '#c8ffff'
+      c.stroke()
+      label(c, 'D', cx, cy + h * 0.02, h * 0.44, '#142934', 800, 'center')
+      label(c, 'DAIMARU', w * 0.59, cy + h * 0.03, h * 0.62, '#a8ffff', 700, 'center', w * 0.72)
+    },
+    { pxPerMeter: 180, lit: true, name: 'South wall DAIMARU 6F emblem', theme: 'daimaru', texts: ['DAIMARU'], role: 'fascia' },
+  )
+  b.block(0, 23.02, 62.36, 5.52, 1.12, 0.12, 0x242834, steel)
+  b.wall(0, 23.02, 62.29, 5.4, 1.04, pi, wallDaimaru)
+  // Central 6F entrance canopy header fascia
+  const entry6fSign = signMaterial(
+    'toki-south-entry-6f-daimaru',
+    6.4,
+    0.44,
+    (c, w, h) => {
+      c.fillStyle = '#242225'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#6ce2ea'
+      c.fillRect(0, 0, w, Math.max(3, h * 0.08))
+      label(c, '大丸梅田店 6F 連絡口  ·  DAIMARU 6F / LUCUA SOUTH', w * 0.5, h * 0.56, h * 0.46, '#f6f4ee', 700, 'center', w * 0.94)
+    },
+    {
+      pxPerMeter: 220,
+      lit: true,
+      name: 'South 5F Daimaru 6F portal fascia',
+      theme: 'daimaru',
+      texts: ['大丸梅田店 6F 連絡口', 'DAIMARU 6F / LUCUA SOUTH'],
+      role: 'fascia',
+    },
+  )
+  b.block(0, 22.14, 61.07, 6.52, 0.5, 0.09, 0x272529, steel)
+  b.wall(0, 22.14, 61.015, 6.4, 0.44, pi, entry6fSign)
   for (const s of [-1, 1]) {
     b.block(s * 11.25, 19.066, 62.734, 13.5, 2.133, 0.578, 0xc1b9ab, porcelain)
     b.block(s * 11.25, 20.162, 62.569, 13.5, 0.064, 0.454, 0x898888, steel)

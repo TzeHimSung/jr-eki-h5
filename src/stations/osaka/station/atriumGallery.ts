@@ -110,7 +110,19 @@ export function galleryWall(b: Batch, sign: number) {
     const eastPortal = east && i === 0
     const southEnd = eastPortal ? -65.2 : -62
     const backEnd = east && i === 1 ? -65.2 : -62
-    b.block(x + sign * 1.71, y - 0.61, (-104 + backEnd) / 2, 3.62, 1.22, backEnd - -104, frame)
+    // On 5F east (i===2, y=21.0, backing slab y∈[19.78, 21.00]), split the deep
+    // dark backing slab around the Atrium Lift 5F lobby (z∈[-76.2, -68.4]) so it
+    // never drops a low pitch-black overhang over the 5F lift header.
+    const backSpans: readonly [number, number][] =
+      east && i === 2
+        ? [
+            [-104, -76.2],
+            [-68.4, backEnd],
+          ]
+        : [[-104, backEnd]]
+    for (const [b0, b1] of backSpans) {
+      b.block(x + sign * 1.71, y - 0.61, (b0 + b1) / 2, 3.62, 1.22, b1 - b0, frame)
+    }
     for (const v of [-1.192, -0.048]) {
       if (east && (i === 2 || i === 4)) {
         b.block(x - sign * 0.154, y + v, (-104 + -76.2) / 2, 0.132, 0.041, 27.8, 0xb6aa9d, steel)
@@ -120,17 +132,19 @@ export function galleryWall(b: Batch, sign: number) {
       }
     }
     const spans =
-      east && i === 1
-        ? [
-            [-104, -76.2],
-            [-68.4, southEnd],
-          ]
-        : i === 3
+      east && i === 0
+        ? [[-104, -76.2]]
+        : east && (i === 1 || i === 2)
           ? [
-              [-104, east ? -76.2 : a],
-              [end, -62],
+              [-104, -76.2],
+              [-68.4, southEnd],
             ]
-          : [[-104, southEnd]]
+          : i === 3
+            ? [
+                [-104, east ? -76.2 : a],
+                [end, -62],
+              ]
+            : [[-104, southEnd]]
     for (const [lo, hi] of spans) {
       const width = hi - lo
       const n = Math.ceil(width / 7)
@@ -168,6 +182,7 @@ export function galleryWall(b: Batch, sign: number) {
     }
     for (let j = 0; j < 24; j++) {
       const z = -103.125 + 1.75 * j
+      if (east && i === 2 && z > -76.2 && z < -68.4) continue
       b.block(
         x - sign * 0.151,
         y - 0.61,
@@ -200,12 +215,13 @@ export function galleryWall(b: Batch, sign: number) {
   }
   for (const z of [-103.46, -89.44, -80.64, east ? -72.19 : -70.57, -63.17]) {
     // Keep the east 3F corridor portal clear below y=16.5, and leave clean lobby
-    // doorways on 5F (17.85..21.2) and 7F (25.85..29.2) for the Atrium lift.
+    // doorways on 3F (11.85..15.3), 5F (17.85..21.2) and 7F (25.85..29.2) for the Atrium lift.
     const lifted = east && z === -63.17
     const liftLobbyPier = east && z === -72.19
     const segments: readonly [number, number][] = liftLobbyPier
       ? [
-          [10.79, 17.85],
+          [10.79, 11.85],
+          [15.3, 17.85],
           [21.2, 25.85],
           [29.2, 38.73],
         ]
