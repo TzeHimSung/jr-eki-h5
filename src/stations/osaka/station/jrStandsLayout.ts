@@ -1,5 +1,6 @@
 import { platforms, platformAt } from '../rail/rail.ts'
 import { floorplan, type Site } from '../../../kit/floorplan.ts'
+import { menyaOsakaCutSpec } from './midoSouthDetailsLayout.ts'
 
 export const jrStandPlan = floorplan()
 const hall = jrStandPlan.at()
@@ -30,7 +31,14 @@ function stand(
   height = 3.14,
 ): Stand {
   const site = { x, z, yaw }
-  jrStandPlan.at(site).block(y, 0, -depth / 2, width, depth, 0, height)
+  if (kind === 'menya') {
+    const scope = jrStandPlan.at(site)
+    for (const blk of menyaOsakaCutSpec.localBlocks) {
+      scope.block(y, blk.u, blk.v, blk.w, blk.d, 0, blk.h)
+    }
+  } else {
+    jrStandPlan.at(site).block(y, 0, -depth / 2, width, depth, 0, height)
+  }
   return { ...site, y, id, name, kind, width, depth, height }
 }
 

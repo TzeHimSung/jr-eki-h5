@@ -245,8 +245,8 @@ export const placeText = {
     name: { 'zh-CN': 'Eki Marche 大阪 UMEST', en: 'Eki Marche Osaka UMEST' },
     jp: 'エキマルシェ大阪 UMEST',
     info: {
-      'zh-CN': '位于 JR 大阪站 1F 西口与樱桥口高架下的新餐饮美食带，云集串炸松叶、HUB、くくる章鱼烧与赤福等店铺。',
-      en: 'West under-viaduct dining arcade between Sakurabashi and West Gate featuring Kushikatsu Matsuba, HUB, Kukuru takoyaki and Akafuku.',
+      'zh-CN': '位于 JR 大阪站 1F 西口北翼与高架下红砖拱廊的美食购物带，云集 Krispy Kreme、beard papa、赤福、7-Eleven Heart-in、串炸松叶、HUB、くくる章鱼烧与烧肉さつま。',
+      en: 'West Gate 1F sweets wing and terracotta under-viaduct dining arcade featuring Krispy Kreme, beard papa, Akafuku, 7-Eleven Heart-in, Kushikatsu Matsuba, HUB, Dotonbori Kukuru, and Yakiniku Satsuma.',
     },
   },
   entreMarche: {
@@ -269,8 +269,8 @@ export const placeText = {
     name: { 'zh-CN': 'CROST 大阪站地下街', en: 'CROST Osaka Station B1' },
     jp: 'クロスト 大阪駅地下街',
     info: {
-      'zh-CN': '位于樱桥口与中央南侧之间的 B1 地下商业通道，两侧汇集服饰、咖啡、相机店与便利店，向南可至西梅田站。',
-      en: 'B1 shopping arcade between Sakurabashi and South concourses lined with fashion, camera shops and cafes, leading south to Nishi-Umeda.',
+      'zh-CN': '位于 1F 樱桥口、中央南口与南口正下方的 B1 商业地下街，设 3 组 1F–B1 直通扶梯及 15 家店铺（麦当劳、松本清、Anker Store、SUIT SELECT、八百富相机等），向南直连大丸梅田 B1 与樱桥地下通路。',
+      en: 'B1 shopping arcade beneath Sakurabashi, Central South, and South Gates linked by three direct 1F-B1 escalators and 15 shops (McDonalds, Matsumotokiyoshi, Anker Store, SUIT SELECT, Yaotomi Camera), connecting south to Daimaru B1 and Sakurabashi Underground Avenue.',
     },
   },
   travelServiceCenter: {

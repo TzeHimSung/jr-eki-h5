@@ -173,7 +173,7 @@ function concourse(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
   for (const y of [0, 6]) {
-    const flights = ramps.filter((r) => r.from.y === y)
+    const flights = ramps.filter((r) => r.from.y <= y && r.to.y > y)
     for (let x = -60.73; x < 56; x += 3.16)
       for (let z = 63.43; z < 120; z += 3.86) {
         if ((z > 96 && x > 48) || (z < 96 && x < -59) || (x > 52 && z < 96)) continue

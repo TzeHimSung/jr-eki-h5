@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { lifts, places, walkY, paid } from '../../../src/stations/osaka/world.ts'
 import { stationLeases } from '../../../src/stations/osaka/station/stationLeases.ts'
+import { umestTenants } from '../../../src/stations/osaka/station/westGateLayout.ts'
 import {
   platformKiosks,
   platformVendingBanks,
@@ -34,8 +35,8 @@ const { transport } = await import('../../../src/stations/osaka/rail/transport.t
 const { station } = await import('../../../src/stations/osaka/station/station.ts')
 
 test('Wave 1: multi-face 1F concourse leases, UMEST and 3F OSC info desk are active with valid pins', () => {
-  assert.deepEqual(stationLeases.umest.faces, [1, 3])
-  assert.ok(stationLeases.umest.stores.length >= 6)
+  assert.ok(umestTenants.length >= 8)
+  assert.ok(umestTenants.some((u) => u.wing === 'north') && umestTenants.some((u) => u.wing === 'east'))
   assert.equal(stationLeases.northWest.backFinish, 'warmStone')
   assert.equal(stationLeases.northEast.backFinish, 'warmStone')
 
@@ -47,10 +48,10 @@ test('Wave 1: multi-face 1F concourse leases, UMEST and 3F OSC info desk are act
   }
 })
 
-test('Wave 2: barrier-free lift network closes all 44 lifts and 119 landings cleanly', () => {
-  assert.equal(lifts.length, 44)
+test('Wave 2: barrier-free lift network closes all 45 lifts and 122 landings cleanly', () => {
+  assert.equal(lifts.length, 45)
   const landings = lifts.reduce((sum, l) => sum + l.stops.length, 0)
-  assert.equal(landings, 119)
+  assert.equal(landings, 122)
 
   const byStops = (match) => lifts.find((l) => l.name.en.includes(match))
   const ys = (l) => l.levels
@@ -78,6 +79,10 @@ test('Wave 2: barrier-free lift network closes all 44 lifts and 119 landings cle
   const daimaru = byStops('Daimaru Umeda · South Gate Lift')
   assert.ok(daimaru)
   assert.deepEqual(ys(daimaru), [-6, 0, 6])
+
+  const southGatePlaza = byStops('South Gate Plaza Lift')
+  assert.ok(southGatePlaza)
+  assert.deepEqual(ys(southGatePlaza), [-6, 0, 6])
 
   // Verify no ghost cabin remains at y=27 in the activated Atrium south shaft (x≈15.85, z≈-73.33).
   const scene = new T.Scene()

@@ -15,6 +15,7 @@ import { areas, fixtures as layoutFixtures, gates, levels, lifts, obstacles, ram
 import { linksVoid } from './districts/east/linksLayout.ts'
 import { u3Apron } from './districts/west/marubiruLayout.ts'
 import { jointWells, midoLanding } from './station/midoLandingLayout.ts'
+import { escalator62GroundCut } from './station/midoSouthDetailsLayout.ts'
 import { platforms } from './rail/rail.ts'
 import { postBases, postObstacles, streetPosts } from './city/streetPosts.ts'
 import { surveySpots } from './surveySpots.ts'
@@ -88,6 +89,7 @@ async function bakeOsaka(io: BakeIO) {
         [landscape.find((a) => a.id === 'w1316347305')!.points],
         [linksVoid],
         [herbisRoad],
+        ...escalator62GroundCut.map((ring) => [ring]),
       )
     if (y === 0 || y === 6) {
       const buildings = envelopes
@@ -149,7 +151,17 @@ async function bakeOsaka(io: BakeIO) {
   const apertures = union([
     cellar,
     [linksVoid],
-    ...ramps.filter((r) => r.to.y === 0).map((r) => opening(r, -0.05, r.length + 0.05, r.w + 0.03)),
+    ...escalator62GroundCut.map((ring) => [ring]),
+    ...ramps
+      .filter((r) => r.from.y < 0 && r.to.y >= 0)
+      .map((r) =>
+        opening(
+          r,
+          -0.05,
+          r.to.y === 0 ? r.length + 0.05 : Math.min(r.length + 0.05, ((0.2 - r.from.y) / (r.to.y - r.from.y)) * r.length + 4.1),
+          r.w + 0.03,
+        ),
+      ),
   ])
   const ground = pc.difference(
     [

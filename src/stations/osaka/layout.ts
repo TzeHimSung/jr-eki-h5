@@ -84,6 +84,9 @@ import { skyCorridor } from './station/skyCorridorLayout.ts'
 import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
 import { centralServicePlan } from './station/centralServiceLayout.ts'
 import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
+import { crostPlan } from './districts/underground/crostLayout.ts'
+import { westGatePlan } from './station/westGateLayout.ts'
+import { midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
@@ -321,7 +324,6 @@ export const viaductPiers = [
   [403, -12, 17],
 ]
 for (const [x, n, s] of viaductPiers) for (const z of [n, s]) fixture(0, x, z, 1.44, 1.76)
-shop('umest', -141, -48, -135, -4)
 fixtures.push(
   ...displayFixtures,
   ...concourseFacilityPlan.fixtures,
@@ -391,7 +393,6 @@ ramp(-6, 285, -25, 285, -13)
 shop('hanshinNorth', 13, 126, 38, 132)
 shop('hanshinNorth', 57, 126, 132, 132)
 shop('hanshinSouth', 13, 150, 132, 156)
-shop('crost', -106, 31, -18, 37)
 lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22])
 // The Umekita concourse crosses the underground alignment obliquely.
 // Coordinate zero is the fare line. The route to 1–11 stays inside JR.
@@ -675,6 +676,9 @@ for (const district of [
   tokiPlazaPlan,
   centralServicePlan,
   ekiMarchePlan,
+  crostPlan,
+  westGatePlan,
+  midoSouthDetailsPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

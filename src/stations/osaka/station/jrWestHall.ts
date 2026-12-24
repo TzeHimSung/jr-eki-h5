@@ -3,7 +3,7 @@ import { Batch, canvas, contact, glow, label, random, steel, warm } from '../../
 import type { Pos } from '../../../core/world.ts'
 import { westPiers, westPosts } from '../layout.ts'
 import { stationSign, tracks } from '../rail/rail.ts'
-import { JR, JR_LINES, drawArrow, drawLineBadge } from '../signage/index.ts'
+import { JR, JR_LINES, drawArrow, drawLineBadge, signMaterial } from '../signage/index.ts'
 
 // The four ironwork families in the West Gate waiting area are inspired
 // by the bridges at Yodoyabashi, Tenjinbashi, Suishobashi and Ebisubashi.
@@ -97,35 +97,77 @@ function platformSigns(n: number) {
   const paired = n !== 11
   const band = JR_LINES[lineCode].bg
   const pair = paired ? n + 1 + ' / ' + n : '11'
-  const map = canvas(784, 1456, (c) => {
-    c.fillStyle = JR.darkBg
-    c.fillRect(0, 0, 784, 1456)
-    if (paired) {
-      label(c, String(n + 1), 212, 489, 592, '#ececeb', 560, 'center', 336)
-      label(c, String(n), 558, 783, 592, '#ececeb', 560, 'center', 338)
-    } else label(c, '11', 392, 650, 543, '#ececeb', 560, 'center')
-    c.fillStyle = band
-    c.fillRect(0, 664, 784, 20)
-    c.fillStyle = JR.darkBg
-    c.fillRect(68, 638, 368, 72)
-    drawLineBadge(c, 110, 674, 58, lineCode)
-    label(c, t.line, 152, 674, 39, '#ffffff', 700, 'left', 274)
-  })
-  const end = canvas(368, 1456, (c) => {
-    c.fillStyle = JR.darkBg
-    c.fillRect(0, 0, 368, 1456)
-    drawLineBadge(c, 184, 108, 78, lineCode)
-    if (n === 3) drawLineBadge(c, 276, 108, 68, 'A')
-    label(c, paired ? n + '・' + (n + 1) : '11', 184, 232, 134, '#ffffff', 660, 'center', 302)
-    label(c, 'のりば', 184, 344, 54, '#ffffff', 600, 'center')
-    label(c, t.line, 184, 448, 42, '#faf8ec', 680, 'center', 331)
-    label(c, t.destination + '方面', 184, 524, 40, '#ffffff', 600, 'center', 310)
-    label(c, t.english, 184, 578, 28, JR.darkMuted, 520, 'center', 331)
-    c.fillStyle = band
-    c.fillRect(0, 664, 368, 20)
-    drawArrow(c, 184, 816, 128, 'up', '#ffffff')
-  })
-  return { pair, front: new T.MeshBasicMaterial({ map: end, toneMapped: false }), side: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const sideW = 1.888
+  const frontW = 0.77
+  const signH = 3.768
+  const side = signMaterial(
+    `west-post-side-${n}`,
+    sideW,
+    signH,
+    (c, w, h) => {
+      c.fillStyle = JR.darkBg
+      c.fillRect(0, 0, w, h)
+      // Bold overlapping white platform numerals + crisp line color band matching 2025 West Gate photos
+      if (paired) {
+        label(c, String(n + 1), w * 0.27, h * 0.335, w * 0.72, '#f4f4f2', 620, 'center', w * 0.44)
+        label(c, String(n), w * 0.71, h * 0.54, w * 0.72, '#f4f4f2', 620, 'center', w * 0.44)
+      } else {
+        label(c, '11', w * 0.5, h * 0.445, w * 0.68, '#f4f4f2', 620, 'center')
+      }
+      c.fillStyle = band
+      c.fillRect(0, h * 0.456, w, Math.max(8, h * 0.015))
+      if (n === 5) {
+        // 5/6 carries Kobe (blue) + Takarazuka (yellow) dual band accent per 2025 photo
+        c.fillStyle = JR_LINES.G.bg
+        c.fillRect(0, h * 0.471, w, Math.max(6, h * 0.01))
+      }
+      c.fillStyle = JR.darkBg
+      c.fillRect(w * 0.085, h * 0.436, w * 0.48, h * 0.056)
+      drawLineBadge(c, w * 0.14, h * 0.464, w * 0.075, lineCode)
+      label(c, t.line, w * 0.195, h * 0.464, w * 0.052, '#ffffff', 720, 'left', w * 0.36)
+    },
+    {
+      pxPerMeter: 260,
+      maxW: 512,
+      maxH: 1024,
+      lit: true,
+      name: `West platform post side ${pair}`,
+      theme: 'jrDark',
+      texts: [pair, t.line],
+      role: 'jr-platform-post',
+    },
+  )
+  const front = signMaterial(
+    `west-post-front-${n}`,
+    frontW,
+    signH,
+    (c, w, h) => {
+      c.fillStyle = JR.darkBg
+      c.fillRect(0, 0, w, h)
+      drawLineBadge(c, w * 0.5, h * 0.074, w * 0.21, lineCode)
+      if (n === 3) drawLineBadge(c, w * 0.76, h * 0.074, w * 0.18, 'A')
+      label(c, paired ? n + '・' + (n + 1) : '11', w * 0.5, h * 0.16, w * 0.36, '#ffffff', 680, 'center', w * 0.84)
+      label(c, 'のりば', w * 0.5, h * 0.236, w * 0.15, '#ffffff', 620, 'center')
+      label(c, t.line, w * 0.5, h * 0.308, w * 0.115, '#faf8ec', 700, 'center', w * 0.88)
+      label(c, t.destination + '方面', w * 0.5, h * 0.36, w * 0.108, '#ffffff', 620, 'center', w * 0.86)
+      label(c, t.english, w * 0.5, h * 0.398, w * 0.076, JR.darkMuted, 540, 'center', w * 0.88)
+      c.fillStyle = band
+      c.fillRect(0, h * 0.456, w, Math.max(8, h * 0.015))
+      drawArrow(c, w * 0.5, h * 0.56, w * 0.35, 'up', '#ffffff')
+    },
+    {
+      pxPerMeter: 260,
+      maxW: 256,
+      maxH: 1024,
+      lit: true,
+      name: `West platform post front ${pair}`,
+      theme: 'jrDark',
+      arrows: ['up'],
+      texts: [paired ? n + '・' + (n + 1) : '11', 'のりば', t.line, t.english],
+      role: 'jr-platform-post',
+    },
+  )
+  return { pair, front, side }
 }
 
 export function westWaiting(scene: T.Scene) {
@@ -148,17 +190,17 @@ export function westWaiting(scene: T.Scene) {
         cos = Math.cos(angle)
       p.block(0.84 * sin, 2.019, 0.84 * cos, 0.727, 3.689, 0.048, 0x201f21, steel, angle)
       p.wall(
-        0.869 * sin,
+        0.886 * sin,
         2.019,
-        0.869 * cos,
+        0.886 * cos,
         0.619,
         3.618,
         angle,
         grills[i % 2 ? pattern : (pattern + 1) % 4],
       )
       for (const d of [-0.338, 0.338]) {
-        const a = 0.855 * sin + d * cos,
-          c = 0.855 * cos - d * sin
+        const a = 0.865 * sin + d * cos,
+          c = 0.865 * cos - d * sin
         p.block(a, 2.021, c, 0.019, 3.68, 0.042, 0xbab19f, steel, angle)
       }
     }
@@ -184,12 +226,13 @@ export function westWaiting(scene: T.Scene) {
     post.rotation.y = yaw
     g.add(post)
     p.block(0, 1.95, 0, 1.932, 3.86, 0.784, 0x24272a)
-    p.wall(-0.971, 1.982, 0, 0.77, 3.768, -Math.PI / 2, front)
+    p.wall(-0.988, 1.982, 0, 0.77, 3.768, -Math.PI / 2, front)
     for (const d of [-1, 1]) {
-      p.wall(0, 1.982, 0.401 * d, 1.888, 3.768, d > 0 ? 0 : Math.PI, side)
+      p.wall(0, 1.982, 0.414 * d, 1.888, 3.768, d > 0 ? 0 : Math.PI, side)
       p.block(d * 0.93, 1.932, 0, 0.016, 3.824, 0.811, 0x484c50, steel)
     }
     p.block(0, 0.082, 0, 1.95, 0.157, 0.819, 0x424549, steel)
+    p.block(0, 3.895, 0, 1.95, 0.07, 0.819, 0x2b2e33, steel)
     p.finish()
   }
   for (const x of [-196.44, -187.542]) {

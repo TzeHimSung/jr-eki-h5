@@ -96,7 +96,7 @@ const PHASE2_SURVEY_SPOTS = [
 ]
 
 test('Phase 2 Monolith Removal & Place Contracts: removed 5 old leases, unique pin IDs, zero CJK in en', () => {
-  for (const removed of ['stationService', 'entreMarche', 'ekiNorth', 'ekiMarket', 'sakura']) {
+  for (const removed of ['stationService', 'entreMarche', 'ekiNorth', 'ekiMarket', 'sakura', 'umest', 'crost']) {
     assert.equal(Object.hasOwn(stationLeases, removed), false, `legacy lease ${removed} must be removed`)
     assert.equal(
       w.obstacles.some((o) => o.directory === removed),
@@ -104,7 +104,6 @@ test('Phase 2 Monolith Removal & Place Contracts: removed 5 old leases, unique p
       `legacy monolith obstacle ${removed} must be removed`,
     )
   }
-  assert.equal(Object.hasOwn(stationLeases, 'umest'), true, 'umest must remain for Phase 3')
 
   const ids = new Set(w.places.map((p) => p.id))
   assert.equal(ids.size, w.places.length, 'duplicate place IDs detected')

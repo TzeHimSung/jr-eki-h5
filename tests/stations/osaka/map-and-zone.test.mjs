@@ -39,7 +39,8 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
 
   // Paid JR concourses never leak outside public malls or bus terminals
   assert.equal(w.zone({ x: -186, y: 0, z: 38 }).id, 'westGate', 'paid West 1F south should not show KITTE')
-  assert.equal(w.zone({ x: -189, y: 0, z: -53 }).id, 'westGate', 'paid West 1F north should not show westArt')
+  assert.equal(w.zone({ x: -189, y: 0, z: -53 }).id, 'westPaidRestrooms', 'paid West 1F north should not show westArt')
+  assert.equal(w.paid(w.zone({ x: -189, y: 0, z: -53 })), true, 'paid West 1F north must stay inside paid zone')
   assert.equal(w.zone({ x: -101, y: 3, z: -53 }).id, 'sakurabashiM2', 'paid Sakurabashi M2 should stay on M2, not leak jrBus')
 
   // Loop M2 lockers display neighboring QB HOUSE rather than a distant lift or 1F South Gate

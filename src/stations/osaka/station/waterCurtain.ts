@@ -1,9 +1,54 @@
 import * as T from 'three'
-import { Batch, canvas, glow, steel } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
 import { clockText } from '../rail/rail.ts'
+import { signMaterial } from '../signage/index.ts'
 import { waterFrame, waterOn } from './southGateLayout.ts'
 
 export { waterFrame }
+
+// Dark statuary-bronze commemorative plaque mounted on the left granite pier
+// flanking the Water Clock (matches 1f_southgate_waterclock_osc_01.jpg).
+function waterClockPlaqueMaterial() {
+  return signMaterial(
+    'water-clock-commemorative-plaque-v2',
+    0.72,
+    0.52,
+    (c, w, h) => {
+      const grad = c.createLinearGradient(0, 0, w, h)
+      grad.addColorStop(0, '#5c4534')
+      grad.addColorStop(0.5, '#453326')
+      grad.addColorStop(1, '#34251b')
+      c.fillStyle = grad
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#e8c88c'
+      c.lineWidth = Math.max(5, w * 0.014)
+      c.strokeRect(14, 14, w - 28, h - 28)
+      // Engraved warm-gold water-droplet crest at top center
+      c.fillStyle = '#f5dc9e'
+      c.beginPath()
+      c.moveTo(w * 0.5, h * 0.13)
+      c.bezierCurveTo(w * 0.555, h * 0.23, w * 0.555, h * 0.31, w * 0.5, h * 0.31)
+      c.bezierCurveTo(w * 0.445, h * 0.31, w * 0.445, h * 0.23, w * 0.5, h * 0.13)
+      c.fill()
+      label(c, '水の時計', w * 0.5, h * 0.46, h * 0.17, '#fff6e0', 780, 'center', w * 0.8)
+      label(c, 'WATER CLOCK', w * 0.5, h * 0.61, h * 0.08, '#f5dea9', 680, 'center', w * 0.8)
+      c.fillStyle = '#caa76c'
+      c.fillRect(w * 0.2, h * 0.69, w * 0.6, 2)
+      label(c, '2011年5月4日 竣工', w * 0.5, h * 0.78, h * 0.072, '#ffefd0', 620, 'center', w * 0.8)
+      label(c, 'OSAKA STATION CITY', w * 0.5, h * 0.88, h * 0.066, '#ecd199', 700, 'center', w * 0.8)
+    },
+    {
+      pxPerMeter: 512,
+      maxW: 512,
+      maxH: 384,
+      lit: true,
+      name: 'Water Clock commemorative plaque',
+      theme: 'osc',
+      texts: ['水の時計', 'WATER CLOCK', 'OSAKA STATION CITY'],
+      role: 'landmark-plaque',
+    },
+  )
+}
 
 function glyphs() {
   const digits = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgecd', 'abc', 'abcdefg', 'abcdfg']
@@ -122,6 +167,25 @@ export function waterCurtain(scene: T.Scene) {
   b.block(0, 0.838, -0.069, 5.15, 0.132, 0.28, 0x1f2526)
   b.block(0, 3.218, -0.087, 5.172, 0.092, 0.21, 0x282d2e)
   b.finish()
+  // Mount the left granite flanking pier and dark statuary-bronze commemorative plaque
+  // in a sibling group so `South Gate water clock` keeps its exact 6.5 x 3.9 m envelope.
+  const plaqueGroup = new T.Group()
+  plaqueGroup.name = 'South Gate water clock plaque'
+  plaqueGroup.position.set(x, 0, z)
+  scene.add(plaqueGroup)
+  const pb = new Batch(plaqueGroup)
+  pb.block(-4.22, 1.98, -0.465, 1.46, 3.96, 0.08, 0x736d66)
+  pb.block(-4.22, 1.54, -0.402, 0.78, 0.58, 0.044, 0x3b2c22, steel)
+  // Slim bronze museum picture-light bar above the commemorative plaque
+  pb.block(-4.22, 1.92, -0.355, 0.64, 0.042, 0.12, 0x4b3b2f, steel)
+  pb.block(-4.22, 1.894, -0.34, 0.56, 0.016, 0.045, 0xffe8b8, glow)
+  for (const sx of [-0.34, 0.34]) {
+    for (const sy of [-0.24, 0.24]) {
+      pb.block(-4.22 + sx, 1.54 + sy, -0.376, 0.024, 0.024, 0.018, 0xe2c184, steel)
+    }
+  }
+  pb.wall(-4.22, 1.54, -0.372, 0.72, 0.52, 0, waterClockPlaqueMaterial())
+  pb.finish()
   const rail = new T.Group()
   g.add(rail)
   const lights = new Batch(rail)

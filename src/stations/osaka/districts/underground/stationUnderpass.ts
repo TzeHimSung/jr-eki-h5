@@ -174,40 +174,11 @@ export function stationUnderpass(g: T.Group) {
     back: { theme: 'grandFront', jp: 'うめきた広場・御堂筋線 梅田駅', en: 'Umekita Plaza / Midosuji Umeda', badges: ['M16'], arrow: 'up' },
   })
 
-  // 2. CROST & Sakurabashi B1 corridors
-  ceilingRun(b, -110, 41, -16, 41, 7.2, true)
-  ceilingRun(b, -114, 46, -114, 130, 7.2, false)
-  portalBanner(b, -20, 41, halfPi, 4.4, 'CROST  大阪駅地下街', 'クロスト  ファッション・カフェ・雑貨', 'osc')
-  portalBanner(b, -106, 41, halfPi, 4.4, 'CROST  桜橋口方面', 'クロスト  JR大阪駅 桜橋口地下通路', 'osc')
-  umedaHangingSign(b, {
-    x: -62,
-    y: 3.16,
-    z: 41,
-    w: 4.8,
-    h: 0.84,
-    rot: -halfPi,
-    ceilingY: 4.12,
-    theme: 'umedaTransit',
-    front: { jp: 'JR大阪駅 桜橋口・四つ橋線 西梅田', en: 'Sakurabashi / Nishi-Umeda Sta.', badges: ['JR', 'Y11'], arrow: 'up' },
-    back: { jp: '大丸梅田店・阪神大阪梅田駅', en: 'Daimaru Umeda / Hanshin Sta.', badges: ['HS'], arrow: 'up' },
-  })
-  umedaHangingSign(b, {
-    x: -114,
-    y: 3.16,
-    z: 88,
-    w: 4.6,
-    h: 0.82,
-    rot: 0,
-    ceilingY: 4.12,
-    theme: 'umedaTransit',
-    front: { jp: '四つ橋線 西梅田駅・KITTE大阪', en: 'Nishi-Umeda / KITTE Osaka', badges: ['Y11'], arrow: 'up' },
-    back: { jp: 'JR大阪駅 桜橋口・CROST', en: 'JR Osaka Sakurabashi / CROST', badges: ['JR'], arrow: 'up' },
-  })
+  // 2. CROST, Sakurabashi Underground Ave, Daimaru B1 Central South Hall & Diagonal Corridor
+  //    are rendered with bespoke 2026 interiors, ceilings & wayfinding in crostArt.ts.
 
-  // 3. Daimaru Umeda B1 Gochiso Paradise & Hanshin B1 passage
-  ceilingRun(b, -3, 82, -3, 132, 9.6, true)
+  // 3. Hanshin B1 east-west passage (east of Daimaru B1 Central South Hall)
   ceilingRun(b, 16, 141, 128, 141, 10.6, true)
-  portalBanner(b, -3, 86, 0, 5.2, '大丸梅田店  B1  ごちそうパラダイス', 'Daimaru Umeda B1 · Gochiso Paradise', 'daimaru')
   portalBanner(b, 18, 141, halfPi, 5.2, 'ごちそうパラダイス  B1', 'Daimaru B1 Food Hall · Hanshin Passage', 'daimaru')
   umedaHangingSign(b, {
     x: 85,

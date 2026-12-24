@@ -113,29 +113,6 @@ export const stationLeases = {
     ],
   },
   barchica: { y: 6, face: 0, stores: [['猿田彦珈琲', 'coffee', '#163751']] },
-  umest: {
-    y: 0,
-    face: 1,
-    faces: [1, 3],
-    backFinish: 'warmStone',
-    stores: [
-      ['串かつ 松葉', 'bento', '#7c2b1e'],
-      ['HUB', 'coffee', '#1e3528'],
-      ['たこ家道頓堀くくる', 'bento', '#9e2524'],
-      ['焼肉さつま', 'bento', '#42261e'],
-      ['赤福', 'wagashi', '#7a332d'],
-      ['ビアードパパ', 'bakery', '#c48b22'],
-      ['7-ELEVEN Heart-in', 'grocery', '#ecf3ee', '#127349'],
-    ],
-    sideStores: {
-      3: [
-        ['串かつ 松葉', 'bento', '#7c2b1e'],
-        ['HUB', 'coffee', '#1e3528'],
-        ['たこ家道頓堀くくる', 'bento', '#9e2524'],
-        ['焼肉さつま', 'bento', '#42261e'],
-      ],
-    },
-  },
   southTimepieces: {
     y: 0,
     face: 2,
@@ -169,18 +146,6 @@ export const stationLeases = {
       ['洋食＆ビール 自由亭', 'bento'],
       ['しおや', 'bento'],
       ['えき亭', 'bento'],
-    ],
-  },
-  crost: {
-    y: -6,
-    face: 0,
-    stores: [
-      ['TOKYO SHIRTS', 'tailor'],
-      ['SUIT SELECT', 'tailor'],
-      ['フォルクス', 'watches'],
-      ['八百富写真機店', 'camera'],
-      ['Anker Store', 'electronics'],
-      ['7-ELEVEN Heart-in', 'grocery', '#ecf3ee', '#127349'],
     ],
   },
   hanshinNorth: {

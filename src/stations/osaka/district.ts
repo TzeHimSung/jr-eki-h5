@@ -52,6 +52,7 @@ import { addLucuaFoodHall } from './districts/north/lucuaFoodHallArt.ts'
 import { addLucuaBarchica } from './districts/north/lucuaBarchicaArt.ts'
 import { jrTicketing } from './station/jrTicketing.ts'
 import { ekiMarcheArt } from './districts/station/ekiMarcheArt.ts'
+import { crostArt } from './districts/underground/crostArt.ts'
 import { borders, storefronts } from './districts/interiors/shops.ts'
 
 export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
@@ -89,6 +90,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const sun = southTerraces(scene)
   const rooms = publicInteriors(scene)
   const basement = arcades(scene)
+  const crost = crostArt(scene)
   const b = new Batch(scene)
   borders(scene)
   const retailFloors = storefronts(scene)
@@ -279,6 +281,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     sun(time, p)
     rooms(time, p)
     basement(time, p)
+    crost(p)
     retailFloors(p)
     walkway.visible = Math.abs(p.y) < 7 && Math.hypot(p.x - movingWalk.x, p.z - movingWalk.z) < 120
     for (const { line, s } of belts) line.position.z = ((time * 0.83) % 0.495) * s

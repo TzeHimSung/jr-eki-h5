@@ -37,6 +37,9 @@ import { linkHall } from './westTransferLayout.ts'
 import { concourseFacilities } from './concourseFacilities.ts'
 import { centralServiceHall } from './centralServiceHall.ts'
 import { centralCourtArcades } from './centralCourtArcades.ts'
+import { westGateDetail } from './westGateDetail.ts'
+import { umestWestArt } from './umestWestArt.ts'
+import { midoSouthDetailsArt } from './midoSouthDetailsArt.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -321,6 +324,9 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     facilities = concourseFacilities(scene),
     serviceCore = centralServiceHall(scene, ticketing),
     courtArcades = centralCourtArcades(scene),
+    westDetail = westGateDetail(scene),
+    umestWest = umestWestArt(scene),
+    midoSouth = midoSouthDetailsArt(scene),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
@@ -548,6 +554,9 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     facilities(p)
     serviceCore(p)
     courtArcades(p)
+    westDetail(p)
+    umestWest(p)
+    midoSouth(p)
     for (const { group, x, y, z, r } of groups)
       group.visible = p.y >= y - 7 && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
   }
