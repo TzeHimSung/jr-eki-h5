@@ -173,23 +173,50 @@ function showcase(b: Shop, kind: Stock, x: number, width: number, bottom: number
   }
 }
 
+const a1Fascia = print(1184, 152, (c, w, h) => {
+  const g = c.createLinearGradient(0, 0, 0, h)
+  g.addColorStop(0, '#d89b44')
+  g.addColorStop(0.55, '#c98c37')
+  g.addColorStop(1, '#ba7c2c')
+  c.fillStyle = g
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#4e351c'
+  c.fillRect(0, h - 6, w, 6)
+  c.font = '800 76px Georgia, "Times New Roman", serif'
+  c.textAlign = 'center'
+  c.textBaseline = 'middle'
+  c.fillStyle = '#fffdf8'
+  c.fillText('A-1 BAKERY', w * 0.5, h * 0.43)
+  label(c, 'since 1948', w * 0.5, h * 0.81, 28, '#2d1c10', 700, 'center', 340)
+})
+
 function bakery(b: Shop) {
-  b.stamp(plaque('A-1 BAKERY', 'since 1948', '', '#fffaf7', 880, 150), 0, 2.205, -0.018, 2.32, 0.39)
-  counter(b, 0, 6.04, 0.526, 0xc99658)
+  // Full-width warm golden-amber fascia (#c98c37) matching 2025 Sakurabashi M2 A-1 Bakery photo
+  b.stamp(a1Fascia, 0, 2.207, -0.018, 6.08, 0.398)
+  counter(b, 0, 6.04, 0.526, 0xd4aa74)
+  // Left stainless-framed 4-tier pastry showcase + right pale-oak chilled sandwich case
   showcase(b, 'bread', -0.704, 3.34, 0.527, 4, 6)
-  showcase(b, 'sandwich', 1.697, 1.36, 0.527, 4, 2)
+  b.block(1.697, 1.07, -0.37, 1.46, 1.14, 0.62, 0xd4ad78, wood)
+  showcase(b, 'sandwich', 1.697, 1.32, 0.545, 4, 2)
   vent(b, 1.696, 1.39)
+  // Woven pastry baskets along the showcase crown + hanging promotional bread cards
   for (let i = 0; i < 5; i++) {
     const x = -2.03 + i * 0.66
     b.block(x, 1.526, -0.365, 0.53, 0.119, 0.36, 0xb4773f, wood)
     for (let j = -1; j <= 1; j++) b.block(x + j * 0.15, 1.613, -0.35, 0.149, 0.16, 0.25, cream, solid, 0, 0, 0, bun)
   }
+  // Left dark-oak feature pilaster w/ illuminated digital bread poster, steel tongs & tray stack
   b.block(-2.705, 1.26, -0.68, 0.561, 1.46, 0.11, 0x7d5337, wood)
-  b.stamp(special('チーズロール', 'A-1 BAKERY', 'bread'), -2.705, 1.564, -0.62, 0.529, 0.71)
+  b.block(-2.705, 1.564, -0.626, 0.56, 0.74, 0.02, 0x222021, steel)
+  b.stamp(special('チーズロール', 'A-1 BAKERY', 'bread'), -2.705, 1.564, -0.612, 0.524, 0.705)
   for (let i = 0; i < 8; i++) b.block(-2.907 + i * 0.058, 1.008, -0.566, 0.023, 0.245, 0.028, 0xc3c4bb, steel)
   for (let i = 0; i < 6; i++) b.block(-2.699, 0.545 + i * 0.018, -0.37, 0.463, 0.016, 0.34, 0x645844)
-  b.block(2.71, 0.738, -0.38, 0.59, 0.416, 0.564, 0xd3a163, wood)
+  // Right pale-oak cashier counter + pass-through niche + POS terminal + sanitizer dispenser
+  b.block(2.71, 0.738, -0.38, 0.59, 0.416, 0.564, 0xd8b27c, wood)
+  b.block(2.71, 1.18, -0.15, 0.58, 0.05, 0.08, 0xd8b27c, wood)
   terminal(b, 2.605, 0.947, -0.295, payment)
+  // Warm subtle recessed top-edge glow strip under the amber fascia
+  b.block(0, 1.992, -0.18, 5.96, 0.014, 0.04, 0xffebc2, glow)
 }
 
 function market(b: Shop) {

@@ -183,6 +183,82 @@ export const platformFixtures = platforms.flatMap((p) => {
     .map((x) => ({ number: p.number, ...platformAt(p, x) }))
 })
 
+export type UmekitaB2PierSpec = {
+  readonly id: string
+  readonly platform: 21 | 23
+  readonly x: number
+  readonly z: number
+  readonly y: -12
+  readonly yaw: number
+  readonly width: number
+  readonly length: number
+  readonly depth: number
+  readonly lateral: number
+  readonly kind: 'paired' | 'center'
+  readonly trackSouth: 21 | 23
+  readonly trackNorth: 22 | 24
+  readonly hasInfoBoard: boolean
+  readonly hasHydrant: boolean
+}
+
+// Intermediate paired & centerline rectangular structural piers on Umekita B2
+// islands (21/22 and 23/24), eliminating the 57 m unsupported span while keeping
+// >= 2.6 m clear platform walkways and staying strictly clear of lifts AD/AE,
+// escalators/stairs 94-97, waiting rooms, vending banks, departure boards,
+// +/-2.25 m crowd lanes, and Track 21 PSD aprons.
+const umekitaB2PierDefs: readonly {
+  readonly platform: 21 | 23
+  readonly anchorX: number
+  readonly kind: 'paired' | 'center'
+  readonly length: number
+  readonly depth: number
+  readonly lateral: number
+  readonly hasInfoBoard: boolean
+  readonly hasHydrant: boolean
+}[] = [
+  // Island 21/22 (south=+lateral=Track 21 red, north=-lateral=Track 22 blue-gray)
+  { platform: 21, anchorX: -276.0, kind: 'center', length: 1.56, depth: 0.7, lateral: 0, hasInfoBoard: true, hasHydrant: true },
+  { platform: 21, anchorX: -257.5, kind: 'center', length: 1.56, depth: 0.7, lateral: 0, hasInfoBoard: true, hasHydrant: false },
+  { platform: 21, anchorX: -168.5, kind: 'paired', length: 1.84, depth: 0.48, lateral: 1.56, hasInfoBoard: true, hasHydrant: true },
+  { platform: 21, anchorX: -148.5, kind: 'paired', length: 1.84, depth: 0.48, lateral: 1.56, hasInfoBoard: true, hasHydrant: true },
+  { platform: 21, anchorX: -137.5, kind: 'center', length: 1.56, depth: 0.7, lateral: 0, hasInfoBoard: true, hasHydrant: true },
+  { platform: 21, anchorX: -114.5, kind: 'center', length: 1.48, depth: 0.66, lateral: 0, hasInfoBoard: false, hasHydrant: false },
+  // Island 23/24 (south=+lateral=Track 23 blue-gray, north=-lateral=Track 24 red)
+  { platform: 23, anchorX: -276.0, kind: 'center', length: 1.48, depth: 0.64, lateral: 0, hasInfoBoard: true, hasHydrant: true },
+  { platform: 23, anchorX: -257.5, kind: 'center', length: 1.54, depth: 0.68, lateral: 0, hasInfoBoard: true, hasHydrant: false },
+  { platform: 23, anchorX: -168.5, kind: 'paired', length: 1.84, depth: 0.48, lateral: 1.56, hasInfoBoard: true, hasHydrant: true },
+  { platform: 23, anchorX: -148.5, kind: 'paired', length: 1.84, depth: 0.48, lateral: 1.56, hasInfoBoard: true, hasHydrant: true },
+  { platform: 23, anchorX: -137.5, kind: 'paired', length: 1.72, depth: 0.48, lateral: 1.56, hasInfoBoard: false, hasHydrant: true },
+]
+
+export const umekitaB2Piers: readonly UmekitaB2PierSpec[] = umekitaB2PierDefs.flatMap((def) => {
+  const island = platforms.find((p) => p.number === def.platform)!
+  const trackSouth: 21 | 23 = def.platform
+  const trackNorth: 22 | 24 = def.platform === 21 ? 22 : 24
+  const offsets = def.kind === 'paired' ? [-def.lateral, def.lateral] : [0]
+  return offsets.map((lat) => {
+    const pos = platformAt(island, def.anchorX, lat)
+    const suffix = lat === 0 ? 'c' : lat > 0 ? 's' : 'n'
+    return {
+      id: `umekitaB2Pier_${def.platform}_${Math.abs(Math.round(def.anchorX))}_${suffix}`,
+      platform: def.platform,
+      x: pos.x,
+      z: pos.z,
+      y: -12 as const,
+      yaw: pos.yaw,
+      width: pos.width,
+      length: def.length,
+      depth: def.depth,
+      lateral: lat,
+      kind: def.kind,
+      trackSouth,
+      trackNorth,
+      hasInfoBoard: def.hasInfoBoard && (lat <= 0),
+      hasHydrant: def.hasHydrant && (lat >= 0),
+    }
+  })
+})
+
 // The older canopies are carried by single centre posts between the
 // furniture bays. Keep the longer spans across the stairs and transfer wells.
 export const platformPosts = platforms

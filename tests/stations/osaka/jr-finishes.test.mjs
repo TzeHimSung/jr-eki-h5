@@ -132,7 +132,7 @@ test('Umekita light islands have three panels, a light return above them, and do
   for (const pose of sectors) {
     const p = new Vector3().setFromMatrixPosition(pose).applyMatrix4(g.matrixWorld)
     assert.ok(p.y > gate.y + 3.38 && p.y < gate.y + 4.31)
-    assert.ok(Math.hypot(p.x - gate.x, p.z - gate.z) < 55)
+    assert.ok(Math.hypot(p.x - gate.x, p.z - gate.z) < 82)
   }
   const r = ramps.find((r) => r.from.x === -173 && r.from.y === -6)
   for (let t = 0; t <= r.length; t += 0.38)

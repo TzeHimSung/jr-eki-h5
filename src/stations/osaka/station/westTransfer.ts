@@ -3,7 +3,7 @@ import { Batch, canvas, contact, glow, label, random, steel } from '../../../cor
 import { landing } from '../../../core/lift.ts'
 import { beltCenter, rampPoint, type Pos, type Ramp } from '../../../core/world.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
-import { linkWayfinding } from '../signage/westTransferSigns.ts'
+import { hydrantCabinetFace, linkWayfinding } from '../signage/westTransferSigns.ts'
 import { drawArrow } from '../signage/index.ts'
 import {
   linkHall,
@@ -372,6 +372,9 @@ function control(b: Batch, r: Ramp, top: boolean) {
     const x = q.x + u * r.w * 0.25
     b.block(x, y + 0.545, q.z - dz * 0.095, 0.125, 1.061, 0.141, nickel, steel)
     b.wall(x, y + 0.767, q.z - dz * 0.171, 0.118, 0.271, dz > 0 ? pi : 0, auto)
+    // Flush emergency-stop button bezel ("非常停止") below the AUTO plate
+    b.block(x, y + 0.49, q.z - dz * 0.171, 0.084, 0.11, 0.014, 0xe6b822, steel)
+    b.block(x, y + 0.49, q.z - dz * 0.18, 0.038, 0.038, 0.012, 0xc8231e, steel)
     b.block(x, y + 1.082, q.z - dz * 0.095, 0.134, 0.028, 0.163, 0xe3e5df, steel)
   }
   const z = p.z - dz * 1.23
@@ -407,6 +410,128 @@ function guidance(b: Batch) {
   }
 }
 
+const cctvCollar = new T.CylinderGeometry(0.5, 0.5, 1, 18)
+const cctvDome = new T.SphereGeometry(0.5, 18, 10, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2)
+const alarmDome = new T.SphereGeometry(0.5, 14, 10)
+const charcoal = 0x24272c
+
+function safetyCabinets(b: Batch) {
+  const face = hydrantCabinetFace()
+  const cabY = floor + 1.16
+  const lampY = floor + 2.08
+  const placements: readonly [xWall: number, z: number, inward: -1 | 1][] = [
+    // East wall (clear of light seams & service doors at -89.16 and -109.25)
+    [right, -82.0, -1],
+    [right, -102.6, -1],
+    [right, -118.0, -1],
+    // West wall (clear of light seams & Lift AB/AC returns)
+    [left, -65.77, 1],
+    [left, -85.62, 1],
+    [left, -102.6, 1],
+  ]
+  for (const [xWall, z, inward] of placements) {
+    const rot = inward > 0 ? pi / 2 : -pi / 2
+    // Slim recessed stainless steel surround strictly flush against the finished wall
+    b.block(xWall + inward * 0.028, cabY, z, 0.028, 1.64, 0.94, 0xbcc0c4, steel)
+    b.block(xWall + inward * 0.042, cabY + 0.825, z, 0.016, 0.018, 0.95, 0x62676e, steel)
+    b.block(xWall + inward * 0.042, cabY - 0.825, z, 0.016, 0.018, 0.95, 0x62676e, steel)
+    b.wall(xWall + inward * 0.05, cabY, z, 0.86, 1.54, rot, face)
+    // Recessed chrome door handle accent
+    const latchZ = z + (inward > 0 ? -0.34 : 0.34)
+    b.block(xWall + inward * 0.058, floor + 0.96, latchZ, 0.014, 0.14, 0.018, 0xd8dcde, steel)
+    // Top crimson fire-alarm beacon lamp ("表示灯")
+    b.block(xWall + inward * 0.028, lampY, z, 0.024, 0.11, 0.11, 0xbcc0c4, steel)
+    b.block(xWall + inward * 0.048, lampY, z, 0.058, 0.076, 0.076, 0xb81c16, glow, 0, 0, 0, alarmDome)
+  }
+}
+
+function cctvDomes(b: Batch) {
+  // Ceiling-mounted compact security dome CCTV cameras (bottom at y=-7.926 -> 4.07 m clear above B2 floor).
+  const spots: readonly [x: number, z: number][] = [
+    // West lift aisle centerline (x=-188.88, clear of seams & AB/AC hanging signs)
+    [transferLifts[0].x, -61.8],
+    [transferLifts[0].x, -73.6],
+    [transferLifts[0].x, -89.6],
+    [transferLifts[0].x, -106.6],
+    [transferLifts[1].x, -117.6],
+    // Main central-east corridor (clear of seams, vent grilles & overhead directory blades)
+    [-179.5, -82.0],
+    [-178.5, -94.3],
+    [-178.5, -106.6],
+    [-179.5, -118.0],
+  ]
+  for (const [x, z] of spots) {
+    b.block(x, ceiling - 0.013, z, 0.18, 0.026, 0.18, 0xd6d8dc, steel, 0, 0, 0, cctvCollar)
+    b.block(x, ceiling - 0.04, z, 0.145, 0.048, 0.145, 0x2b2e34, steel, 0, 0, 0, cctvCollar)
+    b.block(x, ceiling - 0.058, z, 0.125, 0.115, 0.125, 0x161a22, steel, 0, 0, 0, cctvDome)
+    b.block(x + 0.052, ceiling - 0.052, z, 0.012, 0.012, 0.012, 0x38d868, glow)
+  }
+}
+
+// Frame the B1 Umekita-side umekitaBank escalator throat with a sleek charcoal
+// metallic portal, vertical glowing trim, and corner wayfinding cladding along
+// both outer flanks of the headhouse (strictly inside the non-walkable headhouse footprint).
+function umekitaPortal(b: Batch) {
+  const { x, y, z } = umekitaBank.to // (-183, -6, -134)
+  const w = umekitaBank.w // 3.10
+  const soffitY = y + 4.31 // -1.69 (seats watertight into B1 soffit at -1.716)
+  const portalH = soffitY - y // 4.31
+  const portalZ = z - 0.02 // -134.02 (d=0.32 -> north face -134.18, south face -133.86, clear of sloped ribs)
+
+  // Left & Right charcoal metallic portal jamb columns + vertical glowing architectural trims
+  for (const s of [-1, 1]) {
+    const jx = x + s * (w + 0.08) // -186.18 / -179.82 (inner face at ±3.06, outer at ±3.30)
+    b.block(jx, y + portalH * 0.5, portalZ, 0.24, portalH, 0.32, charcoal, steel)
+    // Brushed stainless base plinth & top soffit collar
+    b.block(jx, y + 0.09, portalZ, 0.256, 0.18, 0.336, 0x4c5056, steel)
+    b.block(jx, soffitY - 0.045, portalZ, 0.256, 0.09, 0.336, 0x3a3e44, steel)
+    // Vertical glowing LED architectural trim along inner edge of north face + inner reveal
+    b.block(jx - s * 0.086, y + 1.94, z - 0.184, 0.026, 3.3, 0.018, 0xebf5ff, glow)
+    b.block(jx - s * 0.124, y + 1.94, portalZ, 0.016, 3.3, 0.036, 0xfff6e6, glow)
+  }
+
+  // Full-width charcoal metallic header bulkhead spanning jamb-to-jamb up to B1 soffit
+  const headY0 = y + 3.6 // -2.40 (3.60 m headroom, above cameraCeiling -2.44 & z=-135.51 blade)
+  const headH = soffitY - headY0 // 0.71
+  const headCy = (headY0 + soffitY) * 0.5
+  const fullW = 2 * (w + 0.2) // 6.60
+  b.block(x, headCy, portalZ, fullW, headH, 0.32, charcoal, steel)
+  // Crisp satin aluminum top & bottom fascia moldings
+  b.block(x, headY0 + 0.016, portalZ, fullW + 0.02, 0.032, 0.34, 0x5c616a, steel)
+  b.block(x, soffitY - 0.02, portalZ, fullW + 0.02, 0.04, 0.34, 0x444850, steel)
+  // Warm underside linear downlight recessed along the portal soffit
+  b.block(x, headY0 - 0.012, portalZ, 2 * w - 0.24, 0.018, 0.072, 0xfff6e5, glow)
+
+  // Architectural charcoal flank cladding along both B1 headhouse side walls
+  // (backing the West & East corner wayfinding walls without protruding into walkable lanes).
+  const flanks: readonly [side: -1 | 1, zStart: number, zEnd: number, signZ: number, signW: number][] = [
+    // West flank: runs south to z=-122.05 beside the Lift AC aisle (strictly inside B1 paid wall)
+    [-1, z + 0.14, umekitaBank.from.z - 0.05, z + 2.8, 3.8],
+    // East flank: stops at z=-125.10 safely inside the oblique B1 v=40 boundary wall
+    [1, z + 0.14, -125.1, z + 2.6, 3.6],
+  ]
+  for (const [side, zStart, zEnd, signZ, signW] of flanks) {
+    const len = zEnd - zStart
+    const midZ = (zStart + zEnd) * 0.5
+    const fx = x + side * (w + 0.07) // -186.17 / -179.83 (outer face ±3.20, inside headhouse footprint)
+    b.block(fx, y + portalH * 0.5, midZ, 0.06, portalH, len, charcoal, steel)
+    // Stainless skirting, ceiling reveal & subtle vertical panel joints
+    b.block(fx + side * 0.012, y + 0.085, midZ, 0.068, 0.17, len, 0x545960, steel)
+    b.block(fx + side * 0.012, soffitY - 0.045, midZ, 0.068, 0.09, len, 0x3b3f46, steel)
+    const joints = Math.max(2, Math.round(len / 2.2))
+    for (let i = 1; i < joints; i++) {
+      const jz = zStart + (len * i) / joints
+      b.block(fx + side * 0.032, y + portalH * 0.5, jz, 0.012, portalH - 0.26, 0.014, 0x454a52, steel)
+    }
+    // Thin brushed aluminum frame backing the corner wayfinding wall panel (outer face ±3.236, sign face ±3.25)
+    b.block(fx + side * 0.048, y + 1.85, signZ, 0.036, 1.71, signW + 0.08, 0x353940, steel)
+    b.block(fx + side * 0.052, y + 1.85 + 0.865, signZ, 0.042, 0.02, signW + 0.1, 0x808690, steel)
+    b.block(fx + side * 0.052, y + 1.85 - 0.865, signZ, 0.042, 0.02, signW + 0.1, 0x808690, steel)
+    // Vertical warm corner glow strip right behind the portal jamb on the flank corner
+    b.block(fx + side * 0.036, y + 1.94, zStart + 0.06, 0.016, 3.3, 0.026, 0xeaf4ff, glow)
+  }
+}
+
 export function westTransfer(scene: T.Scene) {
   const gallery = new T.Group()
   gallery.name = 'JR West transfer'
@@ -415,6 +540,9 @@ export function westTransfer(scene: T.Scene) {
   chamber(b)
   for (const r of [westBank, umekitaBank]) flight(b, r)
   guidance(b)
+  safetyCabinets(b)
+  cctvDomes(b)
+  umekitaPortal(b)
   linkWayfinding(b, ceiling)
   b.finish()
   return (p: Pos) => {

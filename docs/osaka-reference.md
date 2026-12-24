@@ -7,7 +7,7 @@
 | 区域 | 从这里查 |
 | --- | --- |
 | [站台与列车](reference/rail.md) | [车顶与编组](reference/rail.md#车顶与编组)、[上屋与架线](reference/rail.md#站台上屋与架线)、[发车标与候车列](reference/rail.md#发车标与候车列) |
-| [站房与检票口](reference/station.md) | [检票设备](reference/station.md#检票口与通道)、[CROST B1/西口 UMEST/御堂筋与南口补完](reference/station.md#2026-12-15-crost-b1西口-umest御堂筋与南口站内补完phase-3)、[1F 中央核心/Entrée Marché/Eki Marché 50 店与樱桥闸内](reference/station.md#2026-12-15-1f-中央服务核心entrée-marchéeki-marché-50-店与樱桥口闸内大厅phase-2)、樱桥至中央口 M2、[御堂筋的两处夹层与电梯](reference/station.md#御堂筋口的两处夹层)、East Court、连络桥与 5F 时空广场 |
+| [站房与检票口](reference/station.md) | [检票设备](reference/station.md#检票口与通道)、[梅北 B1/B2 未来车站、西口 B2 通道与三处 M2 夹层](reference/station.md#2026-12-15-梅北地下站b1b2西口-b2-联络通道与三处-m2-夹层全线补完phase-4)、[CROST B1/西口 UMEST/御堂筋与南口补完](reference/station.md#2026-12-15-crost-b1西口-umest御堂筋与南口站内补完phase-3)、[1F 中央核心/Entrée Marché/Eki Marché 50 店与樱桥闸内](reference/station.md#2026-12-15-1f-中央服务核心entrée-marchéeki-marché-50-店与樱桥口闸内大厅phase-2)、樱桥至中央口 M2、[御堂筋的两处夹层与电梯](reference/station.md#御堂筋口的两处夹层)、East Court、连络桥与 5F 时空广场 |
 | [北侧](reference/north.md) | LUCUA、[钟琴广场](reference/north.md#钟琴广场)、[北门大厦上层](reference/north.md#北门大厦上层)、[梅北](reference/north.md#梅北)、Grand Front 与 Grand Green |
 | [东南侧](reference/east-south.md) | [友都八喜与连桥](reference/east-south.md#友都八喜与连桥)、[阪急与茶屋町](reference/east-south.md#阪急与茶屋町)、[南口与阪神](reference/east-south.md#南口与阪神)、[南门大厦上层](reference/east-south.md#南门大厦餐饮层与太阳广场) |
 | [西侧与地下](reference/west.md) | KITTE、INOGATE、Whity、HERBIS、丸大楼、DIAMOR [圆形广场](reference/west.md#圆形广场)、[北通道](reference/west.md#阪神一侧北通道)和[西支路](reference/west.md#圆形广场西支路) |
@@ -28,7 +28,7 @@
 
 - [大阪市 2025 年度 PLATEAU](https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025) 提供建筑与道路几何、立面 UV 和外观图集。保留 LOD2 多边形的内环。对有实景重建的裙楼，按单栋建筑 ID 截去相应部分，保留可用的屋顶和高层。
 - [OpenStreetMap](https://www.openstreetmap.org/copyright) 的 [Geofabrik 关西数据](https://download.geofabrik.de/asia/japan/kansai.html) 截至 2026-12-13。使用步道、楼梯、过街、站台、轨道、道路、绿地、水面和街具位置。并非每条原始线都能通行；不把旧建筑、桥下车行道或水面算作相邻人行层。参照[大阪市多层步行网络](https://www.city.osaka.lg.jp/toshikeikaku/page/0000369380.html)校对接续关系。
-- 站内和商业区的官方楼层图、建筑设计图纸与实景照片统一归档在独立素材子模块 [`references/osaka/`](../references/osaka/INDEX.md)（仓库 `jr-eki-references`，当前收录 **784 份 / 350.25 MB**，按商业体分置 `maps/`、`drawings/`、`photos/`），仅作为离线建模观察依据，没有将摄影作品、商场广告或官方楼层图贴进场景。看板、陈列、灯箱和示意图由程序绘制。城市外观图集来自上述 PLATEAU 数据。网格和素材来源详见 [CREDITS](../public/CREDITS.txt)。
+- 站内和商业区的官方楼层图、建筑设计图纸与实景照片统一归档在独立素材子模块 [`references/osaka/`](../references/osaka/INDEX.md)（仓库 `jr-eki-references`，当前收录 **815 份 / 355.04 MB**，按商业体分置 `maps/`、`drawings/`、`photos/`），仅作为离线建模观察依据，没有将摄影作品、商场广告或官方楼层图贴进场景。看板、陈列、灯箱和示意图由程序绘制。城市外观图集来自上述 PLATEAU 数据。网格和素材来源详见 [CREDITS](../public/CREDITS.txt)。
 
 ## 行走边界
 

@@ -87,20 +87,23 @@ test('Metro portals 8 and 9 have their own directional signage; the lower kiosk 
 
 test('Both southbound descents show the Metro face, both returns show JR and the exit number', () => {
   const land = street
-  const near = (x, y, z, d) => {
-    const front = new Raycaster(new Vector3(x, y, z), new Vector3(0, 0, d), 0, 3).intersectObject(land)[0]
+  const near = (root, x, y, z, d) => {
+    const front = new Raycaster(new Vector3(x, y, z), new Vector3(0, 0, d), 0, 3).intersectObject(root)[0]
     assert.ok(front?.object.material.map?.isCanvasTexture)
     return front
   }
-  const up8 = near(128.4, 2.99, 44.5, 1),
-    up9 = near(148.2, 2.99, 13.8, 1)
-  // The Metro imprint occupies the same slot in the two entrance sheets.
-  assert.ok(up8.uv.distanceTo(up9.uv) < 0.001, JSON.stringify([up8.uv, up9.uv]))
-  const b8 = near(128.4, -3.123, 61.62, -1),
-    b9 = near(148.2, -3.123, 31.53, -1)
+  const up8 = near(land, 128.4, 2.99, 44.5, 1),
+    b8 = near(land, 128.4, -3.123, 61.62, -1)
   assert.equal(up8.object.material.map, b8.object.material.map)
-  assert.equal(up9.object.material.map, b9.object.material.map)
-  assert.ok(up8.uv.distanceTo(b8.uv) > 0.01 && up9.uv.distanceTo(b9.uv) > 0.01)
+  assert.ok(up8.uv.distanceTo(b8.uv) > 0.01)
+  // Exit 9's 1F entry uses the integrated backlit white Osaka Metro portal lintel in exitNine()
+  // (scene) while its B1 return keeps the JR Midosuji Gate sign in stationExits() (street).
+  const up9 = near(scene, 148.2, 3.44, 13.8, 1),
+    ret9 = near(scene, 148.2, 3.44, 18.0, -1),
+    b9 = near(land, 148.2, -3.123, 31.53, -1)
+  assert.equal(up9.object.material.map, ret9.object.material.map)
+  assert.ok(up9.uv.distanceTo(ret9.uv) > 0.01)
+  assert.ok(b9.object.material.map?.isCanvasTexture)
 })
 
 test('Midosuji has no duplicate suspended street-grid plates or opaque south shop shutters', () => {

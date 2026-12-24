@@ -40,6 +40,8 @@ import { centralCourtArcades } from './centralCourtArcades.ts'
 import { westGateDetail } from './westGateDetail.ts'
 import { umestWestArt } from './umestWestArt.ts'
 import { midoSouthDetailsArt } from './midoSouthDetailsArt.ts'
+import { umekitaLaboArt } from './umekitaLaboArt.ts'
+import { m2AmenitiesArt } from './m2AmenitiesArt.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -327,6 +329,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     westDetail = westGateDetail(scene),
     umestWest = umestWestArt(scene),
     midoSouth = midoSouthDetailsArt(scene),
+    umekitaLabo = umekitaLaboArt(scene),
+    m2Amenities = m2AmenitiesArt(scene),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
   const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
@@ -557,6 +561,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     westDetail(p)
     umestWest(p)
     midoSouth(p)
+    umekitaLabo(time, p)
+    m2Amenities(time, p)
     for (const { group, x, y, z, r } of groups)
       group.visible = p.y >= y - 7 && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
   }

@@ -59,7 +59,11 @@ test('The two M2 rooms have tiled walls, separate low soffits, tactile lines and
   assert.ok(g)
   for (const q of [44, 46, 57, 58, 45, 56])
     assert.ok(!words.has(String(q)), 'No diagram-only stair number on the physical sign: ' + q)
-  for (const label of ['1・2', '11', '大阪環状線', '特急 サンダーバード']) assert.ok(words.has(label), label)
+  for (const label of ['1・2', '11', '大阪環状線']) assert.ok(words.has(label), label)
+  assert.ok(
+    [...words].some((w) => w.includes('特急サンダーバード') && w.includes('敦賀のりかえ 北陸新幹線')),
+    'expected 2026 Thunderbird + Tsuruga Hokuriku Shinkansen copy on 11-track sign',
+  )
   for (const [x, z] of [
     [79, 39.123],
     [73.901, 37.71],
