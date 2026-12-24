@@ -97,30 +97,18 @@ export const facilityBanks: readonly FacilityBank[] = [
     titleEn: 'Restrooms · Multi-purpose',
   },
   // B1 Umekita Paid Concourse (umekita local frame: u in [-68, 0], v in [-24, 40])
-  // Placed flush along the far-west paid wall (u = -67.2), clear of all platform ramps & lifts.
-  {
-    id: 'umekitaPaidWestWC',
-    y: -6,
-    x: -67.2,
-    z: -10.5,
-    w: 1.1,
-    d: 8.6,
-    h: 3.1,
-    face: 'east',
-    kind: 'restroom',
-    titleJp: 'うめきた地下改札内 お手洗い',
-    titleEn: 'Restrooms · Accessible WC',
-    local: 'umekita',
-  },
+  // Note: Sensor restrooms + nursing room (トイレDX) moved to umekitaLaboLayout.ts
+  // beside AE/97 on the north paid wall (u in [-55.6, -41.4], v=-23.1), freeing the
+  // west focal wall (u=-68, v in [-4.5, +9.5]) for the 14 m JR WEST LABO projection wall.
   {
     id: 'umekitaPaidWestFare',
     y: -6,
-    x: -67.15,
-    z: 1.5,
-    w: 1.2,
-    d: 9.8,
+    x: -11.5,
+    z: -23.25,
+    w: 8.8,
+    d: 1.2,
     h: 2.42,
-    face: 'east',
+    face: 'south',
     kind: 'fareAndLockers',
     titleJp: 'のりこし精算機・コインロッカー',
     titleEn: 'Fare Adjustment · Coin Lockers',
@@ -130,7 +118,7 @@ export const facilityBanks: readonly FacilityBank[] = [
     id: 'umekitaPaidWestBench',
     y: -6,
     x: -67.1,
-    z: 11.4,
+    z: 22.0,
     w: 0.9,
     d: 5.4,
     h: 0.95,

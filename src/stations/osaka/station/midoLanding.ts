@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { glow, label, steel } from '../../../core/art.ts'
+import { glow, label, random, steel } from '../../../core/art.ts'
 import { across, type Point, type Pos } from '../../../core/world.ts'
 import {
   stair57Z,
@@ -9,7 +9,7 @@ import {
   stairCupboard,
   type MidoBank,
 } from './midoLandingLayout.ts'
-import { Shop, plaque, print, pi, side } from '../districts/interiors/interiorArt.ts'
+import { Shop, plaque, print, pi, side, wood } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
 import { lockerBay } from '../districts/north/northServices.ts'
 import { qbHouse } from './qbHouse.ts'
@@ -24,34 +24,158 @@ import {
 
 const iron = 0x262930,
   metal = 0x919292,
+  satinSilver = 0xa9adb1,
   cream = 0xeeeae3,
+  offWhiteGrid = 0xe8e9eb,
   stone = 0xd6d2c9,
   light = 0xfff6db
+
+// Original B0 campaign poster sheet helper for 大阪環状線集中シート23 (Loop Line banks 44 & 46
+// + 4-wide backlit B0 landing wall in Midosuji Loop M2, matching spec_jr_osaka_sp_spots.pdf p.9
+// & m2_midosuji_loop_escalator_corridor_2023.webp).
+type LoopSheetCard = readonly [jp: string, en: string, tag: string, bgA: string, bgB: string, accent: string, style: 'city' | 'stage' | 'coaster' | 'rail']
+const loopSheetCards: readonly LoopSheetCard[] = [
+  ['大阪環状線で巡る', 'OSAKA LOOP LINE', 'KYOBASHI · TENNOJI', '#182442', '#355494', '#ffcf5c', 'rail'],
+  ['ユニバーサル・シティへ', 'UNIVERSAL CITY', 'JR YUMESAKI LINE', '#1c1842', '#52348f', '#6be0ff', 'coaster'],
+  ['大阪城ホール・森ノ宮', 'OSAKA-JO HALL', 'LIVE & EVENTS', '#2b1b3d', '#8e2d56', '#ffd978', 'stage'],
+  ['天王寺・あべの散策', 'TENNOJI & ABENO', 'ART · PARK · VIEWS', '#163847', '#358094', '#ffdf86', 'city'],
+  ['冬の関西アートめぐり', 'KANSAI WINTER ART', 'MUSEUM PASS 2026', '#1e2c3a', '#486882', '#f2b866', 'stage'],
+  ['京橋・天満グルメ旅', 'TEMMA & KYOBASHI', 'EVENING DINING', '#451d24', '#9e3836', '#ffd97a', 'city'],
+  ['新今宮・通天閣', 'SHIN-IMAMIYA', 'OSAKA RETRO NIGHT', '#202640', '#4f4685', '#ffcf66', 'city'],
+  ['梅田・大阪駅シティ', 'OSAKA STATION CITY', 'TWILIGHT FANTASY', '#142038', '#2a4d84', '#ffe18c', 'rail'],
+]
+
+function loopB0Poster(index: number) {
+  const [jp, en, tag, bgA, bgB, accent, style] = loopSheetCards[index % loopSheetCards.length]
+  return print(268, 378, (c, w, h) => {
+    const rng = random(2300 + index * 31)
+    const g = c.createLinearGradient(0, 0, 0, h)
+    g.addColorStop(0, bgA)
+    g.addColorStop(1, bgB)
+    c.fillStyle = g
+    c.fillRect(0, 0, w, h)
+
+    // Atmospheric graphic motif in upper 62%
+    c.fillStyle = accent + '30'
+    c.beginPath()
+    c.arc(w * 0.52, h * 0.36, w * 0.38, 0, pi * 2)
+    c.fill()
+    const base = h * 0.62
+    c.fillStyle = '#0f162470'
+    c.fillRect(0, base, w, h - base)
+
+    if (style === 'rail') {
+      // Loop Line 323-series orange-stripe train silhouette
+      c.fillStyle = '#e7edf2'
+      c.fillRect(w * 0.08, base - 58, w * 0.84, 48)
+      c.fillStyle = '#d93025'
+      c.fillRect(w * 0.08, base - 26, w * 0.84, 10)
+      c.fillStyle = '#182436'
+      for (let k = 0; k < 5; k++) c.fillRect(w * (0.12 + k * 0.16), base - 50, w * 0.12, 18)
+      c.fillStyle = accent
+      c.fillRect(w * 0.1, base - 8, w * 0.8, 5)
+    } else if (style === 'coaster') {
+      // Sweeping theme-park arc & starry sky
+      c.strokeStyle = accent
+      c.lineWidth = 6
+      c.beginPath()
+      c.moveTo(16, base)
+      c.bezierCurveTo(w * 0.3, base - 140, w * 0.7, base - 150, w - 16, base - 30)
+      c.stroke()
+      for (let k = 0; k < 22; k++) {
+        c.fillStyle = k % 2 ? '#ffffffcc' : accent
+        c.beginPath()
+        c.arc(20 + rng() * (w - 40), 28 + rng() * 165, 2 + rng() * 3, 0, pi * 2)
+        c.fill()
+      }
+    } else if (style === 'stage') {
+      // Spotlights converging on stage dome
+      for (const sx of [w * 0.2, w * 0.5, w * 0.8]) {
+        c.fillStyle = accent + '44'
+        c.beginPath()
+        c.moveTo(sx, 0)
+        c.lineTo(w * 0.5 - 46, base)
+        c.lineTo(w * 0.5 + 46, base)
+        c.closePath()
+        c.fill()
+      }
+      c.fillStyle = '#181c28'
+      c.beginPath()
+      c.arc(w * 0.5, base, 64, pi, 0)
+      c.fill()
+    } else {
+      // Urban Osaka skyline + warm lit windows
+      for (let bIdx = 0; bIdx < 6; bIdx++) {
+        const bw = 28 + (bIdx % 3) * 10
+        const bh = 62 + ((bIdx * 37) % 88)
+        const bx = 18 + bIdx * 40
+        c.fillStyle = '#131d2c'
+        c.fillRect(bx, base - bh, bw, bh)
+        c.fillStyle = accent
+        for (let wy = base - bh + 10; wy < base - 10; wy += 12) {
+          c.fillRect(bx + 5, wy, bw - 10, 4)
+        }
+      }
+    }
+
+    // Crisp bottom editorial caption band
+    c.fillStyle = accent
+    c.fillRect(16, base + 14, w - 32, 4)
+    label(c, jp, w * 0.5, base + 44, 27, '#ffffff', 820, 'center', w - 28)
+    label(c, en, w * 0.5, base + 80, 17, accent, 720, 'center', w - 28)
+    label(c, tag, w * 0.5, base + 108, 13, '#d7e0ec', 580, 'center', w - 28)
+  })
+}
+
 function destination(b: MidoBank, up: boolean) {
   const loop = b.platform === 1
-  return print(1197, 163, (c, w, h) => {
+  return print(1248, 170, (c, w, h) => {
     const ink = up ? JR.darkInk : JR.exitInk
     c.fillStyle = up ? JR.darkBg : JR.exitBg
     c.fillRect(0, 0, w, h)
     if (up) {
       const code = loop ? 'O' : 'A'
       const line = JR_LINES[code]
-      drawArrow(c, 66, h / 2, 76, 'up', JR.darkInk)
-      drawLineBadge(c, 154, h / 2, 68, code)
+      drawArrow(c, 58, h / 2, 72, 'up', JR.darkInk)
+      drawLineBadge(c, 142, h / 2, 64, code)
       c.fillStyle = line.bg
       c.beginPath()
-      c.roundRect(204, 22, 166, h - 44, 8)
+      c.roundRect(188, 22, 152, h - 44, 8)
       c.fill()
-      label(c, loop ? '1・2' : '11', 287, h / 2 + 2, 86, line.fg, 820, 'center', 150)
-      label(c, loop ? '大阪環状線' : '特急 サンダーバード', 404, 54, 62, ink, 760, 'left', 760)
-      label(c, loop ? 'Osaka Loop Line' : 'Limited Express Thunderbird', 406, 118, 34, JR.darkMuted, 560, 'left', 760)
+      label(c, loop ? '1・2' : '11', 264, h / 2 + 2, 82, line.fg, 820, 'center', 138)
+      if (loop) {
+        label(c, '大阪環状線', 368, 56, 58, ink, 760, 'left', 840)
+        label(c, 'Osaka Loop Line · Kyobashi / Tennoji / Universal City', 370, 122, 31, JR.darkMuted, 560, 'left', 840)
+      } else {
+        // 2026-12-15 verified Hokuriku Shinkansen transfer at Tsuruga (post-2024 extension)
+        label(c, '特急サンダーバード  福井・金沢・富山（敦賀のりかえ 北陸新幹線）', 364, 56, 40, ink, 760, 'left', 856)
+        label(c, 'Limited Express Thunderbird · Tsuruga / Hokuriku Shinkansen Transfer', 366, 122, 26, JR.darkMuted, 560, 'left', 856)
+      }
       c.fillStyle = line.bg
       c.fillRect(0, h - 8, w, 8)
+    } else if (loop) {
+      // Authentic split platform-exit sign matching m2_midosuji_loop_escalator_corridor_2023.webp:
+      // Left warm-white transfer section (21-24 のりかえ 230m) + right yellow Midosuji/South Exit 1F.
+      const splitX = 472
+      c.fillStyle = JR.whiteBg
+      c.fillRect(0, 0, splitX, h)
+      c.fillStyle = '#14161a'
+      c.fillRect(splitX - 2, 0, 4, h)
+      drawLineBadge(c, 52, 52, 46, 'F')
+      label(c, '21–24 のりかえ', 92, 50, 38, JR.exitInk, 780, 'left', 240)
+      label(c, '230m', 446, 50, 34, '#2f3540', 740, 'right', 110)
+      label(c, 'おおさか東線 · はるか · くろしお', 32, 114, 24, '#2d3138', 600, 'left', 416)
+      label(c, 'Transfer to Platforms 21–24', 32, 146, 18, '#4e545f', 540, 'left', 416)
+
+      drawArrow(c, splitX + 58, h / 2, 76, 'down', ink)
+      drawFloorCircle(c, splitX + 150, h / 2, 74, '1F', ink, JR.exitBg)
+      label(c, '御堂筋出口・南出口', splitX + 216, 56, 58, ink, 780, 'left', 540)
+      label(c, 'Midosuji Exit / South Exit', splitX + 218, 122, 34, '#23262c', 580, 'left', 540)
     } else {
       drawArrow(c, 74, h / 2, 82, 'down', ink)
       drawFloorCircle(c, 174, h / 2, 78, '1F', ink, JR.exitBg)
-      label(c, loop ? '御堂筋口・南口' : '御堂筋口', 246, 54, 64, ink, 780, 'left', 820)
-      label(c, loop ? 'Midosuji Gate / South Gate' : 'Midosuji Gate', 248, 118, 35, '#23262c', 580, 'left', 820)
+      label(c, '御堂筋口・のりかえ', 246, 56, 62, ink, 780, 'left', 940)
+      label(c, 'Midosuji Gate / Transfer to Platforms 1–10', 248, 122, 34, '#23262c', 580, 'left', 940)
     }
   })
 }
@@ -126,6 +250,32 @@ function bank(b: Shop, bank: MidoBank) {
         p.block(x, y, r.length * 0.5, 0.115, 0.018, r.length + 0.015, 0x7c7c79, steel)
       p.block(x, 5.587, r.length * 0.5, 0.119, 0.058, r.length, metal, steel)
       p.stamp(panel, x - s * 0.053, 5.809, r.length * 0.287, 1.136, 0.237, -s * side)
+      // 大阪環状線集中シート23 (spec_jr_osaka_sp_spots.pdf p.9):
+      // Mount stepped vertical B0 posters along the lower-to-mid inner beige-stone cheek
+      // walls of Loop Line banks 44 & 46 (4 + 4 = 8 posters here, strictly above the
+      // 1.08 m handrail and strictly below y=5.95 to clear Platform 1/2 glass landingRails),
+      // plus 3 north-wall Loop landing posters + 4-wide backlit B0 showcase = 15 in Midosuji
+      // Loop M2 (combined with 4 + 4 = 8 at Sakurabashi & Central Loop stairs = 23 exact total).
+      if (bank.id === 44 || bank.id === 46) {
+        const mounts: readonly [frac: number, py: number, pw: number, ph: number][] = [
+          [0.09, 5.06, 0.84, 1.18],
+          [0.24, 5.4, 0.72, 1.02],
+        ]
+        for (const [k, [frac, py, posterW, posterH]] of mounts.entries()) {
+          const pz = r.length * frac
+          const frameX = x - s * 0.068
+          p.block(frameX, py, pz, 0.02, posterH + 0.036, posterW + 0.036, 0x3b3d42, steel)
+          p.stamp(
+            loopB0Poster((bank.id === 44 ? 0 : 4) + (s < 0 ? 0 : 2) + k),
+            frameX - s * 0.015,
+            py,
+            pz,
+            posterW,
+            posterH,
+            -s * side,
+          )
+        }
+      }
     }
   }
 }
@@ -133,31 +283,70 @@ function bank(b: Shop, bank: MidoBank) {
 // The roof around 46 is a returned opening in the middle of the main
 // span, while stairs 44 and 45 rise directly out of its western ends.
 function ceiling(b: Shop) {
-  function field(x: number, z: number, X: number, Z: number) {
+  // Midosuji Loop M2: authentic linear satin silver-gray metal slats (#a9adb1) with crisp
+  // shadow seams and flush rectangular LED light panels (matching m2_midosuji_loop_qbhouse.jpg).
+  function loopField(x: number, z: number, X: number, Z: number) {
     const w = X - x,
       d = Z - z,
       c = (x + X) * 0.5,
       v = (z + Z) * 0.5
-    b.block(c, 5.739, v, w, 0.127, d, cream)
-    const n = Math.max(1, Math.round(d / 0.234))
-    for (let i = 0; i < n; i++) b.block(c, 5.674, z + ((i + 0.5) * d) / n, w, 0.008, 0.011, 0x989a96, steel)
-    const count = Math.ceil(w / 2.905)
+    b.block(c, 5.739, v, w, 0.127, d, satinSilver, steel)
+    const n = Math.max(1, Math.round(d / 0.19))
+    for (let i = 0; i < n; i++) b.block(c, 5.672, z + ((i + 0.5) * d) / n, w, 0.01, 0.014, 0x5c6066, steel)
+    const count = Math.ceil(w / 2.85)
     for (let j = 0; j < count; j++) {
       const u = x + ((j + 0.5) * w) / count
       if (d < 1) continue
-      b.block(u, 5.653, v, 0.052, 0.036, d - 0.019, metal, steel)
+      b.block(u, 5.654, v, 0.046, 0.032, d - 0.02, 0x767a80, steel)
       if (j % 2 && w > 3.5) continue
-      b.block(u, 5.63, v, 0.456, 0.074, Math.min(d - 0.146, 1.873), 0x969593, steel)
-      b.block(u, 5.581, v, 0.399, 0.026, Math.min(d - 0.15, 1.83), 0xfff9e2, glow)
+      const panelLen = Math.min(d - 0.18, 1.48)
+      b.block(u, 5.642, v, 0.44, 0.042, panelLen + 0.05, 0x85898e, steel)
+      b.block(u, 5.616, v, 0.39, 0.02, panelLen, 0xfffcf2, glow)
     }
   }
-  field(64.538, 34.284, 90.773, 44.817)
-  field(90.773, 39.205, 97.473, 44.817)
-  field(90.773, 34.284, 97.473, 34.704)
-  field(97.473, 34.284, 106.637, 44.817)
-  field(103.117, 26.446, 106.637, 34.284)
-  field(97.972, stair57Z - 0.308, 107.526, 26.446)
-  field(78.542, -56.884, 92.172, -50.044)
+  loopField(64.538, 34.284, 90.773, 44.817)
+  loopField(90.773, 39.205, 97.473, 44.817)
+  loopField(90.773, 34.284, 97.473, 34.704)
+  loopField(97.473, 34.284, 106.637, 44.817)
+  loopField(103.117, 26.446, 106.637, 34.284)
+  loopField(97.972, stair57Z - 0.308, 107.526, 26.446)
+
+  // Midosuji 11-Track M2 (x in [78.54, 92.17], z in [-56.88, -50.04]):
+  // Satin white ribbed aluminum east apron stepping into crisp matte white 600×600 mm
+  // square-grid soffit with circular recessed LED downlights (m2_midosuji_11track_stairs_escalator_2023.jpg).
+  {
+    const x0 = 78.542,
+      x1 = 92.172,
+      z0 = -56.884,
+      z1 = -50.044
+    const w = x1 - x0,
+      d = z1 - z0,
+      cx = (x0 + x1) * 0.5,
+      cz = (z0 + z1) * 0.5
+    b.block(cx, 5.735, cz, w, 0.12, d, offWhiteGrid)
+    // Satin white ribbed aluminum strip bordering east/south arrival (x in [88.6, 92.17], top 5.674 < 5.680)
+    const ribW = x1 - 88.6
+    b.block(88.6 + ribW * 0.5, 5.656, cz, ribW, 0.036, d, 0xf2f3f5, steel)
+    for (let i = 0; i < Math.round(ribW / 0.14); i++) {
+      b.block(88.65 + i * 0.14, 5.634, cz, 0.012, 0.012, d, 0xb8bcc2, steel)
+    }
+    // Crisp 600×600 mm white square-grid joints across main 11-track M2 bay (x in [78.54, 88.6])
+    const gridW = 88.6 - x0
+    const gx = x0 + gridW * 0.5
+    for (let u = x0 + 0.6; u < 88.6; u += 0.6) {
+      b.block(u, 5.67, cz, 0.014, 0.01, d, 0xc3c6cc)
+    }
+    for (let v = z0 + 0.6; v < z1; v += 0.6) {
+      b.block(gx, 5.67, v, gridW, 0.01, 0.014, 0xc3c6cc)
+    }
+    // Circular recessed LED downlights on clean 2.4 m architectural grid
+    for (const lx of [80.2, 82.6, 85.0, 87.4, 90.2]) {
+      for (const lz of [-55.4, -53.4, -51.4]) {
+        b.round(lx, 5.656, lz, 0.24, 0.036, 0x62666c, steel)
+        b.round(lx, 5.636, lz, 0.18, 0.02, 0xfffcf2, glow)
+      }
+    }
+  }
 }
 
 function strips(b: Shop) {
@@ -248,7 +437,102 @@ function hallDetails(b: Shop) {
     label(c, '御堂筋口・南口', 180, 44, 46, JR.exitInk, 780, 'left', 444)
     label(c, 'Midosuji Gate / South Gate', 182, 94, 25, '#24272e', 580, 'left', 444)
   })
-  b.stamp(directory, 70.391, 4.73, 44.736, 3.682, 0.726, pi)
+  b.stamp(directory, 70.391, 5.26, 44.736, 3.682, 0.56, pi)
+
+  // Iconic 4-wide backlit B0 poster showcase wall directly facing Midosuji Loop M2 landing
+  // beneath the yellow Midosuji/South exit directory (m2_midosuji_loop_escalator_corridor_2023.webp).
+  const showcaseW = 4.68
+  const showcaseH = 1.48
+  const showcaseX = 69.2
+  const showcaseY = 4.18
+  b.block(showcaseX, showcaseY, 44.73, showcaseW + 0.14, showcaseH + 0.12, 0.08, iron, steel)
+  b.block(showcaseX, showcaseY + showcaseH * 0.5 + 0.06, 44.67, showcaseW + 0.04, 0.024, 0.08, 0xfff8e6, glow)
+  for (let i = 0; i < 4; i++) {
+    const px = showcaseX - showcaseW * 0.5 + (i + 0.5) * (showcaseW / 4)
+    b.stamp(loopB0Poster(i), px, showcaseY, 44.68, showcaseW / 4 - 0.06, showcaseH - 0.04, pi)
+  }
+  // 3 additional 大阪環状線集中シート23 B0 posters along the north Loop M2 wall between
+  // the 1F escalator arrival and the east Loop stairs (x in [79.5, 87.5], z = 34.36).
+  for (const [idx, px] of [80.6, 83.4, 86.2].entries()) {
+    b.block(px, 4.34, 34.36, 1.09, 1.52, 0.04, iron, steel)
+    b.stamp(loopB0Poster(4 + idx), px, 4.34, 34.39, 1.03, 1.456, 0)
+  }
+}
+
+// 2026 storefront polish for QB HOUSE JR大阪駅店 (m2_midosuji_loop_qbhouse.jpg):
+// Adds the iconic white backlit ご利用案内 Guide panel with red/yellow/green wait-time bars,
+// backlit white vertical QBHOUSE glow trim, blue ICOCA payment flag, and QB HOUSE entry mat.
+const qbGuidePanel = print(440, 320, (c, w, h) => {
+  c.fillStyle = '#ffffff'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#182b47'
+  c.fillRect(14, 14, w - 28, 38)
+  label(c, 'ご利用案内  Guide', 28, 34, 23, '#ffffff', 760, 'left', w - 56)
+  // 4 service steps on left
+  const steps = ['1. チケット購入', '2. 待合席でお待ちください', '3. カット約10分', '4. ICOCA利用可']
+  for (const [i, s] of steps.entries()) {
+    const y = 78 + i * 48
+    c.fillStyle = '#203656'
+    c.fillRect(20, y - 14, 26, 26)
+    label(c, String(i + 1), 33, y - 1, 18, '#ffffff', 800, 'center')
+    label(c, s, 56, y, 18, '#202630', 680, 'left', 218)
+  }
+  // Right wait-time signal legend (red 15分以上 / yellow 5-10分 / green 0分)
+  c.fillStyle = '#dfe4ea'
+  c.fillRect(284, 62, 2, 196)
+  const bands = [
+    ['#d92d27', '15分以上', '15+ min'],
+    ['#f2b91b', '5–10分', '5–10 min'],
+    ['#27a55b', '0分', 'No wait'],
+  ] as const
+  for (const [i, [col, jp, en]] of bands.entries()) {
+    const y = 78 + i * 62
+    c.fillStyle = col
+    c.fillRect(298, y - 10, 22, 46)
+    label(c, jp, 330, y + 4, 20, '#1e242c', 760, 'left', 98)
+    label(c, en, 330, y + 26, 14, '#4e5662', 560, 'left', 98)
+  }
+  c.fillStyle = '#e7edf2'
+  c.fillRect(14, h - 42, w - 28, 28)
+  label(c, 'ヘアカット専門店  QB HOUSE  JR大阪駅店', w * 0.5, h - 28, 15, '#182b47', 700, 'center', w - 40)
+})
+
+const qbIcocaFlag = print(184, 152, (c, w, h) => {
+  c.fillStyle = '#f8fbff'
+  c.fillRect(0, 0, w, h)
+  c.fillStyle = '#009fe3'
+  c.fillRect(0, 0, w, 34)
+  label(c, 'ICOCA', w * 0.5, 18, 22, '#ffffff', 840, 'center')
+  label(c, 'このお店で', w * 0.5, 68, 20, '#16324d', 740, 'center', w - 16)
+  label(c, 'お支払いOK', w * 0.5, 102, 22, '#0072bc', 800, 'center', w - 16)
+  label(c, 'IC Card OK', w * 0.5, 134, 16, '#385168', 620, 'center', w - 16)
+})
+
+const qbWelcomeMat = print(384, 240, (c, w, h) => {
+  c.fillStyle = '#473022'
+  c.fillRect(0, 0, w, h)
+  c.strokeStyle = '#d4b48a'
+  c.lineWidth = 8
+  c.strokeRect(14, 14, w - 28, h - 28)
+  label(c, 'QB HOUSE', w * 0.5, h * 0.44, 58, '#fff7e8', 860, 'center', w - 56)
+  label(c, '10 MINUTES HAIRCUT', w * 0.5, h * 0.76, 24, '#e6cba6', 640, 'center', w - 56)
+})
+
+function qbStorefrontPolish(b: Shop) {
+  const left = b.at({ x: -qb.width / 2, z: 0, yaw: 0 })
+  // Slim vertical backlit halo strips flanking the vertical QBHOUSE pylon edges (zero coplanarity)
+  for (const ex of [0.03, 0.61]) {
+    left.block(ex, qb.height / 2, -0.022, 0.022, qb.height - 0.14, 0.014, 0xfffaf0, glow)
+  }
+  // Backlit white ご利用案内 Guide lightbox mounted cleanly 0.03 m proud of the center sliding glass pane
+  left.block(4.55, 1.38, 0.01, 1.12, 0.82, 0.055, 0xc4c9ce, steel)
+  left.stamp(qbGuidePanel, 4.55, 1.38, 0.044, 1.06, 0.77)
+  // Hanging ICOCA payment badge flag on right maple pilaster (matching m2_midosuji_loop_qbhouse.jpg)
+  left.block(qb.width - 1.15, 2.02, 0.05, 0.44, 0.36, 0.025, 0x262930, steel)
+  left.stamp(qbIcocaFlag, qb.width - 1.15, 2.02, 0.072, 0.41, 0.34)
+  // Warm brown QB HOUSE welcome doormat flush on M2 floor in front of sliding door
+  left.block(2.02, 0.01, 0.48, 1.56, 0.01, 0.94, 0x473022, wood)
+  left.stamp(qbWelcomeMat, 2.02, 0.022, 0.48, 1.48, 0.88, 0, -side)
 }
 
 function transferLobby(scene: T.Scene) {
@@ -348,6 +632,7 @@ export function midoLandingArt(scene: T.Scene) {
   scene.add(shop)
   const salon = new Shop(shop)
   qbHouse(salon.at(qb), qb.width, qb.depth, qb.height)
+  qbStorefrontPolish(salon.at(qb))
   const small = salon.compile()
   return (p: Pos) => {
     transfer(p)

@@ -87,6 +87,8 @@ import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
 import { crostPlan } from './districts/underground/crostLayout.ts'
 import { westGatePlan } from './station/westGateLayout.ts'
 import { midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
+import { umekitaLaboPlan } from './station/umekitaLaboLayout.ts'
+import { m2AmenitiesPlan } from './station/m2AmenitiesLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
@@ -679,6 +681,8 @@ for (const district of [
   crostPlan,
   westGatePlan,
   midoSouthDetailsPlan,
+  umekitaLaboPlan,
+  m2AmenitiesPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

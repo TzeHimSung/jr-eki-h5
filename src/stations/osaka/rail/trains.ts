@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, random, solid, steel, type Color } from '../../../core/art.ts'
+import { Batch, canvas, glass, glow, label, random, solid, steel, type Color } from '../../../core/art.ts'
 import { contains, onRamp, type Pos } from '../../../core/world.ts'
 import { carriages } from './carriages.ts'
 import { approachPortals, overheadLine, umekitaMedian } from './overheadLine.ts'
@@ -10,15 +10,19 @@ import { bindGates, type bindCars } from './railMotion.ts'
 import { betweenRails, distantDecks, ribbon, viaductWidth } from './railSurfaces.ts'
 import {
   barrierExtent,
+  clockText,
   doorCenters,
   headlightEnd,
+  nextDepartures,
   ropePosts,
   nearestOnTrack,
   trackAt,
   tracks,
   trainState,
   type Track,
+  type TrainState,
 } from './rail.ts'
+import { drawLedGrid, drawPictogram, signMaterial } from '../signage/index.ts'
 
 const dark = 0x212b33
 const aluminum = 0xb3c0c4
@@ -294,6 +298,66 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     for (const endX of [start + 4.15, end - 4.15])
       b.block(endX, 0.025, 1.872, 0.32, 0.008, 0.17, 0xd8a82e)
   }
+  if (t.number === 22 || t.number === 23) {
+    // Crimson-red platform edge safety stripe outside yellow tactile blocks
+    // (matches Umekita B2 22/23-track Osaka Higashi Line edge marking).
+    b.block(mid, 0.021, side * 1.69, length - 1.2, 0.006, 0.16, 0xd9383a)
+    // West-end steel track buffer stop (車止め) with hydraulic buffers,
+    // yellow/black hazard beam & glowing crimson-red stop marker lamp.
+    // Positioned at start + 9.6 m (strictly >= 17 m west of any 6/8-car train).
+    const bufS = start + 9.6
+    const hazardMat = signMaterial(
+      `umekita-buffer-hazard-${t.number}`,
+      1.86,
+      0.42,
+      (c, w, h) => {
+        c.fillStyle = '#f2c318'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#1a1d22'
+        for (let x = -h; x < w + h; x += h * 0.72) {
+          c.beginPath()
+          c.moveTo(x, h)
+          c.lineTo(x + h * 0.36, h)
+          c.lineTo(x + h * 0.86, 0)
+          c.lineTo(x + h * 0.5, 0)
+          c.closePath()
+          c.fill()
+        }
+        c.strokeStyle = '#1a1d22'
+        c.lineWidth = 6
+        c.strokeRect(3, 3, w - 6, h - 6)
+      },
+      {
+        pxPerMeter: 240,
+        maxW: 512,
+        maxH: 128,
+        name: `Track ${t.number} buffer stop hazard beam`,
+        theme: 'jrExit',
+        texts: [],
+        role: 'track-buffer-stop',
+      },
+    )
+    // Heavy steel ballast sill & twin rail-clamping anchor beams
+    b.block(bufS - 0.85, -1.16, 0, 2.6, 0.2, 1.96, 0x3b4148, steel)
+    for (const rz of [-0.566, 0.566]) {
+      b.block(bufS - 0.85, -1.08, rz, 2.7, 0.14, 0.22, 0x2a3036, steel)
+      // Front inclined steel compression leg & rear raking tension strut
+      b.block(bufS + 0.16, -0.64, rz, 0.16, 1.06, 0.16, 0x4b535c, steel, 0, 0, 0.42)
+      b.block(bufS - 1.18, -0.64, rz, 0.16, 1.38, 0.16, 0x4b535c, steel, 0, 0, -0.68)
+      // Horizontal hydraulic shock buffer cylinder & curved impact shoe
+      b.block(bufS + 0.58, -0.22, rz, 0.48, 0.24, 0.24, 0x252a30, steel)
+      b.block(bufS + 0.84, -0.22, rz, 0.08, 0.34, 0.34, 0x5d6670, steel)
+    }
+    // Cross-braced horizontal impact beam with yellow/black hazard face facing East (+s)
+    b.block(bufS + 0.24, -0.22, 0, 0.3, 0.44, 1.92, 0x2d333a, steel)
+    b.wall(bufS + 0.415, -0.22, 0, 1.86, 0.42, Math.PI / 2, hazardMat)
+    // Central stop-marker lamp mast + hooded glowing red buffer stop lamp (車止め標識灯)
+    b.block(bufS + 0.12, 0.24, 0, 0.1, 0.68, 0.1, 0x363c42, steel)
+    b.block(bufS + 0.14, 0.56, 0, 0.22, 0.38, 0.38, 0x1a1e24, steel)
+    b.block(bufS + 0.26, 0.56, 0, 0.04, 0.3, 0.3, 0xf2f4f6)
+    b.block(bufS + 0.29, 0.56, 0, 0.03, 0.24, 0.075, 0xff2828, glow)
+    b.block(bufS + 0.29, 0.56, 0, 0.03, 0.075, 0.24, 0xff2828, glow)
+  }
   for (const z of [-0.566, 0.566]) {
     b.block(bed, -1.166, z, to - from, 0.147, 0.055, 0x70503e, steel)
     b.block(bed, -1.227, z, to - from, 0.03, 0.154, 0x634b40)
@@ -355,6 +419,165 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
   }
 }
 
+function track21DigitalPsd() {
+  // Dynamic full-color LED header ribbon (5.40 x 0.68 m -> 1024 x 128, aspect err < 1%)
+  const hdrW = 1024,
+    hdrH = 128
+  const hdrMap = canvas(hdrW, hdrH, () => {})
+  const hdrCtx = hdrMap.image.getContext('2d')!
+  const headerMat = new T.MeshBasicMaterial({ map: hdrMap, toneMapped: false, side: T.FrontSide })
+  headerMat.name = 'Umekita Track 21 dynamic PSD header'
+  headerMat.userData.signMeta = {
+    key: 'umekita-21-psd-dynamic-header',
+    name: headerMat.name,
+    role: 'umekita-psd-header',
+    worldW: 5.4,
+    worldH: 0.68,
+    canvasW: hdrW,
+    canvasH: hdrH,
+    texts: ['はるか', 'くろしお', '指定席', '自由席'],
+  }
+
+  // Dynamic 65" portrait LCD display embedded in Track 21 PSD mullions (0.86 x 1.54 m -> 384 x 688)
+  const lcdW = 384,
+    lcdH = 688
+  const lcdMap = canvas(lcdW, lcdH, () => {})
+  const lcdCtx = lcdMap.image.getContext('2d')!
+  const portraitMat = new T.MeshBasicMaterial({ map: lcdMap, toneMapped: false, side: T.FrontSide })
+  portraitMat.name = 'Umekita Track 21 PSD 65-inch portrait LCD'
+  portraitMat.userData.signMeta = {
+    key: 'umekita-21-psd-portrait-lcd',
+    name: portraitMat.name,
+    role: 'umekita-psd-portrait',
+    worldW: 0.86,
+    worldH: 1.54,
+    canvasW: lcdW,
+    canvasH: lcdH,
+    texts: ['先発', '特急はるか', '関西空港 行'],
+  }
+
+  // Dynamic door-status indicator lamp material (red closed / amber moving / green open)
+  const lampMat = new T.MeshBasicMaterial({ color: 0xe8342e, toneMapped: false })
+  lampMat.name = 'Umekita Track 21 PSD door status lamp'
+
+  let lastKey = ''
+  function update(state: TrainState, time: number) {
+    const lampHex = state.doors > 0.45 ? 0x2be888 : state.doors > 0.01 ? 0xffb224 : 0xe8342e
+    lampMat.color.setHex(lampHex)
+    const upcoming = nextDepartures(21, time, 2)
+    const boarding = state.phase === 'stopped' && state.doors > 0.1
+    const key = upcoming.map((u) => u.trip.id + '@' + u.departure).join('|') + '|' + (boarding ? 'B' : 'W')
+    if (key === lastKey) return
+    lastKey = key
+
+    const first = upcoming[0]
+    const second = upcoming[1] ?? first
+    const t1 = first.trip
+    const t2 = second.trip
+
+    // 1. Paint dynamic full-color LED header ribbon matching b2_umekita_21_fullscreen_psd_header_led.jpg
+    hdrCtx.clearRect(0, 0, hdrW, hdrH)
+    hdrCtx.fillStyle = '#141922'
+    hdrCtx.fillRect(0, 0, hdrW, hdrH)
+    // Cyan lower edge accent ribbon
+    hdrCtx.fillStyle = boarding ? '#38eb9a' : '#48c9e8'
+    hdrCtx.fillRect(0, hdrH - 12, hdrW, 12)
+    // Center divider separating next & following train blocks
+    hdrCtx.fillStyle = '#313a48'
+    hdrCtx.fillRect(510, 8, 4, hdrH - 26)
+
+    // Left panel: Second / Following departure (Reserved car guidance)
+    label(hdrCtx, clockText(second.departure), 66, 56, 36, '#f6f8fc', 740, 'center', 112)
+    label(hdrCtx, t2.trainName || t2.service, 206, 40, 31, '#ffffff', 760, 'center', 165)
+    label(hdrCtx, t2.trainNameEn || t2.serviceEn, 206, 78, 20, '#cfd8e4', 560, 'center', 165)
+    // Green Reserved pill + white square car number box
+    hdrCtx.fillStyle = '#1c7c48'
+    hdrCtx.beginPath()
+    hdrCtx.roundRect(298, 16, 122, 82, 8)
+    hdrCtx.fill()
+    label(hdrCtx, '指定席', 359, 44, 28, '#ffffff', 780, 'center', 110)
+    label(hdrCtx, 'Reserved', 359, 78, 19, '#d8f7e4', 600, 'center', 110)
+    hdrCtx.fillStyle = '#f8f9fb'
+    hdrCtx.beginPath()
+    hdrCtx.roundRect(430, 14, 68, 86, 8)
+    hdrCtx.fill()
+    label(hdrCtx, '2', 464, 58, 62, '#18202a', 820, 'center')
+
+    // Right panel: Primary / Next departure (Non-Reserved or Boarding status)
+    label(hdrCtx, clockText(first.departure), 584, 56, 38, '#ffea80', 780, 'center', 116)
+    label(hdrCtx, t1.trainName || t1.service, 728, 40, 32, '#ffffff', 780, 'center', 170)
+    label(hdrCtx, boarding ? 'Boarding Now' : t1.trainNameEn || t1.serviceEn, 728, 78, 20, boarding ? '#5effb0' : '#cfd8e4', 600, 'center', 170)
+    // Blue Non-Reserved pill + white square car number box
+    hdrCtx.fillStyle = boarding ? '#178c52' : '#1b66b5'
+    hdrCtx.beginPath()
+    hdrCtx.roundRect(820, 16, 118, 82, 8)
+    hdrCtx.fill()
+    label(hdrCtx, boarding ? '乗車中' : '自由席', 879, 44, 28, '#ffffff', 780, 'center', 108)
+    label(hdrCtx, boarding ? 'Open' : 'Non-Res.', 879, 78, 19, '#dceeff', 600, 'center', 108)
+    hdrCtx.fillStyle = '#f8f9fb'
+    hdrCtx.beginPath()
+    hdrCtx.roundRect(946, 14, 66, 86, 8)
+    hdrCtx.fill()
+    label(hdrCtx, '5', 979, 58, 62, '#18202a', 820, 'center')
+    drawLedGrid(hdrCtx, 0, 0, hdrW, hdrH - 12, 5)
+    hdrMap.needsUpdate = true
+
+    // 2. Paint 65" portrait LCD display matching b2_umekita_21_fullscreen_psd_header_led.jpg
+    lcdCtx.clearRect(0, 0, lcdW, lcdH)
+    lcdCtx.fillStyle = '#12161e'
+    lcdCtx.fillRect(0, 0, lcdW, lcdH)
+    // Top header band
+    lcdCtx.fillStyle = '#f3f5f8'
+    lcdCtx.fillRect(0, 0, lcdW, 66)
+    label(lcdCtx, '先発　Next Train', 24, 34, 26, '#171b22', 760, 'left', 336)
+    // Train type badge + name
+    lcdCtx.fillStyle = '#d62a20'
+    lcdCtx.beginPath()
+    lcdCtx.roundRect(22, 90, 118, 52, 8)
+    lcdCtx.fill()
+    label(lcdCtx, t1.service, 81, 116, 30, '#ffffff', 800, 'center', 108)
+    label(lcdCtx, t1.trainName || 'はるか', 156, 108, 34, '#ffffff', 780, 'left', 210)
+    label(lcdCtx, t1.trainNameEn || 'Haruka', 156, 142, 20, '#c8d2de', 560, 'left', 210)
+    // Bold yellow departure time
+    label(lcdCtx, clockText(first.departure), 192, 224, 92, '#ffe84d', 820, 'center', 340)
+    // Destination + airplane icon for Kansai-airport
+    const isAirport = t1.destination.includes('空港')
+    if (isAirport) {
+      drawPictogram(lcdCtx, 52, 326, 48, 'airplane', '#12161e', '#ffffff')
+      label(lcdCtx, t1.destination + ' 行', 88, 322, 40, '#ffffff', 780, 'left', 278)
+    } else {
+      label(lcdCtx, t1.destination + ' 行', 192, 322, 42, '#ffffff', 780, 'center', 344)
+    }
+    label(lcdCtx, 'For ' + t1.english, 192, 372, 26, '#d4dce6', 600, 'center', 344)
+    // Cyan status separator bar
+    lcdCtx.fillStyle = boarding ? '#36e896' : '#48c9e8'
+    lcdCtx.fillRect(22, 412, lcdW - 44, 8)
+    label(
+      lcdCtx,
+      boarding ? 'ただいま乗車できます · Boarding' : `${t1.cars}両編成 · Full-Screen PSD`,
+      192,
+      454,
+      24,
+      boarding ? '#5cffb2' : '#9ee5f8',
+      680,
+      'center',
+      340,
+    )
+    // Following train footer section
+    lcdCtx.fillStyle = '#1e2430'
+    lcdCtx.fillRect(18, 502, lcdW - 36, 162)
+    lcdCtx.fillStyle = '#f2f4f8'
+    lcdCtx.fillRect(18, 502, lcdW - 36, 36)
+    label(lcdCtx, '次発　Following', 32, 520, 20, '#181c22', 740, 'left', 300)
+    label(lcdCtx, clockText(second.departure), 82, 582, 38, '#ffe84d', 760, 'center', 110)
+    label(lcdCtx, t2.trainName || t2.service, 152, 578, 28, '#ffffff', 740, 'left', 200)
+    label(lcdCtx, t2.destination + ' 行', 152, 626, 26, '#c8d6e4', 660, 'left', 200)
+    lcdMap.needsUpdate = true
+  }
+
+  return { headerMat, portraitMat, lampMat, update }
+}
+
 function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.Material) {
   const z = side * 1.804
   const full = t.barrier === 'screen'
@@ -390,8 +613,8 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
       moving.block(0, 0.29 + i * 0.238, z - side * 0.123, extent * 2, 0.021, 0.021, i % 2 ? dark : yellow)
     moving.finish()
     supports.finish()
-    return (open: number) => {
-      lift.position.y = open * stroke
+    return (state: TrainState) => {
+      lift.position.y = state.doors * stroke
       sleeve.position.y = lift.position.y / 2
     }
   }
@@ -447,22 +670,47 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
       batch.block(x + dir * 0.032, height / 2, z, 0.057, height - 0.077, 0.086, full ? dark : yellow)
     }
   }
-  if (full) {
+  const digitalPsd = full ? track21DigitalPsd() : undefined
+  if (full && digitalPsd) {
+    digitalPsd.update(trainState(t, 0), 0)
+    const faceYaw = side > 0 ? 0 : Math.PI
     b.block(0, 3.282, z, extent * 2, 1.537, 0.292, dark)
-    b.block(0, 2.584, z + side * 0.148, extent * 2, 0.061, 0.043, 0x63c9ec, glow)
+    // Continuous glowing cyan lower LED edge bar along the full-height PSD header
+    b.block(0, 2.584, z + side * 0.156, extent * 2, 0.064, 0.044, 0x48c9e8, glow)
     for (const x of doors) {
-      b.block(x, 2.766, z + side * 0.152, 1.668, 0.079, 0.044, 0xc4ffee, glow)
-      for (const d of [-1, 1]) b.block(x + d * half, 1.76, z + side * 0.063, 0.041, 1.377, 0.045, dark)
+      // Dynamic red/amber/green door-status indicator lamp bar centered above each sliding door
+      b.block(x, 2.742, z + side * 0.168, 1.62, 0.082, 0.046, 0xffffff, digitalPsd.lampMat)
+      for (const d of [-1, 1]) {
+        b.block(x + d * half, 1.76, z + side * 0.063, 0.041, 1.377, 0.045, dark)
+        // Compact yellow door-pinch caution stickers flanking the clear glass pocket
+        b.block(x + d * (half + 0.16), 1.48, z + side * 0.032, 0.14, 0.18, 0.012, 0xf2cb24)
+      }
     }
     for (let x = -extent; x < extent; x += 2.1)
       b.block(x, 3.36, z + side * 0.157, 0.019, 1.297, 0.031, 0x61717c)
+    // Inter-car dynamic full-color LED header projections (strictly inside the 11.8 m gaps
+    // between platformMarkers car-center headers, proud at z + side * 0.185 for zero z-fighting!)
+    for (let i = 0; i < t.cars; i++) {
+      const carX = (i - (t.cars - 1) / 2) * 20
+      if (i < t.cars - 1) {
+        const gapX = carX + 10
+        b.block(gapX, 3.315, z + side * 0.162, 5.54, 0.76, 0.04, 0x14181e, steel)
+        b.wall(gapX, 3.315, z + side * 0.204, 5.4, 0.68, faceYaw, digitalPsd.headerMat)
+      }
+      // Embedded 65" portrait LCD departure signage centered in each car's fixed glass pocket
+      // (strictly 3.6+ m clear of sliding doors at ±7.3 m)
+      b.block(carX, 1.36, z + side * 0.075, 0.96, 1.7, 0.11, 0x15191f, steel)
+      b.block(carX, 0.28, z + side * 0.075, 0.96, 0.46, 0.11, 0x20252c, steel)
+      b.wall(carX, 1.36, z + side * 0.152, 0.86, 1.54, faceYaw, digitalPsd.portraitMat)
+    }
   }
   const leaves = gates.map((g) => {
     g.batch.finish()
     return { dir: g.dir, move: bindGates(g.group, half) }
   })
-  return (open: number) => {
-    for (const leaf of leaves) leaf.move(open * half * leaf.dir)
+  return (state: TrainState, time: number) => {
+    for (const leaf of leaves) leaf.move(state.doors * half * leaf.dir)
+    digitalPsd?.update(state, time)
   }
 }
 
@@ -537,7 +785,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
       platform.visible = lateral < 51 && along > t.start - 65 && along < t.end + 65
       const state = trainState(t, time)
       if (platform.visible) {
-        gates?.(state.doors)
+        gates?.(state, time)
         updateSeats?.(state, time)
       }
       move(state, headlightEnd(t, time), along, lateral, Math.abs(p.y - t.y) < 3.5)

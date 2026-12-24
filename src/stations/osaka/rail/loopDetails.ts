@@ -120,8 +120,32 @@ export function pillarDirections(b: Bay, p: Platform) {
       },
       { floor: '1F', jp: '西出口・JPタワー', en: 'West Exit / KITTE', x: -217 },
     ]
+    const stripeCap = new T.MeshStandardMaterial({
+      roughness: 0.42,
+      metalness: 0.18,
+      map: canvas(256, 128, (c) => {
+        c.fillStyle = '#ecebe6'
+        c.fillRect(0, 0, 256, 128)
+        c.fillStyle = '#b72b28'
+        for (let x = -128; x < 384; x += 28) {
+          c.beginPath()
+          c.moveTo(x, 128)
+          c.lineTo(x + 14, 128)
+          c.lineTo(x + 86, 0)
+          c.lineTo(x + 72, 0)
+          c.closePath()
+          c.fill()
+        }
+        c.fillStyle = '#262b30'
+        c.fillRect(0, 0, 256, 6)
+        c.fillRect(0, 122, 256, 6)
+      }),
+    })
+    stripeCap.name = 'Umekita B2 diagonal stripe capital'
     for (const f of platformFixtures.filter((fix) => fix.number === p.number)) {
       b.origin = f
+      // Signature Umekita B2 diagonal red/white top capital stripe (赤白斜線帯)
+      b.block(0, 4.18, 0, 0.456, 0.56, 0.514, 0xffffff, stripeCap)
       for (const [axialFace, cy] of [
         [1, 1.679],
         [-1, 2.68],

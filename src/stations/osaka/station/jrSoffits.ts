@@ -6,7 +6,15 @@ import eastLid from '../generated/midoCeiling.json' with { type: 'json' }
 import { bankOf } from './midoLandingLayout.ts'
 import { deliStair } from './eastCourtLayout.ts'
 import { COURT_BOUNDS, SERVICE_BOUNDS, type RectBounds } from './centralServiceLayout.ts'
+import { gardenLink } from '../districts/umekita/ggoLayout.ts'
 import { ramps, umekita } from '../layout.ts'
+
+function distToSeg(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
+  const vx = bx - ax,
+    vz = bz - az
+  const t = Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / (vx * vx + vz * vz || 1)))
+  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t))
+}
 
 const panel = new T.CylinderGeometry(1, 1, 0.069, 36, 1, false, 0, (Math.PI * 2) / 3 - 0.012)
 panel.name = 'Umekita acoustic leaf'
@@ -22,11 +30,13 @@ export function lightIslands(scene: T.Scene) {
   scene.add(g)
   const light = new T.MeshBasicMaterial({ color: new T.Color(1.88, 1.96, 2.1), toneMapped: false })
   light.name = 'Indirect light'
-  const exits = ramps.filter((r) => r.from.y === -6)
-  // Maintain a slot for the gate beam and the blue platform signs.
-  // Each acoustic disc has three independently separated leaves; the
-  // indirect light is set back between them and the metallic coffer.
-  const discs = [
+  const exits = ramps.filter((r) => r.from.y === -6 || r.to.y === -6)
+  // Maintain clean slots for the gate beam, departure boards, all B1 ramps (94-97,
+  // ground escalator, West Transfer umekitaBank portal u∈[-26.1,-14.3], v∈[28.8,40.0]),
+  // lifts AD/AE/AC/GreenPlace, JR WEST LABO transition ceiling, and sensor restrooms.
+  // Each acoustic disc has three independently separated 120° leaves; the indirect
+  // light halo is set back between them and the satin metallic coffer grid.
+  const coreDiscs: readonly [number, number, number][] = [
     [-8, 0, 2.334],
     [-8.26, -5.01, 2.044],
     [-6.09, 4.186, 1.967],
@@ -51,9 +61,60 @@ export function lightIslands(scene: T.Scene) {
     [14.815, 0.035, 2.141],
     [16.305, -4.715, 1.995],
   ]
+
+  // Extend the staggered 3-segment circular acoustic light-island field across
+  // the full 6,656 m² paid (u∈[-68,0]) + unpaid (u∈[0,36]) Umekita B1 concourse.
+  const liftCentersUV: readonly [number, number][] = [
+    [-57.93, 10.68], // Lift AD (21/22)
+    [-47.51, -6.72], // Lift AE (23/24)
+    [-29.2, 39.22], // Lift AC (West Transfer)
+    [9.14, -9.8], // Umekita Green Place Lift
+  ]
+  const discs: [number, number, number][] = coreDiscs.map(([u, v, r]) => [u, v, r])
+  const uBands = [-54, -47, -40, -33, -26.5, -20, -13.5, -7, 6.5, 13.5, 20.5, 27.5, 32.5]
+  const vBands = [-19.5, -13.5, -7.5, -1.5, 4.5, 10.5, 16.5, 22.5, 28.5, 34.5]
+  for (let ui = 0; ui < uBands.length; ui++) {
+    for (let vi = 0; vi < vBands.length; vi++) {
+      const jitterU = (((ui * 7 + vi * 13) % 5) - 2) * 0.62
+      const jitterV = (((ui * 11 + vi * 5) % 5) - 2) * 0.58 + (ui % 2 ? 1.45 : -1.1)
+      const u = uBands[ui] + jitterU
+      const v = vBands[vi] + jitterV
+      const r = 1.62 + ((ui * 3 + vi * 5) % 4) * 0.24
+      // Keep strictly inside B1 concourse walls with perimeter margin
+      if (u < -64.5 || u > 33.2 || v < -21.2 || v > 37.2) continue
+      // Keep clean slot along the Umekita Gate beam, partitions & departure boards
+      if (u > -6.8 && u < 2.6 && Math.abs(v) < 15.2) continue
+      if (Math.abs(u) < 2.2) continue
+      // Keep clean cutout around JR WEST LABO oak/black ceiling transition zone
+      if (u < -56.5 && v > -7.2 && v < 11.8) continue
+      // Keep strictly clear of p4-west-transfer's B1 umekitaBank portal (u∈[-26.1,-14.3], v∈[28.8,40.0])
+      if (u > -28.4 && u < -12.2 && v > 26.2) continue
+      // Keep clear of sensor restrooms / variable digital signage fascia on north wall
+      if (u > -57.5 && u < -39.5 && v < -19.5) continue
+      // Keep clear of central spine variable digital gantry at u=-14, v∈[-1.5,+7.5]
+      if (Math.abs(u + 14.0) < r + 0.85 && v > -2.2 && v < 8.2) continue
+      // Keep clear of all 4 B1 lift shafts
+      if (liftCentersUV.some(([lu, lv]) => Math.hypot(u - lu, v - lv) < r + 2.55)) continue
+      // Avoid overlapping existing core discs or neighboring generated discs
+      if (discs.some(([du, dv, dr]) => Math.hypot(u - du, v - dv) < r + dr + 0.34)) continue
+      discs.push([u, v, r])
+    }
+  }
+
   for (const [i, [u, v, r]] of discs.entries()) {
     const [x, z] = localPoint(umekita.x, umekita.z, umekita.yaw, u, v)
-    if (exits.some((f) => onRamp(f, x, z, r * 1.12))) continue
+    if (exits.some((f) => onRamp(f, x, z, r * 1.15 + 0.6))) continue
+    // Keep strictly clear of Grand Green B1 brown wooden beam & warm light-bar corridor (gardenLink)
+    let hitsGardenLink = false
+    for (let k = 1; k < gardenLink.length - 1; k++) {
+      const [ax, az] = gardenLink[k - 1]
+      const [bx, bz] = gardenLink[k]
+      if (distToSeg(x, z, ax, az, bx, bz) < r + 5.05) {
+        hitsGardenLink = true
+        break
+      }
+    }
+    if (hitsGardenLink) continue
     const drop = (i % 3) * 0.074
     const h = -1.99 - drop
     b.block(u, -1.841, v, r * 1.072, 1, r * 1.072, 0xf7fbff, light, 0, 0, 0, backing)
@@ -68,7 +129,7 @@ export function lightIslands(scene: T.Scene) {
   }
   b.finish(61)
   return (p: Pos) => {
-    g.visible = p.y < 0 && p.y >= -12 && Math.hypot(p.x - umekita.x, p.z - umekita.z) < 106
+    g.visible = p.y < 0 && p.y >= -12 && Math.hypot(p.x - umekita.x, p.z - umekita.z) < 126
   }
 }
 
@@ -134,11 +195,65 @@ function frostedTroughMaterial() {
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 
+function umekitaGridMaterial(tone: 'satin' | 'oak' | 'matteBlack') {
+  const map = canvas(512, 512, (c) => {
+    if (tone === 'oak') {
+      c.fillStyle = '#c8af8c'
+      c.fillRect(0, 0, 512, 512)
+      for (let y = 0; y < 512; y += 8) {
+        c.fillStyle = y % 16 === 0 ? '#b79c7648' : '#dfc9a838'
+        c.fillRect(0, y, 512, 4)
+      }
+      c.fillStyle = '#25262a'
+      for (let p = 0; p < 512; p += 128) {
+        c.fillRect(p, 0, 4, 512)
+        c.fillRect(0, p, 512, 4)
+      }
+      return
+    }
+    if (tone === 'matteBlack') {
+      c.fillStyle = '#1b1f25'
+      c.fillRect(0, 0, 512, 512)
+      c.fillStyle = '#0e1116'
+      for (let p = 0; p < 512; p += 128) {
+        c.fillRect(p, 0, 4, 512)
+        c.fillRect(0, p, 512, 4)
+      }
+      return
+    }
+    // Satin silver-gray architectural metallic panel grid matching Umekita B1 ceiling
+    const grad = c.createLinearGradient(0, 0, 512, 512)
+    grad.addColorStop(0, '#9ea4aa')
+    grad.addColorStop(0.5, '#b1b6bc')
+    grad.addColorStop(1, '#92989f')
+    c.fillStyle = grad
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#383d44'
+    for (let p = 0; p < 512; p += 128) {
+      c.fillRect(p, 0, 3, 512)
+      c.fillRect(0, p, 512, 3)
+    }
+    c.fillStyle = '#ffffff26'
+    for (let p = 0; p < 512; p += 128) {
+      c.fillRect(p + 3, 0, 2, 512)
+      c.fillRect(0, p + 3, 512, 2)
+    }
+  })
+  return new T.MeshStandardMaterial({
+    map,
+    roughness: tone === 'satin' ? 0.34 : tone === 'oak' ? 0.62 : 0.78,
+    metalness: tone === 'satin' ? 0.46 : tone === 'oak' ? 0.04 : 0.12,
+  })
+}
+
 export function jrPanels() {
   const ribbed = sheet(31, false),
     ribbedWhite = sheet(36, true),
     porcelain = sheet(4, true),
     alloy = sheet(2, false),
+    umekitaSatin = umekitaGridMaterial('satin'),
+    umekitaOak = umekitaGridMaterial('oak'),
+    umekitaBlack = umekitaGridMaterial('matteBlack'),
     frostedLight = frostedTroughMaterial()
   const mahogany = 0x5b3726
   const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS]
@@ -218,6 +333,43 @@ export function jrPanels() {
     function spot(X: number, Z: number, diameter = 0.194, baseY = y) {
       b.block(X, baseY - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
       b.block(X, baseY - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
+    }
+
+    // Umekita B1 full-hall satin metallic panel grid ceiling + JR WEST LABO
+    // pale-oak to matte-black architectural transition ceiling.
+    if (below) {
+      const [lu, lv] = localPoint(0, 0, -umekita.yaw, u - umekita.x, v - umekita.z)
+      // Stay cleanly clear of p4-west-transfer's umekitaBank portal headhouse ceiling
+      if (lu >= -26.2 && lu <= -14.2 && lv >= 28.8 && lv <= 40.0) {
+        b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0x3b4047, umekitaSatin)
+        return true
+      }
+      const inLaboBand = lv > -5.5 && lv < 10.5
+      const inLaboBlack = inLaboBand && lu < -62.2
+      const inLaboOak = inLaboBand && lu >= -62.2 && lu < -57.2
+      if (inLaboBlack) {
+        b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0x1e2228, umekitaBlack)
+        if ((i + j) % 2 === 0) spot(x, z, 0.145)
+        return true
+      }
+      if (inLaboOak) {
+        b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0xd4be9c, umekitaOak)
+        if ((i + j) % 2 === 0) spot(x, z, 0.165)
+        return true
+      }
+      b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0xb8bec4, umekitaSatin)
+      // Subtle linear metallic reveal seams along grid joints
+      b.block(x, y - 0.06, z - d * 0.5 + 0.02, w - 0.01, 0.018, 0.032, 0x3a3f46, steel)
+      if ((i + j) % 2 === 0) {
+        spot(x, z, 0.19)
+      }
+      if ((3 * i + j) % 7 === 0) {
+        const X = x + w * 0.28,
+          Z = z - 0.82
+        b.block(X, y - 0.064, Z, 0.44, 0.022, 0.42, 0x5c6268, steel)
+        for (let n = 0; n < 5; n++) b.block(X, y - 0.078, Z - 0.16 + n * 0.08, 0.34, 0.014, 0.022, 0x262b31)
+      }
+      return true
     }
 
     // Finished 1F North Hall soffit: bright porcelain ceiling panels, east-west brushed aluminum
