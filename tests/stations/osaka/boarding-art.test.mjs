@@ -68,7 +68,17 @@ test('The fifteen floor batches reuse a bounded, mipmapped sheet rather than tex
 })
 
 function doors({ t, parent }) {
-  const stops = doorCenters(t).map((s) => ({ s, ink: [], near: Infinity, far: 0 }))
+  const stops = doorCenters(t).map((s) => ({ s, ink: [], near: Infinity, far: 0, directRapid8: false }))
+  if (t.number === 22 || t.number === 23) {
+    for (const centerS of [-90, -70]) {
+      for (const doorOff of t.doors) {
+        const s = centerS + doorOff
+        if (s >= t.start + 1.5 && s <= t.end - 1.5)
+          stops.push({ s, ink: [], near: Infinity, far: 0, directRapid8: true })
+      }
+    }
+  }
+  const fullDepth = (t.number >= 3 && t.number <= 10) || t.number === 11 || t.number === 21 || t.number === 24
   for (const mesh of parent.children) {
     const { position, normal, uv } = mesh.geometry.attributes
     const { width, height, ink } = mesh.material.map.image
@@ -88,9 +98,8 @@ function doors({ t, parent }) {
       const s = corners.reduce((sum, p) => sum + p.along / 4, 0)
       const stop = stops.reduce((a, b) => (Math.abs(a.s - s) < Math.abs(b.s - s) ? a : b))
       for (const p of corners) {
-        const mainline = t.number >= 3 && t.number <= 10
-        assert.ok(p.d >= 2.695 && p.d <= (t.stock === 'loop' ? 5.65 : mainline ? 4.95 : 3.64))
-        assert.ok(Math.abs(p.along - stop.s) <= (t.stock === 'loop' ? 2.12 : mainline ? 1.56 : 0.89))
+        assert.ok(p.d >= 2.695 && p.d <= (t.stock === 'loop' ? 5.65 : fullDepth ? 4.95 : 3.64))
+        assert.ok(Math.abs(p.along - stop.s) <= (t.stock === 'loop' ? 2.12 : fullDepth ? 1.56 : 0.89))
         for (const q of corners) {
           if (p.x < q.x && p.y === q.y) assert.ok((q.along - p.along) * t.side > 0, 'reader right')
           if (p.y < q.y && p.x === q.x) assert.ok(p.d < q.d, 'print faces the aisle')
@@ -121,18 +130,38 @@ test('Every vestibule faces the aisle beyond the tactile strip and reads the cor
     const numbers = Array.from({ length: t.cars }, (_, i) =>
       carDoors(t, i).map(() => first + carNumber(t, i) - 1),
     ).flat()
-    doors(view).forEach(({ s, near, far, ink }, i) => {
+    if (t.number === 22 || t.number === 23) {
+      for (const [carNo, centerS] of [
+        [1, -90],
+        [2, -70],
+      ]) {
+        for (const doorOff of t.doors) {
+          const s = centerS + doorOff
+          if (s >= t.start + 1.5 && s <= t.end - 1.5) numbers.push(carNo)
+        }
+      }
+    }
+    const isUpgradedExpress = t.number === 11 || t.number === 21 || t.number === 24
+    const fullDepth = (t.number >= 3 && t.number <= 10) || isUpgradedExpress
+    const expectedExpressHeading =
+      t.number === 11 ? '特急サンダーバード' : t.number === 21 || t.number === 24 ? '特急はるか・くろしお' : undefined
+    doors(view).forEach(({ s, near, far, ink, directRapid8 }, i) => {
       const words = ink.map((p) => p.s).filter(Boolean)
       const id = t.number + ' at ' + s
-      const mainline = t.number >= 3 && t.number <= 10
-      assert.ok(near < 2.8 && far > (t.stock === 'loop' ? 5.4 : mainline ? 4.7 : 3.4), id)
+      assert.ok(near < 2.8 && far > (t.stock === 'loop' ? 5.4 : fullDepth ? 4.7 : 3.4), id)
       assert.deepEqual([...new Set(words.filter((w) => /^\d+$/.test(w)))], [String(numbers[i])], id)
       assert.ok(words.includes(t.stock === 'east' ? '白△' : mark || '号車'), id)
       assert.equal(words.includes('号車'), !mark, id)
-      if (t.stock !== 'loop') assert.ok(words.includes(mark ? t.line : t.service), id)
-      if (mainline) {
+      if (t.stock !== 'loop') {
+        const expected = directRapid8 ? '直通快速 8両' : expectedExpressHeading ?? (mark ? t.line : t.service)
+        assert.ok(words.includes(expected), `${id}: expected ${expected} in ${JSON.stringify(words)}`)
+      }
+      if (fullDepth) {
         assert.equal(words.filter((w) => w === '降車エリア').length, 1, id)
         assert.ok(ink.filter((p) => p.h > 1.4 * p.w).length >= 16, 'paired shoe marks on ' + id)
+      }
+      if (isUpgradedExpress) {
+        assert.ok(words.includes('降車専用'), id)
       }
     })
   }

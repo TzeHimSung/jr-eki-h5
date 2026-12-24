@@ -935,7 +935,7 @@ export function zone(p: Pos) {
     )
       return transferHall
     if (floor === 6 || floor === -12) {
-      const shop = platformShops.find((a) => a.y === floor && Math.hypot(a.x - p.x, a.z - p.z) < 5.5)
+      const shop = platformShops.find((a) => a.y === floor && Math.hypot(a.x - p.x, a.z - p.z) < 3.5)
       if (shop) return shop
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number)!

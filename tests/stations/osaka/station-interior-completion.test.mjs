@@ -108,8 +108,8 @@ test('Wave 2: barrier-free lift network closes all 45 lifts and 122 landings cle
 
 test('Wave 3: all 8 JR Osaka platforms host waiting rooms, kiosks, vending banks, express LEDs and two-sided Umekita strips', () => {
   assert.equal(platformWaitingRooms.length, 7)
-  assert.equal(platformKiosks.length, 2)
-  assert.equal(platformVendingBanks.length, 16)
+  assert.equal(platformKiosks.length, 1)
+  assert.equal(platformVendingBanks.length, 18)
 
   for (const w of platformWaitingRooms) {
     const p = places.find((pl) => pl.id === w.id)

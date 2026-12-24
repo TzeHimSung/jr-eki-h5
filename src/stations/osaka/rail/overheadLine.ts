@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, steel } from '../../../core/art.ts'
-import { contactHeight, nearestOnTrack, trackAt, type Track } from './rail.ts'
+import { contactHeight, nearestOnTrack, trackAt, tracks, type Track } from './rail.ts'
 import { sectionAtX, viaductWidth } from './railSurfaces.ts'
 
 const iron = 0x50585a
@@ -12,6 +12,26 @@ const porcelain = 0xcecebb
 const west = Array.from({ length: 13 }, (_, i) => -580 + 32 * i)
 const east = Array.from({ length: 15 }, (_, i) => 124 + 32 * i)
 const inStation = Array.from({ length: 11 }, (_, i) => -163 + 26 * i)
+
+// Single source of truth for elevated gantry-mounted departure/home signal X
+// coordinates (aligned 1-to-1 with approachPortals steel truss spans outside
+// each island's platform limits).
+export function signalPortalX(trackNumber: number, end: 'west' | 'east'): number {
+  if (end === 'west') {
+    if (trackNumber === 1 || trackNumber === 2 || trackNumber === 11) return -196
+    if (trackNumber === 3 || trackNumber === 4) return -228
+    return -260
+  }
+  if (trackNumber === 1 || trackNumber === 2 || trackNumber >= 9) return 124
+  if (trackNumber >= 3 && trackNumber <= 6) return 156
+  return 188
+}
+
+// Track-local lateral offset keeping every signal clear of catenary wires,
+// adjacent paired tracks, and swept train envelopes.
+export function signalLateralOffset(t: Track): number {
+  return t.y < 0 ? -t.side * 1.44 : t.side * 0.92
+}
 
 function finish(b: Batch) {
   b.finish()
@@ -61,6 +81,32 @@ export function approachPortals(parent: T.Group) {
     else {
       span(x, 1, 2)
       span(x, 3, 11)
+    }
+  }
+  // Galvanized steel signal drop-frames, inspection catwalk brackets & conduit
+  // risers bolted directly under the east & west signal portal gantries.
+  for (const t of tracks) {
+    if (t.y <= 0) continue
+    for (const end of ['west', 'east'] as const) {
+      const x = signalPortalX(t.number, end)
+      const z = sectionAtX(t, x).z + signalLateralOffset(t)
+      for (const dz of [-0.23, 0.23]) {
+        b.block(x, 5.39, z + dz, 0.072, 1.96, 0.068, iron, steel)
+        b.pipe(x, 5.88, z + dz, x, 6.38, z + dz * 2.75, 0.05, iron, steel, true)
+      }
+      for (const y of [5.68, 4.92, 4.48]) {
+        b.block(x, y, z, 0.108, 0.074, 0.58, enamel, steel)
+      }
+      // Compact signal maintenance walkway & handrail beside the gantry lower chord.
+      const walkX = x + (end === 'west' ? -0.34 : 0.34)
+      b.block(walkX, 6.35, z, 0.44, 0.048, 1.16, 0x697378, steel)
+      b.block(walkX + (end === 'west' ? -0.2 : 0.2), 7.38, z, 0.042, 0.042, 1.16, enamel, steel)
+      for (const dz of [-0.52, 0.52]) {
+        b.block(walkX + (end === 'west' ? -0.2 : 0.2), 6.88, z + dz, 0.042, 1.04, 0.042, iron, steel)
+      }
+      // Signal cable junction box & vertical riser conduit into the gantry truss.
+      b.block(x, 6.14, z + 0.42, 0.24, 0.28, 0.18, 0x7c868b, steel)
+      b.pipe(x, 5.35, z + 0.34, x, 6.14, z + 0.38, 0.042, graphite, steel)
     }
   }
   finish(b)
