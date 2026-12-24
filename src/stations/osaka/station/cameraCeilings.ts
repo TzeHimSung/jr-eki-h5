@@ -1,4 +1,5 @@
 import { localPoint, rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
+import { ramps as layoutRamps } from '../layout.ts'
 import { upperEdge, barchica } from '../districts/west/barchicaLayout.ts'
 import { express } from './jrStandsLayout.ts'
 import { deli, deliStair, loftEdge } from './eastCourtLayout.ts'
@@ -23,6 +24,9 @@ import {
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
 import { centralCameraRooms } from './centralServiceLayout.ts'
 import { ekiMarcheCameraCeilings } from '../districts/station/ekiMarcheLayout.ts'
+import { crostCameraCeilings } from '../districts/underground/crostLayout.ts'
+import { westGateCameraCeilings } from './westGateLayout.ts'
+import { midoSouthCameraCeilings } from './midoSouthDetailsLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
 // and their vertical returns, not just the structural decks a storey above.
@@ -353,3 +357,8 @@ for (const r of centralCameraRooms)
     r.top,
   )
 for (const c of ekiMarcheCameraCeilings) room(c.outline, c.y, c.clear, c.top)
+for (const c of crostCameraCeilings) room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
+const westPaidStairs = layoutRamps.filter((r) => r.from.y === 0 && r.from.x >= -201 && r.to.x <= -172)
+for (const c of westGateCameraCeilings)
+  room(c.outline, c.y, c.clear, c.top, c.id === 'westGatePaidHallCeiling' ? westPaidStairs : [])
+for (const c of midoSouthCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])

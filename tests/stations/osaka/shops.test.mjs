@@ -20,7 +20,6 @@ test('Station leases are attached to their host floor and shopfront, independent
     ['northWest', 'KALDI COFFEE FARM'],
     ['southCosmetics', 'SHISEIDO'],
     ['southTimepieces', 'OMEGA'],
-    ['umest', '串かつ 松葉'],
     ['barchica', '猿田彦珈琲'],
     ['links', 'UNIQLO'],
   ]) {

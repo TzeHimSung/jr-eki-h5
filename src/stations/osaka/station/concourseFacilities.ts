@@ -141,32 +141,6 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
   b.finish(78)
 }
 
-function umestBanner(scene: T.Scene) {
-  // Overhead double-sided entrance banner for Eki Marche Osaka UMEST centered cleanly over the Sakurabashi walkway
-  const g = new T.Group()
-  g.name = 'Eki Marche Osaka UMEST Banner'
-  scene.add(g)
-  const b = new Batch(g)
-  const umestX = -132.2
-  const umestZ = -21.0
-  const umestMat = umedaFaceMaterial(
-    { jp: 'エキマルシェ大阪 UMEST', en: 'EKIMARCHE OSAKA UMEST · West Dining', align: 'center' },
-    4.6,
-    0.62,
-    'osc',
-    'Eki Marche UMEST banner',
-  )
-  b.block(umestX, 3.36, umestZ, 4.78, 0.7, 0.16, darkFrame, steel)
-  for (const s of [-1, 1]) {
-    b.block(umestX + s * 1.9, 3.92, umestZ, 0.05, 0.48, 0.05, silver, steel)
-    b.wall(umestX, 3.36, umestZ + s * 0.09, 4.6, 0.62, s > 0 ? 0 : Math.PI, umestMat)
-  }
-  b.finish(90)
-  return (p: Pos) => {
-    g.visible = p.y >= -2 && p.y <= 8 && p.x > -210 && p.x < 10 && Math.abs(p.z) < 90
-  }
-}
-
 export function concourseFacilities(scene: T.Scene) {
   const worldGroup = new T.Group()
   worldGroup.name = 'JR Concourse Facilities'
@@ -181,11 +155,9 @@ export function concourseFacilities(scene: T.Scene) {
   for (const bank of facilityBanks) {
     drawBank(bank.local === 'umekita' ? umekitaGroup : worldGroup, bank)
   }
-  const showUmest = umestBanner(scene)
 
   return (p: Pos) => {
     worldGroup.visible = p.y >= -3 && p.y <= 18 && p.x > -180 && p.x < 95 && Math.abs(p.z) < 105
     umekitaGroup.visible = p.y < 1 && p.y >= -13 && Math.hypot(p.x - umekitaFrame.x, p.z - umekitaFrame.z) < 115
-    showUmest(p)
   }
 }

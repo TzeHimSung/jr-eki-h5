@@ -177,9 +177,17 @@ export function jrPanels() {
       }
       return true
     }
-    // A continuous ceiling spans the retail aisle and both recessed banks.
+    // A continuous ceiling spans the LUCUA East retail aisle and both recessed banks.
     if (a.y === 0 && u > 16.6 && u < 109.7 && v < -60 && v >= -76) return true
-    if (!below && (a.y !== 0 || u < -232 || u > 148 || v < -60 || v > 62)) return false
+    // Close the omitted 1F North Hall architectural soffit (west: LUCUA 1100 <-> INOGATE/West Gate,
+    // east: Midosuji North transit hall). Atrium void (|u+3.75|<21) is already skipped in halls.ts.
+    const northHall =
+      !below &&
+      a.y === 0 &&
+      v < -60 &&
+      v >= -76 &&
+      ((u >= -181.27 && u <= 16.6) || (u >= 109.7 && u <= 148))
+    if (!below && !northHall && (a.y !== 0 || u < -232 || u > 148 || v < -60 || v > 62)) return false
     const west = !below && u < -172 && v < 46
     const mido = u >= 108 && u < 130
     const central = !below && u > -17 && u < 9.25 && v < 46
@@ -194,6 +202,7 @@ export function jrPanels() {
     const sakuraWest = !below && u >= -172 && u < -122 && v < 46
     if (
       !below &&
+      !northHall &&
       !west &&
       !mido &&
       !central &&
@@ -209,6 +218,34 @@ export function jrPanels() {
     function spot(X: number, Z: number, diameter = 0.194, baseY = y) {
       b.block(X, baseY - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
       b.block(X, baseY - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
+    }
+
+    // Finished 1F North Hall soffit: bright porcelain ceiling panels, east-west brushed aluminum
+    // reveal strips, perimeter warm cove light bands along LUCUA/North facade, and recessed LED spots.
+    if (northHall) {
+      b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0xedeae2, porcelain)
+      b.block(x, y - 0.068, z - d * 0.5 + 0.028, w - 0.01, 0.032, 0.048, 0xbabcb8, steel)
+      if (v > -63.8) {
+        // Warm linear cove wash along the south JR station fascia border (z ≈ -60)
+        b.block(x, y - 0.092, z + d * 0.34, w - 0.02, 0.072, 0.24, 0x4b4d50, steel)
+        b.block(x, y - 0.132, z + d * 0.34, w - 0.06, 0.02, 0.14, 0xfff5de, glow)
+      } else if (v < -72.2) {
+        // Warm linear cove accent bordering LUCUA 1100 / North Gate Building frontage (z ≈ -76)
+        b.block(x, y - 0.092, z - d * 0.34, w - 0.02, 0.072, 0.22, 0x524c46, steel)
+        b.block(x, y - 0.132, z - d * 0.34, w - 0.06, 0.02, 0.13, 0xffefcf, glow)
+      } else if ((i + j) % 2 === 0) {
+        spot(x - w * 0.24, z, 0.17)
+        spot(x + w * 0.24, z, 0.17)
+      }
+      // Subtle wayfinding hanger mounting bosses along the west north-hall concourse axis
+      if (u < -65 && Math.abs(v + 66.2) < d * 0.52) {
+        for (const sx of [-172, -148, -112, -71.7]) {
+          if (Math.abs(u - sx) < w * 0.52) {
+            b.block(x, y - 0.072, z, 0.24, 0.042, 2.8, 0x4b4f54, steel)
+          }
+        }
+      }
+      return true
     }
 
     // Custom Central 1F white ribbed-arch soffit + warm frosted-glass light trough + mahogany edge trim

@@ -39,6 +39,8 @@ import { westCorridorLift } from '../station/skyCorridorLayout.ts'
 import { westCorridorLiftArt } from '../station/skyCorridorArt.ts'
 import { southGateBridgeLift } from './southGateBridgeLiftLayout.ts'
 import { southGateBridgeLiftArt } from './southGateBridgeLiftArt.ts'
+import { southGateLiftU } from './southGateLiftULayout.ts'
+import { southGateLiftUArt } from './southGateLiftUArt.ts'
 import { southLocalLift } from './southLocalLiftLayout.ts'
 import { southLocalLiftArt } from './southLocalLiftArt.ts'
 import {
@@ -464,6 +466,7 @@ export function stationLifts(scene: T.Scene) {
     terminal = terminalLiftArt(scene),
     westCorridor = westCorridorLiftArt(scene),
     southGateBridge = southGateBridgeLiftArt(scene),
+    southGatePlaza = southGateLiftUArt(scene),
     southLocal = southLocalLiftArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
@@ -482,6 +485,7 @@ export function stationLifts(scene: T.Scene) {
     terminal(time, p, ride && (terminalLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     westCorridor(time, p, ride?.lift === westCorridorLift ? ride : undefined)
     southGateBridge(time, p, ride?.lift === southGateBridgeLift ? ride : undefined)
+    southGatePlaza(time, p, ride?.lift === southGateLiftU ? ride : undefined)
     southLocal(time, p, ride?.lift === southLocalLift ? ride : undefined)
   }
 }

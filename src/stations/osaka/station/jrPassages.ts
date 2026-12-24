@@ -67,7 +67,7 @@ function directionBoards(b: Batch) {
   const midoSouth: Direction = ['御堂筋南口', 'Midosuji South Gate', '大阪シティバス　阪神電車', ['BUS', 'HS']]
   const ekiNorthDir: Direction = ['エキマルシェ大阪', 'Eki Marche Osaka', 'うめきた・ルクア イーレ 方面', ['JR']]
   const ekiSouthDir: Direction = ['桜橋口・エキマルシェ', 'Sakurabashi / Eki Marche', '大丸梅田店・地下街', ['JR', 'Y11']]
-  const sakuraNorthDir: Direction = ['桜橋口・UMEST', 'Sakurabashi / UMEST', 'イノゲート大阪・うめきた方面', ['JR']]
+  const sakuraNorthDir: Direction = ['桜橋口・西口連絡', 'Sakurabashi / West Gate Link', 'イノゲート大阪・うめきた方面', ['JR']]
   const sakuraSouthDir: Direction = ['桜橋口・西梅田', 'Sakurabashi / Nishi-Umeda', '四つ橋線・KITTE大阪・ハービス', ['Y11', 'BUS']]
   const westNorthDir: Direction = ['西口・イノゲート大阪', 'West Gate / INOGATE', 'バルチカ03・うめきた公園', ['JR']]
   const westSouthDir: Direction = ['西口・KITTE大阪', 'West Gate / KITTE Osaka', 'ハービス・空港バス・西梅田', ['Y11', 'BUS']]
@@ -134,7 +134,7 @@ function directionBoards(b: Batch) {
           : sakura
             ? [
                 ['JR大阪駅　桜橋口', 'Sakurabashi Gate', d > 0 ? 'right' : 'left', ['JR']],
-                ['エキマルシェ大阪 UMEST', 'Eki Marche UMEST', d > 0 ? 'left' : 'right'],
+                ['西口連絡・UMEST', 'West Gate Link / UMEST', d > 0 ? 'left' : 'right'],
               ]
             : west
               ? [

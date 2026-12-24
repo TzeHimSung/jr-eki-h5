@@ -121,3 +121,22 @@
   - 移除旧版 `ekiNorth`、`ekiMarket` 与错置 `sakura` 实心体（保留 `umest` 供后续 Phase 3 精修），对照 `floor_1f_ekimarche_osaka.png` 与 `1f_ekimarche_*` 实拍构建全 50 单元 2026 核实租户室内街网（严格限于 `x∈[-81.8,-48.2]` 公共区，所有通道 ≥2.7 m，全覆盖蜂蜜橡木格栅顶与 M2 过渡挡板）：中心 `エキマルひろば`（`ekiMaruHiroba`，黑钢橡木酒红斜纹核心柱 + 餐桌椅绿植与 `R12 With Green/With CAFE`）、双通道穿行式 **`F17 BIO-RAL`**（`ekiMarcheBioral`，白色明装圆风管 + 轨灯 + 实木地板 + 阶梯三层有机蔬果台/橡木桶/有机冷柜）、厨房餐饮街 `R09–R24`（`R16 大坂かしわ飯 ロマン亭`、`R15 洋食 北極星`、`R24 沖縄食堂ハイサイ` 等黑框 3D 招牌与半开放餐饮内景）、熟食街 `F01–F19`、按 2026 实景迁入西南角的 **`G01 エキドンキ`**（`ekiDonki`）与 **`R01 STARBUCKS`**、开放步入式 `G02 7-Eleven Heart-in`、西北服务廊与闸口编织木 `?` 问讯台。
   - 依据 `1f_ekimarche_gate_*` 实拍修正 **Eki Marché 大阪口** 为全 8 通道 IC 专用，在闸内侧补齐竖纹磨砂玻璃 `エキ EKI MARCHÉ OSAKA` 门廊、转角双 LED 宣传屏、酒红主力店牌、古铜员工侧板、2 联活显发车屏与双面出入闸提示。
   - 对照 `1f_sakurabashi_gate_paid_hall_2025.webp` 与 `1f_sakurabashi_gate_paid_stairs_2025.webp` 翻新 **1F 樱桥口闸内大厅**（`x∈[-122,-82]`）：密闭平白格栅顶与 5 座 M2→站台楼梯底斜板收口、真实尺度花岗岩拼砖、6 根天蓝 ICOCA 包柱与 `28°` 发光磨砂斜翼、西侧暖亮玻璃有人站务室与 ICOCA 充值机、核实位于樱桥闸内的 **`エキマルスイーツ 大阪店`**（`ekiMaruSweets`）、3 张橡木长椅、2 组 CURICO 售货机、楼梯间与高挑空活显发车屏及单面黄色 `桜橋出口` 宽牌。店铺陈设、货架商品与灯光排布为比例近似，不提供真实交易。
+
+## 2026-12-15 CROST B1、西口 UMEST、御堂筋与南口站内补完（Phase 3）
+
+- **离线素材归档依据**：先查阅并补充归档至独立私有子模块 `references/osaka/01_osaka-station-city/jr-osaka-station/`（全库共 **784 份 / 350.25 MB**，本单元 **142 份 / 46.45 MB**，本轮新增 **24 张 2024–2026 实景照**），并交叉核对 [JR 西日本大阪站构内图](https://www.jr-odekake.net/station/img/premises/0610130.pdf)、[CROST 大阪楼层名录](https://osakastationcity.com/shop/)、[Eki Marché UMEST 官方资料](https://osaka.ekimaru.com/)、[JR 西日本 2026 脸部识别闸机公告](https://www.westjr.co.jp/press/article/items/260130_00_press_shinkaoninsho.pdf) 与 [麺家 大阪店 2025 翻新公告](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf)。
+- **B1 樱桥 CROST 15 店、大丸 B1 中央南通道与樱桥地下街**：
+  - 彻底拆除旧版 `crost` 实心体，按 `b1_crost_*`、`b1_daimaru_central_south_hall_2026.jpg` 与 `b1_sakurabashi_*` 实拍在 [crostLayout.ts](../../src/stations/osaka/districts/underground/crostLayout.ts) / [crostArt.ts](../../src/stations/osaka/districts/underground/crostArt.ts) 实装 **15 家 2026 核实 CROST B1 商铺**（东翼 `SUIT SELECT`、`Anker Store`、`八百富写真機店` 等，西翼 `マツモトキヨシ`、`Hack le berry` 等）及显眼壁挂红白 **AED 急救柜**，修正东西双面吊牌方向。
+  - 新增 **`#67`、`#68`、`#69` 三组 1F↔B1 扶梯** 连接 1F 南口/樱桥口与 B1 樱桥 CROST，并打通 **`24.6 m` CROST ↔ 大丸梅田店 B1 中央南通道**（银灰细肋格栅吊顶、双层黄/白/黑顶悬导视、宝蓝 `No.1` 柱包及东西双侧玻璃 `ごちそうパラダイス` 店面），拉丝银 `SOUTH GATE BUILDING` 门楣与 `LUCUA SOUTH / DAIMARU` 立柱在 `#67` 落脚处无缝衔接。
+  - 在樱桥地下街实装 **`42.45 m` `OSAKA 2026` B0 展墙**、**7 面双面吊旗**、嵌入式线性 LED 与防摩尔纹条纹水磨石铺地（全部图案自绘，不打包实拍广告）。
+- **迁驻 JR 西口的 `EKIMARCHÉ UMEST`、荒木飞吕彦 `THE FOUNTAIN BOY` 与西口闸内/高架下**：
+  - 彻底拆除旧版错置于樱桥口的 `umest` 实心体与旧横幅，按 `1f_umest_*` 与 `1f_west_gate_*` 实拍将 **`EKIMARCHÉ UMEST` 全 8 单元（`101–103` 与 `201–205`）** 实装于 JR 西口闸外公共区（严格位于未入闸区，其中 **`201` `7-Eleven Heart-in`** 位于西口广场未入闸东南角，北段为 `101` Krispy Kreme、`102` Beard Papa's、`103` 赤福，高架下砖红陶土柱廊为 `202–205` 含 `203` HUB 英国风酒吧与 `EKIMARCHÉ UMEST` 霓虹柱牌），同步更新樱桥通道导视为 `桜橋口・西口連絡`。
+  - 在西口公共广场西侧（`(-222.0, 0, -5.0)`）还原荒木飞吕彦作品 **`THE FOUNTAIN BOY`**：Ø1.98 m 透光彩色玻璃球、哑光黑外罩、十字与环向窗棂及地面拉丝不锈钢铭牌。
+  - 在 **1F 西口闸内大厅** 补齐独立白色大理石洗手间/母婴护理核心 **`87–89`**（炭黑立式图标板配蓝/红竖条与绿/黄分隔线及盲道环线）、**10 组黄色/双语 `1F 西出口` 包柱导视**与明亮的 `西出口 West Exit` 悬梁。
+  - 沿四桥筋打通 **西口↔樱桥口高架下人行过街通道**（保留 `city/roadside.ts` 原生斑马线并补齐东西盲道缘石、高架钢梁与铝檐、蓝白西口门廊及绿灯人行信号灯）。
+- **御堂筋口 2025 翻新、南口大厅、2026 脸部识别闸机、2F 中庭、第 45 部公共电梯 `U`、`#62` 直达扶梯与 1F 北大厅吊顶**：
+  - 按 [2025 翻新实景](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf) 将御堂筋口闸内 5 号铺位 **`麺家 大阪店`** 改造为**可步入式** 2025 桧木格栅站食面馆（`麺家 うどん・そば 大阪` 门头、双触控食券机、菜牌灯箱、暖帘开口与室内立食台）；依据 2026 实景在御堂筋南口闸外紧邻 `551 蓬莱` 处补建 **`マネケン`（Manneken）** 比利时华夫饼柜台（精准让清 `x=120` 盲道主干线）。
+  - 在 **1F 南口大厅** 补齐 **3 联活显 LED 发车屏**、**`6.4×1.8 m` 南口 Big Sheet** 与三联背光导览牌；在 **`水の時計`（Water Clock）** 左侧花岗岩柱增设博物馆射灯照明的深青铜 **`水の時計 / WATER CLOCK`** 铭牌（独立群组保持主水钟尺寸契约）及南口 **第 1–5 代大阪站历史展廊**。
+  - 按 [2026 年 3 月更新公告](https://www.westjr.co.jp/press/article/items/260130_00_press_shinkaoninsho.pdf) 在 **3F 连络桥口（#7 通道）** 与 **B1 梅北地下口（#5 通道）** 实装粉/蓝 **`顔認証専用`** 地贴与紧贴上方活显发车屏之下的低矮蓝色摄像头横梁（不放旧式门拱，纯视觉呈现不接入生物采集）。
+  - 在 **2F 中庭广场** 补齐 **4 根玻璃幕墙洒水立柱**、O-Vision 背侧媒体灯箱与紧贴 `y=11.28 m` 裙楼天棚下方的 **LUCUA 1100 2F 西侧玫瑰粉主门头** 及竖屏导览柱；同时封齐 **1F 北大厅密闭瓷板吊顶** 配周边暗槽灯带（西侧导视牌精准避让北楼西梯井道）。
+  - 在 2F 南门大厅东侧新建全站 **第 45 部交互式电梯——南门 2F 公共观光电梯 `U`**（全玻璃全景井道、`B1/1F/2F` 三停层含待机活显 LED、对向出轿与非开门侧拒呼，全站升至 **45 电梯 / 46 轿厢 / 122 候梯点**）及直通 **`2F↔B1` 扶梯 `#62`**（同步在 1F 地板、1F 吊顶与地下基底 `subgrade.json` 精准开孔并保留 1F 侧壁护栏），无障碍直联 2F 南门大厅与 B1 大丸/CROST 公共层。所有陈设、铭牌字体排版与灯具尺寸均为比例近似。

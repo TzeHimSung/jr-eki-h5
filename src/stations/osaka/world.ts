@@ -110,6 +110,21 @@ import {
   ekiMarchePlan,
   ekiMarcheStaff,
 } from './districts/station/ekiMarcheLayout.ts'
+import {
+  crostMeetingPoints,
+  crostPlan,
+  crostStaff,
+} from './districts/underground/crostLayout.ts'
+import {
+  westGateMeetingPoints,
+  westGatePlan,
+  westGateStaff,
+} from './station/westGateLayout.ts'
+import {
+  midoSouthDetailsPlan,
+  midoSouthMeetingPoints,
+  midoSouthStaff,
+} from './station/midoSouthDetailsLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -154,6 +169,9 @@ export const staff = [
   ...south16.diningStaff,
   ...centralServiceStaff,
   ...ekiMarcheStaff,
+  ...crostStaff,
+  ...westGateStaff,
+  ...midoSouthStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -246,6 +264,9 @@ places.push(
   ...courtPlan.pins,
   ...centralServicePlan.pins,
   ...ekiMarchePlan.pins,
+  ...crostPlan.pins,
+  ...westGatePlan.pins,
+  ...midoSouthDetailsPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -297,7 +318,7 @@ at(-6, -179, -172, 'umekitaGate', 'rail')
 at(0, 79, 51, 'southTicketGate', 'rail')
 at(0, -53, 4, 'ekiMarcheGate', 'rail')
 at(0, -59.5, 2.5, 'ekiMarche', 'mall')
-at(0, -133, -24, 'umest', 'mall')
+at(0, -207.4, -24.9, 'umest', 'mall')
 at(0, 7.2, 21.5, 'entreMarche', 'mall')
 at(0, 7.2, -28, 'travelServiceCenter', 'rail')
 at(-6, -3, 88, 'daimaruB1', 'mall')
@@ -443,6 +464,9 @@ export const meetingPoints: Spawn[] = [
   ...hankyu9fMeetingPoints,
   ...hankyu10fMeetingPoints,
   ...ekiMarcheMeetingPoints,
+  ...crostMeetingPoints,
+  ...westGateMeetingPoints,
+  ...midoSouthMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })

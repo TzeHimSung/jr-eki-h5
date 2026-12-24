@@ -13,6 +13,7 @@ import {
   drawOperatorBadge,
   drawPictogram,
   signMaterial,
+  umedaHangingSign,
   type JrLineCode,
   type OperatorBadgeId,
 } from './index.ts'
@@ -544,6 +545,43 @@ export function jrWaymarks() {
       return ekiParts
     }
 
+    // South Gate (南口): compact 3-panel live JR LED departure board + live analog clock
+    // suspended cleanly beneath the M2 midoLanding soffit (y = 2.814, z in [34.28, 44.82]).
+    if (south) {
+      const southIndices = [0, 2, 3]
+      const southParts = southIndices.map((idx) => boards[idx])
+      const h = 0.58
+      const w = 1.72
+      const cx = -sign * 2.8
+      const cy = y + 2.45
+      const m2Top = y + 2.814
+      const clockW = h + 0.06
+      const run = southIndices.length * (w + 0.07) + clockW
+      const rearSpan = Math.min(run - 0.16, h * 9.48)
+      b.wall(cx - sign * 0.214, cy, 0, rearSpan, h, -outside, rear)
+      let cursor = -run * 0.5
+      for (const [i, board] of southParts.entries()) {
+        if (i === 1) {
+          const cz = -sign * (cursor + clockW * 0.5)
+          b.block(cx, cy, cz, 0.36, h + 0.062, clockW, 0x171b1e)
+          const dial = new T.Mesh(new T.PlaneGeometry(h, h), clock.material)
+          dial.name = 'JR departures clock'
+          dial.position.set(cx + sign * 0.202, cy, cz)
+          dial.rotation.y = outside
+          b.parent.add(dial)
+          cursor += clockW
+        }
+        const cz = -sign * (cursor + (w + 0.07) / 2)
+        b.block(cx, cy, cz, 0.36, h + 0.062, w + 0.06, 0x141819)
+        b.wall(cx + sign * 0.202, cy, cz, w, h, outside, board.material)
+        b.block(cx + sign * 0.175, cy - h * 0.5 - 0.018, cz, 0.03, 0.012, w, 0x454747, steel)
+        const rodBot = cy + h * 0.5
+        b.block(cx, (m2Top + rodBot) * 0.5, cz, 0.056, m2Top - rodBot, 0.06, 0x4c5051, steel)
+        cursor += w + 0.07
+      }
+      return southParts
+    }
+
     const centralArray = central || bridge || name === '御堂筋口' || name === '西口'
     if (!centralArray && !short && !umekita) return []
     // The two small faces at Sakurabashi share the low lintel below M2.
@@ -641,4 +679,83 @@ export function jrWaymarks() {
     return parts
   }
   return { place, clock }
+}
+
+// 1F North Hall West overhead double-sided wayfinding boards linking
+// Atrium / Central North Gate <-> LUCUA 1100 1F <-> Sakurabashi / West Gate / INOGATE.
+export function northHallWestSigns(b: Batch) {
+  const ceilingY = 3.995
+  const y = 3.12
+  const h = 0.58
+  const corridor: {
+    x: number
+    z: number
+    w: number
+    rot: number
+    front: { jp: string; en: string; arrow: 'up' | 'left' | 'right'; badges?: ('JR' | 'M16' | 'Y11')[] }
+    back: { jp: string; en: string; arrow: 'up' | 'left' | 'right'; badges?: ('JR' | 'M16' | 'Y11')[] }
+    name: string
+  }[] = [
+    {
+      x: -71.7,
+      z: -66.2,
+      w: 3.3,
+      rot: Math.PI / 2,
+      front: { jp: '西口・イノゲート大阪・桜橋口', en: 'West Gate · INOGATE Osaka · Sakurabashi', arrow: 'up', badges: ['JR'] },
+      back: { jp: '中央北口・アトリウム広場・御堂筋北口', en: 'Central North Gate · Atrium Plaza · Midosuji', arrow: 'up', badges: ['JR', 'M16'] },
+      name: 'North Hall West sign east',
+    },
+    {
+      x: -112,
+      z: -66.2,
+      w: 3.3,
+      rot: Math.PI / 2,
+      front: { jp: '西口・うめきた地下口・イノゲート大阪', en: 'West Gate · Umekita Gate · INOGATE', arrow: 'up', badges: ['JR'] },
+      back: { jp: 'ルクア イーレ 1F・中央北口・アトリウム広場', en: 'LUCUA 1100 1F · Central North · Atrium', arrow: 'up', badges: ['JR'] },
+      name: 'North Hall West sign mid',
+    },
+    {
+      x: -148,
+      z: -66.2,
+      w: 3.3,
+      rot: Math.PI / 2,
+      front: { jp: 'JR西口・うめきた地下口・グラングリーン大阪', en: 'JR West Gate · Umekita · Grand Green Osaka', arrow: 'up', badges: ['JR'] },
+      back: { jp: '桜橋口・エキマルシェ大阪・中央北口', en: 'Sakurabashi · Eki Marche · Central North', arrow: 'up', badges: ['JR', 'Y11'] },
+      name: 'North Hall West sign west-mid',
+    },
+    {
+      x: -172,
+      z: -66.2,
+      w: 3.2,
+      rot: Math.PI / 2,
+      front: { jp: '西口・JPタワー大阪・イノゲート大阪', en: 'West Gate · JP Tower · INOGATE Osaka', arrow: 'up', badges: ['JR'] },
+      back: { jp: 'ルクア イーレ・中央北口・御堂筋線', en: 'LUCUA 1100 · Central North · Midosuji Line', arrow: 'up', badges: ['JR', 'M16'] },
+      name: 'North Hall West sign far-west',
+    },
+    {
+      x: -71.7,
+      z: -72.8,
+      w: 2.9,
+      rot: 0,
+      front: { jp: 'ルクア イーレ 1F・グランフロント大阪', en: 'LUCUA 1100 1F · Grand Front Osaka', arrow: 'up' },
+      back: { jp: 'JR線のりば・エキマルシェ大阪・中央口', en: 'JR Lines · Eki Marche · Central Gate', arrow: 'up', badges: ['JR'] },
+      name: 'North Hall West LUCUA 1100 entry sign',
+    },
+  ]
+
+  for (const s of corridor) {
+    umedaHangingSign(b, {
+      x: s.x,
+      y,
+      z: s.z,
+      w: s.w,
+      h,
+      rot: s.rot,
+      theme: 'jrDark',
+      ceilingY,
+      front: { ...s.front, floor: '1F' },
+      back: { ...s.back, floor: '1F' },
+      name: s.name,
+    })
+  }
 }

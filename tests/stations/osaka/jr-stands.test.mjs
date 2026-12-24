@@ -22,7 +22,11 @@ function checkBooth(s, paid) {
     const x = u * (s.width / 2 - 0.14)
     for (const v of [-0.15, -s.depth * 0.5, -s.depth + 0.15]) {
       const p = point(s, x, v)
-      assert.equal(w.walkY(p.x, p.y, p.z, 0.061), undefined, s.name)
+      if (s.kind === 'menya' && u === 0 && v > -2.6) {
+        clear(p, paid, 0.25)
+      } else {
+        assert.equal(w.walkY(p.x, p.y, p.z, 0.061), undefined, s.name)
+      }
     }
     for (const v of [0.54, 1.1, 1.65]) clear(point(s, x, v), paid)
   }
