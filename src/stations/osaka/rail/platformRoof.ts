@@ -1,9 +1,12 @@
 import * as T from 'three'
-import { Batch, canvas, glow, solid, steel, warm, type Color } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, solid, steel, warm, type Color } from '../../../core/art.ts'
 import { localPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
 import { westDeckFor } from '../lifts/westLiftLayout.ts'
-import { platformAt, platformPosts, type Platform } from './rail.ts'
+import { fenceSpans } from '../station/flightEdges.ts'
+import { JR, JR_LINES, signMaterial, type JrLineCode } from '../signage/index.ts'
+import { platformAt, platformPosts, stationSign, tracks, type Platform } from './rail.ts'
+import { hangLoopPlate, stationPlate } from './loopSigns.ts'
 import { platformVault } from './platformVault.ts'
 import { loopCeiling, platformFittings } from './loopCeiling.ts'
 import { pillarDirections } from './loopDetails.ts'
@@ -66,6 +69,65 @@ const clear = new T.MeshStandardMaterial({
   depthWrite: false,
   side: T.DoubleSide,
   forceSinglePass: true,
+})
+const windGlass = new T.MeshStandardMaterial({
+  color: 0xaad0de,
+  metalness: 0.44,
+  roughness: 0.16,
+  opacity: 0.28,
+  transparent: true,
+  depthWrite: false,
+  side: T.DoubleSide,
+  forceSinglePass: true,
+})
+const frostedGlass = new T.MeshStandardMaterial({
+  color: 0xdce6ea,
+  metalness: 0.18,
+  roughness: 0.56,
+  opacity: 0.52,
+  transparent: true,
+  depthWrite: false,
+  side: T.DoubleSide,
+  forceSinglePass: true,
+})
+const perforatedTray = new T.MeshStandardMaterial({
+  roughness: 0.36,
+  metalness: 0.48,
+  map: canvas(512, 128, (c) => {
+    c.fillStyle = '#aeb6b9'
+    c.fillRect(0, 0, 512, 128)
+    c.fillStyle = '#cfd6d8'
+    c.fillRect(0, 58, 512, 12)
+    c.fillStyle = '#6f787c'
+    c.fillRect(0, 0, 512, 8)
+    c.fillRect(0, 120, 512, 8)
+    c.fillStyle = '#252b30'
+    for (let x = 10; x < 512; x += 24) {
+      c.fillRect(x, 18, 12, 30)
+      c.fillRect(x, 80, 12, 30)
+    }
+  }),
+})
+const acousticSoffit = new T.MeshStandardMaterial({
+  roughness: 0.52,
+  metalness: 0.14,
+  emissive: 0x383631,
+  emissiveIntensity: 0.26,
+  map: canvas(512, 512, (c) => {
+    c.fillStyle = '#e7e5dd'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#b9b6ae'
+    for (let i = 0; i < 512; i += 128) {
+      c.fillRect(0, i, 512, 2)
+      c.fillRect(i, 0, 2, 512)
+    }
+    c.fillStyle = '#cfcdc4'
+    for (let y = 16; y < 512; y += 16) {
+      for (let x = 16; x < 512; x += 16) {
+        c.fillRect(x, y, 2, 2)
+      }
+    }
+  }),
 })
 const louvres = new T.MeshStandardMaterial({
   roughness: 0.43,
@@ -134,7 +196,15 @@ function lights(b: Bay, l: number, v: number, s: number, inside: boolean) {
 }
 
 // Deck soffit and daylight joints seen looking up from the platform.
-function bridge(b: Bay, l: number, s: number, gap: number, cover: number) {
+function bridge(
+  b: Bay,
+  l: number,
+  s: number,
+  gap: number,
+  cover: number,
+  acoustic = false,
+  liftBay = false,
+) {
   const v = (s * (cover + gap)) / 2,
     width = cover - gap
   b.block(0, 5.173, v, 0.218, 0.287, width, 0x5c686b, steel)
@@ -146,9 +216,39 @@ function bridge(b: Bay, l: number, s: number, gap: number, cover: number) {
     b.block(0, 5.117, s * 0.635, l, 0.215, 0.528, 0x263740, steel)
     b.block(0, 4.997, s * 0.635, l - 0.12, 0.037, 0.137, 0xffebc7, glow)
   }
+  if (acoustic) {
+    // Segmented off-white acoustic soffit cassettes framed cleanly between the
+    // cross-girders above Platforms 3-11 (y = 5.08 m, >5.0 m headroom; opens
+    // around bridgeLift shafts at |z| <= 1.52 m and stair wells).
+    const inner = Math.max(gap, liftBay ? 1.54 : 1.04)
+    const outer = cover - 0.34
+    const panW = outer - inner
+    if (panW > 0.35) {
+      const pz = s * (inner + outer) * 0.5
+      const segL = l * 0.5 - 0.26
+      if (segL > 0.4) {
+        for (const sx of [-1, 1]) {
+          const cx = sx * l * 0.25
+          b.block(cx, 5.082, pz, segL, 0.044, panW, 0xf2f0e8, acousticSoffit)
+          b.block(cx, 5.042, pz, segL - 0.36, 0.02, 0.11, 0xfff3dc, glow)
+          for (const edgeZ of [s * inner, s * outer]) {
+            b.block(cx, 5.048, edgeZ, segL + 0.02, 0.036, 0.052, aluminium, steel)
+          }
+        }
+      }
+    }
+  }
 }
 
-function steelwork(b: Bay, kind: Cover, l: number, half: number, gap: number) {
+function steelwork(
+  b: Bay,
+  kind: Cover,
+  l: number,
+  half: number,
+  gap: number,
+  acousticBridge = false,
+  liftBay = false,
+) {
   const cover = half + 0.44,
     rail = Math.max(gap + 0.487, half - 1.43)
   const enamel = kind === 'west' || kind === 'north'
@@ -157,7 +257,7 @@ function steelwork(b: Bay, kind: Cover, l: number, half: number, gap: number) {
     const width = cover - gap,
       v = (s * (cover + gap)) / 2
     if (kind === 'glass') glassWing(b, l, s, gap, cover)
-    else if (kind === 'bridge') bridge(b, l, s, gap, cover)
+    else if (kind === 'bridge') bridge(b, l, s, gap, cover, acousticBridge, liftBay)
     else if (enamel) {
       const incline = kind === 'west' ? 0.065 : 0.017
       const top = 4.941 + (cover - Math.abs(v)) * incline
@@ -184,6 +284,22 @@ function steelwork(b: Bay, kind: Cover, l: number, half: number, gap: number) {
     b.block(0, 4.621, v, 0.243, 0.035, width, aluminium, steel)
     b.block(0, 4.735, s * rail, l + 0.027, 0.256, 0.093, frame, steel)
     lights(b, l, s * rail, s, enamel)
+    if (kind !== 'bridge' && kind !== 'open') {
+      // Under-eave rainwater box gutter & aluminum drip flashing tucked cleanly below eave beam.
+      b.block(0, 4.585, s * (cover - 0.12), l - 0.02, 0.116, 0.22, 0x626c70, steel)
+      b.block(0, 4.508, s * (cover - 0.12), l - 0.02, 0.028, 0.264, aluminium, steel)
+    }
+    if (kind !== 'bridge' && !gap && rail > 1.72) {
+      // Perforated steel underside cable tray + twin dark bundled feeder conduits.
+      const trayZ = s * Math.max(1.12, rail - 0.66)
+      b.block(0, 4.635, trayZ, l - 0.18, 0.048, 0.34, 0xffffff, perforatedTray)
+      for (const dz of [-0.085, 0.085]) {
+        b.block(0, 4.688, trayZ + dz, l - 0.16, 0.044, 0.056, 0x1d2227)
+      }
+      for (const ux of [-0.28, 0.28]) {
+        b.block(l * ux, 4.755, trayZ, 0.046, 0.19, 0.38, slate, steel)
+      }
+    }
     if (kind === 'open' || kind === 'glass') {
       const z = gap + 0.103
       const run = cover - z
@@ -268,13 +384,46 @@ function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayI
   }
 }
 
-function northWall(b: Bay, half: number, l: number, i: number, west: boolean) {
+function northWall(b: Bay, half: number, l: number, i: number, west: boolean, lastWest = false) {
   if (west) {
-    const z = -half + 0.127
-    b.block(0, 2.21, z, l + 0.024, 4.496, 0.126, 0xa3b3ba, clear)
-    b.block(0, 2.134, z, l + 0.079, 4.21, 0.071, 0xabb4b5)
-    for (const v of [0, 0.5]) b.block(l * v, 2.231, z + 0.065, 0.102, 4.555, 0.085, slate, steel)
-    for (const y of [0.18, 1.257, 3.624, 4.35]) b.block(0, y, z + 0.079, l + 0.047, 0.099, 0.086, slate)
+    // Platform 11 west windscreen glass curtain wall (x in [-181, -147]):
+    // solid brushed-aluminum lower kick-panel, frosted safety band, clear
+    // panoramic glazing, charcoal/aluminum mullions, and continuous canopy LED.
+    const z0 = -half + 0.13
+    const bayClear = l - 0.14
+    // Base plinth & lower brushed-aluminum kick-panel with JR blue ribbon
+    b.block(0, 0.08, z0, bayClear, 0.16, 0.18, charcoal, steel)
+    b.block(0, 0.59, z0, bayClear, 0.86, 0.1, 0x8e979c, steel)
+    for (let k = -1; k <= 1; k++) {
+      b.block((k * l) / 3, 0.56, z0 + 0.068, l / 3 - 0.15, 0.68, 0.032, 0xb8c1c5, steel)
+    }
+    b.block(0, 0.955, z0 + 0.088, bayClear, 0.054, 0.02, 0x0072bc)
+    b.block(0, 1.055, z0 + 0.01, bayClear, 0.07, 0.16, aluminium, steel)
+    // Lower frosted translucent safety band + crystal-clear upper windscreen glass
+    b.block(0, 1.36, z0, bayClear, 0.48, 0.024, 0xffffff, frostedGlass)
+    b.block(0, 1.615, z0, bayClear, 0.052, 0.112, aluminium, steel)
+    b.block(0, 2.98, z0, bayClear, 2.66, 0.024, 0xffffff, windGlass)
+    // Horizontal dark-charcoal structural transoms & proud aluminum face caps
+    for (const y of [2.66, 3.68]) {
+      b.block(0, y, z0, bayClear, 0.07, 0.12, charcoal, steel)
+      b.block(0, y, z0 + 0.072, bayClear - 0.04, 0.034, 0.024, aluminium, steel)
+    }
+    b.block(0, 4.38, z0, bayClear, 0.16, 0.16, charcoal, steel)
+    // Major structural bay-edge H-mullion (plus closing mullion at x = -147)
+    for (const u of lastWest ? [-0.5, 0.5] : [-0.5]) {
+      const mx = l * u
+      b.block(mx, 2.24, z0 + 0.02, 0.11, 4.48, 0.21, charcoal, steel)
+      b.block(mx, 2.24, z0 + 0.138, 0.052, 4.32, 0.024, aluminium, steel)
+    }
+    // Slender intermediate mullions subdividing each bay into 3 glazed modules
+    for (const u of [-1 / 6, 1 / 6]) {
+      const mx = l * u
+      b.block(mx, 2.74, z0 + 0.005, 0.074, 3.28, 0.146, charcoal, steel)
+      b.block(mx, 2.74, z0 + 0.092, 0.036, 3.16, 0.022, aluminium, steel)
+    }
+    // Continuous canopy linear LED cove valance along upper curtain wall
+    b.block(0, 4.24, z0 + 0.16, l - 0.18, 0.08, 0.11, charcoal, steel)
+    b.block(0, 4.18, z0 + 0.175, l - 0.24, 0.036, 0.052, 0xf4faff, glow)
     return
   }
   b.block(0, 2.36, -half + 0.1, l + 0.02, 4.76, 0.193, 0x65727d)
@@ -286,6 +435,216 @@ function northWall(b: Bay, half: number, l: number, i: number, west: boolean) {
     for (let j = 0; j < 3; j++) {
       const mat = posters[(i + j) % posters.length]
       b.wall((j - 1) * 1.401, 1.645, -half + 0.306, 1.351, 1.831, 0, mat)
+    }
+  }
+}
+
+function extensionCarSign(trackNumber: number, car: number, lineCode: JrLineCode) {
+  const line = JR_LINES[lineCode]
+  return signMaterial(
+    `jr-ext-car-lightbox-${trackNumber}-${car}`,
+    0.88,
+    0.38,
+    (c, w, h) => {
+      c.fillStyle = JR.darkBg
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = line.band
+      c.fillRect(0, h - Math.max(8, h * 0.17), w, Math.max(8, h * 0.17))
+      const pad = h * 0.12
+      const box = h * 0.62
+      c.fillStyle = line.bg
+      c.beginPath()
+      c.roundRect(pad, pad, box, box, 6)
+      c.fill()
+      label(c, String(trackNumber), pad + box * 0.5, pad + box * 0.54, box * 0.64, line.fg, 840, 'center', box * 0.88)
+      const cx = pad + box + (w - pad * 2 - box) * 0.5
+      label(c, `${car}号車`, cx, h * 0.36, h * 0.38, '#ffffff', 820, 'center', w - pad * 2 - box - 10)
+      label(c, `Car ${car}`, cx, h * 0.69, h * 0.21, '#cfd6de', 620, 'center', w - pad * 2 - box - 10)
+    },
+    {
+      pxPerMeter: 360,
+      maxW: 320,
+      maxH: 140,
+      name: `Track ${trackNumber} Car ${car} extension lightbox`,
+      theme: 'jrDark',
+      texts: [`${car}号車`, `Car ${car}`],
+      role: 'jr-extension-car-lightbox',
+    },
+  )
+}
+
+function hazardStripeSign(width: number, height: number, tag: string) {
+  return signMaterial(
+    `jr-platform-end-hazard-${tag}-${width.toFixed(2)}`,
+    width,
+    height,
+    (c, w, h) => {
+      c.fillStyle = '#f2c318'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#181b20'
+      const pitch = Math.max(24, h * 0.85)
+      for (let x = -h; x < w + h; x += pitch) {
+        c.beginPath()
+        c.moveTo(x, h)
+        c.lineTo(x + pitch * 0.48, h)
+        c.lineTo(x + pitch * 0.48 + h * 0.72, 0)
+        c.lineTo(x + h * 0.72, 0)
+        c.closePath()
+        c.fill()
+      }
+      c.strokeStyle = '#181b20'
+      c.lineWidth = Math.max(3, h * 0.06)
+      c.strokeRect(2, 2, w - 4, h - 4)
+    },
+    {
+      pxPerMeter: 220,
+      maxW: 768,
+      maxH: 96,
+      name: `Platform end hazard stripe ${tag}`,
+      theme: 'jrExit',
+      texts: [],
+      role: 'platform-end-hazard',
+    },
+  )
+}
+
+function smokeShaftPlaque() {
+  return signMaterial(
+    'jr-fr-smoke-shaft-plaque',
+    0.72,
+    0.26,
+    (c, w, h) => {
+      c.fillStyle = '#f4f4ef'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#c2291f'
+      c.fillRect(0, 0, w, h * 0.24)
+      c.strokeStyle = '#262b30'
+      c.lineWidth = 4
+      c.strokeRect(2, 2, w - 4, h - 4)
+      label(c, '排煙縦ダクト・FR排煙立管', w * 0.5, h * 0.55, h * 0.24, '#181b20', 760, 'center', w * 0.9)
+      label(c, 'FR Smoke Extraction Shaft', w * 0.5, h * 0.82, h * 0.17, '#3c4248', 600, 'center', w * 0.9)
+    },
+    {
+      pxPerMeter: 360,
+      maxW: 288,
+      maxH: 104,
+      name: 'FR smoke extraction shaft plaque',
+      theme: 'oscLight',
+      texts: ['排煙縦ダクト', 'FR Smoke Extraction Shaft'],
+      role: 'fr-smoke-shaft-plaque',
+    },
+  )
+}
+
+function platformExtensions(b: Bay, p: Platform) {
+  const islandTracks = tracks.filter((t) => t.number === p.number || t.number === p.number + 1)
+  const sides = islandTracks.map((t) => ({ side: -t.side, material: stationPlate(t) }))
+
+  // 1. Additional illuminated JR West station-name boards suspended along outer extension canopy spines
+  // (strictly clear of platformPosts ray checks, departure-board viewing zones, lifts, and stairs).
+  if (p.number >= 3) {
+    for (const x of [-239.5, -155.5, 122.5, 155.5]) {
+      if (x <= p.from + 4.5 || x >= p.to - 4.5) continue
+      b.origin = platformAt(p, x)
+      const plateSides =
+        sides.length === 1
+          ? [sides[0], { side: -sides[0].side, material: stationPlate(islandTracks[0], true) }]
+          : sides
+      hangLoopPlate(b, plateSides, true, 4.52)
+    }
+  }
+
+  // 2. Illuminated car-number lightboxes suspended along east & west extension walkways (|x| > 88).
+  const carSpots: readonly [x: number, car: number][] = [
+    [-240, 1],
+    [-209, 2],
+    [-146, 3],
+    [121, 11],
+    [144, 12],
+  ]
+  for (const [x, car] of carSpots) {
+    if (x <= p.from + 6 || x >= p.to - 6) continue
+    const f = platformAt(p, x)
+    b.origin = f
+    const edgeZ = Math.max(1.5, f.width / 2 - 1.52)
+    for (const t of islandTracks) {
+      const z = -t.side * edgeZ
+      const mat = extensionCarSign(t.number, car, stationSign(t).line)
+      b.block(0, 3.64, z, 0.13, 0.42, 0.92, 0x1c2126, steel)
+      b.block(0, 3.415, z, 0.08, 0.026, 0.78, 0xfff3d8, glow)
+      for (const dz of [-0.32, 0.32]) {
+        b.block(0, 4.18, z + dz, 0.036, 0.68, 0.036, aluminium, steel)
+      }
+      for (const d of [-1, 1]) {
+        b.wall(d * 0.072, 3.64, z, 0.88, 0.38, (d * Math.PI) / 2, mat)
+      }
+    }
+  }
+
+  // 3. Platform-end safety gates, yellow-black warning stripes & FR smoke-extraction shaft cladding.
+  const frPlaque = smokeShaftPlaque()
+  for (const endX of [p.from, p.to]) {
+    const f = platformAt(p, endX)
+    b.origin = f
+    const face = endX === p.from ? 1 : -1
+    const spans = fenceSpans(p, endX, ramps)
+    for (const [a, c] of spans) {
+      const len = c - a
+      const mid = (a + c) / 2
+      if (len > 0.65) {
+        const stripeW = Math.min(len - 0.14, 4.6)
+        const hazard = hazardStripeSign(stripeW, 0.2, `${p.number}-${endX < 0 ? 'w' : 'e'}`)
+        // Mounted below transport.ts's y=0.654..0.996 staff-only sign and proud of its x=0 rails.
+        b.block(face * 0.052, 0.365, mid, 0.026, 0.22, stripeW + 0.04, 0x22272c, steel)
+        b.wall(face * 0.07, 0.365, mid, stripeW, 0.2, (face * Math.PI) / 2, hazard)
+      }
+      // Outer lockable steel security gate & twin warning beacons strictly outside walkable floor.
+      const ox = -face * 0.12
+      b.block(ox, 1.34, mid, 0.052, 0.056, len, charcoal, steel)
+      b.block(ox, 0.92, mid, 0.032, 0.036, len - 0.12, slate, steel)
+      const pickets = Math.max(2, Math.round(len / 0.42))
+      for (let k = 0; k <= pickets; k++) {
+        b.block(ox, 0.72, a + (len * k) / pickets, 0.026, 1.24, 0.026, charcoal, steel)
+      }
+      for (const ez of [a + 0.08, c - 0.08]) {
+        b.block(ox, 0.74, ez, 0.09, 1.44, 0.09, charcoal, steel)
+        b.block(ox, 1.33, ez, 0.104, 0.11, 0.104, 0xf2c318)
+        b.block(ox, 1.49, ez, 0.072, 0.082, 0.072, 0xff3b2f, glow)
+      }
+      if (len > 2.2) {
+        // External staff maintenance step outside the closed safety gate (non-walkable side).
+        b.block(-face * 0.32, 0.24, mid, 0.28, 0.05, 0.86, slate, steel)
+        b.block(-face * 0.56, 0.04, mid, 0.28, 0.05, 0.86, slate, steel)
+      }
+    }
+
+    // FR smoke-extraction vertical shaft cladding behind closed outer ends of Platforms 3-9 (west) & 5-7 (east).
+    const hasWestFr = endX === p.from && (p.number === 3 || p.number === 5 || p.number === 7 || p.number === 9)
+    const hasEastFr = endX === p.to && (p.number === 5 || p.number === 7)
+    if (hasWestFr || hasEastFr) {
+      const sx = -face * 1.16
+      const sW = 1.24
+      const sD = 1.68
+      // Concrete/steel structural deck bracket & stainless-clad vertical smoke shaft
+      b.block(sx, -0.18, 0, sW + 0.36, 0.36, sD + 0.28, 0x596066)
+      b.block(sx, 2.62, 0, sW, 5.24, sD, 0xbcc4c7, steel)
+      for (const ux of [-1, 1]) {
+        for (const uz of [-1, 1]) {
+          b.block(sx + ux * (sW * 0.5 + 0.015), 2.62, uz * (sD * 0.5 + 0.015), 0.11, 5.28, 0.11, charcoal, steel)
+        }
+      }
+      for (const hy of [0.95, 2.15, 3.35, 4.55]) {
+        b.block(sx, hy, 0, sW + 0.048, 0.064, sD + 0.048, 0x7a8489, steel)
+      }
+      // Red-framed fire-damper inspection hatch + equipment plaque facing the platform
+      const inFace = sx + face * (sW * 0.5 + 0.022)
+      b.block(inFace, 1.38, 0, 0.036, 0.82, 0.78, 0x70787d, steel)
+      b.block(inFace + face * 0.018, 1.88, 0, 0.03, 0.3, 0.76, 0x262b30, steel)
+      b.wall(inFace + face * 0.038, 1.88, 0, 0.72, 0.26, (face * Math.PI) / 2, frPlaque)
+      // Rooftop louver exhaust penthouse & overhead collector duct tying into canopy spine
+      b.block(sx, 5.46, 0, sW + 0.16, 0.48, sD + 0.16, 0xffffff, louvres)
+      b.block(sx, 5.74, 0, sW + 0.24, 0.08, sD + 0.24, charcoal, steel)
+      b.block(sx * 0.52, 4.64, 0, Math.abs(sx) + 0.6, 0.3, 0.82, 0xa8b2b6, steel)
     }
   }
 }
@@ -310,6 +669,16 @@ function uprights(b: Bay, p: Platform) {
     }
     b.block(0, 4.723, 0, 0.206, 0.216, f.width - 0.295, paint, steel)
     b.block(0, 4.61, 0, 0.285, 0.045, f.width - 0.318, aluminium, steel)
+    // Canopy rainwater collector leaders & vertical galvanized downspout on +X post face.
+    const half = f.width * 0.5
+    for (const s of [-1, 1]) {
+      b.pipe(0.195, 4.56, s * (half + 0.24), 0.195, 4.44, s * 0.14, 0.064, 0x667074, steel)
+      b.block(0.195, 4.54, s * (half + 0.24), 0.16, 0.14, 0.18, slate, steel)
+    }
+    b.pipe(0.195, 0.28, 0, 0.195, 4.48, 0, 0.072, 0x687276, steel)
+    for (const cy of [1.25, 2.5, 3.75]) {
+      b.block(0.192, cy, 0, 0.095, 0.045, 0.105, charcoal, steel)
+    }
   }
 }
 
@@ -345,10 +714,12 @@ export function canopy(b: Bay, p: Platform) {
         const end = j === 0 ? -1 : j === count - 1 ? 1 : 0
         platformVault(b, l, half + 0.44, end)
       }
-      steelwork(b, effectiveKind, l, half, gap)
+      const acousticBridge = kind === 'bridge' && p.number !== 1
+      const liftBay = acousticBridge && x0 < 14.8 && x1 > 11.4
+      steelwork(b, effectiveKind, l, half, gap, acousticBridge, liftBay)
       if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
-      else if (kind === 'bridge' && !gap && (j === 1 || j === 5)) platformFittings(b, 5.247, j === 1 ? 1 : -1, 1.22)
-      if (p.number === 11) northWall(b, half, l, i, kind === 'west')
+      else if (kind === 'bridge' && !gap && (j === 1 || j === 5)) platformFittings(b, 5.058, j === 1 ? 1 : -1, 1.22)
+      if (p.number === 11) northWall(b, half, l, i, kind === 'west', kind === 'west' && j === count - 1)
     }
   }
   if (below) {
@@ -386,6 +757,26 @@ export function canopy(b: Bay, p: Platform) {
     b.block(0, 4.784, 0, 0.248, 0.113, f.width + 0.856, slate, steel)
     b.block(0, 4.718, 0, 0.288, 0.036, f.width + 0.892, aluminium, steel)
   }
+  if (p.number !== 1) {
+    // Architectural soffit transition bulkheads at the 3F bridge crossing portals (x = -12, +34).
+    for (const bx of [-12, 34]) {
+      const f = platformAt(p, bx)
+      b.origin = f
+      const cover = f.width * 0.5 + 0.44
+      if (bx === -12) {
+        b.block(0, 5.1, 0, 0.15, 0.32, cover * 2 - 0.4, 0xd8ddd9, steel)
+      } else {
+        // Leave central stair/escalator opening clear at x = 34 (|z| <= 2.25 m).
+        const sideW = cover - 2.35
+        if (sideW > 0.4) {
+          for (const s of [-1, 1]) {
+            b.block(0, 5.1, s * (2.35 + sideW * 0.5), 0.15, 0.32, sideW, 0xd8ddd9, steel)
+          }
+        }
+      }
+    }
+  }
   uprights(b, p)
   pillarDirections(b, p)
+  platformExtensions(b, p)
 }

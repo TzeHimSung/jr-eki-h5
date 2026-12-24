@@ -1,15 +1,17 @@
 import * as T from 'three'
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, glass, glow, label, random, solid, steel, type Color } from '../../../core/art.ts'
 import { contains, onRamp, type Pos } from '../../../core/world.ts'
 import { carriages } from './carriages.ts'
-import { approachPortals, overheadLine, umekitaMedian } from './overheadLine.ts'
+import { approachPortals, overheadLine, signalLateralOffset, signalPortalX, umekitaMedian } from './overheadLine.ts'
 import { areas, ramps } from '../layout.ts'
 import { boardingMarks, numberAtlas } from './platformMarkers.ts'
 import { gateNotice } from './loopDetails.ts'
 import { bindGates, type bindCars } from './railMotion.ts'
-import { betweenRails, distantDecks, ribbon, viaductWidth } from './railSurfaces.ts'
+import { betweenRails, distantDecks, ribbon, sectionAtX, viaductWidth } from './railSurfaces.ts'
 import {
   barrierExtent,
+  carLength,
   clockText,
   doorCenters,
   headlightEnd,
@@ -265,11 +267,469 @@ function viaduct(scene: T.Scene) {
         for (const y of [5.7, 6.23]) b.block(x + 2, y, center, length, 0.053, 0.063, aluminum, steel, yaw)
         for (const y of [4.22, 4.37])
           b.block(x + 2, y, center + sign * 0.267, length, 0.061, 0.051, 0x303c42, steel, yaw)
+        // Acoustic noise-barrier parapet panels & maintenance rail flanking the station approaches.
+        if ((x >= -320 && x < -196) || (x >= 116 && x < 280)) {
+          b.block(x + 2, 5.96, center + sign * 0.095, length - 0.14, 0.92, 0.066, 0x9aa3a8, steel, yaw)
+          b.block(x + 2, 6.475, center + sign * 0.075, length + 0.01, 0.082, 0.155, 0x5c666c, steel, yaw)
+          b.block(x + 2, 6.62, center - sign * 0.145, length, 0.044, 0.044, 0xc4cccf, steel, yaw)
+        }
       }
     }
   }
   b.finish()
   return { group, detail }
+}
+
+type SignalAspect = 'R' | 'Y' | 'G'
+
+const signalLensOff: Record<SignalAspect, T.Color> = {
+  G: new T.Color(0x0a1c14),
+  Y: new T.Color(0x1f1908),
+  R: new T.Color(0x1f0b0b),
+}
+const signalLensOn: Record<SignalAspect, T.Color> = {
+  G: new T.Color(0.16, 2.35, 0.8),
+  Y: new T.Color(2.4, 1.85, 0.14),
+  R: new T.Color(2.4, 0.22, 0.16),
+}
+const signalPlaqueOrder = [
+  ...tracks.map((t) => `${t.number}出`),
+  ...tracks.map((t) => `${t.number}場`),
+]
+
+function signalPlaqueAtlas() {
+  // 5 x 6 grid = 30 plaques on 1024 x 768 (4:3, worldW=1.60, worldH=1.20 -> 0% aspect error).
+  return signMaterial(
+    'jr-signal-plaques-atlas',
+    1.6,
+    1.2,
+    (c, w, h) => {
+      c.fillStyle = '#181c20'
+      c.fillRect(0, 0, w, h)
+      const cols = 5,
+        rows = 6
+      const cw = w / cols,
+        ch = h / rows
+      for (let i = 0; i < signalPlaqueOrder.length; i++) {
+        const col = i % cols
+        const row = Math.floor(i / cols)
+        const x0 = col * cw
+        const y0 = row * ch
+        const code = signalPlaqueOrder[i]
+        const isDeparture = code.endsWith('出')
+        c.fillStyle = '#f6f5ee'
+        c.fillRect(x0 + 6, y0 + 6, cw - 12, ch - 12)
+        c.strokeStyle = isDeparture ? '#181c20' : '#005e9c'
+        c.lineWidth = 6
+        c.strokeRect(x0 + 10, y0 + 10, cw - 20, ch - 20)
+        label(c, code, x0 + cw * 0.5, y0 + ch * 0.53, ch * 0.58, '#14161a', 840, 'center', cw - 28)
+      }
+    },
+    {
+      pxPerMeter: 640,
+      maxW: 1024,
+      maxH: 768,
+      name: 'JR West rail signal ID plaques',
+      theme: 'jrWhite',
+      texts: signalPlaqueOrder,
+      role: 'jr-rail-signal-plaque',
+    },
+  )
+}
+
+function kmPostAtlas() {
+  const labels = ['0.0', '556.3', '556.4', '556.5']
+  return signMaterial(
+    'jr-trackbed-km-posts',
+    0.8,
+    0.4,
+    (c, w, h) => {
+      c.fillStyle = '#f6f5ef'
+      c.fillRect(0, 0, w, h)
+      const cw = w / 2,
+        ch = h / 2
+      for (let i = 0; i < labels.length; i++) {
+        const x0 = (i % 2) * cw
+        const y0 = Math.floor(i / 2) * ch
+        c.fillStyle = '#f6f5ef'
+        c.fillRect(x0 + 4, y0 + 4, cw - 8, ch - 8)
+        c.strokeStyle = '#181b20'
+        c.lineWidth = 6
+        c.strokeRect(x0 + 8, y0 + 8, cw - 16, ch - 16)
+        label(c, labels[i], x0 + cw * 0.5, y0 + ch * 0.46, ch * 0.44, '#14161a', 840, 'center', cw - 26)
+        label(c, 'km', x0 + cw * 0.5, y0 + ch * 0.8, ch * 0.22, '#3a4046', 700, 'center')
+      }
+    },
+    {
+      pxPerMeter: 640,
+      maxW: 512,
+      maxH: 256,
+      name: 'JR West trackbed km posts',
+      theme: 'jrWhite',
+      texts: labels,
+      role: 'jr-km-post',
+    },
+  )
+}
+
+function resolveSignalAspect(
+  t: Track,
+  state: TrainState,
+  time: number,
+  kind: 'departure' | 'home',
+  signalDist: number,
+): SignalAspect {
+  const halfConsist = (state.activeTrip.cars * carLength) * 0.5
+  const until = state.departure - time
+  if (kind === 'departure') {
+    if (state.phase === 'stopped') {
+      if (until > 18) return 'R'
+      if (until > 10) return 'Y'
+      return 'G'
+    }
+    if (state.phase === 'depart') {
+      const lead = Math.abs(state.offset) + halfConsist
+      if (lead < signalDist) return 'G'
+      if (lead < signalDist + halfConsist * 2 + 160) return 'R'
+      return 'Y'
+    }
+    if (state.phase === 'approach') return 'Y'
+    return 'G'
+  }
+  // Home / Approach signal (場内信号機)
+  if (state.phase === 'stopped') return 'R'
+  if (state.phase === 'approach') {
+    const noseDist = Math.abs(state.offset) - halfConsist
+    return noseDist <= signalDist ? 'R' : 'Y'
+  }
+  if (state.phase === 'depart') {
+    return Math.abs(state.offset) < halfConsist + 95 ? 'R' : 'Y'
+  }
+  return 'G'
+}
+
+function railSignals(scene: T.Scene) {
+  const plaqueMat = signalPlaqueAtlas()
+  const lensGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
+  const lensMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
+  const hoodGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14, 1, true, 0, Math.PI)
+  const hoodMat = new T.MeshStandardMaterial({ color: 0x161b20, roughness: 0.42, metalness: 0.48, side: T.DoubleSide })
+
+  type SignalSlot = {
+    readonly track: Track
+    readonly kind: 'departure' | 'home'
+    readonly dist: number
+    readonly lensIdx: readonly [g: number, y: number, r: number]
+    readonly pilotIdx: number
+    last?: SignalAspect
+  }
+
+  function buildLayer(name: string, underground: boolean) {
+    const group = new T.Group()
+    group.name = name
+    group.position.y = underground ? -12 : 6
+    scene.add(group)
+    const b = new Batch(group)
+    const plaqueGeos: T.BufferGeometry[] = []
+    const lensMatrices: T.Matrix4[] = []
+    const slots: SignalSlot[] = []
+    const obj = new T.Object3D()
+
+    const addPlaque = (
+      plaqueIndex: number,
+      wx: number,
+      wy: number,
+      wz: number,
+      pw: number,
+      ph: number,
+      rotY: number,
+    ) => {
+      const g = new T.PlaneGeometry(pw, ph)
+      const col = plaqueIndex % 5
+      const row = Math.floor(plaqueIndex / 5)
+      const uv = g.attributes.uv
+      for (let i = 0; i < uv.count; i++) {
+        const u = (col + 0.02 + uv.getX(i) * 0.96) / 5
+        const v = (5 - row + 0.02 + uv.getY(i) * 0.96) / 6
+        uv.setXY(i, u, v)
+      }
+      plaqueGeos.push(g.rotateY(rotY).translate(wx, wy, wz))
+    }
+
+    const pushLens = (wx: number, wy: number, wz: number, diam: number, yaw: number) => {
+      const idx = lensMatrices.length
+      obj.position.set(wx, wy, wz)
+      obj.rotation.set(0, yaw, Math.PI / 2, 'YXZ')
+      obj.scale.set(diam, 0.032, diam)
+      obj.updateMatrix()
+      lensMatrices.push(obj.matrix.clone())
+      return idx
+    }
+
+    for (const [trackIdx, t] of tracks.entries()) {
+      if ((t.y < 0) !== underground) continue
+      for (const end of ['west', 'east'] as const) {
+        const isDeparture = (end === 'east' && t.direction > 0) || (end === 'west' && t.direction < 0)
+        const kind: 'departure' | 'home' = isDeparture ? 'departure' : 'home'
+        const plaqueIndex = (isDeparture ? 0 : tracks.length) + trackIdx
+
+        // Facing direction along track tangent (+1 = East/+s, -1 = West/-s).
+        // Stub-end Umekita 22/23 west-end signals face East (+1) toward platform behind buffer stops.
+        const faceSign: 1 | -1 =
+          underground && (t.number === 22 || t.number === 23) && end === 'west'
+            ? 1
+            : end === 'west'
+              ? isDeparture
+                ? 1
+                : -1
+              : isDeparture
+                ? -1
+                : 1
+
+        const lat = signalLateralOffset(t)
+        let sPos: number
+        let baseX: number
+        let baseZ: number
+        let yaw: number
+        if (underground) {
+          sPos = end === 'west' ? t.start - 4.5 : t.end + 4.5
+          const p = trackAt(t, sPos, lat)
+          baseX = p.x
+          baseZ = p.z
+          yaw = p.yaw
+        } else {
+          const px = signalPortalX(t.number, end)
+          const sec = sectionAtX(t, px)
+          sPos = sec.along
+          const p = trackAt(t, sec.along, 0)
+          baseX = px
+          baseZ = sec.z + lat
+          yaw = p.yaw
+        }
+
+        const cos = Math.cos(yaw),
+          sin = Math.sin(yaw)
+        const toWorld = (alongOff: number, crossOff: number) => [
+          baseX + alongOff * cos + crossOff * sin,
+          baseZ - alongOff * sin + crossOff * cos,
+        ] as const
+
+        const headY = underground ? 3.44 : 5.26
+        const headH = underground ? 0.84 : 1.06
+        const headD = underground ? 0.34 : 0.42
+        const backH = underground ? 0.94 : 1.2
+        const backD = underground ? 0.44 : 0.56
+        const lensStep = underground ? 0.22 : 0.29
+        const lensDiam = underground ? 0.145 : 0.195
+        const housingShift = underground ? 0 : faceSign * 0.21
+
+        // Mounting hardware: underground wall/ceiling cantilever or elevated gantry clamp bolts.
+        if (underground) {
+          const wallAnchor = trackAt(t, sPos, -t.side * 1.82)
+          const [mx, mz] = toWorld(0, 0)
+          b.pipe(wallAnchor.x, headY + 0.14, wallAnchor.z, mx, headY + 0.14, mz, 0.068, 0x363e45, steel, true)
+          b.pipe(wallAnchor.x, headY - 0.18, wallAnchor.z, mx, headY - 0.18, mz, 0.056, 0x363e45, steel, true)
+          b.pipe(mx, headY + headH * 0.5, mz, mx, 4.4, mz, 0.054, 0x454e56, steel, true)
+        } else {
+          for (const dy of [-0.34, 0.34]) {
+            const [bx, bz] = toWorld(faceSign * 0.075, 0)
+            b.block(bx, headY + dy, bz, 0.08, 0.08, 0.34, 0x475158, steel, yaw)
+          }
+        }
+
+        // Matte-black signal housing + ovalized target backplate with crisp white edge border.
+        const [hx, hz] = toWorld(housingShift, 0)
+        b.block(hx, headY, hz, 0.24, headH, headD, 0x1e2328, steel, yaw)
+        const [bx, bz] = toWorld(housingShift + faceSign * 0.138, 0)
+        b.block(bx, headY, bz, 0.026, backH + 0.04, backD + 0.04, 0xeaece7, solid, yaw)
+        const [fx, fz] = toWorld(housingShift + faceSign * 0.156, 0)
+        b.block(fx, headY, fz, 0.024, backH - 0.03, backD - 0.03, 0x161a1e, steel, yaw)
+
+        // 3 vertical JR West LED aspects (TOP = Green, MIDDLE = Yellow, BOTTOM = Red) + matte-black hoods.
+        const aspectYs = [headY + lensStep, headY, headY - lensStep] as const
+        const idxs: number[] = []
+        for (const ay of aspectYs) {
+          const [lx, lz] = toWorld(housingShift + faceSign * 0.18, 0)
+          idxs.push(pushLens(lx, ay, lz, lensDiam, yaw))
+          // Deep matte-black open tubular optical visor hood arching over the top of each LED lens.
+          const [vx, vz] = toWorld(housingShift + faceSign * 0.28, 0)
+          b.block(
+            vx,
+            ay,
+            vz,
+            lensDiam * 1.18,
+            0.22,
+            lensDiam * 1.18,
+            0xffffff,
+            hoodMat,
+            yaw,
+            0,
+            Math.PI / 2,
+            hoodGeo,
+          )
+        }
+        // Subtle rear pilot indicator lamp on back of housing so home signals show live state from platform ends.
+        const [rx, rz] = toWorld(housingShift - faceSign * 0.135, 0)
+        const pilotIdx = pushLens(rx, headY, rz, underground ? 0.075 : 0.095, yaw)
+
+        // Crisp white/black JR West signal ID plaque ("1出", "2出", ..., "24場") on both faces.
+        const plaqueY = underground ? 4.02 : 4.48
+        const plaqueW = underground ? 0.34 : 0.42
+        const plaqueH = underground ? 0.21 : 0.26
+        const pCenterAlong = underground ? 0 : 0
+        const [pcx, pcz] = toWorld(pCenterAlong, 0)
+        b.block(pcx, plaqueY, pcz, 0.06, plaqueH + 0.03, plaqueW + 0.03, 0x22272c, steel, yaw)
+        for (const sideDir of [-1, 1]) {
+          const [px, pz] = toWorld(pCenterAlong + sideDir * 0.044, 0)
+          addPlaque(plaqueIndex, px, plaqueY, pz, plaqueW, plaqueH, yaw + (sideDir * Math.PI) / 2)
+        }
+
+        slots.push({
+          track: t,
+          kind,
+          dist: Math.abs(sPos),
+          lensIdx: [idxs[0], idxs[1], idxs[2]],
+          pilotIdx,
+        })
+      }
+    }
+
+    b.finish()
+    if (plaqueGeos.length) {
+      const plaqueMesh = new T.Mesh(mergeGeometries(plaqueGeos), plaqueMat)
+      plaqueMesh.name = name + '-plaques'
+      group.add(plaqueMesh)
+    }
+    const lenses = new T.InstancedMesh(lensGeo, lensMat, lensMatrices.length)
+    lenses.name = name + '-lenses'
+    lenses.frustumCulled = false
+    for (let i = 0; i < lensMatrices.length; i++) {
+      lenses.setMatrixAt(i, lensMatrices[i])
+      lenses.setColorAt(i, signalLensOff.R)
+    }
+    lenses.instanceMatrix.needsUpdate = true
+    if (lenses.instanceColor) lenses.instanceColor.needsUpdate = true
+    group.add(lenses)
+
+    const update = (time: number, visible: boolean) => {
+      group.visible = visible
+      if (!visible) return
+      let dirty = false
+      for (const slot of slots) {
+        const state = trainState(slot.track, time)
+        const aspect = resolveSignalAspect(slot.track, state, time, slot.kind, slot.dist)
+        if (slot.last === aspect) continue
+        slot.last = aspect
+        const [gIdx, yIdx, rIdx] = slot.lensIdx
+        lenses.setColorAt(gIdx, aspect === 'G' ? signalLensOn.G : signalLensOff.G)
+        lenses.setColorAt(yIdx, aspect === 'Y' ? signalLensOn.Y : signalLensOff.Y)
+        lenses.setColorAt(rIdx, aspect === 'R' ? signalLensOn.R : signalLensOff.R)
+        lenses.setColorAt(slot.pilotIdx, signalLensOn[aspect])
+        dirty = true
+      }
+      if (dirty && lenses.instanceColor) lenses.instanceColor.needsUpdate = true
+    }
+    update(0, true)
+    return update
+  }
+
+  const updateElevated = buildLayer('jr-signals-elevated', false)
+  const updateUnderground = buildLayer('jr-signals-umekita', true)
+  return (time: number, elevated: boolean, underground: boolean) => {
+    updateElevated(time, elevated)
+    updateUnderground(time, underground)
+  }
+}
+
+function tracksideHardware(b: TrackBatch, t: Track, kmGeos: T.BufferGeometry[]) {
+  const { side, start, end } = t
+  const underground = t.y < 0
+  const shoulderZ = -side * 1.48
+
+  // 1. Electric switch point machines (転てつ機) strictly in outer throat ballast shoulders (top <= -0.96 m).
+  const pointPositions = underground
+    ? t.number === 22 || t.number === 23
+      ? [end + 18]
+      : [start - 18, end + 18]
+    : [start - 18, start - 42, end + 18, end + 42]
+  for (const s of pointPositions) {
+    // Twin extended switch timbers & cast-iron point-machine drive cabinet
+    for (const ds of [-0.26, 0.26]) {
+      b.block(s + ds, -1.317, -side * 0.56, 0.2, 0.145, 2.55, 0x5c5852)
+    }
+    b.block(s, -1.14, shoulderZ, 0.86, 0.3, 0.5, 0x3b4349, steel)
+    b.block(s, -0.975, shoulderZ, 0.78, 0.036, 0.42, 0xe2b426)
+    b.block(s + 0.54, -1.19, shoulderZ, 0.2, 0.22, 0.24, 0x899296, steel)
+    // Twin transverse throw rods connecting drive box to both rail webs (below rail top -1.075 m)
+    for (const ds of [-0.14, 0.14]) {
+      b.block(s + ds, -1.21, -side * 0.48, 0.042, 0.036, 1.92, 0x697176, steel)
+    }
+  }
+
+  // 2. Track-circuit impedance bonds (インピーダンスボンド) centered between rails (top -1.15 m < -1.075 m).
+  const bondPositions = underground
+    ? [start + 22, end - 16]
+    : [start - 8, start + 14, end - 14, end + 8]
+  for (const s of bondPositions) {
+    b.block(s, -1.275, 0, 0.52, 0.17, 0.46, 0x343c42, steel)
+    for (let k = -1.5; k <= 1.5; k += 1) {
+      b.block(s + k * 0.11, -1.178, 0, 0.036, 0.032, 0.42, 0x4c565d, steel)
+    }
+    for (const ds of [-0.12, 0.12]) {
+      b.block(s + ds, -1.185, 0, 0.038, 0.028, 1.06, 0x704a36, steel)
+    }
+  }
+
+  // 3. Authentic Tokaido Main Line (556.3–556.5 km) & Osaka Loop Line (0.0 km) kilometer posts (キロポスト).
+  if (!underground && (t.number === 1 || t.number === 2 || t.number === 6 || t.number === 8 || t.number === 11)) {
+    const kmList: readonly [s: number, cell: number][] =
+      t.number <= 2
+        ? [
+            [0, 0],
+            [-112, 0],
+          ]
+        : [
+            [0, 2],
+            [-104, 3],
+            [96, 1],
+          ]
+    const kz = -side * 1.72
+    for (const [s, cell] of kmList) {
+      if (s < start - 6 || s > end + 6) continue
+      b.block(s, -1.06, kz, 0.068, 0.68, 0.068, 0x7e878b, steel)
+      b.block(s, -0.74, kz, 0.044, 0.24, 0.34, 0x262c31, steel)
+      const p = trackAt(t, s, kz)
+      const col = cell % 2
+      const row = Math.floor(cell / 2)
+      for (const d of [-1, 1]) {
+        const g = new T.PlaneGeometry(0.32, 0.2)
+        const uv = g.attributes.uv
+        for (let i = 0; i < uv.count; i++) {
+          const u = (col + 0.03 + uv.getX(i) * 0.94) / 2
+          const v = (1 - row + 0.03 + uv.getY(i) * 0.94) / 2
+          uv.setXY(i, u, v)
+        }
+        const fx = p.x + Math.cos(p.yaw) * d * 0.03
+        const fz = p.z - Math.sin(p.yaw) * d * 0.03
+        kmGeos.push(g.rotateY(p.yaw + (d * Math.PI) / 2).translate(fx, -0.74, fz))
+      }
+    }
+  }
+
+  // 4. Track 1 elevated south outer noise-barrier parapet & guardrail (strictly outside train & column envelopes).
+  if (t.number === 1) {
+    const pStart = start - 18
+    const pEnd = end + 11
+    const pMid = (pStart + pEnd) * 0.5
+    const pLen = pEnd - pStart
+    const oz = 1.84
+    b.block(pMid, -0.78, oz, pLen, 1.24, 0.22, 0x6b7377)
+    b.block(pMid, 0.34, oz + 0.04, pLen, 0.9, 0.072, 0x9aa3a7, steel)
+    b.block(pMid, 0.84, oz, pLen, 0.076, 0.16, aluminum, steel)
+    for (let s = pStart; s <= pEnd; s += 4) {
+      b.block(s, 0.35, oz - 0.02, 0.11, 1.02, 0.12, 0x4c565c, steel)
+    }
+  }
 }
 
 function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material, strip: T.Material) {
@@ -725,6 +1185,8 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
   const strip = platformStrip()
   const numbers = numberAtlas()
   const notice = gateNotice()
+  const kmMat = kmPostAtlas()
+  const updateSignals = railSignals(scene)
   const drainage = new T.MeshStandardMaterial({ color: 0x494c50, roughness: 0.87 })
   const units = tracks.map((t, index) => {
     const group = new T.Group()
@@ -737,7 +1199,9 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
     bed.add(sleepers)
     const base = new TrackBatch(bed, t)
     const ties = new TrackBatch(sleepers, t)
+    const kmGeos: T.BufferGeometry[] = []
     trackBed(base, ties, t, gravel, strip)
+    tracksideHardware(base, t, kmGeos)
     if (t.side === 1 && t.number !== 24) {
       bed.add(new T.Mesh(betweenRails(t, tracks[index + 1]), drainage))
       for (const z of [-1.745, -1.858])
@@ -746,6 +1210,11 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
     if (t.number === 22) umekitaMedian(bed, t, tracks[index + 1])
     ties.finish()
     base.finish()
+    if (kmGeos.length) {
+      const kmMesh = new T.Mesh(mergeGeometries(kmGeos), kmMat)
+      kmMesh.name = 'km-posts-' + t.number
+      bed.add(kmMesh)
+    }
     bed.traverse((m) => {
       m.castShadow = false
     })
@@ -773,6 +1242,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
       p.y <= -6 &&
       ((p.y < -6 && islands.some((a) => contains(a, p.x, p.z, 1))) ||
         stairs.some((r) => onRamp(r, p.x, p.z, 2)))
+    updateSignals(time, elevated, underground)
     for (const { group, bed, sleepers, platform, t, move, gates, updateSeats } of units) {
       group.visible = t.y < 0 ? underground : elevated
       if (!group.visible) continue

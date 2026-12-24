@@ -291,7 +291,7 @@ test('paired tracks have no opening down to the concourse or out of the tunnel',
 test('safety barriers and boarding positions match each train formation', () => {
   const numbers = (kind) => tracks.filter((t) => t.barrier === kind).map((t) => t.number)
   assert.deepEqual(numbers('sliding'), [1, 2, 6, 7])
-  assert.deepEqual(numbers('rope'), [5, 8])
+  assert.deepEqual(numbers('rope'), [3, 4, 5, 8])
   assert.deepEqual(numbers('screen'), [21])
   for (const t of tracks) {
     const centers = doorCenters(t)

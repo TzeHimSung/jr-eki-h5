@@ -81,6 +81,16 @@ function dome(scene: T.Scene) {
       if (z % 15 === 0) {
         b.block(x, h - 0.4, mid, 2.21, 0.29, 0.58, zinc, steel)
         for (const dx of [-0.74, 0, 0.74]) b.block(x + dx, h - 0.555, mid, 0.63, 0.036, 0.41, 0xfff6da, glow)
+        if (Math.abs(i) <= 7) {
+          // Flanking truss bottom-chord high-bay LED floodlight arrays illuminating the elevated platforms below.
+          for (const side of [-1, 1]) {
+            const fx = x + side * 1.42
+            b.block(x + side * 1.24, h - 0.42, mid, 0.34, 0.08, 0.18, 0x9aa4a8, steel)
+            b.block(fx, h - 0.52, mid, 0.54, 0.21, 0.42, 0x2b3238, steel, 0, 0.16)
+            b.block(fx, h - 0.41, mid, 0.58, 0.045, 0.46, 0xb8c0c2, steel, 0, 0.16)
+            b.block(fx, h - 0.635, mid - 0.018, 0.46, 0.032, 0.34, 0xfff6dc, glow, 0, 0.16)
+          }
+        }
       }
     }
     if (i === 8) continue
@@ -90,6 +100,32 @@ function dome(scene: T.Scene) {
     for (let z = -47.5; z <= 47.5; z += 20) {
       b.pipe(x, y(z) - 3.74, z, x + 11, y(z) - 3.74, z, 0.22, pearl)
       for (const dx of [0, 11]) b.pipe(x + dx, y(z) - 3.74, z, x + 5.5, y(z), z, 0.124, pearl)
+    }
+  }
+  // East & west gable end wind-bracing diagonal truss frames & glazed fascia trim at x = ±88
+  // (kept strictly within x in [-89.94, 89.94] and z in [-49.9, 49.9] to preserve 180 x 100 m roof bounds).
+  for (const sign of [-1, 1]) {
+    const edgeX = sign * 88
+    const outerX = edgeX + sign * 1.78
+    const fasciaX = sign * 89.84
+    b.pipe(outerX, y(-50) - 3.74, -50, outerX, y(50) - 3.74, 50, 0.3, pearl)
+    for (let z = -50; z <= 50; z += 10) {
+      b.pipe(outerX, y(z), z, outerX, y(z) - 3.74, z, 0.2, pearl)
+      b.pipe(edgeX, y(z) - 3.74, z, outerX, y(z) - 3.74, z, 0.22, pearl)
+      if (z < 50) {
+        b.pipe(outerX, y(z), z, outerX, y(z + 10) - 3.74, z + 10, 0.155, pearl)
+        b.pipe(outerX, y(z) - 3.74, z, outerX, y(z + 10), z + 10, 0.155, pearl)
+      }
+      if (z >= -45 && z <= 35 && (z + 50) % 20 === 0) {
+        b.pipe(edgeX, y(z) - 3.74, z, edgeX - sign * 11, y(z + 10) - 3.74, z + 10, 0.145, pearl)
+      }
+    }
+    // Subtle translucent blue-glass gable fascia wind-apron with brushed aluminum top/bottom trim.
+    b.block(fasciaX, mid - 0.68, 0, 0.048, 1.8, span - 0.8, 0xa6c5d4, glass, 0, angle)
+    b.block(fasciaX, mid + 0.26, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, steel, 0, angle)
+    b.block(fasciaX, mid - 1.62, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, steel, 0, angle)
+    for (let z = -45; z <= 45; z += 10) {
+      b.block(fasciaX, y(z) - 0.68, z, 0.095, 1.76, 0.1, 0xb8c0c2, steel, 0, angle)
     }
   }
   for (let z = -50; z <= 50; z += 2.5) b.block(0, y(z) + 0.19, z, 180, 0.27, 0.115, 0xd7dcd8, solid, 0, angle)
@@ -356,6 +392,34 @@ function gateBuildings(b: Batch) {
     if (Math.abs(x) <= 11) continue
     b.pipe(x, 6, 52.4, x, 21.32, 52.4, 1.14, 0xa5a8ab)
     for (const dx of [-4.6, 4.6]) b.pipe(x, 19.13, 52.4, x + dx, roofY(50) - 4.18, 50, 0.56, ivory)
+    // Horizontal longitudinal wind tie-beam linking adjacent giant south columns.
+    b.block(x, 16.4, 52.4, 1.44, 1.12, 1.38, 0x525b62, steel)
+    if (x < 88 && Math.abs(x + 11) > 11) {
+      b.block(x + 5.5, 16.4, 52.4, 9.6, 0.88, 0.64, ivory, steel)
+    }
+    // Giant architectural rainwater downspout swept from the south eave trough down the column cheek.
+    const dsX = x + 0.78
+    b.block(dsX, roofY(50) - 4.86, 50.06, 1.06, 0.44, 0.82, 0x626c72, steel)
+    b.pipe(dsX, roofY(50) - 5.04, 50.2, dsX, 21.55, 52.4, 0.34, 0x8c969c, steel)
+    b.pipe(dsX, 21.55, 52.4, dsX, 6.46, 52.4, 0.34, 0x8c969c, steel)
+    for (const cy of [9.2, 12.6, 16.0, 19.4]) {
+      b.block(dsX - 0.16, cy, 52.4, 0.56, 0.16, 0.44, 0x363e44, steel)
+    }
+    b.block(dsX, 6.26, 52.4, 0.56, 0.52, 0.56, 0x4c545a, steel)
+    // Heavy column base pedestal & high-visibility railside steel crash guard cage (z = 51.44..53.36).
+    b.block(x, 6.42, 52.4, 2.04, 0.84, 1.8, 0x6b7074)
+    b.block(x, 6.875, 52.4, 2.12, 0.07, 1.88, 0x9ea6aa, steel)
+    for (const sx of [-1, 1]) {
+      for (const sz of [-1, 1]) {
+        b.block(x + sx * 1.1, 7.36, 52.4 + sz * 0.94, 0.13, 0.92, 0.13, 0x282e33, steel)
+      }
+      for (const gy of [7.14, 7.66]) {
+        b.block(x + sx * 1.1, gy, 52.4, 0.082, 0.082, 1.82, 0xeeb822, steel)
+      }
+    }
+    for (const gy of [7.14, 7.66]) {
+      b.block(x, gy, 51.46, 2.12, 0.082, 0.082, 0xeeb822, steel)
+    }
   }
   b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory)
   // Soffits above the 2F retail galleries; open at the central escalator bay.

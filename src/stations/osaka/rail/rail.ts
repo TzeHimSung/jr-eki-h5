@@ -104,7 +104,7 @@ function track(
     direction: number === 2 || number >= 22 || (number >= 7 && number <= 11) ? 1 : -1,
     barrier: [1, 2, 6, 7].includes(number)
       ? 'sliding'
-      : number === 5 || number === 8
+      : [3, 4, 5, 8].includes(number)
         ? 'rope'
         : number === 21
           ? 'screen'
