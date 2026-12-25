@@ -253,20 +253,6 @@ for (const [i, a] of ekimae.entries()) {
 for (const [i, start, length, edge, shops] of ekimaeExtra) {
   row(ekimae[i], start, length, edge, shops)
 }
-const kitte = { x: -252, z: 94, yaw: 0 }
-row(kitte, -39, 75, -14, [
-  ['FRESHNESS BURGER', 'takeaway'],
-  ['ポーたま', 'bento'],
-  ['CRISP SALAD WORKS', 'bento'],
-  ['MILK DO dore iku?', 'patisserie'],
-  ['デリカキッチン', 'bento'],
-])
-row(kitte, -39, 66, 13, [
-  ['FamilyMart', 'grocery', '#087456'],
-  ['よつ葉ホワイトコージ', 'patisserie'],
-  ['スギ薬局', 'perfume'],
-  ['TULLY’S COFFEE', 'coffee'],
-])
 
 export function shopCenter(r: RetailRun) {
   return localPoint(r.site.x, r.site.z, r.site.yaw, r.start + r.length / 2, r.edge)

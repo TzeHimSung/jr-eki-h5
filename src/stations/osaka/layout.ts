@@ -32,6 +32,8 @@ import { diamorPlan } from './districts/underground/diamorLayout.ts'
 import { marubiruPlan } from './districts/west/marubiruLayout.ts'
 import { herbisPlan } from './districts/west/herbisLayout.ts'
 import { west } from './districts/west/westLayout.ts'
+import { kitteB1Plan } from './districts/west/kitteB1Layout.ts'
+import { kitteUpperPlan } from './districts/west/kitteUpperLayout.ts'
 import { sunDecks } from './districts/south/sunLayout.ts'
 import { south } from './station/southGateLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
@@ -651,6 +653,8 @@ for (const district of [
   barchica,
   inogate6fPlan,
   west,
+  kitteB1Plan,
+  kitteUpperPlan,
   herbisPlan,
   marubiruPlan,
   diamorPlan,

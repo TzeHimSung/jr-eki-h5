@@ -57,6 +57,7 @@ import {
   lucuaSouth1213CameraCeilings,
 } from '../districts/south/lucuaSouth1213Layout.ts'
 import { granviaCameraCeilings } from '../districts/south/granviaLayout.ts'
+import { kitteUpperCameraCeilings } from '../districts/west/kitteUpperLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -66,8 +67,16 @@ export const cameraCeilings: WalkMap['cameraCeilings'] = soffits.map((rings) => 
   top: 0,
   rings: rings as Point[][],
 }))
-function room(outline: Point[], y: number, clear: number, top: number, ramps: Ramp[] = []) {
+function room(
+  outline: Point[],
+  y: number,
+  clear: number,
+  top: number,
+  ramps: Ramp[] = [],
+  holes: Point[][] = [],
+) {
   const rings = [[...outline, outline[0]]]
+  for (const h of holes) rings.push([...h, h[0]])
   for (const r of ramps.filter((r) => r.from.y === y)) {
     const hole: Point[] = []
     for (const [s, t] of [
@@ -478,6 +487,7 @@ for (const c of lucuaSouth1011CameraCeilings)
   )
 for (const c of lucuaSouth1213CameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 for (const c of granviaCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+for (const c of kitteUpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps], c.holes)
 room(
   [
     [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],

@@ -40,6 +40,17 @@ import { diamorPlan } from './districts/underground/diamorLayout.ts'
 import { marubiruPlan, maruStaff, maruQueue } from './districts/west/marubiruLayout.ts'
 import { herbisPlan, busStaff, busQueues } from './districts/west/herbisLayout.ts'
 import { kitteTree, west, westDoorFrames } from './districts/west/westLayout.ts'
+import {
+  kitteB1MeetingPoints,
+  kitteB1Plan,
+  kitteB1Staff,
+} from './districts/west/kitteB1Layout.ts'
+import {
+  KITTE_AXCROSS_BOUNDS,
+  kitteUpperMeetingPoints,
+  kitteUpperPlan,
+  kitteUpperStaff,
+} from './districts/west/kitteUpperLayout.ts'
 import { plaza, iceRinkSite } from './districts/umekita/plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './districts/north/cinemaLayout.ts'
 import { northDining, diningStaff } from './districts/north/northDiningLayout.ts'
@@ -223,6 +234,8 @@ export const staff = [
   ...counterStaff(coffee),
   ...barchicaStaff,
   ...inogate6fStaff,
+  ...kitteB1Staff,
+  ...kitteUpperStaff,
   ...juiceStaff,
   ...foodStaff,
   ...marketStaff,
@@ -301,6 +314,8 @@ places.push(
   ...barchica.pins,
   ...inogate6fPlan.pins,
   ...west.pins,
+  ...kitteB1Plan.pins,
+  ...kitteUpperPlan.pins,
   ...herbisPlan.pins,
   ...marubiruPlan.pins,
   ...diamorPlan.pins,
@@ -625,6 +640,8 @@ export const meetingPoints: Spawn[] = [
   ...lucuaSouth1213MeetingPoints,
   ...granviaMeetingPoints,
   ...inogate6fMeetingPoints,
+  ...kitteB1MeetingPoints,
+  ...kitteUpperMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -828,6 +845,20 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     return Math.abs(u) < 0.44 && Math.abs(v) < 6.6
   })
   const inogate6f = p.y === 22 && p.x >= -306 && p.x <= -181 && p.z >= -86 && p.z <= -51
+  const kitteUpper =
+    (p.y === 18 || p.y === 22 || p.y === 26) && p.x >= -301 && p.x <= -179 && p.z >= 50 && p.z <= 113
+  const kitteCarpet = p.y === 26 && kitteUpper && p.x <= -241.5 && p.z <= 86.5
+  const kitteWood =
+    kitteUpper &&
+    ((p.y === 18 &&
+      ((p.x >= KITTE_AXCROSS_BOUNDS.x0 &&
+        p.x <= KITTE_AXCROSS_BOUNDS.x1 &&
+        p.z >= KITTE_AXCROSS_BOUNDS.z0 &&
+        p.z <= KITTE_AXCROSS_BOUNDS.z1) ||
+        (p.x >= -292 && p.x <= -240 && p.z >= 68 && p.z <= 76.5))) ||
+      (p.y === 26 &&
+        ((p.x >= -210.4 && p.x <= -205.2 && p.z >= 58.2 && p.z <= 86.6) ||
+          (p.x >= -230.8 && p.x <= -211.2 && p.z >= 76.5 && p.z <= 81.1))))
   const indoor =
     !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
     (p.y < 0 ||
@@ -845,9 +876,9 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     ? 'steps'
     : style === 'platform'
       ? 'platform'
-      : style === 'cinema'
+      : style === 'cinema' || kitteCarpet
         ? 'carpet'
-        : inogate6f || style === 'deck' || style === 'roofGarden'
+        : inogate6f || kitteWood || style === 'deck' || style === 'roofGarden'
           ? 'wood'
           : style === 'park'
             ? 'park'
@@ -887,6 +918,13 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(-223, 18, -67.7, 24, 1.8),
     localSpot(-246.8, 22, -67.2, 26, 1.8),
     localSpot(-198.0, 22, -73.0, 20, 1.8),
+    localSpot(-264.0, -6, 84.0, 34, 2.2),
+    localSpot(-222.0, -6, 90.0, 24, 2.2),
+    localSpot(-258.0, 18, 72.2, 42, 1.8),
+    localSpot(-198.0, 18, 75.0, 22, 1.8),
+    localSpot(-232.0, 22, 78.0, 52, 1.8),
+    localSpot(-218.0, 26, 68.8, 22, 1.8),
+    localSpot(-198.0, 26, 72.0, 20, 1.8),
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),

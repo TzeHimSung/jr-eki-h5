@@ -67,11 +67,11 @@ const read = async (f) =>
   gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('Phase 1 Contracts: 53 lifts / 192 landings, <=560 places, unique IDs, trilingual copy with 0 CJK in en, staff/meeting points, SHARE LOUNGE boundary & 6F ambience', () => {
-  assert.equal(w.lifts.length, 53)
+test('Phase 1 Contracts: 54 lifts / 198 landings, <=560 places, unique IDs, trilingual copy with 0 CJK in en, staff/meeting points, SHARE LOUNGE boundary & 6F ambience', () => {
+  assert.equal(w.lifts.length, 54)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    192,
+    198,
   )
   assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)
   assert.ok(w.lifts.includes(inogateLift), 'existing inogateLift must remain registered')

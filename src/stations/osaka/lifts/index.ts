@@ -1,5 +1,5 @@
-// Single source of truth aggregating Osaka Station's 52 interactive lift banks
-// (22 paid JR barrier-free lifts + 30 public commercial/interchange lifts).
+// Single source of truth aggregating Osaka Station's 54 interactive lift banks
+// (22 paid JR barrier-free lifts + 32 public commercial/interchange lifts).
 import { southExpress } from '../districts/south/sunLayout.ts'
 import { westCorridorLift, westCorridorLiftPlan } from '../station/skyCorridorLayout.ts'
 import { transferLifts, transferPlan } from '../station/westTransferLayout.ts'
@@ -23,7 +23,7 @@ import {
 import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
 import { inogateLiftPlan, inogateLifts } from './inogateLiftLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
-import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
+import { kitteLiftPlan, kitteLifts } from './kitteLiftLayout.ts'
 import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
 import { lucuaInteriorLifts, lucuaInteriorLiftsPlan } from './lucuaInteriorLiftsLayout.ts'
 import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
@@ -38,7 +38,7 @@ export const commercialPublicLifts = [
   atriumLift,
   carillonLift,
   cinemaLift,
-  kitteLift,
+  ...kitteLifts,
   linksLift,
   sanbangaiLift,
   ...inogateLifts,

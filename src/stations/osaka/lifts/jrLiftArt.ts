@@ -17,7 +17,7 @@ import { carillonLift } from './carillonLiftLayout.ts'
 import { carillonLiftArt } from './carillonLiftArt.ts'
 import { cinemaLift } from './cinemaLiftLayout.ts'
 import { cinemaLiftArt } from './cinemaLiftArt.ts'
-import { kitteLift } from './kitteLiftLayout.ts'
+import { kitteLifts } from './kitteLiftLayout.ts'
 import { kitteLiftArt } from './kitteLiftArt.ts'
 import { linksLift } from './linksLiftLayout.ts'
 import { linksLiftArt } from './linksLiftArt.ts'
@@ -483,7 +483,7 @@ export function stationLifts(scene: T.Scene) {
     observation(time, p, ride?.lift === atriumLift ? ride : undefined)
     midoSide(time, p, ride?.lift === carillonLift ? ride : undefined)
     cinema(time, p, ride?.lift === cinemaLift ? ride : undefined)
-    kitte(time, p, ride?.lift === kitteLift ? ride : undefined)
+    kitte(time, p, ride && (kitteLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     links(time, p, ride?.lift === linksLift ? ride : undefined)
     sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
     inogate(time, p, ride && (inogateLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)

@@ -101,11 +101,11 @@ const PHASE4_DAIMARU_SURVEY_SPOTS = [
   'daimaru-8f-se-overlook',
 ]
 
-test('Phase 4 Contracts: 53 lifts / 192 landings, 6F–8F pins/staff/meeting points, zero CJK in en, SE overlook, SW cafes, express core & active 8F->10F zones', () => {
-  assert.equal(w.lifts.length, 53)
+test('Phase 4 Contracts: 54 lifts / 198 landings, 6F–8F pins/staff/meeting points, zero CJK in en, SE overlook, SW cafes, express core & active 8F->10F zones', () => {
+  assert.equal(w.lifts.length, 54)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    192,
+    198,
   )
 
   // Skip-stop lift definitions (#7-10 & #31-33 skip 4F/5F & 9F cleanly)

@@ -7,6 +7,7 @@ import {
   glass,
   glow,
   label,
+  onResetArt,
   railing,
   random,
   solid,
@@ -14,8 +15,10 @@ import {
   steelGray,
   warm,
 } from '../../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } from '../../signage/index.ts'
 import type { Point } from '../../../../core/world.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { curtainWall, glazedStrip, wallRuns } from '../interiors/office.ts'
 import { jpFootprint, kittePockets, kitteTree } from './westLayout.ts'
 
@@ -25,6 +28,29 @@ const stone = 0xdbd8cc,
 const plate = (name: string, sub: string, w: number, h: number, theme: SignThemeId = 'kitte') =>
   umedaFaceMaterial({ jp: name, en: sub || undefined, align: 'center' }, w, h, theme, `KITTE ${name}`)
 
+let cachedCurtainGlass: T.MeshStandardMaterial | null = null
+function kitteCurtainGlass() {
+  if (!cachedCurtainGlass) {
+    cachedCurtainGlass = new T.MeshStandardMaterial({
+      name: 'KITTE 4F-6F Curtain Glazing',
+      color: 0x9ec4d4,
+      transparent: true,
+      opacity: 0.22,
+      depthWrite: false,
+      metalness: 0.52,
+      roughness: 0.1,
+      side: T.FrontSide,
+    })
+  }
+  return cachedCurtainGlass
+}
+onResetArt(() => {
+  if (cachedCurtainGlass) {
+    cachedCurtainGlass.dispose()
+    cachedCurtainGlass = null
+  }
+})
+
 // The lower volume wraps the old postal site. The wider office floors
 // change to a glazed hotel crown above the tall mechanical belt.
 export function jpTower(g: T.Group) {
@@ -32,6 +58,8 @@ export function jpTower(g: T.Group) {
   const office = glazedStrip(75, 0x293849, false, 19),
     hotel = glazedStrip(127, 0x182c3c, true, 10)
   const podium = glazedStrip(834, 0x454446, false, 1, 12)
+  podium.side = T.FrontSide
+  const curtainGlass = kitteCurtainGlass()
   const block: Point[] = [
     [-298, 55],
     [-212, 55],
@@ -66,36 +94,105 @@ export function jpTower(g: T.Group) {
   }
   b.block(-253, 186.9, 84, 82, 2.2, 45, 0x57616c)
   // Silver vertical screens and horizontal cuts around KITTE and the
-  // theatre. Leave the accessible levels to the open storefront geometry.
-  wallRuns(jpFootprint, (x, z, angle, len) => {
+  // theatre. Hollow 4F-6F (y in [18.0, 32.0]) with true transparent FrontSide
+  // curtain glazing while retaining the opaque 7F-9F office podium belt above.
+  wallRuns(jpFootprint, (x, z, angle, len, edgeIdx) => {
     const u = Math.cos(angle),
       v = Math.sin(angle)
-    b.block(x, 30.17, z, len, 24.53, 0.56, 0x7c848b, steel, angle)
-    for (let j = 0; j < 4; j++) {
-      const h = 19.87 + 6.04 * j,
-        n = Math.ceil(len / 28)
-      for (let k = 0; k < n; k++) {
-        const t = len * ((k + 0.5) / n - 0.5)
-        b.wall(x + u * t + v * 0.342, h + 0.61, z - v * t + u * 0.342, len / n, 4.62, angle, podium)
-      }
-      b.block(x, h + 2.76, z, len, 0.92, 1.04, stone, steel, angle)
-      b.block(x, h + 2.26, z, len, 0.107, 1.08, warm, glow, angle)
+    const isNorth = edgeIdx === 1
+
+    // 4F-6F true transparent FrontSide curtain glazing (opacity 0.22) split cleanly
+    // between the 4F/5F (21.85), 5F/6F (25.85), and 6F roof (32.15) spandrel bands.
+    const gx = x + v * 0.16,
+      gz = z + u * 0.16
+    for (const [cy, h] of [
+      [19.74, 3.4],
+      [23.82, 3.26],
+      [28.97, 5.54],
+    ] as const) {
+      b.block(gx, cy, gz, len, h, 0.08, 0x9ec4d4, curtainGlass, angle)
     }
-    const n = Math.ceil(len / 0.91)
-    for (let i = 0; i < n; i++) {
-      const t = len * (i / n - 0.5)
+
+    // Slim horizontal stone spandrel floor bands at 4F/5F, 5F/6F & 6F roof + warm glow strips
+    for (const [sy, sh, sd, gy] of [
+      [21.85, 0.6, 0.78, 21.51],
+      [25.85, 0.6, 0.78, 25.51],
+      [32.15, 0.62, 0.84, 31.8],
+    ] as const) {
+      b.block(x + v * 0.2, sy, z + u * 0.2, len - 0.08, sh, sd, stone, steel, angle)
+      b.block(x + v * 0.2, gy, z + u * 0.2, len - 0.12, 0.064, sd + 0.04, warm, glow, angle)
+    }
+
+    // Glazing mullions on 4F-6F: crisp airy white mullions on 6F NW Sky Theater MBS bay
+    // (x in [-302, -240], z ~ 51) and clean architectural mullions elsewhere.
+    const mullionStep = isNorth ? 2.4 : 3.2
+    const mullionCount = Math.ceil(len / mullionStep)
+    for (let i = 1; i < mullionCount; i++) {
+      const t = len * (i / mullionCount - 0.5)
+      const px = gx + u * t,
+        pz = gz - v * t
+      const skyTheaterBay = isNorth && px >= -302 && px <= -240
+      b.block(px, 19.74, pz, 0.09, 3.38, 0.14, 0x5c5852, steel, angle)
+      b.block(px, 23.82, pz, 0.09, 3.24, 0.14, 0x5c5852, steel, angle)
+      b.block(
+        px,
+        28.97,
+        pz,
+        skyTheaterBay ? 0.09 : 0.11,
+        5.52,
+        skyTheaterBay ? 0.16 : 0.14,
+        skyTheaterBay ? 0xeeeae2 : 0x5c5852,
+        steel,
+        angle,
+      )
+    }
+
+    // Exterior silver vertical louver blades on 4F-6F (offset +0.56 m): airy spacing on
+    // panoramic north frontage and louver-free across the 6F NW Sky Theater MBS foyer bay.
+    const lowerLouverStep = isNorth ? 1.82 : 1.2
+    const lowerLouverCount = Math.ceil(len / lowerLouverStep)
+    for (let i = 0; i < lowerLouverCount; i++) {
+      const t = len * ((i + 0.5) / lowerLouverCount - 0.5)
+      const lx = x + u * t + v * 0.56,
+        lz = z - v * t + u * 0.56
+      const wBlade = i % 4 ? 0.125 : 0.2
+      b.block(lx, 19.74, lz, wBlade, 3.34, 0.36, 0xd6d3c8, steel, angle)
+      b.block(lx, 23.82, lz, wBlade, 3.2, 0.36, 0xd6d3c8, steel, angle)
+      if (!(isNorth && lx >= -302 && lx <= -240)) {
+        b.block(lx, 28.97, lz, wBlade, 5.48, 0.36, 0xd6d3c8, steel, angle)
+      }
+    }
+
+    // 7F-9F office podium belt (y in [32.49, 42.43]): solid opaque wall + 2 podium bands
+    // seamlessly supporting the y >= 42.4 JP Tower office & hotel crown.
+    b.block(x, 37.46, z, len, 9.94, 0.56, 0x7c848b, steel, angle)
+    const segs = Math.ceil(len / 28)
+    for (const bandY of [34.8, 39.8]) {
+      for (let k = 0; k < segs; k++) {
+        const t = len * ((k + 0.5) / segs - 0.5)
+        b.wall(x + u * t + v * 0.342, bandY, z - v * t + u * 0.342, len / segs, 4.1, angle, podium)
+      }
+    }
+    b.block(x, 37.3, z, len - 0.08, 0.68, 1.04, stone, steel, angle)
+    b.block(x, 36.91, z, len - 0.12, 0.08, 1.08, warm, glow, angle)
+    b.block(x, 42.16, z, len - 0.08, 0.56, 1.04, stone, steel, angle)
+    b.block(x, 41.84, z, len - 0.12, 0.07, 1.08, warm, glow, angle)
+    const upperLouverCount = Math.ceil(len / 0.91)
+    for (let i = 0; i < upperLouverCount; i++) {
+      const t = len * ((i + 0.5) / upperLouverCount - 0.5)
       b.block(
         x + u * t + v * 0.56,
-        30,
+        37.46,
         z - v * t + u * 0.56,
         i % 4 ? 0.131 : 0.23,
-        24.62,
+        9.86,
         0.47,
         0xd6d3c8,
         steel,
         angle,
       )
     }
+
     for (const y of [5.72, 11.71, 17.65]) {
       b.block(x, y, z, len + 0.168, 0.72, 0.69, white, steel, angle)
       b.block(x, y - 0.35, z, len, 0.068, 0.72, warm, glow, angle)
@@ -124,7 +221,7 @@ export function jpTower(g: T.Group) {
   b.block(-216, 4.09, 51, 10, 0.206, 0.51, bronze, steel)
   b.block(-216, 4.66, 51.13, 4.96, 1.21, 0.066, 0x91bac7, glass)
   b.wall(-216, 4.64, 50.18, 8.21, 1.24, Math.PI, plate('ＫＩＴＴＥ 大阪', '', 8.21, 1.24, 'kitte'))
-  b.wall(-179.56, 12.54, 78, 13.1, 2.7, Math.PI / 2, plate('ＫＩＴＴＥ', 'OSAKA', 13.1, 2.7, 'kitte'))
+  b.wall(-179.1, 12.54, 78, 13.1, 2.7, Math.PI / 2, plate('ＫＩＴＴＥ', 'OSAKA', 13.1, 2.7, 'kitte'))
   b.finish()
 }
 
@@ -148,7 +245,19 @@ function historicCube(g: T.Group) {
   })
   const cladding = new T.MeshStandardMaterial({ map: tile, color: 0xc5c0b9, roughness: 0.65 })
   const inside = glazedStrip(334, 0x382c27, true, 1, 3)
-  b.block(-216, 9, 92.51, 17.94, 18, 14.92, 0x564c43)
+  inside.side = T.FrontSide
+  onResetArt(() => {
+    tile.dispose()
+    releaseDrawingSurface(tile.image)
+    cladding.dispose()
+    if (inside.map instanceof T.CanvasTexture) {
+      inside.map.dispose()
+      releaseDrawingSurface(inside.map.image)
+    }
+    inside.dispose()
+  })
+  // Cap historic cube cleanly at y = 17.90 (4 cm below 3F ceiling top 17.94) so 3F ceiling & 4F AxCROSS have zero coplanar conflict.
+  b.block(-216, 8.95, 92.51, 17.94, 17.90, 14.92, 0x564c43)
   for (let j = 0; j < 4; j++) {
     const y = 2.24 + j * 4.48
     for (let i = 0; i < 4; i++)
@@ -180,18 +289,20 @@ function historicCube(g: T.Group) {
   }
   for (let i = 0; i <= 3; i++) {
     const x = -224.74 + i * 5.82
-    b.block(x, 9, 81.78, 0.72, 17.99, 0.79, 0x837f79)
-    for (let j = 0; j < 4; j++) b.wall(x, 2.28 + j * 4.44, 81.37, 0.68, 4.44, Math.PI, cladding)
+    b.block(x, 8.97, 81.78, 0.72, 17.94, 0.79, 0x837f79)
+    for (let j = 0; j < 4; j++) b.wall(x, 2.24 + j * 4.44, 81.37, 0.68, 4.44, Math.PI, cladding)
   }
   for (const sign of [-1, 1])
     for (let j = 0; j < 4; j++) {
       const x = -216 + 9 * sign,
         z = 84.25 + j * 4.5
       for (let k = 0; k < 4; k++) {
-        b.wall(x, 2.25 + k * 4.5, z, 4.5, 4.5, (sign * Math.PI) / 2, cladding)
-        b.wall(x + sign * 0.045, 2.34 + k * 4.5, z, 3.9, 3.6, (sign * Math.PI) / 2, inside)
+        const ch = k === 3 ? 4.44 : 4.5
+        const cy = k === 3 ? 15.72 : 2.25 + k * 4.5
+        b.wall(x, cy, z, 4.5, ch, (sign * Math.PI) / 2, cladding)
+        b.wall(x + sign * 0.045, 2.34 + k * 4.46, z, 3.9, 3.6, (sign * Math.PI) / 2, inside)
         for (let n = -1; n <= 1; n++)
-          b.block(x + sign * 0.087, 2.34 + k * 4.5, z + n, 0.095, 3.69, 0.054, bronze, steel)
+          b.block(x + sign * 0.087, 2.34 + k * 4.46, z + n, 0.095, 3.69, 0.054, bronze, steel)
       }
     }
   b.finish()
@@ -299,6 +410,234 @@ function signing(b: Batch) {
     front: { jp: 'ガーデンアベニュー', en: 'Garden Avenue', floor: 'B1F', arrow: 'right' },
     name: 'KITTE to Garden Avenue',
   })
+  // Iconic KITTE Osaka twin red & navy Japan Post mailboxes with Posukuma toppers
+  // tucked neatly along the south Osaka Central Post Office glass frontage.
+  for (const [mx, bodyColor, bearColor] of [
+    [-237.2, 0xc42620, 0xc98a38],
+    [-235.5, 0x1b3f5e, 0xeae5db],
+  ] as const) {
+    const mz = 116.82
+    b.pipe(mx, 0, mz, mx, 0.62, mz, 0.16, 0x26292d, steel)
+    b.block(mx, 0.03, mz, 0.34, 0.06, 0.34, 0x202226, steel)
+    b.block(mx, 0.99, mz, 0.54, 0.74, 0.42, bodyColor, steel)
+    b.block(mx, 1.38, mz, 0.58, 0.05, 0.46, bodyColor, steel)
+    // Dual silver mail slots & white postal pickup schedule plates facing south (+Z)
+    for (const dx of [-0.13, 0.13]) {
+      b.block(mx + dx, 1.24, mz + 0.218, 0.2, 0.055, 0.022, 0xd4d8dc, steel)
+      b.block(mx + dx, 1.07, mz + 0.216, 0.19, 0.18, 0.014, 0xf2eee4)
+    }
+    b.block(mx, 0.8, mz + 0.216, 0.34, 0.08, 0.014, 0xf2e8d6)
+    // Sculpted Posukuma mascot topper sitting on pedestal cap
+    b.block(mx, 1.43, mz, 0.24, 0.05, 0.22, 0x3b2c26, steel)
+    b.dot(mx, 1.54, mz, 0.18, 0.18, 0.16, bearColor)
+    b.dot(mx, 1.67, mz, 0.15, 0.14, 0.14, bearColor)
+    for (const ex of [-0.055, 0.055]) b.dot(mx + ex, 1.74, mz, 0.05, 0.05, 0.04, bearColor)
+    if (bodyColor === 0xc42620) b.block(mx, 1.75, mz, 0.1, 0.04, 0.1, 0x244a88, steel)
+  }
+}
+
+// 1F Osaka Station Hotel mall entrance beside La Pâtisserie TEISHABA:
+// vertically fluted taupe limestone wall, brushed-brass & amber-lit double portal,
+// and stacked brass / matte-black Autograph Collection plaques.
+function hotelMallEntrance(b: Batch) {
+  b.block(-295, 2.83, 98, 40.94, 5.65, 42.94, 0x8f867a)
+  const faceZ = 76.5
+  const portalX = -279.0
+  const doorHalf = 1.32
+
+  // Vertically fluted taupe limestone wall along the visible 1F west hall frontage
+  for (let x = -301.2; x <= -274.8; x += 0.36) {
+    if (Math.abs(x - portalX) < doorHalf + 0.16) continue
+    const proud = Math.round(x * 3) % 2 === 0 ? 0.06 : 0.036
+    b.block(x, 2.82, faceZ - proud / 2, 0.28, 5.62, proud, 0xa29889)
+  }
+  for (const hy of [0.88, 1.76, 2.64, 3.52, 4.4]) {
+    b.block(-291.0, hy, faceZ - 0.072, 19.6, 0.032, 0.028, 0x6f6457, steel)
+    b.block(-276.0, hy, faceZ - 0.072, 2.8, 0.032, 0.028, 0x6f6457, steel)
+  }
+
+  // Brushed-brass surround, dark-bronze sliding hotel doors & warm-amber backlit transom
+  for (const s of [-1, 1]) {
+    b.block(portalX + s * (doorHalf + 0.1), 2.35, faceZ - 0.08, 0.16, 4.7, 0.18, 0xb58d4f, steel)
+    b.block(portalX + s * 0.65, 1.34, faceZ - 0.02, 1.24, 2.66, 0.06, 0x3b2c22, steel)
+  }
+  b.block(portalX, 2.71, faceZ - 0.07, doorHalf * 2 + 0.32, 0.12, 0.18, 0xb58d4f, steel)
+  b.block(portalX, 4.66, faceZ - 0.07, doorHalf * 2 + 0.32, 0.12, 0.18, 0xb58d4f, steel)
+  b.block(portalX, 3.68, faceZ - 0.02, doorHalf * 2 - 0.04, 1.82, 0.05, 0xe88b3a, glow)
+  for (let i = -3; i <= 3; i++) {
+    b.block(portalX + i * 0.36, 3.68, faceZ - 0.068, 0.034, 1.8, 0.04, 0x5c3e26, steel)
+  }
+
+  // Stacked brushed-brass THE OSAKA STATION HOTEL + matte-black AUTOGRAPH COLLECTION plaques
+  const px = -276.35
+  const hotelPlaque = signMaterial(
+    'kitte-1f-osaka-station-hotel-brass',
+    0.96,
+    0.72,
+    (c, w, h) => {
+      c.fillStyle = '#9a7846'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#caa76c'
+      c.lineWidth = 4
+      c.strokeRect(5, 5, w - 10, h - 10)
+      label(c, 'THE OSAKA STATION', w * 0.5, h * 0.42, h * 0.145, '#f8ecd0', 700, 'center', w * 0.88)
+      label(c, 'HOTEL', w * 0.5, h * 0.66, h * 0.17, '#f8ecd0', 720, 'center', w * 0.88)
+    },
+    {
+      pxPerMeter: 300,
+      lit: false,
+      name: 'KITTE 1F Osaka Station Hotel brass plaque',
+      theme: 'kitte',
+      texts: ['THE OSAKA STATION', 'HOTEL'],
+      role: 'fascia',
+    },
+  )
+  const autoPlaque = signMaterial(
+    'kitte-1f-autograph-collection-plaque',
+    0.96,
+    0.52,
+    (c, w, h) => {
+      c.fillStyle = '#1b1917'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#7e6847'
+      c.lineWidth = 3
+      c.strokeRect(4, 4, w - 8, h - 8)
+      label(c, 'AUTOGRAPH', w * 0.5, h * 0.4, h * 0.24, '#f2e4c9', 700, 'center', w * 0.86)
+      label(c, 'COLLECTION', w * 0.5, h * 0.72, h * 0.18, '#d5c19c', 560, 'center', w * 0.86)
+    },
+    {
+      pxPerMeter: 300,
+      lit: false,
+      name: 'KITTE 1F Autograph Collection plaque',
+      theme: 'kitte',
+      texts: ['AUTOGRAPH', 'COLLECTION'],
+      role: 'fascia',
+    },
+  )
+  b.block(px, 1.96, faceZ - 0.088, 1.0, 0.76, 0.04, 0x6e5432, steel)
+  b.wall(px, 1.96, faceZ - 0.114, 0.96, 0.72, Math.PI, hotelPlaque)
+  b.block(px, 1.24, faceZ - 0.088, 1.0, 0.56, 0.04, 0x161412, steel)
+  b.wall(px, 1.24, faceZ - 0.114, 0.96, 0.52, Math.PI, autoPlaque)
+
+  // Refined brushed-brass & amber portal cornice accent on La Pâtisserie TEISHABA opposite
+  b.block(-240, 4.76, 64.68, 12.4, 0.12, 0.18, 0xc49c5d, steel)
+  b.block(-240, 4.86, 64.68, 12.2, 0.06, 0.14, 0xffd796, glow)
+  for (const tx of [-246.1, -233.9]) {
+    b.block(tx, 2.38, 64.68, 0.14, 4.74, 0.16, 0xb58d4f, steel)
+  }
+}
+
+// 2F Feel JAPAN Journey iconic vermilion-red folded glowing canopy
+// (y in [10.45, 11.45]) & dark charcoal-slate / cream-limestone floor inlay
+// (y = 6.018) in the west/central 2F hall, matching 2f_feel_japan_journey_red_canopy.jpg.
+function feelJapanRedCanopy(b: Batch) {
+  const pbr = oscRetailPbr()
+  const x0 = -274.0,
+    x1 = -248.0,
+    z0 = 69.0,
+    z1 = 83.0
+  const cx = (x0 + x1) / 2, // -261.0
+    cz = (z0 + z1) / 2 // 76.0
+  const w = x1 - x0, // 26.0 m
+    d = z1 - z0 // 14.0 m
+  const vermilion = 0xdc2e22
+  const deepVermilion = 0xb8241c
+  const ivoryMatte = 0xf5efe4
+  const warmRib = 0xa88464
+  const lightGlow = 0xfff5e0
+
+  // 1. Sculpted stepped origami-folded vermilion outer valances (h = 1.04 m, y in [10.38, 11.42])
+  // using smooth non-concrete matteWhiteCeiling PBR tinted vibrant vermilion red + luminous white edge bars.
+  for (const s of [-1, 1] as const) {
+    const zOuter = cz + s * (d / 2 - 0.12) // 69.12 / 82.88
+    const zInner = cz + s * (d / 2 - 0.36) // 69.36 / 82.64
+    // Upper outer folded vermilion fascia & lower stepped-inward vermilion wing (strictly disjoint -> 0 coplanar)
+    b.block(cx, 11.16, zOuter, w - 0.56, 0.52, 0.22, vermilion, pbr.matteWhiteCeiling)
+    b.block(cx, 10.62, zInner, w - 1.04, 0.48, 0.22, deepVermilion, pbr.matteWhiteCeiling)
+    // Bright white recessed top cove wash + glowing underside accent line along the red fold
+    b.block(cx, 11.465, zOuter, w - 0.62, 0.052, 0.24, lightGlow, glow)
+    b.block(cx, 10.355, zInner, w - 1.12, 0.032, 0.08, lightGlow, glow)
+  }
+
+  // 2. Hero East (-248.12), Mid (-261.0), and West (-273.88) transverse folded vermilion arch valances
+  // with signature vertical glowing white edge-light blades framing the corners.
+  for (const [vx, innerSign, spanD] of [
+    [-248.12, -1, d - 0.54],
+    [-261.0, 0, d - 1.02],
+    [-273.88, 1, d - 0.54],
+  ] as const) {
+    b.block(vx, 11.16, cz, 0.24, 0.52, spanD, vermilion, pbr.matteWhiteCeiling)
+    if (innerSign !== 0) {
+      b.block(vx + innerSign * 0.24, 10.62, cz, 0.22, 0.48, d - 1.02, deepVermilion, pbr.matteWhiteCeiling)
+      b.block(vx + innerSign * 0.24, 10.355, cz, 0.08, 0.032, d - 1.1, lightGlow, glow)
+    } else {
+      b.block(vx, 10.64, cz, 0.2, 0.46, d - 1.42, deepVermilion, pbr.matteWhiteCeiling)
+      b.block(vx, 10.385, cz, 0.08, 0.03, d - 1.5, lightGlow, glow)
+    }
+    b.block(vx, 11.465, cz, 0.24, 0.052, spanD - 0.06, lightGlow, glow)
+  }
+  // Vertical glowing white edge-light blades at the four main canopy corners (2f_feel_japan_journey_red_canopy.jpg)
+  for (const gx of [-247.92, -274.08]) {
+    for (const gz of [z0 - 0.08, z1 + 0.08]) {
+      b.block(gx, 10.9, gz, 0.1, 1.08, 0.1, 0xfff8ea, glow)
+    }
+  }
+
+  // 3. Smooth warm-ivory matte ceiling soffits (ZERO raw grey concrete!) + warm oak/walnut folded ribs
+  // Main central coffer ceiling above the red canopy + east approach hood (-248.0..-241.5)
+  b.block(-257.6, 11.53, cz, 32.2, 0.07, d - 0.48, ivoryMatte, pbr.matteWhiteCeiling)
+  // Smooth matte ivory side-aisle soffits flanking the red canopy over north/south 2F walkways
+  for (const sz of [67.45, 84.55]) {
+    b.block(-257.6, 11.58, sz, 32.2, 0.07, 2.8, 0xefe9dd, pbr.matteWhiteCeiling)
+  }
+  // Longitudinal warm oak-walnut ribs strictly below 11.495 ceiling
+  for (const rz of [73.2, 76.0, 78.8]) {
+    b.block(-254.5, 11.41, rz, 12.4, 0.1, 0.14, warmRib, pbr.walnut)
+    b.block(-267.4, 11.41, rz, 12.2, 0.1, 0.14, warmRib, pbr.walnut)
+  }
+  // Transverse warm walnut ribs strictly between longitudinal ribs (zero overlap)
+  for (const rx of [-244.8, -251.4, -254.5, -257.6, -264.2, -267.4, -270.6]) {
+    for (const [rz, rd] of [
+      [71.35, 3.4],
+      [74.6, 2.52],
+      [77.4, 2.52],
+      [80.65, 3.4],
+    ] as const) {
+      b.block(rx, 11.41, rz, 0.14, 0.1, rd, warmRib, pbr.walnut)
+    }
+  }
+  // Warm linear ceiling light troughs & circular recessed downlights nested cleanly inside bays
+  for (const dz of [-4.6, 4.6]) {
+    b.block(-254.5, 11.47, cz + dz, 11.6, 0.024, 0.12, 0xffecc6, glow)
+    b.block(-267.4, 11.47, cz + dz, 11.4, 0.024, 0.12, 0xffecc6, glow)
+  }
+  for (const lx of [-245.5, -249.8, -253.0, -256.0, -259.2, -262.6, -265.8, -269.0, -272.2]) {
+    for (const lz of [71.35, 74.6, 77.4, 80.65]) {
+      b.dot(lx, 11.45, lz, 0.18, 0.032, 0.18, 0xfff3d8, glow, true)
+    }
+  }
+
+  // 4. Authentic 2F Feel JAPAN Journey dark charcoal-slate & warm cream-limestone floor inlay
+  // Strictly disjoint grid of 14 x 6 tiles at y = 6.018 (h = 0.008 -> [6.014, 6.022], 0 coplanar).
+  const fx0 = -282.0,
+    fz0 = 66.2
+  const cols = 14,
+    rows = 6
+  const tileW = (282.0 - 238.5) / cols // 3.107 m
+  const tileD = (86.8 - 66.2) / rows // 3.433 m
+  for (let c = 0; c < cols; c++) {
+    const tx = fx0 + (c + 0.5) * tileW
+    for (let r = 0; r < rows; r++) {
+      const tz = fz0 + (r + 0.5) * tileD
+      const isCreamInlay = (r === 2 || r === 3) && ((c >= 2 && c <= 4) || (c >= 7 && c <= 10))
+      if (isCreamInlay) {
+        b.block(tx, 6.018, tz, tileW - 0.03, 0.008, tileD - 0.03, 0xf5efe4, pbr.champagneLimestone)
+      } else {
+        const slateTint = (c + r) % 2 === 0 ? 0x4e5259 : 0x575b63
+        b.block(tx, 6.018, tz, tileW - 0.03, 0.008, tileD - 0.03, slateTint, pbr.travertine)
+      }
+    }
+  }
 }
 function retailBox(
   b: Batch,
@@ -369,7 +708,7 @@ export function kitte(g: T.Group) {
   retailBox(b, -197, 0, 56.5, 28, 10, ['TOBI SHOP', 'ファレットフルール'], 0)
   retailBox(b, -186, 0, 81, 12, 32, ['FOXEY', 'MIKIMOTO'], -1)
   retailBox(b, -240, 0, 58, 24, 13, ['La Pâtisserie TEISHABA'], 0)
-  retailBox(b, -295, 0, 98, 41, 43, ['THE OSAKA STATION HOTEL'], 2)
+  hotelMallEntrance(b)
   // Split 1F bronze core at (-236, 99) around the interactive KITTE elevator
   // doorway (z ∈ [98.58, 100.42], y ∈ [0, 2.46]) on the east atrium side.
   b.block(-236, 2.43, 96.29, 5.91, 4.87, 4.58, bronze)
@@ -472,22 +811,42 @@ export function kitte(g: T.Group) {
         )
     }
   }
-  // Warm indirect light behind the tiered ceiling and etched balustrades.
-  for (let i = 0; i < 35; i++) {
-    const x = -315 + i * 3.98
-    b.block(x, 18.16, 81, 3.969, 0.29, 68, white)
-    for (let j = 0; j < 17; j++) {
-      const z = 49 + j * 4
-      b.dot(x, 17.997, z, 0.183, 0.042, 0.183, 0xffedce, glow, true)
+  feelJapanRedCanopy(b)
+  // Clean white 3F perimeter ceiling panels (y = 17.85, downlights at 17.68) strictly
+  // outside the 1F-4F Grand Atrium ([-230, -203] x [58, 81]), 3F->4F escalator aperture
+  // ([-236.6, -231.4] x [64.0, 78.2]), 4F AxCROSS preserved-wing gallery
+  // ([-226, -206] x [81, 97]), and kitteLift shaft ([-236.6, -233.0] x [97.8, 101.2]).
+  const thirdCeilingZones: readonly [x0: number, z0: number, x1: number, z1: number][] = [
+    [-300.0, 51.0, -179.5, 58.0],
+    [-300.0, 58.0, -236.6, 112.0],
+    [-236.6, 58.0, -230.0, 64.0],
+    [-231.4, 64.0, -230.0, 78.2],
+    [-236.6, 78.2, -230.0, 97.8],
+    [-233.0, 97.8, -230.0, 101.2],
+    [-236.6, 101.2, -230.0, 112.0],
+    [-230.0, 81.0, -226.0, 97.0],
+    [-206.0, 81.0, -203.0, 97.0],
+    [-230.0, 97.0, -203.0, 112.0],
+    [-203.0, 58.0, -179.5, 98.0],
+  ]
+  for (const [x0, z0, x1, z1] of thirdCeilingZones) {
+    const zw = x1 - x0,
+      zd = z1 - z0
+    b.block((x0 + x1) / 2, 17.85, (z0 + z1) / 2, zw - 0.02, 0.18, zd - 0.02, white)
+    const nx = Math.max(1, Math.floor(zw / 4.5))
+    const nz = Math.max(1, Math.floor(zd / 4.5))
+    if (zw >= 2.2 && zd >= 2.2) {
+      for (let i = 0; i < nx; i++) {
+        const lx = x0 + ((i + 0.5) * zw) / nx
+        for (let j = 0; j < nz; j++) {
+          const lz = z0 + ((j + 0.5) * zd) / nz
+          b.dot(lx, 17.68, lz, 0.183, 0.042, 0.183, 0xffedce, glow, true)
+        }
+      }
     }
   }
-  for (let i = 0; i < 4; i++) {
-    const z = 57.42 + i * 0.49
-    b.block(-216, 17.16 + 0.24 * i, z, 25, 0.26, 0.43, stone)
-    b.block(-216, 17.32 + 0.24 * i, z, 25, 0.06, 0.46, warm, glow)
-  }
   for (const y of [5.68, 11.68]) {
-    for (const x of [-245, -239, -192]) {
+    for (const x of y === 11.68 ? [-239, -192] : [-245, -239, -192]) {
       b.block(x, y, 76, 0.25, 0.064, 26, warm, glow)
     }
     for (const z of [52.5, 56.5]) b.block(-216.5, y, z, 28, 0.116, 0.109, warm, glow)
