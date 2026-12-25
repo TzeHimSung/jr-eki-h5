@@ -391,16 +391,18 @@ function buildGranstaBlocks(b: Batch, atlas: GranstaAtlas) {
         b.block(px, blk.y + h * 0.5, pz, 0.4, h - 0.02, 0.26, bronze, steel, rot)
       }
 
-      // Upper backlit fascia signboard (centered on elevation, flush at -0.025 m inside boundary)
-      const signW = Math.min(span - 1.4, isEkiben ? 7.4 : 6.4)
-      if (signW > 2.2) {
+      // Upper backlit fascia signboard (exact 1:1 aspect matching 1024x240 tile!)
+      const signH = 0.62
+      const signW = Math.min(span - 1.4, signH * (1024 / 240))
+      if (signW > 1.8) {
+        const fitH = signW / (1024 / 240)
         const [sx, sz] = pt(0, -0.015)
         atlas.addWall(
           sx,
           blk.y + h - 0.38,
           sz,
           signW,
-          0.62,
+          fitH,
           rot,
           isEkiben ? 0 : 1024,
           0,
@@ -478,11 +480,13 @@ function buildGranstaBlocks(b: Batch, atlas: GranstaAtlas) {
       dressSide(cx, blk.z1, w, 0, isSweets)
     }
 
-    // Special Square Zero east-flanking cedar slat feature & digital info screen on granstaB1NorthEast west face
+    // Special Square Zero east-flanking cedar slat feature & digital info screen on granstaB1NorthEast west face (1:1 aspect!)
     if (blk.id === 'granstaB1NorthEast') {
       const fx = blk.x0 + 0.04
-      b.block(fx + 0.12, blk.y + h - 0.42, cz, 0.22, 0.72, 8.2, 0x1e2228, steel)
-      atlas.addWall(fx - 0.01, blk.y + h - 0.42, cz, 7.8, 0.62, -Math.PI * 0.5, 700, 740, 1348, 280)
+      const szH = 0.62
+      const szW = szH * (1348 / 280)
+      b.block(fx + 0.12, blk.y + h - 0.42, cz, 0.22, 0.72, szW + 0.5, 0x1e2228, steel)
+      atlas.addWall(fx - 0.01, blk.y + h - 0.42, cz, szW, szH, -Math.PI * 0.5, 700, 740, 1348, 280)
     }
   }
 }
@@ -509,18 +513,20 @@ function buildShinkansenLounge(
   // Illuminated lounge ceiling glow visible through perimeter glass
   b.block(cx, blk.y + h - 0.88, cz, w - 0.3, 0.06, d - 0.3, 0xfff5e0, glow)
   // Glass curtain walls & stainless mullions strictly inside footprint
+  const loungeSignH = 0.62
+  const loungeSignW = loungeSignH * (1024 / 280) // 2.27 m exact 1:1 aspect ratio
   for (const sx of [-1, 1]) {
     const gx = cx + sx * (w * 0.5 - 0.05)
     b.block(gx, blk.y + 1.72, cz, 0.04, 2.86, d - 0.24, 0x9ac4da, glass)
     for (let z = blk.z0 + 0.5; z <= blk.z1 - 0.4; z += 3.2) {
       b.block(gx, blk.y + 1.72, z, 0.09, 2.9, 0.09, steelGray, steel)
     }
-    atlas.addWall(cx + sx * (w * 0.5 - 0.015), blk.y + h - 0.36, cz, 5.2, 0.62, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0, 1360, 1024, 280)
+    atlas.addWall(cx + sx * (w * 0.5 - 0.015), blk.y + h - 0.36, cz, loungeSignW, loungeSignH, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0, 1360, 1024, 280)
   }
   for (const sz of [-1, 1]) {
     const gz = cz + sz * (d * 0.5 - 0.05)
     b.block(cx, blk.y + 1.72, gz, w - 0.24, 2.86, 0.04, 0x9ac4da, glass)
-    atlas.addWall(cx, blk.y + h - 0.36, cz + sz * (d * 0.5 - 0.015), Math.min(w - 0.6, 5.2), 0.62, sz > 0 ? 0 : Math.PI, 0, 1360, 1024, 280)
+    atlas.addWall(cx, blk.y + h - 0.36, cz + sz * (d * 0.5 - 0.015), loungeSignW, loungeSignH, sz > 0 ? 0 : Math.PI, 0, 1360, 1024, 280)
   }
 }
 
@@ -594,9 +600,10 @@ function buildSilverBellPlaza(parent: T.Object3D, b: Batch, atlas: GranstaAtlas)
     b.block(rx, y + 3.84, rz, 0.88, 0.24, 0.38, 0x353c45, steel, rot)
     b.block(rx, y + 3.7, rz, 0.86, 0.045, 0.22, 0xfff5e2, glow, rot)
   }
-  // Recessed luminous ceiling coffer disk directly above the bell (y = -1.96 m)
+  // Recessed luminous ceiling coffer disk tucked cleanly INSIDE the r=3.15 m halo ring (zero corner bleed!)
   b.block(x, y + 4.02, z, 6.8, 0.12, 6.8, 0x262d36, solid)
-  b.block(x, y + 3.94, z, 5.2, 0.04, 5.2, 0xfff4de, glow)
+  b.block(x, y + 3.94, z, 4.2, 0.04, 4.2, 0xfff4de, glow)
+  b.block(x, y + 3.94, z, 4.2, 0.04, 4.2, 0xfff4de, glow, Math.PI * 0.25)
 
   // Flush brass-inlaid circular floor ring around Silver Bell (h = 0.015 m -> zero obstruction)
   for (let i = 0; i < 24; i++) {
@@ -642,14 +649,16 @@ function buildSquareZero(b: Batch, atlas: GranstaAtlas) {
   b.block(sz.x0 + 0.55, y + 3.86, cz, 0.3, 0.34, d + 0.2, 0x322d29, steel)
   b.block(sz.x1 - 0.55, y + 3.86, cz, 0.3, 0.34, d + 0.2, 0x322d29, steel)
 
-  // 2. High coffer-mounted "SQUARE ZERO" illuminated digital frieze (strictly above cameraCeiling -2.35 m!)
-  b.block(cx, y + 3.84, cz, 5.4, 0.36, 0.42, 0x20242a, steel)
-  b.block(cx, y + 3.65, cz, 5.2, 0.036, 0.26, 0xffe4aa, glow)
-  atlas.addWall(cx, y + 3.84, cz + 0.22, 5.1, 0.3, 0, 700, 740, 1348, 280)
-  atlas.addWall(cx, y + 3.84, cz - 0.22, 5.1, 0.3, Math.PI, 700, 740, 1348, 280)
-  // Perimeter Square Zero backlit friezes on North & South skylight fascias
-  atlas.addWall(cx, y + 3.84, sz.z0 + 0.72, 6.2, 0.32, 0, 700, 740, 1348, 280)
-  atlas.addWall(cx, y + 3.84, sz.z1 - 0.72, 6.2, 0.32, Math.PI, 700, 740, 1348, 280)
+  // 2. High coffer-mounted "SQUARE ZERO" illuminated digital frieze (strictly above cameraCeiling -2.35 m, 1:1 aspect!)
+  const szBannerH = 0.34
+  const szBannerW = szBannerH * (1348 / 280) // 1.64 m exact 1:1 aspect ratio
+  b.block(cx, y + 3.84, cz, szBannerW + 0.36, 0.4, 0.42, 0x20242a, steel)
+  b.block(cx, y + 3.63, cz, szBannerW + 0.2, 0.036, 0.26, 0xffe4aa, glow)
+  atlas.addWall(cx, y + 3.84, cz + 0.22, szBannerW, szBannerH, 0, 700, 740, 1348, 280)
+  atlas.addWall(cx, y + 3.84, cz - 0.22, szBannerW, szBannerH, Math.PI, 700, 740, 1348, 280)
+  // Perimeter Square Zero backlit friezes on North & South skylight fascias (1:1 aspect)
+  atlas.addWall(cx, y + 3.84, sz.z0 + 0.72, szBannerW, szBannerH, 0, 700, 740, 1348, 280)
+  atlas.addWall(cx, y + 3.84, sz.z1 - 0.72, szBannerW, szBannerH, Math.PI, 700, 740, 1348, 280)
 
   // 3. Flush terrazzo & bronze Square Zero floor medallion (y = -5.986 m, zero collision!)
   atlas.addFloor(cx, y + 0.014, cz, 4.6, 4.6, 1040, 1360, 640, 640)

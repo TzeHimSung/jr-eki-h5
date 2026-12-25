@@ -194,36 +194,37 @@ function acureVendingMaterial(): T.MeshBasicMaterial {
 
 function plustaKioskMaterial(): T.MeshBasicMaterial {
   if (plustaMatCache) return plustaMatCache
-  const map = canvas(512, 384, (c) => {
-    // Authentic JR Central Tokaido Shinkansen orange PLUSTA platform shopfront
+  const map = canvas(512, 320, (c) => {
+    // Authentic JR Central Tokaido Shinkansen orange PLUSTA upper shopfront
+    // (mounted above y + 1.18 m so the 1.12 m glass stairwell rail never cuts across text!)
     c.fillStyle = '#f2efe6'
-    c.fillRect(0, 0, 512, 384)
+    c.fillRect(0, 0, 512, 320)
     c.fillStyle = '#f05a1a'
-    c.fillRect(0, 0, 512, 92)
-    label(c, 'PLUSTA', 256, 48, 56, '#ffffff', 860, 'center', 440)
+    c.fillRect(0, 0, 512, 82)
+    label(c, 'PLUSTA', 256, 43, 52, '#ffffff', 860, 'center', 440)
+    // Crisp dark bilingual ribbon directly under the orange fascia (well above rail height)
+    c.fillStyle = '#262b32'
+    c.fillRect(0, 82, 512, 42)
+    label(c, '駅弁・お飲み物・お土産  Ekiben & Drinks', 256, 103, 21, '#f8f4e8', 680, 'center', 476)
     // Illuminated bento / coffee / souvenir window display
     c.fillStyle = '#24303c'
-    c.fillRect(24, 108, 464, 192)
-    const cg = c.createLinearGradient(0, 112, 0, 296)
+    c.fillRect(20, 134, 472, 174)
+    const cg = c.createLinearGradient(0, 140, 0, 302)
     cg.addColorStop(0, '#fff4dc')
     cg.addColorStop(1, '#e8d7b8')
     c.fillStyle = cg
-    c.fillRect(34, 118, 444, 172)
+    c.fillRect(28, 142, 456, 158)
     // Shelf lines & colorful Ekiben packages
     const boxColors = ['#c93b2b', '#2266a8', '#2a7d4a', '#d9961e', '#784830']
     for (let r = 0; r < 3; r++) {
-      const ry = 132 + r * 52
+      const ry = 152 + r * 48
       c.fillStyle = '#827362'
-      c.fillRect(42, ry + 36, 428, 6)
+      c.fillRect(36, ry + 34, 440, 5)
       for (let col = 0; col < 7; col++) {
         c.fillStyle = boxColors[(r * 2 + col) % boxColors.length]
-        c.fillRect(50 + col * 60, ry + 6, 48, 28)
+        c.fillRect(46 + col * 61, ry + 6, 48, 26)
       }
     }
-    // Lower dark counter base
-    c.fillStyle = '#2d3238'
-    c.fillRect(0, 312, 512, 72)
-    label(c, '駅弁・お飲み物・お土産  Ekiben & Drinks', 256, 348, 22, '#f8f4e8', 660, 'center', 470)
   })
   plustaMatCache = new T.MeshBasicMaterial({ map, toneMapped: false })
   return plustaMatCache
@@ -428,66 +429,71 @@ function addPlatformFurniture(b: Batch, p: Platform) {
         b.block(p.x + sx, y + 0.21, bay.z + 0.7, 0.36, 0.42, 0.08, DARK, steel)
       }
     } else if (bay.kind === 'plusta') {
-      // JR Central orange PLUSTA Tokaido Shinkansen platform kiosk
+      // JR Central orange PLUSTA Tokaido Shinkansen platform kiosk:
+      // Solid architectural counter plinth below y + 1.16 m; illuminated PLUSTA shopfront &
+      // bilingual signage strictly above y + 1.18 m so the 1.12 m glass stairwell rail never clips text!
       const w = 2.46
-      const d = 2.5
-      const h = 2.65
-      b.block(p.x, y + h / 2, bay.z, w, h, d, 0xdedbd2)
+      const d = 2.44
+      const h = 2.66
+      // Lower stone/slate counter plinth (y = 0..1.16 m)
+      b.block(p.x, y + 0.58, bay.z, w, 1.16, d, 0x323840)
+      b.block(p.x, y + 1.16, bay.z, w + 0.08, 0.06, d + 0.08, 0xd8d5cc, steel)
+      // Upper kiosk body + orange cornice (y = 1.18..2.66 m)
+      b.block(p.x, y + 1.92, bay.z, w, 1.48, d, 0xeae7df)
       b.block(p.x, y + h + 0.08, bay.z, w + 0.14, 0.16, d + 0.14, 0x262c34, steel)
-      // Orange signature PLUSTA illuminated fascia on all 3 visible faces
-      b.block(p.x, y + h - 0.24, bay.z, w + 0.06, 0.46, d + 0.06, 0xf05a1a)
+      b.block(p.x, y + h - 0.18, bay.z, w + 0.06, 0.36, d + 0.06, 0xf05a1a)
       b.wall(
         p.x,
-        y + 1.28,
+        y + 1.92,
         bay.z + bay.faceDir * (d / 2 + 0.02),
         w - 0.12,
-        2.1,
+        1.44,
         bay.faceDir > 0 ? 0 : Math.PI,
         plustaKioskMaterial(),
       )
       for (const sx of [-1, 1]) {
         b.wall(
           p.x + sx * (w / 2 + 0.02),
-          y + 1.28,
+          y + 1.92,
           bay.z,
-          d - 0.2,
-          2.1,
+          d - 0.16,
+          1.44,
           sx > 0 ? Math.PI / 2 : -Math.PI / 2,
           plustaKioskMaterial(),
         )
       }
     } else if (bay.kind === 'vending') {
-      // Twin JR East acure vending machines + stainless recycling bin
-      for (const sx of [-0.62, 0.62]) {
-        b.block(p.x + sx, y + 0.96, bay.z - bay.faceDir * 0.45, 1.08, 1.92, 0.78, 0xe8eff4, steel)
+      // Twin JR East acure vending machines spread symmetrically (sx = ±0.76) cleanly framing
+      // the centerline V-column at z = ±10.55 / ±81.45 with zero unreachable bench clipping!
+      for (const sx of [-0.76, 0.76]) {
+        b.block(p.x + sx, y + 0.96, bay.z - bay.faceDir * 0.38, 0.96, 1.92, 0.78, 0xe8eff4, steel)
         b.wall(
           p.x + sx,
           y + 0.98,
-          bay.z - bay.faceDir * 0.04,
-          1.02,
-          1.8,
+          bay.z + bay.faceDir * 0.03,
+          0.9,
+          1.78,
           bay.faceDir > 0 ? 0 : Math.PI,
           acureVendingMaterial(),
         )
       }
-      // Commuter bench in front of the vending alcove
-      b.block(p.x, y + 0.44, bay.z + bay.faceDir * 0.85, 2.1, 0.08, 0.48, 0xa8b3ba, steel)
-      b.block(p.x, y + 0.76, bay.z + bay.faceDir * 0.62, 2.1, 0.42, 0.06, 0x3b4956, steel)
-      for (const sx of [-0.82, 0.82]) {
-        b.block(p.x + sx, y + 0.22, bay.z + bay.faceDir * 0.85, 0.08, 0.44, 0.42, DARK, steel)
+      // Low stainless recycling bins flanking cleanly beside the machines (clear of center column)
+      for (const sx of [-0.76, 0.76]) {
+        b.block(p.x + sx, y + 0.46, bay.z + bay.faceDir * 0.62, 0.44, 0.92, 0.36, 0xb8c0c4, steel)
+        b.block(p.x + sx, y + 0.78, bay.z + bay.faceDir * 0.81, 0.24, 0.14, 0.02, sx < 0 ? 0x2678c8 : 0x2c8a4c)
       }
     } else {
-      // Stainless commuter double bench + triple recycling bins
-      for (const sz of [-0.55, 0.55]) {
-        b.block(p.x, y + 0.44, bay.z + sz, 2.15, 0.08, 0.46, 0xa8b3ba, steel)
-        for (const sx of [-0.85, 0.85]) {
-          b.block(p.x + sx, y + 0.22, bay.z + sz, 0.08, 0.44, 0.4, DARK, steel)
+      // Twin flanking stainless commuter benches + recycling bins clear of centerline V-column
+      for (const sx of [-0.72, 0.72]) {
+        b.block(p.x + sx, y + 0.44, bay.z, 0.86, 0.08, 1.6, 0xa8b3ba, steel)
+        b.block(p.x + sx, y + 0.74, bay.z - bay.faceDir * 0.78, 0.86, 0.4, 0.06, 0x394652, steel)
+        for (const sz of [-0.6, 0.6]) {
+          b.block(p.x + sx, y + 0.22, bay.z + sz, 0.72, 0.44, 0.08, DARK, steel)
         }
       }
-      b.block(p.x, y + 0.78, bay.z, 2.15, 0.48, 0.08, 0x394652, steel)
-      for (const sx of [-0.52, 0, 0.52]) {
-        b.block(p.x + sx, y + 0.48, bay.z + bay.faceDir * 1.15, 0.42, 0.96, 0.38, 0xb8c0c4, steel)
-        b.block(p.x + sx, y + 0.82, bay.z + bay.faceDir * 1.35, 0.24, 0.14, 0.02, sx < 0 ? 0x2678c8 : sx > 0 ? 0xd9483b : 0x2c8a4c)
+      for (const sx of [-0.64, 0.64]) {
+        b.block(p.x + sx, y + 0.46, bay.z + bay.faceDir * 0.98, 0.4, 0.92, 0.36, 0xb8c0c4, steel)
+        b.block(p.x + sx, y + 0.78, bay.z + bay.faceDir * 1.17, 0.22, 0.14, 0.02, sx < 0 ? 0x2678c8 : 0xd9483b)
       }
     }
   }
@@ -766,10 +772,13 @@ export function railNetwork(scene: T.Scene, gpu = true): (time: number, pos: Pos
   }
 
   return (time: number, pos: Pos) => {
-    // Hide elevated rail infrastructure & trains while deep in B1 or under the solid 1F concourse roof
+    // Hide elevated rail infrastructure & trains while deep in B1, under the solid 1F concourse roof,
+    // or outside on the west Marunouchi forecourt occluded by the 17-35 m Marunouchi brick building.
     const under1fCeiling =
       pos.y < 1.2 && pos.x >= 0 && pos.x <= 184 && pos.z >= -124 && pos.z <= 93
-    const elevatedVisible = pos.y >= -1 && !under1fCeiling
+    const behindMarunouchiBrick =
+      pos.y < 2.0 && pos.x < -24 && Math.abs(pos.z) < 155
+    const elevatedVisible = pos.y >= -1 && !under1fCeiling && !behindMarunouchiBrick
     root.visible = elevatedVisible
     if (!elevatedVisible) return
 

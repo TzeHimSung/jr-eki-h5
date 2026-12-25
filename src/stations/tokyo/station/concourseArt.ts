@@ -221,48 +221,48 @@ function buildConcourseAtlas() {
     c.fillStyle = '#151920'
     c.fillRect(0, 0, 2048, 2048)
 
-    // 1. [0, 0, 1400, 640] Iconic 338-inch Marunouchi LED Vision digital screen (16:9 feel)
+    // 1. [0, 0, 2048, 560] Iconic 338-inch Marunouchi LED Vision digital screen (3.66:1 exact panoramic fit!)
     {
-      const g = c.createLinearGradient(0, 0, 1400, 640)
+      const g = c.createLinearGradient(0, 0, 2048, 560)
       g.addColorStop(0, '#0a1930')
       g.addColorStop(0.45, '#19355c')
       g.addColorStop(0.75, '#4c2c38')
       g.addColorStop(1, '#1a1a2e')
       c.fillStyle = g
-      c.fillRect(0, 0, 1400, 640)
+      c.fillRect(0, 0, 2048, 560)
       // Golden Marunouchi dome arch graphic motif
       c.strokeStyle = '#ffd58444'
       c.lineWidth = 4
       for (let i = 0; i < 6; i++) {
         c.beginPath()
-        c.arc(1080, 420, 90 + i * 52, Math.PI, Math.PI * 2)
+        c.arc(1680, 380, 80 + i * 48, Math.PI, Math.PI * 2)
         c.stroke()
       }
       // Subtle evening skyline bars
       c.fillStyle = '#ffffff14'
-      for (let i = 0; i < 18; i++) {
-        const h = 80 + ((i * 73) % 190)
-        c.fillRect(70 + i * 72, 640 - h, 44, h)
+      for (let i = 0; i < 26; i++) {
+        const h = 70 + ((i * 73) % 170)
+        c.fillRect(70 + i * 74, 560 - h, 44, h)
       }
       // Warm evening gold ribbon
-      const rib = c.createLinearGradient(0, 480, 1400, 480)
+      const rib = c.createLinearGradient(0, 490, 2048, 490)
       rib.addColorStop(0, '#d64e36')
       rib.addColorStop(0.5, '#f2b857')
       rib.addColorStop(1, '#00805a')
       c.fillStyle = rib
-      c.fillRect(0, 565, 1400, 18)
+      c.fillRect(0, 496, 2048, 16)
       // JR East Tokyo Station City emblem & headline
       c.fillStyle = '#009944'
-      c.fillRect(72, 62, 118, 52)
-      label(c, 'JR', 131, 88, 38, '#ffffff', 900, 'center')
-      label(c, 'TOKYO STATION CITY', 214, 88, 34, '#e6eef8', 700, 'left', 700)
-      label(c, '東京駅  丸の内大型LEDビジョン', 72, 232, 74, '#fff8eb', 800, 'left', 1240)
-      label(c, 'MARUNOUCHI 338" VISION  ·  SOUBU & NARITA EXPRESS CONCOURSE', 72, 336, 36, '#ffd98a', 600, 'left', 1240)
-      label(c, '横須賀線・総武快速線・成田エクスプレス  地下ホーム（B5F）二期開放予定', 72, 434, 34, '#d8e9ff', 600, 'left', 1240)
-      label(c, '18:18   TOKYO WINTER ILLUMINATION 2026', 72, 514, 28, '#ffcf7d', 600, 'left', 900)
+      c.fillRect(72, 52, 118, 52)
+      label(c, 'JR', 131, 78, 38, '#ffffff', 900, 'center')
+      label(c, 'TOKYO STATION CITY', 214, 78, 34, '#e6eef8', 700, 'left', 700)
+      label(c, '東京駅  丸の内大型LEDビジョン', 72, 204, 78, '#fff8eb', 800, 'left', 1520)
+      label(c, 'MARUNOUCHI 338" VISION  ·  SOUBU & NARITA EXPRESS CONCOURSE', 72, 300, 38, '#ffd98a', 600, 'left', 1520)
+      label(c, '横須賀線・総武快速線・成田エクスプレス  地下ホーム（B5F）二期開放予定', 72, 384, 34, '#d8e9ff', 600, 'left', 1520)
+      label(c, '18:18   TOKYO WINTER ILLUMINATION 2026', 72, 452, 28, '#ffcf7d', 600, 'left', 900)
       // Subtle LED pixel scanlines
       c.fillStyle = '#00000018'
-      for (let y = 0; y < 640; y += 6) c.fillRect(0, y, 1400, 1)
+      for (let y = 0; y < 560; y += 6) c.fillRect(0, y, 2048, 1)
     }
 
     // Helper for crisp bilingual portal headers
@@ -396,38 +396,44 @@ function buildConcourseAtlas() {
       label(c, 'Marunouchi  ↔  Yaesu GrandRoof', x + 386, y + 314, 24, '#9eb8d6', 500, 'left', 600)
     }
 
-    // 8. [0, 1620, 1024, 380] 1F B-Pillar Digital Ad/Guide Vertical Screen
+    // 8. [0, 1620, 200, 424] 1F B-Pillar Portrait Digital Signage (0.47:1 exact aspect matching 0.65 x 1.38 m!)
     {
       const x = 0
       const y = 1620
-      const g = c.createLinearGradient(x, y, x, y + 380)
+      const w = 200
+      const h = 424
+      const g = c.createLinearGradient(x, y, x, y + h)
       g.addColorStop(0, '#10243c')
       g.addColorStop(0.55, '#1c4066')
       g.addColorStop(1, '#0e1d30')
       c.fillStyle = g
-      c.fillRect(x, y, 1024, 380)
+      c.fillRect(x, y, w, h)
       c.fillStyle = '#009944'
-      c.fillRect(x + 36, y + 28, 120, 44)
-      label(c, 'JR', x + 96, y + 50, 32, '#ffffff', 900, 'center')
-      label(c, 'TOKYO STATION', x + 178, y + 50, 28, '#e8f1fb', 700, 'left')
-      label(c, 'GRANSTA TOKYO', x + 36, y + 148, 56, '#ffe099', 800, 'left', 940)
-      label(c, '駅弁屋 祭 · 銀の鈴 · スクエア ゼロ', x + 36, y + 224, 34, '#ffffff', 700, 'left', 940)
+      c.fillRect(x + 28, y + 24, 144, 48)
+      label(c, 'JR EAST', x + 100, y + 48, 28, '#ffffff', 900, 'center')
+      label(c, '東京駅', x + 100, y + 114, 42, '#fff8e8', 800, 'center')
+      label(c, 'TOKYO', x + 100, y + 158, 24, '#b8d4f0', 700, 'center')
       c.fillStyle = '#f2b857'
-      c.fillRect(x + 36, y + 276, 950, 4)
-      label(c, '1F & B1F Concourse · Platforms 1–10 / Shinkansen 14–23', x + 36, y + 324, 28, '#bcd4ee', 600, 'left', 940)
+      c.fillRect(x + 26, y + 190, 148, 4)
+      label(c, 'GRANSTA', x + 100, y + 234, 30, '#ffe099', 800, 'center')
+      label(c, '駅弁屋 祭', x + 100, y + 278, 28, '#ffffff', 750, 'center')
+      label(c, '銀の鈴', x + 100, y + 320, 26, '#d8e8f8', 700, 'center')
+      label(c, '1F · B1F', x + 100, y + 374, 24, '#ffd480', 700, 'center')
     }
 
-    // 9. [1024, 1620, 1024, 380] Yaesu GrandRoof Header Frieze
+    // 9. [300, 1640, 1500, 320] Yaesu GrandRoof Header Frieze (4.69:1 exact aspect!)
     {
-      const x = 1024
-      const y = 1620
+      const x = 300
+      const y = 1640
+      const w = 1500
+      const h = 320
       c.fillStyle = '#18212b'
-      c.fillRect(x, y, 1024, 380)
+      c.fillRect(x, y, w, h)
       c.fillStyle = '#009944'
-      c.fillRect(x + 64, y + 112, 136, 152)
-      label(c, 'JR', x + 132, y + 188, 86, '#ffffff', 900, 'center')
-      label(c, '東京駅  八重洲口', x + 236, y + 148, 72, '#ffffff', 800, 'left', 740)
-      label(c, 'TOKYO STATION · YAESU EXIT · GRANROOF', x + 236, y + 244, 34, '#d8e6f4', 600, 'left', 740)
+      c.fillRect(x + 64, y + 84, 152, 152)
+      label(c, 'JR', x + 140, y + 160, 84, '#ffffff', 900, 'center')
+      label(c, '東京駅  八重洲口', x + 264, y + 122, 86, '#ffffff', 800, 'left', 1180)
+      label(c, 'TOKYO STATION  ·  YAESU EXIT  ·  GRANROOF', x + 268, y + 220, 42, '#d8e6f4', 650, 'left', 1180)
     }
   })
 }
@@ -1050,11 +1056,11 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
         glow,
       )
     }
-    // Iconic Tokyo Station B-Pillar illuminated digital signage screens on 1F columns (flush inside size!)
+    // Iconic Tokyo Station B-Pillar illuminated portrait signage screens on 1F columns (1:1 aspect!)
     if (is1f) {
       for (const dz of [-1, 1]) {
         const faceZ = col.z + dz * (s * 0.505)
-        atlas.addWall(col.x, col.y + 1.85, faceZ, s * 0.78, 1.38, dz > 0 ? 0 : Math.PI, 0, 1620, 1024, 380)
+        atlas.addWall(col.x, col.y + 1.85, faceZ, s * 0.78, 1.38, dz > 0 ? 0 : Math.PI, 0, 1620, 200, 424)
       }
     }
   }
@@ -1096,7 +1102,9 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
     const [ax, az] = off(0, 0.14)
     b.block(ax, y + 2.66, az, w + 0.32, 0.08, 0.04, accent, glow, rot)
     const [sx, sz] = off(0, 0.15)
-    atlas.addWall(sx, y + 3.22, sz, w - 0.08, 0.94, rot, atlasX, atlasY, 1024, 260)
+    const signH = 0.94
+    const signW = Math.min(w - 0.12, signH * (1024 / 260))
+    atlas.addWall(sx, y + 3.22, sz, signW, signH, rot, atlasX, atlasY, 1024, 260)
   }
 
   // (A) Sobu Underground B5F Grand Escalator Portal + Iconic 338" Marunouchi LED Vision!
@@ -1107,9 +1115,9 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
     const sz = -24.16
     // Dark bronze architectural housing strictly inside granstaB1NorthWest (x in [4,15], z <= -24)
     b.block(sx, sy + 1.9, sz - 0.12, 10.6, 3.8, 0.24, 0x1f242c, steel)
-    // Iconic 338-inch Marunouchi LED Vision luminous screen (7.8 m wide x 2.15 m tall centered above portal!)
-    b.block(sx, sy + 2.54, sz + 0.02, 8.1, 2.26, 0.1, 0x14181e, steel)
-    atlas.addWall(sx, sy + 2.54, sz + 0.08, 7.86, 2.08, 0, 0, 0, 1400, 640)
+    // Iconic 338-inch Marunouchi LED Vision luminous screen (7.60 x 2.08 m -> exact 3.66:1 aspect!)
+    b.block(sx, sy + 2.54, sz + 0.02, 7.9, 2.24, 0.1, 0x14181e, steel)
+    atlas.addWall(sx, sy + 2.54, sz + 0.08, 7.6, 2.08, 0, 0, 0, 2048, 560)
     // Warm architectural LED halo frame around 338" Vision screen
     b.block(sx, sy + 3.7, sz + 0.06, 8.2, 0.06, 0.06, 0xffe4a8, glow)
     // Sealed Sobu B5F escalator shutter & Sobu header strip directly beneath screen
@@ -1118,9 +1126,9 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
       b.block(sx + dx, sy + 0.68, sz + 0.05, 0.07, 1.32, 0.08, 0x56606a, steel)
     }
     b.block(sx, sy + 1.36, sz + 0.07, 7.8, 0.08, 0.06, 0x0066cc, glow)
-    // Compact Sobu B5F badge sign mounted beside the 338" screen
-    atlas.addWall(sx - 4.58, sy + 2.54, sz + 0.06, 1.12, 0.44, 0, 0, 660, 1024, 260)
-    atlas.addWall(sx + 4.58, sy + 2.54, sz + 0.06, 1.12, 0.44, 0, 0, 660, 1024, 260)
+    // Compact Sobu B5F badge sign mounted beside the 338" screen (exact 1:1 aspect: 1024x260)
+    atlas.addWall(sx - 4.58, sy + 2.54, sz + 0.06, 1.12, 0.285, 0, 0, 660, 1024, 260)
+    atlas.addWall(sx + 4.58, sy + 2.54, sz + 0.06, 1.12, 0.285, 0, 0, 660, 1024, 260)
   }
 
   // (B) Keiyo Line B4F Transfer Portal — 1F South Passage (z = 93.12, facing -Z North) & B1 South Wall
@@ -1133,9 +1141,11 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   // (D) Yaesu Underground / First Avenue Portal — B1 Yaesu UG East Wall (x = 206.1, z = 0, facing -X West)
   addSealedPortal(206.1, -6, 0, 10.4, -Math.PI * 0.5, 0xd4a456, 1024, 940)
 
-  // (E) Yaesu GrandRoof exterior frieze sign at x = 183.95, y = 7.75, z = 0 (facing +X East toward Yaesu Plaza)
-  b.block(183.78, 7.75, 0, 0.24, 2.32, 11.4, 0x18212b, steel)
-  atlas.addWall(183.94, 7.75, 0, 10.8, 2.08, Math.PI * 0.5, 1024, 1620, 1024, 380)
+  // (E) Yaesu GrandRoof exterior frieze sign centered cleanly in bay z = -6.5 (clear of z = 0/-13 steel struts, 1:1 aspect!)
+  const grSignH = 1.88
+  const grSignW = grSignH * (1500 / 320) // 8.81 m exact 1:1 fit inside 13 m bay [-13, 0]
+  b.block(183.78, 7.85, -6.5, 0.24, grSignH + 0.28, grSignW + 0.5, 0x18212b, steel)
+  atlas.addWall(183.94, 7.85, -6.5, grSignW, grSignH, Math.PI * 0.5, 300, 1640, 1500, 320)
 }
 
 export function concourseArt(scene: T.Object3D): (time: number, pos: Pos) => void {

@@ -92,79 +92,90 @@ function buildGateAtlasTexture() {
     c.fillStyle = '#14191f'
     c.fillRect(0, 0, 2048, 2048)
 
-    // 1. All 10 JR Gate Overhead Fascia Headers packed in 2 columns x 5 rows (each 1024 x 160 -> y in [0, 800])
+    // 1. All 10 JR Gate Overhead Fascia Headers: 2 cols x 5 rows, each 1024 x 116 (8.83:1 true aspect -> y in [0, 580])
     gates.forEach((g, idx) => {
       const col = idx % 2
       const row = Math.floor(idx / 2)
       const x = col * 1024
-      const y = row * 160
+      const y = row * 116
       c.fillStyle = '#141920'
-      c.fillRect(x, y, 1024, 160)
+      c.fillRect(x, y, 1024, 116)
       // JR East green accent bar along bottom
       c.fillStyle = '#009944'
-      c.fillRect(x, y + 146, 1024, 14)
-      // JR East emblem box
+      c.fillRect(x, y + 106, 1024, 10)
+      // JR East emblem box (crisp 1:1 proportions)
       c.fillStyle = '#009944'
-      c.fillRect(x + 28, y + 34, 96, 86)
-      label(c, 'JR', x + 76, y + 77, 50, '#ffffff', 900, 'center')
-      label(c, '東京駅', x + 148, y + 58, 34, '#d8e4ee', 700, 'left', 130)
-      label(c, 'Tokyo', x + 148, y + 104, 24, '#9ab2c6', 600, 'left', 130)
+      c.fillRect(x + 28, y + 20, 74, 70)
+      label(c, 'JR', x + 65, y + 55, 42, '#ffffff', 900, 'center')
+      label(c, '東京駅', x + 122, y + 40, 28, '#d8e4ee', 700, 'left', 110)
+      label(c, 'Tokyo', x + 122, y + 76, 20, '#9ab2c6', 600, 'left', 110)
       // Divider line
       c.fillStyle = '#485460'
-      c.fillRect(x + 282, y + 28, 3, 98)
+      c.fillRect(x + 242, y + 18, 3, 76)
       // Gate Japanese & English Name
-      label(c, g.name, x + 312, y + 58, 56, '#ffffff', 800, 'left', 680)
-      label(c, g.en, x + 314, y + 114, 30, '#e2edf6', 600, 'left', 680)
+      label(c, g.name, x + 270, y + 42, 46, '#ffffff', 800, 'left', 720)
+      label(c, g.en, x + 272, y + 84, 24, '#e2edf6', 600, 'left', 720)
     })
 
-    // 2. [0, 820, 1024, 240] JR East Shinkansen Transfer Header (Green #00805a — Tracks 20-23)
+    // 2. [0, 600, 2048, 192] JR East Shinkansen Transfer Header (10.67:1 panoramic aspect — Tracks 20-23 Green #00805a)
     {
-      const y = 820
+      const y = 600
       c.fillStyle = '#f2f7f4'
-      c.fillRect(0, y, 1024, 240)
+      c.fillRect(0, y, 2048, 192)
       c.fillStyle = '#00805a'
-      c.fillRect(0, y, 1024, 30)
-      c.fillRect(0, y + 224, 1024, 16)
-      // Shinkansen nose pictogram box
+      c.fillRect(0, y, 2048, 22)
+      c.fillRect(0, y + 178, 2048, 14)
+      // Crisp 1:1 square Shinkansen nose pictogram box
       c.fillStyle = '#00805a'
       c.beginPath()
-      c.roundRect(36, y + 54, 134, 146, 16)
+      c.roundRect(42, y + 36, 124, 124, 16)
       c.fill()
       c.fillStyle = '#ffffff'
       c.beginPath()
-      c.ellipse(103, y + 128, 40, 50, 0, 0, Math.PI * 2)
+      c.ellipse(104, y + 98, 36, 44, 0, 0, Math.PI * 2)
       c.fill()
       c.fillStyle = '#00805a'
-      c.fillRect(72, y + 102, 62, 22)
-      label(c, '東北・山形・秋田・北海道・上越・北陸新幹線', 198, y + 98, 42, '#0c241b', 800, 'left', 800)
-      label(c, 'Tohoku / Yamagata / Akita / Hokkaido / Joetsu / Hokuriku Shinkansen', 198, y + 154, 24, '#1b4a38', 650, 'left', 800)
-      label(c, '20・21・22・23 番線  乗換口   TRANSFER GATE', 198, y + 196, 26, '#007350', 800, 'left', 800)
+      c.fillRect(76, y + 76, 56, 18)
+      // Track range pill on right
+      c.fillStyle = '#00805a'
+      c.beginPath()
+      c.roundRect(1716, y + 38, 290, 120, 14)
+      c.fill()
+      label(c, '20–23', 1861, y + 82, 58, '#ffffff', 900, 'center')
+      label(c, '番線  TRACKS', 1861, y + 134, 24, '#d2f5e6', 700, 'center')
+      label(c, '東北・山形・秋田・北海道・上越・北陸新幹線   乗換口', 200, y + 78, 52, '#0c241b', 800, 'left', 1480)
+      label(c, 'Tohoku / Yamagata / Akita / Hokkaido / Joetsu / Hokuriku Shinkansen Transfer', 202, y + 138, 30, '#1b4a38', 650, 'left', 1480)
     }
 
-    // 3. [1024, 820, 1024, 240] JR Central Tokaido Shinkansen Transfer Header (Blue #0066cc — Tracks 14-19)
+    // 3. [0, 816, 2048, 192] JR Central Tokaido Shinkansen Transfer Header (10.67:1 panoramic aspect — Tracks 14-19 Blue #0066cc)
     {
-      const x = 1024
-      const y = 820
+      const y = 816
       c.fillStyle = '#f2f6fb'
-      c.fillRect(x, y, 1024, 240)
+      c.fillRect(0, y, 2048, 192)
       c.fillStyle = '#0066cc'
-      c.fillRect(x, y, 1024, 30)
+      c.fillRect(0, y, 2048, 22)
       c.fillStyle = '#ff6b00'
-      c.fillRect(x, y + 224, 1024, 16)
-      // JR Central blue Shinkansen badge
+      c.fillRect(0, y + 178, 2048, 14)
+      // Crisp 1:1 square JR Central Shinkansen badge
       c.fillStyle = '#0066cc'
       c.beginPath()
-      c.roundRect(x + 36, y + 54, 134, 146, 16)
+      c.roundRect(42, y + 36, 124, 124, 16)
       c.fill()
       c.fillStyle = '#ffffff'
       c.beginPath()
-      c.ellipse(x + 103, y + 128, 42, 48, 0, 0, Math.PI * 2)
+      c.ellipse(104, y + 98, 36, 44, 0, 0, Math.PI * 2)
       c.fill()
       c.fillStyle = '#0066cc'
-      c.fillRect(x + 70, y + 104, 66, 20)
-      label(c, '東海道・山陽新幹線  のりかえ口', x + 198, y + 98, 52, '#0d2240', 800, 'left', 800)
-      label(c, 'Tokaido / Sanyo Shinkansen Transfer Gate (Nozomi / Hikari / Kodama)', x + 198, y + 154, 24, '#1a4278', 650, 'left', 800)
-      label(c, '14・15・16・17・18・19 番線   JR CENTRAL', x + 198, y + 196, 26, '#0055b3', 800, 'left', 800)
+      c.fillRect(76, y + 76, 56, 18)
+      // Track range pill on right
+      c.fillStyle = '#0066cc'
+      c.beginPath()
+      c.roundRect(1716, y + 38, 290, 120, 14)
+      c.fill()
+      label(c, '14–19', 1861, y + 82, 58, '#ffffff', 900, 'center')
+      label(c, '番線  JR CENTRAL', 1861, y + 134, 24, '#d8ebff', 700, 'center')
+      label(c, '東海道・山陽新幹線   のりかえ口', 200, y + 78, 58, '#0d2240', 800, 'left', 1480)
+      label(c, 'Tokaido / Sanyo Shinkansen Transfer Gate  (Nozomi / Hikari / Kodama)', 202, y + 138, 30, '#1a4278', 650, 'left', 1480)
     }
 
     // 4. [0, 1080, 256, 384] Gate LED Green Arrow Entry Indicator (`↑` + yellow caution)
@@ -431,7 +442,7 @@ function buildAllTicketGates(
         // Lane 0 is exit-only on public side (-sign); lane 7 is entry-only on paid side (+sign)
         const isRed = (lIdx === 0 && d === -sign) || (lIdx === LANES.length - 1 && d === sign)
         const atlasX = isRed ? 512 : icOnly ? 256 : 0
-        atlas.addWall(ix, y + 0.57, iz, 0.116, 0.22, faceYaw, atlasX, 1080, 256, 384)
+        atlas.addWall(ix, y + 0.57, iz, 0.128, 0.192, faceYaw, atlasX, 1080, 256, 384)
       }
       // Flush floor tactile threshold bar on approach (h = 0.016 m -> zero walk obstruction)
       for (const d of [-1, 1]) {
@@ -509,12 +520,13 @@ function buildAllTicketGates(
       const [rx, rz] = pt(0, rv)
       b.block(rx, headerY + headerH * 0.5 + rodLen * 0.5, rz, 0.055, rodLen, 0.055, 0x5a636c, steel, yaw)
     }
-    // Double-sided exact gate header print from atlas (col = gIdx % 2, row = floor(gIdx / 2))
+    // Double-sided exact 1:1 gate header print from atlas (1024 x 116 -> 8.828:1 aspect ratio)
     const ax = (gIdx % 2) * 1024
-    const ay = Math.floor(gIdx / 2) * 160
+    const ay = Math.floor(gIdx / 2) * 116
+    const printW = headerH * (1024 / 116)
     for (const side of [-1, 1]) {
       const [sx, sz] = pt(side * 0.18, 0)
-      atlas.addWall(sx, headerY, sz, Math.min(headerSpan - 0.6, 8.2), headerH, yaw + (side * Math.PI) / 2, ax, ay, 1024, 160)
+      atlas.addWall(sx, headerY, sz, printW, headerH, yaw + (side * Math.PI) / 2, ax, ay, 1024, 116)
     }
   })
 
@@ -636,30 +648,31 @@ function buildShinkansenPortals(b: Batch, atlas: GateAtlas) {
     z0: number
     z1: number
     accent: number
-    atlasX: number
+    atlasY: number
     floorCol: number
   }[] = [
     // x = 95 JR East Tohoku / Joetsu / Hokuriku Shinkansen (Green #00805a)
-    { x: 95, z0: -92.8, z1: -68.2, accent: 0x00805a, atlasX: 0, floorCol: 0x1b7a58 },
-    { x: 95, z0: -15.8, z1: 15.8, accent: 0x00805a, atlasX: 0, floorCol: 0x1b7a58 },
-    { x: 95, z0: 68.2, z1: 92.8, accent: 0x00805a, atlasX: 0, floorCol: 0x1b7a58 },
+    { x: 95, z0: -92.8, z1: -68.2, accent: 0x00805a, atlasY: 600, floorCol: 0x1b7a58 },
+    { x: 95, z0: -15.8, z1: 15.8, accent: 0x00805a, atlasY: 600, floorCol: 0x1b7a58 },
+    { x: 95, z0: 68.2, z1: 92.8, accent: 0x00805a, atlasY: 600, floorCol: 0x1b7a58 },
     // x = 131 JR Central Tokaido / Sanyo Shinkansen (Blue #0066cc)
-    { x: 131, z0: -92.8, z1: -64.2, accent: 0x0066cc, atlasX: 1024, floorCol: 0x1664b5 },
-    { x: 131, z0: -17.8, z1: 17.8, accent: 0x0066cc, atlasX: 1024, floorCol: 0x1664b5 },
-    { x: 131, z0: 64.2, z1: 92.8, accent: 0x0066cc, atlasX: 1024, floorCol: 0x1664b5 },
+    { x: 131, z0: -92.8, z1: -64.2, accent: 0x0066cc, atlasY: 816, floorCol: 0x1664b5 },
+    { x: 131, z0: -17.8, z1: 17.8, accent: 0x0066cc, atlasY: 816, floorCol: 0x1664b5 },
+    { x: 131, z0: 64.2, z1: 92.8, accent: 0x0066cc, atlasY: 816, floorCol: 0x1664b5 },
   ]
 
   for (const p of portalConfigs) {
     const cz = (p.z0 + p.z1) * 0.5
     const span = p.z1 - p.z0
-    const signW = Math.min(span - 2.0, 9.6)
+    const signH = 0.54
+    const signW = signH * (2048 / 192) // 5.76 m exact 1:1 aspect ratio matching 2048x192 atlas strip!
     // Continuous overhead dark-steel transfer gantry beam tucked flush beneath 1F ceiling (y = 4.79 m, bottom = 4.49 m)
-    b.block(p.x, 4.79, cz, 0.42, 0.58, span, 0x1c232c, steel)
-    b.block(p.x, 4.49, cz, 0.46, 0.045, span, p.accent, glow)
-    b.block(p.x, 5.09, cz, 0.46, 0.045, span, 0xfff0d0, glow)
-    // Double-sided illuminated Shinkansen transfer header boards
+    b.block(p.x, 4.79, cz, 0.42, 0.6, span, 0x1c232c, steel)
+    b.block(p.x, 4.48, cz, 0.46, 0.045, span, p.accent, glow)
+    b.block(p.x, 5.1, cz, 0.46, 0.045, span, 0xfff0d0, glow)
+    // Double-sided exact 1:1 illuminated Shinkansen transfer header boards
     for (const sx of [-1, 1]) {
-      atlas.addWall(p.x + sx * 0.22, 4.79, cz, signW, 0.52, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, p.atlasX, 820, 1024, 240)
+      atlas.addWall(p.x + sx * 0.22, 4.79, cz, signW, signH, sx > 0 ? Math.PI * 0.5 : -Math.PI * 0.5, 0, p.atlasY, 2048, 192)
     }
     // Flush floor colored transfer threshold band (h = 0.014 m -> zero obstruction)
     b.block(p.x, 0.01, cz, 0.56, 0.014, span - 0.6, p.floorCol, solid)

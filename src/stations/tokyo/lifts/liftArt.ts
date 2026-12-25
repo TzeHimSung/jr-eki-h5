@@ -511,8 +511,8 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
         for (const ly of [0.14, 1.15, 2.26, h - 0.1]) {
           blockLocal(sx, ly, 0, 0.095, 0.085, d * 2 - 0.02, ink, steel)
         }
-        // Side directional elevator header sign facing cross-corridors
-        wallLocal(staticAtlas, s * (w + 0.008), 2.48, 0, 2.36, 0.44, s * PI * 0.5, plaqueX, plaqueY, 1024, 200)
+        // Side directional elevator header sign facing cross-corridors (exact 1:1 aspect: 1024x200)
+        wallLocal(staticAtlas, s * (w + 0.008), 2.48, 0, 2.25, 0.44, s * PI * 0.5, plaqueX, plaqueY, 1024, 200)
       }
 
       // 3. Top roof cap on topmost stop (or intermediate horizontal floor band)
@@ -536,13 +536,13 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
       // JR East green accent bar & bilingual illuminated overhead lift plaque
       blockLocal(0, 2.48, d - 0.01, 2.48, 0.48, 0.06, ink, steel)
       blockLocal(0, 2.74, d + 0.002, 2.48, 0.04, 0.04, jrGreen, glow)
-      wallLocal(staticAtlas, 0, 2.48, d + 0.025, 2.38, 0.44, 0, plaqueX, plaqueY, 1024, 200)
+      wallLocal(staticAtlas, 0, 2.48, d + 0.025, 2.25, 0.44, 0, plaqueX, plaqueY, 1024, 200)
       // Left jamb accessibility pictogram & priority notice
       wallLocal(staticAtlas, -0.94, 1.72, d + 0.002, 0.36, 0.36, 0, 0, 1040, 256, 256)
       wallLocal(staticAtlas, -0.94, 1.04, d + 0.002, 0.38, 0.62, 0, 280, 1040, 384, 620)
-      // Right jamb live LED floor indicator + brushed steel call button box
-      blockLocal(0.92, 1.76, d - 0.002, 0.48, 0.18, 0.045, ink, steel)
-      wallLocal(ledAtlas, 0.92, 1.76, d + 0.025, 0.44, 0.14, 0, ledX, ledY, ledW, ledH)
+      // Right jamb live LED floor indicator + brushed steel call button box (1:1 aspect!)
+      blockLocal(0.92, 1.76, d - 0.002, 0.5, 0.14, 0.045, ink, steel)
+      wallLocal(ledAtlas, 0.92, 1.76, d + 0.025, 0.46, 0.092, 0, ledX, ledY, ledW, ledH)
       blockLocal(0.92, 1.16, d - 0.002, 0.24, 0.68, 0.05, silver, steel)
       blockLocal(0.92, 1.12, d + 0.024, 0.16, 0.32, 0.02, ink, steel)
       for (const dy of [-0.072, 0.072]) {

@@ -159,7 +159,8 @@ function buildConventionalRoofs(scene: T.Scene) {
     }
   }
 
-  // Inter-track viaduct portal columns & V-cantilever struts (strictly in non-walkable track gaps!)
+  // Inter-track viaduct portal columns & V-cantilever struts (strictly in non-walkable track gaps,
+  // starting cleanly at y = 5.30 m ABOVE the 1F concourse ceiling at y = 5.12 m!)
   for (const [mx, zLim] of [
     [21.0, 118],
     [39.0, 118],
@@ -167,9 +168,12 @@ function buildConventionalRoofs(scene: T.Scene) {
     [75.0, 142],
     [93.9, 142],
   ] as const) {
+    const colBot = 5.3
+    const colTop = 11.2
+    const colH = colTop - colBot
     for (let z = -zLim; z <= zLim; z += 24) {
-      b.block(mx, 4.6 + 3.3, z, 0.34, 6.6, 0.42, LIGHT_GRAY, steel)
-      b.block(mx, 11.2, z, 0.56, 0.24, 0.56, DARK_STEEL, steel)
+      b.block(mx, colBot + colH / 2, z, 0.34, colH, 0.42, LIGHT_GRAY, steel)
+      b.block(mx, colTop, z, 0.56, 0.24, 0.56, DARK_STEEL, steel)
       if (mx > 22) {
         b.pipe(mx, 10.2, z, mx - 2.6, 11.32, z, 0.14, WHITE_STEEL, steel, true)
       }
@@ -218,12 +222,15 @@ function buildShinkansenArchedRoofs(scene: T.Scene) {
 
   for (const col of colLines) {
     const spanZ = col.zLim * 2
+    const colBot = 5.3
+    const colH = springY - colBot
     // Longitudinal box girder & drainage gutter along arch springings
     b.block(col.x, springY + 0.15, 0, 0.56, 0.52, spanZ, LIGHT_GRAY, steel)
-    // Slim steel H-columns (0.36 m X-width leaves > 0.30 m air gap from passing Shinkansen bodies!)
+    // Slim steel H-columns starting at y = 5.30 m (cleanly above 1F ceiling at 5.12 m;
+    // 0.36 m X-width leaves > 0.30 m air gap from passing Shinkansen bodies!)
     for (let z = -col.zLim + 6; z <= col.zLim - 6; z += 20) {
-      b.block(col.x, 4.6 + (springY - 4.6) / 2, z, 0.36, springY - 4.6, 0.54, LIGHT_GRAY, steel)
-      b.block(col.x, 4.75, z, 0.44, 0.3, 0.7, DARK_STEEL, steel)
+      b.block(col.x, colBot + colH / 2, z, 0.36, colH, 0.54, LIGHT_GRAY, steel)
+      b.block(col.x, colBot + 0.15, z, 0.44, 0.3, 0.7, DARK_STEEL, steel)
     }
   }
 

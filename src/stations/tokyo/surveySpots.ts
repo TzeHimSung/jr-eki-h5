@@ -12,9 +12,9 @@ export const surveySpots: readonly SurveySpot[] = [
   ['central-passage-1f', 24, 0, 0, 96, 0, -0.03, 3.8],
   ['shinkansen-transfer-1f', 86, 0, 0, 118, 0, -0.03, 3.6],
   ['yaesu-grandroof', 206, 0, -10, 184, 0, -0.1, 4.2],
-  ['b1-wheel-plaza', -24, -6, 66, -32, 74, -0.02, 3.4],
+  ['b1-wheel-plaza', -26, -6, 68, -30.5, 77, -0.04, 3.4],
   ['b1-gransta-square-zero', 24, -6, -18, 48, -20, -0.02, 3.6],
-  ['b1-silver-bell', 99, -6, 18, 108, 22, -0.03, 3.4],
+  ['b1-silver-bell', 101, -6, 17, 110.5, 19, -0.04, 3.4],
   ['platform-1-2-chuo', 9.5, 10, 0, -14, -40, 0.04, 3.8],
   ['platform-14-15-shinkansen', 137, 6, 0, 137, -70, -0.03, 3.8],
 ]

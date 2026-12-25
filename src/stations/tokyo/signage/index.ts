@@ -198,11 +198,11 @@ export function tokyoSignage(
     const showElev = pos.y > 1.5
 
     jrEast.b1.visible = showB1
-    jrEast.f1.visible = show1F && pos.x < 126
+    jrEast.f1.visible = show1F && pos.x > -22 && pos.x < 126
     jrEast.elevated.visible = showElev && pos.x < 98
     shinkansen.f1.visible = show1F && pos.x > 60
     shinkansen.elevated.visible = showElev && pos.x > 88
-    dynamic1F.visible = show1F
+    dynamic1F.visible = show1F && pos.x > -12
     dynamicElev.visible = showElev
 
     for (const item of activeBoards) {
