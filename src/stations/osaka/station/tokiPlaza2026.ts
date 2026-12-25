@@ -1062,8 +1062,6 @@ function buildNorthOvalAndOverlook(b: Batch) {
       },
     )
 
-    // Warm interior boutique cove glow backing flush against the building glass
-    b.block(cfg.x - dir * 0.06, TOKI_Y + 1.55, cfg.z, 0.06, 3.05, cfg.w - 0.5, 0xffe4b2, glow)
     // Dark architectural portal frame + overhead fascia lintel + transom
     b.block(cfg.x + dir * 0.04, TOKI_Y + 3.44, cfg.z, 0.28, 0.82, cfg.w, 0x202126, steel)
     b.wall(cfg.x + dir * 0.19, TOKI_Y + 3.44, cfg.z, fasciaW, fasciaH, yaw, entryMat)
@@ -1072,19 +1070,15 @@ function buildNorthOvalAndOverlook(b: Batch) {
       const pz = cfg.z + s * (cfg.w * 0.5 - 0.16)
       b.block(cfg.x + dir * 0.04, TOKI_Y + 1.92, pz, 0.28, 3.84, 0.32, 0x24252a, steel)
       b.block(cfg.x + dir * 0.17, TOKI_Y + 1.55, pz - s * 0.17, 0.04, 2.96, 0.035, 0xffecc4, glow)
+      // Recessed sliding glass side-lights (1.18 m wide) flanking the open 5.0 m central doorway
+      const sideCenter = cfg.z + s * 3.09
+      b.block(cfg.x + dir * 0.05, TOKI_Y + 1.46, sideCenter, 0.05, 2.86, 1.18, 0x9bc2ca, glass)
+      b.block(cfg.x + dir * 0.08, TOKI_Y + 1.46, cfg.z + s * 2.5, 0.08, 2.86, 0.075, 0x42464d, steel)
     }
-    // Sliding automatic glass entrance doors + stainless push bars + horizontal transom rail
+    // Horizontal transom rail, recessed overhead downlight strip & dark welcome threshold mat
     b.block(cfg.x + dir * 0.06, TOKI_Y + 2.94, cfg.z, 0.16, 0.12, cfg.w - 0.64, 0x9fa6ac, steel)
-    b.block(cfg.x + dir * 0.05, TOKI_Y + 1.46, cfg.z, 0.05, 2.86, cfg.w - 0.68, 0x9bc2ca, glass)
-    for (const dz of [-2.4, -0.8, 0.8, 2.4]) {
-      b.block(cfg.x + dir * 0.08, TOKI_Y + 1.46, cfg.z + dz, 0.07, 2.86, 0.065, 0x42464d, steel)
-    }
-    for (const dz of [-0.42, 0.42]) {
-      b.block(cfg.x + dir * 0.11, TOKI_Y + 1.04, cfg.z + dz, 0.04, 0.055, 0.68, 0xcad0d4, steel)
-    }
-    // Warm recessed ceiling downlight strip & dark welcome threshold mat
     b.block(cfg.x + dir * 0.14, TOKI_Y + 2.98, cfg.z, 0.06, 0.04, cfg.w - 0.72, 0xfff0ce, glow)
-    b.block(cfg.x + dir * 0.42, TOKI_Y + 0.009, cfg.z, 0.72, 0.012, 3.4, 0x2b2c31, solid)
+    b.block(cfg.x + dir * 0.42, TOKI_Y + 0.009, cfg.z, 0.72, 0.012, 4.8, 0x2b2c31, solid)
   }
 
   // Cantilevered directional sign off the east atrium pier west face (x = 18.82, z = -63.17)

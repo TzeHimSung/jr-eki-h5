@@ -76,6 +76,16 @@ import {
   lucuaBarchicaPlan,
   lucuaBarchicaStaff,
 } from './districts/north/lucuaBarchicaLayout.ts'
+import {
+  lucua1100MidMeetingPoints,
+  lucua1100MidPlan,
+  lucua1100MidStaff,
+} from './districts/north/lucua1100MidLayout.ts'
+import {
+  lucuaEastMidMeetingPoints,
+  lucuaEastMidPlan,
+  lucuaEastMidStaff,
+} from './districts/north/lucuaEastMidLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
@@ -175,6 +185,8 @@ export const staff = [
   ...lucuaB1Staff,
   ...lucuaFoodHallStaff,
   ...lucuaBarchicaStaff,
+  ...lucua1100MidStaff,
+  ...lucuaEastMidStaff,
   ...south14.diningStaff,
   ...south16.diningStaff,
   ...centralServiceStaff,
@@ -270,6 +282,8 @@ places.push(
   ...lucuaB1Plan.pins,
   ...lucuaFoodHallPlan.pins,
   ...lucuaBarchicaPlan.pins,
+  ...lucua1100MidPlan.pins,
+  ...lucuaEastMidPlan.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
   ...platformAmenityPlan.pins,
@@ -487,6 +501,8 @@ export const meetingPoints: Spawn[] = [
   ...lucuaB1MeetingPoints,
   ...lucuaFoodHallMeetingPoints,
   ...lucuaBarchicaMeetingPoints,
+  ...lucua1100MidMeetingPoints,
+  ...lucuaEastMidMeetingPoints,
   ...hankyu9fMeetingPoints,
   ...hankyu10fMeetingPoints,
   ...ekiMarcheMeetingPoints,
@@ -964,6 +980,9 @@ export function zone(p: Pos) {
     if (pubLift) {
       const door = publicLiftDoors.find(({ pin, bank }) => pin.y === p.y && bank === pubLift)
       if (door) return door.pin
+    }
+    if (floor === 18 && p.x >= -26.0 && p.x <= 19.0 && p.z >= -62.5 && p.z <= 42.5) {
+      return places.find((a) => a.id === 'tokiPlaza')!
     }
   }
   let best = places[0],

@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { midoBank } from '../districts/north/carillonLayout.ts'
-import { carillonLift, carillonLiftX } from './carillonLiftLayout.ts'
+import { CARILLON_UPPER_LOBBY_BOUNDS, carillonLift, carillonLiftX } from './carillonLiftLayout.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
@@ -14,6 +15,7 @@ const iron = 0x353539
 const bronze = 0x7b695a
 const champagne = 0xd6d0c4
 const darkFloor = 0x3d3a36
+const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
 const stone = new T.MeshStandardMaterial({
   roughness: 0.72,
@@ -61,32 +63,48 @@ function floorDisplay(initial: string) {
     map.needsUpdate = true
   }
   draw(initial, 0)
-  return { draw, material: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    material.dispose()
+  })
+  return { draw, material }
 }
 
 function cabinDirectory() {
-  const map = canvas(384, 460, (c) => {
+  const map = canvas(384, 560, (c) => {
     c.fillStyle = '#1d1c1a'
-    c.fillRect(0, 0, 384, 460)
+    c.fillRect(0, 0, 384, 560)
     c.fillStyle = '#c2a472'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'NORTH GATE', 192, 44, 28, '#e8d4b4', 700, 'center')
-    label(c, '御堂筋側エレベーター', 192, 80, 24, '#fff8ec', 600, 'center')
+    label(c, 'NORTH GATE', 192, 38, 26, '#e8d4b4', 700, 'center')
+    label(c, '御堂筋側エレベーター', 192, 70, 22, '#fff8ec', 600, 'center')
     const rows = [
+      ['6F', 'ルクア 6F · PLAZA / ファッション'],
+      ['5F', 'ルクア 5F · DIESEL / 時空の広場'],
+      ['4F', 'ルクア 4F · EDIFICE / レディス'],
+      ['3F', 'ルクア 3F · JOURNAL STANDARD'],
       ['2F', 'カリヨン広場・ルクア 2F'],
       ['1F', '御堂筋北口・ルクア 1F'],
       ['B1', 'ルクア B1・御堂筋線 梅田駅'],
       ['B2', 'ルクア バルチカ'],
     ] as const
     for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 136 + i * 74
+      const y = 112 + i * 54
       c.fillStyle = '#534a3e'
-      c.fillRect(24, y - 20, 336, 2)
-      label(c, fl, 40, y + 14, 34, '#ffd98a', 760, 'left')
-      label(c, desc, 118, y + 14, 20, '#f5efe6', 540, 'left', 244)
+      c.fillRect(24, y - 16, 336, 2)
+      label(c, fl, 38, y + 10, 28, '#ffd98a', 760, 'left')
+      label(c, desc, 110, y + 10, 17, '#f5efe6', 540, 'left', 252)
     }
   })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    material.dispose()
+  })
+  return material
 }
 
 // Matching 4-car Midosuji-side core at 1F directly below Carillon Plaza's 2F bank.
@@ -141,7 +159,7 @@ function groundCore(g: T.Group, ledMat: T.Material) {
     0.56,
     0,
     umedaFaceMaterial(
-      { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: '1F', icons: ['elevator'], align: 'left' },
+      { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–6F', floor: '1F', icons: ['elevator'], align: 'left' },
       5.54,
       0.56,
       'osc',
@@ -169,7 +187,8 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
   scene.add(g)
 
   const b = new Batch(g)
-  const doorH = 2.3
+  const isUpper = y >= 12
+  const doorH = isUpper && y <= 15 ? 2.16 : isUpper ? 2.26 : 2.3
   const doorHalfW = 0.825
 
   if (y === -6 || y === -12) {
@@ -189,7 +208,7 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
       b.block(0, 0.12, -d - 0.01, shaft.width - 0.12, 0.24, 0.04, iron, steel)
       b.block(0, h - 0.14, -d - 0.01, shaft.width - 0.12, 0.22, 0.04, bronze, steel)
       const sideSign = umedaFaceMaterial(
-        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: 'B2', icons: ['elevator'] },
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–6F', floor: 'B2', icons: ['elevator'] },
         2.6,
         0.48,
         'osc',
@@ -219,11 +238,119 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
       0.48,
       0,
       umedaFaceMaterial(
-        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–2F', floor: code, icons: ['elevator'] },
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–6F', floor: code, icons: ['elevator'] },
         2.64,
         0.48,
         'osc',
         `Midosuji-side Elevators ${code}`,
+      ),
+    )
+  } else if (isUpper) {
+    // 3F–6F carved elevator hall inside northElevation eastWall pocket
+    // (world x ∈ [115.6, 124.4], z ∈ [-75.7, -71.5]), opening West (-X) into LUCUA East.
+    const h = y <= 15 ? 2.72 : y === 18 ? 3.52 : 3.24
+    const uWest = CARILLON_UPPER_LOBBY_BOUNDS.x0 - carillonLift.x // -7.051
+    const uEast = CARILLON_UPPER_LOBBY_BOUNDS.x1 - carillonLift.x // +1.749
+    const uMid = (uWest + uEast) / 2 // -2.651
+    const uSpan = uEast - uWest // 8.80
+    const zSouth = CARILLON_UPPER_LOBBY_BOUNDS.z1 - carillonLift.z // +6.133
+    const zLobbyMid = (d + zSouth) / 2 // +4.042
+    const zLobbyD = zSouth - d // 4.183
+    const carStep = (midoBank.x1 - midoBank.x0) / 4 // 2.8125
+    const doorLo = -0.86
+    const doorHi = 0.86
+
+    // North champagne-limestone elevator bank wall split cleanly around Car #3 doorway
+    b.block((uWest + doorLo) / 2, h / 2, d - 0.14, doorLo - uWest, h, 0.24, champagne, stone)
+    b.block((doorHi + uEast) / 2, h / 2, d - 0.14, uEast - doorHi, h, 0.24, champagne, stone)
+    b.block(0, doorH + (h - doorH) / 2, d - 0.14, doorHi - doorLo, h - doorH, 0.24, champagne, stone)
+    // Dark recessed interior shaft enclosure behind Car #3 so open doors never show void
+    for (const s of sides) {
+      b.block(s * 1.24, h / 2, -0.02, 0.12, h - 0.04, shaft.depth - 0.28, 0x1e2024)
+    }
+    b.block(0, h / 2, -d + 0.12, 2.6, h - 0.04, 0.12, 0x1e2024)
+    b.block(0, h - 0.04, -0.02, 2.6, 0.08, shaft.depth - 0.28, 0x1e2024)
+
+    // Matching closed Cars #1 & #2 (u = -5.625, -2.8125) + interactive Car #3 (u = 0)
+    for (const uCar of [-2 * carStep, -carStep, 0]) {
+      const active = uCar === 0
+      for (const s of sides) {
+        b.block(uCar + s * 0.92, doorH / 2, d - 0.02, 0.14, doorH, 0.1, 0x4b4744, steel)
+      }
+      b.block(uCar, doorH + 0.09, d - 0.02, 1.98, 0.18, 0.1, 0x4b4744, steel)
+      b.block(uCar, doorH - 0.01, d + 0.025, 1.66, 0.03, 0.04, 0xfff0d2, glow)
+      if (!active) {
+        for (const s of sides) {
+          b.block(uCar + s * 0.415, doorH / 2, d - 0.05, 0.815, doorH - 0.02, 0.04, 0xb6b6af, steel)
+        }
+        b.block(uCar, doorH / 2, d - 0.025, 0.02, doorH - 0.02, 0.02, iron)
+      }
+      // Live idle floor LED indicator above ALL 3 elevator doors (reuses shared ledMat, 0 extra textures)
+      b.block(uCar, doorH + 0.25, d + 0.015, 0.48, 0.19, 0.04, 0x201e1a, steel)
+      b.wall(uCar, doorH + 0.25, d + 0.042, 0.42, 0.16, 0, ledMat)
+      b.block(uCar + 1.08, 1.14, d + 0.015, 0.12, 0.36, 0.05, iron, steel)
+      for (const off of [-0.075, 0.075]) {
+        b.block(uCar + 1.08, 1.14 + off, d + 0.046, 0.062, 0.062, 0.016, 0xffe2a2, glow)
+      }
+    }
+
+    // Bilingual hall header above elevator bank + West entrance portal fascia facing LUCUA East
+    // On compact 3F/4F, hallHeaderW = 2.08 fits cleanly between Car #1 (-5.385) and Car #2 (-3.053) LEDs.
+    const hallHeaderY = y <= 15 ? 2.48 : 2.94
+    const hallHeaderU = y <= 15 ? -4.22 : uMid
+    const hallHeaderW = y <= 15 ? 2.08 : 4.2
+    const hallHeaderH = y <= 15 ? 0.34 : 0.44
+    b.block(hallHeaderU, hallHeaderY, d + 0.018, hallHeaderW + 0.1, hallHeaderH + 0.06, 0.05, iron, steel)
+    b.wall(
+      hallHeaderU,
+      hallHeaderY,
+      d + 0.05,
+      hallHeaderW,
+      hallHeaderH,
+      0,
+      umedaFaceMaterial(
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Elevators · B2–6F', floor: code, icons: ['elevator'] },
+        hallHeaderW,
+        hallHeaderH,
+        'osc',
+        `Midosuji-side Elevators ${code} hall`,
+      ),
+    )
+
+    // East end wall & South lobby wall framing the carved pocket (West x = uWest stays 100% open!)
+    // Offset south wall 0.01 m south of zSouth (-71.50) so its Z- face never coplanar-overlaps station.ts east skin.
+    b.block(uEast + 0.04, h / 2, zLobbyMid, 0.08, h, zLobbyD, limestone, stone)
+    b.block(uEast - 0.01, 0.1, zLobbyMid, 0.04, 0.2, zLobbyD - 0.08, bronze, steel)
+    b.block(uMid, h / 2, zSouth + 0.05, uSpan + 0.08, h, 0.08, limestone, stone)
+    b.block(uMid, 0.1, zSouth - 0.01, uSpan - 0.08, 0.2, 0.04, bronze, steel)
+    // Acoustic limestone soffit, bronze mouth trim, warm coves & recessed circular downlights
+    b.block(uMid, h - 0.04, zLobbyMid, uSpan, 0.08, zLobbyD, ivory, stone)
+    b.block(uMid, h - 0.09, d + 0.08, uSpan - 0.16, 0.03, 0.05, warm, glow)
+    b.block(uMid, h - 0.09, zSouth - 0.08, uSpan - 0.16, 0.03, 0.05, warm, glow)
+    for (const lu of [-5.6, -2.8, 0]) {
+      b.block(lu, h - 0.088, zLobbyMid, 0.24, 0.025, 0.24, bronze, steel, 0, 0, 0, discGeo)
+      b.block(lu, h - 0.102, zLobbyMid, 0.16, 0.015, 0.16, 0xfff3d8, glow, 0, 0, 0, discGeo)
+    }
+    // West portal mouth bronze surround + LUCUA-facing wayfinding plaque at u = uWest
+    for (const pz of [d + 0.08, zSouth - 0.08]) {
+      b.block(uWest + 0.06, h / 2, pz, 0.12, h, 0.16, bronze, steel)
+    }
+    const mouthSignY = y <= 15 ? 2.48 : 2.94
+    const mouthSignH = y <= 15 ? 0.34 : 0.42
+    b.block(uWest + 0.06, mouthSignY, zLobbyMid, 0.12, mouthSignH + 0.08, 2.72, iron, steel)
+    b.wall(
+      uWest - 0.012,
+      mouthSignY,
+      zLobbyMid,
+      2.6,
+      mouthSignH,
+      -pi / 2,
+      umedaFaceMaterial(
+        { jp: '御堂筋側 エレベーター', en: 'Midosuji-side Lift · B2–6F', floor: code, icons: ['elevator'] },
+        2.6,
+        mouthSignH,
+        'osc',
+        `Midosuji-side Elevators ${code} entry`,
       ),
     )
   }
@@ -273,7 +400,7 @@ function carillonCabin(scene: T.Scene, ledMat: T.Material) {
   const b = new Batch(g)
   const w = 2.52,
     d = 3.52,
-    h = 2.62,
+    h = 2.42,
     hw = w / 2,
     hd = d / 2
 
@@ -291,35 +418,35 @@ function carillonCabin(scene: T.Scene, ledMat: T.Material) {
     b.pipe(s * (hw - 0.08), 0.92, -hd + 0.25, s * (hw - 0.08), 0.92, hd - 0.35, 0.042, ivory, steel)
   }
   b.block(0, h / 2, -hd - 0.03, w - 0.04, h - 0.02, 0.06, limestone, stone)
-  b.block(0, 1.54, -hd + 0.015, 1.44, 1.36, 0.03, 0x8ea0a8, steel)
+  b.block(0, 1.44, -hd + 0.015, 1.44, 1.24, 0.03, 0x8ea0a8, steel)
   b.pipe(-hw + 0.16, 0.92, -hd + 0.1, hw - 0.16, 0.92, -hd + 0.1, 0.042, ivory, steel)
 
-  // Door wall returns, overhead LED display, and Car Operating Panel
+  // Door wall returns, overhead LED display, and Car Operating Panel (8 stops: B2–6F)
   for (const s of sides) {
     b.block(s * 1.03, h / 2, hd - 0.035, 0.44, h - 0.04, 0.06, ivory, steel)
   }
-  b.block(0, 2.46, hd - 0.035, w - 0.04, 0.32, 0.07, iron, steel)
-  b.wall(0, 2.46, hd - 0.078, 0.48, 0.18, pi, ledMat)
+  b.block(0, 2.28, hd - 0.035, w - 0.04, 0.28, 0.07, iron, steel)
+  b.wall(0, 2.28, hd - 0.078, 0.46, 0.17, pi, ledMat)
 
-  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.24, 0.44, iron, steel)
-  b.wall(hw - 0.046, 1.62, hd - 0.56, 0.38, 0.46, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.8 + idx * 0.125
+  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.42, 0.46, iron, steel)
+  b.wall(hw - 0.046, 1.66, hd - 0.56, 0.38, 0.54, -pi / 2, cabinDirectory())
+  const buttonY = (idx: number) => 0.68 + idx * 0.085
   for (let i = 0; i < carillonLift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.068, 0.16, 0x8f949a, steel)
+    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.052, 0.16, 0x8f949a, steel)
   }
   b.finish()
 
   const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.076, 0.172),
+    new T.BoxGeometry(0.022, 0.062, 0.172),
     new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
   )
   activeBtn.visible = false
   g.add(activeBtn)
 
-  const innerGeo = new T.BoxGeometry(0.82, 2.28, 0.04)
+  const innerGeo = new T.BoxGeometry(0.82, 2.14, 0.04)
   const innerDoors = sides.map((s) => {
     const m = new T.Mesh(innerGeo, doorMetal)
-    m.position.set(0.415 * s, 1.14, hd - 0.06)
+    m.position.set(0.415 * s, 1.07, hd - 0.06)
     g.add(m)
     return m
   })
@@ -358,12 +485,21 @@ export function carillonLiftArt(scene: T.Scene) {
 
     core1F.visible = dist < 110 && p.y > -2 && p.y < 6.5
     for (const { g, y, slide } of portals) {
-      g.visible = dist < 95 && Math.abs(p.y - y) < 5.2
+      g.visible = dist < 95 && Math.abs(p.y - y) < 4.8
       slide(docked && ride.y === y ? open : 0)
     }
 
     cabin.g.visible = !!ride
-    if (!ride) return
+    if (!ride) {
+      if (dist < 95) {
+        let best = 0
+        for (let i = 1; i < carillonLift.levels.length; i++) {
+          if (Math.abs(carillonLift.levels[i] - p.y) < Math.abs(carillonLift.levels[best] - p.y)) best = i
+        }
+        led.draw(liftFloor(carillonLift.numbers[best]), 0)
+      }
+      return
+    }
     const dir: -1 | 0 | 1 = ride.moving ? (ride.to > ride.from ? 1 : -1) : 0
     led.draw(liftFloor(ride.floor), dir)
     cabin.g.position.set(carillonLift.x, ride.y, carillonLift.z)

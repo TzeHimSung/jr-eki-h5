@@ -323,9 +323,19 @@ function eastWall(g: T.Group) {
   // Split south of z=-54.6 so the 3F East Sky Corridor arcade (y∈[12,17.78])
   // passes cleanly beneath the 4F-9F LUCUA southeast curtain wall without
   // altering any glazed retail frontage north of z=-54.6.
+  // Also carve a clean 3F–6F elevator shaft & lobby pocket (y∈[11.25, 25.60],
+  // z∈[-79.70, -71.40], x<=124.55) so carillonLift opens seamlessly into LUCUA
+  // East 3F–6F (x<=115.8) while preserving 100% of the exterior silhouette.
   const cutZ = -54.6
   const upperY = 17.78
-  b.block(120.085, 30.669, (-85.495 + cutZ) / 2, 7.36, 38.837, cutZ - -85.495, 0xb4ab9f, porcelain)
+  const pocketY0 = 11.25
+  const pocketY1 = 25.6
+  const pocketZ0 = -79.7
+  const pocketZ1 = -71.4
+  // Core massing x∈[116.405, 123.765]: upper 7F–11F solid + lower north/south flanks around pocket
+  b.block(120.085, (pocketY1 + 50.09) / 2, (-85.495 + cutZ) / 2, 7.36, 50.09 - pocketY1, cutZ - -85.495, 0xb4ab9f, porcelain)
+  b.block(120.085, (pocketY0 + pocketY1) / 2, (-85.495 + pocketZ0) / 2, 7.36, pocketY1 - pocketY0, pocketZ0 - -85.495, 0xb4ab9f, porcelain)
+  b.block(120.085, (pocketY0 + pocketY1) / 2, (pocketZ1 + cutZ) / 2, 7.36, pocketY1 - pocketY0, cutZ - pocketZ1, 0xb4ab9f, porcelain)
   b.block(120.085, (upperY + 50.09) / 2, (cutZ + -49.45) / 2, 7.36, 50.09 - upperY, -49.45 - cutZ, 0xb4ab9f, porcelain)
   // At the Carillon corner the retail windows turn back over the 2F doors.
   // Keep the translucent spandrels separate from the lit rooms, instead of
@@ -345,7 +355,12 @@ function eastWall(g: T.Group) {
   const southCz = (cutZ + -49.447) / 2
   const upperH = 39.243 - upperY
   const upperCy = (upperY + 39.243) / 2
-  b.block(125.286, 25.179, northCz, 3.328, 28.128, northD, 0x6d7474, porcelain)
+  // Curtain-wall backing x∈[123.622, 126.950]: thinned to x∈[124.55, 126.95] across
+  // the 3F–6F carillonLift shaft/lobby pocket (z∈[-79.70, -71.40], y∈[11.115, 25.60]).
+  b.block(125.286, (pocketY1 + 39.243) / 2, northCz, 3.328, 39.243 - pocketY1, northD, 0x6d7474, porcelain)
+  b.block(125.286, (11.115 + pocketY1) / 2, (-85.237 + pocketZ0) / 2, 3.328, pocketY1 - 11.115, pocketZ0 - -85.237, 0x6d7474, porcelain)
+  b.block(125.286, (11.115 + pocketY1) / 2, (pocketZ1 + cutZ) / 2, 3.328, pocketY1 - 11.115, cutZ - pocketZ1, 0x6d7474, porcelain)
+  b.block((124.55 + 126.95) / 2, (11.115 + pocketY1) / 2, (pocketZ0 + pocketZ1) / 2, 126.95 - 124.55, pocketY1 - 11.115, pocketZ1 - pocketZ0, 0x6d7474, porcelain)
   b.block(125.286, upperCy, southCz, 3.328, upperH, southD, 0x6d7474, porcelain)
   b.wall(126.965, 25.126, northCz, northD - 0.08, 27.979, pi / 2, court, 0xeef3f5)
   b.block(127.012, 25.136, northCz, 0.035, 27.89, northD - 0.08, 0xb8d8dc, glaze)

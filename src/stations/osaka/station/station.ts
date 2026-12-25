@@ -24,6 +24,7 @@ import { shopWindows, stationFronts } from './stationFronts.ts'
 import { bridgeConcourseArt } from './bridgeConcourseArt.ts'
 import { tokiPlaza2026 } from './tokiPlaza2026.ts'
 import { signMaterial } from '../signage/index.ts'
+import { lucua1100Soffit2Cuts, subtractBoxes } from '../districts/north/lucua1100MidLayout.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
 // The roofing sits 0.55 m above the top chord.
@@ -196,7 +197,9 @@ function bridges(b: Batch) {
   edge(publicDeck.x0, 12, publicDeck.z0, -57.6, -1)
   edge(publicDeck.x0, 12, -49.6, publicDeck.z1, -1)
   const landing = areas.find((a) => a.style === 'bridge' && a.z1 === publicDeck.z0)!
-  edge(landing.x0, 12, landing.z0, landing.z1, -1)
+  // Leave the opened 3F Atrium West portal (z∈[-68.20,-65.70]) clear of deck glass railing.
+  edge(landing.x0, 12, landing.z0, -68.2, -1)
+  edge(landing.x0, 12, -65.7, landing.z1, -1)
   edge(landing.x1, 12, landing.z0, -65.0, 1)
   railing(b, landing.x0, 12, landing.z1, publicDeck.x0, landing.z1)
   edge(publicDeck.x1, 12, paidDeck.z1, publicDeck.z1, 1)
@@ -338,17 +341,66 @@ function gateBuildings(b: Batch) {
     }
   }
   // Carve out the 7F crosswalk shops and the dining and cinema floors.
-  // Splitting the podium instead of burying the walk in an opaque box
-  // also keeps the correct silhouette beyond the open north terraces.
-  function podium(x0: number, x1: number, z0: number, z1: number, base: number, court = 0) {
-    block(x0, x1, z0, z1, base, 25.53 - base, court)
-    block(x0, x1, z0, z1, 31.42, 7.15, court)
+  // For North Gate 3F–6F (y ∈ [11.28, 25.53]), replace solid podium massing
+  // with thin exterior perimeter skins so LUCUA 1100 (x ∈ [-119.0, -27.2]) and
+  // LUCUA East (NW x ∈ [20.2, 40.6] & Main x ∈ [40.6, 115.8]) are cleanly hollow
+  // inside while keeping exterior silhouettes and 7F–9F intact for Phase 2.
+  const skinCol = 0x566573
+  function westSkinWall(x0: number, z0: number, z1: number, y: number, h: number) {
+    const t = 0.56
+    const d = z1 - z0
+    const z = (z0 + z1) / 2
+    b.block(x0 + t / 2, y + h / 2, z, t, h, d, skinCol)
+    const levels = Math.max(1, Math.round(h / 36))
+    for (let k = 0; k < levels; k++) {
+      const Y = y + (h * (k + 0.5)) / levels
+      b.wall(x0 - 0.038, Y, z, d, h / levels, -Math.PI / 2, rooms)
+    }
   }
-  podium(-120, -27, -73, -52, 17.78, 1)
-  podium(19.93, 122, -73, -52, 17.78, -1)
-  podium(-120, -27, -104, -73.1, 11.28, 1)
-  podium(19.93, 41, -104, -73.1, 11.28, -1)
-  podium(41, 116.22, -83.23, -73.1, 11.28)
+  function eastSkinWall(x1: number, z0: number, z1: number, y: number, h: number) {
+    const t = 0.4
+    const d = z1 - z0
+    const z = (z0 + z1) / 2
+    b.block(x1 - t / 2, y + h / 2, z, t, h, d, skinCol)
+    const levels = Math.max(1, Math.round(h / 36))
+    for (let k = 0; k < levels; k++) {
+      const Y = y + (h * (k + 0.5)) / levels
+      b.wall(x1 + 0.038, Y, z, d, h / levels, Math.PI / 2, rooms)
+    }
+  }
+  // LUCUA 1100 (West Wing) 3F–6F hollow perimeter skins (y ∈ [11.28, 25.53])
+  westSkinWall(-120, -104, -58.3, 11.28, 25.53 - 11.28)
+  westSkinWall(-120, -58.3, -52, 17.78, 25.53 - 17.78)
+  b.block(-73.2, (11.28 + 25.53) / 2, -103.52, 92.4, 25.53 - 11.28, 0.4, skinCol) // north backing (clear of westWall z=-103.75 & interior -103.2)
+  b.block(-73.2, (17.78 + 25.53) / 2, -51.82, 92.4, 25.53 - 17.78, 0.36, skinCol) // 5F–6F south backing (clear of stationFronts -51.48 & interior -52.2)
+  // LUCUA East (L-Shaped Wing) 3F–6F hollow perimeter skins (y ∈ [11.28, 25.53])
+  b.block((19.93 + 41.0) / 2, (11.28 + 25.53) / 2, -103.52, 41.0 - 19.93, 25.53 - 11.28, 0.4, skinCol) // NW lobe north backing
+  eastSkinWall(41.1, -103.32, -83.1, 11.28, 25.53 - 11.28) // NW lobe exposed east face (open south of z=-83.1 into Main Bar!)
+  b.block((40.7 + 116.32) / 2, (11.28 + 25.53) / 2, -82.88, 116.32 - 40.7, 25.53 - 11.28, 0.36, skinCol) // Main Bar north backing
+  // Main Bar east skin split around carillonLift 3F–6F carved lobby mouth (z ∈ [-75.7, -71.5])
+  b.block(116.12, (11.28 + 25.53) / 2, (-82.7 + -75.7) / 2, 0.4, 25.53 - 11.28, 7.0, skinCol)
+  b.block(116.12, (11.28 + 17.78) / 2, (-71.5 + -58.5) / 2, 0.4, 17.78 - 11.28, 13.0, skinCol)
+  b.block(116.12, (17.78 + 25.53) / 2, (-71.5 + -52.0) / 2, 0.4, 25.53 - 17.78, 19.5, skinCol)
+  // 5F–6F south backing split cleanly around 5F Afternoon Tea LOVE&TABLE Great Roof window (x∈[20.26,44.6], y∈[18.7,21.5])
+  b.block((19.93 + 20.26) / 2, (17.78 + 25.53) / 2, -51.82, 20.26 - 19.93, 25.53 - 17.78, 0.36, skinCol)
+  b.block((44.6 + 116.32) / 2, (17.78 + 25.53) / 2, -51.82, 116.32 - 44.6, 25.53 - 17.78, 0.36, skinCol)
+  b.block((20.26 + 44.6) / 2, (17.78 + 18.7) / 2, -51.82, 44.6 - 20.26, 18.7 - 17.78, 0.36, skinCol)
+  b.block((20.26 + 44.6) / 2, (21.5 + 25.53) / 2, -51.82, 44.6 - 20.26, 25.53 - 21.5, 0.36, skinCol)
+  // 4F east-elbow upper seal above 3F East Sky Corridor soffit (y ∈ [16.36, 17.78], z = -65.25)
+  b.block((19.93 + 55.6) / 2, (16.36 + 17.78) / 2, -65.25, 55.6 - 19.93, 17.78 - 16.36, 0.34, skinCol)
+  // Thin 6F->7F separator plates strictly beneath the two existing 7F stub areas (y ∈ [25.33, 25.51])
+  b.block((-43.4 + -27.0) / 2, 25.42, (-84.9 + -61.73) / 2, 43.4 - 27.0, 0.18, 84.9 - 61.73, skinCol)
+  b.block((19.93 + 35.26) / 2, 25.42, (-78.76 + -58.22) / 2, 35.26 - 19.93, 0.18, 78.76 - 58.22, skinCol)
+  // Exterior ivory cornice trim along exposed west & NW-east outer edges at y = 25.53
+  b.block(-120.0, 25.53, -78.0, 0.58, 0.42, 52.58, ivory)
+  b.block(41.1, 25.53, -93.6, 0.58, 0.42, 21.0, ivory)
+
+  // Preserve 7F–9F upper podium massing intact for Phase 2
+  block(-120, -27, -73, -52, 31.42, 7.15, 1)
+  block(19.93, 122, -73, -52, 31.42, 7.15, -1)
+  block(-120, -27, -104, -73.1, 31.42, 7.15, 1)
+  block(19.93, 41, -104, -73.1, 31.42, 7.15, -1)
+  block(41, 116.22, -83.23, -73.1, 31.42, 7.15)
   block(-120, -43.4, -104, -52, 25.53, 5.89)
   block(-43.4, -27, -104, -84.9, 25.53, 5.89)
   block(-43.4, -26.6, -61.73, -52, 25.53, 5.89)
@@ -366,12 +418,16 @@ function gateBuildings(b: Batch) {
   block(-63.08, -18, 56, 96.17, 17.78, 37.76)
   block(18, 58.29, 56, 96.17, 17.78, 37.76)
   block(-17.91, 17.91, 60, 96.17, 30, 25.54)
+  // Exact 3F Sky Corridor walk-through portal openings along z = -58.3 (matching skyCorridorArt.ts)
+  const north3fPortals: readonly (readonly [number, number])[] = [
+    [-108.1, -104.9],
+    [-41.8, -38.6],
+    [67.7, 70.9],
+    [84.4, 87.6],
+    [101.0, 104.2],
+  ]
   for (const sign of [-1, 1]) {
     const end = sign < 0 ? 120 : 62.6,
-      // On North Gate 3F (sign < 0), recess the 3F building wall back to z=-58.3
-      // and start the east wing at x=55.6 so the semi-outdoor 3F sky corridor
-      // (z∈[-57.6,-49.6]) and east elbow (x∈[47.5,55.5]) sit cleanly beneath the
-      // 5F podium overhang (z=-52) matching real-world Osaka Station City.
       z = sign < 0 ? -58.3 : 56,
       depth = sign < 0 ? 14.0 : 20.38
     for (const [a, c] of [
@@ -380,10 +436,42 @@ function gateBuildings(b: Batch) {
     ]) {
       const x = (a + c) / 2,
         len = c - a
-      b.block(x, 14.53, z + sign * (depth / 2 + 0.05), len, 6.5, depth, 0x303c46, steel)
-      b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
-      b.block(x, 12, z, len, 0.68, 0.84, ivory)
-      for (let u = a; u < c; u += 2.72) b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)
+      if (sign > 0) {
+        b.block(x, 14.53, z + sign * (depth / 2 + 0.05), len, 6.5, depth, 0x303c46, steel)
+        b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
+        b.block(x, 12, z, len, 0.68, 0.84, ivory)
+        for (let u = a; u < c; u += 2.72) b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)
+      } else {
+        // North Gate 3F–4F: thin 0.34 m south exterior skin at z = -58.33, hollowed
+        // behind z = -58.5 and split across the 5 walk-through 3F Sky Corridor portals.
+        const cuts = north3fPortals.filter(([p0, p1]) => p1 > a && p0 < c)
+        const solidSegs: [number, number][] = []
+        let cur = a
+        for (const [p0, p1] of cuts) {
+          if (p0 > cur) solidSegs.push([cur, p0])
+          cur = Math.max(cur, p1)
+        }
+        if (cur < c) solidSegs.push([cur, c])
+        // Continuous sill (y ∈ [11.28, 11.98]) and upper 4F facade (y ∈ [14.68, 17.78])
+        b.block(x, 11.63, -58.33, len, 0.7, 0.34, 0x303c46, steel)
+        b.block(x, (14.68 + 17.78) / 2, -58.33, len, 17.78 - 14.68, 0.34, 0x303c46, steel)
+        b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
+        // Lower 3F facade band (y ∈ [11.98, 14.68]) & ivory fascia split cleanly around portals
+        for (const [s0, s1] of solidSegs) {
+          const sx = (s0 + s1) / 2
+          const sw = s1 - s0
+          b.block(sx, (11.98 + 14.68) / 2, -58.33, sw, 14.68 - 11.98, 0.34, 0x303c46, steel)
+          b.block(sx, 12, z, sw, 0.68, 0.84, ivory)
+        }
+        for (let u = a; u < c; u += 2.72) {
+          const inPortal = cuts.some(([p0, p1]) => u > p0 - 0.12 && u < p1 + 0.12)
+          if (inPortal) {
+            b.block(u, (14.68 + 17.73) / 2, z, 0.116, 17.73 - 14.68, 0.41, aluminum, steel)
+          } else {
+            b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)
+          }
+        }
+      }
     }
   }
   // Eave supports stay outside the swept envelope of the nearest train.
@@ -424,19 +512,69 @@ function gateBuildings(b: Batch) {
   b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory)
   // Soffits above the 2F retail galleries; open at the central escalator bay.
   // Extend LUCUA 1100 west soffit south to z=-72.2 so the z∈[-78,-72.3] strip
-  // above the 2F west promenade seals cleanly against the 3F north wall.
+  // above the 2F west promenade seals cleanly against the 3F north wall, while
+  // punching lucua1100Soffit2Cuts (2F->3F well + Central & West 吹抜 voids).
+  const subtractZSpans = (z0: number, z1: number, cuts: readonly [number, number][]) => {
+    let spans: [number, number][] = [[z0, z1]]
+    for (const [c0, c1] of cuts) {
+      const next: [number, number][] = []
+      for (const [s0, s1] of spans) {
+        if (s1 <= c0 || s0 >= c1) {
+          next.push([s0, s1])
+        } else {
+          if (s0 < c0) next.push([s0, c0])
+          if (s1 > c1) next.push([c1, s1])
+        }
+      }
+      spans = next
+    }
+    return spans
+  }
   for (const [a, c, z, depth] of [
     [-120, -26.6, -88.1, 31.8],
     [19.8, 82, -91, 26],
     [-65, 52, 89, 30],
   ]) {
     const x = (a + c) / 2
-    b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
+    const westCuts = a === -120 ? lucua1100Soffit2Cuts : []
+    if (westCuts.length) {
+      const tiles = subtractBoxes(
+        { x0: a + 0.02, x1: c - 0.02, z0: z - (depth - 0.04) / 2, z1: z + (depth - 0.04) / 2 },
+        westCuts,
+      )
+      for (const t of tiles)
+        b.block((t.x0 + t.x1) / 2, 11.57, (t.z0 + t.z1) / 2, t.x1 - t.x0, 0.63, t.z1 - t.z0, ivory)
+    } else {
+      b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
+    }
     const lightRows = depth > 30 ? [-11, -3, 5, 12.5] : [-8, 0, 8]
+    const ribHalfD = (depth - 0.07) / 2
     for (let u = a + 1; u < c; u += 3) {
-      b.block(u, 11.185, z, 0.133, 0.21, depth - 0.07, 0x645e59, steel)
+      if (westCuts.length) {
+        const ribCuts = westCuts
+          .filter((cut) => u + 0.28 > cut.x0 && u - 0.28 < cut.x1)
+          .map((cut): [number, number] => [cut.z0 - 0.28, cut.z1 + 0.28])
+        for (const [rz0, rz1] of subtractZSpans(z - ribHalfD, z + ribHalfD, ribCuts)) {
+          if (rz1 - rz0 > 0.12) b.block(u, 11.185, (rz0 + rz1) / 2, 0.133, 0.21, rz1 - rz0, 0x645e59, steel)
+        }
+      } else {
+        b.block(u, 11.185, z, 0.133, 0.21, depth - 0.07, 0x645e59, steel)
+      }
       if (u < c - 1)
-        for (const dz of lightRows) b.block(u + 0.28, 11.194, z + dz, 0.122, 0.096, 5.65, 0xffefd7, glow)
+        for (const dz of lightRows) {
+          const lx = u + 0.28
+          const lz = z + dz
+          if (westCuts.length) {
+            const lightCuts = westCuts
+              .filter((cut) => lx + 0.28 > cut.x0 && lx - 0.28 < cut.x1)
+              .map((cut): [number, number] => [cut.z0 - 0.28, cut.z1 + 0.28])
+            for (const [lz0, lz1] of subtractZSpans(lz - 5.65 / 2, lz + 5.65 / 2, lightCuts)) {
+              if (lz1 - lz0 > 0.4) b.block(lx, 11.194, (lz0 + lz1) / 2, 0.122, 0.096, lz1 - lz0, 0xffefd7, glow)
+            }
+          } else {
+            b.block(lx, 11.194, lz, 0.122, 0.096, 5.65, 0xffefd7, glow)
+          }
+        }
     }
   }
   // Structural South Gate 3F podium block (north face at z=74.0 is dressed by the 2026

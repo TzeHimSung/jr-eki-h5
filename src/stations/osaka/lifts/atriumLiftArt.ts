@@ -291,18 +291,61 @@ function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
 
   // On 3F (y=12) and 5F (y=18): full-height champagne-limestone east wall cladding +
   // bright east-overhang acoustic soffit & warm LED strip across v∈[3.24, 3.96].
+  // On 3F, cut a clean 3.6 m walk-through portal (world z∈[-69.5, -65.9], local
+  // u∈[-7.433, -3.833], y∈[0, 2.68]) directly from the atriumLift3 hall into LUCUA East 3F.
   if (y === 12 || y === 18) {
     const eastV = 3.96 // world x = 19.81 (cleanly inside x=19.84/19.93 wall, 0.75 m clear of x=19.06 landing)
     const eastH = 3.2 // cleanly below 3.23 soffit (zero coplanar overlap)
-    b.block(uMid, eastH / 2, eastV, uLen, eastH, 0.04, champagne, stone)
-    b.block(uMid, 0.1, eastV - 0.024, uLen, 0.2, 0.024, bronze, steel)
-    b.block(uMid, eastH - 0.08, eastV - 0.028, uLen, 0.038, 0.026, 0xffefd2, glow)
+    if (y === 12) {
+      const pLo = -7.433 // world z = -65.9
+      const pHi = -3.833 // world z = -69.5
+      const pMid = (pLo + pHi) / 2 // -5.633 (world z = -67.7)
+      const pW = pHi - pLo // 3.6 m
+      const pH = 2.68
+      for (const [s0, s1] of [
+        [uSouth, pLo],
+        [pHi, uNorth],
+      ]) {
+        const slen = s1 - s0
+        const smid = (s0 + s1) / 2
+        b.block(smid, eastH / 2, eastV, slen, eastH, 0.04, champagne, stone)
+        b.block(smid, 0.1, eastV - 0.024, slen, 0.2, 0.024, bronze, steel)
+      }
+      // Transom header above the 3F LUCUA East portal (y ∈ [2.68, 3.20])
+      b.block(pMid, (pH + eastH) / 2, eastV, pW, eastH - pH, 0.04, champagne, stone)
+      for (const ju of [pLo + 0.05, pHi - 0.05]) {
+        b.block(ju, pH / 2, eastV - 0.015, 0.1, pH, 0.09, bronze, steel)
+      }
+      b.block(pMid, pH + 0.035, eastV - 0.015, pW + 0.06, 0.07, 0.09, bronze, steel)
+      b.block(pMid, 2.95, eastV - 0.042, 2.48, 0.4, 0.04, darkFrame, steel)
+      b.wall(
+        pMid,
+        2.95,
+        eastV - 0.068,
+        2.4,
+        0.36,
+        pi,
+        umedaFaceMaterial(
+          { jp: 'ルクア 3F 入口', en: 'LUCUA East 3F', floor: '3F', align: 'center' },
+          2.4,
+          0.36,
+          'lucua',
+          'Atrium lift 3F east LUCUA portal header',
+        ),
+      )
+      b.block(uMid, eastH - 0.08, eastV - 0.028, uLen, 0.038, 0.026, 0xffefd2, glow)
+    } else {
+      b.block(uMid, eastH / 2, eastV, uLen, eastH, 0.04, champagne, stone)
+      b.block(uMid, 0.1, eastV - 0.024, uLen, 0.2, 0.024, bronze, steel)
+      b.block(uMid, eastH - 0.08, eastV - 0.028, uLen, 0.038, 0.026, 0xffefd2, glow)
+    }
     // Bright acoustic soffit panel lining the east overhang strip (v ∈ [3.24, 3.96]) at local y = 3.23
     b.block(uMid, 3.23, 3.6, uLen, 0.04, 0.72, limestone, stone)
     b.block(uMid, 3.2, 3.6, uLen - 0.2, 0.025, 0.08, 0xfff1d4, glow)
     const bays = Math.max(4, Math.round(uLen / 2.0))
     for (let i = 0; i <= bays; i++) {
       const pu = uSouth + (uLen * i) / bays
+      if (y === 12 && pu > -7.45 && pu < -3.8) continue
       b.block(pu, eastH / 2, eastV - 0.026, 0.065, eastH, 0.036, bronze, steel)
     }
     if (y === 18) {

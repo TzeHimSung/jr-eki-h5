@@ -414,14 +414,52 @@ function northGate(b: Batch, windows: T.Material) {
       w = Math.abs(wallEnd - edge),
       x = (edge + wallEnd) / 2
     const bays = retailBays(s > 0)
-    b.wall(center, 26.99, -51.37, 19.2, 18.42, 0, bays)
-    b.wall(inner - s * 0.394, 26.99, -58.34, 14.06, 18.42, (-s * pi) / 2, bays)
+    // Open a clean 5F glazed window band (x∈[20.26, 44.6], y∈[18.7, 21.5]) on East so
+    // Afternoon Tea LOVE&TABLE overlooks JR Osaka Station's Great Roof trusses & Toki-no-Hiroba.
+    if (s > 0) {
+      b.wall(center, (21.6 + 36.2) / 2, -51.37, 19.2, 36.2 - 21.6, 0, bays)
+      b.wall(center, (17.78 + 18.7) / 2, -51.37, 19.2, 18.7 - 17.78, 0, bays)
+      b.wall((19.46 + 20.26) / 2, (18.7 + 21.6) / 2, -51.37, 20.26 - 19.46, 21.6 - 18.7, 0, bays)
+      b.block((20.26 + 44.6) / 2, (18.7 + 21.5) / 2, -51.37, 44.6 - 20.26, 21.5 - 18.7, 0.04, 0x9ec0cc, glass)
+    } else {
+      b.wall(center, 26.99, -51.37, 19.2, 18.42, 0, bays)
+    }
+    // Split the atrium-facing return wall around the 5F Toki-no-Hiroba walk-through
+    // portals (West LUCUA 1100 z∈[-61.5,-56.5]; East LUCUA z∈[-61.0,-56.0],
+    // y∈[17.78, 21.60]) while keeping 6F–9F (y∈[21.60, 36.20]) 100% untouched.
+    const retX = inner - s * 0.394
+    const retYaw = (-s * pi) / 2
+    const [cutZ0, cutZ1] = s < 0 ? [-61.5, -56.5] : [-61.0, -56.0]
+    const cutTopY = 21.6
+    // Upper 6F–9F return (y ∈ [21.60, 36.20], z ∈ [-65.37, -51.31])
+    b.wall(retX, (cutTopY + 36.2) / 2, -58.34, 14.06, 36.2 - cutTopY, retYaw, bays)
+    // Lower 5F return flanks north & south of the open walk-through portal
+    // (East starts at -64.2 so it never slices across the 5F Atrium North East portal z∈[-68.0,-64.2]).
+    for (const [z0, z1] of [
+      [s > 0 ? -64.2 : -65.37, cutZ0],
+      [cutZ1, -51.31],
+    ]) {
+      b.wall(retX, (17.78 + cutTopY) / 2, (z0 + z1) / 2, z1 - z0, cutTopY - 17.78, retYaw, bays)
+    }
     b.block(inner - s * 0.255, 26.99, -51.24, 0.6, 18.42, 0.432, 0xb2a993, steel)
     for (let i = 0; i <= 12; i++) {
       b.block(center - 9.6 + 1.6 * i, 26.99, -51.261, 0.063, 18.42, 0.189, 0xa9a79e, steel)
-      if (i < 9) b.block(inner - s * 0.463, 26.99, -51.66 - 1.6 * i, 0.123, 18.42, 0.062, 0xa9a79e, steel)
+      if (i < 9) {
+        const mz = -51.66 - 1.6 * i
+        if ((mz > cutZ0 - 0.1 && mz < cutZ1 + 0.1) || (s > 0 && mz < -64.2)) {
+          b.block(inner - s * 0.463, (cutTopY + 36.2) / 2, mz, 0.123, 36.2 - cutTopY, 0.062, 0xa9a79e, steel)
+        } else {
+          b.block(inner - s * 0.463, 26.99, mz, 0.123, 18.42, 0.062, 0xa9a79e, steel)
+        }
+      }
     }
-    b.block(x, 26.99, -51.48, w, 18.42, 0.29, 0xb5ad9d, porcelain)
+    if (s > 0) {
+      b.block((44.6 + wallEnd) / 2, 26.99, -51.48, wallEnd - 44.6, 18.42, 0.29, 0xb5ad9d, porcelain)
+      b.block((edge + 44.6) / 2, (17.78 + 18.7) / 2, -51.48, 44.6 - edge, 18.7 - 17.78, 0.29, 0xb5ad9d, porcelain)
+      b.block((edge + 44.6) / 2, (21.5 + 36.2) / 2, -51.48, 44.6 - edge, 36.2 - 21.5, 0.29, 0xb5ad9d, porcelain)
+    } else {
+      b.block(x, 26.99, -51.48, w, 18.42, 0.29, 0xb5ad9d, porcelain)
+    }
     for (let j = 0; j < 5; j++) {
       const y = 17.78 + j * 3.684
       const band = j === 2 ? 0.636 : 0.248
@@ -429,16 +467,18 @@ function northGate(b: Batch, windows: T.Material) {
       b.block(inner - 0.339 * s, y, -58.34, 0.574, band, 14.06, 0xd4cabb, porcelain)
       b.block(x, y, -51.19, w, 0.345, 0.626, 0xb0a998, porcelain)
       if (j === 3 && s < 0) continue
-      b.block(x, y + 1.71, -51.304, w, j ? 1.194 : 2.97, 0.094, 0x45515a, steel)
+      const wx = s > 0 && j === 0 ? (44.6 + wallEnd) / 2 : x
+      const ww = s > 0 && j === 0 ? wallEnd - 44.6 : w
+      b.block(wx, y + 1.71, -51.304, ww, j ? 1.194 : 2.97, 0.094, 0x45515a, steel)
       if (!j || j === 2) {
-        const n = Math.ceil(w / 16)
+        const n = Math.ceil(ww / 16)
         for (let i = 0; i < n; i++) {
           if (j && rng() < 0.58) continue
           b.wall(
-            x + ((i - (n - 1) / 2) * w) / n,
+            wx + ((i - (n - 1) / 2) * ww) / n,
             y + 1.71,
             -51.233,
-            w / n,
+            ww / n,
             j ? 1.16 : 2.93,
             0,
             windows,

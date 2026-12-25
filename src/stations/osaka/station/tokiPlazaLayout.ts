@@ -245,6 +245,12 @@ export const northShopfrontEntries = {
   east: { x: 18.88, z: -58.5, w: 8.0, h: 3.85, brand: 'LUCUA', floor: '5F' },
 } as const
 
+// Exact 5.0 m walk-through doorway Z intervals inside the 8.0 m 5F north shopfront frames
+export const northShopfrontOpenings = {
+  west: { x: -25.88, z0: -61.5, z1: -56.5 },
+  east: { x: 18.88, z0: -61.0, z1: -56.0 },
+} as const
+
 // 3F->5F south-west escalator well cutout on 5F south promenade (matches stationFronts.ts slab)
 export const southEscalatorWell = { x0: -9.53, x1: -2.46, z0: 42.0, z1: 54.25 } as const
 
@@ -315,6 +321,13 @@ for (const [x, z] of southCanopyColumns) {
 }
 g.block(TOKI_Y, southDirectoryStand.x, southDirectoryStand.z, southDirectoryStand.w, southDirectoryStand.d, 0, southDirectoryStand.h)
 
-// 11. North oval apron LUCUA 1100 5F & LUCUA 5F shopfront entry surrounds (flush against building walls)
-g.block(TOKI_Y, -25.84, northShopfrontEntries.west.z, 0.34, northShopfrontEntries.west.w, 0, northShopfrontEntries.west.h)
-g.block(TOKI_Y, 18.84, northShopfrontEntries.east.z, 0.34, northShopfrontEntries.east.w, 0, northShopfrontEntries.east.h)
+// 11. North oval apron LUCUA 1100 5F & LUCUA 5F portal flank pilasters
+//     (leaving 5.0 m central walk-through openings at z∈[-61.5,-56.5] west & z∈[-61.0,-56.0] east).
+for (const [x, z0, z1, h] of [
+  [-25.84, -63.0, northShopfrontOpenings.west.z0, northShopfrontEntries.west.h],
+  [-25.84, northShopfrontOpenings.west.z1, -55.0, northShopfrontEntries.west.h],
+  [18.84, -62.5, northShopfrontOpenings.east.z0, northShopfrontEntries.east.h],
+  [18.84, northShopfrontOpenings.east.z1, -54.5, northShopfrontEntries.east.h],
+]) {
+  g.block(TOKI_Y, x, (z0 + z1) / 2, 0.34, z1 - z0, 0, h)
+}
