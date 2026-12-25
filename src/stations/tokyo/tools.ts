@@ -1,8 +1,10 @@
+import { MeshStandardMaterial } from 'three'
 import type { BakeIO, OfflineSceneContext, StationToolsAdapter } from '../../core/station.ts'
 import { wallBounds, type Area, type Pos, type Surface } from '../../core/world.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import { areas, fixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
 import { platforms } from './rail/railProfiles.ts'
+import { installTokyoRailHooks } from './rail/rail.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
 import { surveySpots } from './surveySpots.ts'
 import { tokyoWorld } from './world.ts'
@@ -63,9 +65,55 @@ async function bakeTokyo(io: BakeIO) {
   })
 }
 
-// Offline geometry audit scene; 3D brick/concourse/rail/lift builders plug directly into this hook.
-async function buildTokyoOfflineScene(_ctx: OfflineSceneContext): Promise<(p: Pos) => void> {
-  return () => {}
+async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): Promise<(p: Pos) => void> {
+  installTokyoRailHooks()
+  const [
+    { ground },
+    { marunouchiBrick },
+    { concourseArt },
+    { granstaArt },
+    { gatesArt },
+    { tokyoLiftArt },
+    { railNetwork },
+    { platformRoofs },
+    { tokyoSignage },
+    { skylineLite },
+  ] = await Promise.all([
+    import('./station/environment.ts'),
+    import('./station/marunouchiBrick.ts'),
+    import('./station/concourseArt.ts'),
+    import('./station/granstaArt.ts'),
+    import('./station/gatesArt.ts'),
+    import('./lifts/liftArt.ts'),
+    import('./rail/trains.ts'),
+    import('./rail/platformRoof.ts'),
+    import('./signage/index.ts'),
+    import('./city/skylineLite.ts'),
+  ])
+
+  if (sight) {
+    ground(section('floor slabs'), new MeshStandardMaterial())
+  }
+  const updateBrick = marunouchiBrick(section('marunouchi brick'))
+  const updateConcourse = concourseArt(section('concourse'))
+  const updateGransta = granstaArt(section('gransta'))
+  const updateGates = gatesArt(section('gates'))
+  const updateLifts = tokyoLiftArt(section('lifts'))
+  platformRoofs(section('platform roofs'))
+  const updateRail = railNetwork(section('rail'), false)
+  const updateSignage = tokyoSignage(section('signage'))
+  const updateSkyline = skylineLite(section('skyline'))
+
+  return (p: Pos) => {
+    updateBrick(0, p)
+    updateConcourse(0, p)
+    updateGransta(0, p)
+    updateGates(0, p)
+    updateLifts(0, p)
+    updateRail(0, p)
+    updateSignage(0, p)
+    updateSkyline(p)
+  }
 }
 
 export const stationTools: StationToolsAdapter = {

@@ -5,7 +5,7 @@ import type { SurveySpot } from '../../core/station.ts'
 export const surveySpots: readonly SurveySpot[] = [
   ['marunouchi-facade', -44, 0, 0, 0, 0, -0.04, 4.85],
   ['royal-portico', -35, 0, -10, -21, 0, -0.06, 4.2],
-  ['marunouchi-north-dome', -14, 0, -115, -14, -104, -0.45, 3.4],
+  ['marunouchi-north-dome', -14, 0, -113, -14, -104, -0.45, 3.4],
   ['marunouchi-south-dome', -14, 0, 115, -14, 104, -0.45, 3.4],
   ['north-free-passage', 18, 0, -116, 120, -116, -0.02, 3.8],
   ['marunouchi-central-gate', -10, 0, 0, 6, 0, -0.02, 3.6],

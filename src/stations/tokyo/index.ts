@@ -1,11 +1,13 @@
 import type { Visit } from '../registry.ts'
 import { startGame } from '../../core/game.ts'
-import { formatClock } from '../../kit/rail/timetable.ts'
 import { tokyoManifest } from './manifest.ts'
-import { tokyoWorld } from './world.ts'
+import { installTokyoRailHooks } from './rail/rail.ts'
+import { tokyoClockText } from './rail/timetable.ts'
 import { openGraphics } from './runtime.ts'
+import { tokyoWorld } from './world.ts'
 
 export function enter(visit: Visit) {
+  installTokyoRailHooks()
   return startGame(visit, {
     world: tokyoWorld,
     japanese: tokyoManifest.japanese,
@@ -13,7 +15,7 @@ export function enter(visit: Visit) {
     area: tokyoManifest.region,
     home: tokyoManifest.home,
     audio: tokyoManifest.audio,
-    clockText: (time) => formatClock(18 * 60 + 18, time),
+    clockText: tokyoClockText,
     openGraphics,
   })
 }

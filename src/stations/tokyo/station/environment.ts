@@ -1,0 +1,709 @@
+import * as T from 'three'
+import type { RenderSettings } from '../../../core/resolution.ts'
+import { cabinLayer } from '../../../core/lift.ts'
+import { tessellate } from '../../../core/surface.ts'
+import { contains, inRing, onRamp, rampY, within, type Point, type Pos } from '../../../core/world.ts'
+import { canvas, random } from '../../../core/art.ts'
+import soffits from '../generated/soffits.json' with { type: 'json' }
+import {
+  areas,
+  fixtures,
+  floorIndex,
+  levels,
+  localRamps,
+  obstacles,
+  surfaces,
+} from '../world.ts'
+import { CONCOURSE_ZONES, MARUNOUCHI_BUILDING } from './concourseLayout.ts'
+import { platforms } from '../rail/railProfiles.ts'
+
+// =============================================================================
+// 1. BAKED FLOOR LIGHTMAP & AMBIENT OCCLUSION (per elevation level)
+// =============================================================================
+function bakeFloor(y: number, bounds: T.Box3) {
+  // Preserve a consistent texel grid across slabs with a 16 px filter gutter.
+  const scale = 2048 / 1536
+  if (bounds.isEmpty() || !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x)) {
+    const texture = canvas(16, 16, (c) => {
+      c.fillStyle = y < 0 ? '#bdb5ad' : y === 0 ? '#b7b2ae' : '#bfc4c9'
+      c.fillRect(0, 0, 16, 16)
+    })
+    texture.colorSpace = T.NoColorSpace
+    texture.flipY = false
+    return { texture, transform: new T.Vector3(8, 8, scale) }
+  }
+  const start = (v: number) => 16 * Math.floor((v * scale) / 16) - 16
+  const end = (v: number) => 16 * Math.ceil((v * scale) / 16) + 16
+  // Tessellated floor geometry lies in local XY with local Y = -world Z.
+  const x = -start(bounds.min.x)
+  const z = -start(-bounds.max.y)
+  const width = x + end(bounds.max.x)
+  const height = z + end(-bounds.min.y)
+
+  const texture = canvas(width, height, (c) => {
+    c.fillStyle = y < 0 ? '#bdb5ad' : y === 0 ? '#b5b0ac' : '#bfc5cb'
+    c.fillRect(0, 0, width, height)
+    c.setTransform(scale, 0, 0, scale, x, z)
+
+    // Soft ambient occlusion shadows under solid fixtures and retail blocks.
+    for (const a of [...obstacles, ...fixtures].filter((item) => item.y === y)) {
+      c.fillStyle = '#48403d'
+      c.shadowColor = '#191c28'
+      c.shadowBlur = 4
+      if (a.ring) {
+        c.beginPath()
+        for (const [rx, rz] of a.ring) c.lineTo(rx, rz)
+        c.closePath()
+        c.fill()
+      } else {
+        c.fillRect(a.x0, a.z0, a.x1 - a.x0, a.z1 - a.z0)
+      }
+    }
+    c.shadowBlur = 0
+
+    function wash(wx: number, wz: number, r: number, color: string) {
+      const g = c.createRadialGradient(wx, wz, 0, wx, wz, r)
+      g.addColorStop(0, color)
+      g.addColorStop(1, '#ffaa4400')
+      c.fillStyle = g
+      c.fillRect(wx - r, wz - r, 2 * r, 2 * r)
+    }
+
+    if (y === 0) {
+      // Golden architectural floodlight spill along the 335 m Marunouchi west facade
+      for (let wz = -162; wz <= 162; wz += 12) {
+        wash(-25.5, wz, 11.5, '#ffca7e8a')
+      }
+      // Signature bright warm rings beneath the North & South Octagonal Domes
+      const nd = MARUNOUCHI_BUILDING.northDome
+      const sd = MARUNOUCHI_BUILDING.southDome
+      wash(nd.x, nd.z, 17, '#ffe8b8cc')
+      wash(sd.x, sd.z, 17, '#ffe8b8cc')
+      // Warm glow framing the Central Royal Portico & Central Gate Hall
+      wash(-28, 0, 15, '#ffd48eb4')
+      wash(-12, 0, 14, '#ffe5b8a0')
+      // Luminous Yaesu GrandRoof white sail canopy spill along x in [184, 198]
+      for (let wz = -124; wz <= 124; wz += 14) {
+        wash(191, wz, 12, '#f4eedf92')
+      }
+      // Subtle Marunouchi Plaza lantern warmth along the ceremonial central axis
+      for (let wx = -64; wx <= -34; wx += 14) {
+        wash(wx, -16, 10, '#ffd89a56')
+        wash(wx, 16, 10, '#ffd89a56')
+      }
+    }
+
+    if (y === -6) {
+      // Highlight Tokyo Station's three iconic B1F meeting plazas
+      const sb = CONCOURSE_ZONES.silverBell
+      const sq = CONCOURSE_ZONES.squareZero
+      const wp = CONCOURSE_ZONES.wheelPlaza
+      wash(sb.x, sb.z, 15, '#ffe6abd0')
+      wash(sq.x, sq.z, 16, '#fff0cbc4')
+      wash(wp.x, wp.z, 13, '#ffe0a8c2')
+    }
+
+    // Regular warm overhead concourse washes on B1F and 1F indoor areas
+    for (const a of areas.filter(
+      (area) => area.y === y && ['hall', 'paid', 'underground'].includes(area.style),
+    )) {
+      for (let gx = a.x0 + 3; gx < a.x1; gx += 6) {
+        for (let gz = a.z0 + 4; gz < a.z1; gz += 8) {
+          if (contains(a, gx, gz)) wash(gx, gz, 4.8, '#ffe9c682')
+        }
+      }
+    }
+
+    // Elevated platform canopy overhead lighting washes (2F & 3F)
+    if (y === 6 || y === 10) {
+      for (const p of platforms) {
+        if (p.y !== y) continue
+        for (let gz = p.zFrom + 8; gz <= p.zTo - 8; gz += 12) {
+          wash(p.x, gz, 6.2, '#f8f2e488')
+        }
+      }
+    }
+  })
+
+  texture.colorSpace = T.NoColorSpace
+  texture.flipY = false
+  return { texture, transform: new T.Vector3(x, z, scale) }
+}
+
+// =============================================================================
+// 2. TOKYO PAVING PALETTE & PROCEDURAL SHADER FINISHES
+// =============================================================================
+const paving: Record<string, number> = {
+  square: 0xd0c2ae, // Marunouchi warm granite & Yaesu promenade
+  hall: 0xd5cfc3, // Domes, Central Gate Hall, North Free Passage, GrandRoof
+  paid: 0xc9c6bc, // 1F JR East concourse & B1 GRANSTA TOKYO
+  underground: 0xd8ccb8, // B1 Marunouchi UG Free Passage & Yaesu UG
+  platform: 0xb1b4b6, // 2F/3F elevated island platforms
+}
+
+const CUSTOM_FINISH_LEVELS = new Set([-6, 0, 6, 10])
+
+export function floorProgramCacheKey(y: number): string {
+  return CUSTOM_FINISH_LEVELS.has(y) ? 'tokyo-paving-' + y : 'tokyo-paving'
+}
+
+// Build GLSL platform tactile-edge strip helper for 2F (9 islands) & 3F (1 island).
+function platformFinishGlsl(y: number) {
+  const islands = platforms.filter((p) => p.y === y)
+  const checks = islands
+    .map(
+      (p) =>
+        `edgeDist=min(edgeDist,max(abs(p.x-(${p.x.toFixed(2)}))-(${(p.width / 2).toFixed(2)}),0.)>0.01?99.:(${(
+          p.width / 2
+        ).toFixed(2)})-abs(p.x-(${p.x.toFixed(2)})));`,
+    )
+    .join('\n')
+  return `
+    vec2 p=groundPos;
+    tile=p/vec2(.48,.48);
+    float grain=fract(dot(floor(tile),vec2(.4713,.6817)));
+    float edgeDist=99.;
+    ${checks}
+    vec3 deckCol=mix(vec3(.78,.80,.82),vec3(.88,.89,.90),grain);
+    // Crisp light granite outer coping stone along the track lip
+    if(edgeDist<.44){
+      tile=p/vec2(.44,.90);
+      deckCol=vec3(.96,.95,.92)*(.95+.07*grain);
+    }else if(edgeDist>=.68 && edgeDist<=1.04){
+      // Authentic JR yellow tactile warning tiles (tenji blocks)
+      vec2 dotUv=fract(p*11.5)-.5;
+      float bump=1.-smoothstep(.16,.34,length(dotUv));
+      deckCol=mix(vec3(1.18,.94,.16),vec3(1.30,1.06,.24),bump*.5);
+    }else if(abs(edgeDist-1.08)<.045){
+      // Subtle dark alignment pinstripe inside the yellow tactile strip
+      deckCol*=vec3(.48,.50,.53);
+    }
+    diffuseColor.rgb*=deckCol;
+    glaze=.05;
+    grout=.58;
+    trim=0.;`
+}
+
+function localFinish(y: number) {
+  if (y === 0) {
+    const nd = MARUNOUCHI_BUILDING.northDome
+    const sd = MARUNOUCHI_BUILDING.southDome
+    return `
+    vec2 p=groundPos;
+    // 1. Marunouchi North & South Octagonal Dome Star-Inlay Marble/Granite
+    vec2 dN=p-vec2(${nd.x.toFixed(2)},${nd.z.toFixed(2)});
+    vec2 dS=p-vec2(${sd.x.toFixed(2)},${sd.z.toFixed(2)});
+    vec2 dDome=length(dN)<length(dS)?dN:dS;
+    float rDome=length(dDome);
+    if(rDome<13.4 && p.x>-24.2 && p.x<0.02){
+      float ang=atan(dDome.y,dDome.x);
+      float sector=mod(floor((ang+3.14159265)/(3.14159265/8.)),2.);
+      float spoke=abs(fract((ang+3.14159265)/(3.14159265/8.))-.5);
+      vec3 cream=vec3(1.04,1.00,.91);
+      vec3 charcoal=vec3(.24,.25,.28);
+      vec3 warmGray=vec3(.76,.72,.65);
+      vec3 col=cream;
+      if(rDome<3.6){
+        col=cream*1.03;
+      }else if(rDome<4.45){
+        col=charcoal;
+      }else if(rDome<7.85){
+        col=mix(charcoal,cream,sector);
+        if(spoke<.045) col=warmGray;
+      }else if(rDome<8.35){
+        col=charcoal;
+      }else{
+        vec2 radial=vec2(rDome/1.15,(ang+3.14159265)*4.5);
+        float checker=mod(floor(radial.x)+floor(radial.y),2.);
+        col=mix(warmGray,cream*.96,checker);
+        if(abs(fract(radial.x)-.5)>.47) col=charcoal*.9;
+      }
+      tile=p/.62;
+      float speck=fract(dot(floor(tile),vec2(.391,.713)));
+      diffuseColor.rgb*=col*(.95+.08*speck);
+      glaze=.76;
+      grout=.42;
+      trim=0.;
+    }else if(p.x< -24.){
+      // 2. Marunouchi Forecourt Promenade: warm pale granite slabs + red-brick edge apron
+      tile=p/vec2(1.2,.6);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float speck=fract(dot(floor(tile),vec2(.517,.691)));
+      vec3 granite=mix(vec3(.93,.89,.83),vec3(1.03,.98,.91),speck);
+      // Warm terracotta brick border band edging the 335 m brick building & Royal Portico apron
+      bool brickBand=(p.x> -26.2 && abs(p.y)<166.) || (p.x> -37.5 && p.x< -27.8 && abs(p.y)<16.5 && (abs(p.y)>14.6 || p.x< -35.8));
+      if(brickBand){
+        tile=p/vec2(.28,.14);
+        tile.x+=.5*mod(floor(tile.y),2.);
+        float bNoise=fract(dot(floor(tile),vec2(.631,.417)));
+        granite=mix(vec3(.74,.38,.29),vec3(.88,.48,.36),bNoise);
+        grout=.82;
+      }else{
+        // Crisp dark granite cross-plaza joint grid along Gyoko-dori axis
+        bool band=abs(mod(p.y+9.,18.)-9.)<.28 || abs(mod(p.x+10.,20.)-10.)<.28;
+        if(band) granite*=vec3(.76,.75,.74);
+        grout=.68;
+      }
+      diffuseColor.rgb*=granite;
+      glaze=.08;
+      trim=0.;
+    }else if(p.x>=0. && p.x<=184. && p.y< -108.){
+      // 3. North Free Passage: sleek light limestone with twin dark granite runner guides
+      tile=p/vec2(.85,.45);
+      float speck=fract(dot(floor(tile),vec2(.419,.731)));
+      bool runner=abs(abs(p.y+116.)-5.8)<.32;
+      vec3 col=runner?vec3(.34,.36,.40):vec3(.96,.95,.92)*(.95+.08*speck);
+      diffuseColor.rgb*=col;
+      glaze=.52;
+      grout=.56;
+      trim=0.;
+    }else if(p.x>=0. && p.x<=184.){
+      // 4. 1F Paid Concourse: warm granite west (JR East / GRANSTA) & sleek silver-grey east (Shinkansen)
+      bool shinkansen=p.x>=95.;
+      tile=p/vec2(.62,.62);
+      float speck=fract(dot(floor(tile),vec2(.473,.619)));
+      vec3 base=shinkansen?vec3(.88,.91,.95):vec3(.97,.94,.89);
+      // Dark architectural runner borders framing the Central (z=0) and North/South (z=+/-83) main passages
+      bool passageEdge=abs(abs(p.y)-11.4)<.28 || abs(abs(p.y+83.)-8.6)<.24 || abs(abs(p.y-83.)-8.6)<.24;
+      if(passageEdge) base*=vec3(.36,.38,.41);
+      // Warm ceramic promenade surround near GRANSTA 1F retail zones
+      if(!shinkansen && abs(p.y)>24. && abs(p.y)<62. && p.x>14. && p.x<84.){
+        base=vec3(1.03,.95,.84);
+      }
+      diffuseColor.rgb*=base*(.94+.10*speck);
+      glaze=shinkansen?.60:.54;
+      grout=.54;
+      trim=0.;
+    }else{
+      // 5. Yaesu GrandRoof sheltered promenade & open forecourt
+      bool sheltered=p.x<198.;
+      tile=p/vec2(.9,.45);
+      float speck=fract(dot(floor(tile),vec2(.523,.413)));
+      vec3 col=sheltered?vec3(.96,.97,.98):vec3(.88,.89,.91);
+      if(abs(mod(p.y+12.,24.)-12.)<.3) col*=vec3(.78,.80,.83);
+      diffuseColor.rgb*=col*(.95+.08*speck);
+      glaze=sheltered?.44:.08;
+      grout=.62;
+      trim=0.;
+    }`
+  }
+
+  if (y === -6) {
+    const sb = CONCOURSE_ZONES.silverBell
+    const sq = CONCOURSE_ZONES.squareZero
+    const wp = CONCOURSE_ZONES.wheelPlaza
+    return `
+    vec2 p=groundPos;
+    tile=p/.6;
+    float speck=fract(dot(floor(tile),vec2(.483,.617)));
+    if(p.x< -8.){
+      // B1 Marunouchi Underground Free Passage & Wheel Plaza
+      vec3 col=vec3(.96,.94,.90);
+      float rWheel=length(p-vec2(${wp.x.toFixed(2)},${wp.z.toFixed(2)}));
+      if(rWheel<6.2){
+        bool ring=abs(rWheel-5.6)<.28 || abs(rWheel-3.2)<.22;
+        col=ring?vec3(.42,.36,.30):vec3(1.04,.97,.86);
+      }else if(abs(p.x+26.)>14.5){
+        col*=vec3(.84,.83,.82);
+      }
+      diffuseColor.rgb*=col*(.95+.08*speck);
+      glaze=.52;
+      grout=.56;
+      trim=0.;
+    }else if(p.x<=134.){
+      // B1 Paid GRANSTA TOKYO, Square Zero & Silver Bell Plaza
+      vec3 col=vec3(1.03,.97,.88);
+      float rBell=length(p-vec2(${sb.x.toFixed(2)},${sb.z.toFixed(2)}));
+      if(rBell<7.2){
+        bool ring=abs(rBell-6.6)<.30 || abs(rBell-3.4)<.24;
+        col=ring?vec3(.34,.35,.39):vec3(1.08,1.03,.94);
+      }else if(p.x>=${sq.x0.toFixed(1)} && p.x<=${sq.x1.toFixed(1)} && p.y>=${sq.z0.toFixed(1)} && p.y<=${sq.z1.toFixed(1)}){
+        tile=p/vec2(.85,.85);
+        float chk=mod(floor(tile.x)+floor(tile.y),2.);
+        col=mix(vec3(.84,.81,.76),vec3(1.06,1.02,.95),chk);
+      }else if(abs(p.y)<5.6){
+        // Main E-W B1 Gransta promenade warm brass-trimmed runner
+        bool edge=abs(abs(p.y)-5.2)<.22;
+        col=edge?vec3(.56,.46,.32):vec3(1.05,1.00,.92);
+      }
+      diffuseColor.rgb*=col*(.94+.09*speck);
+      glaze=.58;
+      grout=.52;
+      trim=0.;
+    }else{
+      // B1 Yaesu Underground Central Forecourt
+      tile=p/.65;
+      diffuseColor.rgb*=vec3(.96,.97,.98)*(.95+.08*speck);
+      glaze=.50;
+      grout=.56;
+      trim=0.;
+    }`
+  }
+
+  if (y === 6 || y === 10) return platformFinishGlsl(y)
+  return ''
+}
+
+// =============================================================================
+// 3. GROUND & SOFFIT BUILDER + SSR FLOOR REFLECTION HOOK
+// =============================================================================
+export function ground(scene: T.Object3D, stone: T.MeshStandardMaterial, display?: RenderSettings) {
+  const soffitMat = new T.MeshStandardMaterial({
+    color: 0x7e8186,
+    roughness: 0.85,
+    metalness: 0.04,
+    side: T.BackSide,
+  })
+
+  // Tessellate generated/soffits.json as the continuous B1 underside ceiling slab
+  // (punched around all 7 B1<->1F stair/escalator wells, placed at y = -1.52 m so
+  // suspended concourseArt lighting fixtures below -1.6 m remain fully visible).
+  const b1SoffitPolys = soffits as Point[][][]
+  if (b1SoffitPolys.length > 0) {
+    const pos: number[] = []
+    const ix: number[] = []
+    for (const rings of b1SoffitPolys) {
+      const { faces, points } = tessellate({ rings })
+      const base = pos.length / 3
+      for (const [a, b, c] of faces) ix.push(base + a, base + b, base + c)
+      for (const v of points) pos.push(v.x, v.y, 0)
+    }
+    if (pos.length > 0) {
+      const geo = new T.BufferGeometry()
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+      geo.setIndex(ix)
+      geo.computeVertexNormals()
+      const b1CeilingMat = new T.MeshStandardMaterial({
+        color: 0xc2bcb3,
+        roughness: 0.82,
+        metalness: 0.04,
+        side: T.BackSide,
+      })
+      const b1Soffit = new T.Mesh(geo, b1CeilingMat)
+      b1Soffit.rotation.x = -Math.PI / 2
+      b1Soffit.position.y = -1.52
+      scene.add(b1Soffit)
+    }
+  }
+
+  const floors = levels.map((y) => {
+    const pos: number[] = []
+    const uv: number[] = []
+    const colors: number[] = []
+    const ix: number[] = []
+    const polish: number[] = []
+
+    for (const a of surfaces.filter((s) => s.y === y)) {
+      const { faces, points } = tessellate(a)
+      const i = pos.length / 3
+      for (const [f0, f1, f2] of faces) ix.push(i + f0, i + f1, i + f2)
+      const color = new T.Color(paving[a.style] ?? 0xb8b6b0)
+      const glossy = a.style === 'platform' || a.style === 'square' ? 0.08 : 1
+      for (const v of points) {
+        pos.push(v.x, v.y, 0)
+        colors.push(color.r, color.g, color.b)
+        polish.push(glossy)
+        uv.push(v.x / 3.6, v.y / 3.6)
+      }
+    }
+
+    if (pos.length === 0) return { active: { value: 0 }, y }
+
+    const geo = new T.BufferGeometry()
+    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+    geo.setAttribute('polish', new T.Float32BufferAttribute(polish, 1))
+    geo.setIndex(ix)
+    geo.computeVertexNormals()
+
+    // Structural underside soffit beneath 1F, 2F, and 3F slabs
+    if (y >= 0) {
+      const soffit = new T.Mesh(geo, soffitMat)
+      soffit.rotation.x = -Math.PI / 2
+      soffit.position.y = y - 0.16
+      scene.add(soffit)
+    }
+
+    const m = stone.clone()
+    m.vertexColors = true
+    const floor = new T.Mesh(geo, m)
+    floor.rotation.x = -Math.PI / 2
+    floor.position.y = y + 0.003
+    floor.receiveShadow = true
+    geo.computeBoundingBox()
+
+    const lights = bakeFloor(y, geo.boundingBox!)
+    const active = { value: 0 }
+    floor.userData.bake = lights.texture
+    m.customProgramCacheKey = () => floorProgramCacheKey(y)
+
+    // Inject local Tokyo floor patterns, baked AO/warm lighting washes, and SSR negative-alpha tagging.
+    m.onBeforeCompile = (shader) => {
+      Object.assign(shader.uniforms, {
+        spill: { value: lights.texture },
+        spillTransform: { value: lights.transform },
+        strength: active,
+      })
+      const vars = 'varying vec2 groundPos;varying float finish;'
+      shader.vertexShader =
+        vars +
+        'attribute float polish;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `#include <begin_vertex>
+        groundPos=vec2(position.x,-position.y);
+        finish=polish;`,
+        )
+      shader.fragmentShader =
+        vars +
+        'uniform float strength;uniform sampler2D spill;uniform vec3 spillTransform;\n' +
+        shader.fragmentShader
+          .replace(
+            '#include <color_fragment>',
+            `#include <color_fragment>
+        float glaze=finish,grout=finish;
+        float trimAA=max(.0001,.5*fwidth(groundPos.x));
+        float trim=smoothstep(5.45-trimAA,5.45+trimAA,abs(mod(groundPos.x+5.7,11.4)-5.7));
+        vec2 tile=groundPos/vec2(.9,.6);
+        ${localFinish(y)}
+        vec2 edge=abs(fract(tile+.5)-.5);
+        vec2 width=max(vec2(.0001),fwidth(tile));
+        vec2 mortar=(1.-smoothstep(vec2(0.),vec2(.006)+width,edge))*(.006/(.006+width));
+        mortar=mix(mortar,vec2(.006),smoothstep(.4,1.,width));
+        float seam=max(mortar.x,mortar.y);
+        diffuseColor.rgb*=1.-grout*.28*seam-.18*finish*glaze*trim;
+        vec2 spillUV=(groundPos*spillTransform.z+spillTransform.xy)/vec2(textureSize(spill,0));
+        diffuseColor.rgb*=texture2D(spill,spillUV).rgb*1.52;`,
+          )
+          .replace(
+            '#include <opaque_fragment>',
+            `
+        #include <opaque_fragment>
+        if(strength>.0 && finish>.1 && glaze>0.){
+          float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
+          gl_FragColor.a=-glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4);
+        }`,
+          )
+    }
+    scene.add(floor)
+    return { active, y }
+  })
+
+  const reflectiveZones = areas.filter((a) => ['hall', 'paid', 'underground'].includes(a.style))
+  return (pos: Pos): number | null => {
+    const y = levels[floorIndex(pos.y, pos)]
+    const on =
+      !display?.fast &&
+      Math.abs(pos.y - y) < 2.9 &&
+      y <= 0 &&
+      (y < 0 || reflectiveZones.some((a) => a.y === y && contains(a, pos.x, pos.z, 12)))
+    for (const floor of floors) floor.active.value = on && floor.y === y ? 1 : 0
+    return on ? y : null
+  }
+}
+
+// =============================================================================
+// 4. TOKYO 18:18 TWILIGHT SKY, LIGHTING & MARUNOUCHI GOLDEN UPLIGHTS
+// =============================================================================
+export function light(scene: T.Scene, display?: RenderSettings) {
+  scene.fog = new T.FogExp2(0x161f36, 0.00142)
+
+  const hemi = new T.HemisphereLight(0xb2c9f2, 0xd9a88c, 1.35)
+  const sun = new T.DirectionalLight(0xffcb94, 1.45)
+  sun.position.set(-84, 56, 32)
+  const fill = new T.DirectionalLight(0x90b6fa, 0.85)
+  fill.position.set(42, 68, -48)
+
+  sun.castShadow = true
+  sun.shadow.mapSize.set(4096, 4096)
+  Object.assign(sun.shadow.camera, { left: -28, right: 28, top: 28, bottom: -28, near: 0.3, far: 100 })
+  sun.shadow.camera.updateProjectionMatrix()
+  sun.shadow.bias = -0.00013
+  sun.shadow.normalBias = 0.026
+  sun.shadow.radius = 2.6
+  sun.shadow.intensity = 0.82
+
+  // Ensure lift cabin mirrors & cabinLayer rendering receive primary global lighting.
+  for (const l of [hemi, sun, fill]) l.layers.enable(cabinLayer)
+  scene.add(hemi, sun, sun.target, fill)
+
+  // Tokyo 18:18 blue-hour twilight sky dome with subtle western Imperial Palace sunset afterglow
+  const sky = new T.Mesh(
+    new T.SphereGeometry(1050, 48, 24),
+    new T.ShaderMaterial({
+      side: T.BackSide,
+      depthWrite: false,
+      vertexShader: `varying vec3 dir;void main(){
+        dir=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.);}`,
+      fragmentShader: `varying vec3 dir;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(41.8,93.1)))*1937.32);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
+          return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+        }
+        void main(){
+          vec3 v=normalize(dir);
+          float h=max(0.,v.y);
+          // Deep indigo-cobalt evening sky transitioning to warm Tokyo urban horizon haze
+          vec3 col=mix(vec3(.058,.062,.118),vec3(.014,.032,.082),smoothstep(-.01,.22,h));
+          col=mix(col,vec3(.0022,.0052,.018),sqrt(h));
+          // Subtle warm rose-amber dusk afterglow toward the western horizon (-X)
+          float west=max(0.,-v.x);
+          col+=vec3(.075,.038,.024)*pow(west,2.2)*pow(1.-h,3.2);
+          // Soft high twilight cloud wisps catching residual sunset warmth
+          vec2 uv=v.xz/(h+.13)*vec2(.8,2.6);
+          float cloud=noise(uv*2.)*.52+noise(uv*5.)*.25+noise(uv*12.)*.13+noise(uv*24.)*.06;
+          col+=vec3(.036,.028,.030)*smoothstep(.38,.78,cloud)*pow(1.-h,1.65);
+          gl_FragColor=vec4(col,1.);
+        }`,
+    }),
+  )
+  sky.userData.cameraIgnore = true
+  sky.renderOrder = -20
+  sky.frustumCulled = false
+  scene.add(sky)
+
+  // Procedural Tokyo evening reflection environment map (lit Marunouchi/Yaesu towers + warm brick bounce)
+  const env = canvas(1024, 512, (c) => {
+    const rng = random(2026)
+    const g = c.createLinearGradient(0, 0, 0, 512)
+    ;['#07102a', '#1e3058', '#8d8c9d', '#4f4144', '#232028'].forEach((s, i) => g.addColorStop(i / 4, s))
+    c.fillStyle = g
+    c.fillRect(0, 0, 1024, 512)
+    for (let x = 0; x < 1024; x += 26) {
+      const y = 84 + rng() * 140
+      c.fillStyle = '#1b283d'
+      c.fillRect(x, y, 25, 296 - y)
+      for (let v = y + 5; v < 288; v += 9) {
+        for (let dx = 1; dx < 24; dx += 7) {
+          c.fillStyle = rng() < 0.58 ? '#fff0c8' : '#435068'
+          c.fillRect(x + dx, v, 5, 4)
+        }
+      }
+      if (rng() < 0.55) {
+        c.fillStyle = rng() < 0.55 ? '#ffca88' : '#b2d2f0'
+        c.fillRect(x, 268, 22, 24)
+      }
+    }
+    // Warm architectural uplight bands reflected in concourse stone & train glazing
+    for (let i = 0; i < 4; i++) {
+      c.fillStyle = '#fff5d6'
+      c.fillRect(28 + i * 256, 48, 120, 22)
+      c.fillRect(198 + i * 256, 98, 20, 128)
+    }
+  })
+  env.mapping = T.EquirectangularReflectionMapping
+  scene.environment = env
+  scene.environmentIntensity = 0.4
+
+  // 4 sliding local luminaire pools (exact Osaka bilinear-fade grid to avoid many static lights)
+  const lamps = Array.from({ length: 4 }, () => {
+    const lamp = new T.PointLight(0xffe2ba, 0, 13, 2)
+    scene.add(lamp)
+    return lamp
+  })
+
+  // 2 dedicated golden architectural floodlights tracking near the player along the Marunouchi Brick Building
+  const brickWash = new T.PointLight(0xffb862, 0, 42, 1.7)
+  const domeGlow = new T.PointLight(0xffd89c, 0, 32, 1.6)
+  scene.add(brickWash, domeGlow)
+
+  const cool = new T.Color(0x90aef8)
+  const warm = new T.Color(0xffeed8)
+  const groundOut = new T.Color(0x8e6f68)
+  const groundIn = new T.Color(0xc4b7a8)
+  const sunOut = new T.Color(0xffcfa0)
+
+  const interior = areas.filter((a) => ['hall', 'paid', 'underground', 'platform'].includes(a.style))
+  let inside = 0
+  let prev = 0
+  const lightOffset = new T.Vector3()
+  const right = new T.Vector3()
+  const up = new T.Vector3()
+
+  return (time: number, pos: Pos, inLift = false) => {
+    if (display) {
+      const size = display.fast ? 1024 : display.width * display.height > 4_000_000 ? 4096 : 2048
+      sun.shadow.mapSize.set(size, size)
+      sun.shadow.radius = (2.6 * size) / 4096
+    }
+
+    const floor = levels[floorIndex(pos.y, pos)]
+    const closed =
+      inLift ||
+      pos.y < 0 ||
+      interior.some((a) => a.y === floor && within(a, pos.x, pos.z) && (!a.ring || inRing(a.ring, pos.x, pos.z)))
+
+    inside = T.MathUtils.damp(inside, Number(closed), 4.5, Math.max(0, time - prev))
+    prev = time
+
+    hemi.intensity = 0.7 + inside * 0.78
+    hemi.color.copy(cool).lerp(warm, inside)
+    hemi.groundColor.copy(groundOut).lerp(groundIn, inside)
+    fill.intensity = 0.36 + inside * 0.3
+    sun.intensity = 0.62 + inside * 0.6
+    sun.color.copy(sunOut).lerp(warm, inside)
+
+    // Snap shadow frustum in light space to eliminate texel crawl
+    lightOffset.set(-22 + inside * 12, 26, 12 - inside * 18)
+    right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
+    up.crossVectors(lightOffset, right).normalize()
+    const centre = sun.target.position.set(pos.x, pos.y, pos.z)
+    const pitch = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x
+    const su = centre.dot(right)
+    const sv = centre.dot(up)
+    centre.addScaledVector(right, Math.round(su / pitch) * pitch - su)
+    centre.addScaledVector(up, Math.round(sv / pitch) * pitch - sv)
+    sun.position.copy(centre).add(lightOffset)
+    sun.shadow.camera.near = 1 + inside * 22.5
+    sun.shadow.camera.updateProjectionMatrix()
+
+    // Sliding bilinear local pools (avoiding escalator treads)
+    const gx = pos.x / 6 - 0.5
+    const gz = pos.z / 8 - 0.5
+    for (let i = 0; i < lamps.length; i++) {
+      const lamp = lamps[i]
+      const u = Math.floor(gx) + (i % 2)
+      const v = Math.floor(gz) + (i >> 1)
+      let weight = (1 - Math.abs(gx - u)) * (1 - Math.abs(gz - v))
+      lamp.position.set(3 + 6 * u, pos.y + 3.46, 4 + 8 * v)
+      const q = lamp.position
+      for (const r of localRamps(q.x, q.z)) {
+        if (!onRamp(r, q.x, q.z, 0.22)) continue
+        weight *= T.MathUtils.smoothstep(Math.abs(q.y - rampY(r, q.x, q.z)), 0.67, 2.13)
+      }
+      lamp.color.set((u + v) % 3 === 0 ? 0xfff8e6 : 0xffdda6)
+      lamp.intensity = weight * (12 + inside * 24)
+    }
+
+    // Warm golden architectural floodlight washing the Marunouchi red brick facade near player Z
+    const clampedZ = Math.max(-162, Math.min(162, pos.z))
+    const nearWestBrick = pos.y >= -1 && pos.x < 24 && Math.abs(pos.z) < 185
+    if (nearWestBrick) {
+      const eastSide = pos.x > -2
+      brickWash.position.set(eastSide ? 4.5 : -29.5, eastSide ? 11.5 : 8.5, clampedZ)
+      const distFactor = 1 - T.MathUtils.smoothstep(Math.abs(pos.x - (eastSide ? 4 : -34)), 14, 48)
+      brickWash.intensity = 42 * distFactor
+    } else {
+      brickWash.intensity = 0
+    }
+
+    // Warm interior cupola uplight inside North or South Octagonal Dome (or Royal Portico)
+    const nd = MARUNOUCHI_BUILDING.northDome
+    const sd = MARUNOUCHI_BUILDING.southDome
+    const dNorth = Math.hypot(pos.x - nd.x, pos.z - nd.z)
+    const dSouth = Math.hypot(pos.x - sd.x, pos.z - sd.z)
+    if (pos.y >= -1 && (dNorth < 44 || dSouth < 44)) {
+      const dome = dNorth <= dSouth ? nd : sd
+      const d = Math.min(dNorth, dSouth)
+      domeGlow.position.set(dome.x, 15.5, dome.z)
+      domeGlow.intensity = 52 * (1 - T.MathUtils.smoothstep(d, 16, 44))
+    } else if (pos.y >= -1 && Math.hypot(pos.x + 26, pos.z) < 38) {
+      domeGlow.position.set(-29, 7.5, 0)
+      domeGlow.intensity = 34 * (1 - T.MathUtils.smoothstep(Math.hypot(pos.x + 26, pos.z), 12, 38))
+    } else {
+      domeGlow.intensity = 0
+    }
+  }
+}

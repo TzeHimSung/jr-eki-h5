@@ -29,7 +29,7 @@ import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import baked from './generated/floors.json' with { type: 'json' }
 import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, start } from './layout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan } from './lifts/index.ts'
-import { marunouchiPlaza, places } from './places.ts'
+import { marunouchiPlaza, northFreePassage, places } from './places.ts'
 import { nearestOnTrack, platforms, trackAt, trackProfiles } from './rail/railProfiles.ts'
 import { cameraCeilings } from './station/cameraCeilings.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
@@ -447,6 +447,9 @@ export function zone(p: Pos): Place {
     if (pubLift) {
       const door = publicLiftDoors.find(({ bank }) => bank === pubLift)
       if (door) return door.pin
+    }
+    if (floor === 0 && p.x >= 0 && p.x <= 184 && p.z >= -124 && p.z <= -108) {
+      return northFreePassage
     }
   }
   let best = marunouchiPlaza

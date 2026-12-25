@@ -28,20 +28,20 @@ const BLUEPRINT_FILES = [
   'workers/device.worker.ts',
 ]
 
-test('Registry exposes osaka as enabled and keeps shinjuku and tokyo disabled without load hooks', () => {
+test('Registry exposes osaka and tokyo as enabled and keeps shinjuku disabled without load hook', () => {
   const byId = new Map(stations.map((s) => [s.id, s]))
   assert.deepEqual([...byId.keys()].sort(), ['osaka', 'shinjuku', 'tokyo'])
 
-  const osaka = byId.get('osaka')
-  assert.equal(osaka.enabled, true)
-  assert.equal(typeof osaka.load, 'function')
-  assert.ok(osaka.backdrop?.image.startsWith('./stations/osaka/'))
-
-  for (const id of ['shinjuku', 'tokyo']) {
+  for (const id of ['osaka', 'tokyo']) {
     const entry = byId.get(id)
-    assert.equal(entry.enabled, false, `${id} must stay disabled until implemented`)
-    assert.equal(entry.load, undefined, `${id} must not attach a load() chunk while disabled`)
+    assert.equal(entry.enabled, true, `${id} must be enabled`)
+    assert.equal(typeof entry.load, 'function', `${id} must expose a lazy load() chunk`)
+    assert.ok(entry.backdrop?.image.startsWith(`./stations/${id}/`), `${id} backdrop must be station-scoped`)
   }
+
+  const shinjuku = byId.get('shinjuku')
+  assert.equal(shinjuku.enabled, false, 'shinjuku must stay disabled until implemented')
+  assert.equal(shinjuku.load, undefined, 'shinjuku must not attach a load() chunk while disabled')
 })
 
 test('Every registered station conforms to the standard folder blueprint and manifest contract', () => {
@@ -82,7 +82,7 @@ test('Multi-station CLI resolver loads every registered station adapter cleanly'
   }
 })
 
-test('Shared and Osaka public asset directories contain required runtime files', () => {
+test('Shared, Osaka, and Tokyo public asset directories contain required runtime files', () => {
   for (const rel of [
     'public/CREDITS.txt',
     'public/shared/mark.svg',
@@ -99,6 +99,9 @@ test('Shared and Osaka public asset directories contain required runtime files',
     'public/stations/osaka/walkways.json',
     'public/stations/osaka/city.json',
     'public/stations/osaka/far.json',
+    'public/stations/tokyo/backdrop.jpg',
+    'public/stations/tokyo/station.nav',
+    'public/stations/tokyo/public.nav',
   ]) {
     assert.ok(existsSync(resolve(ROOT, rel)), `Missing required asset ${rel}`)
   }

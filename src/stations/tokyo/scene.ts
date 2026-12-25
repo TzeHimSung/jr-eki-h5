@@ -1,7 +1,78 @@
+import type { Scene } from 'three'
+import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
+import type { Frame } from '../../core/frameData.ts'
+import { cabinLayer } from '../../core/lift.ts'
+import type { RenderSettings } from '../../core/resolution.ts'
+import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
 import type { DeviceHooks } from '../../core/runtime/device.ts'
+import { surfaces } from '../../core/runtime/materials.ts'
+import type { UrbanData } from '../../kit/city/types.ts'
+import { skylineLite } from './city/skylineLite.ts'
+import { tokyoLiftArt } from './lifts/liftArt.ts'
+import { platformRoofs } from './rail/platformRoof.ts'
+import { installTokyoRailHooks } from './rail/rail.ts'
+import { railNetwork } from './rail/trains.ts'
+import { tokyoSignage, type TokyoBoardFace } from './signage/index.ts'
+import { concourseArt } from './station/concourseArt.ts'
+import { ground, light } from './station/environment.ts'
+import { gatesArt } from './station/gatesArt.ts'
+import { granstaArt } from './station/granstaArt.ts'
+import { marunouchiBrick } from './station/marunouchiBrick.ts'
+import { tokyoWorld } from './world.ts'
 
-export const tokyoDeviceHooks: DeviceHooks = {
-  async buildScene() {
-    return () => null
-  },
+export async function buildScene(
+  scene: Scene,
+  textures: KTX2Loader,
+  display: RenderSettings,
+  signal: AbortSignal,
+  districtData: Promise<readonly [UrbanData | undefined, { geometry: unknown; maps: Map<string, ImageBitmap> }]>,
+  enqueueShaders: () => void,
+  boards: BoardRequest<TokyoBoardFace>,
+) {
+  installTokyoRailHooks()
+
+  const illuminate = light(scene, display)
+  const updateLifts = tokyoLiftArt(scene)
+  scene.traverse((o) => {
+    if (o.type === 'HemisphereLight' || o.type === 'DirectionalLight') o.layers.enable(cabinLayer)
+  })
+
+  const { stone } = await surfaces(textures, signal)
+  signal.throwIfAborted()
+
+  const reflect = ground(scene, stone, display)
+  const updateBrick = marunouchiBrick(scene)
+  const updateConcourse = concourseArt(scene)
+  const updateGransta = granstaArt(scene)
+  const updateGates = gatesArt(scene)
+  enqueueShaders()
+
+  platformRoofs(scene)
+  const updateRail = railNetwork(scene, true)
+  const updateSignage = tokyoSignage(scene, boards)
+  const updateSkyline = skylineLite(scene)
+  enqueueShaders()
+
+  await districtData
+  signal.throwIfAborted()
+
+  return ({ time, p: position, ride, liftIndex }: Frame) => {
+    // Structured cloning across worker boundaries strips the local LiftBank reference.
+    if (ride) ride.lift = tokyoWorld.lifts[liftIndex]
+    updateLifts(time, position, ride)
+    updateBrick(time, position)
+    updateConcourse(time, position)
+    updateGransta(time, position)
+    updateGates(time, position)
+    updateRail(time, position)
+    updateSignage(time, position)
+    updateSkyline(position)
+    illuminate(time, position, ride?.moving)
+    return reflect(position)
+  }
+}
+
+export const tokyoDeviceHooks: DeviceHooks<unknown, UrbanData, TokyoBoardFace> = {
+  buildScene: ({ scene, textures, display, signal, district, enqueueShaders, boards }) =>
+    buildScene(scene, textures, display, signal, district, enqueueShaders, boards),
 }

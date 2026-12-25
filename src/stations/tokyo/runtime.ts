@@ -7,6 +7,11 @@ export const openGraphics = createCityStationRuntime({
   assets: tokyoManifest.assets,
   createDeviceWorker: () =>
     new Worker(new URL('./workers/device.worker.ts', import.meta.url), { type: 'module', name: 'device' }),
+  createBoardsWorker: () =>
+    new Worker(new URL('./workers/boards.worker.ts', import.meta.url), {
+      type: 'module',
+      name: 'platform-boards',
+    }),
   createFallbackDevice: async (setup, signal, receive) => {
     const [{ createDevice }, { tokyoDeviceHooks }] = await Promise.all([
       import('../../core/runtime/device.ts'),
