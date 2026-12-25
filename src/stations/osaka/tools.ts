@@ -204,6 +204,7 @@ async function bakeOsaka(io: BakeIO) {
     gates,
     lifts,
     envelopes,
+    navZones: world.navZones,
     extraHoleClearance(y: number, pavement: any[], flights: typeof ramps) {
       if (y !== 0) return []
       const out: any[] = []

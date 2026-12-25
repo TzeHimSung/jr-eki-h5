@@ -1,6 +1,7 @@
 import {
   wallBounds,
   type Area,
+  type NavZone,
   type Pos,
   type Place,
   type WalkMap,
@@ -458,9 +459,49 @@ export function southGateFloor(p: Pos) {
   if (p.x < -64.5 || p.x > 61.5 || p.z < 61.0 || p.z > 122.5) return
   return southGateFloors[levels[floorIndex(p.y, p)]]
 }
-export function floorLabel(p: Pos) {
-  return herbisFloor(p) ?? southGateFloor(p) ?? floorNames[floorIndex(p.y, p)]
+const kitteFloors: Readonly<Record<number, string>> = {
+  18: '4F',
+  22: '5F',
+  26: '6F',
 }
+export function kitteFloor(p: Pos) {
+  if (p.x < -341.0 || p.x > -178.0 || p.z < 49.0 || p.z > 132.0) return
+  return kitteFloors[levels[floorIndex(p.y, p)]]
+}
+export function floorLabel(p: Pos) {
+  return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? floorNames[floorIndex(p.y, p)]
+}
+
+// Dead-end upper commercial stacks and B2 commercial basements isolated via Detour
+// polyFlags so cross-Umeda A* queries stay well below Detour's uint16 65535 maxNodes ceiling.
+// Base transit corridors (B2-2F, JR 3F Bridge, 3F Sky Corridor, 5F Toki Plaza) remain 0x0001.
+export const navZones: readonly NavZone[] = [
+  // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
+  { flag: 0x0002, yMin: 15, x0: -130, x1: -26.5, z0: -122, z1: -50 },
+  { flag: 0x0002, yMin: 15, x0: 19.5, x1: 130, z0: -122, z1: -50 },
+  { flag: 0x0002, yMin: 15, x0: -130, x1: 130, z0: -122, z1: -72.5 },
+  { flag: 0x0002, yMin: 21, x0: -130, x1: 130, z0: -122, z1: -48 },
+  // OSC South 6F-19F (Daimaru / LUCUA SOUTH / Sun Plaza / Granvia 19F)
+  { flag: 0x0004, yMin: 15, x0: -68, x1: 64, z0: 62.2, z1: 125 },
+  // Hankyu Department Store 3F-13F (9F-10F built)
+  { flag: 0x0008, yMin: 12, x0: 178, x1: 300, z0: 28, z1: 185 },
+  // KITTE Osaka 3F-6F
+  { flag: 0x0010, yMin: 12, x0: -345, x1: -176, z0: 46, z1: 135 },
+  // INOGATE Osaka / Barchica 03 3F-6F
+  { flag: 0x0020, yMin: 12, x0: -315, x1: -176, z0: -92, z1: -48 },
+  // Umekita North 3F+ (Green Place 3F, Grand Green South/North 3F, Grand Front 3F-9F)
+  { flag: 0x0040, yMin: 12, x0: -435, x1: 165, z0: -560, z1: -135 },
+  // LINKS UMEDA / Yodobashi 3F-9F
+  { flag: 0x0080, yMin: 12, x0: 65, x1: 220, z0: -245, z1: -115 },
+  // Hanshin Department Store 3F-9F
+  { flag: 0x0100, yMin: 12, x0: 15, x1: 175, z0: 180, z1: 345 },
+  // Commercial B2 dead-end basements (publicOnly prevents overlap with JR paid B2 Umekita/West Transfer)
+  { flag: 0x0200, yMax: -9, x0: -118, x1: 132, z0: -108, z1: -60, publicOnly: true },
+  { flag: 0x0400, yMax: -9, x0: -64, x1: 58, z0: 60, z1: 118, publicOnly: true },
+  { flag: 0x0800, yMax: -9, x0: 190, x1: 290, z0: 22, z1: 112, publicOnly: true },
+  { flag: 0x1000, yMax: -9, x0: 312, x1: 425, z0: -255, z1: -148, publicOnly: true },
+  { flag: 0x2000, yMax: -9, x0: 15, x1: 175, z0: 182, z1: 345, publicOnly: true },
+]
 export const localRamps = indexAt(ramps, (r) => ({
   x0: Math.min(r.from.x, r.to.x) - r.w,
   z0: Math.min(r.from.z, r.to.z) - r.w,

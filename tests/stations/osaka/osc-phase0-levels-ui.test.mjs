@@ -177,11 +177,11 @@ test('southGateFloor(p) and floorLabel(p) enforce exact South Gate Building boun
     assert.equal(w.floorLabel(edgeOut), '5F')
   }
 
-  // herbisFloor priority preserved before southGateFloor and global floorNames
+  // herbisFloor -> southGateFloor -> kitteFloor -> floorNames priority preserved
   const worldSrc = readFileSync(new URL('../../../src/stations/osaka/world.ts', import.meta.url), 'utf8')
   assert.ok(
-    worldSrc.includes('return herbisFloor(p) ?? southGateFloor(p) ?? floorNames[floorIndex(p.y, p)]'),
-    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> floorNames precedence',
+    worldSrc.includes('return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? floorNames[floorIndex(p.y, p)]'),
+    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> kitteFloor -> floorNames precedence',
   )
   for (const [id, expectedLabel] of [
     ['herbisLiftB2', 'B2'],
