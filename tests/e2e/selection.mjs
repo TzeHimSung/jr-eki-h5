@@ -135,6 +135,42 @@ export async function selectionTests(page, shot) {
     )
     baseline = await listenerCount()
     await shot('menu')
+
+    // Interactive Japan archipelago map checks: click Tokyo & Osaka hubs, verify zoom, popover, backdrop & filter sync.
+    const mapSvg = page.locator('#japan-map')
+    assert.ok(await mapSvg.isVisible())
+    const initialVB = await mapSvg.getAttribute('viewBox')
+    await page.locator('#japan-map [data-city=tokyo]').click()
+    await page.waitForSelector('#map-popover:not([hidden])')
+    await page.waitForTimeout(450)
+    const tokyoVB = await mapSvg.getAttribute('viewBox')
+    assert.notEqual(tokyoVB, initialVB, 'Clicking Tokyo hub must zoom the Japan map viewBox')
+    assert.equal(await page.locator('#map-popover [data-map-station=tokyo]').isEnabled(), true)
+    assert.equal(await page.locator('#map-popover [data-map-station=shinjuku]').isDisabled(), true)
+    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), false)
+    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), true)
+    assert.match(await page.locator('.location-note').textContent(), /东京站/)
+    await shot('menu-tokyo-focus')
+
+    await page.locator('#japan-map [data-city=osaka]').click()
+    await page.waitForTimeout(450)
+    assert.equal(await page.locator('#map-popover [data-map-station=osaka]').isEnabled(), true)
+    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), true)
+    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), false)
+    assert.match(await page.locator('.location-note').textContent(), /大阪站/)
+
+    await page.click('#map-reset')
+    await page.waitForTimeout(550)
+    assert.equal(await page.locator('#map-popover').isVisible(), false)
+    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), true)
+    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), true)
+    assert.deepEqual(
+      requests.filter((path) =>
+        /\.(glb|wasm|json)$|\/(osaka|tokyo|controller)-[^/]+\.js$|basis_transcoder/.test(path),
+      ),
+      [],
+    )
+
     await page.setViewportSize({ width: 3440, height: 1440 })
     await shot('menu-wide')
     for (const b of await buttons.all()) {

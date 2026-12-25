@@ -1,5 +1,10 @@
 大阪駅 · 梅田漫游 | Umeda Walk
 
+日本列岛轮廓底图
+Made with Natural Earth (1:50m Cultural Vectors, Public Domain).
+https://www.naturalearthdata.com/
+选站页矢量轮廓由 Natural Earth 公开地理数据投影简化后内联生成，用于日本列岛交互地图展示。
+
 城市数据
 出典：大阪市「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を加工して作成。
 https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025

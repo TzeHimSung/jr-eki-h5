@@ -3,31 +3,53 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <meta name="theme-color" content="#0b1b2c" />
+    <meta name="theme-color" content="#06101e" />
     <title>JR 车站漫游</title>
     <link rel="icon" href="./shared/mark.svg" />
   </head>
   <body>
     <main id="app">
       <section id="menu" aria-labelledby="title">
-        <img class="scenery" src="./stations/osaka/backdrop.jpg" alt="" fetchpriority="high" />
+        <div class="scenery-stack" aria-hidden="true">
+          <img class="scenery active" data-scenery="osaka" src="./stations/osaka/backdrop.jpg" alt="" fetchpriority="high" />
+          <img class="scenery" data-scenery="tokyo" alt="" />
+        </div>
         <div class="choices">
-          <h1 id="title"><img src="./shared/mark.svg" alt="" /><span data-i18n="appName"></span></h1>
-          <div id="choose">
-            <h2 id="choose-title"><span data-i18n="selectStation"></span><span id="choose-alt"></span></h2>
-            <div id="station-list" role="group" aria-labelledby="choose-title"></div>
+          <div class="deck-card">
+            <header class="deck-header">
+              <div class="brand-lockup">
+                <img class="brand-mark" src="./shared/mark.svg" alt="" />
+                <div class="brand-copy">
+                  <h1 id="title"><span data-i18n="appName"></span></h1>
+                  <p class="brand-sub">JAPAN RAIL WALK · 18:18 JST</p>
+                </div>
+              </div>
+              <span id="open-badge" class="open-badge"></span>
+            </header>
+            <div id="choose">
+              <h2 id="choose-title"><span data-i18n="selectStation"></span><span id="choose-alt"></span></h2>
+              <div id="station-list" role="group" aria-labelledby="choose-title"></div>
+              <div id="city-filters" class="city-filters" role="group" data-i18n-aria-label="filterCities"></div>
+              <p id="load-error" role="alert" data-i18n="loadError" hidden></p>
+            </div>
+            <div id="loader" role="status" hidden>
+              <h2></h2>
+              <progress data-i18n-aria-label="loadProgress" max="1"></progress>
+              <p></p>
+            </div>
+          </div>
+          <div class="deck-utility">
             <div class="resolution-row">
               <label for="menu-resolution" data-i18n="resolution"></label>
               <output for="menu-resolution"></output>
               <select id="menu-resolution"><option value="auto" data-i18n="autoSize"></option></select>
             </div>
-            <p id="load-error" role="alert" data-i18n="loadError" hidden></p>
           </div>
-          <div id="loader" role="status" hidden>
-            <h2></h2>
-            <progress data-i18n-aria-label="loadProgress" max="1"></progress>
-            <p></p>
-          </div>
+        </div>
+        <div id="japan-map-stage" class="map-stage">
+          <svg id="japan-map" class="japan-map-svg" viewBox="18 26 860 735" role="region"></svg>
+          <div id="map-popover" class="map-popover" hidden></div>
+          <button id="map-reset" type="button" class="map-reset" data-i18n="resetMap" hidden></button>
         </div>
         <div class="language-switch" role="group" data-i18n-aria-label="language">
           <button type="button" lang="zh-CN">中文</button>
@@ -37,12 +59,11 @@
           <div class="menu-keys">
             <kbd>Tab</kbd><span data-i18n="selectStation"></span>
             <kbd>Enter</kbd><span data-i18n="enter"></span>
+            <span class="keys-sep" aria-hidden="true">·</span>
+            <span class="map-hint" data-i18n="clickCityHint"></span>
           </div>
           <div class="location-note">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z" />
-              <circle cx="12" cy="10" r="2.8" />
-            </svg>
+            <span class="location-dot" aria-hidden="true"></span>
             <span data-i18n="backdrop"></span><span>5F</span>
           </div>
         </footer>
