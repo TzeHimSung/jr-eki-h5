@@ -113,16 +113,27 @@ function corner(g: T.Group) {
     }
     const u = (x + X) / 2 - 0.31 * Math.sin(a),
       v = (z + Z) / 2 - 0.31 * Math.cos(a)
-    // Split opaque backing around 6F–8F (y ∈ [17.80, 30.20]) so the SE curved glass
-    // curtain wall opens into a true panoramic overlook across Midosuji & Hanshin.
+    // Split opaque backing around 6F–8F (y ∈ [17.80, 30.20]) and 10F–13F (y ∈ [32.80, 55.80])
+    // so the SE curved glass curtain wall opens panoramic views across Midosuji & Hanshin
+    // while keeping 3F (11.845..17.80), renovating 9F (30.20..32.80), & 14F–15F (55.80..62.715) opaque.
     b.wall(u, 14.8225, v, len + 0.38, 5.955, a, shop)
-    b.wall(u, 46.4575, v, len + 0.38, 32.515, a, shop)
+    b.wall(u, 31.5, v, len + 0.38, 2.6, a, shop)
+    b.wall(u, 59.2575, v, len + 0.38, 6.915, a, shop)
     part(0.5, 37.04, 0, len, 50.64, 0.071, 0xaabcd1, glass)
+    const spandrelSeam: Record<number, readonly [y: number, h: number]> = {
+      3: [25.82, 0.48], // 8F slab (25.58..26.06)
+      4: [32.82, 0.48], // 10F slab (32.58..33.06)
+      5: [38.76, 0.56], // 11F slab (38.48..39.04)
+      6: [44.76, 0.56], // 12F slab (44.48..45.04)
+      7: [50.76, 0.56], // 13F slab (50.48..51.04)
+      8: [55.76, 0.56], // 14F slab (55.48..56.04); k=9,10 untouched for sun.test.mjs
+    }
     for (let k = 0; k < 11; k++) {
-      // Align k === 3 spandrel onto the 7F/8F slab seam (y ∈ [25.58, 26.06], flush with 8F floor
-      // 26.0 and above 7F ceiling 25.55) so 8F SE curved glass opens floor-to-ceiling over Midosuji.
-      const y = k === 3 ? 25.82 : 11.74 + 5 * k
-      const spandrelH = k === 3 ? 0.48 : k % 3 === 0 ? 1.03 : 0.241
+      // Align k = 3..8 spandrels onto exact 8F/10F/11F/12F/13F/14F slab seams so SE curved glass
+      // opens floor-to-ceiling over Midosuji with zero floating mid-window beams.
+      const seam = spandrelSeam[k]
+      const y = seam ? seam[0] : 11.74 + 5 * k
+      const spandrelH = seam ? seam[1] : k % 3 === 0 ? 1.03 : 0.241
       part(0.5, y, 0.11, len + 0.24, spandrelH, 0.428, ivory, silver)
       part(
         0.5,
@@ -169,11 +180,12 @@ export function southElevation(g: T.Group) {
       // Hollow 6F South Expansion Wing with 0.24 m thin backing at z=111.96, keeping
       // bottom at y=17.28 (strictly above 3F ceiling top 17.24) and exterior glass intact.
       b.block(a, 19.5, 111.96, end - from, 4.44, 0.24, 0x35424a)
-    } else if (i === 2 || i === 3) {
-      // Hollow 7F–8F South Expansion Wing with 0.24 m thin backing at z=111.96.
-      b.block(a, Y, 111.96, end - from, 5.07, 0.24, 0x35424a)
     } else {
-      b.block(a, Y, 108, end - from, 5.07, 8.16, 0x35424a)
+      // Hollow 7F–13F South Expansion Wing with 0.24 m thin backing at z=111.96;
+      // clamp i===8 top to 55.82 (strictly below 14F soffit 55.84).
+      const centerCy = i === 8 ? 53.3015 : Y
+      const centerH = i === 8 ? 5.037 : 5.07
+      b.block(a, centerCy, 111.96, end - from, centerH, 0.24, 0x35424a)
     }
     const n = Math.ceil((end - from) / 31)
     for (let j = 0; j < n; j++)
@@ -193,15 +205,13 @@ export function southElevation(g: T.Group) {
       // Extend 3F eastStone (x∈[19.70,38.24], strictly east of 3F South Wing x=19.2)
       // up to y=17.278 so it meets i===1 cleanly at the 3F ceiling seam.
       b.block((end + 38.24) / 2, 14.549, 111.87, 38.24 - end, 5.458, 16.57, stone, tile)
-    } else if (i >= 1 && i <= 3) {
-      // Hollow 6F–8F eastStone into <= 0.40 m thin exterior perimeter skins while keeping
+    } else {
+      // Hollow 6F–13F eastStone into <= 0.40 m thin exterior perimeter skins while keeping
       // i===1 south skirt down to y=16.695, stepped west returns, cantilevered step soffits
-      // (strictly south of z=112.205), and the DAIMARU sign 100% seamless.
+      // (strictly south of z=112.205), i===8 top 55.809 < 55.84, and the DAIMARU sign seamless.
       b.block((end + 38.24) / 2, Y, 119.955, 38.24 - end, 4.982, 0.4, stone, tile)
       b.block(end + 0.18, Y, 115.9175, 0.36, 4.982, 7.675, stone, tile)
       b.block(end + 0.36 + 3.91 / 2, Y - 2.311, 115.98, 3.91, 0.36, 7.55, stone, tile)
-    } else {
-      b.block((end + 38.24) / 2, Y, 111.87, 38.24 - end, 4.982, 16.57, stone, tile)
     }
     b.block((end + 38.24) / 2, Y - 2.413, 120.159, 38.24 - end, 0.114, 0.105, 0x4b4e51, steel)
     b.block(end + 0.064, Y, 116.84, 0.229, 4.871, 6.89, cap, silver)
@@ -210,15 +220,15 @@ export function southElevation(g: T.Group) {
       // Trim 3F westStone north face from z=101.68 to z=103.58 (matching eastStone)
       // so neither floor nor ceiling beam intrudes into 3F Main Floor (z<=103.4).
       b.block(-56.17, Y, 111.91, 14.79, 5.071, 16.66, stone, tile)
-    } else if (i >= 1 && i <= 3) {
-      // Hollow 6F–8F westStone into 0.40 m thin exterior perimeter skins (north face trimmed
-      // to z0=103.58), unlocking the SW flagship cafe alcove (HARBS / Cacao Sampaka / Rankan)
-      // while preserving the HOTEL GRANVIA sign and south/west facade seams.
-      b.block(-56.17, Y, 120.04, 14.79, 5.071, 0.4, stone, tile)
-      b.block(-63.365, Y, 111.71, 0.4, 5.071, 16.26, stone, tile)
-      b.block(-48.975, Y, 115.96, 0.4, 5.071, 7.76, stone, tile)
     } else {
-      b.block(-56.17, Y, 110.96, 14.79, 5.071, 18.558, stone, tile)
+      // Hollow 6F–13F westStone into 0.40 m thin exterior perimeter skins (north face trimmed
+      // to z0=103.58; clamp i===8 top to 55.82 < 55.84 14F soffit), unlocking SW alcoves
+      // while preserving the HOTEL GRANVIA sign and south/west facade seams.
+      const westCy = i === 8 ? 53.3015 : Y
+      const westH = i === 8 ? 5.037 : 5.071
+      b.block(-56.17, westCy, 120.04, 14.79, westH, 0.4, stone, tile)
+      b.block(-63.365, westCy, 111.71, 0.4, westH, 16.26, stone, tile)
+      b.block(-48.975, westCy, 115.96, 0.4, westH, 7.76, stone, tile)
     }
     b.block(-56.11, Y - 2.358, 120.24, 14.663, 0.127, 0.111, 0x514e4d, steel)
   }

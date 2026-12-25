@@ -1043,6 +1043,14 @@ function buildMidFloorInlays(main: Batch, y: DaimaruMidFloorY) {
   }
 }
 
+// Phase 5: Exact 8F→10F paired escalator ceiling holes (East / South / West) subtracted
+// from the 8F ceiling (y ∈ [29.66, 29.80]) so all three 8F→10F flights rise cleanly.
+const DAIMARU_8F_TO_10F_CEILING_HOLES: readonly Bounds2D[] = [
+  { x0: 18.24, x1: 29.38, z0: 76.84, z1: 80.72 }, // East_8F_10F
+  { x0: -14.76, x1: -4.01, z0: 98.94, z1: 102.9 }, // South_8F_10F
+  { x0: -35.82, x1: -25.08, z0: 82.53, z1: 85.47 }, // West_8F_10F
+] as const
+
 function buildMidCeilingAndLighting(
   mainGroup: T.Group,
   main: Batch,
@@ -1054,10 +1062,11 @@ function buildMidCeilingAndLighting(
   const ceilH = ceil.top - ceil.underside
   const ceilMidY = (ceil.underside + ceil.top) / 2
 
-  // Cut holes in 6F ceiling for 6F->7F escalators, and in 7F ceiling for 7F->8F escalators!
-  const upHoles = daimaruMidEscalators
-    .filter((e) => e.fromY === y)
-    .map((e) => midEscalatorWellBox(e, 0.12))
+  // Cut holes in 6F ceiling for 6F->7F, 7F ceiling for 7F->8F, and 8F ceiling for 8F->10F escalators!
+  const upHoles: readonly Bounds2D[] = [
+    ...daimaruMidEscalators.filter((e) => e.fromY === y).map((e) => midEscalatorWellBox(e, 0.12)),
+    ...(y === 26 ? DAIMARU_8F_TO_10F_CEILING_HOLES : []),
+  ]
 
   const mainCeilRects = subtractMidRects([DAIMARU_MID_MAIN_RECT], upHoles)
   const ceilTint = y === 18 ? 0xf6f3ee : y === 22 ? 0xf4f1ea : 0xf2efe8

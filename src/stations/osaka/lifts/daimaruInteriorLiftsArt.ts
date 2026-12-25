@@ -70,50 +70,109 @@ function floorIndicator(initial: string) {
 }
 
 const CABIN_FLOOR_COPY: Record<number, readonly [jp: string, en: string]> = {
-  [-2]: ['ヤマダストアー大阪梅田店', 'Yamada Store Osaka Umeda'],
-  [-1]: ['ごちそうパラダイス・カフェ', 'Gochiso Paradise · Cafe'],
-  1: ['婦人洋品・時計サロン', 'Accessories · Watch Salon'],
-  2: ['化粧品・ビューティー', 'Cosmetics & Beauty Hall'],
-  3: ['インターナショナルブティック・免税', 'Luxury Boutiques · Tax-Free'],
-  6: ['レディスファッション・EXPO 2025・HARBS', 'Ladies · EXPO 2025 · HARBS'],
-  7: ['アートギャラリー・バッグ・カカオサンパカ', 'Art Gallery · Bags · Cacao Sampaka'],
-  8: ['メンズ・ゴルフ・アウトドア・蘭館', "Men's · Golf · Outdoor · Rankan"],
+  [-2]: ['ヤマダストアー', 'Yamada Store'],
+  [-1]: ['ごちそうパラダイス', 'Gochiso Paradise'],
+  1: ['婦人洋品・時計・広場', 'Accessories · Plaza'],
+  2: ['化粧品・ビューティー', 'Cosmetics & Beauty'],
+  3: ['ブティック・免税', 'Boutiques · Tax-Free'],
+  6: ['婦人・EXPO・HARBS', 'Ladies · EXPO · HARBS'],
+  7: ['アート・バッグ・カフェ', 'Art · Bags · Cacao'],
+  8: ['紳士・ゴルフ・蘭館', "Men's · Golf · Rankan"],
+  10: ['キャラクターズワールド', 'JOJO · namco · Gundam'],
+  11: ['キャラクターズワールド', 'Chiikawa · Sanrio · TAMASHII'],
+  12: ['キャラクターズワールド', 'JUMP · LEGO · Star Wars'],
+  13: ['キャラクターズワールド', 'Pokemon · Nintendo · HP'],
+  14: ['グルメ・レストラン街', 'South Dining Floor'],
+  15: ['太陽の広場・ガチャ', 'Sun Plaza · Gacha'],
+  16: ['グルメ・太陽の広場', 'Dining · Sun Plaza'],
+}
+
+type CabinRow = { fl: string; jp: string; en: string; closed?: boolean }
+
+function drawCabinColumn(
+  c: CanvasRenderingContext2D,
+  x0: number,
+  colW: number,
+  title: string,
+  accent: string,
+  rows: readonly CabinRow[],
+) {
+  c.fillStyle = '#2d2620'
+  c.fillRect(x0, 92, colW, 28)
+  c.fillStyle = accent
+  c.fillRect(x0, 92, 6, 28)
+  label(c, title, x0 + 14, 107, 13.5, '#fff6e4', 740, 'left', colW - 22)
+
+  const startY = 124
+  const step = Math.min(48, Math.floor(424 / Math.max(1, rows.length)))
+  for (const [i, row] of rows.entries()) {
+    const ry = startY + i * step
+    if (row.closed) {
+      c.fillStyle = '#383b42'
+      c.fillRect(x0, ry + 2, colW, step - 4)
+      label(c, row.fl, x0 + 6, ry + step * 0.52, 12.5, '#c8cbd0', 740, 'left', 48)
+      label(c, row.jp, x0 + 58, ry + step * 0.34, 11.5, '#d6d9de', 620, 'left', colW - 64)
+      label(c, row.en, x0 + 58, ry + step * 0.72, 9.5, '#aeb3bc', 540, 'left', colW - 64)
+    } else {
+      c.fillStyle = '#5c4b3c'
+      c.fillRect(x0, ry, colW, 1.5)
+      label(c, row.fl, x0 + 6, ry + step * 0.54, 17, '#ffdc92', 760, 'left', 46)
+      label(c, row.jp, x0 + 58, ry + step * 0.34, 11.5, '#fff9ee', 620, 'left', colW - 64)
+      label(c, row.en, x0 + 58, ry + step * 0.72, 9.5, '#d6c8b0', 540, 'left', colW - 64)
+    }
+  }
 }
 
 function cabinDirectory(lift: DaimaruInteriorLift) {
-  const map = canvas(384, 512, (c) => {
+  const isMultiCol = lift.levels.length > 8
+  const map = canvas(isMultiCol ? 512 : 384, isMultiCol ? 560 : 512, (c) => {
+    const cw = isMultiCol ? 512 : 384
+    const ch = isMultiCol ? 560 : 512
     c.fillStyle = '#221c18'
-    c.fillRect(0, 0, 384, 512)
+    c.fillRect(0, 0, cw, ch)
     c.fillStyle = '#d8b880'
-    c.fillRect(0, 0, 384, 8)
+    c.fillRect(0, 0, cw, 8)
+    if (isMultiCol) {
+      label(c, 'DAIMARU UMEDA · LUCUA SOUTH', 256, 34, 21, '#f2dfc0', 760, 'center', 476)
+      label(c, `${lift.jpShort}  ${lift.rangeLabel}`, 256, 66, 18, '#fff9ee', 640, 'center', 460)
+      const upperRows: CabinRow[] = []
+      const lowerRows: CabinRow[] = []
+      for (let i = lift.numbers.length - 1; i >= 0; i--) {
+        const num = lift.numbers[i]
+        const [jp, en] = CABIN_FLOOR_COPY[num] ?? [lift.stops[i]['zh-CN'], lift.stops[i].en]
+        if (num >= 10) {
+          upperRows.push({ fl: liftFloor(num), jp, en })
+          if (num === 10 && lift.numbers.includes(8)) {
+            upperRows.push({ fl: '9F', jp: '改装中（通過）', en: 'Under Renovation', closed: true })
+          }
+        } else {
+          lowerRows.push({ fl: liftFloor(num), jp, en })
+          if (num === 6 && lift.numbers.includes(3)) {
+            lowerRows.push({ fl: '4F・5F', jp: '改装中（通過）', en: 'Under Renovation', closed: true })
+          }
+        }
+      }
+      drawCabinColumn(c, 12, 238, '10F–16F LUCUA SOUTH', '#d97642', upperRows)
+      drawCabinColumn(c, 262, 238, 'B2F–8F 大丸梅田店', '#d8b880', lowerRows)
+      return
+    }
     label(c, 'DAIMARU UMEDA', 192, 34, 24, '#f2dfc0', 760, 'center')
     label(c, `${lift.jpShort}  ${lift.rangeLabel}`, 192, 66, 18, '#fff9ee', 640, 'center', 348)
-    const rows: { fl: string; jp: string; en: string; closed?: boolean }[] = []
+    const rows: CabinRow[] = []
     for (let i = lift.numbers.length - 1; i >= 0; i--) {
       const num = lift.numbers[i]
       const [jp, en] = CABIN_FLOOR_COPY[num] ?? [lift.stops[i]['zh-CN'], lift.stops[i].en]
       rows.push({ fl: liftFloor(num), jp, en })
-      if (num === 6 && lift.numbers.includes(3)) {
-        rows.push({ fl: '4F・5F', jp: '改装中（通過）', en: 'Under Renovation (Skip-Stop)', closed: true })
-      }
     }
     const startY = 92
     const step = Math.min(68, Math.floor(408 / Math.max(1, rows.length)))
     for (const [i, row] of rows.entries()) {
       const ry = startY + i * step
-      if (row.closed) {
-        c.fillStyle = '#383b42'
-        c.fillRect(16, ry + 2, 352, step - 4)
-        label(c, row.fl, 24, ry + step * 0.52, 16, '#c8cbd0', 740, 'left', 74)
-        label(c, row.jp, 106, ry + step * 0.34, 13, '#d6d9de', 620, 'left', 252)
-        label(c, row.en, 106, ry + step * 0.72, 11, '#aeb3bc', 540, 'left', 252)
-      } else {
-        c.fillStyle = '#604e3f'
-        c.fillRect(18, ry, 348, 1.5)
-        label(c, row.fl, 24, ry + step * 0.54, step >= 56 ? 26 : 21, '#ffdc92', 760, 'left', 72)
-        label(c, row.jp, 106, ry + step * 0.34, step >= 56 ? 15 : 13, '#fff9ee', 620, 'left', 256)
-        label(c, row.en, 106, ry + step * 0.72, step >= 56 ? 12 : 10.5, '#d6c8b0', 540, 'left', 256)
-      }
+      c.fillStyle = '#604e3f'
+      c.fillRect(18, ry, 348, 1.5)
+      label(c, row.fl, 24, ry + step * 0.54, step >= 56 ? 26 : 21, '#ffdc92', 760, 'left', 72)
+      label(c, row.jp, 106, ry + step * 0.34, step >= 56 ? 15 : 13, '#fff9ee', 620, 'left', 256)
+      label(c, row.en, 106, ry + step * 0.72, step >= 56 ? 12 : 10.5, '#d6c8b0', 540, 'left', 256)
     }
   })
   const material = new T.MeshBasicMaterial({ map, side: T.FrontSide, toneMapped: false })
@@ -208,20 +267,28 @@ function buildPortal(
   b.block(0, ledY, zOuter + 0.02, ledW + 0.06, ledH + 0.05, 0.034, darkBronze, pbr.darkCharcoalFrame)
   b.wall(0, ledY, zOuter + 0.041, ledW, ledH, 0, ledMat)
 
-  // Crisp bilingual Daimaru header plaque above the LED indicator
+  // Crisp bilingual Daimaru / LUCUA SOUTH header plaque above the LED indicator
+  const isLucuaSouth = y >= 33
+  const headerJp = isLucuaSouth ? `ルクア サウス ${lift.jpShort}` : lift.jpTitle
+  const headerEn = isLucuaSouth
+    ? lift.id === 'daimaruEast'
+      ? `LUCUA South East Elevator · ${lift.rangeLabel}`
+      : `LUCUA South Elevator · ${lift.rangeLabel}`
+    : `${lift.enTitle} · ${lift.rangeLabel}`
+  const signTheme = isLucuaSouth ? 'osc' : 'daimaru'
   const headerW = Math.min(2.12, shaft.width - 0.18)
   const headerH = 0.41
   const headerY = 2.98
   const headerMat = umedaFaceMaterial(
     {
-      jp: lift.jpTitle,
-      en: `${lift.enTitle} · ${lift.rangeLabel}`,
+      jp: headerJp,
+      en: headerEn,
       floor: code,
       icons: ['elevator'],
     },
     headerW,
     headerH,
-    'daimaru',
+    signTheme,
     `${lift.id} header ${code}`,
   )
   b.block(0, headerY, zOuter + 0.022, headerW + 0.08, headerH + 0.06, 0.038, darkBronze, pbr.darkCharcoalFrame)
@@ -238,19 +305,26 @@ function buildPortal(
   const sideW = Math.min(1.96, shaft.depth - 0.28)
   const sideH = 0.38
   const sideY = 2.98
-  const skipNote = lift.numbers.includes(3) && lift.numbers.includes(6)
+  const skip45 = lift.numbers.includes(3) && lift.numbers.includes(6)
+  const skip9 = lift.numbers.includes(8) && lift.numbers.includes(10)
   const sideMat = umedaFaceMaterial(
     {
-      jp: skipNote ? `${lift.jpTitle}（4F・5F 改装中）` : lift.jpTitle,
-      en: skipNote
-        ? `${lift.enTitle} · ${lift.rangeLabel} (4F-5F Under Renovation)`
-        : `${lift.enTitle} · ${lift.rangeLabel}`,
+      jp: skip9
+        ? `${headerJp}（4F・5F・9F 改装中）`
+        : skip45
+          ? `${headerJp}（4F・5F 改装中）`
+          : headerJp,
+      en: skip9
+        ? `${headerEn} (4F-5F, 9F Renovating)`
+        : skip45
+          ? `${headerEn} (4F-5F Under Renovation)`
+          : headerEn,
       floor: code,
       icons: ['elevator'],
     },
     sideW,
     sideH,
-    'daimaru',
+    signTheme,
     `${lift.id} side ${code}`,
   )
   b.wall(xOuter + 0.018, sideY, 0, sideW, sideH, pi / 2, sideMat)
@@ -281,7 +355,20 @@ function buildPortal(
     return mesh
   })
 
-  const dy = y === 12 ? 6.4 : y >= 18 ? 4.8 : y >= 0 ? 5.4 : 4.8
+  const dy =
+    y >= 33 && y <= 45
+      ? 6.4
+      : y === 51
+        ? 5.6
+        : y >= 56
+          ? 5.2
+          : y === 12
+            ? 6.4
+            : y >= 18
+              ? 4.8
+              : y >= 0
+                ? 5.4
+                : 4.8
   const vis = oscFloorVisibility({
     floorY: y,
     x0: lift.x - hw,
@@ -390,18 +477,30 @@ function buildCabin(
     b.pipe(-chw + 0.16, 0.9, -chd + 0.09, chw - 0.16, 0.9, -chd + 0.09, 0.032, 0xffffff, pbr.brushedBronze)
   }
 
-  // Car Operating Panel & bilingual directory on interior +X wall (centered for through-car)
+  // Car Operating Panel & compact 2-column bilingual directory on interior +X wall
+  const isMultiCol = lift.levels.length > 8
   const copZ = isThrough ? 0 : chd - 0.48
-  b.block(chw - 0.016, 1.28, copZ, 0.028, 1.24, 0.42, darkFrame, pbr.darkCharcoalFrame)
-  b.wall(chw - 0.036, 1.6, copZ, 0.34, 0.45, -pi / 2, cabinDirectory(lift))
-  const btnStep = Math.min(0.115, 0.56 / Math.max(1, lift.levels.length))
-  const buttonY = (idx: number) => 0.78 + idx * btnStep
+  const copPlateD = isMultiCol ? 0.52 : 0.42
+  b.block(chw - 0.016, 1.28, copZ, 0.028, 1.24, copPlateD, darkFrame, pbr.darkCharcoalFrame)
+  b.wall(chw - 0.036, 1.6, copZ, isMultiCol ? 0.46 : 0.34, isMultiCol ? 0.5 : 0.45, -pi / 2, cabinDirectory(lift))
+  const split = Math.ceil(lift.levels.length / 2)
+  const rows = isMultiCol ? Math.max(split, lift.levels.length - split) : lift.levels.length
+  const btnH = isMultiCol ? 0.044 : 0.056
+  const btnD = isMultiCol ? 0.145 : 0.15
+  const btnStep = isMultiCol ? Math.min(0.078, 0.52 / Math.max(1, rows)) : Math.min(0.115, 0.56 / Math.max(1, rows))
+  const buttonPos = (idx: number): readonly [y: number, z: number] => {
+    if (!isMultiCol) return [0.78 + idx * btnStep, copZ]
+    const col = idx >= split ? 1 : 0
+    const row = col === 1 ? idx - split : idx
+    return [0.76 + row * btnStep, copZ + (col === 0 ? -0.105 : 0.105)]
+  }
   for (let i = 0; i < lift.levels.length; i++) {
-    b.block(chw - 0.036, buttonY(i), copZ, 0.016, 0.056, 0.15, 0xa89b8a, steel)
+    const [by, bz] = buttonPos(i)
+    b.block(chw - 0.036, by, bz, 0.016, btnH, btnD, 0xa89b8a, steel)
   }
   b.finish()
 
-  const activeBtnGeo = new T.BoxGeometry(0.02, 0.064, 0.164)
+  const activeBtnGeo = new T.BoxGeometry(0.02, btnH + 0.008, btnD + 0.012)
   const activeBtnMat = new T.MeshBasicMaterial({ color: 0xffd56a, side: T.FrontSide, toneMapped: false })
   onResetArt(() => {
     activeBtnGeo.dispose()
@@ -442,7 +541,8 @@ function buildCabin(
       const idx = lift.levels.indexOf(to)
       activeBtn.visible = active && idx >= 0
       if (idx >= 0) {
-        activeBtn.position.set(chw - 0.04, buttonY(idx), copZ)
+        const [by, bz] = buttonPos(idx)
+        activeBtn.position.set(chw - 0.04, by, bz)
       }
     },
   }

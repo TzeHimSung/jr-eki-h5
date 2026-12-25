@@ -112,20 +112,20 @@ const PHASE3_DAIMARU_SURVEY_SPOTS = [
   'daimaru-3f-luxury-prada-gucci',
 ]
 
-test('Phase 3 Contracts: 51 lifts / 175 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
+test('Phase 3 Contracts: 51 lifts / 187 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
   assert.equal(w.lifts.length, 51)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    175,
+    187,
   )
   for (const lift of daimaruInteriorLifts) {
     assert.ok(w.lifts.includes(lift), `missing lift ${lift.id}`)
   }
-  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12, 18, 22, 26])
-  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3, 6, 7, 8])
-  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12, 18, 22, 26])
-  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3, 6, 7, 8])
-  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1, -1, -1, -1])
+  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56])
+  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14])
+  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56, 60, 65])
+  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16])
+  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1])
   assert.deepEqual(daimaruShuttle34Lift.levels, [6, 12])
   assert.deepEqual(daimaruShuttle34Lift.numbers, [2, 3])
 

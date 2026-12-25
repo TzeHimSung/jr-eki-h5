@@ -101,24 +101,24 @@ const PHASE4_DAIMARU_SURVEY_SPOTS = [
   'daimaru-8f-se-overlook',
 ]
 
-test('Phase 4 Contracts: 51 lifts / 175 landings, 6F–8F pins/staff/meeting points, zero CJK in en, SE overlook, SW cafes, express core & reserved 8F->10F zones', () => {
+test('Phase 4 Contracts: 51 lifts / 187 landings, 6F–8F pins/staff/meeting points, zero CJK in en, SE overlook, SW cafes, express core & active 8F->10F zones', () => {
   assert.equal(w.lifts.length, 51)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    175,
+    187,
   )
 
-  // Skip-stop lift definitions (#7-10 & #31-33 skip 4F/5F cleanly)
-  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12, 18, 22, 26])
-  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3, 6, 7, 8])
-  assert.equal(daimaruEastLift.stops.length, 8)
+  // Skip-stop lift definitions (#7-10 & #31-33 skip 4F/5F & 9F cleanly)
+  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56])
+  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14])
+  assert.equal(daimaruEastLift.stops.length, 13)
   assert.equal(daimaruEastLift.levels.includes(15), false)
   assert.equal(daimaruEastLift.numbers.includes(4) || daimaruEastLift.numbers.includes(5), false)
 
-  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12, 18, 22, 26])
-  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3, 6, 7, 8])
-  assert.equal(daimaruSouthExtLift.stops.length, 7)
-  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1, -1, -1, -1])
+  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56, 60, 65])
+  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16])
+  assert.equal(daimaruSouthExtLift.stops.length, 14)
+  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1])
   assert.equal(daimaruSouthExtLift.levels.includes(15), false)
   assert.equal(daimaruSouthExtLift.numbers.includes(4) || daimaruSouthExtLift.numbers.includes(5), false)
 
@@ -174,14 +174,14 @@ test('Phase 4 Contracts: 51 lifts / 175 landings, 6F–8F pins/staff/meeting poi
     assert.equal(w.walkY(10.0, y, 82.0, 0.1), undefined, `express core must block walkY on y=${y}`)
   }
 
-  // Reserved Phase 5 8F->10F zones clear of shops/fixtures (walkable at 8F approaches)
+  // Phase 5 8F->10F escalator approaches clear of shops/fixtures (walkable clear of newels)
   assert.equal(daimaru8fFutureEscZones.length, 3)
   for (const [x, z, label] of [
-    [30.0, 78.78, 'futureEast8to10 approach'],
-    [-15.2, 100.92, 'futureSouth8to10 approach'],
-    [-24.8, 84.0, 'futureWest8to10 approach'],
+    [30.5, 78.78, 'futureEast8to10 approach'],
+    [-15.8, 100.92, 'futureSouth8to10 approach'],
+    [-24.0, 84.0, 'futureWest8to10 approach'],
   ]) {
-    assert.equal(w.walkY(x, 26, z, 0.3), 26, `reserved Phase 5 zone ${label} blocked`)
+    assert.equal(w.walkY(x, 26, z, 0.3), 26, `8F->10F approach ${label} blocked`)
   }
 })
 
@@ -362,7 +362,7 @@ test('Phase 4 Skip-Stop Lifts (#7–10 & #31–33) on 6F–8F: landings, -Z door
     c.warp(start.x, start.y, start.z, 0)
     assert.equal(c.takeLift(from), false)
     assert.equal(c.takeLift(15), false, 'renovating 4F must not be callable')
-    assert.equal(c.takeLift(33), false, 'unopened 10F must not be callable yet')
+    assert.equal(c.takeLift(76), false, 'unserved 19F must not be callable')
     assert.equal(c.takeLift(to), true, `${lift.id} failed boarding ${from} -> ${to}`)
     for (let i = 0; i < 1200 && c.ride; i++) c.frame(1 / 60, i / 60)
     assert.equal(c.ride, undefined, `${lift.id} ride did not complete ${from} -> ${to}`)
