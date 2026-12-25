@@ -57,8 +57,13 @@ test('West Gate, 2F, the Garden and the west bridge use the surveyed lobby porta
       const path = guide(to)(from)
       assert.ok(path.length && !path.some(w.paid), from.id + ' to ' + to.id)
       if (from.y === 6 && to.y === 6) assert.ok(path.every((q) => q.y === 6))
-      if (a === 'westGate' || a === 'westArt')
+      if (a === 'westGate')
         assert.ok(path.some((q) => q.x < -228 && q.x > -239 && q.y > 1 && q.y < 5))
+      if (a === 'westArt')
+        assert.ok(
+          path.some((q) => q.x < -228 && q.x > -239 && q.y > 1 && q.y < 5) ||
+            path.some((q) => Math.abs(q.x + 219.6) < 0.3 && Math.abs(q.z + 65.13) < 0.3),
+        )
     }
   }
 })

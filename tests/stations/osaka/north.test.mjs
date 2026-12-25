@@ -27,7 +27,8 @@ test('the retail decks have solid street-level frontages without blocking the ar
     [-24, -207, 1, 0, 18],
     [15, -350, 1, 0, 14],
     [102, -113, 0, -1, 9],
-    [-222, -80, 0, 1, 11],
+    // x in [-223.8, -215.4] opens into the 1F Shuttle EV Hall archway; probe the flanking NW stone pier.
+    [-224.4, -80, 0, 1, 11],
     [33, -109, 0, 1, 11],
     [-244, -194, -1, 0, 22],
   ]) {

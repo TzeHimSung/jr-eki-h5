@@ -42,14 +42,24 @@ function facade(group: T.Group) {
   pane.opacity = 0.38
   pane.side = T.FrontSide
   const silver = new T.MeshStandardMaterial({ metalness: 0.26, roughness: 0.38, emissive: 0x23272c })
-  const roof = new T.ShapeGeometry(new T.Shape(upperEdge.map(([x, z]) => new T.Vector2(x, z))))
-  b.block(0, 22.62, 0, 1, 1, 1, 0x444543, solid, 0, side, 0, roof)
+  const roofShape = new T.Shape(upperEdge.map(([x, z]) => new T.Vector2(x, z)))
+  // Cut 5F -> 6F ESCAホール escalator well opening so ascending riders clear the ceiling cleanly.
+  roofShape.holes.push(
+    new T.Path([
+      new T.Vector2(-237.4, -68.4),
+      new T.Vector2(-237.4, -64.2),
+      new T.Vector2(-224.0, -64.2),
+      new T.Vector2(-224.0, -68.4),
+    ]),
+  )
+  const roof = new T.ShapeGeometry(roofShape)
+  b.block(0, 21.85, 0, 1, 1, 1, 0x444543, solid, 0, side, 0, roof)
   wallRuns(upperEdge, (x, z, yaw, w, i) => {
     const p = b.at({ x, z, yaw })
     const n = Math.max(1, Math.round(w / 1.56)),
       pitch = w / n
     for (const y of [12, 15, 18]) {
-      const h = y === 18 ? 4.62 : 2.84
+      const h = y === 18 ? 3.85 : 2.84
       p.block(0, y + 0.13, 0, w + 0.1, 0.58, 0.288, aluminium, silver)
       p.block(0, y + 0.417, 0, w + 0.087, 0.021, 0.31, 0xd9e1ea, silver)
       p.block(0, y + (h + 0.42) / 2, 0, w, h - 0.42, 0.04, 0x96bfca, pane)
@@ -64,7 +74,7 @@ function facade(group: T.Group) {
         trim.block(a, y + h - 0.13, c, pitch * 3.26, 0.056, 0.091, (i + j) % 3 ? warm : 0xf6f5e7, glow, yaw)
       }
     }
-    p.block(0, 22.69, 0, w + 0.137, 0.211, 0.29, aluminium, silver)
+    p.block(0, 21.92, 0, w + 0.137, 0.211, 0.29, aluminium, silver)
   })
   b.finish()
   trim.finish(165)
@@ -491,20 +501,20 @@ function gallery(b: Shop, y: number) {
   function duct(x: number, X: number, z: number) {
     const w = X - x,
       p = b.at({ x: x + w / 2, z, yaw: 0 })
-    p.block(0, 4.01, 0, w, 0.593, 0.754, aluminium, steel)
+    p.block(0, 3.35, 0, w, 0.48, 0.754, aluminium, steel)
     for (const d of [-1, 1]) {
-      p.pipe(-w / 2, 4.15, 0.612 * d, w / 2, 4.15, 0.612 * d, 0.119, d === 1 ? 0x9a5041 : iron, steel)
-      p.block(0, 3.525, 0.874 * d, w, 0.081, 0.066, iron, steel)
+      p.pipe(-w / 2, 3.47, 0.612 * d, w / 2, 3.47, 0.612 * d, 0.119, d === 1 ? 0x9a5041 : iron, steel)
+      p.block(0, 2.98, 0.874 * d, w, 0.081, 0.066, iron, steel)
     }
     const n = Math.ceil(w / 2.3)
     for (let k = 0; k < n; k++) {
       const u = w * ((k + 0.5) / n - 0.5)
-      p.block(u, 4.01, 0, 0.05, 0.638, 0.806, 0x636b6c, steel)
-      p.block(u, 3.54, 0, 0.071, 0.061, 2.055, aluminium, steel)
-      for (const d of [-1, 1]) p.block(u, 4.069, d * 0.97, 0.027, 1.071, 0.029, iron, steel)
+      p.block(u, 3.35, 0, 0.05, 0.52, 0.806, 0x636b6c, steel)
+      p.block(u, 2.99, 0, 0.071, 0.061, 2.055, aluminium, steel)
+      for (const d of [-1, 1]) p.block(u, 3.415, d * 0.97, 0.027, 0.85, 0.029, iron, steel)
       if (k % 2) continue
-      p.block(u, 3.461, 0, 0.17, 0.126, 1.943, soot, steel)
-      for (const s of [-1, 1]) p.block(u + s * 0.04, 3.389, 0, 0.042, 0.042, 1.839, 0xfff5df, glow)
+      p.block(u, 2.92, 0, 0.17, 0.11, 1.943, soot, steel)
+      for (const s of [-1, 1]) p.block(u + s * 0.04, 2.86, 0, 0.042, 0.036, 1.839, 0xfff5df, glow)
     }
   }
   if (y === 12) {
@@ -533,7 +543,9 @@ function gallery(b: Shop, y: number) {
     duct(-283, -269.87, -66.9)
     duct(-269.87, -258.9, -69.83)
     duct(-258.9, -245.42, -71.5)
-    duct(-258.9, -210.94, -64.69)
+    // Split around the 5F -> 6F ESCAホール escalator well x in [-237.4, -224.0] x z in [-68.4, -64.2].
+    duct(-258.9, -237.6, -64.69)
+    duct(-223.8, -210.94, -64.69)
     duct(-245.42, -238.33, -68.15)
     duct(-238.33, -218.35, -75.8)
     duct(-218.35, -210.05, -73.39)
@@ -548,7 +560,7 @@ function gallery(b: Shop, y: number) {
   const floor = plaque('バルチカ03   ' + (y / 3 - 1) + 'F', '', '#242427', '#f9efda', 584, 102)
   for (const d of [-1, 1]) {
     holder.stamp(floor, 0, h, d * 0.052, 2.32, 0.364, d === 1 ? 0 : pi)
-    holder.pipe(d * 0.911, h, 0, d * 0.911, y === 18 ? 4.62 : 2.72, 0, 0.023, iron)
+    holder.pipe(d * 0.911, h, 0, d * 0.911, y === 18 ? 3.84 : 2.72, 0, 0.023, iron)
   }
 }
 
@@ -570,7 +582,7 @@ function meganedo(b: Shop) {
     p.round(0, 2.353, 0, 0.11, 1.72, iron, steel)
     p.round(0, 2.651, 0, 3.71, 0.586, 0x26221d)
     p.round(0, 2.347, 0, 3.58, 0.045, 0xe6b478, diffused)
-    p.pipe(0, 3.15, 0, 0, 4.615, 0, 0.075, soot, steel)
+    p.pipe(0, 3.15, 0, 0, 3.84, 0, 0.075, soot, steel)
     for (let i = 0; i < 12; i++)
       downlight(p, 1.54 * Math.sin((i * pi) / 6), 2.312, 1.54 * Math.cos((i * pi) / 6), 0.153)
     for (let i = 0; i < 14; i++) {

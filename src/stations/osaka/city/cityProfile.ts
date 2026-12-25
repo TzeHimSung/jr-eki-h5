@@ -51,7 +51,7 @@ export const osakaCityProfile: CityProfile = {
     ['947f6fc4', 30],
     ['99632e72', 35.2], // shopping galleries below office towers
     ['30063c01', 53],
-    ['4fbf020a', 22.77],
+    ['4fbf020a', 38.2],
     ['8e4695fb', 18],
     ['d3da7c2c', Infinity],
     ['1f884dc6', 64.25],

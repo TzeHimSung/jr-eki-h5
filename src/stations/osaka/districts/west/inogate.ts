@@ -7,12 +7,14 @@ import {
   glass,
   glow,
   label,
+  onResetArt,
   random,
   solid,
   steel,
   steelGray,
   warm,
 } from '../../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
@@ -35,6 +37,8 @@ import {
   posts2,
   seatBeds,
   serviceRing,
+  shuttleCore1f,
+  shuttleHall1f,
   windBeds,
 } from './inogateLayout.ts'
 
@@ -45,9 +49,141 @@ const pi = Math.PI,
   oak = 0xa06d43
 const beam = new T.MeshStandardMaterial({ roughness: 0.57, emissive: 0x261708 })
 const stone = new T.MeshStandardMaterial({ roughness: 0.72, emissive: 0x25231f })
+const lightRibStone = new T.MeshStandardMaterial({
+  roughness: 0.78,
+  metalness: 0.04,
+  emissive: 0x2a2a28,
+  emissiveIntensity: 0.24,
+  side: T.FrontSide,
+})
+const frontGlass = new T.MeshStandardMaterial({
+  transparent: true,
+  opacity: 0.24,
+  depthWrite: false,
+  metalness: 0.55,
+  roughness: 0.12,
+  side: T.FrontSide,
+})
 const ceiling = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide })
 const disk = new T.CircleGeometry(0.5, 96)
 const tube = new T.CylinderGeometry(0.5, 0.5, 1, 96)
+const splitStonePalette = [0xc2bfb8, 0xb5b2ab, 0xcac7c0, 0xa8a59e, 0xbbb8b1] as const
+
+function frostedShuttlePortalSign() {
+  const map = canvas(512, 1024, (c) => {
+    // Frosted translucent architectural glass film matching 1f_shuttle_ev_portal_2026.webp
+    c.fillStyle = '#c8d0d4'
+    c.fillRect(0, 0, 512, 520)
+    c.fillStyle = '#dde3e6'
+    c.fillRect(0, 548, 512, 476)
+    c.strokeStyle = '#9aa4aa'
+    c.lineWidth = 4
+    c.strokeRect(4, 4, 504, 512)
+    c.strokeRect(4, 552, 504, 468)
+
+    label(c, '6F  オフィスロビー', 256, 78, 52, '#14171a', 800, 'center', 460)
+    c.fillStyle = '#2c3338'
+    c.fillRect(46, 134, 420, 3)
+    label(c, 'STARBUCKS', 256, 198, 50, '#111417', 820, 'center', 440)
+    label(c, 'SHARE LOUNGE', 256, 286, 44, '#1c2024', 640, 'center', 440)
+    label(c, '8時–22時', 256, 386, 52, '#14171a', 780, 'center', 420)
+    label(c, '仕事も、カフェも、ゆとりの260席', 256, 458, 28, '#20262b', 640, 'center', 460)
+
+    // Lower vertical EV zoning diagram (1F-22F)
+    label(c, 'INOGATE OSAKA  EV案内', 256, 594, 28, '#1a2026', 740, 'center', 450)
+    const rows: readonly [fl: string, title: string, accent: boolean][] = [
+      ['18–22F', 'オフィス  High-rise', false],
+      ['12–17F', 'オフィス  Mid-rise', false],
+      ['9–11F', 'フレキシブルオフィス・会議室', false],
+      ['6F', 'スカイロビー  STARBUCKS · SHARE LOUNGE', true],
+      ['3–5F', 'バルチカ03  飲食店街', false],
+      ['2F', 'エントランス  彩の路', false],
+      ['1F', 'エントランス  水の路 (JR西口)', true],
+    ]
+    for (const [idx, [fl, title, accent]] of rows.entries()) {
+      const ry = 636 + idx * 52
+      c.fillStyle = accent ? '#25323e' : '#c2cbd0'
+      c.fillRect(28, ry, 456, 42)
+      label(c, fl, 42, ry + 22, 24, accent ? '#ffe3a8' : '#181e24', 760, 'left', 110)
+      label(c, title, 152, ry + 22, 20, accent ? '#ffffff' : '#1f262c', 600, 'left', 320)
+    }
+  })
+  const mat = new T.MeshBasicMaterial({
+    name: 'INOGATE 1F Frosted Shuttle Portal Sign',
+    map,
+    side: T.FrontSide,
+    toneMapped: false,
+  })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    mat.dispose()
+  })
+  return mat
+}
+
+function shuttleHallBlueDirectory() {
+  const map = canvas(512, 768, (c) => {
+    const grad = c.createLinearGradient(0, 0, 512, 768)
+    grad.addColorStop(0, '#103a8c')
+    grad.addColorStop(0.55, '#1954bd')
+    grad.addColorStop(1, '#2672d6')
+    c.fillStyle = grad
+    c.fillRect(0, 0, 512, 768)
+
+    // Left vertical building cross-section bar matching 1f_shuttle_ev_hall_interior_2024.jpg
+    c.fillStyle = 'rgba(10, 26, 64, 0.42)'
+    c.fillRect(28, 36, 178, 696)
+    c.strokeStyle = 'rgba(186, 222, 255, 0.45)'
+    c.lineWidth = 2
+    c.strokeRect(28, 36, 178, 696)
+    const tiers: readonly [fl: string, y: number, hi: boolean][] = [
+      ['22F', 88, false],
+      ['17F', 194, false],
+      ['12F', 300, false],
+      ['9F', 392, false],
+      ['6F', 488, true],
+      ['3–5F', 576, false],
+      ['2F', 640, false],
+      ['1F', 696, true],
+    ]
+    for (const [fl, y, hi] of tiers) {
+      c.fillStyle = hi ? '#7ec8ff' : 'rgba(210, 234, 255, 0.25)'
+      c.fillRect(42, y - 16, 150, 32)
+      label(c, fl, 117, y, 26, hi ? '#0a214a' : '#eaf5ff', 760, 'center', 136)
+    }
+
+    // Right panel: crisp INOGATE monogram + vertical floor guide
+    c.fillStyle = '#e8f4ff'
+    c.fillRect(244, 152, 224, 3)
+    label(c, 'I·G', 356, 102, 72, '#ffffff', 820, 'center', 220)
+    label(c, 'INOGATE', 356, 206, 42, '#ffffff', 760, 'center', 236)
+    label(c, 'OSAKA', 356, 252, 34, '#cfe7ff', 640, 'center', 220)
+
+    c.fillStyle = 'rgba(255, 255, 255, 0.14)'
+    c.fillRect(236, 316, 244, 186)
+    label(c, '6F SKY LOBBY', 358, 354, 26, '#ffe5a6', 760, 'center', 224)
+    label(c, 'TSUTAYA BOOKSTORE', 358, 398, 22, '#ffffff', 680, 'center', 224)
+    label(c, 'STARBUCKS', 358, 434, 22, '#ffffff', 680, 'center', 224)
+    label(c, 'SHARE LOUNGE', 358, 470, 22, '#ffffff', 680, 'center', 224)
+
+    label(c, 'シャトルEV (EV3–EV6)', 358, 562, 22, '#d6ebff', 680, 'center', 232)
+    label(c, '1F · 2F · 6F 直通', 358, 600, 28, '#ffffff', 760, 'center', 232)
+    label(c, '8:00 – 22:00', 358, 650, 24, '#bfe1ff', 620, 'center', 220)
+  })
+  const mat = new T.MeshBasicMaterial({
+    name: 'INOGATE 1F Shuttle Hall Blue Directory',
+    map,
+    side: T.FrontSide,
+    toneMapped: false,
+  })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    mat.dispose()
+  })
+  return mat
+}
 
 function letters(text: string, worldW: number, worldH: number, tint = '#ffefda') {
   const aspect = Math.max(1, worldW / Math.max(0.1, worldH))
@@ -133,33 +269,48 @@ function tactile(b: Batch, y: number, points: Point[]) {
 }
 
 function lift(b: Batch, x: number, y: number, z: number, count: number) {
-  const metal = 0x9e896c
+  const is2fOfficeShuttle = y === 6
+  const metal = is2fOfficeShuttle ? 0x2c2d30 : 0x9e896c
   for (let i = 0; i < count; i++) {
     const u = x + (i + 0.5 - count / 2) * 2.94
-    const activeShuttle = y === 0 && i === 1
+    const activeShuttle = (y === 0 || y === 6) && i === 1
+    // On 2F, center car (i === 1) belongs exclusively to inogateOfficeShuttleLift in inogateLiftArt.ts.
+    if (is2fOfficeShuttle && activeShuttle) continue
     if (!activeShuttle) b.block(u, y + 1.52, z - 0.08, 2.69, 3.06, 0.16, black)
     for (const d of [-1, 1]) {
       if (!activeShuttle) b.block(u + d * 0.564, y + 1.316, z - 0.181, 1.114, 2.644, 0.072, metal, steel)
-      b.block(u + d * 1.242, y + 1.331, z - 0.136, 0.222, 2.65, 0.23, 0x766148, steel)
+      b.block(
+        u + d * 1.242,
+        y + 1.331,
+        z - 0.136,
+        0.222,
+        2.65,
+        0.23,
+        is2fOfficeShuttle ? 0x232426 : 0x766148,
+        steel,
+      )
       b.block(u + d * 1.242, y + 1.78, z - 0.254, 0.016, 1.045, 0.017, 0xfeb376, glow)
     }
-    b.block(u, y + 2.869, z - 0.186, 0.346, 0.083, 0.088, 0xffe8b8, glow)
+    if (!activeShuttle) b.block(u, y + 2.869, z - 0.186, 0.346, 0.083, 0.088, 0xffe8b8, glow)
   }
-  b.wall(
-    x,
-    y + 3.482,
-    z - 0.173,
-    3.21,
-    0.55,
-    pi,
-    umedaFaceMaterial(
-      { jp: 'エレベーター', en: 'Elevators', floor: y === 6 ? '2F' : '1F', icons: ['elevator'] },
+  // 2F EV3-EV6 header sign is rendered by inogateLiftArt.ts with zero overlap.
+  if (!is2fOfficeShuttle) {
+    b.wall(
+      x,
+      y + 3.482,
+      z - 0.173,
       3.21,
       0.55,
-      'inogate',
-      `Inogate Elevator ${y === 6 ? '2F' : '1F'}`,
-    ),
-  )
+      pi,
+      umedaFaceMaterial(
+        { jp: 'エレベーター', en: 'Elevators', floor: '1F', icons: ['elevator'] },
+        3.21,
+        0.55,
+        'inogate',
+        'Inogate Elevator 1F',
+      ),
+    )
+  }
 }
 
 function lid(b: Batch, level: number, opening: Point[]) {
@@ -313,18 +464,295 @@ function portico(g: T.Group) {
       b.block(faceX - dir * 0.01, 4.74, cz, 0.02, 0.042, d - 0.12, 0xffe7bb, glow)
     }
     cladZ(Z, 1)
-    cladX(x, -1, i === 1)
-    cladX(X, 1, i === 3)
+    cladX(x, -1, false)
+    cladX(X, 1, i === 2)
 
-    // Backlit INOGATE directories on the main 1F lobby wall (cores1[1] west) & east approach (cores1[3] east)
-    if (i === 1) {
-      b.block(x + 0.008, 3.15, cz, 0.014, 0.96, 4.74, 0x262423, steel)
-      b.wall(x - 0.004, 3.15, cz, 4.6, 0.86, -pi / 2, lobbyGuide)
-    }
-    if (i === 3) {
+    // Backlit INOGATE east approach guide on far-east core (cores1[2] east face)
+    if (i === 2) {
       b.block(X - 0.008, 3.15, cz, 0.014, 0.96, 4.54, 0x262423, steel)
       b.wall(X + 0.004, 3.15, cz, 4.4, 0.86, pi / 2, eastApproachGuide)
     }
+  }
+
+  // Carved 1F Shuttle EV Hall (EV3-EV6) inside the former cores1[1] envelope:
+  // horizontal split-face light-grey stone walls, recessed ceiling LEDs, blue vertical
+  // digital directory, Exit A frosted 6F glass portal, and open Water Walk north archway.
+  const ribWallZ = (x0: number, x1: number, faceZ: number, dir: -1 | 1, y0 = 0.12, y1 = 4.6) => {
+    const w = x1 - x0
+    const rows = Math.max(1, Math.floor((y1 - y0) / 0.24))
+    const cols = Math.max(1, Math.ceil(w / 1.45))
+    for (let k = 0; k < rows; k++) {
+      const ry = y0 + (k + 0.5) * 0.24
+      for (let j = 0; j < cols; j++) {
+        const l = j === 0 ? x0 : x0 + ((j - (k % 2) * 0.42) * w) / cols
+        const h = j === cols - 1 ? x1 : x0 + ((j + 1 - (k % 2) * 0.42) * w) / cols
+        if (h - l < 0.08) continue
+        const d = 0.042 + rng() * 0.026
+        fine.block(
+          (l + h) / 2,
+          ry,
+          faceZ + dir * (d / 2),
+          h - l - 0.014,
+          0.224,
+          d,
+          splitStonePalette[Math.floor(rng() * splitStonePalette.length)],
+          lightRibStone,
+        )
+      }
+    }
+  }
+  const ribWallX = (
+    z0: number,
+    z1: number,
+    faceX: number,
+    dir: -1 | 1,
+    y0 = 0.12,
+    y1 = 4.6,
+    skip?: (segZ0: number, segZ1: number, y: number) => boolean,
+  ) => {
+    const dLen = z1 - z0
+    const rows = Math.max(1, Math.floor((y1 - y0) / 0.24))
+    const cols = Math.max(1, Math.ceil(dLen / 1.35))
+    for (let k = 0; k < rows; k++) {
+      const ry = y0 + (k + 0.5) * 0.24
+      for (let j = 0; j < cols; j++) {
+        const l = j === 0 ? z0 : z0 + ((j - (k % 2) * 0.42) * dLen) / cols
+        const h = j === cols - 1 ? z1 : z0 + ((j + 1 - (k % 2) * 0.42) * dLen) / cols
+        if (h - l < 0.08) continue
+        const zm = (l + h) / 2
+        if (skip && skip(l, h, ry)) continue
+        const t = 0.042 + rng() * 0.026
+        fine.block(
+          faceX + dir * (t / 2),
+          ry,
+          zm,
+          t,
+          0.224,
+          h - l - 0.014,
+          splitStonePalette[Math.floor(rng() * splitStonePalette.length)],
+          lightRibStone,
+        )
+      }
+    }
+  }
+
+  const [southCore, eastFlank, nePier, nwPier] = shuttleCore1f
+  // 1) South core behind EV3-EV6 shafts: keep [-224.04, -215.16] x [-63.61, -60.90] x [0, 3.12]
+  //    open for inogateLiftArt.ts 1F active doors & recessed shaft enclosure.
+  {
+    const [sx0, sz0, sx1, sz1] = southCore
+    const rearZ0 = -60.9
+    // Rear solid body south of shaft
+    b.block((sx0 + sx1) / 2, 2.63, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.06, 5.27, sz1 - rearZ0 - 0.06, 0x5c5752)
+    // West & east wing flanking the 1F EV bank pocket
+    const wWingX1 = -224.04
+    const eWingX0 = -215.16
+    b.block((sx0 + wWingX1) / 2, 2.63, (sz0 + rearZ0) / 2, wWingX1 - sx0 - 0.04, 5.27, rearZ0 - sz0 - 0.04, 0x5c5752)
+    b.block((eWingX0 + sx1) / 2, 2.63, (sz0 + rearZ0) / 2, sx1 - eWingX0 - 0.04, 5.27, rearZ0 - sz0 - 0.04, 0x5c5752)
+    // Upper spandrel above 1F EV bank opening (set back at z >= -63.56 so lift fascia sits cleanly proud)
+    b.block(
+      (wWingX1 + eWingX0) / 2,
+      4.19,
+      (-63.56 + rearZ0) / 2,
+      eWingX0 - wWingX1,
+      2.14,
+      rearZ0 + 63.56,
+      0x343231,
+      steel,
+    )
+    // Base & crown trim on exterior south/west/east faces
+    b.block((sx0 + sx1) / 2, 0.14, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.02, 0.28, sz1 - rearZ0 - 0.02, 0x3b3836, steel)
+    b.block((sx0 + sx1) / 2, 5.02, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.02, 0.48, sz1 - rearZ0 - 0.02, 0x343231, steel)
+    // South & East exterior architectural limestone bays + bronze pilasters
+    const sw = sx1 - sx0
+    const sBays = Math.max(2, Math.round(sw / 2.6))
+    for (let j = 0; j < sBays; j++) {
+      const bx = sx0 + 0.04 + ((sw - 0.08) * (j + 0.5)) / sBays
+      const bw = (sw - 0.08) / sBays - 0.06
+      b.block(bx, 2.52, sz1 - 0.02, bw, 4.42, 0.035, coreStone[(1 + j) % coreStone.length], stone)
+    }
+    b.block((sx0 + sx1) / 2, 4.74, sz1 - 0.01, sw - 0.12, 0.042, 0.02, 0xffe7bb, glow)
+    const sd = sz1 - sz0
+    const eBays = Math.max(2, Math.round(sd / 2.8))
+    for (let j = 0; j < eBays; j++) {
+      const bz = sz0 + 0.04 + ((sd - 0.08) * (j + 0.5)) / eBays
+      const bd = (sd - 0.08) / eBays - 0.06
+      b.block(sx1 - 0.02, 2.52, bz, 0.035, 4.42, bd, coreStone[(3 + j) % coreStone.length], stone)
+      b.block(sx0 + 0.02, 2.52, bz, 0.035, 4.42, bd, coreStone[(2 + j) % coreStone.length], stone)
+    }
+    b.block(sx1 - 0.01, 4.74, (sz0 + sz1) / 2, 0.02, 0.042, sd - 0.12, 0xffe7bb, glow)
+    b.block(sx0 + 0.01, 4.74, (sz0 + sz1) / 2, 0.02, 0.042, sd - 0.12, 0xffe7bb, glow)
+    // Backlit INOGATE 1F lobby directory on solid west wall south of EV portal
+    b.block(sx0 + 0.008, 3.15, -59.0, 0.014, 0.96, 4.74, 0x262423, steel)
+    b.wall(sx0 - 0.004, 3.15, -59.0, 4.6, 0.86, -pi / 2, lobbyGuide)
+    // Ribbed split-face stone on vestibule-facing north wings of south core
+    ribWallZ(sx0 + 0.06, wWingX1 - 0.02, sz0, -1, 0.12, 4.56)
+    ribWallZ(eWingX0 + 0.02, shuttleHall1f.x1 - 0.02, sz0, -1, 0.12, 4.56)
+    b.block((sx0 + wWingX1) / 2, 0.08, sz0 - 0.04, wWingX1 - sx0 - 0.08, 0.032, 0.05, 0xffe6ba, glow)
+    b.block((eWingX0 + shuttleHall1f.x1) / 2, 0.08, sz0 - 0.04, shuttleHall1f.x1 - eWingX0 - 0.08, 0.032, 0.05, 0xffe6ba, glow)
+  }
+
+  // 2) East flank solid wall of 1F EV hall: ribbed stone interior + blue vertical directory + service door
+  {
+    const [ex0, ez0, ex1, ez1] = eastFlank
+    const ew = ex1 - ex0,
+      ed = ez1 - ez0
+    b.block((ex0 + ex1) / 2, 2.63, (ez0 + ez1) / 2, ew - 0.06, 5.27, ed - 0.06, 0x5c5752)
+    b.block(ex1 - 0.02, 2.52, (ez0 + ez1) / 2, 0.035, 4.42, ed - 0.12, coreStone[2], stone)
+    b.block(ex1 - 0.01, 4.74, (ez0 + ez1) / 2, 0.02, 0.042, ed - 0.12, 0xffe7bb, glow)
+    // Interior ribbed light-grey stone facing west (-X) into EV hall:
+    // split cleanly into 3 exact Z sub-spans below y = 2.76 (avoiding service door
+    // [-68.56, -67.54] and blue directory [-67.04, -65.26]) + full span above y = 2.76,
+    // keeping exact 0.24 m vertical course alignment with adjacent walls and 0 coplanar overlap.
+    ribWallX(ez0 + 0.04, -68.62, ex0, -1, 0.12, 2.76)
+    ribWallX(-67.48, -67.1, ex0, -1, 0.12, 2.76)
+    ribWallX(-65.2, ez1 - 0.04, ex0, -1, 0.12, 2.76)
+    ribWallX(ez0 + 0.04, ez1 - 0.04, ex0, -1, 2.76, 4.56)
+    b.block(ex0 - 0.045, 0.08, (ez0 + ez1) / 2, 0.05, 0.032, ed - 0.16, 0xffe6ba, glow)
+    // Recessed matte-black vertical blue digital directory (1f_shuttle_ev_hall_interior_2024.jpg)
+    b.block(ex0 - 0.028, 1.44, -66.15, 0.044, 2.58, 1.78, black, steel)
+    b.wall(ex0 - 0.058, 1.42, -66.15, 1.62, 2.34, -pi / 2, shuttleHallBlueDirectory())
+    // Matte-black recessed service door north of directory (1f_shuttle_ev_portal_2026.webp)
+    b.block(ex0 - 0.026, 1.38, -68.05, 0.04, 2.7, 1.02, 0x1d1e20, steel)
+    b.block(ex0 - 0.05, 1.06, -67.64, 0.024, 0.03, 0.12, silver, steel)
+  }
+
+  // 3) NW & NE archway piers flanking the open north Water Walk archway (x in [-223.8, -215.4])
+  for (const [pierIdx, [px0, pz0, px1, pz1]] of [nwPier, nePier].entries()) {
+    const pw = px1 - px0,
+      pd = pz1 - pz0
+    const pcx = (px0 + px1) / 2,
+      pcz = (pz0 + pz1) / 2
+    b.block(pcx, 2.63, pcz, pw - 0.06, 5.27, pd - 0.06, 0x5c5752)
+    b.block(pcx, 0.14, pcz, pw - 0.02, 0.28, pd - 0.02, 0x3b3836, steel)
+    b.block(pcx, 5.02, pcz, pw - 0.02, 0.48, pd - 0.02, 0x343231, steel)
+    // North face staggered limestone strata matching neighboring cores1
+    for (let k = 0; k < 19; k++) {
+      const n = Math.max(1, Math.ceil(pw / 1.843))
+      for (let j = 0; j < n; j++) {
+        const l = j === 0 ? px0 : px0 + ((j - (k % 2) * 0.44) * pw) / n
+        const h = j === n - 1 ? px1 : px0 + ((j + 1 - (k % 2) * 0.44) * pw) / n
+        fine.block(
+          (l + h) / 2,
+          0.14 + k * 0.266,
+          pz0 - 0.043,
+          h - l - 0.014,
+          0.252,
+          0.09 + rng() * 0.051,
+          coreStone[Math.floor(rng() * 5)],
+          stone,
+        )
+      }
+    }
+    b.block(pcx, 0.147, pz0 - 0.116, pw, 0.03, 0.11, 0xeec28e, glow)
+    b.block(pcx, 4.878, pz0 - 0.269, pw, 0.153, 0.59, dark, steel)
+    b.block(pcx, 4.751, pz0 - 0.274, pw - 0.14, 0.04, 0.18, 0xffe7bb, glow)
+    // Interior ribbed light-grey stone on archway reveal & south vestibule face
+    ribWallZ(px0 + 0.04, px1 - 0.04, pz1, 1, 0.12, 4.56)
+    b.block(pcx, 0.08, pz1 + 0.045, pw - 0.1, 0.032, 0.05, 0xffe6ba, glow)
+    if (pierIdx === 0) {
+      // NW pier east archway jamb (+X) & west exterior face (-X)
+      ribWallX(pz0 + 0.06, pz1 - 0.06, px1, 1, 0.12, 3.56)
+      b.block(px1 + 0.045, 0.08, pcz, 0.05, 0.032, pd - 0.14, 0xffe6ba, glow)
+      b.block(px0 + 0.02, 2.52, pcz, 0.035, 4.42, pd - 0.1, coreStone[1], stone)
+    } else {
+      // NE pier west archway jamb (-X) & east exterior face (+X)
+      ribWallX(pz0 + 0.06, pz1 - 0.06, px0, -1, 0.12, 3.56)
+      b.block(px0 - 0.045, 0.08, pcz, 0.05, 0.032, pd - 0.14, 0xffe6ba, glow)
+      b.block(px1 - 0.02, 2.52, pcz, 0.035, 4.42, pd - 0.1, coreStone[3], stone)
+    }
+  }
+
+  // 4) Open North Archway overhead lintel & backlit Water Walk portal sign (clear headroom 3.58 m)
+  {
+    const ax0 = shuttleHall1f.northX0,
+      ax1 = shuttleHall1f.northX1
+    const aw = ax1 - ax0,
+      acx = (ax0 + ax1) / 2
+    b.block(acx, 4.42, -70.4, aw, 1.62, 2.96, 0x3b3836, steel)
+    // Exterior north strata above archway opening
+    for (let k = 14; k < 19; k++) {
+      const n = Math.ceil(aw / 1.843)
+      for (let j = 0; j < n; j++) {
+        const l = j === 0 ? ax0 : ax0 + ((j - (k % 2) * 0.44) * aw) / n
+        const h = j === n - 1 ? ax1 : ax0 + ((j + 1 - (k % 2) * 0.44) * aw) / n
+        fine.block(
+          (l + h) / 2,
+          0.14 + k * 0.266,
+          -71.943,
+          h - l - 0.014,
+          0.252,
+          0.085,
+          coreStone[Math.floor(rng() * 5)],
+          stone,
+        )
+      }
+    }
+    b.block(acx, 4.878, -72.169, aw, 0.153, 0.59, dark, steel)
+    b.block(acx, 4.751, -72.174, aw - 0.16, 0.04, 0.18, 0xffe7bb, glow)
+    // Archway recessed soffit linear LEDs
+    for (const sx of [acx - 1.5, acx + 1.5]) {
+      b.block(sx, 3.59, -70.4, 0.075, 0.024, 2.66, 0xfffaf0, glow)
+    }
+    // Crisp north-facing Water Walk shuttle entrance header
+    b.block(acx, 4.12, -72.02, 5.04, 0.72, 0.05, 0x222224, steel)
+    b.wall(
+      acx,
+      4.12,
+      -72.054,
+      4.92,
+      0.62,
+      pi,
+      umedaFaceMaterial(
+        {
+          jp: '6F オフィスロビー・シャトルEV (1F・2F・6F)',
+          en: '6F Sky Lobby · TSUTAYA · SHARE LOUNGE Shuttle Lift',
+          icons: ['elevator'],
+        },
+        4.92,
+        0.62,
+        'inogate',
+        'INOGATE 1F North Shuttle Archway Header',
+      ),
+    )
+  }
+
+  // 5) West Exit A Glass Portal (x = -225.03): open automatic doorway z in [-68.6, -64.4],
+  //    south glazed sidelight with frosted 6F STARBUCKS / SHARE LOUNGE sign (1f_shuttle_ev_portal_2026.webp).
+  {
+    const px = shuttleHall1f.x0
+    const zMin = shuttleHall1f.z0,
+      zMax = shuttleHall1f.z1
+    const zMid = (zMin + zMax) / 2
+    const spanZ = zMax - zMin
+    // Matte-black header transom frame + clear glass upper transom (clear doorway height 3.08 m)
+    b.block(px + 0.09, 3.16, zMid, 0.18, 0.16, spanZ - 0.06, black, steel)
+    b.block(px + 0.09, 4.62, zMid, 0.18, 0.24, spanZ - 0.06, black, steel)
+    b.block(px + 0.09, 3.88, zMid, 0.04, 1.28, spanZ - 0.12, 0xa8c6cc, frontGlass)
+    // North jamb return (z in [-68.86, -68.60], cleanly proud of nwPier z = -68.90 ribbed stone)
+    b.block(px + 0.09, 2.31, -68.73, 0.18, 4.62, 0.26, black, steel)
+    // South fixed glazed sidelight (z in [-64.4, -63.61]) holding frosted 6F graphic
+    b.block(px + 0.09, 1.54, -64.37, 0.16, 3.08, 0.08, black, steel)
+    b.block(px + 0.09, 1.54, -63.64, 0.16, 3.08, 0.08, black, steel)
+    b.block(px + 0.09, 0.06, -64.005, 0.16, 0.12, 0.78, black, steel)
+    b.block(px + 0.09, 1.54, -64.005, 0.036, 2.86, 0.68, 0xb6ccd0, frontGlass)
+    const frostedMat = frostedShuttlePortalSign()
+    // FrontSide graphic facing west into Exit A foyer + clean frosted backing facing east into hall
+    b.wall(px - 0.015, 1.66, -64.005, 0.72, 1.44, -pi / 2, frostedMat)
+    b.block(px + 0.16, 1.66, -64.005, 0.018, 1.44, 0.72, 0xd4dce0, solid)
+  }
+
+  // 6) Dropped matte-dark ceiling soffit & twin crisp white linear LED strips inside 1F EV vestibule
+  {
+    const vx = (shuttleHall1f.x0 + shuttleHall1f.x1) / 2
+    const vz = (shuttleHall1f.z0 + shuttleHall1f.z1) / 2
+    const vw = shuttleHall1f.x1 - shuttleHall1f.x0 - 0.16
+    const vd = shuttleHall1f.z1 - shuttleHall1f.z0 - 0.1
+    b.block(vx, 4.62, vz, vw, 0.08, vd, 0x222325, steel)
+    for (const lx of [-221.1, -218.1]) {
+      b.block(lx, 4.572, vz, 0.085, 0.022, vd - 0.24, 0xfffaf0, glow)
+    }
+    b.block(vx, 4.572, -66.25, vw - 0.5, 0.022, 0.085, 0xfffaf0, glow)
   }
   for (const { x, y, z, count } of liftFronts) if (y === 0) lift(b, x, y, z, count)
   for (const [x, z] of pillars1) {
@@ -434,12 +862,74 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     [-215.75, -68.15],
     [-228.94, -68.15],
   ])
+  const rng2f = random(202612)
   for (const [i, [x, z, X, Z]] of cores2.entries()) {
     const w = X - x
     if (i === 5) {
       // Recessed 2F BARCHICA03 lift lobby back wall & shaft live in inogateLiftArt.ts;
       // keep only the rear solid core mass south of the lift shaft.
       b.block((x + X) / 2, 8.67, (-57.3 + Z) / 2, w - 0.04, 5.336, Z + 57.3, black)
+      continue
+    }
+    if (i === 1) {
+      // Carve active 2F Office Shuttle EV5 shaft pocket [-221.30, -217.90] x [-63.49, -60.90] x [6.0, 9.08]
+      // so open animated doors reveal the illuminated cabin cleanly, and clad the EV3-EV6 portal surround
+      // in horizontal split-face light-grey stone (matching 2f_iro_no_michi_shuttle_ev_portal_2026.webp).
+      const rearZ0 = -60.9
+      const pocketX0 = -221.3
+      const pocketX1 = -217.9
+      b.block((x + X) / 2, 8.67, (rearZ0 + Z) / 2, w, 5.336, Z - rearZ0, black)
+      b.block((x + pocketX0) / 2, 8.67, (z + rearZ0) / 2, pocketX0 - x, 5.336, rearZ0 - z, black)
+      b.block((pocketX1 + X) / 2, 8.67, (z + rearZ0) / 2, X - pocketX1, 5.336, rearZ0 - z, black)
+      b.block((pocketX0 + pocketX1) / 2, 10.21, (z + rearZ0) / 2, pocketX1 - pocketX0, 2.26, rearZ0 - z, black)
+
+      const portalX0 = -224.22
+      const portalX1 = -214.98
+      const n = Math.ceil(w / 1.114)
+      for (let j = 0; j < n; j++) {
+        const u = x + ((j + 0.5) * w) / n
+        if (u > portalX0 && u < portalX1) continue
+        b.block(u, 8.62, z - 0.051, w / n - 0.019, 5.187, 0.106, 0x62594f, steel)
+        fine.block(u, 10.42, z - 0.123, w / n - 0.15, 0.036, 0.058, warm, glow)
+      }
+      // Ribbed split-face light-grey stone surround for 2F Shuttle EV portal (strictly behind z = -63.76
+      // so inogateLiftArt.ts center doors, LED, and header sign have zero coplanar overlap).
+      b.block(-223.99, 8.67, -63.61, 0.46, 5.32, 0.24, 0xbab7b0, lightRibStone)
+      b.block(-215.21, 8.67, -63.61, 0.46, 5.32, 0.24, 0xbab7b0, lightRibStone)
+      b.block(-219.6, 10.21, -63.6, 8.32, 2.26, 0.22, 0xbab7b0, lightRibStone)
+      for (let k = 0; k < 21; k++) {
+        const ry = 6.14 + k * 0.24
+        for (const px of [-223.99, -215.21]) {
+          fine.block(
+            px,
+            ry,
+            -63.755,
+            0.44,
+            0.222,
+            0.045,
+            splitStonePalette[Math.floor(rng2f() * splitStonePalette.length)],
+            lightRibStone,
+          )
+        }
+        if (ry > 9.16) {
+          const segs = 6
+          const sw = 8.32 / segs
+          for (let j = 0; j < segs; j++) {
+            fine.block(
+              -223.76 + (j + 0.5) * sw,
+              ry,
+              -63.735,
+              sw - 0.016,
+              0.222,
+              0.045,
+              splitStonePalette[Math.floor(rng2f() * splitStonePalette.length)],
+              lightRibStone,
+            )
+          }
+        }
+      }
+      // Warm soffit linear lights along the 2F ribbed-stone shuttle portal header
+      fine.block(-219.6, 11.02, -63.84, 8.8, 0.032, 0.07, 0xfff0d0, glow)
       continue
     }
     b.block((x + X) / 2, 8.67, (z + Z) / 2, w, 5.336, Z - z, black)

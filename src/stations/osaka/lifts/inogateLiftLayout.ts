@@ -45,7 +45,28 @@ export const inogateShuttleLift: LiftBank & { shaft: NonNullable<LiftBank['shaft
   ],
 }
 
-export const inogateLifts = [inogateLift, inogateShuttleLift] as const
+// 53rd interactive lift: INOGATE Osaka 1F Water Walk <-> 2F Colour Walk <-> 6F Sky Lobby
+// office shuttle elevator bank (EV3-EV6), activating the center car (EV5) at x = -219.60,
+// z = -62.28 (facing north -Z, north door plane z = -63.61, landing (-219.60, y, -65.13)).
+export const inogateOfficeShuttleLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
+  x: -219.6,
+  z: -62.28,
+  offset: 0,
+  levels: [0, 6, 22],
+  numbers: [1, 2, 6],
+  shaft: { yaw: Math.PI, width: 2.6, depth: 2.66, approach: 1.52, sides: [1, 1, 1] },
+  name: { 'zh-CN': 'INOGATE 大阪 6F 空中大堂直通梯', en: 'INOGATE Osaka 6F Sky Lobby Shuttle Lift' },
+  stops: [
+    { 'zh-CN': 'INOGATE 大阪 1F · 水之路 (Exit A)', en: 'INOGATE Osaka 1F · Water Walk (Exit A)' },
+    { 'zh-CN': 'INOGATE 大阪 2F · 色彩通道', en: 'INOGATE Osaka 2F · Colour Walk' },
+    {
+      'zh-CN': 'INOGATE 大阪 6F · 空中大堂 / TSUTAYA / SHARE LOUNGE',
+      en: 'INOGATE Osaka 6F · Sky Lobby / TSUTAYA / SHARE LOUNGE',
+    },
+  ],
+}
+
+export const inogateLifts = [inogateLift, inogateShuttleLift, inogateOfficeShuttleLift] as const
 
 export const inogateLiftPlan = floorplan()
 const g = inogateLiftPlan.at()
@@ -59,6 +80,21 @@ g.block(
   inogateShuttleLift.shaft.yaw,
   4.6,
 )
+// 6F EV3-EV6 office shuttle bank enclosure (1F sits inside shuttleCore1f[0];
+// 2F sits inside cores2[1] + liftFronts[1] threshold in inogateLayout.ts).
+g.block(
+  22,
+  inogateOfficeShuttleLift.x,
+  inogateOfficeShuttleLift.z,
+  inogateOfficeShuttleLift.shaft.width,
+  inogateOfficeShuttleLift.shaft.depth,
+  inogateOfficeShuttleLift.shaft.yaw,
+  5.8,
+)
+// Flanking decorative shuttle cars (EV4 west, EV6 east) stay solid strictly
+// inside [-224.01, -215.19] x [-63.61, -60.95] so 6F approach apron remains clear.
+g.block(22, -222.455, -62.28, 3.11, 2.66, Math.PI, 5.8)
+g.block(22, -216.745, -62.28, 3.11, 2.66, Math.PI, 5.8)
 
 const stopCopy: Record<
   number,
@@ -133,3 +169,18 @@ for (const y of inogateShuttleLift.levels) {
   const code = liftFloor(inogateShuttleLift.numbers[inogateShuttleLift.levels.indexOf(y)])
   g.pin(y, p.x, p.z, id, 'rail', zh, en, jp + (jp.includes(code) ? '' : ' ' + code), zhInfo, enInfo)
 }
+
+// Single curated place pin on 6F (1F/2F already have westArt & inogate right beside the portals).
+const officeShuttle6f = landing(inogateOfficeShuttleLift, 22)
+g.pin(
+  22,
+  officeShuttle6f.x,
+  officeShuttle6f.z,
+  'inogateOfficeShuttle6f',
+  'rail',
+  'INOGATE 大阪 6F 空中大堂直通梯',
+  'INOGATE Osaka 6F Sky Lobby Shuttle Lift',
+  'イノゲート大阪 6F シャトルエレベーター (EV3–EV6)',
+  'INOGATE 大阪 6F 空中大堂南侧的公共直通电梯厅（EV3–EV6），无门禁直达 1F 水之路（JR 西口 Exit A）与 2F 色彩通道，北面正对 UMEKITA SCOPE，东西连接 TSUTAYA BOOKSTORE 与 SHARE LOUNGE。',
+  'Public shuttle elevator bank (EV3-EV6) on the south side of INOGATE Osaka 6F Sky Lobby, offering non-stop step-free access between 1F Water Walk (Exit A), 2F Colour Walk and 6F facing UMEKITA SCOPE, TSUTAYA BOOKSTORE and SHARE LOUNGE.',
+)

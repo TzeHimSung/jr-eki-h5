@@ -67,13 +67,35 @@ export const serviceRing: Point[] = [
   [-308.68, -70.5],
 ]
 ino.fixtures.push(footprint(0, serviceRing))
+// 1F cores: the former east-center solid core [-225.03, -71.9, -211.45, -54.35]
+// is carved into perimeter solids leaving an open walkable ribbed-stone 1F
+// Shuttle EV Hall (x in [-225.03, -214.0] x z in [-68.90, -63.61]) that opens
+// WEST (z in [-68.6, -64.4]) into the Exit A foyer and NORTH (x in [-223.8, -215.4])
+// onto 1F Water Walk, serving the 1F-2F-6F EV3-EV6 shuttle bank at (-219.60, -62.28).
+export const shuttleHall1f = {
+  x0: -225.03,
+  x1: -214.0,
+  z0: -68.9,
+  z1: -63.61,
+  northX0: -223.8,
+  northX1: -215.4,
+  westZ0: -68.6,
+  westZ1: -64.4,
+} as const
+export const shuttleCore1f: readonly [number, number, number, number][] = [
+  [-225.03, -63.61, -211.45, -54.35], // south core behind EV3-EV6 shafts
+  [-214.0, -68.9, -211.45, -63.61], // east flank wall of 1F EV vestibule
+  [-215.4, -71.9, -211.45, -68.9], // north-east archway pier
+  [-225.03, -71.9, -223.8, -68.9], // north-west archway pier (meets lobbyDoors)
+  [-225.03, -64.4, -224.85, -63.61], // west portal south glazed sidelight (6F sign)
+  [-225.03, -68.9, -224.85, -68.6], // west portal north jamb return
+]
 export const cores1 = [
   [-253.47, -70.93, -238.87, -52.12],
-  [-225.03, -71.9, -211.45, -54.35],
   [-210.61, -71.83, -202.08, -61.41],
   [-200.79, -72.15, -191.79, -61.4],
 ]
-for (const [x, z, X, Z] of cores1) p.block(0, (x + X) / 2, (z + Z) / 2, X - x, Z - z)
+for (const [x, z, X, Z] of [...cores1, ...shuttleCore1f]) p.block(0, (x + X) / 2, (z + Z) / 2, X - x, Z - z)
 export const glassDisc = { x: -232.84, z: -73.17, diameter: 1.98, yaw: -0.61 }
 p.block(0, glassDisc.x, glassDisc.z, 2.67, 1.07, glassDisc.yaw)
 export const pillars1: Point[] = []

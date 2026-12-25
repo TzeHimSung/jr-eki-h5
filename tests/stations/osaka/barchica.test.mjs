@@ -137,7 +137,7 @@ const ray = (x, y, z, dx, dy, dz, d) =>
 
 test('The podium has three glazed storeys, local shop lettering, solid empty bays and a closed roof', () => {
   const bounds = new Box3().setFromObject(scene)
-  assert.ok(Math.abs(bounds.max.y - 22.8) < 0.1 && bounds.min.y >= 11.81)
+  assert.ok(Math.abs(bounds.max.y - 22.05) < 0.1 && bounds.min.y >= 11.81)
   assert.ok(
     bounds.min.x >= -305.94 && bounds.max.x <= -181 && bounds.min.z >= -85.56 && bounds.max.z <= -51.7,
   )
@@ -158,7 +158,7 @@ test('The podium has three glazed storeys, local shop lettering, solid empty bay
       )
     }
   }
-  assert.ok(ray(-231, 20, -76, 0, 1, 0, 3).some((h) => Math.abs(h.point.y - 22.62) < 0.03))
+  assert.ok(ray(-231, 20, -76, 0, 1, 0, 3).some((h) => Math.abs(h.point.y - 21.85) < 0.03))
   update({ x: -223, y: 18, z: -69 })
   let meshes = 0
   scene.traverseVisible((o) => {

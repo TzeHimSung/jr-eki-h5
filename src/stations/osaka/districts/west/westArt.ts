@@ -163,8 +163,9 @@ function ribbons(height: number) {
 function atrium(g: T.Group) {
   const b = new Batch(g)
   const [x, z] = artVoid[1]
-  b.block(x + 0.027, 5.431, z + 2.043, 0.142, 9.71, 4.04, chalk, pale)
-  b.wall(x - 0.061, 5.877, z + 2.065, 2.055, 6.901, -pi / 2, ribbons(2048))
+  // Keep 1F Exit A Shuttle EV doorway (y in [0, 3.08]) & upper glass transom (y <= 4.74) unobstructed.
+  b.block(x + 0.027, 7.523, z + 2.043, 0.142, 5.526, 4.04, chalk, pale)
+  b.wall(x - 0.061, 7.48, z + 2.065, 2.055, 4.96, -pi / 2, ribbons(2048))
   wallRuns(artVoid, (x, z, a, w, i) => {
     if (i === 1) return
     b.block(x, 6.57, z, w, 1.127, 0.048, 0x97acb3, glass, a)

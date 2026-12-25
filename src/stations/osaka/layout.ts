@@ -16,6 +16,7 @@ import {
 import { platforms, platformFixtures, platformPosts, platformAt } from './rail/rail.ts'
 import { ino } from './districts/west/inogateLayout.ts'
 import { barchica } from './districts/west/barchicaLayout.ts'
+import { inogate6fPlan } from './districts/west/inogate6fLayout.ts'
 import { flagship } from './districts/south/flagshipLayout.ts'
 import { hankyuUpperLinksPlan } from './districts/south/hankyuUpperLinks.ts'
 import { hankyu9fPlazaPlan } from './districts/south/hankyu9fPlazaLayout.ts'
@@ -648,6 +649,7 @@ for (const district of [
   greenTransit,
   ino,
   barchica,
+  inogate6fPlan,
   west,
   herbisPlan,
   marubiruPlan,
