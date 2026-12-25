@@ -110,6 +110,12 @@ import { transfers, juiceStaff } from './districts/underground/transferLayout.ts
 import { underground } from './districts/underground/undergroundLayout.ts'
 import { interiors } from './districts/interiors/interiorLayout.ts'
 import { barchica, barchicaStaff } from './districts/west/barchicaLayout.ts'
+import {
+  INOGATE_6F_SKY_GARDEN_SPLIT_X,
+  inogate6fMeetingPoints,
+  inogate6fPlan,
+  inogate6fStaff,
+} from './districts/west/inogate6fLayout.ts'
 import { ino, coffee } from './districts/west/inogateLayout.ts'
 import { greenTransit } from './districts/umekita/greenTransitLayout.ts'
 import { escalatorBanks, transferHall } from './station/midoBeltsLayout.ts'
@@ -216,6 +222,7 @@ export const staff = [
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
   ...barchicaStaff,
+  ...inogate6fStaff,
   ...juiceStaff,
   ...foodStaff,
   ...marketStaff,
@@ -292,6 +299,7 @@ places.push(
   ...greenTransit.pins,
   ...ino.pins,
   ...barchica.pins,
+  ...inogate6fPlan.pins,
   ...west.pins,
   ...herbisPlan.pins,
   ...marubiruPlan.pins,
@@ -616,6 +624,7 @@ export const meetingPoints: Spawn[] = [
   ...lucuaSouth1011MeetingPoints,
   ...lucuaSouth1213MeetingPoints,
   ...granviaMeetingPoints,
+  ...inogate6fMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -818,14 +827,16 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     const [u, v] = localPoint(0, 0, -g.yaw, p.x - g.x, p.z - g.z)
     return Math.abs(u) < 0.44 && Math.abs(v) < 6.6
   })
+  const inogate6f = p.y === 22 && p.x >= -306 && p.x <= -181 && p.z >= -86 && p.z <= -51
   const indoor =
-    p.y < 0 ||
-    areas.some(
-      (a) =>
-        a.y === p.y &&
-        contains(a, p.x, p.z) &&
-        ['paid', 'hall', 'underground', 'mall', 'gallery', 'cinema'].includes(a.style),
-    )
+    !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
+    (p.y < 0 ||
+      areas.some(
+        (a) =>
+          a.y === p.y &&
+          contains(a, p.x, p.z) &&
+          ['paid', 'hall', 'underground', 'mall', 'gallery', 'cinema'].includes(a.style),
+      ))
   const atRamp = localRamps(p.x, p.z).some(
     (r) => onRamp(r, p.x, p.z) && Math.abs(rampY(r, p.x, p.z) - p.y) < 0.2,
   )
@@ -836,7 +847,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
       ? 'platform'
       : style === 'cinema'
         ? 'carpet'
-        : style === 'deck' || style === 'roofGarden'
+        : inogate6f || style === 'deck' || style === 'roofGarden'
           ? 'wood'
           : style === 'park'
             ? 'park'
@@ -874,6 +885,8 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(-224, 12, -68.5, 24, 1.8),
     localSpot(-242, 15, -69.3, 24, 1.8),
     localSpot(-223, 18, -67.7, 24, 1.8),
+    localSpot(-246.8, 22, -67.2, 26, 1.8),
+    localSpot(-198.0, 22, -73.0, 20, 1.8),
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),

@@ -1,6 +1,12 @@
 import { inRing, localPoint, rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
 import { ramps as layoutRamps } from '../layout.ts'
 import { upperEdge, barchica } from '../districts/west/barchicaLayout.ts'
+import {
+  INOGATE_6F_CEIL_CLEAR,
+  INOGATE_6F_CEIL_TOP,
+  inogate6fCeilingRing,
+  inogate6fEscalatorRamps,
+} from '../districts/west/inogate6fLayout.ts'
 import { express } from './jrStandsLayout.ts'
 import { deli, deliStair, loftEdge } from './eastCourtLayout.ts'
 import { linksPlan, linksC, deckEdges } from '../districts/east/linksLayout.ts'
@@ -207,7 +213,14 @@ room(
   50,
 )
 for (const y of [12, 15, 18])
-  room(upperEdge, y, y === 18 ? 4.04 : 2.56, y + (y === 18 ? 4.6 : 3), barchica.ramps)
+  room(
+    upperEdge,
+    y,
+    y === 18 ? 3.25 : 2.56,
+    y === 18 ? 21.85 : y + 3,
+    y === 18 ? [...barchica.ramps, ...inogate6fEscalatorRamps] : barchica.ramps,
+  )
+room(inogate6fCeilingRing, 22, INOGATE_6F_CEIL_CLEAR, INOGATE_6F_CEIL_TOP, [...inogate6fEscalatorRamps])
 for (const { y, w, h, d, site } of [apple, muji, tea, books, corner, snack]) {
   const corners: Point[] = [
     [-w / 2, -d],
