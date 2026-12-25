@@ -2,8 +2,8 @@
 
 [文档目录](README.md) · [实机画面](umeda-progress.md#实机画面) · [本轮功能验收](umeda-progress.md#本轮验证) · [复测方法](#复测方法) · [历史对照](rendering-review/2026-12-14.md)
 
-**2026-12-25，大阪站城（OSC）Phase 5 合入（南门大楼 `LUCUA SOUTH` `10F–13F` `LUCUA キャラクターズワールド` 角色主题世界全层、SE 弧形落地玻璃全景幕墙对齐 `10F–14F` 梁缝、写实 `9F 改装中` 围挡过道井道、跳停电梯 `#7–10` [`B2F–14F`] / `#31–33` [`B1F–16F`] 与 14 组 `8F→14F` 成对扶梯垂直对接 `sunLayout.ts`，OSC 累计 34 组逐层 `OscSignAtlas` 打包图集与 `oscFloorVisibility` 逐层裁剪；大阪全站 51 部可乘电梯 / 187 停层 / 476 地名 / 270 梯道 / 518 巡检机位 / 4,474 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
-- **手动 `2160p` 4K（3840 × 2160）**：Phase 5 新增 6 组 `OscSignAtlas` 单绘制调用打包图集（`10F`、`11F`、`9F` 围挡井道、`12F`、`13F` 与 `13F` 旗舰/围挡各 1 组，每张 `<=2048×1600`、`0 DoubleSide`、最大宽高比误差 `<=12%`、`0` 自定义透明材质）、共享 `oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪（`10F–12F` `dy=6.4, detailDy=5.2`；`13F` `dy=5.6, detailDy=4.5`；`9F` 围挡井道 `floorY=29.5, dy=5.5` 连续覆及 `8F→10F`），直接复用既有 `y=33/39/45/51` 地面着色器缓存键（零修改 `environment.ts`），WebGL **驻留着色器程序数严格保持 `124`（预热 `119`，零新增驻留变体）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `13,978 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`59.8–60.2 FPS`**（`p95_ms 18.4–26.7`，`calls 79–1,511`，`north-plaza: 754 calls`，`plaza: 1,494 calls`，`track1: 1,248 calls`，发车屏 `70 / 0`）；Edge 冷启动 `13,762 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`60.0–60.1 FPS`**（`p95_ms 17.5–19.9`，`calls 79–1,496`，`north-plaza: 754 calls`，`plaza: 1,492 calls`，`track1: 1,242 calls`，发车屏 `68 / 0`）；**双端全部 5 组交互 E2E、20 层双列地图切层、断网重试及 Osaka 5 次进退 + Tokyo 进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **335,631** 实例、`1,775` 对、`differentPaint: 536`、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；18/18 处 Phase 5（16 新机位 + `sun-plaza-winter` 与 `south-sun-lift-15f` `14F–16F` 回归）4K 巡检经 Round 1→Round 2 两轮高清审图闭环修复（`JOJO` 门梁避柱与顶置壁画字/`IGGY` 高对比招牌、`namco` 东向娃娃机群、`Chiikawa` 并排朝东圆台、`Sanrio` 霓虹抬升/扭蛋笼骨与哑光粉架、`TAMASHII` 深灰圆顶顶环柔光清零白盘过曝、`PUPPET SUNSUN` 齐顶隔板与东端封口、`STAR WARS` 枪灰顶棚、`ULTRAMAN` 吊杆与五角青星、`Pokémon` 走廊吊牌避撞与全层吊杆、`ONE PIECE` `O-N-E`/`P-I-E-C-E` 字母与满架商品及 4 处机位防主角遮挡微调）全部 0 缺陷通过；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
+**2026-12-25，大阪站城（OSC）Phase 6 最终章合入（大阪格兰维亚大酒店 `Hotel Granvia Osaka` `1F` 完整大堂、可乘 `1F ↔ 19F` 五联直通高速电梯 `No. A–E`、`19F` 空中大堂 `Sky Lobby` [`y=76`] 全 6 家标志性餐厅/酒吧与 `southElevation.ts:granvia()` 南北双面真透光全景幕墙，OSC 全七阶段 Phase 0–6 100% 竣工；OSC 累计 38 组逐层 `OscSignAtlas` 打包图集与 `oscFloorVisibility` 逐层裁剪；大阪全站 52 部可乘电梯 / 189 停层 / 484 地名 / 270 梯道 / 530 巡检机位 / 4,538 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
+- **手动 `2160p` 4K（3840 × 2160）**：Phase 6 新增 4 组 `OscSignAtlas` 单绘制调用打包图集（1 组直通电梯 `A–E` 图集 + 3 组 `1F`/`19F` 室内图集，每张 `<=2048×1600`、`0 DoubleSide`、最大宽高比误差 `<=12%`）、共享 `oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪（`1F: dy=5.4, detailDy=4.2`；`19F: dy=6.4, detailDy=5.2`），直接复用既有 `y=76` 地面 `'station-paving-osc-upper'` 着色器缓存键（零修改 `environment.ts`），WebGL **驻留着色器程序数严格保持 `124`（预热 `119`，零新增驻留变体）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `15,282 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`59.9–60.1 FPS`**（`p95_ms 19.9–26.5` [Pass 1 `17.3–19.0`]，`calls 79–1,518`，发车屏 `70 / 0`）；Edge 冷启动 `14,388 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`59.9–60.1 FPS`**（`p95_ms 17.4–19.5`，`calls 79–1,544`，发车屏 `70 / 0`）；**双端全部 5 组交互 E2E、20 层双列地图切层、断网重试及 Osaka 5 次进退 + Tokyo 进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **338,383** 实例、`1,787` 对、`differentPaint: 536`、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；14/14 处 Phase 6（12 新机位 + `sun-plaza-winter` / `northview` 回归）4K 巡检经 Pass 1→Pass 2 两轮高清审图闭环修复（`Tea Lounge` 开放铜线框几何屏风、前台大阪浪速锡器透光玻璃展柜、`浮橋/しずく` 枯山水背光编织桧木格栅墙与连续木格栅门楣、全层 `19F` 悬吊招牌顶杆防浮空、`Bar Sandbank` 齐顶胡桃木槽蜜色酒柜与高亮度 `#18c973` 祖母绿威士忌架、`Riverhead` 暖焦糖座椅、`IGNITE` 门廊分梃与暖香槟镜面、直通梯 `1F`/`19F` 暖洞石门楣校色及 8 处机位取景微调）全部 0 缺陷通过；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
 - **2K（2560 × 1440）精细档实走（`turn.mjs --walk`）**：从 2F 中庭广场沿真实导航走到 3F 连络桥口、每秒扫视约 110°（48.2 秒 / 2,893 帧），首帧同步 `9.9 ms`，提交间隔 P50 **`16.6 ms`** / P95 **`18.1 ms`** / P99 **`20.0 ms`** / 最大 **`29.0 ms`**，设备绘制 P50 **`5.3 ms`** / P95 **`7.8 ms`** / P99 **`10.6 ms`** / 最大 **`18.1 ms`**，**`over50ms: 0`、`over100ms: 0`**，发车屏 `88 / 0`，流式贴图 `23`（`fallback: 0`），跳帧 `0`。
 
 ## 渲染管线与画质规则
@@ -84,11 +84,11 @@
 
 ## 行人更新专项
 
-JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随 LUCUA SOUTH 10F–13F、大丸梅田 B2F–8F、LUCUA B2F–9F、阪急百货 9F/10F、5F 时空广场、1F 中央核心/Eki Marché、CROST B1/西口 UMEST/御堂筋南口及梅北 B1/B2 与三处 M2 夹层补完增至 **4,474 名行人**（含 506 名店员、572 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
+JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随大阪格兰维亚大酒店 1F/19F、LUCUA SOUTH 10F–13F、大丸梅田 B2F–8F、LUCUA B2F–9F、阪急百货 9F/10F、5F 时空广场、1F 中央核心/Eki Marché、CROST B1/西口 UMEST/御堂筋南口及梅北 B1/B2 与三处 M2 夹层补完增至 **4,538 名行人**（含 520 名店员/酒店接待、584 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
 
 | 同机模拟对照（76aa7a6 vs 7b7fba5） | 调整前 | 调整后 |
 | --- | ---: | ---: |
-| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 4,474） |
+| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 4,538） |
 | 每次行人更新平均调用 `walkY` | 3,367 | 75 |
 | 每次行人更新平均耗时 | 2.05 ms | 0.12 ms |
 
@@ -96,7 +96,7 @@ JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，�
 
 1. 按[开发指南](development.md#本地启动)安装依赖。关闭可能干扰测量的额外负载，记录版本、机器、显卡、驱动、浏览器和测试条件。
 2. 在根目录依次执行 `npm run build`、`npm run check`（测 14 机位 4K 3.6 s 设备提交时钟）、`node tools/turn.mjs`、`node tools/turn.mjs --walk`、`node tools/turn.mjs --trace` 与 `node --experimental-strip-types tools/coplanar.mjs`。
-3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 518 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
+3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 530 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
 
 ## 历史对照
 

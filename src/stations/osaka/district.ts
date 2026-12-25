@@ -15,6 +15,7 @@ import { daimaruLowArt } from './districts/south/daimaruLowArt.ts'
 import { daimaruMidArt } from './districts/south/daimaruMidArt.ts'
 import { lucuaSouth1011Art } from './districts/south/lucuaSouth1011Art.ts'
 import { lucuaSouth1213Art } from './districts/south/lucuaSouth1213Art.ts'
+import { granviaArt } from './districts/south/granviaArt.ts'
 import { southTerraces } from './districts/south/sun.ts'
 import { hanshinDistrict } from './districts/south/hanshin.ts'
 import { flagshipDistrict } from './districts/south/flagship.ts'
@@ -105,6 +106,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const daimaruMid = daimaruMidArt(scene)
   const lucuaSouth1011 = lucuaSouth1011Art(scene)
   const lucuaSouth1213 = lucuaSouth1213Art(scene)
+  const granvia = granviaArt(scene)
   const sun = southTerraces(scene)
   const rooms = publicInteriors(scene)
   const basement = arcades(scene)
@@ -305,6 +307,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     daimaruMid(p)
     lucuaSouth1011(p)
     lucuaSouth1213(p)
+    granvia(p)
     sun(time, p)
     rooms(time, p)
     basement(time, p)

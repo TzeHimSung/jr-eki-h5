@@ -117,11 +117,11 @@ const PHASE5_LUCUA_SOUTH_SURVEY_SPOTS = [
   'lucua-13f-sqex-nexus-popmart',
 ]
 
-test('Phase 5 Contracts: 51 lifts / 187 landings, <=500 places, compact 2-col lift threshold (>8), 10F–13F pins/staff/hoardings/overlooks & zero CJK in en', () => {
-  assert.equal(w.lifts.length, 51)
+test('Phase 5 Contracts: 52 lifts / 189 landings, <=500 places, compact 2-col lift threshold (>8), 10F–13F pins/staff/hoardings/overlooks & zero CJK in en', () => {
+  assert.equal(w.lifts.length, 52)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    187,
+    189,
   )
   assert.ok(w.places.length <= 500, `global places budget exceeded: ${w.places.length} > 500`)
 

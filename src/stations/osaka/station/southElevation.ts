@@ -10,6 +10,9 @@ const ivory = 0xe2dfd3,
   dark = 0x36414a
 const silver = new T.MeshStandardMaterial({ roughness: 0.47, metalness: 0.36, emissive: 0x38332f })
 const tile = new T.MeshStandardMaterial({ roughness: 0.77, emissive: 0x36332f })
+const panoramicGlass = glass.clone()
+panoramicGlass.opacity = 0.18
+panoramicGlass.side = T.FrontSide
 
 function wordmark(main: string, en: string) {
   const map = canvas(2048, 512, (c) => {
@@ -30,22 +33,29 @@ function granvia(g: T.Group) {
     z = 78.51,
     w = 121.27,
     d = 35.49
-  b.block(x, (bottom + top) / 2, z, w - 0.18, top - bottom, d - 0.22, 0xc6bdb0, tile)
+  // Split tower core mass vertically around the 19F Sky Lobby panoramic loft
+  // (y ∈ [75.85, 81.80]): lower segment covers 19F soffit (75.84) with zero
+  // overlap against 17F West Deck, upper segment preserves 118.64 m PLATEAU roofline.
+  b.block(x, 73.005, z, w - 0.18, 5.69, d - 0.22, 0xc6bdb0, tile)
+  b.block(x, 100.22, z, w - 0.18, 36.84, d - 0.22, 0xc6bdb0, tile)
   const pitch = (top - bottom - 4.74) / 11
   const strip = glazedStrip(3418, 0x151e2a, true, 1, 17)
   strip.color.multiplyScalar(0.76)
+  const spanW = 119.66
   for (const s of [-1, 1]) {
     const Z = z + (s * d) / 2,
       X = x + (s * w) / 2
     for (let k = 0; k < 11; k++) {
       const Y = bottom + (k + 0.5) * pitch
-      for (let j = 0; j < 3; j++)
-        b.wall(x + 39.81 * (j - 1), Y + 0.51, Z, 39.89, 2.07, s < 0 ? Math.PI : 0, strip)
-      b.block(x, Y - 1.01, Z, w, 1.891, 0.32, 0xdfd9cb, tile)
-      b.block(x, Y + 0.053, Z, w, 0.181, 0.398, grey, steel)
-      b.block(x, Y + 1.418, Z, w, 0.154, 0.41, 0x696769, silver)
-      for (let i = 0; i < 47; i++) {
-        b.block(x + 2.54 * (i - 23), Y + 0.73, Z, 0.094, 2.19, 0.26, ivory, tile)
+      if (k !== 1 && k !== 2) {
+        for (let j = 0; j < 3; j++)
+          b.wall(x + 39.81 * (j - 1), Y + 0.51, Z, 39.89, 2.07, s < 0 ? Math.PI : 0, strip)
+        b.block(x, Y - 1.01, Z, w, 1.891, 0.32, 0xdfd9cb, tile)
+        b.block(x, Y + 0.053, Z, w, 0.181, 0.398, grey, steel)
+        b.block(x, Y + 1.418, Z, w, 0.154, 0.41, 0x696769, silver)
+        for (let i = 0; i < 47; i++) {
+          b.block(x + 2.54 * (i - 23), Y + 0.73, Z, 0.094, 2.19, 0.26, ivory, tile)
+        }
       }
       for (let j = 0; j < 4; j++) {
         const a = Z - s * (5.38 + (j % 2) * 5.044 + (j >= 2 ? 13.66 : 0))
@@ -53,6 +63,18 @@ function granvia(g: T.Group) {
         b.block(X + s * 0.14, Y + 0.625, a, 0.051, 0.412, 1.525, rng() < 0.26 ? 0xecbb7f : 0x41566b)
       }
     }
+    // 19F panoramic N/S curtain wall between corner piers (x ∈ [-62.23, +57.43]):
+    // FrontSide-only transparent glazing with zero opaque backing so 19F Sky Lobby
+    // overlooks JR Great Roof & Umekita (North) and Midosuji & Hanshin (South).
+    b.block(x, 75.0075, Z, spanW, 1.675, 0.32, 0xdfd9cb, tile)
+    b.block(x, 75.945, Z, spanW, 0.17, 0.398, grey, steel)
+    b.block(x, 78.84, Z, spanW, 5.59, 0.06, 0xaabcd1, panoramicGlass)
+    for (let i = 0; i < 47; i++) {
+      b.block(x + 2.54 * (i - 23), 78.84, Z, 0.094, 5.61, 0.26, ivory, tile)
+    }
+    b.block(x, 79.6, Z, spanW, 0.1, 0.16, grey, steel)
+    b.block(x, 81.725, Z, spanW, 0.15, 0.41, 0x696769, silver)
+    b.block(x, 81.96, Z, spanW, 0.3, 0.32, 0xdfd9cb, tile)
     b.block(X, (bottom + top) / 2, z, 0.11, top - bottom, d, 0xe2ddce, tile)
     b.block(X + s * 0.151, (bottom + top) / 2, z, 0.563, top - bottom, 3.11, 0xece6d8, silver)
     for (let j = 0; j < 55; j++)

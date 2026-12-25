@@ -180,6 +180,11 @@ import {
   lucuaSouth1213Plan,
   lucuaSouth1213Staff,
 } from './districts/south/lucuaSouth1213Layout.ts'
+import {
+  granviaMeetingPoints,
+  granviaPlan,
+  granviaStaff,
+} from './districts/south/granviaLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -238,6 +243,7 @@ export const staff = [
   ...daimaruMidStaff,
   ...lucuaSouth1011Staff,
   ...lucuaSouth1213Staff,
+  ...granviaStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -344,6 +350,7 @@ places.push(
   ...daimaruMidPlan.pins,
   ...lucuaSouth1011Plan.pins,
   ...lucuaSouth1213Plan.pins,
+  ...granviaPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -567,6 +574,7 @@ export const meetingPoints: Spawn[] = [
   ...daimaruMidMeetingPoints,
   ...lucuaSouth1011MeetingPoints,
   ...lucuaSouth1213MeetingPoints,
+  ...granviaMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
