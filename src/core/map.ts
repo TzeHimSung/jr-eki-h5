@@ -632,13 +632,19 @@ export function maps(
     },
     { signal },
   )
+  const floorBar = el('floors')
+  floorBar.classList.toggle('cols-2', floorNames.length > 16)
   function floors() {
     const current = levels[floorIndex(c.p.y, c.p)]
-    Array.from(el('floors').children).forEach((b, i) => {
+    let activeBtn: Element | undefined
+    Array.from(floorBar.children).forEach((b, i) => {
       const h = levels[levels.length - 1 - i]
-      b.classList.toggle('active', h === y)
+      const active = h === y
+      b.classList.toggle('active', active)
       b.classList.toggle('current', h === current)
+      if (active) activeBtn = b
     })
+    if (activeBtn && !screen.hidden) activeBtn.scrollIntoView({ block: 'nearest' })
   }
   for (const [i, h] of levels.entries()) {
     const b = document.createElement('button')
@@ -651,7 +657,7 @@ export function maps(
       },
       { signal },
     )
-    el('floors').prepend(b)
+    floorBar.prepend(b)
   }
   function resetView() {
     x = c.p.x

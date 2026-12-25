@@ -244,8 +244,11 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (c.jumping) return
     const buttons = el('lift-buttons'),
       next = map.nextLift()
+    const compact = lift.levels.length > 8
     el('lift-title').textContent = lift.name[getLocale()]
     buttons.replaceChildren()
+    buttons.classList.toggle('cols-2', compact)
+    el('lift-choice').classList.toggle('wide', compact)
     for (let i = lift.levels.length - 1; i >= 0; i--) {
       const y = lift.levels[i]
       const button = document.createElement('button')

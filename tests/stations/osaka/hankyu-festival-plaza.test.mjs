@@ -49,13 +49,15 @@ const NEW_SURVEY_SPOTS = [
   'hankyu-10f-lift',
 ]
 
-test('Osaka exposes 16 floor levels including 9F (y=33) and 10F (y=39) with accurate labels', () => {
-  assert.equal(w.levels.length, 16)
-  assert.equal(w.floorNames.length, 16)
-  assert.equal(w.levels[9], HANKYU_9F_Y)
-  assert.equal(w.floorNames[9], '9F')
-  assert.equal(w.levels[10], HANKYU_10F_Y)
-  assert.equal(w.floorNames[10], '10F')
+test('Osaka exposes 20 floor levels including 9F (y=33) and 10F (y=39) with accurate labels', () => {
+  assert.equal(w.levels.length, 20)
+  assert.equal(w.floorNames.length, 20)
+  const i9 = w.floorIndex(HANKYU_9F_Y)
+  const i10 = w.floorIndex(HANKYU_10F_Y)
+  assert.equal(w.levels[i9], HANKYU_9F_Y)
+  assert.equal(w.floorNames[i9], '9F')
+  assert.equal(w.levels[i10], HANKYU_10F_Y)
+  assert.equal(w.floorNames[i10], '10F')
 
   const [px, pz] = hankyuLocal(-25, 56.5)
   assert.equal(w.floorLabel({ x: px, y: HANKYU_9F_Y, z: pz }), '9F')

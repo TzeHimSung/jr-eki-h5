@@ -376,8 +376,20 @@ export function floorIndex(y: number, at?: Pick<Pos, 'x' | 'z'>) {
   for (let i = 1; i < levels.length; i++) if (Math.abs(y - levels[i]) < Math.abs(y - levels[best])) best = i
   return best
 }
+const southGateFloors: Readonly<Record<number, string>> = {
+  18: '6F',
+  22: '7F',
+  26: '8F',
+  33: '10F',
+  39: '11F',
+  45: '12F',
+}
+export function southGateFloor(p: Pos) {
+  if (p.x < -64.5 || p.x > 61.5 || p.z < 61.0 || p.z > 122.5) return
+  return southGateFloors[levels[floorIndex(p.y, p)]]
+}
 export function floorLabel(p: Pos) {
-  return herbisFloor(p) ?? floorNames[floorIndex(p.y, p)]
+  return herbisFloor(p) ?? southGateFloor(p) ?? floorNames[floorIndex(p.y, p)]
 }
 export const localRamps = indexAt(ramps, (r) => ({
   x0: Math.min(r.from.x, r.to.x) - r.w,
