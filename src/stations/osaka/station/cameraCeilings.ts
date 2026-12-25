@@ -50,6 +50,7 @@ import {
   lucuaSouth11to12Ramps,
   lucuaSouth1213CameraCeilings,
 } from '../districts/south/lucuaSouth1213Layout.ts'
+import { granviaCameraCeilings } from '../districts/south/granviaLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -463,6 +464,7 @@ for (const c of lucuaSouth1011CameraCeilings)
     c.id === 'lucuaSouth11fMainCeiling' ? [...c.ramps, ...lucuaSouth11to12Ramps] : [...c.ramps],
   )
 for (const c of lucuaSouth1213CameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+for (const c of granviaCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 room(
   [
     [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],

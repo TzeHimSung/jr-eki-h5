@@ -168,7 +168,7 @@ test('Phase 3 Contracts: legacy umest/crost removed, 45 lifts, unique pins, zero
     )
   }
 
-  assert.equal(w.lifts.length, 51)
+  assert.equal(w.lifts.length, 52)
   assert.ok(w.lifts.includes(southGateLiftU), 'southGateLiftU must be registered in osakaLifts')
 
   const ids = new Set(w.places.map((p) => p.id))

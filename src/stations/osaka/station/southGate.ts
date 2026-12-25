@@ -285,40 +285,8 @@ function liftLobby(parent: T.Group) {
   g.name = 'Granvia lift lobby'
   parent.add(g)
   const b = new Batch(g)
-  b.block(-52.73, 2.411, 90.31, 11.47, 4.818, 14.209, 0x674635, stone)
-  b.block(-46.91, 2.366, 90.31, 0.163, 4.69, 14.24, 0x382b27)
-  for (let j = -1; j <= 1; j++) {
-    const z = 90.31 + j * 4.31
-    b.block(-46.823, 1.412, z, 0.031, 2.824, 3.16, 0x906b44, steel)
-    for (const s of [-1, 1]) {
-      b.block(-46.812, 1.319, z + s * 0.681, 0.043, 2.638, 1.336, 0xc3ac8a, steel)
-      b.block(-46.799, 1.271, z + s * 1.723, 0.038, 0.785, 0.169, charcoal)
-      b.block(-46.778, 1.391, z + s * 1.723, 0.01, 0.067, 0.073, 0xffde87, glow)
-    }
-    b.block(-46.792, 3.023, z, 0.035, 0.238, 0.835, 0x1b1c1d)
-    b.block(-46.771, 3.023, z, 0.011, 0.072, 0.191, 0xf8c05a, glow)
-    b.block(-46.813, 3.42, z, 0.067, 0.084, 3.49, 0xffdd9d, glow)
-  }
-  b.wall(
-    -46.79,
-    4.029,
-    90.31,
-    6.94,
-    1,
-    pi / 2,
-    umedaFaceMaterial(
-      {
-        jp: 'ホテルグランヴィア大阪',
-        en: 'Hotel Granvia Osaka / Front Desk',
-        floor: '19F',
-        icons: ['elevator'],
-      },
-      6.94,
-      1,
-      'daimaru',
-      'Granvia lift header',
-    ),
-  )
+  // Static lift core and fake doors handed over to granviaExpressLiftArt.ts
+  // (live 1F <-> 19F Express Lift Bank A-E); preserve foyer ceiling slats & floor inlay.
   for (let j = 0; j < 81; j++) {
     b.block(-41.44, 4.464, 83.5 + j * 0.17, 10.47, 0.168, 0.071, 0x8f6945, stone)
   }
