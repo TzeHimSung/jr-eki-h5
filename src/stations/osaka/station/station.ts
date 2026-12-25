@@ -404,12 +404,88 @@ function gateBuildings(b: Batch) {
   block(-32, 18.18, -86.21, -77.18, 50.44, 5.58)
   block(20.62, 41.03, -105.91, -77.18, 44.85, 11.17)
   block(41.03, 116.23, -83.2, -77.18, 44.85, 11.17)
-  // Phase 4: Raise South Gate solid podium blocks above 8F ceiling top (y=29.80 -> y=30.0,
-  // keeping 9F–13F intact for Phase 5) and replace y ∈ [17.78, 30.0] with 0.40 m thin exterior
+  // Phase 5: Replace South Gate 9F–13F solid podium blocks (y ∈ [30.0, 55.54]) with 0.40 m
+  // thin exterior perimeter skins, underside step seal (y ∈ [29.88, 30.12]), outer cornice,
+  // and 14F NW setback roof deck cap (y ∈ [55.56, 55.80], subtracting 13F→14F East well),
+  // leaving 10F–13F interiors 100% hollow while preserving every exterior facade seam.
+  {
+    const upperY = 30.0
+    const upperH = 25.54 // y ∈ [30.0, 55.54]
+    const upperCy = upperY + upperH / 2 // 42.77
+    const upperRows = Math.max(1, Math.round(upperH / 4.46)) // 6
+    // West & East Wing North skins (z ∈ [56.0, 56.40]) + exterior trackside glazing, spandrels & mullions
+    for (const [x0, x1] of [
+      [-63.08, -18],
+      [18, 58.29],
+    ] as const) {
+      const w = x1 - x0
+      const cx = (x0 + x1) / 2
+      b.block(cx, upperCy, 56.2, w, upperH, 0.4, skinCol)
+      b.wall(cx, upperCy, 55.962, w, upperH, Math.PI, rooms)
+      for (let j = 0; j < upperRows; j++) {
+        const Y = upperY + ((j + 0.09) * upperH) / upperRows
+        b.block(cx, Y, 55.962, w - 0.032, 0.49, 0.57, j % 3 ? 0xa5a9a8 : ivory, steel)
+      }
+      for (let u = x0; u <= x1; u += 6) b.block(u, upperCy, 55.962, 0.19, upperH - 0.024, 0.73, ivory)
+    }
+    // Central Recessed North skin (z ∈ [60.0, 60.40], full [-18.0, 18.0] backing sealing corner cheeks)
+    // + exterior rooms, spandrels & mullions across [-17.91, 17.91]
+    {
+      const x0 = -17.91
+      const x1 = 17.91
+      const w = x1 - x0
+      b.block(0, upperCy, 60.2, 36.0, upperH, 0.4, skinCol)
+      b.wall(0, upperCy, 59.962, w, upperH, Math.PI, rooms)
+      for (let j = 0; j < upperRows; j++) {
+        const Y = upperY + ((j + 0.09) * upperH) / upperRows
+        b.block(0, Y, 59.962, w - 0.032, 0.49, 0.57, j % 3 ? 0xa5a9a8 : ivory, steel)
+      }
+      for (let u = x0; u <= x1; u += 6) b.block(u, upperCy, 59.962, 0.19, upperH - 0.024, 0.73, ivory)
+    }
+    // Short side cheeks (x = ±18.2, z ∈ [56.40, 60.40] ONLY; open interior south of z = 60.40!)
+    b.block(-18.2, upperCy, (56.4 + 60.4) / 2, 0.4, upperH, 60.4 - 56.4, skinCol)
+    b.wall(-17.962, upperCy, (56.0 + 60.0) / 2, 60.0 - 56.0, upperH, Math.PI / 2, rooms)
+    b.block(18.2, upperCy, (56.4 + 60.4) / 2, 0.4, upperH, 60.4 - 56.4, skinCol)
+    b.wall(17.962, upperCy, (56.0 + 60.0) / 2, 60.0 - 56.0, upperH, -Math.PI / 2, rooms)
+    // Thin horizontal underside seal (y ∈ [29.88, 30.12]) across [-18.0, 18.0] × [60.02, 63.40]
+    // (closes Toki-no-Hiroba upward view step strictly above 8F ceiling 29.80 & lightbox 29.863)
+    b.block(0, 30.0, (60.02 + 63.4) / 2, 36.0, 0.24, 63.4 - 60.02, skinCol)
+    // West outer skin (x ∈ [-63.08, -62.68], z ∈ [56.40, 103.58]) + step seal joining westStone
+    b.block(-62.88, upperCy, (56.4 + 103.58) / 2, 0.4, upperH, 103.58 - 56.4, skinCol)
+    b.wall(-63.118, upperCy, (56.0 + 103.58) / 2, 103.58 - 56.0, upperH, -Math.PI / 2, rooms)
+    b.block((-63.165 + -62.68) / 2, upperCy, 103.76, -62.68 - -63.165, upperH, 0.36, skinCol)
+    // East outer skin (x ∈ [57.89, 58.29], z ∈ [56.40, 97.41]) + return seal joining corner()
+    b.block(58.09, upperCy, (56.4 + 97.41) / 2, 0.4, upperH, 97.41 - 56.4, skinCol)
+    b.wall(58.328, upperCy, (56.0 + 97.41) / 2, 97.41 - 56.0, upperH, Math.PI / 2, rooms)
+    b.block((58.29 + 59.13) / 2, upperCy, 97.21, 59.13 - 58.29, upperH, 0.4, skinCol)
+    // Roof deck cap at y ∈ [55.56, 55.80] (strictly above 13F ceiling 55.54 & below 14F soffit 55.84),
+    // sealing the 14F NW setback while subtracting the 13F→14F East escalator well [18.20, 29.42] × [76.80, 80.76]
+    const roofCaps = [
+      { x0: -63.08, x1: -18, z0: 56, z1: 96.17 },
+      { x0: -18, x1: 18, z0: 60, z1: 96.17 },
+      ...subtractBoxes(
+        { x0: 18, x1: 58.29, z0: 56, z1: 96.17 },
+        [{ x0: 18.2, x1: 29.42, z0: 76.8, z1: 80.76 }],
+      ),
+    ]
+    for (const r of roofCaps) {
+      b.block((r.x0 + r.x1) / 2, 55.68, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.24, r.z1 - r.z0, ivory)
+    }
+    // Outer perimeter ivory cornice trim (y ∈ [55.52, 55.80], disjoint by 0.01 m from roof deck cap)
+    for (const [cx0, cx1, cz0, cz1] of [
+      [-63.37, -17.71, 55.71, 55.99],
+      [17.71, 58.58, 55.71, 55.99],
+      [-17.7, 17.7, 59.71, 59.99],
+      [-17.99, -17.71, 56.0, 59.7],
+      [17.71, 17.99, 56.0, 59.7],
+      [-63.37, -63.09, 56.0, 103.58],
+      [58.3, 58.58, 56.0, 97.41],
+    ] as const) {
+      b.block((cx0 + cx1) / 2, 55.66, (cz0 + cz1) / 2, cx1 - cx0, 0.28, cz1 - cz0, ivory)
+    }
+  }
+  // Phase 4: Replace South Gate 6F–8F (y ∈ [17.78, 30.0]) with 0.40 m thin exterior
   // perimeter skins (zero interior walls/rooms/mullions at z=96.17 or x=±18 south of z=63.36).
-  block(-63.08, -18, 56, 96.17, 30, 25.54)
-  block(18, 58.29, 56, 96.17, 30, 25.54)
-  block(-17.91, 17.91, 60, 96.17, 30, 25.54)
   {
     const midY = 17.78
     const midH = 30 - midY // 12.22 m (y ∈ [17.78, 30.0])

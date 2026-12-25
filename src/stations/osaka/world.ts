@@ -170,6 +170,16 @@ import {
   daimaruMidPlan,
   daimaruMidStaff,
 } from './districts/south/daimaruMidLayout.ts'
+import {
+  lucuaSouth1011MeetingPoints,
+  lucuaSouth1011Plan,
+  lucuaSouth1011Staff,
+} from './districts/south/lucuaSouth1011Layout.ts'
+import {
+  lucuaSouth1213MeetingPoints,
+  lucuaSouth1213Plan,
+  lucuaSouth1213Staff,
+} from './districts/south/lucuaSouth1213Layout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -226,6 +236,8 @@ export const staff = [
   ...daimaruBasementStaff,
   ...daimaruLowStaff,
   ...daimaruMidStaff,
+  ...lucuaSouth1011Staff,
+  ...lucuaSouth1213Staff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -330,6 +342,8 @@ places.push(
   ...daimaruBasementPlan.pins,
   ...daimaruLowPlan.pins,
   ...daimaruMidPlan.pins,
+  ...lucuaSouth1011Plan.pins,
+  ...lucuaSouth1213Plan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -551,6 +565,8 @@ export const meetingPoints: Spawn[] = [
   ...daimaruBasementMeetingPoints,
   ...daimaruLowMeetingPoints,
   ...daimaruMidMeetingPoints,
+  ...lucuaSouth1011MeetingPoints,
+  ...lucuaSouth1213MeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })

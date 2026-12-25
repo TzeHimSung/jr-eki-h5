@@ -3,14 +3,14 @@ import type { Place } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 
 // ============================================================================
-// Pure-Node Layout Specification for the 3 Daimaru Umeda Interior Lift Banks
-// (Phases 3–4: B2F–3F + skip-stop 6F–8F across renovating 4F–5F, aligned 0/0/0
-// up to 14F–16F for Phase 5):
-//   1. daimaruEastLift      (East Bank #7-10)    : B2F, B1F, 1F, 2F, 3F, 6F, 7F, 8F
-//                                                  (opens -X; skips renovating 4F–5F)
-//   2. daimaruSouthExtLift  (South Ext #31-33)   : B1F, 1F, 2F, 3F, 6F, 7F, 8F
-//                                                  (through-car: B1F/3F/6F–8F open -Z,
-//                                                  1F/2F open +Z; absent on B2F per map)
+// Pure-Node Layout Specification for the 3 Daimaru Umeda / LUCUA SOUTH
+// Interior Lift Banks (Phases 3–5: B2F–3F, skip-stop 6F–8F across renovating
+// 4F–5F, skip-stop 10F–14F/16F across renovating 9F):
+//   1. daimaruEastLift      (East Bank #7-10)    : B2F, B1F, 1F–3F, 6F–8F, 10F–14F
+//                                                  (13 stops, opens -X; skips 4F–5F & 9F)
+//   2. daimaruSouthExtLift  (South Ext #31-33)   : B1F, 1F–3F, 6F–8F, 10F–16F
+//                                                  (14 stops, through-car: B1F/3F/6F–16F open -Z,
+//                                                  1F/2F open +Z; skips B2F, 4F–5F & 9F)
 //   3. daimaruShuttle34Lift (2F-3F Shuttle #34)  : 2F, 3F (opens -Z)
 //
 // ZERO Three.js / core/art.ts imports so tools/bake.mjs loads this directly
@@ -33,21 +33,21 @@ export type DaimaruInteriorLift = LiftBank & {
   readonly shaft: NonNullable<LiftBank['shaft']>
 }
 
-// 1. Daimaru East Bank (#7-10)
+// 1. Daimaru / LUCUA SOUTH East Bank (#7-10)
 //    Shaft AABB: x in [46.00, 48.40], z in [93.80, 96.20]; opens West (-X) -> landing (44.55, 95.00).
 export const daimaruEastLift: DaimaruInteriorLift = {
   id: 'daimaruEast',
   jpTitle: '大丸梅田店 東エレベーター',
   jpShort: '東エレベーター',
   enTitle: 'Daimaru East Elevator',
-  rangeLabel: 'B2F–8F',
+  rangeLabel: 'B2F–14F',
   x: 47.2,
   z: 95.0,
   offset: 0,
-  levels: [-12, -6, 0, 6, 12, 18, 22, 26],
-  numbers: [-2, -1, 1, 2, 3, 6, 7, 8],
-  shaft: { yaw: -Math.PI / 2, width: 2.4, depth: 2.4, approach: 1.45, sides: [1, 1, 1, 1, 1, 1, 1, 1] },
-  name: { 'zh-CN': '大丸梅田店 东电梯', en: 'Daimaru Umeda East Elevator' },
+  levels: [-12, -6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56],
+  numbers: [-2, -1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14],
+  shaft: { yaw: -Math.PI / 2, width: 2.4, depth: 2.4, approach: 1.45, sides: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1] },
+  name: { 'zh-CN': '大丸・LUCUA 南楼 东电梯', en: 'Daimaru / LUCUA South East Elevator' },
   stops: [
     { 'zh-CN': '大丸 B2F · ヤマダストアー大阪梅田店', en: 'Daimaru B2F · Yamada Store Osaka Umeda' },
     { 'zh-CN': '大丸 B1F · 美食天堂 / 星巴克臻选', en: 'Daimaru B1F · Gochiso Paradise & Starbucks Reserve' },
@@ -57,12 +57,17 @@ export const daimaruEastLift: DaimaruInteriorLift = {
     { 'zh-CN': '大丸 6F · 女士时尚 / EXPO 2025 / HARBS', en: 'Daimaru 6F · Ladies · EXPO 2025 · HARBS' },
     { 'zh-CN': '大丸 7F · 艺术画廊 / 包袋 / 卡卡奥桑帕卡', en: 'Daimaru 7F · Art Gallery · Bags · Cacao Sampaka' },
     { 'zh-CN': '大丸 8F · 男装 / 高尔夫 / 户外 / 兰馆', en: "Daimaru 8F · Men's · Golf · Outdoor · Rankan" },
+    { 'zh-CN': 'LUCUA SOUTH 10F · JOJO WORLD / namco / 高达', en: 'LUCUA SOUTH 10F · JOJO WORLD · namco · Gundam' },
+    { 'zh-CN': 'LUCUA SOUTH 11F · 吉伊卡哇 / 三丽鸥 / TAMASHII', en: 'LUCUA SOUTH 11F · Chiikawa · Sanrio · TAMASHII' },
+    { 'zh-CN': 'LUCUA SOUTH 12F · JUMP SHOP / LEGO / 星战', en: 'LUCUA SOUTH 12F · JUMP SHOP · LEGO · Star Wars' },
+    { 'zh-CN': 'LUCUA SOUTH 13F · 宝可梦中心 / Nintendo OSAKA', en: 'LUCUA SOUTH 13F · Pokemon Center · Nintendo OSAKA' },
+    { 'zh-CN': 'LUCUA 南楼 14F · 美食餐厅街', en: 'LUCUA South 14F · Dining Floor' },
   ],
 }
 
-// 2. Daimaru South Extension Bank (#31-33)
+// 2. Daimaru / LUCUA SOUTH South Extension Bank (#31-33)
 //    Shaft AABB: x in [-19.55, -17.35], z in [104.07, 106.43].
-//    Through-car: B1F, 3F & 6F–8F open North (-Z) -> (-18.45, 102.62);
+//    Through-car: B1F, 3F, 6F–8F & 10F–16F open North (-Z) -> (-18.45, 102.62);
 //                 1F & 2F open South (+Z) -> (-18.45, 107.88).
 //    Absent on B2F per official Daimaru Umeda floor map.
 export const daimaruSouthExtLift: DaimaruInteriorLift = {
@@ -70,14 +75,20 @@ export const daimaruSouthExtLift: DaimaruInteriorLift = {
   jpTitle: '大丸梅田店 南エレベーター',
   jpShort: '南エレベーター',
   enTitle: 'Daimaru South Elevator',
-  rangeLabel: 'B1F–8F',
+  rangeLabel: 'B1F–16F',
   x: -18.45,
   z: 105.25,
   offset: 0,
-  levels: [-6, 0, 6, 12, 18, 22, 26],
-  numbers: [-1, 1, 2, 3, 6, 7, 8],
-  shaft: { yaw: 0, width: 2.2, depth: 2.36, approach: 1.45, sides: [-1, 1, 1, -1, -1, -1, -1] },
-  name: { 'zh-CN': '大丸梅田店 南电梯', en: 'Daimaru Umeda South Elevator' },
+  levels: [-6, 0, 6, 12, 18, 22, 26, 33, 39, 45, 51, 56, 60, 65],
+  numbers: [-1, 1, 2, 3, 6, 7, 8, 10, 11, 12, 13, 14, 15, 16],
+  shaft: {
+    yaw: 0,
+    width: 2.2,
+    depth: 2.36,
+    approach: 1.45,
+    sides: [-1, 1, 1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1],
+  },
+  name: { 'zh-CN': '大丸・LUCUA 南楼 南电梯', en: 'Daimaru / LUCUA South Elevator' },
   stops: [
     { 'zh-CN': '大丸 B1F · 西侧和洋果子大厅', en: 'Daimaru B1F · West Sweets Hall' },
     { 'zh-CN': '大丸 1F · 南门广场 / 阪神侧出口', en: 'Daimaru 1F · South Gate Plaza' },
@@ -86,6 +97,13 @@ export const daimaruSouthExtLift: DaimaruInteriorLift = {
     { 'zh-CN': '大丸 6F · 女士时尚 / EXPO 2025 / HARBS', en: 'Daimaru 6F · Ladies · EXPO 2025 · HARBS' },
     { 'zh-CN': '大丸 7F · 艺术画廊 / 包袋 / 卡卡奥桑帕卡', en: 'Daimaru 7F · Art Gallery · Bags · Cacao Sampaka' },
     { 'zh-CN': '大丸 8F · 男装 / 高尔夫 / 户外 / 兰馆', en: "Daimaru 8F · Men's · Golf · Outdoor · Rankan" },
+    { 'zh-CN': 'LUCUA SOUTH 10F · JOJO WORLD / namco / 高达', en: 'LUCUA SOUTH 10F · JOJO WORLD · namco · Gundam' },
+    { 'zh-CN': 'LUCUA SOUTH 11F · TAMASHII / 吉伊卡哇 / 三丽鸥', en: 'LUCUA SOUTH 11F · TAMASHII · Chiikawa · Sanrio' },
+    { 'zh-CN': 'LUCUA SOUTH 12F · JUMP SHOP / LEGO / 星战', en: 'LUCUA SOUTH 12F · JUMP SHOP · LEGO · Star Wars' },
+    { 'zh-CN': 'LUCUA SOUTH 13F · 哈利波特 / 宝可梦 / Nintendo', en: 'LUCUA SOUTH 13F · Harry Potter · Pokemon · Nintendo' },
+    { 'zh-CN': 'LUCUA 南楼 14F · 美食餐厅街', en: 'LUCUA South 14F · Dining Floor' },
+    { 'zh-CN': '太阳广场 15F · 扭蛋世界 / 失物招领', en: 'Sun Plaza 15F · Gacha World · Lost & Found' },
+    { 'zh-CN': 'LUCUA 南楼 16F · 餐饮层 / 太阳广场东露台', en: 'LUCUA South 16F · Dining Floor · East Terrace' },
   ],
 }
 
@@ -151,7 +169,9 @@ export const daimaruSoffit2Cuts: readonly Box2D[] = [
 
 // Shaft casing heights flush beneath each floor ceiling underside:
 // B2F: -8.35 (3.65 clear), B1F: -2.28 (3.72 clear), 1F: 4.851, 2F: 10.912 (4.912 clear),
-// 3F: 17.14 (5.14 clear), 6F: 21.62 (3.62 clear), 7F: 25.62 (3.62 clear), 8F: 29.66 (3.66 clear).
+// 3F: 17.14 (5.14 clear), 6F: 21.62, 7F: 25.62, 8F: 29.66, 10F: 38.48 (5.48 clear),
+// 11F: 44.48 (5.48 clear), 12F: 50.48 (5.48 clear), 13F: 55.45 (4.45 clear),
+// 14F: 59.657 (3.657 clear), 15F: 64.463 (4.463 clear), 16F: 69.541 (4.541 clear).
 export function daimaruLiftShaftHeight(y: number): number {
   if (y === -12) return 3.6
   if (y === -6) return 3.68
@@ -161,6 +181,13 @@ export function daimaruLiftShaftHeight(y: number): number {
   if (y === 18) return 3.58
   if (y === 22) return 3.58
   if (y === 26) return 3.62
+  if (y === 33) return 5.42
+  if (y === 39) return 5.42
+  if (y === 45) return 5.42
+  if (y === 51) return 4.4
+  if (y === 56) return 3.58
+  if (y === 60) return 4.4
+  if (y === 65) return 4.46
   return 3.58
 }
 
@@ -247,8 +274,48 @@ const stopCopy: Record<
       '大丸梅田店 东电梯 8F',
       'Daimaru East Elevator · 8F',
       '大丸梅田店 東エレベーター 8F',
-      '大丸梅田店 8F 东侧（高尔夫户外区与东南曲面玻璃观景廊旁）的馆内电梯厅，可无障碍往返 B2F–3F 与 6F–8F（4F・5F 改装中不停靠）。',
-      '8F east elevator lobby beside the Golf and Outdoor zone and the SE curved glass panoramic gallery, serving B2F-3F and 6F-8F (4F and 5F under renovation).',
+      '大丸梅田店 8F 东侧（高尔夫户外区与东南曲面玻璃观景廊旁）的馆内电梯厅，可无障碍往返 B2F–3F、6F–8F 及 10F–14F（4F・5F・9F 改装中不停靠）。',
+      '8F east elevator lobby beside the Golf and Outdoor zone and the SE curved glass panoramic gallery, serving B2F-3F, 6F-8F, and 10F-14F (4F-5F and 9F under renovation).',
+    ],
+    33: [
+      'daimaruEastLift10',
+      'LUCUA 南楼 东电梯 10F',
+      'LUCUA South East Elevator · 10F',
+      'ルクア サウス 東エレベーター 10F',
+      'LUCUA SOUTH 10F 东侧（万代卡游・一番赏专区与东南曲面玻璃休息区旁）的馆内电梯厅，无障碍直达 B2F–8F 大丸百货与 10F–14F（9F 改装中不停靠）。',
+      '10F east elevator lobby inside LUCUA SOUTH beside the Bandai hobby cluster and SE glass overlook, linking B2F-8F Daimaru and 10F-14F step-free (9F under renovation).',
+    ],
+    39: [
+      'daimaruEastLift11',
+      'LUCUA 南楼 东电梯 11F',
+      'LUCUA South East Elevator · 11F',
+      'ルクア サウス 東エレベーター 11F',
+      'LUCUA SOUTH 11F 东侧（角色世界东廊道与东南曲面玻璃观景廊旁）的馆内电梯厅，无障碍连通 B2F–8F 大丸百货、10F–13F 角色世界及 14F 餐饮层。',
+      '11F east elevator lobby inside LUCUA SOUTH linking the east concourse and SE glass overlook with B2F-8F Daimaru, 10F-13F Character World, and 14F dining.',
+    ],
+    45: [
+      'daimaruEastLift12',
+      'LUCUA 南楼 东电梯 12F',
+      'LUCUA South East Elevator · 12F',
+      'ルクア サウス 東エレベーター 12F',
+      'LUCUA SOUTH 12F 东侧（刀剑乱舞万屋本铺・奥特曼商店旁）的馆内电梯厅，无障碍连通 B2F–8F 大丸百货与 10F–14F。',
+      '12F east elevator lobby inside LUCUA SOUTH beside Token Ranbu Yorozuya Honpo and Ultraman Store, serving B2F-8F Daimaru and 10F-14F step-free.',
+    ],
+    51: [
+      'daimaruEastLift13',
+      'LUCUA 南楼 东电梯 13F',
+      'LUCUA South East Elevator · 13F',
+      'ルクア サウス 東エレベーター 13F',
+      'LUCUA SOUTH 13F 东侧（宝可梦中心大阪与 Nintendo OSAKA 之间）的馆内电梯厅，无障碍连通 B2F–8F 大丸百货、10F–13F 及 14F 餐饮层。',
+      '13F east elevator lobby between Pokemon Center OSAKA and Nintendo OSAKA, linking B2F-8F Daimaru, 10F-13F Character World, and 14F dining step-free.',
+    ],
+    56: [
+      'daimaruEastLift14',
+      'LUCUA 南楼 东电梯 14F',
+      'LUCUA South East Elevator · 14F',
+      'ルクア サウス 東エレベーター 14F',
+      'LUCUA 南楼 14F 美食餐厅街东侧（赞岐乌冬粂屋与洗手间廊道旁）的馆内电梯厅，可无障碍下行至 10F–13F 角色世界与 B2F–8F 大丸梅田店。',
+      '14F east elevator lobby along the LUCUA South dining concourse beside Kumeya udon, descending step-free to 10F-13F Character World and B2F-8F Daimaru Umeda.',
     ],
   },
   daimaruSouthExt: {
@@ -305,8 +372,64 @@ const stopCopy: Record<
       '大丸梅田店 南电梯 8F',
       'Daimaru South Elevator · 8F',
       '大丸梅田店 南エレベーター 8F',
-      '大丸梅田店 8F 南侧扩建馆（男鞋男装区与西南咖啡沙龙兰馆廊道旁）的贯通式南电梯厅（本层朝北开门），可无障碍往返 B1F–3F 与 6F–8F。',
-      "8F north-facing lobby of the Daimaru South through-car elevator beside Men's Shoes and the SW Coffee Salon Rankan corridor, serving B1F-3F and 6F-8F.",
+      '大丸梅田店 8F 南侧扩建馆（男鞋男装区与西南咖啡沙龙兰馆廊道旁）的贯通式南电梯厅（本层朝北开门），可无障碍往返 B1F–3F、6F–8F 及 10F–16F。',
+      "8F north-facing lobby of the Daimaru South through-car elevator beside Men's Shoes and the SW Coffee Salon Rankan corridor, serving B1F-3F, 6F-8F, and 10F-16F.",
+    ],
+    33: [
+      'daimaruSouthExtLift10',
+      'LUCUA 南楼 南电梯 10F',
+      'LUCUA South Elevator · 10F',
+      'ルクア サウス 南エレベーター 10F',
+      'LUCUA SOUTH 10F 南侧（namco 主厅与南扶梯西侧）的贯通式南电梯厅（本层朝北开门），无障碍直达 B1F–8F 大丸百货、10F–13F 角色世界及 14F–16F 餐饮与太阳广场。',
+      '10F north-facing lobby of the LUCUA South through-car elevator west of the South escalators and namco hall, serving B1F-8F Daimaru, 10F-13F, and 14F-16F.',
+    ],
+    39: [
+      'daimaruSouthExtLift11',
+      'LUCUA 南楼 南电梯 11F',
+      'LUCUA South Elevator · 11F',
+      'ルクア サウス 南エレベーター 11F',
+      'LUCUA SOUTH 11F 南侧（TAMASHII NATIONS STORE OSAKA 与三丽鸥哈喽舞台旁）的贯通式南电梯厅（本层朝北开门），无障碍连通 B1F–8F 与 10F–16F。',
+      '11F north-facing lobby of the LUCUA South through-car elevator beside TAMASHII NATIONS STORE OSAKA and Sanrio Hello Stage, serving B1F-8F and 10F-16F.',
+    ],
+    45: [
+      'daimaruSouthExtLift12',
+      'LUCUA 南楼 南电梯 12F',
+      'LUCUA South Elevator · 12F',
+      'ルクア サウス 南エレベーター 12F',
+      'LUCUA SOUTH 12F 南侧（乐高商店与 NHK 角色商店旁）的贯通式南电梯厅（本层朝北开门），无障碍连通 B1F–8F 大丸百货与 10F–16F。',
+      '12F north-facing lobby of the LUCUA South through-car elevator beside the LEGO Store and NHK Character Shop, serving B1F-8F Daimaru and 10F-16F.',
+    ],
+    51: [
+      'daimaruSouthExtLift13',
+      'LUCUA 南楼 南电梯 13F',
+      'LUCUA South Elevator · 13F',
+      'ルクア サウス 南エレベーター 13F',
+      'LUCUA SOUTH 13F 南侧（哈利波特魔法之地与航海王草帽商店旁）的贯通式南电梯厅（本层朝北开门），无障碍连通 B1F–8F 大丸百货与 10F–16F。',
+      '13F north-facing lobby of the LUCUA South through-car elevator beside Harry Potter Mahoudokoro and ONE PIECE Mugiwara Store, serving B1F-8F and 10F-16F.',
+    ],
+    56: [
+      'daimaruSouthExtLift14',
+      'LUCUA 南楼 南电梯 14F',
+      'LUCUA South Elevator · 14F',
+      'ルクア サウス 南エレベーター 14F',
+      'LUCUA 南楼 14F 美食餐厅街南侧（综合问讯处与南扶梯西侧）的贯通式南电梯厅（本层朝北开门），无障碍往返 B1F–8F、10F–13F 及 15F–16F 太阳广场。',
+      '14F north-facing lobby of the LUCUA South through-car elevator beside the dining information desk and South escalators, serving B1F-8F, 10F-13F, and 15F-16F.',
+    ],
+    60: [
+      'daimaruSouthExtLift15',
+      '太阳广场 南电梯 15F',
+      'Sun Plaza South Elevator · 15F',
+      '太陽の広場 南エレベーター 15F',
+      '南门大厦 15F 室内厅南侧（失物招领中心与太阳广场入口旁）的贯通式南电梯厅（本层朝北开门），无障碍直达 B1F–8F、10F–14F 及 16F。',
+      '15F north-facing lobby of the South through-car elevator beside the Lost and Found counter and Sun Plaza entrance doors, serving B1F-8F, 10F-14F, and 16F.',
+    ],
+    65: [
+      'daimaruSouthExtLift16',
+      'LUCUA 南楼 南电梯 16F',
+      'LUCUA South Elevator · 16F',
+      'ルクア サウス 南エレベーター 16F',
+      'LUCUA 南楼 16F 美食餐厅街南侧（石臼挽荞麦弦与 17F 太阳广场西露台阶梯旁）的贯通式南电梯厅（本层朝北开门），无障碍下行至 10F–15F 及 B1F–8F 大丸梅田店。',
+      '16F north-facing lobby of the LUCUA South through-car elevator beside Gen Soba and the 17F West Terrace stairs, descending step-free to 10F-15F and B1F-8F.',
     ],
   },
   daimaruShuttle34: {

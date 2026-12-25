@@ -149,7 +149,7 @@ test('LUCUA Dining has the active 37 names from both wings, with entrances reach
 })
 test('Three separate 10F banks lead up to Wind Plaza, the support services and the cinema lobby', async (t) => {
   const guide = await load(t)
-  const banks = w.ramps.filter((r) => r.paired && r.to.y === 45 && r.from.y === 39)
+  const banks = w.ramps.filter((r) => r.paired && r.to.y === 45 && r.from.y === 39 && r.from.z < 0)
   assert.equal(banks.length, 3)
   const cinema = pin('cinema')
   assert.equal(cinema.y, 45)
