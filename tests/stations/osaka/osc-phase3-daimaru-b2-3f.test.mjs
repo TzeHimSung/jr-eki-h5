@@ -112,20 +112,20 @@ const PHASE3_DAIMARU_SURVEY_SPOTS = [
   'daimaru-3f-luxury-prada-gucci',
 ]
 
-test('Phase 3 Contracts: 51 lifts / 169 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
+test('Phase 3 Contracts: 51 lifts / 175 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
   assert.equal(w.lifts.length, 51)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    169,
+    175,
   )
   for (const lift of daimaruInteriorLifts) {
     assert.ok(w.lifts.includes(lift), `missing lift ${lift.id}`)
   }
-  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12])
-  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3])
-  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12])
-  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3])
-  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1])
+  assert.deepEqual(daimaruEastLift.levels, [-12, -6, 0, 6, 12, 18, 22, 26])
+  assert.deepEqual(daimaruEastLift.numbers, [-2, -1, 1, 2, 3, 6, 7, 8])
+  assert.deepEqual(daimaruSouthExtLift.levels, [-6, 0, 6, 12, 18, 22, 26])
+  assert.deepEqual(daimaruSouthExtLift.numbers, [-1, 1, 2, 3, 6, 7, 8])
+  assert.deepEqual(daimaruSouthExtLift.shaft.sides, [-1, 1, 1, -1, -1, -1, -1])
   assert.deepEqual(daimaruShuttle34Lift.levels, [6, 12])
   assert.deepEqual(daimaruShuttle34Lift.numbers, [2, 3])
 
@@ -265,7 +265,8 @@ test('Phase 3 Lifts: East (#7–10), South Ext through-car (#31–33, absent on 
     const start = landing(lift, from)
     c.warp(start.x, start.y, start.z, 0)
     assert.equal(c.takeLift(from), false)
-    assert.equal(c.takeLift(18), false)
+    assert.equal(c.takeLift(15), false)
+    if (lift === daimaruShuttle34Lift) assert.equal(c.takeLift(18), false)
     if (lift === daimaruSouthExtLift) assert.equal(c.takeLift(-12), false)
     assert.equal(c.takeLift(to), true, `${lift.id} failed boarding ${from} -> ${to}`)
     for (let i = 0; i < 1200 && c.ride; i++) c.frame(1 / 60, i / 60)
