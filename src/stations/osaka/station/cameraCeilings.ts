@@ -29,6 +29,8 @@ import { westGateCameraCeilings } from './westGateLayout.ts'
 import { midoSouthCameraCeilings } from './midoSouthDetailsLayout.ts'
 import { umekitaLaboCameraCeilings } from './umekitaLaboLayout.ts'
 import { m2CameraCeilings } from './m2AmenitiesLayout.ts'
+import { lucua1100MidCameraCeilings } from '../districts/north/lucua1100MidLayout.ts'
+import { lucuaEastMidCameraCeilings } from '../districts/north/lucuaEastMidLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
 // and their vertical returns, not just the structural decks a storey above.
@@ -432,3 +434,5 @@ for (const c of umekitaLaboCameraCeilings)
       )
   }
 }
+for (const c of lucua1100MidCameraCeilings) room(c.outline, c.y, c.clear, c.top)
+for (const c of lucuaEastMidCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])

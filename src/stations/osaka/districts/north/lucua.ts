@@ -3,6 +3,7 @@ import { Batch, canvas, contact, glow, glass, label, steel, steelGray, warm } fr
 import type { Pos, Ramp } from '../../../../core/world.ts'
 import { northEntry, entranceZ, entryGlass, lucuaDoors, lucua, lucuaBays } from './lucuaLayout.ts'
 import { lucuaGround } from './lucuaGround.ts'
+import { lucuaEastCeil2Wells, subtractRects } from './lucuaEastMidLayout.ts'
 import { drawArrow } from '../../signage/index.ts'
 
 const black = 0x222225,
@@ -176,10 +177,30 @@ function ceiling(g: T.Group) {
         b.block(x, h - 0.069, z + 0.414 + n * 0.064, 0.58, 0.018, 0.042, 0xc7c4ba, steel)
     }
     if (y === 6) {
-      b.block(62.72, h + 0.032, -71.56, 89.144, 0.064, 21.25, 0xe3e3dc, mat)
+      for (const tile of subtractRects(
+        [{ x0: 62.72 - 89.144 / 2, x1: 62.72 + 89.144 / 2, z0: -71.56 - 21.25 / 2, z1: -71.56 + 21.25 / 2 }],
+        lucuaEastCeil2Wells,
+      )) {
+        b.block(
+          (tile.x0 + tile.x1) / 2,
+          h + 0.032,
+          (tile.z0 + tile.z1) / 2,
+          tile.x1 - tile.x0,
+          0.064,
+          tile.z1 - tile.z0,
+          0xe3e3dc,
+          mat,
+        )
+      }
       for (let k = 0; k < 10; k++) {
         const x = 22.79 + k * 8.997
         for (const Z of [-70.487, -73.06]) {
+          if (
+            lucuaEastCeil2Wells.some(
+              (w) => x + 6.751 / 2 + 0.04 > w.x0 && x - 6.751 / 2 - 0.04 < w.x1 && Z + 0.08 > w.z0 && Z - 0.08 < w.z1,
+            )
+          )
+            continue
           b.block(x, h - 0.04, Z, 6.751, 0.086, 0.112, black, steel)
           b.block(x, h - 0.095, Z, 6.672, 0.029, 0.071, 0xffecdc, glow)
         }

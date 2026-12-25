@@ -734,7 +734,7 @@ export function northHallWestSigns(b: Batch) {
     },
     {
       x: -71.7,
-      z: -72.8,
+      z: -69.2,
       w: 2.9,
       rot: 0,
       front: { jp: 'ルクア イーレ 1F・グランフロント大阪', en: 'LUCUA 1100 1F · Grand Front Osaka', arrow: 'up' },

@@ -77,6 +77,8 @@ import { lucuaUndergroundLinksPlan } from './districts/north/lucuaUndergroundLin
 import { lucuaB1Plan } from './districts/north/lucuaB1Layout.ts'
 import { lucuaFoodHallPlan } from './districts/north/lucuaFoodHallLayout.ts'
 import { lucuaBarchicaPlan } from './districts/north/lucuaBarchicaLayout.ts'
+import { lucua1100MidPlan } from './districts/north/lucua1100MidLayout.ts'
+import { lucuaEastMidPlan } from './districts/north/lucuaEastMidLayout.ts'
 import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
@@ -687,6 +689,8 @@ for (const district of [
   midoSouthDetailsPlan,
   umekitaLaboPlan,
   m2AmenitiesPlan,
+  lucua1100MidPlan,
+  lucuaEastMidPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

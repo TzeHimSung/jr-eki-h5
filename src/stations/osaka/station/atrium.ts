@@ -606,18 +606,32 @@ function recessedShops(b: Batch, windows: T.Material) {
     b.block(x, 8.33, -60.367, 12.56, 4.58, 0.045, 0x96bcbb, glass)
     const side = sign === -1 ? -26.24 : 16.24
     // On the east side, stop the 3F storefront glazing at z=-64.94 to open the
-    // portal into the public 3F East Sky Corridor (z∈[-65.0,-59.25]), keeping
-    // the z=-65 return glazed and the full overhead lintel intact.
-    const zSpan = sign === 1 ? 5.05 : 11.06
-    const zMid = sign === 1 ? -67.465 : -64.46
-    b.wall(side, 14.34, zMid, zSpan, 4.41, (-sign * pi) / 2, windows)
-    b.block(side - sign * 0.081, 14.34, zMid, 0.053, 4.41, zSpan, 0x89b6c7, glass)
+    // portal into the public 3F East Sky Corridor (z∈[-65.0,-59.25]). On the west
+    // side, split cleanly around the 2.50 m walk-through LUCUA 1100 3F doorway
+    // (z∈[-68.20,-65.70], y∈[12.0,14.58]) while keeping the glazed side returns
+    // (incl. z=-65.0) and Office Tower backdrop (z∈[-64.3,-58.93]) intact.
     if (sign === 1) {
+      const zSpan = 5.05
+      const zMid = -67.465
+      b.wall(side, 14.34, zMid, zSpan, 4.41, -pi / 2, windows)
+      b.block(side - 0.081, 14.34, zMid, 0.053, 4.41, zSpan, 0x89b6c7, glass)
       for (const mz of [-69.99, -68.3, -66.62, -64.94])
-        b.block(side - sign * 0.132, 14.34, mz, 0.131, 4.46, 0.064, 0x69767c, steel)
+        b.block(side - 0.132, 14.34, mz, 0.131, 4.46, 0.064, 0x69767c, steel)
     } else {
-      for (let i = -3; i <= 3; i++)
-        b.block(side - sign * 0.132, 14.34, -64.46 + i * 1.59, 0.131, 4.46, 0.064, 0x69767c, steel)
+      for (const [z0, z1] of [
+        [-69.99, -68.2],
+        [-65.7, -58.93],
+      ]) {
+        const zSpan = z1 - z0
+        const zMid = (z0 + z1) / 2
+        b.wall(side, 14.34, zMid, zSpan, 4.41, pi / 2, windows)
+        b.block(side + 0.081, 14.34, zMid, 0.053, 4.41, zSpan, 0x89b6c7, glass)
+      }
+      // Transom glass & backing above the 3F doorway (y ∈ [14.58, 16.545])
+      b.wall(side, (14.58 + 16.545) / 2, -66.95, 2.5, 16.545 - 14.58, pi / 2, windows)
+      b.block(side + 0.081, (14.58 + 16.545) / 2, -66.95, 0.053, 16.545 - 14.58, 2.5, 0x89b6c7, glass)
+      for (const mz of [-69.99, -68.2, -65.7, -64.46, -62.87, -61.28, -59.69])
+        b.block(side + 0.132, 14.34, mz, 0.131, 4.46, 0.064, 0x69767c, steel)
     }
     b.block(side - sign * 0.048, 16.727, -64.46, 0.264, 0.411, 11.09, ivory, stone)
     b.block(side - sign * 0.206, 16.517, -64.46, 0.056, 0.052, 11.09, 0xf2d3a4, glow)

@@ -16,6 +16,7 @@ import { linksVoid } from './districts/east/linksLayout.ts'
 import { u3Apron } from './districts/west/marubiruLayout.ts'
 import { jointWells, midoLanding } from './station/midoLandingLayout.ts'
 import { escalator62GroundCut } from './station/midoSouthDetailsLayout.ts'
+import { lucua1100Floor2Cuts } from './districts/north/lucua1100MidLayout.ts'
 import { platforms } from './rail/rail.ts'
 import { postBases, postObstacles, streetPosts } from './city/streetPosts.ts'
 import { surveySpots } from './surveySpots.ts'
@@ -79,7 +80,7 @@ async function bakeOsaka(io: BakeIO) {
     const covered: any[] = []
     const cuts: any[] = ramps.filter((r) => r.to.y === y).map((r) => opening(r))
     for (const well of jointWells) if (well.y === y) cuts.push(box(well))
-    if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid])
+    if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid], ...lucua1100Floor2Cuts.map((ring) => [ring]))
     if (y === 12) cuts.push([aobaVoid])
     if (y === 39) cuts.push([HANKYU_ATRIUM_VOID])
     if (y === 0)

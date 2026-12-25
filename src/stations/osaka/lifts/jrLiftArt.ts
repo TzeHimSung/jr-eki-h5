@@ -43,6 +43,8 @@ import { southGateLiftU } from './southGateLiftULayout.ts'
 import { southGateLiftUArt } from './southGateLiftUArt.ts'
 import { southLocalLift } from './southLocalLiftLayout.ts'
 import { southLocalLiftArt } from './southLocalLiftArt.ts'
+import { lucuaInteriorLifts } from './lucuaInteriorLiftsLayout.ts'
+import { lucuaInteriorLiftsArt } from './lucuaInteriorLiftsArt.ts'
 import {
   JR,
   JR_LINES,
@@ -467,7 +469,8 @@ export function stationLifts(scene: T.Scene) {
     westCorridor = westCorridorLiftArt(scene),
     southGateBridge = southGateBridgeLiftArt(scene),
     southGatePlaza = southGateLiftUArt(scene),
-    southLocal = southLocalLiftArt(scene)
+    southLocal = southLocalLiftArt(scene),
+    lucuaInterior = lucuaInteriorLiftsArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -487,5 +490,6 @@ export function stationLifts(scene: T.Scene) {
     southGateBridge(time, p, ride?.lift === southGateBridgeLift ? ride : undefined)
     southGatePlaza(time, p, ride?.lift === southGateLiftU ? ride : undefined)
     southLocal(time, p, ride?.lift === southLocalLift ? ride : undefined)
+    lucuaInterior(time, p, ride && (lucuaInteriorLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
   }
 }

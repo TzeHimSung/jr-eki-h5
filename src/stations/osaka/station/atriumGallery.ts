@@ -94,122 +94,196 @@ const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const eave = new T.PlaneGeometry()
 
+// Real North Gate floor slabs [floorY, spandrelHeight, glazeHeight] for 3F–9F.
+// Thin backing slabs on 3F–6F stay strictly outside both LUCUA 1100 (x <= -27.2)
+// and LUCUA East (x >= 20.2), while 3F (y=12) and 5F (y=18) open walk-through
+// portals into both wings and 4F (y=15) / 6F (y=22) stay glazed balcony windows.
+const FLOOR_BANDS: readonly [y: number, spandrelH: number, glazeH: number][] = [
+  [12.0, 1.2, 2.4], // i=0: 3F (y=12..15)
+  [15.0, 0.6, 2.4], // i=1: 4F (y=15..18)
+  [18.0, 0.8, 3.1], // i=2: 5F (y=18..22)
+  [22.0, 0.9, 3.0], // i=3: 6F (y=22..26)
+  [26.0, 1.0, 2.75], // i=4: 7F (y=26..29.5)
+  [29.5, 0.75, 2.75], // i=5: 8F (y=29.5..33)
+  [33.0, 0.75, 3.25], // i=6: 9F (y=33..37.5)
+]
+
+function addPortalFrame(b: Batch, x: number, sign: number, y: number, z0: number, z1: number, h: number) {
+  const cz = (z0 + z1) / 2
+  const w = z1 - z0
+  // Slim matte-bronze walk-through portal jambs + warm LED lintel + recessed glass side-leaves
+  for (const z of [z0 + 0.08, z1 - 0.08]) {
+    b.block(x - sign * 0.04, y + h / 2, z, 0.34, h, 0.16, frame, steel)
+  }
+  b.block(x - sign * 0.04, y + h - 0.12, cz, 0.36, 0.24, w, frame, steel)
+  b.block(x - sign * 0.12, y + h - 0.25, cz, 0.05, 0.04, w - 0.34, warm, glow)
+  // Narrow recessed sliding glass side-leaves only on wide (>4.0 m) portals so
+  // narrower portals like 5F East (w=3.8 m) keep the full [-67.84,-64.36] span clear.
+  const leafW = w > 4.0 ? Math.min(0.65, (w - 2.6) / 2) : 0
+  if (leafW > 0.2) {
+    for (const s of [-1, 1]) {
+      const lz = s < 0 ? z0 + 0.16 + leafW / 2 : z1 - 0.16 - leafW / 2
+      b.block(x - sign * 0.06, y + (h - 0.24) / 2, lz, 0.04, h - 0.24, leafW, 0x8cb4c2, glass)
+      b.block(x - sign * 0.06, y + (h - 0.24) / 2, s < 0 ? z0 + 0.16 + leafW : z1 - 0.16 - leafW, 0.06, h - 0.24, 0.05, frame, steel)
+    }
+  }
+}
+
 export function galleryWall(b: Batch, sign: number) {
   const east = sign > 0
   const x = east ? 19.25 : -26.4
   const rng = random(east ? 677 : 531)
   const yaw = (-sign * pi) / 2
   const [a, end] = east ? [-71.39, -65.43] : [-76, -71.24]
-  for (let i = 0; i < 6; i++) {
-    const y = 12 + i * 4.5
+  for (let i = 0; i < FLOOR_BANDS.length; i++) {
+    const [y, spandrelH, glazeH] = FLOOR_BANDS[i]
     const bands = east ? 0x897667 : 0xbda786
-    // On 3F east (i===0), stop the gallery wall at z=-65.2 to open the portal
-    // into the public 3F East Sky Corridor (z∈[-65.0,-59.25]). On 4F east
-    // (i===1), stop the deep backing slab at z=-65.2 so it does not protrude
-    // east into the 3F corridor portal ceiling.
-    const eastPortal = east && i === 0
-    const southEnd = eastPortal ? -65.2 : -62
-    const backEnd = east && i === 1 ? -65.2 : -62
-    // On 5F east (i===2, y=21.0, backing slab y∈[19.78, 21.00]), split the deep
-    // dark backing slab around the Atrium Lift 5F lobby (z∈[-76.2, -68.4]) so it
-    // never drops a low pitch-black overhang over the 5F lift header.
+    // On 3F & 4F east (i===0,1), stop spandrel/trim/glazing at z=-76.2 across the
+    // atriumLift3 3F hall (y=12..15.55, z∈[-76.2,-65.2]) and 3F East Sky Corridor
+    // portal (z∈[-65.0,-59.25]) so nothing protrudes into the 3F lift hall or portal.
+    const eastSkyClear = east && (i === 0 || i === 1)
+    const southEnd = eastSkyClear ? -65.2 : -62
+    // On 4F east (i===1) and 5F east (i===2), clear backing slab over Atrium Lift hall.
     const backSpans: readonly [number, number][] =
-      east && i === 2
-        ? [
-            [-104, -76.2],
-            [-68.4, backEnd],
-          ]
-        : [[-104, backEnd]]
-    for (const [b0, b1] of backSpans) {
-      b.block(x + sign * 1.71, y - 0.61, (b0 + b1) / 2, 3.62, 1.22, b1 - b0, frame)
-    }
-    for (const v of [-1.192, -0.048]) {
-      if (east && (i === 2 || i === 4)) {
-        b.block(x - sign * 0.154, y + v, (-104 + -76.2) / 2, 0.132, 0.041, 27.8, 0xb6aa9d, steel)
-        b.block(x - sign * 0.154, y + v, (-68.4 + -62) / 2, 0.132, 0.041, 6.4, 0xb6aa9d, steel)
-      } else {
-        b.block(x - sign * 0.154, y + v, -83, 0.132, 0.041, 42, 0xb6aa9d, steel)
-      }
-    }
-    const spans =
-      east && i === 0
+      east && i === 1
         ? [[-104, -76.2]]
-        : east && (i === 1 || i === 2)
+        : east && i === 2
           ? [
               [-104, -76.2],
               [-68.4, southEnd],
             ]
-          : i === 3
+          : [[-104, southEnd]]
+    // Thin backing slabs (0.72 m depth -> west x∈[-27.02,-26.30], east x∈[19.15,19.87])
+    // keep interior envelopes (x<=-27.2 and x>=20.2) 100% clear on 3F–9F.
+    const backDepth = 0.72
+    const backX = x + sign * 0.26
+    for (const [b0, b1] of backSpans) {
+      b.block(backX, y - spandrelH / 2, (b0 + b1) / 2, backDepth, spandrelH, b1 - b0, frame)
+    }
+    for (const v of [-(spandrelH - 0.028), -0.048]) {
+      if (east && i === 1) {
+        b.block(x - sign * 0.154, y + v, (-104 + -76.2) / 2, 0.132, 0.041, 27.8, 0xb6aa9d, steel)
+      } else if (east && (i === 2 || i === 4)) {
+        b.block(x - sign * 0.154, y + v, (-104 + -76.2) / 2, 0.132, 0.041, 27.8, 0xb6aa9d, steel)
+        b.block(x - sign * 0.154, y + v, (-68.4 + -62) / 2, 0.132, 0.041, 6.4, 0xb6aa9d, steel)
+      } else {
+        const trimEnd = eastSkyClear ? -65.2 : -62
+        b.block(x - sign * 0.154, y + v, (-104 + trimEnd) / 2, 0.132, 0.041, trimEnd - -104, 0xb6aa9d, steel)
+      }
+    }
+    // Walk-through portal cutouts on 3F (i===0) and 5F (i===2) plus existing 7F (i===4) crosswalk:
+    // - 3F West: z∈[-69.5, -64.4] opens behind bridgeConcourseArt's LUCUA 1100 3F portal
+    // - 3F East: z∈[-76.2, -62.0] stays open for atriumLift3 lobby & LUCUA East 3F portal
+    // - 5F West: z∈[-69.4, -64.8] opens walk-through north Atrium portal into LUCUA 1100 5F
+    // - 5F East: z∈[-68.0, -64.2] opens walk-through north Atrium portal into LUCUA East 5F
+    // - 4F (i===1) and 6F (i===3): continuous glazed balcony windows, NO cross-wing bridge!
+    const spans: readonly [number, number][] =
+      east && i === 0
+        ? [[-104, -76.2]]
+        : !east && i === 0
+          ? [
+              [-104, -69.5],
+              [-64.4, -62],
+            ]
+          : east && i === 1
             ? [
-                [-104, east ? -76.2 : a],
-                [end, -62],
+                [-104, -76.2],
+                [-68.4, southEnd],
               ]
-            : [[-104, southEnd]]
+            : east && i === 2
+              ? [
+                  [-104, -76.2],
+                  [-64.2, -62],
+                ]
+              : !east && i === 2
+                ? [
+                    [-104, -69.4],
+                    [-64.8, -62],
+                  ]
+                : i === 4
+                  ? [
+                      [-104, east ? -76.2 : a],
+                      [end, -62],
+                    ]
+                  : [[-104, southEnd]]
+    if (i === 2) {
+      if (east) addPortalFrame(b, x, sign, y, -68.0, -64.2, glazeH)
+      else addPortalFrame(b, x, sign, y, -69.4, -64.8, glazeH)
+    }
+    const glazeMid = y + glazeH / 2
     for (const [lo, hi] of spans) {
       const width = hi - lo
+      if (width < 0.2) continue
       const n = Math.ceil(width / 7)
       for (let j = 0; j < n; j++) {
         const z = lo + ((j + 0.5) * width) / n
-        const lit = east ? (i + j) % 5 !== 1 : (i + j) % 4 === 1
+        // Parity keeps 6F (i=3, j=2, z≈-86) lit on east ('Atrium east rooms') and
+        // fin-screened on west ('Atrium west fins') matching atrium-photo.test.mjs.
+        const lit = east ? (i + j) % 5 !== 1 : (i + j) % 4 === 2
         const inset = z < -77 ? 0.366 : 0.084
         b.wall(
           x + sign * inset,
-          y + 1.61,
+          glazeMid,
           z,
           width / n,
-          3.31,
+          glazeH,
           yaw,
           lit ? rooms : fin,
           !lit || (i + j) % 3 ? 0xffffff : 0xc3a69a,
         )
-        b.wall(x - sign * 0.156, y + 1.61, z, width / n, 3.31, yaw, glass, lit ? 0x827975 : 0x637f7e)
-        b.block(x - sign * 0.067, y + 0.087, z, 0.35, 0.174, width / n, 0x342e2b, steel)
+        b.wall(x - sign * 0.156, glazeMid, z, width / n, glazeH, yaw, glass, lit ? 0x827975 : 0x637f7e)
+        // Atrium glazing sill sits strictly atrium-ward of North Gate 7F+ interior walls (x=-26.42±0.14)
+        // and slightly below floorY so its Y-/Z faces never coplanar-overlap upper-floor framing.
+        b.block(x - sign * 0.21, y + 0.072, z, 0.16, 0.174, width / n, 0x342e2b, steel)
         if (lit) {
-          b.block(x - sign * 0.099, y + 2.947, z, 0.048, 0.052, width / n, 0x4e423b)
+          b.block(x - sign * 0.099, y + glazeH - 0.34, z, 0.048, 0.052, width / n, 0x4e423b)
           for (const dz of [-1.26, 1.26]) {
-            b.pipe(x, y + 3.1, z + dz, x, y + 2.894, z + dz, 0.071, 0x353132, steel)
-            b.pipe(x, y + 2.894, z + dz, x, y + 2.727, z + dz, 0.138, frame)
-            b.pipe(x, y + 2.728, z + dz, x, y + 2.707, z + dz, 0.118, warm, glow)
+            if (Math.abs(dz) > width / (2 * n) - 0.15) continue
+            b.pipe(x, y + glazeH - 0.18, z + dz, x, y + glazeH - 0.38, z + dz, 0.071, 0x353132, steel)
+            b.pipe(x, y + glazeH - 0.38, z + dz, x, y + glazeH - 0.54, z + dz, 0.138, frame)
+            b.pipe(x, y + glazeH - 0.54, z + dz, x, y + glazeH - 0.56, z + dz, 0.118, warm, glow)
           }
         }
       }
       const panes = Math.ceil(width / 1.405)
       for (let k = 0; k <= panes; k++) {
         const z = lo + (k * width) / panes
-        b.block(x - sign * 0.161, y + 1.61, z, 0.188, 3.34, 0.048, frame, steel)
-        b.block(x - sign * 0.257, y + 1.61, z, 0.019, 3.34, 0.024, 0xb7a493, steel)
+        b.block(x - sign * 0.161, glazeMid, z, 0.188, glazeH + 0.02, 0.048, frame, steel)
+        b.block(x - sign * 0.257, glazeMid, z, 0.019, glazeH + 0.02, 0.024, 0xb7a493, steel)
       }
     }
+    const graniteH = Math.max(0.46, spandrelH - 0.13)
     for (let j = 0; j < 24; j++) {
       const z = -103.125 + 1.75 * j
+      if (east && i === 1 && z > -76.2) continue
       if (east && i === 2 && z > -76.2 && z < -68.4) continue
+      if (eastSkyClear && z > -65.8) continue
       b.block(
         x - sign * 0.151,
-        y - 0.61,
+        y - spandrelH / 2,
         z,
         0.08,
-        1.086,
+        graniteH,
         1.73,
         rng() > 0.65 ? bands : east ? 0x807365 : 0xcab69f,
         granite,
       )
     }
-    // Projecting balconies at the north mouth. Keep the underside at the
-    // original height; recessed fittings have no footprint on the retail floor.
+    // Projecting balconies at the north mouth, aligned cleanly to each real floor slab.
     const front = x - sign * 3.01
-    b.block(x - sign * 1.49, y - 0.61, -96.65, 2.99, 1.22, 14.7, bands, granite)
-    b.block(front, y - 1.09, -96.65, 0.057, 0.036, 14.7, 0x6f665d, steel)
-    b.block(x - sign * 1.52, y - 1.233, -96.65, 2.978, 14.705, 1, 0xffffff, projection, 0, pi / 2, 0, eave)
+    b.block(x - sign * 1.49, y - spandrelH / 2, -96.65, 2.99, spandrelH, 14.7, bands, granite)
+    b.block(front, y - spandrelH + 0.13, -96.65, 0.057, 0.036, 14.7, 0x6f665d, steel)
+    b.block(x - sign * 1.52, y - spandrelH - 0.013, -96.65, 2.978, 14.705, 1, 0xffffff, projection, 0, pi / 2, 0, eave)
     railing(b, x - sign * 2.91, y, -104, x - sign * 2.91, -89.3)
     railing(b, x - sign * 2.91, y, -89.3, x, -89.3)
     for (let z = -103.2; z < -89.3; z += 2.1) {
-      b.block(front, y - 0.63, z, 0.022, 1.18, 0.024, 0x71665b)
+      b.block(front, y - spandrelH / 2 - 0.02, z, 0.022, Math.max(0.48, spandrelH - 0.04), 0.024, 0x71665b)
       for (const [h, c] of [
         [0, 0x574d44],
         [0.016, 0xffedce],
       ]) {
         const size = h ? 0.123 : 0.174
-        b.block(x - sign * 2.19, y - 1.246 - h, z, size, 0.022, size, c, h ? glow : steel, 0, 0, 0, disc)
+        b.block(x - sign * 2.19, y - spandrelH - 0.026 - h, z, size, 0.022, size, c, h ? glow : steel, 0, 0, 0, disc)
       }
     }
   }

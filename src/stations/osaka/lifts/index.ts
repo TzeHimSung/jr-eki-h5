@@ -1,5 +1,5 @@
-// Single source of truth aggregating Osaka Station's 45 interactive lift banks
-// (22 paid JR barrier-free lifts + 23 public commercial/interchange lifts).
+// Single source of truth aggregating Osaka Station's 48 interactive lift banks
+// (22 paid JR barrier-free lifts + 26 public commercial/interchange lifts).
 import { southExpress } from '../districts/south/sunLayout.ts'
 import { westCorridorLift, westCorridorLiftPlan } from '../station/skyCorridorLayout.ts'
 import { transferLifts, transferPlan } from '../station/westTransferLayout.ts'
@@ -15,6 +15,7 @@ import { inogateLiftPlan, inogateLifts } from './inogateLiftLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { kitteLift, kitteLiftPlan } from './kitteLiftLayout.ts'
 import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
+import { lucuaInteriorLifts, lucuaInteriorLiftsPlan } from './lucuaInteriorLiftsLayout.ts'
 import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
 import { southGateBridgeLift, southGateBridgeLiftPlan } from './southGateBridgeLiftLayout.ts'
 import { southGateLiftU, southGateLiftUPlan } from './southGateLiftULayout.ts'
@@ -39,6 +40,7 @@ export const commercialPublicLifts = [
   southGateBridgeLift,
   southGateLiftU,
   southLocalLift,
+  ...lucuaInteriorLifts,
 ]
 
 export const commercialPublicLiftPlans = [
@@ -57,6 +59,7 @@ export const commercialPublicLiftPlans = [
   southGateBridgeLiftPlan,
   southGateLiftUPlan,
   southLocalLiftPlan,
+  lucuaInteriorLiftsPlan,
 ]
 
 export const paidStationLiftPlans = [westLiftPlan, bridgeLiftPlan]

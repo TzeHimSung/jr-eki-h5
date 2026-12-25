@@ -259,26 +259,76 @@ function northFacadeWall(
   topY = 17.56,
   wing?: 'lucua' | 'lucua1100',
   skipRanges?: readonly (readonly [number, number])[],
+  openPortals?: readonly (readonly [number, number])[],
 ) {
   const w = x1 - x0
   if (w < 0.2) return
   const cx = (x0 + x1) / 2
   const upperH = Math.max(1.2, topY - 14.66)
-  // Warm limestone dado & upper horizontal-ribbed cladding along the building side.
-  b.block(cx, 12.18, z - 0.06, w, 0.36, 0.14, bronze, steel)
-  b.block(cx, 13.5, z - 0.08, w, 2.3, 0.12, limestone, stoneMat)
+  // Split lower dado & limestone wall (y ∈ [12.0, 14.65]) around walk-through 3F
+  // portal openings into LUCUA / LUCUA 1100 3F while preserving the continuous upper fascia.
+  const activeCuts = (openPortals ?? [])
+    .filter(([p0, p1]) => p1 > x0 + 0.05 && p0 < x1 - 0.05)
+    .map(([p0, p1]) => [Math.max(x0, p0), Math.min(x1, p1)] as const)
+    .sort((a, c) => a[0] - c[0])
+  const lowerSegs: [number, number][] = []
+  let cursor = x0
+  for (const [p0, p1] of activeCuts) {
+    if (p0 > cursor + 0.04) lowerSegs.push([cursor, p0])
+    cursor = Math.max(cursor, p1)
+  }
+  if (cursor < x1 - 0.04) lowerSegs.push([cursor, x1])
+  for (const [s0, s1] of lowerSegs) {
+    const sw = s1 - s0
+    const sx = (s0 + s1) / 2
+    b.block(sx, 12.18, z - 0.06, sw, 0.36, 0.14, bronze, steel)
+    b.block(sx, 13.5, z - 0.08, sw, 2.3, 0.12, limestone, stoneMat)
+  }
   b.block(cx, 14.65 + upperH / 2, z - 0.08, w, upperH, 0.12, warmStone, stoneMat)
   b.block(cx, topY - 0.22, z - 0.04, w - 0.2, 0.05, 0.08, 0xffeed2, glow)
   const bays = Math.max(1, Math.round(w / 5.4))
   const bayW = w / bays
   for (let i = 0; i <= bays; i++) {
     const px = x0 + bayW * i
-    b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xe2ddd2, stoneMat)
+    const hitsCut = activeCuts.some(([p0, p1]) => px > p0 - 0.12 && px < p1 + 0.12)
+    if (hitsCut) {
+      b.block(px, 14.65 + upperH / 2, z - 0.02, 0.34, upperH, 0.18, 0xe2ddd2, stoneMat)
+    } else {
+      b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xe2ddd2, stoneMat)
+    }
   }
   const skipped = (bx: number, halfSpan: number) =>
     !!skipRanges?.some(([s0, s1]) => bx + halfSpan > s0 - 0.45 && bx - halfSpan < s1 + 0.45)
 
+  const paintOpenPortal = (p0: number, p1: number, mat: T.MeshBasicMaterial) => {
+    const pw = p1 - p0
+    const px = (p0 + p1) / 2
+    // Crisp bronze portal jambs, warm overhead lintel, threshold strip & recessed glass side-leaves
+    for (const jx of [p0 + 0.07, p1 - 0.07]) {
+      b.block(jx, 13.32, z - 0.04, 0.14, 2.64, 0.22, bronze, steel)
+    }
+    b.block(px, 14.62, z - 0.04, pw + 0.12, 0.12, 0.24, bronze, steel)
+    b.block(px, 14.54, z - 0.02, pw - 0.28, 0.036, 0.08, 0xffefd2, glow)
+    b.block(px, 12.008, z - 0.04, pw - 0.24, 0.014, 0.34, 0x45494e, steel)
+    const signW = Math.min(3.4, pw - 0.12)
+    b.block(px, 15.05, z + 0.02, signW + 0.16, 0.48, 0.06, 0x191a1d, steel)
+    b.wall(px, 15.05, z + 0.056, signW, 0.42, 0, mat)
+  }
+
   if (!wing) {
+    const elbowPortalMat =
+      activeCuts.length > 0
+        ? umedaFaceMaterial(
+            { jp: 'ルクア 3F 入口', en: 'LUCUA 3F Entrance', align: 'center' },
+            3.2,
+            0.42,
+            'lucua',
+            '3F LUCUA elbow sky corridor entrance',
+          )
+        : null
+    if (elbowPortalMat) {
+      for (const [p0, p1] of activeCuts) paintOpenPortal(p0, p1, elbowPortalMat)
+    }
     // Enrich blank curtain-wall segments with dark-framed architectural glass bays,
     // slim silver mullions, warm transom glow, and OSC gallery showcase frames.
     const galleryMat = signMaterial(
@@ -309,6 +359,7 @@ function northFacadeWall(
     for (let i = 0; i < bays; i++) {
       const bx = x0 + (i + 0.5) * bayW
       if (skipped(bx, bayW * 0.48)) continue
+      if (activeCuts.some(([p0, p1]) => bx + bayW * 0.48 > p0 - 0.1 && bx - bayW * 0.48 < p1 + 0.1)) continue
       const winW = Math.max(1.8, bayW - 0.72)
       const frameH = Math.min(3.55, topY - 12.62)
       const frameCy = 12.42 + frameH / 2
@@ -335,25 +386,22 @@ function northFacadeWall(
       en: wing === 'lucua' ? 'LUCUA 3F Entrance' : 'LUCUA 1100 3F Entrance',
       align: 'center',
     },
-    3.6,
+    3.4,
     0.42,
     'lucua',
     `3F ${wing} sky corridor entrance`,
   )
+  for (const [p0, p1] of activeCuts) paintOpenPortal(p0, p1, portalMat)
   const midBay = Math.floor(bays / 2)
   for (let i = 0; i < bays; i++) {
     const bx = x0 + (i + 0.5) * bayW
     if (skipped(bx, bayW * 0.5)) continue
+    if (activeCuts.some(([p0, p1]) => bx + bayW * 0.45 > p0 && bx - bayW * 0.45 < p1)) continue
     const winW = Math.max(2.6, bayW - 0.85)
     const isPortal = i === midBay || (bays >= 10 && (i === 2 || i === bays - 3))
     if (isPortal) {
-      // Recessed glazed double sliding door entry into LUCUA / LUCUA 1100 3F
-      b.block(bx, 13.38, z - 0.01, winW, 2.68, 0.06, 0x262a31, steel)
-      b.block(bx, 13.36, z + 0.025, winW - 0.26, 2.48, 0.02, 0xf2dfc0, glow)
-      b.block(bx, 13.36, z + 0.042, winW - 0.22, 2.5, 0.018, 0x7ea6b6, glass)
-      b.block(bx, 13.36, z + 0.055, 0.05, 2.52, 0.03, bronze, steel)
-      b.block(bx, 15.05, z + 0.02, Math.min(3.8, winW), 0.48, 0.06, 0x191a1d, steel)
-      b.wall(bx, 15.05, z + 0.056, Math.min(3.6, winW - 0.16), 0.42, 0, portalMat)
+      // Fallback framed doorway when no explicit openPortals override was supplied
+      paintOpenPortal(bx - 1.6, bx + 1.6, portalMat)
     } else if (i % 2 === 0) {
       // Illuminated 3F retail display showcase window
       b.block(bx, 13.52, z - 0.005, winW, 2.16, 0.05, 0x3b3632, steel)
@@ -680,13 +728,32 @@ export function skyCorridorArt(scene: T.Scene) {
   // Overhead limestone header above the x∈[17.70, 19.86] Atrium Lift 3F portal (y=15.30..16.36)
   b.block(18.78, 15.83, -65.04, 2.24, 1.06, 0.18, limestone, stoneMat)
   b.block(18.78, 15.32, -65.02, 2.2, 0.04, 0.14, 0xffeed2, glow)
-  northFacadeWall(b, 19.86, 55.5, -65.0, 16.36, undefined, [
-    [eastRestrooms.x0, eastRestrooms.x1],
-    [eastCoinLockers.x0, eastCoinLockers.x1],
+  northFacadeWall(
+    b,
+    19.86,
+    55.5,
+    -65.0,
+    16.36,
+    undefined,
+    [
+      [eastRestrooms.x0, eastRestrooms.x1],
+      [eastCoinLockers.x0, eastCoinLockers.x1],
+    ],
+    [
+      [20.2, 23.2],
+      [47.4, 51.0],
+    ],
+  )
+  northFacadeWall(b, 55.5, 116.4, -57.6, 17.56, 'lucua', undefined, [
+    [67.7, 70.9],
+    [84.4, 87.6],
+    [101.0, 104.2],
   ])
-  northFacadeWall(b, 55.5, 116.4, -57.6, 17.56, 'lucua')
   northFacadeWall(b, 116.4, 127.4, -54.56)
-  northFacadeWall(b, -120.3, -26.4, -57.6, 17.56, 'lucua1100', [[westRestrooms.x0, westRestrooms.x1]])
+  northFacadeWall(b, -120.3, -26.4, -57.6, 17.56, 'lucua1100', [[westRestrooms.x0, westRestrooms.x1]], [
+    [-108.1, -104.9],
+    [-41.8, -38.6],
+  ])
   soffitOverhang(b, 16.36, 52.0, -65.0, -59.25, 16.36)
   soffitOverhang(b, 47.5, 116.4, -57.6, -52.0)
   soffitOverhang(b, 116.4, 127.4, -54.6, -49.6)

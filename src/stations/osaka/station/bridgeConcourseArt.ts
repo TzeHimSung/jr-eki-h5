@@ -1084,11 +1084,20 @@ function northWest3fPortals(b: Batch) {
   for (const s of sides) {
     b.block(lx + 0.065, 14.26, lz + s * (lw / 2 + 0.04), 0.04, lh, 0.075, 0xffdfaa, glow)
   }
-  // Clear glass glazing & slim black vertical mullions (keeping z=-65.0, y=14.2 unobstructed)
-  b.block(lx + 0.02, 14.1, lz, 0.025, 4.2, lw - 0.42, 0x7ea4b4, clearGlass)
-  for (const mz of [-68.1, -66.95, -65.8]) {
+  // Open walk-through automatic double-door portal (z ∈ [-68.20, -65.70], y ∈ [12.0, 14.58])
+  // flanked by glazed side-lights (keeping z=-65.0, y=14.2 unobstructed) and upper transom glass.
+  for (const [z0, z1] of [
+    [-69.1, -68.2],
+    [-65.7, -64.8],
+  ]) {
+    b.block(lx + 0.02, 13.29, (z0 + z1) / 2, 0.025, 2.58, z1 - z0, 0x7ea4b4, clearGlass)
+  }
+  b.block(lx + 0.02, 15.67, lz, 0.025, 1.06, lw - 0.42, 0x7ea4b4, clearGlass)
+  for (const mz of [-68.2, -65.7]) {
     b.block(lx + 0.04, 14.1, mz, 0.06, 4.2, 0.075, 0x16171a, steel)
   }
+  b.block(lx + 0.04, 15.67, -66.95, 0.06, 1.06, 0.075, 0x16171a, steel)
+  b.block(lx + 0.02, 12.008, lz, 0.24, 0.014, 2.5, 0x3b3f45, steel)
   b.block(lx + 0.04, 14.86, lz, 0.08, 0.56, lw - 0.22, 0x16171a, steel)
   const lucua1100Sign = signMaterial(
     'lucua-1100-3f-portal-sign',
