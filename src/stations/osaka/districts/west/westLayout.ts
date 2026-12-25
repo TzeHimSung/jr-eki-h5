@@ -290,6 +290,8 @@ g.block(0, -186, 81, 12, 32)
 g.block(0, -197, 56.5, 28, 10)
 g.block(0, -240, 58, 24, 13)
 g.block(0, -236, 99, 5.9, 10)
+// Twin red & navy Japan Post Posukuma mailboxes along south 1F Post Office frontage
+g.block(0, -236.35, 116.78, 2.34, 0.56, 0, 1.8)
 // KITTE Osaka 1F Atrium "Merry go Christmas 2026" 5 m wooden karakuri toy tree carousel dais
 export const kitteTree = { x: -207.0, z: 72.0, r: 1.95 }
 west.fixtures.push({

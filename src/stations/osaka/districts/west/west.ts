@@ -225,7 +225,7 @@ export function westDistrict(scene: T.Scene) {
     return g
   }
   jpTower(region('JP Tower Osaka', -248, 88, 1050))
-  const tickKitte = kitte(region('KITTE Atrium', -233, 79, 161, -1, 25))
+  const tickKitte = kitte(region('KITTE Atrium', -233, 79, 161, -1, 38))
   const terminal = herbisTerminal(scene)
   const walk = herbisWalk(scene)
   const plinth = entPlinth(scene)

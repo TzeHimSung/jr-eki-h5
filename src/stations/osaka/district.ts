@@ -3,6 +3,8 @@ import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
 import type { BoardFace } from './rail/platformPainter.ts'
 import { linksDistrict } from './districts/east/links.ts'
 import { westDistrict } from './districts/west/west.ts'
+import { kitteB1Art } from './districts/west/kitteB1Art.ts'
+import { kitteUpperArt } from './districts/west/kitteUpperArt.ts'
 import { inogate6fArt } from './districts/west/inogate6fArt.ts'
 import { publicInteriors } from './districts/interiors/interiors.ts'
 import { arcades } from './districts/underground/underground.ts'
@@ -100,6 +102,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const market = hankyuMarket(scene)
   const roofs = upperDistrict(scene)
   const west = westDistrict(scene)
+  const kitteB1 = kitteB1Art(scene)
+  const kitteUpper = kitteUpperArt(scene)
   const inogate6f = inogate6fArt(scene)
   const hanshin = hanshinDistrict(scene)
   const south = southGate(scene)
@@ -302,6 +306,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     market(p)
     roofs(time, p)
     west(time, p)
+    kitteB1(p)
+    kitteUpper(p)
     inogate6f(p)
     hanshin(p)
     south(p)
