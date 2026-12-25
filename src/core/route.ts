@@ -8,6 +8,7 @@ import {
   beltCenter,
   beltHalfWidth,
   beltLanding,
+  navZoneMask,
   rampY,
   railMargin,
   type Pos,
@@ -65,18 +66,30 @@ export async function makeGuide(
     // Include waiting, boarding and exiting on ordinary platform walks,
     // but favour the cars when navigating to a lift landing explicitly.
     const paidLiftCost = liftAt(world, goal) ? 2 : 10.5
+    const goalMask = navZoneMask(world.navZones, goal)
     return (p: Pos): Pos[] => {
       const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
       const origin = clearNewel(escalators, p) ?? p
-      // The query is shared by active guides; select the cost per call.
+      // The query is shared by active guides; select the cost and zone mask per call.
       query.defaultFilter.setAreaCost(4, paidLiftCost)
-      const { success, path } = query.computePath(origin, goal, {
+      const mask = world.navZones?.length ? navZoneMask(world.navZones, origin) | goalMask : 0xffff
+      const opts = {
         halfExtents: { x: 2, y: 0.82, z: 2 },
         maxPathPolys: 4096,
         maxStraightPathPoints: 2048,
-      })
-      if (!success || !path.length) return []
-      const end = path.at(-1)!
+      }
+      query.defaultFilter.includeFlags = mask
+      let { success, path } = query.computePath(origin, goal, opts)
+      let end = path.at(-1)
+      if (
+        mask !== 0xffff &&
+        (!success || !path.length || !end || Math.hypot(end.x - goal.x, end.y - goal.y, end.z - goal.z) > 1)
+      ) {
+        query.defaultFilter.includeFlags = 0xffff
+        ;({ success, path } = query.computePath(origin, goal, opts))
+        end = path.at(-1)
+      }
+      if (!success || !path.length || !end) return []
       if (Math.hypot(end.x - goal.x, end.y - goal.y, end.z - goal.z) > 1) return []
       // The funnel skips coplanar turns in XZ, including straight flights.
       // Lift samples onto the exact same surface the player uses.

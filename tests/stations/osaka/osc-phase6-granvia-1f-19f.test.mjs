@@ -103,7 +103,8 @@ test('Phase 6 Contracts: 52 lifts / 189 landings, <=500 places, Granvia Express 
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
     189,
   )
-  assert.ok(w.places.length <= 500, `global places budget exceeded: ${w.places.length} > 500`)
+  // Approved Umeda Direct-Link Expansion P1 curated places ceiling (<=560)
+  assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)
   assert.ok(w.lifts.includes(granviaExpressLift), 'granviaExpressLift must be registered in osakaLifts')
 
   // granviaExpressLift exact 1F <-> 19F contract (+X opening at (-45.30, y, 89.25))

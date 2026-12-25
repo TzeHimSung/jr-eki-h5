@@ -219,12 +219,36 @@ export type DepartureBoard = {
   heading: string
   rows: DepartureRow[]
 }
+export type NavZone = {
+  readonly flag: number
+  readonly x0: number
+  readonly z0: number
+  readonly x1: number
+  readonly z1: number
+  readonly yMin?: number
+  readonly yMax?: number
+  readonly publicOnly?: boolean
+}
+export function inNavZone(zone: NavZone, x: number, y: number, z: number, pad = 0) {
+  if (zone.yMin !== undefined && y < zone.yMin - pad) return false
+  if (zone.yMax !== undefined && y > zone.yMax + pad) return false
+  return x >= zone.x0 - pad && x <= zone.x1 + pad && z >= zone.z0 - pad && z <= zone.z1 + pad
+}
+export function navZoneMask(zones: readonly NavZone[] | undefined, p: Pos, pad = 2.5) {
+  if (!zones?.length) return 0xffff
+  let mask = 0x0001
+  for (const zone of zones) {
+    if (inNavZone(zone, p.x, p.y, p.z, pad)) mask |= zone.flag
+  }
+  return mask
+}
 export interface WalkMap {
   start: Spawn & { pitch?: number }
   lifts: LiftBank[]
   levels: number[]
   floorNames: string[]
   floorLabel(p: Pos): string
+  navZones?: readonly NavZone[]
   places: Place[]
   areas: Area[]
   surfaces: Surface[]

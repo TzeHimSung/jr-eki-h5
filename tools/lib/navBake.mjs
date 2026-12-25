@@ -10,6 +10,7 @@ import {
   beltDirections,
   beltLanding,
   contains,
+  inNavZone,
   localPoint,
   onRamp,
   orientedRect,
@@ -107,6 +108,7 @@ export async function bakeDualNavMeshes({
   gates,
   lifts,
   envelopes = [],
+  navZones = [],
   extraHoleClearance,
 }) {
   await init()
@@ -298,6 +300,67 @@ export async function bakeDualNavMeshes({
         }
         if (!polyRefs.size) throw Error('Missing gate ' + gate.name)
         for (const ref of polyRefs) result.navMesh.setPolyArea(ref, 1)
+      }
+    }
+    if (navZones.length) {
+      const paidAreas = areas.filter((a) => a.paid)
+      const isPaidPoint = (x, y, z) =>
+        !publicOnly && paidAreas.some((a) => Math.abs(a.y - y) < 1.2 && contains(a, x, z, 0.35))
+      const zoneForVertex = (x, y, z, paidPoint) => {
+        for (const zn of navZones) {
+          if (zn.publicOnly && paidPoint) continue
+          if (inNavZone(zn, x, y, z, 0.35)) return zn.flag
+        }
+        return 0x0001
+      }
+      for (let i = 0; i < result.navMesh.getMaxTiles(); i++) {
+        const tile = result.navMesh.getTile(i)
+        const header = tile?.header?.()
+        if (!header || header.polyCount() <= 0) continue
+        const base = result.navMesh.getPolyRefBase(tile)
+        const offBase = header.offMeshBase()
+        for (let j = 0; j < header.polyCount(); j++) {
+          const poly = tile.polys(j)
+          const vc = poly.vertCount()
+          let flag = 0x0001
+          if (j >= offBase) {
+            const v0 = poly.verts(0) * 3,
+              v1 = poly.verts(1) * 3
+            const x0 = tile.verts(v0),
+              y0 = tile.verts(v0 + 1),
+              z0 = tile.verts(v0 + 2)
+            const x1 = tile.verts(v1),
+              y1 = tile.verts(v1 + 1),
+              z1 = tile.verts(v1 + 2)
+            const f0 = zoneForVertex(x0, y0, z0, isPaidPoint(x0, y0, z0))
+            const f1 = zoneForVertex(x1, y1, z1, isPaidPoint(x1, y1, z1))
+            const nonBase = (f0 | f1) & ~0x0001
+            flag = nonBase || 0x0001
+          } else {
+            let cx = 0,
+              cy = 0,
+              cz = 0
+            for (let k = 0; k < vc; k++) {
+              const vi = poly.verts(k) * 3
+              cx += tile.verts(vi)
+              cy += tile.verts(vi + 1)
+              cz += tile.verts(vi + 2)
+            }
+            const paidPoint = isPaidPoint(cx / vc, cy / vc, cz / vc)
+            let common = null
+            for (let k = 0; k < vc; k++) {
+              const vi = poly.verts(k) * 3
+              const fk = zoneForVertex(tile.verts(vi), tile.verts(vi + 1), tile.verts(vi + 2), paidPoint)
+              if (common === null) common = fk
+              else if (common !== fk) {
+                common = 0x0001
+                break
+              }
+            }
+            flag = common ?? 0x0001
+          }
+          result.navMesh.setPolyFlags(base + j, flag)
+        }
       }
     }
     query.destroy()
