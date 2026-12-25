@@ -1,5 +1,10 @@
 import { once } from 'node:events'
 import { floorNames, places, start as spawn } from '../../src/stations/osaka/world.ts'
+import {
+  floorNames as tokyoFloorNames,
+  places as tokyoPlaces,
+  start as tokyoSpawn,
+} from '../../src/stations/tokyo/world.ts'
 import assert from 'node:assert/strict'
 
 // Observe real browser resources, independent of the game's own state flags.
@@ -91,8 +96,8 @@ export async function selectionTests(page, shot) {
       'Shinjuku Station',
       'Tokyo Station',
     ])
-    assert.deepEqual(await buttons.evaluateAll((bs) => bs.map((b) => b.disabled)), [false, true, true])
-    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['开发中', '开发中'])
+    assert.deepEqual(await buttons.evaluateAll((bs) => bs.map((b) => b.disabled)), [false, true, false])
+    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['开发中'])
     await page.click('.language-switch [lang=en]')
     assert.equal(await page.title(), 'JR Station Walk')
     assert.equal(await page.locator('.language-switch [lang=en]').getAttribute('aria-pressed'), 'true')
@@ -102,13 +107,13 @@ export async function selectionTests(page, shot) {
       'Tokyo Station',
     ])
     assert.deepEqual(await buttons.locator('[lang=zh-CN]').allTextContents(), ['大阪站', '新宿站', '东京站'])
-    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['Coming Soon', 'Coming Soon'])
+    assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['Coming Soon'])
     await page.reload()
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     assert.equal(await page.title(), 'JR Station Walk')
     await shot('menu-en')
     await page.click('.language-switch [lang=zh-CN]')
-    for (const button of [buttons.nth(1), buttons.nth(2)]) {
+    for (const button of [buttons.nth(1)]) {
       const box = await button.boundingBox()
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
       await button.evaluate((b) => {
@@ -124,7 +129,7 @@ export async function selectionTests(page, shot) {
     assert.equal(await page.evaluate(() => window.visitStats.created), 0)
     assert.deepEqual(
       requests.filter((path) =>
-        /\.(glb|wasm|json)$|\/(osaka|controller)-[^/]+\.js$|basis_transcoder/.test(path),
+        /\.(glb|wasm|json)$|\/(osaka|tokyo|controller)-[^/]+\.js$|basis_transcoder/.test(path),
       ),
       [],
     )
@@ -235,6 +240,90 @@ export async function selectionTests(page, shot) {
         canvases: 0,
       })
     }
+    // Visit 6: Enter Tokyo Station from the selection menu, verify spawn/HUD/map/search/boards,
+    // then return to menu and verify zero WebGL/Worker/Audio/listener/scene leaks.
+    await page.click('.language-switch [lang=zh-CN]')
+    assert.equal(await page.title(), 'JR 车站漫游')
+    await page.click('[data-station=tokyo]')
+    await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
+    await page.waitForTimeout(350)
+    assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [tokyoSpawn.x, tokyoSpawn.y, tokyoSpawn.z])
+    assert.equal(await page.evaluate(() => walk.c.yaw), tokyoSpawn.yaw)
+    assert.equal(await page.locator('#level').textContent(), '1F')
+    assert.equal(await page.evaluate(() => walk.c.running), false)
+    assert.equal(await page.locator('#place').textContent(), '丸之内站前广场')
+    assert.equal(await page.locator('#place').getAttribute('title'), '丸の内駅前広場')
+    assert.equal(await page.evaluate(() => visitStats.workers), 3, 'Tokyo render, device and boards active')
+    const tokyoInspect = await page.evaluate(() => walk.inspect())
+    assert.equal(tokyoInspect.error, 0)
+    assert.ok(tokyoInspect.colors > 40, 'Tokyo initial frame must render rich scene pixels')
+    await shot('tokyo-facade')
+    await page.keyboard.press('Tab')
+    assert.ok(await page.isVisible('#map'))
+    assert.equal(await page.locator('#destinations button').count(), tokyoPlaces.length)
+    assert.deepEqual(await page.locator('#floors button').allTextContents(), [...tokyoFloorNames].reverse())
+    await page.fill('#search', '银之铃')
+    assert.ok(await page.isVisible('[data-place=silverBell]'))
+    await page.click('[data-place=silverBell]')
+    await page.click('#navigate')
+    await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('银之铃'))
+    await page.keyboard.press('Tab')
+    await page.click('#navigate')
+    assert.equal(await page.evaluate(() => walk.mode), 'play')
+    await page.evaluate(() => {
+      visitStats.scenes.push(new WeakRef(walk.threads))
+      visitStats.detached = [
+        '#effects',
+        '#resolution',
+        '#crowd-distance',
+        '#call-lift',
+        '#street',
+        '#gear',
+        '#home',
+        '#navigate',
+        '[data-place]',
+      ].map((selector) => document.querySelector(selector))
+    })
+    await page.click('#sound')
+    await page.keyboard.press('Escape')
+    assert.ok(await page.isVisible('#home'))
+    await page.click('#stations')
+    assert.ok(await page.isVisible('#menu'))
+    assert.equal(await page.title(), 'JR 车站漫游')
+    await page.waitForFunction(
+      () => visitStats.created === visitStats.lost && visitStats.sounds.every((a) => a.state === 'closed'),
+    )
+    assert.deepEqual(await listenerCount(), baseline)
+    {
+      const signal = AbortSignal.timeout(5000)
+      await Promise.all(page.workers().map((worker) => once(worker, 'close', { signal })))
+      assert.equal(page.workers().length, 0)
+    }
+    await client.send('HeapProfiler.collectGarbage')
+    const tokyoMetrics = await page.evaluate(() => ({
+      created: visitStats.created,
+      lost: visitStats.lost,
+      workers: visitStats.workers,
+      audio: visitStats.sounds.length,
+      frames: visitStats.frames.size,
+      retained: visitStats.scenes.filter((s) => s.deref()).length,
+      playing: !!window.walk,
+      canvases: document.querySelectorAll('canvas').length,
+    }))
+    await page.evaluate(() => {
+      delete visitStats.detached
+    })
+    console.log('Visit 6 (tokyo)', JSON.stringify(tokyoMetrics))
+    assert.deepEqual(tokyoMetrics, {
+      created: 6,
+      lost: 6,
+      workers: 0,
+      audio: 6,
+      frames: 0,
+      retained: 0,
+      playing: false,
+      canvases: 0,
+    })
     await client.detach()
   }
   return { menu, verifyVisits }

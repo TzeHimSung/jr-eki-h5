@@ -12,6 +12,7 @@
     "test": "node --experimental-strip-types --test \"tests/**/*.test.mjs\"",
     "test:core": "node --experimental-strip-types --test \"tests/core/*.test.mjs\"",
     "test:osaka": "node --experimental-strip-types --test \"tests/stations/osaka/*.test.mjs\"",
+    "test:tokyo": "node --experimental-strip-types --test \"tests/stations/tokyo/*.test.mjs\"",
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",

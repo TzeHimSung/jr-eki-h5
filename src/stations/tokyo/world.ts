@@ -1,46 +1,72 @@
-import type {
-  Ambience,
-  Area,
-  CityEnvelope,
-  Place,
-  Point,
-  Pos,
-  Rect,
-  Spawn,
-  StreetMap,
-  Surface,
-  WalkMap,
-  Wall,
+import {
+  across,
+  along,
+  contains,
+  indexAt,
+  inRing,
+  localPoint,
+  onRamp,
+  railMargin,
+  rampY,
+  underpassHeight,
+  wallBounds,
+  within,
+  type Ambience,
+  type Area,
+  type CityEnvelope,
+  type DepartureBoard,
+  type Place,
+  type Point,
+  type Pos,
+  type Rect,
+  type Spawn,
+  type StreetMap,
+  type Surface,
+  type WalkMap,
 } from '../../core/world.ts'
-import { areas, fixtures, floorNames, lanes, levels, lifts, obstacles, ramps } from './layout.ts'
-import { marunouchiCentral, places } from './places.ts'
+import { liftAt } from '../../core/lift.ts'
+import { exposedEdges, floorLookup } from '../../kit/edges.ts'
+import baked from './generated/floors.json' with { type: 'json' }
+import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, start } from './layout.ts'
+import { paidLifts, publicLifts, tokyoLiftPlan } from './lifts/index.ts'
+import { marunouchiPlaza, northFreePassage, places } from './places.ts'
+import { nearestOnTrack, platforms, trackAt, trackProfiles } from './rail/railProfiles.ts'
+import { cameraCeilings } from './station/cameraCeilings.ts'
+import { landingEdges, platformEdges } from './station/flightEdges.ts'
 
 export * from './layout.ts'
-export { places }
+export { places, cameraCeilings }
 
-export const start: WalkMap['start'] = { x: 0, y: 0, z: 0, yaw: 0 }
-export const surfaces: Surface[] = []
-export const wallEdges: Wall[] = []
-export const cameraCeilings: WalkMap['cameraCeilings'] = []
-export const mapLabels: WalkMap['mapLabels'] = []
-export const miniLabels: string[] = []
-export const tracks: WalkMap['tracks'] = []
-export const queues: Spawn[] = []
-export const meetingPoints: Spawn[] = []
-export const staff: WalkMap['staff'] = []
+export const surfaces: Surface[] = baked as Surface[]
 export const buildings: CityEnvelope[] = []
 export const streetMap: StreetMap = { roads: [], parks: [] }
-export const solidLevels: Rect[][] = levels.map(() => [])
 
-export function floorIndex(y: number, _at?: Pick<Pos, 'x' | 'z'>) {
+export const tracks: WalkMap['tracks'] = trackProfiles.map((t) => ({
+  x: t.x,
+  y: t.y,
+  z: t.z,
+  number: t.number,
+  path: t.path,
+}))
+
+export const localRamps = indexAt(ramps, (r) => ({
+  x0: Math.min(r.from.x, r.to.x) - r.w,
+  z0: Math.min(r.from.z, r.to.z) - r.w,
+  x1: Math.max(r.from.x, r.to.x) + r.w,
+  z1: Math.max(r.from.z, r.to.z) + r.w,
+  y: r.from.y,
+}))
+
+export function floorIndex(y: number, at?: Pick<Pos, 'x' | 'z'>) {
+  if (at) {
+    const r = localRamps(at.x, at.z).find(
+      (r) => onRamp(r, at.x, at.z, 0.002) && Math.abs(rampY(r, at.x, at.z) - y) < 0.05,
+    )
+    if (r) y = y < (r.from.y + r.to.y) / 2 ? r.from.y : r.to.y
+  }
   let best = 0
-  let bestDist = Infinity
-  for (let i = 0; i < levels.length; i++) {
-    const d = Math.abs(levels[i] - y)
-    if (d < bestDist) {
-      bestDist = d
-      best = i
-    }
+  for (let i = 1; i < levels.length; i++) {
+    if (Math.abs(y - levels[i]) < Math.abs(y - levels[best])) best = i
   }
   return best
 }
@@ -49,45 +75,399 @@ export function floorLabel(p: Pos) {
   return floorNames[floorIndex(p.y, p)] ?? '1F'
 }
 
-export function zone(_p: Pos): Place {
-  return marunouchiCentral
+const paidArea = indexAt(
+  areas.filter((a) => a.paid),
+  (a) => a,
+  0.1,
+)
+
+const paidLevel = (p: Pos) =>
+  paidArea(p.x, p.z).some((a) => Math.abs(p.y - a.y) < 0.001 && contains(a, p.x, p.z, 0.001))
+
+export function paid(p: Pos) {
+  return (
+    paidLevel(p) ||
+    localRamps(p.x, p.z).some(
+      (r) => onRamp(r, p.x, p.z) && Math.abs(p.y - rampY(r, p.x, p.z)) < 0.2 && paidLevel(r.from),
+    )
+  )
 }
 
-export function paid(_p: Pos) {
-  return false
+const pavingAt = floorLookup(surfaces, levels)
+export function surfaceAt(x: number, y: number, z: number) {
+  return pavingAt(floorIndex(y), x, z)
 }
 
-export function walkY(_x: number, _y: number, _z: number, _clearance?: number): number | undefined {
-  return undefined
+export const exposed = exposedEdges(surfaces, ramps, surfaceAt, 'panels', [-6])
+const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims', [-6])
+const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street', [-6])
+const wells = landingEdges(ramps, surfaceAt)
+export const upperRails = wells.top
+export const wallEdges = [...exposed, ...upperRails, ...galleryRims, ...platformEdges(platforms, ramps)]
+
+const borders = [...wallEdges, ...kerbs, ...wells.bottom].map(wallBounds)
+export const solidLevels: Rect[][] = levels.map((y) =>
+  [...fixtures, ...obstacles, ...borders].filter((s) => s.y === y),
+)
+const solids = solidLevels.map((list) => indexAt(list, (s) => s, 3))
+
+export function walkY(x: number, y: number, z: number, clearance = 0.3): number | undefined {
+  for (const r of localRamps(x, z)) {
+    if (!onRamp(r, x, z, 0.00012)) continue
+    const h = rampY(r, x, z)
+    const lane = Math.abs(across(r, x, z))
+    const margin = clearance + railMargin(r)
+    if (
+      r.moving &&
+      !r.direction &&
+      Math.abs(y - h) < 0.45 &&
+      Math.abs(lane - (r.paired ? 0 : r.w / 2)) < margin
+    )
+      return
+    if (
+      Math.abs(y - h) < 0.45 &&
+      lane < r.w - margin &&
+      along(r, x, z) >= -0.00012 &&
+      along(r, x, z) <= r.length + 0.00012
+    )
+      return Math.max(r.from.y, Math.min(h, r.to.y))
+    if (y < r.to.y + 0.1 && y >= r.from.y - 0.1 && h - y < underpassHeight && h - y > -0.42) return
+  }
+  const i = floorIndex(y)
+  const floor = levels[i]
+  if (Math.abs(floor - y) > 0.45 || solids[i](x, z).some((s) => contains(s, x, z, clearance))) return
+  if (pavingAt(i, x, z)) return floor
 }
 
 export function walkwaySpeed(_p: Pos): Point {
   return [0, 0]
 }
 
-export function ambience(_p: Pos, _time: number, _yaw?: number): Ambience {
-  return {
-    gate: false,
-    indoor: false,
-    floor: 'stone',
-    traffic: 0,
-    trafficPan: 0,
-    water: 0,
-    outside: 1,
-    speed: 0,
-    doors: 0,
-    pan: 0,
+export const mapLabels: WalkMap['mapLabels'] = [
+  [{ 'zh-CN': '丸之内', en: 'Marunouchi' }, -46, -64],
+  [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
+  [{ 'zh-CN': '新干线', en: 'Shinkansen' }, 140, 0],
+  [{ 'zh-CN': '八重洲', en: 'Yaesu' }, 204, -56],
+]
+
+export const miniLabels: string[] = [
+  'marunouchiNorthDome',
+  'marunouchiCentralGate',
+  'marunouchiSouthDome',
+  'yaesuCentralGate',
+  'silverBell',
+  'wheelPlaza',
+]
+
+// Platform boarding queues, landmark meeting crowds, and retail staff
+export const queues: Spawn[] = []
+export const meetingPoints: Spawn[] = []
+export const staff: WalkMap['staff'] = []
+
+function addMeeting(x: number, y: number, z: number, yaw: number) {
+  if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
+}
+
+// Waiting passengers near Silver Bell, Square Zero, Wheel Plaza, Domes, and Marunouchi Plaza
+for (const [cx, y, cz, r, n] of [
+  [108, -6, 22, 3.8, 8],
+  [42, -6, -20, 4.5, 6],
+  [-32, -6, 74, 3.8, 6],
+  [-14, 0, -108, 5.2, 6],
+  [-14, 0, 108, 5.2, 6],
+  [-42, 0, 0, 5.5, 6],
+] as const) {
+  for (let i = 0; i < n; i++) {
+    const a = (i * Math.PI * 2) / n + 0.3
+    addMeeting(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)))
   }
 }
 
-export function enclosure(_a: Area): { indoor: boolean; height: number; atrium: boolean } | undefined {
-  return undefined
+// Commuters pausing beside each JR ticket gate
+for (const g of gates) {
+  for (const side of [-1, 1]) {
+    const [x, z] = localPoint(g.x, g.z, g.yaw, -g.sign * 3.2, side * 5.2)
+    addMeeting(x, g.y, z, g.yaw + (g.sign > 0 ? Math.PI / 2 : -Math.PI / 2))
+  }
+}
+
+// Platform boarding queues aligned along each of the 20 tracks
+for (const t of trackProfiles) {
+  for (let z = t.start + 24; z <= t.end - 24; z += 36) {
+    const p = trackAt(t, z, t.side * 3.1)
+    if (walkY(p.x, t.y, p.z, 0.45) === t.y && paid(p)) {
+      queues.push({ x: p.x, y: t.y, z: p.z, yaw: t.side < 0 ? -Math.PI / 2 : Math.PI / 2 })
+    }
+  }
+}
+
+// GRANSTA 1F & B1F shop attendants (standing neatly outside retail fronts)
+for (const [x, y, z, yaw, role] of [
+  [51.4, 0, -40, -Math.PI / 2, 'food'],
+  [69.4, 0, -40, -Math.PI / 2, 'retail'],
+  [51.4, 0, 46, -Math.PI / 2, 'retail'],
+  [60.8, -6, -40, -Math.PI / 2, 'food'],
+  [94.8, -6, -44, -Math.PI / 2, 'retail'],
+  [104, -6, 44.8, Math.PI, 'food'],
+] as const) {
+  if (walkY(x, y, z, 0.45) === y) staff.push({ x, y, z, yaw, role })
+}
+
+function nearestPlatform(p: Pos) {
+  let best: number | undefined
+  let distance = 11
+  let alongDist = 0
+  for (const [i, t] of trackProfiles.entries()) {
+    if (Math.abs(t.y - p.y) > 2.6) continue
+    const q = nearestOnTrack(t, p.x, p.z)
+    if (q.along < t.start || q.along > t.end || q.cross * t.side < 0) continue
+    const d = Math.abs(q.cross) + Math.abs(t.y - p.y) * 2
+    if (d < distance) {
+      best = i
+      distance = d
+      alongDist = q.along
+    }
+  }
+  if (best !== undefined) return { track: trackProfiles[best], along: alongDist }
+}
+
+// Pluggable rail telemetry & departures hooks so the upcoming rail worker can connect
+// live 18:18 timetables & approaching train audio without refactoring world.ts.
+export type TokyoTrainAudioSample = {
+  readonly speed: number
+  readonly doors: number
+  readonly offset: number
+  readonly destination?: string
+}
+
+let departuresProvider: WalkMap['departures'] | undefined
+let trainAudioProvider: ((trackNumber: number, time: number) => TokyoTrainAudioSample) | undefined
+
+export function registerRailHooks(hooks: {
+  departures?: WalkMap['departures']
+  trainAudio?: (trackNumber: number, time: number) => TokyoTrainAudioSample
+}) {
+  if (hooks.departures) departuresProvider = hooks.departures
+  if (hooks.trainAudio) trainAudioProvider = hooks.trainAudio
+}
+
+export function departures(
+  place: Place,
+  time: number,
+  locale: 'zh-CN' | 'en',
+): DepartureBoard | undefined {
+  if (departuresProvider) return departuresProvider(place, time, locale)
+  if (!place.id.startsWith('track')) return undefined
+  const num = Number(place.id.slice(5))
+  const t = trackProfiles.find((track) => track.number === num)
+  if (!t) return undefined
+  return {
+    heading: locale === 'zh-CN' ? `${t.number} 番线 · ${t.lineZh}` : `Platform ${t.number} · ${t.lineEn}`,
+    rows: [
+      {
+        track: String(t.number),
+        service: t.service,
+        destination: locale === 'zh-CN' ? t.destinationZh : t.english,
+        cars: t.cars,
+        color: '#' + t.color.toString(16).padStart(6, '0'),
+      },
+    ],
+  }
+}
+
+export function ambience(p: Pos, time: number, yaw = 0): Ambience {
+  const gate = gates.some((g) => {
+    if (Math.abs(g.y - p.y) > 0.5) return false
+    const [u, v] = localPoint(0, 0, -g.yaw, p.x - g.x, p.z - g.z)
+    return Math.abs(u) < 0.44 && Math.abs(v) < 6.6
+  })
+  const indoor =
+    p.y < 0 ||
+    areas.some(
+      (a) =>
+        a.y === p.y &&
+        contains(a, p.x, p.z) &&
+        ['paid', 'hall', 'underground'].includes(a.style),
+    )
+  const atRamp = localRamps(p.x, p.z).some(
+    (r) => onRamp(r, p.x, p.z) && Math.abs(rampY(r, p.x, p.z) - p.y) < 0.2,
+  )
+  const style = surfaceAt(p.x, p.y, p.z)?.style
+  const floor: Ambience['floor'] = atRamp ? 'steps' : style === 'platform' ? 'platform' : 'stone'
+  const side = (x: number, z: number) =>
+    Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
+  const local = {
+    gate,
+    indoor,
+    floor,
+    traffic: indoor ? 0.04 : 0.22,
+    trafficPan: p.x < 0 ? -0.5 : 0.5,
+    water: 0,
+    outside: indoor ? 0 : 1,
+  }
+  const adjacent = nearestPlatform(p)
+  if (!adjacent) return { ...local, speed: 0, doors: 0, pan: 0 }
+  const { track, along: alongDist } = adjacent
+  const live = trainAudioProvider?.(track.number, time)
+  if (!live) {
+    return {
+      ...local,
+      platform: track.number,
+      line: track.line,
+      speed: 0,
+      doors: 0,
+      pan: side(track.x, alongDist),
+    }
+  }
+  const relative = live.offset - alongDist
+  const source = trackAt(track, alongDist + Math.max(-24, Math.min(24, relative)))
+  return {
+    ...local,
+    platform: track.number,
+    line: live.destination ?? track.line,
+    speed: live.speed / (1 + Math.abs(relative) / 125),
+    doors: live.doors,
+    pan: side(source.x, source.z),
+  }
+}
+
+export function enclosure(a: Area) {
+  if (a.style === 'platform' || a.style === 'square') return
+  const indoor = ['underground', 'hall', 'paid'].includes(a.style)
+  if (!indoor) return
+  // Marunouchi North & South Domes (x in [-28,0], |z| >= 93) and Yaesu GrandRoof (x >= 184) are tall open spaces.
+  const isDome = a.y === 0 && a.x0 === -28 && a.x1 === 0 && (a.z1 <= -93 || a.z0 >= 93)
+  const isGrandRoof = a.y === 0 && a.x0 >= 184
+  if (isGrandRoof) return
+  const atrium = isDome
+  const height = isDome ? 22 : a.y < 0 ? 4.2 : 4.8
+  return { indoor, height, atrium }
 }
 
 export function boundary(
-  _a: Area,
-  _callback: (x: number, z: number, X: number, Z: number, rotation: number) => void,
-) {}
+  a: Area,
+  callback: (x: number, z: number, X: number, Z: number, rotation: number) => void,
+) {
+  if (a.ring) {
+    for (let i = 0; i < a.ring.length; i++) {
+      const [x, z] = a.ring[i]
+      const [X, Z] = a.ring[(i + 1) % a.ring.length]
+      const dx = X - x
+      const dz = Z - z
+      const len = Math.hypot(dx, dz)
+      const n = Math.ceil(len * 2)
+      let begin = -1
+      for (let j = 0; j <= n; j++) {
+        const u = x + (dx * (j + 0.5)) / n + (0.25 * dz) / len
+        const v = z + (dz * (j + 0.5)) / n - (0.25 * dx) / len
+        if (
+          j < n &&
+          !areas.some((o) => o !== a && o.y === a.y && contains(o, u, v)) &&
+          !ramps.some((r) => (a.y === r.from.y || a.y === r.to.y) && onRamp(r, u, v, 0.28)) &&
+          walkY(u, a.y, v, 0) == null
+        ) {
+          if (begin < 0) begin = j
+        } else if (begin >= 0) {
+          callback(
+            x + (dx * begin) / n,
+            z + (dz * begin) / n,
+            x + (dx * j) / n,
+            z + (dz * j) / n,
+            Math.atan2(-dz, dx),
+          )
+          begin = -1
+        }
+      }
+    }
+    return
+  }
+  for (let i = 0; i < 4; i++) {
+    const angle = (i * Math.PI) / 2
+    const dx = Math.round(Math.sin(angle))
+    const dz = Math.round(Math.cos(angle))
+    const length = i % 2 ? a.z1 - a.z0 : a.x1 - a.x0
+    const x = i === 1 ? a.x1 : a.x0
+    const z = i === 0 ? a.z1 : a.z0
+    const n = Math.ceil(length * 2)
+    let startIdx = -1
+    for (let j = 0; j <= n; j++) {
+      const t = ((j + 0.5) * length) / n
+      const u = x + Math.abs(dz) * t + dx * 0.25
+      const v = z + Math.abs(dx) * t + dz * 0.25
+      if (
+        j < n &&
+        !areas.some((o) => o.y === a.y && within(o, u, v) && (!o.ring || inRing(o.ring, u, v))) &&
+        !ramps.some((r) => (a.y === r.from.y || a.y === r.to.y) && onRamp(r, u, v, 0.28)) &&
+        walkY(u, a.y, v, 0) == null &&
+        walkY(u - 0.38 * Math.abs(dz), a.y, v - 0.38 * Math.abs(dx), 0) == null &&
+        walkY(u + 0.38 * Math.abs(dz), a.y, v + 0.38 * Math.abs(dx), 0) == null
+      ) {
+        if (startIdx < 0) startIdx = j
+      } else if (startIdx >= 0) {
+        callback(
+          x + (Math.abs(dz) * startIdx * length) / n,
+          z + (Math.abs(dx) * startIdx * length) / n,
+          x + (Math.abs(dz) * j * length) / n,
+          z + (Math.abs(dx) * j * length) / n,
+          angle,
+        )
+        startIdx = -1
+      }
+    }
+  }
+}
+
+const liftPins = new Set(tokyoLiftPlan.pins)
+const publicLiftBanks = { lifts: publicLifts }
+const paidLiftBanks = { lifts: paidLifts }
+const publicLiftDoors = [...liftPins]
+  .map((pin) => ({ pin, bank: liftAt(publicLiftBanks, pin) }))
+  .filter((e) => e.bank)
+const paidLiftDoors = [...liftPins]
+  .map((pin) => ({ pin, bank: liftAt(paidLiftBanks, pin) }))
+  .filter((e) => e.bank)
+const gateIds = new Set(gates.map((g) => g.id))
+const paidPin = new Map(places.map((a) => [a, paid(a)]))
+
+export function zone(p: Pos): Place {
+  const floor = levels[floorIndex(p.y, p)]
+  const inPaid = paid(p)
+  if (inPaid) {
+    const lift = liftAt(paidLiftBanks, p)
+    if (lift) {
+      const door = paidLiftDoors.find(({ bank }) => bank === lift)
+      if (door) return door.pin
+    }
+    if (floor === 6 || floor === 10) {
+      const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
+      if (platform) return places.find((a) => a.id === 'track' + platform.track.number) ?? marunouchiPlaza
+    }
+  } else {
+    const pubLift = liftAt(publicLiftBanks, p)
+    if (pubLift) {
+      const door = publicLiftDoors.find(({ bank }) => bank === pubLift)
+      if (door) return door.pin
+    }
+    if (floor === 0 && p.x >= 0 && p.x <= 184 && p.z >= -124 && p.z <= -108) {
+      return northFreePassage
+    }
+  }
+  let best = marunouchiPlaza
+  let dist = Infinity
+  for (const a of places) {
+    if (a.y !== floor) continue
+    if (liftPins.has(a) || a.id.startsWith('track')) continue
+    const aPaid = paidPin.get(a) ?? false
+    if (!inPaid && aPaid) continue
+    if (inPaid && !aPaid && !gateIds.has(a.id)) continue
+    const d = Math.hypot(a.x - p.x, a.z - p.z)
+    if (d < dist) {
+      dist = d
+      best = a
+    }
+  }
+  return best
+}
 
 // Compile-time check ensuring this module satisfies WalkMap.
 export const tokyoWorld: WalkMap & { readonly solidLevels: Rect[][] } = {
@@ -122,4 +502,5 @@ export const tokyoWorld: WalkMap & { readonly solidLevels: Rect[][] } = {
   ambience,
   enclosure,
   boundary,
+  departures,
 }
