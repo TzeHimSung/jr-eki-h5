@@ -31,6 +31,12 @@ import { umekitaLaboCameraCeilings } from './umekitaLaboLayout.ts'
 import { m2CameraCeilings } from './m2AmenitiesLayout.ts'
 import { lucua1100MidCameraCeilings } from '../districts/north/lucua1100MidLayout.ts'
 import { lucuaEastMidCameraCeilings } from '../districts/north/lucuaEastMidLayout.ts'
+import { lucua1100UpperCameraCeilings } from '../districts/north/lucua1100UpperLayout.ts'
+import {
+  lucuaEastUpper6fRamps,
+  lucuaEastUpperCameraCeilings,
+} from '../districts/north/lucuaEastUpperLayout.ts'
+import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
 // and their vertical returns, not just the structural decks a storey above.
@@ -184,28 +190,6 @@ room(
   45,
   3.86,
   50,
-)
-room(
-  [
-    [-42.89, -84.47],
-    [-26.42, -84.47],
-    [-26.42, -62.17],
-    [-42.89, -62.17],
-  ],
-  26,
-  4.19,
-  31,
-)
-room(
-  [
-    [19.47, -78.32],
-    [34.71, -78.32],
-    [34.71, -58.66],
-    [19.47, -58.66],
-  ],
-  26,
-  4.19,
-  31,
 )
 for (const y of [12, 15, 18])
   room(upperEdge, y, y === 18 ? 4.04 : 2.56, y + (y === 18 ? 4.6 : 3), barchica.ramps)
@@ -435,4 +419,18 @@ for (const c of umekitaLaboCameraCeilings)
   }
 }
 for (const c of lucua1100MidCameraCeilings) room(c.outline, c.y, c.clear, c.top)
-for (const c of lucuaEastMidCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+for (const c of lucuaEastMidCameraCeilings)
+  room(c.outline, c.y, c.clear, c.top, c.y === 22 ? [...c.ramps, ...lucuaEastUpper6fRamps] : [...c.ramps])
+for (const c of lucua1100UpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+for (const c of lucuaEastUpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+room(
+  [
+    [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],
+    [CARILLON_10F_HALL_BOUNDS.x1, CARILLON_10F_HALL_BOUNDS.z0],
+    [CARILLON_10F_HALL_BOUNDS.x1, CARILLON_10F_HALL_BOUNDS.z1],
+    [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z1],
+  ],
+  39,
+  3.95,
+  43.2,
+)

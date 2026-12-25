@@ -2,8 +2,8 @@
 
 [文档目录](README.md) · [实机画面](umeda-progress.md#实机画面) · [本轮功能验收](umeda-progress.md#本轮验证) · [复测方法](#复测方法) · [历史对照](rendering-review/2026-12-14.md)
 
-**2026-12-25，大阪站城（OSC）Phase 1 合入（北门大楼 LUCUA & LUCUA 1100 `1F–6F` 全层室内商业体 / 13 处 `3F`/`5F` 实穿出入口 / 3 座室内翼梯 + `B2–6F` 八停层钟琴梯 / 11 组逐层 `OscSignAtlas` 打包图集与 `oscFloorVisibility` 逐层裁剪；全站 48 部可乘电梯 / 142 停层 / 406 地名 / 226 梯道 / 462 巡检机位 / 3,693 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
-- **手动 `2160p` 4K（3840 × 2160）**：Phase 1 新增两馆共 11 组 `OscSignAtlas` 单绘制调用打包图集（每层 1 张 `<=2048×1632`、`0 DoubleSide`、最大宽高比误差 `3.43% <= 12%`）、共享 `oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪，配合 Phase 0 `'station-paving-osc-upper'` 共享上层着色器键，WebGL 着色器程序数仅微增至 **`119`（驻留 `124`）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `12,089 ms`、并行编译 `parallel: true` / `6` 批 / `119` 程序（驻留 `124`），14 机位帧率 **`142.5–144.0 FPS`**（`p95_ms 7.7–8.6`，`north-plaza: 1,798 calls / 3.51M tris`，`track1: 2,086 calls / 4.03M tris`），发车屏 `68 / 0`；Edge 冷启动 `12,087 ms`、并行编译 `parallel: true` / `6` 批 / `119` 程序（驻留 `124`），14 机位帧率 **`137.9–144.0 FPS`**（`p95_ms 7.7–8.9`，`north-plaza: 1,798 calls / 3.51M tris`，`track1: 2,102 calls / 4.07M tris`），发车屏 `68 / 0`；**双端全部交互 E2E、20 层双列地图切层、断网重试及 5 次进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **305,793** 实例、`1,785` 对、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；16/16 处 LUCUA `1F–6F` 与 3F/5F 出入口 4K 巡检机位（单帧 `712–1,821` calls、`1.93–3.93M` tris）经独立审图多轮纠偏（5F 大屋顶透景窗、落地四腿餐椅、`@cosme` 背光墙、`Disney` 巴洛克拱门、`mont-bell` 雪松门头、`ABC-MART` 后墙亮化、钟琴梯 3 车位 LED 及取景优化）全部 0 缺陷通过；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
+**2026-12-25，大阪站城（OSC）Phase 2 合入（北门大楼 LUCUA & LUCUA 1100 `7F–9F` → `10F` 上层商业体、6.0 m 挑高 `梅田 蔦屋書店` & `LUCUA Osaka LOFT` / `LUCUA HALL` / 4 部垂直电梯全延 `10F` / 18 组逐层 `OscSignAtlas` 打包图集与 `oscFloorVisibility` 逐层裁剪，北门大楼 `B2F–11F` 100% 贯通；全站 48 部可乘电梯 / 158 停层 / 430 地名 / 238 梯道 / 477 巡检机位 / 3,912 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
+- **手动 `2160p` 4K（3840 × 2160）**：Phase 2 新增两馆共 7 组 `OscSignAtlas` 单绘制调用打包图集（每层 1 张 `<=2048×1456`、`0 DoubleSide`、最大宽高比误差 `<=12%`）、共享 `oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪（`9F/10F` 挑高 `dy=6.8`），配合 `'station-paving-osc-upper'` 共享上层着色器键，WebGL 着色器程序数严格保持 **`119`（驻留 `124`，零新增变体）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `12,428 ms`、并行编译 `parallel: true` / `6` 批 / `119` 程序（驻留 `124`，`submitMs: 354.0, waitMs: 94.2`），14 机位帧率 **`140.4–144.0 FPS`**（`p95_ms 7.7–8.5`，`calls 69–2,036`，`north-plaza: 144.0 FPS / 8.1 ms / 1,866 calls`，`track1: 140.4 FPS / 8.3 ms / 2,036 calls`），发车屏 `68 / 0`；Edge 冷启动 `12,348 ms`、并行编译 `parallel: true` / `6` 批 / `119` 程序（驻留 `124`，`submitMs: 270.3, waitMs: 96.0`），14 机位帧率 **`138.1–144.0 FPS`**（`p95_ms 7.8–8.5`，`calls 69–2,036`，`north-plaza: 143.6 FPS / 8.1 ms / 1,866 calls`，`track1: 138.1 FPS / 8.5 ms / 2,036 calls`），发车屏 `68 / 0`；**双端全部交互 E2E、20 层双列地图切层、断网重试及 5 次进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **313,867** 实例、`1,804` 对、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；17/17 处 Phase 2（15 新机位 + `atrium-wide` 7F 连廊与 `atrium-lift-10f` 10F 餐饮回归 + 4 附加诊断机位）4K 巡检经两轮高清审图闭环修复（8F `isetan` 展柜分离、7F `KEYUCA` 背光展架、9F `SHARE LOUNGE` 银色风管吊杆与柱距、8F 龙猫三纹对称与琪琪面包屋标牌、10F 退台檐底避让 9F `LUCUA HALL` 天花、`LUCUA HALL` 标牌下移及 8 处机位取景）全部 0 缺陷通过；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
 - **2K（2560 × 1440）精细档实走（`turn.mjs --walk`）**：从 2F 中庭广场沿真实导航走到 3F 连络桥口、每秒扫视约 110°（48.2 秒 / 2,893 帧），首帧同步 `9.9 ms`，提交间隔 P50 **`16.6 ms`** / P95 **`18.1 ms`** / P99 **`20.0 ms`** / 最大 **`29.0 ms`**，设备绘制 P50 **`5.3 ms`** / P95 **`7.8 ms`** / P99 **`10.6 ms`** / 最大 **`18.1 ms`**，**`over50ms: 0`、`over100ms: 0`**，发车屏 `88 / 0`，流式贴图 `23`（`fallback: 0`），跳帧 `0`。
 
 ## 渲染管线与画质规则
@@ -84,11 +84,11 @@
 
 ## 行人更新专项
 
-JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随 LUCUA B2F–6F、阪急百货 9F/10F、5F 时空广场、1F 中央核心/Eki Marché、CROST B1/西口 UMEST/御堂筋南口及梅北 B1/B2 与三处 M2 夹层补完增至 **3,693 名行人**（含 397 名店员、472 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
+JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随 LUCUA B2F–9F、阪急百货 9F/10F、5F 时空广场、1F 中央核心/Eki Marché、CROST B1/西口 UMEST/御堂筋南口及梅北 B1/B2 与三处 M2 夹层补完增至 **3,912 名行人**（含 426 名店员、500 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
 
 | 同机模拟对照（76aa7a6 vs 7b7fba5） | 调整前 | 调整后 |
 | --- | ---: | ---: |
-| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 3,693） |
+| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 3,912） |
 | 每次行人更新平均调用 `walkY` | 3,367 | 75 |
 | 每次行人更新平均耗时 | 2.05 ms | 0.12 ms |
 
@@ -96,7 +96,7 @@ JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，�
 
 1. 按[开发指南](development.md#本地启动)安装依赖。关闭可能干扰测量的额外负载，记录版本、机器、显卡、驱动、浏览器和测试条件。
 2. 在根目录依次执行 `npm run build`、`npm run check`（测 14 机位 4K 3.6 s 设备提交时钟）、`node tools/turn.mjs`、`node tools/turn.mjs --walk`、`node tools/turn.mjs --trace` 与 `node --experimental-strip-types tools/coplanar.mjs`。
-3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 462 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
+3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 477 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
 
 ## 历史对照
 

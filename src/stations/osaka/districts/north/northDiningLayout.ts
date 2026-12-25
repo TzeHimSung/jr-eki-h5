@@ -8,12 +8,15 @@ const a = northDining.at(),
   west = -pi / 2,
   east = pi / 2
 const base = { x: 0, z: 0, yaw: 0 }
-const { row, rows: upperRows } = shops(northDining)
-export { upperRows }
+const { row, rows: activeUpperRows } = shops(northDining)
+// Keep legacy 7F upperRows metadata (bills, WIRED CAFE, iittala, tandey oak,
+// FREAK’S STORE, Lee) exported without adding 4.4 m tall y=26 collision blocks
+// to northDining — Phase 2 7F layouts/art own the 3.18 m tall 7F retail shops.
+const { row: legacy7fRow, rows: legacy7fRows } = shops(floorplan())
 
 // At each end of the 7F gallery only the bays facing the landing are
 // included. They belong to different buildings and face across the void.
-row(
+legacy7fRow(
   base,
   26,
   -34.61,
@@ -27,9 +30,9 @@ row(
   ],
   4.43,
 )
-row(base, 26, -34.53, -68.78, 15.86, pi, 6.46, [['bills', 'coffee', '#f1e9d4', '#594738']], 4.42)
-row(base, 26, 27.12, -72.26, 14.92, 0, 5.93, [['FREAK’S STORE', 'tailor']], 4.46)
-row(
+legacy7fRow(base, 26, -34.53, -68.78, 15.86, pi, 6.46, [['bills', 'coffee', '#f1e9d4', '#594738']], 4.42)
+legacy7fRow(base, 26, 27.12, -72.26, 14.92, 0, 5.93, [['FREAK’S STORE', 'tailor']], 4.46)
+legacy7fRow(
   base,
   26,
   27.12,
@@ -51,6 +54,7 @@ row(base, 45, -85.42, -84.03, 22.77, east, 5.04, [['JTB ウエディングプラ
 row(base, 45, -62.99, -82.18, 9.74, pi, 3.17, [['FamilyMart', 'grocery', '#f9fdf2', '#008077']], 4.33)
 row(base, 45, -37.99, -82.19, 11.97, pi, 9.71, [['TULLY’S COFFEE', 'coffee', '#4a2822']], 4.36)
 row(base, 45, -51.64, -77.37, 9.62, west, 7.54, [['KONAMI SPORTS CLUB', 'lounge', '#a50d2d']], 4.32)
+export const upperRows = [...legacy7fRows, ...activeUpperRows]
 a.pin(
   45,
   -62.26,
@@ -121,12 +125,12 @@ run(-97.84, -78.01, east, 51.74, 21.92, [
   ['博多もつ鍋 おおやま', 'hotpot', 'もつ鍋', 0x623725],
   ['叙々苑', 'grill', '焼肉', 0x281e21],
 ])
-run(-78, -96.22, 0, 35.44, 7.48, [
+run(-72.4, -96.22, 0, 27.2, 7.48, [
   ['炭焼牛たん東山', 'grill', '牛たん定食', 0x363f31],
   ['セルベサ・ジャパン', 'beer', 'ビール', 0x2c4842],
 ])
 run(-45.8, -96.22, 0, 25.21, 7.48, [['旬 s', 'fried', '串揚げ', 0x412d1e]])
-run(-49.16, -77.86, 0, 34.48, 10.1, [
+run(-50.45, -77.86, 0, 31.9, 10.1, [
   ['サロン 卵と私', 'western', 'オムライス', 0x78552e],
   ['手づくりハンバーグの店 とくら', 'grill', 'ハンバーグ', 0x7a3822],
 ])
@@ -146,7 +150,7 @@ run(12.24, -58.82, pi, 29.88, 6.62, [
 ])
 run(-4.93, -94.92, pi, 10.16, 7.16, [['鮨処 音羽', 'sushi', 'にぎり鮨', 0x594635]])
 run(7.92, -94.92, pi, 13.06, 7.16, [['カフェ ラ・ポーズ', 'cafe', 'フレンチパンケーキ', 0x624436]])
-run(-24.2, -80.28, east, 14.89, 6.37, [['丸福珈琲店', 'cafe', '珈琲', 0x4a251f]])
+run(-24.2, -80.28, east, 14.89, 3.2, [['丸福珈琲店', 'cafe', '珈琲', 0x4a251f]])
 run(-13.54, -67.22, 0, 13.64, 9.69, [['金沢まいもん寿司', 'sushi', '北陸の寿司', 0x3e271d]])
 run(-8.94, -81.64, west, 9.42, 6.22, [['大阪新世界元祖串かつ だるま', 'fried', '串かつ', 0xa03722]])
 run(7.42, -66.32, west, 9.47, 5.24, [['カフェ ＆ バール アルバータ', 'cafe', 'カフェ', 0x293834]])
@@ -178,7 +182,7 @@ export const diningColumns: Point[] = [
   [-94.49, -91.56],
   [-94.47, -64.89],
   [-68.8, -90.41],
-  [-69.06, -73.68],
+  [-69.06, -75.8],
   [-44.28, -74.48],
   [-35.4, -93.37],
   [-29.62, -70.17],
@@ -195,8 +199,8 @@ export const diningColumns: Point[] = [
 for (const [x, z] of diningColumns) a.block(39, x, z, 0.882, 0.903)
 a.lane(39, -92.43, -68.5, -24.49, -68.5, 18)
 a.lane(39, -89.21, -91.93, -24.52, -91.93, 13)
-a.lane(39, 17, -63.91, 98.81, -63.91, 20)
-a.lane(39, 32.61, -67.74, 97, -67.74, 14)
+a.lane(39, 17, -63.1, 98.81, -63.1, 20)
+a.lane(39, 32.61, -68.5, 97, -68.5, 14)
 a.lane(39, -20.72, -94.34, -20.92, -77.2, 6)
 a.lane(39, 19.61, -89.36, 19.69, -63.94, 8)
 a.lane(39, -84.91, -69.8, -84.78, -90.11, 6)

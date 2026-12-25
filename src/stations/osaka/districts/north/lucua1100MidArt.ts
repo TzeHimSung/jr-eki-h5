@@ -1657,6 +1657,7 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette) {
   }
   for (let i = 0; i < 12; i++) {
     const bx = -84.0 + i * 2.2
+    if (bx >= -74.4 && bx <= -65.6) continue
     main.block(bx, 25.02, -77.6, 0.16, 0.28, 4.8, 0xb88958, pbr.warmOak)
   }
   // LUCUA OUTDOOR zone gateway header sign raised to y=24.78 with slender steel hanger rods into 25.22 ceiling

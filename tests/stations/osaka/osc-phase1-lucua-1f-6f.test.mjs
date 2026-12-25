@@ -112,8 +112,8 @@ const PHASE1_SURVEY_SPOTS = [
 
 test('Phase 1 Contracts: 48 lifts, unique pins, zero CJK in en, walkable staff/meeting points, PR #17 B1/B2 intact', async (t) => {
   assert.equal(w.lifts.length, 48)
-  assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22])
-  assert.equal(carillonLiftPlan.pins.length, 8)
+  assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33, 39])
+  assert.equal(carillonLiftPlan.pins.length, 12)
   for (const lift of lucuaInteriorLifts) {
     assert.ok(w.lifts.includes(lift), `missing wing lift ${lift.id}`)
   }
@@ -158,11 +158,11 @@ test('Phase 1 Contracts: 48 lifts, unique pins, zero CJK in en, walkable staff/m
   }
 })
 
-test('Phase 1 Lifts: carillonLift (B2–6F) & 3 wing lifts pass landings, closed-side rejection, live idle LEDs, rides & reverse exits', async (t) => {
+test('Phase 1 Lifts: carillonLift (B2–10F) & 3 wing lifts pass landings, closed-side rejection, live idle LEDs, rides & reverse exits', async (t) => {
   const allFour = [carillonLift, lucua1100UmekitaLift, lucua1100AtriumLift, lucuaEastAtriumLift]
-  assert.deepEqual(lucua1100UmekitaLift.levels, [6, 12, 15, 18, 22])
-  assert.deepEqual(lucua1100AtriumLift.levels, [0, 6, 12, 15, 18, 22])
-  assert.deepEqual(lucuaEastAtriumLift.levels, [6, 12, 15, 18, 22])
+  assert.deepEqual(lucua1100UmekitaLift.levels, [6, 12, 15, 18, 22, 26, 29.5, 33, 39])
+  assert.deepEqual(lucua1100AtriumLift.levels, [0, 6, 12, 15, 18, 22, 26, 29.5, 33, 39])
+  assert.deepEqual(lucuaEastAtriumLift.levels, [6, 12, 15, 18, 22, 26, 29.5, 33, 39])
 
   for (const lift of allFour) {
     const planPins = lift === carillonLift ? carillonLiftPlan.pins : lucuaInteriorLiftsPlan.pins
@@ -248,7 +248,7 @@ test('Phase 1 Lifts: carillonLift (B2–6F) & 3 wing lifts pass landings, closed
     const start = landing(lift, from)
     c.warp(start.x, start.y, start.z, 0)
     assert.equal(c.takeLift(from), false, `${lift.name.en} must reject current floor`)
-    assert.equal(c.takeLift(39), false, `${lift.name.en} must reject unserved floor 10F`)
+    assert.equal(c.takeLift(45), false, `${lift.name.en} must reject unserved floor 11F`)
     assert.equal(c.takeLift(to), true, `${lift.name.en} failed boarding ${from} -> ${to}`)
     for (let i = 0; i < 960 && c.ride; i++) c.frame(1 / 60, i / 60)
     assert.equal(c.ride, undefined, `${lift.name.en} ride did not complete ${from} -> ${to}`)
@@ -401,8 +401,8 @@ test('Phase 1 VRAM & Culling Discipline: packed OscSignAtlas (0 DoubleSide, <=12
     return n
   }
 
-  // Distant upper floor (10F y=39) should cull ALL Phase 1 1F–6F floor groups
-  assert.equal(visibleCount({ x: 0, y: 39, z: -76 }), 0, 'expected all 1F–6F groups culled at y=39')
+  // Distant upper floor (13F y=51) should cull ALL Phase 1 1F–6F floor groups and 1F–10F wing lifts
+  assert.equal(visibleCount({ x: 0, y: 51, z: -76 }), 0, 'expected all 1F–6F & 10F lift groups culled at y=51')
   // Standing on 6F inside LUCUA 1100 shows 6F (+ adjacent 5F within dy=4.8) while culling 1F–4F
   const vis6f = visibleCount({ x: -70, y: 22, z: -80 })
   assert.ok(vis6f > 0 && vis6f < scene.children.length / 2, `6F should cull distant lower floors (visible ${vis6f}/${scene.children.length})`)
