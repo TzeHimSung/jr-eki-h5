@@ -46,7 +46,8 @@ export async function makeGuide(
 ) {
   const [full, publicOnly] = await Promise.all([load(navFiles.full), load(navFiles.publicOnly), init()])
   const meshes = [full, publicOnly].map((bytes) => importNavMesh(bytes).navMesh)
-  const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 49152 }))
+  // Detour's uint16 dtNodeIndex hard maximum is 65535 (65536 fails init with DT_INVALID_PARAM).
+  const queries = meshes.map((m) => new NavMeshQuery(m, { maxNodes: 65535 }))
   // A gate lane is area 1 in the station bake. Staying inside the fare
   // zone must always beat exiting and re-entering through a second gate.
   queries[0].defaultFilter.setAreaCost(1, 50)

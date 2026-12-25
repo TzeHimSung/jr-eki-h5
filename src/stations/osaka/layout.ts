@@ -92,7 +92,7 @@ import { m2AmenitiesPlan } from './station/m2AmenitiesLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
-export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 33, 39, 45, 56, 60, 65, 70]
+export const levels = [-12, -6, 0, 3, 6, 12, 15, 18, 22, 26, 29.5, 33, 39, 45, 51, 56, 60, 65, 70, 76]
 export const floorNames = [
   'B2',
   'B1',
@@ -102,14 +102,18 @@ export const floorNames = [
   '3F',
   '4F',
   '5F',
+  '6F',
   '7F',
+  '8F',
   '9F',
   '10F',
   '11F',
+  '13F',
   '14F',
   '15F',
   '16F',
   '17F',
+  '19F',
 ]
 // Show the suspended gallery as well as the clock from the north approach.
 export const start = { x: 4.7, y: 6, z: -108, yaw: Math.atan2(-10.4, -34), pitch: -0.14 }

@@ -1578,25 +1578,32 @@ function southGateTransitionLanding(b: Batch) {
       drawArrow(c, cw * 0.14, ch * 0.085, cw * 0.14, 'up', '#ffffff')
       label(c, '3F 連絡橋口・時空の広場', cw * 0.26, ch * 0.065, ch * 0.032, '#ffffff', 760, 'left', cw * 0.68)
       label(c, 'JR Bridge Gate · Toki-no-Hiroba', cw * 0.26, ch * 0.11, ch * 0.022, '#cfd6df', 540, 'left', cw * 0.68)
-      // Glowing white central floor directory panel (matching 3f_southgate_landing_northbound_05.webp)
+      // Glowing white central floor directory panel (2026-12-15 South Gate Bldg. split)
       c.fillStyle = '#f9fafc'
       c.fillRect(cw * 0.07, ch * 0.17, cw * 0.86, ch * 0.62)
       c.fillStyle = '#1c3b6b'
-      c.fillRect(cw * 0.07, ch * 0.17, cw * 0.86, ch * 0.07)
-      label(c, 'SOUTH GATE BLDG. フロアガイド', cw * 0.5, ch * 0.206, ch * 0.025, '#ffffff', 760, 'center', cw * 0.8)
+      c.fillRect(cw * 0.07, ch * 0.17, cw * 0.86, ch * 0.068)
+      label(c, 'SOUTH GATE BLDG. フロアガイド', cw * 0.5, ch * 0.205, ch * 0.023, '#ffffff', 760, 'center', cw * 0.8)
+      // Stacked two-line rows per building zone keep all labels crisp with zero horizontal squishing.
       const floors = [
-        ['19F–27F', 'ホテルグランヴィア大阪'],
-        ['13F', 'Nintendo / Pokémon / CAPCOM'],
-        ['10F–12F', 'LUCUA SOUTH / ダイニング'],
-        ['B2–15F', '大丸梅田店 DAIMARU'],
-        ['3F', '南北連絡橋・JR連絡橋口'],
+        ['19F–27F', '#1b3564', 'HOTEL GRANVIA', 'ホテルグランヴィア大阪'],
+        ['14F・16F', '#c65322', 'LUCUA SOUTH', 'ダイニング · DINING'],
+        ['10F–13F', '#d96b1f', 'LUCUA SOUTH', 'キャラクターズワールド'],
+        ['B2–9F', '#4e3f35', 'DAIMARU', '大丸梅田店'],
+        ['3F', '#20497c', 'JR 連絡橋口', '南北連絡橋 · 時空の広場'],
       ] as const
       for (let i = 0; i < floors.length; i++) {
-        const fy = ch * (0.31 + i * 0.095)
-        c.fillStyle = '#d7dde4'
-        c.fillRect(cw * 0.11, fy + ch * 0.04, cw * 0.78, 2)
-        label(c, floors[i][0], cw * 0.12, fy, ch * 0.027, '#1b3564', 800, 'left', cw * 0.25)
-        label(c, floors[i][1], cw * 0.4, fy, ch * 0.025, '#1d2228', 640, 'left', cw * 0.5)
+        const [range, badgeBg, primary, secondary] = floors[i]
+        const ry = ch * (0.252 + i * 0.106)
+        c.fillStyle = badgeBg
+        c.fillRect(cw * 0.1, ry + ch * 0.014, cw * 0.27, ch * 0.032)
+        label(c, range, cw * 0.235, ry + ch * 0.03, ch * 0.019, '#ffffff', 800, 'center', cw * 0.24)
+        label(c, primary, cw * 0.395, ry + ch * 0.03, ch * 0.02, '#1b3564', 780, 'left', cw * 0.5)
+        label(c, secondary, cw * 0.11, ry + ch * 0.072, ch * 0.021, '#1d2228', 680, 'left', cw * 0.78)
+        if (i < floors.length - 1) {
+          c.fillStyle = '#d7dde4'
+          c.fillRect(cw * 0.1, ry + ch * 0.101, cw * 0.8, 2)
+        }
       }
       // Iconic bottom dark lift pointer plaque: ← 連絡橋・連絡橋口エレベーター (points left to Lift I!)
       c.fillStyle = '#14171c'
@@ -1607,7 +1614,21 @@ function southGateTransitionLanding(b: Batch) {
       label(c, 'エレベーター', cw * 0.42, ch * 0.915, ch * 0.032, '#ffd400', 780, 'left', cw * 0.54)
       label(c, 'Bridge Gate Elevator', cw * 0.42, ch * 0.96, ch * 0.02, '#cfd5de', 540, 'left', cw * 0.54)
     },
-    { pxPerMeter: 300, lit: true, name: 'South Gate granite directory pillar', theme: 'osc', role: 'directory' },
+    {
+      pxPerMeter: 360,
+      maxH: 1024,
+      lit: true,
+      name: 'South Gate granite directory pillar',
+      theme: 'osc',
+      role: 'directory',
+      texts: [
+        '19F–27F ホテルグランヴィア大阪',
+        '14F・16F LUCUA SOUTH ダイニング',
+        '10F–13F LUCUA SOUTH キャラクターズワールド',
+        'B2–9F 大丸梅田店 DAIMARU',
+        '3F 南北連絡橋・JR連絡橋口',
+      ],
+    },
   )
   b.block(p.x, p.y + 1.98, p.z + p.d / 2 + 0.02, pillarFaceW + 0.08, pillarFaceH + 0.08, 0.04, darkFrame, steel)
   b.wall(p.x, p.y + 1.98, p.z + p.d / 2 + 0.048, pillarFaceW, pillarFaceH, 0, pillarDirMat)

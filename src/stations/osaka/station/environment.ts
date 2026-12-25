@@ -28,6 +28,15 @@ function bakeFloor(y: number, bounds: T.Box3) {
   // Preserve the city-wide texel grid and its first four mip levels. Only
   // allocate the rectangle covered by this slab, with a gutter for filtering.
   const scale = 2048 / 1536
+  if (bounds.isEmpty() || !Number.isFinite(bounds.min.x) || !Number.isFinite(bounds.max.x)) {
+    const texture = canvas(16, 16, (c) => {
+      c.fillStyle = y < 0 ? '#c0b8b3' : y === 0 ? '#b7b2b5' : '#c1c5c9'
+      c.fillRect(0, 0, 16, 16)
+    })
+    texture.colorSpace = T.NoColorSpace
+    texture.flipY = false
+    return { texture, transform: new T.Vector3(8, 8, scale) }
+  }
   const start = (v: number) => 16 * Math.floor((v * scale) / 16) - 16
   const end = (v: number) => 16 * Math.ceil((v * scale) / 16) + 16
   // The slab is tessellated in local XY, with local Y equal to -world Z.
@@ -147,7 +156,26 @@ const linksFloor = `
       glaze=.21;
     }
     `
+const OSC_UPPER_LEVELS = new Set([22, 29.5, 51, 76])
+const CUSTOM_FINISH_LEVELS = new Set([-12, -6, 0, 3, 6, 12, 18, 33, 39, 45, 56, 60, 65, 70])
+
+export function floorProgramCacheKey(y: number): string {
+  if (OSC_UPPER_LEVELS.has(y)) return 'station-paving-osc-upper'
+  return CUSTOM_FINISH_LEVELS.has(y) ? 'station-paving-' + y : 'station-paving'
+}
+
 function localFinish(y: number) {
+  if (OSC_UPPER_LEVELS.has(y))
+    return `
+    // Shared OSC upper commercial floor finish (6F/8F/13F/19F):
+    // 600 mm architectural stone tile with subtle tonal variation;
+    // wing-specific inlays are layered inside each district's art module.
+    tile=groundPos/.6;
+    float grain=fract(dot(floor(tile),vec2(.413,.629)));
+    diffuseColor.rgb*=.965+.07*grain;
+    glaze=.44;
+    grout=.62;
+    trim=0.;`
   if (y === 0)
     return `
     // Different settings of the same stone: diagrammatic interlocking
@@ -326,7 +354,7 @@ function localFinish(y: number) {
         trim=0.;
       }
     }`
-  if (y >= 56)
+  if (y === 56 || y === 60 || y === 65 || y === 70)
     return `
     bool patio=${y === 60 ? 'groundPos.y>105.32 && (groundPos.x> -17.04||groundPos.y>111.04||groundPos.x< -24.29)' : y === 65 ? '(groundPos.x>=22.24&&groundPos.y>104.6)||(groundPos.x>=17.89&&groundPos.y>109.13)' : y === 70 ? 'true' : 'false'};
     if(patio){
@@ -568,6 +596,7 @@ function localFinish(y: number) {
     diffuseColor.rgb*=.951+.092*speckle;`
 }
 export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
+  const soffitMat = new T.MeshStandardMaterial({ color: 0x8a8c8d, side: T.BackSide })
   const floors = levels.map((y) => {
     const pos: number[] = [],
       uv: number[] = [],
@@ -592,6 +621,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         uv.push(v.x / 3.6, v.y / 3.6)
       }
     }
+    if (pos.length === 0) return { active: { value: 0 }, y }
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
@@ -600,7 +630,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
     geo.setIndex(ix)
     geo.computeVertexNormals()
     if (y >= 0) {
-      const soffit = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x8a8c8d, side: T.BackSide }))
+      const soffit = new T.Mesh(geo, soffitMat)
       soffit.rotation.x = -Math.PI / 2
       soffit.position.y = y - 0.16
       scene.add(soffit)
@@ -615,8 +645,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
     const lights = bakeFloor(y, geo.boundingBox!)
     const active = { value: 0 }
     floor.userData.bake = lights.texture
-    m.customProgramCacheKey = () =>
-      y <= 6 || y === 12 || y === 18 || y >= 33 ? 'station-paving-' + y : 'station-paving'
+    m.customProgramCacheKey = () => floorProgramCacheKey(y)
     // The linear RGBA16F target has a spare alpha channel. A negative value
     // marks polished stone only; ordinary coverage and additive lights cannot
     // create a receiver. Keep the PBR environment as the fallback on misses.

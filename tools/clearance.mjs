@@ -100,7 +100,7 @@ function convexFaces(geometry) {
   return faces
 }
 
-export function visualProbe(scene, applyView, levels = [-12, 70]) {
+export function visualProbe(scene, applyView, levels = [-12, 76]) {
   const doors = new Map()
   scene.traverse((o) => {
     if (o.userData.slideOpenX !== undefined) {
