@@ -69,25 +69,51 @@ function floorIndicator(initial: string) {
   return { draw, material }
 }
 
+const CABIN_FLOOR_COPY: Record<number, readonly [jp: string, en: string]> = {
+  [-2]: ['ヤマダストアー大阪梅田店', 'Yamada Store Osaka Umeda'],
+  [-1]: ['ごちそうパラダイス・カフェ', 'Gochiso Paradise · Cafe'],
+  1: ['婦人洋品・時計サロン', 'Accessories · Watch Salon'],
+  2: ['化粧品・ビューティー', 'Cosmetics & Beauty Hall'],
+  3: ['インターナショナルブティック・免税', 'Luxury Boutiques · Tax-Free'],
+  6: ['レディスファッション・EXPO 2025・HARBS', 'Ladies · EXPO 2025 · HARBS'],
+  7: ['アートギャラリー・バッグ・カカオサンパカ', 'Art Gallery · Bags · Cacao Sampaka'],
+  8: ['メンズ・ゴルフ・アウトドア・蘭館', "Men's · Golf · Outdoor · Rankan"],
+}
+
 function cabinDirectory(lift: DaimaruInteriorLift) {
   const map = canvas(384, 512, (c) => {
     c.fillStyle = '#221c18'
     c.fillRect(0, 0, 384, 512)
     c.fillStyle = '#d8b880'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'DAIMARU UMEDA', 192, 40, 26, '#f2dfc0', 760, 'center')
-    label(c, lift.jpShort, 192, 74, 21, '#fff9ee', 640, 'center', 340)
-    const rows = [...lift.levels]
-      .map((_y, i) => [liftFloor(lift.numbers[i]), lift.stops[i]['zh-CN']] as const)
-      .reverse()
-    const step = Math.min(72, Math.floor(372 / Math.max(1, rows.length)))
-    const startY = 124
-    for (const [i, [fl, desc]] of rows.entries()) {
+    label(c, 'DAIMARU UMEDA', 192, 34, 24, '#f2dfc0', 760, 'center')
+    label(c, `${lift.jpShort}  ${lift.rangeLabel}`, 192, 66, 18, '#fff9ee', 640, 'center', 348)
+    const rows: { fl: string; jp: string; en: string; closed?: boolean }[] = []
+    for (let i = lift.numbers.length - 1; i >= 0; i--) {
+      const num = lift.numbers[i]
+      const [jp, en] = CABIN_FLOOR_COPY[num] ?? [lift.stops[i]['zh-CN'], lift.stops[i].en]
+      rows.push({ fl: liftFloor(num), jp, en })
+      if (num === 6 && lift.numbers.includes(3)) {
+        rows.push({ fl: '4F・5F', jp: '改装中（通過）', en: 'Under Renovation (Skip-Stop)', closed: true })
+      }
+    }
+    const startY = 92
+    const step = Math.min(68, Math.floor(408 / Math.max(1, rows.length)))
+    for (const [i, row] of rows.entries()) {
       const ry = startY + i * step
-      c.fillStyle = '#604e3f'
-      c.fillRect(22, ry - 16, 340, 2)
-      label(c, fl, 34, ry + 12, 28, '#ffdc92', 760, 'left')
-      label(c, desc, 108, ry + 12, 16, '#f7f1e7', 560, 'left', 252)
+      if (row.closed) {
+        c.fillStyle = '#383b42'
+        c.fillRect(16, ry + 2, 352, step - 4)
+        label(c, row.fl, 24, ry + step * 0.52, 16, '#c8cbd0', 740, 'left', 74)
+        label(c, row.jp, 106, ry + step * 0.34, 13, '#d6d9de', 620, 'left', 252)
+        label(c, row.en, 106, ry + step * 0.72, 11, '#aeb3bc', 540, 'left', 252)
+      } else {
+        c.fillStyle = '#604e3f'
+        c.fillRect(18, ry, 348, 1.5)
+        label(c, row.fl, 24, ry + step * 0.54, step >= 56 ? 26 : 21, '#ffdc92', 760, 'left', 72)
+        label(c, row.jp, 106, ry + step * 0.34, step >= 56 ? 15 : 13, '#fff9ee', 620, 'left', 256)
+        label(c, row.en, 106, ry + step * 0.72, step >= 56 ? 12 : 10.5, '#d6c8b0', 540, 'left', 256)
+      }
     }
   })
   const material = new T.MeshBasicMaterial({ map, side: T.FrontSide, toneMapped: false })
@@ -212,10 +238,13 @@ function buildPortal(
   const sideW = Math.min(1.96, shaft.depth - 0.28)
   const sideH = 0.38
   const sideY = 2.98
+  const skipNote = lift.numbers.includes(3) && lift.numbers.includes(6)
   const sideMat = umedaFaceMaterial(
     {
-      jp: lift.jpTitle,
-      en: `${lift.enTitle} · ${lift.rangeLabel}`,
+      jp: skipNote ? `${lift.jpTitle}（4F・5F 改装中）` : lift.jpTitle,
+      en: skipNote
+        ? `${lift.enTitle} · ${lift.rangeLabel} (4F-5F Under Renovation)`
+        : `${lift.enTitle} · ${lift.rangeLabel}`,
       floor: code,
       icons: ['elevator'],
     },
@@ -252,7 +281,7 @@ function buildPortal(
     return mesh
   })
 
-  const dy = y === 12 ? 6.4 : y >= 0 ? 5.4 : 4.8
+  const dy = y === 12 ? 6.4 : y >= 18 ? 4.8 : y >= 0 ? 5.4 : 4.8
   const vis = oscFloorVisibility({
     floorY: y,
     x0: lift.x - hw,

@@ -404,9 +404,46 @@ function gateBuildings(b: Batch) {
   block(-32, 18.18, -86.21, -77.18, 50.44, 5.58)
   block(20.62, 41.03, -105.91, -77.18, 44.85, 11.17)
   block(41.03, 116.23, -83.2, -77.18, 44.85, 11.17)
-  block(-63.08, -18, 56, 96.17, 17.78, 37.76)
-  block(18, 58.29, 56, 96.17, 17.78, 37.76)
+  // Phase 4: Raise South Gate solid podium blocks above 8F ceiling top (y=29.80 -> y=30.0,
+  // keeping 9F–13F intact for Phase 5) and replace y ∈ [17.78, 30.0] with 0.40 m thin exterior
+  // perimeter skins (zero interior walls/rooms/mullions at z=96.17 or x=±18 south of z=63.36).
+  block(-63.08, -18, 56, 96.17, 30, 25.54)
+  block(18, 58.29, 56, 96.17, 30, 25.54)
   block(-17.91, 17.91, 60, 96.17, 30, 25.54)
+  {
+    const midY = 17.78
+    const midH = 30 - midY // 12.22 m (y ∈ [17.78, 30.0])
+    const midCy = midY + midH / 2 // 23.89
+    const midRows = Math.max(1, Math.round(midH / 4.46))
+    // North skins (z ∈ [56.0, 56.40]) + exterior trackside glazing, spandrels & mullions
+    for (const [x0, x1] of [
+      [-63.08, -18],
+      [18, 58.29],
+    ] as const) {
+      const w = x1 - x0
+      const cx = (x0 + x1) / 2
+      b.block(cx, midCy, 56.2, w, midH, 0.4, skinCol)
+      b.wall(cx, midCy, 55.962, w, midH, Math.PI, rooms)
+      for (let j = 0; j < midRows; j++) {
+        const Y = midY + ((j + 0.09) * midH) / midRows
+        b.block(cx, Y, 55.962, w - 0.032, 0.49, 0.57, j % 3 ? 0xa5a9a8 : ivory, steel)
+      }
+      for (let u = x0; u <= x1; u += 6) b.block(u, midCy, 55.962, 0.19, midH - 0.024, 0.73, ivory)
+    }
+    // Toki-no-Hiroba flanking skins (z ∈ [56.40, 63.36] ONLY; open interior south of z=63.36)
+    b.block(-18.2, midCy, (56.4 + 63.36) / 2, 0.4, midH, 63.36 - 56.4, skinCol)
+    b.wall(-17.962, midCy, (56.0 + 63.36) / 2, 63.36 - 56.0, midH, Math.PI / 2, rooms)
+    b.block(18.2, midCy, (56.4 + 63.36) / 2, 0.4, midH, 63.36 - 56.4, skinCol)
+    b.wall(17.962, midCy, (56.0 + 63.36) / 2, 63.36 - 56.0, midH, -Math.PI / 2, rooms)
+    // West outer skin (x ∈ [-63.08, -62.68], z ∈ [56.40, 103.58]) + step seal joining westStone
+    b.block(-62.88, midCy, (56.4 + 103.58) / 2, 0.4, midH, 103.58 - 56.4, skinCol)
+    b.wall(-63.118, midCy, (56.0 + 103.58) / 2, 103.58 - 56.0, midH, -Math.PI / 2, rooms)
+    b.block((-63.165 + -62.68) / 2, midCy, 103.76, -62.68 - -63.165, midH, 0.36, skinCol)
+    // East outer skin (x ∈ [57.89, 58.29], z ∈ [56.40, 97.41]) + return seal joining corner()
+    b.block(58.09, midCy, (56.4 + 97.41) / 2, 0.4, midH, 97.41 - 56.4, skinCol)
+    b.wall(58.328, midCy, (56.0 + 97.41) / 2, 97.41 - 56.0, midH, Math.PI / 2, rooms)
+    b.block((58.29 + 59.13) / 2, midCy, 97.21, 59.13 - 58.29, midH, 0.4, skinCol)
+  }
   // Exact 3F Sky Corridor walk-through portal openings along z = -58.3 (matching skyCorridorArt.ts)
   const north3fPortals: readonly (readonly [number, number])[] = [
     [-108.1, -104.9],
@@ -591,7 +628,13 @@ function cafe(b: Batch) {
   const walnut = 0x774b35,
     cream = 0xe6d8bb,
     bronze = 0x40372e
-  const f = fixtures.find((f) => f.y === 18 && f.x1 - f.x0 === 6)!
+  const f = fixtures.find(
+    (f) =>
+      f.y === 18 &&
+      f.x1 - f.x0 === 6 &&
+      Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
+      Math.abs((f.z0 + f.z1) / 2) < 42,
+  )!
   const z = (f.z0 + f.z1) / 2
   const fascia = new T.MeshBasicMaterial({
     map: canvas(1024, 128, (c) => {
@@ -765,7 +808,13 @@ function lamps(b: Batch) {
   })
   const lantern = new T.CylinderGeometry(0.44, 0.34, 1, 12)
   const cap = new T.CylinderGeometry(0.25, 0.5, 1, 12)
-  for (const f of fixtures.filter((f) => f.y === 18 && Math.abs(f.x1 - f.x0 - 0.52) < 0.01)) {
+  for (const f of fixtures.filter(
+    (f) =>
+      f.y === 18 &&
+      Math.abs(f.x1 - f.x0 - 0.52) < 0.01 &&
+      Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
+      Math.abs((f.z0 + f.z1) / 2) < 42,
+  )) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2
     const s = Math.sign(x)
@@ -802,7 +851,16 @@ function tokiDetails(b: Batch) {
     grass: winterGrass,
     shrubbery: winterShrub,
   } = greeneryKit(b.parent)
-  for (const [idx, f] of fixtures.filter((f) => f.y === 18 && f.x1 - f.x0 === 2).entries()) {
+  for (const [idx, f] of fixtures
+    .filter(
+      (f) =>
+        f.y === 18 &&
+        f.x1 - f.x0 === 2 &&
+        f.z1 - f.z0 === 4 &&
+        Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
+        Math.abs((f.z0 + f.z1) / 2) < 42,
+    )
+    .entries()) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2,
       s = Math.sign(x)

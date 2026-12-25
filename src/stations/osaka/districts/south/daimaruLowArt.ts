@@ -1136,9 +1136,16 @@ function build3fCeilingAndLighting(main: Batch, detail: Batch) {
   const pbr = oscRetailPbr()
   const ceilH = DAIMARU_3F_CEIL_TOP_Y - DAIMARU_3F_CEIL_Y // 0.10 m slab: y ∈ [17.14, 17.24]
   const ceilMidY = (DAIMARU_3F_CEIL_Y + DAIMARU_3F_CEIL_TOP_Y) / 2
+  // Phase 4: Exact 3F->6F escalator ceiling cutout boxes (East, South, West stacks)
+  const daimaru3fMidEscalatorCeilingCuts: readonly Bounds2D[] = [
+    { x0: 17.86, x1: 29.76, z0: 76.76, z1: 80.8 }, // East_3F_6F
+    { x0: -15.14, x1: -3.63, z0: 98.86, z1: 102.98 }, // South_3F_6F
+    { x0: -36.2, x1: -24.7, z0: 82.45, z1: 85.55 }, // West_3F_6F
+  ]
 
-  // Warm matte ivory high ceiling spanning all 4 envelopes (disjoint rects -> zero coplanar!)
-  for (const r of DAIMARU_3F_ENVELOPES) {
+  // Warm matte ivory high ceiling spanning all 4 envelopes minus the 3F->6F escalator wells
+  const ceilTiles = subtractRects(DAIMARU_3F_ENVELOPES, daimaru3fMidEscalatorCeilingCuts)
+  for (const r of ceilTiles) {
     main.block(
       (r.x0 + r.x1) / 2,
       ceilMidY,
@@ -1153,10 +1160,16 @@ function build3fCeilingAndLighting(main: Batch, detail: Batch) {
 
   // Warm 3000K recessed architectural coffered ribs & linear cove troughs framing the central promenade
   const ribY = DAIMARU_3F_CEIL_Y - 0.075
-  for (const rz of [85.6, 89.6]) {
-    main.block(-4.0, ribY, rz, 98.0, 0.13, 0.24, 0xf2ebe0, pbr.champagneLimestone)
-    main.block(-4.0, DAIMARU_3F_CEIL_Y - 0.025, rz + (rz < 87.6 ? 0.16 : -0.16), 97.6, 0.036, 0.06, 0xffebd0, glow)
+  // Split north promenade rib (z ∈ [85.48, 85.72]) cleanly around West_3F_6F (x ∈ [-36.20, -24.70], z1=85.55)
+  for (const [rx0, rx1] of [
+    [-53.0, -36.2],
+    [-24.7, 45.0],
+  ] as const) {
+    main.block((rx0 + rx1) / 2, ribY, 85.6, rx1 - rx0, 0.13, 0.24, 0xf2ebe0, pbr.champagneLimestone)
+    main.block((rx0 + rx1) / 2, DAIMARU_3F_CEIL_Y - 0.025, 85.76, rx1 - rx0 - 0.2, 0.036, 0.06, 0xffebd0, glow)
   }
+  main.block(-4.0, ribY, 89.6, 98.0, 0.13, 0.24, 0xf2ebe0, pbr.champagneLimestone)
+  main.block(-4.0, DAIMARU_3F_CEIL_Y - 0.025, 89.44, 97.6, 0.036, 0.06, 0xffebd0, glow)
   // Cross coffer ribs across the 5.14 m salon hall (skipping future Phase 4 3F->6F escalator zones cleanly!)
   for (let x = -56; x <= 48; x += 8) {
     // North half coffer rib (z ∈ [75.2, 85.4])

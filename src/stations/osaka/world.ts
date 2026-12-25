@@ -165,6 +165,11 @@ import {
   daimaruLowPlan,
   daimaruLowStaff,
 } from './districts/south/daimaruLowLayout.ts'
+import {
+  daimaruMidMeetingPoints,
+  daimaruMidPlan,
+  daimaruMidStaff,
+} from './districts/south/daimaruMidLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -220,6 +225,7 @@ export const staff = [
   ...m2Staff,
   ...daimaruBasementStaff,
   ...daimaruLowStaff,
+  ...daimaruMidStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -323,6 +329,7 @@ places.push(
   ...m2AmenitiesPlan.pins,
   ...daimaruBasementPlan.pins,
   ...daimaruLowPlan.pins,
+  ...daimaruMidPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -543,6 +550,7 @@ export const meetingPoints: Spawn[] = [
   ...m2MeetingPoints,
   ...daimaruBasementMeetingPoints,
   ...daimaruLowMeetingPoints,
+  ...daimaruMidMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })

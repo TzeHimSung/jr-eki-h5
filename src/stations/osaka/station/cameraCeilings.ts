@@ -38,6 +38,10 @@ import {
 } from '../districts/north/lucuaEastUpperLayout.ts'
 import { daimaruBasementCameraCeilings } from '../districts/south/daimaruBasementLayout.ts'
 import { daimaruLowCameraCeilings } from '../districts/south/daimaruLowLayout.ts'
+import {
+  daimaruMid3to6Ramps,
+  daimaruMidCameraCeilings,
+} from '../districts/south/daimaruMidLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -426,7 +430,15 @@ for (const c of lucuaEastMidCameraCeilings)
 for (const c of lucua1100UpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 for (const c of lucuaEastUpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 for (const c of daimaruBasementCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
-for (const c of daimaruLowCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
+for (const c of daimaruLowCameraCeilings)
+  room(
+    c.outline,
+    c.y,
+    c.clear,
+    c.top,
+    c.id === 'daimaru3fMainCeiling' ? [...c.ramps, ...daimaruMid3to6Ramps] : [...c.ramps],
+  )
+for (const c of daimaruMidCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 room(
   [
     [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],

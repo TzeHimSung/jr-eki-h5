@@ -95,6 +95,7 @@ import { umekitaLaboPlan } from './station/umekitaLaboLayout.ts'
 import { m2AmenitiesPlan } from './station/m2AmenitiesLayout.ts'
 import { daimaruBasementPlan } from './districts/south/daimaruBasementLayout.ts'
 import { daimaruLowPlan } from './districts/south/daimaruLowLayout.ts'
+import { daimaruMidPlan } from './districts/south/daimaruMidLayout.ts'
 
 // Metres relative to Osaka's roof. +X = Kyoto, +Z = the South Gate.
 export const lifts = osakaLifts
@@ -699,6 +700,7 @@ for (const district of [
   lucuaEastUpperPlan,
   daimaruBasementPlan,
   daimaruLowPlan,
+  daimaruMidPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

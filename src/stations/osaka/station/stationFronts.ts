@@ -67,7 +67,13 @@ function hourglasses(b: Batch) {
   const sleeve = new T.LatheGeometry(profile, 36)
   const cap = new T.CylinderGeometry(0.558, 0.668, 1, 32)
   const rim = new T.CylinderGeometry(1, 1, 1, 32)
-  for (const f of fixtures.filter((f) => f.y === 18 && Math.abs(f.x1 - f.x0 - 1.35) < 0.01)) {
+  for (const f of fixtures.filter(
+    (f) =>
+      f.y === 18 &&
+      Math.abs(f.x1 - f.x0 - 1.35) < 0.01 &&
+      Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
+      Math.abs((f.z0 + f.z1) / 2) < 42,
+  )) {
     const x = (f.x0 + f.x1) / 2,
       z = (f.z0 + f.z1) / 2
     contact(b, x, 18, z, 4.12, 3.15)
@@ -195,7 +201,12 @@ function southEntrance(b: Batch) {
   const heroPalette = [0xa876ff, 0xe46cc8, 0x769eff, 0xecdcff, 0xc77df4, 0x8a82ff, 0xd88ce8]
   const upperPalette = [0x4c4476, 0x3b4874, 0x624472, 0x454f7a, 0x564878]
   const rng = random(480)
-  b.block(0, 24.93, 63.17, 36, 9.29, 0.39, 0x242632, porcelain)
+  // Split lightbox backdrop around the central 5F Toki-no-Hiroba -> Daimaru 6F portal
+  // (x ∈ [-4.45, +4.45] starts at y=21.85 for a full 3.85 m clear opening while keeping
+  // the 7F/8F lightbox wall, wallDaimaru & entry6fSign 100% intact).
+  b.block(-11.225, 24.93, 63.17, 13.55, 9.29, 0.39, 0x242632, porcelain)
+  b.block(11.225, 24.93, 63.17, 13.55, 9.29, 0.39, 0x242632, porcelain)
+  b.block(0, 25.7125, 63.17, 8.9, 7.725, 0.39, 0x242632, porcelain)
   for (let u = -20; u < 20; u++) {
     const x = (u + 0.5) * 0.9
     for (let j = 2; j < 11; j++) {
@@ -272,16 +283,24 @@ function southEntrance(b: Batch) {
     b.block(s * 11.25, 20.162, 62.569, 13.5, 0.064, 0.454, 0x898888, steel)
     for (let j = 0; j < 6; j++) b.block(s * (5.625 + 2.25 * j), 19.066, 62.435, 0.031, 2.133, 0.049, 0x766d65)
     b.block(s * 4.52, 20.16, 62.78, 0.19, 4.32, 0.48, pearl, steel)
-    b.block(s * 2.25, 19.97, 62.94, 4.43, 3.94, 0.063, 0xa2c2c7, glass)
+    // Open 5.90 m walk-through portal (x ∈ [-2.95, +2.95]): keep only outer fixed glazed
+    // sidelights (|x| ∈ [2.98, 4.425]), parked sliding door leaves (|x| ∈ [2.98, 4.32]),
+    // doorway jambs at x=±2.98, and sidelight crash bars.
+    b.block(s * 3.7025, 19.925, 62.94, 1.445, 3.85, 0.063, 0xa2c2c7, glass)
+    b.block(s * 3.65, 19.44, 62.82, 1.34, 2.86, 0.044, 0xb8d4da, glass)
+    b.block(s * 3.65, 18.07, 62.82, 1.34, 0.12, 0.056, 0x514d42, steel)
+    b.block(s * 3.65, 20.825, 62.82, 1.34, 0.11, 0.056, 0x514d42, steel)
+    b.block(s * 3.005, 19.445, 62.82, 0.05, 2.64, 0.056, 0x514d42, steel)
+    b.block(s * 3.7025, 19.162, 62.732, 1.41, 0.084, 0.062, 0xcbbfa8, steel)
+    b.block(s * 2.98, 19.925, 62.77, 0.058, 3.85, 0.11, 0x514d42, steel)
     for (let j = 0; j < 3; j++) {
       const x = s * (0.751 + j * 1.49)
-      b.block(x, 19.94, 66.71, 1.44, 3.83, 0.135, 0x90734e, glow)
-      b.block(x, 18.823, 66.56, 1.44, 1.642, 0.135, 0x726350)
-      b.block(x, 19.162, 62.732, 1.482, 0.084, 0.062, 0xcbbfa8, steel)
-      b.block(x, 21.725, 63.972, 0.201, 0.075, 3.72, 0xffefcf, glow)
-      b.block(s * j * 1.49, 20.16, 62.77, 0.058, 4.32, 0.11, 0x514d42, steel)
+      b.block(x, 21.58, 63.972, 0.201, 0.075, 3.72, 0xffefcf, glow)
     }
   }
+  // Glazed transom & crossbar spanning above the open 5.90 m doorway (y ∈ [20.90, 21.85])
+  b.block(0, 20.89, 62.77, 5.902, 0.09, 0.11, 0x514d42, steel)
+  b.block(0, 21.3925, 62.94, 5.9, 0.915, 0.063, 0xa2c2c7, glass)
   b.block(0, 17.925, 65.06, 9.01, 0.151, 3.92, 0xb4afa6)
   b.block(0, 22.053, 62.183, 10.428, 0.24, 2.096, pearl, porcelain)
   b.block(0, 21.925, 61.179, 10.317, 0.04, 0.071, warm, glow)
