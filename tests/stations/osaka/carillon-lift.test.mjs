@@ -16,11 +16,11 @@ const paper = () => {
 const read = async (f) => gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('Carillon Midosuji-side lift connects B2, B1, 1F, 2F and 3F–6F on the public south side only', () => {
+test('Carillon Midosuji-side lift connects B2, B1, 1F, 2F and 3F–10F on the public south side only', () => {
   assert.ok(w.lifts.includes(carillonLift))
-  assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22])
-  assert.deepEqual(carillonLift.numbers, [-2, -1, 1, 2, 3, 4, 5, 6])
-  assert.equal(carillonLiftPlan.pins.length, 8)
+  assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33, 39])
+  assert.deepEqual(carillonLift.numbers, [-2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
+  assert.equal(carillonLiftPlan.pins.length, 12)
 
   for (const y of carillonLift.levels) {
     const p = landing(carillonLift, y)
@@ -78,7 +78,7 @@ test('Riding the Carillon Midosuji-side lift across B2, B1, 1F and 2F finishes c
     const start = landing(carillonLift, from)
     c.warp(start.x, start.y, start.z, Math.PI)
     assert.equal(c.takeLift(from), false)
-    assert.equal(c.takeLift(39), false)
+    assert.equal(c.takeLift(45), false)
     assert.ok(c.takeLift(to), `failed to board Carillon lift ${from} -> ${to}`)
     for (let i = 0; i < 960 && c.ride; i++) c.frame(1 / 60, i / 60)
     assert.equal(c.ride, undefined)
@@ -100,7 +100,7 @@ test('Carillon Midosuji-side lift portals and 1F core render cleanly with animat
   const tick = carillonLiftArt(scene)
   tick(0, landing(carillonLift, 6), undefined)
   delete globalThis.document
-  for (const code of ['B2', 'B1', '1F', '2F', '3F', '4F', '5F', '6F']) {
+  for (const code of ['B2', 'B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F']) {
     const portal = scene.getObjectByName('Carillon Midosuji lift ' + code)
     assert.ok(portal, 'missing portal ' + code)
     assert.equal(portal.children.filter((o) => o.userData.slideOpenX !== undefined).length, 2)

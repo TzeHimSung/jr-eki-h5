@@ -86,6 +86,16 @@ import {
   lucuaEastMidPlan,
   lucuaEastMidStaff,
 } from './districts/north/lucuaEastMidLayout.ts'
+import {
+  lucua1100UpperMeetingPoints,
+  lucua1100UpperPlan,
+  lucua1100UpperStaff,
+} from './districts/north/lucua1100UpperLayout.ts'
+import {
+  lucuaEastUpperMeetingPoints,
+  lucuaEastUpperPlan,
+  lucuaEastUpperStaff,
+} from './districts/north/lucuaEastUpperLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
@@ -187,6 +197,8 @@ export const staff = [
   ...lucuaBarchicaStaff,
   ...lucua1100MidStaff,
   ...lucuaEastMidStaff,
+  ...lucua1100UpperStaff,
+  ...lucuaEastUpperStaff,
   ...south14.diningStaff,
   ...south16.diningStaff,
   ...centralServiceStaff,
@@ -284,6 +296,8 @@ places.push(
   ...lucuaBarchicaPlan.pins,
   ...lucua1100MidPlan.pins,
   ...lucuaEastMidPlan.pins,
+  ...lucua1100UpperPlan.pins,
+  ...lucuaEastUpperPlan.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
   ...platformAmenityPlan.pins,
@@ -503,6 +517,8 @@ export const meetingPoints: Spawn[] = [
   ...lucuaBarchicaMeetingPoints,
   ...lucua1100MidMeetingPoints,
   ...lucuaEastMidMeetingPoints,
+  ...lucua1100UpperMeetingPoints,
+  ...lucuaEastUpperMeetingPoints,
   ...hankyu9fMeetingPoints,
   ...hankyu10fMeetingPoints,
   ...ekiMarcheMeetingPoints,

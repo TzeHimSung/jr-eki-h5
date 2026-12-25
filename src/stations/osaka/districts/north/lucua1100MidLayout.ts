@@ -347,6 +347,10 @@ export function ceilingHolesFor(floor: 3 | 4 | 5 | 6): Box2D[] {
     // Central 吹抜 rises continuously through 3F ceiling into 4F
     holes.push(LUCUA1100_MID_VOIDS[0].box)
   }
+  if (floor === 6) {
+    // Phase 2 ascending esc6to7 well (6F -> 7F, North bank z = -76.2)
+    holes.push({ x0: -74.0, x1: -66.0, z0: -77.92, z1: -74.48 })
+  }
   // Keep lift shaft cavities clear of interior ceiling slabs (zero z-fighting w/ shaft caps)
   holes.push(LUCUA1100_LIFT_EXCLUSIONS.umekita.shaft)
   holes.push(LUCUA1100_LIFT_EXCLUSIONS.atrium.shaft)
@@ -1867,6 +1871,7 @@ export const LUCUA1100_ESC_SPINES: readonly {
   { floor: 3, y: 12, x0: -74.0, x1: -67.6, z0: -74.38, z1: -74.02, height: 1.12 },
   { floor: 4, y: 15, x0: -74.0, x1: -67.6, z0: -74.38, z1: -74.02, height: 1.12 },
   { floor: 5, y: 18, x0: -74.0, x1: -67.6, z0: -74.38, z1: -74.02, height: 1.12 },
+  { floor: 6, y: 22, x0: -74.0, x1: -66.0, z0: -74.38, z1: -74.02, height: 1.12 },
 ] as const
 
 for (const s of LUCUA1100_ESC_SPINES) {

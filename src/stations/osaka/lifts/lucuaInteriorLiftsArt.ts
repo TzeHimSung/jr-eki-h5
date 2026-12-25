@@ -91,13 +91,15 @@ function cabinDirectory(lift: LucuaInteriorLift) {
     const rows = [...lift.levels]
       .map((y, i) => [liftFloor(lift.numbers[i]), lift.stops[i]['zh-CN']] as const)
       .reverse()
-    const step = Math.min(64, Math.floor(372 / rows.length))
+    const compactRows = rows.length > 6
+    const step = Math.min(64, Math.floor((compactRows ? 396 : 372) / rows.length))
+    const startY = compactRows ? 104 : 120
     for (const [i, [fl, desc]] of rows.entries()) {
-      const ry = 120 + i * step
+      const ry = startY + i * step
       c.fillStyle = '#4e453b'
-      c.fillRect(24, ry - 18, 336, 2)
-      label(c, fl, 38, ry + 12, 30, '#ffda8c', 760, 'left')
-      label(c, desc, 108, ry + 12, 17, '#f5efe6', 540, 'left', 252)
+      c.fillRect(22, ry - 14, 340, 2)
+      label(c, fl, 34, ry + 10, compactRows ? 22 : 30, '#ffda8c', 760, 'left')
+      label(c, desc, compactRows ? 96 : 108, ry + 10, compactRows ? 14 : 17, '#f5efe6', 540, 'left', compactRows ? 268 : 252)
     }
   })
   const material = new T.MeshBasicMaterial({ map, side: T.FrontSide, toneMapped: false })
@@ -171,15 +173,16 @@ function buildPortal(
   // Live LED floor indicator (right jamb on compact 3F/4F or centered above transom on taller floors)
   const ledY = compact ? 1.88 : doorH + 0.24
   const ledX = compact ? doorHalf + 0.36 : 0
-  const ledW = compact ? 0.42 : 0.46
+  const ledW = compact ? 0.36 : 0.38
   const ledH = compact ? 0.18 : 0.19
   b.block(ledX, ledY, hd + 0.018, ledW + 0.06, ledH + 0.05, 0.04, darkFrame, pbr.darkCharcoalFrame)
   b.wall(ledX, ledY, hd + 0.046, ledW, ledH, 0, ledMat)
 
   // Bilingual OSC/LUCUA header plaque cleanly inside [doorH, h]
-  const headerY = compact ? 2.48 : 2.94
+  const midTrim = y === 26 || y === 29.5
+  const headerY = compact ? 2.48 : midTrim ? 2.89 : 2.94
   const headerW = compact ? 2.34 : 2.54
-  const headerH = compact ? 0.34 : 0.44
+  const headerH = compact ? 0.34 : midTrim ? 0.38 : 0.44
   const headerMat = umedaFaceMaterial(
     {
       jp: lift.jpTitle,
@@ -202,8 +205,10 @@ function buildPortal(
     b.block(btnX, 1.12 + dy, hd + 0.048, 0.062, 0.062, 0.016, 0xffe096, glow)
   }
 
-  // Side wayfinding plaques on taller floors (1F, 2F, 5F, 6F) for quick corridor legibility
+  // Side wayfinding plaques on taller floors (1F, 2F, 5F–10F) for quick corridor legibility
   if (!compact) {
+    const sideY = midTrim ? 2.89 : 2.94
+    const sideH = midTrim ? 0.38 : 0.42
     const sideMat = umedaFaceMaterial(
       {
         jp: lift.id === 'lucua1100Umekita' ? 'うめきた側 エレベーター' : 'アトリウム側 エレベーター',
@@ -212,12 +217,12 @@ function buildPortal(
         icons: ['elevator'],
       },
       2.3,
-      0.42,
+      sideH,
       'lucua',
       `${lift.id} side ${code}`,
     )
-    b.wall(hw + 0.018, 2.94, 0.04, 2.3, 0.42, pi / 2, sideMat)
-    b.wall(-hw - 0.018, 2.94, 0.04, 2.3, 0.42, -pi / 2, sideMat)
+    b.wall(hw + 0.018, sideY, 0.04, 2.3, sideH, pi / 2, sideMat)
+    b.wall(-hw - 0.018, sideY, 0.04, 2.3, sideH, -pi / 2, sideMat)
   }
 
   // Yellow tactile warning pad & ribbed guide strip on the landing apron
@@ -251,7 +256,7 @@ function buildPortal(
     z0: lift.z - hd,
     z1: lift.z + hd,
     pad: 65,
-    dy: 4.8,
+    dy: y >= 33 ? 6.8 : 4.8,
   })
   const updateVis = vis.attach(g)
 
@@ -314,19 +319,26 @@ function buildCabin(
     b.block(s * 0.905, h / 2, hd - 0.03, 0.37, h - 0.04, 0.06, 0xffffff, pbr.brushedAluminum)
   }
   b.block(0, 2.22, hd - 0.03, w - 0.04, 0.24, 0.06, darkFrame, pbr.darkCharcoalFrame)
-  b.wall(0, 2.22, hd - 0.068, 0.44, 0.16, pi, ledMat)
+  b.wall(0, 2.22, hd - 0.068, 0.34, 0.16, pi, ledMat)
 
   // COP & bilingual floor directory on interior right wall (+X)
   b.block(hw - 0.02, 1.28, hd - 0.52, 0.04, 1.32, 0.44, darkFrame, pbr.darkCharcoalFrame)
   b.wall(hw - 0.046, 1.62, hd - 0.52, 0.36, 0.48, -pi / 2, cabinDirectory(lift))
-  const buttonY = (idx: number) => 0.72 + idx * 0.095
+  const cols = lift.levels.length > 6 ? 2 : 1
+  const rowsPerCol = Math.ceil(lift.levels.length / cols)
+  const buttonPos = (idx: number): [y: number, z: number] => [
+    0.74 + (idx % rowsPerCol) * 0.11,
+    hd - 0.52 + (cols === 2 ? (Math.floor(idx / rowsPerCol) === 0 ? -0.095 : 0.095) : 0),
+  ]
+  const btnDepth = cols === 2 ? 0.13 : 0.15
   for (let i = 0; i < lift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.52, 0.018, 0.056, 0.15, 0x8f949a, steel)
+    const [by, bz] = buttonPos(i)
+    b.block(hw - 0.044, by, bz, 0.018, 0.056, btnDepth, 0x8f949a, steel)
   }
   b.finish()
 
   const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.066, 0.164),
+    new T.BoxGeometry(0.022, 0.066, btnDepth + 0.014),
     new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
   )
   activeBtn.visible = false
@@ -353,7 +365,10 @@ function buildCabin(
     select: (to: number, active: boolean) => {
       const idx = lift.levels.indexOf(to)
       activeBtn.visible = active && idx >= 0
-      if (idx >= 0) activeBtn.position.set(hw - 0.048, buttonY(idx), hd - 0.52)
+      if (idx >= 0) {
+        const [by, bz] = buttonPos(idx)
+        activeBtn.position.set(hw - 0.048, by, bz)
+      }
     },
   }
 }

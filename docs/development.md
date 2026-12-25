@@ -42,7 +42,7 @@
 
 ## 实景素材子模块
 
-项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 851 份官方楼层图、建筑规范/设计图纸与实景照片 / 365.17 MB，并预留 `tokyo/`、`shinjuku/` 目录）。
+项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 873 份官方楼层图、建筑规范/设计图纸与实景照片 / 371.32 MB，并预留 `tokyo/`、`shinjuku/` 目录）。
 
 ### 为什么拆分独立私有子模块
 
@@ -189,7 +189,7 @@ npm run survey -- cocole-table diamor-services diamor-and
 `check` 和 `survey` 都会启动自己的 Vite 预览，**均不执行构建**。使用 `playwright-core` 与本机浏览器，不自动安装 Chrome 或 Edge。需要支持 WebGL2 和 `EXT_color_buffer_float` 的图形环境。
 
 - `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
-- [survey.mjs](../tools/survey.mjs)（现内置 **462 个机位**，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- [survey.mjs](../tools/survey.mjs)（现内置 **477 个机位**，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
 - 静态共面审计：`node --experimental-strip-types tools/coplanar.mjs`（加 `--details` 打印明细）检查世界轴对齐的不透明实例化盒体与矩形面交叠（当前零可见闪烁基线 `largeDifferent: 52`），新增或调整建筑、展柜、招牌、灯箱后建议复核。
 - 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
 - [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。

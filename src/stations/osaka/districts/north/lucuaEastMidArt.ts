@@ -16,6 +16,7 @@ import {
   LUCUA_EAST_2F_Y,
   LUCUA_EAST_CEIL_Y,
   LUCUA_EAST_ENVELOPES,
+  lucuaEastCeil6Wells,
   lucuaEastMidEscalators,
   lucuaEastMidFixtures,
   lucuaEastMidRamps,
@@ -839,6 +840,7 @@ function buildFloorCeilingAndLighting(
   const holes = lucuaEastMidEscalators
     .filter((e) => e.fromY === y)
     .map((e) => escalatorWellBox(e, 0.04))
+  if (y === 22) holes.push(...lucuaEastCeil6Wells)
   if (skipCeilZone) holes.push(skipCeilZone)
 
   const tiles = subtractRects(LUCUA_EAST_ENVELOPES[y], holes)

@@ -323,6 +323,12 @@ export const lucuaEastCeil2Wells: readonly Bounds2D[] = lucuaEastMidEscalators
   .filter((e) => e.fromY === 6)
   .map((e) => escalatorWellBox(e, 0.04))
 
+// Exact 6F visual ceiling cutout rectangles (y=25.28) for Phase 2 west6to7 & east6to7 escalators.
+export const lucuaEastCeil6Wells: readonly Bounds2D[] = [
+  { x0: 47.16, x1: 55.24, z0: -73.11, z1: -69.71 },
+  { x0: 92.76, x1: 100.84, z0: -73.11, z1: -69.71 },
+] as const
+
 // Pure-Node axis-aligned rectangle subtraction so floor & ceiling slabs split cleanly around wells.
 export function subtractRects(rects: readonly Bounds2D[], holes: readonly Bounds2D[]): Bounds2D[] {
   let out = [...rects]
@@ -1449,7 +1455,7 @@ export const lucuaEastMidShops: readonly LucuaEastShopSpec[] = [
     fasciaSub: '#9a7a85',
     accent: '#e2b2c2',
   },
-  // 6F Central Islands (inside huge 35.6 m clear center span x∈[45.6, 81.2])
+  // 6F Central Islands (trimmed cleanly east of Phase 2 west6to7 well [47.2, 55.2])
   {
     id: '6f-heather',
     y: 22,
@@ -1457,8 +1463,8 @@ export const lucuaEastMidShops: readonly LucuaEastShopSpec[] = [
     jp: 'ジェミカ・ヘザー',
     sub: 'ACCESSORIES & GIRLY CASUAL',
     theme: 'boutiquePastel',
-    x0: 49.6,
-    x1: 61.6,
+    x0: 56.4,
+    x1: 63.2,
     z0: -72.7,
     z1: -70.1,
     height: 2.95,

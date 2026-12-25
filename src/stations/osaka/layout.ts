@@ -79,6 +79,8 @@ import { lucuaFoodHallPlan } from './districts/north/lucuaFoodHallLayout.ts'
 import { lucuaBarchicaPlan } from './districts/north/lucuaBarchicaLayout.ts'
 import { lucua1100MidPlan } from './districts/north/lucua1100MidLayout.ts'
 import { lucuaEastMidPlan } from './districts/north/lucuaEastMidLayout.ts'
+import { lucua1100UpperPlan } from './districts/north/lucua1100UpperLayout.ts'
+import { lucuaEastUpperPlan } from './districts/north/lucuaEastUpperLayout.ts'
 import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
@@ -691,6 +693,8 @@ for (const district of [
   m2AmenitiesPlan,
   lucua1100MidPlan,
   lucuaEastMidPlan,
+  lucua1100UpperPlan,
+  lucuaEastUpperPlan,
 ]) {
   areas.push(...district.areas)
   fixtures.push(...district.fixtures)

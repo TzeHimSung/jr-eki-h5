@@ -183,7 +183,11 @@ edge(39, 29.21, -114.71, 29.21, -105.92, 'windbreak')
 edge(39, 29.21, -105.92, 40.95, -105.92)
 edge(39, 40.95, -105.92, 40.95, -83.2)
 edge(39, 40.95, -83.2, 116.16, -83.2)
-edge(39, 116.16, -83.2, 116.16, -51.98)
+// Split around the 2.8 m wide 10F Carillon elevator hall doorway (z ∈ [-63.3, -60.5]),
+// strictly south of the 10F directory board (z ∈ [-66.78, -63.44]) and north of
+// エキ ポンテベッキオ (z0 = -60.34).
+edge(39, 116.16, -83.2, 116.16, -63.3)
+edge(39, 116.16, -60.5, 116.16, -51.98)
 edge(39, 116.16, -51.98, -120, -51.98)
 edge(39, -120, -51.98, -120, -104)
 edge(39, -20.93, -99.73, -17.66, -99.73)
@@ -196,27 +200,21 @@ edge(39, -34.73, -106.11, -20.93, -106.11, 'rail')
 edge(39, -34.73, -113.42, -20.93, -113.42, 'rail')
 edge(39, -34.73, -106.11, -34.73, -113.42, 'facing')
 
-// East and west wings on the 7F crossing. Both leave the escalator
-// landing in the atrium and the turn beside the glass lift open.
-edge(26, -42.89, -84.47, -26.42, -84.47)
+// Atrium-side edges on the 7F crossing. Leave the escalator landing in the atrium,
+// the turn beside the glass lift, and both Phase 2 7F retail wings open cleanly.
 edge(26, -26.42, -84.47, -26.42, -76)
 edge(26, -26.42, -71.24, -26.42, -62.17)
-edge(26, -26.42, -62.17, -42.89, -62.17)
-edge(26, -42.89, -62.17, -42.89, -84.47)
-edge(26, 19.47, -78.32, 34.71, -78.32)
-edge(26, 34.71, -78.32, 34.71, -58.66)
-edge(26, 34.71, -58.66, 19.47, -58.66)
 edge(26, 19.47, -58.66, 19.47, -65.43)
 // Leave z∈[-76.0, -71.39] open so the 7F observation lift lobby joins LUCUA 7F cleanly.
 edge(26, 19.47, -76.0, 19.47, -78.32)
-// Behind the glass, stone reveals project into the ends of the 7F gallery.
+// Behind the glass, stone reveals project into the ends of the 7F gallery (capped at y=29.22 below 8F).
 for (const [x, z, Z] of [
   [-26.743, -84.47, -76],
   [-26.743, -71.24, -62.17],
   [19.718, -78.32, -76.0],
   [19.718, -65.43, -62],
 ])
-  g.block(26, x, (z + Z) / 2, x < 0 ? 0.634 : 0.482, Z - z, 0, 4.36)
+  g.block(26, x, (z + Z) / 2, x < 0 ? 0.634 : 0.482, Z - z, 0, 3.22)
 edge(26, 6.5, -71.24, 6.5, -65.43, 'rail')
 edge(26, 6.5, -65.43, 19.47, -65.43, 'rail')
 edge(26, 13.85, -71.39, 17.85, -71.39, 'rail')

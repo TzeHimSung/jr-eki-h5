@@ -51,7 +51,7 @@ function edges(g: T.Group, y: number) {
     }
     const wall = finish === 'facing',
       entry = finish === 'door'
-    const high = y === 39 ? 4.57 : 5.17
+    const high = y === 26 ? 3.22 : y === 39 ? 4.57 : 5.17
     const h = finish === 'windbreak' ? 1.683 : finish === 'rail' ? 1.091 : high
     if (finish === 'farm') continue
     if (entry) {
@@ -94,7 +94,7 @@ function edges(g: T.Group, y: number) {
       for (let i = 0; i < n; i++)
         block(w * (i / n - 0.5), h / 2, 0, 0.023, h - 0.022, 0.172, 0x8a7f6a, steel, detail)
       for (let j = 1; j < 4; j++) block(0, (h * j) / 4, 0, w - 0.014, 0.018, 0.183, 0x958875, steel)
-      block(0, 3.612, 0, w, 0.087, 0.28, 0xffefc8, glow)
+      block(0, y === 26 ? 2.94 : 3.612, 0, w, 0.087, 0.28, 0xffefc8, glow)
     } else {
       const n = Math.ceil(w / 1.715)
       block(0, h / 2, 0, w, h, 0.039, 0xaac5c6, pane)
@@ -109,7 +109,9 @@ function edges(g: T.Group, y: number) {
           block(w * ((i + 0.5) / n - 0.5), 3.79, 0, w / n - 0.073, 1.547, 0.067, 0xbaa595, plaster)
       }
     }
-    if (y > 26) {
+    // Skip the under-slab exterior skirt along the two 10F setback edges crossing
+    // directly over 9F LUCUA HALL (y = 38.62 ceiling) so nothing pokes into 9F.
+    if (y > 26 && !(y === 39 && x > 20.2 && x < 40.6 && z > -104.0 && z < -87.0)) {
       block(0, -0.398, 0, w, 0.823, 0.182, ivory, plaster)
       block(0, -0.745, 0, w - 0.03, 0.121, 0.226, gold, steel)
     }
@@ -454,28 +456,6 @@ export function upperDistrict(scene: T.Scene) {
     [services, 45],
   ] as const)
     edges(g, y)
-  panels(
-    bridge,
-    26,
-    [
-      [-42.89, -84.47],
-      [-26.42, -84.47],
-      [-26.42, -62.17],
-      [-42.89, -62.17],
-    ],
-    4.59,
-  )
-  panels(
-    bridge,
-    26,
-    [
-      [19.47, -78.32],
-      [34.71, -78.32],
-      [34.71, -58.66],
-      [19.47, -58.66],
-    ],
-    4.59,
-  )
   panels(hall, 39, diningEdge, 4.236)
   panels(
     services,
@@ -495,7 +475,11 @@ export function upperDistrict(scene: T.Scene) {
   const stream = yawaragiGarden(terrace),
     turn = windPlaza(wind)
   const cinema = cinemaHall(scene),
-    rows = showcases(scene, upperRows, 'North Gate'),
+    rows = showcases(
+      scene,
+      upperRows.filter((r) => r.y !== 26),
+      'North Gate',
+    ),
     food = diningBays(scene)
   return (time: number, p: Pos) => {
     const d = Math.hypot(p.x, p.z + 85)

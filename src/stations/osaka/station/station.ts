@@ -340,11 +340,12 @@ function gateBuildings(b: Batch) {
       for (let u = x0; u <= x1; u += 6) b.block(u, y + h / 2, Z, 0.19, h - 0.024, 0.73, ivory)
     }
   }
-  // Carve out the 7F crosswalk shops and the dining and cinema floors.
-  // For North Gate 3F–6F (y ∈ [11.28, 25.53]), replace solid podium massing
-  // with thin exterior perimeter skins so LUCUA 1100 (x ∈ [-119.0, -27.2]) and
-  // LUCUA East (NW x ∈ [20.2, 40.6] & Main x ∈ [40.6, 115.8]) are cleanly hollow
-  // inside while keeping exterior silhouettes and 7F–9F intact for Phase 2.
+  // Carve out the 7F crosswalk shops, Phase 1 (3F–6F), Phase 2 (7F–9F), and the
+  // dining/cinema floors. Across North Gate 3F–9F (y ∈ [11.28, 38.57]), replace solid
+  // podium massing with thin exterior perimeter skins (0.36–0.56 m) so LUCUA 1100
+  // (x ∈ [-119.0, -27.2], z ∈ [-103.2, -52.2]) and LUCUA East (NW x ∈ [20.2, 40.6],
+  // z ∈ [-103.2, -52.2]; Main x ∈ [40.6, 115.8], z ∈ [-82.6, -52.2]) stay 100% hollow
+  // inside while preserving every exterior silhouette and Atrium soffit.
   const skinCol = 0x566573
   function westSkinWall(x0: number, z0: number, z1: number, y: number, h: number) {
     const t = 0.56
@@ -368,46 +369,31 @@ function gateBuildings(b: Batch) {
       b.wall(x1 + 0.038, Y, z, d, h / levels, Math.PI / 2, rooms)
     }
   }
-  // LUCUA 1100 (West Wing) 3F–6F hollow perimeter skins (y ∈ [11.28, 25.53])
-  westSkinWall(-120, -104, -58.3, 11.28, 25.53 - 11.28)
-  westSkinWall(-120, -58.3, -52, 17.78, 25.53 - 17.78)
-  b.block(-73.2, (11.28 + 25.53) / 2, -103.52, 92.4, 25.53 - 11.28, 0.4, skinCol) // north backing (clear of westWall z=-103.75 & interior -103.2)
-  b.block(-73.2, (17.78 + 25.53) / 2, -51.82, 92.4, 25.53 - 17.78, 0.36, skinCol) // 5F–6F south backing (clear of stationFronts -51.48 & interior -52.2)
-  // LUCUA East (L-Shaped Wing) 3F–6F hollow perimeter skins (y ∈ [11.28, 25.53])
-  b.block((19.93 + 41.0) / 2, (11.28 + 25.53) / 2, -103.52, 41.0 - 19.93, 25.53 - 11.28, 0.4, skinCol) // NW lobe north backing
-  eastSkinWall(41.1, -103.32, -83.1, 11.28, 25.53 - 11.28) // NW lobe exposed east face (open south of z=-83.1 into Main Bar!)
-  b.block((40.7 + 116.32) / 2, (11.28 + 25.53) / 2, -82.88, 116.32 - 40.7, 25.53 - 11.28, 0.36, skinCol) // Main Bar north backing
-  // Main Bar east skin split around carillonLift 3F–6F carved lobby mouth (z ∈ [-75.7, -71.5])
-  b.block(116.12, (11.28 + 25.53) / 2, (-82.7 + -75.7) / 2, 0.4, 25.53 - 11.28, 7.0, skinCol)
+  // LUCUA 1100 (West Wing) 3F–9F hollow perimeter skins (y ∈ [11.28, 38.57])
+  westSkinWall(-120, -104, -58.3, 11.28, 38.57 - 11.28)
+  westSkinWall(-120, -58.3, -52, 17.78, 38.57 - 17.78)
+  b.block(-73.2, (11.28 + 38.57) / 2, -103.52, 92.4, 38.57 - 11.28, 0.4, skinCol) // north backing (clear of westWall z=-103.75 & interior -103.2)
+  b.block(-73.2, (17.78 + 38.57) / 2, -51.82, 92.4, 38.57 - 17.78, 0.36, skinCol) // 5F–9F south backing (clear of stationFronts -51.48 & interior -52.2)
+  // LUCUA East (L-Shaped Wing) 3F–9F hollow perimeter skins (y ∈ [11.28, 38.57])
+  b.block((19.93 + 41.0) / 2, (11.28 + 38.57) / 2, -103.52, 41.0 - 19.93, 38.57 - 11.28, 0.4, skinCol) // NW lobe north backing
+  eastSkinWall(41.1, -103.32, -83.1, 11.28, 38.57 - 11.28) // NW lobe exposed east face (open south of z=-83.1 into Main Bar!)
+  b.block((40.7 + 116.32) / 2, (11.28 + 38.57) / 2, -82.88, 116.32 - 40.7, 38.57 - 11.28, 0.36, skinCol) // Main Bar north backing
+  // Main Bar east skin split around carillonLift 3F–9F carved lobby mouth (z ∈ [-75.7, -71.5])
+  b.block(116.12, (11.28 + 38.57) / 2, (-82.7 + -75.7) / 2, 0.4, 38.57 - 11.28, 7.0, skinCol)
   b.block(116.12, (11.28 + 17.78) / 2, (-71.5 + -58.5) / 2, 0.4, 17.78 - 11.28, 13.0, skinCol)
-  b.block(116.12, (17.78 + 25.53) / 2, (-71.5 + -52.0) / 2, 0.4, 25.53 - 17.78, 19.5, skinCol)
-  // 5F–6F south backing split cleanly around 5F Afternoon Tea LOVE&TABLE Great Roof window (x∈[20.26,44.6], y∈[18.7,21.5])
-  b.block((19.93 + 20.26) / 2, (17.78 + 25.53) / 2, -51.82, 20.26 - 19.93, 25.53 - 17.78, 0.36, skinCol)
-  b.block((44.6 + 116.32) / 2, (17.78 + 25.53) / 2, -51.82, 116.32 - 44.6, 25.53 - 17.78, 0.36, skinCol)
+  b.block(116.12, (17.78 + 38.57) / 2, (-71.5 + -52.0) / 2, 0.4, 38.57 - 17.78, 19.5, skinCol)
+  // 5F–9F south backing split cleanly around 5F Afternoon Tea LOVE&TABLE Great Roof window (x∈[20.26,44.6], y∈[18.7,21.5])
+  b.block((19.93 + 20.26) / 2, (17.78 + 38.57) / 2, -51.82, 20.26 - 19.93, 38.57 - 17.78, 0.36, skinCol)
+  b.block((44.6 + 116.32) / 2, (17.78 + 38.57) / 2, -51.82, 116.32 - 44.6, 38.57 - 17.78, 0.36, skinCol)
   b.block((20.26 + 44.6) / 2, (17.78 + 18.7) / 2, -51.82, 44.6 - 20.26, 18.7 - 17.78, 0.36, skinCol)
-  b.block((20.26 + 44.6) / 2, (21.5 + 25.53) / 2, -51.82, 44.6 - 20.26, 25.53 - 21.5, 0.36, skinCol)
+  b.block((20.26 + 44.6) / 2, (21.5 + 38.57) / 2, -51.82, 44.6 - 20.26, 38.57 - 21.5, 0.36, skinCol)
   // 4F east-elbow upper seal above 3F East Sky Corridor soffit (y ∈ [16.36, 17.78], z = -65.25)
   b.block((19.93 + 55.6) / 2, (16.36 + 17.78) / 2, -65.25, 55.6 - 19.93, 17.78 - 16.36, 0.34, skinCol)
-  // Thin 6F->7F separator plates strictly beneath the two existing 7F stub areas (y ∈ [25.33, 25.51])
-  b.block((-43.4 + -27.0) / 2, 25.42, (-84.9 + -61.73) / 2, 43.4 - 27.0, 0.18, 84.9 - 61.73, skinCol)
-  b.block((19.93 + 35.26) / 2, 25.42, (-78.76 + -58.22) / 2, 35.26 - 19.93, 0.18, 78.76 - 58.22, skinCol)
-  // Exterior ivory cornice trim along exposed west & NW-east outer edges at y = 25.53
-  b.block(-120.0, 25.53, -78.0, 0.58, 0.42, 52.58, ivory)
-  b.block(41.1, 25.53, -93.6, 0.58, 0.42, 21.0, ivory)
-
-  // Preserve 7F–9F upper podium massing intact for Phase 2
-  block(-120, -27, -73, -52, 31.42, 7.15, 1)
-  block(19.93, 122, -73, -52, 31.42, 7.15, -1)
-  block(-120, -27, -104, -73.1, 31.42, 7.15, 1)
-  block(19.93, 41, -104, -73.1, 31.42, 7.15, -1)
-  block(41, 116.22, -83.23, -73.1, 31.42, 7.15)
-  block(-120, -43.4, -104, -52, 25.53, 5.89)
-  block(-43.4, -27, -104, -84.9, 25.53, 5.89)
-  block(-43.4, -26.6, -61.73, -52, 25.53, 5.89)
-  block(35.26, 116.22, -83.23, -52, 25.53, 5.89)
-  block(35.26, 41, -104, -83.23, 25.53, 5.89)
-  block(19.93, 35.26, -104, -78.76, 25.53, 5.89)
-  block(19.56, 35.26, -58.22, -52, 25.53, 5.89)
+  // Exterior ivory cornice trim along exposed west & NW-east outer edges at y = 25.53 & y = 38.57
+  for (const cy of [25.53, 38.57]) {
+    b.block(-120.0, cy, -78.0, 0.58, 0.42, 52.58, ivory)
+    b.block(41.1, cy, -93.6, 0.58, 0.42, 21.0, ivory)
+  }
   block(-26.58, 19.54, -73, -52, 36.2, 2.37)
   block(-120, 116.22, -77.2, -50.06, 50.44, 15.34)
   block(-120, -86.2, -104, -76.98, 50.44, 1.41)
