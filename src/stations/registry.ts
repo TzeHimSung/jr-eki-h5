@@ -1,9 +1,15 @@
 import type { Localized, MessageKey } from '../i18n/index.ts'
 import type { StationBackdrop } from '../core/station.ts'
 
+export type CityId = 'osaka' | 'tokyo'
+
 export interface Station {
   readonly id: string
+  readonly cityId: CityId
   readonly name: Localized
+  readonly japanese: string
+  readonly area: Localized
+  readonly accent: string
   readonly backdrop?: StationBackdrop
 }
 
@@ -25,7 +31,11 @@ export interface Visit {
 export const stations: readonly StationEntry[] = [
   {
     id: 'osaka',
+    cityId: 'osaka',
     name: { 'zh-CN': '大阪站', en: 'Osaka Station' },
+    japanese: '大阪駅',
+    area: { 'zh-CN': '梅田全街区 · 10+ 商业体', en: 'Umeda District · 10+ Complexes' },
+    accent: '#0072bc',
     backdrop: {
       image: './stations/osaka/backdrop.jpg',
       label: { 'zh-CN': '大阪站 · 时空广场', en: 'Osaka Station · Time and Space Plaza' },
@@ -34,10 +44,22 @@ export const stations: readonly StationEntry[] = [
     enabled: true,
     load: () => import('./osaka/index.ts'),
   },
-  { id: 'shinjuku', name: { 'zh-CN': '新宿站', en: 'Shinjuku Station' }, enabled: false },
+  {
+    id: 'shinjuku',
+    cityId: 'tokyo',
+    name: { 'zh-CN': '新宿站', en: 'Shinjuku Station' },
+    japanese: '新宿駅',
+    area: { 'zh-CN': '新宿枢纽 · 规划中', en: 'Shinjuku Hub · Planned' },
+    accent: '#64748b',
+    enabled: false,
+  },
   {
     id: 'tokyo',
+    cityId: 'tokyo',
     name: { 'zh-CN': '东京站', en: 'Tokyo Station' },
+    japanese: '東京駅',
+    area: { 'zh-CN': '丸之内 / 八重洲 · 20 番线', en: 'Marunouchi / Yaesu · 20 Tracks' },
+    accent: '#00805a',
     backdrop: {
       image: './stations/tokyo/backdrop.jpg',
       label: { 'zh-CN': '东京站 · 丸之内红砖站舍', en: 'Tokyo Station · Marunouchi Building' },
