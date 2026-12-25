@@ -45,6 +45,8 @@ import { southLocalLift } from './southLocalLiftLayout.ts'
 import { southLocalLiftArt } from './southLocalLiftArt.ts'
 import { lucuaInteriorLifts } from './lucuaInteriorLiftsLayout.ts'
 import { lucuaInteriorLiftsArt } from './lucuaInteriorLiftsArt.ts'
+import { daimaruInteriorLifts } from './daimaruInteriorLiftsLayout.ts'
+import { daimaruInteriorLiftsArt } from './daimaruInteriorLiftsArt.ts'
 import {
   JR,
   JR_LINES,
@@ -470,7 +472,8 @@ export function stationLifts(scene: T.Scene) {
     southGateBridge = southGateBridgeLiftArt(scene),
     southGatePlaza = southGateLiftUArt(scene),
     southLocal = southLocalLiftArt(scene),
-    lucuaInterior = lucuaInteriorLiftsArt(scene)
+    lucuaInterior = lucuaInteriorLiftsArt(scene),
+    daimaruInterior = daimaruInteriorLiftsArt(scene)
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)
@@ -491,5 +494,6 @@ export function stationLifts(scene: T.Scene) {
     southGatePlaza(time, p, ride?.lift === southGateLiftU ? ride : undefined)
     southLocal(time, p, ride?.lift === southLocalLift ? ride : undefined)
     lucuaInterior(time, p, ride && (lucuaInteriorLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
+    daimaruInterior(time, p, ride && (daimaruInteriorLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
   }
 }

@@ -155,6 +155,16 @@ import {
   m2MeetingPoints,
   m2Staff,
 } from './station/m2AmenitiesLayout.ts'
+import {
+  daimaruBasementMeetingPoints,
+  daimaruBasementPlan,
+  daimaruBasementStaff,
+} from './districts/south/daimaruBasementLayout.ts'
+import {
+  daimaruLowMeetingPoints,
+  daimaruLowPlan,
+  daimaruLowStaff,
+} from './districts/south/daimaruLowLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
 import { midoLanding } from './station/midoLandingLayout.ts'
@@ -208,6 +218,8 @@ export const staff = [
   ...midoSouthStaff,
   ...umekitaLaboStaff,
   ...m2Staff,
+  ...daimaruBasementStaff,
+  ...daimaruLowStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -309,6 +321,8 @@ places.push(
   ...midoSouthDetailsPlan.pins,
   ...umekitaLaboPlan.pins,
   ...m2AmenitiesPlan.pins,
+  ...daimaruBasementPlan.pins,
+  ...daimaruLowPlan.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -527,6 +541,8 @@ export const meetingPoints: Spawn[] = [
   ...midoSouthMeetingPoints,
   ...umekitaLaboMeetingPoints,
   ...m2MeetingPoints,
+  ...daimaruBasementMeetingPoints,
+  ...daimaruLowMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })

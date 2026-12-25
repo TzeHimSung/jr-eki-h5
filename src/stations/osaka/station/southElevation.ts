@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Point } from '../../../core/world.ts'
 import { glazedStrip, roof } from '../districts/interiors/office.ts'
+import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
 import { envelope } from './southGateLayout.ts'
 
 const ivory = 0xe2dfd3,
@@ -153,7 +154,18 @@ export function southElevation(g: T.Group) {
     const end = 19.7 - i * 4.27
     const from = -48.91
     const a = (end + from) / 2
-    b.block(a, Y, 108, end - from, 5.07, 8.16, 0x35424a)
+    if (i === 0) {
+      // Hollow 3F South Expansion Wing (x∈[-48.4,+19.2], z∈[103.5,111.4]):
+      // thin 0.24 m backing at z=111.96 (y∈[11.78,17.26], z∈[111.84,112.08]),
+      // keeping exterior rooms glass (z=112.145) & L219 intact.
+      b.block(a, 14.52, 111.96, end - from, 5.48, 0.24, 0x35424a)
+    } else if (i === 1) {
+      // Keep i===1 center backing bottom at y=17.28 (strictly above 3F ceiling top 17.24)
+      // so zero dark slate overhang pokes into the 3F South Expansion Wing ceiling.
+      b.block(a, 19.5, 108, end - from, 4.44, 8.16, 0x35424a)
+    } else {
+      b.block(a, Y, 108, end - from, 5.07, 8.16, 0x35424a)
+    }
     const n = Math.ceil((end - from) / 31)
     for (let j = 0; j < n; j++)
       b.wall(
@@ -168,11 +180,30 @@ export function southElevation(g: T.Group) {
     b.block(a, Y - 1.978, 112.2, end - from, 1.128, 0.311, dark, steel)
     b.block(a, Y - 1.356, 112.34, end - from, 0.114, 0.582, 0xa89781, steel)
     for (let j = from; j < end; j += 1.708) b.block(j, Y + 0.297, 112.42, 0.089, 4.61, 0.243, 0x718187, steel)
-    b.block((end + 38.24) / 2, Y, 111.87, 38.24 - end, 4.982, 16.57, stone, tile)
+    if (i === 0) {
+      // Extend 3F eastStone (x∈[19.70,38.24], strictly east of 3F South Wing x=19.2)
+      // up to y=17.278 so it meets i===1 cleanly at the 3F ceiling seam.
+      b.block((end + 38.24) / 2, 14.549, 111.87, 38.24 - end, 5.458, 16.57, stone, tile)
+    } else if (i === 1) {
+      // Raise i===1 eastStone interior body bottom to y=17.281 (above 3F ceiling 17.24)
+      // while keeping an exterior-only lower skirt outside z=112.145 glass (z∈[112.205,120.155])
+      // so the stepped south facade and drip rail stay 100% seamless with zero 3F poke-through.
+      b.block((end + 38.24) / 2, 19.479, 111.87, 38.24 - end, 4.396, 16.57, stone, tile)
+      b.block((end + 38.24) / 2, 16.987, 116.18, 38.24 - end, 0.584, 7.95, stone, tile)
+    } else {
+      b.block((end + 38.24) / 2, Y, 111.87, 38.24 - end, 4.982, 16.57, stone, tile)
+    }
     b.block((end + 38.24) / 2, Y - 2.413, 120.159, 38.24 - end, 0.114, 0.105, 0x4b4e51, steel)
     b.block(end + 0.064, Y, 116.84, 0.229, 4.871, 6.89, cap, silver)
     b.block(end + 0.41, Y, 120.24, 0.834, 4.81, 0.139, cap, silver)
-    b.block(-56.17, Y, 110.96, 14.79, 5.071, 18.558, stone, tile)
+    if (i === 0 || i === 1) {
+      // Trim 3F & i===1 westStone north face from z=101.68 to z=103.58 (matching eastStone)
+      // so neither floor nor ceiling beam intrudes into 3F Main Floor (z<=103.4) while
+      // keeping the south facade (z=120.24) and all upper floors (i>=2) 100% intact.
+      b.block(-56.17, Y, 111.91, 14.79, 5.071, 16.66, stone, tile)
+    } else {
+      b.block(-56.17, Y, 110.96, 14.79, 5.071, 18.558, stone, tile)
+    }
     b.block(-56.11, Y - 2.358, 120.24, 14.663, 0.127, 0.111, 0x514e4d, steel)
   }
   // Top lightboxes and west penthouse. The actual eastern glazed return
@@ -230,6 +261,18 @@ export function southElevation(g: T.Group) {
       ].map(([x, z]) => new T.Vector2(x, -z)),
     ),
   )
+  for (const cut of daimaruSoffit2Cuts) {
+    ceiling.holes.push(
+      new T.Path(
+        [
+          [cut.x0, cut.z0],
+          [cut.x0, cut.z1],
+          [cut.x1, cut.z1],
+          [cut.x1, cut.z0],
+        ].map(([x, z]) => new T.Vector2(x, -z)),
+      ),
+    )
+  }
   const soffit = new T.ShapeGeometry(ceiling)
   const lining = new T.MeshStandardMaterial({ color: 0xdfdbd2, side: T.DoubleSide, emissive: 0x332d25 })
   b.block(0, 11.29, 0, 1, 1, 1, 0xeee7dd, lining, 0, -Math.PI / 2, 0, soffit)
