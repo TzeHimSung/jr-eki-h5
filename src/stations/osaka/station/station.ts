@@ -25,6 +25,7 @@ import { bridgeConcourseArt } from './bridgeConcourseArt.ts'
 import { tokiPlaza2026 } from './tokiPlaza2026.ts'
 import { signMaterial } from '../signage/index.ts'
 import { lucua1100Soffit2Cuts, subtractBoxes } from '../districts/north/lucua1100MidLayout.ts'
+import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
 // The roofing sits 0.55 m above the top chord.
@@ -193,16 +194,18 @@ function bridges(b: Batch) {
     railing(b, x, y, start, x, c)
   }
   // Leave clean walkway openings on 3F where the public West and East Sky
-  // Corridors join the 3F North-South Bridge (x=-12) and Atrium Landing (x=16).
+  // Corridors join the 3F North-South Bridge (x=-12) and Atrium Landing (x=16),
+  // and stop the south deck railings at z=56.5 to open the twin 5.0 m
+  // JR南北連絡橋口 portals (z∈[56.5,61.5] at x=-12 & x=+6) into Daimaru 3F.
   edge(publicDeck.x0, 12, publicDeck.z0, -57.6, -1)
-  edge(publicDeck.x0, 12, -49.6, publicDeck.z1, -1)
+  edge(publicDeck.x0, 12, -49.6, 56.5, -1)
   const landing = areas.find((a) => a.style === 'bridge' && a.z1 === publicDeck.z0)!
   // Leave the opened 3F Atrium West portal (z∈[-68.20,-65.70]) clear of deck glass railing.
   edge(landing.x0, 12, landing.z0, -68.2, -1)
   edge(landing.x0, 12, -65.7, landing.z1, -1)
   edge(landing.x1, 12, landing.z0, -65.0, 1)
   railing(b, landing.x0, 12, landing.z1, publicDeck.x0, landing.z1)
-  edge(publicDeck.x1, 12, paidDeck.z1, publicDeck.z1, 1)
+  edge(publicDeck.x1, 12, paidDeck.z1, 56.5, 1)
   edge(paidDeck.x1, 12, paidDeck.z0, paidDeck.z1, 1, true)
   for (const z of [paidDeck.z0, paidDeck.z1]) railing(b, paidDeck.x0, 12, z, paidDeck.x1, z)
   edge(plaza.x0, 18, plaza.z0, plaza.z1, -1)
@@ -423,7 +426,17 @@ function gateBuildings(b: Batch) {
       const x = (a + c) / 2,
         len = c - a
       if (sign > 0) {
-        b.block(x, 14.53, z + sign * (depth / 2 + 0.05), len, 6.5, depth, 0x303c46, steel)
+        // South Gate 3F trackside wings: thin 0.34 m north exterior skin at z=56.05
+        // (z∈[56.05, 56.39]), keeping exterior mullions/glow/fascia intact while
+        // hollowing z∈[56.5, 74.5] for the twin Daimaru 3F north vestibules.
+        b.block(x, 14.53, z + 0.22, len, 6.5, 0.34, 0x303c46, steel)
+        if (a < 0) {
+          // Outer west exterior return at x=-62.43 (strictly west of 3F West North-Vestibule x=-58.0)
+          b.block(a + 0.17, 14.53, (56.4 + 73.98) / 2, 0.34, 6.5, 73.98 - 56.4, 0x303c46, steel)
+        } else {
+          // Non-walkable east exterior stub beyond x=52.0 (East North-Vestibule ends at x=51.4)
+          b.block((52.02 + c) / 2, 14.53, (56.4 + z + depth + 0.05) / 2, c - 52.02, 6.5, z + depth + 0.05 - 56.4, 0x303c46, steel)
+        }
         b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
         b.block(x, 12, z, len, 0.68, 0.84, ivory)
         for (let u = a; u < c; u += 2.72) b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)
@@ -522,11 +535,11 @@ function gateBuildings(b: Batch) {
     [-65, 52, 89, 30],
   ]) {
     const x = (a + c) / 2
-    const westCuts = a === -120 ? lucua1100Soffit2Cuts : []
-    if (westCuts.length) {
+    const soffitCuts = a === -120 ? lucua1100Soffit2Cuts : a === -65 ? daimaruSoffit2Cuts : []
+    if (soffitCuts.length) {
       const tiles = subtractBoxes(
         { x0: a + 0.02, x1: c - 0.02, z0: z - (depth - 0.04) / 2, z1: z + (depth - 0.04) / 2 },
-        westCuts,
+        soffitCuts,
       )
       for (const t of tiles)
         b.block((t.x0 + t.x1) / 2, 11.57, (t.z0 + t.z1) / 2, t.x1 - t.x0, 0.63, t.z1 - t.z0, ivory)
@@ -536,8 +549,8 @@ function gateBuildings(b: Batch) {
     const lightRows = depth > 30 ? [-11, -3, 5, 12.5] : [-8, 0, 8]
     const ribHalfD = (depth - 0.07) / 2
     for (let u = a + 1; u < c; u += 3) {
-      if (westCuts.length) {
-        const ribCuts = westCuts
+      if (soffitCuts.length) {
+        const ribCuts = soffitCuts
           .filter((cut) => u + 0.28 > cut.x0 && u - 0.28 < cut.x1)
           .map((cut): [number, number] => [cut.z0 - 0.28, cut.z1 + 0.28])
         for (const [rz0, rz1] of subtractZSpans(z - ribHalfD, z + ribHalfD, ribCuts)) {
@@ -550,8 +563,8 @@ function gateBuildings(b: Batch) {
         for (const dz of lightRows) {
           const lx = u + 0.28
           const lz = z + dz
-          if (westCuts.length) {
-            const lightCuts = westCuts
+          if (soffitCuts.length) {
+            const lightCuts = soffitCuts
               .filter((cut) => lx + 0.28 > cut.x0 && lx - 0.28 < cut.x1)
               .map((cut): [number, number] => [cut.z0 - 0.28, cut.z1 + 0.28])
             for (const [lz0, lz1] of subtractZSpans(lz - 5.65 / 2, lz + 5.65 / 2, lightCuts)) {
@@ -563,9 +576,14 @@ function gateBuildings(b: Batch) {
         }
     }
   }
-  // Structural South Gate 3F podium block (north face at z=74.0 is dressed by the 2026
-  // illuminated purple-magenta-white glass grid wall in bridgeConcourseArt.ts).
-  b.block(-6.5, 14.7, 89, 117, 6.38, 30, 0x44454b)
+  // Hollowed South Gate 3F podium exterior perimeter skins (0.36 m thick, y∈[11.51,17.89]):
+  // replaces solid [-65,52]×[74,104] block so Daimaru 3F Main Floor, twin North-Vestibules
+  // (x∈[-58,-12] & [6,51.4]) and South Expansion Wing (x∈[-48.4,19.2]) are 100% hollow inside.
+  b.block(-64.82, 14.7, 89, 0.36, 6.38, 30, 0x44454b) // West skin (x∈[-65.00,-64.64])
+  b.block(-63.62, 14.7, 74.18, 2.0, 6.38, 0.36, 0x44454b) // West trackside step seal (x∈[-64.62,-62.62])
+  b.block(51.82, 14.7, (56.4 + 104) / 2, 0.36, 6.38, 104 - 56.4, 0x44454b) // East skin (x∈[51.64,52.00], z∈[56.4,104])
+  b.block((-64.62 + -48.9) / 2, 14.7, 103.82, -48.9 - -64.62, 6.38, 0.36, 0x44454b) // South-West skin outside South Wing
+  b.block((19.74 + 51.62) / 2, 14.7, 103.82, 51.62 - 19.74, 6.38, 0.36, 0x44454b) // South-East skin outside South Wing
   b.finish()
 }
 

@@ -21,6 +21,7 @@ import {
   CROST_NORTH_ALCOVES,
   DAIMARU_CEIL_LOCAL_Y,
   DAIMARU_CEIL_WORLD_Y,
+  DAIMARU_CROST_PORTALS,
   DIAGONAL_CORRIDOR_PATH,
   EXISTING_SOUTH_RAMP_WELL,
   SAKURA_AVE_CEIL_LOCAL_Y,
@@ -1867,52 +1868,108 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
   const dir = isWest ? 1 : -1
   const rot = isWest ? halfPi : -halfPi
   const ceilY = DAIMARU_CEIL_LOCAL_Y
+  const portal = DAIMARU_CROST_PORTALS.find((p) => p.id === bay.id)
 
-  // Opaque structural back box cleanly recessed inside halls.ts walls (zero z-fighting)
-  b.block(cx - dir * 0.36, ceilY / 2, cz, w - 0.75, ceilY, len - 0.04, 0x3b2d24, matteStoneMat)
-
-  // Warm illuminated category-matched boutique interior mural proudly mounted behind glass
-  const muralW = Math.max(2.4, len - 0.48)
-  b.wall(faceX - dir * 0.68, 1.46, cz, muralW, 2.7, rot, buildDaimaruInteriorMural(bay, muralW, 2.7))
-  b.block(faceX - dir * 0.32, 2.68, cz, 0.16, 0.05, len - 0.56, 0xffe8be, glow)
-
-  // Sleek patisserie / deli / bakery showcase counter with marble top, glass hood & slim LED bar
-  const counterCol = bay.category === 'deli' ? 0x623b2a : bay.category === 'cafe' ? 0x2e231c : 0xe8dac4
-  b.block(faceX - dir * 0.36, 0.48, cz, 0.44, 0.88, len - 0.82, counterCol, matteStoneMat)
-  b.block(faceX - dir * 0.36, 0.95, cz, 0.48, 0.05, len - 0.78, 0xf8f3e8, brightWhiteWallMat)
-  b.block(faceX - dir * 0.36, 1.24, cz, 0.4, 0.46, len - 0.92, 0xd8eef4, shopGlass)
-  b.block(faceX - dir * 0.36, 1.45, cz, 0.05, 0.025, len - 0.96, 0xffebc4, glow)
-  // Vibrant 3D tiered merchandising trays inside the clear glass display hood
-  const trays = Math.max(3, Math.floor((len - 1.2) / 1.05))
-  const tStep = (len - 1.2) / trays
-  for (let i = 0; i < trays; i++) {
-    const tz = bay.z0 + 0.6 + (i + 0.5) * tStep
-    const treatCol =
-      bay.category === 'deli'
-        ? [0xd05830, 0x629648, 0xe2a648][i % 3]
-        : bay.category === 'wagashi'
-          ? [0x9a4d30, 0x56743d, 0xdfc284][i % 3]
-          : [0xebb980, 0xe26e82, 0x7c4b32][i % 3]
-    b.block(faceX - dir * 0.36, 1.07, tz, 0.3, 0.14, tStep - 0.22, treatCol, brightWhiteWallMat)
-    b.block(faceX - dir * 0.42, 1.25, tz, 0.2, 0.12, tStep - 0.3, 0xfff5e4, brightWhiteWallMat)
-  }
-
-  // Flanking warm terracotta-brick / cream stone piers between bays
-  for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
-    b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
-    b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
-  }
-
-  // Full-height clear architectural storefront glass & slender aluminum mullions
-  b.block(faceX - dir * 0.04, 1.44, cz, 0.04, 2.74, len - 0.46, 0xaad0db, shopGlass)
-  b.block(faceX - dir * 0.04, 0.08, cz, 0.09, 0.16, len - 0.44, crostTrimDark, steel)
-  b.block(faceX - dir * 0.04, 2.82, cz, 0.09, 0.09, len - 0.44, crostSilver, steel)
-  if (bay.hasPortalDoor) {
-    // Sleek silver automatic glass door portal header ("出入口")
-    for (const s of [-1, 1]) {
-      b.block(faceX + dir * 0.01, 1.38, cz + s * 1.15, 0.08, 2.66, 0.08, crostSilver, steel)
+  if (portal) {
+    // Open walk-through doorway (3.6 m wide) into Daimaru B1F West/East Gochiso Paradise:
+    // Flanking solid showcases + sleek dark-bronze framed open sliding glass doors!
+    const darkBronze = 0x3b2f26
+    const flanks: readonly [number, number, boolean][] = [
+      [bay.z0 + 0.44, portal.z0 - 0.08, true],
+      [portal.z1 + 0.08, bay.z1 - 0.44, false],
+    ]
+    for (const [fz0, fz1] of flanks) {
+      const flen = fz1 - fz0
+      if (flen < 0.2) continue
+      const fcz = (fz0 + fz1) / 2
+      // Flanking structural back box + illuminated showcase interior (disjoint from end piers & jambs)
+      b.block(cx - dir * 0.36, ceilY / 2, fcz, w - 0.75, ceilY, flen - 0.04, 0x3b2d24, matteStoneMat)
+      b.block(faceX - dir * 0.36, 0.48, fcz, 0.44, 0.88, Math.max(0.24, flen - 0.12), isWest ? 0xe8dac4 : 0x623b2a, matteStoneMat)
+      b.block(faceX - dir * 0.36, 0.95, fcz, 0.48, 0.05, Math.max(0.24, flen - 0.08), 0xf8f3e8, brightWhiteWallMat)
+      b.block(faceX - dir * 0.36, 1.24, fcz, 0.4, 0.46, Math.max(0.2, flen - 0.16), 0xd8eef4, shopGlass)
+      b.block(faceX - dir * 0.32, 2.68, fcz, 0.16, 0.05, Math.max(0.2, flen - 0.14), 0xffe8be, glow)
+      // Flanking clear glass & bottom/top aluminum rails
+      b.block(faceX - dir * 0.04, 1.44, fcz, 0.04, 2.52, flen - 0.02, 0xaad0db, shopGlass)
+      b.block(faceX - dir * 0.04, 0.08, fcz, 0.09, 0.16, flen - 0.02, crostTrimDark, steel)
+      b.block(faceX - dir * 0.04, 2.78, fcz, 0.09, 0.09, flen - 0.02, crostSilver, steel)
     }
-    b.block(faceX + dir * 0.01, 2.58, cz, 0.08, 0.14, 2.38, crostSilver, steel)
+
+    // Flanking warm terracotta-brick / cream stone end piers
+    for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
+      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
+      b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
+    }
+
+    // Sleek dark-bronze open sliding glass doorway surround spanning the full wall depth (w = 1.35 m)
+    const pLen = portal.z1 - portal.z0
+    const pCz = (portal.z0 + portal.z1) / 2
+    // Full-depth dark-bronze portal jambs strictly outside the open 3.6 m passage
+    for (const jz of [portal.z0 - 0.04, portal.z1 + 0.04]) {
+      b.block(cx, 1.42, jz, w - 0.04, 2.84, 0.08, darkBronze, steel)
+      b.block(faceX + dir * 0.03, 1.42, jz, 0.04, 2.84, 0.11, crostBronze, steel)
+    }
+    // Overhead dark-bronze transom & sliding track box (y in [2.64, 2.84] -> 2.64 m clear headroom!)
+    b.block(cx, 2.74, pCz, w - 0.04, 0.2, pLen + 0.16, darkBronze, steel)
+    b.block(cx, 2.625, pCz, 0.26, 0.024, pLen - 0.12, 0xffe8c0, glow)
+    // Flush bronze floor sliding-door threshold strip (walk-over, h = 0.008)
+    b.block(cx, 0.012, pCz, 0.28, 0.008, pLen - 0.06, darkBronze, steel)
+    // Retracted open sliding glass door leaves parked neatly proud of flanking showcases (zero coplanar!)
+    for (const [leafZ, pullZ] of [
+      [portal.z0 - 0.52, portal.z0 - 0.14],
+      [portal.z1 + 0.52, portal.z1 + 0.14],
+    ] as const) {
+      b.block(faceX + dir * 0.065, 1.32, leafZ, 0.03, 2.4, 0.82, 0xaad0db, shopGlass)
+      b.block(faceX + dir * 0.065, 0.06, leafZ, 0.05, 0.12, 0.84, darkBronze, steel)
+      b.block(faceX + dir * 0.065, 2.58, leafZ, 0.05, 0.08, 0.84, darkBronze, steel)
+      b.block(faceX + dir * 0.095, 1.12, pullZ, 0.035, 0.72, 0.035, crostBronze, steel)
+    }
+  } else {
+    // Opaque structural back box cleanly recessed inside halls.ts walls (zero z-fighting)
+    b.block(cx - dir * 0.36, ceilY / 2, cz, w - 0.75, ceilY, len - 0.04, 0x3b2d24, matteStoneMat)
+
+    // Warm illuminated category-matched boutique interior mural proudly mounted behind glass
+    const muralW = Math.max(2.4, len - 0.48)
+    b.wall(faceX - dir * 0.68, 1.46, cz, muralW, 2.7, rot, buildDaimaruInteriorMural(bay, muralW, 2.7))
+    b.block(faceX - dir * 0.32, 2.68, cz, 0.16, 0.05, len - 0.56, 0xffe8be, glow)
+
+    // Sleek patisserie / deli / bakery showcase counter with marble top, glass hood & slim LED bar
+    const counterCol = bay.category === 'deli' ? 0x623b2a : bay.category === 'cafe' ? 0x2e231c : 0xe8dac4
+    b.block(faceX - dir * 0.36, 0.48, cz, 0.44, 0.88, len - 0.82, counterCol, matteStoneMat)
+    b.block(faceX - dir * 0.36, 0.95, cz, 0.48, 0.05, len - 0.78, 0xf8f3e8, brightWhiteWallMat)
+    b.block(faceX - dir * 0.36, 1.24, cz, 0.4, 0.46, len - 0.92, 0xd8eef4, shopGlass)
+    b.block(faceX - dir * 0.36, 1.45, cz, 0.05, 0.025, len - 0.96, 0xffebc4, glow)
+    // Vibrant 3D tiered merchandising trays inside the clear glass display hood
+    const trays = Math.max(3, Math.floor((len - 1.2) / 1.05))
+    const tStep = (len - 1.2) / trays
+    for (let i = 0; i < trays; i++) {
+      const tz = bay.z0 + 0.6 + (i + 0.5) * tStep
+      const treatCol =
+        bay.category === 'deli'
+          ? [0xd05830, 0x629648, 0xe2a648][i % 3]
+          : bay.category === 'wagashi'
+            ? [0x9a4d30, 0x56743d, 0xdfc284][i % 3]
+            : [0xebb980, 0xe26e82, 0x7c4b32][i % 3]
+      b.block(faceX - dir * 0.36, 1.07, tz, 0.3, 0.14, tStep - 0.22, treatCol, brightWhiteWallMat)
+      b.block(faceX - dir * 0.42, 1.25, tz, 0.2, 0.12, tStep - 0.3, 0xfff5e4, brightWhiteWallMat)
+    }
+
+    // Flanking warm terracotta-brick / cream stone piers between bays
+    for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
+      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
+      b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
+    }
+
+    // Full-height clear architectural storefront glass & slender aluminum mullions
+    b.block(faceX - dir * 0.04, 1.44, cz, 0.04, 2.74, len - 0.46, 0xaad0db, shopGlass)
+    b.block(faceX - dir * 0.04, 0.08, cz, 0.09, 0.16, len - 0.44, crostTrimDark, steel)
+    b.block(faceX - dir * 0.04, 2.82, cz, 0.09, 0.09, len - 0.44, crostSilver, steel)
+    if (bay.hasPortalDoor) {
+      // Sleek silver automatic glass door portal header ("出入口")
+      for (const s of [-1, 1]) {
+        b.block(faceX + dir * 0.01, 1.38, cz + s * 1.15, 0.08, 2.66, 0.08, crostSilver, steel)
+      }
+      b.block(faceX + dir * 0.01, 2.58, cz, 0.08, 0.14, 2.38, crostSilver, steel)
+    }
   }
 
   // Illuminated Gochiso Paradise storefront fascia sign (y in [2.88, 3.64])

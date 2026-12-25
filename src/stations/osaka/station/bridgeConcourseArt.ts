@@ -1166,36 +1166,30 @@ function northWest3fPortals(b: Batch) {
 
 // ── 9. 3F South Gate Illuminated Glass Grid Wall (2026) & Granvia/Daimaru 3F Transition ──
 function southGateIlluminatedGridWall(b: Batch) {
-  // Replaces the flat 0x44454b south wall face (z=74.0) with the iconic 2026 backlit
-  // alternating dark / frosted purple-magenta-white square glass matrix (3f_ns_bridge_south_lightbox_wall_03.webp).
+  // Iconic 2026 backlit alternating dark / frosted purple-magenta-white square glass matrix
+  // (3f_ns_bridge_south_lightbox_wall_03.webp), trimmed to x∈[-12.2, +6.2] so x>6.2 and
+  // x<-12.2 open cleanly between the twin Daimaru 3F north vestibules and the 3F main floor.
   const wallZ = 73.86
-  const xMin = -18.0
-  const xMax = 18.0
+  const xMin = -12.2
+  const xMax = 6.2
   const yMin = 11.4
   const yMax = 17.78
 
-  // Deep charcoal-plum architectural backing panel flush proud of z=74.0
-  b.block(0, (yMin + yMax) / 2, wallZ + 0.08, xMax - xMin + 0.4, yMax - yMin + 0.2, 0.08, 0x1e1b26, steel)
-
-  // Warm Daimaru 3F glass retail window peeking on the lower east side (+X = left when facing south)
-  b.block(12.2, 12.85, wallZ + 0.02, 10.6, 2.82, 0.06, 0xf2dfc0, glow)
-  b.block(12.2, 12.85, wallZ - 0.02, 10.6, 2.84, 0.03, 0x9ec0ce, clearGlass)
-  for (let mx = 7.0; mx <= 17.5; mx += 2.1) {
-    b.block(mx, 12.85, wallZ - 0.04, 0.09, 2.86, 0.08, silver, steel)
-  }
+  // Deep charcoal-plum architectural backing panel centered across [-12.2, +6.2]
+  b.block((xMin + xMax) / 2, (yMin + yMax) / 2, wallZ + 0.08, xMax - xMin, yMax - yMin + 0.2, 0.08, 0x1e1b26, steel)
 
   // Alternating dark-recess & frosted purple-magenta-white glowing square glass cells (0.68 m grid)
   const pitch = 0.68
   const cols = Math.floor((xMax - xMin) / pitch)
   const rows = Math.floor((yMax - yMin) / pitch)
+  const xGrid0 = (xMin + xMax - cols * pitch) / 2
+  const xGrid1 = xGrid0 + cols * pitch
   const litTones = [0xe8d9fa, 0xd8a8f4, 0xc37ce6, 0xf0e8fc, 0xaa62d6]
 
   for (let r = 0; r < rows; r++) {
     const cy = yMin + (r + 0.5) * pitch
     for (let c = 0; c < cols; c++) {
-      const cx = xMin + (c + 0.5) * pitch
-      // Keep the lower east Daimaru retail window clear
-      if (cx > 6.8 && cy < 14.32) continue
+      const cx = xGrid0 + (c + 0.5) * pitch
       const isLit = (r + c) % 2 === 1
       if (isLit) {
         // Upper rows lean brighter white-lavender; middle/lower rows glow rich purple-magenta
@@ -1210,16 +1204,11 @@ function southGateIlluminatedGridWall(b: Batch) {
   // Crisp silver-white aluminum square grid lattice proud of the glass cells
   for (let r = 0; r <= rows; r++) {
     const ry = yMin + r * pitch
-    const isLow = ry < 14.32
-    const xEnd = isLow ? 6.8 : xMax
-    const w = xEnd - xMin
-    b.block((xMin + xEnd) / 2, ry, wallZ - 0.04, w, 0.075, 0.06, 0xd8dce0, steel)
+    b.block((xGrid0 + xGrid1) / 2, ry, wallZ - 0.04, xGrid1 - xGrid0, 0.075, 0.06, 0xd8dce0, steel)
   }
   for (let c = 0; c <= cols; c++) {
-    const rx = xMin + c * pitch
-    const yStart = rx > 6.8 ? 14.32 : yMin
-    const h = yMax - yStart
-    b.block(rx, (yStart + yMax) / 2, wallZ - 0.04, 0.075, h, 0.06, 0xd8dce0, steel)
+    const rx = xGrid0 + c * pitch
+    b.block(rx, (yMin + yMax) / 2, wallZ - 0.04, 0.075, yMax - yMin, 0.06, 0xd8dce0, steel)
   }
 
   // 2026 Illuminated Tenant Signboard Matrix mounted proud at z = 73.68, facing North (-Z, rot = pi)

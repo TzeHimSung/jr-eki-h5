@@ -757,9 +757,23 @@ g.block(
 addSolidBox(CONNECTOR_WEST_TRIM, 3.72)
 addSolidBox(CONNECTOR_EAST_TRIM, 3.72)
 
+// Four walk-through B1F portals opening CROST Central South Hall directly into
+// Daimaru Umeda Gochiso Paradise West Sweets Hall & East Deli/Bakery Hall.
+export const DAIMARU_CROST_PORTALS = [
+  { id: 'dmW1Rikuro', side: 'west' as const, x0: -15.9, x1: -14.55, z0: 78.0, z1: 81.6 },
+  { id: 'dmW4Tsumagari', side: 'west' as const, x0: -15.9, x1: -14.55, z0: 97.8, z1: 101.4 },
+  { id: 'dmE1Horai551', side: 'east' as const, x0: 8.55, x1: 9.9, z0: 77.5, z1: 81.1 },
+  { id: 'dmE3Rf1', side: 'east' as const, x0: 8.55, x1: 9.9, z0: 90.8, z1: 94.4 },
+] as const
+
 // Daimaru B1 Central South Hall west & east storefronts + 5 west ad piers
-addSolidBox({ x0: -15.9, x1: -14.55, z0: 76.5, z1: 129.0 }, 3.76)
-addSolidBox({ x0: 8.55, x1: 9.9, z0: 76.0, z1: 102.6 }, 3.76)
+// (split ONLY at the 4 walk-through portals above so players pass straight into Daimaru B1)
+addSolidBox({ x0: -15.9, x1: -14.55, z0: 76.5, z1: 78.0 }, 3.76)
+addSolidBox({ x0: -15.9, x1: -14.55, z0: 81.6, z1: 97.8 }, 3.76)
+addSolidBox({ x0: -15.9, x1: -14.55, z0: 101.4, z1: 129.0 }, 3.76)
+addSolidBox({ x0: 8.55, x1: 9.9, z0: 76.0, z1: 77.5 }, 3.76)
+addSolidBox({ x0: 8.55, x1: 9.9, z0: 81.1, z1: 90.8 }, 3.76)
+addSolidBox({ x0: 8.55, x1: 9.9, z0: 94.4, z1: 102.6 }, 3.76)
 addSolidBox({ x0: 8.55, x1: 9.9, z0: 108.0, z1: 124.2 }, 3.76)
 for (const pier of daimaruAdPiers) {
   g.block(CROST_B1_Y, pier.x, pier.z, pier.w, pier.d, 0, 3.76)
@@ -925,8 +939,8 @@ export const crostStaff: readonly (Spawn & { role: 'food' | 'retail' })[] = [
   { x: 16.5, y: CROST_B1_Y, z: 34.4, yaw: 0, role: 'retail' }, // #10 7-Eleven Heart-in
   { x: 27.5, y: CROST_B1_Y, z: 34.4, yaw: 0, role: 'retail' }, // #9 Anker Store
   { x: 69.8, y: CROST_B1_Y, z: 34.4, yaw: 0, role: 'retail' }, // #4 SUIT SELECT
-  { x: -15.2, y: CROST_B1_Y, z: 79.8, yaw: pi / 2, role: 'food' }, // Daimaru B1 Rikuro's
-  { x: 9.2, y: CROST_B1_Y, z: 79.2, yaw: -pi / 2, role: 'food' }, // Daimaru B1 551 Horai
+  { x: -15.2, y: CROST_B1_Y, z: 77.25, yaw: pi / 2, role: 'food' }, // Daimaru B1 Rikuro's north showcase
+  { x: 9.2, y: CROST_B1_Y, z: 76.75, yaw: -pi / 2, role: 'food' }, // Daimaru B1 551 Horai north showcase
   { x: 9.2, y: CROST_B1_Y, z: 121.4, yaw: -pi / 2, role: 'food' }, // Daimaru B1 Starbucks Reserve
 ]
 

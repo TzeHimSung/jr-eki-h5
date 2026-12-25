@@ -10,6 +10,8 @@ import { umekitaPlaza } from './districts/umekita/umekitaPlaza.ts'
 import { grandGreenArt } from './districts/umekita/grandGreen.ts'
 import { grandFront } from './districts/umekita/grandFront.ts'
 import { southGate } from './station/southGate.ts'
+import { daimaruBasementArt } from './districts/south/daimaruBasementArt.ts'
+import { daimaruLowArt } from './districts/south/daimaruLowArt.ts'
 import { southTerraces } from './districts/south/sun.ts'
 import { hanshinDistrict } from './districts/south/hanshin.ts'
 import { flagshipDistrict } from './districts/south/flagship.ts'
@@ -95,6 +97,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const west = westDistrict(scene)
   const hanshin = hanshinDistrict(scene)
   const south = southGate(scene)
+  const daimaruBasement = daimaruBasementArt(scene)
+  const daimaruLow = daimaruLowArt(scene)
   const sun = southTerraces(scene)
   const rooms = publicInteriors(scene)
   const basement = arcades(scene)
@@ -290,6 +294,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     west(time, p)
     hanshin(p)
     south(p)
+    daimaruBasement(p)
+    daimaruLow(p)
     sun(time, p)
     rooms(time, p)
     basement(time, p)

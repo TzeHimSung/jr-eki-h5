@@ -325,6 +325,15 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.86,.88,.91)*grain,vec3(.42,.45,.48),band);
       glaze=.34;
       trim=0.;
+    }else if(groundPos.x>= -64.0&&groundPos.x<=52.0&&groundPos.y>=56.5&&groundPos.y<=112.0&&!(groundPos.x> -12.0&&groundPos.x<6.0&&groundPos.y<62.0)){
+      // South Gate Daimaru 3F: pale champagne-limestone salon tiles (#dfd7ca)
+      tile=groundPos/.75;
+      float grain=fract(dot(floor(tile),vec2(.3817,.6413)));
+      float vein=smoothstep(.45,.95,abs(sin(groundPos.x*1.1+groundPos.y*.85+sin(groundPos.y*1.7)*.6)));
+      diffuseColor.rgb*=mix(vec3(1.07,1.035,.97),vec3(1.13,1.095,1.03),vein)*(.965+.06*grain);
+      glaze=.56;
+      grout=.48;
+      trim=0.;
     }`
   if (y === 18)
     return `
@@ -504,6 +513,15 @@ function localFinish(y: number) {
         grout=.62;
         trim=0.;
       }
+    }else if(groundPos.x>= -58.5&&groundPos.x<=52.0&&groundPos.y>=63.5&&groundPos.y<=110.0){
+      // Daimaru Umeda B2F (Yamada Store Osaka Umeda): pale grey terrazzo tiles (#bebbb5)
+      tile=groundPos/.60;
+      float grain=fract(dot(floor(tile),vec2(.4317,.6193)));
+      float chip=fract(sin(dot(floor(groundPos*14.),vec2(12.9898,78.233)))*43758.5453);
+      diffuseColor.rgb*=vec3(.92,.915,.905)*(.955+.065*grain+.03*step(.86,chip));
+      glaze=.34;
+      grout=.68;
+      trim=0.;
     }else if(groundPos.x>180.){
       vec2 market=${floorAxis(arcade)};
       tile=market/.646;
@@ -541,6 +559,28 @@ function localFinish(y: number) {
       diffuseColor.rgb*=vec3(.99,1.03,1.08);
       glaze=.26;
       grout=.84;
+      trim=0.;
+    }else if(groundPos.x>= -58.5&&groundPos.x< -16.0&&groundPos.y>=63.5&&groundPos.y<=122.5){
+      // Daimaru Umeda B1F West Sweets Hall: polished white marble (#eceae4) with subtle warm-beige/grey tile accents
+      tile=groundPos/.72;
+      vec2 mcell=floor(tile);
+      float acc=step(.84,fract(sin(dot(mcell,vec2(17.31,59.17)))*219.43));
+      float vein=smoothstep(.48,.96,abs(sin(groundPos.x*1.5+groundPos.y*1.2+sin(groundPos.y*2.1)*.7)));
+      vec3 marble=mix(vec3(1.14,1.13,1.10),vec3(1.20,1.19,1.16),vein);
+      diffuseColor.rgb*=mix(marble,vec3(1.02,.99,.94),acc*.55);
+      glaze=.72;
+      grout=.44;
+      trim=0.;
+    }else if(groundPos.x>10.0&&groundPos.x<=52.0&&groundPos.y>=63.5&&groundPos.y<=112.5&&
+      (groundPos.x<43.0-max(0.,groundPos.y-68.0)*.3721-4.45||(groundPos.x>=44.5&&groundPos.y>=87.0&&groundPos.y<=104.5))){
+      // Daimaru Umeda B1F East Deli/Bakery & Starbucks Reserve Lobby (outside Crost Central Hall & East Diagonal):
+      // warm taupe-beige-grey rectangular patchwork stone (#b9afa2 / #8e867c)
+      tile=groundPos/vec2(.76,.44);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float patchVal=fract(sin(dot(floor(tile),vec2(11.73,47.29)))*173.91);
+      diffuseColor.rgb*=mix(vec3(.76,.72,.67),vec3(.98,.93,.87),patchVal);
+      glaze=.34;
+      grout=.78;
       trim=0.;
     }else if(links.x> -12.07&&links.x<8.18&&links.y> -18.63&&links.y<29.1){
       tile=links/.602;

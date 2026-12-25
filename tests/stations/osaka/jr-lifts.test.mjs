@@ -28,7 +28,7 @@ const doors = [
   [east, west],
 ]
 test('The six eastern paid lift approaches have the diagram stops, orientation and safe-width aprons', async () => {
-  assert.equal(w.lifts.length, 48)
+  assert.equal(w.lifts.length, 51)
   const { jrLifts } = await banks()
   assert.deepEqual(
     jrLifts.map((b) => b.ref),
