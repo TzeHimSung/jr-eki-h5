@@ -30,17 +30,21 @@ const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/
 const banks = [
   [grandFrontSouthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F']],
   [gfoSouthEastLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F']],
-  [grandFrontNorthLift, ['B1', '1F', '2F', '3F', '4F', '5F']],
-  [gfoNorthWestLift, ['B1', '1F', '2F', '3F', '4F', '5F']],
+  [grandFrontNorthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '9F']],
+  [gfoNorthWestLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
   [umekitaCellarLift, ['B1', '1F']],
 ]
 
-test('Grand Front Phase 3 lift banks: South dual-core B1-9F, North dual-core B1-5F, Umekita Cellar B1-1F', () => {
+test('Grand Front Phase 4 lift banks: South dual-core B1-9F, North East skip-stop B1-6F/9F, North West B1-6F, Umekita Cellar B1-1F', () => {
   assert.equal(grandFrontLifts.length, 5)
   assert.ok(grandFrontSouthLift.levels.length === 10 && grandFrontSouthLift.levels.length > 8)
   assert.ok(gfoSouthEastLift.levels.length === 10 && gfoSouthEastLift.levels.length > 8)
-  assert.equal(grandFrontNorthLift.levels.length, 6)
-  assert.equal(gfoNorthWestLift.levels.length, 6)
+  assert.equal(grandFrontNorthLift.levels.length, 8)
+  assert.deepEqual(grandFrontNorthLift.levels, [-6, 0, 6, 12, 15, 18, 22, 33])
+  assert.deepEqual(grandFrontNorthLift.numbers, [-1, 1, 2, 3, 4, 5, 6, 9])
+  assert.equal(gfoNorthWestLift.levels.length, 7)
+  assert.deepEqual(gfoNorthWestLift.levels, [-6, 0, 6, 12, 15, 18, 22])
+  assert.deepEqual(gfoNorthWestLift.numbers, [-1, 1, 2, 3, 4, 5, 6])
   for (const [lift] of banks) assert.ok(w.lifts.includes(lift), `${lift.name.en} registered in world lifts`)
   for (const [lift, labels] of banks) {
     assert.deepEqual(
@@ -68,12 +72,17 @@ test('Grand Front Phase 3 lift banks: South dual-core B1-9F, North dual-core B1-
     for (const y of [-12, 22, 26, 29.5, 33, 39, 76].filter((y) => !lift.levels.includes(y)))
       assert.equal(liftAt(w, { ...p, y }), undefined, `${lift.name.en} out-of-range y=${y}`)
   }
-  assert.equal(liftAt(w, { ...landing(grandFrontNorthLift, 0), y: 22 }), undefined)
-  assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 22 }), undefined)
+  // Authentic skip-stop across non-public 7F (26) & 8F (29.5) on North East bank
+  assert.equal(liftAt(w, { ...landing(grandFrontNorthLift, 0), y: 26 }), undefined)
+  assert.equal(liftAt(w, { ...landing(grandFrontNorthLift, 0), y: 29.5 }), undefined)
+  // North West bank terminates cleanly at 6F (22)
+  assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 26 }), undefined)
+  assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 29.5 }), undefined)
+  assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 33 }), undefined)
   assert.equal(liftAt(w, { ...landing(umekitaCellarLift, 0), y: 6 }), undefined)
 })
 
-test('Riding all five Grand Front lift banks (South B1<->9F & North B1<->5F) preserves running mode and allows reverse exits', async (t) => {
+test('Riding all five Grand Front lift banks (South B1<->9F, North skip-stop B1/1F/6F<->9F & North West B1<->6F) preserves running mode and allows reverse exits', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, from, to] of [
@@ -83,12 +92,15 @@ test('Riding all five Grand Front lift banks (South B1<->9F & North B1<->5F) pre
     [gfoSouthEastLift, -6, 33],
     [gfoSouthEastLift, 33, 26],
     [gfoSouthEastLift, 26, -6],
-    [grandFrontNorthLift, -6, 18],
-    [grandFrontNorthLift, 18, -6],
-    [grandFrontNorthLift, 12, 15],
-    [gfoNorthWestLift, -6, 18],
-    [gfoNorthWestLift, 18, -6],
-    [gfoNorthWestLift, 6, 12],
+    [grandFrontNorthLift, -6, 33],
+    [grandFrontNorthLift, 33, -6],
+    [grandFrontNorthLift, 0, 33],
+    [grandFrontNorthLift, 33, 22],
+    [grandFrontNorthLift, 22, 33],
+    [grandFrontNorthLift, 22, 0],
+    [gfoNorthWestLift, -6, 22],
+    [gfoNorthWestLift, 22, -6],
+    [gfoNorthWestLift, 18, 22],
     [umekitaCellarLift, 0, -6],
     [umekitaCellarLift, -6, 0],
   ]) {
@@ -97,6 +109,14 @@ test('Riding all five Grand Front lift banks (South B1<->9F & North B1<->5F) pre
     assert.equal(liftAt(w, c.p), lift)
     assert.equal(c.takeLift(from), false, `${lift.name.en} same-floor call refused`)
     assert.equal(c.takeLift(39), false, `${lift.name.en} unserved floor refused`)
+    if (lift === grandFrontNorthLift) {
+      assert.equal(c.takeLift(26), false, 'North East lift must refuse skip-stop 7F (26)')
+      assert.equal(c.takeLift(29.5), false, 'North East lift must refuse skip-stop 8F (29.5)')
+    }
+    if (lift === gfoNorthWestLift) {
+      assert.equal(c.takeLift(26), false, 'North West lift must refuse 7F (26)')
+      assert.equal(c.takeLift(33), false, 'North West lift must refuse 9F (33)')
+    }
     assert.equal(c.takeLift(to), true, `${lift.name.en} ${from} -> ${to}`)
     let ticks = 0
     while (c.ride && ticks++ < 1200) c.frame(1 / 30, ticks / 30)
@@ -114,7 +134,7 @@ test('Riding all five Grand Front lift banks (South B1<->9F & North B1<->5F) pre
   }
 })
 
-test('Public routes connect Grand Front South B1-9F, North and Umekita Cellar lifts without entering JR gates', async (t) => {
+test('Public routes connect Grand Front South B1-9F, North B1-6F/9F and Umekita Cellar lifts without entering JR gates', async (t) => {
   const guide = await makeGuide(w, async (f) => gunzipSync(readFileSync('public/stations/osaka/' + f)))
   t.after(guide.dispose)
   for (const [fromId, toId] of [
@@ -125,12 +145,16 @@ test('Public routes connect Grand Front South B1-9F, North and Umekita Cellar li
     ['gfoSouthLiftB1', 'gfoSouthLift9'],
     ['gfoSouthEastLift2', 'gfoSouthEastLift9'],
     ['gfoSouthLift7', 'gfoSouthEastLift8'],
-    ['gfoNorthLiftB1', 'gfoNorthLift5'],
-    ['gfoNorthWestLift2', 'gfoNorthWestLift5'],
+    ['gfoNorthLiftB1', 'gfoNorthLift6'],
+    ['gfoNorthLiftB1', 'gfoNorthLift9'],
+    ['gfoNorthLift6', 'gfoNorthLift9'],
+    ['gfoNorthWestLift2', 'gfoNorthWestLift6'],
+    ['gfoNorthLift6', 'gfoNorthWestLift6'],
     ['gfoNorthLift3', 'gfoNorthWestLift4'],
     ['gfoNorthWestLiftB1', 'gfoNorthLiftB1'],
-    ['atriumPlaza', 'gfoNorthLift5'],
-    ['atriumPlaza', 'gfoNorthWestLiftB1'],
+    ['atriumPlaza', 'gfoNorthLift6'],
+    ['atriumPlaza', 'gfoNorthLift9'],
+    ['atriumPlaza', 'gfoNorthWestLift6'],
     ['umekitaCellarLift1', 'umekitaCellarLiftB1'],
     ['umekitaCellarLiftB1', 'gfoSouthEastLiftB1'],
     ['atriumPlaza', 'gfoSouthLift9'],

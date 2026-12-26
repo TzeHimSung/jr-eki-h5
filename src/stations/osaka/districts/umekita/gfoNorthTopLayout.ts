@@ -1164,9 +1164,13 @@ for (const [a, b] of GFO_NORTH_9F_TOWER_C_WALL_EDGES) {
   n.block(GFO_NORTH_9F_Y, (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, len, 0.34, yaw, 4.8)
 }
 
-// 7I. Register 6F Drum Columns, Gallery Columns, All Shop & Hero Fixture Colliders
+// 7I. Register 6F & 9F Drum Columns, 6F Gallery Columns, Seijuro Entry Lightboxes, All Shop & Hero Fixture Colliders
 for (const [du, dv] of GFO_NORTH_DRUM_COLUMNS_UV) {
   n.block(GFO_NORTH_6F_Y, du, dv, 1.66, 1.66, 0, GFO_NORTH_6F_CEILING.shopH)
+  n.block(GFO_NORTH_9F_Y, du, dv, 1.68, 1.68, 0, 2.25)
+}
+for (const mv of [GFO_NORTH_6F_SEIJURO_BOUNDS.v0 + 1.4, GFO_NORTH_6F_SEIJURO_BOUNDS.v1 - 1.4]) {
+  n.block(GFO_NORTH_6F_Y, GFO_NORTH_6F_SEIJURO_BOUNDS.u0 + 0.24, mv, 0.34, 1.66, 0, 2.45)
 }
 for (const [cu, cv] of GFO_NORTH_6F_COLUMNS_UV) {
   n.block(GFO_NORTH_6F_Y, cu, cv, 0.82, 0.82, 0, GFO_NORTH_6F_CEILING.shopH)

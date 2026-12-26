@@ -36,6 +36,7 @@ import {
 } from './gfoCoreLayout.ts'
 import { gfoSouth2fSoffitCuts, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
 import { gfoNorth2fSoffitCuts } from './gfoNorthMidLayout.ts'
+import { gfoNorth6fWindowEdges, gfoNorth9fTowerBCollarMinY } from './gfoNorthTopLayout.ts'
 import {
   boxToRingUV,
   GFO_SOUTH_TOP_ESCALATORS,
@@ -102,7 +103,9 @@ function roofDeck(b: Batch, outline: readonly Point[], hole: readonly Point[], y
 function envelope(g: T.Group, site: Site, panes: T.Material) {
   const b = new Batch(g),
     north = site === northWing,
-    top = north ? GFO_ENVELOPE_TOP.north : GFO_ENVELOPE_TOP.south,
+    // Cap both South & North podium curtain walls at the 9F Open-Sky Terrace Garden deck
+    // (y = 33.0) so North 9F West Terrace views of Umeda Sky Building & Grand Green stay open!
+    top = north ? 33.0 : GFO_ENVELOPE_TOP.south,
     spandrels = north ? GFO_NORTH_SPANDREL_LEVELS : GFO_SOUTH_SPANDREL_LEVELS
   for (const { site: anchor, y, x, z, yaw, length: w, open, jambs, edge } of perimeter) {
     if (site !== anchor) continue
@@ -131,16 +134,23 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     segment(0, 0, y + 5.42, w + 0.068, 0.073, 0.46, warm, glow)
     if (y === 0) continue
     const n = Math.max(1, Math.ceil(w / 19))
-    // South 6F NW Observation Lounge: leave the opaque office panes out of the
-    // 6F band so the curved glazing looks straight out over Grand Green Osaka.
-    const { y0: viewY0, y1: viewY1, edgeIndices } = gfoSouth6fOverlookFacadeEdges
+    // South 6F NW Observation Lounge & North 6F UMEKITA FLOOR West Window Area:
+    // omit opaque office panes across the 6F band (y in [22, 26]) so the glazing
+    // overlooks Grand Green Osaka & Umeda Sky Building cleanly.
+    const { y0: sViewY0, y1: sViewY1, edgeIndices: sEdgeIndices } = gfoSouth6fOverlookFacadeEdges
+    const { y0: nViewY0, y1: nViewY1, edgeIndices: nEdgeIndices } = gfoNorth6fWindowEdges
     const bands: [number, number][] =
-      !north && (edgeIndices as readonly number[]).includes(edge)
+      !north && (sEdgeIndices as readonly number[]).includes(edge)
         ? [
-            [12, viewY0],
-            [viewY1, top],
+            [12, sViewY0],
+            [sViewY1, top],
           ]
-        : [[12, top]]
+        : north && (nEdgeIndices as readonly number[]).includes(edge)
+          ? [
+              [12, nViewY0],
+              [nViewY1, top],
+            ]
+          : [[12, top]]
     for (let j = 0; j < n; j++) {
       const [a, c] = at(((j + 0.5) / n - 0.5) * w, -0.71)
       for (const [y0, y1] of bands) b.wall(a, (y0 + y1) / 2, c, w / n + 0.045, y1 - y0, yaw, panes)
@@ -261,20 +271,21 @@ function towerACollar(g: T.Group) {
 function towersBCCollars(g: T.Group) {
   const b = new Batch(g)
   const { towerB, towerCShaft, towerCSkyLobby } = GFO_TOWER_COLLARS
-  // Tower B office shaft seamlessly meeting PLATEAU 99632e72 south office tower at y = 82.0
-  buildTowerCollar(b, NORTH_TOWER_B_RING, towerB.y0, towerB.y1 - 0.07, {
+  // Tower B office shaft seamlessly meeting PLATEAU 99632e72 south office tower at y = 82.0;
+  // lifted cleanly above Tower B 9F Sky Lobby ceiling (y >= gfoNorth9fTowerBCollarMinY = 37.85)
+  // so 9F Sky Lobby panoramic windows & terrace doors stay 100% clear!
+  const towerBY0 = Math.max(towerB.y0, gfoNorth9fTowerBCollarMinY)
+  buildTowerCollar(b, NORTH_TOWER_B_RING, towerBY0, towerB.y1 - 0.07, {
     panes: glazedStrip(9961, 0x1f2b38, false, 10, 18),
     glassColor: 0x82a4bf,
     mullionColor: 0x383f46,
     mullionSpacing: 2.35,
     mullionWidth: 0.12,
     mullionDepth: 0.24,
-    spandrelYs: [35.3, 39.5, 43.75, 48.0, 52.25, 56.5, 60.75, 65.0, 69.25, 73.5, 77.75],
+    spandrelYs: [37.98, 43.75, 48.0, 52.25, 56.5, 60.75, 65.0, 69.25, 73.5, 77.75],
     spandrelColor: 0x2e343b,
     corniceY: towerB.plateauY,
     corniceColor: 0x3c434b,
-    capBottomY: 35.16,
-    capBottomColor: 0x45494e,
   })
   // Tower C / InterContinental lower ribbed hotel shaft (y = 35.15..75.95) matching PLATEAU RIBBED style
   buildTowerCollar(b, NORTH_TOWER_C_RING, towerCShaft.y0, towerCShaft.y1 - 0.08, {
@@ -423,16 +434,30 @@ function knowledge(g: T.Group) {
       b.block(x, 1.12 + 2.31 * j, z, 1.634, 0.052, 1.634, 0x635c54, steel, 0, 0, 0, drum)
     contact(b, x, 0, z, 3.8, 3.8)
   }
-  // Glazed 35m skylight and the black concentric paving of Knowledge Plaza.
-  floorBand(b, northEdge, atriumEdge, 35.1)
+  // Clean podium roof deck beneath North 9F Open-Sky Terrace Garden (y = 32.92, punched
+  // cleanly over atriumEdge) + glazed 35m Knowledge Plaza skylight dome!
+  roofDeck(b, northEdge, atriumEdge, 32.92, 0x52565a)
   b.block(-8, 35, -95, 31.31, 0.093, 35.61, 0x62798b, glass)
+  // Clip skylight truss beams cleanly inside the chamfered atriumEdge polygon so beam ends
+  // never protrude through the 9F skylight parapet onto the walkable North 9F Terrace Garden.
   for (let j = -7; j <= 7; j++) {
     const x = -8 + j * 2.12
-    b.block(x, 34.6, -95, 0.171, 0.69, 34.63, steelGray, steel)
+    const zMin = -112 + (x > 5 ? x - 5 : 0) + 0.25
+    const zMax = -78 - (x < -17 ? -17 - x : 0) - (x > 5 ? x - 5 : 0) - 0.25
+    if (zMax - zMin > 0.5) {
+      b.block(x, 34.6, (zMin + zMax) * 0.5, 0.171, 0.69, zMax - zMin, steelGray, steel)
+    }
     for (let k = -6; k <= 6; k++) {
       const z = -95 + k * 2.7
-      if (j === 0) b.block(-8, 34.09, z, 31.07, 0.17, 0.16, steelGray, steel)
-      if (j % 3 === 0 && k % 2 === 0) b.dot(x, 33.94, z, 0.37, 0.16, 0.37, 0xdaf7ff, glow, true)
+      if (j === 0) {
+        const xMin = -23 + (z > -84 ? z + 84 : 0) + 0.25
+        const xMax = 7 - (z > -80 ? z + 80 : 0) - (z < -110 ? -110 - z : 0) - 0.25
+        if (xMax - xMin > 0.5) {
+          b.block((xMin + xMax) * 0.5, 34.09, z, xMax - xMin, 0.17, 0.16, steelGray, steel)
+        }
+      }
+      if (j % 3 === 0 && k % 2 === 0 && z > zMin + 0.3 && z < zMax - 0.3)
+        b.dot(x, 33.94, z, 0.37, 0.16, 0.37, 0xdaf7ff, glow, true)
     }
   }
   for (const [x, z, r, w, color] of [
