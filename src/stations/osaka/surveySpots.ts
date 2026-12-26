@@ -1,3 +1,7 @@
+import { ggoSouthUpperSurveySpots } from './districts/umekita/ggoSouthUpperLayout.ts'
+import { ggoNorthUpperSurveySpots } from './districts/umekita/ggoNorthUpperLayout.ts'
+import { greenPlaceExtraSurveySpots } from './districts/umekita/greenPlaceLayout.ts'
+
 export type SurveySpot = readonly [name: string, x: number, y: number, z: number, tx: number, tz: number, pitch?: number, d?: number]
 
 export const surveySpots: readonly SurveySpot[] = [
@@ -556,4 +560,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['kitte-6f-starbucks-concourse', -226.0, 26, 68.5, -214.5, 59.5, -0.02, 3.0],
   ['kitte-6f-lift-lobby', -227.5, 26, 98.4, -233.1, 99.5, -0.03, 3.2],
   ['kitte-2f-red-canopy', -243.5, 6, 76.5, -268.0, 76.5, -0.14, 3.2],
+  ...ggoSouthUpperSurveySpots,
+  ...ggoNorthUpperSurveySpots,
+  ...greenPlaceExtraSurveySpots,
 ]

@@ -26,9 +26,10 @@ export const greenPlaceLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
   ],
 }
 
-// 2. Grand Green Osaka North / JAM BASE elevator (36th lift): standalone 1F <-> 2F
+// 2. Grand Green Osaka North / JAM BASE elevator (36th lift, EV2): standalone 1F <-> 2F <-> 3F
 // architectural travertine & cedar lift inside the North Building concourse connecting
-// 1F re:Dine / Patagonia / Umekita Park with 2F Yurindo / Tully's / Grand Front North link.
+// 1F re:Dine / Patagonia / Umekita Park, 2F Yurindo / Tully's / Grand Front North link,
+// and 3F JAM BASE / Blooming Kitchen / Blooming Camp / J6 rooftop terrace.
 const [jbx, jbz] = localPoint(jamSite.x, jamSite.z, jamSite.yaw, -28, -32)
 export const jamBaseLiftYaw = jamSite.yaw - Math.PI / 2 // faces west (-u)
 
@@ -36,13 +37,14 @@ export const jamBaseLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } =
   x: jbx,
   z: jbz,
   offset: 0,
-  levels: [0, 6],
-  numbers: [1, 2],
-  shaft: { yaw: jamBaseLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1] },
+  levels: [0, 6, 12],
+  numbers: [1, 2, 3],
+  shaft: { yaw: jamBaseLiftYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1, 1] },
   name: { 'zh-CN': 'Grand Green 北馆 · JAM BASE 电梯', en: 'Grand Green North JAM BASE Lift' },
   stops: [
     { 'zh-CN': '北馆一层 · re:Dine 大阪 · 梅北公园', en: 'North Building 1F · re:Dine & Park' },
     { 'zh-CN': '北馆二层 · 有隣堂 · Grand Front 连廊', en: 'North Building 2F · Yurindo & Skybridge' },
+    { 'zh-CN': '北馆三层 · JAM BASE / Blooming Camp / 屋顶露台', en: 'North Building 3F · Blooming Kitchen & Camp' },
   ],
 }
 
@@ -109,16 +111,24 @@ const stopCopy: Record<
       'Grand Green 北馆电梯 1F',
       'Grand Green North JAM BASE Lift · 1F',
       'グラングリーン大阪 北館 エレベーター 1F',
-      'Grand Green 大阪北馆一层大厅电梯，紧邻 re:Dine 大阪、patagonia 与 gardens umekita，可无障碍直达 2F 有隣堂与 Grand Front 连廊。',
-      '1F elevator inside Grand Green Osaka North Building near re:Dine Osaka, patagonia and Umekita Park, providing step-free access to 2F Yurindo and the skybridge.',
+      'Grand Green 大阪北馆一层大厅电梯，紧邻 re:Dine 大阪、patagonia 与 gardens umekita，可无障碍直达 2F 有隣堂、Grand Front 连廊与 3F JAM BASE。',
+      '1F elevator inside Grand Green Osaka North Building near re:Dine Osaka, patagonia and Umekita Park, providing step-free access to 2F Yurindo, the skybridge and 3F JAM BASE.',
     ],
     6: [
       'jamBaseLift2',
       'Grand Green 北馆电梯 2F',
       'Grand Green North JAM BASE Lift · 2F',
       'グラングリーン大阪 北館 エレベーター 2F',
-      'Grand Green 大阪北馆二层 JAM BASE 电梯，紧邻罗森、大阪大学 hive 与有隣堂书店，可无障碍直达 1F 公园层与美食区。',
-      '2F JAM BASE elevator in Grand Green Osaka North beside Lawson, Osaka University hive and Yurindo, linking directly down to 1F and Umekita Park.',
+      'Grand Green 大阪北馆二层 JAM BASE 电梯，紧邻罗森、大阪大学 hive 与有隣堂书店，可无障碍直达 1F 公园层与 3F Blooming Camp 露台。',
+      '2F JAM BASE elevator in Grand Green Osaka North beside Lawson, Osaka University hive and Yurindo, linking directly to 1F Umekita Park and 3F Blooming Camp.',
+    ],
+    12: [
+      'jamBaseLift3',
+      'Grand Green 北馆电梯 3F',
+      'Grand Green North JAM BASE Lift · 3F',
+      'グラングリーン大阪 北館 エレベーター 3F',
+      'Grand Green 大阪北馆三层 JAM BASE（EV2）电梯厅，紧邻 Blooming Kitchen、Blooming Camp 开放共创区与 J6 屋顶公园露台，可无障碍直达 1F–2F。',
+      '3F JAM BASE (EV2) elevator lobby in Grand Green Osaka North beside Blooming Kitchen, Blooming Camp and the J6 park-overlook terrace, with step-free service down to 1F–2F.',
     ],
   },
 }

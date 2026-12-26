@@ -37,7 +37,7 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
       (await import('../../../src/stations/osaka/lifts/linksLiftLayout.ts')).linksLift,
       (await import('../../../src/stations/osaka/lifts/sanbangaiLiftLayout.ts')).sanbangaiLift,
       ...(await import('../../../src/stations/osaka/lifts/inogateLiftLayout.ts')).inogateLifts,
-      (await import('../../../src/stations/osaka/lifts/ggoLiftLayout.ts')).ggoLift,
+      ...(await import('../../../src/stations/osaka/lifts/ggoLiftLayout.ts')).ggoLifts,
       ...(await import('../../../src/stations/osaka/lifts/grandFrontLiftLayout.ts')).grandFrontLifts,
       ...(await import('../../../src/stations/osaka/lifts/umekitaNorthLiftLayout.ts')).umekitaNorthLifts,
       ...(await import('../../../src/stations/osaka/lifts/deptStoreLiftLayout.ts')).deptStoreLifts,

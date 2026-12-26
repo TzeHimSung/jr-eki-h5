@@ -63,9 +63,9 @@ export const osakaCityProfile: CityProfile = {
     ['5d13efbc', Infinity],
     ['48c93b52', Infinity],
     ['a18409c2', Infinity], // spanned above the sunken garden, not solid walls
-    ['2ed9445d', 12],
-    ['f0c33738', 12],
-    ['e5c9ed82', 12], // Grand Green retail podiums
+    ['2ed9445d', 18],
+    ['f0c33738', 19.5],
+    ['e5c9ed82', 18.5], // Grand Green retail & 3F podiums (Gate 18m / Park 19.5m / North JAM BASE 18.5m)
   ],
   // The North Residence was still going up at the time of the scan. Retain
   // its entire measured outline for movement but not the unfinished skin.

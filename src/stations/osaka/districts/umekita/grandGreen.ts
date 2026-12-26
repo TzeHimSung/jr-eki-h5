@@ -12,7 +12,7 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
-import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
+import { localPoint, orientedRect, type Point, type Pos } from '../../../../core/world.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { glazedStrip, wallRuns } from '../interiors/office.ts'
 import { showcases } from '../interiors/showcases.ts'
@@ -27,11 +27,16 @@ import {
   fronts,
   gateTower,
   ggoRows,
+  GGO_GATE_ESC_2TO3,
+  GGO_NORTH_ESC_2TO3,
+  GGO_PARK_ESC_2TO3,
+  GGO_PARK_LIFT_LOCAL,
   hotelCores,
   jamCores,
   jamSite,
   lobbyPillars,
   northPillars,
+  parkTower,
   plantedEdges,
   southSite,
   spans,
@@ -47,6 +52,23 @@ const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 20)
 const transparent = glass.clone()
 transparent.opacity = 0.156
 transparent.side = T.FrontSide
+
+function boxHole(u: number, v: number, half: number): Point[] {
+  return [
+    [u - half, v - half],
+    [u + half, v - half],
+    [u + half, v + half],
+    [u - half, v + half],
+  ]
+}
+
+function slabWithHoles(outline: Point[], holes: readonly Point[][]) {
+  const shape = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
+  for (const ring of holes) {
+    shape.holes.push(new T.Path(ring.map(([x, z]) => new T.Vector2(x, -z))))
+  }
+  return new T.ShapeGeometry(shape)
+}
 
 function nameplate(title: string, worldW: number, worldH: number, color = '#fffcef') {
   const aspect = Math.max(1, worldW / Math.max(0.1, worldH))
@@ -112,9 +134,18 @@ function fasciae(g: T.Group, site: Site) {
       if (i % 4 === 0) panel(u, 4.87, 0.34, 0.154, 0.085, 0.143, 0xffedc9, glow, fine)
     }
   }
-  const outline = north ? canopy : gateTower
-  const roof = new T.ShapeGeometry(new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z))))
-  b.block(0, 11.83, 0, 1, 1, 1, 0xe5e0d6, lid, 0, -pi / 2, 0, roof)
+  if (north) {
+    const roof = slabWithHoles(canopy, [GGO_NORTH_ESC_2TO3.hole, boxHole(-28.0, -32.0, 1.4)])
+    b.block(0, 11.83, 0, 1, 1, 1, 0xe5e0d6, lid, 0, -pi / 2, 0, roof)
+  } else {
+    const gateRoof = slabWithHoles(gateTower, [GGO_GATE_ESC_2TO3.hole, boxHole(-21.8, 12.1, 1.4)])
+    b.block(0, 11.83, 0, 1, 1, 1, 0xe5e0d6, lid, 0, -pi / 2, 0, gateRoof)
+    const parkRoof = slabWithHoles(parkTower, [
+      GGO_PARK_ESC_2TO3.hole,
+      boxHole(GGO_PARK_LIFT_LOCAL.u, GGO_PARK_LIFT_LOCAL.v, 1.4),
+    ])
+    b.block(0, 11.83, 0, 1, 1, 1, 0xe5e0d6, lid, 0, -pi / 2, 0, parkRoof)
+  }
   const anchors = north ? northPillars : lobbyPillars
   for (const [x, z] of anchors) {
     b.block(x, 5.93, z, 0.945, 11.86, 0.945, 0xcebfa9, casing, 0, 0, 0, cylinder)
@@ -410,11 +441,29 @@ function concourse(g: T.Group, north: boolean) {
         [0, -120.5, 31.61, 24, 0.13, 5.41],
         [0, -22, 35.33, 21, 0.11, 4.94],
       ]
+  const holeBounds = (ring: readonly Point[], pad = 0.2) => {
+    const us = ring.map(([u]) => u)
+    const vs = ring.map(([, v]) => v)
+    return {
+      u0: Math.min(...us) - pad,
+      u1: Math.max(...us) + pad,
+      v0: Math.min(...vs) - pad,
+      v1: Math.max(...vs) + pad,
+    }
+  }
+  const escWells = north
+    ? [holeBounds(GGO_NORTH_ESC_2TO3.hole)]
+    : [holeBounds(GGO_GATE_ESC_2TO3.hole), holeBounds(GGO_PARK_ESC_2TO3.hole)]
   for (const [y, x, z, length, yaw, width] of lanes) {
     const pitch = length / Math.ceil(length / 1.28)
     for (let j = 0; j < length - 0.05; j += pitch) {
       const [X, Z] = localPoint(x, z, yaw, j + pitch / 2, 0)
       const tint = rng() < 0.5 ? 0xa78a6b : 0x927457
+      if (y === 6) {
+        const box = orientedRect(y, X, Z, pitch, width, yaw)
+        if (escWells.some((w) => box.x1 >= w.u0 && box.x0 <= w.u1 && box.z1 >= w.v0 && box.z0 <= w.v1))
+          continue
+      }
       b.block(X, y + 5.23, Z, pitch - 0.024, 0.166, width, tint, casing, yaw)
       for (const d of [-1, 1]) {
         const [a, c] = localPoint(X, Z, yaw, 0, d * (width * 0.5 - 0.763))
@@ -424,6 +473,50 @@ function concourse(g: T.Group, north: boolean) {
     }
   }
   b.finish(115)
+}
+
+function parkTowerB1Vestibule(g: T.Group) {
+  const b = new Batch(g)
+  const charcoal = 0x262522
+  const oakTrim = 0x8f6642
+  // Matte charcoal vestibule perimeter walls matching Time Out Market palette (strictly disjoint corners)
+  b.block(-33.5, -3.9, -34.38, 25.52, 4.2, 0.24, charcoal, solid)
+  b.block(-46.38, -3.9, -29.65, 0.24, 4.2, 9.7, charcoal, solid)
+  b.block(-20.62, -3.9, -29.65, 0.24, 4.2, 9.7, charcoal, solid)
+  b.block(-37.5, -3.9, -24.95, 17.52, 4.2, 0.24, charcoal, solid)
+  // Subtle warm oak wainscoting & floor skirting rails inside the vestibule
+  b.block(-33.5, -4.92, -34.22, 25.2, 0.08, 0.04, oakTrim, casing)
+  b.block(-37.5, -4.92, -25.11, 17.2, 0.08, 0.04, oakTrim, casing)
+  b.block(-46.22, -4.92, -29.65, 0.04, 0.08, 9.1, oakTrim, casing)
+  b.block(-20.78, -4.92, -29.65, 0.04, 0.08, 9.1, oakTrim, casing)
+  // Ceiling slab cleanly above ggoParkTowerLift B1 (top -1.82) & clear of marketHall north (-24.115)
+  b.block(-33.5, -1.72, -29.36, 26.0, 0.14, 10.28, 0x1d1c1a, solid)
+  // Warm linear ceiling light strips guiding from Time Out Market bay to West-1 lift landing
+  b.block(-33.2, -1.83, -27.1, 16.4, 0.045, 0.14, 0xffdfaa, glow)
+  b.block(-24.6, -1.83, -27.1, 0.14, 0.045, 4.8, 0xffdfaa, glow)
+  umedaHangingSign(b, {
+    x: -24.5,
+    y: -2.84,
+    z: -25.4,
+    w: 4.1,
+    h: 0.72,
+    rot: pi,
+    ceilingY: -1.79,
+    theme: 'grandGreen',
+    front: {
+      jp: 'パークタワー 西1 エレベーター（1F–3F）',
+      en: 'Park Tower West 1 Lift · Waldorf / 3F Dining',
+      icons: ['elevator'],
+      arrow: 'up',
+    },
+    back: {
+      jp: 'Time Out Market Osaka・うめきた地下口',
+      en: 'Time Out Market Osaka / Umekita Gate',
+      arrow: 'up',
+    },
+    name: 'Grand Green B1 Park Tower West 1 lift link',
+  })
+  b.finish(95)
 }
 
 function connection(g: T.Group, path: Point[], width: number, white: boolean) {
@@ -524,7 +617,9 @@ export function grandGreenArt(scene: T.Scene) {
     connection(root, path, width, white)
   }
   gallery(zone('Grand Green underground approach', -216, -201, 121, undefined, -7.52, 0.1))
-  marketHall(zone('Time Out Market Osaka', -309, -207, 148, southSite, -7.72, 0.46))
+  const marketGroup = zone('Time Out Market Osaka', -309, -207, 148, southSite, -7.72, 0.46)
+  marketHall(marketGroup)
+  parkTowerB1Vestibule(marketGroup)
   const display = showcases(scene, ggoRows, 'Grand Green')
   return (_t: number, p: Pos) => {
     display(p)

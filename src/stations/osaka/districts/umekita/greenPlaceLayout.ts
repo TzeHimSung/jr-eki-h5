@@ -1,5 +1,6 @@
-import { localPoint, rampPoint, type Point } from '../../../../core/world.ts'
+import { localPoint, rampPoint, type Point, type Ramp } from '../../../../core/world.ts'
 import { floorplan } from '../../../../kit/floorplan.ts'
+import type { SurveySpot } from '../../surveySpots.ts'
 import { shops } from '../interiors/retailRows.ts'
 
 export const greenPlace = floorplan()
@@ -302,3 +303,96 @@ n.pin(
   '从东北角上来的大阶梯分两段通往三层露台。',
   'The broad outdoor staircase climbs in two flights from the northeast corner to a planted third-floor terrace.',
 )
+
+// Covered west-wing 3F roof outline in hill local coordinates (shared with
+// greenPlace.ts hillTerrace(); leaves the east Midoribe Hill summit & Aoba
+// Plaza skylight 100% open to twilight sky).
+export const hillRoofEdge: Point[] = [
+  [-36, 13.55],
+  [14.23, 9.82],
+  [22.9, 8.87],
+  [25.1, 7.2],
+  [26.4, 4.14],
+  [26.4, -4.76],
+  [24.2, -7.8],
+  [20.2, -9.34],
+  [-33.9, -15.91],
+  [-36.06, -14.6],
+  [-38, -12.1],
+  [-39.4, 7.31],
+]
+
+// 3F 301 skai terrace bistro table & parasol anchors cleanly tucked in front
+// of skai's storefront (keeping the 3.18 m north walking lane & stairs clear).
+export const skaiTerraceSpots = [-3.8, 0, 3.8].map((s) => {
+  const [u, v] = localPoint(18, -5.1, park, s, 1.02)
+  return { u, v, yaw: park }
+})
+for (const spot of skaiTerraceSpots) {
+  n.block(12, spot.u, spot.v, 1.74, 0.84, spot.yaw, 0.85)
+}
+
+export type GreenPlaceCameraCeiling = {
+  readonly id: string
+  readonly y: 6 | 12
+  readonly clear: number
+  readonly top: number
+  readonly outline: Point[]
+  readonly ramps: readonly Ramp[]
+}
+
+export const greenPlaceCameraCeilings: readonly GreenPlaceCameraCeiling[] = [
+  {
+    id: 'greenPlaceFoodCourt2fCeiling',
+    y: 6,
+    clear: 4.8,
+    top: 12.0,
+    outline: foodEdge.map(([u, v]) => f.point(u, v)),
+    ramps: [],
+  },
+  {
+    id: 'greenPlaceFoodWing3fCeiling',
+    y: 12,
+    clear: 4.8,
+    top: 17.6,
+    outline: foodEdge.map(([u, v]) => f.point(u, v)),
+    ramps: [],
+  },
+  {
+    id: 'greenPlaceHill3fWestCeiling',
+    y: 12,
+    clear: 4.9,
+    top: 17.6,
+    outline: hillRoofEdge.map(([u, v]) => n.point(u, v)),
+    ramps: [],
+  },
+] as const
+
+const [fcX, fcZ] = f.point(2.4, 0.2)
+const [fcTx, fcTz] = f.point(-5.8, -2.5)
+const [midX, midZ] = n.point(16.8, -8.1)
+const [midTx, midTz] = n.point(-12.0, -9.8)
+
+export const greenPlaceExtraSurveySpots: readonly SurveySpot[] = [
+  [
+    'green-place-food-court',
+    Number(fcX.toFixed(2)),
+    6,
+    Number(fcZ.toFixed(2)),
+    Number(fcTx.toFixed(2)),
+    Number(fcTz.toFixed(2)),
+    -0.03,
+    2.8,
+  ],
+  [
+    'green-place-3f-midoribe',
+    Number(midX.toFixed(2)),
+    12,
+    Number(midZ.toFixed(2)),
+    Number(midTx.toFixed(2)),
+    Number(midTz.toFixed(2)),
+    -0.02,
+    3.2,
+  ],
+  ['green-place-lift-3f', -184.39, 12, -187.36, -181.2, -182.1, -0.05, 3.6],
+] as const

@@ -111,7 +111,7 @@ const PHASE1_SURVEY_SPOTS = [
 ]
 
 test('Phase 1 Contracts: 48 lifts, unique pins, zero CJK in en, walkable staff/meeting points, PR #17 B1/B2 intact', async (t) => {
-  assert.equal(w.lifts.length, 54)
+  assert.equal(w.lifts.length, 55)
   assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33, 39])
   assert.equal(carillonLiftPlan.pins.length, 12)
   for (const lift of lucuaInteriorLifts) {

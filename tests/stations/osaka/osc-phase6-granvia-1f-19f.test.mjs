@@ -97,11 +97,11 @@ const PHASE6_GRANVIA_SURVEY_SPOTS = [
   'granvia-19f-express-lift-hall',
 ]
 
-test('Phase 6 Contracts: 54 lifts / 198 landings, <=560 places, Granvia Express A-E (1F<->19F), 1F & 19F pins/staff/meeting points, zero CJK in en & 17F West Deck separation', () => {
-  assert.equal(w.lifts.length, 54)
+test('Phase 6 Contracts: 55 lifts / 204 landings, <=560 places, Granvia Express A-E (1F<->19F), 1F & 19F pins/staff/meeting points, zero CJK in en & 17F West Deck separation', () => {
+  assert.equal(w.lifts.length, 55)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    198,
+    204,
   )
   // Approved Umeda Direct-Link Expansion P1 curated places ceiling (<=560)
   assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)

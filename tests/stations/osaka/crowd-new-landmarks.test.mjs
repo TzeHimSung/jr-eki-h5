@@ -62,7 +62,7 @@ test('All 291 Osaka/Umeda places and 40 lifts have unique IDs, complete non-gene
     assert.equal(z.id, p.id, `zone(${p.id}) resolved to ${z.id}`)
   }
   assert.ok(w.places.length >= 297)
-  assert.equal(w.lifts.length, 54)
+  assert.equal(w.lifts.length, 55)
   for (const bank of w.lifts) {
     assert.ok(bank.name['zh-CN']?.trim(), 'missing lift zh-CN name: ' + bank.id)
     assert.ok(bank.name.en?.trim(), 'missing lift en name: ' + bank.id)

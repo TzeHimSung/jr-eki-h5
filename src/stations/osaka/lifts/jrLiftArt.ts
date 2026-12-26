@@ -25,7 +25,7 @@ import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
 import { sanbangaiLiftArt } from './sanbangaiLiftArt.ts'
 import { inogateLifts } from './inogateLiftLayout.ts'
 import { inogateLiftArt } from './inogateLiftArt.ts'
-import { ggoLift } from './ggoLiftLayout.ts'
+import { ggoLifts } from './ggoLiftLayout.ts'
 import { ggoLiftArt } from './ggoLiftArt.ts'
 import { grandFrontLifts } from './grandFrontLiftLayout.ts'
 import { grandFrontLiftArt } from './grandFrontLiftArt.ts'
@@ -487,7 +487,7 @@ export function stationLifts(scene: T.Scene) {
     links(time, p, ride?.lift === linksLift ? ride : undefined)
     sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
     inogate(time, p, ride && (inogateLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
-    ggo(time, p, ride?.lift === ggoLift ? ride : undefined)
+    ggo(time, p, ride && (ggoLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     grandFront(time, p, ride && (grandFrontLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     umekitaNorth(time, p, ride && (umekitaNorthLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     deptStore(time, p, ride && (deptStoreLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
