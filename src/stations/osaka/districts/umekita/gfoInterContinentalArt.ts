@@ -1521,17 +1521,18 @@ function buildFloor20(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (
       detail.block(fx.u + inwardU, Y + 4.08, fx.v + inwardV, 0.14, 0.06, 0.14, 0x8a7048, pbr.brushedBronze)
     } else if (fx.kind === 'ic20ReceptionDesk') {
       // Cantilevered dark-walnut Reception & Concierge Desk (skylobby_lpa_01.jpg!)
-      // Front desk at u = -10.8, rear credenza at u = -12.9, leaving open staff pocket u in [-12.5, -11.4]!
-      main.block(fx.u + 0.85, Y + 0.52, fx.v, 0.92, 0.96, fx.d, 0xffffff, mats.walnutRich)
-      main.block(fx.u + 0.85, Y + 1.05, fx.v, 1.24, 0.1, fx.d + 0.16, 0xffffff, mats.walnutRich)
+      // Front desk at du in [-0.08, 0.96], rear credenza at du in [-1.48, -0.92], staff pocket du = -0.55,
+      // and guest chairs at du = +1.24 (east back +1.52 <= collider +1.55) -> 0 grid margin protrusion!
+      main.block(fx.u + 0.44, Y + 0.52, fx.v, 0.78, 0.96, fx.d, 0xffffff, mats.walnutRich)
+      main.block(fx.u + 0.44, Y + 1.05, fx.v, 1.04, 0.1, fx.d + 0.16, 0xffffff, mats.walnutRich)
       // Warm glowing travertine recessed plinth under cantilevered desk
-      detail.block(fx.u + 0.72, Y + 0.24, fx.v, 0.78, 0.42, fx.d - 1.2, 0xffffff, mats.travertineHoriz)
-      detail.block(fx.u + 1.18, Y + 0.09, fx.v, 0.04, 0.08, fx.d - 1.4, 0xffe4a2, glow)
+      detail.block(fx.u + 0.36, Y + 0.24, fx.v, 0.64, 0.42, fx.d - 1.2, 0xffffff, mats.travertineHoriz)
+      detail.block(fx.u + 0.72, Y + 0.09, fx.v, 0.04, 0.08, fx.d - 1.4, 0xffe4a2, glow)
       // Rear slatted walnut concierge credenza
       main.block(fx.u - 1.2, Y + 0.46, fx.v, 0.56, 0.88, fx.d - 0.6, 0xffffff, mats.walnutRich)
-      // Three striped-fabric guest chairs cleanly grounded in front of reception desk (skylobby_lpa_01.jpg!)
+      // Three striped-fabric guest chairs cleanly grounded inside reception footprint (skylobby_lpa_01.jpg!)
       for (const dv of [-2.4, 0, 2.4]) {
-        addGroundedArmchair(detail, fx.u + 1.78, Y, fx.v + dv, -halfPi, mats.stripeFabric, mats.walnutRich, 0.036, 0.44)
+        addGroundedArmchair(detail, fx.u + 1.24, Y, fx.v + dv, -halfPi, mats.stripeFabric, mats.walnutRich, 0.036, 0.44)
       }
     } else if (fx.kind === 'ic20AmberDisplayScreen') {
       // Iconic glowing golden-amber backlit shelving display screen (skylobby_lpa_01.jpg!)

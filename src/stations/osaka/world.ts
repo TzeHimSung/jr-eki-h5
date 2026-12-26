@@ -180,6 +180,15 @@ import {
   gfoNorthTopPlan,
   gfoNorthTopStaff,
 } from './districts/umekita/gfoNorthTopLayout.ts'
+import {
+  GFO_IC_1F_STRESSED_BOX,
+  GFO_IC_20F_OVAL_CENTER,
+  GFO_IC_20F_ZONES,
+  gfoInterContinentalMeetingPoints,
+  gfoInterContinentalPlan,
+  gfoInterContinentalStaff,
+  icNorthToWorld,
+} from './districts/umekita/gfoInterContinentalLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
@@ -306,6 +315,7 @@ export const staff = [
   ...gfoNorthB1Staff,
   ...gfoNorthMidStaff,
   ...gfoNorthTopStaff,
+  ...gfoInterContinentalStaff,
   ...counterStaff(linksRows),
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
@@ -422,6 +432,7 @@ places.push(
   ...gfoNorthB1Plan.pins,
   ...gfoNorthMidPlan.pins,
   ...gfoNorthTopPlan.pins,
+  ...gfoInterContinentalPlan.pins,
   ...linksPlan.pins,
   ...hanshin.pins,
   ...south.pins,
@@ -753,6 +764,7 @@ export const meetingPoints: Spawn[] = [
   ...gfoNorthB1MeetingPoints,
   ...gfoNorthMidMeetingPoints,
   ...gfoNorthTopMeetingPoints,
+  ...gfoInterContinentalMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -995,6 +1007,13 @@ const [gfoNorth6fSeijuroX, gfoNorth6fSeijuroZ] = northToWorld(15.0, -18.0)
 const [gfoNorth6fWindowX, gfoNorth6fWindowZ] = northToWorld(-38.0, -34.0)
 const [gfoNorth6fRojiuraX, gfoNorth6fRojiuraZ] = northToWorld(-8.0, -12.0)
 const [gfoNorth9fCafeX, gfoNorth9fCafeZ] = northToWorld(8.5, -14.0)
+// InterContinental Osaka 1F STRESSED & 20F Sky Lobby "Water & Light" / 3-60 / NOKA / Pierre / adee ambience spots.
+const [gfoIc1fStressedX, gfoIc1fStressedZ] = icNorthToWorld(12.6, -162.0)
+const [gfoIc20WaterX, gfoIc20WaterZ] = icNorthToWorld(GFO_IC_20F_OVAL_CENTER.u, GFO_IC_20F_OVAL_CENTER.v)
+const [gfoIc20360X, gfoIc20360Z] = icNorthToWorld(-4.6, -134.8)
+const [gfoIc20NokaX, gfoIc20NokaZ] = icNorthToWorld(17.5, -142.0)
+const [gfoIc20PierreX, gfoIc20PierreZ] = icNorthToWorld(-4.4, -170.8)
+const [gfoIc20AdeeX, gfoIc20AdeeZ] = icNorthToWorld(18.0, -166.0)
 
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
@@ -1037,13 +1056,27 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
       (p.y === 33 && !gfoSouth9fOutdoor && inUV(gfoUV, GFO_SOUTH_9F_COSMOPOLITAN_BOUNDS)))
   const gfoSouthCarpet = !!gfoUV && p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_OVERLOOK_BOUNDS)
   const gfoNUV =
-    p.y === -6 || p.y === 12 || p.y === 15 || p.y === 18 || p.y === 22 || p.y === 33 ? gfoNorthUV(p) : undefined
+    p.y === -6 ||
+    p.y === 0 ||
+    p.y === 12 ||
+    p.y === 15 ||
+    p.y === 18 ||
+    p.y === 22 ||
+    p.y === 33 ||
+    p.y === 76
+      ? gfoNorthUV(p)
+      : undefined
   const gfoNorth9fVestibule =
     p.y === 33 && !gfoNorth9fOutdoor && !!gfoNUV && inUV(gfoNUV, GFO_NORTH_9F_VESTIBULE_BOX)
-  const gfoNorthCarpet = !!gfoNUV && p.y === -6 && inUV(gfoNUV, EVENT_LAB_HALL_BOUNDS)
+  const gfoNorthCarpet =
+    !!gfoNUV &&
+    ((p.y === -6 && inUV(gfoNUV, EVENT_LAB_HALL_BOUNDS)) ||
+      (p.y === 76 &&
+        (inUV(gfoNUV, GFO_IC_20F_ZONES.lounge360Carpet) || inUV(gfoNUV, GFO_IC_20F_ZONES.adeeLoungeRug))))
   const gfoNorthWood =
     !!gfoNUV &&
     ((p.y === -6 && (inUV(gfoNUV, BEER_MUSEUM_BOUNDS) || inUV(gfoNUV, WINE_MUSEUM_BOUNDS))) ||
+      (p.y === 0 && inUV(gfoNUV, GFO_IC_1F_STRESSED_BOX)) ||
       (p.y === 12 && inUV(gfoNUV, GFO_NORTH_3F_MUJI_BOUNDS)) ||
       (p.y === 15 &&
         (inUV(gfoNUV, GFO_NORTH_4F_INFILL_BOUNDS) ||
@@ -1102,6 +1135,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
           waterOn(time) ? falloff(waterFrame.x, waterFrame.z, 15) * 0.58 : 0,
           falloff(-314, -506, 21) * 0.67,
           localSpot(ggoRenPoolX, 12, ggoRenPoolZ, 28, 2.4) * 0.58,
+          localSpot(gfoIc20WaterX, 76, gfoIc20WaterZ, 18, 2.4) * 0.34,
         )
   const rink = localSpot(iceRinkSite.x, 0, iceRinkSite.z, 26, 3.2)
   const [hkPlazaX, hkPlazaZ] = hankyuLocal(-25, 66)
@@ -1154,6 +1188,11 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(gfoNorth6fWindowX, 22, gfoNorth6fWindowZ, 32, 1.8),
     localSpot(gfoNorth6fRojiuraX, 22, gfoNorth6fRojiuraZ, 30, 1.8),
     localSpot(gfoNorth9fCafeX, 33, gfoNorth9fCafeZ, 18, 2.0) * 0.75,
+    localSpot(gfoIc1fStressedX, 0, gfoIc1fStressedZ, 18, 2.2) * 0.72,
+    localSpot(gfoIc20360X, 76, gfoIc20360Z, 18, 2.2) * 0.78,
+    localSpot(gfoIc20NokaX, 76, gfoIc20NokaZ, 22, 2.2) * 0.88,
+    localSpot(gfoIc20PierreX, 76, gfoIc20PierreZ, 18, 2.2) * 0.74,
+    localSpot(gfoIc20AdeeX, 76, gfoIc20AdeeZ, 20, 2.2) * 0.84,
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),
