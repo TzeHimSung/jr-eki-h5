@@ -35,6 +35,11 @@ import {
   SOUTH_TOWER_A_RING,
 } from './gfoCoreLayout.ts'
 import { gfoSouth2fSoffitCuts, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
+import {
+  boxToRingUV,
+  GFO_SOUTH_TOP_ESCALATORS,
+  gfoSouth9fTowerACollarMinY,
+} from './gfoSouthTopLayout.ts'
 import { glazedStrip, wallRuns } from '../interiors/office.ts'
 import { showcases } from '../interiors/showcases.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
@@ -165,8 +170,9 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     segment(0, 0.74, top - 0.1, w + 0.22, 0.14, 0.082, 0xffd58a, glow)
   }
   // Clean architectural podium roof deck beneath Tower A (South 9F level y=33.0) so high
-  // skyline viewpoints (Granvia 19F / INOGATE / Grand Green) never look into a hollow shell.
-  if (!north) roofDeck(b, southEdge, [], 32.92, 0x52565a)
+  // skyline viewpoints (Granvia 19F / INOGATE / Grand Green) never look into a hollow shell;
+  // punched cleanly over the 8F->9F escalator well so the camera never clips riding to 9F!
+  if (!north) roofDeck(b, southEdge, boxToRingUV(GFO_SOUTH_TOP_ESCALATORS[2].well, 0.18), 32.92, 0x52565a)
   b.finish()
 }
 
@@ -233,14 +239,17 @@ function buildTowerCollar(
 function towerACollar(g: T.Group) {
   const b = new Batch(g)
   const { y0, y1, plateauY } = GFO_TOWER_COLLARS.towerA
-  buildTowerCollar(b, SOUTH_TOWER_A_RING, y0, y1 - 0.07, {
+  // Start opaque Tower A office panes cleanly above the 9F Cosmopolitan & Sky Lobby ceiling
+  // (y >= gfoSouth9fTowerACollarMinY = 37.85) so 9F glazing & 3 terrace doors stay 100% open!
+  const collarY0 = Math.max(y0, gfoSouth9fTowerACollarMinY)
+  buildTowerCollar(b, SOUTH_TOWER_A_RING, collarY0, y1 - 0.07, {
     panes: glazedStrip(9471, 0x1d2834, false, 4, 16),
     glassColor: 0x7ea0ba,
     mullionColor: 0x353b42,
     mullionSpacing: 1.9,
     mullionWidth: 0.11,
     mullionDepth: 0.22,
-    spandrelYs: [33.2, 37.1, 41.1, 45.1],
+    spandrelYs: [37.98, 41.1, 45.1],
     spandrelColor: 0x2d3238,
     corniceY: plateauY,
     corniceColor: 0x383e45,

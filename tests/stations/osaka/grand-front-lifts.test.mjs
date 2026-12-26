@@ -27,14 +27,16 @@ const controls = async (t) => {
 const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/
 
 const banks = [
-  [grandFrontSouthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
-  [gfoSouthEastLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
+  [grandFrontSouthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F']],
+  [gfoSouthEastLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F']],
   [grandFrontNorthLift, ['1F', '2F']],
   [umekitaCellarLift, ['B1', '1F']],
 ]
 
-test('Grand Front Phase 1 lift banks: South B1-6F, South East B1-6F, North 1F-2F, Umekita Cellar B1-1F', () => {
+test('Grand Front Phase 2 lift banks: South B1-9F (10 stops, >8 compact UI), South East B1-9F, North 1F-2F, Umekita Cellar B1-1F', () => {
   assert.equal(grandFrontLifts.length, 4)
+  assert.ok(grandFrontSouthLift.levels.length === 10 && grandFrontSouthLift.levels.length > 8)
+  assert.ok(gfoSouthEastLift.levels.length === 10 && gfoSouthEastLift.levels.length > 8)
   for (const [lift] of banks) assert.ok(w.lifts.includes(lift), `${lift.name.en} registered in world lifts`)
   for (const [lift, labels] of banks) {
     assert.deepEqual(
@@ -43,6 +45,8 @@ test('Grand Front Phase 1 lift banks: South B1-6F, South East B1-6F, North 1F-2F
       `${lift.name.en} floor labels`,
     )
     assert.equal(lift.stops.length, lift.levels.length)
+    assert.equal(lift.numbers.length, lift.levels.length)
+    assert.equal(lift.shaft.sides.length, lift.levels.length)
     assert.equal(cjk.test(lift.name.en), false)
     for (const stop of lift.stops) assert.equal(cjk.test(stop.en), false, `CJK in stop en: ${stop.en}`)
     for (const y of lift.levels) {
@@ -57,21 +61,23 @@ test('Grand Front Phase 1 lift banks: South B1-6F, South East B1-6F, North 1F-2F
     }
     // Out-of-range storeys never call the car.
     const p = landing(lift, lift.levels[0])
-    for (const y of [-12, 26, 29.5, 33].filter((y) => !lift.levels.includes(y)))
+    for (const y of [-12, 26, 29.5, 33, 39, 76].filter((y) => !lift.levels.includes(y)))
       assert.equal(liftAt(w, { ...p, y }), undefined, `${lift.name.en} out-of-range y=${y}`)
   }
   assert.equal(liftAt(w, { ...landing(grandFrontNorthLift, 0), y: -6 }), undefined)
   assert.equal(liftAt(w, { ...landing(umekitaCellarLift, 0), y: 6 }), undefined)
 })
 
-test('Riding all four Grand Front lift banks preserves running mode and allows reverse exits', async (t) => {
+test('Riding all four Grand Front lift banks (including B1<->9F) preserves running mode and allows reverse exits', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, from, to] of [
-    [grandFrontSouthLift, -6, 22],
-    [grandFrontSouthLift, 22, 15],
-    [gfoSouthEastLift, 0, 18],
-    [gfoSouthEastLift, 18, -6],
+    [grandFrontSouthLift, -6, 33],
+    [grandFrontSouthLift, 33, -6],
+    [grandFrontSouthLift, 22, 29.5],
+    [gfoSouthEastLift, -6, 33],
+    [gfoSouthEastLift, 33, 26],
+    [gfoSouthEastLift, 26, -6],
     [grandFrontNorthLift, 0, 6],
     [grandFrontNorthLift, 6, 0],
     [umekitaCellarLift, 0, -6],
@@ -99,7 +105,7 @@ test('Riding all four Grand Front lift banks preserves running mode and allows r
   }
 })
 
-test('Public routes connect Grand Front South B1-6F, North and Umekita Cellar lifts without entering JR gates', async (t) => {
+test('Public routes connect Grand Front South B1-9F, North and Umekita Cellar lifts without entering JR gates', async (t) => {
   const guide = await makeGuide(w, async (f) => gunzipSync(readFileSync('public/stations/osaka/' + f)))
   t.after(guide.dispose)
   for (const [fromId, toId] of [
@@ -107,11 +113,12 @@ test('Public routes connect Grand Front South B1-6F, North and Umekita Cellar li
     ['gfoNorthLift1', 'gfoNorthLift2'],
     ['knowledgePlaza', 'gfoNorthLift2'],
     ['gfoSouthLift2', 'gfoNorthLift1'],
-    ['gfoSouthLiftB1', 'gfoSouthLift6'],
-    ['gfoSouthEastLift2', 'gfoSouthEastLift5'],
+    ['gfoSouthLiftB1', 'gfoSouthLift9'],
+    ['gfoSouthEastLift2', 'gfoSouthEastLift9'],
+    ['gfoSouthLift7', 'gfoSouthEastLift8'],
     ['umekitaCellarLift1', 'umekitaCellarLiftB1'],
     ['umekitaCellarLiftB1', 'gfoSouthEastLiftB1'],
-    ['atriumPlaza', 'gfoSouthLift6'],
+    ['atriumPlaza', 'gfoSouthLift9'],
   ]) {
     const a = pin(fromId),
       b = pin(toId)

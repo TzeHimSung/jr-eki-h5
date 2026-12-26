@@ -141,6 +141,17 @@ import {
   gfoSouthMidPlan,
   gfoSouthMidStaff,
 } from './districts/umekita/gfoSouthMidLayout.ts'
+import {
+  GFO_SOUTH_7F_BODEGA_BOUNDS,
+  GFO_SOUTH_7F_HAKUUNDAI_BOUNDS,
+  GFO_SOUTH_7F_RUBIN_BOUNDS,
+  GFO_SOUTH_8F_GIMPEI_BOUNDS,
+  GFO_SOUTH_9F_COSMOPOLITAN_BOUNDS,
+  gfoSouth9fOutdoorRings,
+  gfoSouthTopMeetingPoints,
+  gfoSouthTopPlan,
+  gfoSouthTopStaff,
+} from './districts/umekita/gfoSouthTopLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
@@ -263,6 +274,7 @@ export const staff = [
   ...ggoNorthUpperStaff,
   ...gfoSouthB1Staff,
   ...gfoSouthMidStaff,
+  ...gfoSouthTopStaff,
   ...counterStaff(linksRows),
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
@@ -375,6 +387,7 @@ places.push(
   ...ggoNorthUpperPlan.pins,
   ...gfoSouthB1Plan.pins,
   ...gfoSouthMidPlan.pins,
+  ...gfoSouthTopPlan.pins,
   ...linksPlan.pins,
   ...hanshin.pins,
   ...south.pins,
@@ -702,6 +715,7 @@ export const meetingPoints: Spawn[] = [
   ...ggoNorthUpperMeetingPoints,
   ...gfoSouthB1MeetingPoints,
   ...gfoSouthMidMeetingPoints,
+  ...gfoSouthTopMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -924,6 +938,13 @@ const [gfoFiveranX, gfoFiveranZ] = gfoSouthPoint(18.8, -58.75)
 const [gfoMarumoX, gfoMarumoZ] = gfoSouthPoint(18.2, -80.75)
 const [gfoAfternoonTeaX, gfoAfternoonTeaZ] = gfoSouthPoint(-44.25, -81.0)
 const [gfoStarbucks6fX, gfoStarbucks6fZ] = gfoSouthPoint(21.25, -36.5)
+const [gfoSouth7fDiningX, gfoSouth7fDiningZ] = gfoSouthPoint(-4.0, -33.5)
+const [gfoSouth7fRubinX, gfoSouth7fRubinZ] = gfoSouthPoint(6.0, -4.0)
+const [gfoSouth7fBodegaX, gfoSouth7fBodegaZ] = gfoSouthPoint(18.0, -36.5)
+const [gfoSouth7fHakuundaiX, gfoSouth7fHakuundaiZ] = gfoSouthPoint(-42.0, -80.75)
+const [gfoSouth8fDiningX, gfoSouth8fDiningZ] = gfoSouthPoint(-4.0, -48.0)
+const [gfoSouth8fGimpeiX, gfoSouth8fGimpeiZ] = gfoSouthPoint(-12.0, -80.5)
+const [gfoSouth9fCosmoX, gfoSouth9fCosmoZ] = gfoSouthPoint(-2.0, -53.5)
 
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
@@ -949,16 +970,25 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
   const ggoNorth3fTerrace = p.y === 12 && inRing(ggoNorth3fTerraceWorld, p.x, p.z)
   const ggoSouth3fOpenTerrace =
     p.y === 12 && inRing(ggoGate3fWorld, p.x, p.z) && !inRing(ggoGate3fIndoorWorld, p.x, p.z)
-  const gfoUV = p.y === -6 || p.y === 22 ? gfoSouthUV(p) : undefined
+  const gfoSouth9fOutdoor =
+    p.y === 33 && gfoSouth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))
+  const gfoUV = p.y === -6 || p.y === 22 || p.y === 26 || p.y === 29.5 || p.y === 33 ? gfoSouthUV(p) : undefined
   const gfoSouthWood =
     !!gfoUV &&
     ((p.y === -6 && (inUV(gfoUV, RIKURO_ZONE_BOUNDS) || inUV(gfoUV, KEYUCA_ZONE_BOUNDS))) ||
-      (p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_KINO_BOUNDS)))
+      (p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_KINO_BOUNDS)) ||
+      (p.y === 26 &&
+        (inUV(gfoUV, GFO_SOUTH_7F_RUBIN_BOUNDS) ||
+          inUV(gfoUV, GFO_SOUTH_7F_BODEGA_BOUNDS) ||
+          inUV(gfoUV, GFO_SOUTH_7F_HAKUUNDAI_BOUNDS))) ||
+      (p.y === 29.5 && inUV(gfoUV, GFO_SOUTH_8F_GIMPEI_BOUNDS)) ||
+      (p.y === 33 && !gfoSouth9fOutdoor && inUV(gfoUV, GFO_SOUTH_9F_COSMOPOLITAN_BOUNDS)))
   const gfoSouthCarpet = !!gfoUV && p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_OVERLOOK_BOUNDS)
   const indoor =
     !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
     !ggoNorth3fTerrace &&
     !ggoSouth3fOpenTerrace &&
+    !gfoSouth9fOutdoor &&
     (p.y < 0 ||
       areas.some(
         (a) =>
@@ -1036,6 +1066,13 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(gfoMarumoX, -6, gfoMarumoZ, 16, 2.2) * 0.8,
     localSpot(gfoAfternoonTeaX, 12, gfoAfternoonTeaZ, 18, 1.4),
     localSpot(gfoStarbucks6fX, 22, gfoStarbucks6fZ, 18, 1.8),
+    localSpot(gfoSouth7fDiningX, 26, gfoSouth7fDiningZ, 34, 1.6),
+    localSpot(gfoSouth7fRubinX, 26, gfoSouth7fRubinZ, 24, 1.6),
+    localSpot(gfoSouth7fBodegaX, 26, gfoSouth7fBodegaZ, 24, 1.6),
+    localSpot(gfoSouth7fHakuundaiX, 26, gfoSouth7fHakuundaiZ, 22, 1.6),
+    localSpot(gfoSouth8fDiningX, 29.5, gfoSouth8fDiningZ, 38, 1.6),
+    localSpot(gfoSouth8fGimpeiX, 29.5, gfoSouth8fGimpeiZ, 24, 1.6),
+    localSpot(gfoSouth9fCosmoX, 33, gfoSouth9fCosmoZ, 26, 2.0),
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),

@@ -778,12 +778,12 @@ function buildRestaurantStorefront(
           detail.block(px, base + 1.12, pz, 0.9, 0.34, 0.14, 0xffe4b0, glow, rot)
         }
       }
-      // Lush flanking tropical palms outside BALILax THE GARDEN Umeda!
+      // Lush flanking tropical palms recessed inside BALILax THE GARDEN Umeda alcove
       if (shop.style === 'balilax' && kit) {
         for (const sgn of sides) {
-          const [px, pz] = at(sgn * (width * 0.42), 0.36)
-          detail.block(px, base + 0.32, pz, 0.62, 0.64, 0.62, 0xc8b89c, pbr.travertine, 0, 0, 0, fineCylGeo)
-          detail.block(px, base + 0.66, pz, 0.42, 0.56, 0.42, 0xb8d48c, kit.mat, sgn * 1.4, 0, 0, kit.shrubbery)
+          const [px, pz] = at(sgn * (width * 0.42), -0.22)
+          detail.block(px, base + 0.32, pz, 0.44, 0.64, 0.44, 0xc8b89c, pbr.travertine, 0, 0, 0, fineCylGeo)
+          detail.block(px, base + 0.66, pz, 0.36, 0.54, 0.36, 0xb8d48c, kit.mat, sgn * 1.4, 0, 0, kit.shrubbery)
         }
       }
     }
@@ -968,18 +968,22 @@ function buildFloor7(scene: T.Scene, pbr: OscRetailPbrPalette) {
     if (fx.kind === 'bodegaWall') {
       main.block(fx.u, base7 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0xe2d4bc, pbr.travertine)
     } else if (fx.kind === 'bodegaBar') {
-      // U-shaped curved wooden tapas bar counter + cream tiled tabletop + hanging glass rack + 12 barstools!
-      main.block(fx.u, base7 + (fx.height - 0.04) * 0.5, fx.v, fx.w - 0.2, fx.height - 0.04, fx.d - 0.2, 0xc29e78, pbr.walnut)
-      detail.block(fx.u, Y7 + fx.height + 0.02, fx.v, fx.w + 0.12, 0.06, fx.d + 0.12, 0xf2ece0, pbr.champagneLimestone)
+      // U-shaped curved wooden tapas bar counter + cream tiled tabletop + hanging glass rack + 7 barstools
+      // Counter core shifted slightly east so barstools tuck cleanly inside g7_bodega_bar collider!
+      const barW = fx.w - 0.88
+      const barU = fx.u + 0.38
+      main.block(barU, base7 + (fx.height - 0.04) * 0.5, fx.v, barW, fx.height - 0.04, fx.d - 0.2, 0xc29e78, pbr.walnut)
+      detail.block(barU, Y7 + fx.height + 0.02, fx.v, barW + 0.12, 0.06, fx.d + 0.04, 0xf2ece0, pbr.champagneLimestone)
       // Suspended central wooden wineglass rack & warm glow over bar center
-      detail.block(fx.u, Y7 + 2.02, fx.v, 2.2, 0.34, 4.2, 0xd4b082, pbr.warmOak)
-      detail.block(fx.u, Y7 + 1.82, fx.v, 2.0, 0.035, 3.8, 0xffe4a8, glow)
-      // 10 wooden tapas barstools ringing the west, south & north sides of the bar!
+      detail.block(barU, Y7 + 2.02, fx.v, 2.2, 0.34, 4.2, 0xd4b082, pbr.warmOak)
+      detail.block(barU, Y7 + 1.82, fx.v, 2.0, 0.035, 3.8, 0xffe4a8, glow)
+      // 7 wooden tapas barstools tucked neatly along the west counter front (strictly inside collider u0)
+      const stoolU = fx.u - fx.w * 0.5 + 0.34
       for (let i = -3; i <= 3; i++) {
-        const sv = fx.v + i * 1.1
-        detail.block(fx.u - fx.w * 0.5 - 0.42, Y7 + 0.38, sv, 0.38, 0.68, 0.38, 0x5c5a56, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-        detail.block(fx.u - fx.w * 0.5 - 0.42, Y7 + 0.74, sv, 0.42, 0.06, 0.42, 0xd4b48c, pbr.warmOak, 0, 0, 0, cylGeo)
-        detail.block(fx.u - fx.w * 0.5 - 0.58, Y7 + 0.96, sv, 0.06, 0.42, 0.38, 0x9e9c96, pbr.matteWhiteCeiling)
+        const sv = fx.v + i * 1.08
+        detail.block(stoolU, Y7 + 0.38, sv, 0.36, 0.68, 0.36, 0x5c5a56, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(stoolU, Y7 + 0.74, sv, 0.4, 0.06, 0.4, 0xd4b48c, pbr.warmOak, 0, 0, 0, cylGeo)
+        detail.block(stoolU - 0.16, Y7 + 0.96, sv, 0.06, 0.42, 0.36, 0x9e9c96, pbr.matteWhiteCeiling)
       }
     } else if (fx.kind === 'bodegaRailPier') {
       // Iconic matte-black wrought-iron balustrade capped with shimmering gold-mosaic rail (labodega_03.jpg!)
@@ -1007,9 +1011,9 @@ function buildFloor7(scene: T.Scene, pbr: OscRetailPbrPalette) {
   main.block(hb.u1 - 0.14, Y7 + 2.48, hcv, 0.14, 1.04, 7.2, 0xc81e1a, pbr.matteWhiteCeiling)
   atlas.stamp('g7_hakuundai_noren', hb.u1 - 0.04, Y7 + 2.48, hcv, halfPi)
   atlas.stamp('g7_hakuundai_noren', hb.u1 - 0.24, Y7 + 2.48, hcv, -halfPi)
-  // Dark timber entrance portal posts framing the vermilion noren
-  for (const pv of [hcv - 3.7, hcv + 3.7]) {
-    main.block(hb.u1 - 0.18, base7 + 1.48, pv, 0.32, 2.94, 0.32, 0x362a22, pbr.darkCharcoalFrame)
+  // Dark timber entrance portal posts anchored cleanly at the ends of north/south hakuundai walls
+  for (const pv of [-88.2, -73.3]) {
+    main.block(hb.u1 - 0.38, base7 + 1.48, pv, 0.34, 2.94, 0.38, 0x362a22, pbr.darkCharcoalFrame)
   }
 
   for (const fx of GFO_SOUTH_TOP_FIXTURES) {
@@ -1120,14 +1124,14 @@ function buildFloor8(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
   main.block(gb.u1 - 0.16, Y8 + 2.52, gcv, 0.22, 0.94, 8.6, 0x1e2c40, pbr.matteWhiteCeiling)
   atlas.stamp('g8_gimpei_noren', gb.u1 - 0.03, Y8 + 2.52, gcv, halfPi)
   atlas.stamp('g8_gimpei_noren', gcu, Y8 + 2.52, gb.v1 + 0.03, 0)
-  // Vertical hinoki koshi lattice screens flanking Gimpei's welcoming open threshold
+  // Upper hinoki koshi transom lattice screens flanking Gimpei's overhead noren (y > 2.0 m clear walk-under!)
   for (const pv of [-87.5, -86.6, -85.7, -74.3, -73.4, -72.5]) {
-    detail.block(gb.u1 - 0.16, base8 + 1.46, pv, 0.1, 2.9, 0.1, 0xdcb888, pbr.warmOak)
+    detail.block(gb.u1 - 0.16, Y8 + 2.52, pv, 0.1, 0.92, 0.1, 0xdcb888, pbr.warmOak)
   }
-  // Stone lantern (ishi-doro) welcoming accent beside Gimpei south-east corner!
-  detail.block(gb.u1 - 0.6, Y8 + 0.55, gb.v1 - 0.6, 0.44, 1.02, 0.44, 0xb8b2a6, pbr.travertine)
-  detail.block(gb.u1 - 0.6, Y8 + 1.18, gb.v1 - 0.6, 0.36, 0.28, 0.36, 0xffe4a8, glow)
-  detail.block(gb.u1 - 0.6, Y8 + 1.42, gb.v1 - 0.6, 0.62, 0.18, 0.62, 0x9c968a, pbr.travertine)
+  // Stone lantern (ishi-doro) welcoming accent tucked cleanly at north-east wall end inside g8_gimpei_wall_n
+  detail.block(-5.6, Y8 + 0.55, -88.2, 0.42, 1.02, 0.42, 0xb8b2a6, pbr.travertine)
+  detail.block(-5.6, Y8 + 1.18, -88.2, 0.34, 0.28, 0.34, 0xffe4a8, glow)
+  detail.block(-5.6, Y8 + 1.42, -88.2, 0.5, 0.18, 0.5, 0x9c968a, pbr.travertine)
 
   for (const fx of GFO_SOUTH_TOP_FIXTURES) {
     if (fx.floor !== 8) continue
@@ -1446,20 +1450,23 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
     if (fx.kind === 'cosmoWall') {
       main.block(fx.u, base9 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x9c8672, pbr.walnut)
     } else if (fx.kind === 'cosmoBarMain') {
-      // Iconic Matte-Black Slate L-Bar Main Run + Glowing 3-Tier Backlit Amber Bottle Tower + 8 Barstools!
-      main.block(fx.u, base9 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x34363a, pbr.darkCharcoalFrame)
-      detail.block(fx.u, Y9 + fx.height + 0.02, fx.v, fx.w + 0.18, 0.06, fx.d + 0.18, 0x42444a, pbr.travertine)
+      // Iconic Matte-Black Slate L-Bar Main Run + Glowing 3-Tier Backlit Amber Bottle Tower + 7 Barstools
+      // Counter shifted north so stools stay strictly inside g9_cosmo_bar_main collider!
+      const barD = fx.d - 0.72
+      const barV = fx.v - 0.35
+      main.block(fx.u, base9 + (fx.height - 0.04) * 0.5, barV, fx.w - 0.08, fx.height - 0.04, barD, 0x34363a, pbr.darkCharcoalFrame)
+      detail.block(fx.u, Y9 + fx.height + 0.02, barV, fx.w + 0.04, 0.06, barD + 0.12, 0x42444a, pbr.travertine)
       // Central glowing amber backlit bottle & stemware display rack rising above bar center!
-      main.block(fx.u + 0.4, Y9 + 1.56, fx.v, 4.6, 0.92, 0.58, 0x2a2c30, pbr.darkCharcoalFrame)
-      detail.block(fx.u + 0.4, Y9 + 1.56, fx.v + 0.22, 4.2, 0.76, 0.08, 0xffe0a0, glow)
-      detail.block(fx.u + 0.4, Y9 + 1.56, fx.v - 0.22, 4.2, 0.76, 0.08, 0xffe0a0, glow)
+      main.block(fx.u + 0.4, Y9 + 1.56, barV, 4.6, 0.92, 0.58, 0x2a2c30, pbr.darkCharcoalFrame)
+      detail.block(fx.u + 0.4, Y9 + 1.56, barV + 0.22, 4.2, 0.76, 0.08, 0xffe0a0, glow)
+      detail.block(fx.u + 0.4, Y9 + 1.56, barV - 0.22, 4.2, 0.76, 0.08, 0xffe0a0, glow)
       // Rows of colorful amber, emerald & ruby spirit bottles crowning the backlit bar rack
       const bottleCols = [0xd48a28, 0x2e7844, 0xa82c24, 0xe8c468, 0x285a88, 0xded8cc]
       for (let b = -6; b <= 6; b++) {
         detail.block(
           fx.u + 0.4 + b * 0.32,
           Y9 + 2.15,
-          fx.v,
+          barV,
           0.085,
           0.26 + (Math.abs(b) % 2) * 0.06,
           0.085,
@@ -1471,31 +1478,35 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
           cylGeo,
         )
       }
-      // 7 sleek dark barstools with subtle crimson-bronze footrest rings along south bar front!
+      // 7 sleek dark barstools with subtle crimson-bronze footrest rings strictly inside collider v1!
+      const stoolV = fx.v + fx.d * 0.5 - 0.24
       for (let i = -3; i <= 3; i++) {
         const su = fx.u + 0.8 + i * 1.15
-        detail.block(su, Y9 + 0.38, fx.v + fx.d * 0.5 + 0.46, 0.34, 0.68, 0.34, 0x2c2a28, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-        detail.block(su, Y9 + 0.22, fx.v + fx.d * 0.5 + 0.46, 0.38, 0.03, 0.38, 0xb87654, pbr.brushedBronze, 0, 0, 0, cylGeo)
-        detail.block(su, Y9 + 0.74, fx.v + fx.d * 0.5 + 0.46, 0.4, 0.06, 0.4, 0x463a32, pbr.walnut, 0, 0, 0, cylGeo)
+        detail.block(su, Y9 + 0.38, stoolV, 0.34, 0.68, 0.34, 0x2c2a28, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(su, Y9 + 0.22, stoolV, 0.38, 0.03, 0.38, 0xb87654, pbr.brushedBronze, 0, 0, 0, cylGeo)
+        detail.block(su, Y9 + 0.74, stoolV, 0.38, 0.06, 0.38, 0x463a32, pbr.walnut, 0, 0, 0, cylGeo)
       }
     } else if (fx.kind === 'cosmoBarWing') {
-      main.block(fx.u, base9 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x34363a, pbr.darkCharcoalFrame)
-      detail.block(fx.u, Y9 + fx.height + 0.02, fx.v, fx.w + 0.16, 0.06, fx.d + 0.16, 0x42444a, pbr.travertine)
+      const wingW = fx.w - 0.68
+      const wingU = fx.u + 0.32
+      main.block(wingU, base9 + (fx.height - 0.04) * 0.5, fx.v, wingW, fx.height - 0.04, fx.d - 0.08, 0x34363a, pbr.darkCharcoalFrame)
+      detail.block(wingU, Y9 + fx.height + 0.02, fx.v, wingW + 0.1, 0.06, fx.d + 0.04, 0x42444a, pbr.travertine)
+      const stoolU = fx.u - fx.w * 0.5 + 0.24
       for (let i = -1; i <= 1; i++) {
-        const sv = fx.v + i * 1.2
-        detail.block(fx.u - fx.w * 0.5 - 0.46, Y9 + 0.38, sv, 0.34, 0.68, 0.34, 0x2c2a28, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-        detail.block(fx.u - fx.w * 0.5 - 0.46, Y9 + 0.74, sv, 0.4, 0.06, 0.4, 0x463a32, pbr.walnut, 0, 0, 0, cylGeo)
+        const sv = fx.v + i * 1.15
+        detail.block(stoolU, Y9 + 0.38, sv, 0.34, 0.68, 0.34, 0x2c2a28, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(stoolU, Y9 + 0.74, sv, 0.38, 0.06, 0.38, 0x463a32, pbr.walnut, 0, 0, 0, cylGeo)
       }
     } else if (fx.kind === 'cosmoHostDesk') {
       main.block(fx.u, base9 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x343230, pbr.darkCharcoalFrame)
       detail.block(fx.u, Y9 + fx.height + 0.08, fx.v, 0.24, 0.12, 0.24, 0xffe4a8, glow)
     } else if (fx.kind === 'cosmoTable') {
-      // Crisp white-tablecloth fine-dining table + dark-wood chairs + warm candle glow dot (cosmopolitan_interior_01!)
-      main.block(fx.u, Y9 + 0.46, fx.v, fx.w, 0.64, fx.d, 0xf2eee6, pbr.matteWhiteCeiling)
+      // Crisp white-tablecloth fine-dining table + 4 dark-wood chairs tucked strictly inside cosmoTable collider!
+      main.block(fx.u, Y9 + 0.46, fx.v, fx.w - 0.76, 0.64, fx.d - 0.56, 0xf2eee6, pbr.matteWhiteCeiling)
       detail.block(fx.u, Y9 + 0.82, fx.v, 0.12, 0.08, 0.12, 0xffe6a6, glow, 0, 0, 0, cylGeo)
-      for (const sx of [-0.66, 0.66]) {
-        for (const sz of [-0.88, 0.88]) {
-          detail.block(fx.u + sx, Y9 + 0.42, fx.v + sz, 0.42, 0.72, 0.4, 0x3c342e, pbr.darkCharcoalFrame)
+      for (const sx of [-0.46, 0.46]) {
+        for (const sz of [-0.48, 0.48]) {
+          detail.block(fx.u + sx, Y9 + 0.42, fx.v + sz, 0.36, 0.72, 0.34, 0x3c342e, pbr.darkCharcoalFrame)
         }
       }
     }
@@ -1505,9 +1516,9 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const sb = GFO_SOUTH_9F_SKYLOBBY_BOUNDS
   // Warm honey-oak timber plank floor across Sky Lobby lounge & Telecube hall (y = 33.026, strictly disjoint!)
   main.block(-14.0, Y9 + 0.026, -80.5, 44.0, 0.004, 24.0, 0xe0be90, pbr.warmOak)
-  // Taupe stone backing wall behind the 4 Telecube pods (west-north corner)
-  main.block(-33.3, base9 + 2.34, -87.15, 9.4, 4.68, 0.36, 0xa89b8a, pbr.travertine)
-  detail.block(-33.3, Y9 + 0.14, -86.95, 9.4, 0.18, 0.08, 0x48382c, pbr.walnut)
+  // Taupe stone backing wall tucked cleanly behind the 4 Telecube pods (inside their colliders!)
+  main.block(-33.3, base9 + 2.34, -86.78, 6.56, 4.68, 0.14, 0xa89b8a, pbr.travertine)
+  detail.block(-33.3, Y9 + 0.14, -86.68, 6.56, 0.18, 0.06, 0x48382c, pbr.walnut)
 
   // Bright recessed architectural ceiling light troffers across Tower A Office Sky Lobby & Lift Halls
   for (const lv of [-68.0, -76.0, -84.0, -92.0]) {
@@ -1568,11 +1579,15 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
     }
   }
 
-  // Warm illuminated background silhouette of non-public 10F–38F office elevator portals behind security gates (v = -104)
+  // Warm illuminated background silhouette of non-public 10F–38F office elevator portals
+  // mounted flush along the Tower A north wall line (-34.93, -107.12) -> (17.41, -105.08) so 0 free-walk clipping!
+  const northWallYaw = Math.atan2(-(-105.08 - -107.12), 17.41 - -34.93)
   for (let i = 0; i < 6; i++) {
     const lu = -26.0 + i * 7.8
-    main.block(lu, Y9 + 1.4, -104.5, 1.85, 2.65, 0.18, 0xc8ccd0, pbr.brushedAluminum)
-    detail.block(lu, Y9 + 2.86, -104.4, 1.95, 0.06, 0.12, 0xffe4b0, glow)
+    const frac = (lu - -34.93) / (17.41 - -34.93)
+    const lv = -107.12 + frac * (-105.08 - -107.12) + 0.14
+    main.block(lu, Y9 + 1.4, lv, 1.85, 2.65, 0.08, 0xc8ccd0, pbr.brushedAluminum, northWallYaw)
+    detail.block(lu, Y9 + 2.86, lv + 0.04, 1.95, 0.06, 0.08, 0xffe4b0, glow, northWallYaw)
   }
 
   // Hanging 9F Sky Lobby & Terrace Garden Wayfinding Signs
@@ -1846,35 +1861,23 @@ function buildFloor9TerraceGarden(scene: T.Scene, pbr: OscRetailPbrPalette, kit:
     }
   }
 
-  // 5. Rhythmic Warm Dark-Bronze Garden Bollard Lamps lining the South & West Promenade Paths!
-  const bollards: readonly (readonly [number, number])[] = [
-    [-26.0, -39.5],
-    [-19.5, -39.5],
-    [-8.0, -39.5],
-    [1.5, -39.5],
-    [10.0, -39.5],
-    [-14.5, -24.0],
-    [4.5, -24.0],
-    [-12.5, -10.5],
-    [-3.5, -9.5],
-    [5.5, -10.5],
-    [14.5, -10.5],
-    [-2.0, 7.2],
-    [7.5, 7.2],
-    [17.5, 7.2],
-    [27.0, 7.2],
-    [-27.5, -20.5],
-    [-35.0, -33.5],
-    [-42.5, -45.5],
-    [-47.2, -59.0],
-    [-47.5, -71.5],
-    [-48.2, -84.0],
-    [-48.8, -96.0],
-  ]
-  for (const [bu, bv] of bollards) {
-    detail.block(bu, Y9 + 0.36, bv, 0.14, 0.66, 0.14, 0x36322e, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-    detail.block(bu, Y9 + 0.62, bv, 0.15, 0.12, 0.15, 0xffe4a8, glow, 0, 0, 0, cylGeo)
-    detail.block(bu, Y9 + 0.7, bv, 0.18, 0.04, 0.18, 0x2c2824, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+  // 5. Rhythmic Warm Dark-Bronze Garden Bollard Lamps perched cleanly inside the raised
+  //    planter berm stone curbs (visible along all South & West paths, 0 walkable obstruction!)
+  for (const fx of GFO_SOUTH_TOP_FIXTURES) {
+    if (fx.floor !== 9 || fx.kind !== 'terraceBerm') continue
+    const hw = fx.w * 0.5 - 0.14
+    const hd = fx.d * 0.5 - 0.14
+    for (const [lu, lv] of [
+      [-hw, -hd],
+      [hw, -hd],
+      [-hw, hd],
+      [hw, hd],
+    ]) {
+      const [bu, bv] = localPoint(fx.u, fx.v, fx.yaw, lu, lv)
+      detail.block(bu, base9 + 0.62, bv, 0.14, 0.44, 0.14, 0x36322e, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+      detail.block(bu, base9 + 0.82, bv, 0.15, 0.12, 0.15, 0xffe4a8, glow, 0, 0, 0, cylGeo)
+      detail.block(bu, base9 + 0.9, bv, 0.18, 0.04, 0.18, 0x2c2824, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+    }
   }
 
   main.finish(220)

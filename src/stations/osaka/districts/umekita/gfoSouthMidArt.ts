@@ -23,7 +23,6 @@ import {
   GFO_SOUTH_5F_VOID_NORTH_UV,
   GFO_SOUTH_5F_VOID_SOUTH_UV,
   GFO_SOUTH_5F_Y,
-  GFO_SOUTH_6F_FUTURE_ESC_WELL,
   GFO_SOUTH_6F_KINO_BOUNDS,
   GFO_SOUTH_6F_OVERLOOK_BOUNDS,
   GFO_SOUTH_6F_Y,
@@ -43,6 +42,7 @@ import {
   type GfoSouthMidFloorY,
   type GfoSouthMidShopSpec,
 } from './gfoSouthMidLayout.ts'
+import { gfoSouth6fSoffitCuts } from './gfoSouthTopLayout.ts'
 
 // ============================================================================
 // Phase 1B — Grand Front Osaka South 3F–6F 4K Twilight Architectural Art
@@ -590,8 +590,8 @@ function buildFloorArchitecture(
     if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.06))
   }
   if (floor === 6) {
-    // Keep 6F ceiling clean over reserved Phase 2 6F->7F South Bank well
-    ceilHoles.push(boxToRingUV(GFO_SOUTH_6F_FUTURE_ESC_WELL, -0.4))
+    // Punch exact 6F ceiling cutout above the Phase 2 6F->7F South Bank escalator
+    for (const cut of gfoSouth6fSoffitCuts) ceilHoles.push([...cut])
   }
   for (const lf of GFO_SOUTH_MID_LIFT_SHAFTS) {
     ceilHoles.push(boxToRingUV(lf.shaftBox, 0.04))
