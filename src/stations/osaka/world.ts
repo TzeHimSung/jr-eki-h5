@@ -171,6 +171,15 @@ import {
   gfoNorthMidStaff,
   northToWorld,
 } from './districts/umekita/gfoNorthMidLayout.ts'
+import {
+  GFO_NORTH_6F_KINDAI_BOUNDS,
+  GFO_NORTH_6F_SEIJURO_BOUNDS,
+  GFO_NORTH_9F_VESTIBULE_BOX,
+  gfoNorth9fOutdoorRings,
+  gfoNorthTopMeetingPoints,
+  gfoNorthTopPlan,
+  gfoNorthTopStaff,
+} from './districts/umekita/gfoNorthTopLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
@@ -296,6 +305,7 @@ export const staff = [
   ...gfoSouthTopStaff,
   ...gfoNorthB1Staff,
   ...gfoNorthMidStaff,
+  ...gfoNorthTopStaff,
   ...counterStaff(linksRows),
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
@@ -411,6 +421,7 @@ places.push(
   ...gfoSouthTopPlan.pins,
   ...gfoNorthB1Plan.pins,
   ...gfoNorthMidPlan.pins,
+  ...gfoNorthTopPlan.pins,
   ...linksPlan.pins,
   ...hanshin.pins,
   ...south.pins,
@@ -741,6 +752,7 @@ export const meetingPoints: Spawn[] = [
   ...gfoSouthTopMeetingPoints,
   ...gfoNorthB1MeetingPoints,
   ...gfoNorthMidMeetingPoints,
+  ...gfoNorthTopMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -977,6 +989,12 @@ const [gfoNorthB1WineX, gfoNorthB1WineZ] = northB1ToWorld(18.0, -68.0)
 const [gfoNorth3fMujiCoffeeX, gfoNorth3fMujiCoffeeZ] = northToWorld(-35.0, -24.5)
 const [gfoNorth4fCafeMujiX, gfoNorth4fCafeMujiZ] = northToWorld(-34.0, -29.0)
 const [gfoNorth4fShimanoX, gfoNorth4fShimanoZ] = northToWorld(-4.0, -128.0)
+const [gfoNorth6fUmekitaX, gfoNorth6fUmekitaZ] = northToWorld(-9.5, -40.0)
+const [gfoNorth6fKindaiX, gfoNorth6fKindaiZ] = northToWorld(-14.0, -60.0)
+const [gfoNorth6fSeijuroX, gfoNorth6fSeijuroZ] = northToWorld(15.0, -18.0)
+const [gfoNorth6fWindowX, gfoNorth6fWindowZ] = northToWorld(-38.0, -34.0)
+const [gfoNorth6fRojiuraX, gfoNorth6fRojiuraZ] = northToWorld(-8.0, -12.0)
+const [gfoNorth9fCafeX, gfoNorth9fCafeZ] = northToWorld(8.5, -14.0)
 
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
@@ -1004,6 +1022,8 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     p.y === 12 && inRing(ggoGate3fWorld, p.x, p.z) && !inRing(ggoGate3fIndoorWorld, p.x, p.z)
   const gfoSouth9fOutdoor =
     p.y === 33 && gfoSouth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))
+  const gfoNorth9fOutdoor =
+    p.y === 33 && gfoNorth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))
   const gfoUV = p.y === -6 || p.y === 22 || p.y === 26 || p.y === 29.5 || p.y === 33 ? gfoSouthUV(p) : undefined
   const gfoSouthWood =
     !!gfoUV &&
@@ -1016,7 +1036,10 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
       (p.y === 29.5 && inUV(gfoUV, GFO_SOUTH_8F_GIMPEI_BOUNDS)) ||
       (p.y === 33 && !gfoSouth9fOutdoor && inUV(gfoUV, GFO_SOUTH_9F_COSMOPOLITAN_BOUNDS)))
   const gfoSouthCarpet = !!gfoUV && p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_OVERLOOK_BOUNDS)
-  const gfoNUV = p.y === -6 || p.y === 12 || p.y === 15 || p.y === 18 ? gfoNorthUV(p) : undefined
+  const gfoNUV =
+    p.y === -6 || p.y === 12 || p.y === 15 || p.y === 18 || p.y === 22 || p.y === 33 ? gfoNorthUV(p) : undefined
+  const gfoNorth9fVestibule =
+    p.y === 33 && !gfoNorth9fOutdoor && !!gfoNUV && inUV(gfoNUV, GFO_NORTH_9F_VESTIBULE_BOX)
   const gfoNorthCarpet = !!gfoNUV && p.y === -6 && inUV(gfoNUV, EVENT_LAB_HALL_BOUNDS)
   const gfoNorthWood =
     !!gfoNUV &&
@@ -1026,13 +1049,16 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
         (inUV(gfoNUV, GFO_NORTH_4F_INFILL_BOUNDS) ||
           inUV(gfoNUV, GFO_NORTH_4F_CAFEMUJI_BOUNDS) ||
           inUV(gfoNUV, GFO_NORTH_4F_SHIMANO_BOUNDS))) ||
-      (p.y === 18 && gfoNUV[0] >= -49 && gfoNUV[0] <= 30 && gfoNUV[1] >= -188 && gfoNUV[1] <= 4))
+      (p.y === 18 && gfoNUV[0] >= -49 && gfoNUV[0] <= 30 && gfoNUV[1] >= -188 && gfoNUV[1] <= 4) ||
+      (p.y === 22 && (inUV(gfoNUV, GFO_NORTH_6F_KINDAI_BOUNDS) || inUV(gfoNUV, GFO_NORTH_6F_SEIJURO_BOUNDS))))
   const indoor =
     !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
     !ggoNorth3fTerrace &&
     !ggoSouth3fOpenTerrace &&
     !gfoSouth9fOutdoor &&
+    !gfoNorth9fOutdoor &&
     (p.y < 0 ||
+      gfoNorth9fVestibule ||
       areas.some(
         (a) =>
           a.y === p.y &&
@@ -1122,6 +1148,12 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(gfoNorth3fMujiCoffeeX, 12, gfoNorth3fMujiCoffeeZ, 18, 1.4) * 0.75,
     localSpot(gfoNorth4fCafeMujiX, 15, gfoNorth4fCafeMujiZ, 24, 1.4),
     localSpot(gfoNorth4fShimanoX, 15, gfoNorth4fShimanoZ, 20, 1.4) * 0.85,
+    localSpot(gfoNorth6fUmekitaX, 22, gfoNorth6fUmekitaZ, 38, 1.8),
+    localSpot(gfoNorth6fKindaiX, 22, gfoNorth6fKindaiZ, 26, 1.8),
+    localSpot(gfoNorth6fSeijuroX, 22, gfoNorth6fSeijuroZ, 28, 1.8),
+    localSpot(gfoNorth6fWindowX, 22, gfoNorth6fWindowZ, 32, 1.8),
+    localSpot(gfoNorth6fRojiuraX, 22, gfoNorth6fRojiuraZ, 30, 1.8),
+    localSpot(gfoNorth9fCafeX, 33, gfoNorth9fCafeZ, 18, 2.0) * 0.75,
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),
@@ -1339,6 +1371,11 @@ export function zone(p: Pos) {
     }
     if (floor === 33 && gfoSouth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))) {
       return places.find((a) => a.id === 'gfoSouth9fTerrace')!
+    }
+    if (floor === 33 && gfoNorth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))) {
+      const west = places.find((a) => a.id === 'gfoNorth9fTerraceWest')
+      if (west && Math.hypot(west.x - p.x, west.z - p.z) < 0.5) return west
+      return places.find((a) => a.id === 'gfoNorth9fTerrace')!
     }
   }
   let best = places[0],

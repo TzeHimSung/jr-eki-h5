@@ -10,11 +10,11 @@ import {
 
 // ============================================================================
 // Pure-Node Layout Specification for Grand Front Osaka Public Elevator Banks
-// (Phase 3C):
+// (Phase 4B):
 //   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–9F
 //   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–9F
-//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), faces -u west, B1–5F
-//   4. gfoNorthWestLift    : North West core (-42, -78), faces +u east, B1–5F
+//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), faces -u west, B1–6F, 9F (skip-stop across 7F–8F)
+//   4. gfoNorthWestLift    : North West core (-42, -78), faces +u east, B1–6F
 //   5. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
 //
 // Single source of truth: exact coordinates & dimensions imported from
@@ -184,14 +184,14 @@ export const grandFrontNorthLift: GrandFrontLift = {
   x: nx,
   z: nz,
   offset: 0,
-  levels: [-6, 0, 6, 12, 15, 18],
-  numbers: [-1, 1, 2, 3, 4, 5],
+  levels: [-6, 0, 6, 12, 15, 18, 22, 33],
+  numbers: [-1, 1, 2, 3, 4, 5, 6, 9],
   shaft: {
     yaw: grandFrontNorthYaw,
     width: northEastSpec.width,
     depth: northEastSpec.depth,
     approach: northEastSpec.approach,
-    sides: [1, 1, 1, 1, 1, 1],
+    sides: [1, 1, 1, 1, 1, 1, 1, 1],
   },
   name: { 'zh-CN': 'Grand Front 北馆电梯', en: 'Grand Front North Lift' },
   stops: [
@@ -213,6 +213,14 @@ export const grandFrontNorthLift: GrandFrontLift = {
       'zh-CN': '北馆五层 · HDC 大阪 · 生活住宅设计展示厅',
       en: 'North Building 5F · HDC Osaka · Living & Design Showrooms',
     },
+    {
+      'zh-CN': '北馆六层 · UMEKITA FLOOR · 近畿大学水产研究所',
+      en: 'North Building 6F · UMEKITA FLOOR · Kindai University Fisheries',
+    },
+    {
+      'zh-CN': '北馆九层 · 北馆露台花园 · Tower B 天空大堂',
+      en: 'North Building 9F · North Terrace Garden · Tower B Sky Lobby',
+    },
   ],
 }
 
@@ -220,14 +228,14 @@ export const gfoNorthWestLift: GrandFrontLift = {
   x: nwx,
   z: nwz,
   offset: 0,
-  levels: [-6, 0, 6, 12, 15, 18],
-  numbers: [-1, 1, 2, 3, 4, 5],
+  levels: [-6, 0, 6, 12, 15, 18, 22],
+  numbers: [-1, 1, 2, 3, 4, 5, 6],
   shaft: {
     yaw: gfoNorthWestYaw,
     width: northWestSpec.width,
     depth: northWestSpec.depth,
     approach: northWestSpec.approach,
-    sides: [1, 1, 1, 1, 1, 1],
+    sides: [1, 1, 1, 1, 1, 1, 1],
   },
   name: { 'zh-CN': 'Grand Front 北馆西电梯', en: 'Grand Front North West Lift' },
   stops: [
@@ -254,6 +262,10 @@ export const gfoNorthWestLift: GrandFrontLift = {
     {
       'zh-CN': '北馆五层 · HDC 大阪 · TOTO · 住宅设计展厅',
       en: 'North Building 5F · HDC Osaka · TOTO · Home Design Showrooms',
+    },
+    {
+      'zh-CN': '北馆六层 · UMEKITA FLOOR 西窗酒廊',
+      en: 'North Building 6F · UMEKITA FLOOR West Window Lounge',
     },
   ],
 }
@@ -482,48 +494,64 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'northWest' | 'cell
       'Grand Front 北馆电梯 B1',
       'Grand Front North Lift · B1',
       'グランフロント大阪 北館 東エレベーター B1',
-      'Grand Front 大阪北馆地下一层东侧电梯厅，紧邻 Event Lab 展演大厅、世界啤酒博物馆与世界葡萄酒博物馆，无障碍直达 1F–5F。',
-      'B1 east elevator lobby in Grand Front Osaka North near the Event Lab hall, World Beer Museum and World Wine Museum, with step-free service up to 5F.',
+      'Grand Front 大阪北馆地下一层东侧电梯厅，紧邻 Event Lab 展演大厅、世界啤酒博物馆与世界葡萄酒博物馆，无障碍直达 1F–6F 及 9F 北馆露台花园（越层不停 7F–8F）。',
+      'B1 east elevator lobby in Grand Front Osaka North near the Event Lab hall, World Beer Museum and World Wine Museum, with step-free service to 1F-6F and skip-stop access to 9F North Terrace Garden.',
     ],
     0: [
       'gfoNorthLift1',
       'Grand Front 北馆电梯 1F',
       'Grand Front North Lift · 1F',
       'グランフロント大阪 北館 エレベーター 1F',
-      'Grand Front 大阪北馆一层知识广场东侧电梯，正对 7 层挑空中庭与 12.8 米 Evergreen Forest Tree 圣诞树，可无障碍直达 B1 及 2F–5F。',
-      '1F Knowledge Plaza east elevator in Grand Front Osaka North facing the seven-storey atrium and Evergreen Forest Tree, with step-free service across B1 and 2F-5F.',
+      'Grand Front 大阪北馆一层知识广场东侧电梯，正对 7 层挑空中庭与 12.8 米 Evergreen Forest Tree 圣诞树，可无障碍直达 B1、2F–6F 及 9F 露台花园。',
+      '1F Knowledge Plaza east elevator in Grand Front Osaka North facing the seven-storey atrium and Evergreen Forest Tree, with step-free service across B1, 2F-6F and 9F Terrace Garden.',
     ],
     6: [
       'gfoNorthLift2',
       'Grand Front 北馆电梯 2F',
       'Grand Front North Lift · 2F',
       'グランフロント大阪 北館 エレベーター 2F',
-      'Grand Front 大阪北馆二层知识广场俯瞰回廊电梯，可眺望中庭圣诞树并直通南馆连桥、Grand Green 北馆连廊与 B1/1F/3F–5F。',
-      '2F Knowledge Plaza overlook gallery elevator in Grand Front Osaka North, linking the skybridges and Knowledge Capital with B1, 1F and 3F-5F.',
+      'Grand Front 大阪北馆二层知识广场俯瞰回廊电梯，可眺望中庭圣诞树并直通南馆连桥、Grand Green 北馆连廊与 B1/1F/3F–6F 及 9F。',
+      '2F Knowledge Plaza overlook gallery elevator in Grand Front Osaka North, linking the skybridges and Knowledge Capital with B1, 1F, 3F-6F and 9F.',
     ],
     12: [
       'gfoNorthLift3',
       'Grand Front 北馆电梯 3F',
       'Grand Front North Lift · 3F',
       'グランフロント大阪 北館 東エレベーター 3F',
-      'Grand Front 大阪北馆三层知识广场东侧电梯厅，毗邻无印良品三层家居展区与中庭眺望回廊，无障碍往返 B1–2F 与 4F–5F。',
-      '3F Knowledge Plaza east elevator lobby in Grand Front Osaka North beside MUJI 3F and the atrium overlook gallery, serving B1-2F and 4F-5F.',
+      'Grand Front 大阪北馆三层知识广场东侧电梯厅，毗邻无印良品三层家居展区与中庭眺望回廊，无障碍往返 B1–2F、4F–6F 及 9F。',
+      '3F Knowledge Plaza east elevator lobby in Grand Front Osaka North beside MUJI 3F and the atrium overlook gallery, serving B1-2F, 4F-6F and 9F.',
     ],
     15: [
       'gfoNorthLift4',
       'Grand Front 北馆电梯 4F',
       'Grand Front North Lift · 4F',
       'グランフロント大阪 北館 東エレベーター 4F',
-      'Grand Front 大阪北馆四层东侧电梯厅，直通无印良品旗舰店四层、Café&Meal MUJI 与 SHIMANO SQUARE，无障碍往返 B1–3F 及 5F。',
-      '4F east elevator lobby in Grand Front Osaka North opening onto MUJI 4F, Cafe&Meal MUJI and SHIMANO SQUARE, with step-free service across B1-3F and 5F.',
+      'Grand Front 大阪北馆四层东侧电梯厅，直通无印良品旗舰店四层、Café&Meal MUJI 与 SHIMANO SQUARE，无障碍往返 B1–3F、5F–6F 及 9F。',
+      '4F east elevator lobby in Grand Front Osaka North opening onto MUJI 4F, Cafe&Meal MUJI and SHIMANO SQUARE, with step-free service across B1-3F, 5F-6F and 9F.',
     ],
     18: [
       'gfoNorthLift5',
       'Grand Front 北馆电梯 5F',
       'Grand Front North Lift · 5F',
       'グランフロント大阪 北館 東エレベーター 5F',
-      'Grand Front 大阪北馆五层东侧电梯厅，直达 HDC 大阪生活住宅设计展厅与知识广场高层中庭回廊，无障碍直下 B1–4F。',
-      '5F east elevator lobby in Grand Front Osaka North serving HDC Osaka living and design showrooms and the upper Knowledge Plaza gallery, descending step-free to B1-4F.',
+      'Grand Front 大阪北馆五层东侧电梯厅，直达 HDC 大阪生活住宅设计展厅与知识广场高层中庭回廊，无障碍直通 B1–4F、6F UMEKITA FLOOR 及 9F 露台花园。',
+      '5F east elevator lobby in Grand Front Osaka North serving HDC Osaka living and design showrooms and the upper Knowledge Plaza gallery, connecting B1-4F, 6F UMEKITA FLOOR and 9F Terrace Garden.',
+    ],
+    22: [
+      'gfoNorthLift6',
+      'Grand Front 北馆电梯 6F',
+      'Grand Front North Lift · 6F',
+      'グランフロント大阪 北館 東エレベーター 6F',
+      'Grand Front 大阪北馆六层东侧电梯厅，直通 UMEKITA FLOOR（ウメキタフロア）深夜餐饮酒廊与近畿大学水产研究所，无障碍往返 B1–5F 并越层直达 9F 北馆露台花园与 Tower B 天空大堂。',
+      '6F east elevator lobby in Grand Front Osaka North opening onto UMEKITA FLOOR evening dining lounge and Kindai University Fisheries, with step-free service across B1-5F and skip-stop express access to 9F North Terrace Garden and Tower B Sky Lobby.',
+    ],
+    33: [
+      'gfoNorthLift9',
+      'Grand Front 北馆电梯 9F',
+      'Grand Front North Lift · 9F',
+      'グランフロント大阪 北館 東エレベーター 9F',
+      'Grand Front 大阪北馆九层东侧玻璃玄关电梯厅，越层跨过非公开 7F–8F 直达露天北馆露台花园与 Tower B 天空大堂，可眺望知识广场天窗穹顶与梅田夜景，无障碍直下 B1–6F。',
+      '9F east glass penthouse elevator lobby in Grand Front Osaka North, arriving skip-stop past non-public 7F-8F at the open-sky North Terrace Garden and Tower B Sky Lobby overlooking the Knowledge Plaza skylight dome, descending step-free to B1-6F.',
     ],
   },
   northWest: {
@@ -532,48 +560,56 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'northWest' | 'cell
       'Grand Front 北馆西电梯 B1',
       'Grand Front North West Lift · B1',
       'グランフロント大阪 北館 西エレベーター B1',
-      'Grand Front 大阪北馆地下一层西侧电梯厅，毗邻 Event Lab 西侧展演口与地下餐饮酒廊，可无障碍直达 1F–5F。',
-      'B1 west elevator lobby in Grand Front Osaka North beside the Event Lab west access and basement dining hall, offering step-free service to 1F-5F.',
+      'Grand Front 大阪北馆地下一层西侧电梯厅，毗邻 Event Lab 西侧展演口与地下餐饮酒廊，可无障碍直达 1F–6F。',
+      'B1 west elevator lobby in Grand Front Osaka North beside the Event Lab west access and basement dining hall, offering step-free service to 1F-6F.',
     ],
     0: [
       'gfoNorthWestLift1',
       'Grand Front 北馆西电梯 1F',
       'Grand Front North West Lift · 1F',
       'グランフロント大阪 北館 西エレベーター 1F',
-      'Grand Front 大阪北馆一层西侧电梯厅，邻近知识广场西翼与梅北公园连通道，可无障碍往返 B1 与 2F–5F。',
-      '1F west elevator lobby in Grand Front Osaka North near the west side of Knowledge Plaza and the Umekita Park entrance, serving B1 and 2F-5F.',
+      'Grand Front 大阪北馆一层西侧电梯厅，邻近知识广场西翼与梅北公园连通道，可无障碍往返 B1 与 2F–6F。',
+      '1F west elevator lobby in Grand Front Osaka North near the west side of Knowledge Plaza and the Umekita Park entrance, serving B1 and 2F-6F.',
     ],
     6: [
       'gfoNorthWestLift2',
       'Grand Front 北馆西电梯 2F',
       'Grand Front North West Lift · 2F',
       'グランフロント大阪 北館 西エレベーター 2F',
-      'Grand Front 大阪北馆二层西侧电梯厅，位于伊织与 The Lab. 之间的西回廊，可无障碍换乘至 B1–1F 及 3F–5F。',
-      '2F west elevator lobby in Grand Front Osaka North along the west gallery between Iori and The Lab., connecting B1-1F and 3F-5F.',
+      'Grand Front 大阪北馆二层西侧电梯厅，位于伊织与 The Lab. 之间的西回廊，可无障碍换乘至 B1–1F 及 3F–6F。',
+      '2F west elevator lobby in Grand Front Osaka North along the west gallery between Iori and The Lab., connecting B1-1F and 3F-6F.',
     ],
     12: [
       'gfoNorthWestLift3',
       'Grand Front 北馆西电梯 3F',
       'Grand Front North West Lift · 3F',
       'グランフロント大阪 北館 西エレベーター 3F',
-      'Grand Front 大阪北馆三层西侧电梯厅，紧邻无印良品三层西翼与好日山庄户外装备廊，无障碍往返 B1–2F 及 4F–5F。',
-      '3F west elevator lobby in Grand Front Osaka North beside MUJI 3F west wing and Kojitsu Sanso outdoor gear gallery, serving B1-2F and 4F-5F.',
+      'Grand Front 大阪北馆三层西侧电梯厅，紧邻无印良品三层西翼与好日山庄户外装备廊，无障碍往返 B1–2F 及 4F–6F。',
+      '3F west elevator lobby in Grand Front Osaka North beside MUJI 3F west wing and Kojitsu Sanso outdoor gear gallery, serving B1-2F and 4F-6F.',
     ],
     15: [
       'gfoNorthWestLift4',
       'Grand Front 北馆西电梯 4F',
       'Grand Front North West Lift · 4F',
       'グランフロント大阪 北館 西エレベーター 4F',
-      'Grand Front 大阪北馆四层西侧电梯厅，直通无印良品四层、SHIMANO SQUARE 与西侧回廊，无障碍往返 B1–3F 及 5F。',
-      '4F west elevator lobby in Grand Front Osaka North connecting MUJI 4F, SHIMANO SQUARE and the west gallery with B1-3F and 5F.',
+      'Grand Front 大阪北馆四层西侧电梯厅，直通无印良品四层、SHIMANO SQUARE 与西侧回廊，无障碍往返 B1–3F 及 5F–6F。',
+      '4F west elevator lobby in Grand Front Osaka North connecting MUJI 4F, SHIMANO SQUARE and the west gallery with B1-3F and 5F-6F.',
     ],
     18: [
       'gfoNorthWestLift5',
       'Grand Front 北馆西电梯 5F',
       'Grand Front North West Lift · 5F',
       'グランフロント大阪 北館 西エレベーター 5F',
-      'Grand Front 大阪北馆五层西侧电梯厅，直达 HDC 大阪与 TOTO 住宅设计展厅西翼，无障碍直下 B1–4F。',
-      '5F west elevator lobby in Grand Front Osaka North opening onto the west wing of HDC Osaka and TOTO home design showrooms, serving B1-4F.',
+      'Grand Front 大阪北馆五层西侧电梯厅，直达 HDC 大阪与 TOTO 住宅设计展厅西翼，无障碍往返 B1–4F 及 6F UMEKITA FLOOR 西窗酒廊。',
+      '5F west elevator lobby in Grand Front Osaka North opening onto the west wing of HDC Osaka and TOTO home design showrooms, connecting B1-4F and 6F UMEKITA FLOOR West Window Lounge.',
+    ],
+    22: [
+      'gfoNorthWestLift6',
+      'Grand Front 北馆西电梯 6F',
+      'Grand Front North West Lift · 6F',
+      'グランフロント大阪 北館 西エレベーター 6F',
+      'Grand Front 大阪北馆六层西侧电梯厅，紧邻 UMEKITA FLOOR 西窗共享酒廊与观景吧台，透过全景落地窗眺望梅田蓝天大厦与梅北公园，无障碍直下 B1–5F。',
+      '6F west elevator lobby in Grand Front Osaka North beside the UMEKITA FLOOR West Window Lounge and panoramic counter overlooking Umeda Sky Building and Grand Green, descending step-free to B1-5F.',
     ],
   },
   cellar: {

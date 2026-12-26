@@ -37,6 +37,7 @@ import {
   type GfoNorthMidFloorNum,
   type GfoNorthMidShopSpec,
 } from './gfoNorthMidLayout.ts'
+import { GFO_NORTH_TOP_ESCALATOR, gfoNorth5fSoffitCuts } from './gfoNorthTopLayout.ts'
 
 // ============================================================================
 // Phase 3B — Grand Front Osaka North 3F–5F 4K Twilight Architectural Art
@@ -632,6 +633,9 @@ function buildNorthFloorArchitecture(
   for (const esc of GFO_NORTH_MID_ESCALATORS) {
     if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.06))
   }
+  if (floor === 5) {
+    for (const cut of gfoNorth5fSoffitCuts) ceilHoles.push([...cut])
+  }
   for (const lf of GFO_NORTH_MID_LIFT_SHAFTS) {
     ceilHoles.push(boxToRingUV(lf.shaftBox, 0.05))
   }
@@ -667,6 +671,11 @@ function buildNorthFloorArchitecture(
     for (const esc of GFO_NORTH_MID_ESCALATORS) {
       if (esc.fromFloor !== floor && esc.toFloor !== floor) continue
       if (lu > esc.well.u0 - 1.0 && lu < esc.well.u1 + 1.0 && lv + 2.4 > esc.well.v0 - 1.0 && lv - 2.4 < esc.well.v1 + 1.0)
+        return true
+    }
+    if (floor === 5) {
+      const w56 = GFO_NORTH_TOP_ESCALATOR.well
+      if (lu > w56.u0 - 1.0 && lu < w56.u1 + 1.0 && lv + 2.4 > w56.v0 - 1.0 && lv - 2.4 < w56.v1 + 1.0)
         return true
     }
     // Keep out of 3F The Lab dark charcoal ceiling & ASICS giant lightboxes
