@@ -994,14 +994,24 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (p
     [12.4, -155.0, 6.8, 2.0, 3.68, 0.72], // over south café tables
   ]
   for (const [lu, lv, lw, ld, ly, lh] of lightboxCenters) {
-    // Glowing cream acrylic lightbox body
+    // Glowing cream acrylic lightbox body (y in [ly, ly + lh], u in [lu-lw/2, lu+lw/2], v in [lv-ld/2, lv+ld/2])
     main.block(lu, ly + lh * 0.5, lv, lw, lh, ld, 0xffffff, mats.creamLightbox)
-    // Brushed bronze top & bottom perimeter trim frames + 3 vertical bay dividers
-    for (const fy of [ly + 0.025, ly + lh - 0.025]) {
-      detail.block(lu, fy, lv, lw + 0.06, 0.05, ld + 0.06, 0x8e724a, pbr.brushedBronze)
+    // 4 hollow outer-perimeter brushed-bronze edge bars strictly OUTSIDE creamLightbox (ZERO coplanar Z-fighting!)
+    const barT = 0.045
+    const barH = 0.05
+    for (const fy of [ly + 0.032, ly + lh - 0.032]) {
+      for (const sgn of sides) {
+        detail.block(lu, fy, lv + sgn * (ld * 0.5 + barT * 0.5 + 0.006), lw + barT * 2 + 0.012, barH, barT, 0x8e724a, pbr.brushedBronze)
+        detail.block(lu + sgn * (lw * 0.5 + barT * 0.5 + 0.006), fy, lv, barT, barH, ld + 0.004, 0x8e724a, pbr.brushedBronze)
+      }
     }
+    // 3 proud brushed-bronze wraparound rib dividers strictly clear of creamLightbox & perimeter bars
     for (let k = -1; k <= 1; k++) {
-      detail.block(lu + k * (lw / 3), ly + lh * 0.5, lv, 0.055, lh + 0.02, ld + 0.05, 0x6f5838, pbr.brushedBronze)
+      const rx = lu + k * (lw / 3)
+      detail.block(rx, ly - 0.016, lv, 0.055, 0.024, ld + 0.02, 0x6f5838, pbr.brushedBronze)
+      for (const sgn of sides) {
+        detail.block(rx, ly + lh * 0.5, lv + sgn * (ld * 0.5 + 0.018), 0.055, lh - 0.14, 0.024, 0x6f5838, pbr.brushedBronze)
+      }
     }
     // Four slim bronze suspension rods up to 1F soffit y = 5.26
     for (const su of sides) {
@@ -1089,10 +1099,11 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (p
       for (const ry of [1.2, 2.8, 4.4]) {
         detail.block(fx.u, Y + ry, fx.v, fx.w + 0.04, 0.045, fx.d + 0.04, 0xb8965e, pbr.brushedBronze)
       }
-      // Overhead Express Shuttle fascia facing -u west toward the arrival lobby (on south/north cheek lintel)
+      // Overhead Express Shuttle fascia facing -u west, strictly above grandFrontLiftArt 1F header (y=3.42..4.06)
+      // and strictly proud west of lift crown (u=-7.46) with zero overlap!
       if (fx.variant === 1) {
-        main.block(-7.56, Y + 4.42, -160.0, 0.36, 1.48, 4.4, 0xffffff, mats.darkEmperador)
-        atlas.stamp('ic1f-shuttle', -7.76, Y + 4.32, -160.0, -halfPi, { w: 3.1, h: 0.72 })
+        main.block(-7.64, Y + 4.62, -160.0, 0.3, 0.8, 4.4, 0xffffff, mats.darkEmperador)
+        atlas.stamp('ic1f-shuttle', -7.81, Y + 4.62, -160.0, -halfPi, { w: 3.1, h: 0.6 })
       }
     } else if (fx.kind === 'stressedTravertinePier') {
       main.block(fx.u, Y + fx.height * 0.5, fx.v, fx.w, fx.height, fx.d, 0xffffff, mats.travertineHoriz)
@@ -1247,10 +1258,10 @@ function buildFloor2(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (p
         detail.block(fx.u, Y + ry, fx.v, fx.w + 0.04, 0.045, fx.d + 0.04, 0xb8965e, pbr.brushedBronze)
       }
       if (fx.variant === 1) {
-        // Portal header lintel strictly clear of lift doors (y = 9.55..11.15 < 11.45 2F ceiling!)
-        main.block(-7.56, Y + 4.35, -160.0, 0.36, 1.56, 4.4, 0xffffff, mats.darkEmperador)
-        detail.block(-7.75, Y + 3.6, -160.0, 0.05, 0.04, 4.3, 0xffe2a4, glow)
-        atlas.stamp('ic2f-header', -7.76, Y + 4.32, -160.0, -halfPi, { w: 3.1, h: 0.72 })
+        // Portal header lintel strictly above grandFrontLiftArt 2F header (Y+3.42..Y+4.06) and proud west of crown!
+        main.block(-7.64, Y + 4.62, -160.0, 0.3, 0.8, 4.4, 0xffffff, mats.darkEmperador)
+        detail.block(-7.75, Y + 4.2, -160.0, 0.05, 0.036, 4.3, 0xffe2a4, glow)
+        atlas.stamp('ic2f-header', -7.81, Y + 4.62, -160.0, -halfPi, { w: 3.1, h: 0.6 })
       }
     } else if (fx.kind === 'shuttle2fDirectoryStele') {
       main.block(fx.u, Y + fx.height * 0.5, fx.v, fx.w, fx.height, fx.d, 0xffffff, mats.darkEmperador)
@@ -1657,9 +1668,19 @@ function buildFloor20(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (
       // NOKA Roast & Grill Walk-In Open Show Kitchen (hearth glow, smoked-stone hood, marble prep island!)
       // Rear hearth wall at u = +10.0, front marble chef island at u = +14.8 -> open chef aisle at u = +12.2!
       main.block(fx.u - 2.6, Y + 2.2, fx.v, 1.05, 4.35, fx.d, 0xffffff, mats.darkEmperador)
-      // Glowing wood-fired roast hearth alcove w/ warm ember glow!
+      // Glowing wood-fired roast hearth alcove w/ dark-brick oven lintel & iron grill grate bars!
       main.block(fx.u - 2.04, Y + 1.45, fx.v, 0.24, 1.45, 4.6, 0xffffff, mats.hearthGlow)
       detail.block(fx.u - 2.0, Y + 0.72, fx.v, 0.56, 0.1, 4.9, 0x262422, pbr.darkCharcoalFrame)
+      detail.block(fx.u - 1.9, Y + 2.25, fx.v, 0.38, 0.16, 4.9, 0x262422, pbr.darkCharcoalFrame)
+      for (const sgn of sides) {
+        detail.block(fx.u - 1.9, Y + 1.48, fx.v + sgn * 2.38, 0.38, 1.36, 0.18, 0x262422, pbr.darkCharcoalFrame)
+      }
+      for (const gy of [1.05, 1.38, 1.72]) {
+        detail.block(fx.u - 1.87, Y + gy, fx.v, 0.036, 0.032, 4.54, 0x1d1c1b, steel)
+      }
+      for (let gv = -1.8; gv <= 1.81; gv += 0.6) {
+        detail.block(fx.u - 1.82, Y + 1.48, fx.v + gv, 0.032, 1.34, 0.032, 0x1d1c1b, steel)
+      }
       // Sculptural smoked-stone & dark-bronze overhead exhaust hood canopy
       main.block(fx.u, Y + 3.88, fx.v, fx.w - 0.4, 1.42, fx.d - 0.6, 0x2a2624, pbr.darkCharcoalFrame)
       detail.block(fx.u, Y + 3.16, fx.v, fx.w - 0.6, 0.04, fx.d - 0.8, 0xffe4a8, glow)
@@ -1695,15 +1716,17 @@ function buildFloor20(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (
       main.block(fx.u, Y + 0.56, fx.v + 0.42, fx.w, 1.08, 0.72, 0xffffff, mats.walnutRich)
       detail.block(fx.u, Y + 1.12, fx.v + 0.42, fx.w + 0.08, 0.05, 0.8, 0xffffff, mats.pierreTerrazzo)
     } else if (fx.kind === 'pierreVermilionWall') {
-      // Dramatic dark-walnut east feature wall w/ WARM VERMILION-CRIMSON RECESSED LIGHT COVE (skylobby_lpa_04.jpg!)
+      // Dramatic dark-walnut east feature wall w/ WARM VERMILION-CRIMSON RECESSED PERIMETER LIGHT COVE (skylobby_lpa_04.jpg!)
       main.block(fx.u, Y + fx.height * 0.5, fx.v, fx.w, fx.height, fx.d, 0xffffff, mats.walnutRich)
-      // Glowing recessed vermilion-crimson architectural cove rectangle facing -u west into Pierre!
+      // Glowing recessed vermilion-crimson light cove backing facing -u west into Pierre
       main.block(fx.u - 0.36, Y + 2.65, fx.v, 0.14, 2.55, 6.2, 0xffffff, mats.vermilionCove)
-      // Recessed warm inner border frame creating depth
-      detail.block(fx.u - 0.43, Y + 3.92, fx.v, 0.12, 0.14, 6.4, 0x3b1812, mats.walnutRich)
-      detail.block(fx.u - 0.43, Y + 1.38, fx.v, 0.12, 0.14, 6.4, 0x3b1812, mats.walnutRich)
-      detail.block(fx.u - 0.43, Y + 2.65, fx.v - 3.16, 0.12, 2.68, 0.14, 0x3b1812, mats.walnutRich)
-      detail.block(fx.u - 0.43, Y + 2.65, fx.v + 3.16, 0.12, 2.68, 0.14, 0x3b1812, mats.walnutRich)
+      // Dark walnut/crimson floating center feature panel strictly proud of cove so ONLY a warm vermilion perimeter halo radiates
+      main.block(fx.u - 0.47, Y + 2.65, fx.v, 0.05, 2.05, 5.64, 0x3a1c16, mats.walnutRich)
+      // Outer dark recessed border frame strictly outside the glowing cove aperture
+      detail.block(fx.u - 0.45, Y + 3.99, fx.v, 0.1, 0.14, 6.48, 0x3b1812, mats.walnutRich)
+      detail.block(fx.u - 0.45, Y + 1.31, fx.v, 0.1, 0.14, 6.48, 0x3b1812, mats.walnutRich)
+      detail.block(fx.u - 0.45, Y + 2.65, fx.v - 3.17, 0.1, 2.54, 0.14, 0x3b1812, mats.walnutRich)
+      detail.block(fx.u - 0.45, Y + 2.65, fx.v + 3.17, 0.1, 2.54, 0.14, 0x3b1812, mats.walnutRich)
     } else if (fx.kind === 'pierreMapleBoulder') {
       // Iconic sculptural natural dark boulder & delicate red-maple bonsai centerpiece (skylobby_lpa_04.jpg!)
       main.block(fx.u, Y + 0.54, fx.v, 1.95, 1.06, 1.58, 0xffffff, mats.boulderStone, fx.yaw, 0, 0, rockGeo)

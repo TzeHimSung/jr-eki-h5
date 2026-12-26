@@ -1276,8 +1276,8 @@ n.pin(
 
 n.pin(
   GFO_IC_20F_Y,
-  -2.2,
-  -148.5,
+  -4.8,
+  -153.5,
   'gfoInterCon20fLobby',
   'view',
   '大阪洲际酒店 20F 空中大堂「水与光」（Sky Lobby）',
@@ -1315,8 +1315,8 @@ n.pin(
 
 n.pin(
   GFO_IC_20F_Y,
-  -4.4,
-  -170.8,
+  -3.8,
+  -172.0,
   'gfoInterCon20fPierre',
   'mall',
   '大阪洲际酒店 20F Pierre 米其林一星法式餐厅（ピエール）',
@@ -1462,7 +1462,7 @@ export const gfoInterContinentalSurveySpots: readonly SurveySpot[] = [
   // 1. 1F Grand Arrival Lobby (curved backlit frosted-glass screen, gold crest, giant glowing oval ceiling & dark marble portal)
   spotAt('gfo-ic-1f-arrival', 0, -13.6, -153.5, -13.8, -176.2, 0.04, 3.2),
   // 2. 1F STRESSED Patisserie (pale bleached oak floor, travertine piers, giant cream-bronze lightboxes & glass pastry showcase)
-  spotAt('gfo-ic-1f-stressed', 0, 12.6, -157.0, 12.6, -173.5, 0.02, 3.0),
+  spotAt('gfo-ic-1f-stressed', 0, 11.2, -157.0, 12.8, -173.5, 0.02, 3.0),
   // 3. 2F Express Shuttle Portal Surround (dark marble & brushed bronze framing interContinentalLift)
   spotAt('gfo-ic-2f-shuttle', 6, -12.2, -157.2, -6.0, -160.2, 0.01, 2.8),
   // 4. 20F Sky Lobby Core "Water & Light" (triple concentric oval recessed glowing ceiling, crystal drum, cream marble & walnut reception)
@@ -1470,13 +1470,13 @@ export const gfoInterContinentalSurveySpots: readonly SurveySpot[] = [
   // 5. 20F West Twilight Panorama (floor-to-ceiling windows toward Umeda Sky Bldg / Grand Green + vertical ribbed LED acrylic columns)
   spotAt('gfo-ic-20f-panorama', 76, -5.8, -150.5, -24.0, -149.0, -0.01, 3.0),
   // 6. 20F 3-60 Lounge (deep-espresso privacy booths, royal-purple armchairs, water-wave carpet & warm amber backlit bar)
-  spotAt('gfo-ic-20f-360', 76, -5.2, -140.4, -5.2, -128.0, -0.02, 3.0),
+  spotAt('gfo-ic-20f-360', 76, -9.8, -139.6, 2.5, -134.0, -0.02, 3.0),
   // 7. 20F NOKA Roast & Grill (open walk-in show kitchen hearth glow, marble island & East twilight dining toward HEP FIVE)
   spotAt('gfo-ic-20f-noka', 76, 18.2, -136.5, 19.2, -150.0, -0.01, 3.0),
   // 8. 20F Pierre Michelin 1-Star (triple floating metallic ring chandeliers, boulder red-maple bonsai, split-limestone piers & vermilion cove)
-  spotAt('gfo-ic-20f-pierre', 76, -9.4, -170.8, 5.5, -170.8, 0.04, 3.0),
+  spotAt('gfo-ic-20f-pierre', 76, -11.8, -166.4, -1.5, -173.2, 0.04, 2.2),
   // 9. 20F adee Lounge & Bar (giant circular crushed-ice crystal disk chandeliers, stacked-stone wall, black-gold marble & glowing onyx bar)
-  spotAt('gfo-ic-20f-adee', 76, 13.8, -163.8, 22.8, -169.5, 0.05, 3.0),
+  spotAt('gfo-ic-20f-adee', 76, 10.8, -160.2, 20.5, -170.5, 0.05, 2.6),
   // 10. 20F Express Shuttle Landing & Decorative 21F-32F Guest-Only Elevator Hall
   spotAt('gfo-ic-20f-lifts', 76, -6.2, -153.2, 1.5, -160.0, 0.01, 3.0),
 ] as const
