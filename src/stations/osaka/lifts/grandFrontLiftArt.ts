@@ -19,8 +19,8 @@ import {
 // Pavilion, Animated Doors, Live LEDs & Cabins for Grand Front Osaka Lifts:
 //   - grandFrontSouthLift (South West core, B1–9F)
 //   - gfoSouthEastLift    (South East core, B1–9F)
-//   - grandFrontNorthLift (North East Knowledge Plaza, B1–5F)
-//   - gfoNorthWestLift    (North West core, B1–5F)
+//   - grandFrontNorthLift (North East Knowledge Plaza, B1–6F, 9F skip-stop)
+//   - gfoNorthWestLift    (North West core, B1–6F)
 //   - umekitaCellarLift   (Umekita Cellar B1 <-> Umekita Plaza 1F glass pavilion)
 //
 // ZERO new custom shaders, ZERO DoubleSide, ZERO coplanar face overlaps,
@@ -103,10 +103,12 @@ const BANK_CONFIGS: readonly BankConfig[] = [
     lift: grandFrontNorthLift,
     labelPrefix: 'Grand Front North lift',
     wingJp: 'エレベーター · 北館 東',
-    wingEn: 'Elevators · North East B1–5F',
+    wingEn: 'Elevators · North East B1–6F, 9F',
     dirTitle: 'GRAND FRONT OSAKA',
-    dirSubtitle: '北館 東エレベーター · B1–5F',
+    dirSubtitle: '北館 東エレベーター · B1–6F・9F',
     dirRows: [
+      ['9F', '北館テラスガーデン · Tower B スカイロビー'],
+      ['6F', 'UMEKITA FLOOR · 近畿大学水産研究所'],
       ['5F', 'HDC大阪 · TOTO · リビングデザイン'],
       ['4F', '無印良品 · Café&Meal · SHIMANO'],
       ['3F', '無印良品 · ライフスタイル · 中庭回廊'],
@@ -114,17 +116,18 @@ const BANK_CONFIGS: readonly BankConfig[] = [
       ['1F', 'ナレッジプラザ · 中庭'],
       ['B1', 'イベントラボ · ビール＆ワイン博物館'],
     ],
-    parkY: 40.5,
+    parkY: 44.5,
   },
   {
     key: 'northWest',
     lift: gfoNorthWestLift,
     labelPrefix: 'Grand Front North West lift',
     wingJp: 'エレベーター · 北館 西',
-    wingEn: 'Elevators · North West B1–5F',
+    wingEn: 'Elevators · North West B1–6F',
     dirTitle: 'GRAND FRONT OSAKA',
-    dirSubtitle: '北館 西エレベーター · B1–5F',
+    dirSubtitle: '北館 西エレベーター · B1–6F',
     dirRows: [
+      ['6F', 'UMEKITA FLOOR · 西窓ラウンジ'],
       ['5F', 'HDC大阪 · 住まいと暮らし'],
       ['4F', '無印良品 · SHIMANO SQUARE'],
       ['3F', '無印良品 · 好日山荘 · 西回廊'],
