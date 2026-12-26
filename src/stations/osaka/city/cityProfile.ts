@@ -48,8 +48,8 @@ export const osakaCityProfile: CityProfile = {
     ['000ffa86', Infinity], // old Marubiru, now under reconstruction
     ['f440ed45', Infinity], // previous postal site beneath JP Tower
     ['7db6a1f4', 5.64], // HERBIS bus hall and waiting room below the public terrace
-    ['947f6fc4', 30],
-    ['99632e72', 35.2], // shopping galleries below office towers
+    ['947f6fc4', 49.1], // Grand Front South podium + southern roof penthouses (Tower A starts cleanly above 49.1)
+    ['99632e72', 82.0], // Grand Front North podium, 9F terrace garden & InterContinental 20F sky lobby (Towers B & C above 82.0)
     ['30063c01', 53],
     ['4fbf020a', 38.2],
     ['8e4695fb', 18],

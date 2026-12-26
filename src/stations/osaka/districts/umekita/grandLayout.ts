@@ -64,6 +64,7 @@ export const perimeter: {
   length: number
   open: boolean
   jambs: number[]
+  edge: number
 }[] = []
 for (const [site, ring] of [
   [southWing, southEdge],
@@ -92,7 +93,7 @@ for (const [site, ring] of [
         const t = side * (length / 2 - 0.11)
         at.block(y, (x + X) / 2 + t * Math.cos(yaw), (z + Z) / 2 - t * Math.sin(yaw), 0.21, 0.23, yaw)
       }
-      perimeter.push({ site, y, x: (x + X) / 2, z: (z + Z) / 2, yaw, length, open, jambs })
+      perimeter.push({ site, y, x: (x + X) / 2, z: (z + Z) / 2, yaw, length, open, jambs, edge: i })
     }
   }
 }

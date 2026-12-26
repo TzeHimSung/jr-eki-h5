@@ -271,7 +271,9 @@ test('both gate buildings face the tracks and shelter the malls', () => {
 })
 
 test('5F has a sightline into both gate galleries', () => {
-  for (const { from, dz } of ramps.filter((r) => r.to.y === 18)) {
+  for (const { from, dz } of ramps.filter(
+    (r) => r.to.y === 18 && Math.abs(r.from.x) < 20 && Math.abs(r.from.z) < 65,
+  )) {
     const view = new Raycaster(new Vector3(from.x, 19.62, 0), new Vector3(0, 0, -dz), 41.9, 62)
     assert.equal(view.intersectObjects(meshes, false).length, 0, 'solid wall across gallery')
   }

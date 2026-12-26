@@ -2,8 +2,8 @@
 
 [文档目录](README.md) · [实机画面](umeda-progress.md#实机画面) · [本轮功能验收](umeda-progress.md#本轮验证) · [复测方法](#复测方法) · [历史对照](rendering-review/2026-12-14.md)
 
-**2026-12-26，梅田直连商圈下一批建设 Phase 0–3（PR #33–#36）全部合入（Detour `navZones` 多边形位掩码隔离、INOGATE 大阪 `6F` 空中大堂与穿梭梯、KITTE 大阪 `B1 うめよこ` / `2F` 折纸朱红檐篷 / `4F–6F` 剧场层与双电梯、Grand Green 大阪 Park Tower `1F–2F` / South `3F` [`S1 蓮` 露天蓝宝石无边泳池 + `UMEKITA GRANDTABLES`] / North `3F JAM BASE` [`J6` 露天观园露台] 与梅北绿境精修；大阪全站 55 部可乘电梯 / 56 台轿厢 / 204 停层 / 511 地名 / 278 梯道 / 571 巡检机位 / 4,792 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
-- **手动 `2160p` 4K（3840 × 2160）**：Phase 1–3 全套新增商业室内均复用 `oscSharedArt.ts`（`OscSignAtlas` 单绘制调用 `FrontSide` 打包图集、`oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪），WebGL **驻留着色器程序数严格保持 `124`（预热 `118`，零新增驻留变体）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `15,113 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `118` 程序（驻留 `124`），14 机位帧率 **`56.2–56.6 FPS`**（`p95_ms 18.4–20.0`，`calls 77–1,522`，发车屏 `72 / 0`）；Edge 冷启动 `14,358 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `118` 程序（驻留 `124`），14 机位帧率 **`55.9–57.0 FPS`**（`p95_ms 18.5–20.0`，`calls 77–1,512`，发车屏 `72 / 0`）；**双端全部 5 组交互 E2E、20 层双列地图切层、断网重试及 Osaka 5 次进退 + Tokyo 进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **342,652** 实例、`1,799` 对、`differentPaint: 548`、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；Phase 1–3 累计 **50/50** 处 4K `2160p` 机位（INOGATE 15/15 + KITTE 15/15 + Grand Green / Green Place 20/20）均经独立只读 Pass 1 → 精修 → Pass 2 两轮审图 0 缺陷通过；选站首包 `index-*.js` 保持 **`39.33 kB`**（Layer 0 零增量）；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
+**2026-12-26，Grand Front 大阪全楼层与大阪洲际酒店建设 Stage 0 + Phase 0–5（PR #38–#43）全部合入（PLATEAU `947f6fc4 → 49.1 m` / `99632e72 → 82.0 m` 截切、Detour `navZones` `0x4000`/`0x8000` 隔离与 `grandFrontFloor(p)`、南馆 `B1–9F` [`りくろー陸カフェfika` / `KEYUCA` / 43 m Wishbone 中庭 / `6F 紀伊國屋書店` / `7F–8F うめきたダイニング` / `9F` 露天花园 / `THE COSMOPOLITAN` / Tower A 大堂]、北馆 `B1–9F` [`イベントラボ` / `世界のビール博物館` / `3F–4F 無印良品` / `4F ナレッジシアター` / `5F HDC大阪` / `6F UMEKITA FLOOR` / `7F–8F` 可视幕墙 / `9F` 露天花园 / Tower B 大堂]、大阪洲际酒店 `1F` / `2F` & `20F` 空中大堂 [`3-60` / `NOKA` / `Pierre` / `adee`] 及全 6 组公共垂直电梯；大阪全站 59 部可乘电梯 / 60 台轿厢 / 240 停层 / 596 地名 / 291 梯道 / 638 巡检机位 / 5,332 名实时行人）+ 半分辨率屏幕空间地面反射（SSR）+ 896 MiB 静态贴图驻留裁剪 + 静态共面清零全量验收基线。** 在 Windows / GeForce RTX 5080 / ANGLE D3D11 / 最新生产构建下：
+- **手动 `2160p` 4K（3840 × 2160）**：Phase 1–5 全套新增商业/酒店室内均复用 `oscSharedArt.ts`（`OscSignAtlas` 单绘制调用 `FrontSide` 打包图集、`oscRetailPbr()` 与 `oscFloorVisibility()` 逐层裁剪），WebGL **驻留着色器程序数严格保持 `124`（预热 `119`，零新增驻留变体）**；双端 **`npm run check`** 全部 14 个 4K `3840×2160` 检查点 100% 通过——Chrome 冷启动 `13,728 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`56.4–56.9 FPS`**（`p95_ms 18.4–19.5`，`calls 87–1,509`，发车屏 `68 / 0`）；Edge 冷启动 `13,556 ms`、并行编译 `parallel: true` / `6` 批 / 预热 `119` 程序（驻留 `124`），14 机位帧率 **`56.3–56.9 FPS`**（`p95_ms 18.4–19.3`，`calls 87–1,509`，发车屏 `70 / 0`）；**双端全部 5 组交互 E2E、20 层双列地图切层、断网重试及 Osaka 5 次进退 + Tokyo 进退零残留（`workers: 0, frames: 0, retained: 0, playing: false, canvases: 0`）100% 通过**；全站共面冲突严格零新增（`coplanar.mjs` **342,750** 实例、**`largeDifferent: 52`**，0 处真实可见静态闪烁）；Phase 1–5 累计 **83/83** 处 4K `2160p` 机位（Phase 1 20/20 + Phase 2 15/15 + Phase 3 19/19 + Phase 4 15/15 + Phase 5 14/14）均经独立只读 Pass 1 → 精修 → Pass 2 两轮审图 0 缺陷通过；选站首包 `index-*.js` 保持 **`39.33 kB`**（Layer 0 零增量）；受惠于半分辨率屏幕空间地面反射（[floorReflection.ts](../src/core/floorReflection.ts)）替代平面二次场景倒影，主大厅绘制调用仍较 2026-12-17 基线整体压降。
 - **2K（2560 × 1440）精细档实走（`turn.mjs --walk`）**：从 2F 中庭广场沿真实导航走到 3F 连络桥口、每秒扫视约 110°（48.2 秒 / 2,893 帧），首帧同步 `9.9 ms`，提交间隔 P50 **`16.6 ms`** / P95 **`18.1 ms`** / P99 **`20.0 ms`** / 最大 **`29.0 ms`**，设备绘制 P50 **`5.3 ms`** / P95 **`7.8 ms`** / P99 **`10.6 ms`** / 最大 **`18.1 ms`**，**`over50ms: 0`、`over100ms: 0`**，发车屏 `88 / 0`，流式贴图 `23`（`fallback: 0`），跳帧 `0`。
 
 ## 渲染管线与画质规则
@@ -84,11 +84,11 @@
 
 ## 行人更新专项
 
-JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随 Grand Green 大阪 Park Tower / 3F、KITTE 大阪 B1 & 4F–6F、INOGATE 大阪 6F、大阪格兰维亚大酒店 1F/19F、LUCUA SOUTH 10F–13F、大丸梅田 B2F–8F、LUCUA B2F–9F、阪急百货 9F/10F 及站内全期补完增至 **4,792 名行人**（含 555 名店员/酒店接待、626 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
+JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，当前全图总规模随 Grand Front 大阪南/北馆 `B1–9F` 与大阪洲际酒店 `1F/20F`、Grand Green 大阪 Park Tower / 3F、KITTE 大阪 B1 & 4F–6F、INOGATE 大阪 6F、大阪格兰维亚大酒店 1F/19F、LUCUA SOUTH 10F–13F、大丸梅田 B2F–8F、LUCUA B2F–9F、阪急百货 9F/10F 及站内全期补完增至 **5,332 名行人**（含 630 名店员/酒店接待、691 处静立点与 183 处站台排队点），主线程单帧逻辑耗时仍保持在 `0.3 ms`（P50）量级：
 
 | 同机模拟对照（76aa7a6 vs 7b7fba5） | 调整前 | 调整后 |
 | --- | ---: | ---: |
-| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 4,792） |
+| 全图角色数（不含玩家） | 4,497 | 2,481（现扩至 5,332） |
 | 每次行人更新平均调用 `walkY` | 3,367 | 75 |
 | 每次行人更新平均耗时 | 2.05 ms | 0.12 ms |
 
@@ -96,7 +96,7 @@ JR 大阪站实拍校对阶段优化了普通通道人流与中心线缓存，�
 
 1. 按[开发指南](development.md#本地启动)安装依赖。关闭可能干扰测量的额外负载，记录版本、机器、显卡、驱动、浏览器和测试条件。
 2. 在根目录依次执行 `npm run build`、`npm run check`（测 14 机位 4K 3.6 s 设备提交时钟）、`node tools/turn.mjs`、`node tools/turn.mjs --walk`、`node tools/turn.mjs --trace` 与 `node --experimental-strip-types tools/coplanar.mjs`。
-3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 571 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
+3. 另看 390 × 844、1920 × 1080、3440 × 1440 和 3840 × 2160 的画布像素及 HUD。定点截图用[机位工具](development.md#浏览器和机位)（内置 638 个机位），再补实际走动、回头、上下楼及经过玻璃和遮挡物的观察。
 
 ## 历史对照
 

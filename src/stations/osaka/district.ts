@@ -13,6 +13,13 @@ import { umekitaPlaza } from './districts/umekita/umekitaPlaza.ts'
 import { grandGreenArt } from './districts/umekita/grandGreen.ts'
 import { ggoSouthUpperArt } from './districts/umekita/ggoSouthUpperArt.ts'
 import { ggoNorthUpperArt } from './districts/umekita/ggoNorthUpperArt.ts'
+import { gfoSouthB1Art } from './districts/umekita/gfoSouthB1Art.ts'
+import { gfoSouthMidArt } from './districts/umekita/gfoSouthMidArt.ts'
+import { gfoSouthTopArt } from './districts/umekita/gfoSouthTopArt.ts'
+import { gfoNorthB1Art } from './districts/umekita/gfoNorthB1Art.ts'
+import { gfoNorthMidArt } from './districts/umekita/gfoNorthMidArt.ts'
+import { gfoNorthTopArt } from './districts/umekita/gfoNorthTopArt.ts'
+import { gfoInterContinentalArt } from './districts/umekita/gfoInterContinentalArt.ts'
 import { grandFront } from './districts/umekita/grandFront.ts'
 import { southGate } from './station/southGate.ts'
 import { daimaruBasementArt } from './districts/south/daimaruBasementArt.ts'
@@ -96,6 +103,13 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const ggoSouthUpper = ggoSouthUpperArt(scene)
   const ggoNorthUpper = ggoNorthUpperArt(scene)
   const grand = grandFront(scene)
+  const gfoSouthB1 = gfoSouthB1Art(scene)
+  const gfoSouthMid = gfoSouthMidArt(scene)
+  const gfoSouthTop = gfoSouthTopArt(scene)
+  const gfoNorthB1 = gfoNorthB1Art(scene)
+  const gfoNorthMid = gfoNorthMidArt(scene)
+  const gfoNorthTop = gfoNorthTopArt(scene)
+  const gfoInterContinental = gfoInterContinentalArt(scene)
   const yodobashi = linksDistrict(scene)
   const east = eastDistrict(scene)
   const flagship = flagshipDistrict(scene)
@@ -302,6 +316,13 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     ggoSouthUpper(p)
     ggoNorthUpper(p)
     grand(p, time)
+    gfoSouthB1(p)
+    gfoSouthMid(p)
+    gfoSouthTop(p)
+    gfoNorthB1(p)
+    gfoNorthMid(p)
+    gfoNorthTop(p)
+    gfoInterContinental(p)
     yodobashi(time, p)
     east(time, p)
     flagship(p)

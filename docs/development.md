@@ -42,7 +42,7 @@
 
 ## 实景素材子模块
 
-项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 963 份官方楼层图、建筑规范/设计图纸与实景照片 / 399.94 MB，并预留 `tokyo/`、`shinjuku/` 目录）。
+项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 1,160 份官方楼层图、建筑规范/设计图纸与实景照片 / 471.65 MB，并预留 `tokyo/`、`shinjuku/` 目录）。
 
 ### 为什么拆分独立私有子模块
 

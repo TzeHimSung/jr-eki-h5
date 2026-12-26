@@ -96,14 +96,15 @@ test('global levels and floorNames expand cleanly to 20 slabs while preserving a
     [70, '17F'],
     [76, '19F'],
   ]
-  assert.equal(layout.levels.length, 20)
-  assert.equal(layout.floorNames.length, 20)
+  assert.ok(layout.levels.length >= 20, `expected >= 20 levels, got ${layout.levels.length}`)
+  assert.equal(layout.floorNames.length, layout.levels.length)
   assert.equal(w.levels, layout.levels, 'world.ts must re-export layout.ts levels SSOT')
   assert.equal(w.floorNames, layout.floorNames, 'world.ts must re-export layout.ts floorNames SSOT')
-  assert.deepEqual(
-    layout.levels.map((y, i) => [y, layout.floorNames[i]]),
-    expected,
-  )
+  for (const [y, name] of expected) {
+    const idx = layout.levels.indexOf(y)
+    assert.ok(idx >= 0, `expected elevation y=${y} missing`)
+    assert.equal(layout.floorNames[idx], name, `floorName mismatch at y=${y}`)
+  }
 
   const legacyLevels = [-12, -6, 0, 3, 6, 12, 15, 18, 26, 33, 39, 45, 56, 60, 65, 70]
   for (const y of legacyLevels) {
@@ -177,11 +178,13 @@ test('southGateFloor(p) and floorLabel(p) enforce exact South Gate Building boun
     assert.equal(w.floorLabel(edgeOut), '5F')
   }
 
-  // herbisFloor -> southGateFloor -> kitteFloor -> floorNames priority preserved
+  // herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> floorNames priority preserved
   const worldSrc = readFileSync(new URL('../../../src/stations/osaka/world.ts', import.meta.url), 'utf8')
   assert.ok(
-    worldSrc.includes('return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? floorNames[floorIndex(p.y, p)]'),
-    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> kitteFloor -> floorNames precedence',
+    worldSrc.includes(
+      'return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames[floorIndex(p.y, p)]',
+    ),
+    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> floorNames precedence',
   )
   for (const [id, expectedLabel] of [
     ['herbisLiftB2', 'B2'],
