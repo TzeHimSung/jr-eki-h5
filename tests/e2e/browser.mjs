@@ -5,6 +5,12 @@ const point = (id) => {
   assert.equal(walkY(x, y, z), y, id)
   return [x, y, z]
 }
+const searchMatches = (query) => {
+  const term = query.trim().normalize('NFKC').toLowerCase()
+  return places.filter((p) =>
+    [p.name['zh-CN'], p.name.en, p.jp].join('\n').normalize('NFKC').toLowerCase().includes(term),
+  ).length
+}
 const startAt = [start.x, start.y, start.z, start.yaw]
 import { chromium } from 'playwright-core'
 import assert from 'node:assert/strict'
@@ -64,7 +70,9 @@ async function checkWalkLanguage(page, shot) {
   await page.setViewportSize({ width: 1920, height: 1080 })
   for (const query of ['Grand Front 北馆', 'Grand Front NORTH', 'グランフロント大阪 北館']) {
     await page.fill('#search', query)
-    assert.equal(await page.locator('#destinations button:visible').count(), 3)
+    const expected = searchMatches(query)
+    assert.ok(expected >= 3, query)
+    assert.equal(await page.locator('#destinations button:visible').count(), expected)
     assert.ok(await page.isVisible('[data-place=grandFrontNorth]'))
   }
   await page.keyboard.press('Tab')
@@ -234,7 +242,9 @@ try {
       await page.mouse.up()
       await page.mouse.wheel(0, 160)
       await page.fill('#search', 'grand front')
-      assert.equal(await page.locator('#destinations button:visible').count(), 7)
+      const gfExpected = searchMatches('grand front')
+      assert.ok(gfExpected >= 7)
+      assert.equal(await page.locator('#destinations button:visible').count(), gfExpected)
       assert.ok(await page.isVisible('[data-place=muji]'))
       await page.click('[data-place=grandFrontNorth]')
       await page.click('#navigate')

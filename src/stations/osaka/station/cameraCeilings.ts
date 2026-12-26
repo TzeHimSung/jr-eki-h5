@@ -59,6 +59,8 @@ import {
 import { granviaCameraCeilings } from '../districts/south/granviaLayout.ts'
 import { kitteUpperCameraCeilings } from '../districts/west/kitteUpperLayout.ts'
 import { ggoSouthUpperCameraCeilings } from '../districts/umekita/ggoSouthUpperLayout.ts'
+import { gfoSouthB1CameraCeilings } from '../districts/umekita/gfoSouthB1Layout.ts'
+import { gfoSouthMidCameraCeilings } from '../districts/umekita/gfoSouthMidLayout.ts'
 import { ggoNorthUpperCameraCeilings } from '../districts/umekita/ggoNorthUpperLayout.ts'
 import { greenPlaceCameraCeilings } from '../districts/umekita/greenPlaceLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
@@ -495,6 +497,8 @@ for (const c of ggoSouthUpperCameraCeilings)
   room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [], c.holes)
 for (const c of ggoNorthUpperCameraCeilings)
   room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
+for (const c of [...gfoSouthB1CameraCeilings, ...gfoSouthMidCameraCeilings])
+  room(c.outline, c.y, c.clear, c.top, [...c.ramps], c.holes)
 for (const c of greenPlaceCameraCeilings)
   room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
 room(

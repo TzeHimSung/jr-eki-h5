@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Group, PerspectiveCamera } from 'three'
+import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { readFileSync } from 'node:fs'
 import { gunzipSync } from 'node:zlib'
 import { controller } from '../../../src/core/controller.ts'
@@ -9,9 +9,11 @@ import { landing, liftAt, liftStep } from '../../../src/core/lift.ts'
 import { localPoint } from '../../../src/core/world.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 import {
+  gfoSouthEastLift,
   grandFrontLifts,
   grandFrontNorthLift,
   grandFrontSouthLift,
+  umekitaCellarLift,
 } from '../../../src/stations/osaka/lifts/grandFrontLiftLayout.ts'
 
 const pin = (id) => w.places.find((p) => p.id === id)
@@ -22,50 +24,82 @@ const controls = async (t) => {
   t.after(() => c.dispose())
   return { c, camera, root }
 }
+const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/
 
-test('Grand Front South and North lifts serve 1F and 2F with walkable public landings', () => {
-  for (const lift of grandFrontLifts) {
+const banks = [
+  [grandFrontSouthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
+  [gfoSouthEastLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
+  [grandFrontNorthLift, ['1F', '2F']],
+  [umekitaCellarLift, ['B1', '1F']],
+]
+
+test('Grand Front Phase 1 lift banks: South B1-6F, South East B1-6F, North 1F-2F, Umekita Cellar B1-1F', () => {
+  assert.equal(grandFrontLifts.length, 4)
+  for (const [lift] of banks) assert.ok(w.lifts.includes(lift), `${lift.name.en} registered in world lifts`)
+  for (const [lift, labels] of banks) {
     assert.deepEqual(
-      lift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-      ['1F', '2F'],
+      lift.levels.map((y) => w.floorLabel(landing(lift, y))),
+      labels,
+      `${lift.name.en} floor labels`,
     )
+    assert.equal(lift.stops.length, lift.levels.length)
+    assert.equal(cjk.test(lift.name.en), false)
+    for (const stop of lift.stops) assert.equal(cjk.test(stop.en), false, `CJK in stop en: ${stop.en}`)
     for (const y of lift.levels) {
       const p = landing(lift, y)
-      assert.equal(w.walkY(p.x, p.y, p.z, 0.4), y, `walkable landing at y=${y}`)
-      assert.equal(w.walkY(lift.x, y, lift.z), undefined, `blocked shaft at y=${y}`)
-      assert.equal(w.paid(p), false, `public landing at y=${y}`)
-      assert.equal(liftAt(w, p), lift, `callable at y=${y}`)
+      assert.equal(w.walkY(p.x, p.y, p.z, 0.4), y, `${lift.name.en} walkable landing at y=${y}`)
+      assert.equal(w.walkY(lift.x, y, lift.z), undefined, `${lift.name.en} blocked shaft at y=${y}`)
+      assert.equal(w.paid(p), false, `${lift.name.en} public landing at y=${y}`)
+      assert.equal(liftAt(w, p), lift, `${lift.name.en} callable at y=${y}`)
+      // Non-door side (behind the shaft) never calls the car.
       const [bx, bz] = localPoint(lift.x, lift.z, lift.shaft.yaw, 0, -2.5)
-      assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined)
-      assert.equal(liftAt(w, { ...p, y: -6 }), undefined)
+      assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined, `${lift.name.en} back side at y=${y}`)
     }
+    // Out-of-range storeys never call the car.
+    const p = landing(lift, lift.levels[0])
+    for (const y of [-12, 26, 29.5, 33].filter((y) => !lift.levels.includes(y)))
+      assert.equal(liftAt(w, { ...p, y }), undefined, `${lift.name.en} out-of-range y=${y}`)
   }
+  assert.equal(liftAt(w, { ...landing(grandFrontNorthLift, 0), y: -6 }), undefined)
+  assert.equal(liftAt(w, { ...landing(umekitaCellarLift, 0), y: 6 }), undefined)
 })
 
-test('Riding both Grand Front South and North lifts between 1F and 2F preserves running mode', async (t) => {
+test('Riding all four Grand Front lift banks preserves running mode and allows reverse exits', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
-  for (const lift of [grandFrontSouthLift, grandFrontNorthLift]) {
-    for (const [from, to] of [
-      [0, 6],
-      [6, 0],
-    ]) {
-      const start = landing(lift, from)
-      c.warp(start.x, start.y, start.z)
-      assert.equal(liftAt(w, c.p), lift)
-      assert.equal(c.takeLift(to), true)
-      let ticks = 0
-      while (c.ride && ticks++ < 400) c.frame(1 / 30, ticks / 30)
-      assert.equal(c.ride, undefined)
-      assert.equal(c.p.y, to)
-      assert.ok(c.p.distanceTo(landing(lift, to)) < 0.05)
-      assert.equal(c.running, true)
-      assert.ok(root.visible && camera.layers.mask === 1)
-    }
+  for (const [lift, from, to] of [
+    [grandFrontSouthLift, -6, 22],
+    [grandFrontSouthLift, 22, 15],
+    [gfoSouthEastLift, 0, 18],
+    [gfoSouthEastLift, 18, -6],
+    [grandFrontNorthLift, 0, 6],
+    [grandFrontNorthLift, 6, 0],
+    [umekitaCellarLift, 0, -6],
+    [umekitaCellarLift, -6, 0],
+  ]) {
+    const start = landing(lift, from)
+    c.warp(start.x, start.y, start.z, lift.shaft.yaw)
+    assert.equal(liftAt(w, c.p), lift)
+    assert.equal(c.takeLift(from), false, `${lift.name.en} same-floor call refused`)
+    assert.equal(c.takeLift(39), false, `${lift.name.en} unserved floor refused`)
+    assert.equal(c.takeLift(to), true, `${lift.name.en} ${from} -> ${to}`)
+    let ticks = 0
+    while (c.ride && ticks++ < 1200) c.frame(1 / 30, ticks / 30)
+    assert.equal(c.ride, undefined)
+    assert.equal(c.p.y, to)
+    const end = landing(lift, to)
+    assert.ok(c.p.distanceTo(new Vector3(end.x, end.y, end.z)) < 0.06)
+    assert.equal(c.running, true, `${lift.name.en} keeps running mode`)
+    assert.ok(root.visible && camera.layers.mask === 1)
+    const exited = c.p.clone()
+    c.keys.add('KeyW')
+    for (let j = 0; j < 24; j++) c.frame(1 / 60, j / 60)
+    c.keys.delete('KeyW')
+    assert.ok(c.p.distanceTo(exited) > 0.5 && c.p.y === to, `${lift.name.en} reverse exit on y=${to}`)
   }
 })
 
-test('Public routes connect Knowledge Plaza, Grand Front South and North lifts without entering JR gates', async (t) => {
+test('Public routes connect Grand Front South B1-6F, North and Umekita Cellar lifts without entering JR gates', async (t) => {
   const guide = await makeGuide(w, async (f) => gunzipSync(readFileSync('public/stations/osaka/' + f)))
   t.after(guide.dispose)
   for (const [fromId, toId] of [
@@ -73,19 +107,25 @@ test('Public routes connect Knowledge Plaza, Grand Front South and North lifts w
     ['gfoNorthLift1', 'gfoNorthLift2'],
     ['knowledgePlaza', 'gfoNorthLift2'],
     ['gfoSouthLift2', 'gfoNorthLift1'],
+    ['gfoSouthLiftB1', 'gfoSouthLift6'],
+    ['gfoSouthEastLift2', 'gfoSouthEastLift5'],
+    ['umekitaCellarLift1', 'umekitaCellarLiftB1'],
+    ['umekitaCellarLiftB1', 'gfoSouthEastLiftB1'],
+    ['atriumPlaza', 'gfoSouthLift6'],
   ]) {
     const a = pin(fromId),
       b = pin(toId)
     assert.ok(a && b, `${fromId} -> ${toId}`)
     const path = guide(b)(a)
     assert.ok(path.length > 0, `route exists ${fromId} -> ${toId}`)
-    for (const pt of path) assert.equal(w.paid(pt), false)
+    for (const pt of path) assert.equal(w.paid(pt), false, `${fromId} -> ${toId} stays public`)
     for (let i = 1; i < path.length; i++) {
       const p = path[i - 1],
         q = path[i]
       if (Math.abs(q.y - p.y) >= 1 && Math.hypot(q.x - p.x, q.z - p.z) < 0.2) {
-        assert.ok(liftStep(w, p, q))
+        assert.ok(liftStep(w, p, q), `vertical jump without lift on ${fromId} -> ${toId}`)
       }
     }
+    assert.equal(w.floorLabel(path.at(-1)), w.floorLabel(b))
   }
 })

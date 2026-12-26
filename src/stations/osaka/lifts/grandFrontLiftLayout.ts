@@ -1,37 +1,168 @@
 import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
-import { localPoint } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
-import { northWing, southWing } from '../districts/umekita/grandLayout.ts'
+import {
+  GFO_LIFT_SHAFTS,
+  GFO_SLAB_METRICS,
+  gfoWingToWorld,
+  northWing,
+  southWing,
+} from '../districts/umekita/gfoCoreLayout.ts'
 
-// Two standalone 1F <-> 2F architectural public elevators in Grand Front Osaka:
-// 1. South Building (southWing local -33, -68 facing east +u into the main shopping gallery)
-// 2. North Building / Knowledge Plaza (northWing local 12, -92 facing west -u toward the 7-storey atrium & Evergreen Forest Tree)
-const [sx, sz] = localPoint(southWing.x, southWing.z, southWing.yaw, -33, -68)
-const [nx, nz] = localPoint(northWing.x, northWing.z, northWing.yaw, 12, -92)
-export const grandFrontSouthYaw = southWing.yaw + Math.PI / 2 // faces +u (east)
-export const grandFrontNorthYaw = northWing.yaw - Math.PI / 2 // faces -u (west into Knowledge Plaza)
+// ============================================================================
+// Pure-Node Layout Specification for Grand Front Osaka Public Elevator Banks
+// (Phase 1C):
+//   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–6F
+//   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–6F
+//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), 1F–2F (Phase 3 extends)
+//   4. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
+//
+// Single source of truth: exact coordinates & dimensions imported from
+// GFO_LIFT_SHAFTS and GFO_SLAB_METRICS in gfoCoreLayout.ts.
+// ZERO Three.js / core/art.ts imports — loadable directly under Node
+// `--experimental-strip-types`.
+// ============================================================================
 
-export const grandFrontSouthLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
+export type GrandFrontLift = LiftBank & { shaft: NonNullable<LiftBank['shaft']> }
+
+const southWestSpec = GFO_LIFT_SHAFTS.grandFrontSouthLift
+const southEastSpec = GFO_LIFT_SHAFTS.gfoSouthEastLift
+const northEastSpec = GFO_LIFT_SHAFTS.grandFrontNorthLift
+const cellarSpec = GFO_LIFT_SHAFTS.umekitaCellarLift
+
+const [sx, sz] = gfoWingToWorld(southWestSpec.wing, southWestSpec.u, southWestSpec.v)
+const [sex, sez] = gfoWingToWorld(southEastSpec.wing, southEastSpec.u, southEastSpec.v)
+const [nx, nz] = gfoWingToWorld(northEastSpec.wing, northEastSpec.u, northEastSpec.v)
+const [cx, cz] = gfoWingToWorld(cellarSpec.wing, cellarSpec.u, cellarSpec.v)
+
+export const grandFrontSouthYaw = southWing.yaw + southWestSpec.localYaw // faces +u (east)
+export const gfoSouthEastYaw = southWing.yaw + southEastSpec.localYaw // faces -u (west)
+export const grandFrontNorthYaw = northWing.yaw + northEastSpec.localYaw // faces -u (west into Knowledge Plaza)
+export const umekitaCellarYaw = cellarSpec.localYaw // Math.PI, faces -z (north into Umekita Plaza / Cellar)
+
+const SLAB_BY_Y = new Map<number, (typeof GFO_SLAB_METRICS)[keyof typeof GFO_SLAB_METRICS]>(
+  Object.values(GFO_SLAB_METRICS).map((m) => [m.y, m]),
+)
+
+// Story-adaptive collision/fixture block height derived from GFO_SLAB_METRICS
+// so every shaft block stays strictly <= storyHeight - 0.14 (and <= ceilingY - y)
+// and never collides across thin 3.0 m floors (3F/4F).
+export function gfoLiftBlockHeight(y: number, isPlazaPavilion = false): number {
+  if (isPlazaPavilion && y === 0) return 3.6
+  const m = SLAB_BY_Y.get(y)
+  if (!m || m.storyHeight === null) return 3.6
+  const maxByStory = Number((m.storyHeight - 0.14).toFixed(2))
+  if (m.ceilingY !== null) {
+    const clearH = Number((m.ceilingY - m.y).toFixed(2))
+    return Math.min(5.32, maxByStory, clearH)
+  }
+  return Math.min(5.32, maxByStory)
+}
+
+export const grandFrontSouthLift: GrandFrontLift = {
   x: sx,
   z: sz,
   offset: 0,
-  levels: [0, 6],
-  numbers: [1, 2],
-  shaft: { yaw: grandFrontSouthYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1] },
+  levels: [-6, 0, 6, 12, 15, 18, 22],
+  numbers: [-1, 1, 2, 3, 4, 5, 6],
+  shaft: {
+    yaw: grandFrontSouthYaw,
+    width: southWestSpec.width,
+    depth: southWestSpec.depth,
+    approach: southWestSpec.approach,
+    sides: [1, 1, 1, 1, 1, 1, 1],
+  },
   name: { 'zh-CN': 'Grand Front 南馆电梯', en: 'Grand Front South Lift' },
   stops: [
-    { 'zh-CN': '南馆一层 · AUX BACCHANALES · 银杏并木', en: 'South Building 1F · Shopping Gallery' },
-    { 'zh-CN': '南馆二层 · 主廊 · 空中连桥', en: 'South Building 2F · Promenade & Skybridges' },
+    {
+      'zh-CN': '南馆 B1 · りくろー陸カフェfika · KEYUCA · 梅北地下直连',
+      en: 'South Building B1 · Rikuro Cafe fika · KEYUCA · Umekita Cellar',
+    },
+    {
+      'zh-CN': '南馆一层 · AUX BACCHANALES · 银杏并木',
+      en: 'South Building 1F · Shopping Gallery & Plaza',
+    },
+    {
+      'zh-CN': '南馆二层 · 主廊 · 空中连桥',
+      en: 'South Building 2F · Promenade & Skybridges',
+    },
+    {
+      'zh-CN': '南馆三层 · 时尚精品 · 生活杂货',
+      en: 'South Building 3F · Fashion & Lifestyle',
+    },
+    {
+      'zh-CN': '南馆四层 · JINS · NOSE SHOP · 潮流选物',
+      en: 'South Building 4F · JINS · NOSE SHOP · Select Shops',
+    },
+    {
+      'zh-CN': '南馆五层 · THE NORTH FACE+ · Wishbone 连桥',
+      en: 'South Building 5F · THE NORTH FACE+ · Wishbone Bridge',
+    },
+    {
+      'zh-CN': '南馆六层 · 纪伊国屋书店 · 伊东屋 · 西北展望廊',
+      en: 'South Building 6F · Kinokuniya · Itoya · NW Overlook',
+    },
   ],
 }
 
-export const grandFrontNorthLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
+export const gfoSouthEastLift: GrandFrontLift = {
+  x: sex,
+  z: sez,
+  offset: 0,
+  levels: [-6, 0, 6, 12, 15, 18, 22],
+  numbers: [-1, 1, 2, 3, 4, 5, 6],
+  shaft: {
+    yaw: gfoSouthEastYaw,
+    width: southEastSpec.width,
+    depth: southEastSpec.depth,
+    approach: southEastSpec.approach,
+    sides: [1, 1, 1, 1, 1, 1, 1],
+  },
+  name: { 'zh-CN': 'Grand Front 南馆东电梯', en: 'Grand Front South East Lift' },
+  stops: [
+    {
+      'zh-CN': '南馆 B1 · 东侧美食杂货 · 梅北地下直连',
+      en: 'South Building B1 · East Market & Umekita Cellar Link',
+    },
+    {
+      'zh-CN': '南馆一层 · ESTNATION · 银杏并木东侧',
+      en: 'South Building 1F · ESTNATION · East Gallery',
+    },
+    {
+      'zh-CN': '南馆二层 · 创造之道 · COACH · Qu’il fait bon',
+      en: 'South Building 2F · Sozo-no-michi · COACH · Patisserie',
+    },
+    {
+      'zh-CN': '南馆三层 · 东廊精品 · 服饰配饰',
+      en: 'South Building 3F · East Gallery Boutiques',
+    },
+    {
+      'zh-CN': '南馆四层 · JINS · NOSE SHOP · 东侧回廊',
+      en: 'South Building 4F · JINS · NOSE SHOP · East Gallery',
+    },
+    {
+      'zh-CN': '南馆五层 · THE NORTH FACE+ · 户外运动 · 连桥',
+      en: 'South Building 5F · THE NORTH FACE+ · Outdoor & Bridge',
+    },
+    {
+      'zh-CN': '南馆六层 · 纪伊国屋书店 · 伊东屋 · 书香中廊',
+      en: 'South Building 6F · Kinokuniya · Itoya · Book Gallery',
+    },
+  ],
+}
+
+export const grandFrontNorthLift: GrandFrontLift = {
   x: nx,
   z: nz,
   offset: 0,
   levels: [0, 6],
   numbers: [1, 2],
-  shaft: { yaw: grandFrontNorthYaw, width: 2.66, depth: 2.66, approach: 1.56, sides: [1, 1] },
+  shaft: {
+    yaw: grandFrontNorthYaw,
+    width: northEastSpec.width,
+    depth: northEastSpec.depth,
+    approach: northEastSpec.approach,
+    sides: [1, 1],
+  },
   name: { 'zh-CN': 'Grand Front 北馆电梯', en: 'Grand Front North Lift' },
   stops: [
     { 'zh-CN': '北馆一层 · 知识广场中庭 · 森林圣诞树', en: 'North Building 1F · Knowledge Plaza Atrium' },
@@ -39,36 +170,173 @@ export const grandFrontNorthLift: LiftBank & { shaft: NonNullable<LiftBank['shaf
   ],
 }
 
-export const grandFrontLifts = [grandFrontSouthLift, grandFrontNorthLift] as const
+export const umekitaCellarLift: GrandFrontLift = {
+  x: cx,
+  z: cz,
+  offset: 0,
+  levels: [-6, 0],
+  numbers: [-1, 1],
+  shaft: {
+    yaw: umekitaCellarYaw,
+    width: cellarSpec.width,
+    depth: cellarSpec.depth,
+    approach: cellarSpec.approach,
+    sides: [1, 1],
+  },
+  name: { 'zh-CN': '梅北地下广场无障碍电梯', en: 'Umekita Cellar Barrier-Free Lift' },
+  stops: [
+    {
+      'zh-CN': '梅北地下美食广场 · 南馆 B1 直连',
+      en: 'Umekita Cellar B1 · South Building Link',
+    },
+    {
+      'zh-CN': '梅北广场 · JR 大阪站北口 · 阶梯水景',
+      en: 'Umekita Plaza 1F · JR Osaka Station · Cascade',
+    },
+  ],
+}
+
+export const grandFrontLifts = [
+  grandFrontSouthLift,
+  gfoSouthEastLift,
+  grandFrontNorthLift,
+  umekitaCellarLift,
+] as const
 
 export const grandFrontLiftPlan = floorplan()
 const g = grandFrontLiftPlan.at()
 for (const lift of grandFrontLifts) {
+  const isPlaza = lift === umekitaCellarLift
   for (const y of lift.levels) {
-    g.block(y, lift.x, lift.z, lift.shaft.width, lift.shaft.depth, lift.shaft.yaw, 5.42)
+    g.block(
+      y,
+      lift.x,
+      lift.z,
+      lift.shaft.width,
+      lift.shaft.depth,
+      lift.shaft.yaw,
+      gfoLiftBlockHeight(y, isPlaza),
+    )
   }
 }
 
-const stopCopy: Record<
-  string,
-  Record<number, [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]>
-> = {
-  south: {
+type StopEntry = [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
+
+const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'cellar', Record<number, StopEntry>> = {
+  southWest: {
+    [-6]: [
+      'gfoSouthLiftB1',
+      'Grand Front 南馆电梯 B1',
+      'Grand Front South Lift · B1',
+      'グランフロント大阪 南館 西エレベーター B1',
+      'Grand Front 大阪南馆地下一层西侧电梯厅，紧邻 りくろー陸カフェfika、KEYUCA 与梅北地下美食广场连通口，无障碍直达 1F–6F。',
+      'B1 west elevator lobby inside Grand Front Osaka South near Rikuro Cafe fika, KEYUCA and the Umekita Cellar connection, with step-free service up to 6F.',
+    ],
     0: [
       'gfoSouthLift1',
       'Grand Front 南馆电梯 1F',
       'Grand Front South Lift · 1F',
       'グランフロント大阪 南館 エレベーター 1F',
-      'Grand Front 大阪南馆一层西侧回廊电梯，紧邻 AUX BACCHANALES 与西侧入口，可无障碍直达 2F 精品长廊与大阪站/北馆连桥。',
-      '1F west gallery elevator inside Grand Front Osaka South Building near AUX BACCHANALES, offering step-free service to the 2F promenade and station skybridges.',
+      'Grand Front 大阪南馆一层西侧回廊电梯，紧邻 AUX BACCHANALES 与西侧入口，可无障碍直达 B1 地下美食层与 2F–6F 各商业层。',
+      '1F west gallery elevator inside Grand Front Osaka South Building near AUX BACCHANALES, offering step-free service across B1 and 2F-6F.',
     ],
     6: [
       'gfoSouthLift2',
       'Grand Front 南馆电梯 2F',
       'Grand Front South Lift · 2F',
       'グランフロント大阪 南館 エレベーター 2F',
-      'Grand Front 大阪南馆二层精品长廊电梯厅，通往 COACH、BEAMS HOUSE 与南北空中连桥，可无障碍下至 1F 街面广场。',
-      '2F boutique gallery elevator lobby in Grand Front Osaka South connecting COACH, BEAMS HOUSE and the skybridges directly with the 1F street concourse.',
+      'Grand Front 大阪南馆二层精品长廊电梯厅，通往 COACH、BEAMS HOUSE 与南北空中连桥，可无障碍换乘至 B1–1F 及 3F–6F。',
+      '2F boutique gallery elevator lobby in Grand Front Osaka South connecting COACH, BEAMS HOUSE and the skybridges directly with B1-1F and 3F-6F.',
+    ],
+    12: [
+      'gfoSouthLift3',
+      'Grand Front 南馆电梯 3F',
+      'Grand Front South Lift · 3F',
+      'グランフロント大阪 南館 西エレベーター 3F',
+      'Grand Front 大阪南馆三层西侧电梯厅，通往时尚服饰与生活杂货回廊，无障碍往返 B1–2F 及 4F–6F。',
+      '3F west elevator lobby in Grand Front Osaka South serving the fashion and lifestyle gallery, with step-free access to B1-2F and 4F-6F.',
+    ],
+    15: [
+      'gfoSouthLift4',
+      'Grand Front 南馆电梯 4F',
+      'Grand Front South Lift · 4F',
+      'グランフロント大阪 南館 西エレベーター 4F',
+      'Grand Front 大阪南馆四层西侧电梯厅，邻近 JINS、NOSE SHOP 与潮流生活选物区，无障碍直达 B1–3F 及 5F–6F。',
+      '4F west elevator lobby in Grand Front Osaka South near JINS, NOSE SHOP and select lifestyle boutiques, serving B1-3F and 5F-6F.',
+    ],
+    18: [
+      'gfoSouthLift5',
+      'Grand Front 南馆电梯 5F',
+      'Grand Front South Lift · 5F',
+      'グランフロント大阪 南館 西エレベーター 5F',
+      'Grand Front 大阪南馆五层西侧电梯厅，毗邻 THE NORTH FACE+ 与 Wishbone 空中连桥入口方向，无障碍直达 B1–4F 及 6F 书店层。',
+      '5F west elevator lobby in Grand Front Osaka South beside THE NORTH FACE+ and the Wishbone Bridge approach, serving B1-4F and 6F.',
+    ],
+    22: [
+      'gfoSouthLift6',
+      'Grand Front 南馆电梯 6F',
+      'Grand Front South Lift · 6F',
+      'グランフロント大阪 南館 西エレベーター 6F',
+      'Grand Front 大阪南馆六层西侧电梯厅，直通纪伊国屋书店、伊东屋文具与西北展望廊，可无障碍下至 B1–5F。',
+      '6F west elevator lobby in Grand Front Osaka South opening to Kinokuniya Bookstore, Itoya stationery and the northwest overlook gallery, serving B1-5F.',
+    ],
+  },
+  southEast: {
+    [-6]: [
+      'gfoSouthEastLiftB1',
+      'Grand Front 南馆东电梯 B1',
+      'Grand Front South East Lift · B1',
+      'グランフロント大阪 南館 東エレベーター B1',
+      'Grand Front 大阪南馆地下一层东侧电梯厅，连通南馆 B1 甜点杂货区与梅北地下美食广场，无障碍直达 1F–6F。',
+      'B1 east elevator lobby in Grand Front Osaka South linking the B1 sweets and lifestyle floor with Umekita Cellar and 1F-6F.',
+    ],
+    0: [
+      'gfoSouthEastLift1',
+      'Grand Front 南馆东电梯 1F',
+      'Grand Front South East Lift · 1F',
+      'グランフロント大阪 南館 東エレベーター 1F',
+      'Grand Front 大阪南馆一层东侧回廊电梯，紧邻 ESTNATION 与银杏并木东侧主廊，无障碍往返 B1 与 2F–6F。',
+      '1F east gallery elevator in Grand Front Osaka South beside ESTNATION and the east concourse, offering step-free service across B1 and 2F-6F.',
+    ],
+    6: [
+      'gfoSouthEastLift2',
+      'Grand Front 南馆东电梯 2F',
+      'Grand Front South East Lift · 2F',
+      'グランフロント大阪 南館 東エレベーター 2F',
+      'Grand Front 大阪南馆二层东侧「创造之道」电梯厅，位于 COACH 与 Qu’il fait bon 之间，无障碍连通 B1–1F 与 3F–6F。',
+      '2F east elevator lobby off Sozo-no-michi in Grand Front Osaka South between COACH and Qu’il fait bon, serving B1-1F and 3F-6F.',
+    ],
+    12: [
+      'gfoSouthEastLift3',
+      'Grand Front 南馆东电梯 3F',
+      'Grand Front South East Lift · 3F',
+      'グランフロント大阪 南館 東エレベーター 3F',
+      'Grand Front 大阪南馆三层东侧电梯厅，连通三层东廊精品区与双核步行环线，无障碍直达 B1–2F 及 4F–6F。',
+      '3F east elevator lobby in Grand Front Osaka South serving the east boutique gallery and dual-core loop across B1-2F and 4F-6F.',
+    ],
+    15: [
+      'gfoSouthEastLift4',
+      'Grand Front 南馆东电梯 4F',
+      'Grand Front South East Lift · 4F',
+      'グランフロント大阪 南館 東エレベーター 4F',
+      'Grand Front 大阪南馆四层东侧电梯厅，通往 JINS、NOSE SHOP 及东侧潮流回廊，无障碍往返 B1–3F 及 5F–6F。',
+      '4F east elevator lobby in Grand Front Osaka South connecting JINS, NOSE SHOP and the east lifestyle gallery with B1-3F and 5F-6F.',
+    ],
+    18: [
+      'gfoSouthEastLift5',
+      'Grand Front 南馆东电梯 5F',
+      'Grand Front South East Lift · 5F',
+      'グランフロント大阪 南館 東エレベーター 5F',
+      'Grand Front 大阪南馆五层东侧电梯厅，服务户外运动、THE NORTH FACE+ 与东侧品牌回廊，无障碍直达 B1–4F 及 6F。',
+      '5F east elevator lobby in Grand Front Osaka South serving the outdoor gallery, THE NORTH FACE+ and east promenade across B1-4F and 6F.',
+    ],
+    22: [
+      'gfoSouthEastLift6',
+      'Grand Front 南馆东电梯 6F',
+      'Grand Front South East Lift · 6F',
+      'グランフロント大阪 南館 東エレベーター 6F',
+      'Grand Front 大阪南馆六层东侧电梯厅，紧邻纪伊国屋书店与伊东屋东侧书廊，无障碍下至 B1–5F。',
+      '6F east elevator lobby in Grand Front Osaka South beside Kinokuniya Bookstore and Itoya east gallery, with step-free service down to B1-5F.',
     ],
   },
   north: {
@@ -89,11 +357,31 @@ const stopCopy: Record<
       '2F Knowledge Plaza overlook gallery elevator in Grand Front Osaka North, linking the skybridges and Knowledge Capital directly down to the 1F atrium.',
     ],
   },
+  cellar: {
+    [-6]: [
+      'umekitaCellarLiftB1',
+      '梅北地下广场无障碍电梯 B1',
+      'Umekita Cellar Lift · B1',
+      'うめきたセラー エレベーター B1',
+      '梅北广场地下美食街（Umekita Cellar）无障碍电梯，邻近地下连廊与 Grand Front 南馆 B1 入口，直达 1F 梅北露天广场。',
+      'Barrier-free B1 elevator in Umekita Cellar near the underground concourse and Grand Front South B1 entry, rising directly to 1F Umekita Plaza.',
+    ],
+    0: [
+      'umekitaCellarLift1',
+      '梅北地下广场无障碍电梯 1F',
+      'Umekita Cellar Lift · 1F',
+      'うめきた広場 エレベーター 1F',
+      '梅北广场一层独立玻璃亭无障碍电梯，面向阶梯水景与梅北广场北侧步道，可无障碍直下 B1 梅北地下美食广场与南馆 B1。',
+      'Standalone glazed 1F elevator pavilion on Umekita Plaza facing the stepped cascade and plaza promenade, providing step-free access down to B1 Umekita Cellar.',
+    ],
+  },
 }
 
 for (const [key, lift] of [
-  ['south', grandFrontSouthLift],
+  ['southWest', grandFrontSouthLift],
+  ['southEast', gfoSouthEastLift],
   ['north', grandFrontNorthLift],
+  ['cellar', umekitaCellarLift],
 ] as const) {
   for (const y of lift.levels) {
     const p = landing(lift, y)
