@@ -160,3 +160,52 @@ test('A panorama upload transfers shared cell and proxy buffers exactly once', a
     assert.ok(part.index.every((i) => i * 3 < part.position.length))
   }
 })
+
+test('Transferred poses alternate only on a matching device receipt, even across skipped frames', (t) => {
+  const { port1, port2 } = new MessageChannel()
+  t.after(() => { port1.close(); port2.close() })
+  const looks = [{ gear: 0, size: 0.1, width: 1, rate: 6.9, phase: 0 }]
+  const stage = renderFrames(looks, (frame) => {
+    port1.postMessage(frame, [frame.data.buffer])
+    assert.equal(frame.data.byteLength, 0)
+  })
+  function input(id, empty = false) {
+    stage.prepare({
+      id, time: id / 60, speed: 1, inspect: id === 2,
+      motion: empty ? new Float32Array() : new Float32Array([0, id, 0, 3, 0, 0, 9]),
+    })
+  }
+  const take = () => receiveMessageOnPort(port2)?.message
+  function receipt(frame) {
+    const poses = frame.data.buffer
+    port2.postMessage({ id: frame.id, poses }, [poses])
+    assert.equal(poses.byteLength, 0)
+    const reply = receiveMessageOnPort(port1).message
+    assert.equal(stage.submitted(reply.id, reply.poses), true)
+    return reply.poses
+  }
+  input(1)
+  const first = take()
+  input(2)
+  input(3, true)
+  assert.equal(first.data[stride + 1], 1)
+  assert.equal(take(), undefined)
+  assert.equal(stage.submitted(3, new ArrayBuffer(first.data.buffer.byteLength)), false)
+  const returned = receipt(first)
+  const latest = take()
+  assert.equal(latest.id, 3)
+  assert.equal(latest.inspect, true)
+  assert.equal(latest.data.length, stride)
+  assert.equal(latest.data.buffer.byteLength, 2 * stride * 4)
+  assert.equal(stage.submitted(1, new ArrayBuffer(returned.byteLength)), false)
+  input(4)
+  assert.ok(returned.byteLength)
+  const next = receipt(latest)
+  assert.equal(returned.byteLength, 0)
+  const fourth = take()
+  assert.equal(fourth.data[stride + 1], 4)
+  input(5)
+  receipt(fourth)
+  assert.equal(next.byteLength, 0)
+  assert.equal(take().data[stride + 1], 5)
+})

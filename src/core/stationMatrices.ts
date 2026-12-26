@@ -63,7 +63,7 @@ export function prepareStationMatrices(scene: T.Scene) {
 export function detailVisibility(meshes: T.InstancedMesh[]) {
   const bounds = new Float64Array(meshes.length * 4)
   const shown = new Uint8Array(meshes.length).fill(2)
-  const groups = new Map<T.Object3D, { world: T.Matrix4; indices: number[] }>()
+  const groups = new Map<T.Object3D, { parent: T.Object3D; world: T.Matrix4; indices: number[] }>()
   const moving = new Set<number>()
   const point = new T.Vector3()
   function write(i: number, matrix: T.Matrix4) {
@@ -80,7 +80,7 @@ export function detailVisibility(meshes: T.InstancedMesh[]) {
     const parent = mesh.parent
     let group = groups.get(parent)
     if (!group) {
-      group = { world: parent.matrixWorld.clone(), indices: [] }
+      group = { parent, world: parent.matrixWorld.clone(), indices: [] }
       groups.set(parent, group)
     }
     group.indices.push(i)
@@ -88,7 +88,8 @@ export function detailVisibility(meshes: T.InstancedMesh[]) {
     detached.set(mesh, () => moving.add(i))
   })
   return (p: T.Vector3Like) => {
-    for (const [parent, group] of groups) {
+    for (const group of groups.values()) {
+      const { parent } = group
       if (group.world.equals(parent.matrixWorld)) continue
       group.world.copy(parent.matrixWorld)
       for (const i of group.indices) write(i, group.world)

@@ -3,7 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { disposeScene, loadTogether } from '../lifecycle.ts'
 import { withDeferredPrints } from '../printedTexture.ts'
-import { glow, resetArt, solid, steel } from '../art.ts'
+import { glass, glow, resetArt, solid, steel } from '../art.ts'
 import { detailVisibility, prepareStationMatrices } from '../stationMatrices.ts'
 import { tightenBatchBounds } from '../batchBounds.ts'
 import { cameraClip } from '../cameraClip.ts'
@@ -11,7 +11,7 @@ import { cameraBoom, predictBoom } from '../boom.ts'
 import { firstFrameReady } from '../firstFrame.ts'
 import { openPresentation } from './presentation.ts'
 import { trackMovingParts } from '../objectMotion.ts'
-import { viewBatches } from '../viewBatches.ts'
+import { prepareGlass, viewBatches } from '../viewBatches.ts'
 import { renderPlan } from '../renderPlan.ts'
 import { film } from '../film.ts'
 import { prepareDepth, walkCamera } from '../depth.ts'
@@ -182,6 +182,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   // The cabin mirror and HDR pass share the same world matrices.
   scene.matrixWorldAutoUpdate = false
   prepareStationMatrices(scene)
+  prepareGlass(scene, glass)
   const details: T.InstancedMesh[] = []
   // Large cutout atlases can be out of range in every loading view.
   // Allocate their texture storage while the driver finishes linking.
@@ -480,7 +481,8 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         firstFrameWaitMs = performance.now() - submitted
       }
       reportFrame(data, begin, stale)
-      render.postMessage({ kind: 'submitted', id: data.id } satisfies DeviceReceipt)
+      const poses = data.data.buffer
+      render.postMessage({ kind: 'submitted', id: data.id, poses } satisfies DeviceReceipt, [poses])
     } catch (error) {
       if (signal.aborted) return
       report({ kind: 'error', error: String(error) })
