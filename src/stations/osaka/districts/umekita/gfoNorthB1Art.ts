@@ -1017,12 +1017,11 @@ function buildEventLab(
     main.block(midU, -2.42, -107.4, span + 0.08, 1.16, 0.72, 0xf5f4f0, pbr.matteWhiteCeiling)
     // Brushed-aluminum top door frame bar
     detail.block(midU, -3.02, -107.4, span, 0.06, 0.76, 0xc8ced4, pbr.brushedAluminum)
-    // Twin tall matte-grey acoustic doors swung wide open (75° inward into jambs -> 100% clear walk-through!)
+    // Twin tall matte-grey acoustic doors folded flat 180° against the inner entry wall (0 portal protrusion!)
     for (const side of [-1, 1] as const) {
-      const hingeU = side < 0 ? pU0 + 0.16 : pU1 - 0.16
-      const doorYaw = side < 0 ? -1.32 : 1.32
-      main.block(hingeU, BASE_Y + 1.44, -108.12, 0.08, 2.86, 1.38, 0xa8a6a0, solid, doorYaw)
-      detail.block(hingeU - side * 0.16, BASE_Y + 1.15, -108.45, 0.035, 0.86, 0.035, 0xdce0e4, steel)
+      const leafU = side < 0 ? pU0 - 0.72 : pU1 + 0.72
+      main.block(leafU, BASE_Y + 1.44, -107.84, 1.36, 2.86, 0.06, 0xa8a6a0, solid)
+      detail.block(leafU - side * 0.44, BASE_Y + 1.15, -107.89, 0.035, 0.86, 0.035, 0xdce0e4, steel)
     }
   }
 

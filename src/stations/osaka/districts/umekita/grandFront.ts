@@ -35,6 +35,7 @@ import {
   SOUTH_TOWER_A_RING,
 } from './gfoCoreLayout.ts'
 import { gfoSouth2fSoffitCuts, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
+import { gfoNorth2fSoffitCuts } from './gfoNorthMidLayout.ts'
 import {
   boxToRingUV,
   GFO_SOUTH_TOP_ESCALATORS,
@@ -409,7 +410,7 @@ function knowledge(g: T.Group) {
   // cleanly above MUJI 2F 11.21) & terracotta 3F atrium rim (dummy 16.55..30.2 floors and
   // 8 fake diagonal escalator blocks removed for Phases 3–4 walkable galleries).
   galleryEdge(b, atriumEdge, 6, 0x343637)
-  floorBand(b, northEdge, atriumEdge, 12)
+  floorBand(b, northEdge, atriumEdge, 12, gfoNorth2fSoffitCuts)
   galleryEdge(b, atriumEdge, 12, 0x904035)
   for (const [x, z] of [
     [-26, -108],

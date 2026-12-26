@@ -254,9 +254,15 @@ test('Phase 0 gfoCoreLayout: pure-Node contract, slab clearances >=0.04 m, B1 se
   assert.ok(SOUTH_9F_TERRACE_RING.length >= 10 && NORTH_9F_TERRACE_RING.length >= 8)
 
   // 4. All 6 dual-core lift shafts & landings are conflict-free on existing 1F/2F/B1
-  // Phase 1 built the South East core and the Umekita Cellar lift; their shafts are now
-  // solid (covered by grand-front-lifts.test.mjs). Only still-reserved shafts must stay open.
-  const existingLifts = new Set(['grandFrontSouthLift', 'grandFrontNorthLift', 'gfoSouthEastLift', 'umekitaCellarLift'])
+  // Phase 1 built South East & Umekita Cellar lifts; Phase 3 built North West lift.
+  // Their shafts are now solid (covered by grand-front-lifts.test.mjs). Only still-reserved shafts must stay open.
+  const existingLifts = new Set([
+    'grandFrontSouthLift',
+    'grandFrontNorthLift',
+    'gfoSouthEastLift',
+    'gfoNorthWestLift',
+    'umekitaCellarLift',
+  ])
   for (const spec of Object.values(GFO_LIFT_SHAFTS)) {
     const [wx, wz] = gfoWingToWorld(spec.wing, spec.u, spec.v)
     const siteYaw = spec.wing === 'south' ? southWing.yaw : spec.wing === 'north' ? northWing.yaw : 0
@@ -286,9 +292,16 @@ test('Phase 0 gfoCoreLayout: pure-Node contract, slab clearances >=0.04 m, B1 se
 
   // 5. All 6 escalator wells are clear of existing 1F/2F rows, Apple, MUJI, atriumEdge & forestTreeCenter
   for (const esc of Object.values(GFO_ESCALATOR_WELLS)) {
-    // Phase 1 built escalators in the South B1 -> 1F well and the 2F -> 3F South Bank well
-    // (gfo-phase1-south-low-mid.test.mjs covers their aprons); only reserved wells stay open.
-    if (esc.id === 'southB1To1f' || esc.id === 'southCentralBankSouth') continue
+    // Phase 1 built South B1->1F & South Bank wells; Phase 3 built North B1->1F & North Knowledge Plaza
+    // East/West wells (covered by gfo-phase1 & gfo-phase3 tests); only reserved wells stay open.
+    if (
+      esc.id === 'southB1To1f' ||
+      esc.id === 'southCentralBankSouth' ||
+      esc.id === 'northB1To1f' ||
+      esc.id === 'northKnowledgePlazaEast' ||
+      esc.id === 'northKnowledgePlazaWest'
+    )
+      continue
     const { u0, u1, v0, v1 } = esc.well
     const ys = esc.fromY === -6 ? [0] : [0, 6]
     for (const y of ys) {

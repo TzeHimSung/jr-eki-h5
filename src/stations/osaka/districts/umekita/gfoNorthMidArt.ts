@@ -1008,7 +1008,7 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
       { texts: ['MUJI Coffee'] },
     )
     .addPanel('asics3f_portal', 7.4, 0.54, drawAsicsFascia, { texts: ['ASICS', 'GRAND FRONT OSAKA'] })
-    .addPanel('thelab3f_plinth', 3.2, 1.02, drawTheLabSign, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
+    .addPanel('thelab3f_plinth', 2.42, 0.98, drawTheLabSign, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
     .addPanel('thelab3f_totem', 0.9, 1.85, drawTheLabTotem, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
 
   buildNorthFloorArchitecture(main, detail, atrium, pbr, 3)
@@ -1129,10 +1129,11 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
     main.block(pU + Math.cos(a) * 2.55, Y3 + 1.28, pV + Math.sin(a) * 2.55, 0.14, 2.42, 0.14, 0xf4f4f0, pbr.matteWhiteCeiling)
   }
   // Iconic 3D "The Lab." front plinth wall facing SE toward Knowledge Plaza approach (-24.0, -116.5)!
+  // Kept strictly inside gn3_thelab_core 4.8 × 4.8 collider footprint.
   const labRot = Math.atan2(-24.0 - pU, -116.5 - pV)
-  const [plX, plZ] = localPoint(pU, pV, labRot, 0, 2.52)
-  main.block(plX, Y3 + 0.56, plZ, 3.24, 1.04, 0.24, 0xb8bcb6, pbr.matteWhiteCeiling, labRot)
-  const [lsX, lsZ] = localPoint(pU, pV, labRot, 0, 2.67)
+  const [plX, plZ] = localPoint(pU, pV, labRot, 0, 1.92)
+  main.block(plX, Y3 + 0.56, plZ, 2.48, 1.02, 0.22, 0xb8bcb6, pbr.matteWhiteCeiling, labRot)
+  const [lsX, lsZ] = localPoint(pU, pV, labRot, 0, 2.06)
   atlas.stamp('thelab3f_plinth', lsX, Y3 + 0.56, lsZ, labRot)
 
   for (const fx of GFO_NORTH_MID_FIXTURES) {
@@ -1391,8 +1392,8 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
       }
       main.block(fx.u, Y4 + 0.74, fx.v, fx.w, 0.055, fx.d, 0xe4caa2, pbr.warmOak)
       for (const sv of sides) {
-        detail.block(fx.u - 0.55, Y4 + 0.46, fx.v + sv * 0.85, 0.44, 0.42, 0.44, 0xd6b88e, pbr.warmOak)
-        detail.block(fx.u + 0.55, Y4 + 0.46, fx.v + sv * 0.85, 0.44, 0.42, 0.44, 0xd6b88e, pbr.warmOak)
+        detail.block(fx.u - 0.55, Y4 + 0.44, fx.v + sv * 0.36, 0.38, 0.4, 0.34, 0xd6b88e, pbr.warmOak)
+        detail.block(fx.u + 0.55, Y4 + 0.44, fx.v + sv * 0.36, 0.38, 0.4, 0.34, 0xd6b88e, pbr.warmOak)
       }
     }
   }
@@ -1449,13 +1450,11 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   main.block(scu, Y4 + 0.028, scv, sb.u1 - sb.u0 - 0.1, 0.004, sb.v1 - sb.v0 - 0.1, 0xd8ba92, pbr.warmOak)
   detail.block(-3.0, Y4 + 0.032, sb.v1 - 0.45, 6.2, 0.004, 1.1, 0x26282c, pbr.darkCharcoalFrame)
   // Full-width signature matte dark-charcoal glowing SHIMANO SQUARE fascia along v = -120.5 (4f_north_shimano_square_01.jpg!)
+  // Wide open walk-in frontage framed by corner structural mullions strictly inside west/east side walls!
   main.block(scu, Y4 + 2.3, sb.v1 - 0.16, sb.u1 - sb.u0, 0.62, 0.32, 0x25282c, pbr.darkCharcoalFrame)
   atlas.stamp('shimano_fascia', scu, Y4 + 2.3, sb.v1 + 0.035, 0)
-  // Black-framed floor-to-ceiling flanking glazing leaving open central walk-in mouth (u in [-8.5, +1.5])
-  main.block(-13.2, Y4 + 1.02, sb.v1 - 0.08, 9.2, 1.94, 0.036, 0xffffff, pbr.clearGlass)
-  main.block(5.6, Y4 + 1.02, sb.v1 - 0.08, 8.2, 1.94, 0.036, 0xffffff, pbr.clearGlass)
-  for (const mu of [-17.6, -13.2, -8.6, 1.6, 5.6, 9.6]) {
-    detail.block(mu, Y4 + 1.02, sb.v1 - 0.06, 0.09, 1.98, 0.12, 0x22252a, pbr.darkCharcoalFrame)
+  for (const mu of [-17.7, 9.7]) {
+    detail.block(mu, Y4 + 1.02, sb.v1 - 0.16, 0.14, 1.98, 0.14, 0x22252a, pbr.darkCharcoalFrame)
   }
   // Backlit cycling lifestyle mural on north back wall
   atlas.stamp('shimano_mural', scu + 2.0, Y4 + 1.38, sb.v0 + 0.34, 0)
@@ -1471,7 +1470,7 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
       main.block(fx.u, Y4 + 0.74, fx.v, fx.w, 0.055, fx.d, 0xdcb88e, pbr.warmOak)
       detail.block(fx.u, Y4 + 0.38, fx.v, 0.1, 0.7, 0.1, 0x26282c, steel)
       for (const su of sides) {
-        detail.block(fx.u + su * 0.95, Y4 + 0.45, fx.v, 0.42, 0.42, 0.42, 0xb8bec4, pbr.brushedAluminum)
+        detail.block(fx.u + su * 0.54, Y4 + 0.44, fx.v, 0.38, 0.4, 0.38, 0xb8bec4, pbr.brushedAluminum)
       }
     } else if (fx.kind === 'shimanoBikePlinth') {
       // Warm walnut display plinth + stylized suspended road bicycle (dual slim wheels + diamond frame + drop bars!)
@@ -1607,9 +1606,8 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
   detail.block(hcu, Y5 + 2.82, hb.v0 + 0.18, hb.u1 - hb.u0 - 0.6, 0.036, 0.36, 0xfff0cc, glow)
   // Matte-black HDC大阪 floor directory board on west warm-oak wall
   atlas.stamp('hdc5f_board', hb.u0 + 0.6, Y5 + 1.75, -62.0, halfPi)
-  // Flanking teal-blue glass mosaic column strip on east entrance corner
-  main.block(hb.u1 - 0.65, Y5 + 1.74, hb.v0 + 0.65, 1.24, 3.4, 0.5, 0x467a96, pbr.matteWhiteCeiling)
-  atlas.stamp('hdc5f_mosaic_strip', hb.u1 - 0.65, Y5 + 1.74, hb.v0 + 0.37, pi)
+  // Flanking teal-blue glass mosaic strip wrapped cleanly on east end of south wall gn5_hdc_wall_s
+  atlas.stamp('hdc5f_mosaic_strip', hb.u1 - 0.85, Y5 + 1.74, hb.v1 - 0.59, pi)
 
   for (const fx of GFO_NORTH_MID_FIXTURES) {
     if (fx.floor !== 5) continue
@@ -1718,10 +1716,10 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // Full-length refined espresso & gold classical salon header beam facing east (+u)
   main.block(smb.u1 - 0.22, Y5 + 3.1, smcv, 0.44, 0.76, smb.v1 - smb.v0, 0x261f1a, pbr.walnut)
   atlas.stamp('shima5f_fascia', smb.u1 + 0.036, Y5 + 3.1, smcv, halfPi)
-  // Acoustic vertical wood-slat architectural portal louvers framing the salon entrance
+  // Acoustic vertical wood-slat architectural portal louvers mounted cleanly inside north/south salon walls
   for (let i = 0; i < 6; i++) {
-    detail.block(smb.u1 - 0.24, Y5 + 1.38, smb.v0 + 0.8 + i * 1.1, 0.16, 2.68, 0.12, 0x9c744c, pbr.walnut)
-    detail.block(smb.u1 - 0.24, Y5 + 1.38, smb.v1 - 0.8 - i * 1.1, 0.16, 2.68, 0.12, 0x9c744c, pbr.walnut)
+    detail.block(smb.u1 - 0.8 - i * 1.0, Y5 + 1.38, smb.v0 + 0.48, 0.12, 2.68, 0.16, 0x9c744c, pbr.walnut)
+    detail.block(smb.u1 - 0.8 - i * 1.0, Y5 + 1.38, smb.v1 - 0.48, 0.12, 2.68, 0.16, 0x9c744c, pbr.walnut)
   }
 
   for (const fx of GFO_NORTH_MID_FIXTURES) {
