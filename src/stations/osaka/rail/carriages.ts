@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { motionSource } from '../../../core/objectMotion.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, solid, steel } from '../../../core/art.ts'
 import {
@@ -640,6 +641,9 @@ function buildVariant(
 }
 
 export function carriages(parent: T.Group, t: Track, bind = bindCars) {
+  const motion = parent.parent instanceof T.Scene && motionSource(parent.parent)
+  const hull = motion ? new T.BoxGeometry(carLength - 0.32, 2.63, 2.83).translate(0, 1.25, 0) : undefined
+  const carWorld = new T.Matrix4()
   const train = new T.Group()
   train.name = 'train-' + t.number
   parent.add(train)
@@ -709,6 +713,17 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
       if (rig.full.visible) for (const l of rig.panelsAt) l.move(rig.frames, l.dir * doors * rig.leafWidth)
       rig.lastOffset = offset
       rig.lastDoors = doors
+    }
+    // Each coach has its own yaw on a curve. Track its opaque envelope,
+    // including when its close-up interior group has been culled.
+    if (motion && hull && opacity === 1) {
+      for (const frame of rig.frames) {
+        carWorld.copy(frame)
+        carWorld.elements[12] += train.position.x
+        carWorld.elements[13] += t.y
+        carWorld.elements[14] += train.position.z
+        motion.rigid(frame, hull, carWorld)
+      }
     }
     for (const { lamps, d } of rig.cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
     for (const { x, group } of rig.details)

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { motionSource } from './objectMotion.ts'
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import { humanPose, humanSkeleton, winterShader } from './human.ts'
 import { shadow } from './art.ts'
@@ -243,6 +244,7 @@ export function crowdBatches(
   parts: Part[],
   population: number[],
 ) {
+  const motion = motionSource(scene)
   const poses = bakeStride()
   const total = population.reduce((a, b) => a + b, 0)
   const atlas = silhouettes(renderer, parts[0], poses)
@@ -277,10 +279,17 @@ export function crowdBatches(
       offset: number,
     ) {
       const frame = walking ? Math.floor(((cycle / tau) % 1) * frames) : frames
-      if (tier === 3) cards.put(a, look, frame, eye)
-      else {
+      if (tier === 3) {
+        cards.put(a, look, frame, eye)
+        motion?.rigid(look, cards.mesh.geometry, matrix)
+      } else {
         const batch = tier === 1 ? medium : low
-        batch[look.profile].put(a, look, frame, data, offset)
+        const body = batch[look.profile]
+        body.put(a, look, frame, data, offset)
+        if (motion) {
+          const { width, data } = poses.image
+          motion.skin(look, body.mesh.geometry, data as Float32Array, frame * width * 4, width / 4, matrix)
+        }
         matrix.makeRotationY(a.yaw).setPosition(a.x, a.y + 0.026, a.z)
         contact.setMatrixAt(contact.count++, matrix)
       }

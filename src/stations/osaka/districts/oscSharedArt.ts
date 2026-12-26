@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, label, onResetArt, random, steel } from '../../../core/art.ts'
+import { printedAtlas } from '../../../core/printedTexture.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
@@ -349,20 +350,18 @@ export class OscSignAtlas {
     this.packed.clear()
 
     const allTexts: string[] = []
-    const tex = canvas(atlasW, atlasH, (c) => {
-      if (!this.transparent) {
+    const tex = printedAtlas(atlasW, atlasH, layout.rects, (c, rect, index) => {
+      if (!index && !this.transparent) {
         c.fillStyle = '#181b20'
         c.fillRect(0, 0, atlasW, atlasH)
       }
-      for (const rect of layout.rects) {
-        c.save()
-        c.translate(rect.x, rect.y)
-        c.beginPath()
-        c.rect(0, 0, rect.pw, rect.ph)
-        c.clip()
-        rect.spec.drawFn(c, rect.pw, rect.ph)
-        c.restore()
-      }
+      c.save()
+      c.translate(rect.x, rect.y)
+      c.beginPath()
+      c.rect(0, 0, rect.pw, rect.ph)
+      c.clip()
+      rect.spec.drawFn(c, rect.pw, rect.ph)
+      c.restore()
     })
     // Clamp edges cleanly to prevent mipmap wrap artifacts across atlas bounds.
     tex.wrapS = T.ClampToEdgeWrapping
@@ -536,7 +535,7 @@ export class OscSignAtlas {
     liveAtlases.delete(this)
     if (this.texture) {
       this.texture.dispose()
-      releaseDrawingSurface(this.texture.image)
+      releaseDrawingSurface(this.texture.source.data)
       this.texture = null
     }
     if (this.material) {
@@ -831,7 +830,7 @@ onResetArt(() => {
     for (const mat of Object.values(cachedPbr)) {
       if (mat.map instanceof T.CanvasTexture) {
         mat.map.dispose()
-        releaseDrawingSurface(mat.map.image)
+        releaseDrawingSurface(mat.map.source.data)
       }
       mat.dispose()
     }

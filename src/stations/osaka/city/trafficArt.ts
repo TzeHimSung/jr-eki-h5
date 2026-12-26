@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { motionSource } from '../../../core/objectMotion.ts'
 import { canvas, cube, glow, label, shadow } from '../../../core/art.ts'
 import { drawLedGrid, signMaterial } from '../signage/index.ts'
 import type { Pos, StreetMap } from '../../../core/world.ts'
@@ -86,6 +87,7 @@ export function trafficArt(
     },
   )
   type Instance = { mesh: T.InstancedMesh; local: T.Matrix4; count: number }
+  const motion = motionSource(scene)
   const byKind = new Map<Vehicle['kind'], Instance[]>()
   const obj = new T.Object3D(),
     matrix = new T.Matrix4()
@@ -153,7 +155,9 @@ export function trafficArt(
         obj.rotation.set(0, yaw, 0)
         obj.scale.setScalar(1)
         obj.updateMatrix()
-        for (const part of byKind.get(kind)!)
+        const parts = byKind.get(kind)!
+        motion?.rigid(model.cars[i], parts[0].mesh.geometry, obj.matrix)
+        for (const part of parts)
           part.mesh.setMatrixAt(part.count++, matrix.multiplyMatrices(obj.matrix, part.local))
       }
     for (const parts of byKind.values())

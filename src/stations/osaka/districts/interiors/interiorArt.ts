@@ -1,3 +1,4 @@
+import { printedAtlas } from '../../../../core/printedTexture.ts'
 import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {
@@ -106,28 +107,28 @@ class Press {
       bottom = Math.max(bottom, y + p.h + gutter)
       return item
     })
-    const map = canvas(width, bottom, (c) => {
-      for (const { p, copies, x, y } of sheet) {
-        c.save()
-        c.translate(x, y)
-        c.beginPath()
-        c.rect(0, 0, p.w, p.h)
-        c.clip()
-        p.draw(c, p.w, p.h)
-        c.restore()
-        const u = (x + 1) / width,
-          v = 1 - (y + p.h - 1) / bottom
-        const U = (x + p.w - 1) / width,
-          V = 1 - (y + 1) / bottom
-        for (const { corners, small } of copies) {
-          const { pos, uv, ix } = tiers[Number(small)]
-          const i = pos.length / 3
-          pos.push(...corners)
-          uv.push(u, v, U, v, U, V, u, V)
-          ix.push(i, i + 1, i + 2, i + 2, i + 3, i)
-        }
-      }
+    const map = printedAtlas(width, bottom, sheet, (c, { p, x, y }) => {
+      c.save()
+      c.translate(x, y)
+      c.beginPath()
+      c.rect(0, 0, p.w, p.h)
+      c.clip()
+      p.draw(c, p.w, p.h)
+      c.restore()
     })
+    for (const { p, copies, x, y } of sheet) {
+      const u = (x + 1) / width,
+        v = 1 - (y + p.h - 1) / bottom
+      const U = (x + p.w - 1) / width,
+        V = 1 - (y + 1) / bottom
+      for (const { corners, small } of copies) {
+        const { pos, uv, ix } = tiers[Number(small)]
+        const i = pos.length / 3
+        pos.push(...corners)
+        uv.push(u, v, U, v, U, V, u, V)
+        ix.push(i, i + 1, i + 2, i + 2, i + 3, i)
+      }
+    }
     const material = new T.MeshBasicMaterial({ map, toneMapped: false, alphaTest: 0.32 })
     for (const { batch, pos, uv, ix } of tiers) {
       if (!pos.length) continue

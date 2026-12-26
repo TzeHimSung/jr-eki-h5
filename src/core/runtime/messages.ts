@@ -54,6 +54,7 @@ export type DeviceMessage =
       kind: 'frame'
       stats: {
         id: number
+        presentation: string
         width: number
         height: number
         calls: number

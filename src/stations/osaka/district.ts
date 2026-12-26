@@ -1,6 +1,6 @@
 import { gpuCarBatches } from './rail/railMotion.ts'
 import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
-import type { BoardFace } from './rail/platformPainter.ts'
+import type { OsakaBoardFace } from './workers/boards.worker.ts'
 import { linksDistrict } from './districts/east/links.ts'
 import { westDistrict } from './districts/west/west.ts'
 import { kitteB1Art } from './districts/west/kitteB1Art.ts'
@@ -70,12 +70,12 @@ import { ekiMarcheArt } from './districts/station/ekiMarcheArt.ts'
 import { crostArt } from './districts/underground/crostArt.ts'
 import { borders, storefronts } from './districts/interiors/shops.ts'
 
-export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
+export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) {
   const rail = transport(scene, boards, gpuCarBatches())
   const ticketing = jrTicketing()
   const hall = halls(scene, ticketing)
   const ekiMarche = ekiMarcheArt(scene)
-  const eastExit = midoStreetArt(scene)
+  const eastExit = midoStreetArt(scene, boards)
   const northPassage = northReturn(scene)
   const signs = wayfinding(scene)
   const lucua = lucuaArt(scene)

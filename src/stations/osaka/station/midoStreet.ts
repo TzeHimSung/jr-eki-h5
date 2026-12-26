@@ -3,6 +3,8 @@ import { Batch, canvas, contact, glow, label, solid, steel, steelGray } from '..
 import type { Pos } from '../../../core/world.ts'
 import { pi, plaque, print, Shop, side } from '../districts/interiors/interiorArt.ts'
 import { screen, southColumns, pylon, wallEast, busPiers, wallStart } from './midoStreetLayout.ts'
+import type { BoardRequest } from '../../../core/runtime/boardQueue.ts'
+import type { VisionFrame } from '../districts/east/grandVisionPainter.ts'
 import { grandVision } from '../districts/east/grandVision.ts'
 import { signalState } from '../city/traffic.ts'
 import {
@@ -154,7 +156,7 @@ function southRoof(b: Shop) {
 
 // Ventilated grey casework, flush aluminium sill and the tiled service
 // riser on the stair side. Dimensions refer to the active front plane.
-function housing(scene: T.Group, b: Shop) {
+function housing(scene: T.Group, b: Shop, boards?: BoardRequest<VisionFrame>) {
   const led = new T.Group()
   led.name = 'Midosuji south screen'
   led.position.set(screen.x, screen.y, screen.z)
@@ -196,7 +198,7 @@ function housing(scene: T.Group, b: Shop) {
   for (let i = 0; i < 14; i++)
     b.block(x + width / 2 + 0.015, 9.843 + i * 0.052, z, 0.041, 0.022, depth + 0.03, 0xa4a5a5, steel)
   b.block(x, height + 0.018, z, width + 0.072, 0.056, depth + 0.093, 0xb8bcc1, steel)
-  return grandVision(led)
+  return grandVision(led, boards)
 }
 
 const lettering = ['京都', '神戸', '大阪', '北陸']
@@ -411,7 +413,7 @@ function busArcade(b: Shop) {
     b.block(wallStart + ((i + 0.5) * len) / 13, 2.363, north + 0.009, 0.172, 0.96, 0.029, 0x828279, steel)
 }
 
-export function midoStreetArt(scene: T.Scene) {
+export function midoStreetArt(scene: T.Scene, boards?: BoardRequest<VisionFrame>) {
   const g = new T.Group()
   g.name = 'JR Midosuji South'
   scene.add(g)
@@ -419,7 +421,7 @@ export function midoStreetArt(scene: T.Scene) {
   southRoof(b)
   columns(b)
   busArcade(b)
-  const show = housing(g, b)
+  const show = housing(g, b, boards)
   const signal = crossSignal(g, b)
   b.compile()
   return (time: number, p: Pos) => {

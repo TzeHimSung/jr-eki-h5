@@ -56,7 +56,10 @@ export async function swapTimings(lines) {
       !line.includes('ProduceGLTexturePassthrough')
     )
       continue
-    const { name, ts, args } = JSON.parse(line.trimEnd().replace(/,$/, ''), exactID)
+    // The final event can share its line with the trace metadata header.
+    // Keep that event, including its original 64-bit trace IDs.
+    const event = line.trimEnd().replace(/(?:,|\]\s*,\s*"metadata"\s*:.*)$/, '')
+    const { name, ts, args } = JSON.parse(event, exactID)
     if (name === 'orbit-start') start = ts
     if (name === 'orbit-end') end = ts
     if (name === 'D3DImageBacking::ProduceGLTexturePassthrough') imports.push(ts)

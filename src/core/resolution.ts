@@ -1,3 +1,5 @@
+import type { Presentation } from './renderPlan.ts'
+
 const sizes = {
   '720p': [1280, 720],
   '1080p': [1920, 1080],
@@ -9,6 +11,9 @@ export interface RenderSettings {
   width: number
   height: number
   fast: boolean
+  presentation?: Presentation
+  probe?: boolean
+  ssgi?: boolean
 }
 const key = 'jr-eki.resolution'
 let current: Resolution = 'auto'
@@ -33,6 +38,14 @@ export function renderSize(width: number, height: number, ratio: number, mode: R
       ? Math.min(ratio, 2560 / long, 1440 / short)
       : Math.min(8192 / long, Math.sqrt((sizes[mode][0] * sizes[mode][1]) / (width * height)))
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
+export let presentation: Presentation = 'gl'
+
+export function presentationControl(select: HTMLSelectElement) {
+  savedSelect(select, 'jr-eki.presentation', new AbortController().signal, (value) => {
+    presentation = value === 'native' || value === 'quality' || value === 'fsr' ? value : 'gl'
+  })
 }
 
 const changes = new EventTarget()

@@ -1024,3 +1024,14 @@ select,
     padding: 6px 10px;
   }
 }
+
+#advanced-graphics {
+  margin-top: 14px;
+  border-block: 1px solid #8fb4dc33;
+  padding-block: 10px;
+}
+#advanced-graphics summary { cursor: pointer; }
+#advanced-graphics output { display: block; margin-top: 10px; color: #ffcf6d; font-size: 14px; }
+#advanced-graphics label { justify-content: space-between; gap: 12px; margin-block: 9px; }
+#advanced-graphics small, .dlss-option { color: var(--muted); }
+#advanced-graphics small { display: block; line-height: 1.5; }

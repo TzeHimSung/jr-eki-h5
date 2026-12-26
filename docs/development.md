@@ -84,9 +84,11 @@ node tools/refs.mjs index --station osaka
 | [渲染 Worker](../src/kit/workers/render.worker.ts) | [城市几何](../src/kit/city/bake.ts)三角化、法线和合并远景，逐帧计算[角色骨骼姿态和实例矩阵](../src/core/frameData.ts) | 静态顶点缓冲区一次转移。动态姿态、实例与车辆数据每帧按值复制 |
 | [设备 Worker](../src/core/runtime/device.ts) | 持有 OffscreenCanvas、Three.js 场景与 WebGL 上下文，调用站点 `DeviceHooks` 构建场景并更新动画，按实际可见几何收回镜头，裁剪并提交绘制 | 向渲染线程确认提交，向主线程返回帧号和统计。缺少画布转移能力时在页面执行同一设备代码 |
 
-运行时另在顶层创建[站台发车屏 Worker](../src/stations/osaka/workers/boards.worker.ts)，通过 `MessageChannel` 直连设备线程，按模拟时刻绘制车次文字和点阵图案（退站时随 `render` / `loading` 一并由主线程终止，避免嵌套 Worker 关闭竞态）。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/rail/platformPainter.ts)。行走期间，[更新队列](../src/core/runtime/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张发车屏更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
+运行时另在顶层创建[信息屏 Worker](../src/stations/osaka/workers/boards.worker.ts)，通过 `MessageChannel` 直连设备线程，按模拟时刻绘制车次文字和点阵图案（退站时随 `render` / `loading` 一并由主线程终止，避免嵌套 Worker 关闭竞态）。入站初始画面和离线工具复用[同一套绘制逻辑](../src/stations/osaka/rail/platformPainter.ts)。行走期间，[更新队列](../src/core/runtime/boardQueue.ts) 优先处理附近站台，同一屏幕只保留最新请求，最多有一张位图在途。设备每帧最多提交一张队列中的屏幕更新，其余屏幕暂时沿用上次的图像。位图转移所有权，替换、过期和退出时关闭。无法创建 Worker 或绘制失效时，设备按相同的每帧上限本地绘制。
 
-主线程与渲染线程、渲染线程与设备线程各自使用一个[帧队列](../src/core/frameQueue.ts)。渲染线程准备好第 N 帧就向主线程发出 `prepared`，此时设备可以还在绘制第 N−1 帧。设备完成 WebGL 提交后，直接向渲染线程发出 `submitted`。[渲染线程](../src/core/renderFrames.ts) 随即提交最新的完整快照。每段最多有一帧在处理，待处理状态只保留最新的一份。重复或过期的回执不能释放当前帧，像素读回请求随最新帧保留。
+[御堂筋南口大屏](../src/stations/osaka/districts/east/grandVision.ts) 复用该队列，优先级低于站台发车屏。每次淡出的最后 2 秒，后台用[同一套原画](../src/stations/osaka/districts/east/grandVisionPainter.ts) 绘制下一张 1920 × 1080 海报，设备提前上传到备用纹理。按 180 秒节目表到点切换，随后释放上一张的 GPU 纹理。首次两次切换分别在模拟钟第 17 秒和第 36 秒。跳时、错过预载或位图未就绪时，立即在前台绘制正确画面，迟到的回复只允许写入备用纹理。离线调用仍只用一张画布。
+
+主线程与渲染线程、渲染线程与设备线程各自使用一个[帧队列](../src/core/frameQueue.ts)。渲染线程准备好第 N 帧就向主线程发出 `prepared`，此时设备可以还在绘制第 N−1 帧。设备完成当前模式的最后一次图形提交后，直接向渲染线程发出 `submitted`。[渲染线程](../src/core/renderFrames.ts) 随即提交最新的完整快照。每段最多有一帧在处理，待处理状态只保留最新的一份。重复或过期的回执不能释放当前帧，像素读回请求随最新帧保留。
 
 动态数据通过 `postMessage` 的结构化克隆复制。主线程只打包视距范围内的候选行人，每人 7 个浮点数。渲染线程在私有缓冲区中生成姿态和实例矩阵，每个记录 54 个浮点数，第一个记录属于玩家。主角的双踝和跳跃需要完整姿态，因此另随同一帧传递[离地高度、骨盆位置和 13 根骨骼的旋转](../src/core/playerPose.ts)，由设备直接应用。两段均随帧复制车辆、相机、指路箭头、乘梯和显示状态。静态城市网格只在初始化时转移，加载与释放消息独立于帧合并。暂停时仍能刷新设置。退出或加载失败时清理本次访问的线程、音频、图形资源和事件监听。
 
@@ -116,7 +118,7 @@ node tools/refs.mjs index --station osaka
 - `programs` 统计提交各批期间渲染器记录的程序数增量，`resident` 为检查时渲染器持有的程序总数。两者不能用于推算驱动缓存命中率。
 - `submitMs` 是提交批次时设备线程的累计耗时，`waitMs` 是预热阶段尚需等待的时间。两者均以毫秒计，不能相加当作 GPU 编译总耗时。同步回退时 `waitMs` 为零，首次绘制仍可能等待驱动。
 
-进站时，设备只在第一次全分辨率绘制后插入一次 [WebGL 同步对象](../src/core/firstFrame.ts)。每隔几毫秒以零超时检查完成状态，等待期间仍可取消加载。完成后才通知主线程开放操作，防止预热命令积压到玩家转身时。后续帧继续独立提交。测试接口 `(await walk.inspect()).firstFrameWaitMs` 记录这次等待，`boards` 记录发车屏工作线程状态、上传数和丢弃数。
+进站时，设备只在第一次全分辨率绘制后插入一次 [WebGL 同步对象](../src/core/firstFrame.ts)。每隔几毫秒以零超时检查完成状态，等待期间仍可取消加载。完成后才通知主线程开放操作，防止预热命令积压到玩家转身时。后续帧继续独立提交。测试接口 `(await walk.inspect()).firstFrameWaitMs` 记录这次等待，`boards` 记录信息屏工作线程状态、上传数和丢弃数。
 
 [场景矩阵更新](../src/core/stationMatrices.ts) 在完整建索引后启用。隐藏组重新显示时使用当前帧变换，局部变换为单位矩阵的实例叶节点直接复制父节点的世界矩阵。局部变换、子节点或矩阵管理方式发生改变时恢复 Three.js 原始更新。
 
@@ -150,6 +152,26 @@ node tools/refs.mjs index --station osaka
 2. 派生几何写到 `src/stations/<id>/generated/` 下的 `postBases.json`、`envelopes.json`、`midoCeiling.json`、`floors.json`、`soffits.json`、`subgrade.json`。
 3. 寻路网格写到 `public/stations/<id>/station.nav`（全站）和 `public/stations/<id>/public.nav`（公共区）。两张网都要检查；JR 闸内电梯不能接入公共网，电梯两端不能跨票区。
 4. 用 `git diff --stat` 核对派生文件；若没有预期的变化，先核查布局注册和输入，不手修导出数据。按下表验证、重建 `dist/`。交付时将源文件和此次实际改变的烘焙产物一并提交。
+
+### WebGPU 输出与静态标牌
+
+设备线程在拿到显示画布上下文前探测 WebGPU。成功时，场景仍使用 WebGL 2 和原有 HDR 深度通道，通过 `copyExternalImageToTexture` 将色调映射后的颜色送入 [WebGPU 输出](../src/core/runtime/presentation.ts)。原生和时域超分模式复用透明通道传递对数深度，输入与拷贝均关闭预乘。[WGSL 着色器](../src/core/runtime/reconstruct.wgsl) 默认按相机重投影。当运动矢量的深度和场景一致时，改用物体的前一帧位置。两条路径都用深度和邻域颜色限制历史贡献。分辨率、楼层、相机或光照模式突变时重置历史。只有显式选择时域超分或 FSR 1 才缩小内部尺寸。
+
+[FSR 1](../src/core/runtime/fsr.wgsl) 是 AMD 开源算法的 WGSL 移植，沿用线性比例 1.5 倍，在色调映射后的画面上依次运行 EASU 和 RCAS。RCAS 使用噪点抑制和 0.6 档锐化衰减。FSR 不做投影抖动，也不分配整帧颜色历史或运动矢量。最后一遍全屏合成将透明通道写成 1，WebGL 画布和 WebGPU 拷贝都使用预乘格式，避免浏览器在 8 位颜色上来回转换。场景深度仍保留在 HDR 渲染目标，传递颜色的默认帧缓冲无需深度附件。测试模式的 `pipeline.input` 可检查采样行是否不透明、预乘状态和默认深度缓冲。4K 输出按 8 个水平区域依次放大与锐化，共用 3840 × 272 中间图。每个区域上下多计算一行供 RCAS 采样，使用全图坐标定位源像素。署名和适用许可见 [CREDITS](../public/CREDITS.txt)。网页不提供原生 D3D 或 Vulkan 设备给 XeSS 和 DLSS。
+
+[间接光](../src/core/indirect.ts) 在 FSR 1 精细档开启 SSGI 时，独立保留半分辨率的上一帧间接光及接收面深度。先用相机重投影，再用深度、位移和亮度变化限制历史权重。每个像素仍按 10 个方向估算间接光。方向权重为零或采样点距离达到 2 米时，跳过没有贡献的中点深度和颜色读取。切换楼层、视角、分辨率或关闭 SSGI 后连续性重置。两道环境光遮蔽过滤只需单通道 R16F。调试接口 `pipeline.ssgi.reused` 表示允许尝试重投影的帧数，逐像素是否沿用还要通过着色器的检查。`pipeline.webgpu.scratchBytes` 只计 FSR 分块中间图。
+
+[局部反射探针](../src/core/localProbe.ts) 在同层移动时保留已完成的环境图，新图的六个方向分帧拍摄，全部完成再交换位置与纹理。换层或离开局部投影范围会立即停用旧图。探针拍摄与大图集的预上传让开彼此的帧。SSR 命中时仍然优先使用屏幕反射。
+
+[主视角合批](../src/core/viewBatches.ts) 只处理同材质、同网格和接收阴影状态相同的小型不透明静态实例。原对象仍由 Three 逐个判断可见性。场景末尾的实例组在主视角投影阶段收集通过的对象，阴影、反射和轿厢视图保留独立判断。更新 Three 后应核对场景遍历和阴影提交顺序。WebGPU 运动矢量按几何体分组，用实例属性定位关节数据。两条路径均没有要求浏览器启用特定 ANGLE 后端或 bindless 扩展。
+
+[动态物体](../src/core/objectMotion.ts) 以设备提交为时钟，跟踪独立角色、车厢和车辆，保留上一次提交的世界矩阵。重复绘制、离开后重现、切换几何细节和位置突变不沿用无效姿态。[运动矢量通道](../src/core/runtime/velocity.ts) 使用去掉抖动的两帧投影，以内部宽高各一半绘制位移和两帧深度。近中景角色使用蒙皮网格，远景人群使用朝向镜头的平面，汽车使用车身，列车以逐节车厢的外包盒近似。背包、闸机、滑门按实例跟踪。反射、透明表面和独立的车门细节仍可能出现短暂残影。
+
+[镜头碰撞](../src/core/cameraClip.ts) 在本帧门和升降构件更新后调用 `beginPose()`，让预测和收臂共用本次变换，独立查询仍会刷新。静态批次的距离判断复用世界坐标包围球，父级变化或局部开始动画时同步更新。
+
+[静态标牌](../src/core/printedTexture.ts) 只延迟绘制不带副作用的图案。布局、UV、随机数消耗和动态屏更新应独立于取图时机。读 `image` 会触发绘制，只检查尺寸或释放画布时使用 `source.data`。整张独立标牌按最近实例的投影大小分级，图集保留原始分辨率。连续步行时每帧最多替换一张已驻留标牌，分辨率变化或大幅位移时立即重算。在 WebGPU 的 FSR 1 路径中，普通步行的标牌替换推迟至本帧提交后，与图集预加载错开。遇到显示屏上传、反射探针采集或绘制超预算时最多让出一帧。调试计数 `streaming.signFrames` 记录提交后处理已驻留标牌替换的帧数。首次进入显示范围的远处标牌，也在 FSR 1 提交后按空闲帧分摊。只有标牌与父组均可见、清晰度为最远档、单张不超过 128 KiB 且尚未绘字时，才允许预加载。每个空闲帧最多一张，与进站预加载共用 20 MiB 额度，使用量见 `streaming.preparedBytes`，步行期间提前加载的张数见 `streaming.signPreloads`。没有额度时继续按需绘制。隐藏楼层只有在可预测的激活区内才会预上传图集。静态商铺图集用 `printedAtlas` 逐个面板预绘制，每个空闲帧以 1.6 毫秒为软预算，耗时检查在面板之间进行。画完后再开始分块上传。突然可见时，读 `image` 会同步画完剩余面板，所有共享源的副本使用同一份进度。
+
+在最新构建上运行 `node tests/e2e/presentation.mjs --require-webgpu`，验证真实 WebGPU 帧、动态姿态提交、间接光采样、探针、切档、调整分辨率与退出释放。添加 `--fsr` 可单独验证空间超分、分辨率变化和退出。省略 `--require-webgpu` 时也接受设备探测失败后以原尺寸运行的 WebGL 2。调试接口 `walk.inspect().pipeline` 报告内部宽高和输出尺寸，`pipeline.vectors` 记录蒙皮网格和刚体数、合批前后的实例和绘制数以及累计有运动的帧数、容量溢出数。`batching.saved` 只统计主视角合并节省的调用。`streaming.residentBytes` 仅统计受管纹理。
 
 ## 验证矩阵
 
