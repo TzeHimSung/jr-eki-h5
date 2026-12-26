@@ -6,6 +6,7 @@ import type { Pos } from '../../../core/world.ts'
 import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 import {
+  gfoNorthWestLift,
   gfoSouthEastLift,
   grandFrontNorthLift,
   grandFrontSouthLift,
@@ -18,7 +19,8 @@ import {
 // Pavilion, Animated Doors, Live LEDs & Cabins for Grand Front Osaka Lifts:
 //   - grandFrontSouthLift (South West core, B1–9F)
 //   - gfoSouthEastLift    (South East core, B1–9F)
-//   - grandFrontNorthLift (North Knowledge Plaza, 1F–2F)
+//   - grandFrontNorthLift (North East Knowledge Plaza, B1–5F)
+//   - gfoNorthWestLift    (North West core, B1–5F)
 //   - umekitaCellarLift   (Umekita Cellar B1 <-> Umekita Plaza 1F glass pavilion)
 //
 // ZERO new custom shaders, ZERO DoubleSide, ZERO coplanar face overlaps,
@@ -34,7 +36,7 @@ const timber = 0x8c6a46
 const darkBase = 0x2f2d2b
 const champagne = 0xb9ac99
 
-type BankKey = 'southWest' | 'southEast' | 'north' | 'cellar'
+type BankKey = 'southWest' | 'southEast' | 'north' | 'northWest' | 'cellar'
 
 type DirectoryRow = readonly [fl: string, desc: string]
 
@@ -100,13 +102,35 @@ const BANK_CONFIGS: readonly BankConfig[] = [
     key: 'north',
     lift: grandFrontNorthLift,
     labelPrefix: 'Grand Front North lift',
-    wingJp: 'エレベーター · 北館',
-    wingEn: 'Elevators · North 1F / 2F',
+    wingJp: 'エレベーター · 北館 東',
+    wingEn: 'Elevators · North East B1–5F',
     dirTitle: 'GRAND FRONT OSAKA',
-    dirSubtitle: '北館 エレベーター · 1F–2F',
+    dirSubtitle: '北館 東エレベーター · B1–5F',
     dirRows: [
-      ['2F', 'Knowledge Capital · Skybridges'],
-      ['1F', 'Knowledge Plaza · Atrium'],
+      ['5F', 'HDC大阪 · TOTO · リビングデザイン'],
+      ['4F', '無印良品 · Café&Meal · SHIMANO'],
+      ['3F', '無印良品 · ライフスタイル · 中庭回廊'],
+      ['2F', 'ナレッジキャピタル · 連絡橋'],
+      ['1F', 'ナレッジプラザ · 中庭'],
+      ['B1', 'イベントラボ · ビール＆ワイン博物館'],
+    ],
+    parkY: 40.5,
+  },
+  {
+    key: 'northWest',
+    lift: gfoNorthWestLift,
+    labelPrefix: 'Grand Front North West lift',
+    wingJp: 'エレベーター · 北館 西',
+    wingEn: 'Elevators · North West B1–5F',
+    dirTitle: 'GRAND FRONT OSAKA',
+    dirSubtitle: '北館 西エレベーター · B1–5F',
+    dirRows: [
+      ['5F', 'HDC大阪 · 住まいと暮らし'],
+      ['4F', '無印良品 · SHIMANO SQUARE'],
+      ['3F', '無印良品 · 好日山荘 · 西回廊'],
+      ['2F', '伊織 · The Lab. · 西回廊'],
+      ['1F', 'ナレッジプラザ西 · うめきた公園口'],
+      ['B1', 'イベントラボ · ワールドワイン'],
     ],
     parkY: 40.5,
   },
