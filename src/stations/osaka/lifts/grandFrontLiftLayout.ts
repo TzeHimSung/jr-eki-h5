@@ -10,9 +10,9 @@ import {
 
 // ============================================================================
 // Pure-Node Layout Specification for Grand Front Osaka Public Elevator Banks
-// (Phase 1C):
-//   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–6F
-//   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–6F
+// (Phase 2B):
+//   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–9F
+//   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–9F
 //   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), 1F–2F (Phase 3 extends)
 //   4. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
 //
@@ -48,6 +48,8 @@ const SLAB_BY_Y = new Map<number, (typeof GFO_SLAB_METRICS)[keyof typeof GFO_SLA
 // and never collides across thin 3.0 m floors (3F/4F).
 export function gfoLiftBlockHeight(y: number, isPlazaPavilion = false): number {
   if (isPlazaPavilion && y === 0) return 3.6
+  if (y === 26 || y === 29.5) return 3.04
+  if (y === 33) return 4.4
   const m = SLAB_BY_Y.get(y)
   if (!m || m.storyHeight === null) return 3.6
   const maxByStory = Number((m.storyHeight - 0.14).toFixed(2))
@@ -62,14 +64,14 @@ export const grandFrontSouthLift: GrandFrontLift = {
   x: sx,
   z: sz,
   offset: 0,
-  levels: [-6, 0, 6, 12, 15, 18, 22],
-  numbers: [-1, 1, 2, 3, 4, 5, 6],
+  levels: [-6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33],
+  numbers: [-1, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   shaft: {
     yaw: grandFrontSouthYaw,
     width: southWestSpec.width,
     depth: southWestSpec.depth,
     approach: southWestSpec.approach,
-    sides: [1, 1, 1, 1, 1, 1, 1],
+    sides: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
   name: { 'zh-CN': 'Grand Front 南馆电梯', en: 'Grand Front South Lift' },
   stops: [
@@ -101,6 +103,18 @@ export const grandFrontSouthLift: GrandFrontLift = {
       'zh-CN': '南馆六层 · 纪伊国屋书店 · 伊东屋 · 西北展望廊',
       en: 'South Building 6F · Kinokuniya · Itoya · NW Overlook',
     },
+    {
+      'zh-CN': '南馆七层 · うめきたダイニング · RUBIN · LA BODEGA',
+      en: 'South Building 7F · Umekita Dining · RUBIN · LA BODEGA',
+    },
+    {
+      'zh-CN': '南馆八层 · うめきたダイニング · 魚匠 銀平 · 村かみ',
+      en: 'South Building 8F · Umekita Dining · Gimpei · Murakami',
+    },
+    {
+      'zh-CN': '南馆九层 · 南館テラスガーデン · THE COSMOPOLITAN · Tower A スカイロビー',
+      en: 'South Building 9F · Terrace Garden · THE COSMOPOLITAN · Tower A Sky Lobby',
+    },
   ],
 }
 
@@ -108,14 +122,14 @@ export const gfoSouthEastLift: GrandFrontLift = {
   x: sex,
   z: sez,
   offset: 0,
-  levels: [-6, 0, 6, 12, 15, 18, 22],
-  numbers: [-1, 1, 2, 3, 4, 5, 6],
+  levels: [-6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33],
+  numbers: [-1, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   shaft: {
     yaw: gfoSouthEastYaw,
     width: southEastSpec.width,
     depth: southEastSpec.depth,
     approach: southEastSpec.approach,
-    sides: [1, 1, 1, 1, 1, 1, 1],
+    sides: [1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
   },
   name: { 'zh-CN': 'Grand Front 南馆东电梯', en: 'Grand Front South East Lift' },
   stops: [
@@ -146,6 +160,18 @@ export const gfoSouthEastLift: GrandFrontLift = {
     {
       'zh-CN': '南馆六层 · 纪伊国屋书店 · 伊东屋 · 书香中廊',
       en: 'South Building 6F · Kinokuniya · Itoya · Book Gallery',
+    },
+    {
+      'zh-CN': '南馆七层 · うめきたダイニング · RUBIN · LA BODEGA · 白雲台',
+      en: 'South Building 7F · Umekita Dining · RUBIN · LA BODEGA · Hakuundai',
+    },
+    {
+      'zh-CN': '南馆八层 · うめきたダイニング · 魚匠 銀平 · 村かみ',
+      en: 'South Building 8F · Umekita Dining · Gimpei · Murakami',
+    },
+    {
+      'zh-CN': '南馆九层 · 南館テラスガーデン · THE COSMOPOLITAN · Tower A スカイロビー',
+      en: 'South Building 9F · Terrace Garden · THE COSMOPOLITAN · Tower A Sky Lobby',
     },
   ],
 }
@@ -277,8 +303,32 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'cellar', Record<nu
       'Grand Front 南馆电梯 6F',
       'Grand Front South Lift · 6F',
       'グランフロント大阪 南館 西エレベーター 6F',
-      'Grand Front 大阪南馆六层西侧电梯厅，直通纪伊国屋书店、伊东屋文具与西北展望廊，可无障碍下至 B1–5F。',
-      '6F west elevator lobby in Grand Front Osaka South opening to Kinokuniya Bookstore, Itoya stationery and the northwest overlook gallery, serving B1-5F.',
+      'Grand Front 大阪南馆六层西侧电梯厅，直通纪伊国屋书店、伊东屋文具与西北展望廊，可无障碍往返 B1–5F 及 7F–9F 餐饮露台层。',
+      '6F west elevator lobby in Grand Front Osaka South opening to Kinokuniya Bookstore, Itoya stationery and the northwest overlook gallery, serving B1-5F and 7F-9F.',
+    ],
+    26: [
+      'gfoSouthLift7',
+      'Grand Front 南馆电梯 7F',
+      'Grand Front South Lift · 7F',
+      'グランフロント大阪 南館 西エレベーター 7F',
+      'Grand Front 大阪南馆七层西侧电梯厅，直通うめきたダイニング美食街、THE CITY BAKERY BRASSERIE RUBIN 与 Bar Español LA BODEGA，无障碍连通 B1–9F。',
+      '7F west elevator lobby in Grand Front Osaka South opening onto Umekita Dining near THE CITY BAKERY BRASSERIE RUBIN and Bar Espanol LA BODEGA, serving B1-9F.',
+    ],
+    29.5: [
+      'gfoSouthLift8',
+      'Grand Front 南馆电梯 8F',
+      'Grand Front South Lift · 8F',
+      'グランフロント大阪 南館 西エレベーター 8F',
+      'Grand Front 大阪南馆八层西侧电梯厅，通往うめきたダイニング高阶餐厅区（魚匠 銀平、神戸牛ステーキ 村かみ等），无障碍直达 B1–9F。',
+      '8F west elevator lobby in Grand Front Osaka South serving the upper Umekita Dining gallery including Gimpei and Steak Murakami, with step-free service across B1-9F.',
+    ],
+    33: [
+      'gfoSouthLift9',
+      'Grand Front 南馆电梯 9F',
+      'Grand Front South Lift · 9F',
+      'グランフロント大阪 南館 西エレベーター 9F',
+      'Grand Front 大阪南馆九层西侧电梯厅，位于 Tower A 天空大堂内，穿出玻璃门即达露天南馆露台花园与 THE COSMOPOLITAN 餐厅，无障碍直下 B1–8F。',
+      '9F west elevator lobby inside Tower A Sky Lobby in Grand Front Osaka South, stepping directly out to the open-sky South Terrace Garden and THE COSMOPOLITAN, serving B1-8F.',
     ],
   },
   southEast: {
@@ -335,8 +385,32 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'cellar', Record<nu
       'Grand Front 南馆东电梯 6F',
       'Grand Front South East Lift · 6F',
       'グランフロント大阪 南館 東エレベーター 6F',
-      'Grand Front 大阪南馆六层东侧电梯厅，紧邻纪伊国屋书店与伊东屋东侧书廊，无障碍下至 B1–5F。',
-      '6F east elevator lobby in Grand Front Osaka South beside Kinokuniya Bookstore and Itoya east gallery, with step-free service down to B1-5F.',
+      'Grand Front 大阪南馆六层东侧电梯厅，紧邻纪伊国屋书店与伊东屋东侧书廊，无障碍往返 B1–5F 及 7F–9F 餐饮与露台层。',
+      '6F east elevator lobby in Grand Front Osaka South beside Kinokuniya Bookstore and Itoya east gallery, with step-free service across B1-5F and 7F-9F.',
+    ],
+    26: [
+      'gfoSouthEastLift7',
+      'Grand Front 南馆东电梯 7F',
+      'Grand Front South East Lift · 7F',
+      'グランフロント大阪 南館 東エレベーター 7F',
+      'Grand Front 大阪南馆七层东侧电梯厅，直达うめきたダイニング七层东侧餐饮回廊（白雲台、喜助、石月等），无障碍连通 B1–9F。',
+      '7F east elevator lobby in Grand Front Osaka South opening onto the east Umekita Dining gallery including Hakuundai, Kisuke and Ishizuki, serving B1-9F.',
+    ],
+    29.5: [
+      'gfoSouthEastLift8',
+      'Grand Front 南馆东电梯 8F',
+      'Grand Front South East Lift · 8F',
+      'グランフロント大阪 南館 東エレベーター 8F',
+      'Grand Front 大阪南馆八层东侧电梯厅，直通うめきたダイニング八层晚间餐厅廊（魚匠 銀平、村かみ、JOE’S SHANGHAI 等），无障碍连通 B1–9F。',
+      "8F east elevator lobby in Grand Front Osaka South serving the east Umekita Dining gallery including Gimpei, Murakami and JOE'S SHANGHAI, across B1-9F.",
+    ],
+    33: [
+      'gfoSouthEastLift9',
+      'Grand Front 南馆东电梯 9F',
+      'Grand Front South East Lift · 9F',
+      'グランフロント大阪 南館 東エレベーター 9F',
+      'Grand Front 大阪南馆九层东侧电梯厅，位于 Tower A 天空大堂东侧，紧邻 ファミマ!!、南馆露台花园与 THE COSMOPOLITAN 餐厅，无障碍连通 B1–8F。',
+      '9F east elevator lobby inside Tower A Sky Lobby in Grand Front Osaka South near Famima!!, the South Terrace Garden and THE COSMOPOLITAN, serving B1-8F.',
     ],
   },
   north: {
