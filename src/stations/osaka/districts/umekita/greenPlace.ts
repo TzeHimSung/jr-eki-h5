@@ -23,6 +23,7 @@ import {
   bridge,
   hill,
   hillEdge,
+  hillRoofEdge,
   summit,
   hillPosts,
   foodEdge,
@@ -35,11 +36,13 @@ import {
   cores,
   lobbyMasts,
   terraces,
+  skaiTerraceSpots,
 } from './greenPlaceLayout.ts'
 import { wallRuns } from '../interiors/office.ts'
 import { planter } from '../interiors/planter.ts'
 import { greeneryKit } from './parkFlora.ts'
 import { showcases } from '../interiors/showcases.ts'
+import { oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 
 const white = 0xf5f4ee,
@@ -49,6 +52,80 @@ const pi = Math.PI
 const roofPaint = new T.MeshStandardMaterial({ color: 0xefeee6, emissive: 0x312d2b, side: T.DoubleSide })
 const post = new T.CylinderGeometry(0.5, 0.5, 1, 24)
 const pale = new T.MeshStandardMaterial({ emissive: 0x39322e, roughness: 0.64 })
+
+function createGreenPlacePolishAtlas() {
+  const atlas = new OscSignAtlas({
+    name: 'Umekita Green Place 2F/3F Polish Atlas',
+    atlasWidth: 1024,
+    maxAtlasHeight: 512,
+    pxPerMeter: 170,
+    maxPanelW: 768,
+    maxPanelH: 256,
+    lit: true,
+    theme: 'grandGreen',
+  })
+  // 3F 307 LA BODEGA - CUCHAREO backlit twilight amber Spanish bistro transom
+  atlas.addPanel(
+    'laBodegaTransom',
+    4.6,
+    0.78,
+    (c, w, h) => {
+      const grad = c.createLinearGradient(0, 0, 0, h)
+      grad.addColorStop(0, '#2a1d17')
+      grad.addColorStop(1, '#1d1410')
+      c.fillStyle = grad
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#d99a56'
+      c.lineWidth = 3
+      c.strokeRect(5, 5, w - 10, h - 10)
+      label(c, 'LA BODEGA', w * 0.5, h * 0.25, h * 0.2, '#e8c492', 640, 'center', w * 0.72)
+      label(c, 'CUCHAREO', w * 0.5, h * 0.66, h * 0.48, '#ffbe66', 780, 'center', w * 0.84)
+    },
+    { texts: ['LA BODEGA', 'CUCHAREO'] },
+  )
+  // 3F 307 LA BODEGA Spanish tapas menu easel card
+  atlas.addPanel(
+    'laBodegaMenu',
+    0.76,
+    1.12,
+    (c, w, h) => {
+      c.fillStyle = '#231b18'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#f2eadc'
+      c.fillRect(w * 0.07, h * 0.07, w * 0.86, h * 0.86)
+      c.fillStyle = '#7c2e24'
+      c.fillRect(w * 0.07, h * 0.07, w * 0.86, h * 0.16)
+      label(c, 'LA BODEGA', w * 0.5, h * 0.15, h * 0.075, '#fff5e4', 760, 'center', w * 0.76)
+      label(c, 'SPANISH TAPAS & PAELLA', w * 0.5, h * 0.32, h * 0.055, '#5a3225', 700, 'center', w * 0.78)
+      for (let i = 0; i < 4; i++) {
+        const y = h * (0.45 + i * 0.11)
+        c.fillStyle = '#cbbba5'
+        c.fillRect(w * 0.14, y, w * 0.72, 2)
+      }
+      label(c, 'DINNER  17:00 – 23:00', w * 0.5, h * 0.84, h * 0.055, '#3b2b24', 660, 'center', w * 0.76)
+    },
+    { texts: ['LA BODEGA', 'SPANISH TAPAS & PAELLA'] },
+  )
+  // 2F Aoba Plaza tree-column architectural medallion plaque (2f_greenplace_aoba_plaza_02.jpg)
+  atlas.addPanel(
+    'aobaPlaque',
+    1.76,
+    0.58,
+    (c, w, h) => {
+      c.fillStyle = '#f3f1e9'
+      c.fillRect(0, 0, w, h)
+      c.strokeStyle = '#c8c4b8'
+      c.lineWidth = 4
+      c.strokeRect(4, 4, w - 8, h - 8)
+      c.fillStyle = '#4e7845'
+      c.fillRect(w * 0.08, h * 0.84, w * 0.84, Math.max(3, h * 0.05))
+      label(c, 'UMEKITA', w * 0.5, h * 0.25, h * 0.21, '#394c37', 700, 'center', w * 0.78)
+      label(c, 'GREEN PLACE', w * 0.5, h * 0.62, h * 0.42, '#222823', 800, 'center', w * 0.88)
+    },
+    { texts: ['UMEKITA', 'GREEN PLACE'] },
+  )
+  return atlas
+}
 
 function canopy(b: Batch, edge: Point[], height: number, voids: Point[][] = []) {
   const loop = (ring: Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
@@ -105,7 +182,7 @@ function screen(b: Batch, x: number, y: number, z: number, w: number, yaw: numbe
   for (const h of [0.11, 3.27, 4.98]) b.block(x, y + h, z, w, 0.091, 0.116, frame, steel, yaw)
 }
 
-function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
+function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>, pbr: ReturnType<typeof oscRetailPbr>) {
   const b = new Batch(g),
     details = new Batch(g)
   posts(b, foodPosts, 17.61)
@@ -196,33 +273,33 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     ),
   )
   planter(b, kit, -7.1, 18.39, 2.19, 21, 2.44, pi / 2, 501, 0.265, 0xfff4d6)
+  // 3F 305 焼肉うしごろ twilight storefront brass/walnut mullions & warm doorway uplight
+  // (center bay z in [-6.82, +4.18] at x = -5.44 facing +x; strictly y = 12, zero 2F Food Court impact)
+  for (const mz of [-6.7, -4.1, -1.32, 1.45, 4.05]) {
+    b.block(-5.34, 14.55, mz, 0.08, 4.95, 0.09, 0x9f815c, pbr.brushedBronze)
+    details.block(-5.36, 14.55, mz + 0.14, 0.055, 4.9, 0.06, 0xbfa387, pbr.walnut)
+  }
+  b.block(-5.18, 15.12, -1.32, 0.44, 0.12, 3.8, 0x302b28, pbr.darkCharcoalFrame)
+  b.block(-5.18, 15.04, -1.32, 0.36, 0.036, 3.55, 0xffdba4, glow)
+  b.block(-5.33, 12.06, -1.32, 0.08, 0.038, 3.4, 0xffd796, glow)
   b.finish()
   details.finish(55)
 }
 
-function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
+function hillTerrace(
+  g: T.Group,
+  kit: ReturnType<typeof greeneryKit>,
+  pbr: ReturnType<typeof oscRetailPbr>,
+  polishAtlas: OscSignAtlas,
+) {
   const b = new Batch(g),
     detail = new Batch(g)
   posts(b, hillPosts.slice(0, 6), 17.57)
   posts(b, hillPosts.slice(6), 11.29)
   trim(b, hillEdge, 6, [5, 6])
   trim(b, summit, 12, [5, 12])
-  const roof: Point[] = [
-    [-36, 13.55],
-    [14.23, 9.82],
-    [22.9, 8.87],
-    [25.1, 7.2],
-    [26.4, 4.14],
-    [26.4, -4.76],
-    [24.2, -7.8],
-    [20.2, -9.34],
-    [-33.9, -15.91],
-    [-36.06, -14.6],
-    [-38, -12.1],
-    [-39.4, 7.31],
-  ]
-  canopy(b, roof, 17.53)
-  trim(b, roof, 18.37)
+  canopy(b, hillRoofEdge, 17.53)
+  trim(b, hillRoofEdge, 18.37)
   for (const y of [5.33, 11.32, 17.28]) {
     for (let i = -32; i < 26; i += 2.3) {
       const span = 11.6 - i * 0.104
@@ -359,11 +436,89 @@ function hillTerrace(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       'Green Place Unit 107 notice',
     ),
   )
+
+  // ---- Targeted 3F Twilight Polish (strictly y = 12, clear of walking lane & ramps!) ----
+  const parkYaw = pi - 0.112
+
+  // 1. 3F 301 skai terrace: 3 cream/beige patio parasols + olive bistro tables & rattan chairs
+  for (const spot of skaiTerraceSpots) {
+    // Weighted matte-charcoal umbrella base + slender central parasol pole
+    detail.block(spot.u, 12.025, spot.v, 0.48, 0.045, 0.48, 0x2d3133, pbr.darkCharcoalFrame, spot.yaw)
+    detail.pipe(spot.u, 12.04, spot.v, spot.u, 14.52, spot.v, 0.055, 0x303437, steel)
+    // Stepped warm cream/beige square patio parasol canopy (FrontSide boxes — 0 DoubleSide!)
+    b.block(spot.u, 14.34, spot.v, 2.26, 0.055, 2.26, 0xdfd0ba, pbr.champagneLimestone, spot.yaw)
+    b.block(spot.u, 14.42, spot.v, 1.56, 0.065, 1.56, 0xe7d9c5, pbr.champagneLimestone, spot.yaw)
+    b.block(spot.u, 14.5, spot.v, 0.72, 0.065, 0.72, 0xefe3d2, pbr.champagneLimestone, spot.yaw)
+    detail.block(spot.u, 14.56, spot.v, 0.12, 0.07, 0.12, 0x34383b, pbr.darkCharcoalFrame, spot.yaw)
+    // 4 slim dark parasol rib arms underneath
+    for (const ang of [0, pi / 2]) {
+      detail.block(spot.u, 14.29, spot.v, 2.18, 0.024, 0.032, 0x35393c, steel, spot.yaw + ang + pi / 4)
+    }
+    // Olive-green square café bistro table (matching 3f_greenplace_skai_terrace_01.jpg!)
+    detail.block(spot.u, 12.73, spot.v, 0.78, 0.042, 0.78, 0x5b6656, solid, spot.yaw)
+    for (const s of [-0.26, 0.26]) {
+      const [lx, lz] = localPoint(spot.u, spot.v, spot.yaw, s, 0)
+      detail.pipe(lx, 12.02, lz, lx, 12.71, lz, 0.032, 0x313538, steel)
+    }
+    contact(detail, spot.u, 12.008, spot.v, 1.5, 1.4)
+    // 2 woven rattan/charcoal patio chairs tucked left & right parallel to skai storefront
+    for (const side of [-1, 1]) {
+      const [cx, cz] = localPoint(spot.u, spot.v, spot.yaw, side * 0.58, 0)
+      detail.block(cx, 12.45, cz, 0.44, 0.055, 0.44, 0x4b4640, solid, spot.yaw)
+      const [bx, bz] = localPoint(spot.u, spot.v, spot.yaw, side * 0.78, 0)
+      detail.block(bx, 12.69, bz, 0.06, 0.42, 0.44, 0x575148, solid, spot.yaw)
+      detail.pipe(cx, 12.02, cz, cx, 12.43, cz, 0.042, 0x323639, steel)
+    }
+  }
+  // Potted olive accents neatly flanking skai's entrance glass
+  for (const s of [-5.6, 5.6]) {
+    const [px, pz] = localPoint(18, -5.1, parkYaw, s, 0.48)
+    detail.block(px, 12.28, pz, 0.56, 0.56, 0.56, 0x444745, pbr.darkCharcoalFrame, 0, 0, 0, post)
+    detail.block(px, 12.56, pz, 0.54, 0.62, 0.54, 0x87a86b, kit.mat, s, 0, 0, kit.shrubbery)
+  }
+
+  // 2. 3F 307 LA BODEGA – CUCHAREO twilight amber sign/bar glow & Spanish bistro trim
+  const [lbX, lbZ] = localPoint(-13.2, -8.14, parkYaw, 0, 0.1)
+  b.block(lbX, 15.22, lbZ, 4.78, 0.88, 0.08, 0x261c17, pbr.darkCharcoalFrame, parkYaw)
+  const [lbSignX, lbSignZ] = localPoint(-13.2, -8.14, parkYaw, 0, 0.155)
+  polishAtlas.stamp('laBodegaTransom', lbSignX, 15.22, lbSignZ, parkYaw, { w: 4.6, h: 0.78 })
+  // Warm amber architectural bistro portal mullions & thin 0.04 m vertical bar-glow coves
+  for (const s of [-6.0, -2.4, 2.4, 6.0]) {
+    const [mx, mz] = localPoint(-13.2, -8.14, parkYaw, s, 0.07)
+    b.block(mx, 14.52, mz, 0.1, 4.96, 0.11, 0x2a2625, pbr.darkCharcoalFrame, parkYaw)
+  }
+  for (const s of [-2.28, 2.28]) {
+    const [gx, gz] = localPoint(-13.2, -8.14, parkYaw, s, 0.09)
+    b.block(gx, 13.75, gz, 0.04, 3.1, 0.04, 0xffc472, glow, parkYaw)
+  }
+  const [lbTopX, lbTopZ] = localPoint(-13.2, -8.14, parkYaw, 0, 0.12)
+  b.block(lbTopX, 14.74, lbTopZ, 4.68, 0.04, 0.06, 0xffcc80, glow, parkYaw)
+  // Slim illuminated Spanish tapas menu easel tucked 0.18 m off glass (inside storefront clearance)
+  const [meX, meZ] = localPoint(-13.2, -8.14, parkYaw, 3.15, 0.18)
+  detail.block(meX, 12.76, meZ, 0.82, 1.2, 0.07, 0x292320, pbr.darkCharcoalFrame, parkYaw)
+  const [meFaceX, meFaceZ] = localPoint(-13.2, -8.14, parkYaw, 3.15, 0.22)
+  polishAtlas.stamp('laBodegaMenu', meFaceX, 12.76, meFaceZ, parkYaw, { w: 0.76, h: 1.12 })
+
+  // 3. 3F 302 THE PUBLIC PLUM twilight storefront brass/wood mullions & warm doorway uplight
+  const plumYaw = 0.105
+  for (const s of [-12.0, -7.2, -2.4, 2.4, 7.2, 12.0]) {
+    const [px, pz] = localPoint(-10.3, 7.75, plumYaw, s, 0.08)
+    b.block(px, 14.52, pz, 0.08, 4.92, 0.09, 0x9f815c, pbr.brushedBronze, plumYaw)
+    const [wx, wz] = localPoint(-10.3, 7.75, plumYaw, s + 0.13, 0.07)
+    detail.block(wx, 14.52, wz, 0.055, 4.86, 0.06, 0xd1b084, pbr.warmOak, plumYaw)
+  }
+  const [plumDoorX, plumDoorZ] = localPoint(-10.3, 7.75, plumYaw, 0, 0.16)
+  b.block(plumDoorX, 15.1, plumDoorZ, 4.8, 0.11, 0.36, 0x313531, pbr.darkCharcoalFrame, plumYaw)
+  b.block(plumDoorX, 15.02, plumDoorZ, 4.5, 0.036, 0.26, 0xffdba4, glow, plumYaw)
+  const [plumBaseX, plumBaseZ] = localPoint(-10.3, 7.75, plumYaw, 0, 0.09)
+  b.block(plumBaseX, 12.06, plumBaseZ, 4.5, 0.036, 0.07, 0xffd796, glow, plumYaw)
+
   b.finish()
   detail.finish(106)
+  polishAtlas.flush(g, 96)
 }
 
-function aoba(g: T.Group) {
+function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: OscSignAtlas) {
   const b = new Batch(g),
     small = new Batch(g)
   const center = new T.Vector3(-172, 0, -168)
@@ -407,6 +562,16 @@ function aoba(g: T.Group) {
     for (let j = 0; j < 8; j++) {
       const yaw = (j * pi) / 4
       b.pipe(x, 16.84, z, x + Math.cos(yaw) * 3.49, 18.35, z + Math.sin(yaw) * 3.49, 0.156, white, steel)
+    }
+    // 2F Aoba Plaza hanging UMEKITA GREEN PLACE architectural medallion plaque on tree-column mast
+    // (mounted at y = 8.48 cleanly above 2F head height; matching 2f_greenplace_aoba_plaza_02.jpg!)
+    b.pipe(x, 8.16, z, x, 8.22, z, 1.4, 0x3b4042, pbr.darkCharcoalFrame)
+    b.pipe(x, 8.74, z, x, 8.8, z, 1.4, 0x3b4042, pbr.darkCharcoalFrame)
+    for (const dir of [0.549, 0.549 + pi]) {
+      const [bx, bz] = localPoint(x, z, dir, 0, 0.72)
+      b.block(bx, 8.48, bz, 1.84, 0.64, 0.06, 0x34393b, pbr.darkCharcoalFrame, dir)
+      const [px, pz] = localPoint(x, z, dir, 0, 0.76)
+      plaqueAtlas.stamp('aobaPlaque', px, 8.48, pz, dir, { w: 1.76, h: 0.58 })
     }
   }
   for (const [i, [x, z]] of cores.entries()) {
@@ -511,6 +676,7 @@ function aoba(g: T.Group) {
   })
   b.finish()
   small.finish(81)
+  plaqueAtlas.flush(g, 92)
 }
 
 function approach(g: T.Group) {
@@ -613,6 +779,8 @@ export function greenPlaceArt(scene: T.Scene) {
   group.name = 'Green Place'
   scene.add(group)
   const kit = greeneryKit(scene)
+  const pbr = oscRetailPbr()
+  const polishAtlas = createGreenPlacePolishAtlas()
   function at(site: Site) {
     const g = new T.Group()
     g.position.set(site.x, 0, site.z)
@@ -620,9 +788,9 @@ export function greenPlaceArt(scene: T.Scene) {
     group.add(g)
     return g
   }
-  foodCourt(at(foodWing), kit)
-  hillTerrace(at(hill), kit)
-  aoba(group)
+  foodCourt(at(foodWing), kit, pbr)
+  hillTerrace(at(hill), kit, pbr, polishAtlas)
+  aoba(group, pbr, polishAtlas)
   approach(group)
   const display = showcases(scene, greenPlaceRows, 'Green Place')
   return (p: Pos) => {

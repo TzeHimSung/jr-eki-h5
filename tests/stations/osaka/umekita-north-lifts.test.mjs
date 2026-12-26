@@ -23,15 +23,17 @@ const controls = async (t) => {
   return { c, camera, root }
 }
 
-test('Umekita Green Place (B1-3F) and Grand Green North JAM BASE (1F-2F) lifts have walkable public landings', () => {
+test('Umekita Green Place (B1-3F) and Grand Green North JAM BASE (1F-3F) lifts have walkable public landings', () => {
   assert.deepEqual(
     greenPlaceLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
     ['B1', '1F', '2F', '3F'],
   )
   assert.deepEqual(
     jamBaseLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['1F', '2F'],
+    ['1F', '2F', '3F'],
   )
+  assert.deepEqual(jamBaseLift.numbers, [1, 2, 3])
+  assert.ok(pin('jamBaseLift3'), 'jamBaseLift3 curated pin registered')
   for (const lift of umekitaNorthLifts) {
     for (const y of lift.levels) {
       const p = landing(lift, y)
@@ -42,11 +44,12 @@ test('Umekita Green Place (B1-3F) and Grand Green North JAM BASE (1F-2F) lifts h
       const [bx, bz] = localPoint(lift.x, lift.z, lift.shaft.yaw, 0, -(lift.shaft.depth / 2 + 1.2))
       assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined)
       assert.equal(liftAt(w, { ...p, y: -12 }), undefined)
+      assert.equal(liftAt(w, { ...p, y: 15 }), undefined)
     }
   }
 })
 
-test('Riding Umekita Green Place (1F->3F->2F) and JAM BASE (1F->2F->1F) lifts preserves running mode', async (t) => {
+test('Riding Umekita Green Place (1F->3F->2F) and JAM BASE (1F->3F->2F->1F) lifts preserves running mode', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, pairs] of [
@@ -61,7 +64,8 @@ test('Riding Umekita Green Place (1F->3F->2F) and JAM BASE (1F->2F->1F) lifts pr
     [
       jamBaseLift,
       [
-        [0, 6],
+        [0, 12],
+        [12, 6],
         [6, 0],
       ],
     ],
@@ -82,7 +86,7 @@ test('Riding Umekita Green Place (1F->3F->2F) and JAM BASE (1F->2F->1F) lifts pr
   }
 })
 
-test('Public routes connect Umekita Green Place and JAM BASE lifts across floors without crossing JR gates', async (t) => {
+test('Public routes connect Umekita Green Place and JAM BASE lifts across 1F–3F without crossing JR gates', async (t) => {
   const guide = await makeGuide(w, async (f) => gunzipSync(readFileSync('public/stations/osaka/' + f)))
   t.after(guide.dispose)
   for (const [fromId, toId] of [
@@ -90,6 +94,8 @@ test('Public routes connect Umekita Green Place and JAM BASE lifts across floors
     ['greenPlaceLift3', 'umekitaGreenPlace'],
     ['jamBaseLift1', 'jamBase'],
     ['grandGreenNorth', 'jamBaseLift2'],
+    ['jamBaseLift1', 'jamBaseLift3'],
+    ['jamBase', 'jamBaseLift3'],
   ]) {
     const a = pin(fromId),
       b = pin(toId)

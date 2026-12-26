@@ -112,11 +112,11 @@ const PHASE3_DAIMARU_SURVEY_SPOTS = [
   'daimaru-3f-luxury-prada-gucci',
 ]
 
-test('Phase 3 Contracts: 54 lifts / 198 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
-  assert.equal(w.lifts.length, 54)
+test('Phase 3 Contracts: 55 lifts / 204 landings, unique pins, zero CJK in en, staff/meeting points, floorLabel 3F, and Granvia 1F untouched', () => {
+  assert.equal(w.lifts.length, 55)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    198,
+    204,
   )
   for (const lift of daimaruInteriorLifts) {
     assert.ok(w.lifts.includes(lift), `missing lift ${lift.id}`)

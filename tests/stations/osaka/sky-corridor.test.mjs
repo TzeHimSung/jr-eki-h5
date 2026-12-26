@@ -23,7 +23,7 @@ test('3F North Gate Sky Corridor connects Carillon 2F stairs (#66), 3F East/West
   assert.ok(w.ramps.includes(carillonStair))
   assert.ok(w.ramps.includes(westStair))
   assert.ok(w.lifts.includes(westCorridorLift))
-  assert.equal(w.lifts.length, 54)
+  assert.equal(w.lifts.length, 55)
   assert.deepEqual(
     westCorridorLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
     ['1F', '2F', '3F'],

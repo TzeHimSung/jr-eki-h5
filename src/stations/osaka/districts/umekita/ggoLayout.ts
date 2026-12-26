@@ -12,6 +12,67 @@ const s = ggo.at(southSite),
 const { rows: ggoRows, row } = shops(ggo)
 export { ggoRows }
 
+// Shared single-source-of-truth escalator well cutouts and Park Tower West-1 lift anchor
+// in southSite / jamSite local (u, v) coordinates (consumed by grandGreen.ts, ggoLiftLayout.ts,
+// ggoSouthUpperLayout.ts, and ggoNorthUpperLayout.ts).
+export const GGO_GATE_ESC_2TO3 = {
+  u0: -33.5,
+  v0: 15.8,
+  u1: -45.5,
+  v1: 15.8,
+  half: 1.72,
+  hole: [
+    [-46.2, 13.6],
+    [-32.8, 13.6],
+    [-32.8, 18.0],
+    [-46.2, 18.0],
+  ] as Point[],
+} as const
+
+export const GGO_PARK_ESC_1TO2 = {
+  u0: -38.0,
+  v0: -36.5,
+  u1: -50.8,
+  v1: -36.5,
+  half: 1.72,
+  hole: [
+    [-51.6, -38.7],
+    [-37.2, -38.7],
+    [-37.2, -34.3],
+    [-51.6, -34.3],
+  ] as Point[],
+} as const
+
+export const GGO_PARK_ESC_2TO3 = {
+  u0: -38.0,
+  v0: -42.0,
+  u1: -50.8,
+  v1: -42.0,
+  half: 1.72,
+  hole: [
+    [-51.6, -44.2],
+    [-37.2, -44.2],
+    [-37.2, -39.8],
+    [-51.6, -39.8],
+  ] as Point[],
+} as const
+
+export const GGO_NORTH_ESC_2TO3 = {
+  u0: -34.0,
+  v0: -36.5,
+  u1: -34.0,
+  v1: -49.3,
+  half: 1.72,
+  hole: [
+    [-36.2, -50.0],
+    [-31.8, -50.0],
+    [-31.8, -35.8],
+    [-36.2, -35.8],
+  ] as Point[],
+} as const
+
+export const GGO_PARK_LIFT_LOCAL = { u: -42.0, v: -30.0 } as const
+
 // Local coordinates projected from the individual 2025 building rings,
 // including the offset between the hotel and the office podium.
 // PLATEAU 2ed9445d
@@ -260,7 +321,23 @@ for (const y of [0, 6]) {
           [8, -51, 6.1],
         ],
   )
-  building(southSite, parkTower, y, [], true)
+  building(
+    southSite,
+    parkTower,
+    y,
+    y === 6
+      ? [
+          [14, -54.08, 3.8],
+          [14, -48.5, 5.0],
+        ]
+      : [
+          [0, -138.6, 7.6],
+          [14, -49.5, 6.8],
+          [17, -34.6, 6.4],
+          [20, -35.0, 7.2],
+          [30, -99.6, 7.2],
+        ],
+  )
   building(
     jamSite,
     canopy,
@@ -335,6 +412,67 @@ s.passage(
   ],
   6.72,
   'footbridge',
+)
+// Park Tower 2F skybridge threshold stitches across Edge 14 (courts[0] & courts[1]).
+s.passage(
+  6,
+  [
+    [-47.5, -9.5],
+    [-49.7, -14.8],
+  ],
+  4.4,
+  'footbridge',
+)
+s.passage(
+  6,
+  [
+    [-53.2, -7.2],
+    [-54.6, -12.0],
+  ],
+  3.8,
+  'footbridge',
+)
+// Park Tower 1F outdoor approaches: NW Waldorf Astoria porte-cochere (Edge 0),
+// courtyard entrances (Edges 14 & 17), east park portal (Edge 20), and north portal (Edge 30).
+s.passage(
+  0,
+  [
+    [-138.0, -33.0],
+    [-142.5, -44.2],
+  ],
+  7.2,
+)
+s.passage(
+  0,
+  [
+    [-50.5, -13.8],
+    [-47.2, -4.2],
+  ],
+  6.6,
+)
+s.passage(
+  0,
+  [
+    [-35.6, -12.4],
+    [-33.6, -8.6],
+  ],
+  6.0,
+)
+s.passage(
+  0,
+  [
+    [6.2, -35.0],
+    [10.4, -35.0],
+  ],
+  7.0,
+)
+s.passage(
+  0,
+  [
+    [-98.6, -50.2],
+    [-104.4, -60.8],
+  ],
+  6.8,
 )
 s.passage(
   6,
@@ -723,6 +861,13 @@ export const gardenLink: Point[] = [
 p.passage(-6, gardenLink, 9.8, 'subway')
 s.floor(-6, -100.8, -25.1, -16.3, 16.7, 'subway')
 s.floor(-6, -19.6, -15.4, 2, 15.89, 'subway')
+// B1 Park Tower West-1 Lift Vestibule joining Time Out Market across open east bay u in [-28.2, -20.5]
+// (strictly clear of markets[8] PIZZA TIMEWARP ending at u = -28.625, v = -24.51).
+s.floor(-6, -46.5, -34.5, -20.5, -24.8, 'subway')
+s.block(-6, -33.5, -34.38, 26.0, 0.24, 0, 4.2)
+s.block(-6, -46.38, -29.65, 0.24, 9.7, 0, 4.2)
+s.block(-6, -20.62, -29.65, 0.24, 9.7, 0, 4.2)
+s.block(-6, -37.5, -24.95, 18.0, 0.24, 0, 4.2)
 s.passage(
   -6,
   [

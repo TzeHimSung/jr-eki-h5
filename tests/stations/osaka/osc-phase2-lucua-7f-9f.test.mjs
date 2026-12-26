@@ -112,7 +112,7 @@ const PHASE2_SURVEY_SPOTS = [
 ]
 
 test('Phase 2 Contracts: 4 extended lifts (to 10F), unique pins, zero CJK in en, staff/meeting points, and 14F Tenku Farm closed', () => {
-  assert.equal(w.lifts.length, 54)
+  assert.equal(w.lifts.length, 55)
   assert.deepEqual(carillonLift.levels, [-12, -6, 0, 6, 12, 15, 18, 22, 26, 29.5, 33, 39])
   assert.deepEqual(carillonLift.numbers, [-2, -1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
   assert.equal(carillonLiftPlan.pins.length, 12)

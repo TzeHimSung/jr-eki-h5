@@ -58,6 +58,9 @@ import {
 } from '../districts/south/lucuaSouth1213Layout.ts'
 import { granviaCameraCeilings } from '../districts/south/granviaLayout.ts'
 import { kitteUpperCameraCeilings } from '../districts/west/kitteUpperLayout.ts'
+import { ggoSouthUpperCameraCeilings } from '../districts/umekita/ggoSouthUpperLayout.ts'
+import { ggoNorthUpperCameraCeilings } from '../districts/umekita/ggoNorthUpperLayout.ts'
+import { greenPlaceCameraCeilings } from '../districts/umekita/greenPlaceLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
 
 // Camera sweeps need the suspended ceilings (including recessed fixtures)
@@ -488,6 +491,12 @@ for (const c of lucuaSouth1011CameraCeilings)
 for (const c of lucuaSouth1213CameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 for (const c of granviaCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 for (const c of kitteUpperCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps], c.holes)
+for (const c of ggoSouthUpperCameraCeilings)
+  room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [], c.holes)
+for (const c of ggoNorthUpperCameraCeilings)
+  room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
+for (const c of greenPlaceCameraCeilings)
+  room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
 room(
   [
     [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],

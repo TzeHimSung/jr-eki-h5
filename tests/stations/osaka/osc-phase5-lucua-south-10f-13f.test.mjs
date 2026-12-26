@@ -117,11 +117,11 @@ const PHASE5_LUCUA_SOUTH_SURVEY_SPOTS = [
   'lucua-13f-sqex-nexus-popmart',
 ]
 
-test('Phase 5 Contracts: 54 lifts / 198 landings, <=560 places, compact 2-col lift threshold (>8), 10F–13F pins/staff/hoardings/overlooks & zero CJK in en', () => {
-  assert.equal(w.lifts.length, 54)
+test('Phase 5 Contracts: 55 lifts / 204 landings, <=560 places, compact 2-col lift threshold (>8), 10F–13F pins/staff/hoardings/overlooks & zero CJK in en', () => {
+  assert.equal(w.lifts.length, 55)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    198,
+    204,
   )
   // Approved Umeda Direct-Link Expansion P1 curated places ceiling (<=560)
   assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)

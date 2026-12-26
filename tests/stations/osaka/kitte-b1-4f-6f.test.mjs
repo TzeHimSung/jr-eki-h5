@@ -79,11 +79,11 @@ const read = async (f) =>
   gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
 
-test('Phase 2 Contracts: 54 lifts / 198 landings, <=560 places, unique IDs, trilingual copy (0 CJK in en), staff/meeting points, floorLabel 4F-6F & ambience', () => {
-  assert.equal(w.lifts.length, 54)
+test('Phase 2 Contracts: 55 lifts / 204 landings, <=560 places, unique IDs, trilingual copy (0 CJK in en), staff/meeting points, floorLabel 4F-6F & ambience', () => {
+  assert.equal(w.lifts.length, 55)
   assert.equal(
     w.lifts.reduce((sum, l) => sum + l.stops.length, 0),
-    198,
+    204,
   )
   assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)
   assert.equal(kitteLifts.length, 2)
@@ -497,8 +497,8 @@ test('VRAM / Art / Coplanar Discipline: 5 OscSignAtlases (2 B1 + 3 Upper, <=12% 
   assert.equal(isOscPbrCached(), false, 'oscRetailPbr cache must clear after resetArt()')
 })
 
-test('Phase 2 4K Survey Spots: all 12 spots (4 B1 + 8 Upper/2F) registered (total 555), walkable & clear shoulder-camera sightlines', async (t) => {
-  assert.equal(surveySpots.length, 555)
+test('Phase 2 4K Survey Spots: all 12 spots (4 B1 + 8 Upper/2F) registered (total 571), walkable & clear shoulder-camera sightlines', async (t) => {
+  assert.equal(surveySpots.length, 571)
   const expectedSpots = [...kitteB1SurveySpots, ...kitteUpperSurveySpots]
   assert.equal(expectedSpots.length, 12)
 

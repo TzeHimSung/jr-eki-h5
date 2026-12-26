@@ -328,7 +328,7 @@ function buildGreenPlaceBank(scene: T.Scene) {
   }
 }
 
-// 2. Grand Green Osaka North / JAM BASE standalone 1F-2F elevator
+// 2. Grand Green Osaka North / JAM BASE standalone 1F-3F elevator (EV2)
 function buildJamBaseBank(scene: T.Scene) {
   const led = floorDisplay('1F')
   const { width: w, depth: d } = jamBaseLift.shaft // 2.66 x 2.66
@@ -337,6 +337,7 @@ function buildJamBaseBank(scene: T.Scene) {
   const h = 5.2
   const doorHalf = 0.86
   const doorH = 2.4
+  const jamIdleParkY = 24.0
 
   const portals = jamBaseLift.levels.map((y, idx) => {
     const g = new T.Group()
@@ -387,7 +388,7 @@ function buildJamBaseBank(scene: T.Scene) {
       umedaFaceMaterial(
         {
           jp: 'エレベーター · 北館',
-          en: 'Elevators · JAM BASE 1F / 2F',
+          en: 'Elevators · JAM BASE 1F–3F',
           floor: liftFloor(jamBaseLift.numbers[idx]),
           icons: ['elevator'],
         },
@@ -425,7 +426,7 @@ function buildJamBaseBank(scene: T.Scene) {
 
   const cabinG = new T.Group()
   cabinG.name = 'Grand Green North JAM BASE lift cabin'
-  cabinG.position.set(jamBaseLift.x, 14.5, jamBaseLift.z)
+  cabinG.position.set(jamBaseLift.x, jamIdleParkY, jamBaseLift.z)
   cabinG.rotation.y = jamBaseLiftYaw
   scene.add(cabinG)
 
@@ -456,18 +457,19 @@ function buildJamBaseBank(scene: T.Scene) {
   cb.block(0, ch - 0.13, chd - 0.05, cw - 0.34, 0.18, 0.09, darkBase, steel)
   cb.wall(0, ch - 0.13, chd - 0.11, 0.44, 0.15, pi, led.material)
 
-  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.72, 0.22, darkBase, steel)
-  for (let i = 0; i < 2; i++) {
-    cb.block(chw - 0.124, 1.04 + i * 0.16, 0.44, 0.014, 0.072, 0.072, warm, glow)
+  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.78, 0.22, darkBase, steel)
+  for (let i = 0; i < 3; i++) {
+    cb.block(chw - 0.124, 0.98 + i * 0.14, 0.44, 0.014, 0.072, 0.072, warm, glow)
   }
   cb.wall(
     chw - 0.1,
     1.46,
     -0.1,
     0.56,
-    0.52,
+    0.58,
     -pi / 2,
     directoryMat('GRAND GREEN OSAKA', '北館 JAM BASE', [
+      ['3F', 'Blooming Kitchen · Camp'],
       ['2F', 'Yurindo · Grand Front Link'],
       ['1F', 're:Dine · Umekita Park'],
     ]),
@@ -489,12 +491,12 @@ function buildJamBaseBank(scene: T.Scene) {
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
     for (const { g, y, slide } of portals) {
-      g.visible = dist < 115 && Math.abs(p.y - y) < 8.5
+      g.visible = (dist < 115 && Math.abs(p.y - y) < 8.5) || !!ride
       slide(docked && ride.y === y ? open : 0)
     }
     cabinG.visible = !!ride
     if (!ride) {
-      cabinG.position.set(jamBaseLift.x, 14.5, jamBaseLift.z)
+      cabinG.position.set(jamBaseLift.x, jamIdleParkY, jamBaseLift.z)
       if (dist < 42) {
         const nearest = jamBaseLift.levels.reduce(
           (best, lv, i) => (Math.abs(lv - p.y) < Math.abs(jamBaseLift.levels[best] - p.y) ? i : best),

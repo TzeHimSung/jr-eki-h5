@@ -11,6 +11,8 @@ import { arcades } from './districts/underground/underground.ts'
 import { greenPlaceArt } from './districts/umekita/greenPlace.ts'
 import { umekitaPlaza } from './districts/umekita/umekitaPlaza.ts'
 import { grandGreenArt } from './districts/umekita/grandGreen.ts'
+import { ggoSouthUpperArt } from './districts/umekita/ggoSouthUpperArt.ts'
+import { ggoNorthUpperArt } from './districts/umekita/ggoNorthUpperArt.ts'
 import { grandFront } from './districts/umekita/grandFront.ts'
 import { southGate } from './station/southGate.ts'
 import { daimaruBasementArt } from './districts/south/daimaruBasementArt.ts'
@@ -91,6 +93,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const plaza = umekitaPlaza(scene)
   const terraces = greenPlaceArt(scene)
   const cityPark = grandGreenArt(scene)
+  const ggoSouthUpper = ggoSouthUpperArt(scene)
+  const ggoNorthUpper = ggoNorthUpperArt(scene)
   const grand = grandFront(scene)
   const yodobashi = linksDistrict(scene)
   const east = eastDistrict(scene)
@@ -295,6 +299,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     plaza(time, p)
     terraces(p)
     cityPark(time, p)
+    ggoSouthUpper(p)
+    ggoNorthUpper(p)
     grand(p, time)
     yodobashi(time, p)
     east(time, p)

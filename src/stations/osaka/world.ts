@@ -111,7 +111,22 @@ import {
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
-import { ggo, ggoRows } from './districts/umekita/ggoLayout.ts'
+import { ggo, ggoRows, southSite } from './districts/umekita/ggoLayout.ts'
+import {
+  GGO_GATE_3F_INDOOR_OUTLINE,
+  GGO_GATE_3F_OUTLINE,
+  GGO_GATE_3F_POOL_FRAME,
+  ggoSouthUpperMeetingPoints,
+  ggoSouthUpperPlan,
+  ggoSouthUpperStaff,
+} from './districts/umekita/ggoSouthUpperLayout.ts'
+import {
+  GGO_NORTH_3F_TERRACE_RING,
+  ggoNorthUpperMeetingPoints,
+  ggoNorthUpperPlan,
+  ggoNorthUpperStaff,
+  jamToWorld,
+} from './districts/umekita/ggoNorthUpperLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
@@ -229,6 +244,8 @@ export const staff = [
   ...bridgeStaff,
   ...counterStaff(greenPlaceRows),
   ...counterStaff(ggoRows),
+  ...ggoSouthUpperStaff,
+  ...ggoNorthUpperStaff,
   ...counterStaff(linksRows),
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
@@ -337,6 +354,8 @@ places.push(
   ...plaza.pins,
   ...greenPlace.pins,
   ...ggo.pins,
+  ...ggoSouthUpperPlan.pins,
+  ...ggoNorthUpperPlan.pins,
   ...linksPlan.pins,
   ...hanshin.pins,
   ...south.pins,
@@ -514,6 +533,7 @@ export const navZones: readonly NavZone[] = [
   { flag: 0x0020, yMin: 12, x0: -315, x1: -176, z0: -92, z1: -48 },
   // Umekita North 3F+ (Green Place 3F, Grand Green South/North 3F, Grand Front 3F-9F)
   { flag: 0x0040, yMin: 12, x0: -435, x1: 165, z0: -560, z1: -135 },
+  { flag: 0x0040, yMin: 12, x0: -435, x1: -230, z0: -136, z1: -105 },
   // LINKS UMEDA / Yodobashi 3F-9F
   { flag: 0x0080, yMin: 12, x0: 65, x1: 220, z0: -245, z1: -115 },
   // Hanshin Department Store 3F-9F
@@ -642,6 +662,8 @@ export const meetingPoints: Spawn[] = [
   ...inogate6fMeetingPoints,
   ...kitteB1MeetingPoints,
   ...kitteUpperMeetingPoints,
+  ...ggoSouthUpperMeetingPoints,
+  ...ggoNorthUpperMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -838,6 +860,23 @@ function nearestPlatform(p: Pos) {
   }
   if (best !== undefined) return { track: tracks[best], along }
 }
+const ggoNorth3fTerraceWorld = GGO_NORTH_3F_TERRACE_RING.map(([u, v]) => jamToWorld(u, v))
+const ggoGate3fWorld = GGO_GATE_3F_OUTLINE.map(([u, v]) =>
+  localPoint(southSite.x, southSite.z, southSite.yaw, u, v),
+)
+const ggoGate3fIndoorWorld = GGO_GATE_3F_INDOOR_OUTLINE.map(([u, v]) =>
+  localPoint(southSite.x, southSite.z, southSite.yaw, u, v),
+)
+const [ggoRenPoolX, ggoRenPoolZ] = localPoint(
+  southSite.x,
+  southSite.z,
+  southSite.yaw,
+  GGO_GATE_3F_POOL_FRAME.centerU,
+  GGO_GATE_3F_POOL_FRAME.centerV,
+)
+const [ggoGrandtablesX, ggoGrandtablesZ] = localPoint(southSite.x, southSite.z, southSite.yaw, -20.0, -26.5)
+const [ggoBloomingKitchenX, ggoBloomingKitchenZ] = jamToWorld(-21.7, -25.8)
+
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
     if (Math.abs(g.y - p.y) > 0.5) return false
@@ -859,8 +898,13 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
       (p.y === 26 &&
         ((p.x >= -210.4 && p.x <= -205.2 && p.z >= 58.2 && p.z <= 86.6) ||
           (p.x >= -230.8 && p.x <= -211.2 && p.z >= 76.5 && p.z <= 81.1))))
+  const ggoNorth3fTerrace = p.y === 12 && inRing(ggoNorth3fTerraceWorld, p.x, p.z)
+  const ggoSouth3fOpenTerrace =
+    p.y === 12 && inRing(ggoGate3fWorld, p.x, p.z) && !inRing(ggoGate3fIndoorWorld, p.x, p.z)
   const indoor =
     !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
+    !ggoNorth3fTerrace &&
+    !ggoSouth3fOpenTerrace &&
     (p.y < 0 ||
       areas.some(
         (a) =>
@@ -878,7 +922,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
       ? 'platform'
       : style === 'cinema' || kitteCarpet
         ? 'carpet'
-        : inogate6f || kitteWood || style === 'deck' || style === 'roofGarden'
+        : inogate6f || kitteWood || ggoNorth3fTerrace || style === 'deck' || style === 'roofGarden'
           ? 'wood'
           : style === 'park'
             ? 'park'
@@ -898,6 +942,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
           falloff(-200, -297, 29),
           waterOn(time) ? falloff(waterFrame.x, waterFrame.z, 15) * 0.58 : 0,
           falloff(-314, -506, 21) * 0.67,
+          localSpot(ggoRenPoolX, 12, ggoRenPoolZ, 28, 2.4) * 0.58,
         )
   const rink = localSpot(iceRinkSite.x, 0, iceRinkSite.z, 26, 3.2)
   const [hkPlazaX, hkPlazaZ] = hankyuLocal(-25, 66)
@@ -925,6 +970,8 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(-232.0, 22, 78.0, 52, 1.8),
     localSpot(-218.0, 26, 68.8, 22, 1.8),
     localSpot(-198.0, 26, 72.0, 20, 1.8),
+    localSpot(ggoGrandtablesX, 12, ggoGrandtablesZ, 28, 2.0) * 0.65,
+    localSpot(ggoBloomingKitchenX, 12, ggoBloomingKitchenZ, 22, 2.0) * 0.62,
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),
