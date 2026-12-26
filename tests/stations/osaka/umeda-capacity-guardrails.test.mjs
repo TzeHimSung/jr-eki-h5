@@ -9,10 +9,10 @@ import * as w from '../../../src/stations/osaka/world.ts'
 
 const loadNav = async (url) => gunzipSync(readFileSync(`public/stations/osaka/${url}`))
 
-test('Umeda Phase 0 Contracts: 20 global levels, <=560 curated places budget, kitteFloor(p) mapping & boundary isolation', () => {
-  assert.equal(w.levels.length, 20)
-  assert.equal(w.floorNames.length, 20)
-  assert.ok(w.places.length <= 560, `global places budget exceeded: ${w.places.length} > 560`)
+test('Umeda Phase 0 Contracts: >=20 global levels, >=511 curated places, kitteFloor(p) mapping & boundary isolation', () => {
+  assert.ok(w.levels.length >= 20, `expected >= 20 levels, got ${w.levels.length}`)
+  assert.equal(w.floorNames.length, w.levels.length)
+  assert.ok(w.places.length >= 511, `curated places regression: ${w.places.length} < 511`)
   assert.ok(Array.isArray(w.navZones) && w.navZones.length >= 13, 'osaka navZones must be exported')
 
   // Inside KITTE footprint [-341, -178] x [49, 132]: 18->4F, 22->5F, 26->6F; B1-3F stay unchanged

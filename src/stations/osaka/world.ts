@@ -130,6 +130,7 @@ import {
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
+import { GFO_IC20_WORLD_BOUNDS } from './districts/umekita/gfoCoreLayout.ts'
 import { southB1 } from './districts/east/sanbangaiLayout.ts'
 import { foodHallPlan, foodHallRows } from './districts/east/foodHallLayout.ts'
 import { transfers, juiceStaff } from './districts/underground/transferLayout.ts'
@@ -510,8 +511,18 @@ export function kitteFloor(p: Pos) {
   if (p.x < -341.0 || p.x > -178.0 || p.z < 49.0 || p.z > 132.0) return
   return kitteFloors[levels[floorIndex(p.y, p)]]
 }
+export function grandFrontFloor(p: Pos) {
+  if (
+    p.x < GFO_IC20_WORLD_BOUNDS.x0 ||
+    p.x > GFO_IC20_WORLD_BOUNDS.x1 ||
+    p.z < GFO_IC20_WORLD_BOUNDS.z0 ||
+    p.z > GFO_IC20_WORLD_BOUNDS.z1
+  )
+    return
+  return levels[floorIndex(p.y, p)] === 76 ? '20F' : undefined
+}
 export function floorLabel(p: Pos) {
-  return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? floorNames[floorIndex(p.y, p)]
+  return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames[floorIndex(p.y, p)]
 }
 
 // Dead-end upper commercial stacks and B2 commercial basements isolated via Detour
@@ -531,9 +542,10 @@ export const navZones: readonly NavZone[] = [
   { flag: 0x0010, yMin: 12, x0: -345, x1: -176, z0: 46, z1: 135 },
   // INOGATE Osaka / Barchica 03 3F-6F
   { flag: 0x0020, yMin: 12, x0: -315, x1: -176, z0: -92, z1: -48 },
-  // Umekita North 3F+ (Green Place 3F, Grand Green South/North 3F, Grand Front 3F-9F)
-  { flag: 0x0040, yMin: 12, x0: -435, x1: 165, z0: -560, z1: -135 },
+  // Umekita West / Park 3F+ (Green Place 3F, Grand Green South 3F, Grand Green North / JAM BASE 3F)
+  { flag: 0x0040, yMin: 12, x0: -435, x1: -55, z0: -560, z1: -135 },
   { flag: 0x0040, yMin: 12, x0: -435, x1: -230, z0: -136, z1: -105 },
+  { flag: 0x0040, yMin: 12, x0: -56, x1: 38, z0: -560, z1: -420 },
   // LINKS UMEDA / Yodobashi 3F-9F
   { flag: 0x0080, yMin: 12, x0: 65, x1: 220, z0: -245, z1: -115 },
   // Hanshin Department Store 3F-9F
@@ -544,6 +556,12 @@ export const navZones: readonly NavZone[] = [
   { flag: 0x0800, yMax: -9, x0: 190, x1: 290, z0: 22, z1: 112, publicOnly: true },
   { flag: 0x1000, yMax: -9, x0: 312, x1: 425, z0: -255, z1: -148, publicOnly: true },
   { flag: 0x2000, yMax: -9, x0: 15, x1: 175, z0: 182, z1: 345, publicOnly: true },
+  // Grand Front Osaka South 3F-9F (stepped at z=-245.5 to maintain zero overlap with LINKS 0x0080 x0=65)
+  { flag: 0x4000, yMin: 12, x0: -28, x1: 64.5, z0: -245.5, z1: -136 },
+  { flag: 0x4000, yMin: 12, x0: -28, x1: 70, z0: -287, z1: -245.5 },
+  // Grand Front Osaka North 3F-9F + InterContinental 20F (stepped at z=-412 for >= 6 m gap to JAM BASE 0x0040)
+  { flag: 0x8000, yMin: 12, x0: 10, x1: 160, z0: -412, z1: -293 },
+  { flag: 0x8000, yMin: 12, x0: 44, x1: 160, z0: -508, z1: -412 },
 ]
 export const localRamps = indexAt(ramps, (r) => ({
   x0: Math.min(r.from.x, r.to.x) - r.w,
