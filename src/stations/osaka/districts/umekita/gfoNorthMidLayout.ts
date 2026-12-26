@@ -1246,7 +1246,7 @@ function spotAt(
 export const gfoNorthMidSurveySpots: readonly SurveySpot[] = [
   spotAt('gfo-north-3f-muji', 12, 1.5, -26.0, -28.0, -26.0, -0.02, 3.0),
   spotAt('gfo-north-3f-asics', 12, -1.5, -60.5, -20.0, -60.5, -0.02, 2.8),
-  spotAt('gfo-north-3f-thelab', 12, -24.0, -116.5, -36.5, -126.5, -0.02, 2.6),
+  spotAt('gfo-north-3f-thelab', 12, -24.2, -117.2, -37.8, -124.2, -0.02, 2.6),
   spotAt('gfo-north-3f-bornelund', 12, -18.5, -168.0, -36.0, -168.0, -0.02, 2.8),
   spotAt('gfo-north-4f-cafemeal-muji', 15, -18.5, -29.3, -41.0, -29.3, -0.02, 2.6),
   spotAt('gfo-north-4f-shimano', 15, -4.0, -116.8, -4.0, -130.5, -0.02, 2.6),

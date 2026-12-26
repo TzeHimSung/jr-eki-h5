@@ -1025,10 +1025,11 @@ function buildEventLab(
     }
   }
 
-  // Suspended Illuminated "EVENT Lab." Entrance Foyer Sign spanning the foyer ceiling (b1f_north_eventlab_03.jpg!)
-  main.block(-26.8, -2.52, -105.2, 5.76, 0.92, 0.14, 0xf5f4f0, pbr.matteWhiteCeiling)
-  detail.block(-26.8, -1.96, -105.2, 5.9, 0.04, 0.18, 0xffffff, glow)
-  atlasAnchors.stamp('eventLabSign', -26.8, -2.52, -105.11, 0)
+  // Suspended Illuminated "EVENT Lab." Entrance Foyer Sign aligned cleanly over the east portal (u = -20.0)
+  // so it never overlaps the flush west portal sign (u = -33.75)!
+  main.block(-20.0, -2.52, -105.6, 5.76, 0.92, 0.14, 0xf5f4f0, pbr.matteWhiteCeiling)
+  detail.block(-20.0, -1.96, -105.6, 5.9, 0.04, 0.18, 0xffffff, glow)
+  atlasAnchors.stamp('eventLabSign', -20.0, -2.52, -105.51, 0)
   // Secondary "EVENT Lab." sign over the west portal facing the foyer
   main.block(-33.75, -2.52, -107.0, 5.68, 0.88, 0.08, 0xf5f4f0, pbr.matteWhiteCeiling)
   atlasAnchors.stamp('eventLabSign', -33.75, -2.52, -106.94, 0)

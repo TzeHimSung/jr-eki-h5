@@ -586,10 +586,11 @@ function buildNorthFloorArchitecture(
     makeUpShape(NORTH_UPPER_RING, floorHoles, 3.0),
   )
 
-  // 2. Knowledge Plaza Gallery Wood Ring Overlay (y + 0.024 -> strictly disjoint from stone!)
-  //    3F & 4F: warm medium-dark wood parquet (0xd4b998)
-  //    5F: honey pale oak (0xe6d4b6)
-  const plazaWoodTint = floor === 5 ? 0xe6d4b6 : 0xd4b998
+  // 2. Knowledge Plaza Gallery Pale Bleached Oak Ring Overlay (y + 0.024 -> strictly disjoint from stone!)
+  //    Uses desaturated pbr.travertine base (never double-saturated warmOak orange):
+  //    3F & 4F: refined pale-ash oak parquet (0xe2d9ca)
+  //    5F: pale bleached honey oak (0xebe3d5)
+  const plazaWoodTint = floor === 5 ? 0xebe3d5 : 0xe2d9ca
   const plazaOuter: Point[] = [
     [-46.5, -69.5],
     [27.5, -69.5],
@@ -608,7 +609,7 @@ function buildNorthFloorArchitecture(
     1,
     1,
     plazaWoodTint,
-    pbr.warmOak,
+    pbr.travertine,
     0,
     -halfPi,
     0,
@@ -913,13 +914,13 @@ function buildNorthStorefront(
     if (shop.style === 'bornelund' && dir === '+u') {
       // Bright glazed 2026 dome ball-pit & colorful climbing blocks visible right through windows!
       const [dx, dz] = at(0, -0.98)
-      // Translucent turquoise play dome + colorful ball-pit bed
-      detail.block(dx, base + 0.24, dz, 1.4, 0.42, 4.4, 0xf2c844, solid, rot)
-      detail.block(dx, base + 1.05, dz, 1.35, 1.42, 2.8, 0x6cd2e8, pbr.frostedGlass, rot, 0, 0, sphereGeo)
+      // Translucent turquoise play dome + colorful ball-pit bed (7.8 m wide along glass x 1.4 m deep inside recess!)
+      detail.block(dx, base + 0.24, dz, 7.8, 0.42, 1.4, 0xf2c844, solid, rot)
+      detail.block(dx, base + 1.05, dz, 2.6, 1.42, 1.32, 0x6cd2e8, pbr.frostedGlass, rot, 0, 0, sphereGeo)
       const ballCols = [0xe84828, 0xf5c424, 0x32a852, 0x2a88e0, 0xf47ca4]
       for (let b = -5; b <= 5; b++) {
-        const [bx2, bz2] = at(b * 0.72, -0.82)
-        detail.block(bx2, base + 0.56, bz2, 0.36, 0.36, 0.36, ballCols[Math.abs(b) % ballCols.length], solid, 0, 0, 0, sphereGeo)
+        const [bx2, bz2] = at(b * 0.68, -0.92)
+        detail.block(bx2, base + 0.4, bz2, 0.36, 0.36, 0.36, ballCols[Math.abs(b) % ballCols.length], solid, 0, 0, 0, sphereGeo)
       }
       // Colorful soft-play climbing steps on north flank
       for (let step = 0; step < 3; step++) {
@@ -1008,7 +1009,7 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
       { texts: ['MUJI Coffee'] },
     )
     .addPanel('asics3f_portal', 7.4, 0.54, drawAsicsFascia, { texts: ['ASICS', 'GRAND FRONT OSAKA'] })
-    .addPanel('thelab3f_plinth', 2.42, 0.98, drawTheLabSign, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
+    .addPanel('thelab3f_plinth', 1.98, 0.98, drawTheLabSign, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
     .addPanel('thelab3f_totem', 0.9, 1.85, drawTheLabTotem, { texts: ['The Lab.', 'ACTIVE LAB 3F'] })
 
   buildNorthFloorArchitecture(main, detail, atrium, pbr, 3)
@@ -1024,8 +1025,8 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const mcv = (mb.v0 + mb.v1) * 0.5
   const mdu = mb.u1 - mb.u0
   const mdv = mb.v1 - mb.v0
-  // Pale bleached oak wood plank floor (y + 0.028 — calibrated pale oak, NEVER saturated orange!)
-  main.block(mcu, Y3 + 0.028, mcv, mdu - 0.1, 0.004, mdv - 0.1, 0xeae0ce, pbr.warmOak)
+  // Pale bleached oak wood plank floor (y + 0.028 — calibrated desaturated pale oak, NEVER saturated orange!)
+  main.block(mcu, Y3 + 0.028, mcv, mdu - 0.1, 0.004, mdv - 0.1, 0xede7dc, pbr.travertine)
   // Indigo woven living-room showcase rug (y + 0.032 — matching 2f_4f_north_muji_renewal_02.webp!)
   detail.block(-14.5, Y3 + 0.032, -16.5, 5.2, 0.004, 6.2, 0x3b4e7c, solid)
 
@@ -1071,8 +1072,8 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
       main.block(fx.u, Y3 + 0.76, fx.v, fx.w, 0.06, fx.d, 0xead6b4, pbr.warmOak)
     } else if (fx.kind === 'mujiLivingSofa') {
       main.block(fx.u, Y3 + 0.26, fx.v, fx.w, 0.36, fx.d, 0xc8ccd2, pbr.matteWhiteCeiling)
-      // Signature cobalt-blue cylindrical bolster backrest (2f_4f_north_muji_renewal_02.webp!)
-      main.block(fx.u, Y3 + 0.62, fx.v - 0.32, fx.w - 0.12, 0.32, 0.32, 0x2452a8, solid, 0, 0, halfPi, cylGeo)
+      // Signature cobalt-blue cylindrical bolster backrest lying horizontally along sofa (2f_4f_north_muji_renewal_02.webp!)
+      main.block(fx.u, Y3 + 0.62, fx.v - 0.32, 0.32, fx.w - 0.12, 0.32, 0x2452a8, solid, 0, 0, halfPi, cylGeo)
     } else if (fx.kind === 'mujiCoffeeCounter') {
       main.block(fx.u, Y3 + 0.036 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0xdcc4a0, pbr.warmOak)
       detail.block(fx.u, Y3 + fx.height + 0.02, fx.v, fx.w + 0.08, 0.045, fx.d + 0.08, 0xf2eee4, pbr.champagneLimestone)
@@ -1128,13 +1129,14 @@ function buildNorthFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
     const a = (i / 6) * pi * 2 + 1.5
     main.block(pU + Math.cos(a) * 2.55, Y3 + 1.28, pV + Math.sin(a) * 2.55, 0.14, 2.42, 0.14, 0xf4f4f0, pbr.matteWhiteCeiling)
   }
-  // Iconic 3D "The Lab." front plinth wall facing SE toward Knowledge Plaza approach (-24.0, -116.5)!
-  // Kept strictly inside gn3_thelab_core 4.8 × 4.8 collider footprint.
-  const labRot = Math.atan2(-24.0 - pU, -116.5 - pV)
-  const [plX, plZ] = localPoint(pU, pV, labRot, 0, 1.92)
-  main.block(plX, Y3 + 0.56, plZ, 2.48, 1.02, 0.22, 0xb8bcb6, pbr.matteWhiteCeiling, labRot)
-  const [lsX, lsZ] = localPoint(pU, pV, labRot, 0, 2.06)
-  atlas.stamp('thelab3f_plinth', lsX, Y3 + 0.56, lsZ, labRot)
+  // Iconic 3D "The Lab." front plinth wall facing SE toward Knowledge Plaza approach (-24.2, -117.2)!
+  // Kept strictly inside gn3_thelab_core 4.8 × 4.8 collider footprint and raised on a grounded pedestal.
+  const labRot = Math.atan2(-24.2 - pU, -117.2 - pV)
+  const [plX, plZ] = localPoint(pU, pV, labRot, 0, 2.15)
+  main.block(plX, Y3 + 0.14, plZ, 1.92, 0.22, 0.22, 0x9aa09a, pbr.matteWhiteCeiling, labRot)
+  main.block(plX, Y3 + 0.76, plZ, 2.02, 1.02, 0.22, 0xb8bcb6, pbr.matteWhiteCeiling, labRot)
+  const [lsX, lsZ] = localPoint(pU, pV, labRot, 0, 2.29)
+  atlas.stamp('thelab3f_plinth', lsX, Y3 + 0.76, lsZ, labRot)
 
   for (const fx of GFO_NORTH_MID_FIXTURES) {
     if (fx.floor !== 3) continue
@@ -1311,9 +1313,9 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // ---- HERO 1: Walk-In MUJI 4F / MUJI INFILL 0 + Café&Meal MUJI ----
   const ib = GFO_NORTH_4F_INFILL_BOUNDS
   const cb = GFO_NORTH_4F_CAFEMUJI_BOUNDS
-  // Bleached pale oak timber floor across MUJI INFILL 0 & warm natural wood across Café&Meal MUJI (y + 0.028)
-  main.block((ib.u0 + ib.u1) * 0.5, Y4 + 0.028, (ib.v0 + ib.v1) * 0.5, ib.u1 - ib.u0 - 0.1, 0.004, ib.v1 - ib.v0 - 0.1, 0xeae0ce, pbr.warmOak)
-  main.block((cb.u0 + cb.u1) * 0.5, Y4 + 0.028, (cb.v0 + cb.v1) * 0.5, cb.u1 - cb.u0 - 0.1, 0.004, cb.v1 - cb.v0 - 0.1, 0xdfc6a4, pbr.warmOak)
+  // Bleached pale oak floor across MUJI INFILL 0 & pale ash-oak across Café&Meal MUJI (y + 0.028)
+  main.block((ib.u0 + ib.u1) * 0.5, Y4 + 0.028, (ib.v0 + ib.v1) * 0.5, ib.u1 - ib.u0 - 0.1, 0.004, ib.v1 - ib.v0 - 0.1, 0xede7dc, pbr.travertine)
+  main.block((cb.u0 + cb.u1) * 0.5, Y4 + 0.028, (cb.v0 + cb.v1) * 0.5, cb.u1 - cb.u0 - 0.1, 0.004, cb.v1 - cb.v0 - 0.1, 0xe5dccb, pbr.travertine)
 
   // East MUJI 4F / INFILL 0 portal beam
   main.block(ib.u1 - 0.18, Y4 + 2.31, -24.0, 0.34, 0.56, 17.6, 0x7f0019, pbr.matteWhiteCeiling)
@@ -1392,8 +1394,18 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
       }
       main.block(fx.u, Y4 + 0.74, fx.v, fx.w, 0.055, fx.d, 0xe4caa2, pbr.warmOak)
       for (const sv of sides) {
-        detail.block(fx.u - 0.55, Y4 + 0.44, fx.v + sv * 0.36, 0.38, 0.4, 0.34, 0xd6b88e, pbr.warmOak)
-        detail.block(fx.u + 0.55, Y4 + 0.44, fx.v + sv * 0.36, 0.38, 0.4, 0.34, 0xd6b88e, pbr.warmOak)
+        for (const su of [-0.55, 0.55]) {
+          const cu = fx.u + su
+          const cv = fx.v + sv * 0.36
+          // Grounded oak chair legs (Y4 + 0.03 .. 0.44), slim seat & low backrest strictly inside table collider
+          for (const lu of [-0.15, 0.15]) {
+            for (const lv of [-0.13, 0.13]) {
+              detail.block(cu + lu, Y4 + 0.235, cv + lv, 0.038, 0.41, 0.038, 0xc8a97e, pbr.warmOak)
+            }
+          }
+          detail.block(cu, Y4 + 0.46, cv, 0.36, 0.044, 0.32, 0xd8bc92, pbr.warmOak)
+          detail.block(cu, Y4 + 0.62, cv + sv * 0.14, 0.36, 0.28, 0.038, 0xcfa97d, pbr.warmOak)
+        }
       }
     }
   }
@@ -1446,8 +1458,8 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const sb = GFO_NORTH_4F_SHIMANO_BOUNDS
   const scu = (sb.u0 + sb.u1) * 0.5
   const scv = (sb.v0 + sb.v1) * 0.5
-  // Warm honey-oak café & showroom interior floor (y + 0.028) + dark SHIMANO welcome mat (y + 0.032)
-  main.block(scu, Y4 + 0.028, scv, sb.u1 - sb.u0 - 0.1, 0.004, sb.v1 - sb.v0 - 0.1, 0xd8ba92, pbr.warmOak)
+  // Desaturated pale ash-oak café & showroom interior floor (y + 0.028) + dark SHIMANO welcome mat (y + 0.032)
+  main.block(scu, Y4 + 0.028, scv, sb.u1 - sb.u0 - 0.1, 0.004, sb.v1 - sb.v0 - 0.1, 0xe5dccb, pbr.travertine)
   detail.block(-3.0, Y4 + 0.032, sb.v1 - 0.45, 6.2, 0.004, 1.1, 0x26282c, pbr.darkCharcoalFrame)
   // Full-width signature matte dark-charcoal glowing SHIMANO SQUARE fascia along v = -120.5 (4f_north_shimano_square_01.jpg!)
   // Wide open walk-in frontage framed by corner structural mullions strictly inside west/east side walls!
@@ -1462,7 +1474,7 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   for (const fx of GFO_NORTH_MID_FIXTURES) {
     if (fx.floor !== 4) continue
     if (fx.kind === 'shimanoWall') {
-      main.block(fx.u, Y4 + 0.036 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x363432, pbr.darkCharcoalFrame)
+      main.block(fx.u, Y4 + 0.036 + (fx.height - 0.04) * 0.5, fx.v, fx.w, fx.height - 0.04, fx.d, 0x565450, pbr.travertine)
     } else if (fx.kind === 'shimanoCafeCounter') {
       main.block(fx.u, Y4 + 0.54, fx.v, fx.w, 0.98, fx.d, 0xc8a074, pbr.warmOak)
       detail.block(fx.u, Y4 + 1.05, fx.v, fx.w + 0.06, 0.045, fx.d + 0.06, 0x26282c, pbr.darkCharcoalFrame)
@@ -1470,7 +1482,11 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
       main.block(fx.u, Y4 + 0.74, fx.v, fx.w, 0.055, fx.d, 0xdcb88e, pbr.warmOak)
       detail.block(fx.u, Y4 + 0.38, fx.v, 0.1, 0.7, 0.1, 0x26282c, steel)
       for (const su of sides) {
-        detail.block(fx.u + su * 0.54, Y4 + 0.44, fx.v, 0.38, 0.4, 0.38, 0xb8bec4, pbr.brushedAluminum)
+        const stu = fx.u + su * 0.54
+        // Grounded dark-steel pedestal base & shaft (Y4 + 0.03 .. 0.44) + brushed aluminum stool seat
+        detail.block(stu, Y4 + 0.042, fx.v, 0.3, 0.022, 0.3, 0x2a2d32, steel)
+        detail.block(stu, Y4 + 0.245, fx.v, 0.075, 0.38, 0.075, 0x2a2d32, steel)
+        detail.block(stu, Y4 + 0.46, fx.v, 0.36, 0.048, 0.36, 0xb8bec4, pbr.brushedAluminum)
       }
     } else if (fx.kind === 'shimanoBikePlinth') {
       // Warm walnut display plinth + stylized suspended road bicycle (dual slim wheels + diamond frame + drop bars!)
@@ -1557,15 +1573,30 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
       'hdc5f_board',
       2.6,
       1.6,
-      (c, w, h) =>
-        drawOscFascia(c, w, h, {
-          title: 'HDC大阪   5F SHOWROOM GUIDE',
-          sub: 'C terrace · JUST CURTAIN · Miratap · Toclas · Woodone · Takara',
-          bg: '#1c1e22',
-          fg: '#ffffff',
-          accent: '#4a9ec0',
-        }),
-      { texts: ['HDC大阪', 'C terrace'] },
+      (c, w, h) => {
+        c.fillStyle = '#1b1d22'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#4a9ec0'
+        c.fillRect(0, 0, w, Math.max(6, h * 0.045))
+        c.fillRect(0, h - Math.max(4, h * 0.025), w, Math.max(4, h * 0.025))
+        label(c, 'HDC大阪  5F SHOWROOM GUIDE', w * 0.06, h * 0.16, h * 0.115, '#ffffff', 800, 'left', w * 0.88)
+        label(c, 'HOUSING DESIGN CENTER OSAKA · NORTH 5F', w * 0.06, h * 0.27, h * 0.062, '#8ed2ee', 650, 'left', w * 0.88)
+        c.fillStyle = '#3a404a'
+        c.fillRect(w * 0.06, h * 0.33, w * 0.88, Math.max(2, h * 0.008))
+        const rows = [
+          ['C terrace', 'ハウジング相談・イベントラウンジ'],
+          ['JUST CURTAIN', 'オーダーカーテン専門ショールーム'],
+          ['Miratap / Toclas', 'キッチン・バス・洗面デザイン'],
+          ['Woodone', '無垢の木のキッチン・建具'],
+          ['Takara Standard', '高品位ホーローシステムキッチン'],
+        ] as const
+        for (let i = 0; i < rows.length; i++) {
+          const ry = h * (0.43 + i * 0.112)
+          label(c, rows[i][0], w * 0.06, ry, h * 0.072, '#f5d892', 740, 'left', w * 0.34)
+          label(c, rows[i][1], w * 0.42, ry, h * 0.064, '#e6eaf0', 580, 'left', w * 0.52)
+        }
+      },
+      { texts: ['HDC大阪', '5F SHOWROOM GUIDE', 'C terrace'] },
     )
     .addPanel('koji5f_fascia', 10.6, 0.72, drawKojitusansoFascia, { texts: ['好日山荘', 'since 1924'] })
     .addPanel('koji5f_pegboard', 12.6, 2.74, drawKojiPegboardGraphic, {
@@ -1599,8 +1630,8 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const hb = GFO_NORTH_5F_HDC_CTERRACE_BOUNDS
   const hcu = (hb.u0 + hb.u1) * 0.5
   const hcv = (hb.v0 + hb.v1) * 0.5
-  // Warm honey oak floor across C terrace (y + 0.028)
-  main.block(hcu, Y5 + 0.028, hcv, hb.u1 - hb.u0 - 0.1, 0.004, hb.v1 - hb.v0 - 0.1, 0xe4cda8, pbr.warmOak)
+  // Desaturated pale bleached oak floor across C terrace (y + 0.028)
+  main.block(hcu, Y5 + 0.028, hcv, hb.u1 - hb.u0 - 0.1, 0.004, hb.v1 - hb.v0 - 0.1, 0xeae1d2, pbr.travertine)
   // Warm oak soffit lintel framing the open C terrace pavilion
   main.block(hcu, Y5 + 3.16, hb.v0 + 0.18, hb.u1 - hb.u0, 0.64, 0.34, 0xd8b88c, pbr.warmOak)
   detail.block(hcu, Y5 + 2.82, hb.v0 + 0.18, hb.u1 - hb.u0 - 0.6, 0.036, 0.36, 0xfff0cc, glow)
@@ -1640,8 +1671,8 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const kb = GFO_NORTH_5F_KOJITUSANSO_BOUNDS
   const kcu = (kb.u0 + kb.u1) * 0.5
   const kcv = (kb.v0 + kb.v1) * 0.5
-  // Natural mountain-lodge pale oak floor (y + 0.028)
-  main.block(kcu, Y5 + 0.028, kcv, kb.u1 - kb.u0 - 0.1, 0.004, kb.v1 - kb.v0 - 0.1, 0xe2cca8, pbr.warmOak)
+  // Natural desaturated pale oak floor (y + 0.028)
+  main.block(kcu, Y5 + 0.028, kcv, kb.u1 - kb.u0 - 0.1, 0.004, kb.v1 - kb.v0 - 0.1, 0xeae1d2, pbr.travertine)
   // Full-length matte-black flagship fascia with bold white calligraphy "好日山荘 since 1924"!
   main.block(kb.u0 + 0.2, Y5 + 3.1, kcv, 0.4, 0.74, kb.v1 - kb.v0, 0x141618, pbr.darkCharcoalFrame)
   atlas.stamp('koji5f_fascia', kb.u0 - 0.03, Y5 + 3.1, -36.0, -halfPi)
@@ -1711,8 +1742,8 @@ function buildNorthFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
   const smb = GFO_NORTH_5F_SHIMAMURA_BOUNDS
   const smcu = (smb.u0 + smb.u1) * 0.5
   const smcv = (smb.v0 + smb.v1) * 0.5
-  // Rich warm acoustic salon oak parquet floor (y + 0.028)
-  main.block(smcu, Y5 + 0.028, smcv, smb.u1 - smb.u0 - 0.1, 0.004, smb.v1 - smb.v0 - 0.1, 0xd6b88e, pbr.warmOak)
+  // Refined acoustic salon pale-ash oak floor (y + 0.028)
+  main.block(smcu, Y5 + 0.028, smcv, smb.u1 - smb.u0 - 0.1, 0.004, smb.v1 - smb.v0 - 0.1, 0xe3d8c6, pbr.travertine)
   // Full-length refined espresso & gold classical salon header beam facing east (+u)
   main.block(smb.u1 - 0.22, Y5 + 3.1, smcv, 0.44, 0.76, smb.v1 - smb.v0, 0x261f1a, pbr.walnut)
   atlas.stamp('shima5f_fascia', smb.u1 + 0.036, Y5 + 3.1, smcv, halfPi)
