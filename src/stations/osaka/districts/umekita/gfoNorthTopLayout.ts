@@ -1164,10 +1164,9 @@ for (const [a, b] of GFO_NORTH_9F_TOWER_C_WALL_EDGES) {
   n.block(GFO_NORTH_9F_Y, (a[0] + b[0]) * 0.5, (a[1] + b[1]) * 0.5, len, 0.34, yaw, 4.8)
 }
 
-// 7I. Register 6F & 9F Drum Columns, 6F Gallery Columns, Seijuro Entry Lightboxes, All Shop & Hero Fixture Colliders
+// 7I. Register 6F Drum Columns, 6F Gallery Columns, Seijuro Entry Lightboxes, All Shop & Hero Fixture Colliders
 for (const [du, dv] of GFO_NORTH_DRUM_COLUMNS_UV) {
   n.block(GFO_NORTH_6F_Y, du, dv, 1.66, 1.66, 0, GFO_NORTH_6F_CEILING.shopH)
-  n.block(GFO_NORTH_9F_Y, du, dv, 1.68, 1.68, 0, 2.25)
 }
 for (const mv of [GFO_NORTH_6F_SEIJURO_BOUNDS.v0 + 1.4, GFO_NORTH_6F_SEIJURO_BOUNDS.v1 - 1.4]) {
   n.block(GFO_NORTH_6F_Y, GFO_NORTH_6F_SEIJURO_BOUNDS.u0 + 0.24, mv, 0.34, 1.66, 0, 2.45)
@@ -1193,13 +1192,13 @@ for (const fx of GFO_NORTH_TOP_FIXTURES) {
 }
 
 // ----------------------------------------------------------------------------
-// 8. Seven Curated Trilingual Destination Pins (ZERO CJK in `en`!)
+// 8. Eight Curated Trilingual Destination Pins (ZERO CJK in `en`!)
 // ----------------------------------------------------------------------------
 
 n.pin(
   GFO_NORTH_6F_Y,
-  -9.5,
-  -51.5,
+  -13.2,
+  -47.2,
   'gfoNorth6fUmekitaFloor',
   'mall',
   '北馆 6F ウメキタフロア（UMEKITA FLOOR 夜间美食共享酒廊）',
@@ -1212,7 +1211,7 @@ n.pin(
 n.pin(
   GFO_NORTH_6F_Y,
   -14.0,
-  -54.2,
+  -57.2,
   'gfoNorth6fKindai',
   'mall',
   '北馆 6F 近畿大学水产研究所（Kindai Fisheries）',
@@ -1220,6 +1219,19 @@ n.pin(
   '近畿大学水産研究所 グランフロント大阪 北館 6F',
   '近畿大学直营的完全养殖鲜鱼专门餐厅，入口矗立着标志性纯白立体海浪浮雕石膏门头与暖光射灯，呈献近大金枪鱼与纪州海味料理。',
   'Flagship seafood dining room operated by Kindai University Aquaculture Research Institute at the UMEKITA FLOOR gateway, distinguished by its sculpted white ocean-wave plaster fascia, black spotlight soffit, and open timber sushi counter.',
+)
+
+n.pin(
+  GFO_NORTH_6F_Y,
+  -12.0,
+  -14.2,
+  'gfoNorth6fRojiura',
+  'mall',
+  '北馆 6F ウメキタフロア 路地里美食小巷（Rojiura）',
+  'Grand Front North 6F · UMEKITA FLOOR Rojiura Back-Alley',
+  'ウメキタフロア 路地裏エリア 北館 6F',
+  'UMEKITA FLOOR 南侧充满夜间烟火气的复古砖石美食小巷，头顶阶梯木格栅吊顶与两排暖琥珀铁艺笼灯，串联地酒藏大阪、SUSHIBAR 华美、一献三菜与各色居酒屋吧台。',
+  'Intimate brick-inlaid back-alley dining lane along the southern wing of UMEKITA FLOOR beneath stepped timber soffits and dual rows of amber wire-cage lanterns, linking Jizakegura Osaka, SUSHIBAR Hanabi, Ikkonsansai, and craft izakaya counters.',
 )
 
 n.pin(

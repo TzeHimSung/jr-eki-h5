@@ -429,8 +429,10 @@ function knowledge(g: T.Group) {
     [8, -78],
     [8, -104],
   ]) {
-    b.block(x, 17.4, z, 1.6, 34.8, 1.6, 0x3f3c3b, steel, 0, 0, 0, drum)
-    for (let j = 0; j < 15; j++)
+    // Cap Knowledge Plaza drum columns cleanly beneath the y = 32.92 North 9F roof deck
+    // so zero black cylinders protrude through the open-sky 9F Terrace Garden!
+    b.block(x, 16.44, z, 1.6, 32.88, 1.6, 0x3f3c3b, steel, 0, 0, 0, drum)
+    for (let j = 0; j < 14; j++)
       b.block(x, 1.12 + 2.31 * j, z, 1.634, 0.052, 1.634, 0x635c54, steel, 0, 0, 0, drum)
     contact(b, x, 0, z, 3.8, 3.8)
   }

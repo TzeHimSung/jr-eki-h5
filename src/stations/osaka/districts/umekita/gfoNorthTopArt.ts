@@ -1066,13 +1066,13 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
       detail.dot(kcu + l * 2.2, ceilY - 0.14, fv + nSign * 0.88, 0.11, 0.028, 0.11, 0xffe6b0, glow, true)
     }
   }
-  // Iconic Suspended Glowing "UMEKITA FLOOR" Portal Sign right at Kindai entry corridor (corridor_05.jpg!)
-  main.block(-14.0, Y6 + 2.86, -52.8, 3.55, 1.04, 0.18, 0x18191c, pbr.darkCharcoalFrame)
-  for (const su of [-15.3, -12.7]) {
+  // Iconic Suspended Glowing "UMEKITA FLOOR" Portal Sign positioned cleanly west of Kindai framing (corridor_05.jpg!)
+  main.block(-19.0, Y6 + 2.86, -52.8, 3.55, 1.04, 0.18, 0x18191c, pbr.darkCharcoalFrame)
+  for (const su of [-20.3, -17.7]) {
     detail.block(su, (Y6 + 3.38 + ceilY) * 0.5, -52.8, 0.032, ceilY - (Y6 + 3.38), 0.032, 0x26282c, steel)
   }
-  atlas.stamp('gn6_umekita_portal', -14.0, Y6 + 2.86, -52.69, 0)
-  atlas.stamp('gn6_umekita_portal', -14.0, Y6 + 2.86, -52.91, pi)
+  atlas.stamp('gn6_umekita_portal', -19.0, Y6 + 2.86, -52.69, 0)
+  atlas.stamp('gn6_umekita_portal', -19.0, Y6 + 2.86, -52.91, pi)
 
   // ==========================================================================
   // HERO B: お好み焼 清十郎 (6f_north_umekita_floor_seijuro_07.jpg!)
@@ -1169,9 +1169,10 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
     }
   }
 
-  // 1D. Iconic Black-and-White Diagonal Checkerboard Marble Rug (y = 22.030 base + 22.033 white diamonds!)
-  main.block(rb.u, Y6 + 0.03, rb.v, 15.8, 0.003, 13.0, 0x26292d, pbr.travertine)
-  // Crisp white marble inner trim frame & alternating rotated ivory diamond tiles!
+  // 1D. Iconic Black-and-White Diagonal Checkerboard Marble Rug (strictly separated Y strata -> 0 Z-fighting!)
+  // Base oak top = Y6 + 0.028; dark rug spans [0.031, 0.035]; white diamond tiles span [0.040, 0.046] (11 mm top-to-top!).
+  main.block(rb.u, Y6 + 0.033, rb.v, 15.8, 0.004, 13.0, 0x26292d, pbr.travertine)
+  // Crisp white marble alternating rotated ivory diamond tiles strictly proud of dark rug base
   const step = 1.68
   for (let gx = -4; gx <= 4; gx++) {
     for (let gz = -3; gz <= 3; gz++) {
@@ -1179,7 +1180,7 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
       const tu = rb.u + gx * step
       const tv = rb.v + gz * step
       if (Math.hypot(tu - rb.u, tv - rb.v) < rb.radius + 0.3) continue
-      detail.block(tu, Y6 + 0.033, tv, 1.16, 0.002, 1.16, 0xeeece4, pbr.champagneLimestone, pi / 4)
+      detail.block(tu, Y6 + 0.043, tv, 1.16, 0.006, 1.16, 0xeeece4, pbr.champagneLimestone, pi / 4)
     }
   }
 
@@ -1212,20 +1213,28 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
   const rjb = GFO_NORTH_6F_ROJIURA_BOUNDS
   const rjcu = (rjb.u0 + rjb.u1) * 0.5
   const rjcv = (rjb.v0 + rjb.v1) * 0.5
-  // Desaturated antique brick/sandstone cobble inlay (y = 22.030, strictly disjoint!)
-  main.block(rjcu, Y6 + 0.03, rjcv, rjb.u1 - rjb.u0, 0.004, rjb.v1 - rjb.v0, 0xb8a388, pbr.travertine)
-  // Stepped warm-timber architectural soffit bays hovering along the north side of Rojiura!
+  // Contrasting antique terracotta brick/cobble alley inlay (strictly above oak base top 0.028 -> spans [0.033, 0.039]!)
+  main.block(rjcu, Y6 + 0.036, rjcv, rjb.u1 - rjb.u0, 0.006, rjb.v1 - rjb.v0, 0x8e6b54, pbr.travertine)
+  // Dark slate edge curb strips + transverse cobble brick paver joints (strictly disjoint at Y6 + 0.0425!)
+  for (const bv of [rjb.v0 + 0.16, rjb.v1 - 0.16]) {
+    detail.block(rjcu, Y6 + 0.0425, bv, rjb.u1 - rjb.u0 - 0.1, 0.003, 0.24, 0x3b3532, pbr.travertine)
+  }
+  for (let bu = rjb.u0 + 1.8; bu <= rjb.u1 - 1.8; bu += 3.6) {
+    detail.block(bu, Y6 + 0.0425, rjcv, 0.22, 0.003, rjb.v1 - rjb.v0 - 0.72, 0x6c4e3d, pbr.travertine)
+  }
+  // Stepped warm-timber architectural soffit bays centered down Rojiura alley (v = -14.8, stepY = 3.40..3.46)
+  // strictly clear of SUSHIBAR 華美 & 一献三菜 north fascias (v1 = -19.5)!
   for (let i = 0; i < 4; i++) {
     const bu = -18.5 + i * 7.2
-    const stepD = i % 2 === 0 ? 4.4 : 3.4
-    const stepY = i % 2 === 0 ? Y6 + 3.16 : Y6 + 2.98
-    main.block(bu, stepY, -17.2, 6.8, 0.16, stepD, 0xa88a68, pbr.travertine)
-    detail.block(bu, stepY - 0.1, -17.2 + stepD * 0.48, 6.4, 0.035, 0.08, 0xffd890, glow)
+    const stepD = i % 2 === 0 ? 3.0 : 2.4
+    const stepY = i % 2 === 0 ? Y6 + 3.46 : Y6 + 3.4
+    main.block(bu, stepY, -14.8, 6.8, 0.1, stepD, 0xa88a68, pbr.travertine)
+    detail.block(bu, stepY - 0.072, -14.8 + stepD * 0.48, 6.4, 0.032, 0.08, 0xffd890, glow)
   }
-  // Two rhythmic rows of warm amber wire-cage hanging lanterns down Rojiura Back-Alley!
+  // Two rhythmic rows of warm amber wire-cage hanging lanterns centered cleanly down Rojiura Back-Alley!
   for (let i = 0; i < 7; i++) {
     const lu = -19.5 + i * 4.2
-    for (const lv of [-16.2, -13.2]) {
+    for (const lv of [-15.4, -12.6]) {
       const ly = Y6 + 2.26 + (i % 2) * 0.16
       detail.block(lu, (ly + 0.22 + ceilY) * 0.5, lv, 0.02, ceilY - (ly + 0.22), 0.02, 0x262422, steel)
       // Glowing amber filament core + translucent bronze wire-cage ribs
@@ -1321,11 +1330,18 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
         detail.block(barU - barW * 0.5 - 0.04, Y6 + 0.56, fx.v + i * 1.48, 0.1, 0.94, 1.32, i % 2 ? 0xe8e4dc : 0xf6f3ec, pbr.champagneLimestone, 0, 0, i % 2 ? 0.08 : -0.08)
       }
       detail.block(barU, Y6 + fx.height + 0.02, fx.v, barW + 0.14, 0.055, fx.d + 0.04, 0xf8f6f0, pbr.champagneLimestone)
-      // Overhead Black-Iron Geometric Lattice Transom Valance (window_03.jpg right top!)
-      main.block(barU - barW * 0.45, Y6 + 2.86, fx.v, 0.14, 0.88, fx.d + 0.2, 0x1c1e22, pbr.darkCharcoalFrame)
-      detail.block(barU - barW * 0.45, Y6 + 2.86, fx.v, 0.06, 0.68, fx.d - 0.1, 0xeee8dc, pbr.clearGlass)
+      // Overhead Open Black-Iron & Clear-Glass Geometric Lattice Transom Valance (window_03.jpg right top!)
+      // Built with slim top/bottom horizontal rails + vertical end stiles so glass & iron lattice stay 100% open!
+      const valU = barU - barW * 0.45
+      main.block(valU, Y6 + 3.27, fx.v, 0.12, 0.06, fx.d + 0.2, 0x1c1e22, pbr.darkCharcoalFrame)
+      main.block(valU, Y6 + 2.45, fx.v, 0.12, 0.06, fx.d + 0.2, 0x1c1e22, pbr.darkCharcoalFrame)
+      for (const sv of [-1, 1]) {
+        main.block(valU, Y6 + 2.86, fx.v + sv * (fx.d * 0.5 + 0.06), 0.12, 0.752, 0.08, 0x1c1e22, pbr.darkCharcoalFrame)
+        detail.block(valU, (Y6 + 3.31 + ceilY) * 0.5, fx.v + sv * (fx.d * 0.5 - 0.3), 0.03, ceilY - (Y6 + 3.31), 0.03, 0x202226, steel)
+      }
+      detail.block(valU, Y6 + 2.86, fx.v, 0.036, 0.74, fx.d - 0.06, 0xeee8dc, pbr.clearGlass)
       for (let p = -6; p <= 6; p++) {
-        detail.block(barU - barW * 0.45, Y6 + 2.86, fx.v + p * 0.86, 0.08, 0.78, 0.04, 0x1e2024, steel)
+        detail.block(valU, Y6 + 2.86, fx.v + p * 0.86, 0.08, 0.748, 0.036, 0x1e2024, steel)
       }
       // Warm Edison filament globe cluster suspended over faceted white-stone bar!
       for (let g = -3; g <= 3; g++) {

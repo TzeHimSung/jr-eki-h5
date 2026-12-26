@@ -127,7 +127,13 @@ test('Phase 4 North 6F & 9F: navZones 0x8001 isolated, atriumEdge unwalkable, 9F
   assert.equal(w.ambience({ x: vx, y: GFO_NORTH_9F_Y, z: vz }, 0).indoor, true, '9F Lift Vestibule indoor === true')
 
   // 6F UMEKITA FLOOR evening dining murmur
-  for (const id of ['gfoNorth6fUmekitaFloor', 'gfoNorth6fKindai', 'gfoNorth6fSeijuro', 'gfoNorth6fWindowLounge']) {
+  for (const id of [
+    'gfoNorth6fUmekitaFloor',
+    'gfoNorth6fKindai',
+    'gfoNorth6fRojiura',
+    'gfoNorth6fSeijuro',
+    'gfoNorth6fWindowLounge',
+  ]) {
     const amb = w.ambience(pin(id), 0)
     assert.equal(amb.indoor, true, `${id} indoor`)
     assert.ok(amb.dining > 0.35, `${id} dining murmur=${amb.dining}`)
@@ -224,7 +230,7 @@ test('Phase 4 9F Terrace Garden 3D sky audit: zero overhead slab hits, clear Tow
 
 test('Phase 4 pins, staff, meeting points & routes: unique, trilingual (0 CJK in en), reachable via 5F->6F escalator & North skip-stop lift', async (t) => {
   assert.equal(new Set(w.places.map((p) => p.id)).size, w.places.length, 'duplicate place IDs')
-  assert.equal(gfoNorthTopPlan.pins.length, 7)
+  assert.equal(gfoNorthTopPlan.pins.length, 8)
   const expectedFloor = new Map([
     [GFO_NORTH_6F_Y, '6F'],
     [GFO_NORTH_9F_Y, '9F'],
