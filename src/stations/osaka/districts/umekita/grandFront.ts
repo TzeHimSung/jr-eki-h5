@@ -34,6 +34,7 @@ import {
   SOUTH_SOZO_SLOT,
   SOUTH_TOWER_A_RING,
 } from './gfoCoreLayout.ts'
+import { gfoSouth2fSoffitCuts, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
 import { glazedStrip, wallRuns } from '../interiors/office.ts'
 import { showcases } from '../interiors/showcases.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
@@ -64,10 +65,10 @@ ivory.onBeforeCompile = (shader) => {
   `,
     )
 }
-function floorBand(b: Batch, outline: Point[], hole: Point[], y: number) {
-  const path = (ring: Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+function floorBand(b: Batch, outline: Point[], hole: Point[], y: number, extraHoles: readonly Point[][] = []) {
+  const path = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
   const shape = new T.Shape(path(outline))
-  if (hole.length) shape.holes.push(new T.Path(path(hole)))
+  for (const h of [hole, ...extraHoles]) if (h.length) shape.holes.push(new T.Path(path(h)))
   b.block(0, y - 0.43, 0, 1, 1, 1, pearl, ivory, 0, -Math.PI / 2, 0, new T.ShapeGeometry(shape))
 }
 function galleryEdge(b: Batch, hole: Point[], y: number, trim: number) {
@@ -97,7 +98,7 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     north = site === northWing,
     top = north ? GFO_ENVELOPE_TOP.north : GFO_ENVELOPE_TOP.south,
     spandrels = north ? GFO_NORTH_SPANDREL_LEVELS : GFO_SOUTH_SPANDREL_LEVELS
-  for (const { site: anchor, y, x, z, yaw, length: w, open, jambs } of perimeter) {
+  for (const { site: anchor, y, x, z, yaw, length: w, open, jambs, edge } of perimeter) {
     if (site !== anchor) continue
     const at = (u: number, depth: number) => localPoint(x, z, yaw, u, depth)
     const segment = (
@@ -124,9 +125,19 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     segment(0, 0, y + 5.42, w + 0.068, 0.073, 0.46, warm, glow)
     if (y === 0) continue
     const n = Math.max(1, Math.ceil(w / 19))
+    // South 6F NW Observation Lounge: leave the opaque office panes out of the
+    // 6F band so the curved glazing looks straight out over Grand Green Osaka.
+    const { y0: viewY0, y1: viewY1, edgeIndices } = gfoSouth6fOverlookFacadeEdges
+    const bands: [number, number][] =
+      !north && (edgeIndices as readonly number[]).includes(edge)
+        ? [
+            [12, viewY0],
+            [viewY1, top],
+          ]
+        : [[12, top]]
     for (let j = 0; j < n; j++) {
       const [a, c] = at(((j + 0.5) / n - 0.5) * w, -0.71)
-      b.wall(a, (top + 12) / 2, c, w / n + 0.045, top - 12, yaw, panes)
+      for (const [y0, y1] of bands) b.wall(a, (y0 + y1) / 2, c, w / n + 0.045, y1 - y0, yaw, panes)
     }
     segment(0, 0, (top + 12) / 2, w + 0.042, top - 12, 0.08, 0x82a4bf, glass)
     // Closely spaced vertical fins follow the curved Umekita elevation.
@@ -294,8 +305,9 @@ function promenade(g: T.Group) {
   const b = new Batch(g)
   const slot: Point[] = SOUTH_SOZO_SLOT.map(([x, z]) => [x, z])
   // Temporary clean 2F interior ceiling cap outside Sozo-no-michi (y = 11.55,
-  // cleanly above Apple Umeda 11.16 and below future 3F = 12.0).
-  floorBand(b, southEdge, slot, 11.98)
+  // cleanly above Apple Umeda 11.16 and below future 3F = 12.0). The 2F -> 3F
+  // Wishbone escalator well is punched through so the flight never clips the soffit.
+  floorBand(b, southEdge, slot, 11.98, gfoSouth2fSoffitCuts)
   // Continuous recessed ceiling cove bulkheads sealing the 23 cm step between the
   // ivory 2F ceiling (y=11.55 at x=-5.77/+4.16) and the recessed timber soffit (y=11.44).
   for (const bx of [-5.66, 4.06]) {

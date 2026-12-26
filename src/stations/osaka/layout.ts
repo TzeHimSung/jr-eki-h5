@@ -41,6 +41,8 @@ import { linksPlan } from './districts/east/linksLayout.ts'
 import { ggo } from './districts/umekita/ggoLayout.ts'
 import { ggoSouthUpperPlan } from './districts/umekita/ggoSouthUpperLayout.ts'
 import { ggoNorthUpperPlan } from './districts/umekita/ggoNorthUpperLayout.ts'
+import { gfoSouthB1Plan } from './districts/umekita/gfoSouthB1Layout.ts'
+import { gfoSouthMidPlan } from './districts/umekita/gfoSouthMidLayout.ts'
 import { greenPlace } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { plaza } from './districts/umekita/plazaLayout.ts'
@@ -678,6 +680,8 @@ for (const district of [
   ggo,
   ggoSouthUpperPlan,
   ggoNorthUpperPlan,
+  gfoSouthB1Plan,
+  gfoSouthMidPlan,
   linksPlan,
   hanshin,
   south,

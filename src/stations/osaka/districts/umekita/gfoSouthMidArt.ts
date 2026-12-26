@@ -506,8 +506,9 @@ function buildWishboneAtrium(scene: T.Scene, pbr: OscRetailPbrPalette) {
     const finCount = 15
     for (let i = 0; i < finCount; i++) {
       const fu = -7.8 + (i * 7.6) / (finCount - 1)
-      // Stagger lower edge gently for dramatic floating louver rhythm matching wishbone_02.jpg
-      const botY = 12.9 + (i % 2) * 0.55
+      // Stagger lower edge gently for dramatic floating louver rhythm matching wishbone_02.jpg;
+      // both tips stay above head height over the walkable 3F atrium base (floor y = 12).
+      const botY = 14.15 + (i % 2) * 0.4
       const topY = 25.44
       const fh = topY - botY
       b.block(fu, botY + fh * 0.5, lvV, 0.12, fh, 0.26, 0xf6f4ee, pbr.matteWhiteCeiling)
@@ -1025,11 +1026,12 @@ function buildFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   main.block(jcu, Y4 + 2.34, jb.v1 - 0.14, jdu, 0.5, 0.28, 0xd8d3c4, pbr.matteWhiteCeiling)
   main.block(jb.u0 + 0.14, Y4 + 2.34, jcv, 0.28, 0.5, jdv, 0xd8d3c4, pbr.matteWhiteCeiling)
   // Iconic floating vivid coral-red 3D JINS sign suspended from twin white rods on right of south portal!
+  // Sign underside sits at 1.68 m so visitors walk beneath it through the open portal.
   for (const du of [-0.75, 0.75]) {
-    detail.block(-7.0 + du, Y4 + 2.15, jb.v1 + 0.02, 0.028, 0.36, 0.028, 0xf6f4ee, steel)
+    detail.block(-7.0 + du, Y4 + 2.52, jb.v1 + 0.05, 0.028, 0.16, 0.028, 0xf6f4ee, steel)
   }
-  main.block(-7.0, Y4 + 1.88, jb.v1 + 0.02, 2.44, 0.76, 0.06, 0xe5dfd1, pbr.matteWhiteCeiling)
-  atlas.stamp('jins_red_logo', -7.0, Y4 + 1.88, jb.v1 + 0.072, 0)
+  main.block(-7.0, Y4 + 2.06, jb.v1 + 0.05, 2.44, 0.76, 0.06, 0xe5dfd1, pbr.matteWhiteCeiling)
+  atlas.stamp('jins_red_logo', -7.0, Y4 + 2.06, jb.v1 + 0.102, 0)
   atlas.stamp('jins_red_logo', jb.u0 - 0.04, Y4 + 2.34, -75.0, -halfPi)
 
   // Pale butter-yellow perimeter walls (north & east) + pine plywood wall shelving!

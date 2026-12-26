@@ -13,6 +13,8 @@ import { umekitaPlaza } from './districts/umekita/umekitaPlaza.ts'
 import { grandGreenArt } from './districts/umekita/grandGreen.ts'
 import { ggoSouthUpperArt } from './districts/umekita/ggoSouthUpperArt.ts'
 import { ggoNorthUpperArt } from './districts/umekita/ggoNorthUpperArt.ts'
+import { gfoSouthB1Art } from './districts/umekita/gfoSouthB1Art.ts'
+import { gfoSouthMidArt } from './districts/umekita/gfoSouthMidArt.ts'
 import { grandFront } from './districts/umekita/grandFront.ts'
 import { southGate } from './station/southGate.ts'
 import { daimaruBasementArt } from './districts/south/daimaruBasementArt.ts'
@@ -96,6 +98,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
   const ggoSouthUpper = ggoSouthUpperArt(scene)
   const ggoNorthUpper = ggoNorthUpperArt(scene)
   const grand = grandFront(scene)
+  const gfoSouthB1 = gfoSouthB1Art(scene)
+  const gfoSouthMid = gfoSouthMidArt(scene)
   const yodobashi = linksDistrict(scene)
   const east = eastDistrict(scene)
   const flagship = flagshipDistrict(scene)
@@ -302,6 +306,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     ggoSouthUpper(p)
     ggoNorthUpper(p)
     grand(p, time)
+    gfoSouthB1(p)
+    gfoSouthMid(p)
     yodobashi(time, p)
     east(time, p)
     flagship(p)

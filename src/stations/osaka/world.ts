@@ -127,6 +127,20 @@ import {
   ggoNorthUpperStaff,
   jamToWorld,
 } from './districts/umekita/ggoNorthUpperLayout.ts'
+import {
+  KEYUCA_ZONE_BOUNDS,
+  RIKURO_ZONE_BOUNDS,
+  gfoSouthB1MeetingPoints,
+  gfoSouthB1Plan,
+  gfoSouthB1Staff,
+} from './districts/umekita/gfoSouthB1Layout.ts'
+import {
+  GFO_SOUTH_6F_KINO_BOUNDS,
+  GFO_SOUTH_6F_OVERLOOK_BOUNDS,
+  gfoSouthMidMeetingPoints,
+  gfoSouthMidPlan,
+  gfoSouthMidStaff,
+} from './districts/umekita/gfoSouthMidLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
 import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
@@ -247,6 +261,8 @@ export const staff = [
   ...counterStaff(ggoRows),
   ...ggoSouthUpperStaff,
   ...ggoNorthUpperStaff,
+  ...gfoSouthB1Staff,
+  ...gfoSouthMidStaff,
   ...counterStaff(linksRows),
   ...counterStaff(foodHallRows),
   ...counterStaff(coffee),
@@ -357,6 +373,8 @@ places.push(
   ...ggo.pins,
   ...ggoSouthUpperPlan.pins,
   ...ggoNorthUpperPlan.pins,
+  ...gfoSouthB1Plan.pins,
+  ...gfoSouthMidPlan.pins,
   ...linksPlan.pins,
   ...hanshin.pins,
   ...south.pins,
@@ -682,6 +700,8 @@ export const meetingPoints: Spawn[] = [
   ...kitteUpperMeetingPoints,
   ...ggoSouthUpperMeetingPoints,
   ...ggoNorthUpperMeetingPoints,
+  ...gfoSouthB1MeetingPoints,
+  ...gfoSouthMidMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -894,6 +914,16 @@ const [ggoRenPoolX, ggoRenPoolZ] = localPoint(
 )
 const [ggoGrandtablesX, ggoGrandtablesZ] = localPoint(southSite.x, southSite.z, southSite.yaw, -20.0, -26.5)
 const [ggoBloomingKitchenX, ggoBloomingKitchenZ] = jamToWorld(-21.7, -25.8)
+// Grand Front South B1 / 3F-6F warm cafe spots and timber/carpet floor zones (southWing u, v).
+const gfoSouthPoint = (u: number, v: number) => localPoint(southWing.x, southWing.z, southWing.yaw, u, v)
+const gfoSouthUV = (p: Pos) => localPoint(0, 0, -southWing.yaw, p.x - southWing.x, p.z - southWing.z)
+const inUV = ([u, v]: Point, b: { u0: number; u1: number; v0: number; v1: number }) =>
+  u >= b.u0 && u <= b.u1 && v >= b.v0 && v <= b.v1
+const [gfoRikuroX, gfoRikuroZ] = gfoSouthPoint(15.5, -21.0)
+const [gfoFiveranX, gfoFiveranZ] = gfoSouthPoint(18.8, -58.75)
+const [gfoMarumoX, gfoMarumoZ] = gfoSouthPoint(18.2, -80.75)
+const [gfoAfternoonTeaX, gfoAfternoonTeaZ] = gfoSouthPoint(-44.25, -81.0)
+const [gfoStarbucks6fX, gfoStarbucks6fZ] = gfoSouthPoint(21.25, -36.5)
 
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
@@ -919,6 +949,12 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
   const ggoNorth3fTerrace = p.y === 12 && inRing(ggoNorth3fTerraceWorld, p.x, p.z)
   const ggoSouth3fOpenTerrace =
     p.y === 12 && inRing(ggoGate3fWorld, p.x, p.z) && !inRing(ggoGate3fIndoorWorld, p.x, p.z)
+  const gfoUV = p.y === -6 || p.y === 22 ? gfoSouthUV(p) : undefined
+  const gfoSouthWood =
+    !!gfoUV &&
+    ((p.y === -6 && (inUV(gfoUV, RIKURO_ZONE_BOUNDS) || inUV(gfoUV, KEYUCA_ZONE_BOUNDS))) ||
+      (p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_KINO_BOUNDS)))
+  const gfoSouthCarpet = !!gfoUV && p.y === 22 && inUV(gfoUV, GFO_SOUTH_6F_OVERLOOK_BOUNDS)
   const indoor =
     !(inogate6f && p.x < INOGATE_6F_SKY_GARDEN_SPLIT_X) &&
     !ggoNorth3fTerrace &&
@@ -938,9 +974,14 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     ? 'steps'
     : style === 'platform'
       ? 'platform'
-      : style === 'cinema' || kitteCarpet
+      : style === 'cinema' || kitteCarpet || gfoSouthCarpet
         ? 'carpet'
-        : inogate6f || kitteWood || ggoNorth3fTerrace || style === 'deck' || style === 'roofGarden'
+        : inogate6f ||
+            kitteWood ||
+            gfoSouthWood ||
+            ggoNorth3fTerrace ||
+            style === 'deck' ||
+            style === 'roofGarden'
           ? 'wood'
           : style === 'park'
             ? 'park'
@@ -990,6 +1031,11 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(-198.0, 26, 72.0, 20, 1.8),
     localSpot(ggoGrandtablesX, 12, ggoGrandtablesZ, 28, 2.0) * 0.65,
     localSpot(ggoBloomingKitchenX, 12, ggoBloomingKitchenZ, 22, 2.0) * 0.62,
+    localSpot(gfoRikuroX, -6, gfoRikuroZ, 26, 2.2),
+    localSpot(gfoFiveranX, -6, gfoFiveranZ, 16, 2.2) * 0.8,
+    localSpot(gfoMarumoX, -6, gfoMarumoZ, 16, 2.2) * 0.8,
+    localSpot(gfoAfternoonTeaX, 12, gfoAfternoonTeaZ, 18, 1.4),
+    localSpot(gfoStarbucks6fX, 22, gfoStarbucks6fZ, 18, 1.8),
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),

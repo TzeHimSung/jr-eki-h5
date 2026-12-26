@@ -1346,6 +1346,15 @@ for (const shop of GFO_SOUTH_MID_SHOPS) {
 for (const fx of GFO_SOUTH_MID_FIXTURES) {
   s.block(fx.y, fx.u, fx.v, fx.w, fx.d, fx.yaw, fx.height)
 }
+// Free-standing art without its own fixture spec: JINS pine eyewear shelves on the
+// east wall, the NOSE SHOP portal posts and the 6F overlook curtain stacks.
+s.block(GFO_SOUTH_4F_Y, -5.25, -78.85, 0.46, 11.5, 0, 2.3)
+for (const pv of [-59.1, -54.9]) s.block(GFO_SOUTH_4F_Y, GFO_SOUTH_4F_NOSE_BOUNDS.u0 + 0.18, pv, 0.2, 0.2, 0, 2.5)
+for (const [cu, cv, cyaw] of [
+  [-51.8, -73.6, 0.18],
+  [-51.4, -106.4, -0.32],
+] as const)
+  s.block(GFO_SOUTH_6F_Y, cu, cv, 1.25, 0.42, cyaw, 3.44)
 
 for (const floor of GFO_SOUTH_MID_FLOORS) {
   const { y, shopH } = GFO_SOUTH_MID_CEILINGS[floor]

@@ -729,6 +729,11 @@ for (const f of gfoSouthB1Fixtures) {
     f.height,
   )
 }
+// KEYUCA built-in oak cabinetry (west wall, u1 + 0.43) and north oak sideboards
+// (v1 + 0.46) stand proud of the plaster walls; keep walkers off their faces.
+s.block(GFO_SOUTH_B1_Y, -49.6 + 0.24, -84.0, 0.48, 11.4, 0, 2.95)
+s.block(GFO_SOUTH_B1_Y, -49.6 + 0.24, -97.5, 0.48, 9.6, 0, 2.95)
+for (const mu of [-42.0, -32.0, -23.0]) s.block(GFO_SOUTH_B1_Y, mu, -103.8 + 0.25, 5.2, 0.5, 0, 1.0)
 
 // 3E. Curated Wayfinding Pins (Bilingual zh-CN + en + jp; 0 CJK in en!)
 s.pin(
