@@ -3,6 +3,7 @@ import { ggoNorthUpperSurveySpots } from './districts/umekita/ggoNorthUpperLayou
 import { greenPlaceExtraSurveySpots } from './districts/umekita/greenPlaceLayout.ts'
 import { gfoSouthB1SurveySpots } from './districts/umekita/gfoSouthB1Layout.ts'
 import { gfoSouthMidSurveySpots } from './districts/umekita/gfoSouthMidLayout.ts'
+import { gfoSouthTopSurveySpots } from './districts/umekita/gfoSouthTopLayout.ts'
 
 export type SurveySpot = readonly [name: string, x: number, y: number, z: number, tx: number, tz: number, pitch?: number, d?: number]
 
@@ -567,8 +568,11 @@ export const surveySpots: readonly SurveySpot[] = [
   ...greenPlaceExtraSurveySpots,
   ...gfoSouthB1SurveySpots,
   ...gfoSouthMidSurveySpots,
+  ...gfoSouthTopSurveySpots,
   ['umekita-cellar-lift-1f', -68.0, 0, -134.89, -68.0, -129.5, -0.04, 3.4],
   ['umekita-cellar-lift-b1', -68.0, -6, -134.89, -68.0, -129.5, -0.04, 3.2],
   ['gfo-south-east-lift-2f', 31.21, 6, -227.15, 36.28, -225.31, -0.05, 3.4],
   ['gfo-south-lift-6f', 1.93, 22, -235.64, -3.13, -237.48, -0.04, 3.2],
+  ['gfo-south-lift-9f', 1.93, 33, -235.64, -3.13, -237.48, -0.04, 3.2],
+  ['gfo-south-east-lift-9f', 31.21, 33, -227.15, 36.28, -225.31, -0.04, 3.2],
 ]

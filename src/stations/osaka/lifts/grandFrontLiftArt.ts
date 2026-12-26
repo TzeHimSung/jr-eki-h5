@@ -14,10 +14,10 @@ import {
 } from './grandFrontLiftLayout.ts'
 
 // ============================================================================
-// 3D Architecture, Story-Adaptive Portals (B1–6F), Umekita Plaza 1F Glass
+// 3D Architecture, Story-Adaptive Portals (B1–9F), Umekita Plaza 1F Glass
 // Pavilion, Animated Doors, Live LEDs & Cabins for Grand Front Osaka Lifts:
-//   - grandFrontSouthLift (South West core, B1–6F)
-//   - gfoSouthEastLift    (South East core, B1–6F)
+//   - grandFrontSouthLift (South West core, B1–9F)
+//   - gfoSouthEastLift    (South East core, B1–9F)
 //   - grandFrontNorthLift (North Knowledge Plaza, 1F–2F)
 //   - umekitaCellarLift   (Umekita Cellar B1 <-> Umekita Plaza 1F glass pavilion)
 //
@@ -57,10 +57,13 @@ const BANK_CONFIGS: readonly BankConfig[] = [
     lift: grandFrontSouthLift,
     labelPrefix: 'Grand Front South West lift',
     wingJp: 'エレベーター · 南館 西',
-    wingEn: 'Elevators · South West B1–6F',
+    wingEn: 'Elevators · South West B1–9F',
     dirTitle: 'GRAND FRONT OSAKA',
-    dirSubtitle: '南館 西エレベーター · B1–6F',
+    dirSubtitle: '南館 西エレベーター · B1–9F',
     dirRows: [
+      ['9F', 'テラスガーデン · COSMOPOLITAN · Tower A'],
+      ['8F', 'うめきたダイニング · 魚匠 銀平 · 村かみ'],
+      ['7F', 'うめきたダイニング · RUBIN · LA BODEGA'],
       ['6F', '紀伊國屋書店 · 伊東屋 · 展望廊'],
       ['5F', 'THE NORTH FACE+ · 連絡橋'],
       ['4F', 'JINS · NOSE SHOP · セレクト'],
@@ -69,17 +72,20 @@ const BANK_CONFIGS: readonly BankConfig[] = [
       ['1F', 'AUX BACCHANALES · 広場'],
       ['B1', 'りくろー陸カフェfika · KEYUCA'],
     ],
-    parkY: 40.5,
+    parkY: 44.5,
   },
   {
     key: 'southEast',
     lift: gfoSouthEastLift,
     labelPrefix: 'Grand Front South East lift',
     wingJp: 'エレベーター · 南館 東',
-    wingEn: 'Elevators · South East B1–6F',
+    wingEn: 'Elevators · South East B1–9F',
     dirTitle: 'GRAND FRONT OSAKA',
-    dirSubtitle: '南館 東エレベーター · B1–6F',
+    dirSubtitle: '南館 東エレベーター · B1–9F',
     dirRows: [
+      ['9F', 'テラスガーデン · COSMOPOLITAN · Tower A'],
+      ['8F', 'うめきたダイニング · 魚匠 銀平 · 村かみ'],
+      ['7F', 'うめきたダイニング · 白雲台 · 喜助 · 石月'],
       ['6F', '紀伊國屋書店 · 伊東屋'],
       ['5F', 'THE NORTH FACE+ · アウトドア'],
       ['4F', 'JINS · NOSE SHOP · 東回廊'],
@@ -88,7 +94,7 @@ const BANK_CONFIGS: readonly BankConfig[] = [
       ['1F', 'ESTNATION · 銀杏並木東側'],
       ['B1', '南館B1 · うめきたセラー直結'],
     ],
-    parkY: 40.5,
+    parkY: 44.5,
   },
   {
     key: 'north',
@@ -127,6 +133,8 @@ function portalHeight(y: number, isPlazaPavilion1F: boolean): number {
   if (y === -6) return 4.14
   if (y === 12 || y === 15) return 2.62
   if (y === 18 || y === 22) return 3.56
+  if (y === 26 || y === 29.5) return 3.04
+  if (y === 33) return 4.4
   return 5.32
 }
 
@@ -172,9 +180,10 @@ function floorDisplay(initial: string) {
 }
 
 function cabinDirectory(cfg: BankConfig) {
+  const extraTall = cfg.dirRows.length > 7
   const tall = cfg.dirRows.length > 4
-  const cw = 384
-  const ch = tall ? 560 : 340
+  const cw = extraTall ? 420 : 384
+  const ch = extraTall ? 680 : tall ? 560 : 340
   const map = canvas(cw, ch, (c) => {
     c.fillStyle = '#201d1a'
     c.fillRect(0, 0, cw, ch)
@@ -188,8 +197,8 @@ function cabinDirectory(cfg: BankConfig) {
       const y = startY + i * step
       c.fillStyle = '#4e443a'
       c.fillRect(22, y, cw - 44, 2)
-      label(c, fl, 34, y + step * 0.56, tall ? 28 : 36, '#ffd482', 760, 'left', 68)
-      label(c, desc, 108, y + step * 0.56, tall ? 18 : 20, '#f4efe6', 540, 'left', cw - 126)
+      label(c, fl, 32, y + step * 0.56, extraTall ? 26 : tall ? 28 : 36, '#ffd482', 760, 'left', 64)
+      label(c, desc, 102, y + step * 0.56, extraTall ? 17 : tall ? 18 : 20, '#f4efe6', 540, 'left', cw - 120)
     }
   })
   const material = new T.MeshBasicMaterial({ map, side: T.FrontSide, toneMapped: false })
@@ -198,7 +207,11 @@ function cabinDirectory(cfg: BankConfig) {
     releaseDrawingSurface(map.image)
     material.dispose()
   })
-  return { material, wallW: tall ? 0.5 : 0.56, wallH: tall ? 0.72 : 0.5 }
+  return {
+    material,
+    wallW: extraTall ? 0.54 : tall ? 0.5 : 0.56,
+    wallH: extraTall ? 0.86 : tall ? 0.72 : 0.5,
+  }
 }
 
 function addTactilePad(b: Batch, hd: number, approach: number) {
@@ -231,6 +244,7 @@ type SharedAssets = {
   readonly edgePavilionGeo: T.BoxGeometry
   readonly innerDoorGeo: T.BoxGeometry
   readonly activeBtnGeo: T.BoxGeometry
+  readonly activeBtnCompactGeo: T.BoxGeometry
   readonly activeBtnMat: T.MeshBasicMaterial
 }
 
@@ -271,6 +285,7 @@ function makeSharedAssets(): SharedAssets {
   const edgePavilionGeo = new T.BoxGeometry(0.03, 2.34, 0.054)
   const innerDoorGeo = new T.BoxGeometry(0.81, 2.18, 0.034)
   const activeBtnGeo = new T.BoxGeometry(0.018, 0.068, 0.112)
+  const activeBtnCompactGeo = new T.BoxGeometry(0.018, 0.064, 0.094)
   const activeBtnMat = new T.MeshBasicMaterial({
     color: 0xffd56a,
     side: T.FrontSide,
@@ -290,6 +305,7 @@ function makeSharedAssets(): SharedAssets {
     edgePavilionGeo.dispose()
     innerDoorGeo.dispose()
     activeBtnGeo.dispose()
+    activeBtnCompactGeo.dispose()
     activeBtnMat.dispose()
   })
 
@@ -306,6 +322,7 @@ function makeSharedAssets(): SharedAssets {
     edgePavilionGeo,
     innerDoorGeo,
     activeBtnGeo,
+    activeBtnCompactGeo,
     activeBtnMat,
   }
 }
@@ -463,10 +480,13 @@ function buildIndoorPortal(
   const hd = d / 2 // 1.33
   const h = portalHeight(y, false)
   const isCompact = y === 12 || y === 15 // 3.0 m floors (h = 2.62)
+  const isDining = y === 26 || y === 29.5 // 3.5 m dining floors (h = 3.04)
   const isMid = y === 18 || y === 22 // 4.0 m floors (h = 3.56)
   const isB1 = y === -6 // B1 ceiling -1.82 (h = 4.14)
-  const doorHalf = isCompact ? 0.84 : 0.86
-  const doorH = isCompact ? 2.2 : 2.42
+  const isSkyLobby = y === 33 // 9F Tower A Sky Lobby ceiling 37.8 (h = 4.40)
+  const useCompactDoors = isCompact || isDining
+  const doorHalf = useCompactDoors ? 0.84 : 0.86
+  const doorH = useCompactDoors ? 2.2 : 2.42
 
   const g = new T.Group()
   g.name = `${cfg.labelPrefix} ${code}`
@@ -480,8 +500,8 @@ function buildIndoorPortal(
   //   stone walls : [0.02, wallTop]
   //   cove glow   : [wallTop + 0.004, wallTop + 0.004 + glowH]
   //   bronze crown: [wallTop + 0.008 + glowH, h - 0.01]
-  const crownH = isCompact ? 0.09 : 0.2
-  const glowH = isCompact ? 0.022 : 0.04
+  const crownH = isCompact ? 0.09 : isDining ? 0.12 : 0.2
+  const glowH = isCompact ? 0.022 : isDining ? 0.028 : 0.04
   const wallTop = h - crownH - glowH - 0.02
   const wallH = wallTop - 0.02
   const wallMidY = 0.02 + wallH / 2
@@ -530,7 +550,7 @@ function buildIndoorPortal(
     assets.stoneMat,
   )
   // Proud bronze lintel bar strictly above jambs & below transom fascia
-  const lintelH = isCompact ? 0.024 : isMid ? 0.09 : 0.14
+  const lintelH = isCompact ? 0.024 : isDining ? 0.04 : isMid ? 0.09 : 0.14
   b.block(0, doorH + 0.004 + lintelH / 2, zOuter + 0.03, doorHalf * 2 + 0.18, lintelH, 0.052, bronze, steel)
 
   // Side walls (±X) strictly between rear & front walls (z in [-zOuter + wallT + 0.004, zOuter - wallT - 0.004])
@@ -582,11 +602,32 @@ function buildIndoorPortal(
     )
     b.block(0.84, 2.356, zOuter + 0.024, 0.46, 0.21, 0.036, darkBase, steel)
     b.wall(0.84, 2.356, zOuter + 0.048, 0.4, 0.17, 0, ledMat)
+  } else if (isDining) {
+    // 7F / 8F (h = 3.04, wallTop = 2.872): stacked LED [2.28, 2.45] + full-width header [2.475, 2.855]
+    b.block(0, 2.365, zOuter + 0.022, 0.46, 0.17, 0.034, darkBase, steel)
+    b.wall(0, 2.365, zOuter + 0.045, 0.4, 0.14, 0, ledMat)
+
+    b.block(0, 2.665, zOuter + 0.034, 2.44, 0.38, 0.054, darkBase, steel)
+    b.wall(
+      0,
+      2.665,
+      zOuter + 0.068,
+      2.34,
+      0.33,
+      0,
+      umedaFaceMaterial(
+        { jp: cfg.wingJp, en: cfg.wingEn, floor: code, icons: ['elevator'] },
+        2.34,
+        0.33,
+        'grandFront',
+        `${cfg.labelPrefix} ${code}`,
+      ),
+    )
   } else {
-    const ledY = isMid ? 2.635 : isB1 ? 2.7 : 2.74
-    const headerY = isMid ? 3.01 : isB1 ? 3.34 : 3.74
+    const ledY = isMid ? 2.635 : isB1 ? 2.7 : isSkyLobby ? 2.72 : 2.74
+    const headerY = isMid ? 3.01 : isB1 ? 3.34 : isSkyLobby ? 3.42 : 3.74
     const headerW = isMid ? 2.4 : 2.42
-    const headerH = isMid ? 0.42 : isB1 ? 0.5 : 0.56
+    const headerH = isMid ? 0.42 : isB1 ? 0.5 : isSkyLobby ? 0.52 : 0.56
     const frameW = headerW + 0.1
     const frameH = headerH + 0.07
 
@@ -614,11 +655,11 @@ function buildIndoorPortal(
   addTactilePad(b, hd, approach)
   b.finish(96)
 
-  const leafGeo = isCompact ? assets.leafCompactGeo : assets.leafTallGeo
-  const edgeGeo = isCompact ? assets.edgeCompactGeo : assets.edgeTallGeo
-  const closedX = isCompact ? 0.418 : 0.428
-  const edgeOff = isCompact ? 0.402 : 0.412
-  const slideMax = isCompact ? 0.76 : 0.78
+  const leafGeo = useCompactDoors ? assets.leafCompactGeo : assets.leafTallGeo
+  const edgeGeo = useCompactDoors ? assets.edgeCompactGeo : assets.edgeTallGeo
+  const closedX = useCompactDoors ? 0.418 : 0.428
+  const edgeOff = useCompactDoors ? 0.402 : 0.412
+  const slideMax = useCompactDoors ? 0.76 : 0.78
 
   const leaves = sides.map((s) => {
     const leaf = new T.Mesh(leafGeo, assets.doorMetal)
@@ -695,23 +736,36 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
   cb.block(0, 2.34, chd - 0.04, cw - 0.168, 0.228, 0.08, darkBase, steel)
   cb.wall(0, 2.34, chd - 0.088, 0.42, 0.15, pi, led.material)
 
-  // Car Operating Panel (COP) with 1 button per active stop + full active-floor directory
+  // Car Operating Panel (COP) with 1 button per active stop (2-column compact
+  // matrix above handrail when > 8 stops, matching game.ts #lift-buttons UI)
+  // + full active-floor directory.
   const count = lift.levels.length
-  const copH = Math.min(1.18, Math.max(0.56, count * 0.115 + 0.24))
-  const copCenterY = 0.72 + copH / 2
-  cb.block(chw - 0.104, copCenterY, 0.44, 0.036, copH, 0.22, darkBase, steel)
-  const btnStep = count > 1 ? Math.min(0.14, (copH - 0.18) / (count - 1)) : 0
-  const btnBaseY = copCenterY - ((count - 1) * btnStep) / 2
-  const buttonY = (idx: number) => btnBaseY + idx * btnStep
+  const twoCol = count > 8
+  const rows = twoCol ? Math.ceil(count / 2) : count
+  const copH = twoCol ? Math.min(0.86, Math.max(0.68, rows * 0.13 + 0.13)) : Math.min(1.18, Math.max(0.56, count * 0.115 + 0.24))
+  const copW = twoCol ? 0.3 : 0.22
+  const copCenterY = twoCol ? 1.02 + copH / 2 : 0.72 + copH / 2
+  cb.block(chw - 0.104, copCenterY, 0.44, 0.036, copH, copW, darkBase, steel)
+  const btnStep = rows > 1 ? Math.min(0.14, (copH - 0.18) / (rows - 1)) : 0
+  const btnBaseY = copCenterY - ((rows - 1) * btnStep) / 2
+  const buttonPos = (idx: number) => {
+    if (!twoCol) return { y: btnBaseY + idx * btnStep, z: 0.44 }
+    const row = Math.floor(idx / 2)
+    const col = idx % 2
+    return { y: btnBaseY + row * btnStep, z: 0.44 + (col === 0 ? -0.068 : 0.068) }
+  }
+  const btnD = twoCol ? 0.084 : 0.1
+  const btnH = twoCol ? 0.056 : 0.06
   for (let i = 0; i < count; i++) {
-    cb.block(chw - 0.132, buttonY(i), 0.44, 0.014, 0.06, 0.1, 0x9b9286, steel)
+    const bp = buttonPos(i)
+    cb.block(chw - 0.132, bp.y, bp.z, 0.014, btnH, btnD, 0x9b9286, steel)
   }
 
   const dir = cabinDirectory(cfg)
-  cb.wall(chw - 0.09, 1.46, -0.18, dir.wallW, dir.wallH, -pi / 2, dir.material)
+  cb.wall(chw - 0.09, twoCol ? 1.48 : 1.46, -0.18, dir.wallW, dir.wallH, -pi / 2, dir.material)
   cb.finish()
 
-  const activeBtn = new T.Mesh(assets.activeBtnGeo, assets.activeBtnMat)
+  const activeBtn = new T.Mesh(twoCol ? assets.activeBtnCompactGeo : assets.activeBtnGeo, assets.activeBtnMat)
   activeBtn.visible = false
   cabinG.add(activeBtn)
 
@@ -742,6 +796,8 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
         g.visible = dist < 115 && Math.abs(p.y - y) < 3.6
       } else if (y === 18 || y === 22) {
         g.visible = dist < 115 && Math.abs(p.y - y) < 4.6
+      } else if (y === 26 || y === 29.5 || y === 33) {
+        g.visible = dist < 115 && Math.abs(p.y - y) < 3.4
       } else {
         g.visible = dist < 115 && p.y > -1.5 && Math.abs(p.y - y) < 7.5
       }
@@ -766,7 +822,10 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
     cabinG.position.set(lift.x, ride.y, lift.z)
     const toIdx = lift.levels.indexOf(ride.to)
     activeBtn.visible = toIdx >= 0 && ride.y !== ride.to
-    if (toIdx >= 0) activeBtn.position.set(chw - 0.136, buttonY(toIdx), 0.44)
+    if (toIdx >= 0) {
+      const bp = buttonPos(toIdx)
+      activeBtn.position.set(chw - 0.136, bp.y, bp.z)
+    }
     const q = 0.408 + Math.max(0, Math.min(1, open)) * 0.74
     innerDoors[0].position.x = -q
     innerDoors[1].position.x = q
