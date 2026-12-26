@@ -10,12 +10,13 @@ import {
 
 // ============================================================================
 // Pure-Node Layout Specification for Grand Front Osaka Public Elevator Banks
-// (Phase 4B):
-//   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–9F
-//   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–9F
-//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), faces -u west, B1–6F, 9F (skip-stop across 7F–8F)
-//   4. gfoNorthWestLift    : North West core (-42, -78), faces +u east, B1–6F
-//   5. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
+// (Phase 5B):
+//   1. grandFrontSouthLift  : South West core (-33, -68), faces +u east, B1–9F
+//   2. gfoSouthEastLift     : South East core (8.2, -70), faces -u west, B1–9F
+//   3. grandFrontNorthLift  : North East Knowledge Plaza (12, -92), faces -u west, B1–6F, 9F (skip-stop across 7F–8F)
+//   4. gfoNorthWestLift     : North West core (-42, -78), faces +u east, B1–6F
+//   5. umekitaCellarLift    : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
+//   6. interContinentalLift : North Tower C (-6, -160), faces -u west, 1F, 2F <-> 20F Express Shuttle
 //
 // Single source of truth: exact coordinates & dimensions imported from
 // GFO_LIFT_SHAFTS and GFO_SLAB_METRICS in gfoCoreLayout.ts.
@@ -30,18 +31,21 @@ const southEastSpec = GFO_LIFT_SHAFTS.gfoSouthEastLift
 const northEastSpec = GFO_LIFT_SHAFTS.grandFrontNorthLift
 const northWestSpec = GFO_LIFT_SHAFTS.gfoNorthWestLift
 const cellarSpec = GFO_LIFT_SHAFTS.umekitaCellarLift
+const interConSpec = GFO_LIFT_SHAFTS.interContinentalLift
 
 const [sx, sz] = gfoWingToWorld(southWestSpec.wing, southWestSpec.u, southWestSpec.v)
 const [sex, sez] = gfoWingToWorld(southEastSpec.wing, southEastSpec.u, southEastSpec.v)
 const [nx, nz] = gfoWingToWorld(northEastSpec.wing, northEastSpec.u, northEastSpec.v)
 const [nwx, nwz] = gfoWingToWorld(northWestSpec.wing, northWestSpec.u, northWestSpec.v)
 const [cx, cz] = gfoWingToWorld(cellarSpec.wing, cellarSpec.u, cellarSpec.v)
+const [icx, icz] = gfoWingToWorld(interConSpec.wing, interConSpec.u, interConSpec.v)
 
 export const grandFrontSouthYaw = southWing.yaw + southWestSpec.localYaw // faces +u (east)
 export const gfoSouthEastYaw = southWing.yaw + southEastSpec.localYaw // faces -u (west)
 export const grandFrontNorthYaw = northWing.yaw + northEastSpec.localYaw // faces -u (west into Knowledge Plaza)
 export const gfoNorthWestYaw = northWing.yaw + northWestSpec.localYaw // faces +u (east into North West gallery)
 export const umekitaCellarYaw = cellarSpec.localYaw // Math.PI, faces -z (north into Umekita Plaza / Cellar)
+export const interContinentalYaw = northWing.yaw + interConSpec.localYaw // faces -u (west into Tower C / North hall)
 
 const SLAB_BY_Y = new Map<number, (typeof GFO_SLAB_METRICS)[keyof typeof GFO_SLAB_METRICS]>(
   Object.values(GFO_SLAB_METRICS).map((m) => [m.y, m]),
@@ -54,6 +58,7 @@ export function gfoLiftBlockHeight(y: number, isPlazaPavilion = false): number {
   if (isPlazaPavilion && y === 0) return 3.6
   if (y === 26 || y === 29.5) return 3.04
   if (y === 33) return 4.4
+  if (y === 76) return 5.38
   const m = SLAB_BY_Y.get(y)
   if (!m || m.storyHeight === null) return 3.6
   const maxByStory = Number((m.storyHeight - 0.14).toFixed(2))
@@ -296,12 +301,43 @@ export const umekitaCellarLift: GrandFrontLift = {
   ],
 }
 
+export const interContinentalLift: GrandFrontLift = {
+  x: icx,
+  z: icz,
+  offset: 0,
+  levels: [0, 6, 76],
+  numbers: [1, 2, 20],
+  shaft: {
+    yaw: interContinentalYaw,
+    width: interConSpec.width,
+    depth: interConSpec.depth,
+    approach: interConSpec.approach,
+    sides: [1, 1, 1],
+  },
+  name: { 'zh-CN': '大阪洲际酒店直达电梯', en: 'InterContinental Osaka Express Lift' },
+  stops: [
+    {
+      'zh-CN': '1F 洲际酒店入口 · STRESSED 甜品店',
+      en: '1F InterContinental Arrival · STRESSED Patisserie',
+    },
+    {
+      'zh-CN': '2F Grand Front 北馆连廊',
+      en: '2F Grand Front North Building Link',
+    },
+    {
+      'zh-CN': '20F 洲际酒店空中大堂 · NOKA · Pierre · adee',
+      en: '20F InterContinental Sky Lobby · NOKA · Pierre · adee',
+    },
+  ],
+}
+
 export const grandFrontLifts = [
   grandFrontSouthLift,
   gfoSouthEastLift,
   grandFrontNorthLift,
   gfoNorthWestLift,
   umekitaCellarLift,
+  interContinentalLift,
 ] as const
 
 export const grandFrontLiftPlan = floorplan()
@@ -323,7 +359,10 @@ for (const lift of grandFrontLifts) {
 
 type StopEntry = [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
 
-const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'northWest' | 'cellar', Record<number, StopEntry>> = {
+const stopCopy: Record<
+  'southWest' | 'southEast' | 'north' | 'northWest' | 'cellar' | 'interContinental',
+  Record<number, StopEntry>
+> = {
   southWest: {
     [-6]: [
       'gfoSouthLiftB1',
@@ -630,6 +669,32 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'northWest' | 'cell
       'Standalone glazed 1F elevator pavilion on Umekita Plaza facing the stepped cascade and plaza promenade, providing step-free access down to B1 Umekita Cellar.',
     ],
   },
+  interContinental: {
+    0: [
+      'gfoInterConLift1',
+      '大阪洲际酒店直达电梯 1F',
+      'InterContinental Osaka Lift · 1F',
+      'インターコンチネンタルホテル大阪 直通エレベーター 1F',
+      '大阪洲际酒店（Tower C）一层迎宾大厅直达电梯厅，毗邻 STRESSED 甜品店与 Grand Front 北馆一层北端，无障碍高速直达 2F 北馆连廊与 20F 洲际空中大堂。',
+      '1F arrival elevator hall for InterContinental Osaka (Tower C) beside STRESSED patisserie and the north end of Grand Front North 1F, running express step-free to 2F North Building and the 20F Sky Lobby.',
+    ],
+    6: [
+      'gfoInterConLift2',
+      '大阪洲际酒店直达电梯 2F',
+      'InterContinental Osaka Lift · 2F',
+      'インターコンチネンタルホテル大阪 直通エレベーター 2F',
+      'Grand Front 大阪北馆二层北端洲际酒店直达电梯厅，邻近 SUNTORY WHISKY HOUSE 与知识之都连廊，可无障碍直下 1F STRESSED 甜品店或直达 20F 洲际空中大堂。',
+      '2F Grand Front North Building express elevator hall near SUNTORY WHISKY HOUSE and Knowledge Capital, providing step-free access down to 1F STRESSED and express ascent to the 20F InterContinental Sky Lobby.',
+    ],
+    76: [
+      'gfoInterConLift20',
+      '大阪洲际酒店直达电梯 20F',
+      'InterContinental Osaka Lift · 20F',
+      'インターコンチネンタルホテル大阪 直通エレベーター 20F',
+      '大阪洲际酒店二十层（76 m）空中大堂电梯厅，出梯即达洲际礼宾大堂、NOKA Roast & Grill、Pierre 法式餐厅、adee 酒廊与 3-60 大堂吧，高速直下 2F 北馆连廊与 1F 入口。',
+      '20F Sky Lobby (76 m) express elevator hall of InterContinental Osaka opening directly onto reception, NOKA Roast & Grill, Pierre, adee bar and 3-60 Lounge, with step-free express service down to 2F and 1F.',
+    ],
+  },
 }
 
 for (const [key, lift] of [
@@ -638,6 +703,7 @@ for (const [key, lift] of [
   ['north', grandFrontNorthLift],
   ['northWest', gfoNorthWestLift],
   ['cellar', umekitaCellarLift],
+  ['interContinental', interContinentalLift],
 ] as const) {
   for (const y of lift.levels) {
     const p = landing(lift, y)

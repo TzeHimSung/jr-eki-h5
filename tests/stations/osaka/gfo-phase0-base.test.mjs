@@ -254,14 +254,15 @@ test('Phase 0 gfoCoreLayout: pure-Node contract, slab clearances >=0.04 m, B1 se
   assert.ok(SOUTH_9F_TERRACE_RING.length >= 10 && NORTH_9F_TERRACE_RING.length >= 8)
 
   // 4. All 6 dual-core lift shafts & landings are conflict-free on existing 1F/2F/B1
-  // Phase 1 built South East & Umekita Cellar lifts; Phase 3 built North West lift.
-  // Their shafts are now solid (covered by grand-front-lifts.test.mjs). Only still-reserved shafts must stay open.
+  // All 6 dual-core & InterContinental lift shafts are now built and solid
+  // (covered by grand-front-lifts.test.mjs); verify every landing remains walkable.
   const existingLifts = new Set([
     'grandFrontSouthLift',
     'grandFrontNorthLift',
     'gfoSouthEastLift',
     'gfoNorthWestLift',
     'umekitaCellarLift',
+    'interContinentalLift',
   ])
   for (const spec of Object.values(GFO_LIFT_SHAFTS)) {
     const [wx, wz] = gfoWingToWorld(spec.wing, spec.u, spec.v)

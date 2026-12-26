@@ -14,6 +14,7 @@ import {
   grandFrontLifts,
   grandFrontNorthLift,
   grandFrontSouthLift,
+  interContinentalLift,
   umekitaCellarLift,
 } from '../../../src/stations/osaka/lifts/grandFrontLiftLayout.ts'
 
@@ -33,10 +34,11 @@ const banks = [
   [grandFrontNorthLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '9F']],
   [gfoNorthWestLift, ['B1', '1F', '2F', '3F', '4F', '5F', '6F']],
   [umekitaCellarLift, ['B1', '1F']],
+  [interContinentalLift, ['1F', '2F', '20F']],
 ]
 
-test('Grand Front Phase 4 lift banks: South dual-core B1-9F, North East skip-stop B1-6F/9F, North West B1-6F, Umekita Cellar B1-1F', () => {
-  assert.equal(grandFrontLifts.length, 5)
+test('Grand Front Phase 5 lift banks: all 6 banks incl. InterContinental 1F, 2F <-> 20F express shuttle', () => {
+  assert.equal(grandFrontLifts.length, 6)
   assert.ok(grandFrontSouthLift.levels.length === 10 && grandFrontSouthLift.levels.length > 8)
   assert.ok(gfoSouthEastLift.levels.length === 10 && gfoSouthEastLift.levels.length > 8)
   assert.equal(grandFrontNorthLift.levels.length, 8)
@@ -45,6 +47,10 @@ test('Grand Front Phase 4 lift banks: South dual-core B1-9F, North East skip-sto
   assert.equal(gfoNorthWestLift.levels.length, 7)
   assert.deepEqual(gfoNorthWestLift.levels, [-6, 0, 6, 12, 15, 18, 22])
   assert.deepEqual(gfoNorthWestLift.numbers, [-1, 1, 2, 3, 4, 5, 6])
+  assert.equal(interContinentalLift.levels.length, 3)
+  assert.deepEqual(interContinentalLift.levels, [0, 6, 76])
+  assert.deepEqual(interContinentalLift.numbers, [1, 2, 20])
+  assert.deepEqual(interContinentalLift.shaft.sides, [1, 1, 1])
   for (const [lift] of banks) assert.ok(w.lifts.includes(lift), `${lift.name.en} registered in world lifts`)
   for (const [lift, labels] of banks) {
     assert.deepEqual(
@@ -69,7 +75,7 @@ test('Grand Front Phase 4 lift banks: South dual-core B1-9F, North East skip-sto
     }
     // Out-of-range storeys never call the car.
     const p = landing(lift, lift.levels[0])
-    for (const y of [-12, 22, 26, 29.5, 33, 39, 76].filter((y) => !lift.levels.includes(y)))
+    for (const y of [-12, -6, 12, 15, 18, 22, 26, 29.5, 33, 39, 76].filter((y) => !lift.levels.includes(y)))
       assert.equal(liftAt(w, { ...p, y }), undefined, `${lift.name.en} out-of-range y=${y}`)
   }
   // Authentic skip-stop across non-public 7F (26) & 8F (29.5) on North East bank
@@ -80,9 +86,13 @@ test('Grand Front Phase 4 lift banks: South dual-core B1-9F, North East skip-sto
   assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 29.5 }), undefined)
   assert.equal(liftAt(w, { ...landing(gfoNorthWestLift, 0), y: 33 }), undefined)
   assert.equal(liftAt(w, { ...landing(umekitaCellarLift, 0), y: 6 }), undefined)
+  // InterContinental Express Shuttle strictly serves 1F, 2F, 20F and rejects B1 and 3F-9F
+  for (const y of [-6, 12, 15, 18, 22, 26, 29.5, 33]) {
+    assert.equal(liftAt(w, { ...landing(interContinentalLift, 0), y }), undefined)
+  }
 })
 
-test('Riding all five Grand Front lift banks (South B1<->9F, North skip-stop B1/1F/6F<->9F & North West B1<->6F) preserves running mode and allows reverse exits', async (t) => {
+test('Riding all six Grand Front lift banks (incl. InterContinental 1F, 2F <-> 20F express shuttle) preserves running mode, 20F label and reverse exits', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, from, to] of [
@@ -103,6 +113,10 @@ test('Riding all five Grand Front lift banks (South B1<->9F, North skip-stop B1/
     [gfoNorthWestLift, 18, 22],
     [umekitaCellarLift, 0, -6],
     [umekitaCellarLift, -6, 0],
+    [interContinentalLift, 0, 76],
+    [interContinentalLift, 76, 6],
+    [interContinentalLift, 6, 76],
+    [interContinentalLift, 76, 0],
   ]) {
     const start = landing(lift, from)
     c.warp(start.x, start.y, start.z, lift.shaft.yaw)
@@ -117,11 +131,19 @@ test('Riding all five Grand Front lift banks (South B1<->9F, North skip-stop B1/
       assert.equal(c.takeLift(26), false, 'North West lift must refuse 7F (26)')
       assert.equal(c.takeLift(33), false, 'North West lift must refuse 9F (33)')
     }
+    if (lift === interContinentalLift) {
+      for (const skipped of [-6, 12, 15, 18, 22, 26, 29.5, 33]) {
+        assert.equal(c.takeLift(skipped), false, `InterContinental lift must refuse intermediate y=${skipped}`)
+      }
+    }
     assert.equal(c.takeLift(to), true, `${lift.name.en} ${from} -> ${to}`)
     let ticks = 0
-    while (c.ride && ticks++ < 1200) c.frame(1 / 30, ticks / 30)
+    while (c.ride && ticks++ < 1600) c.frame(1 / 30, ticks / 30)
     assert.equal(c.ride, undefined)
     assert.equal(c.p.y, to)
+    if (lift === interContinentalLift && to === 76) {
+      assert.equal(w.floorLabel(c.p), '20F', 'InterContinental 20F arrival must display 20F')
+    }
     const end = landing(lift, to)
     assert.ok(c.p.distanceTo(new Vector3(end.x, end.y, end.z)) < 0.06)
     assert.equal(c.running, true, `${lift.name.en} keeps running mode`)
@@ -158,6 +180,10 @@ test('Public routes connect Grand Front South B1-9F, North B1-6F/9F and Umekita 
     ['umekitaCellarLift1', 'umekitaCellarLiftB1'],
     ['umekitaCellarLiftB1', 'gfoSouthEastLiftB1'],
     ['atriumPlaza', 'gfoSouthLift9'],
+    ['atriumPlaza', 'gfoInterConLift20'],
+    ['gfoInterConLift1', 'gfoInterConLift20'],
+    ['gfoInterConLift2', 'gfoInterConLift20'],
+    ['gfoInterConLift20', 'gfoNorthLift9'],
   ]) {
     const a = pin(fromId),
       b = pin(toId)

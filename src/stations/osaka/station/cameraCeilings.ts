@@ -71,6 +71,7 @@ import {
   gfoNorth5fEscalatorRamps,
   gfoNorthTopCameraCeilings,
 } from '../districts/umekita/gfoNorthTopLayout.ts'
+import { gfoInterContinentalCameraCeilings } from '../districts/umekita/gfoInterContinentalLayout.ts'
 import { ggoNorthUpperCameraCeilings } from '../districts/umekita/ggoNorthUpperLayout.ts'
 import { greenPlaceCameraCeilings } from '../districts/umekita/greenPlaceLayout.ts'
 import { CARILLON_10F_HALL_BOUNDS } from '../lifts/carillonLiftLayout.ts'
@@ -514,6 +515,7 @@ for (const c of [
   ...gfoNorthB1CameraCeilings,
   ...gfoNorthMidCameraCeilings,
   ...gfoNorthTopCameraCeilings,
+  ...gfoInterContinentalCameraCeilings,
 ])
   room(
     c.outline,
