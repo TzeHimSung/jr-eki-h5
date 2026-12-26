@@ -976,7 +976,7 @@ function buildFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
 
   registerFloorShopPanels(atlas, 4)
   atlas
-    .addPanel('jins_red_logo', 2.4, 0.72, drawJinsRedLogo, { texts: ['JINS'] })
+    .addPanel('jins_red_logo', 2.0, 0.52, drawJinsRedLogo, { texts: ['JINS'] })
     .addPanel(
       'jins_pickup',
       2.8,
@@ -1026,13 +1026,26 @@ function buildFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   main.block(jcu, Y4 + 2.34, jb.v1 - 0.14, jdu, 0.5, 0.28, 0xd8d3c4, pbr.matteWhiteCeiling)
   main.block(jb.u0 + 0.14, Y4 + 2.34, jcv, 0.28, 0.5, jdv, 0xd8d3c4, pbr.matteWhiteCeiling)
   // Iconic floating vivid coral-red 3D JINS sign suspended from twin white rods on right of south portal!
-  // Sign underside sits at 1.68 m so visitors walk beneath it through the open portal.
-  for (const du of [-0.75, 0.75]) {
-    detail.block(-7.0 + du, Y4 + 2.52, jb.v1 + 0.05, 0.028, 0.16, 0.028, 0xf6f4ee, steel)
+  // Iconic vivid coral-red 3D JINS sign mounted cleanly along right side of south portal fascia
+  // (y in [17.07, 17.61] -> 2.07 m clear walk headroom, 100% unclipped in 4f-jins hero shot!)
+  for (const du of [-0.62, 0.62]) {
+    detail.block(-8.8 + du, Y4 + 2.34, jb.v1 - 0.01, 0.028, 0.028, 0.06, 0xf6f4ee, steel)
   }
-  main.block(-7.0, Y4 + 2.06, jb.v1 + 0.05, 2.44, 0.76, 0.06, 0xe5dfd1, pbr.matteWhiteCeiling)
-  atlas.stamp('jins_red_logo', -7.0, Y4 + 2.06, jb.v1 + 0.102, 0)
+  main.block(-8.8, Y4 + 2.34, jb.v1 + 0.05, 2.04, 0.54, 0.06, 0xe5dfd1, pbr.matteWhiteCeiling)
+  atlas.stamp('jins_red_logo', -8.8, Y4 + 2.34, jb.v1 + 0.095, 0)
   atlas.stamp('jins_red_logo', jb.u0 - 0.04, Y4 + 2.34, -75.0, -halfPi)
+
+  // Recessed linear LED architectural ceiling troffers across 4F walk-in JINS & open public galleries
+  // (y = 17.576 bezel / 17.556 diffuser -> strictly >= 0.036 m below 17.62 ceiling & above 17.52 JINS cables!)
+  const closed4 = GFO_SOUTH_MID_SHOPS.filter((s) => s.floor === 4)
+  for (const lv of [-76.0, -83.0, -90.0, -97.0]) {
+    for (const lu of [-33.5, -22.5, -16.8, -11.8, -6.8, -0.5, 5.5, 11.5]) {
+      if (closed4.some((s) => lu > s.u0 - 0.6 && lu < s.u1 + 0.6 && lv + 2.4 > s.v0 - 0.4 && lv - 2.4 < s.v1 + 0.4))
+        continue
+      detail.block(lu, 17.576, lv, 0.34, 0.016, 4.8, 0xe8e4dc, pbr.matteWhiteCeiling)
+      detail.block(lu, 17.556, lv, 0.22, 0.014, 4.6, 0xfff5de, glow)
+    }
+  }
 
   // Pale butter-yellow perimeter walls (north & east) + pine plywood wall shelving!
   for (const fx of GFO_SOUTH_MID_FIXTURES) {
@@ -1226,6 +1239,18 @@ function buildFloor5(scene: T.Scene, pbr: OscRetailPbrPalette) {
     if (i % 2 === 1) detail.block(tcu, Y5 + 3.32, sv, tdu - 2.4, 0.035, 0.05, 0xffe8be, glow)
   }
 
+  // Recessed linear LED ceiling troffer grid across 5F open central & west galleries
+  // (y = 21.508 bezel / 21.484 diffuser -> >= 0.042 m below 21.56 ceiling, clear of coffer, shafts & closed shops!)
+  const closed5 = GFO_SOUTH_MID_SHOPS.filter((s) => s.floor === 5)
+  for (const lv of [-76.0, -83.0, -90.0, -97.0]) {
+    for (const lu of [-33.5, -22.5, -3.5, 2.5, 8.5]) {
+      if (closed5.some((s) => lu > s.u0 - 0.6 && lu < s.u1 + 0.6 && lv + 2.4 > s.v0 - 0.4 && lv - 2.4 < s.v1 + 0.4))
+        continue
+      detail.block(lu, 21.508, lv, 0.34, 0.02, 4.8, 0xe8e4dc, pbr.matteWhiteCeiling)
+      detail.block(lu, 21.484, lv, 0.22, 0.016, 4.6, 0xfff5de, glow)
+    }
+  }
+
   for (const fx of GFO_SOUTH_MID_FIXTURES) {
     if (fx.floor !== 5) continue
     if (fx.kind === 'tnfWall') {
@@ -1380,6 +1405,19 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // Secondary West Portal Header facing grandFrontSouthLift & 5F->6F escalators (u = -22.2)
   main.block(-22.2, Y6 + 3.0, -76.0, 0.44, 0.92, 16.0, 0xd8b88c, pbr.warmOak)
   atlas.stamp('kino_portal_west', -22.45, Y6 + 3.0, -76.0, -halfPi)
+
+  // Bright recessed linear LED troffer grid & transverse architectural ceiling rails across 6F Kinokuniya
+  // (y = 25.506 bezel / 25.480 diffuser -> >= 0.042 m below 25.56 ceiling, strictly disjoint from E-W coffer, Itoya & lift shafts!)
+  for (const lv of [-59.5, -75.5, -83.0, -90.5, -98.0]) {
+    for (const lu of [-18.5, -13.5, -8.5, -3.5, 1.5, 7.5, 13.5, 19.5]) {
+      if (lv === -59.5 && lu > 13.0) continue
+      detail.block(lu, 25.506, lv, 0.36, 0.024, 5.4, 0xe8e4dc, pbr.matteWhiteCeiling)
+      detail.block(lu, 25.48, lv, 0.24, 0.016, 5.2, 0xfff7e4, glow)
+    }
+  }
+  for (const rv of [-79.25, -86.75, -94.25]) {
+    detail.block(0.5, 25.508, rv, 41.0, 0.022, 0.12, 0xe2ddd4, pbr.matteWhiteCeiling)
+  }
 
   // Book palette for rich multi-colored spine rows inside oak bookcases
   const spinePalette = [0xf2efe8, 0xd44638, 0x265c96, 0xe8b838, 0x3b7652, 0x2b2d32, 0xd88894, 0x7c5ca8, 0xe49448]

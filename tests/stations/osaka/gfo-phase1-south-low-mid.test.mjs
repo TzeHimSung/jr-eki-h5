@@ -162,7 +162,7 @@ test('Phase 1 South 3F-6F: navZones 0x4001 isolated from 0x0040 / 0x0080 / 0x800
 
 test('Phase 1 pins, staff and meeting points: unique, trilingual (0 CJK in en), public, walkable and reachable from the 2F start', async (t) => {
   assert.equal(new Set(w.places.map((p) => p.id)).size, w.places.length, 'duplicate place IDs')
-  assert.equal(gfoSouthB1Plan.pins.length, 4)
+  assert.equal(gfoSouthB1Plan.pins.length, 5)
   assert.equal(gfoSouthMidPlan.pins.length, 8)
   const expectedFloor = new Map([
     [-6, 'B1'],

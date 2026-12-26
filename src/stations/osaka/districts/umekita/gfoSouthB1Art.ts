@@ -666,7 +666,7 @@ function buildFloorSystem(main: Batch, pbr: OscRetailPbrPalette) {
   const baseGeo = makeUpShape(SOUTH_B1_INTERIOR_RING, [], 2.4, pi / 4)
   main.block(0, STONE_Y, 0, 1, 1, 1, 0xf3ece0, pbr.champagneLimestone, 0, -halfPi, 0, baseGeo)
 
-  // B. Central & SW Gallery Pale Ash-Oak Plank Floor Transition (y = -5.974)
+  // B. Central & SW Gallery Pale Nordic Ash-Oak Plank Floor Transition (y = -5.974)
   //    Cleanly parted around southB1To1f escalator well & both lift shafts!
   const oakSpineRing: Point[] = [
     [-11.8, -12.0],
@@ -679,9 +679,9 @@ function buildFloorSystem(main: Batch, pbr: OscRetailPbrPalette) {
     [-19.5, -24.0],
   ]
   const oakGeo = makeUpShape(oakSpineRing, [ESC_WELL_HOLE], 2.6, 0)
-  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xeae1d3, pbr.warmOak, 0, -halfPi, 0, oakGeo)
+  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xebe2d0, pbr.travertine, 0, -halfPi, 0, oakGeo)
 
-  // C. Rikuro Bakery Terrazzo (south) + Cafe fika Espresso Carpet (north) — disjoint at v = -25.5!
+  // C. Rikuro Bakery Terrazzo (south) + Cafe fika Warm Matte Oatmeal Carpet (north) — disjoint at v = -25.5!
   const rikuroTerrazzo = makeUpShape(
     rectRing(RIKURO_ZONE_BOUNDS.u0 + 0.15, RIKURO_ZONE_BOUNDS.u1 - 0.1, -25.4, RIKURO_ZONE_BOUNDS.v1 - 0.1),
     [],
@@ -696,16 +696,16 @@ function buildFloorSystem(main: Batch, pbr: OscRetailPbrPalette) {
     3.2,
     0,
   )
-  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xa8927c, pbr.walnut, 0, -halfPi, 0, rikuroCarpet)
+  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xcfc0aa, pbr.matteWhiteCeiling, 0, -halfPi, 0, rikuroCarpet)
 
-  // D. KEYUCA 312-Tsubo Natural Pale-Oak Wide-Plank Showroom Floor (b1f_south_keyuca_flagship_02/03.jpg)
+  // D. KEYUCA 312-Tsubo Natural Pale Bleached-Oak Wide-Plank Showroom Floor (b1f_south_keyuca_flagship_02/03.jpg)
   const keyucaFloor = makeUpShape(
     rectRing(KEYUCA_ZONE_BOUNDS.u0 + 0.1, KEYUCA_ZONE_BOUNDS.u1 - 0.1, KEYUCA_ZONE_BOUNDS.v0 + 0.1, KEYUCA_ZONE_BOUNDS.v1 - 0.1),
     [],
     2.8,
     0,
   )
-  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xf5e4c8, pbr.warmOak, 0, -halfPi, 0, keyucaFloor)
+  main.block(0, INLAY_Y, 0, 1, 1, 1, 0xe7dbc4, pbr.travertine, 0, -halfPi, 0, keyucaFloor)
 
   // E. Flush brushed-bronze floor threshold strips along Umekita Cellar portal seam (edges 21 & 22)
   wallRuns([...SOUTH_B1_INTERIOR_RING], (mx, mz, yaw, len, edgeIdx) => {
@@ -1024,10 +1024,10 @@ function buildRikuroFlagship(
   main.block(tu, BASE_Y + 0.5, tv, 2.52, 0.88, 2.52, 0xbe9e7c, pbr.walnut, 0, 0, 0, fineCylGeo)
   // Cantilevered circular matte-charcoal café standing bar rim wrapping the tree base
   main.block(tu, BASE_Y + 0.99, tv, 2.86, 0.072, 2.86, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, fineCylGeo)
-  // Inner solid-wood structural trunk core
-  main.block(tu, -3.55, tv, 1.18, 3.02, 1.18, 0xcba87d, pbr.warmOak, 0, 0, 0, fineCylGeo)
+  // Inner solid-wood structural trunk core rising cleanly into ceiling soffit (y = -1.82)
+  main.block(tu, -3.43, tv, 1.18, 3.22, 1.18, 0xcba87d, pbr.warmOak, 0, 0, 0, fineCylGeo)
 
-  // 24 Sculptural Sweeping Solid-Wood Branching Timber Ribs flaring parabolically to ceiling!
+  // 24 Sculptural Sweeping Solid-Wood Branching Timber Ribs flaring parabolically into ceiling soffit (-1.82)!
   const branchCount = 24
   const segs = 5
   for (let i = 0; i < branchCount; i++) {
@@ -1036,8 +1036,8 @@ function buildRikuroFlagship(
     for (let sIdx = 0; sIdx < segs; sIdx++) {
       const t0 = sIdx / segs
       const t1 = (sIdx + 1) / segs
-      const y0 = BASE_Y + 1.02 + t0 * 3.1
-      const y1 = BASE_Y + 1.02 + t1 * 3.1
+      const y0 = BASE_Y + 1.02 + t0 * 3.18
+      const y1 = BASE_Y + 1.02 + t1 * 3.18
       // Smooth exponential/parabolic flare: tight trunk r=0.62 -> sweeping canopy crown r=2.52!
       const r0 = 0.62 + 1.9 * Math.pow(t0, 2.15)
       const r1 = 0.62 + 1.9 * Math.pow(t1, 2.15)
@@ -1256,11 +1256,17 @@ function buildKeyucaFlagship(
     const pu = vu + Math.cos(a) * vr
     const pv = vv + Math.sin(a) * vr
     const rot = -a + halfPi
-    // Curved dark-steel & warm-ivory overhead drum canopy (bottom at y = -2.62 -> 3.38 m walk-through!)
-    main.block(pu, -2.24, pv, segW, 0.72, 0.18, 0xffffff, pbr.darkCharcoalFrame, rot)
-    detail.block(pu, -2.61, pv, segW - 0.02, 0.032, 0.14, 0xfff0d0, glow, rot)
-    // Curved glazed upper transom above the open entrance
-    main.block(pu, -2.24, pv, segW - 0.04, 0.62, 0.05, 0xffffff, pbr.clearGlass, rot)
+    // Curved dark-steel slim top/bottom rims framing a visible clear-glass curved transom
+    // (bottom glow at y = -2.62 -> 3.38 m clear walk-through, 0 coplanar overlap!)
+    main.block(pu, -1.89, pv, segW, 0.1, 0.16, 0xffffff, pbr.darkCharcoalFrame, rot)
+    main.block(pu, -2.55, pv, segW, 0.1, 0.16, 0xffffff, pbr.darkCharcoalFrame, rot)
+    detail.block(pu, -2.62, pv, segW - 0.02, 0.028, 0.12, 0xfff0d0, glow, rot)
+    main.block(pu, -2.22, pv, segW - 0.04, 0.52, 0.04, 0xffffff, pbr.clearGlass, rot)
+    // Slim dark vertical mullion at each curved transom bay joint
+    const aEdge = -0.15 + (i / arcSegs) * (halfPi + 0.3)
+    const mu = vu + Math.cos(aEdge) * vr
+    const mv = vv + Math.sin(aEdge) * vr
+    main.block(mu, -2.22, mv, 0.05, 0.54, 0.12, 0xffffff, pbr.darkCharcoalFrame, -aEdge + halfPi)
   }
   // Slender matte-white cylindrical entrance column inside curved vestibule (b1f_south_keyuca_flagship_01.jpg)
   main.block(-22.1, BASE_Y + kH * 0.5, -74.6, 0.36, kH, 0.36, 0xf6f4ee, pbr.matteWhiteCeiling, 0, 0, 0, fineCylGeo)

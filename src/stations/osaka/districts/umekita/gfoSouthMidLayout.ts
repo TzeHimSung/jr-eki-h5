@@ -1618,7 +1618,7 @@ function spotAt(
 
 export const gfoSouthMidSurveySpots: readonly SurveySpot[] = [
   spotAt('gfo-south-3f-wishbone-up', 12, -4.0, -29.0, -4.0, -37.5, -0.34, 3.0),
-  spotAt('gfo-south-4f-jins', 15, -12.5, -69.2, -12.5, -83.0, -0.02, 2.8),
+  spotAt('gfo-south-4f-jins', 15, -11.2, -68.8, -10.8, -83.0, -0.02, 2.8),
   spotAt('gfo-south-4f-nose-shop', 15, 8.6, -57.0, 20.5, -57.0, -0.02, 2.8),
   spotAt('gfo-south-5f-wishbone-bridge', 18, -11.5, -37.0, 4.0, -37.0, -0.04, 3.2),
   spotAt('gfo-south-5f-north-face', 18, -32.8, -84.5, -48.0, -84.5, -0.03, 3.0),

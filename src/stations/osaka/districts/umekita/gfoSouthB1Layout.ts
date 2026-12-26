@@ -777,6 +777,19 @@ s.pin(
 
 s.pin(
   GFO_SOUTH_B1_Y,
+  -2.0,
+  -62.0,
+  'gfoSouthB1Concourse',
+  'mall',
+  'Grand Front 大阪 南馆 B1 中央商廊',
+  'Grand Front Osaka South B1 Central Concourse',
+  'グランフロント大阪 南館 B1F 中央コンコース',
+  '南馆地下一层中段商廊广场，串联 fiveran 咖啡烘焙、マルモキッチン、KEYUCA 西日本旗舰店入口以及直达 1F 扶梯与东西双核心电梯。',
+  'Central concourse of Grand Front Osaka South B1 linking fiveran coffee bakery, Marumo Kitchen, the KEYUCA West Japan Flagship entrance, paired 1F escalators, and the South West and South East lift cores.',
+)
+
+s.pin(
+  GFO_SOUTH_B1_Y,
   6.5,
   -96.0,
   'gfoSouthB1PostOffice',
