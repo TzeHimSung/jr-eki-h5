@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import code from './fsr.wgsl?raw'
+import { gpuFrameLimit } from '../frameQueue.ts'
 import { fsrBands, maxFsrBands } from '../renderPlan.ts'
 
 type Surface = HTMLCanvasElement | OffscreenCanvas
@@ -8,7 +9,11 @@ declare const GPUTextureUsage: { TEXTURE_BINDING: number; RENDER_ATTACHMENT: num
 
 // FSR 1 reconstructs a single frame. It needs neither subpixel jitter nor
 // a second history surface, bone palettes, or motion-vector attachments.
-export async function spatialPipelines(device: GPUDevice, format: GPUTextureFormat) {
+export async function spatialPipelines(
+  device: GPUDevice,
+  format: GPUTextureFormat,
+  fail: (error: unknown) => void,
+) {
   const module = device.createShaderModule({ label: 'FSR 1', code })
   function create(entryPoint: string, target: GPUTextureFormat) {
     return device.createRenderPipelineAsync({
@@ -98,6 +103,9 @@ export async function spatialPipelines(device: GPUDevice, format: GPUTextureForm
       dimensions.destroy()
       device.destroy()
     }
-    return { scene, render, stats, motion: undefined, ready: () => device.queue.onSubmittedWorkDone(), dispose }
+    const ready = () => device.queue.onSubmittedWorkDone()
+    const limit = gpuFrameLimit(ready, fail)
+    const afterSubmit = () => limit(bands.length > 1)
+    return { scene, render, stats, motion: undefined, ready, afterSubmit, dispose }
   }
 }

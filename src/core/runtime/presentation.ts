@@ -29,7 +29,9 @@ export async function openPresentation(
     device = await adapter.requestDevice()
     const format = gpu.getPreferredCanvasFormat()
     const build = spatial
-      ? await spatialPipelines(device, format)
+      ? await spatialPipelines(device, format, error => {
+          if (!signal.aborted) fail(String(error))
+        })
       : await temporalPipelines(device, format, world)
     signal.throwIfAborted()
     const ctx = canvas.getContext('webgpu') as GPUCanvasContext | null

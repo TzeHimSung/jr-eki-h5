@@ -480,7 +480,14 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         if (signal.aborted) return
         firstFrameWaitMs = performance.now() - submitted
       }
+      // The first frame has already drained the queue. For banded FSR,
+      // hold the receipt, not the submission timestamp, under GPU pressure.
+      const pending = !first && output && 'afterSubmit' in output ? output.afterSubmit() : undefined
       reportFrame(data, begin, stale)
+      if (pending) {
+        await pending
+        if (signal.aborted) return
+      }
       const poses = data.data.buffer
       render.postMessage({ kind: 'submitted', id: data.id, poses } satisfies DeviceReceipt, [poses])
     } catch (error) {

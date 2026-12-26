@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Matrix4, Vector3 } from 'three'
-import { frameQueue } from '../../../src/core/frameQueue.ts'
+import { frameQueue, gpuFrameLimit } from '../../../src/core/frameQueue.ts'
 import { renderFrames } from '../../../src/core/renderFrames.ts'
 import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads'
 import { animator, packWalkers, motionStride, poseOffset, stride } from '../../../src/core/frameData.ts'
@@ -29,6 +29,35 @@ test('A slow device receives only the newest pose and keeps a requested readback
   assert.equal(q.complete(502), false)
   q.request()
   assert.equal(deliveries.length, 3)
+})
+
+test('A slow GPU holds the next receipt until the older of two submissions completes', async () => {
+  const jobs = []
+  const errors = []
+  const afterSubmit = gpuFrameLimit(() => {
+    const job = Promise.withResolvers()
+    jobs.push(job)
+    return job.promise
+  }, error => errors.push(error))
+
+  assert.equal(afterSubmit(false), undefined)
+  assert.equal(jobs.length, 0)
+  assert.equal(afterSubmit(true), undefined)
+  let released = false
+  const wait = afterSubmit(true).then(() => { released = true })
+  await Promise.resolve()
+  assert.equal(released, false)
+  jobs[0].resolve()
+  await wait
+  assert.equal(released, true)
+  // A resize to a single band drains the last outstanding fence once.
+  const drain = afterSubmit(false)
+  const reason = Error('GPU lost')
+  jobs[1].reject(reason)
+  await drain
+  assert.deepEqual(errors, [reason])
+  assert.equal(afterSubmit(false), undefined)
+  assert.equal(jobs.length, 2)
 })
 
 test('Copied motion records isolate the player, 11-bone poses and instanced LOD transforms', () => {
