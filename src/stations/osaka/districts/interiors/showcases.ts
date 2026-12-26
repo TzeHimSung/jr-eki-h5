@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { Batch, glass, glow, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Pos } from '../../../../core/world.ts'
 import { Prints, printAtlas, storeSigns } from './retail-print.ts'
@@ -93,12 +94,12 @@ export function showcases(scene: T.Scene, rows: Run[], prefix: string) {
     pr.flush(b, prints)
     b.finish(86)
     stock.finish(36)
-    return { group, x, z, y: r.y, radius: 79 + r.length / 2 }
+    const radius = 79 + r.length / 2, y = r.y
+    return visibleNear(group, p =>
+      (y < 0 ? p.y < 0.2 : p.y > -1) && Math.abs(y - p.y) < 9 && Math.hypot(p.x - x, p.z - z) < radius,
+    )
   })
   return (p: Pos) => {
-    for (const { group, x, z, y, radius } of groups) {
-      group.visible =
-        (y < 0 ? p.y < 0.2 : p.y > -1) && Math.abs(y - p.y) < 9 && Math.hypot(p.x - x, p.z - z) < radius
-    }
+    for (const update of groups) update(p)
   }
 }

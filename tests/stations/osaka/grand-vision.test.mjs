@@ -1,3 +1,4 @@
+import { boardQueue } from '../../../src/core/runtime/boardQueue.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Group, Raycaster, SRGBColorSpace, Vector3 } from 'three'
@@ -135,4 +136,122 @@ test('The station clock blanks the display from midnight to 06:00 and seeks with
   show(702 * 60 + 180 * 41 + 40)
   assert.equal(map.version, initial + 1)
   assert.ok(map.image.text.includes('神戸'))
+})
+
+function playback() {
+  const controller = new AbortController()
+  const messages = [], uploads = []
+  const worker = { postMessage(job) { messages.push(job) } }
+  const queue = boardQueue(controller.signal, (texture) => {
+    uploads.push(texture)
+    texture.onUpdate?.(texture)
+  }, worker)
+  const g = new Group()
+  const show = grandVision(g, queue.request)
+  const display = g.children.find(o => o.material?.map).material
+  function step(t) {
+    show(t)
+    queue.step()
+  }
+  function reply(name) {
+    const image = { name, width: 1920, height: 1080, closed: 0, close() { this.closed++ } }
+    worker.onmessage({ data: image })
+    queue.step()
+    return image
+  }
+  return { step, reply, queue, display, messages, uploads, controller, worker }
+}
+
+test('Grand Vision prepares one picture behind the fade, then switches at the exact 17 s and 36 s boundaries', t => {
+  const { step, reply, display, messages, uploads, controller } = playback()
+  t.after(() => controller.abort())
+  const first = display.map
+  let retired = 0
+  first.addEventListener('dispose', () => retired++)
+  step(0)
+  step(14.99)
+  assert.deepEqual(messages, [])
+  step(15)
+  step(15.5)
+  assert.equal(messages.length, 1)
+  const kyoto = reply('Kyoto')
+  assert.equal(uploads.length, 1)
+  assert.notEqual(uploads[0], first)
+  assert.equal(uploads[0].image, kyoto)
+  step(16)
+  assert.equal(display.color.r, 0.5)
+  assert.equal(display.map, first)
+  step(17)
+  const second = display.map
+  assert.equal(retired, 1)
+  second.addEventListener('dispose', () => retired++)
+  assert.equal(display.color.r, 0)
+  assert.equal(second.image, kyoto)
+  assert.equal(second.colorSpace, first.colorSpace)
+  assert.equal(second.anisotropy, first.anisotropy)
+  assert.equal(uploads.length, 1)
+  step(33.98)
+  step(34)
+  const kobe = reply('Kobe')
+  assert.equal(messages.length, 2)
+  assert.notDeepEqual(messages[0], messages[1])
+  step(35.99)
+  assert.equal(display.map, second)
+  assert.equal(uploads.length, 2)
+  step(36)
+  assert.equal(display.map, first)
+  assert.equal(retired, 2)
+  assert.equal(display.map.image, kobe)
+  assert.equal(display.color.r, 0)
+  step(37)
+  assert.equal(display.color.r, 0.5)
+  step(38)
+  assert.equal(display.color.r, 1)
+  assert.equal(uploads.length, 2)
+  controller.abort()
+  assert.equal(kyoto.closed, 1)
+  assert.equal(kobe.closed, 1)
+})
+
+test('Grand Vision seeks locally on missed deadlines, ignores late replies and cancels at visit exit', () => {
+  const { step, reply, display, messages, controller } = playback()
+  step(15)
+  const front = display.map
+  step(17.05)
+  assert.equal(display.map, front)
+  assert.ok(front.image.text.includes('京都'))
+  reply('late Kyoto')
+  step(18)
+  assert.equal(display.map, front)
+  step(34)
+  step(56)
+  assert.ok(display.map.image.text.join('').includes('点字ブロック'))
+  const text = display.map.image.text.slice()
+  reply('late Kobe')
+  step(57)
+  assert.deepEqual(display.map.image.text, text)
+  step(342 * 60)
+  assert.equal(display.color.r, 0)
+  step(68.5)
+  assert.equal(messages.length, 3)
+  controller.abort()
+  assert.equal(reply('after exit').closed, 1)
+})
+
+test('A failed poster worker paints the standby texture without corrupting the on-screen image', t => {
+  const { step, display, worker, controller, uploads } = playback()
+  t.after(() => controller.abort())
+  const start = display.map
+  step(15)
+  worker.onmessage({ data: null })
+  step(16)
+  assert.equal(display.map, start)
+  assert.equal(uploads.length, 1)
+  assert.notEqual(uploads[0], start)
+  step(17)
+  assert.ok(display.map.image.text.includes('京都'))
+  step(34)
+  assert.ok(display.map.image.text.includes('京都'))
+  step(36)
+  assert.ok(display.map.image.text.includes('神戸'))
 })

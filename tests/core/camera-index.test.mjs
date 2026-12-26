@@ -158,3 +158,29 @@ test('A long sweep through sparse cells cannot revisit a local candidate', () =>
     index = build(post)
   assert.deepEqual(hits(index, new T.Vector3(-2e4, 0, 0), new T.Vector3(2e4, 0, 0)), [[post.id, -1]])
 })
+
+test('Multiple boom rays refresh moving doors once per pose, ordinary queries still see live transforms', () => {
+  const door = new T.Group()
+  door.userData.slideOpenX = 2
+  const panel = new T.Mesh(new T.BoxGeometry())
+  door.add(panel)
+  const index = build(door)
+  let updates = 0
+  const update = door.updateWorldMatrix
+  door.updateWorldMatrix = function (...args) {
+    updates++
+    update.apply(this, args)
+  }
+  const p = new T.Vector3()
+  const positions = []
+  const check = (mesh) => positions.push(mesh.matrixWorld.elements[12])
+  for (const x of [0.5, 1.5]) {
+    door.position.x = x
+    const sample = index.snapshot()
+    for (let i = 0; i < 4; i++) sample(p, p, 0.1, check)
+  }
+  assert.equal(updates, 2)
+  door.position.x = 2
+  index.each(p, p, 0.1, check)
+  assert.deepEqual(positions, [0.5, 0.5, 0.5, 0.5, 1.5, 1.5, 1.5, 1.5, 2])
+})

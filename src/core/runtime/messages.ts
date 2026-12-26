@@ -44,7 +44,7 @@ export type RenderMessage =
   | { kind: 'prepared'; id: number; preparedAt: number; inputBytes: number }
   | { kind: 'error'; error: string }
 
-export type DeviceReceipt = { kind: 'submitted'; id: number }
+export type DeviceReceipt = { kind: 'submitted'; id: number; poses: ArrayBuffer }
 
 export type DeviceMessage =
   | { kind: 'context' | 'ready' }
@@ -54,6 +54,7 @@ export type DeviceMessage =
       kind: 'frame'
       stats: {
         id: number
+        presentation: string
         width: number
         height: number
         calls: number

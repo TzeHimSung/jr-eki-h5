@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { canvas, onResetArt } from '../../core/art.ts'
+import { printedTexture } from '../../core/printedTexture.ts'
+import { onResetArt } from '../../core/art.ts'
 import type { ArrowDir, Ink } from './types.ts'
 
 export type SignMeta<TTheme extends string = string> = {
@@ -93,7 +94,7 @@ export function signMaterial<TTheme extends string = string>(
   const existing = cache.get(fullKey)
   if (existing) return existing
 
-  const map = canvas(width, height, (ctx) => draw(ctx, width, height))
+  const map = printedTexture(width, height, (ctx) => draw(ctx, width, height), true)
   const mat = new T.MeshBasicMaterial({
     map,
     toneMapped: opts.lit === false,

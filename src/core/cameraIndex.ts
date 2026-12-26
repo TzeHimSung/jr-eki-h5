@@ -117,9 +117,12 @@ export function cameraIndex(root: T.Object3D) {
       if (candidate(mesh, true)) visit(mesh, mesh instanceof T.InstancedMesh ? id - first : -1)
     }
   }
-  function each(start: T.Vector3, end: T.Vector3, radius: number, visit: Visit) {
+  function snapshot() {
     // The full scene pass comes later, after the crowd has seen the final camera.
     for (const group of moving) group.updateWorldMatrix(true, true)
+    return queryPose
+  }
+  function queryPose(start: T.Vector3, end: T.Vector3, radius: number, visit: Visit) {
     // Leave room for Float32 rounding at thin sheets and tangent contacts.
     radius += Math.max(1, start.length(), end.length(), radius) * 2 ** -22
     const min = query.min.copy(start).min(end).addScalar(-radius),
@@ -150,5 +153,8 @@ export function cameraIndex(root: T.Object3D) {
           }
     }
   }
-  return { count, each }
+  function each(start: T.Vector3, end: T.Vector3, radius: number, visit: Visit) {
+    snapshot()(start, end, radius, visit)
+  }
+  return { count, each, snapshot }
 }

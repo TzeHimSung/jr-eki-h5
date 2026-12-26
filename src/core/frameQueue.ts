@@ -35,3 +35,15 @@ export function frameQueue(submit: (id: number, inspect: boolean) => void) {
     },
   }
 }
+
+// Called once per submission, before releasing the frameQueue receipt.
+// Let the CPU work on N+1 while the GPU executes N, but don't start N+2
+// until N completes. Observe rejection immediately even if no frame follows.
+export function gpuFrameLimit(ready: () => Promise<void>, fail: (error: unknown) => void) {
+  let previous: Promise<void> | undefined
+  return (enabled: boolean) => {
+    const pending = previous
+    previous = enabled ? ready().catch(fail) : undefined
+    return pending
+  }
+}

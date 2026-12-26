@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { printedAtlas } from '../../../../core/printedTexture.ts'
 import { Batch, canvas, label, random } from '../../../../core/art.ts'
 
 // Generic stock categories never put a made-up price or tenant name on a
@@ -146,22 +147,20 @@ const columns = 4,
   sh = 132
 export function storeSigns(stores: readonly Lease[]) {
   const rows = Math.max(1, Math.ceil(stores.length / columns))
-  const map = canvas(sw * columns, sh * rows, (c) => {
-    stores.forEach(([name, key, bg, ink], i) => {
-      const left = (i % columns) * sw,
-        top = Math.floor(i / columns) * sh
-      c.fillStyle = bg ?? tenants[key][2]
-      c.fillRect(left, top, sw, sh)
-      const font =
-        key === 'bags' || key === 'dress' || key === 'tailor'
-          ? 'Georgia, "Yu Mincho", serif'
-          : '"Meiryo", sans-serif'
-      c.font = '600 83px ' + font
-      c.textAlign = 'center'
-      c.textBaseline = 'middle'
-      c.fillStyle = ink ?? tenants[key][3]
-      c.fillText(name, left + sw * 0.5, top + sh * 0.53, sw - 58)
-    })
+  const map = printedAtlas(sw * columns, sh * rows, stores, (c, [name, key, bg, ink], i) => {
+    const left = (i % columns) * sw,
+      top = Math.floor(i / columns) * sh
+    c.fillStyle = bg ?? tenants[key][2]
+    c.fillRect(left, top, sw, sh)
+    const font =
+      key === 'bags' || key === 'dress' || key === 'tailor'
+        ? 'Georgia, "Yu Mincho", serif'
+        : '"Meiryo", sans-serif'
+    c.font = '600 83px ' + font
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillStyle = ink ?? tenants[key][3]
+    c.fillText(name, left + sw * 0.5, top + sh * 0.53, sw - 58)
   })
   return {
     names: stores.map((a) => a[0]),

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { Matrix4, Vector3 } from 'three'
-import { frameQueue } from '../../../src/core/frameQueue.ts'
+import { frameQueue, gpuFrameLimit } from '../../../src/core/frameQueue.ts'
 import { renderFrames } from '../../../src/core/renderFrames.ts'
 import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads'
 import { animator, packWalkers, motionStride, poseOffset, stride } from '../../../src/core/frameData.ts'
@@ -29,6 +29,35 @@ test('A slow device receives only the newest pose and keeps a requested readback
   assert.equal(q.complete(502), false)
   q.request()
   assert.equal(deliveries.length, 3)
+})
+
+test('A slow GPU holds the next receipt until the older of two submissions completes', async () => {
+  const jobs = []
+  const errors = []
+  const afterSubmit = gpuFrameLimit(() => {
+    const job = Promise.withResolvers()
+    jobs.push(job)
+    return job.promise
+  }, error => errors.push(error))
+
+  assert.equal(afterSubmit(false), undefined)
+  assert.equal(jobs.length, 0)
+  assert.equal(afterSubmit(true), undefined)
+  let released = false
+  const wait = afterSubmit(true).then(() => { released = true })
+  await Promise.resolve()
+  assert.equal(released, false)
+  jobs[0].resolve()
+  await wait
+  assert.equal(released, true)
+  // A resize to a single band drains the last outstanding fence once.
+  const drain = afterSubmit(false)
+  const reason = Error('GPU lost')
+  jobs[1].reject(reason)
+  await drain
+  assert.deepEqual(errors, [reason])
+  assert.equal(afterSubmit(false), undefined)
+  assert.equal(jobs.length, 2)
 })
 
 test('Copied motion records isolate the player, 11-bone poses and instanced LOD transforms', () => {
@@ -159,4 +188,53 @@ test('A panorama upload transfers shared cell and proxy buffers exactly once', a
     assert.ok(part.sphere[3] > 0)
     assert.ok(part.index.every((i) => i * 3 < part.position.length))
   }
+})
+
+test('Transferred poses alternate only on a matching device receipt, even across skipped frames', (t) => {
+  const { port1, port2 } = new MessageChannel()
+  t.after(() => { port1.close(); port2.close() })
+  const looks = [{ gear: 0, size: 0.1, width: 1, rate: 6.9, phase: 0 }]
+  const stage = renderFrames(looks, (frame) => {
+    port1.postMessage(frame, [frame.data.buffer])
+    assert.equal(frame.data.byteLength, 0)
+  })
+  function input(id, empty = false) {
+    stage.prepare({
+      id, time: id / 60, speed: 1, inspect: id === 2,
+      motion: empty ? new Float32Array() : new Float32Array([0, id, 0, 3, 0, 0, 9]),
+    })
+  }
+  const take = () => receiveMessageOnPort(port2)?.message
+  function receipt(frame) {
+    const poses = frame.data.buffer
+    port2.postMessage({ id: frame.id, poses }, [poses])
+    assert.equal(poses.byteLength, 0)
+    const reply = receiveMessageOnPort(port1).message
+    assert.equal(stage.submitted(reply.id, reply.poses), true)
+    return reply.poses
+  }
+  input(1)
+  const first = take()
+  input(2)
+  input(3, true)
+  assert.equal(first.data[stride + 1], 1)
+  assert.equal(take(), undefined)
+  assert.equal(stage.submitted(3, new ArrayBuffer(first.data.buffer.byteLength)), false)
+  const returned = receipt(first)
+  const latest = take()
+  assert.equal(latest.id, 3)
+  assert.equal(latest.inspect, true)
+  assert.equal(latest.data.length, stride)
+  assert.equal(latest.data.buffer.byteLength, 2 * stride * 4)
+  assert.equal(stage.submitted(1, new ArrayBuffer(returned.byteLength)), false)
+  input(4)
+  assert.ok(returned.byteLength)
+  const next = receipt(latest)
+  assert.equal(returned.byteLength, 0)
+  const fourth = take()
+  assert.equal(fourth.data[stride + 1], 4)
+  input(5)
+  receipt(fourth)
+  assert.equal(next.byteLength, 0)
+  assert.equal(take().data[stride + 1], 5)
 })

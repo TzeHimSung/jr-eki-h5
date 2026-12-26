@@ -8,9 +8,9 @@ import type { CityProfile, CitySource } from '../city/types.ts'
 self.onmessage = ({ data: { loader, device, looks, cityProfile } }: MessageEvent<RenderBoot<CityProfile>>) => {
   const fail = (error: unknown) =>
     self.postMessage({ kind: 'error', error: String(error) } satisfies RenderMessage)
-  const frames = renderFrames(looks, (frame) => device.postMessage(frame))
+  const frames = renderFrames(looks, (frame) => device.postMessage(frame, [frame.data.buffer]))
   device.onmessage = ({ data }: MessageEvent<DeviceReceipt>) => {
-    if (data.kind === 'submitted') frames.submitted(data.id)
+    if (data.kind === 'submitted') frames.submitted(data.id, data.poses)
   }
   self.onmessageerror = device.onmessageerror = loader.onmessageerror = () => fail('Invalid render message')
   loader.onmessage = async ({ data }: MessageEvent<CitySource | null>) => {

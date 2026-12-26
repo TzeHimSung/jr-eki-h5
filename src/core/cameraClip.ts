@@ -13,7 +13,7 @@ export type CameraCast = (
 // Fit the boom to nearby opaque architecture *after* its live transforms
 // and visibility have been updated. The independent survey still tests
 // the resulting sightline against the actual triangles.
-export function cameraClip(scene: T.Object3D): CameraCast {
+export function cameraClip(scene: T.Object3D) {
   const index = cameraIndex(scene)
   const origin = new T.Vector3()
   const end = new T.Vector3()
@@ -111,13 +111,22 @@ export function cameraClip(scene: T.Object3D): CameraCast {
     hits.length = 0
   }
 
-  return (shoulder, outward, distance, radius = 0.122) => {
+  let scan = index.each
+  const cast: CameraCast = (shoulder, outward, distance, radius = 0.122) => {
     origin.copy(shoulder)
     end.copy(shoulder).addScaledVector(outward, distance)
     clearance = radius
     reach = clip = distance
     ray.set(shoulder, outward)
-    index.each(origin, end, clearance, visit)
+    scan(origin, end, clearance, visit)
     return Math.max(0, clip)
   }
+  // Callers that own the whole pose can share one update across prediction,
+  // shoulder sweep and the assisted camera's binary search. Standalone
+  // queries retain the original live-update behaviour.
+  return Object.assign(cast, {
+    beginPose() {
+      scan = index.snapshot()
+    },
+  })
 }

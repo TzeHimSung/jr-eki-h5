@@ -10,7 +10,7 @@ import { streets } from './city/street.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import type { CityAssets } from './city/city.ts'
 import type { BakedCity } from '../../kit/city/types.ts'
-import type { BoardFace } from './rail/platformPainter.ts'
+import type { OsakaBoardFace } from './workers/boards.worker.ts'
 import { parkland } from './districts/umekita/parkland.ts'
 import { loadTogether } from '../../core/lifecycle.ts'
 import { posters, preparePosters } from './signage/posters.ts'
@@ -30,7 +30,7 @@ export async function buildScene(
   signal: AbortSignal,
   districtData: Promise<readonly [UrbanData | undefined, CityAssets]>,
   enqueueShaders: () => void,
-  boards: BoardRequest<BoardFace>,
+  boards: BoardRequest<OsakaBoardFace>,
 ) {
   signal.addEventListener(
     'abort',
@@ -76,7 +76,7 @@ export async function buildScene(
   }
 }
 
-export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, BoardFace> = {
+export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, OsakaBoardFace> = {
   buildScene: ({ scene, textures, display, signal, district: districtData, enqueueShaders, boards }) =>
     buildScene(scene, textures, display, signal, districtData, enqueueShaders, boards),
   inspectStation(scene, gl, { w, h }) {

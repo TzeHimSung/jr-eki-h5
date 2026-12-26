@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { shaderQueue } from './shaderQueue.ts'
 import { withStationPCF } from './shadows.ts'
+import { indirectLight, gatherBounce } from './indirect.ts'
+import { localProbe, sampleProbe } from './localProbe.ts'
 import { floorReflection } from './floorReflection.ts'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
@@ -12,12 +14,17 @@ export function film(
   scene: T.Scene,
   camera: T.PerspectiveCamera,
   signal: AbortSignal,
+  external = false,
+  spatial = false,
 ) {
   if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('HDR requires float color buffers')
   const hdr = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
     depthTexture: new T.DepthTexture(1, 1, camera.reversedDepth ? T.FloatType : T.UnsignedIntType),
     samples: 4,
+    // The following passes sample resolved HDR and depth only.
+    storeMultisampledColorBuffer: false,
+    storeMultisampledDepthBuffer: false,
   })
   const bright = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
@@ -25,6 +32,8 @@ export function film(
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
+  const bounce = indirectLight(camera, hdr, spatial)
+  const probe = localProbe(renderer, scene)
   const reflection = floorReflection(camera, hdr)
   let lastFloor: number | null = null
   // Filter after tone mapping so FXAA sees the displayed contrast, including
@@ -64,6 +73,11 @@ export function film(
     uniforms: { tDiffuse: { value: display.texture }, resolution: { value: pixel } },
   })
   const occlusion = new GTAOPass(scene, camera, 1, 1, { depthTexture: hdr.depthTexture! })
+  // AO is scalar. Keep the original half-float precision without storing
+  // three redundant channels in each of the two half-resolution targets.
+  occlusion.gtaoRenderTarget.texture.format = T.RedFormat
+  occlusion.pdRenderTarget.texture.format = T.RedFormat
+  occlusion.pdMaterial.defines.SAMPLE_LUMINANCE = 'a.r'
   occlusion.output = GTAOPass.OUTPUT.Off
   occlusion.updateGtaoMaterial({ radius: 0.64, thickness: 0.65, distanceFallOff: 0.82, samples: 8 })
   occlusion.updatePdMaterial({ samples: 6, rings: 2, radius: 4 })
@@ -87,11 +101,17 @@ export function film(
   })
   const grade = new T.ShaderMaterial({
     ...common,
+    defines: spatial ? { OPAQUE_SPATIAL: 1 } : {},
     toneMapped: false,
     uniforms: {
       toneMappingExposure: { value: renderer.toneMappingExposure },
       source: { value: hdr.texture },
       reflected: { value: reflection.target.texture },
+      ...probe.uniforms,
+      eyeToWorld: { value: camera.matrixWorld },
+      inverseLens: { value: camera.projectionMatrixInverse },
+      bounce: { value: bounce.target.texture },
+      useBounce: { value: false },
       reflectFloor: { value: false },
       glare: { value: bright.texture },
       ao: { value: occlusion.pdRenderTarget.texture },
@@ -119,21 +139,30 @@ export function film(
       float clipDepth(float z){return z*2.-1.;}
       float bufferDepth(float z){return z*.5+.5;}
     #endif
+    ${gatherBounce}
+    ${sampleProbe}
     float depthKey(float z){return -log2(max(nearWeight(z),.00001526))/16.;}
     void main(){
       vec4 base=texture2D(source,v);
+      float z=texture2D(depthMap,v).r;
       vec3 c=base.rgb;
+      if(useBounce) c+=indirect(v,z)*min(base.rgb,vec3(1.));
       float polish=reflectFloor?max(0.,-base.a):0.;
       if(polish>0.){
         // The stone's gloss includes its roughness map, local finish and Fresnel.
         float blur=mix(2.5,.65,smoothstep(.015,.34,polish));
         vec4 hit=textureLod(reflected,v,blur);
+        if(probeStrength>0.) hit+=(1.-hit.a)*localLight(v,z,blur);
         c+=polish*(hit.rgb-hit.a*c);
       }
       c*=mix(.45,1.,texture2D(ao,v).r);
       c+=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
       vec3 current=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
-      float z=texture2D(depthMap,v).r;
+      #ifdef OPAQUE_SPATIAL
+      // Avoid a premultiply/unpremultiply round trip through an 8-bit
+      // canvas. Only temporal reconstruction encodes depth in alpha.
+      gl_FragColor=vec4(current,1.);
+      #else
       vec3 limit=.013+min(vec3(.24),fwidth(current)*.62);
       if(reuse && nearWeight(z)>0.){
         vec4 old=reproject*vec4(v*2.-1.,clipDepth(z),1.);
@@ -153,6 +182,7 @@ export function film(
         }
       }
       gl_FragColor=vec4(current,depthKey(z));
+      #endif
     }`,
   })
   const quad = new FullScreenQuad(highlight)
@@ -162,7 +192,7 @@ export function film(
   const screen = new T.PlaneGeometry().deleteAttribute('normal')
   const screenCamera = new T.OrthographicCamera()
   shaders.submit(
-    new T.Mesh(screen, [occlusion.gtaoMaterial, occlusion.pdMaterial, reflection.material, highlight, grade]),
+    new T.Mesh(screen, [occlusion.gtaoMaterial, occlusion.pdMaterial, reflection.material, bounce.material, highlight, grade]),
     screenCamera,
     bright,
   )
@@ -170,12 +200,17 @@ export function film(
   screen.dispose()
   return {
     shaders: shaders.stats,
+    probe,
+    lightHistory: bounce.stats,
+    get indirectTarget() {
+      return grade.uniforms.useBounce.value ? bounce.target : null
+    },
     get reflectionTarget() {
       return lastFloor === null ? null : reflection.target
     },
     enqueue: () => shaders.collect(scene, camera, hdr),
     ready: shaders.drain,
-    render(fast: boolean, floor: number | null) {
+    render(fast: boolean, floor: number | null, ssgi = false, revision = 0) {
       const { width: w, height: h } = renderer.domElement
       const samples = fast ? 0 : 4
       if (hdr.width !== w || hdr.height !== h || hdr.samples !== samples) {
@@ -185,8 +220,10 @@ export function film(
           hdr.samples = samples
         }
         hdr.setSize(w, h)
-        display.setSize(w, h)
-        history.setSize(w, h)
+        if (!external) {
+          display.setSize(w, h)
+          history.setSize(w, h)
+        }
         valid = false
         pixel.set(1 / w, 1 / h)
         bright.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2))
@@ -195,6 +232,14 @@ export function film(
       }
       renderer.setRenderTarget(hdr)
       withStationPCF(() => renderer.render(scene, camera))
+      grade.uniforms.useBounce.value = ssgi && !fast
+      if (grade.uniforms.useBounce.value) {
+        bounce.prepare(floor, revision)
+        grade.uniforms.bounce.value = bounce.target.texture
+        renderer.setRenderTarget(bounce.target)
+        quad.material = bounce.material
+        quad.render(renderer)
+      } else bounce.reset()
       grade.uniforms.reflectFloor.value = floor !== null
       if (floor !== null) {
         reflection.prepare()
@@ -206,6 +251,15 @@ export function film(
       renderer.setRenderTarget(bright)
       quad.material = highlight
       quad.render(renderer)
+      // WebGPU handles final presentation. Only the GL path needs FXAA
+      // and the reprojection of a previous full-frame GL texture.
+      if (external) {
+        renderer.setRenderTarget(null)
+        quad.material = grade
+        quad.render(renderer)
+        lastFloor = floor
+        return
+      }
       // Compose in double precision before uploading, even across large station coordinates.
       reprojection.copy(previousVP).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
       grade.uniforms.reuse.value =
@@ -234,6 +288,8 @@ export function film(
       occlusion.gtaoMaterial.dispose()
       occlusion.blendMaterial.dispose()
       occlusion.dispose()
+      probe.dispose()
+      bounce.dispose()
       reflection.dispose()
       highlight.dispose()
       grade.dispose()
