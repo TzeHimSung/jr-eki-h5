@@ -10,11 +10,12 @@ import {
 
 // ============================================================================
 // Pure-Node Layout Specification for Grand Front Osaka Public Elevator Banks
-// (Phase 2B):
+// (Phase 3C):
 //   1. grandFrontSouthLift : South West core (-33, -68), faces +u east, B1–9F
 //   2. gfoSouthEastLift    : South East core (8.2, -70), faces -u west, B1–9F
-//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), 1F–2F (Phase 3 extends)
-//   4. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
+//   3. grandFrontNorthLift : North East Knowledge Plaza (12, -92), faces -u west, B1–5F
+//   4. gfoNorthWestLift    : North West core (-42, -78), faces +u east, B1–5F
+//   5. umekitaCellarLift   : Umekita Plaza world (-68.0, -129.5), faces -z north, B1–1F
 //
 // Single source of truth: exact coordinates & dimensions imported from
 // GFO_LIFT_SHAFTS and GFO_SLAB_METRICS in gfoCoreLayout.ts.
@@ -27,16 +28,19 @@ export type GrandFrontLift = LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
 const southWestSpec = GFO_LIFT_SHAFTS.grandFrontSouthLift
 const southEastSpec = GFO_LIFT_SHAFTS.gfoSouthEastLift
 const northEastSpec = GFO_LIFT_SHAFTS.grandFrontNorthLift
+const northWestSpec = GFO_LIFT_SHAFTS.gfoNorthWestLift
 const cellarSpec = GFO_LIFT_SHAFTS.umekitaCellarLift
 
 const [sx, sz] = gfoWingToWorld(southWestSpec.wing, southWestSpec.u, southWestSpec.v)
 const [sex, sez] = gfoWingToWorld(southEastSpec.wing, southEastSpec.u, southEastSpec.v)
 const [nx, nz] = gfoWingToWorld(northEastSpec.wing, northEastSpec.u, northEastSpec.v)
+const [nwx, nwz] = gfoWingToWorld(northWestSpec.wing, northWestSpec.u, northWestSpec.v)
 const [cx, cz] = gfoWingToWorld(cellarSpec.wing, cellarSpec.u, cellarSpec.v)
 
 export const grandFrontSouthYaw = southWing.yaw + southWestSpec.localYaw // faces +u (east)
 export const gfoSouthEastYaw = southWing.yaw + southEastSpec.localYaw // faces -u (west)
 export const grandFrontNorthYaw = northWing.yaw + northEastSpec.localYaw // faces -u (west into Knowledge Plaza)
+export const gfoNorthWestYaw = northWing.yaw + northWestSpec.localYaw // faces +u (east into North West gallery)
 export const umekitaCellarYaw = cellarSpec.localYaw // Math.PI, faces -z (north into Umekita Plaza / Cellar)
 
 const SLAB_BY_Y = new Map<number, (typeof GFO_SLAB_METRICS)[keyof typeof GFO_SLAB_METRICS]>(
@@ -180,19 +184,77 @@ export const grandFrontNorthLift: GrandFrontLift = {
   x: nx,
   z: nz,
   offset: 0,
-  levels: [0, 6],
-  numbers: [1, 2],
+  levels: [-6, 0, 6, 12, 15, 18],
+  numbers: [-1, 1, 2, 3, 4, 5],
   shaft: {
     yaw: grandFrontNorthYaw,
     width: northEastSpec.width,
     depth: northEastSpec.depth,
     approach: northEastSpec.approach,
-    sides: [1, 1],
+    sides: [1, 1, 1, 1, 1, 1],
   },
   name: { 'zh-CN': 'Grand Front 北馆电梯', en: 'Grand Front North Lift' },
   stops: [
+    {
+      'zh-CN': '北馆 B1 · Event Lab · 世界啤酒博物馆 · 世界葡萄酒博物馆',
+      en: 'North Building B1 · Event Lab · World Beer & Wine Museum',
+    },
     { 'zh-CN': '北馆一层 · 知识广场中庭 · 森林圣诞树', en: 'North Building 1F · Knowledge Plaza Atrium' },
     { 'zh-CN': '北馆二层 · 知识之都 · 连廊', en: 'North Building 2F · Knowledge Capital & Links' },
+    {
+      'zh-CN': '北馆三层 · 无印良品 · 生活美学 · 中庭东廊',
+      en: 'North Building 3F · MUJI · Lifestyle & Atrium East Gallery',
+    },
+    {
+      'zh-CN': '北馆四层 · 无印良品 · Café&Meal MUJI · SHIMANO SQUARE',
+      en: 'North Building 4F · MUJI · Cafe&Meal MUJI · SHIMANO SQUARE',
+    },
+    {
+      'zh-CN': '北馆五层 · HDC 大阪 · 生活住宅设计展示厅',
+      en: 'North Building 5F · HDC Osaka · Living & Design Showrooms',
+    },
+  ],
+}
+
+export const gfoNorthWestLift: GrandFrontLift = {
+  x: nwx,
+  z: nwz,
+  offset: 0,
+  levels: [-6, 0, 6, 12, 15, 18],
+  numbers: [-1, 1, 2, 3, 4, 5],
+  shaft: {
+    yaw: gfoNorthWestYaw,
+    width: northWestSpec.width,
+    depth: northWestSpec.depth,
+    approach: northWestSpec.approach,
+    sides: [1, 1, 1, 1, 1, 1],
+  },
+  name: { 'zh-CN': 'Grand Front 北馆西电梯', en: 'Grand Front North West Lift' },
+  stops: [
+    {
+      'zh-CN': '北馆 B1 · Event Lab · 美食酒廊西侧',
+      en: 'North Building B1 · Event Lab · West Dining Hall',
+    },
+    {
+      'zh-CN': '北馆一层 · 知识广场西侧 · 梅北公园入口',
+      en: 'North Building 1F · Knowledge Plaza West · Umekita Park Entry',
+    },
+    {
+      'zh-CN': '北馆二层 · 伊织 · The Lab. · 西侧回廊',
+      en: 'North Building 2F · Iori · The Lab. · West Gallery',
+    },
+    {
+      'zh-CN': '北馆三层 · 无印良品西侧 · 好日山庄 · 户外生活',
+      en: 'North Building 3F · MUJI West · Kojitsu Sanso · Outdoor & Home',
+    },
+    {
+      'zh-CN': '北馆四层 · 无印良品 · SHIMANO SQUARE · 西侧回廊',
+      en: 'North Building 4F · MUJI · SHIMANO SQUARE · West Gallery',
+    },
+    {
+      'zh-CN': '北馆五层 · HDC 大阪 · TOTO · 住宅设计展厅',
+      en: 'North Building 5F · HDC Osaka · TOTO · Home Design Showrooms',
+    },
   ],
 }
 
@@ -226,6 +288,7 @@ export const grandFrontLifts = [
   grandFrontSouthLift,
   gfoSouthEastLift,
   grandFrontNorthLift,
+  gfoNorthWestLift,
   umekitaCellarLift,
 ] as const
 
@@ -248,7 +311,7 @@ for (const lift of grandFrontLifts) {
 
 type StopEntry = [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
 
-const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'cellar', Record<number, StopEntry>> = {
+const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'northWest' | 'cellar', Record<number, StopEntry>> = {
   southWest: {
     [-6]: [
       'gfoSouthLiftB1',
@@ -414,21 +477,103 @@ const stopCopy: Record<'southWest' | 'southEast' | 'north' | 'cellar', Record<nu
     ],
   },
   north: {
+    [-6]: [
+      'gfoNorthLiftB1',
+      'Grand Front 北馆电梯 B1',
+      'Grand Front North Lift · B1',
+      'グランフロント大阪 北館 東エレベーター B1',
+      'Grand Front 大阪北馆地下一层东侧电梯厅，紧邻 Event Lab 展演大厅、世界啤酒博物馆与世界葡萄酒博物馆，无障碍直达 1F–5F。',
+      'B1 east elevator lobby in Grand Front Osaka North near the Event Lab hall, World Beer Museum and World Wine Museum, with step-free service up to 5F.',
+    ],
     0: [
       'gfoNorthLift1',
       'Grand Front 北馆电梯 1F',
       'Grand Front North Lift · 1F',
       'グランフロント大阪 北館 エレベーター 1F',
-      'Grand Front 大阪北馆一层知识广场东侧电梯，正对 7 层挑空中庭与 12.8 米 Evergreen Forest Tree 圣诞树，可无障碍直达 2F 知识之都回廊。',
-      '1F Knowledge Plaza east elevator in Grand Front Osaka North facing the seven-storey atrium and Evergreen Forest Tree, with step-free service to the 2F gallery.',
+      'Grand Front 大阪北馆一层知识广场东侧电梯，正对 7 层挑空中庭与 12.8 米 Evergreen Forest Tree 圣诞树，可无障碍直达 B1 及 2F–5F。',
+      '1F Knowledge Plaza east elevator in Grand Front Osaka North facing the seven-storey atrium and Evergreen Forest Tree, with step-free service across B1 and 2F-5F.',
     ],
     6: [
       'gfoNorthLift2',
       'Grand Front 北馆电梯 2F',
       'Grand Front North Lift · 2F',
       'グランフロント大阪 北館 エレベーター 2F',
-      'Grand Front 大阪北馆二层知识广场俯瞰回廊电梯，可眺望中庭圣诞树并直通南馆连桥、Grand Green 北馆连廊与知识之都。',
-      '2F Knowledge Plaza overlook gallery elevator in Grand Front Osaka North, linking the skybridges and Knowledge Capital directly down to the 1F atrium.',
+      'Grand Front 大阪北馆二层知识广场俯瞰回廊电梯，可眺望中庭圣诞树并直通南馆连桥、Grand Green 北馆连廊与 B1/1F/3F–5F。',
+      '2F Knowledge Plaza overlook gallery elevator in Grand Front Osaka North, linking the skybridges and Knowledge Capital with B1, 1F and 3F-5F.',
+    ],
+    12: [
+      'gfoNorthLift3',
+      'Grand Front 北馆电梯 3F',
+      'Grand Front North Lift · 3F',
+      'グランフロント大阪 北館 東エレベーター 3F',
+      'Grand Front 大阪北馆三层知识广场东侧电梯厅，毗邻无印良品三层家居展区与中庭眺望回廊，无障碍往返 B1–2F 与 4F–5F。',
+      '3F Knowledge Plaza east elevator lobby in Grand Front Osaka North beside MUJI 3F and the atrium overlook gallery, serving B1-2F and 4F-5F.',
+    ],
+    15: [
+      'gfoNorthLift4',
+      'Grand Front 北馆电梯 4F',
+      'Grand Front North Lift · 4F',
+      'グランフロント大阪 北館 東エレベーター 4F',
+      'Grand Front 大阪北馆四层东侧电梯厅，直通无印良品旗舰店四层、Café&Meal MUJI 与 SHIMANO SQUARE，无障碍往返 B1–3F 及 5F。',
+      '4F east elevator lobby in Grand Front Osaka North opening onto MUJI 4F, Cafe&Meal MUJI and SHIMANO SQUARE, with step-free service across B1-3F and 5F.',
+    ],
+    18: [
+      'gfoNorthLift5',
+      'Grand Front 北馆电梯 5F',
+      'Grand Front North Lift · 5F',
+      'グランフロント大阪 北館 東エレベーター 5F',
+      'Grand Front 大阪北馆五层东侧电梯厅，直达 HDC 大阪生活住宅设计展厅与知识广场高层中庭回廊，无障碍直下 B1–4F。',
+      '5F east elevator lobby in Grand Front Osaka North serving HDC Osaka living and design showrooms and the upper Knowledge Plaza gallery, descending step-free to B1-4F.',
+    ],
+  },
+  northWest: {
+    [-6]: [
+      'gfoNorthWestLiftB1',
+      'Grand Front 北馆西电梯 B1',
+      'Grand Front North West Lift · B1',
+      'グランフロント大阪 北館 西エレベーター B1',
+      'Grand Front 大阪北馆地下一层西侧电梯厅，毗邻 Event Lab 西侧展演口与地下餐饮酒廊，可无障碍直达 1F–5F。',
+      'B1 west elevator lobby in Grand Front Osaka North beside the Event Lab west access and basement dining hall, offering step-free service to 1F-5F.',
+    ],
+    0: [
+      'gfoNorthWestLift1',
+      'Grand Front 北馆西电梯 1F',
+      'Grand Front North West Lift · 1F',
+      'グランフロント大阪 北館 西エレベーター 1F',
+      'Grand Front 大阪北馆一层西侧电梯厅，邻近知识广场西翼与梅北公园连通道，可无障碍往返 B1 与 2F–5F。',
+      '1F west elevator lobby in Grand Front Osaka North near the west side of Knowledge Plaza and the Umekita Park entrance, serving B1 and 2F-5F.',
+    ],
+    6: [
+      'gfoNorthWestLift2',
+      'Grand Front 北馆西电梯 2F',
+      'Grand Front North West Lift · 2F',
+      'グランフロント大阪 北館 西エレベーター 2F',
+      'Grand Front 大阪北馆二层西侧电梯厅，位于伊织与 The Lab. 之间的西回廊，可无障碍换乘至 B1–1F 及 3F–5F。',
+      '2F west elevator lobby in Grand Front Osaka North along the west gallery between Iori and The Lab., connecting B1-1F and 3F-5F.',
+    ],
+    12: [
+      'gfoNorthWestLift3',
+      'Grand Front 北馆西电梯 3F',
+      'Grand Front North West Lift · 3F',
+      'グランフロント大阪 北館 西エレベーター 3F',
+      'Grand Front 大阪北馆三层西侧电梯厅，紧邻无印良品三层西翼与好日山庄户外装备廊，无障碍往返 B1–2F 及 4F–5F。',
+      '3F west elevator lobby in Grand Front Osaka North beside MUJI 3F west wing and Kojitsu Sanso outdoor gear gallery, serving B1-2F and 4F-5F.',
+    ],
+    15: [
+      'gfoNorthWestLift4',
+      'Grand Front 北馆西电梯 4F',
+      'Grand Front North West Lift · 4F',
+      'グランフロント大阪 北館 西エレベーター 4F',
+      'Grand Front 大阪北馆四层西侧电梯厅，直通无印良品四层、SHIMANO SQUARE 与西侧回廊，无障碍往返 B1–3F 及 5F。',
+      '4F west elevator lobby in Grand Front Osaka North connecting MUJI 4F, SHIMANO SQUARE and the west gallery with B1-3F and 5F.',
+    ],
+    18: [
+      'gfoNorthWestLift5',
+      'Grand Front 北馆西电梯 5F',
+      'Grand Front North West Lift · 5F',
+      'グランフロント大阪 北館 西エレベーター 5F',
+      'Grand Front 大阪北馆五层西侧电梯厅，直达 HDC 大阪与 TOTO 住宅设计展厅西翼，无障碍直下 B1–4F。',
+      '5F west elevator lobby in Grand Front Osaka North opening onto the west wing of HDC Osaka and TOTO home design showrooms, serving B1-4F.',
     ],
   },
   cellar: {
@@ -455,6 +600,7 @@ for (const [key, lift] of [
   ['southWest', grandFrontSouthLift],
   ['southEast', gfoSouthEastLift],
   ['north', grandFrontNorthLift],
+  ['northWest', gfoNorthWestLift],
   ['cellar', umekitaCellarLift],
 ] as const) {
   for (const y of lift.levels) {
