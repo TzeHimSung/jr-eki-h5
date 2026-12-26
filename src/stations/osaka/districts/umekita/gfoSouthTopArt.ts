@@ -263,7 +263,7 @@ function drawUmekitaDiningGuideBoard(c: Ink, w: number, h: number, floorLabel: s
 
 function drawLaBodegaFrieze(c: Ink, w: number, h: number) {
   // Exact match to 7f_south_umekita_dining_labodega_03.jpg:
-  // Warm cream illuminated band with repeating dark "LABODEGA" and signature cerulean-blue "A"!
+  // Warm cream illuminated band with dark "LABODEGA" and signature cerulean-blue "A"!
   const grad = c.createLinearGradient(0, 0, 0, h)
   grad.addColorStop(0, '#f2e8cc')
   grad.addColorStop(0.5, '#fff8e2')
@@ -274,14 +274,11 @@ function drawLaBodegaFrieze(c: Ink, w: number, h: number) {
   c.fillRect(0, 0, w, Math.max(4, h * 0.1))
   c.fillRect(0, h - Math.max(4, h * 0.1), w, Math.max(4, h * 0.1))
 
-  const reps = 3
-  for (let i = 0; i < reps; i++) {
-    const cx = w * ((i + 0.5) / reps)
-    const span = (w / reps) * 0.86
-    // Draw "LABODEG" in deep espresso-black + final "A" in cobalt blue!
-    label(c, 'LABODEG', cx - span * 0.06, h * 0.54, h * 0.62, '#1d1c1a', 760, 'center', span * 0.82)
-    label(c, 'A', cx + span * 0.4, h * 0.54, h * 0.62, '#2268a8', 820, 'center', span * 0.16)
-  }
+  // Single crisp "LABODEG" + cobalt-blue "A" per curved chord segment (exact aspect match, 0 overlap)
+  const cx = w * 0.5
+  const span = w * 0.84
+  label(c, 'LABODEG', cx - span * 0.06, h * 0.54, h * 0.62, '#1d1c1a', 760, 'center', span * 0.82)
+  label(c, 'A', cx + span * 0.4, h * 0.54, h * 0.62, '#2268a8', 820, 'center', span * 0.16)
 }
 
 function drawHakuundaiNoren(c: Ink, w: number, h: number) {
@@ -756,17 +753,50 @@ function buildRestaurantStorefront(
         detail.block(ox, base + 0.96, oz, 1.8, 1.3, 0.22, 0xc86438, pbr.travertine, rot)
         detail.block(ox, base + 0.98, oz, 0.9, 0.52, 0.24, 0xffaa44, glow, rot)
       } else if (shop.style === 'joesShanghai') {
-        // Glamorous twin warm Art-Deco crystal chandelier glows inside showcase
+        // Glamorous Art-Deco recessed double doorway + bronze mullions + twin tiered crystal chandeliers
+        const [dx, dz] = at(0, -0.18)
+        detail.block(dx, base + 1.12, dz, 2.35, 2.18, 0.08, 0x362a22, pbr.walnut, rot)
         for (const sgn of sides) {
-          const [cx, cz] = at(sgn * (width * 0.24), -0.2)
-          detail.block(cx, base + portalH - 0.52, cz, 0.68, 0.44, 0.18, 0xfff0c8, glow, rot)
+          const [px, pz] = at(sgn * 0.58, -0.12)
+          detail.block(px, base + 1.18, pz, 0.82, 1.72, 0.05, 0xffe4b6, glow, rot)
+          // Subtle bronze Art-Deco horizontal bars across the warm doorway glazing
+          for (const barY of [0.85, 1.32, 1.78]) {
+            detail.block(px, base + barY, pz, 0.84, 0.04, 0.07, 0xb89660, pbr.brushedBronze, rot)
+          }
+          // Twin tiered golden crystal chandeliers flanking the entrance showcase
+          const [cx, cz] = at(sgn * (width * 0.28), -0.22)
+          detail.block(cx, base + portalH - 0.14, cz, 0.05, 0.24, 0.05, 0xb89660, pbr.brushedBronze, rot)
+          detail.block(cx, base + portalH - 0.34, cz, 0.72, 0.08, 0.18, 0xc8a466, pbr.brushedBronze, rot)
+          detail.block(cx, base + portalH - 0.44, cz, 0.62, 0.12, 0.14, 0xfff2cf, glow, rot)
+          detail.block(cx, base + portalH - 0.56, cz, 0.44, 0.07, 0.16, 0xc8a466, pbr.brushedBronze, rot)
+          detail.block(cx, base + portalH - 0.66, cz, 0.34, 0.12, 0.12, 0xffebb8, glow, rot)
         }
       } else if (shop.style === 'famima') {
-        // Bright illuminated grab-and-go beverage & coffee shelves inside Tower A Famima!!
+        // Detailed Japanese convenience-store chilled beverage & bento shelving bays (not blank slabs!)
+        const shelfColors = [0x2d8a4e, 0xd85432, 0x2a74b8, 0xe2a832]
         for (let k = -2; k <= 2; k++) {
-          const [px, pz] = at(k * 2.2, -0.2)
-          detail.block(px, base + 1.05, pz, 1.75, 1.85, 0.22, 0xf2eee6, pbr.matteWhiteCeiling, rot)
-          detail.block(px, base + 1.98, pz, 1.65, 0.04, 0.18, 0xfff6e0, glow, rot)
+          const [px, pz] = at(k * 2.2, -0.22)
+          // Dark charcoal chiller case housing & recessed back panel
+          detail.block(px, base + 1.08, pz, 1.88, 2.04, 0.22, 0x2e3136, pbr.darkCharcoalFrame, rot)
+          detail.block(px, base + 1.08, pz, 1.72, 1.86, 0.24, 0xdedad2, pbr.matteWhiteCeiling, rot)
+          // 4 horizontal product shelves with colorful drink/bento rows & aluminum shelf lips
+          for (let row = 0; row < 4; row++) {
+            const sy = base + 0.44 + row * 0.42
+            detail.block(px, sy, pz, 1.66, 0.036, 0.27, 0x9aa0a6, pbr.brushedAluminum, rot)
+            detail.block(
+              px,
+              sy + 0.14,
+              pz,
+              1.56,
+              0.2,
+              0.26,
+              shelfColors[(row + k + 4) % shelfColors.length],
+              solid,
+              rot,
+            )
+          }
+          // Bright top chiller LED canopy bar
+          detail.block(px, base + 2.02, pz, 1.68, 0.045, 0.25, 0xfff6e0, glow, rot)
         }
       } else {
         // Warm illuminated bistro menu/wine vitrines
@@ -838,7 +868,7 @@ function buildFloor7(scene: T.Scene, pbr: OscRetailPbrPalette) {
     .addPanel('g7_rubin_fascia', 8.6, 0.82, drawRubinFascia, {
       texts: ['THE CITY BAKERY', 'BRASSERIE RUBIN'],
     })
-    .addPanel('g7_bodega_frieze', 5.2, 0.44, drawLaBodegaFrieze, {
+    .addPanel('g7_bodega_frieze', 1.92, 0.42, drawLaBodegaFrieze, {
       texts: ['LABODEGA', 'Bar Espanol LA BODEGA'],
     })
     .addPanel(
@@ -956,10 +986,33 @@ function buildFloor7(scene: T.Scene, pbr: OscRetailPbrPalette) {
       true,
     )
   }
-  // Repeating backlit cream "LABODEGA" frieze stamped around the west, south & north curved front faces!
-  atlas.stamp('g7_bodega_frieze', valU - valRx - 0.06, Y7 + 2.48, valV, -halfPi, { w: 6.4, h: 0.42 })
-  atlas.stamp('g7_bodega_frieze', valU - valRx * 0.72, Y7 + 2.48, valV + valRz * 0.72, -pi / 4, { w: 4.8, h: 0.42 })
-  atlas.stamp('g7_bodega_frieze', valU - valRx * 0.72, Y7 + 2.48, valV - valRz * 0.72, -pi * 0.75, { w: 4.8, h: 0.42 })
+  // Dark backing band seamlessly closing the frieze tier between timber valance & sage soffit
+  main.block(valU, Y7 + 2.45, valV, (valRx + 0.02) * 2.0, 0.34, (valRz + 0.02) * 2.0, 0x2b241d, pbr.darkCharcoalFrame, 0, 0, 0, fineCylGeo)
+  // 7 exact non-overlapping chord-fitted backlit "LABODEGA" frieze panels wrapping the front ellipse!
+  const friezeRx = valRx + 0.16
+  const friezeRz = valRz + 0.16
+  const friezeN = 7
+  const thetaStart = 0.55 * pi
+  const thetaSpan = 0.9 * pi
+  for (let i = 0; i < friezeN; i++) {
+    const a0 = thetaStart + (i / friezeN) * thetaSpan
+    const a1 = thetaStart + ((i + 1) / friezeN) * thetaSpan
+    const u0 = valU + friezeRx * Math.cos(a0)
+    const v0 = valV + friezeRz * Math.sin(a0)
+    const u1 = valU + friezeRx * Math.cos(a1)
+    const v1 = valV + friezeRz * Math.sin(a1)
+    const du = u1 - u0
+    const dv = v1 - v0
+    const chord = Math.hypot(du, dv)
+    // Outward unit normal pointing away from ellipse center (valU, valV)
+    const nu = dv / chord
+    const nv = -du / chord
+    const rot = Math.atan2(nu, nv)
+    atlas.stamp('g7_bodega_frieze', (u0 + u1) * 0.5, Y7 + 2.48, (v0 + v1) * 0.5, rot, {
+      w: chord - 0.05,
+      h: 0.42,
+    })
+  }
   // Chalkboard tapas menu mounted on east brick/stone rear wall
   atlas.stamp('g7_bodega_chalkboard', bb.u1 - 0.72, Y7 + 1.85, valV - 2.6, -halfPi)
 
@@ -1120,14 +1173,22 @@ function buildFloor8(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
   const gcv = (gb.v0 + gb.v1) * 0.5
   // Refined hinoki timber floor inlay strictly inside Gimpei (y + 0.026)
   main.block(gcu, Y8 + 0.026, gcv, gb.u1 - gb.u0 - 0.1, 0.004, gb.v1 - gb.v0 - 0.1, 0xe4cda4, pbr.warmOak)
-  // Hinoki open-portal beam & indigo/cream noren facing east (+u) & south (+v)
-  main.block(gb.u1 - 0.16, Y8 + 2.52, gcv, 0.22, 0.94, 8.6, 0x1e2c40, pbr.matteWhiteCeiling)
-  atlas.stamp('g8_gimpei_noren', gb.u1 - 0.03, Y8 + 2.52, gcv, halfPi)
-  atlas.stamp('g8_gimpei_noren', gcu, Y8 + 2.52, gb.v1 + 0.03, 0)
-  // Upper hinoki koshi transom lattice screens flanking Gimpei's overhead noren (y > 2.0 m clear walk-under!)
-  for (const pv of [-87.5, -86.6, -85.7, -74.3, -73.4, -72.5]) {
-    detail.block(gb.u1 - 0.16, Y8 + 2.52, pv, 0.1, 0.92, 0.1, 0xdcb888, pbr.warmOak)
+  // Hinoki open-portal top & bottom transom beams anchored cleanly into 8F ceiling (y = 32.58)
+  // East entrance full-span top rail (y = 32.46..32.58) & bottom transom rail (y = 31.49..31.59)
+  main.block(gb.u1 - 0.16, Y8 + 3.02, gcv, 0.24, 0.12, 16.2, 0xd8b88c, pbr.warmOak)
+  main.block(gb.u1 - 0.16, Y8 + 2.04, gcv, 0.24, 0.1, 16.2, 0xd8b88c, pbr.warmOak)
+  // East indigo noren header framed tightly between top & bottom hinoki rails
+  main.block(gb.u1 - 0.16, Y8 + 2.525, gcv, 0.2, 0.87, 8.6, 0x1e2c40, pbr.matteWhiteCeiling)
+  atlas.stamp('g8_gimpei_noren', gb.u1 - 0.04, Y8 + 2.525, gcv, halfPi, { w: 6.4, h: 0.84 })
+  // Flanking vertical hinoki koshi transom slats locked cleanly between the top & bottom hinoki rails
+  for (const pv of [-87.5, -86.8, -86.1, -85.4, -75.1, -74.4, -73.7, -73.0]) {
+    detail.block(gb.u1 - 0.16, Y8 + 2.525, pv, 0.1, 0.87, 0.1, 0xdcb888, pbr.warmOak)
   }
+  // South threshold matching hinoki top/bottom rails + solid indigo backing beam for south noren
+  main.block(gcu, Y8 + 3.02, gb.v1 - 0.16, 13.0, 0.12, 0.24, 0xd8b88c, pbr.warmOak)
+  main.block(gcu, Y8 + 2.04, gb.v1 - 0.16, 13.0, 0.1, 0.24, 0xd8b88c, pbr.warmOak)
+  main.block(gcu, Y8 + 2.525, gb.v1 - 0.16, 6.6, 0.87, 0.2, 0x1e2c40, pbr.matteWhiteCeiling)
+  atlas.stamp('g8_gimpei_noren', gcu, Y8 + 2.525, gb.v1 - 0.04, 0, { w: 6.4, h: 0.84 })
   // Stone lantern (ishi-doro) welcoming accent tucked cleanly at north-east wall end inside g8_gimpei_wall_n
   detail.block(-5.6, Y8 + 0.55, -88.2, 0.42, 1.02, 0.42, 0xb8b2a6, pbr.travertine)
   detail.block(-5.6, Y8 + 1.18, -88.2, 0.34, 0.28, 0.34, 0xffe4a8, glow)
@@ -1521,12 +1582,22 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
   detail.block(-33.3, Y9 + 0.14, -86.68, 6.56, 0.18, 0.06, 0x48382c, pbr.walnut)
 
   // Bright recessed architectural ceiling light troffers across Tower A Office Sky Lobby & Lift Halls
+  // Strictly clears both South lift shafts (grandFrontSouthLift @ (-33,-68) & gfoSouthEastLift @ (8.2,-70))!
+  const overlapsLiftShaft = (lu: number, lv: number) =>
+    GFO_SOUTH_TOP_LIFT_SHAFTS.some((lf) => {
+      const b = lf.shaftBox
+      return lu + 0.45 >= b.u0 - 0.5 && lu - 0.45 <= b.u1 + 0.5 && lv + 2.65 >= b.v0 - 0.5 && lv - 2.65 <= b.v1 + 0.5
+    })
   for (const lv of [-68.0, -76.0, -84.0, -92.0]) {
     for (const lu of [-33.0, -24.0, -14.0, -4.0, 5.0]) {
+      if (overlapsLiftShaft(lu, lv)) continue
       detail.block(lu, ceilY - 0.056, lv, 0.38, 0.022, 5.2, 0xe8e4dc, pbr.matteWhiteCeiling)
       detail.block(lu, ceilY - 0.078, lv, 0.24, 0.016, 5.0, 0xfff5de, glow)
     }
   }
+  // Dedicated illuminated ceiling troffer cleanly illuminating the West 9F Lift Lobby apron (east of shaft)
+  detail.block(-28.4, ceilY - 0.056, -68.0, 0.38, 0.022, 5.2, 0xe8e4dc, pbr.matteWhiteCeiling)
+  detail.block(-28.4, ceilY - 0.078, -68.0, 0.24, 0.016, 5.0, 0xfff5de, glow)
 
   // ファミマ!! Tower A 9F Convenience Store
   for (const shop of GFO_SOUTH_TOP_SHOPS) {

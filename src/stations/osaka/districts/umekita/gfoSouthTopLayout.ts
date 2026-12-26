@@ -1243,8 +1243,8 @@ export const gfoSouthTopSurveySpots: readonly SurveySpot[] = [
   spotAt('gfo-south-9f-terrace-south', 33, -3.5, -34.5, -3.5, 18.0, -0.04, 3.6),
   // 8. 9F Open-Sky 南館テラスガーデン West Deck looking WNW over Grand Green Osaka & Umeda Sky Building
   spotAt('gfo-south-9f-terrace-west', 33, -48.2, -74.0, -68.0, -82.0, -0.03, 3.4),
-  // 9. 9F Tower A Office Sky Lobby (Telecube pods, reception, Famima!! & 10F–38F office security gates)
-  spotAt('gfo-south-9f-tower-a-skylobby', 33, -24.5, -75.0, -10.0, -88.0, -0.03, 3.2),
+  // 9. 9F Tower A Office Sky Lobby (4 TELECUBE pods, reception, Famima!! & 10F–38F office security gates)
+  spotAt('gfo-south-9f-tower-a-skylobby', 33, -14.5, -67.5, -22.0, -86.0, -0.03, 3.2),
   // 10. 9F South Dual-Core Lift Lobby & West Terrace Doorway view
   spotAt('gfo-south-9f-lift-lobby', 33, -22.5, -68.0, -38.0, -68.0, -0.02, 3.0),
 ] as const

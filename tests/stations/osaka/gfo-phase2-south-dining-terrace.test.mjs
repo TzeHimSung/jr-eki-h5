@@ -113,6 +113,15 @@ test('Phase 2 South 7F-9F: navZones 0x4001 isolated, 7F caps Wishbone, 9F Terrac
     const amb = w.ambience({ x, y: GFO_SOUTH_9F_Y, z }, 0)
     assert.equal(amb.indoor, false, `9F Terrace ${label} must be outdoor (indoor === false)`)
     assert.ok(amb.floor === 'wood' || amb.floor === 'stone', `9F Terrace ${label} floor=${amb.floor}`)
+    assert.equal(w.zone({ x, y: GFO_SOUTH_9F_Y, z }).id, 'gfoSouth9fTerrace', `9F Terrace ${label} HUD zone`)
+  }
+  // Specifically check South & West survey vantage coordinates resolve to gfoSouth9fTerrace in HUD #place
+  for (const [label, u, v] of [
+    ['south terrace spot', -3.5, -34.5],
+    ['west terrace spot', -48.2, -74.0],
+  ]) {
+    const [x, z] = southToWorld(u, v)
+    assert.equal(w.zone({ x, y: GFO_SOUTH_9F_Y, z }).id, 'gfoSouth9fTerrace', `HUD #place on ${label}`)
   }
 
   const skyLobbyAmb = w.ambience(pin('gfoSouth9fTowerA'), 0)

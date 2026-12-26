@@ -1288,6 +1288,9 @@ export function zone(p: Pos) {
     if (floor === 18 && p.x >= -26.0 && p.x <= 19.0 && p.z >= -62.5 && p.z <= 42.5) {
       return places.find((a) => a.id === 'tokiPlaza')!
     }
+    if (floor === 33 && gfoSouth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))) {
+      return places.find((a) => a.id === 'gfoSouth9fTerrace')!
+    }
   }
   let best = places[0],
     dist = Infinity
