@@ -105,7 +105,7 @@ npm run dev
 ## 开发与验证
 
 - [开发指南](docs/development.md)：生产构建、离线运行、四层多站目录规范（已预留东京站、新宿站骨架）、导航烘焙、回归命令和资源再生成。修改前请读 [AGENTS.md](AGENTS.md)。
-- [实景素材子模块（`references/`）](docs/development.md#实景素材子模块)：独立私有子模块仓库 `TzeHimSung/jr-eki-references`，按站点与商业综合体归档官方楼层图、建筑图纸与多角度实景照片（当前已收录梅田 7 大分区 / 21 商业体共 963 份资料 / 399.94 MB）。普通游玩、构建与运行测试**不需要**拉取；**参与场景建模或实景开发时必须先通过 `git submodule update --init references` 拉取并优先查阅**，以统一 `2026-12-15` 实景口径、避免外链失效和重复搜图。
+- [实景素材子模块（`references/`）](docs/development.md#实景素材子模块)：独立私有子模块仓库 `TzeHimSung/jr-eki-references`，按站点与商业综合体归档官方楼层图、建筑图纸与多角度实景照片（当前已收录梅田 7 大分区 / 21 商业体共 1,160 份资料 / 471.65 MB）。普通游玩、构建与运行测试**不需要**拉取；**参与场景建模或实景开发时必须先通过 `git submodule update --init references` 拉取并优先查阅**，以统一 `2026-12-15` 实景口径、避免外链失效和重复搜图。
 - [阶段验收](docs/umeda-progress.md#本轮验证)与[渲染实测](docs/rendering-review.md)：区分角色通行、镜头遮挡、浏览器实走和帧时间。原版 4K 的测试数据仅供对照。
 - [行人更新对照](docs/rendering-review.md#行人更新专项)：减少普通通道人流，保留站台队列、工作人员和扶梯乘客。远处行人继续行走，但不再每帧重复检测已验证过的路段中心线。
 - [实景校对](docs/osaka-reference.md)：按站台、检票口、商业街和换乘点查位置依据、建模取舍与模拟边界。
