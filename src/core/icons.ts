@@ -1,4 +1,5 @@
 const paths = {
+  seat: 'M4 12V7a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v5 M6 19v2 M18 19v2 M6 15v-3a2 2 0 1 0-4 0v4a3 3 0 0 0 3 3h14a3 3 0 0 0 3-3v-4a2 2 0 1 0-4 0v3z',
   mute: 'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
   audio: 'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8m3-11q7 7 0 14',
   full: 'M3 9V4h6m6 0h6v5M3 15v5h6m6 0h6v-5',

@@ -5,6 +5,8 @@ import { downlight, plaque, print, Shop, wood, type Print } from '../districts/i
 import { convenience, sevenBand, sevenStripe, kioskMark, heartMark } from './jrKonbini.ts'
 import { iicot } from './iicot.ts'
 import { midoPaid, bridgePaid, bridgePublic, platformShops, type Stand } from './jrStandsLayout.ts'
+import { automaticDoor } from './publicDoor.ts'
+import { menyaDoor, menyaInset } from './menyaLayout.ts'
 import { midoCase } from './midoCases.ts'
 
 const finish = {
@@ -221,7 +223,7 @@ function booth(b: Shop, s: Stand) {
   sign(b, s, face)
   const width = w - 0.48,
     depth = d - 0.42
-  const counter = b.at({ x: 0, z: -0.119, yaw: 0 })
+  const counter = b.at({ x: 0, z: kind === 'menya' ? -menyaInset : -0.119, yaw: 0 })
   if (kind === 'kiosk' || kind === 'heart') convenience(counter, width, depth, s.id, kind === 'kiosk')
   else if (kind === 'iicot') iicot(counter)
   else midoCase(counter, kind, width, depth)
@@ -243,9 +245,11 @@ function rack(scene: T.Object3D, name: string, items: Stand[]) {
 
 export function jrStands(scene: T.Object3D) {
   const mido = rack(scene, 'Midosuji paid shops', midoPaid)
+  const door = automaticDoor(scene,menyaDoor)
   const bridge = rack(scene, 'Bridge Gate shops', [bridgePublic, ...bridgePaid])
   const platform = rack(scene, 'Platform 11 shops', platformShops)
   return (p: Pos) => {
+    door(p)
     mido(
       p.y >= -1 && p.y < 6.05 && Math.abs(p.x - 84) < 97 && Math.abs(p.z + 5) < 120,
       Math.abs(p.x - 85) < 51 && Math.abs(p.z + 1) < 68,

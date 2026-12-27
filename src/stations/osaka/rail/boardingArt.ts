@@ -1,14 +1,19 @@
 import * as T from 'three'
 import { canvas, label, onResetArt, random } from '../../../core/art.ts'
 import { landing } from '../../../core/lift.ts'
+import { rampPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { jrLifts } from '../lifts/jrLiftLayout.ts'
 import { westDeckFor, westLifts } from '../lifts/westLiftLayout.ts'
+import { westBanks } from '../station/platformAccess.ts'
+import { umekitaPortals } from '../station/umekitaAccess.ts'
 import {
-  carLength,
-  carNumber,
-  doorCenters,
+  fixedFormation,
+  formationDoors,
+  jrVariants,
+  seatClass,
+  nearestOnTrack,
   platformAt,
   trackAt,
   tracks,
@@ -203,8 +208,9 @@ function expressQueueTile(
 }
 
 function heading(t: Track) {
-  if (t.number === 11) return '特急サンダーバード'
-  if (t.number === 21 || t.number === 24) return '特急はるか・くろしお'
+  if (t.number === 3) return 'こうのとり 7両'
+  if (t.number === 11) return 'サンダーバード 9両'
+  if (t.number === 24) return 'はるか 9両'
   return t.stock === 'express' || t.stock === 'haruka' ? t.service : t.line
 }
 
@@ -245,15 +251,15 @@ function printSheet() {
         c.stroke()
       }
     })
-    const names = Array.from(new Set(tracks.filter((t) => t.stock !== 'loop').map(heading)))
+    const names = Array.from(new Set(tracks.filter((t) => t.stock !== 'loop' && t.barrier !== 'screen').map(heading)))
     names.forEach((s, i) => {
       tile(s, (i % 4) * 512, 672 + Math.floor(i / 4) * 112, 512, 112, () => {
         box(c, white, 0, 0, 512, 112)
         const isEast = s === 'おおさか東線'
         const isTakarazuka = s === 'JR宝塚線'
-        const isThunderbird = s === '特急サンダーバード'
-        const isHarukaKuroshio = s === '特急はるか・くろしお'
-        const isExpress = s.startsWith('特急')
+        const isThunderbird = s === 'サンダーバード 9両'
+        const isHaruka = s === 'はるか 9両'
+        const isExpress = isThunderbird || isHaruka || s === 'こうのとり 7両'
         const fill = isEast
           ? JR_LINES.F.bg
           : isTakarazuka
@@ -266,7 +272,7 @@ function printSheet() {
         if (isThunderbird) {
           box(c, JR_LINES.A.bg, 12, 12, 20, 93)
           box(c, '#d4a63a', 32, 12, 6, 93)
-        } else if (isHarukaKuroshio) {
+        } else if (isHaruka) {
           box(c, JR_LINES.S.bg, 12, 12, 14, 93)
           box(c, '#008b9e', 26, 12, 14, 93)
         } else if (isExpress) {
@@ -279,7 +285,7 @@ function printSheet() {
           drawLineBadge(c, 50, 58, 52, code)
           textX = 192
           textW = 224
-        } else if (isHarukaKuroshio) {
+        } else if (isHaruka) {
           drawPictogram(c, 68, 58, 42, 'airplane', white, fill)
           textX = 200
           textW = 216
@@ -288,13 +294,13 @@ function printSheet() {
           textX = 198
           textW = 218
         }
-        label(c, s, textX, 59, isHarukaKuroshio || isThunderbird ? 36 : 46, fg, 780, 'center', textW)
+        label(c, s, textX, 59, isHaruka || isThunderbird ? 36 : 46, fg, 780, 'center', textW)
         box(c, fg, 318, 24, 2, 69)
         label(c, '乗車位置', 410, 44, 32, fg, 740, 'center')
         label(c, 'Boarding Position', 410, 80, 20, fg, 600, 'center', 156)
       })
     })
-    // Slot 8 in the 2x4 header strip (x=1536, y=784): Track 22/23 Cars 1-2 Direct Rapid (8-Car) banner
+    // Slot 8 in the 2x4 header strip (x=1536, y=784): Track 22 Cars 1-2 Direct Rapid (8-Car) banner
     tile('directRapid8', 1536, 784, 512, 112, () => {
       box(c, white, 0, 0, 512, 112)
       box(c, JR_LINES.F.bg, 12, 12, 488, 93)
@@ -350,7 +356,7 @@ function printSheet() {
         }
       })
     }
-    // Limited-express color-coded queue mats for Tracks 11, 21 & 24 (Green Car / Reserved / Non-Reserved)
+    // Limited-express color-coded queue mats for Tracks 11 & 24 (Green Car / Reserved / Non-Reserved)
     tile('expressGreenQueue', 1248, 2240, 256, 576, () =>
       expressQueueTile(c, '#2c3d35', '#dfba4c', 'グリーン車', 'Green Car', true),
     )
@@ -425,8 +431,41 @@ onResetArt(() => {
   tactileSheet = undefined
 })
 
+// Clip each entire queue to the strip of deck in front of its well.
+// Use the curved track frame, including the middle of long staircases.
+function boardingDepth(t: Track) {
+  const platform = t.number % 2 ? t.number : t.number - 1
+  const openings = ramps.filter((r) => r.platform === platform && r.to.y === t.y).map((r) => {
+    const ends = [0, r.length / 2, r.length].flatMap((s) =>
+      [-r.w, r.w].map((offset) => {
+        const p = rampPoint(r, s, offset)
+        return nearestOnTrack(t, p.x, p.z)
+      }),
+    )
+    return {
+      from: Math.min(...ends.map((p) => p.along)),
+      to: Math.max(...ends.map((p) => p.along)),
+      limit: Math.min(...ends.map((p) => p.cross * t.side)) - 0.115,
+    }
+  })
+  const half = t.stock === 'loop' ? 2.06 : 1.5
+  const edge = t.stock === 'loop' ? 2.71 : 2.72
+  const end = t.stock === 'loop' ? 5.61 : t.number === 11 ? 4.78 : 4.86
+  return (s: number, depth: number) => {
+    let far = end
+    for (const well of openings) {
+      if (well.from < s + half + 0.2 && well.to > s - half - 0.2)
+        far = Math.min(far, well.limit)
+    }
+    return edge + (depth - edge) * (far - edge) / (end - edge)
+  }
+}
+
 export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: number): void {
+  // The variable screen carries the train-specific marks above the joints.
+  if (t.barrier === 'screen') return
   const { tiles, material } = (sheet ??= printSheet())
+  const clearance = boardingDepth(t)
   const position: number[] = [],
     uv: number[] = [],
     index: number[] = []
@@ -435,7 +474,7 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
   function decal(s: number, key: string, left: number, right: number, near: number, far: number) {
     const [u, v, U, V] = tiles.get(key)!
     const i = position.length / 3
-    for (const d of [near, far]) {
+    for (const d of [clearance(s, near), clearance(s, far)]) {
       for (const x of [left, right]) {
         const p = trackAt(t, s + t.side * x, t.side * d)
         position.push(p.x, 0.024, p.z)
@@ -444,9 +483,9 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
     uv.push(u, v, U, v, u, V, U, V)
     index.push(i, i + 2, i + 1, i + 1, i + 2, i + 3)
   }
-  const isUpgradedExpress = t.number === 11 || t.number === 21 || t.number === 24
-  for (const s of doorCenters(t)) {
-    const car = carNumber(t, Math.floor(s / carLength + t.cars / 2))
+  const isUpgradedExpress = t.number === 11 || t.number === 24
+  const formation = fixedFormation(t)
+  for (const { s, car } of formationDoors(t, formation)) {
     const n = first + car - 1
     if (t.stock === 'loop') {
       for (const side of [-1, 1]) {
@@ -472,19 +511,15 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
       decal(s, qKey, -1.5, -0.58, 2.72, 4.86)
       decal(s, qKey, 0.58, 1.5, 2.72, 4.86)
     } else if (isUpgradedExpress) {
-      // Upgraded Limited Express boarding bays (Tracks 11 Thunderbird, 21 & 24 HARUKA / KUROSHIO):
-      // Train header + car chip + yellow 降車専用/降車エリア exit apron + Green/Reserved/Non-Reserved color-coded queues.
+      // These permanent mats are for a specific nine-car service.
       decal(s, heading(t), -0.56, 0.56, 2.72, 2.98)
       decal(s, String(car), -0.56, 0, 2.98, 3.42)
       decal(s, '号車', 0, 0.56, 2.98, 3.42)
       decal(s, 'expressExitBand', -0.48, 0.48, 3.44, 3.74)
       decal(s, 'exit', -0.48, 0.48, 3.74, 4.76)
       const qKey =
-        car === 1
-          ? 'expressGreenQueue'
-          : (t.number === 21 || t.number === 24) && (car === 5 || car === 6)
-            ? 'expressFreeQueue'
-            : 'expressReservedQueue'
+        seatClass(formation.stock,car) === 'グリーン車' ? 'expressGreenQueue'
+          : seatClass(formation.stock,car) === '自由席' ? 'expressFreeQueue' : 'expressReservedQueue'
       decal(s, qKey, -1.42, -0.56, 2.72, 4.78)
       decal(s, qKey, 0.56, 1.42, 2.72, 4.78)
     } else {
@@ -494,21 +529,15 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
       for (const x of [-0.72, 0.72]) decal(s, 'arrow', x - 0.12, x + 0.12, 2.72, 3.61)
     }
   }
-  // Track 22 & 23 (Osaka Higashi Line): add Cars 1-2 Direct Rapid 8-car (直通快速 8両, 白△1 & 白△2)
-  // boarding decals immediately west of the 6-car Local berth (Cars 3-8 at s = -50..+50).
-  if (t.number === 22 || t.number === 23) {
-    for (const [carNo, centerS] of [
-      [1, -90],
-      [2, -70],
-    ] as const) {
-      for (const doorOff of t.doors) {
-        const s = centerS + doorOff
-        if (s < t.start + 1.5 || s > t.end - 1.5) continue
-        decal(s, 'directRapid8', -0.56, 0.56, 2.72, 2.96)
-        decal(s, '白△', -0.56, 0, 2.96, 3.41)
-        decal(s, String(carNo), 0, 0.56, 2.96, 3.41)
-        for (const x of [-0.72, 0.72]) decal(s, 'arrow', x - 0.12, x + 0.12, 2.72, 3.61)
-      }
+  // Only 22 serves eight-car Direct Rapids in the simulated timetable.
+  const long = t.stock === 'east' && jrVariants.get(t.number)!.find((v) => v.cars === 8)
+  if (long) {
+    for (const { s, car } of formationDoors(t, long)) {
+      if (car >= first) continue
+      decal(s, 'directRapid8', -0.56, 0.56, 2.72, 2.96)
+      decal(s, '白△', -0.56, 0, 2.96, 3.41)
+      decal(s, String(car), 0, 0.56, 2.96, 3.41)
+      for (const x of [-0.72, 0.72]) decal(s, 'arrow', x - 0.12, x + 0.12, 2.72, 3.61)
     }
   }
   const geometry = new T.BufferGeometry()
@@ -611,9 +640,19 @@ export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
   }
 
   // 1. Deduplicated stair & escalator throat landings on this island
+  // At the diagonal underground banks align one transverse path to
+  // the portal centre, beyond both newels and the red no-entry plate.
+  for (const portal of umekitaPortals) {
+    if (portal.platform !== p.number) continue
+    const at = rampPoint(portal.steps, -2.12, -portal.stepU)
+    connectLateral(at.x, 0)
+    const a = rampPoint(portal.steps, -0.79)
+    const b = rampPoint(portal.steps, -1.91)
+    addGuideRun(a.x, a.z, b.x, b.z)
+  }
   const throatXs: { x: number; lat: number }[] = []
   for (const r of ramps) {
-    if (r.platform !== p.number) continue
+    if (p.y < 0 || r.platform !== p.number) continue
     if (r.from.y !== p.y && r.to.y !== p.y) continue
     const atTop = r.to.y === p.y
     const mouth = atTop ? r.to : r.from
@@ -644,6 +683,30 @@ export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
     if (lift.platform !== p.number) continue
     if (!lift.levels.includes(p.y)) continue
     const lp = landing(lift, p.y)
+    if ('area' in lift && lift.area === 'west') {
+      // A straight cross-strip at the lift would run across a stairwell.
+      // Follow the aisle until it meets the guide at the east end.
+      const flight = westBanks.get(80 + p.number)![0]
+      const join = rampPoint(flight, flight.length + (flight.moving ? 1.25 : 1.08))
+      const deck = westDeckFor(p.number)
+      const side = Math.sign(lp.z - platformAt(p, lp.x).z)
+      const bypass = deck ? (side < 0 ? deck.z0 + 1.58 : deck.z1 - 1.65) : lp.z
+      const end = deck ? { x: join.x, z: bypass } : platformAt(p, join.x, side * 1.75)
+      addWarnPad(lp.x, lp.z, 1, 0, 0.42)
+      if (deck) {
+        addGuideRun(lp.x, lp.z + side * 0.23, lp.x, bypass - side * 0.23)
+        addWarnPad(lp.x, bypass, 1, 0, 0.42)
+      }
+      addGuideRun(lp.x + 0.23, bypass, end.x - 0.23, end.z)
+      addWarnPad(end.x, end.z, 1, 0, 0.42)
+      if (p.number === 1) {
+        const rise = westBanks.get(82)![0]
+        const q = rampPoint(rise, rise.length + 1.25)
+        addGuideRun(q.x, q.z - 0.23, q.x, bypass + 0.23)
+        addWarnPad(q.x, q.z, 0, 1, 0.42)
+      }
+      continue
+    }
     if (lp.x >= p.from + 0.8 && lp.x <= p.to - 0.8) {
       if (p.number === 11 && lift.ref === 'K') {
         // Lift K on Platform 11 opens north (-Z) on 2F behind its shaft at x = 102.22:
@@ -658,21 +721,6 @@ export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
         const center = platformAt(p, lp.x)
         const lat = (lp.x - center.x) * Math.sin(center.yaw) + (lp.z - center.z) * Math.cos(center.yaw)
         connectLateral(lp.x, lat)
-      }
-    } else {
-      // Dedicated west footbridge deck lifts (West Lift AA on P1, West Lift V on P11):
-      // route tactile guide strip around the open west stair well (x in [-186, -174])
-      // along the clear lateral footbridge aisle, rejoining the platform at x = -172.8.
-      const deck = westDeckFor(p.number)
-      if (deck) {
-        const bypassZ = p.number === 1 ? deck.z0 + 1.75 : deck.z1 - 1.65
-        const turnSign = Math.sign(bypassZ - lp.z)
-        const joinX = -172.8
-        addWarnPad(lp.x, lp.z, 1, 0, 0.42)
-        addGuideRun(lp.x, lp.z + turnSign * 0.24, lp.x, bypassZ - turnSign * 0.24)
-        addWarnPad(lp.x, bypassZ, 1, 0, 0.42)
-        addGuideRun(lp.x + 0.24, bypassZ, joinX - 0.24, bypassZ)
-        addWarnPad(joinX, bypassZ, 1, 0, 0.42)
       }
     }
   }

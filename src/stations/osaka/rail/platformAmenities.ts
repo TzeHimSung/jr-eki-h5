@@ -1,3 +1,4 @@
+import { benchRows, benchHalf, benchHeight } from './platformSeating.ts'
 import * as T from 'three'
 import { glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
 import { JR, JR_LINES, signMaterial } from '../signage/index.ts'
@@ -9,225 +10,24 @@ import {
   platformBenches,
   platformControlCores,
   platformEmergencyUnits,
-  platformKiosks,
   platformOverheadSafety,
   platformStaffBooths,
   platformVendingBanks,
-  platformWaitingRooms,
   type EmergencyUnitSpec,
   type OverheadSafetySpec,
   type PlatformAedSpec,
   type PlatformBenchSpec,
-  type PlatformKioskSpec,
   type SmokeControlCoreSpec,
   type StaffBoothSpec,
   type VendingBankSpec,
-  type WaitingRoomSpec,
 } from './platformAmenitiesLayout.ts'
 
 const charcoal = 0x2a3137
 const frameAlum = 0x9aa4a9
 const brightAlum = 0xcfd6d8
-const cedar = 0xb98552
-const cedarDark = 0x7c5432
 const ceilingOff = 0xe9ece8
 
 const beaconDomeGeo = new T.CylinderGeometry(0.055, 0.064, 0.135, 14)
-
-function waitingRoomFascia(w: number, h: number, underground: boolean) {
-  const key = `plat-waiting-fascia-${underground ? 'ug' : 'el'}-${w.toFixed(2)}`
-  return signMaterial(
-    key,
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = underground ? '#1d2630' : '#242b33'
-      c.fillRect(0, 0, cw, ch)
-      c.fillStyle = underground ? '#5ec2e6' : JR_LINES.A.bg
-      c.fillRect(0, ch - Math.max(4, ch * 0.14), cw, Math.max(4, ch * 0.14))
-      const pad = ch * 0.18
-      const bsz = ch * 0.6
-      c.fillStyle = '#f5f6f2'
-      c.beginPath()
-      c.roundRect(pad, (ch - bsz) * 0.44, bsz * 1.15, bsz, 6)
-      c.fill()
-      label(c, '待', pad + bsz * 0.575, (ch - bsz) * 0.44 + bsz * 0.52, bsz * 0.66, '#182028', 800, 'center')
-      const cx = cw * 0.52
-      label(c, '待合室　Waiting Room', cx, ch * 0.36, ch * 0.34, '#ffffff', 760, 'center', cw * 0.72)
-      label(c, '空調完備・禁煙　Air-Conditioned · Non-Smoking', cx, ch * 0.72, ch * 0.19, '#c7d2dc', 540, 'center', cw * 0.74)
-    },
-    {
-      pxPerMeter: 240,
-      maxW: 1024,
-      maxH: 128,
-      name: underground ? 'Umekita waiting room fascia' : 'Platform waiting room fascia',
-      theme: 'jrDark',
-      texts: ['待合室', 'Waiting Room'],
-      role: 'platform-waiting-fascia',
-    },
-  )
-}
-
-function kioskFascia(k: PlatformKioskSpec, w: number, h: number) {
-  return signMaterial(
-    `plat-kiosk-fascia-${k.id}`,
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = '#f8f8f4'
-      c.fillRect(0, 0, cw, ch)
-      // Authentic JR Osaka Platform 1/2 7-Eleven Kiosk horizontal tri-color wrap stripes
-      const sh = ch * 0.1
-      c.fillStyle = '#f08300'
-      c.fillRect(0, ch * 0.22, cw, sh)
-      c.fillStyle = '#008651'
-      c.fillRect(0, ch * 0.36, cw, sh)
-      c.fillStyle = '#d9281c'
-      c.fillRect(0, ch * 0.5, cw, sh)
-      // Center protruding white backlit "7-ELEVEN Kiosk" emblem panel (blue "Kiosk")
-      const boxW = cw * 0.44
-      const boxX = (cw - boxW) * 0.5
-      c.fillStyle = '#ffffff'
-      c.fillRect(boxX, ch * 0.06, boxW, ch * 0.88)
-      c.strokeStyle = '#c8cdd0'
-      c.lineWidth = 4
-      c.strokeRect(boxX, ch * 0.06, boxW, ch * 0.88)
-      label(c, '7', boxX + boxW * 0.24, ch * 0.43, ch * 0.52, '#d9281c', 880, 'center')
-      label(c, 'ELEVEN', boxX + boxW * 0.24, ch * 0.43, ch * 0.13, '#008651', 860, 'center', boxW * 0.26)
-      label(c, 'Kiosk', boxX + boxW * 0.64, ch * 0.42, ch * 0.34, '#0068b7', 860, 'center', boxW * 0.5)
-      label(c, k.jp, cw * 0.5, ch * 0.78, ch * 0.16, '#263038', 700, 'center', boxW * 0.92)
-    },
-    {
-      pxPerMeter: 240,
-      maxW: 1024,
-      maxH: 160,
-      name: `Platform kiosk ${k.id}`,
-      theme: 'oscLight',
-      texts: ['7-ELEVEN Kiosk', k.jp, k.en],
-      role: 'platform-kiosk-fascia',
-    },
-  )
-}
-
-function kioskEndFascia(w: number, h: number) {
-  return signMaterial(
-    `plat-kiosk-end-fascia-${w.toFixed(2)}`,
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = '#f6f7f4'
-      c.fillRect(0, 0, cw, ch)
-      // Wrap authentic 7-Eleven horizontal orange/green/red stripes cleanly around ±X fascia ends
-      const sh = ch * 0.1
-      c.fillStyle = '#f08300'
-      c.fillRect(0, ch * 0.22, cw, sh)
-      c.fillStyle = '#008651'
-      c.fillRect(0, ch * 0.36, cw, sh)
-      c.fillStyle = '#d9281c'
-      c.fillRect(0, ch * 0.5, cw, sh)
-    },
-    {
-      pxPerMeter: 240,
-      maxW: 512,
-      maxH: 144,
-      name: 'Platform 1/2 7-Eleven Kiosk end fascia wrap',
-      theme: 'oscLight',
-      texts: [],
-      role: 'platform-kiosk-end-fascia',
-    },
-  )
-}
-
-function kioskEndSign(w: number, h: number) {
-  return signMaterial(
-    'plat-kiosk-end-side-sign',
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = '#ffffff'
-      c.fillRect(0, 0, cw, ch)
-      c.strokeStyle = '#d2d7da'
-      c.lineWidth = 6
-      c.strokeRect(3, 3, cw - 6, ch - 6)
-      // Top & bottom tri-color bars matching 2f_platform_1_2_kiosk_7eleven.jpg
-      const bh = ch * 0.036
-      for (const baseY of [ch * 0.04, ch * 0.85]) {
-        c.fillStyle = '#f08300'
-        c.fillRect(10, baseY, cw - 20, bh)
-        c.fillStyle = '#008651'
-        c.fillRect(10, baseY + bh + 4, cw - 20, bh)
-        c.fillStyle = '#d9281c'
-        c.fillRect(10, baseY + (bh + 4) * 2, cw - 20, bh)
-      }
-      label(c, '7', cw * 0.5, ch * 0.34, cw * 0.72, '#d9281c', 880, 'center')
-      label(c, 'ELEVEN', cw * 0.5, ch * 0.34, cw * 0.16, '#008651', 860, 'center', cw * 0.72)
-      label(c, 'Kiosk', cw * 0.5, ch * 0.57, cw * 0.34, '#0068b7', 860, 'center', cw * 0.82)
-      label(c, 'キヨスク', cw * 0.5, ch * 0.7, cw * 0.2, '#222a32', 760, 'center', cw * 0.82)
-      label(c, '1番のりば', cw * 0.5, ch * 0.79, cw * 0.16, '#48525a', 680, 'center', cw * 0.82)
-    },
-    {
-      pxPerMeter: 360,
-      maxW: 208,
-      maxH: 520,
-      name: 'Platform 1/2 7-Eleven Kiosk illuminated side sign',
-      theme: 'oscLight',
-      texts: ['7-ELEVEN Kiosk', 'キヨスク', '1番のりば'],
-      role: 'platform-kiosk-side-sign',
-    },
-  )
-}
-
-function kioskShowcase(w: number, h: number) {
-  return signMaterial(
-    'plat-kiosk-shelf-7eleven',
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = '#edf3f5'
-      c.fillRect(0, 0, cw, ch)
-      // Left 60%: chilled beverages & bottled teas; Right 40%: onigiri, sandwiches & snacks
-      const splitX = cw * 0.58
-      c.fillStyle = '#d8e8f0'
-      c.fillRect(0, 0, splitX - 4, ch)
-      c.fillStyle = '#f6f2e8'
-      c.fillRect(splitX + 4, 0, cw - splitX - 4, ch)
-      const rows = 4
-      const rowH = ch / rows
-      const drinkPalette = ['#1d8242', '#df3b2c', '#186bb5', '#f2b71d', '#f5f4ef', '#4fa8c9']
-      const snackPalette = ['#e8832c', '#d83f35', '#2a7b4f', '#f4d35e', '#8c532c', '#f5f2e6']
-      for (let r = 0; r < rows; r++) {
-        const y = r * rowH
-        c.fillStyle = '#bcc8ce'
-        c.fillRect(0, y + rowH - 8, cw, 8)
-        for (let i = 0; i < 10; i++) {
-          const x = 6 + i * ((splitX - 16) / 10)
-          const bw = (splitX - 16) / 10 - 6
-          c.fillStyle = drinkPalette[(i + r * 3) % drinkPalette.length]
-          c.fillRect(x, y + rowH * 0.2, bw, rowH * 0.68)
-          c.fillStyle = '#ffffff66'
-          c.fillRect(x + 2, y + rowH * 0.24, bw * 0.26, rowH * 0.56)
-        }
-        for (let i = 0; i < 7; i++) {
-          const x = splitX + 10 + i * ((cw - splitX - 18) / 7)
-          const bw = (cw - splitX - 18) / 7 - 6
-          c.fillStyle = snackPalette[(i + r * 2) % snackPalette.length]
-          c.fillRect(x, y + rowH * 0.24, bw, rowH * 0.64)
-        }
-      }
-      c.fillStyle = '#008651'
-      c.fillRect(splitX - 3, 0, 6, ch)
-    },
-    {
-      pxPerMeter: 220,
-      maxW: 768,
-      maxH: 384,
-      name: 'Platform 1/2 7-Eleven Kiosk display',
-      theme: 'oscLight',
-      texts: [],
-      role: 'platform-kiosk-display',
-    },
-  )
-}
 
 function staffBoothFascia(s: StaffBoothSpec, w: number, h: number) {
   return signMaterial(
@@ -754,132 +554,6 @@ function curicoFace(w: number, h: number) {
   )
 }
 
-function drawWaitingRoom(b: Bay, w: WaitingRoomSpec) {
-  b.origin = { x: w.x, z: w.z, yaw: w.yaw }
-  const L = w.length
-  const D = w.depth
-  const H = w.height
-  const halfL = L / 2
-  const halfD = D / 2
-  const fasciaH = 0.34
-  const glassTop = H - fasciaH
-  const doorW = 1.24
-  const sideGlassL = (L - doorW) / 2 - 0.1
-
-  b.block(0, 0.03, 0, L, 0.06, D, 0xc3c6c2)
-  b.block(0, 0.066, 0, L - 0.24, 0.012, D - 0.24, 0x9aa2a6)
-
-  b.block(0, H - fasciaH / 2, 0, L, fasciaH, D, charcoal, steel)
-  b.block(0, H - 0.015, 0, L + 0.08, 0.04, D + 0.08, frameAlum, steel)
-  b.block(0, glassTop - 0.025, 0, L - 0.16, 0.04, D - 0.16, ceilingOff)
-  for (const dz of [-0.36, 0.36]) {
-    b.block(0, glassTop - 0.055, dz, L - 0.9, 0.024, 0.11, 0xfff2d8, glow)
-  }
-  b.block(0, glassTop - 0.05, 0, 1.4, 0.03, 0.36, 0x727a7f, steel)
-  if (!w.underground) {
-    b.block(0, H + 0.14, 0, 1.5, 0.24, 0.86, 0x879094, steel)
-  }
-
-  const fasciaMat = waitingRoomFascia(L - 0.12, fasciaH - 0.04, w.underground)
-  for (const s of [-1, 1]) {
-    b.wall(0, H - fasciaH / 2, s * (halfD + 0.022), L - 0.12, fasciaH - 0.04, s > 0 ? 0 : Math.PI, fasciaMat)
-  }
-
-  for (const s of [-1, 1]) {
-    const z = s * (halfD - 0.04)
-    for (const sx of [-1, 1]) {
-      b.block(sx * (halfL - 0.045), glassTop / 2, z, 0.09, glassTop, 0.09, charcoal, steel)
-      b.block(sx * (doorW / 2 + 0.04), glassTop / 2, z, 0.08, glassTop, 0.09, charcoal, steel)
-      const midX = sx * (doorW / 2 + 0.08 + sideGlassL / 2)
-      b.block(midX, glassTop / 2, z, 0.055, glassTop, 0.07, frameAlum, steel)
-      b.block(midX, glassTop / 2 + 0.04, z, sideGlassL, glassTop - 0.16, 0.024, 0xa8c8d4, glass)
-      b.block(midX, 1.12, z + s * 0.018, sideGlassL - 0.04, 0.055, 0.01, brightAlum, steel)
-      b.block(midX, 0.14, z, sideGlassL, 0.12, 0.06, charcoal, steel)
-    }
-    b.block(0, 2.16, z, doorW, 0.08, 0.085, frameAlum, steel)
-    b.block(0, 1.12, z - s * 0.015, doorW - 0.04, 2.02, 0.022, 0x9ec4d4, glass)
-    b.block(0, 1.12, z + s * 0.008, doorW - 0.08, 0.05, 0.01, w.underground ? 0x5ec2e6 : 0x0072bc)
-  }
-
-  for (const sx of [-1, 1]) {
-    const x = sx * (halfL - 0.04)
-    b.block(x, glassTop / 2 + 0.06, 0, 0.024, glassTop - 0.22, D - 0.22, 0xa8c8d4, glass)
-    b.block(x, 1.12, 0, 0.05, 0.055, D - 0.2, brightAlum, steel)
-    b.block(x, 0.12, 0, 0.07, 0.11, D - 0.2, charcoal, steel)
-    b.block(x, glassTop / 2, 0, 0.055, glassTop - 0.04, 0.06, frameAlum, steel)
-  }
-
-  for (const sx of [-1, 1]) {
-    const bx = sx * (halfL - 0.34)
-    b.block(bx, 0.44, 0, 0.44, 0.065, D - 0.38, cedar, solid)
-    b.block(bx + sx * 0.18, 0.72, 0, 0.055, 0.38, D - 0.42, cedarDark, solid)
-    b.block(bx, 0.24, 0, 0.3, 0.36, D - 0.62, charcoal, steel)
-  }
-  const sideBenchL = Math.max(0.8, sideGlassL - 0.32)
-  for (const s of [-1, 1]) {
-    for (const sx of [-1, 1]) {
-      const bx = sx * (doorW / 2 + 0.22 + sideBenchL / 2)
-      const bz = s * (halfD - 0.34)
-      b.block(bx, 0.44, bz, sideBenchL, 0.065, 0.42, cedar, solid)
-      b.block(bx, 0.24, bz, sideBenchL - 0.2, 0.36, 0.26, charcoal, steel)
-    }
-  }
-}
-
-function drawPlatformKiosk(b: Bay, k: PlatformKioskSpec) {
-  b.origin = { x: k.x, z: k.z, yaw: k.yaw }
-  const L = k.length
-  const D = k.depth
-  const H = k.height
-  const fasciaH = 0.56
-  const bodyH = H - fasciaH
-
-  // Compact open-front 7-Eleven Kiosk core (Platform 1/2): smooth enameled white metal panels
-  // (matching 2f_platform_1_2_kiosk_7eleven.jpg), tri-color 7-Eleven stripe fascia wrapped on all 4 sides,
-  // chilled drinks + snacks + POS register counter, and east staff door + vertical backlit side sign.
-  b.block(0, 0.04, 0, L - 0.04, 0.08, D - 0.04, 0xe4e6e3, steel)
-  b.block(0, 0.08 + (bodyH - 0.12) / 2, 0, L - 0.22, bodyH - 0.12, D - 0.32, 0xf3f4f1, steel)
-  b.block(0, H - fasciaH / 2, 0, L, fasciaH, D, 0xf5f6f3, steel)
-  b.block(0, H + 0.022, 0, L + 0.08, 0.04, D + 0.08, frameAlum, steel)
-
-  const fasciaMat = kioskFascia(k, L - 0.08, fasciaH - 0.04)
-  const endFasciaMat = kioskEndFascia(D - 0.08, fasciaH - 0.04)
-  const endSignMat = kioskEndSign(0.54, 1.38)
-  const shelfMat = kioskShowcase(L - 1.1, 1.1)
-  for (const s of [-1, 1]) {
-    const faceZ = s * (D / 2)
-    b.wall(0, H - fasciaH / 2, faceZ + s * 0.024, L - 0.08, fasciaH - 0.04, s > 0 ? 0 : Math.PI, fasciaMat)
-    // Open-front lower charcoal/white enameled base counter & brushed stainless serving ledge
-    b.block(0, 0.46, faceZ - s * 0.08, L - 0.28, 0.78, 0.14, 0x2a353e, steel)
-    b.block(0, 0.89, faceZ - s * 0.04, L - 0.2, 0.065, 0.26, 0xdce0e2, steel)
-    // Warm under-canopy downlight bar
-    b.block(0, bodyH - 0.045, faceZ - s * 0.05, L - 0.36, 0.04, 0.08, warm, glow)
-    // Chilled drink & snack showcase wall offset cleanly from core
-    b.wall(-0.28 * s, 1.54, faceZ - s * 0.13, L - 1.1, 1.1, s > 0 ? 0 : Math.PI, shelfMat)
-    // Compact POS cash register + ICOCA card terminal on serving counter end
-    const regX = s * (L * 0.5 - 0.56)
-    b.block(regX, 1.07, faceZ - s * 0.07, 0.38, 0.26, 0.24, 0x22282f, steel)
-    b.block(regX, 1.15, faceZ - s * 0.01, 0.26, 0.14, 0.04, 0x52c4ff, glow)
-    b.block(regX - s * 0.26, 0.99, faceZ - s * 0.02, 0.12, 0.08, 0.12, 0x008651, steel)
-  }
-  // Smooth white enameled ±X end walls, wrapped tri-color end fascia, east staff door & illuminated side sign
-  for (const sx of [-1, 1]) {
-    const endX = sx * (L / 2)
-    b.block(endX - sx * 0.05, 0.08 + (bodyH - 0.1) / 2, 0, 0.08, bodyH - 0.1, D - 0.14, 0xf4f5f2, steel)
-    b.wall(endX + sx * 0.024, H - fasciaH / 2, 0, D - 0.08, fasciaH - 0.04, (sx * Math.PI) / 2, endFasciaMat)
-    for (const sz of [-1, 1]) {
-      b.block(sx * (L / 2 - 0.055), bodyH / 2, sz * (D / 2 - 0.055), 0.095, bodyH, 0.095, 0xd8dddf, steel)
-    }
-  }
-  // East (+X) staff access door trim + handle and vertical illuminated 7-Eleven Kiosk side sign
-  const eastX = L / 2
-  b.block(eastX + 0.008, 1.06, -0.38, 0.022, 1.94, 0.72, 0x9aa4a9, steel)
-  b.block(eastX + 0.016, 1.06, -0.38, 0.018, 1.86, 0.64, 0xf6f7f4, steel)
-  b.block(eastX + 0.036, 1.02, -0.14, 0.028, 0.04, 0.11, 0x626b72, steel)
-  b.block(eastX + 0.012, 1.46, 0.44, 0.032, 1.44, 0.6, 0xe8ecea, steel)
-  b.wall(eastX + 0.048, 1.46, 0.44, 0.54, 1.38, Math.PI / 2, endSignMat)
-}
-
 function drawStaffBooth(b: Bay, s: StaffBoothSpec) {
   b.origin = { x: s.x, z: s.z, yaw: s.yaw }
   const L = s.length
@@ -965,24 +639,77 @@ function drawSmokeControlCore(b: Bay, c: SmokeControlCoreSpec) {
   }
 }
 
-function drawVendingBank(b: Bay, v: VendingBankSpec) {
-  b.origin = { x: v.x, z: v.z, yaw: v.yaw }
-  const faceMat = curicoFace(0.82, 1.72)
-  for (const ux of [-0.72, 0.18]) {
-    b.block(ux, 0.94, 0, 0.84, 1.88, 0.78, 0xeaecee, steel)
-    b.block(ux, 1.9, 0, 0.86, 0.05, 0.8, 0x0072bc, steel)
-    b.block(ux, 0.05, 0, 0.82, 0.1, 0.76, charcoal, steel)
-    for (const s of [-1, 1]) {
-      b.wall(ux, 0.96, s * 0.415, 0.82, 1.72, s > 0 ? 0 : Math.PI, faceMat)
+// The wooden recess on 11 contains a pink frozen-dessert machine
+// beside the light curico cabinet. The print and product art are local.
+function iceFace() {
+  return signMaterial('platform-ice-display', 0.82, 1.72, (c, w, h) => {
+    c.fillStyle = '#b91b61'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#241633'
+    c.fillRect(w*0.054, h*0.049, w*0.894, h*0.61)
+    const flavours = ['#ed82a4', '#a4e7ea', '#dcc595', '#c6d079', '#edb568', '#83644f']
+    for (let j = 0; j < 4; ++j) for (let i = 0; i < 3; ++i) {
+      const x = w * (0.19 + i * 0.241), y = h * (0.13 + j * 0.146)
+      c.fillStyle = '#fff6e3'
+      c.fillRect(x - 0.107*w, y - h*0.061, 0.215*w, 0.126*h)
+      c.fillStyle = flavours[(i + j * 2) % flavours.length]
+      c.beginPath()
+      c.arc(x, y - h*0.016, w*0.057, 0, 2*Math.PI)
+      c.fill()
+      c.fillStyle = i % 2 ? '#362458' : '#ed7fa5'
+      c.fillRect(x-w*0.054, y, w*0.108, h*0.025)
+      c.fillStyle = '#644443'
+      c.fillRect(x-w*0.078, y + h*0.045, w*0.156, h*0.006)
     }
+    c.fillStyle = '#7ce6e8'
+    c.fillRect(w*0.816, h*0.258, w*0.108, h*0.072)
+    label(c, 'ICE CREAM', w*0.5, h*0.727, w*0.143, '#fff6ef', 840, 'center', w*0.86)
+    c.fillStyle = '#291833'
+    c.fillRect(w*0.126, h*0.814, w*0.748, h*0.109)
+    c.fillStyle = '#ffeefd'
+    c.fillRect(w*0.18, h*0.82, w*0.64, 3)
+  }, { pxPerMeter: 350, name: 'Ice cream · Platform 11', theme: 'oscLight', role: 'platform-ice', texts: ['ICE CREAM'] })
+}
+
+function drawVendingBank(b: Bay, v: VendingBankSpec) {
+  b.origin = v
+  const ice = v.devices.some((a) => a.kind === 'ice')
+  if (ice) {
+    const walnut = 0x553b31
+    b.block(0, 1.23, -0.411, v.length, 2.46, 0.07, walnut)
+    b.block(-1.205, 1.1, 0, 0.093, 2.2, 0.86, walnut)
+    b.block(0.658, 1.1, 0, 0.052, 2.2, 0.86, walnut)
+    b.block(0.982, 1.55, -0.18, 0.558, 1.05, 0.42, walnut)
+    for (let j = 0; j < 6; j++)
+      b.block(-0.27, 1.969 + j * 0.036, 0.344, 1.786, 0.033, 0.052, 0xb1a89c, steel)
+    b.block(0, 2.359, 0, 2.52, 0.38, 0.866, walnut)
+    b.wall(0, 2.36, 0.444, 2.41, 0.337, 0,
+      signMaterial('platform-11-ice-header', 2.41, 0.337, (c, w, h) => {
+        c.fillStyle = '#f0eacc'
+        c.fillRect(0, 0, w, h)
+        label(c, '自動販売機', w/2, h*0.318, h*0.546, '#192025', 840, 'center', w*0.84)
+        c.fillStyle = '#4c8b46'
+        c.fillRect(0, h*0.65, w, h*0.35)
+        label(c, 'Vending machine    自动售货机    자동판매기', w/2, h*0.82, h*0.232, '#fff', 650, 'center', w*0.95)
+      }, { lit: true, theme: 'oscLight', role: 'platform-vending', texts: ['自動販売機'] }))
+    b.wall(-1.26, 1.37, 0, 0.64, 0.96, -Math.PI/2, iceFace())
   }
-  const rx = 0.95
-  b.block(rx, 0.47, 0, 0.56, 0.94, 0.72, 0x5c666d, steel)
-  b.block(rx, 0.96, 0, 0.58, 0.08, 0.74, 0x2f373d, steel)
-  const binColors = [0x1c7ed6, 0xe03131, 0xf08c00]
-  for (const [i, col] of binColors.entries()) {
-    const bz = (i - 1) * 0.21
-    b.block(rx, 1.01, bz, 0.44, 0.04, 0.15, col)
+  for (const device of v.devices) {
+    const ux = device.u
+    if (device.kind === 'recycle') {
+      b.block(ux, 0.47, 0, 0.56, 0.94, 0.72, 0x5c666d, steel)
+      b.block(ux, 0.96, 0, 0.58, 0.08, 0.74, 0x2f373d, steel)
+      for (const [i, color] of [0x1c7ed6, 0xe03131, 0xf08c00].entries())
+        b.block(ux, 1.01, (i-1)*0.21, 0.44, 0.04, 0.15, color)
+      continue
+    }
+    const pink = device.kind === 'ice'
+    b.block(ux, 0.94, 0, 0.84, 1.88, 0.78, pink ? 0xb91b61 : 0xeaecee, steel)
+    b.block(ux, 1.9, 0, 0.86, 0.05, 0.8, pink ? 0x402336 : 0x0072bc, steel)
+    b.block(ux, 0.05, 0, 0.82, 0.1, 0.76, charcoal, steel)
+    b.wall(ux, 0.96, 0.415, 0.82, 1.72, 0, pink ? iceFace() : curicoFace(0.82, 1.72))
+    if (!ice) for (let i = 0; i < 6; ++i)
+      b.block(ux, 0.26 + 0.04 * i, -0.394, 0.617, 0.016, 0.014, frameAlum, steel)
   }
   b.block(-0.27, 1.94, 0, 1.74, 0.04, 0.12, JR.frame, steel)
 }
@@ -990,18 +717,15 @@ function drawVendingBank(b: Bay, v: VendingBankSpec) {
 function drawBenchCluster(b: Bay, bench: PlatformBenchSpec) {
   b.origin = { x: bench.x, z: bench.z, yaw: bench.yaw }
   const seatColor = bench.underground ? 0x677f8b : 0x4d777c
-  // Authentic JR West back-to-back longitudinal platform bench (2x2 seats facing along platform axis,
-  // matching transport.ts's anti-drunk-walk orientation with stainless armrests & dark pedestal frame).
-  b.block(0, 0.035, 0, 2.74, 0.07, 0.72, 0x464d52, steel)
-  b.block(0, 0.34, 0, 2.66, 0.075, 0.78, 0xa8b2b5, steel)
-  for (const px of [-0.95, 0, 0.95]) {
-    b.block(px, 0.19, 0, 0.12, 0.26, 0.56, 0x6f7a7e, steel)
-  }
+  // Keep the frames under each row, leaving the footwells clear.
   for (const side of [-1, 1]) {
-    for (const u of [0.36, 1.04]) {
+    for (const u of benchRows) {
       const cx = side * u
-      for (const z of [-0.21, 0.21]) {
-        b.block(cx, 0.43, z, 0.45, 0.095, 0.39, seatColor, solid, 0, 0, side * 0.06)
+      b.block(cx, 0.035, 0, 0.398, 0.07, 0.72, 0x464d52, steel)
+      b.block(cx, 0.19, 0, 0.12, 0.26, 0.56, 0x6f7a7e, steel)
+      b.block(cx, 0.34, 0, 0.382, 0.077, 0.78, 0xa8b2b5, steel)
+      for (const z of [-benchHalf, benchHalf]) {
+        b.block(cx, benchHeight - 0.0475, z, 0.45, 0.095, 0.39, seatColor, solid, 0, 0, side * 0.06)
         b.block(cx - side * 0.22, 0.67, z, 0.075, 0.45, 0.38, seatColor, solid, 0, 0, side * 0.13)
       }
       for (const z of [-0.41, 0, 0.41]) {
@@ -1013,10 +737,11 @@ function drawBenchCluster(b: Bay, bench: PlatformBenchSpec) {
 }
 
 function drawAedCabinet(b: Bay, aed: PlatformAedSpec) {
-  b.origin = { x: aed.x, z: aed.z, yaw: aed.yaw }
-  const dir = aed.mount === 'post-west' ? -1 : 1
+  const west = aed.mount === 'post-west'
+  b.origin = { x: aed.x, z: aed.z, yaw: aed.yaw - (west ? 0 : Math.PI / 2) }
+  const dir = aed.mount === 'fixture-south' ? 1 : -1
   const cabDepth = dir === -1 ? 0.11 : 0.18
-  const cx = dir === -1 ? -0.233 : 0.355
+  const cx = west ? -0.233 : dir === -1 ? -0.26 : 0.355
   const cabW = 0.36
   const cabH = 0.48
   const cy = 1.48
@@ -1034,14 +759,15 @@ function drawAedCabinet(b: Bay, aed: PlatformAedSpec) {
   const faceMat = aedCabinetFace()
   b.wall(cx + dir * (cabDepth * 0.5 + 0.012), cy, 0, 0.34, 0.44, (dir * Math.PI) / 2, faceMat)
 
-  // High-visibility perpendicular '+ AED' double-sided blade sign projecting sideways (+Z)
-  // into the platform aisle with faces aimed ±X down the platform (visible from both ends!).
+  // The blade still reads along the tracks, independent of cabinet orientation.
+  b.origin = aed
   const bladeMat = aedBladeFace()
-  const bladeY = dir === -1 ? 2.62 : 2.12
-  const bladeX = dir === -1 ? 0 : cx
-  const bladeZ = dir === -1 ? 0.38 : 0.36
+  const side = aed.mount === 'post-north' ? -1 : 1
+  const bladeY = west ? 2.62 : 3.057
+  const bladeX = 0
+  const bladeZ = side * 0.405
   b.block(bladeX, bladeY, bladeZ, 0.036, 0.24, 0.36, 0x1e252b, steel)
-  b.block(bladeX, bladeY, bladeZ - 0.17, 0.07, 0.26, 0.06, charcoal, steel)
+  b.block(bladeX, bladeY, bladeZ - side * 0.17, 0.07, 0.26, 0.06, charcoal, steel)
   for (const s of [-1, 1]) {
     b.wall(bladeX + s * 0.04, bladeY, bladeZ, 0.34, 0.22, (s * Math.PI) / 2, bladeMat)
   }
@@ -1079,6 +805,7 @@ function drawEmergencyUnit(b: Bay, unit: EmergencyUnitSpec) {
     b.block(mx + 0.05, iy, 0, 0.06, 0.18, 0.22, charcoal, steel)
     b.block(mx, iy, 0, 0.09, 0.24, 0.28, 0x262d35, steel)
     b.wall(mx - 0.068, iy, 0, 0.26, 0.22, -Math.PI / 2, intercomCompactPlate())
+    b.wall(mx, iy, -0.153, 0.26, 0.22, Math.PI, intercomCompactPlate())
   }
 
   if (unit.hasBeacon) {
@@ -1148,12 +875,6 @@ function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
 }
 
 export function platformAmenities(b: Bay, p: Platform) {
-  for (const w of platformWaitingRooms) {
-    if (w.platform === p.number) drawWaitingRoom(b, w)
-  }
-  for (const k of platformKiosks) {
-    if (k.platform === p.number) drawPlatformKiosk(b, k)
-  }
   for (const s of platformStaffBooths) {
     if (s.platform === p.number) drawStaffBooth(b, s)
   }

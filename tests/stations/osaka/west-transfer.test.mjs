@@ -7,7 +7,7 @@ import { landing, liftAt, liftStep, liftFloor } from '../../../src/core/lift.ts'
 import { makeGuide } from '../../../src/core/route.ts'
 import { controller } from '../../../src/core/controller.ts'
 import { atDestination } from '../../../src/core/map.ts'
-import { rampPoint, beltCenter } from '../../../src/core/world.ts'
+import { across, rampPoint, rampSections } from '../../../src/core/world.ts'
 import { liftWall, westBank, umekitaBank } from '../../../src/stations/osaka/station/westTransferLayout.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 
@@ -159,16 +159,65 @@ test('step into either car, arrive at the opposite door, then walk out on the co
   }
 })
 
-test('a person on either bank stays in the interchange and sees only the two real landing names', () => {
-  for (const r of [westBank, umekitaBank]) {
-    for (const lane of [0, beltCenter(r, 1), beltCenter(r, -1)]) {
-      for (const f of [0.13, 0.45, 0.55, 0.79, 0.93]) {
-        const q = rampPoint(r, r.length * f, lane)
-        assert.equal(w.zone(q), pin('westTransfer'))
-        assert.equal(w.floorLabel(q), f < 0.5 ? 'B2' : r === westBank ? '1F' : 'B1')
-      }
+test('The entrance to 11 and its lift are east of the 92 interchange rather than across its approach', () => {
+  const east = w.westBanks.get(91)[0]
+  assert.ok(east.from.x > westBank.to.x)
+  assert.ok(pin('westLift11').x > westBank.to.x - 1.25)
+  for (const x of [-185.745, -183]) {
+    for (let z = -56.6; z < -47.7; z += 0.05)
+      assert.equal(w.walkY(x, 0, z, 0.39), 0, JSON.stringify({x,z}))
+  }
+})
+
+test('Illuminated piers flank the east belts without closing the central warning strip', () => {
+  for (const bank of [westBank, umekitaBank]) {
+    const x = bank.steps.from.x + bank.w / 2
+    for (const [p, side] of [[bank.from, -1], [bank.to, 1]]) {
+      if (bank === westBank && side === 1) continue
+      const z = p.z + side * bank.dz * 0.68
+      assert.equal(w.walkY(x, p.y, z, 0.05), undefined)
+      for (const r of bank.flights) assert.equal(w.walkY(r.from.x, p.y, z, 0.41), p.y)
     }
   }
+})
+
+test('The two transfer flights have straight belts on the left of each approach and resting treads only on the stairs', () => {
+  for (const bank of [westBank, umekitaBank]) {
+    const { steps, up, down } = bank
+    assert.equal(bank.ref, bank === westBank ? 92 : 93)
+    assert.deepEqual(bank.flights, [down, steps, up])
+    assert.equal(steps.moving, false)
+    assert.ok(bank.flights.every((r) => w.ramps.includes(r)))
+    for (const r of [up, down]) {
+      assert.ok(r.moving)
+      assert.equal(r.direction, r === up ? 1 : -1)
+      assert.equal(Math.sign(across(steps, r.from.x, r.from.z)), r.direction)
+      assert.equal(rampSections(r).length, 1)
+    }
+    const split = rampSections(steps)
+    const rests = split.filter((r) => r.from.y === r.to.y)
+    if (bank.ref === 92) {
+      assert.equal(rests.length, 3)
+      for (const [j, rest] of rests.entries()) {
+        assert.ok(rest.length > 1)
+        assert.equal(rest.from.y, -9 + 3 * j)
+        for (const offset of [0.03, rest.length / 2, rest.length - 0.03]) {
+          const p = rampPoint(rest, offset)
+          assert.ok(Math.abs(w.walkY(p.x, p.y, p.z) - rest.from.y) < 0.00001)
+        }
+      }
+    }
+    for (const r of bank.flights) for (let j = 1; j <= 99; j++) {
+      const p = rampPoint(r, r.length * j / 100)
+      assert.ok(w.paid(p))
+      assert.equal(w.zone(p), pin('westTransfer'))
+      assert.ok(Math.abs(w.walkY(p.x,p.y,p.z) - p.y) < 0.001)
+      if (j !== 50) assert.equal(w.floorLabel(p), j < 50 ? 'B2' : r.to.y === 0 ? '1F' : 'B1')
+    }
+  }
+})
+
+test('The HUD names only the current landing at each transfer lift', () => {
   for (const [ref, upper, lower] of entries) {
     const b = bank(ref)
     for (const id of [upper, lower]) {

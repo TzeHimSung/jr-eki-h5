@@ -1,10 +1,10 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
+import { Shop, shell, terminal, plaque, print } from '../interiors/interiorArt.ts'
 import {
   drawArrow,
   drawOperatorBadge,
-  drawPictogram,
   signMaterial,
   umedaFaceMaterial,
   umedaHangingSign,
@@ -17,7 +17,8 @@ import {
   CROST_B1_Y,
   CROST_CEIL_LOCAL_Y,
   CROST_CEIL_WORLD_Y,
-  CROST_ESCALATORS,
+  CROST_FRONT,
+  CROST_AISLE,
   CROST_NORTH_ALCOVES,
   DAIMARU_CEIL_LOCAL_Y,
   DAIMARU_CEIL_WORLD_Y,
@@ -36,20 +37,24 @@ import {
   SOUTH_GATE_DIRECTORY_COLUMN,
   WELL_TOP_WORLD_Y,
   crostAdColumns,
-  crostEscalatorRamps,
+  crostPharmacy,
+  crostEntrances,
+  crostFlights,
+  crostNorthReturn,
+  sakuraLanding,
   crostTenants,
   daimaruAdPiers,
   daimaruEastBays,
   daimaruWestBays,
   sakuraEastX,
   type Bounds2D,
-  type CrostEscalatorSpec,
+  type CrostEntrance,
   type CrostTenantSpec,
   type DaimaruShopBay,
 } from './crostLayout.ts'
 
 // ============================================================================
-// CROST Osaka B1F, 1F <-> B1 Escalators (#68/#67/#69), CROST <-> Daimaru B1
+// CROST Osaka B1F, 1F <-> B1 entrances (#68/#67/#69), CROST <-> Daimaru B1
 // South Connector, Daimaru B1 Central South Hall (Gochiso Paradise East/West),
 // Diagonal Corridor, and Sakurabashi Underground Avenue (42.45 m wall + 7 flags).
 //
@@ -307,7 +312,7 @@ function buildWellApron(b: Batch, r: Ramp, yLo: number) {
 function buildEscalatorPortals(b: Batch) {
   // Watertight well aprons for #68, #67, #69 (sealing world y = -2.375 -> -0.02)
   const wellLo = CROST_CEIL_WORLD_Y - 0.055
-  for (const r of crostEscalatorRamps) {
+  for (const r of crostFlights) {
     buildWellApron(b, r, wellLo)
   }
 
@@ -329,126 +334,54 @@ function buildEscalatorPortals(b: Batch) {
   b.block(ewCx, collarTrimY, ew.z0 - 0.07, ewW + 0.1, 0.05, 0.3, crostTrimDark, steel)
 
   // 1F Overhead Portal Headers (y = 0) & B1 Bottom Landing Headers (y = -6)
-  for (const esc of CROST_ESCALATORS) {
-    buildOneEscalatorSigns(b, esc)
-  }
+  for (const entrance of crostEntrances) crostPortal(b, entrance)
+  const { steps, up, taxi } = sakuraLanding
+  const z = (steps.from.z + up.from.z) / 2
+  umedaHangingSign(b, {
+    x: steps.to.x + 0.84, y: 2.92, z, w: 4.74, h: 0.68, rot: halfPi, ceilingY: 4.02,
+    theme: 'umedaTransit', name: 'Sakurabashi public descent',
+    front: { jp: 'クロスト・四つ橋線', en: 'CROST / Yotsubashi Line', icons: ['stairs'], arrow: 'down', floor: 'B1' },
+    back: { theme: 'jrExit', jp: 'JR大阪駅 桜橋口', en: 'Sakurabashi Gate', arrow: 'left', badges: ['JR'] },
+  })
+  umedaHangingSign(b, {
+    x: steps.from.x - 0.78, y: -3.05, z, w: 4.48, h: 0.68, rot: -halfPi, ceilingY: CROST_CEIL_WORLD_Y,
+    theme: 'jrExit', name: 'Sakurabashi stair and up belt',
+    front: { jp: 'JR大阪駅 桜橋口', en: 'Sakurabashi Gate', icons: ['stairs', 'escalatorUp'], arrow: 'up', floor: '1F' },
+    back: { theme: 'umedaTransit', jp: '桜橋アベニュー・四つ橋線', en: 'Sakurabashi Ave / Yotsubashi Line', arrow: 'left', badges: ['Y11'] },
+  })
+  umedaHangingSign(b, {
+    x: taxi.from.x, y: -3.06, z: taxi.from.z - 0.76, w: 2.82, h: 0.53, rot: pi, ceilingY: CROST_CEIL_WORLD_Y,
+    theme: 'jrExit', name: 'Sakurabashi street steps',
+    front: { jp: '桜橋口・タクシー', en: 'Sakurabashi / Taxi', arrow: 'up', icons: ['stairs'], floor: '1F' },
+    back: { theme: 'umedaTransit', jp: 'クロスト大阪', en: 'CROST Osaka', arrow: 'right', floor: 'B1' },
+  })
 }
 
-function buildOneEscalatorSigns(b: Batch, esc: CrostEscalatorSpec) {
-  const [fx, fz] = esc.from
-  const [tx, tz] = esc.to
-  const w = 3.8
-  const h = 0.72
-  const isSakura = esc.id === 'esc68'
-
-  // 1F Top Landing Overhead Hanging Portal (at x = tx + 0.65 facing East & West into 1F concourse)
-  const topX = tx + 0.65
-  const topY = 3.12
-  const topCeilY = 4.02
+function crostPortal(b: Batch, entrance: CrostEntrance) {
+  const { x, top, foot, ref, flights, up, down } = entrance
+  const escalator = flights.some((f) => f.moving)
+  const width = escalator ? 5.6 : 3.02
+  const name = 'CROST ' + ref
+  const badges = ref === 68 ? ['Y11'] as const : ref === 69 ? ['M16'] as const : ['HS', 'T20'] as const
   umedaHangingSign(b, {
-    x: topX,
-    y: topY,
-    z: tz,
-    w,
-    h,
-    rot: halfPi,
-    ceilingY: topCeilY,
-    theme: isSakura ? 'jrExit' : 'umedaTransit',
-    name: `${esc.id} 1F descent header`,
+    x, y: ref === 68 ? 2.42 : 2.92, z: top - 0.85, w: width,
+    h: ref === 68 ? 0.54 : 0.61, rot: pi, ceilingY: ref === 68 ? 2.814 : 4.02,
+    theme: 'umedaTransit', name: name + ' 1F descent',
     front: {
-      jp: esc.headerJp,
-      en: esc.headerEn,
-      sub: esc.b1SubEn,
-      floor: 'B1',
-      icons: ['escalatorDown'],
-      arrow: 'down',
-      badges: isSakura ? ['Y11'] : ['HS'],
+      jp: down[0], en: down[1], floor: 'B1', arrow: 'down',
+      icons: escalator ? ['stairs', 'escalatorDown'] : ['stairs'], badges,
     },
-    back: {
-      theme: 'jrExit',
-      jp: esc.upJp,
-      en: esc.upEn,
-      floor: '1F',
-      arrow: 'up',
-      badges: ['JR'],
-    },
+    back: { theme: 'jrExit', jp: up[0], en: up[1], floor: '1F', arrow: 'up', badges: ['JR'] },
   })
-
-  // Signature yellow glowing "桜橋口 Sakurabashi Gate" header fascia on B1 above #68 descent
-  // (b1_sakurabashi_escalator68_descent_2025.webp) and clean JR Exit headers above #67 / #69 on B1
-  const botX = fx - 0.65
-  const botY = CROST_B1_Y + 2.98
-  const botCeilY = CROST_CEIL_WORLD_Y
-  if (isSakura) {
-    const fw = 3.84
-    const fh = 0.68
-    b.block(botX, botY, fz, 0.16, fh + 0.08, fw + 0.1, crostTrimDark, steel)
-    for (const s of [-1, 1]) {
-      b.block(botX, (botY + fh / 2 + botCeilY) / 2, fz + s * (fw * 0.38), 0.045, botCeilY - (botY + fh / 2), 0.045, crostSilver, steel)
-    }
-    const sakuraYellowMat = signMaterial(
-      'crost-esc68-sakura-yellow-header',
-      fw,
-      fh,
-      (c, W, H) => {
-        const g = c.createLinearGradient(0, 0, 0, H)
-        g.addColorStop(0, '#f4cf38')
-        g.addColorStop(1, '#e0b31e')
-        c.fillStyle = g
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#24221d'
-        c.fillRect(0, H - 8, W, 8)
-        drawArrow(c, H * 0.56, H * 0.5, H * 0.52, 'up', '#181a1f')
-        label(c, '桜橋口', H * 1.15, H * 0.38, H * 0.42, '#16181c', 820, 'left', W * 0.48)
-        label(c, 'Sakurabashi Gate  1F', H * 1.15, H * 0.78, H * 0.24, '#24262b', 640, 'left', W * 0.52)
-        drawPictogram(c, W - H * 0.58, H * 0.5, H * 0.56, 'escalatorUp', '#181a1f', '#f4cf38')
-      },
-      {
-        pxPerMeter: 260,
-        lit: true,
-        name: 'B1 Sakurabashi Gate yellow header',
-        theme: 'jrExit',
-        role: 'b1-portal',
-        texts: ['桜橋口', 'Sakurabashi Gate 1F'],
-      },
-    )
-    const backMat = umedaFaceMaterial(
-      { jp: 'クロスト西 ・ 桜橋アベニュー', en: 'CROST West / Sakurabashi Ave', floor: 'B1', arrow: 'up' },
-      fw,
-      fh,
-      'osc',
-      'B1 esc68 back',
-    )
-    b.wall(botX - 0.105, botY, fz, fw, fh, -halfPi, sakuraYellowMat)
-    b.wall(botX + 0.105, botY, fz, fw, fh, halfPi, backMat)
-  } else {
-    umedaHangingSign(b, {
-      x: botX,
-      y: botY,
-      z: fz,
-      w: 3.9,
-      h: 0.72,
-      rot: -halfPi,
-      ceilingY: botCeilY,
-      theme: 'jrExit',
-      name: `${esc.id} B1 ascent header`,
-      front: {
-        jp: esc.upJp,
-        en: esc.upEn,
-        floor: '1F',
-        icons: ['escalatorUp'],
-        arrow: 'up',
-        badges: ['JR'],
-      },
-      back: {
-        theme: 'umedaTransit',
-        jp: esc.headerJp,
-        en: esc.headerEn,
-        floor: 'B1',
-        arrow: 'up',
-      },
-    })
-  }
+  umedaHangingSign(b, {
+    x, y: CROST_B1_Y + 2.97, z: foot + 0.95, w: width, h: 0.61, rot: 0, ceilingY: CROST_CEIL_WORLD_Y,
+    theme: 'jrExit', name: name + ' B1 ascent',
+    front: {
+      jp: up[0], en: up[1], floor: '1F', arrow: 'up',
+      icons: escalator ? ['stairs', 'escalatorUp'] : ['stairs'], badges: ['JR'],
+    },
+    back: { theme: 'umedaTransit', jp: down[0], en: down[1], floor: 'B1', arrow: 'up', badges },
+  })
 }
 
 // ----------------------------------------------------------------------------
@@ -471,12 +404,14 @@ function buildShopFasciaMaterial(shop: CrostTenantSpec, w: number, h: number) {
         c.fillStyle = '#d1242b'
         c.fillRect(0, H * 0.88, W, H * 0.12)
       } else if (shop.style === 'matsukiyo') {
-        // Vivid yellow banner with bold navy bottom stripe & TAX FREE pill
-        c.fillStyle = '#15307a'
-        c.fillRect(0, H * 0.84, W, H * 0.16)
-        c.fillStyle = '#15307a'
-        c.fillRect(W * 0.04, H * 0.14, H * 0.62, H * 0.62)
-        label(c, 'マ', W * 0.04 + H * 0.31, H * 0.46, H * 0.46, '#f5e214', 860, 'center')
+        c.fillStyle = '#f2f0e9'
+        c.fillRect(0, 0, W, H)
+        c.fillStyle = '#2a2927'
+        c.fillRect(W * 0.29, H * 0.18, H * 0.64, H * 0.64)
+        label(c, 'マ', W * 0.29 + H * 0.32, H * 0.5, H * 0.51, '#ffe735', 860, 'center')
+        label(c, shop.jp, W * 0.53, H * 0.46, H * 0.44, '#242628', 700, 'center', W * 0.32)
+        label(c, 'matsukiyo', W * 0.53, H * 0.77, H * 0.19, '#454041', 640, 'center')
+        return
       } else if (shop.style === 'anker') {
         // Signature bright turquoise Anker header with crisp white glow bar
         c.fillStyle = '#0090c6'
@@ -759,7 +694,138 @@ function buildShopInteriorMural(shop: CrostTenantSpec, w: number, h: number, seg
   )
 }
 
+function buildTaxFreePillar(b: Batch, shop: CrostTenantSpec, faceZ: number) {
+  // Signature glowing yellow right-end "マ TAX FREE" pillar accent
+  b.block(shop.x1 - 0.52, 1.4, faceZ - 0.04, 0.92, 2.72, 0.14, matsukiyoYellow, glow)
+  const mkPillarMat = signMaterial(
+    'crost-matsukiyo-taxfree-pillar',
+    0.86,
+    2.6,
+    (c, W, H) => {
+      c.fillStyle = '#f2dd00'
+      c.fillRect(0, 0, W, H)
+      c.fillStyle = '#15307a'
+      c.fillRect(W * 0.12, H * 0.1, W * 0.76, W * 0.76)
+      label(c, 'マ', W * 0.5, H * 0.1 + W * 0.4, W * 0.56, '#f5e214', 860, 'center')
+      c.fillStyle = '#15307a'
+      c.fillRect(W * 0.08, H * 0.44, W * 0.84, H * 0.14)
+      label(c, 'TAX FREE', W * 0.5, H * 0.515, H * 0.062, '#ffffff', 820, 'center', W * 0.76)
+      label(c, 'DRUG', W * 0.5, H * 0.68, H * 0.06, '#15307a', 780, 'center', W * 0.8)
+      label(c, 'COSMETICS', W * 0.5, H * 0.77, H * 0.052, '#15307a', 720, 'center', W * 0.84)
+    },
+    { pxPerMeter: 280, lit: true, name: 'Matsukiyo TAX FREE Pillar', theme: 'osc', role: 'shop-art', texts: ['TAX FREE'] },
+  )
+  b.wall(shop.x1 - 0.52, 1.4, faceZ + 0.055, 0.86, 2.6, 0, mkPillarMat)
+}
+
+function pharmacyArt(parent: T.Group) {
+  const { room, columns, stands, checkout, stock } = crostPharmacy
+  const root = new Shop(parent)
+  const b = root.at(room.site)
+  shell(b, room, 0xf3f0e8, 0xf4f4f1, 0x96948d, 2.79)
+  b.block(0, 0.019, -room.d / 2, room.w - 0.2, 0.024, room.d - 0.01, 0xe3e1d6)
+  for (const u of [-15, -10, -5, 0, 5, 10, 15]) {
+    for (const v of [-1.3, -3.06, -4.8]) {
+      b.block(u, 3.37, v, 3.94, 0.06, 0.24, 0xa9a9a1, steel)
+      b.block(u, 3.33, v, 3.85, 0.03, 0.16, 0xe5f5ff, glow)
+    }
+  }
+  const promo = print(256, 420, (c,w,h) => {
+    c.fillStyle='#11337b'
+    c.fillRect(0,0,w,h)
+    c.fillStyle='#ffe12d'
+    c.fillRect(0,0,w,110)
+    label(c,'免税',128,55,78,'#1b316b',820,'center')
+    label(c,'TAX FREE',128,154,42,'#fff',740,'center')
+    for(const [j,word] of ['医薬品', 'COSMETICS', '日用品'].entries()){
+      c.fillStyle='#fffcea'
+      c.fillRect(18,201+j*69,220,57)
+      label(c,word,128,230+j*69,28,'#1b316b',670,'center')
+    }
+  })
+  for (const [i,col] of columns.entries()) {
+    const p = b.at(col)
+    p.block(0, room.h / 2 + 0.08, 0, col.w, room.h - 0.16, col.d, 0xdad8d1)
+    p.block(0, 0.08, 0, col.w + 0.02, 0.16, col.d + 0.02, crostTrimDark, steel)
+    p.block(0,1.56,0.34,0.59,1.01,0.06,0x333232,steel)
+    p.stamp(i % 2 ? promo : plaque('肌', 'SKIN CARE', '#ac4864', '#fff4ea', 224, 360), 0, 1.56, 0.382, 0.54, 0.91)
+  }
+  const colors = [0x5caac9, 0xeb94a7, 0x748fbb, 0x94c6aa, 0xf0ba5b, 0xece1c1]
+  const categories = ['医薬品', 'ヘルスケア', 'スキンケア', 'コスメ', '日用品', 'ヘアケア']
+  const rng = random(11067)
+  const wall = b.at(stock)
+  wall.block(0, 1.25, 0, stock.w, 2.48, stock.d - 0.04, 0xebe9e5)
+  const bay = (stock.w - 0.08) / 12
+  const packs = ['Pure', 'MORI', '潤', 'CLEAR', '彩', 'C+'].map((name, i) => print(130, 160, (c,w,h) => {
+    c.fillStyle = '#' + colors[i].toString(16)
+    c.fillRect(0,0,w,h)
+    c.fillStyle = '#fffdf1'
+    c.fillRect(0,21,w,71)
+    label(c,name,w/2,53,31,'#303133',760,'center',w-14)
+    c.fillRect(14,113,w-28,4)
+    c.fillRect(24,124,w-48,3)
+    c.fillRect(34,135,w-68,3)
+  }))
+  const shelfLabel = plaque('おすすめ', 'PICK UP', '#ffe340', '#13296a', 128, 64)
+  for (let i = 0; i < 12; i++) {
+    const u = (i - 5.5) * bay
+    wall.stamp(plaque(categories[i % 6], '', '#173682', '#fff36d'), u, 2.31, 0.391, bay - 0.04, 0.31)
+    for (let j = 0; j < 6; j++) {
+      const y = 0.24 + j * 0.312
+      wall.block(u, y, 0.36, bay - 0.018, 0.042, 0.14, 0xf1f0eb)
+      for (let k = 0; k < 7; k++) {
+        const x = u + (k - 3) * bay / 7, index = (i + (k >> 1) + j * 2) % 6
+        const height = 0.17 + rng() * 0.073
+        for (const sign of [-1,1]) {
+          const px = x + sign * bay / 28
+          wall.block(px, y + 0.023 + height / 2, 0.39, bay / 14 - 0.015, height, 0.061, colors[index])
+          wall.stamp(packs[index],px,y+0.023+height/2,0.425,bay/14-0.017,height)
+        }
+      }
+    }
+  }
+  for (const f of stands) {
+    const s = b.at(f)
+    s.block(0, 0.12, 0, f.w, 0.22, f.d, 0x303239, steel)
+    s.block(0, 0.77, 0, f.w, 1.2, 0.073, 0xe9e6de)
+    for (let j = 0; j < 4; j++) {
+      const y = 0.25 + 0.283 * j
+      s.block(0, y, 0, f.w, 0.043, f.d, 0xeae9e4)
+      for (const side of [-1, 1]) {
+        s.block(0, y, side * 0.433, f.w, 0.046, 0.01, matsukiyoYellow)
+        for (let k = 0; k < 10; k++) {
+          const x = (k - 4.5) * 0.195, h = 0.14 + rng() * 0.084
+          const index = (Math.floor(k / 3) + j + Math.round(Math.abs(f.x))) % 6
+          if ((index+j)%3 === 0) {
+            s.round(x,y+0.096,side*0.31,0.126,0.146,colors[index])
+            s.round(x,y+0.2,side*0.31,0.075,0.061,0xf4eeec)
+            s.round(x,y+0.222,side*0.31,0.08,0.018,0x29365b)
+          } else {
+            s.block(x, y + h / 2 + 0.024, side * 0.31, 0.165, h, 0.17, colors[index])
+            s.stamp(packs[index],x,y+h/2+0.024,side*0.399,0.16,h,side>0?0:Math.PI)
+          }
+          if (k===2 || k===7) s.stamp(shelfLabel,x,y-0.018,side*0.441,0.148,0.074,side>0?0:Math.PI)
+        }
+      }
+    }
+    s.block(0, 1.37, 0, f.w, 0.04, f.d, 0xfef8ec)
+    s.block(-f.w / 2, 0.78, 0, 0.052, 1.11, f.d - 0.03, 0xebece9)
+    s.stamp(promo,-f.w / 2 - 0.029,0.78,0,0.61,1.02,-halfPi)
+  }
+  const till = b.at(checkout)
+  till.block(0, 0.52, 1.1, checkout.w, 1.02, 0.94, matsukiyoNavy)
+  for (const side of [-1, 1]) till.block(side * 1.57, 0.51, -0.46, 0.2, 1.02, 2.24, matsukiyoNavy)
+  till.block(0, 1.03, 1.1, checkout.w, 0.065, 0.96, 0xebeae8)
+  terminal(till, -0.67, 1.0625, 1.09, plaque('レジ', 'CHECKOUT', '#152b78'))
+  till.stamp(plaque('お会計', 'CHECKOUT', '#ffe932', '#142d7c'), 0, 0.59, 1.59, 1.75, 0.35)
+  return root.compile()
+}
+
 function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: number, faceZ: number) {
+  if (shop.style === 'matsukiyo') {
+    buildTaxFreePillar(b, shop, faceZ)
+    return
+  }
   const backZ = faceZ - 1.35
   const rng = random(202600 + shop.num * 97)
 
@@ -769,7 +835,7 @@ function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: 
       ? 0x4b3220
       : shop.style === 'anker' || shop.style === 'dental' || shop.style === 'qbHouse'
         ? 0xf7f9fb
-        : shop.style === 'matsukiyo' || shop.style === 'seven'
+        : shop.style === 'seven'
           ? 0xfaf9f2
           : shop.style === 'diningRed' || shop.style === 'mcdonalds'
             ? 0x623524
@@ -877,41 +943,6 @@ function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: 
     return
   }
 
-  if (shop.style === 'matsukiyo') {
-    // Matsumotokiyoshi bright white/yellow/blue drugstore shelves & TAX FREE beacon (b1_crost_west_shop11_matsukiyo.jpg)
-    for (let x = shop.x0 + 1.6; x <= shop.x1 - 1.8; x += 3.2) {
-      b.block(x, 1.12, faceZ - 0.62, 1.9, 2.06, 0.42, 0xfafaf6, brightWhiteWallMat)
-      for (const h of [0.45, 0.9, 1.35, 1.8]) {
-        b.block(x, h, faceZ - 0.42, 1.84, 0.05, 0.1, matsukiyoYellow, glow)
-        const boxCol = [0xf2648c, 0x3da5e6, 0xf5d636, 0x52b878][Math.floor(rng() * 4)]
-        b.block(x - 0.46, h + 0.14, faceZ - 0.46, 0.62, 0.2, 0.24, boxCol, brightWhiteWallMat)
-        b.block(x + 0.46, h + 0.14, faceZ - 0.46, 0.62, 0.2, 0.24, 0xfff8e6, brightWhiteWallMat)
-      }
-    }
-    // Signature glowing yellow right-end "マ TAX FREE" pillar accent
-    b.block(shop.x1 - 0.52, 1.4, faceZ - 0.04, 0.92, 2.72, 0.14, matsukiyoYellow, glow)
-    const mkPillarMat = signMaterial(
-      'crost-matsukiyo-taxfree-pillar',
-      0.86,
-      2.6,
-      (c, W, H) => {
-        c.fillStyle = '#f2dd00'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#15307a'
-        c.fillRect(W * 0.12, H * 0.1, W * 0.76, W * 0.76)
-        label(c, 'マ', W * 0.5, H * 0.1 + W * 0.4, W * 0.56, '#f5e214', 860, 'center')
-        c.fillStyle = '#15307a'
-        c.fillRect(W * 0.08, H * 0.44, W * 0.84, H * 0.14)
-        label(c, 'TAX FREE', W * 0.5, H * 0.515, H * 0.062, '#ffffff', 820, 'center', W * 0.76)
-        label(c, 'DRUG', W * 0.5, H * 0.68, H * 0.06, '#15307a', 780, 'center', W * 0.8)
-        label(c, 'COSMETICS', W * 0.5, H * 0.77, H * 0.052, '#15307a', 720, 'center', W * 0.84)
-      },
-      { pxPerMeter: 280, lit: true, name: 'Matsukiyo TAX FREE Pillar', theme: 'osc', role: 'shop-art', texts: ['TAX FREE'] },
-    )
-    b.wall(shop.x1 - 0.52, 1.4, faceZ + 0.055, 0.86, 2.6, 0, mkPillarMat)
-    return
-  }
-
   if (shop.style === 'seven') {
     // Bright convenience store beverage chillers & checkouts
     for (let x = shop.x0 + 1.1; x <= shop.x1 - 1.1; x += 2.0) {
@@ -967,7 +998,8 @@ function buildCrostStorefronts(b: Batch) {
     const faceZ = shop.z1
 
     // Opaque structural back core behind recessed showroom (prevents any light leak)
-    b.block(cx, ceilY / 2, shop.z0 + (d - 1.45) / 2, w - 0.04, ceilY, Math.max(0.5, d - 1.45), 0x3b3835, solid)
+    if (shop.id !== crostPharmacy.room.id)
+      b.block(cx, ceilY / 2, shop.z0 + (d - 1.45) / 2, w - 0.04, ceilY, Math.max(0.5, d - 1.45), 0x3b3835, solid)
 
     // Left & right brushed architectural dividing piers
     for (const px of [shop.x0 + 0.11, shop.x1 - 0.11]) {
@@ -991,7 +1023,7 @@ function buildCrostStorefronts(b: Batch) {
     }
 
     // Storefront glass glazing (proud of interior, inset from pier front)
-    if (shop.style !== 'anker') {
+    if (shop.style !== 'anker' && shop.id !== crostPharmacy.room.id) {
       const mullions = Math.max(2, Math.round(w / 2.8))
       for (let m = 1; m < mullions; m++) {
         const mx = shop.x0 + (w * m) / mullions
@@ -1018,18 +1050,18 @@ function buildCrostStorefronts(b: Batch) {
     b.wall(bladeX + 0.055, bladeY, bladeZ, bw, bh, halfPi, bladeMat)
     b.wall(bladeX - 0.055, bladeY, bladeZ, bw, bh, -halfPi, bladeMat)
 
-    // West corner wrap on #15 McDonald's facing Sakurabashi Underground Ave
     if (shop.hasWestCorner) {
-      const cw = 4.2
-      const ch = 0.72
-      const cz = (shop.z0 + shop.z1) / 2
-      b.block(shop.x0 - 0.04, 3.24, cz, 0.2, 0.86, cw + 0.4, crostTrimDark, steel)
-      b.wall(shop.x0 - 0.165, fasciaY, cz, cw, ch, -halfPi, buildShopFasciaMaterial(shop, cw, ch))
-      b.block(shop.x0 - 0.06, 1.42, cz, 0.04, 2.78, cw, 0xaad0db, shopGlass)
+      const cz = sakuraLanding.steps.from.z
+      b.block(shop.x1 - 0.11, 1.83, cz, 0.24, 3.64, 4.17, 0x582628)
+      b.wall(shop.x1 + 0.03, fasciaY, cz, 4.1, 0.68, halfPi, buildShopFasciaMaterial(shop, 4.1, 0.68))
+      const { x0, x1, z0, z1 } = crostNorthReturn
+      b.block((x0 + x1) / 2, 1.84, (z0 + z1) / 2, x1 - x0, 3.68, z1 - z0, 0x443838)
+      for (let x = x0 + 0.21; x < x1; x += 0.19)
+        b.block(x, 1.4, z1 + 0.032, 0.11, 2.76, 0.058, 0x90583c)
     }
   }
 
-  // Wall AED Cabinet & Emergency Alcove between Shop #8 (x=38.4) & Shop #7 (x=41.4)
+  // Wall AED between shops 8 and 7, next to the steps.
   buildCrostAedAlcove(b)
 
   // North architectural alcoves (West map niche, Central CROST feature wall, East niche)
@@ -1201,7 +1233,7 @@ function buildCrostNorthAlcoves(b: Batch) {
       for (let x = x0 + 3.2; x < x1 - 2.0; x += 4.4) {
         b.block(x, ceilY / 2, z1 + 0.04, 0.18, ceilY - 0.2, 0.12, crostBronze, steel)
       }
-      const bannerW = 8.4
+      const bannerW = w - 0.64
       const bannerH = 1.24
       b.block(cx, 2.38, z1 + 0.04, bannerW + 0.16, bannerH + 0.12, 0.12, crostTrimDark, steel)
       const heroMat = signMaterial(
@@ -1233,24 +1265,13 @@ function buildCrostNorthAlcoves(b: Batch) {
       )
       b.wall(cx, 2.38, z1 + 0.125, bannerW, bannerH, 0, heroMat)
 
-      // Flanking illuminated JR escalator directional panels on Central North Wall
-      for (const [dx, jp, en, arrow] of [
-        [-8.4, '桜橋口 1F 扶梯 ・ マツモトキヨシ', 'Sakurabashi 1F / Matsukiyo', 'left'],
-        [8.4, '中央南口 1F 扶梯 ・ Anker Store', 'Central South 1F / Anker Store', 'right'],
-      ] as const) {
-        const pw = 4.6
-        const ph = 0.78
-        b.block(cx + dx, 2.45, z1 + 0.04, pw + 0.12, ph + 0.08, 0.1, crostTrimDark, steel)
-        b.wall(
-          cx + dx,
-          2.45,
-          z1 + 0.115,
-          pw,
-          ph,
-          0,
-          umedaFaceMaterial({ jp, en, arrow, floor: '1F', badges: ['JR'] }, pw, ph, 'jrExit', `CROST north ${jp}`),
-        )
-      }
+    } else if (alc.id === 'crostCentralEastWall') {
+      const face = umedaFaceMaterial({
+        jp: 'JR大阪駅 中央口', en: 'Central Gate', arrow: 'left', floor: '1F',
+        badges: ['JR'], icons: ['stairs', 'escalatorUp'],
+      }, 4.6, 0.78, 'jrExit', 'CROST north central stairs')
+      b.block(cx, 2.45, z1 + 0.04, 4.7, 0.86, 0.1, crostTrimDark, steel)
+      b.wall(cx, 2.45, z1 + 0.115, 4.6, 0.78, 0, face)
     } else {
       // Side niche illuminated backlit directory board
       const mw = Math.min(2.2, w - 0.5)
@@ -1265,8 +1286,8 @@ function buildCrostNorthAlcoves(b: Batch) {
         0,
         umedaFaceMaterial(
           {
-            jp: alc.id === 'crostWestAlcove' ? '桜橋口・CROST西' : '御堂筋・CROST東',
-            en: alc.id === 'crostWestAlcove' ? 'Sakurabashi / CROST West' : 'Midosuji / CROST East',
+            jp: '御堂筋・CROST東',
+            en: 'Midosuji / CROST East',
             floor: 'B1',
             align: 'center',
           },
@@ -1326,36 +1347,33 @@ function buildCrostAdColumns(b: Batch) {
 function buildCrostSouthDaimaruFronts(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
   const brickMat = daimaruBrickMaterial(4, 1.4)
-  // West Daimaru B1 outer wall along CROST (x in [-91, -16], z = 45.22 facing North -Z)
-  // and East Daimaru B1 outer wall (x in [21.2, 33.8], z = 45.22 facing North -Z)
+  const edge = CROST_FRONT + 9
   for (const [x0, x1, portalX, brickW] of [
     [-91.0, -16.2, -48.0, 6.2],
     [21.4, 33.6, 28.0, 4.6],
   ] as const) {
     const w = x1 - x0
     const cx = (x0 + x1) / 2
-    // Recessed cleanly inside [45.14, 45.295]: >= 0.11 m south of walkable z<=45.03
-    // and >= 0.017 m north of exposed south wall (z>=45.312) -> 0 grid & 0 coplanar hits!
-    b.block(cx, ceilY / 2, 45.28, w, ceilY, 0.03, daimaruCream, matteStoneMat)
-    b.block(cx, 0.14, 45.258, w, 0.28, 0.012, crostTrimDark, steel)
-    b.block(cx, ceilY - 0.18, 45.22, w, 0.32, 0.06, crostBronze, steel)
+    b.block(cx, ceilY / 2, edge - 0.12, w, ceilY, 0.03, daimaruCream, matteStoneMat)
+    b.block(cx, 0.14, edge - 0.142, w, 0.28, 0.012, crostTrimDark, steel)
+    b.block(cx, ceilY - 0.18, edge - 0.18, w, 0.32, 0.06, crostBronze, steel)
     // Illuminated Daimaru Umeda B1 direct side entrance portal framed in warm brick
-    b.block(portalX, 1.55, 45.23, brickW, 3.1, 0.04, daimaruBrick, brickMat)
+    b.block(portalX, 1.55, edge - 0.17, brickW, 3.1, 0.04, daimaruBrick, brickMat)
     const glassW = Math.min(3.8, brickW - 0.8)
-    b.block(portalX, 1.32, 45.18, glassW, 2.52, 0.02, 0xfff0d4, glow)
-    b.block(portalX, 1.32, 45.145, glassW, 2.52, 0.01, 0xaad0db, shopGlass)
+    b.block(portalX, 1.32, edge - 0.22, glassW, 2.52, 0.02, 0xfff0d4, glow)
+    b.block(portalX, 1.32, edge - 0.255, glassW, 2.52, 0.01, 0xaad0db, shopGlass)
     const signW = Math.min(4.2, brickW - 0.3)
     const signH = 0.56
-    b.block(portalX, 2.9, 45.2, signW + 0.14, signH + 0.08, 0.08, crostTrimDark, steel)
+    b.block(portalX, 2.9, edge - 0.2, signW + 0.14, signH + 0.08, 0.08, crostTrimDark, steel)
     b.wall(
       portalX,
       2.9,
-      45.135,
+      edge - 0.265,
       signW,
       signH,
       pi,
       umedaFaceMaterial(
-        { jp: '大丸梅田店  B1F 出入口', en: 'Daimaru Umeda B1F Entrance', floor: 'B1', align: 'center' },
+        { jp: '大丸梅田店  B1F', en: 'Daimaru Umeda B1F', floor: 'B1', align: 'center' },
         signW,
         signH,
         'daimaru',
@@ -1366,19 +1384,19 @@ function buildCrostSouthDaimaruFronts(b: Batch) {
 }
 
 // ----------------------------------------------------------------------------
-// 3. CROST <-> Daimaru B1 Central South Connector (closes 24.6 m gap z in [45.4, 70])
+// 3. CROST to Daimaru Central South Hall
 //    Metallic SOUTH GATE BUILDING frieze, LUCUA SOUTH / DAIMARU directory column,
 //    overhead black transit sign & flanking Daimaru brick/glass showcase portals.
 // ----------------------------------------------------------------------------
 function buildSouthConnector(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
 
-  // 3a. Seamless full-width brushed champagne-silver SOUTH GATE BUILDING frieze (z = 52.4)
+  // Span the public passage just beyond the directory.
   //     Uniform metallic finish across the entire 24.8 m beam (zero two-tone seam / glare!)
   //     Matched to b1_crost_escalator67_southgate_entry_2026.jpg
   const beamW = 24.8
   const beamX = -2.9
-  const beamZ = 52.4
+  const beamZ = CROST_FRONT + 9.14
   const beamY = 3.36
   const beamH = 0.56
   b.block(beamX, beamY, beamZ, beamW, beamH + 0.02, 0.34, crostTrimDark, steel)
@@ -1471,7 +1489,7 @@ function buildSouthConnector(b: Batch) {
   const signW = 6.2
   const signH = 0.94
   const signX = -2.4
-  const signZ = 48.2
+  const signZ = CROST_AISLE + 0.7
   const signY = 3.04
   b.block(signX, signY, signZ, signW + 0.14, signH + 0.1, 0.2, crostTrimDark, steel)
   for (const s of [-1, 1]) {
@@ -1527,7 +1545,7 @@ function buildSouthConnector(b: Batch) {
   b.wall(signX, signY, signZ + 0.125, signW, signH, 0, northReturnFace)
 
   // 3c. Iconic Square Stone Column topped with LUCUA SOUTH / DAIMARU Lightbox & Directory
-  //     (x = -2.4, z = 54.8, b1_crost_escalator67_southgate_entry_2026.jpg)
+  //     (b1_crost_escalator67_southgate_entry_2026.jpg)
   const col = SOUTH_GATE_DIRECTORY_COLUMN
   b.block(col.x, ceilY / 2, col.z, col.w - 0.06, ceilY, col.d - 0.06, crostPierBeige, matteStoneMat)
   b.block(col.x, 0.14, col.z, col.w + 0.02, 0.28, col.d + 0.02, crostTrimDark, steel)
@@ -2160,11 +2178,13 @@ function buildDaimaruCentralSouthHall(b: Batch) {
 
   // 4d. Warm beige terrazzo & terracotta floor accent bands in Daimaru Hall & South Connector
   //     (strictly proud at localY = 0.025 -> >= 0.022 m clear of baked -5.997 floor)
+  const stripeStart = CONNECTOR_FLOOR.z0
   for (const fx of [-8.8, 6.8]) {
-    b.block(fx, 0.025, 92.0, 0.56, 0.008, 76.0, 0xa86446, solid)
-    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, 92.0, 0.14, 0.008, 76.0, daimaruCream, solid)
+    const middle = (stripeStart + 130) / 2
+    b.block(fx, 0.025, middle, 0.56, 0.008, 130 - stripeStart, 0xa86446, solid)
+    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, middle, 0.14, 0.008, 130 - stripeStart, daimaruCream, solid)
   }
-  tactileStrip(b, 4.2, 42.6, 4.2, 134.0)
+  tactileStrip(b, 4.2, CROST_FRONT + 6.37, 4.2, 134.0)
 }
 
 // ----------------------------------------------------------------------------
@@ -2208,10 +2228,14 @@ function buildDiagonalCorridor(b: Batch) {
         const wOff = side * (width / 2 - 0.06)
         b.block(cx + perpX * wOff, ceilY - 0.24, cz + perpZ * wOff, 0.12, 0.28, seg + 0.06, crostBronze, steel, yaw)
         b.block(cx + perpX * (wOff - side * 0.06), ceilY - 0.38, cz + perpZ * (wOff - side * 0.06), 0.05, 0.04, seg - 0.1, warm, glow, yaw)
-        // Leave the east floor edge open on segment 2 south of z=85 for Escalator #62 & Lift U B1 vestibules!
-        if (!(s === 2 && side === 1 && cz >= 85.0)) {
-          b.block(cx + perpX * wOff, 0.14, cz + perpZ * wOff, 0.12, 0.28, seg + 0.06, crostTrimDark, steel, yaw)
-        }
+        // Stop the skirting at the edge of the transverse arcade and the lift vestibule.
+        if (s === 2 && side === 1 && cz >= 85) continue
+        const a = Math.max(i * seg, (CONNECTOR_FLOOR.z0 - z0 - perpZ * wOff) * len / dz)
+        const end = (i + 1) * seg
+        if (a >= end) continue
+        const center = (a + end) / (2 * len)
+        b.block(x0 + center * dx + perpX * wOff, 0.14, z0 + center * dz + perpZ * wOff,
+          0.12, 0.28, end - a, crostTrimDark, steel, yaw)
       }
       ceilingSpot(b, cx, ceilY, cz, 0.18, true)
     }
@@ -2356,9 +2380,9 @@ function buildSakurabashiAvenue(b: Batch) {
   const inZ = Math.sin(wallYaw)
   const faceRot = wallYaw - halfPi // faces inward (-X tilted slightly +Z)
 
-  // Clean matte-white east wall cladding along z in [51.2, 95.8] (cleanly south of #68 vestibule)
-  const sStart = (51.2 - SAKURA_EAST_WALL_START[1]) / uz
-  const sEnd = (95.8 - SAKURA_EAST_WALL_START[1]) / uz
+  // Leave the north end of the wall clear for the CROST junction.
+  const sStart = (SAKURA_SHOWCASE_START_Z - 0.35 - SAKURA_EAST_WALL_START[1]) / uz
+  const sEnd = sStart + SAKURA_SHOWCASE_BAYS * SAKURA_SHOWCASE_BAY_W + 0.7
   const wallSpan = sEnd - sStart
   const sMid = (sStart + sEnd) / 2
   const wmx = SAKURA_EAST_WALL_START[0] + ux * sMid + inX * 0.08
@@ -2449,18 +2473,21 @@ function buildSakurabashiAvenue(b: Batch) {
 
   // 6d. Striped terrazzo non-slip walkway floor + yellow tactile guide along East showcase side
   const stripedMat = sakuraStripedFloorMaterial(1.6, 3.6)
-  for (let z = 47.0; z < 95.0; z += 4.0) {
+  for (let z = 60.8; z < 95.0; z += 4.0) {
     const zMid = z + 2.0
     const xE = sakuraEastX(zMid)
     const xW = SAKURA_WEST_X + 0.6
     const stripW = xE - xW - 1.2
     b.block((xW + xE) / 2 - 0.15, 0.024, zMid, stripW, 0.008, 3.98, 0xffffff, stripedMat)
   }
-  tactileStrip(b, sakuraEastX(46.0) - 1.35, 46.0, sakuraEastX(96.0) - 1.35, 96.0)
+  tactileStrip(b, -111.9, 46.25, -111.9, CROST_FRONT + 6.2)
+  tactileStrip(b, -111.9, 46.25, sakuraLanding.steps.from.x - 0.66, 46.25)
+  tactileStrip(b, -111.9, 49.86, sakuraLanding.taxi.from.x, 49.86)
+  tactileStrip(b, -111.9, CROST_FRONT + 6.2, sakuraEastX(96.0) - 1.35, 96.0)
 
   // 6e. Watertight Crisp White Ceiling with Transverse Recessed Linear LED Light Bars
   const zStep = 3.2
-  for (let z = 44.6; z < 96.0; z += zStep) {
+  for (let z = 60.8; z < 96.0; z += zStep) {
     const zNext = Math.min(96.0, z + zStep)
     const zMid = (z + zNext) / 2
     const dz = zNext - z
@@ -2484,7 +2511,7 @@ function buildSakurabashiAvenue(b: Batch) {
   umedaHangingSign(b, {
     x: -115.0,
     y: 3.04,
-    z: 49.0,
+    z: 60.76,
     w: 4.8,
     h: 0.82,
     rot: pi,
@@ -2517,11 +2544,11 @@ function buildSakurabashiAvenue(b: Batch) {
 // escalator well aprons with zero overhang into wells and zero watertight slits.
 const ALL_WELL_HOLES: readonly Bounds2D[] = [
   EXISTING_SOUTH_RAMP_WELL,
-  ...CROST_ESCALATORS.map((e) => ({
-    x0: Math.min(e.from[0], e.to[0]) - 0.14,
-    x1: Math.max(e.from[0], e.to[0]) + 0.14,
-    z0: Math.min(e.from[1], e.to[1]) - e.w - 0.14,
-    z1: Math.max(e.from[1], e.to[1]) + e.w + 0.14,
+  ...crostFlights.map((r) => ({
+    x0: Math.min(r.from.x, r.to.x) - Math.abs(r.dz) * r.w - 0.14,
+    x1: Math.max(r.from.x, r.to.x) + Math.abs(r.dz) * r.w + 0.14,
+    z0: Math.min(r.from.z, r.to.z) - Math.abs(r.dx) * r.w - 0.14,
+    z1: Math.max(r.from.z, r.to.z) + Math.abs(r.dx) * r.w + 0.14,
   })),
 ]
 
@@ -2584,22 +2611,21 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
   const crostFloorMat = crostTileFloorMaterial(42, 2.2)
 
   // 7a. CROST Beige Large-Format Stone Tile Floor + Continuous East-West Tactile Guide
-  b.block(-9.2, 0.024, 40.85, 203.2, 0.008, 8.85, 0xffffff, crostFloorMat)
-  tactileStrip(b, -109.0, 42.6, 90.0, 42.6)
-  // Tactile branches to #68, #67, #69 bottom landings
-  tactileStrip(b, -106.5, 42.6, -106.5, 47.4)
-  tactileStrip(b, 6.8, 42.6, 6.8, 47.6)
-  tactileStrip(b, 39.8, 42.6, 39.8, 48.8)
-
-  // 7b. Watertight White Ribbed CROST Ceiling across all 204 m + 3 Escalator Vestibules
-  buildTiledCeiling(b, { x0: -111.2, x1: 92.8, z0: 34.4, z1: 45.6 }, CROST_CEIL_LOCAL_Y, 4.0, 3.7, crostCeilMat, 0xd8d5cc, false)
-  for (const esc of CROST_ESCALATORS) {
-    buildTiledCeiling(b, esc.vestibule, CROST_CEIL_LOCAL_Y, 2.0, 1.6, crostCeilMat, 0xd8d5cc, false)
+  b.block(-9.2, 0.024, CROST_FRONT + 4.45, 203.2, 0.008, 8.85, 0xffffff, crostFloorMat)
+  tactileStrip(b, -111.9, CROST_FRONT + 6.2, 90, CROST_FRONT + 6.2)
+  for (const { flights } of crostEntrances) {
+    for (const r of flights) {
+      if (!r.moving) tactileStrip(b, r.from.x, CROST_FRONT + 6.2, r.from.x, r.from.z + 0.64)
+    }
   }
-  // Continuous warm storefront ceiling wash strip along north retail edge (z = 36.6)
-  b.block(-9.2, CROST_CEIL_LOCAL_Y - 0.04, 36.65, 202.0, 0.04, 0.16, 0xfff0d4, glow)
 
-  // 7c. Watertight White Ribbed Ceiling across 24.6 m CROST <-> Daimaru South Connector
+  buildTiledCeiling(b, { x0: -96.94, x1: 92.8, z0: CROST_FRONT - 2, z1: CROST_FRONT + 9 }, CROST_CEIL_LOCAL_Y, 4, 3.7, crostCeilMat, 0xd8d5cc, false)
+  buildTiledCeiling(b, { x0: -119.35, x1: -96.94, z0: 38.6, z1: CROST_FRONT + 9 }, CROST_CEIL_LOCAL_Y, 3.6, 3.1, crostCeilMat, 0xd8d5cc, false)
+  for (const shop of crostTenants) {
+    if (shop.hasWestCorner) continue
+    b.block((shop.x0 + shop.x1) / 2, CROST_CEIL_LOCAL_Y - 0.04, CROST_FRONT + 0.25, shop.x1 - shop.x0 - 0.04, 0.04, 0.16, 0xfff0d4, glow)
+  }
+
   buildTiledCeiling(b, CONNECTOR_FLOOR, CROST_CEIL_LOCAL_Y, 2.15, 2.2, crostCeilMat, 0xd8d5cc, false)
 
   // 7d. Watertight Dark Architectural Baffle Ceiling across Daimaru B1 Central South Hall (1,586 m2)
@@ -2619,7 +2645,7 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
     b.block(lx, DAIMARU_CEIL_LOCAL_Y - 0.075, 103.3, 0.13, 0.03, 56.2, 0xffe4b3, glow)
   }
 
-  // 7e. CROST Bilingual Hanging Directional Signs (cleanly spaced along z = 40.8)
+  // Overhead signs are centred on the same aisle as the map pins.
   const crostSigns: readonly {
     readonly x: number
     readonly westJp: string
@@ -2674,7 +2700,7 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
     umedaHangingSign(b, {
       x: s.x,
       y: 3.04,
-      z: 40.8,
+      z: CROST_AISLE,
       w: 4.8,
       h: 0.78,
       rot: halfPi,
@@ -2709,6 +2735,7 @@ export function crostArt(scene: T.Scene) {
   b1.position.y = CROST_B1_Y
   root.add(b1)
   const b1Batch = new Batch(b1)
+  const pharmacyDetail = pharmacyArt(b1)
   buildCrostStorefronts(b1Batch)
   buildSouthConnector(b1Batch)
   buildDaimaruCentralSouthHall(b1Batch)
@@ -2723,5 +2750,6 @@ export function crostArt(scene: T.Scene) {
     const near = Math.abs(p.x + 12) < 185 && Math.abs(p.z - 84) < 165
     portals.visible = near && p.y >= -10 && p.y <= 5.5
     b1.visible = near && p.y >= -10 && p.y <= 2.2
+    pharmacyDetail.visible = b1.visible && Math.hypot(p.x - crostPharmacy.room.site.x, p.z - crostPharmacy.room.site.z) < 43
   }
 }

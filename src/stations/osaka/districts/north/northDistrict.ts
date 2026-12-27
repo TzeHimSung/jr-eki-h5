@@ -1,3 +1,4 @@
+import { lostFlight } from '../../station/lostPropertyLayout.ts'
 import * as T from 'three'
 import { Batch, contact, dark, glass, glow, label, solid, steel, steelGray, warm } from '../../../../core/art.ts'
 import { signMaterial, umedaFaceMaterial } from '../../signage/index.ts'
@@ -109,7 +110,8 @@ function planting(b: Batch) {
 function plaza(b: Batch) {
   // Linear guides to the north stairs, B1 entrance, arcade and park.
   for (const [x, z, X, Z] of [
-    [-34, -68, -34, -120],
+    [-34, lostFlight.z0 - 1.62, -34, -120],
+    [-22.42, lostFlight.z0 - 1.62, -34, lostFlight.z0 - 1.62],
     [-34, -120, -34, -143],
     [-34, -143, -31.6, -147],
     [-79, -120, -34, -120],

@@ -55,9 +55,22 @@ test('JR 36–43 read as eight banks, with one fitted sign over each end rather 
   }
   for (const label of ['9・10', '7・8', '5・6', '3・4', 'JR京都線', 'JR神戸線', 'JR宝塚線', '御堂筋口・南口'])
     assert.ok(words.has(label), label)
+  assert.ok(words.has('下り専用'), '37 is the only bank with two outbound belts')
   see({ x: 429, z: -110 }, 0)
   assert.equal(scene.getObjectByName('Midosuji escalator hall').visible, false)
 })
+test('The ground-side return face splits Midosuji and South by direction rather than showing a second descent', () => {
+  for (const b of escalatorBanks) {
+    see(b)
+    const root = scene.getObjectByName('Midosuji escalator hall')
+    const face = cast(root, line(b, 0, 2.956, 1.2), dir(b, 0, 0, -1), 2)
+    const meta = face?.object.material.userData.signMeta
+    const mido = b.id === 41 ? 'up' : b.platform >= 7 ? 'upRight' : 'upLeft'
+    assert.deepEqual(meta?.arrows, [mido, 'right'], '1F bank ' + b.id)
+    for (const label of ['御堂筋出口', '南出口']) assert.ok(meta.texts.includes(label))
+  }
+})
+
 test('The two poster wells carry 24 visible, level, independently positioned graphics on uninterrupted walls', () => {
   for (const b of escalatorBanks) {
     see(b, 3)

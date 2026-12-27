@@ -67,6 +67,10 @@ test('the Loop Line bridge has a low continuous liner where the hanging signs at
   for (const x of [-11.76, -8.526, -6.953, -3.12, 1.5, 7.993, 12.05, 18.978, 20.538, 25.45]) {
     for (const z of [-4.13, -2.73, -1.06, 1.06, 2.73, 4.13]) {
       const liner = beams(1, x, z).find((h) => h.object.material.name === 'Loop Line soffit')
+      if (x > 12.2 && x < 24.3 && Math.abs(z) < 3.7) {
+        assert.equal(liner, undefined, 'unobstructed escalator and stairs at 13')
+        continue
+      }
       assert.ok(liner, 'open liner at ' + [x, z])
       assert.ok(Math.abs(liner.point.y - 10.57) < 0.015)
     }

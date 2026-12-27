@@ -6,7 +6,7 @@ export function boarding(t: Track) {
   if (t.doors.length === 2) return { mark: '', first: 1 }
   if (t.stock === 'loop' || t.stock === 'local') return { mark: '○', first: 1 }
   if (t.number === 4) return { mark: '↑', first: 3 }
-  return { mark: '△', first: t.number === 9 || t.stock === 'east' ? 3 : 1 }
+  return { mark: '△', first: t.stock === 'east' ? 3 : 1 }
 }
 
 export function trackOnLeft(t: Track, face: number) {

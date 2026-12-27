@@ -1,6 +1,6 @@
-import { across, rampPoint, type Point, type Ramp } from '../../../core/world.ts'
+import type { Ramp } from '../../../core/world.ts'
 import { escalatorBanks } from './midoBeltsLayout.ts'
-import { floorplan } from '../../../kit/floorplan.ts'
+import { floorplan, jointOpenings } from '../../../kit/floorplan.ts'
 import { platforms, platformAt } from '../rail/rail.ts'
 
 // The two small Midosuji mezzanines are separate fare-paid areas.
@@ -77,19 +77,20 @@ function bank(id: number, platform: number) {
     X: number,
     Z: number,
     w: number,
-    mode: 'steps' | 'flanked' | 'pair' | 1 | -1,
+    mode: 'steps' | 'pair' | 1 | -1,
   ) {
     g.stairs(y, x, z, X, Z, w, mode === 'pair' ? 'pair' : mode !== 'steps', 3)
     const r = midoLanding.ramps.at(-1)!
     r.platform = platform
     if (typeof mode === 'number') r.direction = mode
+    if (id === 57 && r.paired) r.uphillSide = -1
     mark.ramps.push(r)
   }
   return {
     top(x: number, X: number, dz: number, w: number, mode: 'steps' | 'pair' | 1 | -1) {
       flight(3, x, platformAt(island, x).z + dz, X, platformAt(island, X).z + dz, w, mode)
     },
-    base(x: number, z: number, Z: number, w: number, mode: 'steps' | 'flanked' | 'pair') {
+    base(x: number, z: number, Z: number, w: number, mode: 'steps' | 'pair' | 1 | -1) {
       flight(0, x, z, x, Z, w, mode)
     },
   }
@@ -116,19 +117,16 @@ far.base(87.884, -46.092, -52.383, 1.626, 'pair')
 const turn = bank(57, 1)
 turn.base(100.681, stair57Z - 6.287, stair57Z, 1.356, 'steps')
 turn.base(103.787, stair57Z - 6.287, stair57Z, 1.604, 'pair')
-bank(58, 1).base(73.901, 28.319, 34.711, 3.077, 'flanked')
+// From 1F looking south: up on the east, three fixed passages between
+// the dividers, and down on the west. The central flight is widest.
+const south = bank(58, 1)
+const centre = 73.901
+south.base(centre - 4.133, 28.319, 34.711, 0.759, -1)
+south.base(centre - 2.439, 28.319, 34.711, 0.889, 'steps')
+south.base(centre, 28.319, 34.711, 1.36, 'steps')
+south.base(centre + 2.439, 28.319, 34.711, 0.889, 'steps')
+south.base(centre + 4.133, 28.319, 34.711, 0.759, 1)
 
-// Bridge the small space between the two inclined stringers when
-// cutting the deck; it is part of the well, not an upper-floor ledge.
-export const jointWells = [...midoBanks, ...escalatorBanks].flatMap(({ ramps }) => {
-  const [a, b] = ramps
-  if (!b) return []
-  const d = Math.sign(across(a, b.from.x, b.from.z))
-  const edge = (r: Ramp, high: boolean, side: number): Point => {
-    const q = rampPoint(r, high ? r.length : 0, side * (r.w - 0.067))
-    return [q.x, q.z]
-  }
-  return [{ y: a.to.y, ring: [edge(a, false, d), edge(b, false, -d), edge(b, true, -d), edge(a, true, d)] }]
-})
+export const jointWells = [...midoBanks, ...escalatorBanks].flatMap(({ ramps }) => jointOpenings(ramps))
 
 export const bankOf = new Map(midoBanks.flatMap((bank) => bank.ramps.map((r) => [r, bank] as const)))

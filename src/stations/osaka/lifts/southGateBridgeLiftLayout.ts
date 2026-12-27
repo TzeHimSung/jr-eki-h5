@@ -1,4 +1,4 @@
-import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
+import { landing, liftDisplay, type LiftBank } from '../../../core/lift.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 
 // South Gate Building / 3F North-South Bridge public panoramic glass-shaft lift
@@ -16,11 +16,12 @@ export const southGateBridgeLift: LiftBank & { shaft: NonNullable<LiftBank['shaf
   offset: 0,
   levels: [6, 12],
   numbers: [2, 3],
+  displayCodes: { 2: '3L', 3: '3H' },
   shaft: { yaw: southGateBridgeLiftYaw, width: 2.5, depth: 2.8, approach: 1.4, sides: [1, -1] },
   name: { 'zh-CN': '南门连络桥电梯', en: 'South Gate Bridge Lift' },
   stops: [
-    { 'zh-CN': '南门大厅 · 大丸梅田 / 格兰比亚大酒店', en: 'South Gate Concourse · Daimaru / Granvia' },
-    { 'zh-CN': '南北连络桥 · JR 连络桥口 / 时空广场方向', en: 'North–South Bridge · JR Bridge Gate / Toki Plaza' },
+    { 'zh-CN': '南门大楼 · 大丸梅田 / 格兰比亚', en: 'South Gate Bldg. · Daimaru / Granvia' },
+    { 'zh-CN': '南北连络桥 · JR 连络桥口 / 北门大楼', en: 'North–South Bridge · JR Gates / North Gate Bldg.' },
   ],
 }
 
@@ -54,25 +55,27 @@ const stopCopy: Record<
 > = {
   6: [
     'southGateBridgeLift2',
-    '南门连络桥电梯 2F',
-    'South Gate Bridge Lift · 2F',
-    'サウスゲート・南北連絡橋エレベーター 2F',
-    '南门大楼二层（对应实景サウスゲートビル 3F 联络平台）北侧的玻璃观光贯通电梯，紧邻大丸梅田与格兰比亚大酒店方向通道，可无障碍直上 3F 南北连络桥与 JR 连络桥口。',
-    '2F South Gate concourse lobby of the panoramic through-car glass lift beside Daimaru Umeda and Hotel Granvia access (linking to the South Gate 3F transfer deck), providing step-free service up to the 3F North–South Bridge and JR Bridge Gate.',
+    '南门连络桥电梯 · 南门大楼侧',
+    'Bridge Lift · South Gate Building',
+    '南北連絡橋エレベーター サウスゲートビル側',
+    '南门大楼联络平台一侧，地图标高为 2F。上行在另一侧出轿，通往南北连络桥与 JR 连络桥口。',
+    'South Gate landing on map level 2F. Exit through the opposite doors upstairs for the bridge and JR ticket gates.',
   ],
   12: [
     'southGateBridgeLift3',
-    '南门连络桥电梯 3F',
-    'South Gate Bridge Lift · 3F',
-    'サウスゲート・南北連絡橋エレベーター 3F',
-    '3F 南北连络桥南端西侧的玻璃观光贯通电梯，紧邻下往南门大楼的扶梯，可无障碍直达 2F 南门大厅、大丸梅田店、格兰比亚大酒店及步行天桥。',
-    '3F lobby at the south end of the North–South Bridge beside the descending South Gate escalators, giving step-free access down to the 2F South Gate concourse, Daimaru Umeda and Hotel Granvia Osaka.',
+    '南门连络桥电梯 · 连络桥口侧',
+    'Bridge Lift · JR Bridge Gate',
+    '南北連絡橋エレベーター 連絡橋口側',
+    '南北连络桥南端，地图标高为 3F。下行从对侧出轿，通往南门大楼、大丸梅田店和格兰比亚大酒店。',
+    'Bridge landing on map level 3F. Exit through the far doors downstairs for South Gate, Daimaru and Hotel Granvia.',
   ],
 }
 
 for (const y of southGateBridgeLift.levels) {
   const p = landing(southGateBridgeLift, y)
   const [id, zh, en, jp, zhInfo, enInfo] = stopCopy[y]
-  const code = liftFloor(southGateBridgeLift.numbers[southGateBridgeLift.levels.indexOf(y)])
-  g.pin(y, p.x, p.z, id, 'rail', zh, en, jp.includes(code) ? jp : `${jp} ${code}`, zhInfo, enInfo)
+  const code = liftDisplay(southGateBridgeLift, southGateBridgeLift.numbers[southGateBridgeLift.levels.indexOf(y)])
+  g.pin(y, p.x, p.z, id, 'rail', zh + ' ' + code, en + ' ' + code, jp + ' ' + code, zhInfo, enInfo, {
+    aliases: ['南门连络桥电梯 ' + (y === 6 ? '2F' : '3F'), 'South Gate Bridge Lift'],
+  })
 }

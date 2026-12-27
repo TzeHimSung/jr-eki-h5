@@ -48,14 +48,21 @@ test('Bridge Gate puts two different Heart-ins on opposite sides of the glass, i
   kiosk(iicot)
   kiosk(inside)
   kiosk(northInside)
-  for (let z = -51; z <= 44; z += 0.21) {
-    if (z >= -44) open({ x: -2, y: 12, z }, false)
-    open({ x: 17.52, y: 12, z })
+  for (let z = -44; z <= 44; z += 0.21) open({ x: -2, y: 12, z }, false)
+
+  // The paid aisle turns around the cafe and the west pair of wells,
+  // not straight through escalators 5, 7, 9, 11 and 13.
+  const aisle = [[26.43, -54], [26.43, -39], [10.85, -39], [10.85, -32], [17.52, -32],
+    [17.52, -20.26], [26.43, -20.26], [26.43, 44]]
+  for (let i = 1; i < aisle.length; i++) {
+    const [x, z] = aisle[i - 1], [X, Z] = aisle[i]
+    for (let j = 0; j <= 450; j++) open({ x: x + (X - x) * j / 450, y: 12, z: z + (Z - z) * j / 450 })
   }
   for (const r of w.ramps.filter((r) => r.platform && r.to.y === 12)) {
     for (const offset of [-1.14, -0.84, 0, 0.84, 1.14]) {
-      const limit = r.paired && offset === 0 ? 32.8 : 33.6
-      for (let x = 15; x < limit; x += 0.18) open({ x, y: 12, z: r.to.z + offset })
+      const limit = r.paired && offset === 0 ? 1.2 : !r.moving && Math.abs(offset) > r.w - 0.42 ? 0.7 : 0.45
+      for (let d = limit; d <= 2.3; d += 0.09)
+        open({ x: r.to.x + d * r.dx, y: 12, z: r.to.z + offset })
     }
   }
 })

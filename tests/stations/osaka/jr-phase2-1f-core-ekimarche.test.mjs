@@ -6,6 +6,8 @@ import * as T from 'three'
 import { cameraClip } from '../../../src/core/cameraClip.ts'
 import { controller } from '../../../src/core/controller.ts'
 import { makeGuide } from '../../../src/core/route.ts'
+import { inRing, rampPoint } from '../../../src/core/world.ts'
+import { crossing, loopArm, mezzanineBanks, sakuraHall } from '../../../src/stations/osaka/station/jrMezzanine.ts'
 import {
   COURT_BOUNDS,
   EAST_PASSAGE_BOUNDS,
@@ -14,6 +16,7 @@ import {
   centralServiceStaff,
 } from '../../../src/stations/osaka/station/centralServiceLayout.ts'
 import {
+  ekiMarcheCameraCeilings,
   ekiMarcheMeetingPoints,
   ekiMarchePlan,
   ekiMarcheStaff,
@@ -123,17 +126,17 @@ test('Phase 2 Monolith Removal & Place Contracts: removed 5 old leases, unique p
   }
 })
 
-test('Phase 2 Central Service Core: walk-in Midori & Crosta aisles, public-only routing, and Central Paid Hall stamp desk', async (t) => {
+test('Phase 2 Central Service Core: walk-in Midori & Crosta aisles, public-only routing, and Central Gate public stamp desk', async (t) => {
   // Walkable aisles inside former solid stationService footprint (x in [10,46], z in [-43,-13])
   for (const [x, z, label] of [
     [16.2, -38.0, 'TiS Osaka lobby'],
     [16.2, -28.0, 'Travel Service Center OSAKA interior'],
     [16.2, -16.2, 'West ticket machine interior corridor'],
     [30.8, -16.2, 'Walk-in Midori-no-Madoguchi center aisle'],
-    [22.0, -21.5, 'Midori west hall'],
+    [22.0, -20.5, 'Midori west hall, south of the tourist information partition'],
     [41.5, -21.5, 'Midori east hall'],
     [35.2, -40.2, 'Crosta Osaka baggage counter apron'],
-    [42.5, -36.5, 'NE Lost & Found / WC corridor'],
+    [42.66, -40.16, 'Washbasin aisle on the north side of the accessible restroom'],
   ]) {
     assert.ok(
       x >= SERVICE_BOUNDS.x0 && x <= SERVICE_BOUNDS.x1 && z >= SERVICE_BOUNDS.z0 && z <= SERVICE_BOUNDS.z1,
@@ -153,7 +156,7 @@ test('Phase 2 Central Service Core: walk-in Midori & Crosta aisles, public-only 
   const stamp = pin('centralStationStamp')
   assert.ok(stamp, 'missing centralStationStamp pin')
   assert.equal(w.walkY(stamp.x, stamp.y, stamp.z, 0.3), 0)
-  assert.equal(w.paid(stamp), true, 'centralStationStamp must sit inside Central Gate paid hall')
+  assert.equal(w.paid(stamp), false, 'Central stamp belongs on the public side of the northern gate')
 
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
@@ -177,22 +180,32 @@ test('Phase 2 Central Service Core: walk-in Midori & Crosta aisles, public-only 
   const text = paintedTexts.join('\n')
   assert.ok(text.includes('みどりの窓口'), 'missing Midori-no-Madoguchi signage')
   assert.ok(text.includes('Crosta'), 'missing Crosta Osaka signage')
-  assert.ok(text.includes('駅スタンプ'), 'missing Central Gate Paid Hall station stamp signage')
+  assert.ok(text.includes('駅スタンプ'), 'missing Central Gate station stamp signage')
 })
 
-test('Phase 2 Central Court / Entree Marche & East 7 m Passage: E-W/N-S walk-through, zero forbidden tenants, public routing', async (t) => {
-  // E-W walk-through spine (x from 8 to 50 along z=19.6)
-  for (let x = 8.0; x <= 50.0; x += 1.5) {
-    assert.equal(w.walkY(x, 0, 19.6, 0.35), 0, `Central Court E-W spine blocked at x=${x}`)
-    assert.equal(w.paid({ x, y: 0, z: 19.6 }), false)
+test('Central Court: the cross-aisle and actual entrances do not cut through the shops', async (t) => {
+  for(let x=8; x<49.7; x+=0.5) {
+    assert.equal(w.walkY(x,0,37.54,0.37),0,'east-west aisle '+x)
+    assert.equal(w.paid({x,y:0,z:37.54}),false)
   }
-  // N-S walk-through spines (Entree Marche x=22.0 and Central Court Galleria x=33.4 from z=7 to z=36)
-  for (const x of [22.0, 33.4]) {
-    for (let z = 7.0; z <= 36.0; z += 1.5) {
-      assert.equal(w.walkY(x, 0, z, 0.35), 0, `Central Court N-S spine x=${x} blocked at z=${z}`)
-      assert.equal(w.paid({ x, y: 0, z }), false)
-    }
+  // The north block has no shared lobby and no door through the south of Entrée.
+  for(let x=COURT_BOUNDS.x0+0.19; x<31.15; x+=0.18)
+    assert.equal(w.walkY(x,0,33.84,0.3),undefined,'south window, not a door '+x)
+  for(let z=9.24; z<34; z+=0.16)
+    for(const x of [25.82,38.46]) assert.equal(w.walkY(x,0,z,0.3),undefined,'tenant partition '+[x,z])
+  // The facing seats are against the bento window. Walk west from
+  // the north bakery door into the south aisle, not through the glass.
+  for (const x of [35.43,35.94])
+    for(let z=6.2; z<10.96; z+=0.16) assert.equal(w.walkY(x,0,z,0.35),0,'DELI north '+[x,z])
+  for(let x=32.4; x<36.1; x+=0.15)assert.equal(w.walkY(x,0,11.012,0.35),0,'DELI north traverse '+x)
+  for (const x of [32.36,32.52]) {
+    assert.equal(w.walkY(x,0,9.11,0.35),undefined,'fixed panes behind the terrace')
+    for(let z=11; z<36; z+=0.16) assert.equal(w.walkY(x,0,z,0.35),0,'DELI south '+[x,z])
   }
+  assert.equal(w.walkY(42.9,0,9.71,0.15),undefined,'north parfait display depth')
+  assert.equal(w.walkY(45.84,0,17.4,0.35),0)
+  assert.equal(w.walkY(43,0,9.12,0.32),undefined,'Karafuneya display only')
+
   // Activated East 7 m Passage (x=49.5 along z in [-56, 44])
   assert.equal(EAST_PASSAGE_BOUNDS.x1 - EAST_PASSAGE_BOUNDS.x0, 7)
   for (let z = -56.0; z <= 44.0; z += 2.0) {
@@ -201,15 +214,9 @@ test('Phase 2 Central Court / Entree Marche & East 7 m Passage: E-W/N-S walk-thr
   }
 
   const horai = pin('centralCourtHorai')
-  assert.ok(horai, 'missing centralCourtHorai pin')
-  assert.ok(
-    horai.x >= COURT_BOUNDS.x0 &&
-      horai.x <= COURT_BOUNDS.x1 &&
-      horai.z >= COURT_BOUNDS.z0 &&
-      horai.z <= COURT_BOUNDS.z1,
-  )
-  assert.equal(w.walkY(horai.x, 0, horai.z, 0.3), 0)
-  assert.equal(w.paid(horai), false)
+  assert.ok(horai && horai.x<-5 && horai.z>=24 && horai.z<31)
+  assert.equal(w.walkY(horai.x,0,horai.z,0.36),0)
+  assert.equal(w.paid(horai),false)
 
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
@@ -229,16 +236,16 @@ test('Phase 2 Central Court / Entree Marche & East 7 m Passage: E-W/N-S walk-thr
   const scene = new T.Scene()
   centralCourtArcades(scene)
   const courtText = paintedTexts.join('\n')
-  assert.ok(
-    courtText.includes('551') && courtText.includes('HORAI'),
-    'missing 551 Horai inside Central Court',
-  )
+  assert.doesNotMatch(courtText,/551|HORAI/i,'the chilled counter is not in the block')
+  assert.match(courtText,/DELI CAFE/i)
+  assert.match(courtText,/からふね屋/)
+  assert.match(courtText,/旅弁当/)
   assert.ok(courtText.includes('アントレマルシェ') || courtText.includes('Entrée Marché'), 'missing Entree Marche signage')
   assert.equal(/マネケン|Manneken/i.test(courtText), false, 'forbidden マネケン / Manneken found in Central Court')
   assert.equal(
     /エキマルスイーツ|Eki\s*Maru\s*Sweets/i.test(courtText),
     false,
-    'forbidden エキマルスイーツ found in Central Court (belongs in Sakurabashi Paid Hall)',
+    'EkiMaru Sweets is not in the Central Court',
   )
 })
 
@@ -293,23 +300,105 @@ test('Phase 2 Eki Marche Osaka 1F: 50 verified 2026 tenants, walk-through BIO-RA
       assert.equal(w.paid(pt), false, `public route ${fromId} -> ${toId} leaked into paid zone at ${JSON.stringify(pt)}`)
     }
   }
+})
 
-  // Verify M2 Sakurabashi cross-passage clears ekiMarcheArt ceiling & fixtures (zero poke-through)
+test('M2 undercroft: 1F roofs, beams and light boxes clear the crossing, loop arm and all stair mouths', () => {
   installCanvasMock()
   const scene = new T.Scene()
   ekiMarcheArt(scene)
   scene.updateMatrixWorld(true)
-  for (const h of [0.28, 0.67, 1.62]) {
-    const ray = new T.Raycaster(new T.Vector3(-97, 3 + h, 27.36), new T.Vector3(1, 0, 0), 0, 54)
-    const hit = ray.intersectObject(scene, true)[0]
-    assert.equal(hit, undefined, `ekiMarcheArt intruded into Sakurabashi M2 cross-passage at ${JSON.stringify(hit?.point)}`)
+  const cast = (a, b) => {
+    const line = new T.Vector3().subVectors(b, a)
+    return new T.Raycaster(a, line.clone().normalize(), 0, line.length()).intersectObject(scene)[0]
+  }
+  const clear = (a, b, label) => {
+    const hit = cast(a, b)
+    assert.ok(!hit, `${label} blocked by 1F art at ${JSON.stringify(hit?.point)}`)
+  }
+  for (const y of [2.83, 3.05, 3.28, 3.67, 3.91, 4.62]) {
+    for (const z of [crossing.z0 + 0.04, 8.5, 11.6, 14.5, crossing.z1 - 0.04]) {
+      clear(new T.Vector3(crossing.x0, y, z), new T.Vector3(crossing.x1, y, z), 'M2 crossing')
+    }
+    for (const f of [sakuraHall, loopArm]) {
+      for (const x of [f.x0 + 0.04, (f.x0 + f.x1) / 2, f.x1 - 0.04]) {
+        clear(new T.Vector3(x, y, f.z0 + 0.02), new T.Vector3(x, y, f.z1 - 0.02), 'M2 spine')
+      }
+    }
+  }
+  for (const [ref, flights] of mezzanineBanks) {
+    for (const r of flights) {
+      for (const offset of [-r.w + 0.1, 0, r.w - 0.1]) {
+        for (const h of [0.05, 0.62, 1.8]) {
+          const point = (s) => {
+            const p = rampPoint(r, s, offset)
+            return new T.Vector3(p.x, p.y + h, p.z)
+          }
+          clear(point(0), point(r.length), `stair ${ref}`)
+        }
+      }
+    }
+  }
+
+  for (const [x, z, X, Z] of [
+    [-75.3, -55, -75.3, 26], [-66.3, -55, -66.3, 26],
+    [-62.4, 11.5, -62.4, 24.5], [-58.2, 11.5, -58.2, 24.5],
+    [-79, 25.4, -52.5, 25.4], [-75.5, 4, -43.5, 4], [-110.5, 19, -90.5, 19],
+  ]) {
+    clear(new T.Vector3(x, 2, z), new T.Vector3(X, 2, Z), '1F aisle')
+  }
+  for (const [x, y, z, dx, dz, key] of [
+    [-75.3, 2.38, 15.5, -2, 0, 'eki-tenant-G01'],
+    [-62.4, 2.35, 15.5, -2, 0, 'eki-f17-bioral-sign'],
+    [-89.5, 2.38, 10, 3, 0, 'sakura-ekimaru-sweets-fascia'],
+    [-44.95, 2.36, 8, 0, 3.2, 'eki-paid-overhead-led'],
+    [-43.5, 3.2, 4, -3, 0, 'eki-gate-frosted-portal'],
+  ]) {
+    const hit = cast(new T.Vector3(x, y, z), new T.Vector3(x + dx, y, z + dz))
+    assert.ok(hit?.object.material.userData.signMeta?.key.startsWith(key), `obscured light box: ${key}`)
+  }
+  const sw = cast(new T.Vector3(-79.65, 1.65, 37.5), new T.Vector3(-79.65, 2.61, 42.2))
+  assert.ok(
+    sw?.object.material.userData.signMeta?.texts?.some((s) => s.includes('Starbucks')),
+    'the stair 29 cheek masks the top line of the southwest sign from the shopping aisle',
+  )
+  // Open bays under the JR metal soffit must not get a second lid from the shops.
+  for (const [x, z] of [[-107, -38], [-92, 10], [-75, 27]]) {
+    clear(new T.Vector3(x, 2.1, z), new T.Vector3(x, 4, z), 'JR soffit')
+  }
+  // A removed M2 crossing must be replaced by a finished high bay, not a view into the plenum.
+  for (const [x, z] of [[-91, 27.36], [-67, 27.36], [-115, 19.9], [-79, 40]]) {
+    const hit = cast(new T.Vector3(x, 2.1, z), new T.Vector3(x, 4, z))
+    assert.ok(hit, `hole in 1F ceiling at ${x},${z}`)
   }
 })
 
-test('Phase 2 Eki Marche Gate (IC-only 8 lanes) & Sakurabashi Paid Hall (Eki Maru Sweets)', async (t) => {
+test('M2 undercroft: collisions and camera closures follow the low deck and spare stair 51', () => {
+  for (const f of [sakuraHall, crossing, loopArm]) {
+    for (const o of ekiMarchePlan.fixtures) {
+      if (o.x0 < f.x1 && o.x1 > f.x0 && o.z0 < f.z1 && o.z1 > f.z0) {
+        assert.ok(o.height <= 2.814, `1F solid crosses JR soffit: ${JSON.stringify(o)}`)
+      }
+    }
+  }
+  const at = (x, z) => ekiMarcheCameraCeilings.filter((c) => inRing(c.outline, x, z))
+  for (const [x, z] of [[-107, -38], [-92, 10], [-66.3, 13], [-75, 27], [-75, 42]]) {
+    const caps = at(x, z)
+    assert.ok(caps.length && caps.every((c) => c.clear <= 2.814 && c.top <= 3), `M2 cap at ${x},${z}`)
+  }
+  for (const x of [-91, -67]) {
+    assert.ok(at(x, 27.36).some((c) => c.clear > 3.5), `old crossing retained at ${x}`)
+  }
+  const [entry] = mezzanineBanks.get(51)
+  for (let s = 0.2; s < entry.length; s += 0.5) {
+    const p = rampPoint(entry, s)
+    assert.deepEqual(at(p.x, p.z), [], '1F camera cap crosses the Sakurabashi stairwell')
+  }
+})
+
+test('Phase 2 Eki Marche Gate (two IC-only lanes) & Sakurabashi Paid Hall (Eki Maru Sweets)', async (t) => {
   const ekiGate = w.gates.find((g) => g.name === 'エキマルシェ大阪口')
   assert.ok(ekiGate, 'missing Eki Marche Osaka Gate')
-  assert.equal(jrIcLanes(ekiGate).length, 8, 'Eki Marche Gate must have all 8 lanes IC-only')
+  assert.equal(jrIcLanes(ekiGate).length, 2, 'Eki Marche has two IC-only passages')
 
   // Sakurabashi Paid Hall layout & verified Eki Maru Sweets Osaka inside paid zone
   assert.equal(sakuraPaidColumns.length, 6)
@@ -324,14 +413,14 @@ test('Phase 2 Eki Marche Gate (IC-only 8 lanes) & Sakurabashi Paid Hall (Eki Mar
   t.after(guide.dispose)
 
   // Paid-to-Eki-Marche route crosses fare boundary exactly once
-  const paidToEki = guide(pin('ekiMaruHiroba'))(pin('centralStationStamp'))
+  const paidToEki = guide(pin('ekiMaruHiroba'))(pin('southStationStamp'))
   assert.ok(paidToEki.length >= 2, 'missing paid -> Eki Marche route')
   assert.equal(gateCrossings(paidToEki), 1, 'paid -> Eki Marche route must cross fare gate exactly once')
 
   // Paid-to-paid routing between platforms / Central Paid Hall / Sakurabashi Paid Hall never leaves JR paid zone
   for (const [fromId, toId] of [
     ['track1', 'ekiMaruSweets'],
-    ['centralStationStamp', 'ekiMaruSweets'],
+    ['southStationStamp', 'ekiMaruSweets'],
     ['ekiMaruSweets', 'track7'],
   ]) {
     const path = guide(pin(toId))(pin(fromId))

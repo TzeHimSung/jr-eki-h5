@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
-import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
+import { cabinLayer, liftDisplay, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { southGateBridgeLift, southGateBridgeLiftYaw } from './southGateBridgeLiftLayout.ts'
-import { umedaFaceMaterial } from '../signage/index.ts'
+import { drawPictogram, umedaFaceMaterial } from '../signage/index.ts'
+
+const stopCodes = southGateBridgeLift.numbers.map((n) => liftDisplay(southGateBridgeLift, n))
 
 const pi = Math.PI
 const sides = [-1, 1] as const
@@ -51,7 +53,7 @@ function floorDisplay(initial: string) {
     c.lineWidth = 4
     c.strokeRect(4, 4, 248, 120)
     if (dir !== 0) {
-      c.fillStyle = '#ffce6b'
+      c.fillStyle = '#ff8242'
       c.beginPath()
       if (dir > 0) {
         c.moveTo(44, 34)
@@ -65,7 +67,7 @@ function floorDisplay(initial: string) {
       c.closePath()
       c.fill()
     }
-    label(c, text, dir === 0 ? 128 : 156, 66, 62, '#fff2d2', 740, 'center', 150)
+    label(c, text, dir === 0 ? 128 : 156, 66, 62, '#ff8442', 740, 'center', 150)
     map.needsUpdate = true
   }
   draw(initial, 0)
@@ -74,24 +76,25 @@ function floorDisplay(initial: string) {
 
 function cabinDirectory() {
   const map = canvas(384, 384, (c) => {
-    c.fillStyle = '#1b1e23'
+    c.fillStyle = '#faf9f6'
     c.fillRect(0, 0, 384, 384)
     c.fillStyle = '#c8aa74'
     c.fillRect(0, 0, 384, 8)
-    label(c, 'SOUTH GATE BLDG.', 192, 42, 23, '#e6d8be', 700, 'center')
-    label(c, '連絡エレベーター', 192, 76, 22, '#fff9ee', 620, 'center')
+    label(c, '通り抜け型', 192, 42, 30, '#282620', 720, 'center')
+    label(c, 'THROUGH CAR', 192, 76, 18, '#4c5153', 620, 'center')
     const rows = [
-      ['3F', '南北連絡橋・JR 連絡橋口', 'North–South Bridge · Bridge Gate'],
-      ['2F', 'サウスゲート・大丸・グランヴィア', 'South Gate · Daimaru / Granvia'],
+      [stopCodes[1], '連絡橋口・ノースゲートビル', 'Bridge Gate / North Gate Bldg.'],
+      [stopCodes[0], 'サウスゲートビル・大丸梅田店', 'South Gate Bldg. / Daimaru'],
     ] as const
     for (const [i, [fl, jp, en]] of rows.entries()) {
       const y = 148 + i * 108
       c.fillStyle = '#4a4e54'
       c.fillRect(24, y - 26, 336, 2)
-      label(c, fl, 38, y + 14, 38, '#ffd482', 780, 'left')
-      label(c, jp, 114, y + 2, 18, '#f6f2ea', 620, 'left', 248)
-      label(c, en, 114, y + 32, 14, '#c7ccd2', 500, 'left', 248)
+      label(c, fl, 38, y + 14, 38, i ? '#925826' : '#143c5a', 780, 'left')
+      label(c, jp, 114, y + 2, 18, '#252829', 620, 'left', 248)
+      label(c, en, 114, y + 32, 14, '#4c5153', 500, 'left', 248)
     }
+    label(c, stopCodes[0] + '階では奥の扉が開きます', 192, 349, 20, '#ad4121', 680, 'center')
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
@@ -193,7 +196,7 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
   const hd = d / 2 // 1.40
   const y = southGateBridgeLift.levels[idx]
   const side = doorSides[idx] // +1 (south, 2F) or -1 (north, 3F)
-  const code = liftFloor(southGateBridgeLift.numbers[idx])
+  const code = stopCodes[idx]
 
   const g = new T.Group()
   g.name = `South Gate Bridge lift ${code}`
@@ -256,14 +259,14 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
     y === 12
       ? {
           jp: 'サウスゲートビル・大丸梅田へ',
-          en: 'South Gate Bldg. · Daimaru / Granvia (2F)',
-          floor: '3F',
+          en: 'South Gate Bldg. · Daimaru / Granvia',
+          floor: code,
           icons: ['elevator'] as const,
         }
       : {
           jp: '南北連絡橋・JR 連絡橋口へ',
-          en: 'North–South Bridge · JR Bridge Gate (3F)',
-          floor: '2F',
+          en: 'North–South Bridge · JR Bridge Gate',
+          floor: code,
           badges: ['JR'] as const,
           icons: ['elevator'] as const,
         }
@@ -367,19 +370,36 @@ function buildThroughCabin(scene: T.Scene, ledMat: T.Material) {
   }
 
   // Interior Car Operating Panel & bilingual directory on the east interior wall (+X)
-  b.block(chw - 0.04, 1.28, 0, 0.04, 1.18, 0.52, charcoal, steel)
+  b.block(chw - 0.04, 1.54, 0, 0.04, 0.52, 0.52, charcoal, steel)
   b.wall(chw - 0.066, 1.54, 0, 0.46, 0.46, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.92 + idx * 0.14
-  for (let i = 0; i < southGateBridgeLift.levels.length; i++) {
-    b.block(chw - 0.064, buttonY(i), 0, 0.018, 0.068, 0.18, 0x8f969e, steel)
-  }
+  const controls = canvas(640, 160, (c) => {
+    c.fillStyle = '#1e2226'
+    c.fillRect(0, 0, 640, 160)
+    drawPictogram(c, 66, 80, 75, 'wheelchair', '#f7fafa', '#1668ad')
+    for (const [i, code] of stopCodes.entries()) {
+      c.strokeStyle = '#bec4c8'
+      c.lineWidth = 6
+      c.beginPath()
+      c.arc(240 + 100 * i, 80, 44, 0, Math.PI * 2)
+      c.stroke()
+      label(c, code, 240 + 100 * i, 80, 32, '#f7f9f9', 760, 'center')
+    }
+    for (const [i, word] of ['開', '閉'].entries()) {
+      c.fillStyle = i ? '#60676e' : '#087453'
+      c.fillRect(423 + i * 100, 36, 87, 87)
+      label(c, word, 467 + i * 100, 80, 34, '#fff', 760, 'center')
+    }
+  })
+  b.block(chw - 0.04, 1.1, 0, 0.042, 0.29, 1.06, silver, steel)
+  b.wall(chw - 0.065, 1.1, 0, 1.024, 0.256, -pi / 2, new T.MeshBasicMaterial({ map: controls }))
   b.finish()
 
   const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.08, 0.195),
-    new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
+    new T.RingGeometry(0.066, 0.077, 32),
+    new T.MeshBasicMaterial({ color: 0xff9c28, toneMapped: false }),
   )
   activeBtn.visible = false
+  activeBtn.rotation.y = -pi / 2
   g.add(activeBtn)
 
   // Inner sliding doors on BOTH ends (+Z for 2F, -Z for 3F)
@@ -406,13 +426,13 @@ function buildThroughCabin(scene: T.Scene, ledMat: T.Material) {
     select(to: number, active: boolean) {
       const idx = southGateBridgeLift.levels.indexOf(to)
       activeBtn.visible = active && idx >= 0
-      if (idx >= 0) activeBtn.position.set(chw - 0.068, buttonY(idx), 0)
+      if (idx >= 0) activeBtn.position.set(chw - 0.07, 1.1, (240 + 100 * idx - 320) * 0.0016)
     },
   }
 }
 
 export function southGateBridgeLiftArt(scene: T.Scene) {
-  const led = floorDisplay('3F')
+  const led = floorDisplay(stopCodes[1])
   const tower = buildGlassTower(scene)
   const portals = southGateBridgeLift.levels.map((_, i) => buildPortal(scene, i, led.material))
   const cabin = buildThroughCabin(scene, led.material)
@@ -442,7 +462,7 @@ export function southGateBridgeLiftArt(scene: T.Scene) {
             best = i
           }
         }
-        led.draw(liftFloor(southGateBridgeLift.numbers[best]), 0)
+        led.draw(stopCodes[best], 0)
       }
       return
     }
@@ -450,7 +470,7 @@ export function southGateBridgeLiftArt(scene: T.Scene) {
     const dir: -1 | 0 | 1 = ride.moving ? (ride.to > ride.from ? 1 : -1) : 0
     const end = ride.y === ride.from ? ride.from : ride.to
     const activeSide = southGateBridgeLift.shaft.sides[southGateBridgeLift.levels.indexOf(end)] ?? 1
-    led.draw(liftFloor(ride.floor), dir)
+    led.draw(liftDisplay(southGateBridgeLift, ride.floor), dir)
     cabin.g.position.set(southGateBridgeLift.x, ride.y, southGateBridgeLift.z)
     cabin.slide(activeSide, open)
     cabin.select(ride.to, ride.y !== ride.to)

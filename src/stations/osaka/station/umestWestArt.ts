@@ -882,8 +882,7 @@ function drawUmestNorthWing(b: Batch) {
       )
       b.wall(frontX + 0.58, 2.34, cz, span - 1.1, 0.74, -pi / 2, bpMenu)
     } else {
-      // 103 Akafuku (matches 1f_umest_103_akafuku_west_gate_2026.webp!)
-      // Warm hinoki timber lattice frame, glowing shoji grid, white noren curtain & illuminated display case
+      // North wing 103: the lit case and curtain are recessed behind the timber uprights.
       for (const s of [-1, 1]) {
         b.block(frontX + 0.3, 1.66, cz + s * (span * 0.5 - 0.14), 0.9, 3.32, 0.24, hinoki)
       }
@@ -891,22 +890,33 @@ function drawUmestNorthWing(b: Batch) {
       b.block(frontX + 0.22, 3.04, cz, 0.72, 0.24, span - 0.2, 0xc89a64)
       b.block(frontX + 0.08, 3.18, cz, 0.48, 0.04, span - 0.3, 0xffeec4, glow)
       // Glowing rear shoji screen grid (障子)
-      b.block(backX - 0.08, 1.88, cz, 0.04, 1.56, span - 2.2, 0xfff5db, glow)
+      b.block(backX - 0.08, 1.88, cz, 0.04, 1.56, span - 2.2, 0xe3cfaa, glow)
       for (let m = -5; m <= 5; m++) {
-        b.block(backX - 0.11, 1.88, cz + m * 0.42, 0.03, 1.58, 0.032, hinoki)
+        b.block(backX - 0.119, 1.88, cz + m * 0.42, 0.03, 1.58, 0.028, 0x65432b)
       }
       for (const hy of [1.4, 1.72, 2.04, 2.36]) {
-        b.block(backX - 0.11, hy, cz, 0.03, 0.032, span - 2.2, hinoki)
+        b.block(backX - 0.129, hy, cz, 0.03, 0.026, span - 2.2, 0x724e32)
       }
       // Timber counter with warm backlit lattice showcase + iconic red/pink Akafuku boxes
-      b.block(frontX + 0.38, 0.52, cz, 0.86, 0.96, span - 0.8, 0x9c7246)
-      b.block(frontX + 0.02, 0.06, cz, 0.08, 0.04, span - 0.9, 0xffe6b2, glow)
-      b.block(frontX + 0.14, 0.66, cz, 0.32, 0.58, span - 1.3, 0xfff1d0, glow)
-      for (let g = -7; g <= 7; g++) {
-        b.block(frontX - 0.02, 0.66, cz + g * 0.34, 0.025, 0.6, 0.025, 0x8a623a)
-      }
-      for (let k = -3; k <= 3; k++) {
-        b.block(frontX + 0.24, 1.08, cz + k * 0.62, 0.26, 0.11, 0.36, k % 2 === 0 ? 0xe89ca4 : 0xb53238)
+      b.block(frontX + 0.4, 0.51, cz, 0.86, 0.98, span - 0.8, 0xbf905e)
+      b.block(frontX - 0.052, 0.51, cz, 0.04, 0.72, span - 1.23, 0xe3ac67, glow)
+      for (let g = -38; g <= 38; g++)
+        b.block(frontX - 0.099, 0.52, cz + g * 0.075, 0.055, 0.81, 0.044, 0x805033)
+      for (const h of [0.115, 0.92])
+        b.block(frontX - 0.075, h, cz, 0.17, 0.062, span - 0.8, 0x825738)
+      b.block(frontX - 0.16, 0.19, cz, 0.042, 0.032, span - 1.0, 0xfdd17b, glow)
+      b.block(frontX + 0.27, 1.026, cz, 0.9, 0.062, span - 0.78, 0x523121)
+      b.block(frontX - 0.13, 1.207, cz, 0.011, 0.295, span - 1.18, 0xc1dcdf, glass)
+      b.block(frontX + 0.22, 1.362, cz, 0.712, 0.016, span - 1.17, 0xdededa, glass)
+      for (const u of [-2.94, -1.47, 0, 1.47, 2.94])
+        b.block(frontX - 0.106, 1.213, cz + u, 0.036, 0.304, 0.025, 0xd2b07d, steel)
+      for (let k = -5; k <= 5; k++) {
+        const v = cz + k * 0.52
+        b.block(frontX + 0.24, 1.087, v, 0.323, 0.055, 0.36, 0x4e2a20)
+        b.block(frontX + 0.24, 1.147, v, 0.3, 0.068, 0.35, k % 3 === 0 ? 0xa33438 : 0xf3c9c2)
+        b.block(frontX + 0.24, 1.149, v + 0.039, 0.31, 0.074, 0.106, 0xfff4e0)
+        b.block(frontX + 0.081, 1.148, v + 0.039, 0.012, 0.043, 0.04, 0x9e3032)
+        b.block(frontX - 0.034, 1.101, v, 0.013, 0.084, 0.16, 0xffedd1, solid, 0, 0, -0.24)
       }
       // Crisp white hanging noren curtain (暖簾) with sumi-ink "赤福" calligraphy
       const norenMat = signMaterial(
@@ -914,17 +924,33 @@ function drawUmestNorthWing(b: Batch) {
         span - 0.5,
         0.58,
         (c, w, h) => {
-          c.fillStyle = '#f6f3eb'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#c8c0b0'
-          for (let i = 1; i < 6; i++) c.fillRect((w * i) / 6 - 3, h * 0.15, 6, h * 0.85)
-          label(c, '赤', w * 0.25, h * 0.54, h * 0.62, '#1d1917', 860, 'center')
-          label(c, '福', w * 0.42, h * 0.54, h * 0.62, '#1d1917', 860, 'center')
-          label(c, '103  伊勢名物  赤福・五十鈴茶屋', w * 0.74, h * 0.54, h * 0.26, '#5c4b3c', 680, 'center', w * 0.42)
+          for (let i = 0; i < w; i++) {
+            const fold = Math.pow(Math.abs(Math.cos((i / w) * 8 * pi)), 26)
+            const lum = Math.round(248 - 35 * fold - 6 * Math.sin(i * 0.054))
+            c.fillStyle = 'rgb(' + lum + ',' + (lum - 3) + ',' + (lum - 10) + ')'
+            c.fillRect(i, 0, 1, h)
+          }
+          for (let i = 1; i < 8; i++) {
+            c.fillStyle = '#65432f'
+            c.fillRect((w * i) / 8 - 2, h * 0.16, 4, h * 0.84)
+          }
+          c.fillStyle = '#211910'
+          c.textAlign = 'center'
+          c.textBaseline = 'middle'
+          c.font = 'bold ' + Math.round(h * 0.8) + 'px "Yu Mincho", "Noto Serif JP", serif'
+          c.fillText('赤', w * 7 / 16, h * 0.56)
+          c.fillText('福', w * 9 / 16, h * 0.56)
+          label(c, '伊勢名物', w * 5 / 16, h * 0.35, h * 0.18, '#5c4230', 650, 'center')
+          c.fillStyle = '#a8322c'
+          c.fillRect(w * 0.61, h * 0.55, h * 0.125, h * 0.22)
         },
         { pxPerMeter: 240, maxW: 1280, maxH: 192, lit: true, name: 'UMEST 103 Akafuku noren', theme: 'oscLight', texts: ['赤福', '五十鈴茶屋'], role: 'storefront' },
       )
       b.wall(frontX - 0.04, 2.66, cz, span - 0.5, 0.58, -pi / 2, norenMat)
+      for (let n = 0; n < 8; n++) {
+        const v = cz + (n - 3.5) * (span - 0.5) / 8
+        b.block(frontX - 0.002, 2.644, v, 0.047, 0.562 + (n % 3) * 0.029, (span - 0.5) / 8 - 0.018, 0xf5ede0)
+      }
     }
     contact(b, frontX, 0.011, cz, 1.4, span)
   }

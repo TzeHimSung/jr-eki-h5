@@ -3,16 +3,15 @@ import assert from 'node:assert/strict'
 import * as T from 'three'
 import { cameraClip } from '../../../src/core/cameraClip.ts'
 import { controller } from '../../../src/core/controller.ts'
+import { landing } from '../../../src/core/lift.ts'
 import {
   platformAeds,
   platformBenches,
   platformControlCores,
   platformEmergencyUnits,
-  platformKiosks,
   platformOverheadSafety,
   platformStaffBooths,
   platformVendingBanks,
-  platformWaitingRooms,
 } from '../../../src/stations/osaka/rail/platformAmenitiesLayout.ts'
 import { doorCenters, platforms, ropePosts, tracks } from '../../../src/stations/osaka/rail/rail.ts'
 import { surveySpots } from '../../../src/stations/osaka/surveySpots.ts'
@@ -62,9 +61,9 @@ const PHASE5_SURVEY_SPOTS = [
   'p5-78-east-ext-signals',
   'p5-bridge-acoustic-soffit',
   'p5-great-roof-gable-south',
-  // Safety / Rope Doors / Kiosk / Staff / Decals (6)
+  // Safety / Rope Doors / Seats / Staff / Decals (6)
   'p5-34-rope-doors-safety',
-  'p5-12-kiosk-7eleven',
+  'p5-12-west-seats',
   'p5-56-staff-booth-aed',
   'p5-78-smoke-core-benches',
   'p5-11-express-decals-tactile',
@@ -72,12 +71,12 @@ const PHASE5_SURVEY_SPOTS = [
 ]
 
 test('Phase 5 Rope Screen Doors & Platform Amenities Layout: 2026 factual counts, zero fictional kiosks/smoking rooms, clean bilingual copy', () => {
-  // 1. 2026 rope screen doors enabled on Tracks 3, 4, 5, 8
+  // 3 and 4 are in the fiscal-year programme, not commissioned by the reference day.
   const byBarrier = (kind) => tracks.filter((t) => t.barrier === kind).map((t) => t.number)
-  assert.deepEqual(byBarrier('rope'), [3, 4, 5, 8])
+  assert.deepEqual(byBarrier('rope'), [5, 8])
   assert.deepEqual(byBarrier('sliding'), [1, 2, 6, 7])
   assert.deepEqual(byBarrier('screen'), [21])
-  for (const n of [3, 4, 5, 8]) {
+  for (const n of byBarrier('rope')) {
     const t = tracks.find((tr) => tr.number === n)
     const posts = ropePosts(t)
     for (const x of doorCenters(t)) {
@@ -86,35 +85,19 @@ test('Phase 5 Rope Screen Doors & Platform Amenities Layout: 2026 factual counts
     }
   }
 
-  // 2. Kiosk factual accuracy: active kiosk12 on Platform 1/2 only; 5/6 & 7/8 converted; zero fictional kiosks or smoking rooms
-  assert.equal(platformKiosks.length, 1)
-  assert.equal(platformKiosks[0].id, 'kiosk12')
-  assert.equal(platformKiosks[0].platform, 1)
-  assert.equal(
-    platformKiosks.some((k) => [3, 4, 5, 6, 7, 8, 9, 10].includes(k.platform)),
-    false,
-    'no fictional or retired kiosks allowed on Platforms 3/4, 5/6, 7/8, or 9/10',
-  )
-  assert.equal(w.places.some((p) => p.id === 'kiosk56' || p.id === 'kiosk78'), false, 'stale kiosk56/kiosk78 pins must be removed')
-  assert.equal(
-    w.places.some((p) => /smok|喫煙|吸烟/i.test(`${p.id} ${p.name['zh-CN']} ${p.name.en} ${p.jp}`)),
-    false,
-    'no platform smoking room pins allowed (all JR Osaka platform smoking rooms closed)',
-  )
-
-  const kioskPin = w.places.find((p) => p.id === 'kiosk12')
-  assert.ok(kioskPin, 'missing integrated kiosk12 pin')
-  assert.equal(w.paid(kioskPin), true, 'kiosk12 pin must be inside paid zone')
-  assert.equal(w.walkY(kioskPin.x, kioskPin.y, kioskPin.z, 0.3), kioskPin.y, 'kiosk12 pin must be walkable')
-  assert.doesNotMatch(
-    kioskPin.name.en + ' ' + kioskPin.info.en,
-    /\p{Script=Han}/u,
-    'kiosk12 English copy must contain zero CJK characters',
-  )
+  // The current operator list confirms only the two shops on 11.
+  // No open kiosk can be inferred from the old 1/2 marker alone.
+  assert.equal(w.places.some((p) => ['kiosk12','kiosk56','kiosk78'].includes(p.id)), false)
+  const islandPins = w.places.filter((p) => (p.y === 6 || p.y === -12) && w.paid(p))
+  assert.equal(islandPins.some((p) => /smok|喫煙|吸烟/i.test(p.jp + p.name.en + p.name['zh-CN'])), false)
+  assert.deepEqual(islandPins.filter((p) => p.jp.includes('待合室')).map((p) => p.id), ['waitingRoom11'])
+  for (const p of islandPins) {
+    assert.equal(w.walkY(p.x, p.y, p.z, 0.3), p.y, p.id)
+    assert.doesNotMatch(p.name.en + ' ' + p.info.en, /\p{Script=Han}/u, p.id)
+  }
   assert.equal(new Set(w.places.map((p) => p.id)).size, w.places.length, 'duplicate place IDs detected')
 
-  // 3. 6 elevated 駅員詰所 (incl. staffBooth56), 3 FR control cores (incl. controlCore78), 18 vending, 34 benches, 11 AEDs, 105 emergency, 138 overhead
-  assert.equal(platformWaitingRooms.length, 7)
+
   assert.equal(platformStaffBooths.length, 6)
   assert.deepEqual(
     platformStaffBooths.map((s) => s.id),
@@ -126,9 +109,10 @@ test('Phase 5 Rope Screen Doors & Platform Amenities Layout: 2026 factual counts
     ['controlCore34', 'controlCore56', 'controlCore78'],
   )
   assert.equal(platformVendingBanks.length, 18)
-  assert.equal(platformBenches.length, 34)
+  assert.equal(platformBenches.length, 41)
   assert.equal(platformAeds.length, 11)
-  assert.equal(platformEmergencyUnits.length, 105)
+  assert.equal(platformEmergencyUnits.filter((p) => p.y === 6).length, 105)
+  assert.equal(platformEmergencyUnits.filter((p) => p.y === -12).length, 8)
   assert.equal(platformOverheadSafety.length, 138)
 
   // All 15 tracks host overhead safety equipment with >= 2.60 m bottom clearance
@@ -139,13 +123,13 @@ test('Phase 5 Rope Screen Doors & Platform Amenities Layout: 2026 factual counts
     assert.ok(item.mountY - halfH >= 2.6, `overhead safety ${item.id} headroom < 2.60 m: ${item.mountY - halfH}`)
   }
 
-  // All floor-standing booths, control cores, kiosk12 and bench clusters are solid obstacles
-  for (const solidObj of [...platformKiosks, ...platformStaffBooths, ...platformControlCores, ...platformBenches]) {
+  // Platform equipment and the open bench bases still block walking.
+  for (const solidObj of [...platformStaffBooths, ...platformControlCores, ...platformBenches]) {
     assert.equal(w.walkY(solidObj.x, solidObj.y, solidObj.z, 0.05), undefined, `solid ${solidObj.id} must block walkY`)
   }
 })
 
-test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Express/Direct-Rapid Decals', () => {
+test('Phase 5 Platform Safety Art, Tactile Links & Upgraded Express/Direct-Rapid Decals', () => {
   resetArt()
   installCanvasMock()
   paintedTexts.length = 0
@@ -156,8 +140,9 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
     tickTransport(0, { x: (p.from + p.to) * 0.5, y: p.y, z: p.points[0][1] })
   }
 
-  // 1. Verify lateral yellow tactile guide strips across all 8 islands = 1,499 quads, 0 unwalkable, all facing +Y
-  let totalTactileQuads = 0
+  // Include the recessed western exits, lift bypasses and paired wells.
+  const platformDoors = w.lifts.filter((l) => l.platform)
+  assert.equal(platformDoors.length, 20)
   let unwalkableQuads = 0
   let invertedNormals = 0
   const pt = new T.Vector3()
@@ -175,7 +160,7 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
     }
     const quads = pos.count / 4
     assert.ok(quads > 0, `island ${p.number} tactile mesh must have >0 quads`)
-    totalTactileQuads += quads
+    const pads = []
     for (let q = 0; q < quads; q++) {
       let cx = 0,
         cz = 0
@@ -184,10 +169,14 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
         cx += pt.x * 0.25
         cz += pt.z * 0.25
       }
+      pads.push({ x: cx, z: cz })
       if (w.walkY(cx, p.y, cz, 0.02) !== p.y) unwalkableQuads++
     }
+    for (const lift of platformDoors.filter((l) => l.platform === p.number)) {
+      const door = landing(lift, p.y)
+      assert.ok(pads.some((q) => Math.hypot(q.x - door.x, q.z - door.z) < 0.12), 'missing pad at ' + lift.ref)
+    }
   }
-  assert.equal(totalTactileQuads, 1499, `expected 1,499 tactile quads across all 8 islands, got ${totalTactileQuads}`)
   assert.equal(unwalkableQuads, 0, `found ${unwalkableQuads} unwalkable tactile quads`)
   assert.equal(invertedNormals, 0, `found ${invertedNormals} inverted/backface-culled tactile vertices (normal.y <= 0.99)`)
 
@@ -207,7 +196,6 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
   })
   assert.equal(doubleSidedSignage, 0, 'Phase 5 platform signage must never use DoubleSide')
   for (const role of [
-    'platform-kiosk-fascia',
     'platform-staff-booth-fascia',
     'platform-smoke-control-core',
     'platform-aed-cabinet',
@@ -226,8 +214,6 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
 
   const allText = [...paintedTexts, ...sceneTexts].join('\n')
   for (const token of [
-    '7-ELEVEN',
-    'セブン-イレブン キヨスク 1番のりば',
     '駅員詰所',
     '排煙制御盤',
     'AED',
@@ -244,6 +230,8 @@ test('Phase 5 Platform Safety Art, Tactile Links (1,499 quads) & Upgraded Expres
   ]) {
     assert.ok(allText.includes(token), `missing expected Phase 5 platform text: ${token}`)
   }
+  assert.ok(!matRoles.has('platform-kiosk-fascia'))
+  assert.ok(!allText.includes('セブン-イレブン キヨスク 1番のりば'))
   assert.equal(allText.includes('喫煙ルーム'), false, 'no smoking room signage allowed on platforms')
 })
 

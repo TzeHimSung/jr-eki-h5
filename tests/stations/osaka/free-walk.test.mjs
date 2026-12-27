@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, PerspectiveCamera, Vector3 } from 'three'
 import { controller } from '../../../src/core/controller.ts'
-import { rampPoint, underpassHeight } from '../../../src/core/world.ts'
+import { rampPoint, railMargin, underpassHeight } from '../../../src/core/world.ts'
 import { trackAt, platforms, platformAt } from '../../../src/stations/osaka/rail/rail.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 
@@ -104,26 +104,33 @@ test('The actual walls of the mezzanines, bridge over the tracks and underground
 
 test('The first and last stair bays stay inside the paid concourse and meet the mezzanine across their width', () => {
   for (const p of platforms.filter((p) => p.y === 6)) {
-    const west = w.ramps.find((r) => r.from.y === 0 && r.platform === p.number && r.from.x < -145)
-    assert.ok(west && west.to.x > p.from + 1 && west.to.x < -172, p.number)
-    assert.ok(w.paid(west.from) && w.paid(west.to))
+    const west = w.ramps.filter((r) => r.from.y === 0 && r.platform === p.number && r.from.x < -145)
+    assert.equal(west.length, p.number === 11 ? 1 : p.number === 1 ? 3 : 2)
+    for (const r of west) {
+      assert.ok(r.to.x < -166 && r.to.x > (p.number === 1 ? -190 : p.from + 1))
+      assert.ok(w.paid(r.from) && w.paid(r.to))
+    }
     for (const r of w.ramps.filter((r) => r.platform === p.number && r.to.y === 3 && r.to.x > 53)) {
-      for (const offset of r.paired ? [-0.65, 0.65] : [-0.73, 0.73]) {
-        const u = rampPoint(r, r.length + 0.001, offset * r.w)
+      // Sample the capsule up to the actual usable edge of a narrow
+      // lane; the remainder is the post itself, not an open landing.
+      const outer = r.w - (r.moving ? 0.39 : 0.36)
+      for (const offset of [-outer, outer]) {
+        const u = rampPoint(r, r.length + 0.001, offset)
         assert.equal(w.walkY(u.x, 3, u.z), 3, p.number)
       }
     }
   }
 })
-test('Sakurabashi overhead signs and departures stay below the intermediate walkway', async () => {
+test('The east-west M2 connection and the foot of the Sakurabashi approach are unobstructed', async () => {
   const { Scene } = await import('three')
   const { visualProbe } = await import('../../../tools/clearance.mjs')
   const { halls } = await import('../../../src/stations/osaka/station/halls.ts')
   const scene = new Scene(),
     view = halls(scene)
   const probe = visualProbe(scene, (p) => view(0, p))
-  for (let x = -112.5; x <= -101.5; x += 0.25) {
-    probe.scan({ x, y: 3, z: 37.4 }, { x, y: 3, z: 37 }, 'Sakurabashi')
+  for (let x = -111.5; x <= -100; x += 0.25) {
+    probe.scan({ x, y: 3, z: 11.2 }, { x, y: 3, z: 11.6 }, 'Sakurabashi')
+    assert.equal(w.walkY(x, 3, 37.4), undefined, 'no former M2 deck over the gates')
   }
   assert.deepEqual([...probe.hits.values()].slice(0, 4), [])
 })
@@ -168,8 +175,8 @@ test('The coach windshield, pedestrian bridge supports and public ticket counter
     assert.equal(w.walkY(x, 0, z), undefined, [x, z].join())
   }
   for (const gate of w.gates) {
-    const x = gate.x + Math.cos(gate.yaw) * gate.sign * 0.534 + Math.sin(gate.yaw) * 9.33
-    const z = gate.z - Math.sin(gate.yaw) * gate.sign * 0.534 + Math.cos(gate.yaw) * 9.33
+    const x = gate.x + Math.cos(gate.yaw) * gate.sign * 0.534 + Math.sin(gate.yaw) * (gate.counterV - 1.84)
+    const z = gate.z - Math.sin(gate.yaw) * gate.sign * 0.534 + Math.cos(gate.yaw) * (gate.counterV - 1.84)
     assert.equal(w.walkY(x, gate.y, z), undefined, gate.name)
   }
 })
@@ -234,7 +241,7 @@ test('West Gate signs between 9/10 and 11 leave the entire inclined entrance ope
     view = wayfinding(scene)
   const probe = visualProbe(scene, view)
   const ramps = w.ramps.filter((r) => r.platform === 9 && r.from.x < -145)
-  assert.equal(ramps.length, 1)
+  assert.equal(ramps.length, 2)
   inclineClearance({ ...w, ramps }, probe)
   assert.deepEqual([...probe.hits.values()], [])
 })
@@ -288,8 +295,10 @@ test('The champagne cladding of the north bank leaves full headroom beneath the 
   scene.updateMatrixWorld(true)
   let seen = 0
   for (const r of w.ramps.filter((r) => r.to.z === -82.4 || r.to.z === -70)) {
-    for (const s of [-0.7, -0.51, 0, 0.51, 0.7]) {
-      const q = rampPoint(r, ((underpassHeight + 0.001) * r.length) / (r.to.y - r.from.y), s * r.w)
+    // Keep all five samples inside the player clearance even under a single belt.
+    const span = Math.min(0.7 * r.w, r.w - railMargin(r) - 0.31)
+    for (const s of [-1, -0.73, 0, 0.73, 1]) {
+      const q = rampPoint(r, ((underpassHeight + 0.001) * r.length) / (r.to.y - r.from.y), s * span)
       q.y = r.from.y
       if (w.walkY(q.x, q.y, q.z) !== q.y) continue
       seen++

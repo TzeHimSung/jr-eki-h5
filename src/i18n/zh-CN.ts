@@ -61,6 +61,8 @@ export const zh = {
   view: '广场',
   changeFloors: '换层',
   selectFloor: '选择楼层',
+  sit: '坐下',
+  stand: '起身',
   elevator: '电梯',
   liftRide: '乘电梯到 {floor}',
   navigate: '开始导航',

@@ -17,7 +17,7 @@ import { beltCenter, rampPoint } from '../../../core/world.ts'
 import { areas, atriumFlights, fixtures } from '../layout.ts'
 
 import { flightX as longFlightX } from '../districts/north/northRoofLayout.ts'
-import { atriumLiftZ } from '../lifts/atriumLiftLayout.ts'
+import { atriumLift, atriumLiftZ } from '../lifts/atriumLiftLayout.ts'
 import { galleryWall } from './atriumGallery.ts'
 import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
 import { JR, SIGN_THEMES, drawArrow, drawFloorCircle, drawOperatorBadge, signMaterial } from '../signage/index.ts'
@@ -363,23 +363,17 @@ function liftBank(b: Batch) {
   const upright = 0xc9c9c5
   b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)
   b.wall(x, h / 2, f.z0 + 0.021, w, h, pi, tint, 0x344954)
-  // Split the east shaft backing wall cleanly around the south car's
-  // interactive doorways on 1F (0..2.26), 2F (6..8.26), 3F (12..14.26),
-  // 5F (18..20.26), 7F (26..28.26) and 10F (39..41.26). Stop 0.16 m short of
-  // f.z1 so the south fluted champagne grille panel seats cleanly with zero overlap.
+  // Only cut served floors in the glass shaft. The 7F bridge passes a
+  // continuous wall; the 11F head of the shaft sits inside the cinema.
   const doorLo = atriumLiftZ - 0.62
   const doorHi = atriumLiftZ + 0.62
   const southInner = f.z1 - 0.16
   b.block(f.x1 - 0.22, h / 2, (f.z0 + doorLo) / 2, 0.44, h, doorLo - f.z0, 0x263140)
   b.block(f.x1 - 0.22, h / 2, (doorHi + southInner) / 2, 0.44, h, southInner - doorHi, 0x263140)
-  for (const [y0, y1] of [
-    [2.26, 6],
-    [8.26, 12],
-    [14.26, 18],
-    [20.26, 26],
-    [28.26, 39],
-    [41.26, h],
-  ]) {
+  const openings = atriumLift.levels.filter((y) => y >= 0 && y < h)
+  for (const [i, y] of openings.entries()) {
+    const y0 = y + 2.26
+    const y1 = openings[i + 1] ?? h
     b.block(f.x1 - 0.22, (y0 + y1) / 2, atriumLiftZ, 0.44, y1 - y0, doorHi - doorLo, 0x263140)
   }
   const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)

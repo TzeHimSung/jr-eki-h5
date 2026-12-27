@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
 import { controller } from '../../../src/core/controller.ts'
-import { landing, liftAt, liftFloor, liftStep } from '../../../src/core/lift.ts'
+import { landing, liftAt, liftDisplay, liftFloor, liftStep } from '../../../src/core/lift.ts'
 import { makeGuide } from '../../../src/core/route.ts'
 import { localPoint } from '../../../src/core/world.ts'
 import { atriumLift, atriumLiftPlan } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
@@ -153,14 +153,14 @@ test('Phase 1 Lifts: all 23 jrLiftArt banks, atriumLiftArt & southGateBridgeLift
   }
 
   // 3. southGateBridgeLiftArt live idle LED tracking across 2F <-> 3F
-  const sgPortal3 = scene.getObjectByName('South Gate Bridge lift 3F')
-  assert.ok(sgPortal3, 'missing South Gate Bridge lift 3F portal')
+  const sgPortal3 = scene.getObjectByName('South Gate Bridge lift 3H')
+  assert.ok(sgPortal3, 'missing South Gate Bridge lift upper portal')
   const sgLed = findLedCanvas(sgPortal3, 256, 128)
   assert.ok(sgLed, 'missing 256x128 LED canvas for southGateBridgeLiftArt')
   for (const [y, expected] of [
-    [6, '2F'],
-    [12, '3F'],
-    [6, '2F'],
+    [6, '3L'],
+    [12, '3H'],
+    [6, '3L'],
   ]) {
     tickLifts(0, landing(southGateBridgeLift, y), undefined)
     assert.equal(
@@ -183,8 +183,8 @@ test('Phase 1 Lifts: all 23 jrLiftArt banks, atriumLiftArt & southGateBridgeLift
 })
 
 test('Phase 1 Lifts: atriumLift 8 stops incl. 3F (atriumLift3) with public-only 3F<->5F and 3F<->2F routes and rides', async (t) => {
-  assert.deepEqual(atriumLift.levels, [-12, -6, 0, 6, 12, 18, 26, 39])
-  assert.deepEqual(atriumLift.numbers, [-2, -1, 1, 2, 3, 5, 7, 10])
+  assert.deepEqual(atriumLift.levels, [-12, -6, 0, 6, 12, 18, 39, 45])
+  assert.deepEqual(atriumLift.numbers, [-2, -1, 1, 2, 3, 5, 10, 11])
   assert.equal(atriumLiftPlan.pins.length, 8)
 
   const p3 = pin('atriumLift3')
@@ -246,6 +246,14 @@ test('Phase 1 Lifts: southGateBridgeLift (I) 2F<->3F through-car rides, reverse 
   assert.ok(w.lifts.includes(southGateBridgeLift))
   assert.deepEqual(southGateBridgeLift.levels, [6, 12])
   assert.deepEqual(southGateBridgeLift.numbers, [2, 3])
+  for (const [i, code] of ['3L', '3H'].entries()) {
+    const y = southGateBridgeLift.levels[i]
+    const p = landing(southGateBridgeLift, y)
+    assert.equal(liftDisplay(southGateBridgeLift, southGateBridgeLift.numbers[i]), code)
+    assert.equal(w.floorLabel(p), code)
+    assert.equal(w.floorNames[w.floorIndex(y)], i === 0 ? '2F' : '3F')
+    assert.ok(w.zone(p).jp.includes(code))
+  }
   assert.deepEqual(southGateBridgeLift.shaft.sides, [1, -1])
   assert.equal(southGateBridgeLiftPlan.pins.length, 2)
 

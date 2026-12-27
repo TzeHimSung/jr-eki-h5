@@ -1,10 +1,11 @@
 import { floorplan } from '../../../kit/floorplan.ts'
+import { bridgeLine, centralLine, umekitaFrame } from './jrGateLayout.ts'
 
 // Concourse-side JR station amenities (fare adjustment machines, coin lockers,
 // restroom porticos, waiting benches) across 1F Central/Sakurabashi paid halls,
 // 3F Bridge Gate paid concourse, and B1 Umekita paid concourse.
 // Coordinates stay flush against outer concourse walls and clear of ramps/lanes.
-export const umekitaFrame = { x: -184, z: -169, yaw: 0.54 } as const
+export { umekitaFrame }
 
 export const concourseFacilityPlan = floorplan()
 const g = concourseFacilityPlan.at()
@@ -19,67 +20,45 @@ export type FacilityBank = {
   readonly d: number
   readonly h: number
   readonly face: 'north' | 'south' | 'east' | 'west'
-  readonly kind: 'fareAndLockers' | 'restroom' | 'bench'
+  readonly kind: 'fareAndLockers' | 'fare' | 'locker' | 'restroom' | 'bench'
   readonly titleJp?: string
   readonly titleEn?: string
   readonly local?: 'umekita'
 }
 
+export const umekitaFare: FacilityBank = {
+  id: 'umekitaPaidWestFare', y: -6, x: -0.85, z: 13.12, w: 1.18, d: 2.96, h: 2.42, face: 'west',
+  kind: 'fare', titleJp: 'のりこし精算機', titleEn: 'Fare Adjustment', local: 'umekita',
+}
+export const umekitaPaidLocker: FacilityBank = {
+  id: 'umekitaPaid21Locker', y: -6, x: -13.67, z: 16.14, w: 4.42, d: 0.97, h: 2.42, face: 'south',
+  kind: 'locker', titleJp: 'ロッカー', titleEn: 'Lockers', local: 'umekita',
+}
+export const umekitaWestBench: FacilityBank = {
+  id: 'umekitaPaidWestBench', y: -6, x: -67.1, z: 22.0, w: 0.9, d: 5.4, h: 0.95, face: 'east',
+  kind: 'bench', local: 'umekita',
+}
+
+export function farePositions(bank: FacilityBank) {
+  const w = bank.face === 'east' || bank.face === 'west' ? bank.d : bank.w
+  if (bank.kind === 'locker') return []
+  return Array.from({ length: w >= 9 ? 3 : 2 }, (_, i) => 0.86 - w / 2 + 1.16 * i)
+}
+
+// Fare machine positions are inside the two halves of Central Gate,
+// and in front of the west jamb at Sakurabashi. The toilets signed
+// overhead are on M2, not duplicate doors in the end walls at 1F.
+export const platformFareBanks = [
+  ...[-1,1].map((d) => ({
+    id: d<0 ? 'centralNorth' : 'centralSouth', y:0,
+    x: centralLine.x-0.804, z: centralLine.z + d*centralLine.counterV, w:1.12,d:2.94,h:2.387,
+    face:'west' as const,kind:'fare' as const,titleJp:'のりこし精算機', titleEn:'Fare Adjustment',
+  })),
+  { id:'sakura', y:0,x:-117.189,z:35.956,w:3.415,d:0.974,h:2.356,
+    face:'north' as const,kind:'fare' as const,titleJp:'のりこし精算機',titleEn:'Fare Adjustment' },
+] as const
 export const facilityBanks: readonly FacilityBank[] = [
-  // 1F Central Paid Concourse (x in [-48, -17], z in [-60, 46]; under M2 soffit y=2.81)
-  {
-    id: 'centralPaidNorth',
-    y: 0,
-    x: -38.0,
-    z: -59.2,
-    w: 11.4,
-    d: 1.2,
-    h: 2.38,
-    face: 'south',
-    kind: 'fareAndLockers',
-    titleJp: 'のりこし精算機・コインロッカー',
-    titleEn: 'Fare Adjustment · Coin Lockers',
-  },
-  {
-    id: 'centralPaidSouth',
-    y: 0,
-    x: -38.5,
-    z: 45.25,
-    w: 9.6,
-    d: 1.1,
-    h: 2.52,
-    face: 'north',
-    kind: 'restroom',
-    titleJp: '中央改札内 お手洗い',
-    titleEn: 'Restrooms · Multi-purpose',
-  },
-  // 1F Sakurabashi Paid Concourse (x in [-122, -82], z in [-60, 37]; M2 ends at x=-101)
-  {
-    id: 'sakuraPaidNorthWC',
-    y: 0,
-    x: -95.2,
-    z: -59.25,
-    w: 8.8,
-    d: 1.1,
-    h: 2.52,
-    face: 'south',
-    kind: 'restroom',
-    titleJp: '桜橋改札内 お手洗い',
-    titleEn: 'Restrooms · Multi-purpose',
-  },
-  {
-    id: 'sakuraPaidNorthFare',
-    y: 0,
-    x: -86.6,
-    z: -59.2,
-    w: 6.4,
-    d: 1.2,
-    h: 2.38,
-    face: 'south',
-    kind: 'fareAndLockers',
-    titleJp: 'のりこし精算機・ロッカー',
-    titleEn: 'Fare Adjustment · Lockers',
-  },
+  ...platformFareBanks,
   // 3F Bridge Gate Paid Concourse (x in [6, 34], z in [-59, 46]; clear north of B11 at z=-46)
   // Note: the sky-blue ICOCA fare-adjustment booth moved to its real south-west paid exit corner
   // in bridgeFareBooths below (rendered with bespoke JR West ICOCA graphics in bridgeConcourseArt.ts).
@@ -96,36 +75,7 @@ export const facilityBanks: readonly FacilityBank[] = [
     titleJp: '連絡橋口内 お手洗い',
     titleEn: 'Restrooms · Multi-purpose',
   },
-  // B1 Umekita Paid Concourse (umekita local frame: u in [-68, 0], v in [-24, 40])
-  // Note: Sensor restrooms + nursing room (トイレDX) moved to umekitaLaboLayout.ts
-  // beside AE/97 on the north paid wall (u in [-55.6, -41.4], v=-23.1), freeing the
-  // west focal wall (u=-68, v in [-4.5, +9.5]) for the 14 m JR WEST LABO projection wall.
-  {
-    id: 'umekitaPaidWestFare',
-    y: -6,
-    x: -11.5,
-    z: -23.25,
-    w: 8.8,
-    d: 1.2,
-    h: 2.42,
-    face: 'south',
-    kind: 'fareAndLockers',
-    titleJp: 'のりこし精算機・コインロッカー',
-    titleEn: 'Fare Adjustment · Coin Lockers',
-    local: 'umekita',
-  },
-  {
-    id: 'umekitaPaidWestBench',
-    y: -6,
-    x: -67.1,
-    z: 22.0,
-    w: 0.9,
-    d: 5.4,
-    h: 0.95,
-    face: 'east',
-    kind: 'bench',
-    local: 'umekita',
-  },
+  umekitaFare, umekitaPaidLocker, umekitaWestBench,
 ] as const
 
 for (const bank of facilityBanks) {
@@ -172,7 +122,7 @@ export const bridgePaidColumns: readonly BridgeColumnSpec[] = [
   {
     id: 'col910',
     x: 19.8,
-    z: -32.6,
+    z: -32.03,
     w: 1.04,
     d: 1.04,
     h: 5.14,
@@ -225,7 +175,7 @@ export const bridgePaidColumns: readonly BridgeColumnSpec[] = [
   {
     id: 'col12',
     x: 19.8,
-    z: 36.7,
+    z: 35.28,
     w: 1.04,
     d: 1.04,
     h: 5.14,
@@ -249,15 +199,13 @@ export type BridgeFareBoothSpec = {
   readonly kind: 'icocaFare' | 'icocaChargeAed'
 }
 
-// Sky-blue ICOCA fare-adjustment booth placed at the real south-west paid exit corner
-// adjacent to the Bridge Gate (z∈[9.35, 14.95]), paired with an ICOCA charge + AED bay
-// at the north-west paid corner (z∈[-12.6, -7.8]), both flush against the x=6.20 fare wall.
+// Each paid station faces away from the public counter on the other side.
 export const bridgeFareBooths: readonly BridgeFareBoothSpec[] = [
   {
     id: 'bridgePaidIcocaSouth',
     y: 12,
     x: 6.84,
-    z: 12.15,
+    z: bridgeLine.z + bridgeLine.counterV,
     w: 1.2,
     d: 5.6,
     h: 3.08,
@@ -268,7 +216,7 @@ export const bridgeFareBooths: readonly BridgeFareBoothSpec[] = [
     id: 'bridgePaidIcocaNorthAed',
     y: 12,
     x: 6.84,
-    z: -10.2,
+    z: bridgeLine.z - bridgeLine.counterV,
     w: 1.2,
     d: 4.8,
     h: 3.08,
@@ -292,7 +240,7 @@ export type BridgeVendingSpec = {
 
 export const bridgeVendingBanks: readonly BridgeVendingSpec[] = [
   { id: 'paidCuricoNW', y: 12, x: 6.76, z: -42.5, w: 0.9, d: 2.4, h: 1.94, face: 'east', count: 2, kind: 'curico' },
-  { id: 'paidCuricoSW', y: 12, x: 6.76, z: 18.8, w: 0.9, d: 2.4, h: 1.94, face: 'east', count: 2, kind: 'curico' },
+  { id: 'paidCuricoSW', y: 12, x: 6.76, z: 22.24, w: 0.9, d: 2.4, h: 1.94, face: 'east', count: 2, kind: 'curico' },
   { id: 'paidCuricoNorth', y: 12, x: 29.2, z: -58.35, w: 3.2, d: 0.96, h: 1.94, face: 'south', count: 3, kind: 'curico' },
   // East marble recessed vending bay on the unpaid North-South Bridge south corridor
   { id: 'publicEastVending', y: 12, x: 5.32, z: 40.2, w: 0.88, d: 3.4, h: 2.08, face: 'west', count: 2, kind: 'marbleBay' },

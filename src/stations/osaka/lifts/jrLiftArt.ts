@@ -7,7 +7,7 @@ import type { Pos } from '../../../core/world.ts'
 import { jrLifts, type JRLift } from './jrLiftLayout.ts'
 import { westLifts, type WestLift } from './westLiftLayout.ts'
 import { bridgeLifts, type BridgeLift } from './bridgeLiftLayout.ts'
-import { transferLifts, type TransferLift } from '../station/westTransferLayout.ts'
+import { transferLifts, seesWestHall, type TransferLift } from '../station/westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
 import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from '../districts/south/sunLayout.ts'
@@ -416,7 +416,7 @@ function throughLifts(scene: T.Scene) {
             ? y < 0
               ? p.y < 0 && range < 90
               : p.y > -5.95 && range < 245
-            : range < 76 && Math.abs(p.y - y) < 4.95
+            : range < 76 && (Math.abs(p.y - y) < 4.95 || (y === 0 && range < 40 && seesWestHall(p)))
         if (g.visible) anyVisible = true
         slide(docked && active.y === y ? active.open : 0)
       }

@@ -84,16 +84,16 @@ test('Sakurabashi M2 clears shop roofs and the Eki Marche gate partition to the 
   storefronts(scene)
   scene.updateMatrixWorld()
   for (const h of [0.28, 0.67, 1.62]) {
-    const ray = new Raycaster(new Vector3(-97, 3 + h, 27.36), new Vector3(1, 0, 0), 0, 54)
+    const ray = new Raycaster(new Vector3(-97, 3 + h, 11.96), new Vector3(1, 0, 0), 0, 54)
     const hit = ray.intersectObject(scene)[0]
     assert.ok(!hit, JSON.stringify(hit?.point))
   }
 })
 
 test('Mixed, paired and individual escalators have clear belts, solid dividers and matching landing posts', async () => {
-  const { rampPoint } = await import('../../../src/core/world.ts')
+  const { rampPoint, railOffsets, beltCenter, beltDirections, beltHalfWidth } = await import('../../../src/core/world.ts')
   for (const r of w.ramps.filter((r) => r.moving)) {
-    for (const offset of r.direction ? [-1, 1] : r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1]) {
+    for (const offset of railOffsets(r)) {
       const a = rampPoint(r, r.length / 2, r.w * offset)
       assert.equal(w.walkY(a.x, a.y, a.z), undefined, JSON.stringify(a))
       for (const t of [-0.33, r.length + 0.31]) {
@@ -101,8 +101,11 @@ test('Mixed, paired and individual escalators have clear belts, solid dividers a
         assert.equal(w.walkY(tip.x, t < 0 ? r.from.y : r.to.y, tip.z), undefined, JSON.stringify(tip))
       }
     }
-    for (const offset of r.direction ? [-0.4, 0, 0.4] : r.paired ? [-0.5, 0.5] : [0, -0.75, 0.75]) {
-      const a = rampPoint(r, r.length / 2, r.w * offset)
+    const lanes = beltDirections(r).map((dir) => beltCenter(r, dir))
+    if (!r.paired && !r.direction) lanes.push(0)
+    const spread = Math.min(0.4 * beltHalfWidth(r), beltHalfWidth(r) - 0.39)
+    for (const offset of lanes.flatMap((x) => [x - spread, x, x + spread])) {
+      const a = rampPoint(r, r.length / 2, offset)
       assert.ok(Math.abs(w.walkY(a.x, a.y, a.z) - a.y) < 0.001, JSON.stringify(a))
     }
   }

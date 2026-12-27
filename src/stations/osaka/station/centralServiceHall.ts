@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, solid, steel } from '../../../core/art.ts'
-import type { Pos } from '../../../core/world.ts'
+import { Batch, canvas, contact, glow, label, steel } from '../../../core/art.ts'
+import { beltCenter, rampPoint, type Pos } from '../../../core/world.ts'
+import { centralBanks, centralPier } from './platformAccess.ts'
 import {
   drawArrow,
   drawPictogram,
@@ -18,11 +19,19 @@ import {
   paidHallAeds,
   paidHallBenches,
   paidHallBrochureRack,
-  paidHallStampDesk,
   paidHallVending,
   servicePiers,
+  centralDoors, centralWindows, receptionGlass, receptionPartitions,
+  tisExchange, tisPassDoor, tisExchangeDoor, tourismDoor, crostaDoor,
+  tisNorthDoor, tisWifi,
 } from './centralServiceLayout.ts'
 import { jrTicketing } from './jrTicketing.ts'
+import { automaticDoor } from './publicDoor.ts'
+import { dotHealthArt } from './dotHealthArt.ts'
+import { centralCareArt } from './centralCareArt.ts'
+import { centralEastArt } from './centralEastArt.ts'
+import { centralRLockers, centralVendorZ } from './paidServices.ts'
+import { equipmentArt } from './publicEquipmentArt.ts'
 
 const pi = Math.PI
 const charcoal = 0x2c2e33
@@ -231,6 +240,152 @@ function serviceFasciaSign(
   )
 }
 
+function reception(b: Batch) {
+  const blue = 0x1255ac
+  const steelGrey = 0x585f68
+  for (const p of receptionPartitions) {
+    const cx = (p.x0+p.x1)/2, cz = (p.z0+p.z1)/2
+    b.block(cx, 2.1, cz, p.x1-p.x0, 4.2, p.z1-p.z0, 0xe4e3de, stoneMat)
+    b.block(cx, 0.115, cz, p.x1-p.x0+0.02, 0.23, p.z1-p.z0+0.02, steelGrey, steel)
+  }
+  for (const { z0, z1, door } of receptionGlass) {
+    const cz = (z0 + z1) / 2, len = z1 - z0
+    b.block(10.38, 1.54, cz, 0.07, 3.04, len, 0x9ec0c9, clearGlass)
+    for (const y of [0.08,3.04]) b.block(10.38, y, cz, 0.12, 0.121, len, silver, steel)
+    for (const z of [z0+0.026,z1-0.026]) b.block(10.38, 1.54, z, 0.093, 3.04, 0.045, silver, steel)
+    if (door === tourismDoor) {
+      b.wall(10.323, 0.56, cz, len - 0.08, 0.92, -pi/2, osakaSkylineGlassBand('w'+cz,len-0.08,0.92))
+    } else {
+      b.block(10.38, 1.044, cz, 0.079, 0.106, len-0.045, blue)
+    }
+  }
+  for (const door of [tisPassDoor,tisExchangeDoor,tourismDoor]) {
+    b.block(door.x + 0.105, 2.88, door.z, 0.18, 0.436, door.width, silver, steel)
+    if (door === tourismDoor) continue
+    const n = door === tisPassDoor ? '1' : '2'
+    b.block(10.214, 2.32, door.z, 0.036, 0.26, 0.29, steelGrey)
+    b.wall(10.187, 2.32, door.z, 0.269, 0.246, -pi/2,
+      signMaterial('tis-door-'+n, 0.269, 0.246, (c,w,h) => {
+        c.fillStyle = '#f6f6f1'
+        c.fillRect(0,0,w,h)
+        label(c, n, w/2, h*0.5, h*0.83, '#172439', 820, 'center')
+      }, { name:'TiS entrance '+n, texts:[n], role:'travel-agency' }))
+  }
+  b.block(10.27, 1.55, -37.99, 0.38, 3.1, 0.78, 0xbbb9ad, steel)
+  for (const z of [-38.34,-37.64]) b.block(10.061,1.55,z,0.03,3.06,0.069,0xe3f7ff,glow)
+  b.wall(10.055, 1.46, -37.99, 0.65, 0.917, -pi/2, signMaterial('tis-name',0.65,0.917,(c,w,h) => {
+    c.fillStyle = '#0f44a3'
+    c.fillRect(0,0,w,h)
+    label(c,'日本旅行',w/2,h*0.48,h*0.171,'#fcfff9',760,'center',w*0.92)
+    label(c,'NIPPON TRAVEL AGENCY',w/2,h*0.636,h*0.062,'#fffbd8',650,'center',w*0.92)
+    c.fillStyle='#e7c255'
+    c.fillRect(w*0.17,h*0.298,w*0.66,h*0.015)
+  }, { name:'TiS blue pier sign', texts:['日本旅行'], role:'travel-agency', lit:true }))
+
+  const north = tisNorthDoor
+  b.block(north.x, 3.638, -42.613, 4.846, 0.837, 0.49, travertine)
+  b.block(north.x, 2.847, -42.661, north.width, 0.671, 0.135, 0xc9cecf, steel)
+  b.wall(north.x, 2.939, -42.784, 1.97, 0.51, pi, signMaterial('tis-north-header',1.97,0.51,(c,w,h) => {
+    c.fillStyle = '#113eac'
+    c.fillRect(0,0,w,h)
+    label(c,'日本旅行',w*0.57,h*0.42,h*0.581,'#ffffff',780,'center',w*0.69)
+    label(c,'NIPPON TRAVEL AGENCY',w/2,h*0.84,h*0.182,'#ffffff',720,'center',w*0.78)
+    for (const [i, color] of ['#e6766a','#f3cc2f','#94ca36'].entries()) {
+      c.fillStyle = color
+      c.fillRect(0.08*w+i*w*0.051,(0.452-i*0.091)*h,w*0.052,h*0.122)
+    }
+  }, {lit:true,role:'travel-agency',texts:['日本旅行']}))
+  b.block(north.x,0.034,-41.829,1.906,0.015,1.158,0x144799)
+  for (const s of [-1,1]) {
+    const x = north.x+s*1.707
+    for (const [i, color] of [0xa0c3d7,0xf1debd,0x409787,0xd96b54].entries()) {
+      b.block(x,0.282+i*0.244,-42.614,0.78,0.235,0.05,color)
+      b.block(x-0.154,0.312+i*0.244,-42.644,0.35,0.051,0.012,0xecebe3)
+      b.block(x,0.169+i*0.244,-42.681,0.812,0.018,0.116,silver,steel)
+    }
+    b.block(x,1.207,-42.614,0.776,0.121,0.06,blue)
+  }
+  const router = tisWifi
+  b.block(router.x,0.878,router.z,router.w,1.74,router.d,0x26303a,steel)
+  b.wall(router.x-router.w/2-0.011,1.536,router.z,0.64,0.19,-pi/2,
+    umedaFaceMaterial({jp:'WiFiBOX',en:'Pick-up / Return',align:'center'},0.64,0.19,'jrDark','TiS WiFiBOX'))
+  for (let i=0; i<7; i++) {
+    b.block(router.x-0.372,0.281+i*0.15,router.z,0.035,0.119,0.565,0x10181f)
+    for (const d of [-1,1])
+      b.block(router.x-0.396,0.28+i*0.15,router.z+0.132*d,0.031,0.026,0.197,i%3===1?0x818894:0x91dcc4,glow)
+  }
+  // Blue travel folders and short stacks of guides leave a clear path
+  // between the entrance, the counter and the information terminal.
+  for (const [i,z] of [-26.77,-26.05,-25.33,-24.61,-23.89].entries()) {
+    for (let k=0;k<4;++k)
+      b.block(20.89,1.029+k*0.027,z,0.393,0.027,0.303,k===3 ?
+        [0x71b85d,0x3e73b7,0xe39e49,0xb64b28,0x74aaba][i] : 0xf2eddf)
+    b.block(21.6,1.242,z,0.097,0.449,0.61,0xe9d4a9,steel)
+    b.block(21.543,1.25,z,0.026,0.37,0.514,[0x319293,0x859dab,0xe99589,0x929238,0xffcc60][i])
+  }
+  for (const z of [-31.55,-28.91]) {
+    b.block(20.963,1.107,z,0.188,0.239,0.071,charcoal,steel)
+    b.block(20.914,1.409,z,0.078,0.411,0.652,charcoal,steel)
+    b.block(20.857,1.409,z,0.037,0.372,0.608,0x436ca4,glow)
+  }
+  // A solid return, not an entrance from the narrow eastern passage.
+  b.wall(45.789,1.669,-17.26,3.452,1.82,pi/2,umedaFaceMaterial({
+    jp:'中央きっぷうりば',en:'Ticket Office',arrow:'left',icons:['ticket'],align:'center',
+  },3.452,1.82,'jrDark','Ticket hall south entrance'))
+
+  // XA1 and XA2 are dedicated collection terminals, not ticket vending machines.
+  b.block(13.28,1.146,-33.978,2.78,2.292,0.648,0xe3e3df)
+  b.wall(13.28,2.033,-34.315,2.62,0.412,pi,umedaFaceMaterial(
+    {jp:'JR E-Ticket exchange',en:'',align:'center'},2.62,0.412,'jrDark','JR E-Ticket exchange'))
+  for (const [i,x] of tisExchange.entries()) {
+    b.block(x,0.911,-34.19,0.83,1.687,0.331,0x9a9999,steel)
+    b.block(x,1.474,-34.342,0.78,0.54,0.065,0x6bab34)
+    b.block(x,1.054,-34.33,0.887,0.078,0.24,0xcfcfcd,steel)
+    b.block(x,0.764,-34.341,0.78,0.246,0.092,0x1b2430)
+    b.block(x,0.68,-34.367,0.793,0.028,0.11,0xfff4d9,glow)
+    b.wall(x,1.474,-34.389,0.603,0.441,pi,signMaterial('tis-xa-'+i,0.603,0.441,(c,w,h) => {
+      c.fillStyle='#eff5ed'
+      c.fillRect(0,0,w,h)
+      c.fillStyle='#075299'
+      c.fillRect(0,0,w,h*0.23)
+      label(c,'JR-WEST',w/2,h*0.127,h*0.146,'#f1fffc',730,'center')
+      label(c,'E-Ticket',w/2,h*0.405,h*0.184,'#1a374c',760,'center')
+      label(c,'XA'+(i+1),w/2,h*0.747,h*0.285,'#153623',800,'center')
+    },{ name:'E-ticket XA'+(i+1), role:'ticket-screen', texts:['E-Ticket','XA'+(i+1)] }))
+  }
+
+  // North display shelves and travel leaflet racks by the street-facing windows.
+  for (const [x,z,n] of [[16.58,-42.021,6],[15.68,-33.12,10]]) {
+    const w = n*0.324
+    b.block(x,0.649,z,w,1.294,0.286,0xbabbb3,steel)
+    for (let row=0; row<4; row++) {
+      for (let i=0; i<n; ++i) {
+        const u = x + 0.324 * (i-(n-1)/2)
+        b.block(u,0.34+row*0.262,z+0.185,0.274,0.232,0.045,
+          [0x0091b3,0xa7c891,0xfcf4dc,0xedb05e,0xda666b,0x233f71][(i + row*2)%6])
+        b.block(u,0.381+row*0.262,z+0.212,0.212,0.04,0.012,0xffffff)
+      }
+      b.block(x,0.235+row*0.262,z+0.215,w,0.055,0.034,0xdadde1,steel)
+    }
+  }
+
+  // The rail inquiries window faces the concourse, not the shop behind it.
+  b.block(10.72, 0.49, -24.45, 0.863, 0.951, 4.732, charcoal)
+  b.block(10.71, 0.993, -24.45, 0.934, 0.068, 4.831, warmIvory)
+  b.block(10.251, 0.94, -24.45, 0.038, 0.113, 4.786, blue, glow)
+  b.block(12.52, 1.553, -24.45, 0.25, 3.107, 4.829, travertine)
+  for (const k of [-1,1]) {
+    b.block(11.79,0.466,-24.45+k*2.357,1.573,0.934,0.13,0x5a5e64)
+    b.block(11.76,1.893,-24.45+k*2.357,1.591,1.875,0.049,0xcdd8d9,clearGlass)
+    b.block(10.84,1.086,-24.45+k*1.053,0.067,0.19,0.084,charcoal,steel)
+    b.block(10.84,1.318,-24.45+k*1.053,0.063,0.331,0.542,charcoal,steel)
+    b.block(10.68,1.076,-24.45+k*1.54,0.276,0.093,0.33,0xf2efea)
+  }
+  b.wall(12.38,2.249,-24.45,4.3,0.502,-pi/2,umedaFaceMaterial(
+    { jp:'鉄道案内所', en:'JR Information', icons:['train'], align:'center' },
+    4.3,0.502,'jrDark','JR enquiries'))
+}
+
 function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicketing>) {
   const g = new T.Group()
   g.name = 'JR Central Service Core 1F'
@@ -243,22 +398,13 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   drawFloorPlane(g, 10.2, 14.6, -21.5, -13.2, warmFloorTileMaterial(3.0, 5.2), 'Ticket Machine Arcade Floor')
   drawFloorPlane(g, 10.2, 23.0, -42.5, -33.4, warmFloorTileMaterial(8.0, 5.6), 'TiS Lobby Floor')
   drawFloorPlane(g, 30.6, 39.8, -42.5, -36.3, warmFloorTileMaterial(6.0, 4.0), 'Crosta Lobby Floor')
-  drawFloorPlane(g, 39.8, 45.4, -42.5, -26.2, warmFloorTileMaterial(4.0, 10.0), 'NE Corridor Floor')
 
   // Stainless threshold transition strips at exterior portals (cleanly hides 0.022 m floor delta)
   for (const [x, z, w, d] of [
-    [10.2, -38.2, 0.18, 4.4],
-    [10.2, -30.4, 0.18, 3.6],
-    [10.2, -24.45, 0.18, 3.5],
     [10.2, -17.5, 0.18, 6.9],
     [21.5, -13.2, 7.0, 0.18],
     [29.5, -13.2, 7.0, 0.18],
     [37.0, -13.2, 6.0, 0.18],
-    [15.7, -42.5, 3.8, 0.18],
-    [35.2, -42.5, 3.6, 0.18],
-    [42.6, -42.5, 4.0, 0.18],
-    [45.4, -30.35, 0.18, 6.4],
-    [45.4, -17.26, 0.18, 6.4],
   ]) {
     b.block(x, 0.018, z, w, 0.018, d, silver, steel)
   }
@@ -326,7 +472,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
     [10.24, scz, 0.46, sd, false],
     [45.76, scz, 0.46, sd, false],
     [scx, -13.24, sw, 0.46, true],
-    [scx, -42.76, sw, 0.46, true],
+    [38.0, -42.76, 16, 0.46, true],
   ] as const) {
     // Charcoal fascia housing (y=3.10..3.94) + upper plenum closure (y=3.94..4.30)
     b.block(cx, 3.52, cz, w, 0.84, d, charcoal, steel)
@@ -413,7 +559,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
         drawPictogram(c, w * 0.06, h * 0.5, h * 0.62, 'ticket', '#ffffff', '#262930')
         addMidoriSeatIcon(c, w * 0.145, h * 0.5, h * 0.68)
         label(c, '自動きっぷうりば', w * 0.21, h * 0.36, h * 0.38, '#ffffff', 800, 'left', w * 0.42)
-        label(c, 'Tickets  ·  5489 / EX  ·  みどりの券売機プラス', w * 0.21, h * 0.76, h * 0.2, '#e2f5e6', 580, 'left', w * 0.74)
+        label(c, 'Tickets  ·  5489 / EX  ·  みどりの券売機', w * 0.21, h * 0.76, h * 0.2, '#e2f5e6', 580, 'left', w * 0.74)
       },
       'West Automatic Ticket Machines fascia',
       ['自動きっぷうりば', 'Tickets', '5489 / EX'],
@@ -448,53 +594,6 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       ),
     )
   }
-
-  // North Facade (facing -Z toward LUCUA 1F, z = -43.015)
-  b.wall(
-    16.5,
-    3.52,
-    -43.015,
-    10.4,
-    0.72,
-    pi,
-    serviceFasciaSign(
-      'north-tis',
-      10.4,
-      0.72,
-      (c, w, h) => {
-        c.fillStyle = '#0d4e96'
-        c.fillRect(0, 0, w, h)
-        label(c, '日本旅行 TiS大阪支店  ·  Club J-WEST', w * 0.5, h * 0.38, h * 0.38, '#ffffff', 800, 'center', w * 0.92)
-        label(c, 'Nippon Travel Agency  ·  Foreign Currency Exchange', w * 0.5, h * 0.76, h * 0.21, '#d8ecff', 580, 'center', w * 0.92)
-      },
-      'North TiS Osaka fascia',
-      ['日本旅行 TiS大阪支店', 'Nippon Travel Agency'],
-    ),
-  )
-
-  // JR DotHealth white/blue clinic fascia (x∈[23.02, 29.98], matching 1f_central_north_passage_tis_lucua_2026.webp)
-  b.wall(
-    26.5,
-    3.52,
-    -43.015,
-    6.7,
-    0.72,
-    pi,
-    signMaterial(
-      'north-dothealth-fascia',
-      6.7,
-      0.72,
-      (c, w, h) => {
-        c.fillStyle = '#f6f9fc'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#1062b0'
-        c.fillRect(0, h - 10, w, 10)
-        label(c, 'JR  DotHealth', w * 0.34, h * 0.48, h * 0.46, '#1062b0', 820, 'center', w * 0.55)
-        label(c, 'ジェイアール ドットヘルス  ·  Clinic', w * 0.76, h * 0.5, h * 0.24, '#2a4563', 640, 'center', w * 0.42)
-      },
-      { pxPerMeter: 240, lit: true, name: 'North JR DotHealth fascia', theme: 'jrWhite', role: 'fascia' },
-    ),
-  )
 
   // Crosta Osaka bold red overhead fascia (x∈[31.02, 39.28], matching 1f_central_crosta_baggage_entry_2026.jpg)
   b.wall(
@@ -531,11 +630,11 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
     0.72,
     pi,
     umedaFaceMaterial(
-      { jp: 'お忘れ物承り所・お手洗い', en: 'Lost & Found · Restrooms', icons: ['restroom'], align: 'center' },
+      { jp: 'お手洗い・銀行 ATM', en: 'Restrooms / ATMs', icons: ['restroom'], arrow:'left', align:'center' },
       4.5,
       0.72,
       'jrDark',
-      'North Lost Found WC fascia',
+      'East passage turn for restrooms',
     ),
   )
 
@@ -548,11 +647,11 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
     0.72,
     pi / 2,
     umedaFaceMaterial(
-      { jp: 'お手洗い・お忘れ物承り所・Crosta', en: 'Restrooms · Lost & Found · Baggage', icons: ['restroom'], align: 'center' },
+      { jp: 'お手洗い', en: 'Restrooms', icons: ['restroom'], align: 'center' },
       6.2,
       0.72,
       'jrDark',
-      'East WC Lost Found fascia',
+      'East passage door fascia',
     ),
   )
   b.wall(
@@ -568,83 +667,15 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       0.72,
       (c, w, h) => {
         addMidoriSeatIcon(c, w * 0.09, h * 0.5, h * 0.66)
-        label(c, '中央きっぷうりば  みどりの窓口', w * 0.18, h * 0.38, h * 0.38, '#ffffff', 800, 'left', w * 0.78)
+        label(c, '← 中央きっぷうりば  みどりの窓口', w * 0.18, h * 0.38, h * 0.38, '#ffffff', 800, 'left', w * 0.78)
         label(c, 'JR Ticket Office  ·  Tickets & Machines', w * 0.18, h * 0.78, h * 0.21, '#dce3ea', 560, 'left', w * 0.78)
       },
-      'East Midori entrance fascia',
+      'East passage to ticket office',
       ['中央きっぷうりば', 'JR Ticket Office'],
     ),
   )
 
-  // ── 6. West Glazed Side-Lights with Osaka Skyline Lower Band + Stainless Sliding Door Headers ──
-  const westGlassSegs: readonly [number, number, boolean][] = [
-    [-41.96, -40.4, false],
-    [-36.0, -34.02, false],
-    [-32.98, -32.2, true],
-    [-28.6, -27.92, true],
-    [-26.88, -26.2, true],
-    [-22.7, -22.02, true],
-  ]
-  for (const [z0, z1, skyline] of westGlassSegs) {
-    const cz = (z0 + z1) / 2
-    const len = z1 - z0
-    b.block(10.36, 1.54, cz, 0.08, 3.04, len, 0x9ec0c9, clearGlass)
-    b.block(10.36, 0.08, cz, 0.12, 0.16, len, silver, steel)
-    b.block(10.36, 3.04, cz, 0.14, 0.12, len, silver, steel)
-    for (const ez of [z0 + 0.04, z1 - 0.04]) b.block(10.36, 1.54, ez, 0.1, 3.04, 0.07, silver, steel)
-    if (skyline) {
-      b.wall(10.29, 0.56, cz, len - 0.08, 0.92, -pi / 2, osakaSkylineGlassBand(`w${Math.round(cz)}`, len - 0.08, 0.92))
-    }
-  }
-  // Stainless automatic-door transoms spanning above the wide open portals (y = 2.68..3.08, clear head height 2.68 m)
-  for (const [z0, z1] of [
-    [-40.4, -36.0],
-    [-32.2, -28.6],
-    [-26.2, -22.7],
-  ]) {
-    b.block(10.36, 2.88, (z0 + z1) / 2, 0.16, 0.4, z1 - z0, silver, steel)
-  }
-
-  // North TiS glass & JR DotHealth clinic storefront (x∈[23.02, 29.98])
-  for (const [x0, x1] of [
-    [11.04, 13.8],
-    [17.6, 21.98],
-  ]) {
-    const cx = (x0 + x1) / 2
-    const len = x1 - x0
-    b.block(cx, 1.54, -42.42, len, 3.04, 0.08, 0x9ec0c9, clearGlass)
-    b.block(cx, 0.08, -42.42, len, 0.16, 0.12, silver, steel)
-    b.block(cx, 3.04, -42.42, len, 0.12, 0.14, silver, steel)
-  }
-  // Core backroom enclosure (JR DotHealth north + Travel Service / Midori backoffice south)
-  b.block(26.5, 2.04, -34.29, 6.96, 4.08, 16.58, 0xe8e5dd, stoneMat)
-  // JR DotHealth crisp white & blue clinic front (z = -42.62, facing North)
-  b.block(26.5, 1.54, -42.62, 6.86, 3.04, 0.12, 0xf2f6fa)
-  b.block(26.5, 0.56, -42.69, 6.8, 1.1, 0.06, 0x1668b4)
-  b.wall(
-    26.5,
-    1.95,
-    -42.71,
-    4.6,
-    1.25,
-    pi,
-    signMaterial(
-      'dothealth-clinic-window',
-      4.6,
-      1.25,
-      (c, w, h) => {
-        c.fillStyle = '#f4f8fc'
-        c.fillRect(0, 0, w, h)
-        c.strokeStyle = '#186bb8'
-        c.lineWidth = 6
-        c.strokeRect(8, 8, w - 16, h - 16)
-        label(c, 'JR DotHealth 大阪駅', w * 0.5, h * 0.34, h * 0.28, '#105ca8', 800, 'center', w * 0.88)
-        label(c, 'ヘルスケア・スマートクリニック', w * 0.5, h * 0.64, h * 0.19, '#2b4764', 640, 'center', w * 0.88)
-        label(c, 'Healthcare Clinic & Wellness', w * 0.5, h * 0.86, h * 0.14, '#4d6782', 540, 'center', w * 0.88)
-      },
-      { pxPerMeter: 240, lit: true, name: 'JR DotHealth clinic sign', theme: 'jrWhite', role: 'window' },
-    ),
-  )
+  reception(b)
 
   // Crosta Osaka warm taupe (#7a6354) north storefront panels + pricing posters (1f_central_crosta_baggage_entry_2026.jpg)
   const crostaSidePanel = (key: string, left: boolean) =>
@@ -688,14 +719,19 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   b.wall(32.21, 1.54, -42.6, 2.18, 2.88, pi, crostaSidePanel('left', true))
   b.block(38.14, 1.54, -42.4, 2.28, 3.08, 0.34, taupeCrosta)
   b.wall(38.14, 1.54, -42.6, 2.18, 2.88, pi, crostaSidePanel('right', false))
-  // Stainless sliding door transom above Crosta walk-in entry
-  b.block(35.2, 2.88, -42.4, 3.6, 0.38, 0.22, silver, steel)
+  for (const s of [-1,1]) {
+    const width = (3.6 - crostaDoor.width)/2
+    const x = crostaDoor.x + s * (crostaDoor.width + width)/2
+    b.block(x,1.53,-42.391,width,3.053,0.084,0xadc5d3,clearGlass)
+    b.block(x-s*width/2,1.53,-42.391,0.06,3.053,0.118,silver,steel)
+  }
+  b.block(35.2, 2.88, -42.4, 3.6, 0.40, 0.22, silver, steel)
 
   // Crosta backroom core + luggage storage counter (svCore_crostaRoom & svCounter_crosta)
   b.block(34.89, 2.04, -31.15, 9.82, 4.08, 10.3, 0xeae5dc, stoneMat)
   // Baggage reception counter (x∈[31.1, 39.2], z∈[-37.6, -36.3], facing North)
-  b.block(35.15, 0.46, -36.95, 8.0, 0.92, 1.24, taupeCrosta)
-  b.block(35.15, 0.94, -36.95, 8.08, 0.06, 1.3, warmIvory, steel)
+  b.block(35.15, 0.46, -37.284, 8.0, 0.92, 0.598, taupeCrosta)
+  b.block(35.15, 0.94, -37.266, 8.08, 0.06, 0.674, warmIvory, steel)
   b.block(35.15, 0.14, -37.58, 8.0, 0.28, 0.06, darkGranite, steel)
   // Crosta interior counter header + luggage rack visual behind counter
   b.block(35.15, 2.86, -36.36, 7.6, 0.56, 0.16, crostaRed)
@@ -722,86 +758,61 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   const bagColors = [0x243b5e, 0x9b2d30, 0x3b4248, 0xc79238, 0x2f5e4e, 0x5c3e5e]
   for (let i = 0; i < 10; i++) {
     const bx = 31.8 + i * 0.72
+    if (Math.abs(bx-35.2)<0.64) continue
     b.block(bx, 1.38, -36.52, 0.46, 0.68, 0.34, bagColors[i % bagColors.length], steel)
     b.block(bx, 1.78, -36.52, 0.22, 0.12, 0.06, silver, steel)
   }
 
-  // ── 7. Interior TiS Osaka + Currency Exchange Counters (svPart_tisTsc, svCounter_fx, svCounter_tis) ──
-  b.block(20.41, 1.54, -33.5, 5.2, 3.04, 0.12, 0x9ec0c9, clearGlass)
-  b.block(20.41, 0.08, -33.5, 5.2, 0.16, 0.16, silver, steel)
-  b.block(20.41, 3.04, -33.5, 5.2, 0.12, 0.16, silver, steel)
-
-  // Currency Exchange Counter (x∈[19.2, 23.02], z∈[-41.8, -38.6], facing West)
-  b.block(21.1, 0.48, -40.2, 3.6, 0.96, 3.1, 0x263a52)
-  b.block(21.1, 0.98, -40.2, 3.68, 0.06, 3.16, warmIvory)
-  b.block(22.6, 2.05, -40.2, 0.4, 2.1, 3.1, 0x1e324a)
-  b.wall(
-    22.36,
-    2.1,
-    -40.2,
-    2.8,
-    1.12,
-    -pi / 2,
-    signMaterial(
-      'central-fx-rates',
-      2.8,
-      1.12,
-      (c, w, h) => {
-        c.fillStyle = '#182b44'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#f2b830'
-        c.fillRect(0, 0, w, h * 0.24)
-        label(c, '外貨両替  CURRENCY EXCHANGE', w * 0.5, h * 0.12, h * 0.15, '#182436', 840, 'center', w * 0.92)
-        const rows = [
-          ['USD  US Dollar', '148.50', '154.20'],
-          ['EUR  Euro', '161.20', '169.40'],
-          ['CNY  Yuan', '20.10', '22.40'],
-          ['KRW  Won (100)', '10.20', '11.80'],
-        ]
-        for (const [idx, [cur, buy, sell]] of rows.entries()) {
-          const ry = h * (0.36 + idx * 0.16)
-          label(c, cur, w * 0.06, ry, h * 0.11, '#ffffff', 680, 'left', w * 0.44)
-          label(c, buy, w * 0.66, ry, h * 0.11, '#9bf0b8', 700, 'right', w * 0.16)
-          label(c, sell, w * 0.94, ry, h * 0.11, '#ffd480', 700, 'right', w * 0.16)
-        }
-      },
-      { pxPerMeter: 260, lit: true, name: 'Currency Exchange rate board', theme: 'jrDark', role: 'board' },
-    ),
-  )
-
-  // Nippon Travel Agency TiS Osaka Desk Bank (x∈[19.2, 23.02], z∈[-38.3, -34.1], facing West)
-  b.block(21.1, 0.44, -36.2, 3.6, 0.88, 4.1, 0xebe6dc)
-  b.block(21.1, 0.9, -36.2, 3.68, 0.06, 4.16, oak)
-  b.block(22.7, 2.0, -36.2, 0.36, 2.2, 4.1, 0x0e4c92)
-  b.wall(
-    22.48,
-    2.4,
-    -36.2,
-    3.6,
-    0.72,
-    -pi / 2,
-    signMaterial(
-      'tis-interior-wall',
-      3.6,
-      0.72,
-      (c, w, h) => {
-        c.fillStyle = '#0d4e96'
-        c.fillRect(0, 0, w, h)
-        label(c, '日本旅行  TiS大阪', w * 0.5, h * 0.38, h * 0.4, '#ffffff', 820, 'center', w * 0.9)
-        label(c, 'Domestic & International Travel Consultation', w * 0.5, h * 0.78, h * 0.2, '#d4e9ff', 580, 'center', w * 0.9)
-      },
-      { pxPerMeter: 240, lit: true, name: 'TiS interior wall header', theme: 'jrDark', role: 'fascia' },
-    ),
-  )
-  for (const dz of [-1.2, 0, 1.2]) {
-    b.block(20.6, 1.18, -36.2 + dz, 0.08, 0.42, 0.56, 0x262a30, steel)
-    b.block(20.54, 1.18, -36.2 + dz, 0.02, 0.34, 0.48, 0x8cc0de, glow)
+  // Travel passes through the northern door, currency exchange opposite door 2.
+  const travel = umedaFaceMaterial({ jp:'日本旅行  TiS大阪', en:'JR-WEST RAIL PASS  /  Tours  /  Hotels', align:'center' },
+    3.49,0.691,'jrDark','TiS Travel')
+  b.block(19.76,0.438,-40.36,1.023,0.876,3.67,0xece8de)
+  b.block(19.741,0.898,-40.36,1.069,0.058,3.73,oak)
+  b.block(22.72,1.69,-40.36,0.369,3.38,3.7,0x144996)
+  b.wall(22.509,2.344,-40.36,3.49,0.691,-pi/2,travel)
+  for (const z of [-41.39,-40.24,-39.23]) {
+    b.block(19.83,1.105,z,0.142,0.32,0.052,0x303842,steel)
+    b.block(19.769,1.32,z,0.064,0.367,0.567,0x303842,steel)
+    b.block(19.728,1.32,z,0.018,0.321,0.525,0x8cc0de,glow)
+    b.block(19.469,0.93,z+0.26,0.326,0.024,0.234,warmIvory)
   }
+  b.block(19.762,0.5,-36.08,1.046,1,4.78,0xeef1ee)
+  b.block(19.75,1.012,-36.08,1.09,0.052,4.81,0xdee1df,steel)
+  b.block(19.24,0.947,-36.08,0.029,0.056,4.8,0x003589)
+  b.block(22.698,1.63,-36.08,0.405,3.26,4.8,0xd22a34)
+  b.block(19.481,2.007,-36.55,0.043,1.682,3.42,0xccdfe9,clearGlass)
+  for (const z of [-38.28,-36.55,-34.82])
+    b.block(19.48,1.99,z,0.072,1.948,0.061,0xe4e1dd,steel)
+  b.block(19.663,1.36,-34.332,0.702,2.72,0.925,0x092a62)
+  b.wall(19.298,1.674,-34.332,0.801,1.62,-pi/2,
+    signMaterial('central-fx-sign',0.801,1.62,(c,w,h) => {
+      c.fillStyle = '#103176'
+      c.fillRect(0,0,w,h)
+      c.fillStyle = '#f8fdec'
+      c.fillRect(w*0.072,h*0.129,w*0.856,h*0.626)
+      label(c,'CURRENCY',w/2,h*0.054,h*0.059,'#ffffff',800,'center',w*0.87)
+      for (const [i,s] of ['USD','EUR','CNY','KRW','AUD','GBP','CAD'].entries()) {
+        const r = h*(0.18+i*0.086)
+        if (i%2===0) {
+          c.fillStyle = '#d1e8ee'
+          c.fillRect(w*0.074,r-0.037*h,w*0.852,h*0.073)
+        }
+        label(c,s,w*0.31,r,h*0.041,'#213145',720,'center')
+        c.fillStyle='#6e868d'
+        for(const f of [0.56,0.763]) c.fillRect(w*f,r,w*0.126,h*0.005)
+      }
+      label(c,'Travelex',w/2,h*0.88,h*0.075,'#ffffff',760,'center',w*0.84)
+      c.fillStyle='#db2846'
+      c.fillRect(w*0.65,h*0.94,w*0.25,h*0.018)
+    },{name:'Travelex TiS Osaka',role:'ticket-screen',texts:['Travelex']}))
+  b.block(19.642,2.798,-36.49,0.631,0.496,3.9,0x112c69)
+  b.wall(19.31,2.803,-36.49,3.78,0.461,-pi/2,umedaFaceMaterial(
+    {jp:'外貨両替  Travelex',en:'Currency Exchange',align:'center'},3.78,0.461,'jrDark','TiS Osaka Currency Exchange'))
 
   // ── 8. Travel Service Center OSAKA (svCounter_tourism & svCounter_jrInfo, 1f_central_travel_service_center_desk.jpg) ──
   // OSAKA CONVENTION & TOURISM BUREAU charcoal/orange counter (x∈[20.4, 23.02], z∈[-32.4, -27.5])
-  b.block(21.7, 0.48, -29.95, 2.52, 0.96, 4.82, charcoal)
-  b.block(21.7, 0.98, -29.95, 2.6, 0.06, 4.88, 0xf2f0ea)
+  b.block(20.892, 0.48, -29.95, 0.902, 0.96, 4.82, charcoal)
+  b.block(20.88, 0.98, -29.95, 0.96, 0.06, 4.88, 0xf2f0ea)
   b.block(20.43, 0.92, -29.95, 0.06, 0.14, 4.84, 0xe87b1e, glow)
   b.wall(
     20.38,
@@ -863,7 +874,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
     ),
   )
 
-  // JR Information Counter (x∈[20.4, 23.02], z∈[-27.3, -23.0])
+  // Visitor maps (x∈[20.4, 23.02], z∈[-27.3, -23.0])
   b.block(21.7, 0.48, -25.15, 2.52, 0.96, 4.22, charcoal)
   b.block(21.7, 0.98, -25.15, 2.6, 0.06, 4.28, 0xf2f0ea)
   b.block(20.43, 0.92, -25.15, 0.06, 0.14, 4.24, 0x0072bc, glow)
@@ -881,11 +892,11 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       0.56,
       (c, w, h) => {
         drawPictogram(c, w * 0.09, h * 0.5, h * 0.66, 'train', '#ffffff', '#262930')
-        label(c, '鉄道案内所  JR Information', w * 0.18, h * 0.42, h * 0.38, '#ffffff', 800, 'left', w * 0.78)
-        label(c, 'JR-WEST Rail Pass & Sightseeing Guide', w * 0.18, h * 0.78, h * 0.2, '#b9dcf7', 580, 'left', w * 0.78)
+        label(c, '観光マップ  Visitor Maps', w * 0.18, h * 0.42, h * 0.38, '#ffffff', 800, 'left', w * 0.78)
+        label(c, 'Maps and sightseeing guides', w * 0.18, h * 0.78, h * 0.2, '#b9dcf7', 580, 'left', w * 0.78)
       },
       'Interior JR Information fascia',
-      ['鉄道案内所', 'JR Information'],
+      ['観光マップ', 'Visitor Maps'],
     ),
   )
   // Angled digital sightseeing kiosk inside west pier (svKiosk_tscDisplay)
@@ -920,15 +931,15 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
 
   // ── 9. Walk-In Midori-no-Madoguchi Staffed Counter Hall (svCounter_midori, svQueue_west/east) ──
   // Staffed counter bank (x∈[23.2, 40.4], z∈[-26.0, -23.8], facing South into walk-in hall)
-  const midX0 = 23.2
-  const midX1 = 40.4
+  const midX0 = centralWindows.x0
+  const midX1 = centralWindows.x1
   const midW = midX1 - midX0
   const midCx = (midX0 + midX1) / 2
-  b.block(midCx, 0.45, -24.85, midW, 0.9, 1.95, 0x32363c)
-  b.block(midCx, 0.93, -24.85, midW + 0.06, 0.07, 2.04, warmIvory)
+  b.block(midCx, 0.45, -24.298, midW, 0.9, 0.916, 0x32363c)
+  b.block(midCx, 0.93, -24.324, midW + 0.06, 0.07, 1.028, warmIvory)
   b.block(midCx, 0.78, -23.84, midW, 0.1, 0.04, midoriGreen, glow)
   // Curved-effect 7 staffed ticket booths with frosted glass acoustic dividers & staff terminals
-  const booths = 7
+  const booths = centralWindows.count
   const boothW = midW / booths
   for (let i = 0; i <= booths; i++) {
     const bx = midX0 + i * boothW
@@ -1068,81 +1079,9 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   // ── 10. Coordinated Central Automatic Ticket Machine Banks (from jrTicketing.ts!) ──
   ticketing.centralTicketBanks(b)
 
-  // ── 11. NE Corridor: Lost & Found, Public Restrooms Portico & Coin Lockers + SE Showcase ──
-  // Lost & Found counter (x∈[39.8, 41.0], z∈[-39.6, -35.4], facing East)
-  b.block(40.4, 0.46, -37.5, 1.12, 0.92, 4.1, 0xd8d3c8)
-  b.block(40.4, 0.94, -37.5, 1.18, 0.06, 4.16, warmIvory)
-  b.block(40.15, 2.55, -37.5, 0.32, 0.56, 4.12, charcoal, steel)
-  b.wall(
-    40.35,
-    2.55,
-    -37.5,
-    3.9,
-    0.46,
-    pi / 2,
-    umedaFaceMaterial(
-      { jp: 'お忘れ物承り所', en: 'Lost & Found Office', icons: ['info'], align: 'center' },
-      3.9,
-      0.46,
-      'jrDark',
-      'Lost and Found counter header',
-    ),
-  )
-
-  // Public Restrooms slatted-timber portico (x∈[39.8, 44.96], z∈[-27.4, -26.0], facing North)
-  b.block(42.38, 1.54, -26.7, 5.14, 3.08, 1.32, 0xe0dad0, stoneMat)
-  b.block(42.38, 2.86, -27.35, 5.14, 0.44, 0.14, charcoal, steel)
-  b.wall(
-    42.38,
-    2.86,
-    -27.44,
-    4.6,
-    0.36,
-    pi,
-    umedaFaceMaterial(
-      { jp: 'お手洗い・多機能トイレ', en: 'Restrooms · Accessible WC', icons: ['restroom'], align: 'center' },
-      4.6,
-      0.36,
-      'jrDark',
-      'Central Service WC header',
-    ),
-  )
-  for (const [dx, col] of [
-    [41.15, 0x1e5c9a],
-    [42.4, 0x26754a],
-    [43.65, 0xb83645],
-  ] as const) {
-    b.block(dx, 1.24, -27.32, 0.96, 2.28, 0.08, col)
-  }
-  for (let sx = 40.0; sx <= 44.75; sx += 0.24) {
-    if (Math.abs(sx - 41.15) < 0.55 || Math.abs(sx - 42.4) < 0.55 || Math.abs(sx - 43.65) < 0.55) continue
-    b.block(sx, 1.34, -27.34, 0.075, 2.48, 0.09, oak)
-  }
-
-  // East wall stainless coin locker bank (svWallE_locker: x∈[45.0, 45.78], z∈[-41.96, -34.72])
-  b.block(45.38, 1.54, -38.34, 0.76, 3.08, 7.22, 0xd8d3c8)
-  for (const [sideX, yaw] of [
-    [44.99, -pi / 2],
-    [45.79, pi / 2],
-  ] as const) {
-    const inward = sideX < 45.38 ? -1 : 1
-    b.block(sideX - inward * 0.06, 1.18, -38.34, 0.12, 2.16, 6.8, 0x5c6268, steel)
-    for (let c = 0; c < 10; c++) {
-      const lz = -41.45 + c * 0.68
-      for (let r = 0; r < 4; r++) {
-        b.block(sideX + inward * 0.015, 0.38 + r * 0.48, lz, 0.03, 0.42, 0.6, c % 2 === 0 ? silver : 0xb0b6bc, steel)
-      }
-    }
-    b.wall(
-      sideX + inward * 0.03,
-      2.56,
-      -38.34,
-      3.8,
-      0.34,
-      yaw,
-      umedaFaceMaterial({ jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'] }, 3.8, 0.34, 'jrDark', `Service lockers ${inward}`),
-    )
-  }
+  // This is the outer return of the public restrooms, not Lost & Found.
+  b.block(42.658,1.535,-42.546,4.57,3.068,0.202,travertine,stoneMat)
+  b.block(42.658,0.307,-42.665,4.57,0.618,0.057,darkGranite,steel)
 
   // East Midori backing wall (svWallE_midoriBack) + SE showcase wall (svWallS_seShowcase) with JR route maps
   b.block(45.5, 1.54, -23.75, 0.52, 3.08, 4.44, travertine, stoneMat)
@@ -1157,6 +1096,51 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   return g
 }
 
+function centralEscalatorMouths(b: Batch) {
+  const plate = new T.PlaneGeometry()
+  for (const r of centralBanks.values()) {
+    const yaw = Math.atan2(r.dx, r.dz)
+    const n = r.platform!
+    const number = n + '・' + (n + 1)
+    const legend = signMaterial('central-floor-' + n, 1.15, 1.27, (c, w, h) => {
+      c.fillStyle = '#383a3b'
+      c.beginPath()
+      c.moveTo(0, h * 0.36)
+      c.lineTo(w / 2, 0)
+      c.lineTo(w, h * 0.36)
+      c.lineTo(w, h)
+      c.lineTo(0, h)
+      c.closePath()
+      c.fill()
+      label(c, number, w * 0.5, h * 0.49, h * 0.32, '#fffcf5', 820, 'center', w * 0.9)
+      label(c, '番のりば', w * 0.5, h * 0.78, h * 0.14, '#fffdf9', 640, 'center')
+    }, { name: 'Central escalator floor ' + n, theme: 'jrDark', transparent: true, role: 'track-plaque' })
+    const at = rampPoint(r, -2.18, beltCenter(r, 1))
+    b.block(at.x, 0.029, at.z, 1.15, 1.27, 1, 0xffffff, legend, yaw + pi, -pi / 2, 0, plate)
+    if (!r.divider) continue
+    const { half, front, back, cap } = centralPier
+    const centre = rampPoint(r, (front + back) / 2)
+    const depth = back - front
+    b.block(centre.x, cap / 2, centre.z, 2 * half - 0.16, cap, depth, 0xf3f0e8, stoneMat, yaw)
+    b.block(centre.x, 0.38, centre.z, 2 * half - 0.12, 0.76, depth + 0.026, charcoal, steel, yaw)
+    for (const y of [0.23, 0.48, 0.73])
+      b.block(centre.x, y, centre.z, 2 * half - 0.11, 0.018, depth + 0.032, 0x17181a, steel, yaw)
+    const panel = signMaterial('central-up-' + n, 0.85, 1.35, (c, w, h) => {
+      c.fillStyle = '#181e28'
+      c.fillRect(0, 0, w, h)
+      drawArrow(c, w / 2, h * 0.17, w * 0.33, 'up', 'white')
+      label(c, number, w / 2, h * 0.41, w * 0.34, 'white', 800, 'center')
+      c.fillStyle = '#166db0'
+      c.fillRect(0, h * 0.56, w, h * 0.2)
+      label(c, 'A  JR京都線', w / 2, h * 0.66, w * 0.151, 'white', 750, 'center')
+      label(c, '新大阪 方面', w / 2, h * 0.83, w * 0.15, 'white', 750, 'center')
+      label(c, 'For Shin-Osaka', w / 2, h * 0.936, w * 0.083, 'white', 530, 'center')
+    }, { name: 'Central escalator pier ' + n, lit: true, theme: 'jrDark', role: 'track-plaque' })
+    const q = rampPoint(r, front - 0.01, 0.06)
+    b.wall(q.x, 1.56, q.z, 0.85, 1.35, yaw + pi, panel)
+  }
+}
+
 // ── Deliverable 3: 1F Central Gate Paid Hall (x∈[-48,-17], z∈[-60,46], y=0) ──
 export function buildCentralPaidHall(parent: T.Group) {
   const g = new T.Group()
@@ -1164,6 +1148,7 @@ export function buildCentralPaidHall(parent: T.Group) {
   parent.add(g)
   const b = new Batch(g)
 
+  centralEscalatorMouths(b)
   // 1. Overhead Bilingual Directional Hanging Signs (strictly FrontSide pairs, ceiling-mounted)
   // East gate apron signs (under y = 4.05 soffit)
   umedaHangingSign(b, {
@@ -1326,53 +1311,6 @@ export function buildCentralPaidHall(parent: T.Group) {
     name: 'Central paid M2 south hanging',
   })
 
-  // 2. JR Osaka Station Commemorative Stamp Desk (駅スタンプ, paidHallStampDesk, grounded at y=0)
-  {
-    const s = paidHallStampDesk
-    contact(b, s.x, 0, s.z, s.w + 0.35, s.d + 0.35)
-    // Solid charcoal & oak pedestal grounded cleanly on floor
-    b.block(s.x, 0.42, s.z, 0.92, 0.84, 1.44, charcoal)
-    b.block(s.x, 0.08, s.z, 0.98, 0.16, 1.5, darkGranite, steel)
-    b.block(s.x, 0.87, s.z, 0.98, 0.06, 1.5, oak)
-    // Back display panel + commemorative JR Osaka Station stamp header
-    b.block(s.x + 0.38, 1.24, s.z, 0.14, 0.68, 1.44, 0x262930, steel)
-    b.wall(
-      s.x + 0.28,
-      1.24,
-      s.z,
-      1.34,
-      0.58,
-      -pi / 2,
-      signMaterial(
-        'jr-osaka-stamp-board',
-        1.34,
-        0.58,
-        (c, w, h) => {
-          c.fillStyle = '#faf7ef'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#b9242e'
-          c.fillRect(0, 0, w, h * 0.28)
-          label(c, 'JR大阪駅  駅スタンプ', w * 0.5, h * 0.14, h * 0.17, '#ffffff', 800, 'center', w * 0.92)
-          // Red circular commemorative stamp motif
-          c.strokeStyle = '#b9242e'
-          c.lineWidth = 4
-          c.beginPath()
-          c.arc(w * 0.18, h * 0.64, h * 0.26, 0, pi * 2)
-          c.stroke()
-          label(c, '大阪', w * 0.18, h * 0.65, h * 0.19, '#b9242e', 800, 'center')
-          label(c, 'Station Commemorative Stamp', w * 0.62, h * 0.54, h * 0.102, '#24272c', 700, 'center', w * 0.62)
-          label(c, '水の都・大阪城・大屋根', w * 0.62, h * 0.78, h * 0.105, '#5c5852', 580, 'center', w * 0.62)
-        },
-        { pxPerMeter: 320, lit: true, name: 'JR Osaka Station Stamp Desk', theme: 'jrWhite', role: 'kiosk' },
-      ),
-    )
-    // Red circular ink pad + wooden rubber-stamp handle + white stamp paper pad on desk surface
-    b.block(s.x - 0.08, 0.92, s.z - 0.26, 0.24, 0.04, 0.24, 0xb8222c, solid, 0, 0, 0, postGeo)
-    b.block(s.x - 0.12, 0.97, s.z + 0.08, 0.12, 0.12, 0.12, oak, solid, 0, 0, 0, postGeo)
-    b.block(s.x - 0.12, 1.07, s.z + 0.08, 0.055, 0.12, 0.055, 0x6e4a2e, solid, 0, 0, 0, postGeo)
-    b.block(s.x - 0.06, 0.915, s.z + 0.42, 0.3, 0.03, 0.34, 0xf8f6f0)
-  }
-
   // 3. Waiting Benches (paidHallBenches, grounded cleanly at y = 0)
   for (const bench of paidHallBenches) {
     contact(b, bench.x, 0, bench.z, bench.w + 0.3, bench.d + 0.3)
@@ -1436,9 +1374,8 @@ export function buildCentralPaidHall(parent: T.Group) {
     const rot = dir < 0 ? -pi / 2 : pi / 2
     contact(b, bank.x, 0, bank.z, bank.w + 0.3, bank.d + 0.3)
     const unitW = 0.98
-    const startZ = bank.z - bank.d / 2 + 0.56
     for (let i = 0; i < bank.count; i++) {
-      const uz = startZ + i * (unitW + 0.06)
+      const uz = centralVendorZ(bank,i)
       b.block(bank.x, 0.98, uz, 0.82, 1.96, unitW, 0xe8ecf0, steel)
       b.block(bank.x, 0.06, uz, 0.86, 0.12, unitW, 0x2c3038, steel)
       b.wall(bank.x + dir * 0.435, 0.99, uz, 0.94, 1.88, rot, curicoFaceMat)
@@ -1547,8 +1484,18 @@ export function centralServiceHall(scene: T.Scene, ticketing = jrTicketing()) {
   scene.add(root)
   const serviceGroup = buildServiceCore(root, ticketing)
   const paidGroup = buildCentralPaidHall(root)
+  const lockers = equipmentArt(paidGroup,centralRLockers)
+  const sliders = centralDoors.map((d) => automaticDoor(serviceGroup,d))
+  const dot = dotHealthArt(serviceGroup)
+  const care = centralCareArt(serviceGroup)
+  const east = centralEastArt(serviceGroup)
 
-  return (p: Pos) => {
+  return (p: Pos, time = 0) => {
+    for (const slide of sliders) slide(p)
+    dot(p,time)
+    care(p)
+    lockers(p)
+    east(p)
     const onFloor = p.y >= -4.5 && p.y <= 11.5
     serviceGroup.visible = onFloor && p.x > -45 && p.x < 120 && Math.abs(p.z + 28) < 95
     paidGroup.visible = onFloor && p.x > -105 && p.x < 30 && Math.abs(p.z + 7) < 105

@@ -1,6 +1,9 @@
 import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
 import { rampPoint, type Point } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
+import { windJunction } from '../districts/west/inogateLayout.ts'
+import { atriumLift } from '../lifts/atriumLiftLayout.ts'
+import { southGateBridgeLift } from '../lifts/southGateBridgeLiftLayout.ts'
 
 // North Gate Building 3F exterior sky corridor (JR Osaka Station premises map
 // 0610130.pdf p. 2, Osaka Station City 3F_north_f_ja/en.png, OSM w557024427,
@@ -17,12 +20,34 @@ const g = skyCorridor.at()
 // up to the 3F East Viewing Corner (5-12-13 Pythagorean run: 13.0 m, 24.8 deg).
 g.stairs(6, 143.0, -58.2, 131.0, -53.2, 1.75)
 export const carillonStair = skyCorridor.ramps[0]
+carillonStair.centerRail = true
 
-// West outdoor staircase from 2F Wind Garden landing up to the 3F West Corner
-// Deck beside LUCUA 1100 west (12.8 m, 25.1 deg, stairs-only per 0610130.pdf).
-g.floor(6, -142.13, -62.35, -138.8, -59.0, 'footbridge')
-g.stairs(6, -139.0, -61.2, -126.2, -61.2, 1.65)
-export const westStair = skyCorridor.ramps[1]
+// Descending #1 from the west end of the gallery, turn right towards
+// Wind Garden. The short parallel passage goes to lift A, not to the stair.
+export const westStair = g.stairs(6, -127.4, -70.4, -127.4, -57.6, 1.82)
+westStair.landings = { count: 1, length: 1.56 }
+westStair.centerRail = true
+export const westStairSigns: Point[] = [
+  [westStair.from.x - westStair.w - 0.38, westStair.from.z + 0.24],
+  [westStair.to.x - westStair.w - 0.36, westStair.to.z + 0.25],
+]
+for (const [i, [x, z]] of westStairSigns.entries()) g.block(i ? 12 : 6, x, z, 0.32, 0.32, 0, 2.96)
+
+// Section 3 of the O-Vision drawing: the west stair shares a well with
+// a single upward belt. The other three banks each have two belts.
+export const atriumSteps = g.stairs(6, -21.87, -82.4, -21.87, -70, 2.88)
+export const atriumFlights = [
+  g.stairs(6, -17.66, -82.4, -17.66, -70, 1.06, true),
+  g.stairs(6, 11.05, -82.4, 11.05, -70, 1.96, 'pair'),
+  ...[-14.15, 6.65].map((x) => g.stairs(0, x, -71.6, x, -82.4, 1.88, 'pair')),
+]
+atriumFlights[0].direction = 1
+
+// Looking north from South Gate, the steps are west of both escalators.
+export const southBridgeTransfer = [
+  g.stairs(6, -2.13, 74, -2.13, 62, 1.87),
+  g.stairs(6, 2.04, 74, 2.04, 62, 1.96, 'pair'),
+]
 
 const topNorth = rampPoint(carillonStair, carillonStair.length, -carillonStair.w)
 const topSouth = rampPoint(carillonStair, carillonStair.length, carillonStair.w)
@@ -49,30 +74,37 @@ g.floor(12, 15.8, -65.0, 52.0, -59.25, 'bridge')
 // 3F West Sky Corridor: straight trackside deck along LUCUA 1100 3F joining
 // the 3F Public North-South Bridge (x=-12), plus the west corner deck for the
 // Wind Garden stairs and west public elevator.
-g.floor(12, -126.5, -57.6, -11.8, -49.6, 'bridge')
-g.floor(12, -126.5, -69.6, -120.3, -57.0, 'bridge')
+export const westApron = { west: -130.6, south: -49.6, north: westStair.to.z }
+export const westSpur = { west: -124.67, east: -120.3, north: -69.6 }
+g.floor(12, westApron.west, westApron.north, -11.8, westApron.south, 'bridge')
+g.floor(12, westSpur.west, westSpur.north, westSpur.east, -57.0, 'bridge')
 
-// Public coin locker bank & restroom partitions on the 3F sky corridor
-// (0610130.pdf p. 2 & 3F_north_f_ja.png: lockers + WC on east junction, WC on west arm).
-export const eastCoinLockers = { x0: 36.0, x1: 45.2, z0: -65.0, z1: -63.95, y: 12, height: 2.32 }
-export const eastRestrooms = { x0: 23.5, x1: 33.5, z0: -65.0, z1: -64.35, y: 12, height: 3.4 }
+// The route to J ends on the *outside* of the north wall of the paid
+// restrooms. Only the west restroom opens onto the public gallery.
+export const eastCoinLockers = { x0: 21.75, x1: 30.95, z0: -60.32, z1: -59.32, y: 12, height: 2.12 }
 export const westRestrooms = { x0: -76.0, x1: -66.0, z0: -57.6, z1: -56.95, y: 12, height: 3.4 }
 // Osaka Station City North Information Counter on the 3F North-South Bridge apron
 // (clear of central tactile line x=-2, Atrium escalators at x=-18.55/11.05, and 5F escalator at z=-54).
 export const oscInfoDesk = { x0: -8.4, x1: -4.0, z0: -65.3, z1: -63.7, y: 12, height: 2.45 }
-for (const f of [eastCoinLockers, eastRestrooms, westRestrooms, oscInfoDesk]) {
-  g.block(f.y, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, f.x1 - f.x0, f.z1 - f.z0, 0, f.height)
-}
+const infoPoint: Point = [(oscInfoDesk.x0 + oscInfoDesk.x1) / 2, oscInfoDesk.z1 + 1.5]
+const northLanding = landing(atriumLift, 12)
+const southLanding = landing(southGateBridgeLift, 12)
+const eastBelt = atriumFlights[1].to
+const southStair = southBridgeTransfer[0]
+southStair.centerRail = true
+const branchZ = infoPoint[1]
+const atDesk: Point = [infoPoint[0], -56]
+export const eastJunction: Point = [northLanding.x, branchZ]
 
 // Public west-end elevator serving 1F West Hall, 2F Wind Garden / LUCUA 1100
 // west, and 3F West Sky Corridor (JR map Elevator A; letter kept internal).
 export const westCorridorLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
   x: -121.6,
-  z: -64.8,
+  z: -67.55,
   offset: 0,
   levels: [0, 6, 12],
   numbers: [1, 2, 3],
-  shaft: { yaw: Math.PI, width: 2.6, depth: 2.6, approach: 1.6, sides: [1, 1, 1] },
+  shaft: { yaw: Math.PI, width: 2.6, depth: 2.6, approach: 1.6, sides: [1, 1, -1] },
   name: { 'zh-CN': '北楼西侧电梯', en: 'North Gate West Lift' },
   stops: [
     { 'zh-CN': 'JR 西口北走廊 · 1F 公共大厅', en: 'West Gate North Concourse · 1F' },
@@ -80,6 +112,57 @@ export const westCorridorLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']
     { 'zh-CN': '北楼 3F 西侧空中连廊', en: 'North Gate 3F West Sky Corridor' },
   ],
 }
+
+const eastWarning = rampPoint(carillonStair, carillonStair.length + 0.62)
+const westTop = landing(westCorridorLift, 12)
+const westFoot = landing(westCorridorLift, 6)
+
+// Public tactile guide: turn west around the opening at the oval rather
+// than running a straight line under the 3F-5F escalator.
+export const bridgeGuidance: Point[][] = [
+  [eastJunction, [50.6, branchZ], [50.6, -56], [114, -56], [116, -53.2], [129.6, -53.2],
+    [eastWarning.x, eastWarning.z]],
+  [[-12, -56], [westTop.x, -56], [westStair.to.x, -56], [westStair.to.x, westApron.north + 0.62]],
+  [[westTop.x, -56], [westTop.x, westTop.z], [westTop.x, westTop.z - 1]],
+  [[-12, -56], atDesk, infoPoint, [eastBelt.x, branchZ], [16, branchZ], eastJunction, [northLanding.x, northLanding.z]],
+  [
+    atDesk, [atDesk[0], -44], [-2, -44], [-2, 34], [-1, 37], [-1, 56],
+    [southStair.to.x, 56], [southLanding.x, 56], [southLanding.x, southLanding.z],
+  ],
+  [[southStair.to.x, 56], [southStair.to.x, southStair.to.z - 0.62]],
+  [infoPoint, [-12, branchZ], [-12, -68.45], [atriumSteps.to.x, -68.45], [atriumSteps.to.x, atriumSteps.to.z + 0.56]],
+  [[eastBelt.x, branchZ], [eastBelt.x, eastBelt.z + 1.5]],
+]
+const southLower = landing(southGateBridgeLift, 6)
+export const transferGuidance: Point[][] = [
+  [windJunction, [westFoot.x, windJunction[1]], [westFoot.x, westFoot.z], [westFoot.x, westFoot.z + 1]],
+  [windJunction, [westStair.from.x - 0.81, westStair.from.z - 0.62]],
+  [[southLower.x, southLower.z], [southLower.x, 78], [southStair.from.x, 78], [southStair.from.x, southStair.from.z + 0.62]],
+  [[atriumSteps.from.x, -87], [atriumSteps.from.x, atriumSteps.from.z - 0.54]],
+]
+for (const f of [eastCoinLockers, westRestrooms, oscInfoDesk]) {
+  g.block(f.y, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, f.x1 - f.x0, f.z1 - f.z0, 0, f.height)
+}
+g.pin(
+  12, (eastCoinLockers.x0 + eastCoinLockers.x1) / 2, eastCoinLockers.z0 - 1.2,
+  'skyEastLockers', 'rail', '连络桥东侧寄存柜 J 区', 'Bridge East Lockers J', '連絡橋口改札外 コインロッカー J',
+  '沿连络桥口闸外北侧通道向东，右手边是 J 区白色寄存柜。背后的洗手间在检票口内。',
+  'Follow the public passage east to the white lockers on the right. The restrooms behind them are inside the gates.',
+  {
+    arrival: [{ ...eastCoinLockers, z0: eastCoinLockers.z0 - 2, z1: eastCoinLockers.z0 }],
+    aliases: ['J-1', '储物柜'],
+  },
+)
+g.pin(
+  12, (westRestrooms.x0 + westRestrooms.x1) / 2, westRestrooms.z1 + 1.2,
+  'skyWestWC', 'rail', '连络桥西侧洗手间', 'Bridge West Restrooms', '連絡橋口改札外 西側 お手洗い',
+  '沿连络桥口西侧观景连廊前行，入口在临商场的一侧，背向站台。',
+  'On the building side of the west viewing gallery, opposite the trackside windows.',
+  {
+    arrival: [{ ...westRestrooms, z0: westRestrooms.z1, z1: westRestrooms.z1 + 2 }],
+    aliases: ['厕所', 'トイレ', 'WC'],
+  },
+)
 
 export const westCorridorLiftPlan = floorplan()
 const wl = westCorridorLiftPlan.at()
@@ -154,20 +237,20 @@ g.pin(
   '北楼 3F 东侧空中连廊',
   'North Gate 3F East Sky Corridor',
   'ノースゲートビル 3F 東側通路',
-  '沿 LUCUA 三楼南侧延伸的半室外高架连廊，西接 3F 连络桥口公共区、投币寄存柜与洗手间，东至 3F 东观景平台与下往钟琴广场的楼梯。',
-  'Semi-outdoor 3F deck along the south face of LUCUA, linking the public Bridge Gate concourse, coin lockers and restrooms to the east viewing deck and Carillon Plaza stairs.',
+  '沿 LUCUA 三楼南侧延伸的半室外高架连廊，西接 3F 连络桥口公共区、投币寄存柜，东至 3F 东观景平台与下往钟琴广场的楼梯。',
+  'Semi-outdoor 3F deck along the south face of LUCUA, linking the public Bridge Gate concourse and coin lockers to the east viewing deck and Carillon Plaza stairs.',
 )
 g.pin(
   12,
-  -6.2,
-  -62.2,
+  ...infoPoint,
   'oscInfo3f',
   'rail',
   '大阪站城 3F 综合问讯处',
   'Osaka Station City Information (3F)',
   '大阪ステーションシティ 北インフォメーション 3F',
-  '位于 3F 南北连络桥北侧中庭前厅的大阪站城综合问讯处，提供站内设施、商铺楼层与无障碍换乘导览。',
-  'Osaka Station City North Information Counter on the 3F North-South Bridge apron, offering bilingual floor guides, shop directions and barrier-free assistance.',
+  '南北连络桥北侧的问讯柜台，受理祈祷室申请。开场时已结束当日服务，旁边的楼层导览仍可查看。',
+  'The north information counter also handles prayer room requests. Service has ended at the opening time of the walk; floor directories remain visible.',
+  { arrival: [{ ...oscInfoDesk, z0: oscInfoDesk.z1, z1: oscInfoDesk.z1 + 1.95 }] },
 )
 g.pin(
   12,

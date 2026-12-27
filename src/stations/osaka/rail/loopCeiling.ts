@@ -157,7 +157,7 @@ export function loopCeiling(b: Bay, length: number, gap: number, index: number, 
     b.block(-0.12, y - 0.008, s * 2.87, 0.576, 0.01, 0.576, 0xd9d6cf, lining)
     b.block(0.124, y - 0.016, s * 2.875, 0.031, 0.012, 0.031, 0x494744, steel)
   }
-  if (index === 1 || index === 5) platformFittings(b, y, index === 1 ? 1 : -1)
+  if (index === 1 || index === 6) platformFittings(b, y, index === 1 ? 1 : -1)
   if (index === 0 || index === 6)
     b.block(((index ? 1 : -1) * length) / 2, y + 0.303, 0, 0.067, 0.627, 8.65, shell)
 }

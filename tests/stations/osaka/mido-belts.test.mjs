@@ -46,7 +46,13 @@ test('The numbered openings 36 to 43 follow four islands with three western and 
     const island = platforms.find((p) => p.number === 9 - 2 * Math.floor(i / 2))
     assert.equal(bank.platform, island.number)
     assert.equal(bank.ramps.flatMap(beltDirections).length, i % 2 ? 2 : 3)
-    assert.ok(bank.ramps.some((r) => r.paired))
+    if (bank.id === 37) {
+      assert.deepEqual(bank.ramps.map((r) => r.direction), [-1, -1])
+    } else {
+      assert.ok(bank.ramps.some((r) => r.paired))
+      const pair = bank.ramps.find((r) => r.paired)
+      assert.ok(beltLanding(pair, 1, false).z > beltLanding(pair, -1, true).z)
+    }
     for (const r of bank.ramps) {
       assert.ok(direct.includes(r) && r.platform === bank.platform && r.moving && (r.paired || r.direction))
       assert.ok(Math.abs(r.to.x - (i % 2 ? 84 : 64)) < 0.633)
@@ -117,6 +123,23 @@ test('The station-only mesh lets each moving lane finish before rerouting, witho
       }
   }
 })
+test('Two red indicators at 37: return to 9/10 goes by the other bank or lift, never against a belt', async (t) => {
+  const { escalatorBanks } = await layout()
+  const bank = escalatorBanks.find((b) => b.id === 37)
+  const guide = await makeGuide(w, async (name) =>
+    gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + name, import.meta.url))),
+  )
+  t.after(guide.dispose)
+  for (const r of bank.ramps) {
+    const bottom = beltLanding(r, -1, true)
+    const top = beltLanding(r, -1, false)
+    const route = guide(top)(bottom)
+    assert.ok(route.length > 1 && route.every(w.paid))
+    assert.ok(!route.some((p) => p.y > 0.05 && p.y < 5.95 && bank.ramps.some((a) => onRamp(a,p.x,p.z))))
+    const back = guide(bottom)(top)
+    assert.ok(back.some((p) => p.y > 1 && p.y < 5 && onRamp(r,p.x,p.z)))
+  }
+})
 test('Step-free side walks and the Midosuji shop grid remain distinct from the moving banks', async () => {
   const { amenities } = await layout()
   assert.equal(amenities.length, 2)
@@ -181,10 +204,10 @@ test('The map shows only actual departures, coalescing adjacent arrows at normal
   }
   for (const floor of [0, 6]) {
     const near = rampArrows(direct, floor, 2.65)
-    assert.equal(near.length, escalatorBanks.length)
+    assert.equal(near.length, escalatorBanks.length - (floor ? 0 : 1))
     assert.ok(near.every((m) => m.label === (floor ? '↓' : '↑')))
     const close = rampArrows(direct, floor, 15)
-    assert.equal(close.length, floor ? 12 : 8)
+    assert.equal(close.length, floor ? 13 : 7)
     assert.equal(rampArrows(direct, floor, 1.1).length, 0)
   }
 })

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel } from '../../../core/art.ts'
+import { menyaInset, menyaStanding, menyaRow, menyaTicketU } from './menyaLayout.ts'
 import { glaze, pi, plaque, print, type Shop, side, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 
 const iron = 0x302928, paper = 0xfff3dc, oak = 0xd8a275, silver = 0xbdbbb5
@@ -295,8 +296,8 @@ function menya(b: Shop, width: number, depth: number) {
   // 2025-03-10 Renovated open walkable doorway flanked by twin glossy-white touchscreen
   // ticket machines (at x = ±1.78) and light hinoki vertical-slat wing menu lightboxes.
   // Strictly bounded inside |x| <= width/2, y in [0.02, 2.32], z in [-depth, 0].
-  for (const s of [-1, 1]) {
-    const x = s * 1.78
+  for (const x of menyaTicketU) {
+    const s=Math.sign(x)
     const wing = (s * (edge + 2.31)) / 2
     const wingW = edge - 2.31
     b.block(wing, 1.169, -0.46, wingW, 2.294, 0.646, creamPlaster)
@@ -337,7 +338,7 @@ function menya(b: Shop, width: number, depth: number) {
 
   // Open entrance threshold mat & warm terrazzo dining floor (strictly y >= 0.022)
   b.block(0, 0.033, -0.379, 2.29, 0.021, 0.631, 0x3b3836)
-  b.block(0, 0.031, -1.72, width - 0.36, 0.016, 2.02, 0xe8dfd1)
+  b.block(0,0.028,-depth/2,width-0.128,0.012,depth-0.06,0x826455,wood)
 
   // Hanging 5-panel natural-linen noren (y in [1.93, 2.30], strictly <= 2.32)
   const emblem = print(126, 126, (c) => {
@@ -354,44 +355,64 @@ function menya(b: Shop, width: number, depth: number) {
     b.stamp(mark, i * 0.87, 2.092, -0.158, Math.abs(i) === 2 ? 0.25 : 0.54, 0.25)
   }
 
-  // Walkable standing noodle bar interior: left & right pale-oak side standing counters,
-  // stainless footrests, chopstick boxes, spice shakers & frosted dividers.
+  const diningZ = menyaStanding.v + menyaInset
+  const menus = [ticket('鶏天うどん'),ticket('そば'),ticket('うどん')]
   for (const s of [-1, 1]) {
-    const cx = s * (width / 2 - 0.36)
-    const wallX = s * (width / 2 - 0.14)
-    b.block(wallX, 1.15, -1.72, 0.06, 2.22, 1.92, hinoki, wood)
-    b.block(cx, 1.01, -1.72, 0.38, 0.055, 1.72, paleOak, glaze)
-    b.block(cx - s * 0.1, 0.51, -1.72, 0.05, 0.96, 1.66, 0x3b3532, steel)
-    b.pipe(cx - s * 0.18, 0.22, -2.52, cx - s * 0.18, 0.22, -0.92, 0.024, silver, steel)
-    for (const cz of [-2.22, -1.72, -1.22]) {
-      b.block(cx + s * 0.06, 1.07, cz, 0.11, 0.06, 0.24, 0x241e1c, glaze)
-      b.block(cx + s * 0.08, 1.085, cz + 0.17, 0.05, 0.09, 0.05, 0xb83822, glaze, 0, 0, 0, tin)
-      b.block(cx + s * 0.08, 1.085, cz - 0.17, 0.06, 0.08, 0.09, 0xfaf5eb)
+    const x = s * (width/2 - 0.083)
+    const len = depth - 2.84
+    const z = -0.891 - len/2
+    b.block(x,1.164,z,0.13,2.272,len,creamPlaster)
+    b.block(x-s*0.113,0.477,z,0.073,0.849,len-0.018,hinoki,wood)
+    b.block(x-s*0.316,0.772,z,0.497,0.053,len,paleOak,wood)
+    b.block(x-s*0.269,0.699,z,0.382,0.091,len-0.018,hinoki)
+    b.pipe(x-s*0.216,0.214,z-len/2+0.066,x-s*0.216,0.214,z+len/2-0.066,0.027,silver,steel)
+    b.block(x-s*0.224,2.248,z,0.198,0.073,len,0xffebc4,glow)
+    for(const [i,v] of menyaRow.positions.entries()){
+      const cz=v+menyaInset, u=s*menyaRow.side
+      const h=menyaRow.seatHeight
+      b.block(u,h-0.035,cz,0.402,0.07,0.454,0x3b352a)
+      b.block(u,h-0.094,cz,0.411,0.052,0.441,paleOak,wood)
+      for(const a of [-1,1]) {
+        b.block(u+0.161*a,0.217,cz,0.054,0.369,0.421,hinoki,wood)
+        b.block(u,0.112,cz+a*0.17,0.319,0.048,0.043,paleOak,wood)
+      }
+      if(i%2===0) {
+        const tone=[0xbc4e27,0xc38122,0x55352f][(i/2)%3]
+        b.block(x-s*0.109,1.679,cz,0.056,0.918,0.482,tone)
+        b.stamp(menus[(i/2)%3],x-s*0.147,1.724,cz,0.408,0.147,-s*side)
+        for(let j=0;j<4;j++)b.block(x-s*0.141,1.429+j*0.035,cz,0.014,0.012,0.174,0xffebcf)
+      } else {
+        b.block(x-s*0.109,1.677,cz,0.068,0.887,0.537,iron)
+        b.stamp(rollMenu,x-s*0.15,1.676,cz,0.493,0.856,-s*side)
+        b.block(x-s*0.232,0.875,cz,0.112,0.149,0.142,iron,glaze)
+        for(let j=0;j<5;j++) b.round(x-s*0.232,0.978,cz+(j-2)*0.017,0.011,0.184,hinoki)
+      }
     }
-    for (const dz of [-1.97, -1.47]) {
-      b.block(cx, 1.24, dz, 0.36, 0.4, 0.014, 0xe4f0f4, windowGlass)
-    }
+    for (const v of [-5.821,-4.16,-2.563]) b.block(s*1.49,2.273,v,0.283,0.078,0.144,0xfff7d5,glow)
   }
-
-  // Self-serve chilled water dispenser tucked flush beside the back kitchen pass
-  // (stand-local u in [-3.63, -3.15], v <= -3.04: clear of pass counter u=-3.05 and inside rear block v <= -2.96).
-  const wx = -width / 2 + 0.52
-  const wz = -3.14
-  b.block(wx, 0.49, wz, 0.48, 0.92, 0.44, 0xd8dce0, steel)
-  b.block(wx, 1.26, wz - 0.04, 0.4, 0.62, 0.34, 0xeef3f7, steel)
-  b.block(wx, 1.12, wz + 0.14, 0.26, 0.22, 0.04, 0x273440)
-  b.block(wx, 1.16, wz + 0.16, 0.04, 0.08, 0.04, silver, steel)
-  b.stamp(waterSign, wx, 1.48, wz + 0.14, 0.32, 0.145)
-  for (let k = 0; k < 4; k++) {
-    b.block(wx + 0.14, 0.98 + k * 0.055, wz + 0.08, 0.072, 0.08, 0.072, 0x5ab0d6, glaze, 0, 0, 0, tin)
+  // Four standing places flank a short central partition. The cross-aisles
+  // at the door and kitchen pass stay open.
+  const {w,d}=menyaStanding
+  b.block(0,0.534,diningZ,0.148,1.005,d-0.045,hinoki,wood)
+  b.block(0,1.041,diningZ,w-0.016,0.056,d,paleOak,wood)
+  b.block(0,1.299,diningZ,0.093,0.459,d-0.022,hinoki,wood)
+  b.block(0,1.627,diningZ,0.033,0.344,d-0.055,0xe2f0f0,windowGlass)
+  b.block(0,1.809,diningZ,0.071,0.037,d-0.029,paleOak,wood)
+  for(const i of [-1,0,1]){
+    const v=diningZ+i*(d/2-0.041)
+    b.block(0,0.532,v,w-0.067,0.992,0.053,hinoki,wood)
+    b.block(0,1.444,v,0.095,0.727,0.043,paleOak,wood)
   }
-
-  // Three warm cylindrical Japanese pendant lanterns over the standing bar (top y = 2.30 <= 2.32)
-  for (const lx of [-1.45, 0, 1.45]) {
-    b.pipe(lx, 2.3, -1.62, lx, 2.04, -1.62, 0.012, 0x2a2624, steel)
-    b.block(lx, 1.96, -1.62, 0.22, 0.18, 0.22, 0x3b2c23, wood, 0, 0, 0, tin)
-    b.block(lx, 1.88, -1.62, 0.17, 0.04, 0.17, 0xffe9b5, glow, 0, 0, 0, tin)
+  for(const s of [-1,1]){
+    b.block(s*(w/2-0.067),0.269,diningZ,0.024,0.042,d-0.073,silver,steel)
+    b.block(s*0.197,1.154,diningZ,0.149,0.163,0.118,0x543725)
+    b.round(s*0.211,1.112,diningZ+0.138,0.066,0.081,0x923626)
   }
+  const wx=-1.987, wz=-depth+1.731
+  b.block(wx,1.339,wz,0.46,0.634,0.438,whiteGloss,steel)
+  b.block(wx,1.216,wz+0.22,0.341,0.258,0.037,iron,steel)
+  b.stamp(waterSign,wx,1.511,wz+0.224,0.364,0.163)
+  for(let k=0;k<5;k++)b.round(wx-0.338,1.036+k*0.049,wz+0.061,0.104,0.068,0x82b0ba,glaze)
 
   // Open kitchen pass (お渡し口 / 返却口), tempura display & stainless back kitchen
   const pass = b.at({ x: 0, z: -depth + 2.028, yaw: 0 })

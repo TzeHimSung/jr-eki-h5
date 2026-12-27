@@ -643,8 +643,8 @@ function drawBridgePortalBanner(c: Ink, w: number, h: number) {
   label(c, '7F', h * 0.1 + bw / 2, h * 0.52, h * 0.38, '#ffffff', 800, 'center', bw * 0.88)
   const tx = h * 0.22 + bw
   const maxW = w - tx - h * 0.24
-  label(c, 'アトリウム連絡通路・中央エレベーター', tx, h * 0.4, h * 0.28, '#fffbf4', 720, 'left', maxW)
-  label(c, '7F Atrium Bridge · LUCUA 1100 · Atrium Lift', tx, h * 0.76, h * 0.18, '#d9d4c9', 540, 'left', maxW)
+  label(c, 'アトリウム連絡通路・ルクア イーレ', tx, h * 0.4, h * 0.28, '#fffbf4', 720, 'left', maxW)
+  label(c, '7F Atrium Bridge · LUCUA 1100', tx, h * 0.76, h * 0.18, '#d9d4c9', 540, 'left', maxW)
 }
 
 // ----------------------------------------------------------------------------

@@ -1,6 +1,9 @@
 import type { DepartureBoard, DepartureRow, Place } from '../../../core/world.ts'
 import type { Locale } from '../../../i18n/index.ts'
 import { clockText, dwell } from './rail.ts'
+import { mezzanine } from '../station/jrMezzanine.ts'
+import { benchStops } from './platformSeating.ts'
+import { platformAccess } from '../station/platformAccess.ts'
 import { DEPARTURE_SECOND, nextDepartures, nextHankyuDepartures } from './timetable.ts'
 import { interchangeService, interchangeTracks } from '../districts/underground/transferLayout.ts'
 
@@ -16,6 +19,7 @@ const JR_TRACK_BY_PLACE: Record<string, number> = {
   track9: 9,
   track10: 10,
   track11: 11,
+  waitingRoom11: 11,
   track21: 21,
   track22: 22,
   track23: 23,
@@ -23,6 +27,8 @@ const JR_TRACK_BY_PLACE: Record<string, number> = {
 }
 
 const ELEVATED_GATE_IDS = new Set([
+  ...mezzanine.pins.map((p) => p.id),
+  ...platformAccess.pins.map((p) => p.id),
   'centralGate',
   'midosujiGate',
   'sakurabashiGate',
@@ -137,7 +143,15 @@ function hankyuRows(time: number, locale: Locale, limit: number): DepartureRow[]
 }
 
 export function osakaDepartures(place: Place, time: number, locale: Locale): DepartureBoard | undefined {
-  const singleTrack = JR_TRACK_BY_PLACE[place.id]
+  const island = benchStops.get(place.id)
+  if (island !== undefined && island !== 11) {
+    const pair = island + '・' + (island + 1)
+    return {
+      heading: locale === 'en' ? 'Next JR Departures · Platforms ' + pair : 'JR 近期发车 · ' + pair + ' 番站台',
+      rows: jrRows([island, island + 1], time, locale, 4),
+    }
+  }
+  const singleTrack = island ?? JR_TRACK_BY_PLACE[place.id]
   if (singleTrack !== undefined) {
     return {
       heading:

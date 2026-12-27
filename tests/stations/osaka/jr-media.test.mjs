@@ -90,10 +90,12 @@ test('Hanging displays never cover the walking lane. The cabinets and returned f
     }
   }
   for (const g of gates) {
-    for (let side = -4; side < 4; side++)
-      for (const d of [1.33, 3.1]) {
-        const [x, z] = localPoint(g.x, g.z, g.yaw, g.sign * d, (side + 0.5) * 1.62)
-        assert.equal(walkY(x, g.y, z, 0.27), g.y, JSON.stringify([g.name, x, z]))
+    // Use every real lane. The gap between the two Central rows has
+    // a divider with a public stamp desk and lockers, not a passage.
+    for (const lane of g.passages)
+      for (const d of [-1.8, -1.33, 1.33, 1.8, 3.1]) {
+        const [x,z] = localPoint(g.x, g.z, g.yaw, g.sign * d, lane.v)
+        assert.equal(walkY(x, g.y, z, 0.31), g.y, JSON.stringify([g.name,x,z]))
       }
   }
 })
@@ -137,7 +139,7 @@ test('The paid M2 passage keeps the north wall panel and the six-sheet landscape
     assert.ok(p.z < -36 || p.z > 31)
     assert.ok(Math.abs(dim.x - (p.z > 31 ? 4.368 : 7.28)) < 0.01)
   }
-  for (const z of [-50, -35, 8, 35]) {
+  for (const z of [-49.6, -30.1, 27, 35]) {
     const target = new Vector3(-40, 4.661, z)
     const hits = new Raycaster(target, new Vector3(-1, 0, 0), 0, 3.2).intersectObject(scene)
     assert.ok(
@@ -145,7 +147,7 @@ test('The paid M2 passage keeps the north wall panel and the six-sheet landscape
       z,
     )
   }
-  for (const z of [25, 27, 29]) {
+  for (const z of [10.42, 11.6, 12.78]) {
     const target = new Vector3(-40, 4.652, z)
     const hits = new Raycaster(target, new Vector3(-1, 0, 0), 0, 8.46).intersectObject(scene)
     assert.equal(hits.length, 0, z)

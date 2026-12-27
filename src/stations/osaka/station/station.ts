@@ -17,6 +17,7 @@ import {
 } from '../../../core/art.ts'
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
 import { areas, fixtures, ramps } from '../layout.ts'
+import { bridgeLine } from './jrGateLayout.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
@@ -261,7 +262,7 @@ function bridges(b: Batch) {
       [-12, -1],
       [6, 1],
     ]) {
-      if (x === 6 && Math.abs(z) < 8) continue
+      if (x === bridgeLine.x && Math.abs(z - bridgeLine.z) <= bridgeLine.endV) continue
       b.block(x, 14.35, z, 0.29, 5.23, 0.38, steelGray, steel)
       // Keep the diagonal west overhang strut at x=-12 only; skip x=6 so no diagonal
       // pipes pierce the white slatted 3F Bridge Gate paid concourse ceiling (y=17.14).

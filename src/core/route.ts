@@ -8,9 +8,13 @@ import {
   beltCenter,
   beltHalfWidth,
   beltLanding,
+  inArrival,
+  localPoint,
+  ticketLanding,
   navZoneMask,
   rampY,
   railMargin,
+  type Place,
   type Pos,
   type Ramp,
   type WalkMap,
@@ -35,6 +39,22 @@ function clearNewel(escalators: Ramp[], p: Pos) {
   }
 }
 
+// After entering a ticket throat, leave through its own end. Detour
+// otherwise snaps to the apron, sometimes choosing an adjacent cabinet.
+function clearTicketLane(world: WalkMap, p: Pos, paid: boolean) {
+  if (!world.ticketLines) return
+  for (const gate of world.ticketLines) {
+    if (gate.y !== p.y) continue
+    const [u, v] = localPoint(0, 0, -gate.yaw, p.x - gate.x, p.z - gate.z)
+    const side = paid ? -gate.sign : gate.sign
+    if (Math.abs(u) > 2.15 || u * side > 1.14) continue
+    // Only commit if the capsule already fits between the casings.
+    // Approaching off-axis still requires a turn in front of the gate.
+    const lane = gate.passages.find((a) => Math.abs(v - a.v) + 0.3 < a.clearWidth * 0.5)
+    if (lane) return ticketLanding(gate, lane.v, side)
+  }
+}
+
 export interface NavFiles {
   readonly full: string
   readonly publicOnly: string
@@ -52,26 +72,24 @@ export async function makeGuide(
   // A gate lane is area 1 in the station bake. Staying inside the fare
   // zone must always beat exiting and re-entering through a second gate.
   queries[0].defaultFilter.setAreaCost(1, 50)
-  // A short diagonal across the lawn should not send a traveller down
-  // and back up two storeys instead of continuing on the same deck.
-  for (const q of queries) {
-    q.defaultFilter.setAreaCost(2, 2.36)
-    // Boarding a powered flight is a shorter walk than detouring to
-    // the adjacent steps, even with the approach to the correct lane.
-    q.defaultFilter.setAreaCost(3, 1.79)
-  }
+  for (const q of queries) q.defaultFilter.setAreaCost(5, 4)
   const escalators = world.ramps.filter((r) => r.moving)
-  function guide(goal: Pos) {
+  function guide(goal: Pos & Pick<Place, 'arrival'>) {
     // A direct vertical edge has no walking approach inside the shaft.
     // Include waiting, boarding and exiting on ordinary platform walks,
     // but favour the cars when navigating to a lift landing explicitly.
-    const paidLiftCost = liftAt(world, goal) ? 2 : 10.5
+    const toLift = Boolean(liftAt(world, goal))
     const goalMask = navZoneMask(world.navZones, goal)
+    const goalPaid = world.paid(goal)
     return (p: Pos): Pos[] => {
-      const query = queries[world.paid(p) || world.paid(goal) ? 0 : 1]
-      const origin = clearNewel(escalators, p) ?? p
+      const origin = clearNewel(escalators, p) ?? clearTicketLane(world, p, goalPaid) ?? p
+      const query = queries[world.paid(origin) || goalPaid ? 0 : 1]
       // The query is shared by active guides; select the cost and zone mask per call.
-      query.defaultFilter.setAreaCost(4, paidLiftCost)
+      // A lift landing is an explicit step-free destination. Do not
+      // replace the first leg of a change of cars with a nearby stair.
+      query.defaultFilter.setAreaCost(2, toLift ? 12 : 2.36)
+      query.defaultFilter.setAreaCost(3, toLift ? 12 : 1.79)
+      query.defaultFilter.setAreaCost(4, toLift ? 2 : 10.5)
       const mask = world.navZones?.length ? navZoneMask(world.navZones, origin) | goalMask : 0xffff
       const opts = {
         halfExtents: { x: 2, y: 0.82, z: 2 },
@@ -99,6 +117,10 @@ export async function makeGuide(
         const a = points.at(-1)!
         const change = liftStep(world, a, b)
         if (change) {
+          // Consecutive links in one shaft are a single ride. Keep actual
+          // changes of car (e.g. a walking transfer between lifts) intact.
+          const previous = points.length > 1 ? liftStep(world, points[points.length - 2], a) : undefined
+          if (previous?.lift === change.lift && previous.from !== change.to) points.pop()
           height = change.to
           points.push(landing(change.lift, height))
           continue
@@ -115,6 +137,9 @@ export async function makeGuide(
           points.push({ x, y: h, z })
         }
       }
+      // Detour may snap a point to a nearby polygon on the opposite side of a shop window.
+      const last = points[points.length - 1]
+      if (goal.arrival && (!inArrival(last, goal.arrival) || world.paid(last) !== world.paid(goal))) return []
       return Math.abs(height - goal.y) < 0.35 ? points : []
     }
   }

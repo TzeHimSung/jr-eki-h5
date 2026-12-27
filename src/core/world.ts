@@ -21,6 +21,18 @@ export type Ambience = {
   pan: number
 }
 export type Spawn = Pos & { yaw: number }
+export type QueueSpot = Spawn & {
+  reach?: number
+  align?: (time: number, out: Spawn & { speed: number }) => void
+}
+export type Seat = Spawn & {
+  id: string
+  height: number
+  stand: Pos
+  sidestep?: number
+  occupied?: boolean
+  enclosure?: readonly Point[]
+}
 export type Point = [number, number]
 export type Rect = {
   x0: number
@@ -37,12 +49,20 @@ export function wallBounds({ x, z, X, Z, y, width }: Wall) {
 }
 export type Area = Rect & { style: string; paid?: boolean }
 export type Surface = Rect & { rings: Point[][]; style: string }
+export type Arrival = Rect & { exclude?: readonly Rect[] }
 export type Place = Pos & {
   id: string
   name: Localized
   jp: string
   info: Localized
   kind: 'mall' | 'rail' | 'view'
+  // Customer side only. A shop can have several connected aisles around its fixtures.
+  arrival?: readonly Arrival[]
+  aliases?: readonly string[]
+}
+export function inArrival(p: Pos, areas: readonly Arrival[]) {
+  return areas.some((area) => area.y === p.y && contains(area, p.x, p.z) &&
+    !area.exclude?.some((solid) => contains(solid, p.x, p.z)))
 }
 export type Ramp = {
   from: Pos
@@ -53,9 +73,16 @@ export type Ramp = {
   dz: number
   moving: boolean
   paired?: boolean
+  // Local lateral side of the climbing belt in a two-way bank.
+  uphillSide?: 1 | -1
+  // Half-width of a solid divider between otherwise paired belts.
+  divider?: number
   platform?: number
   // A lone moving belt next to independent stairs (no centre divider).
   direction?: 1 | -1
+  // A resting landing is part of a fixed stair, not a new map floor.
+  landings?: { count: number; length: number }
+  centerRail?: boolean
 }
 export type Lane = [y: number, x: number, z: number, endX: number, endZ: number, count: number]
 
@@ -67,13 +94,20 @@ export const railMargin = (r: Ramp) => (r.moving ? 0.086 : 0.053)
 
 // A mixed bank has two belts around the central stair. Smaller
 // openings take a pair of belts or just one beside a separate stair.
-export const railOffsets = (r: Ramp) =>
-  !r.moving || r.direction ? [-1, 1] : r.paired ? [-1, 0, 1] : [-1, -0.5, 0.5, 1]
+export function railOffsets(r: Ramp) {
+  if (r.divider) return [-1, -r.divider / r.w, r.divider / r.w, 1]
+  if (r.paired || r.centerRail) return [-1, 0, 1]
+  return r.direction || !r.moving ? [-1, 1] : [-1, -0.5, 0.5, 1]
+}
 export const beltDirections = (r: Ramp) => (!r.moving ? [] : r.direction ? [r.direction] : [-1, 1])
-export const beltHalfWidth = (r: Ramp) => r.w * (r.direction ? 1 : r.paired ? 0.5 : 0.25)
-export const beltCenter = (r: Ramp, d: number) => (r.direction ? 0 : (r.w - beltHalfWidth(r)) * d)
+export const beltHalfWidth = (r: Ramp) =>
+  r.direction ? r.w : r.paired ? (r.w - (r.divider ?? 0)) / 2 : r.w / 4
+export const beltCenter = (r: Ramp, d: number) =>
+  r.direction ? 0 : (r.w - beltHalfWidth(r)) * d * (r.uphillSide ?? 1)
 export function beltAt(r: Ramp, lane: number) {
-  return r.direction ?? (r.moving && (r.paired || Math.abs(lane) > r.w * 0.5) ? Math.sign(lane) : 0)
+  if (r.direction) return r.direction
+  if (!r.moving || Math.abs(lane) <= (r.paired ? r.divider ?? 0 : r.w * 0.5)) return 0
+  return (r.uphillSide ?? 1) * Math.sign(lane)
 }
 
 export function beltLanding(r: Ramp, d: number, arrival: boolean) {
@@ -83,11 +117,35 @@ export function beltLanding(r: Ramp, d: number, arrival: boolean) {
   return p
 }
 
+function elevation(r: Ramp, distance: number) {
+  const h = r.to.y - r.from.y
+  if (!r.landings) return r.from.y + (h * distance) / r.length
+  const { count, length } = r.landings
+  const climb = r.length - count * length
+  for (let i = 1; i <= count; ++i) {
+    const end = (climb * i) / (count + 1)
+    if (distance < end - 1e-8) break
+    if (distance <= end + length + 1e-8) return r.from.y + (h * i) / (count + 1)
+    distance -= length
+  }
+  return r.from.y + (h * distance) / climb
+}
+
+export function runAtRise(r: Ramp, rise: number) {
+  const h = r.to.y - r.from.y
+  if (!r.landings) return (rise * r.length) / h
+  const { count, length } = r.landings
+  let distance = (rise * (r.length - count * length)) / h
+  for (let i = 1; i <= count; ++i)
+    if (rise > (h * i) / (count + 1)) distance += length
+  return distance
+}
+
 export function rampPoint(r: Ramp, distance: number, offset = 0): Pos {
   return {
     x: r.from.x + r.dx * distance + r.dz * offset,
     z: r.from.z + r.dz * distance - r.dx * offset,
-    y: r.from.y + ((r.to.y - r.from.y) * distance) / r.length,
+    y: elevation(r, distance),
   }
 }
 export const along = (r: Ramp, x: number, z: number) => (x - r.from.x) * r.dx + (z - r.from.z) * r.dz
@@ -97,7 +155,24 @@ export function onRamp(r: Ramp, x: number, z: number, pad = 0) {
   return t >= -pad && t <= r.length + pad && Math.abs(across(r, x, z)) <= r.w + pad
 }
 export function rampY(r: Ramp, x: number, z: number) {
-  return r.from.y + ((r.to.y - r.from.y) * along(r, x, z)) / r.length
+  return elevation(r, along(r, x, z))
+}
+export function rampSections(r: Ramp): Ramp[] {
+  if (!r.landings) return [r]
+  const { count, length } = r.landings
+  const cuts = [0]
+  for (let i = 1; i <= count; ++i) {
+    const at = runAtRise(r, ((r.to.y - r.from.y) * i) / (count + 1))
+    cuts.push(at, at + length)
+  }
+  cuts.push(r.length)
+  return cuts.slice(1).map((stop, i) => ({
+    ...r,
+    landings: undefined,
+    from: rampPoint(r, cuts[i]),
+    to: rampPoint(r, stop),
+    length: stop - cuts[i],
+  }))
 }
 export function within(a: Rect, x: number, z: number, pad = 0) {
   return x >= a.x0 - pad && x <= a.x1 + pad && z >= a.z0 - pad && z <= a.z1 + pad
@@ -242,7 +317,19 @@ export function navZoneMask(zones: readonly NavZone[] | undefined, p: Pos, pad =
   }
   return mask
 }
+export type TicketBarrier = Spawn & {
+  sign: 1 | -1
+  passages: readonly { v: number; clearWidth: number }[]
+}
+
+export function ticketLanding(gate: TicketBarrier, v: number, side: number): Pos {
+  const [x, z] = localPoint(gate.x, gate.z, gate.yaw, side * 1.66, v)
+  return { x, y: gate.y, z }
+}
+
 export interface WalkMap {
+  seats?: readonly Seat[]
+  ticketLines?: readonly TicketBarrier[]
   start: Spawn & { pitch?: number }
   lifts: LiftBank[]
   levels: number[]
@@ -261,7 +348,7 @@ export interface WalkMap {
   mapLabels: [Localized, number, number][]
   miniLabels: string[]
   tracks: (Pos & { number: number; path: Point[] })[]
-  queues: Spawn[]
+  queues: QueueSpot[]
   meetingPoints: Spawn[]
   staff: (Spawn & { role: 'food' | 'retail' })[]
   buildings: CityEnvelope[]

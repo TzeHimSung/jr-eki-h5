@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { atriumLiftRange } from '../lifts/atriumLiftLayout.ts'
 import {
   Batch,
   canvas,
@@ -1095,7 +1096,7 @@ function buildNorthOvalAndOverlook(b: Batch) {
     theme: 'osc',
     front: {
       jp: '中央エレベーター',
-      en: 'Atrium Lift · B2–10F',
+      en: 'Atrium Lift · ' + atriumLiftRange,
       floor: '5F',
       arrow: 'up',
       icons: ['elevator'],

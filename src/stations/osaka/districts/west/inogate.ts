@@ -40,6 +40,7 @@ import {
   shuttleCore1f,
   shuttleHall1f,
   windBeds,
+  windPath,
 } from './inogateLayout.ts'
 
 const pi = Math.PI,
@@ -1050,14 +1051,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   for (const [i, [x, z, w, d]] of windBeds.entries()) {
     planter(b, kit, x, 6, z, w, d, 0, 462 + i, i === 2 ? 0 : i < 2 ? 0.497 : 0.663, 0xfff4d6)
   }
-  tactile(b, 6, [
-    [-180.88, -69.4],
-    [-141.7, -69.2],
-    [-130.1, -68.7],
-    [-125.41, -76.7],
-    [-125.41, -85.1],
-    [-129.7, -87.4],
-  ])
+  tactile(b, 6, windPath)
   umedaHangingSign(b, {
     x: -145.36,
     y: 9.051,

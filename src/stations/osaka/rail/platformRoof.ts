@@ -2,8 +2,10 @@ import * as T from 'three'
 import { Batch, canvas, glow, label, solid, steel, warm, type Color } from '../../../core/art.ts'
 import { localPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
-import { westDeckFor } from '../lifts/westLiftLayout.ts'
+import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
+import { westDeckFor, umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
 import { fenceSpans } from '../station/flightEdges.ts'
+import { undergroundBoardXs } from './railProfiles.ts'
 import { JR, JR_LINES, signMaterial, type JrLineCode } from '../signage/index.ts'
 import { platformAt, platformPosts, stationSign, tracks, type Platform } from './rail.ts'
 import { hangLoopPlate, stationPlate } from './loopSigns.ts'
@@ -351,7 +353,7 @@ function steelwork(
   }
 }
 
-function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayIndex: number, worldX: number) {
+function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayIndex: number, worldX: number, liftX: number, boards: number[]) {
   const crown = 4.751 + (odd ? 0.008 : 0)
   for (const s of [-1, 1]) {
     const width = half + 5.65 - gap,
@@ -377,8 +379,8 @@ function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayI
   const clearOfLiftsAndBoards =
     !gap &&
     half > 4.3 &&
-    Math.abs(worldX + 228.2) > 4.8 &&
-    [-252.33, -205.8, -173.6, -141.96].every((bx) => Math.abs(worldX - bx) > 4.0)
+    Math.abs(worldX - liftX) > 4.8 &&
+    boards.every((bx) => Math.abs(worldX - bx) > 4.0)
   if (clearOfLiftsAndBoards && (bayIndex % 9 === 2 || bayIndex % 9 === 6)) {
     platformFittings(b, crown - 0.198, bayIndex % 9 === 2 ? 1 : -1, 0.92, true, Math.min(1.82, half - 2.25))
   }
@@ -687,22 +689,40 @@ function uprights(b: Bay, p: Platform) {
 export function canopy(b: Bay, p: Platform) {
   const below = p.y < 0
   const stairs = ramps.filter((r) => r.platform === p.number && r.from.y === p.y)
+  const lift = bridgeLifts.find((l) => l.platform === p.number)
+  const shaft = umekitaPlatformLifts.find((l) => l.platform === p.number)
+  const boards = below ? undergroundBoardXs(p.number) : []
   let i = 0
   const span = (from: number, to: number, kind: Cover | 'tunnel') => {
     const count = Math.ceil((to - from) / (below ? 4.25 : 6.23))
     for (let j = 0; j < count; j++, i++) {
-      const x0 = from + (j * (to - from)) / count,
-        x1 = from + ((j + 1) * (to - from)) / count
+      // Match the two bridge coffers to the actual edges of the
+      // internal (west) well. Do not remove a six-metre bay on either side.
+      const edge = (k: number) => {
+        if (kind === 'bridge') {
+          if (k === 4) return 12.18
+          if (k === 5) return 18.24
+          if (k === 6) return 24.36
+          if (k === 7) return 28.06
+        }
+        return from + (k * (to - from)) / count
+      }
+      const x0 = edge(j)
+      const x1 = edge(j + 1)
       const f = platformAt(p, (x0 + x1) / 2)
       const l = (x1 - x0) / Math.cos(f.yaw)
       const half = f.width / 2
-      const opening = stairs.find(
-        (r) => x0 < Math.max(r.from.x, r.to.x) + 1.8 && x1 > Math.min(r.from.x, r.to.x) - 1.8,
-      )
-      const gap = opening ? opening.w + 0.43 : 0
+      const liftBay = lift && x0 < lift.x + lift.shaft.depth / 2 + 0.12 && x1 > lift.x - lift.shaft.depth / 2 - 0.12
+      let gap = liftBay ? 1.58 : 0
+      for (const r of stairs) {
+        const margin = r.dx > 0 && kind === 'bridge' ? 0.16 : 1.8
+        if (x0 >= Math.max(r.from.x, r.to.x) + margin || x1 <= Math.min(r.from.x, r.to.x) - margin) continue
+        const centre = platformAt(p, r.from.x)
+        gap = Math.max(gap, r.w + 0.43 + Math.abs(r.from.z - centre.z))
+      }
       b.origin = f
       if (kind === 'tunnel') {
-        tunnel(b, l, half, gap, i % 2 === 1, j, f.x)
+        tunnel(b, l, half, gap, i % 2 === 1, j, f.x, shaft!.x, boards)
         continue
       }
       // Platform 11 sits beneath the continuous 3F North Gate sky corridor
@@ -715,10 +735,9 @@ export function canopy(b: Bay, p: Platform) {
         platformVault(b, l, half + 0.44, end)
       }
       const acousticBridge = kind === 'bridge' && p.number !== 1
-      const liftBay = acousticBridge && x0 < 14.8 && x1 > 11.4
       steelwork(b, effectiveKind, l, half, gap, acousticBridge, liftBay)
       if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
-      else if (kind === 'bridge' && !gap && (j === 1 || j === 5)) platformFittings(b, 5.058, j === 1 ? 1 : -1, 1.22)
+      else if (kind === 'bridge' && !gap && (j === 1 || j === 6)) platformFittings(b, 5.058, j === 1 ? 1 : -1, 1.22)
       if (p.number === 11) northWall(b, half, l, i, kind === 'west', kind === 'west' && j === count - 1)
     }
   }

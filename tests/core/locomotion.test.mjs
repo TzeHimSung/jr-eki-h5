@@ -32,10 +32,10 @@ async function traveller(t) {
   const prev = new Vector3()
   let time = 0
   const dt = 1 / 60
-  function frame(speed, jump) {
+  function frame(speed, jump, seated) {
     hero.root.position.z += speed * dt
     time += dt
-    const step = player.animate(dt, speed, time, 0, jump)
+    const step = player.animate(dt, speed, time, 0, jump, seated)
     hero.applyPose(player.snapshot(jump?.height ?? 0), 0)
     hero.root.updateMatrixWorld(true)
     const feet = shoes.map((shoe) => {
@@ -150,6 +150,22 @@ test('跳跃时双脚离地，空中换步不扭腰，触地压膝且接触阴�
     assert.ok(landed && lowest > -0.012 && air > jumpPeak + 0.06)
     assert.ok(crouch < 0.84 && recovery < 0.84)
     assert.ok(twist < 0.1, '空中换步时胸部单帧扭转 ' + twist)
+  }
+})
+
+test('落座后骨盆贴合座面、鞋底贴地，坐下和起身不产生脚步声', async (t) => {
+  const frame = await traveller(t)
+  const standing = frame(0)
+  for (const height of [0.43, 0.478, 0.52]) {
+    for (let j = 1; j <= 60; j++) {
+      const amount = Math.min(1, j / 30)
+      const p = frame(0, undefined, { height, amount })
+      assert.equal(p.step, undefined)
+      for (const foot of p.feet) assert.ok(Math.abs(foot.y) < 0.019, String(foot.y))
+      if (j >= 30) assert.ok(p.hips > height + 0.06 && p.hips < height + 0.14, String(p.hips))
+    }
+    for (let j = 29; j >= 0; --j) assert.equal(frame(0, undefined, { height, amount: j/30 }).step, undefined)
+    assert.ok(Math.abs(frame(0).hips - standing.hips) < 0.01)
   }
 })
 

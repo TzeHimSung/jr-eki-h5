@@ -14,8 +14,8 @@ import {
 } from '../../../core/art.ts'
 import { umedaHangingSign } from '../signage/index.ts'
 import { areas, gates, ramps, onRamp, boundary, enclosure, type Pos } from '../world.ts'
-import { contains, localPoint, type Point } from '../../../core/world.ts'
-import { westWaiting } from './jrWestHall.ts'
+import { beltCenter, beltDirections, contains, rampPoint, localPoint, type Point } from '../../../core/world.ts'
+import { westWaiting, westHallBacking } from './jrWestHall.ts'
 import { jrPassages, liner } from './jrPassages.ts'
 import { bridgeCafe } from './bridgeCafe.ts'
 import { deliCafe } from './deliCafe.ts'
@@ -33,15 +33,22 @@ import { jrTurnstiles, jrIcLanes } from './jrTurnstiles.ts'
 import { jrTicketing } from './jrTicketing.ts'
 import { gateCeiling, jrWaymarks, type TicketLine } from '../signage/jrWaymarks.ts'
 import { westTransfer } from './westTransfer.ts'
-import { linkHall } from './westTransferLayout.ts'
+import { linkHall, westBank, seesWestHall } from './westTransferLayout.ts'
 import { concourseFacilities } from './concourseFacilities.ts'
 import { centralServiceHall } from './centralServiceHall.ts'
+import { centralIslandsArt } from './centralIslandsArt.ts'
+import { islandBounds } from './centralIslandsLayout.ts'
+import { lostProperty } from './lostPropertyArt.ts'
 import { centralCourtArcades } from './centralCourtArcades.ts'
 import { westGateDetail } from './westGateDetail.ts'
 import { umestWestArt } from './umestWestArt.ts'
 import { midoSouthDetailsArt } from './midoSouthDetailsArt.ts'
 import { umekitaLaboArt } from './umekitaLaboArt.ts'
 import { m2AmenitiesArt } from './m2AmenitiesArt.ts'
+import { crostEntrances, sakuraLanding } from '../districts/underground/crostLayout.ts'
+import { bridgeGuidance, transferGuidance } from './skyCorridorLayout.ts'
+import { bridgeAisle, centralBanks, westAisle, westBanks } from './platformAccess.ts'
+import { m2Guidance, mezzanineY, mezzanine as jrMezzanine } from './jrMezzanine.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -69,15 +76,13 @@ function cardDecal() {
 }
 
 function thresholds(b: Batch, g: TicketLine, card: T.Material) {
-  const { y, sign, x, z, name } = g
+  const { y, sign, x, z, id } = g
   const plate = new T.PlaneGeometry()
-  const width = 1.62
-  for (let n = -4; n <= 4; n++) contact(b, 0, y, n * width, 2.12, 0.736)
+  for (const v of g.cabinets) contact(b, 0, y, v, 2.12, 0.736)
   const lanes = jrIcLanes(g)
-  const side = lanes.includes(width * 3.5) && !lanes.includes(width * -3.5) ? -1 : 1
-  const near = side * width * 3.5
+  const near = g.guidance.v
   for (const d of [-1, 1]) {
-    b.block(d * 0.946, y + 0.009, 0, 0.105, 0.017, 13.194, 0x373938)
+    b.block(d * 0.946, y + 0.009, 0, 0.105, 0.017, g.pierV * 2 - 1.346, 0x373938)
     for (const v of lanes) {
       b.block(
         d * (Math.abs(v - near) < 0.1 ? 2.19 : 1.711),
@@ -101,23 +106,25 @@ function thresholds(b: Batch, g: TicketLine, card: T.Material) {
       for (let j = -4; j <= 4; j++)
         b.block(a + 0.071 * i, y + 0.042, near + 0.071 * j, 0.025, 0.014, 0.025, 0xffd349)
   }
-  const aisle =
-    y === 12
-      ? 8
-      : y < 0
-        ? 8.62
-        : x === -17
-          ? 14
-          : x === 108
-            ? 12
-            : x === -201
-              ? 10.76
-              : x === -48
-                ? 8
-                : 52 - z
-  tactile(b, y, sign * (lanes.length === 8 ? 2.763 : 1.602), near, sign * aisle, near)
-  if (y === -6) tactile(b, y, sign * aisle, -3.27, sign * aisle, near)
-  if (name === '南口' || name === '桜橋口') tactile(b, y, aisle, near, aisle, -4.54)
+  const start = sign * (g.guidance.ic ? 2.763 : 1.602)
+  if (id === 'central') {
+    // Swing south of the north advertising pillar before joining the spine.
+    guidance(b, y, [[[start, near], [5, near], [5, -9], [14, -9]]])
+    return
+  }
+  if (id === 'sakurabashi') {
+    // Lead the public side around the opening, not over the exit-only up belt.
+    const lip = sakuraLanding.steps.to
+    const turn = lip.x + 1.53
+    guidance(b, y, [
+      [[start, near], [5.1, near], [5.1, x - turn], [lip.z - z, x - turn], [lip.z - z, x - lip.x - 0.64]],
+    ])
+    return
+  }
+  if (id === 'umekita') return // Both runs are in the rotated local hall frame.
+  const aisle = sign * (id === 'midosuji' ? 12 : id === 'west' ? 10.76 : id === 'south' ? 52 - z : 8)
+  tactile(b, y, start, near, aisle, near)
+  if (id === 'south') tactile(b, y, aisle, near, aisle, -4.54)
 }
 
 function partition(b: Batch, g: TicketLine) {
@@ -126,10 +133,24 @@ function partition(b: Batch, g: TicketLine) {
   const umekita = y === -6
   const bridge = y === 12
   const finish = name === 'エキマルシェ大阪口' ? 0x886846 : umekita ? 0x939999 : bridge ? 0xbac0bc : 0xe0dbce
-  const cap = gateCeiling(g)
   const hub = umekita ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : undefined
+  for (const { v, width } of g.barriers) {
+    b.block(0, y + 0.14, v, 0.31, 0.26, width, 0x57554f, steel)
+    b.block(0, y + 0.72, v, 0.07, 0.94, width, 0xb1c6ca, glass)
+    b.block(0, y + 1.2, v, 0.16, 0.07, width, 0xb4b4ae, steel)
+    const bays = Math.ceil(width / 1.34)
+    for (let i = 0; i <= bays; ++i)
+      b.block(0, y + 0.71, v + (width - 0.068) * (i / bays - 0.5), 0.13, 0.96, 0.058, 0x949694, steel)
+    if (g.id === 'ekiMarche') {
+      for (const d of [-1, 1])
+        for (let k = 0; k < 3; ++k)
+          b.block(d * 0.042, y + 0.69 + k * 0.076, v, 0.009, 0.023, width, 0x9d784b)
+    }
+  }
   for (const side of [-1, 1]) {
-    const v = side * 7.27
+    const underCrossing = g.id === 'ekiMarche' && side > 0
+    const cap = underCrossing ? 2.808 : gateCeiling(g)
+    const v = side * g.pierV
     b.block(
       0,
       y + cap / 2,
@@ -149,20 +170,23 @@ function partition(b: Batch, g: TicketLine) {
       b.block(0, y + seam, v, umekita ? 1.208 : 1.462, 0.017, 1.212, 0x686d6c, steel, 0, 0, 0, hub)
     }
     if (name === 'エキマルシェ大阪口') {
-      b.block(sign * 0.728, y + 1.986, v, 0.024, 3.412, 1.012, 0xbfd6d3, glow)
+      const height = cap - 0.594
+      const mid = y + 0.28 + height / 2
+      b.block(sign * 0.728, mid, v, 0.024, height, 1.012, 0xbfd6d3, glow)
       for (let j = -6; j <= 6; j++)
-        b.block(sign * 0.746, y + 1.985, v + j * 0.082, 0.026, 3.414, 0.015, 0x9f9580, steel)
-      for (let j = -20; j <= 20; j++)
-        b.block(sign * 0.746, y + 1.985 + j * 0.083, v, 0.026, 0.016, 1.028, 0x9f9580, steel)
+        b.block(sign * 0.746, mid, v + j * 0.082, 0.026, height, 0.015, 0x9f9580, steel)
+      const count = Math.floor(height / 0.083)
+      for (let j = 0; j < count; j++)
+        b.block(sign * 0.746, mid + (j - count / 2 + 0.5) * 0.083, v, 0.026, 0.016, 1.028, 0x9f9580, steel)
     }
     contact(b, 0, y, v, 2.36, 1.94)
     const half = (cap - 2.174) / 2
-    b.block(0, y + 2.174 + half, side * 11.162, 0.396, half * 2, 6.572, finish)
+    b.block(0, y + 2.174 + half, side * g.counterV, 0.396, half * 2, 6.572, finish)
     for (let j = -2; j <= 2; j++)
       b.block(
         sign * 0.205,
         y + 2.174 + half,
-        side * 11.162 + j * 1.277,
+        side * g.counterV + j * 1.277,
         0.023,
         half * 2,
         0.014,
@@ -170,10 +194,11 @@ function partition(b: Batch, g: TicketLine) {
         steel,
       )
     const extent = side > 0 ? max : -min
-    const length = extent - 14.44,
-      mid = side * (14.44 + length / 2)
-    const belowM2 = low || (name === 'エキマルシェ大阪口' && side > 0)
+    const length = extent - g.endV,
+      mid = side * (g.endV + length / 2)
+    const belowM2 = low || underCrossing
     const height = bridge ? 1.453 : belowM2 ? 2.74 : umekita ? 3.99 : 3.88
+    if (length < 0.1) continue
     const modules = Math.ceil(length / 1.815)
     const panelSkin = bridge || (!low && !umekita)
     b.block(
@@ -187,7 +212,7 @@ function partition(b: Batch, g: TicketLine) {
       panelSkin ? glass : solid,
     )
     for (let i = 0; i <= modules; i++) {
-      const h = side * (14.44 + ((length - 0.07) * i) / modules)
+      const h = side * (g.endV + ((length - 0.07) * i) / modules)
       b.block(0, y + height / 2, h, 0.158, height - 0.032, 0.062, 0x6f7474, steel)
     }
     b.block(0, y + 0.12, mid, 0.233, 0.234, length, 0x636561, steel)
@@ -224,7 +249,7 @@ function ticketGates(scene: T.Scene, ticketing: ReturnType<typeof jrTicketing>) 
       show(p)
       if (!g.visible) continue
       const [u, v] = localPoint(0, 0, -yaw, p.x - x, p.z - z)
-      open(u, v)
+      open(Math.abs(gate.y - p.y) < 0.5 ? u : 4, v)
       if (boards.length) signs.clock.update(time)
       for (const board of boards) board.update(time)
     }
@@ -232,13 +257,17 @@ function ticketGates(scene: T.Scene, ticketing: ReturnType<typeof jrTicketing>) 
 }
 
 function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number) {
-  const length = Math.hypot(X - x, Z - z),
+  const y0 = y === 3 ? mezzanineY(x, z) : y
+  const y1 = y === 3 ? mezzanineY(X, Z) : y
+  const mid = (y0 + y1) / 2
+  const pitch = -Math.atan2(y1 - y0, Math.hypot(X - x, Z - z))
+  const length = Math.hypot(X - x, Z - z, y1 - y0),
     a = Math.atan2(X - x, Z - z)
-  b.block((x + X) / 2, y + 0.019, (z + Z) / 2, 0.352, 0.024, length, 0xe1a629, solid, a)
+  b.block((x + X) / 2, mid + 0.019, (z + Z) / 2, 0.352, 0.024, length, 0xe1a629, solid, a, pitch)
   for (const n of [-2, -1, 0, 1, 2]) {
     b.block(
       (x + X) / 2 + n * 0.065 * Math.cos(a),
-      y + 0.037,
+      mid + 0.037,
       (z + Z) / 2 - n * 0.065 * Math.sin(a),
       0.026,
       0.012,
@@ -246,9 +275,27 @@ function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number
       0xfeda56,
       solid,
       a,
+      pitch,
     )
   }
 }
+function warningTiles(b: Batch) {
+  for (const r of [...centralBanks.values(), ...[...westBanks.values()].flat()]) {
+    const yaw = Math.atan2(r.dx, r.dz)
+    const width = (r.paired ? r.w - (r.divider ?? 0) : 2 * r.w) - 0.16
+    const offsets = r.moving ? beltDirections(r).map((d) => beltCenter(r, d)) : [0]
+    for (const off of offsets) {
+      const q = rampPoint(r, -1.04, off)
+      b.block(q.x, 0.034, q.z, width, 0.016, 0.36, 0xe5b52a, solid, yaw)
+      const count = Math.floor((width - 0.08) / 0.104)
+      for (let i = 0; i <= count; ++i) {
+        const tile = rampPoint(r, -1.04, off + (i - count / 2) * 0.104)
+        b.block(tile.x, 0.049, tile.z, 0.038, 0.017, 0.292, 0xffd445, solid, yaw)
+      }
+    }
+  }
+}
+
 function guidance(b: Batch, y: number, runs: Point[][]) {
   for (const run of runs) {
     for (let i = 1; i < run.length; i++) {
@@ -325,6 +372,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     passages = jrPassages(scene, ticketing.legend),
     facilities = concourseFacilities(scene),
     serviceCore = centralServiceHall(scene, ticketing),
+    lost = lostProperty(scene),
+    islandsCentral = centralIslandsArt(scene),
     courtArcades = centralCourtArcades(scene),
     westDetail = westGateDetail(scene),
     umestWest = umestWestArt(scene),
@@ -333,7 +382,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     m2Amenities = m2AmenitiesArt(scene),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
-  const groups: { group: T.Group; x: number; y: number; z: number; r: number }[] = []
+  const groups: { group: T.Group; x: number; y: number; z: number; r: number; west: boolean }[] = []
   const mezzanine = areas.filter((a) => a.y === 3 && a.paid)
   for (const a of areas) {
     if (a === linkHall || !['paid', 'hall', 'underground'].includes(a.style)) continue
@@ -344,10 +393,12 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       d = a.z1 - a.z0
     const g = new T.Group(),
       b = new Batch(g)
-    groups.push({ group: g, x: cx, y, z: cz, r: Math.hypot(w, d) / 2 })
+    const west = y === 0 && !!a.paid && contains(a, westBank.to.x, westBank.to.z)
+    groups.push({ group: g, x: cx, y, z: cz, west, r: Math.hypot(w, d) / 2 })
     scene.add(g)
     const H = enclosure(a)!.height
     const top = y + H
+    if (west) westHallBacking(g, a, top)
     boundary(a, (x, z, X, Z, angle) => {
       const length = Math.hypot(x - X, z - Z),
         midX = (x + X) / 2,
@@ -405,6 +456,11 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
             continue
           if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
+          // The bottom few treads of the M2 returns share the 1F
+          // ceiling envelope before rising clear of the light trays.
+          if (y === 0 && a.paid && jrMezzanine.ramps.some((r) =>
+            r.from.y === 3 && onRamp(r, u, v, 2.02) && Math.abs(u - r.from.x) < 4.05,
+          )) continue
           if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
           if (panel(lights, a, x, z, u, v, i, j, sx, sz, top)) continue
           lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce)
@@ -435,20 +491,33 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
                 : a.x0 === -232
                   ? -211.76
                   : cx + 1.8
-      tactile(b, y, px, a.z0, px, a.z1)
+      if (a.x0 === -17 && y === 0) {
+        const west = crostEntrances.find((e) => e.ref === 67)!.flights[0].to
+        const east = crostEntrances.find((e) => e.ref === 69)!.flights[0].to
+        guidance(b, y, [
+          [[px, a.z0], [px, islandBounds.north.z0-2.6], [2.6,islandBounds.north.z0-2.6],
+            [2.6,islandBounds.north.z1+2.6],[px,islandBounds.north.z1+2.6],
+            [px,islandBounds.south.z0-2.6],[2.6,islandBounds.south.z0-2.6],
+            [2.6, islandBounds.south.z1+2.6], [px,islandBounds.south.z1+2.6],
+            [px, west.z - 2.1], [west.x, west.z - 2.1], [west.x, west.z - 0.62]],
+          [[49.5, east.z - 2.4], [east.x, east.z - 2.4], [east.x, east.z - 0.62]],
+        ])
+      } else tactile(b, y, px, a.z0, px, a.z1)
     }
     b.finish()
   }
   const b = new Batch(scene)
   stairLids(b)
-  tactile(b, 3, -38, -53.14, -38, 39.7)
-  tactile(b, 3, -106, -53.1, -106, 26.305)
-  tactile(b, 3, -106, 26.06, -38, 26.06)
-  for (const z of [-35.8, -16.5, 2.48, 19.91, 39.78]) {
-    tactile(b, 3, -38, z, -34.36, z)
-    if (z < 25) tactile(b, 3, -106, z, -101.29, z)
-  }
-  tactile(b, 12, -2, -44, -2, 45)
+  const sakura = crostEntrances.find((e) => e.ref === 68)!.flights[0].to
+  guidance(b, 0, [[
+    [sakuraLanding.steps.to.x + 1.53, 42.1], [sakura.x, 42.1], [sakura.x, sakura.z - 0.62],
+  ]])
+  warningTiles(b)
+  guidance(b, 0, westAisle)
+  guidance(b, 3, m2Guidance)
+  guidance(b, 12, bridgeGuidance)
+  guidance(b, 12, bridgeAisle)
+  guidance(b, 6, transferGuidance)
   northGuidance(b)
   // The south branch jogs around the entrance post and joins the covered bus walk.
   tactile(b, 0, 120.182, 40.38, 156.43, 40.38)
@@ -556,14 +625,16 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     media(time, p)
     passages(time, p)
     facilities(p)
-    serviceCore(p)
-    courtArcades(p)
+    serviceCore(p, time)
+    lost(p)
+    islandsCentral(p,time)
+    courtArcades(p,time)
     westDetail(p)
     umestWest(p)
     midoSouth(p)
     umekitaLabo(time, p)
     m2Amenities(time, p)
-    for (const { group, x, y, z, r } of groups)
-      group.visible = p.y >= y - 7 && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
+    for (const { group, x, y, z, r, west } of groups)
+      group.visible = (p.y >= y - 7 || (west && seesWestHall(p))) && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85
   }
 }

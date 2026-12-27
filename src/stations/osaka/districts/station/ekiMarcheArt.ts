@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
+import { crostEntrances } from '../underground/crostLayout.ts'
 import {
   drawArrow,
   drawPictogram,
@@ -10,9 +11,17 @@ import {
 } from '../../signage/index.ts'
 import {
   EKI_Y,
+  ekiHighBays,
+  ekiLowDeck,
+  ekiLowFront,
+  ekiMarcheBlocks,
   ekiMarcheTenants,
+  ekiSoffitY,
+  ekiStairPockets,
+  gatePaidCheeks,
   sakuraPaidBenches,
   sakuraPaidColumns,
+  sakuraWell,
   type EkiFace,
   type EkiTenant,
 } from './ekiMarcheLayout.ts'
@@ -153,7 +162,7 @@ function oakCeilingMaterial() {
   })
 }
 
-function whiteGridSoffitMaterial(repeatX = 1, repeatZ = 1) {
+function whiteGridSoffitMaterial() {
   const map = canvas(512, 512, (c) => {
     c.fillStyle = '#f2f2ee'
     c.fillRect(0, 0, 512, 512)
@@ -164,7 +173,6 @@ function whiteGridSoffitMaterial(repeatX = 1, repeatZ = 1) {
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
   return new T.MeshStandardMaterial({
     map,
     roughness: 0.44,
@@ -470,7 +478,7 @@ function frostedEkiPortalMaterial(worldW: number, worldH: number) {
       c.fillRect(0, 0, w, 6)
       c.fillRect(0, h - 6, w, 6)
       // Circular white "エキ" emblem + crisp white "EKI MARCHÉ OSAKA" w/ soft dark drop shadow
-      const cx = w * 0.365
+      const cx = w * 0.245
       const cy = h * 0.5
       const r = h * 0.36
       c.save()
@@ -483,8 +491,8 @@ function frostedEkiPortalMaterial(worldW: number, worldH: number) {
       c.arc(cx, cy, r, 0, pi * 2)
       c.stroke()
       label(c, 'エキ', cx, cy, r * 0.85, '#ffffff', 860, 'center')
-      label(c, 'EKI MARCHÉ', w * 0.56, h * 0.4, h * 0.44, '#ffffff', 820, 'center', w * 0.38)
-      label(c, 'OSAKA', w * 0.56, h * 0.78, h * 0.26, '#ffffff', 720, 'center', w * 0.3)
+      label(c, 'EKI MARCHÉ', w * 0.6, h * 0.4, h * 0.44, '#ffffff', 820, 'center', w * 0.48)
+      label(c, 'OSAKA', w * 0.6, h * 0.78, h * 0.26, '#ffffff', 720, 'center', w * 0.3)
       c.restore()
     },
     {
@@ -1249,7 +1257,8 @@ function ekiMaruSweetsMaterial(worldW: number, worldH: number) {
 function buildFloorsAndCeilings(b: Batch) {
   const beigeFloor = beigeTileFloorMaterial()
   const timberFloor = timberPlankFloorMaterial()
-  const oakCeil = oakCeilingMaterial()
+  const [westStair] = crostEntrances.find((entry) => entry.ref === 68)!.flights
+  const lip = westStair.to
 
   // Warm beige large-tile floor patches across Eki Marche (top at y = 0.023,
   // 0.020 m above base slab 0.003; leaves gate IC decal apron x in [-51.0,-48.0],
@@ -1260,7 +1269,9 @@ function buildFloorsAndCeilings(b: Batch) {
     [-81.8, -48.3, -15.4, -3.5], // Hiroba & Info north strip
     [-81.8, -51.0, -3.5, 11.6], // Central Gate plaza west of IC decals
     [-81.8, -64.0, 11.6, 23.2], // Deli Street west of BIO-RAL
-    [-81.8, -48.3, 23.2, 45.8], // South cross-avenue & south plaza
+    [-81.8, -48.3, 23.2, lip.z],
+    [-81.8, lip.x - westStair.w, lip.z, 45.8],
+    [lip.x + westStair.w, -48.3, lip.z, 45.8],
   ]
   for (const [x0, x1, z0, z1] of beigePatches) {
     b.block((x0 + x1) / 2, 0.017, (z0 + z1) / 2, x1 - x0, 0.012, z1 - z0, 0xffffff, beigeFloor)
@@ -1275,121 +1286,128 @@ function buildFloorsAndCeilings(b: Batch) {
   // Sakurabashi Paid Hall light-granite + charcoal-diamond floor (y top = 0.023,
   // world-meter UV tiling at 2.4 m per 4x4 tile repeat so 0.6 m tiles & 0.15 m dark accents
   // match real Sakurabashi scale, clear of gate IC decals & M2 stair footprint).
-  for (const [cx, cz, w, d] of [
-    [-102.0, -16.8, 39.6, 86.2],
-    [-115.6, 30.0, 12.4, 7.2],
-    [-93.4, 30.0, 22.4, 7.2],
+  for (const [x0, x1, z0, z1] of [
+    [-121.8, -82.2, -59.9, sakuraWell.z0],
+    [-121.8, sakuraWell.x0, sakuraWell.z0, sakuraWell.z1],
+    [sakuraWell.x1, -82.2, sakuraWell.z0, sakuraWell.z1],
+    [-121.8, -82.2, sakuraWell.z1, 33.6],
   ] as const) {
-    b.block(cx, 0.017, cz, w, 0.012, d, 0xffffff, sakuraGraniteFloorMaterial(w / 2.4, d / 2.4))
+    const w = x1 - x0, d = z1 - z0
+    b.block((x0 + x1) / 2, 0.017, (z0 + z1) / 2, w, 0.012, d, 0xffffff, sakuraGraniteFloorMaterial(w / 2.4, d / 2.4))
   }
 
-  // --- Full Self-Contained Eki Marche Warm Honey-Oak Ceiling (y = 3.90) ---
-  // North & Main (z in [-60.0, 23.8], skipping BIO-RAL ceiling box x in [-65.2, -50.2], z in [11.4, 23.8])
-  const oakCeilPatches: [number, number, number, number][] = [
-    [-81.9, -48.1, -60.0, 11.4], // Full north & central Eki Marche
-    [-81.9, -65.2, 11.4, 23.8], // West of BIO-RAL (Deli Street + Donki)
-    [-50.2, -48.1, 11.4, 23.8], // Thin strip east of BIO-RAL ducts
-    [-81.9, -48.1, 30.2, 46.0], // South Eki Marche (south of M2 z=30)
-  ]
-  for (const [x0, x1, z0, z1] of oakCeilPatches) {
+  const oakCeil = oakCeilingMaterial()
+  for (const { x0, x1, z0, z1 } of ekiHighBays.oak) {
     b.block((x0 + x1) / 2, 3.91, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xffffff, oakCeil)
-  }
-  // Oak slatted acoustic beams & recessed round warm downlights across Eki Marche aisles
-  for (let z = -58; z <= 44; z += 4.0) {
-    if (z > 23.4 && z < 30.6) continue
-    // Full-width oak cross-beam outside BIO-RAL
-    if (z >= 11.2 && z <= 23.8) {
-      b.block(-73.5, 3.82, z, 16.4, 0.1, 0.14, warmOak)
-    } else {
-      b.block(-65.0, 3.82, z, 33.4, 0.1, 0.14, warmOak)
-    }
-    for (const lx of [-75.3, -66.3, -56.0, -52.2]) {
-      if (z >= 11.2 && z <= 23.8 && lx > -65.4 && lx < -50.0) continue
-      b.block(lx, 3.855, z + 1.8, 0.24, 0.03, 0.24, 0x45403a, steel, 0, 0, 0, discGeo)
-      b.block(lx, 3.835, z + 1.8, 0.17, 0.02, 0.17, 0xfff3d8, glow, 0, 0, 0, discGeo)
-    }
-  }
-  // Warm oak vertical step bulkheads sealing z=23.95 and z=30.05 flush to M2 soffit y=2.814
-  for (const zEdge of [23.95, 30.05]) {
-    b.block(-65.0, 3.37, zEdge, 33.4, 1.1, 0.1, warmOak)
-  }
-
-  // --- F17 BIO-RAL Distinct Industrial White Exposed Ductwork & Track-Light Ceiling ---
-  b.block(-57.7, 3.93, 17.6, 15.0, 0.08, 12.4, 0xf2f1ec)
-  // Exposed white cylindrical HVAC ducts running N-S & E-W
-  for (const dx of [-63.6, -60.2, -56.6, -52.6]) {
-    b.pipe(dx, 3.74, 11.8, dx, 3.74, 23.2, 0.15, 0xf5f5f2)
-  }
-  for (const dz of [13.4, 17.6, 21.6]) {
-    b.pipe(-64.8, 3.74, dz, -50.6, 3.74, dz, 0.11, 0xededeb)
-  }
-  // White track-light rails + warm angled spotlight canisters
-  for (const tx of [-62.4, -58.4, -55.0, -51.4]) {
-    b.block(tx, 3.58, 17.5, 0.06, 0.04, 11.2, 0xffffff, steel)
-    for (let tz = 12.6; tz <= 22.4; tz += 1.95) {
-      b.block(tx, 3.5, tz, 0.11, 0.15, 0.11, 0xf6f6f2, steel, 0, 0, 0, discGeo)
-      b.block(tx, 3.41, tz, 0.08, 0.025, 0.08, 0xfff4d4, glow, 0, 0, 0, discGeo)
-    }
-  }
-  // Oak border frame separating BIO-RAL's white duct ceiling from corridor oak ceiling
-  b.block(-57.7, 3.68, 11.4, 15.1, 0.52, 0.14, warmOak)
-  b.block(-65.2, 3.68, 17.6, 0.14, 0.52, 12.4, warmOak)
-
-  // --- Sakurabashi Gate Paid Hall Flat White Grid Soffit (y = 3.92) ---
-  // Watertight across all open-height paid bays without obstructing the 5 Sakurabashi
-  // M2->Platform stairs (x in [-101,-95], y=3->6, w=1.45 at z=-53.03,-35.78,-16.69,2.40,19.94).
-  // East of x=-98.4, stair treads are already >= 4.30 m (> 3.97 m soffit top); inside each
-  // x in [-101.0,-98.4], z in [zStair ± 1.56] pocket, a sloped white underside soffit + side
-  // cheek panels seal cleanly below the treads with zero open sky/tower slits.
-  const sakuraStairZs = [-53.03, -35.78, -16.69, 2.4, 19.94] as const
-  const stairHalfZ = 1.54
-  const stairClearSpans: [number, number][] = [
-    [-59.9, sakuraStairZs[0] - stairHalfZ],
-    [sakuraStairZs[0] + stairHalfZ, sakuraStairZs[1] - stairHalfZ],
-    [sakuraStairZs[1] + stairHalfZ, sakuraStairZs[2] - stairHalfZ],
-    [sakuraStairZs[2] + stairHalfZ, sakuraStairZs[3] - stairHalfZ],
-    [sakuraStairZs[3] + stairHalfZ, sakuraStairZs[4] - stairHalfZ],
-    [sakuraStairZs[4] + stairHalfZ, 23.95],
-  ]
-  const sakuraCeilPatches: [number, number, number, number][] = [
-    [-121.9, -113.0, -59.9, 36.9], // West colonnade & station office bay
-    [-98.4, -82.1, -59.9, 23.95], // Continuous east paid hall soffit (strictly below stairs y>=4.30)
-    ...stairClearSpans.map(([z0, z1]): [number, number, number, number] => [-101.0, -98.4, z0, z1]),
-    [-101.0, -82.1, 30.05, 36.9], // East gate apron south of M2 cross-passage
-  ]
-  for (const [x0, x1, z0, z1] of sakuraCeilPatches) {
-    const pw = x1 - x0
-    const pd = z1 - z0
-    b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, pw, 0.08, pd, 0xffffff, whiteGridSoffitMaterial(pw / 2.4, pd / 2.4))
-    // Recessed cool-warm station LED light panels on clean grid
-    for (let x = x0 + 2.2; x < x1 - 1.2; x += 4.2) {
-      for (let z = z0 + 2.4; z < z1 - 1.4; z += 4.6) {
-        b.block(x, 3.88, z, 0.62, 0.025, 0.62, 0xfffaf0, glow)
+    for (let z = -58; z <= 44; z += 4) {
+      if (z > z0 + 0.08 && z < z1 - 0.08) {
+        b.block((x0 + x1) / 2, 3.82, z, x1 - x0, 0.1, 0.14, warmOak)
+      }
+      const lampZ = z + 1.8
+      if (lampZ < z0 + 0.13 || lampZ > z1 - 0.13) continue
+      for (const x of [-75.3, -66.3, -56, -52.2]) {
+        if (x < x0 + 0.13 || x > x1 - 0.13) continue
+        b.block(x, 3.855, lampZ, 0.24, 0.03, 0.24, 0x45403a, steel, 0, 0, 0, discGeo)
+        b.block(x, 3.835, lampZ, 0.17, 0.02, 0.17, 0xfff3d8, glow, 0, 0, 0, discGeo)
       }
     }
   }
-  // Sloped white stair-underside soffits & outer cheek panels sealing every x in [-101.0,-98.4]
-  // stair pocket cleanly beneath the y=3.0..4.30 treads (zero sky hole, zero stair obstruction).
-  const slopeAngle = Math.atan2(1.15, 2.6)
-  for (const sz of sakuraStairZs) {
-    b.block(-99.72, 3.35, sz, 2.86, 0.08, stairHalfZ * 2, 0xededeb, solid, 0, 0, slopeAngle)
-    for (const s of [-1, 1]) {
-      b.block(-99.7, 3.36, sz + s * (stairHalfZ + 0.04), 2.6, 1.12, 0.08, 0xeaeae6)
+
+  const grid = whiteGridSoffitMaterial()
+  for (const { x0, x1, z0, z1 } of ekiHighBays.sakura) {
+    const w = x1 - x0, d = z1 - z0
+    // Align the 600 mm grid across panel cuts without a new canvas for each piece.
+    const panel = grid.clone()
+    panel.map = grid.map!.clone()
+    panel.map.repeat.set(w / 2.4, d / 2.4)
+    panel.map.offset.set(x0 / 2.4, z0 / 2.4)
+    b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, w, 0.08, d, 0xffffff, panel)
+    for (let x = -119.7; x < -82; x += 4.2) {
+      if (x < x0 + 0.34 || x > x1 - 0.34) continue
+      for (let z = -57.6; z < 36.5; z += 4.6) {
+        if (z > z0 + 0.34 && z < z1 - 0.34) b.block(x, 3.88, z, 0.62, 0.025, 0.62, 0xfffaf0, glow)
+      }
     }
   }
-  // Crisp white vertical step bulkheads sealing high-bay ceiling (3.92) down to M2 soffit (2.814),
-  // split cleanly around the 5 Sakurabashi M2->Platform stair mouths along x=-101.0,
-  // plus white transom panels sealing z=36.88 above Sakurabashi Gate partitions (y=2.74..3.94).
-  b.block(-113.0, 3.36, -11.5, 0.12, 1.12, 96.6, 0xeaeae6)
-  for (const [z0, z1] of stairClearSpans) {
-    b.block(-101.0, 3.36, (z0 + z1) / 2, 0.12, 1.12, z1 - z0, 0xeaeae6)
+
+  buildCeilingReturns(b)
+  buildBioralDucts(b)
+}
+
+function buildCeilingReturns(b: Batch) {
+  // Fit each return on the high side of a shared edge. This also omits
+  // the stair mouths, where the next panel is a slope rather than a wall.
+  for (const bays of Object.values(ekiHighBays)) {
+    const color = bays === ekiHighBays.sakura ? 0xeaeae6 : warmOak
+    for (const p of bays) {
+      for (const f of [...ekiLowDeck, sakuraWell]) {
+        const bottom = f === sakuraWell ? 3.87 : ekiSoffitY
+        const top = f === sakuraWell ? 5.68 : 3.92
+        const y = (bottom + top) / 2
+        const x0 = Math.max(p.x0, f.x0), x1 = Math.min(p.x1, f.x1)
+        const z0 = Math.max(p.z0, f.z0), z1 = Math.min(p.z1, f.z1)
+        if (z1 > z0 && (p.x0 === f.x1 || p.x1 === f.x0)) {
+          const x = p.x0 === f.x1 ? p.x0 + 0.04 : p.x1 - 0.04
+          b.block(x, y, (z0 + z1) / 2, 0.08, top - bottom, z1 - z0 + 0.024, color)
+        }
+        if (x1 > x0 && (p.z0 === f.z1 || p.z1 === f.z0)) {
+          const z = p.z0 === f.z1 ? p.z0 + 0.04 : p.z1 - 0.04
+          b.block((x0 + x1) / 2, y, z, x1 - x0 + 0.024, top - bottom, 0.08, color)
+        }
+      }
+    }
   }
-  b.block(-101.0, 3.36, 33.5, 0.12, 1.12, 6.8, 0xeaeae6)
-  b.block(-91.55, 3.36, 23.95, 18.9, 1.12, 0.12, 0xeaeae6)
-  b.block(-91.55, 3.36, 30.05, 18.9, 1.12, 0.12, 0xeaeae6)
-  // Close the 1.2 m open gap above Sakurabashi Gate east & west partitions (z=36.88, y=2.74..3.94)
-  b.block(-91.55, 3.34, 36.88, 18.9, 1.2, 0.12, 0xeaeae6)
-  b.block(-117.45, 3.34, 36.88, 8.9, 1.2, 0.12, 0xeaeae6)
+  // Follow the stair rake on the exposed cheeks too: a rectangular
+  // return hangs in the sightline to the southwest sign below flight 29.
+  const bottom = 2.4, rise = 1.5
+  const profile = new T.Shape()
+  profile.moveTo(-0.5, bottom)
+  profile.lineTo(0.5, bottom + rise)
+  profile.lineTo(0.5, 3.94)
+  profile.lineTo(-0.5, 3.94)
+  const cheek = new T.ExtrudeGeometry(profile, { depth: 0.08, bevelEnabled: false }).translate(0, 0, -0.04)
+  for (const { x0, x1, z0, z1, direction } of ekiStairPockets) {
+    const x = (x0 + x1) / 2, z = (z0 + z1) / 2
+    const run = x1 - x0
+    const angle = direction * Math.atan2(rise, run)
+    b.block(x, bottom + rise / 2 + 0.04, z, Math.hypot(run, rise), 0.08, z1 - z0, 0xededeb, solid, 0, 0, angle)
+    for (const side of [z0 - 0.04, z1 + 0.04]) {
+      b.block(x, 0, side, run, 1, 1, 0xeaeae6, solid, direction < 0 ? pi : 0, 0, 0, cheek)
+    }
+    b.block(x - direction * (run / 2 - 0.04), (bottom + ekiSoffitY) / 2, z, 0.08, ekiSoffitY - bottom, z1 - z0, 0xeaeae6)
+  }
+  // The gate is a low lintel, not a continuation of the mezzanine.
+  b.block(-102, 3.37, 36.88, 39.8, 1.12, 0.12, 0xeaeae6)
+}
+
+function buildBioralDucts(b: Batch) {
+  // The north runs sit below the crossing. Turn up *after* its edge,
+  // keeping the risers out of the produce case and the two walking aisles.
+  const [{ x0, x1, z0, z1 }] = ekiHighBays.bioral
+  const turn = z0 + 0.22
+  b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xf2f1ec)
+  for (const x of [-63.6, -61.4, -56.6, -52.6]) {
+    b.pipe(x, 2.65, 11.8, x, 2.65, turn, 0.15, 0xf5f5f2)
+    b.pipe(x, 2.65, turn, x, 3.74, turn, 0.15, 0xf5f5f2)
+    b.pipe(x, 3.74, turn, x, 3.74, 23.2, 0.15, 0xf5f5f2)
+  }
+  for (const z of [13.4, 17.6, 21.6]) {
+    const y = z < turn ? 2.65 : 3.74
+    b.pipe(-63.7, y, z, -50.6, y, z, 0.11, 0xededeb)
+  }
+  for (const x of [-62.4, -58.4, -55.0, -51.4]) {
+    for (const [a, end, y] of [[11.9, turn, 2.52], [turn, 23.1, 3.58]]) {
+      b.block(x, y, (a + end) / 2, 0.06, 0.04, end - a, 0xffffff, steel)
+      for (let z = 12.6; z <= 22.4; z += 1.95) {
+        if (z < a || z >= end) continue
+        b.block(x, y - 0.08, z, 0.11, 0.15, 0.11, 0xf6f6f2, steel, 0, 0, 0, discGeo)
+        b.block(x, y - 0.17, z, 0.08, 0.025, 0.08, 0xfff4d4, glow, 0, 0, 0, discGeo)
+      }
+    }
+  }
+  b.block(-57.7, 2.63, 11.4, 15.1, 0.22, 0.14, warmOak)
+  b.block(x0, 2.63, (11.4 + z0) / 2, 0.14, 0.22, z0 - 11.4, warmOak)
+  b.block(x0, 3.68, (z0 + z1) / 2, 0.14, 0.52, z1 - z0, warmOak)
 }
 
 // ----------------------------------------------------------------------------
@@ -1571,14 +1589,14 @@ function buildHirobaAndWithGreen(b: Batch) {
 // ----------------------------------------------------------------------------
 function buildBioralSupermarket(b: Batch) {
   const bioralSign = bioralPlankSignMaterial(2.1, 1.18)
-  const bioralBanner = bioralPlankSignMaterial(6.4, 0.82)
+  const bioralBanner = bioralPlankSignMaterial(6.4, 0.66)
   const chillerMat = bioralChillerMaterial(10.6, 1.72)
 
   // Center Produce & Deli Feature Island (x in [-61.0, -59.2], z in [13.8, 21.0])
   const ix = -60.1
   // Recessed timber backdrop wall (z in [15.10, 17.30]) leaving z in [13.88, 15.10] open
   // for the 3-tier organic produce display stand straight out of 1f_ekimarche_bioral_produce_f17.jpg!
-  b.block(ix, 1.4, 16.2, 1.54, 2.8, 2.2, warmOak)
+  b.block(ix, ekiLowFront / 2, 16.2, 1.54, ekiLowFront, 2.2, warmOak)
   b.block(ix, 2.02, 16.2, 1.6, 1.32, 2.24, 0x6f7476, steel)
   for (const sx of [-1, 1]) {
     b.wall(ix + sx * 0.825, 2.04, 16.2, 2.1, 1.18, sx > 0 ? pi / 2 : -pi / 2, bioralSign)
@@ -1588,7 +1606,7 @@ function buildBioralSupermarket(b: Batch) {
   b.block(ix, 2.18, 15.08, 1.68, 1.04, 0.08, 0x73777a, steel)
   b.wall(ix, 2.18, 15.018, 1.62, 0.96, pi, northProduceSign)
   for (const sx of [-0.78, 0.78]) {
-    b.pipe(ix + sx, 1.45, 15.04, ix + sx, 2.75, 15.04, 0.025, 0x5c6064, steel)
+    b.pipe(ix + sx, 1.45, 15.04, ix + sx, 2.72, 15.04, 0.025, 0x5c6064, steel)
     for (let k = 0; k < 4; k++) {
       b.dot(ix + sx, 1.72 + k * 0.26, 14.96, 0.16, 0.16, 0.16, k % 2 ? 0x4b8738 : 0x6ba648)
     }
@@ -1653,17 +1671,17 @@ function buildBioralSupermarket(b: Batch) {
   contact(b, ix, 0.025, 17.4, 2.1, 7.4)
 
   // West Chiller Wall (x in [-65.0, -63.8], z in [11.8, 23.0]) with realistic organic chiller shelves
-  b.block(-64.4, 1.42, 17.4, 1.16, 2.84, 11.2, matteBlack, steel)
+  b.block(-64.4, ekiLowFront / 2, 17.4, 1.16, ekiLowFront, 11.2, matteBlack, steel)
   b.wall(-63.79, 1.12, 17.4, 10.6, 1.72, pi / 2, chillerMat)
-  b.wall(-63.79, 2.48, 17.4, 6.4, 0.82, pi / 2, bioralBanner)
+  b.wall(-63.79, 2.36, 17.4, 6.4, 0.66, pi / 2, bioralBanner)
   // West face onto Deli Street: warm wood-plank wall + BIO-RAL signage
-  b.block(-64.96, 1.42, 17.4, 0.08, 2.84, 11.2, honeyOak)
-  b.wall(-65.025, 2.32, 17.4, 6.4, 0.82, -pi / 2, bioralBanner)
+  b.block(-64.96, ekiLowFront / 2, 17.4, 0.08, ekiLowFront, 11.2, honeyOak)
+  b.wall(-65.025, 2.36, 17.4, 6.4, 0.66, -pi / 2, bioralBanner)
 
   // East Chiller Wing (x in [-50.4, -48.72], z in [12.0, 23.2])
-  b.block(-49.56, 1.42, 17.6, 1.62, 2.84, 11.2, matteBlack, steel)
+  b.block(-49.56, ekiLowFront / 2, 17.6, 1.62, ekiLowFront, 11.2, matteBlack, steel)
   b.wall(-50.395, 1.12, 17.6, 10.6, 1.72, -pi / 2, chillerMat)
-  b.wall(-50.395, 2.48, 17.6, 6.4, 0.82, -pi / 2, bioralBanner)
+  b.wall(-50.395, 2.36, 17.6, 6.4, 0.66, -pi / 2, bioralBanner)
 }
 
 // ----------------------------------------------------------------------------
@@ -1808,7 +1826,10 @@ function buildTenantUnit(b: Batch, t: EkiTenant) {
   const d = t.z1 - t.z0
   const cx = (t.x0 + t.x1) / 2
   const cz = (t.z0 + t.z1) / 2
-  const h = t.code === 'S04' || t.code === 'G05' ? 3.58 : 3.84
+  const core = ekiMarcheBlocks.find((p) => t.x0 >= p.x0 && t.x1 <= p.x1 && t.z0 >= p.z0 && t.z1 <= p.z1)
+  if (!core) throw new Error(`Missing storefront footprint: ${t.code}`)
+  const h = core.height - 0.01
+  const nearM2 = core.height <= ekiLowFront
   const isKitchen = t.zone === 'kitchen' || t.zone === 'cafe'
   const isDeli = t.zone === 'deli'
   const isHaisai = t.code === 'R24'
@@ -1842,10 +1863,6 @@ function buildTenantUnit(b: Batch, t: EkiTenant) {
     const dir = face === 'E' || face === 'S' ? 1 : -1
     const rot = face === 'S' ? 0 : face === 'N' ? pi : face === 'E' ? pi / 2 : -pi / 2
     const edge = isNS ? (dir > 0 ? t.z1 : t.z0) : dir > 0 ? t.x1 : t.x0
-    // Keep faces bordering the lowered M2 cross-avenue (z in [23.2, 30.6], soffit y=2.814)
-    // strictly beneath y=2.72 so zero fascia signs are sliced by the M2 ceiling.
-    const nearM2 =
-      (face === 'S' && t.z1 >= 22.8 && t.z1 <= 24.0) || (face === 'N' && t.z0 >= 30.0 && t.z0 <= 31.0)
     const signW = Math.min(span - 0.36, 5.4)
     const signH = nearM2 ? 0.56 : isKitchen ? 0.62 : isDeli ? 0.72 : 0.76
     const signY = nearM2 ? 2.38 : h - 0.66
@@ -1938,15 +1955,19 @@ function buildEkiGatePaidApproach(b: Batch) {
   // Glowing frosted-glass "エキ EKI MARCHÉ OSAKA" portal header on the EAST face (+X)
   // of the overhead LED departure bridge beam at X = -46.25 -> east face at -46.01,
   // leaving x in [-45.95, -44.0] completely clear east of the portal for unclipped corner LED screens!
-  const portalW = 11.4
-  const portalH = 0.78
+  // Match the two-lane departure board and leave the southern return below M2.
+  const portalW = 4.74
+  const portalH = 0.74
   const portalMat = frostedEkiPortalMaterial(portalW, portalH)
   b.block(-46.08, 3.22, 4.0, 0.1, portalH + 0.08, portalW + 0.14, matteBlack, steel)
   b.wall(-46.005, 3.22, 4.0, portalW, portalH, pi / 2, portalMat)
   // Warm honey-oak vestibule soffit spanning cleanly between gate (x=-48) and portal beam (x=-46.05)
-  b.block(-47.02, 3.84, 4.0, 1.92, 0.08, 13.8, honeyOak)
+  for (const { x0, x1, z0, z1 } of ekiHighBays.portal) {
+    b.block((x0 + x1) / 2, 3.84, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, honeyOak)
+  }
   for (const lz of [-1.2, 1.4, 4.0, 6.6, 9.2]) {
-    b.block(-47.02, 3.78, lz, 0.18, 0.025, 0.18, 0xfff2d2, glow, 0, 0, 0, discGeo)
+    const low = lz >= ekiHighBays.portal[0].z1
+    b.block(-47.02, low ? 2.73 : 3.78, lz, 0.18, 0.025, 0.18, 0xfff2d2, glow, 0, 0, 0, discGeo)
   }
 
   // Warm oak cheek walls on north (z in [-5.6, -3.1]) & south (z in [11.1, 13.6])
@@ -1965,7 +1986,6 @@ function buildEkiGatePaidApproach(b: Batch) {
     },
     { pxPerMeter: 300, maxW: 512, maxH: 256, lit: true, name: 'Eki Marche Gate hours plaque', theme: 'jrDark', texts: ['6:30〜23:30'], role: 'facility-sign' },
   )
-  const promoMat = paidLedPromoMaterial(1.84, 0.88)
   // Authentic bronze perforated service-gate accent & IC-only gate notice mounted cleanly
   // on the paid-vestibule cheek walls (strictly outside turnstile cabinet & lane envelopes).
   const bronzeGateMat = signMaterial(
@@ -2013,27 +2033,30 @@ function buildEkiGatePaidApproach(b: Batch) {
     },
     { pxPerMeter: 280, maxW: 256, maxH: 384, lit: true, name: 'Eki Marche Gate IC-only plaque', theme: 'jrDark', texts: ['IC専用', 'IC Card Only'], role: 'facility-sign' },
   )
-  for (const [isNorth, z0, z1] of [
-    [true, -5.6, -3.1],
-    [false, 11.1, 13.6],
-  ] as const) {
+  for (const { x0, x1, z0, z1, height } of gatePaidCheeks) {
+    const isNorth = z1 < 4
+    const low = height <= ekiLowFront
     const cz = (z0 + z1) / 2
     const innerZ = isNorth ? z1 : z0
     const innerDir = isNorth ? 1 : -1
     const innerRot = isNorth ? 0 : pi
-    b.block(-45.6, 1.8, cz, 3.16, 3.6, 2.46, honeyOak)
-    b.block(-45.6, 0.12, cz, 3.2, 0.24, 2.5, charcoal)
+    b.block((x0 + x1) / 2, height / 2, cz, x1 - x0 - 0.04, height, z1 - z0 - 0.04, honeyOak)
+    b.block((x0 + x1) / 2, 0.12, cz, x1 - x0, 0.24, z1 - z0, charcoal)
     // Hours plaque & bronze perforated wing panel facing into the turnstile vestibule
     b.wall(-44.95, 1.66, innerZ + innerDir * 0.025, 1.12, 0.52, innerRot, hoursMat)
     b.wall(-46.5, 0.68, innerZ + innerDir * 0.025, 1.16, 0.96, innerRot, bronzeGateMat)
     if (!isNorth) b.wall(-46.5, 1.84, innerZ + innerDir * 0.025, 0.58, 0.88, innerRot, icOnlyPlaque)
     // Unclipped overhead corner LED screen placed strictly EAST of the X=-46.01 portal beam
-    b.block(-44.98, 3.16, innerZ + innerDir * 0.04, 1.92, 0.96, 0.08, matteBlack, steel)
-    b.wall(-44.98, 3.16, innerZ + innerDir * 0.102, 1.84, 0.88, innerRot, promoMat)
+    const screenY = low ? 2.37 : 3.16
+    const screenH = low ? 0.64 : 0.88
+    const promoMat = paidLedPromoMaterial(1.84, screenH)
+    b.block(-44.98, screenY, innerZ + innerDir * 0.04, 1.92, screenH + 0.08, 0.08, matteBlack, steel)
+    b.wall(-44.98, screenY, innerZ + innerDir * 0.102, 1.84, screenH, innerRot, promoMat)
     // Burgundy anchor tenant sign (7-Eleven / BIO-RAL / エキドンキ / STARBUCKS) facing EAST (+X)
     const anchorMat = burgundyAnchorBoardMaterial(1.9, 2.32, isNorth ? 'left' : 'right')
-    b.block(-44.04, 1.86, cz, 0.08, 2.4, 1.98, 0x4a161e, steel)
-    b.wall(-43.978, 1.86, cz, 1.9, 2.32, pi / 2, anchorMat)
+    const anchorY = low ? 1.5 : 1.86
+    b.block(-44.04, anchorY, cz, 0.08, 2.4, 1.98, 0x4a161e, steel)
+    b.wall(-43.978, anchorY, cz, 1.9, 2.32, pi / 2, anchorMat)
   }
 }
 
@@ -2121,11 +2144,10 @@ function buildSakurabashiPaidHall(b: Batch) {
   }
 
   // --- Verified 2026 Eki Maru Sweets Osaka inside Sakurabashi Paid Hall ---
-  // ekiMaruSweets: x in [-86.8, -82.2], z in [4.0, 16.0], h = 3.85
-  b.block(-84.1, 1.925, 10.0, 3.7, 3.85, 11.96, 0xf7eee3)
-  b.block(-84.5, 3.36, 10.0, 4.56, 0.96, 11.96, 0xb94452)
-  const sweetsFascia = ekiMaruSweetsMaterial(9.6, 0.78)
-  b.wall(-86.805, 3.36, 10.0, 9.6, 0.78, -pi / 2, sweetsFascia)
+  b.block(-84.1, ekiLowFront / 2, 10.0, 3.7, ekiLowFront, 11.96, 0xf7eee3)
+  b.block(-84.5, 2.39, 10.0, 4.56, 0.7, 11.96, 0xb94452)
+  const sweetsFascia = ekiMaruSweetsMaterial(9.6, 0.58)
+  b.wall(-86.805, 2.39, 10.0, 9.6, 0.58, -pi / 2, sweetsFascia)
   // Warm walnut & cream patisserie showcase counter facing West (-X)
   b.block(-86.25, 0.48, 10.0, 1.06, 0.96, 11.2, creamPlaster)
   b.block(-86.25, 0.98, 10.0, 1.14, 0.06, 11.3, walnut)
@@ -2140,8 +2162,8 @@ function buildSakurabashiPaidHall(b: Batch) {
   }
   // Warm hanging pendant globes along Eki Maru Sweets counter
   for (let pz = 5.5; pz <= 14.5; pz += 2.25) {
-    b.pipe(-86.45, 2.38, pz, -86.45, 2.88, pz, 0.016, walnut, steel)
-    b.dot(-86.45, 2.3, pz, 0.22, 0.22, 0.22, 0xffe4a8, glow)
+    b.pipe(-86.45, 1.94, pz, -86.45, 2.04, pz, 0.016, walnut, steel)
+    b.dot(-86.45, 1.86, pz, 0.22, 0.22, 0.22, 0xffe4a8, glow)
   }
 
   // East Paid-Hall Travertine Poster & JR Map Wall (sakuraEastWallArt: x in [-84.8, -82.2], z in [-24.0, -4.0])
@@ -2264,11 +2286,11 @@ function buildEkiWayfinding(b: Batch) {
 
   // SW Sakurabashi Entrance Sign near R01 Starbucks & G01 Eki Donki
   umedaHangingSign(b, {
-    x: -75.3,
-    y: 3.24,
+    x: -79.65,
+    y: 2.42,
     z: 42.2,
     w: 4.6,
-    h: 0.64,
+    h: 0.56,
     rot: 0,
     theme: 'osc',
     front: {
@@ -2280,7 +2302,7 @@ function buildEkiWayfinding(b: Batch) {
     back: {
       jp: 'エキマルシェ大阪 · エキドンキ · スターバックス',
       en: 'Eki Marche Osaka · Eki Donki · Starbucks',
-      arrow: 'up',
+      arrow: 'uturnLeft',
     },
     ceilingY: 3.9,
     name: 'Eki Marche southwest entrance sign',

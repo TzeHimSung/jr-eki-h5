@@ -8,7 +8,7 @@ const point = (id) => {
 const searchMatches = (query) => {
   const term = query.trim().normalize('NFKC').toLowerCase()
   return places.filter((p) =>
-    [p.name['zh-CN'], p.name.en, p.jp].join('\n').normalize('NFKC').toLowerCase().includes(term),
+    [p.name['zh-CN'], p.name.en, p.jp, ...(p.aliases ?? [])].join('\n').normalize('NFKC').toLowerCase().includes(term),
   ).length
 }
 const startAt = [start.x, start.y, start.z, start.yaw]
@@ -19,7 +19,7 @@ import { preview } from 'vite'
 import { selectionTests, testRecovery } from './selection.mjs'
 import { verifyShoulder } from './camera.mjs'
 import { verifyHerbisTransfer } from './herbis-lift.mjs'
-import { verifyJRChange } from './jr-lift.mjs'
+import { verifyJRChange, verifyJRSeat } from './jr-lift.mjs'
 import { verifyLift } from './lift.mjs'
 
 async function checkWalkLanguage(page, shot) {
@@ -241,6 +241,15 @@ try {
       await page.mouse.move(914, 476, { steps: 4 })
       await page.mouse.up()
       await page.mouse.wheel(0, 160)
+      for (const [q,id] of [
+        ['UMEST','umest'], ['CROST','crost'], ['赤福','umest103'], ['松本清','crost11Matsukiyo'],
+        ['Matsumotokiyoshi','crost11Matsukiyo'], ['ﾏﾂﾓﾄｷﾖｼ','crost11Matsukiyo'],
+      ]) {
+        await page.fill('#search', q)
+        assert.equal(await page.locator('#destinations button:visible').first().getAttribute('data-place'), id)
+        await page.press('#search', 'Enter')
+        assert.equal(await page.locator('#destinations .selected').getAttribute('data-place'), id)
+      }
       await page.fill('#search', 'grand front')
       const gfExpected = searchMatches('grand front')
       assert.ok(gfExpected >= 7)
@@ -308,6 +317,7 @@ try {
       await page.waitForFunction(() => document.querySelector('#direction').textContent.includes('21 番站台'))
       await page.evaluate((args) => walk.c.warp(...args), point('track21'))
       await page.waitForFunction(() => document.querySelector('#hint').textContent.includes('已到达'))
+      await verifyJRSeat(page, shot)
       const views = [
         ['plaza', 0, 18, 17, 0.035],
         ['grand-front-view', start.x, 6, start.z, 0],

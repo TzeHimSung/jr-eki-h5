@@ -147,3 +147,30 @@ test('The 3F and platform showcases fit their fixtures, with a single atlas per 
   assert.ok(shot(bridge, iicot, 2.7)[0]?.object.material.map?.isCanvasTexture)
   assert.ok(shot(bridge, iicot, 0.658)[0]?.distance < 3.25)
 })
+
+test('Menya has seats under the long wall menu, a screened standing counter, and a sliding entrance',async()=>{
+  const {scene,update}=await render()
+  const {menyaSeats,menyaDoor}=await import('../../../src/stations/osaka/station/menyaLayout.ts')
+  const rack=scene.getObjectByName('Midosuji paid shops')
+  for(const s of menyaSeats) {
+    const ray=new Raycaster(new Vector3(s.x,.634,s.z),new Vector3(0,-1,0),0,.216)
+    const hit=ray.intersectObject(rack,true)[0]
+    assert.ok(hit && Math.abs(hit.point.y-s.height)<.009,s.id)
+  }
+  const s=midoPaid.find(a=>a.kind==='menya')
+  const bar=shot(rack,s,1.468).find(h=>h.distance>3.45 && h.distance<4.76)
+  assert.ok(bar,'the open upper part of the partition has a frame')
+  const door=scene.getObjectByName(menyaDoor.id+' automatic door')
+  assert.ok(door)
+  const visibleGap=(x)=>{
+    update({x,y:0,z:menyaDoor.z})
+    scene.updateMatrixWorld(true)
+    const hits=new Raycaster(new Vector3(menyaDoor.x+0.22,1.027,menyaDoor.z+0.258),new Vector3(-1,0,0),0,.44)
+      .intersectObject(door,true)
+    return !hits.length
+  }
+  assert.equal(visibleGap(menyaDoor.x+2.92),false)
+  assert.equal(visibleGap(menyaDoor.x+0.46),true)
+  assert.equal(visibleGap(menyaDoor.x-0.52),true)
+  assert.equal(visibleGap(menyaDoor.x-2.71),false)
+})

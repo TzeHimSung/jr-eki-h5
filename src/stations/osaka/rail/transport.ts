@@ -5,20 +5,28 @@ import * as T from 'three'
 import { Batch, canvas, glass, glow, steel, steelGray, warm, solid } from '../../../core/art.ts'
 import {
   across,
+  beltAt,
   beltCenter,
   beltDirections,
   beltHalfWidth,
   contains,
   railOffsets,
+  rampSections,
   newelHalfWidth,
   type Pos,
 } from '../../../core/world.ts'
 import { fenceSpans } from '../station/flightEdges.ts'
 import { areas, ramps } from '../layout.ts'
+import { mezzanineTop } from '../station/jrMezzanine.ts'
+import { westBanks } from '../station/platformAccess.ts'
+import { seesWestHall } from '../station/westTransferLayout.ts'
 import { hangLoopPlate, stationPlate } from './loopSigns.ts'
 import { jrColumnNameplate, umedaFaceMaterial } from '../signage/index.ts'
 import { platformBoards } from './platformBoards.ts'
 import { platformAmenities } from './platformAmenities.ts'
+import { aedColumns } from './platformAmenitiesLayout.ts'
+import { columnHalf, columnHeight, columnRows } from './platformSeating.ts'
+import { waitingRoom } from './waitingRoom.ts'
 import { Bay, canopy } from './platformRoof.ts'
 import {
   platformAt,
@@ -83,12 +91,20 @@ function treadMaterial(moving: boolean) {
   return material
 }
 
-// Local +Z points uphill, local +X is the uphill belt. All visible treads
+// Local +Z points uphill. The ascending side is specific to each bank.
 // follow the same grade as the continuous walking surface.
 function flights(scene: T.Scene) {
   const stoneTread = treadMaterial(false)
   const movingTread = treadMaterial(true)
-  const units = ramps.map((r) => {
+  const westFlights = new Set([...westBanks.values()].flat())
+  const segments = ramps.flatMap((bank) =>
+    rampSections(bank).map((r, index, sections) => ({
+      bank,
+      r,
+      ends: [0, 1].filter((k) => (k ? index === sections.length - 1 : index === 0)),
+    })),
+  )
+  const units = segments.map(({ bank, r, ends }) => {
     const group = new T.Group()
     group.name = r.direction ? 'Single escalator' : r.paired ? 'Paired escalators' : 'Station stairs'
     scene.add(group)
@@ -98,7 +114,7 @@ function flights(scene: T.Scene) {
     const h = r.to.y - r.from.y,
       l = r.length,
       w = r.w,
-      n = Math.round(h / 0.17)
+      n = Math.max(1, Math.round(h / 0.17))
     const rise = h / n,
       run = l / n,
       slope = Math.atan2(h, l)
@@ -182,33 +198,49 @@ function flights(scene: T.Scene) {
       }
       for (let i = 0; i <= n; i += r.moving ? 7 : 4)
         b.pipe(x, i * rise, i * run, x, i * rise + 1, i * run, 0.052, 0xadb7b7, steel)
-      for (const k of [0, 1]) {
+      for (const k of ends) {
         const z = k * l,
           y = k * h,
           s = (k ? 1 : -1) * (r.moving ? 1 : 0.388)
         b.pipe(x, y + 1.03, z, x, y + 1.03, z + s * 0.48, 0.09, 0x182023, steel)
         b.pipe(x, y + 1.03, z + s * 0.48, x, y + 0.79, z + s * 0.71, 0.09, 0x182023, steel)
         b.pipe(x, y + 0.8, z + s * 0.7, x, y + 0.08, z + s * 0.7, 0.09, 0x182023, steel)
-        if (r.moving) b.block(x, y + 0.49, z + s * 0.27, newelHalfWidth * 2, 0.9, 0.62, 0xa3abb0, steel)
-        if (r.moving)
-          b.block(
-            x,
-            y + 0.4,
-            z + s * 0.59,
-            0.125,
-            0.14,
-            0.022,
-            (r.direction ? r.direction > 0 : x > 0) !== !!k ? 0x66ffb5 : 0xff4436,
-            glow,
-          )
+        if (!r.moving) continue
+        b.block(x, y + 0.49, z + s * 0.27, newelHalfWidth * 2, 0.9, 0.62, 0xa3abb0, steel)
+        // The divider has one indicator per side. A returning rider
+        // must see red where the belt in front is coming towards them.
+        const split = r.paired && lane === 0
+        for (const dx of split ? [-0.034, 0.034] : [0]) {
+          // Read the lane beside the pier, not the solid divider itself.
+          const laneX = r.divider ? x + Math.sign(x) * 0.03 : x + dx
+          const boarding = beltAt(r, laneX) === (k ? -1 : 1)
+          b.block(x + dx, y + 0.4, z + s * 0.59, split ? 0.056 : 0.125, 0.14, 0.022,
+            boarding ? 0x66ffb5 : 0xff4436, glow)
+        }
       }
+    }
+    if (r.divider) {
+      b.block(0, h / 2 + 0.34, l / 2, r.divider * 2 - 0.1, 0.92, Math.hypot(l, h), 0xd8d8d1, steel, 0, -slope)
+      b.block(0, h / 2 + 0.812, l / 2, r.divider * 2 - 0.12, 0.034, Math.hypot(l, h), 0x82878c, steel, 0, -slope)
+      b.block(0, h + 0.51, l + 0.11, 2 * r.divider - 0.1, 1.02, 0.54, 0xbdbdb9, steel)
     }
     const fixed = !r.paired && !r.direction
     const width = r.moving ? w : 2 * w
-    for (let j = 0; fixed && j < n; j++)
+    if (h === 0) {
+      b.block(0, -0.086, l / 2, width, 0.172, l, 0xaaa8a2)
+      for (const z of [0.28, l - 0.28]) {
+        b.block(0, 0.008, z, width - 0.24, 0.014, 0.24, 0xf2bd37)
+        for (let x = -width / 2 + 0.16; x < width / 2 - 0.1; x += 0.094)
+          b.block(x, 0.02, z, 0.034, 0.012, 0.17, 0xffdd55)
+      }
+    } else for (let j = 0; fixed && j < n; j++) {
       b.block(0, j * rise, (j + 0.5) * run, width, rise, run, 0xafa9a2, stoneTread)
+      if (bank.landings && bank.centerRail) for (const side of [-1, 1])
+        b.block(side * (w - 0.29), (j + 0.5) * rise + 0.004, (j + 0.48) * run, 0.24, 0.008, run * 0.68,
+          j % 2 ? 0xd55544 : 0xeac634)
+    }
     if (fixed)
-      for (const k of [0, 1]) {
+      for (const k of ends) {
         b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xe6ae36)
         for (let i = -width / 2 + 0.15; i < width / 2 - 0.09; i += 0.088)
           b.block(i, k * h + 0.046, k * l + (k ? 0.53 : -0.53), 0.027, 0.012, 0.29, 0xffda51)
@@ -243,11 +275,12 @@ function flights(scene: T.Scene) {
       r.paired && r.from.y >= 0 && r.from.y < 39
         ? 0
         : (below?.from.y ?? (!r.platform && r.from.z < -105 && r.from.y > 0 ? -1 : r.from.y - 2))
-    return { group, belts, r, run, rise, low }
+    return { group, belts, r: bank, run, rise, low: bank.landings ? bank.from.y - 2 : low }
   })
   return (t: number, p: Pos) => {
+    const west = seesWestHall(p)
     for (const { group, belts, r, run, rise, low } of units) {
-      group.visible = Math.hypot(p.x - r.from.x, p.z - r.from.z) < 120 && p.y >= low && p.y <= r.to.y + 8
+      group.visible = Math.hypot(p.x - r.from.x, p.z - r.from.z) < 120 && (p.y >= low || (west && westFlights.has(r))) && p.y <= r.to.y + 8
       if (group.visible)
         for (const { belt, s } of belts) {
           const d = ((t * 1.03) % run) * s
@@ -259,13 +292,13 @@ function flights(scene: T.Scene) {
 // Seats face along the line, not toward the rails. The whole unit including
 // the baseplate and armrests fits the 4.0 x 0.96 m obstacle used for routing.
 function seats(b: Bay, side: number, paint: number) {
-  for (const x of [0.815, 1.56]) {
+  for (const x of columnRows) {
     const u = x * side
     b.block(u, 0.055, 0, 0.41, 0.09, 0.84, 0x484e50, steel)
     b.block(u, 0.226, 0, 0.137, 0.339, 0.628, 0x737e81, steel)
     b.block(u, 0.361, 0, 0.417, 0.083, 0.91, 0xa9b3b4, steel)
-    for (const z of [-0.223, 0.223]) {
-      b.block(u, 0.445, z, 0.461, 0.104, 0.429, paint, solid, 0, 0, side * 0.066)
+    for (const z of [-columnHalf, columnHalf]) {
+      b.block(u, columnHeight - 0.052, z, 0.461, 0.104, 0.429, paint, solid, 0, 0, side * 0.066)
       b.block(u - 0.237 * side, 0.695, z, 0.079, 0.49, 0.427, paint, solid, 0, 0, side * 0.144)
       b.block(u - 0.273 * side, 0.929, z, 0.084, 0.084, 0.406, paint)
       for (const v of [-0.108, -0.036, 0.036, 0.108])
@@ -294,7 +327,7 @@ function furniture(b: Bay, p: Platform) {
   if (!below) {
     // Under the Connecting Bridge, hang an illuminated station nameplate
     // centred between the structural cross-girders on every elevated island.
-    b.origin = platformAt(p, loop ? 1.5 : 5.25)
+    b.origin = platformAt(p, 1.5)
     const bridgeSides =
       sides.length === 1
         ? [sides[0], { side: -sides[0].side, material: stationPlate(islandTracks[0], true) }]
@@ -311,8 +344,10 @@ function furniture(b: Bay, p: Platform) {
       b.block(0.191 * s, top / 2, 0, 0.061, top, 0.48, 0xc8cfcf, steel)
       b.pipe(0, 3.487, 0, 0, top - 0.18, s * 2.17, 0.123, steelGray, steel)
       b.pipe(0, 3.802, 0, 0, top - 0.13, s * 1.24, 0.064, 0x657680, steel)
-      b.wall(0, 1.793, s * 0.252, 0.321, 1.284, s === 1 ? 0 : Math.PI, jrColumnNameplate(faceLine))
-      b.block(0, 2.557, s * 0.223, 0.381, 0.074, 0.044, faceTrack.color)
+      const aboveCabinet = s === 1 && aedColumns.has(f)
+      b.wall(0, aboveCabinet ? 2.314 : 1.793, s * 0.252, 0.321,
+        aboveCabinet ? 0.91 : 1.284, s === 1 ? 0 : Math.PI, jrColumnNameplate(faceLine))
+      b.block(0, aboveCabinet ? 2.86 : 2.557, s * 0.223, 0.381, 0.074, 0.044, faceTrack.color)
       seats(b, s, below ? 0x708792 : 0x537c80)
     }
     hangLoopPlate(b, sides, false, below ? 4.46 : 4.495)
@@ -364,7 +399,8 @@ function platformArt(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     return { g, p, casters, display }
   })
   return (time: number, pos: Pos) => {
-    const mezzanine = pos.y === 3 && mezzanines.some((a) => contains(a, pos.x, pos.z, 0.2))
+    const mezzanine = pos.y >= 2.998 && pos.y <= mezzanineTop(pos.x, pos.z) + 0.002 &&
+      mezzanines.some((a) => contains(a, pos.x, pos.z, 0.2))
     for (const { g, p, casters, display } of units) {
       const f = platformAt(p, pos.x)
       const distance = Math.hypot(f.x - pos.x, f.z - pos.z)
@@ -377,10 +413,12 @@ function platformArt(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
 export function transport(scene: T.Scene, boards?: BoardRequest<BoardFace>, bind?: typeof bindCars) {
   const lift = flights(scene),
     rail = trains(scene, bind),
-    platform = platformArt(scene, boards)
+    platform = platformArt(scene, boards),
+    waiting = waitingRoom(scene)
   return (time: number, p: Pos) => {
     lift(time, p)
     rail(time, p)
     platform(time, p)
+    waiting(time, p)
   }
 }

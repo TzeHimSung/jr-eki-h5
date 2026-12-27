@@ -2,6 +2,8 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { clocks, fixtures, ramps, start } from '../../../src/stations/osaka/layout.ts'
+import { bridgeLine, gates } from '../../../src/stations/osaka/station/jrGateLayout.ts'
+import { southGatePublicFacilities } from '../../../src/stations/osaka/station/midoSouthDetailsLayout.ts'
 
 // Exercise the actual meshes, transforms and ray hits without a GPU. The browser
 // checks cover the pixels; here CanvasTexture only needs a drawing surface.
@@ -14,6 +16,24 @@ scene.updateMatrixWorld()
 const meshes = []
 scene.traverse((o) => {
   if (o.isMesh) meshes.push(o)
+})
+
+test('The extended Bridge Gate leaves both the approach to its counters and the split gates clear', () => {
+  const targets = [
+    ...bridgeLine.passages.map((a) => [bridgeLine.z + a.v, 2.9]),
+    [bridgeLine.z + bridgeLine.counterV, 1.62],
+    [bridgeLine.z + bridgeLine.counterV + 1.8, 1.62],
+  ]
+  for (const [z, length] of targets) {
+    const ray = new Raycaster(new Vector3(4, 13.66, z), new Vector3(1, 0, 0), 0, length)
+    assert.equal(ray.intersectObjects(meshes, false).length, 0, 'obstruction before service face z=' + z)
+  }
+})
+test('South gate AED sits beyond the last locker, on the public side', () => {
+  const south = gates.find((g) => g.id === 'south')
+  const aed = southGatePublicFacilities.find((f) => f.id === 'southGatePublicAed')
+  assert.ok(aed.x + aed.w / 2 < south.x - south.endV)
+  assert.ok(aed.z > south.z)
 })
 
 test('station clocks advance clockwise from the evening train clock', () => {

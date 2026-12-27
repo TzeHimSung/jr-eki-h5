@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { atriumLiftRange } from '../../lifts/atriumLiftLayout.ts'
 import { Batch, glow, solid, steel, warm } from '../../../../core/art.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
 import { umedaHangingSign } from '../../signage/index.ts'
@@ -368,8 +369,8 @@ export function addLucuaUndergroundLinks(root: T.Object3D) {
     theme: 'osc',
     name: 'LUCUA B2 Central Lift Lobby',
     front: {
-      jp: '中央エレベーター（B2–10F）・フードホール',
-      en: 'Central Elevators (B2–10F) · Food Hall',
+      jp: '中央エレベーター（' + atriumLiftRange + '）・フードホール',
+      en: 'Central Elevators (' + atriumLiftRange + ') · Food Hall',
       icons: ['elevator'],
       arrow: 'up',
       theme: 'osc',

@@ -20,6 +20,8 @@ import {
   mannekenCounter,
   menyaOsakaCutSpec,
   midoPaidFacilities,
+  midoMachineOffsets,
+  fixtureFrame,
   oVisionRearTwinSheets,
   southGate2fDirectoryPiers,
   southGateBigSheet,
@@ -49,10 +51,6 @@ const clearGlass = new T.MeshStandardMaterial({
 })
 
 const plane = new T.PlaneGeometry()
-
-function yawOf(face: WallFacilitySpec['face']) {
-  return face === 'south' ? 0 : face === 'north' ? pi : face === 'east' ? pi / 2 : -pi / 2
-}
 
 // ── Shared Material Helpers (strictly FrontSide, aspect-matched) ──
 
@@ -234,13 +232,11 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   const g = new T.Group()
   g.name = 'MidoSouth facility ' + f.id
   g.position.set(f.x, f.y, f.z)
-  g.rotation.y = yawOf(f.face)
+  const {yaw,w,d}=fixtureFrame(f)
+  g.rotation.y = yaw
   parent.add(g)
 
   const b = new Batch(g)
-  const isEW = f.face === 'east' || f.face === 'west'
-  const w = isEW ? f.d : f.w
-  const d = isEW ? f.w : f.d
   const h = f.h
   const front = d / 2
 
@@ -272,14 +268,15 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   }
 
   if (f.kind === 'curico') {
-    const count = f.count ?? 3
+    const slots=midoMachineOffsets(f)
+    const count=slots.length
     const slotW = (w - 0.44) / count
     // Integrated blue bottle/can recycle bin at right end
     const binX = w / 2 - 0.22
     b.block(binX, 0.46, 0, 0.36, 0.92, d - 0.18, 0x1e6ca8, steel)
     b.block(binX, 0.94, 0.04, 0.38, 0.08, d - 0.16, 0xd8e6f2, steel)
     for (let i = 0; i < count; i++) {
-      const mx = -w / 2 + 0.04 + (i + 0.5) * slotW
+      const mx = slots[i]
       const mw = slotW - 0.06
       const canopyTone = [0x0088cc, 0x269e54, 0xe0751c][i % 3]
       b.block(mx, h / 2, -0.02, mw, h - 0.04, d - 0.06, 0xf2f4f6, steel)
@@ -320,10 +317,7 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
         `Fare booth ${f.id}`,
       ),
     )
-    const count = f.count ?? 3
-    const pitch = Math.min(1.18, (w - 0.4) / count)
-    for (let i = 0; i < count; i++) {
-      const mx = (i - (count - 1) / 2) * pitch
+    for (const mx of midoMachineOffsets(f)) {
       b.block(mx, 0.94, front - 0.16, 0.9, 1.84, 0.28, fareNavy, steel)
       b.block(mx, 1.86, front - 0.14, 0.92, 0.18, 0.3, fareYellow, solid)
       b.block(mx, 1.36, front + 0.008, 0.54, 0.4, 0.02, 0xd8f2ff, glow)
@@ -842,69 +836,6 @@ function drawFaceScanIcon(
   c.restore()
 }
 
-function faceFloorDecalMat() {
-  return signMaterial(
-    'jr-face-gate-floor-decal-2026',
-    0.94,
-    1.56,
-    (c, w, h) => {
-      // Authentic 2026 JR West pink + blue face-recognition lane floor sticker
-      c.fillStyle = '#006fb9'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#d9286c'
-      c.fillRect(10, 10, w - 20, h * 0.52)
-      c.fillStyle = '#ffffff'
-      c.fillRect(10, h * 0.52 + 10, w - 20, h * 0.25)
-      // Forward directional chevrons pointing toward gate (top of texture)
-      drawArrow(c, w * 0.5, h * 0.12, w * 0.26, 'up', '#ffffff')
-      drawFaceScanIcon(c, w * 0.5, h * 0.34, w * 0.34, '#ffffff')
-      label(c, '顔認証専用', w * 0.5, h * 0.62, w * 0.16, '#c81f5f', 820, 'center', w * 0.86)
-      label(c, 'Face Recognition', w * 0.5, h * 0.72, w * 0.09, '#193556', 700, 'center', w * 0.86)
-      label(c, '事前登録が必要です', w * 0.5, h * 0.86, w * 0.088, '#ffffff', 720, 'center', w * 0.88)
-      label(c, 'Registered Users Only', w * 0.5, h * 0.94, w * 0.064, '#d8eeff', 580, 'center', w * 0.88)
-    },
-    {
-      pxPerMeter: 360,
-      maxW: 384,
-      maxH: 640,
-      lit: true,
-      name: '2026 Face Recognition lane floor decal',
-      theme: 'jrWhite',
-      texts: ['顔認証専用', 'Face Recognition'],
-      role: 'face-gate-floor',
-    },
-  )
-}
-
-function faceHeaderMat(worldW: number, worldH: number) {
-  return signMaterial(
-    'jr-face-gate-overhead-header-2026',
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#0068b4'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#e02d73'
-      c.fillRect(0, 0, w, Math.max(5, h * 0.11))
-      drawFaceScanIcon(c, w * 0.12, h * 0.54, h * 0.64, '#ffffff')
-      label(c, '顔認証改札機', w * 0.52, h * 0.4, h * 0.38, '#ffffff', 820, 'center', w * 0.62)
-      label(c, 'Face Recognition Gate', w * 0.52, h * 0.78, h * 0.22, '#dff2ff', 620, 'center', w * 0.62)
-      drawArrow(c, w * 0.89, h * 0.54, h * 0.54, 'down', '#ffffff')
-    },
-    {
-      pxPerMeter: 360,
-      maxW: 640,
-      maxH: 160,
-      lit: true,
-      name: '2026 Face Recognition overhead camera header',
-      theme: 'jrDark',
-      arrows: ['down'],
-      texts: ['顔認証改札機', 'Face Recognition Gate'],
-      role: 'face-gate-header',
-    },
-  )
-}
-
 function faceNoticeMat(jpSub: string, enSub: string, worldW: number, worldH: number) {
   return signMaterial(
     `jr-face-gate-notice-${enSub}`,
@@ -915,7 +846,7 @@ function faceNoticeMat(jpSub: string, enSub: string, worldW: number, worldH: num
       c.fillRect(0, 0, w, h)
       c.fillStyle = '#0068b4'
       c.fillRect(0, 0, w, h * 0.28)
-      c.fillStyle = '#d9286c'
+      c.fillStyle = '#348cb3'
       c.fillRect(0, h * 0.28, w, h * 0.025)
       drawFaceScanIcon(c, w * 0.5, h * 0.11, w * 0.28, '#ffffff')
       label(c, '顔認証改札機', w * 0.5, h * 0.22, w * 0.115, '#ffffff', 820, 'center', w * 0.9)
@@ -923,7 +854,7 @@ function faceNoticeMat(jpSub: string, enSub: string, worldW: number, worldH: num
       label(c, enSub, w * 0.5, h * 0.42, w * 0.052, '#3b4b5c', 600, 'center', w * 0.9)
       const steps = [
         ['1', '事前に顔情報を登録', 'Advance registration required'],
-        ['2', '正面のカメラを見る', 'Look toward overhead lens'],
+        ['2', '正面を向いて通行', 'Face forward'],
         ['3', 'そのまま歩いて通過', 'Walk straight through lane'],
       ] as const
       for (const [i, [num, jp, en]] of steps.entries()) {
@@ -936,9 +867,9 @@ function faceNoticeMat(jpSub: string, enSub: string, worldW: number, worldH: num
         label(c, jp, w * 0.24, sy - h * 0.02, w * 0.064, '#1f2833', 720, 'left', w * 0.72)
         label(c, en, w * 0.24, sy + h * 0.032, w * 0.044, '#506070', 540, 'left', w * 0.72)
       }
-      c.fillStyle = '#e02d73'
+      c.fillStyle = '#348cb3'
       c.fillRect(w * 0.06, h * 0.91, w * 0.88, h * 0.062)
-      label(c, 'ICカード・きっぷは他レーンへ', w * 0.5, h * 0.942, w * 0.052, '#ffffff', 720, 'center', w * 0.84)
+      label(c, 'ICカードもご利用いただけます', w * 0.5, h * 0.942, w * 0.052, '#ffffff', 720, 'center', w * 0.84)
     },
     {
       pxPerMeter: 380,
@@ -954,9 +885,6 @@ function faceNoticeMat(jpSub: string, enSub: string, worldW: number, worldH: num
 }
 
 function buildFaceRecognitionGates(scene: T.Scene) {
-  const floorDecal = faceFloorDecalMat()
-  const headerFace = faceHeaderMat(1.44, 0.2)
-
   const groups = faceRecognitionGates.map((fg) => {
     const g = new T.Group()
     g.name = 'JR 2026 Face Recognition Gate ' + fg.id
@@ -966,50 +894,8 @@ function buildFaceRecognitionGates(scene: T.Scene) {
 
     const b = new Batch(g)
 
-    // 1. Pink/blue lane floor decals on BOTH public and paid approaches (u = ±1.76, strictly y = +0.025 m,
-    //    well clear of the turnstile cabinet envelope u in [-0.82, +0.82]!).
-    for (const d of [-1, 1]) {
-      b.block(
-        d * 1.76,
-        0.025,
-        fg.laneV,
-        0.94,
-        1.56,
-        1,
-        0xffffff,
-        floorDecal,
-        (d * pi) / 2,
-        -pi / 2,
-        0,
-        plane,
-      )
-    }
-
-    // 2. Compact suspended blue overhead camera header bar with twin inline lens bezels (NO old 2023 arch!).
-    //    Mounted cleanly below live JR departure board & track sign sightlines (bezel bottom >= 2.02 m).
-    const barW = 1.48
-    const barH = 0.22
-    const barD = 0.24
-    b.block(0, fg.headerY, fg.laneV, barD, barH, barW, 0x0066b3, steel)
-    // Twin inline optical camera bezel housing beneath the header bar
-    b.block(0, fg.headerY - barH / 2 - 0.028, fg.laneV, 0.18, 0.056, 0.56, 0x1a1e24, steel)
-    for (const d of [-1, 1]) {
-      // Paired FrontSide overhead signs facing public & paid approaches
-      b.wall(d * (barD / 2 + 0.018), fg.headerY, fg.laneV, 1.44, 0.2, (d * pi) / 2, headerFace)
-      // Twin recessed dark camera lenses + subtle cyan status ring LEDs
-      for (const lz of [-0.13, 0.13]) {
-        b.block(d * 0.096, fg.headerY - barH / 2 - 0.028, fg.laneV + lz, 0.014, 0.044, 0.044, 0x0b0e12, steel)
-        b.block(d * 0.104, fg.headerY - barH / 2 - 0.028, fg.laneV + lz, 0.01, 0.02, 0.02, 0x45d4ff, glow)
-      }
-    }
-    // Slim stainless suspension rods cleanly connecting header top up to gate beam bottom
-    const rodBot = fg.headerY + barH / 2
-    const rodH = Math.max(0.08, fg.beamBottomY - rodBot)
-    for (const rz of [-0.56, 0.56]) {
-      b.block(0, rodBot + rodH / 2, fg.laneV + rz, 0.03, rodH, 0.03, brushed, steel)
-    }
-
-    // 3. Vertical blue notice panel mounted cleanly proud of the adjacent gate pillar
+    // The 2026 IC cases have two small inline modules, rendered in
+    // jrTurnstiles. No separate bar or exclusive lane in the new layout.
     const noticeFace = faceNoticeMat(fg.machineLabelJp, fg.machineLabelEn, 0.66, 0.92)
     const noticeYaw = (fg.sign * pi) / 2
     b.block(fg.noticeU, 1.56, fg.noticePillarV, 0.038, 0.98, 0.72, 0x005c9e, steel)

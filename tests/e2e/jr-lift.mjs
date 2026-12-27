@@ -54,6 +54,45 @@ async function followChange(page, from, to) {
   }
 }
 
+export async function verifyJRSeat(page, shot) {
+  const anchor = (id) => osaka.places.find((p) => p.id === id)
+  await followChange(page, anchor('track21'), anchor('bench_21_m1'))
+  const use = page.locator('#use-item')
+  await use.waitFor({ state: 'visible' })
+  await page.evaluate(() => {
+    document.addEventListener('keydown', () => {
+      window.seatOrigin = { p: walk.c.p.toArray(), running: walk.c.running }
+    }, { capture:true, once:true })
+  })
+  await page.keyboard.down('f')
+  await page.keyboard.down('f')
+  await page.keyboard.up('f')
+  const here = await page.evaluate(() => {
+    const state = window.seatOrigin
+    delete window.seatOrigin
+    return state
+  })
+  await page.waitForFunction(() => walk.c.seated && walk.c.viewPosition.distanceTo(walk.c.seated) < 0.01)
+  assert.match(await use.textContent(), /起身/)
+  await shot('platform-seated')
+  await page.keyboard.press('Space')
+  await page.keyboard.press('e')
+  assert.equal(await page.evaluate(() => walk.mode), 'info')
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('m')
+  await page.fill('#search', 'F')
+  await page.keyboard.press('Escape')
+  const check = await page.evaluate(async () => {
+    window.dispatchEvent(new Event('blur'))
+    const frame = await walk.inspect()
+    return { seated: !!walk.c.seated, jumping: walk.c.jumping, colors: frame.colors, err: frame.error }
+  })
+  assert.ok(check.seated && !check.jumping && check.colors > 50 && !check.err)
+  await use.click()
+  await page.waitForFunction(() => !walk.c.seated)
+  assert.deepEqual(await page.evaluate(() => ({ p: walk.c.p.toArray(), running: walk.c.running })), here)
+}
+
 async function transfer(page, shot, search, id, legs) {
   const at = async (lift, y) => {
     const p = landing(lift, y)

@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
-import { atriumLift, atriumLiftZ } from './atriumLiftLayout.ts'
+import { atriumBank, atriumLift, atriumLiftRange, atriumLiftZ, atriumStops } from './atriumLiftLayout.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
@@ -16,6 +16,7 @@ const darkFrame = 0x262b33
 const darkFloor = 0x3b3835
 const panelBacking = 0x525c66
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
+const carSpacing = atriumBank.width / 3
 
 const stone = new T.MeshStandardMaterial({
   roughness: 0.72,
@@ -132,33 +133,74 @@ function atriumPanorama() {
   return new T.MeshBasicMaterial({ map, toneMapped: false })
 }
 
-function cabinDirectory() {
-  const map = canvas(384, 560, (c) => {
-    c.fillStyle = '#1b1d22'
-    c.fillRect(0, 0, 384, 560)
-    c.fillStyle = '#b49464'
-    c.fillRect(0, 0, 384, 8)
-    label(c, 'NORTH GATE', 192, 40, 28, '#e5cfad', 700, 'center')
-    label(c, '中央エレベーター', 192, 74, 24, '#fff8ec', 600, 'center')
-    const rows = [
-      ['10F', 'LUCUA ダイニング・和らぎの庭'],
-      ['7F', 'ノースゲート 7F 連絡通路'],
-      ['5F', '時空の広場・金時計'],
-      ['3F', '連絡橋口・3F 連絡通路'],
-      ['2F', 'アトリウム広場・中央北口'],
-      ['1F', '中央北口・ルクア 1F'],
-      ['B1', 'ルクア B1・北地下通道'],
-      ['B2', 'バルチカ・ルクア フードホール'],
-    ] as const
-    for (const [i, [fl, desc]] of rows.entries()) {
-      const y = 114 + i * 54
-      c.fillStyle = '#4f463a'
-      c.fillRect(24, y - 16, 336, 2)
-      label(c, fl, 38, y + 10, 28, '#ffe3a6', 760, 'left')
-      label(c, desc, 112, y + 10, 17, '#f4efe6', 540, 'left', 252)
+function operatingPanel(g: T.Group, b: Batch, front: number) {
+  // One unnumbered insert between 10 and 5. Only the numbered windows
+  // transmit light from the moving selection lamp behind the printed face.
+  const slots = [...atriumStops].reverse().flatMap((s) => s.number === 5 ? [null, s] : [s])
+  const buttonX = 76
+  const buttonY = (row: number) => 88 + row * 104
+  const map = canvas(384, 1152, (c) => {
+    const metal = c.createLinearGradient(0, 0, 384, 0)
+    metal.addColorStop(0, '#858787')
+    metal.addColorStop(0.3, '#c3c5c6')
+    metal.addColorStop(0.77, '#999b9b')
+    metal.addColorStop(1, '#777a7e')
+    c.fillStyle = metal
+    c.fillRect(0, 0, 384, 1152)
+    for (const [i, stop] of slots.entries()) {
+      const y = buttonY(i)
+      c.fillStyle = '#52555a'
+      c.fillRect(buttonX - 41, y - 41, 82, 82)
+      if (!stop) {
+        c.fillStyle = '#b5b9bb'
+        c.fillRect(buttonX - 39, y - 39, 78, 78)
+        continue
+      }
+      c.clearRect(buttonX - 39, y - 39, 78, 78)
+      const key = stop.number < 0 ? liftFloor(stop.number) : String(stop.number)
+      label(c, key, buttonX, y, 47, '#1e2025', 560, 'center', 72)
+      c.fillStyle = '#eff0ed'
+      c.fillRect(139, y - 49, 221, 66)
+      const [title, sub] = stop.jp.split('・')
+      label(c, title, 249, y - (sub ? 30 : 16), 23, '#222526', 600, 'center', 209)
+      if (sub) label(c, sub, 249, y - 3, 20, '#303033', 500, 'center', 209)
+      c.fillStyle = '#313235'
+      c.fillRect(139, y + 17, 221, 31)
+      label(c, liftFloor(stop.number), 249, y + 33, 21, '#f7f6f2', 560, 'center')
+    }
+    for (const dir of sides) {
+      const x = 192 + dir * 116
+      c.fillStyle = '#e5e6e7'
+      c.fillRect(x - 40, 1018, 80, 78)
+      c.fillStyle = '#313235'
+      for (const s of sides) {
+        c.fillRect(x + 29 * s, 1033, 3, 48)
+        c.beginPath()
+        c.moveTo(x + s * (14 - dir * 10), 1057)
+        c.lineTo(x + s * (14 + dir * 10), 1038)
+        c.lineTo(x + s * (14 + dir * 10), 1076)
+        c.fill()
+      }
     }
   })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
+  const plate = new T.MeshBasicMaterial({ map, toneMapped: false, alphaTest: 0.3 })
+  plate.name = 'North Central operating panel'
+  const x = -0.97, y = 1.49, w = 0.46, h = 1.38
+  b.block(x, y, front + 0.025, w + 0.02, h + 0.02, 0.036, darkFrame, steel)
+  b.block(x, y, front + 0.006, w, h, 0.002, 0xd0d3d5, glow)
+  b.wall(x, y, front, w, h, pi, plate)
+  const lamp = new T.Mesh(
+    new T.BoxGeometry(0.095, 0.095, 0.002),
+    new T.MeshBasicMaterial({ color: 0xbdeaff, toneMapped: false }),
+  )
+  lamp.name = 'North Central selected button'
+  lamp.visible = false
+  g.add(lamp)
+  return (to: number, active: boolean) => {
+    const row = slots.findIndex((s) => s?.y === to)
+    lamp.visible = active && row >= 0
+    if (lamp.visible) lamp.position.set(x + (0.5 - buttonX / 384) * w, y + (0.5 - buttonY(row) / 1152) * h, front + 0.0025)
+  }
 }
 
 // Architectural champagne-limestone, brushed-mullion, and glazed-transom cladding
@@ -166,7 +208,7 @@ function cabinDirectory() {
 // without overlapping any door leaves or static center/north car trims.
 function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
   const uMin = -1.58
-  const fullBank = y === 0 || y === 6
+  const fullBank = y === 0 || y === 6 || y === 45
   const uMax = fullBank ? 7.92 : y === 39 ? 1.58 : 2.68
   const cx = (uMin + uMax) / 2
   const span = uMax - uMin
@@ -186,7 +228,7 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
           [3.167 - 0.88, 3.167 + 0.88],
           [6.333 - 0.88, 6.333 + 0.88],
         ]
-    : [[-0.86, 0.86]]
+    : y === 26 ? [] : [[-0.86, 0.86]]
 
   const piers: [number, number][] = []
   let cursor = uMin
@@ -200,7 +242,7 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
   for (const [lo, hi] of piers) {
     const pw = hi - lo
     const pu = (lo + hi) / 2
-    b.block(pu, doorTop / 2, zFace, pw, doorTop, 0.022, limestone, stone)
+    b.block(pu, doorTop / 2, zFace, pw, doorTop, 0.022, y === 45 ? 0x8c7767 : limestone, stone)
     b.block(pu, 0.09, zFace + 0.014, pw, 0.18, 0.018, bronze, steel)
     b.block(pu, 1.26, zFace + 0.012, pw - 0.02, 0.024, 0.014, bronze, steel)
   }
@@ -362,7 +404,7 @@ function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
     const bladeW = 1.24
     const bladeH = 0.36
     const bladeSouth = umedaFaceMaterial(
-      { jp: '中央エレベーター', en: 'Atrium Lift · B2–10F', floor: '3F', icons: ['elevator'] },
+      { jp: 'ノース中央エレベーター', en: 'North Central Lift · ' + atriumLiftRange, floor: '3F', icons: ['elevator'] },
       bladeW,
       bladeH,
       'osc',
@@ -411,8 +453,7 @@ function landingPortal(
   const doorH = 2.24
   const jambW = 0.22
 
-  // Full freestanding architectural tower enclosure on B2 and B1 (1F/2F/5F/7F/10F
-  // sit inside the 42.6 m glass shaft built by atrium.ts).
+  // The basements and cinema landings lie outside the glass shaft in atrium.ts.
   if (y === -6 || y === -12) {
     const h = y === -12 ? 4.35 : 4.34
     // Back (-Z) and side (±X) limestone walls with bronze corner reveals
@@ -436,8 +477,8 @@ function landingPortal(
     // B2/B1 wayfinding plaques on north (-X) and south (+X) shaft faces
     const sideSign = umedaFaceMaterial(
       {
-        jp: '中央エレベーター',
-        en: y === -12 ? 'North Gate Elevators · B1–10F' : 'North Gate Elevators · B2–10F',
+        jp: 'ノース中央エレベーター',
+        en: 'North Central Lift · ' + atriumLiftRange,
         floor: floorCode,
         icons: ['elevator'],
       },
@@ -449,11 +490,19 @@ function landingPortal(
     b.wall(hw + 0.032, 3.22, 0, 2.6, 0.48, pi / 2, sideSign)
     b.wall(-hw - 0.032, 3.22, 0, 2.6, 0.48, -pi / 2, sideSign)
   } else {
-    // Architectural east shaft wall cladding & glazed transom articulation
-    // replacing the bare dark backing wall across 1F, 2F, 3F, 5F, 7F, and 10F.
-    const wallH = y === 0 ? 4.6 : y === 6 ? 4.95 : y === 12 ? 3.55 : y === 39 ? 4.18 : 3.45
+    const wallH = y === 0 ? 4.6 : y === 6 ? 4.95 : y === 12 ? 3.55 : y === 39 ? 4.18 : y === 45 ? 4.8 : 3.45
+    if (y === 45) {
+      // Return the solid lift wall behind the two closed cars. The opening
+      // at the south end must be clear all the way into the moving cabin.
+      const u0 = -carSpacing / 2
+      const u1 = atriumBank.width + u0
+      for (const [lo, hi] of [[u0, -0.62], [0.62, u1]]) {
+        b.block((lo + hi) / 2, wallH / 2, d - 0.12, hi - lo, wallH, 0.24, bronze, steel)
+      }
+      b.block(0, (wallH + doorH) / 2, d - 0.12, 1.24, wallH - doorH, 0.24, bronze, steel)
+    }
     dressEastShaftWall(b, y, d, wallH)
-    if (y === 12 || y === 18 || y === 26) {
+    if (y === 12 || y === 18) {
       dressUpperLobby(b, y, d, wallH)
     }
   }
@@ -475,12 +524,12 @@ function landingPortal(
   b.block(0.96, 1.15, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
   b.block(0.96, 1.01, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
 
-  // OSC bilingual header plaque on B2, B1, 1F, 2F, 3F, 5F, 7F, and 10F
+  // OSC header uses the same endpoints as the in-car directory.
   const headerY = y === 39 ? 3.268 : 2.98
   const headerMat = umedaFaceMaterial(
     {
-      jp: '中央エレベーター',
-      en: y === 39 ? 'ELEVATORS' : 'Central Elevators · B2–10F',
+      jp: 'ノース中央エレベーター',
+      en: 'North Central Lift · ' + atriumLiftRange,
       floor: floorCode,
       icons: ['elevator'],
     },
@@ -492,10 +541,9 @@ function landingPortal(
   b.block(0, headerY, d + 0.042, 2.6, 0.52, 0.07, darkFrame, steel)
   b.wall(0, headerY, d + 0.086, 2.54, 0.47, 0, headerMat)
 
-  // On 1F (y=0), also add matching closed architectural doors for the center &
-  // north shafts (u = +3.167 -> world z = -76.50, u = +6.333 -> world z = -79.667).
-  if (y === 0) {
-    for (const u of [9.5 / 3, (9.5 * 2) / 3]) {
+  // The centre and north cars are architectural only, not extra call points.
+  if (y === 0 || y === 45) {
+    for (const u of [carSpacing, 2 * carSpacing]) {
       for (const s of sides) {
         b.block(u + s * 0.305, doorH / 2, d + 0.006, 0.59, doorH, 0.032, steelDoor, steel)
         b.block(u + s * (0.62 + jambW / 2), doorH / 2, d + 0.032, jambW, doorH, 0.09, aluminum, steel)
@@ -595,22 +643,8 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   b.block(0, 2.44, hd - 0.035, w - 0.04, 0.38, 0.07, darkFrame, steel)
   b.wall(0, 2.44, hd - 0.078, 0.52, 0.2, pi, ledMat)
 
-  // Car Operating Panel on interior right-of-door wall (+X = south side, facing inward)
-  b.block(hw - 0.02, 1.32, hd - 0.56, 0.04, 1.38, 0.46, darkFrame, steel)
-  b.wall(hw - 0.046, 1.7, hd - 0.56, 0.4, 0.54, -pi / 2, cabinDirectory())
-  const buttonY = (idx: number) => 0.68 + idx * 0.088
-  for (let i = 0; i < atriumLift.levels.length; i++) {
-    b.block(hw - 0.044, buttonY(i), hd - 0.56, 0.018, 0.052, 0.16, 0x8f949a, steel)
-  }
+  const select = operatingPanel(g, b, hd - 0.13)
   b.finish()
-
-  // Live glowing destination button highlight
-  const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.072, 0.172),
-    new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
-  )
-  activeBtn.visible = false
-  g.add(activeBtn)
 
   // Inner cabin sliding doors synchronized with landing doors
   const innerGeo = new T.BoxGeometry(0.584, 2.22, 0.042)
@@ -630,21 +664,29 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
       innerDoors[0].position.x = -q
       innerDoors[1].position.x = q
     },
-    select: (to: number, active: boolean) => {
-      const idx = atriumLift.levels.indexOf(to)
-      activeBtn.visible = active && idx >= 0
-      if (idx >= 0) activeBtn.position.set(hw - 0.048, buttonY(idx), hd - 0.56)
-    },
+    select,
   }
 }
 
 export function atriumLiftArt(scene: T.Scene) {
+  // Preserve the illuminated 7F crosswalk, with a solid wall instead of a
+  // door, a tactile boarding pad or a call button on this non-stop floor.
+  const gallery = new T.Group()
+  gallery.position.set(atriumLift.x, 26, atriumLift.z)
+  gallery.rotation.y = atriumLift.shaft.yaw
+  scene.add(gallery)
+  const b = new Batch(gallery)
+  dressEastShaftWall(b, 26, atriumLift.shaft.depth / 2, 3.22)
+  dressUpperLobby(b, 26, atriumLift.shaft.depth / 2, 3.22)
+  b.finish(85)
+
   const led = floorIndicator('2F')
   const portals = atriumLift.levels.map((y, i) => landingPortal(scene, y, atriumLift.numbers[i], led.material))
   const cabin = observationCabin(scene, led.material)
 
   return (_time: number, p: Pos, ride?: LiftRide) => {
     const dist = Math.hypot(p.x - atriumLift.x, p.z - atriumLift.z)
+    gallery.visible = dist < 95 && Math.abs(p.y - gallery.position.y) < 5.2
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
 

@@ -66,13 +66,16 @@ export async function surveySightlines({
     if (pitch !== undefined) c.turn(0, (pitch - c.pitch) / 0.0025)
     for (let i = 1; i <= 30; i++) c.frame(1 / 30, i / 30)
   }
-  function ride(r, i, d, pitch) {
-    const id = 'ramp:' + i + ':' + (d > 0 ? 'up' : 'down')
-    const lane = r.moving ? beltCenter(r, d) : 0
+  function ride(r, i, face, pitch) {
+    // Look back for the reverse view of a one-way belt, keeping the
+    // visitor on the permitted travel direction for both full rides.
+    const d = r.direction ?? face
+    const id = 'ramp:' + i + ':' + (d > 0 ? 'up' : 'down') + (face === d ? '' : ':back')
+    const lane = r.moving ? beltCenter(r, d) : r.centerRail ? r.w * 0.5 * d : 0
     const start = rampPoint(r, d > 0 ? -1.03 : r.length + 1.03, lane)
     start.y = d > 0 ? r.from.y : r.to.y
-    settle(start, Math.atan2(d * r.dx, -d * r.dz), pitch)
-    c.keys.add('KeyW')
+    settle(start, Math.atan2(face * r.dx, -face * r.dz), pitch)
+    c.keys.add(face === d ? 'KeyW' : 'KeyS')
     let last = -Infinity
     for (let frame = 0; frame < 600; frame++) {
       const { x, y, z } = c.p,

@@ -5,9 +5,7 @@ import { lifts, places, walkY, paid } from '../../../src/stations/osaka/world.ts
 import { stationLeases } from '../../../src/stations/osaka/station/stationLeases.ts'
 import { umestTenants } from '../../../src/stations/osaka/station/westGateLayout.ts'
 import {
-  platformKiosks,
   platformVendingBanks,
-  platformWaitingRooms,
 } from '../../../src/stations/osaka/rail/platformAmenitiesLayout.ts'
 import { lucua1100Pavilions } from '../../../src/stations/osaka/districts/north/lucua1100GroundLayout.ts'
 import { surveySpots } from '../../../src/stations/osaka/surveySpots.ts'
@@ -58,7 +56,7 @@ test('Wave 2: barrier-free lift network closes >=55 lifts and >=204 landings cle
 
   const atrium = lifts.find((l) => Math.abs(l.x - 16.5) < 2 && Math.abs(l.z + 73.33) < 1)
   assert.ok(atrium, 'missing Atrium lift')
-  assert.deepEqual(ys(atrium), [-12, -6, 0, 6, 12, 18, 26, 39])
+  assert.deepEqual(ys(atrium), [-12, -6, 0, 6, 12, 18, 39, 45])
 
   const carillon = byStops('Carillon Lift')
   assert.ok(carillon, 'missing Carillon lift')
@@ -106,17 +104,17 @@ test('Wave 2: barrier-free lift network closes >=55 lifts and >=204 landings cle
   assert.equal(ghostFound, false, 'ghost static cabin must not exist in activated Atrium south shaft')
 })
 
-test('Wave 3: all 8 JR Osaka platforms host waiting rooms, kiosks, vending banks, express LEDs and two-sided Umekita strips', () => {
-  assert.equal(platformWaitingRooms.length, 7)
-  assert.equal(platformKiosks.length, 1)
+test('Every island offers waiting space; only track 11 has a confirmed enclosed room', () => {
   assert.equal(platformVendingBanks.length, 18)
-
-  for (const w of platformWaitingRooms) {
-    const p = places.find((pl) => pl.id === w.id)
-    assert.ok(p, 'missing waiting room pin ' + w.id)
-    assert.equal(paid(p), true, 'waiting room pin must be inside paid zone: ' + w.id)
-    assert.equal(walkY(p.x, p.y, p.z, 0.3), p.y, 'waiting room pin not walkable: ' + w.id)
+  for (const id of ['waitingRoom34', 'waitingRoom56', 'waitingRoom78', 'waitingRoom910', 'waitingRoom11', 'waitingRoom2122', 'waitingRoom2324']) {
+    const p = places.find((pl) => pl.id === id)
+    assert.ok(p?.arrival, 'missing waiting area ' + id)
+    assert.equal(paid(p), true, id)
+    assert.equal(walkY(p.x, p.y, p.z, 0.3), p.y, id)
+    assert.equal(p.jp.includes('待合室'), id === 'waitingRoom11')
+    assert.equal(p.name.en.includes('Waiting Room'), id === 'waitingRoom11')
   }
+
 
   const scene = new T.Scene()
   const tick = transport(scene)

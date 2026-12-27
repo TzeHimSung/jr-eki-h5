@@ -3,6 +3,7 @@ import type { Jump } from './jump.ts'
 
 export type Footstep = 'walk' | 'run' | 'land'
 
+type RestPose = { amount: number; height: number }
 type AirPose = { blend: number; tuck: number; lead: number; align: boolean }
 
 const { lerp, damp, smoothstep, clamp } = MathUtils
@@ -31,7 +32,7 @@ function leg(bones: Bone[], side: number, scale: number) {
   const angles = new Euler()
 
   let previous = 1, planted = 0, release: number | undefined
-  function pose(phase: number, run: number, weight: number, stride: number, distanceMoved: number, air: AirPose) {
+  function pose(phase: number, run: number, weight: number, stride: number, distanceMoved: number, air: AirPose, seat: number) {
     const strike = lerp(0.385, 0.3, run)
     const toeOff = strike - 0.91
     // 每次触地锁定落点。变速只影响下一次迈步，支撑脚按实际位移后移。
@@ -78,6 +79,11 @@ function leg(bones: Bone[], side: number, scale: number) {
       z = lerp(z, reach, air.blend)
       pitch = lerp(pitch, front ? 0.32 - 0.18 * split : 0.53 + 0.43 * split, air.blend)
       lift = lerp(lift, (front ? 0.18 + 0.097 * split : 0.13 + 0.046 * split) * air.tuck, air.blend)
+    }
+    if (seat) {
+      z = lerp(z, 0.434, seat)
+      pitch *= 1 - seat
+      lift *= 1 - seat
     }
     const c = Math.cos(pitch), s = Math.sin(pitch)
     const height = Math.max(0.094 * c - 0.059 * s, 0.106 * c + 0.124 * s,
@@ -126,7 +132,7 @@ export function travellerMotion(bones: Bone[], scale: number) {
     bones[i + 1].quaternion.copy(bones[i].quaternion).invert().multiply(forearm)
   }
 
-  return (dt: number, speed: number, time: number, turn = 0, jump?: Jump): Footstep | undefined => {
+  return (dt: number, speed: number, time: number, turn = 0, jump?: Jump, rest?: RestPose): Footstep | undefined => {
     weight = damp(weight, smoothstep(speed, 0.05, 2.15), 18, dt)
     run = damp(run, smoothstep(speed, 2.65, 5.45), 13, dt)
     lean = damp(lean, clamp(turn * 0.035, -0.16, 0.16) * weight, 9, dt)
@@ -172,10 +178,26 @@ export function travellerMotion(bones: Bone[], scale: number) {
       0.022 * sway + 0.72 * lean)
     chest.rotation.x += 0.34 * crouch + 0.078 * air.blend
     head.rotation.x -= 0.23 * crouch + 0.047 * air.blend
-    left(phase, run, weight, stride, travel, air)
-    right((phase + 0.5) % 1, run, weight, stride, travel, air)
+    const seat = rest?.amount ?? 0
+    if (seat && rest) {
+      // Solve the knees to the same shoe contacts as the standing pose.
+      // The extra lean is transient, as weight passes over the feet.
+      hips.position.y = lerp(hips.position.y, (rest.height + 0.116) / scale, seat)
+      hips.position.z = lerp(hips.position.z, 0.075 / scale, seat)
+      chest.rotation.x += seat * 0.138 + 0.24 * Math.sin(seat * Math.PI)
+      head.rotation.x -= seat * 0.123
+    }
+    left(phase, run, weight, stride, travel, air, seat)
+    right((phase + 0.5) % 1, run, weight, stride, travel, air, seat)
     arm(5, 1, angle)
     arm(9, -1, angle)
+    if (seat) {
+      for (const i of [5, 9]) {
+        const side = i === 5 ? 1 : -1
+        bones[i].quaternion.slerp(elbow.setFromEuler(angles.set(-0.29, 0, -side * 0.51, 'XZY')), seat)
+        bones[i + 1].quaternion.slerp(elbow.setFromEuler(angles.set(0.05, -side * 0.294, -side * 0.39, 'XYZ')), seat)
+      }
+    }
     if (!jump && contact && weight > 0.3) return run > 0.5 ? 'run' : 'walk'
   }
 }

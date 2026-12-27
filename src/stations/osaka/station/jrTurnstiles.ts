@@ -1,30 +1,14 @@
 import * as T from 'three'
 import { Batch, canvas, label, steel } from '../../../core/art.ts'
-import type { gates } from '../layout.ts'
+import type { TicketLine } from './jrGateLayout.ts'
 
-const pitch = 1.62
-const lanes = Array.from({ length: 8 }, (_, i) => (i - 3.5) * pitch)
 const silver = 0xcdd1d1,
   graphite = 0x25282b,
   blue = 0x096cc5
 const sheet = new T.PlaneGeometry()
 
-// Keep the eight playable passages in layout.ts, not a count of actual
-// installations. JR West's Jan 2026 appendix shows the replacement on the
-// public's far right at Umekita and just right of centre on the bridge.
-function revisedLane(gate: (typeof gates)[number]) {
-  if (gate.name === 'うめきた地下口') return lanes[0] * gate.sign
-  if (gate.name === '連絡橋口') return lanes[3] * gate.sign
-}
-
-export function jrIcLanes(gate: (typeof gates)[number]): number[] {
-  const revised = revisedLane(gate)
-  return lanes.filter((z) => {
-    if (gate.name === 'エキマルシェ大阪口' || gate.name === '南口') return true
-    if (gate.name === '中央口') return z !== lanes[0] && z !== lanes[3]
-    if (gate.name === '御堂筋口') return z > 0 || Math.abs(z) < 2 * pitch
-    return Math.abs(z) < 2 * pitch || z === revised
-  })
+export function jrIcLanes(gate: TicketLine) {
+  return gate.passages.filter((lane) => lane.ic).map((lane) => lane.v)
 }
 
 function print(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -242,30 +226,33 @@ function wingProfile() {
 const wing = wingProfile()
 const rubber = new T.MeshStandardMaterial({ vertexColors: true, roughness: 0.74 })
 
-function movingWings(parent: T.Object3D, y: number) {
+function movingWings(parent: T.Object3D, { y, passages: lanes, pierV }: TicketLine) {
   const wings = new T.InstancedMesh(wing, rubber, 4 * lanes.length)
   wings.instanceMatrix.setUsage(T.DynamicDrawUsage)
-  wings.boundingSphere = new T.Sphere(new T.Vector3(0, y + 0.6, 0), 4 * pitch)
+  wings.boundingSphere = new T.Sphere(new T.Vector3(0, y + 0.6, 0), pierV)
   wings.userData.slideReach = 0.66
   parent.add(wings)
   const last = new Float64Array(lanes.length).fill(-1)
   const matrix = new T.Matrix4()
+  const scale = new T.Vector3(1, 1, 1)
   function update(u: number, v: number) {
     let changed = false
     for (let i = 0; i < lanes.length; i++) {
-      const distance = Math.hypot(u, (v - lanes[i]) * 1.4)
-      const open = 1 - T.MathUtils.smoothstep(distance, 1.5, 3.3)
+      const lane = lanes[i]
+      const lateral = 1 - T.MathUtils.smoothstep(Math.abs(v - lane.v), lane.width / 2 - 0.12, lane.width / 2 + 0.22)
+      const open = lateral * (1 - T.MathUtils.smoothstep(Math.abs(u), 1.5, 3.3))
       if (open === last[i]) continue
       changed = true
       last[i] = open
-      // The mesh origin is the hinge. Both end pairs fold against the
-      // side panels without stretching the black faces or their yellow rims.
+      // Scale the flap in its own frame: even a wider gate folds back
+      // along the case, never across a traveller's line of motion.
+      scale.z = (lane.width / 2 - 0.178) / 0.632
       let index = 4 * i
       for (const end of [-1, 1]) {
         for (const side of [-1, 1]) {
           const angle = (side < 0 ? Math.PI : 0) + side * end * open * Math.PI * 0.5
-          matrix.makeRotationY(angle)
-          matrix.setPosition(end * 0.153, y + 0.6, lanes[i] - side * (pitch / 2 - 0.148))
+          matrix.makeRotationY(angle).scale(scale)
+          matrix.setPosition(end * 0.11, y + 0.6, lane.v - side * (lane.width / 2 - 0.148))
           wings.setMatrixAt(index++, matrix)
         }
       }
@@ -276,24 +263,21 @@ function movingWings(parent: T.Object3D, y: number) {
   return update
 }
 
-export function jrTurnstiles(b: Batch, gate: (typeof gates)[number]): (u: number, v: number) => void {
+export function jrTurnstiles(b: Batch, gate: TicketLine): (u: number, v: number) => void {
   const root = b.parent.parent ?? b.parent
   const p = printed.get(root) ?? legends()
   printed.set(root, p)
-  for (let i = -4; i <= 4; i++) cabinet(b, gate.y, i * pitch)
-  const revised = revisedLane(gate)
-  const ic = jrIcLanes(gate)
-  for (const lane of lanes) {
+  for (const v of gate.cabinets) cabinet(b, gate.y, v)
+  for (const lane of gate.passages) {
     for (const d of [-1, 1]) {
-      const z = lane - d * (pitch / 2 - 0.08)
-      deck(b, p, gate.y, z, d, ic.includes(lane))
-      if (lane === revised) blueCovers(b, gate.y, z, d)
-      // Representative red QR reader on Central's mixed side.
-      if (gate.name === '中央口' && lane === lanes[0]) {
+      const z = lane.v - d * (lane.width / 2 - 0.08)
+      deck(b, p, gate.y, z, d, lane.ic)
+      if (lane.camera) blueCovers(b, gate.y, z, d)
+      if (lane.qr) {
         b.block(d * 0.76, gate.y + 0.755, z, 0.108, 0.032, 0.128, 0xd03240, steel, 0, 0, -d * 0.23)
         b.block(d * 0.764, gate.y + 0.773, z, 0.068, 0.007, 0.085, 0x252733, steel, 0, 0, -d * 0.23)
       }
     }
   }
-  return movingWings(b.parent, gate.y)
+  return movingWings(b.parent, gate)
 }

@@ -1,6 +1,7 @@
 import { platforms, platformAt } from '../rail/rail.ts'
 import { floorplan, type Site } from '../../../kit/floorplan.ts'
-import { menyaOsakaCutSpec } from './midoSouthDetailsLayout.ts'
+import { orientedRect } from '../../../core/world.ts'
+import { menyaOsakaCutSpec, menyaPlan } from './menyaLayout.ts'
 
 export const jrStandPlan = floorplan()
 const hall = jrStandPlan.at()
@@ -31,12 +32,7 @@ function stand(
   height = 3.14,
 ): Stand {
   const site = { x, z, yaw }
-  if (kind === 'menya') {
-    const scope = jrStandPlan.at(site)
-    for (const blk of menyaOsakaCutSpec.localBlocks) {
-      scope.block(y, blk.u, blk.v, blk.w, blk.d, 0, blk.h)
-    }
-  } else {
+  if (kind !== 'menya') {
     jrStandPlan.at(site).block(y, 0, -depth / 2, width, depth, 0, height)
   }
   return { ...site, y, id, name, kind, width, depth, height }
@@ -44,26 +40,45 @@ function stand(
 
 // JR Daily Service Net 1F inset: the three isolated sweet/bento counters
 // are in line. Keep the cross-aisle between the first and second rows.
+const noodles = menyaOsakaCutSpec.center
 export const midoPaid = [
   stand(0, 1, '旅弁当 大阪御堂筋口店', 'bento', 85.84, -21.64, 0, 5.84, 2.94),
   stand(0, 2, 'セブン-イレブン キヨスク 御堂筋口内北店', 'kiosk', 94.21, -21.72, 0, 5.65, 3.25),
   stand(0, 3, 'セブン-イレブン キヨスク 御堂筋口内南店', 'kiosk', 99.39, 30.784, -east, 6.23, 3.43),
   stand(0, 4, '江戸屋 大阪店', 'warabi', 85.72, 12.88, 0, 4.9, 3.29),
-  stand(0, 5, '麺家 大阪店', 'menya', 58.33, 11.36, east, 8.3, 5.14, 3.67),
+  stand(0, 5, '麺家 大阪店', 'menya', noodles.x, noodles.z, noodles.yaw, noodles.width, noodles.depth, noodles.height),
   stand(0, 6, 'らぽっぽ JR大阪駅店', 'potato', 87.25, -5.52, east, 5, 3.16),
 ]
-hall.pin(
-  0,
-  85.84,
-  -19.36,
-  'midoBento',
-  'mall',
-  '旅弁当·御堂筋口',
-  'Tabi Bento · Midosuji',
-  '旅弁当 大阪御堂筋口店',
-  '御堂筋口进站后右前方的站弁柜台。向南经过甜点柜可到南口，西侧楼梯通往各站台。',
-  'Inside Midosuji Gate, to the right on entry. Pass the sweets counters to reach South Gate. The platform stairs are to the west.',
-)
+// Both Kiosks and the three food islands serve over a counter. Do not
+// place a landmark behind the till or on the opposite side of the paid line.
+jrStandPlan.fixtures.push(...menyaPlan.fixtures)
+jrStandPlan.pins.push(...menyaPlan.pins)
+function midoCounter(s:Stand,id:string,zh:string,en:string,desc:string,english:string,aliases:string[],v=1.367){
+  const front=jrStandPlan.at(s)
+  front.pin(0,0,v,id,'mall',zh,en,s.name,desc,english,{
+    arrival:[orientedRect(0,...front.point(0,1.451),s.width-0.328,2.266,s.yaw)],aliases,
+  })
+}
+midoCounter(midoPaid[0],'midoBento','旅弁当·御堂筋口','Tabi Bento · Midosuji',
+  '御堂筋检票区内，靠北侧 Kiosk 的车站便当售柜。','Ekiben counter inside the gate next to the north Kiosk.',
+  ['駅弁','Tabibento','旅弁当大阪御堂筋口店'],2.28)
+for(const [s,id,zh,en] of [
+  [midoPaid[1],'midoKioskNorth','北店','North'],[midoPaid[2],'midoKioskSouth','南店','South'],
+] as const) {
+  midoCounter(s,id,'7-Eleven Kiosk · 御堂筋闸内'+zh,'7-Eleven Kiosk · Midosuji Inside '+en,
+    '御堂筋闸内的售卖亭，从柜台一侧购买。','Counter-service kiosk inside the Midosuji ticket gates.',
+    ['セブンイレブン','キヨスク','キオスク','售卖亭','7-11'])
+}
+midoCounter(midoPaid[3],'midoEdoya','江户屋 和 · JR 大阪站南口店','Edoya Nagomi · South Gate Inside',
+  '闸内朝向南口的蕨饼柜台。','Warabi mochi counter in the paid concourse, towards South Gate.',
+  ['姫路和菓子の江戸屋和','江戸屋 和','江戸屋 大阪駅南口店','本わらび餅','蕨饼','Warabi Mochi'])
+midoCounter(midoPaid[5],'midoLapoppo','La Poppo · JR 大阪站店','La Poppo · JR Osaka Station',
+  '御堂筋闸内面向检票口的甘薯甜品柜。','Sweet potato pastries opposite the Midosuji gates.',
+  ['Mini-on','らぽっぽファーム','Lapoppo','地瓜派','甘薯'])
+export const midoStandStaff=midoPaid.filter(s=>s.kind!=='menya').map(s=>{
+  const [x,z]=jrStandPlan.at(s).point(0,-s.depth*0.493)
+  return {x,z,y:s.y,yaw:s.yaw,role:s.kind==='kiosk'?'retail' as const:'food' as const}
+})
 hall.lane(0, 80.54, -50.07, 80.54, 41.7, 16)
 hall.lane(0, 90.88, -37.2, 90.88, 36.73, 11)
 hall.lane(0, 77.51, -12.02, 105.93, -12.02, 6)
@@ -129,7 +144,7 @@ function onEleven(
 // the column/seat units. Neither is part of the platform boarding strip.
 export const platformShops = [
   onEleven(1, 'セブン-イレブン ハートイン JR大阪11番のりば店', 'heart', -108.83, 9.04, 3.07),
-  onEleven(2, '旅弁当 大阪店', 'bento', -56.82, 4.4, 2.12),
+  onEleven(2, '旅弁当 大阪店', 'bento', -34.72, 4.4, 2.12),
 ]
 jrStandPlan
   .at(platformShops[1])

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Scene, Vector3, Raycaster } from 'three'
-import { rampPoint } from '../../../src/core/world.ts'
+import { rampPoint, beltCenter } from '../../../src/core/world.ts'
 import { northRoof } from '../../../src/stations/osaka/districts/north/northRoofLayout.ts'
 import { ramps } from '../../../src/stations/osaka/world.ts'
 import { lucua } from '../../../src/stations/osaka/districts/north/lucuaLayout.ts'
@@ -11,14 +11,14 @@ const { station } = await import('../../../src/stations/osaka/station/station.ts
 const { transport } = await import('../../../src/stations/osaka/rail/transport.ts')
 const scene = new Scene()
 station(scene)
-transport(scene)
+const showRail = transport(scene)
 scene.updateMatrixWorld(true)
 const trace = (scene, a, b) => {
   const start = new Vector3(...a),
     v = new Vector3(...b).sub(start),
     length = v.length()
   const meshes = []
-  scene.traverse((o) => {
+  scene.traverseVisible((o) => {
     if (o.isMesh) meshes.push(o)
   })
   return new Raycaster(start, v.normalize(), 0, length).intersectObjects(meshes, false)[0]
@@ -42,7 +42,7 @@ test('The paired belts north of JR include North Gate, both LUCUA banks and the 
     for (const dir of [-1, 1])
       for (const h of [0.56, 1.56, 1.97]) {
         const eyes = (t) => {
-          const p = rampPoint(r, t, dir * r.w * 0.5)
+          const p = rampPoint(r, t, beltCenter(r, dir))
           return [p.x, Math.max(r.from.y, Math.min(r.to.y, p.y)) + h, p.z]
         }
         for (const [a, b] of [
@@ -50,6 +50,11 @@ test('The paired belts north of JR include North Gate, both LUCUA banks and the 
           [0, r.length],
           [r.length, r.length + 0.95],
         ]) {
+          // Exercise the scene as seen on this flight, not train beds
+          // culled by the solid mezzanine ceiling one storey below.
+          const [x, eye, z] = eyes((a + b) / 2)
+          showRail(0, { x, y: eye - h, z })
+          scene.updateMatrixWorld(true)
           const hit = trace(scene, eyes(a), eyes(b))
           assert.ok(!hit, JSON.stringify([r.from, h, hit?.point]))
         }

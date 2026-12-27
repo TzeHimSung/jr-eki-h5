@@ -205,8 +205,8 @@ export const placeText = {
     name: { 'zh-CN': '连络桥口', en: 'Bridge Gate' },
     jp: '連絡橋口',
     info: {
-      'zh-CN': '位于 3F 南北连络桥中央的 JR 检票口，闸内经 6 座无障碍电梯与 6 组双联扶梯直下 1 至 11 番站台。',
-      en: 'Central JR ticket gate on the 3F North–South Bridge, with six barrier-free lifts and six paired escalators down to platforms 1–11.',
+      'zh-CN': '位于 3F 南北连络桥中央的 JR 检票口，闸内经 6 座无障碍电梯与 11 组双联扶梯通往 1 至 11 番站台。去 1、2 番也可以走步梯。',
+      en: 'Central JR ticket gate on the 3F North–South Bridge, with six barrier-free lifts and eleven pairs of escalators to platforms 1–11. Stairs also serve platforms 1 and 2.',
     },
   },
   umekitaGate: {
@@ -242,19 +242,12 @@ export const placeText = {
     },
   },
   umest: {
+    aliases: ['UMEST', 'ウメスト'],
     name: { 'zh-CN': 'Eki Marche 大阪 UMEST', en: 'Eki Marche Osaka UMEST' },
     jp: 'エキマルシェ大阪 UMEST',
     info: {
       'zh-CN': '位于 JR 大阪站 1F 西口北翼与高架下红砖拱廊的美食购物带，云集 Krispy Kreme、beard papa、赤福、7-Eleven Heart-in、串炸松叶、HUB、くくる章鱼烧与烧肉さつま。',
       en: 'West Gate 1F sweets wing and terracotta under-viaduct dining arcade featuring Krispy Kreme, beard papa, Akafuku, 7-Eleven Heart-in, Kushikatsu Matsuba, HUB, Dotonbori Kukuru, and Yakiniku Satsuma.',
-    },
-  },
-  entreMarche: {
-    name: { 'zh-CN': 'Entree Marche 大阪', en: 'Entree Marche Osaka' },
-    jp: 'アントレマルシェ大阪店',
-    info: {
-      'zh-CN': '中央口东侧可东西南北穿行的 1F 中央商业厅，涵盖 Entree Marche 大阪（7-Eleven Heart-in 伴手礼岛与结账区）、551 蓬莱冷藏专卖店、DELI CAFE KITCHEN 与东侧 7 米通路。',
-      en: 'Walk-through 1F Central Court opposite Central Gate housing Entree Marche Osaka (7-Eleven Heart-in souvenir islands and checkout), 551 Horai Chilled Shop, DELI CAFE KITCHEN, OPAQUE.CLIP, and La Palette.',
     },
   },
   daimaruB1: {
@@ -266,19 +259,12 @@ export const placeText = {
     },
   },
   crost: {
+    aliases: ['CROST', 'クロスト'],
     name: { 'zh-CN': 'CROST 大阪站地下街', en: 'CROST Osaka Station B1' },
     jp: 'クロスト 大阪駅地下街',
     info: {
       'zh-CN': '位于 1F 樱桥口、中央南口与南口正下方的 B1 商业地下街，设 3 组 1F–B1 直通扶梯及 15 家店铺（麦当劳、松本清、Anker Store、SUIT SELECT、八百富相机等），向南直连大丸梅田 B1 与樱桥地下通路。',
       en: 'B1 shopping arcade beneath Sakurabashi, Central South, and South Gates linked by three direct 1F-B1 escalators and 15 shops (McDonalds, Matsumotokiyoshi, Anker Store, SUIT SELECT, Yaotomi Camera), connecting south to Daimaru B1 and Sakurabashi Underground Avenue.',
-    },
-  },
-  travelServiceCenter: {
-    name: { 'zh-CN': 'JR 绿色窗口 · 旅游服务中心', en: 'JR Ticket Office & Travel Service Center' },
-    jp: 'みどりの窓口・鉄道観光案内所',
-    info: {
-      'zh-CN': '正对 JR 大阪站 1F 中央口的可步入式玻璃服务大厅，汇集大阪观光与铁路案内所、日本旅行 TiS 大阪与外币兑换、自动售票机群、中央绿色窗口以及北侧 Crosta 大阪行李寄存处。',
-      en: 'Walk-in 1F glass service hall opposite Central Gate housing Travel Service Center OSAKA, Nippon Travel Agency TiS and currency exchange, automatic ticket machines, Midori-no-Madoguchi, and Crosta Osaka baggage storage.',
     },
   },
   whity: {
@@ -370,4 +356,4 @@ export const placeText = {
       en: 'Open lawns and wooded promenade of North Umekita Park in Grand Green Osaka, linked south to South Park via Hirameki Walk.',
     },
   },
-} satisfies Record<string, Pick<Place, 'name' | 'jp' | 'info'>>
+} satisfies Record<string, Pick<Place, 'name' | 'jp' | 'info' | 'aliases'>>

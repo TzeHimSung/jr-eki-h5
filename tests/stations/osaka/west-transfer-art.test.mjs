@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Vector3, Scene } from 'three'
 import { landing } from '../../../src/core/lift.ts'
-import { beltCenter, rampPoint } from '../../../src/core/world.ts'
+import { rampPoint } from '../../../src/core/world.ts'
 import { westBank, umekitaBank, linkPiers, transferLifts } from '../../../src/stations/osaka/station/westTransferLayout.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 
@@ -116,15 +116,15 @@ test('the lit columns are solid; slim white wall lights continue over the ceilin
 test('no open sky or view through the side of either bank, no new geometry across the steps', () => {
   for (const r of [westBank, umekitaBank]) {
     for (let i = 1; i <= 11; i++) {
-      const q = rampPoint(r, (r.length * i) / 12)
+      const q = rampPoint(r.steps, (r.length * i) / 12)
       visit(q)
-      for (const u of [0, beltCenter(r, -1), beltCenter(r, 1)]) {
-        const a = rampPoint(r, (r.length * i) / 12, u)
+      for (const strip of r.flights) {
+        const a = rampPoint(strip, (strip.length * i) / 12)
         const hit = ray(a.x, a.y + 0.25, a.z, 0, 1, 0, 12)[0]
-        assert.ok(hit && hit.distance > 2.18 && hit.distance < 7, JSON.stringify([q, u, hit?.point]))
+        assert.ok(hit && hit.distance > 2.18 && hit.distance < 7, JSON.stringify([q, strip.direction, hit?.point]))
       }
       for (const d of [-1, 1]) {
-        const solid = ray(q.x, q.y + 1.91, q.z, d, 0, 0, r.w + 0.37).find(
+        const solid = ray(r.from.x, q.y + 1.91, q.z, d, 0, 0, r.w + 0.37).find(
           (h) => !h.object.material.transparent,
         )
         assert.ok(solid && solid.distance >= r.w - 0.19, [i, r.to.y, d, solid?.distance].join())
@@ -132,6 +132,17 @@ test('no open sky or view through the side of either bank, no new geometry acros
     }
   }
 })
+test('The top of the long stair opens into the 1F hall even from the low resting landing', () => {
+  visit(rampPoint(westBank.steps, 5.15))
+  for (const x of [-185.4, -183, -181.8]) {
+    for (const gradient of [0.54, 0.63]) {
+      const hit = ray(x, -7.46, -74.31, 0, gradient, 1, 38)[0]
+      assert.ok(hit, JSON.stringify({x, gradient}))
+      assert.ok(hit.point.z >= -57.85 && hit.point.y < 4.45, JSON.stringify(hit.point))
+    }
+  }
+})
+
 test('both B2 tactile branches cross the clear floor, and the narrow west return closes the service void', () => {
   visit({ x: -183, y: -12, z: -83 })
   for (const b of transferLifts) {

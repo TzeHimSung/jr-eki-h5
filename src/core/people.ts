@@ -505,7 +505,7 @@ export function crowds(
   }
   function update(dt: number, time: number, p: Pos, camera: T.Camera) {
     if (!local || !scratch || !prepare) throw Error('A device scene requires a prepared frame')
-    const motion = packWalkers(scratch, local.step(dt, p, settings.distance), p, settings.distance)
+    const motion = packWalkers(scratch, local.step(dt, p, settings.distance, time), p, settings.distance)
     const { data, count } = prepare(motion, time, 0)
     present(data, count, p, camera, dt, time)
   }

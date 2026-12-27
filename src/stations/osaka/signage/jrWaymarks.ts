@@ -108,7 +108,7 @@ function entrance({ name, en }: TicketLine) {
         ? 'JR Osaka Station West Gate'
         : 'JR Lines (' + en + ')'
     label(c, main, start + 114, 68, 78, white, 760, 'left', long ? 1340 : 1080)
-    label(c, sub, start + 116, 144, 48, '#e3e7ee', 560, 'left', long ? 1340 : 1080)
+    label(c, long ? sub + '  /  IC Card Only' : sub, start + 116, 144, 48, '#e3e7ee', 560, 'left', long ? 1340 : 1080)
     if (meta?.multi) label(c, meta.multi, start + 116, 194, 26, '#b8c0cc', 500, 'left', 920)
   })
   return new T.MeshBasicMaterial({ map, toneMapped: false })
@@ -422,8 +422,8 @@ export function jrWaymarks() {
       b.block(x, top - 0.019, z, 0.214, 0.044, 0.219, 0x7a7976, steel)
     }
     const beam = short ? 2.467 : bridge ? 3.47 : central ? 3.53 : south ? 3.03 : 3.22
-    const height = short ? 0.637 : central ? 0.806 : south ? 0.742 : 0.968
-    const width = short ? 6.17 : central ? 12.44 : umekita ? 11.32 : 8.69
+    const height = eki ? 0.59 : short ? 0.637 : central ? 0.806 : south ? 0.742 : 0.968
+    const width = eki ? 4.74 : short ? 6.17 : central ? 12.44 : umekita ? 11.32 : 8.69
     const service = entrance(g)
     const outside = (sign * Math.PI) / 2
     const metal = short || umekita ? 0x25262a : central ? 0x6f5948 : eki ? 0x8a6744 : 0xc4c2b7
@@ -489,13 +489,6 @@ export function jrWaymarks() {
         noticeW,
         noticeH,
       )
-      const mallFront = ekiPortalNotice(
-        'eki-mall-jr-entry',
-        'こちらは、JR線のりばです。',
-        'JR Lines Entrance · IC Card Only',
-        noticeW,
-        noticeH,
-      )
       // Paid-side hanging notice directly beneath the frosted portal (X = -46.02 -> nx = +1.98)
       const paidNx = -sign * 1.98
       b.block(paidNx, noticeY, 0, 0.06, noticeH + 0.04, noticeW + 0.08, 0x1e2026, steel)
@@ -504,21 +497,12 @@ export function jrWaymarks() {
       for (const s of [-1, 1]) {
         b.block(paidNx, (y + 2.86 + noticeY + noticeH * 0.5) * 0.5, s * 1.9, 0.026, 2.86 - (noticeY + noticeH * 0.5), 0.026, 0x25282e, steel)
       }
-      // Mall-side hanging notice (X = -49.68 -> nx = -1.68), facing Eki Marche (-X);
-      // rear paid-facing side stays clean dark housing so no second text line stacks under paidFront.
-      const mallNx = sign * 1.68
-      const mallY = y + 2.58
-      b.block(mallNx, mallY, 0, 0.06, noticeH + 0.04, noticeW + 0.08, 0x1e2026, steel)
-      b.wall(mallNx + sign * 0.052, mallY, 0, noticeW, noticeH, outside, mallFront)
-      for (const s of [-1, 1]) {
-        b.block(mallNx, (y + 3.88 + mallY + noticeH * 0.5) * 0.5, s * 1.9, 0.026, 3.88 - (mallY + noticeH * 0.5), 0.026, 0x25282e, steel)
-      }
       // Compact 2-panel live JR LED departure board + clock at X = -46.25 (cx = +1.75),
       // facing public Eki Marche side (outside = -Math.PI/2) directly backing the frosted portal.
       const ekiIndices = [0, 2]
       const ekiParts = ekiIndices.map((idx) => boards[idx])
-      const h = 0.72
-      const w = 2.32
+      const h = 0.56
+      const w = 1.92
       const cx = -sign * 1.75
       const cy = y + 3.22
       const clockW = h + 0.06

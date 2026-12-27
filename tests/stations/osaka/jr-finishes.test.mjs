@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
 import { disposeScene } from '../../../src/core/lifecycle.ts'
 import { localPoint, rampPoint } from '../../../src/core/world.ts'
-import { gates, places, walkY, ramps, start } from '../../../src/stations/osaka/world.ts'
+import { gates, westLeading, places, walkY, ramps, start } from '../../../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 
@@ -96,7 +96,7 @@ test('Four bridge patterns glow on solid stone piers in the paid West Gate waiti
     [...patterns].sort(),
     ['淀屋橋', '天神橋', '水晶橋', '戎橋'].map((b) => 'Bridge lattice ' + b).sort(),
   )
-  const west = ramps.filter((r) => r.from.y === 0 && r.from.x === -186)
+  const west = westLeading
   assert.equal(west.length, 6)
   for (const r of west)
     for (const d of [-0.79, 0, 0.79]) {
@@ -151,7 +151,7 @@ test('Umekita light islands have three panels, a light return above them, and do
 
 test('West Gate platform numbers mark the real stairpairs at the leading edge, with a continuous clear strip', () => {
   const g = scene.getObjectByName('West Gate waiting hall')
-  for (const r of ramps.filter((r) => r.from.x === -186)) {
+  for (const r of westLeading) {
     const platform = r.platform
     const pair = platform === 11 ? '11' : String(platform + 1) + ' / ' + platform
     const post = g?.getObjectByName('West platform ' + pair)
@@ -179,7 +179,8 @@ test('The underside of each paid mezzanine has a finished ceiling at 1F with the
   for (const [x, z] of [
     [-109, -12],
     [-35, -10],
-    [-70, 26.72],
+    [-70, 11.62],
+    [-74.8, 27.5],
     [81.94, -52.65],
     [104.83, 28.43],
     [68, 38.52],
@@ -258,7 +259,7 @@ test('The transverse tactile strip meets the warning mat before the Sakurabashi 
         z = m.elements[14]
     }
   })
-  assert.ok(z > 24 && z < 28, z)
+  assert.ok(z > 10.1 && z < 13.1, z)
   for (let i = 0; i <= 680; i++) {
     const x = -106 + i * 0.1
     assert.equal(walkY(x, 3, z, 0.31), 3, [x, z].join())

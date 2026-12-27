@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel } from '../../../core/art.ts'
 import { landing } from '../../../core/lift.ts'
-import { beltCenter, rampPoint, type Pos, type Ramp } from '../../../core/world.ts'
+import { rampPoint, type Pos } from '../../../core/world.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
 import { hydrantCabinetFace, linkWayfinding } from '../signage/westTransferSigns.ts'
 import { drawArrow } from '../signage/index.ts'
@@ -11,6 +11,10 @@ import {
   liftWall,
   shaftReturns,
   transferLifts,
+  transferJunction,
+  transferBanks,
+  transferPiers,
+  type TransferBank,
   umekitaBank,
   westBank,
 } from './westTransferLayout.ts'
@@ -236,7 +240,7 @@ function chamber(b: Batch) {
   }
   b.block((left + liftWall) / 2, floor + 2.1, south, liftWall - left, 4.238, 0.095, 0xe5e7e8, wall)
   // Return panels close the two mouths on either side of the moving lanes.
-  for (const r of [westBank, umekitaBank]) {
+  for (const r of transferBanks) {
     const { x, z } = r.from
     for (const side of [-1, 1]) {
       const outer = side < 0 ? (r === westBank ? liftWall : left) : right
@@ -262,7 +266,7 @@ function chamber(b: Batch) {
 
 // Wrap the two isolated stair volumes, including the long rise from B2
 // directly to 1F. No flat shaft wall runs across a landing or the treads.
-function flight(b: Batch, r: Ramp) {
+function flight(b: Batch, r: TransferBank) {
   const { x, y, z } = r.from,
     h = r.to.y - y,
     length = r.length,
@@ -360,10 +364,10 @@ const auto = new T.MeshBasicMaterial({
       label(c, v, 71, 171 + 41 * i, 34, '#121415', 680, 'center')
   }),
 })
-function control(b: Batch, r: Ramp, top: boolean) {
+function control(b: Batch, r: TransferBank, top: boolean) {
   const p = top ? r.to : r.from
   const dir = top ? -1 : 1
-  const q = rampPoint(r, top ? r.length + 0.31 : -0.31, beltCenter(r, dir))
+  const q = rampPoint(top ? r.down : r.up, top ? r.length + 0.31 : -0.31)
   const dz = r.dz * dir,
     y = p.y
   // The two black newels already occupy the handrail line, so attach
@@ -384,8 +388,8 @@ function control(b: Batch, r: Ramp, top: boolean) {
       b.block(q.x + i * r.w * 0.028, y + 0.045, z + j * 0.09, 0.041, 0.02, 0.044, 0xffdf62)
   for (let i = -4; i <= 4; i++)
     for (const side of [-1, 1])
-      b.block(p.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffd961)
-  b.block(p.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xe1ab29)
+      b.block(r.steps.from.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffd961)
+  b.block(r.steps.from.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xe1ab29)
 }
 
 function guidance(b: Batch) {
@@ -393,18 +397,18 @@ function guidance(b: Batch) {
   const sw = westBank.from.z - 3.021,
     nw = landing(transferLifts[1], floor).z
   tactile(b, tx, sw, tx, nw, floor)
-  for (const [i, r] of [westBank, umekitaBank].entries()) {
+  for (const [i, r] of transferBanks.entries()) {
     const z = i ? nw : sw
     const low = landing(transferLifts[i], floor)
     const high = landing(transferLifts[i], r.to.y)
-    const end = r.to.z + r.dz * 2.85
-    tactile(b, tx, z, r.from.x, z, floor)
+    const end = transferJunction(i === 0 ? 0 : 1).z
+    tactile(b, tx, z, r.steps.from.x, z, floor)
     tactile(b, low.x, z, tx, z, floor)
     if (low.z !== z) tactile(b, low.x, z, low.x, low.z, floor)
-    tactile(b, r.from.x, z, r.from.x, r.from.z - r.dz * 1.438, floor)
+    tactile(b, r.steps.from.x, z, r.steps.from.x, r.from.z - r.dz * 1.438, floor)
     tactile(b, high.x, high.z, high.x, end, r.to.y)
-    tactile(b, high.x, end, r.to.x, end, r.to.y)
-    tactile(b, r.to.x, end, r.to.x, r.to.z + r.dz * 1.441, r.to.y)
+    tactile(b, high.x, end, r.steps.to.x, end, r.to.y)
+    tactile(b, r.steps.to.x, end, r.steps.to.x, r.to.z + r.dz * 1.441, r.to.y)
     control(b, r, false)
     control(b, r, true)
   }
@@ -538,7 +542,14 @@ export function westTransfer(scene: T.Scene) {
   scene.add(gallery)
   const b = new Batch(gallery)
   chamber(b)
-  for (const r of [westBank, umekitaBank]) flight(b, r)
+  for (const { x, y, z, face, height } of transferPiers) {
+    b.block(x, y + height / 2, z, 0.44, height, 0.4, 0xcdd3ce, alloy)
+    b.block(x, y + 0.09, z, 0.46, 0.18, 0.42, nickel, steel)
+    b.wall(x, y + height / 2 + 0.045, z + face * 0.21, 0.392, height - 0.34, face > 0 ? 0 : pi, opal)
+    for (const d of [-1, 1])
+      b.block(x + d * 0.211, y + height / 2, z, 0.03, height, 0.44, nickel, steel)
+  }
+  for (const r of transferBanks) flight(b, r)
   guidance(b)
   safetyCabinets(b)
   cctvDomes(b)

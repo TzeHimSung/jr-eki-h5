@@ -1,7 +1,9 @@
 import {
+  across,
   footprint,
   localPoint,
   orientedRect,
+  rampPoint,
   type Area,
   type Lane,
   type Place,
@@ -11,6 +13,20 @@ import {
 } from '../core/world.ts'
 
 export type Site = { x: number; z: number; yaw: number }
+
+// Cut across the narrow gap between parallel stringers. Group only flights
+// sharing the same two landings, in their physical order across the bank.
+export function jointOpenings(flights: readonly Ramp[]) {
+  const edge = (r: Ramp, high: boolean, side: number): Point => {
+    const q = rampPoint(r, high ? r.length : 0, side * (r.w - 0.067))
+    return [q.x, q.z]
+  }
+  return flights.slice(1).map((b, i) => {
+    const a = flights[i]
+    const d = Math.sign(across(a, b.from.x, b.from.z))
+    return { y: a.to.y, ring: [edge(a, false, d), edge(b, false, -d), edge(b, true, -d), edge(a, true, d)] }
+  })
+}
 
 // A district is drawn in its building axes. Rotate circulation, fixtures,
 // camera openings, sign positions and crowd lanes by exactly the same frame.
@@ -31,6 +47,7 @@ export function floorplan() {
       const f = orientedRect(y, x, z, w, d, site.yaw + angle)
       if (height !== undefined) f.height = height
       fixtures.push(f)
+      return f
     }
     function passage(y: number, path: Point[], width: number, style = 'sidewalk') {
       for (let i = 1; i < path.length; i++) {
@@ -64,7 +81,7 @@ export function floorplan() {
       const [x, z] = point(u, v),
         [X, Z] = point(U, V)
       const length = Math.hypot(X - x, Z - z)
-      ramps.push({
+      const flight: Ramp = {
         from: { x, y, z },
         to: { x: X, y: y + rise, z: Z },
         dx: (X - x) / length,
@@ -73,7 +90,9 @@ export function floorplan() {
         length,
         moving: !!moving,
         paired: moving === 'pair',
-      })
+      }
+      ramps.push(flight)
+      return flight
     }
     function lane(y: number, u: number, v: number, U: number, V: number, n: number) {
       const [x, z] = point(u, v),
@@ -91,9 +110,10 @@ export function floorplan() {
       jp: string,
       desc: string,
       eng: string,
+      access?: Pick<Place, 'arrival' | 'aliases'>,
     ) {
       const [x, z] = point(u, v)
-      pins.push({ x, y, z, id, kind, jp, name: { 'zh-CN': zh, en }, info: { 'zh-CN': desc, en: eng } })
+      pins.push({ x, y, z, id, kind, jp, name: { 'zh-CN': zh, en }, info: { 'zh-CN': desc, en: eng }, ...access })
     }
     return { point, floor, block, passage, polygon, stairs, lane, pin }
   }

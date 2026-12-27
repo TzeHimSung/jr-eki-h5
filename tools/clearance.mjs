@@ -18,7 +18,7 @@ import {
   TextureLoader,
 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { beltCenter, indexAt, railMargin, rampPoint, underpassHeight } from '../src/core/world.ts'
+import { beltCenter, indexAt, railMargin, rampPoint, runAtRise, underpassHeight } from '../src/core/world.ts'
 import { loadStationTools, parseStationArgs } from './stations.mjs'
 
 export async function createClearance({ station = parseStationArgs().stationId, sight = false, prepareScene } = {}) {
@@ -455,7 +455,7 @@ export function inclineClearance(world, audit) {
   for (const [i, r] of world.ramps.entries()) {
     // Check the lowest legal transverse crossing under the slope as
     // well. Metal soffits can drop below the tread's nominal grade.
-    const threshold = ((underpassHeight + 0.0001) * r.length) / (r.to.y - r.from.y)
+    const threshold = runAtRise(r, underpassHeight + 0.0001)
     if (threshold < r.length) {
       const n = Math.ceil((2 * r.w) / 0.093)
       let last

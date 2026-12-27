@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { Batch, canvas, label, steel, solid, glass, glow, contact } from '../../../core/art.ts'
 import type { Rect } from '../../../core/world.ts'
-import { midoTicketEnds } from '../layout.ts'
+import { equipmentAtGate, gateMachineSlots, infoOffset, midoTicketEnds, pickupSlots } from './gateServiceLayout.ts'
 import type { TicketLine } from '../signage/jrWaymarks.ts'
+import { umekitaMachines, umekitaOffice, umekitaTicketWall } from './umekitaServiceLayout.ts'
+import { centralTicketBanks as centralBanks, centralTicketPitch } from './centralServiceLayout.ts'
 import { JR, JR_LINES, drawLineBadge, jrTicketHeader, umedaFaceMaterial, type JrLineCode } from '../signage/index.ts'
 
 type Print = (ctx: CanvasRenderingContext2D) => void
@@ -241,23 +243,16 @@ export function jrTicketing() {
       )
       machine(t, false, true)
     }
-    function bank(pass: boolean, plus: boolean, collect = false) {
+    function bank(pass: boolean, collect = false) {
       block(0, 1.088, 0.11, 6.48, 2.175, 0.561, ivory)
       block(0, 1.915, 0.446, 6.42, 0.408, 0.216, 0x333735)
-      const count = plus ? 4 : 5
-      for (let i = 0; i < count; i++) {
-        const t = (i - (count - 1) / 2) * 1.237
+      for (const [i,t] of gateMachineSlots.entries()) {
         if (collect && i === 0) {
           pair(t)
           continue
         }
-        const enhanced = plus && i === 0
-        machine(t, enhanced)
-        const title = enhanced
-          ? 'みどりの券売機プラス'
-          : i === count - 1 && pass
-            ? '定期券'
-            : 'みどりの券売機'
+        machine(t, false)
+        const title = i === gateMachineSlots.length - 1 && pass ? '定期券' : 'みどりの券売機'
         print(
           t,
           1.921,
@@ -266,7 +261,7 @@ export function jrTicketing() {
           0.337,
           jrTicketHeader({
             jp: title,
-            en: enhanced ? 'Ticket Machine Plus' : title === '定期券' ? 'Commuter Pass' : 'Reserved Seat Tickets',
+            en: title === '定期券' ? 'Commuter Pass' : 'Reserved Seat Tickets',
             kind: title === '定期券' ? 'regular' : 'midori',
             worldW: 1.203,
             worldH: 0.337,
@@ -329,8 +324,8 @@ export function jrTicketing() {
       )
     }
     function gateMachines(side: number) {
-      pair(-side * 2.578)
-      const t = -side * 1.334
+      pair(side * pickupSlots[0])
+      const t = side * pickupSlots[1]
       block(t, 1.91, 0.31, 1.19, 0.393, 0.51, 0xd8dbcf)
       print(
         t,
@@ -397,16 +392,81 @@ export function jrTicketing() {
         )
       }
     }
-    return { block, print, bank, customBank, information, chart, lockers, gateMachines }
+    return { block, print, machine, bank, customBank, information, chart, lockers, gateMachines }
+  }
+
+  function undergroundTickets(b: Batch, y: number) {
+    const { v, w, d } = umekitaOffice
+    for (const side of [-1, 1]) {
+      const window = counter(b, y, side, 0, v)
+      window.block(0, 0.436, 0.704, d - 0.08, 0.872, 0.36, 0x979c9d, steel)
+      window.block(0, 0.895, 0.7, d - 0.04, 0.052, 0.47, black, steel)
+      window.block(0, 1.612, 0.51, d - 0.16, 1.24, 0.04, 0xbad5d9, glass)
+      for (const t of [-1.66, -0.61, 0.61, 1.66])
+        window.block(t, 1.554, 0.53, 0.052, 1.33, 0.082, 0x686966, steel)
+      window.block(0, 2.492, 0.63, d - 0.036, 0.566, 0.45, black)
+      window.print(0, 2.492, 0.869, d - 0.21, 0.512,
+        umedaFaceMaterial({ jp: 'ご案内', en: 'Information', icons: ['info'], align: 'center' },
+          d - 0.21, 0.512, 'jrDark', 'Umekita station office'))
+    }
+    for (const s of [-1, 1])
+      b.block(0, y + 1.387, v + s * (d / 2 - 0.068), w - 0.033, 2.77, 0.112, 0x5c6066, steel)
+    b.block(0, y + 2.86, v, w, 0.148, d, 0xbcc2c0, steel)
+    b.block(0, y + 2.783, v, 0.74, 0.015, d - 0.3, 0xfff9e8, glow)
+
+    const { block, print, machine } = counter(b, y, 1, 0, umekitaTicketWall)
+    block(0, 1.948, 0.105, 6.48, 3.895, 0.54, 0xc9cacc, steel)
+    block(0, 3.88, 0.49, 6.52, 0.174, 0.61, black, steel)
+    block(0, 3.771, 0.622, 6.44, 0.044, 0.09, 0xf9feff, glow)
+    for (const t of [-1.585, 1.585]) {
+      block(t, 2.97, 0.442, 3.162, 1.53, 0.148, 0x737b7b, steel)
+      print(t, 2.97, 0.524, 3.102, 1.445, routes)
+    }
+    block(0, 0.69, 0.532, 6.44, 0.09, 0.392, black, steel)
+    for (const a of umekitaMachines) {
+      const { t, kind, jp, en } = a
+      const info = kind === 'info'
+      block(t, 1.936, 0.454, 1.17, 0.383, 0.17, info ? black : a.color, steel)
+      const label = info
+        ? umedaFaceMaterial({ jp, en, icons: ['info'], align: 'center' }, 1.129, 0.327, 'jrDark', 'Umekita AI Information')
+        : jrTicketHeader({ jp, en, kind: kind === 'regular' ? 'regular' : 'midori', worldW: 1.129, worldH: 0.327 })
+      print(t, 1.936, 0.546, 1.129, 0.327, label)
+      if (info) {
+        block(t, 1.219, 0.416, 1.147, 0.975, 0.105, 0x10191f, steel)
+        block(t, 0.809, 0.596, 0.868, 0.134, 0.28, a.color, steel)
+        for (const side of [-1, 1]) {
+          block(t + side * 0.407, 1.263, 0.549, 0.085, 0.952, 0.194, a.color, steel)
+          block(t + side * 0.405, 1.267, 0.656, 0.018, 0.946, 0.02, 0x668dff, glow)
+          block(t + side * 0.383, 0.977, 0.693, 0.024, 0.18, 0.017, 0x997eff, glow)
+        }
+        print(t, 1.273, 0.51, 0.603, 0.748, umedaFaceMaterial(
+          { jp: 'ご案内', en: 'AyumI', icons: ['info'], align: 'center' }, 0.603, 0.748, 'jrWhite', 'AyumI panel'))
+      } else {
+        machine(t, kind === 'plus')
+        if (kind === 'midori')
+          print(t, 1.638, 0.567, 0.872, 0.113, umedaFaceMaterial(
+            { jp: '指定席・定期券', en: 'Reserved seats · Commuter Pass', align: 'center' },
+            0.872, 0.113, 'jrDark', 'Umekita commuter passes'))
+        for (const s of [-1, 1]) {
+          block(t + s * 0.498, 1.227, 0.579, 0.034, 0.91, 0.05, a.color, glow)
+        }
+      }
+    }
   }
 
   function place(b: Batch, g: TicketLine) {
-    const { name, y, sign } = g
-    const tickets = name === '連絡橋口' ? -1 : ['桜橋口', '西口', 'うめきた地下口'].includes(name) ? 1 : 0
-    if (name === '御堂筋口')
+    const { y, sign } = g
+    if (g.id === 'umekita') {
+      undergroundTickets(b, y)
+      const lining = counter(b, y, sign, 0, -g.counterV)
+      lining.block(0, 1.6, 0.074, 6.496, 3.2, 0.466, 0x898b89, steel)
+      b.wall(-0.18, y + 1.552, -g.counterV, 4.81, 1.081, -Math.PI / 2, routes)
+      return
+    }
+    if (g.id === 'midosuji')
       for (const end of midoTicketEnds) {
         const bank = counter(b, y, sign, 0, end - g.z)
-        bank.bank(false, false, end > 0)
+        bank.bank(false, end > 0)
         bank.block(0, 2.666, 0.244, 6.483, 0.924, 0.336, 0x222426)
         bank.print(
           0,
@@ -424,25 +484,26 @@ export function jrTicketing() {
         )
       }
     for (const d of [-1, 1]) {
-      const bay = counter(b, y, sign, 0, d * 11.17)
-      if (d === tickets) bay.bank(name !== '御堂筋口', y === -6)
-      else if (name === '南口' && d > 0) bay.lockers()
+      const bay = counter(b, y, sign, 0, d * g.counterV)
+      const use = equipmentAtGate(g,d)
+      if (use === 'tickets') bay.bank(true)
+      else if (use === 'lockers') bay.lockers()
       else {
-        bay.block(0, 1.076, 0.012, 6.5, 2.147, 0.351, name === 'エキマルシェ大阪口' ? 0x866546 : ivory)
+        bay.block(0, 1.076, 0.012, 6.5, 2.147, 0.351, ivory)
         const s = sign * d
-        if (d === 1 || tickets || name === '御堂筋口' || name === '中央口') {
-          bay.information(1.272 * s, 3.9, 'ご案内', 'Information')
-          if (name === '中央口') bay.gateMachines(s)
+        if (use === 'office') {
+          bay.information(infoOffset*s, 3.9, 'ご案内', 'Information')
+          if (g.id === 'central') bay.gateMachines(s)
           else bay.chart(-1.816 * s, 1.4)
-        } else {
+        } else if (use === 'maps') {
           for (let i = -1; i <= 1; i++) bay.chart(i * 1.845, 1.388)
         }
       }
       // The paid face should show a route guide instead of the back
       // of the green vending machines.
-      if (name === 'エキマルシェ大阪口' && d === 1)
-        b.wall(-sign * 0.202, y + 1.442, d * 11.17, 4.5, 1, (-sign * Math.PI) / 2, ekiVision())
-      else b.wall(-sign * 0.202, y + 1.489, d * 11.17, 4.81, 1.081, (-sign * Math.PI) / 2, routes)
+      if (g.id === 'ekiMarche' && d === 1)
+        b.wall(-sign * 0.202, y + 1.442, d * g.counterV, 4.5, 1, (-sign * Math.PI) / 2, ekiVision())
+      else b.wall(-sign * 0.202, y + 1.489, d * g.counterV, 4.81, 1.081, (-sign * Math.PI) / 2, routes)
     }
   }
 
@@ -594,44 +655,13 @@ export function jrTicketing() {
       b.block(13.4, 0.35, endZ, 1.56, 0.7, 0.12, 0x3d3f44, steel)
     }
 
-    // West face (facing Central Gate concourse): Plus / Midori / 5489-EX Pick-up / Commuter Pass
-    const westFace = counter(b, 0, -1, 12.95, -18.7)
-    westFace.customBank(
-      [
-        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
-        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
-        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
-        { jp: '定期券・乗車券', en: 'Commuter Pass / Tickets', kind: 'regular' },
-      ],
-      1.22,
-      { jp: '自動きっぷうりば (みどりの券売機プラス / 5489 / EX)', en: 'Automatic Ticket Machines · 5489 / EX Pick-up' },
-    )
-
-    // East face (facing inside walk-in Midori-no-Madoguchi ticket hall)
-    const eastFace = counter(b, 0, 1, 13.85, -18.7)
-    eastFace.customBank(
-      [
-        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
-        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
-        { jp: 'みどりの券売機', en: 'Shinkansen / Express', kind: 'midori' },
-        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
-      ],
-      1.22,
-      { jp: '指定席・特急券・5489 / EX きっぷ受取', en: 'Shinkansen · Express · Online Ticket Pick-up' },
-    )
+    for (const row of centralBanks) {
+      const fascia = row.id === 'W'
+        ? { jp: '自動きっぷうりば・5489 / EX', en: 'Automatic Ticket Machines' }
+        : { jp: '指定席・特急券・5489 / EX きっぷ受取', en: 'Reserved Seat Tickets and Pick-up' }
+      counter(b, 0, row.side, row.x, row.z).customBank(row.machines, centralTicketPitch, fascia)
+    }
     contact(b, 13.4, 0, -18.7, 2.6, 5.4)
-
-    // 2. East wall express bank inside Midori hall (svTicket_eastBank: x∈[43.9, 45.2], z∈[-25.6, -21.6])
-    const eastWall = counter(b, 0, -1, 44.62, -23.6)
-    eastWall.customBank(
-      [
-        { jp: 'みどりの券売機プラス', en: 'Ticket Machine Plus', kind: 'midori', plus: true },
-        { jp: '5489・EX 受取機', en: '5489 / EX Ticket Pick-up', kind: 'pickup' },
-        { jp: 'みどりの券売機', en: 'Reserved Seat Tickets', kind: 'midori' },
-      ],
-      1.22,
-      { jp: 'みどりの券売機・受取コーナー', en: 'Reserved Seat & Pick-up Corner' },
-    )
     contact(b, 44.55, 0, -23.6, 1.5, 4.1)
   }
 

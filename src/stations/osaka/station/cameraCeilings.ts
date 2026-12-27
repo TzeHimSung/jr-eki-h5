@@ -1,4 +1,6 @@
-import { inRing, localPoint, rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
+import { westBanks } from './platformAccess.ts'
+import { waitingCeiling } from '../rail/waitingRoomLayout.ts'
+import { inRing, localPoint, rampPoint, runAtRise, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
 import { ramps as layoutRamps } from '../layout.ts'
 import { upperEdge, barchica } from '../districts/west/barchicaLayout.ts'
 import {
@@ -29,6 +31,11 @@ import {
 } from '../districts/south/hankyuUpperLinks.ts'
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
 import { centralCameraRooms } from './centralServiceLayout.ts'
+import { southCourtCamera } from './southCourtLayout.ts'
+import { eastDiningBounds } from './eastDiningLayout.ts'
+import { menyaOsakaCutSpec } from './menyaLayout.ts'
+import { islandCeiling } from './centralIslandsLayout.ts'
+import { lostFlight } from './lostPropertyLayout.ts'
 import { ekiMarcheCameraCeilings } from '../districts/station/ekiMarcheLayout.ts'
 import { crostCameraCeilings } from '../districts/underground/crostLayout.ts'
 import { westGateCameraCeilings } from './westGateLayout.ts'
@@ -83,6 +90,15 @@ export const cameraCeilings: WalkMap['cameraCeilings'] = soffits.map((rings) => 
   top: 0,
   rings: rings as Point[][],
 }))
+function ceilingWell(r: Ramp, length = r.length): Point[] {
+  const corner = (s: number, t: number): Point => {
+    const { x, z } = rampPoint(r, t, s * r.w)
+    return [x, z]
+  }
+  const first = corner(-1, 0)
+  return [first, corner(1, 0), corner(1, length), corner(-1, length), first]
+}
+
 function room(
   outline: Point[],
   y: number,
@@ -93,19 +109,8 @@ function room(
 ) {
   const rings = [[...outline, outline[0]]]
   for (const h of holes) rings.push([...h, h[0]])
-  for (const r of ramps.filter((r) => r.from.y === y)) {
-    const hole: Point[] = []
-    for (const [s, t] of [
-      [-1, 0],
-      [1, 0],
-      [1, 1],
-      [-1, 1],
-    ]) {
-      const p = rampPoint(r, t * r.length, s * r.w)
-      hole.push([p.x, p.z])
-    }
-    rings.push([...hole, hole[0]])
-  }
+  for (const r of ramps.filter((r) => r.from.y === y)) rings.push(ceilingWell(r))
+
   cameraCeilings.push({ y: y + clear, top, rings })
 }
 function cafeRoom(site: typeof express | typeof deli, edge = 0) {
@@ -385,7 +390,16 @@ for (const [x0, z0, x1, z1] of [
     11.4,
   )
 // 1F Central Service Core, Central Court / Entree Marche, Eki Marche Osaka & Sakurabashi Paid Hall ceilings
-for (const r of centralCameraRooms)
+const noodleBar=menyaOsakaCutSpec.center
+for (const r of [...centralCameraRooms,
+  {x0:noodleBar.x-noodleBar.depth,x1:noodleBar.x,z0:noodleBar.z-noodleBar.width/2,
+    z1:noodleBar.z+noodleBar.width/2,y:0,clear:2.231,top:noodleBar.height},
+  southCourtCamera,
+  { ...eastDiningBounds, clear:4.03, top:4.3 },
+  islandCeiling,
+  { ...lostFlight, clear:2.69, top:3.11 },
+  { x0:-47.83,x1:-41.36,z0:-66.35,z1:-60.14,y:0,clear:2.856,top:3.28 },
+])
   room(
     [
       [r.x0, r.z0],
@@ -399,9 +413,15 @@ for (const r of centralCameraRooms)
   )
 for (const c of ekiMarcheCameraCeilings) room(c.outline, c.y, c.clear, c.top)
 for (const c of crostCameraCeilings) room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
-const westPaidStairs = layoutRamps.filter((r) => r.from.y === 0 && r.from.x >= -201 && r.to.x <= -172)
-for (const c of westGateCameraCeilings)
-  room(c.outline, c.y, c.clear, c.top, c.id === 'westGatePaidHallCeiling' ? westPaidStairs : [])
+// The last treads span the street. A hole crossing the outer ceiling
+// ring can cause ear clipping to bridge otherwise open wells too.
+room(waitingCeiling.outline, waitingCeiling.y, waitingCeiling.clear, waitingCeiling.top)
+for (const c of westGateCameraCeilings) {
+  const holes = c.id === 'westGatePaidHallCeiling'
+    ? [...westBanks.values()].flat().map((r) => ceilingWell(r, runAtRise(r, c.top + 0.4)).slice(0, -1))
+    : []
+  room(c.outline, c.y, c.clear, c.top, [], holes)
+}
 for (const c of midoSouthCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 const b2Ramps = layoutRamps.filter((r) => r.from.y === -12)
 for (const c of umekitaLaboCameraCeilings)

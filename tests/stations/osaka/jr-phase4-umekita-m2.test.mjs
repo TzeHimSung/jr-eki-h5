@@ -1,4 +1,7 @@
 import { test } from 'node:test'
+import { jrCrossingPlan } from '../../../src/stations/osaka/station/jrCrossingLayout.ts'
+import { mezzanine } from '../../../src/stations/osaka/station/jrMezzanine.ts'
+import { platformAccess } from '../../../src/stations/osaka/station/platformAccess.ts'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
@@ -8,6 +11,7 @@ import { controller } from '../../../src/core/controller.ts'
 import { makeGuide } from '../../../src/core/route.ts'
 import { localPoint } from '../../../src/core/world.ts'
 import { facilityBanks } from '../../../src/stations/osaka/station/concourseFacilityLayout.ts'
+import { smartLocker, workBooths } from '../../../src/stations/osaka/station/umekitaServiceLayout.ts'
 import {
   b1RoundColumns,
   b1UnpaidHangingSigns,
@@ -18,8 +22,6 @@ import {
   laboTouchKioskSpec,
   laboWallSpec,
   paidAed96Spec,
-  sensorRestroomsSpec,
-  spacerLockerPairs,
   umekitaB2Piers,
   umekitaLaboCameraCeilings,
   umekitaLaboFrame,
@@ -152,8 +154,10 @@ test('Phase 4 Contracts: unique place IDs, zero CJK in en, retired generic umeki
   const ids = new Set(w.places.map((p) => p.id))
   assert.equal(ids.size, w.places.length, 'duplicate place IDs detected')
 
-  const phase4Pins = [...umekitaLaboPlan.pins, ...m2AmenitiesPlan.pins]
-  assert.equal(phase4Pins.length, 7)
+  const phase4Pins = [
+    ...umekitaLaboPlan.pins, ...m2AmenitiesPlan.pins, ...jrCrossingPlan.pins, ...mezzanine.pins, ...platformAccess.pins,
+  ]
+  assert.ok(phase4Pins.length >= 19)
   for (const p of phase4Pins) {
     const found = pin(p.id)
     assert.ok(found, `missing integrated Phase 4 pin ${p.id}`)
@@ -177,7 +181,7 @@ test('Phase 4 Umekita B1: circular light-islands, satin/oak/black ceiling, 14 m 
   assert.equal(laboWallSpec.screenH, 3.3)
   assert.equal(laboBeamSpec.panelCount, 5)
   assert.equal(laboPiers.length, 2)
-  assert.equal(spacerLockerPairs.length, 2)
+  assert.deepEqual(workBooths.map((b) => b.number), [2, 1])
   assert.equal(b1RoundColumns.length, 6)
   assert.equal(b1UnpaidHangingSigns.length, 3)
   assert.equal(umekitaPortals.length, 4)
@@ -185,13 +189,18 @@ test('Phase 4 Umekita B1: circular light-islands, satin/oak/black ceiling, 14 m 
     umekitaPortals.map((p) => p.ref),
     ['94', '95', '96', '97'],
   )
-  assert.equal(umekitaLaboCameraCeilings.length, 3)
+  assert.equal(umekitaLaboCameraCeilings.length, 6)
+  for (const c of workBooths) assert.ok(umekitaLaboCameraCeilings.includes(c.ceiling))
+
+  // The sensor washroom has a real central lobby, not a solid facade.
+  const [lx, lz] = uv(-41.26, -12.5)
+  assert.equal(w.walkY(lx, -6, lz, 0.38), -6)
+  assert.equal(w.zone({ x: lx, y: -6, z: lz }), pin('umekitaSensorRestrooms'))
 
   // Every B1 floor-standing solid blocks walkY while adjacent walkway remains open
   for (const spec of [
     laboWallSpec,
     laboTouchKioskSpec,
-    sensorRestroomsSpec,
     ekibenColdPlusSpec,
     ekibenCuricoSpec,
     paidAed96Spec,
@@ -199,11 +208,10 @@ test('Phase 4 Umekita B1: circular light-islands, satin/oak/black ceiling, 14 m 
     const [wx, wz] = uv(spec.u, spec.v)
     assert.equal(w.walkY(wx, -6, wz, 0.05), undefined, `B1 solid ${spec.id} must block walkY`)
   }
-  for (const pair of spacerLockerPairs) {
-    for (const part of [pair.locker, pair.booth]) {
-      const [wx, wz] = uv(part.u, part.v)
-      assert.equal(w.walkY(wx, -6, wz, 0.05), undefined, `${pair.id} solid must block walkY`)
-    }
+  for (const part of [smartLocker, ...workBooths.flatMap((b) => [b.seat, b.desk])]) {
+    const [wx, wz] = uv(part.u, part.v)
+    assert.equal(w.walkY(wx, -6, wz, 0.05), undefined)
+    assert.ok(!w.paid({ x: wx, y: -6, z: wz }), 'work and pickup facilities are outside the gates')
   }
 
   // Verify Umekita B1 light islands + satin/oak/black ceiling + LABO/amenities art
@@ -288,6 +296,67 @@ test('Phase 4 Umekita B1: circular light-islands, satin/oak/black ceiling, 14 m 
   const pubPath = guide(pin('umekitaInfoKiosk'))(pin('umekitaGate'))
   assert.ok(pubPath.length >= 2, 'missing public Umekita concourse route')
   for (const pt of pubPath) assert.equal(w.paid(pt), false, 'public Umekita route leaked into paid zone')
+})
+
+test('All four Umekita portals separate the blue belt from the steps and name the tracks on the way out', () => {
+  resetArt()
+  installCanvasMock()
+  const scene = new T.Scene()
+  const update = umekitaLaboArt(scene)
+  for (const portal of umekitaPortals) {
+    update(0, portal.from)
+    scene.updateMatrixWorld(true)
+    const root = scene.getObjectByName('Umekita Portal ' + portal.ref)
+    const face = (z, d) => {
+      const p = root.localToWorld(new T.Vector3(0, 3.72, z))
+      return raycast(root, p.toArray(), [portal.dx * d, 0, portal.dz * d], 2)[0]?.object.material.userData.signMeta
+    }
+    assert.equal(face(-1.82, 1)?.role, 'umekita-b2-portal-header', 'B2 exit ' + portal.ref)
+    const back = face(1.4, -1)
+    assert.equal(back?.role, 'umekita-b2-track-arrival', 'B2 arrival ' + portal.ref)
+    const tracks = [String(portal.platform), String(portal.platform + 1)]
+    assert.deepEqual(back.texts.filter((s) => tracks.includes(s)), portal.dx < 0 ? tracks.reverse() : tracks)
+    const leds = []
+    root.traverse((mesh) => {
+      if (mesh.material?.name !== 'Umekita blue belt rail') return
+      for (let i = 0; i < mesh.count; ++i) {
+        const m = new T.Matrix4()
+        mesh.getMatrixAt(i, m)
+        const pos = new T.Vector3().setFromMatrixPosition(m).applyMatrix4(mesh.matrixWorld)
+        leds.push(root.worldToLocal(pos).x)
+      }
+    })
+    assert.equal(leds.length, 2)
+    for (const x of leds) {
+      assert.ok(Math.abs(x - portal.beltU) < portal.belt.w)
+      assert.ok(Math.abs(x - portal.stepU) > portal.steps.w)
+    }
+  }
+})
+
+test('The four glazed enclosures close the back of each well but leave a covered aisle on both sides', () => {
+  resetArt()
+  installCanvasMock()
+  const scene = new T.Scene()
+  const update = umekitaLaboArt(scene)
+  for (const p of umekitaPortals) {
+    update(0, p.from)
+    const point = (s, u) => localPoint(p.from.x, p.from.z, p.yaw, u, s)
+    for (let s = 6.72; s < p.length; s += 0.3) {
+      const [x,z] = point(s, 0)
+      assert.equal(w.walkY(x, -12, z), undefined, 'through the machine room of ' + p.ref)
+    }
+    const [x, z] = point(p.length + 1.35, 0)
+    assert.equal(w.walkY(x, -12, z), -12, 'across the end of ' + p.ref)
+    assert.ok(raycast(scene, [x, -10.48, z], [-p.dx, 0, -p.dz], 1.45).length, 'missing return wall ' + p.ref)
+    for (const d of [-1, 1]) {
+      for (let s = 0; s < p.length; s += 0.5) {
+        const [x, z] = point(s, d * (p.w + 0.9))
+        assert.equal(w.walkY(x, -12, z, 0.32), -12, 'side aisle ' + [p.ref,d,s])
+        assert.ok(raycast(scene, [x, -10.48, z], [0, 1, 0], 3.57).length, 'missing ceiling ' + [p.ref,d,s])
+      }
+    }
+  }
 })
 
 test('Phase 4 Umekita B2: 16 structural piers, 94-97 glass smoke portals + blue LED skirts, Track 21 dynamic PSD & Track 22/23 buffer stops', () => {
@@ -412,15 +481,17 @@ test('Phase 4 M2 Mezzanines & Exit 9: 3 paid M2 restrooms, Option A no fictional
   assert.equal(m2Benches.length, 9)
   assert.equal(sakuraBurgundyPiers.length, 3)
   assert.equal(centralStonePilasters.length, 2)
-  assert.equal(m2CameraCeilings.length, 5)
+  assert.equal(m2CameraCeilings.length, 6)
 
   // Option A strict check: NO fictional north M2 cross-corridor between Sakurabashi & Central!
   for (const z of [-54, -45, -30, -10, 5]) {
     assert.equal(w.walkY(-72, 3, z, 0.25), undefined, `fictional M2 cross-corridor must not exist at z=${z}`)
   }
-  // Real south M2 cross-corridor (z in [24, 30]) stays walkable & paid
-  assert.equal(w.walkY(-72, 3, 27, 0.3), 3)
-  assert.equal(w.paid({ x: -72, y: 3, z: 27 }), true)
+  // The cross-passage lies north of 3/4. Only the branch to 29 continues south.
+  assert.equal(w.walkY(-72, 3, 11.6, 0.3), 3)
+  assert.equal(w.paid({ x: -72, y: 3, z: 11.6 }), true)
+  assert.equal(w.walkY(-75, 3, 27, 0.3), 3)
+  assert.equal(w.walkY(-70, 3, 27, 0.3), undefined)
 
   // Paid M2 routing between Sakurabashi M2 Restroom, A-1 Bakery, and Central M2 Restroom
   const guide = await makeGuide(w, read)
