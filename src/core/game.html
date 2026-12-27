@@ -136,6 +136,18 @@
     <details id="advanced-graphics">
       <summary data-i18n="lightingOptions"></summary>
       <output id="current-presenter"></output>
+      <div id="fsr-controls" hidden>
+        <label for="fsr-quality" data-i18n="fsrQuality"></label>
+        <select id="fsr-quality">
+          <option value="ultra" data-i18n="fsrUltra"></option>
+          <option value="quality" data-i18n="fsrStandard"></option>
+          <option value="balanced" data-i18n="fsrBalanced"></option>
+          <option value="performance" data-i18n="fsrPerformance"></option>
+        </select>
+        <label for="fsr-sharpness" data-i18n="fsrSharpness"></label>
+        <input id="fsr-sharpness" type="range" min="0" max="100" step="1" />
+        <output id="fsr-sharpness-value" for="fsr-sharpness" aria-hidden="true"></output>
+      </div>
       <label>
         <span data-i18n="probe"></span>
         <select id="probe">

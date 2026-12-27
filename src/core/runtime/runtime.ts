@@ -191,7 +191,9 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
       loader: images.port2,
       render: draws.port2,
       boards: boardPort,
-      display,
+      // The main-thread fallback receives this object by reference. Applying
+      // an older frame there must not overwrite the menu's active profile.
+      display: { ...display },
       looks,
       canvas,
       debug,

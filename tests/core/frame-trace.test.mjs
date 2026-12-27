@@ -1,6 +1,23 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { swapTimings } from '../../tools/frameTrace.mjs'
+import { frameDistribution, swapTimings } from '../../tools/frameTrace.mjs'
+
+test('submission and swap rates use elapsed time; lows include the whole slowest percentile', () => {
+  const ms = [...Array(198).fill(8), 16, 24]
+  const stats = frameDistribution(ms)
+  assert.equal(stats.p99, 8)
+  assert.equal(stats.fps, 123.15)
+  assert.equal(stats.low1, 50)
+  assert.equal(stats.over120HzBudget, 2)
+  assert.equal(frameDistribution([1000 / 120]).over120HzBudget, 0)
+  assert.equal(stats.max, 24)
+  assert.equal(stats.over50, 0)
+  assert.equal(ms[0], 8)
+  assert.throws(() => frameDistribution([]))
+  assert.throws(() => frameDistribution([1, NaN]))
+  assert.throws(() => frameDistribution([0, 0]))
+  assert.equal(frameDistribution([0, 10]).fps, 200)
+})
 
 const offscreen = 2147483648
 const first = '9223372036854775800',

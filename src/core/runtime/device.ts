@@ -332,6 +332,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
       pipeline: {
         ...plan(), output: [canvas.width, canvas.height], webgpu: output?.stats,
+        fsrInput: spatial ? image!.fsrInput : undefined,
         input: output && {
           opaque: row.every((byte, i) => i % 4 !== 3 || byte === 255),
           premultiplied: attributes?.premultipliedAlpha,
@@ -414,11 +415,14 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)
     const scenePass = () => image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision)
     const paint = () => riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass)
-    if (output) {
+    if (output && !output.motion) {
+      image!.configureFsr(display.width)
+      output.render(cam, display.width, display.height, '', paint, display.fsrSharpness)
+    } else if (output) {
       const state = [fast, reflectiveFloor, riding, frame.boom.revision, display.probe, display.ssgi].join('/')
       output.render(cam, display.width, display.height, state, () => {
         paint()
-        if (output.motion) walkers.capturePoses(hero)
+        walkers.capturePoses(hero)
       })
     } else paint()
     if (boot.debug && frame.inspect) cam.updateMatrixWorld = original

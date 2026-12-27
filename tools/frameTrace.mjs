@@ -1,6 +1,22 @@
 import { createInterface } from 'node:readline'
 import { Readable } from 'node:stream'
 
+// Use one clock at a time. Neither submissions nor completed swaps prove scan-out.
+export function frameDistribution(intervals) {
+  if (!intervals.length || intervals.some(x => !Number.isFinite(x) || x < 0))
+    throw Error('Missing or invalid frame intervals')
+  const sorted = intervals.toSorted((a, b) => a - b)
+  if (sorted.at(-1) === 0) throw Error('No elapsed time')
+  const rate = ms => +(1000 * ms.length / ms.reduce((sum, x) => sum + x, 0)).toFixed(2)
+  const p = quantile => +sorted[Math.ceil(sorted.length * quantile) - 1].toFixed(2)
+  return {
+    n: sorted.length, fps: rate(sorted), low1: rate(sorted.slice(-Math.ceil(sorted.length / 100))),
+    p50: p(0.5), p95: p(0.95), p99: p(0.99), max: p(1),
+    over120HzBudget: sorted.filter(x => x > 1000 / 120).length,
+    over50: sorted.filter(x => x > 50).length,
+  }
+}
+
 // Chromium's stream writes one event per line. Keep only the graphics
 // pipeline links, not a multi-hundred-MB trace or a copy of all page events.
 async function* chunks(session, handle) {

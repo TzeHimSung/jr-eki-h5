@@ -4,7 +4,7 @@
 // The full MIT notice ships in CREDITS.txt.
 
 @group(0) @binding(0) var inputImage: texture_2d<f32>;
-// Output size and the first global row of this band (including its halo).
+// Output size, first global row of this band (including halo), RCAS strength.
 @group(0) @binding(1) var<uniform> band: vec4f;
 
 @vertex fn screen(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
@@ -92,7 +92,7 @@ fn tap(d2: f32, lobe: f32, rgb: vec3f) -> vec4f {
   return vec4f(clamp(total.rgb / max(total.a,1e-6), lo, hi),1);
 }
 
-// RCAS with the optional noise limiter and 0.6 stops of attenuation.
+// RCAS with the optional noise limiter. band.w is exp2(-stops).
 @fragment fn rcas(@builtin(position) pos: vec4f) -> @location(0) vec4f {
   let p = vec2i(vec2f(pos.x, pos.y - band.z));
   let c = fetch(p);
@@ -102,9 +102,14 @@ fn tap(d2: f32, lobe: f32, rgb: vec3f) -> vec4f {
   let s = fetch(p + vec2i(0,1));
   let lo = min(min(n,s),min(e,w));
   let hi = max(max(n,s),max(e,w));
-  let dark = min(lo,c) / max(4.0*hi,vec3f(1e-6));
-  let bright = (1.0 - max(hi,c)) / max(4.0*(1.0-lo),vec3f(1e-6));
-  let contrast = min(dark,bright);
+  let min5 = min(lo,c);
+  let max5 = max(hi,c);
+  let dark = min5 / max(4.0*hi,vec3f(1e-6));
+  let bright = (1.0 - max5) / max(4.0*(1.0-lo),vec3f(1e-6));
+  // A channel pinned to one endpoint across all five taps cannot clip.
+  // Its 0/0 bound must not veto the shared RGB lobe. Keep real edges active.
+  let pinned = (max5 == vec3f(0)) | (min5 == vec3f(1));
+  let contrast = select(min(dark,bright),vec3f(0.25),pinned);
   let coeff = min(min(contrast.r,contrast.g),min(contrast.b,0.1875));
   let ring = n+s+e+w;
   let lc = luma(c);
@@ -112,6 +117,6 @@ fn tap(d2: f32, lobe: f32, rgb: vec3f) -> vec4f {
   let high = max(lc,max(max(range.x,range.y),max(range.z,range.w)));
   let low = min(lc,min(min(range.x,range.y),min(range.z,range.w)));
   let noise = saturate(abs(luma(ring)*0.25-lc) / max(high-low,1e-6));
-  let lobe = -coeff * exp2(-0.6) * (1.0-0.5*noise);
+  let lobe = -coeff * band.w * (1.0-0.5*noise);
   return vec4f(saturate((c + lobe*ring)/(1.0 + 4.0*lobe)), 1.0);
 }

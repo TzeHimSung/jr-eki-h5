@@ -1,16 +1,28 @@
 export type Presentation = 'gl' | 'native' | 'quality' | 'fsr'
 
+const fsrRatios = { ultra: 1.3, quality: 1.5, balanced: 1.7, performance: 2 }
+export type FsrQuality = keyof typeof fsrRatios
+
+export function fsrQuality(value: unknown): FsrQuality {
+  return typeof value === 'string' && Object.hasOwn(fsrRatios, value) ? (value as FsrQuality) : 'quality'
+}
+
+export function fsrSharpness(value: unknown) {
+  // Preserve the original RCAS coefficient until the player moves the slider.
+  return typeof value === 'number' && value >= 0 && value <= 1 ? value : 2 ** -0.6
+}
+
 // Output dimensions always come from the user's resolution choice. Unavailable
 // or stale options must never silently lower the resolution.
 export function renderPlan(
-  { width, height }: { width: number; height: number },
+  { width, height, fsrQuality: preset }: { width: number; height: number; fsrQuality?: FsrQuality },
   mode: string | undefined,
   available: boolean,
 ) {
   const gpu = available && (mode === 'native' || mode === 'quality' || mode === 'fsr')
   const temporal = gpu && mode === 'quality'
-  const upscale = temporal || (gpu && mode === 'fsr')
-  const scale = (n: number) => (upscale ? Math.max(1, Math.round((n * 2) / 3)) : n)
+  const ratio = temporal ? 1.5 : gpu && mode === 'fsr' ? fsrRatios[fsrQuality(preset)] : 1
+  const scale = (n: number) => (ratio === 1 ? n : Math.max(1, Math.round(n / ratio)))
   return { width: scale(width), height: scale(height), temporal, gpu }
 }
 

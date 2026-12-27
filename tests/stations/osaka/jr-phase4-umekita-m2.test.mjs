@@ -92,6 +92,30 @@ const { Shop } = await import('../../../src/stations/osaka/districts/interiors/i
 
 const read = async (f) => gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url)))
 const pin = (id) => w.places.find((p) => p.id === id)
+
+test('M2 tile patterns share one upload per finish, not UV transforms or storage across visits', () => {
+  function panels() {
+    resetArt()
+    const scene = new T.Scene()
+    m2AmenitiesArt(scene)
+    const maps = new Set()
+    scene.traverse(o => {
+      const map = o.material?.map
+      if (map?.wrapS === T.RepeatWrapping && map.image.width === 512) maps.add(map)
+    })
+    const sources = new Set([...maps].map(map => map.source))
+    assert.equal(sources.size, 6)
+    assert.ok(maps.size > sources.size)
+    assert.ok([...sources].some(source => {
+      const copies = [...maps].filter(m => m.source === source)
+      return new Set(copies.map(m => m.repeat.toArray().join(','))).size > 1
+    }))
+    return sources
+  }
+  const previous = panels()
+  for (const source of panels()) assert.ok(!previous.has(source))
+  resetArt()
+})
 const uv = (u, v) => localPoint(umekitaLaboFrame.x, umekitaLaboFrame.z, umekitaLaboFrame.yaw, u, v)
 
 const rayCam = new T.PerspectiveCamera()

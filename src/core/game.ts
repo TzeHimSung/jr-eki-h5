@@ -3,7 +3,7 @@ import type { Visit } from '../stations/registry.ts'
 import type { Pos, Place, Spawn } from './world.ts'
 import type { StationScene } from './station.ts'
 import { getLocale, onLocaleChange, setLocale, t, translate } from '../i18n/index.ts'
-import { presentation, resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
+import { fsrControls, presentation, resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
 import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
@@ -48,6 +48,10 @@ export async function startGame(visit: Visit, station: StationScene) {
     stats = false,
     redraw = false
   const display: RenderSettings = { width: 1, height: 1, fast: false, presentation }
+  const fsr = el('fsr-controls')
+  const syncFsr = fsrControls(fsr, display, signal, () => {
+    redraw = true
+  })
   for (const setting of ['probe', 'ssgi'] as const) {
     const select = el<HTMLSelectElement>(setting)
     if (presentation !== 'gl') select.value = 'on'
@@ -58,6 +62,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   }
   savedSelect(el('effects'), 'jr-eki.effects', signal, (value) => {
     display.fast = value === 'fast'
+    syncFsr?.()
     redraw = true
   })
   resolutionControl(
@@ -475,6 +480,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   }
   render(0)
   await graphics.first
+  fsr.hidden = graphics.stats.presentation !== 'fsr'
   const presenter = el('current-presenter')
   if (presentation !== 'gl' && graphics.stats.presentation === 'gl') {
     presenter.setAttribute('data-i18n', 'gpuUnavailable')

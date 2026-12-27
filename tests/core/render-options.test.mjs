@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { renderPlan, jitter, fsrBands } from '../../src/core/renderPlan.ts'
+import { renderPlan, jitter, fsrBands, fsrSharpness } from '../../src/core/renderPlan.ts'
 import { projectedMip } from '../../src/core/runtime/textureDensity.ts'
 
 test('only explicit upscaling renders below the requested pixel budget', () => {
@@ -24,6 +24,33 @@ test('only explicit upscaling renders below the requested pixel budget', () => {
   })
   assert.deepEqual(renderPlan(size, 'fsr', false), { ...size, temporal: false, gpu: false })
   assert.equal(renderPlan({width: 1, height: 1}, 'quality', true).width, 1)
+})
+
+test('FSR 1 presets only scale the spatial input and leave temporal and native output alone', () => {
+  for (const [fsrQuality, width, height] of [
+    ['ultra', 2954, 1662],
+    ['quality', 2560, 1440],
+    ['balanced', 2259, 1271],
+    ['performance', 1920, 1080],
+  ]) {
+    const size = { width: 3840, height: 2160, fsrQuality }
+    assert.deepEqual(renderPlan(size, 'fsr', true), { width, height, temporal: false, gpu: true })
+    assert.deepEqual(renderPlan(size, 'fsr', false), { width: 3840, height: 2160, temporal: false, gpu: false })
+    assert.deepEqual(renderPlan(size, 'native', true), { width: 3840, height: 2160, temporal: false, gpu: true })
+    assert.deepEqual(renderPlan(size, 'quality', true), { width: 2560, height: 1440, temporal: true, gpu: true })
+    assert.equal(renderPlan({ width: 1, height: 1, fsrQuality }, 'fsr', true).width, 1)
+  }
+})
+
+test('missing or stale FSR 1 options retain the original 1.5x input and RCAS strength', () => {
+  for (const fsrQuality of [undefined, 'fast', '__proto__', 'toString', null, ['ultra']]) {
+    assert.deepEqual(renderPlan({ width: 1440, height: 2560, fsrQuality }, 'fsr', true), {
+      width: 960, height: 1707, temporal: false, gpu: true,
+    })
+  }
+  for (const value of [undefined, '0.5', -1, 1.01, NaN, Infinity, null])
+    assert.equal(fsrSharpness(value), 2 ** -0.6)
+  for (const value of [0, 0.42, 1]) assert.equal(fsrSharpness(value), value)
 })
 
 test('subpixel offsets cycle, never cross a pixel and do not bias a stationary view', () => {

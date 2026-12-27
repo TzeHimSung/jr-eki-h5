@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall } from './jrMezzanine.ts'
 import { centralPosters } from '../signage/jrMediaLayout.ts'
@@ -51,8 +51,26 @@ function yawOf(face: 'east' | 'west' | 'north' | 'south') {
 
 // ── Procedural Architectural Materials (FrontSide, calibrated world-meter tiling) ──
 
-function gridCeilingMaterial(repX: number, repZ: number) {
-  const map = canvas(512, 512, (c) => {
+// Each finish has one deterministic tile per visit. Texture clones share
+// Three's source and upload, while each panel keeps its own UV transform.
+function tiledMaterial(
+  height: number, roughness: number, metalness: number,
+  paint: (ctx: CanvasRenderingContext2D) => void,
+) {
+  let template: T.CanvasTexture | undefined
+  onResetArt(() => { template = undefined })
+  return (u: number, v = 1) => {
+    template ??= canvas(512, height, paint)
+    const map = template.clone()
+    map.wrapS = map.wrapT = T.RepeatWrapping
+    map.repeat.set(Math.max(1, u), Math.max(1, v))
+    return new T.MeshStandardMaterial({ map, roughness, metalness })
+  }
+}
+
+const gridCeilingMaterial = tiledMaterial(
+  512, 0.72, 0.06,
+  (c) => {
     c.fillStyle = '#e8e9eb'
     c.fillRect(0, 0, 512, 512)
     // 4×4 grid = 2.4 m repeat -> exact 600×600 mm acoustic tiles
@@ -74,14 +92,12 @@ function gridCeilingMaterial(repX: number, repZ: number) {
         c.fillRect(x, y, 2, 2)
       }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repX), Math.max(1, repZ))
-  return new T.MeshStandardMaterial({ map, roughness: 0.72, metalness: 0.06 })
-}
+  },
+)
 
-function travertineWallMaterial(repU: number, repV: number) {
-  const map = canvas(512, 512, (c) => {
+const travertineWallMaterial = tiledMaterial(
+  512, 0.52, 0.05,
+  (c) => {
     const rng = random(4211)
     c.fillStyle = '#d8d1c4'
     c.fillRect(0, 0, 512, 512)
@@ -108,14 +124,12 @@ function travertineWallMaterial(repU: number, repV: number) {
       c.lineTo(x, 512)
       c.stroke()
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repU), Math.max(1, repV))
-  return new T.MeshStandardMaterial({ map, roughness: 0.52, metalness: 0.05 })
-}
+  },
+)
 
-function charcoalRibbedDadoMaterial(repU: number) {
-  const map = canvas(512, 256, (c) => {
+const charcoalRibbedDadoMaterial = tiledMaterial(
+  256, 0.62, 0.14,
+  (c) => {
     c.fillStyle = '#36383c'
     c.fillRect(0, 0, 512, 256)
     // Crisp dark horizontal & vertical ribbed stone blocks matching 2026 M2 photos
@@ -127,14 +141,12 @@ function charcoalRibbedDadoMaterial(repU: number) {
     for (const y of [0, 84, 168, 250]) c.fillRect(0, y, 512, 4)
     c.fillRect(0, 0, 4, 256)
     c.fillRect(256, 0, 4, 256)
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repU), 1)
-  return new T.MeshStandardMaterial({ map, roughness: 0.62, metalness: 0.14 })
-}
+  },
+)
 
-function whiteCeramicTileMaterial(repU: number, repV: number) {
-  const map = canvas(512, 512, (c) => {
+const whiteCeramicTileMaterial = tiledMaterial(
+  512, 0.34, 0.08,
+  (c) => {
     c.fillStyle = '#e5e6e4'
     c.fillRect(0, 0, 512, 512)
     c.strokeStyle = '#b4b7b9'
@@ -153,14 +165,12 @@ function whiteCeramicTileMaterial(repU: number, repV: number) {
         c.stroke()
       }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repU), Math.max(1, repV))
-  return new T.MeshStandardMaterial({ map, roughness: 0.34, metalness: 0.08 })
-}
+  },
+)
 
-function carraraMarbleMaterial(repU: number, repV: number) {
-  const map = canvas(512, 512, (c) => {
+const carraraMarbleMaterial = tiledMaterial(
+  512, 0.24, 0.1,
+  (c) => {
     const rng = random(11011)
     c.fillStyle = '#d5d7da'
     c.fillRect(0, 0, 512, 512)
@@ -192,14 +202,12 @@ function carraraMarbleMaterial(repU: number, repV: number) {
       c.lineTo(512, p)
       c.stroke()
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repU), Math.max(1, repV))
-  return new T.MeshStandardMaterial({ map, roughness: 0.24, metalness: 0.1 })
-}
+  },
+)
 
-function checkerboardGraniteMaterial(repX: number, repZ: number) {
-  const map = canvas(512, 512, (c) => {
+const checkerboardGraniteMaterial = tiledMaterial(
+  512, 0.3, 0.12,
+  (c) => {
     c.fillStyle = '#e5e7ea'
     c.fillRect(0, 0, 512, 512)
     // Crisp 45-degree diagonal black-and-white checkerboard granite (m2_midosuji_11track_stairs_escalator_2023.jpg)
@@ -218,11 +226,8 @@ function checkerboardGraniteMaterial(repX: number, repZ: number) {
       }
     }
     c.restore()
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(Math.max(1, repX), Math.max(1, repZ))
-  return new T.MeshStandardMaterial({ map, roughness: 0.3, metalness: 0.12 })
-}
+  },
+)
 
 // ── 1. Watertight 600×600 Matte Off-White Grid Ceilings w/ Circular LED Downlights ──
 

@@ -1,4 +1,4 @@
-import type { Presentation } from './renderPlan.ts'
+import { fsrQuality, fsrSharpness, type FsrQuality, type Presentation } from './renderPlan.ts'
 
 const sizes = {
   '720p': [1280, 720],
@@ -12,6 +12,8 @@ export interface RenderSettings {
   height: number
   fast: boolean
   presentation?: Presentation
+  fsrQuality?: FsrQuality
+  fsrSharpness?: number
   probe?: boolean
   ssgi?: boolean
 }
@@ -46,6 +48,55 @@ export function presentationControl(select: HTMLSelectElement) {
   savedSelect(select, 'jr-eki.presentation', new AbortController().signal, (value) => {
     presentation = value === 'native' || value === 'quality' || value === 'fsr' ? value : 'gl'
   })
+}
+
+type FsrUpdate = { fsrQuality?: string; fsrSharpness?: number }
+const fsrProfiles = new Map<string, FsrUpdate>()
+
+export function fsrPreferences(fast: boolean, update?: FsrUpdate) {
+  const key = fast ? 'jr-eki.fsr.fast' : 'jr-eki.fsr.full'
+  let saved = fsrProfiles.get(key)
+  if (!saved) {
+    try {
+      saved = JSON.parse(localStorage.getItem(key) ?? 'null')
+    } catch {
+      // Missing, malformed and blocked storage all use the original FSR defaults.
+    }
+  }
+  const settings = {
+    fsrQuality: fsrQuality(update?.fsrQuality ?? saved?.fsrQuality),
+    fsrSharpness: fsrSharpness(update?.fsrSharpness ?? saved?.fsrSharpness),
+  }
+  fsrProfiles.set(key, settings)
+  if (update) {
+    try {
+      localStorage.setItem(key, JSON.stringify(settings))
+    } catch {
+      // Keep both profiles for the rest of this session.
+    }
+  }
+  return settings
+}
+
+export function fsrControls(group: HTMLElement, display: RenderSettings, signal: AbortSignal, redraw: () => void) {
+  if (display.presentation !== 'fsr') return
+  const quality = group.querySelector('select')!
+  const sharpness = group.querySelector('input')!
+  const readout = group.querySelector('output')!
+  function sync(update?: FsrUpdate) {
+    if (update && group.hidden) return
+    const settings = fsrPreferences(display.fast, update)
+    Object.assign(display, settings)
+    quality.value = settings.fsrQuality
+    const percent = Math.round(settings.fsrSharpness * 100)
+    sharpness.valueAsNumber = percent
+    readout.value = percent + '%'
+    sharpness.setAttribute('aria-valuetext', readout.value)
+    if (update) redraw()
+  }
+  quality.addEventListener('change', () => sync({ fsrQuality: quality.value }), { signal })
+  sharpness.addEventListener('input', () => sync({ fsrSharpness: sharpness.valueAsNumber / 100 }), { signal })
+  return () => sync()
 }
 
 const changes = new EventTarget()

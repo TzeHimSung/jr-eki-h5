@@ -4,6 +4,7 @@ import { withStationPCF } from './shadows.ts'
 import { indirectLight, gatherBounce } from './indirect.ts'
 import { localProbe, sampleProbe } from './localProbe.ts'
 import { floorReflection } from './floorReflection.ts'
+import { prepareFsrSigns } from './fsrInput.ts'
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
@@ -35,6 +36,7 @@ export function film(
   const bounce = indirectLight(camera, hdr, spatial)
   const probe = localProbe(renderer, scene)
   const reflection = floorReflection(camera, hdr)
+  const signs = external && spatial ? prepareFsrSigns(scene) : null
   let lastFloor: number | null = null
   // Filter after tone mapping so FXAA sees the displayed contrast, including
   // cutout edges, neon, and subpixel lines inside the geometry.
@@ -56,12 +58,13 @@ export function film(
         .split('vec4 ApplyFXAA')[0]
         .replace('texture( tex2D, uv )', 'textureLod( tex2D, uv, 0.0 )') +
       `
+      uniform float subpixel;
       void main(){
         vec2 at = vUv;
         LuminanceData l = SampleLuminanceNeighborhood(tDiffuse,resolution,at);
         if (!ShouldSkipPixel(l)) {
           EdgeData edge = DetermineEdge(resolution,l);
-          float blend = max(DeterminePixelBlendFactor(l),
+          float blend = max(subpixel*DeterminePixelBlendFactor(l),
             DetermineEdgeBlendFactor(tDiffuse,resolution,l,edge,at));
           at += (edge.isHorizontal ? vec2(0.,1.) : vec2(1.,0.))*edge.pixelStep*blend;
         }
@@ -70,7 +73,11 @@ export function film(
     depthTest: false,
     depthWrite: false,
     toneMapped: false,
-    uniforms: { tDiffuse: { value: display.texture }, resolution: { value: pixel } },
+    uniforms: {
+      tDiffuse: { value: display.texture }, resolution: { value: pixel },
+      // Preserve one-pixel glyph strokes before EASU, but still follow long edges.
+      subpixel: { value: spatial ? 0.35 : 1 },
+    },
   })
   const occlusion = new GTAOPass(scene, camera, 1, 1, { depthTexture: hdr.depthTexture! })
   // AO is scalar. Keep the original half-float precision without storing
@@ -186,6 +193,12 @@ export function film(
     }`,
   })
   const quad = new FullScreenQuad(highlight)
+  function presentFXAA() {
+    renderer.setRenderTarget(null)
+    antialias.uniforms.tDiffuse.value = display.texture
+    quad.material = antialias
+    quad.render(renderer)
+  }
   const shaders = shaderQueue(renderer, signal)
   // Match FullScreenQuad's position/UV layout and empty lighting. Only FXAA
   // writes to the sRGB canvas. All other passes use linear render targets.
@@ -208,7 +221,16 @@ export function film(
     get reflectionTarget() {
       return lastFloor === null ? null : reflection.target
     },
-    enqueue: () => shaders.collect(scene, camera, hdr),
+    get fsrInput() {
+      return signs && { ...signs.stats, fxaaBytes: display.width === 1 && display.height === 1 ? 0 : display.width * display.height * 4 }
+    },
+    enqueue() {
+      signs?.collect()
+      shaders.collect(scene, camera, hdr)
+    },
+    configureFsr(outputWidth: number) {
+      signs?.configure(renderer.domElement.width, outputWidth)
+    },
     ready: shaders.drain,
     render(fast: boolean, floor: number | null, ssgi = false, revision = 0) {
       const { width: w, height: h } = renderer.domElement
@@ -251,12 +273,15 @@ export function film(
       renderer.setRenderTarget(bright)
       quad.material = highlight
       quad.render(renderer)
-      // WebGPU handles final presentation. Only the GL path needs FXAA
-      // and the reprojection of a previous full-frame GL texture.
+      // Filter the opaque, tone-mapped input before EASU only when MSAA
+      // is off. Reuse one input-sized target; never resize or swap history.
       if (external) {
-        renderer.setRenderTarget(null)
+        const filter = fast && spatial
+        if (spatial) display.setSize(filter ? w : 1, filter ? h : 1)
+        renderer.setRenderTarget(filter ? display : null)
         quad.material = grade
         quad.render(renderer)
+        if (filter) presentFXAA()
         lastFloor = floor
         return
       }
@@ -271,10 +296,7 @@ export function film(
       renderer.setRenderTarget(display)
       quad.material = grade
       quad.render(renderer)
-      renderer.setRenderTarget(null)
-      antialias.uniforms.tDiffuse.value = display.texture
-      quad.material = antialias
-      quad.render(renderer)
+      presentFXAA()
       previousVP.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
       previousEye.copy(camera.position)
       previousRotation.copy(camera.quaternion)
@@ -285,6 +307,7 @@ export function film(
       display = swap
     },
     dispose() {
+      signs?.dispose()
       occlusion.gtaoMaterial.dispose()
       occlusion.blendMaterial.dispose()
       occlusion.dispose()

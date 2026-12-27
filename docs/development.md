@@ -160,7 +160,13 @@ node tools/refs.mjs index --station osaka
 
 设备线程在拿到显示画布上下文前探测 WebGPU。成功时，场景仍使用 WebGL 2 和原有 HDR 深度通道，通过 `copyExternalImageToTexture` 将色调映射后的颜色送入 [WebGPU 输出](../src/core/runtime/presentation.ts)。原生和时域超分模式复用透明通道传递对数深度，输入与拷贝均关闭预乘。[WGSL 着色器](../src/core/runtime/reconstruct.wgsl) 默认按相机重投影。当运动矢量的深度和场景一致时，改用物体的前一帧位置。两条路径都用深度和邻域颜色限制历史贡献。分辨率、楼层、相机或光照模式突变时重置历史。只有显式选择时域超分或 FSR 1 才缩小内部尺寸。
 
-[FSR 1](../src/core/runtime/fsr.wgsl) 是 AMD 开源算法的 WGSL 移植，沿用线性比例 1.5 倍，在色调映射后的画面上依次运行 EASU 和 RCAS。RCAS 使用噪点抑制和 0.6 档锐化衰减。FSR 不做投影抖动，也不分配整帧颜色历史或运动矢量。最后一遍全屏合成将透明通道写成 1，WebGL 画布和 WebGPU 拷贝都使用预乘格式，避免浏览器在 8 位颜色上来回转换。场景深度仍保留在 HDR 渲染目标，传递颜色的默认帧缓冲无需深度附件。测试模式的 `pipeline.input` 可检查采样行是否不透明、预乘状态和默认深度缓冲。4K 输出按 8 个水平区域依次放大与锐化，共用 3840 × 272 中间图。每个区域上下多计算一行供 RCAS 采样，使用全图坐标定位源像素。分块 FSR 最多保持两帧 GPU 工作在途。提交本帧后，设备线程等上一帧的队列工作完成再归还姿态缓冲区，此时渲染线程仍可合并新输入。等待计入相邻提交间隔，单帧设备耗时记录到提交完成为止。切回单块输出时只收尾上一次等待。署名和适用许可见 [CREDITS](../public/CREDITS.txt)。网页不提供原生 D3D 或 Vulkan 设备给 XeSS 和 DLSS。
+[FSR 1](../src/core/runtime/fsr.wgsl) 是 AMD 开源算法的 WGSL 移植。[renderPlan](../src/core/renderPlan.ts) 用超高质量、质量、均衡、性能对应的 1.3、1.5、1.7、2.0 倍分别除输出宽高并四舍五入，最少 1 像素。精细、流畅分别使用 `jr-eki.fsr.full` 和 `jr-eki.fsr.fast`，只把当前档位和锐化系数随 `RenderSettings` 传给设备。默认仍为质量档与 `2 ** -0.6`；滑杆按百分比直接控制 RCAS 系数，存储不可用时沿用本次会话值。
+
+**输入。** 精细档保留 4× MSAA。流畅档先把色调映射后的颜色写入一张内部尺寸的 RGBA8 纹理，再用 FXAA 处理长边，子像素混合系数取 0.35，减少细笔画的损失。两档最终输入均不透明，WebGL 与 WebGPU 拷贝使用预乘格式。深度留在 HDR 目标；FSR 本身没有投影抖动、运动矢量和整帧历史。
+
+**纹理。** [整张标牌](../src/core/fsrInput.ts) 只对带独立印刷标记、使用默认程序的基础材质追加 `log2(内部宽 / 输出宽)` 采样偏移。它补偿渲染尺寸减小造成的细节损失，不改变下文的驻留分级。图集、重复铺贴和自定义程序不使用该补偿。切换倍率只改统一变量。
+
+**输出。** [WebGPU 空间放大](../src/core/runtime/fsr.ts) 依次执行 EASU 和带噪点抑制的 RCAS。五点均为 0 或均为 1 的单通道不再阻止其他通道锐化。4K 分 8 带，共用 3840 × 272 的 8 位中间图；每带上下各多算一行，全局坐标采样。锐化为零时 EASU 单遍直出，不新建中间图；同尺寸来回调节可复用已分配的中间图。大尺寸输出仍至多两帧在途，下一帧提交后等上一帧完成再归还姿态缓冲。等待反映在提交间隔中，不算作上一帧的设备线程耗时。见 [CREDITS](../public/CREDITS.txt)。网页端不向 XeSS、DLSS 提供原生图形设备。
 
 [间接光](../src/core/indirect.ts) 在 FSR 1 精细档开启 SSGI 时，独立保留半分辨率的上一帧间接光及接收面深度。先用相机重投影，再用深度、位移和亮度变化限制历史权重。每个像素仍按 10 个方向估算间接光。方向权重为零或采样点距离达到 2 米时，跳过没有贡献的中点深度和颜色读取。切换楼层、视角、分辨率或关闭 SSGI 后连续性重置。两道环境光遮蔽过滤只需单通道 R16F。调试接口 `pipeline.ssgi.reused` 表示允许尝试重投影的帧数，逐像素是否沿用还要通过着色器的检查。`pipeline.webgpu.scratchBytes` 只计 FSR 分块中间图。
 
@@ -175,6 +181,23 @@ node tools/refs.mjs index --station osaka
 [静态标牌](../src/core/printedTexture.ts) 只延迟绘制不带副作用的图案。布局、UV、随机数消耗和动态屏更新应独立于取图时机。读 `image` 会触发绘制，只检查尺寸或释放画布时使用 `source.data`。整张独立标牌按最近实例的投影大小分级，图集保留原始分辨率。连续步行时每帧最多替换一张已驻留标牌，分辨率变化或大幅位移时立即重算。在 WebGPU 的 FSR 1 路径中，普通步行的标牌替换推迟至本帧提交后，与图集预加载错开。遇到显示屏上传、反射探针采集或绘制超预算时最多让出一帧。调试计数 `streaming.signFrames` 记录提交后处理已驻留标牌替换的帧数。首次进入显示范围的远处标牌，也在 FSR 1 提交后按空闲帧分摊。只有标牌与父组均可见、清晰度为最远档、单张不超过 128 KiB 且尚未绘字时，才允许预加载。每个空闲帧最多一张，与进站预加载共用 20 MiB 额度，使用量见 `streaming.preparedBytes`，步行期间提前加载的张数见 `streaming.signPreloads`。没有额度时继续按需绘制。隐藏楼层只有在可预测的激活区内才会预上传图集。静态商铺图集用 `printedAtlas` 逐个面板预绘制，每个空闲帧以 1.6 毫秒为软预算，耗时检查在面板之间进行。画完后再开始分块上传。突然可见时，读 `image` 会同步画完剩余面板，所有共享源的副本使用同一份进度。
 
 在最新构建上运行 `node tests/e2e/presentation.mjs --require-webgpu`，验证真实 WebGPU 帧、动态姿态提交、间接光采样、探针、切档、调整分辨率与退出释放。添加 `--fsr` 可单独验证空间超分、分辨率变化和退出。省略 `--require-webgpu` 时也接受设备探测失败后以原尺寸运行的 WebGL 2。调试接口 `walk.inspect().pipeline` 报告内部宽高和输出尺寸，`pipeline.vectors` 记录蒙皮网格和刚体数、合批前后的实例和绘制数以及累计有运动的帧数、容量溢出数。`batching.saved` 只统计主视角合并节省的调用。`streaming.residentBytes` 仅统计受管纹理。
+
+运行 `node tests/e2e/fsr-pixels.mjs` 可在浏览器中用真实 WGSL 对照分块与整帧的最终像素、颜色极值及零锐化路径。可选 `--timings` 要求适配器支持时间戳查询；只反映合成输入的 GPU 放大与锐化阶段，不能当作整站耗时。`pipeline.fsrInput` 包含标牌材质数、实际采样偏移和 FXAA 暂存字节数。改变锐化后，累计 RCAS 执行帧数可能小于 EASU。
+
+#### FSR 实走复测
+
+在最新生产构建上执行以下命令。指定 `--bench` 后走原有连络桥口路线，设置手动 4K、人群 150 m。结果写到 `.cache/fsr/<名称>.json`，每轮使用不同名称。指定 `--dist` 可测相同源代码版本留存的基线构建。默认 `node tools/turn.mjs` 的 2K 转头用例仍然独立。
+
+```sh
+node tools/turn.mjs --bench=fast-quality-1 --effects=fast --preset=quality --unpaced
+node tools/turn.mjs --bench=full-ultra-1 --effects=full --preset=ultra --unpaced
+node tools/turn.mjs --bench=temporal --mode=quality --effects=full --unpaced
+node tools/turn.mjs --bench=normal-trace --effects=fast --preset=quality --trace
+```
+
+- `--mode` 默认 `fsr`，也可选 `gl`、`native`、`quality`（时域超分）。`--preset` 只用于 FSR，依次为 `ultra`、`quality`、`balanced` 和 `performance`。比较同档时不要改变人群距离、后处理或浏览器版本。
+- `--unpaced` 仅用于诊断提交吞吐。在独立测试页面用 4 毫秒定时器按墙钟驱动输入，保留原有渲染线程、帧合并和 GPU 队列保护。它不会更改系统刷新率，也不能验证屏幕显示了多少帧。1% Low 为最慢 1% 间隔平均值的倒数（换算为帧/秒）。
+- 验证呈现需去掉 `--unpaced`，使用 `--headed` 前台运行，并核对实际物理输出、浏览器视口、DPR、适配器和刷新率。将去重的画布帧与系统呈现记录逐帧对应；仅有 `--trace` 的交换完成时间或 HUD 读数不能认定 120 FPS 上屏。
 
 ## 验证矩阵
 
