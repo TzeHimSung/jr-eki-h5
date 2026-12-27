@@ -5,6 +5,25 @@ const settled = page => page.waitForSelector('#japan-map-stage:not([aria-busy=tr
 const city = (page, id) => page.locator(`#japan-map [data-city="${id}"]`)
 const snapshot = page => page.getAttribute('#japan-map', 'viewBox')
 
+async function assertStopCentered(page, id) {
+  const offset = await page.evaluate(stopId => {
+    const pin = document.querySelector(`[data-stop="${stopId}"]`).getBoundingClientRect()
+    const surface = document.querySelector('#map-surface').getBoundingClientRect()
+    const deck = document.querySelector('.choices')
+    let safeLeft = 0
+    if (deck && innerWidth > 960) {
+      const r = deck.getBoundingClientRect()
+      if (r.width > 0 && r.right > surface.left && r.top < surface.bottom) {
+        safeLeft = Math.max(0, Math.min(surface.width * 0.48, r.right - surface.left))
+      }
+    }
+    const cx = surface.left + (surface.width + safeLeft) / 2
+    const cy = surface.top + surface.height / 2
+    return Math.hypot(pin.x + pin.width / 2 - cx, pin.y + pin.height / 2 - cy)
+  }, id)
+  assert.ok(offset < 2, `Stop ${id} should be centered (offset=${offset.toFixed(2)}px)`)
+}
+
 async function checkCityHits(page) {
   const covered = await page.locator('#japan-map [data-city]:visible').evaluateAll(cities =>
     cities.filter(c => {
@@ -32,13 +51,26 @@ export async function checkMapNames(page) {
   }
   const collisions = await labels.evaluateAll(nodes => {
     const rects = nodes.map(node => node.getBoundingClientRect())
+    const panels = innerWidth > 960
+      ? [...document.querySelectorAll('.deck-card, .deck-utility, #menu footer')]
+          .map(el => el.getBoundingClientRect())
+          .filter(r => r.width > 0)
+      : []
     return nodes.filter((node, i) => {
       const r = rects[i]
-      return r.left < 0 || r.right > innerWidth || rects.slice(0, i).some(a =>
-        a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top)
+      return r.left < 0 || r.right > innerWidth ||
+        panels.some(p => p.left < r.right && p.right > r.left && p.top < r.bottom && p.bottom > r.top) ||
+        rects.slice(0, i).some(a =>
+          a.left < r.right && a.right > r.left && a.top < r.bottom && a.bottom > r.top)
     }).map(n => n.textContent)
   })
   assert.deepEqual(collisions, [], 'National labels should fit without collisions')
+  if (await page.evaluate(() => innerWidth > 960)) {
+    const stageBox = await page.locator('#japan-map-stage').boundingBox()
+    const vp = page.viewportSize()
+    assert.ok(Math.abs(stageBox.x) < 1 && Math.abs(stageBox.width - vp.width) < 1,
+      'Desktop map stage must span full width without a black left gutter')
+  }
   await checkCityHits(page)
 }
 
@@ -88,11 +120,13 @@ export async function checkTouchMap(page, client, shot) {
     }
     await page.click('[data-city-filter=tokyo]')
     await settled(page)
-    await page.click('[data-stop=tokyo]')
     assert.ok(await page.isVisible('[data-map-station=tokyo]'))
+    await assertStopCentered(page, 'tokyo')
     // The preview must not intercept a tap meant for the other station.
     await page.click('[data-stop=shinjuku]', { timeout: 1500 })
+    await settled(page)
     assert.ok(await page.isDisabled('[data-map-station=shinjuku]'))
+    await assertStopCentered(page, 'shinjuku')
     await page.keyboard.press('Escape')
     await page.click('[data-city-filter=all]')
     await settled(page)
@@ -207,28 +241,55 @@ export async function checkMapSelection(page, shot) {
   await checkZoom(page)
   await page.click('#map-reset')
   await settled(page)
+  const area = await page.locator('#map-surface').boundingBox()
+  const homeWidth = await page.evaluate(() => document.querySelector('#japan-map').viewBox.baseVal.width)
+  await page.mouse.move(area.x + area.width * .61, area.y + area.height * .67)
+  await page.mouse.wheel(0, 1200)
+  await settled(page)
+  assert.ok(await page.isDisabled('#map-out'), 'zoom-out button disables at MIN_ZOOM')
+  const minZoomWidth = await page.evaluate(() => document.querySelector('#japan-map').viewBox.baseVal.width)
+  assert.ok(minZoomWidth < homeWidth / 0.72, `minimum zoom shrank map too much (${(homeWidth / minZoomWidth).toFixed(2)})`)
+  await page.click('#map-reset')
+  await settled(page)
   await city(page, 'tokyo').click()
   await settled(page)
   assert.notEqual(await snapshot(page), home)
   assert.deepEqual(await listed(), ['shinjuku', 'tokyo'])
   assert.match(await page.textContent('.location-note'), /东京站/)
-  assert.ok(await preview.isHidden())
+  assert.ok(await enter('tokyo').isVisible(), 'clicking Tokyo selects core Tokyo Station')
+  assert.ok(await enter('tokyo').isEnabled())
+  assert.equal(await page.getAttribute('[data-station=tokyo]', 'aria-expanded'), 'true')
+  await assertStopCentered(page, 'tokyo')
   assert.ok(await stop('tokyo').isVisible())
+  assert.ok(await stop('shinjuku').isVisible())
   await page.waitForSelector('.atlas-tile .block')
   assert.doesNotMatch(await map.textContent(), /皇居|東京タワー|新宿御苑|美術館/)
   await shot('menu-tokyo-focus')
 
-  await stop('shinjuku').click()
+  const panFrames = await page.evaluate(async () => {
+    const map = document.querySelector('#japan-map')
+    const samples = [map.viewBox.baseVal.x]
+    document.querySelector('[data-stop="shinjuku"]').click()
+    for (let i = 0; i < 20; i++) {
+      await new Promise(requestAnimationFrame)
+      samples.push(map.viewBox.baseVal.x)
+    }
+    return samples
+  })
+  await settled(page)
+  assert.ok(new Set(panFrames).size >= 4, 'selecting a map station must animate smoothly')
   assert.ok(await enter('shinjuku').isDisabled())
+  await assertStopCentered(page, 'shinjuku')
   await page.keyboard.press('Escape')
   assert.ok(await preview.isHidden())
   assert.ok(await stop('tokyo').isVisible())
   await stop('tokyo').click()
+  await settled(page)
   assert.ok(await enter('tokyo').isEnabled())
+  await assertStopCentered(page, 'tokyo')
   await preview.locator('.popover-close').click()
 
   // Gestures only move the map. Both Kyoto and Naha have a guide without a playable station.
-  const area = await page.locator('#map-surface').boundingBox()
   await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
   await page.mouse.wheel(0, 3300)
   await city(page, 'osaka').waitFor()
@@ -266,18 +327,23 @@ export async function checkMapSelection(page, shot) {
   assert.ok(await preview.isHidden())
   assert.notDeepEqual(await stop('osaka').boundingBox(), from)
   await stop('osaka').click()
+  await settled(page)
   assert.ok(await enter('osaka').isEnabled())
+  await assertStopCentered(page, 'osaka')
   await preview.evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
   await shot('menu-osaka-preview')
   await list.locator('.enter-icon').click()
   await settled(page)
   assert.ok(await enter('tokyo').isVisible())
+  await assertStopCentered(page, 'tokyo')
   assert.ok(await page.isHidden('#loader'))
   await page.keyboard.press('Escape')
   await page.click('[data-city-filter=osaka]')
   await settled(page)
   assert.deepEqual(await listed(), ['osaka'])
   assert.match(await page.textContent('.location-note'), /大阪站/)
+  assert.ok(await enter('osaka').isVisible())
+  await assertStopCentered(page, 'osaka')
   await page.click('#map-reset')
   await settled(page)
   assert.equal(await map.getAttribute('viewBox'), home)

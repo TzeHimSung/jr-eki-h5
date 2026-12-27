@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  camera, frame, project, transform, unproject, sampleMotion, sampleFlight, wholeCountry, cityView, zoomTarget, ZOOM_MS,
+  camera, frame, project, transform, unproject, sampleMotion, sampleFlight, visualCenter, wholeCountry, cityView,
+  zoomTarget, MIN_ZOOM, ZOOM_MS,
 } from '../../src/menu/mapCamera.ts'
+import { STOPS } from '../../src/menu/cityGuides.ts'
 import { cityById } from '../../src/menu/japanMapData.ts'
 const desktop = { width: 1160, height: 780 }
 const phone = { width: 360, height: 360 }
@@ -58,18 +60,55 @@ test('160 ms zoom keeps the cursor fixed on every frame and reverses before catc
 })
 
 test('the opening view favours the main islands; zooming out includes Naha to the southwest', () => {
+  assert.ok(MIN_ZOOM >= 0.72, 'minimum zoom must not shrink Japan too small')
   const naha = { x: 51128, y: 219642 }
   const osaka = { x: 121460, y: 125405 }
-  for (const size of [desktop, phone, { width: 288, height: 350 }, { width: 3100, height: 900 }]) {
+  const sizes = [
+    desktop,
+    phone,
+    { width: 288, height: 350 },
+    { width: 3100, height: 900 },
+    { width: 1920, height: 1080, left: 478 },
+    { width: 1024, height: 640, left: 341 },
+  ]
+  for (const size of sizes) {
+    const safeLeft = size.left ?? 0
     const initial = frame(camera(), size)
     assert.ok(project(initial, naha).y > size.height)
-    const full = frame(wholeCountry(size), size)
+    const country = wholeCountry(size)
+    assert.ok(country.zoom >= MIN_ZOOM, 'wholeCountry must not go below MIN_ZOOM')
+    const full = frame(country, size)
     const p = project(full, naha)
     const q = project(full, osaka)
-    assert.ok(0 < p.x && p.x < q.x && p.y > q.y && p.y < size.height)
+    assert.ok(safeLeft < p.x && p.x < q.x && q.x < size.width && p.y > q.y && p.y < size.height)
     const city = frame(cityView(naha, size), size)
     assert.ok(city.width < 6500 && city.height < 2500)
-    assert.ok(Math.abs(project(city, naha).x - size.width / 2) < 0.01)
+    const center = visualCenter(size)
+    assert.ok(Math.abs(project(city, naha).x - center.x) < 0.01)
+    assert.ok(Math.abs(project(city, naha).y - center.y) < 0.01)
+  }
+})
+
+test('full-bleed desktop safe-left padding keeps stations centered in the open canvas and anchors stable', () => {
+  const sizes = [
+    { width: 1920, height: 1080, left: 478 },
+    { width: 1280, height: 720, left: 381.4 },
+    { width: 1024, height: 640, left: 341 },
+  ]
+  for (const size of sizes) {
+    const view = cityView(STOPS.tokyo, size)
+    const f = frame(view, size)
+    const center = visualCenter(size)
+    const tokyo = project(f, STOPS.tokyo)
+    const shinjuku = project(f, STOPS.shinjuku)
+    assert.ok(Math.hypot(tokyo.x - center.x, tokyo.y - center.y) < 0.01)
+    assert.ok(shinjuku.x > size.left && shinjuku.x < size.width, 'Shinjuku remains visible beside Tokyo')
+    const cursor = { x: 240, y: 520 }
+    const world = unproject(f, cursor)
+    const target = zoomTarget(view, undefined, size, cursor, 1.24)
+    const mid = sampleMotion(view, target, 0.5)
+    const pin = project(frame(mid, size), world)
+    assert.ok(Math.hypot(pin.x - cursor.x, pin.y - cursor.y) < 1e-6)
   }
 })
 
