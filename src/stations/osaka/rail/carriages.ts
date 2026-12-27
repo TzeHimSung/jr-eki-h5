@@ -5,6 +5,7 @@ import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, s
 import {
   bogieOffset,
   carAt,
+  trainCentre,
   carLength,
   consistOpacity,
   isExpressStock,
@@ -680,7 +681,8 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
       rig.lastOffset = NaN
       rig.lastDoors = NaN
     }
-    const { offset, doors, fade } = state
+    const { doors, fade } = state
+    const offset = trainCentre(t, state)
     const opacity = consistOpacity(t, offset, rig.cars) * fade
     train.visible =
       state.phase !== 'away' &&

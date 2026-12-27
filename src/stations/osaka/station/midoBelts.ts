@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { glow, label, steel } from '../../../core/art.ts'
-import type { Pos } from '../../../core/world.ts'
+import { beltDirections, type Pos } from '../../../core/world.ts'
 import { Shop, downlight, pi, plaque, print, side } from '../districts/interiors/interiorArt.ts'
 import { amenities, escalatorBanks, type EscalatorBank } from './midoBeltsLayout.ts'
 import { jrEscalatorPosters } from '../signage/jrEscalatorPosters.ts'
@@ -9,6 +9,7 @@ import { stationSign, tracks } from '../rail/rail.ts'
 import {
   JR,
   JR_LINES,
+  jrSplitBoard,
   drawArrow,
   drawFloorCircle,
   drawLineBadge,
@@ -30,6 +31,8 @@ const direction = {
   9: ['新大阪・高槻・京都方面', 'Shin-Osaka / Takatsuki / Kyoto'],
 }
 
+const downOnly = (site: EscalatorBank) => site.ramps.every((r) => !beltDirections(r).includes(1))
+
 function board(site: EscalatorBank, up: boolean) {
   const { platform: n } = site
   const track = tracks.find((t) => t.number === n)!
@@ -43,7 +46,20 @@ function board(site: EscalatorBank, up: boolean) {
     c.fillStyle = up ? '#30343d' : '#dfb600'
     c.fillRect(0, 0, w, 4)
     c.fillRect(0, h - 4, w, 4)
-    if (up) {
+    if (up && downOnly(site)) {
+      c.fillStyle = '#d82f32'
+      c.beginPath()
+      c.arc(91, 88, 55, 0, 2 * pi)
+      c.fill()
+      c.fillStyle = '#ffffff'
+      c.fillRect(51, 78, 80, 20)
+      label(c, '下り専用', 182, 64, 62, ink, 820, 'left', 324)
+      label(c, 'Down only', 184, 127, 35, JR.darkMuted, 580, 'left', 320)
+      drawLineBadge(c, 574, 87, 76, lineCode)
+      label(c, n + '・' + (n + 1), 773, 86, 88, ink, 780, 'center', 192)
+      label(c, '上りは奥', 908, 58, 48, ink, 740, 'left', 254)
+      label(c, 'Up ahead', 910, 119, 31, JR.darkMuted, 580, 'left', 248)
+    } else if (up) {
       drawPictogram(c, 74, 86, 86, 'escalatorUp', JR.darkInk, JR.darkBg)
       drawLineBadge(c, 168, 86, 68, lineCode)
       if (n === 3) {
@@ -87,11 +103,17 @@ function overhead(b: Shop, site: EscalatorBank) {
     down = board(site, false)
   const w = site.halfWidth * 2 + 0.056,
     h = site.triple ? 0.633 : 0.518
+  const mido = site.id === 41 ? 'up' : site.platform >= 7 ? 'upRight' : 'upLeft'
+  const landing = jrSplitBoard('mido-alight-' + mido + '-' + w, w, h, [
+    { tone: 'exit', arrow: mido, arrowSide: 'left', jp: '御堂筋出口', en: 'Midosuji Exit', weight: 1.28 },
+    { tone: 'exit', arrow: 'right', jp: '南出口', en: 'South Exit' },
+  ], 'Midosuji concourse exit split')
   for (const v of [-0.611, site.length + 0.67]) {
     const y = v > 0 ? 8.943 : 2.956
     b.block(0, y, v, w + 0.067, h + 0.062, 0.157, iron, steel)
     b.stamp(up, 0, y, v - 0.082, w, h, pi)
-    b.stamp(down, 0, y, v + 0.082, w, h)
+    if (v > 0) b.stamp(down, 0, y, v + 0.082, w, h)
+    else b.wall(0, y, v + 0.082, w, h, 0, landing)
     const ceiling = v > 0 ? 10.724 : 4.06
     if (v > 0) b.block(0, ceiling - 0.061, v, w - 0.063, 0.109, 0.127, steelGrey, steel)
     for (const d of [-1, 1]) {
@@ -126,6 +148,12 @@ function well(b: Shop, site: EscalatorBank) {
     b.block(u, 8.388, l * 0.5, 0.134, 0.071, l + 0.174, silver, steel)
     b.block(u, 8.341, l * 0.5, 0.11, 0.023, l - 0.012, glowWhite, glow)
     b.block(u, 0.961, -0.014, 0.092, 1.88, 0.135, silver, steel)
+    if (downOnly(site)) {
+      const lamp = u - s * 0.095
+      b.block(lamp, 1.38, -0.115, 0.24, 0.32, 0.135, iron, steel)
+      b.block(lamp, 1.38, -0.19, 0.186, 0.19, 0.023, 0xe02519, glow)
+      b.block(lamp, 1.38, -0.206, 0.136, 0.046, 0.014, 0xfffbec, glow)
+    }
     b.stamp(stairs, u - s * 0.06, 1.566, 1.021, 0.682, 0.282, -side * s)
     b.block(u, 1.619, 1.021, 0.109, 0.32, 0.706, steelGrey, steel)
     b.block(u, 1.766, l - 0.186, 0.119, 3.488, 0.273, steelGrey, steel)

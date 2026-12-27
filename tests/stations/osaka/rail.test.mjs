@@ -54,9 +54,35 @@ test('The upper flights of outdoor staircases are visible from the ground approa
   }
 })
 
+test('The slope at the north end of M2 stays below the platform, with no track bed through the headroom', async () => {
+  const { mezzanineY } = await import('../../../src/stations/osaka/station/jrMezzanine.ts')
+  for (const z of [-46, -48.19, -51.11, -53.26, -55]) {
+    const x = -38
+    const y = mezzanineY(x, z)
+    renderRail(1, { x, y, z })
+    const blockers = []
+    scene.traverseVisible((o) => {
+      if (o.isMesh) blockers.push(o)
+    })
+    const ray = new Raycaster(new Vector3(x, y + 1.52, z - 0.4), new Vector3(0, 0, 1), 0, 1.05)
+    assert.equal(ray.intersectObjects(blockers, false).length, 0, 'track through M2 at ' + z)
+  }
+  // Route / camera samples can straddle either end of the rise.
+  for (const [x, z] of [[-36.38, -46.72], [-34.14, -50.43]]) {
+    const h = mezzanineY(x, z), H = mezzanineY(x, z - 0.5)
+    for (let i = 0; i <= 20; i++) {
+      renderRail(1, { x, y: h + (H - h) * i / 20, z: z - 0.5 * i / 20 })
+      assert.ok(!scene.getObjectByName('track-11').visible, 'rail through the change of grade')
+      assert.ok(!scene.getObjectByName('island-11').visible)
+    }
+  }
+  renderRail(2, { x: -38, y: 6, z: -53 })
+  assert.ok(scene.getObjectByName('track-11').visible && scene.getObjectByName('island-11').visible)
+})
+
 test('bridge lighting does not cross stair openings above the platform treads', () => {
   const flights = ramps.filter((r) => r.platform && r.from.y === 6 && r.to.y === 12)
-  assert.equal(flights.length, 6)
+  assert.equal(flights.length, 12)
   for (const r of flights) {
     const island = scene.getObjectByName('island-' + r.platform)
     for (const cross of [-1.35, -0.635, 0, 0.635, 1.35]) {
@@ -193,13 +219,12 @@ test('platforms follow the eight measured Osaka islands, including the Umekita c
     }
   }
   for (const f of rail.platformFixtures) {
-    const clear = f.y < 0 ? [-212, -202, -153, -143] : [-170, -95, 31, 46]
+    const clear = f.y < 0 ? [-212, -202, -153, -143] : [-170, 31, 46]
     for (const x of clear) assert.ok(Math.abs(f.x - x) > 14, 'stairway ' + f.number)
     if (f.y > 0) {
-      assert.ok(f.x < -37 || f.x > -4, 'central stairs')
-      // The eastern seat bay is between two distinct Midosuji
-      // openings. Its 4 m bench must clear both wells and newels.
-      for (const r of ramps.filter((r) => r.platform === f.number && r.from.x > 53 && r.to.y === 6)) {
+      // Check the actual stair mouths and newels rather than the old
+      // nominal exclusion band shared by all six islands.
+      for (const r of ramps.filter((r) => r.platform === f.number && r.to.y === 6)) {
         assert.ok(
           f.x + 2 < Math.min(r.from.x, r.to.x) - 1.45 || f.x - 2 > Math.max(r.from.x, r.to.x) + 1.38,
           JSON.stringify([r.from, f.x]),
@@ -291,7 +316,8 @@ test('paired tracks have no opening down to the concourse or out of the tunnel',
 test('safety barriers and boarding positions match each train formation', () => {
   const numbers = (kind) => tracks.filter((t) => t.barrier === kind).map((t) => t.number)
   assert.deepEqual(numbers('sliding'), [1, 2, 6, 7])
-  assert.deepEqual(numbers('rope'), [3, 4, 5, 8])
+  assert.deepEqual(numbers('rope'), [5, 8])
+  assert.deepEqual(numbers('paint'), [3, 4, 9, 10, 11, 22, 23, 24])
   assert.deepEqual(numbers('screen'), [21])
   for (const t of tracks) {
     const centers = doorCenters(t)
@@ -550,14 +576,14 @@ test('trains brake to the berth, open only when stopped, then accelerate away', 
 
 test('The short western ends leave both access stairs open through the staff barrier', () => {
   const west = ramps.filter((r) => r.platform && r.from.y === 0 && r.to.y === 6 && r.from.x < -154)
-  assert.equal(west.length, 6)
+  assert.equal(west.length, 12)
   for (const r of west) {
     const island = scene.getObjectByName('island-' + r.platform)
     const dir = new Vector3(r.to.x - r.from.x, r.to.y - r.from.y, r.to.z - r.from.z)
     const length = dir.length()
     dir.normalize()
     for (const h of [0.32, 1.01, 1.57, 1.59, 1.65, 1.709, 1.78, 1.956])
-      for (const side of [-1, -0.724, 0, 0.724, 1]) {
+      for (const side of [-1, -0.724, 0, 0.724, 1].map((v) => v * Math.min(1, r.w - 0.18))) {
         const from = new Vector3(r.from.x + r.dz * side, r.from.y + h, r.from.z - r.dx * side)
         const hit = new Raycaster(from, dir, 0, length).intersectObject(island)[0]
         assert.ok(!hit, JSON.stringify([r.platform, h, side, hit?.point]))

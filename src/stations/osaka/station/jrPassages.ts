@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, contact, glow, label, steel, warm } from '../../../core/art.ts'
 import { contains, type Area, type Pos } from '../../../core/world.ts'
 import { crossingShops } from './jrCrossingLayout.ts'
+import { crossingZ } from './jrMezzanine.ts'
 import { jrCrossing } from './jrCrossing.ts'
 import { clockText } from '../rail/rail.ts'
 import { areas, fixtures } from '../layout.ts'
@@ -186,7 +187,7 @@ function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
   }
 }
 
-function crossingDirection(east: boolean) {
+function crossingDirection(east: boolean, westEnd: boolean) {
   const map = canvas(1248, 178, (c) => {
     c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 1248, 178)
@@ -203,9 +204,10 @@ function crossingDirection(east: boolean) {
         drawLineBadge(c, center - 78, 52, 42, 'A')
         label(c, '5–11', center + 16, 54, 48, '#ffffff', 760, 'center')
       } else {
-        drawLineBadge(c, center - 92, 52, 38, 'O')
+        const passedLoop = !east && westEnd
+        if (!passedLoop) drawLineBadge(c, center - 92, 52, 38, 'O')
         drawLineBadge(c, center - 48, 52, 38, 'G')
-        label(c, '1–4', center + 36, 54, 48, '#ffffff', 760, 'center')
+        label(c, passedLoop ? '3・4' : '1–4', center + 36, 54, 48, '#ffffff', 760, 'center')
       }
       drawArrow(c, center, 126, 66, side < 0 ? 'turnLeft' : 'turnRight', '#fffef4')
     }
@@ -223,13 +225,13 @@ function crossingHall(scene: T.Scene) {
   g.name = 'Sakurabashi M2 arcade'
   scene.add(g)
   jrCrossing(g)
-  const east = crossingDirection(true),
-    west = crossingDirection(false)
   for (const x of [-96.23, -48.07]) {
-    b.block(x, 5.29, 26.913, 0.126, 0.429, 2.831, black, steel)
+    const east = crossingDirection(true, x < -75)
+    const west = crossingDirection(false, x < -75)
+    b.block(x, 5.29, crossingZ, 0.126, 0.429, 2.831, black, steel)
     for (const side of [-1, 1]) {
-      b.block(x, 5.563, 26.913 + side * 1.082, 0.042, 0.155, 0.051, 0x757678, steel)
-      b.wall(x + side * 0.066, 5.29, 26.913, 2.77, 0.392, (side * Math.PI) / 2, side < 0 ? east : west)
+      b.block(x, 5.563, crossingZ + side * 1.082, 0.042, 0.155, 0.051, 0x757678, steel)
+      b.wall(x + side * 0.066, 5.29, crossingZ, 2.77, 0.392, (side * Math.PI) / 2, side < 0 ? east : west)
     }
   }
   // Narrow heads between the shop frames and the M2 ceiling trim.
@@ -275,7 +277,7 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
   let last = ''
   return (time: number, p: Pos) => {
     g.visible = Math.abs(p.y) < 5.956 && p.x > -245 && p.x < 226 && Math.abs(p.z) < 148
-    arcade.visible = p.y >= 0 && p.y < 6.18 && Math.abs(p.z - 27) < 81 && Math.abs(p.x + 72) < 93
+    arcade.visible = p.y >= 0 && p.y < 6.18 && Math.abs(p.z - crossingZ) < 81 && Math.abs(p.x + 72) < 93
     m.visible = Math.abs(p.y - 3) < 3.25 && Math.hypot(p.x + 38, p.z + 42) < 71
     if (!m.visible) return
     const now = clockText(time)

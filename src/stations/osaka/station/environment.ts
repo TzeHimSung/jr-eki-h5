@@ -1,6 +1,7 @@
 import * as T from 'three'
 import type { RenderSettings } from '../../../core/resolution.ts'
 import { tessellate } from '../../../core/surface.ts'
+import { lostFlight } from './lostPropertyLayout.ts'
 import { within, inRing, contains, onRamp, rampY } from '../../../core/world.ts'
 import {
   areas,
@@ -644,6 +645,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
       ix: number[] = [],
       polish: number[] = []
     for (const a of surfaces.filter((s) => s.y === y)) {
+      if (a.style === lostFlight.style) continue
       const { faces, points } = tessellate(a)
       const i = pos.length / 3
       for (const [a, b, c] of faces) ix.push(i + a, i + b, i + c)

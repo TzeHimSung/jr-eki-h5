@@ -3,7 +3,7 @@ import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel, steelGray } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { localMinutes } from '../rail/rail.ts'
-import { displayZones, jrDisplays, type DisplayZone } from './jrMediaLayout.ts'
+import { centralPosters, displayZones, jrDisplays, type DisplayZone } from './jrMediaLayout.ts'
 
 const chalk = 0xe7e4da,
   ink = 0x20232a,
@@ -316,11 +316,7 @@ export function jrMedia(scene: T.Scene) {
   const mezzanine = new T.Group(),
     frames = new Batch(mezzanine)
   scene.add(mezzanine)
-  for (const [z, count] of [
-    [-43.63, 5],
-    [35.81, 3],
-  ]) {
-    const w = 1.456 * count
+  for (const { z, count, width: w } of centralPosters) {
     const map = canvas(count * 368, 520, (c) => {
       for (let i = 0; i < count; i++) {
         const id = z < 0 ? (i === 0 ? 0 : i < 3 ? 2 : 3) : i

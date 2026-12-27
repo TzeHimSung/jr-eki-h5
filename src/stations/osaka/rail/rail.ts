@@ -104,7 +104,7 @@ function track(
     direction: number === 2 || number >= 22 || (number >= 7 && number <= 11) ? 1 : -1,
     barrier: [1, 2, 6, 7].includes(number)
       ? 'sliding'
-      : [3, 4, 5, 8].includes(number)
+      : number === 5 || number === 8
         ? 'rope'
         : number === 21
           ? 'screen'
@@ -134,7 +134,7 @@ export const tracks: Track[] = [
   track(6, 'JR神戸線', 'local', 7, 0x0072bc),
   track(7, 'JR京都線', 'local', 7, 0x0072bc),
   track(8, 'JR京都線', 'rapid', 12, 0x0072bc),
-  track(9, 'JR京都線', 'rapid', 8, 0x0072bc),
+  track(9, 'JR京都線', 'rapid', 12, 0x0072bc),
   track(10, 'JR京都線', 'rapid', 12, 0x0072bc),
   track(11, '北陸方面', 'express', 9, 0x0072bc),
   track(21, '関西空港方面', 'haruka', 9, 0xd62a20),
@@ -201,14 +201,10 @@ export function carAt(t: Track, along: number) {
   return { x: (a.x + b.x) / 2, y: t.y, z: (a.z + b.z) / 2, yaw: Math.atan2(a.z - b.z, b.x - a.x) }
 }
 
-// Cars are drawn west to east. No. 1 faces Tsuruga on Thunderbird and
-// Kyoto on HARUKA/Kuroshio, regardless of which way the train is moving.
-export function carNumber(t: Track, index: number) {
-  return t.number === 11 || t.stock === 'haruka' ? t.cars - index : index + 1
-}
-
-export function variantCarNumber(t: Track, stock: StockId, cars: number, index: number) {
-  return t.number === 11 || stock === '683' || stock === '281' || stock === '287-ocean' || stock === '285'
+// Cars are drawn west to east. No. 1 faces Kyoto on HARUKA, but
+// Shirahama on Kuroshio, even though both use tracks 21 and 24.
+export function variantCarNumber(_t: Track, stock: StockId, cars: number, index: number) {
+  return stock === '683' || stock === '281' || stock === '285'
     ? cars - index
     : index + 1
 }
@@ -219,7 +215,8 @@ export function variantCarDoors(t: Track, stock: StockId, cars: number, index: n
   const doors = stockDoors(stock)
   const n = variantCarNumber(t, stock, cars, index)
   if (stock === '287-red' && n !== 2 && n !== 6) return [doors[0]]
-  if ((stock === '287-ocean' || stock === '289-blue') && n !== 2 && n !== 5) return [doors[0]]
+  if (stock === '287-ocean' && n !== 4) return [doors[0]]
+  if (stock === '289-blue' && n !== 2 && n !== 5) return [doors[0]]
   if (stock === '683' && n !== 3 && n !== 4) return [doors[1]]
   if (stock === '281' && (n === 1 || n === 6)) return [doors[n === 1 ? 0 : 1]]
   if (stock === 'hot7000' && n !== 3) return [doors[0]]
@@ -228,27 +225,84 @@ export function variantCarDoors(t: Track, stock: StockId, cars: number, index: n
   return doors
 }
 
+export function seatClass(stock: StockId, car: number) {
+  if (!isExpressStock(stock)) return '乗車口'
+  if (stock === '281' && car >= 5 && car <= 7) return '自由席'
+  if (car === 1 && (stock === '287-ocean' || stock === '281' || stock === '683' || stock === '287-red'))
+    return 'グリーン車'
+  return '指定席'
+}
+
+export function berthOffset(t: Track, cars: number) {
+  // Both Osaka Higashi lengths depart from the same end. At a six-car
+  // stop the two empty positions are by the buffer, not one at each end.
+  return t.stock === 'east' ? (8 - cars) * carLength / 2 : 0
+}
+
+export function trainCentre(t: Track, state: TrainState) {
+  return state.offset + berthOffset(t, state.activeTrip.cars)
+}
+
+export function berthCenter(t: Track, cars: number, i: number) {
+  return berthOffset(t, cars) + (i - (cars - 1) / 2) * carLength
+}
+
+// Only the fixed floor signs and fixed-height barrier geometry use the
+// representative consist. Live signs, platform queues and doors use the
+// scheduled formation with exactly the same stop datum and door order.
+export function fixedFormation(t: Track) {
+  return jrVariants.get(t.number)!.find((v) => v.cars === t.cars)!
+}
+
+export function carNumber(t: Track, index: number) {
+  const { stock, cars } = fixedFormation(t)
+  return variantCarNumber(t, stock, cars, index)
+}
+
 export function carDoors(t: Track, index: number) {
-  const n = carNumber(t, index)
-  if (t.number === 3 && n !== 2 && n !== 6) return [t.doors[0]]
-  if (t.number === 11 && n !== 3 && n !== 4) return [t.doors[1]]
-  if (t.stock === 'haruka' && (n === 1 || n === 6)) return [t.doors[n === 1 ? 0 : 1]]
-  return t.doors
+  const { stock, cars } = fixedFormation(t)
+  return variantCarDoors(t, stock, cars, index)
+}
+
+export function formationDoors(t: Track, formation: Pick<ConsistVariant, 'stock' | 'cars'>) {
+  const { stock, cars } = formation
+  return Array.from({ length: cars }, (_, i) => {
+    const car = variantCarNumber(t, stock, cars, i)
+    const centre = berthCenter(t, cars, i)
+    return variantCarDoors(t, stock, cars, i).map((dx) => ({ s: centre + dx, car, index: i }))
+  }).flat()
 }
 
 export function doorCenters(t: Track) {
-  return Array.from({ length: t.cars }, (_, i) =>
-    carDoors(t, i).map((x) => (i - (t.cars - 1) / 2) * carLength + x),
-  ).flat()
+  return formationDoors(t, fixedFormation(t)).map(({ s }) => s)
 }
 
 export function barrierExtent(t: Track) {
   return t.barrier === 'screen' ? t.halfLength : (t.cars * carLength) / 2
 }
 
+// One main case and one auxiliary post per 20 m bay. The east end of
+// track 5 swaps their roles for limited expresses (YCS 0510-0515).
+// Values are scaled to this scene's common 20 m rolling-stock envelope.
+export function ropeCabinets(t: Track) {
+  if (t.barrier !== 'rope') return []
+  const offsets = t.number === 5
+    ? [2.2, 2.2, 4.62, 4.62, 4.62, 4.62, -4.62, -4.62, -4.62, -2.2, -2.5, -3.12]
+    : [-2.2, -2.2, -2.2, -4.62, 4.62, -4.62, -4.62, -4.62, -4.62, -4.62, -2.2, -2.2]
+  const half = barrierExtent(t)
+  const posts = []
+  for (const [i, u] of offsets.entries()) {
+    const x = i * carLength - half
+    const swapped = t.number === 5 && i >= 10
+    posts.push({ x, width: i === 0 ? 0.95 : t.number === 5 && i === 11 ? 0.68 : 1.98 })
+    posts.push({ x: x + carLength / 2 + u, width: swapped ? 1.98 : 0.68 })
+  }
+  posts.push({ x: half, width: 0.95 })
+  return posts
+}
+
 export function ropePosts(t: Track) {
-  // Three spans per car put the uprights between, not across, its three doors.
-  return Array.from({ length: t.cars * 3 + 1 }, (_, i) => (i * carLength) / 3 - barrierExtent(t))
+  return ropeCabinets(t).map((p) => p.x)
 }
 
 export function localMinutes(time: number) {

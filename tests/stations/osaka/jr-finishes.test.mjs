@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { Matrix4, MeshStandardMaterial, Raycaster, Scene, Vector3 } from 'three'
 import { disposeScene } from '../../../src/core/lifecycle.ts'
 import { localPoint, rampPoint } from '../../../src/core/world.ts'
-import { gates, places, walkY, ramps, start } from '../../../src/stations/osaka/world.ts'
+import { gates, westLeading, places, walkY, ramps, start } from '../../../src/stations/osaka/world.ts'
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
 
@@ -96,7 +96,7 @@ test('Four bridge patterns glow on solid stone piers in the paid West Gate waiti
     [...patterns].sort(),
     ['淀屋橋', '天神橋', '水晶橋', '戎橋'].map((b) => 'Bridge lattice ' + b).sort(),
   )
-  const west = ramps.filter((r) => r.from.y === 0 && r.from.x === -186)
+  const west = westLeading
   assert.equal(west.length, 6)
   for (const r of west)
     for (const d of [-0.79, 0, 0.79]) {
@@ -151,7 +151,7 @@ test('Umekita light islands have three panels, a light return above them, and do
 
 test('West Gate platform numbers mark the real stairpairs at the leading edge, with a continuous clear strip', () => {
   const g = scene.getObjectByName('West Gate waiting hall')
-  for (const r of ramps.filter((r) => r.from.x === -186)) {
+  for (const r of westLeading) {
     const platform = r.platform
     const pair = platform === 11 ? '11' : String(platform + 1) + ' / ' + platform
     const post = g?.getObjectByName('West platform ' + pair)
@@ -174,12 +174,24 @@ test('The lower stairs rise into an actual soffit, not an unlined opening throug
   }
 })
 
+test('The hall ceiling closes the public return behind Piccolo without dropping lights into the restaurant', () => {
+  tick(0, {x:56,y:0,z:43.1})
+  for (const [x,z] of [[53.46,43.751],[55.95,42.645],[58.443,44.272],[61.276,45.66]]) {
+    assert.equal(walkY(x,0,z),0)
+    const hits=ray(scene,x,1.64,z,0,1,0,2.72)
+    assert.ok(hits.some(h=>h.point.y>3.82&&h.point.y<4.24),[x,z].join())
+  }
+  const inside=ray(scene,55.56,1.822,33.88,0,1,0,2.27)
+  assert.ok(inside.length && inside[0].point.y>3.73)
+})
+
 test('The underside of each paid mezzanine has a finished ceiling at 1F with the Sakurabashi stair cut through it', () => {
   tick(0, { x: -70, y: 0, z: 20 })
   for (const [x, z] of [
     [-109, -12],
     [-35, -10],
-    [-70, 26.72],
+    [-70, 11.62],
+    [-74.8, 27.5],
     [81.94, -52.65],
     [104.83, 28.43],
     [68, 38.52],
@@ -258,7 +270,7 @@ test('The transverse tactile strip meets the warning mat before the Sakurabashi 
         z = m.elements[14]
     }
   })
-  assert.ok(z > 24 && z < 28, z)
+  assert.ok(z > 10.1 && z < 13.1, z)
   for (let i = 0; i <= 680; i++) {
     const x = -106 + i * 0.1
     assert.equal(walkY(x, 3, z, 0.31), 3, [x, z].join())

@@ -181,16 +181,22 @@ p.lane(6, -234.1, -69.86, -299.8, -69.86, 12)
 
 // Wind Garden follows w1347368421. Keep a covered lane, a planted
 // outdoor lane and the separate landing at the western end of LUCUA.
+export const windJunction: Point = [-128.21, -72.32]
 export const windPath: Point[] = [
-  [-181.33, -69.4],
+  [-180.88, -69.4],
   [-141.7, -69.2],
-  [-130.1, -68.7],
+  [-131.22, -68.7],
+  [-131.22, windJunction[1]],
+  windJunction,
+  [-125.41, -76.7],
+  [-125.41, -85.1],
+  [-129.7, -87.4],
 ]
 export const windBeds = [
   [-172.14, -64.13, 9.1, 1.53],
   [-155, -64.04, 14.68, 1.53],
   [-132.23, -79.52, 3.16, 6.49],
-  [-129.61, -65.37, 9.45, 1.31],
+  [-135.12, -65.37, 9.45, 1.31],
 ]
 p.polygon(
   6,
@@ -236,4 +242,4 @@ p.pin(
   'A walkway on the former railway bridge. LUCUA 1100 is east and the glass doors to Inogate Osaka are west.',
 )
 p.lane(6, -178.6, -69.1, -140.7, -69.1, 8)
-p.lane(6, -125.23, -83.91, -125.23, -69, 4)
+p.lane(6, -125.23, -83.91, -125.23, -73.3, 4)

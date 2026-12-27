@@ -15,7 +15,7 @@ test('Both sides of the paid M2 crossing show readable, outward-facing fascia an
   for (const word of ['A-1 BAKERY', 'Heart-in', '麺亭しおつる', 'おにぎり家一粒', 'BAGEL & BAGEL', 'miniらぽPLUS+'])
     assert.ok(words.has(word), word)
   for (const { name, x0, x1, side, y } of crossingShops) {
-    const hits = (h) => new Raycaster(new Vector3((x0 + x1) / 2, y + h, 27), new Vector3(0, 0, -side), 0, 3)
+    const hits = (h) => new Raycaster(new Vector3((x0 + x1) / 2, y + h, 11.6), new Vector3(0, 0, -side), 0, 3)
       .intersectObject(scene, true).filter((i) => !i.object.material.transparent)
     assert.ok(hits(2.2)[0]?.object.material.map?.isCanvasTexture, name)
     assert.ok(hits(0.88).some((i) => i.distance < 2.6), name)

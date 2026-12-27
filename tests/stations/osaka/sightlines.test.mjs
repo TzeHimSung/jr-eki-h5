@@ -198,6 +198,29 @@ test('A controller sweep covers the pin, the initial view and both full rides in
   }
 })
 
+test('An up-only and a down-only ride are surveyed at full length looking both ways', async () => {
+  const { surveySightlines } = await import('../../../tools/sightlines.mjs')
+  const ramps = [station.westBanks.get(81)[1], station.westBanks.get(82)[0]]
+  const views = new Map()
+  const { missed } = await surveySightlines({
+    world: { ...station, places: [], ramps }, audit: visualProbe(new Scene()),
+    onView(id, c) {
+      if (!id.startsWith('ramp:')) return
+      const r = ramps[Number(id.split(':')[1])]
+      const seq = views.get(id) ?? []
+      seq.push(along(r, c.p.x, c.p.z))
+      views.set(id, seq)
+    },
+  })
+  assert.deepEqual(missed, [])
+  assert.equal(views.size, 4)
+  for (const [id, samples] of views) {
+    const r = ramps[Number(id.split(':')[1])]
+    assert.ok(Math.min(...samples) < -0.9 && Math.max(...samples) > r.length + 0.9)
+    assert.equal(Math.sign(samples.at(-1) - samples[0]), r.direction)
+  }
+})
+
 test('An invalid pin is reported as a missed view instead of being checked from an imaginary floor', async () => {
   const { surveySightlines } = await import('../../../tools/sightlines.mjs')
   const world = { ...station, places: [{ id: 'bogus', x: 4000, y: 40, z: 4000 }], ramps: [] }

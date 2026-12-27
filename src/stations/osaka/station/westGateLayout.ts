@@ -1,5 +1,6 @@
-import type { Point, Spawn } from '../../../core/world.ts'
+import { orientedRect, type Point, type Spawn } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
+import { addWestCare, westCare, westCareSolids } from './westCareLayout.ts'
 
 // ============================================================================
 // JR Osaka Station 1F West Gate, Relocated Eki Marche Osaka UMEST (101-103 &
@@ -507,17 +508,6 @@ export const shuttleBusTotem = {
 } as const
 
 // ── 5. West Gate Paid Hall Key Element Specs ──
-// Freestanding white-marble restroom / accessible / baby-care core between
-// Platform 7/8 (#87, z=-15.1) and Platform 9/10 (#89, z=-36.4).
-export const westPaidRestroomSpec = {
-  id: 'westPaidRestroomCore',
-  x0: -180.8,
-  x1: -175.0,
-  z0: -30.0,
-  z1: -21.0,
-  h: 3.88,
-} as const
-
 export const westPaidStaffOfficeSpec = {
   id: 'westPaidStaffOffice',
   x0: -200.8,
@@ -652,7 +642,7 @@ export const westGateSolids: readonly WestSolidBox[] = [
   },
 
   // West Gate Paid Hall Freestanding Marble Restroom Core, Staffed Office, Fare Adj, AED, Lockers, CURICO, Benches, Exit Piers
-  { ...westPaidRestroomSpec, kind: 'restroomCore' },
+  ...westCareSolids.map((box) => ({ ...box, kind: 'restroomCore' as const })),
   { ...westPaidStaffOfficeSpec, kind: 'staffOffice' },
   { ...westPaidAedSpec, kind: 'aed' },
   { ...westPaidFareAdjSpec, kind: 'fareAdjustment' },
@@ -682,6 +672,18 @@ export const westGateSolids: readonly WestSolidBox[] = [
 // Ensures third-person camera stays cleanly beneath the faceted ceiling frieze,
 // railway viaduct girders (y=3.68), and West Gate overhead exit/transfer beams.
 export const westGateCameraCeilings: readonly WestCameraCeilingSpec[] = [
+  {
+    id: 'westCareCeiling',
+    y: 0,
+    clear: westCare.h - 0.08,
+    top: WEST_CEILING_Y,
+    outline: [
+      [westCare.x0, westCare.z0],
+      [westCare.x1, westCare.z0],
+      [westCare.x1, westCare.z1],
+      [westCare.x0, westCare.z1],
+    ],
+  },
   {
     id: 'westGateExteriorPlaza',
     y: 0,
@@ -773,13 +775,22 @@ for (const box of westGateSolids) {
 // Pedestrian crowd lanes across West Gate plaza, UMEST arcade, Yotsubashi-suji crosswalk & Paid Hall
 g.lane(0, -208.2, -48.0, -208.2, 42.0, 10) // West Gate front promenade past UMEST 101-103 & South plaza
 g.lane(0, -219.0, -34.0, -219.0, 32.0, 6) // West plaza past THE FOUNTAIN BOY (clear of sphere at x=-222)
-g.lane(0, -196.2, -52.0, -196.2, 37.0, 10) // West Gate Paid Hall main N-S concourse
-g.lane(0, -187.8, -50.0, -187.8, 34.0, 6) // Paid Hall east stair/escalator approach aisle
+g.lane(0, -197.42, -52, -197.42, 37, 10)
+g.lane(0, -188.32, -50, -188.32, 34, 6)
 g.lane(0, -170.35, -46.0, -170.35, 42.9, 8) // UMEST 201-205 terracotta arcade sidewalk
 g.lane(0, -196.0, 42.9, -128.0, 42.9, 10) // South West-Sakurabashi pedestrian crosswalk across Yotsubashi-suji
 g.lane(0, -143.8, -50.0, -143.8, 42.9, 8) // East under-viaduct sidewalk past shuttle bus stop
 
 // Discoverable 1F West Gate & UMEST pins (strictly zero CJK in en strings!)
+const akafuku = umestTenants.find((shop) => shop.code === '103')!
+const akafukuZ = (akafuku.z0 + akafuku.z1) / 2
+g.pin(
+  0, akafuku.x0 - 1.14, akafukuZ, 'umest' + akafuku.code, 'mall',
+  '赤福 · UMEST 西口', 'Akafuku · UMEST West Gate', akafuku.jp + ' エキマルシェ大阪ウメスト店',
+  '西口闸外北翼的伊势点心柜台，位于泡芙店北侧。',
+  'Ise sweets counter north of the cream puff shop, outside the West Gate.',
+  { aliases: [akafuku.jp, akafuku.en], arrival: [orientedRect(0, akafuku.x0 - 1, akafukuZ, 1.94, akafuku.z1 - akafuku.z0 - 1, 0)] },
+)
 g.pin(
   0,
   -218.2,
@@ -816,15 +827,4 @@ g.pin(
   '位于西口高架下红砖拱廊外侧的餐饮美食带，包含 7-Eleven Heart-in、串炸松叶、HUB 英式酒吧、くくる章鱼烧与烧肉さつま，南端紧邻四桥筋人行横道通往樱桥口。',
   'Unpaid terracotta under-viaduct dining arcade east of West Gate featuring 7-Eleven Heart-in, Kushikatsu Matsuba, British Pub HUB, Dotonbori Kukuru, and Yakiniku Satsuma beside the Yotsubashi-suji crosswalk to Sakurabashi.',
 )
-g.pin(
-  0,
-  -182.6,
-  -25.5,
-  'westPaidRestrooms',
-  'rail',
-  '西口检票内洗手间・育婴室',
-  'West Gate Paid Hall Restrooms & Baby Care',
-  '西口改札内 お手洗い・ベビー休憩室',
-  '位于 JR 西口检票大厅东侧 7/8 与 9/10 番站台楼梯之间的独立白大理石洗手间、无障碍卫生间与育婴室。',
-  'Freestanding white-marble restroom, accessible WC, and baby-care core inside the JR West Gate paid concourse between platforms 7/8 and 9/10.',
-)
+addWestCare(westGatePlan)

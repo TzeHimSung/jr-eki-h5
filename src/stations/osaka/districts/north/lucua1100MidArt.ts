@@ -1,3 +1,4 @@
+import { lostFlight } from '../../station/lostPropertyLayout.ts'
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
@@ -788,7 +789,8 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // Staggered warm sandstone / beige / taupe porcelain runner tiles along 1F corridor (case33/03)
   const tileStrips: readonly [number, number, number, number, number][] = [
     [-95.5, -76.4, -74.6, -68.8, 0xd8c8b2],
-    [-64.0, -33.6, -74.6, -68.8, 0xd8c8b2],
+    [-64.0, lostFlight.x0, -74.6, -68.8, 0xd8c8b2],
+    [lostFlight.x0, -33.6, -74.6, lostFlight.z0 - 0.124, 0xd8c8b2],
     [-76.4, -64.0, -70.2, -68.6, 0xd5c4ac],
   ]
   for (const [x0, x1, z0, z1, col] of tileStrips) {

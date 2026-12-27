@@ -1,9 +1,17 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
-import type { Pos } from '../../../core/world.ts'
+import { localPoint, type Pos } from '../../../core/world.ts'
+import { platforms } from '../rail/railProfiles.ts'
+import { drawUmekitaCare } from './umekitaCareArt.ts'
+import { umekitaStallCounts } from './umekitaCareLayout.ts'
+import { workRooms } from './umekitaBoothArt.ts'
+import { umekitaGuidance, umekitaHealthPods } from './umekitaServiceLayout.ts'
+import { healthPodArt } from './dotHealthArt.ts'
+import { tactile } from '../districts/underground/metroTactile.ts'
 import {
   JR,
   JR_LINES,
+  jrSplitBoard,
   drawArrow,
   drawFloorCircle,
   drawLineBadge,
@@ -28,13 +36,11 @@ import {
   laboTouchKioskSpec,
   laboWallSpec,
   paidAed96Spec,
-  sensorRestroomsSpec,
-  spacerLockerPairs,
+  drinkOffsets,
   umekitaB2Piers,
   umekitaLaboFrame,
   umekitaPortals,
   unpaidBenches,
-  unpaidInfoKioskSpec,
   type B1PortalSpec,
   type UmekitaB2PierSpec,
 } from './umekitaLaboLayout.ts'
@@ -45,7 +51,6 @@ const darkPanel = 0x5a5e64
 const titanium = 0x7d8186
 const satinAlum = 0xaab0b5
 const brushed = 0xc9ced2
-const champagneOlive = 0x9b9a72
 const paleOak = 0xb89b72
 const oakDark = 0x7a6042
 
@@ -440,7 +445,8 @@ function ginkgoRestroomPillarMat(worldW: number, worldH: number) {
         c.restore()
       }
       // Crisp white Woman & Man restroom silhouettes (h-relative spacing to prevent vertical overlap)
-      drawPictogram(c, w * 0.5, h * 0.28, h * 0.16, 'restroom', '#ffffff', '#111418')
+      drawPictogram(c, w * 0.3, h * 0.28, h * 0.2, 'restroomF', '#ffffff', '#111418')
+      drawPictogram(c, w * 0.7, h * 0.28, h * 0.2, 'restroomM', '#ffffff', '#111418')
       label(c, 'お手洗', w * 0.5, h * 0.445, h * 0.064, '#ffffff', 780, 'center', w * 0.86)
       label(c, 'Restroom', w * 0.5, h * 0.525, h * 0.04, '#f0f4f8', 640, 'center', w * 0.86)
       label(c, 'トイレDX · 多機能', w * 0.5, h * 0.585, h * 0.028, '#c8d2dc', 540, 'center', w * 0.86)
@@ -465,7 +471,8 @@ function restroomOccupancyLcdMat(
   worldH: number,
 ) {
   const accent = kind === 'women' ? '#e6557d' : kind === 'men' ? '#2678e0' : '#2bb557'
-  const count = kind === 'women' ? '残り個室 6/6' : kind === 'men' ? '残り個室 5/5' : '残り個室 2/2'
+  const n = umekitaStallCounts[kind]
+  const count = '残り個室 ' + n + '/' + n
   const en = kind === 'women' ? 'Women · Vacant' : kind === 'men' ? 'Men · Vacant' : 'Accessible · Vacant'
   return signMaterial(
     `umekita-restroom-occ-${kind}`,
@@ -511,7 +518,7 @@ function variableDigitalModuleMat(mod: 0 | 1 | 2, worldW: number, worldH: number
         drawPictogram(c, w * 0.34, h * 0.5, h * 0.56, 'wheelchair', '#ffffff', '#1d5696')
         c.fillStyle = '#333944'
         c.fillRect(w * 0.45, h * 0.16, 3, h * 0.68)
-        drawArrow(c, w * 0.54, h * 0.5, h * 0.52, 'up', '#ffffff')
+        drawArrow(c, w * 0.54, h * 0.5, h * 0.52, 'uturnLeft', '#ffffff')
         drawPictogram(c, w * 0.67, h * 0.5, h * 0.56, 'elevator', '#ffffff', '#12151a')
         label(c, '23・24', w * 0.86, h * 0.52, h * 0.46, '#ffffff', 780, 'center', w * 0.24)
       } else if (mod === 1) {
@@ -541,7 +548,7 @@ function variableDigitalModuleMat(mod: 0 | 1 | 2, worldW: number, worldH: number
       lit: true,
       name: `Umekita variable digital signage ${mod + 1}`,
       theme: 'jrDark',
-      arrows: mod === 2 ? ['right'] : mod === 0 ? ['up'] : undefined,
+      arrows: mod === 2 ? ['right'] : mod === 0 ? ['up', 'uturnLeft'] : undefined,
       texts: mod === 2 ? ['うめきた地下出口', 'Umekita Underground Exit'] : mod === 1 ? ['御堂筋線', '阪急電車', 'ノースゲートビル'] : ['23・24'],
       role: 'umekita-variable-digital',
     },
@@ -1013,6 +1020,71 @@ function b2PortalYellowHeaderMat(worldW: number, worldH: number) {
       role: 'umekita-b2-portal-header',
     },
   )
+}
+
+// The white return face names the tracks in the order seen coming
+// down the actual stairs. This is the reverse side of the yellow exit sign.
+function arrivalFace(p: B1PortalSpec) {
+  const order = [p.platform, p.platform + 1]
+  if (p.dx < 0) order.reverse()
+  const line = (n: number) => n === 21
+    ? ['関西空港・和歌山 方面', 'Kansai-airport, Wakayama']
+    : n === 24 ? ['新大阪・京都 方面', 'Shin-Osaka, Kyoto']
+      : ['新大阪・放出・久宝寺 方面', 'Shin-Osaka, Hanaten, Kyuhoji']
+  return signMaterial('umekita-b2-track-arrival-' + p.ref, p.w * 2, 0.57, (c, w, h) => {
+    c.fillStyle = '#f8f8f4'
+    c.fillRect(0, 0, w, h)
+    for (const [i, n] of order.entries()) {
+      const [jp, en] = line(n)
+      const x = i ? w * 0.51 : w * 0.116
+      label(c, String(n), w * (i ? 0.944 : 0.056), h * 0.5, h * 0.59, JR.exitInk, 760, 'center', w * 0.106)
+      c.fillStyle = n === 21 || n === 24 ? '#d62a20' : JR_LINES.F.bg
+      c.fillRect(x, h * 0.1, w * 0.372, h * 0.05)
+      label(c, jp, x, h * 0.42, h * 0.261, JR.exitInk, 760, 'left', w * 0.372)
+      label(c, en, x, h * 0.74, h * 0.17, JR.exitInk, 580, 'left', w * 0.372)
+    }
+  }, {
+    name: 'Umekita B2 track arrival ' + p.ref, role: 'umekita-b2-track-arrival', theme: 'jrWhite',
+    texts: order.flatMap((n) => [String(n), ...line(n)]), lit: true, pxPerMeter: 320,
+  })
+}
+
+const blueBelt = new T.MeshBasicMaterial({ color: 0x1e88ff, toneMapped: false, name: 'Umekita blue belt rail' })
+const blueCore = new T.MeshBasicMaterial({ color: 0x6ac0ff, toneMapped: false })
+
+function beltAprons(b: Batch, portal: B1PortalSpec) {
+  const { belt, beltU, length } = portal
+  const noEntry = signMaterial('umekita-belt-no-entry', 0.54, 0.54, (c, w, h) => {
+    c.fillStyle = '#fffdf2'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#cd3918'
+    c.beginPath()
+    c.arc(w / 2, h / 2, w * 0.462, 0, 2 * pi)
+    c.fill()
+    c.fillStyle = '#fff'
+    c.fillRect(w * 0.16, h * 0.414, w * 0.68, h * 0.172)
+  }, { name: 'Umekita one-way exit plate', theme: 'jrDark', pxPerMeter: 256, role: 'escalator-no-entry' })
+  const plate = new T.PlaneGeometry()
+  for (const d of [-1, 1]) {
+    const high = d > 0
+    const y = high ? 6 : 0, v = high ? length : 0
+    const boarding = belt.direction !== d
+    const z = v + d * 0.882
+    const width = 2 * belt.w - 0.18
+    b.block(beltU, y + 0.025, z, width, 0.024, 0.37, 0xe5ad2c)
+    for (let j = -6; j <= 6; ++j) for (let k = -1; k <= 1; ++k)
+      b.block(beltU + j * 0.1, y + 0.042, z + k * 0.088, 0.031, 0.015, 0.031, 0xffdc5a)
+    if (!boarding)
+      b.block(beltU, y + 0.035, v + d * 1.49, 0.58, 0.58, 1, 0xffffff, noEntry, 0, -pi / 2, 0, plate)
+    if (!boarding) continue
+    for (const s of [-1, 1]) {
+      const x = beltU + s * belt.w
+      b.block(x, y + 0.58, v + d * 0.638, 0.156, 1.15, 0.112, brushed, steel)
+      b.block(x, y + 0.957, v + d * 0.702, 0.143, 0.187, 0.02, 0x244351, steel)
+      b.block(x, y + 0.978, v + d * 0.72, 0.087, 0.085, 0.015, 0x8dffe1, glow)
+      b.block(x, y + 0.69, v + d * 0.706, 0.071, 0.071, 0.016, 0xc22d22)
+    }
+  }
 }
 
 // B2 full-height 0.90 m vivid yellow wraparound exit panel flanking portals (b2_umekita_22_23_tracks_higashi_2025.jpg)
@@ -1554,64 +1626,11 @@ function buildB1Concourse(scene: T.Scene) {
     }
   }
 
-  // 4. Sensor Restrooms + Accessible WC + Nursing Room (トイレDX) beside AE/97
-  {
-    const sr = sensorRestroomsSpec
-    const frontV = sr.v + sr.d * 0.5
-    // Structural core enclosure behind recessed portals
-    b.block(sr.u, 2.14, sr.v - 0.28, sr.w, 4.28, sr.d - 0.56, 0xded9ce)
-    // Champagne / olive-gold anodized aluminum flank panels (b1_umekita_sensor_restrooms_dx.jpg)
-    // Left divider pier tucked cleanly between Nursing Room (sr.u-2.55) and open vestibule (sr.u-2.32)
-    b.block(sr.u + 5.2, 2.14, frontV - 0.04, 3.8, 4.28, 0.08, champagneOlive, steel)
-    b.block(sr.u - 2.44, 2.14, frontV - 0.04, 0.24, 4.28, 0.08, champagneOlive, steel)
-    // Upper matte fascia beam carrying 3-module black-bg Variable Digital Signage
-    b.block(sr.u, 3.64, frontV - 0.06, sr.w, 1.28, 0.22, charcoal, steel)
-    for (const [mi, mod] of ([0, 1, 2] as const).entries()) {
-      const mu = sr.u + (mi - 1) * 3.92
-      b.wall(mu, 3.58, frontV + 0.075, 3.8, 0.72, 0, variableDigitalModuleMat(mod, 3.8, 0.72))
-    }
-    // Tall matte-black backlit ginkgo-leaf Restroom pillar on right of vestibule
-    const pillarU = sr.u + 2.65
-    b.block(pillarU, 1.54, frontV - 0.03, 1.44, 3.06, 0.12, 0x111418, steel)
-    b.wall(pillarU, 1.54, frontV + 0.055, 1.38, 3.02, 0, ginkgoRestroomPillarMat(1.38, 3.02))
-    // Recessed unobstructed lit restroom vestibule (u in [sr.u - 2.32, sr.u + 1.93] -> 4.25 m wide)
-    const vestU = sr.u - 0.15
-    // Aligned 1-to-1 beneath the 3 occupancy LCDs: Women (crimson), Men (cobalt), Accessible (emerald)
-    b.block(vestU - 1.44, 1.24, frontV - 0.42, 1.18, 2.48, 0.08, 0xa81c27)
-    b.block(vestU, 1.24, frontV - 0.42, 1.18, 2.48, 0.08, 0x1b4ca3)
-    b.block(vestU + 1.44, 1.24, frontV - 0.42, 1.14, 2.48, 0.08, 0x1d7c4c)
-    b.block(vestU, 2.52, frontV - 0.34, 4.32, 0.08, 0.72, 0xeae5db)
-    b.block(vestU, 2.46, frontV - 0.3, 4.08, 0.03, 0.28, 0xfff5e0, glow)
-    // 3 overhead live occupancy LCDs (空きあり: pink Women 6/6, blue Men 5/5, green Accessible 2/2)
-    for (const [oi, kind] of (['women', 'men', 'accessible'] as const).entries()) {
-      const ou = vestU + (oi - 1) * 1.44
-      b.block(ou, 2.74, frontV - 0.02, 1.4, 0.62, 0.08, 0x181c22, steel)
-      b.wall(ou, 2.74, frontV + 0.045, 1.36, 0.56, 0, restroomOccupancyLcdMat(kind, 1.36, 0.56))
-    }
-    // West wing: Nursing Room / Baby Care Room (ベビーケアルーム) glazed oak portico
-    const nurseU = sr.u - 4.75
-    b.block(nurseU, 1.48, frontV - 0.08, 4.4, 2.96, 0.12, paleOak)
-    b.block(nurseU, 1.34, frontV - 0.02, 2.4, 2.38, 0.04, 0xb8d4dc, clearPortalGlass)
-    b.wall(
-      nurseU,
-      2.74,
-      frontV + 0.045,
-      3.8,
-      0.52,
-      0,
-      umedaFaceMaterial(
-        { jp: 'ベビーケアルーム・授乳室', en: 'Baby Care · Nursing Room', icons: ['restroom'], align: 'center' },
-        3.8,
-        0.52,
-        'jrDark',
-        'Umekita Nursing Room header',
-      ),
-    )
-    // Tactile braille floor guide stand beside Nursing Room
-    const bm = sr.brailleMap
-    b.block(bm.u, 0.54, bm.v, bm.w - 0.08, 1.08, bm.d - 0.08, charcoal, steel)
-    b.block(bm.u, 1.1, bm.v, bm.w, 0.08, bm.d, brushed, steel, 0, 0.28, 0)
-  }
+  drawUmekitaCare(b, {
+    ginkgo: ginkgoRestroomPillarMat(1, 3.02),
+    status: (['women', 'men', 'accessible'] as const).map((kind) => restroomOccupancyLcdMat(kind, 1.36, 0.56)),
+    directions: ([0, 1, 2] as const).map((mod) => variableDigitalModuleMat(mod, 3.8, 0.72)),
+  })
 
   // 5. Central Spine Dual-Sided Overhead Variable Digital Signage Gantry (u = -14.0, v = 3.0)
   {
@@ -1634,6 +1653,24 @@ function buildB1Concourse(scene: T.Scene) {
     b.wall(cs.u - 0.175, y, cs.v + 1.84, modW, modH, -pi / 2, centralVariableSignMat('exitRight', modW, modH))
   }
 
+  // The second platform directory spans the next pair of columns.
+  // Looking back from the LABO end, the West transfer is on the right.
+  const inner = b1RoundColumns.filter((c) => c.id === 'colPaidMidN' || c.id === 'colPaidMidS')
+  const u = inner[0].u
+  const v = (inner[0].v + inner[1].v) / 2
+  const span = inner[1].v - inner[0].v - 2 * inner[0].r
+  b.block(u, 3.15, v, 0.215, 0.872, span + 0.066, charcoal, steel)
+  b.wall(u + 0.116, 3.15, v, span, 0.8, pi / 2,
+    jrSplitBoard('umekita-near-lifts', span, 0.8, [
+      { tone: 'dark', arrow: 'left', trackNum: '21・22', jp: '関西空港・和歌山方面', en: 'Kansai-airport, Wakayama', icons: ['elevator'] },
+      { tone: 'dark', arrow: 'right', trackNum: '23・24', jp: '新大阪・京都方面', en: 'Shin-Osaka, Kyoto', icons: ['elevator'] },
+    ]))
+  b.wall(u - 0.116, 3.15, v, span, 0.8, -pi / 2,
+    jrSplitBoard('umekita-labo-return', span, 0.8, [
+      { tone: 'exit', arrow: 'up', floor: 'B1', jp: 'うめきた地下出口', en: 'Umekita Underground Exit' },
+      { tone: 'transfer', arrow: 'right', trackNum: '1–11', jp: '西出口・のりかえ', en: 'West Exit · Transfer' },
+    ]))
+
   // 6. COLD+ Transparent Ekiben Vending Machine (見える駅弁自販機) + CURICO beside 21/22 balustrade
   {
     const ek = ekibenColdPlusSpec
@@ -1646,51 +1683,18 @@ function buildB1Concourse(scene: T.Scene) {
     // Companion twin CURICO beverage vending + 3-stream recycle bin (canvas drink-row texture)
     const cu = ekibenCuricoSpec
     const curicoMat = curicoVendingFrontMat(0.76, cu.h - 0.08)
-    for (const du of [-0.62, 0.24]) {
+    for (const du of drinkOffsets) {
       b.block(cu.u + du, cu.h * 0.5, cu.v, 0.8, cu.h, cu.d - 0.06, 0xe8ecf0, steel)
       b.wall(cu.u + du, cu.h * 0.5, cu.v + (cu.d - 0.06) * 0.5 + 0.024, 0.76, cu.h - 0.08, 0, curicoMat)
     }
     b.block(cu.u + 0.9, 0.46, cu.v, 0.42, 0.92, 0.68, 0x3b444c, steel)
   }
 
-  // 7. Orange/White SPACER / pikuraku Smart Lockers + Matte-Black STATION WORK Booths (Paid & Unpaid)
-  const lockerMat = spacerLockersFrontMat(3.12, 2.08)
-  const workBrandMat = stationWorkBrandingMat(0.72, 1.92)
-  for (const pair of spacerLockerPairs) {
-    const lk = pair.locker
-    const bt = pair.booth
-    const isEast = pair.face === 'east'
-    const rot = isEast ? pi / 2 : pi
-    b.block(lk.u, lk.h * 0.5, lk.v, lk.w, lk.h, lk.d, 0x3b4048, steel)
-    b.wall(
-      lk.u + (isEast ? lk.w * 0.5 + 0.024 : 0),
-      lk.h * 0.5,
-      lk.v + (isEast ? 0 : -lk.d * 0.5 - 0.024),
-      isEast ? lk.d - 0.08 : lk.w - 0.08,
-      lk.h - 0.08,
-      rot,
-      lockerMat,
-    )
-    // Matte-black STATION WORK telework booth with glass door & interior warm desk
-    b.block(bt.u, bt.h * 0.5, bt.v, bt.w, bt.h, bt.d, 0x16191f, steel)
-    b.block(bt.u, bt.h - 0.08, bt.v, bt.w + 0.04, 0.12, bt.d + 0.04, 0x262b34, steel)
-    // Front glazed door + warm interior workspace glow
-    const glassU = bt.u + (isEast ? bt.w * 0.5 - 0.01 : 0)
-    const glassV = bt.v + (isEast ? 0 : -bt.d * 0.5 + 0.01)
-    b.block(glassU, 1.18, glassV, isEast ? 0.04 : 0.88, 2.06, isEast ? 0.88 : 0.04, 0x9ec0d0, clearPortalGlass)
-    b.block(bt.u, 0.78, bt.v, 0.62, 0.06, 0.62, paleOak)
-    b.block(bt.u, 2.18, bt.v, 0.42, 0.04, 0.42, 0xfff0cc, glow)
-    // Side vertical STATION WORK branding panel
-    b.wall(
-      bt.u + (isEast ? 0 : bt.w * 0.5 + 0.024),
-      1.2,
-      bt.v + (isEast ? bt.d * 0.5 + 0.024 : 0),
-      0.72,
-      1.92,
-      isEast ? 0 : pi / 2,
-      workBrandMat,
-    )
-  }
+  for (const { runs } of umekitaGuidance)
+    for (const run of runs)
+      for (let i = 1; i < run.length; ++i) tactile(b, ...run[i - 1], ...run[i])
+
+  const updateBooths = workRooms(g, b, spacerLockersFrontMat(3.34, 2.06), stationWorkBrandingMat(0.68, 1.92))
 
   // 8. Illuminated AED Cabinet beside 96 Escalator
   {
@@ -1701,57 +1705,8 @@ function buildB1Concourse(scene: T.Scene) {
     b.wall(aed.u, 1.58, aed.v - aed.d * 0.5 - 0.026, 0.64, 0.4, pi, aedSignMat(0.64, 0.4))
   }
 
-  // 9. Unpaid Concourse AI Information Kiosk + East Wall Area Map + Continuous Hanging Signage
+  // Public east-wall directory and overhead wayfinding
   {
-    const ik = unpaidInfoKioskSpec
-    b.block(ik.u, 0.5, ik.v, ik.w, 1.0, ik.d, charcoal, steel)
-    b.block(ik.u, 1.02, ik.v, ik.w + 0.08, 0.08, ik.d + 0.08, paleOak)
-    b.block(ik.u, 2.34, ik.v, ik.w + 0.16, 0.36, ik.d + 0.16, charcoal, steel)
-    b.block(ik.u, 2.14, ik.v, ik.w - 0.1, 0.03, ik.d - 0.1, 0xfff5e0, glow)
-    for (const sx of [-1, 1]) {
-      for (const sz of [-1, 1]) {
-        b.block(ik.u + sx * (ik.w * 0.45), 1.68, ik.v + sz * (ik.d * 0.42), 0.09, 1.24, 0.09, brushed, steel)
-      }
-      b.wall(
-        ik.u + sx * (ik.w * 0.5 + 0.105),
-        2.34,
-        ik.v,
-        ik.d - 0.04,
-        0.3,
-        (sx * pi) / 2,
-        umedaFaceMaterial(
-          { jp: 'ご案内', en: 'Information', icons: ['info'], align: 'center' },
-          ik.d - 0.04,
-          0.3,
-          'jrDark',
-          `Umekita unpaid info header ${sx}`,
-        ),
-      )
-    }
-    for (const sz of [-1, 1]) {
-      b.wall(
-        ik.u,
-        2.34,
-        ik.v + sz * (ik.d * 0.5 + 0.105),
-        ik.w - 0.08,
-        0.3,
-        sz > 0 ? 0 : pi,
-        umedaFaceMaterial(
-          { jp: 'うめきた地下口 ご案内', en: 'Umekita Information', icons: ['info'], align: 'center' },
-          ik.w - 0.08,
-          0.3,
-          'jrDark',
-          `Umekita unpaid info front ${sz}`,
-        ),
-      )
-    }
-    // Interactive digital touchscreens on top of the counter
-    for (const du of [-0.52, 0.52]) {
-      b.block(ik.u + du, 1.26, ik.v, 0.56, 0.38, 0.12, 0x1a2028, steel)
-      b.block(ik.u + du, 1.28, ik.v + 0.07, 0.48, 0.3, 0.02, 0x8be4f8, glow)
-      b.block(ik.u + du, 1.28, ik.v - 0.07, 0.48, 0.3, 0.02, 0x8be4f8, glow)
-    }
-
     // Large backlit Area Map on the East unpaid wall (u = 35.72, facing -u)
     b.block(35.78, 1.72, 2.5, 0.09, 1.94, 5.56, charcoal, steel)
     b.wall(35.71, 1.72, 2.5, 5.4, 1.8, -pi / 2, unpaidAreaMapMat(5.4, 1.8))
@@ -1775,10 +1730,27 @@ function buildB1Concourse(scene: T.Scene) {
   }
 
   b.finish(95)
-  return { g, laboGlowMat }
+  return { g, laboGlowMat, updateBooths }
 }
 
 // ── B1 & B2 Escalator / Stair Portals (94–97) in Ramp-Local Frames ──
+
+// The tunnel modules follow the platform curve and leave out entire
+// coffers at stairs. Close the gaps with a lining cut to the four wells.
+function tunnelLining(b: Batch, material: T.Material) {
+  for (const p of platforms.filter((p) => p.y === UMEKITA_B2_Y)) {
+    const deck = new T.Shape(p.points.map(([x, z]) => new T.Vector2(x, z)))
+    for (const site of umekitaPortals) {
+      if (site.platform !== p.number) continue
+      const { from, w, back, yaw } = site
+      const hole = [[-1, 0.43], [1, 0.43], [1, back], [-1, back]].map(([d, v]) =>
+        new T.Vector2(...localPoint(from.x, from.z, yaw, d * (w + 0.17), v)),
+      )
+      deck.holes.push(new T.Path(hole))
+    }
+    b.block(0, 4.853, 0, 1, 1, 1, 0xf2f1ed, material, 0, pi / 2, 0, new T.ShapeGeometry(deck))
+  }
+}
 
 function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMat: T.Material) {
   const g = new T.Group()
@@ -1789,7 +1761,7 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
   scene.add(g)
 
   const b = new Batch(g)
-  const { w, length, moving, tracksLabel, zoneLetter } = portal
+  const { w, length, belt, beltU, tracksLabel, zoneLetter } = portal
   const hRise = 6.0
   const slope = Math.atan2(hRise, length)
   const span = Math.hypot(length, hRise)
@@ -1819,12 +1791,7 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
   // End-return frosted blue balustrade at the drop end (z = -0.1, closing the B1 floor cutout visually)
   b.block(0, 6.0 + 0.64, -0.1, (w + 0.18) * 2, 0.96, 0.045, 0x8ec2f0, frostedBlueGlass)
   b.block(0, 6.0 + 1.15, -0.1, (w + 0.2) * 2, 0.07, 0.09, brushed, steel)
-  // Brushed stainless NO ENTRY sensor bezel tucked cleanly inside the -1 jamb collision box
-  if (moving) {
-    const sx = -(w + 0.44)
-    b.block(sx, 6.0 + 0.54, length + 0.43, 0.22, 1.04, 0.02, brushed, steel)
-    b.block(sx, 6.0 + 0.84, length + 0.444, 0.12, 0.14, 0.008, 0xe84020, glow)
-  }
+  beltAprons(b, portal)
 
   // ── B. B2 Bottom Opening (y = 0 .. 4.62 in group coords): Glass Smoke Enclosure + Yellow Header + Blue LEDs ──
   const yellowHeader = b2PortalYellowHeaderMat(3.24, 0.52)
@@ -1832,15 +1799,14 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
   const cctvMat = cctvJambPlaqueMat(0.16, 0.8)
   const zoneMat = zoneLetterMat(zoneLetter, 0.34, 0.34)
 
-  // Overhead wide backlit yellow exit header beam cleanly ABOVE the y≈2.95..3.55 wayfinding sign box
-  // (y = 4.16 -> bottom 3.90 m) flanked by bold C / g yellow zone squares on the outer beam cheeks
-  const portalW = (w + 0.37) * 2
-  const beamW = portalW + 0.72
-  b.block(0, 4.18, -0.22, beamW, 0.68, 0.36, brushed, steel)
-  b.wall(0, 4.16, -0.425, 3.24, 0.52, pi, yellowHeader)
-  for (const s of [-1, 1]) {
-    b.wall(s * (beamW * 0.5 - 0.21), 4.16, -0.425, 0.34, 0.34, pi, zoneMat)
-  }
+  // A single lintel, with a white platform directory facing riders.
+  const beamW = (w + 0.46) * 2
+  b.block(0, 3.72, -0.22, beamW, 0.68, 0.36, brushed, steel)
+  b.block(0, 4.282, -0.22, beamW, 0.44, 0.36, satinAlum, steel)
+  b.wall(0, 3.72, -0.425, 3.24, 0.52, pi, yellowHeader)
+  b.wall(0, 3.72, -0.022, 2 * w, 0.57, 0, arrivalFace(portal))
+  for (const s of [-1, 1])
+    b.wall(s * (beamW * 0.5 - 0.21), 3.72, -0.425, 0.34, 0.34, pi, zoneMat)
   // Watertight white ribbed aluminum slat soffit hood sealing portal throat to B2 ceiling (z in [-1.5, +0.55])
   b.block(0, 4.56, -0.48, beamW + 0.08, 0.12, 2.1, 0xeeefec, whiteSoffitMat)
   for (const lx of [-w * 0.55, w * 0.55]) {
@@ -1869,20 +1835,34 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
     b.wall(gx + s * 0.085, 1.65, 0.62, 0.9, 2.7, (s * pi) / 2, yellowWrap)
   }
 
-  // Vivid cobalt-blue LED balustrade light strips raised onto the inner glass cheeks
-  // (b2_umekita_escalator_portal_glass.jpg: proud of glass ±0.025 & above steel skirt top 0.21)
-  if (moving) {
-    const blueLedMat = new T.MeshBasicMaterial({ color: 0x1e88ff, toneMapped: false })
-    const blueGlowCore = new T.MeshBasicMaterial({ color: 0x6ac0ff, toneMapped: false })
-    for (const sx of [-w + 0.055, -0.055, 0.055, w - 0.055]) {
-      // Main upper inner-balustrade cobalt-blue LED light line (y = hRise*0.5 + 0.72, cleanly visible!)
-      b.block(sx, hRise * 0.5 + 0.72, length * 0.5, 0.036, 0.088, span - 0.2, 0xffffff, blueLedMat, 0, -slope, 0)
-      b.block(sx, hRise * 0.5 + 0.72, length * 0.5, 0.042, 0.032, span - 0.24, 0xffffff, blueGlowCore, 0, -slope, 0)
-    }
-    for (const sx of [-w + 0.095, -0.095, 0.095, w - 0.095]) {
-      // Lower skirt-lip blue LED runner cleanly above the 0.21 m steel skirt base
-      b.block(sx, hRise * 0.5 + 0.27, length * 0.5, 0.032, 0.056, span - 0.3, 0xffffff, blueLedMat, 0, -slope, 0)
-    }
+  const { back, returnAt } = portal
+  for (const d of [-1, 1]) {
+    const x = d * (w + 0.22)
+    const depth = back - returnAt
+    const centre = (back + returnAt) / 2
+    b.block(x, 2.39, centre, 0.096, 4.74, depth, 0xa9adaf, steel)
+    b.block(x, 0.09, centre, 0.12, 0.18, depth, charcoal, steel)
+    b.block(x, 4.39, centre, 0.112, 0.08, depth, 0xb73137)
+    b.block(x, 5.25, length / 2, 0.112, 1.5, length, 0xe9ebec)
+    for (let i = 0; i < 5; i++)
+      b.block(x + d * 0.052, 2.29, returnAt + depth * i / 5, 0.013, 4.19, 0.018, darkPanel, steel)
+  }
+  b.block(0, 3, back, 2 * w + 0.44, 6, 0.1, 0xc6c9c9, steel)
+  b.block(0, 0.094, back + 0.06, 2 * w + 0.48, 0.18, 0.025, charcoal)
+  b.block(0, 1.15, back + 0.069, 1.14, 2.29, 0.032, darkPanel, steel)
+  b.block(0, 1.14, back + 0.094, 1.045, 2.22, 0.038, 0xc5c7c5, steel)
+  b.block(-0.381, 1.03, back + 0.129, 0.123, 0.032, 0.058, charcoal, steel)
+  b.block(0, 2.49, back + 0.09, 0.54, 0.2, 0.05, charcoal, steel)
+  b.wall(0, 2.49, back + 0.129, 0.52, 0.18, 0,
+    umedaFaceMaterial({ jp: '係員専用', en: 'Staff only', align: 'center' }, 0.52, 0.18, 'jrDark'))
+
+  // Only the moving belt has luminous cheeks. The neighbouring fixed
+  // flight has a continuous stone run and stainless handrails.
+  for (const d of [-1, 1]) {
+    const x = beltU + d * (belt.w - 0.055)
+    b.block(x, hRise / 2 + 0.72, length / 2, 0.036, 0.088, span - 0.2, 0xffffff, blueBelt, 0, -slope)
+    b.block(x, hRise / 2 + 0.72, length / 2, 0.042, 0.032, span - 0.24, 0xffffff, blueCore, 0, -slope)
+    b.block(x - d * 0.04, hRise / 2 + 0.27, length / 2, 0.032, 0.056, span - 0.3, 0xffffff, blueCore, 0, -slope)
   }
 
   b.finish(85)
@@ -1891,7 +1871,7 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
 
 // ── B2 Dense Structural Piers, Diagonal Stripe Capitals, Yellow Info Boards & Hydrants ──
 
-function buildB2Piers(scene: T.Scene, stripeCap: T.Material) {
+function buildB2Piers(scene: T.Scene, stripeCap: T.Material, soffit: T.Material) {
   const g = new T.Group()
   g.name = 'Umekita B2 Structural Piers and Info Boards'
   g.position.y = UMEKITA_B2_Y
@@ -1899,6 +1879,7 @@ function buildB2Piers(scene: T.Scene, stripeCap: T.Material) {
 
   const hydrantMat = hydrantLabelMat(0.32, 0.14)
   const b = new Batch(g)
+  tunnelLining(b, soffit)
 
   for (const pier of umekitaB2Piers) {
     const pg = new T.Group()
@@ -1963,10 +1944,13 @@ function buildB2Piers(scene: T.Scene, stripeCap: T.Material) {
 
 export function umekitaLaboArt(scene: T.Scene) {
   const b1 = buildB1Concourse(scene)
+  const health = new T.Group()
+  scene.add(health)
+  const booths = umekitaHealthPods.map((pod) => healthPodArt(health,pod))
   const stripeCap = diagonalStripeCapMaterial()
   const whiteSoffit = b2WhiteRibbedSoffitMaterial()
   const portals = umekitaPortals.map((portal) => buildPortalAssembly(scene, portal, whiteSoffit))
-  const b2Piers = buildB2Piers(scene, stripeCap)
+  const b2Piers = buildB2Piers(scene, stripeCap, whiteSoffit)
 
   const baseColor = new T.Color(0x28c8ba)
   const pulseColor = new T.Color(0x64f2e8)
@@ -1976,9 +1960,12 @@ export function umekitaLaboArt(scene: T.Scene) {
     const showB1 = p.y < 1 && p.y >= -12.5 && dist < 130
     const showB2 = p.y <= -5.5 && dist < 145
     b1.g.visible = showB1
+    health.visible = showB1
+    if (showB1) for (const update of booths) update(p)
     b2Piers.visible = showB2
     for (const pg of portals) pg.visible = showB1 || showB2
     if (showB1) {
+      b1.updateBooths(p)
       const wave = 0.5 + 0.5 * Math.sin(time * 0.85)
       b1.laboGlowMat.color.copy(baseColor).lerp(pulseColor, wave * 0.45)
     }

@@ -144,12 +144,17 @@ test('Upper tiled cheeks close the view into the plenum; adjoining 1F ceiling ba
     [106.243, 12.37],
     [105.557, 9.74],
     [85.33, -45.01],
+    [79.31, 31.403],
+    [68.34, 30.267],
     [78.46, 31.403],
     [80.895, 33.256],
     [69.821, 30.267],
   ]) {
     tick({ x, y: 0, z })
-    const roof = cast(scene, [x, 1.565, z], [0, 1, 0], 3.041)
+    const well = midoBanks.find((b) => b.id === 58)
+    const inside = well.ramps.some((r) => Math.abs(r.from.x - x) < r.w && z >= r.from.z && z <= r.to.z)
+    const roof = cast(scene, [x, 1.565, z], [0, 1, 0], inside ? 4.17 : 3.041)
+    if (inside) assert.ok(roof?.point.y > 5.5, 'unobstructed 58 well at ' + x)
     assert.ok(roof && roof.point.y > 2.24, JSON.stringify([x, z, roof?.point]))
   }
 })

@@ -7,9 +7,12 @@ import { cameraClip } from '../../../src/core/cameraClip.ts'
 import { controller } from '../../../src/core/controller.ts'
 import { landing, liftAt, liftFloor, liftStep } from '../../../src/core/lift.ts'
 import { makeGuide } from '../../../src/core/route.ts'
-import { localPoint } from '../../../src/core/world.ts'
+import { atDestination, rampArrows, routeSummary } from '../../../src/core/map.ts'
+import { across, beltLanding, inArrival, localPoint, rampPoint } from '../../../src/core/world.ts'
 import {
-  CROST_ESCALATORS,
+  CROST_AISLE,
+  crostEntrances,
+  sakuraLanding,
   SAKURA_HANGING_FLAGS,
   SAKURA_SHOWCASE_BAYS,
   SAKURA_SHOWCASE_BAY_W,
@@ -31,7 +34,6 @@ import {
   westGateMeetingPoints,
   westGatePlan,
   westGateStaff,
-  westPaidRestroomSpec,
   westPillarSheets,
 } from '../../../src/stations/osaka/station/westGateLayout.ts'
 import {
@@ -137,6 +139,19 @@ function raycast(scene, origin, dir, far = 20) {
 }
 
 const PHASE3_SURVEY_SPOTS = [
+  'crost-67-from-central',
+  'crost-67-from-b1',
+  'crost-68-from-west',
+  'crost-68-from-b1',
+  'crost-69-from-east',
+  'crost-69-from-b1',
+  'sakura-public-steps',
+  'sakura-public-belt',
+  'sakura-taxi-steps',
+  'crost-matsukiyo-entry',
+  'crost-matsukiyo-aisle',
+  'crost-matsukiyo-return',
+  'umest-akafuku-counter',
   'crost-esc67-southgate',
   'daimaru-b1-central-south',
   'crost-east-anker-aed',
@@ -199,8 +214,81 @@ test('Phase 3 Contracts: legacy umest/crost removed, 45 lifts, unique pins, zero
   }
 })
 
-test('Phase 3 CROST B1: #67/#68/#69 escalators, 24.6 m CROST<->Daimaru B1 public link, 15 tenants & Sakurabashi Ave wall/flags', async (t) => {
-  assert.equal(CROST_ESCALATORS.length, 3)
+test('CROST adjacent flights share one slab opening without a walkable strip over the well', () => {
+  const [left, pair, right] = crostEntrances.find((e) => e.ref === 67).flights
+  for (const [a, b] of [[left, pair], [pair, right], [sakuraLanding.steps, sakuraLanding.up]]) {
+    const d = Math.sign(across(a, b.from.x, b.from.z))
+    for (const t of [0.1, 0.5, 0.9]) {
+      const l = rampPoint(a, a.length * t, d * a.w)
+      const r = rampPoint(b, b.length * t, -d * b.w)
+      const x = (l.x + r.x) / 2, z = (l.z + r.z) / 2
+      assert.equal(w.walkY(x, 0, z), undefined)
+      assert.equal(w.surfaceAt(x, 0, z), undefined)
+    }
+  }
+})
+
+test('Sakurabashi exit: descend west by steps, not against the single up escalator', async (t) => {
+  const flights = crostPlan.ramps.filter((r) => r.from.x < -90)
+  const up = flights.find((r) => r.direction === 1)
+  const stairs = flights.find((r) => !r.moving && r.dx > 0.9)
+  const outside = flights.find((r) => !r.moving && Math.abs(r.dz) > 0.9)
+  assert.ok(up && stairs && outside, 'separate stair, one-way escalator and taxi-side stair')
+  assert.ok(up.from.z > stairs.from.z)
+  assert.deepEqual(rampArrows([up], 0, 6), [])
+  assert.equal(rampArrows([up], -6, 6)[0].label, '↑')
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const above = beltLanding(up, 1, true)
+  const below = beltLanding(up, 1, false)
+  const down = guide(below)(above)
+  assert.ok(down.some((p) => p.y < -1 && p.y > -5 && Math.abs(p.z - stairs.from.z) < stairs.w))
+  assert.ok(!down.some((p) => p.y < -1 && p.y > -5 && Math.abs(p.z - up.from.z) < up.w))
+  const midway = rampPoint(up, up.length / 2)
+  const forward = guide(above)(midway)
+  assert.ok(forward.length > 1 && forward.every((p) => p.y >= midway.y))
+  const back = guide(below)(midway)
+  const exit = back.findIndex((p) => p.y === 0)
+  assert.ok(exit > 0 && back.slice(0, exit).every((p) => p.y >= midway.y))
+  assert.ok(back.slice(exit).some((p) => p.y < -1 && p.y > -5 && Math.abs(p.z - stairs.from.z) < stairs.w))
+  assert.ok(guide(above)(below).some((p) => p.y < -1 && p.y > -5 && Math.abs(p.z - up.from.z) < up.w))
+  for (const r of flights) assert.ok(!w.paid(r.from) && !w.paid(r.to))
+})
+
+test('CROST: stairways by shops 12/13 and 7/8, central escalators flanked by steps', async (t) => {
+  const flights = [...crostPlan.ramps].sort((a, b) => a.from.x - b.from.x)
+  const shop = (n) => crostTenants.find((s) => s.num === n)
+  const gap = (n) => flights.filter((a) => a.from.x > shop(n + 1).x1 && a.from.x < shop(n).x0)
+  assert.deepEqual(gap(12).map((a) => a.moving), [false])
+  assert.deepEqual(gap(7).map((a) => a.moving), [false])
+  const central = gap(10)
+  assert.deepEqual(central.map((a) => a.moving), [false, true, false])
+  assert.ok(central[1].paired)
+  assert.ok(beltLanding(central[1], 1, false).x < beltLanding(central[1], -1, true).x)
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  for (const r of [...gap(12), ...central, ...gap(7)]) {
+    assert.ok(w.ramps.includes(r))
+    assert.deepEqual([r.from.y, r.to.y], [-6, 0])
+    const a = { ...rampPoint(r, -1.03), y: r.from.y }
+    const b = { ...rampPoint(r, r.length + 1.03), y: r.to.y }
+    for (const direction of [1, -1]) {
+      const start = r.moving ? beltLanding(r, direction, false) : direction > 0 ? a : b
+      const end = r.moving ? beltLanding(r, direction, true) : direction > 0 ? b : a
+      for (const p of [start, end]) {
+        assert.equal(w.walkY(p.x, p.y, p.z, 0.34), p.y)
+        assert.equal(w.paid(p), false)
+      }
+      const path = guide(end)(start)
+      assert.ok(path.length > 1)
+      assert.ok(path.every((q) => !w.paid(q)))
+      assert.ok(path.some((q) => q.y < -1 && q.y > -5 && Math.abs(q.x - r.from.x) < r.w))
+    }
+  }
+})
+
+test('Phase 3 CROST B1: three public approaches, CROST<->Daimaru B1 public link, 15 tenants & Sakurabashi Ave wall/flags', async (t) => {
+  assert.deepEqual(crostEntrances.map((a) => a.ref), [68, 67, 69])
   assert.equal(crostTenants.length, 15)
   assert.equal(SAKURA_SHOWCASE_BAYS, 7)
   assert.ok(Math.abs(SAKURA_SHOWCASE_BAYS * SAKURA_SHOWCASE_BAY_W - 42.448) < 0.01)
@@ -211,14 +299,15 @@ test('Phase 3 CROST B1: #67/#68/#69 escalators, 24.6 m CROST<->Daimaru B1 public
     assert.ok(tenantNames.includes(required), `missing CROST tenant ${required}`)
   }
 
-  // All 3 escalators (#68/#67/#69) are strictly public on both B1 and 1F
-  for (const esc of CROST_ESCALATORS) {
-    assert.equal(w.paid({ x: esc.from[0] - 1.5, y: -6, z: esc.from[1] }), false, `${esc.id} B1 must stay public`)
-    assert.equal(w.paid({ x: esc.to[0] + 1.5, y: 0, z: esc.to[1] }), false, `${esc.id} 1F must stay public`)
+  for (const entrance of crostEntrances) {
+    for (const r of entrance.flights) {
+      assert.equal(w.paid(r.from), false)
+      assert.equal(w.paid(r.to), false)
+    }
   }
 
-  // Verify 24.6 m gap between CROST (z=45) and Daimaru B1 (z=74) is continuously walkable & public
-  for (let z = 45; z <= 78; z += 2) {
+  // Walk from the realigned shop aisle all the way through the south connector.
+  for (let z = CROST_AISLE; z <= 78; z += 0.4) {
     assert.equal(w.walkY(4.6, -6, z, 0.35), -6, `CROST-Daimaru east boulevard blocked at z=${z}`)
     assert.equal(w.paid({ x: 4.6, y: -6, z }), false)
   }
@@ -245,7 +334,15 @@ test('Phase 3 CROST B1: #67/#68/#69 escalators, 24.6 m CROST<->Daimaru B1 public
   paintedTexts.length = 0
   const scene = new T.Scene()
   const updateCrost = crostArt(scene)
-  updateCrost({ x: 0, y: -6, z: 45 })
+  updateCrost({ x: 28, y: -6, z: CROST_AISLE })
+  for (const y of [3.03, 3.21]) {
+    assert.equal(raycast(scene, [-73.5, y, 41], [0, 0, 1], 3.3).length, 0,
+      'CROST 68 sign must not rise into the M2 branch to platform 1')
+  }
+  assert.ok(raycast(scene, [-73.5, 2.42, 41], [0, 0, 1], 3.3).length, '68 sign under the deck')
+  for (const z of [CROST_AISLE - 1.4, CROST_AISLE, CROST_AISLE + 1.6]) {
+    assert.equal(raycast(scene, [28, -5.82, z], [1, 0, 0], 61).length, 0, 'clear floor to the diagonal passage')
+  }
   let doubleSidedSigns = 0
   scene.traverse((o) => {
     if (o.isMesh && o.material?.map && o.material.side === T.DoubleSide) doubleSidedSigns++
@@ -287,15 +384,6 @@ test('Phase 3 West Gate & Relocated UMEST: 101-103 & 201-205 unpaid, THE FOUNTAI
   assert.equal(w.walkY(-170.35, 0, 36.0, 0.3), 0)
   assert.equal(w.paid({ x: -170.35, y: 0, z: 36.0 }), false)
 
-  // West Gate Paid Hall freestanding restroom core (87-89) sits inside paid zone
-  assert.equal(
-    w.walkY((westPaidRestroomSpec.x0 + westPaidRestroomSpec.x1) / 2, 0, (westPaidRestroomSpec.z0 + westPaidRestroomSpec.z1) / 2, 0.1),
-    undefined,
-    'West Paid Hall restroom core must block walkY',
-  )
-  const wc = pin('westPaidRestrooms')
-  assert.ok(wc && w.walkY(wc.x, 0, wc.z, 0.3) === 0 && w.paid(wc) === true)
-
   // West-Sakurabashi under-viaduct crosswalk across Yotsubashi-suji is walkable & publicly routable
   const cwZ = (viaductCrosswalkSouth.z0 + viaductCrosswalkSouth.z1) / 2
   for (let x = -170; x <= -144; x += 2) {
@@ -328,6 +416,104 @@ test('Phase 3 West Gate & Relocated UMEST: 101-103 & 201-205 unpaid, THE FOUNTAI
   assert.ok(text.includes('FOUNTAIN BOY'), 'missing THE FOUNTAIN BOY plaque/art text')
   assert.ok(text.includes('UMEST'), 'missing UMEST signage')
   assert.ok(text.includes('西出口') || text.includes('West Exit'), 'missing West Exit signage')
+})
+
+const westCareIds = [
+  'westPaidRestrooms', 'westPaidMen', 'westPaidWomen', 'westPaidAccessibleNorth', 'westPaidAccessibleSouth',
+  'westPaidBabyCare', 'westPaidChanging', 'westPaidNursingNorth', 'westPaidNursingSouth',
+]
+
+test('West care: enter either side of the directory, turn into the wash areas or nursery, and exit the other side', () => {
+  resetArt()
+  installCanvasMock()
+  paintedTexts.length = 0
+  const scene = new T.Scene()
+  westGateDetail(scene)({ x: -180, y: 0, z: -25.5 })
+  function walk(...points) {
+    for (let i = 1; i < points.length; i++) {
+      const [x, z] = points[i - 1], [X, Z] = points[i]
+      const d = Math.hypot(X - x, Z - z)
+      for (let j = 0; j <= Math.ceil(d * 10); j++) {
+        const f = j / Math.ceil(d * 10)
+        const p = { x: x + f * (X - x), y: 0, z: z + f * (Z - z) }
+        assert.equal(w.walkY(p.x, p.y, p.z, 0.38), 0, 'blocked ' + JSON.stringify(p))
+        assert.ok(w.paid(p))
+      }
+      for (const y of [0.25, 1.55]) {
+        assert.equal(raycast(scene, [x, y, z], [X - x, 0, Z - z], d).length, 0, 'art blocks ' + points[i])
+      }
+    }
+  }
+  walk([-185, -28.5], [-179.24, -28.5], [-179.24, -22.5], [-185, -22.5])
+  walk([-180.5, -28.5], [-180.5, -30.4], [-175.35, -30.4], [-175.35, -26.4])
+  walk([-179.24, -22.5], [-179.24, -20.6], [-175.35, -20.6], [-175.35, -24.6])
+  walk([-179.24, -25.5], [-182, -25.5], [-182, -26.4])
+  walk([-182, -25.5], [-182, -24.8], [-180.96, -24.8])
+  for (const text of ['お手洗いご案内図', 'ベビーケアルーム', '授乳室', 'バリアフリートイレ'])
+    assert.ok(paintedTexts.some((s) => s.includes(text)), text)
+  const top = (x, z) => raycast(scene, [x, 1.5, z], [0, -1, 0], 1.5)[0]?.point.y
+  for (const [firstX, z, count] of [[-182.1, -31.51, 4], [-182.1, -19.68, 4], [-177.67, -21.23, 2]]) {
+    for (let i = 0; i < count; i++) {
+      const x = firstX + i * 0.9
+      const rim = top(x + 0.245, z), bowl = top(x + 0.09, z)
+      assert.ok(rim > 0.75 && bowl > 0.58 && bowl < rim - 0.06, 'missing recessed basin ' + [x, z])
+    }
+  }
+  for (const [x, z, dx, dz, far] of [
+    [-185, -25.5, 1, 0, 1.2], [-175.35, -26.4, 0, 1, 1], [-175.35, -24.6, 0, -1, 1],
+    ...[-27.25, -23.75].map((z) => [-179.24, z, 1, 0, 1.3]),
+    ...[-26.4, -24.8].map((z) => [-182, z, -1, 0, 1]),
+  ]) assert.ok(raycast(scene, [x, 1.5, z], [dx, 0, dz], far).length, 'missing wall or door at ' + [x, z])
+})
+
+test('West care: only the correct side of each doorway or counter counts as arrival', () => {
+  const places = westCareIds.map(pin)
+  for (const [i, dest] of places.entries()) {
+    assert.ok(dest?.arrival?.length && w.paid(dest), westCareIds[i])
+    assert.equal(w.zone(dest), dest)
+    assert.equal(w.walkY(dest.x, 0, dest.z, 0.38), 0, dest.id)
+    assert.deepEqual(places.filter((q) => atDestination(w, dest, q)).map((q) => q.id), [dest.id])
+    for (const q of [{ ...dest, y: 6 }, { x: -184.5, y: 0, z: dest.z }, { x: -170.4, y: 0, z: dest.z }]) {
+      assert.equal(atDestination(w, q, dest), false)
+      assert.notEqual(w.zone(q), dest)
+    }
+  }
+  // Walking down the middle of the gallery does not visit either sliding door.
+  for (const z of [-27.25, -25.5, -23.75]) {
+    const q = { x: -179.24, y: 0, z }
+    assert.deepEqual(places.filter((p) => atDestination(w, q, p)).map((p) => p.id), ['westPaidRestrooms'])
+    assert.equal(w.zone(q), pin('westPaidRestrooms'))
+  }
+  for (const [x, z] of [[-181.3, -26.4], [-182, -25.5], [-181.3, -24.75]]) {
+    const q = { x, y: 0, z }
+    assert.equal(w.zone(q), pin(z === -24.75 ? 'westPaidChanging' : 'westPaidBabyCare'))
+    assert.equal(atDestination(w, q, pin('westPaidRestrooms')), false)
+  }
+  for (const [x, z] of [
+    [-183.4, -26.4], [-183.4, -24.8], [-181, -23.8], [-181, -31.6], [-181, -19.4],
+    [-177.2, -27.25], [-177.2, -23.75], [-177.2, -25.5], [-175.35, -25.5], [-173, -28], [-173, -22],
+  ]) {
+    assert.equal(w.walkY(x, 0, z), undefined, 'private room, partition or fixture ' + [x, z])
+    assert.ok(places.every((p) => !inArrival({ x, y: 0, z }, p.arrival)), 'arrival in solid ' + [x, z])
+  }
+})
+
+test('West care routes: one ticket crossing from Atrium, none between the two paid lift approaches', async (t) => {
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const passage = pin('westPaidRestrooms')
+  for (const [from, to] of [[w.start, passage], [passage, w.start]]) {
+    const path = guide(to)(from)
+    assert.equal(routeSummary(w, path).gateCrossings, 1)
+  }
+  for (const id of westCareIds) {
+    const p = pin(id)
+    assert.ok(p, 'missing destination ' + id)
+    const enter = guide(p)(pin('westLift9')), leave = guide(pin('westLift7'))(p)
+    assert.ok(enter.length > 1 && leave.length > 1, id)
+    assert.ok(atDestination(w, enter.at(-1), p), id)
+    assert.ok([...enter, ...leave].every((q) => q.y === 0 && w.paid(q)), id)
+  }
 })
 
 test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62 & 1F North Soffit', async (t) => {
@@ -381,6 +567,12 @@ test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62
   const scene = new T.Scene()
   const tickHalls = halls(scene)
   waterCurtain(scene)
+  tickHalls(0, { x: -3, y: 0, z: 39 })
+  const [west, middle] = crostEntrances.find((v) => v.ref === 67).flights
+  assert.equal(raycast(scene, [middle.to.x + 0.13, 0.5, middle.to.z + 4.5], [0, -1, 0], 1).length, 0,
+    'no strip of floating tactile paving above the CROST escalators')
+  assert.ok(raycast(scene, [west.to.x, 0.5, west.to.z - 1.04], [0, -1, 0], 1).some((h) => h.point.y > 0.03),
+    'the central guide must reach a fixed staircase')
   tickHalls(0, { x: 79, y: 0, z: 50 })
   const southGateGroup = scene.getObjectByName('JR South Gate')
   assert.ok(southGateGroup, 'missing JR South Gate group')
@@ -512,8 +704,8 @@ test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62
   }
 })
 
-test('Phase 3 4K Survey Spots: all 19 spots exist, are walkable, and pass full shoulder-camera sightline audit', async (t) => {
-  assert.equal(PHASE3_SURVEY_SPOTS.length, 19)
+test('CROST, West Gate and Midosuji 4K spots exist, are walkable and pass shoulder-camera audit', async (t) => {
+  assert.equal(new Set(PHASE3_SURVEY_SPOTS).size, 32)
   const spots = PHASE3_SURVEY_SPOTS.map((name) => {
     const spot = surveySpots.find((s) => s[0] === name)
     assert.ok(spot, `missing Phase 3 survey spot ${name}`)

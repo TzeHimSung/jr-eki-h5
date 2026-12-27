@@ -45,14 +45,17 @@ for (const no of [9, 7, 5, 3] as const) {
       site.stairs(0, offset, 0, offset, length, half, single ? true : 'pair')
       const flight = midoWells.ramps.at(-1)!
       flight.platform = no
-      // At the evening reference time the extra western lane is
-      // modelled downward. It cannot be traversed backwards by Detour.
+      // The extra western belt is an evening operating assumption;
+      // the near-gate 9/10 bank has two signed descending lanes.
       if (single) flight.direction = -1
       bank.ramps.push(flight)
     }
     if (triple) {
       run(0.795, 1.448)
       run(-1.511, 0.732, true)
+    } else if (bank.id === 37) {
+      run(-0.642, 0.61, true)
+      run(0.642, 0.61, true)
     } else run(0, 1.243)
     // Full-height tiled cheeks and a closed room under the high end
     // of the incline. Keep the public path to the side, never through it.
@@ -110,7 +113,7 @@ g.pin(
   '御堂筋口·站台换乘厅',
   'Midosuji Transfer Hall',
   '御堂筋口 改札内 3–10番のりば',
-  '御堂筋口内两排扶梯之间的通道。东侧两条、西侧三条扶梯通往各座 3 至 10 番站台。前往 1、2 或 11 番时要经过夹层。',
-  'Between the two rows of escalators inside Midosuji Gate. Each island for tracks 3–10 has two belts on the east and three on the west. Use the mezzanines for 1, 2 and 11.',
+  '御堂筋口内两排扶梯之间的通道。东侧两条、西侧三条扶梯通往各座 3 至 10 番站台。9、10 番靠近闸机的两条只下行，请走西排上楼。前往 1、2 或 11 番时要经过夹层。',
+  'Between the two rows of escalators inside Midosuji Gate. Each island for tracks 3–10 has two belts on the east and three on the west. For 9 and 10, board on the west. Use the mezzanines for 1, 2 and 11.',
 )
 export const transferHall = midoWells.pins[0]

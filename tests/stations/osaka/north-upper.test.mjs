@@ -71,10 +71,10 @@ test('Paired escalators have separate up/down guidance and no invented middle st
       assert.ok(path.length, 'no bridge at ' + JSON.stringify(r))
       const inFlight = path.filter((q) => onRamp(r, q.x, q.z) && Math.abs(rampY(r, q.x, q.z) - q.y) < 0.1)
       assert.ok(
-        inFlight.length > 5 && inFlight.every((q) => across(r, q.x, q.z) * d > 0.3),
+        inFlight.length > 5 && inFlight.every((q) => Math.abs(across(r, q.x, q.z) - beltCenter(r, d)) < 0.15),
         JSON.stringify([r, d]),
       )
-      const riding = rampPoint(r, r.length * 0.43, r.w * 0.5 * d)
+      const riding = rampPoint(r, r.length * 0.43, beltCenter(r, d))
       const part = guide(b)(riding)
       assert.ok(
         part.length && part.slice(1).every((q, i) => (q.y - part[i].y) * d >= -0.0001),
@@ -260,7 +260,7 @@ test('Staying still at an escalator exit keeps navigation alive and on the corre
                 q.y === c.p.y &&
                 (r.direction
                   ? Math.abs(across(r, q.x, q.z)) < r.w - 0.3
-                  : Math.sign(across(r, q.x, q.z)) === d),
+                  : Math.sign(across(r, q.x, q.z)) === Math.sign(beltCenter(r, d))),
             ),
         )
     }
@@ -285,7 +285,7 @@ test('An approach inside either pair of landing posts first joins the flat conco
               path[1]?.y !== p.y ||
               (r.direction
                 ? Math.abs(across(r, path[1].x, path[1].z)) > r.w - 0.3
-                : Math.sign(across(r, path[1].x, path[1].z)) !== d)
+                : Math.sign(across(r, path[1].x, path[1].z)) !== Math.sign(beltCenter(r, d)))
             )
               bad.push([r.from, high, d, side, extension])
           }

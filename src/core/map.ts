@@ -1,9 +1,9 @@
-import type { Pos, Place, Ramp, WalkMap } from './world.ts'
+import { beltCenter, inArrival, rampPoint, type Pos, type Place, type Ramp, type Rect, type WalkMap } from './world.ts'
 import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import type { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
 import type { Controller } from './controller.ts'
-import { landing, liftAt, liftFloor, liftStep, type LiftBank } from './lift.ts'
+import { landing, liftAt, liftDisplay, liftStep, type LiftBank } from './lift.ts'
 
 export type MapFilter = 'all' | 'rail' | 'mall' | 'view' | 'lift'
 
@@ -34,6 +34,68 @@ export function matchesPlace(
 
 const colors: Record<string, string> = { mall: '#f99c91', rail: '#76c2ff', view: '#74dbc4' }
 const font = '"Segoe UI","Microsoft YaHei",sans-serif'
+
+const normalize = (word: string) => word.trim().normalize('NFKC').toLowerCase()
+export function searchRank(p: Place, term: string) {
+  const names = [p.name['zh-CN'], p.name.en, p.jp, ...(p.aliases ?? [])].map(normalize)
+  if (names.includes(term)) return 0
+  if (names.some((s) => s.startsWith(term))) return 1
+  return 2
+}
+
+// Keep detailed premises out of the overview, but never hide an active destination.
+export function floorMarkers(
+  pins: Place[],
+  scale: number,
+  tiny: boolean,
+  choice?: Place,
+  dest?: Place,
+  matches?: Set<Place>,
+) {
+  const main: Place[] = [],
+    detail: Place[] = [],
+    priority: Place[] = []
+  for (const p of pins) {
+    if (p === choice || p === dest || matches?.has(p)) priority.push(p)
+    else if (!p.arrival) main.push(p)
+    else if (!tiny && scale >= 3) detail.push(p)
+  }
+  const visible = [...priority, ...main]
+  const spacing = (20 / scale) ** 2
+  for (const p of detail)
+    if (!visible.some((q) => (p.x - q.x) ** 2 + (p.z - q.z) ** 2 < spacing)) visible.push(p)
+  return visible
+}
+
+// Short flights inside a concourse change walking height but do not create
+// a floor button. Keep actual coordinates for walking and arrival checks.
+export function mapLevels({ places, levels, floorIndex }: Pick<WalkMap, 'places' | 'levels' | 'floorIndex'>) {
+  const byLevel = new Map(levels.map((h) => [h, [] as Place[]]))
+  const floors = new Map<Place, number>()
+  for (const p of places) {
+    const level = levels[floorIndex(p.y, p)]
+    floors.set(p, level)
+    byLevel.get(level)!.push(p)
+  }
+  return { byLevel, floorOf: (p: Place) => floors.get(p) ?? levels[floorIndex(p.y, p)] }
+}
+
+export function otherFloorMarkers(
+  places: Place[], floor: number, scale: number, dest?: Place, floorOf = (p: Place) => p.y,
+) {
+  const result: Place[] = []
+  const occupied = new Set<number>()
+  const sorted = places
+    .filter((p) => floorOf(p) !== floor && (p === dest || (!p.arrival && !p.id.startsWith('track'))))
+    .sort((a, b) => Number(b === dest) - Number(a === dest) || Math.abs(a.y - floor) - Math.abs(b.y - floor))
+  for (const p of sorted) {
+    const cell = Math.round((p.x * scale) / 8) * 65536 + Math.round((p.z * scale) / 8)
+    if (occupied.has(cell)) continue
+    occupied.add(cell)
+    result.push(p)
+  }
+  return result
+}
 // The footprint is visible on both levels, but a one-way belt can
 // only be boarded at one end. At ordinary zoom use one arrow per bank.
 export function rampArrows(ramps: Ramp[], floor: number, scale: number) {
@@ -43,9 +105,8 @@ export function rampArrows(ramps: Ramp[], floor: number, scale: number) {
     const up = a.from.y === floor
     if (!up && a.to.y !== floor) continue
     if (a.direction && a.direction !== (up ? 1 : -1)) continue
-    const x = (a.from.x + a.to.x) * 0.5,
-      z = (a.from.z + a.to.z) * 0.5,
-      label = up ? '↑' : '↓'
+    const { x, z } = rampPoint(a, a.length / 2, a.paired ? beltCenter(a, up ? 1 : -1) : 0)
+    const label = up ? '↑' : '↓'
     const near = result.find((m) => Math.abs(m.x - x) * scale < 13 && Math.abs(m.z - z) * scale < 16)
     if (!near) result.push({ x, z, label })
     else if (near.label !== label) near.label = '↕'
@@ -56,6 +117,12 @@ export function rampArrows(ramps: Ramp[], floor: number, scale: number) {
 export function atDestination(world: WalkMap, position: Pos, dest: Place) {
   const lift = liftAt(world, dest)
   if (lift) return position.y === dest.y && liftAt(world, position) === lift
+  if (dest.arrival)
+    return (
+      inArrival(position, dest.arrival) &&
+      world.paid(position) === world.paid(dest) &&
+      world.walkY(position.x, position.y, position.z) === position.y
+    )
   return (
     Math.hypot(position.x - dest.x, position.y - dest.y, position.z - dest.z) <
     (dest.id.startsWith('track') ? 1.7 : 2.7)
@@ -100,6 +167,9 @@ export function maps(
   guide: Awaited<ReturnType<typeof makeGuide>>,
 ) {
   const { surfaces, obstacles, places, ramps, floorIndex, floorNames, levels, zone } = world
+  const { byLevel, floorOf } = mapLevels(world)
+  const atlasMarkers = new Set<Place>()
+  let matches: Set<Place> | undefined
 
   const atlas = el<HTMLCanvasElement>('atlas'),
     mini = el<HTMLCanvasElement>('radar')
@@ -145,6 +215,9 @@ export function maps(
       scale = tiny ? w / 164 : zoom
     const X = (v: number) => w / 2 + (v - fx) * scale,
       Z = (v: number) => h / 2 + (v - fz) * scale
+    const pins = byLevel.get(floor) ?? []
+    const visible = floorMarkers(pins, scale, tiny, tiny ? undefined : choice, dest, tiny ? undefined : matches)
+    if (!tiny) atlasMarkers.clear()
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
     ctx.fillStyle = '#17283a'
     ctx.fillRect(0, 0, w, h)
@@ -209,6 +282,32 @@ export function maps(
       ctx.fillStyle =
         a.style === 'park' ? '#386957' : a.style === 'paid' || a.style === 'platform' ? '#326f88' : '#506980'
       ctx.fill('evenodd')
+    }
+    if (!tiny && scale >= 3) {
+      // Use the actual arrival polygons rather than making a second map of shop fronts.
+      const trace = (a: Rect) => {
+        outline(a.ring ?? [[a.x0, a.z0], [a.x1, a.z0], [a.x1, a.z1], [a.x0, a.z1]])
+        ctx.closePath()
+      }
+      ctx.strokeStyle = '#98d2cc99'
+      for (const p of pins) {
+        for (const a of p.arrival ?? []) {
+          if (X(a.x1) < 0 || X(a.x0) > w || Z(a.z1) < 0 || Z(a.z0) > h) continue
+          trace(a)
+          ctx.fillStyle = '#64c5bb38'
+          ctx.fill()
+          ctx.stroke()
+          if (!a.exclude) continue
+          ctx.save()
+          ctx.clip()
+          ctx.fillStyle = '#334861'
+          for (const solid of a.exclude) {
+            trace(solid)
+            ctx.fill()
+          }
+          ctx.restore()
+        }
+      }
     }
     for (const t of world.tracks) {
       if (t.y !== floor) continue
@@ -301,17 +400,14 @@ export function maps(
     }
     // Ghost landmarks from other levels take lower priority than this floor's labels.
     const secondaryLabels: [string, number, number][] = []
-    const secondary = places
-      .filter((p) => p.y !== floor)
-      .sort((a, b) => Math.abs(b.y - floor) - Math.abs(a.y - floor))
-    for (const p of secondary) {
-      if (p.id.startsWith('track') && p !== dest) continue
+    for (const p of otherFloorMarkers(places, floor, scale, dest, floorOf)) {
       const cx = X(p.x),
         cy = Z(p.z)
       if (cx < 0 || cx > w || cy < 0 || cy > h || Math.hypot(cx - X(c.p.x), cy - Z(c.p.z)) < (tiny ? 15 : 36))
         continue
-      if (places.some((o) => o.y === floor && Math.abs(cx - X(o.x)) < 65 && Math.abs(cy - Z(o.z)) < 33))
+      if (visible.some((o) => Math.abs(cx - X(o.x)) < 65 && Math.abs(cy - Z(o.z)) < 33))
         continue
+      if (!tiny) atlasMarkers.add(p)
       ctx.globalAlpha = tiny ? 0.85 : 0.77
       ring(cx, cy, tiny ? 2.7 : 4, colors[p.kind])
       if (!tiny || world.miniLabels.includes(p.id))
@@ -369,20 +465,21 @@ export function maps(
     }
     const primaryLabels: [Place, number, number, boolean][] = []
     const drawnLifts = !tiny && scale > 0.85
-    for (const p of places) {
-      if (p.y !== floor) continue
+    const here = tiny ? zone(c.p) : undefined
+    for (const p of visible) {
       const cx = X(p.x),
         cy = Z(p.z),
         highlight = (!tiny && p === choice) || p === dest,
         isLift = drawnLifts && !!liftAt(world, p)
       if (cx < 0 || cx > w || cy < 0 || cy > h) continue
+      if (!tiny) atlasMarkers.add(p)
       if (highlight) ring(cx, cy, 15, '#ffc34c66')
       if (!isLift) {
         ring(cx, cy, tiny ? 5 : 9, '#102238')
         ring(cx, cy, tiny ? 3 : 6, highlight ? '#ffc34c' : colors[p.kind])
       }
       if (highlight) primaryLabels.unshift([p, cx, cy, true])
-      else if (!tiny || p === zone(c.p)) primaryLabels.push([p, cx, cy, false])
+      else if (!tiny || p === here) primaryLabels.push([p, cx, cy, false])
     }
     if (drawnLifts) {
       for (const m of liftMarkers(world, floor)) {
@@ -413,7 +510,7 @@ export function maps(
     for (const [word, cx, cy] of secondaryLabels)
       label(word, cx, cy, tiny ? 10 : 16, tiny ? 10 : 13, '#cee1ef')
     ctx.globalAlpha = 1
-    if (!tiny && hovered && hovered !== choice) {
+    if (!tiny && hovered && hovered !== choice && atlasMarkers.has(hovered)) {
       const hx = X(hovered.x),
         hy = Z(hovered.z)
       if (hx >= -40 && hx <= w + 40 && hy >= -40 && hy <= h + 40) {
@@ -500,8 +597,9 @@ export function maps(
     if (p && focus) {
       x = p.x
       z = p.z
-      y = p.y
+      y = floorOf(p)
       if (zoom < 2.5) zoom = 2.5
+      if (p.arrival) zoom = Math.max(zoom, 8)
       if (p.id.startsWith('track')) zoom = Math.max(zoom, 6)
     }
     floors()
@@ -532,20 +630,28 @@ export function maps(
       p.name['zh-CN'],
       p.name.en,
       p.jp,
+      ...(p.aliases ?? []),
       dictionaries['zh-CN'][p.kind],
       dictionaries.en[p.kind],
       ...(isLift ? [dictionaries['zh-CN'].elevator, dictionaries.en.elevator, dictionaries.en.filterLifts] : []),
     ]
-    return { button: b, name, place: p, isLift, search: terms.join('\n').normalize('NFKC').toLowerCase() }
+    return { button: b, name, place: p, isLift, search: normalize(terms.join('\n')), rank: 0 }
   })
+  let filtered = destinations
   function applyFilter() {
-    const term = input.value.trim().normalize('NFKC').toLowerCase()
-    let visible = 0
-    for (const item of destinations) {
+    const term = normalize(input.value)
+    filtered = destinations.filter((item) => {
       const show = matchesPlace(item.place, item.isLift, activeFilter, item.search, term)
       item.button.hidden = !show
-      if (show) visible++
-    }
+      if (show && term) item.rank = searchRank(item.place, term)
+      return show
+    })
+    if (term) filtered.sort((a, b) => a.rank - b.rank)
+    const visible = filtered.length
+    // Keep keyboard selection and visual order identical, including after clearing the search.
+    list.prepend(...filtered.map((item) => item.button))
+    matches = term ? new Set(filtered.map((item) => item.place)) : undefined
+    paint()
     clearSearch.hidden = !input.value
     matchCount.textContent =
       visible === destinations.length ? String(destinations.length) : visible + '/' + destinations.length
@@ -568,7 +674,7 @@ export function maps(
     'keydown',
     (e) => {
       if (e.key === 'Enter' && !e.isComposing) {
-        const first = destinations.find((d) => !d.button.hidden)
+        const first = filtered[0]
         if (first) {
           e.preventDefault()
           choose(first.place)
@@ -693,9 +799,9 @@ export function maps(
   function placeAtCanvas(offsetX: number, offsetY: number) {
     const dist = (p: Place) =>
       Math.hypot(offsetX - width / 2 - (p.x - x) * zoom, offsetY - height / 2 - (p.z - z) * zoom)
-    return places
+    return Array.from(atlasMarkers)
       .filter((p) => dist(p) < 20)
-      .sort((a, b) => Number(a.y !== y) - Number(b.y !== y) || dist(a) - dist(b))[0]
+      .sort((a, b) => Number(floorOf(a) !== y) - Number(floorOf(b) !== y) || dist(a) - dist(b))[0]
   }
   atlas.addEventListener(
     'pointerdown',
@@ -794,7 +900,7 @@ export function maps(
     const ride = nextLift()
     if (ride && liftAt(world, c.p) === ride.lift) {
       el('direction').textContent = t('liftRide', {
-        floor: liftFloor(ride.lift.numbers[ride.lift.levels.indexOf(ride.to)]),
+        floor: liftDisplay(ride.lift, ride.lift.numbers[ride.lift.levels.indexOf(ride.to)]),
       })
       el('direction').hidden = false
       return

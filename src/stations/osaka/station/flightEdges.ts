@@ -5,6 +5,7 @@ import {
   localPoint,
   onRamp,
   rampPoint,
+  runAtRise,
   rampY,
   underpassHeight,
   type Ramp,
@@ -54,7 +55,7 @@ export function landingEdges(ramps: Ramp[], surfaceAt: (x: number, y: number, z:
       }
       // The end nearest the lower landing has a floor-height stringer.
       // Beyond the last low tread the passage under the flight stays open.
-      const end = r.length * Math.min(1, underpassHeight / (y - r.from.y))
+      const end = Math.min(r.length, runAtRise(r, underpassHeight))
       const p = rampPoint(r, 0, d * r.w),
         q = rampPoint(r, end, d * r.w)
       bottom.push({ x: p.x, z: p.z, X: q.x, Z: q.z, y: r.from.y, h: 1, width: r.moving ? 0.164 : 0.105 })
@@ -88,8 +89,8 @@ export function fenceSpans(p: Platform, x: number, ramps: Ramp[]): [number, numb
     const cos = Math.cos(f.yaw)
     subtract((deck.z0 - f.z) / cos, (deck.z1 - f.z) / cos)
   }
-  const stair = ramps.find((r) => r.platform === p.number && r.to.y === p.y && r.from.x < x && r.to.x > x)
-  if (stair) {
+  const stairs = ramps.filter((r) => r.platform === p.number && r.to.y === p.y && r.from.x < x && r.to.x > x)
+  for (const stair of stairs) {
     const delta = stair.dz * Math.sin(f.yaw) - stair.dx * Math.cos(f.yaw)
     const mid = -across(stair, f.x, f.z) / delta,
       radius = (stair.w + 0.058) / Math.abs(delta)

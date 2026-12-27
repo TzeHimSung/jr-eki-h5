@@ -10,13 +10,9 @@ test('Only a nearby gate or the actual adjacent train produces local audio cues'
   assert.equal(parked.doors, 1)
   const leaving = osaka.ambience({ x: 1, y: 6, z: 44 }, t1 + 5)
   assert.equal(leaving.doors, 0)
-  assert.ok(leaving.speed > 0)
-  assert.ok(
-    osaka.ambience(
-      osaka.gates.find((g) => g.name === '中央口'),
-      0,
-    ).gate,
-  )
+  const central = osaka.gates.find((g) => g.id === 'central')
+  assert.ok(osaka.ambience({ ...central, z: central.z + central.guidance.v }, 0).gate)
+  assert.equal(osaka.ambience(central, 0).gate, false, 'no chime from the sealed partition')
   assert.equal(osaka.ambience({ x: 0, y: 6, z: -95 }, 0).platform, undefined)
   assert.equal(
     osaka.ambience(

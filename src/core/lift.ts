@@ -7,6 +7,8 @@ export type LiftBank = {
   offset: number
   levels: number[]
   numbers: number[]
+  // Some buildings use split-level identifiers on the car and at the doors.
+  displayCodes?: Readonly<Partial<Record<number, string>>>
   name: Localized
   stops: Localized[]
   // A through car is anchored at the shaft centre. Each landing
@@ -17,6 +19,10 @@ export type LiftBank = {
 export function liftFloor(number: number) {
   if (number < 0) return 'B' + -number
   return number === 1.5 ? 'M2' : number + 'F'
+}
+
+export function liftDisplay(bank: LiftBank, number: number) {
+  return bank.displayCodes?.[number] ?? liftFloor(number)
 }
 
 export function landing(lift: LiftBank, y: number): Pos {

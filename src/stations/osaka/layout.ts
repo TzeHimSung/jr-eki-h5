@@ -96,14 +96,36 @@ import { lucuaEastUpperPlan } from './districts/north/lucuaEastUpperLayout.ts'
 import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
+import { waitingPlan } from './rail/waitingRoomLayout.ts'
 import { skyCorridor } from './station/skyCorridorLayout.ts'
+export { atriumFlights } from './station/skyCorridorLayout.ts'
 import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
 import { centralServicePlan } from './station/centralServiceLayout.ts'
+import { islandsPlan } from './station/centralIslandsLayout.ts'
+import { courtDining } from './station/courtDiningLayout.ts'
+import { eastDiningPlan } from './station/eastDiningLayout.ts'
+import { entreePlan } from './station/entreeLayout.ts'
+import { pharmacyPlan } from './station/courtPharmacyLayout.ts'
+import { palettePlan } from './station/laPaletteLayout.ts'
+import { southCourtPlan } from './station/southCourtLayout.ts'
+import { midoTicketEnds } from './station/gateServiceLayout.ts'
+import { lostPlan } from './station/lostPropertyLayout.ts'
+import { paidServices } from './station/paidServices.ts'
+import { eastServicePlan } from './station/centralEastLayout.ts'
+import { centralCarePlan } from './station/centralCareLayout.ts'
+import { dotHealthPlan } from './station/dotHealthLayout.ts'
 import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
 import { crostPlan } from './districts/underground/crostLayout.ts'
 import { westGatePlan } from './station/westGateLayout.ts'
 import { midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
+import { gateFixtures, midoCorner, umekitaFrame as umekita } from './station/jrGateLayout.ts'
+import { bridgeBanks, centralBanks, platformAccess, westBanks, westLeading } from './station/platformAccess.ts'
+import { mezzanine, mezzanineBanks, sakuraFlights } from './station/jrMezzanine.ts'
+export { mezzanineBanks }
+export { bridgeBanks, centralBanks, westBanks, westLeading }
+export { gates, umekitaFrame as umekita } from './station/jrGateLayout.ts'
 import { umekitaLaboPlan } from './station/umekitaLaboLayout.ts'
+import { undergroundAccess } from './station/umekitaAccess.ts'
 import { m2AmenitiesPlan } from './station/m2AmenitiesLayout.ts'
 import { daimaruBasementPlan } from './districts/south/daimaruBasementLayout.ts'
 import { daimaruLowPlan } from './districts/south/daimaruLowLayout.ts'
@@ -142,19 +164,9 @@ export const start = { x: 4.7, y: 6, z: -108, yaw: Math.atan2(-10.4, -34), pitch
 export const tokiPlaza: Spawn = { x: 0, y: 18, z: 17, yaw: 0.035 }
 export const areas: Area[] = []
 export const obstacles: (Rect & { directory: DirectoryKey })[] = []
-export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures]
+export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures, ...gateFixtures]
 export const ramps: Ramp[] = []
 export const lanes: Lane[] = []
-// Surface coordinates relative to each ticket line. Alternate lanes have
-// their own IC gates, not a single trigger across the whole concourse.
-export const gates: (Pos & {
-  name: string
-  en: string
-  sign: number
-  min: number
-  max: number
-  yaw: number
-})[] = []
 export const fareWalls: Rect[] = []
 function fareWall(x0: number, z0: number, x1: number, z1: number) {
   const wall = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
@@ -219,44 +231,17 @@ function ramp(
   ramps.push(flight)
   return flight
 }
-function gate(
-  y: number,
-  x: number,
-  z: number,
-  name: string,
-  en: string,
-  sign: number,
-  min: number,
-  max: number,
-  yaw = 0,
-) {
-  gates.push({ x, y, z, name, en, sign, min, max, yaw })
-  function part(mid: number, w: number, d: number, height: number, offset = 0) {
-    const [X, Z] = localPoint(x, z, yaw, offset, mid)
-    fixtures.push({ ...orientedRect(y, X, Z, w, d, yaw), height })
-  }
-  for (let i = -4; i <= 4; i++) part(i * 1.62, 1.64, 0.32, 1.11)
-  for (const side of [-1, 1]) {
-    part(7.27 * side, 1.5, 1.26, name === '桜橋口' ? 2.82 : 4)
-    part(11.17 * side, 0.9, 6.54, 2.19, 0.25 * sign)
-    const end = side < 0 ? min : max
-    part((14.44 * side + end) / 2, 0.4, Math.abs(end) - 14.44, 2.23)
-  }
-}
 area(18, -18.5, -41.5, 18.5, 41.5, 'plaza')
 area(12, -12, -59, 6, 62, 'bridge')
 area(12, -26, -70, 16, -59, 'bridge')
 area(12, 6, -59, 34, 46, 'bridge', true)
-gate(12, 6, 1, '連絡橋口', 'Bridge Gate', -1, -60, 45)
 fixture(12, 11, -59, 10, 0.24)
+// The north ascent keeps the broad flight of steps between the two belts.
 ramp(12, 0, -54, 0, -42)
 area(18, -4, -42, 4, -41.5, 'plaza')
-ramp(12, -6, 54, -6, 42, 3.4)
+ramp(12, -6, 54, -6, 42, 3.4).paired = true
 area(18, -9.4, 41.5, -2.6, 42, 'plaza')
-export const atriumFlights = [-18.55, 11.05].map((x) => ramp(6, x, -82.4, x, -70, 1.96, 6, true))
-ramp(6, -22.75, -82.4, -22.75, -70, 2)
 for (const y of [0, 6]) fixture(y, 15.85, -76.5, 3.9, 9.5)
-ramp(6, 0, 74, 0, 62)
 export const clocks = [
   { x: 0, z: -24, gold: true },
   { x: 0, z: 24, gold: false },
@@ -278,7 +263,6 @@ lanes.push(
 area(6, -120, -104, 122, -82.4, 'mall')
 area(6, -120, -82.4, -16.25, -60, 'mall')
 area(6, 8.75, -82.4, 122, -60, 'mall')
-for (const x of [-14.15, 6.65]) atriumFlights.push(ramp(0, x, -71.6, x, -82.4, 1.88, 6, true))
 area(6, -16.25, -82.4, 8.75, -82.15, 'mall')
 fixture(6, -3.75, -82.44, 16.7, 0.15)
 ramp(0, 14, 62, 14, 74)
@@ -294,8 +278,8 @@ lanes.push([6, -103, -88, 116, -88, 32], [6, -53, 87, 45, 87, 12], [6, -132, -81
 lanes.push(
   [6, -17, -85, 17, -85, 9],
   [6, -23, -91, 16, -91, 7],
-  [12, 10, -40, 10, 42, 13],
-  [12, 27, -36, 27, 38, 9],
+  [12, 9.6, -20, 9.6, 22, 6],
+  [12, 26.32, -21.1, 26.32, 21.3, 7],
 )
 // JR Osaka 1F. Central and Eki Marche are opposing gates on the west
 // side of the central passage. South opens off the Midosuji paid area.
@@ -303,7 +287,7 @@ const paidHalls = [
   [-201, -172, 40.8],
   [-122, -82, 37],
   [-48, -17, 46],
-  [53, 108, 46],
+  [midoCorner.x0, 108, midoCorner.z1],
 ]
 area(0, -181.27, -76, 148, -60, 'hall')
 area(0, -232, -76, -181.27, -60, 'gallery')
@@ -313,29 +297,31 @@ area(0, -180, 46, 148, 62, 'hall')
 let left = -232
 for (const [x0, x1, end] of paidHalls) {
   area(0, left, -60, x0, 46, 'hall')
-  area(0, x0, -60, x1, end, 'paid', true)
+  if (x0 === midoCorner.x0) {
+    const turn = midoCorner
+    area(0, x0, -60, x1, turn.z0, 'paid', true)
+    area(0, turn.x1, turn.z0, x1, end, 'paid', true)
+    area(0, x0, turn.z0, turn.x1, end, 'hall')
+    fareWall(x0, -60, x0, turn.z0)
+    fareWall(x0, turn.z0, turn.x1, turn.z0)
+    fareWall(turn.x1, turn.z0, turn.x1, end)
+  } else area(0, x0, -60, x1, end, 'paid', true)
   if (end < 46) area(0, x0, end, x1, 46, 'hall')
   if (x0 === -201) {
     fareWall(x0, -60, -187, -60)
     fareWall(-179, -60, x1, -60)
     fareWall(x1, -60, x1, end)
   } else fareWall(x0, -60, x1, -60)
-  if (x0 === -122 || x0 === 53) fareWall(x0, -60, x0, end)
+  if (x0 === -122) fareWall(x0, -60, x0, end)
   if (x0 === -122) fareWall(x1, -60, x1, end)
   if (x0 === -201 || x0 === -48) fareWall(x0, end, x1, end)
   left = x1
 }
 area(0, left, -60, 148, 46, 'hall')
 areas.push(...midoStreet.areas, ...midoNorth.areas)
-gate(0, -17, 1, '中央口', 'Central Gate', 1, -61, 45)
-gate(0, 108, -9, '御堂筋口', 'Midosuji Gate', 1, -51, 55)
 // Ticket machines at the two entrances to the Midosuji passage.
-export const midoTicketEnds = [-47.8, 34.88]
+export { midoTicketEnds }
 for (const z of midoTicketEnds) fixture(0, 108.45, z, 0.52, 6.5)
-gate(0, -102, 37, '桜橋口', 'Sakurabashi Gate', 1, -20, 20, -Math.PI / 2)
-gate(0, -201, -5, '西口', 'West Gate', -1, -55, 45.8)
-gate(0, -48, 4, 'エキマルシェ大阪口', 'Eki Marche Osaka Gate', -1, -64, 42)
-gate(0, 79, 46, '南口', 'South Gate', 1, -29, 26, -Math.PI / 2)
 export const viaductPiers = [
   [-391, -25, 22],
   [-365, -28, 23],
@@ -356,6 +342,7 @@ fixtures.push(
   ...displayFixtures,
   ...concourseFacilityPlan.fixtures,
   ...platformAmenityPlan.fixtures,
+  ...waitingPlan.fixtures,
   ...lucua1100GroundPlan.fixtures,
 )
 for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, -129]) fixture(0, x, z, 1, 1)
@@ -424,7 +411,6 @@ shop('hanshinSouth', 13, 150, 132, 156)
 lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22])
 // The Umekita concourse crosses the underground alignment obliquely.
 // Coordinate zero is the fare line. The route to 1–11 stays inside JR.
-export const umekita = { x: -184, z: -169, yaw: 0.54 }
 const { x: ux, z: uz, yaw: uy } = umekita
 function subHall(x0: number, z0: number, x1: number, z1: number, paid: boolean) {
   const [x, z] = localPoint(ux, uz, uy, (x0 + x1) / 2, (z0 + z1) / 2)
@@ -432,7 +418,6 @@ function subHall(x0: number, z0: number, x1: number, z1: number, paid: boolean) 
 }
 subHall(-68, -24, 0, 40, true)
 subHall(0, -24, 36, 40, false)
-gate(-6, ux, uz, 'うめきた地下口', 'Umekita Gate', 1, -24, 40, uy)
 area(-6, -155, -145, -51, -121, 'subway')
 path(
   -6,
@@ -450,14 +435,11 @@ fixtures.push(...transferPlan.fixtures)
 ramps.push(...transferPlan.ramps)
 lanes.push([-6, -219, -158, -167, -189, 14], [-6, -142, -131, -87, -131, 9], ...transferPlan.lanes)
 
-// Both mezzanines are through passages, with a cross-passage near 3/4.
-// The Midosuji end has short mezzanines only for 1/2 and 11.
-area(3, -113, -58, -101, 45, 'paid', true)
-area(3, -43, -58, -29, 45, 'paid', true)
-area(3, -101, 24, -43, 30, 'paid', true)
-ramp(0, -107, 33, -107, 27, 1.86, 3)
-for (const z of [-27, -7, 11, 30]) ramp(0, -23, z, -29, z, 1.49, 3)
-lanes.push([3, -108, -54, -108, 38, 10], [3, -40, -54, -40, 41, 8], [3, -106, 27, -40, 27, 6])
+areas.push(...mezzanine.areas)
+ramps.push(...mezzanine.ramps)
+fixtures.push(...mezzanine.fixtures)
+lanes.push(...mezzanine.lanes)
+
 // The pillar strips and suspended signs share the actual stair mouth.
 // The two M2 staircases serve different 1F exits, not a public shortcut.
 const approach = {
@@ -479,32 +461,31 @@ export const platformExits = new Map<
 for (const p of platforms) {
   const { number, y } = p
   areas.push({ ...footprint(y, p.points), style: 'platform', paid: true })
-  function flight(floor: number, x: number, X: number, h = 6, w = 1.45) {
-    const z = platformAt(p, x).z,
-      Z = platformAt(p, X).z
-    return ramp(floor, x, z, X, Z, w, h, false, number)
-  }
-  if (y === 6) {
-    platformExits.set(flight(0, -186, -174), approach.west)
-    platformExits.set(flight(3, -101, -95, 3), approach.sakurabashi)
-    platformExits.set(flight(3, -34, -28, 3), approach.central)
-    const bz = platformAt(p, 40).z
-    const bridgeEsc = ramp(6, 45.6, bz, 34, bz, 1.67, 6, true, number)
-    bridgeEsc.paired = true
-    platformExits.set(bridgeEsc, approach.bridge)
-  } else {
-    flight(y, -212, -222)
-    const esc = flight(y, -201, -191, 6, 1.32)
-    esc.moving = true
-    esc.paired = true
-  }
   const a = Math.max(p.from + 13, y === 6 ? -162 : -264),
     b = Math.min(p.to - 10, y === 6 ? 108 : -124)
-  for (const d of [-2.25, 2.25]) {
+  // The north wall of 11 is occupied by the waiting room and shops;
+  // its walking flows share the broad track-side aisle.
+  for (const d of number === 11 ? [1.97, 2.83] : [-2.25, 2.25]) {
     for (let x = a; x < b; x += 60) {
       const A = platformAt(p, x, d),
         B = platformAt(p, Math.min(x + 60, b), d)
       lanes.push([y, A.x, A.z, B.x, B.z, Math.ceil((B.x - A.x) / 10)])
+    }
+  }
+}
+for (const r of mezzanine.ramps) {
+  if (r.platform) platformExits.set(r, sakuraFlights.has(r) ? approach.sakurabashi : approach.central)
+}
+fixtures.push(...platformAccess.fixtures)
+for (const r of centralBanks.values()) {
+  ramps.push(r)
+  platformExits.set(r, approach.central)
+}
+for (const [banks, exit] of [[bridgeBanks, approach.bridge], [westBanks, approach.west]] as const) {
+  for (const bank of banks.values()) {
+    for (const r of bank) {
+      ramps.push(r)
+      platformExits.set(r, exit)
     }
   }
 }
@@ -520,18 +501,17 @@ for (const f of platformFixtures) {
 // The waiting space lies between the entrances to 5/6 and 7/8. Keep the
 // longitudinal aisle west of the newels open, including the turn to B2.
 export const westPiers = [-183.69, -179.42, -175.15].flatMap((x, i) =>
-  [-10.22, -5.48, -0.74].map((z, j) => ({ x, z, pattern: (i + 2 * j) % 4 })),
+  [-10.22, -5.48, -1.08].map((z, j) => ({ x, z, pattern: (i + 2 * j) % 4 })),
 )
 for (const { x, z } of westPiers) fixture(0, x, z, 1.78, 1.78)
-export const westPosts = ramps
-  .filter((r) => r.from.y === 0 && r.from.x === -186)
-  .map((r) => {
-    const side = r.platform === 1 ? -1 : 1
-    const { x, z } = rampPoint(r, 1.16, -side * (r.w + 0.472))
-    const yaw = Math.atan2(-r.dz, r.dx)
-    fixtures.push({ ...orientedRect(0, x, z, 1.968, 0.822, yaw), height: 3.93 })
-    return { x, z, yaw, side, platform: r.platform! }
-  })
+export const westPosts = westLeading.map((r) => {
+  const side = r.platform === 1 || r.platform === 7 || r.platform === 11 ? -1 : 1
+  // The post for 11 stands on the north side, past the landing of 92.
+  const { x, z } = rampPoint(r, r.platform === 11 ? 2.12 : 1.16, -side * (r.w + 0.472))
+  const yaw = Math.atan2(-r.dz, r.dx)
+  fixtures.push({ ...orientedRect(0, x, z, 1.968, 0.822, yaw), height: 3.93 })
+  return { x, z, yaw, side, platform: r.platform! }
+})
 
 // Anchor the different local networks to their signed pedestrian approaches.
 path(
@@ -715,11 +695,24 @@ for (const district of [
   westCorridorLiftPlan,
   tokiPlazaPlan,
   centralServicePlan,
+  islandsPlan,
+  courtDining,
+  eastDiningPlan,
+  entreePlan,
+  pharmacyPlan,
+  palettePlan,
+  southCourtPlan,
+  lostPlan,
+  paidServices,
+  eastServicePlan,
+  centralCarePlan,
+  dotHealthPlan,
   ekiMarchePlan,
   crostPlan,
   westGatePlan,
   midoSouthDetailsPlan,
   umekitaLaboPlan,
+  undergroundAccess,
   m2AmenitiesPlan,
   lucua1100MidPlan,
   lucuaEastMidPlan,
@@ -976,8 +969,7 @@ for (const [y, x, z] of [
   islands.push({ x, y, z })
 }
 for (const [x, y, z, sign] of [
-  [-16.2, 0, -22, 1],
-  [9.25, 0, 25, -1],
+  [-16.2, 0, -26, 1],
   [-123, 0, -23, -1],
   [109, 0, 20, 1],
   [-58, 6, -96, 1],

@@ -1,41 +1,100 @@
 import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 
-// South car of the existing 3-car North Gate Building see-through elevator
-// bank (Fujitec Sky Saloon on the east side of Atrium Plaza: x∈[13.9, 17.8],
-// z∈[-81.25, -71.75]). Connects all eight walkable public concourses aligned
-// with the shaft: B2 LUCUA Food Hall & Barchica, B1 North Underground / LUCUA B1,
-// 1F Central North / LUCUA 1F, 2F Atrium Plaza, 3F North Gate Sky Corridor /
-// Bridge Gate, 5F Toki-no-Hiroba, 7F North Gate Gallery, and 10F LUCUA Dining.
-export const atriumLiftZ = -76.5 + 9.5 / 3
+// Only the south car is interactive. The photographed North Central car panel
+// has eight numbered buttons; the blank between 5 and 10 is not a 7F stop.
+export const atriumBank = { x: 15.85, z: -76.5, depth: 3.9, width: 9.5 }
+export const atriumLiftZ = atriumBank.z + atriumBank.width / 3
+export const atriumStops = [
+  {
+    y: -12,
+    number: -2,
+    jp: 'バルチカ・ルクア フードホール',
+    title: { 'zh-CN': '地下二层 · LUCUA 美食大厅・バルチカ', en: 'B2 · LUCUA Food Hall & Barchica' },
+    zhInfo: '北门大厦三联观光电梯的地下二层乘梯口，位于 LUCUA バルチカ宽厅与东窄廊交汇处，向西直通 LUCUA 美食大厅。',
+    enInfo: 'B2 lobby of the North Gate observation lift bank between LUCUA Barchica and LUCUA Food Hall.',
+  },
+  {
+    y: -6,
+    number: -1,
+    jp: 'ルクア B1・北地下通路',
+    title: { 'zh-CN': '北地下通道 · 御堂筋线・梅北地下', en: 'North Underground · Midosuji / Umekita Cellar' },
+    zhInfo: '北门大厦三联观光电梯的地下一层乘梯口，连通北地下通道、御堂筋线梅田站北口、LINKS 地下层与梅北地下美食广场。',
+    enInfo: 'B1 lobby of the North Gate panoramic observation lift bank, linking the North Underground concourse, Midosuji Line North Gate, LINKS B1 and Umekita Cellar.',
+  },
+  {
+    y: 0,
+    number: 1,
+    jp: '中央北口・ルクア 1F',
+    title: { 'zh-CN': '中央北口 · LUCUA 1F', en: 'Central North Gate · LUCUA 1F' },
+    zhInfo: '中央北口与 LUCUA 东馆一楼入口旁的三联观光电梯，可直达 2F 中庭广场、10F 餐饮层与 11F 大阪站城电影院。',
+    enInfo: 'Beside Central North Gate and LUCUA East 1F. Ride directly to Atrium Plaza on 2F, LUCUA Dining on 10F or Osaka Station City Cinema on 11F.',
+  },
+  {
+    y: 6,
+    number: 2,
+    jp: 'アトリウム広場・ルクア 2F',
+    title: { 'zh-CN': '中庭广场 · LUCUA 2F', en: 'Atrium Plaza · LUCUA 2F' },
+    zhInfo: '中庭广场东侧的三联玻璃观光电梯，东向开门。前往电影院请乘至 11F；前往七层连廊请使用 LUCUA 东馆或 LUCUA 1100 馆内电梯。',
+    enInfo: 'The glass lifts on the east side of Atrium Plaza open to the east. Take this car to 11F for the cinema. For the 7F gallery use the lifts inside LUCUA East or LUCUA 1100.',
+  },
+  {
+    y: 12,
+    number: 3,
+    jp: '連絡橋口・3F 連絡通路',
+    title: { 'zh-CN': '连络桥口 · 北楼 3F 空中连廊', en: 'Bridge Gate · North Gate 3F Sky Corridor' },
+    zhInfo: '北门大厦 3F 公共乘梯厅，向南连通东侧空中连廊与连络桥口公共区，可直达 5F 时空广场、10F 餐饮层与 11F 电影院。',
+    enInfo: 'Public lobby off the 3F East Sky Corridor near Bridge Gate, with direct access to 5F Toki-no-Hiroba, 10F Dining and the 11F cinema.',
+  },
+  {
+    y: 18,
+    number: 5,
+    jp: '時空の広場・金時計',
+    title: { 'zh-CN': '时空广场 · 金银钟 5F', en: 'Toki-no-Hiroba Plaza · 5F' },
+    zhInfo: '时空广场北端东侧的观光电梯厅，紧邻金钟与椭圆挑空回廊，往上直达 10F 和之庭与 11F 电影院。',
+    enInfo: 'Northeast end of Toki-no-Hiroba beside the oval gallery. Ride up to Yawaragi Garden on 10F or the cinema on 11F.',
+  },
+  {
+    y: 39,
+    number: 10,
+    jp: 'ルクアダイニング・和らぎの庭',
+    title: { 'zh-CN': 'LUCUA 餐饮层 · 和之庭 10F', en: 'LUCUA Dining · Yawaragi Garden 10F' },
+    zhInfo: 'LUCUA 餐饮层中央通道旁的观光电梯，向北可前往和之庭。乘电梯或中央扶梯上一层可达电影院与风之广场。',
+    enInfo: 'Yawaragi Garden lies north of the central dining aisle. Take the lift or central escalator up one floor for the cinema and Wind Plaza.',
+  },
+  {
+    y: 45,
+    number: 11,
+    jp: '大阪ステーションシティシネマ・風の広場',
+    title: { 'zh-CN': '大阪站城电影院 · 风之广场 11F', en: 'Osaka Station City Cinema · Wind Plaza 11F' },
+    zhInfo: '出电梯左转，沿梯厅向北走到红地毯，再左转进入大阪站城电影院公共前厅。风之广场在前厅北门外。',
+    enInfo: 'Turn left out of the lift. Walk north to the red carpet, then turn left into the public cinema foyer. Wind Plaza is outside the north entrance.',
+  },
+]
 
 export const atriumLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
-  x: 15.85,
+  x: atriumBank.x,
   z: atriumLiftZ,
   offset: 0,
-  levels: [-12, -6, 0, 6, 12, 18, 26, 39],
-  numbers: [-2, -1, 1, 2, 3, 5, 7, 10],
-  shaft: { yaw: Math.PI / 2, width: 2.9, depth: 3.9, approach: 1.26, sides: [1, 1, 1, 1, 1, 1, 1, 1] },
+  levels: atriumStops.map((s) => s.y),
+  numbers: atriumStops.map((s) => s.number),
+  shaft: {
+    yaw: Math.PI / 2,
+    width: 2.9,
+    depth: atriumBank.depth,
+    approach: 1.26,
+    sides: atriumStops.map(() => 1),
+  },
   name: { 'zh-CN': '北楼中庭观光电梯', en: 'North Gate Atrium Observation Lift' },
-  stops: [
-    { 'zh-CN': '地下二层 · LUCUA 美食大厅・バルチカ', en: 'B2 · LUCUA Food Hall & Barchica' },
-    { 'zh-CN': '北地下通道 · 御堂筋线・梅北地下', en: 'North Underground · Midosuji / Umekita Cellar' },
-    { 'zh-CN': '中央北口 · LUCUA 1F', en: 'Central North Gate · LUCUA 1F' },
-    { 'zh-CN': '中庭广场 · LUCUA 2F', en: 'Atrium Plaza · LUCUA 2F' },
-    { 'zh-CN': '连络桥口 · 北楼 3F 空中连廊', en: 'Bridge Gate · North Gate 3F Sky Corridor' },
-    { 'zh-CN': '时空广场 · 金银钟 5F', en: 'Toki-no-Hiroba Plaza · 5F' },
-    { 'zh-CN': '北楼七层连廊 · LUCUA 7F', en: 'North Gate Gallery · LUCUA 7F' },
-    { 'zh-CN': 'LUCUA 餐饮层 · 和之庭 10F', en: 'LUCUA Dining · Yawaragi Garden 10F' },
-  ],
+  stops: atriumStops.map((s) => s.title),
 }
 
+export const atriumLiftRange = liftFloor(atriumStops[0].number) + '–' + liftFloor(atriumStops[atriumStops.length - 1].number)
 export const atriumLiftPlan = floorplan()
 const g = atriumLiftPlan.at()
 
-// 1F, 2F, 5F, 7F, and 10F already carry the 3.9 × 9.5 m 3-car shaft fixture
-// in layout.ts and northRoofLayout.ts; add the matching B2 and B1 shaft
-// enclosures plus the public 3F east observation lift lobby & shaft block
-// connecting north off the 3F East Sky Corridor (z∈[-65.0, -59.25]).
+// The above-ground decks own the bank footprint, including the non-stop 7F
+// gallery and the 11F cinema core. Only the 3F connector is added here.
 for (const y of [-12, -6]) {
   g.block(
     y,
@@ -48,81 +107,22 @@ for (const y of [-12, -6]) {
   )
 }
 g.floor(12, 17.7, -76.0, 19.86, -64.8, 'gallery')
-g.block(12, 15.85, -76.5, 3.9, 9.5)
+g.block(12, atriumBank.x, atriumBank.z, atriumBank.depth, atriumBank.width)
 
-const stopCopy: Record<
-  number,
-  [id: string, zh: string, en: string, jp: string, zhInfo: string, enInfo: string]
-> = {
-  [-12]: [
-    'atriumLiftB2',
-    '北楼中庭观光电梯 B2',
-    'Atrium Observation Lift · B2',
-    'ノースゲートビルディング 中央エレベーター B2',
-    '北门大厦三联观光电梯的地下二层乘梯口，位于 LUCUA バルチカ（Barchica）宽厅与东窄廊交汇处，向西直通 LUCUA 美食大厅（Food Hall），可无障碍直达 B1、1F、2F、5F、7F 与 10F。',
-    'B2 lobby of the North Gate panoramic observation lift bank between LUCUA Barchica and LUCUA Food Hall, offering step-free service across B1, 1F, 2F, 5F, 7F and 10F.',
-  ],
-  [-6]: [
-    'atriumLiftB1',
-    '北楼中庭观光电梯 B1',
-    'Atrium Observation Lift · B1',
-    'ノースゲートビルディング 中央エレベーター B1',
-    '北门大厦三联观光电梯的地下一层乘梯口，连通北地下通道、御堂筋线梅田站北口、LINKS 地下层与梅北地下美食广场。',
-    'B1 lobby of the North Gate panoramic observation lift bank, linking the North Underground concourse, Midosuji Line North Gate, LINKS B1 and Umekita Cellar.',
-  ],
-  0: [
-    'atriumLift1',
-    '北楼中庭观光电梯 1F',
-    'Atrium Observation Lift · 1F',
-    'ノースゲートビルディング 中央エレベーター 1F',
-    '中央北口与 LUCUA 东馆一楼入口旁的三联观光电梯，无障碍直达 B1、2F 中庭广场与 10F LUCUA 餐饮层。',
-    '1F lobby beside Central North Gate and LUCUA East 1F, with barrier-free service to B1, 2F Atrium Plaza and 10F LUCUA Dining.',
-  ],
-  6: [
-    'atriumLift2',
-    '北楼中庭观光电梯 2F',
-    'Atrium Observation Lift · 2F',
-    'ノースゲートビルディング 中央エレベーター 2F',
-    '中庭广场东侧的三联玻璃观光电梯，东向开门，可直达 B2–1F、3F 连络桥口、5F 时空广场、7F 连廊与 10F 和之庭。',
-    '2F Atrium Plaza east side of the three-car glass observation lift bank, serving B2–1F, 3F Bridge Gate, 5F Toki-no-Hiroba, 7F Gallery and 10F LUCUA Dining.',
-  ],
-  12: [
-    'atriumLift3',
-    '北楼中庭观光电梯 3F',
-    'Atrium Observation Lift · 3F',
-    'ノースゲートビルディング 中央エレベーター 3F',
-    '北门大厦三联观光电梯的 3F 公共乘梯厅，向南连通 3F 东侧空中连廊与连络桥口公共区，可无障碍往返 5F 时空广场、7F 连廊、10F 餐饮层与 B2–2F。',
-    '3F public lobby of the North Gate panoramic observation lift bank off the 3F East Sky Corridor near Bridge Gate, providing step-free service to 5F Toki-no-Hiroba, 7F Gallery, 10F Dining and B2–2F.',
-  ],
-  18: [
-    'atriumLift5',
-    '北楼中庭观光电梯 5F',
-    'Atrium Observation Lift · 5F',
-    'ノースゲートビルディング 中央エレベーター 5F',
-    '5F 时空广场北端东侧的观光电梯厅，紧邻金钟与椭圆挑空回廊，可无障碍往返 B2–3F、7F 连廊及 10F 和之庭。',
-    '5F Toki-no-Hiroba northeast observation lift lobby beside the oval atrium gallery, giving step-free access across B2–3F, 7F and 10F.',
-  ],
-  26: [
-    'atriumLift7',
-    '北楼中庭观光电梯 7F',
-    'Atrium Observation Lift · 7F',
-    'ノースゲートビルディング 中央エレベーター 7F',
-    '北门大厦 7F 跨中庭连廊东侧的观光电梯厅，直通 LUCUA 7F 橱窗廊道，可无障碍直达 5F 时空广场、10F 餐饮层与低区广场。',
-    '7F North Gate crosswalk observation lift lobby opening onto the LUCUA 7F gallery, linking 5F Toki-no-Hiroba, 10F Dining and lower concourses.',
-  ],
-  39: [
-    'atriumLift10',
-    '北楼中庭观光电梯 10F',
-    'Atrium Observation Lift · 10F',
-    'ノースゲートビルディング 中央エレベーター 10F',
-    'LUCUA 餐饮层十楼中央通道旁的观光电梯口，向北可前往和之庭，向南乘扶梯可达 11F 风之广场与大阪站城电影院。',
-    '10F LUCUA Dining central corridor lobby, near Yawaragi Garden and one escalator below 11F Wind Plaza and Osaka Station City Cinema.',
-  ],
-}
-
-for (const y of atriumLift.levels) {
+for (const { y, number, zhInfo, enInfo } of atriumStops) {
   const p = landing(atriumLift, y)
-  const [id, zh, en, jp, zhInfo, enInfo] = stopCopy[y]
-  const label = liftFloor(atriumLift.numbers[atriumLift.levels.indexOf(y)])
-  g.pin(y, p.x, p.z, id, 'rail', zh, en, jp + (jp.includes(label) ? '' : ' ' + label), zhInfo, enInfo)
+  const code = liftFloor(number)
+  g.pin(
+    y,
+    p.x,
+    p.z,
+    'atriumLift' + (number < 0 ? code : number),
+    'rail',
+    '北楼中庭观光电梯 ' + code,
+    'Atrium Observation Lift · ' + code,
+    'ノース中央エレベーター ' + code,
+    zhInfo,
+    enInfo,
+    { aliases: ['ノースゲートビルディング ノース中央エレベーター ' + code, 'North Central Lift ' + code] },
+  )
 }

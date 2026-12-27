@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel, warm } from '../../../core/art.ts'
-import type { Pos } from '../../../core/world.ts'
+import { rampPoint, runAtRise, type Area, type Pos } from '../../../core/world.ts'
+import { seesWestHall } from './westTransferLayout.ts'
 import { westPiers, westPosts } from '../layout.ts'
+import { westBanks } from './platformAccess.ts'
 import { stationSign, tracks } from '../rail/rail.ts'
 import { JR, JR_LINES, drawArrow, drawLineBadge, signMaterial } from '../signage/index.ts'
 
@@ -170,6 +172,25 @@ function platformSigns(n: number) {
   return { pair, front, side }
 }
 
+// A continuous backing above the panel grid hides the plenum between
+// the stair openings, including the view up from the B2 landing.
+export function westHallBacking(g: T.Group, a: Area, height: number) {
+  const corners = [[a.x0, a.z0], [a.x1 + 0.2, a.z0], [a.x1 + 0.2, a.z1], [a.x0, a.z1]]
+  const shape = new T.Shape(corners.map(([x, z]) => new T.Vector2(x, z)))
+  for (const group of westBanks.values()) for (const r of group) {
+    const points = [[1.28, -1], [1.28, 1], [4.72, 1], [4.72, -1]].map(([rise, side]) => {
+      const p = rampPoint(r, runAtRise(r, rise), side * (r.w + 0.06))
+      return new T.Vector2(p.x, p.z)
+    })
+    shape.holes.push(new T.Path(points))
+  }
+  const lid = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshStandardMaterial({ color: 0xb2b7b6 }))
+  lid.name = 'West Hall upper lining'
+  lid.rotation.x = Math.PI / 2
+  lid.position.y = height + 0.11
+  g.add(lid)
+}
+
 export function westWaiting(scene: T.Scene) {
   const g = new T.Group(),
     b = new Batch(g)
@@ -236,11 +257,26 @@ export function westWaiting(scene: T.Scene) {
     p.finish()
   }
   for (const x of [-196.44, -187.542]) {
-    b.block(x, 3.877, -6.04, 0.163, 0.087, 89.12, 0xd3d2ce)
-    b.block(x, 3.826, -6.04, 0.102, 0.022, 89.12, warm, glow)
+    const holes: [number, number][] = []
+    for (const flights of westBanks.values()) {
+      for (const r of flights) {
+        if (x < r.from.x - 0.24 || x > r.to.x + 0.24) continue
+        const z = r.from.z + (x - r.from.x) * r.dz / r.dx
+        holes.push([z - r.w - 0.26, z + r.w + 0.26])
+      }
+    }
+    let start = -50.6
+    for (const [lo, hi] of [...holes.sort((a,b) => a[0]-b[0]), [38.52, 38.52]]) {
+      if (lo > start + 0.1) {
+        const mid = (start + lo) * 0.5
+        b.block(x, 3.877, mid, 0.163, 0.087, lo - start, 0xd3d2ce)
+        b.block(x, 3.826, mid, 0.102, 0.022, lo - start, warm, glow)
+      }
+      start = Math.max(start, hi)
+    }
   }
   b.finish()
   return (p: Pos) => {
-    g.visible = p.y >= -5.9 && p.y < 5.98 && Math.abs(p.x + 187) < 69 && Math.abs(p.z + 7) < 116
+    g.visible = (p.y >= -5.9 || seesWestHall(p)) && p.y < 5.98 && Math.abs(p.x + 187) < 69 && Math.abs(p.z + 7) < 116
   }
 }

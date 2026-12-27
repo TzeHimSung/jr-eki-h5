@@ -82,7 +82,7 @@ test('Umekita alternates real 22/23 trains in time order, never implies the oppo
   }
 })
 
-test('boarding symbols distinguish 323, the four-door locals and the offset Kyoto and Osaka Higashi stops', () => {
+test('boarding symbols distinguish 323, the four-door locals and the offset Takarazuka and Osaka Higashi stops', () => {
   for (const t of tracks) {
     const { mark, first } = boarding(t)
     if (t.doors.length === 2) assert.equal(mark, '')
@@ -90,7 +90,8 @@ test('boarding symbols distinguish 323, the four-door locals and the offset Kyot
     else if (t.number === 4) assert.equal(mark, '↑')
     else assert.equal(mark, '△')
     assert.ok(first >= 1 && first + t.cars - 1 <= 12)
-    if (t.number === 9 || t.stock === 'east') assert.equal(first, 3)
+    if (t.number === 4 || t.stock === 'east') assert.equal(first, 3)
+    if (t.number === 9) assert.deepEqual([first,t.cars],[1,12])
   }
   for (const n of [1, 3, 7, 21, 23, 24]) {
     const modes = Array.from({ length: 21 }, (_, i) => displayEnglish(n, i))

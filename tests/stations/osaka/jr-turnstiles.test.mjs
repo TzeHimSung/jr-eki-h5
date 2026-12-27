@@ -33,9 +33,27 @@ const banks = gates.map((gate) => {
   return { ...gate, g, tick, ray }
 })
 
-test('The nine recessed steel cases at each JR gate fit the existing traversal fixtures', () => {
+test('site-specific groups, wide aisles and split banks follow the surveyed gate lines', () => {
+  const counts = { bridge: 10, central: 16, midosuji: 24, sakurabashi: 17, west: 7, ekiMarche: 2, south: 11, umekita: 5 }
+  for (const g of banks) {
+    assert.equal(g.passages?.length, counts[g.id], g.name)
+    assert.ok(g.passages.includes(g.guidance) && g.guidance.wide, g.name)
+    assert.ok(g.passages.some((p) => !p.wide))
+    const wide = g.passages.filter((p) => p.wide)
+    for (const a of wide) assert.ok(a.width >= Math.max(...g.passages.filter((p) => !p.wide).map((p) => p.width)) + 0.24)
+    for (const p of g.passages) {
+      for (const side of [-1, 1]) assert.ok(g.cabinets.some((v) => Math.abs(v - p.v - side * p.width / 2) < 1e-5), g.name)
+    }
+  }
+  const split = banks.find((g) => g.id === 'bridge')
+  assert.ok(split.passages[4].v < -2 && split.passages[5].v > 2)
+  assert.ok(split.barriers.some((b) => b.width > 4 && Math.abs(b.v) < 0.1))
+  assert.deepEqual(split.passages.filter((p) => p.wide).map((p) => split.passages.indexOf(p)), [1, 8])
+})
+
+test('Every recessed steel case at every JR gate fits its traversal fixture', () => {
   const matrix = new Matrix4()
-  for (const { name, y, g, ray } of banks) {
+  for (const { name, y, g, ray, cabinets } of banks) {
     for (const mesh of g.children) {
       assert.ok(mesh.isInstancedMesh, name)
       if (mesh.userData.slideReach) continue
@@ -44,21 +62,20 @@ test('The nine recessed steel cases at each JR gate fit the existing traversal f
         mesh.getMatrixAt(i, matrix)
         const box = mesh.geometry.boundingBox.clone().applyMatrix4(matrix)
         const { min, max } = box
-        const z = Math.round(matrix.elements[14] / 1.62) * 1.62
+        const z = cabinets.find((v) => Math.abs(matrix.elements[14] - v) <= 0.161)
         assert.ok(
           min.x >= -0.8201 &&
             max.x <= 0.8201 &&
             min.y >= y - 0.0001 &&
             max.y <= y + 1.13 &&
-            Math.abs(z) <= 6.481 &&
+            z !== undefined &&
             min.z >= z - 0.1601 &&
             max.z <= z + 0.1601,
           name + ' ' + JSON.stringify(box),
         )
       }
     }
-    for (let n = -4; n <= 4; n++) {
-      const z = n * 1.62
+    for (const z of cabinets) {
       const head = ray(1, 0.6, z, -1, 0, 0)
       const toe = ray(1, 0.15, z, -1, 0, 0)
       assert.ok(head && toe && head.distance < 0.24 && toe.distance > head.distance + 0.09, name)
@@ -68,7 +85,6 @@ test('The nine recessed steel cases at each JR gate fit the existing traversal f
   }
 })
 
-const lanes = Array.from({ length: 8 }, (_, i) => (i - 3.5) * 1.62)
 const print = (hit) => hit?.object.material.map?.image.words?.join(' ') ?? ''
 
 test('Each approach presents its own right-hand IC pad, indicator and matching ticket or IC nose', () => {
@@ -76,9 +92,10 @@ test('Each approach presents its own right-hand IC pad, indicator and matching t
   for (const gate of banks) {
     const { name, g, ray } = gate
     const marked = []
-    for (const lane of lanes) {
+    const lanes = gate.passages.map((p) => p.v)
+    for (const { v: lane, width } of gate.passages) {
       const ends = [-1, 1].map((d) => {
-        const right = lane - d * 0.73
+        const right = lane - d * (width / 2 - 0.08)
         const face = print(ray(d, 0.62, right, -d, 0, 0))
         const nose = print(ray(d, 0.795, right, -d, 0, 0))
         const reader = ray(0.51 * d, 1.25, right, 0, -1, 0)
@@ -86,7 +103,7 @@ test('Each approach presents its own right-hand IC pad, indicator and matching t
         assert.match(nose, /投入口|IC 専用/, name + ' separate IC and dedicated lines')
         assert.match(face, ticket ? /←/ : /IC/, name + ' approach')
         assert.match(print(reader), /IC/, name + ' pad')
-        assert.equal(print(ray(d, 0.62, lane - d * 0.89, -d, 0, 0)), '', name + ' passive half')
+        assert.equal(print(ray(d, 0.62, lane - d * (width / 2 + 0.08), -d, 0, 0)), '', name + ' passive half')
         const rear = ray(-0.43 * d, 1.25, right, 0, -1, 0)
         assert.equal(print(rear).includes('取出口'), ticket, name + ' return')
         return ticket
@@ -99,7 +116,7 @@ test('Each approach presents its own right-hand IC pad, indicator and matching t
     if (name === '中央口')
       assert.deepEqual(
         lanes.filter((z) => !marked.includes(z)),
-        [lanes[0], lanes[3]],
+        [lanes[0], lanes[7]],
         'Only the two ends of the north bank accept a paper ticket',
       )
     if (name === '御堂筋口')
@@ -118,8 +135,8 @@ test('The rounded reader hood continues over the nose; Central has a red add-on 
   for (const gate of banks) {
     const { name, ray, sign } = gate
     const red = []
-    for (const lane of lanes) {
-      const right = lane - sign * 0.73
+    for (const { v: lane, width } of gate.passages) {
+      const right = lane - sign * (width / 2 - 0.08)
       const head = ray(sign * 0.655, 1.2, right, 0, -1, 0)
       assert.ok(head.distance < 0.27 && head.distance > 0.252, name + ' curved top')
       const ledge = ray(sign * 0.763, 1.2, right + 0.056, 0, -1, 0)
@@ -135,13 +152,13 @@ test('The rounded reader hood continues over the nose; Central has a red add-on 
 
 test('Only Bridge and Umekita have the paired low blue fairings on an IC lane', () => {
   for (const gate of banks) {
-    const { name, ray, sign } = gate
+    const { name, ray } = gate
     const equipped = []
-    for (const lane of lanes) {
+    for (const { v: lane, width } of gate.passages) {
       const covers = []
       for (const d of [-1, 1]) {
         for (const x of [0.26, -0.51]) {
-          const hit = ray(d * x, 1.25, lane - d * 0.73, 0, -1, 0)
+          const hit = ray(d * x, 1.25, lane - d * (width / 2 - 0.08), 0, -1, 0)
           if (hit.distance < 0.26) covers.push(hit)
         }
       }
@@ -152,34 +169,35 @@ test('Only Bridge and Umekita have the paired low blue fairings on an IC lane', 
           assert.ok(tint.getZ(hit.instanceId) > 2 * tint.getX(hit.instanceId), name + ' blue')
         }
         assert.ok(jrIcLanes(gate).includes(lane))
-        equipped.push(lane * sign)
+        equipped.push(lane)
       }
     }
-    if (name === '連絡橋口') assert.deepEqual(equipped, [lanes[3]])
-    else if (name === 'うめきた地下口') assert.deepEqual(equipped, [lanes[0]])
+    if (gate.id === 'bridge') assert.deepEqual(equipped, [gate.passages[6].v])
+    else if (gate.id === 'umekita') assert.deepEqual(equipped, [gate.passages[0].v])
     else assert.deepEqual(equipped, [], name)
   }
 })
 
 test('Both pairs fold flush before entry and recover independently, even on rotated gates', () => {
-  for (const { name, tick, ray, g } of banks) {
+  for (const { name, tick, ray, g, passages } of banks) {
     assert.ok(g.children.length <= 14, name + ' submissions: ' + g.children.length)
     const crossing = (d, z) => ray(d, 0.62, z, -d, 0, 0)
-    for (const [i, lane] of lanes.entries()) {
-      const neighbour = lanes[(i + 4) % lanes.length]
+    for (const [i, { v: lane, width }] of passages.entries()) {
+      const neighbour = passages[(i + Math.floor(passages.length / 2)) % passages.length].v
       for (const d of [-1, 1]) {
         tick(4 * d, lane)
         const shut = crossing(d, lane - 0.15)
         assert.ok(shut && shut.distance < 0.97, name + ' closed end')
         tick(2.4 * d, lane)
         assert.equal(crossing(d, lane - 0.15), undefined, name + ' opening')
-        assert.ok(crossing(d, lane - 0.4), name + ' partly folded')
+        assert.ok(crossing(d, lane - (width / 2 - 0.26)), name + ' partly folded')
         for (const u of [0.82 * d, 0, -0.82 * d]) {
           tick(u, lane)
-          for (const offset of [-0.64, 0.64]) {
+          const edge = width / 2 - 0.17
+          for (const offset of [-edge, edge]) {
             assert.equal(crossing(d, lane + offset), undefined, name + ' lane edge')
           }
-          assert.ok(crossing(d, neighbour + 0.15), name + ' other lane')
+          assert.ok(crossing(d, neighbour - 0.09), name + ' other lane')
         }
         tick(-4 * d, lane)
         assert.ok(crossing(d, lane - 0.15), name + ' recovered')

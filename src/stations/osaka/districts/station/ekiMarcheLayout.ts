@@ -1,5 +1,6 @@
-import type { Place, Point, Spawn } from '../../../../core/world.ts'
+import { rampPoint, runAtRise, type Place, type Point, type Spawn } from '../../../../core/world.ts'
 import { floorplan } from '../../../../kit/floorplan.ts'
+import { crossing, loopArm, mezzanineBanks, sakuraFlights, sakuraHall } from '../../station/jrMezzanine.ts'
 
 // ============================================================================
 // Eki Marche Osaka 1F (x in [-82, -48], z in [-60, 46], y = 0),
@@ -15,13 +16,22 @@ import { floorplan } from '../../../../kit/floorplan.ts'
 // - Zero overlap with existing x=-54 structural piers (z=-38,-25,-12,14,27,40),
 //   x=-55 hanging direction boards, x=-56 tactile guide, Eki Marche Gate
 //   (x=-48, z=4), Sakurabashi Gate (x=-102, z=37), Sakurabashi M2 stair
-//   (x=-107, z=27..33), north paid WC/fare banks (z=-59.2), or M2 soffits
-//   (y=2.814 over z in [24, 30] and x in [-113, -101]).
+//   (51), north paid WC/fare banks (z=-59.2), or the JR mezzanine above.
 // - Public Eki Marche floor stays strictly within x in [-81.8, -48.2] so
 //   public-to-public navigation never bleeds into JR paid zones.
 // ============================================================================
 
 export const EKI_Y = 0
+export const ekiSoffitY = 2.814
+export const ekiLowFront = 2.74 // clear the recessed JR lights as well as the deck
+
+type Bounds = { x0: number; x1: number; z0: number; z1: number }
+export const ekiLowDeck = [sakuraHall, crossing, loopArm]
+
+function underDeck(b: EkiBox): EkiBox {
+  const low = ekiLowDeck.some((f) => b.x0 < f.x1 && b.x1 > f.x0 && b.z0 < f.z1 && b.z1 > f.z0)
+  return low && b.height > ekiLowFront ? { ...b, height: ekiLowFront } : b
+}
 
 export type EkiBox = {
   readonly id: string
@@ -76,9 +86,10 @@ export type SakuraBench = {
 export const ekiMarcheBlocks: readonly EkiBox[] = [
   // West Wing flush against x=-82 Sakurabashi fare wall (z in [-56.0, 23.2] + SW R01)
   { id: 'nwFacilities', x0: -81.8, x1: -76.8, z0: -56.0, z1: -44.8, height: 3.85 },
-  { id: 'westDiningNorth', x0: -81.8, x1: -76.8, z0: -44.8, z1: 7.8, height: 3.85 },
+  { id: 'westDiningNorth', x0: -81.8, x1: -76.8, z0: -44.8, z1: 0.8, height: 3.85 },
+  { id: 'westDiningSouth', x0: -81.8, x1: -76.8, z0: 0.8, z1: 7.8, height: 3.85 },
   { id: 'g01EkiDonki', x0: -81.8, x1: -76.8, z0: 7.8, z1: 23.2, height: 3.85 },
-  // SW Corner relocated R01 STARBUCKS (cleanly south of M2 z=30 and north of z=37..46 Sakurabashi entry)
+  // SW corner R01 under the branch serving the Loop Line
   { id: 'r01Starbucks', x0: -81.8, x1: -75.2, z0: 30.4, z1: 36.8, height: 3.85 },
 
   // West-Central Kitchen Marche & Deli/South Islands (x in [-73.8, -67.8])
@@ -110,9 +121,9 @@ export const ekiMarcheBlocks: readonly EkiBox[] = [
   { id: 'gateInfoCounter', x0: -50.4, x1: -48.72, z0: -10.2, z1: -4.1, height: 2.6 },
   // F17 BIO-RAL east beverage & bakery chiller wall immediately south of Gate
   { id: 'bioralEastChillers', x0: -50.4, x1: -48.72, z0: 12.0, z1: 23.2, height: 2.85 },
-  // SE corner S04 Pokemon Stand + G05 Megane Super (cleanly south of M2 z=30)
+  // SE corner S04 Pokemon Stand + G05 Megane Super
   { id: 'sePokemonAndGlasses', x0: -50.8, x1: -48.3, z0: 31.2, z1: 43.4, height: 3.6 },
-] as const
+].map(underDeck)
 
 // ----------------------------------------------------------------------------
 // 2. Eki Marche Osaka Gate Paid-Side Portal Cheek Walls (x in [-47.2, -44.0])
@@ -122,7 +133,7 @@ export const ekiMarcheBlocks: readonly EkiBox[] = [
 export const gatePaidCheeks: readonly EkiBox[] = [
   { id: 'gatePaidNorthCheek', x0: -47.2, x1: -44.0, z0: -5.6, z1: -3.1, height: 3.6 },
   { id: 'gatePaidSouthCheek', x0: -47.2, x1: -44.0, z0: 11.1, z1: 13.6, height: 3.6 },
-] as const
+].map(underDeck)
 
 // ----------------------------------------------------------------------------
 // 3. Sakurabashi Gate Paid Hall (x in [-122, -82], z in [-60, 37], y = 0)
@@ -139,13 +150,14 @@ export const sakuraPaidBlocks: readonly EkiBox[] = [
   // CURICO vending machine + recycling banks flush against east fare wall
   { id: 'sakuraCuricoSouth', x0: -83.4, x1: -82.2, z0: 18.6, z1: 23.4, height: 2.05 },
   { id: 'sakuraCuricoNorth', x0: -83.4, x1: -82.2, z0: -38.0, z1: -33.2, height: 2.05 },
-] as const
+].map(underDeck)
 
 // Iconic west colonnade columns with sloped frosted glowing light wings & sky-blue ICOCA wraps
 // (x=-115.0 clears M2 Sakurabashi overhang x=-113.0 by 1.3 m for flared wings, >= 2.7 m to west walls)
 export const sakuraPaidColumns: readonly SakuraColumn[] = [
   { id: 'sakuraColW1', x: -115.0, z: 31.0, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
-  { id: 'sakuraColW2', x: -115.0, z: 19.0, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
+  // Keep the full light wings south of the westbound flight to platforms 3/4.
+  { id: 'sakuraColW2', x: -115.0, z: 23.2, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
   { id: 'sakuraColW3', x: -115.0, z: 5.0, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
   { id: 'sakuraColW4', x: -115.0, z: -11.0, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
   { id: 'sakuraColW5', x: -115.0, z: -27.0, w: 1.4, d: 1.4, h: 3.88, wingDir: 'both' },
@@ -939,61 +951,65 @@ export const ekiMarcheTenants: readonly EkiTenant[] = [
 ] as const
 
 // ----------------------------------------------------------------------------
-// 5. Camera Ceiling Slabs (exported for clean hookup in cameraCeilings.ts)
+// 5. High bays and stair returns. The baked JR deck owns its own low soffit.
 // ----------------------------------------------------------------------------
-export const ekiMarcheCameraCeilings: readonly {
-  readonly outline: Point[]
-  readonly y: number
-  readonly clear: number
-  readonly top: number
-}[] = [
-  // Eki Marche North & Main (north of M2 cross-passage z=24)
-  {
-    outline: [
-      [-81.9, -60.0],
-      [-48.1, -60.0],
-      [-48.1, 23.8],
-      [-81.9, 23.8],
-    ],
-    y: 0,
-    clear: 3.72,
-    top: 4.05,
-  },
-  // Eki Marche South (south of M2 cross-passage z=30)
-  {
-    outline: [
-      [-81.9, 30.2],
-      [-48.1, 30.2],
-      [-48.1, 46.0],
-      [-81.9, 46.0],
-    ],
-    y: 0,
-    clear: 3.72,
-    top: 4.05,
-  },
-  // Sakurabashi Paid Hall high-bay ceilings (west of M2 x=-113 & east of M2 x=-101)
-  {
-    outline: [
-      [-121.9, -60.0],
-      [-113.0, -60.0],
-      [-113.0, 36.9],
-      [-121.9, 36.9],
-    ],
-    y: 0,
-    clear: 3.76,
-    top: 4.05,
-  },
-  {
-    outline: [
-      [-94.0, -60.0],
-      [-82.1, -60.0],
-      [-82.1, 23.8],
-      [-94.0, 23.8],
-    ],
-    y: 0,
-    clear: 3.76,
-    top: 4.05,
-  },
+const [entrance] = mezzanineBanks.get(51)!
+export const sakuraWell = {
+  x0: entrance.to.x - entrance.w - 0.16, x1: entrance.to.x + entrance.w + 0.16,
+  z0: entrance.to.z, z1: entrance.from.z + 0.16,
+}
+
+// A platform flight clears the high bay once both its treads and its
+// 0.56 m underframe have risen above it. Include the slight rail curvature.
+export const ekiStairPockets = Array.from(sakuraFlights, (r) => {
+  const end = rampPoint(r, runAtRise(r, 1.56))
+  return {
+    x0: Math.min(end.x, r.from.x), x1: Math.max(end.x, r.from.x),
+    z0: Math.min(end.z, r.from.z) - r.w - 0.12, z1: Math.max(end.z, r.from.z) + r.w + 0.12,
+    direction: Math.sign(r.dx),
+  }
+})
+
+function outside(bay: Bounds, holes: Bounds[]) {
+  let parts = [bay]
+  for (const h of holes) {
+    parts = parts.flatMap((p) => {
+      const x0 = Math.max(h.x0, p.x0), x1 = Math.min(h.x1, p.x1)
+      const z0 = Math.max(h.z0, p.z0), z1 = Math.min(h.z1, p.z1)
+      if (x0 >= x1 || z0 >= z1) return [p]
+      const keep: Bounds[] = []
+      if (x0 > p.x0) keep.push({ ...p, x1: x0 })
+      if (x1 < p.x1) keep.push({ ...p, x0: x1 })
+      if (z0 > p.z0) keep.push({ x0, x1, z0: p.z0, z1: z0 })
+      if (z1 < p.z1) keep.push({ x0, x1, z0: z1, z1: p.z1 })
+      return keep
+    })
+  }
+  return parts
+}
+
+const ducts = { x0: -65.2, x1: -50.2, z0: 11.4, z1: 23.8 }
+const cuts = [...ekiLowDeck, sakuraWell, ...ekiStairPockets]
+export const ekiHighBays = {
+  sakura: outside({ x0: -121.9, x1: -82, z0: -60, z1: 36.9 }, cuts),
+  oak: outside({ x0: -82, x1: -48, z0: -60, z1: 46 }, [...cuts, ducts]),
+  bioral: outside(ducts, cuts),
+  portal: outside({ x0: -48, x1: -46.06, z0: -2.9, z1: 10.9 }, cuts),
+}
+
+function caps(boxes: Bounds[], clear: number, top = 4.05) {
+  return boxes.map(({ x0, x1, z0, z1 }) => {
+    const outline: Point[] = [[x0, z0], [x1, z0], [x1, z1], [x0, z1]]
+    return { outline, y: EKI_Y, clear, top }
+  })
+}
+export const ekiMarcheCameraCeilings = [
+  ...caps(ekiHighBays.sakura, 3.76),
+  ...caps(ekiHighBays.oak, 3.72),
+  ...caps(ekiHighBays.bioral, 3.36),
+  ...caps(ekiHighBays.portal, 3.72),
+  ...caps(ekiLowDeck, ekiSoffitY - 0.08, 3),
+  ...caps(ekiStairPockets, 2.36, 2.98),
 ]
 
 // ----------------------------------------------------------------------------

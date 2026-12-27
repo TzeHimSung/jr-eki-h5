@@ -2,7 +2,7 @@ import * as T from 'three'
 import { Batch, glow, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
-import { facilityBanks, umekitaFrame, type FacilityBank } from './concourseFacilityLayout.ts'
+import { facilityBanks, farePositions, umekitaFrame, type FacilityBank } from './concourseFacilityLayout.ts'
 
 const oak = 0x9c7852
 const darkFrame = 0x262930
@@ -93,7 +93,7 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
     {
       jp: bank.titleJp ?? 'のりこし精算機・コインロッカー',
       en: bank.titleEn ?? 'Fare Adjustment · Coin Lockers',
-      icons: ['ticket', 'locker'],
+      icons: bank.kind === 'fare' ? ['ticket'] : bank.kind === 'locker' ? ['locker'] : ['ticket', 'locker'],
       align: 'center',
     },
     signW,
@@ -103,11 +103,8 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
   )
   b.wall(0, h - 0.19, front + 0.05, signW, signH, 0, headerMat)
 
-  const machines = w >= 9 ? 3 : 2
-  const machineSpan = machines * 1.16 + 0.34
-  const startX = -w / 2 + 0.28
-  for (let i = 0; i < machines; i++) {
-    const mx = startX + 0.58 + i * 1.16
+  const positions = farePositions(bank)
+  for (const mx of positions) {
     // JR West yellow-topped fare adjustment machine housing
     b.block(mx, 0.96, front - 0.14, 0.94, 1.88, 0.28, fareNavy, steel)
     b.block(mx, 1.88, front - 0.12, 0.96, 0.18, 0.3, fareYellow, solid)
@@ -116,9 +113,9 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
   }
 
   // Coin lockers fill the rest of the bay
-  const lockerX0 = startX + machineSpan + 0.2
+  const lockerX0 = -w / 2 + (positions.length ? positions.length * 1.16 + 0.82 : 0.21)
   const lockerW = w / 2 - 0.24 - lockerX0
-  if (lockerW > 1.2) {
+  if (bank.kind !== 'fare' && lockerW > 1.2) {
     const cols = Math.max(2, Math.floor(lockerW / 0.62))
     const colW = lockerW / cols
     b.block(lockerX0 + lockerW / 2, 1.0, front - 0.14, lockerW, 1.94, 0.26, 0x5c636b, steel)

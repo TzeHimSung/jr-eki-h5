@@ -7,6 +7,7 @@ import { liftMarkers, matchesPlace, routeSummary } from '../../../src/core/map.t
 import { zh } from '../../../src/i18n/zh-CN.ts'
 import { en } from '../../../src/i18n/en.ts'
 import { transferLockers } from '../../../src/stations/osaka/station/midoLandingLayout.ts'
+import { atriumLift } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 
 test('every Osaka destination has unique IDs, complete zh/en/jp copy, walkable footing and self-consistent zone()', () => {
@@ -39,9 +40,19 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
 
   // Paid JR concourses never leak outside public malls or bus terminals
   assert.equal(w.zone({ x: -186, y: 0, z: 38 }).id, 'westGate', 'paid West 1F south should not show KITTE')
-  assert.equal(w.zone({ x: -189, y: 0, z: -53 }).id, 'westPaidRestrooms', 'paid West 1F north should not show westArt')
-  assert.equal(w.paid(w.zone({ x: -189, y: 0, z: -53 })), true, 'paid West 1F north must stay inside paid zone')
-  assert.equal(w.zone({ x: -101, y: 3, z: -53 }).id, 'sakurabashiM2Restroom', 'paid Sakurabashi M2 should stay on M2, not leak jrBus')
+  const northWestHall = { x: -189, y: 0, z: -53 }
+  assert.equal(w.zone(northWestHall).id, 'westGate', 'the paid hall is not the restroom or the public plaza')
+  assert.equal(w.paid(northWestHall), true, 'paid West 1F north must stay inside paid zone')
+  assert.equal(w.zone({ x: -101, y: 3, z: -53 }).id, 'sakuraNorthM2', 'paid Sakurabashi M2 should stay on M2, not leak jrBus')
+  for (const [x,y,z,id] of [
+    [-107,3,19,'sakuraStairsM2'], [-36.8,3,35,'centralLoopM2'], [-74,3,36,'sakuraLoopM2'],
+    [-36,3,-3,'centralPassageM2'], [-38,3.24,-53,'centralNorthM2'],
+    [-33,0,0.42,'centralPlatforms'],
+  ]) {
+    assert.equal(w.zone({x,y,z}).id, id)
+    const stop = w.places.find((a) => a.id === id)
+    assert.ok(stop && w.paid(stop) && w.walkY(stop.x,stop.y,stop.z,0.38) === stop.y)
+  }
   assert.equal(w.paid(w.zone({ x: -101, y: 3, z: -53 })), true, 'paid Sakurabashi M2 must stay inside paid zone')
 
   // Loop M2 lockers display neighboring QB HOUSE rather than a distant lift or 1F South Gate
@@ -51,8 +62,8 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
   }
 
   // Sakurabashi-Central M2 cross-passage shows its M2 zone instead of 1F gates
-  assert.equal(w.zone({ x: -99, y: 3, z: 27 }).id, 'a1BakeryM2')
-  assert.equal(w.zone({ x: -46, y: 3, z: 27 }).id, 'sakurabashiM2')
+  assert.equal(w.zone({ x: -99, y: 3, z: 11.6 }).id, 'a1BakeryM2')
+  assert.equal(w.zone({ x: -46, y: 3, z: 11.6 }).id, 'sakurabashiM2')
 
   // In-platform shop pin wins right in front of the shop without displacing the rest of platform 11
   const bento = w.places.find((p) => p.id === 'bento11')
@@ -108,7 +119,9 @@ test('2D map liftMarkers() exposes all interactive landings per floor with publi
   const totalLandings = w.levels.reduce((sum, y) => sum + liftMarkers(w, y).length, 0)
   assert.equal(totalLandings, w.lifts.reduce((sum, l) => sum + l.levels.length, 0))
   const level11 = liftMarkers(w, 45)
-  assert.equal(level11.length, 3)
+  assert.equal(level11.length, 4)
+  assert.ok(level11.some((m) => m.lift === atriumLift))
+  assert.ok(!liftMarkers(w, 26).some((m) => m.lift === atriumLift))
   assert.ok(level11.every((m) => !m.paid))
   const level2 = liftMarkers(w, 6)
   assert.ok(level2.some((m) => !m.paid) && level2.some((m) => m.paid))
@@ -146,4 +159,18 @@ test('2D map routeSummary() computes walking distance, ETA, lift rides, and gate
   const mapSource = readFileSync(new URL('../../../src/core/map.ts', import.meta.url), 'utf8')
   assert.ok(mapSource.includes('preview = p ? (p === dest ? route : guide(p)(c.p)) : []'))
   assert.ok(mapSource.includes('#6ee2ff'))
+})
+
+test('An elevated section of a concourse is still one map floor, not a ghost marker on a new level', async () => {
+  const { mapLevels, otherFloorMarkers }=await import('../../../src/core/map.ts')
+  const a={...w.places[0],id:'ticketSide',x:4,y:0,z:39}
+  const b={...a,id:'topStep',x:6,y:0.36,z:59,arrival:[]}
+  const c={...a,id:'under',x:45,y:-6,z:54}
+  const places=[a,b,c]
+  const { byLevel, floorOf }=mapLevels({places,levels:w.levels,floorIndex:w.floorIndex})
+  assert.equal(floorOf(b),0)
+  assert.deepEqual(byLevel.get(0),[a,b])
+  assert.deepEqual(byLevel.get(-6),[c])
+  assert.deepEqual(otherFloorMarkers(places,0,7,b,floorOf),[c])
+  assert.equal(b.y,0.36,'the guide still needs the actual arrival height')
 })

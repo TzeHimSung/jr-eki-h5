@@ -1,4 +1,9 @@
+import { westFareZ, westVendorZ } from './paidServices.ts'
 import * as T from 'three'
+import { westLeading } from './platformAccess.ts'
+import { seesWestHall } from './westTransferLayout.ts'
+import { careDoors, careWalls, westCare } from './westCareLayout.ts'
+import { drawWestCare } from './westCareArt.ts'
 import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
@@ -16,7 +21,6 @@ import {
   westPaidExitPiers,
   westPaidFareAdjSpec,
   westPaidLockerBanks,
-  westPaidRestroomSpec,
   westPaidStaffOfficeSpec,
   westPaidVendingBanks,
   westPillarSheets,
@@ -434,23 +438,32 @@ function restroomTactileMap(worldW: number, worldH: number) {
       c.lineWidth = 6
       c.strokeRect(4, 4, w - 8, h - 8)
       label(c, 'お手洗いご案内図  Restroom Map', w * 0.5, h * 0.11, h * 0.082, '#1f2329', 740, 'center', w * 0.88)
-      // Left blue men's block
-      c.fillStyle = '#73a4db'
-      c.fillRect(w * 0.09, h * 0.22, w * 0.34, h * 0.58)
-      label(c, '男性', w * 0.26, h * 0.5, h * 0.1, '#ffffff', 760, 'center')
-      // Center accessible & baby care block
-      c.fillStyle = '#e7d9a8'
-      c.fillRect(w * 0.45, h * 0.22, w * 0.14, h * 0.42)
-      c.fillStyle = '#b9d6a5'
-      c.fillRect(w * 0.45, h * 0.66, w * 0.14, h * 0.14)
-      // Right pink women's block
-      c.fillStyle = '#e08fa0'
-      c.fillRect(w * 0.61, h * 0.22, w * 0.3, h * 0.58)
-      label(c, '女性', w * 0.76, h * 0.5, h * 0.1, '#ffffff', 760, 'center')
+      // Facing east: the cross passage is between the green and pink rooms.
+      const { x0, x1, z0, z1, z } = westCare
+      const u = (p: number) => w * (0.06 + 0.88 * (p - z0) / (z1 - z0))
+      const v = (p: number) => h * (0.21 + 0.59 * (x1 - p) / (x1 - x0))
+      const { nursing, accessible, jambN, returnN, returnS } = careWalls
+      c.lineWidth = 2
+      const room = (a: number, b: number, l: number, r: number, color: string) => {
+        c.fillStyle = color
+        c.fillRect(u(l), v(b), u(r) - u(l), v(a) - v(b))
+        c.strokeRect(u(l), v(b), u(r) - u(l), v(a) - v(b))
+      }
+      room(x0, accessible.x1, z0, returnN.z1, '#73a4db')
+      room(x0, accessible.x1, returnS.z0, z1, '#e08fa0')
+      room(accessible.x1, x1, z0, z, '#73a4db')
+      room(accessible.x1, x1, z, z1, '#e08fa0')
+      room(x0, jambN.x1, nursing.z0, nursing.z1, '#edc0ba')
+      for (const door of careDoors) {
+        room(accessible.x0, accessible.x1, door.wc - 1.24, door.wc + 1.24, '#a8c882')
+        drawPictogram(c, u(door.wc), v((accessible.x0 + accessible.x1) / 2), h * 0.1, 'wheelchair', '#252a27')
+      }
+      for (const [x, text] of [[0.15, '男性'], [0.5, '育児'], [0.85, '女性']] as const)
+        label(c, text, w * x, h * 0.7, h * 0.07, '#202631', 760, 'center')
       label(c, '現在地  You are here', w * 0.5, h * 0.9, h * 0.068, '#b82830', 700, 'center')
     },
     {
-      pxPerMeter: 280,
+      pxPerMeter: 560,
       maxW: 512,
       maxH: 384,
       lit: true,
@@ -463,68 +476,23 @@ function restroomTactileMap(worldW: number, worldH: number) {
 }
 
 function drawFreestandingRestroomCore(b: Batch) {
-  const { x0, x1, z0, z1, h } = westPaidRestroomSpec
-  const w = x1 - x0
+  drawWestCare(b, westMarbleMaterial(), westGreyStoneMaterial())
+  const { x0, z0, z1, h } = careWalls.nursing
   const d = z1 - z0
-  const cx = (x0 + x1) * 0.5
   const cz = (z0 + z1) * 0.5
-  const marble = westMarbleMaterial()
-  const greyStone = westGreyStoneMaterial()
-
-  // Main freestanding core body (recessed slightly inside collision rect)
-  b.block(cx, h * 0.5, cz, w - 0.06, h, d - 0.06, 0xffffff, greyStone)
-  // Polished white marble front (West) cladding slab
-  b.block(x0 + 0.04, h * 0.5, cz, 0.08, h - 0.18, d - 0.1, 0xffffff, marble)
-  // Dark stone base plinth & top brushed-steel trim collar
-  b.block(cx, 0.075, cz, w, 0.15, d, charcoal, steel)
-  b.block(cx, h - 0.045, cz, w, 0.09, d, darkSteel, steel)
-  contact(b, cx, 0.011, cz, w + 1.4, d + 1.4)
+  b.block(x0 - 0.008, h - 0.035, cz, 0.036, 0.07, d, darkSteel, steel)
 
   // Signature flanking matte-charcoal vertical pictogram panels on West face (x = x0 - 0.025)
-  const panelW = 1.72
-  const panelH = 3.58
-  const panelY = 0.16 + panelH * 0.5
-  b.wall(x0 - 0.025, panelY, z0 + panelW * 0.5 + 0.08, panelW, panelH, -pi / 2, restroomPictogramPanel('men', panelW, panelH))
-  b.wall(x0 - 0.025, panelY, z1 - panelW * 0.5 - 0.08, panelW, panelH, -pi / 2, restroomPictogramPanel('women', panelW, panelH))
+  const panelW = 0.88
+  const panelH = h - 0.18
+  const panelY = 0.11 + panelH * 0.5
+  b.wall(x0 - 0.025, panelY, z0 + panelW * 0.5 + 0.03, panelW, panelH, -pi / 2, restroomPictogramPanel('men', panelW, panelH))
+  b.wall(x0 - 0.025, panelY, z1 - panelW * 0.5 - 0.03, panelW, panelH, -pi / 2, restroomPictogramPanel('women', panelW, panelH))
 
   // Center backlit tactile floor plan + fire strobe indicator
-  b.block(x0 - 0.008, 1.56, cz, 0.032, 0.9, 1.24, silver, steel)
-  b.wall(x0 - 0.048, 1.56, cz, 1.18, 0.84, -pi / 2, restroomTactileMap(1.18, 0.84))
-  b.block(x0 - 0.02, 2.86, cz, 0.06, 0.22, 0.32, 0xe8e2d0, steel)
-
-  // Recessed side entry vestibule baffles on North (Men) and South (Women) return walls
-  for (const [sideZ, dir, accent, jp, en] of [
-    [z0, -1, 0x265b8c, '男性お手洗・多目的', 'Men / Accessible'],
-    [z1, 1, 0x9c4240, '女性お手洗・ベビー休憩室', 'Women / Baby Care'],
-  ] as const) {
-    const yaw = dir > 0 ? 0 : pi
-    const entryX = cx + 0.45
-    b.block(entryX, 1.42, sideZ + dir * 0.005, 1.9, 2.52, 0.04, 0x1e2026, steel)
-    b.block(entryX, 1.42, sideZ + dir * 0.018, 1.66, 2.38, 0.02, accent)
-    b.block(entryX, 2.74, sideZ + dir * 0.022, 2.1, 0.28, 0.06, charcoal, steel)
-    b.wall(
-      entryX,
-      2.74,
-      sideZ + dir * 0.076,
-      1.96,
-      0.22,
-      yaw,
-      umedaFaceMaterial({ jp, en, align: 'center' }, 1.96, 0.22, 'jrDark', `West WC ${jp}`),
-    )
-    // Slim vertical direction strip beside side entry (1f_west_gate_paid_hall_restrooms_87_89.jpg right)
-    b.block(x0 + 0.92, 1.85, sideZ + dir * 0.012, 0.72, 3.4, 0.02, charcoal, steel)
-  }
-
-  // Yellow tactile guidance strips leading from main paid concourse straight to restroom map & entries
-  const drawTactileRun = (ax: number, az: number, bx: number, bz: number) => {
-    const len = Math.hypot(bx - ax, bz - az)
-    const ang = Math.atan2(bx - ax, bz - az)
-    b.block((ax + bx) * 0.5, 0.019, (az + bz) * 0.5, 0.34, 0.018, len, 0xe2ac29, solid, ang)
-  }
-  drawTactileRun(-187.5, cz, x0 - 0.85, cz)
-  drawTactileRun(x0 - 0.85, z0 - 1.1, x0 - 0.85, z1 + 1.1)
-  drawTactileRun(x0 - 0.85, z0 - 1.1, cx + 0.45, z0 - 1.1)
-  drawTactileRun(x0 - 0.85, z1 + 1.1, cx + 0.45, z1 + 1.1)
+  b.block(x0 - 0.01, 1.49, cz, 0.04, 0.64, 0.88, silver, steel)
+  b.wall(x0 - 0.042, 1.49, cz, 0.84, 0.6, -pi / 2, restroomTactileMap(0.84, 0.6))
+  b.block(x0 - 0.03, 2.56, cz, 0.07, 0.16, 0.24, 0xe8e2d0, steel)
 }
 
 // ── Dark-Framed Glass Staffed Station Office, Fare Adjustment, AED, Lockers & CURICO ──
@@ -616,8 +584,7 @@ function drawPaidWestWallAmenities(b: Batch) {
       'West Gate paid fare adjustment header',
     )
     b.wall(x1 + 0.025, h - 0.24, cz, d - 0.36, 0.38, pi / 2, fareSign)
-    for (let i = 0; i < 4; i++) {
-      const mz = z0 + 0.68 + i * 1.28
+    for (const mz of westFareZ) {
       b.block(x1 - 0.26, 0.95, mz, 0.48, 1.84, 0.96, fareNavy, steel)
       b.block(x1 - 0.24, 1.84, mz, 0.52, 0.16, 0.98, fareYellow, solid)
       b.block(x1 - 0.005, 1.34, mz, 0.02, 0.42, 0.58, 0xd8f1ff, glow)
@@ -668,7 +635,7 @@ function drawPaidWestWallAmenities(b: Batch) {
     const faceX = bank.face === 'E' ? bank.x1 : bank.x0
     const unitD = (d - 0.9) / bank.count
     for (let i = 0; i < bank.count; i++) {
-      const vz = bank.z0 + 0.1 + (i + 0.5) * unitD
+      const vz = westVendorZ(bank,i)
       b.block(cx, 0.98, vz, w - 0.1, 1.94, unitD - 0.08, 0xf2f5f7, steel)
       b.block(faceX - dir * 0.04, 1.76, vz, 0.08, 0.34, unitD - 0.12, 0x0f82c4, solid)
       b.block(faceX - dir * 0.03, 1.24, vz, 0.06, 0.62, unitD - 0.2, 0xe6f6ff, glow)
@@ -1070,8 +1037,9 @@ function drawNorthB2TransferWayfinding(b: Batch) {
     },
   )
   const decalGeo = new T.PlaneGeometry(1, 1)
-  for (const dz of [-45.5, -52.5]) {
-    b.block(-183.0, 0.02, dz, 3.6, 1.12, 1, 0xffffff, floorDecal, 0, -pi / 2, 0, decalGeo)
+  // Use the open aisle west of the waiting bench and well 91.
+  for (const dz of [-45.5, -49.4]) {
+    b.block(-188.1, 0.02, dz, 3.6, 1.12, 1, 0xffffff, floorDecal, 0, -pi / 2, 0, decalGeo)
   }
 }
 
@@ -1083,9 +1051,9 @@ export function westGateDetail(scene: T.Scene) {
 
   // Checkered terrazzo floor carpets (West Gate throat + 6 platform stair aprons; zero carpet overlap!)
   drawCheckeredCarpet(b, -199.4, -187.4, -12.2, 2.1)
-  for (const sz of [-52.84, -36.81, -14.39, 3.37, 18.23, 37.65]) {
-    const z0 = sz === 3.37 ? 2.3 : sz - 2.0
-    drawCheckeredCarpet(b, -190.2, -186.6, z0, sz + 2.0)
+  for (const { from: { x, z } } of westLeading) {
+    const z0 = z > 2.1 && z < 5 ? 2.3 : z - 2
+    drawCheckeredCarpet(b, x - 3.51, x - 0.59, z0, Math.min(40.69, z + 2))
   }
 
   // 100 m East Wall dark-stone & aluminum cladding + backlit concourse maps
@@ -1113,6 +1081,6 @@ export function westGateDetail(scene: T.Scene) {
 
   b.finish(96)
   return (p: Pos) => {
-    g.visible = p.y >= -6.0 && p.y < 6.0 && p.x > -240 && p.x < -130 && Math.abs(p.z + 6) < 120
+    g.visible = (p.y >= -6 || seesWestHall(p)) && p.y < 6.0 && p.x > -240 && p.x < -130 && Math.abs(p.z + 6) < 120
   }
 }

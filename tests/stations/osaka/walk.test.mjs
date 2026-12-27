@@ -9,7 +9,7 @@ import { readFile } from 'node:fs/promises'
 import { gunzipSync } from 'node:zlib'
 const { places, start, ramps, walkY } = osaka
 import { platformAt, platforms, trackAt } from '../../../src/stations/osaka/rail/rail.ts'
-import { inRing, rampPoint, along, beltDirections, beltCenter } from '../../../src/core/world.ts'
+import { inRing, localPoint, rampPoint, along, beltDirections, beltCenter } from '../../../src/core/world.ts'
 const place = (id) => places.find((p) => p.id === id)
 test('Public landmark walks are on the transport map, not background labels', () => {
   for (const id of [
@@ -71,16 +71,23 @@ test('The south and Eki Marche gate lanes are open, but not their housings or th
       y: g.y,
       z: g.z + Math.cos(g.yaw) * z - Math.sin(g.yaw) * x,
     })
-    for (let i = -4; i <= 4; i++) {
-      const { x, y, z } = at(0, i * 1.62)
-      assert.equal(walkY(x, y, z), undefined, g.name + ' ticket machine ' + i)
-      if (i === 4) break
-      const a = at(0, (i + 0.5) * 1.62)
-      assert.equal(walkY(a.x, y, a.z), y, g.name + ' lane ' + i)
-      assert.ok(osaka.ambience(a, 0).gate, g.name + ' chime')
+    for (const v of g.cabinets) {
+      const { x, y, z } = at(0, v)
+      assert.equal(walkY(x, y, z), undefined, g.name + ' ticket machine ' + v)
+      assert.equal(osaka.ambience(at(0, v), 0).gate, false, g.name + ' no chime inside housing')
     }
-    assert.ok(!osaka.paid(at(g.sign * 2, 0.81)), g.name + ' public side')
-    assert.ok(osaka.paid(at(-g.sign * 2, 0.81)), g.name + ' ticketed side')
+    for (const gap of g.barriers) {
+      const { x, y, z } = at(0, gap.v)
+      assert.equal(walkY(x, y, z), undefined, g.name + ' closed partition')
+      assert.equal(osaka.ambience(at(0, gap.v), 0).gate, false)
+    }
+    for (const { v } of g.passages) {
+      const a = at(0, v)
+      assert.equal(walkY(a.x, g.y, a.z, 0.35), g.y, g.name + ' lane ' + v)
+      assert.ok(osaka.ambience(a, 0).gate, g.name + ' chime')
+      assert.ok(!osaka.paid(at(g.sign * 2, v)), g.name + ' public side')
+      assert.ok(osaka.paid(at(-g.sign * 2, v)), g.name + ' ticketed side')
+    }
   }
   for (const [x, z] of [
     [-37.6, -77],
@@ -94,6 +101,67 @@ test('The south and Eki Marche gate lanes are open, but not their housings or th
   assert.ok(gate('御堂筋口').x > 90 && gate('南口').x > 50)
   assert.ok(gate('西口').x < -166 && gate('桜橋口').z >= 30)
   assert.ok(gate('うめきた地下口').yaw > 0.35)
+})
+test('Each real ticket passage is traversable in both directions without changing lanes', async (t) => {
+  const c = await player(t)
+  const guide = await makeGuide(osaka, async (f) =>
+    gunzipSync(await readFile(new URL('../../../public/stations/osaka/' + f, import.meta.url))),
+  )
+  t.after(guide.dispose)
+  const failures = []
+  for (const [x, goal] of [[-15.7, 'track7'], [-15.5, 'track7'], [-18.3, 'centralGate']]) {
+    const p = { x, y: 0, z: -9.93 }
+    assert.equal(walkY(x, 0, p.z, 0.34), 0)
+    const route = guide(place(goal))(p)
+    assert.ok(route.length > 1, 'offset entry ' + x)
+    for (let j = 1; j < route.length && j <= 10; j++) {
+      const a = route[j - 1], b = route[j]
+      if (a.y !== 0 || b.y !== 0) break
+      for (let i = 0; i <= 12; i++) {
+        const u = a.x + (b.x - a.x) * i / 12, v = a.z + (b.z - a.z) * i / 12
+        assert.equal(walkY(u, 0, v), 0, 'near ticket case ' + JSON.stringify({ u, v }))
+      }
+    }
+  }
+  for (const g of osaka.gates) {
+    const at = (u, v) => {
+      const [x, z] = localPoint(g.x, g.z, g.yaw, u, v)
+      return { x, y: g.y, z }
+    }
+    for (const lane of g.passages) {
+      for (const dir of [1, -1]) {
+        const a = at(-2.1 * dir, lane.v)
+        const b = at(2.1 * dir, lane.v)
+        const path = guide(b)(a)
+        for (const distance of [2.1, 0.36, -0.36]) {
+          const current = at(-distance * dir, lane.v)
+          const continued = guide(b)(current)
+          assert.ok(continued.length, g.id)
+          assert.ok(continued.every((q) =>
+            Math.abs(localPoint(0, 0, -g.yaw, q.x - g.x, q.z - g.z)[1] - lane.v) < 0.2),
+          `${g.id} lane ${lane.v} at ${distance}: guidance changed lanes between the cases`)
+          assert.equal(continued.filter((q, i) => i && osaka.paid(q) !== osaka.paid(continued[i - 1])).length,
+            Number(osaka.paid(current) !== osaka.paid(b)))
+        }
+        const gates = path.filter((p, i) => i && osaka.paid(path[i - 1]) !== osaka.paid(p))
+        c.warp(a.x, a.y, a.z, Math.atan2(b.x - a.x, a.z - b.z))
+        c.keys.add('KeyW')
+        let last = osaka.paid(c.p)
+        let changes = 0
+        for (let i = 0; i < 102; i++) {
+          c.frame(1 / 60, i / 60)
+          const next = osaka.paid(c.p)
+          if (next !== last) changes++
+          last = next
+        }
+        if (c.p.distanceTo(b) > 0.19 || changes !== 1 || gates.length !== 1 ||
+            Math.hypot(gates[0].x - b.x, gates[0].z - b.z) > 2.62) {
+          failures.push([g.id, +lane.v.toFixed(2), dir, changes, gates.length, +c.p.distanceTo(b).toFixed(2)])
+        }
+      }
+    }
+  }
+  assert.deepEqual(failures, [])
 })
 test('Fares, signs and audio follow the platform polygons, not straight bounding boxes', () => {
   assert.ok(osaka.paid(place('westTransfer')))
@@ -129,7 +197,7 @@ test('Rapier traverses every flight in all supported directions at walking and r
     if (fast) c.toggleRun()
     for (const r of ramps)
       for (const dir of r.direction ? [r.direction] : [1, -1]) {
-        const side = r.paired ? (dir * r.w) / 2 : 0
+        const side = r.paired ? beltCenter(r, dir) : r.centerRail ? dir * r.w / 2 : 0
         const a = rampPoint(r, dir > 0 ? 0 : r.length, side),
           b = rampPoint(r, dir > 0 ? r.length : 0, side)
         c.warp(a.x, a.y, a.z, Math.atan2(b.x - a.x, a.z - b.z))
@@ -145,6 +213,32 @@ test('Rapier traverses every flight in all supported directions at walking and r
       }
   }
 })
+test('A red escalator end refuses reverse entry on foot and at a run; turning back cannot defeat the belt', async (t) => {
+  const c = await player(t)
+  const r37 = (await import('../../../src/stations/osaka/station/midoBeltsLayout.ts'))
+    .escalatorBanks.find((b) => b.id === 37).ramps
+  const cases = [...r37, ...osaka.westBanks.get(81), ...osaka.westBanks.get(82), osaka.centralBanks.get(33),
+    ramps.find((r) => r.moving && !r.direction && !r.paired && r.from.y === -12)]
+  for (const fast of [false, true]) {
+    if (fast) c.toggleRun()
+    for (const r of cases.filter(Boolean)) for (const d of beltDirections(r)) {
+      const x = beltCenter(r, d)
+      const end = d > 0 ? r.to : r.from
+      const yaw = Math.atan2(-d * r.dx, d * r.dz)
+      const a = rampPoint(r, d > 0 ? r.length + 1.01 : -1.01, x)
+      c.warp(a.x, end.y, a.z, yaw)
+      c.keys.add('KeyW')
+      for (let j = 0; j < 60; j++) c.frame(1/30, j/30)
+      assert.equal(c.p.y, end.y, JSON.stringify({fast, end, position: c.p}))
+      const mid = rampPoint(r, r.length / 2, x)
+      c.warp(mid.x, mid.y, mid.z, yaw)
+      c.keys.add('KeyW')
+      for (let j = 0; j < 30; j++) c.frame(1/30, j/30)
+      assert.ok((along(r, c.p.x, c.p.z) - r.length / 2) * d > 0.85)
+    }
+  }
+})
+
 test('Both escalator belts can be boarded and exited past their newels', async (t) => {
   const c = await player(t)
   const blocked = []

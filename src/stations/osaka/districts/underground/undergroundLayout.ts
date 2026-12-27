@@ -1,5 +1,6 @@
 import { floorplan } from '../../../../kit/floorplan.ts'
 import { footprint, type Point } from '../../../../core/world.ts'
+import { CROST_AISLE, DIAGONAL_CORRIDOR_PATH } from './crostLayout.ts'
 
 export const underground = floorplan()
 const g = underground.at()
@@ -55,9 +56,9 @@ g.passage(
   -6,
   [
     [-115, 136],
-    [-115, 40],
-    [-3, 41],
-    [88, 41],
+    [-115, CROST_AISLE],
+    [-3, CROST_AISLE],
+    [88, CROST_AISLE],
     [131, 57],
     [151, 22],
     [193, 30],
@@ -155,9 +156,7 @@ g.passage(
 g.passage(
   -6,
   [
-    [76, 42],
-    [43, 68],
-    [27, 111],
+    ...DIAGONAL_CORRIDOR_PATH.slice(0, 3),
     [16, 127],
   ],
   8.5,

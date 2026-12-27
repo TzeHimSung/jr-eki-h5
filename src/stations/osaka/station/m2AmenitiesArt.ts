@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
+import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall } from './jrMezzanine.ts'
+import { centralPosters } from '../signage/jrMediaLayout.ts'
 import { clockText } from '../rail/rail.ts'
 import {
   JR,
@@ -11,6 +13,7 @@ import {
   drawPictogram,
   jrSplitBoard,
   signMaterial,
+  umedaHangingSign,
 } from '../signage/index.ts'
 import {
   M2_Y,
@@ -241,21 +244,114 @@ function subtract2D(box: Rect2D, hole: Rect2D): Rect2D[] {
   return out
 }
 
+// Low change of grade within the mezzanine. Use the same break lines
+// as the pedestrian surface, including the falls to the two lift-free
+// ends at the bases of escalators 18 and 19.
+function northLanding(b: Batch) {
+  const { west, left, right, east, divider, front, crest, steps, rear, height } = northRise
+  const high = M2_Y + height
+  const run = crest - rear
+  const z = (crest + rear) * 0.5
+  const colour = 0xd7d3ca
+  b.block((left + right) / 2, high - height / 2, z, right - left, height, run, colour)
+  for (const [x, X, rise] of [[west, left, height], [right, east, -height]]) {
+    const pitch = Math.atan2(rise, X - x)
+    b.block((x + X) / 2, M2_Y + height / 2 - 0.04, z,
+      Math.hypot(X - x, rise), 0.08, run, colour, solid, 0, 0, pitch)
+  }
+  const slope = Math.atan2(height, front - crest)
+  b.block((left + divider) / 2, M2_Y + height / 2 - 0.04, (front + crest) / 2,
+    divider - left, 0.08, Math.hypot(front - crest, height), colour, solid, 0, slope)
+  const halfRun = (steps - crest) * 0.5
+  const midX = (divider + right) / 2
+  const w = right - divider
+  for (const k of [0, 1]) {
+    const top = M2_Y + height * (k + 1) / 2
+    const edge = steps - k * halfRun
+    b.block(midX, top - 0.06, edge - halfRun / 2, w, 0.12, halfRun, colour)
+    b.block(midX, top + 0.002, edge - 0.036, w - 0.08, 0.006, 0.06, 0x575655)
+    b.block(midX, top - 0.049, edge + 0.003, w - 0.08, 0.028, 0.008, 0xe7b348)
+  }
+  for (const [z, y] of [[steps + 0.24, M2_Y], [crest - 0.24, high]]) {
+    b.block(midX, y + 0.009, z, w - 0.23, 0.018, 0.3, 0xe2ad33)
+    for (let i = -14; i <= 14; ++i)
+      for (const dz of [-0.096, 0, 0.096])
+        b.block(midX + i * 0.102, y + 0.023, z + dz, 0.038, 0.012, 0.038, 0xffda58)
+  }
+
+  for (const [[x0, z0], [x1, z1]] of northRails) {
+    const count = Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 1.25)
+    for (let i = 0; i <= count; ++i) {
+      const x = x0 + (x1 - x0) * i / count
+      const z = z0 + (z1 - z0) * i / count
+      const y = mezzanineY(x, z)
+      b.pipe(x, y, z, x, y + 0.96, z, 0.048, silver, steel)
+      b.block(x, y + 0.04, z, 0.083, 0.08, 0.083, darkFrame, steel)
+    }
+    for (const h of [0.72, 0.96]) {
+      b.pipe(x0, mezzanineY(x0, z0) + h, z0, x1, mezzanineY(x1, z1) + h, z1, 0.056, brassGold, steel)
+    }
+  }
+}
+
+function transferSigns(b: Batch) {
+  for (const ref of [51, 52, 53, 54, 55, 'north'] as const) {
+    const [r] = mezzanineBanks.get(ref)!
+    const { x, z } = r.from
+    const loop = ref === 55
+    const north = ref === 'north'
+    const width = r.w * 2 - 0.08
+    const gate = ref === 51 ? '桜橋出口' : '中央出口'
+    const exit = ref === 51 ? 'Sakurabashi Exit' : 'Central Exit'
+    const tracks = loop ? '1・2' : north ? '11' : '1–11'
+    const dir = Math.atan2(-r.dx, -r.dz)
+    umedaHangingSign(b, {
+      x: x - r.dx * 0.82, z: z - r.dz * 0.82,
+      y: loop ? 2.43 : 2.84, w: width, h: loop ? 0.44 : 0.53,
+      rot: dir, ceilingY: loop ? 2.814 : 5.68, theme: 'jrDark',
+      name: 'M2 connection ' + ref,
+      front: {
+        jp: tracks + ' 番のりば' + (loop ? '　大阪環状線' : north ? '　特急' : '　中2階'),
+        en: north ? 'Platform 11 · Thunderbird' : 'Platforms ' + tracks + (loop ? ' · Osaka Loop Line' : ' via M2'),
+        icons: [r.moving ? 'escalatorUp' : 'stairs'], arrow: 'up',
+      },
+      back: { jp: gate, en: exit, floor: '1F', arrow: 'up', theme: 'jrExit' },
+    })
+    umedaHangingSign(b, {
+      x: r.to.x + r.dx * 0.93, z: r.to.z + r.dz * 0.93, rot: dir + pi,
+      y: 5.24, w: width, h: 0.41, ceilingY: 5.66, theme: 'jrExit',
+      front: { jp: gate, en: exit, floor: '1F', icons: [r.moving ? 'escalatorDown' : 'stairs'], arrow: 'down' },
+      back: { jp: '中2階　のりば案内', en: 'M2 · Platforms', theme: 'jrDark', icons: ['train'] },
+      name: 'M2 hall exit ' + ref,
+    })
+  }
+  umedaHangingSign(b, {
+    x: -75, y: 5.18, z: crossing.z1 + 1.26, w: 3.6, h: 0.42, rot: pi,
+    ceilingY: 5.43, theme: 'jrDark', name: 'Sakurabashi loop spur',
+    front: { arrow: 'up', badges: ['O'], jp: '1・2 番のりば　大阪環状線', en: 'Osaka Loop Line · 1 & 2' },
+    back: { arrow: 'left', theme: 'jrExit', jp: '桜橋出口', en: 'Sakurabashi Exit' },
+  })
+}
+
 function buildM2Ceilings(b: Batch) {
   const ceilY = 5.45 // bottom at 5.43 (2.43 m clear above M2 floor y=3.0), hides halls.ts 5.48 fluorescent tubes
-  const platformStairZs = [-53.02, -35.73, -16.54, 2.44, 19.95, 39.92]
-
-  // Sakurabashi M2 ceiling cutouts: 1F->M2 stair + all 6 M2->Platform stair mouths & wayfinding sign bays
-  const sakuraHoles: Rect2D[] = [
-    [-109.4, -104.6, 26.2, 34.0], // Sakurabashi 1F->M2 stair well
-    ...platformStairZs.map((sz): Rect2D => [-103.6, -100.8, sz - 2.15, sz + 2.15]),
-  ]
-  // Central M2 ceiling cutouts: 4 1F->M2 stairs + 6 M2->Platform stairs/signs + existing north digital clock
-  const centralHoles: Rect2D[] = [
-    ...[-27, -7, 11, 30].map((sz): Rect2D => [-31.6, -28.8, sz - 2.1, sz + 2.1]),
-    ...platformStairZs.map((sz): Rect2D => [-36.6, -28.8, sz - 2.15, sz + 2.15]),
-    [-39.2, -37.1, -42.45, -41.15], // Existing Central M2 north digital clock coffer
-  ]
+  // Only a sign recess, not a second flight: all M2-to-platform
+  // inclines start on the rim and climb outwards from the gallery.
+  const recesses: Rect2D[] = []
+  for (const r of mezzanine.ramps) {
+    const top = r.to.y === M2_Y
+    const { x, z } = top ? r.to : r.from
+    const dir = top ? 1 : -1
+    const w = r.w + 0.52
+    if (Math.abs(r.dx) > 0.9) {
+      const end = x + dir * 2.54 * r.dx
+      recesses.push([Math.min(x, end), Math.max(x, end), z - w, z + w])
+    } else {
+      const end = z + dir * 2.54 * r.dz
+      recesses.push([x - w, x + w, Math.min(z, end), Math.max(z, end)])
+    }
+  }
+  recesses.push([-39.2, -37.1, -42.45, -41.15])
 
   const paintCorridor = (bounds: Rect2D, holes: readonly Rect2D[]) => {
     let tiles: Rect2D[] = [bounds]
@@ -289,13 +385,14 @@ function buildM2Ceilings(b: Batch) {
       const hSpan = 0.24
       if (cx0 > bounds[0] + 0.05) b.block(cx0, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite)
       if (cx1 < bounds[1] - 0.05) b.block(cx1, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite)
-      if (cz0 > bounds[2] + 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz0, cx1 - cx0, hSpan, 0.04, offWhite)
-      if (cz1 < bounds[3] - 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz1, cx1 - cx0, hSpan, 0.04, offWhite)
+      if (cz0 > bounds[2] + 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz0, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite)
+      if (cz1 < bounds[3] - 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz1, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite)
     }
   }
 
-  paintCorridor([-113.0, -101.0, -58.0, 45.0], sakuraHoles)
-  paintCorridor([-43.0, -29.0, -58.0, 45.0], centralHoles)
+  for (const { x0, x1, z0, z1 } of [sakuraHall, centralHall, loopArm]) {
+    paintCorridor([x0, x1, z0, z1], recesses)
+  }
 }
 
 // ── 2. Travertine Upper Cladding + 1.05 m Charcoal Ribbed Dado + Central White Tile & Brass Rails ──
@@ -358,69 +455,46 @@ function wallBand(
 }
 
 function buildM2WallCladding(b: Batch) {
-  // Sakurabashi M2 west wall (x = -113, facing +X): clipped around restroom (-35.5..-26.5) & U-1 lockers (8.6..16.4)
-  for (const [z0, z1] of [
-    [-57.8, -35.6],
-    [-26.4, 8.5],
-    [16.5, 44.8],
-  ] as const) {
-    wallBand(b, 'x', -113.0, 1, z0, z1, 'travertine', false)
+  // Split each return at the actual mouth, not a list of approximate
+  // platform Z coordinates. Both stair and belt openings must stay clear.
+  type Interval = [number, number]
+  function sideWall(bounds: typeof sakuraHall, inward: 1 | -1, exclude: Interval[] = []) {
+    const x = inward > 0 ? bounds.x0 : bounds.x1
+    for (const r of mezzanine.ramps) {
+      const p = r.from.y === M2_Y ? r.from : r.to
+      if (Math.abs(p.x - x) < 0.1 && Math.abs(r.dx) > 0.9) exclude.push([p.z - r.w - 0.22, p.z + r.w + 0.22])
+    }
+    for (const f of [...m2LockerBanks, ...m2Restrooms, ...centralStonePilasters]) {
+      if (Math.abs(f.x - x) < f.w / 2 + 0.12) exclude.push([f.z - f.d / 2 - 0.08, f.z + f.d / 2 + 0.08])
+    }
+    const tiled = bounds === centralHall && inward < 0
+    let cursor = bounds.z0 + 0.16
+    const band = (z: number) => wallBand(b, 'x', x, inward, cursor, z, tiled ? 'ceramic' : 'travertine', tiled)
+    for (const [from, to] of exclude.sort((a, b) => a[0] - b[0])) {
+      if (from > cursor) band(from)
+      cursor = Math.max(cursor, to)
+    }
+    band(bounds.z1 - 0.16)
   }
-  // Sakurabashi M2 east wall (x = -101, facing -X): clipped around all 6 platform stair mouths & south cross-corridor (24..30)
-  for (const [z0, z1] of [
-    [-57.8, -54.7],
-    [-51.4, -37.4],
-    [-34.1, -18.3],
-    [-15.1, 0.8],
-    [4.0, 18.3],
-    [21.6, 23.9],
-    [30.1, 38.4],
-    [41.7, 44.8],
-  ] as const) {
-    wallBand(b, 'x', -101.0, -1, z0, z1, 'travertine', false)
-  }
-  // Sakurabashi M2 north & south end walls
-  wallBand(b, 'z', -58.0, 1, -112.8, -101.2, 'travertine', false)
-  wallBand(b, 'z', 45.0, -1, -112.8, -101.2, 'travertine', false)
-
-  // Central M2 west wall (x = -43, facing +X):
-  // STRICTLY clipped around Women WC (-54.8..-48.6), jrMedia North Jumbo (-47.5..-39.8),
-  // Men WC (-33.2..-27.0), S-2 Lockers (11.5..19.5), South Cross-Corridor (24..30),
-  // and jrMedia South Jumbo (33.4..38.2)!
-  for (const [z0, z1] of [
-    [-57.8, -54.9],
-    [-48.5, -47.55],
-    [-39.75, -33.3],
-    [-26.9, 11.4],
-    [19.6, 23.9],
-    [30.1, 33.4],
-    [38.25, 44.8],
-  ] as const) {
-    wallBand(b, 'x', -43.0, 1, z0, z1, 'travertine', z0 >= -39.8 && z1 <= -33.2)
-  }
-  // Central M2 east wall (x = -29, facing -X): white rectangular ceramic tile + twin brass handrails
-  // (authentic Central M2 north ramp/passage & Loop approach finish per 2026 photos),
-  // strictly clipped around the 4 1F->M2 stairs (-27, -7, 11, 30) & 2 feature pilasters.
-  for (const [z0, z1, rails] of [
-    [-57.8, -46.2, true],
-    [-46.2, -28.7, true],
-    [-25.3, -12.9, true],
-    [-11.1, -8.7, false],
-    [-5.3, 9.3, true],
-    [12.7, 23.9, true],
-    [25.7, 28.3, false],
-    [31.7, 44.8, true],
-  ] as const) {
-    wallBand(b, 'x', -29.0, -1, z0, z1, 'ceramic', rails)
-  }
-  // Central M2 north (Platform 11 ramp/passage wall) & south end walls
-  wallBand(b, 'z', -58.0, 1, -42.8, -29.2, 'ceramic', true)
-  wallBand(b, 'z', 45.0, -1, -42.8, -29.2, 'travertine', false)
-
-  // South Cross-Corridor open bay 3 north wall (x in [-79.2, -66.5], z = 24.0) &
-  // open south wall (x in [-83.8, -57.5], z = 30.0)
-  wallBand(b, 'z', 24.0, 1, -79.2, -66.5, 'travertine', false)
-  wallBand(b, 'z', 30.0, -1, -83.8, -57.5, 'travertine', true)
+  sideWall(sakuraHall, 1)
+  sideWall(sakuraHall, -1, [[crossing.z0 - 0.12, crossing.z1 + 0.12]])
+  sideWall(centralHall, 1, [
+    [crossing.z0 - 0.12, crossing.z1 + 0.12],
+    ...centralPosters.map(({ z, width }): Interval => [z - width / 2 - 0.12, z + width / 2 + 0.12]),
+  ])
+  sideWall(centralHall, -1)
+  sideWall(loopArm, 1)
+  sideWall(loopArm, -1)
+  const entry = mezzanine.ramps.find((r) => r.to.y === M2_Y && r.to.z === sakuraHall.z1)!
+  wallBand(b, 'z', sakuraHall.z0, 1, -112.8, -101.2, 'travertine')
+  wallBand(b, 'z', sakuraHall.z1, -1, -112.8, entry.to.x - entry.w - 0.18, 'travertine')
+  wallBand(b, 'z', sakuraHall.z1, -1, entry.to.x + entry.w + 0.18, -101.2, 'travertine')
+  wallBand(b, 'z', centralHall.z0, 1, -42.8, -29.2, 'ceramic', true)
+  wallBand(b, 'z', centralHall.z1, -1, -42.8, -29.2, 'travertine')
+  wallBand(b, 'z', loopArm.z1, -1, loopArm.x0 + 0.12, loopArm.x1 - 0.12, 'travertine')
+  wallBand(b, 'z', crossing.z0, 1, -79.2, -66.5, 'travertine')
+  wallBand(b, 'z', crossing.z1, -1, -83.8, loopArm.x0 - 0.1, 'travertine', true)
+  wallBand(b, 'z', crossing.z1, -1, loopArm.x1 + 0.1, -57.5, 'travertine', true)
 }
 
 // ── 3. All 3 Paid M2 Restrooms (Dark-Gray Fascia + Accessible Vestibule + Red/Blue Icons) ──
@@ -829,7 +903,7 @@ function curicoFaceMat(variant: number, worldW: number, worldH: number) {
 function buildVendingBank(parent: T.Group, v: M2VendingSpec) {
   const g = new T.Group()
   g.name = 'M2 CURICO ' + v.id
-  g.position.set(v.x, M2_Y, v.z)
+  g.position.set(v.x, mezzanineY(v.x, v.z), v.z)
   g.rotation.y = yawOf(v.face)
   parent.add(g)
 
@@ -970,20 +1044,17 @@ function m2StationGuideMapMat(worldW: number, worldH: number) {
       label(c, 'JR OSAKA STATION M2F CONCOURSE MAP', w * 0.04, h * 0.14, h * 0.036, '#cbd2dc', 580, 'left', w * 0.72)
       label(c, 'M2F', w * 0.94, h * 0.095, h * 0.08, JR.exitBg, 840, 'right')
 
-      // Schematic M2 corridors (Sakurabashi M2 + Central M2 + South Crossing + Midosuji Loop/11)
+      const paths = [
+        [0.1, 0.24, 0.1, 0.53], [0.38, 0.24, 0.11, 0.66], [0.1, 0.626, 0.39, 0.07],
+        [0.23, 0.696, 0.045, 0.2], [0.62, 0.68, 0.28, 0.14], [0.68, 0.26, 0.16, 0.12],
+      ]
       c.fillStyle = '#e7e2c8'
-      c.fillRect(w * 0.1, h * 0.24, w * 0.1, h * 0.66) // Sakurabashi M2
-      c.fillRect(w * 0.38, h * 0.24, w * 0.11, h * 0.66) // Central M2
-      c.fillRect(w * 0.1, h * 0.66, w * 0.39, h * 0.09) // South Cross-Corridor
-      c.fillRect(w * 0.62, h * 0.68, w * 0.28, h * 0.14) // Midosuji Loop M2
-      c.fillRect(w * 0.68, h * 0.26, w * 0.16, h * 0.12) // Midosuji 11-Track M2
       c.strokeStyle = '#6c727a'
       c.lineWidth = 3
-      c.strokeRect(w * 0.1, h * 0.24, w * 0.1, h * 0.66)
-      c.strokeRect(w * 0.38, h * 0.24, w * 0.11, h * 0.66)
-      c.strokeRect(w * 0.1, h * 0.66, w * 0.39, h * 0.09)
-      c.strokeRect(w * 0.62, h * 0.68, w * 0.28, h * 0.14)
-      c.strokeRect(w * 0.68, h * 0.26, w * 0.16, h * 0.12)
+      for (const [x, y, dx, dy] of paths) {
+        c.fillRect(w * x, h * y, w * dx, h * dy)
+        c.strokeRect(w * x, h * y, w * dx, h * dy)
+      }
 
       // Track number badges
       const tracks = [
@@ -1006,7 +1077,7 @@ function m2StationGuideMapMat(worldW: number, worldH: number) {
       // Red "You are here" dot on south cross-corridor
       c.fillStyle = '#d92d27'
       c.beginPath()
-      c.arc(w * 0.29, h * 0.705, 8, 0, pi * 2)
+      c.arc(w * 0.29, h * 0.66, 8, 0, pi * 2)
       c.fill()
       label(c, '現在地 You are here', w * 0.76, h * 0.56, 18, '#b82520', 760, 'center')
     },
@@ -1033,11 +1104,11 @@ function buildM2SignageAndPosters(b: Batch) {
     [-112.84, -22.2, halfPi, 1],
     [-112.84, -9.8, halfPi, 2],
     [-112.84, 21.8, halfPi, 3],
-    [-112.84, 33.4, halfPi, 4],
+    [-112.84, -38.25, halfPi, 4],
     [-101.16, -45.6, -halfPi, 5],
     [-101.16, -26.2, -halfPi, 6],
     [-101.16, -7.2, -halfPi, 7],
-    [-101.16, 11.4, -halfPi, 2],
+    [-101.16, -23.8, -halfPi, 2],
   ]
   for (const [x, z, rot, idx] of sakuraWallPosters) {
     const dir = rot > 0 ? 1 : -1
@@ -1047,12 +1118,12 @@ function buildM2SignageAndPosters(b: Batch) {
 
   // Flush backlit vertical B0 poster lightboxes on Central M2 walls (strictly clear of jrMedia posters & WCs)
   const centralWallPosters: readonly [x: number, z: number, rot: number, idx: number][] = [
-    [-42.84, -36.5, halfPi, 1],
+    [-42.84, -38.58, halfPi, 1],
     [-42.84, -12.6, halfPi, 2],
-    [-42.84, -9.6, halfPi, 5],
-    [-42.84, 8.8, halfPi, 6],
+    [-42.84, -13.9, halfPi, 5],
+    [-42.84, 5.28, halfPi, 6],
     [-42.84, 21.8, halfPi, 3],
-    [-29.16, -43.0, -halfPi, 0],
+    [-29.16, -41.6, -halfPi, 0],
     [-29.16, -21.6, -halfPi, 4],
     [-29.16, -0.8, -halfPi, 7],
     [-29.16, 17.8, -halfPi, 8],
@@ -1066,11 +1137,11 @@ function buildM2SignageAndPosters(b: Batch) {
   // Remaining 8 B0 posters of 大阪環状線集中シート23 flanking the Loop Line (1・2) stair
   // approaches in Sakurabashi M2 (4 posters) & Central M2 (4 posters) -> 15 + 8 = 23 exact B0 posters!
   const loopApproachPosters: readonly [x: number, z: number, rot: number, idx: number][] = [
-    // Sakurabashi M2 Loop Line (1・2) stair approach (z = 40.08)
-    [-101.16, 35.6, -halfPi, 8],
-    [-101.16, 37.2, -halfPi, 3],
-    [-101.16, 43.2, -halfPi, 7],
-    [-105.4, 44.84, pi, 8],
+    // The four approach sheets follow passengers into the spur to 29.
+    [loopArm.x1 - 0.16, 35.6, -halfPi, 8],
+    [loopArm.x1 - 0.16, 37.2, -halfPi, 3],
+    [loopArm.x1 - 0.16, 42.45, -halfPi, 7],
+    [-75.1, loopArm.z1 - 0.16, pi, 8],
     // Central M2 Loop Line (1・2) stair approach (z = 39.76)
     [-29.16, 35.6, -halfPi, 8],
     [-29.16, 37.2, -halfPi, 3],
@@ -1088,17 +1159,17 @@ function buildM2SignageAndPosters(b: Batch) {
     }
   }
 
-  // South Cross-Corridor open Bay 3 north wall (z = 24.16, x in [-74.0, -67.2]) -> Station Guide Map + 2 B0 posters
-  b.block(-72.2, M2_Y + 1.5, 24.16, 2.34, 1.38, 0.04, darkFrame, steel)
-  b.wall(-72.2, M2_Y + 1.5, 24.19, 2.26, 1.3, 0, m2StationGuideMapMat(2.26, 1.3))
+  // South Cross-Corridor open Bay 3 north wall (z = crossing.z0 + 0.16, x in [-74.0, -67.2]) -> Station Guide Map + 2 B0 posters
+  b.block(-72.2, M2_Y + 1.5, crossing.z0 + 0.16, 2.34, 1.38, 0.04, darkFrame, steel)
+  b.wall(-72.2, M2_Y + 1.5, crossing.z0 + 0.19, 2.26, 1.3, 0, m2StationGuideMapMat(2.26, 1.3))
   for (const [i, px] of [-69.6, -68.1].entries()) {
-    b.block(px, M2_Y + 1.48, 24.16, posterW + 0.06, posterH + 0.06, 0.036, darkFrame, steel)
-    b.wall(px, M2_Y + 1.48, 24.19, posterW, posterH, 0, posterCardMat(i + 4, posterW, posterH))
+    b.block(px, M2_Y + 1.48, crossing.z0 + 0.16, posterW + 0.06, posterH + 0.06, 0.036, darkFrame, steel)
+    b.wall(px, M2_Y + 1.48, crossing.z0 + 0.19, posterW, posterH, 0, posterCardMat(i + 4, posterW, posterH))
   }
-  // South Cross-Corridor open south wall (z = 29.84, x in [-82.0, -59.0]) -> 4 backlit B0 posters
-  for (const [i, px] of [-80.4, -76.2, -63.0, -59.6].entries()) {
-    b.block(px, M2_Y + 1.48, 29.84, posterW + 0.06, posterH + 0.06, 0.036, darkFrame, steel)
-    b.wall(px, M2_Y + 1.48, 29.81, posterW, posterH, pi, posterCardMat(i + 1, posterW, posterH))
+  // South Cross-Corridor open south wall (z = crossing.z1 - 0.16, x in [-82.0, -59.0]) -> 4 backlit B0 posters
+  for (const [i, px] of [-80.4, -70.9, -63.0, -59.6].entries()) {
+    b.block(px, M2_Y + 1.48, crossing.z1 - 0.16, posterW + 0.06, posterH + 0.06, 0.036, darkFrame, steel)
+    b.wall(px, M2_Y + 1.48, crossing.z1 - 0.19, posterW, posterH, pi, posterCardMat(i + 1, posterW, posterH))
   }
 
   // ── Mid-Corridor Dual-Sided (FrontSide) Hanging Directional Signs Across All M2s ──
@@ -1192,7 +1263,8 @@ function buildM2SignageAndPosters(b: Batch) {
       3.4,
       0.44,
       [
-        { tone: 'dark', weight: 1.4, arrow: 'up', trackNum: '5–11', jp: 'JR神戸・京都・北陸方面', en: 'Platforms 5–11' },
+        { tone: 'dark', weight: 1.1, arrow: 'up', trackNum: '5–11', jp: 'JR神戸・京都・北陸方面', en: 'Platforms 5–11' },
+        { tone: 'dark', weight: 0.9, arrow: 'right', trackNum: '1・2', jp: '大阪環状線', en: 'Loop Line' },
         { tone: 'transfer', weight: 0.8, arrow: 'left', jp: 'ロッカー', en: 'Lockers', icons: ['locker'] },
       ],
       'Sakurabashi M2 south sign north',
@@ -1202,7 +1274,8 @@ function buildM2SignageAndPosters(b: Batch) {
       3.4,
       0.44,
       [
-        { tone: 'dark', weight: 1.2, arrow: 'up', trackNum: '1–4', jp: '大阪環状線・JR宝塚線', en: 'Loop / Takarazuka Lines' },
+        { tone: 'dark', weight: 0.94, arrow: 'left', trackNum: '1・2', jp: '大阪環状線', en: 'Loop Line' },
+        { tone: 'dark', weight: 1, arrow: 'up', trackNum: '3・4', jp: 'JR宝塚線', en: 'Takarazuka' },
         { tone: 'exit', weight: 1.0, arrow: 'up', floor: '1F', jp: '桜橋出口', en: 'Sakurabashi Exit' },
       ],
       'Sakurabashi M2 south sign south',
@@ -1265,7 +1338,7 @@ function buildM2SignageAndPosters(b: Batch) {
   )
 
   // Iconic Central M2 Loop Line approach hanging sign (m2_central_to_loop_escalator_2026.webp):
-  // Walking SOUTH (+Z) sees backMat ("← 1・2 大阪環状線 のりば", east stairs on walker's left);
+  // From the southbound aisle the upward escalator is on the west (right).
   // Walking NORTH (-Z) sees frontMat ("↑ 1F 中央出口・桜橋出口 | ↑ 3–11 のりかえ").
   hang(
     -38.1,
@@ -1290,10 +1363,10 @@ function buildM2SignageAndPosters(b: Batch) {
         {
           tone: 'dark',
           weight: 1.6,
-          arrow: 'left',
+          arrow: 'right',
           trackNum: '1・2',
           jp: '大阪環状線 · のりば',
-          en: 'Osaka Loop Line · Up Stairs',
+          en: 'Osaka Loop Line · Up Escalator',
           icons: ['escalatorUp'],
         },
       ],
@@ -1597,9 +1670,9 @@ function buildM2Clocks(scene: T.Scene) {
   const mat = new T.MeshBasicMaterial({ map, toneMapped: false })
 
   const clockSites: readonly [x: number, y: number, z: number, rot: number, ceilY: number][] = [
-    [-107.0, 5.14, 23.0, 0, 5.45], // Sakurabashi M2 south junction
+    [-107, 5.14, 16.42, 0, 5.45], // Clear the lower hall exit sign at the top of 51.
     [-38.1, 5.14, 22.8, 0, 5.45], // Central M2 south junction (complements existing north clock at z=-41.8)
-    [-72.8, 5.26, 27.0, halfPi, 5.66], // South Cross-Corridor midpoint
+    [-72.8, 5.26, crossingZ, halfPi, 5.66], // South Cross-Corridor midpoint
     [77.6, 5.3, 39.2, halfPi, 5.66], // Midosuji Loop M2 main aisle
     [85.4, 5.34, -55.4, 0, 5.66], // Midosuji 11-Track M2 landing (clear of #56 M2 sign at z=-53.37)
   ]
@@ -1642,6 +1715,8 @@ export function m2AmenitiesArt(scene: T.Scene) {
   scene.add(root)
 
   const b = new Batch(root)
+  northLanding(b)
+  transferSigns(b)
   buildM2Ceilings(b)
   buildM2WallCladding(b)
   buildBurgundyPiers(b)

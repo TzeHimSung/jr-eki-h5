@@ -24,6 +24,7 @@
 | 选站、进入和返回 | [main.ts](../src/main.ts) → [registry.ts](../src/stations/registry.ts) → [车站契约](../src/core/station.ts) → [大阪站入口](../src/stations/osaka/index.ts) → [game.ts](../src/core/game.ts) | 未开放站（`shinjuku`、`tokyo` 已预留骨架目录）用 `enabled: false` 且不提供 `load`。开放站按需导入，实现 `enter(visit)`。失败和返回都走 `abort`，用[生命周期工具](../src/core/lifecycle.ts)管理加载与释放 |
 | 店铺、广场、通道 | [floorplan.ts](../src/kit/floorplan.ts)、`src/stations/<id>/districts/` 与 `station/` 布局 → [layout.ts](../src/stations/osaka/layout.ts) 与 [world.ts](../src/stations/osaka/world.ts) | 为通道保留开口、净空和正确票区。复用 `src/kit/` 建站工具与已有局部坐标系。区域模型引用相同的布局数据，地点合入 `world.places` |
 | 脚下与寻路 | [共享类型](../src/core/world.ts)、[Rapier 控制器](../src/core/controller.ts)、[Recast 导航](../src/core/route.ts)、[地图](../src/core/map.ts) | `walkY` 无法站立时返回 `undefined`，0 是有效街面。两端都在公共区时用公共网格；有一端在检票内才用全站网格。Detour `NavMeshQuery` 采用 uint16 上限 `maxNodes: 65535`（`65536` 会触发 `DT_INVALID_PARAM`） |
+| 店内到达与座位 | [地点边界](../src/core/world.ts)、[座位与镜头](../src/core/seating.ts)、[桌椅布局](../src/stations/osaka/station/diningLayout.ts) | 顾客区排除柜后和子目的地；验证站位、落座、转身、起身、返回和逐座引导。自动门内的座位须约束坐姿镜头 |
 | 换层 | [梯段与扶梯车道](../src/core/world.ts)、[电梯](../src/core/lift.ts)、[全站电梯索引](../src/stations/osaka/lifts/index.ts)、[HERBIS 楼层映射](../src/stations/osaka/lifts/herbisLiftLayout.ts)、[南门大楼层标 `southGateFloor`](../src/stations/osaka/world.ts) | 扶梯按允许方向上带；电梯是独立乘坐过程。地图图层用 `floorIndex`（`>16` 层自动启用 `#floors.cols-2` 双列布局），楼内提示用 `floorLabel`（`herbisFloor ?? southGateFloor ?? floorNames`），电梯按钮看实际停层（`>8` 停层自动启用 `#lift-buttons.cols-2` + `#lift-choice.wide`），不能按高度拼接文案 |
 | 渲染与视角 | [后处理](../src/core/film.ts)、[环境](../src/stations/osaka/station/environment.ts)、[OSC 共享渲染工具包](../src/stations/osaka/districts/oscSharedArt.ts)、[镜头索引](../src/core/cameraIndex.ts)、[镜头检测](../src/core/cameraClip.ts)、[行人遮挡](../src/core/crowdView.ts) | 把角色碰撞、建筑遮挡和人群遮挡分开查。注意高低楼板、悬牌、玻璃、滑门及扶梯上的镜头恢复；OSC 新增上层共用 `'station-paving-osc-upper'` 着色器缓存键，商业区看板与围挡统一经 `OscSignAtlas` / `oscFloorVisibility` / `oscRetailPbr` / `addOscHoarding` 管理并在 `resetArt()` 中彻底回收 |
 | 铁路与导视 | [跨站时刻与运动](../src/kit/rail/motion.ts)、[跨站导视画布](../src/kit/signage/index.ts)、[大阪轨道几何](../src/stations/osaka/rail/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail/rail.ts)、[列车](../src/stations/osaka/rail/trains.ts)、[发车板](../src/stations/osaka/rail/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
@@ -153,6 +154,8 @@ node tools/refs.mjs index --station osaka
 3. 寻路网格写到 `public/stations/<id>/station.nav`（全站）和 `public/stations/<id>/public.nav`（公共区）。两张网都要检查；JR 闸内电梯不能接入公共网，电梯两端不能跨票区。
 4. 用 `git diff --stat` 核对派生文件；若没有预期的变化，先核查布局注册和输入，不手修导出数据。按下表验证、重建 `dist/`。交付时将源文件和此次实际改变的烘焙产物一并提交。
 
+同层短阶用实际脚下高度，但仍归入原地图层。新增多个入口的商铺时，先检查 `customerRooms` 的寻路成本，避免引导普通乘客穿过店内。只在不承载过境路线的顾客区划分 `navZones`；从店内发起的路线也要保留站台、电梯和其它建筑的可达性。用[容量回归](../tests/stations/osaka/umeda-capacity-guardrails.test.mjs)与[跨区长路线](../tests/stations/osaka/gfo-phase4-north-dining-terrace.test.mjs)核对 45,000 节点预算。
+
 ### WebGPU 输出与静态标牌
 
 设备线程在拿到显示画布上下文前探测 WebGPU。成功时，场景仍使用 WebGL 2 和原有 HDR 深度通道，通过 `copyExternalImageToTexture` 将色调映射后的颜色送入 [WebGPU 输出](../src/core/runtime/presentation.ts)。原生和时域超分模式复用透明通道传递对数深度，输入与拷贝均关闭预乘。[WGSL 着色器](../src/core/runtime/reconstruct.wgsl) 默认按相机重投影。当运动矢量的深度和场景一致时，改用物体的前一帧位置。两条路径都用深度和邻域颜色限制历史贡献。分辨率、楼层、相机或光照模式突变时重置历史。只有显式选择时域超分或 FSR 1 才缩小内部尺寸。
@@ -211,7 +214,7 @@ npm run survey -- cocole-table diamor-services diamor-and
 `check` 和 `survey` 都会启动自己的 Vite 预览，**均不执行构建**。使用 `playwright-core` 与本机浏览器，不自动安装 Chrome 或 Edge。需要支持 WebGL2 和 `EXT_color_buffer_float` 的图形环境。
 
 - `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
-- [survey.mjs](../tools/survey.mjs)（现内置 **530 个机位**，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
+- [survey.mjs](../tools/survey.mjs)（机位数见[当前进度](umeda-progress.md)，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
 - 静态共面审计：`node --experimental-strip-types tools/coplanar.mjs`（加 `--details` 打印明细）检查世界轴对齐的不透明实例化盒体与矩形面交叠（当前零可见闪烁基线 `largeDifferent: 52`），新增或调整建筑、展柜、招牌、灯箱后建议复核。
 - 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
 - [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。

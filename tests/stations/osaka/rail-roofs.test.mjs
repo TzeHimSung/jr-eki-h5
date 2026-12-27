@@ -44,7 +44,8 @@ const sampleVariantTrips = tracks.flatMap((t) => {
         const state = trainState(t, time)
         assert.equal(state.activeTrip.stock, v.stock)
         assert.equal(state.activeTrip.cars, v.cars)
-        return { root, track, offset: state.offset }
+        const berth = t.stock === 'east' && v.cars === 6 ? 20 : 0
+        return { root, track, offset: state.offset + berth }
       },
     }
   })
@@ -113,7 +114,7 @@ test('roof equipment follows every real rolling-stock variant, including diesel 
 
 test('the radio aerials sit beside the cabs, including both coupled unit ends', () => {
   for (const { t, v, at } of sampleVariantTrips) {
-    const { root } = at(-10)
+    const { root, offset } = at(-10)
     const positions = new Set()
     const m = new Matrix4(),
       p = new Vector3()
@@ -123,7 +124,7 @@ test('the radio aerials sit beside the cabs, including both coupled unit ends', 
         mesh.getMatrixAt(j, m)
         if (m.elements[13] < 3.06) continue
         p.setFromMatrixPosition(m.premultiply(mesh.matrixWorld))
-        const { along } = nearestOnTrack(t, p.x, p.z)
+        const along = nearestOnTrack(t, p.x, p.z).along - offset
         const boundary = Math.round(along / carLength + v.cars / 2)
         const dx = along - (boundary - v.cars / 2) * carLength
         if (Math.abs(dx) > 0.86 || Math.abs(dx) < 0.22) continue
@@ -142,10 +143,10 @@ test('the radio aerials sit beside the cabs, including both coupled unit ends', 
 
 test('limited expresses use one central casing; all other cars, including HARUKA, have a pair', () => {
   for (const { t, v, at } of sampleVariantTrips) {
-    const { root } = at(-12)
+    const { root, offset } = at(-12)
     const { cooler } = roofEquipment(v.stock, v.cars, t.number)
     const index = v.stock === '683' ? 0 : Math.min(2, v.cars - 1)
-    const p = carAt(t, (index + 0.5 - v.cars / 2) * carLength)
+    const p = carAt(t, (index + 0.5 - v.cars / 2) * carLength + offset)
     const hits = [-3.95, 0, 3.95].map((dx) => {
       const top = new Vector3(p.x + Math.cos(p.yaw) * dx, t.y + 3.66, p.z - Math.sin(p.yaw) * dx)
       const visible = []
@@ -167,7 +168,7 @@ test('limited expresses use one central casing; all other cars, including HARUKA
 test('crossed frames have paired outboard joints; only the 683 carries a switch rack', () => {
   const m = new Matrix4()
   for (const { t, v, at } of sampleVariantTrips) {
-    const { root } = at(-10)
+    const { root, offset } = at(-10)
     const eq = roofEquipment(v.stock, v.cars, t.number)
     const bars = [],
       elbows = []
@@ -182,7 +183,7 @@ test('crossed frames have paired outboard joints; only the 683 carries a switch 
         }
         if (m.elements[13] > 3.15 && Math.hypot(m.elements[0], m.elements[2]) > 2.5) {
           const p = new Vector3().setFromMatrixPosition(m.premultiply(mesh.matrixWorld))
-          const { along } = nearestOnTrack(t, p.x, p.z)
+          const along = nearestOnTrack(t, p.x, p.z).along - offset
           bars.push(variantCarNumber(t, v.stock, v.cars, Math.floor(along / carLength + v.cars / 2)))
         }
       }

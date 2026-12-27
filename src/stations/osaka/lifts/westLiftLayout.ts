@@ -20,7 +20,7 @@ const floor = westLiftPlan.at()
 // West Gate lifts over dedicated 2F paid walkways clear of tracks 1, 2 & 11
 // and inside INOGATE's south setback.
 export const westDecks = [
-  { platform: 1 as const, x0: -193.75, x1: -176.5, z0: 32.65, z1: 41.25 },
+  { platform: 1 as const, x0: -196.77, x1: -176.5, z0: 32.65, z1: 41.25 },
   { platform: 11 as const, x0: -193.75, x1: -180.5, z0: -57.45, z1: -48.15 },
 ]
 
@@ -32,24 +32,21 @@ for (const d of westDecks) {
   westLiftPlan.areas.push({ y: 6, x0: d.x0, z0: d.z0, x1: d.x1, z1: d.z1, style: 'footbridge', paid: true })
 }
 
-const westSites: { ref: 'V' | 'W' | 'X' | 'Y' | 'Z' | 'AA'; platform: 1 | 3 | 5 | 7 | 9 | 11 }[] = [
-  { ref: 'V', platform: 11 },
-  { ref: 'W', platform: 9 },
-  { ref: 'X', platform: 7 },
-  { ref: 'Y', platform: 5 },
-  { ref: 'Z', platform: 3 },
-  { ref: 'AA', platform: 1 },
-]
-
-const westX = -192.2
+const westSites = [
+  { ref: 'V', platform: 1, x: -192.2, offset: -2.37 },
+  { ref: 'W', platform: 3, x: -179.56, offset: 1.75 },
+  { ref: 'X', platform: 5, x: -179.56, offset: -1.75 },
+  { ref: 'Y', platform: 7, x: -179.56, offset: -1.75 },
+  { ref: 'Z', platform: 9, x: -179.56, offset: 1.75 },
+  { ref: 'AA', platform: 11, x: -180.27, offset: 1.72 },
+] as const
 const east = Math.PI * 0.5
 
-export const westPlatformLifts: WestLift[] = westSites.map(({ ref, platform: n }) => {
+export const westPlatformLifts: WestLift[] = westSites.map(({ ref, platform: n, x, offset }) => {
   const island = platforms.find((p) => p.number === n)!
   const deck = westDeckFor(n)
-  const sample = platformAt(island, deck ? island.from : westX)
-  const x = westX
-  const z = sample.z
+  const sample = platformAt(island, x)
+  const z = sample.z + offset
   const yaw = (deck ? 0 : sample.yaw) + east
   const line = n === 11 ? '11' : n + '・' + (n + 1)
   const track = n === 11 ? 'Platform 11' : 'Platforms ' + n + ' & ' + (n + 1)
@@ -126,11 +123,10 @@ const umekitaSites: { ref: 'AD' | 'AE'; platform: 21 | 23 }[] = [
   { ref: 'AE', platform: 23 },
 ]
 
-const umekitaLiftX = -228.2
 
 export const umekitaPlatformLifts: WestLift[] = umekitaSites.map(({ ref, platform: n }) => {
   const island = platforms.find((p) => p.number === n)!
-  const sample = platformAt(island, umekitaLiftX)
+  const sample = platformAt(island, n === 21 ? -209.6 : -214.6)
   const x = sample.x
   const z = sample.z
   const yaw = sample.yaw + east

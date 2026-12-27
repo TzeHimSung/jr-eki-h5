@@ -3,6 +3,8 @@ import { Batch, canvas, dark, glow, label, steel, steelGray, warm } from '../../
 import { ramps, fareWalls, exposed, platformExits, type Pos } from '../world.ts'
 import { platforms, stationSign, tracks } from '../rail/rail.ts'
 import { escalatorOf } from '../station/midoBeltsLayout.ts'
+import { accessMode, accessSigns, exitTurn } from '../station/platformAccess.ts'
+import { seesWestHall } from '../station/westTransferLayout.ts'
 import { bankOf } from '../station/midoLandingLayout.ts'
 import { linksRail } from '../districts/east/linksDeck.ts'
 import { forecourtRail } from '../city/forecourt.ts'
@@ -78,66 +80,46 @@ export function wayfinding(scene: T.Scene) {
     for (const r of ramps) {
       const m = platforms.findIndex((p) => p.number === r.platform)
       if (m < 0 || bankOf.has(r) || escalatorOf.has(r)) continue
+      // Underground portal headers carry both faces inside the smoke
+      // enclosure; a generic hanging sign here would hide the lintel.
+      if (y === -12 && r.from.y === -12) continue
       const atIsland = r.from.y === y && y === platforms[m].y
       const below = r.to.y === y && y === platforms[m].y
       if (!atIsland && !below && y !== r.from.y && y !== r.to.y) continue
+      const bank = accessSigns.get(r)
+      if (bank && !bank.first) continue
+      const shift = bank?.shift ?? 0
+      const mode = accessMode(r, y)
       if (below && platformExits.get(r)?.transfer) {
-        westPlatformSigns(b, r)
+        westPlatformSigns(b, r, mode, shift)
         continue
       }
       const a = y === r.from.y ? r.from : r.to
       const d = a === r.from ? -1 : 1
       const angle = Math.atan2(r.dx * d, r.dz * d)
-      const x = a.x + r.dx * d * 1.22,
-        z = a.z + r.dz * d * 1.22
-      const h = y === 3 ? 2.43 : 2.86
-      const w = y === 3 ? 2.52 : 3.7
-      const faceH = y === 3 ? 0.382 : w * 0.18
+      const x = a.x + r.dx * d * 1.22 + shift * r.dz,
+        z = a.z + r.dz * d * 1.22 - shift * r.dx
+      const underM2 = y === 0 && r.to.y === 6 && r.from.x > -48 && r.from.x < -17
+      const h = y === 3 || underM2 ? 2.43 : 2.86
+      const w = y === 3 ? 2.52 : bank ? 4.62 : 3.7
+      const faceH = y === 3 ? 0.382 : underM2 ? 0.5 : w * 0.18
       const onPlatform = atIsland || below
       let frontFace: T.Material
       let backFace: T.Material
       if (onPlatform) {
         const up = a === r.from
         const info = platformExits.get(r)
-        const gateKey = r.to.y === -6 ? 'うめきた地下口' : (info?.heading ?? '御堂筋口')
-        const jp = r.to.y === -6 ? 'うめきた地下出口' : (info?.jp ?? '御堂筋出口')
-        const en = r.to.y === -6 ? 'Umekita Underground Exit' : (info?.en ?? 'Midosuji Exit')
-        const floor = r.to.y === -6 ? 'B1' : (info?.floor ?? '1F')
+        const gateKey = info?.heading ?? '御堂筋口'
+        const jp = info?.jp ?? '御堂筋出口'
+        const en = info?.en ?? 'Midosuji Exit'
+        const floor = info?.floor ?? '1F'
         const [destA, , destB] = onward[gateKey] ?? ['大阪駅', '', '']
         const destSub = destB ? `${destA}・${destB}` : destA
         const makeFace = (behind: boolean) => {
           const arrow = behind ? 'uturnLeft' : up ? 'up' : 'down'
           const subTag = behind ? `後方 Behind · ${destSub}` : destSub
-          if (r.to.y === -6) {
-            return jrSplitBoard(
-              `umekita-${r.paired ? 'esc' : 'stair'}-${behind ? 'back' : 'front'}`,
-              w,
-              faceH,
-              [
-                {
-                  tone: 'transfer',
-                  weight: 1.15,
-                  arrow,
-                  trackNum: '1–11',
-                  jp: 'のりかえ',
-                  en: behind ? 'Behind · Tracks 1–11' : 'Transfer · 1–11',
-                },
-                {
-                  tone: 'exit',
-                  weight: 1.2,
-                  arrow,
-                  floor,
-                  jp,
-                  en,
-                  sub: subTag,
-                  icons: [r.paired ? 'escalatorUp' : 'stairs'],
-                },
-              ],
-              'Umekita platform stair sign',
-            )
-          }
           return jrSplitBoard(
-            `plat-${r.paired ? 'esc' : 'stair'}-${gateKey}-${behind ? 'back' : 'front'}`,
+            `plat-${mode}-${gateKey}-${behind ? 'back' : 'front'}`,
             w,
             faceH,
             [
@@ -149,7 +131,8 @@ export function wayfinding(scene: T.Scene) {
                 jp,
                 en,
                 sub: subTag,
-                icons: [r.paired ? (up ? 'escalatorUp' : 'escalatorDown') : 'stairs'],
+                icons: mode === 'both' ? ['stairs', up ? 'escalatorUp' : 'escalatorDown']
+                    : mode === 'esc' ? [up ? 'escalatorUp' : 'escalatorDown'] : ['stairs'],
               },
               {
                 tone: 'transfer',
@@ -176,14 +159,15 @@ export function wayfinding(scene: T.Scene) {
         const exitJp = y === -6 ? 'うめきた地下出口' : (info?.jp ?? '中央出口')
         const exitEn = y === -6 ? 'Umekita Underground Exit' : (info?.en ?? 'Central Exit')
         const floor = y === -6 ? 'B1' : (info?.floor ?? '1F')
+        const turn = exitTurn.get(r) ?? 'up'
         backFace = jrSplitBoard(
-          `concourse-stair-exit-${gateKey}-${y}`,
+          `concourse-stair-exit-${gateKey}-${y}-${turn}`,
           w,
           faceH,
           [
             {
               tone: 'exit',
-              arrow: 'up',
+              arrow: turn,
               floor,
               jp: exitJp,
               en: exitEn,
@@ -204,7 +188,11 @@ export function wayfinding(scene: T.Scene) {
           side > 0 ? frontFace : backFace,
         )
       }
-      const stem = y === 3 ? 0.083 : onPlatform ? 1.571 : 1.2
+      // The west light trays stop before the wells. Anchor the stems
+      // directly to the underside of the 2F platform or footbridge.
+      const deck = y === 0 && platformExits.get(r)?.transfer
+      const stem = deck ? r.to.y - h - 0.24
+        : y === 3 ? 0.083 : underM2 ? 0.216 : onPlatform ? 1.571 : y === 12 ? 5.09 - h : 1.2
       if (onPlatform) {
         // Span the stair opening to both trimmers where the centre
         // raceway has to stop at the upper deck.
@@ -285,32 +273,6 @@ export function wayfinding(scene: T.Scene) {
           b.block(x, -1.85, z, 0.057, 0.04, 5, 0xbffff9, glow)
         }
       }
-      // Inside Umekita Underground Gate: authentic JR charcoal platforms / yellow exit
-      umedaHangingSign(b, {
-        x: -205,
-        y: -2.59,
-        z: -161,
-        w: 5.2,
-        h: 0.88,
-        rot: Math.PI / 2 + 0.54,
-        theme: 'jrDark',
-        front: {
-          jp: '21–24 番のりば',
-          en: 'Tracks 21–24 · Osaka Higashi / HARUKA',
-          arrow: 'down',
-          badges: ['F'],
-          icons: ['airplane'],
-        },
-        back: {
-          jp: 'うめきた地下出口',
-          en: 'Umekita Underground Exit',
-          arrow: 'up',
-          floor: 'B1',
-          theme: 'jrExit',
-        },
-        ceilingY: -1.7,
-        name: 'Umekita B1 concourse',
-      })
       umedaHangingSign(b, {
         x: -100,
         y: -2.59,
@@ -496,6 +458,6 @@ export function wayfinding(scene: T.Scene) {
     b.finish()
   }
   return (p: Pos) => {
-    for (const [y, g] of layers) g.visible = Math.abs(y - p.y) < 6.1
+    for (const [y, g] of layers) g.visible = Math.abs(y - p.y) < 6.1 || (y === 0 && seesWestHall(p))
   }
 }

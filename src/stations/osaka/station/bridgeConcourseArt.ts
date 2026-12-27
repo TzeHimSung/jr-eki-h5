@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, steelGray, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
+import { bridgeLine } from './jrGateLayout.ts'
 import { jrDisplays } from '../signage/jrMediaLayout.ts'
 import { ribbedMetal } from './atriumLining.ts'
 import {
@@ -141,7 +142,7 @@ function paidCeiling(b: Batch) {
 
   // Subtract lift apertures and ovalSoffit (x∈[11.0, 19.0], z∈[-59.0, -41.4] at y=16.847)
   // so every ceiling bay meets Bridge Lift collars & Atrium soffit with zero z-fighting.
-  const xStops = [6.15, 11.0, 11.48, 14.68, 19.0, 22.8, 26.6, 30.5, 34.35]
+  const xStops = [6.15, 11, 15, 19, 22.8, 26.6, liftPads[0].x0, liftPads[0].x1, 34.35]
   const zStep = 3.5
 
   for (let zi = 0; zi < 30; zi++) {
@@ -937,11 +938,11 @@ function nsBridgeDetails(b: Batch) {
     b.block(faceX + 0.12, 12.76, rz, 0.02, 0.18, 0.24, 0x181c20, steel)
   }
 
-  // East veined-marble poster & vending wall along North-South Bridge south corridor (z∈[16.2, 44.6], x=5.72)
+  // Start beyond the service window, not in front of the map.
   const marble = marbleMaterial()
   // Stop marble cleanly around the recessed vending bay (z∈[38.3, 42.1])
   for (const [z0, z1] of [
-    [16.2, 38.3],
+    [bridgeLine.z + bridgeLine.endV, 38.3],
     [42.1, 45.2],
   ]) {
     b.block(5.68, 13.68, (z0 + z1) / 2, 0.18, 3.36, z1 - z0, 0xedeae2, marble)

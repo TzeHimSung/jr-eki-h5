@@ -179,6 +179,20 @@ function destination(b: MidoBank, up: boolean) {
     }
   })
 }
+function flank(d: number, upward: boolean) {
+  return print(642, 135, (c, w, h) => {
+    const moving = d === (upward ? 1 : -1)
+    const ink = upward ? JR.darkInk : JR.exitInk
+    const bg = upward ? JR.darkBg : JR.exitBg
+    c.fillStyle = bg
+    c.fillRect(0, 0, w, h)
+    drawPictogram(c, 66, h / 2, 82, moving ? upward ? 'escalatorUp' : 'escalatorDown' : 'stairs', ink, bg)
+    label(c, upward ? '1・2 番のりば' : '御堂筋出口・南出口', 138, 43, 48, ink, 760, 'left', 475)
+    const action = moving ? 'Escalator' : 'Stairs'
+    label(c, action + (upward ? ' · Osaka Loop Line' : ' · Midosuji / South Exit'), 140, 99, 29, ink, 560, 'left', 475)
+  })
+}
+
 function bank(b: Shop, bank: MidoBank) {
   const [r] = bank.ramps
   const offsets = bank.ramps.map((q) => across(r, q.from.x, q.from.z))
@@ -187,6 +201,21 @@ function bank(b: Shop, bank: MidoBank) {
   const width = hi - lo,
     mid = (lo + hi) / 2
   const p = b.at({ x: r.from.x, z: r.from.z, yaw: Math.atan2(r.dx, r.dz) })
+  // Narrow stone returns between the three fixed flights at the south approach.
+  for (let i = 1; i < bank.ramps.length; ++i) {
+    const a = bank.ramps[i - 1], c = bank.ramps[i]
+    if (a.moving || c.moving) continue
+    const centre = (offsets[i - 1] + a.w + offsets[i] - c.w) * 0.5
+    const slope = Math.atan2(3, r.length)
+    const run = Math.hypot(3, r.length)
+    p.block(centre, 1.89, r.length / 2, 0.176, 0.92, run - 0.15, stone, undefined, 0, -slope)
+    p.block(centre, 2.395, r.length / 2, 0.212, 0.048, run - 0.12, metal, steel, 0, -slope)
+  }
+  const wings = bank.ramps.length === 5
+    ? [bank.ramps[0], bank.ramps[4]].map((r, i) => ({
+        sign: i ? 1 : -1, up: flank(r.direction!, true), down: flank(r.direction!, false),
+      }))
+    : []
   const up = destination(bank, true),
     down = destination(bank, false)
   for (const high of [false, true]) {
@@ -198,8 +227,15 @@ function bank(b: Shop, bank: MidoBank) {
     const a = y + (low ? 2.421 : 2.863)
     p.block(mid, a, v, w + 0.065, h + 0.079, 0.137, iron, steel)
     p.block(mid, a - h / 2 - 0.037, v, w, 0.027, 0.159, light, glow)
-    p.stamp(up, mid, a, v - 0.073, w, h, pi)
-    p.stamp(down, mid, a, v + 0.073, w, h)
+    const middle = wings.length ? 4.22 : w
+    p.stamp(up, mid, a, v - 0.073, middle, h, pi)
+    p.stamp(down, mid, a, v + 0.073, middle, h)
+    for (const wing of wings) {
+      const x = mid + wing.sign * (w + middle) / 4
+      const span = (w - middle) / 2 - 0.04
+      p.stamp(wing.up, x, a, v - 0.073, span, h, pi)
+      p.stamp(wing.down, x, a, v + 0.073, span, h)
+    }
     const d = low ? 0.145 : y === 6 ? 1.422 : 0.846
     if (y === 6) p.block(mid, y + 4.592, v, w + 0.087, 0.111, 0.138, metal, steel)
     for (const s of [-1, 1]) p.block(mid + w * 0.391 * s, a + 0.5 * (h + d), v, 0.049, d, 0.048, metal, steel)

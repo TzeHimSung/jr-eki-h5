@@ -1,7 +1,18 @@
+import { tisRoom } from './station/centralServiceLayout.ts'
+import { islandBounds } from './station/centralIslandsLayout.ts'
+import { deliBounds } from './station/courtDiningLayout.ts'
+import { entreeBounds } from './station/entreeLayout.ts'
+import { pharmacyBounds } from './station/courtPharmacyLayout.ts'
+import { paletteBounds } from './station/laPaletteLayout.ts'
+import { indexPres, opaque } from './station/southCourtLayout.ts'
+import { lostFlight } from './station/lostPropertyLayout.ts'
 import { MeshStandardMaterial } from 'three'
 import type { BakeIO, OfflineSceneContext, StationToolsAdapter } from '../../core/station.ts'
 import { onRamp, wallBounds, type Area, type Pos, type Surface } from '../../core/world.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
+import { jointOpenings } from '../../kit/floorplan.ts'
+import { transferBanks } from './station/westTransferLayout.ts'
+import { umekitaPortals } from './station/umekitaAccess.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { cityBuildings, podiumHeight } from './city/cityProfile.ts'
 import { diamorGalleryWells } from './districts/underground/diamorEastLayout.ts'
@@ -11,10 +22,13 @@ import { aobaVoid, lowerVoid } from './districts/umekita/greenPlaceLayout.ts'
 import { HANKYU_ATRIUM_VOID } from './districts/south/hankyuUpperLinks.ts'
 import { entCut, entWallID, herbisRoad } from './districts/west/herbisLayout.ts'
 import { artVoid } from './districts/west/inogateLayout.ts'
-import { areas, fixtures as layoutFixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
+import { areas, bridgeBanks, mezzanineBanks, westBanks, fixtures as layoutFixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
+import { atriumFlights, atriumSteps, southBridgeTransfer } from './station/skyCorridorLayout.ts'
 import { linksVoid } from './districts/east/linksLayout.ts'
 import { u3Apron } from './districts/west/marubiruLayout.ts'
 import { jointWells, midoLanding } from './station/midoLandingLayout.ts'
+import { crostWells } from './districts/underground/crostLayout.ts'
+import { midoCorner } from './station/jrGateLayout.ts'
 import { escalator62GroundCut } from './station/midoSouthDetailsLayout.ts'
 import { lucua1100Floor2Cuts } from './districts/north/lucua1100MidLayout.ts'
 import { platforms } from './rail/rail.ts'
@@ -59,10 +73,10 @@ async function bakeOsaka(io: BakeIO) {
 
   const surfaces: Surface[] = []
   const ceiling: any[] = []
-  const paidEast = areas.find((a) => a.paid && a.y === 0 && a.x0 === 53)!
-  const eastApertures = ramps.filter((r) => r.platform && r.from.x > 53 && r.from.y < 6)
+  const paidEast = areas.filter((a) => a.paid && a.y === 0 && a.x0 >= midoCorner.x0 && a.x1 === 108)
+  const eastApertures = ramps.filter((r) => r.platform && r.from.x > midoCorner.x0 && r.from.y < 6)
   const hatch = pc.difference(
-    box({ ...paidEast, x1: 120 }),
+    union(paidEast.map(a=>box({ ...a, x1:120 }))),
     ...midoLanding.areas.map(box),
     ...eastApertures.map((r) => opening(r)),
     ...jointWells.map(box),
@@ -76,10 +90,18 @@ async function bakeOsaka(io: BakeIO) {
   const walks = union(crosswalks.flatMap((a) => ribbon(a.points, Math.max(a.width, 4.2), 2.65)))
   const trafficSpace = pc.difference(roads, walks)
 
+  const openings = [
+    ...jointWells, ...crostWells,
+    ...[...bridgeBanks.values(), ...mezzanineBanks.values(), ...westBanks.values()].flatMap(jointOpenings),
+    ...transferBanks.flatMap(({ flights }) => jointOpenings(flights)),
+    ...umekitaPortals.flatMap(({ flights }) => jointOpenings(flights)),
+    ...jointOpenings(southBridgeTransfer),
+    ...jointOpenings([atriumSteps, atriumFlights[0]]),
+  ]
   for (const y of levels) {
     const covered: any[] = []
     const cuts: any[] = ramps.filter((r) => r.to.y === y).map((r) => opening(r))
-    for (const well of jointWells) if (well.y === y) cuts.push(box(well))
+    for (const well of openings) if (well.y === y) cuts.push(box(well))
     if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid], ...lucua1100Floor2Cuts.map((ring) => [ring]))
     if (y === 12) cuts.push([aobaVoid])
     if (y === 39) cuts.push([HANKYU_ATRIUM_VOID])
@@ -114,6 +136,11 @@ async function bakeOsaka(io: BakeIO) {
       }
     }
     if (y === 0) {
+      // Keep the two short flights inside the 1F footprint for navigation.
+      // Render their treads instead of covering them with the flat hall.
+      const profile = pc.union(box(lostFlight))
+      covered.push(profile)
+      surfaces.push(strip(profile[0], y, lostFlight.style))
       const crossings = pc.intersection(roads, walks)
       covered.push(crossings)
       for (const poly of pc.difference(crossings, ...cuts)) surfaces.push(strip(poly, 0, 'cross'))
@@ -150,9 +177,11 @@ async function bakeOsaka(io: BakeIO) {
   )
 
   const apertures = union([
+    box(lostFlight),
     cellar,
     [linksVoid],
     ...escalator62GroundCut.map((ring) => [ring]),
+    ...crostWells.map(box),
     ...ramps
       .filter((r) => r.from.y < 0 && r.to.y >= 0)
       .map((r) =>
@@ -205,6 +234,7 @@ async function bakeOsaka(io: BakeIO) {
     lifts,
     envelopes,
     navZones: world.navZones,
+    customerRooms: [tisRoom, islandBounds.north, deliBounds, entreeBounds, pharmacyBounds, paletteBounds, {...indexPres,y:0}, opaque],
     extraHoleClearance(y: number, pavement: any[], flights: typeof ramps) {
       if (y !== 0) return []
       const out: any[] = []

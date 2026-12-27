@@ -1,5 +1,5 @@
-import * as T from 'three'
-import { canvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { coat, fabric } from './garments.ts'
 import { muji, clothing, fitting, folded, forms, register, stage, textiles } from './interiorLayout.ts'
 import { Shop, downlight, glaze, ledge, pi, plaque, side, terminal, wood } from './interiorArt.ts'
 
@@ -10,90 +10,6 @@ const oak = 0xc79b68,
 const cotton = [0xede6d6, 0xb1b2ab, 0x586558, 0x9e8069, 0x805048, 0x474b52, 0x313e4f, 0x283033]
 const sections = ['婦人', '紳士', 'ニット', 'シャツ', 'アウター', '靴下', 'マフラー', 'ReMUJI']
 const sizeTag = plaque('無印良品', 'M    綿', '#efe5d2', '#502c21', 108, 80)
-const fabric = new T.MeshStandardMaterial({
-  roughness: 0.92,
-  map: canvas(256, 256, (c) => {
-    const rng = random(764)
-    c.fillStyle = '#fffdf7'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 256; i += 4) {
-      c.fillStyle = '#785a3935'
-      c.fillRect(0, i, 256, 1)
-      for (let j = 0; j < 256; j += 6) {
-        c.fillStyle = 'rgba(31,23,20,' + (0.09 + rng() * 0.12) + ')'
-        c.fillRect(j + (i % 8), i, 2, 3)
-      }
-    }
-  }),
-})
-const jacket = new T.Shape()
-jacket.moveTo(-0.084, 0.719)
-for (const [x, y] of [
-  [-0.208, 0.673],
-  [-0.262, 0.613],
-  [-0.345, 0.108],
-  [-0.227, 0.084],
-  [-0.174, 0.314],
-  [-0.196, 0.014],
-  [0.19, 0],
-  [0.177, 0.301],
-  [0.239, 0.087],
-  [0.348, 0.127],
-  [0.256, 0.632],
-  [0.21, 0.677],
-  [0.084, 0.719],
-  [0.051, 0.676],
-  [0, 0.657],
-  [-0.064, 0.683],
-])
-  jacket.lineTo(x, y)
-const garment = new T.ExtrudeGeometry(jacket, { depth: 0.09, bevelEnabled: false }).translate(0, 0, -0.045)
-
-function coat(p: Shop, y: number, color: number, scale = 1, thick = 1, style = 0) {
-  p.block(0, y, 0, scale, scale, thick, color, fabric, 0, 0, 0, garment)
-  p.block(0.003, y + 0.327 * scale, thick * 0.045, 0.014, 0.644 * scale, 0.005, 0x665649)
-  for (const s of [-1, 1]) {
-    p.block(
-      s * 0.117 * scale,
-      y + 0.228 * scale,
-      thick * 0.046,
-      0.083,
-      0.017,
-      0.01,
-      color,
-      solid,
-      0,
-      0,
-      s * 0.38,
-    )
-    p.block(
-      s * 0.048 * scale,
-      y + 0.65 * scale,
-      thick * 0.051,
-      0.054,
-      0.122 * scale,
-      0.017,
-      color,
-      solid,
-      0,
-      0,
-      -s * 0.63,
-    )
-  }
-  if (style === 1) {
-    p.block(0, y - 0.123, 0, 0.389 * scale, 0.27, thick * 0.094, color, fabric)
-    p.block(0, y + 0.173 * scale, thick * 0.048, 0.409 * scale, 0.042, 0.017, 0x806651)
-    p.block(-0.031, y + 0.173 * scale, thick * 0.062, 0.064, 0.055, 0.021, 0xba9964, steel)
-  } else if (style === 2) {
-    for (let j = 0; j < 5; j++)
-      p.block(0, y + (0.074 + j * 0.104) * scale, thick * 0.046, 0.345 * scale, 0.099, 0.023, color, fabric)
-    p.block(0, y + 0.654 * scale, 0, 0.242, 0.118, 0.141, color, fabric)
-  } else {
-    for (let j = 0; j < 5; j++)
-      p.block(0.003, y + (0.079 + j * 0.115) * scale, thick * 0.05, 0.011, 0.011, 0.008, ecru)
-  }
-  p.stamp(sizeTag, 0.081 * scale, y + 0.497 * scale, thick * 0.046 + 0.004, 0.052, 0.073)
-}
 
 function mannequin(b: Shop, x: number, y: number, z: number, i: number, scale: number) {
   const p = b.at({ x, z, yaw: ((i % 3) - 1) * 0.26 })
@@ -114,7 +30,7 @@ function mannequin(b: Shop, x: number, y: number, z: number, i: number, scale: n
     )
     p.oval(s * 0.283 * scale, y + 0.793 * scale, 0, 0.092 * scale, 0.144 * scale, 0.11 * scale, ecru)
   }
-  coat(p, y + 0.702 * scale, tint, scale * 1.076, 2.99 * scale)
+  coat(p, sizeTag, y + 0.702 * scale, tint, scale * 1.076, 2.99 * scale)
   p.round(0, y + 1.47 * scale, 0, 0.124 * scale, 0.208 * scale, ecru)
   p.oval(0, y + 1.641 * scale, 0, 0.196 * scale, 0.274 * scale, 0.224 * scale, ecru)
   p.oval(0, y + 1.744 * scale, -0.014, 0.234 * scale, 0.188 * scale, 0.26 * scale, cotton[4 + (i % 3)])
@@ -149,7 +65,7 @@ function clothingFloor(b: Shop) {
       const size = 0.96 + rng() * 0.13
       coatRack.pipe(0, 1.568, 0, 0, 1.747, 0, 0.012, 0xccb882, steel)
       for (const s of [-1, 1]) coatRack.pipe(0, 1.628, 0, s * 0.206, 1.521, 0, 0.034, pine)
-      coat(coatRack, 1.552 - 0.695 * size, color, size, 1.15, index % 3)
+      coat(coatRack, sizeTag, 1.552 - 0.695 * size, color, size, 1.15, index % 3)
     }
     ledge(p, 0, 1.908, 0, f.w, 0.776, pine)
     p.stamp(tags[[3, 4, 2, 0, 7, 1, 4, 3, 2, 0][index]], 0, 1.905, 0.399, 0.785, 0.236)
@@ -270,7 +186,7 @@ function stageDisplay(b: Shop) {
   for (let i = 0; i < 7; i++) {
     const hook = m.at({ x: (i - 3) * 0.849, z: -1.236, yaw: pi })
     hook.pipe(0, 1.845, 0, 0, 2.076, 0, 0.021, 0xd4ba87, steel)
-    coat(hook, 0.983, cotton[i], 1.24, 1.55, i % 3)
+    coat(hook, sizeTag, 0.983, cotton[i], 1.24, 1.55, i % 3)
   }
   p.block(-0.41, 0.222, 0.186, 5.56, 0.053, 3.566, 0x9a8671)
   p.soft(-0.735, 0.51, -0.697, 3.87, 0.505, 1.43, 0xd1c4ae)

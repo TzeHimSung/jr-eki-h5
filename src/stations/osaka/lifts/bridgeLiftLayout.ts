@@ -15,10 +15,9 @@ export type BridgeLift = LiftBank & {
 export const bridgeLiftPlan = floorplan()
 const floor = bridgeLiftPlan.at()
 
-// Positioned at x = 13.08 on the 3F Connecting Bridge paid concourse (clear of
-// 2F roof piers at x = 10.0, Bridge Gate overhead array at x = 10.35, and the
-// x >= 15.0 stair approach aisle). Opens east (+X) on both 2F and 3F.
-const bridgeX = 13.08
+// The step-free route comes from the west on 3F and leaves towards
+// the east on 2F. The shaft is between the paired banks on 1-10.
+const bridgeX = 29.8
 const east = Math.PI * 0.5
 
 const bridgeSites: { ref: BridgeLiftRef; platform: 1 | 3 | 5 | 7 | 9 | 11 }[] = [
@@ -53,7 +52,7 @@ export const bridgeLifts: BridgeLift[] = bridgeSites.map(({ ref, platform: n }) 
     width: 2.54,
     depth: 3.04,
     approach: 1.54,
-    sides: [1, 1],
+    sides: [1, -1],
   }
   const lift: BridgeLift = {
     ref,

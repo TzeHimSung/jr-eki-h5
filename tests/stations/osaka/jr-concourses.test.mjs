@@ -1,8 +1,9 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
-import { gates, fixtures, walkY } from '../../../src/stations/osaka/world.ts'
+import { gates, fixtures, walkY, paid } from '../../../src/stations/osaka/world.ts'
 import { localPoint, contains } from '../../../src/core/world.ts'
+import { umekitaOffice, umekitaTicketWall, workBooths } from '../../../src/stations/osaka/station/umekitaServiceLayout.ts'
 import { tracks, clockText, nextDepartures } from '../../../src/stations/osaka/rail/rail.ts'
 
 const paper = () => {
@@ -137,22 +138,21 @@ test('The central overhead array carries all five line groups, a station clock a
   }
 })
 
-test('The nine housings at each gate constrain the body but do not create a phantom wall at face height', () => {
-  for (const g of gates)
-    for (let n = -4; n <= 4; n++) {
-      const [x, z] = localPoint(g.x, g.z, g.yaw, 0, n * 1.62)
+test('Housings constrain the body but do not create a phantom wall at face height', () => {
+  for (const g of gates) {
+    for (const v of g.cabinets) {
+      const [x, z] = localPoint(g.x, g.z, g.yaw, 0, v)
       assert.equal(walkY(x, g.y, z), undefined)
       const bodies = fixtures.filter((f) => f.y === g.y && contains(f, x, z))
-      assert.ok(
-        bodies.some((f) => f.height > 0.92 && f.height < 1.32),
-        JSON.stringify([g.name, n, bodies]),
-      )
-      if (n === 4) continue
-      for (const d of [-1, 0, 1]) {
-        const [a, b] = localPoint(g.x, g.z, g.yaw, d, (n + 0.5) * 1.62)
-        assert.equal(walkY(a, g.y, b, 0.31), g.y, [g.name, n, d].join())
+      assert.ok(bodies.some((f) => f.height > 0.92 && f.height < 1.32), JSON.stringify([g.name, v, bodies]))
+    }
+    for (const { v } of g.passages) {
+      for (const d of [-1.3, -1, 0, 1, 1.3]) {
+        const [a, b] = localPoint(g.x, g.z, g.yaw, d, v)
+        assert.equal(walkY(a, g.y, b, 0.35), g.y, [g.name, v, d].join())
       }
     }
+  }
 })
 
 test('Tactile strips meet the actual lanes instead of ending underneath the centre stile', () => {
@@ -170,7 +170,7 @@ test('Tactile strips meet the actual lanes instead of ending underneath the cent
           p.y <= g.y ||
           Math.abs(p.x) < 1 ||
           Math.abs(p.x) > 2.5 ||
-          Math.abs(p.z) > 6.48
+          Math.abs(p.z) > g.pierV
         )
           continue
         const c = o.instanceColor?.array
@@ -179,10 +179,47 @@ test('Tactile strips meet the actual lanes instead of ending underneath the cent
       }
     })
     assert.ok(
-      ends.some((p) => g.sign * p.x > 0 && Math.abs(p.z % 1.62) > 0.42 && Math.abs(p.z % 1.62) < 1.2),
+      ends.some((p) => g.sign * p.x > 0 && Math.abs(p.z - g.guidance.v) < 0.04),
       g.name,
     )
   }
+})
+
+test('Gate guidance and the public side of each service bay stay clear of piers and lockers', () => {
+  const pose = new Matrix4()
+  const failures = []
+  for (const g of gates) {
+    function clear(x, z, feature) {
+      const [X, Z] = localPoint(g.x, g.z, g.yaw, x, z)
+      if (walkY(X, g.y, Z, 0.31) !== g.y || paid({ x: X, y: g.y, z: Z })) {
+        failures.push([g.id, feature, +X.toFixed(2), +Z.toFixed(2)])
+      }
+    }
+    // The two side panels at Eki Marche back onto shop walls, not counters.
+    if (g.id === 'umekita') {
+      for (let t = -2.96; t <= 2.96; t += 0.12) clear(1.25, umekitaTicketWall + t, 'ticket wall')
+      for (let t = -1.62; t <= 1.62; t += 0.12) clear(1.36, umekitaOffice.v + t, 'office')
+      for (const b of workBooths)
+        for (let t = -1.36; t <= 1.36; t += 0.12) clear(b.front + 0.69, b.v + t, 'booth')
+    } else if (g.id !== 'ekiMarche') {
+      for (const side of [-1, 1]) {
+        for (let t = -2.7; t <= 2.7; t += 0.12) clear(g.sign * 1.25, side * g.counterV + t, 'counter')
+      }
+    }
+    line(g).traverse((o) => {
+      if (!o.isInstancedMesh || o.geometry.type !== 'BoxGeometry') return
+      for (let i = 0; i < o.count; ++i) {
+        o.getMatrixAt(i, pose)
+        const size = new Vector3().setFromMatrixScale(pose)
+        if (Math.abs(size.x - 0.352) > 0.001 || Math.abs(size.y - 0.024) > 0.001) continue
+        for (let j = 0; j <= 120; ++j) {
+          const pt = new Vector3(0, 0, j / 120 - 0.5).applyMatrix4(pose)
+          clear(pt.x, pt.z, 'tactile paving')
+        }
+      }
+    })
+  }
+  assert.deepEqual(failures, [])
 })
 
 test('Only IC lanes have blue approach decals, and the Eki Marche screen faces the paid concourse', async () => {
@@ -218,13 +255,13 @@ test('Only IC lanes have blue approach decals, and the Eki Marche screen faces t
 
 test('The Eki Marche screen returns below the M2 cross passage, not through it', () => {
   const g = line(gate('エキマルシェ大阪口'))
-  for (const z of [24.5, 25.31, 27, 28.75]) {
+  for (const z of [6.7, 7.56, 8.4, 11.2, 11.6, 12.85, 14.7, 16.4]) {
     for (const y of [3.1, 3.56, 4.27]) {
       const ray = new Raycaster(new Vector3(-48.81, y, z), new Vector3(1, 0, 0), 0, 1.62)
       assert.equal(ray.intersectObject(g).length, 0, [y, z].join())
     }
     assert.ok(
-      new Raycaster(new Vector3(-48.81, 1.374, z), new Vector3(1, 0, 0), 0, 1.62).intersectObject(g).length,
+      new Raycaster(new Vector3(-48.81, z < 10.65 ? 0.72 : 1.374, z), new Vector3(1, 0, 0), 0, 1.62).intersectObject(g).length,
     )
   }
 })

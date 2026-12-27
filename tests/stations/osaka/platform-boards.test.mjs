@@ -46,7 +46,9 @@ const { midoLandingArt } = await import('../../../src/stations/osaka/station/mid
 const { midoBeltArt } = await import('../../../src/stations/osaka/station/midoBelts.ts')
 const { wayfinding } = await import('../../../src/stations/osaka/signage/wayfinding.ts')
 const entrances = new Scene()
-const refresh = [midoLandingArt(entrances), midoBeltArt(entrances), wayfinding(entrances)]
+const { umekitaLaboArt } = await import('../../../src/stations/osaka/station/umekitaLaboArt.ts')
+const portal = umekitaLaboArt(entrances)
+const refresh = [midoLandingArt(entrances), midoBeltArt(entrances), wayfinding(entrances), (p) => portal(0, p)]
 entrances.updateMatrixWorld(true)
 const scene = new Scene()
 const move = transport(scene)
@@ -199,7 +201,7 @@ test('approach, departure and a language change are visible on separate Loop Lin
 
 test('the bridge hangs each Loop sign separately, with a fifth tube for the clock', () => {
   tick(1, 0, 1.5)
-  for (const x of [-7.72, 1.5, 19.75]) {
+  for (const x of [-7.72, 1.5, 7.88]) {
     const f = platformAt(base(1), x)
     const plate = x === 1.5
     const axis = plate ? new Vector3(1, 0, 0) : new Vector3(0, 0, 1)
@@ -289,12 +291,14 @@ test('on both sides of each Loop pillar the arrows follow the actual access stai
       const words = hit.object.material.map.image.words
       const dirs = hit.object.material.userData.pillarDirs
       assert.ok(Array.isArray(dirs) && dirs.length >= 4, 'missing vector pillarDirs metadata')
-      for (const [exit, x] of [
-        ['連絡橋出口', 46],
-        ['桜橋出口', -95],
-        ['中央出口', -28],
-        ['21–24', -174],
+      assert.equal(new Set(dirs.map((a) => a.jp)).size, dirs.length, 'only one arrow per exit')
+      for (const [exit, candidates] of [
+        ['連絡橋出口', [12.5, 45.6]],
+        ['桜橋出口', [-83.8]],
+        ['中央出口', [-49, -23]],
+        ['21–24', [-174]],
       ]) {
+        const x = candidates.reduce((a,b) => Math.abs(a - post.x) < Math.abs(b - post.x) ? a : b)
         const row = words.find((w) => w.text === exit)
         assert.ok(row, exit)
         const entry = dirs.find((d) => d.jp === exit || d.transferLabel === exit)
@@ -379,8 +383,8 @@ test('green station clocks beside the elevated departure panels advance by stati
 
 test('platforms 3-11 hang double-sided under-bridge station nameplates with track-accurate arrows', () => {
   for (const n of [3, 5, 7, 9, 11]) {
-    tick(n, 0, 5.25)
-    const bridge = platformAt(base(n), 5.25)
+    tick(n, 0, 1.5)
+    const bridge = platformAt(base(n), 1.5)
     const islandTracks = tracks.filter((t) => t.number === n || t.number === n + 1)
     const faces =
       islandTracks.length === 1
@@ -468,5 +472,34 @@ test('exit arrows at the rail ends of each stair bank are tied into the overhead
     })
     const anchor = new Raycaster(new Vector3(p.x, p.y + 4.392, p.z), new Vector3(0, 1, 0), 0, 0.341)
     assert.ok(anchor.intersectObjects(meshes, false).length, 'missing upper bracket at ' + [p.x, p.y, p.z])
+  }
+})
+
+test('Each fixed express screen points to the actual approaching door, not the nominal car index', async () => {
+  const { formationDoors, jrTimetable, seatClass } = await import('../../../src/stations/osaka/rail/rail.ts')
+  for (const n of [3,11,24]) {
+    const t = tracks.find(t=>t.number === n)
+    const seen = new Set()
+    for (const trip of jrTimetable.get(n)) {
+      const spec = trip.stock + ':' + trip.cars
+      if (seen.has(spec)) continue
+      seen.add(spec)
+      tick(n===24 ? 23 : n,trip.relSec-9)
+      const face = scene.getObjectByName('track-'+n).getObjectByName('Boarding positions')
+      const words = face.material.map.image.words
+      const live = formationDoors(t,trip)
+      const topRows = words.filter((w)=>w.text==='先発')
+      const fixed = doorCenters(t)
+      assert.equal(topRows.length,fixed.length,spec)
+      for (const [i,{x,y}] of topRows.entries()) {
+        const nearest = live.reduce((a,b)=>Math.abs(a.s-fixed[i])<=Math.abs(b.s-fixed[i]) ? a : b)
+        const delta = (nearest.s - fixed[i]) * t.side
+        const cell = words.filter(w=>w.y===y && w.x>=x && w.x<x+590).map(w=>w.text)
+        assert.ok(cell.includes(nearest.car+'号車'),[n,spec,i,cell].join('/'))
+        const end = Math.abs(delta)<1 ? seatClass(trip.stock,nearest.car) :
+          (delta>0 ? '→ ' : '← ')+Math.round(Math.abs(delta))+'m'
+        assert.ok(cell.includes(end),[n,spec,i,end,cell].join('/'))
+      }
+    }
   }
 })

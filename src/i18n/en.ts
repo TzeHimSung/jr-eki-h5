@@ -63,6 +63,8 @@ export const en: typeof zh = {
   view: 'Plaza',
   changeFloors: 'Change floors',
   selectFloor: 'Select floor',
+  sit: 'Sit down',
+  stand: 'Stand up',
   elevator: 'Elevator',
   liftRide: 'Elevator to {floor}',
   navigate: 'Start Navigation',

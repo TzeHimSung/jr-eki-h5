@@ -4,7 +4,7 @@ import {
   rampPoint,
   type Pos,
   type Ramp,
-  type Spawn,
+  type QueueSpot,
   type WalkMap,
 } from './world.ts'
 
@@ -16,6 +16,7 @@ type Walker = Pos & {
   direction: number
   targetSpeed: number
   waiting: boolean
+  queue?: QueueSpot
   hold: number
   shift: number
   along: number
@@ -61,7 +62,7 @@ export function pedestrians(world: WalkMap) {
   const agents: Walker[] = []
   let seed = 1947
   const random = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
-  function person(path: Span, y: number, along: number, direction: number, wait?: Spawn, ramp?: Ramp) {
+  function person(path: Span, y: number, along: number, direction: number, wait?: QueueSpot, ramp?: Ramp) {
     const { x, z, dx, dz } = path
     const speed = wait ? 0 : ramp ? 1.03 : 0.92 + random() * 0.68
     const belt = ramp ? beltCenter(ramp, direction) : 0
@@ -75,6 +76,7 @@ export function pedestrians(world: WalkMap) {
       along,
       direction,
       waiting: !!wait,
+      queue: wait?.align ? wait : undefined,
       hold: 0,
       shift: 0,
       ramp,
@@ -121,7 +123,7 @@ export function pedestrians(world: WalkMap) {
     time = 0
   let scheduled = agents
   const state = agents.map((a) => ({ last: 0, steerAt: 0, preferred: 0, pace: a.targetSpeed }))
-  function step(dt: number, player: Pos, radius = Infinity) {
+  function step(dt: number, player: Pos, radius = Infinity, clock = time + dt) {
     time += dt
     const x = Math.round(player.x / 24) * 24
     const z = Math.round(player.z / 24) * 24
@@ -138,14 +140,14 @@ export function pedestrians(world: WalkMap) {
             if (a.ramp) {
               if (a.ramp.to.y < y - 10 || a.ramp.from.y > y + 10) return false
             } else if (Math.abs(a.y - y) > 10) return false
-            const lane = a.path
+            const lane = a.path, extent = reach + (a.queue?.reach ?? 0)
             const endX = lane.x + lane.length * lane.dx,
               endZ = lane.z + lane.length * lane.dz
             return (
-              Math.min(lane.x, endX) <= x + reach &&
-              Math.max(lane.x, endX) >= x - reach &&
-              Math.min(lane.z, endZ) <= z + reach &&
-              Math.max(lane.z, endZ) >= z - reach
+              Math.min(lane.x, endX) <= x + extent &&
+              Math.max(lane.x, endX) >= x - extent &&
+              Math.min(lane.z, endZ) <= z + extent &&
+              Math.max(lane.z, endZ) >= z - extent
             )
           })
     }
@@ -153,7 +155,8 @@ export function pedestrians(world: WalkMap) {
     const nearby = new Map<number, Walker[]>()
     const key = (x: number, z: number) => Math.floor(x / 2.5) * 1024 + Math.floor(z / 2.5)
     for (const a of scheduled) {
-      if (!a.waiting) {
+      if (a.queue?.align) a.queue.align(clock, a)
+      else if (!a.waiting) {
         const s = state[a.index]
         const elapsed = time - s.last
         s.last = time

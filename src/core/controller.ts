@@ -1,6 +1,7 @@
 import * as T from 'three'
 import RAPIER from '@dimforge/rapier3d-compat'
-import { along, across, beltAt, onRamp, rampY, rampPoint, type WalkMap } from './world.ts'
+import { along, across, beltAt, onRamp, rampY, rampPoint, rampSections, type Seat, type WalkMap } from './world.ts'
+import { seatAt, seatView } from './seating.ts'
 import type { CameraCast } from './cameraClip.ts'
 import { cameraBoom, predictBoom } from './boom.ts'
 import { Jump, jumpPeak } from './jump.ts'
@@ -36,7 +37,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     }
     collider((a.x0 + a.x1) / 2, a.y + h / 2, (a.z0 + a.z1) / 2, a.x1 - a.x0, h, a.z1 - a.z0)
   }
-  for (const r of ramps) {
+  for (const r of ramps.flatMap(rampSections)) {
     const mid = rampPoint(r, r.length / 2)
     const rise = r.to.y - r.from.y
     const rotation = new T.Quaternion().setFromEuler(
@@ -45,7 +46,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     const slope = collider(mid.x, mid.y - 0.23, mid.z, r.w * 2, 0.34, Math.hypot(r.length, rise))
     slope.setRotation(rotation)
     slope.setSensor(true)
-    for (const sign of [-1, 1]) {
+    for (const sign of r.centerRail ? [-1, 0, 1] : [-1, 1]) {
       const p = rampPoint(r, r.length / 2, sign * r.w)
       const rail = collider(p.x, p.y + 0.5, p.z, 0.12, 1.03, Math.hypot(r.length, rise))
       rail.setRotation(rotation)
@@ -152,9 +153,32 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     assisted = false,
     target = distance,
     revision = 0
+  const seatedPoint = new T.Vector3()
+  let sitting: { seat: Seat; turn: number; phase: number; leaving: boolean } | undefined
+  function nearbySeat() {
+    return ride || jump || sitting ? undefined : seatAt(station, p)
+  }
+  function toggleSeat() {
+    if (sitting) {
+      if (sitting.leaving) return false
+      sitting.leaving = true
+    } else {
+      const seat = nearbySeat()
+      if (!seat) return false
+      const a = hero.root.rotation.y - seat.yaw
+      sitting = { seat, phase: 0, turn: Math.atan2(Math.sin(a), Math.cos(a)), leaving: false }
+      seatedPoint.copy(p)
+    }
+    velocity.set(0, 0, 0)
+    keys.clear()
+    revision++
+    return true
+  }
+
   function warp(x: number, y: number, z: number, angle = start.yaw) {
     revision++
     ride = undefined
+    sitting = undefined
     jump = undefined
     camera.layers.set(0)
     hero.root.visible = true
@@ -171,18 +195,29 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   }
   function takeLift(to: number) {
     const bank = liftAt(station, p)
-    if (ride || jump || !bank || to === p.y || !bank.levels.includes(to)) return false
+    if (ride || jump || sitting || !bank || to === p.y || !bank.levels.includes(to)) return false
     keys.clear()
     velocity.set(0, 0, 0)
     ride = new LiftRide(bank, p, to)
     return true
   }
   warp(start.x, start.y, start.z)
+  const moving = ramps.filter((r) => r.moving)
+  function escalator(x: number, y: number, z: number) {
+    return moving.find((r) => onRamp(r, x, z) && Math.abs(rampY(r, x, z) - y) < 0.02)
+  }
   function step(dx: number, dz: number) {
+    if (sitting) return
     const x = p.x + dx,
       z = p.z + dz,
       y = walkY(x, p.y, z)
     if (y == null) return
+    // Only a change of grade can board a belt. Crossing the apron
+    // sideways, or passing underneath it, remains unrestricted.
+    if (Math.abs(y - p.y) > 0.00001) {
+      const r = escalator(x, y, z)
+      if (r && beltAt(r, across(r, x, z)) * (y - p.y) < 0) return
+    }
     if (jump && jump.height > 0 && headroom(x, y, z) < jump.height) return
     if (
       world.intersectionWithShape(
@@ -222,6 +257,32 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       }
       warp(x, y, z, ride.yaw)
     }
+    if (sitting) {
+      const { seat, turn, leaving } = sitting
+      keys.clear()
+      const sidestep = seat.sidestep ?? 0
+      const t0 = sitting.phase + (leaving ? -dt : dt) / (sidestep ? 0.86 : 0.61)
+      sitting.phase = T.MathUtils.clamp(t0, 0, 1)
+      const amount = T.MathUtils.smoothstep(t0, sidestep ? 0.53 : 0.18, 1)
+      // Move onto the clear side of this chair first. Reverse the same
+      // motion to return the visitor to the exact point they came from.
+      seatedPoint.copy(p).lerp(seat.stand, T.MathUtils.smoothstep(t0, 0, 0.3))
+      seatedPoint.lerp(seat, T.MathUtils.smoothstep(t0, 0.27, sidestep ? 0.85 : 0.95))
+      // Rear-approach seats need a sideways turn through the gap between backs.
+      const bend = sidestep ? T.MathUtils.smoothstep(t0, 0.22, 0.48) - T.MathUtils.smoothstep(t0, 0.745, 1) : 0
+      seatedPoint.x += Math.cos(seat.yaw) * sidestep * bend
+      seatedPoint.z -= Math.sin(seat.yaw) * sidestep * bend
+      hero.root.rotation.y = seat.yaw + turn * (1 - T.MathUtils.smoothstep(t0, 0, 0.6)) - Math.sign(sidestep) * 1.23 * bend
+      hero.animate(dt, 0, t)
+      player.animate(dt, 0, t, 0, undefined, { amount, height: seat.height })
+      aim.copy(seatedPoint)
+      // Keep the sweep sphere above the padded back, including on a
+      // desk chair where the headrest is higher than a platform bench.
+      aim.y += T.MathUtils.lerp(1.38, seat.height + 0.842, amount)
+      followCamera(dt, t, pitch)
+      if (leaving && t0 <= 0) sitting = undefined
+      return
+    }
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
     const v = new T.Vector3(x, 0, z).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
@@ -236,14 +297,21 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       turn = Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 14))
       hero.root.rotation.y += turn
     }
-    const r = ramps.find((a) => onRamp(a, p.x, p.z) && Math.abs(rampY(a, p.x, p.z) - p.y) < 0.2)
+    const r = escalator(p.x, p.y, p.z)
     let belt = 0
-    if (r?.moving) {
+    if (r) {
       const lane = across(r, p.x, p.z),
         progress = along(r, p.x, p.z)
       const direction = beltAt(r, lane)
       const boarded = direction > 0 ? progress > 0.15 : progress < r.length - 0.15
-      if (boarded) belt = 1.03 * direction
+      if (direction && boarded) {
+        belt = 1.03 * direction
+        const alongBelt = velocity.x * r.dx + velocity.z * r.dz
+        if (direction * alongBelt < 0) {
+          velocity.x -= r.dx * alongBelt
+          velocity.z -= r.dz * alongBelt
+        }
+      }
     }
     const [carryX, carryZ] = station.walkwaySpeed(p)
     const beltX = (r?.dx ?? 0) * belt + carryX,
@@ -286,19 +354,24 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     // lift on an incline. Don't add the full grade to that upward angle.
     const desired =
       correction < 0 ? Math.min(pitch, Math.max(pitch, -0.048) + correction) : pitch + correction
+    followCamera(dt, t, desired)
+    return event === 'land' ? 'land' : footstep
+  }
+
+  function followCamera(dt: number, t: number, desired: number) {
     tilt = T.MathUtils.damp(tilt, T.MathUtils.clamp(desired, -1.45, 1.17), 10, dt)
     // Above the horizon pivot the lens, not the entire camera boom. Otherwise
     // looking at the sky garden drives the camera into the paving.
     const boom = Math.max(-0.035, tilt)
     offset.set(-Math.sin(yaw) * Math.cos(boom), Math.sin(boom), Math.cos(yaw) * Math.cos(boom))
-    target = predict(aim, offset, sweep(aim, offset, distance), t, revision)
+    const reach = sitting ? seatView(sitting.seat, aim, offset, distance) : distance
+    target = predict(aim, offset, sweep(aim, offset, reach), t, revision)
     actual = target < actual ? target : T.MathUtils.damp(actual, target, 9, dt)
     camera.position.copy(aim).addScaledVector(offset, actual)
     camera.lookAt(aim)
     assisted = desired < pitch && tilt < -0.035
     camera.rotateX(boom - tilt)
     hero.root.visible = actual > 1.04
-    return event === 'land' ? 'land' : footstep
   }
   function constrainCamera(cast: CameraCast) {
     if (ride) return
@@ -310,6 +383,19 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   }
   return {
     constrainCamera,
+    nearbySeat,
+    toggleSeat,
+    get seated() {
+      return sitting?.seat
+    },
+    // Keep routing from the original safe spot, but show the seat's
+    // location even if the action was started beside a different POI.
+    get placePoint() {
+      return sitting?.seat.stand ?? p
+    },
+    get viewPosition() {
+      return sitting ? seatedPoint : p
+    },
     get boom() {
       return { assisted, revision, target, aimY: ride ? p.y + 1.38 : aim.y }
     },
@@ -320,7 +406,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       return running
     },
     jump() {
-      if (jump || ride) return false
+      if (jump || ride || sitting) return false
       const clearance = headroom(p.x, p.y, p.z)
       if (clearance < 0.12) return false
       jump = new Jump(clearance, velocity.length())

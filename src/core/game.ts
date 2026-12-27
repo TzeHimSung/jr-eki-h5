@@ -7,7 +7,7 @@ import { presentation, resolutionControl, savedSelect, type RenderSettings } fro
 import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
-import { liftAt, liftFloor, liftKeyAction } from './lift.ts'
+import { liftAt, liftDisplay, liftKeyAction } from './lift.ts'
 import markup from './game.html?raw'
 
 export async function startGame(visit: Visit, station: StationScene) {
@@ -114,14 +114,21 @@ export async function startGame(visit: Visit, station: StationScene) {
     const lift = liftAt(world, p)
     el('hud').classList.toggle('riding', !!c.ride)
     el('call-lift').hidden = !lift || !!c.ride || c.jumping
+    const action = el('use-item')
+    action.hidden = !!lift || !(c.seated || c.nearbySeat())
+    if (!action.hidden) {
+      const title = t(c.seated ? 'stand' : 'sit')
+      el('use-label').textContent = title
+      action.title = title + ' (F)'
+    }
     el('place-action').textContent = t(lift ? 'elevator' : 'place')
     if (c.ride) {
       el('place').textContent = c.ride.lift.name[getLocale()]
       el('place').title = el('place').textContent ?? ''
-      el('level').textContent = liftFloor(c.ride.floor)
+      el('level').textContent = liftDisplay(c.ride.lift, c.ride.floor)
       return
     }
-    const place = zone(p)
+    const place = zone(c.placePoint)
     el('place').textContent = place.name[getLocale()]
     el('place').title = place.jp
     el('level').textContent = floorLabel(p)
@@ -196,7 +203,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     map.open(place)
   }
   function renderPlaceInfo() {
-    const a = zone(p),
+    const a = zone(c.placePoint),
       info = el('info'),
       lang = getLocale()
     info.querySelector('h2')!.textContent = a.name[lang]
@@ -261,7 +268,7 @@ export async function startGame(visit: Visit, station: StationScene) {
       const y = lift.levels[i]
       const button = document.createElement('button')
       const num = document.createElement('b')
-      num.textContent = liftFloor(lift.numbers[i])
+      num.textContent = liftDisplay(lift, lift.numbers[i])
       button.append(num, lift.stops[i][getLocale()])
       button.disabled = y === p.y
       if (button.disabled) button.setAttribute('aria-current', 'location')
@@ -291,10 +298,15 @@ export async function startGame(visit: Visit, station: StationScene) {
     },
     { signal },
   )
+  function useItem() {
+    if (mode !== 'play' || c.ride || c.jumping) return
+    if (c.toggleSeat()) updateLocation()
+  }
+  el('use-item').addEventListener('click', useItem, { signal })
   el('call-lift').addEventListener('click', selectLanding, { signal })
   el('lift-back').addEventListener('click', back, { signal })
   el('mini').addEventListener('click', () => openMap(), { signal })
-  el('infoMap').addEventListener('click', () => openMap(zone(p)), { signal })
+  el('infoMap').addEventListener('click', () => openMap(zone(c.placePoint)), { signal })
   el('gear').addEventListener('click', () => show('settings'), { signal })
   el('dismiss').addEventListener('click', back, { signal })
   el('resume').addEventListener('click', back, { signal })
@@ -398,11 +410,15 @@ export async function startGame(visit: Visit, station: StationScene) {
         showHUD = !showHUD
         el('hud').hidden = !showHUD
       }
+      if (e.code === 'KeyF') {
+        if (!e.repeat) useItem()
+        return
+      }
       if (e.code === 'KeyE' && !e.repeat) {
         selectLanding()
         return
       }
-      if (!c.ride && /^Key[WASD]$/.test(e.code)) c.keys.add(e.code)
+      if (!c.ride && !c.seated && /^Key[WASD]$/.test(e.code)) c.keys.add(e.code)
     },
     { signal },
   )
@@ -484,6 +500,9 @@ export async function startGame(visit: Visit, station: StationScene) {
         inspect() {
           if (redraw) render(0)
           return graphics.inspect()
+        },
+        get time() {
+          return time
         },
         get fps() {
           return fps

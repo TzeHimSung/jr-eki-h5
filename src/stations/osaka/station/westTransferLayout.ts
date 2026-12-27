@@ -1,5 +1,5 @@
 import { landing, type LiftBank } from '../../../core/lift.ts'
-import { footprint, type Area } from '../../../core/world.ts'
+import { footprint, type Area, type Pos } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 
 // The paid corridor dips below the public walkway. Its B2 landing does
@@ -7,9 +7,47 @@ import { floorplan } from '../../../kit/floorplan.ts'
 export const transferPlan = floorplan()
 const g = transferPlan.at()
 const y = -12
-g.stairs(y, -183, -79.46, -183, -57.7, 3.66, true, 12)
-g.stairs(y, -183, -122, -183, -134, 3.1, true)
-export const [westBank, umekitaBank] = transferPlan.ramps
+// On each approach the left-hand belt carries passengers forward.
+// The level treads interrupt the central staircase only; the two
+// escalators share its enclosure but keep a constant grade.
+function bank(ref: 92 | 93, z: number, end: number, w: number, rise: number) {
+  // The illuminated stile is wider than the escalator newel. Set
+  // the stair a little to the west so both lanes keep their full width.
+  const x = -183
+  const steps = g.stairs(y, x - 0.145, z, x - 0.145, end, w / 2 - 0.27, false, rise)
+  if (ref === 92) steps.landings = { count: 3, length: 1.16 }
+  const { dz, length } = steps
+  const from = { ...steps.from, x }, to = { ...steps.to, x }
+  function belt(direction: -1 | 1) {
+    const x = from.x + dz * direction * w * 0.75
+    const r = g.stairs(y, x, z, x, end, w / 4, true, rise)
+    r.direction = direction
+    return r
+  }
+  const down = belt(-1), up = belt(1)
+  return { ref, steps, down, up, flights: [down, steps, up], from, to, dz, length, w }
+}
+export type TransferBank = ReturnType<typeof bank>
+export const westBank = bank(92, -79.46, -57.7, 3.66, 12)
+export const umekitaBank = bank(93, -122, -134, 3.1, 6)
+export const transferBanks = [westBank, umekitaBank]
+
+// Keep the head of the long stair in view from the lower landing.
+export const seesWestHall = (p: Pos) =>
+  p.y < 0 && Math.abs(p.x - westBank.from.x) < westBank.w + 2 &&
+  p.z > westBank.from.z - 6 && p.z < westBank.to.z + 1
+
+export const transferPiers = transferBanks.flatMap((bank) =>
+  [bank.from, bank.to].filter((end) => end.y < 0).map((end) => {
+    const top = end === bank.to
+    const height = top ? 4.28 : 4.17
+    const x = end.x + bank.w / 2 - 0.16
+    const z = end.z + bank.dz * (top ? 0.82 : -0.82)
+    g.block(end.y, x, z, 0.46, 0.42, 0, height)
+    return { x, y: end.y, z, height, face: bank.dz * (top ? 1 : -1) }
+  }),
+)
+
 // Keep the lift aisle outside the 28 cm stair-mouth clearance so its
 // long partition generates a solid edge, not a second entrance.
 export const liftWall = westBank.from.x - westBank.w - 0.34
@@ -82,6 +120,11 @@ function lift(ref: TransferLift['ref'], z: number): TransferLift {
   return car
 }
 export const transferLifts = [lift('AB', -58.23), lift('AC', -120.35)]
+
+export function transferJunction(i: 0 | 1) {
+  const r = transferBanks[i]
+  return { x: transferLifts[i].x, z: r.to.z + r.dz * 2.85 }
+}
 
 // On B1 the oblique edge of the gate hall just overlaps the end cap.
 // Register the cap on its own floor, not as an obstacle across the B2 stairs.

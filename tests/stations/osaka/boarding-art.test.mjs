@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Vector3 } from 'three'
 import { boarding } from '../../../src/stations/osaka/rail/platformDepartures.ts'
-import { carNumber, carDoors, doorCenters, nearestOnTrack, tracks } from '../../../src/stations/osaka/rail/rail.ts'
+import { carNumber, carDoors, doorCenters, nearestOnTrack, trackAt, tracks } from '../../../src/stations/osaka/rail/rail.ts'
+import { onRamp } from '../../../src/core/world.ts'
+import { ramps } from '../../../src/stations/osaka/layout.ts'
 
 // Read ink from the UVs actually selected by each door, not every label in the atlas.
 globalThis.document = {
@@ -52,9 +54,13 @@ const views = tracks.map((t) => {
   return { t, parent }
 })
 
-test('The fifteen floor batches reuse a bounded, mipmapped sheet rather than textures per door', () => {
+test('Fixed platform labels reuse a bounded, mipmapped sheet rather than textures per door', () => {
   const maps = new Set()
-  for (const { parent } of views) {
+  for (const { t, parent } of views) {
+    if (t.number === 21) {
+      assert.equal(parent.children.length,0,'The variable screen shows the boarding positions, not a fixed nine-car mat')
+      continue
+    }
     assert.ok(parent.children.length > 0 && parent.children.length <= 2)
     for (const mesh of parent.children) {
       assert.ok(mesh.isMesh && mesh.material.map.isCanvasTexture)
@@ -69,8 +75,8 @@ test('The fifteen floor batches reuse a bounded, mipmapped sheet rather than tex
 
 function doors({ t, parent }) {
   const stops = doorCenters(t).map((s) => ({ s, ink: [], near: Infinity, far: 0, directRapid8: false }))
-  if (t.number === 22 || t.number === 23) {
-    for (const centerS of [-90, -70]) {
+  if (t.number === 22) {
+    for (const centerS of [-70,-50]) {
       for (const doorOff of t.doors) {
         const s = centerS + doorOff
         if (s >= t.start + 1.5 && s <= t.end - 1.5)
@@ -78,7 +84,7 @@ function doors({ t, parent }) {
       }
     }
   }
-  const fullDepth = (t.number >= 3 && t.number <= 10) || t.number === 11 || t.number === 21 || t.number === 24
+  const fullDepth = (t.number >= 3 && t.number <= 10) || t.number === 11 || t.number === 24
   for (const mesh of parent.children) {
     const { position, normal, uv } = mesh.geometry.attributes
     const { width, height, ink } = mesh.material.map.image
@@ -123,17 +129,30 @@ function doors({ t, parent }) {
   return stops
 }
 
+test('Queue decals including the outer corners are on the platform, never over a stairwell', async () => {
+  const { surfaceAt } = await import('../../../src/stations/osaka/world.ts')
+  for (const { t, parent } of views)
+    for (const mesh of parent.children) {
+      const { position } = mesh.geometry.attributes
+      for (let i = 0; i < position.count; ++i) {
+        const x = position.getX(i), z = position.getZ(i)
+        assert.ok(surfaceAt(x, t.y, z), JSON.stringify({ track: t.number, x, z }))
+      }
+    }
+})
+
 test('Every vestibule faces the aisle beyond the tactile strip and reads the correct position or express car', () => {
   for (const view of views) {
     const { t } = view
+    if (t.number === 21) continue
     const { mark, first } = boarding(t)
     const numbers = Array.from({ length: t.cars }, (_, i) =>
       carDoors(t, i).map(() => first + carNumber(t, i) - 1),
     ).flat()
-    if (t.number === 22 || t.number === 23) {
+    if (t.number === 22) {
       for (const [carNo, centerS] of [
-        [1, -90],
-        [2, -70],
+        [1, -70],
+        [2, -50],
       ]) {
         for (const doorOff of t.doors) {
           const s = centerS + doorOff
@@ -141,14 +160,19 @@ test('Every vestibule faces the aisle beyond the tactile strip and reads the cor
         }
       }
     }
-    const isUpgradedExpress = t.number === 11 || t.number === 21 || t.number === 24
+    const isUpgradedExpress = t.number === 11 || t.number === 24
     const fullDepth = (t.number >= 3 && t.number <= 10) || isUpgradedExpress
     const expectedExpressHeading =
-      t.number === 11 ? '特急サンダーバード' : t.number === 21 || t.number === 24 ? '特急はるか・くろしお' : undefined
+      t.number === 11 ? 'サンダーバード 9両' : t.number === 24 ? 'はるか 9両' : t.number === 3 ? 'こうのとり 7両' : undefined
     doors(view).forEach(({ s, near, far, ink, directRapid8 }, i) => {
       const words = ink.map((p) => p.s).filter(Boolean)
       const id = t.number + ' at ' + s
-      assert.ok(near < 2.8 && far > (t.stock === 'loop' ? 5.4 : fullDepth ? 4.7 : 3.4), id)
+      const towardWell = [-1.5, 0, 1.5].some((offset) => {
+        const p = trackAt(t, s + offset, t.side * far)
+        return ramps.some((r) => r.to.y === t.y && onRamp(r, p.x, p.z, 0.28))
+      })
+      const min = t.stock === 'loop' ? 5.4 : fullDepth ? (towardWell ? 3.8 : 4.7) : 3.4
+      assert.ok(near < 2.8 && far > min, id + ' depth ' + far)
       assert.deepEqual([...new Set(words.filter((w) => /^\d+$/.test(w)))], [String(numbers[i])], id)
       assert.ok(words.includes(t.stock === 'east' ? '白△' : mark || '号車'), id)
       assert.equal(words.includes('号車'), !mark, id)

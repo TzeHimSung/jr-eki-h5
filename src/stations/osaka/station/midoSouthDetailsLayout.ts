@@ -1,5 +1,8 @@
-import type { Point, Spawn } from '../../../core/world.ts'
+import { type Point, type Spawn } from '../../../core/world.ts'
+import { menyaStaff } from './menyaLayout.ts'
+export { menyaOsakaCutSpec } from './menyaLayout.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
+import { midoCorner, midosujiLine, southLine } from './jrGateLayout.ts'
 
 // Pure-Node spatial layout for JR Osaka Station Phase 3 Stage 1C:
 // - Midosuji Paid Hall facilities (Railway Police office, fare adjustment booths,
@@ -27,7 +30,24 @@ export type WallFacilitySpec = {
   readonly count?: number
 }
 
-// ── 1. Midosuji Paid Hall Facilities (x in [53, 108], z in [-60, 46], y = 0) ──
+export function fixtureFrame(f:WallFacilitySpec){
+  const side=f.face==='east'||f.face==='west'
+  const yaw=f.face==='south'?0:f.face==='north'?Math.PI:f.face==='east'?Math.PI/2:-Math.PI/2
+  return {x:f.x,z:f.z,w:side?f.d:f.w,d:side?f.w:f.d,yaw}
+}
+
+export function midoMachineOffsets(f:WallFacilitySpec){
+  const {w}=fixtureFrame(f)
+  const count=f.count??3
+  if(f.kind==='curico'){
+    const pitch=(w-0.44)/count
+    return Array.from({length:count},(_,i)=>-w/2+0.04+(i+0.5)*pitch)
+  }
+  const pitch=Math.min(1.18,(w-0.4)/count)
+  return Array.from({length:count},(_,i)=>(i-(count-1)/2)*pitch)
+}
+
+// Midosuji paid concourse and the return behind Central Court.
 // Every fixture sits flush along outer fare walls with >= 2.8 m clearances to
 // all existing escalators, lifts (K/L/M/N/O), gates, stands, and crowd lanes.
 export const midoPaidFacilities: readonly WallFacilitySpec[] = [
@@ -50,7 +70,7 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     id: 'midoPaidFareEast',
     y: 0,
     x: 107.05,
-    z: -28.6,
+    z: midosujiLine.z - midosujiLine.counterV - 0.19,
     w: 1.32,
     d: 4.6,
     h: 2.62,
@@ -60,11 +80,11 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     titleEn: 'Fare Adjustment · ICOCA Charge',
     count: 3,
   },
-  // Fare-adjustment booth on south fare wall west of South Gate (cleanly below M2 y=2.814)
+  // JR map 20104: inside South Gate at its east end, opposite the stamp.
   {
     id: 'midoPaidFareSouth',
     y: 0,
-    x: 58.6,
+    x: southLine.x + southLine.counterV,
     z: 45.05,
     w: 5.4,
     d: 1.32,
@@ -80,7 +100,7 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     id: 'midoPaidAed',
     y: 0,
     x: 107.44,
-    z: -25.1,
+    z: midosujiLine.z - midosujiLine.counterV + 2.56,
     w: 0.44,
     d: 0.72,
     h: 1.96,
@@ -127,7 +147,7 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
   {
     id: 'midoPaidBenchWestS',
     y: 0,
-    x: 53.85,
+    x: midoCorner.x1 + 0.85,
     z: 29.0,
     w: 0.92,
     d: 4.6,
@@ -147,23 +167,6 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     kind: 'bench',
   },
 ] as const
-
-// Reference geometry for p3-integrator to open the walkable standing dining
-// room inside Menya Osaka (jrStandsLayout.ts stand id=5: (58.33, 11.36), yaw=PI/2, w=8.3, d=5.14).
-export const menyaOsakaCutSpec = {
-  center: { x: 58.33, z: 11.36, yaw: Math.PI / 2, width: 8.3, depth: 5.14, height: 3.67 },
-  // Local (u, v) perimeter collision blocks leaving a 2.30 m open doorway + 2.6 x 7.0 m dining room:
-  localBlocks: [
-    // Back kitchen & noodle pass counter (v in [-5.14, -2.96])
-    { u: 0, v: -4.05, w: 8.3, d: 2.18, h: 3.67 },
-    // Left & right standing-counter side walls (u in [±3.55, ±4.15])
-    { u: -3.85, v: -1.48, w: 0.6, d: 2.96, h: 3.67 },
-    { u: 3.85, v: -1.48, w: 0.6, d: 2.96, h: 3.67 },
-    // Front ticket-machine flank wings leaving central doorway u in [-1.15, +1.15] open
-    { u: -2.65, v: -0.45, w: 3.0, d: 0.9, h: 3.67 },
-    { u: 2.65, v: -0.45, w: 3.0, d: 0.9, h: 3.67 },
-  ],
-} as const
 
 // ── 2. Outside Midosuji South Exit: Manneken JR Osaka Station Belgian Waffle Counter ──
 // Positioned cleanly in the open pocket east of 551 Horai (x1=113.53, z1=45.74) and
@@ -196,8 +199,8 @@ export const southGatePublicFacilities: readonly WallFacilitySpec[] = [
   {
     id: 'southGatePublicAed',
     y: 0,
-    x: 62.6,
-    z: 46.38,
+    x: southLine.x + southLine.pierV - 0.009,
+    z: southLine.z + 0.963,
     w: 0.72,
     d: 0.34,
     h: 1.96,
@@ -280,41 +283,7 @@ export const historyGalleryPanels: readonly HistoryGalleryPanel[] = [
   },
 ] as const
 
-// ── 5. 2026 Face-Recognition Gates (3F Bridge Gate #7 & B1 Umekita Gate #5) ──
-// Coordinates match jrTurnstiles.ts revisedLane() exactly with zero intrusion into
-// the turnstile cabinet envelope (u in [-0.82, 0.82], y in [0, 1.13]).
-export const faceRecognitionGates = [
-  {
-    id: 'bridgeFaceGate7',
-    gateX: 6,
-    gateY: 12,
-    gateZ: 1,
-    yaw: 0,
-    sign: -1 as const,
-    laneV: 0.81, // lanes[3] * sign (-1)
-    headerY: 2.19, // cleanly below Bridge Gate live LED sightline (y=2.326) and >2.03 m headroom
-    beamBottomY: 2.986,
-    noticePillarV: 7.27,
-    noticeU: -0.76, // public west face of south gate pillar
-    machineLabelJp: '顔認証改札機（7号機）',
-    machineLabelEn: 'Face Recognition Gate · Lane 7',
-  },
-  {
-    id: 'umekitaFaceGate5',
-    gateX: -184,
-    gateY: -6,
-    gateZ: -169,
-    yaw: 0.54,
-    sign: 1 as const,
-    laneV: -5.67, // lanes[0] * sign (+1)
-    headerY: 2.18, // cleanly below Umekita track 23 sign sightline and >2.02 m headroom
-    beamBottomY: 2.736,
-    noticePillarV: -7.27,
-    noticeU: 0.64, // public face of north cylindrical gate pillar right beside lane #5
-    machineLabelJp: '顔認証改札機（5号機）',
-    machineLabelEn: 'Face Recognition Gate · Lane 5',
-  },
-] as const
+export { faceRecognitionGates } from './jrGateLayout.ts'
 
 // ── 6. 2F Atrium Sprinkler Piers, O-Vision Rear Twin Sheets & LUCUA 1100 2F West Entry ──
 // Matches spec_osc_atrium_plaza_ovision.pdf p.3-4 (h = 3.275 / 3.516 m) & SP p.16-17.
@@ -492,18 +461,6 @@ export const midoSouthCameraCeilings = [
 // Searchable pins (zero CJK in English strings)
 g.pin(
   0,
-  58.95,
-  11.36,
-  'menyaOsaka',
-  'mall',
-  '麺家 大阪店（御堂筋改札内）',
-  'Menya Osaka (Midosuji Paid Hall)',
-  '麺家 大阪店 御堂筋口改札内',
-  '御堂筋检票区西侧的立食乌冬荞麦面馆（2025 年焕新木格栅门面），门口两侧设触屏食券机，主打鸡天乌冬与时令炸什锦荞麦面。',
-  'Standing udon and soba noodle bar on the west side of the Midosuji paid concourse (2025 light timber renovation), with touchscreen ticket machines flanking the open doorway.',
-)
-g.pin(
-  0,
   116.5,
   44.8,
   'mannekenOsaka',
@@ -554,7 +511,7 @@ g.pin(
 // Staff and evening crowd meeting points
 export const midoSouthStaff = [
   { x: 116.5, z: 47.35, y: 0, yaw: Math.PI, role: 'food' as const },
-  { x: 55.2, z: 11.36, y: 0, yaw: Math.PI / 2, role: 'food' as const },
+  menyaStaff,
 ] as const
 
 export const midoSouthMeetingPoints: readonly Spawn[] = [

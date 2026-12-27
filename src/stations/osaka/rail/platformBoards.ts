@@ -2,6 +2,7 @@ import * as T from 'three'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { drawingSurface, context2D } from '../../../core/canvas.ts'
 import { canvas, steel } from '../../../core/art.ts'
+import { undergroundBoardXs } from './railProfiles.ts'
 import { departureClock } from '../signage/jrWaymarks.ts'
 import { loopClock, loopRack } from './loopSigns.ts'
 import { displayEnglish, platformRows } from './platformDepartures.ts'
@@ -69,8 +70,8 @@ export function platformBoards(b: Bay, p: Platform) {
   // leave standing room on *both* sides of the display.
   const east = loop ? [50.114, 81.2] : [57.636, p.number === 11 ? 95.12 : 115.68]
   const positions = underground
-    ? [-252.33, -205.8, -173.6, -141.96]
-    : [-197.5, -150.7, -80.5, -54.56, -7.72, 19.75, ...east]
+    ? undergroundBoardXs(p.number)
+    : [-198.87, -150.7, loop ? -91.5 : -80.5, -54.56, -7.72, 7.88, ...east]
   const w = underground ? 2.128 : 3.568
   const h = underground ? 1.164 : 1.377
   const y = 3.346

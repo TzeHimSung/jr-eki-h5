@@ -15,6 +15,9 @@ import {
   onRamp,
   orientedRect,
   rampPoint,
+  rampSections,
+  runAtRise,
+  ticketLanding,
   underpassHeight,
 } from '../../src/core/world.ts'
 
@@ -109,6 +112,7 @@ export async function bakeDualNavMeshes({
   lifts,
   envelopes = [],
   navZones = [],
+  customerRooms = [],
   extraHoleClearance,
 }) {
   await init()
@@ -157,10 +161,15 @@ export async function bakeDualNavMeshes({
           return box({ x0: a.x0 - pad, z0: a.z0 - pad, x1: a.x1 + pad, z1: a.z1 + pad })
         })
       if (walls.has(y)) blocks.push(walls.get(y))
+      // Preserve each ticket lane as a straight crossing. Rasterising the
+      // gaps alone can erase all but the wide gate after radius erosion.
+      if (!publicOnly) for (const g of gates) {
+        if (g.y === y && g.passages) blocks.push(box(orientedRect(y, g.x, g.z, 0.48, 2 * g.pierV, g.yaw)))
+      }
       for (const r of ramps) {
         if (r.from.y !== y && r.to.y !== y) continue
-        const fraction = r.to.y === y ? 1 : Math.min(1, (underpassHeight + 0.16) / (r.to.y - r.from.y))
-        blocks.push(opening(r, 0, r.length * fraction, r.w + 0.4))
+        const end = r.to.y === y ? r.length : Math.min(r.length, runAtRise(r, underpassHeight + 0.16))
+        blocks.push(opening(r, 0, end, r.w + 0.4))
       }
       const polys = surfaces.filter((s) => s.y === y).map((s) => s.rings)
       const pavement = union(polys)
@@ -203,6 +212,18 @@ export async function bakeDualNavMeshes({
       }
     }
     const offMeshConnections = []
+    if (!publicOnly) for (const g of gates) {
+      if (!g.passages) continue
+      for (const lane of g.passages) {
+        offMeshConnections.push({
+          startPosition: ticketLanding(g, lane.v, -1),
+          endPosition: ticketLanding(g, lane.v, 1),
+          radius: 0.36,
+          bidirectional: true,
+          area: 1,
+        })
+      }
+    }
     for (const lift of lifts) {
       const inside = lift.levels.map((y) => {
         const p = landing(lift, y)
@@ -250,15 +271,21 @@ export async function bakeDualNavMeshes({
           })
         continue
       }
-      const n = pos.length / 3
       const half = r.moving ? r.w / 2 - 0.05 : r.w - 0.22
-      for (const d of [0, r.length])
-        for (const w of [-half, half]) {
-          const p = rampPoint(r, d, w)
-          pos.push(p.x, p.y, p.z)
+      const lanes = r.centerRail ? [[-half, -0.14], [0.14, half]] : [[-half, half]]
+      for (const flight of rampSections(r)) {
+        for (const lane of lanes) {
+          const n = pos.length / 3
+          for (const d of [0, flight.length]) {
+            for (const w of lane) {
+              const p = rampPoint(flight, d, w)
+              pos.push(p.x, p.y, p.z)
+            }
+          }
+          triangle(n, n + 1, n + 2)
+          triangle(n + 1, n + 2, n + 3)
         }
-      triangle(n, n + 1, n + 2)
-      triangle(n + 1, n + 2, n + 3)
+      }
     }
     const result = generateTiledNavMesh(pos, idx, {
       offMeshConnections,
@@ -283,15 +310,19 @@ export async function bakeDualNavMeshes({
         (publicOnly && areas.some((a) => a.paid && a.y === r.from.y && contains(a, r.from.x, r.from.z, 0.01)))
       )
         continue
-      for (const t of [0.19, 0.37, 0.63, 0.81]) {
-        const p = rampPoint(r, t * r.length)
-        const nearest = query.findNearestPoly(p, { halfExtents: { x: 0.15, y: 0.24, z: 0.15 } })
-        if (nearest.nearestRef && Math.abs(nearest.nearestPoint.y - p.y) < 0.24)
-          result.navMesh.setPolyArea(nearest.nearestRef, 2)
+      const offsets = r.centerRail ? [-0.5 * r.w, 0.5 * r.w] : [0]
+      for (const offset of offsets) {
+        for (const t of [0.19, 0.37, 0.63, 0.81]) {
+          const p = rampPoint(r, t * r.length, offset)
+          const nearest = query.findNearestPoly(p, { halfExtents: { x: 0.15, y: 0.24, z: 0.15 } })
+          if (nearest.nearestRef && Math.abs(nearest.nearestPoint.y - p.y) < 0.24)
+            result.navMesh.setPolyArea(nearest.nearestRef, 2)
+        }
       }
     }
     if (!publicOnly) {
       for (const gate of gates) {
+        if (gate.passages) continue
         const polyRefs = new Set()
         for (let i = -4; i < 4; i++) {
           const [x, z] = localPoint(gate.x, gate.z, gate.yaw, 0, (i + 0.5) * 1.62)
@@ -302,7 +333,7 @@ export async function bakeDualNavMeshes({
         for (const ref of polyRefs) result.navMesh.setPolyArea(ref, 1)
       }
     }
-    if (navZones.length) {
+    if (navZones.length || customerRooms.length) {
       const paidAreas = areas.filter((a) => a.paid)
       const isPaidPoint = (x, y, z) =>
         !publicOnly && paidAreas.some((a) => Math.abs(a.y - y) < 1.2 && contains(a, x, z, 0.35))
@@ -347,6 +378,11 @@ export async function bakeDualNavMeshes({
               cz += tile.verts(vi + 2)
             }
             const paidPoint = isPaidPoint(cx / vc, cy / vc, cz / vc)
+            // A second customer entrance is not a through street. Give
+            // the concourse preference without blocking either doorway.
+            if (customerRooms.some((a) =>
+              Math.abs(a.y - cy/vc) < 0.25 && contains(a, cx/vc, cz/vc)))
+              result.navMesh.setPolyArea(base+j, 5)
             let common = null
             for (let k = 0; k < vc; k++) {
               const vi = poly.verts(k) * 3

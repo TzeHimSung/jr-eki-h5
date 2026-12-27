@@ -175,9 +175,18 @@ export const platforms = [
   ]),
 ]
 
+// Keep the middle display in the open bay between the lift and
+// the descending stair enclosure of its own island.
+export const undergroundBoardXs = (n: number) =>
+  [-252.33, n === 21 ? -202.7 : -207.9, -173.6, -141.96]
+
 export const platformFixtures = platforms.flatMap((p) => {
   const east = p.number >= 3 && p.number <= 9 ? 79.914 : 86
-  const anchors = p.y < 0 ? [-264, -236, -182, -125] : [-216, -140, -118, -71, -47, east, 110, 138]
+  // M2 stair 26 occupies the 3/4 seat bay. Keep the centre posts
+  // clear of all westbound M2 stair mouths and their tactile landings.
+  const anchors = p.y < 0
+    ? [-264, -236, -182, -125]
+    : [-216, -140, p.number === 3 ? -90.6 : p.number === 11 ? -89.55 : -118, -71, -1.45, east, 110, 138]
   return anchors
     .filter((x) => x > p.from + 5 && x < p.to - 5)
     .map((x) => ({ number: p.number, ...platformAt(p, x) }))
@@ -264,9 +273,9 @@ export const umekitaB2Piers: readonly UmekitaB2PierSpec[] = umekitaB2PierDefs.fl
 export const platformPosts = platforms
   .filter((p) => p.y === 6)
   .flatMap((p) =>
-    [-236, -203, -158, -129, -107, -85, -61.4, -39, -19, 53.2, 126, 151]
+    [-236, -203, -158, -129, -107, p.number === 1 ? -86.7 : -85, -61.4, -39, p.number > 1 && p.number < 11 ? -11.94 : -19, 53.2, 126, 151]
       .filter((x) => x > p.from + 5 && x < p.to - 5)
-      .map((x) => ({ number: p.number, ...platformAt(p, x) })),
+      .map((x) => ({ number: p.number, ...platformAt(p, x, p.number === 11 && x === -129 ? 1.02 : 0) })),
   )
 
 // Surveyed throat envelopes, from south to north. Keep independent clearances

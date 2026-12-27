@@ -1,18 +1,21 @@
 import * as T from 'three'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
-import { rampPoint, type Point, type Pos, type Ramp } from '../../../core/world.ts'
+import { rampPoint, rampSections, type Point, type Pos, type Ramp } from '../../../core/world.ts'
 import {
   carillonStair,
   eastCoinLockers,
-  eastRestrooms,
+  eastCornerRing,
+  westStairSigns,
   oscInfoDesk,
+  westApron,
   westCorridorLift,
   westRestrooms,
+  westSpur,
   westStair,
 } from './skyCorridorLayout.ts'
 import { skyCorridorAmenities } from './concourseFacilityLayout.ts'
-import { drawPictogram, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
+import { drawArrow, drawPictogram, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
@@ -81,17 +84,6 @@ function glassBarrier(b: Batch, y: number, x0: number, z0: number, x1: number, z
   }
 }
 
-function tactilePath(b: Batch, y: number, pts: Point[]) {
-  for (let i = 1; i < pts.length; i++) {
-    const [x0, z0] = pts[i - 1]
-    const [x1, z1] = pts[i]
-    const len = Math.hypot(x1 - x0, z1 - z0)
-    if (len < 0.05) continue
-    const yaw = Math.atan2(x1 - x0, z1 - z0)
-    b.block((x0 + x1) / 2, y + 0.014, (z0 + z1) / 2, 0.31, 0.016, len + 0.24, 0xe4b331, undefined, yaw)
-  }
-}
-
 function dressOpenStair(b: Batch, r: Ramp, warmAmber: boolean) {
   const h = r.to.y - r.from.y
   const l = r.length
@@ -111,15 +103,6 @@ function dressOpenStair(b: Batch, r: Ramp, warmAmber: boolean) {
   }
   // Clean painted underside soffit panel beneath the open-air flight.
   at(0, -0.49, l / 2, 2 * w + 0.06, 0.06, span + 0.1, 0xc9c6bc, stoneMat, true)
-  // Central stainless-steel handrail divider with warm amber LED under-lighting
-  // (kept cleanly within [0.12, l-0.12] so both stair landings stay clear).
-  at(0, 0.96, l / 2, 0.066, 0.056, span - 0.18, silver, steel, true)
-  at(0, 0.905, l / 2, 0.044, 0.036, span - 0.24, warmAmber ? amberLed : 0xffdf9e, glow, true)
-  const posts = Math.max(5, Math.round(l / 1.55))
-  for (let i = 0; i <= posts; i++) {
-    const v = 0.12 + ((l - 0.24) * i) / posts
-    at(0, 0.48, v, 0.046, 0.96, 0.046, silver, steel, false)
-  }
 }
 
 function pedestalSign(
@@ -175,63 +158,78 @@ function restroomPortico(b: Batch, x0: number, x1: number, zWall: number, y: num
 
 function coinLockerBank(b: Batch) {
   const { x0, x1, z0, z1, y, height } = eastCoinLockers
-  const w = x1 - x0
-  const d = z1 - z0
-  const cx = (x0 + x1) / 2
-  const cz = (z0 + z1) / 2
-  b.block(cx, y + height / 2, cz, w, height, d - 0.08, 0x35393e, steel)
-  b.block(cx, y + height + 0.14, cz + 0.04, w + 0.08, 0.28, d, bronze, steel)
-  b.block(cx, y + height - 0.02, z1 + 0.02, w - 0.16, 0.04, 0.04, warm, glow)
-  const frontMat = new T.MeshBasicMaterial({
-    toneMapped: false,
-    name: '3F East coin lockers',
-    map: canvas(1024, 256, (c) => {
-      c.fillStyle = '#2a2f35'
-      c.fillRect(0, 0, 1024, 256)
-      for (let col = 0; col < 10; col++) {
-        const x = 14 + col * 100
-        if (col === 4) {
-          // Central touch payment kiosk
-          c.fillStyle = '#1a2430'
-          c.fillRect(x + 4, 18, 88, 222)
-          c.fillStyle = '#5ac8fa'
-          c.fillRect(x + 14, 42, 68, 56)
-          label(c, 'IC / 現金', x + 48, 70, 15, '#0c1a24', 760, 'center')
-          c.fillStyle = '#e4ebf0'
-          c.fillRect(x + 24, 118, 48, 12)
-          c.fillStyle = '#ffd166'
-          c.fillRect(x + 24, 146, 48, 26)
-          continue
+  const pitch = (x1 - x0) / 3
+  const width = pitch - 0.08
+  // View north to south: the west end, to the right as we face the
+  // cabinets, is J-1. The three white bays step back along the wall.
+  for (let i = 0; i < 3; ++i) {
+    const x = x0 + pitch * (i + 0.5)
+    const z = z0 + i * 0.085
+    const d = z1 - z
+    const name = i === 0 ? 'J-1' : 'J'
+    const front = signMaterial(
+      'bridge-locker-j-' + i, width, height,
+      (c, w, h) => {
+        c.fillStyle = '#6d6c6a'
+        c.fillRect(0, 0, w, h)
+        const cw = w / 7
+        for (let col = 0; col < 7; ++col) {
+          const left = col * cw
+          if (col === 3) {
+            c.fillStyle = '#17181a'
+            c.fillRect(left + 1, 2, cw - 2, h - 4)
+            label(c, name, left + cw / 2, h * 0.08, cw * 0.37, '#ffffff', 700, 'center')
+            c.fillStyle = '#d7f0ff'
+            c.fillRect(left + cw * 0.09, h * 0.19, cw * 0.82, h * 0.12)
+            c.fillStyle = '#2574b6'
+            c.fillRect(left + cw * 0.09, h * 0.19, cw * 0.82, h * 0.02)
+            label(c, 'IC', left + cw * 0.72, h * 0.4, cw * 0.27, '#6bdfeb', 800, 'center')
+            for (const f of [0.36, 0.49, 0.64]) {
+              c.fillStyle = '#878683'
+              c.fillRect(left + 0.08 * cw, f * h, cw * 0.36, h * 0.038)
+              c.fillStyle = '#9aef8e'
+              c.fillRect(left + 0.11 * cw, f * h + 2, cw * 0.3, 3)
+            }
+            c.fillStyle = '#f0ede9'
+            c.fillRect(left + 2, h * 0.79, cw - 4, h * 0.205)
+            continue
+          }
+          const rows = i === 2 ? 3 : 2
+          let top = 0
+          for (let j = 0; j < rows; ++j) {
+            const bottom = rows === 3 ? (j + 1) * h / rows : (j ? h : h * 0.42)
+            c.fillStyle = '#f5f3eb'
+            c.fillRect(left + 1, top + 1, cw - 2, bottom - top - 2)
+            c.fillStyle = '#373839'
+            const handle = j ? top + 0.035 * h : bottom - 0.12 * h
+            c.fillRect(left + 0.84 * cw, handle, 0.12 * cw, 0.08 * h)
+            c.fillStyle = (col + i + j) % 3 === 1 ? '#ee4739' : '#73d96b'
+            c.fillRect(left + 0.86 * cw, handle + 3, 0.08 * cw, 5)
+            c.fillStyle = '#efd552'
+            c.fillRect(left + cw * 0.04, top + h * 0.028, cw * 0.7, h * 0.027)
+            const number = 1 + col * rows + j
+            label(c, String(number).padStart(2, '0'), left + cw * 0.1, top + 0.043 * h, h * 0.023, '#25282a', 700, 'left')
+            if (col === 2 || ((col + j) % 4 === 1 && j)) {
+              c.fillStyle = col === 2 ? '#326fb2' : '#af3233'
+              c.fillRect(left + cw * 0.18, top + h * 0.08, cw * 0.6, h * 0.082)
+              c.fillStyle = '#ffffff'
+              for (let line = 0; line < 4; ++line)
+                c.fillRect(left + cw * 0.21, top + h * (0.09 + line * 0.017), cw * (line === 3 ? 0.29 : 0.49), 2)
+            }
+            top = bottom
+          }
         }
-        const rows = col < 4 ? 4 : col < 7 ? 3 : 2
-        const rh = 216 / rows
-        for (let r = 0; r < rows; r++) {
-          c.fillStyle = col % 2 ? '#cfd5da' : '#bcc4cb'
-          c.fillRect(x + 3, 20 + r * rh, 90, rh - 5)
-          c.fillStyle = '#3a424a'
-          c.fillRect(x + 70, 28 + r * rh, 14, 18)
-          c.fillStyle = (col + r) % 3 === 0 ? '#ff6b57' : '#4ce08a'
-          c.fillRect(x + 74, 33 + r * rh, 6, 6)
-        }
-      }
-    }),
-  })
-  b.wall(cx, y + height * 0.48, z1 + 0.01, w - 0.12, height - 0.14, 0, frontMat)
-  b.wall(
-    cx,
-    y + height + 0.14,
-    z1 + 0.06,
-    4.6,
-    0.26,
-    0,
-    umedaFaceMaterial(
-      { jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'], align: 'center' },
-      4.6,
-      0.26,
-      'osc',
-      '3F East lockers sign',
-    ),
-  )
+      },
+      { pxPerMeter: 252, theme: 'osc', role: 'locker', name: '3F East coin lockers ' + name },
+    )
+    b.block(x, y + height / 2 + 0.03, z + d / 2, width, height - 0.06, d, 0xd4d1cc, steel)
+    b.block(x, y + 0.035, z + d / 2 + 0.04, width - 0.08, 0.07, d - 0.08, 0x303136)
+    b.wall(x, y + height / 2 + 0.03, z - 0.005, width - 0.02, height - 0.08, pi, front)
+    b.block(x, y + height * 0.57, z - 0.035, 0.4, 0.84, 0.06, 0x191c20)
+    b.block(x, y + height * 0.68, z - 0.072, 0.32, 0.23, 0.025, 0xe4f4ff, glow)
+    b.block(x - 0.09, y + height * 0.51, z - 0.081, 0.128, 0.112, 0.048, 0x47a4ad, steel)
+    b.block(x + 0.09, y + height * 0.51, z - 0.081, 0.12, 0.036, 0.048, 0xa2a4ac, steel)
+  }
 }
 
 function soffitOverhang(b: Batch, x0: number, x1: number, z0: number, z1: number, y = 17.56) {
@@ -460,7 +458,7 @@ function oscInfoCounterArt(b: Batch) {
   const lcdSpecs = [
     ['OSAKA STATION CITY', 'フロア・施設案内', 'Floor & Facility Guide'],
     ['周辺交通・乗換案内', 'JR · 阪急 · 阪神 · Metro', 'Transit & Transfer Info'],
-    ['祈祷室・多言語案内', 'Prayer Room · Free Wi-Fi', 'Multilingual Support'],
+    ['祈祷室受付', 'Prayer Room Reception', 'Multilingual Support'],
   ] as const
   for (let i = 0; i < 3; i++) {
     const mx = cx + (i - 1) * 1.12
@@ -573,6 +571,13 @@ function oscInfoCounterArt(b: Batch) {
   b.block(cx + halfW + 0.015, y + 0.62, cz, 0.03, 0.82, 1.02, 0x262930, steel)
   b.wall(cx + halfW + 0.04, y + 0.62, cz, 0.96, 0.76, pi / 2, serviceMat)
 
+  const hours = umedaFaceMaterial(
+    { jp: 'ご案内  10:00–18:00', en: 'Information hours', align: 'center' },
+    0.8, 0.205, 'osc', 'OSC information counter hours',
+  )
+  b.block(cx, y + 1.18, cz + halfD - 0.16, 0.83, 0.24, 0.05, bronze, steel)
+  b.wall(cx, y + 1.18, cz + halfD - 0.125, 0.8, 0.205, 0, hours)
+
   // Countertop brochure racks & guest guidance tablets
   for (const s of sides) {
     const rx = cx + s * (halfW - 0.54)
@@ -666,37 +671,40 @@ export function skyCorridorArt(scene: T.Scene) {
   )
 
   // 2. West Wind Garden Staircase (#1).
-  dressOpenStair(b, westStair, false)
+  for (const segment of rampSections(westStair)) dressOpenStair(b, segment, false)
   pedestalSign(
     b,
-    -135.4,
+    westStairSigns[0][0],
     6,
-    -64.4,
-    -pi / 2,
+    westStairSigns[0][1],
+    pi,
     { jp: '3F 連絡橋口・JR大阪駅', en: '3F Bridge Gate · JR Osaka Sta.', icons: ['stairs'], arrow: 'up', badges: ['JR'] },
     { jp: '風光の庭・イノゲート大阪', en: 'Wind Garden · INOGATE Osaka', arrow: 'up' },
     'Wind Garden 2F-3F stair foot',
   )
   pedestalSign(
     b,
-    -126.5,
+    westStairSigns[1][0],
     12,
-    -58.8,
-    pi / 2,
+    westStairSigns[1][1],
+    0,
     { jp: '2F 風光の庭・イノゲート大阪', en: '2F Wind Garden · INOGATE Osaka', icons: ['stairs'], arrow: 'down' },
     { jp: '3F 連絡橋口・アトリウム広場', en: '3F Bridge Gate · Atrium Plaza', arrow: 'up', badges: ['JR'] },
     'West 3F stair top',
   )
 
-  // 3. Structural underside slabs for all 3F sky corridor decks (y=11.44..11.96).
+  // Cut the slab to the oblique edge of #66. A rectangle buries one
+  // side of the last four treads before reaching the east viewing deck.
+  const rim = new T.Shape(eastCornerRing.map(([x, z]) => new T.Vector2(x - 130, -z - 53)))
+  const corner = new T.ExtrudeGeometry(rim, { depth: 0.52, bevelEnabled: false }).rotateX(-pi / 2)
+  b.block(130, 11.44, -53, 1, 1, 1, 0xa8a69e, stoneMat, 0, 0, 0, corner)
   for (const [x0, z0, x1, z1] of [
-    [127.4, -55.4, 131.6, -49.6],
     [116.2, -54.6, 127.6, -49.6],
     [47.5, -57.6, 116.4, -49.6],
     [47.5, -65.0, 55.5, -57.0],
     [16.0, -65.0, 52.0, -59.25],
-    [-126.5, -57.6, -12.0, -49.6],
-    [-126.5, -69.6, -120.3, -57.0],
+    [westApron.west, westApron.north, -12, westApron.south],
+    [westSpur.west, westSpur.north, westSpur.east, westApron.north],
   ]) {
     b.block((x0 + x1) / 2, 11.7, (z0 + z1) / 2, x1 - x0, 0.52, z1 - z0, 0xa8a69e, stoneMat)
   }
@@ -712,13 +720,40 @@ export function skyCorridorArt(scene: T.Scene) {
   // East elbow west rail & public north barrier overlooking 3F Paid Bridge Concourse
   glassBarrier(b, 12, 47.5, -59.25, 47.5, -49.6, 1.54, true)
   glassBarrier(b, 12, 16.0, -59.25, 47.5, -59.25, 1.54, true)
-  // West arm south edge & west corner deck edges (leaving westStair mouth open)
-  glassBarrier(b, 12, -126.5, -49.6, -12.0, -49.6, 1.54, true)
-  glassBarrier(b, 12, -126.5, -49.6, -126.5, -59.55, 1.54, true)
-  glassBarrier(b, 12, -126.5, -62.85, -126.5, -69.6, 1.54, true)
-  glassBarrier(b, 12, -126.5, -69.6, -120.3, -69.6, 1.54, true)
-  glassBarrier(b, 12, -120.3, -69.6, -120.3, -66.1, 1.54, false)
-  glassBarrier(b, 12, -120.3, -63.5, -120.3, -57.6, 1.54, false)
+  const { west, north, south } = westApron
+  glassBarrier(b, 12, west, south, -12, south)
+  glassBarrier(b, 12, west, south, west, north)
+  glassBarrier(b, 12, west, north, westStair.to.x - westStair.w, north)
+  glassBarrier(b, 12, westStair.to.x + westStair.w, north, westSpur.west, north)
+  glassBarrier(b, 12, westSpur.west, north, westSpur.west, westSpur.north)
+  glassBarrier(b, 12, westSpur.west, westSpur.north, westSpur.east, westSpur.north)
+  const run = north - westSpur.north
+  const z = north - run / 2
+  b.block(westSpur.east + 0.09, 14.24, z, 0.16, 4.48, run, 0xad917b, stoneMat)
+  b.block(westSpur.east - 0.02, 12.145, z, 0.07, 0.29, run, bronze, steel)
+  const liftFront = westCorridorLift.z + westCorridorLift.shaft.depth / 2
+  b.block((westSpur.west + westSpur.east) / 2, 16.47, (liftFront + north) / 2,
+    westSpur.east - westSpur.west, 0.18, north - liftFront, 0xd2c8bb)
+  for (let i = 0; i < 3; ++i) {
+    b.block(westSpur.east - 1.8, 16.35, north - 1.7 - 2.8 * i, 0.22, 0.04, 0.22, warm, glow, 0, 0, 0, disc)
+  }
+  // Face the turn from the gallery, rather than pointing into the side wall.
+  const post = westSpur.east + 0.46
+  b.block(post, 14.08, north + 0.13, 0.74, 1.48, 0.1, bronze, steel)
+  const approach = signMaterial(
+    'north-west-lift-approach', 0.7, 1.44,
+    (c, w, h) => {
+      c.fillStyle = '#252322'
+      c.fillRect(0, 0, w, h)
+      drawArrow(c, w / 2, h * 0.18, w * 0.43, 'up', 'white')
+      drawPictogram(c, w / 2, h * 0.5, w * 0.56, 'elevator', 'white', '#252322')
+      label(c, '1・2階行き', w / 2, h * 0.72, w * 0.115, 'white', 560, 'center')
+      label(c, 'エレベーター', w / 2, h * 0.81, w * 0.142, 'white', 680, 'center')
+      label(c, 'Elevator', w / 2, h * 0.91, w * 0.105, 'white', 520, 'center')
+    },
+    { pxPerMeter: 320, name: 'West lift A approach', theme: 'jrDark', role: 'direction' },
+  )
+  b.wall(post, 14.08, north + 0.19, 0.7, 1.44, 0, approach)
 
   // 5. Recessed north building facades & covered soffit overhangs with circular downlights.
   // Split east facade around x∈[17.70, 19.86] so the 3F Atrium Lift (atriumLift3) lobby
@@ -735,10 +770,7 @@ export function skyCorridorArt(scene: T.Scene) {
     -65.0,
     16.36,
     undefined,
-    [
-      [eastRestrooms.x0, eastRestrooms.x1],
-      [eastCoinLockers.x0, eastCoinLockers.x1],
-    ],
+    undefined,
     [
       [20.2, 23.2],
       [47.4, 51.0],
@@ -763,32 +795,11 @@ export function skyCorridorArt(scene: T.Scene) {
 
   // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms, OSC Info & Trackside Benches.
   coinLockerBank(b)
-  restroomPortico(b, eastRestrooms.x0, eastRestrooms.x1, eastRestrooms.z0, eastRestrooms.y, '3F East restrooms')
   restroomPortico(b, westRestrooms.x0, westRestrooms.x1, westRestrooms.z0, westRestrooms.y, '3F West restrooms')
   oscInfoCounterArt(b)
   skyCorridorFurniture(b)
 
-  // 7. Continuous yellow tactile paving along both 3F arms.
-  tactilePath(b, 12, [
-    [16.0, -62.2],
-    [50.6, -62.2],
-    [50.6, -56.0],
-    [115.0, -56.0],
-    [118.0, -53.2],
-    [129.6, -53.2],
-  ])
-  tactilePath(b, 12, [
-    [-12.0, -56.0],
-    [-124.2, -56.0],
-    [-124.2, -61.2],
-  ])
-  tactilePath(b, 12, [
-    [-124.2, -61.2],
-    [-124.2, -67.7],
-    [-121.6, -67.7],
-  ])
-
-  // 8. Overhead OSC directional hanging lightboxes along both arms.
+  // 7. Overhead OSC directional hanging lightboxes along both arms.
   umedaHangingSign(b, {
     x: 22.0,
     y: 14.95,
@@ -798,7 +809,7 @@ export function skyCorridorArt(scene: T.Scene) {
     rot: -pi / 2,
     ceilingY: 16.32,
     theme: 'osc',
-    front: { jp: 'カリヨン広場・阪急・ヨドバシ', en: 'Carillon Plaza · Hankyu · Yodobashi (2F)', arrow: 'up', badges: ['HK'], icons: ['stairs'] },
+    front: { jp: 'カリヨン広場・阪急・ヨドバシ', en: 'Carillon Plaza · Hankyu · Yodobashi (2F)', arrow: 'up', badges: ['HK'], icons: ['locker', 'stairs'] },
     back: { jp: '連絡橋口・時空の広場・アトリウム', en: 'Bridge Gate · Toki-no-Hiroba · Atrium', arrow: 'up', badges: ['JR'] },
     name: '3F East junction sign',
   })
@@ -923,9 +934,8 @@ export function westCorridorLiftArt(scene: T.Scene) {
   tower.rotation.y = yaw
   scene.add(tower)
   const tb = new Batch(tower)
-  tb.block(0, 8.4, -hd + 0.14, w - 0.46, 16.8, 0.24, limestone, stoneMat)
   for (const s of sides) {
-    tb.block(s * (hw - 0.12), 8.4, -0.11, 0.22, 16.8, d - 0.22, warmStone, stoneMat)
+    tb.block(s * (hw - 0.12), 8.4, 0, 0.22, 16.8, d - 0.33, warmStone, stoneMat)
     tb.block(s * (hw + 0.01), 8.4, 0, 0.04, 16.2, 0.72, 0x87acb8, glass)
     tb.block(s * (hw + 0.02), 8.4, 0, 0.06, 16.8, 0.06, bronze, steel)
   }
@@ -938,10 +948,11 @@ export function westCorridorLiftArt(scene: T.Scene) {
     const g = new T.Group()
     g.name = `North Gate West lift ${code}`
     g.position.set(westCorridorLift.x, y, westCorridorLift.z)
-    g.rotation.y = yaw
+    g.rotation.y = yaw + (westCorridorLift.shaft.sides[idx] === 1 ? 0 : pi)
     scene.add(g)
     const b = new Batch(g)
-    const fh = y === 0 ? 3.96 : 4.46
+    const fh = (westCorridorLift.levels[idx + 1] ?? 16.8) - y
+    b.block(0, fh / 2, -hd + 0.14, w - 0.46, fh, 0.24, limestone, stoneMat)
     for (const s of sides) {
       b.block(s * (doorHalf + (hw - doorHalf) / 2), fh / 2, hd - 0.08, hw - doorHalf, fh, 0.16, limestone, stoneMat)
       b.block(s * (doorHalf + 0.04), doorH / 2, hd + 0.02, 0.09, doorH + 0.06, 0.1, bronze, steel)
@@ -1002,24 +1013,29 @@ export function westCorridorLiftArt(scene: T.Scene) {
   cb.block(0, 0.03, 0, cw, 0.06, cd, 0x3b3835, stoneMat)
   cb.block(0, ch + 0.04, 0, cw, 0.08, cd, 0xd8d3c8, stoneMat)
   cb.block(0, ch - 0.01, 0, cw - 0.34, 0.03, cd - 0.34, 0xfff4dd, glow)
-  cb.block(0, ch / 2, -cd / 2 + 0.04, cw, ch, 0.08, 0xdad4c8, stoneMat)
-  cb.block(0, 1.48, -cd / 2 + 0.09, cw * 0.56, 1.18, 0.02, 0x9ab3bc, glass)
   for (const s of sides) {
     cb.block(s * (cw / 2 - 0.04), ch / 2, 0, 0.08, ch, cd, 0xd3ccc0, stoneMat)
     cb.block(s * (cw / 2 - 0.12), 0.92, 0, 0.04, 0.04, cd - 0.28, silver, steel)
   }
-  cb.block(0, 0.92, -cd / 2 + 0.14, cw - 0.28, 0.04, 0.04, silver, steel)
-  cb.wall(0, ch - 0.26, cd / 2 - 0.1, 0.42, 0.19, pi, led.material)
+  for (const side of sides) {
+    for (const s of sides)
+      cb.block(s * (cw / 2 + doorHalf) / 2, ch / 2, side * (cd / 2 - 0.05),
+        cw / 2 - doorHalf, ch, 0.1, 0xc6c3b9, steel)
+    cb.block(0, (ch + doorH) / 2, side * (cd / 2 - 0.05), doorHalf * 2, ch - doorH, 0.1, bronze, steel)
+    cb.wall(0, (ch + doorH) / 2, side * (cd / 2 - 0.11), 0.38, 0.125, side === 1 ? pi : 0, led.material)
+  }
   cb.finish()
-  const innerLeaves = sides.map((s) => {
-    const leaf = new T.Group()
-    const lb = new Batch(leaf)
-    lb.block(0, doorH / 2, 0, doorHalf - 0.02, doorH - 0.04, 0.04, 0xffffff, liftDoorMat)
-    lb.finish()
-    leaf.position.set(s * (doorHalf / 2), 0, cd / 2 - 0.06)
-    cabin.add(leaf)
-    return { leaf, s }
-  })
+  const innerLeaves = sides.flatMap((side) =>
+    sides.map((s) => {
+      const leaf = new T.Group()
+      const lb = new Batch(leaf)
+      lb.block(0, doorH / 2, 0, doorHalf - 0.02, doorH - 0.04, 0.04, 0xffffff, liftDoorMat)
+      lb.finish()
+      leaf.position.set(s * (doorHalf / 2), 0, side * (cd / 2 - 0.06))
+      cabin.add(leaf)
+      return { leaf, s, side }
+    }),
+  )
   cabin.traverse((o) => {
     o.layers.set(cabinLayer)
   })
@@ -1036,7 +1052,9 @@ export function westCorridorLiftArt(scene: T.Scene) {
       cabin.visible = true
       cabin.position.y = active.y
       const slide = docked ? active.open * (doorHalf - 0.04) : 0
-      for (const { leaf, s } of innerLeaves) leaf.position.x = s * (doorHalf / 2 + slide)
+      const openSide = westCorridorLift.shaft.sides[westCorridorLift.levels.indexOf(active.y)]
+      for (const { leaf, s, side } of innerLeaves)
+        leaf.position.x = s * (doorHalf / 2 + (openSide === side ? slide : 0))
     } else {
       cabin.visible = false
       const nearest = westCorridorLift.levels.reduce((best, lv) =>

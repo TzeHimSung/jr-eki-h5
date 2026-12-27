@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
+import { umedaFaceMaterial } from '../../signage/index.ts'
 import {
   Shop,
   downlight,
@@ -15,6 +16,7 @@ import {
 } from '../interiors/interiorArt.ts'
 import {
   admission,
+  atriumHall,
   cinemaSite,
   collection,
   columns,
@@ -25,6 +27,7 @@ import {
   ordering,
   queues,
   seats,
+  serviceWalls,
   shelves,
   snacks,
   tickets,
@@ -191,6 +194,39 @@ function entrance(b: Shop) {
   }
 }
 
+function centralLiftHall(b: Shop) {
+  const { w, d } = atriumHall
+  const p = b.at(atriumHall)
+  const [north, south] = serviceWalls
+  for (const f of serviceWalls) b.block(f.x, 2.4, f.z, f.w, 4.79, f.d, 0xdedbd5)
+  // Only wrap the exposed returns: neither plinth extends into the shaft.
+  const z = north.z + north.d / 2
+  b.block(north.x, 0.085, z + 0.009, north.w, 0.17, 0.018, nickel, steel)
+  b.block(north.x - north.w / 2 - 0.009, 0.085, north.z + 0.025, 0.018, 0.17, north.d - 0.05, nickel, steel)
+  b.block(south.x, 0.085, south.z - south.d / 2 - 0.009, south.w, 0.17, 0.018, nickel, steel)
+  p.block(0, 0.085, -d / 2 + 0.009, w - 0.14, 0.17, 0.018, nickel, steel)
+  // The grey tiles and pale panel wall end where the red foyer carpet starts.
+  for (let i = 0; i < 10; i++) {
+    const z = ((i + 0.5) / 10 - 0.5) * d
+    p.block(0, 0.004, z, w, 0.009, d / 10 - 0.006, i % 2 ? 0xcac8c4 : 0xd6d3cc)
+    p.block(-w / 2 + 0.024, 2.4, z, 0.039, 4.78, d / 10 - 0.011, 0xcbd1d4)
+    if (i % 2 === 0) downlight(p, 0.24, 4.777, z, 0.16)
+  }
+  p.block(-w / 2 + 0.053, 0.085, 0, 0.025, 0.17, d, 0x77777b, steel)
+  const lobby = umedaFaceMaterial(
+    { jp: '大阪ステーションシティシネマ', en: 'Cinema Lobby', sub: '电影院大厅', arrow: 'left' },
+    1.98, 0.48, 'osc', 'North Central lift to cinema',
+  )
+  p.block(-w / 2 + 0.075, 1.8, -d / 3, 0.052, 0.54, 2.04, coal, steel)
+  p.wall(-w / 2 + 0.106, 1.8, -d / 3, 1.98, 0.48, side, lobby)
+  const lift = umedaFaceMaterial(
+    { jp: 'ノース中央エレベーター', en: 'North Central Lift', sub: '北楼中庭观光电梯', arrow: 'left', icons: ['elevator'] },
+    2.6, 0.54, 'osc', 'Cinema to North Central lift',
+  )
+  b.block(north.x, 2.26, z + 0.036, 2.66, 0.6, 0.072, coal, steel)
+  b.wall(north.x, 2.26, z + 0.078, 2.6, 0.54, 0, lift)
+}
+
 function architecture(b: Shop) {
   b.block(0, 4.9, -14.7, 34, 0.2, 29.4, 0xefe9d9)
   for (const f of walls) {
@@ -221,6 +257,7 @@ function architecture(b: Shop) {
     for (let i = 1; i < f.w; i++) p.block(i - f.w / 2, 2.48, 0.103, 0.011, 4.52, 0.006, 0xd3bda6)
   }
   entrance(b)
+  centralLiftHall(b)
   for (const x of [-14, -11, -7.5, -3, 1, 5.9, 9, 13, 15.28]) {
     for (let z = -1.34; z >= -28; z -= 2.85) downlight(b, x, 4.777, z, 0.177)
   }
@@ -362,11 +399,12 @@ function boxOffice(b: Shop) {
     }),
   )
   for (let j = -2; j <= 2; j++) {
-    const x = j * 1.786
-    p.block(x, 2.69, 1.069, 1.781, 1.065, 0.142, coal, steel)
-    p.stamp(displays[Math.abs(j)], x, 2.69, 1.146, 1.705, 0.988)
+    const pitch = (tickets.w - 0.45) / 5
+    const x = j * pitch
+    p.block(x, 2.69, 1.069, pitch - 0.005, 1.065, 0.142, coal, steel)
+    p.stamp(displays[Math.abs(j)], x, 2.69, 1.146, pitch - 0.081, 0.988)
     p.block(x, 3.339, 1.064, 0.063, 0.277, 0.061, nickel, steel)
-    p.block(x, 1.732, -1.528, 1.713, 1.303, 0.069, 0x88715f, steel)
+    p.block(x, 1.732, -1.528, pitch - 0.073, 1.303, 0.069, 0x88715f, steel)
     p.stamp((j % 2 ? stationery : prints)[(j + 2) % 3], x, 1.738, -1.489, 0.84, 1.201)
   }
   for (const x of [-3.58, -2.36, -1.14, 0.08]) kiosk(p, x, 1.309, displays[0], false)
@@ -510,9 +548,10 @@ function concessions(b: Shop) {
   const p = counter(b, snacks, '売店', 'FOOD & DRINK')
   const rng = random(1305)
   for (let j = -3; j <= 3; j++) {
-    const x = j * 1.612
-    p.block(x, 2.762, 1.029, 1.608, 1.053, 0.176, coal, steel)
-    p.stamp(menus[(j + 4) % 4], x, 2.762, 1.125, 1.546, 0.984)
+    const pitch = (snacks.w - 0.45) / 7
+    const x = j * pitch
+    p.block(x, 2.762, 1.029, pitch - 0.004, 1.053, 0.176, coal, steel)
+    p.stamp(menus[(j + 4) % 4], x, 2.762, 1.125, pitch - 0.066, 0.984)
     p.block(x, 3.331, 1.03, 0.066, 0.159, 0.07, nickel, steel)
   }
   const order = b.at(ordering)
@@ -564,9 +603,10 @@ function concessions(b: Shop) {
       }
     }
     for (let j = 0; j < 6; j++) {
-      const u = s * (4.077 + j * 0.274)
-      p.block(u, 1.228, -1.062, 0.211, 0.482, 0.211, purple, solid, 0, 0, 0, tub)
-      for (let k = 0; k < 8; k++) p.round(u, 1.246 + k * 0.032, -1.062, 0.218, 0.011, ivory)
+      const u = s * (3.512 + (j % 3) * 0.274)
+      const z = j < 3 ? -1.062 : -1.336
+      p.block(u, 1.228, z, 0.211, 0.482, 0.211, purple, solid, 0, 0, 0, tub)
+      for (let k = 0; k < 8; k++) p.round(u, 1.246 + k * 0.032, z, 0.218, 0.011, ivory)
     }
     terminal(p, 3.88 * s, 1.032, 1.43, till)
   }

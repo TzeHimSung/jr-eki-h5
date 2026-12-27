@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel } from '../../../core/art.ts'
+import { menyaInset, menyaStanding, menyaRow, menyaTicketU } from './menyaLayout.ts'
 import { glaze, pi, plaque, print, type Shop, side, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 
 const iron = 0x302928, paper = 0xfff3dc, oak = 0xd8a275, silver = 0xbdbbb5
@@ -285,75 +286,11 @@ const waterSign = plaque('お冷や', 'WATER', '#204f75', '#f2f9ff', 148, 64)
 const returnSign = plaque('返却口', 'RETURN', '#433328', '#fff6dd', 180, 52)
 const ticketHeader = plaque('食券をお求めください', '', '#2c221d', '#fff7e6', 280, 62)
 
-function menya(b: Shop, width: number, depth: number) {
-  const hinoki = 0xdec299
-  const paleOak = 0xd3af80
-  const creamPlaster = 0xf4ecde
-  const whiteGloss = 0xf3f6f8
-  const edge = width / 2 - 0.025
+const hinoki = 0xdec299, paleOak = 0xd3af80, creamPlaster = 0xf4ecde, whiteGloss = 0xf3f6f8
 
-  // 2025-03-10 Renovated open walkable doorway flanked by twin glossy-white touchscreen
-  // ticket machines (at x = ±1.78) and light hinoki vertical-slat wing menu lightboxes.
-  // Strictly bounded inside |x| <= width/2, y in [0.02, 2.32], z in [-depth, 0].
-  for (const s of [-1, 1]) {
-    const x = s * 1.78
-    const wing = (s * (edge + 2.31)) / 2
-    const wingW = edge - 2.31
-    b.block(wing, 1.169, -0.46, wingW, 2.294, 0.646, creamPlaster)
-    b.block(wing, 0.097, -0.125, wingW, 0.15, 0.032, iron, steel)
-    // Light vertical hinoki timber slats wrapping outer wing facade
-    const wingSlats = Math.max(5, Math.floor((wingW - 0.14) / 0.14))
-    for (let i = 0; i <= wingSlats; i++) {
-      const sx = s * (2.36 + ((wingW - 0.1) * i) / wingSlats)
-      b.block(sx, 1.18, -0.122, 0.05, 2.22, 0.032, i % 2 ? hinoki : paleOak, wood)
-    }
-    // Illuminated menu lightbox proud of the timber slats (strictly z <= -0.05)
-    b.block(wing, 1.12, -0.092, 0.98, 1.92, 0.048, 0x352923, steel)
-    b.block(wing, 1.12, -0.072, 0.94, 1.88, 0.016, 0xfff3d8, glow)
-    b.stamp(rollMenu, wing, 1.12, -0.056, 0.89, 1.84)
-
-    // Recessed ticket machine niche backing & light-timber doorway jamb
-    b.block(x, 1.169, -0.763, 1.064, 2.294, 0.109, creamPlaster)
-    b.block(s * 1.247, 1.169, -0.476, 0.068, 2.294, 0.678, paleOak, wood)
-
-    // Modern 2025 glossy-white touchscreen ticket vending kiosk at x = ±1.78
-    b.block(x, 0.582, -0.41, 0.851, 1.119, 0.531, whiteGloss, glaze)
-    b.block(x, 1.378, -0.449, 0.851, 0.475, 0.445, whiteGloss, glaze)
-    b.block(x, 1.36, -0.196, 0.851, 0.507, 0.147, whiteGloss, glaze, 0, -0.268)
-    b.block(x, 0.073, -0.396, 0.861, 0.1, 0.554, iron, steel)
-    b.block(x, 1.38, -0.144, 0.729, 0.494, 0.074, 0x25282e, steel, 0, -0.268)
-    b.stamp(order, x, 1.392, -0.102, 0.683, 0.458, 0, -0.268)
-    b.block(x, 0.89, -0.137, 0.726, 0.461, 0.098, 0xe8ecf0, steel)
-    // ICOCA contactless pad & cash/ticket slot
-    b.block(x - 0.211, 1.017, -0.073, 0.182, 0.134, 0.068, 0x22262c)
-    b.block(x - 0.211, 1.017, -0.035, 0.116, 0.079, 0.01, 0x38b6e6, glow)
-    b.block(x + 0.218, 1.007, -0.073, 0.181, 0.183, 0.073, 0x262a30)
-    b.block(x + 0.218, 1.008, -0.034, 0.131, 0.013, 0.009, 0x5ca4f8, glow)
-    for (const u of [-0.203, 0.083]) b.block(x + u, 0.781, -0.077, 0.208, 0.121, 0.031, iron)
-    // Illuminated ticket-machine header box
-    b.block(x, 1.78, -0.65, 0.88, 0.24, 0.09, 0x2d231e, steel)
-    b.stamp(ticketHeader, x, 1.78, -0.602, 0.84, 0.2)
-  }
-
-  // Open entrance threshold mat & warm terrazzo dining floor (strictly y >= 0.022)
-  b.block(0, 0.033, -0.379, 2.29, 0.021, 0.631, 0x3b3836)
-  b.block(0, 0.031, -1.72, width - 0.36, 0.016, 2.02, 0xe8dfd1)
-
-  // Hanging 5-panel natural-linen noren (y in [1.93, 2.30], strictly <= 2.32)
-  const emblem = print(126, 126, (c) => {
-    oval(c, 63, 63, 58, 58, '#b8321b')
-    c.fillStyle = '#fff9ee'
-    for (let k = 0; k < 6; k++) c.fillRect(40 + 8 * k, 51, 5, 39)
-    for (const y of [37, 45]) c.fillRect(19, y, 87, 4)
-  })
-  b.block(0, 2.285, -0.19, 4.46, 0.04, 0.04, 0x9b6d41, wood)
-  for (let i = -2; i <= 2; i++) {
-    const mark =
-      Math.abs(i) === 2 ? emblem : plaque(['うどん', '麺家', 'そば'][i + 1], '', '', '#2d201a', 196, 98)
-    b.block(i * 0.87, 2.1, -0.172, 0.83, 0.34, 0.014, 0xfcf5e6)
-    b.stamp(mark, i * 0.87, 2.092, -0.158, Math.abs(i) === 2 ? 0.25 : 0.54, 0.25)
-  }
-
+// The paid restaurant and the shallow East Court frontage share the
+// ticket machines, pass and curtain, not the customer floor plan.
+function eastNoodleInterior(b: Shop, width: number) {
   // Walkable standing noodle bar interior: left & right pale-oak side standing counters,
   // stainless footrests, chopstick boxes, spice shakers & frosted dividers.
   for (const s of [-1, 1]) {
@@ -392,6 +329,136 @@ function menya(b: Shop, width: number, depth: number) {
     b.block(lx, 1.96, -1.62, 0.22, 0.18, 0.22, 0x3b2c23, wood, 0, 0, 0, tin)
     b.block(lx, 1.88, -1.62, 0.17, 0.04, 0.17, 0xffe9b5, glow, 0, 0, 0, tin)
   }
+}
+
+function paidNoodleInterior(b: Shop, width: number, depth: number) {
+  const diningZ = menyaStanding.v + menyaInset
+  const menus = [ticket('鶏天うどん'),ticket('そば'),ticket('うどん')]
+  for (const s of [-1, 1]) {
+    const x = s * (width/2 - 0.083)
+    const len = depth - 2.84
+    const z = -0.891 - len/2
+    b.block(x,1.164,z,0.13,2.272,len,creamPlaster)
+    b.block(x-s*0.113,0.477,z,0.073,0.849,len-0.018,hinoki,wood)
+    b.block(x-s*0.316,0.772,z,0.497,0.053,len,paleOak,wood)
+    b.block(x-s*0.269,0.699,z,0.382,0.091,len-0.018,hinoki)
+    b.pipe(x-s*0.216,0.214,z-len/2+0.066,x-s*0.216,0.214,z+len/2-0.066,0.027,silver,steel)
+    b.block(x-s*0.224,2.248,z,0.198,0.073,len,0xffebc4,glow)
+    for(const [i,v] of menyaRow.positions.entries()){
+      const cz=v+menyaInset, u=s*menyaRow.side
+      const h=menyaRow.seatHeight
+      b.block(u,h-0.035,cz,0.402,0.07,0.454,0x3b352a)
+      b.block(u,h-0.094,cz,0.411,0.052,0.441,paleOak,wood)
+      for(const a of [-1,1]) {
+        b.block(u+0.161*a,0.217,cz,0.054,0.369,0.421,hinoki,wood)
+        b.block(u,0.112,cz+a*0.17,0.319,0.048,0.043,paleOak,wood)
+      }
+      if(i%2===0) {
+        const tone=[0xbc4e27,0xc38122,0x55352f][(i/2)%3]
+        b.block(x-s*0.109,1.679,cz,0.056,0.918,0.482,tone)
+        b.stamp(menus[(i/2)%3],x-s*0.147,1.724,cz,0.408,0.147,-s*side)
+        for(let j=0;j<4;j++)b.block(x-s*0.141,1.429+j*0.035,cz,0.014,0.012,0.174,0xffebcf)
+      } else {
+        b.block(x-s*0.109,1.677,cz,0.068,0.887,0.537,iron)
+        b.stamp(rollMenu,x-s*0.15,1.676,cz,0.493,0.856,-s*side)
+        b.block(x-s*0.232,0.875,cz,0.112,0.149,0.142,iron,glaze)
+        for(let j=0;j<5;j++) b.round(x-s*0.232,0.978,cz+(j-2)*0.017,0.011,0.184,hinoki)
+      }
+    }
+    for (const v of [-5.821,-4.16,-2.563]) b.block(s*1.49,2.273,v,0.283,0.078,0.144,0xfff7d5,glow)
+  }
+  // Four standing places flank a short central partition. The cross-aisles
+  // at the door and kitchen pass stay open.
+  const {w,d}=menyaStanding
+  b.block(0,0.534,diningZ,0.148,1.005,d-0.045,hinoki,wood)
+  b.block(0,1.041,diningZ,w-0.016,0.056,d,paleOak,wood)
+  b.block(0,1.299,diningZ,0.093,0.459,d-0.022,hinoki,wood)
+  b.block(0,1.627,diningZ,0.033,0.344,d-0.055,0xe2f0f0,windowGlass)
+  b.block(0,1.809,diningZ,0.071,0.037,d-0.029,paleOak,wood)
+  for(const i of [-1,0,1]){
+    const v=diningZ+i*(d/2-0.041)
+    b.block(0,0.532,v,w-0.067,0.992,0.053,hinoki,wood)
+    b.block(0,1.444,v,0.095,0.727,0.043,paleOak,wood)
+  }
+  for(const s of [-1,1]){
+    b.block(s*(w/2-0.067),0.269,diningZ,0.024,0.042,d-0.073,silver,steel)
+    b.block(s*0.197,1.154,diningZ,0.149,0.163,0.118,0x543725)
+    b.round(s*0.211,1.112,diningZ+0.138,0.066,0.081,0x923626)
+  }
+  const wx=-1.987, wz=-depth+1.731
+  b.block(wx,1.339,wz,0.46,0.634,0.438,whiteGloss,steel)
+  b.block(wx,1.216,wz+0.22,0.341,0.258,0.037,iron,steel)
+  b.stamp(waterSign,wx,1.511,wz+0.224,0.364,0.163)
+  for(let k=0;k<5;k++)b.round(wx-0.338,1.036+k*0.049,wz+0.061,0.104,0.068,0x82b0ba,glaze)
+}
+
+function menya(b: Shop, width: number, depth: number, paid = false) {
+  const edge = width / 2 - 0.025
+
+  // 2025-03-10 Renovated open walkable doorway flanked by twin glossy-white touchscreen
+  // ticket machines (at x = ±1.78) and light hinoki vertical-slat wing menu lightboxes.
+  // Strictly bounded inside |x| <= width/2, y in [0.02, 2.32], z in [-depth, 0].
+  for (const x of menyaTicketU) {
+    const s=Math.sign(x)
+    const wing = (s * (edge + 2.31)) / 2
+    const wingW = edge - 2.31
+    b.block(wing, 1.169, -0.46, wingW, 2.294, 0.646, creamPlaster)
+    b.block(wing, 0.097, -0.125, wingW, 0.15, 0.032, iron, steel)
+    // Light vertical hinoki timber slats wrapping outer wing facade
+    const wingSlats = Math.max(5, Math.floor((wingW - 0.14) / 0.14))
+    for (let i = 0; i <= wingSlats; i++) {
+      const sx = s * (2.36 + ((wingW - 0.1) * i) / wingSlats)
+      b.block(sx, 1.18, -0.122, 0.05, 2.22, 0.032, i % 2 ? hinoki : paleOak, wood)
+    }
+    // Illuminated menu lightbox proud of the timber slats (strictly z <= -0.05)
+    b.block(wing, 1.12, -0.092, 0.98, 1.92, 0.048, 0x352923, steel)
+    b.block(wing, 1.12, -0.072, 0.94, 1.88, 0.016, 0xfff3d8, glow)
+    b.stamp(rollMenu, wing, 1.12, -0.056, 0.89, 1.84)
+
+    // Recessed ticket machine niche backing & light-timber doorway jamb
+    b.block(x, 1.169, -0.715, 1.064, 2.294, 0.055, creamPlaster)
+    b.block(s * 1.247, 1.169, -0.437, 0.068, 2.294, 0.603, paleOak, wood)
+
+    // Modern 2025 glossy-white touchscreen ticket vending kiosk at x = ±1.78
+    b.block(x, 0.582, -0.41, 0.851, 1.119, 0.531, whiteGloss, glaze)
+    b.block(x, 1.378, -0.449, 0.851, 0.475, 0.445, whiteGloss, glaze)
+    b.block(x, 1.36, -0.196, 0.851, 0.507, 0.147, whiteGloss, glaze, 0, -0.268)
+    b.block(x, 0.073, -0.396, 0.861, 0.1, 0.554, iron, steel)
+    b.block(x, 1.38, -0.144, 0.729, 0.494, 0.074, 0x25282e, steel, 0, -0.268)
+    b.stamp(order, x, 1.392, -0.102, 0.683, 0.458, 0, -0.268)
+    b.block(x, 0.89, -0.137, 0.726, 0.461, 0.098, 0xe8ecf0, steel)
+    // ICOCA contactless pad & cash/ticket slot
+    b.block(x - 0.211, 1.017, -0.073, 0.182, 0.134, 0.068, 0x22262c)
+    b.block(x - 0.211, 1.017, -0.035, 0.116, 0.079, 0.01, 0x38b6e6, glow)
+    b.block(x + 0.218, 1.007, -0.073, 0.181, 0.183, 0.073, 0x262a30)
+    b.block(x + 0.218, 1.008, -0.034, 0.131, 0.013, 0.009, 0x5ca4f8, glow)
+    for (const u of [-0.203, 0.083]) b.block(x + u, 0.781, -0.077, 0.208, 0.121, 0.031, iron)
+    // Illuminated ticket-machine header box
+    b.block(x, 1.78, -0.65, 0.88, 0.24, 0.09, 0x2d231e, steel)
+    b.stamp(ticketHeader, x, 1.78, -0.602, 0.84, 0.2)
+  }
+
+  // Open entrance threshold mat & warm terrazzo dining floor (strictly y >= 0.022)
+  b.block(0, 0.033, -0.379, 2.29, 0.021, 0.631, 0x3b3836)
+  b.block(0,0.028,-depth/2,width-0.128,0.012,depth-0.06,0x826455,wood)
+
+  // Hanging 5-panel natural-linen noren (y in [1.93, 2.30], strictly <= 2.32)
+  const emblem = print(126, 126, (c) => {
+    oval(c, 63, 63, 58, 58, '#b8321b')
+    c.fillStyle = '#fff9ee'
+    for (let k = 0; k < 6; k++) c.fillRect(40 + 8 * k, 51, 5, 39)
+    for (const y of [37, 45]) c.fillRect(19, y, 87, 4)
+  })
+  b.block(0, 2.285, -0.19, 4.46, 0.04, 0.04, 0x9b6d41, wood)
+  for (let i = -2; i <= 2; i++) {
+    const mark =
+      Math.abs(i) === 2 ? emblem : plaque(['うどん', '麺家', 'そば'][i + 1], '', '', '#2d201a', 196, 98)
+    b.block(i * 0.87, 2.1, -0.172, 0.83, 0.34, 0.014, 0xfcf5e6)
+    b.stamp(mark, i * 0.87, 2.092, -0.158, Math.abs(i) === 2 ? 0.25 : 0.54, 0.25)
+  }
+
+  if (paid) paidNoodleInterior(b, width, depth)
+  else eastNoodleInterior(b, width)
 
   // Open kitchen pass (お渡し口 / 返却口), tempura display & stainless back kitchen
   const pass = b.at({ x: 0, z: -depth + 2.028, yaw: 0 })
@@ -539,7 +606,8 @@ function potato(b: Shop, width: number, depth: number) {
   }
 }
 
-export function midoCase(b: Shop, kind: 'bento' | 'warabi' | 'menya' | 'potato', width: number, depth: number): void {
+export function midoCase(b: Shop, kind: 'bento' | 'warabi' | 'menya' | 'menyaPaid' | 'potato', width: number, depth: number): void {
+  if (kind === 'menyaPaid') return menya(b, width, depth, true)
   const displays = { bento, warabi, menya, potato }
   displays[kind](b, width, depth)
 }

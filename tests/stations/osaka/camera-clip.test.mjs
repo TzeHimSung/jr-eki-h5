@@ -173,7 +173,10 @@ test('A rising rope and its telescoping supports on platform 5 stay in front of 
   const root = new T.Group(),
     c = await controller({ root, animate() {} }, cam, osaka)
   t.after(() => c.dispose())
-  const p = trackAt(tracks[4], 0, -3)
+  // The moving sleeve runs at the end of the full-width case, not at its centre.
+  const { ropeCabinets } = await import('../../../src/stations/osaka/rail/rail.ts')
+  const mast = ropeCabinets(tracks[4]).find((post) => post.x === 0)
+  const p = trackAt(tracks[4], mast.width / 2 - 0.102, -3)
   c.warp(p.x, 6, p.z, -p.yaw)
   c.turn(0, (0.946360495 - c.pitch) / 0.0025)
   const lane = scene.getObjectByName('track-5')
@@ -197,8 +200,23 @@ test('A rising rope and its telescoping supports on platform 5 stay in front of 
   }
 })
 
+test('The tessellated west ceiling cuts out the full incline even where stairs continue across the street wall', async () => {
+  const { tessellate } = await import('../../../src/core/surface.ts')
+  const { inRing, rampPoint } = await import('../../../src/core/world.ts')
+  const ceiling = osaka.cameraCeilings.find((c) => c.y === 3.72 && c.rings[0][0][0] === -201)
+  const { points, faces } = tessellate(ceiling)
+  for (const ring of ceiling.rings.slice(1))
+    for (const [x, z] of ring) assert.ok(inRing(ceiling.rings[0], x, z), 'hole extends beyond the ceiling')
+  const tris = faces.map((f) => f.map((i) => [points[i].x, -points[i].y]))
+  for (const flights of osaka.westBanks.values()) for (const r of flights)
+    for (const side of [-0.51, 0, 0.51]) for (let h = 1.4; h < 4.49; h += 0.1) {
+      const a = rampPoint(r, r.length * h / 6, side * r.w)
+      assert.ok(!tris.some((t) => inRing(t, a.x, a.z)), JSON.stringify(a))
+    }
+})
+
 test('The West Gate stair approaches pass through the end-fence openings without snapping into first person', async (t) => {
-  const { rampPoint } = await import('../../../src/core/world.ts')
+  const { rampPoint, beltCenter, beltDirections } = await import('../../../src/core/world.ts')
   const { transport } = await import('../../../src/stations/osaka/rail/transport.ts')
   const scene = new T.Scene(),
     view = transport(scene),
@@ -207,20 +225,21 @@ test('The West Gate stair approaches pass through the end-fence openings without
   const root = new T.Group(),
     c = await controller({ root, animate() {} }, cam, osaka)
   t.after(() => c.dispose())
-  const west = osaka.ramps.filter((r) => (r.platform === 1 || r.platform === 11) && r.from.x < -165)
-  assert.equal(west.length, 2)
+  const west = [81, 82, 91].flatMap((ref) => osaka.westBanks.get(ref))
+  assert.equal(west.length, 4)
   for (const r of west)
-    for (const d of [-1, 1]) {
-      const p = rampPoint(r, d === 1 ? -0.9 : r.length + 0.9)
+    for (const d of r.moving ? beltDirections(r) : [-1, 1]) {
+      const p = rampPoint(r, d === 1 ? -0.9 : r.length + 0.9, r.moving ? beltCenter(r, d) : 0)
       c.warp(p.x, d > 0 ? r.from.y : r.to.y, p.z, Math.atan2(r.dx * d, -r.dz * d))
       c.keys.add('KeyW')
-      for (let i = 0; i < 180; i++) {
+      for (let i = 0; i < 240; i++) {
         c.frame(1 / 30, i / 30)
         view(i / 30, c.p)
         c.constrainCamera(clip)
         assert.ok(root.visible, JSON.stringify({ position: c.p, cam: cam.position, platform: r.platform, d }))
         if (d * (c.p.x - (d > 0 ? r.to.x : r.from.x)) > 0.82) break
       }
+      assert.ok(d * (c.p.x - (d > 0 ? r.to.x : r.from.x)) > 0.8, JSON.stringify([r.platform, d, c.p]))
     }
 })
 

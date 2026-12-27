@@ -2,9 +2,57 @@
 
 [文档目录](README.md) · [现状总览](#分区与系统现状) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**当前检查点：2026-12-26（Grand Front 大阪全楼层与大阪洲际酒店建设 Stage 0 + Phase 0–5 [PR #38–#43] 全部 100% 竣工！完整打通南馆 `B1–9F` [含 2026-09-24 新开 `りくろーおじさんの店 / 陸カフェfika`、`KEYUCA`、无缝对接 `Umekita Cellar`、43 m 白色 Y 型 Wishbone 中庭与 5F 空中连桥、步入式 `6F 紀伊國屋書店` 与西北暮色展望廊、`7F–8F うめきたダイニング`、100% 露天 `9F 南館テラスガーデン`、`THE COSMOPOLITAN` 与 Tower A 9F 办公大堂]、北馆 `B1–9F` [严格与南馆 B1 地下物理隔离 `>= 12.88 m`、`ナレッジキャピタル イベントラボ`、`世界のビール博物館`、`3F–4F 無印良品 & Café&Meal MUJI`、`4F ナレッジシアター`、`5F HDC大阪` 与朱红中庭饰边、`6F UMEKITA FLOOR` 三大社交区 + `近畿大学水産研究所` + `清十郎`、`7F–8F` 可视非步入中庭幕墙、100% 露天 `9F 北館テラスガーデン` 与 Tower B 9F 办公大堂] 以及大阪洲际酒店 `1F` 到达大堂 / `STRESSED`、`2F` 穿梭梯廊与 `20F` 空中大堂 [`y = 76`，`grandFrontFloor(p)` 独立显示 **`20F`** 以区分格兰维亚 `19F`，含 `3-60` / `NOKA Roast & Grill` / `Pierre` / `adee` 与封闭 `21F–32F` 客房电梯厅]！** 全面取消 `<= 560` 等人为数量上限与历史电梯/停层死锁；抬升 PLATEAU `947f6fc4` (`30 → 49.1 m`) 与 `99632e72` (`35.2 → 82.0 m`) 确保南北 9F 露台 100% 露天零悬空且洲际 20F 四面暮色全景零遮挡；扩展 Detour `navZones` 隔离位掩码至 `0x4000`（南馆 `3F–9F`）与 `0x8000`（北馆 `3F–9F` + 洲际 `20F`）；落地 Grand Front 全 **6** 组公共电梯——双核南馆西/东梯（均 10 停 `B1–9F`）、北馆知识广场跳停东梯（8 停 `B1–6F, 9F`，实景跳停 7F–8F 办公/会员层）、北馆西梯（7 停 `B1–6F`）、梅北广场 `Umekita Cellar` 全景玻璃梯（2 停 `B1–1F`）与大阪洲际直通穿梭梯（3 停 `1F, 2F ↔ 20F`），全站扩至 **59 部可乘电梯 / 60 台轿厢 / 240 个候梯点**；向 `references/` 补归档 **91 份**经视觉审验的 Grand Front 高清图/纸/照 [`grand-front-osaka` **121 份 / 45.13 MB**，全库 **1,160 份 / 471.65 MB**，`0` 错误]；全量 **215 套件 / 1,230 项**单测 100% 通过，`routes` [597 端点 / 355,812 路线 / 1,313 乘梯边] / `grid` [全 20 层 / 291 梯段 / 1,044,222 包围体] / `sightlines` [90,461 视线] 全 0 故障，`coplanar.mjs` 严守 **`largeDifferent: 52`** [342,750 实例，全程 0 新增]，`dist/assets/index-*.js` 保持 **`39.33 kB`** [Layer 0 零 Three.js/WASM 泄露]，Chrome / Edge 双端 `npm run check` 4K **`56.3–56.9 FPS`** [驻留 **`124`** 程序 / 0 新增驻留变体 / 0 进退残留] 与 **83/83** 处（Phase 1 20/20 + Phase 2 15/15 + Phase 3 19/19 + Phase 4 15/15 + Phase 5 14/14）4K 2160p 独立两轮实机审图 100% 通过）。实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；大阪与梅田现达 **596 个可搜目的地（含开场点共 597 寻路端点）/ 20 个导航层 / 59 部交互式电梯（60 台轿厢、240 个候梯点）/ 291 段梯道（382 条扶梯带 + 97 段固定步梯）/ 638 个 4K 巡检机位 / 5,332 名实时行人 / 284 张 4K 实机画廊**。
+**2026-12-27 检查点：JR 大阪站续建至阶段 7A 东排餐饮与御堂筋闸内麺家，按要求在这里收尾。** 以 2026-12-15 前后已开放的空间为准，模拟钟从 18:18 开始。这一轮验收覆盖已接入的路线和设施，不代表全站逐铺还原已经完成。下方旧版 Phase 1–5 和各商业体的原始交付记录只作历史参考。
 
-| 维度 | 当前代码核验基线（`2026-12-26` / Grand Front 大阪全楼层 Stage 0 + Phase 0–5 全部收官 · 南馆 B1–9F · 北馆 B1–9F · 大阪洲际酒店 1F/2F & 20F） |
+| 当前口径 | 范围 |
+| --- | --- |
+| 地图与寻路 | 大阪及已建梅田区域合计 **1,102 个目的地**，加中庭出生点为 **1,103 个寻路端点**。其中 517 个地点按顾客区或柜前范围判定到达。门店、柜台和设施可分列，不能将目的地数当作店铺数。 |
+| 通行 | 20 个导航层、332 段楼梯及扶梯、59 组可乘电梯、240 个候梯点。公共路线不过闸，闸内换乘不绕出站；地图层标和楼内停层名分开。 |
+| 座椅 | **1,174 个可用座位**：站台长椅 712、11 番待合室 30、站厅和工作舱 128、中央厅北排 207、东排 77、闸内麺家 14、药局及健康服务区各 3。数量为模型中的可操作位置，不是现场逐椅测量。 |
+| 资料与巡检 | 私有[实景子模块](development.md#实景素材子模块)的大阪资料共 1,476 份，其中 JR 大阪站 501 份（本轮新增 316 份）。大阪已登记 908 个不同巡检机位，非本轮逐一实拍的数量。 |
+
+## 本轮改动
+
+- **阶段 0–1，基线和目的地。** 对照 [JR 构内图](https://eki.jr-odekake.net/premises?id=0610130)、[站内商业图](https://www.dailyservice.co.jp/shop/map?type=osaka)和有日期的实景。以 CROST 松本清店内、UMEST 103 赤福柜前为首条实走。中、英、日名称及别名共用稳定 ID；具体目的地优先于街区，隔墙、错层、错票区不判到达。搜索“赤福”首选西口独立柜，中央厅店内陈列另列。
+- **阶段 2–3，公共交通空间。** 恢复 CROST 67 号井两侧步梯和中间上、下扶梯，68/69 为分开的步梯。核对中庭、3F 3F 南北连络桥与 5F 时空广场的梯口、轿厢开门侧、回程标牌及可见楼层。对图编号不是站内路牌。独立商场在本轮只核对衔接处。
+- **阶段 4，闸内外动线。** 八口按各自闸列布置，修正宽通道、IC 专用区、闸侧设备和换乘指引。高架站台按实际服务的厅层接入步梯、扶梯和电梯。M2 樱桥至中央的横廊不接御堂筋两处夹层，禁逆行扶梯。详见[检票口](../src/stations/osaka/station/jrGateLayout.ts)与[夹层](../src/stations/osaka/station/jrMezzanine.ts)。
+- **阶段 5，西口至梅北。** 1F 经 AB 到 B2 联络通道，换 AC 到梅北 B1，再经 AD/AE 到对应地下站台；不能在 B2 直接横穿到站台。复核了西口和梅北的步梯、扶梯、服务区、无障碍设施、工作舱和两侧导视。
+- **阶段 6，站台与候车。** 复核 1–11、21–24 番的车厢、候车列、站台门、站钟及顶棚。11 番待合室可进出。靠近可用座位可按 `F` 或点击动作按钮坐下、起身；`E` 仍用于查看详情或乘梯。导航保留座旁走道位置，不从椅子里规划路线。列车和模拟钟在落座期间继续运行。见[站台和列车](reference/rail.md)。
+- **阶段 7A，中央厅与东排。** 绿色窗口、TiS、旅游问讯、Crosta、失物招领、健康服务、ATM、寄存柜、卫生间可达区域各自独立。中央通道的限定店、A-1 和 551 冷藏柜与商业厅分开。北块有 Entrée Marché 的西面两口和北口、旅弁当临柜、DELI CAFE 和 Karafuneya；南块有 La Palette、药局与调剂等候区、index pres、FOXY LASH 接待厅和 OPAQUE.CLIP。南廊两侧短阶和出租车方向短阶算 1F。
+- **本次停点。** 东侧走廊上的 Delicius、五右衛門、Piccolo 堂食与外带均在闸外；背后是连续票区边界。闸内麺家从两台食券机之间进入，中央 4 个立食位、两侧 14 个坐席，取餐、还盘和饮水点分列。南口闸内精算在东端，印章在西端。没有增加结算、购票或支付流程。
+
+## 本轮验证
+
+以 [开发与验证](development.md#验证矩阵) 的命令复核。当前分支合入了上游 #45 的 WebGPU 呈现和 FSR 1 设置，仍可按原画质规则使用 WebGL 2。以下只报告本次实测。
+
+- **数据与类型**：Node.js 24，`npm run bake` 重建楼板、吊顶及两份导航网格，`npm run build` 通过。全站网 80,665 顶点 / 87,883 三角形，闸外网 72,163 / 78,749。收紧公共网对非沿途店内过道的探索，`nomoka` → `gfoNorth6fUmekitaFloor` 的 Detour 节点预算从 45,085 回到 44,743，未提高 45,000 的回归门槛。
+- **自动化测试**：`npm test` 1,410 项全部通过，含全站有向路线和闸机次数检查。补齐 Piccolo 外侧吊顶后另跑除同一长耗时路线用例外的其余测试，1,410 项全部通过，含新增吊顶射线用例。两轮合计覆盖 1,411 项不同用例，分布于 239 个测试文件。
+- **全站寻路**：`npm run routes` 覆盖 1,103 个端点间的 **1,215,506 条有向路线**，检查 1,660,368 个不同路径段、11,525,073 个细分步和 1,315 条电梯连接，失败、断层、几何阻挡均为 0。这里统计的是自动回放，不等于人工走过每一条路线。
+- **步行、镜头与座位**：`npm run grid` 楼层、梯段和实体边缘均无阻挡；`npm run sightlines` 检查 35,297 个定点视角和 80,968 个换层视角，阻塞、命中和偏离均为 0。逐一从 1,174 个座旁站位向中庭寻路，未发现无路、异常跨闸或无法选中座位。
+- **画面**：`npm run survey` 手动 2160p 精细档复拍 54 个机位，画布均为 3840 × 2160，全部通过非空画面检查。[实机画面](#实机画面)保留其中 10 张。共面扫描 363,902 个实例，`largeDifferent` 为 52，与改前相同；这是候选数，不代表所有材料都无闪烁。
+- **实走**：从选站页进入大阪站 2F 中庭，经地图搜索和实际通路完成东排餐饮、南口、麺家、售柜、长椅共 30 段行程，含 5 次落座与起身，再退站重进。使用 390 × 844、DPR 2 的 Chrome 手机视口（自动分辨率 780 × 1688）加走 8 段，2 次落座后用触控按钮起身。两次行程都从菜单开始，以步行按键移动，南口各进、出闸一次；不是手机真机测试。另验中央商业厅、短阶与药局双门、11 番待合室、西口往返梅北和列车停靠周期。定点画面另用手动 2160p 精细档检查，不把定帧当作实走。
+- **浏览器**：最新生产构建的 `npm run check` 在 Chrome 和 Edge 均通过。覆盖地图与三语搜索、手动 4K、390 × 844 至 3840 × 2160 视口、坐下/离座、换乘与电梯、加载失败重试、退出后再次进入。两个浏览器各 6 次退出记录均无残留 Worker、画布或运行中的音频。
+- **渲染兼容**：另跑 `node tests/e2e/presentation.mjs --require-webgpu` 和追加 `--fsr` 的版本。都取得 WebGPU 适配器并输出 2560 × 1440，光照切换、调整窗口和退出均通过。
+- **数据边界**：内装和短阶高度按实照及模型比例拟合，不能据此判断实时营业或现场无障碍通行。私有资料只作离线参考。未核实和后续事项见[接手顺序](#接手顺序)。
+
+### 4K 帧时间抽样
+
+同机 RTX 5080，手动 2160p 精细档，`npm run check` 的改前 → 本轮结果。P95 是帧间隔，越小越好。中央通道绘制调用减少，但三角形增加，帧间隔也有所上升。改前为 `f5ae1f1`，本轮包含 #45，且核验时有后台寻路任务；不能把差值单独归因于站内模型或推算显存变化。
+
+| 机位 | Chrome P95（毫秒） | Edge P95（毫秒） | Chrome 绘制调用 | Chrome 三角形 |
+| --- | ---: | ---: | ---: | ---: |
+| 中庭 | 19.3 → 22.3 | 19.9 → 20.3 | 765 → 672 | 2,018,088 → 2,034,791 |
+| 中央通道 | 19.5 → 22.8 | 20.2 → 21.9 | 1,417 → 1,359 | 3,403,602 → 3,819,707 |
+| 1 番站台 | 19.4 → 20.6 | 19.9 → 21.0 | 1,293 → 1,160 | 2,906,599 → 3,067,993 |
+| 21 番站台 | 19.0 → 19.7 | 19.4 → 20.0 | 513 → 480 | 1,740,895 → 1,707,738 |
+
+## 历史快照
+
+以下按原交付日期存档，不作当前站内设施清单。当前状态与后续工作见[分区与系统现状](#分区与系统现状)和[接手顺序](#接手顺序)。
+
+**历史检查点：2026-12-26（Grand Front 大阪全楼层与大阪洲际酒店建设 Stage 0 + Phase 0–5 [PR #38–#43] 全部 100% 竣工！完整打通南馆 `B1–9F` [含 2026-09-24 新开 `りくろーおじさんの店 / 陸カフェfika`、`KEYUCA`、无缝对接 `Umekita Cellar`、43 m 白色 Y 型 Wishbone 中庭与 5F 空中连桥、步入式 `6F 紀伊國屋書店` 与西北暮色展望廊、`7F–8F うめきたダイニング`、100% 露天 `9F 南館テラスガーデン`、`THE COSMOPOLITAN` 与 Tower A 9F 办公大堂]、北馆 `B1–9F` [严格与南馆 B1 地下物理隔离 `>= 12.88 m`、`ナレッジキャピタル イベントラボ`、`世界のビール博物館`、`3F–4F 無印良品 & Café&Meal MUJI`、`4F ナレッジシアター`、`5F HDC大阪` 与朱红中庭饰边、`6F UMEKITA FLOOR` 三大社交区 + `近畿大学水産研究所` + `清十郎`、`7F–8F` 可视非步入中庭幕墙、100% 露天 `9F 北館テラスガーデン` 与 Tower B 9F 办公大堂] 以及大阪洲际酒店 `1F` 到达大堂 / `STRESSED`、`2F` 穿梭梯廊与 `20F` 空中大堂 [`y = 76`，`grandFrontFloor(p)` 独立显示 **`20F`** 以区分格兰维亚 `19F`，含 `3-60` / `NOKA Roast & Grill` / `Pierre` / `adee` 与封闭 `21F–32F` 客房电梯厅]！** 全面取消 `<= 560` 等人为数量上限与历史电梯/停层死锁；抬升 PLATEAU `947f6fc4` (`30 → 49.1 m`) 与 `99632e72` (`35.2 → 82.0 m`) 确保南北 9F 露台 100% 露天零悬空且洲际 20F 四面暮色全景零遮挡；扩展 Detour `navZones` 隔离位掩码至 `0x4000`（南馆 `3F–9F`）与 `0x8000`（北馆 `3F–9F` + 洲际 `20F`）；落地 Grand Front 全 **6** 组公共电梯——双核南馆西/东梯（均 10 停 `B1–9F`）、北馆知识广场跳停东梯（8 停 `B1–6F, 9F`，实景跳停 7F–8F 办公/会员层）、北馆西梯（7 停 `B1–6F`）、梅北广场 `Umekita Cellar` 全景玻璃梯（2 停 `B1–1F`）与大阪洲际直通穿梭梯（3 停 `1F, 2F ↔ 20F`），全站扩至 **59 部可乘电梯 / 60 台轿厢 / 240 个候梯点**；向 `references/` 补归档 **91 份**经视觉审验的 Grand Front 高清图/纸/照 [`grand-front-osaka` **121 份 / 45.13 MB**，全库 **1,160 份 / 471.65 MB**，`0` 错误]；全量 **215 套件 / 1,230 项**单测 100% 通过，`routes` [597 端点 / 355,812 路线 / 1,313 乘梯边] / `grid` [全 20 层 / 291 梯段 / 1,044,222 包围体] / `sightlines` [90,461 视线] 全 0 故障，`coplanar.mjs` 严守 **`largeDifferent: 52`** [342,750 实例，全程 0 新增]，`dist/assets/index-*.js` 保持 **`39.33 kB`** [Layer 0 零 Three.js/WASM 泄露]，Chrome / Edge 双端 `npm run check` 4K **`56.3–56.9 FPS`** [驻留 **`124`** 程序 / 0 新增驻留变体 / 0 进退残留] 与 **83/83** 处（Phase 1 20/20 + Phase 2 15/15 + Phase 3 19/19 + Phase 4 15/15 + Phase 5 14/14）4K 2160p 独立两轮实机审图 100% 通过）。实景参照日为 **2026-12-15（周二平日ダイヤ）**，开场为大阪当地 **18:18 JST**；大阪与梅田现达 **596 个可搜目的地（含开场点共 597 寻路端点）/ 20 个导航层 / 59 部交互式电梯（60 台轿厢、240 个候梯点）/ 291 段梯道（382 条扶梯带 + 97 段固定步梯）/ 638 个 4K 巡检机位 / 5,332 名实时行人 / 284 张 4K 实机画廊**。
+
+| 维度 | 当时的代码核验基线（`2026-12-26` / Grand Front 大阪全楼层 Stage 0 + Phase 0–5 全部收官 · 南馆 B1–9F · 北馆 B1–9F · 大阪洲际酒店 1F/2F & 20F） |
 | --- | --- |
 | 架构与入口 | 四层严格单向依赖（选站外壳 → `src/core/` & `src/core/runtime/` → `src/kit/` → `src/stations/<id>/`）；静态资源隔离为 `public/shared/` 与 `public/stations/<id>/`；离线实景资料统一归档在独立私有子模块 [`references/`](development.md#实景素材子模块)（`TzeHimSung/jr-eki-references`，梅田 7 区 21 商业体 **1,160 份**图/纸/照 / `471.65 MB`，其中 `jr-osaka-station` **185 份 / 54.11 MB**、`lucua-osaka` **166 份 / 35.23 MB**、`south-gate-daimaru` **135 份 / 37.90 MB**、`grand-front-osaka` **121 份 / 45.13 MB**、`kitte-osaka` **65 份 / 31.75 MB**、`grand-green-osaka` **61 份 / 21.52 MB**、`inogate-osaka` **57 份 / 18.53 MB**、`umekita-green-place` **19 份 / 7.09 MB**，由 `architecture.test.mjs` 自动禁止 `src/` 引用且与主仓构建/运行物理隔离）；选站首包 `index-*.js`（含日本列岛互动选站地图）为 **`39.33 kB`**（gzip `17.03 kB`，不预引入 Three.js、WASM 或车站资产），背景图 [backdrop.jpg](../public/stations/osaka/backdrop.jpg) 支持按站动态预览；支持 Windows ([Start.cmd](../Start.cmd)) 与 macOS/Linux ([start.sh](../start.sh)) 本地离线启动及跨平台自动开浏览器 ([launch.mjs](../tools/launch.mjs))；双仓采用 [`MITNC-1.0`](../LICENSE) 许可证。 |
 | 空间与步行网 | **596 个可搜目的地**（含开场点共 **597 寻路端点**，已取消人为数量上限，全部具备独立中/英/日地名与非占位双语说明）、**20 个导航层**（`B2`–`19F`，`y=-12..76` 全 20 层全线激活，`floorLabel(p)` 按 `herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames` 为 HERBIS、南门大楼、KITTE 大阪与 Grand Front / 大阪洲际酒店独立显示楼内层号，Tower C `y=76` 显示 **`20F`** 而格兰维亚同标高显示 `19F`）、**1,571 个步行区**（烘焙全站网 **84,946 三角形** / 公共网 **77,228 三角形**，结合 Layer 1 `NavZone` 22 处多边形位掩码隔离 15 类商业死胡同高/地下层含 `0x4000` Grand Front 南馆 `3F–9F` 与 `0x8000` 北馆 `3F–9F` + 洲际 `20F`，将最坏跨梅田 Detour A* 节点稳控在 `< 45,000` 远低于 `65535` uint16 上限）、**8 处 JR 检票口**（南口与 Eki Marché 大阪口全 8 通道 IC 专用，3F 连络桥口 #7 与 B1 梅北地下口 #5 实装 2026 脸部识别专用通道）、**291 段坡梯通道**（合计 **382 条扶梯带**含 Grand Front 南/北馆 `B1↔9F` 与知识广场交叉成对扶梯 + **97 段固定步梯**）、**59 部可乘电梯**（**60 台轿厢、240 个候梯点**，其中 **37 部公共商业与换乘电梯**含 Grand Front 全部 6 组电梯 [南馆西/东双核 `B1–9F`、北馆知识广场跳停东梯 `B1–6F, 9F`、北馆西梯 `B1–6F`、`Umekita Cellar` 玻璃梯 `B1–1F`、大阪洲际直通梯 `1F, 2F ↔ 20F`]、INOGATE/KITTE/Grand Green/格兰维亚与 OSC 商业群梯 + **22 部 JR 闸内无障碍电梯**）。 |
@@ -14,7 +62,7 @@
 | 渲染与多线程管线 | 运行时默认 `auto`（封顶 **2560 × 1440 / 2K**），可选 720p/1080p/2K/4K、精细/流畅效果与 55/100/150 m 人群距离；**4+1 多线程 Worker 架构**、半分辨率屏幕空间地面反射（SSR）、896 MiB 静态画布贴图驻留裁剪、反向 32 位浮点深度、静态共面零闪烁（**342,750** 实例保持 **`largeDifferent: 52`**）、按层密闭楼板与高/低层高度可见性裁剪、2×2 远景合并 LOD、PCF 稳定阴影、异步着色器编译（预热 `119`、驻留 **`124`**，0 新增驻留程序）、2 MiB 分条大贴图流与 4 探针预测镜头；[oscSharedArt.ts](../src/stations/osaka/districts/oscSharedArt.ts) 持续驱动 OSC 38 组 + INOGATE / KITTE / Grand Green / Green Place + Grand Front 全楼层与大阪洲际酒店全套单绘制调用 `OscSignAtlas` 打包图集、逐层 `oscFloorVisibility` 裁剪与共享 `oscRetailPbr`，配合 `'station-paving-osc-upper'` 严控着色器变体与显存预算。 |
 | 测试与巡检覆盖 | **215 个** `*.test.mjs` 套件（`tests/core/` 24 套件 + `tests/stations/osaka/` 190 套件 + `tests/stations/tokyo/` 1 套件，共 **1,230 项**单元/架构/契约用例全通）、**6 个** `tests/e2e/` Chrome/Edge 双端浏览器与电梯/镜头集成脚本、**638 个** [surveySpots.ts](../src/stations/osaka/surveySpots.ts) 机位，以及支持 `--station <id>` 的 `bake`、`routes`、`grid`、`sightlines`、`survey`、`turn`、`coplanar`、`view`、`refs` 等全套验证与素材管理工具。 |
 
-## 本轮改动
+### 既往改动
 
 **2026-12-26 Grand Front 大阪全楼层与大阪洲际酒店建设（Stage 0 + Phase 0–5，PR #38–#43）全部 100% 竣工！在 `2026-12-15 18:18 JST` 实景基准下，同步取消人为数量上限与历史死锁，完整贯通 Grand Front 大阪南馆 `B1–9F`、北馆 `B1–9F`、大阪洲际酒店 `1F/2F & 20F` 空中大堂以及全部 6 组公共垂直电梯（全站 596 地名 / 597 寻路端点 / 20 导航层 / 59 部电梯 / 60 台轿厢 / 240 候梯点 / 291 梯道 / 638 机位 / 5,332 名行人 / 215 套件 1,230 项单测 / 1,160 份素材）。**
 
@@ -336,7 +384,7 @@
 
 </details>
 
-## 本轮验证
+### 2026-12-26 验证记录
 
 以下为 **2026-12-26** 完成 Grand Front 大阪全楼层与大阪洲际酒店建设 Stage 0 + Phase 0–5（PR #38–#43：PLATEAU 截切与 `0x4000`/`0x8000` 分区、取消人为上限、南馆 `B1–9F`、北馆 `B1–9F`、大阪洲际酒店 `1F/2F & 20F` 空中大堂与全部 6 组公共垂直电梯）后的全量核验实测（Windows / GeForce RTX 5080 / ANGLE D3D11 / Node.js v24.14.0 / 最新生产构建）：
 
@@ -354,18 +402,26 @@
 
 | 分区 / 子系统 | 已实装范围与核验规模 | 当前边界与后续方向 |
 | --- | --- | --- |
-| **JR 大阪站主体与八口** | 8 处检票口（各 8 通道动态闸翼 + 售票/取票机 + 123 面竖屏媒体；南口与 Eki Marché 大阪口全 8 通道 IC 专用，**3F 连络桥口 #7 与 B1 梅北地下口 #5 实装 2026 脸部识别专用地贴与低矮摄像头横梁**）、大屋顶 `x=±88` 东西山墙抗风 X 桁架/高棚 LED 泛光灯与南侧 14 根巨柱横向连系梁/雨水管/防撞护笼、梅北地下 B1 未来车站（全厅圆形声学灯盘 + 拉丝铝/浅橡木/哑光黑吊顶、14 m `JR WEST LABO` 「水の都・大阪」光影巨幕与 `SEASONS` 触控台、`AE/97` 旁 `トイレDX` 感应洗手间与哺乳室、`COLD+` 可视駅弁自贩机、`SPACER` 智能柜 + `STATION WORK`、壁挂 AED、闸外 AI 案内亭与 `21・22`/`23・24` 炭黑蓝光门廊）、B2 西口↔梅北联络通道（`AB`/`AC` 对向无障碍吊牌、7 块距离牌、6 座消防栓/非常通报柜、9 只吸顶 CCTV 与 B1 `umekitaBank` 炭黑门廊/转角导向墙）、三处独立 M2 夹层全线焕新（樱桥/中央 3 座检票内 M2 洗手间 [严格遵循 Option A 无虚构北横廊]、`600×600` 格栅顶、洞石/白瓷砖/双排黄铜扶手、酒红圆角包柱、`U-1`/`S-2` 寄存柜、5 座数字钟、翻新 `A-1 Bakery` 与 `QB HOUSE`、精确 23 面 `大阪環状線集中シート23` B0 海报、御堂筋 11 番线 M2 卡拉拉大理石 + 黑白斜纹花岗岩 + 2026 `敦賀のりかえ 北陸新幹線`）与御堂筋 9 号口（白色背光 `Osaka Metro` 门楣、浅银斜坡双条灯顶与 14 面阶梯壁面海报）、B1 樱桥 CROST 15 店商街 / `#67–#69` 扶梯 / `24.6 m` 大丸 B1 中央南通道 / 樱桥地下街 `42.45 m` 展墙、迁驻 JR 西口闸外的 `EKIMARCHÉ UMEST` 8 店 / 荒木飞吕彦 `THE FOUNTAIN BOY` / 西口闸内大理石洗手间核 `87–89` 与高架过街、1F 步入式中央服务核心与可穿行中央商业厅 / `Entrée Marché` / 50 店 `Eki Marché 大阪` / 樱桥口闸内大厅、2025 步入式 `麺家 大阪店` 与御堂筋南口 `マネケン`、南口 3 联活显 LED / Big Sheet / `水の時計` 青铜铭牌 / 历代展廊、1F 北大厅密闭瓷板顶、2F/3F 中庭与北楼中庭 B2–10F 八停层观光电梯、第 45 部南门 2F 公共观光电梯 `U` 与 `#62` 直达扶梯、3F 连络桥口闸内与 2026 南门玻璃格墙 / 第 44 部南门连络桥贯通梯、北门大厦 3F 全线公共空中连廊、5F 时空广场 2026 乃村翻新、7F/10F/11F 北门公共层、14F–17F 南门餐饮与太阳广场、22 部 JR 闸内无障碍电梯与 6 组连络桥/梅北双扶梯。 | 14F 天空农园 18:18 按实景闭园，影院 12 厅止于检票口，大丸/LUCUA 非公共中高楼层与 14F/16F 二期围挡按实景保留；**JR 大阪站主体室内与站台精细化 Phase 1–5 已全部收官**。 |
-| **铁路、时刻表与站台** | 8 座站台岛、15 条番线、实测曲线与上屋/架线；1,354 班 JR + 798 班阪急真实平日时刻并与 **`E` 地点详情实时发车表**单一真源联动；5 座地下换乘站提供官方固定方向指引；14 种 JR 实车车型 / 43 编组与 GPU 位姿池；**3/4/5/8 番 2026 昇降式绳门、1/2/6/7 番滑动 PSD、21 番全高可变动态 PSD**；**1/2 番活跃开放式 `セブン-イレブン キヨスク 1番のりば`、6 座高架 `駅員詰所`、3 座 FR 排烟控制核心（`3/4`、`5/6`、`7/8` 番）、7 座空调玻璃候车室、18 组 CURICO 饮品机与三分类回收箱、34 组候车长椅**；**11 座官方壁挂 AED 与 `+ AED` 侧牌、105 处紧急停靠按钮/对讲/`SOS` 侧牌/柱顶红灯、全 15 股道 138 处 4 联 ITV 监控屏/出发反应标识/凸面安全镜**；**全 8 岛 1,499 块横向引导盲道、3–10 番彩色排队带与升级版 11/21/24 番特急分色排队/`降車専用` 降车区及 22/23 番 `直通快速 8両` 地贴**；**11 番西挡风玻璃幕墙、东西延伸段站名牌/车号灯箱/6 座站外 FR 排烟立管/雨棚电缆桥架与天沟雨水管/3F 连桥声学顶、全 15 股道 30 座实时联动三灯位信号机与道床转辙机/阻抗联结器/公里标/声屏障**；1/2 番与 6/7 番粉色女性专用车吊牌及全线轨道停止位置标牌；梅北 B2 `94–97` 全玻璃防烟门廊、16 根赤白斜线顶箍柱、22/23 番液压 `車止め` 车挡与 24 番京都端施工导槽。 | 停站时长（32 s）与加减速曲线为统一模拟；24 番屏蔽门按 2026 年末施工状态保留京都端导槽。 |
+| **JR 大阪站主体与八口** | [闸列配置](../src/stations/osaka/station/jrGateLayout.ts)按模型依次为连络桥 10、中央 16、御堂筋 24、樱桥 17、西口 7、EKI MARCHÉ 2、南口 11、梅北地下口 5 条通道。进出闸、换层、宽通道、出轿方向和回程均受同一份空间数据约束。 | 通道数量为实景资料和模型净宽共同约束下的模拟值，不代表实时设备开放状况。站内商业和旅客设施仍有[余项](#接手顺序)。 |
+| **铁路、时刻表与站台** | 8 座站台岛、15 条番线。1、2、6、7 番滑动门，5、8 番升降绳门，21 番可变全高门；3、4 番按基准日未启用绳门处理。站牌、编组和候车动作按[列车资料](reference/rail.md)与模拟时间联动。 | 1、2 番旧 Kiosk 不按在营店计入。可在站台及 11 番待合室候车，不能进入轨道、车厢、员工区。 |
 | **北梅田（LUCUA / 梅北 / 蓝天大厦）** | **北门大楼 LUCUA & LUCUA 1100 `B2F–11F`、Grand Front 大阪全楼层（南馆 `B1–9F` / 北馆 `B1–9F` / 大阪洲际酒店 `1F/2F & 20F`）、Grand Green 大阪（南馆 `B1–3F` / 北馆 `1F–3F`）及梅北绿境（`B1–3F`）全部全面贯通**：`LUCUA & LUCUA 1100` `B2F–11F` 完整室内商街、4 部直达 `10F` 电梯、`6.0 m` 挑空 `9F` 梅田茑屋书店与梅田 LOFT；**Grand Front 大阪全楼层 100% 竣工**：梅北广场真冰滑冰场、TED HYBER 绿熊喷泉、`Umekita Cellar` B1 及 `B1–1F` 全景玻璃梯；**南馆 `B1–9F`**（无缝连 `Umekita Cellar` 且与北馆 B1 严格隔离 `>= 12.88 m`，含 2026-09-24 步入式 `りくろー陸カフェfika` 与 `KEYUCA`、1F–2F 商街、3F–6F 43 m 白色 Y 型 Wishbone 中庭与 5F 连桥、`JINS`/`NOSE SHOP`/`THE NORTH FACE+`、步入式 `6F 紀伊國屋書店` 与西北暮色展望廊、`7F–8F うめきたダイニング`、`9F` 100% 露天 `南館テラスガーデン` / `THE COSMOPOLITAN` / Tower A 9F 办公大堂，西/东双核 10 停 `B1–9F` 公共电梯 + 叠层扶梯）；**北馆 `B1–9F`**（`B1` `ナレッジキャピタル イベントラボ` & `世界のビール博物館`、`1F–2F` 知识广场与 12.8 m Evergreen Forest Tree、`3F–5F` 真实可步行 `2F↔5F` 交叉扶梯、`無印良品 3F–4F + Café&Meal MUJI`、`4F ナレッジシアター`、`5F HDC大阪` / `島村楽器` / 朱红饰边、`6F UMEKITA FLOOR` 三大社交区 + `近畿大学水産研究所` + `清十郎`、`7F–8F` 可视非步入中庭幕墙、`9F` 100% 露天 `北館テラスガーデン` 与 Tower B 9F 办公大堂，跳停东梯 `B1–6F, 9F` + 西梯 `B1–6F`）；**大阪洲际酒店**（`1F Water & Light` 到达大堂与步入式 `STRESSED`、`2F` 穿梭梯廊、第 6 组 `1F, 2F ↔ 20F` 直通穿梭梯与 **`20F` 空中大堂** `y=76` [`grandFrontFloor(p)` 独立显示 `20F`] 含三环发光藻井、四面暮色全景幕墙、`3-60` / `NOKA Roast & Grill` / `Pierre` / `adee` 与封闭 `21F–32F` 客房厅）；**Grand Green 大阪南馆全线贯通**：`B1` Time Out Market + 西 1 梯厅、`1F–2F` Gate Tower 与新镂空 **Park Tower**（含华尔道夫大阪 `1F` 入口与 `2F` 办公大堂）、**South `3F`**（Gate Tower `S1 うめきた温泉 蓮` 公共前厅 + 露天蓝宝石无边泳池、Park Tower `UMEKITA GRANDTABLES S2–S7` 及封闭 `3F` V 桁架天桥）、南馆东梯与西 1 梯 `B1–3F`；**Grand Green 大阪北馆 `1F–3F`**（含 North `3F JAM BASE` `Blooming Kitchen` / `Blooming Camp` / `J6` 1,214 m² 露天观园露台与 `jamBaseLift`）；梅北公园（342 棵实测冬树 + 51 万球香槟金树灯 + 罗敦心广场星灯与南草坪镜池水灯）；**梅北绿境 Green Place `B1–3F`**（保留 `107` 闭店卷帘门、`301 skai` / `307 LA BODEGA` 细部与 `B1–3F` 玻璃观光电梯）；梅田蓝天大厦中自然之森冬季树林 + 25 m 星光 LED 圣诞树与 4 座木屋集市。 | 北门大楼 `B2F–11F`、Grand Front 南北馆 `B1–9F` + 洲际酒店 `1F/2F/20F` 与 Grand Green 南/北馆公共商业层（至 `3F`）均已 100% 打通；Tower A/B `10F+` 办公门禁、北馆 `7F–8F` 会员/办公层、大阪洲际 `21F–32F` 客房厅、华尔道夫 `29F+` 客房电梯、`パークタワー` `A/B/C` 办公闸机、`S1 蓮` 收费浴池/泳池区、`にじいろ保育園`、`JAM-STUDIO 301–308` 会员室、`14F` 天空农园（18:18 闭园）与蓝天大厦高空展望台按实景非公开。 |
 | **东与南梅田（大丸梅田 / LUCUA SOUTH / 格兰维亚大酒店 / LINKS / 阪急 / 阪神 / HEP）** | **南门大楼全楼宇垂直体系 100% 全面收官（大丸梅田店 `B2F–8F` + `LUCUA SOUTH` `10F–13F` + `14F–17F` 餐饮层与太阳广场 + 大阪格兰维亚大酒店 `1F` 完整大堂 / 直通梯 `A–E` / `19F` 空中大堂）**：`B2F` 2026 年 12 月新开 **`ヤマダストアー（YAMADA STORE）`**、`B1F ごちそうパラダイス` 东西全厅（与 CROST 4 处直连门廊）、`1F` 东翼大丸 `ROLEX`/`OMEGA` + 西翼完整 **大阪格兰维亚大酒店 `1F` 大堂**（`CAFE & DINING IGNITE`、`ティーラウンジ` 含 `SEIKO` 六城钟、礼宾台、皇家紫纹章包柱与直通电梯 `No. A–E`）、`2F` 美妆主廊与西南 `STARBUCKS`、`3F` `PRADA`/`GUCCI`/`STAR JEWELRY`/`ROYAL ASSCHER`/`Tax-Free` 与 JR `3F` 双自动门入口、`4F/5F 改装中` 写实围挡过道井道、`6F` `5.90 m` 门廊直通 5F 时空广场（`EXPO 2025`/`TOP TOY`/西南 `HARBS`）、`7F` `アートギャラリーウメダ`/`mofusand`/西南 `CACAO SAMPAKA`、`8F` 浅橡木高尔夫男装馆/西南 `コーヒーサロン 蘭館` 与 SE 弧形全景展望廊、`9F 改装中` 围挡过道井道、`10F–13F` `LUCUA SOUTH` 角色世界全层（`JOJO`/`namco`/`GUNDAM HEAD LAB`、`ちいかわ`/`サンリオ`/`TAMASHII NATIONS`/`EVANGELION`/`ナガノマーケット`、`JUMP SHOP`/`PUPPET SUNSUN`/`STAR WARS`/`LEGO`/`ULTRAMAN`/`刀剣乱舞`、`Nintendo OSAKA`/`Pokémon Center`/`ONE PIECE`/`CAPCOM`/`Harry Potter`/`POP MART` 与 `SQUARE ENIX NEXUS "2026.12.23 OPEN"` 围挡）、既有 `14F–17F` 餐饮层与太阳广场（`17F` 保持西露台），以及由第 52 部公共电梯 **`granviaExpressLift`（`1F ↔ 19F`）** 直达的 **`19F` 格兰维亚空中大堂**（南北通高全景幕墙直眺 JR 大屋顶/梅北与御堂筋、水都大阪前台与浪速锡器透光展柜、衣帽间、全景长椅、自助精算机、问询岛台、`5+3` 装饰客室梯厅与封闭 `20F` 宴会大阶梯、肋拱天窗 **`ラウンジ「リバーヘッド」`** 及全 6 家标志性餐厅与酒吧——**`大阪 浮橋` / `しずく`**、**`バー「サンドバンク」`**、**`フレンチ「フルーヴ」`**、**`スカイダイニング「アブ」`**、**`鉄板焼「季流」`**）；友都八喜/LINKS B1–2F + LINKS 中央 B1–2F 公共电梯；阪急大阪梅田 1F–3F + 三番街南/北 B2–1F + 茶屋町 + **阪急百货 B2–2F & 9F 祝祭广场 / 10F うめだスーク・HANKYU BEAUTY MAISON** + 芝田拆除工地；阪神百货 1F–2F & B1 + 御堂筋烛光金树灯；HEP FIVE / HEP NAVIO。 | **大阪站城（OSC）北门与南门大楼全七阶段（Phase 0–6）已 100% 竣工！** 按批准的 Option 2A，17F 保持西露台、20F 宴会厅与 21F–27F 客房层不开放进入；大丸 `4F/5F/9F` 保持 2026-12 改装闭馆状态；摩天轮、阪急 3F–8F/11F+ 中高层与 10F 会员制 `クリスタルサロン` 及高楼层办公/影院厅不开放进入。 |
 | **西梅田、地下街与五座换乘站** | **KITTE 大阪 `B1–6F` 全商业层贯通**（`B1 うめよこ` 17 家实名店与发光灯环 + Daily Mall + 东南下沉庭院 + 第 54 部 `B1–2F` 全景玻璃梯、`1F–4F` 四层挑空与 5.2 m 木制机关圣诞树、`2F` 立体折纸朱红檐篷、`3F` 工艺生活、`4F` 餐饮与 1939 橡木拼花 `AxCROSS`、`5F` 精致餐饮、`6F SkyシアターMBS` 40 级弧形白楼梯与 `GiGO Arcade Café` / `STARBUCKS`、延伸至 `B1–6F` 的 7 停层 `kitteLift` 与 `kitteFloor(p)` 楼内层标）；**INOGATE 大阪 `1F–6F` 全商业/空中大堂贯通**（`1F` 北立面/核心筒 + 第 43 部 `1F–2F` 中心穿梭梯 + 第 53 部 `EV3–EV6` `1F↔2F↔6F` 直通穿梭梯、`2F–5F` バルチカ03 与内凹电梯厅、**`6F` 空中大堂** `UMEKITA SCOPE` / `TSUTAYA BOOKSTORE & STARBUCKS` / `SHARE LOUNGE` / 露天 `6F スカイガーデン` 与 `5F→6F ESCAホール`）；Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 沿街奢牌旗舰门头 + HERBIS 总站与 6-71 公共梯 + 花园大道拱廊 / Hilton B1 / 站前第 1–4 大楼 B1（32 实名店）；**JR 大阪站 B1 樱桥 CROST 15 店 / `#67–#69` 扶梯 / 大丸 B1 中央南通道与四连口 / 樱桥地下街 42.45 m 展墙与 7 吊旗、中央北 B1 通道与西口–樱桥四桥筋高架过街**；丸大楼工地与 U3；DIAMOR 全域（含东侧三街角、Galleria 采光穹顶与 `DIAMOR Snow Fantasy 2026` 飘雪圣诞树）；Whity 东街、NOMOKA 与泉之广场冬环；5 座换乘铁道站闸外（东梅田 `T20` 紫底柱屏）。 | KITTE `7F+` 办公/酒店与 Sky Theater 观众席内部、INOGATE `7F+` 办公塔、非公开办公大堂与员工区关闭；站前大楼与 Hilton 止于公共通行层。 |
-| **核心引擎、多站框架、标识、地图与声场** | 四层多站架构（`src/core/` + `src/core/runtime/` + `src/kit/` + `src/stations/<id>/`）、`public/shared/` 与 `public/stations/<id>/` 资源隔离、独立私有实景素材子模块 `references/`（**1,160 份 / 471.65 MB**）与 `tools/refs.mjs`、统一标识引擎、`oscSharedArt.ts` 4K 商业体共享渲染工具包（承载 OSC 38 组 + INOGATE / KITTE / Grand Green / Green Place + Grand Front 全楼层与大阪洲际酒店全套 `OscSignAtlas` 打包图集与逐层裁剪）与 `'station-paving-osc-upper'` 着色器共享、4+1 顶层 Worker 多线程管线（Chrome & Edge 双端退站 0 残留、驻留 `124` 程序零新增）、半分辨率屏幕空间地面反射（SSR）、896 MiB 静态画布贴图驻留裁剪、GPU 列车/人群/冬饰实例化、密闭楼板与高/低层高度裁剪、2×2 远景 LOD、32 位反向深度、静态共面零闪烁、分条大贴图流、预测镜头、主角逆解走跑跳跃、Layer 1 `NavZone` 22 处多边形位掩码隔离（含 `0x4000` / `0x8000`）与 Detour `maxNodes: 65535` 长距离寻路（最坏实测 `< 45,000`）、2D 地图 **20 层双列紧凑切层（`#floors.cols-2`）**/`herbisFloor(p)` + `southGateFloor(p)` + `kitteFloor(p)` + `grandFrontFloor(p)` 楼栋层标/分类筛选/悬停浮标/双击开导/青色虚线预览/ETA/`⇅` 电梯徽标、超 8 停层双列电梯面板（`#lift-buttons.cols-2`）、`E` 实时发车表与换乘指引、本地 WebAudio 声场及大阪全站 **596 地名 / 20 层 / 59 电梯（60 轿厢 / 240 候梯点）**双语契约（已取消人为数量上限）；**215 单元/架构套件（1,230 用例）**、6 浏览器套件、**638 `survey` 机位**。 | 保持单站离线零外网运行、按站独立分包、Detour `maxNodes < 45,000` 与 4K/2K 帧时间稳定（不设人为地名/电梯上限）。 |
+| **核心引擎、多站框架、标识、地图与声场** | 选站外壳 → `core` 运行时 → `kit` → 单站实现，站点按需加载。地图保留整站图层，同时用本地层名标识分层电梯；搜索优先精确匹配，放大后显示密集地点。座位、门口、站内设施和电子屏均用本地资源。 | 参见[本轮验证](#本轮验证)和[渲染设置](development.md#webgpu-输出与静态标牌)。场景几何 和资料库分离，保持运行时不依赖外站。 |
 
 ## 接手顺序
 
-大阪站与梅田核心区（2026-12-15 18:18 实景）现已 **100% 全面收官 JR 大阪站站内精细化全五阶段（Phase 1–5）**、**大阪站城（OSC）全七阶段（Phase 0–6）**、**梅田直连商圈下一批建设全四阶段（Phase 0–3：INOGATE `6F`、KITTE `B1` & `4F–6F`、Grand Green Park Tower `1F–2F` & `3F` 与梅北绿境精修）** 以及 **Grand Front 大阪全楼层与大阪洲际酒店全六阶段（Stage 0 + Phase 0–5：南馆 `B1–9F`、北馆 `B1–9F`、大阪洲际酒店 `1F/2F & 20F` 空中大堂与全部 6 组公共垂直电梯）**，叠加阪急百货梅田本店 9F 祝祭广场与 10F 梅田集市 / HANKYU BEAUTY MAISON 深度建设、多站四层模块化架构重构、独立私有实景素材子模块 `references/` 建设与双端浏览器零残留验收。**后续开展任何商业体精修或新站开发前，请先按[实景素材子模块](development.md#实景素材子模块)拉取并优先查阅 [`references/osaka/INDEX.md`](../references/osaka/INDEX.md) 中对应单元的楼层图、图纸与实景图，明确缺口后再上网补充资料。** 以下记录已办结项与留待后续立项的远期方向（**待办是背景，不是开工授权**）：
+本轮在阶段 7A 的东排餐饮停下。继续时先读[校对依据](reference/station.md)和 `references/osaka/01_osaka-station-city/jr-osaka-station/README.md`，并从选站页重走“中庭 → 中央厅东侧通道 → Piccolo 外带柜 → 南口 → 闸内麺家 → 回到中央商业厅”。以下是接手顺序，不是自动开工或全站验收声明。
 
-### 本阶段已收口项目
+1. **7A 余项。** 复核南口 14–19 号、East Court 南北段、御堂筋闸内外剩余服务点、祈祷室和相邻物业的 JR 侧门槛。先纠正旧版把 Manneken 放在御堂筋南口 551 旁的做法，分清其西侧接 CROST 3/4 号铺之间的折返小梯和更东面的地铁斜梯。不要把 67、68、69 号三处既有入口当成全部地下连接。
+2. **7B，EKI MARCHÉ 本馆。** 保留 BIO-RAL 和既有入口，逐个核对可进入区域、服务柜和设备。重新核实 F11、临时店档期及设备停用公告；不能凭旧版“50 店”或商街图上的空编号补造租户。
+3. **7C，CROST 与 UMEST。** 以地下 15 个铺位和西口 101–103、201–205 为核对起点。松本清及赤福仅是两种到达方式的首批样例。保留街区 ID，逐铺验证实际入口、外带柜、服务区和返回主廊的路径。
+4. **7D，分散网点。** 继续核实 M2、3F、各站台和 5F 的门店、旅客设施与标牌，尤其是开店日在基准日之后的铺位，以及同一品牌闸内外不同分店。已完成站台候车不等于所有独立售卖点已验收。
+5. **阶段 8–9。** 仍需核对未联动的电子设备、完成 JR WEST LABO 触控演出与退出恢复，再把全站清单、正反向行程和两端实机画面逐项核销。已有巨幕显示不等于玩家触控演出已交付。
+
+### 历史项目记录
+
+以下保留当时验收范围。历史的地点数、闸道数量、站台门类型、设备位置和未开放站状态不覆盖本轮核验。
 
 - [x] **Grand Front 大阪 Phase 5（最终章）：大阪洲际酒店（InterContinental Hotel Osaka）`1F` 到达大堂 / `STRESSED`、`2F` 穿梭梯廊、`20F` 空中大堂（`y = 76`，`floorLabel === '20F'`）与第 6 组直通穿梭梯 `interContinentalLift`（`2026-12-26`，PR #43 / `184122a`）。** 实装 `1F Water & Light` 弧形背光玻璃到达大堂、步入式 `STRESSED` 甜品店与 `2F` 穿梭梯门套；在 Tower C `y = 76` 完整构建 `20F` 空中大堂（三环同心椭圆发光藻井与水晶棒吊灯、四面无遮挡暮色全景落地幕墙、胡桃木前台与非公开 `21F–32F` 客房电梯厅、`3-60` 酒廊、`NOKA Roast & Grill` 柴火开放厨房、`Pierre` 三悬浮环吊灯与红枫盆景及 `adee` 碎冰水晶盘酒吧），新增全站第 59 部电梯 `interContinentalLift`（`1F, 2F ↔ 20F`；全站 **596 地名 / 597 端点 / 59 电梯 / 60 轿厢 / 240 候梯点 / 291 梯道 / 638 机位 / 5,332 行人**）；全量 **215 套件 / 1,230 单测**、7 项自动门禁、**14/14** 4K 两轮实机审图及 Chrome/Edge 双端 `npm run check`（`56.3–56.9 FPS` / 驻留 `124` 程序）100% 通过。
 
@@ -425,11 +481,24 @@
 ### 下一阶段与远期规划（未立项）
 
 - [ ] **梅田其余商业综合体与地下/步行通廊深度补完（未立项）。** 大阪站城（OSC）Phase 0–6、西口/梅北直连核心（INOGATE 6F、KITTE B1–6F、Grand Green Park Tower 1F–2F & 3F、Green Place 精修）以及 **Grand Front 大阪全楼层（南馆 B1–9F、北馆 B1–9F、大阪洲际酒店 1F/2F & 20F）**均已 100% 收官；后续可按需立项拓展 LINKS UMEDA / 友都八喜中高楼层、阪神/阪急余下楼层、HEP FIVE / 茶屋町或 Whity / DIAMOR 细部延展。
-- [ ] **远期新站实景建模（未立项）。** [registry.ts](../src/stations/registry.ts) 中预留的 [东京站](../src/stations/tokyo/README.md) 与 [新宿站](../src/stations/shinjuku/README.md) 保持 `enabled: false` 占位，待新阶段立项后填充实景数据与街区资产。
+- [ ] **其它站点。** 本轮不调整开站状态。[车站注册表](../src/stations/registry.ts)当前可选择大阪和东京，新宿仍未开放。
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **638 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **908 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
+
+本轮短回归：先做完整构建，再选需要核对的机位。检查相邻店名、室内回望门口、两段斜坡、东西两侧的票区和座旁通道。浏览器实走另按[验证矩阵](development.md#验证矩阵)从选站页进入。
+
+```sh
+npm run build
+npm run survey -- central-midori-interior central-north-crosta central-entree-interior central-deli-north-main central-deli-south central-karafune-front
+npm run survey -- la-palette-front court-pharmacy-north court-index-west court-foxylash-lobby court-opaque-east central-steps-taxi-return
+npm run survey -- central-delicius central-goemon-room central-piccolo-front central-piccolo-counter mido-noodles-tickets mido-noodles-standing mido-noodles-return
+npm run survey -- m2-central-30 umekita-b2-portal94-glass waiting-11-interior track21-cabinet entree-snacks court-index-stair central-goemon-front
+node --experimental-strip-types --test tests/stations/osaka/east-passenger.test.mjs tests/stations/osaka/court-south.test.mjs tests/stations/osaka/seating.test.mjs
+```
+
+以下为其它区域的巡检命令。
 
 ```sh
 npm run survey -- gfo-ic-1f-arrival gfo-ic-1f-stressed gfo-ic-2f-shuttle gfo-ic-20f-skylobby gfo-ic-20f-panorama gfo-ic-20f-360 gfo-ic-20f-noka gfo-ic-20f-pierre gfo-ic-20f-adee gfo-ic-20f-lifts gfo-intercon-lift-20f
@@ -473,7 +542,23 @@ node --experimental-strip-types tools/coplanar.mjs --details
 
 ## 实机画面
 
-下图为各阶段的浏览器实机截图（在 `2160p` 4K 预算下渲染并按巡检窗口尺寸保存，均非现场照片；最新画面均可通过上方 `npm run survey` 复现）。
+下图为各阶段的浏览器实机截图（在 `2160p` 4K 预算下渲染并按巡检窗口尺寸保存，均非现场照片；较早的交付图保留当时的模型状态）。
+
+### 2026-12-27 JR 大阪站：换乘、候车和中央商业厅
+
+以下 10 张选自本轮同一生产构建的 54 个机位。[复现命令](#复现)可重拍相同位置。店内和站台画面均由本项目绘制，不是资料库原图。
+
+| 中央 M2 通往 1、2 番的梯组 | 梅北 21、22 番返回 B1 的步梯与扶梯 |
+| --- | --- |
+| [![中央 M2 通往 1、2 番的梯组](umeda-progress/m2-central-30.jpg)](umeda-progress/m2-central-30.jpg) | [![梅北 21、22 番返回 B1 的步梯与扶梯](umeda-progress/umekita-b2-portal94-glass.jpg)](umeda-progress/umekita-b2-portal94-glass.jpg) |
+| 11 番待合室的临窗座椅与靠墙桌板 | 21 番全高站台门和车厢位置 |
+| [![11 番待合室的临窗座椅与靠墙桌板](umeda-progress/waiting-11-interior.jpg)](umeda-progress/waiting-11-interior.jpg) | [![21 番全高站台门和车厢位置](umeda-progress/track21-cabinet.jpg)](umeda-progress/track21-cabinet.jpg) |
+| 中央厅的旅弁当柜与 DELI 北门 | Entrée 便利店区与收银台间的走道 |
+| [![中央厅的旅弁当柜与 DELI 北门](umeda-progress/central-deli-north-main.jpg)](umeda-progress/central-deli-north-main.jpg) | [![Entrée 便利店区与收银台间的走道](umeda-progress/entree-snacks.jpg)](umeda-progress/entree-snacks.jpg) |
+| 同层短阶顶的 index pres 店面 | 东侧通道的蛋糕柜、餐厅橱窗与堂食入口 |
+| [![同层短阶顶的 index pres 店面](umeda-progress/court-index-stair.jpg)](umeda-progress/court-index-stair.jpg) | [![东侧通道的蛋糕柜、餐厅橱窗与堂食入口](umeda-progress/central-goemon-front.jpg)](umeda-progress/central-goemon-front.jpg) |
+| Piccolo 店内长吧台 | 闸内麺家的立食台、坐席和取餐窗口 |
+| [![Piccolo 店内长吧台](umeda-progress/central-piccolo-counter.jpg)](umeda-progress/central-piccolo-counter.jpg) | [![闸内麺家的立食台、坐席和取餐窗口](umeda-progress/mido-noodles-standing.jpg)](umeda-progress/mido-noodles-standing.jpg) |
 
 ### 2026-12-26 Grand Front 大阪 Phase 5（PR #43）：大阪洲际酒店 `1F` 到达大堂 / `STRESSED`、`20F` 空中大堂与直通穿梭梯
 

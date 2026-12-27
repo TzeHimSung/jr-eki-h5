@@ -49,7 +49,25 @@ test('JR stairs 44 to 46 and 56 to 58 meet their actual mezzanine, with fixed tr
     const bank = midoBanks.find((b) => b.id === id)
     assert.equal(bank?.platform, no)
     const stairs = bank.ramps.filter((r) => !r.moving || (!r.paired && !r.direction))
-    assert.equal(stairs.length, 1, id)
+    assert.equal(stairs.length, id === 58 ? 3 : 1, id)
+    if (id === 56 || id === 57 || id === 45) {
+      const pair = bank.ramps.find((a) => a.paired)
+      const up = map.beltLanding(pair, 1, false)
+      const down = map.beltLanding(pair, -1, true)
+      assert.ok(id === 45 ? up.z > down.z : up.x < down.x, 'ascending belt beside the stairs at ' + id)
+    }
+    if (id === 58) {
+      const lanes = [...bank.ramps].sort((a,b) => a.from.x - b.from.x)
+      assert.deepEqual(lanes.map((r) => r.direction ?? 0), [-1, 0, 0, 0, 1])
+      assert.ok(lanes[2].w > lanes[1].w && lanes[2].w > lanes[3].w)
+      for (const i of [1, 2]) {
+        for (const t of [0.05, 0.5, 0.95]) {
+          const a = map.rampPoint(lanes[i], lanes[i].length * t, lanes[i].w)
+          const b = map.rampPoint(lanes[i+1], lanes[i+1].length * t, -lanes[i+1].w)
+          assert.equal(w.walkY((a.x+b.x)/2, a.y, a.z, 0.31), undefined, 'fixed dividers at the loop approach')
+        }
+      }
+    }
     const r = stairs[0]
     if (y === 0) assert.ok(id === 56 ? r.dz < -0.99 : r.dz > 0.99, id)
     else assert.ok(r.dx < -0.97, id)
@@ -100,8 +118,8 @@ test('A single direction belt has no fake central rail, never takes navigation b
   const { midoBanks } = await load()
   const guide = await guideFor(t)
   const singles = midoBanks.flatMap((b) => b.ramps).filter((r) => r.direction)
-  assert.equal(singles.length, 2)
-  assert.deepEqual(singles.map((r) => r.direction).sort(), [-1, 1])
+  assert.equal(singles.length, 4)
+  assert.deepEqual(singles.map((r) => r.direction).sort(), [-1, -1, 1, 1])
   for (const r of singles) {
     const ride = map.rampPoint(r, r.length * 0.38)
     assert.deepEqual(map.railOffsets(r), [-1, 1])
@@ -116,7 +134,7 @@ test('A single direction belt has no fake central rail, never takes navigation b
       to = map.beltLanding(r, r.direction, true)
     const reverse = guide(from)(to)
     assert.ok(
-      reverse.length && reverse.every((q) => Math.abs(q.y - 4.5) > 1.2 || !map.onRamp(r, q.x, q.z)),
+      reverse.length && reverse.every((q) => Math.abs(q.y - (r.to.y + r.from.y) / 2) > 1.2 || !map.onRamp(r, q.x, q.z)),
       r.from,
     )
   }

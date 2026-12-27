@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { Box3, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { contains, localPoint } from '../../../src/core/world.ts'
 import { cinemaPlan, cinemaSite, cinemaStaff } from '../../../src/stations/osaka/districts/north/cinemaLayout.ts'
+import { atriumBank } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
 
 // The site faces north: this half-turn maps in either direction.
 const flip = (x, z) => [3.4 - x, -86.4 - z]
@@ -89,9 +90,9 @@ test('the cinema has a solid roof and lintel, open foyer, and physical barriers 
 
 test('physical sales counters, kiosk screens and drink dispensers face the public aisles', () => {
   for (const [x, z, dir, h] of [
-    [-12.2, -7.85, -1, 0.8],
-    [-12.2, -16.29, -1, 0.8],
-    [-7.3, -14.79, -1, 1.31],
+    [-5.9, -8.5, -1, 0.8],
+    [-5.9, -17.32, -1, 0.8],
+    [-2.69, -17.4, -1, 1.31],
     [14.9, -4.7, 1, 1.31],
     [14.44, -19.69, 1, 1.25],
   ]) {
@@ -114,6 +115,24 @@ test('physical sales counters, kiosk screens and drink dispensers face the publi
   ])
     assert.ok(text.includes(word), word)
   assert.ok(text.every((s) => !/[¥￥]|[0-9]円|\d{1,2}:\d{2}/.test(s)))
+})
+
+test('the east lift aisle is open to the north foyer, not the service block to the south', () => {
+  const overlap = cinemaPlan.fixtures.filter(
+    (f) =>
+      f.x1 > atriumBank.x - atriumBank.depth / 2 + 0.001 &&
+      f.x0 < atriumBank.x + atriumBank.depth / 2 - 0.001 &&
+      f.z1 > atriumBank.z - atriumBank.width / 2 + 0.001 &&
+      f.z0 < atriumBank.z + atriumBank.width / 2 - 0.001,
+  )
+  assert.equal(overlap.length, 1, 'nothing except the shaft itself may occupy the bank')
+  for (const x of [-16.05, -15.65, -15.12]) {
+    for (const h of [0.18, 1.5, 2.15]) {
+      assert.equal(ray(x, h, -13.6, 0, 0, 1, 11.5).length, 0)
+      assert.ok(ray(x, h, -13.6, 0, 0, -1, 1.35).length)
+    }
+  }
+  assert.equal(ray(-15.65, 1.5, -1.6, 1, 0, 0, 8).length, 0)
 })
 
 test('merchandise is on both faces of the freestanding racks and on the back wall behind the till', () => {

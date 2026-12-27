@@ -269,7 +269,8 @@ kbd {
   top: var(--edge);
   color: #ffdb87;
 }
-#call-lift {
+#call-lift,
+#use-item {
   position: absolute;
   bottom: max(8%, calc(var(--edge) + 63px));
   left: 50%;
@@ -279,10 +280,22 @@ kbd {
   padding: 11px 20px;
   font-weight: 650;
 }
-#hud.riding :is(#mini, .controls, #direction, #call-lift) {
+#use-item:not([hidden]) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 112px;
+  min-height: 44px;
+}
+#use-item i {
+  width: 20px;
+  height: 20px;
+}
+#hud.riding :is(#mini, .controls, #direction, #call-lift, #use-item) {
   display: none;
 }
-#hud:has(#call-lift:not([hidden])) + #hint {
+#hud:has(:is(#call-lift, #use-item):not([hidden])) + #hint {
   bottom: 31%;
 }
 #lift-title {
@@ -764,7 +777,8 @@ h2 {
   padding: 10px 15px;
 }
 @media (max-width: 420px) {
-  #call-lift {
+  #call-lift,
+  #use-item {
     left: auto;
     right: var(--edge);
     bottom: calc(var(--edge) + 85px);

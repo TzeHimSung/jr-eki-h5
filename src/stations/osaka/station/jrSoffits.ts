@@ -6,8 +6,17 @@ import eastLid from '../generated/midoCeiling.json' with { type: 'json' }
 import { bankOf } from './midoLandingLayout.ts'
 import { deliStair } from './eastCourtLayout.ts'
 import { COURT_BOUNDS, SERVICE_BOUNDS, type RectBounds } from './centralServiceLayout.ts'
+import { paletteBounds } from './laPaletteLayout.ts'
+import { pharmacyBounds } from './courtPharmacyLayout.ts'
+import { southRetail } from './southCourtLayout.ts'
+import { midoCorner } from './jrGateLayout.ts'
+import { eastDiningBounds } from './eastDiningLayout.ts'
 import { gardenLink } from '../districts/umekita/ggoLayout.ts'
 import { ramps, umekita } from '../layout.ts'
+import { crossing } from './jrMezzanine.ts'
+import { umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
+import { transferLifts } from './westTransferLayout.ts'
+import { greenPlaceLift } from '../lifts/umekitaNorthLiftLayout.ts'
 
 function distToSeg(px: number, pz: number, ax: number, az: number, bx: number, bz: number) {
   const vx = bx - ax,
@@ -64,12 +73,9 @@ export function lightIslands(scene: T.Scene) {
 
   // Extend the staggered 3-segment circular acoustic light-island field across
   // the full 6,656 m² paid (u∈[-68,0]) + unpaid (u∈[0,36]) Umekita B1 concourse.
-  const liftCentersUV: readonly [number, number][] = [
-    [-57.93, 10.68], // Lift AD (21/22)
-    [-47.51, -6.72], // Lift AE (23/24)
-    [-29.2, 39.22], // Lift AC (West Transfer)
-    [9.14, -9.8], // Umekita Green Place Lift
-  ]
+  const liftCentersUV = [...umekitaPlatformLifts, transferLifts[1], greenPlaceLift].map((lift) =>
+    localPoint(0, 0, -umekita.yaw, lift.x - umekita.x, lift.z - umekita.z),
+  )
   const discs: [number, number, number][] = coreDiscs.map(([u, v, r]) => [u, v, r])
   const uBands = [-54, -47, -40, -33, -26.5, -20, -13.5, -7, 6.5, 13.5, 20.5, 27.5, 32.5]
   const vBands = [-19.5, -13.5, -7.5, -1.5, 4.5, 10.5, 16.5, 22.5, 28.5, 34.5]
@@ -256,7 +262,7 @@ export function jrPanels() {
     umekitaBlack = umekitaGridMaterial('matteBlack'),
     frostedLight = frostedTroughMaterial()
   const mahogany = 0x5b3726
-  const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS]
+  const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS, paletteBounds, pharmacyBounds, ...southRetail]
   const arc = new T.RingGeometry(4.076, 4.182, 32, 1, -0.312, 0.624)
   arc.rotateZ(Math.PI / 2)
   arc.rotateX(Math.PI / 2)
@@ -280,7 +286,7 @@ export function jrPanels() {
       Math.abs(u - umekita.x) < 88 &&
       Math.abs(v - umekita.z) < 85 &&
       (a.style === 'paid' || a.style === 'underground')
-    if (a.y === 3 && a.x0 === -101 && a.z0 === 24) {
+    if (a.y === 3 && a.x0 === crossing.x0 && a.z0 === crossing.z0) {
       b.block(x, y, z, w - 0.008, 0.11, d - 0.008, 0xdddeda, porcelain)
       const rail = z + (j === 0 ? 0.876 : -0.876)
       b.block(x, y - 0.092, rail, w, 0.074, 0.247, 0x656765, steel)
@@ -289,6 +295,18 @@ export function jrPanels() {
         b.block(x, y - 0.077, z, 0.672, 0.05, 0.281, 0x585954, steel)
         for (let slot = -2; slot <= 2; slot++)
           b.block(x, y - 0.106, z + slot * 0.05, 0.614, 0.013, 0.024, 0xbbbbb8)
+      }
+      return true
+    }
+    // Only the shop footprints have their own lids. Keep the short
+    // public return to the South Gate covered by the hall's soffit.
+    if (a.y === 0 && a.x0 === midoCorner.x0 && a.z0 === midoCorner.z0 && !a.paid) {
+      const tile = { x0:u-w/2, x1:u+w/2, z0:v-d/2, z1:v+d/2 }
+      for (const part of subtractRect(tile, eastDiningBounds)) {
+        const X=x-u+(part.x0+part.x1)/2, Z=z-v+(part.z0+part.z1)/2
+        const width=part.x1-part.x0, depth=part.z1-part.z0
+        b.block(X,y,Z,width,0.11,depth,0xf1ede4,ribbedWhite)
+        if (width>1 && depth>1) spot(X,Z,0.177)
       }
       return true
     }
@@ -306,7 +324,7 @@ export function jrPanels() {
     const west = !below && u < -172 && v < 46
     const mido = u >= 108 && u < 130
     const central = !below && u > -17 && u < 9.25 && v < 46
-    const centralEast = !below && a.y === 0 && u >= 9.25 && u < 53 && v >= -60 && v < 46
+    const centralEast = !below && a.y === 0 && u >= 9.25 && u < 53 && v >= -60 && v < 62
     const south = v > 37 && u > 47 && !centralEast
     const undercroft = u < -81 && v > 37 && u > -140
     const overGate = (u >= -23 && u < -17) || (u > 89 && u <= 108)
@@ -401,7 +419,7 @@ export function jrPanels() {
     }
 
     // Custom Central 1F white ribbed-arch soffit + warm frosted-glass light trough + mahogany edge trim
-    // across x∈[10,53], z∈[-60,46], cleanly clipped around stationService & entreMarche interior halls.
+    // Clip public tiles and their lights to all three blocks on this side of Central.
     if (centralEast) {
       const tileBox: RectBounds = { x0: u - w / 2, x1: u + w / 2, z0: v - d / 2, z1: v + d / 2 }
       const pieces = clipOutsideHoles(tileBox, centralHoles)

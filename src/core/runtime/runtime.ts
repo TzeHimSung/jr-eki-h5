@@ -251,7 +251,7 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
       first: first.promise,
       update(view) {
         const { c, cam, time, yaw, speed, distance, trail, dt } = view
-        actors = simulation.step(dt, c.p, distance)
+        actors = simulation.step(dt, c.p, distance, time)
         traffic?.advance(carState, time, c.p)
         // Capture the same tick even if a warp or resize happens just before an ACK.
         latest = {
@@ -259,7 +259,7 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
           display: { ...display },
           aspect: cam.aspect,
           distance,
-          p: c.p.clone(),
+          p: c.viewPosition.clone(),
           yaw,
           speed,
           player: c.playerPose(),
