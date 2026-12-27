@@ -9,19 +9,11 @@ async function assertStopCentered(page, id) {
   const offset = await page.evaluate(stopId => {
     const pin = document.querySelector(`[data-stop="${stopId}"]`).getBoundingClientRect()
     const surface = document.querySelector('#map-surface').getBoundingClientRect()
-    const deck = document.querySelector('.choices')
-    let safeLeft = 0
-    if (deck && innerWidth > 960) {
-      const r = deck.getBoundingClientRect()
-      if (r.width > 0 && r.right > surface.left && r.top < surface.bottom) {
-        safeLeft = Math.max(0, Math.min(surface.width * 0.48, r.right - surface.left))
-      }
-    }
-    const cx = surface.left + (surface.width + safeLeft) / 2
+    const cx = surface.left + surface.width / 2
     const cy = surface.top + surface.height / 2
     return Math.hypot(pin.x + pin.width / 2 - cx, pin.y + pin.height / 2 - cy)
   }, id)
-  assert.ok(offset < 2, `Stop ${id} should be centered (offset=${offset.toFixed(2)}px)`)
+  assert.ok(offset < 2, `Stop ${id} should be at true viewport center (offset=${offset.toFixed(2)}px)`)
 }
 
 async function checkCityHits(page) {
@@ -51,8 +43,10 @@ export async function checkMapNames(page) {
   }
   const collisions = await labels.evaluateAll(nodes => {
     const rects = nodes.map(node => node.getBoundingClientRect())
+    const menu = document.querySelector('#menu')
+    const drawerOpen = innerWidth > 960 && menu?.classList.contains('drawer-open')
     const panels = innerWidth > 960
-      ? [...document.querySelectorAll('.deck-card, .deck-utility, #menu footer')]
+      ? [...document.querySelectorAll(drawerOpen ? '.deck-card, .deck-utility, #menu footer' : '.menu-trigger-bar')]
           .map(el => el.getBoundingClientRect())
           .filter(r => r.width > 0)
       : []
@@ -241,6 +235,8 @@ export async function checkMapSelection(page, shot) {
   await checkZoom(page)
   await page.click('#map-reset')
   await settled(page)
+  assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false', 'drawer starts collapsed')
+  assert.equal(await page.evaluate(() => document.querySelector('#choices-drawer').inert), true)
   const area = await page.locator('#map-surface').boundingBox()
   const homeWidth = await page.evaluate(() => document.querySelector('#japan-map').viewBox.baseVal.width)
   await page.mouse.move(area.x + area.width * .61, area.y + area.height * .67)
@@ -256,6 +252,7 @@ export async function checkMapSelection(page, shot) {
   assert.notEqual(await snapshot(page), home)
   assert.deepEqual(await listed(), ['shinjuku', 'tokyo'])
   assert.match(await page.textContent('.location-note'), /东京站/)
+  assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false', 'map selection keeps drawer collapsed')
   assert.ok(await enter('tokyo').isVisible(), 'clicking Tokyo selects core Tokyo Station')
   assert.ok(await enter('tokyo').isEnabled())
   assert.equal(await page.getAttribute('[data-station=tokyo]', 'aria-expanded'), 'true')
@@ -332,6 +329,21 @@ export async function checkMapSelection(page, shot) {
   await assertStopCentered(page, 'osaka')
   await preview.evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
   await shot('menu-osaka-preview')
+  // Verify smooth left-to-right slide-in of the collapsible drawer on desktop.
+  const slideFrames = await page.evaluate(async () => {
+    const card = document.querySelector('.deck-card')
+    const samples = [card.getBoundingClientRect().x]
+    document.querySelector('#menu-toggle').click()
+    for (let i = 0; i < 20; i++) {
+      await new Promise(requestAnimationFrame)
+      samples.push(card.getBoundingClientRect().x)
+    }
+    return samples
+  })
+  assert.ok(slideFrames[0] < -50 && slideFrames.at(-1) > slideFrames[0] + 80, 'drawer must slide in from left to right')
+  assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true')
+  assert.equal(await page.evaluate(() => document.querySelector('#choices-drawer').inert), false)
+  await page.locator('.deck-card').evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
   await list.locator('.enter-icon').click()
   await settled(page)
   assert.ok(await enter('tokyo').isVisible())
@@ -344,6 +356,10 @@ export async function checkMapSelection(page, shot) {
   assert.match(await page.textContent('.location-note'), /大阪站/)
   assert.ok(await enter('osaka').isVisible())
   await assertStopCentered(page, 'osaka')
+  await page.click('#menu-close')
+  assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
+  assert.equal(await page.evaluate(() => document.querySelector('#choices-drawer').inert), true)
+  await page.locator('.deck-card').evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
   await page.click('#map-reset')
   await settled(page)
   assert.equal(await map.getAttribute('viewBox'), home)

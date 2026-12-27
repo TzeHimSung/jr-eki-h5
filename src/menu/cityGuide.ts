@@ -26,19 +26,20 @@ export function createCityGuide(
   onStation: (station: StationEntry, trigger: HTMLElement) => void,
   onIslands: (expand: boolean) => void,
 ) {
+  const menu = el('menu')
   const title = el<HTMLButtonElement>('guide-title')
   const legend = document.querySelector<HTMLElement>('.guide-key')!
   const stops = el('guide-stops')
   const islands = el<HTMLButtonElement>('map-okinawa')
   const [primary, secondary] = islands.querySelectorAll('span')
   const surface = el('map-surface')
-  const controls = [
+  const triggerBar = document.querySelector<HTMLElement>('.menu-trigger-bar')
+  const drawerPanels = [...document.querySelectorAll<HTMLElement>('.deck-card, .deck-utility, #menu footer')]
+  const staticControls = [
     title,
     islands,
     legend,
-    ...document.querySelectorAll<HTMLElement>(
-      '.deck-card, .deck-utility, #menu footer, .map-credit, .map-controls, .language-switch',
-    ),
+    ...document.querySelectorAll<HTMLElement>('.map-credit, .map-controls, .language-switch'),
   ]
   islands.insertAdjacentHTML('afterbegin', icon('southwest'))
   islands.onclick = () => onIslands(islands.getAttribute('aria-pressed') !== 'true')
@@ -67,7 +68,7 @@ export function createCityGuide(
     secondary.hidden = expanded
   }
 
-  function draw(f: Frame, view: Camera, expanded: boolean, safeLeft = 0) {
+  function draw(f: Frame, view: Camera, expanded: boolean) {
     const w = f.width * f.scale, h = f.height * f.scale
     const zoom = view.zoom
     const city = zoom >= 38 ? nearestCity(view) : undefined
@@ -87,8 +88,14 @@ export function createCityGuide(
       } else delete title.dataset.guide
     }
     const mobile = window.innerWidth <= 960
+    const drawerActive = !mobile && (menu.classList.contains('drawer-open') || menu.classList.contains('loading'))
+    const controls = [
+      ...staticControls,
+      ...(!mobile ? (drawerActive ? drawerPanels : triggerBar ? [triggerBar] : []) : []),
+    ]
     const area = surface.getBoundingClientRect()
     for (const control of controls) {
+      if (control === title && drawerActive) continue
       const r = control.getBoundingClientRect()
       if (r.width && r.bottom > area.top && r.top < area.bottom) {
         occupied.push({ x: r.x - area.x, y: r.y - area.y, width: r.width, height: r.height })
@@ -107,9 +114,8 @@ export function createCityGuide(
       visible.push({ x, y, caption })
     }
     const width = mobile ? 99 : 118, height = mobile ? 38 : 46
-    const cx = (w + safeLeft) / 2
     for (const { x, y, caption } of visible) {
-      const outside = (x >= cx ? 1 : -1) * (22 + width / 2)
+      const outside = (x >= w / 2 ? 1 : -1) * (22 + width / 2)
       const vertical = 23 + height / 2
       const positions = [[outside, 0], [-outside, 0], [0, -vertical], [0, vertical]]
       const match = positions.find(([dx, dy]) => {

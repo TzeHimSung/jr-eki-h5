@@ -16,6 +16,7 @@ try {
   })
   page.on('pageerror', (e) => console.log(e))
   await page.goto((process.env.GAME_URL || server.resolvedUrls.local[0]) + '?test=1')
+  if (await page.isVisible('#menu-toggle')) await page.click('#menu-toggle')
   await page.click(`[data-station="${stationId}"]`)
   await page.click(`[data-map-station="${stationId}"]`)
   await page.waitForFunction(() => window.walk || document.querySelector('#load-error')?.offsetWidth, null, {

@@ -189,6 +189,7 @@ try {
     })
   }, moving)
   await page.goto(app.resolvedUrls.local[0] + '?test=1')
+  await page.click('#menu-toggle')
   if (bench || fsr4k) {
     await page.selectOption('#menu-resolution', '2160p')
     await page.selectOption('#menu-presentation', mode)

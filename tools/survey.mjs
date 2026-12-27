@@ -23,6 +23,7 @@ try {
       if (msg.type() === 'error') errors.push(msg.text().slice(0, 1500))
     })
     await page.goto(app.resolvedUrls.local[0] + '?test=1')
+    await page.click('#menu-toggle')
     if (!baseline) await page.selectOption('#menu-resolution', '2160p')
     await page.click(`[data-station=${stationId}]`)
     await page.click(`[data-map-station=${stationId}]`)

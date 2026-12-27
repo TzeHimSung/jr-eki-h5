@@ -16,6 +16,8 @@ export const en: typeof zh = {
   mapRoutes: 'National routes',
   japanMapLabel: 'Interactive Japan station selection map',
   filterCities: 'Filter stations by city',
+  openMenu: 'Open menu',
+  closeMenu: 'Close menu',
   closePopover: 'Close',
   enterStation: 'Start walk',
   loadProgress: 'Station loading progress',
