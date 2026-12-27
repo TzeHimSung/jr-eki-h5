@@ -4,6 +4,12 @@
 
 核对柜位前先区分检票内外。图中同名的夹层不一定连通，图纸上的设备编号也不一定出现在现场。
 
+**2026-12-27 复核。** 下方旧 Phase 1–5 是历次建模记录。发生冲突时，以[当前进度与接手边界](../umeda-progress.md#本轮改动)、[站台门与候车](rail.md#站台门与候车)及相应布局为准。
+
+- [JR 楼层图](https://eki.jr-odekake.net/premises?id=0610130)与[门店目录](https://www.dailyservice.co.jp/shop/map?type=osaka)分开核实。对图编号按楼层和票区区分；[中央商业厅旧平面](https://www.westjr.co.jp/press/article/items/141008_00_centralcourt.pdf#page=1)只用于柱位、门槛和短阶，不能当现租户名单。中央厅西侧的 551 冷藏柜不在 Entrée 店内，旅弁当对着售票厅；同名售柜的顾客侧不同。
+- [南口精算机至盖章处](https://3dmap.jrnc.jp/JRW/mobile/#/osakaumekitaja/route/20104/to/20090)由东往西，路线在检票内；[精算机和 AED](https://3dmap.jrnc.jp/JRW/mobile/#/osakaumekitaja/poi/20104)在闸列东端。依据[麺家开店图](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf)、[站方座位资料](https://www.osakastationcity.com/gourmet/5426/)和[开业实拍](https://travel.watch.impress.co.jp/docs/news/1669102.html)，店内有靠墙坐席和中央立食台，非全站食。两台食券机只作场景复原。
+- [通往大丸的短阶](https://www.tabiseason.com/accssp/aksprc.html)在中央下行梯井两侧，和南廊东端的出租车短阶均在 1F。高差、坡面、室内货架和椅位按实景比例拟合。闸外 15–19 号售柜及 Manneken 旁支梯仍是接手项，不能用下方旧位置作为实测结论。
+
 ## 站房与周边交通
 
 - [大阪站城屋顶与尺度](https://osakastationcity.com/10th/numbers/)、[北广场](https://osakastationcity.com/green/atrium/)、[时空广场](https://osakastationcity.com/green/toki/)和[双面 175 英寸 O-Vision 说明](https://www.jcomm.co.jp/wp/wp-content/themes/original-theme/assets/pdf/osc/01_atrium.pdf)：北侧错位入口、中央挑空、两侧上行和较低的下行扶梯、20° 大屋顶与约 66 米最高点。
