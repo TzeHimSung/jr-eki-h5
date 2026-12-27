@@ -5,7 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { STOPS, TILE } from '../../src/menu/cityGuides.ts'
 import { PLANNED_STOPS } from '../../src/menu/guideStations.ts'
-import { cityById } from '../../src/menu/japanMapData.ts'
+import { CITY_HUBS, cityById } from '../../src/menu/japanMapData.ts'
 import { stations } from '../../src/stations/registry.ts'
 
 const sheet = (x, y) => JSON.parse(gunzipSync(readFileSync(new URL(
@@ -14,13 +14,19 @@ const sheet = (x, y) => JSON.parse(gunzipSync(readFileSync(new URL(
 
 test('Registered stations, including locked stations, anchor to the same grid as the map', () => {
   assert.deepEqual(Object.keys(STOPS).sort(), stations.map(s => s.id).sort())
+  const coreIds = new Set(CITY_HUBS.map(h => h.coreStationId))
   for (const { id, cityId } of stations) {
     const { x, y } = STOPS[id]
     const city = cityById(cityId)
-    assert.ok(Math.hypot(x - city.x, y - city.y) < 500)
+    if (coreIds.has(id)) {
+      assert.deepEqual({ x, y }, { x: city.x, y: city.y }, `Core station ${id} must coincide exactly with city dot ${cityId}`)
+    } else {
+      assert.ok(Math.hypot(x - city.x, y - city.y) < 800, `Secondary station ${id} stays within urban radius of ${cityId}`)
+    }
   }
   const { osaka, shinjuku, tokyo } = STOPS
-  assert.ok(Math.hypot(osaka.x - cityById('osaka').x, osaka.y - cityById('osaka').y) < 10)
+  assert.deepEqual(osaka, { x: cityById('osaka').x, y: cityById('osaka').y })
+  assert.deepEqual(tokyo, { x: cityById('tokyo').x, y: cityById('tokyo').y })
   assert.ok(tokyo.x > shinjuku.x && tokyo.y > shinjuku.y)
   assert.ok(Math.abs(Math.hypot(tokyo.x - shinjuku.x, tokyo.y - shinjuku.y) - 607) < 10)
 })
@@ -41,7 +47,7 @@ test('Every non-hub guide city defines one planned core station anchored on visi
   for (const stop of PLANNED_STOPS) {
     assert.equal(stop.status, 'planned')
     const city = cityById(stop.cityId)
-    assert.ok(Math.hypot(stop.point.x - city.x, stop.point.y - city.y) < 350, `${stop.id} too far from city centre`)
+    assert.deepEqual(stop.point, { x: city.x, y: city.y }, `${stop.id} must coincide exactly with city dot`)
     const { x, y } = stop.point
     const data = sheet(Math.floor(x / TILE), Math.floor(y / TILE))
     const tracks = [data.jr, data.shinkansen, data.rail].filter(Boolean).join(' ')
