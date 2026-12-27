@@ -7,6 +7,7 @@ import { createCityGuide } from './cityGuide.ts'
 import { buildMapStops, plannedStopForCity, type MapStop } from './guideStations.ts'
 import { CITY_HUBS, cityById } from './japanMapData.ts'
 import { createAtlas } from './atlas.ts'
+import { playEarthIntro } from './earthIntro.ts'
 import {
   camera, cityView, clampCamera, dragTransform, frame, project, sampleFlight, sampleMotion, transform, wholeCountry, zoomTarget,
   MAX_ZOOM, MIN_ZOOM, STEP, ZOOM_MS, type Camera, type Point, type Size,
@@ -321,6 +322,17 @@ export function createJapanMap(options: JapanMapOptions) {
   atlas.resize(size)
   labels.resize(size)
   draw(view)
+  const intro = playEarthIntro({
+    host: menu,
+    getJapanPaths: atlas.getJapanPaths,
+    onJapanReady: atlas.onJapanReady,
+    onFinish() {
+      if (!stage.inert) {
+        guide.invalidateHud()
+        draw(view)
+      }
+    },
+  })
 
   return {
     setSelectedCity,
@@ -337,6 +349,7 @@ export function createJapanMap(options: JapanMapOptions) {
       else options.onSelectCity(null)
     },
     suspend() {
+      intro.abort()
       stopAnimation()
       cancelPendingMove()
       dismiss()

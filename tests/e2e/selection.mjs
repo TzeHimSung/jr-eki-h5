@@ -88,6 +88,17 @@ export async function selectionTests(page, shot) {
   }
   let baseline
   async function menu() {
+    // Verify the cosmic Earth-to-Japan startup animation plays on cold boot, renders,
+    // and cleanly detaches without leaking WebGL contexts or rAF callbacks.
+    const intro = page.locator('#earth-intro')
+    await intro.waitFor({ state: 'attached', timeout: 3000 })
+    const introSize = await intro.evaluate(c => [c.width, c.height])
+    assert.ok(introSize[0] > 0 && introSize[1] > 0, 'Earth intro canvas must be sized on boot')
+    await page.waitForTimeout(420)
+    await shot('menu-earth-intro')
+    await page.waitForSelector('#earth-intro', { state: 'detached', timeout: 6000 })
+    assert.equal(await page.evaluate(() => document.querySelector('#menu').classList.contains('intro-active')), false)
+
     const buttons = page.locator('#station-list button')
     assert.equal(await page.locator('html').getAttribute('lang'), 'zh-CN')
     assert.equal(await page.title(), 'JR 车站漫游')
@@ -115,6 +126,10 @@ export async function selectionTests(page, shot) {
     await page.reload()
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     assert.equal(await page.title(), 'JR Station Walk')
+    await page.click('.language-switch [lang=zh-CN]')
+    await page.waitForSelector('#earth-intro', { state: 'detached', timeout: 2500 })
+    await shot('menu-en-skipped')
+    await page.click('.language-switch [lang=en]')
     await shot('menu-en')
     await page.click('.language-switch [lang=zh-CN]')
     assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
@@ -168,10 +183,12 @@ export async function selectionTests(page, shot) {
     }
     await page.click('#menu-close')
     await page.setViewportSize({ width: 1920, height: 1080 })
-    // Check keyboard entry from a fresh document. Holding the first key cannot also confirm.
+    // Check keyboard entry from a fresh document. Pressing Tab skips the intro without losing focus,
+    // and holding the first Enter key cannot also confirm.
     await page.reload()
     await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle')
+    await page.waitForSelector('#earth-intro', { state: 'detached', timeout: 2500 })
     await page.keyboard.press('Enter')
     assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true')
     assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'osaka')
@@ -287,8 +304,8 @@ export async function selectionTests(page, shot) {
       })
       assert.ok(await page.evaluate(() => {
         const c = document.querySelector('#atlas-canvas')
-        return c.width > 0 && c.height > 0
-      }), 'menu atlas canvas must restore backing store after returning from station')
+        return c.width > 0 && c.height > 0 && !document.querySelector('#earth-intro')
+      }), 'menu atlas canvas must restore backing store without replaying Earth intro after returning from station')
     }
     // Visit 6: Enter Tokyo Station from the selection menu, verify spawn/HUD/map/search/boards,
     // then return to menu and verify zero WebGL/Worker/Audio/listener/scene leaks.

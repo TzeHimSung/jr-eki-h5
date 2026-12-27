@@ -105,6 +105,7 @@ export function drawArchipelago(
     const w = f.width * f.scale, h = f.height * f.scale
     if (Math.abs(w - viewW) > 0.01 || Math.abs(h - viewH) > 0.01) resize({ width: w, height: h })
     const size = Math.min(1.55, Math.max(0.8, h / 900))
+    const pinsActive = zoom >= 38 && f.scale >= 0.075
     const pinObstacles = [...taken]
 
     for (let i = 0; i < cities.length; i++) {
@@ -113,7 +114,10 @@ export function drawArchipelago(
       const { x, y } = project(f, city)
       const inBounds = x > 8 && y > 7 && x < w - 8 && y < h - 7
       const insideFade = x > 42 && y > 24 && x < w - 42 && y < h - 24
-      const eligible = city !== focus && (primary || zoom > 1.6) && inBounds
+      // Once station pins take over (zoom >= 38), hide all city dots so every
+      // city dot morphs seamlessly in place into its core station pin with zero
+      // double markers on neighbouring cities.
+      const eligible = !pinsActive && city !== focus && (primary || zoom > 1.6) && inBounds
 
       let shown = false
       if (eligible) {

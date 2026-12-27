@@ -26,6 +26,12 @@ type Sheet = Partial<Record<AtlasLayer, string>> & {
   refs?: RoadNumber[]
 }
 
+export interface JapanOverlayPaths {
+  readonly land?: string
+  readonly jr?: string
+  readonly shinkansen?: string
+}
+
 export interface SpatialEntry<T> {
   readonly idx: number
   readonly item: T
@@ -280,6 +286,8 @@ export function createAtlas(canvas: HTMLCanvasElement, svg: SVGSVGElement, refre
   let lastRegional = false
   let lastDetail = false
   let lastBlocks = false
+  let japanPaths: JapanOverlayPaths | undefined
+  const japanListeners = new Set<(data: JapanOverlayPaths) => void>()
 
   function syncCanvasSize(size: Size) {
     const w = size.width, h = size.height
@@ -334,6 +342,11 @@ export function createAtlas(canvas: HTMLCanvasElement, svg: SVGSVGElement, refre
       if (controller.signal.aborted || !needed.has(key)) return
       if (data.tiles) for (const id of data.tiles) tiles.add(id)
       cache.set(key, compileSheet(data, key, performance.now()))
+      if (key === 'japan') {
+        japanPaths = { land: data.land, jr: data.jr, shinkansen: data.shinkansen }
+        for (const cb of japanListeners) cb(japanPaths)
+        japanListeners.clear()
+      }
       retryAfter.delete(key)
       refresh()
     }).catch(error => {
@@ -605,6 +618,17 @@ export function createAtlas(canvas: HTMLCanvasElement, svg: SVGSVGElement, refre
     draw,
     resize(size: Size) {
       syncCanvasSize(size)
+    },
+    getJapanPaths: () => japanPaths,
+    onJapanReady(cb: (data: JapanOverlayPaths) => void) {
+      if (japanPaths) {
+        cb(japanPaths)
+        return () => {}
+      }
+      japanListeners.add(cb)
+      return () => {
+        japanListeners.delete(cb)
+      }
     },
     suspend() {
       needed.clear()

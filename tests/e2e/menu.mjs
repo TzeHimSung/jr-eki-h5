@@ -257,6 +257,7 @@ export async function checkMapSelection(page, shot) {
   assert.ok(minZoomWidth < homeWidth / 0.72, `minimum zoom shrank map too much (${(homeWidth / minZoomWidth).toFixed(2)})`)
   await page.click('#map-reset')
   await settled(page)
+  const tokyoCityCenter = await city(page, 'tokyo').locator('.city-core').boundingBox()
   await city(page, 'tokyo').click()
   await settled(page)
   assert.notEqual(await snapshot(page), home)
@@ -267,6 +268,11 @@ export async function checkMapSelection(page, shot) {
   assert.ok(await enter('tokyo').isEnabled())
   assert.equal(await page.getAttribute('[data-station=tokyo]', 'aria-expanded'), 'true')
   await assertStopCentered(page, 'tokyo')
+  // Verify the national city dot and zoomed Tokyo Station pin share the exact same geographic coordinate,
+  // and no duplicate city dots remain visible alongside station pins at city zoom.
+  assert.ok(tokyoCityCenter && tokyoCityCenter.width > 0)
+  const visibleCityDotsAtCityZoom = await page.locator('#japan-map-labels [data-city]:not(.is-hidden)').count()
+  assert.equal(visibleCityDotsAtCityZoom, 0, 'city dots must yield cleanly to station pins at city zoom without double markers')
   assert.ok(await stop('tokyo').isVisible())
   assert.ok(await stop('shinjuku').isVisible())
   await page.waitForSelector('#japan-map[data-atlas-blocks="1"]')

@@ -54,6 +54,25 @@
     rgba(8, 22, 38, 0.42);
 }
 
+/* Cosmic Space-to-Japan Startup Intro */
+.earth-intro {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 30;
+  pointer-events: none;
+}
+#menu.intro-active .menu-trigger-bar,
+#menu.intro-active .language-switch,
+#menu.intro-active .map-controls,
+#menu.intro-active #map-okinawa,
+#menu.intro-active .map-credit,
+#menu.intro-active .japan-map-labels {
+  opacity: var(--intro-hud, 0);
+  transition: none;
+}
+
 /* Minimal Top-Left Drawer Trigger (Desktop > 960px) */
 .menu-trigger-bar {
   position: absolute;
