@@ -63,6 +63,9 @@
   z-index: 30;
   pointer-events: none;
 }
+#menu.intro-active .scenery-stack {
+  opacity: var(--intro-backdrop, 0);
+}
 #menu.intro-active .menu-trigger-bar,
 #menu.intro-active .language-switch,
 #menu.intro-active .map-controls,

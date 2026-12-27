@@ -12,10 +12,10 @@ Reproduction: place japan-261201.osm.pbf (MD5 25e3a6dccf6bda7f535aa062fba95e69) 
 uv run --no-project --with osmium==4.4.0 --with shapely==2.2.0 python tools/menu-maps.py
 
 启动动画全球地球数据底图
-Made with Natural Earth (1:50m Land, Lakes & Populated Places, Public Domain).
+Made with Natural Earth (1:50m Land & Lakes, Public Domain).
 https://www.naturalearthdata.com/
 https://github.com/nvkelso/natural-earth-vector
-The derived equirectangular land/shelf/night-lights map in shared/maps/earth.png is baked offline via:
+The derived equirectangular land/shelf/depth map in shared/maps/earth.png is baked offline via:
 node tools/earth-texture.mjs
 
 城市数据
