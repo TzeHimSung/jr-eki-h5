@@ -1,21 +1,15 @@
 大阪駅 · 梅田漫游 | Umeda Walk
 
-日本列岛轮廓底图
-Made with Natural Earth (1:50m Cultural Vectors, Public Domain).
-https://www.naturalearthdata.com/
-选站页矢量轮廓由 Natural Earth 公开地理数据投影简化后内联生成，用于日本列岛交互地图展示。
-
-选站页城市导览
-© OpenStreetMap contributors (Geofabrik Kansai, 2026-12-13; Kantō, 2026-12-01).
+选站页日本全国地图与城市导览
+© OpenStreetMap contributors (Geofabrik Japan, 2026-12-01).
 https://www.openstreetmap.org/copyright
-https://download.geofabrik.de/asia/japan/kansai.html
-https://download.geofabrik.de/asia/japan/kanto.html
+https://download.geofabrik.de/asia/japan.html
 Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/
-The projected and simplified data in shared/maps/osaka.svg, shared/maps/tokyo.svg and
-src/menu/cityGuides.ts is available under ODbL 1.0. These are schematic maps, not service information.
-Reproduction: place the original kansai-261213.osm.pbf and kanto-261201.osm.pbf snapshots in .cache/
-(Geofabrik rotates old daily extracts), then run from https://github.com/TzeHimSung/jr-eki-h5:
-uv run --no-project --with osmium --with shapely python tools/menu-maps.py
+The projected and simplified data in shared/maps/atlas/*.bin (gzip JSON), tools/menu-cities.json
+and src/menu/cityGuides.ts is available under ODbL 1.0. These are schematic maps, not service information.
+Reproduction: place japan-261201.osm.pbf (MD5 25e3a6dccf6bda7f535aa062fba95e69) in .cache/
+(Geofabrik rotates older snapshots), then run from https://github.com/TzeHimSung/jr-eki-h5:
+uv run --no-project --with osmium==4.4.0 --with shapely==2.2.0 python tools/menu-maps.py
 
 城市数据
 出典：大阪市「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を加工して作成。

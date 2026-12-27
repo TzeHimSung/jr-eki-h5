@@ -1,88 +1,123 @@
-import { element as el } from '../core/icons.ts'
+import { element as el, icon } from '../core/icons.ts'
+import { getLocale, t } from '../i18n/index.ts'
 import type { CityId, StationEntry } from '../stations/registry.ts'
-import { CITY_GUIDES, SHEET } from './cityGuides.ts'
-import { cityById } from './japanMapData.ts'
+import { CITIES, STOPS } from './cityGuides.ts'
+import { CITY_HUBS, type AtlasCity } from './japanMapData.ts'
 import { project, type Frame } from './mapCamera.ts'
+
+export interface LabelSpace { x: number; y: number; width: number; height: number }
+
+function nearestCity(f: Frame) {
+  const x = f.x + f.width / 2, y = f.y + f.height / 2
+  let closest: AtlasCity | undefined
+  let distance = 1160
+  for (const city of CITIES) {
+    const d = Math.hypot(city.x - x, city.y - y)
+    if (d < distance) {
+      distance = d
+      closest = city
+    }
+  }
+  return closest
+}
 
 export function createCityGuide(
   stations: readonly StationEntry[],
   onCity: (id: CityId) => void,
   onStation: (station: StationEntry, trigger: HTMLElement) => void,
+  onIslands: (expand: boolean) => void,
 ) {
-  const layer = el('city-guide')
-  const sheet = el<HTMLImageElement>('guide-sheet')
-  const title = el('guide-title')
-  const landmarks = el('guide-landmarks')
-  const key = layer.querySelector<HTMLElement>('.guide-key')!
+  const title = el<HTMLButtonElement>('guide-title')
+  const legend = document.querySelector<HTMLElement>('.guide-key')!
   const stops = el('guide-stops')
-  sheet.width = SHEET.width
-  sheet.height = SHEET.height
+  const islands = el<HTMLButtonElement>('map-okinawa')
+  const [primary, secondary] = islands.querySelectorAll('span')
+  const surface = el('map-surface')
+  const controls = [title, islands, legend, ...document.querySelectorAll<HTMLElement>('.map-credit, .map-controls, .language-switch')]
+  islands.insertAdjacentHTML('afterbegin', icon('southwest'))
+  islands.onclick = () => onIslands(islands.getAttribute('aria-pressed') !== 'true')
 
-  function populate(city: CityId) {
-    const hub = cityById(city)
-    const guide = CITY_GUIDES[city]
-    layer.dataset.cityGuide = city
-    layer.style.setProperty('--beacon', hub.colorVar)
-    sheet.src = `./shared/maps/${city}.svg`
-    title.innerHTML = `<strong lang="ja">${hub.jp}</strong> <span lang="en">${hub.name.en}</span>`
-    title.onclick = () => onCity(city)
-    key.innerHTML = guide.lines.map(line => `<span>${line}</span>`).join('')
-    landmarks.replaceChildren(...guide.labels.map(({ name }) => {
-      const label = document.createElement('span')
-      label.textContent = name
-      return label
-    }))
-    stops.replaceChildren(...stations.filter(s => s.cityId === city).map(station => {
-      const button = document.createElement('button')
-      button.type = 'button'
-      button.dataset.stop = station.id
-      button.className = station.enabled ? 'guide-pin' : 'guide-pin locked'
-      button.innerHTML = `<span class="pin-dot"></span><span class="pin-caption">
-        <strong lang="ja">${station.japanese}</strong><span lang="en">${station.name.en}</span>
-      </span>`
-      button.onclick = () => onStation(station, button)
-      return button
-    }))
+  const pins = stations.map(station => {
+    const button = document.createElement('button')
+    button.type = 'button'
+    button.dataset.stop = station.id
+    button.className = station.enabled ? 'guide-pin' : 'guide-pin locked'
+    button.style.setProperty('--beacon', CITY_HUBS.find(h => h.id === station.cityId)!.colorVar)
+    button.innerHTML = `<span class="pin-dot"></span><span class="pin-caption">
+      <strong lang="ja">${station.japanese}</strong><span lang="en">${station.name.en}</span>
+    </span>`
+    button.onclick = () => onStation(station, button)
+    stops.append(button)
+    const caption = button.querySelector<HTMLElement>('.pin-caption')!
+    return { button, caption, point: STOPS[station.id] }
+  })
+
+  function renderLocale(expanded: boolean) {
+    islands.setAttribute('aria-pressed', String(expanded))
+    islands.setAttribute('aria-label', t(expanded ? 'resetMap' : 'showOkinawa'))
+    islands.title = islands.getAttribute('aria-label')!
+    primary.lang = expanded ? getLocale() : 'ja'
+    primary.textContent = expanded ? t('mapBack') : '沖縄'
+    secondary.hidden = expanded
   }
 
-  function draw(city: CityId, f: Frame) {
-    if (layer.dataset.cityGuide !== city) populate(city)
-    sheet.style.transform = `scale(${f.scale}) translate(${-f.x}px, ${-f.y}px)`
-    const data = CITY_GUIDES[city]
+  function draw(f: Frame, zoom: number, expanded: boolean) {
     const w = f.width * f.scale, h = f.height * f.scale
-    const taken = [
-      { x: 0, y: 0, width: 178, height: 80 },
-      { x: w - 200, y: 0, width: 200, height: 80 },
-      { x: w - 82, y: h - 214, width: 82, height: 214 },
-    ]
-    const intersects = (x: number, y: number, width: number, height: number) =>
-      taken.some(r => r.x < x + width && x < r.x + r.width && r.y < y + height && y < r.y + r.height)
-
-    for (const pin of stops.querySelectorAll<HTMLElement>('[data-stop]')) {
-      const { x, y } = project(f, data.stations[pin.dataset.stop!])
-      pin.hidden = x < 10 || x > w - 10 || y < 12 || y > h - 16
-      if (pin.hidden) continue
-      pin.style.left = x + 'px'
-      pin.style.top = y + 'px'
-      const left = x > w - 158
-      pin.classList.toggle('pin-left', left)
-      taken.push({ x: left ? x - 150 : x - 22, y: y - 32, width: 172, height: 66 })
+    const city = zoom >= 49 ? nearestCity(f) : undefined
+    const occupied: LabelSpace[] = []
+    if (islands.getAttribute('aria-pressed') !== String(expanded)) renderLocale(expanded)
+    islands.hidden = !expanded && zoom > 1.25
+    legend.hidden = zoom < 2.4 || !islands.hidden
+    title.hidden = !city
+    if (title.dataset.guide !== city?.id) {
+      if (city) {
+        const hub = CITY_HUBS.find(h => h.id === city.id)
+        title.dataset.guide = city.id
+        title.innerHTML = `<strong lang="ja">${city.jp}</strong> <span lang="en">${city.en}</span>`
+        title.style.setProperty('--beacon', hub?.colorVar ?? 'var(--rail-pulse-east)')
+        title.disabled = !hub
+        title.onclick = hub ? () => onCity(hub.id) : null
+      } else delete title.dataset.guide
     }
-
-    // Landmarks yield to selectable stops, the legend, and higher-priority names.
-    data.labels.forEach((p, i) => {
-      const label = landmarks.children[i] as HTMLElement
-      const { x, y } = project(f, p)
-      const width = p.name.length * 17 + 16
-      label.hidden = x < width / 2 || x > w - width / 2 || y < 22 || y > h - 62 ||
-        intersects(x - width / 2, y - 14, width, 28)
-      if (!label.hidden) {
-        label.style.left = x + 'px'
-        label.style.top = y + 'px'
-        taken.push({ x: x - width / 2, y: y - 14, width, height: 28 })
+    const mobile = window.innerWidth <= 960
+    const area = surface.getBoundingClientRect()
+    for (const control of controls) {
+      const r = control.getBoundingClientRect()
+      if (r.width && r.bottom > area.top) {
+        occupied.push({ x: r.x - area.x, y: r.y - area.y, width: r.width, height: r.height })
       }
-    })
+    }
+    // Reserve every tap target before placing text. On a phone the two Tokyo
+    // pins can be closer than the full width of a single English caption.
+    const visible = []
+    for (const { button, point, caption } of pins) {
+      const { x, y } = project(f, point)
+      button.hidden = zoom < 49 || f.scale < .075 || x < 13 || x > w - 13 || y < 13 || y > h - 16
+      if (button.hidden) continue
+      button.style.left = x + 'px'
+      button.style.top = y + 'px'
+      occupied.push({ x: x - 20, y: y - 20, width: 40, height: 40 })
+      visible.push({ x, y, caption })
+    }
+    const width = mobile ? 99 : 118, height = mobile ? 38 : 46
+    for (const { x, y, caption } of visible) {
+      const outside = (x >= w / 2 ? 1 : -1) * (22 + width / 2)
+      const vertical = 23 + height / 2
+      const positions = [[outside, 0], [-outside, 0], [0, -vertical], [0, vertical]]
+      const match = positions.find(([dx, dy]) => {
+        const l = x + dx - width / 2, t = y + dy - height / 2
+        return l >= 3 && l + width <= w - 3 && t >= 3 && t + height <= h - 3 &&
+          !occupied.some(r => l < r.x + r.width && l + width > r.x && t < r.y + r.height && t + height > r.y)
+      })
+      caption.hidden = !match
+      if (!match) continue
+      const [dx, dy] = match
+      caption.style.left = dx + 22 + 'px'
+      caption.style.top = dy + 22 + 'px'
+      caption.style.textAlign = dx < 0 ? 'right' : dx > 0 ? 'left' : 'center'
+      occupied.push({ x: x + dx - width / 2, y: y + dy - height / 2, width, height })
+    }
+    return { city, occupied }
   }
-
-  return { layer, draw }
+  return { draw, renderLocale }
 }

@@ -9,6 +9,7 @@ const paths = {
   map: 'M2 5l6-3 8 3 6-3v17l-6 3-8-3-6 3z M8 2v17m8-14v17',
   mouse: 'M5 10a7 7 0 0 1 14 0v5a7 7 0 0 1-14 0z M12 7v4',
   close: 'M5 5l14 14M5 19 19 5',
+  southwest: 'M17 7 7 17M17 17H7V7',
   search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M15 15l6 6',
   locate: 'M20 12a8 8 0 1 1-16 0 8 8 0 1 1 16 0 M12 1v5m0 12v5M1 12h5m12 0h5 M12 11v2',
 }

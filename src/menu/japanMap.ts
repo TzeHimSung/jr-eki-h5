@@ -4,9 +4,13 @@ import { getLocale, t } from '../i18n/index.ts'
 import type { CityId, StationEntry } from '../stations/registry.ts'
 import { drawArchipelago } from './archipelago.ts'
 import { createCityGuide } from './cityGuide.ts'
-import { CITY_GUIDES } from './cityGuides.ts'
-import { cityById } from './japanMapData.ts'
-import { camera, frame, GUIDE_ZOOM, guideNear, project, transform, zoomLimit, type Camera, type Point } from './mapCamera.ts'
+import { STOPS } from './cityGuides.ts'
+import { CITY_HUBS, cityById } from './japanMapData.ts'
+import { createAtlas } from './atlas.ts'
+import {
+  camera, cityView, frame, project, sampleFlight, sampleMotion, transform, wholeCountry, zoomTarget,
+  MAX_ZOOM, MIN_ZOOM, STEP, ZOOM_MS, type Camera, type Point,
+} from './mapCamera.ts'
 import { bindMapGestures } from './mapGestures.ts'
 
 interface JapanMapOptions {
@@ -15,6 +19,14 @@ interface JapanMapOptions {
   onHoverCity: (id: CityId) => void
   onPreview: (station?: StationEntry) => void
   onEnter: (station: StationEntry) => void
+}
+
+interface Motion {
+  kind: 'step' | 'flight'
+  start: Camera
+  target: Camera
+  begin: number
+  finish?: () => void
 }
 
 export function createJapanMap(options: JapanMapOptions) {
@@ -27,88 +39,76 @@ export function createJapanMap(options: JapanMapOptions) {
   const reset = el<HTMLButtonElement>('map-reset')
   const zoomIn = el<HTMLButtonElement>('map-in')
   const zoomOut = el<HTMLButtonElement>('map-out')
-  const country = drawArchipelago(svg, options.onSelectCity, options.onHoverCity)
-  const guide = createCityGuide(options.stations, options.onSelectCity, preview)
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
-  let size = { width: surface.clientWidth, height: surface.clientHeight }
-  let view = camera(null)
+  // Keep fractional CSS pixels: rounding a half-pixel at national scale can
+  // displace a fixed cursor by an entire label at street scale.
+  let size = surface.getBoundingClientRect()
+  let view = camera()
+  let expanded = false
   let flight = 0
-  let gestureTarget: Camera | undefined
+  let motion: Motion | undefined
   let selected: StationEntry | undefined
   let origin: HTMLElement | undefined
+
+  const atlas = createAtlas(svg, () => {
+    if (!flight && !stage.inert) draw(view)
+  })
+  const labels = drawArchipelago(svg, city => {
+    const hub = CITY_HUBS.find(h => h.id === city.id)
+    if (hub) options.onSelectCity(hub.id)
+    else fly(cityView(city, size))
+  }, options.onHoverCity)
+  const guide = createCityGuide(options.stations, options.onSelectCity, preview, widen => {
+    expanded = widen
+    animate({ kind: 'step', start: view, target: expanded ? wholeCountry(size) : camera(), begin: performance.now() })
+  })
 
   function draw(next: Camera) {
     view = next
     const f = frame(view, size)
-    guide.layer.hidden = !view.city
-    svg.style.display = view.city ? 'none' : ''
-    if (view.city) guide.draw(view.city, f)
-    else country(f)
-    zoomIn.disabled = view.zoom >= zoomLimit(view)
-    zoomOut.disabled = !view.city && view.zoom <= 1
+    const { city, occupied } = guide.draw(f, view.zoom, expanded)
+    svg.setAttribute('viewBox', `${f.x} ${f.y} ${f.width} ${f.height}`)
+    const { places, numbers } = atlas.draw(f, view.zoom)
+    labels(f, view.zoom, city, occupied, places, numbers)
+    zoomIn.disabled = view.zoom >= MAX_ZOOM
+    zoomOut.disabled = view.zoom <= MIN_ZOOM
     if (selected) positionPreview(selected)
   }
 
   function stopAnimation() {
     cancelAnimationFrame(flight)
     flight = 0
-    gestureTarget = undefined
+    motion = undefined
     stage.removeAttribute('aria-busy')
   }
 
-  // Interpolate within each coordinate system. Cross-city flights first pull
-  // back to the national map, then approach the destination's own sheet.
-  function fly(target: Camera, finish?: () => void, animate = true) {
-    stopAnimation()
-    if (!animate || reducedMotion.matches) {
-      draw(target)
+  function step() {
+    if (!motion) return
+    const { kind, start, target, begin, finish } = motion
+    const progress = (performance.now() - begin) / (kind === 'step' ? ZOOM_MS : 640)
+    draw(kind === 'step' ? sampleMotion(start, target, progress) : sampleFlight(start, target, size, progress))
+    if (progress < 1) flight = requestAnimationFrame(step)
+    else {
+      stopAnimation()
       finish?.()
+    }
+  }
+
+  function animate(next: Motion, enabled = true) {
+    dismiss()
+    if (!enabled || reducedMotion.matches) {
+      stopAnimation()
+      draw(next.target)
+      next.finish?.()
       return
     }
-    const approach = (city: CityId): Camera => {
-      const { x, y } = cityById(city)
-      return { city: null, x, y, zoom: GUIDE_ZOOM }
-    }
-    const segments: [Camera, Camera, number][] = []
-    let start = view
-    if (view.city !== target.city) {
-      if (view.city) {
-        segments.push([view, { ...camera(view.city), zoom: 0.76 }, 150])
-        start = approach(view.city)
-      }
-      if (target.city) {
-        if (view.city) {
-          segments.push([start, camera(null), 180])
-          start = camera(null)
-        }
-        segments.push([start, approach(target.city), 270])
-        start = { ...camera(target.city), zoom: 0.76 }
-      }
-    }
-    segments.push([start, target, 240])
+    motion = next
     stage.setAttribute('aria-busy', 'true')
-    let since = performance.now()
-    function step(now: number) {
-      const [a, b, duration] = segments[0]
-      const progress = Math.min(1, Math.max(0, (now - since) / duration))
-      const k = progress * progress * (3 - 2 * progress)
-      draw({
-        city: b.city,
-        x: a.x + (b.x - a.x) * k,
-        y: a.y + (b.y - a.y) * k,
-        zoom: a.zoom + (b.zoom - a.zoom) * k,
-      })
-      if (progress === 1) {
-        segments.shift()
-        since = now
-      }
-      if (segments.length) flight = requestAnimationFrame(step)
-      else {
-        stopAnimation()
-        finish?.()
-      }
-    }
-    flight = requestAnimationFrame(step)
+    if (!flight) flight = requestAnimationFrame(step)
+  }
+
+  function fly(target: Camera, finish?: () => void, enabled = true) {
+    animate({ kind: 'flight', start: view, target, begin: performance.now(), finish }, enabled)
   }
 
   function positionPreview(station: StationEntry) {
@@ -118,7 +118,7 @@ export function createJapanMap(options: JapanMapOptions) {
       popover.style.removeProperty('top')
       return
     }
-    const point = CITY_GUIDES[station.cityId].stations[station.id]
+    const point = STOPS[station.id]
     const { x, y } = project(frame(view, size), point)
     const { width, height } = size
     const cardW = popover.offsetWidth, cardH = popover.offsetHeight
@@ -126,7 +126,7 @@ export function createJapanMap(options: JapanMapOptions) {
     const top = Math.max(10, Math.min(height - cardH - 10, y - cardH / 2))
     const bounds = surface.getBoundingClientRect()
     const avoid = Array.from(document.querySelectorAll(
-      '.map-controls, .language-switch, #guide-title, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption',
+      '.map-controls, .language-switch, #guide-title, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption',
     ), el => el.getBoundingClientRect()).filter(r => r.width > 0)
     const candidates = [[left, y + 25], [left, y - cardH - 25], [x + 26, top], [x - cardW - 26, top]]
       .filter(([l, t]) => l >= 8 && l + cardW <= width - 8 && t >= 8 && t + cardH <= height - 8)
@@ -139,6 +139,8 @@ export function createJapanMap(options: JapanMapOptions) {
   }
 
   function renderLocale() {
+    guide.renderLocale(expanded)
+    if (!stage.inert) draw(view)
     if (!selected) return
     const lang = getLocale()
     const other = lang === 'zh-CN' ? 'en' : 'zh-CN'
@@ -180,52 +182,43 @@ export function createJapanMap(options: JapanMapOptions) {
   }
 
   function focusStation(station: StationEntry, trigger: HTMLElement) {
-    dismiss()
-    const city = station.cityId
-    const point = CITY_GUIDES[city].stations[station.id]
-    const target = { city, ...point, zoom: 1.45 }
+    const target = cityView(STOPS[station.id], size)
+    target.zoom *= 1.45
     target.y += frame(target, size).height * 0.09
+    expanded = false
     stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
     fly(target, () => preview(station, trigger))
   }
 
   function setSelectedCity(city: CityId | null, animate = true) {
-    dismiss()
+    expanded = false
     if (animate) stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
-    fly(camera(city), undefined, animate)
+    fly(city ? cityView(cityById(city), size) : camera(), undefined, animate)
   }
 
-  function move(from: Point, to: Point, factor: number) {
-    // A second wheel/pinch tick belongs to the destination, even while the
-    // previous tick is animating the transition between different projections.
-    const pending = gestureTarget
-    stopAnimation()
-    dismiss()
-    const next = transform(pending ?? view, size, from, to, factor)
-    if (pending || next.city === view.city) draw(next)
-    else {
-      fly(next)
-      if (flight) gestureTarget = next
-    }
-  }
-
-  function zoom(factor: number) {
-    const center = { x: size.width / 2, y: size.height / 2 }
-    move(center, center, factor)
+  function zoom(point: Point, factor: number) {
+    // Input can arrive before every frame. Advance the unfinished trajectory
+    // without cancelling its scheduled frame; reverse from the visible pose.
+    const begin = performance.now()
+    const continuing = motion?.kind === 'step' && (motion.target.zoom - motion.start.zoom) * (factor - 1) > 0
+    const start = motion && continuing ? sampleMotion(motion.start, motion.target, (begin - motion.begin) / ZOOM_MS) : view
+    const target = zoomTarget(start, continuing ? motion?.target : undefined, size, point, factor)
+    animate({ kind: 'step', start, target, begin })
   }
 
   bindMapGestures(surface, {
-    move,
+    interrupt: stopAnimation,
+    zoom,
     dismiss: () => dismiss(true),
-    finishPan() {
-      if (!view.city && view.zoom >= GUIDE_ZOOM) {
-        const hub = guideNear(view)
-        if (hub) fly(camera(hub.id))
-      }
+    move(from, to, factor) {
+      stopAnimation()
+      dismiss()
+      draw(transform(view, size, from, to, factor))
     },
   })
-  zoomIn.onclick = () => zoom(1.45)
-  zoomOut.onclick = () => zoom(1 / 1.45)
+  const center = () => ({ x: size.width / 2, y: size.height / 2 })
+  zoomIn.onclick = () => zoom(center(), STEP)
+  zoomOut.onclick = () => zoom(center(), 1 / STEP)
   reset.innerHTML = icon('map')
   reset.onclick = () => options.onSelectCity(null)
   close.innerHTML = icon('close')
@@ -233,8 +226,9 @@ export function createJapanMap(options: JapanMapOptions) {
   enter.onclick = () => { if (selected?.enabled) options.onEnter(selected) }
 
   new ResizeObserver(() => {
-    if (!surface.clientWidth || !surface.clientHeight) return
-    size = { width: surface.clientWidth, height: surface.clientHeight }
+    const rect = surface.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    size = rect
     draw(view)
   }).observe(surface)
   draw(view)
@@ -251,6 +245,7 @@ export function createJapanMap(options: JapanMapOptions) {
       stopAnimation()
       dismiss()
       stage.inert = true
+      atlas.suspend()
     },
   }
 }

@@ -365,6 +365,12 @@ export async function testRecovery(browser, base) {
     await page.evaluate(() => localStorage.setItem('jr-eki.locale', 'invalid'))
     await page.reload()
     assert.equal(await page.title(), 'JR 车站漫游')
+    // A transient atlas failure must recover while the camera is stationary.
+    await page.route('**/atlas/overview.bin', route => route.abort(), { times: 1 })
+    await page.click('[data-city-filter=osaka]')
+    await page.waitForSelector('.atlas-tile .land')
+    assert.ok(await page.isVisible('.national .land'))
+    assert.ok(await page.isHidden('#loader'))
     await page.click('[data-station=osaka]')
     await page.click('[data-map-station=osaka]')
     await page.waitForSelector('#loader [data-i18n=loadPeople]')

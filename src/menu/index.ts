@@ -89,7 +89,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
     return button
   })
 
-  const pillOrder: (CityId | null)[] = [null, 'tokyo', 'osaka']
+  const pillOrder = [null, ...CITY_HUBS.map(hub => hub.id)]
   const pills = pillOrder.map((cityId) => {
     const pill = document.createElement('button')
     pill.type = 'button'

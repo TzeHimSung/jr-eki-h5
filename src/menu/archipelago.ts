@@ -1,100 +1,161 @@
 import type { CityId } from '../stations/registry.ts'
-import {
-  CITY_HUBS, FUTURE_CITIES, GRATICULE_LABELS, JAPAN_MAIN_ISLANDS,
-  JAPAN_OKINAWA_ISLANDS, SHINKANSEN_CORRIDORS,
-} from './japanMapData.ts'
-import type { Frame } from './mapCamera.ts'
+import { svgElement, type Place, type RoadNumber } from './atlas.ts'
+import { CITIES } from './cityGuides.ts'
+import type { LabelSpace } from './cityGuide.ts'
+import { CITY_HUBS, HOME_CITIES, type AtlasCity } from './japanMapData.ts'
+import { project, type Frame } from './mapCamera.ts'
 
-function corridors() {
-  return SHINKANSEN_CORRIDORS.map((c) => {
-    const base = c.hero ? 'rail-hero' : c.dashed ? 'rail-dashed' : ''
-    const pulse = (path: string, motion: string, color: string) =>
-      `<path d="${path}" class="rail-pulse ${motion}" style="stroke:${color}"/>`
-    return `<path d="${c.d}" class="rail-base ${base}"/>` +
-      (c.dashed ? '' : pulse(c.d, c.pulseClass, c.colorVar)) +
-      (c.reverseD ? pulse(c.reverseD, 'shinkansen-pulse-rev', 'var(--rail-pulse-east)') : '')
-  }).join('')
+function intersects(taken: LabelSpace[], x: number, y: number, w: number, h: number) {
+  return taken.some(r => x < r.x + r.width + 4 && x + w + 4 > r.x && y < r.y + r.height + 3 && y + h + 3 > r.y)
 }
 
+function rank(city: AtlasCity) {
+  const i = HOME_CITIES.indexOf(city.id)
+  return i < 0 ? HOME_CITIES.length : i
+}
+
+// Keep the large-city labels and their focus targets stable as more places appear.
 export function drawArchipelago(
   svg: SVGSVGElement,
-  select: (id: CityId) => void,
+  select: (city: AtlasCity) => void,
   hover: (id: CityId) => void,
 ) {
-  const cities = [...CITY_HUBS, ...FUTURE_CITIES]
-  const islands = (paths: readonly string[]) => paths.map(d => `<path d="${d}" class="map-land"/>`).join('')
-  svg.innerHTML = `
-    <defs>
-      <pattern id="jp-grid" width="46" height="46" patternUnits="userSpaceOnUse">
-        <path d="M46 0H0V46" fill="none" class="map-grid-line"/>
-      </pattern>
-    </defs>
-    <g aria-hidden="true">
-      <rect x="-2000" y="-2000" width="5000" height="5000" fill="url(#jp-grid)"/>
-      <g class="map-graticule">${GRATICULE_LABELS.map(p => `<text x="${p.x}" y="${p.y}">${p.text}</text>`).join('')}</g>
-      ${islands(JAPAN_MAIN_ISLANDS)}
-      <g class="map-okinawa">
-        <rect x="646" y="548" width="186" height="162" rx="8" class="map-inset-box"/>
-        <g transform="translate(612, 412)">${islands(JAPAN_OKINAWA_ISLANDS)}</g>
-        <text text-anchor="middle" class="map-inset-label">沖縄 Okinawa</text>
-      </g>
-      <g class="map-corridors">${corridors()}</g>
-    </g>
-    ${cities.map(city => {
-      const active = 'colorVar' in city
-      const anchor = city.anchor ?? 'start'
-      const dx = active ? (anchor === 'end' ? -18 : 18) : city.dx
-      const dy = active ? (anchor === 'end' ? 21 : -7) : city.dy
-      const attributes = active
-        ? `class="city-node" role="button" tabindex="0" data-city="${city.id}" style="color:${city.colorVar}" aria-label="${city.jp} ${city.name.en}"`
-        : 'class="future-city"'
-      return `<g ${attributes}>
-        ${active
-          ? '<circle r="20" fill="transparent"/><circle r="10" class="pulse-ring"/><circle r="9" class="city-rim"/><circle r="4" class="city-core"/>'
-          : '<circle r="4" class="future-ring"/><circle r="1.8" class="future-dot"/>'}
-        <text class="city-caption" x="${dx}" y="${dy}" text-anchor="${anchor}" lang="ja">${city.jp} <tspan lang="en" x="${dx}" dy="${active ? 16 : 13}">${city.name.en}</tspan></text>
-      </g>`
-    }).join('')}`
-
-  const nodes = [...svg.querySelectorAll<SVGGElement>('.city-node, .future-city')]
-  const inset = svg.querySelector('.map-inset-label')!
-  const captions = nodes.map(node => node.querySelector<SVGTextElement>('.city-caption')!)
-  const boxes = captions.map(label => label.getBBox())
-  for (const hub of CITY_HUBS) {
-    const node = svg.querySelector<SVGGElement>(`[data-city="${hub.id}"]`)!
-    node.onclick = () => select(hub.id)
-    node.onfocus = () => hover(hub.id)
-    node.onmouseenter = (event) => { if (!event.buttons) hover(hub.id) }
-    node.onkeydown = (event) => {
+  const details = svgElement('g', 'atlas-labels')
+  details.setAttribute('aria-hidden', 'true')
+  const layer = svgElement('g', 'map-cities')
+  svg.append(details, layer)
+  const cities = [...CITIES].sort((a, b) => rank(a) - rank(b)).map(city => {
+    const hub = CITY_HUBS.find(h => h.id === city.id)
+    const node = svgElement('g', hub ? 'city-node' : 'future-city')
+    node.dataset.city = city.id
+    node.setAttribute('role', 'button')
+    node.setAttribute('tabindex', '0')
+    node.setAttribute('aria-label', city.jp + ' ' + city.en)
+    if (hub) {
+      node.style.color = hub.colorVar
+      node.onfocus = () => hover(hub.id)
+      node.onmouseenter = event => { if (!event.buttons) hover(hub.id) }
+    }
+    node.innerHTML = (hub
+      ? '<circle r="18" fill="transparent"/><circle r="10" class="pulse-ring"/><circle r="9" class="city-rim"/><circle r="4" class="city-core"/>'
+      : '<circle r="5" class="future-ring"/><circle r="2" class="future-dot"/>') +
+      `<text class="city-caption" lang="ja">${city.jp} <tspan lang="en" x="0" dy="${hub ? 16 : 13}">${city.en}</tspan></text>`
+    layer.append(node)
+    node.onclick = () => select(city)
+    node.onkeydown = event => {
       if (event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
-      if (!event.repeat) select(hub.id)
+      if (!event.repeat) select(city)
     }
-  }
+    const label = node.querySelector('text')!
+    const left = ['osaka', 'kanazawa', 'hiroshima', 'kyoto'].includes(city.id)
+    const dy = city.id === 'osaka' || city.id === 'nagoya' ? 16 : left ? -18 : 0
+    return { city, node, label, left, dy, hub, primary: HOME_CITIES.includes(city.id) }
+  })
+  const measured = new Map(cities.map(({ label }) => [label, label.getBBox()]))
+  const extra = new Map<Place | RoadNumber, SVGGElement>()
 
-  return (f: Frame) => {
-    svg.setAttribute('viewBox', `${f.x} ${f.y} ${f.width} ${f.height}`)
-    // Size labels in screen space, independently of the zoomable coastline.
-    const labelScale = Math.min(1.55, Math.max(0.8, svg.clientHeight / 900)) / f.scale
-    inset.setAttribute('transform', `translate(739 696) scale(${labelScale})`)
-    const taken: { x: number; y: number; right: number; bottom: number }[] = []
-    nodes.forEach((node, i) => {
-      const { x, y } = cities[i]
-      node.setAttribute('transform', `translate(${x} ${y}) scale(${labelScale})`)
-      // On short landscape screens the islands shrink more than their labels.
-      // Give the selectable cities first choice, then move secondary labels apart.
-      const box = boxes[i]
-      const left = x / labelScale + box.x
-      const top = y / labelScale + box.y
-      const opposite = (cities[i].anchor === 'end' ? 1 : -1) * (box.width + 18)
-      const candidates = [[0, 0], [0, -12], [-14, 0], [0, 12], [0, -24], [0, 24],
-        [opposite, 0], [opposite, -12], [opposite, 12], [0, -36], [0, 36]]
-      const [dx, dy] = candidates.find(([u, v]) => !taken.some(r =>
-        left + u < r.right + 2 && left + u + box.width + 2 > r.x &&
-        top + v < r.bottom + 3 && top + v + box.height + 3 > r.y,
-      )) ?? [0, 0]
-      captions[i].setAttribute('transform', `translate(${dx} ${dy})`)
-      taken.push({ x: left + dx, y: top + dy, right: left + dx + box.width, bottom: top + dy + box.height })
-    })
+  return (f: Frame, zoom: number, focus: AtlasCity | undefined, taken: LabelSpace[],
+          places: readonly Place[], refs: readonly RoadNumber[]) => {
+    const w = f.width * f.scale, h = f.height * f.scale
+    const size = Math.min(1.55, Math.max(0.8, h / 900))
+    const scale = size / f.scale
+    const pinObstacles = [...taken]
+    for (const { city, node, label, left, dy, hub, primary } of cities) {
+      const { x, y } = project(f, city)
+      const visible = city !== focus && (primary || zoom > 1.6) && x > 8 && y > 7 && x < w - 8 && y < h - 7
+      if (!visible) {
+        node.style.display = 'none'
+        continue
+      }
+      const box = measured.get(label)!
+      const width = box.width * size, height = box.height * size
+      const r = (hub ? 16 : 8) * size
+      // A padded hit target can overlap nearby pins (Kyoto and Osaka). The
+      // visible circles must never land on another station's name.
+      const dot = (hub ? 9 : 5) * size
+      if (!hub && pinObstacles.some(b => x + dot > b.x && x - dot < b.x + b.width &&
+        y + dot > b.y && y - dot < b.y + b.height)) {
+        node.style.display = 'none'
+        continue
+      }
+      const direction = left ? -1 : 1
+      // Near the edge try the other side, then above and below the pin.
+      const candidates = [[direction, dy], [-direction, dy], [0, -31], [0, 32], [direction, 0], [-direction, 0]]
+      let shown = false
+      for (const [side, offset] of candidates) {
+        const tx = x + (side < 0 ? -width - r : side > 0 ? r : -width / 2)
+        const ty = y - height / 2 + offset * size
+        if (tx < 3 || tx + width > w - 3 || ty < 3 || ty + height > h - 3 ||
+            intersects(taken, tx, ty, width, height)) continue
+        node.setAttribute('transform', `translate(${city.x} ${city.y}) scale(${scale})`)
+        label.setAttribute('transform', `translate(${(tx - x) / size - box.x} ${(ty - y) / size - box.y})`)
+        const caption = { x: tx, y: ty, width, height }
+        taken.push(caption, { x: x - r, y: y - r, width: r * 2, height: r * 2 })
+        pinObstacles.push(caption, { x: x - dot, y: y - dot, width: dot * 2, height: dot * 2 })
+        shown = true
+        break
+      }
+      node.style.display = shown ? '' : 'none'
+    }
+
+    const visible = new Set<Place | RoadNumber>()
+    const capacity = Math.min(32, Math.ceil(w * h / 48000))
+    function add(place: Place | RoadNumber) {
+      const [x, y, jp, en, kind] = place
+      const road = !kind
+      if (!road && visible.size >= capacity) return
+      const label = project(f, { x, y })
+      const width = road ? 14 + jp.length * 7 : Math.max(jp.length * 14, en ? en.length * 7.6 : 0)
+      const height = road ? 19 : 31
+      const left = label.x - width / 2, top = label.y - height / 2
+      if (left < 8 || top < 6 || left + width > w - 8 || top + height > h - 6 ||
+          intersects(taken, left, top, width, height)) return
+      let g = extra.get(place)
+      if (!g) {
+        g = svgElement('g', road ? 'road-shield' : 'atlas-place')
+        if (road) {
+          const badge = svgElement('rect', /^[A-Z]/.test(jp) ? 'motor-number' : 'route-number')
+          badge.setAttribute('x', String(-width / 2))
+          badge.setAttribute('y', '-9')
+          badge.setAttribute('width', String(width))
+          badge.setAttribute('height', '18')
+          badge.setAttribute('rx', '4')
+          g.append(badge)
+        }
+        const name = svgElement('text', kind ?? 'number')
+        name.setAttribute('lang', 'ja')
+        name.setAttribute('y', road ? '4' : '-1')
+        name.textContent = jp
+        if (en) {
+          const alt = svgElement('tspan', 'town-en')
+          alt.setAttribute('lang', 'en')
+          alt.setAttribute('x', '0')
+          alt.setAttribute('dy', '14')
+          alt.textContent = en
+          name.append(alt)
+        }
+        g.append(name)
+        details.append(g)
+        extra.set(place, g)
+      }
+      g.setAttribute('transform', `translate(${x} ${y}) scale(${1 / f.scale})`)
+      visible.add(place)
+      taken.push({ x: left - 15, y: top - 7, width: width + 30, height: height + 14 })
+    }
+    const usedNumbers = new Set<string>()
+    for (const p of places) if (p[4] === 'city') add(p)
+    for (const ref of refs) {
+      if (usedNumbers.size >= Math.min(7, Math.ceil(w * h / 190000))) break
+      if (usedNumbers.has(ref[2])) continue
+      add(ref)
+      if (visible.has(ref)) usedNumbers.add(ref[2])
+    }
+    for (const p of places) if (p[4] !== 'city') add(p)
+    for (const [place, node] of extra) {
+      if (visible.has(place)) continue
+      node.remove()
+      extra.delete(place)
+    }
   }
 }

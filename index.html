@@ -57,12 +57,16 @@
         <div id="japan-map-stage" class="map-stage" role="region" data-i18n-aria-label="japanMapLabel">
           <div id="map-surface">
             <svg id="japan-map" class="japan-map-svg" xmlns="http://www.w3.org/2000/svg"></svg>
-            <div id="city-guide" hidden>
-              <img id="guide-sheet" draggable="false" alt="" />
-              <div id="guide-landmarks" lang="ja"></div>
+            <div id="city-guide">
               <div id="guide-stops"></div>
-              <button id="guide-title" type="button"></button>
-              <div class="guide-key" lang="ja" aria-hidden="true"></div>
+              <button id="guide-title" type="button" hidden></button>
+              <div class="guide-key" hidden>
+                <span data-i18n="mapShinkansen"></span><span data-i18n="mapJrLines"></span>
+                <span data-i18n="mapHighways"></span><span data-i18n="mapRoutes"></span>
+              </div>
+              <button id="map-okinawa" type="button" aria-pressed="false">
+                <span lang="ja">沖縄</span><span lang="en">Okinawa</span>
+              </button>
               <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
             </div>
           </div>
