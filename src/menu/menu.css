@@ -2,6 +2,7 @@
   --bg-base: #06101e;
   --gutter: clamp(20px, 2.8vw, 48px);
   --deck-w: clamp(340px, 27vw, 430px);
+  --map-safe-left: calc(var(--deck-w) + var(--gutter) * 2);
   --rail-base: rgba(125, 185, 240, 0.42);
   --rail-pulse: #ffc34c;
   --rail-pulse-east: #4ce6a8;
@@ -50,8 +51,8 @@
   content: '';
   z-index: -2;
   background:
-    radial-gradient(circle at 66% 52%, rgba(6, 16, 30, 0.24) 0%, rgba(5, 13, 25, 0.88) 78%),
-    linear-gradient(90deg, rgba(5, 13, 25, 0.94) 0%, rgba(5, 13, 25, 0.56) 44%, rgba(5, 13, 25, 0.5) 100%);
+    radial-gradient(circle at 58% 50%, rgba(10, 25, 43, 0.28) 0%, rgba(7, 19, 34, 0.76) 84%),
+    rgba(8, 22, 38, 0.42);
 }
 
 /* Left Floating Command Deck */

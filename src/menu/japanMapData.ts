@@ -8,13 +8,14 @@ export type AtlasId = AtlasCity['id']
 // Only these cities control station filters. Every city can be explored on the map.
 export interface CityHub {
   readonly id: CityId
+  readonly coreStationId: string
   readonly region: Localized
   readonly colorVar: string
 }
 
 export const CITY_HUBS: readonly CityHub[] = [
-  { id: 'tokyo', region: { 'zh-CN': '关东 · 东京', en: 'Tokyo' }, colorVar: 'var(--beacon-tokyo)' },
-  { id: 'osaka', region: { 'zh-CN': '关西 · 大阪', en: 'Osaka' }, colorVar: 'var(--beacon-osaka)' },
+  { id: 'tokyo', coreStationId: 'tokyo', region: { 'zh-CN': '关东 · 东京', en: 'Tokyo' }, colorVar: 'var(--beacon-tokyo)' },
+  { id: 'osaka', coreStationId: 'osaka', region: { 'zh-CN': '关西 · 大阪', en: 'Osaka' }, colorVar: 'var(--beacon-osaka)' },
 ]
 
 export function cityById(id: AtlasId): AtlasCity {

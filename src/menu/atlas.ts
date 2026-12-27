@@ -58,8 +58,8 @@ function drawSheet(data: Sheet, key: string) {
   group.dataset.sheet = key
   if (!national) {
     const sea = svgElement('rect', 'ocean')
-    const [x, y] = regional ? [-1, -1] : key.split('-').map(Number)
-    const size = regional ? TILE * 48 : TILE
+    const [x, y] = regional ? [-32, -32] : key.split('-').map(Number)
+    const size = regional ? TILE * 128 : TILE
     sea.setAttribute('x', String(x * TILE))
     sea.setAttribute('y', String(y * TILE))
     sea.setAttribute('width', String(size))

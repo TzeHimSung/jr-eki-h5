@@ -3,16 +3,15 @@ import { getLocale, t } from '../i18n/index.ts'
 import type { CityId, StationEntry } from '../stations/registry.ts'
 import { CITIES, STOPS } from './cityGuides.ts'
 import { CITY_HUBS, type AtlasCity } from './japanMapData.ts'
-import { project, type Frame } from './mapCamera.ts'
+import { project, type Camera, type Frame, type Point } from './mapCamera.ts'
 
 export interface LabelSpace { x: number; y: number; width: number; height: number }
 
-function nearestCity(f: Frame) {
-  const x = f.x + f.width / 2, y = f.y + f.height / 2
+function nearestCity(center: Point) {
   let closest: AtlasCity | undefined
   let distance = 1160
   for (const city of CITIES) {
-    const d = Math.hypot(city.x - x, city.y - y)
+    const d = Math.hypot(city.x - center.x, city.y - center.y)
     if (d < distance) {
       distance = d
       closest = city
@@ -23,7 +22,7 @@ function nearestCity(f: Frame) {
 
 export function createCityGuide(
   stations: readonly StationEntry[],
-  onCity: (id: CityId) => void,
+  onCity: (id: CityId, trigger: HTMLElement) => void,
   onStation: (station: StationEntry, trigger: HTMLElement) => void,
   onIslands: (expand: boolean) => void,
 ) {
@@ -33,7 +32,14 @@ export function createCityGuide(
   const islands = el<HTMLButtonElement>('map-okinawa')
   const [primary, secondary] = islands.querySelectorAll('span')
   const surface = el('map-surface')
-  const controls = [title, islands, legend, ...document.querySelectorAll<HTMLElement>('.map-credit, .map-controls, .language-switch')]
+  const controls = [
+    title,
+    islands,
+    legend,
+    ...document.querySelectorAll<HTMLElement>(
+      '.deck-card, .deck-utility, #menu footer, .map-credit, .map-controls, .language-switch',
+    ),
+  ]
   islands.insertAdjacentHTML('afterbegin', icon('southwest'))
   islands.onclick = () => onIslands(islands.getAttribute('aria-pressed') !== 'true')
 
@@ -61,9 +67,10 @@ export function createCityGuide(
     secondary.hidden = expanded
   }
 
-  function draw(f: Frame, zoom: number, expanded: boolean) {
+  function draw(f: Frame, view: Camera, expanded: boolean, safeLeft = 0) {
     const w = f.width * f.scale, h = f.height * f.scale
-    const city = zoom >= 49 ? nearestCity(f) : undefined
+    const zoom = view.zoom
+    const city = zoom >= 38 ? nearestCity(view) : undefined
     const occupied: LabelSpace[] = []
     if (islands.getAttribute('aria-pressed') !== String(expanded)) renderLocale(expanded)
     islands.hidden = !expanded && zoom > 1.25
@@ -76,14 +83,14 @@ export function createCityGuide(
         title.innerHTML = `<strong lang="ja">${city.jp}</strong> <span lang="en">${city.en}</span>`
         title.style.setProperty('--beacon', hub?.colorVar ?? 'var(--rail-pulse-east)')
         title.disabled = !hub
-        title.onclick = hub ? () => onCity(hub.id) : null
+        title.onclick = hub ? () => onCity(hub.id, title) : null
       } else delete title.dataset.guide
     }
     const mobile = window.innerWidth <= 960
     const area = surface.getBoundingClientRect()
     for (const control of controls) {
       const r = control.getBoundingClientRect()
-      if (r.width && r.bottom > area.top) {
+      if (r.width && r.bottom > area.top && r.top < area.bottom) {
         occupied.push({ x: r.x - area.x, y: r.y - area.y, width: r.width, height: r.height })
       }
     }
@@ -92,7 +99,7 @@ export function createCityGuide(
     const visible = []
     for (const { button, point, caption } of pins) {
       const { x, y } = project(f, point)
-      button.hidden = zoom < 49 || f.scale < .075 || x < 13 || x > w - 13 || y < 13 || y > h - 16
+      button.hidden = zoom < 38 || f.scale < .075 || x < 13 || x > w - 13 || y < 13 || y > h - 16
       if (button.hidden) continue
       button.style.left = x + 'px'
       button.style.top = y + 'px'
@@ -100,8 +107,9 @@ export function createCityGuide(
       visible.push({ x, y, caption })
     }
     const width = mobile ? 99 : 118, height = mobile ? 38 : 46
+    const cx = (w + safeLeft) / 2
     for (const { x, y, caption } of visible) {
-      const outside = (x >= w / 2 ? 1 : -1) * (22 + width / 2)
+      const outside = (x >= cx ? 1 : -1) * (22 + width / 2)
       const vertical = 23 + height / 2
       const positions = [[outside, 0], [-outside, 0], [0, -vertical], [0, vertical]]
       const match = positions.find(([dx, dy]) => {

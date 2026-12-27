@@ -19,6 +19,13 @@ test('Detailed map coverage and station availability are independent', () => {
 test('Every registered station maps cleanly to a unique Japan map city hub with metadata', () => {
   const hubIds = new Set(CITY_HUBS.map((h) => h.id))
   assert.equal(hubIds.size, CITY_HUBS.length)
+  for (const hub of CITY_HUBS) {
+    const core = stations.find((s) => s.id === hub.coreStationId)
+    assert.ok(core, `Hub ${hub.id} references unknown coreStationId ${hub.coreStationId}`)
+    assert.equal(core.cityId, hub.id, `Hub ${hub.id} core station must belong to the same city`)
+  }
+  assert.equal(CITY_HUBS.find((h) => h.id === 'tokyo')?.coreStationId, 'tokyo')
+  assert.equal(CITY_HUBS.find((h) => h.id === 'osaka')?.coreStationId, 'osaka')
   for (const station of stations) {
     assert.ok(hubIds.has(station.cityId), `Station ${station.id} references unknown city ${station.cityId}`)
     assert.ok(station.japanese.trim(), `Station ${station.id} missing Japanese name`)

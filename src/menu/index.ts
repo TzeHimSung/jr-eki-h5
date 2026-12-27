@@ -50,7 +50,18 @@ export function stationMenu(select: (station: StationEntry) => void) {
     if (backdropLevel) backdropLevel.textContent = station.backdrop.level
   }
 
+  function coreStation(cityId: CityId) {
+    const hub = CITY_HUBS.find((c) => c.id === cityId)
+    return (
+      (hub ? stations.find((s) => s.id === hub.coreStationId && s.cityId === cityId) : undefined) ??
+      stations.find((s) => s.cityId === cityId && s.enabled) ??
+      stations.find((s) => s.cityId === cityId)
+    )
+  }
+
   function cityLeadStation(cityId: CityId) {
+    const core = coreStation(cityId)
+    if (core?.backdrop) return core
     return (
       stations.find((s) => s.cityId === cityId && s.enabled && s.backdrop) ??
       stations.find((s) => s.cityId === cityId && s.backdrop)
@@ -58,6 +69,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
   }
 
   // Keep #station-list buttons in exact registry order for keyboard Tab entry & E2E contracts.
+  const buttonByStation = new Map<string, HTMLButtonElement>()
   const buttons = stations.map((station) => {
     const button = document.createElement('button')
     button.type = 'button'
@@ -86,6 +98,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
       button.onfocus = () => applyBackdrop(station)
     }
     list.append(button)
+    buttonByStation.set(station.id, button)
     return button
   })
 
@@ -95,7 +108,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
     pill.type = 'button'
     pill.className = 'city-pill'
     pill.dataset.cityFilter = cityId ?? 'all'
-    pill.onclick = () => setCity(cityId, true)
+    pill.onclick = () => setCity(cityId, true, pill)
     if (cityId) {
       pill.onmouseenter = () => applyBackdrop(cityLeadStation(cityId))
     }
@@ -105,8 +118,8 @@ export function stationMenu(select: (station: StationEntry) => void) {
 
   const japanMap = createJapanMap({
     stations,
-    onSelectCity(cityId) {
-      setCity(cityId, true)
+    onSelectCity(cityId, trigger) {
+      setCity(cityId, true, trigger)
     },
     onHoverCity(cityId) {
       applyBackdrop(cityLeadStation(cityId))
@@ -130,11 +143,16 @@ export function stationMenu(select: (station: StationEntry) => void) {
     })
   }
 
-  function setCity(cityId: CityId | null, animate: boolean) {
+  function setCity(cityId: CityId | null, animate: boolean, trigger?: HTMLElement | SVGElement) {
     selectedCity = cityId
+    const core = cityId ? coreStation(cityId) : undefined
     if (cityId) applyBackdrop(cityLeadStation(cityId))
     syncCityFilterUI()
-    japanMap.setSelectedCity(cityId, animate)
+    if (core) {
+      japanMap.focusStation(core, trigger ?? buttonByStation.get(core.id)!, { animate })
+    } else {
+      japanMap.setSelectedCity(cityId, animate)
+    }
   }
 
   function report(value: number, message: MessageKey) {

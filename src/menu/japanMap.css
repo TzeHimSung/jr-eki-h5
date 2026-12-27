@@ -1,6 +1,6 @@
 .map-stage {
   position: absolute;
-  inset: 0 0 0 calc(var(--deck-w) + var(--gutter));
+  inset: 0;
   z-index: 10;
   isolation: isolate;
   transition: opacity 0.3s ease;
@@ -124,7 +124,7 @@
 #map-okinawa {
   position: absolute;
   bottom: 24px;
-  left: var(--gutter);
+  left: var(--map-safe-left);
   gap: 6px;
   height: 40px;
   padding: 0 12px;
@@ -139,7 +139,7 @@
 #map-okinawa svg { color: var(--yellow); width: 17px; height: 17px; }
 #map-okinawa[aria-pressed=true] svg { transform: rotate(180deg); }
 #guide-title {
-  left: var(--gutter);
+  left: var(--map-safe-left);
   top: clamp(18px, 3vh, 36px);
   align-items: baseline;
   background: transparent;
@@ -195,7 +195,7 @@
 }
 .map-credit { right: var(--gutter); text-underline-offset: 3px; }
 .guide-key {
-  left: var(--gutter);
+  left: var(--map-safe-left);
   display: flex;
   gap: 16px;
   background: #051321e6;

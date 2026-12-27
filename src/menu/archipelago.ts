@@ -17,7 +17,7 @@ function rank(city: AtlasCity) {
 // Keep the large-city labels and their focus targets stable as more places appear.
 export function drawArchipelago(
   svg: SVGSVGElement,
-  select: (city: AtlasCity) => void,
+  select: (city: AtlasCity, trigger: SVGElement) => void,
   hover: (id: CityId) => void,
 ) {
   const details = svgElement('g', 'atlas-labels')
@@ -41,11 +41,11 @@ export function drawArchipelago(
       : '<circle r="5" class="future-ring"/><circle r="2" class="future-dot"/>') +
       `<text class="city-caption" lang="ja">${city.jp} <tspan lang="en" x="0" dy="${hub ? 16 : 13}">${city.en}</tspan></text>`
     layer.append(node)
-    node.onclick = () => select(city)
+    node.onclick = () => select(city, node)
     node.onkeydown = event => {
       if (event.key !== 'Enter' && event.key !== ' ') return
       event.preventDefault()
-      if (!event.repeat) select(city)
+      if (!event.repeat) select(city, node)
     }
     const label = node.querySelector('text')!
     const left = ['osaka', 'kanazawa', 'hiroshima', 'kyoto'].includes(city.id)
