@@ -1,4 +1,4 @@
-import { orientedRect, type Rect, type Seat } from '../../../core/world.ts'
+import { orientedRect, type Point, type Rect, type Seat } from '../../../core/world.ts'
 import { type Site, type floorplan } from '../../../kit/floorplan.ts'
 import { chair } from '../../../kit/seating.ts'
 
@@ -51,6 +51,13 @@ export function diningArea(plan:Plan,id:string,y:number,base:Site = {x:0,z:0,yaw
     return rec
   }
   return { id, y, base, table, seats, fixtures, tables }
+}
+
+// Transparent leaves are not camera colliders. Stop the seated orbit
+// at the real glass line, not the outside of the building.
+export function encloseSeats(seats:readonly Seat[],{x0,x1,z0,z1}:Rect) {
+  const ring:Point[]=[[x0,z0],[x1,z0],[x1,z1],[x0,z1]]
+  for (const s of seats) s.enclosure=ring
 }
 
 // The arrival region is the whole customer room except physical fixtures

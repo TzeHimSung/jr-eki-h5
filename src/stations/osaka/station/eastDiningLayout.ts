@@ -1,6 +1,6 @@
 import type { Rect, Spawn } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
-import { customerArea, diningArea } from './diningLayout.ts'
+import { customerArea, encloseSeats, diningArea } from './diningLayout.ts'
 
 export const eastDiningPlan = floorplan()
 export const eastDiningBounds: Rect = { x0:53.01, x1:61.797, z0:15.916, z1:42.214, y:0 }
@@ -56,6 +56,8 @@ for (const [i,z] of [36.66, 38.715, 40.71].entries()) {
   piccolo.table(58.845, z, 'table', 4, 0, 1, 0.619)
   piccolo.table(61.218, z, 'table', 2, 0, -1)
 }
+encloseSeats(goemon.seats, room(pasta.x, rear, northPartition.z1, middlePartition.z0))
+encloseSeats(piccolo.seats, room(curry.x, rear, middlePartition.z1, southPartition.z0))
 export const eastDiningSeats = [...goemon.seats, ...piccolo.seats]
 export const eastDiningStaff: (Spawn & { role:'food' })[] = [
   { x:54.42, y:0, z:16.89, yaw:west, role:'food' },

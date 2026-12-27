@@ -234,11 +234,11 @@ import { gateServices } from './station/gateServiceLayout.ts'
 import { hallSeats, hallSeatPlan } from './station/hallSeating.ts'
 import { lostHeight, lostPlan, lostStaff } from './station/lostPropertyLayout.ts'
 import { islandsPlan, islandsStaff } from './station/centralIslandsLayout.ts'
-import { courtDining, cafeStaff as northCourtStaff, northCourtSeats } from './station/courtDiningLayout.ts'
-import { eastDiningPlan, eastDiningStaff, eastDiningSeats } from './station/eastDiningLayout.ts'
-import { entreePlan, entreeStaff } from './station/entreeLayout.ts'
-import { pharmacyPlan, pharmacyStaff, pharmacySeats } from './station/courtPharmacyLayout.ts'
-import { palettePlan, paletteStaff } from './station/laPaletteLayout.ts'
+import { courtDining, deliBounds, parfaitBounds, cafeStaff as northCourtStaff, northCourtSeats } from './station/courtDiningLayout.ts'
+import { eastDiningPlan, eastDiningBounds, eastDiningStaff, eastDiningSeats } from './station/eastDiningLayout.ts'
+import { entreePlan, entreeBounds, entreeStaff } from './station/entreeLayout.ts'
+import { pharmacyPlan, pharmacyBounds, pharmacyStaff, pharmacySeats } from './station/courtPharmacyLayout.ts'
+import { palettePlan, paletteBounds, paletteStaff } from './station/laPaletteLayout.ts'
 import { courtHeight, southCourtPlan, southCourtStaff } from './station/southCourtLayout.ts'
 import { paidServices } from './station/paidServices.ts'
 import { eastServicePlan } from './station/centralEastLayout.ts'
@@ -666,6 +666,12 @@ export function floorLabel(p: Pos) {
 // polyFlags so cross-Umeda A* queries stay well below Detour's uint16 65535 maxNodes ceiling.
 // Base transit corridors (B2-2F, JR 3F Bridge, 3F Sky Corridor, 5F Toki Plaza) remain 0x0001.
 export const navZones: readonly NavZone[] = [
+  // The customer aisles are destinations, not public transit links.
+  // Reuse the south commercial flag: a query includes both endpoints'
+  // sectors, while long routes need not explore every rack and table.
+  ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds].map(
+    ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),
+  ),
   // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
   { flag: 0x0002, yMin: 15, x0: -130, x1: -26.5, z0: -122, z1: -50 },
   { flag: 0x0002, yMin: 15, x0: 19.5, x1: 130, z0: -122, z1: -50 },

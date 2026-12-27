@@ -33,8 +33,7 @@ function paving(b:Shop) {
       finish(x,Z)
       finish(X,Z)
       finish(X,z)
-      if(x===q.tie0)indices.push(n,n+1,n+2,n,n+2,n+3)
-      else indices.push(n,n+1,n+3,n+1,n+2,n+3)
+      indices.push(n,n+1,n+3,n+1,n+2,n+3)
     }
   }
   plate(q.taper,q.west-0.001,q.leftWall+0.01,q.end)

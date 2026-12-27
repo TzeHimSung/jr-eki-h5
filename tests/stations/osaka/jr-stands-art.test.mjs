@@ -173,4 +173,11 @@ test('Menya has seats under the long wall menu, a screened standing counter, and
   assert.equal(visibleGap(menyaDoor.x+0.46),true)
   assert.equal(visibleGap(menyaDoor.x-0.52),true)
   assert.equal(visibleGap(menyaDoor.x-2.71),false)
+  for(const dir of [-1,1]){
+    const near=new Vector3(60.407,1.38,menyaDoor.z+dir*1.058)
+    update({x:near.x,y:0,z:near.z})
+    scene.updateMatrixWorld(true)
+    const touch=new Raycaster(near,new Vector3(1,0,0),0,0.27).intersectObject(door,true)
+    assert.equal(touch.length,0,'door sliding behind its jamb leaves the player capsule clear')
+  }
 })

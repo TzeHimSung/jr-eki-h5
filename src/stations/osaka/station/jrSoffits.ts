@@ -10,6 +10,7 @@ import { paletteBounds } from './laPaletteLayout.ts'
 import { pharmacyBounds } from './courtPharmacyLayout.ts'
 import { southRetail } from './southCourtLayout.ts'
 import { midoCorner } from './jrGateLayout.ts'
+import { eastDiningBounds } from './eastDiningLayout.ts'
 import { gardenLink } from '../districts/umekita/ggoLayout.ts'
 import { ramps, umekita } from '../layout.ts'
 import { crossing } from './jrMezzanine.ts'
@@ -297,8 +298,18 @@ export function jrPanels() {
       }
       return true
     }
-    // The East Passage restaurants and counter supply their own ceilings.
-    if (a.y === 0 && a.x0 === midoCorner.x0 && a.z0 === midoCorner.z0 && !a.paid) return true
+    // Only the shop footprints have their own lids. Keep the short
+    // public return to the South Gate covered by the hall's soffit.
+    if (a.y === 0 && a.x0 === midoCorner.x0 && a.z0 === midoCorner.z0 && !a.paid) {
+      const tile = { x0:u-w/2, x1:u+w/2, z0:v-d/2, z1:v+d/2 }
+      for (const part of subtractRect(tile, eastDiningBounds)) {
+        const X=x-u+(part.x0+part.x1)/2, Z=z-v+(part.z0+part.z1)/2
+        const width=part.x1-part.x0, depth=part.z1-part.z0
+        b.block(X,y,Z,width,0.11,depth,0xf1ede4,ribbedWhite)
+        if (width>1 && depth>1) spot(X,Z,0.177)
+      }
+      return true
+    }
     // A continuous ceiling spans the LUCUA East retail aisle and both recessed banks.
     if (a.y === 0 && u > 16.6 && u < 109.7 && v < -60 && v >= -76) return true
     // Close the omitted 1F North Hall architectural soffit (west: LUCUA 1100 <-> INOGATE/West Gate,

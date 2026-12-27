@@ -789,7 +789,7 @@ g.pin(
   '赤福 · UMEST 西口', 'Akafuku · UMEST West Gate', akafuku.jp + ' エキマルシェ大阪ウメスト店',
   '西口闸外北翼的伊势点心柜台，位于泡芙店北侧。',
   'Ise sweets counter north of the cream puff shop, outside the West Gate.',
-  { arrival: [orientedRect(0, akafuku.x0 - 1, akafukuZ, 1.94, akafuku.z1 - akafuku.z0 - 1, 0)] },
+  { aliases: [akafuku.jp, akafuku.en], arrival: [orientedRect(0, akafuku.x0 - 1, akafukuZ, 1.94, akafuku.z1 - akafuku.z0 - 1, 0)] },
 )
 g.pin(
   0,

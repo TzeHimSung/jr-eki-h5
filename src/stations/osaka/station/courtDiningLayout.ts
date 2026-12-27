@@ -1,6 +1,6 @@
 import { floorplan } from '../../../kit/floorplan.ts'
 import { type Seat, type Spawn } from '../../../core/world.ts'
-import { customerArea, diningArea } from './diningLayout.ts'
+import { customerArea, encloseSeats, diningArea } from './diningLayout.ts'
 
 export const courtDining = floorplan()
 const g = courtDining.at()
@@ -60,6 +60,7 @@ for (const [row,z] of [12.6,14.67,16.74,18.81,22.22,24.29,26.36,28.43,30.50,32.5
   }
 }
 deli.table(31.943,9.919,'counter',3,0,1,0.78)
+encloseSeats(deli.seats,{...deliBounds,z1:south.z})
 // Facing timber chairs by the glazed bay next to Tabibento.
 const outside=Array.from({length:5},(_,i)=>deli.table(30.952+i*0.714,6.821,'terrace',2,0,1,0.672))
 const terrace=outside[2].seats[0].stand
@@ -131,4 +132,5 @@ g.pin(0,42.211,17.633,parfait.id,'mall',
   'Enter from the east by the parfait display. Counter on the left, window seating on the right.',
   {arrival:[customerArea(courtDining,frame(38.653,45.485,9.25,33.77))],
     aliases:['からふね屋CAFE','からふね屋 CAFE','からふね屋 CAFE 大阪店','からふね屋カフェ','からふね屋','parfait','圣代','Karafuneya']})
+encloseSeats(parfait.seats,{...parfaitBounds,x1:east.x})
 export const northCourtSeats: Seat[] = [...deli.seats,...parfait.seats]

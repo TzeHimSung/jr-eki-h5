@@ -98,6 +98,31 @@ test('The seated shoulder rig clears padded headrests and stays inside the Platf
   }
 })
 
+test('A seated view stays inside the restaurant when the automatic glass door closes',async()=>{
+  const {seatView}=await import('../../../src/core/seating.ts')
+  const {piccolo,goemon,eastDiningDoors}=await import('../../../src/stations/osaka/station/eastDiningLayout.ts')
+  const {parfait,deli,cafeDoors}=await import('../../../src/stations/osaka/station/courtDiningLayout.ts')
+  const {menyaSeats,menyaDoor}=await import('../../../src/stations/osaka/station/menyaLayout.ts')
+  for (const [chairs,door] of [
+    [piccolo.seats,eastDiningDoors[1]],[goemon.seats,eastDiningDoors[0]],
+    [menyaSeats,menyaDoor],[parfait.seats,cafeDoors[1]],[deli.seats.filter(s=>s.z>9),cafeDoors[0]],
+  ]) {
+    let examples=0
+    for(const seat of chairs){
+      for(const du of [-.53,0,.53]){
+        const v={x:door.x-seat.x+du*Math.cos(door.yaw),z:door.z-seat.z-du*Math.sin(door.yaw)}
+        const d=Math.hypot(v.x,v.z)
+        if (d>4.65)continue
+        const eye={...seat,y:seat.height+0.842}
+        const length=seatView(seat,eye,{x:v.x/d,y:0,z:v.z/d},4.85)
+        assert.ok(length>0.15 && length < d-0.15,seat.id+' camera '+length+' through door at '+d)
+        examples++
+      }
+    }
+    assert.ok(examples,door.id)
+  }
+})
+
 test('Cafe guests step around the back of a window chair, then retrace the arc to the same aisle',async t=>{
   const { northCourtSeats }=await import('../../../src/stations/osaka/station/courtDiningLayout.ts')
   const c=await controller({root:new Group(),animate(){}},new PerspectiveCamera(),w)

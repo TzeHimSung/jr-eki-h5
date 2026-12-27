@@ -194,8 +194,9 @@ export function travellerMotion(bones: Bone[], scale: number) {
     if (seat) {
       for (const i of [5, 9]) {
         const side = i === 5 ? 1 : -1
-        bones[i].quaternion.slerp(elbow.setFromEuler(angles.set(-0.29, 0, -side * 0.51, 'XZY')), seat)
-        bones[i + 1].quaternion.slerp(elbow.setFromEuler(angles.set(0.05, -side * 0.294, -side * 0.39, 'XYZ')), seat)
+        // Rest the forearms above the lap, behind the table edge.
+        bones[i].quaternion.slerp(elbow.setFromEuler(angles.set(0.56, 0, -side * 0.51, 'XZY')), seat)
+        bones[i + 1].quaternion.slerp(elbow.setFromEuler(angles.set(-0.62, 0, -side * 1.04, 'XYZ')), seat)
       }
     }
     if (!jump && contact && weight > 0.3) return run > 0.5 ? 'run' : 'walk'

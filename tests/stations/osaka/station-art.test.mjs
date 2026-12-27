@@ -29,10 +29,13 @@ test('The extended Bridge Gate leaves both the approach to its counters and the 
     assert.equal(ray.intersectObjects(meshes, false).length, 0, 'obstruction before service face z=' + z)
   }
 })
-test('South gate AED sits beyond the last locker, on the public side', () => {
+test('South Gate AED is on the public face of the east pier beside fare adjustment, not across the west lockers', () => {
   const south = gates.find((g) => g.id === 'south')
   const aed = southGatePublicFacilities.find((f) => f.id === 'southGatePublicAed')
-  assert.ok(aed.x + aed.w / 2 < south.x - south.endV)
+  // JR station map 20104 shows the AED by the east-end fare machines.
+  assert.ok(Math.abs(aed.x - (south.x + south.pierV)) < 0.12)
+  assert.ok(aed.x - aed.w / 2 > south.x - south.cabinets[0])
+  assert.ok(aed.z - aed.d/2 >= south.z + 0.75)
   assert.ok(aed.z > south.z)
 })
 

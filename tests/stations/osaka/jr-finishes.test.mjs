@@ -174,6 +174,17 @@ test('The lower stairs rise into an actual soffit, not an unlined opening throug
   }
 })
 
+test('The hall ceiling closes the public return behind Piccolo without dropping lights into the restaurant', () => {
+  tick(0, {x:56,y:0,z:43.1})
+  for (const [x,z] of [[53.46,43.751],[55.95,42.645],[58.443,44.272],[61.276,45.66]]) {
+    assert.equal(walkY(x,0,z),0)
+    const hits=ray(scene,x,1.64,z,0,1,0,2.72)
+    assert.ok(hits.some(h=>h.point.y>3.82&&h.point.y<4.24),[x,z].join())
+  }
+  const inside=ray(scene,55.56,1.822,33.88,0,1,0,2.27)
+  assert.ok(inside.length && inside[0].point.y>3.73)
+})
+
 test('The underside of each paid mezzanine has a finished ceiling at 1F with the Sakurabashi stair cut through it', () => {
   tick(0, { x: -70, y: 0, z: 20 })
   for (const [x, z] of [

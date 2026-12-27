@@ -87,6 +87,10 @@ test('The five paid counters are not public shops. The noodle bar has an indoor 
     }
   }
   const main=pin(ids[4])
+  for(const term of ['麺家','menya','面家']){
+    const exact=w.places.filter(q=>searchRank(q,term)===0)
+    assert.deepEqual(exact.map(q=>q.id),[main.id],term+' must lead inside before suggesting a machine')
+  }
   const bar=check('menyaStanding',true)
   for(const id of ['menyaTicket1','menyaTicket2','menyaPickup','menyaReturn','menyaWater','menyaStanding']){
     const a=check(id,true)

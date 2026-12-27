@@ -53,7 +53,7 @@ async function traveller(t) {
     })
     const [pelvis, chest] = mesh.skeleton.bones
     const shade = hero.root.children.find((child) => child.isMesh)
-    return { feet, step, hips: pelvis.matrixWorld.elements[13], yaw: chest.rotation.y,
+    return { mesh, feet, step, hips: pelvis.matrixWorld.elements[13], yaw: chest.rotation.y,
       shadowY: shade.position.y, opacity: shade.material.opacity }
   }
   return frame
@@ -166,6 +166,23 @@ test('落座后骨盆贴合座面、鞋底贴地，坐下和起身不产生脚�
     }
     for (let j = 29; j >= 0; --j) assert.equal(frame(0, undefined, { height, amount: j/30 }).step, undefined)
     assert.ok(Math.abs(frame(0).hips - standing.hips) < 0.01)
+  }
+})
+
+test('在餐桌和吧台前落座，双臂不穿过桌板', async t => {
+  const frame = await traveller(t)
+  const p = new Vector3()
+  for (let n = 0; n < 300; n++) {
+    const {mesh} = frame(0, undefined, {height:0.49, amount:1})
+    if (n % 30) continue
+    // Coordinates relative to the cushion centre. Test full skinning and
+    // breathing, not just the elbow joints.
+    let inside = 0
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i++) {
+      mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld)
+      if (Math.abs(p.x) < 0.4 && p.z >= 0.296 && p.y >= 0.682 && p.y <= 0.784) inside++
+    }
+    assert.equal(inside, 0, 'seated frame ' + n)
   }
 })
 

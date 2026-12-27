@@ -14,7 +14,7 @@ export const courtLip = {
   west: -16.814, westSide:left.to.x-left.w, eastSide:right.to.x+right.w, back:courtWell.foot,
   westToe:44.528, eastToe:47.295, taxiToe:35.812, run:1.354, treads:3,
   apron:10, seam:48.994, cut:28.96,
-  taper:-22.903, crest:58.013, flat:60.683, end:61.811, leftWall:46.05,
+  taper:-22.903, crest:58.013, flat:59.856, end:61.811, leftWall:46.05,
   tie0:20.249, tie1:24.841,
 }
 const q = courtLip

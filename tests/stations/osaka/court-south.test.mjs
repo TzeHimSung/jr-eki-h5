@@ -54,6 +54,30 @@ test('The steps flanking the CROST entrance and the taxi steps are on 1F, not un
   }
 })
 
+test('The slope to the south building sills meets both diagonals of the rendered paving',async t=>{
+  const previous=globalThis.document
+  const ctx=new Proxy({},{get:()=>()=>ctx})
+  t.after(()=>{ if(previous)globalThis.document=previous;else delete globalThis.document })
+  globalThis.document={createElement:()=>({getContext:()=>ctx})}
+  const {Raycaster,Scene,Vector3}=await import('three')
+  const {southCourtArt}=await import('../../../src/stations/osaka/station/southCourtArt.ts')
+  const {courtLip:q}=await import('../../../src/stations/osaka/station/southCourtLayout.ts')
+  const scene=new Scene()
+  const visit=southCourtArt(scene)
+  visit(pt(22.545,59.348,0.18))
+  scene.updateMatrixWorld(true)
+  for(const [a,b] of [[q.tie0,q.tie1],[q.taper,q.west]]) {
+    for(const i of [0.25,0.5,0.75])for(const j of [0.25,0.5,0.75]){
+      const x=a+i*(b-a),z=q.crest+j*(q.flat-q.crest)
+      const y=w.walkY(x,0,z,.36)
+      assert.ok(y!==undefined)
+      const ray=new Raycaster(new Vector3(x,0.9,z),new Vector3(0,-1,0),0,1)
+      const hit=ray.intersectObject(scene,true)[0]
+      assert.ok(hit && Math.abs(hit.point.y-y-0.019)<0.001,[x,z,y,hit?.point.y].join(','))
+    }
+  }
+})
+
 test('La Palette visitors can choose either opening but the 1F cross-aisle bypasses the shop',async t=>{
   const guide=await makeGuide(w,async file=>gunzipSync(readFileSync('public/stations/osaka/'+file)))
   t.after(guide.dispose)

@@ -226,7 +226,7 @@ function booth(b: Shop, s: Stand) {
   const counter = b.at({ x: 0, z: kind === 'menya' ? -menyaInset : -0.119, yaw: 0 })
   if (kind === 'kiosk' || kind === 'heart') convenience(counter, width, depth, s.id, kind === 'kiosk')
   else if (kind === 'iicot') iicot(counter)
-  else midoCase(counter, kind, width, depth)
+  else midoCase(counter, kind === 'menya' ? 'menyaPaid' : kind, width, depth)
 }
 
 function rack(scene: T.Object3D, name: string, items: Stand[]) {

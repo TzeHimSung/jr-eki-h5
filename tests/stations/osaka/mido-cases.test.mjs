@@ -11,7 +11,8 @@ const cases = [
   ['bento', 5.36, 2.52, ['旅の幕の内弁当', '柿の葉すし']],
   ['bento', 3.92, 1.70, ['旅の幕の内弁当', 'お茶']],
   ['warabi', 4.42, 2.87, ['本わらび餅', '元祖ぷりん大福', 'いちご大福', 'みかん大福']],
-  ['menya', 7.82, 8.033, ['食券', '鶏天うどん', 'かき揚げそば']],
+  ['menya', 7.82, 4.72, ['食券', '鶏天うどん', 'かき揚げそば']],
+  ['menyaPaid', 7.82, 8.033, ['食券', '鶏天うどん', 'かき揚げそば']],
   ['potato', 4.52, 2.74, ['ポテトアップルパイ', 'スイートポテト', '大学いも']],
 ]
 
@@ -26,7 +27,7 @@ for (const [kind, width, depth, tickets] of cases) {
     for (const word of words) assert.doesNotMatch(word, /[¥￥円]/)
     const face = (x, y) => new Raycaster(new Vector3(x, y, 0), new Vector3(0, 0, -1))
       .intersectObject(scene, true).find(i => !i.object.material.transparent)
-    if (kind === 'menya') {
+    if (kind === 'menya' || kind === 'menyaPaid') {
       for (const x of [-1.78, 1.78]) for (const y of [1.2, 1.38, 1.58])
         assert.ok(face(x, y)?.object.material.alphaTest > 0, 'ticket screen')
       assert.ok(face(0, 0.85)?.distance > 1, 'visible counter behind entrance')
