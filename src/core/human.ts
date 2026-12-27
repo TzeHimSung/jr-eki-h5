@@ -104,11 +104,64 @@ export function actorPose(bones: T.Bone[], phase: number, speed: number, time: n
   }
 }
 
-export const winterShader = `#include <map_fragment>
-      if(tailoring.x<.33333 && tailoring.y<.5){
-        float f=dot(diffuseColor.rgb,vec3(.28,.58,.14));
-        vec3 cloth=outerwear*(.24+min(1.08,sqrt(max(f,.0))*1.61));
-        diffuseColor.rgb=mix(diffuseColor.rgb*1.21,mix(cloth,diffuseColor.rgb,.17),smoothstep(8.37,9.33,tailoring.z));
-      }else if(tailoring.x>.66667){
-        diffuseColor.rgb*=hairTint;
-      }`
+// Garment panels and patterns stay in the rest pose during skinning.
+// The close-up rig and the two instanced tiers use the same atlas and finish.
+export function winterShader(shader: T.WebGLProgramParametersWithUniforms, batched = false) {
+  const panels = 'flat varying float panel; varying vec3 cutPosition;\n'
+  shader.vertexShader = 'attribute float garment;\n' + panels + shader.vertexShader.replace(
+    '#include <uv_vertex>',
+    '#include <uv_vertex>\n panel = garment; cutPosition = position;',
+  )
+  shader.fragmentShader =
+    (batched ? 'flat varying' : 'uniform') + ' vec3 outerwear;\n' +
+    (batched ? 'flat varying' : 'uniform') + ' float fabric;\n' +
+    panels + shader.fragmentShader.replace('#include <map_fragment>', `
+      #include <map_fragment>
+      if (panel == 1.) {
+        vec3 original = diffuseColor.rgb;
+        float lightness = dot(original, vec3(.28,.58,.14));
+        vec3 base = outerwear * (.19 + min(1.15,sqrt(lightness)*1.87));
+        // Leave highlights, fasteners and the traveller's original print intact.
+        float accent = smoothstep(.18,.54,lightness);
+        vec3 coat = fabric == 5. ? original : mix(base, original, .13 + .87*accent);
+        vec2 weave = vec2(cutPosition.x + .5*cutPosition.z, cutPosition.y);
+        // Filter narrow stripes out before they alias in the distance.
+        vec2 footprint = fwidth(weave);
+        if (fabric == 1.) {
+          vec2 grid = abs(fract(weave*1.32)-.5);
+          vec2 mask = 1.-smoothstep(vec2(.025),vec2(.05)+footprint,grid);
+          mask *= 1.-smoothstep(vec2(.03),vec2(.18),footprint);
+          float check = mask.x + mask.y;
+          coat = coat*(1.-.19*check) + vec3(.026,.021,.015)*check;
+        } else if (fabric == 2.) {
+          float band = abs(fract(weave.y*1.59)-.5);
+          float seam = (1.-smoothstep(.01,.14 + footprint.y,band))*(1.-smoothstep(.04,.23,footprint.y));
+          coat *= (1.-.36*seam)*(1.-.32*smoothstep(12.58,12.64,weave.y));
+        } else if (fabric == 3.) {
+          float stripe = abs(fract(weave.x*3.2)-.5);
+          coat += .028*(1.-smoothstep(.025,.09+footprint.x,stripe))*(1.-smoothstep(.02,.09,footprint.x));
+        } else if (fabric == 4.) {
+          float twill = abs(fract(weave.x*2.5)-.5) + weave.y*3.;
+          coat *= 1.+.105*sin(twill*6.283185)*(1.-smoothstep(.025,.09,max(footprint.x,footprint.y)));
+        }
+        diffuseColor.rgb = coat;
+      } else if (panel == 2.) {
+        // Denim, graphite, warm twill and dark navy trousers.
+        vec3 tint = fabric == 1. ? vec3(.43,.40,.42) : fabric == 2. ? vec3(1.13,.87,.68) :
+          fabric == 3. ? vec3(.55,.68,.87) : vec3(1.);
+        diffuseColor.rgb *= tint;
+      } else if (panel == 3.) {
+        vec3 hair = fabric == 0. ? vec3(.31,.26,.24) : fabric == 1. ? vec3(.14,.12,.12) :
+          fabric == 2. ? vec3(.19,.16,.16) : fabric == 3. ? vec3(.46,.28,.20) :
+          fabric == 4. ? vec3(.45,.44,.43) : vec3(1.);
+        diffuseColor.rgb *= hair;
+      } else if (panel == 4. && (fabric == 2. || fabric == 3.)) {
+        diffuseColor.rgb = diffuseColor.rgb*vec3(1.6,1.1,.87) + vec3(.023,.009,.004);
+      }
+    `).replace('#include <roughnessmap_fragment>', `
+      #include <roughnessmap_fragment>
+      if (panel == 1.) roughnessFactor = fabric == 2. ? .50 : fabric == 3. ? .71 : .91;
+      else if (panel == 2.) roughnessFactor = .87;
+      else if (panel == 4.) roughnessFactor = .42;
+    `)
+}

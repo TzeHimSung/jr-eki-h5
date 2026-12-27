@@ -20,7 +20,7 @@ export type Ambience = {
   doors: number
   pan: number
 }
-export type Spawn = Pos & { yaw: number }
+export type Spawn = Pos & { yaw: number; conversation?: number }
 export type QueueSpot = Spawn & {
   reach?: number
   align?: (time: number, out: Spawn & { speed: number }) => void
@@ -350,6 +350,7 @@ export interface WalkMap {
   tracks: (Pos & { number: number; path: Point[] })[]
   queues: QueueSpot[]
   meetingPoints: Spawn[]
+  conversations?: readonly (Pos & { id: number; lines: readonly Localized[] })[]
   staff: (Spawn & { role: 'food' | 'retail' })[]
   buildings: CityEnvelope[]
   streetMap: StreetMap

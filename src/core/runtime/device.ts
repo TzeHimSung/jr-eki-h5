@@ -248,7 +248,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     // programs can link alongside the first batch of character shaders.
     for (const i of [3, 2, 4, 1, 5]) {
       cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
-      walkers.present(frame.data, frame.count, frame.p, cam)
+      walkers.present(frame.data, frame.count, frame.p, cam, 0, frame.time)
       const fade = !fadeReady && walkers.warmFade()
       if (fade) fadeReady = true
       scene.updateMatrixWorld()
@@ -373,6 +373,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     hero.root.position.copy(p)
     hero.root.rotation.y = frame.yaw
     hero.applyPose(frame.player, 0)
+    hero.express(0, time, frame.speed)
     riding = !!frame.ride
     updateDetails(p)
     output?.motion?.begin()
@@ -410,7 +411,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         original.call(this, force)
       }
     }
-    walkers.present(frame.data, frame.count, p, cam)
+    walkers.present(frame.data, frame.count, p, cam, 0, frame.time)
     scene.updateMatrixWorld()
     renderer.info.reset()
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)

@@ -5,6 +5,7 @@ import { frameQueue, gpuFrameLimit } from '../../../src/core/frameQueue.ts'
 import { renderFrames } from '../../../src/core/renderFrames.ts'
 import { MessageChannel, receiveMessageOnPort } from 'node:worker_threads'
 import { animator, packWalkers, motionStride, poseOffset, stride } from '../../../src/core/frameData.ts'
+import { interactionPose } from '../../../src/core/interactionPose.ts'
 import { actorPose, humanSkeleton } from '../../../src/core/human.ts'
 import { bakeOsakaCity as bakeCity, cityTransfers } from '../../../src/stations/osaka/city/cityProfile.ts'
 
@@ -167,6 +168,7 @@ test('Copied motion records isolate the player, 11-bone poses and instanced LOD 
   assert.equal(poseOffset + 1 + bones.length * 4, stride)
   for (const id of [0, 1]) {
     actorPose(bones, 0.3 + 0.125 * 6.9, 0.82, 0.125 + id, looks[id].gear)
+    if (looks[id].gear === 3) interactionPose(bones, 3, 0.125, id, 0, 0, 0, 0)
     const at = (id + 1) * stride + poseOffset
     assert.ok(Math.abs(bones[0].position.y - device[at]) < 1e-5)
     for (const [i, bone] of bones.entries()) {

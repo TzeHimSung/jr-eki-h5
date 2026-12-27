@@ -1,3 +1,4 @@
+import { plazaTalk } from './station/plazaTalk.ts'
 import {
   wallBounds,
   type Area,
@@ -855,15 +856,15 @@ for (let i = 0; i < 19; i++) {
   const [x, z] = east.at(hankyu).point((i % 2 ? 1 : -1) * (3.41 + i * 0.52), -72 + Math.sin(i * 13) * 6)
   waiting(x, 0, z, Math.PI + hankyu.yaw + (i % 2 ? 0.48 : -0.48))
 }
-for (const [x, y, z, angle] of [
-  [-9, 6, -89, 0.15],
-  [3, 6, -88, -0.2],
-  [8.8, 18, -24, 1.57],
-  [-6, 18, 24, -1.2],
-  [104, 6, -94, 2.88],
-]) {
-  for (let i = 0; i < 4; i++)
-    waiting(x + 0.87 * Math.cos(i * 1.571), y, z + 0.87 * Math.sin(i * 1.571), angle - 1.571 * (i + 1))
+// Friends at the existing plaza rendezvous points. Only these circles
+// converse. Keep queues, display viewers and station staff independent.
+export const conversations = plazaTalk
+for (const { x, y, z, id: conversation } of conversations) {
+  for (let i = 0; i < 4; i++) {
+    const u = x + 0.87 * Math.cos(i * Math.PI / 2), v = z + 0.87 * Math.sin(i * Math.PI / 2)
+    if (walkY(u, y, v, 0.45) === y)
+      meetingPoints.push({ x: u, y, z: v, yaw: Math.atan2(x - u, z - v), conversation })
+  }
 }
 // Evening visitors admiring HANKYU BRICK MUSEUM vitrines (Sanbangai North 1F)
 for (const [u, v] of [

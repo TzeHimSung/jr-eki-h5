@@ -1,7 +1,83 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import { objectMotion, motionSource, trackMovingParts } from '../../src/core/objectMotion.ts'
+import { objectMotion, motionSource, trackMovingParts, packVelocity } from '../../src/core/objectMotion.ts'
+
+function face() {
+  const body = new T.BufferGeometry()
+  body.setAttribute('position', new T.Float32BufferAttribute([1, 2, 3, 4, 5, 6], 3))
+  body.setAttribute('skinIndex', new T.Uint16BufferAttribute([1, 0, 0, 0, 0, 1, 0, 0], 4))
+  body.setAttribute('skinWeight', new T.Float32BufferAttribute([0.75, 0.25, 0, 0, 1, 0, 0, 0], 4))
+  body.morphTargetsRelative = true
+  body.morphAttributes.position = [0, 1, 2, 3, 4, 5].map(i =>
+    new T.Float32BufferAttribute([0, i === 2 ? -0.125 : 0, i === 5 ? 0.25 : 0, 0, 0, 0], 3))
+  return body
+}
+
+test('Only moving facial vertices store sparse relative deltas, retaining the original 24-byte stride', () => {
+  const buffer = new ArrayBuffer(2 * 24)
+  const deltas = packVelocity(face(), buffer)
+  assert.deepEqual([...deltas], [0, -0.125, 0, 2, 0, 0, 0.25, 5])
+  const words = new Uint32Array(buffer)
+  assert.equal(words[5] >>> 24, 2)
+  assert.equal(words[11], 0)
+  assert.deepEqual([...new Uint16Array(buffer, 12, 2)], [1, 0])
+  assert.equal(new Float32Array(buffer)[4], 0.75)
+  const plain = face()
+  plain.morphAttributes = {}
+  assert.equal(packVelocity(plain, new ArrayBuffer(48)), undefined)
+})
+
+test('Changing only expression weights moves a fixed skeleton across reused rigs and reordered draws', () => {
+  const motion = objectMotion(new T.Scene()), a = {}, b = {}, body = face()
+  const palette = new Float32Array(32)
+  new T.Matrix4().toArray(palette)
+  new T.Matrix4().toArray(palette, 16)
+  const weights = [0, 0, 0, 0, 0, 0]
+  function record(id, jaw, gaze) {
+    weights[2] = jaw
+    weights[5] = gaze
+    motion.skin(id, body, palette, 0, 2, undefined, weights)
+  }
+  motion.begin()
+  record(a, 0.25, -0.25)
+  record(b, 0.75, 0.5)
+  assert.equal(motion.bytes, 0)
+  motion.begin()
+  record(b, 1, 0.5)
+  record(a, 0.25, 0)
+  assert.equal(motion.batch().length, 1)
+  assert.deepEqual([...motion.offsets.slice(0, 2)], [1, 4])
+  assert.equal(motion.bytes, 6 * 32 * 4)
+  assert.deepEqual([2, 18, 101, 117].map(i => motion.transforms[i]), [1, 0.75, 0, -0.25])
+  motion.begin()
+  record(a, 0.25, 0)
+  assert.equal(motion.bytes, 0, 'unchanged face')
+  motion.begin()
+  record(b, 0, 0)
+  assert.equal(motion.bytes, 0, 'absence resets face history')
+  motion.begin()
+  record(b, 0.5, 0)
+  assert.equal(motion.transforms[18], 0)
+  assert.equal(motion.draws.length, 1)
+})
+
+test('The extra face row counts towards the palette limit without overflowing', () => {
+  const motion = objectMotion(new T.Scene()), body = face(), id = {}
+  const capacity = motion.transforms.length / 32
+  const palette = new Float32Array(capacity * 16)
+  const weights = [0, 0, 0, 0, 0, 0]
+  motion.begin()
+  motion.skin(id, body, palette, 0, capacity, undefined, weights)
+  assert.equal(motion.stats.dropped, 1)
+  motion.begin()
+  motion.skin(id, body, palette, 0, capacity - 1, undefined, weights)
+  motion.begin()
+  weights[0] = 1
+  motion.skin(id, body, palette, 0, capacity - 1, undefined, weights)
+  assert.equal(motion.stats.dropped, 1, 'no further drops')
+  assert.equal(motion.bytes, motion.transforms.byteLength)
+})
 
 test('Motion follows actor identities across reordered batches and skips stale or discontinuous poses', () => {
   const scene = new T.Scene(), body = new T.BoxGeometry(), model = new T.Matrix4()

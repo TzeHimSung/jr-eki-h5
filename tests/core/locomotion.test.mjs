@@ -1,10 +1,11 @@
 import test from 'node:test'
 import { playerMotion } from '../../src/core/playerPose.ts'
+import { controller } from '../../src/core/controller.ts'
 import { renderFrames } from '../../src/core/renderFrames.ts'
 import { Jump, jumpPeak } from '../../src/core/jump.ts'
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { Texture, Vector3 } from 'three'
+import { PerspectiveCamera, Texture, Vector3 } from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 
 // 直接取主角蒙皮后的鞋底。只替换纹理转码，保留原模型、关节与权重。
@@ -36,7 +37,10 @@ async function traveller(t) {
     hero.root.position.z += speed * dt
     time += dt
     const step = player.animate(dt, speed, time, 0, jump, seated)
-    hero.applyPose(player.snapshot(jump?.height ?? 0), 0)
+    return measure(player.snapshot(jump?.height ?? 0), step)
+  }
+  function measure(snapshot, step) {
+    hero.applyPose(snapshot, 0)
     hero.root.updateMatrixWorld(true)
     const feet = shoes.map((shoe) => {
       let y = Infinity, slip = 0, previousY = 0
@@ -56,8 +60,42 @@ async function traveller(t) {
     return { mesh, feet, step, hips: pelvis.matrixWorld.elements[13], yaw: chest.rotation.y,
       shadowY: shade.position.y, opacity: shade.material.opacity }
   }
-  return frame
+  return Object.assign(frame, { hero, measure })
 }
+
+test('转身时按真实支撑脚换步，掉头后走路不腾空、跑步不过度拖脚', async t => {
+  const { hero, measure } = await traveller(t)
+  for (const run of [false, true]) for (const fromRest of [false, true]) {
+    const c = await controller({ root: hero.root, animate() {} }, new PerspectiveCamera(), {
+      start: { x: 0, y: 0, z: 0, yaw: 0 }, fixtures: [], obstacles: [], areas: [], buildings: [],
+      wallEdges: [], ramps: [], cameraCeilings: [], walkY: (_, y) => y, walkwaySpeed: () => [0, 0],
+      surfaces: [{ y: 0, rings: [[[-8, -8], [8, -8], [8, 8], [-8, 8]]] }],
+    })
+    t.after(c.dispose)
+    if (run) c.toggleRun()
+    if (!fromRest) c.keys.add('KeyW')
+    let slip = 0, samples = 0, swing = 0
+    for (let i = -60; i < 30; i++) {
+      if (i === 0) {
+        c.keys.clear()
+        c.keys.add('KeyS')
+      }
+      const step = c.frame(1 / 60, 1 + i / 60)
+      const { feet } = measure(c.playerPose(), step)
+      if (i < 0) continue
+      if (!run) assert.ok(feet.some(f => f.y < 0.013), 'walk phase ' + i)
+      for (const f of feet) {
+        assert.ok(f.y > -0.012)
+        if (f.y > 0.035) swing++
+        if (Math.max(f.y, f.previousY) >= 0.012) continue
+        samples++
+        slip += f.slip
+      }
+    }
+    assert.ok(samples >= 20 && swing >= 6)
+    assert.ok(slip / samples < 0.009, 'support slip ' + slip / samples)
+  }
+})
 
 for (const speed of [2.5, 5.8]) {
   test(`主角 ${speed} m/s 落脚稳，行走有支撑、跑步有腾空，收步后双脚站稳`, async (t) => {

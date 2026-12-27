@@ -6,6 +6,7 @@ import type { CameraCast } from './cameraClip.ts'
 import { cameraBoom, predictBoom } from './boom.ts'
 import { Jump, jumpPeak } from './jump.ts'
 import { playerMotion } from './playerPose.ts'
+import { steering } from './steering.ts'
 import { tessellate } from './surface.ts'
 import { cabinLayer, liftAt, LiftRide } from './lift.ts'
 
@@ -125,6 +126,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     cameraBall = new RAPIER.Ball(0.17)
   const rotation = { x: 0, y: 0, z: 0, w: 1 }
   const player = playerMotion()
+  const facing = steering()
   const p = hero.root.position
   const keys = new Set<string>()
   let running = false
@@ -139,6 +141,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   const aim = new T.Vector3(),
     offset = new T.Vector3(),
     retract = cameraBoom(camera),
+    intent = new T.Vector3(),
     velocity = new T.Vector3()
   function sweep(origin: T.Vector3, dir: T.Vector3, reach: number) {
     const hit = world.castShape(origin, rotation, dir, cameraBall, 0.01, reach, true)
@@ -158,6 +161,12 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
   function nearbySeat() {
     return ride || jump || sitting ? undefined : seatAt(station, p)
   }
+  function stop(stand = false) {
+    velocity.set(0, 0, 0)
+    keys.clear()
+    facing.reset()
+    player.resetTurn(stand)
+  }
   function toggleSeat() {
     if (sitting) {
       if (sitting.leaving) return false
@@ -169,8 +178,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       sitting = { seat, phase: 0, turn: Math.atan2(Math.sin(a), Math.cos(a)), leaving: false }
       seatedPoint.copy(p)
     }
-    velocity.set(0, 0, 0)
-    keys.clear()
+    stop()
     revision++
     return true
   }
@@ -184,20 +192,18 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     hero.root.visible = true
     p.set(x, y, z)
     hero.root.rotation.y = Math.PI - angle
-    velocity.set(0, 0, 0)
+    stop(true)
     yaw = angle
     const atStart = x === start.x && y === start.y && z === start.z
     pitch = atStart && start.pitch !== undefined ? start.pitch : 0.068
     tilt = pitch
     assisted = false
-    keys.clear()
     actual = distance
   }
   function takeLift(to: number) {
     const bank = liftAt(station, p)
     if (ride || jump || sitting || !bank || to === p.y || !bank.levels.includes(to)) return false
-    keys.clear()
-    velocity.set(0, 0, 0)
+    stop()
     ride = new LiftRide(bank, p, to)
     return true
   }
@@ -230,6 +236,26 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
       return
     p.set(x, y, z)
     return true
+  }
+  // Only query a contact normal on a rejected step. Walkability and belt
+  // direction still have final say over the projected displacement.
+  function slide(dx: number, dz: number) {
+    const hit = world.castShape(
+      { x: p.x, y: p.y + 0.91, z: p.z }, rotation, { x: dx, y: 0, z: dz }, shape,
+      0.03, 1, true, RAPIER.QueryFilterFlags.EXCLUDE_SENSORS,
+    )
+    if (hit) {
+      const { x, z } = hit.normal1
+      const normal = x * x + z * z
+      const tangent = z * dx - x * dz
+      if (normal > 0.5 && Math.abs(tangent) > 0.0001 &&
+          step(z * tangent / normal, -x * tangent / normal)) return
+    }
+    // Some boundaries (e.g. a ramp landing) exist only in walkY.
+    if (dx && dz) {
+      step(dx, 0)
+      step(0, dz)
+    }
   }
   function frame(dt: number, t: number) {
     if (ride) {
@@ -285,18 +311,14 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     }
     const x = Number(keys.has('KeyD')) - Number(keys.has('KeyA')),
       z = Number(keys.has('KeyS')) - Number(keys.has('KeyW'))
-    const v = new T.Vector3(x, 0, z).normalize().applyAxisAngle(new T.Vector3(0, 1, 0), -yaw)
+    const v = intent.set(x, 0, z).normalize().applyAxisAngle(up, -yaw)
     const speed = running ? 5.8 : 2.5
     // 空中保留起跳惯性，允许小幅调整方向。松开移动键后逐渐减速。
     const air = jump?.stage === 'flight'
-    const response = air ? (x || z ? 3.2 : 0.65) : 16
-    velocity.lerp(v.multiplyScalar(speed), 1 - Math.exp(-dt * response))
-    let turn = 0
-    if (velocity.length() > 0.1) {
-      const a = Math.atan2(velocity.x, velocity.z) - hero.root.rotation.y
-      turn = Math.atan2(Math.sin(a), Math.cos(a)) * (1 - Math.exp(-dt * 14))
-      hero.root.rotation.y += turn
-    }
+    const response = air ? (x || z ? 3.2 : 0.65) : !(x || z) ? 23 : velocity.dot(v) < -0.1 ? 26 : 16
+    const heading = hero.root.rotation.y
+    const stride = air ? 1 : facing.stride(v.x * Math.sin(heading) + v.z * Math.cos(heading))
+    velocity.lerp(v.multiplyScalar(speed * stride), 1 - Math.exp(-dt * response))
     const r = escalator(p.x, p.y, p.z)
     let belt = 0
     if (r) {
@@ -320,22 +342,33 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     if (event === 'done') jump = undefined
     const maxSpeed = jump ? Math.hypot(velocity.x + beltX, velocity.z + beltZ) : speed + 1
     const n = Math.max(1, Math.ceil((maxSpeed * dt) / 0.12))
-    const previous = p.clone()
+    const previousX = p.x, previousZ = p.z
+    let blocked = false
     for (let i = 0; i < n; i++) {
       const dx = ((velocity.x + beltX) * dt) / n,
         dz = ((velocity.z + beltZ) * dt) / n
-      // Walk parallel to narrow diagonal rails in one continuous step.
-      // Only split the motion when sliding along a blocked wall.
-      if (!step(dx, dz) && dx && dz) {
-        step(dx, 0)
-        step(0, dz)
+      if ((dx || dz) && !step(dx, dz)) {
+        blocked = true
+        slide(dx, dz)
       }
     }
     // 以相对传送带的水平位移驱动步态。扶梯带来的高度差不应触发迈步。
-    const travel = Math.hypot(p.x - previous.x - beltX * dt, p.z - previous.z - beltZ * dt)
+    const travelledX = p.x - previousX - beltX * dt, travelledZ = p.z - previousZ - beltZ * dt
+    const travel = Math.hypot(travelledX, travelledZ)
+    // Do not bank momentum against a wall or keep looking straight into
+    // it while sliding. Never count a blocked conveyor as reverse thrust.
+    if (blocked && dt && !beltX && !beltZ) velocity.set(travelledX / dt, 0, travelledZ / dt)
     const pace = dt ? Math.min(velocity.length(), travel / dt) : 0
+    // Look into a turn before the old velocity has died away. On contact
+    // use the actual slide, never the attempted motion through a wall.
+    const tangent = air || blocked || !!belt
+    const direction = tangent ? velocity : v
+    const active = tangent ? pace > 0.1 : x || z
+    const turn = facing.update(dt, heading, active ? direction.x : 0, active ? direction.z : 0,
+      travelledX, travelledZ, pace, !!air)
+    hero.root.rotation.y += turn
     hero.animate(dt, pace, t)
-    const footstep = player.animate(dt, pace, t, dt ? turn / dt : 0, jump)
+    const footstep = dt ? player.animate(dt, pace, t, turn / dt, jump, undefined, facing.motion) : undefined
     aim.set(p.x, p.y + 1.38 + (jump?.height ?? 0) * 0.3, p.z)
     let correction = 0
     for (const a of ramps) {
@@ -431,6 +464,9 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     },
     step,
     frame,
+    get motionState() {
+      return ride ? 'lift' : sitting ? 'seat' : facing.motion.state
+    },
     get yaw() {
       return yaw
     },
@@ -444,10 +480,7 @@ export async function controller(hero: Player, camera: T.PerspectiveCamera, stat
     zoom: (d: number) => {
       distance = T.MathUtils.clamp(distance + d * 0.005, 2, 9)
     },
-    reset: () => {
-      keys.clear()
-      velocity.set(0, 0, 0)
-    },
+    reset: () => stop(),
   }
 }
 export type Controller = Awaited<ReturnType<typeof controller>>

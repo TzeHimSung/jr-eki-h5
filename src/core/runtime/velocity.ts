@@ -1,5 +1,5 @@
 import type * as T from 'three'
-import type { ObjectMotion } from '../objectMotion.ts'
+import { packVelocity, type ObjectMotion } from '../objectMotion.ts'
 import code from './velocity.wgsl?raw'
 
 declare const GPUBufferUsage: {
@@ -17,7 +17,9 @@ export function velocityPipeline(device: GPUDevice) {
         arrayStride: 24,
         attributes: [
           { shaderLocation: 0, offset: 0, format: 'float32x3' },
-          { shaderLocation: 1, offset: 12, format: 'float32x3' },
+          { shaderLocation: 1, offset: 12, format: 'uint16x2' },
+          { shaderLocation: 3, offset: 16, format: 'float32' },
+          { shaderLocation: 4, offset: 20, format: 'uint32' },
         ],
       }, {
         arrayStride: 4, stepMode: 'instance',
@@ -43,14 +45,19 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
   const offsets = device.createBuffer({
     size: motion.offsets.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   })
-  const group = device.createBindGroup({
+  const bind = (deltas: GPUBuffer) => device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [
       { binding: 0, resource: { buffer: camera } },
       { binding: 1, resource: { buffer: joints } },
+      { binding: 2, resource: { buffer: deltas } },
     ],
   })
-  const meshes = new Map<T.BufferGeometry, { vertices: GPUBuffer; indices: GPUBuffer; count: number }>()
+  const empty = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE })
+  const plain = bind(empty)
+  const meshes = new Map<T.BufferGeometry, {
+    vertices: GPUBuffer; indices: GPUBuffer; count: number; group: GPUBindGroup; deltas?: GPUBuffer
+  }>()
   let field: GPUTexture, depth: GPUTexture
   let target: GPURenderPassDescriptor
   function resize(w: number, h: number) {
@@ -74,31 +81,25 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
   function prepare(geometry: T.BufferGeometry) {
     const cached = meshes.get(geometry)
     if (cached) return cached
-    const { position, skinIndex, skinWeight } = geometry.attributes
+    const { position } = geometry.attributes
     const count = geometry.index?.count ?? position.count
     const vertices = device.createBuffer({
       size: position.count * 24, usage: GPUBufferUsage.VERTEX, mappedAtCreation: true,
     })
     const indices = device.createBuffer({ size: count * 4, usage: GPUBufferUsage.INDEX, mappedAtCreation: true })
-    const v = new Float32Array(vertices.getMappedRange())
-    const ix = new Uint32Array(indices.getMappedRange())
-    // All station bodies bind at most two joints per vertex. A rigid mesh
-    // selects matrix zero for both, so it shares the same pipeline.
-    for (let i = 0, k = 0; i < position.count; i++, k += 6) {
-      v[k] = position.getX(i)
-      v[k + 1] = position.getY(i)
-      v[k + 2] = position.getZ(i)
-      if (skinIndex && skinWeight) {
-        v[k + 3] = skinIndex.getX(i)
-        v[k + 4] = skinIndex.getY(i)
-        v[k + 5] = skinWeight.getX(i)
-      }
+    const packed = packVelocity(geometry, vertices.getMappedRange())
+    let deltas: GPUBuffer | undefined
+    if (packed) {
+      deltas = device.createBuffer({ size: packed.byteLength, usage: GPUBufferUsage.STORAGE, mappedAtCreation: true })
+      new Float32Array(deltas.getMappedRange()).set(packed)
+      deltas.unmap()
     }
+    const ix = new Uint32Array(indices.getMappedRange())
     if (geometry.index) ix.set(geometry.index.array)
     else for (let i = 0; i < count; i++) ix[i] = i
     vertices.unmap()
     indices.unmap()
-    const mesh = { vertices, indices, count }
+    const mesh = { vertices, indices, count, deltas, group: deltas ? bind(deltas) : plain }
     meshes.set(geometry, mesh)
     return mesh
   }
@@ -114,12 +115,16 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
       device.queue.writeBuffer(camera, 0, data)
       device.queue.writeBuffer(joints, 0, motion.transforms.buffer, 0, motion.bytes)
       pass.setPipeline(pipeline)
-      pass.setBindGroup(0, group)
+      let bound: GPUBindGroup | undefined
       const batches = motion.batch()
       device.queue.writeBuffer(offsets, 0, motion.offsets.buffer, 0, motion.draws.length * 4)
       pass.setVertexBuffer(1, offsets)
       for (const { geometry, start, count } of batches) {
         const mesh = prepare(geometry)
+        if (mesh.group !== bound) {
+          bound = mesh.group
+          pass.setBindGroup(0, bound)
+        }
         pass.setVertexBuffer(0, mesh.vertices)
         pass.setIndexBuffer(mesh.indices, 'uint32')
         pass.drawIndexed(mesh.count, count, 0, 0, start)
@@ -131,8 +136,10 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
     for (const mesh of meshes.values()) {
       mesh.vertices.destroy()
       mesh.indices.destroy()
+      mesh.deltas?.destroy()
     }
     meshes.clear()
+    empty.destroy()
     field?.destroy()
     depth?.destroy()
     camera.destroy()

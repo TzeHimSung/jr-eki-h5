@@ -56,6 +56,34 @@ test('A loading view primes both fade programs on a visible rig and the next rea
   assert.equal(scene.children.length, 2)
 })
 
+test('A nearby friend at arm’s length remains visible and fades smoothly upon contact', () => {
+  const scene = new T.Scene(), coat = new T.MeshStandardMaterial()
+  const template = () => {
+    const model = empty()
+    model.root.add(new T.Mesh(new T.BoxGeometry(), coat))
+    return model
+  }
+  const actors = crowds(scene, [template], [{ profile: 0, color: 0xffffff, gear: 0, style: 0 }])
+  const [person] = scene.children
+  const data = new Float32Array(2 * stride)
+  const cam = camera()
+  const draw = distance => {
+    data.set([0, 0, 0, -distance, 0, 0, distance * distance], stride)
+    actors.present(data, 1, p, cam)
+  }
+  draw(0.8)
+  assert.ok(person.visible)
+  assert.equal(person.children[0].material, coat)
+  draw(0.51)
+  const coverage = person.children[0].material.opacity
+  assert.ok(coverage > 0 && coverage < 1)
+  draw(0.32)
+  assert.equal(person.visible, false)
+  draw(0.8)
+  assert.ok(person.visible)
+  assert.equal(person.children[0].material, coat)
+})
+
 test('Two crossing commuters sharing an outfit can fade independently without tinting bystanders or losing pooled materials on exit', () => {
   const scene = new T.Scene()
   const texture = new T.Texture()
