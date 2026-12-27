@@ -6,8 +6,11 @@ import type { Pos } from '../world.ts'
 // Reuse the actual group switch for signage with its own activation zone.
 // Prediction never mutates a group's visibility, even for the next floor.
 const activation = new WeakMap<T.Object3D, (p: Pos) => boolean>()
-export function visibleNear(group: T.Group, test: (p: Pos) => boolean) {
+export function predictActivation(group: T.Group, test: (p: Pos) => boolean) {
   activation.set(group, test)
+}
+export function visibleNear(group: T.Group, test: (p: Pos) => boolean) {
+  predictActivation(group, test)
   return (p: Pos) => {
     group.visible = test(p)
   }
@@ -60,6 +63,9 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     residentBytes: 0,
     retired: 0,
   }
+  // Several small maps can be revealed by the same group switch. Refresh
+  // these candidates at the same cadence as the approach prediction.
+  const incoming: Entry[] = []
   let active: Entry | undefined
   let reserved = 0
   const speculative = new Map<Entry, { origin: T.Vector3; release: () => void }>()
@@ -74,6 +80,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     () => {
       for (const item of pending.values()) remove(item)
       for (const { release } of speculative.values()) release()
+      incoming.length = 0
       signs.clear()
       resident.clear()
       stats.residentBytes = 0
@@ -235,15 +242,18 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       }
     }
     let best = Infinity
+    incoming.length = 0
     for (const item of pending.values()) {
-      // Smaller signs fit in a single strip. Keep their normal upload path.
-      if (item.map.source.data.width * item.map.source.data.height < 500000) continue
+      const small = item.map.source.data.width * item.map.source.data.height < 500000
       if (reserved + item.size > speculativeBytes) continue
       if (item.map.version !== item.version) {
         remove(item)
         continue
       }
       for (const mesh of item.meshes) {
+        // Outside an approaching activation boundary, small maps stay on
+        // the normal draw path. Skip computing any bounds for those maps.
+        if (small && (!mesh.parent || mesh.parent.visible || !activation.has(mesh.parent))) continue
         if (!camera.layers.test(mesh.layers)) continue
         const shape = mesh instanceof T.InstancedMesh ? mesh : mesh.geometry
         if (!shape.boundingSphere) shape.computeBoundingSphere()
@@ -256,7 +266,14 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
         let parent = mesh.parent
         while (parent?.visible) parent = parent.parent
         const guard = parent && activation.get(parent)
-        const entering = guard && (guard(ahead) || (needsPrint(item.map) && guard(approach)))
+        const entering = guard && (guard(ahead) || ((small || needsPrint(item.map)) && guard(approach)))
+        if (small) {
+          if (entering) {
+            incoming.push(item)
+            break
+          }
+          continue
+        }
         const boundary = limit !== undefined && d >= limit - 6
         if (item.retired && !entering && (parent || !mesh.visible)) continue
         // Proximity alone predicts many shops directly above or below
@@ -300,6 +317,11 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     if ((!pending.size && !speculative.size) || busy) return
     if (!active && upcoming && preloadSign()) return
     if (!active && time - last >= 0.16) choose(camera, p, time)
+    while (!active && incoming.length) {
+      const next = incoming.pop()!
+      // A normal draw, a resize or another upload may have won the slot.
+      if (pending.get(next.map) === next && reserved + next.size <= speculativeBytes) active = next
+    }
     if (!active) return
     const item = active
     const { map, row } = item
@@ -459,7 +481,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     const origin = anchor.copy(p)
     for (const [entry, bounds] of signs) {
       if (!pending.has(entry.map) || !needsPrint(entry.map)) continue
-      if (bounds.some(({ center, radius }) =>
+      if (entry.map.userData.prepaint || bounds.some(({ center, radius }) =>
         Math.abs(center.y - p.y) <= 12 + radius && center.distanceTo(origin) < 155 + radius,
       )) {
         const { map, size } = entry

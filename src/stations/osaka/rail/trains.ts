@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, glass, glow, label, random, solid, steel } from '../../../core/art.ts'
+import { predictActivation } from '../../../core/runtime/textureStream.ts'
 import { contains, onRamp, type Pos } from '../../../core/world.ts'
 import { carriages } from './carriages.ts'
 import { approachPortals, overheadLine, signalLateralOffset, signalPortalX, umekitaMedian } from './overheadLine.ts'
@@ -960,7 +961,14 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
     const gates = barriers(platform, edge, t, t.side, notice)
     edge.finish()
     const move = carriages(group, t, bind)
-    return { group, bed, sleepers, platform, t, move, gates, updateSeats }
+    const platformInRange = (along: number, lateral: number) =>
+      lateral < 51 && along > t.start - 65 && along < t.end + 65
+    predictActivation(platform, p => {
+      if (!group.visible) return false
+      const { along, cross } = nearestOnTrack(t, p.x, p.z)
+      return platformInRange(along, Math.hypot(cross, p.y - t.y))
+    })
+    return { group, bed, sleepers, platform, platformInRange, t, move, gates, updateSeats }
   })
   return (time: number, p: Pos) => {
     // Warm up a level on its stairway, while the slab still obscures the platform.
@@ -978,7 +986,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
       ((p.y < -6 && islands.some((a) => contains(a, p.x, p.z, 1))) ||
         stairs.some((r) => onRamp(r, p.x, p.z, 2)))
     updateSignals(time, elevated, underground)
-    for (const { group, bed, sleepers, platform, t, move, gates, updateSeats } of units) {
+    for (const { group, bed, sleepers, platform, platformInRange, t, move, gates, updateSeats } of units) {
       group.visible = t.y < 0 ? underground : elevated
       if (!group.visible) continue
       const { along, cross } = nearestOnTrack(t, p.x, p.z)
@@ -987,7 +995,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
       if (!group.visible) continue
       bed.visible = lateral < (p.y === 6 ? 39 : 130)
       sleepers.visible = p.y !== 0 && lateral < 28 && along > t.start - 40 && along < t.end + 40
-      platform.visible = lateral < 51 && along > t.start - 65 && along < t.end + 65
+      platform.visible = platformInRange(along, lateral)
       const state = trainState(t, time)
       if (platform.visible) {
         gates?.(state, time)

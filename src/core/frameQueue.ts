@@ -36,14 +36,45 @@ export function frameQueue(submit: (id: number, inspect: boolean) => void) {
   }
 }
 
-// Called once per submission, before releasing the frameQueue receipt.
-// Let the CPU work on N+1 while the GPU executes N, but don't start N+2
-// until N completes. Observe rejection immediately even if no frame follows.
+// At most one device receipt is outstanding. WebGPU completions cover all
+// work up to their submission, even if a callback arrives after a timeout.
+// Usually keep two frames in flight. A late notification may admit a third,
+// but only real queue progress can release the receipt for that third frame.
+const completionGraceMs = 22
+
 export function gpuFrameLimit(ready: () => Promise<void>, fail: (error: unknown) => void) {
-  let previous: Promise<void> | undefined
+  let submitted = 0
+  let completed = 0
+  let waitingFor = 0
+  let release: (() => void) | undefined
+  let timer: ReturnType<typeof setTimeout> | undefined
+
+  function resume() {
+    if (timer !== undefined) clearTimeout(timer)
+    timer = undefined
+    release?.()
+    release = undefined
+  }
+  function complete(id: number) {
+    completed = Math.max(completed, id)
+    if (release && completed >= waitingFor) resume()
+  }
+
   return (enabled: boolean) => {
-    const pending = previous
-    previous = enabled ? ready().catch(fail) : undefined
-    return pending
+    const previous = submitted
+    if (enabled) {
+      const id = ++submitted
+      ready().then(() => complete(id), error => {
+        complete(id)
+        fail(error)
+      })
+    }
+    if (completed >= previous) return
+    // A resize to single-band output must drain the entire previous batch.
+    waitingFor = enabled ? completed + 1 : previous
+    return new Promise<void>(resolve => {
+      release = resolve
+      if (enabled && waitingFor === previous) timer = setTimeout(resume, completionGraceMs)
+    })
   }
 }

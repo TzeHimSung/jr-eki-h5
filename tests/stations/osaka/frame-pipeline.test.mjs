@@ -60,6 +60,75 @@ test('A slow GPU holds the next receipt until the older of two submissions compl
   assert.equal(jobs.length, 2)
 })
 
+test('Late GPU notifications can lend one frame slot, never a fourth', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const jobs = []
+  const afterSubmit = gpuFrameLimit(() => {
+    const job = Promise.withResolvers()
+    jobs.push(job)
+    return job.promise
+  }, assert.fail)
+  assert.equal(afterSubmit(true), undefined)
+  let releases = 0
+  const submit = () => afterSubmit(true).then(() => { releases++ })
+  const second = submit()
+  t.mock.timers.tick(10)
+  await Promise.resolve()
+  assert.equal(releases, 0)
+  t.mock.timers.tick(20)
+  await Promise.resolve()
+  assert.equal(releases, 1)
+  await second
+  const third = submit()
+  t.mock.timers.tick(200)
+  await Promise.resolve()
+  assert.equal(releases, 1)
+  jobs[0].resolve()
+  await third
+  assert.equal(releases, 2)
+  const fourth = submit()
+  t.mock.timers.tick(200)
+  await Promise.resolve()
+  assert.equal(releases, 2)
+  jobs[1].resolve()
+  await fourth
+  let drained = false
+  const drain = afterSubmit(false).then(() => { drained = true })
+  jobs[2].resolve()
+  t.mock.timers.tick(200)
+  await Promise.resolve()
+  assert.equal(drained, false)
+  jobs[3].resolve()
+  await drain
+  assert.equal(drained, true)
+  assert.equal(afterSubmit(false), undefined)
+  assert.equal(jobs.length, 4)
+})
+
+test('An early GPU completion cancels its timer without waking the next frame', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] })
+  const jobs = []
+  const afterSubmit = gpuFrameLimit(() => {
+    const job = Promise.withResolvers()
+    jobs.push(job)
+    return job.promise
+  }, assert.fail)
+  afterSubmit(true)
+  const second = afterSubmit(true)
+  t.mock.timers.tick(15)
+  jobs[0].resolve()
+  await second
+  let released = false
+  const third = afterSubmit(true).then(() => { released = true })
+  t.mock.timers.tick(12)
+  await Promise.resolve()
+  assert.equal(released, false)
+  jobs[1].resolve()
+  await third
+  jobs[2].resolve()
+  await afterSubmit(false)
+})
+
 test('Copied motion records isolate the player, 11-bone poses and instanced LOD transforms', () => {
   const looks = [0, 3, 1, 6].map((gear) => ({
     gear,
