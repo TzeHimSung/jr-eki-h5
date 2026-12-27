@@ -8,7 +8,7 @@ import { STOPS } from './cityGuides.ts'
 import { CITY_HUBS, cityById } from './japanMapData.ts'
 import { createAtlas } from './atlas.ts'
 import {
-  camera, cityView, frame, project, sampleFlight, sampleMotion, transform, visualCenter, wholeCountry, zoomTarget,
+  camera, cityView, frame, project, sampleFlight, sampleMotion, transform, wholeCountry, zoomTarget,
   MAX_ZOOM, MIN_ZOOM, STEP, ZOOM_MS, type Camera, type Point, type Size,
 } from './mapCamera.ts'
 import { bindMapGestures } from './mapGestures.ts'
@@ -20,6 +20,7 @@ interface JapanMapOptions {
   onSelectCity: (id: CityId | null, trigger?: Trigger) => void
   onHoverCity: (id: CityId) => void
   onPreview: (station?: StationEntry) => void
+  onSurfaceClick?: () => boolean
   onEnter: (station: StationEntry) => void
 }
 
@@ -38,9 +39,9 @@ interface Motion {
 }
 
 export function createJapanMap(options: JapanMapOptions) {
+  const menu = el('menu')
   const stage = el('japan-map-stage')
   const surface = el('map-surface')
-  const deck = document.querySelector<HTMLElement>('.choices')
   const svg = document.querySelector<SVGSVGElement>('#japan-map')!
   const popover = el('map-popover')
   const close = popover.querySelector<HTMLButtonElement>('.popover-close')!
@@ -51,18 +52,7 @@ export function createJapanMap(options: JapanMapOptions) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   // Keep fractional CSS pixels: rounding a half-pixel at national scale can
   // displace a fixed cursor by an entire label at street scale.
-  function measureSurface(): Size {
-    const rect = surface.getBoundingClientRect()
-    let left = 0
-    if (deck && window.innerWidth > 960) {
-      const deckRect = deck.getBoundingClientRect()
-      if (deckRect.width > 0 && deckRect.right > rect.left && deckRect.top < rect.bottom) {
-        left = Math.max(0, Math.min(rect.width * 0.48, deckRect.right - rect.left))
-      }
-    }
-    return { width: rect.width, height: rect.height, left }
-  }
-  let size: Size = measureSurface()
+  let size: Size = surface.getBoundingClientRect()
   let view = camera()
   let expanded = false
   let flight = 0
@@ -91,7 +81,7 @@ export function createJapanMap(options: JapanMapOptions) {
   function draw(next: Camera) {
     view = next
     const f = frame(view, size)
-    const { city, occupied } = guide.draw(f, view, expanded, size.left ?? 0)
+    const { city, occupied } = guide.draw(f, view, expanded)
     svg.setAttribute('viewBox', `${f.x} ${f.y} ${f.width} ${f.height}`)
     const { places, numbers } = atlas.draw(f, view.zoom)
     labels(f, view.zoom, city, occupied, places, numbers)
@@ -147,17 +137,18 @@ export function createJapanMap(options: JapanMapOptions) {
     const point = STOPS[station.id]
     const { x, y } = project(frame(view, size), point)
     const { width, height } = size
-    const safeLeft = size.left ?? 0
-    const minLeft = safeLeft ? safeLeft + 10 : 10
     const cardW = popover.offsetWidth, cardH = popover.offsetHeight
-    const left = Math.max(minLeft, Math.min(width - cardW - 10, x - cardW / 2))
+    const left = Math.max(10, Math.min(width - cardW - 10, x - cardW / 2))
     const top = Math.max(10, Math.min(height - cardH - 10, y - cardH / 2))
     const bounds = surface.getBoundingClientRect()
-    const avoid = Array.from(document.querySelectorAll(
-      '.deck-card, .deck-utility, #menu footer, .map-controls, .language-switch, #guide-title, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption',
-    ), el => el.getBoundingClientRect()).filter(r => r.width > 0 && r.bottom > bounds.top && r.top < bounds.bottom)
+    const drawerActive = window.innerWidth > 960 && (menu.classList.contains('drawer-open') || menu.classList.contains('loading'))
+    const avoidSelector = drawerActive
+      ? '.deck-card, .deck-utility, #menu footer, .map-controls, .language-switch, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption'
+      : '.menu-trigger-bar, .map-controls, .language-switch, #guide-title, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption'
+    const avoid = Array.from(document.querySelectorAll(avoidSelector), el => el.getBoundingClientRect())
+      .filter(r => r.width > 0 && r.bottom > bounds.top && r.top < bounds.bottom)
     const candidates = [[left, y + 25], [left, y - cardH - 25], [x + 26, top], [x - cardW - 26, top]]
-      .filter(([l, t]) => l >= minLeft - 2 && l + cardW <= width - 8 && t >= 8 && t + cardH <= height - 8)
+      .filter(([l, t]) => l >= 8 && l + cardW <= width - 8 && t >= 8 && t + cardH <= height - 8)
     const [l, t] = candidates.find(([l, t]) => {
       const boxX = bounds.left + l, boxY = bounds.top + t
       return !avoid.some(r => r.left < boxX + cardW && r.right > boxX && r.top < boxY + cardH && r.bottom > boxY)
@@ -187,7 +178,7 @@ export function createJapanMap(options: JapanMapOptions) {
     delete enter.dataset.mapStation
     surface.querySelector('.preview-pin')?.classList.remove('preview-pin')
     options.onPreview()
-    if (restoreFocus) origin?.focus()
+    if (restoreFocus && origin && !origin.closest('[inert]')) origin.focus()
     origin = undefined
   }
 
@@ -251,14 +242,17 @@ export function createJapanMap(options: JapanMapOptions) {
   bindMapGestures(surface, {
     interrupt: stopAnimation,
     zoom,
-    dismiss: () => dismiss(true),
+    dismiss: () => {
+      const closedDrawer = options.onSurfaceClick?.() ?? false
+      dismiss(!closedDrawer)
+    },
     move(from, to, factor) {
       stopAnimation()
       dismiss()
       draw(transform(view, size, from, to, factor))
     },
   })
-  const center = () => visualCenter(size)
+  const center = () => ({ x: size.width / 2, y: size.height / 2 })
   zoomIn.onclick = () => zoom(center(), STEP)
   zoomOut.onclick = () => zoom(center(), 1 / STEP)
   reset.innerHTML = icon('map')
@@ -267,20 +261,22 @@ export function createJapanMap(options: JapanMapOptions) {
   close.onclick = () => dismiss(true)
   enter.onclick = () => { if (selected?.enabled) options.onEnter(selected) }
 
-  const observer = new ResizeObserver(() => {
-    const next = measureSurface()
-    if (!next.width || !next.height) return
-    size = next
+  new ResizeObserver(() => {
+    const rect = surface.getBoundingClientRect()
+    if (!rect.width || !rect.height) return
+    size = rect
     draw(view)
-  })
-  observer.observe(surface)
-  if (deck) observer.observe(deck)
+  }).observe(surface)
   draw(view)
 
   return {
     setSelectedCity,
     focusStation,
     renderLocale,
+    hasPreview: () => Boolean(selected),
+    relayout() {
+      if (!stage.inert) draw(view)
+    },
     escape() {
       if (selected) dismiss(true)
       else options.onSelectCity(null)

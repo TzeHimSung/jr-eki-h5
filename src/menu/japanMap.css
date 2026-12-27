@@ -124,7 +124,7 @@
 #map-okinawa {
   position: absolute;
   bottom: 24px;
-  left: var(--map-safe-left);
+  left: var(--gutter);
   gap: 6px;
   height: 40px;
   padding: 0 12px;
@@ -139,15 +139,34 @@
 #map-okinawa svg { color: var(--yellow); width: 17px; height: 17px; }
 #map-okinawa[aria-pressed=true] svg { transform: rotate(180deg); }
 #guide-title {
-  left: var(--map-safe-left);
-  top: clamp(18px, 3vh, 36px);
+  left: var(--gutter);
+  top: calc(var(--gutter) + 56px);
   align-items: baseline;
   background: transparent;
   padding: 3px;
   font-weight: 600;
   color: var(--beacon);
+  transition: opacity 240ms ease;
 }
 #guide-title strong { font-size: 24px; color: #fff; }
+@media (min-width: 961px) {
+  #menu.drawer-open #guide-title,
+  #menu.loading #guide-title {
+    opacity: 0;
+    pointer-events: none;
+  }
+  #map-okinawa,
+  .guide-key {
+    transition: transform 320ms cubic-bezier(0.32, 0, 0.2, 1);
+  }
+  #menu.drawer-open #map-okinawa,
+  #menu.drawer-open .guide-key,
+  #menu.loading #map-okinawa,
+  #menu.loading .guide-key {
+    transform: translateX(calc(var(--deck-w) + var(--gutter)));
+    transition: transform 440ms cubic-bezier(0.16, 1, 0.3, 1) 40ms;
+  }
+}
 .guide-pin {
   position: absolute;
   z-index: 2;
@@ -195,7 +214,7 @@
 }
 .map-credit { right: var(--gutter); text-underline-offset: 3px; }
 .guide-key {
-  left: var(--map-safe-left);
+  left: var(--gutter);
   display: flex;
   gap: 16px;
   background: #051321e6;
@@ -300,5 +319,10 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .map-cities > g, .atlas-labels > g, .guide-pin, .pulse-ring, .map-popover { animation: none; }
-  .regional, .atlas-tile { transition: none; }
+  .regional, .atlas-tile, #guide-title, #map-okinawa, .guide-key { transition: none; }
+}
+#menu.drawer-instant #guide-title,
+#menu.drawer-instant #map-okinawa,
+#menu.drawer-instant .guide-key {
+  transition: none !important;
 }

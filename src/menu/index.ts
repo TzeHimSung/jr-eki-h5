@@ -1,6 +1,6 @@
 import './menu.css'
 import { stations, type CityId, type StationEntry } from '../stations/registry.ts'
-import { element as el } from '../core/icons.ts'
+import { element as el, icon } from '../core/icons.ts'
 import { resolutionControl, presentationControl } from '../core/resolution.ts'
 import { dictionaries, getLocale, onLocaleChange, setLocale, t, translate, type MessageKey } from '../i18n/index.ts'
 import { createJapanMap } from './japanMap.ts'
@@ -12,6 +12,13 @@ const lock =
 
 export function stationMenu(select: (station: StationEntry) => void) {
   const root = el('menu')
+  const drawer = el('choices-drawer')
+  const menuToggle = el<HTMLButtonElement>('menu-toggle')
+  const brandTrigger = el<HTMLButtonElement>('menu-brand-trigger')
+  const menuClose = el<HTMLButtonElement>('menu-close')
+  menuToggle.innerHTML = icon('menu')
+  menuClose.innerHTML = icon('close')
+  const compactLayout = matchMedia('(max-width: 960px)')
   resolutionControl(el<HTMLSelectElement>('menu-resolution'))
   presentationControl(el<HTMLSelectElement>('menu-presentation'))
   const list = el('station-list')
@@ -32,6 +39,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
 
   let featured = stations.find((s) => s.enabled && s.backdrop) ?? stations.find((s) => s.backdrop)
   let selectedCity: CityId | null = null
+  let drawerOpen = false
   let loading: StationEntry | undefined
 
   function applyBackdrop(station?: StationEntry) {
@@ -128,7 +136,61 @@ export function stationMenu(select: (station: StationEntry) => void) {
       buttons.forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.station === station?.id)))
       applyBackdrop(station)
     },
+    onSurfaceClick() {
+      if (!compactLayout.matches && drawerOpen) {
+        setDrawerOpen(false)
+        return true
+      }
+      return false
+    },
     onEnter: select,
+  })
+
+  function syncDrawer() {
+    const mobile = compactLayout.matches
+    const active = !mobile && drawerOpen
+    root.classList.toggle('drawer-open', active)
+    menuToggle.setAttribute('aria-expanded', String(active))
+    drawer.inert = !mobile && !drawerOpen && !loading
+  }
+
+  function setDrawerOpen(open: boolean, moveFocus = false) {
+    if (compactLayout.matches) return
+    const changed = drawerOpen !== open
+    drawerOpen = open
+    syncDrawer()
+    if (moveFocus) {
+      if (open) {
+        const target =
+          list.querySelector<HTMLButtonElement>('button:not([hidden]):enabled') ??
+          list.querySelector<HTMLButtonElement>('button:not([hidden])') ??
+          menuClose
+        target.focus({ preventScroll: true })
+      } else {
+        menuToggle.focus({ preventScroll: true })
+      }
+    }
+    if (changed) japanMap.relayout()
+  }
+
+  menuToggle.onclick = () => {
+    if (!loading) setDrawerOpen(!drawerOpen, true)
+  }
+  brandTrigger.onclick = () => {
+    if (!loading) setDrawerOpen(true, true)
+  }
+  menuClose.onclick = () => {
+    if (!loading) setDrawerOpen(false, true)
+  }
+  compactLayout.addEventListener('change', () => {
+    root.classList.add('drawer-instant')
+    syncDrawer()
+    void root.offsetWidth
+    root.classList.remove('drawer-instant')
+    japanMap.relayout()
+  })
+  drawer.querySelector('.deck-card')!.addEventListener('transitionend', (event) => {
+    if ((event as TransitionEvent).propertyName === 'transform') japanMap.relayout()
   })
 
   function syncCityFilterUI() {
@@ -165,7 +227,15 @@ export function stationMenu(select: (station: StationEntry) => void) {
   window.addEventListener('keydown', (event) => {
     if (root.hidden || loading) return
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
-    if (event.key === 'Escape' && !event.repeat) japanMap.escape()
+    if (event.key === 'Escape' && !event.repeat) {
+      if (japanMap.hasPreview()) {
+        japanMap.escape()
+      } else if (!compactLayout.matches && drawerOpen) {
+        setDrawerOpen(false, true)
+      } else {
+        japanMap.escape()
+      }
+    }
   })
 
   onLocaleChange(() => {
@@ -204,6 +274,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
   })
 
   syncCityFilterUI()
+  syncDrawer()
 
   return {
     report,
@@ -213,6 +284,7 @@ export function stationMenu(select: (station: StationEntry) => void) {
       japanMap.suspend()
       el('choose').hidden = true
       root.classList.add('loading')
+      syncDrawer()
       loader.hidden = false
       loader.querySelector('h2')!.textContent = station.name[getLocale()]
       report(0.08, 'loadStation')
@@ -231,7 +303,13 @@ export function stationMenu(select: (station: StationEntry) => void) {
       error.hidden = !failed
       // Reset map view instantaneously (no rAF left running after leaving a station).
       setCity(null, false)
-      list.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+      drawerOpen = failed
+      syncDrawer()
+      if (!compactLayout.matches && !failed) {
+        menuToggle.focus({ preventScroll: true })
+      } else {
+        list.querySelector<HTMLButtonElement>('button:enabled')?.focus()
+      }
     },
   }
 }

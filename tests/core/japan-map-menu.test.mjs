@@ -48,6 +48,8 @@ test('The two menus offer all regions, never counts of available or planned stat
     'resetMap',
     'japanMapLabel',
     'filterCities',
+    'openMenu',
+    'closeMenu',
     'closePopover',
     'enterStation',
     'zoomIn',

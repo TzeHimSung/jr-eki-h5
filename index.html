@@ -14,7 +14,20 @@
           <img class="scenery active" data-scenery="osaka" src="./stations/osaka/backdrop.jpg" alt="" fetchpriority="high" />
           <img class="scenery" data-scenery="tokyo" alt="" />
         </div>
-        <div class="choices">
+        <div class="menu-trigger-bar">
+          <button
+            id="menu-toggle"
+            type="button"
+            aria-controls="choices-drawer"
+            aria-expanded="false"
+            data-i18n-aria-label="openMenu"
+            data-i18n-title="openMenu"
+          ></button>
+          <button id="menu-brand-trigger" class="menu-brand-mini" type="button" tabindex="-1">
+            <span data-i18n="appName"></span>
+          </button>
+        </div>
+        <div id="choices-drawer" class="choices">
           <div class="deck-card">
             <header class="deck-header">
               <div class="brand-lockup">
@@ -24,6 +37,12 @@
                   <p class="brand-sub">JAPAN RAIL WALK · 18:18 JST</p>
                 </div>
               </div>
+              <button
+                id="menu-close"
+                type="button"
+                data-i18n-aria-label="closeMenu"
+                data-i18n-title="closeMenu"
+              ></button>
             </header>
             <div id="choose">
               <h2 id="choose-title"><span data-i18n="selectStation"></span><span id="choose-alt"></span></h2>
@@ -37,21 +56,29 @@
               <p></p>
             </div>
           </div>
-          <div class="deck-utility">
-            <div class="resolution-row mode-row">
-              <label for="menu-presentation" data-i18n="presentation"></label>
-              <select id="menu-presentation">
-                <option value="gl">WebGL 2</option>
-                <option value="native" data-i18n="nativeGpu"></option>
-                <option value="quality" data-i18n="qualityGpu"></option>
-                <option value="fsr" data-i18n="fsrGpu"></option>
-              </select>
+          <div class="deck-bottom">
+            <div class="deck-utility">
+              <div class="resolution-row mode-row">
+                <label for="menu-presentation" data-i18n="presentation"></label>
+                <select id="menu-presentation">
+                  <option value="gl">WebGL 2</option>
+                  <option value="native" data-i18n="nativeGpu"></option>
+                  <option value="quality" data-i18n="qualityGpu"></option>
+                  <option value="fsr" data-i18n="fsrGpu"></option>
+                </select>
+              </div>
+              <div class="resolution-row">
+                <label for="menu-resolution" data-i18n="resolution"></label>
+                <output for="menu-resolution"></output>
+                <select id="menu-resolution"><option value="auto" data-i18n="autoSize"></option></select>
+              </div>
             </div>
-            <div class="resolution-row">
-              <label for="menu-resolution" data-i18n="resolution"></label>
-              <output for="menu-resolution"></output>
-              <select id="menu-resolution"><option value="auto" data-i18n="autoSize"></option></select>
-            </div>
+            <footer>
+              <div class="location-note">
+                <span class="location-dot" aria-hidden="true"></span>
+                <span data-i18n="backdrop"></span><span>5F</span>
+              </div>
+            </footer>
           </div>
         </div>
         <div id="japan-map-stage" class="map-stage" role="region" data-i18n-aria-label="japanMapLabel">
@@ -89,12 +116,6 @@
           <button type="button" lang="zh-CN">中文</button>
           <button type="button" lang="en">English</button>
         </div>
-        <footer>
-          <div class="location-note">
-            <span class="location-dot" aria-hidden="true"></span>
-            <span data-i18n="backdrop"></span><span>5F</span>
-          </div>
-        </footer>
       </section>
       <div id="game" hidden></div>
     </main>

@@ -14,6 +14,8 @@ export const zh = {
   mapRoutes: '国道',
   japanMapLabel: '日本列岛交互选站地图',
   filterCities: '按都市圈筛选车站',
+  openMenu: '展开菜单',
+  closeMenu: '收起菜单',
   closePopover: '关闭',
   enterStation: '进入漫游',
   loadProgress: '车站加载进度',

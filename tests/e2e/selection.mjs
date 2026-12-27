@@ -117,6 +117,9 @@ export async function selectionTests(page, shot) {
     assert.equal(await page.title(), 'JR Station Walk')
     await shot('menu-en')
     await page.click('.language-switch [lang=zh-CN]')
+    assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
+    await page.click('#menu-toggle')
+    assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true')
     await buttons.nth(1).click()
     await page.waitForSelector('[data-map-station=shinjuku]:disabled')
     assert.equal(await page.locator('#preview-name').textContent(), '新宿站')
@@ -128,6 +131,10 @@ export async function selectionTests(page, shot) {
     await page.keyboard.press('Escape')
     assert.ok(await page.isHidden('#map-popover'))
     assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'shinjuku')
+    await page.keyboard.press('Escape')
+    assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle')
+    await page.locator('.deck-card').evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
     await page.click('#map-reset')
     await page.waitForSelector('#japan-map-stage:not([aria-busy=true])')
     assert.ok(await page.isVisible('#menu'))
@@ -153,14 +160,20 @@ export async function selectionTests(page, shot) {
 
     await page.setViewportSize({ width: 3440, height: 1440 })
     await shot('menu-wide')
+    await page.click('#menu-toggle')
+    await page.locator('.deck-card').evaluate((node) => Promise.all(node.getAnimations().map((a) => a.finished)))
     for (const b of await buttons.all()) {
       const box = await b.boundingBox()
       assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width < 3440 && box.y + box.height < 1440)
     }
+    await page.click('#menu-close')
     await page.setViewportSize({ width: 1920, height: 1080 })
     // Check keyboard entry from a fresh document. Holding the first key cannot also confirm.
     await page.reload()
     await page.keyboard.press('Tab')
+    assert.equal(await page.evaluate(() => document.activeElement.id), 'menu-toggle')
+    await page.keyboard.press('Enter')
+    assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true')
     assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'osaka')
     await page.keyboard.down('Enter')
     await page.waitForSelector('#map-popover [data-map-station=osaka]:focus')
@@ -175,14 +188,21 @@ export async function selectionTests(page, shot) {
     await page.setViewportSize({ width: 1920, height: 1080 })
     for (let i = 1; i <= 5; i++) {
       if (i !== 1) {
-        // Include a repeated activation in the same event turn.
-        await page.click('[data-station=osaka]')
-        if (i === 2)
+        assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
+        if (i === 2) {
+          // Enter directly from the map while the left drawer stays collapsed; loader must still appear.
+          await page.click('#japan-map [data-city="osaka"]')
+          await page.waitForSelector('[data-map-station=osaka]')
           await page.locator('[data-map-station=osaka]').evaluate((b) => {
             b.click()
             b.click()
           })
-        else await page.click('[data-map-station=osaka]')
+          await page.waitForSelector('#loader')
+        } else {
+          await page.click('#menu-toggle')
+          await page.click('[data-station=osaka]')
+          await page.click('[data-map-station=osaka]')
+        }
         await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
         assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [spawn.x, spawn.y, spawn.z])
         assert.equal(await page.evaluate(() => walk.c.yaw), spawn.yaw)
@@ -266,6 +286,7 @@ export async function selectionTests(page, shot) {
     // then return to menu and verify zero WebGL/Worker/Audio/listener/scene leaks.
     await page.click('.language-switch [lang=zh-CN]')
     assert.equal(await page.title(), 'JR 车站漫游')
+    await page.click('#menu-toggle')
     await page.click('[data-station=tokyo]')
     await page.click('[data-map-station=tokyo]')
     await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
@@ -367,6 +388,7 @@ export async function testRecovery(browser, base) {
     assert.equal(await page.title(), 'JR 车站漫游')
     // A transient atlas failure must recover while the camera is stationary.
     await page.route('**/atlas/overview.bin', route => route.abort(), { times: 1 })
+    await page.click('#menu-toggle')
     await page.click('[data-city-filter=osaka]')
     await page.waitForSelector('.atlas-tile .land')
     assert.ok(await page.isVisible('.national .land'))
@@ -382,6 +404,7 @@ export async function testRecovery(browser, base) {
     assert.equal(await page.getAttribute('#loader progress', 'value'), progress)
     city.resolve()
     await page.waitForSelector('#load-error')
+    assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true', 'load error keeps drawer open')
     assert.match(await page.textContent('#load-error'), /Unable to load/)
     await page.click('.language-switch [lang=zh-CN]')
     assert.match(await page.textContent('#load-error'), /加载失败/)
