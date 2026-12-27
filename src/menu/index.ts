@@ -16,7 +16,6 @@ export function stationMenu(select: (station: StationEntry) => void) {
   presentationControl(el<HTMLSelectElement>('menu-presentation'))
   const list = el('station-list')
   const cityFilters = el('city-filters')
-  const openBadge = el('open-badge')
   const loader = el('loader')
   const error = el('load-error')
   const progress = loader.querySelector('progress')!
@@ -65,7 +64,9 @@ export function stationMenu(select: (station: StationEntry) => void) {
     button.dataset.station = station.id
     button.dataset.city = station.cityId
     button.style.setProperty('--station-accent', station.accent)
-    button.disabled = !station.enabled
+    button.classList.toggle('locked', !station.enabled)
+    button.setAttribute('aria-controls', 'map-popover')
+    button.setAttribute('aria-expanded', 'false')
     const badge = station.enabled
       ? `<span class="enter-icon">${arrow}</span>`
       : `<span class="unavailable">${lock}<span data-i18n="comingSoon"></span></span>`
@@ -74,18 +75,20 @@ export function stationMenu(select: (station: StationEntry) => void) {
       `<span class="station-head"><strong></strong><span class="station-alt"></span></span>` +
       `<span class="station-area"></span>` +
       `</span>${badge}`
-    if (station.enabled) {
-      button.onclick = () => select(station)
-      if (station.backdrop) {
-        button.onmouseenter = () => applyBackdrop(station)
-        button.onfocus = () => applyBackdrop(station)
+    button.onclick = () => {
+      if (!loading) {
+        applyBackdrop(station)
+        japanMap.focusStation(station, button)
       }
+    }
+    if (station.backdrop) {
+      button.onmouseenter = () => applyBackdrop(station)
+      button.onfocus = () => applyBackdrop(station)
     }
     list.append(button)
     return button
   })
 
-  // City filter pills (All Japan + Tokyo + Osaka), visually placed above #station-list via CSS order.
   const pillOrder: (CityId | null)[] = [null, 'tokyo', 'osaka']
   const pills = pillOrder.map((cityId) => {
     const pill = document.createElement('button')
@@ -101,10 +104,6 @@ export function stationMenu(select: (station: StationEntry) => void) {
   })
 
   const japanMap = createJapanMap({
-    stage: el('japan-map-stage'),
-    svg: document.getElementById('japan-map') as unknown as SVGSVGElement,
-    popover: el('map-popover'),
-    resetButton: el<HTMLButtonElement>('map-reset'),
     stations,
     onSelectCity(cityId) {
       setCity(cityId, true)
@@ -112,9 +111,11 @@ export function stationMenu(select: (station: StationEntry) => void) {
     onHoverCity(cityId) {
       applyBackdrop(cityLeadStation(cityId))
     },
-    onSelectStation(station) {
-      select(station)
+    onPreview(station) {
+      buttons.forEach((b) => b.setAttribute('aria-expanded', String(b.dataset.station === station?.id)))
+      applyBackdrop(station)
     },
+    onEnter: select,
   })
 
   function syncCityFilterUI() {
@@ -126,7 +127,6 @@ export function stationMenu(select: (station: StationEntry) => void) {
     buttons.forEach((button, i) => {
       const match = !selectedCity || stations[i].cityId === selectedCity
       button.hidden = !match
-      button.classList.toggle('city-focused', Boolean(selectedCity && match))
     })
   }
 
@@ -144,13 +144,10 @@ export function stationMenu(select: (station: StationEntry) => void) {
   }
 
   // Register window listeners once at boot so menu teardown/restore never leaks listeners.
-  window.addEventListener('resize', () => {
-    if (!root.hidden && !loading) japanMap.positionPopover()
-  })
   window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && !root.hidden && !loading && selectedCity) {
-      setCity(null, true)
-    }
+    if (root.hidden || loading) return
+    if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
+    if (event.key === 'Escape' && !event.repeat) japanMap.escape()
   })
 
   onLocaleChange(() => {
@@ -161,15 +158,12 @@ export function stationMenu(select: (station: StationEntry) => void) {
     el('choose-alt').lang = other
     el('choose-alt').textContent = dictionaries[other].selectStation
 
-    const openCount = stations.filter((s) => s.enabled).length
-    openBadge.textContent = t('openStationsCount').replace('{count}', String(openCount))
-
     for (const { cityId, el: pill } of pills) {
       if (!cityId) {
-        pill.textContent = t('allJapan')
+        pill.textContent = t('allRegions')
       } else {
         const hub = CITY_HUBS.find((c) => c.id === cityId)!
-        pill.textContent = lang === 'zh-CN' ? `${cityId === 'tokyo' ? '关东' : '关西'} · ${hub.name[lang]}` : hub.name[lang]
+        pill.textContent = hub.region[lang]
       }
     }
 
@@ -198,10 +192,8 @@ export function stationMenu(select: (station: StationEntry) => void) {
     loading(station: StationEntry) {
       loading = station
       applyBackdrop(station)
-      japanMap.stopAnimation()
+      japanMap.suspend()
       el('choose').hidden = true
-      el('map-popover').hidden = true
-      el('map-reset').hidden = true
       root.classList.add('loading')
       loader.hidden = false
       loader.querySelector('h2')!.textContent = station.name[getLocale()]
@@ -209,12 +201,12 @@ export function stationMenu(select: (station: StationEntry) => void) {
     },
     hide() {
       loading = undefined
-      japanMap.stopAnimation()
       root.hidden = true
     },
     restore(failed: boolean) {
       loading = undefined
       root.hidden = false
+      el('japan-map-stage').inert = false
       root.classList.remove('loading')
       loader.hidden = true
       el('choose').hidden = false

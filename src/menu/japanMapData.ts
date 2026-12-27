@@ -6,12 +6,10 @@ export interface CityHub {
   readonly name: Localized
   readonly jp: string
   readonly region: Localized
-  readonly coords: string
   readonly x: number
   readonly y: number
   readonly colorVar: string
-  readonly zoomViewBox: readonly [number, number, number, number]
-  readonly labelOffset: { readonly dx: number; readonly dy: number; readonly anchor: 'start' | 'end' }
+  readonly anchor: 'start' | 'end'
 }
 
 export interface FutureCityNode {
@@ -22,7 +20,7 @@ export interface FutureCityNode {
   readonly y: number
   readonly dx: number
   readonly dy: number
-  readonly anchor?: 'start' | 'end'
+  readonly anchor?: 'start' | 'end' | 'middle'
 }
 
 export interface RailCorridor {
@@ -35,8 +33,8 @@ export interface RailCorridor {
   readonly reverseD?: string
 }
 
-export const FULL_VIEWBOX: readonly [number, number, number, number] = [18, 26, 860, 735]
-export const COMPACT_VIEWBOX: readonly [number, number, number, number] = [105, 34, 735, 706]
+export const FULL_VIEWBOX = [60, 22, 860, 742] as const
+export const COMPACT_VIEWBOX = [122, 22, 736, 742] as const
 
 // Made with Natural Earth (1:50m Cultural Vectors, Public Domain),
 // projected with cos(36.5 deg) equirectangular correction onto SVG coords.
@@ -88,25 +86,21 @@ export const CITY_HUBS: readonly CityHub[] = [
     id: 'osaka',
     name: { 'zh-CN': '大阪', en: 'Osaka' },
     jp: '大阪',
-    region: { 'zh-CN': '关西 · 梅田枢纽', en: 'Kansai · Umeda Hub' },
-    coords: "34°42'09\"N · 135°29'45\"E",
+    region: { 'zh-CN': '关西 · 大阪', en: 'Osaka' },
     x: 406.3,
     y: 538.7,
     colorVar: 'var(--beacon-osaka)',
-    zoomViewBox: [196, 382, 390, 326],
-    labelOffset: { dx: -18, dy: -14, anchor: 'end' },
+    anchor: 'end',
   },
   {
     id: 'tokyo',
     name: { 'zh-CN': '东京', en: 'Tokyo' },
     jp: '東京',
-    region: { 'zh-CN': '关东首都圈', en: 'Greater Tokyo · Kanto' },
-    coords: "35°40'52\"N · 139°46'01\"E",
+    region: { 'zh-CN': '关东 · 东京', en: 'Tokyo' },
     x: 575.1,
     y: 493.5,
     colorVar: 'var(--beacon-tokyo)',
-    zoomViewBox: [358, 336, 390, 326],
-    labelOffset: { dx: 18, dy: -12, anchor: 'start' },
+    anchor: 'start',
   },
 ]
 
@@ -130,8 +124,8 @@ export const FUTURE_CITIES: readonly FutureCityNode[] = [
     jp: '京都',
     x: 416.7,
     y: 525.6,
-    dx: -10,
-    dy: -12,
+    dx: -9,
+    dy: -14,
     anchor: 'end',
   },
   {
@@ -150,9 +144,9 @@ export const FUTURE_CITIES: readonly FutureCityNode[] = [
     jp: '博多',
     x: 205.9,
     y: 590.1,
-    dx: -12,
-    dy: 4,
-    anchor: 'end',
+    dx: -3,
+    dy: 21,
+    anchor: 'middle',
   },
 ]
 
@@ -191,12 +185,12 @@ export const GRATICULE_LABELS: readonly { readonly x: number; readonly y: number
   { x: 112, y: 378, text: '38°N' },
   { x: 112, y: 497, text: '35°N' },
   { x: 112, y: 686, text: '31°N' },
-  { x: 200, y: 742, text: '130°E' },
-  { x: 402, y: 742, text: '135°E' },
-  { x: 572, y: 742, text: '140°E' },
-  { x: 735, y: 742, text: '144°E' },
+  { x: 200, y: 757, text: '130°E' },
+  { x: 402, y: 757, text: '135°E' },
+  { x: 572, y: 757, text: '140°E' },
+  { x: 735, y: 757, text: '144°E' },
 ]
 
 export function cityById(id: CityId): CityHub {
-  return CITY_HUBS.find((c) => c.id === id) ?? CITY_HUBS[0]
+  return CITY_HUBS.find((c) => c.id === id)!
 }

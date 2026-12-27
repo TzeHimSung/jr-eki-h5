@@ -36,25 +36,25 @@ test('Every registered station maps cleanly to a unique Japan map city hub with 
     assert.match(station.accent, /^#[0-9a-fA-F]{6}$/, `Station ${station.id} accent must be hex color`)
     const hub = cityById(station.cityId)
     assert.equal(hub.id, station.cityId)
-    assert.equal(hub.zoomViewBox.length, 4)
-    assert.ok(hub.zoomViewBox[2] < FULL_VIEWBOX[2], `${hub.id} zoomViewBox must zoom in relative to full view`)
+    assert.ok(hub.jp && hub.name.en && hub.region['zh-CN'] && hub.region.en)
   }
 })
 
-test('Both zh-CN and en dictionaries share exact key parity including new map menu entries', () => {
+test('The two menus offer all regions, never counts of available or planned stations', () => {
   assert.deepEqual(Object.keys(en).sort(), Object.keys(zh).sort())
+  assert.equal(zh.allRegions, '所有地区')
+  assert.equal(en.allRegions, 'All Regions')
+  for (const key of ['openStationsCount', 'cityOpenSummary', 'cityMixedSummary']) {
+    assert.equal(key in zh, false)
+  }
   for (const key of [
-    'allJapan',
     'resetMap',
-    'openStationsCount',
-    'cityOpenSummary',
-    'cityMixedSummary',
     'japanMapLabel',
     'filterCities',
-    'clickCityHint',
     'closePopover',
     'enterStation',
-    'okinawaLabel',
+    'zoomIn',
+    'zoomOut',
   ]) {
     assert.ok(zh[key].trim(), `zh missing ${key}`)
     assert.ok(en[key].trim(), `en missing ${key}`)

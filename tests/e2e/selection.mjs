@@ -6,6 +6,7 @@ import {
   start as tokyoSpawn,
 } from '../../src/stations/tokyo/world.ts'
 import assert from 'node:assert/strict'
+import { checkMapNames, checkMapSelection, checkTouchMap } from './menu.mjs'
 
 // Observe real browser resources, independent of the game's own state flags.
 export async function selectionTests(page, shot) {
@@ -96,7 +97,8 @@ export async function selectionTests(page, shot) {
       'Shinjuku Station',
       'Tokyo Station',
     ])
-    assert.deepEqual(await buttons.evaluateAll((bs) => bs.map((b) => b.disabled)), [false, true, false])
+    assert.equal(await page.textContent('[data-city-filter=all]'), '所有地区')
+    await checkMapNames(page)
     assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['开发中'])
     await page.click('.language-switch [lang=en]')
     assert.equal(await page.title(), 'JR Station Walk')
@@ -108,22 +110,26 @@ export async function selectionTests(page, shot) {
     ])
     assert.deepEqual(await buttons.locator('[lang=zh-CN]').allTextContents(), ['大阪站', '新宿站', '东京站'])
     assert.deepEqual(await buttons.locator('.unavailable').allTextContents(), ['Coming Soon'])
+    assert.equal(await page.textContent('[data-city-filter=all]'), 'All Regions')
+    await checkMapNames(page)
     await page.reload()
     assert.equal(await page.locator('html').getAttribute('lang'), 'en')
     assert.equal(await page.title(), 'JR Station Walk')
     await shot('menu-en')
     await page.click('.language-switch [lang=zh-CN]')
-    for (const button of [buttons.nth(1)]) {
-      const box = await button.boundingBox()
-      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
-      await button.evaluate((b) => {
-        b.focus()
-        b.click()
-        b.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-      })
-    }
+    await buttons.nth(1).click()
+    await page.waitForSelector('[data-map-station=shinjuku]:disabled')
+    assert.equal(await page.locator('#preview-name').textContent(), '新宿站')
+    await page.locator('[data-map-station=shinjuku]').evaluate((b) => {
+      b.click()
+      b.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+    })
     await page.keyboard.press('m')
     await page.keyboard.press('Escape')
+    assert.ok(await page.isHidden('#map-popover'))
+    assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'shinjuku')
+    await page.click('#map-reset')
+    await page.waitForSelector('#japan-map-stage:not([aria-busy=true])')
     assert.ok(await page.isVisible('#menu'))
     assert.equal(await page.locator('#game canvas').count(), 0)
     assert.equal(await page.evaluate(() => window.visitStats.created), 0)
@@ -136,34 +142,8 @@ export async function selectionTests(page, shot) {
     baseline = await listenerCount()
     await shot('menu')
 
-    // Interactive Japan archipelago map checks: click Tokyo & Osaka hubs, verify zoom, popover, backdrop & filter sync.
-    const mapSvg = page.locator('#japan-map')
-    assert.ok(await mapSvg.isVisible())
-    const initialVB = await mapSvg.getAttribute('viewBox')
-    await page.locator('#japan-map [data-city=tokyo]').click()
-    await page.waitForSelector('#map-popover:not([hidden])')
-    await page.waitForTimeout(450)
-    const tokyoVB = await mapSvg.getAttribute('viewBox')
-    assert.notEqual(tokyoVB, initialVB, 'Clicking Tokyo hub must zoom the Japan map viewBox')
-    assert.equal(await page.locator('#map-popover [data-map-station=tokyo]').isEnabled(), true)
-    assert.equal(await page.locator('#map-popover [data-map-station=shinjuku]').isDisabled(), true)
-    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), false)
-    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), true)
-    assert.match(await page.locator('.location-note').textContent(), /东京站/)
-    await shot('menu-tokyo-focus')
-
-    await page.locator('#japan-map [data-city=osaka]').click()
-    await page.waitForTimeout(450)
-    assert.equal(await page.locator('#map-popover [data-map-station=osaka]').isEnabled(), true)
-    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), true)
-    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), false)
-    assert.match(await page.locator('.location-note').textContent(), /大阪站/)
-
-    await page.click('#map-reset')
-    await page.waitForTimeout(550)
-    assert.equal(await page.locator('#map-popover').isVisible(), false)
-    assert.equal(await page.locator('#station-list [data-station=osaka]').isVisible(), true)
-    assert.equal(await page.locator('#station-list [data-station=tokyo]').isVisible(), true)
+    await checkMapSelection(page, shot)
+    await checkTouchMap(page, client, shot)
     assert.deepEqual(
       requests.filter((path) =>
         /\.(glb|wasm|json)$|\/(osaka|tokyo|controller)-[^/]+\.js$|basis_transcoder/.test(path),
@@ -178,10 +158,15 @@ export async function selectionTests(page, shot) {
       assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width < 3440 && box.y + box.height < 1440)
     }
     await page.setViewportSize({ width: 1920, height: 1080 })
-    // Disabled pointer hits move Chromium's sequential focus starting point. Check keyboard entry from a fresh document.
+    // Check keyboard entry from a fresh document. Holding the first key cannot also confirm.
     await page.reload()
     await page.keyboard.press('Tab')
     assert.equal(await page.evaluate(() => document.activeElement.dataset.station), 'osaka')
+    await page.keyboard.down('Enter')
+    await page.waitForSelector('#map-popover [data-map-station=osaka]:focus')
+    await page.keyboard.down('Enter')
+    await page.keyboard.up('Enter')
+    assert.ok(await page.isHidden('#loader'))
     await page.keyboard.press('Enter')
     await page.waitForSelector('#loader')
     await shot('loading')
@@ -191,12 +176,13 @@ export async function selectionTests(page, shot) {
     for (let i = 1; i <= 5; i++) {
       if (i !== 1) {
         // Include a repeated activation in the same event turn.
+        await page.click('[data-station=osaka]')
         if (i === 2)
-          await page.locator('[data-station=osaka]').evaluate((b) => {
+          await page.locator('[data-map-station=osaka]').evaluate((b) => {
             b.click()
             b.click()
           })
-        else await page.click('[data-station=osaka]')
+        else await page.click('[data-map-station=osaka]')
         await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
         assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [spawn.x, spawn.y, spawn.z])
         assert.equal(await page.evaluate(() => walk.c.yaw), spawn.yaw)
@@ -281,6 +267,7 @@ export async function selectionTests(page, shot) {
     await page.click('.language-switch [lang=zh-CN]')
     assert.equal(await page.title(), 'JR 车站漫游')
     await page.click('[data-station=tokyo]')
+    await page.click('[data-map-station=tokyo]')
     await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
     await page.waitForTimeout(350)
     assert.deepEqual(await page.evaluate(() => walk.c.p.toArray()), [tokyoSpawn.x, tokyoSpawn.y, tokyoSpawn.z])
@@ -379,6 +366,7 @@ export async function testRecovery(browser, base) {
     await page.reload()
     assert.equal(await page.title(), 'JR 车站漫游')
     await page.click('[data-station=osaka]')
+    await page.click('[data-map-station=osaka]')
     await page.waitForSelector('#loader [data-i18n=loadPeople]')
     const progress = await page.getAttribute('#loader progress', 'value')
     await page.click('.language-switch [lang=en]')
@@ -394,6 +382,7 @@ export async function testRecovery(browser, base) {
     await page.click('.language-switch [lang=en]')
     assert.equal(await page.locator('#game canvas').count(), 0)
     await page.click('[data-station=osaka]')
+    await page.click('[data-map-station=osaka]')
     await page.waitForFunction(() => !!window.walk, null, { timeout: 70000 })
     assert.equal(await page.title(), 'Osaka Station · JR Station Walk')
     await page.keyboard.press('Tab')

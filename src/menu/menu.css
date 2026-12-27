@@ -2,16 +2,11 @@
   --bg-base: #06101e;
   --gutter: clamp(20px, 2.8vw, 48px);
   --deck-w: clamp(340px, 27vw, 430px);
-  --map-land: rgba(16, 36, 62, 0.86);
-  --map-land-hover: rgba(24, 52, 86, 0.94);
-  --map-stroke: rgba(120, 184, 245, 0.54);
-  --map-grid: rgba(110, 165, 225, 0.08);
-  --rail-base: rgba(125, 185, 240, 0.3);
+  --rail-base: rgba(125, 185, 240, 0.42);
   --rail-pulse: #ffc34c;
   --rail-pulse-east: #4ce6a8;
   --beacon-osaka: #ffc34c;
   --beacon-tokyo: #4ce6a8;
-  --beacon-dim: rgba(145, 178, 212, 0.45);
   --panel-bg: rgba(8, 20, 36, 0.8);
   --panel-border: rgba(154, 198, 245, 0.2);
 
@@ -48,7 +43,7 @@
     transform 1.1s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .scenery.active {
-  opacity: 0.36;
+  opacity: 0.51;
   transform: scale(1.02);
 }
 #menu::before {
@@ -77,7 +72,7 @@
   pointer-events: auto;
   background: var(--panel-bg);
   border: 1px solid var(--panel-border);
-  border-radius: 18px;
+  border-radius: 8px;
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   box-shadow: 0 18px 48px rgba(2, 8, 18, 0.55);
@@ -115,32 +110,17 @@
   min-width: 0;
 }
 #title {
-  font-size: clamp(20px, 1.55vw, 27px);
+  font-size: 24px;
   font-weight: 760;
   line-height: 1.15;
-  letter-spacing: -0.01em;
   white-space: nowrap;
 }
 .brand-sub {
   margin-top: 3px;
   font-size: 11px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  letter-spacing: 0.08em;
   color: #93b0d0;
 }
-.open-badge {
-  flex-shrink: 0;
-  padding: 4px 10px;
-  border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  color: #6ee7b7;
-  background: rgba(76, 230, 168, 0.14);
-  border: 1px solid rgba(76, 230, 168, 0.34);
-  white-space: nowrap;
-}
-
 /* Flex column with visual order so #station-list stays first in DOM Tab focus */
 #choose {
   display: flex;
@@ -152,7 +132,7 @@
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: clamp(14px, 0.95vw, 17px);
+  font-size: 16px;
   font-weight: 650;
   color: #dbe8f8;
 }
@@ -166,15 +146,15 @@
   display: flex;
   gap: 4px;
   padding: 4px;
-  border-radius: 12px;
+  border-radius: 8px;
   background: rgba(3, 10, 20, 0.45);
   border: 1px solid rgba(154, 198, 245, 0.14);
 }
 .city-pill {
   flex: 1;
-  padding: 7px 8px;
-  border-radius: 8px;
-  font-size: 12px;
+  padding: 9px 6px;
+  border-radius: 5px;
+  font-size: 13px;
   font-weight: 650;
   background: transparent;
   color: #b7cde4;
@@ -203,7 +183,7 @@
   width: 100%;
   justify-content: space-between;
   padding: 13px 14px 13px 20px;
-  border-radius: 13px;
+  border-radius: 8px;
   text-align: left;
   background: rgba(255, 255, 255, 0.055);
   border: 1px solid rgba(154, 198, 245, 0.16);
@@ -225,7 +205,7 @@
   background: var(--station-accent, var(--yellow));
 }
 #station-list button:enabled:hover,
-#station-list button.city-focused:enabled {
+#station-list button[aria-expanded="true"] {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 195, 76, 0.58);
 }
@@ -236,14 +216,14 @@
 #station-list button:active {
   transform: scale(0.99);
 }
-#station-list button:disabled {
+#station-list button.locked {
   background: rgba(255, 255, 255, 0.028);
   border-color: rgba(154, 198, 245, 0.09);
   color: #93a7be;
-  cursor: not-allowed;
 }
 .station-text {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 3px;
   min-width: 0;
   line-height: 1.24;
@@ -251,32 +231,26 @@
 .station-head {
   display: flex;
   align-items: baseline;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 3px 8px;
   min-width: 0;
 }
 .station-text strong {
-  font-size: clamp(17px, 1.18vw, 21px);
+  font-size: 19px;
   font-weight: 720;
-  white-space: nowrap;
 }
 .station-alt {
   font-size: 12px;
   font-weight: 500;
   color: #95b1cf;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .station-area {
   font-size: 12px;
   color: #9cb4cf;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
-button:disabled .station-alt,
-button:disabled .station-area {
-  color: #778ca4;
+.locked .station-alt,
+.locked .station-area {
+  color: #91a9bf;
 }
 .enter-icon {
   display: grid;
@@ -364,7 +338,7 @@ button:disabled .station-area {
   justify-content: center;
 }
 #loader h2 {
-  font-size: clamp(22px, 1.6vw, 28px);
+  font-size: 24px;
   margin-bottom: 18px;
 }
 #loader progress {
@@ -388,340 +362,6 @@ button:disabled .station-area {
   background: rgba(255, 195, 76, 0.12);
   border: 1px solid rgba(255, 195, 76, 0.36);
   color: #ffd580;
-}
-
-/* Right Hero Stage: Interactive Japan Archipelago Map */
-.map-stage {
-  position: absolute;
-  inset: 0;
-  z-index: 10;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-left: calc(var(--deck-w) * 0.42);
-  transition: opacity 0.35s ease;
-}
-#menu.loading .map-stage {
-  opacity: 0.32;
-  pointer-events: none;
-}
-.japan-map-svg {
-  width: 100%;
-  height: 100%;
-  max-width: 1680px;
-  display: block;
-}
-.japan-map-svg text {
-  stroke: none;
-}
-.map-halo {
-  stroke: none;
-}
-.city-node.selected .city-caption {
-  opacity: 0;
-  pointer-events: none;
-}
-.map-grid-line {
-  stroke: var(--map-grid);
-  stroke-width: 1;
-}
-.map-graticule text {
-  font-size: 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  fill: #98b4d4;
-  opacity: 0.4;
-}
-.map-land {
-  fill: var(--map-land);
-  stroke: var(--map-stroke);
-  stroke-width: 1.45;
-  stroke-linejoin: round;
-  transition: fill 0.25s ease;
-}
-.map-land-inset {
-  stroke-width: 1.1;
-}
-.map-inset-box {
-  fill: rgba(4, 12, 24, 0.3);
-  stroke: var(--map-stroke);
-  stroke-opacity: 0.38;
-  stroke-dasharray: 4 4;
-}
-.map-inset-label {
-  font-size: 11px;
-  fill: #9cb7d5;
-  opacity: 0.78;
-}
-
-/* Shinkansen Corridors (Pure CSS keyframes — zero rAF) */
-.map-corridors path {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-.rail-base {
-  stroke: var(--rail-base);
-  stroke-width: 2.1;
-}
-.rail-hero {
-  stroke: var(--rail-pulse);
-  stroke-opacity: 0.4;
-  stroke-width: 3.1;
-}
-.rail-dashed {
-  stroke-width: 1.7;
-  stroke-dasharray: 4 4;
-}
-.rail-pulse {
-  stroke-width: 3.2;
-}
-@keyframes dashFlow {
-  from {
-    stroke-dashoffset: 240;
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@keyframes pulseRing {
-  0% {
-    transform: scale(1);
-    opacity: 0.85;
-  }
-  100% {
-    transform: scale(2.8);
-    opacity: 0;
-  }
-}
-.shinkansen-pulse {
-  stroke-dasharray: 22 218;
-  animation: dashFlow 3.4s linear infinite;
-}
-.shinkansen-pulse-slow {
-  stroke-dasharray: 18 222;
-  animation: dashFlow 4.8s linear infinite;
-}
-.shinkansen-pulse-rev {
-  stroke-dasharray: 20 220;
-  stroke-width: 2.4;
-  animation: dashFlow 3.9s linear infinite reverse;
-}
-
-/* Ambient Future Cities */
-.future-city {
-  opacity: 0.65;
-}
-.future-dot {
-  fill: var(--beacon-dim);
-  stroke: none;
-}
-.future-ring {
-  fill: none;
-  stroke: var(--beacon-dim);
-  stroke-width: 0.9;
-}
-.future-label {
-  font-size: 11.5px;
-  font-weight: 500;
-  fill: #9cb7d4;
-}
-
-/* Interactive City Beacons (Osaka & Tokyo) */
-.city-node {
-  cursor: pointer;
-  outline: none;
-}
-.city-node:focus-visible .city-rim {
-  stroke-width: 4;
-}
-.pulse-ring,
-.pulse-ring-delay {
-  fill: none;
-  stroke-width: 1.6;
-  transform-box: fill-box;
-  transform-origin: center;
-  animation: pulseRing 2.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
-}
-.pulse-ring-delay {
-  stroke-width: 1.25;
-  animation-delay: 1.3s;
-}
-.city-select-ring {
-  fill: none;
-  stroke-width: 1.6;
-  stroke-dasharray: 4 3;
-  opacity: 0.92;
-}
-.city-rim {
-  fill: var(--bg-base);
-  stroke-width: 2.6;
-}
-.city-core {
-  stroke: none;
-  transition: transform 0.2s ease;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.city-node:hover .city-core {
-  transform: scale(1.25);
-}
-.japan-map-svg .city-title {
-  font-size: 16px;
-  font-weight: 800;
-  fill: #f6faff;
-  paint-order: stroke;
-  stroke: rgba(5, 13, 25, 0.88);
-  stroke-width: 4px;
-  stroke-linejoin: round;
-}
-.japan-map-svg .city-jp {
-  font-size: 12px;
-  font-weight: 600;
-  stroke: none;
-}
-.japan-map-svg .city-sub {
-  font-size: 11.5px;
-  font-weight: 600;
-  fill: #b4cbe4;
-  paint-order: stroke;
-  stroke: rgba(5, 13, 25, 0.88);
-  stroke-width: 3px;
-}
-
-/* On-Map Floating Station Popover */
-.map-popover {
-  position: absolute;
-  z-index: 30;
-  pointer-events: auto;
-}
-.popover-card {
-  width: 278px;
-  padding: 13px;
-  border-radius: 16px;
-  background: rgba(8, 20, 36, 0.9);
-  border: 1px solid rgba(255, 195, 76, 0.42);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: 0 18px 46px rgba(2, 8, 18, 0.68);
-  animation: popIn 0.2s cubic-bezier(0.2, 0.9, 0.2, 1);
-}
-@keyframes popIn {
-  from {
-    opacity: 0;
-    transform: translateY(8px) scale(0.97);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-.popover-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 10px;
-}
-.popover-title {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--yellow);
-  letter-spacing: 0.03em;
-}
-.popover-close {
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border-radius: 6px;
-  font-size: 12px;
-  background: rgba(255, 255, 255, 0.1);
-  color: #d6e5f5;
-}
-.popover-close:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-.popover-list {
-  display: grid;
-  gap: 8px;
-}
-.popover-item {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 10px 9px 14px;
-  border-radius: 11px;
-  background: rgba(3, 10, 20, 0.55);
-  border: 1px solid rgba(154, 198, 245, 0.14);
-}
-.popover-item::before {
-  content: '';
-  position: absolute;
-  left: 0;
-  top: 7px;
-  bottom: 7px;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: var(--station-accent, var(--yellow));
-}
-.popover-info {
-  min-width: 0;
-}
-.popover-station-name {
-  display: flex;
-  align-items: baseline;
-  gap: 6px;
-  font-size: 14px;
-}
-.popover-station-name span {
-  font-size: 11px;
-  color: #8fa9c7;
-}
-.popover-station-area {
-  margin-top: 2px;
-  font-size: 11px;
-  color: #9bb3cd;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.popover-cta {
-  flex-shrink: 0;
-  padding: 6px 10px;
-  border-radius: 8px;
-  font-size: 12px;
-  font-weight: 700;
-  background: var(--yellow);
-  color: var(--ink);
-}
-.popover-cta:enabled:hover {
-  background: #ffd87a;
-}
-.popover-cta:disabled {
-  background: rgba(255, 255, 255, 0.08);
-  color: #8ea3ba;
-  cursor: not-allowed;
-}
-
-/* Map Reset Button */
-.map-reset {
-  position: absolute;
-  top: clamp(18px, 3vh, 36px);
-  right: calc(var(--gutter) + 168px);
-  z-index: 25;
-  padding: 8px 14px;
-  border-radius: 10px;
-  font-size: 13px;
-  font-weight: 650;
-  background: rgba(8, 20, 36, 0.88);
-  border: 1px solid rgba(154, 198, 245, 0.28);
-  color: #e6f0fc;
-  backdrop-filter: blur(12px);
-}
-.map-reset:hover {
-  background: rgba(24, 48, 78, 0.94);
-  border-color: rgba(255, 195, 76, 0.55);
 }
 
 /* Language Switcher */
@@ -759,46 +399,18 @@ button:disabled .station-area {
   outline-offset: 2px;
 }
 
-/* Footer: Keyboard hints + Live 4K Backdrop Badge */
 #menu footer {
   position: absolute;
   left: var(--gutter);
-  right: var(--gutter);
   bottom: clamp(14px, 2.2vh, 28px);
   z-index: 20;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 16px;
-  font-size: 13px;
   pointer-events: none;
+  font-size: 13px;
 }
-.menu-keys,
 .location-note {
   display: flex;
   align-items: center;
   gap: 8px;
-}
-.menu-keys {
-  color: #c2d5e8;
-}
-.menu-keys kbd {
-  font-size: 12px;
-  padding: 0 7px;
-  height: 22px;
-  background: rgba(40, 59, 84, 0.82);
-  border: 1px solid rgba(154, 198, 245, 0.2);
-}
-.menu-keys kbd:last-of-type {
-  margin-left: 6px;
-}
-.keys-sep {
-  opacity: 0.45;
-}
-.map-hint {
-  color: #9cb7d5;
-}
-.location-note {
   padding: 7px 15px;
   border-radius: 999px;
   background: rgba(8, 20, 36, 0.84);
@@ -819,67 +431,38 @@ button:disabled .station-area {
   color: var(--yellow);
   font-weight: 700;
 }
-#menu.loading .menu-keys {
-  visibility: hidden;
-}
-
-/* Reduced Motion */
-@media (prefers-reduced-motion: reduce) {
-  .shinkansen-pulse,
-  .shinkansen-pulse-slow,
-  .shinkansen-pulse-rev,
-  .pulse-ring,
-  .pulse-ring-delay,
-  .popover-card {
-    animation: none;
-  }
-}
-
-/* Responsive: Tablet & Narrow Desktop */
 @media (max-width: 960px) {
   #menu {
     flex-direction: column;
     overflow-y: auto;
-  }
-  .map-stage {
-    position: relative;
-    order: 1;
-    height: 330px;
-    min-height: 280px;
-    padding: 52px 12px 4px;
-    flex-shrink: 0;
+    --gutter: 16px;
   }
   .choices {
     order: 2;
     width: auto;
     max-width: none;
-    margin: 8px var(--gutter) 28px;
+    margin: 12px var(--gutter) 22px;
   }
   .deck-card {
     max-height: none;
     overflow: visible;
+    padding: 16px;
   }
-  .map-reset {
-    top: 14px;
-    right: auto;
-    left: var(--gutter);
-  }
-  .language-switch {
-    top: 14px;
-  }
-  #menu footer {
-    position: static;
-    order: 3;
-    padding: 0 var(--gutter) 20px;
-    justify-content: flex-start;
-  }
-  .location-note,
-  .map-hint,
-  .keys-sep {
-    display: none;
-  }
+  .language-switch { top: 12px; }
+  #menu footer { display: none; }
 }
 
+@media (max-width: 480px) {
+  #menu { --gutter: 12px; }
+  .deck-card { padding: 13px; }
+  .city-pill { padding-inline: 2px; }
+  #station-list button { padding: 12px 10px 12px 16px; }
+  .unavailable { padding-inline: 6px; }
+}
+@media (max-width: 360px) {
+  .station-text strong { font-size: 17px; }
+  .unavailable { padding-inline: 4px; font-size: 11px; }
+}
 /* Short Viewport (e.g. 1024x640) */
 @media (max-height: 660px) and (min-width: 961px) {
   #menu {

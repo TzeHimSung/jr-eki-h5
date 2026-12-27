@@ -5,6 +5,18 @@ Made with Natural Earth (1:50m Cultural Vectors, Public Domain).
 https://www.naturalearthdata.com/
 选站页矢量轮廓由 Natural Earth 公开地理数据投影简化后内联生成，用于日本列岛交互地图展示。
 
+选站页城市导览
+© OpenStreetMap contributors (Geofabrik Kansai, 2026-12-13; Kantō, 2026-12-01).
+https://www.openstreetmap.org/copyright
+https://download.geofabrik.de/asia/japan/kansai.html
+https://download.geofabrik.de/asia/japan/kanto.html
+Open Database License 1.0: https://opendatacommons.org/licenses/odbl/1-0/
+The projected and simplified data in shared/maps/osaka.svg, shared/maps/tokyo.svg and
+src/menu/cityGuides.ts is available under ODbL 1.0. These are schematic maps, not service information.
+Reproduction: place the original kansai-261213.osm.pbf and kanto-261201.osm.pbf snapshots in .cache/
+(Geofabrik rotates old daily extracts), then run from https://github.com/TzeHimSung/jr-eki-h5:
+uv run --no-project --with osmium --with shapely python tools/menu-maps.py
+
 城市数据
 出典：大阪市「3D都市モデル（Project PLATEAU）大阪市（2025年度）」を加工して作成。
 https://www.geospatial.jp/ckan/dataset/plateau-27100-osaka-shi-2025

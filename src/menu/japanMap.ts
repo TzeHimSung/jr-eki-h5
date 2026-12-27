@@ -1,364 +1,256 @@
+import './japanMap.css'
+import { element as el, icon } from '../core/icons.ts'
 import { getLocale, t } from '../i18n/index.ts'
 import type { CityId, StationEntry } from '../stations/registry.ts'
-import {
-  CITY_HUBS,
-  COMPACT_VIEWBOX,
-  FULL_VIEWBOX,
-  FUTURE_CITIES,
-  GRATICULE_LABELS,
-  JAPAN_MAIN_ISLANDS,
-  JAPAN_OKINAWA_ISLANDS,
-  SHINKANSEN_CORRIDORS,
-  cityById,
-} from './japanMapData.ts'
+import { drawArchipelago } from './archipelago.ts'
+import { createCityGuide } from './cityGuide.ts'
+import { CITY_GUIDES } from './cityGuides.ts'
+import { cityById } from './japanMapData.ts'
+import { camera, frame, GUIDE_ZOOM, guideNear, project, transform, zoomLimit, type Camera, type Point } from './mapCamera.ts'
+import { bindMapGestures } from './mapGestures.ts'
 
-export interface JapanMapOptions {
-  readonly stage: HTMLElement
-  readonly svg: SVGSVGElement
-  readonly popover: HTMLElement
-  readonly resetButton: HTMLButtonElement
-  readonly stations: readonly StationEntry[]
-  readonly onSelectCity: (cityId: CityId | null) => void
-  readonly onHoverCity: (cityId: CityId) => void
-  readonly onSelectStation: (station: StationEntry) => void
+interface JapanMapOptions {
+  stations: readonly StationEntry[]
+  onSelectCity: (id: CityId | null) => void
+  onHoverCity: (id: CityId) => void
+  onPreview: (station?: StationEntry) => void
+  onEnter: (station: StationEntry) => void
 }
 
-export interface JapanMapController {
-  setSelectedCity(cityId: CityId | null, animate?: boolean): void
-  renderLocale(): void
-  positionPopover(): void
-  stopAnimation(): void
-}
+export function createJapanMap(options: JapanMapOptions) {
+  const stage = el('japan-map-stage')
+  const surface = el('map-surface')
+  const svg = document.querySelector<SVGSVGElement>('#japan-map')!
+  const popover = el('map-popover')
+  const close = popover.querySelector<HTMLButtonElement>('.popover-close')!
+  const enter = popover.querySelector<HTMLButtonElement>('.popover-cta')!
+  const reset = el<HTMLButtonElement>('map-reset')
+  const zoomIn = el<HTMLButtonElement>('map-in')
+  const zoomOut = el<HTMLButtonElement>('map-out')
+  const country = drawArchipelago(svg, options.onSelectCity, options.onHoverCity)
+  const guide = createCityGuide(options.stations, options.onSelectCity, preview)
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
+  let size = { width: surface.clientWidth, height: surface.clientHeight }
+  let view = camera(null)
+  let flight = 0
+  let gestureTarget: Camera | undefined
+  let selected: StationEntry | undefined
+  let origin: HTMLElement | undefined
 
-function reducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-}
-
-function baseViewBox() {
-  if (typeof window !== 'undefined' && window.innerWidth <= 960) return COMPACT_VIEWBOX
-  return FULL_VIEWBOX
-}
-
-function formatSummary(open: number, soon: number) {
-  if (soon > 0) {
-    return t('cityMixedSummary').replace('{open}', String(open)).replace('{soon}', String(soon))
-  }
-  return t('cityOpenSummary').replace('{open}', String(open))
-}
-
-export function createJapanMap(options: JapanMapOptions): JapanMapController {
-  const { stage, svg, popover, resetButton, stations, onSelectCity, onHoverCity, onSelectStation } = options
-  let selectedCity: CityId | null = null
-  let currentVB = [...baseViewBox()]
-  let targetVB = [...baseViewBox()]
-  let rafId = 0
-
-  const stationsByCity = new Map<CityId, StationEntry[]>()
-  for (const hub of CITY_HUBS) stationsByCity.set(hub.id, [])
-  for (const station of stations) {
-    stationsByCity.get(station.cityId)?.push(station)
-  }
-
-  function applyViewBox() {
-    svg.setAttribute('viewBox', currentVB.map((v) => v.toFixed(1)).join(' '))
+  function draw(next: Camera) {
+    view = next
+    const f = frame(view, size)
+    guide.layer.hidden = !view.city
+    svg.style.display = view.city ? 'none' : ''
+    if (view.city) guide.draw(view.city, f)
+    else country(f)
+    zoomIn.disabled = view.zoom >= zoomLimit(view)
+    zoomOut.disabled = !view.city && view.zoom <= 1
+    if (selected) positionPreview(selected)
   }
 
   function stopAnimation() {
-    if (rafId) {
-      cancelAnimationFrame(rafId)
-      rafId = 0
-    }
+    cancelAnimationFrame(flight)
+    flight = 0
+    gestureTarget = undefined
+    stage.removeAttribute('aria-busy')
   }
 
-  function stepAnimation() {
-    rafId = 0
-    let done = true
-    for (let i = 0; i < 4; i++) {
-      const diff = targetVB[i] - currentVB[i]
-      if (Math.abs(diff) > 0.35) {
-        currentVB[i] += diff * 0.16
-        done = false
-      } else {
-        currentVB[i] = targetVB[i]
-      }
-    }
-    applyViewBox()
-    positionPopover()
-    if (!done) rafId = requestAnimationFrame(stepAnimation)
-  }
-
-  function setTargetViewBox(vb: readonly [number, number, number, number], animate: boolean) {
-    targetVB = [...vb]
+  // Interpolate within each coordinate system. Cross-city flights first pull
+  // back to the national map, then approach the destination's own sheet.
+  function fly(target: Camera, finish?: () => void, animate = true) {
     stopAnimation()
-    if (!animate || reducedMotion()) {
-      currentVB = [...vb]
-      applyViewBox()
-      positionPopover()
+    if (!animate || reducedMotion.matches) {
+      draw(target)
+      finish?.()
       return
     }
-    rafId = requestAnimationFrame(stepAnimation)
-  }
-
-  function svgToStage(x: number, y: number) {
-    const pt = svg.createSVGPoint()
-    pt.x = x
-    pt.y = y
-    const ctm = svg.getScreenCTM()
-    if (!ctm) return null
-    const screenPt = pt.matrixTransform(ctm)
-    const rect = stage.getBoundingClientRect()
-    return { x: screenPt.x - rect.left, y: screenPt.y - rect.top, width: rect.width, height: rect.height }
-  }
-
-  function buildStaticSvg() {
-    const mainPaths = JAPAN_MAIN_ISLANDS.map(
-      (d) => `<path d="${d}" class="map-land" />`,
-    ).join('')
-    const okinawaPaths = JAPAN_OKINAWA_ISLANDS.map(
-      (d) => `<path d="${d}" class="map-land map-land-inset" />`,
-    ).join('')
-    const graticule = GRATICULE_LABELS.map(
-      ({ x, y, text }) => `<text x="${x}" y="${y}">${text}</text>`,
-    ).join('')
-    const corridors = SHINKANSEN_CORRIDORS.map((c) => {
-      const baseClass = c.hero ? 'rail-base rail-hero' : c.dashed ? 'rail-base rail-dashed' : 'rail-base'
-      const pulse = c.dashed
-        ? ''
-        : `<path d="${c.d}" class="rail-pulse ${c.pulseClass}" style="stroke:${c.colorVar}" filter="url(#jp-glow-soft)" />`
-      const rev = c.reverseD
-        ? `<path d="${c.reverseD}" class="rail-pulse shinkansen-pulse-rev" style="stroke:var(--rail-pulse-east)" filter="url(#jp-glow-soft)" />`
-        : ''
-      return `<path d="${c.d}" class="${baseClass}" />${pulse}${rev}`
-    }).join('')
-
-    svg.innerHTML = `
-      <defs>
-        <filter id="jp-glow-soft" x="-25%" y="-25%" width="150%" height="150%">
-          <feGaussianBlur stdDeviation="3" result="blur" />
-          <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
-        </filter>
-        <pattern id="jp-grid" width="46" height="46" patternUnits="userSpaceOnUse">
-          <path d="M 46 0 L 0 0 0 46" fill="none" class="map-grid-line" />
-        </pattern>
-        <radialGradient id="jp-halo-tokyo" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="var(--beacon-tokyo)" stop-opacity="0.34" />
-          <stop offset="100%" stop-color="var(--beacon-tokyo)" stop-opacity="0" />
-        </radialGradient>
-        <radialGradient id="jp-halo-osaka" cx="50%" cy="50%" r="50%">
-          <stop offset="0%" stop-color="var(--beacon-osaka)" stop-opacity="0.34" />
-          <stop offset="100%" stop-color="var(--beacon-osaka)" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <rect class="map-ocean-hit" x="-400" y="-200" width="1800" height="1200" fill="url(#jp-grid)" />
-      <g class="map-graticule" aria-hidden="true">${graticule}</g>
-      <circle cx="575.1" cy="493.5" r="74" class="map-halo" fill="url(#jp-halo-tokyo)" pointer-events="none" />
-      <circle cx="406.3" cy="538.7" r="66" class="map-halo" fill="url(#jp-halo-osaka)" pointer-events="none" />
-      <g class="map-islands" aria-hidden="true">${mainPaths}</g>
-      <g class="map-okinawa" aria-hidden="true">
-        <rect x="646" y="548" width="186" height="162" rx="8" class="map-inset-box" />
-        <g transform="translate(612, 412)">${okinawaPaths}</g>
-        <text id="jp-okinawa-label" x="658" y="698" class="map-inset-label"></text>
-      </g>
-      <g class="map-corridors" aria-hidden="true">${corridors}</g>
-      <g id="jp-future-cities" aria-hidden="true"></g>
-      <g id="jp-city-pulses" aria-hidden="true" pointer-events="none"></g>
-      <g id="jp-active-cities"></g>
-    `
-    applyViewBox()
-
-    svg.querySelector('.map-ocean-hit')?.addEventListener('click', () => {
-      if (selectedCity) onSelectCity(null)
-    })
-  }
-
-  function renderFutureCities() {
-    const lang = getLocale()
-    const layer = svg.querySelector('#jp-future-cities')
-    if (!layer) return
-    layer.innerHTML = FUTURE_CITIES.map((city) => {
-      const anchor = city.anchor ?? 'start'
-      return `
-        <g class="future-city">
-          <circle cx="${city.x}" cy="${city.y}" r="3" class="future-dot" />
-          <circle cx="${city.x}" cy="${city.y}" r="5.5" class="future-ring" />
-          <text x="${city.x + city.dx}" y="${city.y + city.dy}" text-anchor="${anchor}" class="future-label">${city.name[lang]}</text>
-        </g>
-      `
-    }).join('')
-  }
-
-  function renderActiveCities() {
-    const lang = getLocale()
-    const pulseLayer = svg.querySelector('#jp-city-pulses')
-    if (pulseLayer) {
-      pulseLayer.innerHTML = CITY_HUBS.map(
-        (hub) => `
-          <circle cx="${hub.x}" cy="${hub.y}" r="11" class="pulse-ring" style="stroke:${hub.colorVar}" />
-          <circle cx="${hub.x}" cy="${hub.y}" r="11" class="pulse-ring-delay" style="stroke:${hub.colorVar}" />
-        `,
-      ).join('')
+    const approach = (city: CityId): Camera => {
+      const { x, y } = cityById(city)
+      return { city: null, x, y, zoom: GUIDE_ZOOM }
     }
-    const layer = svg.querySelector('#jp-active-cities')
-    if (!layer) return
-    layer.innerHTML = CITY_HUBS.map((hub) => {
-      const list = stationsByCity.get(hub.id) ?? []
-      const open = list.filter((s) => s.enabled).length
-      const soon = list.length - open
-      const summary = formatSummary(open, soon)
-      const isSelected = selectedCity === hub.id
-      const { dx, dy, anchor } = hub.labelOffset
-      return `
-        <g
-          class="city-node${isSelected ? ' selected' : ''}"
-          role="button"
-          tabindex="0"
-          data-city="${hub.id}"
-          aria-pressed="${String(isSelected)}"
-          aria-label="${hub.name[lang]} ${summary}"
-        >
-          <circle cx="${hub.x}" cy="${hub.y}" r="${isSelected ? 30 : 24}" fill="transparent" />
-          ${isSelected ? `<circle cx="${hub.x}" cy="${hub.y}" r="19" class="city-select-ring" style="stroke:${hub.colorVar}" />` : ''}
-          <circle cx="${hub.x}" cy="${hub.y}" r="9.5" class="city-rim" style="stroke:${hub.colorVar}" filter="url(#jp-glow-soft)" />
-          <circle cx="${hub.x}" cy="${hub.y}" r="4.6" class="city-core" style="fill:${hub.colorVar}" />
-          <g transform="translate(${hub.x + dx}, ${hub.y + dy})" class="city-caption">
-            <text x="0" y="0" text-anchor="${anchor}" class="city-title">${hub.name[lang]} <tspan class="city-jp" style="fill:${hub.colorVar}">${hub.jp}</tspan></text>
-            <text x="0" y="16" text-anchor="${anchor}" class="city-sub">${summary}</text>
-          </g>
-        </g>
-      `
-    }).join('')
-
-    for (const node of layer.querySelectorAll<SVGGElement>('[data-city]')) {
-      const id = node.dataset.city as CityId
-      node.addEventListener('click', (event) => {
-        event.stopPropagation()
-        onSelectCity(selectedCity === id ? null : id)
-      })
-      node.addEventListener('mouseenter', () => onHoverCity(id))
-      node.addEventListener('focus', () => onHoverCity(id))
-      node.addEventListener('keydown', (event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onSelectCity(selectedCity === id ? null : id)
-        }
-      })
-    }
-  }
-
-  function renderPopover() {
-    if (!selectedCity) {
-      popover.hidden = true
-      popover.replaceChildren()
-      resetButton.hidden = true
-      return
-    }
-    const lang = getLocale()
-    const hub = cityById(selectedCity)
-    const list = [...(stationsByCity.get(selectedCity) ?? [])].sort((a, b) => Number(b.enabled) - Number(a.enabled))
-    resetButton.hidden = false
-    popover.hidden = false
-    popover.replaceChildren()
-
-    const card = document.createElement('div')
-    card.className = 'popover-card'
-
-    const head = document.createElement('div')
-    head.className = 'popover-head'
-
-    const heading = document.createElement('div')
-    heading.className = 'popover-title'
-    heading.textContent = `${hub.name[lang]} · ${hub.region[lang]}`
-
-    const closeBtn = document.createElement('button')
-    closeBtn.type = 'button'
-    closeBtn.className = 'popover-close'
-    closeBtn.setAttribute('aria-label', t('closePopover'))
-    closeBtn.textContent = '✕'
-    closeBtn.onclick = () => onSelectCity(null)
-
-    head.append(heading, closeBtn)
-    card.append(head)
-
-    const items = document.createElement('div')
-    items.className = 'popover-list'
-    for (const station of list) {
-      const row = document.createElement('div')
-      row.className = 'popover-item'
-      row.style.setProperty('--station-accent', station.accent)
-
-      const info = document.createElement('div')
-      info.className = 'popover-info'
-      const title = document.createElement('div')
-      title.className = 'popover-station-name'
-      title.innerHTML = `<strong></strong><span></span>`
-      title.querySelector('strong')!.textContent = station.name[lang]
-      title.querySelector('span')!.textContent = station.japanese
-      const area = document.createElement('div')
-      area.className = 'popover-station-area'
-      area.textContent = station.area[lang]
-      info.append(title, area)
-
-      const action = document.createElement('button')
-      action.type = 'button'
-      action.className = 'popover-cta'
-      action.dataset.mapStation = station.id
-      action.disabled = !station.enabled
-      action.textContent = station.enabled ? `${t('enterStation')} →` : t('comingSoon')
-      if (station.enabled) {
-        action.onclick = () => onSelectStation(station)
+    const segments: [Camera, Camera, number][] = []
+    let start = view
+    if (view.city !== target.city) {
+      if (view.city) {
+        segments.push([view, { ...camera(view.city), zoom: 0.76 }, 150])
+        start = approach(view.city)
       }
-
-      row.append(info, action)
-      items.append(row)
+      if (target.city) {
+        if (view.city) {
+          segments.push([start, camera(null), 180])
+          start = camera(null)
+        }
+        segments.push([start, approach(target.city), 270])
+        start = { ...camera(target.city), zoom: 0.76 }
+      }
     }
-
-    card.append(items)
-    popover.append(card)
-    positionPopover()
+    segments.push([start, target, 240])
+    stage.setAttribute('aria-busy', 'true')
+    let since = performance.now()
+    function step(now: number) {
+      const [a, b, duration] = segments[0]
+      const progress = Math.min(1, Math.max(0, (now - since) / duration))
+      const k = progress * progress * (3 - 2 * progress)
+      draw({
+        city: b.city,
+        x: a.x + (b.x - a.x) * k,
+        y: a.y + (b.y - a.y) * k,
+        zoom: a.zoom + (b.zoom - a.zoom) * k,
+      })
+      if (progress === 1) {
+        segments.shift()
+        since = now
+      }
+      if (segments.length) flight = requestAnimationFrame(step)
+      else {
+        stopAnimation()
+        finish?.()
+      }
+    }
+    flight = requestAnimationFrame(step)
   }
 
-  function positionPopover() {
-    if (popover.hidden || !selectedCity) return
-    const hub = cityById(selectedCity)
-    const pt = svgToStage(hub.x, hub.y)
-    if (!pt || pt.width < 10) return
-    const cardW = Math.min(286, pt.width - 24)
-    const cardH = popover.offsetHeight || 168
-    let left = pt.x + 28
-    let top = pt.y - cardH * 0.45
-    if (left + cardW > pt.width - 14) left = pt.x - cardW - 28
-    if (left < 14) left = Math.max(14, (pt.width - cardW) / 2)
-    if (top < 14) top = 14
-    if (top + cardH > pt.height - 64) top = Math.max(14, pt.height - cardH - 64)
-    popover.style.left = `${Math.round(left)}px`
-    popover.style.top = `${Math.round(top)}px`
+  function positionPreview(station: StationEntry) {
+    // On phones the preview docks below the map so neither stop is covered.
+    if (getComputedStyle(popover).position === 'relative') {
+      popover.style.removeProperty('left')
+      popover.style.removeProperty('top')
+      return
+    }
+    const point = CITY_GUIDES[station.cityId].stations[station.id]
+    const { x, y } = project(frame(view, size), point)
+    const { width, height } = size
+    const cardW = popover.offsetWidth, cardH = popover.offsetHeight
+    const left = Math.max(10, Math.min(width - cardW - 10, x - cardW / 2))
+    const top = Math.max(10, Math.min(height - cardH - 10, y - cardH / 2))
+    const bounds = surface.getBoundingClientRect()
+    const avoid = Array.from(document.querySelectorAll(
+      '.map-controls, .language-switch, #guide-title, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption',
+    ), el => el.getBoundingClientRect()).filter(r => r.width > 0)
+    const candidates = [[left, y + 25], [left, y - cardH - 25], [x + 26, top], [x - cardW - 26, top]]
+      .filter(([l, t]) => l >= 8 && l + cardW <= width - 8 && t >= 8 && t + cardH <= height - 8)
+    const [l, t] = candidates.find(([l, t]) => {
+      const boxX = bounds.left + l, boxY = bounds.top + t
+      return !avoid.some(r => r.left < boxX + cardW && r.right > boxX && r.top < boxY + cardH && r.bottom > boxY)
+    }) ?? candidates[0] ?? [left, top]
+    popover.style.left = l + 'px'
+    popover.style.top = t + 'px'
   }
 
   function renderLocale() {
-    svg.setAttribute('aria-label', t('japanMapLabel'))
-    const okinawa = svg.querySelector('#jp-okinawa-label')
-    if (okinawa) okinawa.textContent = t('okinawaLabel')
-    renderFutureCities()
-    renderActiveCities()
-    renderPopover()
+    if (!selected) return
+    const lang = getLocale()
+    const other = lang === 'zh-CN' ? 'en' : 'zh-CN'
+    el('preview-name').textContent = selected.name[lang]
+    el('preview-alt').textContent = selected.name[other]
+    el('preview-alt').lang = other
+    el('preview-area').textContent = selected.area[lang]
+    enter.querySelector('span')!.textContent = t(selected.enabled ? 'enterStation' : 'comingSoon')
+    positionPreview(selected)
   }
 
-  function setSelectedCity(cityId: CityId | null, animate = true) {
-    selectedCity = cityId
-    const target = cityId ? cityById(cityId).zoomViewBox : baseViewBox()
-    setTargetViewBox(target, animate)
-    renderActiveCities()
-    renderPopover()
+  function dismiss(restoreFocus = false) {
+    if (!selected) return
+    selected = undefined
+    popover.hidden = true
+    delete enter.dataset.mapStation
+    surface.querySelector('.preview-pin')?.classList.remove('preview-pin')
+    options.onPreview()
+    if (restoreFocus) origin?.focus()
+    origin = undefined
   }
 
-  buildStaticSvg()
-  renderLocale()
-  resetButton.onclick = () => onSelectCity(null)
+  function preview(station: StationEntry, trigger: HTMLElement) {
+    stopAnimation()
+    dismiss()
+    selected = station
+    origin = trigger
+    options.onPreview(station)
+    surface.querySelector(`[data-stop="${station.id}"]`)!.classList.add('preview-pin')
+    enter.dataset.mapStation = station.id
+    enter.disabled = !station.enabled
+    popover.hidden = false
+    renderLocale()
+    if (document.activeElement === trigger || document.activeElement === document.body) {
+      const focus = station.enabled ? enter : close
+      focus.focus({ preventScroll: true })
+      popover.scrollIntoView({ block: 'nearest' })
+    }
+  }
+
+  function focusStation(station: StationEntry, trigger: HTMLElement) {
+    dismiss()
+    const city = station.cityId
+    const point = CITY_GUIDES[city].stations[station.id]
+    const target = { city, ...point, zoom: 1.45 }
+    target.y += frame(target, size).height * 0.09
+    stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
+    fly(target, () => preview(station, trigger))
+  }
+
+  function setSelectedCity(city: CityId | null, animate = true) {
+    dismiss()
+    if (animate) stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
+    fly(camera(city), undefined, animate)
+  }
+
+  function move(from: Point, to: Point, factor: number) {
+    // A second wheel/pinch tick belongs to the destination, even while the
+    // previous tick is animating the transition between different projections.
+    const pending = gestureTarget
+    stopAnimation()
+    dismiss()
+    const next = transform(pending ?? view, size, from, to, factor)
+    if (pending || next.city === view.city) draw(next)
+    else {
+      fly(next)
+      if (flight) gestureTarget = next
+    }
+  }
+
+  function zoom(factor: number) {
+    const center = { x: size.width / 2, y: size.height / 2 }
+    move(center, center, factor)
+  }
+
+  bindMapGestures(surface, {
+    move,
+    dismiss: () => dismiss(true),
+    finishPan() {
+      if (!view.city && view.zoom >= GUIDE_ZOOM) {
+        const hub = guideNear(view)
+        if (hub) fly(camera(hub.id))
+      }
+    },
+  })
+  zoomIn.onclick = () => zoom(1.45)
+  zoomOut.onclick = () => zoom(1 / 1.45)
+  reset.innerHTML = icon('map')
+  reset.onclick = () => options.onSelectCity(null)
+  close.innerHTML = icon('close')
+  close.onclick = () => dismiss(true)
+  enter.onclick = () => { if (selected?.enabled) options.onEnter(selected) }
+
+  new ResizeObserver(() => {
+    if (!surface.clientWidth || !surface.clientHeight) return
+    size = { width: surface.clientWidth, height: surface.clientHeight }
+    draw(view)
+  }).observe(surface)
+  draw(view)
 
   return {
     setSelectedCity,
+    focusStation,
     renderLocale,
-    positionPopover,
-    stopAnimation,
+    escape() {
+      if (selected) dismiss(true)
+      else options.onSelectCity(null)
+    },
+    suspend() {
+      stopAnimation()
+      dismiss()
+      stage.inert = true
+    },
   }
 }

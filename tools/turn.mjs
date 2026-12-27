@@ -198,6 +198,7 @@ try {
   }
   const start = Date.now()
   await page.click(`[data-station=${stationId}]`)
+  await page.click(`[data-map-station=${stationId}]`)
   await page.waitForFunction(
     () => !!window.walk || document.querySelector('#load-error')?.offsetWidth,
     null,

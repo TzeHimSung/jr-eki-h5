@@ -24,7 +24,6 @@
                   <p class="brand-sub">JAPAN RAIL WALK · 18:18 JST</p>
                 </div>
               </div>
-              <span id="open-badge" class="open-badge"></span>
             </header>
             <div id="choose">
               <h2 id="choose-title"><span data-i18n="selectStation"></span><span id="choose-alt"></span></h2>
@@ -55,22 +54,38 @@
             </div>
           </div>
         </div>
-        <div id="japan-map-stage" class="map-stage">
-          <svg id="japan-map" class="japan-map-svg" viewBox="18 26 860 735" role="region"></svg>
-          <div id="map-popover" class="map-popover" hidden></div>
-          <button id="map-reset" type="button" class="map-reset" data-i18n="resetMap" hidden></button>
+        <div id="japan-map-stage" class="map-stage" role="region" data-i18n-aria-label="japanMapLabel">
+          <div id="map-surface">
+            <svg id="japan-map" class="japan-map-svg" xmlns="http://www.w3.org/2000/svg"></svg>
+            <div id="city-guide" hidden>
+              <img id="guide-sheet" draggable="false" alt="" />
+              <div id="guide-landmarks" lang="ja"></div>
+              <div id="guide-stops"></div>
+              <button id="guide-title" type="button"></button>
+              <div class="guide-key" lang="ja" aria-hidden="true"></div>
+              <a class="map-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a>
+            </div>
+          </div>
+          <div class="map-controls">
+            <button id="map-in" type="button" data-i18n-aria-label="zoomIn" data-i18n-title="zoomIn">+</button>
+            <button id="map-out" type="button" data-i18n-aria-label="zoomOut" data-i18n-title="zoomOut">−</button>
+            <button id="map-reset" type="button" data-i18n-aria-label="resetMap" data-i18n-title="resetMap"></button>
+          </div>
+          <div id="map-popover" class="map-popover" role="group" aria-labelledby="preview-name" hidden>
+            <div class="preview-head">
+              <strong id="preview-name"></strong>
+              <span id="preview-alt"></span>
+            </div>
+            <div id="preview-area"></div>
+            <button type="button" class="popover-close" data-i18n-aria-label="closePopover" data-i18n-title="closePopover"></button>
+            <button type="button" class="popover-cta"><span></span></button>
+          </div>
         </div>
         <div class="language-switch" role="group" data-i18n-aria-label="language">
           <button type="button" lang="zh-CN">中文</button>
           <button type="button" lang="en">English</button>
         </div>
         <footer>
-          <div class="menu-keys">
-            <kbd>Tab</kbd><span data-i18n="selectStation"></span>
-            <kbd>Enter</kbd><span data-i18n="enter"></span>
-            <span class="keys-sep" aria-hidden="true">·</span>
-            <span class="map-hint" data-i18n="clickCityHint"></span>
-          </div>
           <div class="location-note">
             <span class="location-dot" aria-hidden="true"></span>
             <span data-i18n="backdrop"></span><span>5F</span>

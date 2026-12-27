@@ -25,6 +25,7 @@ try {
     await page.goto(app.resolvedUrls.local[0] + '?test=1')
     if (!baseline) await page.selectOption('#menu-resolution', '2160p')
     await page.click(`[data-station=${stationId}]`)
+    await page.click(`[data-map-station=${stationId}]`)
     await page.waitForFunction(
       () => !!window.walk || document.querySelector('#load-error')?.offsetWidth,
       null,
