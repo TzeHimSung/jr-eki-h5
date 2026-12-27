@@ -12,10 +12,11 @@ const smoothstep = (a: number, b: number, x: number) => {
 const LANDING = camera()
 export const TARGET_LON_DEG = 122 + LANDING.x / 9000
 export const TARGET_LAT_DEG = 46 - LANDING.y / 11100
-export const INTRO_DURATION_MS = 2450
+export const INTRO_DURATION_MS = 2850
 export const INTRO_FOV_Y_DEG = 38
-export const INTRO_SPIN_DEG = 305
-export const INTRO_START_LAT_DEG = 10
+// Start over sunlit Afro-Eurasia / Indian Ocean (~72°E) and spin briskly west-to-east (~295°) onto Japan.
+export const INTRO_SPIN_DEG = 295
+export const INTRO_START_LAT_DEG = 12
 export const INTRO_START_TILT_DEG = 16
 
 export interface EarthPose {
@@ -26,17 +27,25 @@ export interface EarthPose {
   readonly camLatRad: number
   /** Distance from Earth center in Earth radii (R = 1). */
   readonly distance: number
-  /** Camera axial roll in radians (tilted in space, levels to north-up 0 over Japan). */
+  /** Altitude ratio (distance - 1) / (endDistance - 1); reaches 1.0 exactly at landing. */
+  readonly zoomRatio: number
+  /** Camera axial roll in radians (tilted in space, levels to north-up 0 before morph). */
   readonly tiltRad: number
   /** Vertical field-of-view half-tangent. */
   readonly tanHalfFov: number
-  /** Cloud visibility (1 in space, fades down during final dive so Japan stays crystal clear). */
+  /** Sphere-to-flat-atlas projection morph (0 = pure 3D sphere, 1 = exact camera() equirectangular frame). */
+  readonly flatness: number
+  /** Cloud visibility (1 in space, completely cleared well before Japan close-up). */
   readonly cloudOpacity: number
-  /** Japan vector/rail spotlight intensity (ramps up smoothly as camera locks onto Japan). */
-  readonly japanGlow: number
-  /** Overall opacity of the cosmic Earth canvas (1 during flight, cross-fades to 0 at landing). */
+  /** Visibility of non-Japan continents (1 in space, smoothly fades into #071322 ocean on approach). */
+  readonly nonJapanFade: number
+  /** Color & style convergence onto the exact calm national atlas palette (0 = 3D lit Earth, 1 = exact atlas colors). */
+  readonly atlasMatch: number
+  /** Overall opacity of the cosmic Earth canvas (stays 1 until lock-on & morph finish, then hands off seamlessly). */
   readonly introOpacity: number
-  /** Opacity of the menu HUD chrome revealed near landing. */
+  /** Opacity of the station scenery backdrop (0 throughout flight, breathes in strictly after lock-on). */
+  readonly backdropOpacity: number
+  /** Opacity of the city nodes & menu HUD chrome (breathes in strictly after lock-on). */
   readonly hudOpacity: number
   /** Earth silhouette diameter as fraction of min(width, height) at this distance. */
   readonly globeSpan: number
@@ -66,29 +75,39 @@ export function sampleEarthIntro(progress: number, size: Size): EarthPose {
   const u = clamp01(progress)
   const { startDistance, endDistance, tanHalfFov } = earthDistanceBounds(size)
 
-  // Fast initial west-to-east Earth rotation (~350 deg total) decelerating smoothly to lock on Japan.
-  const spinT = clamp01(u / 0.88)
-  const spinRemain = (1 - spinT) ** 3.2
+  // Phase 1-2: Brisk west-to-east Earth rotation locking strictly onto Japan by u = 0.80.
+  const spinT = clamp01(u / 0.80)
+  const spinRemain = (1 - spinT) ** 3.1
   const camLonDeg = TARGET_LON_DEG + INTRO_SPIN_DEG * spinRemain
 
-  // Glide latitude from full-hemisphere view (10°N) to Japan center (37.90°N).
-  const latT = smoothstep(0.12, 0.85, u)
+  // Glide latitude from full-hemisphere view (12°N) to Japan center (37.90°N) by u = 0.78.
+  const latT = smoothstep(0.10, 0.78, u)
   const camLatDeg = INTRO_START_LAT_DEG + (TARGET_LAT_DEG - INTRO_START_LAT_DEG) * latT
 
-  // Level Earth's axial tilt from cinematic 16° to exact north-up 0° before handoff.
-  const tiltT = smoothstep(0.32, 0.86, u)
+  // Level Earth's axial tilt from 16° to exact north-up 0° by u = 0.74 (ahead of flatten completion).
+  const tiltT = smoothstep(0.24, 0.74, u)
   const tiltDeg = INTRO_START_TILT_DEG * (1 - tiltT)
 
-  // Hold near full-globe view briefly, then dive logarithmically (constant perceived zoom speed).
-  const diveT = smoothstep(0.16, 0.86, u)
+  // Hold near full-globe briefly, then dive logarithmically to exact endDistance by u = 0.82.
+  const diveT = smoothstep(0.14, 0.82, u)
   const hStart = Math.max(0.05, startDistance - 1)
   const hEnd = Math.max(0.05, endDistance - 1)
-  const distance = 1 + Math.exp(Math.log(hStart) * (1 - diveT) + Math.log(hEnd) * diveT)
+  const hNow = Math.exp(Math.log(hStart) * (1 - diveT) + Math.log(hEnd) * diveT)
+  const distance = 1 + hNow
+  const zoomRatio = hNow / hEnd
 
-  const cloudOpacity = 1 - smoothstep(0.58, 0.84, u) * 0.92
-  const japanGlow = smoothstep(0.46, 0.82, u)
-  const introOpacity = 1 - smoothstep(0.81, 1.0, u)
-  const hudOpacity = smoothstep(0.83, 1.0, u)
+  // Phase 3: Smoothly clear clouds, recede neighbouring continents into #071322 ocean,
+  // converge Japan colors to exact atlas colors, and flatten sphere curvature to 0.000 px error
+  // BEFORE introOpacity starts dropping at u = 0.85.
+  const cloudOpacity = 1 - smoothstep(0.38, 0.64, u)
+  const nonJapanFade = 1 - smoothstep(0.54, 0.81, u)
+  const atlasMatch = smoothstep(0.56, 0.83, u)
+  const flatness = smoothstep(0.62, 0.84, u)
+
+  // Phase 4: Invisible handoff (u = 0.85..0.96) + gentle backdrop & HUD reveal (u = 0.85..1.00).
+  const introOpacity = 1 - smoothstep(0.85, 0.96, u)
+  const backdropOpacity = smoothstep(0.85, 1.0, u)
+  const hudOpacity = smoothstep(0.85, 1.0, u)
 
   const aspect = Math.max(1, size.width) / Math.max(1, size.height)
   const tanMinHalf = tanHalfFov * Math.min(1, aspect)
@@ -99,11 +118,15 @@ export function sampleEarthIntro(progress: number, size: Size): EarthPose {
     camLonRad: camLonDeg * DEG,
     camLatRad: camLatDeg * DEG,
     distance,
+    zoomRatio,
     tiltRad: tiltDeg * DEG,
     tanHalfFov,
+    flatness,
     cloudOpacity,
-    japanGlow,
+    nonJapanFade,
+    atlasMatch,
     introOpacity,
+    backdropOpacity,
     hudOpacity,
     globeSpan,
   }

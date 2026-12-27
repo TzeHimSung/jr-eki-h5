@@ -1,13 +1,12 @@
 // Bake the offline 2048x1024 equirectangular Earth data map for the cosmic menu intro.
-// Source: Natural Earth 50m (Public Domain, naturalearthdata.com). See public/CREDITS.txt.
+// Source: Natural Earth 50m Land & Lakes (Public Domain, naturalearthdata.com). See public/CREDITS.txt.
 // Channels:
 //   R = crisp anti-aliased land mask (lakes subtracted)
-//   G = soft blurred land mask (coastal shelf bathymetry & inland depth shading)
-//   B = global metropolitan night-lights radiance map
+//   G = coastal shelf / near-shore field (sigma 5.0 blur of land)
+//   B = broad continental interior depth field (sigma 18.0 blur of land)
 import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 
 const WIDTH = 2048
@@ -18,11 +17,7 @@ const NE_SOURCES = [
   'https://cdn.jsdelivr.net/gh/nvkelso/natural-earth-vector@master/geojson',
   'https://raw.githubusercontent.com/nvkelso/natural-earth-vector/master/geojson',
 ]
-const FILES = [
-  'ne_50m_land.geojson',
-  'ne_50m_lakes.geojson',
-  'ne_50m_populated_places_simple.geojson',
-]
+const FILES = ['ne_50m_land.geojson', 'ne_50m_lakes.geojson']
 
 async function fetchGeoJson(name) {
   mkdirSync(CACHE, { recursive: true })
@@ -116,7 +111,6 @@ async function blurGray(buf, sigma) {
 async function main() {
   const landGeo = await fetchGeoJson(FILES[0])
   const lakesGeo = await fetchGeoJson(FILES[1])
-  const placesGeo = await fetchGeoJson(FILES[2])
   const landD = featurePaths(landGeo)
   const lakesD = featurePaths(lakesGeo)
 
@@ -129,63 +123,16 @@ async function main() {
     `</svg>`
   const rRaw = await renderSvgGray(landSvg)
 
-  // G channel: soft blurred land field for coastal shelf glow & interior continent depth.
-  const gRaw = await blurGray(rRaw, 5.5)
+  // G channel: coastal shelf / near-shore glow.
+  const gRaw = await blurGray(rRaw, 5.0)
+  // B channel: broad continental interior gradient (no synthetic city lights).
+  const bRaw = await blurGray(rRaw, 18.0)
 
-  // B channel: global metropolitan city lights (Natural Earth populated places + Japan 60 cities).
-  const japanCities = JSON.parse(readFileSync(resolve('tools/menu-cities.json'), 'utf8'))
-  const japanAtlas = JSON.parse(gunzipSync(readFileSync(resolve('public/shared/maps/atlas/japan.bin'))))
-  const dots = []
-  for (const feature of placesGeo.features) {
-    const geom = feature.geometry
-    if (!geom || geom.type !== 'Point') continue
-    const [lon, lat] = geom.coordinates
-    const pop = Number(feature.properties?.pop_max || feature.properties?.POP_MAX || 0)
-    if (pop < 45000) continue
-    const x = projectX(lon)
-    const y = projectY(lat)
-    const strength = Math.min(1, Math.max(0.18, (Math.log10(pop) - 4.5) / 2.9))
-    const rOuter = 1.4 + strength * 4.4
-    const rCore = 0.7 + strength * 1.4
-    const aOuter = (0.14 + strength * 0.28).toFixed(3)
-    const aCore = (0.42 + strength * 0.55).toFixed(3)
-    dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${rOuter.toFixed(2)}" fill="rgba(255,255,255,${aOuter})"/>`)
-    dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${rCore.toFixed(2)}" fill="rgba(255,255,255,${aCore})"/>`)
-  }
-  // Emphasize Japan's major rail corridor cities for warm evening glow on approach.
-  for (const c of japanCities) {
-    const x = projectX(c.lon)
-    const y = projectY(c.lat)
-    const major = c.id === 'tokyo' || c.id === 'osaka' || c.id === 'nagoya' || c.id === 'fukuoka' || c.id === 'sapporo'
-    const rOuter = major ? 5.2 : 2.4
-    const rCore = major ? 2.0 : 1.0
-    dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${rOuter}" fill="rgba(255,255,255,${major ? 0.45 : 0.24})"/>`)
-    dots.push(`<circle cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="${rCore}" fill="rgba(255,255,255,${major ? 0.92 : 0.62})"/>`)
-  }
-  // Subtle glow along Japan's Shinkansen trunk line in B channel.
-  const shinkansenEqui = (japanAtlas.shinkansen || '').replace(/([ML])(\d+),(\d+)/g, (_, cmd, xs, ys) => {
-    const lon = 122 + Number(xs) / 9000
-    const lat = 46 - Number(ys) / 11100
-    return `${cmd}${projectX(lon).toFixed(2)},${projectY(lat).toFixed(2)}`
-  })
-  const lightsSvg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">` +
-    `<rect width="${WIDTH}" height="${HEIGHT}" fill="#000"/>` +
-    `<g>${dots.join('')}</g>` +
-    (shinkansenEqui ? `<path d="${shinkansenEqui}" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>` : '') +
-    `</svg>`
-  const bBase = await renderSvgGray(lightsSvg)
-  const bHalo = await blurGray(bBase, 2.2)
-
-  // Combine R, G, B cleanly into one 3-channel RGB PNG.
   const rgb = Buffer.alloc(WIDTH * HEIGHT * 3)
   for (let i = 0; i < WIDTH * HEIGHT; i++) {
     rgb[i * 3] = rRaw[i]
     rgb[i * 3 + 1] = gRaw[i]
-    // Clamp city lights strictly onto land + immediate coast so oceans stay clean.
-    const landGate = rRaw[i] > 16 || gRaw[i] > 105 ? 1 : 0.2
-    const lit = Math.min(255, Math.round((bBase[i] * 0.72 + bHalo[i] * 0.55) * landGate))
-    rgb[i * 3 + 2] = lit
+    rgb[i * 3 + 2] = bRaw[i]
   }
 
   await sharp(rgb, { raw: { width: WIDTH, height: HEIGHT, channels: 3 } })

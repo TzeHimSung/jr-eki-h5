@@ -3,11 +3,12 @@ import {
   sampleEarthIntro,
   type EarthPose,
 } from './earthCamera.ts'
+import { camera, frame } from './mapCamera.ts'
 import type { JapanOverlayPaths } from './atlas.ts'
 
 const MAX_PIXELS = 8_500_000
 const MAX_DIM = 4096
-const SKIP_FADE_MS = 180
+const SKIP_FADE_MS = 220
 
 const VERT_SRC = `#version 300 es
 precision highp float;
@@ -26,21 +27,28 @@ out vec4 fragColor;
 
 uniform sampler2D uEarth;
 uniform sampler2D uJapan;
+uniform sampler2D uJapanAtlas;
 uniform vec2 uResolution;
+uniform vec4 uFlatFrame;
 uniform float uTime;
 uniform float uCamLon;
 uniform float uCamLat;
 uniform float uDistance;
+uniform float uZoomRatio;
 uniform float uTilt;
 uniform float uTanHalfFov;
+uniform float uFlatness;
 uniform float uCloudOpacity;
-uniform float uJapanGlow;
+uniform float uNonJapanFade;
+uniform float uAtlasMatch;
 uniform float uJapanReady;
 uniform float uEarthReady;
 uniform float uOpacity;
 
 const float PI = 3.14159265359;
 const float TWO_PI = 6.28318530718;
+const vec3 ATLAS_OCEAN = vec3(0.02745, 0.07451, 0.13333);
+const vec3 ATLAS_COAST = vec3(0.404, 0.624, 0.788);
 
 float hash31(vec3 p) {
   p = fract(p * 0.1031);
@@ -75,10 +83,10 @@ float noise3(vec3 p) {
 
 float fbm(vec3 p) {
   float s = 0.0;
-  float a = 0.52;
-  for (int i = 0; i < 4; i++) {
+  float a = 0.50;
+  for (int i = 0; i < 5; i++) {
     s += a * noise3(p);
-    p = p * 2.04 + vec3(13.7, 7.3, 19.1);
+    p = p * 2.06 + vec3(13.7, 7.3, 19.1);
     a *= 0.5;
   }
   return s;
@@ -90,38 +98,34 @@ vec3 starLayer(vec3 dir, float scale, float density, float size, float time) {
   vec3 local = fract(p) - 0.5;
   vec3 rnd = hash33(cell);
   if (rnd.x < density) return vec3(0.0);
-  vec3 offset = (rnd - 0.5) * 0.62;
+  vec3 offset = (rnd - 0.5) * 0.64;
   float d = length(local - offset);
   float core = smoothstep(size, 0.0, d);
-  float halo = exp(-d * (6.0 / max(size, 0.02))) * 0.35;
-  float twinkle = 0.78 + 0.22 * sin(time * (2.6 + rnd.y * 5.0) + rnd.z * 62.8);
-  float brightness = pow((rnd.x - density) / (1.0 - density), 1.6) * twinkle;
-  // Realistic blackbody star tint: cool blue-white, crisp white, warm gold.
-  vec3 tint = mix(vec3(0.68, 0.84, 1.0), vec3(1.0, 0.90, 0.74), rnd.y);
+  float halo = exp(-d * (7.5 / max(size, 0.02))) * 0.28;
+  float twinkle = 0.80 + 0.20 * sin(time * (2.4 + rnd.y * 4.5) + rnd.z * 62.8);
+  float brightness = pow((rnd.x - density) / (1.0 - density), 1.55) * twinkle;
+  vec3 tint = mix(vec3(0.70, 0.86, 1.0), vec3(1.0, 0.93, 0.80), rnd.y);
   return tint * (core * 1.35 + halo) * brightness;
 }
 
 vec3 sampleSpace(vec3 dir, float time) {
-  // Subtle deep cosmic gradient + diagonal Milky Way galactic dust band.
-  vec3 col = mix(vec3(0.008, 0.017, 0.042), vec3(0.020, 0.042, 0.088), clamp(dir.y * 0.5 + 0.5, 0.0, 1.0));
+  vec3 col = mix(vec3(0.007, 0.015, 0.038), vec3(0.018, 0.038, 0.080), clamp(dir.y * 0.5 + 0.5, 0.0, 1.0));
   vec3 galAxis = normalize(vec3(0.42, 0.76, -0.49));
   float galPlane = abs(dot(dir, galAxis));
-  float band = exp(-galPlane * galPlane * 14.0);
-  float dust = fbm(dir * 4.2 + vec3(1.5, -2.1, 0.7));
-  col += vec3(0.065, 0.105, 0.195) * band * smoothstep(0.22, 0.80, dust);
-  col += vec3(0.095, 0.135, 0.23) * exp(-galPlane * galPlane * 44.0) * dust * 0.65;
+  float band = exp(-galPlane * galPlane * 15.0);
+  float dust = fbm(dir * 3.8 + vec3(1.5, -2.1, 0.7));
+  col += vec3(0.058, 0.095, 0.175) * band * smoothstep(0.24, 0.80, dust);
+  col += vec3(0.082, 0.120, 0.205) * exp(-galPlane * galPlane * 44.0) * dust * 0.55;
 
-  // Three depth octaves of crisp stars across the celestial sphere.
-  col += starLayer(dir, 95.0, 0.905, 0.15, time) * 1.15;
-  col += starLayer(dir, 175.0, 0.928, 0.18, time) * 1.45;
-  col += starLayer(dir, 295.0, 0.948, 0.21, time) * 0.85;
+  col += starLayer(dir, 100.0, 0.905, 0.13, time) * 1.15;
+  col += starLayer(dir, 185.0, 0.928, 0.16, time) * 1.45;
+  col += starLayer(dir, 320.0, 0.948, 0.19, time) * 0.85;
   return col;
 }
 
 void main() {
   float aspect = uResolution.x / max(uResolution.y, 1.0);
 
-  // Camera positioned above (uCamLon, uCamLat) looking at Earth center.
   vec3 camDir = vec3(
     cos(uCamLat) * sin(uCamLon),
     sin(uCamLat),
@@ -138,152 +142,164 @@ void main() {
 
   vec3 rd = normalize(fwd + right * (vNdc.x * aspect * uTanHalfFov) + up * (vNdc.y * uTanHalfFov));
 
-  // Rotate starfield subtly in inertial frame (earth spins while stars drift gently with orbital parallax).
+  // Inertial starfield with gentle orbital parallax.
   float starYaw = uCamLon * 0.14;
   float cs = cos(starYaw), ss = sin(starYaw);
   vec3 starDir = vec3(rd.x * cs - rd.z * ss, rd.y, rd.x * ss + rd.z * cs);
-  vec3 color = sampleSpace(starDir, uTime);
+  vec3 color = mix(sampleSpace(starDir, uTime), ATLAS_OCEAN, uAtlasMatch);
 
-  // Sun positioned for 18:18 JST Dec 15 evening twilight across East Asia & bright daylight over Afro-Eurasia.
-  float sunLon = 58.0 * (PI / 180.0);
-  float sunLat = -16.0 * (PI / 180.0);
+  // Clean sunlit hemisphere centered over Afro-Eurasia/Indian Ocean (64°E, 10°N) so the opening
+  // full-globe spin showcases vibrant blue oceans, continents and crisp white clouds.
+  float sunLon = 64.0 * (PI / 180.0);
+  float sunLat = 10.0 * (PI / 180.0);
   vec3 sunDir = normalize(vec3(cos(sunLat) * sin(sunLon), sin(sunLat), cos(sunLat) * cos(sunLon)));
 
-  // Analytic ray-sphere intersection (sphere centered at origin, radius = 1.0).
+  // Analytic ray-sphere intersection (radius = 1.0).
   float b = dot(camPos, rd);
   float c = dot(camPos, camPos) - 1.0;
   float disc = b * b - c;
 
-  // Outer atmospheric Rayleigh scattering halo around Earth's silhouette.
+  // Crisp cyan-blue outer atmospheric halo (fades cleanly as camera enters atmosphere).
   float tClosest = max(0.0, -b);
   float perpSq = max(0.0, dot(camPos, camPos) - tClosest * tClosest);
   float distToLimb = max(0.0, sqrt(perpSq) - 1.0);
   vec3 closestPt = normalize(camPos + rd * tClosest);
   float sunLimb = smoothstep(-0.35, 0.55, dot(closestPt, sunDir));
-  float outerHalo = exp(-distToLimb * 15.5) * (0.42 + 0.72 * sunLimb)
-                  + exp(-distToLimb * 4.8) * (0.10 + 0.18 * sunLimb);
-  vec3 atmoColor = mix(vec3(0.14, 0.44, 0.88), vec3(0.38, 0.76, 1.0), sunLimb);
-  color += atmoColor * outerHalo * smoothstep(1.18, 1.55, uDistance);
+  float outerHalo = exp(-distToLimb * 16.0) * (0.45 + 0.70 * sunLimb)
+                  + exp(-distToLimb * 5.0) * (0.10 + 0.18 * sunLimb);
+  vec3 atmoColor = mix(vec3(0.16, 0.48, 0.90), vec3(0.42, 0.80, 1.0), sunLimb);
+  color += atmoColor * outerHalo * smoothstep(1.22, 1.65, uDistance) * (1.0 - uAtlasMatch);
 
-  if (disc > 0.0) {
-    float tHit = -b - sqrt(disc);
-    vec3 N = normalize(camPos + rd * tHit);
-    vec3 V = -rd;
-    float NdotV = max(0.0, dot(N, V));
-    float NdotL = dot(N, sunDir);
+  // Exact flat equirectangular projection anchored to the live camera center so curvature flattens
+  // without sideways drift and converges to 0.000 px against camera() once spin/lat lock.
+  vec2 screenUv = vec2(vNdc.x * 0.5 + 0.5, 0.5 - vNdc.y * 0.5);
+  float camLonDeg = uCamLon * (180.0 / PI);
+  float camLatDeg = uCamLat * (180.0 / PI);
+  float flatLonDeg = camLonDeg + (screenUv.x - 0.5) * (uFlatFrame.z / 9000.0) * uZoomRatio;
+  float flatLatDeg = camLatDeg - (screenUv.y - 0.5) * (uFlatFrame.w / 11100.0) * uZoomRatio;
 
-    float lon = atan(N.x, N.z);
-    float lat = asin(clamp(N.y, -1.0, 1.0));
-    float u = lon / TWO_PI + 0.5;
-    float v = 0.5 - lat / PI;
+  bool drawSurface = (disc > 0.0) || (uFlatness > 0.01);
+  if (drawSurface) {
+    vec3 N = camDir;
+    float NdotV = 1.0;
+    float NdotL = dot(camDir, sunDir);
+    float lonDeg = flatLonDeg;
+    float latDeg = flatLatDeg;
+    float edgeAA = 1.0;
 
-    vec3 earthData = uEarthReady > 0.5 ? texture(uEarth, vec2(u, v)).rgb : vec3(0.0);
-    float land = earthData.r;
-    float blurredLand = earthData.g;
-    float cityLights = earthData.b;
+    if (disc > 0.0) {
+      float tHit = -b - sqrt(disc);
+      N = normalize(camPos + rd * tHit);
+      vec3 V = -rd;
+      NdotV = max(0.0, dot(N, V));
+      NdotL = dot(N, sunDir);
 
-    // Seamless high-res Japan vector blend inside [122..146°E, 24..46°N] from japan.bin.
-    float lonDeg = lon * (180.0 / PI);
-    float latDeg = lat * (180.0 / PI);
+      float sLonDeg = atan(N.x, N.z) * (180.0 / PI);
+      float sLatDeg = asin(clamp(N.y, -1.0, 1.0)) * (180.0 / PI);
+      // Unwrap longitude difference around flatLonDeg before morphing to avoid ±180° seams.
+      float dLon = mod(flatLonDeg - sLonDeg + 540.0, 360.0) - 180.0;
+      lonDeg = sLonDeg + dLon * uFlatness;
+      latDeg = mix(sLatDeg, flatLatDeg, uFlatness);
+      edgeAA = mix(smoothstep(0.0, 0.011 * uDistance, sqrt(disc)), 1.0, uFlatness);
+    }
+
+    float u = fract((lonDeg + 180.0) / 360.0);
+    float uShift = fract(lonDeg / 360.0);
+    float v = clamp((90.0 - latDeg) / 180.0, 0.0, 1.0);
+    vec2 duDx = vec2(abs(dFdx(u)) < abs(dFdx(uShift)) ? dFdx(u) : dFdx(uShift), dFdx(v));
+    vec2 duDy = vec2(abs(dFdy(u)) < abs(dFdy(uShift)) ? dFdy(u) : dFdy(uShift), dFdy(v));
+    vec3 earthData = uEarthReady > 0.5 ? textureGrad(uEarth, vec2(u, v), duDx, duDy).rgb : vec3(0.0);
+    float globalLand = earthData.r;
+    float shelfField = earthData.g;
+    float interiorDepth = earthData.b;
+
+    // Sample opaque GPU-uploaded Japan mask & exact 1:1 national atlas inside [122..146°E, 24..46°N].
     float jpMask = 0.0;
     float jpCoast = 0.0;
-    float jpJr = 0.0;
-    float jpShinkansen = 0.0;
+    vec3 jpAtlas = ATLAS_OCEAN;
     if (uJapanReady > 0.5 && lonDeg >= 122.0 && lonDeg <= 146.0 && latDeg >= 24.0 && latDeg <= 46.0) {
       vec2 jUv = vec2((lonDeg - 122.0) / 24.0, (46.0 - latDeg) / 22.0);
-      vec4 jp = texture(uJapan, jUv);
-      float boxFade = smoothstep(0.0, 0.04, jUv.x) * smoothstep(1.0, 0.96, jUv.x)
-                    * smoothstep(0.0, 0.04, jUv.y) * smoothstep(1.0, 0.96, jUv.y);
-      float hdBlend = smoothstep(3.0, 1.75, uDistance) * boxFade;
-      // Additively sharpen Japan without ever carving continental Asia (Korea/Russia/China) inside the box.
-      land = max(land, jp.r * hdBlend);
+      vec2 jp = texture(uJapan, jUv).rg;
+      float boxFade = smoothstep(0.0, 0.004, jUv.x) * smoothstep(1.0, 0.996, jUv.x)
+                    * smoothstep(0.0, 0.004, jUv.y) * smoothstep(1.0, 0.996, jUv.y);
       jpMask = jp.r * boxFade;
       jpCoast = jp.g * boxFade;
-      jpJr = jp.b * boxFade;
-      jpShinkansen = jp.a * boxFade;
+      jpAtlas = mix(ATLAS_OCEAN, texture(uJapanAtlas, jUv).rgb, boxFade);
     }
 
-    // Coastal shelf & terrain variation.
-    float shelf = clamp(blurredLand * (1.0 - land) * 1.9, 0.0, 1.0);
-    float coastEdge = clamp(smoothstep(0.12, 0.50, land) * (1.0 - smoothstep(0.50, 0.88, land)) * 2.4, 0.0, 1.0);
-    float relief = fbm(N * 9.5 + vec3(2.3, -1.7, 4.1));
-    float absLat = abs(lat) / (PI * 0.5);
-    float polarIce = smoothstep(0.72, 0.87, absLat + (relief - 0.5) * 0.08);
+    // Smoothly dim non-Japan continents (Korea, China, Russia) into ocean during descent,
+    // while keeping Japan sharp and intact at full visibility.
+    float land = max(globalLand * uNonJapanFade, jpMask);
+    float shelf = clamp(shelfField * (1.0 - globalLand) * 1.9, 0.0, 1.0) * uNonJapanFade;
+    float coastEdge = clamp(smoothstep(0.14, 0.50, globalLand) * (1.0 - smoothstep(0.50, 0.86, globalLand)) * 2.2, 0.0, 1.0) * uNonJapanFade;
 
-    // Day palette (luminous oceanic blues + natural-stylized continents) vs Night palette (matching #06101e/#142f48 menu atlas).
-    vec3 dayOcean = mix(vec3(0.032, 0.125, 0.255), vec3(0.075, 0.275, 0.445), shelf);
-    vec3 dayLand = mix(vec3(0.105, 0.245, 0.225), vec3(0.245, 0.305, 0.240), smoothstep(0.28, 0.72, relief));
-    dayLand = mix(dayLand, vec3(0.38, 0.35, 0.27), smoothstep(0.12, 0.34, absLat) * (1.0 - smoothstep(0.36, 0.56, absLat)) * smoothstep(0.42, 0.75, relief) * 0.65);
-    dayLand = mix(dayLand, vec3(0.72, 0.82, 0.90), polarIce * 0.85);
+    float relief = fbm(N * 8.5 + vec3(2.3, -1.7, 4.1));
+    float absLat = abs(latDeg) / 90.0;
+    float polarIce = smoothstep(0.73, 0.87, absLat + (relief - 0.5) * 0.08);
+
+    // Vibrant, crisp sunlit Earth palette (zero synthetic city lights, zero brown smog).
+    vec3 dayOcean = mix(vec3(0.036, 0.160, 0.345), vec3(0.100, 0.375, 0.575), shelf);
+    vec3 dayLand = mix(vec3(0.115, 0.300, 0.255), vec3(0.255, 0.365, 0.265), smoothstep(0.26, 0.74, relief));
+    dayLand = mix(dayLand, vec3(0.44, 0.40, 0.30), smoothstep(0.14, 0.34, absLat) * (1.0 - smoothstep(0.38, 0.58, absLat)) * smoothstep(0.40, 0.74, relief) * 0.58);
+    dayLand = mix(dayLand, vec3(0.16, 0.28, 0.34), (1.0 - interiorDepth) * 0.22);
+    dayLand = mix(dayLand, vec3(0.84, 0.90, 0.96), polarIce * 0.88);
     vec3 daySurface = mix(dayOcean, dayLand, land);
 
-    vec3 nightOcean = mix(vec3(0.024, 0.063, 0.118), vec3(0.039, 0.098, 0.169), shelf * 0.65);
-    vec3 nightLand = mix(vec3(0.068, 0.155, 0.240), vec3(0.082, 0.192, 0.290), clamp(0.4 + relief * 0.5, 0.0, 1.0));
+    // Serene twilight/night palette harmonizing directly with the menu atlas (no artificial lights).
+    vec3 nightOcean = mix(ATLAS_OCEAN, vec3(0.042, 0.112, 0.195), shelf * 0.55);
+    vec3 nightLand = mix(vec3(0.064, 0.156, 0.244), vec3(0.082, 0.194, 0.296), clamp(0.35 + relief * 0.45, 0.0, 1.0));
     vec3 nightSurface = mix(nightOcean, nightLand, land);
 
-    // Day-night illumination with soft twilight wrap + golden sunset terminator scatter.
-    float dayFactor = smoothstep(-0.18, 0.24, NdotL);
-    float diffuse = 0.26 + 0.92 * max(0.0, NdotL);
+    float dayFactor = smoothstep(-0.18, 0.26, NdotL);
+    float diffuse = 0.30 + 0.92 * max(0.0, NdotL);
     vec3 surface = mix(nightSurface, daySurface * diffuse, dayFactor);
 
-    // Subtle specular sun glint on sunlit ocean.
+    // Clean sunlit specular glint on open oceans.
+    vec3 V = -rd;
     vec3 H = normalize(sunDir + V);
-    float spec = pow(max(0.0, dot(N, H)), 42.0) * (1.0 - land) * smoothstep(-0.02, 0.25, NdotL);
-    surface += vec3(0.55, 0.74, 0.94) * spec * 0.42;
+    float spec = pow(max(0.0, dot(N, H)), 48.0) * (1.0 - land) * smoothstep(0.0, 0.28, NdotL) * (1.0 - uAtlasMatch);
+    surface += vec3(0.58, 0.78, 0.98) * spec * 0.42;
 
-    // Warm sunset amber tint right along the 18:18 JST terminator.
-    float terminator = exp(-pow((NdotL + 0.02) * 7.5, 2.0));
-    surface += vec3(0.42, 0.19, 0.06) * terminator * 0.38;
+    // Subtle cool twilight scatter along the terminator (no brown rust band).
+    float terminator = exp(-pow((NdotL + 0.02) * 7.0, 2.0)) * (1.0 - uAtlasMatch);
+    surface += vec3(0.08, 0.18, 0.34) * terminator * 0.32;
 
-    // Crisp cartographic cyan shoreline highlight (matches #679fc9 on the national Japan map).
-    float rimIntensity = mix(0.28, 0.78, uJapanGlow * jpMask + (1.0 - dayFactor) * 0.35);
-    surface += vec3(0.38, 0.63, 0.82) * max(coastEdge * 0.55, jpCoast * 0.95) * rimIntensity;
+    // Crisp subtle cartographic coastline accent.
+    surface = mix(surface, ATLAS_COAST, max(coastEdge * 0.45, jpCoast * 0.75) * (0.35 + 0.65 * uAtlasMatch));
 
-    // Night-side global city lights (fade out gently on final dive so Japan's razor-sharp vector rails shine cleanly).
-    float nightMask = 1.0 - smoothstep(-0.14, 0.12, NdotL);
-    float lightFade = 1.0 - smoothstep(0.45, 0.90, uJapanGlow);
-    vec3 cityGlow = mix(vec3(1.0, 0.74, 0.32), vec3(1.0, 0.90, 0.62), cityLights);
-    surface += cityGlow * cityLights * (nightMask * 0.95 + 0.12) * lightFade;
-
-    if (uJapanGlow > 0.01) {
-      // Illuminate Japan's exact national rail network as the camera locks on.
-      surface = mix(surface, vec3(0.080, 0.192, 0.290), jpMask * uJapanGlow * 0.62);
-      surface += vec3(0.40, 0.63, 0.79) * jpCoast * uJapanGlow * 0.72;
-      surface += vec3(0.35, 0.59, 0.68) * jpJr * uJapanGlow * 0.90;
-      surface += vec3(1.00, 0.71, 0.51) * jpShinkansen * (0.45 + 0.90 * uJapanGlow);
-    }
-
-    // Subtle orbital lat/lon graticule that gently blends with the menu map aesthetic.
+    // Delicate orbital lat/lon graticule in space (fades cleanly before landing).
     float gridLon = abs(fract(lonDeg / 15.0 + 0.5) - 0.5) * 15.0;
     float gridLat = abs(fract(latDeg / 15.0 + 0.5) - 0.5) * 15.0;
-    float graticule = (1.0 - smoothstep(0.0, 0.18, min(gridLon, gridLat))) * 0.075 * (1.0 - smoothstep(2.4, 1.5, uDistance));
+    float graticule = (1.0 - smoothstep(0.0, 0.16, min(gridLon, gridLat))) * 0.065 * (1.0 - smoothstep(2.6, 1.65, uDistance));
     surface += vec3(0.57, 0.78, 1.0) * graticule;
 
-    // Animated drifting multi-layer cloud deck (fades smoothly during final Japan dive).
-    if (uCloudOpacity > 0.01) {
-      float cloudDrift = uTime * 0.045;
+    // Crisp wispy trade-wind cloud deck (clears completely by u = 0.64 well before Japan close-up).
+    if (uCloudOpacity > 0.005) {
+      float cloudDrift = uTime * 0.05;
       float cc = cos(cloudDrift), sc = sin(cloudDrift);
       vec3 cP = vec3(N.x * cc - N.z * sc, N.y, N.x * sc + N.z * cc);
-      vec3 warp = vec3(fbm(cP * 2.8 + vec3(4.2)), fbm(cP * 2.8 + vec3(-3.1)), 0.0);
-      float clouds = fbm(cP * 3.8 + warp * 0.95);
-      float cloudMask = smoothstep(0.50, 0.80, clouds) * uCloudOpacity;
-      vec3 cloudCol = mix(vec3(0.11, 0.18, 0.28), vec3(0.90, 0.95, 1.0) * (0.38 + 0.72 * max(0.0, NdotL)), dayFactor);
-      cloudCol += vec3(0.45, 0.22, 0.09) * terminator * 0.35;
-      surface = mix(surface, cloudCol, cloudMask * 0.72);
+      vec3 swirl = vec3(fbm(cP * 3.0 + vec3(4.2, -1.3, 2.1)), fbm(cP * 3.0 + vec3(-3.1, 2.4, -1.7)), 0.0);
+      float clouds = fbm(cP * vec3(3.4, 5.8, 3.4) + swirl * 1.05);
+      float cloudMask = smoothstep(0.50, 0.76, clouds) * uCloudOpacity;
+      vec3 cloudCol = mix(vec3(0.09, 0.16, 0.26), vec3(0.95, 0.98, 1.0) * (0.42 + 0.70 * max(0.0, NdotL)), dayFactor);
+      surface = mix(surface, cloudCol, cloudMask * 0.74);
     }
 
-    // Inner atmospheric Fresnel scatter rim.
-    float fresnel = pow(1.0 - NdotV, 3.2);
-    vec3 innerAtmo = mix(vec3(0.16, 0.48, 0.88), vec3(0.48, 0.82, 1.0), smoothstep(-0.25, 0.5, NdotL));
-    surface += innerAtmo * fresnel * (0.48 + 0.65 * dayFactor) * smoothstep(1.16, 1.60, uDistance);
+    // Inner Rayleigh atmospheric rim on the 3D sphere.
+    float fresnel = pow(1.0 - NdotV, 3.1);
+    vec3 innerAtmo = mix(vec3(0.18, 0.52, 0.92), vec3(0.52, 0.86, 1.0), smoothstep(-0.25, 0.5, NdotL));
+    surface += innerAtmo * fresnel * (0.44 + 0.68 * dayFactor) * smoothstep(1.20, 1.65, uDistance) * (1.0 - uAtlasMatch);
 
-    // Smooth anti-aliased sphere limb blend against outer space/halo.
-    float edgeAA = smoothstep(0.0, 0.012 * uDistance, sqrt(disc));
+    // Exact calm national atlas appearance (zero glow/lights; identical Canvas 2D render to atlas.ts).
+    if (uAtlasMatch > 0.001) {
+      surface = mix(surface, jpAtlas, uAtlasMatch);
+    }
+
     color = mix(color, surface, edgeAA);
   }
 
-  // Gentle vignette & tone polish (premultiplied alpha output for fast compositor blending).
-  float vig = 1.0 - dot(vNdc * 0.42, vNdc * 0.42) * 0.22;
+  // Subtle cosmic edge vignette that smoothly levels to 1.0 before landing so edges never shift.
+  float vig = mix(1.0 - dot(vNdc * 0.42, vNdc * 0.42) * 0.20, 1.0, uAtlasMatch);
   color *= vig;
   fragColor = vec4(color * uOpacity, uOpacity);
 }`
@@ -301,73 +317,62 @@ function compileShader(gl: WebGL2RenderingContext, type: number, src: string) {
   return shader
 }
 
-function createJapanTextureCanvas(data: JapanOverlayPaths) {
-  const size = 1024
-  const c = document.createElement('canvas')
-  c.width = size
-  c.height = size
-  const ctx = c.getContext('2d')!
-  ctx.clearRect(0, 0, size, size)
-  const sx = size / 216000
-  const sy = size / 244200
-  ctx.setTransform(sx, 0, 0, sy, 0, 0)
-  ctx.lineCap = 'round'
-  ctx.lineJoin = 'round'
+function createJapanTextures(data: JapanOverlayPaths, mapScale: number, dpr: number) {
+  const pxToAtlas = 1 / Math.max(1e-4, mapScale)
+  const landPath = data.land ? new Path2D(data.land) : null
 
-  // Pack channels: R = land fill, G = coastline stroke, B = JR lines, A = Shinkansen (drawn onto separate masks then merged).
-  const landC = document.createElement('canvas')
-  landC.width = size
-  landC.height = size
-  const lctx = landC.getContext('2d')!
-  lctx.setTransform(sx, 0, 0, sy, 0, 0)
-  lctx.lineCap = 'round'
-  lctx.lineJoin = 'round'
-  if (data.land) {
-    const p = new Path2D(data.land)
-    lctx.fillStyle = '#ff0000'
-    lctx.fill(p)
-    lctx.globalCompositeOperation = 'lighter'
-    lctx.strokeStyle = '#00ff00'
-    lctx.lineWidth = 2.0 / Math.min(sx, sy)
-    lctx.stroke(p)
+  // Opaque RGB mask (alpha = 1 everywhere so WebGL upload never premultiplies R/G away).
+  const maskW = 1024
+  const maskH = Math.round(maskW * (244200 / 216000))
+  const maskCanvas = document.createElement('canvas')
+  maskCanvas.width = maskW
+  maskCanvas.height = maskH
+  const mctx = maskCanvas.getContext('2d')!
+  mctx.fillStyle = '#000000'
+  mctx.fillRect(0, 0, maskW, maskH)
+  if (landPath) {
+    mctx.setTransform(maskW / 216000, 0, 0, maskH / 244200, 0, 0)
+    mctx.lineCap = 'round'
+    mctx.lineJoin = 'round'
+    mctx.fillStyle = '#ff0000'
+    mctx.fill(landPath)
+    mctx.globalCompositeOperation = 'lighter'
+    mctx.strokeStyle = '#00ff00'
+    mctx.lineWidth = 1.15 * pxToAtlas
+    mctx.stroke(landPath)
   }
 
-  const railC = document.createElement('canvas')
-  railC.width = size
-  railC.height = size
-  const rctx = railC.getContext('2d')!
-  rctx.setTransform(sx, 0, 0, sy, 0, 0)
-  rctx.lineCap = 'round'
-  rctx.lineJoin = 'round'
-  rctx.globalCompositeOperation = 'lighter'
+  // Exact 1:1 physical-pixel national atlas render matching atlas.ts NATIONAL_STYLES over #071322 ocean.
+  const atlasW = Math.min(3072, Math.max(1024, Math.round(216000 * mapScale * dpr)))
+  const atlasH = Math.round(atlasW * (244200 / 216000))
+  const atlasCanvas = document.createElement('canvas')
+  atlasCanvas.width = atlasW
+  atlasCanvas.height = atlasH
+  const actx = atlasCanvas.getContext('2d')!
+  actx.fillStyle = '#071322'
+  actx.fillRect(0, 0, atlasW, atlasH)
+  actx.setTransform(atlasW / 216000, 0, 0, atlasH / 244200, 0, 0)
+  actx.lineCap = 'round'
+  actx.lineJoin = 'round'
+  if (landPath) {
+    actx.fillStyle = '#14314adb'
+    actx.fill(landPath)
+    actx.strokeStyle = '#679fc9'
+    actx.lineWidth = 1.15 * pxToAtlas
+    actx.stroke(landPath)
+  }
   if (data.jr) {
-    rctx.strokeStyle = '#0000ff'
-    rctx.lineWidth = 1.6 / Math.min(sx, sy)
-    rctx.stroke(new Path2D(data.jr))
+    actx.strokeStyle = '#5896ad'
+    actx.lineWidth = 0.9 * pxToAtlas
+    actx.stroke(new Path2D(data.jr))
   }
   if (data.shinkansen) {
-    rctx.strokeStyle = '#ff0000'
-    rctx.lineWidth = 3.2 / Math.min(sx, sy)
-    rctx.stroke(new Path2D(data.shinkansen))
+    actx.strokeStyle = '#ffb681'
+    actx.lineWidth = 2.2 * pxToAtlas
+    actx.stroke(new Path2D(data.shinkansen))
   }
 
-  const landData = lctx.getImageData(0, 0, size, size).data
-  const railData = rctx.getImageData(0, 0, size, size).data
-  const out = ctx.createImageData(size, size)
-  const dst = out.data
-  for (let i = 0; i < dst.length; i += 4) {
-    dst[i] = landData[i]        // R: land fill
-    dst[i + 1] = landData[i + 1] // G: coastline rim
-    dst[i + 2] = railData[i + 2] // B: JR lines
-    dst[i + 3] = railData[i]     // A: Shinkansen lines
-  }
-  ctx.setTransform(1, 0, 0, 1, 0, 0)
-  ctx.putImageData(out, 0, 0)
-  landC.width = 0
-  landC.height = 0
-  railC.width = 0
-  railC.height = 0
-  return c
+  return { maskCanvas, atlasCanvas }
 }
 
 interface EarthIntroOptions {
@@ -397,6 +402,7 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
   canvas.setAttribute('aria-hidden', 'true')
   host.classList.add('intro-active')
   host.style.setProperty('--intro-hud', '0')
+  host.style.setProperty('--intro-backdrop', '0')
   host.append(canvas)
 
   let active = true
@@ -413,11 +419,11 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
   let program: WebGLProgram | null = null
   let earthTex: WebGLTexture | null = null
   let japanTex: WebGLTexture | null = null
+  let japanAtlasTex: WebGLTexture | null = null
   let earthReady = false
   let japanReady = false
   let uniforms: Record<string, WebGLUniformLocation | null> = {}
 
-  // Pre-seeded stars for Canvas 2D fallback (only used if WebGL 2 is unavailable).
   const fallbackStars = ctx2d
     ? Array.from({ length: 260 }, (_, i) => {
         const s = Math.sin(i * 12.9898) * 43758.5453
@@ -458,14 +464,30 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
   }
 
   function uploadJapan(data: JapanOverlayPaths) {
-    if (!active || !gl || !japanTex || japanReady) return
-    const jpCanvas = createJapanTextureCanvas(data)
+    if (!active || !gl || !japanTex || !japanAtlasTex || japanReady) return
+    const { w, h, cw } = syncSize()
+    const dpr = cw / w
+    const mapScale = Math.min(w / 177000, h / 181000)
+    const { maskCanvas, atlasCanvas } = createJapanTextures(data, mapScale, dpr)
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
+
     gl.activeTexture(gl.TEXTURE1)
     gl.bindTexture(gl.TEXTURE_2D, japanTex)
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, jpCanvas)
-    jpCanvas.width = 0
-    jpCanvas.height = 0
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, maskCanvas)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+
+    gl.activeTexture(gl.TEXTURE2)
+    gl.bindTexture(gl.TEXTURE_2D, japanAtlasTex)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas)
+    gl.generateMipmap(gl.TEXTURE_2D)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+
+    maskCanvas.width = 0
+    maskCanvas.height = 0
+    atlasCanvas.width = 0
+    atlasCanvas.height = 0
     japanReady = true
   }
 
@@ -490,16 +512,18 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     if (program) {
       gl.useProgram(program)
       for (const name of [
-        'uEarth', 'uJapan', 'uResolution', 'uTime', 'uCamLon', 'uCamLat',
-        'uDistance', 'uTilt', 'uTanHalfFov', 'uCloudOpacity', 'uJapanGlow',
-        'uJapanReady', 'uEarthReady', 'uOpacity',
+        'uEarth', 'uJapan', 'uJapanAtlas', 'uResolution', 'uFlatFrame', 'uTime', 'uCamLon', 'uCamLat',
+        'uDistance', 'uZoomRatio', 'uTilt', 'uTanHalfFov', 'uFlatness', 'uCloudOpacity',
+        'uNonJapanFade', 'uAtlasMatch', 'uJapanReady', 'uEarthReady', 'uOpacity',
       ]) {
         uniforms[name] = gl.getUniformLocation(program, name)
       }
       earthTex = makeTexture(0)
       japanTex = makeTexture(1)
+      japanAtlasTex = makeTexture(2)
       gl.uniform1i(uniforms.uEarth, 0)
       gl.uniform1i(uniforms.uJapan, 1)
+      gl.uniform1i(uniforms.uJapanAtlas, 2)
 
       const img = new Image()
       img.decoding = 'async'
@@ -508,7 +532,10 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
         gl.activeTexture(gl.TEXTURE0)
         gl.bindTexture(gl.TEXTURE_2D, earthTex)
         gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false)
+        gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false)
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img)
+        gl.generateMipmap(gl.TEXTURE_2D)
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
         earthReady = true
       }
       img.src = './shared/maps/earth.png'
@@ -533,6 +560,7 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     if (gl) {
       if (earthTex) gl.deleteTexture(earthTex)
       if (japanTex) gl.deleteTexture(japanTex)
+      if (japanAtlasTex) gl.deleteTexture(japanAtlasTex)
       if (program) gl.deleteProgram(program)
       gl.getExtension('WEBGL_lose_context')?.loseContext()
     }
@@ -541,6 +569,7 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     canvas.remove()
     host.classList.remove('intro-active')
     host.style.removeProperty('--intro-hud')
+    host.style.removeProperty('--intro-backdrop')
     if (notifyFinish) onFinish()
   }
 
@@ -555,7 +584,6 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     skip()
   }
 
-  // Allow any user click, scroll, or keypress (including Tab focus) to skip cleanly without blocking the event.
   window.addEventListener('pointerdown', onInteract, { capture: true, passive: true })
   window.addEventListener('wheel', onInteract, { capture: true, passive: true })
   window.addEventListener('keydown', onInteract, { capture: true, passive: true })
@@ -606,30 +634,39 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
 
     let opacity = pose.introOpacity
     let hudOpacity = pose.hudOpacity
+    let backdropOpacity = pose.backdropOpacity
     let done = rawProgress >= 1
     if (skipping) {
       const st = Math.min(1, (now - skipStart) / SKIP_FADE_MS)
-      opacity = skipOpacity * (1 - st)
-      hudOpacity = Math.max(hudOpacity, st)
+      const ease = st * st * (3 - 2 * st)
+      opacity = skipOpacity * (1 - ease)
+      hudOpacity = Math.max(hudOpacity, ease)
+      backdropOpacity = Math.max(backdropOpacity, ease)
       if (st >= 1) done = true
     }
 
     host.style.setProperty('--intro-hud', hudOpacity.toFixed(3))
+    host.style.setProperty('--intro-backdrop', backdropOpacity.toFixed(3))
 
     if (gl && program) {
+      const flat = frame(camera(), { width: w, height: h })
       gl.viewport(0, 0, cw, ch)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.useProgram(program)
       gl.uniform2f(uniforms.uResolution, cw, ch)
+      gl.uniform4f(uniforms.uFlatFrame, flat.x, flat.y, flat.width, flat.height)
       gl.uniform1f(uniforms.uTime, (now - startTime) * 0.001)
       gl.uniform1f(uniforms.uCamLon, pose.camLonRad)
       gl.uniform1f(uniforms.uCamLat, pose.camLatRad)
       gl.uniform1f(uniforms.uDistance, pose.distance)
+      gl.uniform1f(uniforms.uZoomRatio, pose.zoomRatio)
       gl.uniform1f(uniforms.uTilt, pose.tiltRad)
       gl.uniform1f(uniforms.uTanHalfFov, pose.tanHalfFov)
+      gl.uniform1f(uniforms.uFlatness, pose.flatness)
       gl.uniform1f(uniforms.uCloudOpacity, pose.cloudOpacity)
-      gl.uniform1f(uniforms.uJapanGlow, pose.japanGlow)
+      gl.uniform1f(uniforms.uNonJapanFade, pose.nonJapanFade)
+      gl.uniform1f(uniforms.uAtlasMatch, pose.atlasMatch)
       gl.uniform1f(uniforms.uJapanReady, japanReady ? 1 : 0)
       gl.uniform1f(uniforms.uEarthReady, earthReady ? 1 : 0)
       gl.uniform1f(uniforms.uOpacity, opacity)
@@ -644,7 +681,6 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     else raf = requestAnimationFrame(frameStep)
   }
 
-  // Paint frame 0 immediately so there is zero white/flat flash before the first rAF.
   frameStep(startTime)
 
   return {
