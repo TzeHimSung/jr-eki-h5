@@ -13,14 +13,16 @@ const adapter = await loadStationTools(stationId)
 const { values: options } = parseArgs({
   args: rest,
   options: {
-    walk: { type: 'boolean' }, trace: { type: 'boolean' }, stall: { type: 'boolean' },
+    walk: { type: 'boolean' }, trace: { type: 'boolean' }, fsr4k: { type: 'boolean' }, stall: { type: 'boolean' },
     bench: { type: 'string' }, mode: { type: 'string' }, effects: { type: 'string' }, preset: { type: 'string' },
     unpaced: { type: 'boolean' }, headed: { type: 'boolean' }, dist: { type: 'string', default: 'dist' },
   },
 })
-const { bench, mode = 'fsr', effects = 'fast', preset = 'quality', trace: tracing } = options
+const { bench, fsr4k, mode = 'fsr', effects = fsr4k ? 'full' : 'fast', preset = 'quality', trace: tracing } = options
+if (fsr4k) assert.ok(mode === 'fsr' && effects === 'full' && preset === 'quality',
+  '--fsr4k selects --mode fsr --effects full --preset quality')
 const moving = tracing || options.walk || !!bench
-const viewport = bench ? { width: 3840, height: 2160 } : { width: 2560, height: 1440 }
+const viewport = bench || fsr4k ? { width: 3840, height: 2160 } : { width: 2560, height: 1440 }
 if (bench !== undefined) {
   assert.match(bench, /^[\w-]+$/)
   assert.ok(['gl', 'native', 'quality', 'fsr'].includes(mode))
@@ -101,6 +103,7 @@ async function walkAndTurn(page) {
             performance.mark('orbit-end')
             resolve({
               points: index,
+              startTime: performance.timeOrigin + start,
               from,
               to: samples.submissions.length,
               seconds,
@@ -186,7 +189,7 @@ try {
     })
   }, moving)
   await page.goto(app.resolvedUrls.local[0] + '?test=1')
-  if (bench) {
+  if (bench || fsr4k) {
     await page.selectOption('#menu-resolution', '2160p')
     await page.selectOption('#menu-presentation', mode)
     await page.evaluate(({ effects, preset }) => {
@@ -250,6 +253,11 @@ try {
   console.log(result.gpu, result.w, result.h)
   console.log('Shader queue', result.shaders)
   console.log('First frame GPU wait ms', result.firstFrameWaitMs.toFixed(1))
+  if (fsr4k) {
+    assert.equal(result.pipeline?.webgpu?.algorithm, 'fsr1', 'Expected WebGPU FSR 1')
+    assert.deepEqual(result.pipeline.output, [3840, 2160])
+    assert.ok(result.pipeline.probe.active && result.pipeline.ssgi.litSamples > 0)
+  }
   assert.deepEqual([result.w, result.h, result.error], [entry?.w ?? 2560, entry?.h ?? 1440, 0])
   assert.deepEqual(errors, [])
   const summary = (values) => {
@@ -258,14 +266,25 @@ try {
     return { p50: percentile(0.5), p95: percentile(0.95), p99: percentile(0.99), max: percentile(1) }
   }
   if (walkResult) {
-    const { swaps, ...route } = walkResult
+    const { swaps, startTime, ...route } = walkResult
     const frames = submissions.slice(route.from, route.to)
     assert.ok(frames.length > 1 && result.boards.uploaded > 0)
     const distances = frames.map((f) => f.cameraDistance)
     assert.ok(distances.every(Number.isFinite), 'Camera measurements require a matching test build')
+    // Older --dist builds predate this measurement. Keep comparisons
+    // available and distinguish missing samples from zero waiting.
+    const waits = frames.map((f) => f.previousWaitMs)
+    const previousWaitMs = waits.every(Number.isFinite) ? summary(waits) : null
     const contractions = distances.slice(1).map((d, i) => Math.max(0, distances[i] - d))
     const maxPull = Math.max(...contractions)
     const peak = frames.reduce((a, b) => (a.interval > b.interval ? a : b))
+    const submission = (f) => ({
+      second: +((f.deviceStart + f.deviceMs - startTime) / 1000).toFixed(3),
+      intervalMs: +f.interval.toFixed(1),
+      deviceMs: +f.deviceMs.toFixed(1),
+      gapMs: +(f.interval - f.deviceMs).toFixed(1),
+      previousWaitMs: Number.isFinite(f.previousWaitMs) ? +f.previousWaitMs.toFixed(1) : null,
+    })
     if (bench) {
       assert.ok(frames.every(frame => frame.presentation === mode && frame.width === 3840 && frame.height === 2160))
       assert.deepEqual(result.pipeline.output, entry.pipeline.output)
@@ -278,7 +297,7 @@ try {
         crowd: result.crowd.distance, route, submission: frameDistribution(frames.map(f => f.interval)),
         swaps: swaps && frameDistribution(swaps.intervals), repeated: swaps?.repeated,
         deviceMs: summary(frames.map(f => f.deviceMs)), calls: summary(frames.map(f => f.calls)),
-        slowestSecond: +((peak.stamp - frames[0].stamp) / 1000).toFixed(2),
+        previousWaitMs, slowestSecond: submission(peak).second,
         // Keep the interval series for comparing stalls at the same point
         // along a route without another expensive trace.
         submissionMs: frames.map(f => +f.interval.toFixed(3)),
@@ -304,21 +323,25 @@ try {
       },
       boards: result.boards,
       streaming: result.streaming,
+      previousWaitMs,
       intervalMs: summary(frames.map((f) => f.interval)),
       deviceMs: summary(frames.map((f) => f.deviceMs)),
       over50ms: frames.filter((f) => f.interval > 50).length,
       over100ms: frames.filter((f) => f.interval > 100).length,
-      slowest: {
-        second: +((peak.stamp - frames[0].stamp) / 1000).toFixed(2),
-        deviceMs: +peak.deviceMs.toFixed(1),
-        gapMs: +(peak.interval - peak.deviceMs).toFixed(1),
-      },
+      slowest: submission(peak),
+      ...(tracing ? { spikes: frames.filter((f) => f.interval > 50).map(submission) } : {}),
     })
     if (swaps) {
-      const { intervals, ...counts } = swaps
+      const { intervals, phases, dxgi, ...counts } = swaps
+      const measured = phases.filter((p) => p.aggregateToSwapMs !== null)
       console.log('New canvas swaps', {
         ...counts,
         samples: intervals.length,
+        timedSamples: measured.length,
+        dxgiPresentMs: dxgi.length ? summary(dxgi.map((p) => p.ms)) : null,
+        slowPresents: dxgi.filter((p) => p.ms > 50),
+        receiveToAggregateMs: measured.length ? summary(measured.map((p) => p.receiveToAggregateMs)) : null,
+        aggregateToSwapMs: measured.length ? summary(measured.map((p) => p.aggregateToSwapMs)) : null,
         intervalMs: summary(intervals),
         over50ms: intervals.filter((x) => x > 50).length,
         over100ms: intervals.filter((x) => x > 100).length,

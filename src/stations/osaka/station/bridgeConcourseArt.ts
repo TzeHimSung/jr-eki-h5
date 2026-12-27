@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import type { Pos } from '../../../core/world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
@@ -1629,6 +1630,9 @@ function southGateTransitionLanding(b: Batch) {
       ],
     },
   )
+  // The multi-line floor directory can take longer to typeset than a frame.
+  // Let the loading pass paint it at the selected mip, even from the north.
+  if (pillarDirMat.map) pillarDirMat.map.userData.prepaint = true
   b.block(p.x, p.y + 1.98, p.z + p.d / 2 + 0.02, pillarFaceW + 0.08, pillarFaceH + 0.08, 0.04, darkFrame, steel)
   b.wall(p.x, p.y + 1.98, p.z + p.d / 2 + 0.048, pillarFaceW, pillarFaceH, 0, pillarDirMat)
   // East face compact elevator pointer for players stepping off the escalator
@@ -1695,11 +1699,14 @@ export function bridgeConcourseArt(scene: T.Scene) {
   southBridgeSoffit(sb)
   southGateTransitionLanding(sb)
   sb.finish(190)
+  const updateSouth = visibleNear(southGroup, p =>
+    p.y >= 1 && p.y <= 24 && p.x > -55 && p.x < 55 && p.z > -20 && p.z < 120,
+  )
 
   return (p: Pos) => {
     const onUpper = p.y >= 2 && p.y <= 24
     paidGroup.visible = onUpper && p.x > -40 && p.x < 95 && p.z > -95 && p.z < 90
     bridgeGroup.visible = onUpper && p.x > -65 && p.x < 55 && p.z > -105 && p.z < 100
-    southGroup.visible = p.y >= 1 && p.y <= 24 && p.x > -55 && p.x < 55 && p.z > -20 && p.z < 120
+    updateSouth(p)
   }
 }

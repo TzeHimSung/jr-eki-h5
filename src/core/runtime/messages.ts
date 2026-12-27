@@ -67,6 +67,7 @@ export type DeviceMessage =
         prepMs: number
         stamp: number
         interval: number
+        previousWaitMs?: number
         cameraDistance?: number
       }
       pixels?: unknown

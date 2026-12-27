@@ -77,10 +77,14 @@ test('count new canvas swaps, ignoring UI repaints, repeated images and samples 
     ].reverse(),
   )
   assert.deepEqual(result.intervals, [35, 59])
+  assert.deepEqual(result.phases, [
+    { second: 0.044, receiveToAggregateMs: 13, aggregateToSwapMs: 2 },
+    { second: 0.103, receiveToAggregateMs: 32, aggregateToSwapMs: 2 },
+  ])
   assert.equal(result.repeated, 1)
   assert.equal(result.withImport, 1)
   assert.equal(result.imports, 2)
-  assert.deepEqual(result.spikes, [{ second: 0.103, ms: 59, imported: true }])
+  assert.deepEqual(result.spikes, [{ ...result.phases[1], ms: 59, imported: true }])
 })
 test('missing trace data cannot be mistaken for a smooth walk', async () => {
   await assert.rejects(
@@ -98,5 +102,31 @@ test('Chromium can append the trace metadata header to the final graphics event'
     finish.slice(0, -1) + '],"metadata":',
     '{"version":1}}',
   ])
+  assert.deepEqual(result.intervals, [35])
+})
+
+test('out-of-order phase timestamps do not invent negative compositor latency', async () => {
+  const result = await swapTimings([
+    mark('start', 1), receive(2, first), ...swap(10, first, first),
+    receive(44, second), ...swap(45, second, second), mark('end', 50),
+  ])
+  assert.deepEqual(result.intervals, [35])
+  assert.deepEqual(result.phases, [
+    { second: 0.044, receiveToAggregateMs: null, aggregateToSwapMs: null },
+  ])
+})
+
+test('DXGI presents are optional and only complete calls within the walk are measured', async () => {
+  const present = (ms, duration) =>
+    JSON.stringify({ name: 'DXGISwapChainImageBacking::Present', ts: ms * 1000, dur: duration * 1000 })
+  const frames = [
+    mark('start', 1), receive(2, first), ...swap(10, first, first),
+    receive(30, second), ...swap(45, second, second), mark('end', 50),
+  ]
+  assert.deepEqual((await swapTimings(frames)).dxgi, [])
+  const result = await swapTimings([
+    ...frames, present(0, 2), present(40, 11), present(31, 8), present(3, 4), present(14, undefined),
+  ])
+  assert.deepEqual(result.dxgi, [{ second: 0.006, ms: 4 }, { second: 0.038, ms: 8 }])
   assert.deepEqual(result.intervals, [35])
 })

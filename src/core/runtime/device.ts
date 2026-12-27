@@ -231,7 +231,8 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     lastTime = 0,
     first = true,
     firstFrameWaitMs = 0,
-    lastSubmit = 0
+    lastSubmit = 0,
+    previousWaitMs = 0
   const start = performance.now()
   // Compile the views behind the initial camera and initialize their texture
   // storage before showing the station. This never advances simulation time.
@@ -446,6 +447,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       prepMs: frame.prepMs,
       stamp: now - start,
       interval: lastSubmit ? now - lastSubmit : 0,
+      ...(boot.debug ? { previousWaitMs } : {}),
       ...(boot.debug && !riding ? { cameraDistance: previous } : {}),
     }
     first = false
@@ -485,11 +487,15 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         firstFrameWaitMs = performance.now() - submitted
       }
       // The first frame has already drained the queue. For banded FSR,
-      // hold the receipt, not the submission timestamp, under GPU pressure.
+      // report submission immediately and pace the following receipt.
       const pending = !first && output && 'afterSubmit' in output ? output.afterSubmit() : undefined
       reportFrame(data, begin, stale)
+      // Attribute the wait to the following interval, which includes it.
+      previousWaitMs = 0
       if (pending) {
+        const waiting = boot.debug ? performance.now() : 0
         await pending
+        if (boot.debug) previousWaitMs = performance.now() - waiting
         if (signal.aborted) return
       }
       const poses = data.data.buffer

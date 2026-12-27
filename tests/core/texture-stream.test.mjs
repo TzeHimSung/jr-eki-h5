@@ -243,3 +243,40 @@ test('A nearby atlas behind an inactive floor needs an activation prediction to 
   step(0.4)
   assert.equal(copies.length, 1)
 })
+
+test('approaching a closed group spreads its small textures over free frames without revealing it', () => {
+  const { step, copies, stream, p, renderer, controller } = setup()
+  const group = new T.Group()
+  const show = visibleNear(group, eye => eye.z < -3)
+  show(p)
+  const maps = Array.from({ length: 6 }, () => {
+    const map = new T.CanvasTexture({ width: 512, height: 512 })
+    const mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial({ map }))
+    group.add(mesh)
+    stream.track(mesh)
+    return map
+  })
+  group.position.z = -20
+  group.updateMatrixWorld()
+  step(0)
+  assert.equal(copies.length, 0)
+  p.z = -1
+  step(0.4)
+  assert.equal(copies.length, 1)
+  assert.equal(group.visible, false)
+  step(0.42, true)
+  assert.equal(copies.length, 1)
+  const [demand, changed] = maps.filter(m => m !== copies[0].map)
+  renderer.initTexture(demand)
+  changed.needsUpdate = true
+  for (let i = 1; i <= 5; i++) {
+    const n = copies.length
+    step(0.42 + i / 50)
+    assert.ok(copies.length <= n + 1)
+  }
+  assert.equal(new Set(copies.map(c => c.map)).size, 4)
+  assert.ok(!copies.some(c => c.map === demand || c.map === changed))
+  assert.equal(group.visible, false)
+  controller.abort()
+  assert.ok(maps.every(m => m.onUpdate === null))
+})

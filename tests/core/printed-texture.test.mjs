@@ -59,9 +59,13 @@ test('preparing neighbouring platforms is bounded and camera turns never repaint
     Array.from({ length: 256 }, () => printedTexture(1024, 320, () => count++, true)),
   )
   const plane = new T.PlaneGeometry(1, 0.3)
+  // A text-heavy directory just beyond the normal range should prepare
+  // its ink too, even when there is no spare allowance for a GPU upload.
+  const directory = maps.at(-1)
+  directory.userData.prepaint = true
   for (const map of maps) {
     const mesh = new T.Mesh(plane, new T.MeshBasicMaterial({ map }))
-    mesh.position.z = -100
+    mesh.position.z = map === directory ? -185 : -100
     mesh.updateMatrixWorld()
     stream.track(mesh)
   }
@@ -69,6 +73,9 @@ test('preparing neighbouring platforms is bounded and camera turns never repaint
   assert.equal(count, 0)
   stream.prepareSigns(p)
   assert.equal(count, 256)
+  assert.equal(needsPrint(directory), false)
+  assert.equal(directory.source.data.width, 256)
+  assert.equal(typeof directory.onUpdate, 'function')
   assert.ok(stream.stats.preparedBytes > 19 * 1024 ** 2)
   assert.ok(stream.stats.preparedBytes <= 20 * 1024 ** 2)
   assert.equal(stream.stats.residentBytes, stream.stats.preparedBytes)
