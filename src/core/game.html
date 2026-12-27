@@ -133,6 +133,35 @@
       <span data-i18n="sensitivity"></span>
       <input id="sens" type="range" min="0.35" max="2" step=".05" value="1" />
     </label>
+    <details id="advanced-graphics">
+      <summary data-i18n="lightingOptions"></summary>
+      <output id="current-presenter"></output>
+      <label>
+        <span data-i18n="probe"></span>
+        <select id="probe">
+          <option value="off" data-i18n="disabledSetting"></option>
+          <option value="on" data-i18n="enabledSetting"></option>
+        </select>
+      </label>
+      <label>
+        <span data-i18n="ssgi"></span>
+        <select id="ssgi">
+          <option value="off" data-i18n="disabledSetting"></option>
+          <option value="on" data-i18n="enabledSetting"></option>
+        </select>
+      </label>
+      <small data-i18n="qualityOnly"></small>
+      <label class="dlss-option">
+        <span>NVIDIA DLSS</span>
+        <input type="checkbox" role="switch" id="dlss" aria-describedby="dlss-hint" disabled />
+      </label>
+      <small id="dlss-hint" data-i18n="dlssHint"></small>
+      <label class="dlss-option">
+        <span>Intel XeSS</span>
+        <input type="checkbox" role="switch" id="xess" aria-describedby="xess-hint" disabled />
+      </label>
+      <small id="xess-hint" data-i18n="xessHint"></small>
+    </details>
     <label><span data-i18n="showFps"></span><input type="checkbox" id="stats" /></label>
     <p data-i18n="instructions"></p>
     <div class="actions">

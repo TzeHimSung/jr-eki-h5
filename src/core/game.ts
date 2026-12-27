@@ -3,7 +3,7 @@ import type { Visit } from '../stations/registry.ts'
 import type { Pos, Place, Spawn } from './world.ts'
 import type { StationScene } from './station.ts'
 import { getLocale, onLocaleChange, setLocale, t, translate } from '../i18n/index.ts'
-import { resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
+import { presentation, resolutionControl, savedSelect, type RenderSettings } from './resolution.ts'
 import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
@@ -47,7 +47,15 @@ export async function startGame(visit: Visit, station: StationScene) {
     time = 0,
     stats = false,
     redraw = false
-  const display: RenderSettings = { width: 1, height: 1, fast: false }
+  const display: RenderSettings = { width: 1, height: 1, fast: false, presentation }
+  for (const setting of ['probe', 'ssgi'] as const) {
+    const select = el<HTMLSelectElement>(setting)
+    if (presentation !== 'gl') select.value = 'on'
+    savedSelect(select, 'jr-eki.' + setting, signal, (value) => {
+      display[setting] = value === 'on'
+      redraw = true
+    })
+  }
   savedSelect(el('effects'), 'jr-eki.effects', signal, (value) => {
     display.fast = value === 'fast'
     redraw = true
@@ -467,6 +475,16 @@ export async function startGame(visit: Visit, station: StationScene) {
   }
   render(0)
   await graphics.first
+  const presenter = el('current-presenter')
+  if (presentation !== 'gl' && graphics.stats.presentation === 'gl') {
+    presenter.setAttribute('data-i18n', 'gpuUnavailable')
+    presenter.textContent = t('gpuUnavailable')
+  } else if (presentation === 'gl') presenter.textContent = 'WebGL 2'
+  else {
+    const key = presentation === 'fsr' ? 'fsrGpu' : presentation === 'quality' ? 'qualityGpu' : 'nativeGpu'
+    presenter.setAttribute('data-i18n', key)
+    presenter.textContent = t(key)
+  }
   report(1, 'ready')
   let last = performance.now(),
     frames = graphics.stats.frames,

@@ -72,3 +72,14 @@ test('missing trace data cannot be mistaken for a smooth walk', async () => {
   )
   await assert.rejects(swapTimings([]), /mark/i)
 })
+
+test('Chromium can append the trace metadata header to the final graphics event', async () => {
+  const [aggregate, finish] = swap(45, second, second)
+  const result = await swapTimings([
+    mark('start', 1), receive(2, first), ...swap(10, first, first),
+    receive(30, second), mark('end', 50), aggregate,
+    finish.slice(0, -1) + '],"metadata":',
+    '{"version":1}}',
+  ])
+  assert.deepEqual(result.intervals, [35])
+})

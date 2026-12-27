@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { motionSource } from './objectMotion.ts'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js'
@@ -521,5 +522,25 @@ export function crowds(
     }
     return false
   }
-  return Object.assign(update, { stats, settings, present, warmFade })
+  const motion = motionSource(scene)
+  const partKeys = new WeakMap<object, object[]>()
+  function capture(person: Person, id: object) {
+    if (!motion || !person.root.visible) return
+    let keys = partKeys.get(id)
+    if (!keys) partKeys.set(id, keys = [])
+    let part = 0
+    for (const mesh of person.body.children) {
+      if (!(mesh instanceof T.SkinnedMesh)) continue
+      // The rig binds with the identity matrix. After the colour pass the
+      // skeleton contains the world-space transforms that were actually drawn.
+      const { boneMatrices, bones } = mesh.skeleton
+      if (boneMatrices) motion.skin(keys[part] ??= {}, mesh.geometry, boneMatrices, 0, bones.length)
+      part++
+    }
+  }
+  function capturePoses(hero: Person) {
+    capture(hero, hero)
+    for (const [index, person] of active) capture(person, list[index])
+  }
+  return Object.assign(update, { stats, settings, present, warmFade, capturePoses })
 }

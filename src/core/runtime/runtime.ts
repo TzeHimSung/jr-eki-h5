@@ -241,9 +241,9 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
     queue = frameQueue((id, inspect) => {
       const motion = packWalkers(scratch, actors, latest.p, latest.distance)
       const frame: MotionFrame = { ...latest, id, motion, cars: carState, inspect }
-      // Structured clone copies the typed arrays as well as the nested view
-      // state. Neither producer buffer is detached or shared with the worker.
-      render.postMessage(frame)
+      // packWalkers returns an exact slice. Transfer that private copy, never
+      // the reusable scratch, vehicle state or player pose.
+      render.postMessage(frame, [motion.buffer])
     })
     return {
       guide,

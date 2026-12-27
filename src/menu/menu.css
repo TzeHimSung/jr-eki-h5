@@ -332,6 +332,8 @@ button:disabled .station-area {
   background: transparent;
   border: none;
 }
+.deck-utility .mode-row { margin-bottom: 9px; }
+.deck-utility .mode-row select { max-width: min(52vw, 205px); }
 .deck-utility .resolution-row label {
   font-size: 13px;
   font-weight: 600;

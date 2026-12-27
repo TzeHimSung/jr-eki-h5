@@ -225,3 +225,21 @@ test('under texture pressure retire only long-hidden static maps and reload them
   controller.abort()
   assert.ok(maps.every((m) => m.onUpdate === null))
 })
+
+test('A nearby atlas behind an inactive floor needs an activation prediction to prefetch', () => {
+  const { step, copies, stream } = setup()
+  const group = new T.Group()
+  const mesh = new T.Mesh(new T.BoxGeometry(), new T.MeshBasicMaterial({
+    map: new T.CanvasTexture({ width: 2048, height: 1184 }),
+  }))
+  group.add(mesh)
+  group.position.set(0, 6, -10)
+  group.visible = false
+  group.updateMatrixWorld()
+  stream.track(mesh)
+  step(0)
+  assert.equal(copies.length, 0)
+  group.visible = true
+  step(0.4)
+  assert.equal(copies.length, 1)
+})

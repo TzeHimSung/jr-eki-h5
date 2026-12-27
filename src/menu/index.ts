@@ -1,7 +1,7 @@
 import './menu.css'
 import { stations, type CityId, type StationEntry } from '../stations/registry.ts'
 import { element as el } from '../core/icons.ts'
-import { resolutionControl } from '../core/resolution.ts'
+import { resolutionControl, presentationControl } from '../core/resolution.ts'
 import { dictionaries, getLocale, onLocaleChange, setLocale, t, translate, type MessageKey } from '../i18n/index.ts'
 import { createJapanMap } from './japanMap.ts'
 import { CITY_HUBS } from './japanMapData.ts'
@@ -13,6 +13,7 @@ const lock =
 export function stationMenu(select: (station: StationEntry) => void) {
   const root = el('menu')
   resolutionControl(el<HTMLSelectElement>('menu-resolution'))
+  presentationControl(el<HTMLSelectElement>('menu-presentation'))
   const list = el('station-list')
   const cityFilters = el('city-filters')
   const openBadge = el('open-badge')

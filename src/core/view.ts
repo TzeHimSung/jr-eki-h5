@@ -20,7 +20,7 @@ export interface Graphics {
   update(view: ViewState): void
   inspect(): Promise<unknown>
   first: Promise<void>
-  stats: { frames: number; prepared: number; width: number; height: number }
+  stats: { frames: number; prepared: number; width: number; height: number; presentation?: string }
 }
 export type OpenGraphics = (
   canvas: HTMLCanvasElement,

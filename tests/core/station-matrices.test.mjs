@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
-import { prepareStationMatrices } from '../../src/core/stationMatrices.ts'
+import { prepareStationMatrices, detailVisibility } from '../../src/core/stationMatrices.ts'
 
 function fixture() {
   const scene = new T.Scene(),
@@ -72,4 +72,27 @@ test('Custom update methods and pre-transformed instances are preserved', () => 
   prepareStationMatrices(scene)
   assert.equal(parent.updateMatrixWorld, custom)
   assert.equal(mesh.updateMatrixWorld, T.Object3D.prototype.updateMatrixWorld)
+})
+
+test('Detail range uses original sphere, follows moving groups and allows local animation', () => {
+  const { scene, parent, mesh } = fixture()
+  mesh.computeBoundingSphere()
+  mesh.userData.drawDistance = 10
+  prepareStationMatrices(scene)
+  const check = detailVisibility([mesh])
+  const p = new T.Vector3()
+  check(p.set(10 + mesh.boundingSphere.radius, 0, 0))
+  assert.equal(mesh.visible, false)
+  check(p.set(10, 0, 0))
+  assert.equal(mesh.visible, true)
+  parent.position.x = 24
+  scene.updateMatrixWorld()
+  check(p)
+  assert.equal(mesh.visible, false)
+  check(p.set(23, 0, 0))
+  assert.equal(mesh.visible, true)
+  mesh.position.x = 20
+  scene.updateMatrixWorld()
+  check(p)
+  assert.equal(mesh.visible, false)
 })

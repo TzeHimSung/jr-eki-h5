@@ -125,10 +125,12 @@ export function animator(looks: Costume[], lod = true) {
     }
   }
   let data = new Float32Array()
-  return (motion: Float32Array, time: number, speed: number) => {
+  return (motion: Float32Array, time: number, speed: number, storage?: ArrayBuffer) => {
     const count = motion.length / motionStride
     const size = (count + 1) * stride
-    if (data.length !== size) data = new Float32Array(size)
+    if (storage) {
+      if (data.buffer !== storage || data.length !== size) data = new Float32Array(storage, 0, size)
+    } else if (data.length !== size) data = new Float32Array(size)
     const dt = time - previousTime
     const settle = 1 - Math.exp(-19 * dt)
     previousTime = time

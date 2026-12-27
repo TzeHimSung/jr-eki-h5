@@ -57,7 +57,7 @@ export function disposeScene(scene: T.Scene, renderer: T.WebGLRenderer) {
   for (const s of skeletons) s.dispose()
   for (const t of textures) {
     t.dispose()
-    if (t instanceof T.CanvasTexture) releaseDrawingSurface(t.image)
+    if (t instanceof T.CanvasTexture) releaseDrawingSurface(t.source.data)
   }
   for (const g of geometries) g.dispose()
   scene.environment = null

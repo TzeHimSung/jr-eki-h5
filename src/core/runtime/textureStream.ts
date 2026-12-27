@@ -1,4 +1,6 @@
 import * as T from 'three'
+import { advanceAtlas, needsPrint, signSheet, resizeSign } from '../printedTexture.ts'
+import { projectedMip } from './textureDensity.ts'
 import type { Pos } from '../world.ts'
 
 // Reuse the actual group switch for signage with its own activation zone.
@@ -36,12 +38,20 @@ function visible(mesh: T.Mesh) {
 // Keep live displays and KTX2 maps on the renderer's ordinary update path.
 export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
   const pending = new Map<T.CanvasTexture, Entry>()
+  const signs = new Map<Entry, T.Sphere[]>()
   const resident = new Map<Entry, number>()
   const stats = {
+    prepared: 0,
+    preparedBytes: 0,
+    scaled: 0,
+    promotions: 0,
     tracked: 0,
     warm: 0,
     streamed: 0,
     chunks: 0,
+    inkFrames: 0,
+    signFrames: 0,
+    signPreloads: 0,
     bytes: 0,
     fallback: 0,
     demand: 0,
@@ -64,6 +74,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     () => {
       for (const item of pending.values()) remove(item)
       for (const { release } of speculative.values()) release()
+      signs.clear()
       resident.clear()
       stats.residentBytes = 0
     },
@@ -99,7 +110,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     if (signal.aborted || Array.isArray(mesh.material) || !('map' in mesh.material)) return
     const map = mesh.material.map
     if (!(map instanceof T.CanvasTexture)) return
-    const { width, height } = map.image
+    const { width, height } = map.source.data
     const max = renderer.capabilities.maxTextureSize
     if (
       width * height < 65536 ||
@@ -120,6 +131,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     if (map.onUpdate) return
     const size = Math.ceil(width * height * 4 * (map.generateMipmaps ? 4 / 3 : 1))
     const entry = { map, meshes: [mesh], version: map.version, row: 0, size }
+    if (signSheet(map)) signs.set(entry, [])
     stats.tracked++
     watch(entry)
   }
@@ -189,6 +201,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
 
   const previous = new T.Vector3(),
     ahead = new T.Vector3(),
+    approach = new T.Vector3(),
     forward = new T.Vector3(),
     relative = new T.Vector3()
   const sphere = new T.Sphere()
@@ -202,6 +215,9 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       .multiplyScalar(1.5 / dt)
       .clampLength(0, 8)
       .add(p)
+    // Leave time to rasterize large shelves before the first strip. Only
+    // extend the lead when an actual hidden owner predicts its activation.
+    approach.copy(p).sub(previous).multiplyScalar(2.75 / dt).clampLength(0, 10).add(p)
     previous.copy(p)
     forward.set(0, 0, -1).applyQuaternion(camera.quaternion)
     const angle = Math.atan2(forward.x, forward.z)
@@ -221,7 +237,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
     let best = Infinity
     for (const item of pending.values()) {
       // Smaller signs fit in a single strip. Keep their normal upload path.
-      if (item.map.image.width * item.map.image.height < 500000) continue
+      if (item.map.source.data.width * item.map.source.data.height < 500000) continue
       if (reserved + item.size > speculativeBytes) continue
       if (item.map.version !== item.version) {
         remove(item)
@@ -239,17 +255,17 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
         if (d > (limit ?? 125) + 2) continue
         let parent = mesh.parent
         while (parent?.visible) parent = parent.parent
-        const entering = parent && activation.get(parent)?.(ahead)
+        const guard = parent && activation.get(parent)
+        const entering = guard && (guard(ahead) || (needsPrint(item.map) && guard(approach)))
         const boundary = limit !== undefined && d >= limit - 6
         if (item.retired && !entering && (parent || !mesh.visible)) continue
-        if (parent && !entering) {
-          // Avoid filling the queue with hidden floors and remote districts.
-          if (Math.abs(relative.y) > 10 || (!boundary && !mesh.userData.vertexMotion && d > 45)) continue
-        }
+        // Proximity alone predicts many shops directly above or below
+        // a concourse. Only their actual activation zone can invite a
+        // hidden atlas into the upload queue.
+        if (parent && !entering) continue
         const along = Math.max(relative.dot(forward), relative.x * x + relative.z * z)
         if (!entering && along + sphere.radius < 0.4 * d) continue
-        // Prioritize crossing an actual LOD boundary over a distant sign
-        // hidden by a parent whose activation distance is unknown.
+        // Prioritize crossing an actual LOD or activation boundary.
         const score = d + 0.35 * (d - along) + (parent ? 30 : 0) - (entering || boundary ? 160 : 0)
         if (score < best) {
           best = score
@@ -267,14 +283,35 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
   function step(camera: T.PerspectiveCamera, p: Pos, time: number, busy: boolean) {
     if (signal.aborted) return
     trim(time)
+    // A sign upload can block the GL thread for several milliseconds.
+    // Submit the current image first. Share the upload slot with atlas
+    // prefetch and yield once to probe faces or a busy display board.
+    if (afterSubmit) {
+      if (busy && !yielded) {
+        yielded = true
+        return
+      }
+      afterSubmit = yielded = false
+      if (advanceDensity(anchor.copy(p), lastFocal, false)) {
+        stats.signFrames++
+        return
+      }
+    }
     if ((!pending.size && !speculative.size) || busy) return
+    if (!active && upcoming && preloadSign()) return
     if (!active && time - last >= 0.16) choose(camera, p, time)
     if (!active) return
     const item = active
     const { map, row } = item
     if (map.version !== item.version) {
-      reserved -= item.size
+      if (row) reserved -= item.size
       remove(item)
+      return
+    }
+    // Rasterizing an entire shop atlas and transferring the first strip
+    // together can stall the device. Never submit partially painted ink.
+    if (!row && advanceAtlas(map, 1.6)) {
+      stats.inkFrames++
       return
     }
     const { width, height } = map.image
@@ -311,5 +348,133 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       item.version = map.version
     }
   }
-  return { track, prime, step, stats }
+  // These signs are static even when their parent floor is switched off.
+  // Treat instances separately. A single sphere enclosing a train platform
+  // would keep every sign at full resolution at every point along the tracks.
+  const anchor = new T.Vector3()
+  const lastEye = new T.Vector3(Infinity, 0, 0)
+  const matrix = new T.Matrix4()
+  let lastFocal = 0
+  let upcoming: MapIterator<Entry> | undefined
+  let sweep: ReturnType<typeof signs.entries> | undefined
+  let afterSubmit = false, yielded = false
+  function density(camera: T.PerspectiveCamera, outputHeight: number, p: Pos, defer = false) {
+    const focal = 0.5 * outputHeight * camera.projectionMatrix.elements[5]
+    // Anchor to the player, with clearance for the camera boom. Orbiting
+    // must not repeatedly repaint the same cluster of signs.
+    const eye = anchor.copy(p)
+    const travel = eye.distanceToSquared(lastEye)
+    const immediate = lastFocal !== focal || travel >= 16
+    if (!immediate && !sweep && travel < 2.25) return
+    if (immediate || !sweep) {
+      lastFocal = focal
+      lastEye.copy(eye)
+      sweep = signs.entries()
+      upcoming = defer ? signs.keys() : undefined
+    }
+    afterSubmit = defer && !immediate
+    if (!afterSubmit) {
+      yielded = false
+      advanceDensity(eye, focal, immediate)
+    }
+  }
+  function advanceDensity(eye: T.Vector3, focal: number, immediate: boolean) {
+    if (!sweep) return false
+    // The mip threshold includes 4 m of approach margin. During a walk
+    // advance the iterator over cold maps, replacing at most one resident
+    // texture each frame. A warp or resize restarts at full priority.
+    for (let next = sweep.next(); !next.done; next = sweep.next()) {
+      const [entry, bounds] = next.value
+      const { map } = entry
+      if (active === entry || speculative.has(entry) || map.version !== entry.version) continue
+      const sheet = signSheet(map)
+      if (!sheet) continue
+      if (!bounds.length) {
+        for (const mesh of entry.meshes) {
+          const g = mesh.geometry
+          if (!g.boundingSphere) g.computeBoundingSphere()
+          if (!g.boundingSphere) continue
+          if (mesh instanceof T.InstancedMesh) {
+            for (let i = 0; i < mesh.count; i++) {
+              mesh.getMatrixAt(i, matrix)
+              bounds.push(g.boundingSphere.clone().applyMatrix4(matrix.premultiply(mesh.matrixWorld)))
+            }
+          } else bounds.push(g.boundingSphere.clone().applyMatrix4(mesh.matrixWorld))
+        }
+      }
+      const mip = projectedMip(bounds, eye, focal, Math.max(sheet.width, sheet.height), sheet.mip, 9)
+      if (mip === sheet.mip) continue
+      // Keep a resident full-size image until the coarsest level would
+      // suffice. Avoid disposing and re-uploading it at each intermediate step.
+      if (mip === 1 && !sheet.mip && resident.has(entry)) continue
+      const loaded = resident.delete(entry)
+      if (loaded) stats.residentBytes -= entry.size
+      if (mip < sheet.mip) stats.promotions++
+      stats.scaled += Number(mip > 0) - Number(sheet.mip > 0)
+      resizeSign(map, mip)
+      entry.size = Math.ceil(map.source.data.width * map.source.data.height * 4 * (map.generateMipmaps ? 4 / 3 : 1))
+      entry.version = map.version
+      entry.row = 0
+      watch(entry)
+      if (loaded && !immediate) {
+        if (entry.meshes.some(visible)) renderer.initTexture(map)
+        return true
+      }
+    }
+    sweep = undefined
+    return false
+  }
+  const allowance = 20 * 1024 ** 2
+  function smallSign(entry: Entry) {
+    return entry.size <= 128 * 1024 && stats.preparedBytes + entry.size <= allowance
+  }
+  // Newly enabled groups can turn into view together. Spend only the
+  // unused entry allowance, one distant sign per free frame. A live group
+  // and the mesh's distance flag must both agree before preloading.
+  function preloadSign() {
+    while (upcoming) {
+      const next = upcoming.next()
+      if (next.done) {
+        upcoming = undefined
+        break
+      }
+      const entry = next.value
+      const { map } = entry
+      if (!pending.has(map) || !smallSign(entry) || map.version !== entry.version ||
+          signSheet(map)?.mip !== 2 || !needsPrint(map) || !entry.meshes.some(visible)) continue
+      renderer.initTexture(map)
+      if (resident.has(entry)) {
+        stats.preparedBytes += entry.size
+        stats.signPreloads++
+      }
+      return true
+    }
+    return false
+  }
+  // A group may reveal an entire platform in a single frame. Prepare the
+  // ink of adjacent platforms during entry, after the five camera views.
+  // Only small, already downsampled signs get a short upload head start.
+  // Charge them to residency and leave strip reservations for large atlases.
+  function prepareSigns(p: Pos) {
+    const origin = anchor.copy(p)
+    for (const [entry, bounds] of signs) {
+      if (!pending.has(entry.map) || !needsPrint(entry.map)) continue
+      if (bounds.some(({ center, radius }) =>
+        Math.abs(center.y - p.y) <= 12 + radius && center.distanceTo(origin) < 155 + radius,
+      )) {
+        const { map, size } = entry
+        if (signSheet(map)?.mip && smallSign(entry)) {
+          renderer.initTexture(map)
+          if (resident.has(entry)) {
+            stats.preparedBytes += size
+            resident.set(entry, 4)
+          }
+        } else {
+          void map.image
+        }
+        stats.prepared++
+      }
+    }
+  }
+  return { track, prime, step, density, prepareSigns, stats }
 }
