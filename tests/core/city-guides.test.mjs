@@ -4,6 +4,7 @@ import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import sharp from 'sharp'
 import { STOPS, TILE } from '../../src/menu/cityGuides.ts'
+import { PLANNED_STOPS } from '../../src/menu/guideStations.ts'
 import { cityById } from '../../src/menu/japanMapData.ts'
 import { stations } from '../../src/stations/registry.ts'
 
@@ -32,5 +33,20 @@ test('Pins lie on visible JR tracks, with water and parks but no landmark names'
     const drawn = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x-15} ${y-15} 30 30"><path d="${data.jr}" fill="none" stroke="white" stroke-width="2"/></svg>`
     const pixels = await sharp(Buffer.from(drawn)).raw().toBuffer()
     assert.ok(pixels.some(c => c > 0), `${id} missing nearby JR track`)
+  }
+})
+
+test('Every non-hub guide city defines one planned core station anchored on visible tracks', async () => {
+  assert.equal(PLANNED_STOPS.length, 58)
+  for (const stop of PLANNED_STOPS) {
+    assert.equal(stop.status, 'planned')
+    const city = cityById(stop.cityId)
+    assert.ok(Math.hypot(stop.point.x - city.x, stop.point.y - city.y) < 350, `${stop.id} too far from city centre`)
+    const { x, y } = stop.point
+    const data = sheet(Math.floor(x / TILE), Math.floor(y / TILE))
+    const tracks = [data.jr, data.shinkansen, data.rail].filter(Boolean).join(' ')
+    const drawn = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${x-15} ${y-15} 30 30"><path d="${tracks}" fill="none" stroke="white" stroke-width="2"/></svg>`
+    const pixels = await sharp(Buffer.from(drawn)).raw().toBuffer()
+    assert.ok(pixels.some(c => c > 0), `${stop.id} (${stop.japanese}) missing nearby rail track`)
   }
 })

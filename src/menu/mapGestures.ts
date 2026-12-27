@@ -1,7 +1,8 @@
 import { STEP, type Point } from './mapCamera.ts'
 
 interface GestureHandlers {
-  move(from: Point, to: Point, factor: number): void
+  move(from: Point, to: Point, factor: number, elastic: boolean): void
+  release(): void
   zoom(point: Point, factor: number): void
   interrupt(): void
   dismiss(): void
@@ -46,12 +47,13 @@ export function bindMapGestures(surface: HTMLElement, handlers: GestureHandlers)
     surface.classList.add('dragging')
     pointers.set(event.pointerId, point)
     const after = measure()
-    handlers.move(before.center, after.center, after.distance / before.distance)
+    handlers.move(before.center, after.center, after.distance / before.distance, true)
   })
   function release(event: PointerEvent) {
     if (event.type === 'lostpointercapture' && surface.hasPointerCapture(event.pointerId)) return
     if (!pointers.delete(event.pointerId) || pointers.size) return
     surface.classList.remove('dragging')
+    if (dragged) handlers.release()
   }
   surface.addEventListener('pointerup', release)
   surface.addEventListener('pointercancel', release)
@@ -69,7 +71,7 @@ export function bindMapGestures(surface: HTMLElement, handlers: GestureHandlers)
     const dy = event.deltaY * (event.deltaMode === 1 ? 40 : event.deltaMode === 2 ? surface.clientHeight : 1)
     if (!dy) return
     const point = local(event)
-    if (event.ctrlKey) handlers.move(point, point, Math.exp(-dy * 0.01))
+    if (event.ctrlKey) handlers.move(point, point, Math.exp(-dy * 0.01), false)
     else handlers.zoom(point, STEP ** (-dy / 120))
   }, { passive: false })
 }

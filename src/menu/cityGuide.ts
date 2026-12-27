@@ -1,7 +1,8 @@
 import { element as el, icon } from '../core/icons.ts'
 import { getLocale, t } from '../i18n/index.ts'
-import type { CityId, StationEntry } from '../stations/registry.ts'
-import { CITIES, STOPS } from './cityGuides.ts'
+import type { CityId } from '../stations/registry.ts'
+import { CITIES } from './cityGuides.ts'
+import type { MapStop } from './guideStations.ts'
 import { CITY_HUBS, type AtlasCity } from './japanMapData.ts'
 import { project, type Camera, type Frame, type Point } from './mapCamera.ts'
 
@@ -21,9 +22,9 @@ function nearestCity(center: Point) {
 }
 
 export function createCityGuide(
-  stations: readonly StationEntry[],
+  mapStops: readonly MapStop[],
   onCity: (id: CityId, trigger: HTMLElement) => void,
-  onStation: (station: StationEntry, trigger: HTMLElement) => void,
+  onStation: (stop: MapStop, trigger: HTMLElement) => void,
   onIslands: (expand: boolean) => void,
 ) {
   const menu = el('menu')
@@ -33,6 +34,7 @@ export function createCityGuide(
   const islands = el<HTMLButtonElement>('map-okinawa')
   const [primary, secondary] = islands.querySelectorAll('span')
   const surface = el('map-surface')
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   const triggerBar = document.querySelector<HTMLElement>('.menu-trigger-bar')
   const drawerPanels = [...document.querySelectorAll<HTMLElement>('.deck-card, .deck-utility, #menu footer')]
   const staticControls = [
@@ -43,20 +45,23 @@ export function createCityGuide(
   ]
   islands.insertAdjacentHTML('afterbegin', icon('southwest'))
   islands.onclick = () => onIslands(islands.getAttribute('aria-pressed') !== 'true')
+  title.tabIndex = -1
 
-  const pins = stations.map(station => {
+  const pins = mapStops.map(stop => {
     const button = document.createElement('button')
     button.type = 'button'
-    button.dataset.stop = station.id
-    button.className = station.enabled ? 'guide-pin' : 'guide-pin locked'
-    button.style.setProperty('--beacon', CITY_HUBS.find(h => h.id === station.cityId)!.colorVar)
-    button.innerHTML = `<span class="pin-dot"></span><span class="pin-caption">
-      <strong lang="ja">${station.japanese}</strong><span lang="en">${station.name.en}</span>
+    button.dataset.stop = stop.id
+    button.className = (stop.status === 'enabled' ? 'guide-pin' : 'guide-pin locked') + ' is-hidden snap-hide'
+    button.tabIndex = -1
+    const hub = CITY_HUBS.find(h => h.id === stop.cityId)
+    button.style.setProperty('--beacon', hub?.colorVar ?? '#c5d2e1')
+    button.innerHTML = `<span class="pin-dot"></span><span class="pin-caption is-hidden snap-hide">
+      <strong lang="ja">${stop.japanese}</strong><span lang="en">${stop.name.en}</span>
     </span>`
-    button.onclick = () => onStation(station, button)
+    button.onclick = () => onStation(stop, button)
     stops.append(button)
     const caption = button.querySelector<HTMLElement>('.pin-caption')!
-    return { button, caption, point: STOPS[station.id] }
+    return { button, caption, point: stop.point }
   })
 
   function renderLocale(expanded: boolean) {
@@ -76,7 +81,17 @@ export function createCityGuide(
     if (islands.getAttribute('aria-pressed') !== String(expanded)) renderLocale(expanded)
     islands.hidden = !expanded && zoom > 1.25
     legend.hidden = zoom < 2.4 || !islands.hidden
-    title.hidden = !city
+    if (city) {
+      title.classList.remove('is-hidden', 'snap-hide')
+      title.tabIndex = 0
+    } else {
+      title.tabIndex = -1
+      if (reducedMotion.matches) title.classList.add('snap-hide', 'is-hidden')
+      else {
+        title.classList.remove('snap-hide')
+        title.classList.add('is-hidden')
+      }
+    }
     if (title.dataset.guide !== city?.id) {
       if (city) {
         const hub = CITY_HUBS.find(h => h.id === city.id)
@@ -95,7 +110,7 @@ export function createCityGuide(
     ]
     const area = surface.getBoundingClientRect()
     for (const control of controls) {
-      if (control === title && drawerActive) continue
+      if (control === title && (drawerActive || !city)) continue
       const r = control.getBoundingClientRect()
       if (r.width && r.bottom > area.top && r.top < area.bottom) {
         occupied.push({ x: r.x - area.x, y: r.y - area.y, width: r.width, height: r.height })
@@ -106,12 +121,29 @@ export function createCityGuide(
     const visible = []
     for (const { button, point, caption } of pins) {
       const { x, y } = project(f, point)
-      button.hidden = zoom < 38 || f.scale < .075 || x < 13 || x > w - 13 || y < 13 || y > h - 16
-      if (button.hidden) continue
-      button.style.left = x + 'px'
-      button.style.top = y + 'px'
-      occupied.push({ x: x - 20, y: y - 20, width: 40, height: 40 })
-      visible.push({ x, y, caption })
+      const inBounds = x >= 13 && x <= w - 13 && y >= 13 && y <= h - 16
+      const showPin = zoom >= 38 && f.scale >= .075 && inBounds
+      if (showPin) {
+        button.style.left = x + 'px'
+        button.style.top = y + 'px'
+        button.classList.remove('is-hidden', 'snap-hide')
+        button.tabIndex = 0
+        occupied.push({ x: x - 20, y: y - 20, width: 40, height: 40 })
+        visible.push({ x, y, caption })
+      } else {
+        button.tabIndex = -1
+        if (inBounds && !reducedMotion.matches && !button.classList.contains('is-hidden')) {
+          button.style.left = x + 'px'
+          button.style.top = y + 'px'
+          button.classList.remove('snap-hide')
+          button.classList.add('is-hidden')
+        } else if (inBounds && !reducedMotion.matches && !button.classList.contains('snap-hide')) {
+          button.style.left = x + 'px'
+          button.style.top = y + 'px'
+        } else {
+          button.classList.add('snap-hide', 'is-hidden')
+        }
+      }
     }
     const width = mobile ? 99 : 118, height = mobile ? 38 : 46
     for (const { x, y, caption } of visible) {
@@ -123,12 +155,19 @@ export function createCityGuide(
         return l >= 3 && l + width <= w - 3 && t >= 3 && t + height <= h - 3 &&
           !occupied.some(r => l < r.x + r.width && l + width > r.x && t < r.y + r.height && t + height > r.y)
       })
-      caption.hidden = !match
-      if (!match) continue
+      if (!match) {
+        if (reducedMotion.matches) caption.classList.add('snap-hide', 'is-hidden')
+        else {
+          caption.classList.remove('snap-hide')
+          caption.classList.add('is-hidden')
+        }
+        continue
+      }
       const [dx, dy] = match
       caption.style.left = dx + 22 + 'px'
       caption.style.top = dy + 22 + 'px'
       caption.style.textAlign = dx < 0 ? 'right' : dx > 0 ? 'left' : 'center'
+      caption.classList.remove('is-hidden', 'snap-hide')
       occupied.push({ x: x + dx - width / 2, y: y + dy - height / 2, width, height })
     }
     return { city, occupied }

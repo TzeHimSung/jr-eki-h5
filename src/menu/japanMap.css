@@ -18,6 +18,36 @@
   height: 100%;
   overflow: hidden;
 }
+.japan-map-svg { z-index: 0; }
+.drawer-scrim {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: 1;
+  width: calc(var(--deck-w) + var(--gutter) * 2 + 112px);
+  max-width: 72vw;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(34, 40, 50, 0.74) 0%,
+    rgba(36, 43, 54, 0.56) 52%,
+    rgba(38, 46, 58, 0.24) 78%,
+    rgba(38, 46, 58, 0.07) 91%,
+    rgba(38, 46, 58, 0) 100%
+  );
+  transform: translateX(-100%);
+  opacity: 0;
+  transition:
+    transform 320ms cubic-bezier(0.32, 0, 0.2, 1),
+    opacity 240ms ease;
+  will-change: transform, opacity;
+}
+#menu.drawer-open .drawer-scrim {
+  transform: translateX(0);
+  opacity: 1;
+  transition:
+    transform 440ms cubic-bezier(0.16, 1, 0.3, 1),
+    opacity 340ms ease;
+}
 #map-surface { touch-action: none; cursor: grab; }
 #map-surface.dragging, #map-surface.dragging * { cursor: grabbing; }
 #map-surface {
@@ -76,7 +106,37 @@
 .road-shield .route-number { fill: #091e33; stroke: #507a9d; }
 .road-shield .number { fill: #edf7ff; font: 600 11px 'Segoe UI', sans-serif; }
 .city-node, .future-city { cursor: pointer; }
-.map-cities > g, .atlas-labels > g, .guide-pin { animation: guide-in 140ms ease-out; }
+.map-cities > g {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+.map-cities > g.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 160ms;
+}
+.map-cities > g.snap-hide {
+  transition: none;
+}
+.atlas-labels > g {
+  opacity: 1;
+  transition: opacity 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@starting-style {
+  .atlas-labels > g {
+    opacity: 0;
+  }
+}
+.atlas-labels > g.is-leaving {
+  opacity: 0;
+  transition: opacity 160ms cubic-bezier(0.4, 0, 1, 1);
+}
 .future-city:focus-visible .future-ring, .future-city:hover .future-ring { stroke: #ffc34c; stroke-width: 2px; }
 .city-node { cursor: pointer; pointer-events: bounding-box; }
 .city-node:focus-visible .city-rim, .city-node:hover .city-rim { stroke-width: 4; }
@@ -110,7 +170,10 @@
 .future-city .city-caption tspan { font-size: 12px; font-weight: 450; }
 
 /* Station targets sit on the same grid as the atlas, without covering map gestures. */
-#city-guide { pointer-events: none; }
+#city-guide {
+  z-index: 2;
+  pointer-events: none;
+}
 #city-guide button, #city-guide a { pointer-events: auto; }
 #city-guide #guide-title:disabled { pointer-events: none; }
 @keyframes guide-in { from { opacity: 0; } }
@@ -146,7 +209,22 @@
   padding: 3px;
   font-weight: 600;
   color: var(--beacon);
-  transition: opacity 240ms ease;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+#guide-title.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 160ms;
+}
+#guide-title.snap-hide {
+  transition: none;
 }
 #guide-title strong { font-size: 24px; color: #fff; }
 @media (min-width: 961px) {
@@ -175,6 +253,28 @@
   height: 44px;
   border-radius: 50%;
   color: var(--beacon);
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
+}
+.guide-pin.is-hidden,
+.pin-caption.is-hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity 160ms cubic-bezier(0.4, 0, 1, 1),
+    visibility 0s linear 160ms;
+}
+.guide-pin.snap-hide,
+.pin-caption.snap-hide {
+  transition: none;
+}
+#city-guide .guide-pin.is-hidden,
+#city-guide #guide-title.is-hidden {
+  pointer-events: none;
 }
 .guide-pin:active { transform: translate(-50%, -50%); }
 .guide-pin, .guide-pin:hover { background: transparent; }
@@ -201,6 +301,11 @@
   font-size: 14px;
   font-weight: 650;
   line-height: 1.16;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s linear 0s;
 }
 .pin-caption strong { font-size: 22px; color: #fff; }
 .preview-pin .pin-caption { display: none; }
@@ -283,6 +388,7 @@
   .guide-key { bottom: 50px; }
 }
 @media (max-width: 960px) {
+  .drawer-scrim { display: none; }
   .map-stage {
     position: relative;
     inset: auto;
@@ -318,9 +424,11 @@
   .map-controls button { width: 33px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .map-cities > g, .atlas-labels > g, .guide-pin, .pulse-ring, .map-popover { animation: none; }
-  .regional, .atlas-tile, #guide-title, #map-okinawa, .guide-key { transition: none; }
+  .pulse-ring, .map-popover { animation: none; }
+  .regional, .atlas-tile, .drawer-scrim, .map-cities > g, .atlas-labels > g,
+  .guide-pin, .pin-caption, #guide-title, #map-okinawa, .guide-key { transition: none; }
 }
+#menu.drawer-instant .drawer-scrim,
 #menu.drawer-instant #guide-title,
 #menu.drawer-instant #map-okinawa,
 #menu.drawer-instant .guide-key {

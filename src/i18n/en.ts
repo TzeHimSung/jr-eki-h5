@@ -5,6 +5,7 @@ export const en: typeof zh = {
   language: 'Language',
   selectStation: 'Select a station',
   comingSoon: 'Coming Soon',
+  planned: 'Planned',
   backdrop: 'Osaka Station · Time and Space Plaza',
   allRegions: 'All Regions',
   resetMap: 'Reset map view',
