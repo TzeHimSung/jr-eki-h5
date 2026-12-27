@@ -3,6 +3,7 @@ import test from 'node:test'
 import { en } from '../../src/i18n/en.ts'
 import { zh } from '../../src/i18n/zh-CN.ts'
 import { CITY_HUBS, cityById } from '../../src/menu/japanMapData.ts'
+import { PLANNED_STOPS, plannedStopForCity } from '../../src/menu/guideStations.ts'
 import { CITIES } from '../../src/menu/cityGuides.ts'
 import { stations } from '../../src/stations/registry.ts'
 
@@ -15,6 +16,17 @@ test('Detailed map coverage and station availability are independent', () => {
   }
   assert.equal(cityById('naha').jp, '那覇')
   assert.equal(cityById('kyoto').en, 'Kyoto')
+  const hubSet = new Set(CITY_HUBS.map(h => h.id))
+  const nonHubCities = CITIES.filter(c => !hubSet.has(c.id))
+  assert.equal(PLANNED_STOPS.length, nonHubCities.length)
+  for (const city of nonHubCities) {
+    const stop = plannedStopForCity(city.id)
+    assert.ok(stop, `Missing planned core station for ${city.id}`)
+    assert.equal(stop.status, 'planned')
+    assert.ok(stop.name['zh-CN'] && stop.name.en && stop.japanese && stop.area['zh-CN'] && stop.area.en)
+  }
+  assert.equal(plannedStopForCity('fukuoka')?.japanese, '博多駅')
+  assert.equal(plannedStopForCity('kyoto')?.japanese, '京都駅')
 })
 test('Every registered station maps cleanly to a unique Japan map city hub with metadata', () => {
   const hubIds = new Set(CITY_HUBS.map((h) => h.id))
@@ -50,6 +62,7 @@ test('The two menus offer all regions, never counts of available or planned stat
     'filterCities',
     'openMenu',
     'closeMenu',
+    'planned',
     'closePopover',
     'enterStation',
     'zoomIn',

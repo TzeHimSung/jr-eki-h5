@@ -3,6 +3,7 @@ export const zh = {
   language: '语言',
   selectStation: '选择车站',
   comingSoon: '开发中',
+  planned: '待建设',
   backdrop: '大阪站 · 时空广场',
   allRegions: '所有地区',
   resetMap: '返回初始视角',

@@ -17,7 +17,7 @@ async function assertStopCentered(page, id) {
 }
 
 async function checkCityHits(page) {
-  const covered = await page.locator('#japan-map [data-city]:visible').evaluateAll(cities =>
+  const covered = await page.locator('#japan-map [data-city]:not(.is-hidden):visible').evaluateAll(cities =>
     cities.filter(c => {
       const r = c.querySelector('.future-ring, .city-rim').getBoundingClientRect()
       return cities.some(other => {
@@ -30,7 +30,7 @@ async function checkCityHits(page) {
 }
 
 export async function checkMapNames(page) {
-  const labels = page.locator('#japan-map .city-caption:visible')
+  const labels = page.locator('#japan-map [data-city]:not(.is-hidden) .city-caption:visible')
   const names = (await labels.allTextContents()).map(name => name.trim())
   for (const id of ['osaka', 'tokyo', 'sapporo', 'fukuoka']) {
     const p = cityById(id)
@@ -82,7 +82,8 @@ export async function checkTouchMap(page, client, shot) {
     await city(page, 'naha').click()
     await settled(page)
     assert.equal(await page.getAttribute('#guide-title', 'data-guide'), 'naha')
-    assert.ok(await page.isHidden('#map-popover'))
+    assert.ok(await page.isDisabled('[data-map-station=naha]'))
+    assert.equal(await page.textContent('[data-map-station=naha]'), '待建设')
     await page.click('#map-okinawa')
     await settled(page)
     const dot = await city(page, 'tokyo').locator('.city-core').boundingBox()
@@ -296,7 +297,9 @@ export async function checkMapSelection(page, shot) {
   await city(page, 'naha').click()
   await settled(page)
   await page.waitForSelector('[data-guide=naha]')
-  assert.ok(await preview.isHidden())
+  assert.ok(await enter('naha').isDisabled(), 'Naha core station should show planned state')
+  assert.equal(await enter('naha').textContent(), '待建设')
+  await assertStopCentered(page, 'naha')
   assert.ok(await page.isHidden('[data-stop=tokyo]'))
   assert.deepEqual(await listed(), ['shinjuku', 'tokyo'])
   await page.click('#map-okinawa')
@@ -304,8 +307,14 @@ export async function checkMapSelection(page, shot) {
   await city(page, 'kyoto').click()
   await settled(page)
   await page.waitForSelector('[data-guide=kyoto]')
-  assert.ok(await preview.isHidden())
+  assert.ok(await enter('kyoto').isDisabled(), 'Kyoto core station should show planned state')
+  assert.equal(await enter('kyoto').textContent(), '待建设')
+  assert.equal(await page.textContent('#preview-name'), '京都站')
+  await assertStopCentered(page, 'kyoto')
   assert.deepEqual(await listed(), ['shinjuku', 'tokyo'])
+  await page.keyboard.press('Escape')
+  assert.ok(await preview.isHidden())
+  assert.ok(await stop('kyoto').isVisible(), 'Kyoto core station pin remains visible after dismissing popover')
   await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2)
   await page.mouse.wheel(0, 2800)
   await city(page, 'osaka').waitFor()
@@ -349,6 +358,38 @@ export async function checkMapSelection(page, shot) {
   assert.ok(await enter('tokyo').isVisible())
   await assertStopCentered(page, 'tokyo')
   assert.ok(await page.isHidden('#loader'))
+  // Verify the open drawer's grey gradient scrim stays click-through and never covers stations behind the menu zone.
+  await page.locator('.drawer-scrim').evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
+  const scrimCheck = await page.evaluate(() => {
+    const scrim = document.querySelector('.drawer-scrim')
+    const scrimStyle = getComputedStyle(scrim)
+    const scrimRect = scrim.getBoundingClientRect()
+    const pin = document.querySelector('[data-stop="shinjuku"]')
+    const pinRect = pin.getBoundingClientRect()
+    const cx = pinRect.x + pinRect.width / 2, cy = pinRect.y + pinRect.height / 2
+    const hit = document.elementFromPoint(cx, cy)?.closest('[data-stop]')?.dataset.stop
+    const labelTransitions = [
+      getComputedStyle(document.querySelector('.atlas-labels > g')).transitionDuration,
+      getComputedStyle(pin).transitionDuration,
+      getComputedStyle(document.querySelector('#guide-title')).transitionDuration,
+    ]
+    return {
+      opacity: Number(scrimStyle.opacity),
+      pointerEvents: scrimStyle.pointerEvents,
+      overlapsScrimX: cx >= scrimRect.left && cx <= scrimRect.right,
+      hit,
+      labelTransitions,
+    }
+  })
+  assert.equal(scrimCheck.opacity, 1, 'drawer gradient scrim should be visible when open')
+  assert.equal(scrimCheck.pointerEvents, 'none', 'drawer gradient scrim must never intercept clicks')
+  assert.ok(scrimCheck.overlapsScrimX, 'Shinjuku pin lies in the left scrim span to verify pass-through')
+  assert.equal(scrimCheck.hit, 'shinjuku', 'station behind the menu scrim must stay directly clickable')
+  assert.ok(scrimCheck.labelTransitions.every(d => parseFloat(d) > 0), 'map labels must animate appearance/disappearance')
+  await stop('shinjuku').click()
+  await settled(page)
+  assert.ok(await enter('shinjuku').isDisabled())
+  await assertStopCentered(page, 'shinjuku')
   await page.keyboard.press('Escape')
   await page.click('[data-city-filter=osaka]')
   await settled(page)
@@ -360,9 +401,34 @@ export async function checkMapSelection(page, shot) {
   assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
   assert.equal(await page.evaluate(() => document.querySelector('#choices-drawer').inert), true)
   await page.locator('.deck-card').evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
+  await page.locator('.drawer-scrim').evaluate(node => Promise.all(node.getAnimations().map(a => a.finished)))
+  assert.equal(await page.locator('.drawer-scrim').evaluate(el => Number(getComputedStyle(el).opacity)), 0)
   await page.click('#map-reset')
   await settled(page)
   assert.equal(await map.getAttribute('viewBox'), home)
   assert.ok(await preview.isHidden())
   assert.deepEqual(await listed(), ['osaka', 'shinjuku', 'tokyo'])
+  const cityTransition = await page.locator('#japan-map [data-city="tokyo"]').evaluate(
+    el => parseFloat(getComputedStyle(el).transitionDuration),
+  )
+  assert.ok(cityTransition > 0, 'visible city labels must animate appearance/disappearance')
+  // Verify over-dragging past the central region bounces back smoothly on pointer release.
+  const cx = area.x + area.width / 2, cy = area.y + area.height / 2
+  await page.mouse.move(cx, cy)
+  await page.mouse.down()
+  await page.mouse.move(cx - 560, cy - 480, { steps: 10 })
+  const stretched = await page.evaluate(() => {
+    const vb = document.querySelector('#japan-map').viewBox.baseVal
+    return [vb.x, vb.y]
+  })
+  await page.mouse.up()
+  await settled(page)
+  const settledBox = await page.evaluate(() => {
+    const vb = document.querySelector('#japan-map').viewBox.baseVal
+    return [vb.x, vb.y]
+  })
+  assert.ok(settledBox[0] < stretched[0] - 5000 && settledBox[1] < stretched[1] - 5000,
+    'releasing an over-dragged map must spring back toward the center')
+  await page.click('#map-reset')
+  await settled(page)
 }

@@ -4,11 +4,11 @@ import { getLocale, t } from '../i18n/index.ts'
 import type { CityId, StationEntry } from '../stations/registry.ts'
 import { drawArchipelago } from './archipelago.ts'
 import { createCityGuide } from './cityGuide.ts'
-import { STOPS } from './cityGuides.ts'
+import { buildMapStops, plannedStopForCity, type MapStop } from './guideStations.ts'
 import { CITY_HUBS, cityById } from './japanMapData.ts'
 import { createAtlas } from './atlas.ts'
 import {
-  camera, cityView, frame, project, sampleFlight, sampleMotion, transform, wholeCountry, zoomTarget,
+  camera, cityView, clampCamera, dragTransform, frame, project, sampleFlight, sampleMotion, transform, wholeCountry, zoomTarget,
   MAX_ZOOM, MIN_ZOOM, STEP, ZOOM_MS, type Camera, type Point, type Size,
 } from './mapCamera.ts'
 import { bindMapGestures } from './mapGestures.ts'
@@ -52,12 +52,14 @@ export function createJapanMap(options: JapanMapOptions) {
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)')
   // Keep fractional CSS pixels: rounding a half-pixel at national scale can
   // displace a fixed cursor by an entire label at street scale.
+  const mapStops = buildMapStops(options.stations)
+  const stopById = new Map(mapStops.map(stop => [stop.id, stop]))
   let size: Size = surface.getBoundingClientRect()
   let view = camera()
   let expanded = false
   let flight = 0
   let motion: Motion | undefined
-  let selected: StationEntry | undefined
+  let selected: MapStop | undefined
   let origin: Trigger | undefined
 
   const atlas = createAtlas(svg, () => {
@@ -66,12 +68,16 @@ export function createJapanMap(options: JapanMapOptions) {
   const labels = drawArchipelago(svg, (city, node) => {
     const hub = CITY_HUBS.find(h => h.id === city.id)
     if (hub) options.onSelectCity(hub.id, node)
-    else fly(cityView(city, size))
+    else {
+      const planned = plannedStopForCity(city.id)
+      if (planned) focusStop(planned, node)
+      else fly(cityView(city, size))
+    }
   }, options.onHoverCity)
   const guide = createCityGuide(
-    options.stations,
+    mapStops,
     (id, trigger) => options.onSelectCity(id, trigger),
-    (station, button) => focusStation(station, button, { preserveCloserZoom: true }),
+    (stop, button) => focusStop(stop, button, { preserveCloserZoom: true }),
     widen => {
       expanded = widen
       animate({ kind: 'step', start: view, target: expanded ? wholeCountry(size) : camera(), begin: performance.now() })
@@ -127,15 +133,14 @@ export function createJapanMap(options: JapanMapOptions) {
     animate({ kind: 'flight', start: view, target, begin: performance.now(), duration, finish }, enabled)
   }
 
-  function positionPreview(station: StationEntry) {
+  function positionPreview(stop: MapStop) {
     // On phones the preview docks below the map so neither stop is covered.
     if (getComputedStyle(popover).position === 'relative') {
       popover.style.removeProperty('left')
       popover.style.removeProperty('top')
       return
     }
-    const point = STOPS[station.id]
-    const { x, y } = project(frame(view, size), point)
+    const { x, y } = project(frame(view, size), stop.point)
     const { width, height } = size
     const cardW = popover.offsetWidth, cardH = popover.offsetHeight
     const left = Math.max(10, Math.min(width - cardW - 10, x - cardW / 2))
@@ -167,7 +172,12 @@ export function createJapanMap(options: JapanMapOptions) {
     el('preview-alt').textContent = selected.name[other]
     el('preview-alt').lang = other
     el('preview-area').textContent = selected.area[lang]
-    enter.querySelector('span')!.textContent = t(selected.enabled ? 'enterStation' : 'comingSoon')
+    const ctaKey = selected.status === 'enabled'
+      ? 'enterStation'
+      : selected.status === 'developing'
+        ? 'comingSoon'
+        : 'planned'
+    enter.querySelector('span')!.textContent = t(ctaKey)
     positionPreview(selected)
   }
 
@@ -182,31 +192,31 @@ export function createJapanMap(options: JapanMapOptions) {
     origin = undefined
   }
 
-  function preview(station: StationEntry, trigger: Trigger) {
+  function preview(stop: MapStop, trigger: Trigger) {
     stopAnimation()
     dismiss()
-    selected = station
+    selected = stop
     origin = trigger
-    options.onPreview(station)
-    surface.querySelector(`[data-stop="${station.id}"]`)!.classList.add('preview-pin')
-    enter.dataset.mapStation = station.id
-    enter.disabled = !station.enabled
+    options.onPreview(stop.station)
+    surface.querySelector(`[data-stop="${stop.id}"]`)!.classList.add('preview-pin')
+    enter.dataset.mapStation = stop.id
+    enter.disabled = stop.status !== 'enabled'
     popover.hidden = false
     renderLocale()
     if (document.activeElement === trigger || document.activeElement === document.body) {
-      const focus = station.enabled ? enter : close
+      const focus = stop.status === 'enabled' ? enter : close
       focus.focus({ preventScroll: true })
       popover.scrollIntoView({ block: 'nearest' })
     }
   }
 
-  function focusStation(station: StationEntry, trigger: Trigger, opts: FocusOptions = {}) {
+  function focusStop(stop: MapStop, trigger: Trigger, opts: FocusOptions = {}) {
     const { animate: allowAnimate = true, preserveCloserZoom = false } = opts
-    const target = cityView(STOPS[station.id], size)
+    const target = cityView(stop.point, size)
     if (preserveCloserZoom && view.zoom > target.zoom) {
       target.zoom = Math.min(MAX_ZOOM, view.zoom)
     }
-    expanded = false
+    if (stop.cityId !== 'naha') expanded = false
     if (allowAnimate) {
       stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
     }
@@ -216,11 +226,16 @@ export function createJapanMap(options: JapanMapOptions) {
     if (!allowAnimate || (pixelDist < 1 && zoomDiff < 0.01)) {
       stopAnimation()
       draw(target)
-      preview(station, trigger)
+      preview(stop, trigger)
       return
     }
     const shortPan = Math.abs(Math.log(target.zoom / view.zoom)) < 0.15 && pixelDist < Math.max(size.width, size.height)
-    fly(target, () => preview(station, trigger), allowAnimate, shortPan ? 460 : 640)
+    fly(target, () => preview(stop, trigger), allowAnimate, shortPan ? 460 : 640)
+  }
+
+  function focusStation(station: StationEntry, trigger: Trigger, opts: FocusOptions = {}) {
+    const stop = stopById.get(station.id)
+    if (stop) focusStop(stop, trigger, opts)
   }
 
   function setSelectedCity(city: CityId | null, animate = true) {
@@ -246,10 +261,16 @@ export function createJapanMap(options: JapanMapOptions) {
       const closedDrawer = options.onSurfaceClick?.() ?? false
       dismiss(!closedDrawer)
     },
-    move(from, to, factor) {
+    move(from, to, factor, elastic) {
       stopAnimation()
       dismiss()
-      draw(transform(view, size, from, to, factor))
+      draw((elastic ? dragTransform : transform)(view, size, from, to, factor))
+    },
+    release() {
+      const clamped = clampCamera(view, size)
+      if (Math.abs(clamped.x - view.x) > 1e-3 || Math.abs(clamped.y - view.y) > 1e-3) {
+        animate({ kind: 'step', start: view, target: clamped, begin: performance.now(), duration: 360 })
+      }
     },
   })
   const center = () => ({ x: size.width / 2, y: size.height / 2 })
@@ -259,13 +280,13 @@ export function createJapanMap(options: JapanMapOptions) {
   reset.onclick = () => options.onSelectCity(null)
   close.innerHTML = icon('close')
   close.onclick = () => dismiss(true)
-  enter.onclick = () => { if (selected?.enabled) options.onEnter(selected) }
+  enter.onclick = () => { if (selected?.station?.enabled) options.onEnter(selected.station) }
 
   new ResizeObserver(() => {
     const rect = surface.getBoundingClientRect()
     if (!rect.width || !rect.height) return
     size = rect
-    draw(view)
+    draw(flight ? view : clampCamera(view, size))
   }).observe(surface)
   draw(view)
 

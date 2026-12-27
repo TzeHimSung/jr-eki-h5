@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import {
-  camera, frame, project, transform, unproject, sampleMotion, sampleFlight, wholeCountry, cityView,
-  zoomTarget, MIN_ZOOM, ZOOM_MS,
+  camera, clampCamera, dragTransform, frame, panBounds, project, transform, unproject, sampleMotion, sampleFlight,
+  wholeCountry, cityView, zoomTarget, MIN_ZOOM, ZOOM_MS,
 } from '../../src/menu/mapCamera.ts'
-import { STOPS } from '../../src/menu/cityGuides.ts'
+import { CITIES, STOPS } from '../../src/menu/cityGuides.ts'
 import { cityById } from '../../src/menu/japanMapData.ts'
 const desktop = { width: 1160, height: 780 }
 const phone = { width: 360, height: 360 }
@@ -126,12 +126,28 @@ test('a long list flight pulls back enough to see both cities and stays on one m
   assert.ok(Math.abs(flight(.499).x - flight(.501).x) * halfway.scale < 0.1, 'subpixel midpoint continuity')
 })
 
-test('a drag can reach islands beyond the initial main-island and Naha views', () => {
-  for (const p of [{ x: 287862, y: 240000 }, { x: 125000, y: 283880 }]) {
-    const view = camera()
-    const origin = project(frame(view, desktop), p)
-    const center = { x: desktop.width / 2, y: desktop.height / 2 }
-    const result = transform(view, desktop, origin, center, 1)
-    assert.ok(Math.hypot(p.x - result.x, p.y - result.y) < 0.01)
+test('pan bounds keep Japan centred at low zoom while allowing all 60 cities and elastic bounce-back', () => {
+  for (const size of [desktop, phone, { width: 1920, height: 1080 }, { width: 3440, height: 1440 }]) {
+    for (const view of [camera(), wholeCountry(size)]) {
+      const clamped = clampCamera(view, size)
+      assert.deepEqual(clamped, view, 'opening and whole-country views stay inside resting bounds')
+    }
+  }
+  for (const city of CITIES) {
+    const view = cityView(city, desktop)
+    assert.deepEqual(clampCamera(view, desktop), view, `${city.id} must be reachable without bounce`)
+  }
+  const center = { x: desktop.width / 2, y: desktop.height / 2 }
+  const b = panBounds(1, desktop)
+  const scale = frame(camera(), desktop).scale
+  for (const [dx, dy] of [[-520, 0], [520, 0], [0, -520], [0, 520]]) {
+    let view = camera()
+    for (let i = 0; i < 8; i++) {
+      view = dragTransform(view, desktop, center, { x: center.x + dx / 8, y: center.y + dy / 8 }, 1)
+    }
+    const clamped = clampCamera(view, desktop)
+    assert.ok(view.x !== clamped.x || view.y !== clamped.y, 'over-drag stretches slightly past resting bounds')
+    assert.ok(Math.hypot(view.x - clamped.x, view.y - clamped.y) * scale <= 135, 'elastic stretch stays bounded')
+    assert.ok(clamped.x >= b.minX && clamped.x <= b.maxX && clamped.y >= b.minY && clamped.y <= b.maxY)
   }
 })
