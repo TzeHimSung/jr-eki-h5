@@ -10,7 +10,9 @@
   pointer-events: none;
 }
 #map-surface,
+.atlas-canvas,
 .japan-map-svg,
+.japan-map-labels,
 #city-guide {
   position: absolute;
   inset: 0;
@@ -18,7 +20,12 @@
   height: 100%;
   overflow: hidden;
 }
-.japan-map-svg { z-index: 0; }
+.atlas-canvas,
+.japan-map-svg,
+.japan-map-labels {
+  z-index: 0;
+  pointer-events: none;
+}
 .drawer-scrim {
   position: absolute;
   inset: 0 auto 0 0;
@@ -55,39 +62,6 @@
   background-size: 58px 58px;
   background-position: center;
 }
-.atlas {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-.atlas path, .atlas rect { vector-effect: non-scaling-stroke; }
-.atlas .ocean { fill: #0a192b; stroke: #0a192b; }
-.atlas .land { fill: #142f48; stroke: #142f48; }
-.national .land { fill: #14314adb; stroke: #679fc9; stroke-width: 1.15px; }
-.regional .land { stroke: #497da0; stroke-width: 0.8px; }
-.regional { opacity: var(--region); }
-.atlas-tile { opacity: var(--detail); }
-.regional, .atlas-tile { transition: opacity 120ms linear; }
-@starting-style {
-  .regional, .atlas-tile { opacity: 0; }
-}
-.atlas .park { fill: #1a4a46; opacity: var(--roads); }
-.atlas .water { fill: #23567c; }
-.atlas .river { stroke: #245179; stroke-width: 1.2px; }
-.atlas .block { stroke: #28455d; stroke-width: 0.8px; opacity: var(--blocks); }
-.atlas .road { stroke: #355671; stroke-width: 1.2px; opacity: var(--roads); }
-.atlas .trunk { stroke: #466f8a; stroke-width: 1.2px; }
-.atlas .motorway { stroke: #6490ab; stroke-width: 1.6px; }
-.atlas .rail { stroke: #63809c; stroke-width: 1.2px; }
-.atlas .jr { stroke: #63d7c4; stroke-width: 2px; }
-.atlas .shinkansen { stroke: #ffb681; stroke-width: 2.8px; }
-.national .jr { stroke: #5896ad; stroke-width: 0.9px; }
-.national .shinkansen { stroke-width: 2.2px; }
-.regional .river, .regional .trunk, .regional .rail { stroke-width: 0.85px; opacity: 0.66; }
-.regional .motorway { stroke-width: 1.15px; opacity: 0.75; }
-.regional .jr { stroke-width: 1.5px; }
-.regional .shinkansen { stroke-width: 2.3px; }
 .atlas-labels {
   pointer-events: none;
   text-anchor: middle;
@@ -105,7 +79,7 @@
 .road-shield .motor-number { fill: #184c52; stroke: #679baf; }
 .road-shield .route-number { fill: #091e33; stroke: #507a9d; }
 .road-shield .number { fill: #edf7ff; font: 600 11px 'Segoe UI', sans-serif; }
-.city-node, .future-city { cursor: pointer; }
+.city-node, .future-city { cursor: pointer; pointer-events: auto; }
 .map-cities > g {
   opacity: 1;
   visibility: visible;
@@ -247,6 +221,8 @@
 }
 .guide-pin {
   position: absolute;
+  left: 0;
+  top: 0;
   z-index: 2;
   transform: translate(-50%, -50%);
   width: 44px;
@@ -276,7 +252,6 @@
 #city-guide #guide-title.is-hidden {
   pointer-events: none;
 }
-.guide-pin:active { transform: translate(-50%, -50%); }
 .guide-pin, .guide-pin:hover { background: transparent; }
 .guide-pin.locked { color: #c5d2e1; }
 .pin-dot {
@@ -425,7 +400,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .pulse-ring, .map-popover { animation: none; }
-  .regional, .atlas-tile, .drawer-scrim, .map-cities > g, .atlas-labels > g,
+  .drawer-scrim, .map-cities > g, .atlas-labels > g,
   .guide-pin, .pin-caption, #guide-title, #map-okinawa, .guide-key { transition: none; }
 }
 #menu.drawer-instant .drawer-scrim,

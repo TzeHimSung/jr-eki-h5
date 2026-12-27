@@ -191,7 +191,7 @@ export async function selectionTests(page, shot) {
         assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'false')
         if (i === 2) {
           // Enter directly from the map while the left drawer stays collapsed; loader must still appear.
-          await page.click('#japan-map [data-city="osaka"]')
+          await page.click('#japan-map-labels [data-city="osaka"]')
           await page.waitForSelector('[data-map-station=osaka]')
           await page.locator('[data-map-station=osaka]').evaluate((b) => {
             b.click()
@@ -245,6 +245,10 @@ export async function selectionTests(page, shot) {
       assert.ok(await page.isVisible('#home'))
       if (i === 1) await shot('settings')
       if (i === 5) await page.selectOption('#language', 'en')
+      assert.deepEqual(await page.evaluate(() => {
+        const c = document.querySelector('#atlas-canvas')
+        return [c.width, c.height]
+      }), [0, 0], 'menu atlas canvas backing store must be released while inside a 3D station')
       await page.click('#stations')
       assert.ok(await page.isVisible('#menu'))
       assert.equal(await page.title(), i === 5 ? 'JR Station Walk' : 'JR 车站漫游')
@@ -265,7 +269,7 @@ export async function selectionTests(page, shot) {
         frames: visitStats.frames.size,
         retained: visitStats.scenes.filter((s) => s.deref()).length,
         playing: !!window.walk,
-        canvases: document.querySelectorAll('canvas').length,
+        canvases: document.querySelectorAll('#game canvas').length,
       }))
       await page.evaluate(() => {
         delete visitStats.detached
@@ -281,6 +285,10 @@ export async function selectionTests(page, shot) {
         playing: false,
         canvases: 0,
       })
+      assert.ok(await page.evaluate(() => {
+        const c = document.querySelector('#atlas-canvas')
+        return c.width > 0 && c.height > 0
+      }), 'menu atlas canvas must restore backing store after returning from station')
     }
     // Visit 6: Enter Tokyo Station from the selection menu, verify spawn/HUD/map/search/boards,
     // then return to menu and verify zero WebGL/Worker/Audio/listener/scene leaks.
@@ -352,7 +360,7 @@ export async function selectionTests(page, shot) {
       frames: visitStats.frames.size,
       retained: visitStats.scenes.filter((s) => s.deref()).length,
       playing: !!window.walk,
-      canvases: document.querySelectorAll('canvas').length,
+      canvases: document.querySelectorAll('#game canvas').length,
     }))
     await page.evaluate(() => {
       delete visitStats.detached
@@ -390,8 +398,8 @@ export async function testRecovery(browser, base) {
     await page.route('**/atlas/overview.bin', route => route.abort(), { times: 1 })
     await page.click('#menu-toggle')
     await page.click('[data-city-filter=osaka]')
-    await page.waitForSelector('.atlas-tile .land')
-    assert.ok(await page.isVisible('.national .land'))
+    await page.waitForSelector('#japan-map[data-atlas-detail="1"]')
+    assert.equal(await page.getAttribute('#japan-map', 'data-atlas-national'), '1')
     assert.ok(await page.isHidden('#loader'))
     await page.click('[data-station=osaka]')
     await page.click('[data-map-station=osaka]')

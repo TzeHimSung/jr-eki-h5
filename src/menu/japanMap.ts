@@ -42,7 +42,9 @@ export function createJapanMap(options: JapanMapOptions) {
   const menu = el('menu')
   const stage = el('japan-map-stage')
   const surface = el('map-surface')
+  const canvas = el<HTMLCanvasElement>('atlas-canvas')
   const svg = document.querySelector<SVGSVGElement>('#japan-map')!
+  const labelSvg = document.querySelector<SVGSVGElement>('#japan-map-labels')!
   const popover = el('map-popover')
   const close = popover.querySelector<HTMLButtonElement>('.popover-close')!
   const enter = popover.querySelector<HTMLButtonElement>('.popover-cta')!
@@ -58,14 +60,15 @@ export function createJapanMap(options: JapanMapOptions) {
   let view = camera()
   let expanded = false
   let flight = 0
+  let pendingMoveDraw = 0
   let motion: Motion | undefined
   let selected: MapStop | undefined
   let origin: Trigger | undefined
 
-  const atlas = createAtlas(svg, () => {
-    if (!flight && !stage.inert) draw(view)
+  const atlas = createAtlas(canvas, svg, () => {
+    if (!flight && !pendingMoveDraw && !stage.inert) draw(view)
   })
-  const labels = drawArchipelago(svg, (city, node) => {
+  const labels = drawArchipelago(labelSvg, (city, node) => {
     const hub = CITY_HUBS.find(h => h.id === city.id)
     if (hub) options.onSelectCity(hub.id, node)
     else {
@@ -84,13 +87,31 @@ export function createJapanMap(options: JapanMapOptions) {
     },
   )
 
+  function syncSize() {
+    const rect = surface.getBoundingClientRect()
+    if (!rect.width || !rect.height) return false
+    if (rect.width === size.width && rect.height === size.height) return false
+    size = rect
+    atlas.resize(size)
+    labels.resize(size)
+    guide.invalidateHud()
+    return true
+  }
+
+  function cancelPendingMove() {
+    if (!pendingMoveDraw) return
+    cancelAnimationFrame(pendingMoveDraw)
+    pendingMoveDraw = 0
+  }
+
   function draw(next: Camera) {
+    cancelPendingMove()
     view = next
     const f = frame(view, size)
     const { city, occupied } = guide.draw(f, view, expanded)
     svg.setAttribute('viewBox', `${f.x} ${f.y} ${f.width} ${f.height}`)
-    const { places, numbers } = atlas.draw(f, view.zoom)
-    labels(f, view.zoom, city, occupied, places, numbers)
+    const { places, numbers } = atlas.draw(f, view.zoom, size)
+    labels.draw(f, view.zoom, city, occupied, places, numbers)
     zoomIn.disabled = view.zoom >= MAX_ZOOM
     zoomOut.disabled = view.zoom <= MIN_ZOOM
     if (selected) positionPreview(selected)
@@ -240,6 +261,8 @@ export function createJapanMap(options: JapanMapOptions) {
 
   function setSelectedCity(city: CityId | null, animate = true) {
     expanded = false
+    syncSize()
+    if (!animate) guide.invalidateHud()
     if (animate) stage.scrollIntoView({ block: 'nearest', behavior: reducedMotion.matches ? 'instant' : 'smooth' })
     fly(city ? cityView(cityById(city), size) : camera(), undefined, animate)
   }
@@ -264,9 +287,18 @@ export function createJapanMap(options: JapanMapOptions) {
     move(from, to, factor, elastic) {
       stopAnimation()
       dismiss()
-      draw((elastic ? dragTransform : transform)(view, size, from, to, factor))
+      view = (elastic ? dragTransform : transform)(view, size, from, to, factor)
+      const f = frame(view, size)
+      svg.setAttribute('viewBox', `${f.x} ${f.y} ${f.width} ${f.height}`)
+      if (!pendingMoveDraw) {
+        pendingMoveDraw = requestAnimationFrame(() => {
+          pendingMoveDraw = 0
+          draw(view)
+        })
+      }
     },
     release() {
+      if (pendingMoveDraw) draw(view)
       const clamped = clampCamera(view, size)
       if (Math.abs(clamped.x - view.x) > 1e-3 || Math.abs(clamped.y - view.y) > 1e-3) {
         animate({ kind: 'step', start: view, target: clamped, begin: performance.now(), duration: 360 })
@@ -283,11 +315,11 @@ export function createJapanMap(options: JapanMapOptions) {
   enter.onclick = () => { if (selected?.station?.enabled) options.onEnter(selected.station) }
 
   new ResizeObserver(() => {
-    const rect = surface.getBoundingClientRect()
-    if (!rect.width || !rect.height) return
-    size = rect
+    if (!syncSize()) return
     draw(flight ? view : clampCamera(view, size))
   }).observe(surface)
+  atlas.resize(size)
+  labels.resize(size)
   draw(view)
 
   return {
@@ -296,6 +328,8 @@ export function createJapanMap(options: JapanMapOptions) {
     renderLocale,
     hasPreview: () => Boolean(selected),
     relayout() {
+      syncSize()
+      guide.invalidateHud()
       if (!stage.inert) draw(view)
     },
     escape() {
@@ -304,9 +338,12 @@ export function createJapanMap(options: JapanMapOptions) {
     },
     suspend() {
       stopAnimation()
+      cancelPendingMove()
       dismiss()
       stage.inert = true
       atlas.suspend()
+      labels.suspend()
+      guide.suspend()
     },
   }
 }

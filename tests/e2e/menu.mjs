@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { CITY_HUBS, cityById } from '../../src/menu/japanMapData.ts'
 
 const settled = page => page.waitForSelector('#japan-map-stage:not([aria-busy=true])')
-const city = (page, id) => page.locator(`#japan-map [data-city="${id}"]`)
+const city = (page, id) => page.locator(`#japan-map-labels [data-city="${id}"]`)
 const snapshot = page => page.getAttribute('#japan-map', 'viewBox')
 
 async function assertStopCentered(page, id) {
@@ -17,7 +17,7 @@ async function assertStopCentered(page, id) {
 }
 
 async function checkCityHits(page) {
-  const covered = await page.locator('#japan-map [data-city]:not(.is-hidden):visible').evaluateAll(cities =>
+  const covered = await page.locator('#japan-map-labels [data-city]:not(.is-hidden):visible').evaluateAll(cities =>
     cities.filter(c => {
       const r = c.querySelector('.future-ring, .city-rim').getBoundingClientRect()
       return cities.some(other => {
@@ -30,7 +30,7 @@ async function checkCityHits(page) {
 }
 
 export async function checkMapNames(page) {
-  const labels = page.locator('#japan-map [data-city]:not(.is-hidden) .city-caption:visible')
+  const labels = page.locator('#japan-map-labels [data-city]:not(.is-hidden) .city-caption:visible')
   const names = (await labels.allTextContents()).map(name => name.trim())
   for (const id of ['osaka', 'tokyo', 'sapporo', 'fukuoka']) {
     const p = cityById(id)
@@ -232,7 +232,16 @@ export async function checkMapSelection(page, shot) {
   const list = page.locator('#station-list button:visible')
   const listed = () => list.evaluateAll((items) => items.map(b => b.dataset.station))
   const home = await snapshot(page)
-  await page.waitForSelector('#japan-map .national .land')
+  await page.waitForSelector('#japan-map[data-atlas-national="1"]')
+  const nationalPixels = await page.evaluate(() => {
+    const canvas = document.querySelector('#atlas-canvas')
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    let painted = 0
+    for (let i = 3; i < data.length; i += 64) if (data[i] > 0) painted++
+    return { width: canvas.width, height: canvas.height, painted }
+  })
+  assert.ok(nationalPixels.width > 0 && nationalPixels.height > 0 && nationalPixels.painted > 100,
+    'national map canvas must render visible archipelago geometry')
   await checkZoom(page)
   await page.click('#map-reset')
   await settled(page)
@@ -260,8 +269,19 @@ export async function checkMapSelection(page, shot) {
   await assertStopCentered(page, 'tokyo')
   assert.ok(await stop('tokyo').isVisible())
   assert.ok(await stop('shinjuku').isVisible())
-  await page.waitForSelector('.atlas-tile .block')
-  assert.doesNotMatch(await map.textContent(), /皇居|東京タワー|新宿御苑|美術館/)
+  await page.waitForSelector('#japan-map[data-atlas-blocks="1"]')
+  const cityVariance = await page.evaluate(() => {
+    const canvas = document.querySelector('#atlas-canvas')
+    const data = canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data
+    const colors = new Set()
+    for (let i = 0; i < data.length; i += 96) {
+      if (data[i + 3] > 0) colors.add((data[i] << 16) | (data[i + 1] << 8) | data[i + 2])
+      if (colors.size >= 8) break
+    }
+    return colors.size
+  })
+  assert.ok(cityVariance >= 6, 'city detail canvas must draw multi-layer land, water, parks, roads and tracks')
+  assert.doesNotMatch(await page.locator('#japan-map-labels').textContent(), /皇居|東京タワー|新宿御苑|美術館/)
   await shot('menu-tokyo-focus')
 
   const panFrames = await page.evaluate(async () => {
@@ -408,7 +428,7 @@ export async function checkMapSelection(page, shot) {
   assert.equal(await map.getAttribute('viewBox'), home)
   assert.ok(await preview.isHidden())
   assert.deepEqual(await listed(), ['osaka', 'shinjuku', 'tokyo'])
-  const cityTransition = await page.locator('#japan-map [data-city="tokyo"]').evaluate(
+  const cityTransition = await page.locator('#japan-map-labels [data-city="tokyo"]').evaluate(
     el => parseFloat(getComputedStyle(el).transitionDuration),
   )
   assert.ok(cityTransition > 0, 'visible city labels must animate appearance/disappearance')

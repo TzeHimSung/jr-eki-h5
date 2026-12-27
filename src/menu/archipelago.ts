@@ -3,7 +3,7 @@ import { svgElement, type Place, type RoadNumber } from './atlas.ts'
 import { CITIES } from './cityGuides.ts'
 import type { LabelSpace } from './cityGuide.ts'
 import { CITY_HUBS, HOME_CITIES, type AtlasCity } from './japanMapData.ts'
-import { project, type Frame } from './mapCamera.ts'
+import { project, type Frame, type Size } from './mapCamera.ts'
 
 function intersects(taken: LabelSpace[], x: number, y: number, w: number, h: number) {
   return taken.some(r => x < r.x + r.width + 4 && x + w + 4 > r.x && y < r.y + r.height + 3 && y + h + 3 > r.y)
@@ -15,8 +15,10 @@ function rank(city: AtlasCity) {
 }
 
 // Keep the large-city labels and their focus targets stable as more places appear.
+// Rendered in a fixed-pixel SVG (viewBox="0 0 width height") so zooming only
+// translates nodes at constant scale, avoiding per-frame SVG text reshaping.
 export function drawArchipelago(
-  svg: SVGSVGElement,
+  labelSvg: SVGSVGElement,
   select: (city: AtlasCity, trigger: SVGElement) => void,
   hover: (id: CityId) => void,
 ) {
@@ -24,7 +26,8 @@ export function drawArchipelago(
   const details = svgElement('g', 'atlas-labels')
   details.setAttribute('aria-hidden', 'true')
   const layer = svgElement('g', 'map-cities')
-  svg.append(details, layer)
+  labelSvg.append(details, layer)
+
   const cities = [...CITIES].sort((a, b) => rank(a) - rank(b)).map(city => {
     const hub = CITY_HUBS.find(h => h.id === city.id)
     const node = svgElement('g', hub ? 'city-node' : 'future-city')
@@ -53,69 +56,145 @@ export function drawArchipelago(
     const label = node.querySelector('text')!
     const left = ['osaka', 'kanazawa', 'hiroshima', 'kyoto'].includes(city.id)
     const dy = city.id === 'osaka' || city.id === 'nagoya' ? 16 : left ? -18 : 0
-    return { city, node, label, left, dy, hub, primary: HOME_CITIES.includes(city.id), shown: false }
+    return {
+      city,
+      node,
+      label,
+      left,
+      dy,
+      hub,
+      primary: HOME_CITIES.includes(city.id),
+      shown: false,
+      fading: false,
+      snapped: true,
+      fadeTimer: 0,
+      nodeTf: '',
+      labelTf: '',
+    }
   })
-  const measured = new Map(cities.map(({ label }) => [label, label.getBBox()]))
-  const extra = new Map<Place | RoadNumber, { node: SVGGElement; fading: boolean; timer?: number }>()
 
-  return (f: Frame, zoom: number, focus: AtlasCity | undefined, taken: LabelSpace[],
-          places: readonly Place[], refs: readonly RoadNumber[]) => {
+  const measured = new Map(cities.map(({ label }) => [label, label.getBBox()]))
+  const extra = new Map<Place | RoadNumber, { node: SVGGElement; fading: boolean; timer?: number; tf: string }>()
+  let viewW = 0
+  let viewH = 0
+
+  function resize(size: Size) {
+    if (!size.width || !size.height) return
+    if (size.width === viewW && size.height === viewH) return
+    viewW = size.width
+    viewH = size.height
+    labelSvg.setAttribute('viewBox', `0 0 ${viewW} ${viewH}`)
+  }
+
+  function clearCityFade(entry: (typeof cities)[number]) {
+    if (entry.fadeTimer) {
+      clearTimeout(entry.fadeTimer)
+      entry.fadeTimer = 0
+    }
+    entry.fading = false
+  }
+
+  function draw(
+    f: Frame,
+    zoom: number,
+    focus: AtlasCity | undefined,
+    taken: LabelSpace[],
+    places: readonly Place[],
+    refs: readonly RoadNumber[],
+  ) {
     const w = f.width * f.scale, h = f.height * f.scale
+    if (Math.abs(w - viewW) > 0.01 || Math.abs(h - viewH) > 0.01) resize({ width: w, height: h })
     const size = Math.min(1.55, Math.max(0.8, h / 900))
-    const scale = size / f.scale
     const pinObstacles = [...taken]
-    for (const entry of cities) {
+
+    for (let i = 0; i < cities.length; i++) {
+      const entry = cities[i]
       const { city, node, label, left, dy, hub, primary } = entry
       const { x, y } = project(f, city)
       const inBounds = x > 8 && y > 7 && x < w - 8 && y < h - 7
       const insideFade = x > 42 && y > 24 && x < w - 42 && y < h - 24
       const eligible = city !== focus && (primary || zoom > 1.6) && inBounds
-      const box = measured.get(label)!
-      const width = box.width * size, height = box.height * size
-      const r = (hub ? 16 : 8) * size
-      // A padded hit target can overlap nearby pins (Kyoto and Osaka). The
-      // visible circles must never land on another station's name.
-      const dot = (hub ? 9 : 5) * size
-      const dotBlocked = !hub && pinObstacles.some(b => x + dot > b.x && x - dot < b.x + b.width &&
-        y + dot > b.y && y - dot < b.y + b.height)
 
       let shown = false
-      if (eligible && !dotBlocked) {
-        const direction = left ? -1 : 1
-        // Near the edge try the other side, then above and below the pin.
-        const candidates = [[direction, dy], [-direction, dy], [0, -31], [0, 32], [direction, 0], [-direction, 0]]
-        for (const [side, offset] of candidates) {
-          const tx = x + (side < 0 ? -width - r : side > 0 ? r : -width / 2)
-          const ty = y - height / 2 + offset * size
-          if (tx < 3 || tx + width > w - 3 || ty < 3 || ty + height > h - 3 ||
-              intersects(taken, tx, ty, width, height)) continue
-          node.setAttribute('transform', `translate(${city.x} ${city.y}) scale(${scale})`)
-          label.setAttribute('transform', `translate(${(tx - x) / size - box.x} ${(ty - y) / size - box.y})`)
-          const caption = { x: tx, y: ty, width, height }
-          taken.push(caption, { x: x - r, y: y - r, width: r * 2, height: r * 2 })
-          pinObstacles.push(caption, { x: x - dot, y: y - dot, width: dot * 2, height: dot * 2 })
-          shown = true
-          break
+      if (eligible) {
+        const box = measured.get(label)!
+        const width = box.width * size, height = box.height * size
+        const r = (hub ? 16 : 8) * size
+        // A padded hit target can overlap nearby pins (Kyoto and Osaka). The
+        // visible circles must never land on another station's name.
+        const dot = (hub ? 9 : 5) * size
+        const dotBlocked = !hub && pinObstacles.some(b => x + dot > b.x && x - dot < b.x + b.width &&
+          y + dot > b.y && y - dot < b.y + b.height)
+        if (!dotBlocked) {
+          const direction = left ? -1 : 1
+          // Near the edge try the other side, then above and below the pin.
+          const candidates = [[direction, dy], [-direction, dy], [0, -31], [0, 32], [direction, 0], [-direction, 0]]
+          for (let c = 0; c < candidates.length; c++) {
+            const [side, offset] = candidates[c]
+            const tx = x + (side < 0 ? -width - r : side > 0 ? r : -width / 2)
+            const ty = y - height / 2 + offset * size
+            if (tx < 3 || tx + width > w - 3 || ty < 3 || ty + height > h - 3 ||
+                intersects(taken, tx, ty, width, height)) continue
+            const nextNodeTf = `translate(${x} ${y}) scale(${size})`
+            if (entry.nodeTf !== nextNodeTf) {
+              entry.nodeTf = nextNodeTf
+              node.setAttribute('transform', nextNodeTf)
+            }
+            const nextLabelTf = `translate(${(tx - x) / size - box.x} ${(ty - y) / size - box.y})`
+            if (entry.labelTf !== nextLabelTf) {
+              entry.labelTf = nextLabelTf
+              label.setAttribute('transform', nextLabelTf)
+            }
+            const caption = { x: tx, y: ty, width, height }
+            taken.push(caption, { x: x - r, y: y - r, width: r * 2, height: r * 2 })
+            pinObstacles.push(caption, { x: x - dot, y: y - dot, width: dot * 2, height: dot * 2 })
+            shown = true
+            break
+          }
         }
       }
 
       if (shown) {
-        node.classList.remove('is-hidden', 'snap-hide')
-        node.setAttribute('tabindex', '0')
-        node.removeAttribute('aria-hidden')
-      } else {
+        clearCityFade(entry)
+        if (!entry.shown || entry.snapped) {
+          node.classList.remove('is-hidden', 'snap-hide')
+          node.setAttribute('tabindex', '0')
+          node.removeAttribute('aria-hidden')
+          entry.snapped = false
+        }
+      } else if (entry.shown && insideFade && !reducedMotion.matches) {
+        // Keep anchored to the city while fading out during zoom.
+        clearCityFade(entry)
+        const nextNodeTf = `translate(${x} ${y}) scale(${size})`
+        if (entry.nodeTf !== nextNodeTf) {
+          entry.nodeTf = nextNodeTf
+          node.setAttribute('transform', nextNodeTf)
+        }
         node.setAttribute('tabindex', '-1')
         node.setAttribute('aria-hidden', 'true')
-        if (entry.shown && insideFade && !reducedMotion.matches) {
-          // Keep anchored to the city while fading out during zoom.
-          node.setAttribute('transform', `translate(${city.x} ${city.y}) scale(${scale})`)
-          node.classList.remove('snap-hide')
-          node.classList.add('is-hidden')
-        } else if (!entry.shown && !node.classList.contains('snap-hide') && insideFade && !reducedMotion.matches) {
-          node.setAttribute('transform', `translate(${city.x} ${city.y}) scale(${scale})`)
-        } else {
-          node.classList.add('snap-hide', 'is-hidden')
+        node.classList.remove('snap-hide')
+        node.classList.add('is-hidden')
+        entry.fading = true
+        entry.snapped = false
+        entry.fadeTimer = window.setTimeout(() => {
+          entry.fadeTimer = 0
+          if (!entry.fading) return
+          entry.fading = false
+          entry.snapped = true
+          node.classList.add('snap-hide')
+        }, 200)
+      } else if (entry.fading && insideFade && !reducedMotion.matches) {
+        const nextNodeTf = `translate(${x} ${y}) scale(${size})`
+        if (entry.nodeTf !== nextNodeTf) {
+          entry.nodeTf = nextNodeTf
+          node.setAttribute('transform', nextNodeTf)
         }
+      } else if (!entry.snapped) {
+        clearCityFade(entry)
+        node.setAttribute('tabindex', '-1')
+        node.setAttribute('aria-hidden', 'true')
+        node.classList.add('snap-hide', 'is-hidden')
+        entry.snapped = true
       }
       entry.shown = shown
     }
@@ -158,7 +237,7 @@ export function drawArchipelago(
         }
         g.append(name)
         details.append(g)
-        entry = { node: g, fading: false }
+        entry = { node: g, fading: false, tf: '' }
         extra.set(place, entry)
       } else if (entry.fading) {
         if (entry.timer) clearTimeout(entry.timer)
@@ -166,19 +245,27 @@ export function drawArchipelago(
         entry.fading = false
         entry.node.classList.remove('is-leaving')
       }
-      entry.node.setAttribute('transform', `translate(${x} ${y}) scale(${1 / f.scale})`)
+      const nextTf = `translate(${label.x} ${label.y})`
+      if (entry.tf !== nextTf) {
+        entry.tf = nextTf
+        entry.node.setAttribute('transform', nextTf)
+      }
       visible.add(place)
       taken.push({ x: left - 15, y: top - 7, width: width + 30, height: height + 14 })
     }
+
     const usedNumbers = new Set<string>()
-    for (const p of places) if (p[4] === 'city') add(p)
-    for (const ref of refs) {
-      if (usedNumbers.size >= Math.min(7, Math.ceil(w * h / 190000))) break
+    for (let i = 0; i < places.length; i++) if (places[i][4] === 'city') add(places[i])
+    const maxRefs = Math.min(7, Math.ceil(w * h / 190000))
+    for (let i = 0; i < refs.length; i++) {
+      if (usedNumbers.size >= maxRefs) break
+      const ref = refs[i]
       if (usedNumbers.has(ref[2])) continue
       add(ref)
       if (visible.has(ref)) usedNumbers.add(ref[2])
     }
-    for (const p of places) if (p[4] !== 'city') add(p)
+    for (let i = 0; i < places.length; i++) if (places[i][4] !== 'city') add(places[i])
+
     for (const [place, entry] of extra) {
       if (visible.has(place)) continue
       const [x, y] = place
@@ -191,7 +278,11 @@ export function drawArchipelago(
         continue
       }
       // Keep fading label pinned to its geographic point while zooming.
-      entry.node.setAttribute('transform', `translate(${x} ${y}) scale(${1 / f.scale})`)
+      const nextTf = `translate(${p.x} ${p.y})`
+      if (entry.tf !== nextTf) {
+        entry.tf = nextTf
+        entry.node.setAttribute('transform', nextTf)
+      }
       if (!entry.fading) {
         entry.fading = true
         entry.node.classList.add('is-leaving')
@@ -206,4 +297,17 @@ export function drawArchipelago(
       }
     }
   }
+
+  function suspend() {
+    for (let i = 0; i < cities.length; i++) clearCityFade(cities[i])
+    for (const [place, entry] of extra) {
+      if (entry.timer) clearTimeout(entry.timer)
+      if (entry.fading) {
+        entry.node.remove()
+        extra.delete(place)
+      }
+    }
+  }
+
+  return { draw, resize, suspend }
 }
