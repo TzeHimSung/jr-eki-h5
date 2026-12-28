@@ -104,6 +104,7 @@ import { centralServicePlan } from './station/centralServiceLayout.ts'
 import { islandsPlan } from './station/centralIslandsLayout.ts'
 import { courtDining } from './station/courtDiningLayout.ts'
 import { eastDiningPlan } from './station/eastDiningLayout.ts'
+import { southPassage } from './station/southPassageLayout.ts'
 import { entreePlan } from './station/entreeLayout.ts'
 import { pharmacyPlan } from './station/courtPharmacyLayout.ts'
 import { palettePlan } from './station/laPaletteLayout.ts'
@@ -118,7 +119,8 @@ import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
 import { crostPlan } from './districts/underground/crostLayout.ts'
 import { westGatePlan } from './station/westGateLayout.ts'
 import { midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
-import { gateFixtures, midoCorner, umekitaFrame as umekita } from './station/jrGateLayout.ts'
+import { gateFixtures, midoCorner, midoNorthRecess, umekitaFrame as umekita } from './station/jrGateLayout.ts'
+import { jrNorthShops } from './station/jrNorthShops.ts'
 import { bridgeBanks, centralBanks, platformAccess, westBanks, westLeading } from './station/platformAccess.ts'
 import { mezzanine, mezzanineBanks, sakuraFlights } from './station/jrMezzanine.ts'
 export { mezzanineBanks }
@@ -168,8 +170,9 @@ export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures, ...gateF
 export const ramps: Ramp[] = []
 export const lanes: Lane[] = []
 export const fareWalls: Rect[] = []
-function fareWall(x0: number, z0: number, x1: number, z1: number) {
-  const wall = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
+function fareWall(x0: number, z0: number, x1: number, z1: number, height?:number) {
+  const wall: Rect = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
+  if (height !== undefined) wall.height=height
   fixtures.push(wall)
   fareWalls.push(wall)
 }
@@ -298,11 +301,17 @@ let left = -232
 for (const [x0, x1, end] of paidHalls) {
   area(0, left, -60, x0, 46, 'hall')
   if (x0 === midoCorner.x0) {
-    const turn = midoCorner
-    area(0, x0, -60, x1, turn.z0, 'paid', true)
+    const turn = midoCorner, north = midoNorthRecess
+    area(0,north.x0,north.z0,north.x1,north.z1,'gallery')
+    area(0,north.x1,north.z0,x1,north.z1,'paid',true)
+    area(0, x0, north.z1, x1, turn.z0, 'paid', true)
     area(0, turn.x1, turn.z0, x1, end, 'paid', true)
     area(0, x0, turn.z0, turn.x1, end, 'hall')
-    fareWall(x0, -60, x0, turn.z0)
+    fareWall(north.x1,north.z0,x1,north.z0)
+    // The east return stops under the lower treads of 45 to platform 11.
+    fareWall(north.x1,north.z0,north.x1,north.z1,north.height)
+    fareWall(x0,north.z1,north.x1,north.z1)
+    fareWall(x0, north.z1, x0, turn.z0)
     fareWall(x0, turn.z0, turn.x1, turn.z0)
     fareWall(turn.x1, turn.z0, turn.x1, end)
   } else area(0, x0, -60, x1, end, 'paid', true)
@@ -311,7 +320,7 @@ for (const [x0, x1, end] of paidHalls) {
     fareWall(x0, -60, -187, -60)
     fareWall(-179, -60, x1, -60)
     fareWall(x1, -60, x1, end)
-  } else fareWall(x0, -60, x1, -60)
+  } else if (x0 !== midoCorner.x0) fareWall(x0, -60, x1, -60)
   if (x0 === -122) fareWall(x0, -60, x0, end)
   if (x0 === -122) fareWall(x1, -60, x1, end)
   if (x0 === -201 || x0 === -48) fareWall(x0, end, x1, end)
@@ -355,7 +364,7 @@ lanes.push(
   [0, -55, -57, -55, 61, 14],
   [0, -132, -58, -132, 60, 14],
   [0, -210, -67, -210, 58, 12],
-  [0, -212, 53, 130, 53, 30],
+  [0, -212, 53, 100, 53, 30],
   [0, -142, -65, 130, -65, 20],
 )
 area(0, -252, -119, -151, -54, 'square')
@@ -698,6 +707,8 @@ for (const district of [
   islandsPlan,
   courtDining,
   eastDiningPlan,
+  southPassage,
+  jrNorthShops,
   entreePlan,
   pharmacyPlan,
   palettePlan,
@@ -990,3 +1001,7 @@ for (const p of platforms) {
   equipment.push({ x, y, z, sign: 1, locker: false })
   fixture(y, x, z, 0.94, 1.1)
 }
+
+// Include local stair landings in the physical mesh without inventing
+// selectable stories in the station map. Keep map indices stable.
+export const pavingHeights = Array.from(new Set([...levels, ...areas.map(a => a.y)]))

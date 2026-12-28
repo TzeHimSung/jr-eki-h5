@@ -4,11 +4,18 @@
 
 核对柜位前先区分检票内外。图中同名的夹层不一定连通，图纸上的设备编号也不一定出现在现场。
 
-**2026-12-27 复核。** 下方旧 Phase 1–5 是历次建模记录。发生冲突时，以[当前进度与接手边界](../umeda-progress.md#本轮改动)、[站台门与候车](rail.md#站台门与候车)及相应布局为准。
+**2026-12-28 复核。** 下方旧 Phase 1–5 是历次建模记录。发生冲突时，以[当前进度与接手边界](../umeda-progress.md#本轮改动)、[站台门与候车](rail.md#站台门与候车)及相应布局为准。
 
 - [JR 楼层图](https://eki.jr-odekake.net/premises?id=0610130)与[门店目录](https://www.dailyservice.co.jp/shop/map?type=osaka)分开核实。对图编号按楼层和票区区分；[中央商业厅旧平面](https://www.westjr.co.jp/press/article/items/141008_00_centralcourt.pdf#page=1)只用于柱位、门槛和短阶，不能当现租户名单。中央厅西侧的 551 冷藏柜不在 Entrée 店内，旅弁当对着售票厅；同名售柜的顾客侧不同。
 - [南口精算机至盖章处](https://3dmap.jrnc.jp/JRW/mobile/#/osakaumekitaja/route/20104/to/20090)由东往西，路线在检票内；[精算机和 AED](https://3dmap.jrnc.jp/JRW/mobile/#/osakaumekitaja/poi/20104)在闸列东端。依据[麺家开店图](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf)、[站方座位资料](https://www.osakastationcity.com/gourmet/5426/)和[开业实拍](https://travel.watch.impress.co.jp/docs/news/1669102.html)，店内有靠墙坐席和中央立食台，非全站食。两台食券机只作场景复原。
-- [通往大丸的短阶](https://www.tabiseason.com/accssp/aksprc.html)在中央下行梯井两侧，和南廊东端的出租车短阶均在 1F。高差、坡面、室内货架和椅位按实景比例拟合。闸外 15–19 号售柜及 Manneken 旁支梯仍是接手项，不能用下方旧位置作为实测结论。
+- [通往大丸的短阶](https://www.tabiseason.com/accssp/aksprc.html)在中央下行梯井两侧，和南廊东端的出租车短阶均在 1F。高差、坡面、室内货架和椅位按实景比例拟合。
+
+### 7A 续建：南口至北侧公共通道
+
+- [JR 店位图](https://www.dailyservice.co.jp/shop/map?type=osaka)与[柜台照片](https://osaka-station.net/archives/632)对照：南口外右转为 15 銀座に志かわ、16 Manneken、楼梯、17 御座候、18 観音屋、19 ビアードパパ。14 号 [551 热食柜](https://www.551horai.co.jp/shop/list/32/)在出闸左侧，和中央厅的冷藏柜分开。营业展示不等于可购买。
+- 依据 [CROST 店位图](https://osaka.ekimaru.com/floor)、[QB HOUSE](https://www.qbhouse.co.jp/search/813/) 与 [TOKYO SHIRTS](https://www.tokyo-shirt.co.jp/shop/store/o0025)，小梯上口位于 16、17 之间，B1 在 3、4 之间。上楼先北行、再向右折返，落差按模型分配。另据 [JR 南口至地铁路线](https://3dmap.jrnc.jp/JRW/mobile/#/osakaumekitaja/route/15000007/to/8101)还原 1 号铺以东的双跑斜梯。使用商户通道轮廓代替重叠区的旧 OSM 中心线，避免多烘一条穿过梯下的通道。
+- [5 号便利店](https://www.dailyservice.co.jp/shop/detail/4907)采用朝 LUCUA 的入口。[换汇机运营方照片](https://map.smartexchange.jp/detail/p0949/)显示复合机、换汇机、[Seven Bank ATM](https://location.sevenbank.co.jp/sevenbank/spot/detail?code=0000022097&lang=ja)并排。西侧玻璃门在有 12 月促销海报的照片中引导改走正门；未证基准日已重开。6 号[星巴克北店](https://www.jwfsn.com/shop-2-2/brand-2-3/)按 61 席布置，参考[店面与座位实拍](https://stabatrip.work/osaka/jr-osaka-station-north/)保留浅色柱东面的入口、长桌和格构顶。7 号[宝くじ](https://www.dailyservice.co.jp/shop/detail/4747)面向西侧通道，柜后不通行。
+- [南门广场祈祷室的指示牌与屋面](https://media.osakastationcity.com/1934/)已留档，尚未建模。[馆内服务页](https://osakastationcity.com/guide/service/)与[旧说明图](https://osakastationcity.com/en/pdf/prayroom.pdf)对开放起始时间有出入，但均为 17:30 截止受理、18:00 关闭。18:18 不应进入室内。
 
 ## 站房与周边交通
 
@@ -58,6 +65,8 @@
 ## East Court 与御堂筋线换乘
 
 - [闸外 1F 图](https://www.dailyservice.co.jp/shop/detail/4748)的 8–14 号是另一组店铺。[御堂筋北口实拍](https://tabiru.hatenablog.com/entry/2020/11/05/120000)可见分开的两扇入口和外侧的 bookstudio。进站后是 [episode 的改装店面](https://prtimes.jp/main/html/rd/p/000000590.000095753.html)、[ikari 的蓝色锚和黑白窗格](https://www.ikarisuper.com/info/author/jr_osaka/)，再到正对检票口的 [DELI CAFE](https://osaka-station.net/archives/1656)。南侧为[麺家与扶梯口](https://osakaeki-umedaeki.jp/jr-osaka-midosuji-umeda/)、[Heart-in](https://www.dailyservice.co.jp/shop/detail/4909)及对面的 [551 蓬莱外带柜](https://www.551horai.co.jp/shop/list/32/)。书架、包装、食品、花饰和菜单用几何与原创图形表现。
+- [书店实拍](https://osakalorful.com/525/)与[改装示意](https://prtimes.jp/main/html/rd/p/000000590.000095753.html)分别用于书店凹入门和 episode 中岛两侧的开口。超市绕过进门陈列岛可到后排，北侧橱窗不提供穿行。店内货架间距、结账台与柜位分配按模型拟合。
+- [闸外麺家大阪みどう店](https://osakastationcity.com/gourmet/2152/)列 24 位，[店方介绍](https://media.osakastationcity.com/shop/4035/)区分立食、桌席与行李位。[2026 年 5 月用餐记录](https://tabelog.com/osaka/A2701/A270101/27011670/dtlrvwlst/B528176923/)佐证进门右侧有食券机，三张双人桌按页面列出的坐席配置还原。机器数量及具体位置为拟合，不将站立位置做成椅子。
 - 咖啡店一楼可从外廊进店，经面包岛和点单台到店内楼梯。上层占用夹层高度，不连接 JR 检票内夹层或站台。[运营商目录](https://www.jwfsn.com/shop-2-2/station-2-2/)与[大阪站城介绍](https://www.osakastationcity.com/gourmet/260/)分别列 145 和 137 席。模型取前者作为陈设总量，参考[店内照片](https://tabelog.com/osaka/A2701/A270101/27003787/dtlphotolst/3/smp2/)布置木地板、带电源的吧台、玻璃隔断、楼上座席和独立隔间。桌位分布、楼梯方位和店铺净深是估算，不代表实测或实时营业状态。
 - [大阪 Metro 梅田站构内图](https://subway.osakametro.co.jp/station_guide/M/m16/index.php)和[从中间三处检票口到 JR 的实走图](https://osaka-station.net/archives/751)显示，9 号出入口沿 LAWSON 旁的扶梯通往御堂筋口，8 号出入口走巴士站侧楼梯。分别以 [n3448863958](https://www.openstreetmap.org/node/3448863958) 和 [n3448863955](https://www.openstreetmap.org/node/3448863955) 定位；5-42 和 5-38 用于街路识别，不替代 Metro 出口号。扶梯运行方向、楼梯长度和门宽按本项目的层高和角色净空调整。
 
@@ -121,7 +130,7 @@
   - 移除旧版 `stationService` 实心体，按 `1f_central_service_west_facade_overview.jpg`、`1f_central_travel_service_center_desk.jpg`、`1f_central_midori_ticket_office_south_2026.webp` 与 `1f_central_crosta_baggage_entry_2026.jpg` 重建为可自由步入的玻璃大厅（`x∈[10,46], z∈[-43,-13]`），采用炭黑 `#2c2e33` 统一门楣、铜胡桃木檐口、洞石壁柱月牙壁灯与 `y=4.20` 声学格栅顶；西侧由北向南为 `日本旅行 TiS 大阪 + 外貨両替`、`? i Travel Service Center OSAKA`（天际线玻璃移门、黑白斜纹棋盘地砖、大阪观光局柜台与数字咨询台）与 8 台背靠背 `自動きっぷうりば`；南/东南步入式 `中央きっぷうりば / みどりの窓口` 布置 7 席人工窗口、绿座图标、3 块悬吊叫号屏、蓝（`5489/EX`）/绿（`みどりの窓口`）引导牌与 3 台东侧快捷售取票机；北侧依次为 `JR DotHealth` 诊所、红楣暖褐 `Crosta 大阪 手荷物一時預り所`（含价目板与行李架）、`お忘れ物承り所`、木格栅公厕门廊与寄存柜，新增 `centralMidori` / `centralCrosta` 公共锚点。
   - 对照 `1f_central_gate_paid_hall_signs_2026.webp` 等闸内实拍，在 1F 中央口闸内大厅补齐 5 组双面导视、落地 `JR大阪駅 駅スタンプ` 印章台（`centralStationStamp`）、4 张候车长椅、2 组 CURICO 饮品机与回收箱、2 座壁挂 AED 柜与旅游折页架。
 - **可穿行 1F 中央商业厅 / Entrée Marché、中央白肋拱顶与东侧 7 m 通路**：
-  - 移除旧版 `entreMarche` 实心体，对照 `1f_entree_marche_osaka_facade_2026.webp` 与 `1f_entree_marche_souvenir_islands_2026.webp` 改建为东西/南北可穿行商业厅（`x∈[10,46], z∈[9,34]`，金边白藻井顶 + 暖米抛光石砖），严格仅保留 2026 核实租户——`アントレマルシェ大阪店（おみやげ 7-ELEVEN Heart-in）`（银色波浪浮雕 `OSAKA Entrée Marché` 门头、3 座橡木伴手礼岛、饮品冷柜与 4 通道 `¥ CASHIER`）、`551 蓬莱 JR大阪駅中央口店` 冷藏专卖（`centralCourtHorai`）、`OPAQUE.CLIP`、`ラ・パレット 大阪店` 与 `デリカフェ・キッチン 大阪`。经 2026 实景核查，**`マネケン` 位于御堂筋南口而非中央商业厅，`エキマルスイーツ 大阪店` 位于樱桥口闸内而非中央商业厅**，故中央商业厅内严禁混入上述两家店铺。
+  - 移除旧版 `entreMarche` 实心体，对照 `1f_entree_marche_osaka_facade_2026.webp` 与 `1f_entree_marche_souvenir_islands_2026.webp` 改建为东西/南北可穿行商业厅（`x∈[10,46], z∈[9,34]`，金边白藻井顶 + 暖米抛光石砖），严格仅保留 2026 核实租户——`アントレマルシェ大阪店（おみやげ 7-ELEVEN Heart-in）`（银色波浪浮雕 `OSAKA Entrée Marché` 门头、3 座橡木伴手礼岛、饮品冷柜与 4 通道 `¥ CASHIER`）、`551 蓬莱 JR大阪駅中央口店` 冷藏专卖（`centralCourtHorai`）、`OPAQUE.CLIP`、`ラ・パレット 大阪店` 与 `デリカフェ・キッチン 大阪`。当时已排除将 Manneken 放入中央商业厅；其具体位置以上方南口复核为准。
   - 封齐 `x∈[9.25,53)` 1F 中央东西大走廊白色细肋拱顶、暖磨砂灯槽与红木收边，并活化东侧 7 m 通路（石材走道、盲道、御堂筋玻璃墙壁灯、5 块导览图与 4 组双面吊牌）。
 - **可穿行 1F Eki Marché 大阪 50 店商街、IC 专用门廊与樱桥口闸内大厅**：
   - 移除旧版 `ekiNorth`、`ekiMarket` 与错置 `sakura` 实心体（保留 `umest` 供后续 Phase 3 精修），对照 `floor_1f_ekimarche_osaka.png` 与 `1f_ekimarche_*` 实拍构建全 50 单元 2026 核实租户室内街网（严格限于 `x∈[-81.8,-48.2]` 公共区，所有通道 ≥2.7 m，全覆盖蜂蜜橡木格栅顶与 M2 过渡挡板）：中心 `エキマルひろば`（`ekiMaruHiroba`，黑钢橡木酒红斜纹核心柱 + 餐桌椅绿植与 `R12 With Green/With CAFE`）、双通道穿行式 **`F17 BIO-RAL`**（`ekiMarcheBioral`，白色明装圆风管 + 轨灯 + 实木地板 + 阶梯三层有机蔬果台/橡木桶/有机冷柜）、厨房餐饮街 `R09–R24`（`R16 大坂かしわ飯 ロマン亭`、`R15 洋食 北極星`、`R24 沖縄食堂ハイサイ` 等黑框 3D 招牌与半开放餐饮内景）、熟食街 `F01–F19`、按 2026 实景迁入西南角的 **`G01 エキドンキ`**（`ekiDonki`）与 **`R01 STARBUCKS`**、开放步入式 `G02 7-Eleven Heart-in`、西北服务廊与闸口编织木 `?` 问讯台。
@@ -141,7 +150,7 @@
   - 在 **1F 西口闸内大厅** 补齐独立白色大理石洗手间/母婴护理核心 **`87–89`**（炭黑立式图标板配蓝/红竖条与绿/黄分隔线及盲道环线）、**10 组黄色/双语 `1F 西出口` 包柱导视**与明亮的 `西出口 West Exit` 悬梁。
   - 沿四桥筋打通 **西口↔樱桥口高架下人行过街通道**（保留 `city/roadside.ts` 原生斑马线并补齐东西盲道缘石、高架钢梁与铝檐、蓝白西口门廊及绿灯人行信号灯）。
 - **御堂筋口 2025 翻新、南口大厅、2026 脸部识别闸机、2F 中庭、第 45 部公共电梯 `U`、`#62` 直达扶梯与 1F 北大厅吊顶**：
-  - 按 [2025 翻新实景](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf) 将御堂筋口闸内 5 号铺位 **`麺家 大阪店`** 改造为**可步入式** 2025 桧木格栅站食面馆（`麺家 うどん・そば 大阪` 门头、双触控食券机、菜牌灯箱、暖帘开口与室内立食台）；依据 2026 实景在御堂筋南口闸外紧邻 `551 蓬莱` 处补建 **`マネケン`（Manneken）** 比利时华夫饼柜台（精准让清 `x=120` 盲道主干线）。
+  - 按 [2025 翻新实景](https://www.jwfsn.com/wp-content/uploads/2025/02/250303_01press.pdf) 将御堂筋口闸内 5 号铺位 **`麺家 大阪店`** 改造为**可步入式** 2025 桧木格栅站食面馆（`麺家 うどん・そば 大阪` 门头、双触控食券机、菜牌灯箱、暖帘开口与室内立食台）。此版曾把 Manneken 放在 551 旁，已由 7A 续建纠正。
   - 在 **1F 南口大厅** 补齐 **3 联活显 LED 发车屏**、**`6.4×1.8 m` 南口 Big Sheet** 与三联背光导览牌；在 **`水の時計`（Water Clock）** 左侧花岗岩柱增设博物馆射灯照明的深青铜 **`水の時計 / WATER CLOCK`** 铭牌（独立群组保持主水钟尺寸契约）及南口 **第 1–5 代大阪站历史展廊**。
   - 按 [2026 年 3 月更新公告](https://www.westjr.co.jp/press/article/items/260130_00_press_shinkaoninsho.pdf) 在 **3F 连络桥口（#7 通道）** 与 **B1 梅北地下口（#5 通道）** 实装粉/蓝 **`顔認証専用`** 地贴与紧贴上方活显发车屏之下的低矮蓝色摄像头横梁（不放旧式门拱，纯视觉呈现不接入生物采集）。
   - 在 **2F 中庭广场** 补齐 **4 根玻璃幕墙洒水立柱**、O-Vision 背侧媒体灯箱与紧贴 `y=11.28 m` 裙楼天棚下方的 **LUCUA 1100 2F 西侧玫瑰粉主门头** 及竖屏导览柱；同时封齐 **1F 北大厅密闭瓷板吊顶** 配周边暗槽灯带（西侧导视牌精准避让北楼西梯井道）。

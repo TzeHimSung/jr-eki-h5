@@ -3,6 +3,8 @@ import { dotHealthViews } from './station/dotHealthLayout.ts'
 import { entreeViews } from './station/entreeLayout.ts'
 import { pharmacyViews } from './station/courtPharmacyLayout.ts'
 import { eastDiningViews } from './station/eastDiningLayout.ts'
+import { southPassageViews } from './station/southPassageLayout.ts'
+import { jrNorthViews } from './station/jrNorthShops.ts'
 import { menyaViews } from './station/menyaLayout.ts'
 import { paletteViews } from './station/laPaletteLayout.ts'
 import { islandViews } from './station/centralIslandsLayout.ts'
@@ -152,6 +154,25 @@ export const surveySpots: readonly SurveySpot[] = [
   ['deli-door', 119.62, 0, -9, 124.62, -8.999, 0.043, 3.48],
   ['deli-bakery', 132.84, 0, -9, 137.7204, -7.9127, 0.109, 1.71],
   ['deli-loft', 139.04, 3, 1.079, 138.7352, -3.9117, 0.108, 3.19],
+  ['east-mido-entry', 145.23, 0, 11.48, 150.52, 11.36, -0.045, 1.94],
+  ['east-mido-ticket', 152.891, 0, 11.777, 151.2, 13.361, 0.052, 0.918],
+  ['east-mido-tables', 152.538, 0, 10.016, 153.269, 7.672, 0.19, 1.09],
+  ['east-mido-pass', 151.517, 0, 11.291, 154.662, 11.56, 0.065, 0.964],
+  ['east-mido-return', 153.12, 0, 11.607, 149.3, 11.41, 0.064, 1.086],
+  ['east-heart-front', 135.113, 0, 32.051, 139.28, 32.5, -0.108, 2.045],
+  ['east-heart-interior', 141.511, 0, 31.134, 148.593, 32.585, 0.022, 1.475],
+  ['east-heart-exit', 145.77, 0, 31.762, 139.72, 31.513, 0.028, 1.175],
+  ['book-in', 160.393,0,-60.442,164.048,-61.904,-0.075,2.048],
+  ['book-travel', 168.996,0,-64.214,166.862,-65.212,0.073,1.143],
+  ['book-out', 165.067,0,-60.819,163.547,-59.401,0.011,1.24],
+  ['episode-entry', 148.311,0,-42.64,152.59,-41.953,-0.075,2.46],
+  ['episode-north', 153.778,0,-44.696,154.161,-40.015,0.116,0.935],
+  ['episode-south', 153.816,0,-39.018,151.473,-39.554,-0.058,0.91],
+  ['ikari-entry', 125.311,0,-24.286,130.33,-27.085,-0.066,1.973],
+  ['ikari-deli', 152.283,0,-25.372,155.325,-28.277,0.025,2.145],
+  ['ikari-wine', 139.893,0,-33.837,135.282,-35.187,0.096,1.24],
+  ['ikari-aisle', 135.722,0,-26.836,150.718,-27.46,0.045,1.066],
+  ['ikari-out', 131.26,0,-29.847,129.415,-26.651,-0.036,1.075],
   ['express', 14.31, 12, -28.4, 19.2923, -27.9795, 0.135, 3.1],
   ['express-window', 32.95, 12, -27.06, 37.9497, -27.114, 0.258, 4.18],
   ['iicot', 24.262, 12, 29.516, 29.258, 29.717, 0.089, 3.05],
@@ -622,7 +643,8 @@ export const surveySpots: readonly SurveySpot[] = [
   ['umest-viaduct-crosswalk', -153.5, 0, 44.1, -170.0, 44.1, -0.03, 3.4],
   ['umest-terracotta-arcade', -170.35, 0, 5.5, -171.2, 22.0, -0.03, 2.8],
   ['mido-menya-2025', 64.5, 0, 11.36, 56.0, 11.36, -0.03, 3.2],
-  ['mido-manneken-south', 116.5, 0, 41.2, 116.5, 47.4, -0.03, 3.2],
+  ...southPassageViews,
+  ...jrNorthViews,
   ['south-gate-led-bigsheet', 86.5, 0, 59.5, 87.5, 46.2, -0.02, 3.6],
   ['south-waterclock-history', 16.0, 0, 107.2, 15.2, 100.4, -0.03, 3.2],
   ['face-gate-3f-bridge', 1.65, 12, 6.06, 6.1, 7.21, 0.088, 2.92],

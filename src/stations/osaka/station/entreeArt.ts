@@ -4,6 +4,7 @@ import type { Pos } from '../../../core/world.ts'
 import { Shop, downlight, glaze, plaque, print, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 import { signMaterial } from '../signage/index.ts'
 import { equipmentArt } from './publicEquipmentArt.ts'
+import { exchange, exchangeKiosk } from './currencyExchange.ts'
 import {
   entreeAtms, entreeBackstock, entreeBounds, entreeChillers, entreeDoors, entreeGifts,
   entreeService, entreeShelves, entreeStaff, entreeWalls, type Fixture,
@@ -200,14 +201,6 @@ const seven = print(212,840,(c,w,h)=>{
   label(c,'-ELEVEN',72,0,162,'#007456',900,'center',636)
   c.restore()
 })
-const exchange = print(311,167,(c,w,h)=>{
-  c.fillStyle='#ffdb1e'
-  c.fillRect(0,0,w,h)
-  label(c,'MONEY',w/2,40,62,'#171717',920,'center',w-22)
-  label(c,'EXCHANGE',w/2,97,51,'#171717',920,'center',w-14)
-  label(c,'外貨両替　外币兑换',w/2,144,22,'#25221c',730,'center')
-})
-
 function hall(b: Shop) {
   const middle = (x0+x1)/2
   const across = x1-x0
@@ -662,27 +655,7 @@ function kitchen(b: Shop) {
 }
 
 function banking(b: Shop) {
-  const f=b.at({...entreeService.exchange,yaw:side})
-  f.block(0,0.451,0,0.816,0.861,0.789,paper,steel)
-  f.block(0,1.36,-0.038,0.825,1.027,0.738,ink,glaze)
-  f.block(0,1.953,-0.048,0.838,0.533,0.774,ink)
-  f.stamp(exchange,0,1.958,0.348,0.807,0.475)
-  const display = f.screen(256,152,5,(c,frame)=>{
-    c.fillStyle='#e4edeb'
-    c.fillRect(0,0,256,152)
-    c.fillStyle='#ffd31d'
-    c.fillRect(0,0,256,41)
-    label(c,'SMART EXCHANGE',128,21,26,'#232624',850,'center',231)
-    label(c,['MONEY EXCHANGE','外貨両替','外币兑换'][frame%3],128,83,29,'#232624',710,'center',231)
-    label(c,'JPY',128,126,18,'#516b6c',690,'center')
-  })
-  f.wall(0,1.377,0.337,0.612,0.361,0,display)
-  for(const x of [-0.179,0.179]) {
-    f.block(x,1.028,0.371,0.29,0.097,0.061,silver,steel)
-    f.block(x,1.028,0.405,0.248,0.053,0.012,ink)
-    f.block(x,1.08,0.397,0.192,0.014,0.013,0xb2ff9e,glow)
-  }
-  f.block(0,0.554,0.403,0.477,0.124,0.022,ink)
+  exchangeKiosk(b.at({...entreeService.exchange,yaw:side}))
   const mark=plaque('7','BANK','#bf2531','#fef8e9',129,142)
   for(const m of entreeAtms) {
     const panel=b.at(m)

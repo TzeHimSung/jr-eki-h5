@@ -55,6 +55,40 @@ test('East Court has its own front-facing public windows and south food counters
   tick(1, { x: -120, y: 0, z: 20 })
   assert.equal(zone.visible, false)
 })
+
+test('North displays keep the walking openings clear; glass doors react to the correct floor and side', () => {
+  const zone=scene.getObjectByName('JR East Court')
+  const directions=[ [0,2.4065],[1,-2.7],[1,2.7],[2,0],[5,-1.46] ]
+  for(const [i,u] of directions) {
+    const shop=eastCourt[i]
+    for(const [y,v] of [[0,4],[3,0]]) {
+      tick(0,{x:shop.x-v,y,z:shop.z+u})
+      scene.updateMatrixWorld(true)
+      const ray=new Raycaster(new Vector3(shop.x-1,1.59,shop.z+u+0.217),new Vector3(1,0,0),0,2.21)
+      const hit=ray.intersectObject(zone)[0]
+      if(i===1) assert.ok(!hit,'episode opens on both sides of the display')
+      else assert.ok(hit?.object.material.transparent,'closed glass '+shop.id)
+    }
+    for(const v of [-0.47,0.53]) {
+      tick(0,{x:shop.x-v,y:0,z:shop.z+u})
+      scene.updateMatrixWorld(true)
+      for (const du of [-0.54,0,0.54]) for (const h of [0.267,1.065,1.718]) {
+        const ray=new Raycaster(new Vector3(shop.x-0.62,h,shop.z+u+du),new Vector3(1,0,0),0,2.63)
+        assert.ok(!ray.intersectObject(zone).length,shop.id+' at '+[v,du,h])
+      }
+    }
+  }
+})
+
+test('The doors on either side of Metro 9 admit the shoulder as well as the route', () => {
+  const zone=scene.getObjectByName('JR East Court')
+  for(const [shop,u] of [[eastCourt[4],0],[eastCourt[5],-1.46]]) {
+    tick(0,{x:shop.x-0.7,y:0,z:shop.z+u})
+    scene.updateMatrixWorld(true)
+    for(const offset of [-0.56,0,0.56]) for (const y of [0.32,1.12,1.79])
+      assert.ok(!first(zone,shop,u+offset,y),shop.name+' at '+[offset,y])
+  }
+})
 test('Folded northern and southern exit doors frame a clear double passage with separate inward and outward nameplates', () => {
   const zone = scene.getObjectByName('Midosuji entrances')
   assert.ok(zone)

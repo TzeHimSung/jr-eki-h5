@@ -1,6 +1,8 @@
 import { orientedRect, type Place, type Point, type Ramp, type Spawn } from '../../../../core/world.ts'
 import { floorplan, jointOpenings } from '../../../../kit/floorplan.ts'
+import { chair } from '../../../../kit/seating.ts'
 import { room } from '../interiors/room.ts'
+import { southReturn } from '../../station/southPassageLayout.ts'
 
 // Align the three public descents with the 1F cross-passage (JR plan pp. 5-6)
 // and the openings between storefronts in the operator's CROST floor plan.
@@ -26,6 +28,12 @@ export type Bounds2D = {
 // the east belt goes down and the west belt goes up, between two stairs.
 export const CROST_FRONT = 51.8
 export const CROST_AISLE = CROST_FRONT + 4.6
+// The commercial plan replaces OSM paths w1010195576/72 in this strip
+// only. Keep the real cross-aisle and the eastern passage below it.
+export const crostOutline = { x0: -111.2, x1: 124, z0: 34.9, z1: CROST_FRONT + 0.9 }
+const { passage } = southReturn
+const shirtsBack = 48.776
+const eastPartition = 74.1
 const approaches = [
   {
     ref: 68, x: -73.5, top: 44.0, foot: CROST_FRONT + 1.2,
@@ -222,7 +230,7 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     fg: '#f8f5ec',
     accent: '#a9c79b',
     x0: 41.4,
-    x1: 49.4,
+    x1: 44.877,
     z0: CROST_FRONT - 6.2,
     z1: CROST_FRONT,
   },
@@ -236,8 +244,8 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#eef4f6',
     fg: '#1a4c60',
     accent: '#2c93ab',
-    x0: 49.4,
-    x1: 56.6,
+    x0: 44.877,
+    x1: 48.054,
     z0: CROST_FRONT - 6.2,
     z1: CROST_FRONT,
   },
@@ -251,8 +259,8 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#3d3028',
     fg: '#f5e7ce',
     accent: '#c29c64',
-    x0: 56.6,
-    x1: 63.8,
+    x0: 48.054,
+    x1: 51.04,
     z0: CROST_FRONT - 6.2,
     z1: CROST_FRONT,
   },
@@ -266,12 +274,12 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#1c1d21',
     fg: '#ffffff',
     accent: '#b68c58',
-    x0: 63.8,
-    x1: 75.8,
+    x0: 51.04,
+    x1: passage.x0,
     z0: CROST_FRONT - 6.2,
     z1: CROST_FRONT,
   },
-  // x in [75.8, 77.4]: East architectural return alcove & directory panel
+  // QB HOUSE opens west into the side passage, behind TOKYO SHIRTS.
   {
     num: 3,
     id: 'crost03QbHouse',
@@ -282,10 +290,10 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#0052a5',
     fg: '#ffffff',
     accent: '#f4c524',
-    x0: 77.4,
-    x1: 81.8,
-    z0: CROST_FRONT - 6.2,
-    z1: CROST_FRONT,
+    x0: passage.x1,
+    x1: eastPartition,
+    z0: passage.z0,
+    z1: shirtsBack,
   },
   {
     num: 2,
@@ -297,9 +305,9 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#243044',
     fg: '#f8f5ee',
     accent: '#d0b07a',
-    x0: 81.8,
-    x1: 86.8,
-    z0: CROST_FRONT - 6.2,
+    x0: passage.x1,
+    x1: eastPartition,
+    z0: shirtsBack,
     z1: CROST_FRONT,
   },
   {
@@ -312,7 +320,7 @@ export const crostTenants: readonly CrostTenantSpec[] = [
     bg: '#1d2b44',
     fg: '#f6ebd2',
     accent: '#d4af65',
-    x0: 86.8,
+    x0: eastPartition,
     x1: 92.2,
     z0: CROST_FRONT - 6.2,
     z1: CROST_FRONT,
@@ -327,7 +335,6 @@ export const CROST_AED_BACK_SOLID = { ...CROST_AED_ALCOVE, z0: CROST_FRONT - 6.2
 export const CROST_NORTH_ALCOVES = [
   { id: 'crostCentralNorthWall', backSolid: { x0: -16.2, x1: -8.42, z0: CROST_FRONT - 6.2, z1: CROST_FRONT - 0.8 } },
   { id: 'crostCentralEastWall', backSolid: { x0: 2.22, x1: 10.2, z0: CROST_FRONT - 6.2, z1: CROST_FRONT - 0.8 } },
-  { id: 'crostEastAlcove', backSolid: { x0: 75.8, x1: 77.4, z0: CROST_FRONT - 6.2, z1: CROST_FRONT - 1.6 } },
 ] as const
 
 // Pale gray/beige stone columns with backlit WESTER/CROST ad lightboxes
@@ -721,8 +728,54 @@ function pharmacy(shop: CrostTenantSpec) {
   return { room: r, columns, stands, stock, checkout }
 }
 export const crostPharmacy = pharmacy(crostTenants.find((s) => s.style === 'matsukiyo')!)
+
+function cornerShop(style: 'qbHouse' | 'shirts') {
+  const shop = crostTenants.find(s => s.style === style)!
+  const { x0, x1, z0, z1 } = shop
+  const side = style === 'qbHouse'
+  const width = side ? z1-z0 : x1-x0, depth = side ? x1-x0 : z1-z0
+  const r = room(crostPlan, shop.id, side ? x0 : (x0+x1)/2, CROST_B1_Y, side ? (z0+z1)/2 : z1,
+    side ? -Math.PI/2 : 0, width-0.04, depth-0.02, side ? 2.62 : 3.25)
+  const at = crostPlan.at(r.site)
+  g.floor(r.y, x0-0.05, z0-0.06, x1+0.05, z1+0.02, 'subway')
+  r.front(side ? 1.91 : width-1.18)
+  // Only the reception/waiting area is public; a glazed divider separates the chairs.
+  const fittings = side ? [
+    r.block(-1.08,-1.311,0.61,0.59,0,1.61),
+    r.block(1.159,-3.625,0.63,4.39,0,1.15),
+    r.block(0,-(depth+6.58)/2,width-0.36,depth-6.58,0,2.52),
+  ] : [
+    r.block(0,-depth+0.516,width-0.58,0.512,0,2.49),
+    ...[-5.84,-2.735,2.735,5.84].map(u => r.block(u,-0.576,1.48,0.584,0,1.34)),
+  ]
+  const end = side ? 6.58 : depth-0.3
+  const [x,z] = at.point(0,-(end+0.3)/2)
+  const arrival = [{...orientedRect(r.y,x,z,width-0.5,end-0.3,r.site.yaw), exclude:r.solids}]
+  if (side) {
+    at.pin(r.y, 0, -2.16, shop.id, 'mall','QB HOUSE 快剪 · CROST 等候区','QB House · CROST Reception',
+      'QBハウス クロスト大阪駅店 受付','从南口华夫饼柜旁下楼，左侧是快剪店。理发操作区不开放。',
+      'The waiting area is on the left at the foot of the stairs from Manneken. The cutting area is private.',
+      { arrival, aliases:['QB HOUSE CROST','QBハウス クロスト大阪駅店','CROST 快剪','QB HOUSE クロスト大阪駅店'] })
+  } else {
+    at.pin(r.y,0,-1.42,shop.id,'mall','东京衬衫 · CROST 大阪店','TOKYO SHIRTS · CROST Osaka',
+      'TOKYO SHIRTS クロスト大阪駅店','面向地下东街的衬衫店。从店外西侧支廊可走到南口楼梯。',
+      'The shirt shop faces the east arcade. The passage along its west side leads to the South Gate stairs.',
+      { arrival, aliases:['TOKYO SHIRTS','東京シャツ','东京衬衫','BRICK HOUSE'] })
+  }
+  return { room:r, fittings, shop }
+}
+export const crostQb = cornerShop('qbHouse')
+export const crostShirts = cornerShop('shirts')
+const { room: barber, shop: booth, fittings: [, waiting, staffArea] } = crostQb
+export const qbSeats = Array.from({length:6}, (_,i) => {
+  const v = waiting.z+(i-2.5)*waiting.d/6
+  const seat = chair(barber.site,barber.id+':'+(i+1),barber.y,waiting.x,v,-Math.PI/2,0.486,0.128,v)
+  const end = booth.x0-staffArea.z-staffArea.d/2
+  seat.enclosure = [[booth.x0,booth.z0],[end,booth.z0],[end,booth.z1],[booth.x0,booth.z1]]
+  return seat
+})
 for (const shop of crostTenants) {
-  if (shop.id !== crostPharmacy.room.id) addSolidBox(shop, 3.72)
+  if (shop.id !== crostPharmacy.room.id && shop !== crostQb.shop && shop !== crostShirts.shop) addSolidBox(shop, 3.72)
 }
 addSolidBox(CROST_AED_BACK_SOLID, 3.72)
 for (const alc of CROST_NORTH_ALCOVES) {
@@ -926,7 +979,7 @@ export const crostStaff: readonly (Spawn & { role: 'food' | 'retail' })[] = [
   { x: crostPharmacy.room.site.x + crostPharmacy.checkout.x, y: CROST_B1_Y, z: crostPharmacy.room.site.z - 3.2, yaw: 0, role: 'retail' },
   { x: 16.5, y: CROST_B1_Y, z: CROST_FRONT - 2, yaw: 0, role: 'retail' }, // #10 7-Eleven Heart-in
   { x: 26.5, y: CROST_B1_Y, z: CROST_FRONT - 2, yaw: 0, role: 'retail' }, // #9 Anker Store
-  { x: 69.8, y: CROST_B1_Y, z: CROST_FRONT - 2, yaw: 0, role: 'retail' }, // #4 SUIT SELECT
+  { x: 53.6, y: CROST_B1_Y, z: CROST_FRONT - 2, yaw: 0, role: 'retail' }, // #4 SUIT SELECT
   { x: -15.2, y: CROST_B1_Y, z: 77.25, yaw: pi / 2, role: 'food' }, // Daimaru B1 Rikuro's north showcase
   { x: 9.2, y: CROST_B1_Y, z: 76.75, yaw: -pi / 2, role: 'food' }, // Daimaru B1 551 Horai north showcase
   { x: 9.2, y: CROST_B1_Y, z: 121.4, yaw: -pi / 2, role: 'food' }, // Daimaru B1 Starbucks Reserve
@@ -943,8 +996,8 @@ export const crostMeetingPoints: readonly Spawn[] = [
   { x: 16.5, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Outside #10 7-Eleven Heart-in
   { x: 27.5, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Window-shopping #9 Anker Store
   { x: 37, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Near wall AED & #8 Yaotomi Camera
-  { x: 69.8, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Outside #4 SUIT SELECT
-  { x: 84.2, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Outside #2 TOKYO SHIRTS
+  { x: 53.6, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // Outside #4 SUIT SELECT
+  { x: crostShirts.room.site.x, y: CROST_B1_Y, z: CROST_FRONT + 2.2, yaw: pi }, // #2 TOKYO SHIRTS
   { x: 6.4, y: CROST_B1_Y, z: 80.0, yaw: pi / 2 }, // Queueing at Daimaru B1 551 Horai
   { x: -12.8, y: CROST_B1_Y, z: 86.4, yaw: -pi / 2 }, // Browsing Daimaru B1 west sweets
   { x: 6.2, y: CROST_B1_Y, z: 118.0, yaw: pi / 2 }, // Near Daimaru B1 Starbucks Reserve

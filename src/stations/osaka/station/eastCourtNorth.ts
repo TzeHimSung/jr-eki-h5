@@ -1,27 +1,17 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel } from '../../../core/art.ts'
-import { downlight, glaze, pi, plaque, print, Shop, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
+import { downlight, glaze, pi, plaque, print, Shop, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
+import { bookStudio, midoEpisode, midoIkari } from './eastCourtLayout.ts'
 
 const ink = 0x222023,
   brass = 0xb2915d,
   ivory = 0xfff6dd,
   silver = 0xbcbab1
 const sides = [-1, 1]
-const automatic = plaque('自動', 'AUTO', '#f8ffff', '#224862', 76, 54)
-
-// These are closed displays. The back, end walls and paving belong to the
-// arcade; all the window dressing stays between that shell and the pavement.
-function entrance(b: Shop, x: number, w: number, z: number, trim: number) {
-  b.block(x, 1.429, z, w, 2.79, 0.018, 0xc6dfea, windowGlass)
-  b.block(x, 2.449, z, w, 0.128, 0.117, trim, steel)
-  b.block(x, 2.448, z + 0.072, 0.295, 0.07, 0.042, 0x1b1d1f, glaze)
-  b.block(x, 0.065, z, w, 0.098, 0.11, silver, steel)
-  for (const s of sides) {
-    b.block(x + (s * w) / 2, 1.424, z, 0.071, 2.812, 0.162, trim, steel)
-    b.block(x + s * 0.021, 1.238, z, 0.039, 2.334, 0.051, trim, steel)
-    b.block(x + (s * w) / 4, 1.065, z + 0.018, w / 2 - 0.091, 0.026, 0.008, 0xdedcca)
-    b.stamp(automatic, x + s * 0.167, 1.069, z + 0.027, 0.165, 0.116)
-  }
+// The leaves at the bookshop and grocery move independently of these jambs.
+function entrance(b: Shop, door:{x:number; z:number; w:number}, trim: number) {
+  for (const s of sides)
+    b.block(door.x+s*(door.w/2+0.045),1.424,door.z,0.089,2.812,0.162,trim,steel)
 }
 
 function shelf(b: Shop, x: number, y: number, z: number, w: number, d: number, color: number) {
@@ -68,9 +58,8 @@ function books(b: Shop, width: number) {
   const oak = 0xb9844c,
     trim = 0x866949,
     rng = random(182)
-  fascia(b, width, 0xd2d2cb)
-  const door = 2.639,
-    center = width / 2 - 0.13 - door / 2
+  fascia(b, width, 0x262326)
+  const door = bookStudio.recess, center = bookStudio.door.x
   const letters = print(922, 163, (c) => {
     c.shadowColor = '#494541'
     c.shadowOffsetX = 5
@@ -81,16 +70,21 @@ function books(b: Shop, width: number) {
   b.stamp(letters, -door / 2, 3.325, -0.021, 4.467, 0.776)
   b.block(center, 2.665, -0.242, door, 0.297, 0.259, trim, wood)
   b.stamp(plaque('bookstudio', '', '', '#fffcdf', 347, 68), center, 2.719, -0.106, 1.107, 0.192)
-  entrance(b, center, door, -0.221, trim)
+  entrance(b,bookStudio.door,trim)
+  for (const d of sides) b.block(center+d*(door+bookStudio.door.w)/4,1.244,-0.426,
+    (door-bookStudio.door.w)/2-0.016,2.443,0.332,0xe2d8c9)
   const titles = ['新刊', '雑誌', '書籍', '文具']
   const paints = [0xd4945d, 0xe3b647, 0x467a94, 0x589772, 0x343739, 0xc65144, 0xf6ecd5, 0xe9e9e2]
+  const front = bookStudio.newReleases
+  const stack = b.at(front)
+  stack.block(0,1.25,-0.226,front.w,2.438,0.061,0x785339,wood)
   for (let row = 0; row < 7; row++) {
     const y = 0.287 + row * 0.32
-    shelf(b, 0, y, -2.805, width - 0.14, 0.421, oak)
-    const bays = Math.floor((width - 0.094) / 1.698)
+    shelf(stack, 0, y, 0, front.w, 0.421, oak)
+    const bays = Math.floor(front.w/1.65)
     for (let bay = 0; bay < bays; bay++) {
-      const x = (bay - (bays - 1) / 2) * 1.698
-      if (!row) b.block(x - 0.834, 1.234, -2.806, 0.032, 2.436, 0.426, oak, wood)
+      const x = front.x+(bay - (bays - 1) / 2) * 1.648
+      if (!row) b.block(x - 0.801, 1.241, -2.806, 0.032, 2.42, 0.426, oak, wood)
       for (let j = 0; j < 26; j++) {
         const u = x - 0.783 + j * 0.054,
           h = 0.184 + rng() * 0.086
@@ -222,9 +216,8 @@ function episode(b: Shop, width: number) {
       }
     }
   }
-  b.block(0, 1.414, -0.137, 3.558, 2.785, 0.014, 0xcddeec, windowGlass)
-  for (const s of sides) {
-    entrance(b, s * 2.7, 1.84, -0.205, ink)
+  for (const door of midoEpisode.doors) {
+    const s = Math.sign(door.x)
     const w = width / 2 - 3.726,
       center = s * (3.62 + w / 2)
     b.block(center, 1.414, -0.137, w, 2.785, 0.014, 0xcddeec, windowGlass)
@@ -370,7 +363,8 @@ function ikari(b: Shop, width: number) {
   b.block(0, 3.808, -0.057, 4.225, 0.049, 0.081, 0xffc278, glow)
   b.block(0, 2.836, -0.236, 3.556, 0.049, 0.308, brass, steel)
   b.stamp(header, 0, 3.316, -0.032, 1.759, 0.551)
-  entrance(b, 0, 3.48, -0.687, ink)
+  entrance(b,midoIkari.door,ink)
+  for (const d of sides) b.block(d*1.363,1.38,-0.768,0.743,2.641,0.037,0xc5e3e6,windowGlass)
   b.block(0, 0.027, -1.097, 3.286, 0.021, 0.66, 0x4c4743)
   for (const s of sides) {
     b.block(s * 1.936, 1.425, -0.414, 0.367, 2.82, 0.715, ink)
@@ -414,15 +408,155 @@ export function groceryReturn(b: Shop, width: number) {
 export function northWindow(b: Shop, id: 8 | 9 | 10, width: number): void {
   const front = width - 0.018
   b.block(0, 2.89, -1.583, front - 0.022, 0.129, 2.93, 0xe8e5d9)
-  b.block(0, 1.425, -3.036, front - 0.012, 2.815, 0.069, id === 10 ? 0xbd956a : 0xf1ecd9)
+  if (id===9) b.block(0,1.425,-3.036,front-0.012,2.815,0.069,0xf1ecd9)
+  if (id===10) b.block(0,1.176,-3.036,midoIkari.entryTable.w,2.298,0.069,0xbd956a)
   const n = Math.ceil(width / 1.5)
   for (let i = 0; i < n; i++) {
     const x = width * ((i + 0.5) / n - 0.5)
     downlight(b, x, 2.84, -0.451, 0.153)
     b.block(x, 2.796, -2.127, 0.128, 0.064, 0.921, ivory, glow)
-    b.light(x, 2.305, -2.986, width / n, 0.984)
+    if (id===9) b.light(x, 2.305, -2.986, width / n, 0.984)
   }
   if (id === 8) books(b, front)
   else if (id === 9) episode(b, front)
   else ikari(b, front)
+}
+
+function innerCeiling(b: Shop, site: {width:number;depth:number}, pitch:number) {
+  const end=site.depth-0.197
+  const d=end-3.048
+  b.block(0,2.891,-end+d/2,site.width-0.393,0.129,d,0xf7f3ea)
+  for(let u=-site.width/2+1.14;u<site.width/2-0.54;u+=pitch){
+    b.block(u,2.814,-end+d/2,0.202,0.048,d,0x554d40,steel)
+    for(let z=-3.31; z>-end+1.49;z-=1.835)
+      b.block(u,2.779,z-0.774,0.167,0.027,1.551,0xfffae2,glow)
+  }
+}
+
+export function bookInterior(b:Shop) {
+  const {site,atlas,books,island,till} = bookStudio
+  innerCeiling(b,site,1.931)
+  const rng=random(3562)
+  const paper=[0xffedcb,0xde5d49,0xf9f3eb,0x538895,0x1f394b,0xc7a37a]
+  for (const [k,bank] of [atlas,books].entries()) {
+    const a=b.at(bank)
+    a.block(0,1.208,-0.226,bank.w,2.382,0.103,0x4c3326,wood)
+    const header = k ? plaque('文具・ノート','STATIONERY','#443327') : plaque('地図・旅行','TRAVEL','#443327')
+    a.block(0,2.277,-0.044,bank.w,0.362,0.46,0x704d35,wood)
+    a.stamp(header,0,2.277,0.192,1.406,0.325)
+    const n = Math.floor(bank.w/0.277)
+    for(let j=0;j<5;j++) {
+      const y=0.263+j*0.367
+      shelf(a,0,y,0,bank.w,0.529,0x976438)
+      for(let i=0;i<n;i++){
+        const x=(i-(n-1)/2)*0.277
+        if (!k && (j+i)%4!==0) {
+          a.block(x,y+0.164,0.089,0.219,0.321,0.166,ivory)
+          a.stamp(magazines[(i+j*3)%magazines.length],x,y+0.164,0.179,0.219,0.32)
+        } else for(const dx of [-0.089,0,0.089]){
+          const h=0.214+rng()*0.107
+          a.block(x+dx,y+h/2,0.051,0.081,h,0.238,paper[Math.floor(rng()*paper.length)])
+          a.block(x+dx,y+0.061,0.174,0.064,0.029,0.008,ivory)
+        }
+      }
+    }
+  }
+  const table=b.at(island)
+  table.block(0,0.413,0,island.w-0.084,0.78,island.d-0.083,0x875943,wood)
+  table.block(0,0.846,0,island.w,0.085,island.d,0xc88c59,wood)
+  for (let i=0;i<6;i++) for (const s of sides) {
+    const y=0.064+(i%3)*0.022, x=(i-2.5)*0.319
+    table.block(x,0.89+y/2,s*0.232,0.251,y,0.372,ivory)
+    table.stamp(magazines[(i+(s+1)*2)%8],x,0.893+y,s*0.232,0.251,0.372,s<0?pi:0,-pi/2)
+  }
+  const desk=b.at(till)
+  desk.block(0,0.487,0.482,till.w,0.916,0.647,0x543928,wood)
+  desk.block(0,0.975,0.471,till.w,0.066,0.717,0xbb8859,wood)
+  const checkout=plaque('お会計','CHECKOUT','#29221f')
+  terminal(desk,-0.616,1.008,0.482,checkout)
+  desk.stamp(checkout,0,0.621,0.817,1.161,0.268)
+  for(let i=0;i<5;i++) desk.block(0.62,1.029+i*0.041,0.49,0.38,0.039,0.284,paper[i])
+  b.stamp(plaque('bookstudio','BOOKS & STATIONERY','#292320'),0.827,1.76,-3.055,2.744,0.681,pi)
+}
+
+function foodIsland(b: Shop,f:typeof midoIkari.entryTable,kind:number) {
+  const a=b.at(f)
+  const height = f.h - 0.181
+  a.block(0,0.124,0,f.w,0.211,f.d,0x573e30,wood)
+  a.block(0,height/2,0,f.w-0.046,height,0.091,0x8b663c)
+  a.block(0,height,0,f.w,0.066,f.d,0xbb9971,wood)
+  const n = Math.floor(f.w/0.51)
+  for (const side of sides) {
+    const face=a.at({x:0,z:0,yaw:side<0?pi:0})
+    for(let row=0;row<4;row++) {
+      const y=0.25+row*0.325
+      shelf(face,0,y,0.328,f.w-0.046,0.596,0x93623d)
+      for(let i=0;i<n;i++) {
+        const k=(kind+row+Math.floor(i/4))%6
+        const x=(i-(n-1)/2)*0.51
+        face.block(x,y+0.131,0.323,0.481,0.247,0.45,boxes[k])
+        face.block(x,y+0.247,0.332,0.487,0.037,0.466,k%2?0xf8efdc:brass)
+        face.stamp(pantry[k],x,y+0.127,0.552,0.323,0.143)
+      }
+    }
+  }
+  const tag=plaque(['チーズ','輸入食品','お菓子','紅茶・珈琲'][kind], 'ikari','#302825','#ffe5af',278,105)
+  for(const s of sides) a.stamp(tag,s*(f.w/2+0.006),1.157,0,1.146,0.43,s*pi/2)
+}
+
+export function ikariInterior(b:Shop) {
+  const { site, longRuns, deli, wine, bakery, tills, north }=midoIkari
+  innerCeiling(b,site,2.511)
+  const wall=b.at(north)
+  wall.block(0,1.421,-0.491,north.w,2.798,0.074,0xa67d56,wood)
+  for(const [i,r] of longRuns.entries()){
+    foodIsland(b,r.front,i)
+    foodIsland(b,r.rear,(i+2)%4)
+  }
+  for(const [k,f] of [wine,bakery,deli].entries()) {
+    const a=b.at(f)
+    const n = Math.floor(f.w/2.41)
+    const span=f.w/n
+    const title = [plaque('ワイン','WINE','#5c2636'),plaque('ベーカリー','BAKERY','#793b21'),plaque('お惣菜・寿司','DELICATESSEN','#234f51')][k]
+    for(let i=0;i<n;i++) {
+      const x=(i-(n-1)/2)*span
+      a.block(x,1.11,-0.249,span-0.019,2.182,0.183,0x3f342b,wood)
+      a.block(x,2.057,0.096,span-0.012,0.378,0.554,ink)
+      a.stamp(title,x,2.055,0.382,span-0.148,0.325)
+      a.block(x-0.5*span+0.033,1.114,0.073,0.066,2.118,0.441,brass,steel)
+      for(let j=0;j<4;j++) {
+        const y=0.257+j*0.399
+        shelf(a,x,y,0.089,span-0.039,0.521,0xb39472)
+        for(let q=0;q<6;q++) {
+          const u=x+(q-2.5)*0.363
+          if(k===0){
+            const tone=(q+i+j)%4
+            a.block(u,y,0.135,0.12,0.294,0.12,[0x41372c,0x69512a,0x253d34,0x472222][tone],glaze,0,0,0,bottle)
+            a.round(u,y+0.319,0.135,0.048,0.078,brass)
+            a.stamp(drinks[tone],u,y+0.12,0.199,0.109,0.112)
+          }else if(k===1){
+            a.oval(u,y+0.126,0.098,0.298,0.187,0.359,(q+j)%2?0xe7ad55:0xbc722f)
+            a.oval(u-0.012,y+0.194,0.051,0.147,0.039,0.219,0xffdb88)
+          }else {
+            a.block(u,y+0.041,0.063,0.312,0.069,0.372,ink)
+            for(const s of sides) {
+              a.oval(u+0.065*s,y+0.098,0.09,0.119,0.088,0.234,ivory)
+              a.oval(u+0.065*s,y+0.142,0.09,0.123,0.039,0.247,(i+j)%2?0xf89554:0xb4453d)
+            }
+          }
+        }
+      }
+    }
+  }
+  const cash = plaque('お会計','CHECKOUT','#25222a')
+  for(const till of tills) {
+    const a=b.at(till)
+    a.block(0,0.441,-0.494,till.w,0.826,0.633,0x6e422c,wood)
+    a.block(0,0.887,-0.494,till.w,0.059,0.713,0xe3d8bd)
+    a.stamp(cash,0,0.591,-0.819,1.24,0.284,pi)
+    terminal(a.at({x:0,z:0,yaw:pi}),0.388,0.92,0.455,cash)
+    for(const x of [-1.157,1.157]) a.round(x,1.591,-0.502,0.044,1.377,brass)
+    a.block(0,2.298,-0.503,2.765,0.551,0.092,ink)
+    for(const s of sides) a.stamp(cash,0,2.302,-0.502+s*0.058,2.19,0.49,s<0?pi:0)
+  }
 }

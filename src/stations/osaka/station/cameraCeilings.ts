@@ -10,7 +10,8 @@ import {
   inogate6fEscalatorRamps,
 } from '../districts/west/inogate6fLayout.ts'
 import { express } from './jrStandsLayout.ts'
-import { deli, deliStair, loftEdge } from './eastCourtLayout.ts'
+import { deli, deliStair, loftEdge, midoNoodles, midoHeart, bookStudio, midoEpisode, midoIkari } from './eastCourtLayout.ts'
+import { northHeart,northCoffee } from './jrNorthShops.ts'
 import { linksPlan, linksC, deckEdges } from '../districts/east/linksLayout.ts'
 import { arcade } from '../districts/east/eastLayout.ts'
 import { basement, marketPlan } from '../districts/east/hankyuMarketLayout.ts'
@@ -113,7 +114,7 @@ function room(
 
   cameraCeilings.push({ y: y + clear, top, rings })
 }
-function cafeRoom(site: typeof express | typeof deli, edge = 0) {
+function cafeRoom(site: { x:number; z:number; yaw:number; width:number; depth:number }, edge = 0) {
   const { x, z, yaw, width, depth } = site
   const point = (u: number, v: number) => localPoint(x, z, yaw, u, v)
   return [
@@ -146,6 +147,10 @@ for (let j = 1; j < deckEdges.length; j++) {
 }
 room(cafeRoom(deli, loftEdge), 0, 2.67, 3, [deliStair])
 room(cafeRoom(deli), 3, 2.386, 6)
+for (const unit of [midoNoodles,midoHeart,bookStudio,midoEpisode,midoIkari,northHeart,northCoffee]) {
+  const clear=unit===midoNoodles || unit===midoHeart ? 2.221 : unit===northCoffee ? 2.41 : 2.687
+  room(cafeRoom(unit.site),0,clear,unit===northCoffee?2.68:4.02)
+}
 room(cafeRoom(express), express.y, 3.76, express.y + express.height)
 room(
   basement.map((q) => marketPlan.at(arcade).point(...q)),

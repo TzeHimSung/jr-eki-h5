@@ -1,13 +1,14 @@
 import { type Point, type Spawn } from '../../../core/world.ts'
 import { menyaStaff } from './menyaLayout.ts'
+import { southWindowStaff, southQueue } from './southPassageLayout.ts'
+export { mannekenCounter } from './southPassageLayout.ts'
 export { menyaOsakaCutSpec } from './menyaLayout.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
-import { midoCorner, midosujiLine, southLine } from './jrGateLayout.ts'
+import { midoCorner, midoNorthRecess, midosujiLine, southLine } from './jrGateLayout.ts'
 
 // Pure-Node spatial layout for JR Osaka Station Phase 3 Stage 1C:
 // - Midosuji Paid Hall facilities (Railway Police office, fare adjustment booths,
-//   CURICO vending, waiting benches, wall AED) & Manneken waffle counter outside
-//   Midosuji South Exit
+//   CURICO vending, waiting benches, wall AED) and South Gate counter staff
 // - South Gate Plaza Big Sheet, AED, Osaka 1st-5th Gen History Gallery, Granvia 1F lockers
 // - 2026 Face-Recognition Gate lane markers (3F Bridge Gate #7 & B1 Umekita Gate #5)
 // - 2F Atrium 4 stainless sprinkler piers, O-Vision rear twin sheets & LUCUA 1100 2F west entry
@@ -159,7 +160,7 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     id: 'midoPaidBenchNorth',
     y: 0,
     x: 66.5,
-    z: -59.1,
+    z: midoNorthRecess.z1+0.9,
     w: 4.6,
     d: 0.92,
     h: 0.88,
@@ -167,20 +168,6 @@ export const midoPaidFacilities: readonly WallFacilitySpec[] = [
     kind: 'bench',
   },
 ] as const
-
-// ── 2. Outside Midosuji South Exit: Manneken JR Osaka Station Belgian Waffle Counter ──
-// Positioned cleanly in the open pocket east of 551 Horai (x1=113.53, z1=45.74) and
-// strictly west of the x=120 Midosuji public tactile spine (x1=118.8, >=1.2 m clear),
-// facing North (-Z) toward Midosuji South Exit.
-export const mannekenCounter = {
-  y: 0,
-  x: 116.5,
-  z: 47.4,
-  w: 4.6,
-  d: 2.2,
-  h: 3.16,
-  yaw: Math.PI, // front counter faces North (-Z)
-} as const
 
 // ── 3. South Gate Big Sheet (H1.80 x W6.40 m), South Gate AED & Granvia 1F Coin Lockers ──
 export const southGateBigSheet = {
@@ -353,15 +340,6 @@ for (const f of [...midoPaidFacilities, ...southGatePublicFacilities]) {
   g.block(f.y, f.x, f.z, f.w, f.d, 0, f.h)
 }
 g.block(
-  mannekenCounter.y,
-  mannekenCounter.x,
-  mannekenCounter.z,
-  mannekenCounter.w,
-  mannekenCounter.d,
-  0,
-  mannekenCounter.h,
-)
-g.block(
   southGateBigSheet.y,
   southGateBigSheet.x,
   southGateBigSheet.z,
@@ -461,18 +439,6 @@ export const midoSouthCameraCeilings = [
 // Searchable pins (zero CJK in English strings)
 g.pin(
   0,
-  116.5,
-  44.8,
-  'mannekenOsaka',
-  'mall',
-  'マネケン 比利时华夫饼 · 御堂筋南口',
-  'Manneken Belgian Waffles · Midosuji South',
-  'マネケン JR大阪駅店 御堂筋南口',
-  '御堂筋南口检票区外的现烤比利时华夫饼专卖柜台，紧邻 551 蓬莱与御堂筋南口通道。',
-  'Fresh-baked Belgian waffle counter outside the ticket gates at Midosuji South Exit, beside 551 Horai.',
-)
-g.pin(
-  0,
   -26.2,
   108.4,
   'osakaHistoryGallery',
@@ -510,13 +476,12 @@ g.pin(
 
 // Staff and evening crowd meeting points
 export const midoSouthStaff = [
-  { x: 116.5, z: 47.35, y: 0, yaw: Math.PI, role: 'food' as const },
+  ...southWindowStaff,
   menyaStaff,
 ] as const
 
 export const midoSouthMeetingPoints: readonly Spawn[] = [
-  { x: 115.7, y: 0, z: 45.1, yaw: 0.25 },
-  { x: 117.3, y: 0, z: 45.2, yaw: -0.25 },
+  ...southQueue,
   { x: -24.1, y: 0, z: 107.6, yaw: Math.PI },
   { x: -47.9, y: 0, z: 107.6, yaw: Math.PI },
   { x: -32.2, y: 6, z: -100.8, yaw: Math.PI },

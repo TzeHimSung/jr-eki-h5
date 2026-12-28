@@ -22,12 +22,12 @@ import { aobaVoid, lowerVoid } from './districts/umekita/greenPlaceLayout.ts'
 import { HANKYU_ATRIUM_VOID } from './districts/south/hankyuUpperLinks.ts'
 import { entCut, entWallID, herbisRoad } from './districts/west/herbisLayout.ts'
 import { artVoid } from './districts/west/inogateLayout.ts'
-import { areas, bridgeBanks, mezzanineBanks, westBanks, fixtures as layoutFixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
+import { areas, bridgeBanks, mezzanineBanks, westBanks, fixtures as layoutFixtures, gates, pavingHeights as levels, lifts, obstacles, ramps } from './layout.ts'
 import { atriumFlights, atriumSteps, southBridgeTransfer } from './station/skyCorridorLayout.ts'
 import { linksVoid } from './districts/east/linksLayout.ts'
 import { u3Apron } from './districts/west/marubiruLayout.ts'
 import { jointWells, midoLanding } from './station/midoLandingLayout.ts'
-import { crostWells } from './districts/underground/crostLayout.ts'
+import { crostWells, crostOutline } from './districts/underground/crostLayout.ts'
 import { midoCorner } from './station/jrGateLayout.ts'
 import { escalator62GroundCut } from './station/midoSouthDetailsLayout.ts'
 import { lucua1100Floor2Cuts } from './districts/north/lucua1100MidLayout.ts'
@@ -121,7 +121,10 @@ async function bakeOsaka(io: BakeIO) {
       cuts.push(union(buildings))
     }
     const floor: (Area | { ring: any; style: string })[] = areas.filter((a) => a.y === y)
-    const extra = osm.filter((a: any) => a.y === y).map((a: any) => a.rings)
+    const streets = osm.filter((a: any) => a.y === y).map((a: any) => a.rings)
+    // The old OSM centreline behind the CROST units is an offset trace
+    // of the same arcade, not a second tunnel below the stair landing.
+    const extra = y === -6 ? streets.flatMap((a: any) => pc.difference(a, box(crostOutline))) : streets
     if (y === 0 || y === -6) {
       const paving =
         y === 0 ? [...floor.map(box), ...extra] : floor.filter((a) => a.style === 'subway').map(box)
@@ -161,7 +164,7 @@ async function bakeOsaka(io: BakeIO) {
   io.writeGeneratedJson('generated/floors.json', surfaces)
 
   const stairWells = ramps
-    .filter((r) => r.from.y === -6)
+    .filter((r) => r.from.y >= -6 && r.from.y < 0)
     .map((r) => opening(r, -0.74, r.length + 0.35, r.w + 0.24))
   const cellar = [landscape.find((a) => a.id === 'w501012850')!.points]
   io.writeGeneratedJson(

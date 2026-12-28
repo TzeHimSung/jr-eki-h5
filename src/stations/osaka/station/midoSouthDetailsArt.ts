@@ -11,13 +11,13 @@ import {
   umedaHangingSign,
 } from '../signage/index.ts'
 import { northHallWestSigns } from '../signage/jrWaymarks.ts'
+import { southPassageArt } from './southPassageArt.ts'
 import {
   atriumSprinklerPiers,
   escalator62Spec,
   faceRecognitionGates,
   historyGalleryPanels,
   lucua1100West2fEntry,
-  mannekenCounter,
   menyaOsakaCutSpec,
   midoPaidFacilities,
   midoMachineOffsets,
@@ -409,190 +409,6 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   const headH = 0.54
   b.wall(0, h - 0.34, front + 0.024, headW, headH, 0, policeHeaderMat(headW, headH))
   b.finish(85)
-}
-
-// ── 2. Outside Midosuji South Exit: Manneken JR Osaka Station Belgian Waffle Counter ──
-
-function mannekenHeaderMat(worldW: number, worldH: number, compact = false) {
-  return signMaterial(
-    compact ? 'manneken-header-side' : 'manneken-header-front',
-    worldW,
-    worldH,
-    (c, w, h) => {
-      const grad = c.createLinearGradient(0, 0, 0, h)
-      grad.addColorStop(0, '#d86624')
-      grad.addColorStop(1, '#b54916')
-      c.fillStyle = grad
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#4a2514'
-      c.fillRect(0, 0, w, 8)
-      c.fillRect(0, h - 8, w, 8)
-      // Golden Belgian waffle-grid round badge on left
-      if (!compact) {
-        const cx = w * 0.1
-        const cy = h * 0.5
-        const r = h * 0.34
-        c.fillStyle = '#f6c453'
-        c.beginPath()
-        c.arc(cx, cy, r, 0, pi * 2)
-        c.fill()
-        c.strokeStyle = '#6c3412'
-        c.lineWidth = 4
-        for (let k = -2; k <= 2; k++) {
-          c.beginPath()
-          c.moveTo(cx + k * r * 0.32, cy - r * 0.65)
-          c.lineTo(cx + k * r * 0.32, cy + r * 0.65)
-          c.moveTo(cx - r * 0.65, cy + k * r * 0.32)
-          c.lineTo(cx + r * 0.65, cy + k * r * 0.32)
-          c.stroke()
-        }
-      }
-      const tx = compact ? w * 0.5 : w * 0.55
-      label(c, 'Manneken  マネケン', tx, h * 0.42, h * 0.42, '#fff9ec', 820, 'center', w * (compact ? 0.9 : 0.76))
-      label(c, 'BELGIAN WAFFLE  ·  ベルギーワッフル', tx, h * 0.8, h * 0.2, '#ffe8b8', 640, 'center', w * (compact ? 0.9 : 0.76))
-    },
-    {
-      pxPerMeter: 280,
-      maxW: 1280,
-      maxH: 256,
-      lit: true,
-      name: compact ? 'Manneken side header' : 'Manneken front header',
-      theme: 'osc',
-      texts: ['Manneken', 'マネケン', 'BELGIAN WAFFLE'],
-      role: 'retail-fascia',
-    },
-  )
-}
-
-function mannekenMenuMat(worldW: number, worldH: number) {
-  return signMaterial(
-    'manneken-backlit-menu-2026',
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#331c12'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#d46322'
-      c.fillRect(0, 0, w, h * 0.18)
-      label(c, '焼きたてベルギーワッフル  FRESHLY BAKED WAFFLES', w * 0.5, h * 0.095, h * 0.1, '#fff8e8', 760, 'center', w * 0.94)
-      const items = [
-        ['プレーン', 'Plain', '¥170', '#e8a84a'],
-        ['メープル', 'Maple', '¥190', '#cf8432'],
-        ['チョコレート', 'Chocolate', '¥200', '#5a301e'],
-        ['宇治抹茶', 'Uji Matcha', '¥200', '#4f7a38'],
-        ['季節限定いちご', 'Strawberry', '¥210', '#d85c74'],
-      ] as const
-      for (const [i, [jp, en, price, tone]] of items.entries()) {
-        const cx = w * (0.1 + i * 0.2)
-        // Waffle disc illustration
-        c.fillStyle = '#f8e9cc'
-        c.beginPath()
-        c.arc(cx, h * 0.44, h * 0.18, 0, pi * 2)
-        c.fill()
-        c.fillStyle = tone
-        c.beginPath()
-        c.arc(cx, h * 0.44, h * 0.145, 0, pi * 2)
-        c.fill()
-        label(c, jp, cx, h * 0.72, h * 0.095, '#fff9ee', 740, 'center', w * 0.18)
-        label(c, en, cx, h * 0.83, h * 0.068, '#dfcdb4', 560, 'center', w * 0.18)
-        label(c, price, cx, h * 0.93, h * 0.085, '#ffcf6b', 780, 'center', w * 0.16)
-      }
-    },
-    {
-      pxPerMeter: 300,
-      maxW: 1152,
-      maxH: 320,
-      lit: true,
-      name: 'Manneken backlit menu',
-      theme: 'osc',
-      texts: ['Manneken', 'FRESHLY BAKED WAFFLES'],
-      role: 'retail-menu',
-    },
-  )
-}
-
-function buildManneken(scene: T.Scene) {
-  const g = new T.Group()
-  g.name = 'Manneken JR Osaka Station'
-  g.position.set(mannekenCounter.x, mannekenCounter.y, mannekenCounter.z)
-  g.rotation.y = mannekenCounter.yaw
-  scene.add(g)
-
-  const b = new Batch(g)
-  const { w, d, h } = mannekenCounter
-  const front = d / 2
-  const cocoa = 0x4b2818
-  const caramel = 0xc95a20
-  const warmWood = 0x8e5630
-  const cream = 0xf7eee0
-
-  // Rear solid enclosure, side flanks & ceiling canopy
-  b.block(0, h / 2, -front + 0.12, w, h, 0.24, cocoa)
-  for (const s of [-1, 1]) {
-    b.block(s * (w / 2 - 0.12), h / 2, 0, 0.24, h, d, cocoa)
-    b.block(s * (w / 2 - 0.06), h - 0.36, 0, 0.14, 0.72, d + 0.04, caramel)
-  }
-  b.block(0, h - 0.36, 0, w + 0.04, 0.72, d + 0.04, caramel)
-  b.block(0, h - 0.03, 0, w + 0.1, 0.07, d + 0.1, cocoa, steel)
-  b.block(0, h - 0.74, front - 0.08, w - 0.2, 0.035, 0.14, 0xffe4b0, glow)
-
-  // Illuminated front & side Manneken header boards (FrontSide only)
-  b.wall(0, h - 0.36, front + 0.045, w - 0.44, 0.62, 0, mannekenHeaderMat(w - 0.44, 0.62, false))
-  const sideHeader = mannekenHeaderMat(d - 0.34, 0.56, true)
-  for (const s of [-1, 1]) {
-    b.wall(s * (w / 2 + 0.045), h - 0.36, 0, d - 0.34, 0.56, (s * pi) / 2, sideHeader)
-  }
-
-  // Front service counter + glowing wood kick + heated Belgian waffle glass showcase
-  b.block(0, 0.47, front - 0.36, w - 0.48, 0.94, 0.68, warmWood)
-  b.block(0, 0.08, front - 0.01, w - 0.44, 0.16, 0.06, 0x2a1a12, steel)
-  b.block(0, 0.94, front - 0.34, w - 0.46, 0.055, 0.74, cream)
-  b.block(0, 0.9, front + 0.01, w - 0.54, 0.02, 0.035, 0xffd896, glow)
-
-  // Heated brass-framed glass waffle display vitrine on center-right (strictly inside w)
-  const caseW = w - 2.16
-  const caseX = w / 2 - 0.34 - caseW / 2
-  b.block(caseX, 1.24, front - 0.04, caseW, 0.56, 0.024, 0xd8eef5, clearGlass)
-  b.block(caseX, 1.52, front - 0.34, caseW, 0.024, 0.62, 0xd8eef5, clearGlass)
-  b.block(caseX, 1.52, front - 0.04, caseW + 0.04, 0.04, 0.05, 0xc7a05a, steel)
-  b.block(caseX, 1.49, front - 0.08, caseW - 0.08, 0.016, 0.03, 0xffe4a8, glow)
-  for (const sx of [caseX - caseW / 2, caseX, caseX + caseW / 2]) {
-    b.block(sx, 1.24, front - 0.04, 0.04, 0.58, 0.05, 0xc7a05a, steel)
-  }
-  // Stepped golden waffle trays stocked with sculpted Liege waffles
-  const waffleTones = [0xdba046, 0xc47e2c, 0x5c301c, 0x537b36, 0xd96278]
-  const waffleCount = Math.max(6, Math.floor((caseW - 0.28) / 0.28))
-  for (let tier = 0; tier < 2; tier++) {
-    const ty = 1.0 + tier * 0.2
-    const tz = front - 0.2 - tier * 0.22
-    b.block(caseX, ty, tz, caseW - 0.16, 0.024, 0.2, 0xc7a05a, steel)
-    for (let k = 0; k < waffleCount; k++) {
-      const wx = caseX - caseW / 2 + 0.2 + ((caseW - 0.4) * k) / Math.max(1, waffleCount - 1)
-      b.block(wx, ty + 0.045, tz, 0.14, 0.055, 0.14, waffleTones[(k + tier * 2) % waffleTones.length])
-      b.block(wx, ty + 0.085, tz, 0.12, 0.04, 0.12, waffleTones[(k + tier * 2) % waffleTones.length])
-    }
-  }
-
-  // Cashier POS register on left counter bay
-  const posX = -w / 2 + 0.88
-  b.block(posX, 1.08, front - 0.36, 0.42, 0.26, 0.36, 0x262220, steel)
-  b.block(posX, 1.22, front - 0.32, 0.36, 0.22, 0.04, 0xd8f0ff, glow, 0, -0.25)
-
-  // Back stainless waffle-iron bench + illuminated back menu board + gift box display
-  b.block(0, 0.46, -front + 0.54, w - 0.54, 0.92, 0.6, brushed, steel)
-  for (const ix of [-1.05, -0.35, 0.35, 1.05]) {
-    b.block(ix, 0.98, -front + 0.54, 0.4, 0.14, 0.4, 0x2d2b2a, steel)
-  }
-  const menuW = Math.min(3.54, w - 0.96)
-  b.block(0, 1.94, -front + 0.28, menuW + 0.1, 0.94, 0.07, cocoa, steel)
-  b.wall(0, 1.94, -front + 0.33, menuW, 0.88, 0, mannekenMenuMat(menuW, 0.88))
-
-  // Warm interior ceiling downlights
-  for (const lx of [-1.35, 0, 1.35]) {
-    b.block(lx, h - 0.74, -0.1, 0.26, 0.04, 0.26, 0xffe9bc, glow)
-  }
-  b.finish(85)
-  return g
 }
 
 // ── 3. South Gate Big Sheet (H1.80 x W6.40 m) & Osaka 1st-5th Gen History Gallery ──
@@ -1590,8 +1406,7 @@ export function midoSouthDetailsArt(scene: T.Scene) {
   tileBatch.block(82.0, 0.014, 41.1, 8.8, 5.8, 1, 0xffffff, checker, 0, -pi / 2, 0, plane)
   tileBatch.finish(95)
 
-  // 2. Outside Midosuji South Exit: Manneken Belgian Waffle Counter
-  const mannekenGroup = buildManneken(scene)
+  const updateSouthPassage = southPassageArt(scene)
 
   // 3. South Gate Plaza Big Sheet, AED, Granvia 1F Lockers & Osaka 1st-5th Gen History Gallery
   const southGatePlazaGroup = buildSouthGatePlaza(scene)
@@ -1616,7 +1431,7 @@ export function midoSouthDetailsArt(scene: T.Scene) {
 
   return (p: Pos) => {
     midoPaidGroup.visible = p.y >= -2 && p.y <= 8 && p.x > 25 && p.x < 145 && p.z > -82 && p.z < 75
-    mannekenGroup.visible = p.y >= -2 && p.y <= 8 && Math.hypot(p.x - mannekenCounter.x, p.z - mannekenCounter.z) < 95
+    updateSouthPassage(p)
     southGatePlazaGroup.visible = p.y >= -2 && p.y <= 10 && p.x > -88 && p.x < 135 && p.z > 18 && p.z < 155
     updateFaceGates(p)
     atrium2fGroup.visible = p.y >= 1 && p.y <= 24 && p.x > -72 && p.x < 45 && p.z > -135 && p.z < -42

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict'
 import { gunzipSync } from 'node:zlib'
 import { readFile } from 'node:fs/promises'
 import { makeGuide } from '../../../src/core/route.ts'
+import { atDestination } from '../../../src/core/map.ts'
+import { seatAt } from '../../../src/core/seating.ts'
 import { localPoint, rampPoint, contains } from '../../../src/core/world.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 import * as site from '../../../src/stations/osaka/station/eastCourtLayout.ts'
@@ -60,6 +62,43 @@ test('All 145 seats and the bakehouse use registered fixtures, with serving staf
     assert.ok(w.staff.includes(p) && p.role === 'food')
     assert.ok(Math.cos(p.yaw) > 0.95, 'staff face the cafe, not the end of the counter')
     assert.equal(w.walkY(p.x, p.y, p.z, 0.22), undefined)
+  }
+})
+
+test('Mido bakery: reach each table from the aisle and distinguish service, the loft and the paid M2', async t => {
+  const guide = await makeGuide(w, async url => gunzipSync(await readFile('public/stations/osaka/'+url)))
+  t.after(guide.dispose)
+  const ground = pin('deliMido'), loft = pin('deliLoft')
+  assert.ok(ground.arrival && loft.arrival)
+  assert.equal(w.floorLabel(loft),'2F')
+  assert.ok(seatAt(w,loft)?.id.startsWith('deliLoft:'))
+  assert.ok(seatAt(w,pin('deliMidoWindow'))?.id.startsWith('deliMido:'))
+  assert.equal(seatAt(w,pin('deliMidoReturn')),undefined)
+  assert.equal(w.floorNames[w.floorIndex(loft.y)],'M2')
+  assert.equal(w.floorLabel(pin('jrLift3Transfer')), 'M2')
+  assert.ok(!atDestination(w,pos(site.cafeDoor,0.12),ground))
+  assert.ok(!atDestination(w,{...loft,y:0},loft))
+  for (const id of ['deliMidoBakery','deliMidoTill','deliMidoReturn','deliMidoBooth']) {
+    const stop = pin(id)
+    assert.ok(stop?.arrival,id)
+    clear(stop)
+    assert.equal(w.zone(stop),stop)
+    assert.equal(atDestination(w,stop,stop.y===3?loft:ground),false)
+    for (const route of [guide(stop)(ground),guide(ground)(stop)]) assert.ok(route.length && route.every(q=>!w.paid(q)))
+  }
+  const seats = w.seats.filter(s => s.id.startsWith('deliMido:') || s.id.startsWith('deliLoft:'))
+  assert.equal(new Set(seats.map(s => s.id)).size,145)
+  for (const s of seats) {
+    clear(s.stand,0.3)
+    assert.equal(w.walkY(s.x,s.y,s.z,0.09),undefined,s.id)
+    assert.equal(seatAt(w,s.stand),s,s.id)
+    assert.ok(!w.paid(s))
+    const path = guide(ground)(s.stand)
+    assert.ok(path.length && path.every(p=>!w.paid(p)),s.id)
+    if (s.y===3) {
+      assert.equal(w.floorLabel(s.stand),'2F')
+      assert.ok(path.some(q=>q.y>1 && q.y<2 && w.onRamp(site.deliStair,q.x,q.z)),s.id)
+    }
   }
 })
 

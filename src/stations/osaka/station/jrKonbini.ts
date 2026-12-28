@@ -59,7 +59,7 @@ function shelf(b: Shop, x: number, y: number, z: number, w: number) {
   }
 }
 
-function cooler(b: Shop, x: number, z: number, w: number, seed: number) {
+export function cooler(b: Shop, x: number, z: number, w: number, seed: number) {
   const ice = 0xd9edfa
   b.block(x, 1.162, z - 0.502, w, 2.255, 0.084, 0xbccaca)
   for (const s of [-1, 1]) {
@@ -95,7 +95,7 @@ function cooler(b: Shop, x: number, z: number, w: number, seed: number) {
 }
 
 // Individual packets stand on stepped shelves, not a photographed billboard.
-function snacks(b: Shop, x: number, z: number, w: number, rows: number, seed: number) {
+export function snacks(b: Shop, x: number, z: number, w: number, rows: number, seed: number) {
   b.block(x, 0.115, z - 0.213, w, 0.183, 0.417, metal, steel)
   for (let row = 0; row < rows; row++) {
     const y = 0.247 + row * 0.249,

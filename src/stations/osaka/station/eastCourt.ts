@@ -1,11 +1,13 @@
 import * as T from 'three'
 import { glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
-import { backRooms, eastCourt, type CourtShop } from './eastCourtLayout.ts'
+import { backRooms, eastCourt, midoHeart, midoNoodles, bookStudio, midoIkari, type CourtShop } from './eastCourtLayout.ts'
+import { automaticDoor } from './publicDoor.ts'
+import { diningFurniture } from './diningFurniture.ts'
 import { downlight, glaze, plaque, print, Shop, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
-import { convenience, marketWindow, sevenBand, sevenStripe, heartMark } from './jrKonbini.ts'
+import { cooler, snacks, marketWindow, sevenBand, sevenStripe, heartMark } from './jrKonbini.ts'
 import { midoCase } from './midoCases.ts'
-import { groceryReturn, northWindow } from './eastCourtNorth.ts'
+import { groceryReturn, northWindow, bookInterior, ikariInterior } from './eastCourtNorth.ts'
 
 const marble = 0xebe6de,
   iron = 0x343231,
@@ -139,6 +141,53 @@ const noodleTitle = print(1134, 172, (c, w, h) => {
   label(c, '大阪みどう店', 939, 86, 51, '#fff2d3', 580, 'center', 318)
 })
 
+function southGrocer(b: Shop) {
+  const { site, door, till, shelves, aisles } = midoHeart
+  b.block(0,3.089,-2.914,site.width-0.248,1.533,0.143,0xf5f4ef)
+  b.block(0,3.238,-1.441,site.width-0.22,1.271,2.511,0xf7f6ee)
+  for (const [x0,x1] of [[-site.width/2+0.19,door.left],[door.right,site.width/2-0.19]]) {
+    b.block((x0+x1)/2,1.209,-0.129,x1-x0,2.247,0.038,0xbad9da,windowGlass)
+    b.block((x0+x1)/2,0.086,-0.148,x1-x0,0.135,0.194,iron,steel)
+    b.stamp(sevenStripe,(x0+x1)/2,1.526,-0.104,x1-x0,0.081)
+  }
+  for (const u of [door.left-0.045,door.right+0.045]) b.block(u,1.157,-0.118,0.091,2.312,0.198,iron,steel)
+  const checkout=b.at(till)
+  checkout.block(0,0.47,0.544,till.w,0.904,0.783,0xebece5)
+  checkout.block(0,0.941,0.538,till.w,0.06,0.839,0x666b67,steel)
+  const cashier=plaque('お会計','CHECKOUT','#0f5643')
+  for(const x of [-1.098,1.098]) {
+    terminal(checkout,x,0.972,0.651,cashier)
+    checkout.stamp(cashier,x,0.649,0.94,0.886,0.211)
+  }
+  checkout.block(0,1.769,-0.891,4.276,0.971,0.075,0x115649)
+  checkout.stamp(plaque('レジ  ·  セブンカフェ','CHECKOUT & COFFEE','#175544'),0,1.78,-0.842,3.411,0.81)
+  for (const [i,txt] of ['サンドイッチ','おにぎり','お弁当','菓子パン'].entries()) {
+    const panel=b.at({x:site.width/2-1.187, z:-3.11-3.249*i,yaw:-Math.PI/2})
+    panel.block(0,1.643,0,2.37,1.034,0.049,0x453c31,steel)
+    panel.stamp(plaque(txt,'Heart-in',['#904128','#225d51','#62433a','#b76419'][i]),0,1.646,0.03,2.276,0.932)
+  }
+  for(const [i,f] of shelves.entries()) {
+    const s = b.at(f)
+    if (i===0) snacks(s,0,f.d/2-0.059,f.w,5,7)
+    else {
+      const n=Math.ceil(f.w/2.31)
+      for(let j=0;j<n;j++) cooler(s,f.w*((j+0.5)/n-0.5),0.286,f.w/n-0.024,i+j)
+    }
+  }
+  const tags = ['おにぎり','お弁当','お菓子']
+  for(const [i,f] of aisles.entries()) {
+    const a = b.at(f)
+    for(const yaw of [0,Math.PI]) snacks(a.at({x:0,z:0,yaw}),0,0.483,f.w,5,i*3)
+    a.block(0,1.431,0,f.w,0.025,f.d-0.02,0xffefce)
+    a.stamp(plaque(tags[i],'','#07664d','#fff',176,64),-f.w/2-0.009,0.836,0,0.825,0.322,-Math.PI/2)
+  }
+  for (let i=0;i<5;i++) {
+    const x = (i-2)*1.461
+    b.block(x,3.765,-8.464,0.118,0.199,14.77,0xd3d1c2,steel)
+    for (let j=0;j<5;j++) b.block(x,3.652,-2.183-j*2.791,0.101,0.044,2.581,0xf0f6ff,glow)
+  }
+}
+
 function southWindow(b: Shop, s: CourtShop) {
   const w = s.width
   if (s.id === 14) {
@@ -151,11 +200,12 @@ function southWindow(b: Shop, s: CourtShop) {
   for (let i = -2; i <= 2; i++) downlight(b, i * w * 0.18, 2.303, -1.023, 0.154)
   if (food) {
     b.stamp(noodleTitle, 0, 2.723, -0.033, 4.784, 0.718)
-    midoCase(b.at({ x: 0, z: -0.122, yaw: 0 }), 'menya', 7.82, 4.72)
-    for (const side of [-1, 1]) b.block(side * 4.271, 1.173, -0.6, 0.722, 2.33, 1.158, 0x292423)
+    midoCase(b, 'menya', s.width, s.depth)
+    b.block(0,2.35,-3.906,w-0.22,0.098,2.124,0xfff5e4)
+    for(const x of [-3,-1,1,3]) downlight(b,x,2.302,-3.389,0.177)
   } else {
     sevenBand(b, w, false)
-    convenience(b.at({ x: 0, z: -0.14, yaw: 0 }), w - 0.469, 3.66, s.id, false)
+    southGrocer(b)
     const flank = b.at({ x: w / 2, z: -s.depth / 2, yaw: Math.PI / 2 })
     flank.block(0, 2.728, -0.121, s.depth - 0.127, 0.81, 0.116, marble)
     flank.stamp(sevenStripe, 0, 2.694, -0.038, s.depth - 0.174, 0.629)
@@ -182,8 +232,7 @@ function store(b: Shop, s: CourtShop) {
   }
   if (id === 11) return
   const north = id === 8 || id === 9 || id === 10
-  const rear = north ? 3.167 : id === 13 ? 4.062 : d - 0.158
-  b.block(0, 1.93, -rear, w - 0.328, 3.84, 0.114, north ? 0xa9a7a2 : 0xddcfbb)
+  if (id===14) b.block(0,1.93,-d+0.158,w-0.328,3.84,0.114,0xddcfbb)
   if (north) northWindow(b, id, w - 0.42)
   else {
     b.block(0, 3.477, -0.54, w - 0.023, 0.914, 0.826, marble)
@@ -197,6 +246,16 @@ export function eastCourtArt(scene: T.Scene) {
   scene.add(group)
   const b = new Shop(group)
   for (const s of eastCourt) if (s.id !== 11) store(b.at(s), s)
+  diningFurniture(b,midoNoodles.dining,{legs:iron,wood:0x68341e,top:0xd9a75f,fabric:0x6c2923})
+  const doors = [
+    automaticDoor(group,{...bookStudio.door.leaf,pocket:-1,trim:0x554433,height:2.327}),
+    automaticDoor(group,{...midoIkari.door.leaf,trim:0x322f2c}),
+    automaticDoor(group,{...midoHeart.door.leaf,stripe:0x1d8858,height:2.218}),
+  ]
+  const book = new Shop(group), grocery = new Shop(group)
+  bookInterior(book.at(bookStudio.site))
+  ikariInterior(grocery.at(midoIkari.site))
+  const bookDetails=book.compile(), groceryDetails=grocery.compile()
   for (const [x, z, X, Z] of backRooms) {
     b.block((x + X) / 2, 1.992, (z + Z) / 2, X - x - 0.012, 3.97, Z - z - 0.016, marble)
     b.block((x + X) / 2, 0.125, (z + Z) / 2, X - x - 0.008, 0.224, Z - z - 0.009, iron, steel)
@@ -204,6 +263,10 @@ export function eastCourtArt(scene: T.Scene) {
   const close = b.compile()
   return (p: Pos) => {
     group.visible = p.y > -6.03 && p.y < 6.04 && Math.abs(p.x - 136) < 114 && Math.abs(p.z + 5) < 129
-    close.visible = group.visible && Math.abs(p.x - 136) < 56 && Math.abs(p.z + 6) < 91
+    if (!group.visible) return
+    for(const door of doors) door(p)
+    close.visible = Math.abs(p.x - 136) < 56 && Math.abs(p.z + 6) < 91
+    bookDetails.visible = Math.hypot(p.x-bookStudio.site.x,p.z-bookStudio.site.z)<38
+    groceryDetails.visible = Math.hypot(p.x-midoIkari.site.x,p.z-midoIkari.site.z)<55
   }
 }

@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Group, Matrix4, Raycaster, Vector3 } from 'three'
+import { midoNoodles } from '../../../src/stations/osaka/station/eastCourtLayout.ts'
 
 const words = new Set()
 const ctx = new Proxy({ fillText: (s) => words.add(s) }, { get: (o, k) => o[k] ?? (() => ctx) })
@@ -11,7 +12,7 @@ const cases = [
   ['bento', 5.36, 2.52, ['旅の幕の内弁当', '柿の葉すし']],
   ['bento', 3.92, 1.70, ['旅の幕の内弁当', 'お茶']],
   ['warabi', 4.42, 2.87, ['本わらび餅', '元祖ぷりん大福', 'いちご大福', 'みかん大福']],
-  ['menya', 7.82, 4.72, ['食券', '鶏天うどん', 'かき揚げそば']],
+  ['menya', midoNoodles.site.width, midoNoodles.site.depth, ['食券', '鶏天うどん', 'かき揚げそば']],
   ['menyaPaid', 7.82, 8.033, ['食券', '鶏天うどん', 'かき揚げそば']],
   ['potato', 4.52, 2.74, ['ポテトアップルパイ', 'スイートポテト', '大学いも']],
 ]
@@ -28,9 +29,16 @@ for (const [kind, width, depth, tickets] of cases) {
     const face = (x, y) => new Raycaster(new Vector3(x, y, 0), new Vector3(0, 0, -1))
       .intersectObject(scene, true).find(i => !i.object.material.transparent)
     if (kind === 'menya' || kind === 'menyaPaid') {
-      for (const x of [-1.78, 1.78]) for (const y of [1.2, 1.38, 1.58])
-        assert.ok(face(x, y)?.object.material.alphaTest > 0, 'ticket screen')
+      const machines = kind === 'menya' ? midoNoodles.tickets.map(t=>t.x) : [-1.78, 1.78]
+      for (const x of machines) for (const y of [1.2, 1.38, 1.58]) {
+        const hit = kind === 'menya' ?
+          new Raycaster(new Vector3(x,y,-1.26),new Vector3(0,0,1),0,0.82).intersectObject(scene).find(i=>!i.object.material.transparent) :
+          face(x,y)
+        assert.ok(hit?.object.material.alphaTest > 0, 'ticket screen')
+      }
       assert.ok(face(0, 0.85)?.distance > 1, 'visible counter behind entrance')
+      if (kind==='menya') for (const x of [-0.67,0,0.67])
+        for (const h of [0.66,1.06,1.69]) assert.ok(face(x,h)?.distance > 2 || !face(x,h),'door blocked')
     } else assert.ok(face(0, 0.35)?.distance < 0.25, 'counter faces aisle')
     if (kind === 'bento') {
       for (const y of [0.416, 0.451, 0.548, 0.766, 0.801, 0.898])

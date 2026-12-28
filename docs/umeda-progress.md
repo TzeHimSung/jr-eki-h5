@@ -2,16 +2,43 @@
 
 [文档目录](README.md) · [现状总览](#分区与系统现状) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**2026-12-27 检查点：JR 大阪站续建至阶段 7A 东排餐饮与御堂筋闸内麺家，按要求在这里收尾。** 以 2026-12-15 前后已开放的空间为准，模拟钟从 18:18 开始。这一轮验收覆盖已接入的路线和设施，不代表全站逐铺还原已经完成。下方旧版 Phase 1–5 和各商业体的原始交付记录只作历史参考。
+**2026-12-28 检查点：JR 大阪站本体阶段 7A，停在北侧 Heart-in、星巴克、宝くじ和 11 番站台往返。** 这次把 1F 店位图闸外 5–19 号的顾客区或售柜接到实际通路，并补上两处南口地下连接。仍有[未完成的站内设施](#接手顺序)，不能把商圈贯通理解为全站逐铺验收。实景基准为 2026-12-15 前后，模拟钟从 18:18 开始。
 
-| 当前口径 | 范围 |
+| 12 月 28 日口径 | 范围 |
+| --- | --- |
+| 地图与寻路 | 大阪及已建梅田区域 **1,145 个地图目的地**（本轮净增 43），含中庭出生点为 **1,146 个寻路端点**。564 个地点按顾客区或柜前范围判定到达。商店、柜台与机器可分列，不是 1,145 家店。 |
+| 通行 | 8 处 JR 检票口、20 个导航层、335 段楼梯和扶梯、59 组可乘电梯、240 个候梯点。CROST 折返平台有独立标高，不多设地图楼层。 |
+| 座椅 | **1,392 个可操作位置**。上次 1,174 个，本轮增加 QB HOUSE 等候区 6 个、DELI CAFE mido 145 个、闸外麺家 6 个和北侧星巴克 61 个。按模型计数，不是现场逐椅实测。 |
+| 资料与巡检 | [实景子模块](development.md#实景素材子模块)大阪 1,489 份，JR 大阪站 514 份（新增 13 份）。[大阪机位](../src/stations/osaka/surveySpots.ts)共 947 个，不等于每个都在本轮复拍。 |
+
+## 本轮改动
+
+- **南口两条下行路线。** [南口布局](../src/stations/osaka/station/southPassageLayout.ts)按[站内商业图](https://www.dailyservice.co.jp/shop/map?type=osaka)区分侧别。出闸右转向西是銀座に志かわ、Manneken、小梯、御座候、観音屋和ビアードパパ，绕回闸侧才能到寄存柜。出闸左转往东才到 551 热食柜和往地铁的宽斜梯，后者有直行休息平台，不是 8 号口的既有楼梯。
+- **CROST 东段。** 小梯由 1F 向北下行，在平台折返，至[3、4 号铺之间的支廊](../src/stations/osaka/districts/underground/crostLayout.ts)。QB HOUSE 从支廊进入等候区，TOKYO SHIRTS 朝主廊；不能穿过两店之间的墙。街区 ID 和三处既有入口均保留，不把原地图偏移的中心线烘成店后一条平行通道。
+- **East Court。** [北段](../src/stations/osaka/station/eastCourtNorthLayout.ts)接入 BOOK STUDIO、episode 和 ikari 顾客区。[南段](../src/stations/osaka/station/eastCourtSouthLayout.ts)在地铁 9 号口两侧接入闸外麺家大阪みどう店和 Heart-in。闸外麺家进门右手是食券机，和闸内麺家大阪店分开。DELI CAFE mido 窗边及楼上可落座，店内二楼标识为 2F，站图仍按 M2 标高显示，与检票内夹层不相通。
+- **北侧与 11 番。** [北侧店铺](../src/stations/osaka/station/jrNorthShops.ts)从 LUCUA 对面的公共通道进入。便利店内区分复合机、换汇机和 Seven 银行 ATM，西侧门按照片保守封闭，宝くじ只到柜前。星巴克有窗边、长桌、点单和取饮区。店背票区隔墙及内衬限高，给上层 11 番步梯和扶梯留净空。闸内北侧长椅的到达范围与坐下按钮的可用距离对齐。
+- **取舍。** 详见[站内实景校对](reference/station.md)。货架、柜宽、座席分布和楼梯长度按通道净宽与照片拟合。未开放后厨、理发区或设备间，未加入交易、预约、售票或实时营业功能。
+
+## 本轮验证
+
+- **构建与资料**：Node.js 24，`npm run bake` 重建楼板、吊顶、地面开口和两份导航网；`npm run build` 通过。全站网 81,047 顶点 / 88,264 三角形，公共网 72,541 / 79,126。大阪资料库 `audit` 通过，更新索引与文件清单。参考图片仅保存在私有子模块。
+- **几何和镜头**：`npm run grid` 20 个楼层、335 段梯道及实体边缘零阻挡。`npm run sightlines` 检查 36,673 个定点视角、81,576 个换层视角，阻塞、命中、偏离均为 0。静态共面扫描 374,632 个实例，`largeDifferent` 保持 52，仍是候选数。
+- **分段实走**：每次从选站页预览大阪站并进站，三语地名交替搜索，按导航点连续转向、步行，核对到达提示和实际过闸，再退出重进。Chrome 手动 2160p 精细档分 5 趟走完 63 段（南口 16、咖啡店 8、East Court 南 11、北 13、北侧与站台 15），7 次落座起身；往返闸内麺家及 11 番分别只在南口、御堂筋口各进出一次。另在 390 × 844、DPR 2 的手机视口走 7 段，QB HOUSE 落座后触控起身。这是分阶段测试，不是手机真机或逐路线人工验收。
+
+- **画面与座位**：`npm run survey` 在最新生产构建复拍 48 个机位，画布均为 3840 × 2160，全部通过非空画面检查。[实机画廊](#实机画面)保留 8 张。逐一从 1,392 个座旁站位向中庭寻路，未发现无法选座、无路或过闸次数异常。
+
+## 历史快照
+
+### 2026-12-27 中央商业厅与东排餐饮
+
+以下是上一次检查点的数据，不用于说明当前目的地和座位总数。
+
+| 12 月 27 日口径 | 范围 |
 | --- | --- |
 | 地图与寻路 | 大阪及已建梅田区域合计 **1,102 个目的地**，加中庭出生点为 **1,103 个寻路端点**。其中 517 个地点按顾客区或柜前范围判定到达。门店、柜台和设施可分列，不能将目的地数当作店铺数。 |
 | 通行 | 20 个导航层、332 段楼梯及扶梯、59 组可乘电梯、240 个候梯点。公共路线不过闸，闸内换乘不绕出站；地图层标和楼内停层名分开。 |
 | 座椅 | **1,174 个可用座位**：站台长椅 712、11 番待合室 30、站厅和工作舱 128、中央厅北排 207、东排 77、闸内麺家 14、药局及健康服务区各 3。数量为模型中的可操作位置，不是现场逐椅测量。 |
 | 资料与巡检 | 私有[实景子模块](development.md#实景素材子模块)的大阪资料共 1,476 份，其中 JR 大阪站 501 份（本轮新增 316 份）。大阪已登记 908 个不同巡检机位，非本轮逐一实拍的数量。 |
-
-## 本轮改动
 
 - **阶段 0–1，基线和目的地。** 对照 [JR 构内图](https://eki.jr-odekake.net/premises?id=0610130)、[站内商业图](https://www.dailyservice.co.jp/shop/map?type=osaka)和有日期的实景。以 CROST 松本清店内、UMEST 103 赤福柜前为首条实走。中、英、日名称及别名共用稳定 ID；具体目的地优先于街区，隔墙、错层、错票区不判到达。搜索“赤福”首选西口独立柜，中央厅店内陈列另列。
 - **阶段 2–3，公共交通空间。** 恢复 CROST 67 号井两侧步梯和中间上、下扶梯，68/69 为分开的步梯。核对中庭、3F 3F 南北连络桥与 5F 时空广场的梯口、轿厢开门侧、回程标牌及可见楼层。对图编号不是站内路牌。独立商场在本轮只核对衔接处。
@@ -19,11 +46,9 @@
 - **阶段 5，西口至梅北。** 1F 经 AB 到 B2 联络通道，换 AC 到梅北 B1，再经 AD/AE 到对应地下站台；不能在 B2 直接横穿到站台。复核了西口和梅北的步梯、扶梯、服务区、无障碍设施、工作舱和两侧导视。
 - **阶段 6，站台与候车。** 复核 1–11、21–24 番的车厢、候车列、站台门、站钟及顶棚。11 番待合室可进出。靠近可用座位可按 `F` 或点击动作按钮坐下、起身；`E` 仍用于查看详情或乘梯。导航保留座旁走道位置，不从椅子里规划路线。列车和模拟钟在落座期间继续运行。见[站台和列车](reference/rail.md)。
 - **阶段 7A，中央厅与东排。** 绿色窗口、TiS、旅游问讯、Crosta、失物招领、健康服务、ATM、寄存柜、卫生间可达区域各自独立。中央通道的限定店、A-1 和 551 冷藏柜与商业厅分开。北块有 Entrée Marché 的西面两口和北口、旅弁当临柜、DELI CAFE 和 Karafuneya；南块有 La Palette、药局与调剂等候区、index pres、FOXY LASH 接待厅和 OPAQUE.CLIP。南廊两侧短阶和出租车方向短阶算 1F。
-- **本次停点。** 东侧走廊上的 Delicius、五右衛門、Piccolo 堂食与外带均在闸外；背后是连续票区边界。闸内麺家从两台食券机之间进入，中央 4 个立食位、两侧 14 个坐席，取餐、还盘和饮水点分列。南口闸内精算在东端，印章在西端。没有增加结算、购票或支付流程。
+- **当时停点。** 东侧走廊上的 Delicius、五右衛門、Piccolo 堂食与外带均在闸外；背后是连续票区边界。闸内麺家从两台食券机之间进入，中央 4 个立食位、两侧 14 个坐席，取餐、还盘和饮水点分列。南口闸内精算在东端，印章在西端。没有增加结算、购票或支付流程。
 
-## 本轮验证
-
-以 [开发与验证](development.md#验证矩阵) 的命令复核。当前分支合入了上游 #45 的 WebGPU 呈现和 FSR 1 设置，仍可按原画质规则使用 WebGL 2。以下只报告本次实测。
+**当时的验证。** 以 [开发与验证](development.md#验证矩阵) 的命令复核。当前分支合入了上游 #45 的 WebGPU 呈现和 FSR 1 设置，仍可按原画质规则使用 WebGL 2。以下只报告本次实测。
 
 - **数据与类型**：Node.js 24，`npm run bake` 重建楼板、吊顶及两份导航网格，`npm run build` 通过。全站网 80,665 顶点 / 87,883 三角形，闸外网 72,163 / 78,749。收紧公共网对非沿途店内过道的探索，`nomoka` → `gfoNorth6fUmekitaFloor` 的 Detour 节点预算从 45,085 回到 44,743，未提高 45,000 的回归门槛。
 - **自动化测试**：`npm test` 1,410 项全部通过，含全站有向路线和闸机次数检查。补齐 Piccolo 外侧吊顶后另跑除同一长耗时路线用例外的其余测试，1,410 项全部通过，含新增吊顶射线用例。两轮合计覆盖 1,411 项不同用例，分布于 239 个测试文件。
@@ -46,7 +71,7 @@
 | 1 番站台 | 19.4 → 20.6 | 19.9 → 21.0 | 1,293 → 1,160 | 2,906,599 → 3,067,993 |
 | 21 番站台 | 19.0 → 19.7 | 19.4 → 20.0 | 513 → 480 | 1,740,895 → 1,707,738 |
 
-## 历史快照
+### 2026-12-26 Grand Front 大阪
 
 以下按原交付日期存档，不作当前站内设施清单。当前状态与后续工作见[分区与系统现状](#分区与系统现状)和[接手顺序](#接手顺序)。
 
@@ -411,11 +436,11 @@
 
 ## 接手顺序
 
-本轮在阶段 7A 的东排餐饮停下。继续时先读[校对依据](reference/station.md)和 `references/osaka/01_osaka-station-city/jr-osaka-station/README.md`，并从选站页重走“中庭 → 中央厅东侧通道 → Piccolo 外带柜 → 南口 → 闸内麺家 → 回到中央商业厅”。以下是接手顺序，不是自动开工或全站验收声明。
+当前停在 7A 北侧店面与 11 番往返。继续时先读[校对依据](reference/station.md)和 `references/osaka/01_osaka-station-city/jr-osaka-station/README.md`。先从选站页重走“中庭 → 北侧便利店正门 → 星巴克窗边 → 御堂筋口进闸 → 北侧长椅 → 11 番 → 返回长椅 → 御堂筋口出闸”。再从 Piccolo 去南口，分别试走 Manneken 旁小梯和东侧宽斜梯。以下是接手顺序，不是自动开工或全站验收声明。
 
-1. **7A 余项。** 复核南口 14–19 号、East Court 南北段、御堂筋闸内外剩余服务点、祈祷室和相邻物业的 JR 侧门槛。先纠正旧版把 Manneken 放在御堂筋南口 551 旁的做法，分清其西侧接 CROST 3/4 号铺之间的折返小梯和更东面的地铁斜梯。不要把 67、68、69 号三处既有入口当成全部地下连接。
+1. **7A 余项。** 核对御堂筋闸内外剩余服务点、南门广场祈祷室和相邻物业的 JR 侧门槛。已有祈祷室门牌和屋顶照片，**尚未建外门**；3F 只有登记柜台，18:18 已过受理与开放时间。不要提前开放室内或凭旧图增加相邻梯道。
 2. **7B，EKI MARCHÉ 本馆。** 保留 BIO-RAL 和既有入口，逐个核对可进入区域、服务柜和设备。重新核实 F11、临时店档期及设备停用公告；不能凭旧版“50 店”或商街图上的空编号补造租户。
-3. **7C，CROST 与 UMEST。** 以地下 15 个铺位和西口 101–103、201–205 为核对起点。松本清及赤福仅是两种到达方式的首批样例。保留街区 ID，逐铺验证实际入口、外带柜、服务区和返回主廊的路径。
+3. **7C，CROST 与 UMEST。** 地下 15 个铺位中，2 号 TOKYO SHIRTS、3 号 QB HOUSE 等候区、11 号药妆店已有顾客区；4 号店侧墙可作为小梯定位，不能视为室内验收。西口保留 103 赤福柜及既有入口，核对 101–103、201–205。保留街区 ID，逐铺验证其他实际入口、外带柜、服务区和回主廊的路线。
 4. **7D，分散网点。** 继续核实 M2、3F、各站台和 5F 的门店、旅客设施与标牌，尤其是开店日在基准日之后的铺位，以及同一品牌闸内外不同分店。已完成站台候车不等于所有独立售卖点已验收。
 5. **阶段 8–9。** 仍需核对未联动的电子设备、完成 JR WEST LABO 触控演出与退出恢复，再把全站清单、正反向行程和两端实机画面逐项核销。已有巨幕显示不等于玩家触控演出已交付。
 
@@ -485,12 +510,23 @@
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **908 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **947 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
 
-本轮短回归：先做完整构建，再选需要核对的机位。检查相邻店名、室内回望门口、两段斜坡、东西两侧的票区和座旁通道。浏览器实走另按[验证矩阵](development.md#验证矩阵)从选站页进入。
+本轮短回归：从不同方向检查南口梯井与柜前、临街玻璃门、楼上座席和 11 番通道。定点巡检不能替代从选站页进入的双向实走。
 
 ```sh
 npm run build
+npm run survey -- south-windows-west mido-manneken-south south-stair-down south-stair-up south-stair-turn south-stair-lockers
+npm run survey -- south-metro-down south-metro-up crost-qb-return crost-shirts-east crost-shirts-aisle south-metro-sign
+npm run survey -- east-mido-entry east-mido-ticket east-mido-tables east-mido-pass east-mido-return east-heart-front
+npm run survey -- east-heart-interior east-heart-exit deli-door deli-bakery deli-loft book-in
+npm run survey -- book-travel book-out episode-entry episode-north episode-south ikari-entry
+npm run survey -- ikari-deli ikari-wine ikari-aisle ikari-out north-jr-heart north-jr-devices
+npm run survey -- north-jr-side north-jr-lottery north-jr-coffee north-jr-counter north-jr-tables north-jr-coffee-out
+npm run survey -- north-jr-paid central-piccolo-front south-stamp-inner mido-noodles-standing mido-56 mido-eleven
+node --experimental-strip-types --test tests/stations/osaka/south-passage-art.test.mjs tests/stations/osaka/jr-north-shops.test.mjs tests/stations/osaka/east-court.test.mjs tests/stations/osaka/deli-cafe.test.mjs
+
+# 上一次的中央厅、站台和售柜保留路径
 npm run survey -- central-midori-interior central-north-crosta central-entree-interior central-deli-north-main central-deli-south central-karafune-front
 npm run survey -- la-palette-front court-pharmacy-north court-index-west court-foxylash-lobby court-opaque-east central-steps-taxi-return
 npm run survey -- central-delicius central-goemon-room central-piccolo-front central-piccolo-counter mido-noodles-tickets mido-noodles-standing mido-noodles-return
@@ -544,9 +580,23 @@ node --experimental-strip-types tools/coplanar.mjs --details
 
 下图为各阶段的浏览器实机截图（在 `2160p` 4K 预算下渲染并按巡检窗口尺寸保存，均非现场照片；较早的交付图保留当时的模型状态）。
 
+### 2026-12-28 JR 大阪站：南口、CROST、East Court 与北侧店面
+
+从本轮手动 2160p 精细档的 48 个机位中选取 8 张。图中的店面、标牌和商品均由游戏绘制；[复现命令](#复现)包括室内回望与两侧梯口。
+
+| 1F 南口外的 Manneken 和小梯 | B1 支廊，右侧为 QB HOUSE |
+| --- | --- |
+| [![1F 南口外的 Manneken 和小梯](umeda-progress/mido-manneken-south.jpg)](umeda-progress/mido-manneken-south.jpg) | [![B1 支廊，右侧为 QB HOUSE](umeda-progress/south-stair-up.jpg)](umeda-progress/south-stair-up.jpg) |
+| 南口以东独立的地铁宽斜梯 | 闸外麺家进门右侧的食券机 |
+| [![南口以东独立的地铁宽斜梯](umeda-progress/south-metro-sign.jpg)](umeda-progress/south-metro-sign.jpg) | [![闸外麺家进门右侧的食券机](umeda-progress/east-mido-ticket.jpg)](umeda-progress/east-mido-ticket.jpg) |
+| 御堂筋北口旁的 BOOK STUDIO | episode 中央展示与两侧开口 |
+| [![御堂筋北口旁的 BOOK STUDIO](umeda-progress/book-in.jpg)](umeda-progress/book-in.jpg) | [![episode 中央展示与两侧开口](umeda-progress/episode-entry.jpg)](umeda-progress/episode-entry.jpg) |
+| ikari 后排熟食与寿司区 | 北侧星巴克，入口在浅色柱东侧 |
+| [![ikari 后排熟食与寿司区](umeda-progress/ikari-deli.jpg)](umeda-progress/ikari-deli.jpg) | [![北侧星巴克，入口在浅色柱东侧](umeda-progress/north-jr-coffee.jpg)](umeda-progress/north-jr-coffee.jpg) |
+
 ### 2026-12-27 JR 大阪站：换乘、候车和中央商业厅
 
-以下 10 张选自本轮同一生产构建的 54 个机位。[复现命令](#复现)可重拍相同位置。店内和站台画面均由本项目绘制，不是资料库原图。
+以下 10 张选自12 月 27 日同一生产构建的 54 个机位。[复现命令](#复现)可重拍相同位置。店内和站台画面均由本项目绘制，不是资料库原图。
 
 | 中央 M2 通往 1、2 番的梯组 | 梅北 21、22 番返回 B1 的步梯与扶梯 |
 | --- | --- |

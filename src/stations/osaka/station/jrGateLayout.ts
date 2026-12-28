@@ -5,6 +5,9 @@ export const umekitaFrame = { x: -184, z: -169, yaw: 0.54 } as const
 // The public restaurants sit in a recess of the paid hall. The return
 // meets the west end of South Gate, not the north end of East Passage.
 export const midoCorner = { x0:53, x1:61.965, z0:15.734, z1:46, y:0 }
+// Underside of flight 45 limits both the ticket partition and the cafe
+// lining inside it. Neither may rise into the M2 stair or belt.
+export const midoNorthRecess = { x0:midoCorner.x0, x1:78.083, z0:-60, z1:-49.674, y:0, height:2.603 }
 const southAxis=79
 
 // Local +v follows the line of cases. Widths are centre-to-centre and

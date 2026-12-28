@@ -3,9 +3,10 @@ import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { signMaterial, umedaHangingSign } from '../signage/index.ts'
 import { EAST_PASSAGE_BOUNDS, INTERIOR_FLOOR_Y, eastPassagePanels } from './centralServiceLayout.ts'
-import { midoCorner } from './jrGateLayout.ts'
+import { midoCorner, midoNorthRecess } from './jrGateLayout.ts'
 import { courtDiningArt } from './courtDiningArt.ts'
 import { eastDiningArt } from './eastDiningArt.ts'
+import { jrNorthShopsArt } from './jrNorthShopsArt.ts'
 import { courtPharmacyArt } from './courtPharmacyArt.ts'
 import { southCourtArt } from './southCourtArt.ts'
 import { laPaletteArt } from './laPaletteArt.ts'
@@ -86,8 +87,9 @@ function buildEastPassage(parent: T.Object3D) {
 
   // The fare boundary returns east behind the restaurants. Stop the
   // skirting and sconces here rather than running across their doors.
-  b.block(52.78,0.16,(midoCorner.z0-59.5)/2,0.12,0.32,midoCorner.z0+59.5,0x383a40,steel)
-  for (let z = -54; z < midoCorner.z0; z += 12) {
+  const end = midoNorthRecess.z1
+  b.block(52.78,0.16,(midoCorner.z0+end)/2,0.12,0.32,midoCorner.z0-end,0x383a40,steel)
+  for (let z = -42; z < midoCorner.z0; z += 12) {
     b.block(52.78, 2.24, z, 0.1, 0.64, 0.18, 0x6b402c, steel)
     b.block(52.72, 2.24, z, 0.04, 0.46, 0.12, 0xffecc6, glow)
   }
@@ -196,6 +198,7 @@ export function centralCourtArcades(scene: T.Scene) {
   const east = buildEastPassage(scene)
   const cafes = courtDiningArt(scene)
   const restaurants = eastDiningArt(scene)
+  const north = jrNorthShopsArt(scene)
   const pharmacy = courtPharmacyArt(scene)
   const south = southCourtArt(scene)
   const palette = laPaletteArt(scene)
@@ -204,6 +207,7 @@ export function centralCourtArcades(scene: T.Scene) {
     east.visible = p.y >= -4.5 && p.y <= 11.5 && p.x > -20 && p.x < 125 && Math.abs(p.z + 7) < 115
     cafes(p,time)
     restaurants(p,time)
+    north(p,time)
     pharmacy(p,time)
     south(p)
     palette(p,time)

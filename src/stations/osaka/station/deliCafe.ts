@@ -189,14 +189,18 @@ function service(base: Shop) {
 const brassTone = 0xc29760
 function furniture(base: Shop, f: CafeSeat, index: number) {
   const b = base.at(f)
-  const { w, seats: n } = f
+  const { w, chairs } = f
+  const n = chairs.length
+  const tint = [0x7a532f, 0x957451, 0x563634, 0x75716a][index % 4]
+  for (const [i,seat] of chairs.entries()) {
+    // The chair model's +Z is its backrest, not the passenger's gaze.
+    chair(b,seat.x,seat.z,seat.yaw+pi,f.bar?(i%2?0x614639:0x784d32):tint,f.bar)
+  }
   if (f.bar) {
     const h = 0.984
     ledge(b, 0, h, 0.32, w, 0.597, oak)
     b.block(0, 0.493, 0.548, w - 0.098, 0.94, 0.152, walnut, wood)
-    for (let i = 0; i < n; i++) {
-      const x = w * ((i + 0.5) / n - 0.5)
-      chair(b, x, -0.33, pi, i % 2 ? 0x614639 : 0x784d32, true)
+    for (const [i,{x}] of chairs.entries()) {
       b.block(x, h + 0.063, 0.539, 0.187, 0.142, 0.056, soot)
       for (const d of [-1, 1]) {
         b.block(x + d * 0.04, h + 0.063, 0.508, 0.057, 0.09, 0.016, cream)
@@ -207,13 +211,11 @@ function furniture(base: Shop, f: CafeSeat, index: number) {
     }
     return
   }
-  const tint = [0x7a532f, 0x957451, 0x563634, 0x75716a][index % 4]
   const len = n === 2 ? 0.872 : 1.497
   b.block(0, 0.721, 0, 0.818, 0.064, len, index % 3 ? oak : walnut, wood)
   for (const z of n === 2 ? [0] : [-0.402, 0.402]) {
     b.block(0, 0.045, z, 0.586, 0.069, 0.482, soot, steel)
     b.round(0, 0.371, z, 0.083, 0.642, soot, steel)
-    for (const s of [-1, 1]) chair(b, s * 0.751, z, s * side, tint)
   }
   if (index % 4 === 1) {
     cup(b, 0.085, 0.753, 0.087, ivory)
