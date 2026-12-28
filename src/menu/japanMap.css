@@ -111,6 +111,12 @@
   opacity: 0;
   transition: opacity 160ms cubic-bezier(0.4, 0, 1, 1);
 }
+.city-node:focus,
+.city-node:focus-visible,
+.future-city:focus,
+.future-city:focus-visible {
+  outline: none;
+}
 .future-city:focus-visible .future-ring, .future-city:hover .future-ring { stroke: #ffc34c; stroke-width: 2px; }
 .city-node { cursor: pointer; pointer-events: bounding-box; }
 .city-node:focus-visible .city-rim, .city-node:hover .city-rim { stroke-width: 4; }
