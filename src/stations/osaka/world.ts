@@ -31,7 +31,7 @@ import { landingEdges, platformEdges } from './station/flightEdges.ts'
 import postBases from './generated/postBases.json' with { type: 'json' }
 import { postObstacles } from './city/streetPosts.ts'
 export { cameraCeilings } from './station/cameraCeilings.ts'
-import { areas, fixtures as indoorFixtures, obstacles, levels, floorNames, ramps, gates } from './layout.ts'
+import { areas, fixtures as indoorFixtures, obstacles, levels, pavingHeights, floorNames, ramps, gates } from './layout.ts'
 import { east, arcade, hankyu, movingWalk, nu, nuTree } from './districts/east/eastLayout.ts'
 import { herbisFloor } from './lifts/herbisLiftLayout.ts'
 import { servicePlan, serviceClerk } from './districts/underground/diamorWestLayout.ts'
@@ -80,7 +80,7 @@ import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { platformSeats, seatingPlan } from './rail/platformSeating.ts'
 import { platformServices } from './rail/platformServices.ts'
 import { waitingPlan, waitingSeats } from './rail/waitingRoomLayout.ts'
-import { cafeStaff, courtPlan } from './station/eastCourtLayout.ts'
+import { cafeStaff, courtPlan, midoLoft, midoSeats, midoNoodles, midoRetailStaff, midoCustomerRooms } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
 import { lucuaB1MeetingPoints, lucuaB1Plan, lucuaB1Staff } from './districts/north/lucuaB1Layout.ts'
@@ -237,6 +237,8 @@ import { lostHeight, lostPlan, lostStaff } from './station/lostPropertyLayout.ts
 import { islandsPlan, islandsStaff } from './station/centralIslandsLayout.ts'
 import { courtDining, deliBounds, parfaitBounds, cafeStaff as northCourtStaff, northCourtSeats } from './station/courtDiningLayout.ts'
 import { eastDiningPlan, eastDiningBounds, eastDiningStaff, eastDiningSeats } from './station/eastDiningLayout.ts'
+import { southPassage, southPassageZone } from './station/southPassageLayout.ts'
+import { jrNorthShops, northCoffee, northHeart, jrNorthRooms } from './station/jrNorthShops.ts'
 import { entreePlan, entreeBounds, entreeStaff } from './station/entreeLayout.ts'
 import { pharmacyPlan, pharmacyBounds, pharmacyStaff, pharmacySeats } from './station/courtPharmacyLayout.ts'
 import { palettePlan, paletteBounds, paletteStaff } from './station/laPaletteLayout.ts'
@@ -254,6 +256,8 @@ import {
   CROST_AISLE,
   crostMeetingPoints,
   crostPlan,
+  crostQb,
+  qbSeats,
   crostStaff,
 } from './districts/underground/crostLayout.ts'
 import {
@@ -323,10 +327,18 @@ export { gates as ticketLines }
 export { osakaDepartures as departures } from './rail/departuresInfo.ts'
 import { staff as storeStaff } from './districts/interiors/interiorLayout.ts'
 import { counterStaff } from './districts/interiors/retailRows.ts'
-export const seats = [...platformSeats, ...waitingSeats, ...dotHealthSeats, ...hallSeats, ...northCourtSeats, ...pharmacySeats, ...eastDiningSeats, ...menyaSeats]
+export const seats = [
+  ...platformSeats, ...waitingSeats, ...dotHealthSeats, ...hallSeats, ...northCourtSeats,
+  ...pharmacySeats, ...eastDiningSeats, ...menyaSeats, ...qbSeats, ...midoSeats, ...midoNoodles.dining.seats,
+  ...northCoffee.dining.seats,
+]
 export const staff = [
   ...storeStaff,
   ...cafeStaff,
+  ...midoNoodles.staff,
+  ...midoRetailStaff,
+  ...northCoffee.staff,
+  ...northHeart.staff,
   ...busStaff,
   maruStaff,
   newEraClerk,
@@ -510,6 +522,8 @@ places.push(
   ...entreePlan.pins,
   ...pharmacyPlan.pins,
   ...eastDiningPlan.pins,
+  ...southPassage.pins,
+  ...jrNorthShops.pins,
   ...palettePlan.pins,
   ...southCourtPlan.pins,
   ...paidServices.pins,
@@ -658,6 +672,7 @@ export function grandFrontFloor(p: Pos) {
 }
 const splitLevelLifts = { lifts: [...allPaidBankLifts, ...allPublicBankLifts].filter((b) => b.displayCodes) }
 export function floorLabel(p: Pos) {
+  if (contains(midoLoft,p.x,p.z) && levels[floorIndex(p.y,p)] === midoLoft.y) return '2F'
   const bank = liftAt(splitLevelLifts, p)
   if (bank) return liftDisplay(bank, bank.numbers[bank.levels.indexOf(p.y)])
   return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames[floorIndex(p.y, p)]
@@ -670,7 +685,7 @@ export const navZones: readonly NavZone[] = [
   // The customer aisles are destinations, not public transit links.
   // Reuse the south commercial flag: a query includes both endpoints'
   // sectors, while long routes need not explore every rack and table.
-  ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds].map(
+  ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds, ...midoCustomerRooms, ...jrNorthRooms].map(
     ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),
   ),
   // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
@@ -732,11 +747,24 @@ export function paid(p: Pos) {
   )
 }
 
-const pavingAt = floorLookup(surfaces, levels)
+const pavingAt = floorLookup(surfaces, pavingHeights)
+function pavingIndexFor(y: number) {
+  for (let i = levels.length; i < pavingHeights.length; i++)
+    if (Math.abs(pavingHeights[i] - y) <= 0.45) return i
+  return floorIndex(y)
+}
 export function surfaceAt(x: number, y: number, z: number) {
-  return pavingAt(floorIndex(y), x, z)
+  return pavingAt(pavingIndexFor(y), x, z)
 }
 export const exposed = exposedEdges(surfaces, ramps, surfaceAt)
+// The B1 barber's north return is below a second flight. The tunnel
+// lining stops at the room soffit, not at the generic 4.4 m panel top.
+for (const wall of exposed) {
+  const { room, shop } = crostQb
+  if (wall.y === room.y && Math.abs(wall.z-shop.z0)<0.1 && Math.abs(wall.Z-shop.z0)<0.1 &&
+      Math.min(wall.x,wall.X) >= shop.x0-0.1 && Math.max(wall.x,wall.X) <= shop.x1+0.1)
+    wall.h = room.h
+}
 const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims')
 const wells = landingEdges(ramps, surfaceAt)
 export const upperRails = wells.top
@@ -744,11 +772,12 @@ export const wallEdges = [...exposed, ...upperRails, ...galleryRims, ...platform
 // The camera can look over a kerb or along the sloping stringers.
 const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street')
 const borders = [...wallEdges, ...kerbs, ...wells.bottom].map(wallBounds)
-export const solidLevels = levels.map((y) => [
+const pavingSolids = pavingHeights.map((y) => [
   ...[...fixtures, ...obstacles, ...borders].filter((s) => s.y === y),
   ...(y === 0 || y === 6 ? buildings.filter((b) => b.y < y + 1.96 && b.top > y + 0.3) : []),
 ])
-const solids = solidLevels.map((list) => indexAt(list, (s) => s, 3))
+export const solidLevels = pavingSolids.slice(0, levels.length)
+const solids = pavingSolids.map((list) => indexAt(list, (s) => s, 3))
 export function walkY(x: number, y: number, z: number, clearance = 0.3): number | undefined {
   for (const r of localRamps(x, z)) {
     if (!onRamp(r, x, z, 0.00012)) continue
@@ -775,8 +804,8 @@ export function walkY(x: number, y: number, z: number, clearance = 0.3): number 
     // Clearance is measured to the inclined underframe, not the treads.
     if (y < r.to.y + 0.1 && y >= r.from.y - 0.1 && h - y < underpassHeight && h - y > -0.42) return
   }
-  const i = floorIndex(y),
-    floor = levels[i]
+  const i = pavingIndexFor(y),
+    floor = pavingHeights[i]
   const height = floor === 3 ? mezzanineY(x,z) : floor === 0 ? (z < 0 ? lostHeight(x,z) : courtHeight(x,z)) : floor
   if (Math.abs(height - y) > 0.45 || solids[i](x, z).some((s) => contains(s, x, z, clearance))) return
   if (pavingAt(i, x, z)) return height
@@ -1422,6 +1451,7 @@ const tokiFlights = ramps.filter((r) => r.from.y === 12 && r.to.y === 18 && toki
   contains(a, r.to.x, r.to.z, 0.12),
 ))
 const plazaMarker = places.find((a) => a.id === 'tokiPlaza')!
+const southMarker = places.find((a) => a.id === 'southTicketGate')!
 const crossingMarker = jrCrossingPlan.pins[0]
 const crossingArea = { ...crossing, y: crossingMarker.y }
 const bridgeLandmarks = ['northSouthBridge', 'bridgeGate', 'eastSkyDeck', 'eastSkyCorridor', 'westSkyCorridor']
@@ -1483,6 +1513,8 @@ export function zone(p: Pos) {
     }
   }
   if (!inPaid) {
+    const south = southPassageZone(p, southMarker)
+    if (south) return south
     const pubLift = liftAt(publicLiftBanks, p)
     if (pubLift) {
       const door = publicLiftDoors.find(({ pin, bank }) => pin.y === p.y && bank === pubLift)

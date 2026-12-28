@@ -218,7 +218,7 @@ export function wayfinding(scene: T.Scene) {
         const yaw = w > d ? 0 : Math.PI / 2,
           len = Math.max(w, d)
         const mezz = a.x0 < -15 && a.x1 > -120
-        const h = mezz ? 2.77 : 3.98
+        const h = a.height ?? (mezz ? 2.77 : 3.98)
         b.block(x, h / 2, z, len, h, 0.26, 0xd8d7d2, steel, yaw)
         for (const y of [0.17, 1.08, h - 0.19])
           b.block(x, y, z, len - 0.012, 0.113, 0.29, 0x58636c, steel, yaw)

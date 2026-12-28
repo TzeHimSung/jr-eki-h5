@@ -199,7 +199,10 @@ test('Dining level 4F is real, but the Toki and platform stairs never announce a
     for (let i = 0; i <= 20; i++) {
       const p = rampPoint(r, (r.length * i) / 20)
       const h = w.levels[w.floorIndex(p.y, p)]
-      assert.ok(h === r.to.y || h === r.from.y, JSON.stringify({ from: r.from, to: r.to, p, h }))
+      // A local switchback landing belongs to B1, not a selectable
+      // intermediate floor. Both physical ends still map to real stories.
+      const ends = [r.from.y,r.to.y].map(y => w.levels[w.floorIndex(y)])
+      assert.ok(ends.includes(h), JSON.stringify({ from: r.from, to: r.to, p, h }))
     }
   const t = w.ramps.find((r) => r.to.y === 18 && r.from.y === 12 && r.from.x === 0)
   const half = rampPoint(t, t.length * 0.55)

@@ -45,7 +45,9 @@ test('The double doorway, corner return and bookshop register the north approach
   assert.ok(contains(returnFront, counter.x, counter.z))
   assert.ok(w.fixtures.includes(returnFront))
   assert.equal(w.walkY(counter.x, 0, counter.z, 0.15), undefined)
-  assert.ok(w.walkY(shop.x + 0.4, 0, shop.z, 0.25) === undefined)
+  // The OSM marker sits on the recessed entrance, not a solid window.
+  clear({x:shop.x+0.4,y:0,z:shop.z})
+  assert.equal(w.walkY(shop.x+0.4,0,shop.z-1.5,0.25),undefined)
   const p = pin('midoNorthExit')
   assert.ok(p?.jp.includes('御堂筋北口') && near(p, [door.x, door.z]) < 4.05)
   clear(p)

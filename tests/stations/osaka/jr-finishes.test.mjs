@@ -174,10 +174,13 @@ test('The lower stairs rise into an actual soffit, not an unlined opening throug
   }
 })
 
-test('The hall ceiling closes the public return behind Piccolo without dropping lights into the restaurant', () => {
+test('The ceiling stays over Piccolo, the south counter backs and the public turn around them', () => {
   tick(0, {x:56,y:0,z:43.1})
-  for (const [x,z] of [[53.46,43.751],[55.95,42.645],[58.443,44.272],[61.276,45.66]]) {
-    assert.equal(walkY(x,0,z),0)
+  // The previously open placeholder is occupied by 17-19 and the CROST
+  // well. Keep the original roof probes and follow the public corner too.
+  for (const [x,z] of [[53.46,43.751],[55.95,42.645],[58.443,44.272],[61.276,45.66],
+    [49.5,43.751],[49.5,51.12],[53.46,52.877],[57.963,52.877]]) {
+    assert.equal(walkY(x,0,z),x>51&&z<52 ? undefined:0)
     const hits=ray(scene,x,1.64,z,0,1,0,2.72)
     assert.ok(hits.some(h=>h.point.y>3.82&&h.point.y<4.24),[x,z].join())
   }

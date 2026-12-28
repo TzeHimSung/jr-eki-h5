@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
 import { Shop, shell, terminal, plaque, print } from '../interiors/interiorArt.ts'
+import { southReturn } from '../../station/southPassageLayout.ts'
 import {
   drawArrow,
   drawOperatorBadge,
@@ -38,6 +39,9 @@ import {
   WELL_TOP_WORLD_Y,
   crostAdColumns,
   crostPharmacy,
+  crostQb,
+  crostShirts,
+  qbSeats,
   crostEntrances,
   crostFlights,
   crostNorthReturn,
@@ -926,13 +930,13 @@ function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: 
     // Central warm walnut showcase table
     b.block(cx, 0.46, faceZ - 0.66, 2.2, 0.82, 0.74, walnutWood, solid)
     b.block(cx, 0.89, faceZ - 0.66, 2.26, 0.05, 0.78, 0xc79d6c, steel)
-    // Linear black recessed ceiling light tracks
     for (let k = -2; k <= 2; k++) {
-      b.block(cx + k * 2.0, 2.74, faceZ - 0.68, 0.12, 0.05, 1.16, crostTrimDark, steel)
+      b.block(cx + k * w / 6, 2.74, faceZ - 0.68, 0.12, 0.05, 1.16, crostTrimDark, steel)
+      b.block(cx + k * w / 6, 2.74, faceZ - 0.68, 0.12, 0.05, 1.16, crostTrimDark, steel)
       b.block(cx + k * 2.0, 2.71, faceZ - 0.68, 0.06, 0.025, 1.08, 0xfff0d0, glow)
     }
     // Flanking walnut cubbies with folded white/light-blue shirts & tailored suit rails
-    for (let x = shop.x0 + 0.9; x <= shop.x1 - 0.9; x += 1.55) {
+    for (let x = shop.x0 + 0.9; x <= shop.x1 - 1.43; x += 1.55) {
       b.block(x, 1.38, backZ + 0.32, 0.08, 2.38, 0.42, walnutWood, solid)
       for (const h of [0.72, 1.18, 1.64, 2.1]) {
         b.block(x + 0.68, h, backZ + 0.32, 1.32, 0.05, 0.36, walnutWood, solid)
@@ -950,19 +954,6 @@ function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: 
       for (const h of [0.55, 0.95, 1.35, 1.75]) {
         b.block(x, h, backZ + 0.4, 1.66, 0.14, 0.18, [0x29a359, 0xe86c25, 0x2b84d4, 0xd83232][Math.floor(h * 3) % 4], brightWhiteWallMat)
       }
-    }
-    return
-  }
-
-  if (shop.style === 'qbHouse') {
-    // Blue QB HOUSE mirror stations & red/yellow/green availability light
-    b.block(shop.x0 + 0.45, 2.1, faceZ + 0.04, 0.24, 0.68, 0.12, crostTrimDark, steel)
-    b.dot(shop.x0 + 0.45, 2.3, faceZ + 0.1, 0.12, 0.12, 0.06, 0x28d160, glow)
-    b.dot(shop.x0 + 0.45, 2.1, faceZ + 0.1, 0.12, 0.12, 0.06, 0xf2c829, glow)
-    b.dot(shop.x0 + 0.45, 1.9, faceZ + 0.1, 0.12, 0.12, 0.06, 0xe83b3b, glow)
-    for (const s of [-0.9, 0.9]) {
-      b.block(cx + s, 1.48, backZ + 0.28, 0.92, 1.5, 0.08, 0xd7ebf5, glow)
-      b.block(cx + s, 0.56, faceZ - 0.65, 0.54, 0.92, 0.54, qbBlue, steel)
     }
     return
   }
@@ -988,10 +979,107 @@ function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: 
   }
 }
 
+function southCorner(parent: T.Group) {
+  const root = new Shop(parent)
+  const { room: salon, fittings: [ticket, bench, service] } = crostQb
+  const q = root.at(salon.site)
+  const ink = 0x202630
+  shell(q, salon, 0xf0efea, 0xf3f4f1, ink, 2.257)
+  q.block(0, 0.012, -salon.d/2, salon.w-0.13, 0.026, salon.d-0.02, 0xd2d4d4)
+  q.block(1.257, 1.239, -0.072, 0.622, 2.476, 0.1, 0x45484c)
+  q.stamp(plaque('QB','HOUSE','#162a45','#fff',196,206), 1.257,1.5,-0.012,0.51,0.538)
+  q.block(-0.383,2.385,0.394,0.083,0.306,0.831,ink,steel)
+  const blade = plaque('QB HOUSE','','#18283b','#fff',354,118)
+  for (const side of [-1,1]) q.stamp(blade,-0.383+side*0.05,2.385,0.394,0.802,0.268,side*halfPi)
+  q.block(-1.216,1.895,-0.057,0.156,0.49,0.183,ink,steel)
+  for (const [i, col] of [0x30594c,0xffb313,0x6b2827].entries())
+    q.oval(-1.216,1.744+i*0.15,0.033,0.118,0.118,0.052,col,i===1?glow:solid)
+  const box = q.at(ticket)
+  box.block(0,0.802,0,ticket.w,1.604,ticket.d,0xe5eaf0,steel)
+  box.block(0,1.286,0.298,0.48,0.33,0.032,ink)
+  box.stamp(plaque('ご利用券','TICKET','#015e99'),0,1.285,0.32,0.422,0.2)
+  for (const y of [0.822,0.944]) box.block(-0.016,y,0.3,0.29,0.041,0.042,ink)
+  const waiting = q.at(bench)
+  waiting.block(0,0.231,0,0.48,0.402,bench.d-0.03,0x867761)
+  for (const seat of qbSeats) {
+    const z = salon.site.x - seat.x - bench.z
+    waiting.soft(0,seat.height-0.06,z,0.59,0.12,0.695,qbBlue)
+    waiting.soft(0.238,0.769,z,0.116,0.59,0.69,0x506f8d)
+  }
+  q.block(0,1.235,service.z+service.d/2,service.w,2.46,0.054,0xcce1ed,shopGlass)
+  for (let i=0;i<4;i++) {
+    const z = -7.56-i*1.89
+    q.block(-1.352,1.125,z,0.208,2.178,1.72,0xac8966)
+    q.block(-1.238,1.485,z,0.041,1.087,0.963,0xd9edfa,glow)
+    q.round(0.037,0.249,z,0.426,0.495,0xb3b9bf,steel)
+    q.soft(0.038,0.655,z,0.77,0.32,0.71,ink)
+    q.soft(0.376,0.972,z,0.162,0.682,0.689,ink)
+  }
+  for (let z=-0.74;z>-salon.d;z-=2.13) q.block(-0.17,2.432,z,1.359,0.033,0.159,0xf0faff,glow)
+
+  const { room, fittings:[rack, ...stands] } = crostShirts
+  const b = root.at(room.site)
+  shell(b, room, 0xe0d6c6, 0xfff7ec, 0x50433e, 2.69)
+  b.block(0,0.016,-room.d/2,room.w-0.16,0.024,room.d-0.01,0xbb9272)
+  const linen = [0xeff5f8,0x657187,0xb4c6da,0xf4f2e7,0xbc959e,0x324455]
+  const collar = print(128,128,c => {
+    c.fillStyle='#36343663'
+    c.beginPath()
+    c.moveTo(31,0); c.lineTo(64,39); c.lineTo(97,0); c.fill()
+    c.fillStyle='#f5f3f1bd'
+    c.beginPath()
+    c.moveTo(20,13); c.lineTo(31,0); c.lineTo(64,37); c.lineTo(41,55); c.fill()
+    c.beginPath()
+    c.moveTo(108,13); c.lineTo(97,0); c.lineTo(64,37); c.lineTo(87,55); c.fill()
+    c.fillRect(61,39,5,89)
+    c.fillStyle='#eae7df'
+    c.fillRect(79,82,32,19)
+    c.fillStyle='#353c45'
+    for (const y of [48,76,104]) c.fillRect(62,y,3,3)
+    label(c,'SLIM',95,92,10,'#384a5b',700,'center')
+  })
+  const r = b.at(rack)
+  r.block(0,1.251,-0.176,rack.w,2.49,0.13,walnutWood)
+  for (let i=0;i<12;i++) {
+    const x = (i-5.5)*1.149
+    for (const h of [0.224,0.753,1.282,1.811]) {
+      r.block(x,h,0,1.136,0.043,0.49,0x927158)
+      for (let j=-1;j<=1;j++) {
+        const tone = linen[(i*3+j+Math.floor(h*4.4)+1)%linen.length]
+        r.block(x+j*0.348,h+0.184,0.061,0.322,0.314,0.328,tone)
+        r.stamp(collar,x+j*0.348,h+0.184,0.23,0.319,0.311)
+      }
+    }
+    r.block(x-0.569,1.271,0,0.04,2.398,0.49,walnutWood)
+    b.block(x,3.049,-1.67,0.71,0.041,0.11,0xfff7d8,glow)
+  }
+  for (const [i,f] of stands.entries()) {
+    const s = b.at(f)
+    s.block(0,0.127,0,f.w,0.216,f.d,0x49352a)
+    for (const k of [-0.647,0.647]) s.block(k,0.761,0,0.04,1.096,0.04,ink,steel)
+    s.block(0,1.298,0,1.35,0.041,0.04,ink,steel)
+    for (let j=0;j<10;j++) {
+      const x=(j-4.5)*0.116
+      s.block(x,0.802,0,0.102,0.757,0.416,linen[(i+j)%linen.length])
+      s.block(x,1.22,0,0.069,0.099,0.15,0xc9ac82)
+    }
+  }
+  b.block(0,3.19,-0.08,room.w,0.89,0.237,ink)
+  b.stamp(plaque('TOKYO SHIRTS','BRICK HOUSE','#242c3c','#fff',1040,128),0,3.18,0.054,5.6,0.69)
+  const { lower, passage } = southReturn
+  root.block(passage.x0-0.053,1.79,48.52,0.093,3.578,6.55,walnutWood)
+  root.block(passage.x0-0.017,1.52,48.47,0.054,1.62,3.87,0x302722)
+  root.stamp(plaque('SUIT SELECT','CROST OSAKA','#3e3029','#e7ccac'),passage.x0+0.021,1.52,48.47,2.04,0.49,halfPi)
+  root.block(lower.from.x,2.657,48.38,2*lower.w+0.084,0.113,6.21,0xe6e4de)
+  for (const z of [46.22,48.33,50.44]) root.block(lower.from.x,2.586,z,0.8,0.029,0.096,0xf8f6e7,glow)
+  return root.compile()
+}
+
 function buildCrostStorefronts(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
 
   for (const shop of crostTenants) {
+    if (shop === crostQb.shop || shop === crostShirts.shop) continue
     const w = shop.x1 - shop.x0
     const d = shop.z1 - shop.z0
     const cx = (shop.x0 + shop.x1) / 2
@@ -1265,38 +1353,13 @@ function buildCrostNorthAlcoves(b: Batch) {
       )
       b.wall(cx, 2.38, z1 + 0.125, bannerW, bannerH, 0, heroMat)
 
-    } else if (alc.id === 'crostCentralEastWall') {
+    } else {
       const face = umedaFaceMaterial({
         jp: 'JR大阪駅 中央口', en: 'Central Gate', arrow: 'left', floor: '1F',
         badges: ['JR'], icons: ['stairs', 'escalatorUp'],
       }, 4.6, 0.78, 'jrExit', 'CROST north central stairs')
       b.block(cx, 2.45, z1 + 0.04, 4.7, 0.86, 0.1, crostTrimDark, steel)
       b.wall(cx, 2.45, z1 + 0.115, 4.6, 0.78, 0, face)
-    } else {
-      // Side niche illuminated backlit directory board
-      const mw = Math.min(2.2, w - 0.5)
-      const mh = 1.4
-      b.block(cx, 1.56, z1 + 0.04, mw + 0.1, mh + 0.1, 0.08, crostTrimDark, steel)
-      b.wall(
-        cx,
-        1.56,
-        z1 + 0.105,
-        mw,
-        mh,
-        0,
-        umedaFaceMaterial(
-          {
-            jp: '御堂筋・CROST東',
-            en: 'Midosuji / CROST East',
-            floor: 'B1',
-            align: 'center',
-          },
-          mw,
-          mh,
-          'osc',
-          `CROST niche ${alc.id}`,
-        ),
-      )
     }
   }
 }
@@ -2613,6 +2676,8 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
   // 7a. CROST Beige Large-Format Stone Tile Floor + Continuous East-West Tactile Guide
   b.block(-9.2, 0.024, CROST_FRONT + 4.45, 203.2, 0.008, 8.85, 0xffffff, crostFloorMat)
   tactileStrip(b, -111.9, CROST_FRONT + 6.2, 90, CROST_FRONT + 6.2)
+  const foot = southReturn.lower.from
+  tactileStrip(b, foot.x, CROST_FRONT + 6.2, foot.x, foot.z + 0.56)
   for (const { flights } of crostEntrances) {
     for (const r of flights) {
       if (!r.moving) tactileStrip(b, r.from.x, CROST_FRONT + 6.2, r.from.x, r.from.z + 0.64)
@@ -2622,7 +2687,7 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
   buildTiledCeiling(b, { x0: -96.94, x1: 92.8, z0: CROST_FRONT - 2, z1: CROST_FRONT + 9 }, CROST_CEIL_LOCAL_Y, 4, 3.7, crostCeilMat, 0xd8d5cc, false)
   buildTiledCeiling(b, { x0: -119.35, x1: -96.94, z0: 38.6, z1: CROST_FRONT + 9 }, CROST_CEIL_LOCAL_Y, 3.6, 3.1, crostCeilMat, 0xd8d5cc, false)
   for (const shop of crostTenants) {
-    if (shop.hasWestCorner) continue
+    if (shop.hasWestCorner || shop === crostQb.shop) continue
     b.block((shop.x0 + shop.x1) / 2, CROST_CEIL_LOCAL_Y - 0.04, CROST_FRONT + 0.25, shop.x1 - shop.x0 - 0.04, 0.04, 0.16, 0xfff0d4, glow)
   }
 
@@ -2736,6 +2801,7 @@ export function crostArt(scene: T.Scene) {
   root.add(b1)
   const b1Batch = new Batch(b1)
   const pharmacyDetail = pharmacyArt(b1)
+  const cornerDetail = southCorner(b1)
   buildCrostStorefronts(b1Batch)
   buildSouthConnector(b1Batch)
   buildDaimaruCentralSouthHall(b1Batch)
@@ -2751,5 +2817,6 @@ export function crostArt(scene: T.Scene) {
     portals.visible = near && p.y >= -10 && p.y <= 5.5
     b1.visible = near && p.y >= -10 && p.y <= 2.2
     pharmacyDetail.visible = b1.visible && Math.hypot(p.x - crostPharmacy.room.site.x, p.z - crostPharmacy.room.site.z) < 43
+    cornerDetail.visible = b1.visible && Math.hypot(p.x - crostShirts.room.site.x, p.z - CROST_FRONT) < 42
   }
 }

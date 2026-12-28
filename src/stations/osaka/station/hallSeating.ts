@@ -43,18 +43,21 @@ westPaidBenches.forEach((b,i) => island(b.id,(b.x0+b.x1)/2,(b.z0+b.z1)/2,b.z1-b.
 
 for(const [i,f] of midoPaidFacilities.filter(q=>q.kind==='bench').entries()) {
   const frame=fixtureFrame(f)
+  // A player stopping just inside the arrival area should already have
+  // the sitting action, including at the ends between adjacent places.
+  const approach=1.126, pitch=0.601
   const row=Array.from({length:6},(_,j)=>{
-    const u=(j-2.5)*0.601
-    return chair(frame,f.id+':'+j,0,u,0.068,0,0.4775,u,1.496)
+    const u=(j-2.5)*pitch
+    return chair(frame,f.id+':'+j,0,u,0.068,0,0.4775,u,approach)
   })
   hallSeats.push(...row)
   const a=row[2].stand
   const n=' '+(i+1)
-  const [x,z]=hallSeatPlan.at(frame).point(0,1.496)
+  const [x,z]=hallSeatPlan.at(frame).point(0,approach)
   hallSeatPlan.at().pin(0,a.x,a.z,f.id,'rail',
     '御堂筋闸内长椅'+n,'Midosuji Gate · Concourse Bench'+n,'御堂筋口改札内 ベンチ'+n,
     '检票内靠墙的木质候车长椅。','Wooden bench along a wall in the paid Midosuji concourse.',
-    {arrival:[orientedRect(0,x,z,frame.w-0.024,1.264,frame.yaw)],aliases:['候车椅','休憩','bench']})
+    {arrival:[orientedRect(0,x,z,pitch*row.length,0.668,frame.yaw)],aliases:['候车椅','休憩','bench']})
 }
 
 // Both LABO benches face the water wall. Approach them from the open

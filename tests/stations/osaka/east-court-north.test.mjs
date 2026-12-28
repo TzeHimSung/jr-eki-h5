@@ -38,13 +38,12 @@ function printed(s, x, y, near, far) {
   assert.ok(hit.distance > 1 + near && hit.distance < 1 + far, [s.name, x, y, hit.distance])
 }
 
-test('Public-side names clear the lintels; glazed doors close in front of the stocked interior', () => {
+test('Public-side names clear the lintels and no fixed glazing remains in the working doorways', () => {
   for (const s of shops) {
     assert.ok(words.has(s.name), s.name)
     printed(s, 0, 3.28, 0.007, 0.1)
     const hits = shot(s, s.id === 9 ? 2.53 : s.id === 8 ? 2.305 : 0.53, 1.55)
-    assert.equal(hits[0]?.object.material, windowGlass, s.name)
-    assert.ok(hits[0].distance > (s.id === 10 ? 1.45 : 1.1), s.name)
+    assert.ok(!hits.some(h=>h.distance<2.5 && h.object.material===windowGlass),s.name)
     const back = hits.find((i) => !i.object.material.transparent)
     assert.ok(back?.distance > 2.5 && back.distance < 4.09, s.name)
   }
