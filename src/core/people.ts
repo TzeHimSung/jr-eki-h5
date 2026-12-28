@@ -7,6 +7,10 @@ import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.j
 import { AnimatedGroup, Batch, dark, shadow, solid, V, rand } from './art.ts'
 import { type Pos, type WalkMap } from './world.ts'
 import { humanSkeleton, actorPose, winterShader } from './human.ts'
+import { interactionPose, palmOffset } from './interactionPose.ts'
+import { tailorBody } from './wardrobe.ts'
+import { fitExpressions, expression, shadeMouth } from './expression.ts'
+import { conversationCue } from './conversation.ts'
 import { crowdBatches } from './crowdLod.ts'
 import {
   animator,
@@ -81,17 +85,28 @@ function carry(root: T.Group, body: T.Group, bones: T.Bone[], gear: number) {
   if (gear === 1) item.position.set(-0.36, -0.88, 0.1)
   if (gear === 2) item.position.set(-0.36, -0.9, 0)
   if (gear === 3) item.position.set(-0.104, -1.13, -0.311)
+  if (gear === 3) grip.rotation.set(0.46, 0.74, 0)
   // Palm centre in the fitted forearm's rest frame. Compose the local
   // chain so bags stay upright even as the elbow and shoulders swing.
   const chain = [bones[6], bones[5], bones[1], bones[0]]
   return () => {
-    const hand = grip.position.set(1.53, -1.71, 2.35)
+    const hand = palmOffset(grip.position, 1)
     for (const b of chain) hand.applyQuaternion(b.quaternion).add(b.position)
     hand.multiply(body.scale).add(body.position)
     if (gear === 1) grip.scale.y = hand.y / 0.88
   }
 }
-const scarf = new T.TorusGeometry(0.73, 0.185, 6, 16)
+// Folded collar and ends share the same two draws for each scarf.
+const scarf = new T.LatheGeometry(
+  [
+    [0.34, 0.25], [0.4, -0.41], [0.87, -0.45], [1.05, -0.28],
+    [1.07, -0.19], [0.95, -0.08], [1.01, 0.06], [1, 0.12],
+    [0.92, 0.18], [0.97, 0.32], [0.89, 0.37], [0.34, 0.25],
+  ].map(([r, y]) => new T.Vector2(r, y)),
+  20,
+)
+const fold = new RoundedBoxGeometry(1, 1, 1, 1, 0.17)
+const knit = new T.MeshStandardMaterial({ roughness: 0.93 })
 const frames = new T.TorusGeometry(0.232, 0.021, 4, 14)
 const hat = new T.SphereGeometry(0.5, 16, 8, 0, Math.PI * 2, 0, Math.PI * 0.56)
 const band = new T.CylinderGeometry(0.5, 0.5, 1, 18)
@@ -103,36 +118,32 @@ function accessories(head: T.Bone, chest: T.Bone, style: number) {
   const color = wool[style % wool.length],
     b = new Batch(head)
   if (headwear(style) === 1) {
-    b.block(0, 1.856, 0.28, 1.982, 1.805, 2.373, color, solid, 0, 0.153, 0, hat)
-    b.block(0, 1.94, 0.28, 2.05, 0.364, 2.41, color, solid, 0, 0.153, 0, band)
-    b.block(0, 2.01, 0.295, 2.09, 0.05, 2.433, 0xbbab91, solid, 0, 0.153, 0, band)
+    const tilt = style % 2 ? -0.083 : 0.065
+    b.block(0, 1.856, 0.28, 1.982, 2.09, 2.373, color, knit, 0, 0.103, tilt, hat)
+    b.block(0, 1.94, 0.28, 2.05, 0.40, 2.41, color, knit, 0, 0.103, tilt, band)
+    b.block(0, 1.87, 0.28, 2.08, 0.05, 2.44, 0xbbab91, knit, 0, 0.103, tilt, band)
   } else if (headwear(style) === 2) {
     for (const side of [-1, 1]) {
-      b.block(side * 0.312, 1.262, 1.18, 1.12, 0.82, 1, 0x302924, solid, -side * 0.17, 0, 0, frames)
-      b.pipe(side * 0.56, 1.295, 1.14, side * 0.82, 1.283, 0.35, 0.047, 0x322e2b)
+      b.block(side * 0.312, 1.262, 1.29, 1.12, 0.82, 1, 0x302924, solid, side * 0.17, 0, 0, frames)
+      b.pipe(side * 0.56, 1.295, 1.25, side * 0.82, 1.283, 0.35, 0.047, 0x322e2b)
     }
-    b.pipe(-0.076, 1.28, 1.206, 0.076, 1.28, 1.206, 0.04, 0x34272a)
+    b.pipe(-0.076, 1.28, 1.33, 0.076, 1.28, 1.33, 0.04, 0x34272a)
   }
   b.finish()
   if (style % 3 !== 1) {
     const neck = new Batch(chest)
-    for (let j = 0; j < 2; j++)
-      neck.block(
-        0,
-        3.14 + j * 0.219,
-        0.196,
-        1.52,
-        1.36,
-        1.16,
-        color,
-        solid,
-        0,
-        Math.PI / 2 + 0.11,
-        j * 0.19,
-        scarf,
-      )
-    neck.block(0.335, 2.58, 1.137, 0.419, 1.18, 0.186, color, solid, 0, -0.221, 0.145, pack)
-    for (let k = 0; k < 3; k++) neck.block(0.419, 2.056 + k * 0.077, 1.352, 0.38, 0.028, 0.035, 0xe4be91)
+    const side = style % 2 ? 1 : -1
+    neck.block(0, 3.18, 0.16, 1.16, 1, 1.24, color, knit, 0, 0.18, 0.064 * side, scarf)
+    const length = style % 3 === 0 ? 1.64 : 1.13
+    neck.block(-side * 0.25, 2.45, 1.30, 0.59, 1.13, 0.14, color, knit, 0, -0.29, 0.22 * side, fold)
+    // Place bands in the fabric's local coordinates so they stay flush.
+    const tail = (down: number, height: number, tint: number, depth: number) => {
+      neck.block(side * (0.17 + 0.14 * down), 3 - down, 1.25 + 0.244 * down,
+        0.64, height, depth, tint, knit, 0, -0.24, 0.14 * side, fold)
+    }
+    tail(length / 2, length, color, 0.18)
+    tail(length - 0.15, 0.044, 0xdbbf98, 0.193)
+    tail(length - 0.248, 0.076, 0xdbbf98, 0.193)
     neck.finish()
   }
 }
@@ -157,32 +168,28 @@ function uniform(chest: T.Bone, food: boolean, style: number) {
       b.pipe(d * 0.81, 1.6, 1.32, d * 0.86, 2.21, 1.13, 0.136, c, solid, true)
       b.pipe(d * 0.86, 2.21, 1.13, d * 0.89, 2.83, 0.42, 0.136, c, solid, true)
     }
-    b.block(0, -0.087, 1.726, 1.021, 0.59, 0.081, 0x344540)
+    b.block(0, -0.087, 1.726, 1.021, 0.59, 0.081, style % 2 ? 0x303034 : 0x344540)
+    b.block(0, 0.18, 1.769, 1.02, 0.043, 0.026, 0xa7865b)
+    b.block(0.32, 0.032, 1.77, 0.062, 0.49, 0.032, 0xc3c7c6)
   }
   b.block(-0.648, 1.097, 1.59, 0.61, 0.336, 0.046, 0xf7eddb, solid, -0.38)
   b.block(-0.666, 1.144, 1.624, 0.46, 0.047, 0.018, 0x232f35, solid, -0.38)
+  b.block(-0.666, 1.006, 1.624, 0.61, 0.045, 0.018, food ? 0xb17847 : 0x4c7ca0, solid, -0.38)
   b.finish()
 }
 
-function winterMaterial(template: T.MeshStandardMaterial, tint: number, hair: number) {
+function winterMaterial(template: T.MeshStandardMaterial, tint: number, fabric: number) {
   const m = template.clone()
   m.onBeforeCompile = (shader) => {
     shader.uniforms.outerwear = { value: new T.Color(tint) }
-    shader.uniforms.hairTint = { value: new T.Color(hair) }
-    shader.vertexShader =
-      'varying vec3 tailoring;\n' +
-      shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\n tailoring=vec3(uv,position.y);',
-      )
-    shader.fragmentShader =
-      'uniform vec3 outerwear,hairTint; varying vec3 tailoring;\n' +
-      shader.fragmentShader.replace('#include <map_fragment>', winterShader)
+    shader.uniforms.fabric = { value: fabric }
+    winterShader(shader)
+    shadeMouth(shader)
   }
   return m
 }
 
-// 旅行者的原始手型是五指张开的绑定姿势。在前臂坐标系内一次性放松指节。
+// 六套原始手型都是五指张开的绑定姿势。在前臂坐标系内一次性放松指节。
 const palmFrame = new T.Quaternion().setFromEuler(new T.Euler(0.8, 0, -0.73))
 const inversePalm = palmFrame.clone().invert()
 function relaxHand(p: T.Vector3) {
@@ -258,12 +265,14 @@ export function peopleLoader(textures: KTX2Loader) {
         ids[i * 4 + 1] = parent
         weights[i * 4] = mix
         weights[i * 4 + 1] = 1 - mix
-        if (traveller && x > 3.6) relaxHand(p)
+        if (x > 3.6) relaxHand(p)
         p.toArray(pos, i * 3)
       }
       geometry.setAttribute('position', new T.BufferAttribute(pos, 3))
       geometry.setAttribute('skinIndex', new T.BufferAttribute(ids, 4))
       geometry.setAttribute('skinWeight', new T.BufferAttribute(weights, 4))
+      tailorBody(file, geometry)
+      fitExpressions(geometry, file)
       geometry.computeBoundingSphere()
       parts.push({ geo: geometry, mat })
     })
@@ -286,15 +295,15 @@ export function peopleLoader(textures: KTX2Loader) {
         return mesh
       })
       function dress(color: number, variant: number) {
-        const hair = [0x61595a, 0x413536, 0x494040, 0x977252, 0x8b8784][variant % 5]
+        const fabric = hero ? 5 : variant % 5
         for (const [i, mesh] of meshes.entries()) {
           const mat = parts[i].mat
-          const key = mat.id + ':' + color + ':' + hair
-          if (!materials.has(key)) materials.set(key, winterMaterial(mat, color, hair))
+          const key = mat.id + ':' + color + ':' + fabric
+          if (!materials.has(key)) materials.set(key, winterMaterial(mat, color, fabric))
           mesh.material = materials.get(key)!
         }
       }
-      if (!hero) dress(tint, style)
+      dress(tint, style)
       body.add(bones[0])
       const hold = gear >= 1 && gear <= 3 ? carry(root, body, bones, gear) : undefined
       if (hero) backpack(bones[1])
@@ -310,11 +319,19 @@ export function peopleLoader(textures: KTX2Loader) {
       if (hero && traveller) shade.material = shadow.clone()
       let phase = hero ? 0 : rand() * 6.28,
         pace = 0
+      function express(id: number, time: number, speed: number, speaking = 0, listening = 0) {
+        for (const mesh of meshes) {
+          if (mesh.morphTargetInfluences)
+            expression(mesh.morphTargetInfluences, id, time, speed, speaking, listening)
+        }
+      }
       function animate(dt: number, speed: number, time: number, cycle?: number) {
         pace = cycle === undefined ? T.MathUtils.damp(pace, speed, 12, dt) : speed
         const run = T.MathUtils.clamp((pace - 2) / 3, 0, 1)
         phase = cycle ?? phase + dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
         actorPose(bones, phase, pace, time, gear)
+        if (!hero) interactionPose(bones, gear, time, style, 0, 0, 0, 0)
+        express(style, time, pace)
         hold?.()
       }
       function applyPose(data: Float32Array, offset: number) {
@@ -334,7 +351,7 @@ export function peopleLoader(textures: KTX2Loader) {
         hold?.()
       }
       animate(0, 0, 0)
-      return { root, body, dress, animate, applyPose }
+      return { root, body, dress, animate, applyPose, express }
     }
     return Object.assign(create, { parts })
   }
@@ -408,7 +425,7 @@ export function crowds(
   const population = templates.map(() => 0)
   const list = outfits.map(({ profile, color, size, width, gear, style }, index) => {
     population[profile]++
-    const look = { profile, tint: new T.Color(color), size, width }
+    const look = { profile, tint: new T.Color(color), size, width, style }
     const trim = gear >= 5 ? style % 2 : headwear(style) * wool.length + (style % wool.length)
     const key = (profile * 8 + gear) * (3 * wool.length) + trim
     return { index, look, color, gear, style, key }
@@ -451,6 +468,7 @@ export function crowds(
     clip = new T.Matrix4(),
     bounds = new T.Sphere(new V(), 1.21)
   const a = { x: 0, y: 0, z: 0, yaw: 0 }
+  const cue = { yaw: 0, pitch: 0, speaking: 0, listening: 0 }
   function present(data: Float32Array, count: number, p: Pos, camera: T.Camera, dt = 0, time = 0) {
     occlusion.reset()
     batches?.begin()
@@ -470,8 +488,9 @@ export function crowds(
         z = (a.z = data[k + 3])
       a.yaw = data[k + 4]
       bounds.center.set(x, y + 0.9, z)
-      if (!frustum.intersectsSphere(bounds) || camera.position.distanceToSquared(bounds.center) <= 2.7)
-        continue
+      if (!frustum.intersectsSphere(bounds)) continue
+      const eyeDistance = camera.position.distanceToSquared(bounds.center)
+      if (eyeDistance <= 0.82) continue
       const speed = data[k + 5],
         cycle = data[k + 7],
         tier = data[k + 8]
@@ -482,7 +501,9 @@ export function crowds(
         batches.put(a, entry.look, cycle, speed > 0.22, tier, camera.position, data, k + poseOffset)
         continue
       }
-      const coverage = shoulderVisibility(p, camera.position, a)
+      const separation = (x - p.x) ** 2 + (z - p.z) ** 2 + 4 * (y - p.y) ** 2
+      const coverage = shoulderVisibility(p, camera.position, a) * T.MathUtils.smoothstep(eyeDistance, 0.82, 1.75)
+        * T.MathUtils.smoothstep(separation, 0.36 ** 2, 0.64 ** 2)
       if (coverage === 0) continue
       const person = acquire(entry)
       const root = person.root
@@ -491,8 +512,14 @@ export function crowds(
       if (coverage < 1) occlusion.fade(root, coverage)
       root.position.set(x, y, z)
       root.rotation.y = a.yaw
-      if (person.applyPose) person.applyPose(data, k + poseOffset)
-      else person.animate(dt, speed, time + entry.index, cycle)
+      if (person.applyPose) {
+        person.applyPose(data, k + poseOffset)
+        const role = outfits[entry.index].social
+        if (role) {
+          conversationCue(role, time, cue)
+          person.express(entry.index, time, speed, cue.speaking, cue.listening)
+        } else person.express(entry.index, time, speed)
+      } else person.animate(dt, speed, time + entry.index, cycle)
     }
     if (!batches) return
     batches.finish()
@@ -507,7 +534,7 @@ export function crowds(
   function update(dt: number, time: number, p: Pos, camera: T.Camera) {
     if (!local || !scratch || !prepare) throw Error('A device scene requires a prepared frame')
     const motion = packWalkers(scratch, local.step(dt, p, settings.distance, time), p, settings.distance)
-    const { data, count } = prepare(motion, time, 0)
+    const { data, count } = prepare(motion, time, 0, undefined, p)
     present(data, count, p, camera, dt, time)
   }
   // Loading views only. A real draw primes the skinned coat and the instanced
@@ -534,7 +561,8 @@ export function crowds(
       // The rig binds with the identity matrix. After the colour pass the
       // skeleton contains the world-space transforms that were actually drawn.
       const { boneMatrices, bones } = mesh.skeleton
-      if (boneMatrices) motion.skin(keys[part] ??= {}, mesh.geometry, boneMatrices, 0, bones.length)
+      if (boneMatrices)
+        motion.skin(keys[part] ??= {}, mesh.geometry, boneMatrices, 0, bones.length, undefined, mesh.morphTargetInfluences)
       part++
     }
   }

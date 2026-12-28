@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { actorPose, humanSkeleton } from './human.ts'
+import { castGroups, conversationCue, type SocialRole } from './conversation.ts'
+import { interactionPose } from './interactionPose.ts'
 import { random } from './random.ts'
 import type { pedestrians } from './pedestrians.ts'
 import type { Pos } from './world.ts'
@@ -16,7 +18,7 @@ export function costumes(agents: Walker[], profiles: number) {
     0xe5dfd3, 0x724536, 0x2b333b, 0x5f4c54, 0x38383a, 0xd1cabd, 0x71584a, 0x3b484e, 0x714148, 0x3b4058,
     0x202838, 0x444e47, 0x3c584e, 0xb6a691, 0x8d7666,
   ]
-  return agents.map((a) => {
+  const looks = agents.map((a) => {
     const style = Math.floor(rand() * 325)
     const gear =
       a.role === 'food'
@@ -38,12 +40,15 @@ export function costumes(agents: Walker[], profiles: number) {
       size,
       width,
       gear,
+      social: undefined as SocialRole | undefined,
       style,
       color,
       phase: rand() * Math.PI * 2,
       rate: (strideAngle * a.targetSpeed) / size,
     }
   })
+  castGroups(agents, looks, profiles)
+  return looks
 }
 export type Costume = ReturnType<typeof costumes>[number]
 
@@ -92,7 +97,7 @@ export function packWalkers(data: Float32Array<ArrayBuffer>, actors: Walker[], p
     const dy = a.y - p.y
     if (Math.abs(dy) >= 5.82) continue
     const d2 = (a.x - p.x) ** 2 + (a.z - p.z) ** 2 + 4 * dy * dy
-    if (d2 >= distance * distance || d2 <= 1.24) continue
+    if (d2 >= distance * distance || d2 <= 0.36 ** 2) continue
     const offset = count++ * motionStride
     data[offset] = a.index
     data[offset + 1] = a.x
@@ -116,8 +121,31 @@ export function animator(looks: Costume[], lod = true) {
   let previousTime = 0,
     phase = 0,
     pace = 0
-  function pose(data: Float32Array, start: number, cycle: number, speed: number, t: number, gear: number) {
-    actorPose(bones, cycle, speed, t, gear)
+  const cue = { yaw: 0, pitch: 0, speaking: 0, listening: 0 }
+  function pose(data: Float32Array, start: number, cycle: number, speed: number, time: number, id: number, player?: Pos) {
+    const look = looks[id]
+    actorPose(bones, cycle, speed, time + (id < 0 ? 0 : id), look?.gear ?? 0)
+    if (look?.social) {
+      conversationCue(look.social, time, cue)
+      interactionPose(bones, look.gear, time, id, cue.yaw, cue.pitch, cue.speaking, cue.listening, true)
+    } else if (look) {
+      let yaw = 0, pitch = 0
+      const k = start - poseOffset
+      if (player && look.gear !== 3 && data[k + 6] < 16) {
+        const dx = player.x - data[k + 1], dz = player.z - data[k + 3]
+        const dy = player.y - data[k + 2]
+        const angle = Math.atan2(dx, dz) - data[k + 4]
+        // A brief glance at a passer-by in front, never a 180° head turn.
+        const interest = T.MathUtils.smoothstep(Math.sin(time * 1.43 + id * 2.7), 0.18, 0.95)
+          * T.MathUtils.smoothstep(Math.cos(angle), 0, 0.63)
+          * (1 - T.MathUtils.smoothstep(data[k + 6], 5, 16))
+          * (1 - T.MathUtils.smoothstep(Math.abs(dy), 0.25, 0.8))
+        yaw = Math.sin(angle) * 0.64 * interest
+        pitch = (15.6 * look.size - 1.65 - dy) * 0.35 * interest
+      }
+      if (yaw || pitch || look.gear === 3 || look.gear >= 5)
+        interactionPose(bones, look.gear, time, id, yaw, pitch, 0, 0)
+    }
     data[start++] = bones[0].position.y
     for (const bone of bones) {
       bone.quaternion.toArray(data, start)
@@ -125,7 +153,7 @@ export function animator(looks: Costume[], lod = true) {
     }
   }
   let data = new Float32Array()
-  return (motion: Float32Array, time: number, speed: number, storage?: ArrayBuffer) => {
+  return (motion: Float32Array, time: number, speed: number, storage?: ArrayBuffer, player?: Pos) => {
     const count = motion.length / motionStride
     const size = (count + 1) * stride
     if (storage) {
@@ -137,7 +165,7 @@ export function animator(looks: Costume[], lod = true) {
     pace = T.MathUtils.damp(pace, speed, 12, dt)
     const run = T.MathUtils.clamp((pace - 2) / 3, 0, 1)
     phase += dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
-    pose(data, poseOffset, phase, pace, time, 0)
+    pose(data, poseOffset, phase, pace, time, -1)
     for (let i = 1; i <= count; i++) {
       const k = i * stride
       const source = (i - 1) * motionStride
@@ -167,7 +195,7 @@ export function animator(looks: Costume[], lod = true) {
       step.z = z
       data[k + 7] = step.cycle
       data[k + 8] = tiers[id] = tier
-      if (!tier) pose(data, k + poseOffset, step.cycle, step.pace, time + id, look.gear)
+      if (!tier) pose(data, k + poseOffset, step.cycle, step.pace, time, id, player)
       else if (tier < 3) {
         const s = look.size
         transform.makeRotationY(data[k + 4]).scale(scale.set(s * look.width, s, s))

@@ -10,6 +10,7 @@ export function playerMotion() {
   const animate = travellerMotion(bones, travellerScale)
   return {
     animate,
+    resetTurn: animate.resetTurn,
     snapshot(height: number) {
       // 独立于行人的 11 骨姿态。每次交给帧队列的快照都带有双踝和完整骨盆位置。
       const data = new Float32Array(4 + 4 * bones.length)

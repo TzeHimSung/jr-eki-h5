@@ -8,7 +8,7 @@ import type { Pos } from './world.ts'
 export const crowdReady = MeshoptSimplifier.ready
 type Part = { geo: T.BufferGeometry; mat: T.MeshStandardMaterial }
 type Agent = Pos & { yaw: number }
-export type Outfit = { profile: number; tint: T.Color; size: number; width: number }
+export type Outfit = { profile: number; tint: T.Color; size: number; width: number; style?: number }
 const frames = 32
 const tau = Math.PI * 2
 
@@ -60,6 +60,7 @@ export function reduceBody(source: T.BufferGeometry, triangles: number) {
   for (const name of ['position', 'normal', 'uv', 'skinIndex', 'skinWeight']) {
     geo.setAttribute(name, source.getAttribute(name))
   }
+  if (source.hasAttribute('garment')) geo.setAttribute('garment', source.getAttribute('garment'))
   return geo
 }
 
@@ -70,9 +71,10 @@ function animatedMaterial(base: T.MeshStandardMaterial, poses: T.DataTexture) {
     shader.vertexShader =
       `uniform highp sampler2D poses;
       attribute vec4 skinIndex, skinWeight, outfit;
-      varying vec3 tailoring, outerwear;
+      flat varying vec3 outerwear;
+      flat varying float fabric;
       mat4 joint(float bone) {
-        ivec2 at = ivec2(int(bone)*4, int(outfit.w));
+        ivec2 at = ivec2(int(bone)*4, int(outfit.w) % ${frames + 1});
         return mat4(texelFetch(poses,at,0), texelFetch(poses,at+ivec2(1,0),0),
           texelFetch(poses,at+ivec2(2,0),0), texelFetch(poses,at+ivec2(3,0),0));
       }\n` +
@@ -87,12 +89,10 @@ function animatedMaterial(base: T.MeshStandardMaterial, poses: T.DataTexture) {
           '#include <begin_vertex>',
           `
           vec3 transformed = (pose*vec4(position,1.)).xyz;
-          tailoring = vec3(uv, position.y);
+          fabric = float(int(outfit.w) / ${frames + 1});
           outerwear = outfit.rgb;`,
         )
-    shader.fragmentShader =
-      'varying vec3 tailoring,outerwear; const vec3 hairTint=vec3(.12,.09,.08);\n' +
-      shader.fragmentShader.replace('#include <map_fragment>', winterShader)
+    winterShader(shader, true)
   }
   return material
 }
@@ -137,7 +137,9 @@ function bodyBatch(part: Part, limit: number, capacity: number, poses: T.DataTex
       matrix.makeRotationY(a.yaw).scale(scale.set(size * width, size, size))
       matrix.setPosition(a.x, a.y - 0.067, a.z)
     }
-    outfit.setXYZW(mesh.count, tint.r, tint.g, tint.b, frame)
+    // Pack the fabric index with the row to preserve the single instance stream.
+    const fabric = (look.style ?? 0) % 5
+    outfit.setXYZW(mesh.count, tint.r, tint.g, tint.b, frame + fabric * (frames + 1))
     mesh.setMatrixAt(mesh.count++, matrix)
   }
   return { mesh, put }

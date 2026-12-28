@@ -22,7 +22,7 @@ export function renderFrames(looks: Costume[], post: (frame: Frame) => void) {
         workspace = returned ?? new ArrayBuffer(capacity)
         returned = undefined
       }
-      const { data, count } = animate(motion, view.time, view.speed, workspace)
+      const { data, count } = animate(motion, view.time, view.speed, workspace, view.p)
       latest = { ...view, data, count, prepMs: performance.now() - start }
       device.request(view.inspect, view.id)
     },

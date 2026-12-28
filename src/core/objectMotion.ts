@@ -6,6 +6,50 @@ type Pose = { frame: number; geometry: T.BufferGeometry; matrices: Float32Array 
 const sources = new WeakMap<T.Scene, ReturnType<typeof objectMotion>>()
 export const motionSource = (scene: T.Scene) => sources.get(scene)
 
+// One spare Joint row holds up to 16 current/previous relative weights.
+// Reduced bodies and rigid objects do not need this row or a delta buffer.
+function shapes(geometry: T.BufferGeometry) {
+  const targets = geometry.morphTargetsRelative ? geometry.morphAttributes.position : undefined
+  if (targets && targets.length > 16) throw Error('Too many relative motion targets')
+  return targets
+}
+
+// Prepare a template once. Two uint16 joint indices leave one uint32 in
+// the old 24-byte stride for a sparse range (8-bit length, 24-bit start).
+export function packVelocity(geometry: T.BufferGeometry, buffer: ArrayBuffer) {
+  const { position, skinIndex, skinWeight } = geometry.attributes
+  const v = new Float32Array(buffer), ids = new Uint16Array(buffer), ranges = new Uint32Array(buffer)
+  const targets = shapes(geometry)
+  const deltas = targets?.length ? new Float32Array(position.count * targets.length * 4) : undefined
+  let rows = 0
+  for (let i = 0, k = 0; i < position.count; i++, k += 6) {
+    v[k] = position.getX(i)
+    v[k + 1] = position.getY(i)
+    v[k + 2] = position.getZ(i)
+    if (skinIndex && skinWeight) {
+      ids[2 * k + 6] = skinIndex.getX(i)
+      ids[2 * k + 7] = skinIndex.getY(i)
+      v[k + 4] = skinWeight.getX(i)
+    }
+    if (!deltas || !targets) continue
+    const start = rows
+    for (let j = 0; j < targets.length; j++) {
+      const d = targets[j], x = d.getX(i), y = d.getY(i), z = d.getZ(i)
+      if (!x && !y && !z) continue
+      deltas[4 * rows] = x
+      deltas[4 * rows + 1] = y
+      deltas[4 * rows + 2] = z
+      deltas[4 * rows + 3] = j
+      rows++
+    }
+    if (rows !== start) {
+      if (start >= 1 << 24) throw Error('Motion delta buffer is too large')
+      ranges[k + 5] = ((rows - start) << 24) | start
+    }
+  }
+  return rows ? deltas!.subarray(0, rows * 4) : undefined
+}
+
 // Only the display device records poses. Simulation and animation may run
 // several ticks ahead and a pooled rig may be reused for another passenger.
 export function objectMotion(scene: T.Scene) {
@@ -55,22 +99,34 @@ export function objectMotion(scene: T.Scene) {
   // previous copy because Three and the baked pose atlas reuse their arrays.
   function record(
     id: object, geometry: T.BufferGeometry, parent: T.Matrix4 | undefined,
-    palette?: Float32Array, offset = 0, count = 1,
+    palette?: Float32Array, offset = 0, count = 1, weights?: number[],
   ) {
-    if (used + count > transforms.length / 32) {
+    const channels = shapes(geometry)?.length ?? 0
+    const first = used + (channels ? 1 : 0)
+    if (first + count > transforms.length / 32) {
       stats.dropped++
       return
     }
     let pose = poses.get(id)
     if (pose?.frame === frame) return
-    if (!pose || pose.matrices.length !== count * 16) {
-      pose = { frame: -1, geometry, matrices: new Float32Array(count * 16) }
+    if (!pose || pose.matrices.length !== count * 16 + channels) {
+      pose = { frame: -1, geometry, matrices: new Float32Array(count * 16 + channels) }
       poses.set(id, pose)
     }
     let changed = false
     let continuous = pose.frame === frame - 1 && pose.geometry === geometry
+    // Three reuses each rig's influence array. Snapshot by actor, not rig,
+    // and submit even if only a blink changed since the last colour pass.
+    for (let i = 0; i < channels; i++) {
+      const at = count * 16 + i, k = used * 32 + i
+      const prev = pose.matrices[at]
+      transforms[k] = weights?.[i] ?? 0
+      transforms[k + 16] = prev
+      if (Math.abs(transforms[k] - prev) > 0.00001) changed = true
+      pose.matrices[at] = transforms[k]
+    }
     for (let i = 0; i < count; i++) {
-      const k = (used + i) * 32
+      const k = (first + i) * 32
       if (palette) {
         matrix.fromArray(palette, offset + i * 16)
         if (parent) matrix.premultiply(parent)
@@ -90,8 +146,8 @@ export function objectMotion(scene: T.Scene) {
     pose.geometry = geometry
     if (!continuous || !changed) return
     if (!used) stats.movingFrames++
-    draws.push({ geometry, first: used })
-    used += count
+    draws.push({ geometry, first })
+    used = first + count
     if (palette) stats.skinned++
     else stats.rigid++
   }
@@ -103,8 +159,8 @@ export function objectMotion(scene: T.Scene) {
       record(id, geometry, world)
     },
     skin(id: object, geometry: T.BufferGeometry, palette: Float32Array,
-         offset: number, count: number, parent?: T.Matrix4) {
-      record(id, geometry, parent, palette, offset, count)
+         offset: number, count: number, parent?: T.Matrix4, weights?: number[]) {
+      record(id, geometry, parent, palette, offset, count, weights)
     },
   }
   sources.set(scene, recorder)

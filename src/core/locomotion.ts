@@ -1,10 +1,12 @@
 import { type Bone, Euler, MathUtils, Quaternion, Vector3 } from 'three'
 import type { Jump } from './jump.ts'
+import type { GroundMotion } from './steering.ts'
 
 export type Footstep = 'walk' | 'run' | 'land'
 
 type RestPose = { amount: number; height: number }
 type AirPose = { blend: number; tuck: number; lead: number; align: boolean }
+type TurnPose = { phase: number; weight: number; advance: number; planting: boolean; align: boolean; ground?: GroundMotion }
 
 const { lerp, damp, smoothstep, clamp } = MathUtils
 const tau = 2 * Math.PI
@@ -32,11 +34,13 @@ function leg(bones: Bone[], side: number, scale: number) {
   const angles = new Euler()
 
   let previous = 1, planted = 0, release: number | undefined
-  function pose(phase: number, run: number, weight: number, stride: number, distanceMoved: number, air: AirPose, seat: number) {
+  let footX = side * 0.117, footZ = 0.008, heading = 0, steering = false
+  function pose(phase: number, run: number, weight: number, stride: number, distanceMoved: number,
+                air: AirPose, seat: number, turn: TurnPose, dt: number) {
     const strike = lerp(0.385, 0.3, run)
     const toeOff = strike - 0.91
     // 每次触地锁定落点。变速只影响下一次迈步，支撑脚按实际位移后移。
-    if (air.align || phase < previous || weight < 0.001) {
+    if (air.align || turn.align || phase < previous || weight < 0.001) {
       planted = strike - stride * phase
       release = undefined
     } else {
@@ -85,16 +89,55 @@ function leg(bones: Bone[], side: number, scale: number) {
       pitch *= 1 - seat
       lift *= 1 - seat
     }
+    const width = lerp(0.117, lerp(0.079, 0.057, run), weight)
+    let x = side * width
+    const ground = turn.ground
+    if (ground && turn.weight > 0) {
+      // Alternate short steps rather than running a forward stride backwards.
+      const cycle = (turn.phase + (side > 0 ? 0 : 0.5)) % 1
+      const swing = Math.sin(Math.PI * Math.max(0, 2 * cycle - 1))
+      x = lerp(x, side * 0.122, turn.weight)
+      z = lerp(z, 0.012, turn.weight)
+      lift = lerp(lift, 0.063 * swing * swing, turn.weight)
+      pitch *= 1 - turn.weight
+    }
+    if (ground && (Math.abs(ground.turn) > 0.0001 || steering)) {
+      // Inverse root motion keeps a support point on the floor in world
+      // space. Release it in the swing, never let a foot cross the other
+      // leg or wind the ankle up when a turn is interrupted.
+      const sn = Math.sin(ground.turn), cs = Math.cos(ground.turn)
+      const lockX = cs * footX - sn * footZ - ground.dx
+      const lockZ = sn * footX + cs * footZ - ground.dz
+      // Release the trailing shoe a little earlier in a running cut,
+      // before the planted ankle reaches its rotational limit.
+      const unwind = smoothstep(Math.abs(heading - ground.turn), 0.82, 1.18)
+      lift += 0.036 * unwind * run * (1 - turn.weight)
+      const free = smoothstep(lift, 0.011, 0.05)
+      const settle = ground.state === 'idle' || ground.state === 'brake' ? 18 : 0
+      const hold = Math.exp(-dt * (92 * free + settle))
+      // Aim the swinging shoe into the upcoming turn before contact.
+      z += (0.032 - turn.advance * x) * turn.weight
+      const adjustX = clamp(side * lockX, 0.024, 0.27) * side - x
+      const adjustZ = clamp(lockZ - z, -0.26, 0.26)
+      x += adjustX * hold
+      z += adjustZ * hold
+      heading = lerp(turn.advance * turn.weight, clamp(heading - ground.turn, -1.25, 1.25), hold)
+      steering = Math.abs(heading) + hold * (Math.abs(adjustX) + Math.abs(adjustZ)) > 0.001
+    } else {
+      steering = false
+      heading = 0
+    }
+    footX = x
+    footZ = z
     const c = Math.cos(pitch), s = Math.sin(pitch)
     const height = Math.max(0.094 * c - 0.059 * s, 0.106 * c + 0.124 * s,
       0.098 * c + 0.19 * s, 0.083 * c + 0.208 * s)
     const roll = pitch * (0.104 + 0.066 * Math.max(0, pitch))
-    const width = lerp(0.117, lerp(0.079, 0.057, run), weight)
     const pelvis = bones[0]
     delta.copy(thigh.position).applyQuaternion(pelvis.quaternion).add(pelvis.position).multiplyScalar(-scale)
-    delta.x += side * width
+    delta.x += x + roll * Math.sin(heading)
     delta.y += height + lift
-    delta.z += z + roll
+    delta.z += z + roll * Math.cos(heading)
 
     // 双骨骼逆解。把世界朝向转回各关节的局部旋转，鞋底独立于胫骨。
     const distance = Math.min(upper + lower - 0.001, delta.length())
@@ -103,9 +146,15 @@ function leg(bones: Bone[], side: number, scale: number) {
     lowerQ.copy(axis).multiply(bend.setFromAxisAngle(lateral, angle(lower, upper, distance))).multiply(kneeBind)
     thigh.quaternion.copy(pelvis.quaternion).invert().multiply(upperQ)
     shin.quaternion.copy(upperQ).invert().multiply(lowerQ)
-    foot.quaternion.copy(lowerQ).invert().multiply(bend.setFromEuler(angles.set(pitch, 0, -side * 0.14)))
+    foot.quaternion.copy(lowerQ).invert().multiply(bend.setFromEuler(angles.set(pitch, heading, -side * 0.14, 'YXZ')))
   }
-  return pose
+  function reset() {
+    steering = false
+    heading = 0
+    footX = side * 0.117
+    footZ = 0.008
+  }
+  return { pose, reset }
 }
 
 // 主角以米为单位求解，位移只由控制器负责。人群沿用轻量动画。
@@ -115,8 +164,23 @@ export function travellerMotion(bones: Bone[], scale: number) {
   const forearm = new Quaternion(), elbow = new Quaternion()
   const angles = new Euler()
   let phase = 0.23, weight = 0, run = 0, lean = 0
+  let previousSpeed = 0, pitch = 0
   const air: AirPose = { blend: 0, tuck: 0, lead: 1, align: false }
+  const pivot: TurnPose = { phase: 0, weight: 0, advance: 0, planting: false, align: false }
   let flying = false, crouch = 0, drive = 0
+  function resetTurn(stand = false) {
+    left.reset()
+    right.reset()
+    pivot.weight = pivot.phase = lean = 0
+    pivot.planting = pivot.align = false
+    pivot.ground = undefined
+    if (stand) {
+      // The first station view is drawn with dt = 0, before any ticks.
+      flying = false
+      weight = run = previousSpeed = pitch = 0
+      animate(0, 0, 0)
+    }
+  }
 
   function arm(i: number, side: number, angle: number) {
     // 手臂和对侧大腿同向，肘部稍晚到达。跑步前摆时屈肘，后摆时打开。
@@ -132,11 +196,34 @@ export function travellerMotion(bones: Bone[], scale: number) {
     bones[i + 1].quaternion.copy(bones[i].quaternion).invert().multiply(forearm)
   }
 
-  return (dt: number, speed: number, time: number, turn = 0, jump?: Jump, rest?: RestPose): Footstep | undefined => {
-    weight = damp(weight, smoothstep(speed, 0.05, 2.15), 18, dt)
-    run = damp(run, smoothstep(speed, 2.65, 5.45), 13, dt)
+  function animate(dt: number, speed: number, time: number, turn = 0, jump?: Jump, rest?: RestPose,
+                   ground?: GroundMotion): Footstep | undefined {
+    pivot.ground = jump || rest ? undefined : ground
+    const state = pivot.ground?.state
+    const lead = pivot.ground?.lead ?? 0
+    const planting = state === 'pivot' || (state === 'turn' && speed < 1.45 && Math.abs(lead) > 0.31)
+    if (planting && !pivot.planting) {
+      // Keep the current support leg on the ground. From rest, lift
+      // the inside foot first. Neither the camera nor a belt can step it.
+      pivot.phase = (weight > 0.4 ? phase >= 0.5 : turn > 0) ? 0.5 : 0
+    }
+    pivot.align = !planting && pivot.planting && !!pivot.ground
+    // Match the gait to the foot that is already supporting the body.
+    // A walking stride needs a slightly later toe-off than a running one.
+    if (pivot.align) phase = (pivot.phase < 0.5 ? 0 : 0.5) + lerp(0.34, 0.28, smoothstep(speed, 1.5, 2.4))
+    pivot.advance = clamp(turn * 0.063, -0.62, 0.62)
+    pivot.planting = planting
+    pivot.weight = pivot.ground ? damp(pivot.weight, planting ? 1 : 0, planting ? 32 : 24, dt) : 0
+    if (!planting && pivot.weight < 0.002) pivot.weight = 0
+    if (planting) pivot.phase = (pivot.phase + Math.max(2.5 * dt, Math.abs(turn) * dt / 2.25)) % 1
+    weight = damp(weight, planting ? 0 : smoothstep(speed, 0.05, 2.15), state === 'start' ? 21 : 18, dt)
+    run = damp(run, planting ? 0 : smoothstep(speed, 2.65, 5.45), 13, dt)
     lean = damp(lean, clamp(turn * 0.035, -0.16, 0.16) * weight, 9, dt)
-    if (weight < 0.001 && speed < 0.05) phase = 0.23
+    // 按实际前进速度的变化转移重心，头部反向补偿。起跳和落座各自控制前倾。
+    const acceleration = dt && !jump && !rest ? (speed - previousSpeed) / dt : 0
+    pitch = damp(pitch, clamp(acceleration * 0.006, -0.11, 0.13), 12, dt)
+    previousSpeed = speed
+    if (weight < 0.001 && speed < 0.05 && !pivot.weight) phase = 0.23
     const stride = lerp(1.72, 3.2, run)
     const progress = jump?.progress ?? 0
     const inAir = jump?.stage === 'flight'
@@ -151,7 +238,7 @@ export function travellerMotion(bones: Bone[], scale: number) {
       const lowest = jump.stage === 'gather' ? 0.57 : 0.32
       crouch = smoothstep(progress, 0, lowest) * (1 - smoothstep(progress, lowest, 1))
     }
-    const travel = inAir || flying ? 0 : dt * speed
+    const travel = inAir || flying || planting ? 0 : dt * speed
     flying = inAir
     const next = phase + travel / stride
     const contact = Math.floor(2 * next) !== Math.floor(2 * phase)
@@ -174,10 +261,20 @@ export function travellerMotion(bones: Bone[], scale: number) {
       twist * lerp(0.225, 0.34, run),
       -0.068 * sway - lean, 'YXZ',
     )
-    head.rotation.set(-0.02 - 0.16 * run, -0.09 * twist + 0.066 * (1 - weight) * Math.sin(time * 0.87) + lean,
-      0.022 * sway + 0.72 * lean)
-    chest.rotation.x += 0.34 * crouch + 0.078 * air.blend
-    head.rotation.x -= 0.23 * crouch + 0.047 * air.blend
+    const idle = (1 - weight) * (1 - air.blend) * (1 - Math.abs(lead))
+    const glance = smoothstep(Math.sin(time * 0.79), 0.06, 0.88) * Math.sin(time * 1.21)
+    head.rotation.set(-0.02 - 0.16 * run + 0.029 * idle * Math.sin(time * 1.54),
+      -0.09 * twist + idle * (0.057 * Math.sin(time * 0.87) + 0.25 * glance) + lean,
+      0.022 * sway + 0.72 * lean - 0.029 * idle * glance)
+    chest.rotation.x += 0.34 * crouch + 0.078 * air.blend + pitch
+    head.rotation.x -= 0.23 * crouch + 0.047 * air.blend + 0.78 * pitch
+    // Look ahead of the chest. Hips lag behind the turn and transfer
+    // weight over the foot that stays down during a change of direction.
+    hips.rotation.y -= 0.13 * lead
+    chest.rotation.y += 0.33 * lead
+    head.rotation.y += 0.4 * lead
+    hips.position.x += 0.021 * Math.sin(tau * pivot.phase) * pivot.weight / scale
+    hips.position.y -= 0.058 * pivot.weight / scale
     const seat = rest?.amount ?? 0
     if (seat && rest) {
       // Solve the knees to the same shoe contacts as the standing pose.
@@ -187,8 +284,8 @@ export function travellerMotion(bones: Bone[], scale: number) {
       chest.rotation.x += seat * 0.138 + 0.24 * Math.sin(seat * Math.PI)
       head.rotation.x -= seat * 0.123
     }
-    left(phase, run, weight, stride, travel, air, seat)
-    right((phase + 0.5) % 1, run, weight, stride, travel, air, seat)
+    left.pose(phase, run, weight, stride, travel, air, seat, pivot, dt)
+    right.pose((phase + 0.5) % 1, run, weight, stride, travel, air, seat, pivot, dt)
     arm(5, 1, angle)
     arm(9, -1, angle)
     if (seat) {
@@ -201,4 +298,5 @@ export function travellerMotion(bones: Bone[], scale: number) {
     }
     if (!jump && contact && weight > 0.3) return run > 0.5 ? 'run' : 'walk'
   }
+  return Object.assign(animate, { resetTurn })
 }

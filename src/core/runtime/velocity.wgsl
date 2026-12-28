@@ -12,6 +12,7 @@ struct Camera {
 }
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<storage, read> joints: array<Joint>;
+@group(0) @binding(2) var<storage, read> deltas: array<vec4f>;
 
 struct Vertex {
   @builtin(position) position: vec4f,
@@ -23,13 +24,27 @@ fn clip(p: vec4f) -> vec4f {
 }
 @vertex fn velocityVertex(
   @location(2) start: u32, @location(0) position: vec3f,
-  @location(1) skin: vec3f,
+  @location(1) skin: vec2u, @location(3) weight: f32, @location(4) span: u32,
 ) -> Vertex {
-  let a = joints[start + u32(skin.x)];
-  let b = joints[start + u32(skin.y)];
-  let v = vec4f(position, 1.0);
-  let p = mix(b.now * v, a.now * v, skin.z);
-  let q = mix(b.old * v, a.old * v, skin.z);
+  let a = joints[start + skin.x];
+  let b = joints[start + skin.y];
+  var now = position;
+  var old = position;
+  if (span != 0u) {
+    // Relative shape keys precede skinning in the colour pass. Weight
+    // columns reuse the Joint row immediately before this rig's bones.
+    let first = span & 0xffffffu;
+    let end = first + (span >> 24u);
+    let weights = joints[start - 1u];
+    for (var i = first; i < end; i++) {
+      let d = deltas[i];
+      let channel = u32(d.w);
+      now += d.xyz * weights.now[channel / 4u][channel % 4u];
+      old += d.xyz * weights.old[channel / 4u][channel % 4u];
+    }
+  }
+  let p = mix(b.now * vec4f(now, 1.0), a.now * vec4f(now, 1.0), weight);
+  let q = mix(b.old * vec4f(old, 1.0), a.old * vec4f(old, 1.0), weight);
   return Vertex(clip(camera.now * p), clip(camera.old * q));
 }
 

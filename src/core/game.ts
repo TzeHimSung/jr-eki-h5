@@ -7,6 +7,7 @@ import { fsrControls, presentation, resolutionControl, savedSelect, type RenderS
 import { element as el, icons, icon } from './icons.ts'
 import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
+import { overheard } from './conversation.ts'
 import { liftAt, liftDisplay, liftKeyAction } from './lift.ts'
 import markup from './game.html?raw'
 
@@ -107,6 +108,8 @@ export async function startGame(visit: Visit, station: StationScene) {
   signal.throwIfAborted()
   report(0.78, 'prepareWalk')
   const p = c.p
+  const dialogue = overheard(world.conversations)
+  const caption = el('overheard')
   function updatePace() {
     el('pace').textContent = t(c.running ? 'run' : 'walk')
     el('pace').classList.toggle('running', c.running)
@@ -117,6 +120,9 @@ export async function startGame(visit: Visit, station: StationScene) {
   language.addEventListener('change', () => setLocale(language.value), { signal })
   function updateLocation() {
     const lift = liftAt(world, p)
+    const line = !c.ride && dialogue(p, time)
+    if (caption.hidden !== !line) caption.hidden = !line
+    if (line && caption.textContent !== line[getLocale()]) caption.textContent = line[getLocale()]
     el('hud').classList.toggle('riding', !!c.ride)
     el('call-lift').hidden = !lift || !!c.ride || c.jumping
     const action = el('use-item')
