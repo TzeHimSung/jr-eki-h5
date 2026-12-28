@@ -1,9 +1,10 @@
 import {
   INTRO_DURATION_MS,
+  TARGET_LAT_DEG,
+  TARGET_LON_DEG,
   sampleEarthIntro,
   type EarthPose,
 } from './earthCamera.ts'
-import { camera, frame } from './mapCamera.ts'
 import type { JapanOverlayPaths } from './atlas.ts'
 
 const MAX_PIXELS = 8_500_000
@@ -29,15 +30,15 @@ uniform sampler2D uEarth;
 uniform sampler2D uJapan;
 uniform sampler2D uJapanAtlas;
 uniform vec2 uResolution;
-uniform vec4 uFlatFrame;
+uniform vec2 uTargetDeg;
 uniform float uTime;
 uniform float uCamLon;
 uniform float uCamLat;
 uniform float uDistance;
-uniform float uZoomRatio;
+uniform float uRefDistance;
+uniform float uSpanRatio;
 uniform float uTilt;
 uniform float uTanHalfFov;
-uniform float uFlatness;
 uniform float uCloudOpacity;
 uniform float uNonJapanFade;
 uniform float uAtlasMatch;
@@ -47,6 +48,9 @@ uniform float uOpacity;
 
 const float PI = 3.14159265359;
 const float TWO_PI = 6.28318530718;
+const float RAD_TO_DEG = 180.0 / PI;
+const float ATLAS_LON_PER_RAD = (11100.0 / 9000.0) * RAD_TO_DEG;
+const float ATLAS_LAT_PER_RAD = RAD_TO_DEG;
 const vec3 ATLAS_OCEAN = vec3(0.02745, 0.07451, 0.13333);
 const vec3 ATLAS_COAST = vec3(0.404, 0.624, 0.788);
 
@@ -159,7 +163,8 @@ void main() {
   float c = dot(camPos, camPos) - 1.0;
   float disc = b * b - c;
 
-  // Crisp cyan-blue outer atmospheric halo (fades cleanly as camera enters atmosphere).
+  // Crisp cyan-blue outer atmospheric halo (fades cleanly via spanRatio as camera enters atmosphere).
+  float atmoFade = smoothstep(1.35, 2.8, uSpanRatio) * (1.0 - uAtlasMatch);
   float tClosest = max(0.0, -b);
   float perpSq = max(0.0, dot(camPos, camPos) - tClosest * tClosest);
   float distToLimb = max(0.0, sqrt(perpSq) - 1.0);
@@ -168,39 +173,37 @@ void main() {
   float outerHalo = exp(-distToLimb * 16.0) * (0.45 + 0.70 * sunLimb)
                   + exp(-distToLimb * 5.0) * (0.10 + 0.18 * sunLimb);
   vec3 atmoColor = mix(vec3(0.16, 0.48, 0.90), vec3(0.42, 0.80, 1.0), sunLimb);
-  color += atmoColor * outerHalo * smoothstep(1.22, 1.65, uDistance) * (1.0 - uAtlasMatch);
+  color += atmoColor * outerHalo * atmoFade;
 
-  // Exact flat equirectangular projection anchored to the live camera center so curvature flattens
-  // without sideways drift and converges to 0.000 px against camera() once spin/lat lock.
-  vec2 screenUv = vec2(vNdc.x * 0.5 + 0.5, 0.5 - vNdc.y * 0.5);
-  float camLonDeg = uCamLon * (180.0 / PI);
-  float camLatDeg = uCamLat * (180.0 / PI);
-  float flatLonDeg = camLonDeg + (screenUv.x - 0.5) * (uFlatFrame.z / 9000.0) * uZoomRatio;
-  float flatLatDeg = camLatDeg - (screenUv.y - 0.5) * (uFlatFrame.w / 11100.0) * uZoomRatio;
+  if (disc > 0.0) {
+    float tHit = -b - sqrt(disc);
+    vec3 N = normalize(camPos + rd * tHit);
+    vec3 V = -rd;
+    float NdotV = max(0.0, dot(N, V));
+    float NdotL = dot(N, sunDir);
+    float edgeAA = smoothstep(0.0, 0.011 * uDistance, sqrt(disc));
 
-  bool drawSurface = (disc > 0.0) || (uFlatness > 0.01);
-  if (drawSurface) {
-    vec3 N = camDir;
-    float NdotV = 1.0;
-    float NdotL = dot(camDir, sunDir);
-    float lonDeg = flatLonDeg;
-    float latDeg = flatLatDeg;
-    float edgeAA = 1.0;
+    float sLonDeg = atan(N.x, N.z) * RAD_TO_DEG;
+    float sLatDeg = asin(clamp(N.y, -1.0, 1.0)) * RAD_TO_DEG;
 
-    if (disc > 0.0) {
-      float tHit = -b - sqrt(disc);
-      N = normalize(camPos + rd * tHit);
-      vec3 V = -rd;
-      NdotV = max(0.0, dot(N, V));
-      NdotL = dot(N, sunDir);
-
-      float sLonDeg = atan(N.x, N.z) * (180.0 / PI);
-      float sLatDeg = asin(clamp(N.y, -1.0, 1.0)) * (180.0 / PI);
-      // Unwrap longitude difference around flatLonDeg before morphing to avoid ±180° seams.
-      float dLon = mod(flatLonDeg - sLonDeg + 540.0, 360.0) - 180.0;
-      lonDeg = sLonDeg + dLon * uFlatness;
-      latDeg = mix(sLatDeg, flatLatDeg, uFlatness);
-      edgeAA = mix(smoothstep(0.0, 0.011 * uDistance, sqrt(disc)), 1.0, uFlatness);
+    // Static landing-exact perspective-tangent chart around Japan (zero time-varying flatness morph):
+    // eliminates spherical cos(lat) Hokkaido narrowing & parallel arching and lands at 0.000000 px.
+    float lon0 = uTargetDeg.x * (PI / 180.0);
+    float lat0 = uTargetDeg.y * (PI / 180.0);
+    vec3 C = vec3(cos(lat0) * sin(lon0), sin(lat0), cos(lat0) * cos(lon0));
+    vec3 E = vec3(cos(lon0), 0.0, -sin(lon0));
+    vec3 U = vec3(-sin(lat0) * sin(lon0), cos(lat0), -sin(lat0) * cos(lon0));
+    float tz = dot(N, C);
+    float wChart = smoothstep(0.90, 0.968, tz);
+    float lonDeg = sLonDeg;
+    float latDeg = sLatDeg;
+    if (wChart > 0.0001) {
+      float kRef = (uRefDistance - 1.0) / max(0.25, uRefDistance - tz);
+      float jLonDeg = uTargetDeg.x + (dot(N, E) * kRef) * ATLAS_LON_PER_RAD;
+      float jLatDeg = uTargetDeg.y + (dot(N, U) * kRef) * ATLAS_LAT_PER_RAD;
+      float dLon = mod(jLonDeg - sLonDeg + 540.0, 360.0) - 180.0;
+      lonDeg = sLonDeg + dLon * wChart;
+      latDeg = mix(sLatDeg, jLatDeg, wChart);
     }
 
     float u = fract((lonDeg + 180.0) / 360.0);
@@ -255,7 +258,6 @@ void main() {
     vec3 surface = mix(nightSurface, daySurface * diffuse, dayFactor);
 
     // Clean sunlit specular glint on open oceans.
-    vec3 V = -rd;
     vec3 H = normalize(sunDir + V);
     float spec = pow(max(0.0, dot(N, H)), 48.0) * (1.0 - land) * smoothstep(0.0, 0.28, NdotL) * (1.0 - uAtlasMatch);
     surface += vec3(0.58, 0.78, 0.98) * spec * 0.42;
@@ -267,10 +269,10 @@ void main() {
     // Crisp subtle cartographic coastline accent.
     surface = mix(surface, ATLAS_COAST, max(coastEdge * 0.45, jpCoast * 0.75) * (0.35 + 0.65 * uAtlasMatch));
 
-    // Delicate orbital lat/lon graticule in space (fades cleanly before landing).
-    float gridLon = abs(fract(lonDeg / 15.0 + 0.5) - 0.5) * 15.0;
-    float gridLat = abs(fract(latDeg / 15.0 + 0.5) - 0.5) * 15.0;
-    float graticule = (1.0 - smoothstep(0.0, 0.16, min(gridLon, gridLat))) * 0.065 * (1.0 - smoothstep(2.6, 1.65, uDistance));
+    // Delicate orbital lat/lon graticule in space (uses true spherical coordinates so meridians never bend).
+    float gridLon = abs(fract(sLonDeg / 15.0 + 0.5) - 0.5) * 15.0;
+    float gridLat = abs(fract(sLatDeg / 15.0 + 0.5) - 0.5) * 15.0;
+    float graticule = (1.0 - smoothstep(0.0, 0.16, min(gridLon, gridLat))) * 0.065 * smoothstep(2.0, 4.5, uSpanRatio);
     surface += vec3(0.57, 0.78, 1.0) * graticule;
 
     // Crisp wispy trade-wind cloud deck (clears completely by u = 0.64 well before Japan close-up).
@@ -288,7 +290,7 @@ void main() {
     // Inner Rayleigh atmospheric rim on the 3D sphere.
     float fresnel = pow(1.0 - NdotV, 3.1);
     vec3 innerAtmo = mix(vec3(0.18, 0.52, 0.92), vec3(0.52, 0.86, 1.0), smoothstep(-0.25, 0.5, NdotL));
-    surface += innerAtmo * fresnel * (0.44 + 0.68 * dayFactor) * smoothstep(1.20, 1.65, uDistance) * (1.0 - uAtlasMatch);
+    surface += innerAtmo * fresnel * (0.44 + 0.68 * dayFactor) * atmoFade;
 
     // Exact calm national atlas appearance (zero glow/lights; identical Canvas 2D render to atlas.ts).
     if (uAtlasMatch > 0.001) {
@@ -512,8 +514,8 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     if (program) {
       gl.useProgram(program)
       for (const name of [
-        'uEarth', 'uJapan', 'uJapanAtlas', 'uResolution', 'uFlatFrame', 'uTime', 'uCamLon', 'uCamLat',
-        'uDistance', 'uZoomRatio', 'uTilt', 'uTanHalfFov', 'uFlatness', 'uCloudOpacity',
+        'uEarth', 'uJapan', 'uJapanAtlas', 'uResolution', 'uTargetDeg', 'uTime', 'uCamLon', 'uCamLat',
+        'uDistance', 'uRefDistance', 'uSpanRatio', 'uTilt', 'uTanHalfFov', 'uCloudOpacity',
         'uNonJapanFade', 'uAtlasMatch', 'uJapanReady', 'uEarthReady', 'uOpacity',
       ]) {
         uniforms[name] = gl.getUniformLocation(program, name)
@@ -524,6 +526,7 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
       gl.uniform1i(uniforms.uEarth, 0)
       gl.uniform1i(uniforms.uJapan, 1)
       gl.uniform1i(uniforms.uJapanAtlas, 2)
+      gl.uniform2f(uniforms.uTargetDeg, TARGET_LON_DEG, TARGET_LAT_DEG)
 
       const img = new Image()
       img.decoding = 'async'
@@ -649,21 +652,19 @@ export function playEarthIntro(options: EarthIntroOptions): EarthIntroHandle {
     host.style.setProperty('--intro-backdrop', backdropOpacity.toFixed(3))
 
     if (gl && program) {
-      const flat = frame(camera(), { width: w, height: h })
       gl.viewport(0, 0, cw, ch)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.useProgram(program)
       gl.uniform2f(uniforms.uResolution, cw, ch)
-      gl.uniform4f(uniforms.uFlatFrame, flat.x, flat.y, flat.width, flat.height)
       gl.uniform1f(uniforms.uTime, (now - startTime) * 0.001)
       gl.uniform1f(uniforms.uCamLon, pose.camLonRad)
       gl.uniform1f(uniforms.uCamLat, pose.camLatRad)
       gl.uniform1f(uniforms.uDistance, pose.distance)
-      gl.uniform1f(uniforms.uZoomRatio, pose.zoomRatio)
+      gl.uniform1f(uniforms.uRefDistance, pose.refDistance)
+      gl.uniform1f(uniforms.uSpanRatio, pose.spanRatio)
       gl.uniform1f(uniforms.uTilt, pose.tiltRad)
       gl.uniform1f(uniforms.uTanHalfFov, pose.tanHalfFov)
-      gl.uniform1f(uniforms.uFlatness, pose.flatness)
       gl.uniform1f(uniforms.uCloudOpacity, pose.cloudOpacity)
       gl.uniform1f(uniforms.uNonJapanFade, pose.nonJapanFade)
       gl.uniform1f(uniforms.uAtlasMatch, pose.atlasMatch)
