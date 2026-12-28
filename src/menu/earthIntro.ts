@@ -240,17 +240,18 @@ void main() {
     float absLat = abs(latDeg) / 90.0;
     float polarIce = smoothstep(0.73, 0.87, absLat + (relief - 0.5) * 0.08);
 
-    // Vibrant, crisp sunlit Earth palette (zero synthetic city lights, zero brown smog).
-    vec3 dayOcean = mix(vec3(0.036, 0.160, 0.345), vec3(0.100, 0.375, 0.575), shelf);
-    vec3 dayLand = mix(vec3(0.115, 0.300, 0.255), vec3(0.255, 0.365, 0.265), smoothstep(0.26, 0.74, relief));
-    dayLand = mix(dayLand, vec3(0.44, 0.40, 0.30), smoothstep(0.14, 0.34, absLat) * (1.0 - smoothstep(0.38, 0.58, absLat)) * smoothstep(0.40, 0.74, relief) * 0.58);
-    dayLand = mix(dayLand, vec3(0.16, 0.28, 0.34), (1.0 - interiorDepth) * 0.22);
-    dayLand = mix(dayLand, vec3(0.84, 0.90, 0.96), polarIce * 0.88);
+    // Unified deep-navy cartographic Earth palette harmonizing with the landed Japan blueprint atlas
+    // (204°–214° sapphire ocean & steel-slate continents; zero green/brown hue jump, zero city lights).
+    vec3 dayOcean = mix(vec3(0.042, 0.120, 0.222), vec3(0.082, 0.232, 0.378), shelf);
+    vec3 dayLand = mix(vec3(0.118, 0.275, 0.408), vec3(0.184, 0.360, 0.496), smoothstep(0.24, 0.76, relief));
+    dayLand = mix(dayLand, vec3(0.232, 0.378, 0.492), smoothstep(0.14, 0.34, absLat) * (1.0 - smoothstep(0.38, 0.58, absLat)) * smoothstep(0.40, 0.74, relief) * 0.48);
+    dayLand = mix(dayLand, vec3(0.092, 0.218, 0.336), interiorDepth * 0.24);
+    dayLand = mix(dayLand, vec3(0.54, 0.72, 0.87), polarIce * 0.55);
     vec3 daySurface = mix(dayOcean, dayLand, land);
 
     // Serene twilight/night palette harmonizing directly with the menu atlas (no artificial lights).
-    vec3 nightOcean = mix(ATLAS_OCEAN, vec3(0.042, 0.112, 0.195), shelf * 0.55);
-    vec3 nightLand = mix(vec3(0.064, 0.156, 0.244), vec3(0.082, 0.194, 0.296), clamp(0.35 + relief * 0.45, 0.0, 1.0));
+    vec3 nightOcean = mix(ATLAS_OCEAN, vec3(0.042, 0.112, 0.195), shelf * 0.45);
+    vec3 nightLand = mix(vec3(0.068, 0.166, 0.258), vec3(0.092, 0.214, 0.322), clamp(0.35 + relief * 0.45, 0.0, 1.0));
     vec3 nightSurface = mix(nightOcean, nightLand, land);
 
     float dayFactor = smoothstep(-0.18, 0.26, NdotL);
@@ -260,14 +261,14 @@ void main() {
     // Clean sunlit specular glint on open oceans.
     vec3 H = normalize(sunDir + V);
     float spec = pow(max(0.0, dot(N, H)), 48.0) * (1.0 - land) * smoothstep(0.0, 0.28, NdotL) * (1.0 - uAtlasMatch);
-    surface += vec3(0.58, 0.78, 0.98) * spec * 0.42;
+    surface += vec3(0.50, 0.76, 0.98) * spec * 0.36;
 
     // Subtle cool twilight scatter along the terminator (no brown rust band).
     float terminator = exp(-pow((NdotL + 0.02) * 7.0, 2.0)) * (1.0 - uAtlasMatch);
-    surface += vec3(0.08, 0.18, 0.34) * terminator * 0.32;
+    surface += vec3(0.08, 0.18, 0.34) * terminator * 0.30;
 
-    // Crisp subtle cartographic coastline accent.
-    surface = mix(surface, ATLAS_COAST, max(coastEdge * 0.45, jpCoast * 0.75) * (0.35 + 0.65 * uAtlasMatch));
+    // Crisp cartographic coastline accent matching the landed atlas #679fc9 rim.
+    surface = mix(surface, ATLAS_COAST, max(coastEdge * 0.56, jpCoast * 0.80) * (0.42 + 0.58 * uAtlasMatch));
 
     // Delicate orbital lat/lon graticule in space (uses true spherical coordinates so meridians never bend).
     float gridLon = abs(fract(sLonDeg / 15.0 + 0.5) - 0.5) * 15.0;
@@ -275,7 +276,7 @@ void main() {
     float graticule = (1.0 - smoothstep(0.0, 0.16, min(gridLon, gridLat))) * 0.065 * smoothstep(2.0, 4.5, uSpanRatio);
     surface += vec3(0.57, 0.78, 1.0) * graticule;
 
-    // Crisp wispy trade-wind cloud deck (clears completely by u = 0.64 well before Japan close-up).
+    // Delicate cool-tinted translucent cloud deck (clears completely by u = 0.64 well before Japan close-up).
     if (uCloudOpacity > 0.005) {
       float cloudDrift = uTime * 0.05;
       float cc = cos(cloudDrift), sc = sin(cloudDrift);
@@ -283,8 +284,8 @@ void main() {
       vec3 swirl = vec3(fbm(cP * 3.0 + vec3(4.2, -1.3, 2.1)), fbm(cP * 3.0 + vec3(-3.1, 2.4, -1.7)), 0.0);
       float clouds = fbm(cP * vec3(3.4, 5.8, 3.4) + swirl * 1.05);
       float cloudMask = smoothstep(0.50, 0.76, clouds) * uCloudOpacity;
-      vec3 cloudCol = mix(vec3(0.09, 0.16, 0.26), vec3(0.95, 0.98, 1.0) * (0.42 + 0.70 * max(0.0, NdotL)), dayFactor);
-      surface = mix(surface, cloudCol, cloudMask * 0.74);
+      vec3 cloudCol = mix(vec3(0.09, 0.17, 0.28), vec3(0.78, 0.89, 0.98) * (0.45 + 0.65 * max(0.0, NdotL)), dayFactor);
+      surface = mix(surface, cloudCol, cloudMask * 0.52);
     }
 
     // Inner Rayleigh atmospheric rim on the 3D sphere.
