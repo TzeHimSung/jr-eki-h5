@@ -70,6 +70,7 @@ function floorDisplay(initial: string) {
   }
   draw(initial, 0)
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
   onResetArt(() => {
     map.dispose()
     releaseDrawingSurface(map.image)

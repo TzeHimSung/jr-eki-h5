@@ -190,6 +190,7 @@ function readout() {
   const map = canvas(324, 108, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
   let previous = 0,
     arrow = 0
   const show = (floor: number, direction: number) => {

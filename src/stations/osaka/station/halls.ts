@@ -41,6 +41,8 @@ import { centralServiceHall } from './centralServiceHall.ts'
 import { centralIslandsArt } from './centralIslandsArt.ts'
 import { islandBounds } from './centralIslandsLayout.ts'
 import { lostProperty } from './lostPropertyArt.ts'
+import { busTicketCenterArt } from './busTicketCenterArt.ts'
+import { northConcourseArt } from './northConcourseArt.ts'
 import { centralCourtArcades } from './centralCourtArcades.ts'
 import { westGateDetail } from './westGateDetail.ts'
 import { umestWestArt } from './umestWestArt.ts'
@@ -380,6 +382,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     facilities = concourseFacilities(scene),
     serviceCore = centralServiceHall(scene, ticketing),
     lost = lostProperty(scene),
+    busTicketCenter = busTicketCenterArt(scene),
+    northConcourse = northConcourseArt(scene),
     islandsCentral = centralIslandsArt(scene),
     courtArcades = centralCourtArcades(scene),
     westDetail = westGateDetail(scene),
@@ -636,6 +640,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     facilities(p)
     serviceCore(p, time)
     lost(p)
+    busTicketCenter(time, p)
+    northConcourse(p)
     islandsCentral(p,time)
     courtArcades(p,time)
     westDetail(p)

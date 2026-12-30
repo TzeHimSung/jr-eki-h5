@@ -134,10 +134,10 @@ function reception(b: Shop) {
     }
   }),-47.539,1.875,-64.61,1.073,1.051,half)
 
-  b.block(-23.618,2.795,-63.2,0.137,0.68,5.84,black)
-  b.wall(-23.53,2.795,-63.2,5.71,0.611,half,
+  b.block(-23.51,3.58,-63.2,0.137,0.58,5.6,black)
+  b.wall(-23.43,3.58,-63.2,5.48,0.52,half,
     umedaFaceMaterial({jp:'忘れ物センター・エキマルシェ大阪',en:'Lost & Found / EKI MARCHE',arrow:'right',align:'center'},
-      5.71,0.611,'jrDark','Lost property entrance turn'))
+      5.48,0.52,'jrDark','Lost property entrance turn'))
   b.wall(-50.27,2.61,a.z1-0.041,3.491,0.464,Math.PI,
     umedaFaceMaterial({jp:'駅事務室',en:'Station Office',align:'center'},3.491,0.464,'jrDark','JR Station Office'))
   for(const u of [-49.8,-50.9])

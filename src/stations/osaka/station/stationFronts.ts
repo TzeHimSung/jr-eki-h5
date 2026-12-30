@@ -14,6 +14,7 @@ const quad = new T.PlaneGeometry()
 function hourglasses(b: Batch) {
   const leds = new T.ShaderMaterial({
     name: 'Hourglass LEDs',
+    userData: { reactive: 0.85 },
     uniforms: { seconds: { value: 0 } },
     vertexShader: `
       varying vec2 panel;

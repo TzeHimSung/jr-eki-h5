@@ -17,6 +17,7 @@ function lcd(name: string, w: number, h: number, texts: string[], role: string, 
   map.anisotropy = 1
   map.minFilter = T.LinearFilter
   const mat = new T.MeshBasicMaterial({ map, name, toneMapped: false })
+  mat.userData.reactive = 0.8
   mat.userData.signMeta = { role, texts, arrows }
   return { mat, map, c: context2D(map.image) }
 }

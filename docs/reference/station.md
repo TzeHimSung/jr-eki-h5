@@ -21,6 +21,9 @@
 ### 1F 中央南北两端
 
 - **晓之广场。** 对照 [OSC 广场页](https://osakastationcity.com/green/akatsuki/)、[公共艺术位置](https://osakastationcity.com/monument/)和 [JR 分层图第 5 页](https://www.jr-odekake.net/station/img/premises/0610130.pdf#page=5)。47、48 两组扶梯之间是地面广场，不是二楼中庭。以花箱、斜座、不同视角的釉色层次定位，用原创几何近似；[1F 媒体规格](https://www.jr-ad.net/wp-content/uploads/2021/03/jrw_osakacentral_ds.pdf)的 11 × 3 m 单面屏与 2F 两侧 O-Vision 分开，自制静音轮播，不用广告原画。门组按内侧横梁拟合，公交厅前留横向通路；外侧一个地图入口节点不足以另加第二道门。
+- **1F 北侧巴士售票中心与北厅周边设施。** 对照 [JR 分层图第 5 页](https://www.jr-odekake.net/station/img/premises/0610130.pdf#page=5)、[OSC 1F 北侧导览图](https://osakastationcity.com/guide/?floor1F#floorGuide)与[西日本 JR 巴士大阪站总站说明](https://nishinihonjrbus.co.jp/express/bus_stop/osaka/01.php)：
+  - **JR 高速巴士售票中心与候车室**：沿北门 1F 西段与 1 号高速巴士乘车点之间设置可步入独立玻璃厅，保留南北两处自动推拉门；西侧设 3 席人工售票窗（07:00–21:30）与非公开后台，东侧候车室设 8 个可操作座椅、2 台高速巴士自动售票机（06:15–23:50）、1 台饮料机及联动模拟时钟的高速巴士发车信息屏。开间、座席排布、票机界面与发车班次为按通道净宽与柱距拟合的模拟，不提供购票或乘车。
+  - **Work PLACE COCOLO 大阪、北门 1F 办公塔入口与大阪站交番**：在失物招领处东侧 1F 通道内还原预约制共享办公 `Work PLACE COCOLO 大阪` 的独立门头与沿短阶通道的全景展示橱窗，并在其东端中央北侧通廊开口设置 `ノースゲートビルディング 1F オフィスタワー入口` 大堂门廊；北侧人行广场按平面图在西侧斑马线以东、高速巴士车道以北还原 `曽根崎警察署 大阪駅交番` 外观与暖光值班室内景。上述三处均为预约制办公、门禁办公楼大堂或警务办公设施，室内不开放步入；另有 1F 北大厅西段（西口检票厅北侧公共外墙）饰面与西口/UMEST 方向灯带，具体石材分缝、橱窗尺寸与室内陈设为模型近似。
 - **启程广场。** [运营方](https://osakastationcity.com/green/tabidachi/)与[展陈介绍](https://media.osakastationcity.com/5144/)可核对初代发车钟、层叠玻璃与整点照明。按[场地规格第 3 页](https://www.jcomm.co.jp/wp/wp-content/themes/original-theme/assets/pdf/osc/04_tabidachi.pdf#page=3)放四条朝南石凳、两侧玻璃护栏、钟座和柱间展位，钟不摆动，也不使用现场录音。按[石川县公告](https://www.pref.ishikawa.lg.jp/kisya/r8/documents/1204_15_kankousenryaku.pdf)和[展出确认](https://hokuriku-plus.com/news/detail_313.html)，12 月 15 日摆放 10.5 × 2.1 m 双面季节展板，不提前设 19–20 日的摊位。展位靠近南楼一侧的平地，柱脚与钟之间的距离为保证双向通行而拟合。
 - **中央南口。** [室内和广场反向实拍](https://osaka-station.net/archives/14607)显示外廊门头、拉手、打开的双扇、上亮和双面指示。模型是三组常开玻璃双扇，不是自动门。CROST 的 67 号梯在发车钟背后，两边的短阶仍算 1F；取消旧版钟座南面的重复地下口，原来挡在入口处的通用大梯改为大丸东侧店内的东西向 1F–2F 扶梯。店内端点与上行带位置按既有柜台留空拟合。
 

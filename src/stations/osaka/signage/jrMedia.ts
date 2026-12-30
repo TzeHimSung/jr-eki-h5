@@ -169,6 +169,7 @@ function posters() {
   map.repeat.set(0.497, 0.498)
   const m = new T.MeshBasicMaterial({ map, toneMapped: false })
   m.name = 'Station portrait display'
+  m.userData.reactive = 0.8
   return m
 }
 
@@ -278,6 +279,7 @@ export function jrMedia(scene: T.Scene) {
   const m = stationPosters(scene)
   const mido = m.clone()
   mido.map = m.map!.clone()
+  mido.userData.reactive = 0.8
   const runs = displayZones.map((zone) => {
     const g = new T.Group(),
       b = new Batch(g)

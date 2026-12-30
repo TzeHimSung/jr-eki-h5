@@ -839,7 +839,9 @@ function floorDisplay(initial: string) {
     map.needsUpdate = true
   }
   draw(initial, 0)
-  return { draw, material: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
+  return { draw, material }
 }
 
 function westLiftDirectory() {

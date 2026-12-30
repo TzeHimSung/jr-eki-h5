@@ -255,6 +255,7 @@ function plaque(b: JRLift | TransferLift | WestLift | BridgeLift, y: number) {
 function indicator(n: number) {
   const map = canvas(252, 94, () => {})
   const material = new T.MeshBasicMaterial({ map })
+  material.userData.reactive = 0.8
   const c = map.image.getContext('2d')!
   let last = ''
   function show(floor: number, arrow: number) {

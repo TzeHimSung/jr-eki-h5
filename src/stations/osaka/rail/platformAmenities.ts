@@ -559,6 +559,7 @@ function dutyDisplay(b:Bay,s:StaffBoothSpec) {
   const c=context2D(map.image)
   const material=new T.MeshBasicMaterial({map,toneMapped:false})
   material.name='Platform duty '+s.platform
+  material.userData.reactive=0.8
   b.block(-.735,.96,-.106,1,1,1,0xffffff,material,0,0,0,monitorFaces)
   const lines=tracks.filter(t=>t.number===s.platform||t.number===s.platform+1)
   const title={approach:'接近',stopped:'停車中',depart:'発車',away:'次発'}

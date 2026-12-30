@@ -72,7 +72,9 @@ function floorDisplay(initial: string, bg: string, border: string) {
     map.needsUpdate = true
   }
   draw(initial, 0)
-  return { draw, material: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
+  return { draw, material }
 }
 
 function directoryMat(title: string, subtitle: string, accent: string, rows: readonly [string, string][]) {

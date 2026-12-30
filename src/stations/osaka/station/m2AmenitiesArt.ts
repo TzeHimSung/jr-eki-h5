@@ -1639,6 +1639,7 @@ function buildM2Clocks(scene: T.Scene) {
   const map = canvas(512, 179, () => {})
   const ctx = map.image.getContext('2d')!
   const mat = new T.MeshBasicMaterial({ map, toneMapped: false })
+  mat.userData.reactive = 0.8
 
   const clockSites: readonly [x: number, y: number, z: number, rot: number, ceilY: number][] = [
     [-107, 5.14, 16.42, 0, 5.45], // Clear the lower hall exit sign at the top of 51.
