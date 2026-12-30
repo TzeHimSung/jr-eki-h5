@@ -5,6 +5,7 @@ import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
 import { cameraClip } from '../../../src/core/cameraClip.ts'
 import { controller } from '../../../src/core/controller.ts'
+import { atDestination } from '../../../src/core/map.ts'
 import { makeGuide } from '../../../src/core/route.ts'
 import { inRing, rampPoint } from '../../../src/core/world.ts'
 import { crossing, loopArm, mezzanineBanks, sakuraHall } from '../../../src/stations/osaka/station/jrMezzanine.ts'
@@ -249,8 +250,10 @@ test('Central Court: the cross-aisle and actual entrances do not cut through the
   )
 })
 
-test('Phase 2 Eki Marche Osaka 1F: 50 verified 2026 tenants, walk-through BIO-RAL & Hiroba, relocated SW Eki Donki, strictly public routing', async (t) => {
-  assert.equal(ekiMarcheTenants.length, 50, `expected 50 verified 2026 Eki Marche tenants, got ${ekiMarcheTenants.length}`)
+test('Phase 2 EKI MARCHE: 50 plotted bays, 49 current listings, walk-through BIO-RAL & Hiroba and public routes', async (t) => {
+  assert.equal(ekiMarcheTenants.length, 50, 'all numbered spaces on the floor plan')
+  assert.equal(ekiMarcheTenants.filter(t=>t.state==='listed').length,49)
+  assert.equal(ekiMarcheTenants.find(t=>t.code==='F11').state,'unlisted')
   const codes = new Set(ekiMarcheTenants.map((u) => u.code))
   assert.equal(codes.size, 50, 'duplicate Eki Marche tenant codes')
   for (const required of ['R01', 'R12', 'R15', 'R16', 'R24', 'F01', 'F02', 'F17', 'G01', 'G02', 'S04']) {
@@ -349,7 +352,7 @@ test('M2 undercroft: 1F roofs, beams and light boxes clear the crossing, loop ar
   for (const [x, y, z, dx, dz, key] of [
     [-75.3, 2.38, 15.5, -2, 0, 'eki-tenant-G01'],
     [-62.4, 2.35, 15.5, -2, 0, 'eki-f17-bioral-sign'],
-    [-89.5, 2.38, 10, 3, 0, 'sakura-ekimaru-sweets-fascia'],
+    [-89.5, 2.38, 10, 3, 0, 'sakura-concourse-guide'],
     [-44.95, 2.36, 8, 0, 3.2, 'eki-paid-overhead-led'],
     [-43.5, 3.2, 4, -3, 0, 'eki-gate-frosted-portal'],
   ]) {
@@ -395,19 +398,46 @@ test('M2 undercroft: collisions and camera closures follow the low deck and spar
   }
 })
 
-test('Phase 2 Eki Marche Gate (two IC-only lanes) & Sakurabashi Paid Hall (Eki Maru Sweets)', async (t) => {
+test('Sakurabashi station office is not reached at the adjacent fare adjustment machines', async (t) => {
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const office = pin('sakuraPaidWindow')
+  for (const fare of [pin('sakuraFare1'), pin('sakuraFare2')]) {
+    assert.equal(atDestination(w, fare, office), false, fare.id)
+    for (const [from, to] of [[fare, office], [office, fare]]) {
+      const route = guide(to)(from)
+      assert.ok(route.length > 1)
+      assert.equal(gateCrossings(route), 0)
+      const first = route.find(p => atDestination(w, p, to))
+      assert.ok(first)
+      assert.equal(atDestination(w, first, from), false)
+      assert.equal(w.zone(first).id, to.id)
+    }
+  }
+})
+
+test('Phase 2 EKI MARCHE IC lanes and Sakurabashi hall: keep saved destinations, not the former tenant', async (t) => {
   const ekiGate = w.gates.find((g) => g.name === 'エキマルシェ大阪口')
   assert.ok(ekiGate, 'missing Eki Marche Osaka Gate')
   assert.equal(jrIcLanes(ekiGate).length, 2, 'Eki Marche has two IC-only passages')
 
-  // Sakurabashi Paid Hall layout & verified Eki Maru Sweets Osaka inside paid zone
   assert.equal(sakuraPaidColumns.length, 6)
   assert.equal(sakuraPaidBenches.length, 3)
-  const sweets = pin('ekiMaruSweets')
-  assert.ok(sweets, 'missing ekiMaruSweets pin')
-  assert.ok(sweets.x > -122 && sweets.x < -82 && sweets.z > -60 && sweets.z < 37)
-  assert.equal(w.walkY(sweets.x, 0, sweets.z, 0.3), 0)
-  assert.equal(w.paid(sweets), true, 'ekiMaruSweets must reside inside Sakurabashi Gate paid hall')
+  const guideWall = pin('ekiMaruSweets')
+  assert.ok(guideWall, 'historical Sakurabashi anchor lost')
+  assert.ok(guideWall.x > -122 && guideWall.x < -82 && guideWall.z > -60 && guideWall.z < 37)
+  assert.equal(w.walkY(guideWall.x, 0, guideWall.z, 0.3), 0)
+  assert.equal(w.paid(guideWall), true, 'Sakurabashi guide must remain in the paid hall')
+  assert.match(guideWall.jp,/構内案内/)
+  assert.doesNotMatch([guideWall.jp, ...Object.values(guideWall.name),...Object.values(guideWall.info)].join(' '),
+    /エキマルスイーツ|Sweets|甜品|甜点/i)
+  assert.ok(!ekiMarcheStaff.some(s=>s.y===0&&s.x>=-86.8&&s.x<=-82.2&&s.z>=4&&s.z<=16))
+  const scene = new T.Scene()
+  ekiMarcheArt(scene)
+  scene.traverse(o=>{
+    const meta=o.material?.userData?.signMeta
+    if(meta) assert.doesNotMatch([meta.name,meta.key,...(meta.texts??[])].join(' '),/エキマルスイーツ|Eki.?Maru.?Sweets/i)
+  })
 
   const guide = await makeGuide(w, read)
   t.after(guide.dispose)
@@ -471,4 +501,51 @@ test('Phase 2 4K Survey Spots: all 13 spots exist, are walkable, and pass full s
     if (hits.length) blocked.push({ name, hits })
   }
   assert.deepEqual(blocked, [], `Phase 2 survey spot sightline obstructions: ${JSON.stringify(blocked)}`)
+})
+
+test('G02 north return meets the first fridge without covering its six rows of drinks', () => {
+  installCanvasMock()
+  const scene = new T.Scene()
+  ekiMarcheArt(scene)({ x: -50.18, y: 0, z: -28.85 })
+  scene.updateMatrixWorld(true)
+  for (const z of [-29.3545, -29.2515, -28.0155])
+    for (let row = 0; row < 6; row++) {
+      const origin = new T.Vector3(-50.18, 0.436 + row * 0.311, z)
+      const hits = new T.Raycaster(origin, new T.Vector3(1, 0, 0), 0, 1.3).intersectObject(scene)
+      assert.ok(hits[0]?.object.material.userData.glazing, 'door ' + [z, row])
+      const bottle = hits.find((hit) => !hit.object.material.transparent)
+      assert.ok(bottle && bottle.point.x > -49.16 && bottle.point.x < -49.12, 'drink ' + [z, row])
+    }
+  for (const z of [-29.555, -29.513, -29.508]) {
+    const origin = new T.Vector3(-49.66, 1.36, z)
+    const first = new T.Raycaster(origin, new T.Vector3(1, 0, 0), 0, 0.52).intersectObject(scene)[0]
+    assert.ok(first && first.point.x >= -49.301, 'end trim ' + z)
+  }
+  for (const x of [-50.05, -49.304, -49.296]) {
+    const origin = new T.Vector3(x, 1.25, -28.85)
+    const first = new T.Raycaster(origin, new T.Vector3(0, 0, -1), 0, 0.81).intersectObject(scene)[0]
+    assert.ok(first && first.point.z <= -29.5, 'corner return ' + x)
+  }
+})
+
+test('F17 fruit barrels flank the produce steps inside the island, clear of both aisles', () => {
+  installCanvasMock()
+  const scene = new T.Scene()
+  ekiMarcheArt(scene)({ x: -61.69, y: 0, z: 13.1 })
+  scene.updateMatrixWorld(true)
+  for (const side of [-1, 1])
+    for (const z of [14.09, 14.54]) {
+      const x = -60.1 + side * 1.53
+      assert.equal(w.walkY(x, 0, z, 0.296), 0)
+      for (const [y, type] of [[0.42, 'CylinderGeometry'], [0.8, 'SphereGeometry']]) {
+        const ray = new T.Raycaster(new T.Vector3(x, y, z), new T.Vector3(-side, 0, 0), 0, 1)
+        const first = ray.intersectObject(scene)[0]
+        assert.equal(first?.object.geometry.type, type, [side, z, y].join())
+        assert.ok(Math.abs(first.point.x + 60.1) <= 0.9, 'produce outside the island')
+      }
+    }
+  for (const side of [-1, 1]) {
+    const origin = new T.Vector3(-60.1 + side * 1.53, 0.54, 17.4)
+    assert.ok(new T.Raycaster(origin, new T.Vector3(-side, 0, 0), 0, 1).intersectObject(scene).length, 'deli joint')
+  }
 })

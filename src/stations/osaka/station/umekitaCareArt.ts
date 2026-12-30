@@ -9,7 +9,9 @@ import {
   umekitaStallCounts, umekitaUrinals,
 } from './umekitaCareLayout.ts'
 
-type Signs = { ginkgo: T.Material; status: T.Material[]; directions: T.Material[] }
+import type { umekitaIndicators } from './umekitaIndicators.ts'
+
+type Signs = { ginkgo: T.Material; care: ReturnType<typeof umekitaIndicators>['care']; directions: T.Material[] }
 const { x0, x1, z0, z1, h } = umekitaCare
 const { rear, north, south, pillar, near, far, divider, blue, red } = walls
 const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, east = Math.PI / 2
@@ -29,7 +31,9 @@ function portal(b: Batch, signs: Signs) {
   b.block(x1 + 0.01, 1.56, post, 0.035, 3.12, z1 - pillar.z0, black, steel)
   b.wall(x1 + 0.035, 1.56, post, 1, 3.02, east, signs.ginkgo)
   b.block(x1 + 0.01, 2.83, v, 0.046, 0.6, width, black, steel)
-  signs.status.forEach((sign, i) => b.wall(x1 + 0.04, 2.83, v + (1 - i) * 1.44, 1.36, 0.56, east, sign))
+  const { women, men, accessible } = signs.care
+  for (const [i, row] of [women, men, accessible].entries())
+    b.wall(x1 + 0.04, 2.83, v + (1 - i) * 1.44, 1.36, 0.56, east, row.mat)
   const span = near.z1 - z0
   for (let j = 0; j < 6; j++)
     b.block(x1 + 0.008, 1.56, z0 + span * (j + 0.5) / 6, 0.024, 3.12, span / 6 - 0.016, champagne, steel)
@@ -91,7 +95,7 @@ function changingTable(c: Ink, x: number, y: number, size: number) {
   c.restore()
 }
 
-function wayfinding(b: Batch) {
+function wayfinding(b: Batch, signs: Signs) {
   for (const wall of [red, blue]) {
     const women = wall === red, color = women ? '#a22231' : '#1554a4'
     const z = women ? (red.z0 + red.z1) / 2 : red.z0 - 1.08
@@ -125,11 +129,11 @@ function wayfinding(b: Batch) {
     label(c, 'バリアフリートイレ', w / 2, h * 0.9, h * 0.062, '#ffffff', 650, 'center', w * 0.97)
   }, { transparent: true, name: 'Umekita accessible sliding door', role: 'jr-restroom-sign',
     texts: ['バリアフリートイレ'] })
-  for (const { x, z } of umekitaDoors) {
+  for (const [i, { x, z }] of umekitaDoors.entries()) {
     b.block(x, 1.16, z + 0.024, 1.52, 2.32, 0.04, trim, steel)
     b.block(x, 1.15, z + 0.05, 1.43, 2.27, 0.024, 0x287552, glaze)
     b.block(x, 2.32, z + 0.056, 1.58, 0.1, 0.058, black, steel)
-    b.block(x, 2.32, z + 0.089, 0.25, 0.023, 0.012, 0x75e7b2, glow)
+    b.block(x, 2.32, z + 0.089, 0.25, 0.023, 0.012, 0xffffff, signs.care.accessible.lights[i])
     b.wall(x, 1.4, z + 0.07, 0.84, 1.18, 0, accessible)
     for (let i = 0; i < 8; i++) b.block(x, 0.19 + i * 0.035, z + 0.066, 0.76, 0.014, 0.012, 0x1c493a)
     b.block(x - 0.95, 1.01, z + 0.033, 0.19, 0.42, 0.064, trim, steel)
@@ -138,10 +142,11 @@ function wayfinding(b: Batch) {
   }
 }
 
-function cubicles(b: Batch) {
-  for (const [start, end, count] of [
-    [north.z1, divider.z0, umekitaStallCounts.men], [divider.z1, south.z0, umekitaStallCounts.women],
-  ]) {
+function cubicles(b: Batch, signs: Signs) {
+  for (const [start, end, kind] of [
+    [north.z1, divider.z0, 'men'], [divider.z1, south.z0, 'women'],
+  ] as const) {
+    const count = umekitaStallCounts[kind]
     const pitch = (end - start) / count, x = rear.x1
     for (let i = 0; i < count; i++) {
       const z = start + (i + 0.5) * pitch
@@ -149,7 +154,7 @@ function cubicles(b: Batch) {
       b.block(x + 0.032, 1.15, z, 0.024, 2.19, 0.89, 0xf3f0e7, glaze)
       b.block(x + 0.064, 1, z + 0.342, 0.063, 0.23, 0.048, trim, steel)
       for (const y of [0.25, 1.98]) b.block(x + 0.044, y, z - 0.44, 0.03, 0.08, 0.034, trim, steel)
-      b.block(x + 0.043, 2.3, z, 0.064, 0.04, 0.16, 0x76ebc3, glow)
+      b.block(x + 0.043, 2.3, z, 0.064, 0.04, 0.16, 0xffffff, signs.care[kind].lights[i])
     }
   }
 }
@@ -168,8 +173,8 @@ export function drawUmekitaCare(b: Batch, signs: Signs) {
   portal(b, signs)
   const detail = new Batch(b.parent)
   entranceGuide(detail)
-  wayfinding(detail)
-  cubicles(detail)
+  wayfinding(detail, signs)
+  cubicles(detail, signs)
   drawCareBasins(detail, umekitaBasins, glaze, h)
   drawCareUrinals(detail, umekitaUrinals, umekitaUrinals.count, glaze, h)
   for (let x = x0 + 0.6; x < x1; x += 0.6)

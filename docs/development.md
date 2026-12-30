@@ -25,7 +25,9 @@
 | 全国图与城市导览 | [交互](../src/menu/japanMap.ts)、[镜头](../src/menu/mapCamera.ts)、[分块加载](../src/menu/atlas.ts)、[底图生成](../tools/menu-maps.py) | [城市中心](../tools/menu-cities.json)和站点坐标分开维护。按[底图署名与复现命令](../public/CREDITS.txt)从本地日本快照生成 `public/shared/maps/atlas/*.bin` 与 `src/menu/cityGuides.ts`。图层共用北向投影，首屏、区域与近景按需加载；各块为 gzip JSON，部署时按原文件提供，勿设置 `Content-Encoding: gzip`。选站不加载站内场景或在线地图 |
 | 店铺、广场、通道 | [floorplan.ts](../src/kit/floorplan.ts)、`src/stations/<id>/districts/` 与 `station/` 布局 → [layout.ts](../src/stations/osaka/layout.ts) 与 [world.ts](../src/stations/osaka/world.ts) | 为通道保留开口、净空和正确票区。复用 `src/kit/` 建站工具与已有局部坐标系。区域模型引用相同的布局数据，地点合入 `world.places` |
 | 脚下与寻路 | [共享类型](../src/core/world.ts)、[Rapier 控制器](../src/core/controller.ts)、[Recast 导航](../src/core/route.ts)、[地图](../src/core/map.ts) | `walkY` 无法站立时返回 `undefined`，0 是有效街面。两端都在公共区时用公共网格；有一端在检票内才用全站网格。Detour `NavMeshQuery` 采用 uint16 上限 `maxNodes: 65535`（`65536` 会触发 `DT_INVALID_PARAM`） |
-| 店内到达与座位 | [地点边界](../src/core/world.ts)、[座位与镜头](../src/core/seating.ts)、[桌椅布局](../src/stations/osaka/station/diningLayout.ts) | 顾客区排除柜后和子目的地；验证站位、落座、转身、起身、返回和逐座引导。自动门内的座位须约束坐姿镜头 |
+| 店内到达与座位 | [地点边界](../src/core/world.ts)、[座位与镜头](../src/core/seating.ts)、[桌椅布局](../src/stations/osaka/station/diningLayout.ts) | 顾客区排除柜后和子目的地；验证站位、落座、转身、起身、返回和逐座引导。自动门内的座位须约束坐姿镜头 | 对无明确范围的普通地点，除半径外还要用相同步行净空核验最后一段，不能隔着墙、柜背或检票边界报到。地图选中卡保留当前主图层名，楼内称呼不同则另列。
+| 自动门与玻璃 | [入口装配](../src/stations/osaka/station/stationEntrances.ts)、[门扇](../src/stations/osaka/station/publicDoor.ts)、[大阪玻璃](../src/stations/osaka/station/glazing.ts) | 先查实景开口，再查正反射线及上亮、侧片、门袋。只有标记为 `userData.glazing` 的清玻璃参与斜视光带处理，反射不是另一遍场景渲染。纹理贴花和磨砂隔断保留自身材质。检查合批、双面绘制及离站回收 |
+| 站务屏与互动展项 | [共享展项会话](../src/core/exhibit.ts)、[设备屏](../src/stations/osaka/station/serviceScreens.ts)、[LABO 交互](../src/stations/osaka/station/laboExhibit.ts) | 由单站提供可选展项与触发区，按访问绑定生命周期。完整选择和取景随帧发送，不单发可能被合并丢弃的指令。入场不改脚下坐标；退出恢复导航、走跑和原视角。按键、合影、转场和触屏见 [E2E](../tests/e2e/jr-lift.mjs) |
 | 换层 | [梯段与扶梯车道](../src/core/world.ts)、[电梯](../src/core/lift.ts)、[全站电梯索引](../src/stations/osaka/lifts/index.ts)、[HERBIS 楼层映射](../src/stations/osaka/lifts/herbisLiftLayout.ts)、[南门大楼层标 `southGateFloor`](../src/stations/osaka/world.ts) | 扶梯按允许方向上带；电梯是独立乘坐过程。地图图层用 `floorIndex`（`>16` 层自动启用 `#floors.cols-2` 双列布局），楼内提示用 `floorLabel`（`herbisFloor ?? southGateFloor ?? floorNames`），电梯按钮看实际停层（`>8` 停层自动启用 `#lift-buttons.cols-2` + `#lift-choice.wide`），不能按高度拼接文案 |
 | 渲染与视角 | [后处理](../src/core/film.ts)、[环境](../src/stations/osaka/station/environment.ts)、[OSC 共享渲染工具包](../src/stations/osaka/districts/oscSharedArt.ts)、[镜头索引](../src/core/cameraIndex.ts)、[镜头检测](../src/core/cameraClip.ts)、[行人遮挡](../src/core/crowdView.ts) | 把角色碰撞、建筑遮挡和人群遮挡分开查。注意高低楼板、悬牌、玻璃、滑门及扶梯上的镜头恢复；OSC 新增上层共用 `'station-paving-osc-upper'` 着色器缓存键，商业区看板与围挡统一经 `OscSignAtlas` / `oscFloorVisibility` / `oscRetailPbr` / `addOscHoarding` 管理并在 `resetArt()` 中彻底回收 |
 | 铁路与导视 | [跨站时刻与运动](../src/kit/rail/motion.ts)、[跨站导视画布](../src/kit/signage/index.ts)、[大阪轨道几何](../src/stations/osaka/rail/railProfiles.ts)、[时序与编组](../src/stations/osaka/rail/rail.ts)、[列车](../src/stations/osaka/rail/trains.ts)、[发车板](../src/stations/osaka/rail/platformDepartures.ts) | 用同一组曲线、停靠点、车门和模拟时钟核对车身、屏蔽设施、候车线、发车显示及声音 |
@@ -44,7 +46,7 @@
 
 ## 实景素材子模块
 
-项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 1,489 份官方楼层图、建筑规范/设计图纸与实景照片 / 570.87 MB，并预留 `tokyo/`、`shinjuku/` 目录）。
+项目的离线实景参考资料统一存放在独立私有仓库 `TzeHimSung/jr-eki-references`，通过 Git Submodule 挂载到仓库根目录的 `references/`（当前已收录大阪梅田 7 大分区 / 21 个商业综合体与换乘单元共 1,533 份官方楼层图、建筑规范/设计图纸与实景照片 / 597.66 MB，其他站点分库存放）。
 
 ### 为什么拆分独立私有子模块
 
@@ -150,6 +152,8 @@ node tools/refs.mjs index --station osaka
 
 地面光照图沿用 1536 米对应 2048 像素的密度，按每层铺装边界裁切并保留 16 像素的过滤余量。为给 HDR、反射和阴影留出显存，[纹理流送](../src/core/runtime/textureStream.ts)对至少 65536 像素的静态画布贴图采用 896 MiB 软预算，含估算的 mip 开销。超出预算时，仅当共用贴图的所有网格或其父级都已隐藏至少两秒，才分批释放 GPU 副本。保留源画布供再次上传。单纯转出视野不会触发回收。进站时显式预载的大型透明裁切贴图计入预算并保留，避免靠近站台时重复上传。测试模式下可检查 `(await walk.inspect()).streaming` 的 `residentBytes` 和 `retired`，前者只统计这组已驻留贴图。
 
+释放 GPU 副本和退站销毁是两件事。退站清空画布像素；无 OffscreenCanvas 时，下一次进站仍复用主线程装入的模块。只在模块初始化时使用 [moduleCanvas](../src/core/art.ts)，由设备启动按原画法恢复已释放的源；普通按次创建的屏幕不要登记。机场巴士与列车车顶的惰性缓存另在首次组装时检查共用像素源。不能只监听材质销毁事件，实例化列车使用的是克隆材质。
+
 [场景照明](../src/stations/osaka/station/environment.ts) 中只有主方向光实时投影，地面另外使用烘焙光照，角色脚下有接触阴影。精细档在主画面不超过 400 万像素时用 2048² 阴影图，超过时用 4096²。流畅档用 1024²。
 
 [PCF 过滤](../src/core/shadows.ts) 在光源的纹素网格内取样。精细档将 3×3 加权核拆成四次硬件双线性比较，流畅档使用一次。保留 Three.js 的深度方向、偏移和阴影强度处理。升级 Three.js 时，检查 `shadowmap_pars_fragment` 是否仍匹配，并运行 [阴影回归](../tests/core/shadow-filter.test.mjs)。过滤代码只在场景编译和绘制期间替换，无法匹配时沿用引擎默认实现。
@@ -252,7 +256,8 @@ npm run survey -- cocole-table diamor-services diamor-and
 - `npm run check` 默认跑 `chrome,msedge`，截图在 `.cache/screens/`。只装了 Chrome 时可在未预设该变量的 PowerShell 会话中临时执行 `$env:BROWSERS = 'chrome'`，测试后用 `Remove-Item Env:BROWSERS` 取消。单浏览器结果不算双端通过。
 - [survey.mjs](../tools/survey.mjs)（机位数见[当前进度](umeda-progress.md)，按站点取自 `src/stations/<id>/surveySpots.ts`）只用 Chrome。常规模式会在选站页自动切到 `2160p` 4K（3840 × 2160），而 `--baseline` 保留默认 `auto` 分辨率并跳过 4K 尺寸与对比度阈值。改动前对旧构建运行 `npm run survey -- --baseline diamor-lamp godiva-cafe`（或常规 4K 对比），重建后运行 `npm run survey -- diamor-lamp godiva-cafe`，对比 `.cache/survey-before/` 和 `.cache/survey/` 下的 JPEG 及 `checkpoints.json`。不带机位名会跑全部；指定多个名称时要核对实际输出名单。
 - 静态共面审计：`node --experimental-strip-types tools/coplanar.mjs`（加 `--details` 打印明细）检查世界轴对齐的不透明实例化盒体与矩形面交叠（当前零可见闪烁基线 `largeDifferent: 52`），新增或调整建筑、展柜、招牌、灯箱后建议复核。
-- 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都不判断招牌内容、实景还原或路线可走性。
+- 巡检窗口为 1600 × 900，不能从 JPEG 尺寸推断渲染尺寸。常规巡检要求画布为 3840 × 2160、截图绿色通道标准差不低于 6；`--baseline` 跳过这两项阈值。两种模式都在截图前确认设备帧，记录中线采色、WebGL 错误码和镜头是否过期；退站时报告实际失败机位。它们都不判断招牌内容、实景还原或路线可走性。
+- [巡检镜头](../tools/lib/inspectionCamera.mjs)每次从最近的跟随位置设置跟随距离，不累积前一张的缩放量。`d` 是期望距离，玩家控制器将其限制为 2–9 m，遇到墙面等还会回缩。比对玻璃、护栏等细节时，以 `checkpoints.json` 的实际机位 `cam` 为准。
 - [view.mjs](../tools/view.mjs) 用于临时看图，例：`node tools/view.mjs 390 844 first map`。默认读取 `dist/`，设置 `GAME_URL` 可指向本地开发服务。调试接口 `window.walk` 只在开发或带 `?test=1` 时提供。验收性能时使用生产构建，记录机位、画布、浏览器和显卡，见[实测口径](rendering-review.md#复测方法)。
 
 ## 资源再生成

@@ -1,4 +1,5 @@
 import { glow, label, steel } from '../../../../core/art.ts'
+import { servicePanel } from '../../station/serviceScreens.ts'
 import { glaze, pi, plaque, print, Shop, windowGlass } from '../interiors/interiorArt.ts'
 import { busD, northDrinks, northLockers, northMaps, postBox } from '../../station/midoNorthLayout.ts'
 
@@ -7,7 +8,6 @@ const black = 0x252929,
   ivory = 0xf3eee5
 const lockerInk = '#2f5c56'
 const sizeMarks = ['S', 'M', 'L'].map((s) => plaque(s, '', '#1b5353', '#fff8e3', 43, 43))
-const coins = plaque('IC', '交通系', '#104683', '#f2fbff', 116, 105)
 
 export function lockerBay(k: Shop, w: number, index: number, heading: string, terminal = false) {
   k.block(0, 1.142, 0, w - 0.007, 2.269, 0.684, black, steel)
@@ -21,7 +21,7 @@ export function lockerBay(k: Shop, w: number, index: number, heading: string, te
     if (terminal && j === 2) {
       k.block(x, 1.039, 0.319, pitch - 0.014, 1.933, 0.065, 0x667977, steel)
       k.block(x, 1.35, 0.341, pitch - 0.032, 0.418, 0.04, black)
-      k.stamp(coins, x, 1.336, 0.362, 0.258, 0.268)
+      servicePanel(k,'locker',x,1.336,.363,.285,.192)
       k.block(x, 0.919, 0.355, 0.133, 0.119, 0.013, 0x1f8793, glaze)
       for (const y of [0.73, 1.683]) k.block(x, y, 0.356, 0.173, 0.033, 0.011, black)
       continue
@@ -89,7 +89,7 @@ export function drinks(
     }
     p.block(-0.031, 1.225, 0.377, w - 0.136, 1.027, 0.006, 0xb4d8ea, windowGlass)
     p.block(0.405, 0.827, 0.349, 0.213, 0.445, 0.048, black, steel)
-    p.stamp(coins, 0.411, 0.836, 0.377, 0.171, 0.178)
+    servicePanel(p,'reader',.411,.836,.388,.181,.147)
     p.block(-0.037, 0.317, 0.34, 0.851, 0.246, 0.047, black)
     p.block(-0.037, 0.363, 0.361, 0.782, 0.092, 0.021, steelInk, steel)
     for (const d of [-1, 1]) {

@@ -2,7 +2,50 @@
 
 [文档目录](README.md) · [现状总览](#分区与系统现状) · [接手顺序](#接手顺序) · [本轮改动](#本轮改动) · [本轮验证](#本轮验证) · [复现](#复现) · [实机画面](#实机画面) · [历次交付](#历次交付)
 
-**2026-12-28 检查点：JR 大阪站本体阶段 7A，停在北侧 Heart-in、星巴克、宝くじ和 11 番站台往返。** 这次把 1F 店位图闸外 5–19 号的顾客区或售柜接到实际通路，并补上两处南口地下连接。仍有[未完成的站内设施](#接手顺序)，不能把商圈贯通理解为全站逐铺验收。实景基准为 2026-12-15 前后，模拟钟从 18:18 开始。
+**2026-12-30 · JR 大阪站本体收尾，按 2026-12-15 前后 18:18 的公开旅客范围建设。** 本轮覆盖此前列出的 7A 余项、7B 本馆、7C 两条商街、7D 分散网点、阶段 8 设备联动及阶段 9 实走与画面复核。商店建到顾客区或临柜，站务、作业、诊疗和私密空间止于可验证的对客边界。不把模拟站房等同于逐毫米测绘、实时设施状态，或整个梅田商圈的逐铺竣工。
+
+| 当前口径 | 覆盖范围 |
+| --- | --- |
+| 地图与寻路 | 大阪与已建梅田共 **1,507 个地图目的地**，保留原 1,145 个 ID，净增 362 个。931 个地点有明确到达范围。加中庭出生点共 **1,508 个寻路端点**。地点含店铺、设备、候车位和通道，不是店铺家数。 |
+| 通行 | 8 个 JR 检票口、15 条番线、20 个导航层、346 段步梯和扶梯、59 组可乘电梯、240 个候梯点。南门折角楼梯的平台不另算地图楼层。 |
+| 座位 | **2,279 个可操作位置**，原 1,392 个座位 ID 均保留。新增 887 个：本馆及樱桥 215、CROST 与 UMEST 306、M2 82、3F 咖啡店与长椅 98、5F 露台及广场 178、启程广场 8。 |
+| 资料与画面 | 大阪[实景资料库](development.md#实景素材子模块) 1,533 份；JR 单元 558 份（85 张地图、51 份图纸及资料、422 张照片），比上次增 44；子模块提交 `2e35952`。大阪有 [1,300 个巡检机位](../src/stations/osaka/surveySpots.ts)。 |
+
+## 本轮改动
+
+- **玻璃与通路。** [站房入口](../src/stations/osaka/station/stationEntrances.ts)接入 37 处自动玻璃门，兼顾叠门收纳、上亮和 13 处跨短桥门洞侧面。中庭两翼与西北回角、连络桥、3F 西侧空廊北缘、南门 3L 梯井两侧、票墙高窗、ikari 门头、值班亭和售柜分别核对。玻璃在正反面和斜视时呈现边缘、光带与反射，保留透视。取餐开口、露天接续、轨道空隙和无门站台不封死。
+- **中央通道。** 1F [晓之广场](../src/stations/osaka/station/akatsukiLayout.ts)补北侧三组感应门、高窗、灯箱与 11 × 3 m 静音横屏。往南到[启程广场](../src/stations/osaka/station/tabidachiLayout.ts)，可看玻璃内的发车钟、坐石凳，从北陆冬旅双面展板两侧绕行。撤除旧版重复的地下梯井，保留钟背后的 CROST 67 号梯。南端按实拍设置三组常开双扇玻璃门。
+- **南门换层。** [西侧 73 号扶梯](../src/stations/osaka/station/southPlazaLayout.ts)连接 B1 与 1F，在广场换 61 号去 2F；东侧 62 号直达二层，不在 1F 开口。补 59、60、63 号步梯、70 和 71 号横梯及 72 和 74 号折角梯。公共电梯候梯厅移到广场西侧，保留三层停靠；大丸东侧扶梯回到店内。位置取舍见[实景依据](reference/station.md#南门广场与地下通道)。
+- **容易看错的地方。** 补上中庭扶梯井、风向之庭、钟琴广场、南门步梯外缘玻璃，修复 551、A-1、R22 等展柜商品被柜体遮住的问题。中庭电梯 3F 和 5F 出轿正对墙面，增加右转导向牌，不另开门。核对两侧梯口、梅北番线及西口、樱桥和本馆的双向导视。
+- **检索和到达。** 本馆、CROST、UMEST 的馆名与编号优先选中相应公共入口或商户，保留闸内售窗。主图层和楼内层名不一致时分别显示。避免隔墙到达、对面寄存柜提前报到、精算机和站务窗混认；梅北长椅和工作舱在到达时即可入座。
+- **7A，1F 旅客服务。** 补御堂筋闸内外护理设施、铁路警察窗口、巴士侧和酒店侧柜组、银行与自提设备。中央共用部 ATM 从遮挡它的柱面中露出，背面仍为导视。南门广场祈祷室还原门牌、磨砂门与石子屋面；17:30 截止登记、18:00 关闭，18:18 不进室内。
+- **7B，EKI MARCHÉ 大阪。** [本馆](../src/stations/osaka/districts/station/ekiMarcheLayout.ts)复核 50 个图上单元，其中 49 个具名营业点、25 个堂食单元，另有广场临售。F11 不虚构商户。六个公共门、BIO-RAL 两条走廊、G02、问讯台、西北服务廊分别可达。保留停用的多功能厕门，撤去已停止服务的冷藏寄存柜。樱桥闸内旧甜品柜只保留兼容 ID，改为候车导览；两侧站务窗不能互穿。
+- **7C，CROST 与 UMEST。** [CROST](../src/stations/osaka/districts/underground/crostLayout.ts)覆盖 1–15 号，区分诊所前厅、QB 等候区、商店、ATM、收银和堂食。13–15 号分别 53、40、144 席。[UMEST](../src/stations/osaka/station/westGateArcadeLayout.ts)覆盖 101–103、201–205；101/102 有闸内外独立服务面，转到另一侧必须过检票机。201 从 B 出口旁南门进入，东面固定玻璃。高架下座位是缩排，不能用来推算实店规模。
+- **7D，夹层与 11 番。** [M2 横廊](../src/stations/osaka/station/jrCrossingLayout.ts)有双门便利店、しおつる两侧短阶及 27 个座位、面包店和临柜；3 号 12 月 16 日才开业。御堂筋 QB 与 CROST 分店独立，另补 Q/S/U/V/X 柜、候车、饮料机和卫生间前室。11 番 Heart-in 可入店，旅弁当止于三层玻璃柜台。补齐中央厅看向 M2 梯底的斜吊顶与收边，30/31 梯口共用导向牌不再被横梁截字。
+- **7D，连络桥和时空广场。** 3F 仅有一间闸外和一间闸内 Heart-in。闸内 iicot 留进入陈列架间的通道，首饰柜内外都有商品；DELI CAFE Express 有 22 席和临轨窗。登记柜、J/W 柜、银行、无障碍卫生间及长椅各自定位。[5F 露台](../src/stations/osaka/station/tokiPlazaLayout.ts)有冬季暖桌、普通方桌和西栏座共 80 席，南侧活动三角钢琴可在琴凳坐下，不播放乐曲。
+- **梅北地上出口。** [1 号与 2 号](../src/stations/osaka/station/umekitaExits.ts)从公共厅分别上到地面。右前方 1 号保留步梯与双向扶梯，左转 2 号另设步梯，直行地下通道仍通往 Grand Green。两端有编号、导视和玻璃围护。上口按现有步道净宽拟合，不把商场扶梯挪作车站出口。
+- **阶段 8，电子设备与导视。** [215 个旅客设备屏面](../src/stations/osaka/station/serviceScreens.ts)按用途和时段共用 31 张画布，近处更新，离站回收。中央、闸旁、梅北 Plus 和问讯处不共用开放时间。梅北 21–24 番可变屏读取列车时刻表，卫生间屏与各门灯共用模拟状态。静态梯口牌改用[线路方向](../src/stations/osaka/signage/platformDirections.ts)，45 个牌面不再把首班列车终点当固定方向。另校正连络桥、南楼与地下返站指示。
+- **阶段 8，JR WEST LABO。** B1 闸内 14 × 3.3 m [水幕](../src/stations/osaka/station/laboProjection.ts)、两组五联屏和六面触控屏同步。靠近触发气泡；搜「四季触控台」，按 `F` 或触控可选冬雪、春樱、夏夜花火、秋枫和合影。`H` 或点画面收起控制栏。退出恢复步行机位、位置、走跑模式及导航，拍照只显示角色，不调用真实摄像头。
+
+各处平面、照片、营业公告冲突及允许近似见[站内实景校对](reference/station.md)。实拍、设计图和广告不入游戏包；没有支付、订座、识别、乘车或联网交易功能。
+
+## 本轮验证
+
+- **构建与资料。** Node.js 24，`npm run bake` 连续两次生成的 8 个派生文件哈希一致。全站网 83,421 顶点 / 90,738 三角形，公共网 74,595 / 81,282。资料库审计无孤立、缺失或损坏文件。
+- **实走。** 从选站页预览大阪并进入 2F 中庭，搜索中、日、英名称后沿引导行走，按需过闸、换层，检查提示、像素和退站重进。分阶段完成桌面 4K 精细档 59 趟 1,231 段、移动视口 9 趟 123 段，共到过 **1,099 个不同目的地**，包含本轮全部 362 个新增 ID 和全部 578 个 JR 闸内地点。覆盖 8 个检票口和 15 条番线，共 125 次入座、66 次过闸。移动视口为 390 × 844、DPR 2，使用键盘行走和部分触控操作，不是手机真机。统计仅计完成并重进的行程。
+- **移动端电梯。** 3F、5F 紧邻饰墙，低色数的中央采样线一度触发空白告警。重走 2F → B1 → 3F → 5F → 3F → 问讯台 → 2F，分别检查完整牌面文字与箭头区域的像素及右转后的通道画面，三次出梯均可见对应导向，未出现 WebGL 错误。
+- **普通入口。** 另用不含 `?test=1` 的预览首页，切英文进站并搜索，拖动转向、用 `W` 步行穿过中庭东翼自动门，乘梯到 5F，返回 2F 反穿门廊，退站后再次进入。此趟未使用调试接口，不计入上面的分段数。
+- **候车与长局。** 一趟 33 段实走，依次在 11 番与 21 番入座，见 18:24 こうのとり 22 号和 18:33 はるか 49 号进站、开关门、发车；经 1 号出口回地面再由 2 号返回 B1，退出后重新进站。修复了约第 278 秒以后回到地面时远景冬树灯颜色数组越界导致的退站。
+- **座位。** 从中庭到全部 2,279 个站起点再返回，按导航实际终点核验选中本席。修复北侧星巴克 8 个串座、DELI CAFE mido 3 个落点过远、闸外麺家 2 个网格投影失败，未扩大交互距离；连络桥长椅从两端接近也能正确识别。此项是控制器及路网检查，不是逐椅浏览器实坐。
+- **玻璃与屏幕。** 定域检查 83 樘自动门。215 块公共设备屏每面取 9 点，共 1,935 条射线先穿过玻璃再命中内容；额外从合法站位复核上述屏和 600 个闸机读卡、状态及插槽面。程序化统计反映模型，不代表现场设备普查。见[三处缺玻璃的前后对照](#三处缺玻璃的前后对照)。
+- **导航与镜头。** `npm test` 1,643 项通过，无跳过。`npm run routes` 核对 2,272,556 条有向路线、14,845,254 个行走子步，失败、断层和几何阻挡均为 0。`grid` 核查楼面、346 段梯道和 29,717 个实体边缘；`sightlines` 核查 48,257 个定点和 84,192 个梯段视角，未发现阻挡、穿模命中或偏离。
+- **回退渲染。** 关闭 OffscreenCanvas 后连续三次进站、移动并退出，3,533 次画布上传没有 0 尺寸源，三个 WebGL 上下文均释放。修复对象含模块常驻画布、列车车顶空调与机场巴士贴图。
+- **浏览器。** `npm run check` 在 Chrome 和 Edge 均通过。两端各 6 次退出均无残留画布或活动 Worker，加载失败后重试及重新进站通过。
+- **发版复核。** 全量回放和浏览器交互验收后只调了南门梯井和铺装的材质接缝，未改碰撞、通路或导航网。共面审计的 `largeDifferent` 从 61 恢复到既有基线 52，南门、门槛与相邻区域 58 项测试通过。重新构建并复跑网格、镜头检查，另用最终构建复拍 32 个代表机位，画布均为 3840 × 2160，无 WebGL 错误和过期帧。未在最终构建重拍全部 1,300 个机位。见[复现](#复现)。
+
+## 历史快照
+
+### 2026-12-28 南口、东侧通路与北侧门店
 
 | 12 月 28 日口径 | 范围 |
 | --- | --- |
@@ -11,7 +54,7 @@
 | 座椅 | **1,392 个可操作位置**。上次 1,174 个，本轮增加 QB HOUSE 等候区 6 个、DELI CAFE mido 145 个、闸外麺家 6 个和北侧星巴克 61 个。按模型计数，不是现场逐椅实测。 |
 | 资料与巡检 | [实景子模块](development.md#实景素材子模块)大阪 1,489 份，JR 大阪站 514 份（新增 13 份）。[大阪机位](../src/stations/osaka/surveySpots.ts)共 947 个，不等于每个都在本轮复拍。 |
 
-## 本轮改动
+#### 当日改动
 
 - **南口两条下行路线。** [南口布局](../src/stations/osaka/station/southPassageLayout.ts)按[站内商业图](https://www.dailyservice.co.jp/shop/map?type=osaka)区分侧别。出闸右转向西是銀座に志かわ、Manneken、小梯、御座候、観音屋和ビアードパパ，绕回闸侧才能到寄存柜。出闸左转往东才到 551 热食柜和往地铁的宽斜梯，后者有直行休息平台，不是 8 号口的既有楼梯。
 - **CROST 东段。** 小梯由 1F 向北下行，在平台折返，至[3、4 号铺之间的支廊](../src/stations/osaka/districts/underground/crostLayout.ts)。QB HOUSE 从支廊进入等候区，TOKYO SHIRTS 朝主廊；不能穿过两店之间的墙。街区 ID 和三处既有入口均保留，不把原地图偏移的中心线烘成店后一条平行通道。
@@ -19,7 +62,7 @@
 - **北侧与 11 番。** [北侧店铺](../src/stations/osaka/station/jrNorthShops.ts)从 LUCUA 对面的公共通道进入。便利店内区分复合机、换汇机和 Seven 银行 ATM，西侧门按照片保守封闭，宝くじ只到柜前。星巴克有窗边、长桌、点单和取饮区。店背票区隔墙及内衬限高，给上层 11 番步梯和扶梯留净空。闸内北侧长椅的到达范围与坐下按钮的可用距离对齐。
 - **取舍。** 详见[站内实景校对](reference/station.md)。货架、柜宽、座席分布和楼梯长度按通道净宽与照片拟合。未开放后厨、理发区或设备间，未加入交易、预约、售票或实时营业功能。
 
-## 本轮验证
+#### 当日验证
 
 - **构建与资料**：Node.js 24，`npm run bake` 重建楼板、吊顶、地面开口和两份导航网；`npm run build` 通过。全站网 81,047 顶点 / 88,264 三角形，公共网 72,541 / 79,126。大阪资料库 `audit` 通过，更新索引与文件清单。参考图片仅保存在私有子模块。
 - **几何和镜头**：`npm run grid` 20 个楼层、335 段梯道及实体边缘零阻挡。`npm run sightlines` 检查 36,673 个定点视角、81,576 个换层视角，阻塞、命中、偏离均为 0。静态共面扫描 374,632 个实例，`largeDifferent` 保持 52，仍是候选数。
@@ -28,8 +71,6 @@
 - **路线**：`npm run routes` 从 1,146 个端点回放 **1,312,170 条有向路线**，覆盖 1,687,521 个不同路径段、11,712,472 个细分步和 1,315 条电梯连接，寻路失败、断层及几何阻挡均为 0。该数字为自动回放，不是浏览器实走次数。
 - **浏览器**：最新生产构建的 `npm run check` 在 Chrome 和 Edge 通过。两端各 6 次退站均未留下活动 Worker、画布、保留场景或运行中的音频；加载失败重试与重新进站通过。
 - **画面与座位**：`npm run survey` 在最新生产构建复拍 48 个机位，画布均为 3840 × 2160，全部通过非空画面检查。[实机画廊](#实机画面)保留 8 张。逐一从 1,392 个座旁站位向中庭寻路，未发现无法选座、无路或过闸次数异常。
-
-## 历史快照
 
 ### 2026-12-27 中央商业厅与东排餐饮
 
@@ -429,22 +470,22 @@
 
 | 分区 / 子系统 | 已实装范围与核验规模 | 当前边界与后续方向 |
 | --- | --- | --- |
-| **JR 大阪站主体与八口** | [闸列配置](../src/stations/osaka/station/jrGateLayout.ts)按模型依次为连络桥 10、中央 16、御堂筋 24、樱桥 17、西口 7、EKI MARCHÉ 2、南口 11、梅北地下口 5 条通道。进出闸、换层、宽通道、出轿方向和回程均受同一份空间数据约束。 | 通道数量为实景资料和模型净宽共同约束下的模拟值，不代表实时设备开放状况。站内商业和旅客设施仍有[余项](#接手顺序)。 |
+| **JR 大阪站主体与八口** | [闸列配置](../src/stations/osaka/station/jrGateLayout.ts)按模型依次为连络桥 10、中央 16、御堂筋 24、樱桥 17、西口 7、EKI MARCHÉ 2、南口 11、梅北地下口 5 条通道。进出闸、换层、宽通道、出轿方向和回程均受同一份空间数据约束。 | 通道数量为实景资料和模型净宽共同约束下的模拟值，不代表实时设备开放状况。营业边界及特定方向的复验见[接手顺序](#接手顺序)。 |
 | **铁路、时刻表与站台** | 8 座站台岛、15 条番线。1、2、6、7 番滑动门，5、8 番升降绳门，21 番可变全高门；3、4 番按基准日未启用绳门处理。站牌、编组和候车动作按[列车资料](reference/rail.md)与模拟时间联动。 | 1、2 番旧 Kiosk 不按在营店计入。可在站台及 11 番待合室候车，不能进入轨道、车厢、员工区。 |
 | **北梅田（LUCUA / 梅北 / 蓝天大厦）** | **北门大楼 LUCUA & LUCUA 1100 `B2F–11F`、Grand Front 大阪全楼层（南馆 `B1–9F` / 北馆 `B1–9F` / 大阪洲际酒店 `1F/2F & 20F`）、Grand Green 大阪（南馆 `B1–3F` / 北馆 `1F–3F`）及梅北绿境（`B1–3F`）全部全面贯通**：`LUCUA & LUCUA 1100` `B2F–11F` 完整室内商街、4 部直达 `10F` 电梯、`6.0 m` 挑空 `9F` 梅田茑屋书店与梅田 LOFT；**Grand Front 大阪全楼层 100% 竣工**：梅北广场真冰滑冰场、TED HYBER 绿熊喷泉、`Umekita Cellar` B1 及 `B1–1F` 全景玻璃梯；**南馆 `B1–9F`**（无缝连 `Umekita Cellar` 且与北馆 B1 严格隔离 `>= 12.88 m`，含 2026-09-24 步入式 `りくろー陸カフェfika` 与 `KEYUCA`、1F–2F 商街、3F–6F 43 m 白色 Y 型 Wishbone 中庭与 5F 连桥、`JINS`/`NOSE SHOP`/`THE NORTH FACE+`、步入式 `6F 紀伊國屋書店` 与西北暮色展望廊、`7F–8F うめきたダイニング`、`9F` 100% 露天 `南館テラスガーデン` / `THE COSMOPOLITAN` / Tower A 9F 办公大堂，西/东双核 10 停 `B1–9F` 公共电梯 + 叠层扶梯）；**北馆 `B1–9F`**（`B1` `ナレッジキャピタル イベントラボ` & `世界のビール博物館`、`1F–2F` 知识广场与 12.8 m Evergreen Forest Tree、`3F–5F` 真实可步行 `2F↔5F` 交叉扶梯、`無印良品 3F–4F + Café&Meal MUJI`、`4F ナレッジシアター`、`5F HDC大阪` / `島村楽器` / 朱红饰边、`6F UMEKITA FLOOR` 三大社交区 + `近畿大学水産研究所` + `清十郎`、`7F–8F` 可视非步入中庭幕墙、`9F` 100% 露天 `北館テラスガーデン` 与 Tower B 9F 办公大堂，跳停东梯 `B1–6F, 9F` + 西梯 `B1–6F`）；**大阪洲际酒店**（`1F Water & Light` 到达大堂与步入式 `STRESSED`、`2F` 穿梭梯廊、第 6 组 `1F, 2F ↔ 20F` 直通穿梭梯与 **`20F` 空中大堂** `y=76` [`grandFrontFloor(p)` 独立显示 `20F`] 含三环发光藻井、四面暮色全景幕墙、`3-60` / `NOKA Roast & Grill` / `Pierre` / `adee` 与封闭 `21F–32F` 客房厅）；**Grand Green 大阪南馆全线贯通**：`B1` Time Out Market + 西 1 梯厅、`1F–2F` Gate Tower 与新镂空 **Park Tower**（含华尔道夫大阪 `1F` 入口与 `2F` 办公大堂）、**South `3F`**（Gate Tower `S1 うめきた温泉 蓮` 公共前厅 + 露天蓝宝石无边泳池、Park Tower `UMEKITA GRANDTABLES S2–S7` 及封闭 `3F` V 桁架天桥）、南馆东梯与西 1 梯 `B1–3F`；**Grand Green 大阪北馆 `1F–3F`**（含 North `3F JAM BASE` `Blooming Kitchen` / `Blooming Camp` / `J6` 1,214 m² 露天观园露台与 `jamBaseLift`）；梅北公园（342 棵实测冬树 + 51 万球香槟金树灯 + 罗敦心广场星灯与南草坪镜池水灯）；**梅北绿境 Green Place `B1–3F`**（保留 `107` 闭店卷帘门、`301 skai` / `307 LA BODEGA` 细部与 `B1–3F` 玻璃观光电梯）；梅田蓝天大厦中自然之森冬季树林 + 25 m 星光 LED 圣诞树与 4 座木屋集市。 | 北门大楼 `B2F–11F`、Grand Front 南北馆 `B1–9F` + 洲际酒店 `1F/2F/20F` 与 Grand Green 南/北馆公共商业层（至 `3F`）均已 100% 打通；Tower A/B `10F+` 办公门禁、北馆 `7F–8F` 会员/办公层、大阪洲际 `21F–32F` 客房厅、华尔道夫 `29F+` 客房电梯、`パークタワー` `A/B/C` 办公闸机、`S1 蓮` 收费浴池/泳池区、`にじいろ保育園`、`JAM-STUDIO 301–308` 会员室、`14F` 天空农园（18:18 闭园）与蓝天大厦高空展望台按实景非公开。 |
 | **东与南梅田（大丸梅田 / LUCUA SOUTH / 格兰维亚大酒店 / LINKS / 阪急 / 阪神 / HEP）** | **南门大楼全楼宇垂直体系 100% 全面收官（大丸梅田店 `B2F–8F` + `LUCUA SOUTH` `10F–13F` + `14F–17F` 餐饮层与太阳广场 + 大阪格兰维亚大酒店 `1F` 完整大堂 / 直通梯 `A–E` / `19F` 空中大堂）**：`B2F` 2026 年 12 月新开 **`ヤマダストアー（YAMADA STORE）`**、`B1F ごちそうパラダイス` 东西全厅（与 CROST 4 处直连门廊）、`1F` 东翼大丸 `ROLEX`/`OMEGA` + 西翼完整 **大阪格兰维亚大酒店 `1F` 大堂**（`CAFE & DINING IGNITE`、`ティーラウンジ` 含 `SEIKO` 六城钟、礼宾台、皇家紫纹章包柱与直通电梯 `No. A–E`）、`2F` 美妆主廊与西南 `STARBUCKS`、`3F` `PRADA`/`GUCCI`/`STAR JEWELRY`/`ROYAL ASSCHER`/`Tax-Free` 与 JR `3F` 双自动门入口、`4F/5F 改装中` 写实围挡过道井道、`6F` `5.90 m` 门廊直通 5F 时空广场（`EXPO 2025`/`TOP TOY`/西南 `HARBS`）、`7F` `アートギャラリーウメダ`/`mofusand`/西南 `CACAO SAMPAKA`、`8F` 浅橡木高尔夫男装馆/西南 `コーヒーサロン 蘭館` 与 SE 弧形全景展望廊、`9F 改装中` 围挡过道井道、`10F–13F` `LUCUA SOUTH` 角色世界全层（`JOJO`/`namco`/`GUNDAM HEAD LAB`、`ちいかわ`/`サンリオ`/`TAMASHII NATIONS`/`EVANGELION`/`ナガノマーケット`、`JUMP SHOP`/`PUPPET SUNSUN`/`STAR WARS`/`LEGO`/`ULTRAMAN`/`刀剣乱舞`、`Nintendo OSAKA`/`Pokémon Center`/`ONE PIECE`/`CAPCOM`/`Harry Potter`/`POP MART` 与 `SQUARE ENIX NEXUS "2026.12.23 OPEN"` 围挡）、既有 `14F–17F` 餐饮层与太阳广场（`17F` 保持西露台），以及由第 52 部公共电梯 **`granviaExpressLift`（`1F ↔ 19F`）** 直达的 **`19F` 格兰维亚空中大堂**（南北通高全景幕墙直眺 JR 大屋顶/梅北与御堂筋、水都大阪前台与浪速锡器透光展柜、衣帽间、全景长椅、自助精算机、问询岛台、`5+3` 装饰客室梯厅与封闭 `20F` 宴会大阶梯、肋拱天窗 **`ラウンジ「リバーヘッド」`** 及全 6 家标志性餐厅与酒吧——**`大阪 浮橋` / `しずく`**、**`バー「サンドバンク」`**、**`フレンチ「フルーヴ」`**、**`スカイダイニング「アブ」`**、**`鉄板焼「季流」`**）；友都八喜/LINKS B1–2F + LINKS 中央 B1–2F 公共电梯；阪急大阪梅田 1F–3F + 三番街南/北 B2–1F + 茶屋町 + **阪急百货 B2–2F & 9F 祝祭广场 / 10F うめだスーク・HANKYU BEAUTY MAISON** + 芝田拆除工地；阪神百货 1F–2F & B1 + 御堂筋烛光金树灯；HEP FIVE / HEP NAVIO。 | **大阪站城（OSC）北门与南门大楼全七阶段（Phase 0–6）已 100% 竣工！** 按批准的 Option 2A，17F 保持西露台、20F 宴会厅与 21F–27F 客房层不开放进入；大丸 `4F/5F/9F` 保持 2026-12 改装闭馆状态；摩天轮、阪急 3F–8F/11F+ 中高层与 10F 会员制 `クリスタルサロン` 及高楼层办公/影院厅不开放进入。 |
 | **西梅田、地下街与五座换乘站** | **KITTE 大阪 `B1–6F` 全商业层贯通**（`B1 うめよこ` 17 家实名店与发光灯环 + Daily Mall + 东南下沉庭院 + 第 54 部 `B1–2F` 全景玻璃梯、`1F–4F` 四层挑空与 5.2 m 木制机关圣诞树、`2F` 立体折纸朱红檐篷、`3F` 工艺生活、`4F` 餐饮与 1939 橡木拼花 `AxCROSS`、`5F` 精致餐饮、`6F SkyシアターMBS` 40 级弧形白楼梯与 `GiGO Arcade Café` / `STARBUCKS`、延伸至 `B1–6F` 的 7 停层 `kitteLift` 与 `kitteFloor(p)` 楼内层标）；**INOGATE 大阪 `1F–6F` 全商业/空中大堂贯通**（`1F` 北立面/核心筒 + 第 43 部 `1F–2F` 中心穿梭梯 + 第 53 部 `EV3–EV6` `1F↔2F↔6F` 直通穿梭梯、`2F–5F` バルチカ03 与内凹电梯厅、**`6F` 空中大堂** `UMEKITA SCOPE` / `TSUTAYA BOOKSTORE & STARBUCKS` / `SHARE LOUNGE` / 露天 `6F スカイガーデン` 与 `5F→6F ESCAホール`）；Hilton Plaza 东/西馆与 HERBIS / Ritz-Carlton 沿街奢牌旗舰门头 + HERBIS 总站与 6-71 公共梯 + 花园大道拱廊 / Hilton B1 / 站前第 1–4 大楼 B1（32 实名店）；**JR 大阪站 B1 樱桥 CROST 15 店 / `#67–#69` 扶梯 / 大丸 B1 中央南通道与四连口 / 樱桥地下街 42.45 m 展墙与 7 吊旗、中央北 B1 通道与西口–樱桥四桥筋高架过街**；丸大楼工地与 U3；DIAMOR 全域（含东侧三街角、Galleria 采光穹顶与 `DIAMOR Snow Fantasy 2026` 飘雪圣诞树）；Whity 东街、NOMOKA 与泉之广场冬环；5 座换乘铁道站闸外（东梅田 `T20` 紫底柱屏）。 | KITTE `7F+` 办公/酒店与 Sky Theater 观众席内部、INOGATE `7F+` 办公塔、非公开办公大堂与员工区关闭；站前大楼与 Hilton 止于公共通行层。 |
-| **核心引擎、多站框架、标识、地图与声场** | 选站外壳 → `core` 运行时 → `kit` → 单站实现，站点按需加载。地图保留整站图层，同时用本地层名标识分层电梯；搜索优先精确匹配，放大后显示密集地点。座位、门口、站内设施和电子屏均用本地资源。 | 参见[本轮验证](#本轮验证)和[渲染设置](development.md#webgpu-输出与静态标牌)。场景几何 和资料库分离，保持运行时不依赖外站。 |
+| **核心引擎、多站框架、标识、地图与声场** | 选站外壳 → `core` 运行时 → `kit` → 单站实现，站点按需加载。地图保留整站图层，同时用本地层名标识分层电梯；搜索优先精确匹配，放大后显示密集地点。座位、门口、站内设施和电子屏均用本地资源。 | 参见[本轮验证](#本轮验证)和[渲染设置](development.md#webgpu-输出与静态标牌)。场景几何和资料库分离，保持运行时不依赖外站。 |
 
 ## 接手顺序
 
-当前停在 7A 北侧店面与 11 番往返。继续时先读[校对依据](reference/station.md)和 `references/osaka/01_osaka-station-city/jr-osaka-station/README.md`。先从选站页重走“中庭 → 北侧便利店正门 → 星巴克窗边 → 御堂筋口进闸 → 北侧长椅 → 11 番 → 返回长椅 → 御堂筋口出闸”。再从 Piccolo 去南口，分别试走 Manneken 旁小梯和东侧宽斜梯。以下是接手顺序，不是自动开工或全站验收声明。
+先读[站内校对依据](reference/station.md)和 `references/osaka/01_osaka-station-city/jr-osaka-station/README.md`。如变更入口、屏幕或座位，从选站页重走以下路线。每趟从 2F 中庭实际出发，结尾回选站并重新进站；镜位巡检只辅助看立面，不替代行走。
 
-1. **7A 余项。** 核对御堂筋闸内外剩余服务点、南门广场祈祷室和相邻物业的 JR 侧门槛。已有祈祷室门牌和屋顶照片，**尚未建外门**；3F 只有登记柜台，18:18 已过受理与开放时间。不要提前开放室内或凭旧图增加相邻梯道。
-2. **7B，EKI MARCHÉ 本馆。** 保留 BIO-RAL 和既有入口，逐个核对可进入区域、服务柜和设备。重新核实 F11、临时店档期及设备停用公告；不能凭旧版“50 店”或商街图上的空编号补造租户。
-3. **7C，CROST 与 UMEST。** 地下 15 个铺位中，2 号 TOKYO SHIRTS、3 号 QB HOUSE 等候区、11 号药妆店已有顾客区；4 号店侧墙可作为小梯定位，不能视为室内验收。西口保留 103 赤福柜及既有入口，核对 101–103、201–205。保留街区 ID，逐铺验证其他实际入口、外带柜、服务区和回主廊的路线。
-4. **7D，分散网点。** 继续核实 M2、3F、各站台和 5F 的门店、旅客设施与标牌，尤其是开店日在基准日之后的铺位，以及同一品牌闸内外不同分店。已完成站台候车不等于所有独立售卖点已验收。
-5. **阶段 8–9。** 仍需核对未联动的电子设备、完成 JR WEST LABO 触控演出与退出恢复，再把全站清单、正反向行程和两端实机画面逐项核销。已有巨幕显示不等于玩家触控演出已交付。
+1. **公共街廊。** 从中庭下到晓之广场，出北门再返回，穿过中央通道到启程之钟。绕过双面展板，从南门到水钟。分别试走广场短扶梯、B1 至 2F 直达扶梯、公共电梯及两端折角楼梯。回程穿中庭两翼门廊，去 3F 问讯台和 5F 露台，再到大丸。最后核对 Manneken 旁小梯与南口东侧大梯；CROST 3 号与 M2 的 QB 不在同一票区。
+2. **东西两端。** 经 EKI MARCHÉ 1–6 号公共门、R06、G02、广场与 BIO-RAL 到樱桥。切换 UMEST 101/102 闸内外售窗必须过闸；201–205 及 N 柜仍在外面。东侧从 ikari、DELI CAFE mido 和闸外麺家去御堂筋口，检查 11 番和环状线的两个夹层不能互穿。
+3. **站内换乘。** 从连络桥闸外便利店进站，到 iicot、Express 窗边、11 番两店和候车室。由 M2 去しおつる吧台和卡座，接环状线站台；再经西口换乘通道到梅北，闸内全程不出闸。
+4. **梅北两面。** B1 搜四季触控台，切换四季与合影、返回地图、继续步行。21/22 和 23/24 到发及可变门按模拟钟。出闸经 1 号上地面、2 号返回，或沿 B1 直走 Grand Green。做一次大于 5 分钟的连续行程，检查出地面不退站。
+5. **证据边界。** 仅在新增有日期的证据时复评 F11、UMEST 201 东门、北侧便利店临时停用侧门、樱桥旧甜点柜与 11 番旧店。基准日之后的店铺、未开放的后厨和员工区、轨道车厢都不作为待打通路径。站外余项仍按[未立项规划](#下一阶段与远期规划未立项)独立处理。
 
 ### 历史项目记录
 
@@ -512,12 +553,26 @@
 
 ## 复现
 
-使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **947 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
+使用 [Node.js 24 和生产构建](development.md#本地启动)。完整检查按[验证矩阵](development.md#验证矩阵)执行。先运行 `npm run build`。`survey.mjs` 现内置 **1,300 个机位**，常规模式会自动在选站页选择 `2160p` 4K（`--baseline` 保持默认 `auto`），每次调用都会改写 `.cache/survey/checkpoints.json`。
 
-本轮短回归：从不同方向检查南口梯井与柜前、临街玻璃门、楼上座席和 11 番通道。定点巡检不能替代从选站页进入的双向实走。
+本轮短回归：检查玻璃的外观、反向窗口和叠门收纳，复看各商街的柜台及顾客区、梯底、梅北两座上地面出口和触控屏。一次不带参数的 `npm run survey` 依次覆盖全部 1,300 个机位。
 
 ```sh
 npm run build
+npm run survey -- akatsuki-vision akatsuki-doors akatsuki-bus-return tabidachi-glass tabidachi-hokuriku-concourse tabidachi-hokuriku-south south-central-in south-central-out
+npm run survey -- south-61-street south-62-lobby south-70-hall south-71-hall south-72-turn south-73-b1 south-74-shared corner-prayer
+npm run survey -- atrium-void-east atrium-void-west atrium-lift-3-close atrium-lift-5-close mido-551-showcase m2-a1-chiller eki-tasting-on office-west-recess
+npm run survey -- atrium-2f-west-glazing atrium-2f-east-glazing atrium-2f-nw-return sky-west-rail sky-west-rail-return south-3l-east-rail
+npm run survey -- ikari-glass-west ikari-glass-east central-atm-face central-atm-reverse prayer-entrance prayer-pebble-roof
+npm run survey -- eki-door2 eki-door5 eki-westsign eki-ganko-counter eki-hiroba-table eki-f17-return eki-sakura-window
+npm run survey -- crost-06-clinic-glass crost-10-atms crost-13-griddle crost-15-dining umest-101-inside umest-102-outside umest-201-b-door umest-204-glass
+npm run survey -- m2-heart-doors m2-shiotsuru-booths m2-qb-return central-loop-30 central-soffit-east central-direct-78 platform-11-bento-glass
+npm run survey -- bridge-mid-n bridge-outer-glass bridge-paid-machines bridge-iicot-earrings express-window toki-south-menu toki-wrap
+npm run survey -- umekita-b1-labo-entry umekita-b1-labo-face umekita-b1-digital-east umekita-b1-vacancy umekita-b1-coldplus
+npm run survey -- umekita-exit-b1-one-steps umekita-exit-1f-one-lip umekita-exit-b1-two-turn umekita-exit-1f-two-upper umekita-exit-b1-ggo-return
+node --experimental-strip-types --test tests/stations/osaka/station-glazing.test.mjs tests/stations/osaka/station-edge-glass.test.mjs tests/stations/osaka/umekita-exhibit.test.mjs tests/stations/osaka/umekita-street-exits.test.mjs
+
+# 南口和 East Court 保留路径
 npm run survey -- south-windows-west mido-manneken-south south-stair-down south-stair-up south-stair-turn south-stair-lockers
 npm run survey -- south-metro-down south-metro-up crost-qb-return crost-shirts-east crost-shirts-aisle south-metro-sign
 npm run survey -- east-mido-entry east-mido-ticket east-mido-tables east-mido-pass east-mido-return east-heart-front
@@ -553,7 +608,7 @@ npm run survey -- daimaru-6f-toki-portal daimaru-3f-6f-renovation-shaft daimaru-
 npm run survey -- daimaru-b2-yamada-market daimaru-b2-yamada-sushi-pizza daimaru-b2-yamada-wine-lounge daimaru-b1-gochipara-west-chandeliers daimaru-b1-gochipara-east-deli-portal daimaru-b1-starbucks-reserve-lobby daimaru-b1-crost-west-portal daimaru-1f-rolex daimaru-2f-cosmetics daimaru-2f-starbucks daimaru-3f-jr-portal daimaru-3f-jewelry daimaru-3f-taxfree daimaru-3f-luxury-prada-gucci
 npm run survey -- lucua1100-7f-bills-cafe lucua1100-7f-keyuca-ombre lucua1100-8f-isetan-mens lucua1100-8f-sanwa-coffee lucua1100-9f-tsutaya-entrance lucua1100-9f-tsutaya-loft-starbucks lucua1100-9f-share-lounge lucua-east-7f-urban-research lucua-east-7f-wired-cafe lucua-east-8f-muji-2024 lucua-east-8f-donguri-ghibli lucua-east-9f-loft-starbucks lucua-east-9f-baseyard-tokyo lucua-east-9f-lucua-hall lucua-10f-carillon-portal
 npm run survey -- lucua1100-2f-urban-void lucua1100-3f-cosme lucua1100-4f-closet-void lucua1100-5f-disney lucua1100-6f-outdoor-montbell lucua1100-6f-abcmart lucua-east-3f-beams lucua-east-3f-corridor lucua-east-4f-relaqua lucua-east-5f-diesel lucua-east-5f-afternoon-tea lucua-east-6f-sanrio-plaza lucua-3f-carillon-lobby lucua1100-3f-atrium-lift
-npm run survey -- p5-11track-west-glass-wall p5-56-west-ext-fr-signals p5-78-east-ext-signals p5-bridge-acoustic-soffit p5-great-roof-gable-south p5-34-rope-doors-safety p5-12-kiosk-7eleven p5-56-staff-booth-aed p5-78-smoke-core-benches p5-11-express-decals-tactile p5-22-direct-rapid-8car
+npm run survey -- p5-11track-west-glass-wall p5-56-west-ext-fr-signals p5-78-east-ext-signals p5-bridge-acoustic-soffit p5-great-roof-gable-south p5-34-rope-doors-safety p5-12-west-seats p5-56-staff-booth-aed p5-78-smoke-core-benches p5-11-express-decals-tactile p5-22-direct-rapid-8car
 npm run survey -- west-transfer-ab-lift-sign west-transfer-corridor-wall umekita-b1-transfer-corner-west umekita-b1-labo umekita-b1-restrooms-dx umekita-b1-ekiben-portal umekita-b1-unpaid-concourse umekita-b2-track21-psd umekita-b2-portal94-glass umekita-b2-piers-info umekita-b2-buffer-stops m2-sakurabashi-burgundy m2-sakurabashi-restroom m2-south-cross-a1bakery m2-central-restrooms-north m2-central-loop-strip m2-midosuji-loop-qbhouse m2-midosuji-11track-marble midosuji-exit9-posters
 npm run survey -- crost-esc67-southgate daimaru-b1-central-south crost-east-anker-aed crost-west-matsukiyo-esc68 sakurabashi-avenue-wall west-gate-fountain-boy west-gate-umest-north west-paid-hall-restrooms west-paid-hall-exit umest-viaduct-crosswalk umest-terracotta-arcade mido-menya-2025 mido-manneken-south south-gate-led-bigsheet south-waterclock-history face-gate-3f-bridge atrium-2f-lucua1100-west southgate-2f-lift-u-esc62 north-hall-1f-soffit
 npm run survey -- central-service-west-facade central-midori-interior central-north-crosta central-concourse-vault central-entree-interior central-east-passage central-paid-hall ekimarche-gate-hiroba ekimarche-gate-paid-approach ekimarche-bioral-aisle ekimarche-kitchen-marche ekimarche-sw-donki sakurabashi-paid-hall
@@ -581,6 +636,56 @@ node --experimental-strip-types tools/coplanar.mjs --details
 ## 实机画面
 
 下图为各阶段的浏览器实机截图（在 `2160p` 4K 预算下渲染并按巡检窗口尺寸保存，均非现场照片；较早的交付图保留当时的模型状态）。
+
+### 2026-12-30 中央通道与玻璃收尾
+
+从晓之广场经启程之钟到南门，最后一行对照两处容易漏看的玻璃。画面来自游戏，点击可查看原图。
+
+| 晓之广场与中央横屏 | 中央北口三组感应门与上亮 |
+| --- | --- |
+| [![晓之广场与中央横屏](umeda-progress/jr-20261230-akatsuki-vision.jpg)](umeda-progress/jr-20261230-akatsuki-vision.jpg) | [![中央北口三组感应门与上亮](umeda-progress/jr-20261230-akatsuki-doors.jpg)](umeda-progress/jr-20261230-akatsuki-doors.jpg) |
+| 启程之钟与层叠玻璃 | 北陆冬旅展板与两侧通道 |
+| [![启程之钟与层叠玻璃](umeda-progress/jr-20261230-tabidachi-glass.jpg)](umeda-progress/jr-20261230-tabidachi-glass.jpg) | [![北陆冬旅展板与两侧通道](umeda-progress/jr-20261230-tabidachi-hokuriku-concourse.jpg)](umeda-progress/jr-20261230-tabidachi-hokuriku-concourse.jpg) |
+| 从广场回看中央南口 | 出站方向的手拉门和吊牌 |
+| [![从广场回看中央南口](umeda-progress/jr-20261230-south-central-in.jpg)](umeda-progress/jr-20261230-south-central-in.jpg) | [![出站方向的手拉门和吊牌](umeda-progress/jr-20261230-south-central-out.jpg)](umeda-progress/jr-20261230-south-central-out.jpg) |
+| 2F 中庭扶梯井西缘护栏 | 551 热食柜两层陈列 |
+| [![2F 中庭扶梯井西缘护栏](umeda-progress/jr-20261230-atrium-void-west.jpg)](umeda-progress/jr-20261230-atrium-void-west.jpg) | [![551 热食柜两层陈列](umeda-progress/jr-20261230-mido-551-showcase.jpg)](umeda-progress/jr-20261230-mido-551-showcase.jpg) |
+
+### 2026-12-29 JR 大阪站：站房玻璃、商街、候车与互动水幕
+
+#### 三处缺玻璃的前后对照
+
+每行取自本轮施工前后相同的玩家站位、视角和画布规格。西翼入口靠近时门扇会滑开；连廊和楼梯用固定护栏，不增加通路。
+
+| 补装前 | 补装后 |
+| --- | --- |
+| [![2F 中庭西翼：原来的整跨开口](umeda-progress/jr-20261229-atrium-west-before.jpg)](umeda-progress/jr-20261229-atrium-west-before.jpg) | [![自动玻璃门、两侧固定窗和门上亮窗](umeda-progress/jr-20261229-atrium-west-after.jpg)](umeda-progress/jr-20261229-atrium-west-after.jpg) |
+| [![北楼 3F 西连廊：原护栏下沿留空](umeda-progress/jr-20261229-north-bridge-before.jpg)](umeda-progress/jr-20261229-north-bridge-before.jpg) | [![补齐临空侧玻璃和底框](umeda-progress/jr-20261229-north-bridge-after.jpg)](umeda-progress/jr-20261229-north-bridge-after.jpg) |
+| [![南楼 3L：右梯临空侧缺护栏](umeda-progress/jr-20261229-south-stairs-before.jpg)](umeda-progress/jr-20261229-south-stairs-before.jpg) | [![加装随梯下降的玻璃护栏与扶手](umeda-progress/jr-20261229-south-stairs-after.jpg)](umeda-progress/jr-20261229-south-stairs-after.jpg) |
+
+#### 站内漫游
+
+前七行是 4K 精细档的定点正反向巡检选帧；最后两行来自同一趟连续行程。在 11 番和 21 番分别坐下等车，中间从梅北触控台切换演出及合影。点击图片查看原图。
+
+| 2F 中庭西侧入口：门扇、固定窗与上亮 | 3F 玻璃连廊：左前进闸，直行前往南楼 |
+| --- | --- |
+| [![2F 中庭西侧入口：门扇、固定窗与上亮](umeda-progress/jr-20261229-atrium-2f-west-glazing.jpg)](umeda-progress/jr-20261229-atrium-2f-west-glazing.jpg) | [![3F 玻璃连廊：左前进闸，直行前往南楼](umeda-progress/jr-20261229-bridge-mid-n.jpg)](umeda-progress/jr-20261229-bridge-mid-n.jpg) |
+| 御堂筋 ikari：门楣下的玻璃回填 | EKI MARCHÉ 2 号门，两侧为 BIO-RAL |
+| [![御堂筋 ikari：门楣下的玻璃回填](umeda-progress/jr-20261229-ikari-glass-west.jpg)](umeda-progress/jr-20261229-ikari-glass-west.jpg) | [![EKI MARCHÉ 2 号门，两侧为 BIO-RAL](umeda-progress/jr-20261229-eki-door2.jpg)](umeda-progress/jr-20261229-eki-door2.jpg) |
+| CROST：相机柜、AED 与南口楼梯 | UMEST 202 松葉玻璃门廊与木吧台 |
+| [![CROST：相机柜、AED 与南口楼梯](umeda-progress/jr-20261229-crost-69-from-b1.jpg)](umeda-progress/jr-20261229-crost-69-from-b1.jpg) | [![UMEST 202 松葉玻璃门廊与木吧台](umeda-progress/jr-20261229-umest-202-noren.jpg)](umeda-progress/jr-20261229-umest-202-noren.jpg) |
+| M2 樱桥侧：便利店双门及换汇机 | M2 しおつる短阶入口与吧台 |
+| [![M2 樱桥侧：便利店双门及换汇机](umeda-progress/jr-20261229-m2-heart-doors.jpg)](umeda-progress/jr-20261229-m2-heart-doors.jpg) | [![M2 しおつる短阶入口与吧台](umeda-progress/jr-20261229-m2-shiotsuru-counter.jpg)](umeda-progress/jr-20261229-m2-shiotsuru-counter.jpg) |
+| 11 番旅弁当转角玻璃柜 | 3F DELI CAFE Express 窗席俯看站台 |
+| [![11 番旅弁当转角玻璃柜](umeda-progress/jr-20261229-platform-11-bento-glass.jpg)](umeda-progress/jr-20261229-platform-11-bento-glass.jpg) | [![3F DELI CAFE Express 窗席俯看站台](umeda-progress/jr-20261229-express-window.jpg)](umeda-progress/jr-20261229-express-window.jpg) |
+| 5F 时空广场：点单与取餐服务窗 | 5F 冬季露台与街头钢琴 |
+| [![5F 时空广场：点单与取餐服务窗](umeda-progress/jr-20261229-toki-pickup.jpg)](umeda-progress/jr-20261229-toki-pickup.jpg) | [![5F 冬季露台与街头钢琴](umeda-progress/jr-20261229-toki-wrap.jpg)](umeda-progress/jr-20261229-toki-wrap.jpg) |
+| 梅北 1 号出口：并列扶梯与步梯 | 梅北 2 号出口：地上梯口的玻璃围护 |
+| [![梅北 1 号出口：并列扶梯与步梯](umeda-progress/jr-20261229-umekita-exit-b1-one-steps.jpg)](umeda-progress/jr-20261229-umekita-exit-b1-one-steps.jpg) | [![梅北 2 号出口：地上梯口的玻璃围护](umeda-progress/jr-20261229-umekita-exit-1f-two-upper.jpg)](umeda-progress/jr-20261229-umekita-exit-1f-two-upper.jpg) |
+| 18:24 11 番入座候车，列车到站 | 18:33 21 番可变门随车门开启 |
+| [![18:24 11 番入座候车，列车到站](umeda-progress/jr-20261229-train11.jpg)](umeda-progress/jr-20261229-train11.jpg) | [![18:33 21 番可变门随车门开启](umeda-progress/jr-20261229-train21.jpg)](umeda-progress/jr-20261229-train21.jpg) |
+| JR WEST LABO 冬雪演出与两组五联屏 | 合影取景，收起控制栏后的人物与水幕 |
+| [![JR WEST LABO 冬雪演出与两组五联屏](umeda-progress/jr-20261229-labo-snow.jpg)](umeda-progress/jr-20261229-labo-snow.jpg) | [![合影取景，收起控制栏后的人物与水幕](umeda-progress/jr-20261229-labo-photo.jpg)](umeda-progress/jr-20261229-labo-photo.jpg) |
 
 ### 2026-12-28 JR 大阪站：南口、CROST、East Court 与北侧店面
 

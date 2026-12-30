@@ -4,7 +4,7 @@ import { floorplan } from '../../../../kit/floorplan.ts'
 // ============================================================================
 // Phase 3 — Daimaru Umeda 1F–2F Interior Completions (Protecting Hotel Granvia),
 // Full 3F (y = 12, 6.0 m International Luxury Boutiques, Fine Jewelry & Tax-Free)
-// & 4 Paired 1F–3F Escalator Flights.
+// & 5 Paired 1F–3F Escalator Flights.
 //
 // Pure-Node spatial & collision contract (ZERO Three.js / core/art.ts imports;
 // runnable under Node --experimental-strip-types).
@@ -37,7 +37,7 @@ export type Bounds2D = {
 export type DaimaruFaceDir = 'north' | 'south' | 'east' | 'west'
 
 export type DaimaruLowEscalatorSpec = {
-  readonly id: 'west1to2' | 'east2to3' | 'west2to3' | 'cent2to3'
+  readonly id: 'west1to2' | 'east1to2' | 'east2to3' | 'west2to3' | 'cent2to3'
   readonly fromY: 0 | 6
   readonly toY: 6 | 12
   readonly fromFloor: '1F' | '2F'
@@ -46,6 +46,7 @@ export type DaimaruLowEscalatorSpec = {
   readonly to: readonly [x: number, z: number]
   readonly w: number
   readonly rise: number
+  readonly upperSignOffset?: number
   readonly upJp: string
   readonly upEn: string
   readonly downJp: string
@@ -256,7 +257,7 @@ export const daimaru3fPortals: readonly Daimaru3fPortalSpec[] = [
 ] as const
 
 // ----------------------------------------------------------------------------
-// 2. Four Paired 1F–3F Escalator Flights (Exact #288 Coordinates)
+// 2. Paired 1F–3F Escalator Flights
 // ----------------------------------------------------------------------------
 
 export const daimaruLowEscalators: readonly DaimaruLowEscalatorSpec[] = [
@@ -270,6 +271,24 @@ export const daimaruLowEscalators: readonly DaimaruLowEscalatorSpec[] = [
     to: [-8.5, 84.0],
     w: 1.35,
     rise: 6,
+    upJp: '化粧品・カフェ',
+    upEn: 'Cosmetics · Cafe',
+    downJp: '婦人洋品・時計・中央コンコース',
+    downEn: 'Accessories · Watches · Concourse',
+  },
+  {
+    // The Dec 1 and Nov 17 plans are east-up. Fit the east bank north
+    // of the watch aisle; the return on 2F clears the cosmetics frontage.
+    id: 'east1to2',
+    fromY: 0,
+    toY: 6,
+    fromFloor: '1F',
+    toFloor: '2F',
+    from: [10.05, 76.0],
+    to: [19.55, 76.0],
+    w: 1.35,
+    rise: 6,
+    upperSignOffset: -1, // Over the well, not against the 2F cosmetics frontage.
     upJp: '化粧品・カフェ',
     upEn: 'Cosmetics · Cafe',
     downJp: '婦人洋品・時計・中央コンコース',
@@ -355,7 +374,7 @@ export function subtractRects(rects: readonly Bounds2D[], holes: readonly Bounds
 }
 
 // ----------------------------------------------------------------------------
-// 3. Floorplan Registration: 4 Paired Escalators + Cleanly Split 3F Gallery Slabs
+// 3. Floorplan Registration: Paired Escalators + Cleanly Split 3F Gallery Slabs
 // ----------------------------------------------------------------------------
 
 export const daimaruLowPlan = floorplan()

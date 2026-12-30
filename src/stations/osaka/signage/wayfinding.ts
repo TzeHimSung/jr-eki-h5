@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, canvas, dark, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { mezzanineFootprints } from '../station/jrMezzanine.ts'
 import { ramps, fareWalls, exposed, platformExits, type Pos } from '../world.ts'
 import { platforms, stationSign, tracks } from '../rail/rail.ts'
 import { escalatorOf } from '../station/midoBeltsLayout.ts'
@@ -13,6 +14,7 @@ import { onHerbisTerrace } from '../lifts/herbisLiftLayout.ts'
 import { onHirameki } from '../districts/umekita/greenLayout.ts'
 import { onCarillonBow } from '../station/skyCorridorArt.ts'
 import { westPlatformSigns } from './westPlatformSigns.ts'
+import { platformDirection } from './platformDirections.ts'
 import { onward } from './jrWaymarks.ts'
 import {
   JR,
@@ -27,14 +29,10 @@ function platformBoard(n: number, w: number, h: number, goingUp: boolean) {
   const t = tracks.find((t) => t.number === n)!
   const next = tracks.find((t) => t.number === n + 1)
   const list = next ? [t, next] : [t]
-  const rows: JrTrackRow[] = list.map((r) => ({
-    number: String(r.number),
-    line: stationSign(r).line,
-    extraLine: r.number === 3 || r.number === 4 ? 'A' : undefined,
-    lineJp: r.line,
-    destJp: r.destination + '方面',
-    destEn: r.english,
-  }))
+  const rows: JrTrackRow[] = list.map((r) => {
+    const { lineJp, extraLine, to: [destJp, destEn] } = platformDirection(r.number)
+    return { number: String(r.number), line: stationSign(r).line, extraLine, lineJp: lineJp ?? r.line, destJp, destEn }
+  })
   return jrPlatformEntryBoard(
     `plat-entry-${n}-${goingUp ? 'up' : 'dn'}`,
     w,
@@ -70,6 +68,36 @@ function galleryScreen() {
   })
   return new T.MeshBasicMaterial({ map })
 }
+const highWindow = glass.clone()
+highWindow.opacity = 0.308
+highWindow.roughness = 0.48
+
+// On the cross-hall walls the lower lining stops at the mezzanine
+// underside. Fit clerestories only where the floor above is absent.
+function transoms(b:Batch,x:number,z:number,length:number,alongX:boolean,base:number) {
+  const l=(alongX?x:z)-length/2, r=l+length
+  const intervals=mezzanineFootprints.filter(p=>alongX ? p.z0<z+0.19&&p.z1>z-0.19 :
+    p.x0<x+0.19&&p.x1>x-0.19).map(p=>alongX?[p.x0,p.x1]:[p.z0,p.z1]).sort(([a],[c])=>a-c)
+  const top=4.014, h=top-base, yaw=alongX?0:Math.PI/2
+  let start=l
+  for(const [a,c] of [...intervals,[r,r]]) {
+    const w=Math.min(a,r)-start
+    if(w>0.1){
+      const cx=alongX?start+w/2:x, cz=alongX?z:start+w/2
+      b.block(cx,base+h/2,cz,w,h,0.037,0xc9d9de,highWindow,yaw)
+      for(const yy of [base+0.042,top-0.067])
+        b.block(cx,yy,cz,w,0.082,0.224,0x717b7a,steel,yaw)
+      const bays=Math.ceil(w/1.997)
+      for(let i=0;i<=bays;i++){
+        const u=start+0.033+(w-0.066)*i/bays
+        b.block(alongX?u:x,base+h/2,alongX?z:u,0.047,h-0.056,0.195,0x909b9f,steel,yaw)
+      }
+    }
+    start=Math.max(start,c)
+    if(start>=r)break
+  }
+}
+
 export function wayfinding(scene: T.Scene) {
   const layers = new Map<number, T.Group>()
   for (const y of [-12, -6, 0, 3, 6, 12]) {
@@ -219,6 +247,13 @@ export function wayfinding(scene: T.Scene) {
           len = Math.max(w, d)
         const mezz = a.x0 < -15 && a.x1 > -120
         const h = a.height ?? (mezz ? 2.77 : 3.98)
+        if (a.clad) {
+          // UMEST and the west paid hall share this core, but have their
+          // own visible wall finishes on either side of it.
+          b.block(x,h/2,z,len-0.108,h-0.018,0.126,0xd8d7d2,steel,yaw)
+          continue
+        }
+        if(mezz && a.height===undefined)transoms(b,x,z,len,w>d,h)
         b.block(x, h / 2, z, len, h, 0.26, 0xd8d7d2, steel, yaw)
         for (const y of [0.17, 1.08, h - 0.19])
           b.block(x, y, z, len - 0.012, 0.113, 0.29, 0x58636c, steel, yaw)
@@ -235,19 +270,6 @@ export function wayfinding(scene: T.Scene) {
             yaw,
           )
       }
-      umedaHangingSign(b, {
-        x: -210,
-        y: 3.09,
-        z: 30,
-        w: 4.8,
-        h: 0.88,
-        rot: 0,
-        theme: 'inogate',
-        front: { jp: 'JR大阪駅 西口', en: 'JR Osaka Sta. West Gate', arrow: 'up', badges: ['JR'], floor: '1F' },
-        back: { jp: 'KITTE大阪', en: 'KITTE Osaka', arrow: 'up', theme: 'kitte' },
-        drop: 1.8,
-        name: 'West Gate approach',
-      })
       umedaHangingSign(b, {
         x: 298,
         y: 3.09,
@@ -274,25 +296,6 @@ export function wayfinding(scene: T.Scene) {
         }
       }
       umedaHangingSign(b, {
-        x: -100,
-        y: -2.59,
-        z: -143,
-        w: 5.2,
-        h: 0.88,
-        rot: Math.PI,
-        theme: 'grandFront',
-        front: { jp: 'うめきた広場・グランフロント大阪', en: 'Umekita Plaza / Grand Front Osaka', arrow: 'up' },
-        back: {
-          jp: 'JR 大阪駅 うめきた地下口',
-          en: 'JR Osaka Sta. Umekita Underground Gate',
-          arrow: 'up',
-          badges: ['JR', 'F'],
-          theme: 'jrDark',
-        },
-        ceilingY: -1.7,
-        name: 'Umekita B1 gallery',
-      })
-      umedaHangingSign(b, {
         x: 183,
         y: -2.59,
         z: 99,
@@ -317,7 +320,7 @@ export function wayfinding(scene: T.Scene) {
         z: 231,
         w: 5.2,
         h: 0.88,
-        rot: 0,
+        rot: Math.PI,
         theme: 'metro',
         front: { jp: '西梅田駅・ドージマ地下センター', en: 'Nishi-Umeda Sta. / Dojima', arrow: 'up', badges: ['Y11'] },
         back: {
@@ -400,7 +403,7 @@ export function wayfinding(scene: T.Scene) {
         z: 79,
         w: 5.0,
         h: 0.88,
-        rot: 0,
+        rot: Math.PI,
         theme: 'daimaru',
         front: { jp: '大丸梅田店・サウスゲートビル', en: 'Daimaru Umeda / South Gate Bldg.', arrow: 'up' },
         back: { jp: 'JR 大阪駅・時空の広場', en: 'JR Osaka Station / Toki-no-Hiroba', arrow: 'up', badges: ['JR'], theme: 'osc' },

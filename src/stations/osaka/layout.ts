@@ -36,6 +36,11 @@ import { kitteB1Plan } from './districts/west/kitteB1Layout.ts'
 import { kitteUpperPlan } from './districts/west/kitteUpperLayout.ts'
 import { sunDecks } from './districts/south/sunLayout.ts'
 import { south } from './station/southGateLayout.ts'
+import { akatsukiPlan } from './station/akatsukiLayout.ts'
+import { tabidachiPlan } from './station/tabidachiLayout.ts'
+import { centralSouthDoorPlan } from './station/centralSouthDoorLayout.ts'
+import { southCornerStairs } from './station/southCornerStairs.ts'
+import { southPlaza } from './station/southPlazaLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
 import { linksPlan } from './districts/east/linksLayout.ts'
 import { ggo } from './districts/umekita/ggoLayout.ts'
@@ -82,6 +87,8 @@ import { landmarkAreas, landmarkFixtures } from './districts/umekita/landmarkLay
 import { displayFixtures } from './signage/jrMediaLayout.ts'
 import { jrCrossingPlan } from './station/jrCrossingLayout.ts'
 import { jrStandPlan } from './station/jrStandsLayout.ts'
+import { bridgeRetail } from './station/bridgeRetailLayout.ts'
+import { bridgeServices } from './station/bridgeServiceLayout.ts'
 import { courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
@@ -97,7 +104,7 @@ import { carillon } from './districts/north/carillonLayout.ts'
 import { concourseFacilityPlan } from './station/concourseFacilityLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { waitingPlan } from './rail/waitingRoomLayout.ts'
-import { skyCorridor } from './station/skyCorridorLayout.ts'
+import { atriumWell, skyCorridor } from './station/skyCorridorLayout.ts'
 export { atriumFlights } from './station/skyCorridorLayout.ts'
 import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
 import { centralServicePlan } from './station/centralServiceLayout.ts'
@@ -112,13 +119,14 @@ import { southCourtPlan } from './station/southCourtLayout.ts'
 import { midoTicketEnds } from './station/gateServiceLayout.ts'
 import { lostPlan } from './station/lostPropertyLayout.ts'
 import { paidServices } from './station/paidServices.ts'
+import { groundServices } from './station/groundServicesLayout.ts'
 import { eastServicePlan } from './station/centralEastLayout.ts'
 import { centralCarePlan } from './station/centralCareLayout.ts'
 import { dotHealthPlan } from './station/dotHealthLayout.ts'
 import { ekiMarchePlan } from './districts/station/ekiMarcheLayout.ts'
 import { crostPlan } from './districts/underground/crostLayout.ts'
-import { westGatePlan } from './station/westGateLayout.ts'
-import { midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
+import { westFareRuns, westGatePlan, westPaidOutline } from './station/westGateLayout.ts'
+import { escalator62Spec, midoSouthDetailsPlan } from './station/midoSouthDetailsLayout.ts'
 import { gateFixtures, midoCorner, midoNorthRecess, umekitaFrame as umekita } from './station/jrGateLayout.ts'
 import { jrNorthShops } from './station/jrNorthShops.ts'
 import { bridgeBanks, centralBanks, platformAccess, westBanks, westLeading } from './station/platformAccess.ts'
@@ -128,6 +136,7 @@ export { bridgeBanks, centralBanks, westBanks, westLeading }
 export { gates, umekitaFrame as umekita } from './station/jrGateLayout.ts'
 import { umekitaLaboPlan } from './station/umekitaLaboLayout.ts'
 import { undergroundAccess } from './station/umekitaAccess.ts'
+import { umekitaExitPlan } from './station/umekitaExits.ts'
 import { m2AmenitiesPlan } from './station/m2AmenitiesLayout.ts'
 import { daimaruBasementPlan } from './districts/south/daimaruBasementLayout.ts'
 import { daimaruLowPlan } from './districts/south/daimaruLowLayout.ts'
@@ -169,10 +178,12 @@ export const obstacles: (Rect & { directory: DirectoryKey })[] = []
 export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures, ...gateFixtures]
 export const ramps: Ramp[] = []
 export const lanes: Lane[] = []
-export const fareWalls: Rect[] = []
-function fareWall(x0: number, z0: number, x1: number, z1: number, height?:number) {
-  const wall: Rect = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
+type FareWall = Rect & { clad?: boolean }
+export const fareWalls: FareWall[] = []
+function fareWall(x0: number, z0: number, x1: number, z1: number, height?:number, clad=false) {
+  const wall: FareWall = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
   if (height !== undefined) wall.height=height
+  if (clad) wall.clad=true
   fixtures.push(wall)
   fareWalls.push(wall)
 }
@@ -250,25 +261,22 @@ export const clocks = [
   { x: 0, z: 24, gold: false },
 ]
 for (const c of clocks) fixture(18, c.x, c.z, 3.5, 3.5)
-for (const x of [-16.4, 16.4]) for (const z of [-34, -8, 7, 30]) fixture(18, x, z, 2, 4)
-fixture(18, 13.7, -24, 6, 10)
-for (const x of [-10.4, 10.4])
-  for (let z = -33; z <= 33; z += 6) if (x < 0 || (z !== -27 && z !== -21)) fixture(18, x, z, 0.52, 0.52)
-for (const x of [-13.5, -4.5, 4.5, 13.5]) fixture(18, x, 37.5, 1.35, 1.35)
 lanes.push(
   [18, -9, -37, -9, 36, 10],
-  [18, 4, 36, 4, -37, 12],
-  [18, 8, -36, 8, 36, 8],
+  [18, 4, 36, 4, 0, 7],
+  [18, 0, -1, 0, -20, 6],
+  [18, 4, -20, 4, -37, 5],
+  [18, 8, -36, 8, -20, 4],
+  [18, 8, -1, 8, 36, 4],
   [12, -6, -47, -6, 48, 20],
 )
 
 // North Gate / South Gate and the elevated public galleries.
 area(6, -120, -104, 122, -82.4, 'mall')
-area(6, -120, -82.4, -16.25, -60, 'mall')
-area(6, 8.75, -82.4, 122, -60, 'mall')
-area(6, -16.25, -82.4, 8.75, -82.15, 'mall')
+area(atriumWell.y, -120, -82.4, atriumWell.x0, atriumWell.z1, 'mall')
+area(atriumWell.y, atriumWell.x1, -82.4, 122, atriumWell.z1, 'mall')
+area(atriumWell.y, atriumWell.x0, -82.4, atriumWell.x1, atriumWell.z0, 'mall')
 fixture(6, -3.75, -82.44, 16.7, 0.15)
-ramp(0, 14, 62, 14, 74)
 shop('northWestCosmetics', -119, -103, -38, -97)
 shop('northWest', -119, -68, -26, -60)
 shop('northEast', 21, -68, 113.768, -60)
@@ -314,16 +322,27 @@ for (const [x0, x1, end] of paidHalls) {
     fareWall(x0, north.z1, x0, turn.z0)
     fareWall(x0, turn.z0, turn.x1, turn.z0)
     fareWall(turn.x1, turn.z0, turn.x1, end)
+  } else if (x0 === -201) {
+    // Use one outline for the fare map and the continuous West hall
+    // soffit. The running line steps behind the shops under the stairs.
+    areas.push({...footprint(0,westPaidOutline(x0)),style:'paid',paid:true})
+    let previous=x1
+    for(const r of westFareRuns) {
+      if (r.x < x1) area(0,r.x,r.z0,x1,r.z1,'gallery')
+      if (previous !== r.x) fareWall(Math.min(previous,r.x),r.z0,Math.max(previous,r.x),r.z0,r.h,true)
+      fareWall(r.x,r.z0,r.x,r.z1,r.h,true)
+      previous=r.x
+    }
+    fareWall(x0,end,previous,end)
   } else area(0, x0, -60, x1, end, 'paid', true)
   if (end < 46) area(0, x0, end, x1, 46, 'hall')
   if (x0 === -201) {
     fareWall(x0, -60, -187, -60)
     fareWall(-179, -60, x1, -60)
-    fareWall(x1, -60, x1, end)
   } else if (x0 !== midoCorner.x0) fareWall(x0, -60, x1, -60)
   if (x0 === -122) fareWall(x0, -60, x0, end)
   if (x0 === -122) fareWall(x1, -60, x1, end)
-  if (x0 === -201 || x0 === -48) fareWall(x0, end, x1, end)
+  if (x0 === -48) fareWall(x0, end, x1, end)
   left = x1
 }
 area(0, left, -60, 148, 46, 'hall')
@@ -404,7 +423,6 @@ for (const [x, z] of parkBenches) fixture(0, x, z, 4, 0.8)
 // Transfer corridors below Umeda. Keep the West Gate link separate from the Hankyu subway.
 area(-6, -16, 74, 10, 188, 'underground')
 area(-6, -16, 188, 10, 239, 'gallery')
-ramp(-6, -3, 74, -3, 62)
 area(-6, 10, 125, 185, 156, 'underground')
 area(-6, 140, 156, 165, 185, 'underground')
 area(-6, -32, 239, 31, 285, 'underground')
@@ -414,7 +432,8 @@ area(-6, 124, 43, 167, 60, 'underground')
 area(-6, 124, 59.86, 132.49, 61.834, 'subway')
 ramp(-6, 128.4, 58.9, 128.4, 46.9, 2.25, 6, false)
 ramp(-6, 285, -25, 285, -13)
-shop('hanshinNorth', 13, 126, 38, 132)
+// Keep the direct escalator's B1 throat on the public cross-passage.
+shop('hanshinNorth', escalator62Spec.b1Lobby.x1, 126, 38, 132)
 shop('hanshinNorth', 57, 126, 132, 132)
 shop('hanshinSouth', 13, 150, 132, 156)
 lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22])
@@ -438,7 +457,7 @@ path(
   12,
   'subway',
 )
-ramp(-6, -173, -159, -158.2, -169.2, 2.82, 6, true)
+ramps.push(...umekitaExitPlan.ramps)
 areas.push(linkHall)
 fixtures.push(...transferPlan.fixtures)
 ramps.push(...transferPlan.ramps)
@@ -645,6 +664,8 @@ for (const district of [
   carillon,
   jrCrossingPlan,
   jrStandPlan,
+  bridgeRetail,
+  bridgeServices,
   forecourt,
   greenTransit,
   ino,
@@ -684,6 +705,11 @@ for (const district of [
   linksPlan,
   hanshin,
   south,
+  akatsukiPlan,
+  tabidachiPlan,
+  centralSouthDoorPlan,
+  southCornerStairs,
+  southPlaza,
   flagship,
   foodPlan,
   marketPlan,
@@ -715,6 +741,7 @@ for (const district of [
   southCourtPlan,
   lostPlan,
   paidServices,
+  groundServices,
   eastServicePlan,
   centralCarePlan,
   dotHealthPlan,

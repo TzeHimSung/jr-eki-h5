@@ -9,6 +9,7 @@ import { maps } from './map.ts'
 import { soundscape } from './sound.ts'
 import { overheard } from './conversation.ts'
 import { liftAt, liftDisplay, liftKeyAction } from './lift.ts'
+import { exhibitSession } from './exhibit.ts'
 import markup from './game.html?raw'
 
 export async function startGame(visit: Visit, station: StationScene) {
@@ -108,6 +109,50 @@ export async function startGame(visit: Visit, station: StationScene) {
   signal.throwIfAborted()
   report(0.78, 'prepareWalk')
   const p = c.p
+  const exhibit = station.exhibit && exhibitSession(station.exhibit, signal)
+  const exhibitButtons =
+    station.exhibit?.options.map((option, index) => {
+      const button = document.createElement('button')
+      button.type = 'button'
+      button.dataset.i18n = option.label
+      button.dataset.program = option.id
+      button.setAttribute('aria-keyshortcuts', String(index + 1))
+      button.style.setProperty('--swatch', option.color)
+      button.addEventListener(
+        'click',
+        () => {
+          if (mode === 'exhibit' && exhibit?.select(index, time)) selectProgram(index)
+        },
+        { signal },
+      )
+      el('exhibit-programs').append(button)
+      return button
+    }) ?? []
+  if (station.exhibit) el('exhibit-title').textContent = station.exhibit.title
+  function selectProgram(index: number) {
+    // An inspection in this input event must publish the new lens and
+    // programme even when the next animation frame has not started yet.
+    redraw = true
+    const postmark = station.exhibit?.options[index]?.postmark
+    const frame = el('exhibit-postmark')
+    frame.hidden = !postmark
+    frame.querySelector('span')!.textContent = postmark ?? ''
+    el('exhibit').classList.remove('clean')
+    for (const [i, b] of exhibitButtons.entries()) b.setAttribute('aria-pressed', String(i === index))
+    exhibitButtons[index].focus({ preventScroll: true })
+  }
+  function toggleExhibitControls() {
+    const hidden = el('exhibit').classList.toggle('clean')
+    if (!hidden)
+      el('exhibit').querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus({ preventScroll: true })
+  }
+  canvas.addEventListener(
+    'click',
+    () => {
+      if (mode === 'exhibit') toggleExhibitControls()
+    },
+    { signal },
+  )
   const dialogue = overheard(world.conversations)
   const caption = el('overheard')
   function updatePace() {
@@ -126,9 +171,16 @@ export async function startGame(visit: Visit, station: StationScene) {
     el('hud').classList.toggle('riding', !!c.ride)
     el('call-lift').hidden = !lift || !!c.ride || c.jumping
     const action = el('use-item')
-    action.hidden = !!lift || !(c.seated || c.nearbySeat())
+    const screen = !lift && !c.ride && !c.jumping && !c.seated && station.exhibit?.at(p)
+    action.hidden = !!lift || !(screen || c.seated || c.nearbySeat())
     if (!action.hidden) {
-      const title = t(c.seated ? 'stand' : 'sit')
+      const title = t(c.seated ? 'stand' : screen ? 'exhibit' : 'sit')
+      const symbol = action.querySelector('i')!
+      const name = screen ? 'touchscreen' : 'seat'
+      if (symbol.dataset.icon !== name) {
+        symbol.dataset.icon = name
+        symbol.innerHTML = icon(name)
+      }
       el('use-label').textContent = title
       action.title = title + ' (F)'
     }
@@ -190,6 +242,11 @@ export async function startGame(visit: Visit, station: StationScene) {
   document.addEventListener('visibilitychange', pauseAudio, { signal })
   function show(to: string) {
     if (mode === 'play') returnLock = !!document.pointerLockElement
+    if (mode === 'exhibit' && to !== 'exhibit') {
+      exhibit?.close()
+      el('exhibit-postmark').hidden = true
+      redraw = true
+    }
     mode = to
     pauseAudio()
     drag = false
@@ -197,6 +254,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     if (to !== 'play' && document.pointerLockElement) document.exitPointerLock()
     el('hud').hidden = !showHUD || to !== 'play'
     el('map').hidden = to !== 'map'
+    el('exhibit').hidden = to !== 'exhibit'
     el('cover').hidden = !['settings', 'info', 'lift'].includes(to)
     el('lift-choice').hidden = to !== 'lift'
     el('settings').hidden = to !== 'settings'
@@ -311,8 +369,14 @@ export async function startGame(visit: Visit, station: StationScene) {
   )
   function useItem() {
     if (mode !== 'play' || c.ride || c.jumping) return
+    if (!c.seated && !liftAt(world, p) && exhibit?.open(p, time)) {
+      show('exhibit')
+      selectProgram(0)
+      return
+    }
     if (c.toggleSeat()) updateLocation()
   }
+  el('exhibit-close').addEventListener('click', back, { signal })
   el('use-item').addEventListener('click', useItem, { signal })
   el('call-lift').addEventListener('click', selectLanding, { signal })
   el('lift-back').addEventListener('click', back, { signal })
@@ -368,6 +432,28 @@ export async function startGame(visit: Visit, station: StationScene) {
     'keydown',
     (e) => {
       if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return
+      if (mode === 'exhibit') {
+        const all = [...exhibitButtons, el('exhibit-close')]
+        const current = all.findIndex((b) => b === document.activeElement)
+        if (e.code === 'KeyF' || e.code === 'Escape') {
+          e.preventDefault()
+          if (!e.repeat) back()
+        } else if (e.code === 'KeyH' && !e.repeat) {
+          toggleExhibitControls()
+        } else if (e.code === 'Tab') {
+          e.preventDefault()
+          if (el('exhibit').classList.contains('clean')) return toggleExhibitControls()
+          all[(current + (e.shiftKey ? -1 : 1) + all.length) % all.length].focus()
+        } else if (e.code === 'ArrowLeft' || e.code === 'ArrowRight') {
+          e.preventDefault()
+          const count = exhibitButtons.length
+          const index = exhibitButtons.findIndex((b) => b.getAttribute('aria-pressed') === 'true')
+          exhibitButtons[(index + (e.code === 'ArrowLeft' ? -1 : 1) + count) % count].click()
+        } else if (!e.repeat && /^Digit[1-9]$/.test(e.code)) {
+          exhibitButtons[Number(e.code.slice(-1)) - 1]?.click()
+        } else if (e.code === 'KeyM' && !e.repeat) openMap()
+        return
+      }
       if (mode === 'lift') {
         const choices = Array.from(el('lift-choice').querySelectorAll<HTMLButtonElement>('button:enabled'))
         const floors = Array.from(el('lift-buttons').querySelectorAll<HTMLButtonElement>('button[data-lift-level]'))
@@ -445,6 +531,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   canvas.addEventListener(
     'pointerdown',
     (e) => {
+      if (mode !== 'play') return
       drag = true
       dragged = false
       canvas.setPointerCapture(e.pointerId)
@@ -454,6 +541,7 @@ export async function startGame(visit: Visit, station: StationScene) {
   canvas.addEventListener(
     'pointerup',
     () => {
+      if (mode !== 'play') return
       drag = false
       if (!dragged) lock()
     },
@@ -476,12 +564,29 @@ export async function startGame(visit: Visit, station: StationScene) {
     },
     { signal },
   )
-  canvas.addEventListener('wheel', (e) => c.zoom(e.deltaY), { signal })
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      if (mode === 'play') c.zoom(e.deltaY)
+    },
+    { signal },
+  )
   function render(dt: number) {
     redraw = false
     time += dt
     const footstep = c.frame(dt, time)
-    graphics.update({ c, cam, time, dt, distance, trail, speed, yaw: hero.root.rotation.y })
+    const focus = exhibit?.frame(cam.aspect)
+    graphics.update({
+      c,
+      cam,
+      time,
+      dt,
+      distance,
+      trail: focus ? [] : trail,
+      speed,
+      yaw: hero.root.rotation.y,
+      exhibit: focus,
+    })
     if (sound.enabled) sound.tick(p, footstep, world.ambience(p, time, c.yaw), c.ride)
   }
   render(0)
@@ -528,7 +633,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     animation = requestAnimationFrame(loop)
     const dt = Math.min(0.085, (now - last) / 1000)
     last = now
-    if (mode !== 'play' || document.hidden) {
+    if ((mode !== 'play' && mode !== 'exhibit') || document.hidden) {
       if (redraw && !document.hidden) render(0)
       frames = graphics.stats.frames
       measure = now
@@ -536,7 +641,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     }
     const riding = !!c.ride
     render(Math.max(0, dt))
-    if (now - ui > 110 || ui === 0 || (riding && !c.ride)) {
+    if (mode === 'play' && (now - ui > 110 || ui === 0 || (riding && !c.ride))) {
       ui = now
       el('clock').textContent = station.clockText(time)
       updateLocation()

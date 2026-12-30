@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, random, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, random, steel } from '../../../../core/art.ts'
 import { vendingKiosk } from '../west/herbisTickets.ts'
 import { downlight, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { tactile } from './metroTactile.ts'
@@ -11,7 +11,7 @@ const frame = 0x565351,
   emerald = 0x086246
 const panels = new T.MeshStandardMaterial({
   roughness: 0.568,
-  map: canvas(528, 512, (c) => {
+  map: moduleCanvas(528, 512, (c) => {
     const r = random(1921)
     c.fillStyle = '#8c8a85'
     c.fillRect(0, 0, 528, 512)

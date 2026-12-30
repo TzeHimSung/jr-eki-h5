@@ -1,4 +1,6 @@
 import { westFareZ, westVendorZ } from './paidServices.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
+import { servicePanel } from './serviceScreens.ts'
 import * as T from 'three'
 import { westLeading } from './platformAccess.ts'
 import { seesWestHall } from './westTransferLayout.ts'
@@ -16,6 +18,7 @@ import {
   umedaFaceMaterial,
 } from '../signage/index.ts'
 import {
+  westFareRuns,
   westPaidAedSpec,
   westPaidBenches,
   westPaidExitPiers,
@@ -587,7 +590,7 @@ function drawPaidWestWallAmenities(b: Batch) {
     for (const mz of westFareZ) {
       b.block(x1 - 0.26, 0.95, mz, 0.48, 1.84, 0.96, fareNavy, steel)
       b.block(x1 - 0.24, 1.84, mz, 0.52, 0.16, 0.98, fareYellow, solid)
-      b.block(x1 - 0.005, 1.34, mz, 0.02, 0.42, 0.58, 0xd8f1ff, glow)
+      servicePanel(b,'fare',x1+.011,1.34,mz,.58,.42,pi/2)
       b.block(x1 + 0.015, 0.92, mz, 0.1, 0.08, 0.68, silver, steel)
     }
     contact(b, cx, 0.011, cz, w + 0.6, d + 0.5)
@@ -638,7 +641,12 @@ function drawPaidWestWallAmenities(b: Batch) {
       const vz = westVendorZ(bank,i)
       b.block(cx, 0.98, vz, w - 0.1, 1.94, unitD - 0.08, 0xf2f5f7, steel)
       b.block(faceX - dir * 0.04, 1.76, vz, 0.08, 0.34, unitD - 0.12, 0x0f82c4, solid)
-      b.block(faceX - dir * 0.03, 1.24, vz, 0.06, 0.62, unitD - 0.2, 0xe6f6ff, glow)
+      const width=unitD-.2
+      b.wall(faceX+dir*.009,1.24,vz,width,.62,rot,
+        signMaterial('west-drinks-'+i,width,.62,(c,w,h)=>drinkDisplay(c,0,0,w,h,i),
+          {pxPerMeter:295,lit:true,name:'West CURICO display',theme:'jrWhite',role:'vending-display'}))
+      b.block(faceX+dir*.024,1.24,vz,.013,.627,width,0xd9e9ec,glass)
+      servicePanel(b,'reader',faceX+dir*.011,.784,vz-dir*.191,.207,.168,rot)
       b.block(faceX - dir * 0.04, 0.48, vz, 0.08, 0.34, unitD - 0.24, charcoal, steel)
     }
     const headerW = bank.count * unitD - 0.18
@@ -673,34 +681,27 @@ function drawPaidWestWallAmenities(b: Batch) {
 // ── 100 m East Wall Architectural Dark-Stone / Aluminum Cladding & Maps ──
 function drawEastWallCladding(b: Batch) {
   const greyStone = westGreyStoneMaterial()
-  const wallX = -172.26
-  const zMin = -59.2
-  const zMax = 40.4
-  const span = zMax - zMin
-  const midZ = (zMin + zMax) * 0.5
-
-  // Full-length dark stone plinth, continuous top reveal & warm cornice cove
-  b.block(wallX, 0.46, midZ, 0.14, 0.92, span, charcoal, steel)
-  b.block(wallX, 3.88, midZ, 0.14, 0.24, span, darkSteel, steel)
-  b.block(wallX - 0.06, 3.74, midZ, 0.04, 0.045, span - 0.4, 0xfff0cf, glow)
-
-  // Alternating architectural aluminum & honed-stone vertical modules (3.2 m rhythm)
-  const mods = Math.round(span / 3.2)
-  const dz = span / mods
-  for (let i = 0; i < mods; i++) {
-    const pz = zMin + (i + 0.5) * dz
-    const isStone = i % 2 === 0
-    b.block(
-      wallX,
-      2.34,
-      pz,
-      0.1,
-      2.84,
-      dz - 0.04,
-      isStone ? 0xd2d1cc : 0x3b4048,
-      isStone ? greyStone : steel,
-    )
-    b.block(wallX - 0.045, 2.34, pz - dz * 0.5, 0.03, 2.86, 0.04, silver, steel)
+  // The cladding is on the paid side of the same stepped line that
+  // bounds the UMEST interiors. Retain low headroom below the treads.
+  for (const [i,r] of westFareRuns.entries()) {
+    const prev=westFareRuns[i-1]
+    const span=r.z1-r.z0, mid=(r.z0+r.z1)/2
+    const x=r.x-.071
+    const h=r.bay==='wall'?3.982:r.h
+    b.block(x,.456,mid,.113,.912,span-.006,charcoal,steel)
+    b.block(x,h-.089,mid,.107,.178,span-.008,darkSteel,steel)
+    b.block(x-.058,h-.207,mid,.019,.042,span-.124,0xfff0cf,glow)
+    const n=Math.ceil(span/3.24),pitch=span/n
+    for(let j=0;j<n;j++) {
+      const z=r.z0+(j+.5)*pitch, stone=(j+i)%2===0
+      b.block(x,(h+.743)/2,z,.088,h-1.082,pitch-.025,stone?0xd2d1cc:0x3b4048,stone?greyStone:steel)
+      b.block(x-.035,(h+.743)/2,z-pitch/2,.048,h-1.082,.029,silver,steel)
+    }
+    if (prev && r.x!==prev.x) {
+      const top=Math.max(h,prev.h)
+      b.block((r.x+prev.x)/2,top/2,r.z0,Math.abs(r.x-prev.x)+.036,top,.146,0x716153,greyStone)
+      b.block((r.x+prev.x)/2,.136,r.z0,Math.abs(r.x-prev.x)+.046,.236,.177,charcoal,steel)
+    }
   }
 
   // 4 backlit JR Osaka Station West Gate Concourse Maps in clear bays between stairs
@@ -741,7 +742,8 @@ function drawEastWallCladding(b: Batch) {
       role: 'directory',
     },
   )
-  for (const mz of [-45.5, -5.5, 11.2, 27.5]) {
+  for (const mz of [-45.5, -6.35, 12.2, 26.9]) {
+    const wallX=westFareRuns.find(r=>r.z0<mz && r.z1>mz)!.x-.075
     b.block(wallX - 0.07, 1.88, mz, 0.05, 1.56, 2.62, charcoal, steel)
     b.wall(wallX - 0.118, 1.88, mz, 2.5, 1.45, -pi / 2, mapMat)
   }

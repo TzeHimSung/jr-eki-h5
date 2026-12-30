@@ -185,6 +185,24 @@ test('Central, West, Umekita and both Station Booths have seats reached from the
   }
 })
 
+test('An aisle destination remains selectable after the guide projects it onto the baked mesh', async (t) => {
+  const { seatAt } = await import('../../../src/core/seating.ts')
+  const { laboExhibit } = await import('../../../src/stations/osaka/station/laboExhibit.ts')
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const misses = []
+  for (const seat of w.seats) {
+    if (seat.occupied) continue
+    const { stand, id } = seat
+    const inbound = guide(stand)(w.start)
+    const end = inbound.at(-1)
+    if (!end || seatAt(w, end) !== seat || laboExhibit.at(end)) misses.push(id + ' arrival')
+    if (seatAt(w, stand) !== seat || !guide(w.start)(stand).length) misses.push(id + ' return')
+    if (w.paid(w.zone(stand)) !== w.paid(seat)) misses.push(id + ' zone')
+  }
+  assert.deepEqual(misses, [])
+})
+
 test('Every open platform bench has its own pin and a reachable standing point for every cushion', async (t) => {
   const { seatAt } = await import('../../../src/core/seating.ts')
   const { platformFixtures } = await import('../../../src/stations/osaka/rail/railProfiles.ts')

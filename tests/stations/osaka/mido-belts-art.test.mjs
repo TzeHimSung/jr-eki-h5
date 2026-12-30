@@ -5,8 +5,21 @@ import { localPoint, rampPoint, beltCenter, beltDirections } from '../../../src/
 import { escalatorBanks, amenities } from '../../../src/stations/osaka/station/midoBeltsLayout.ts'
 import osm from '../../../public/stations/osaka/street.json' with { type: 'json' }
 const words = new Set()
-const ctx = new Proxy({ fillText: (s) => words.add(s) }, { get: (o, k) => o[k] ?? (() => ctx) })
-globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+const prints = []
+globalThis.document = { createElement() {
+  let panel
+  const ctx = new Proxy({
+    clip() {
+      panel = []
+      prints.push(panel)
+    },
+    fillText(s) {
+      words.add(s)
+      panel?.push(s)
+    },
+  }, { get: (o, k) => o[k] ?? (() => ctx) })
+  return { getContext: () => ctx }
+} }
 const { halls } = await import('../../../src/stations/osaka/station/halls.ts')
 const { stationExits } = await import('../../../src/stations/osaka/station/landingRails.ts')
 const { wayfinding } = await import('../../../src/stations/osaka/signage/wayfinding.ts')
@@ -58,6 +71,23 @@ test('JR 36–43 read as eight banks, with one fitted sign over each end rather 
   assert.ok(words.has('下り専用'), '37 is the only bank with two outbound belts')
   see({ x: 429, z: -110 }, 0)
   assert.equal(scene.getObjectByName('Midosuji escalator hall').visible, false)
+})
+test('Both Midosuji banks show each westbound branch, with the local Takarazuka service on 6 only', () => {
+  for (const pair of ['3・4', '5・6']) {
+    const panels = prints.filter((row) => row.includes(pair))
+    assert.equal(panels.length, 2, pair)
+    for (const panel of panels) {
+      assert.deepEqual(panel.filter((s) => s === 'A' || s === 'G'), pair === '3・4' ? ['G', 'A'] : ['A', 'G'])
+      for (const s of ['JR神戸線', 'JR宝塚線', '三ノ宮・姫路方面', 'Sannomiya, Himeji'])
+        assert.ok(panel.includes(s), pair + ' ' + s)
+      assert.ok(panel.some((s) => s.includes(pair === '3・4' ? '福知山' : '三田')))
+      assert.ok(panel.some((s) => s.includes(pair === '3・4' ? 'Fukuchiyama' : 'Sanda')))
+      for (const s of ['6番のみ', 'Track 6 only']) assert.equal(panel.includes(s), pair === '5・6')
+    }
+  }
+  const nine = prints.filter((row) => row.includes('9・10'))
+  assert.equal(nine.filter((row) => row.includes('Down only') && row.includes('上りは奥')).length, 1)
+  assert.equal(nine.filter((row) => row.includes('新大阪・高槻・京都方面')).length, 1)
 })
 test('The ground-side return face splits Midosuji and South by direction rather than showing a second descent', () => {
   for (const b of escalatorBanks) {

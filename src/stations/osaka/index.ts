@@ -5,6 +5,7 @@ import * as world from './world.ts'
 import { placeText } from './places.ts'
 import { clockText } from './rail/rail.ts'
 import { openGraphics } from './runtime.ts'
+import { laboExhibit } from './station/laboExhibit.ts'
 
 export function enter(visit: Visit) {
   return startGame(visit, {
@@ -16,6 +17,7 @@ export function enter(visit: Visit) {
     shortcut: { name: placeText.tokiPlaza.name, position: world.tokiPlaza },
     audio: osakaManifest.audio,
     clockText,
+    exhibit:laboExhibit,
     openGraphics,
   })
 }

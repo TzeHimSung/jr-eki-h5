@@ -3,7 +3,7 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { disposeScene, loadTogether } from '../lifecycle.ts'
 import { withDeferredPrints } from '../printedTexture.ts'
-import { glass, glow, resetArt, solid, steel } from '../art.ts'
+import { glass, glow, resetArt, restoreModuleCanvases, solid, steel } from '../art.ts'
 import { detailVisibility, prepareStationMatrices } from '../stationMatrices.ts'
 import { tightenBatchBounds } from '../batchBounds.ts'
 import { cameraClip } from '../cameraClip.ts'
@@ -122,6 +122,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     },
   )
   signal.throwIfAborted()
+  restoreModuleCanvases()
   image = film(renderer, scene, cam, signal, !!output, spatial)
   // Loaders use document-relative names. Keep the blob aliases local to
   // this visit and let Three's own worker pool transcode compressed maps.
@@ -370,8 +371,15 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     cam.layers.mask = frame.layers
     cam.position.fromArray(frame.eye)
     cam.quaternion.fromArray(frame.rotation)
+    if (frame.exhibit) {
+      const { eye, target } = frame.exhibit
+      cam.position.set(eye.x, eye.y, eye.z)
+      cam.lookAt(target.x, target.y, target.z)
+    }
     hero.root.position.copy(p)
-    hero.root.rotation.y = frame.yaw
+    hero.root.rotation.y = frame.exhibit?.faceCamera
+      ? Math.atan2(cam.position.x - p.x, cam.position.z - p.z)
+      : frame.yaw
     hero.applyPose(frame.player, 0)
     hero.express(0, time, frame.speed)
     riding = !!frame.ride
@@ -381,7 +389,11 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     boards.step()
     hero.root.visible = false
     aim.set(p.x, frame.boom.aimY, p.z)
-    if (!riding) {
+    if (frame.exhibit) {
+      // The lens for an installation has a surveyed line of sight. The
+      // ordinary orbit, its sweep history and the player are left in place.
+      hero.root.visible = cam.position.distanceToSquared(aim) > 1.09
+    } else if (!riding) {
       cast.beginPose()
       offset.subVectors(cam.position, aim)
       let length = offset.length()

@@ -61,6 +61,12 @@ export function prepareGlass(scene: T.Scene, glass: T.MeshStandardMaterial) {
       back.side = T.BackSide
       front = glass.clone()
       front.side = T.FrontSide
+      // Material.copy omits program hooks. Both passes must keep the
+      // station's optical treatment, including in nested mirror views.
+      for (const face of [front, back]) {
+        face.onBeforeCompile = glass.onBeforeCompile
+        face.customProgramCacheKey = glass.customProgramCacheKey
+      }
       front.onBeforeRender = (renderer, scene, camera, geometry, object) => {
         // Three passes null for the group of a single-material mesh.
         renderer.renderBufferDirect(camera, scene, geometry, back, object, null!)

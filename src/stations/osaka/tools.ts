@@ -27,9 +27,11 @@ import { atriumFlights, atriumSteps, southBridgeTransfer } from './station/skyCo
 import { linksVoid } from './districts/east/linksLayout.ts'
 import { u3Apron } from './districts/west/marubiruLayout.ts'
 import { jointWells, midoLanding } from './station/midoLandingLayout.ts'
-import { crostWells, crostOutline } from './districts/underground/crostLayout.ts'
+import { crostWells, crostOutline, crostCustomerRooms } from './districts/underground/crostLayout.ts'
+import { umestCustomerRooms } from './station/westGateLayout.ts'
 import { midoCorner } from './station/jrGateLayout.ts'
 import { escalator62GroundCut } from './station/midoSouthDetailsLayout.ts'
+import { plazaTurns } from './station/southPlazaLayout.ts'
 import { lucua1100Floor2Cuts } from './districts/north/lucua1100MidLayout.ts'
 import { platforms } from './rail/rail.ts'
 import { postBases, postObstacles, streetPosts } from './city/streetPosts.ts'
@@ -113,6 +115,7 @@ async function bakeOsaka(io: BakeIO) {
         [linksVoid],
         [herbisRoad],
         ...escalator62GroundCut.map((ring) => [ring]),
+        ...plazaTurns.map(({ opening }) => box(opening)),
       )
     if (y === 0 || y === 6) {
       const buildings = envelopes
@@ -184,6 +187,8 @@ async function bakeOsaka(io: BakeIO) {
     cellar,
     [linksVoid],
     ...escalator62GroundCut.map((ring) => [ring]),
+    ...plazaTurns.map(({ opening }) => box(opening)),
+    ...plazaTurns.map(({ lower }) => opening(lower, -0.04, lower.length, lower.w + 0.03)),
     ...crostWells.map(box),
     ...ramps
       .filter((r) => r.from.y < 0 && r.to.y >= 0)
@@ -237,7 +242,8 @@ async function bakeOsaka(io: BakeIO) {
     lifts,
     envelopes,
     navZones: world.navZones,
-    customerRooms: [tisRoom, islandBounds.north, deliBounds, entreeBounds, pharmacyBounds, paletteBounds, {...indexPres,y:0}, opaque],
+    customerRooms: [tisRoom, islandBounds.north, deliBounds, entreeBounds, pharmacyBounds, paletteBounds,
+      {...indexPres,y:0}, opaque, ...crostCustomerRooms, ...umestCustomerRooms],
     extraHoleClearance(y: number, pavement: any[], flights: typeof ramps) {
       if (y !== 0) return []
       const out: any[] = []

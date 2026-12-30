@@ -1,4 +1,5 @@
-import { type Ramp, localPoint } from '../../../core/world.ts'
+import { type Ramp, localPoint, orientedRect, type Rect } from '../../../core/world.ts'
+import { careSuite } from './centralCareLayout.ts'
 import { floorplan, type Site } from '../../../kit/floorplan.ts'
 import { platformAt, platforms } from '../rail/rail.ts'
 
@@ -70,8 +71,8 @@ for (const no of [9, 7, 5, 3] as const) {
 }
 export const escalatorOf = new Map(escalatorBanks.flatMap((b) => b.ramps.map((r) => [r, b] as const)))
 
-// The colour-coded lobbies are public up to the privacy return.
-// There is no simulated path into the washrooms themselves.
+// The two numbered gaps between banks contain separate vanity halls and
+// accessible rooms. Return screens shield the basins from the concourse.
 export const amenities = [-25.944, -6.918].map((z, i) => {
   const women = i === 0
   const a = {
@@ -86,22 +87,52 @@ export const amenities = [-25.944, -6.918].map((z, i) => {
     span: 2.263,
   }
   const f = midoWells.at(a)
-  f.block(0, 0, -(a.depth + a.lobby) / 2, a.width, a.depth - a.lobby, 0, 4.018)
-  for (const d of [-1, 1]) {
-    const edge = a.opening + d * a.span * 0.5
-    f.block(
-      0,
-      (edge + d * a.width * 0.5) * 0.5,
-      -a.lobby * 0.5,
-      Math.abs(edge - d * a.width * 0.5),
-      a.lobby,
-      0,
-      4.018,
-    )
+  const id = women ? 'midoWomen' : 'midoMen'
+  const side = women ? 1 : -1
+  const face = a.width/2
+  const split = 0.806
+  const outer = face-0.172
+  const h=4.018, depth=4.95
+  const centre = -side*(face+split)/2
+  const [cx,cz]=f.point(centre,0)
+  const care = careSuite(midoWells,{
+    x:cx,z:cz,y:0,yaw:a.yaw,id,mirror:!women,width:face-split,depth,h,
+    finish:'checker',changing:'infant',
+    label:women ? ['御堂筋闸内北侧','Inside Midosuji North','御堂筋口改札内 北側'] :
+      ['御堂筋闸内南侧','Inside Midosuji South','御堂筋口改札内 南側'],
+  })
+  const solids:Rect[]=[]
+  function panel(u0:number,u1:number,v0:number,v1:number,height=h) {
+    const w=u1-u0,d=v1-v0,u=side*(u1+u0)/2,v=(v0+v1)/2
+    solids.push(f.block(0,u,v,w,d,0,height))
+    return {u,v,w,d,height}
   }
+  const entry=side*a.opening
+  const left=entry-a.span/2, right=entry+a.span/2
+  const walls=[
+    panel(-split,left,-depth,0),
+    panel(right,outer,-0.23,0),
+    panel(outer,face,-a.depth,0),
+    panel(-face,-split,-a.depth,-depth),
+    panel(-split,left,-a.depth,-depth),
+  ]
+  const screen=panel(left,right+0.156,-a.lobby-0.26,-a.lobby)
+  const cubicles=panel(left,outer,-a.depth,-a.depth+1.81)
+  const vanity=panel(outer-0.619,outer,cubicles.v+cubicles.d/2,-4.663,1.08)
+  const sideUnit=panel(left,left+0.59,-7.906,-5.06,1.2)
+  const pinU=side*(outer+left)/2
+  f.pin(0,pinU,-5.65,id+'Restroom','rail',
+    '御堂筋闸内 · '+(women?'女洗手间':'男洗手间'),
+    'Midosuji Gate Inside · '+(women?"Women's":"Men's")+' Restroom',
+    '御堂筋口改札内 '+(women?'女子トイレ':'男子トイレ'),
+    (women?'9、10 番与 7、8 番':'7、8 番与 5、6 番')+'扶梯之间，绕过入口挡墙到洗手台。无障碍洗手间另设移门。',
+    'The washbasins are behind the privacy screen between the escalators to '+
+      (women?'tracks 9/10 and 7/8.':'tracks 7/8 and 5/6.')+' The accessible room has a separate entrance.',
+    {arrival:[{...orientedRect(0,...f.point(pinU,-5.9),outer-left,4.93,a.yaw),exclude:solids}],
+      aliases:['洗手间','卫生间','トイレ','Toilet','WC']})
   const [x1, z1] = localPoint(a.x, z, a.yaw, a.opening, 0.975)
   g.lane(0, x1, z1, 79.811, z1, 2)
-  return a
+  return {...a,care,walls,screen,cubicles,vanity,sideUnit,h,side}
 })
 
 g.pin(
@@ -116,4 +147,4 @@ g.pin(
   '御堂筋口内两排扶梯之间的通道。东侧两条、西侧三条扶梯通往各座 3 至 10 番站台。9、10 番靠近闸机的两条只下行，请走西排上楼。前往 1、2 或 11 番时要经过夹层。',
   'Between the two rows of escalators inside Midosuji Gate. Each island for tracks 3–10 has two belts on the east and three on the west. For 9 and 10, board on the west. Use the mezzanines for 1, 2 and 11.',
 )
-export const transferHall = midoWells.pins[0]
+export const transferHall = midoWells.pins.at(-1)!

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, solid, steel, warm, type Color } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glow, label, solid, steel, warm, type Color } from '../../../core/art.ts'
 import { localPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
@@ -63,6 +63,7 @@ const charcoal = 0x394348,
   slate = 0x5b696c
 const pane = new T.PlaneGeometry()
 const clear = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0xb6cdc9,
   metalness: 0.38,
   roughness: 0.236,
@@ -73,6 +74,7 @@ const clear = new T.MeshStandardMaterial({
   forceSinglePass: true,
 })
 const windGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0xaad0de,
   metalness: 0.44,
   roughness: 0.16,
@@ -95,7 +97,7 @@ const frostedGlass = new T.MeshStandardMaterial({
 const perforatedTray = new T.MeshStandardMaterial({
   roughness: 0.36,
   metalness: 0.48,
-  map: canvas(512, 128, (c) => {
+  map: moduleCanvas(512, 128, (c) => {
     c.fillStyle = '#aeb6b9'
     c.fillRect(0, 0, 512, 128)
     c.fillStyle = '#cfd6d8'
@@ -115,7 +117,7 @@ const acousticSoffit = new T.MeshStandardMaterial({
   metalness: 0.14,
   emissive: 0x383631,
   emissiveIntensity: 0.26,
-  map: canvas(512, 512, (c) => {
+  map: moduleCanvas(512, 512, (c) => {
     c.fillStyle = '#e7e5dd'
     c.fillRect(0, 0, 512, 512)
     c.fillStyle = '#b9b6ae'
@@ -134,7 +136,7 @@ const acousticSoffit = new T.MeshStandardMaterial({
 const louvres = new T.MeshStandardMaterial({
   roughness: 0.43,
   metalness: 0.34,
-  map: canvas(512, 192, (c) => {
+  map: moduleCanvas(512, 192, (c) => {
     c.fillStyle = '#202427'
     c.fillRect(0, 0, 512, 192)
     for (let x = 31; x < 512; x += 96) {

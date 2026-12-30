@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, random, steel, warm } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, random, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { landing } from '../../../../core/lift.ts'
 import { cafeDoors } from '../../station/deliDetails.ts'
@@ -29,7 +29,7 @@ const backlit = 0xffe8c8
 const stone = new T.MeshStandardMaterial({
   roughness: 0.51,
   metalness: 0.167,
-  map: canvas(488, 488, (c) => {
+  map: moduleCanvas(488, 488, (c) => {
     const r = random(112),
       w = 488
     c.fillStyle = '#efefee'
@@ -225,7 +225,7 @@ function lowerHall(scene: T.Scene) {
   }
 }
 
-const terracotta = canvas(768, 768, (c) => {
+const terracotta = moduleCanvas(768, 768, (c) => {
   const r = random(61)
   c.fillStyle = '#685a57'
   c.fillRect(0, 0, 768, 768)

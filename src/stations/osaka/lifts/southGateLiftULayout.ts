@@ -1,20 +1,14 @@
 import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 
-// South Gate Building / South Gate Plaza public glass-and-stainless lift
-// (JR West Osaka Station premises map Elevator U; diagram letter kept internal
-// and never printed on visible plaques or passenger controls).
-// Connects B1 (South Gate / Daimaru diagonal underground corridor) <-> 1F (South
-// Gate Plaza east of the Water Clock) <-> 2F (South Gate south concourse near
-// Daimaru cosmetics and direct B1 escalator).
-// Placed at (30.4, 107.7) facing West (-X, yaw = -PI/2), clear of p3-crost-b1's
-// CROST<->Daimaru central corridor (x in [-16, 20]), all South Gate forepillars,
-// Daimaru 2F south cosmetics (z <= 103.8), and crowd lanes on all 3 levels.
-export const southGateLiftUYaw = -Math.PI / 2
+// JR diagram U marks the public approach to the South bank. Keep the
+// three public stops distinct from the through-car's shop-side buttons.
+// The north-facing bank centre follows the plaza's surveyed lift node.
+export const southGateLiftUYaw = Math.PI
 
 export const southGateLiftU: LiftBank & { shaft: NonNullable<LiftBank['shaft']> } = {
-  x: 30.4,
-  z: 107.7,
+  x: -18.8,
+  z: 114.4,
   offset: 0,
   levels: [-6, 0, 6],
   numbers: [-1, 1, 2],
@@ -27,30 +21,15 @@ export const southGateLiftU: LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
   ],
 }
 
+// The public lobby opens east into the underground passage, not through
+// the sales floor behind it. Both partitions use the same opening.
 export const southGateLiftUB1Vestibule = {
-  x0: 26.0,
-  z0: 104.2,
-  x1: 34.0,
-  z1: 111.2,
+  x0: -22.1, x1: -15.94, z0: 109.8, z1: 116.6, exitEnd: 113.47,
 } as const
 
 export const southGateLiftUPlan = floorplan()
 const g = southGateLiftUPlan.at()
 
-// Seamlessly seat the B1 elevator vestibule onto the east edge of the existing
-// South Gate diagonal B1 concourse ([43, 68] -> [27, 111]). Using 'subway'
-// style lets tools.ts include it automatically in soffits.json.
-g.floor(
-  -6,
-  southGateLiftUB1Vestibule.x0,
-  southGateLiftUB1Vestibule.z0,
-  southGateLiftUB1Vestibule.x1,
-  southGateLiftUB1Vestibule.z1,
-  'subway',
-)
-
-// Solid shaft collision enclosures on B1 (y=-6), 1F (y=0), and 2F (y=6).
-// Bounds: x in [29.17, 31.63], z in [106.47, 108.93].
 for (const y of southGateLiftU.levels) {
   g.block(
     y,
@@ -72,24 +51,24 @@ const stopCopy: Record<
     '南门广场电梯 B1',
     'South Gate Plaza Lift · B1',
     'サウスゲート・南ゲート広場エレベーター B1',
-    '南门大楼地下一层斜向通道旁的玻璃观光电梯，连通大丸食品馆、阪神电车与地铁御堂筋线地下通路，可无障碍直达 1F 南门广场与 2F 南门连廊。',
-    'B1 lobby along the South Gate diagonal underground passage linking Daimaru food floor, Hanshin Railway and Midosuji Line, giving step-free access up to 1F South Gate Plaza and the 2F concourse.',
+    '地下中央通道西侧的南电梯候梯厅，从南门广场或二层连廊可乘梯下至阪神、地铁换乘通道。',
+    'The public lift lobby west of the B1 central passage. Step-free connection to the plaza and the 2F promenade.',
   ],
   0: [
     'southGatePlazaLift1',
     '南门广场电梯 1F',
     'South Gate Plaza Lift · 1F',
     'サウスゲート・南ゲート広場エレベーター 1F',
-    '1F 南门广场「水之时钟」东侧的公共无障碍电梯，可直下 B1 地下通道与阪神/地铁换乘层，或直上 2F 南门连廊与大丸梅田 2F。',
-    '1F South Gate Plaza elevator east of the Water Clock, providing direct step-free service down to the B1 Hanshin and subway concourse or up to the 2F South Gate concourse and Daimaru 2F.',
+    '中央南口右前方，广场西侧的公共电梯。可前往 B1 地下通道和 2F 南连廊。',
+    'On the right as you leave the South Central Gate. Ride down to B1 or up to the 2F promenade.',
   ],
   6: [
     'southGatePlazaLift2',
     '南门广场电梯 2F',
     'South Gate Plaza Lift · 2F',
     'サウスゲート・南ゲート広場エレベーター 2F',
-    '2F 南门大厅南侧（大丸梅田 2F 美妆馆外侧、紧邻 B1 直通扶梯）的公共电梯，可无障碍直下 1F 南门广场与 B1 地下街。',
-    '2F South Gate concourse lobby outside Daimaru 2F cosmetics beside the direct B1 escalator, offering step-free descent to 1F South Gate Plaza and the B1 underground network.',
+    '南连廊西段，靠近一层扶梯。向西通往 KITTE 大阪，乘梯可至 1F 广场与 B1 地下通道。',
+    'West of the 1F escalator on the way to KITTE Osaka. The public lift goes to the plaza on 1F and the passage on B1.',
   ],
 }
 

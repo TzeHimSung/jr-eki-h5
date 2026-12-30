@@ -1,8 +1,11 @@
-import { localPoint, type Point } from '../../../core/world.ts'
+import { localPoint, orientedRect, type Point } from '../../../core/world.ts'
 import { curtain, floorplan } from '../../../kit/floorplan.ts'
 import { shops } from '../districts/interiors/retailRows.ts'
 import { stationLeases } from './stationLeases.ts'
+import { centralSouthDoorOpening } from './centralSouthDoorLayout.ts'
+import { southExitPin, steps70, steps71 } from './southPlazaLayout.ts'
 import { localMinutes } from '../rail/rail.ts'
+import { prayerLanding } from './southCornerStairs.ts'
 
 export const south = floorplan()
 const g = south.at(),
@@ -39,12 +42,21 @@ export const doors: Point[] = [
   [54, 61.9],
   [54, 94.61],
   [48.7, 100.13],
-  [7.06, 100.13],
-  [7.06, 96.5],
-  [-18.4, 96.5],
-  [-18.4, 103.83],
+  [24.64, 100.13],
+  [24.64, steps71.z0 - 0.12],
+  [7.06, steps71.z0 - 0.12],
+  [7.06, centralSouthDoorOpening.z],
+  [-18.4, centralSouthDoorOpening.z],
+  [-18.4, steps70.z0 - 0.12],
+  [-23.32, steps70.z0 - 0.12],
+  [-23.32, 103.83],
   [-59.08, 103.83],
 ]
+const { x: centralX, outerHinge: outer, z: threshold } = centralSouthDoorOpening
+export const southExitAisle = {
+  area: { x0: centralX - outer, x1: centralX + outer, z0: doors[0][1], z1: threshold, y: 0 },
+  pin: southExitPin,
+}
 export const upper: Point[] = [
   [-63.81, 61.22],
   [-5.12, 61.22],
@@ -65,13 +77,14 @@ building(origin, doors, 0, [
   [0, 43.2, 7.93],
   [1, 86.38, 5.22],
   [3, 40.3, 5.32],
-  [5, -5.5, 15.6],
-  [7, -35.34, 8.16],
-  [8, 78.5, 6.11],
+  [7, centralSouthDoorOpening.x, centralSouthDoorOpening.width],
+  [11, -35.34, 8.16],
+  [12, 78.5, 6.11],
 ])
 building(origin, upper, 6, [
   [2, 0, 10.21],
   [7, 115.01, 8.47],
+  [9, (prayerLanding.x0 + prayerLanding.x1) / 2, prayerLanding.x1 - prayerLanding.x0],
   [10, 113.6, 8.24],
 ])
 // Both glazed perimeters rise to the transom, not the default 2.4 m.
@@ -233,8 +246,10 @@ g.passage(
 g.stairs(-6, 50.9, 126.4, 41.1, 126.14, 1.33)
 
 export const waterFrame = { x: 18.1, z: 100.75, width: 6.5, height: 3.9 }
+export const waterBacking = { x0: 12.85, x1: steps71.r.to.x, z: 100.167 }
 export const waterOn = (time: number) => localMinutes(time) >= 6 * 60
 g.block(0, waterFrame.x, waterFrame.z, 6.54, 1.251)
+g.block(0, (waterBacking.x0 + waterBacking.x1)/2, waterBacking.z, waterBacking.x1 - waterBacking.x0, 0.16, 0, 4.7)
 g.pin(
   0,
   waterFrame.x,
@@ -259,6 +274,17 @@ g.pin(
   '中央南口西侧，沿有顶广场可以走到大丸和樱桥口。',
   'The street-level entrance west of the Central South Exit. The covered plaza continues to Daimaru and Sakurabashi.',
 )
+// The entrance faces the covered west bay. The pebble roof is below
+// the 2F parapet. Registration is on the 3F bridge, not behind this door.
+export const prayer = { x:-53.9, z:121.78, yaw: Math.PI, w:9.12, d:3.99, h:4.65 }
+g.block(0,prayer.x,prayer.z+prayer.d/2,prayer.w,prayer.d,0,prayer.h)
+const prayerStep = prayer.z-1.63
+g.pin(0,prayer.x,prayerStep,'southPrayer','rail',
+  '南门广场祈祷室（门外）','South Gate Plaza Prayer Room (entrance)','南ゲート広場 祈祷室',
+  '南门广场西端，格兰比亚酒店一侧。3F 综合问讯处 17:30 停止受理，祈祷室 18:00 关闭。门上方的屋顶以黑白石子拼出南门标志。',
+  'At the west end of the plaza by Hotel Granvia. Registration at the 3F information desk ends at 17:30. The room closes at 18:00. Black and white pebbles form the South Gate emblem on its roof.',
+  {arrival:[orientedRect(0,prayer.x,prayerStep,4.3,2.35,0)],aliases:['礼拜室','礼拝室','Prayer space','祈禱室']})
+
 // 12 x 7.8 m grid and 1.5 m stone-clad columns from the south plaza
 // event plan. Keep the line of w555438802 between the two centre rows.
 export const forepillars: Point[] = []
@@ -286,7 +312,7 @@ export const beds = [
   [-77.23, 120.6, 7.41, 2.69],
   [-83.4, 127.23, 27.83, 1.47],
   [48.21, 121.78, 10.4, 1.75],
-  [-48, 128, 11.41, 1.87],
+  [-48, 131.15, 11.41, 1.87],
   [32.27, 121.18, 6.07, 1.24],
 ]
 for (const [x, z, w, d] of beds) g.block(0, x, z, w, d)
@@ -304,9 +330,9 @@ const cosmetics = stationLeases.southCosmetics.stores
 // Omega and Cartier west. 2F has cosmetics rather than another watch row.
 row(origin, 0, 30.24, 72.8, 19.83, 0, 9.82, [watches[0]], 4.61)
 row(origin, 0, 43.72, 83.47, 15.89, -Math.PI / 2, 6.83, [watches[2], watches[3]], 4.73)
-row(origin, 0, 22.4, 91.98, 20.39, Math.PI, 7.85, [watches[5]], 4.63)
+row(origin, 0, 22.4, 91.98, 20.39, Math.PI, 5.29, [watches[5]], 4.63)
 row(origin, 0, -27.41, 72.86, 17.4, 0, 9.87, [watches[4]], 4.58)
-row(origin, 0, -25.31, 91.94, 11.7, Math.PI, 9.7, [watches[1]], 4.78)
+row(origin, 0, -25.31, 91.94, 11.7, Math.PI, 9.29, [watches[1]], 4.78)
 g.block(0, -52.645, 90.31, 11.75, 14.28)
 g.lane(0, -35.3, 112.05, -35.3, 88.47, 5)
 g.lane(0, -45.41, 89.25, -35.61, 89.25, 3)

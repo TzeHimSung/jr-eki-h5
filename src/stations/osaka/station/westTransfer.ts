@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, random, steel } from '../../../core/art.ts'
+import { Batch, moduleCanvas, contact, glow, label, random, steel } from '../../../core/art.ts'
 import { landing } from '../../../core/lift.ts'
 import { rampPoint, type Pos } from '../../../core/world.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
@@ -29,7 +29,7 @@ const dark = 0x34363a,
 // The folded light lines modulate the panels on both sides of each joint.
 // Their reflected wash is baked into one material per finish, not point lights.
 function enamel(name: string, gradient: string[], horizontal = false) {
-  const map = canvas(512, 512, (c) => {
+  const map = moduleCanvas(512, 512, (c) => {
     const rng = random(932)
     const g = c.createLinearGradient(0, 0, horizontal ? 0 : 512, horizontal ? 512 : 0)
     for (const [i, color] of gradient.entries()) g.addColorStop(i / (gradient.length - 1), color)
@@ -63,7 +63,7 @@ const luminous = new T.MeshBasicMaterial({
 })
 const opal = new T.MeshBasicMaterial({
   name: 'Transfer opal',
-  map: canvas(256, 1024, (c) => {
+  map: moduleCanvas(256, 1024, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 1024)
     for (const [i, tone] of [
       [0, '#fffee6'],
@@ -353,7 +353,7 @@ function flight(b: Batch, r: TransferBank) {
 }
 
 const auto = new T.MeshBasicMaterial({
-  map: canvas(141, 322, (c) => {
+  map: moduleCanvas(141, 322, (c) => {
     c.fillStyle = '#ffce25'
     c.fillRect(0, 0, 141, 322)
     c.fillStyle = '#183d88'

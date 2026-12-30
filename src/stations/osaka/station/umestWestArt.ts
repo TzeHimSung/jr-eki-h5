@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
+import { westGateArcadeArt } from './westGateArcadeArt.ts'
 import {
   JR,
   drawArrow,
@@ -27,7 +28,6 @@ import {
   westExtGatePiers,
   westPillarSheets,
   westPlazaKioskSpec,
-  type UmestTenantSpec,
 } from './westGateLayout.ts'
 
 const pi = Math.PI
@@ -585,10 +585,9 @@ function drawWestGateExteriorPlaza(b: Batch) {
 // ── 3. Relocated Eki Marche Osaka UMEST West Gate North Wing (101-103) ──
 function drawUmestNorthWing(b: Batch) {
   const marble = westMarbleMaterial()
-  const northTenants = umestTenants.filter((t) => t.wing === 'north')
-
-  // Continuous rear enclosure & marble+teal structural framing piers dividing 101, 102, and 103
-  b.block(-202.45, 1.96, -34.2, 2.2, 3.92, 27.16, 0x262425)
+  const northTenants = umestTenants.filter(t=>t.wing==='north' && t.code!=='101')
+  const end=northTenants[0].z1, start=northTenants[1].z0
+  b.block(-202.45,1.96,(end+start)/2,2.2,3.92,end-start,0x262425)
   b.block(-203.5, 3.68, -34.2, 4.22, 0.48, 27.16, 0x2c2e34, steel)
   // Flanking & intermediate white marble + teal glass-mosaic piers (aligned flush to x=-205.6)
   for (const pz of [-20.95, -29.1, -38.3, -47.45]) {
@@ -649,113 +648,10 @@ function drawUmestNorthWing(b: Batch) {
 
     // Recessed warm lit interior ceiling & tenant-authentic rear wall (zero pitch-black voids!)
     b.block((frontX + backX) * 0.5, 3.32, cz, backX - frontX, 0.1, fullSpan, 0xfff4da, glow)
-    const backWallCol = t.code === '101' ? 0xf2ede2 : t.code === '102' ? 0x443e3a : 0xe5cca0
+    const backWallCol = t.code === '102' ? 0x443e3a : 0xe5cca0
     b.block(backX, 1.66, cz, 0.12, 3.32, fullSpan, backWallCol)
 
-    if (t.code === '101') {
-      // 101 Krispy Kreme Doughnuts: bright cream tile interior + heritage backlit menu + green counter + glass showcase
-      for (const s of [-1, 1]) {
-        b.block(frontX + 0.65, 1.66, cz + s * (fullSpan * 0.5 - 0.14), 1.62, 3.32, 0.24, 0xf0eadc)
-      }
-      // Backlit heritage Krispy Kreme menu & warm cream donut-box display shelving on rear wall
-      const kkBackMat = signMaterial(
-        'umest-101-krispy-kreme-backwall',
-        span - 0.4,
-        1.78,
-        (c, w, h) => {
-          // Glossy warm cream subway-tile wall grid
-          c.fillStyle = '#f2ede2'
-          c.fillRect(0, 0, w, h)
-          c.strokeStyle = 'rgba(182,174,158,0.45)'
-          c.lineWidth = 2
-          const rows = 14
-          const rh = h / rows
-          for (let r = 0; r <= rows; r++) {
-            const y = r * rh
-            c.beginPath()
-            c.moveTo(0, y)
-            c.lineTo(w, y)
-            c.stroke()
-            const off = (r % 2) * 32
-            for (let x = off; x < w; x += 64) {
-              c.beginPath()
-              c.moveTo(x, y)
-              c.lineTo(x, y + rh)
-              c.stroke()
-            }
-          }
-          // Left & right warm wood display shelves stocked with signature polka-dot green/white dozen boxes
-          for (const bx0 of [w * 0.04, w * 0.74]) {
-            const bw = w * 0.22
-            for (let s = 0; s < 3; s++) {
-              const sy = h * (0.28 + s * 0.25)
-              c.fillStyle = '#b48b5a'
-              c.fillRect(bx0, sy + h * 0.14, bw, 8)
-              for (let k = 0; k < 3; k++) {
-                const kx = bx0 + 8 + k * (bw / 3)
-                c.fillStyle = k % 2 === 0 ? '#ffffff' : '#006a38'
-                c.fillRect(kx, sy + 4, bw / 3 - 14, h * 0.12)
-                c.fillStyle = k % 2 === 0 ? '#006a38' : '#cf202f'
-                c.fillRect(kx, sy + 4, bw / 3 - 14, 6)
-              }
-            }
-          }
-          // Center illuminated dark-green heritage menu board
-          const mx = w * 0.29
-          const mw = w * 0.42
-          c.fillStyle = '#0e4d2d'
-          c.fillRect(mx, h * 0.12, mw, h * 0.68)
-          c.strokeStyle = '#d9cdb4'
-          c.lineWidth = 6
-          c.strokeRect(mx + 3, h * 0.12 + 3, mw - 6, h * 0.68 - 6)
-          c.fillStyle = '#cf202f'
-          c.fillRect(mx + 14, h * 0.18, mw - 28, h * 0.13)
-          label(c, 'ORIGINAL GLAZED  ·  FRESH HOT', w * 0.5, h * 0.245, h * 0.068, '#ffffff', 800, 'center', mw * 0.88)
-          label(c, 'オリジナル・グレーズド  /  ダズンボックス', w * 0.5, h * 0.43, h * 0.068, '#fff7df', 740, 'center', mw * 0.88)
-          label(c, 'チョコ カスタード  ·  ストロベリー  ·  ハウスブレンド', w * 0.5, h * 0.58, h * 0.056, '#dcebd8', 620, 'center', mw * 0.88)
-          label(c, 'TAKE OUT  ·  ESPRESSO & DRINKS', w * 0.5, h * 0.72, h * 0.048, '#f0d68a', 640, 'center', mw * 0.84)
-        },
-        {
-          pxPerMeter: 180,
-          maxW: 1024,
-          maxH: 384,
-          lit: true,
-          name: 'UMEST 101 Krispy Kreme rear menu wall',
-          theme: 'jrWhite',
-          texts: ['ORIGINAL GLAZED', 'オリジナル・グレーズド'],
-          role: 'menu',
-        },
-      )
-      b.wall(backX - 0.085, 2.02, cz, span - 0.4, 1.78, -pi / 2, kkBackMat)
-
-      b.block(frontX + 0.38, 0.48, cz, 0.86, 0.96, span - 0.2, 0x0b5e36)
-      b.block(frontX + 0.38, 0.99, cz, 0.92, 0.06, span - 0.16, 0xf7f2e6)
-      b.block(frontX + 0.18, 1.38, cz, 0.54, 0.72, span - 0.5, 0xbcd8dc, glass)
-      // Stacked donut showcase trays inside glass display
-      for (let k = -4; k <= 4; k++) {
-        const dz = cz + k * 0.58
-        b.block(frontX + 0.24, 1.12, dz, 0.36, 0.04, 0.44, 0xefe7d6)
-        b.block(frontX + 0.24, 1.36, dz, 0.36, 0.04, 0.44, 0xefe7d6)
-        const col = k % 3 === 0 ? 0xd98a4a : k % 3 === 1 ? 0x5c3424 : 0xe4748a
-        b.dot(frontX + 0.24, 1.2, dz, 0.18, 0.08, 0.18, col)
-        b.dot(frontX + 0.24, 1.44, dz, 0.18, 0.08, 0.18, 0xe8b572)
-      }
-      const kkFascia = signMaterial(
-        'umest-101-krispy-kreme-fascia',
-        span + 0.18,
-        0.64,
-        (c, w, h) => {
-          c.fillStyle = '#006a38'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#cf202f'
-          c.fillRect(0, h - 10, w, 10)
-          label(c, 'Krispy Kreme DOUGHNUTS', w * 0.5, h * 0.36, h * 0.36, '#ffffff', 820, 'center', w * 0.9)
-          label(c, '101  クリスピー・クリーム・ドーナツ', w * 0.5, h * 0.75, h * 0.24, '#f8edd0', 680, 'center', w * 0.9)
-        },
-        { pxPerMeter: 220, maxW: 1280, maxH: 192, lit: true, name: 'UMEST 101 Krispy Kreme fascia', theme: 'jrGreen', texts: ['Krispy Kreme DOUGHNUTS', 'クリスピー・クリーム・ドーナツ'], role: 'storefront' },
-      )
-      b.wall(frontX - 0.04, 3.06, cz, span + 0.18, 0.64, -pi / 2, kkFascia)
-    } else if (t.code === '102') {
+    if (t.code === '102') {
       // 102 beard papa's (matches 1f_umest_102_beardpapas_west_gate_2026.webp!)
       // Signature bright yellow side jamb walls sealing cleanly to the flanking marble piers + glowing poster boxes
       for (const s of [-1, 1]) {
@@ -964,7 +860,7 @@ function drawUmestNorthWing(b: Batch) {
 // (1f_umest_202_205_under_viaduct_2025.webp) leaving the full 2.6+ m sidewalk open!
 function drawUmestEastUnderViaductArcade(b: Batch) {
   const terraTile = terracottaTileMaterial()
-  const eastTenants = umestTenants.filter((t) => t.wing === 'east')
+  const eastTenants = umestTenants.filter(t=>t.wing==='east')
 
   // Warm terracotta/brick-red tiled promenade floor strip along x in [-171.82,-169.05], z in [-41.0,41.0]
   const tileGeo = new T.PlaneGeometry(1, 1)
@@ -974,15 +870,17 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
   // Yellow tactile guidance strip down the center of the terracotta UMEST sidewalk (x=-170.35)
   b.block(-170.35, 0.019, 0.5, 0.34, 0.018, 83.5, 0xe2ac29)
 
-  // Continuous dark-brick & terracotta arcade backing along x=-171.83 (outside x=-172 fareWall)
-  b.block(-171.81, 1.96, 0.4, 0.06, 3.92, 81.2, brickDark)
+  // Only the blank service gap remains opaque between HUB and Kukuru.
+  const pub = eastTenants.find(t=>t.code==='203')!
+  const tako = eastTenants.find(t=>t.code==='204')!
+  b.block(-171.871,1.958,(pub.z0+tako.z1)/2,.114,3.912,pub.z0-tako.z1,brickDark)
   // Upper sloped concrete haunch frieze along arcade top (1f_umest_202_205_under_viaduct_2025.webp)
   b.block(-171.62, 3.68, 0.4, 0.44, 0.52, 81.2, terracottaLight)
   b.block(-171.56, 3.38, 0.4, 0.06, 0.04, 80.8, 0xffd2b8, glow)
 
-  // Signature dark-brick EKIMARCHÉ UMEST neon pier lightbox at z=10.4 (between 202 and 203!)
+  // Neon pier in the services gap, behind the tactile line.
   {
-    const nz = 10.4
+    const nz = (pub.z0+tako.z1)/2
     b.block(-171.72, 1.96, nz, 0.22, 3.92, 2.4, brickDark)
     b.block(-171.6, 1.96, nz, 0.06, 2.28, 1.24, 0x131622, steel)
     const neonMat = signMaterial(
@@ -1035,133 +933,23 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
     b.wall(-171.545, 1.96, nz, 1.12, 2.14, pi / 2, neonMat)
   }
 
-  // Chamfered terracotta arcade piers with glowing magenta LED accent bars between shops
-  const pierZs = [40.4, 24.7, 13.9, 6.9, -8.9, -16.1, -28.1, -39.9]
-  for (const [idx, pz] of pierZs.entries()) {
-    b.block(-171.7, 1.94, pz, 0.26, 3.88, 0.66, terracotta)
-    b.block(-171.7, 0.08, pz, 0.28, 0.16, 0.7, charcoal, steel)
-    // Signature horizontal magenta LED accent bar (1f_umest_202_205_under_viaduct_2025.webp!)
-    b.block(-171.56, 1.56, pz, 0.03, 0.045, 0.46, 0xff42b8, glow)
-    if (idx < 5) {
-      const bayMat = signMaterial(
-        `umest-bay-num-${idx + 1}`,
-        0.48,
-        0.52,
-        (c, w, h) => {
-          c.fillStyle = '#9b5346'
-          c.fillRect(0, 0, w, h)
-          label(c, 'UMEST', w * 0.5, h * 0.24, h * 0.19, '#1e1918', 720, 'center')
-          label(c, `0${idx + 1}`, w * 0.5, h * 0.66, h * 0.52, '#1a1615', 860, 'center')
-        },
-        { pxPerMeter: 260, maxW: 192, maxH: 256, lit: false, name: `UMEST bay 0${idx + 1}`, theme: 'osc', texts: [`0${idx + 1}`], role: 'bay-label' },
-      )
-      b.wall(-171.545, 2.18, pz, 0.48, 0.52, pi / 2, bayMat)
-    }
+  for(const t of eastTenants) {
+    const pz=t.z1+(t.code==='201'?-.236:.084)
+    b.block(t.x1-.174,1.88,pz,.282,3.76,.461,terracotta)
+    b.block(t.x1-.164,.089,pz,.288,.174,.478,charcoal,steel)
+    b.block(t.x1-.028,1.358,pz,.035,.037,.454,0xff48b1,glow)
+    const id = signMaterial('umest-bay-'+t.code,.412,.494,(c,w,h)=>{
+      c.fillStyle='#984d3f'
+      c.fillRect(0,0,w,h)
+      label(c,'55-J',w/2,h*.22,h*.182,'#fff2dc',690,'center')
+      label(c,t.code.slice(-2),w/2,h*.625,h*.527,'#201e1e',800,'center')
+    },{theme:'osc',texts:[t.code.slice(-2)],role:'bay-label'})
+    b.wall(t.x1-.023,1.725,pz,.412,.494,pi/2,id)
   }
-
-  // Shared helper: realistic glazed 7-Eleven Heart-in interior (beverage chillers + natural-toned shelves + glass sheen)
-  const paintSevenElevenInterior = (c: Parameters<typeof label>[0], w: number, h: number, bays: number) => {
-    // Muted warm-neutral evening convenience-store interior (avoid harsh white slabs)
-    const bg = c.createLinearGradient(0, 0, 0, h)
-    bg.addColorStop(0, '#cfd4cf')
-    bg.addColorStop(0.22, '#dce0da')
-    bg.addColorStop(0.84, '#c4c7c0')
-    bg.addColorStop(1, '#393d40')
-    c.fillStyle = bg
-    c.fillRect(0, 0, w, h)
-
-    // Recessed interior ceiling fascia & subtle LED light strips
-    c.fillStyle = '#e8eae2'
-    c.fillRect(0, 0, w, h * 0.14)
-    c.fillStyle = '#f8f9f0'
-    for (let i = 0; i < bays; i++) {
-      c.fillRect((w * (i + 0.14)) / bays, h * 0.03, (w * 0.72) / bays, h * 0.024)
-    }
-    label(c, 'OPEN 24H  ·  SEVEN CAFÉ  ·  BANK ATM', w * 0.5, h * 0.102, h * 0.048, '#175e3f', 740, 'center', w * 0.86)
-
-    // Shelving & glass-door chiller bays strictly aligned with exterior mullions
-    const drinkPalette = ['#4b7a5e', '#2f5c8a', '#b68c4c', '#d5d2c4', '#7a4b3a', '#5f8b76', '#9a4e42', '#3c4c58']
-    const snackPalette = ['#c48852', '#d2b47c', '#7a8a68', '#b05d4e', '#4c6882', '#d8cfbe', '#8e6246', '#9d988a']
-    for (let bIdx = 0; bIdx < bays; bIdx++) {
-      const bx0 = (w * bIdx) / bays + 10
-      const bw = w / bays - 20
-      const isChiller = bIdx < Math.ceil(bays * 0.4)
-      // Back cabinet recess
-      c.fillStyle = isChiller ? '#b7cdd6' : '#cfc9bc'
-      c.fillRect(bx0, h * 0.17, bw, h * 0.67)
-      // Subtle top interior canopy shadow
-      c.fillStyle = isChiller ? 'rgba(38,78,96,0.22)' : 'rgba(56,44,32,0.18)'
-      c.fillRect(bx0, h * 0.17, bw, h * 0.05)
-
-      // 5 realistic fine-scale product shelves with individual bottles/packages
-      const rows = 5
-      for (let r = 0; r < rows; r++) {
-        const sy = h * (0.23 + r * 0.122)
-        const sh = h * 0.088
-        // Soft shelf back-shadow
-        c.fillStyle = 'rgba(28,32,36,0.14)'
-        c.fillRect(bx0 + 3, sy, bw - 6, sh * 0.35)
-        // Individual fine-grained items across shelf width
-        const items = isChiller ? 10 : 7
-        const step = (bw - 12) / items
-        for (let k = 0; k < items; k++) {
-          const ix = bx0 + 6 + k * step
-          const iw = Math.max(3, step - 3)
-          const pal = isChiller ? drinkPalette : snackPalette
-          const ih = sh * (0.64 + ((bIdx * 5 + r * 3 + k) % 3) * 0.11)
-          c.fillStyle = pal[(bIdx * 7 + r * 5 + k * 3) % pal.length]
-          c.fillRect(ix, sy + sh - ih, iw, ih)
-          // Bottle cap / package label detail
-          c.fillStyle = 'rgba(255,252,244,0.42)'
-          c.fillRect(ix + 1, sy + sh - ih * 0.62, Math.max(1, iw - 2), ih * 0.22)
-        }
-        // Metallic shelf ledge & price rail
-        c.fillStyle = '#7c8288'
-        c.fillRect(bx0 + 2, sy + sh, bw - 4, 4)
-        c.fillStyle = '#ece9df'
-        c.fillRect(bx0 + 4, sy + sh + 1, bw - 8, 2)
-      }
-      // Subtle chiller glass door frame on beverage bays
-      if (isChiller) {
-        c.strokeStyle = 'rgba(62,72,80,0.45)'
-        c.lineWidth = 3
-        c.strokeRect(bx0 + 2, h * 0.17, bw - 4, h * 0.67)
-        c.beginPath()
-        c.moveTo(bx0 + bw * 0.5, h * 0.17)
-        c.lineTo(bx0 + bw * 0.5, h * 0.84)
-        c.stroke()
-      }
-    }
-
-    // Lower store baseboard & stainless kickplate
-    c.fillStyle = '#33373c'
-    c.fillRect(0, h * 0.85, w, h * 0.15)
-    c.fillStyle = '#7e848b'
-    c.fillRect(0, h * 0.85, w, 5)
-
-    // Subtle glazed storefront glass reflection sheen & diagonal specular bands
-    c.fillStyle = 'rgba(26,38,44,0.14)'
-    c.fillRect(0, 0, w, h)
-    for (let i = 0; i < bays; i++) {
-      const gx = (w * (i + 0.12)) / bays
-      c.fillStyle = 'rgba(255,255,255,0.085)'
-      c.beginPath()
-      c.moveTo(gx, 0)
-      c.lineTo(gx + w * 0.045, 0)
-      c.lineTo(gx - w * 0.015, h)
-      c.lineTo(gx - w * 0.06, h)
-      c.closePath()
-      c.fill()
-    }
-  }
-
-  // Bespoke illuminated storefront facades for 201, 202, 203, 204, 205
   for (const t of eastTenants) {
     const cz = (t.z0 + t.z1) * 0.5
     const span = t.z1 - t.z0 - 0.76
-    const faceX = -171.575
-    // Always ODD bay count so exterior mullions frame real window bays and NEVER slice center signage!
-    const bays = span > 11.5 ? 5 : 3
+    const faceX=t.x1+.034
 
     // Illuminated upper shop fascia (clean unsquished typography, zero text overlap)
     const fasciaH = 0.64
@@ -1181,7 +969,7 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
           c.fillStyle = '#ee2526'
           c.fillRect(0, h * 0.91, w, h * 0.09)
           label(c, '7-ELEVEN Heart-in  ·  セブン‐イレブン ハートイン', w * 0.5, h * 0.44, h * 0.27, '#006e48', 840, 'center', w * 0.9)
-          label(c, '201  JR大阪駅西店（改札外） · ATM · SEVEN CAFÉ', w * 0.5, h * 0.76, h * 0.15, '#2b3238', 660, 'center', w * 0.9)
+          label(c, '201  JR大阪駅西店（改札外） · ATM', w * 0.5, h * 0.76, h * 0.15, '#2b3238', 660, 'center', w * 0.9)
         } else {
           // Architectural dark-framed band with crisp balanced typography (no horizontal squishing)
           c.fillStyle = t.accent
@@ -1192,8 +980,8 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
           for (let r = 0; r < repeats; r++) {
             const rx = repeats === 1 ? w * 0.5 : w * (0.26 + r * 0.48)
             const rw = repeats === 1 ? w * 0.88 : w * 0.42
-            label(c, `${t.code}   ${t.jp}`, rx, h * 0.39, h * 0.36, t.fg, 820, 'center', rw)
-            label(c, `${t.en}   |   ${t.subJp}`, rx, h * 0.77, h * 0.19, t.accent, 640, 'center', rw)
+            label(c, `${t.jp}`, rx, h * 0.39, h * 0.481, t.fg, 820, 'center', rw)
+            label(c, `${t.en}`, rx, h * 0.824, h * 0.19, t.accent, 640, 'center', rw)
           }
         }
       },
@@ -1208,340 +996,9 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
         role: 'storefront',
       },
     )
-    b.block(-171.68, 2.96, cz, 0.16, fasciaH + 0.06, span + 0.06, charcoal, steel)
+    b.block(t.x1-.084,2.96,cz,.19,fasciaH+.064,span+.063,charcoal,steel)
+    b.block(t.x1-.113,2.597,cz,.238,.027,span-.068,0xfff2ce,glow)
     b.wall(faceX, 2.96, cz, span, fasciaH, pi / 2, fasciaMat)
-
-    // Realistic backlit glazed storefront interior per tenant (aligned strictly with bay mullions!)
-    const winH = 2.34
-    const winMat = signMaterial(
-      `umest-east-window-${t.code}`,
-      span - 0.16,
-      winH,
-      (c, w, h) => {
-        if (t.code === '201') {
-          paintSevenElevenInterior(c, w, h, bays)
-        } else if (t.code === '202') {
-          // 202 串かつ 松葉: Authentic Osaka standing kushikatsu bar (cedar slats, noren curtains, ribbed lanterns, wood menu fuda)
-          const bg = c.createLinearGradient(0, 0, 0, h)
-          bg.addColorStop(0, '#2a1c15')
-          bg.addColorStop(0.28, '#5b3924')
-          bg.addColorStop(0.68, '#7c4e2d')
-          bg.addColorStop(1, '#261a14')
-          c.fillStyle = bg
-          c.fillRect(0, 0, w, h)
-
-          for (let bIdx = 0; bIdx < bays; bIdx++) {
-            const bx0 = (w * bIdx) / bays + 12
-            const bw = w / bays - 24
-            const bcx = bx0 + bw * 0.5
-            // Warm backlit interior wall + horizontal cedar planking
-            c.fillStyle = '#6f482b'
-            c.fillRect(bx0, h * 0.16, bw, h * 0.52)
-            for (let y = h * 0.18; y < h * 0.66; y += 14) {
-              c.fillStyle = 'rgba(34,18,10,0.22)'
-              c.fillRect(bx0, y, bw, 2)
-            }
-            // Stainless kitchen exhaust hood & glowing amber counter strip
-            c.fillStyle = '#6b7076'
-            c.fillRect(bx0 + 6, h * 0.24, bw - 12, h * 0.11)
-            c.fillStyle = '#f2cc84'
-            c.fillRect(bx0 + 10, h * 0.35, bw - 20, h * 0.03)
-            // Hanging wooden menu fuda slats (牛串 / 紅しょうが / どて焼)
-            const fuda = ['牛串', '若鶏', '紅生姜', 'どて焼', 'キス', '海老']
-            for (let f = 0; f < 5; f++) {
-              const fx = bx0 + 14 + f * ((bw - 28) / 5)
-              const fw = Math.max(8, (bw - 42) / 5)
-              c.fillStyle = '#e7cfa0'
-              c.fillRect(fx, h * 0.41, fw, h * 0.2)
-              c.strokeStyle = '#6b4522'
-              c.lineWidth = 1.5
-              c.strokeRect(fx, h * 0.41, fw, h * 0.2)
-              label(c, fuda[(bIdx + f) % fuda.length], fx + fw * 0.5, h * 0.51, Math.min(fw * 0.62, h * 0.055), '#2b1810', 740, 'center', fw * 0.88)
-            }
-            // Small authentic ribbed chōchin paper lantern on bay sides (NOT giant blank circles!)
-            for (const lx of [bx0 + bw * 0.12, bx0 + bw * 0.88]) {
-              const lrW = Math.min(12, bw * 0.055)
-              const lrH = h * 0.095
-              const ly = h * 0.29
-              c.fillStyle = '#e43d2a'
-              c.beginPath()
-              c.ellipse(lx, ly, lrW, lrH, 0, 0, pi * 2)
-              c.fill()
-              c.fillStyle = '#ffdf9e'
-              c.beginPath()
-              c.ellipse(lx, ly, lrW * 0.62, lrH * 0.72, 0, 0, pi * 2)
-              c.fill()
-              c.fillStyle = '#1b1614'
-              c.fillRect(lx - lrW * 0.55, ly - lrH - 3, lrW * 1.1, 4)
-              c.fillRect(lx - lrW * 0.55, ly + lrH - 1, lrW * 1.1, 4)
-            }
-            // Crisp Japanese hanging noren valence across top of each bay
-            const flaps = 4
-            const flapW = (bw - 8) / flaps
-            for (let fl = 0; fl < flaps; fl++) {
-              const fx = bx0 + 4 + fl * flapW
-              c.fillStyle = bIdx === 1 ? '#f5ecd8' : '#2a3448'
-              c.fillRect(fx + 2, h * 0.03, flapW - 4, h * 0.17)
-              c.fillStyle = bIdx === 1 ? '#8c2218' : '#e6be72'
-              c.fillRect(fx + 2, h * 0.175, flapW - 4, 4)
-            }
-            if (bIdx === 1) {
-              label(c, '大阪名物  串かつ 松葉', bcx, h * 0.11, h * 0.072, '#241510', 840, 'center', bw * 0.86)
-            } else {
-              label(c, bIdx === 0 ? '立呑み  串かつ' : '二度づけ禁止', bcx, h * 0.11, h * 0.062, '#fff4dc', 760, 'center', bw * 0.86)
-            }
-            // Standing bar counter & dark cedar vertical slat wainscoting
-            c.fillStyle = '#d4a66a'
-            c.fillRect(bx0, h * 0.67, bw, h * 0.045)
-            c.fillStyle = '#332017'
-            c.fillRect(bx0, h * 0.715, bw, h * 0.285)
-            for (let sx = bx0 + 8; sx < bx0 + bw - 4; sx += 12) {
-              c.fillStyle = '#4a3022'
-              c.fillRect(sx, h * 0.725, 5, h * 0.265)
-            }
-          }
-          // Subtle warm glass reflection overlay
-          c.fillStyle = 'rgba(20,14,12,0.12)'
-          c.fillRect(0, 0, w, h)
-        } else if (t.code === '203') {
-          // 203 BRITISH PUB HUB: Classic racing-green timber, leaded diamond panes & warm mahogany bar shelves
-          c.fillStyle = '#152e21'
-          c.fillRect(0, 0, w, h)
-          for (let bIdx = 0; bIdx < bays; bIdx++) {
-            const bx0 = (w * bIdx) / bays + 10
-            const bw = w / bays - 20
-            const bcx = bx0 + bw * 0.5
-            // Warm glowing amber pub interior behind window
-            const glowGrad = c.createLinearGradient(0, h * 0.1, 0, h * 0.7)
-            glowGrad.addColorStop(0, '#2a1e14')
-            glowGrad.addColorStop(0.45, '#593d20')
-            glowGrad.addColorStop(1, '#362314')
-            c.fillStyle = glowGrad
-            c.fillRect(bx0 + 6, h * 0.1, bw - 12, h * 0.58)
-            // Backlit bar shelves & dark bottle silhouettes
-            for (let r = 0; r < 3; r++) {
-              const sy = h * (0.24 + r * 0.13)
-              c.fillStyle = '#e5b864'
-              c.fillRect(bx0 + 12, sy + 14, bw - 24, 3)
-              for (let k = 0; k < 7; k++) {
-                const kx = bx0 + 16 + k * ((bw - 32) / 7)
-                c.fillStyle = k % 2 === 0 ? '#2b4a2e' : '#6c2e1c'
-                c.fillRect(kx, sy - 2, Math.max(4, (bw - 48) / 7), 16)
-              }
-            }
-            // Subtle British leaded window grid & brass border
-            c.strokeStyle = 'rgba(204,166,88,0.42)'
-            c.lineWidth = 2
-            c.strokeRect(bx0 + 6, h * 0.1, bw - 12, h * 0.58)
-            c.beginPath()
-            c.moveTo(bx0 + 6, h * 0.39)
-            c.lineTo(bx0 + bw - 6, h * 0.39)
-            c.moveTo(bcx, h * 0.1)
-            c.lineTo(bcx, h * 0.68)
-            c.stroke()
-            if (bIdx === 2) {
-              c.fillStyle = 'rgba(18,46,32,0.88)'
-              c.fillRect(bx0 + bw * 0.12, h * 0.24, bw * 0.76, h * 0.28)
-              c.strokeStyle = '#c89e48'
-              c.lineWidth = 3
-              c.strokeRect(bx0 + bw * 0.12, h * 0.24, bw * 0.76, h * 0.28)
-              label(c, 'BRITISH PUB HUB', bcx, h * 0.34, h * 0.068, '#f7e6b8', 820, 'center', bw * 0.68)
-              label(c, 'CRAFT BEER · ALE · PUB FOOD', bcx, h * 0.45, h * 0.044, '#d8be84', 640, 'center', bw * 0.68)
-            }
-            // Classic racing-green wooden wainscot panels below window
-            c.fillStyle = '#12291d'
-            c.fillRect(bx0, h * 0.69, bw, h * 0.31)
-            c.strokeStyle = '#c89e48'
-            c.lineWidth = 2
-            c.strokeRect(bx0 + 8, h * 0.73, bw - 16, h * 0.21)
-          }
-        } else if (t.code === '204') {
-          // 204 たこ家道頓堀くくる: Lively Osaka crimson/cedar takoyaki griddle counter + festival noren
-          const bg = c.createLinearGradient(0, 0, 0, h)
-          bg.addColorStop(0, '#441514')
-          bg.addColorStop(0.35, '#8a3424')
-          bg.addColorStop(0.7, '#b55c32')
-          bg.addColorStop(1, '#2d1914')
-          c.fillStyle = bg
-          c.fillRect(0, 0, w, h)
-          for (let bIdx = 0; bIdx < bays; bIdx++) {
-            const bx0 = (w * bIdx) / bays + 12
-            const bw = w / bays - 24
-            const bcx = bx0 + bw * 0.5
-            // Warm open kitchen glowing interior & copper takoyaki griddle counter
-            c.fillStyle = '#c9884c'
-            c.fillRect(bx0, h * 0.2, bw, h * 0.48)
-            c.fillStyle = '#ffe5b0'
-            c.fillRect(bx0 + 8, h * 0.22, bw - 16, h * 0.06)
-            // Crimson & white festive hanging noren valence across top of each bay
-            const flaps = 4
-            const flapW = (bw - 8) / flaps
-            for (let fl = 0; fl < flaps; fl++) {
-              const fx = bx0 + 4 + fl * flapW
-              c.fillStyle = fl % 2 === 0 ? '#a81c1c' : '#941818'
-              c.fillRect(fx + 2, h * 0.03, flapW - 4, h * 0.17)
-              c.fillStyle = '#f2c85b'
-              c.fillRect(fx + 2, h * 0.175, flapW - 4, 4)
-            }
-            if (bIdx === 1) {
-              label(c, '道頓堀 くくる', bcx, h * 0.11, h * 0.074, '#fff8e6', 840, 'center', bw * 0.86)
-              // Central backlit specialty menu board
-              c.fillStyle = '#251512'
-              c.fillRect(bx0 + bw * 0.12, h * 0.31, bw * 0.76, h * 0.28)
-              c.strokeStyle = '#f0c050'
-              c.lineWidth = 3
-              c.strokeRect(bx0 + bw * 0.12, h * 0.31, bw * 0.76, h * 0.28)
-              label(c, '大たこ入り たこ焼', bcx, h * 0.41, h * 0.072, '#fff5dc', 820, 'center', bw * 0.68)
-              label(c, '名物 明石焼 · テイクアウト', bcx, h * 0.52, h * 0.048, '#f2c85b', 660, 'center', bw * 0.68)
-            } else {
-              label(c, bIdx === 0 ? '名物 たこ焼' : 'ふんわり 明石焼', bcx, h * 0.11, h * 0.064, '#fff5dc', 780, 'center', bw * 0.86)
-              // Glowing griddle dome & kitchen shelf lines
-              c.fillStyle = '#4f281c'
-              c.fillRect(bx0 + 16, h * 0.42, bw - 32, h * 0.18)
-              c.fillStyle = '#e89c4a'
-              c.fillRect(bx0 + 22, h * 0.46, bw - 44, h * 0.07)
-            }
-            // Cedar timber lower counter
-            c.fillStyle = '#c48f58'
-            c.fillRect(bx0, h * 0.68, bw, h * 0.045)
-            c.fillStyle = '#5c3822'
-            c.fillRect(bx0, h * 0.725, bw, h * 0.275)
-            for (let sx = bx0 + 8; sx < bx0 + bw - 4; sx += 14) {
-              c.fillStyle = '#75482c'
-              c.fillRect(sx, h * 0.735, 6, h * 0.255)
-            }
-          }
-          c.fillStyle = 'rgba(22,12,10,0.10)'
-          c.fillRect(0, 0, w, h)
-        } else {
-          // 205 焼肉さつま: Refined Osaka charred-cedar lattice (焼杉格子) + warm amber yakiniku booths
-          c.fillStyle = '#201815'
-          c.fillRect(0, 0, w, h)
-          for (let bIdx = 0; bIdx < bays; bIdx++) {
-            const bx0 = (w * bIdx) / bays + 12
-            const bw = w / bays - 24
-            const bcx = bx0 + bw * 0.5
-            // Warm glowing dining booth interior
-            const boothGrad = c.createLinearGradient(0, h * 0.08, 0, h * 0.76)
-            boothGrad.addColorStop(0, '#362118')
-            boothGrad.addColorStop(0.5, '#8a522a')
-            boothGrad.addColorStop(1, '#3a2216')
-            c.fillStyle = boothGrad
-            c.fillRect(bx0, h * 0.08, bw, h * 0.66)
-
-            // Copper smoke exhaust ducts dropping down to glowing wooden tables
-            for (const tx of [bx0 + bw * 0.28, bx0 + bw * 0.72]) {
-              c.fillStyle = '#2b2422'
-              c.fillRect(tx - 6, h * 0.08, 12, h * 0.28)
-              c.fillStyle = '#b47444'
-              c.fillRect(tx - 16, h * 0.34, 32, h * 0.055)
-              c.fillStyle = '#ffd58a'
-              c.fillRect(tx - 24, h * 0.56, 48, h * 0.04)
-            }
-            if (bIdx === 1) {
-              // Unobstructed center bay: crimson noren valence + crisp brushwork backlit plaque
-              c.fillStyle = '#9c221c'
-              c.fillRect(bx0 + 6, h * 0.04, bw - 12, h * 0.14)
-              label(c, '大阪焼肉・ホルモン', bcx, h * 0.11, h * 0.058, '#fff2d8', 760, 'center', bw * 0.84)
-              c.fillStyle = 'rgba(28,18,15,0.88)'
-              c.fillRect(bx0 + bw * 0.12, h * 0.3, bw * 0.76, h * 0.28)
-              c.strokeStyle = '#cf3e2e'
-              c.lineWidth = 3
-              c.strokeRect(bx0 + bw * 0.12, h * 0.3, bw * 0.76, h * 0.28)
-              label(c, '焼肉さつま', bcx, h * 0.41, h * 0.088, '#fff6e4', 860, 'center', bw * 0.68)
-              label(c, 'YAKINIKU SATSUMA', bcx, h * 0.52, h * 0.046, '#e6b872', 640, 'center', bw * 0.68)
-            } else {
-              // Flanking bays: refined charred-cedar vertical timber louver screen (格子) over warm glow
-              for (let lx = bx0 + 10; lx < bx0 + bw - 8; lx += 16) {
-                c.fillStyle = '#261b17'
-                c.fillRect(lx, h * 0.08, 6, h * 0.66)
-              }
-              c.fillStyle = '#261b17'
-              c.fillRect(bx0, h * 0.28, bw, 5)
-              c.fillRect(bx0, h * 0.52, bw, 5)
-            }
-            // Dark granite lower wainscot wall
-            c.fillStyle = '#1b1615'
-            c.fillRect(bx0, h * 0.74, bw, h * 0.26)
-            c.fillStyle = '#7c4c30'
-            c.fillRect(bx0, h * 0.74, bw, 4)
-          }
-        }
-      },
-      {
-        pxPerMeter: 150,
-        maxW: 1024,
-        maxH: 384,
-        lit: true,
-        name: `UMEST ${t.code} window showcase`,
-        theme: 'osc',
-        texts: [t.jp],
-        role: 'window-display',
-      },
-    )
-    b.block(-171.72, 1.4, cz, 0.14, winH + 0.12, span, charcoal, steel)
-    b.wall(-171.615, 1.4, cz, span - 0.16, winH, pi / 2, winMat)
-    // Slim dark architectural storefront mullions aligned strictly to bay boundaries (never bisecting center bay!)
-    for (let k = 0; k <= bays; k++) {
-      const mz = cz - span * 0.5 + (span * k) / bays
-      b.block(-171.6, 1.4, mz, 0.06, winH + 0.06, 0.065, charcoal, steel)
-    }
-    // 7-Eleven iconic glowing color stripe bar mounted cleanly ABOVE the fascia trim (1f_umest_202_205_under_viaduct_2025.webp)
-    if (t.code === '201') {
-      b.block(-171.56, 3.41, cz, 0.04, 0.036, span, 0xf37021, glow)
-      b.block(-171.56, 3.37, cz, 0.04, 0.036, span, 0x008f5a, glow)
-      b.block(-171.56, 3.33, cz, 0.04, 0.036, span, 0xee2526, glow)
-
-      // Secondary South corner face of 201 (flush outside z=40.8 fareWall, facing South into crosswalk passage!)
-      const sw = 5.4
-      const sx = -175.0
-      const southFasciaMat = signMaterial(
-        'umest-east-fascia-201-south',
-        sw,
-        0.64,
-        (c, w, h) => {
-          c.fillStyle = '#f6f7f4'
-          c.fillRect(0, 0, w, h)
-          c.fillStyle = '#f37021'
-          c.fillRect(0, 0, w, h * 0.1)
-          c.fillStyle = '#008060'
-          c.fillRect(0, h * 0.1, w, h * 0.09)
-          c.fillStyle = '#ee2526'
-          c.fillRect(0, h * 0.91, w, h * 0.09)
-          label(c, '7-ELEVEN Heart-in', w * 0.5, h * 0.44, h * 0.3, '#006e48', 840, 'center', w * 0.9)
-          label(c, '201  JR大阪駅西店（改札外） · ATM · CAFÉ', w * 0.5, h * 0.76, h * 0.16, '#2b3238', 660, 'center', w * 0.9)
-        },
-        {
-          pxPerMeter: 220,
-          maxW: 1280,
-          maxH: 192,
-          lit: true,
-          name: 'UMEST 201 7-ELEVEN south corner fascia',
-          theme: 'jrWhite',
-          texts: ['7-ELEVEN Heart-in', 'JR大阪駅西店'],
-          role: 'storefront',
-        },
-      )
-      const southWinMat = signMaterial(
-        'umest-east-window-201-south',
-        sw - 0.2,
-        2.34,
-        (c, w, h) => paintSevenElevenInterior(c, w, h, 3),
-        {
-          pxPerMeter: 160,
-          maxW: 1024,
-          maxH: 512,
-          lit: true,
-          name: 'UMEST 201 7-ELEVEN south corner window',
-          theme: 'jrWhite',
-          texts: ['SEVEN CAFE', 'ATM'],
-          role: 'window-display',
-        },
-      )
-      b.block(sx, 1.97, 40.98, sw + 0.12, 3.9, 0.14, charcoal, steel)
-      b.wall(sx, 2.96, 41.08, sw, 0.64, 0, southFasciaMat)
-      b.wall(sx, 1.4, 41.075, sw - 0.2, 2.34, 0, southWinMat)
-    }
   }
 }
 
@@ -1746,6 +1203,10 @@ function drawWestSakurabashiViaductZone(b: Batch) {
     b.wall(px + 0.145, 3.5, pz, pw, 0.66, pi / 2, upperMat)
     b.wall(px + 0.125, 2.88, pz, pw - 0.3, 0.48, pi / 2, lowerMat)
     b.wall(px - 0.145, 3.5, pz, pw, 0.66, -pi / 2, backToSakuraMat)
+    const exitB = umedaFaceMaterial(
+      {jp:'出口',en:'EXIT',exitCode:'B',align:'center'},
+      pw-.3,.48,'jrExit','Exit B at UMEST 201')
+    b.wall(px-.125,2.88,pz,pw-.3,.48,-pi/2,exitB)
   }
 
   // Matching East-side Crosswalk Portal Header at x=-146.1, z=42.9
@@ -1830,13 +1291,15 @@ export function umestWestArt(scene: T.Scene) {
   drawWestGateExteriorPlaza(b)
   // Relocated UMEST North Wing (101-103)
   drawUmestNorthWing(b)
+  const arcade = westGateArcadeArt(g)
   // Relocated UMEST East Under-Viaduct Terracotta Arcade (201-205, strictly unpaid/outside gate)
   drawUmestEastUnderViaductArcade(b)
   // West-Sakurabashi under-viaduct dark steel girders, bridge piers, crosswalk & illuminated portals
   drawWestSakurabashiViaductZone(b)
   b.finish(105)
 
-  return (p: Pos) => {
+  return (p: Pos, time = 0) => {
     g.visible = p.y >= -6.0 && p.y < 8.5 && p.x > -265 && p.x < -95 && Math.abs(p.z + 5) < 130
+    if (g.visible) arcade(p,time)
   }
 }

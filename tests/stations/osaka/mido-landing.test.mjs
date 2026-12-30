@@ -98,7 +98,7 @@ test('JR stairs 44 to 46 and 56 to 58 meet their actual mezzanine, with fixed tr
   }
 })
 test('The QB shop is the southern return of the paid gallery, facing the eastern stairs to 1/2', async () => {
-  const { qb } = await load()
+  const { qb, qbFront } = await load()
   const door = pin('qbHouse')
   assert.ok(door && door.jp.includes('QB') && door.y === 3)
   clear(door)
@@ -110,7 +110,9 @@ test('The QB shop is the southern return of the paid gallery, facing the eastern
     clear({ x, y: 3, z })
     for (const v of [-0.132, -qb.depth + 0.116]) {
       const [x, z] = at(v)
-      assert.equal(w.walkY(x, 3, z), undefined)
+      const clearance=Math.abs(u+qb.width/2-qbFront.centre)
+      if (v>-.2 && clearance<qbFront.leaf/2-0.3) clear({x,y:3,z},0.3)
+      else assert.equal(w.walkY(x, 3, z), undefined)
     }
   }
 })

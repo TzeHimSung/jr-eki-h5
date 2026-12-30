@@ -3,7 +3,7 @@ import { Batch, glass, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { signMaterial } from '../signage/index.ts'
 
-type PublicDoor = Pos & {
+export type PublicDoor = Pos & {
   id: string
   yaw: number
   width: number
@@ -14,6 +14,7 @@ type PublicDoor = Pos & {
   inner?: number
   outer?: number
   pocket?: 1 | -1
+  telescopic?: boolean
 }
 
 // +Z faces the passage. Model the operable width, not the whole glazed
@@ -32,13 +33,17 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
   casing.block(0, 0.029, 0, width, 0.012, 0.148, 0x909b9f, steel)
   casing.finish()
 
-  const span = spec.pocket ? width : width / 2
-  const leaves = (spec.pocket ? [spec.pocket] : [-1,1]).map((d) => {
+  // Wide entrances retract onto parallel tracks rather than sending a
+  // four-metre leaf through the next window or into an adjacent doorway.
+  const sides = spec.pocket ? [spec.pocket] : [-1,1]
+  const tracks = spec.telescopic ? Math.ceil(width / (1.75*sides.length)) : 1
+  const span = width / (tracks*sides.length)
+  const leaves = sides.flatMap(d => Array.from({ length: tracks }, (_, i) => {
     const leaf = new Group()
-    const centre = spec.pocket ? 0 : d * span / 2
+    const centre = d * (span * (i + 0.5) - (spec.pocket ? width/2 : 0))
     leaf.userData.slideClosedX = centre
-    leaf.userData.slideOpenX = centre + d * (span + 0.008)
-    leaf.position.x = centre
+    leaf.userData.slideOpenX = centre + d * ((tracks-i) * span + 0.008)
+    leaf.position.set(centre, 0, ((tracks-1)/2-i)*0.081)
     root.add(leaf)
     const b = new Batch(leaf)
     b.block(0, height / 2, 0, span - 0.052, height - 0.111, 0.027, spec.opaque ?? 0xd2e7eb,
@@ -49,7 +54,7 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
       b.block(0, v, 0, span - 0.079, 0.078, 0.061, trim, steel)
     b.block(0, 1.035, 0, span - 0.078, 0.048, 0.032, stripe)
     b.block(0, 1.076, 0, span - 0.078, 0.012, 0.033, 0xf4f6f3)
-    for (const side of [-1, 1]) {
+    if (!i) for (const side of [-1, 1]) {
       const sticker = signMaterial('station-auto-' + d*side, 0.182, 0.094, (ctx, w, h) => {
         ctx.fillStyle = '#f9fbf4'
         ctx.fillRect(0,0,w,h)
@@ -60,7 +65,7 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
     }
     b.finish()
     return leaf
-  })
+  }))
 
   let last = 0
   return (p: Pos) => {

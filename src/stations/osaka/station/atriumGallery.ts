@@ -1,14 +1,14 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, railing, random, steel, warm } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glass, glow, railing, random, steel, warm } from '../../../core/art.ts'
 import { ribbedMetal } from './atriumLining.ts'
 
 const pi = Math.PI
 const frame = 0x493d36
-const fin = ribbedMetal('Atrium west fins', ['#152d32', '#415655', '#283e40', '#152d32'], 32, true)
+const fin = ribbedMetal('Atrium west fins', ['#152d32', '#415655', '#283e40', '#152d32'], 32, true, moduleCanvas)
 const granite = new T.MeshStandardMaterial({
   roughness: 0.72,
   emissive: 0x413730,
-  map: canvas(512, 512, (c) => {
+  map: moduleCanvas(512, 512, (c) => {
     const rng = random(1271)
     c.fillStyle = '#cdc2b5'
     c.fillRect(0, 0, 512, 512)
@@ -29,7 +29,7 @@ const granite = new T.MeshStandardMaterial({
 // Mix lit retail, shaded bays and drawn curtains without assuming tenants.
 const rooms = new T.MeshBasicMaterial({
   name: 'Atrium east rooms',
-  map: canvas(1792, 640, (c) => {
+  map: moduleCanvas(1792, 640, (c) => {
     const rng = random(812)
     const light = c.createLinearGradient(0, 0, 0, 640)
     for (const [i, color] of ['#251914', '#734529', '#c48c61', '#3e2c27', '#6f4d36', '#191517'].entries())
@@ -90,7 +90,7 @@ const rooms = new T.MeshBasicMaterial({
   }),
 })
 
-const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#6b6058'], 16)
+const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#6b6058'], 16, false, moduleCanvas)
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const eave = new T.PlaneGeometry()
 

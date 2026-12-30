@@ -59,8 +59,16 @@ const service = g.block(0,74.838,-51.098,5.724,2.035,0,2.379)
 for (const x of [73.051,75.041,76.782]) coffee.employee(coffee.site.x-x,-8.976,0,'food')
 const windowTable = dining.table(66.738,-59.052,'counter',9,0,1,0.681)
 dining.table(75.811,-59.052,'counter',6,0,1,0.601)
-for (const z of [-55.52,-53.363,-51.206]) {
-  for (const x of [65.168,67.658,70.148]) dining.table(x,z,'table',4,0,1,0.614)
+for (const [row,z] of [-55.52,-53.363,-51.206].entries()) {
+  const [west,middle,east]=[65.168,67.658,70.148].map(x=>dining.table(x,z,'table',4,0,1,0.614))
+  if (row===0) continue
+  // The two rear rows have narrow shared aisles. Stagger the middle
+  // table's standing points lengthwise so the mesh keeps them distinct.
+  for (const seat of middle.seats) {
+    const neighbor=seat.x<middle.x ? west : east
+    seat.stand.x=(middle.x+neighbor.x)/2
+    seat.stand.z=(middle.z+seat.z)/2
+  }
 }
 const communal = [-2,-1,0,1,2].map(i=>dining.table(75.666+i*0.752,-55.633,'terrace',2,0,1,0.752))
 encloseSeats(dining.seats,coffee.inside)

@@ -298,37 +298,38 @@ export const lucua1100West2fEntry = {
   directoryPylon: { x: -37.1, z: -98.8, w: 0.62, d: 0.62, h: 2.68 },
 } as const
 
-// ── 7. 2F South Gate Concourse: Direct 2F<->B1 Escalator (#62) & Granite Directory Piers ──
-// Paired moving escalator rising 12 m from B1 (y=-6, z=94.7) directly to 2F (y=6, z=114.7)
-// at x = 41.8 (w = 1.62 -> x in [40.18, 43.42]).
-// - 2F: >= 2.73 m west to Daimaru cosmetics (37.45), >= 2.59 m north to arcPillar (92.11),
-//   6.3 m south throat clear of 2F promenade lane (z=116.55).
-// - 1F: glass-enclosed pass-through spans ONLY z in [103.5, 109.3] (where h in [-0.42, 2.56]),
-//   >= 3.15 m west to forepillar (36.85), >= 3.75 m east to forepillar (47.35), >= 3.37 m north
-//   to Daimaru exterior wall (100.13), leaving 1F plaza walkways completely clear!
-// - B1: lands at z=94.7 with 7.2 m north throat merging straight into the existing diagonal B1
-//   corridor ([43, 68] -> [27, 111]) via a dedicated B1 lobby floor patch.
+// The 2F entries face across the atrium. Keep the link between the two
+// escalator aprons, the east-west tactile strip and the west lift lobby clear.
+export const atriumStorefronts = [
+  { id: 'westMarket', x: -27.09, sign: 1, start: -103.19, end: -80.96, z: -88, width: 6.4 },
+  { id: 'westLift', x: -27.09, sign: 1, start: -78.03, end: -68, z: -75.3, width: 3.8 },
+  { id: 'eastGallery', x: 20.82, sign: -1, start: -97.12, end: -82.06, z: -88, width: 6.4 },
+  { id: 'eastArcade', x: 20.82, sign: -1, start: -82.06, end: -68, z: -74.32, width: 5.6 },
+] as const
+export const atriumGlazing = atriumStorefronts.flatMap(({x, start, end, z, width, sign}) =>
+  [[start, z-width/2], [z+width/2, end]].map(([z0,z1]) =>
+    ({x, sign, y: 6, z: (z0+z1)/2, width: z1-z0, height: 5.12})))
+for (const p of atriumGlazing) g.block(p.y,p.x,p.z,0.172,p.width,0,p.height)
+
+// The direct bank ascends from the southern B1 cross-passage to the
+// north side of the 2F promenade. The street crosses under the high end.
+const direct = { x: 17.46, fromZ: 129.18, toZ: 108.78, w: 1.62, rise: 12 }
+const half = (direct.fromZ + direct.toZ) / 2
 export const escalator62Spec = {
-  x: 41.8,
-  fromZ: 95.5,
-  toZ: 115.5,
-  w: 1.62,
-  rise: 12,
-  b1Lobby: { x0: 33.5, z0: 87.5, x1: 45.2, z1: 105.8 },
-  groundEnclosure: { x: 41.8, z: 106.2, w: 3.56, d: 7.2, h: 3.18 },
+  ...direct,
+  b1Lobby: { x0: 9.9, z0: 112.06, x1: 24.8, z1: 132.8 },
+  groundEnclosure: { x: direct.x, z: half, w: 3.56, d: 9.28, h: 3.18 },
 } as const
 
-// Exact 1F (y=0) slab opening polygon for tools.ts (cuts ONLY the 1F floor penetration
-// inside the glass enclosure, keeping 1F paved north of z=102.5 — clearing Daimaru 1F south
-// door (40.3, 100.13) by >0.35 m — and south of z=109.9).
-export const escalator62GroundCut: Point[][] = [
-  [
-    [40.05, 102.5],
-    [43.55, 102.5],
-    [43.55, 109.9],
-    [40.05, 109.9],
-  ],
-]
+// The B1 shops still connect to the diagonal passage independently of #62.
+export const eastLiftLobby = { x0: 33.5, z0: 87.5, x1: 45.2, z1: 105.8 } as const
+const enc = escalator62Spec.groundEnclosure
+export const escalator62GroundCut: Point[][] = [[
+  [enc.x - enc.w / 2, enc.z - enc.d / 2],
+  [enc.x + enc.w / 2, enc.z - enc.d / 2],
+  [enc.x + enc.w / 2, enc.z + enc.d / 2],
+  [enc.x - enc.w / 2, enc.z + enc.d / 2],
+]]
 
 export const southGate2fDirectoryPiers = [
   { id: 'sg2fNorthPier', y: 6, x: 24.5, z: 64.85, w: 1.05, d: 1.05, h: 4.92 },
@@ -370,15 +371,7 @@ g.block(
   lucua1100West2fEntry.directoryPylon.h,
 )
 
-// Escalator #62 B1 floor patch, ramp, and 1F glass-shaft enclosure
-g.floor(
-  -6,
-  escalator62Spec.b1Lobby.x0,
-  escalator62Spec.b1Lobby.z0,
-  escalator62Spec.b1Lobby.x1,
-  escalator62Spec.b1Lobby.z1,
-  'subway',
-)
+for (const p of [eastLiftLobby, escalator62Spec.b1Lobby]) g.floor(-6, p.x0, p.z0, p.x1, p.z1, 'subway')
 g.stairs(
   -6,
   escalator62Spec.x,
@@ -390,6 +383,7 @@ g.stairs(
   escalator62Spec.rise,
 )
 export const escalator62 = midoSouthDetailsPlan.ramps[0]
+escalator62.uphillSide = 1
 
 // Side-only 1F glass enclosure wall colliders (leaving the N/S escalator rider channel open!)
 for (const sx of [-1, 1]) {
@@ -407,34 +401,6 @@ for (const sx of [-1, 1]) {
 for (const pier of southGate2fDirectoryPiers) {
   g.block(pier.y, pier.x, pier.z, pier.w, pier.d, 0, pier.h)
 }
-
-// Camera ceilings for the two new B1 alcoves (Escalator #62 landing & Lift U vestibule)
-export const midoSouthCameraCeilings = [
-  {
-    outline: [
-      [escalator62Spec.b1Lobby.x0, escalator62Spec.b1Lobby.z0],
-      [escalator62Spec.b1Lobby.x1, escalator62Spec.b1Lobby.z0],
-      [escalator62Spec.b1Lobby.x1, escalator62Spec.b1Lobby.z1],
-      [escalator62Spec.b1Lobby.x0, escalator62Spec.b1Lobby.z1],
-    ] as Point[],
-    y: -6,
-    clear: 3.75,
-    top: 0,
-    ramps: [escalator62],
-  },
-  {
-    outline: [
-      [26.0, 104.2],
-      [34.0, 104.2],
-      [34.0, 111.2],
-      [26.0, 111.2],
-    ] as Point[],
-    y: -6,
-    clear: 3.75,
-    top: 0,
-    ramps: [],
-  },
-] as const
 
 // Searchable pins (zero CJK in English strings)
 g.pin(
@@ -461,19 +427,6 @@ g.pin(
   '中庭广场西侧挑高香槟金玻璃幕墙入口，连通 LUCUA 1100 二层精品与美妆区。',
   'Double-height champagne-gold glass curtain-wall entrance on the west side of Atrium Plaza leading into LUCUA 1100 2F.',
 )
-g.pin(
-  6,
-  41.8,
-  117.4,
-  'southGateEsc62',
-  'rail',
-  '南门 2F–B1 直通扶梯',
-  'South Gate 2F–B1 Direct Escalator',
-  'サウスゲートビル 2F–B1F 直通エスカレーター',
-  '南门大楼 2F 南廊直通 B1 地下通道的高跨扶梯，无需在一楼换乘即可直达阪神电车与地铁地下网。',
-  'Direct paired escalator linking the 2F South Gate concourse straight down to the B1 underground passage toward Hanshin Railway and Osaka Metro.',
-)
-
 // Staff and evening crowd meeting points
 export const midoSouthStaff = [
   ...southWindowStaff,

@@ -363,8 +363,14 @@ function ikari(b: Shop, width: number) {
   b.block(0, 3.808, -0.057, 4.225, 0.049, 0.081, 0xffc278, glow)
   b.block(0, 2.836, -0.236, 3.556, 0.049, 0.308, brass, steel)
   b.stamp(header, 0, 3.316, -0.032, 1.759, 0.551)
-  entrance(b,midoIkari.door,ink)
-  for (const d of sides) b.block(d*1.363,1.38,-0.768,0.743,2.641,0.037,0xc5e3e6,windowGlass)
+  const { door } = midoIkari
+  entrance(b, door, ink)
+  // Fixed panes run behind the sliders and meet the underside of the fascia.
+  const pane = door.z - 0.077
+  for (const d of sides) b.block(d * 1.383, 1.43, pane, 0.752, 2.746, 0.037, 0xc5e3e6, windowGlass)
+  b.block(door.x, 2.662, pane, door.w, 0.286, 0.037, 0xc5e3e6, windowGlass)
+  b.block(door.x, 2.521, pane, door.w, 0.032, 0.095, ink, steel)
+  b.block(door.x, 2.801, pane, 3.511, 0.043, 0.102, ink, steel)
   b.block(0, 0.027, -1.097, 3.286, 0.021, 0.66, 0x4c4743)
   for (const s of sides) {
     b.block(s * 1.936, 1.425, -0.414, 0.367, 2.82, 0.715, ink)

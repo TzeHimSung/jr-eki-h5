@@ -35,14 +35,20 @@ test('The steps flanking the CROST entrance and the taxi steps are on 1F, not un
     assert.ok(up.filter(v=>v>0&&v<top).length>8)
     strip(b,a,112)
   }
-  // The rear cross-aisle, gentle ties at the existing building thresholds
-  // and the 1F approach to the down escalator must all match up.
-  strip(pt(-25,54.41),pt(7,54.41,top),218)
+  // The bell and four benches now occupy the middle of the old straight
+  // trace. Connect the same two ends by the aisle in front of the seats.
+  const bell = pin('tabidachi')
+  assert.equal(w.walkY(bell.x,top,54.41),undefined)
+  strip(pt(-25,54.41),pt(-9.2,54.41,top),110)
+  strip(pt(-9.2,54.41,top),pt(-9.2,bell.z,top))
+  strip(pt(-9.2,bell.z,top),pt(3,bell.z,top),88)
+  strip(pt(3,bell.z,top),pt(3,54.41,top))
+  strip(pt(3,54.41,top),pt(7,54.41,top))
   strip(pt(4.128,57.893,top),pt(32.3,57.893,top),161)
   strip(pt(14,57.978,top),pt(14,61.977),64)
   strip(pt(-6,56.28,top),pt(-6,61.84),56)
   for(const x of [-6,0,11,17])
-    for(let z=60.73;z<62;z+=0.14)assert.equal(w.walkY(x,0,z),0,'existing escalator apron '+[x,z])
+    for(let z=60.73;z<62;z+=0.14)assert.equal(w.walkY(x,0,z),0,'south hall threshold '+[x,z])
   for(const r of crostEntrances) {
     for(const f of r.flights) {
       assert.equal(f.to.y,0)

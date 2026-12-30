@@ -498,7 +498,8 @@ function model(dest: Airport) {
 // chassis on the asphalt and owns the batch's culling and collision bounds.
 export function airportCoach(b: Batch, destination: Airport): void {
   const p = (parts ??= fittings())
-  if (!models.has(destination)) models.set(destination, model(destination))
+  // A fallback visit keeps the prefab but releases all three of its canvases.
+  if (!models.get(destination)?.paint.map?.width) models.set(destination, model(destination))
   const { body, glass, paint, led, plate, blue } = models.get(destination)!
   b.block(0, 0, 0, 1, 1, 1, 0xffffff, paint, 0, 0, 0, body)
   b.block(0, 0, 0, 1, 1, 1, 0xffffff, p.tint, 0, 0, 0, glass)

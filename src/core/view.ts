@@ -1,5 +1,6 @@
 import type { PerspectiveCamera } from 'three'
 import type { Controller } from './controller.ts'
+import type { ExhibitFrame } from './exhibit.ts'
 import type { Pos } from './world.ts'
 import type { RenderSettings } from './resolution.ts'
 import type { makeGuide } from './route.ts'
@@ -13,6 +14,7 @@ export interface ViewState {
   dt: number
   distance: number
   trail: Pos[]
+  exhibit?: ExhibitFrame
 }
 
 export interface Graphics {

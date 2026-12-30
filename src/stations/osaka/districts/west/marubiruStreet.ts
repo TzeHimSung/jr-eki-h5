@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { canvas, contact, glow, label, moduleCanvas, random, solid, steel } from '../../../../core/art.ts'
 import { localPoint, rampPoint, type Point, type Ramp } from '../../../../core/world.ts'
 import { pi, print, Shop, side } from '../interiors/interiorArt.ts'
 import { d31, maruAt, itmCoach, northRack, stoneMarker, u3, u3Apron, u3Kerb } from './marubiruLayout.ts'
@@ -228,7 +228,7 @@ function verge(b: Shop) {
   b.block(x, 6.152, z - 2.254, 0.293, 0.022, 0.762, 0xffebc5, glow)
 }
 
-const flagstones = canvas(768, 384, (c) => {
+const flagstones = moduleCanvas(768, 384, (c) => {
   const r = random(9812)
   c.fillStyle = '#5e5c59'
   c.fillRect(0, 0, 768, 384)

@@ -1,10 +1,10 @@
 import * as T from 'three'
-import { canvas, random, solid, steel } from '../../../../core/art.ts'
+import { moduleCanvas, random, solid, steel } from '../../../../core/art.ts'
 import type { Print, Shop } from './interiorArt.ts'
 
 export const fabric = new T.MeshStandardMaterial({
   roughness: 0.92,
-  map: canvas(256, 256, (c) => {
+  map: moduleCanvas(256, 256, (c) => {
     const rng = random(764)
     c.fillStyle = '#fffdf7'
     c.fillRect(0, 0, 256, 256)

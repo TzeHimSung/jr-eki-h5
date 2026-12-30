@@ -194,7 +194,8 @@ test('Phase 4 Contracts: unique place IDs, zero CJK in en, retired generic umeki
   assert.equal(w.paid(pin('umekitaInfoKiosk')), false, 'umekitaInfoKiosk must stay outside fare gates')
 
   assert.equal(umekitaLaboStaff.length, 1)
-  assert.equal(m2Staff.length, 5)
+  assert.equal(m2Staff.length, 6)
+  assert.equal(m2Staff.filter(p=>p.role==='retail').length,2,'Heart-in cashier and QB House stylist')
   for (const mp of [...umekitaLaboMeetingPoints, ...m2MeetingPoints]) {
     assert.equal(w.walkY(mp.x, mp.y, mp.z, 0.35), mp.y, `meeting point not walkable: ${JSON.stringify(mp)}`)
   }
@@ -500,7 +501,7 @@ test('Phase 4 M2 Mezzanines & Exit 9: 3 paid M2 restrooms, Option A no fictional
     m2Restrooms.map((r) => r.id),
     ['sakuraM2Restroom', 'centralM2WomenWC', 'centralM2MenWC'],
   )
-  assert.equal(m2LockerBanks.length, 2)
+  assert.deepEqual(m2LockerBanks.map(l=>l.ref).sort(),['S-1','S-2','S-3','U-1','U-2','V-1','V-2','X-1','X-2'])
   assert.equal(m2VendingBanks.length, 7)
   assert.equal(m2Benches.length, 9)
   assert.equal(sakuraBurgundyPiers.length, 3)

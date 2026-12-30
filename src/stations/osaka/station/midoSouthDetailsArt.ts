@@ -1,4 +1,8 @@
 import * as T from 'three'
+import { southPlazaArt } from './southPlazaArt.ts'
+import { directWell, plazaCeiling } from './southPlazaLayout.ts'
+import { servicePanel } from './serviceScreens.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
 import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
@@ -42,6 +46,7 @@ const fareNavy = 0x223850
 const fareYellow = 0xedc01c
 
 const clearGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0xa6c8d4,
   transparent: true,
   opacity: 0.28,
@@ -153,24 +158,7 @@ function curicoDisplayMat(variant: number, worldW: number, worldH: number) {
       c.fillStyle = accent
       c.fillRect(0, 0, w, h * 0.16)
       label(c, title, w * 0.5, h * 0.085, h * 0.095, '#ffffff', 820, 'center', w * 0.86)
-      const palette = ['#2d7c46', '#2196d4', '#6b4228', '#e88b1e', '#d12c38', '#44a852']
-      for (let row = 0; row < 3; row++) {
-        const ry = h * (0.22 + row * 0.25)
-        c.fillStyle = '#cad2da'
-        c.fillRect(w * 0.05, ry + h * 0.17, w * 0.9, h * 0.04)
-        for (let col = 0; col < 5; col++) {
-          const bx = w * (0.1 + col * 0.17)
-          const colTone = palette[(row * 5 + col + variant * 2) % palette.length]
-          c.fillStyle = colTone
-          c.beginPath()
-          c.roundRect(bx, ry + h * 0.03, w * 0.12, h * 0.135, 6)
-          c.fill()
-          c.fillStyle = '#ffffff'
-          c.fillRect(bx + w * 0.03, ry + h * 0.006, w * 0.06, h * 0.025)
-          c.fillStyle = '#1b5f96'
-          c.fillRect(bx + w * 0.01, ry + h * 0.18, w * 0.1, h * 0.022)
-        }
-      }
+      drinkDisplay(c,w*.056,h*.179,w*.888,h*.787,variant)
     },
     {
       pxPerMeter: 320,
@@ -228,7 +216,7 @@ function policeHeaderMat(worldW: number, worldH: number) {
   )
 }
 
-function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
+export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   const g = new T.Group()
   g.name = 'MidoSouth facility ' + f.id
   g.position.set(f.x, f.y, f.z)
@@ -252,11 +240,17 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   }
 
   if (f.kind === 'aed') {
-    b.block(0, 1.24, 0, w - 0.04, 0.98, d - 0.04, 0xf2f4f5, steel)
+    // Stop the opaque back behind the case, not flush against the glass.
+    b.block(0, 1.24, -front+0.035, w-0.04, 0.98, 0.052, 0xf2f4f5, steel)
+    for(const s of [-1,1])
+      b.block(s*(w/2-0.04),1.24,0,0.04,0.976,d-0.03,0xf2f4f5,steel)
+    for(const y of [0.833,1.53])
+      b.block(0,y,0,w-0.085,y<1?0.156:0.39,d-0.04,0xf2f4f5,steel)
     b.block(0, 1.54, front - 0.01, w - 0.08, 0.28, 0.04, 0xcc2229)
     b.block(0, 1.12, front - 0.008, w - 0.12, 0.42, 0.025, 0x9fc2cf, clearGlass)
     // Red defibrillator carrying case visible inside the glazed door
-    b.block(0, 1.12, front - 0.08, w * 0.48, 0.28, 0.1, 0xd42a2a)
+    b.block(0, 1.12, front - 0.105, w * 0.48, 0.28, 0.1, 0xd42a2a)
+    b.block(0, 1.255, front - 0.142, w * 0.31, 0.073, 0.034, 0x252a2c)
     b.block(w * 0.24, 1.66, front + 0.012, 0.045, 0.045, 0.02, 0x4ef57a, glow)
     const signW = Math.min(0.62, w - 0.06)
     const signH = 0.36
@@ -285,8 +279,9 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
       const dispW = mw - 0.1
       const dispH = 0.96
       b.wall(mx, 1.24, front + 0.022, dispW, dispH, 0, curicoDisplayMat(i, dispW, dispH))
-      // Glowing ICOCA tap reader
-      b.block(mx + mw * 0.24, 0.62, front + 0.014, 0.14, 0.14, 0.025, 0x3ec2f0, glow)
+      b.block(mx,1.174,front+.036,dispW*.9,dispH*.804,.009,0xc7dfe2,glass)
+      b.block(mx+mw*.24,.62,front+.011,.219,.191,.026,0x252a2f,steel)
+      servicePanel(b,'reader',mx+mw*.24,.62,front+.03,.181,.137)
     }
     b.finish(75)
     return
@@ -320,7 +315,7 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
     for (const mx of midoMachineOffsets(f)) {
       b.block(mx, 0.94, front - 0.16, 0.9, 1.84, 0.28, fareNavy, steel)
       b.block(mx, 1.86, front - 0.14, 0.92, 0.18, 0.3, fareYellow, solid)
-      b.block(mx, 1.36, front + 0.008, 0.54, 0.4, 0.02, 0xd8f2ff, glow)
+      servicePanel(b,'fare',mx,1.36,front+.011,.54,.4)
       b.block(mx, 0.94, front + 0.016, 0.62, 0.13, 0.07, silver, steel)
     }
     b.finish(78)
@@ -360,7 +355,7 @@ function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
       if (c === 2) {
         // Central glowing ICOCA touchscreen locker payment console
         b.block(lx, 1.12, front - 0.02, colW - 0.06, 1.56, 0.06, 0x262d36, steel)
-        b.block(lx, 1.32, front + 0.018, colW - 0.16, 0.42, 0.02, 0xd8f0ff, glow)
+        servicePanel(b,'locker',lx,1.32,front+.025,colW-.16,.36)
         b.block(lx, 0.88, front + 0.018, 0.16, 0.16, 0.02, 0x3ec2f0, glow)
         continue
       }
@@ -1099,11 +1094,11 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
   scene.add(g)
   const b = new Batch(g)
 
-  // 1. Escalator #62 1F Side-Only Glass-and-Granite Pass-Through Enclosure (z in [100.8, 108.2])
+  // 1. Street-level side glazing of the direct B1–2F flight.
   // Keep north & south throats 100% open so riders glide through unobstructed from B1 to 2F.
   const enc = escalator62Spec.groundEnclosure
   const hw = enc.w / 2 // 1.78
-  const hd = enc.d / 2 // 3.70
+  const hd = enc.d / 2
   for (const sx of [-1, 1]) {
     b.block(enc.x + sx * (hw - 0.06), 0.44, enc.z, 0.12, 0.88, enc.d, granite)
     b.block(enc.x + sx * (hw - 0.05), 1.98, enc.z, 0.04, 2.2, enc.d - 0.14, 0xa8cad6, clearGlass)
@@ -1128,14 +1123,14 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
   )
   b.wall(enc.x - hw - 0.022, 0.56, enc.z, 1.8, 0.42, -pi / 2, escInfoMat)
 
-  // 2. Escalator #62 Overhead Directional Signs on 2F (z = 118.6, clear of southGate.ts east-deck sign) and B1 (z = 94.0)
+  // 2. On the upper floor travellers face south to descend; at B1 they face north.
   umedaHangingSign(b, {
     x: escalator62Spec.x,
     y: 9.15,
-    z: 118.6,
+    z: escalator62Spec.toZ - 0.92,
     w: 3.2,
     h: 0.62,
-    rot: 0,
+    rot: pi,
     ceilingY: 10.92,
     theme: 'osc',
     front: {
@@ -1158,10 +1153,10 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
   umedaHangingSign(b, {
     x: escalator62Spec.x,
     y: -3.14,
-    z: 94.0,
+    z: escalator62Spec.fromZ + 0.94,
     w: 3.2,
     h: 0.58,
-    rot: pi,
+    rot: 0,
     ceilingY: -2.26,
     theme: 'osc',
     front: {
@@ -1216,15 +1211,19 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
       name: 'South Gate 2F north corridor east sign',
     },
     {
-      x: 18.0,
-      z: 110.2,
+      x: 4.5,
+      z: 109.2,
       w: 3.6,
-      front: { jp: 'ホテルグランヴィア・1F 中央南口', en: 'Hotel Granvia · 1F Central South Gate' },
-      back: {
-        jp: '南ゲート広場エレベーター・B1 直通エスカレーター',
-        en: 'Plaza Lift · Direct B1 Escalator',
-        badges: ['HS', 'M16'],
+      front: {
+        jp: '南エレベーター・1F 南ゲート広場',
+        en: 'South Lift · Plaza on 1F',
         icons: ['elevator', 'escalatorDown'],
+      },
+      back: {
+        jp: 'B1 直通エスカレーター・阪神方面',
+        en: 'Direct B1 Escalator · Hanshin',
+        badges: ['HS', 'M16'],
+        icons: ['escalatorDown'],
       },
       name: 'South Gate 2F south promenade sign',
     },
@@ -1252,8 +1251,8 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
     [7.2, 65.2, 3.6, 4.8], // North corridor center bay between stairwells (x in [5.4, 9.0])
     [21.0, 65.2, 4.2, 4.8], // North corridor east of 1F->2F stair, west of sg2fNorthPier (x in [18.9, 23.1])
     [35.2, 65.2, 17.6, 4.8], // North corridor east of sg2fNorthPier (x in [26.4, 44.0])
-    [16.0, 110.0, 19.2, 5.8], // South promenade west of Lift U (x in [6.4, 25.6])
-    [49.2, 110.0, 8.0, 5.8], // South promenade east of #62 (x in [45.2, 53.2])
+    [10.6, 110.0, 8.4, 5.8],
+    [49.2, 110.0, 8.0, 5.8],
   ]
   for (const [rx, rz, rw, rd] of runners) {
     b.block(rx, 6.014, rz, rw, rd, 1, 0xffffff, terrazzo, 0, -pi / 2, 0, plane)
@@ -1282,27 +1281,26 @@ function buildEsc62B1Ceiling(scene: T.Scene) {
   g.name = 'Escalator 62 B1 Landing Ceiling'
   scene.add(g)
   const b = new Batch(g)
-  const lb = escalator62Spec.b1Lobby
-  const wellX0 = escalator62Spec.x - 1.84
-  const wellX1 = escalator62Spec.x + 1.84
-  const wellZ0 = escalator62Spec.fromZ - 0.35
-  const cy = -2.24
-
-  const panels: [number, number, number, number][] = [
-    [lb.x0, lb.z0, wellX0, lb.z1], // West approach hall meeting Diagonal Corridor
-    [wellX1, lb.z0, lb.x1, lb.z1], // East margin
-    [wellX0, lb.z0, wellX1, wellZ0], // North landing throat
-  ]
-  for (const [x0, z0, x1, z1] of panels) {
+  // The neighbouring CROST baffles finish at -2.31 m. Recess the
+  // underside here by a centimetre where the tile edges overlap.
+  const cy = -2.23
+  for (const { x0, z0, x1, z1 } of plazaCeiling) {
     const pw = x1 - x0
     const pd = z1 - z0
     if (pw <= 0.05 || pd <= 0.05) continue
     b.block((x0 + x1) / 2, cy, (z0 + z1) / 2, pw, 0.14, pd, 0xe7e4dd)
   }
-  // Brushed aluminum escalator-well fascia surround (Y+ = -2.20, Y- = -2.40: cleanly offset from ceiling [-2.31, -2.17])
-  b.block(wellX0, cy - 0.06, (wellZ0 + lb.z1) / 2, 0.1, 0.2, lb.z1 - wellZ0, brushed, steel)
-  b.block(wellX1, cy - 0.06, (wellZ0 + lb.z1) / 2, 0.1, 0.2, lb.z1 - wellZ0, brushed, steel)
-  b.block(escalator62Spec.x, cy - 0.06, wellZ0, wellX1 - wellX0, 0.2, 0.1, brushed, steel)
+  // Return the ceiling edges to the street slab. The through flight
+  // continues up through the open end; there is no wall facing the rider.
+  const { x0, x1, z0, z1 } = directWell
+  for (const x of [x0, x1]) {
+    b.block(x, cy - 0.06, (z0 + z1) / 2, 0.1, 0.2, z1 - z0, brushed, steel)
+    b.block(x, (cy - 0.05) / 2, (z0 + z1) / 2, 0.155, -cy - 0.02, z1 - z0, 0xe4dfd2)
+    const side = Math.sign(escalator62Spec.x - x)
+    b.block(x + side * 0.085, cy + 0.14, (z0 + z1) / 2, 0.025, 0.045, z1 - z0 - 0.2, 0xffefcd, glow)
+  }
+  b.block(escalator62Spec.x, cy - 0.06, z1, x1 - x0, 0.2, 0.1, brushed, steel)
+  b.block(escalator62Spec.x, (cy - 0.04) / 2, z1, x1 - x0, -cy - 0.04, 0.1, 0xe4dfd2)
   // Recessed LED downlights & warm linear light bar across B1 approach
   b.block(36.8, cy - 0.085, 95.5, 0.18, 0.036, 13.4, 0xfff5de, glow)
   for (const lx of [40.8, 42.8]) {
@@ -1419,6 +1417,7 @@ export function midoSouthDetailsArt(scene: T.Scene) {
 
   // 6. 2F South Gate Concourse, Escalator #62 Enclosure/Signs, Terrazzo & Directory Piers + B1 Ceiling
   const southGate2fGroup = buildSouthGate2fAndEsc62(scene)
+  southPlazaArt(southGate2fGroup)
   const esc62B1Ceil = buildEsc62B1Ceiling(scene)
 
   // 7. 1F North Hall West Wayfinding Signs
@@ -1436,7 +1435,7 @@ export function midoSouthDetailsArt(scene: T.Scene) {
     updateFaceGates(p)
     atrium2fGroup.visible = p.y >= 1 && p.y <= 24 && p.x > -72 && p.x < 45 && p.z > -135 && p.z < -42
     southGate2fGroup.visible = p.y >= -10 && p.y <= 16 && p.x > -42 && p.x < 92 && p.z > 32 && p.z < 150
-    esc62B1Ceil.visible = p.y >= -10 && p.y < 1 && Math.hypot(p.x - escalator62Spec.x, p.z - 96) < 82
+    esc62B1Ceil.visible = p.y >= -10 && p.y <= 6 && Math.hypot(p.x - escalator62Spec.x, p.z - 112) < 96
     northHallSignsGroup.visible = p.y >= -2 && p.y <= 8 && p.x > -215 && p.x < -25 && p.z > -108 && p.z < -25
   }
 }

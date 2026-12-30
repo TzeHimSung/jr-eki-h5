@@ -3,6 +3,7 @@ import { chromium } from 'playwright-core'
 import { preview } from 'vite'
 import { mkdirSync, writeFileSync } from 'node:fs'
 import sharp from 'sharp'
+import { placeCamera } from './lib/inspectionCamera.mjs'
 import { loadStationTools, parseStationArgs } from './stations.mjs'
 
 const { stationId, rest } = parseStationArgs()
@@ -18,9 +19,13 @@ try {
   try {
     const page = await browser.newPage({ viewport: { width: 1600, height: 900 } })
     const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
+    const problem = (message) => {
+      errors.push(message)
+      console.error(message)
+    }
+    page.on('pageerror', (e) => problem(e.message))
     page.on('console', (msg) => {
-      if (msg.type() === 'error') errors.push(msg.text().slice(0, 1500))
+      if (msg.type() === 'error') problem(msg.text().slice(0, 1500))
     })
     await page.goto(app.resolvedUrls.local[0] + '?test=1')
     await page.click('#menu-toggle')
@@ -37,34 +42,31 @@ try {
     await page.keyboard.press('h')
     mkdirSync(folder, { recursive: true })
     const measurements = []
-    let previous = 4.85
     for (const [i, [name, x, y, z, tx, tz, pitch = 0.02, d = 4.85]] of selected.entries()) {
       const yaw = Math.atan2(tx - x, z - tz)
-      await page.evaluate(
-        ([x, y, z, a, p, d, last]) => {
-          const c = walk.c
-          c.warp(x, y, z, a)
-          c.turn(0, (p - (c.pitch ?? (x === 0 && y === 6 && z === -95 ? -0.048 : 0.068))) / 0.0025)
-          c.zoom((d - last) / 0.005)
-        },
-        [x, y, z, yaw, pitch, d, previous],
-      )
-      previous = d
+      await page.evaluate(placeCamera, { x, y, z, yaw, pitch, d })
       await page.waitForTimeout(i ? 550 : 2000)
-      const photo = await page.screenshot({ type: 'jpeg', quality: 91, path: folder + '/' + name + '.jpg' })
-      const stats = await sharp(photo).stats()
+      // Confirm the device has submitted a frame from this viewpoint before
+      // capturing. A failed visit can otherwise save the station picker.
       const frame = await page.evaluate(async () => {
+        if (!window.walk) return null
         const r = walk.threads.stats
-        const { position } = await walk.inspect()
+        const { position, colors, error, stale } = await walk.inspect()
+        await new Promise(requestAnimationFrame)
         return {
           place: document.querySelector('#place').textContent,
           cam: position,
+          colors, error, stale,
           calls: r.calls,
           triangles: r.triangles,
           w: r.width,
           h: r.height,
         }
       })
+      if (!frame) throw Error('Visit closed at ' + name + ': ' + errors.slice(-3).join('; '))
+      if (frame.error || frame.stale) errors.push('Invalid render at ' + name + ' (GL ' + frame.error + ')')
+      const photo = await page.screenshot({ type: 'jpeg', quality: 91, path: folder + '/' + name + '.jpg' })
+      const stats = await sharp(photo).stats()
       const deviation = +stats.channels[1].stdev.toFixed(2)
       measurements.push({ name, x, y, z, yaw, pitch, d, deviation, ...frame })
       console.log(name, frame.place, frame.calls, Math.round(frame.triangles / 1000) + 'k', deviation)

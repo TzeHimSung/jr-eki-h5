@@ -75,11 +75,15 @@ test('Enter and leave from the corridor, not through side glazing, the cafe back
     }
   }
   const chairs=w.seats.filter(s=>s.id.startsWith('jrNorthCoffee:'))
+  const northExit=pin('midoNorthExit')
   assert.equal(chairs.length,61)
   for(const s of chairs) {
     assert.ok(!w.paid(s)&&!open(s,0.08),s.id)
     assert.equal(seatAt(w,s.stand),s,s.id)
-    check({...s.stand,id:s.id},pin('midoNorthExit'))
+    const stand={...s.stand,id:s.id}
+    const end=check(northExit,stand).at(-1)
+    assert.equal(seatAt(w,end),s,'projected arrival at '+s.id)
+    check(stand,northExit)
   }
   for(const id of ['jrNorthCoffeeWindow','jrNorthCoffeeTable']) assert.ok(seatAt(w,pin(id)),id)
 })

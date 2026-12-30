@@ -1,6 +1,7 @@
 // Local art review. Defaults to dist; GAME_URL may point to the Vite dev server.
 import { chromium } from 'playwright-core'
 import { preview } from 'vite'
+import { placeCamera } from './lib/inspectionCamera.mjs'
 import { parseStationArgs } from './stations.mjs'
 
 const { stationId, rest } = parseStationArgs()
@@ -24,22 +25,13 @@ try {
   })
   if (!(await page.evaluate(() => !!window.walk))) throw Error('failed to load')
   if (process.env.HIDE_HUD) await page.keyboard.press('h')
-  let distance = 4.85
   for (const stop of tour.length ? tour : ['first']) {
     const [name, ...vals] = stop.split(',')
     if (name === 'map') await page.keyboard.press('Tab')
-    else if (vals.length)
-      await page.evaluate(
-        ({ values, previous }) => {
-          const [x, y, z, a = 0, pitch = 0.135, d = 4.85] = values
-          const c = window.walk.c
-          c.warp(x, y, z, a)
-          c.turn(0, (pitch - c.pitch) / 0.0025)
-          c.zoom((d - previous) / 0.005)
-        },
-        { values: vals.map(Number), previous: distance },
-      )
-    if (vals.length) distance = Number(vals[5] ?? 4.85)
+    else if (vals.length) {
+      const [x, y, z, yaw, pitch, d] = vals.map(Number)
+      await page.evaluate(placeCamera, { x, y, z, yaw, pitch, d })
+    }
     await page.waitForTimeout(1050)
     await page.screenshot({ path: '.cache/' + name + '.jpg', quality: 91 })
     console.log(

@@ -2,7 +2,9 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { gates, fixtures, walkY, paid } from '../../../src/stations/osaka/world.ts'
-import { localPoint, contains } from '../../../src/core/world.ts'
+import { localPoint, contains, rampPoint } from '../../../src/core/world.ts'
+import { centralBanks } from '../../../src/stations/osaka/station/platformAccess.ts'
+import { mezzanineBanks } from '../../../src/stations/osaka/station/jrMezzanine.ts'
 import { umekitaOffice, umekitaTicketWall, workBooths } from '../../../src/stations/osaka/station/umekitaServiceLayout.ts'
 import { tracks, clockText, nextDepartures } from '../../../src/stations/osaka/rail/rail.ts'
 
@@ -59,6 +61,74 @@ function legends(g, d, range = 2.7) {
   return [...new Set(text)].join(' ')
 }
 
+test('Central low and high ceilings join along M2, including the inclined soffits under the two loop approaches', () => {
+  const deck = scene.getObjectByName('JR undercroft')
+  const ray = (x, y, z, dx, dy, dz, far) =>
+    new Raycaster(new Vector3(x, y, z), new Vector3(dx, dy, dz), 0, far).intersectObject(deck, true)[0]
+  for (const z of [-57, -50, -39, -31, -23, -12, 4.1, 14, 35, 43]) {
+    assert.ok(ray(-28.67, 2.92, z, -1, 0, 0, 0.7), 'exposed floor edge at ' + z)
+    assert.ok(!ray(-28.67, 1.79, z, -1, 0, 0, 0.7), 'rim must not reach into 1F')
+  }
+  for (const [x, z] of [
+    [-28.7, 36.6],
+    [-26.7, 42.9],
+    [-28.7, -51.14],
+    [-28.7, -56.4],
+    [-43.4, -12],
+    [-42, 45.6],
+  ]) {
+    const cover = ray(x, 1.62, z, 0, 1, 0, 2.63)
+    assert.ok(cover && cover.point.y > 2.38, 'gap above ' + [x, z])
+  }
+  for (const ref of [18, 19, 21, 23, 25, 28, 30, 31]) {
+    for (const r of mezzanineBanks.get(ref)) {
+      for (const t of [0.26, 1.05, 2.16, 3.18]) {
+        const p = rampPoint(r, t)
+        const lid = ray(p.x, 1.68, p.z, 0, 1, 0, 2.62)
+        assert.ok(lid && p.y - lid.point.y > 0.52 && p.y - lid.point.y < 0.76, 'under ' + [ref, t])
+      }
+    }
+  }
+  const banks = [...centralBanks.values(), ...[...mezzanineBanks.values()].flat().filter((r) => r.from.x > -52)]
+  for (const r of banks)
+    for (const side of [-0.75, 0, 0.75]) {
+      for (let j = 1; j < 16; j++) {
+        const p = rampPoint(r, (r.length * j) / 16, r.w * side)
+        assert.ok(!ray(p.x, p.y + 0.05, p.z, 0, 1, 0, 2.16), 'ceiling in flight ' + [r.from.x, r.from.z, side, j])
+      }
+    }
+})
+
+test('Paired M2 loop stairs share a single sign recess, without cross-members through the letters', () => {
+  const group = scene.getObjectByName('JR Osaka M2 Mezzanines Amenities')
+  for (const n of [30, 31]) {
+    const [belt, steps] = mezzanineBanks.get(n)
+    const { x } = belt.from
+    const centre = (belt.from.z - belt.w + steps.from.z + steps.w) / 2
+    for (const side of [-1, 1]) {
+      const eye = new Vector3(x - 1.5 * belt.dx, 5.51, centre)
+      const ray = new Raycaster(eye, new Vector3(0, 0, side), 0, 1.26)
+      assert.ok(!ray.intersectObject(group, true).length, 'blocked lettering for ' + n)
+    }
+  }
+})
+
+test('The platform flights are enclosed at both sides between the M2 entrance and the upper slab', () => {
+  const group = scene.getObjectByName('JR Osaka M2 Mezzanines Amenities')
+  for (const bank of mezzanineBanks.values()) {
+    const r = bank[0]
+    if (r.from.y !== 3) continue
+    const lo = Math.min(...bank.map((r) => r.from.z - r.w)),
+      hi = Math.max(...bank.map((r) => r.from.z + r.w))
+    for (const u of [0.65, 2.175])
+      for (const sign of [-1, 1]) {
+        const eye = new Vector3(r.from.x + r.dx * u, 5.51, (lo + hi) / 2)
+        const ray = new Raycaster(eye, new Vector3(0, 0, sign), 0, (hi - lo) / 2 + 0.4)
+        const panel = ray.intersectObject(group, true).find((h) => !h.object.material.transparent)
+        assert.ok(panel && panel.distance > (hi - lo) / 2, 'exposed flight ' + [r.from.x, r.from.z, u, sign])
+      }
+  }
+})
 test('All eight public headers face the public approach. Exits read differently from inside, even on rotated fare lines', () => {
   for (const g of gates) {
     const front = legends(g, 1),
@@ -293,6 +363,81 @@ test('Overhead exits on the north and south approaches lead in the direction of 
   for (const time of [0, 70, 1123]) {
     tick(time, { x: -39, y: 3, z: -38 })
     assert.ok(signage(display).includes(clockText(time)))
+  }
+})
+
+test('The Eki Marche and Sakurabashi approaches only point to a JR entrance while it is ahead', () => {
+  const passage = scene.getObjectByName('JR main passages')
+  for (const [id, x, positions] of [['ekiMarche', -55, [-18, 35]], ['sakurabashi', -132, [-16, 31]]]) {
+    const entrance = gates.find((g) => g.id === id)
+    for (const z of positions) for (const dz of [-1, 1]) {
+      const p = { x, y: 0, z: z - dz * 5 }
+      assert.equal(walkY(p.x, p.y, p.z, 0.335), 0)
+      assert.ok(!paid(p))
+      const eye = new Vector3(p.x, 1.61, p.z)
+      const dir = new Vector3(0, 3.079 - eye.y, dz * 5).normalize()
+      const hit = new Raycaster(eye, dir, 0, 6).intersectObject(passage)[0]
+      assert.equal(hit?.object.material.name, 'JR interchange')
+      const text = hit.object.material.map.image.text.join(' ')
+      const ahead = (entrance.z - z) * dz > 0
+      assert.equal(text.includes(entrance.name), ahead, [id, z, dz].join())
+      if (id === 'ekiMarche') {
+        assert.equal(text.includes('IC only'), ahead)
+        assert.match(text, dz < 0 ? /LUCUA/ : /Sakurabashi/)
+      } else {
+        assert.match(text, dz < 0 ? /INOGATE.*LUCUA/ : /West Gate Link.*UMEST/)
+        assert.equal(text.includes('UMEST'), dz > 0)
+      }
+    }
+  }
+})
+
+test('The northern gallery sign fits between the G02 fascia and the opposite shops', async () => {
+  const { ekiMarcheArt } = await import('../../../src/stations/osaka/districts/station/ekiMarcheArt.ts')
+  const storefront = new Scene()
+  ekiMarcheArt(storefront)
+  storefront.updateMatrixWorld(true)
+  const passage = scene.getObjectByName('JR main passages')
+  for (const side of [-1, 1]) {
+    const eye = new Vector3(-55, 1.61, -18 + side * 4)
+    const dir = new Vector3(0, 3.079 - eye.y, -side * 4).normalize()
+    const hit = new Raycaster(eye, dir, 0, 5).intersectObject(passage)[0]
+    const matrix = new Matrix4()
+    hit.object.getMatrixAt(hit.instanceId, matrix)
+    matrix.premultiply(hit.object.matrixWorld)
+    for (const u of [-0.49, -0.25, 0, 0.25, 0.49]) {
+      const corner = new Vector3(u, 0.33, 0).applyMatrix4(matrix)
+      const axis = corner.sub(eye)
+      const length = axis.length()
+      const obstruction = new Raycaster(eye, axis.normalize(), 0, length).intersectObject(storefront)[0]
+      assert.ok(!obstruction, 'blocked at ' + obstruction?.point.toArray())
+    }
+  }
+})
+
+test('The West public passage has one clear blade per approach, with Umekita north and KITTE south', async () => {
+  const { wayfinding } = await import('../../../src/stations/osaka/signage/wayfinding.ts')
+  const street = new Scene()
+  const update = wayfinding(street)
+  street.updateMatrixWorld(true)
+  const west = gate('西口')
+  for (const z of [-20, 29]) for (const dz of [-1, 1]) {
+    const p = { x: -211, y: 0, z: z - dz * 6 }
+    assert.equal(walkY(p.x, p.y, p.z, 0.335), 0)
+    assert.ok(!paid(p))
+    update(p)
+    const eye = new Vector3(p.x, 1.61, p.z)
+    const line = new Vector3(0, 3.079 - eye.y, dz * 6).normalize()
+    const hits = new Raycaster(eye, line, 0, 8).intersectObjects([scene.getObjectByName('JR main passages'), street])
+    const faces = new Set(hits.filter((h) => h.object.material.map).map((h) => h.object.material))
+    assert.equal(faces.size, 1, 'overlapping blades at ' + z)
+    const [face] = faces
+    const text = face.map.image.text.join(' ')
+    const approaching = (west.z - z) * dz > 0
+    assert.equal(text.includes('JR West Gate'), approaching)
+    assert.equal(text.includes('UMEST'), dz < 0 && !approaching)
+    assert.match(text, dz < 0 ? /INOGATE.*Umekita/ : /KITTE.*Airport Bus/)
+    assert.doesNotMatch(text, dz < 0 ? /KITTE/ : /Umekita/)
   }
 })
 

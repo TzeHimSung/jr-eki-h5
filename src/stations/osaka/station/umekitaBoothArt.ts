@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { wood } from '../districts/interiors/interiorArt.ts'
+import { servicePanel } from './serviceScreens.ts'
 import { smartLocker, workBooths, workDoor, type WorkBooth } from './umekitaServiceLayout.ts'
 
 const dark = 0x171a20
@@ -62,6 +63,7 @@ export function workRooms(parent: T.Group, b: Batch, lockerFace: T.Material, bra
   const lk = smartLocker
   b.block(lk.u, lk.h / 2, lk.v, lk.w, lk.h, lk.d, 0x3b4048, steel)
   b.wall(lk.u + lk.w / 2 + 0.024, lk.h / 2, lk.v, lk.d - 0.08, lk.h - 0.08, pi / 2, lockerFace)
+  servicePanel(b,'parcel',lk.u+lk.w/2+0.031,lk.h/2+(lk.h-.08)*.17,lk.v+(lk.d-.08)*.2,.414,.259,pi/2)
   const animate = workBooths.map((booth) => {
     const { back, front, half, v, opening, seat, desk } = booth
     const group = new T.Group()
@@ -93,6 +95,7 @@ export function workRooms(parent: T.Group, b: Batch, lockerFace: T.Material, bra
     body.block(0, 0.797, desk.u - front, desk.d, 0.067, desk.w, 0xc29966, wood)
     body.block(0, 1.403, -depth + 0.226, 1.004, 0.634, 0.087, dark, steel)
     body.block(0, 1.403, -depth + 0.275, 0.93, 0.555, 0.023, 0x293e51, steel)
+    servicePanel(body,'work',0,1.403,-depth+.292,.911,.545)
     body.block(0, 0.988, -depth + 0.222, 0.122, 0.3, 0.073, dark)
     body.block(-0.862, 1.068, -depth + 0.192, 0.274, 0.17, 0.039, 0xede9d9, steel)
     for (const dx of [-0.044, 0.044])

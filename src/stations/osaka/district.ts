@@ -41,6 +41,7 @@ import { eastDistrict } from './districts/east/east.ts'
 import { northReturn } from './station/midoNorth.ts'
 import { midoStreetArt } from './station/midoStreet.ts'
 import { halls } from './station/halls.ts'
+import type { ExhibitCue } from '../../core/exhibit.ts'
 import { wayfinding } from './signage/wayfinding.ts'
 import { parkBenches } from './districts/north/northFixtures.ts'
 import { northDistrict } from './districts/north/northDistrict.ts'
@@ -287,14 +288,14 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     return { leaves, x, y, z }
   })
   gardens(scene)
-  return (time: number, p: Pos) => {
+  return (time: number, p: Pos, exhibit?:ExhibitCue) => {
     for (const { leaves, x, y, z } of doors) {
       const t = 1 - T.MathUtils.smoothstep(Math.hypot(x - p.x, y - p.y, z - p.z), 2.8, 6)
       for (const g of leaves)
         g.position.x = T.MathUtils.lerp(g.userData.slideClosedX, g.userData.slideOpenX, t)
     }
-    hall(time, p)
-    ekiMarche(p)
+    hall(time, p, exhibit)
+    ekiMarche(p,time)
     eastExit(time, p)
     northPassage(p)
     signs(p)
@@ -347,7 +348,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     sun(time, p)
     rooms(time, p)
     basement(time, p)
-    crost(p)
+    crost(p,time)
     retailFloors(p)
     walkway.visible = Math.abs(p.y) < 7 && Math.hypot(p.x - movingWalk.x, p.z - movingWalk.z) < 120
     for (const { line, s } of belts) line.position.z = ((time * 0.83) % 0.495) * s

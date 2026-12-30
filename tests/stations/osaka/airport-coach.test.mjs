@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { Box3, Group, Matrix4, Raycaster, Vector3 } from 'three'
+import { Box3, Group, Matrix4, Raycaster, Scene, Vector3 } from 'three'
+import { disposeScene } from '../../../src/core/lifecycle.ts'
 import { airportCoach } from '../../../src/stations/osaka/districts/west/airportCoach.ts'
 
 globalThis.document = {
@@ -10,7 +11,7 @@ globalThis.document = {
     return { ink, getContext: () => ctx }
   },
 }
-const { Batch } = await import('../../../src/core/art.ts')
+const { Batch, resetArt, restoreModuleCanvases } = await import('../../../src/core/art.ts')
 
 function build(route) {
   const g = new Group()
@@ -152,5 +153,24 @@ test('Additional coaches reuse the mesh and print buffers within the street rend
   assert.equal(other.length, kix.length)
   for (const { material, geometry } of other) {
     assert.ok(kix.some((m) => m.material === material && m.geometry === geometry))
+  }
+})
+
+test('Repeated visits repaint both coach liveries, destination screens and licence plates', () => {
+  const renderer = { dispose() {}, forceContextLoss() {} }
+  for (let visit = 0; visit < 3; visit++) {
+    restoreModuleCanvases()
+    const scene = new Scene()
+    const b = new Batch(scene)
+    for (const route of ['KIX', 'ITM', 'KIX']) airportCoach(b, route)
+    b.finish()
+    const maps = new Set(scene.children.map((m) => m.material.map).filter(Boolean))
+    assert.equal(maps.size, 6)
+    for (const { image } of maps) assert.ok(image.width && image.height, 'visit ' + (visit + 1))
+    const ink = [...maps].flatMap((t) => t.image.ink)
+    for (const text of ['AIRPORT LIMOUSINE', 'KIX', 'ITM']) assert.ok(ink.includes(text), text)
+    disposeScene(scene, renderer)
+    resetArt()
+    for (const { image } of maps) assert.deepEqual([image.width, image.height], [0, 0])
   }
 })

@@ -70,6 +70,26 @@ test('CROST 11 has a walk-through customer aisle and UMEST 103 stops at the coun
   }
 })
 
+test('An overview pin cannot be reached across a storefront, a locker back or a washroom wall', async (t) => {
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  for (const [id, x, z] of [
+    ['umestUnderViaduct', -172.65, 11.7],
+    ['westSkyCorridor', -69.5, -54.18],
+    ['midoLockers', 131.23, -54.513],
+  ]) {
+    const p = pin(id)
+    const wrongSide = { x, y: p.y, z }
+    assert.equal(w.walkY(x, p.y, z), p.y, id)
+    assert.ok(Math.hypot(x - p.x, z - p.z) < 2.7, id)
+    assert.equal(atDestination(w, wrongSide, p), false, id)
+    const route = guide(p)(wrongSide)
+    assert.ok(route.length > 1 && route.every(q => !w.paid(q)), id)
+    assert.ok(atDestination(w, route.at(-1), p), id)
+    assert.ok(map.floorMarkers([p], 1, true).includes(p), id)
+  }
+})
+
 test('search ranks a store before an arcade mentioning it; selected targets survive map decluttering', () => {
   const arcade = pin('crostEast')
   const store = { ...arcade, id: 'unit', x: arcade.x + 2, jp: 'Anker Store', arrival: [] }

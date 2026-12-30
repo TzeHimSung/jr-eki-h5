@@ -29,7 +29,6 @@ import {
   TURF_TOP_Y,
   cafeBarriers,
   cafeOlivePlanters,
-  cafeTables,
   lampPlanters,
   nomuraBenches,
   northPortalPosts,
@@ -46,7 +45,6 @@ const pi = Math.PI
 const tau = pi * 2
 const quad = new T.PlaneGeometry()
 const discGeo = new T.CylinderGeometry(1, 1, 1, 28)
-const roundTopGeo = new T.CylinderGeometry(0.5, 0.5, 1, 22)
 const timberLegGeo = new T.CylinderGeometry(0.46, 0.5, 1, 12)
 
 // Vibrant textured artificial turf (#2f6b29) matching the 2026 Nomura renovation
@@ -475,11 +473,29 @@ function buildUsageABoards(b: Batch) {
   }
 }
 
+function cafeChristmasTree(b: Batch, x: number, y: number, z: number) {
+  const tier = new T.CylinderGeometry(0.04, 0.5, 1, 11)
+  const rng = random(20261215)
+  b.pipe(x, y, z, x, y + 0.35, z, 0.11, 0x71452e)
+  for (let j = 0; j < 6; j++) {
+    const h = y + 0.16 + j * 0.21, d = 0.745 - j * 0.093
+    b.block(x, h + 0.23, z, d, 0.46, d, j % 2 ? 0x27523d : 0x1b4734, solid, j, 0, 0, tier)
+    for (let i = 0; i < 16; i++) {
+      const t = tau * (i / 16 + j * 0.23)
+      const offset = 0.018 + rng() * 0.09
+      const r = d * (0.54 - offset)
+      const size = i % 3 ? 0.037 : 0.09
+      b.dot(x + r * Math.sin(t), h + offset, z + r * Math.cos(t), size, size, size,
+        i % 3 ? 0xffd986 : j % 2 ? 0xc72826 : 0xe4aa46, i % 3 ? glow : steel)
+    }
+  }
+  for (let i = 0; i < 4; i++)
+    b.block(x, y + 1.63, z, 0.034, 0.294, 0.035, 0xffda73, glow, 0, 0, i * pi / 4)
+}
+
 function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit>) {
   const rng = random(202612)
   const espresso = 0x3b261b
-  const darkWood = 0x5c3923
-  const creamLeather = 0xe8d9be
   const burgundy = 0x6f1824
   const bronze = 0x3f332a
 
@@ -579,80 +595,8 @@ function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit
   b.block(14.13, 20.62, -18.23, 4.98, 0.26, 0.036, burgundy, solid)
   b.wall(14.13, 20.62, -18.208, 4.94, 0.26, 0, valanceMat)
 
-  // Outdoor wall-mounted winter display screen on south storefront (5f_toki_bardelsole_night_terrace_2026.png)
-  const screenMat = signMaterial(
-    'toki-delsole-south-screen-2026',
-    1.16,
-    0.66,
-    (c, w, h) => {
-      const g = c.createLinearGradient(0, 0, w, h)
-      g.addColorStop(0, '#eef4fb')
-      g.addColorStop(1, '#dce8f6')
-      c.fillStyle = g
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#8b1e2c'
-      c.fillRect(0, 0, w, h * 0.22)
-      label(c, 'CAFFÈ DEL SOLE  ·  WINTER TERRACE', w * 0.5, h * 0.12, h * 0.12, '#fff5d6', 700, 'center', w * 0.92)
-      label(c, 'HOT WINE  /  ESPRESSO  /  DOLCE', w * 0.5, h * 0.52, h * 0.14, '#362318', 750, 'center', w * 0.9)
-      label(c, '17:00 – 22:00   TOKI-NO-HIROBA 5F', w * 0.5, h * 0.78, h * 0.1, '#5c4b42', 600, 'center', w * 0.9)
-    },
-    {
-      pxPerMeter: 360,
-      lit: true,
-      name: 'Bar del Sole winter terrace screen',
-      theme: 'oscLight',
-      texts: ['CAFFÈ DEL SOLE', 'WINTER TERRACE'],
-      role: 'menu-screen',
-    },
-  )
-  b.block(13.68, 20.08, -19.16, 1.24, 0.74, 0.06, 0x24262b, steel)
-  b.wall(13.68, 20.08, -19.124, 1.16, 0.66, 0, screenMat)
-
-  // 2. 17 Outdoor Terrace Tables & Chairs on Artificial Turf (base seated at TURF_TOP_Y - 0.004)
-  const baseY = TURF_TOP_Y - 0.004
-  for (const [idx, t] of cafeTables.entries()) {
-    if (t.winterDraped) {
-      // Cozy Dec 2026 draped square kotatsu-style terrace table + warm festive table lantern
-      b.block(t.x, baseY + 0.36, t.z, 0.86, 0.72, 0.86, 0x452d20, solid)
-      b.block(t.x, baseY + 0.745, t.z, 0.94, 0.055, 0.94, darkWood, solid)
-      // Festive glowing miniature holiday table lamp (5f_toki_bardelsole_night_terrace_2026.png)
-      b.block(t.x, baseY + 0.81, t.z, 0.08, 0.075, 0.08, idx % 2 === 0 ? 0xc9252d : 0x8f6438, solid, 0, 0, 0, roundTopGeo)
-      b.dot(t.x, baseY + 0.89, t.z, 0.11, 0.13, 0.11, 0xffe29c, glow)
-      // Flanking upholstered espresso & cream striped café armchairs (tucked cleanly within table collision depth)
-      for (const s of [-1, 1]) {
-        const cz = t.z + s * 0.58
-        b.block(t.x, baseY + 0.22, cz, 0.46, 0.44, 0.44, espresso, solid)
-        b.block(t.x, baseY + 0.46, cz, 0.44, 0.06, 0.42, creamLeather, solid)
-        b.block(t.x, baseY + 0.68, cz + s * 0.19, 0.46, 0.42, 0.06, espresso, solid)
-        b.block(t.x, baseY + 0.86, cz + s * 0.19, 0.48, 0.09, 0.08, creamLeather, solid)
-        for (const bar of [-0.14, 0, 0.14]) {
-          b.block(t.x + bar, baseY + 0.66, cz + s * 0.205, 0.045, 0.32, 0.04, creamLeather, solid)
-        }
-      }
-    } else {
-      // Classic dark-wood round Italian terrace bistro table + 2 chairs
-      b.block(t.x, baseY + 0.74, t.z, 0.84, 0.052, 0.84, darkWood, solid, 0, 0, 0, roundTopGeo)
-      b.pipe(t.x, baseY, t.z, t.x, baseY + 0.73, t.z, 0.085, bronze, steel)
-      b.block(t.x, baseY + 0.025, t.z, 0.48, 0.05, 0.48, bronze, steel, 0, 0, 0, roundTopGeo)
-      // Small warm candle-lantern on every other round table
-      if (idx % 2 === 0) {
-        b.block(t.x, baseY + 0.82, t.z, 0.09, 0.11, 0.09, 0xffe2a2, glow, 0, 0, 0, roundTopGeo)
-      }
-      for (const s of [-1, 1]) {
-        const cz = t.z + s * 0.56
-        b.block(t.x, baseY + 0.45, cz, 0.45, 0.055, 0.42, espresso, solid)
-        b.block(t.x, baseY + 0.485, cz, 0.41, 0.032, 0.38, creamLeather, solid)
-        b.block(t.x, baseY + 0.76, cz + s * 0.19, 0.45, 0.26, 0.045, espresso, solid)
-        for (const dx of [-0.19, 0.19]) {
-          for (const dz of [-0.18, 0.18]) {
-            const top = s === Math.sign(dz) ? baseY + 0.88 : baseY + 0.45
-            b.pipe(t.x + dx, baseY, cz + dz, t.x + dx, top, cz + dz, 0.032, bronze, steel)
-          }
-        }
-      }
-    }
-  }
-
+  // The seasonal seating and the changing south display live in delSoleTerrace.
+  const baseY=TURF_TOP_Y-0.004
   // 3. Uplighted Olive Trees in Vertical Cedar-Slat Planters Framing the Terrace
   const slatColors = [0x9c5f34, 0xaf6f3e, 0x8a512b]
   for (const [idx, p] of cafeOlivePlanters.entries()) {
@@ -668,6 +612,10 @@ function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit
     }
     b.block(p.x, baseY + ph + 0.018, p.z, p.w + 0.04, 0.036, p.d + 0.04, bronze, steel)
     b.block(p.x, baseY + ph + 0.02, p.z, p.w - 0.14, 0.018, p.d - 0.14, 0xffdf9a, glow)
+    if (p.winterTree) {
+      cafeChristmasTree(b, p.x, baseY + ph, p.z)
+      continue
+    }
     // Silvery-green olive tree crown + warm winter uplight glow (trimmed height clears lamp lanterns & banners)
     const scale = 0.24 + rng() * 0.03
     const yaw = rng() * tau

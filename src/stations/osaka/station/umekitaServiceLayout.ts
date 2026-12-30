@@ -52,11 +52,14 @@ export const umekitaMachines = [
 ] as const
 for (const a of umekitaMachines) {
   const info = a.kind === 'info'
+  const aliases = info ? ['AyumI', 'AI-Information', '梅北问讯']
+    : a.kind === 'regular' ? ['きっぷうりば'] : ['e5489', 'EXサービス', '指定席']
+  if (a.kind === 'midori') aliases.push('定期券', '定期票', 'Commuter Pass')
   stop(a.id, 1.92, umekitaTicketWall - a.t, 1.96, 1.13,
     '梅北地下口 ' + a.zh, 'Umekita · ' + a.en, 'うめきた地下口 ' + a.jp,
     info ? '检票外售票区最左端的蓝色问讯终端，紧邻绿色售票机 Plus。' : '梅北地下口检票外，站务室旁的售票机。',
     info ? 'The blue information terminal to the left of Ticket Machine Plus.' : 'In the public ticket hall beside the station office.',
-    info ? ['AyumI', 'AI-Information', '梅北问讯'] : a.kind === 'regular' ? ['きっぷうりば'] : ['e5489', 'EXサービス', '指定席'])
+    aliases)
 }
 
 export const smartLocker = { u: 0.98, v: -16.76, w: 1.14, d: 3.42, h: 2.14 }
@@ -79,9 +82,18 @@ for (const [i, t] of farePositions(umekitaFare).entries()) {
     'Umekita Fare Adjustment ' + n, 'うめきた地下口 のりこし精算機 ' + n,
     '检票内人工通道旁的黄色精算机。', 'Yellow fare machine beside the staffed gate inside the ticketed area.')
 }
-stop('umekitaWestSeats', umekitaWestBench.x + 1.53, umekitaWestBench.z, 1.84, 5.24,
+// Keep the full row, including the half-pitch at each end, within reach
+// of a seat. The longer approach to the unpaid benches limits the outer edge.
+export function umekitaBenchRow(id: string, seatU: number, standU: number, v: number, count: number, pitch: number) {
+  const u = standU + Math.sign(seatU - standU) * 0.16
+  return { id, seatU, standU, v, count, pitch, u, arrival: box(u, v, 0.6, count * pitch) }
+}
+const west = umekitaWestBench
+export const westBenchRow = umekitaBenchRow(west.id, west.x + 0.076, west.x + 1.244, west.z, 8, 0.632)
+at.pin(y, westBenchRow.u, westBenchRow.v, 'umekitaWestSeats', 'rail',
   '梅北闸内西侧长椅', 'Umekita West Benches · Inside', 'うめきた地下口 改札内 西側ベンチ',
-  '通往西口联络通道一侧的长椅。', 'On the way to the West Gate transfer passage.')
+  '通往西口联络通道一侧的长椅。', 'On the way to the West Gate transfer passage.',
+  { arrival: [westBenchRow.arrival] })
 
 // Model both publicly rentable booths, not a third one inside the gate.
 // The pocket doors retract within the outside casing. A visitor never
@@ -102,8 +114,10 @@ export const workBooths = [2, 1].map((number) => {
     const width = half - opening / 2
     walls.push(at.block(y, front - 0.132, v + d * (half - width / 2), 0.34, width, 0, 2.56))
   }
-  const area = box((front + back) / 2, v, front - back - 0.79, 2.32)
-  at.pin(y, front - 1.42, v + 0.32, id, 'rail', '梅北 STATION BOOTH 工作舱 ' + number,
+  const stand = { u: seat.u, v: v + 0.34 }
+  const approach = { u: stand.u + 0.18, v: stand.v + 0.06 }
+  const area = box(approach.u, approach.v, 0.7, 0.64)
+  at.pin(y, approach.u, approach.v, id, 'rail', '梅北 STATION BOOTH 工作舱 ' + number,
     'Umekita · Station Booth ' + number, 'うめきた地下口 ステーションブース ' + number,
     '检票外单人工作舱，配有座椅、电源和桌面。实际使用需付费。', 'Single-person workspace with desk and power outside the gate. A paid facility in the station.',
     { arrival: [{ ...area, exclude: walls }], aliases: ['STATION WORK', '工作间', 'STATION BOOTH ' + number] })
@@ -111,7 +125,7 @@ export const workBooths = [2, 1].map((number) => {
     id, y, clear: 2.4, top: y + 2.56,
     outline: [at.point(back, v - half), at.point(front, v - half), at.point(front, v + half), at.point(back, v + half)],
   }
-  return { id, number, front, back, half, v, opening, seat, desk, ceiling }
+  return { id, number, front, back, half, v, opening, seat, stand, desk, ceiling }
 })
 export type WorkBooth = (typeof workBooths)[number]
 export function workDoor(b: WorkBooth, p: Pos) {

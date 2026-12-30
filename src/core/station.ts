@@ -2,6 +2,7 @@ import type { Group, MeshStandardMaterial, Scene } from 'three'
 import type { Localized } from '../i18n/index.ts'
 import type { LiftBank } from './lift.ts'
 import type { OpenGraphics } from './view.ts'
+import type { StationExhibit } from './exhibit.ts'
 import type { Area, Lane, Place, Pos, Ramp, Rect, Spawn, WalkMap } from './world.ts'
 
 export type SurveySpot = readonly [
@@ -82,6 +83,7 @@ export interface StationManifest {
 
 export interface StationScene {
   readonly world: WalkMap
+  readonly exhibit?: StationExhibit
   readonly japanese: string
   readonly mapTitle: Localized
   readonly area: Localized

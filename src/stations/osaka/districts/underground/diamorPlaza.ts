@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { canvas, contact, glow, label, moduleCanvas, random, solid, steel } from '../../../../core/art.ts'
 import { diamorLamp } from './diamorLamp.ts'
 import { downlight, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { crownRadius, diamor, diamorColumns, piazzaYaw } from './undergroundLayout.ts'
@@ -108,7 +108,7 @@ for (let j = 0; j < trim.attributes.uv.count; j++) {
 const terrace = new T.MeshStandardMaterial({
   roughness: 0.316,
   metalness: 0.081,
-  map: canvas(1024, 1024, (c) => {
+  map: moduleCanvas(1024, 1024, (c) => {
     const rand = random(872)
     c.fillStyle = '#94877d'
     c.fillRect(0, 0, 1024, 1024)
@@ -144,7 +144,7 @@ const terrace = new T.MeshStandardMaterial({
 })
 const travertine = new T.MeshStandardMaterial({
   roughness: 0.263,
-  map: canvas(512, 512, (c) => {
+  map: moduleCanvas(512, 512, (c) => {
     const rand = random(274)
     c.fillStyle = '#ebdbc6'
     c.fillRect(0, 0, 512, 512)
@@ -162,7 +162,7 @@ const travertine = new T.MeshStandardMaterial({
 const leaflets = [0, 1].map(
   (i) =>
     new T.MeshBasicMaterial({
-      map: canvas(435, 576, (c) => {
+      map: moduleCanvas(435, 576, (c) => {
         const colour = i ? '#8c2435' : '#194537',
           honey = '#eacb86'
         const rand = random(1500 + i)

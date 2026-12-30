@@ -12,8 +12,15 @@ export function midoNoodleRoom(plan:Plan,site:ShopSite) {
   const dining = diningArea(plan,shop.id,0,site)
   // OSC counts 24 places including standing space. Only the three
   // two-person tables are chairs; do not clone the paid shop's layout.
-  for(const [v,access] of [[-0.699,1],[-2.584,1],[-4.469,-1]] as const)
-    dining.table(-3.328,v,'table',2,side,access)
+  // Centre the row between the two wall linings so both aisles reach the
+  // north chairs. The last two tables share an aisle; stagger their stops.
+  for(const [v,access] of [[-0.699,1],[-2.6105,1],[-4.522,-1]] as const) {
+    const table = dining.table(-3.328,v,'table',2,side,access)
+    if (access < 0) for (const seat of table.seats) {
+      seat.stand.x += 0.36 * Math.sin(seat.yaw)
+      seat.stand.z += 0.36 * Math.cos(seat.yaw)
+    }
+  }
   encloseSeats(dining.seats,shop.inside)
   const kitchen = solid(-0.022,-4.068,2.124,1.796,2.6)
   const tickets = [1.473,2.398].map(u=>solid(u,-0.521,0.901,0.483,1.974,Math.PI))

@@ -1,5 +1,24 @@
 import type { Place } from '../../core/world.ts'
 
+// Keep the unqualified names on the concourses, not individual stores.
+// The physical signs use MARCHÉ while the map also has plain ASCII names.
+const ekiNames = ['EKI MARCHÉ', 'EKI MARCHE', 'EKIMARCHÉ', 'EKIMARCHE']
+const ekiOsaka = ekiNames.flatMap((name) => [name + ' Osaka', name + 'Osaka', name + ' 大阪', name + '大阪'])
+function ekiAnnex(name: string, reading: string) {
+  return [
+    name,
+    reading,
+    name + ' Osaka',
+    name + ' 大阪',
+    reading + '大阪',
+    'エキマルシェ大阪' + reading,
+    'エキマルシェ大阪 ' + reading,
+    'エキマルシェ大阪' + name,
+    'エキマルシェ大阪 ' + name,
+    ...ekiOsaka.map((mall) => mall + ' ' + name),
+  ]
+}
+
 export const placeText = {
   tokiPlaza: {
     name: { 'zh-CN': '时空广场', en: 'Time and Space Plaza' },
@@ -226,6 +245,11 @@ export const placeText = {
     },
   },
   ekiMarcheGate: {
+    aliases: [
+      'エキマルシェ 大阪口',
+      ...ekiNames.flatMap((name) => [name + ' Gate', name + ' 大阪口', name + '大阪口']),
+      ...ekiOsaka.map((name) => name + ' Gate'),
+    ],
     name: { 'zh-CN': 'Eki Marche 大阪口', en: 'Eki Marche Gate' },
     jp: 'エキマルシェ大阪口',
     info: {
@@ -234,6 +258,7 @@ export const placeText = {
     },
   },
   ekiMarche: {
+    aliases: ['エキマルシェ', 'エキマルシェ 大阪', ...ekiNames, ...ekiOsaka],
     name: { 'zh-CN': 'Eki Marche 大阪', en: 'Eki Marche Osaka' },
     jp: 'エキマルシェ大阪',
     info: {
@@ -242,7 +267,7 @@ export const placeText = {
     },
   },
   umest: {
-    aliases: ['UMEST', 'ウメスト'],
+    aliases: ekiAnnex('UMEST', 'ウメスト'),
     name: { 'zh-CN': 'Eki Marche 大阪 UMEST', en: 'Eki Marche Osaka UMEST' },
     jp: 'エキマルシェ大阪 UMEST',
     info: {
@@ -259,7 +284,7 @@ export const placeText = {
     },
   },
   crost: {
-    aliases: ['CROST', 'クロスト'],
+    aliases: [...ekiAnnex('CROST', 'クロスト'), '大阪駅クロスト'],
     name: { 'zh-CN': 'CROST 大阪站地下街', en: 'CROST Osaka Station B1' },
     jp: 'クロスト 大阪駅地下街',
     info: {

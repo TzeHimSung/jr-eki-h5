@@ -23,6 +23,8 @@ import { deli } from './eastCourtLayout.ts'
 import { eastCourtArt } from './eastCourt.ts'
 import { eastCurb, wallEast } from './midoStreetLayout.ts'
 import { midoBeltArt } from './midoBelts.ts'
+import { ekiGuidance } from '../districts/station/ekiMarchePublic.ts'
+import { groundServicesArt } from './groundServicesArt.ts'
 import { midoLandingArt } from './midoLanding.ts'
 import { midoLanding } from './midoLandingLayout.ts'
 import { midoExits } from './midoExits.ts'
@@ -43,7 +45,11 @@ import { centralCourtArcades } from './centralCourtArcades.ts'
 import { westGateDetail } from './westGateDetail.ts'
 import { umestWestArt } from './umestWestArt.ts'
 import { midoSouthDetailsArt } from './midoSouthDetailsArt.ts'
+import { tabidachiArt } from './tabidachiArt.ts'
+import { akatsukiArt } from './akatsukiArt.ts'
 import { umekitaLaboArt } from './umekitaLaboArt.ts'
+import { umekitaExitArt } from './umekitaExitArt.ts'
+import type { ExhibitCue } from '../../../core/exhibit.ts'
 import { m2AmenitiesArt } from './m2AmenitiesArt.ts'
 import { crostEntrances, sakuraLanding } from '../districts/underground/crostLayout.ts'
 import { bridgeGuidance, transferGuidance } from './skyCorridorLayout.ts'
@@ -369,6 +375,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     exits = midoExits(scene),
     midLevel = midoLandingArt(scene),
     eastWells = midoBeltArt(scene),
+    groundBanks = groundServicesArt(scene),
     passages = jrPassages(scene, ticketing.legend),
     facilities = concourseFacilities(scene),
     serviceCore = centralServiceHall(scene, ticketing),
@@ -378,7 +385,10 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     westDetail = westGateDetail(scene),
     umestWest = umestWestArt(scene),
     midoSouth = midoSouthDetailsArt(scene),
+    departureBell = tabidachiArt(scene),
+    dawn = akatsukiArt(scene),
     umekitaLabo = umekitaLaboArt(scene),
+    umekitaStreet = umekitaExitArt(scene),
     m2Amenities = m2AmenitiesArt(scene),
     undercroft = mezzanineLights(scene),
     panel = jrPanels()
@@ -484,9 +494,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           ? -3
           : a.x0 === 108
             ? 120
-            : a.x0 === -82
-              ? -56
-              : a.x0 === -150
+            : a.x0 === -150
                 ? -132
                 : a.x0 === -232
                   ? -211.76
@@ -502,7 +510,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
             [px, west.z - 2.1], [west.x, west.z - 2.1], [west.x, west.z - 0.62]],
           [[49.5, east.z - 2.4], [east.x, east.z - 2.4], [east.x, east.z - 0.62]],
         ])
-      } else tactile(b, y, px, a.z0, px, a.z1)
+      } else if (a.x0===-82 && y===0) guidance(b,y,[ekiGuidance])
+      else tactile(b, y, px, a.z0, px, a.z1)
     }
     b.finish()
   }
@@ -587,7 +596,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     })
   umedaHangingSign(b, {
     x: -3,
-    y: -2.25,
+    y: -3.02,
     z: 102,
     w: 5.2,
     h: 0.88,
@@ -605,20 +614,20 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       arrow: 'up',
       badges: ['JR'],
     },
-    ceilingY: -1.68,
+    ceilingY: -2.26,
     name: 'Central south B1 link',
   })
   b.finish(92)
-  return (time: number, p: Pos) => {
+  return (time: number, p: Pos, exhibit?:ExhibitCue) => {
     tick(time, p)
     west(p)
     link(p)
-    stalls(p)
+    stalls(p,time)
     court(p)
     cafe(p)
     express(p)
     exits(p)
-    midLevel(p)
+    midLevel(p,time)
     eastWells(p)
     islands(p)
     undercroft(p)
@@ -630,9 +639,13 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     islandsCentral(p,time)
     courtArcades(p,time)
     westDetail(p)
-    umestWest(p)
+    umestWest(p,time)
     midoSouth(p)
-    umekitaLabo(time, p)
+    departureBell(time, p)
+    dawn(p, time)
+    groundBanks(p)
+    umekitaLabo(time, p, exhibit)
+    umekitaStreet(p)
     m2Amenities(time, p)
     for (const { group, x, y, z, r, west } of groups)
       group.visible = (p.y >= y - 7 || (west && seesWestHall(p))) && p.y <= y + 5.95 && Math.hypot(p.x - x, p.z - z) < r + 85

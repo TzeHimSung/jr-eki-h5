@@ -2,6 +2,7 @@ import * as T from 'three'
 import { actorPose, humanSkeleton } from './human.ts'
 import { castGroups, conversationCue, type SocialRole } from './conversation.ts'
 import { interactionPose } from './interactionPose.ts'
+import type { ExhibitFrame } from './exhibit.ts'
 import { random } from './random.ts'
 import type { pedestrians } from './pedestrians.ts'
 import type { Pos } from './world.ts'
@@ -74,6 +75,7 @@ export interface ViewSnapshot {
   ride?: LiftRide
   liftIndex: number
   trail: Pos[]
+  exhibit?: ExhibitFrame
 }
 interface FrameHeader extends ViewSnapshot {
   id: number

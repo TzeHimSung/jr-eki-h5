@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, steel, warm } from '../../../core/art.ts'
-import { inRing, localPoint, onRamp, rampPoint, type Area, type Pos } from '../../../core/world.ts'
+import { contains, inRing, localPoint, onRamp, rampPoint, runAtRise, type Area, type Pos, type Ramp } from '../../../core/world.ts'
 import { surfaces } from '../world.ts'
 import eastLid from '../generated/midoCeiling.json' with { type: 'json' }
 import { bankOf } from './midoLandingLayout.ts'
@@ -12,8 +12,9 @@ import { southRetail } from './southCourtLayout.ts'
 import { midoCorner } from './jrGateLayout.ts'
 import { eastDiningBounds } from './eastDiningLayout.ts'
 import { gardenLink } from '../districts/umekita/ggoLayout.ts'
-import { ramps, umekita } from '../layout.ts'
-import { crossing } from './jrMezzanine.ts'
+import { areas, ramps, umekita } from '../layout.ts'
+import { centralHall, crossing, mezzanineBanks, sakuraFlights, stairOpening } from './jrMezzanine.ts'
+import { centralBanks } from './platformAccess.ts'
 import { umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
 import { transferLifts } from './westTransferLayout.ts'
 import { greenPlaceLift } from '../lifts/umekitaNorthLiftLayout.ts'
@@ -621,6 +622,103 @@ export function stairLids(b: Batch) {
   }
 }
 
+const deckSoffit = 2.814
+
+// The 1F ceiling grid steps down at the M2 spine. Its omitted tiles
+// surround three distinct profiles: an upward stairwell, a through
+// escalator, or a flight whose underside projects over the 1F aisle.
+function centralCeiling(b: Batch, finish: T.Material) {
+  const hall = areas.find((a) => a.y === 0 && a.paid && contains(a, centralHall.x0, centralHall.z0))!
+  const top = 4.144,
+    bottom = 2.39,
+    rise = top - bottom
+  const tile = 0xeae8e1,
+    sill = 0x736e63
+  const cuts: RectBounds[] = [centralHall, crossing]
+  const profile = new T.Shape()
+  profile.moveTo(-0.5, bottom)
+  profile.lineTo(0.5, top)
+  profile.lineTo(0.5, top + 0.052)
+  profile.lineTo(-0.5, top + 0.052)
+  const cheek = new T.ExtrudeGeometry(profile, { depth: 0.064, bevelEnabled: false }).translate(0, 0, -0.032)
+
+  // These banks run east/west. Adjacent stairs and escalators share
+  // the same opening, including the small skew of the platform curve.
+  function span(bank: Ramp[], from: number, to: number) {
+    const a = rampPoint(bank[0], from),
+      c = rampPoint(bank[0], to)
+    const well = {
+      x0: Math.min(a.x, c.x),
+      x1: Math.max(a.x, c.x),
+      ...stairOpening(bank),
+    }
+    cuts.push(well)
+    return well
+  }
+
+  for (const bank of mezzanineBanks.values()) {
+    const r = bank[0]
+    if (sakuraFlights.has(r)) continue
+    if (r.from.y === 0) {
+      if (r.to.x !== centralHall.x1) continue // internal or Sakurabashi flight
+      const { x0, x1, z0, z1 } = span(bank, -0.08, r.length)
+      for (const z of [z0 - 0.04, z1 + 0.04]) b.block((x0 + x1) / 2, 4.916, z, x1 - x0, 1.571, 0.08, tile)
+      b.block(x1 + 0.04, 4.916, (z0 + z1) / 2, 0.08, 1.571, z1 - z0 + 0.16, tile)
+      continue
+    }
+    const { x0, x1, z0, z1 } = span(bank, 0, runAtRise(r, rise))
+    const direction = Math.sign(r.dx)
+    const x = (x0 + x1) / 2,
+      z = (z0 + z1) / 2,
+      run = x1 - x0
+    const slope = direction * Math.atan2(rise, run)
+    const length = Math.hypot(run, rise)
+    b.block(x, (top + bottom) / 2 + 0.029, z, length + 0.035, 0.067, z1 - z0, tile, finish, 0, 0, slope)
+    for (const side of [z0, z1]) {
+      const sign = side === z0 ? -1 : 1
+      b.block(x, 0, side + sign * 0.032, run, 1, 1, tile, undefined, direction < 0 ? Math.PI : 0, 0, 0, cheek)
+      b.block(x, (top + bottom) / 2 - 0.045, side - sign * 0.164, length, 0.032, 0.081, sill, steel, 0, 0, slope)
+      b.block(
+        x,
+        (top + bottom) / 2 - 0.066,
+        side - sign * 0.164,
+        length - 0.18,
+        0.016,
+        0.032,
+        0xffebc5,
+        glow,
+        0,
+        0,
+        slope,
+      )
+    }
+    b.block(
+      r.from.x + direction * 0.028,
+      (bottom + deckSoffit) / 2,
+      z,
+      0.064,
+      deckSoffit - bottom + 0.03,
+      z1 - z0,
+      tile,
+    )
+  }
+  for (const r of centralBanks.values()) span([r], runAtRise(r, 1.32), runAtRise(r, top + 0.67))
+  for (const { x0, x1, z0, z1 } of clipOutsideHoles(hall, cuts))
+    b.block((x0 + x1) / 2, top + 0.024, (z0 + z1) / 2, x1 - x0, 0.048, z1 - z0, tile, finish)
+
+  // Close the exposed edge between the low ceiling and the stone base
+  // of M2. Neither the cross-passage nor the stair mouths have this rim.
+  const { x0, x1, z0, z1 } = centralHall
+  for (const strip of [
+    { x0: x0 - 0.086, x1: x0, z0, z1 },
+    { x0: x1, x1: x1 + 0.086, z0, z1 },
+    { x0, x1, z0: z0 - 0.086, z1: z0 },
+    { x0, x1, z0: z1, z1: z1 + 0.086 },
+  ])
+    for (const p of clipOutsideHoles(strip, cuts)) {
+      b.block((p.x0 + p.x1) / 2, 2.912, (p.z0 + p.z1) / 2, p.x1 - p.x0, 0.213, p.z1 - p.z0, sill, steel)
+    }
+}
 export function mezzanineLights(scene: T.Scene) {
   const g = new T.Group(),
     b = new Batch(g)
@@ -640,6 +738,7 @@ export function mezzanineLights(scene: T.Scene) {
   const metal = sheet(8, true)
   metal.map!.wrapS = metal.map!.wrapT = T.RepeatWrapping
   metal.map!.repeat.set(1 / 4.34, 1 / 2.371)
+  centralCeiling(b, metal)
   for (const a of surfaces.filter((s) => s.style === 'paid' && s.y === 3)) {
     // Trace the baked walkable perimeter so that the light fittings and
     // the cladding leave exactly the same openings as the deck.
@@ -648,7 +747,7 @@ export function mezzanineLights(scene: T.Scene) {
     shape.holes = inside.map((r) => new T.Path(r))
     const roof = new T.Mesh(new T.ShapeGeometry(shape), metal)
     roof.rotation.x = Math.PI / 2
-    roof.position.y = 2.814
+    roof.position.y = deckSoffit
     g.add(roof)
     for (let x = a.x0 + 1.35; x < a.x1 - 0.25; x += 2.99)
       for (let z = a.z0 + 1.44; z < a.z1 - 0.29; z += 2.87) {

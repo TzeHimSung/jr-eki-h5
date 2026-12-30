@@ -312,3 +312,29 @@ test('3F Sky Corridor architecture and West Lift art build cleanly with named gr
   }
   assert.ok(scene.getObjectByName('North Gate West lift cabin'))
 })
+
+test('Office Tower on the west gallery has closed glass doors with a visible recess, not a black slab', async () => {
+  const { skyCorridorArt } = await import('../../../src/stations/osaka/station/skyCorridorArt.ts')
+  const { bridgeConcourseArt } = await import('../../../src/stations/osaka/station/bridgeConcourseArt.ts')
+  const scene = new Scene(), gallery = skyCorridorArt(scene), bridge = bridgeConcourseArt(scene)
+  for (const [x, z] of [[-30, -54.9], [-33, -55.7], [-26.12, -55.7]]) {
+    const p = { x, y: 12, z }
+    assert.equal(w.walkY(x, 12, z, 0.296), 12)
+    gallery(p)
+    bridge(p)
+    scene.updateMatrixWorld(true)
+    for (const tx of [-30, -28.4]) {
+      assert.equal(w.walkY(tx, 12, -57.55, 0.296), undefined)
+      for (const y of [12.58, 13.55, 14.38]) {
+        const start = new Vector3(x, y, z)
+        const direction = new Vector3(tx - x, 0, -57.48 - z).normalize()
+        const hits = new Raycaster(start, direction, 0, 6).intersectObject(scene)
+        const key = [x, z, tx, y].join()
+        assert.ok(hits[0]?.object.material.userData.glazing, 'door ' + key)
+        const inside = hits.find((h) => !h.object.material.transparent)
+        assert.ok(inside && hits[0].point.z - inside.point.z > 0.08, 'blocked glazing ' + key)
+        assert.ok(inside.point.z > -57.64, 'missing back of recess ' + key)
+      }
+    }
+  }
+})

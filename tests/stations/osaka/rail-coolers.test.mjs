@@ -1,6 +1,8 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import * as T from 'three'
+import { disposeScene } from '../../../src/core/lifecycle.ts'
+import { createGpuCarBatches } from '../../../src/kit/rail/motion.ts'
 import { railCoolers } from '../../../src/stations/osaka/rail/railCoolers.ts'
 
 // Geometry users can import the roof equipment without creating a DOM.
@@ -24,7 +26,7 @@ globalThis.document = {
     return { rings, vents, ink, getContext: () => ctx }
   },
 }
-const { Batch } = await import('../../../src/core/art.ts')
+const { Batch, resetArt, restoreModuleCanvases } = await import('../../../src/core/art.ts')
 const models = [701, 702, 703, 704, 705, 708]
 function roof(model, ...centres) {
   const group = new T.Group()
@@ -129,4 +131,26 @@ test('Consists reuse geometry and a single station-wide finish within the moving
   assert.equal(finishes.size, 1)
   const [{ map }] = finishes
   assert.ok(map.image.width * map.image.height <= 2048 * 1024)
+})
+
+test('Fallback visits recreate the shared cooler atlas after scene disposal', () => {
+  const renderer = { dispose() {}, forceContextLoss() {} }
+  for (let visit = 0; visit < 3; visit++) {
+    restoreModuleCanvases()
+    const scene = new T.Scene()
+    const bind = createGpuCarBatches(models.length)
+    for (const model of models) {
+      const group = roof(model, 0)
+      bind(group, 1)
+      scene.add(group)
+    }
+    const maps = new Set(scene.children.map((group) => group.children[0].material.map))
+    assert.equal(maps.size, 1)
+    const [{ image }] = maps
+    assert.deepEqual([image.width, image.height], [2048, 1024], 'visit ' + (visit + 1))
+    assert.ok(image.rings.size >= 6 && image.vents.length >= 100)
+    disposeScene(scene, renderer)
+    resetArt()
+    assert.deepEqual([image.width, image.height], [0, 0])
+  }
 })

@@ -6,6 +6,10 @@ import { maruAt, u3, u3Pole } from '../districts/west/marubiruLayout.ts'
 import { cityBays } from './forecourtLayout.ts'
 import type { UrbanData } from '../../../kit/city/types.ts'
 
+// OSM tags the boarding positions inside the shop footprint. Keep their
+// longitudinal order and project the totems to the same western kerb.
+const westArcadeStops = new Set(['n3059628053','n3059628055','n14089314030'])
+
 // Project furniture onto the actual kerb once per way. The navigation
 // bake and the drawing pass consume the same plan, including exclusions
 // around crossings and the separate station bus loops.
@@ -49,7 +53,7 @@ export function streetPosts(data: UrbanData, lanes: Drive[]) {
     const road = roads.map((t) => project(t.points, x, z)).sort((a, b) => a.distance - b.distance)[0]
     // G's survey point marks the kerb. Its pole stands on the inside
     // edge of the footway like the signs at the neighbouring stops.
-    const postX = p.id === dropOff.id ? eastCurb(z) - 1.78 : x
+    const postX = p.id === dropOff.id ? eastCurb(z) - 1.78 : westArcadeStops.has(p.id) ? -169.51 : x
     return [{ ...p, x: postX, yaw: Math.atan2(road.dx, road.dz) }]
   })
   const signals = masts(data, lanes)

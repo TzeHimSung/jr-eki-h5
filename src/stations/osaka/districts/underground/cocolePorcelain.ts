@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, contact, glow, solid, steel } from '../../../../core/art.ts'
+import { moduleCanvas, contact, glow, solid, steel } from '../../../../core/art.ts'
 import { glaze, pi, plaque, print, side, windowGlass, wood, type Shop } from '../interiors/interiorArt.ts'
 
 const oak = 0xe1b984,
@@ -37,7 +37,7 @@ function bloom(c: CanvasRenderingContext2D, x: number, y: number, r: number, ink
 const china = new T.MeshStandardMaterial({
   roughness: 0.19,
   metalness: 0.06,
-  map: canvas(1536, 672, (c) => {
+  map: moduleCanvas(1536, 672, (c) => {
     c.fillStyle = '#fffcf6'
     c.fillRect(0, 0, 1536, 672)
     for (const [i, inks] of pigments.entries()) {

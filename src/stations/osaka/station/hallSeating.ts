@@ -4,9 +4,8 @@ import { orientedRect, type Seat } from '../../../core/world.ts'
 import { paidHallBenches } from './centralServiceLayout.ts'
 import { westPaidBenches } from './westGateLayout.ts'
 import { umekitaFrame } from './jrGateLayout.ts'
-import { umekitaWestBench } from './concourseFacilityLayout.ts'
-import { laboBenches, unpaidBenches } from './umekitaLaboLayout.ts'
-import { workBooths } from './umekitaServiceLayout.ts'
+import { laboRows, unpaidRows } from './umekitaLaboLayout.ts'
+import { westBenchRow, workBooths } from './umekitaServiceLayout.ts'
 import { fixtureFrame, midoPaidFacilities } from './midoSouthDetailsLayout.ts'
 
 export const hallSeats: Seat[] = []
@@ -60,15 +59,13 @@ for(const [i,f] of midoPaidFacilities.filter(q=>q.kind==='bench').entries()) {
     {arrival:[orientedRect(0,x,z,pitch*row.length,0.668,frame.yaw)],aliases:['候车椅','休憩','bench']})
 }
 
-// Both LABO benches face the water wall. Approach them from the open
-// aisle behind the backless seat rather than through the display apron.
-for (const b of laboBenches) aisle(umekitaFrame,b.id,-6,-1,0.485,b.u,b.u+1.184,b.v,4,0.631)
-for (const b of unpaidBenches) aisle(umekitaFrame,b.id,-6,-1,0.485,b.u-0.033,b.u-1.36,b.v,7,0.616)
-const west = umekitaWestBench
-aisle(umekitaFrame,west.id,-6,1,0.48,west.x+0.076,west.x+1.244,west.z,8,0.632)
+for (const b of [...laboRows, ...unpaidRows, westBenchRow]) {
+  const west = b === westBenchRow
+  aisle(umekitaFrame, b.id, -6, west ? 1 : -1, west ? 0.48 : 0.485, b.seatU, b.standU, b.v, b.count, b.pitch)
+}
 for (const booth of workBooths) {
-  const { seat, ceiling } = booth
-  const s = chair(umekitaFrame,booth.id+':chair',-6,seat.u,seat.v,-half,0.525,seat.u,booth.v+0.34)
+  const { seat, stand, ceiling } = booth
+  const s = chair(umekitaFrame,booth.id+':chair',-6,seat.u,seat.v,-half,0.525,stand.u,stand.v)
   s.enclosure = ceiling.outline
   hallSeats.push(s)
 }

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { glow, label, solid, steel } from '../../../core/art.ts'
 import { glaze, pi, plaque, print, type Shop, side, terminal, windowGlass } from '../districts/interiors/interiorArt.ts'
+import { iicotDisplay as display } from './bridgeRetailLayout.ts'
 
 const porcelain = 0xfffbf4, nickel = 0xc4c1bb, brass = 0xe2b66e, walnut = 0x553937
 const hoop = new T.TorusGeometry(0.41, 0.07, 4, 10)
@@ -32,17 +33,16 @@ function cabinet(b: Shop, w: number, top: number, d: number, drawers: number) {
   }
 }
 
-function glazing(b: Shop) {
-  for (const s of [-1, 1]) {
-    b.block(s * 2.375, 1.17, -0.064, 2.84, 2.25, 0.016, 0xd4eaf4, windowGlass)
-    b.block(s * 0.475, 1.17, -0.064, 0.95, 2.25, 0.016, 0xd4eaf4, windowGlass)
-    b.block(s * 0.952, 1.17, -0.064, 0.026, 2.25, 0.046, nickel, steel)
-    b.block(s * 0.102, 1.06, -0.016, 0.026, 0.446, 0.026, nickel, steel)
-    for (const y of [0.889, 1.233]) b.block(s * 0.102, y, -0.039, 0.022, 0.022, 0.046, nickel, steel)
-    b.block(s * 3.771, 1.17, -2.267, 0.068, 2.296, 4.4, porcelain)
+function glazing(b:Shop){
+  const start=display.opening.right, w=4.364-start
+  for (const s of [-1,1]){
+    const x=s*(start+w/2)
+    b.block(x,1.17,-0.12,w,2.264,0.026,0xd4eaf4,windowGlass)
+    b.block(s*start,1.161,-0.122,0.041,2.298,0.064,nickel,steel)
+    for(const y of [0.061,2.28]) b.block(x,y,-0.123,w,0.068,0.081,nickel,steel)
+    b.block(x,0.673,-0.082,w,0.054,0.022,brass,steel)
   }
-  for (const y of [0.051, 2.284]) b.block(0, y, -0.064, 7.6, 0.058, 0.083, nickel, steel)
-  b.block(0, 1.17, -4.419, 7.472, 2.296, 0.09, porcelain)
+  b.block(0,1.169,-4.595,8.663,2.289,0.091,porcelain)
 }
 
 const fabrics = ['#73354b', '#e7b296', '#40695f', '#40435c']
@@ -65,8 +65,34 @@ const pouchPrints = fabrics.map((bg, i) => print(132, 84, (c, w, h) => {
   label(c, 'iicot', 66, 42, 13, '#673936', 600, 'center')
 }))
 
+function indoorCards(b: Shop) {
+  for (const side of [-1, 1]) {
+    const u = side * 0.638
+    b.block(u, 1.61, 0.029, 1.243, 0.08, 0.056, porcelain, glaze)
+    b.stamp(side > 0 ? earring : clip, u, 1.61, 0.062, 0.413, 0.076)
+    for (let row = 0; row < 4; row++) {
+      const y = 0.94 + 0.163 * row
+      b.block(u, y + 0.077, 0.015, 1.193, 0.009, 0.017, brass, steel)
+      for (let j = 0; j < 7; j++) {
+        const x = u + (j - 3) * 0.17, tint = shades[(row + j) % shades.length]
+        b.block(x, y, 0.032, 0.149, 0.141, 0.015, j % 3 ? porcelain : 0x513335)
+        b.block(x, y + 0.065, 0.047, 0.014, 0.024, 0.008, brass, steel)
+        if (side > 0) for (const half of [-1, 1]) {
+          b.block(x + half * 0.033, y + 0.008, 0.055, 0.007, 0.056, 0.009, brass, steel)
+          b.block(x + half * 0.033, y - 0.024, 0.056, 0.032, 0.032, 0.027,
+            (row + j) % 2 ? tint : brass, glaze, 0, 0, pi / 4)
+        } else {
+          b.block(x, y, 0.051, 0.122, 0.048, 0.019, tint, glaze, 0, 0, 0.31)
+          b.block(x, y, 0.064, 0.085, 0.006, 0.007, brass, steel, 0, 0, 0.31)
+        }
+      }
+    }
+  }
+}
+
 function accessories(b: Shop) {
   cabinet(b, 2.61, 0.817, 0.782, 4)
+  indoorCards(b.at({ x: 0, z: -0.321, yaw: pi }))
   // Rows of cards suspended from rails, with paired drops, hoops, bows and comb clips.
   for (const s of [-1, 1]) {
     const center = 0.638 * s
@@ -279,13 +305,16 @@ function backBar(b: Shop, index: number) {
 
 export function iicot(b: Shop): void {
   glazing(b)
-  accessories(b.at({ x: -2.37, z: -0.54, yaw: 0 }))
-  scarves(b.at({ x: 1.542, z: -0.65, yaw: 0 }))
-  makeup(b.at({ x: 2.91, z: -0.54, yaw: 0 }))
-  for (const s of [-1, 1]) bags(b.at({ x: s * 3.733, z: -2.44, yaw: -s * side }), s + 1)
-  for (let i = 0; i < cosmetics.length; i++) backBar(b.at({ x: (i - 2.5) * 1.206, z: -4.157, yaw: 0 }), i)
-  // Keep the middle of the two glass leaves clear up to the till.
-  const till = b.at({ x: 0, z: -1.91, yaw: 0 })
+  accessories(b.at(display.left))
+  scarves(b.at(display.shawls))
+  makeup(b.at(display.right))
+  for (const f of display.bags) {
+    const s=Math.sign(f.x)
+    bags(b.at({x:f.x+s*0.187,z:f.z,yaw:-s*side}),s+1)
+  }
+  for (let i=0;i<cosmetics.length;i++)
+    backBar(b.at({x:(i-2.5)*1.206,z:display.shelves.z,yaw:0}),i)
+  const till=b.at(display.till)
   cabinet(till, 1.52, 0.933, 0.646, 3)
   terminal(till, -0.31, 0.933, -0.03, payment)
   till.block(0.44, 0.947, 0.184, 0.247, 0.028, 0.172, walnut, glaze)

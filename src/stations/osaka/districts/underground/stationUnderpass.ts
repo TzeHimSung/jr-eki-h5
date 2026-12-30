@@ -100,14 +100,15 @@ export function stationUnderpass(g: T.Group) {
   portalBanner(b, -18, -60.6, 0, 4.6, 'LUCUA 1100  B1', 'ルクア イーレ B1  バルチカ・フード', 'lucua')
   portalBanner(b, 10, -60.6, 0, 4.6, 'LUCUA  B1', 'ルクア B1  スイーツ・ファッション', 'lucua')
 
-  // Central North B1 double-sided hanging wayfinding
+  // Walkers heading east see the west-facing side. Returning from M16,
+  // turn north at LUCUA for Grand Front and the Umekita gate passage.
   umedaHangingSign(b, {
     x: -3,
     y: 3.16,
     z: -72,
     w: 4.8,
     h: 0.84,
-    rot: halfPi,
+    rot: -halfPi,
     ceilingY: 4.12,
     theme: 'umedaTransit',
     front: { jp: '御堂筋線 梅田駅・阪急電車', en: 'Midosuji Line Umeda / Hankyu', badges: ['M16', 'HK'], arrow: 'up' },
@@ -116,7 +117,8 @@ export function stationUnderpass(g: T.Group) {
       jp: 'グランフロント大阪・うめきた地下口',
       en: 'Grand Front Osaka / JR Umekita Gate',
       badges: ['JR'],
-      arrow: 'up',
+      arrow: 'right',
+      arrowSide: 'right',
     },
   })
   umedaHangingSign(b, {
@@ -125,7 +127,7 @@ export function stationUnderpass(g: T.Group) {
     z: -72,
     w: 4.8,
     h: 0.84,
-    rot: halfPi,
+    rot: -halfPi,
     ceilingY: 4.12,
     theme: 'umedaTransit',
     front: { jp: '御堂筋線 梅田駅・ヨドバシ梅田', en: 'Umeda Sta. / Yodobashi Umeda', badges: ['M16'], arrow: 'up' },
@@ -137,7 +139,7 @@ export function stationUnderpass(g: T.Group) {
     z: -97,
     w: 4.6,
     h: 0.82,
-    rot: halfPi,
+    rot: -halfPi,
     ceilingY: 4.12,
     theme: 'umedaTransit',
     front: { jp: 'LINKS UMEDA・阪急大阪梅田駅', en: 'LINKS UMEDA / Hankyu Osaka-Umeda', badges: ['HK'], arrow: 'up' },
@@ -149,7 +151,7 @@ export function stationUnderpass(g: T.Group) {
     z: -110,
     w: 4.6,
     h: 0.82,
-    rot: pi,
+    rot: 0,
     ceilingY: 4.12,
     theme: 'grandFront',
     front: { jp: 'うめきた地下口・グランフロント大阪', en: 'JR Umekita Gate / Grand Front', badges: ['JR'], arrow: 'up' },
@@ -167,7 +169,7 @@ export function stationUnderpass(g: T.Group) {
     z: -133,
     w: 4.8,
     h: 0.84,
-    rot: -halfPi,
+    rot: halfPi,
     ceilingY: 4.12,
     theme: 'umedaTransit',
     front: { jp: 'JR大阪駅 うめきた地下口（21–24番）', en: 'JR Umekita Underground Gate (21–24)', badges: ['JR'], arrow: 'up' },
@@ -186,7 +188,7 @@ export function stationUnderpass(g: T.Group) {
     z: 141,
     w: 5.0,
     h: 0.86,
-    rot: halfPi,
+    rot: -halfPi,
     ceilingY: 4.12,
     theme: 'umedaTransit',
     front: { jp: '阪神梅田本店・ホワイティうめだ・東梅田', en: 'Hanshin / Whity Umeda / Higashi-Umeda', badges: ['HS', 'T20'], arrow: 'up' },

@@ -72,9 +72,14 @@ import {
 import { foodPlan, foodStaff } from './districts/east/depachikaLayout.ts'
 import { marketPlan, marketStaff } from './districts/east/hankyuMarketLayout.ts'
 import { sunDecks, lower as south14, upper as south16 } from './districts/south/sunLayout.ts'
-import { south, waterFrame, waterOn } from './station/southGateLayout.ts'
-import { jrCrossingPlan } from './station/jrCrossingLayout.ts'
-import { bridgeStaff, jrStandPlan, midoStandStaff } from './station/jrStandsLayout.ts'
+import { south, southExitAisle, waterFrame, waterOn } from './station/southGateLayout.ts'
+import { akatsukiPlan } from './station/akatsukiLayout.ts'
+import { tabidachiApron, tabidachiPlan, tabidachiSeats } from './station/tabidachiLayout.ts'
+import { plazaOnFlight, southPlaza } from './station/southPlazaLayout.ts'
+import { jrCrossingPlan, crossingSeats } from './station/jrCrossingLayout.ts'
+import { bridgeStaff, jrStandPlan, midoStandStaff, platformShopStaff } from './station/jrStandsLayout.ts'
+import { bridgeRetail, bridgeRetailStaff, expressChairs, expressRoom, outerHeart } from './station/bridgeRetailLayout.ts'
+import { bridgeServices, bridgeSeats } from './station/bridgeServiceLayout.ts'
 import { menyaSeats } from './station/menyaLayout.ts'
 import { platformAmenityPlan } from './rail/platformAmenitiesLayout.ts'
 import { platformSeats, seatingPlan } from './rail/platformSeating.ts'
@@ -213,7 +218,7 @@ import {
 } from './districts/west/inogate6fLayout.ts'
 import { ino, coffee } from './districts/west/inogateLayout.ts'
 import { greenTransit } from './districts/umekita/greenTransitLayout.ts'
-import { escalatorBanks, transferHall } from './station/midoBeltsLayout.ts'
+import { escalatorBanks, transferHall, midoWells } from './station/midoBeltsLayout.ts'
 import {
   allPaidBankLifts,
   allPaidLiftPlans,
@@ -225,12 +230,12 @@ import {
   paidStationLiftPlans,
   westCorridorLiftPlan,
 } from './lifts/index.ts'
-import { skyCorridor } from './station/skyCorridorLayout.ts'
+import { skyCorridor, westRestrooms } from './station/skyCorridorLayout.ts'
 import { atriumLiftPlan } from './lifts/atriumLiftLayout.ts'
-import { tokiPlazaPlan } from './station/tokiPlazaLayout.ts'
+import { delSoleClerk, tokiPlazaPlan, tokiSeats, turfZones } from './station/tokiPlazaLayout.ts'
 import { crossing, mezzanine, mezzanineY } from './station/jrMezzanine.ts'
 import { platformAccess } from './station/platformAccess.ts'
-import { centralServicePlan, centralServiceStaff, centralPassages } from './station/centralServiceLayout.ts'
+import { centralServicePlan, centralServiceStaff, centralPassages, SERVICE_BOUNDS } from './station/centralServiceLayout.ts'
 import { gateServices } from './station/gateServiceLayout.ts'
 import { hallSeats, hallSeatPlan } from './station/hallSeating.ts'
 import { lostHeight, lostPlan, lostStaff } from './station/lostPropertyLayout.ts'
@@ -242,14 +247,17 @@ import { jrNorthShops, northCoffee, northHeart, jrNorthRooms } from './station/j
 import { entreePlan, entreeBounds, entreeStaff } from './station/entreeLayout.ts'
 import { pharmacyPlan, pharmacyBounds, pharmacyStaff, pharmacySeats } from './station/courtPharmacyLayout.ts'
 import { palettePlan, paletteBounds, paletteStaff } from './station/laPaletteLayout.ts'
-import { courtHeight, southCourtPlan, southCourtStaff } from './station/southCourtLayout.ts'
+import { courtHeight, southCourtPlan, southCourtStaff, southRetail } from './station/southCourtLayout.ts'
 import { paidServices } from './station/paidServices.ts'
+import { groundServices } from './station/groundServicesLayout.ts'
 import { eastServicePlan } from './station/centralEastLayout.ts'
 import { centralCarePlan } from './station/centralCareLayout.ts'
 import { dotHealthPlan, dotHealthSeats, dotHealthStaff } from './station/dotHealthLayout.ts'
 import {
   ekiMarcheMeetingPoints,
   ekiMarchePlan,
+  ekiMarcheSeats,
+  ekiMarcheRooms,
   ekiMarcheStaff,
 } from './districts/station/ekiMarcheLayout.ts'
 import {
@@ -258,10 +266,14 @@ import {
   crostPlan,
   crostQb,
   qbSeats,
+  crostSeats,
+  crostCustomerRooms,
   crostStaff,
 } from './districts/underground/crostLayout.ts'
 import {
   westGateMeetingPoints,
+  umestSeats,
+  umestCustomerRooms,
   westGatePlan,
   westGateStaff,
 } from './station/westGateLayout.ts'
@@ -275,8 +287,10 @@ import {
   umekitaLaboPlan,
   umekitaLaboStaff,
 } from './station/umekitaLaboLayout.ts'
+import { streetExitOnFlight, umekitaExitPlan } from './station/umekitaExits.ts'
 import {
   m2AmenitiesPlan,
+  m2Seats,
   m2MeetingPoints,
   m2Staff,
 } from './station/m2AmenitiesLayout.ts'
@@ -312,7 +326,7 @@ import {
 } from './districts/south/granviaLayout.ts'
 import { westDecks } from './lifts/westLiftLayout.ts'
 import { linkHall, transferPlan, westBank } from './station/westTransferLayout.ts'
-import { midoLanding } from './station/midoLandingLayout.ts'
+import { midoLanding, midoLoopAprons, qbM2Seats } from './station/midoLandingLayout.ts'
 import { midoNorth } from './station/midoNorthLayout.ts'
 import { midoStreet } from './station/midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './city/forecourtLayout.ts'
@@ -331,6 +345,11 @@ export const seats = [
   ...platformSeats, ...waitingSeats, ...dotHealthSeats, ...hallSeats, ...northCourtSeats,
   ...pharmacySeats, ...eastDiningSeats, ...menyaSeats, ...qbSeats, ...midoSeats, ...midoNoodles.dining.seats,
   ...northCoffee.dining.seats,
+  ...crossingSeats, ...qbM2Seats, ...ekiMarcheSeats, ...crostSeats,
+  ...m2Seats, ...expressChairs, ...umestSeats,
+  ...bridgeSeats,
+  ...tokiSeats,
+  ...tabidachiSeats,
 ]
 export const staff = [
   ...storeStaff,
@@ -345,7 +364,10 @@ export const staff = [
   ...cafeClerks,
   serviceClerk,
   ...bridgeStaff,
+  ...bridgeRetailStaff,
+  delSoleClerk,
   ...midoStandStaff,
+  ...platformShopStaff,
   ...counterStaff(greenPlaceRows),
   ...counterStaff(ggoRows),
   ...ggoSouthUpperStaff,
@@ -445,7 +467,7 @@ places.push(
   ...jrLiftPlan.pins,
   ...paidStationLiftPlans.flatMap((p) => p.pins),
   ...transferPlan.pins,
-  transferHall,
+  ...midoWells.pins,
   ...greenTransit.pins,
   ...ino.pins,
   ...barchica.pins,
@@ -463,6 +485,7 @@ places.push(
   ...herbisLink.pins,
   ...commercialPublicLiftPlans.flatMap((p) => p.pins),
   ...skyCorridor.pins,
+  ...tokiPlazaPlan.pins,
   ...mezzanine.pins,
   ...platformAccess.pins,
   ...westCorridorLiftPlan.pins,
@@ -508,6 +531,8 @@ places.push(
   ...lucuaEastUpperPlan.pins,
   ...jrCrossingPlan.pins,
   ...jrStandPlan.pins,
+  ...bridgeRetail.pins,
+  ...bridgeServices.pins,
   ...platformAmenityPlan.pins,
   ...seatingPlan.pins,
   ...platformServices.pins,
@@ -527,6 +552,7 @@ places.push(
   ...palettePlan.pins,
   ...southCourtPlan.pins,
   ...paidServices.pins,
+  ...groundServices.pins,
   ...eastServicePlan.pins,
   ...centralCarePlan.pins,
   ...dotHealthPlan.pins,
@@ -535,6 +561,7 @@ places.push(
   ...westGatePlan.pins,
   ...midoSouthDetailsPlan.pins,
   ...umekitaLaboPlan.pins,
+  ...umekitaExitPlan.pins,
   ...m2AmenitiesPlan.pins,
   ...daimaruBasementPlan.pins,
   ...daimaruLowPlan.pins,
@@ -542,6 +569,9 @@ places.push(
   ...lucuaSouth1011Plan.pins,
   ...lucuaSouth1213Plan.pins,
   ...granviaPlan.pins,
+  ...akatsukiPlan.pins,
+  ...tabidachiPlan.pins,
+  ...southPlaza.pins,
 )
 at(0, -64, -155, 'umekitaPlaza', 'view')
 at(0, -169, -221, 'grandGreen', 'view')
@@ -685,7 +715,10 @@ export const navZones: readonly NavZone[] = [
   // The customer aisles are destinations, not public transit links.
   // Reuse the south commercial flag: a query includes both endpoints'
   // sectors, while long routes need not explore every rack and table.
-  ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds, ...midoCustomerRooms, ...jrNorthRooms].map(
+  ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds,
+    { ...SERVICE_BOUNDS,y:0 }, ...southRetail.map(r=>({...r,y:0})),
+    outerHeart.room,westRestrooms,{...turfZones.find(z=>z.kind==='cafe')!,y:18},
+    ...midoCustomerRooms, ...jrNorthRooms, ...ekiMarcheRooms, ...crostCustomerRooms, ...umestCustomerRooms].map(
     ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),
   ),
   // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
@@ -1442,7 +1475,14 @@ const jrGateIds = new Set([
   'ekiMarcheGate',
 ])
 const paidPin = new Map(places.map((a) => [a, paid(a)]))
+const concourseZones = [tabidachiApron, southExitAisle, ...centralPassages]
 const publicBridge = areas.filter((a) => a.y === 12 && a.style === 'bridge' && !a.paid)
+const paidBridge = areas.filter((a) => a.y === 12 && a.style === 'bridge' && a.paid)
+const bridgeHall = places.find((a) => a.id === 'bridgeHall3f')!
+const expressMarker = places.find((a) => a.id === 'expressCafe')!
+const midoLoopMarker = places.find((a) => a.id === 'midoLoopM2')!
+const ekiMarker = places.find((a) => a.id === 'ekiMarche')!
+const ekiGate = places.find((a) => a.id === 'ekiMarcheGate')!
 const tokiGallery = [
   ...areas.filter((a) => a.y === 18 && a.style === 'plaza' && !tokiPlazaPlan.areas.includes(a)),
   ...northRoof.areas.filter((a) => a.y === 18),
@@ -1464,6 +1504,8 @@ const platformShops = places.filter(
   (a) => !a.arrival && (a.y === 6 || a.y === -12) && !a.id.startsWith('track') && !paidLiftPins.has(a) && paidPin.get(a),
 )
 export function zone(p: Pos) {
+  const streetExit = streetExitOnFlight(p)
+  if (streetExit) return streetExit
   const floor = levels[floorIndex(p.y, p)]
   const inPaid = paid(p)
   for (const { place, area } of customerAreas(p.x, p.z)) {
@@ -1499,6 +1541,9 @@ export function zone(p: Pos) {
     )
       return transferHall
     if (floor === crossingArea.y && contains(crossingArea, p.x, p.z)) return crossingMarker
+    if (floor === midoLoopMarker.y && midoLoopAprons.some((a) => contains(a, p.x, p.z))) return midoLoopMarker
+    if (floor === bridgeHall.y && paidBridge.some((a) => contains(a, p.x, p.z)))
+      return contains(expressRoom, p.x, p.z) ? expressMarker : bridgeHall
     if (floor === 6 || floor === -12) {
       const shop = platformShops.find((a) => a.y === floor && Math.hypot(a.x - p.x, a.z - p.z) < 3.5)
       if (shop) return shop
@@ -1515,13 +1560,17 @@ export function zone(p: Pos) {
   if (!inPaid) {
     const south = southPassageZone(p, southMarker)
     if (south) return south
+    const plaza = plazaOnFlight(p, floor, localRamps(p.x, p.z))
+    if (plaza) return plaza
     const pubLift = liftAt(publicLiftBanks, p)
     if (pubLift) {
       const door = publicLiftDoors.find(({ pin, bank }) => pin.y === p.y && bank === pubLift)
       if (door) return door.pin
     }
     if (floor === 0) {
-      for (const a of centralPassages) if (contains(a.area,p.x,p.z)) return a.pin
+      for (const a of concourseZones) if (contains(a.area,p.x,p.z)) return a.pin
+      if (ekiMarchePlan.areas.some((a) => a.y === floor && contains(a, p.x, p.z)))
+        return Math.hypot(p.x - ekiGate.x, p.z - ekiGate.z) < 4 ? ekiGate : ekiMarker
     }
     if (floor === 12 && atriumLiftPlan.areas.some((a) => a.y === floor && contains(a, p.x, p.z)))
       return bridgeLandmarks[3]

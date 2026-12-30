@@ -88,6 +88,8 @@ export type Lane = [y: number, x: number, z: number, endX: number, endZ: number,
 
 // Measured to the tread, including 0.56 m for the inclined steel underframe.
 export const underpassHeight = 2.56
+// Maximum horizontal span of a guide segment projected onto the walk mesh.
+export const guideStep = 0.54
 export const newelHalfWidth = 0.075
 // Stringers flare out slightly below the handrail at the last tread.
 export const railMargin = (r: Ramp) => (r.moving ? 0.086 : 0.053)

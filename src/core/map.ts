@@ -1,4 +1,4 @@
-import { beltCenter, inArrival, rampPoint, type Pos, type Place, type Ramp, type Rect, type WalkMap } from './world.ts'
+import { beltCenter, guideStep, inArrival, rampPoint, type Pos, type Place, type Ramp, type Rect, type WalkMap } from './world.ts'
 import { dictionaries, getLocale, onLocaleChange, t } from '../i18n/index.ts'
 import type { makeGuide } from './route.ts'
 import { element as el } from './icons.ts'
@@ -41,6 +41,14 @@ export function searchRank(p: Place, term: string) {
   if (names.includes(term)) return 0
   if (names.some((s) => s.startsWith(term))) return 1
   return 2
+}
+
+// The map layer stays selected across buildings, even when their signs
+// give the same landing a different floor number.
+export function selectionFloor(world: Pick<WalkMap, 'floorNames' | 'floorIndex' | 'floorLabel'>, p: Place) {
+  const layer = world.floorNames[world.floorIndex(p.y)]
+  const floor = world.floorLabel(p)
+  return layer === floor ? layer : layer + ' · ' + t('localFloor', { floor })
 }
 
 // Keep detailed premises out of the overview, but never hide an active destination.
@@ -123,10 +131,22 @@ export function atDestination(world: WalkMap, position: Pos, dest: Place) {
       world.paid(position) === world.paid(dest) &&
       world.walkY(position.x, position.y, position.z) === position.y
     )
-  return (
-    Math.hypot(position.x - dest.x, position.y - dest.y, position.z - dest.z) <
-    (dest.id.startsWith('track') ? 1.7 : 2.7)
-  )
+  const dx = dest.x - position.x, dz = dest.z - position.z
+  const distance = Math.hypot(dx, dest.y - position.y, dz)
+  if (distance >= (dest.id.startsWith('track') ? 1.7 : 2.7)) return false
+  // Nearby on the overview does not imply the same side of a wall.
+  // Probe the last few metres using the route's normal walking clearance.
+  const paid = world.paid(dest)
+  if (world.paid(position) !== paid) return false
+  const steps = Math.ceil(distance / guideStep)
+  let y = position.y
+  for (let i = 1; i <= steps; i++) {
+    const x = position.x + dx * i / steps, z = position.z + dz * i / steps
+    const h = world.walkY(x, y, z)
+    if (h === undefined || world.paid({ x, y: h, z }) !== paid) return false
+    y = h
+  }
+  return Math.abs(y - dest.y) < 0.001
 }
 
 export type RouteSummary = {
@@ -585,7 +605,7 @@ export function maps(
         meta = meters + ' m (~' + eta + ' min)'
       }
       selected.querySelector('h2')!.textContent = choice.name[getLocale()]
-      selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)] + ' · ' + choice.jp + ' · ' + meta
+      selected.querySelector('small')!.textContent = selectionFloor(world, choice) + ' · ' + choice.jp + ' · ' + meta
       el('navigate').textContent = t(dest === choice ? 'cancel' : 'navigate')
     }
     for (const { button, place } of destinations) button.classList.toggle('selected', place === choice)

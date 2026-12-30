@@ -8,7 +8,7 @@
 | --- | --- |
 | 第一次进站、查按键或切换语言 | [快速开始](../README.md#快速开始) · [操作](../README.md#操作) |
 | 按路线走一遍 | [七条步行路线](walkthrough.md) · [实机画廊](umeda-progress.md#实机画面) |
-| 接手大阪站与梅田的模型 | [暂停位置与已完成范围](umeda-progress.md) · [尚未完成的工作](umeda-progress.md#接手顺序) |
+| 接手大阪站与梅田的模型 | [本轮建设与验证](umeda-progress.md) · [复验顺序与保留边界](umeda-progress.md#接手顺序) |
 | 核对现场位置、时代和开放范围 | [实景取舍与数据基底](osaka-reference.md) · [分区资料](#分区资料) |
 | 了解并使用离线实景素材子模块 | [子模块说明与使用必要性](development.md#实景素材子模块) · [素材库总览](../references/README.md) · [梅田商业体索引](../references/osaka/INDEX.md) |
 | 修改场景、导航、交互、多站架构或翻译 | [代码入口与多站目录规范](development.md#代码入口) · [导航烘焙](development.md#导航烘焙) · [按风险选测试](development.md#验证矩阵) |

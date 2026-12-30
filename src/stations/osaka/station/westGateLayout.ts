@@ -1,6 +1,8 @@
 import { orientedRect, type Point, type Spawn } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 import { addWestCare, westCare, westCareSolids } from './westCareLayout.ts'
+import { addUmest, umestUnitNames, viaductShop, westFareRuns } from './westGateArcadeLayout.ts'
+export { westFareRuns, westPaidOutline } from './westGateArcadeLayout.ts'
 
 // ============================================================================
 // JR Osaka Station 1F West Gate, Relocated Eki Marche Osaka UMEST (101-103 &
@@ -16,13 +18,9 @@ import { addWestCare, westCare, westCareSolids } from './westCareLayout.ts'
 // 1. "THE FOUNTAIN BOY" is Hirohiko Araki's 2024-07-31 Ø1.98 m LED-backlit
 //    stained-glass disc inside a matte-black sphere + inlaid brushed-stainless
 //    floor plaque fronting JR Osaka Station West Gate (not a bronze statue).
-// 2. UMEST 101-103 sit unpaid immediately north of West Gate (x in [-205.6,-201.35]);
-//    UMEST 201-205 line the unpaid terracotta under-viaduct arcade immediately
-//    outside the x=-172 East Wall (x in [-171.84,-169.00] sidewalk) facing East
-//    toward the live Yotsubashi-suji arterial road (x in [-168.75,-147.25]) and
-//    its south pedestrian crosswalk (z in [41.0,44.8]) linking to Sakurabashi.
-//    201 7-ELEVEN Heart-in JR Osaka Station West sits strictly outside/unpaid
-//    at the SE corner facing the crosswalk.
+// 2. The two north-window counters sell on both sides of the ticket
+//    line. The seating, Akafuku and all five viaduct stores are public.
+//    The paid wall follows the backs of the shops below the stairs.
 // ============================================================================
 
 export const WEST_GATE_Y = 0
@@ -67,8 +65,7 @@ export type UmestTenantSpec = {
   readonly x1: number
   readonly z0: number
   readonly z1: number
-  readonly primaryFace: 'W' | 'E'
-  readonly secondaryFace?: 'S'
+  readonly primaryFace: 'W' | 'E' | 'S'
   readonly bg: string
   readonly fg: string
   readonly accent: string
@@ -175,21 +172,16 @@ export const umestTenants: readonly UmestTenantSpec[] = [
     fg: '#231f1c',
     accent: '#9c2d2a',
   },
-  // East Under-Viaduct Wing (201-205): strictly unpaid/outside gate along the
-  // x=-171.84 west sidewalk facade of Yotsubashi-suji (keeping the full 2.6+ m
-  // terracotta arcade sidewalk x in [-171.56,-169.0] unobstructed!).
+  // Along the west kerb of Yotsubashi-suji. 201 opens onto Exit B;
+  // 202-205 all face the east promenade. The rear line steps around the lifts.
   {
     code: '201',
     wing: 'east',
     jp: 'セブン‐イレブン ハートイン',
     en: '7-ELEVEN Heart-in JR Osaka Sta. West',
     subJp: 'コンビニエンスストア・ATM',
-    x0: -171.84,
-    x1: -171.58,
-    z0: 25.0,
-    z1: 40.6,
-    primaryFace: 'E',
-    secondaryFace: 'S',
+    ...viaductShop('201'),
+    primaryFace: 'S',
     bg: '#f6f7f4',
     fg: '#107046',
     accent: '#ea6a1e',
@@ -200,14 +192,11 @@ export const umestTenants: readonly UmestTenantSpec[] = [
     jp: '串かつ 松葉',
     en: 'Kushikatsu Matsuba',
     subJp: '大阪名物 串かつ立呑み',
-    x0: -171.84,
-    x1: -171.58,
-    z0: 14.2,
-    z1: 24.4,
+    ...viaductShop('202'),
     primaryFace: 'E',
-    bg: '#6d251a',
-    fg: '#fff7e8',
-    accent: '#e2aa4b',
+    bg: '#116949',
+    fg: '#fff9ed',
+    accent: '#cab063',
   },
   {
     code: '203',
@@ -215,10 +204,7 @@ export const umestTenants: readonly UmestTenantSpec[] = [
     jp: 'BRITISH PUB HUB',
     en: 'HUB West Gate Osaka',
     subJp: '英国風パブ・クラフトビール',
-    x0: -171.84,
-    x1: -171.58,
-    z0: -8.6,
-    z1: 6.6,
+    ...viaductShop('203'),
     primaryFace: 'E',
     bg: '#163826',
     fg: '#f7e6b8',
@@ -230,10 +216,7 @@ export const umestTenants: readonly UmestTenantSpec[] = [
     jp: 'たこ家道頓堀くくる',
     en: 'Takoya Dotonbori Kukuru',
     subJp: '大たこ入り たこ焼・明石焼',
-    x0: -171.84,
-    x1: -171.58,
-    z0: -27.8,
-    z1: -16.4,
+    ...viaductShop('204'),
     primaryFace: 'E',
     bg: '#9c2020',
     fg: '#fff7ea',
@@ -245,10 +228,7 @@ export const umestTenants: readonly UmestTenantSpec[] = [
     jp: '焼肉さつま',
     en: 'Yakiniku Satsuma',
     subJp: '大阪焼肉・ホルモン',
-    x0: -171.84,
-    x1: -171.58,
-    z0: -39.6,
-    z1: -28.4,
+    ...viaductShop('205'),
     primaryFace: 'E',
     bg: '#2c1e1a',
     fg: '#fff3df',
@@ -540,9 +520,11 @@ export const westPaidLockerBanks = [
   { id: 'westPaidLockersN', x0: -200.8, x1: -199.65, z0: -47.8, z1: -41.4, h: 2.24, face: 'E' as const },
 ] as const
 
+// Keep the machines on the paid side, clear of the two serving windows.
+const southeast = westFareRuns.find(r=>r.bay==='201')!.x
 export const westPaidVendingBanks = [
-  { id: 'westPaidCuricoN', x0: -200.8, x1: -199.65, z0: -27.2, z1: -22.2, h: 2.08, face: 'E' as const, count: 3 },
-  { id: 'westPaidCuricoSE', x0: -173.45, x1: -172.35, z0: 25.5, z1: 29.5, h: 2.08, face: 'W' as const, count: 2 },
+  { id: 'westPaidCuricoN', x0: -200.8, x1: -199.65, z0: -54.6, z1: -49.6, h: 2.08, face: 'E' as const, count: 3 },
+  { id: 'westPaidCuricoSE', x0: southeast-1.389, x1: southeast-.289, z0: 29.925, z1: 33.925, h: 2.08, face: 'W' as const, count: 2 },
 ] as const
 
 export const westPaidBenches = [
@@ -586,13 +568,14 @@ export const westGateSolids: readonly WestSolidBox[] = [
   ...westExtGatePiers.map((p) => ({ ...p, kind: 'marblePier' as const })),
   { ...westPlazaKioskSpec, kind: 'plazaKiosk' },
 
-  // UMEST West Gate North Wing (101-103): single continuous collision envelope so zero narrow crevices trap players
+  // 102/103 are sales counters only. The neighbouring doughnut shop
+  // has its own glazed return and seating fixtures.
   {
-    id: 'umestNorthWing101_103',
+    id: 'umestNorthWing102_103',
     x0: -205.6,
     x1: -201.35,
     z0: -47.8,
-    z1: -20.6,
+    z1: umestTenants.find(t=>t.code==='101')!.z0,
     h: 3.92,
     kind: 'umestNorthWing',
   },
@@ -672,6 +655,10 @@ export const westGateSolids: readonly WestSolidBox[] = [
 // Ensures third-person camera stays cleanly beneath the faceted ceiling frieze,
 // railway viaduct girders (y=3.68), and West Gate overhead exit/transfer beams.
 export const westGateCameraCeilings: readonly WestCameraCeilingSpec[] = [
+  ...westFareRuns.filter(r=>r.bay!=='wall').map((r,i)=>({
+    id:'westArcadeCeiling'+i, y:0, clear:r.h-.103, top:WEST_CEILING_Y,
+    outline:[[r.x,r.z0],[-171.4,r.z0],[-171.4,r.z1],[r.x,r.z1]] as Point[],
+  })),
   {
     id: 'westCareCeiling',
     y: 0,
@@ -722,12 +709,16 @@ export const westGateCameraCeilings: readonly WestCameraCeilingSpec[] = [
   },
 ] as const
 
+export const westGatePlan = floorplan()
+export const umestLayout = addUmest(westGatePlan,umestTenants)
+export const umestCustomerRooms = umestLayout.interiors
+export const umestSeats = umestLayout.seats
+
 // ── 8. Staff Positions (behind counters / inside glass staffed station office) ──
 export const westGateStaff: readonly WestStaffSpec[] = [
   // Inside West Gate Paid Hall dark-framed glass staffed station office
   { x: -199.95, y: 0, z: 16.4, yaw: Math.PI / 2, role: 'retail' },
-  // UMEST 101-103 counter clerks (facing West out to public promenade)
-  { x: -204.3, y: 0, z: -24.9, yaw: -Math.PI / 2, role: 'retail' },
+  ...umestLayout.staff,
   { x: -204.3, y: 0, z: -33.3, yaw: -Math.PI / 2, role: 'retail' },
   { x: -204.3, y: 0, z: -43.3, yaw: -Math.PI / 2, role: 'retail' },
 ] as const
@@ -745,8 +736,8 @@ export const westGateMeetingPoints: readonly Spawn[] = [
   // Diners & commuters along UMEST 201-205 terracotta arcade sidewalk (x=-170.4)
   { x: -170.35, y: 0, z: 32.5, yaw: -Math.PI / 2 },
   { x: -170.35, y: 0, z: 19.2, yaw: -Math.PI / 2 },
-  { x: -170.35, y: 0, z: -1.0, yaw: -Math.PI / 2 },
-  { x: -170.35, y: 0, z: -22.1, yaw: -Math.PI / 2 },
+  { x: -170.35, y: 0, z: -3.32, yaw: -Math.PI / 2 },
+  { x: -170.35, y: 0, z: -23.64, yaw: -Math.PI / 2 },
   // Commuters waiting at east-side shuttle bus stop under viaduct
   { x: -144.2, y: 0, z: 24.5, yaw: -Math.PI / 2 },
   { x: -144.2, y: 0, z: 26.5, yaw: -Math.PI / 2 },
@@ -756,8 +747,7 @@ export const westGateMeetingPoints: readonly Spawn[] = [
   { x: -184.4, y: 0, z: 27.5, yaw: Math.PI / 2 },
 ] as const
 
-// ── 10. Floorplan Assembly (areas left empty — layout.ts owns continuous 1F slabs) ──
-export const westGatePlan = floorplan()
+// The main station owns the continuous slab and the stepped fare boundary.
 const g = westGatePlan.at()
 
 for (const box of westGateSolids) {
@@ -791,6 +781,16 @@ g.pin(
   'Ise sweets counter north of the cream puff shop, outside the West Gate.',
   { aliases: [akafuku.jp, akafuku.en], arrival: [orientedRect(0, akafuku.x0 - 1, akafukuZ, 1.94, akafuku.z1 - akafuku.z0 - 1, 0)] },
 )
+// Only the public entrance owns an unqualified unit number. The two
+// windows inside the fare line remain searchable with an explicit suffix.
+for (const { code } of umestTenants) {
+  const pin = westGatePlan.pins.find((p) => p.id === 'umest' + code)!
+  const units = umestUnitNames(code)
+  const outside = umestLayout.windows.some(({ store }) => store.code === code)
+    ? units.flatMap((unit) => [unit + ' 改札外', unit + ' 闸外', unit + ' outside'])
+    : []
+  pin.aliases = [...(pin.aliases ?? []), ...units, ...outside]
+}
 g.pin(
   0,
   -218.2,

@@ -4,6 +4,7 @@ import type { Pos } from '../../../core/world.ts'
 import { Shop, print, glaze, wood } from '../districts/interiors/interiorArt.ts'
 import { signMaterial } from '../signage/index.ts'
 import type { Machine } from './publicEquipmentLayout.ts'
+import { servicePanel } from './serviceScreens.ts'
 
 const white = 0xf2f1e8, silver = 0xb2b7b7, ink = 0x202327
 
@@ -15,19 +16,7 @@ function atm(b: Shop, m: Machine) {
   b.block(0,y+0.197,0.342,0.694,0.229,0.033,ink)
   b.block(0,y+1.312,0.22,0.832,0.876,0.109,color,steel)
   b.block(0,y+1.321,0.28,0.595,0.482,0.033,0x191f24)
-  b.stamp(print(220,156,(c,w,h)=>{
-    c.fillStyle='#eaf4ff'
-    c.fillRect(0,0,w,h)
-    c.fillStyle='#'+new T.Color(color).getHexString()
-    c.fillRect(0,0,w,38)
-    label(c,'ATM',w/2,19,27,'#ffffff',720,'center')
-    for (let j=0; j<3; j++) for (let i=0; i<2; i++) {
-      c.fillStyle=j===1?'#c5dca3':'#86b2cc'
-      c.fillRect(9+i*106,45+j*32,96,26)
-      c.fillStyle='#27607b'
-      c.fillRect(28+i*106,57+j*32,56,3)
-    }
-  }),0,y+1.321,0.304,0.556,0.419)
+  servicePanel(b,'atm',0,y+1.321,0.304,0.556,0.419)
   for(const s of [-1,1]) {
     b.soft(0.437*s,y+1.302,0.157,0.065,0.938,0.39,white,steel)
     b.block(s*0.206,y+0.832,0.351,0.259,0.042,0.021,ink)
@@ -80,13 +69,13 @@ function lockers(b: Shop, m: Machine) {
   const express = style === 'pikuraku' || style === 'spacer'
   const color = style === 'pikuraku' ? 0xce3527 : style === 'spacer' ? 0xed6b2b : silver
   const n = Math.max(3, Math.round(w/0.435)), pitch = (w-0.07)/n
-  b.block(0,y+h/2,-0.037,w,h,0.567,0x4a5155,steel)
+  b.block(0,y+h/2+0.006,-0.037,w-0.084,h-0.012,0.567,0x4a5155,steel)
   b.block(0,y+0.075,0.25,w,0.126,0.096,ink,steel)
   for (let i=0; i<n; ++i) {
     const x = pitch * (i-(n-1)/2)
     if (kiosk && i === Math.floor(n*0.62)) {
       b.block(x,y+1.051,0.277,pitch-0.005,1.88,0.089,0x191e23)
-      b.block(x,y+1.52,0.319,pitch-0.055,0.245,0.018,0x74bdda,glow)
+      servicePanel(b,express?'parcel':'locker',x,y+1.52,0.328,pitch-0.055,0.245)
       b.stamp(print(176,88,(c,w,h)=>{
         c.fillStyle='#171e23'
         c.fillRect(0,0,w,h)

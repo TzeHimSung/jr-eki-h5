@@ -53,7 +53,6 @@ export const bookStudio = bookRoom(courtPlan,eastCourt[0])
 export const midoEpisode = episodeRoom(courtPlan,eastCourt[1])
 export const midoIkari = ikariRoom(courtPlan,eastCourt[2])
 export const midoRetailStaff = [...midoHeart.staff,...bookStudio.staff,...midoIkari.staff]
-export const midoCustomerRooms = [midoNoodles,midoHeart,bookStudio,midoEpisode,midoIkari].map(s=>s.inside)
 for (const [a, b] of cafeGlass) bakery.block(0, (a + b) / 2, -0.14, b - a, 0.26, 0, 3.95)
 for (const side of [-1, 1]) bakery.block(0, side * 11.88, -deli.depth / 2, 0.24, deli.depth, 0, 3.98)
 bakery.block(0, 0, -deli.depth + 0.096, deli.width, 0.192, 0, 3.98)
@@ -125,7 +124,7 @@ export const bakeTable = unit(0, -3.79, -5.66, 4.61, 1.93, 0, 1.74)
 export const coffeeBar = unit(0, -10.037, -10.384, 13.62, 3.391, east, 2.77)
 export const smokingBooth = unit(3, 9.411, -16.67, 4.64, 2.821, 0, 2.581)
 type CafeChair = { x:number; z:number; yaw:number }
-export type CafeSeat = ReturnType<typeof unit> & { seats: number; bar: boolean; chairs:CafeChair[] }
+export type CafeSeat = ReturnType<typeof unit> & { seats: number; bar: boolean; chairs:CafeChair[]; endAccess?: -1|1 }
 export const cafeSeats: CafeSeat[] = []
 function seats(y: number, x: number, z: number, n: number, w = 2.13, yaw = 0, bar = false) {
   const d = bar ? 1.36 : n === 2 ? 0.941 : 1.61
@@ -136,14 +135,22 @@ function seats(y: number, x: number, z: number, n: number, w = 2.13, yaw = 0, ba
     for (const offset of n===2?[0]:[-0.402,0.402])
       for (const side of [-1,1]) chairs.push({x:side*0.751,z:offset,yaw:-side*east})
   }
-  cafeSeats.push({ ...unit(y, x, z, w, d, yaw), seats: n, bar, chairs })
+  const table: CafeSeat = { ...unit(y, x, z, w, d, yaw), seats: n, bar, chairs }
+  cafeSeats.push(table)
+  return table
 }
 // Use the operator's total. The exact split and individual tables are
 // estimates based on the window counter and wide centre aisles in photos.
 seats(0, -8.76, -1.071, 6, 5.36, 0, true)
 seats(0, 4.78, -1.071, 11, 11.83, 0, true)
-for (const u of [0.59, 4.37]) seats(0, u, -5.61, 2)
-for (const u of [-5.36, -1.86, 1.64, 5.14]) for (const v of [-9.66, -12.73, -15.8]) seats(0, u, v, 4)
+// Alongside the bread island and the foot of the stairs the clear
+// approach is at the end of the table, not directly behind the chair.
+seats(0, 0.59, -5.61, 2).endAccess = -1
+seats(0, 4.37, -5.61, 2)
+for (const u of [-5.36, -1.86, 1.64, 5.14]) for (const v of [-9.66, -12.73, -15.8]) {
+  const table = seats(0, u, v, 4)
+  if (u === 5.14 && v === -9.66) table.endAccess = 1
+}
 // Reserve a full end aisle around the first row. A 0.77 m gap admitted
 // a standing capsule but not the eroded navigation mesh by the railing.
 for (const u of [-9.55, -6.08, -2.61, 0.86, 4.33]) for (const v of [-7.92, -10.98, -14.04]) seats(3, u, v, 4)
@@ -153,9 +160,9 @@ export const midoSeats = cafeSeats.flatMap((f,i) => {
   const frame = {x,z,yaw:deli.yaw+f.yaw}
   return f.chairs.map((c,j) => {
     const id = (f.y===0?'deliMido':'deliLoft')+':'+i+':'+j
-    // Approach from behind each chair, leaving the central table solid.
+    const aisle = Math.sign(c.x) === f.endAccess ? (c.z > 0 ? 1 : -1) * f.d / 2 : c.z
     const seat = chair(frame,id,f.y,c.x,c.z,c.yaw,f.bar?0.784:0.534,
-      f.bar?c.x:Math.sign(c.x)*1.448, f.bar?-1.172:c.z)
+      f.bar?c.x:Math.sign(c.x)*1.448, f.bar?-1.172:aisle)
     if (f.bar) seat.sidestep=0.38
     return seat
   })
@@ -165,6 +172,10 @@ const cafeRoom = (y:number,front:number) => ({
 })
 const mainRoom = cafeRoom(0,0.314)
 export const midoLoft = cafeRoom(3,loftEdge)
+export const midoCustomerRooms = [
+  ...[midoNoodles,midoHeart,bookStudio,midoEpisode,midoIkari].map(s=>s.inside),
+  mainRoom,midoLoft,
+]
 for (const room of [mainRoom,midoLoft]) encloseSeats(midoSeats.filter(s=>s.y===room.y),room)
 export const cafeStaff = [-4.84, -1.537, 1.43, 4.728].map((u, i) => {
   const [x, z] = bakery.point(coffeeBar.x - 0.081, coffeeBar.z - u)

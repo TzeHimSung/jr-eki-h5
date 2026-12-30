@@ -36,6 +36,8 @@ const ELEVATED_GATE_IDS = new Set([
   'southGate',
   'southTicketGate',
   'bridgeGate',
+  'bridgeHall3f',
+  'midoLoopM2',
   'ekiMarcheGate',
   'midoPlatforms',
   'midoEleven',

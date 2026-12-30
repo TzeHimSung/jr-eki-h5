@@ -1,3 +1,4 @@
+import type { Point } from '../../../../core/world.ts'
 import { floorplan } from '../../../../kit/floorplan.ts'
 
 export const carillon = floorplan()
@@ -11,6 +12,15 @@ deck.block(6, carillonClock.x, carillonClock.z, benchWidth, benchWidth, carillon
 // The public platform reaches the east facade of the building and bows gently
 // at the southeast corner (OSM w1313244354) to form the landing for the open-air
 // staircase up to the North Gate 3F east viewing deck.
+export const carillonSouth = -56
+export const carillonBow: Point[] = [
+  [143.84, -64.2],
+  [145.1, -62.5],
+  [145.8, -60.6],
+  [145.8, -58.6],
+  [145.1, -56.9],
+  [143.7, carillonSouth],
+]
 deck.polygon(
   6,
   [
@@ -19,13 +29,8 @@ deck.polygon(
     [146, -78.18],
     [144.82, -76.18],
     [143.84, -73.46],
-    [143.84, -64.2],
-    [145.1, -62.5],
-    [145.8, -60.6],
-    [145.8, -58.6],
-    [145.1, -56.9],
-    [143.7, -56.0],
-    [131.61, -56.0],
+    ...carillonBow,
+    [131.61, carillonSouth],
     [131.61, -59.97],
     [119.56, -59.97],
   ],

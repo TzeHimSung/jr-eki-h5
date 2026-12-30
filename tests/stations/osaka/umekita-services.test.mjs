@@ -6,6 +6,9 @@ import { Raycaster, Scene, Vector3 } from 'three'
 import { localPoint } from '../../../src/core/world.ts'
 import { atDestination, searchRank } from '../../../src/core/map.ts'
 import { makeGuide } from '../../../src/core/route.ts'
+import { seatAt } from '../../../src/core/seating.ts'
+import { laboExhibit } from '../../../src/stations/osaka/station/laboExhibit.ts'
+import { platformDirection } from '../../../src/stations/osaka/signage/platformDirections.ts'
 import { umekitaFrame as f } from '../../../src/stations/osaka/station/jrGateLayout.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 
@@ -22,6 +25,10 @@ test('Every Umekita hall service has a distinct three-language stop on its own s
   const guide = await makeGuide(w, async (file) => gunzipSync(readFileSync('public/stations/osaka/' + file)))
   t.after(guide.dispose)
   const ids = [...publicIds, ...paidIds]
+  for (const term of ['定期券','定期票','commuter pass']) {
+    const matches=publicIds.filter(id=>searchRank(pin(id), term)===0)
+    assert.deepEqual(matches,['umekitaMidori'],term+' at the regular green machine, not Plus')
+  }
   for (const id of ids) {
     const p = pin(id)
     assert.ok(p?.arrival, id)
@@ -52,6 +59,60 @@ test('Every Umekita hall service has a distinct three-language stop on its own s
   assert.equal(w.walkY(centre.x, centre.y, centre.z), -6, 'no freestanding staffed information booth')
 })
 
+test('The first arrival at each B1 bench or work booth offers its own seat, including both LABO rows', async (t) => {
+  const guide = await makeGuide(w, async (file) => gunzipSync(readFileSync('public/stations/osaka/' + file)))
+  t.after(guide.dispose)
+  const early = []
+  for (const [id, count, prefixes] of [
+    ['umekitaBenchNorth', 7, ['unpaidBenchN']],
+    ['umekitaBenchSouth', 7, ['unpaidBenchS']],
+    ['umekitaWestSeats', 8, ['umekitaPaidWestBench']],
+    ['umekitaLaboSeats', 8, ['laboBenchN', 'laboBenchS']],
+    ['umekitaBooth1', 1, ['umekitaBooth1']],
+    ['umekitaBooth2', 1, ['umekitaBooth2']],
+  ]) {
+    const p = pin(id)
+    const seats = w.seats.filter((s) => prefixes.some((prefix) => s.id.startsWith(prefix + ':')))
+    assert.equal(seats.length, count, id)
+    const ready = (q) => seats.includes(seatAt(w, q)) && !laboExhibit.at(q)
+    for (const s of seats) {
+      assert.ok(atDestination(w, s.stand, p) && seatAt(w, s.stand) === s, s.id)
+      assert.equal(w.zone(s.stand), p)
+    }
+    // Stopping a short stride before the marker must work from either end.
+    for (let i = 0; i < 12; i++) {
+      const angle = i * Math.PI / 6
+      const q = { x: p.x + 0.28 * Math.cos(angle), y: p.y, z: p.z + 0.28 * Math.sin(angle) }
+      assert.ok(atDestination(w, q, p) && ready(q), id)
+    }
+    const route = guide(p)(w.start)
+    assert.ok(route.length && ready(route.at(-1)), id)
+    let first
+    for (let i = 1; i < route.length && !first; i++) {
+      const a = route[i - 1], b = route[i]
+      if (a.y !== p.y || b.y !== p.y) continue
+      for (let j = 1; j <= 16; j++) {
+        const q = new Vector3().copy(a).lerp(b, j / 16)
+        if (atDestination(w, q, p)) {
+          first = q
+          break
+        }
+      }
+    }
+    assert.ok(first, id)
+    if (!ready(first)) early.push(id + ' on approach')
+    for (const a of p.arrival) {
+      let misses = 0
+      for (let x = a.x0; x < a.x1; x += 0.055) for (let z = a.z0; z < a.z1; z += 0.055) {
+        const q = { x, y: p.y, z }
+        if (atDestination(w, q, p) && !ready(q)) misses++
+      }
+      if (misses) early.push(id + ' inside arrival: ' + misses)
+    }
+  }
+  assert.deepEqual(early, [])
+})
+
 test('Two continuous tactile networks stay on the correct side and reach the actual doors', async () => {
   const { umekitaGuidance } = await import('../../../src/stations/osaka/station/umekitaServiceLayout.ts')
   const { umekitaCareApproach } = await import('../../../src/stations/osaka/station/umekitaCareLayout.ts')
@@ -78,8 +139,11 @@ test('Two continuous tactile networks stay on the correct side and reach the act
 })
 
 test('The central columns frame the two platform banks and the return route to 1–11', async () => {
-  const ctx = new Proxy({}, { get: () => () => ctx })
-  globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
+  globalThis.document = { createElement() {
+    const words = []
+    const ctx = new Proxy({ fillText: (text, x, y) => words.push({ text, x, y }) }, { get: (o, k) => o[k] ?? (() => ctx) })
+    return { words, getContext: () => ctx }
+  } }
   const { umekitaLaboArt } = await import('../../../src/stations/osaka/station/umekitaLaboArt.ts')
   const scene = new Scene()
   umekitaLaboArt(scene)(0, at(-32, 3))
@@ -94,6 +158,14 @@ test('The central columns frame the two platform banks and the return route to 1
     assert.deepEqual(meta?.arrows, side === 1 ? ['left', 'right'] : ['up', 'right'])
     for (const name of side === 1 ? ['21・22', '23・24'] : ['1–11', 'うめきた地下出口'])
       assert.ok(meta.texts.includes(name))
+    if (side === 1) {
+      const { words, width, height } = hit.object.material.map.image
+      for (const n of [21, 22, 23, 24]) {
+        const row = words.filter(({ x, y }) => (x < width / 2) === (n <= 22) && (y < height / 2) === (n % 2 === 1))
+        for (const s of [String(n), ...platformDirection(n).to])
+          assert.ok(row.some(({ text }) => text === s), 'Platform ' + n + ' needs its own direction: ' + s)
+      }
+    }
   }
 })
 

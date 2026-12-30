@@ -220,6 +220,28 @@ test('UMEDA SKY BUILDING Christmas 2026 renders animated 25 m Starlight LED tree
   assert.ok(!c0.equals(c1), 'Starlight LED mapping colors should animate over time')
 })
 
+test('The Sky Building lights resume safely when a long visit leaves JR Umekita exit 1', async () => {
+  const { umekitaExitViews } = await import('../../../src/stations/osaka/station/umekitaExits.ts')
+  const point = (suffix) => {
+    const [, x, y, z] = umekitaExitViews.find(([name]) => name.endsWith(suffix))
+    return { x, y, z }
+  }
+  const stairs = point('b1-one-steps'), street = point('1f-one-lip')
+  await render(0, street)
+  const leds = scene.getObjectByName('Sky Building Starlight LEDs')
+  assert.ok(leds?.instanceColor)
+  const colors = leds.instanceColor
+  // The first light used to cross a negative palette index at 277.805 s.
+  for (const time of [277.804, 277.806, 300, 600, 3600, 86400]) {
+    const version = colors.version
+    await render(time - 0.001, stairs)
+    assert.equal(colors.version, version, 'inactive underground')
+    await render(time, street)
+    assert.ok(colors.version > version, 'resumed at ' + time)
+    assert.ok(colors.array.every(Number.isFinite), 'finite RGB values at ' + time)
+  }
+})
+
 test('HEP FIVE entrance forecourt hosts BEYOND KAWAII CHRISTMAS 2026 Tokachi fir tree', async () => {
   const { five, hepTree, sitePoint } = await import('../../../src/stations/osaka/districts/umekita/landmarkLayout.ts')
   const w = await import('../../../src/stations/osaka/world.ts')

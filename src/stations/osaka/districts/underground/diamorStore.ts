@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, contact, glow, label, random, steel } from '../../../../core/art.ts'
+import { moduleCanvas, contact, glow, label, random, steel } from '../../../../core/art.ts'
 import { capIsland, capWall } from './diamorCaps.ts'
 import { capFronts, capIslands } from './diamorNorthLayout.ts'
 import {
@@ -61,7 +61,7 @@ const opening = print(496, 630, (c, w, h) => {
 const terrazzo = new T.MeshStandardMaterial({
   roughness: 0.366,
   metalness: 0.108,
-  map: canvas(768, 384, (c) => {
+  map: moduleCanvas(768, 384, (c) => {
     const r = random(245)
     c.fillStyle = '#99988f'
     c.fillRect(0, 0, 768, 384)

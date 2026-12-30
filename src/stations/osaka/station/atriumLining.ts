@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, random, steel } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, moduleCanvas, random, steel } from '../../../core/art.ts'
 
 const plane = new T.PlaneGeometry()
 const spot = new T.CylinderGeometry(0.5, 0.5, 1, 12)
@@ -8,8 +8,8 @@ const trim = 0xa59783
 
 // Brushed metal catches light at grazing angles. Paint the slow changes of
 // tone once; use real returns at edges rather than relief on every rib.
-export function ribbedMetal(name: string, tones: string[], step: number, across = false) {
-  const map = canvas(1024, 1024, (c) => {
+export function ribbedMetal(name: string, tones: string[], step: number, across = false, makeMap = canvas) {
+  const map = makeMap(1024, 1024, (c) => {
     const rng = random(63)
     c.scale(2, 2)
     const g = c.createLinearGradient(0, 0, 63, 512)
@@ -40,7 +40,7 @@ const panel = new T.MeshStandardMaterial({
   roughness: 0.48,
   metalness: 0.33,
   emissive: 0x504235,
-  map: canvas(256, 384, (c) => {
+  map: moduleCanvas(256, 384, (c) => {
     const rng = random(123)
     const g = c.createLinearGradient(0, 0, 80, 384)
     g.addColorStop(0, '#8a7c6c')
@@ -63,7 +63,7 @@ const panel = new T.MeshStandardMaterial({
 
 const seasonal = new T.MeshBasicMaterial({
   name: 'Atrium season prints',
-  map: canvas(896, 448, (c) => {
+  map: moduleCanvas(896, 448, (c) => {
     // Original winter city print, not the event or advertiser in the photo.
     const sky = c.createLinearGradient(0, 0, 0, 423)
     sky.addColorStop(0, '#1c4e88')

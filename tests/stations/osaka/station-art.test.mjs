@@ -2,6 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Box3, Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { clocks, fixtures, ramps, start } from '../../../src/stations/osaka/layout.ts'
+import { plazaLamps } from '../../../src/stations/osaka/station/tokiPlazaLayout.ts'
 import { bridgeLine, gates } from '../../../src/stations/osaka/station/jrGateLayout.ts'
 import { southGatePublicFacilities } from '../../../src/stations/osaka/station/midoSouthDetailsLayout.ts'
 
@@ -248,16 +249,14 @@ test('the meeting clocks have opposite dials, foil side medallions and the speci
 
 test('the plaza lamps and the northern cafe follow walkable fixture locations', () => {
   const plaza = fixtures.filter((f) => f.y === 18)
-  const cafe = plaza.find((f) => f.x1 - f.x0 === 6)
+  const cafe = plaza.find((f) => f.x0<14.7&&f.x1>14.7 && f.z0<-24&&f.z1>-24)
   const z = (cafe.z0 + cafe.z1) / 2
   assert.equal(z, clocks.find((c) => c.gold).z)
   const inside = new Raycaster(new Vector3(14.7, 19.15, z), new Vector3(0, 1, 0), 0, 2.9)
   assert.ok(inside.intersectObjects(meshes, false).length, 'missing cafe canopy')
-  const lamps = plaza.filter((f) => Math.abs(f.x1 - f.x0 - 0.52) < 0.01)
-  assert.equal(lamps.length, 22)
-  for (const f of lamps) {
-    const x = (f.x0 + f.x1) / 2,
-      z = (f.z0 + f.z1) / 2
+  assert.equal(plazaLamps.length,22)
+  for(const {x,z} of plazaLamps){
+    assert.ok(plaza.some(f=>f.x0<x&&f.x1>x&&f.z0<z&&f.z1>z),'missing lamp footprint')
     const lamp = new Raycaster(new Vector3(x, 19.24, z - 1), new Vector3(0, 0, 1), 0, 1)
     assert.ok(lamp.intersectObjects(meshes, false).length, 'missing lamp at ' + [x, z])
   }

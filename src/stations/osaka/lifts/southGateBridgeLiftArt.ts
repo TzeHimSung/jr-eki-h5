@@ -23,6 +23,7 @@ const stoneMat = new T.MeshStandardMaterial({
 })
 
 const shaftGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0x9ec0cd,
   transparent: true,
   opacity: 0.24,

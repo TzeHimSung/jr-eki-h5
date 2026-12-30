@@ -16,14 +16,17 @@ import {
   warm,
 } from '../../../core/art.ts'
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
-import { areas, fixtures, ramps } from '../layout.ts'
+import { areas, ramps } from '../layout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
 import { bridgeConcourseArt } from './bridgeConcourseArt.ts'
+import { stationEntrances } from './stationEntrances.ts'
 import { tokiPlaza2026 } from './tokiPlaza2026.ts'
+import { kiosk, plazaLamps, tokiPlanterBenches } from './tokiPlazaLayout.ts'
+import { delSoleTerrace } from './delSoleTerrace.ts'
 import { signMaterial } from '../signage/index.ts'
 import { lucua1100Soffit2Cuts, subtractBoxes } from '../districts/north/lucua1100MidLayout.ts'
 import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
@@ -705,14 +708,7 @@ function cafe(b: Batch) {
   const walnut = 0x774b35,
     cream = 0xe6d8bb,
     bronze = 0x40372e
-  const f = fixtures.find(
-    (f) =>
-      f.y === 18 &&
-      f.x1 - f.x0 === 6 &&
-      Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
-      Math.abs((f.z0 + f.z1) / 2) < 42,
-  )!
-  const z = (f.z0 + f.z1) / 2
+  const { z } = kiosk
   const fascia = new T.MeshBasicMaterial({
     map: canvas(1024, 128, (c) => {
       const gold = c.createLinearGradient(0, 0, 0, 128)
@@ -734,8 +730,12 @@ function cafe(b: Batch) {
     }),
   })
   contact(b, 13.7, 18, z, 9.8, 13.9)
-  b.block(14.75, 18.52, z, 3.72, 1.04, 9.62, walnut)
-  b.block(14.75, 19.07, z, 3.87, 0.11, 9.72, cream)
+  // Work aisle behind a thin west counter, with closed north and south returns.
+  b.block(13.264, 18.52, z, 0.778, 1.04, 9.62, walnut)
+  b.block(13.254, 19.07, z, 0.891, 0.11, 9.72, cream)
+  for (const side of [-1,1]) b.block(15.065,18.529,z+4.759*side,2.944,1.049,0.118,0x697775,steel)
+  b.block(16.495,18.521,z,0.174,1.042,9.665,bronze,steel)
+  b.block(16.023,19.047,z,0.965,0.103,9.418,cream,steel)
   b.block(16.52, 20.14, z, 0.24, 2.15, 9.59, bronze)
   b.block(14.13, 21.46, z, 4.98, 0.71, 9.98, bronze, steel)
   b.block(14.13, 21.102, z, 4.95, 0.047, 9.95, 0xba794a)
@@ -771,15 +771,16 @@ function cafe(b: Batch) {
   for (const s of [-1, 1]) {
     const Z = z + s * 4.76,
       yaw = s > 0 ? 0 : Math.PI
-    b.wall(11.619, 21.46, z + 2.47 * s, 4.94, 0.616, -Math.PI / 2, fascia)
-    b.wall(14.15, 21.46, z + s * 5.002, 4.94, 0.616, yaw, fascia)
+    if(s<0)b.wall(14.15, 21.46, z + s * 5.002, 4.94, 0.616, yaw, fascia)
     b.wall(14.63, 22.24, z + s * 4.338, 2.91, 0.63, yaw, coffee)
     b.block(14.7 + 0.86 * s, 23.051, z, 1.9, 0.091, 8.69, 0x423630, steel, 0, 0, -s * 0.29)
     for (let j = 0; j < 24; j++)
       b.block(13.01 + j * 0.147, 22.293, z + 4.283 * s, 0.045, 0.916, 0.042, 0x5d4637, steel)
     b.block(14.74, 20.1, Z, 3.53, 2.06, 0.076, 0x8eabb1, glass)
-    b.block(14.74, 19.431, Z + s * 0.125, 0.859, 1.196, 0.091, bronze, steel)
-    b.wall(14.74, 19.431, Z + s * 0.174, 0.804, 1.106, yaw, menu)
+    if(s<0) {
+      b.block(14.74,19.691,Z+s*0.125,0.859,1.196,0.091,bronze,steel)
+      b.wall(14.74,19.691,Z+s*0.174,0.804,1.106,yaw,menu)
+    }
     b.block(13.04, 20.1, Z, 0.1, 2.06, 0.111, bronze, steel)
     b.block(15.93, 20.983, z + 2.473 * s, 0.21, 0.103, 4.293, 0xffeebc, glow)
     b.block(16.337, 20.077, z + 2.724 * s, 0.067, 1.885, 3.98, 0x93613e, glow)
@@ -816,31 +817,6 @@ function cafe(b: Batch) {
     if (h < 19.7)
       for (let k = 0; k < 6; k++)
         b.dot(13.31, h + 0.086, z + 1 + 0.4 * k, 0.29, 0.151, 0.224, 0xd39b59, solid, true)
-  }
-  const seat = new T.CylinderGeometry(0.5, 0.5, 1, 20)
-  for (const Z of [z - 3.12, z, z + 3.12]) {
-    const x = 11.524
-    b.block(x, 18.793, Z, 0.842, 0.065, 0.842, cream, solid, 0, 0, 0, seat)
-    b.pipe(x, 18, Z, x, 18.784, Z, 0.091, bronze, steel)
-    b.pipe(x, 18, Z, x, 18.056, Z, 0.49, bronze, steel)
-    for (const s of [-1, 1]) {
-      const p = Z + 0.68 * s
-      b.block(x, 18.46, p, 0.478, 0.07, 0.439, walnut)
-      b.block(x, 18.79, p + 0.23 * s, 0.49, 0.28, 0.041, 0x354a3e)
-      for (const d of [-1, 1])
-        for (const dz of [-1, 1])
-          b.pipe(
-            x + 0.207 * d,
-            18,
-            p + 0.206 * dz,
-            x + 0.194 * d,
-            s === dz ? 18.896 : 18.45,
-            p + 0.193 * dz,
-            0.036,
-            bronze,
-            steel,
-          )
-    }
   }
 }
 
@@ -885,15 +861,7 @@ function lamps(b: Batch) {
   })
   const lantern = new T.CylinderGeometry(0.44, 0.34, 1, 12)
   const cap = new T.CylinderGeometry(0.25, 0.5, 1, 12)
-  for (const f of fixtures.filter(
-    (f) =>
-      f.y === 18 &&
-      Math.abs(f.x1 - f.x0 - 0.52) < 0.01 &&
-      Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
-      Math.abs((f.z0 + f.z1) / 2) < 42,
-  )) {
-    const x = (f.x0 + f.x1) / 2,
-      z = (f.z0 + f.z1) / 2
+  for(const {x,z} of plazaLamps){
     const s = Math.sign(x)
     const banner = Math.abs(Math.round((z + 33) / 6)) % 2 === 1 ? winterPennant : pennant
     contact(b, x, 18, z, 1.61, 1.42)
@@ -928,19 +896,8 @@ function tokiDetails(b: Batch) {
     grass: winterGrass,
     shrubbery: winterShrub,
   } = greeneryKit(b.parent)
-  for (const [idx, f] of fixtures
-    .filter(
-      (f) =>
-        f.y === 18 &&
-        f.x1 - f.x0 === 2 &&
-        f.z1 - f.z0 === 4 &&
-        Math.abs((f.x0 + f.x1) / 2) < 18.5 &&
-        Math.abs((f.z0 + f.z1) / 2) < 42,
-    )
-    .entries()) {
-    const x = (f.x0 + f.x1) / 2,
-      z = (f.z0 + f.z1) / 2,
-      s = Math.sign(x)
+  for(const [idx,{x,z}] of tokiPlanterBenches.entries()) {
+    const s=Math.sign(x)
     contact(b, x, 18, z, 4, 6.6)
     b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x393434)
     b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x6e5b49)
@@ -1202,11 +1159,13 @@ export function station(scene: T.Scene) {
   gateBuildings(new Batch(scene))
   const north = northElevation(scene)
   const updateBridge3f = bridgeConcourseArt(scene)
+  const entrances = stationEntrances(scene)
   const tokiGroup = new T.Group()
   tokiGroup.name = 'Toki-no-Hiroba details'
   scene.add(tokiGroup)
   tokiDetails(new Batch(tokiGroup))
   tokiPlaza2026(tokiGroup)
+  const terrace=delSoleTerrace(tokiGroup)
   const updateLucuaTree = lucuaWallTree(scene)
   const updateTwilight = twilightFantasy(scene)
   const tick = clockwork(scene)
@@ -1214,7 +1173,9 @@ export function station(scene: T.Scene) {
     if (p) {
       north(p)
       updateBridge3f(p)
+      entrances(p)
       tokiGroup.visible = p.y >= -1
+      terrace(time,p)
     }
     updateLucuaTree(time, p)
     updateTwilight(time, p)

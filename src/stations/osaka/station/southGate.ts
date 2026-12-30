@@ -6,6 +6,7 @@ import {
   glass,
   glow,
   label,
+  railing,
   random,
   solid,
   steel,
@@ -15,6 +16,12 @@ import { localPoint, onRamp, type Pos } from '../../../core/world.ts'
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
 import { planter } from '../districts/interiors/planter.ts'
 import { southElevation } from './southElevation.ts'
+import { prayerRoom } from './prayerRoom.ts'
+import { centralSouthDoor } from './centralSouthDoor.ts'
+import { southCornerStairsArt } from './southCornerStairsArt.ts'
+import { plaza73, plazaTurns, steps70, steps74 } from './southPlazaLayout.ts'
+import { escalator62Spec } from './midoSouthDetailsLayout.ts'
+import { centralSouthDoorOpening } from './centralSouthDoorLayout.ts'
 import { showcases } from '../districts/interiors/showcases.ts'
 import {
   arcPillars,
@@ -27,6 +34,7 @@ import {
   skyway,
   southEdges,
   watchIslands,
+  waterBacking,
 } from './southGateLayout.ts'
 import { ramps } from '../layout.ts'
 
@@ -60,13 +68,17 @@ function doors(g: T.Group) {
       const [U, V] = localPoint(x, z, a, u, t)
       batch.block(U, y + h, V, width, H, D, color, m, a)
     }
-    if (y === 6 && z < 75 && Math.abs(x) < 5.21) continue
-    if (y === 0 && z < 62.01 && open) continue
+    if (y === 6 && z < 75 && Math.abs(x) < 5.21) {
+      // The 3L gallery ends beside the pair of flights. Their sloping
+      // handrails do not guard the level deck facing the lower concourse.
+      if (!open) railing(b, x, y, z - w / 2, x, z + w / 2)
+      continue
+    }
+    if (y === 0 && open && (z < 62.01 || z === centralSouthDoorOpening.z)) continue
     const outside = z > 93 && y === 0
     part(0, 4.868, 0, w + 0.087, 0.793, 0.369, charcoal, steel)
     part(0, 4.424, 0.042, w, 0.071, 0.342, 0xffedcb, glow)
     if (open) {
-      if (y === 0 && z === 96.5 && w > 14) continue
       if (y === 6 && z > 109) continue
       part(0, 3.947, 0, w, 0.816, 0.083, 0x98b6c2, glass)
       part(0, 3.466, 0, w, 0.179, 0.116, aluminum, steel)
@@ -94,7 +106,7 @@ function doors(g: T.Group) {
     const n = Math.ceil(w / 1.616)
     for (let i = 0; i < n; i++) {
       const u = (i / n - 0.5) * w
-      part(u, 2.32, 0, 0.12, 4.617, 0.136, skirting, steel)
+      part(u, 2.32, 0, 0.113, 4.617, 0.136, skirting, steel)
       part(u, 2.21, 0.087, 0.036, 4.168, 0.049, aluminum, steel, detail)
       if (outside && i % 3 === 1) part(u + 0.62, 4.12, 0, 0.773, 0.044, 0.18, 0xf6e1b6, glow)
     }
@@ -124,7 +136,11 @@ function doors(g: T.Group) {
       for (const o of [-0.69, 0.69])
         detail.block(x + o, 2.54, z + d * 0.745, 0.048, 4.757, 0.029, 0xb4ada3, steel)
     }
-    contact(b, x, 0.017, z, 4.86, 4.86)
+    // Stop the pier's contact shadow at the lip of the eastern steps.
+    const stair = steps74.upper
+    const clear = x > stair.from.x && x < stair.to.x ? Math.abs(z - stair.to.z) - stair.w : Infinity
+    const size = Math.min(4.86, 2 * clear)
+    contact(b, x, 0.017, z, size, size)
   }
   for (const [x, z] of arcPillars) {
     b.block(x, 5.52, z, 0.889, 11.073, 0.889, 0xdfd8cb, clad)
@@ -137,7 +153,8 @@ function doors(g: T.Group) {
     }
   }
   // Architectural band behind the water curtain and the adjacent ad bays.
-  b.block(18.1, 2.36, 100.167, 10.519, 4.71, 0.157, 0x6c6557, clad)
+  const { x0, x1, z: wallZ } = waterBacking
+  b.block((x0+x1)/2, 2.36, wallZ, x1-x0, 4.71, 0.157, 0x6c6557, clad)
   for (let k = 0; k < 4; k++) {
     const x = 27.31 + k * 2.05
     b.block(x, 2.164, 100.249, 2.017, 3.639, 0.112, 0x4b4440, steel)
@@ -196,17 +213,30 @@ function concourse(g: T.Group) {
       }
   }
   // Pale ribbons in the granite distinguish the public route from sales areas.
+  const direct = escalator62Spec.groundEnclosure
+  const eastWall = direct.x - direct.w / 2
+  const westWall = plaza73.to.x + plaza73.w
   for (const x of [-15.91, -11.5, -6.2, -0.56, 4.79, 10.26, 15.58, 20.84, 26.23, 31.66, 37.08]) {
-    b.block(x, 0.014, 110.83, 0.917, 0.016, 20.75, 0xc2beb2, stone)
+    let end = Math.abs(x - plaza73.to.x) < plaza73.w + 0.46 ? plaza73.to.z
+      : Math.abs(x - direct.x) < direct.w / 2 + 0.46 ? direct.z - direct.d / 2 : 121.205
+    for (const { upper, opening } of plazaTurns) {
+      const lo = Math.min(upper.to.x, opening.x0)
+      const hi = Math.max(upper.to.x, opening.x1)
+      if (x >= lo - 0.46 && x <= hi + 0.46) end = Math.min(end, opening.z0)
+    }
+    const start = x > steps70.x0 && x < steps70.x1 ? steps70.z1 : 100.455
+    // Bed the inlay below the warning tiles without moving its top face.
+    b.block(x, 0.012, (start + end) / 2, 0.917, 0.02, end - start, 0xc2beb2, stone)
   }
-  for (const z of [77.6, 95.7, 103.63, 119.68]) {
+  for (const z of [77.6, 95.7, 103.63]) {
     b.block(-7, 0.018, z, 99, 0.015, 0.093, 0x886b53, steel)
   }
+  b.block((westWall + eastWall) / 2, 0.018, 119.68, eastWall - westWall, 0.015, 0.093, 0x886b53, steel)
   for (const [x, z, X, Z] of [
     [-6, 80, -6, 121.9],
     [-6, 121.9, -6, 133.6],
     [-6, 103.56, 17, 103.56],
-    [-6, 119.5, -36, 119.5],
+    [-6, 111.72, -18.8, 111.72],
   ]) {
     const len = Math.hypot(X - x, Z - z),
       angle = Math.atan2(X - x, Z - z)
@@ -225,19 +255,6 @@ function concourse(g: T.Group) {
     }
     b.block((x + X) / 2, 0.024, (z + Z) / 2, 0.326, 0.019, len, 0xdfa832, solid, angle)
   }
-  umedaHangingSign(b, {
-    x: -5.65,
-    y: 3.297,
-    z: 96.5,
-    w: 5.8,
-    h: 0.92,
-    rot: pi,
-    theme: 'osc',
-    front: { jp: '中央南口 ・ 水の時計', en: 'Central South Exit / Water Clock', arrow: 'up', floor: '1F' },
-    back: { jp: 'JR 大阪駅 ・ 中央口', en: 'JR Osaka Station / Central Gate', arrow: 'up', badges: ['JR'], theme: 'jrDark' },
-    ceilingY: 4.9,
-    name: 'South Gate 1F concourse',
-  })
   umedaHangingSign(b, {
     x: 17.47,
     y: 3.327,
@@ -454,6 +471,9 @@ export function southGate(scene: T.Scene) {
   bridge.name = 'JP Tower pedestrian deck'
   southElevation(building)
   doors(lobby)
+  centralSouthDoor(lobby)
+  prayerRoom(lobby)
+  southCornerStairsArt(lobby)
   concourse(lobby)
   liftLobby(lobby)
   casework(lobby)

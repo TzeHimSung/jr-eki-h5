@@ -268,7 +268,12 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
           eye: cam.position.toArray(),
           rotation: cam.quaternion.toArray(),
           layers: cam.layers.mask,
-          boom: c.boom,
+          // The panorama and portrait have different lenses; switching
+          // seasons on the same screen can retain its temporal history.
+          boom: view.exhibit
+            ? { ...c.boom, revision: -1 - 2 * c.boom.revision - Number(!!view.exhibit.faceCamera) }
+            : c.boom,
+          exhibit: view.exhibit,
           ride: c.ride,
           liftIndex: c.ride ? world.lifts.indexOf(c.ride.lift) : -1,
           trail,
