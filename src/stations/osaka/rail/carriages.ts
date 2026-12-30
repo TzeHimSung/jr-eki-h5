@@ -22,6 +22,7 @@ import {
 } from './rail.ts'
 import { bindCars } from './railMotion.ts'
 import { carRoof, warmRoofMaterials } from './railRoofs.ts'
+import { carSignSlot, paintTrainSignSlot, resolveTrainSigns } from './trainSigns.ts'
 
 const graphite = 0x19222c
 const alloy = 0xc3cacc
@@ -87,6 +88,8 @@ export function stockLivery(stock: StockId): readonly [number, number, number] {
       return [0xc6cdd1, 0x1e60a6, 0xd8332c]
     case 'kiha189':
       return [0xc5cacd, 0x9e253b, 0x3b444c]
+    case 'hc85':
+      return [0xeef2f5, 0xf37021, 0x262c33]
     case '285':
       return [0xe6d4b3, 0xa83834, 0xd9a845]
     case '221':
@@ -164,10 +167,36 @@ function doorMaterial(stock: StockId) {
   return material
 }
 
-// One dynamic LED destination texture per track, updated only when the active
-// real trip changes so cab and side signs always match the arriving train.
+const SLOT_W = 640
+const SLOT_H = 140
+const ATLAS_H = SLOT_H * 4
+const SLOT_PAD = 2
+
+// Four UV-cropped plane geometries share one dynamic 640×560 CanvasTexture per track,
+// letting split consists (e.g. Cars 1-4 Kanku vs Cars 5-8 Kishuji) and front/rear cabs
+// display distinct signs with zero extra textures or GPU pose-palette overhead.
+const slotQuads = ([0, 1, 2, 3] as const).map((slot) => {
+  const g = new T.PlaneGeometry()
+  const uv = g.attributes.uv as T.BufferAttribute
+  const u0 = SLOT_PAD / SLOT_W
+  const u1 = (SLOT_W - SLOT_PAD) / SLOT_W
+  const vTop = 1 - (slot * SLOT_H + SLOT_PAD) / ATLAS_H
+  const vBot = 1 - ((slot + 1) * SLOT_H - SLOT_PAD) / ATLAS_H
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) > 0.5 ? u1 : u0, uv.getY(i) > 0.5 ? vTop : vBot)
+  }
+  uv.needsUpdate = true
+  return g
+})
+
+function slotQuad(slot: 0 | 1 | 2 | 3) {
+  return slotQuads[slot]
+}
+
+// One 4-slot dynamic LED/rollsign atlas per track, updated only when the active
+// real trip changes so split consists, seat classes and cabs match the arriving train.
 function destinationLed() {
-  const map = canvas(768, 168, () => {})
+  const map = canvas(SLOT_W, ATLAS_H, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
   material.userData.reactive = 0.75
@@ -175,20 +204,14 @@ function destinationLed() {
   function update(trip: ScheduledTrip) {
     if (trip.id === lastId) return
     lastId = trip.id
-    const accent = '#' + new T.Color(trip.color).getHexString()
-    const head = trip.trainName || trip.service
-    const sub = trip.kind === 'express' ? 'Ltd. Express' : trip.serviceEn
-    c.clearRect(0, 0, 768, 168)
-    c.fillStyle = '#0b141e'
-    c.fillRect(0, 0, 768, 168)
-    c.fillStyle = accent
-    c.fillRect(10, 11, 242, 146)
-    label(c, head, 131, 67, 65, '#fff', 730, 'center', 225)
-    label(c, sub, 131, 126, 33, '#fff', 600, 'center', 222)
-    label(c, trip.destination, 506, 58, 83, '#fff6dc', 730, 'center', 478)
-    label(c, trip.english, 506, 126, 39, '#ffdb86', 600, 'center', 478)
-    c.fillStyle = '#0e151b44'
-    for (let y = 2; y < 168; y += 5) c.fillRect(0, y, 768, 1.1)
+    const plan = resolveTrainSigns(trip)
+    const express = isExpressStock(trip.stock)
+    c.clearRect(0, 0, SLOT_W, ATLAS_H)
+    paintTrainSignSlot(c, 0, 0, SLOT_W, SLOT_H, plan.slot0, false)
+    paintTrainSignSlot(c, 0, SLOT_H, SLOT_W, SLOT_H, plan.slot1, false)
+    // On 281 Haruka, slot2 serves the Car 1 Green Car side display (281 omits the top cab banner).
+    paintTrainSignSlot(c, 0, SLOT_H * 2, SLOT_W, SLOT_H, plan.slot2, express && trip.stock !== '281')
+    paintTrainSignSlot(c, 0, SLOT_H * 3, SLOT_W, SLOT_H, plan.slot3, express)
     map.needsUpdate = true
   }
   return { material, update }
@@ -215,6 +238,8 @@ function cabSlope(stock: StockId) {
     case '285':
     case 'kiha189':
       return 0.22
+    case 'hc85':
+      return 0.26
     case '225-main':
     case '223-6000':
     case '225-loop':
@@ -270,6 +295,20 @@ function cabFace(stock: StockId) {
       c.fillStyle = trim
       c.fillRect(0, 502, 768, 18)
       label(c, 'SUPER HAKUTO', 384, 466, 28, '#ffffff', 700, 'center')
+    } else if (stock === 'hc85') {
+      // JR Central HC85 series: white/black wraparound gangway cab + JR Central Orange stripe & HYBRID badge.
+      c.fillStyle = '#151c24'
+      c.fillRect(298, 150, 172, 304)
+      c.strokeStyle = '#aeb6bf'
+      c.lineWidth = 4
+      c.strokeRect(300, 152, 168, 300)
+      c.fillStyle = '#2d3743'
+      c.fillRect(381, 154, 6, 296)
+      c.fillStyle = stripe
+      c.fillRect(0, 454, 768, 62)
+      c.fillStyle = trim
+      c.fillRect(0, 516, 768, 14)
+      label(c, 'HC85  HYBRID', 384, 485, 28, '#ffffff', 780, 'center')
     } else if (express) {
       c.fillStyle = paint
       c.fillRect(293, 157, 182, 304)
@@ -323,7 +362,7 @@ function cabFace(stock: StockId) {
   return built
 }
 
-function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: ReturnType<typeof cabFace>) {
+function cab(b: Batch, x: number, d: number, t: Track, stock: StockId, dest: T.Material, face: ReturnType<typeof cabFace>) {
   const { geometry, material, slope } = face
   const lamps = t.stock === 'east' ? new T.MeshBasicMaterial({ toneMapped: false }) : undefined
   const light = lamps ? 0xffffff : d === t.direction ? 0xfff5d0 : 0xff2821
@@ -376,7 +415,14 @@ function cab(b: Batch, x: number, d: number, t: Track, dest: T.Material, face: R
       true,
     )
   }
-  b.wall(front(1.957, 0), 2.166, 0, 1.98, 0.41, (d * Math.PI) / 2, dest)
+  if (stock !== '281') {
+    const slot: 2 | 3 = d < 0 ? 2 : 3
+    if (isExpressStock(stock)) {
+      b.block(front(2.02, 0), 2.15, 0, 1.12, 0.245, 1, 0xffffff, dest, (d * Math.PI) / 2, 0, 0, slotQuad(slot))
+    } else {
+      b.block(front(1.96, 0), 2.16, 0, 1.84, 0.38, 1, 0xffffff, dest, (d * Math.PI) / 2, 0, 0, slotQuad(slot))
+    }
+  }
   return { lamps, d }
 }
 
@@ -408,7 +454,16 @@ function chassis(b: Batch, detail: Batch, x: number) {
 
 function saloon(b: Batch, t: Track, stock: StockId, x: number, width: number, s: number, rand: () => number) {
   const bench = stock === '323' || stock === '321'
-  const color = stock === '323' ? 0x7b483b : stock === '281' ? 0x657296 : stock === '287-red' ? 0x6e3142 : 0x345d6c
+  const color =
+    stock === '323'
+      ? 0x7b483b
+      : stock === '281'
+        ? 0x657296
+        : stock === '287-red'
+          ? 0x6e3142
+          : stock === 'hc85'
+            ? 0xc85d22
+            : 0x345d6c
   const n = Math.floor((width - 0.42) / (bench ? 0.51 : 1.06))
   if (n < 1) return
   b.block(x, 1.879, 0.99 * s, width - 0.32, 0.04, 0.45, 0xc8c4bc, steel)
@@ -568,7 +623,20 @@ function buildVariant(
       body.block(x, 2.348, 1.457 * s, 19.61, 0.072, 0.023, stripe)
       body.block(x, 2.393, 0.721 * s, 18.971, 0.094, 0.168, 0xfff2d8, glow)
       body.block(x, 2.132, 1.227 * s, 19.12, 0.422, 0.099, 0xf9ebdf, inside, 0, 0.41 * s)
-      body.wall(x + 4.83, 2.13, 1.473 * s, 1.56, 0.336, s > 0 ? 0 : Math.PI, dest)
+      body.block(
+        x + 4.83,
+        2.13,
+        1.473 * s,
+        1.56,
+        0.34,
+        1,
+        0xffffff,
+        dest,
+        s > 0 ? 0 : Math.PI,
+        0,
+        0,
+        slotQuad(carSignSlot(t, stock, cars, i)),
+      )
       for (const dx of doors) {
         body.block(x + dx, 0.036, 1.354 * s, half * 2, 0.062, 0.215, 0xffcd40)
         body.block(x + dx, 2.089, 1.464 * s, half * 2, 0.038, 0.027, graphite)
@@ -617,7 +685,7 @@ function buildVariant(
     })
   }
   const face = cabFace(stock)
-  const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, dest, face))
+  const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, stock, dest, face))
   body.finish()
   for (const l of leaves) l.batch.finish()
   const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)

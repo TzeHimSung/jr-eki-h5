@@ -48,8 +48,11 @@ export function roofEquipment(stock: StockId, cars: number, trackNumber: number)
       return { cooler: 703, collector: 'cross', live: [2, 5, 9], folded: [], split: 3 }
     case 'hot7000':
     case 'kiha189':
-      // Diesel railcars (Super Hakuto / Hamakaze / RakuRaku Biwako 4 / Hida): no pantographs.
+      // Diesel railcars (Super Hakuto / Hamakaze / RakuRaku Biwako 4): no pantographs.
       return { cooler: 704, collector: 'single', live: [], folded: [] }
+    case 'hc85':
+      // JR Central HC85 series hybrid express (Hida 25, 2+2 coupled 4-car consist): no pantographs.
+      return { cooler: 704, collector: 'single', live: [], folded: [], split: cars >= 4 ? 2 : undefined }
     case '285':
       return { cooler: 704, collector: 'single', live: [3, 5, 9, 11], folded: [], split: 6 }
   }

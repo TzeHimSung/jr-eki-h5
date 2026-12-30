@@ -959,3 +959,103 @@ test('paintTokyoBoard and tokyoBoardSize render clean JP/EN output across all 5 
     assert.notEqual(outputs.get('1:0'), outputs.get('1:6'), `${spec.kind} must alternate JP/EN copy`)
   }
 })
+
+test('Tokyo train signs resolve and paint all 20 tracks, coupled Shinkansen splits, Green Cars and dynamic LED actors', async () => {
+  const { paintTokyoSignSlot, resolveTokyoSigns, tokyoCarSignSlot } = await import(
+    '../../../src/stations/tokyo/rail/trainSigns.ts'
+  )
+
+  function mockCtx() {
+    const words = []
+    const ctx = new Proxy(
+      {
+        fillText(text) {
+          words.push(String(text))
+        },
+        createLinearGradient: () => ({ addColorStop() {} }),
+      },
+      { get: (o, k) => o[k] ?? (() => ctx) },
+    )
+    return { ctx, words }
+  }
+
+  const combos = new Set()
+  for (const [trackNum, entries] of tokyoTimetable.entries()) {
+    for (const trip of entries) {
+      const key = `${trackNum}|${trip.service}|${trip.destination}|${trip.stock}|${trip.visualCars}`
+      if (combos.has(key)) continue
+      combos.add(key)
+      const plan = resolveTokyoSigns(trip)
+      for (const slot of [plan.slot0, plan.slot1]) {
+        assert.ok(slot.serviceJp.trim() && slot.destJp.trim(), key)
+        const { ctx, words } = mockCtx()
+        paintTokyoSignSlot(ctx, 0, 0, 640, 140, slot)
+        assert.ok(words.length >= 2, `${key} drew too few labels`)
+        assert.ok(!/undefined|NaN/.test(words.join(' ')), `${key} invalid text`)
+      }
+    }
+  }
+  assert.ok(combos.size >= 50, 'expected >= 50 Tokyo service combos: ' + combos.size)
+
+  // Coupled Shinkansen splits: Hayabusa/Komachi (Track 20) & Yamabiko/Tsubasa (Track 21)
+  const hk = tokyoTimetable.get(20).find((t) => t.service === 'はやぶさ・こまち')
+  assert.ok(hk)
+  const hkPlan = resolveTokyoSigns(hk)
+  assert.equal(hkPlan.split, true)
+  assert.equal(hkPlan.slot0.serviceJp, 'はやぶさ')
+  assert.equal(hkPlan.slot0.destJp, '新函館北斗')
+  assert.equal(hkPlan.slot0.primaryColor, '#00805a')
+  assert.equal(hkPlan.slot1.serviceJp, 'こまち')
+  assert.equal(hkPlan.slot1.destJp, '秋田')
+  assert.equal(hkPlan.slot1.primaryColor, '#e6007e')
+  assert.equal(tokyoCarSignSlot('e5', 10, 2), 1)
+  assert.equal(tokyoCarSignSlot('e5', 10, 7), 0)
+
+  const yt = tokyoTimetable.get(21).find((t) => t.service === 'やまびこ・つばさ')
+  assert.ok(yt)
+  const ytPlan = resolveTokyoSigns(yt)
+  assert.equal(ytPlan.split, true)
+  assert.equal(ytPlan.slot0.serviceJp, 'やまびこ')
+  assert.equal(ytPlan.slot1.serviceJp, 'つばさ')
+
+  // E233-3000 Double-Deck Green Cars (indices 3 & 4) use slot1 (Green Car)
+  const utl = tokyoTimetable.get(7)[0]
+  assert.equal(resolveTokyoSigns(utl).slot1.seatJp, 'グリーン車')
+  assert.equal(tokyoCarSignSlot('e233-3000', 14, 3), 1)
+  assert.equal(tokyoCarSignSlot('e233-3000', 14, 4), 1)
+  assert.equal(tokyoCarSignSlot('e233-3000', 14, 0), 0)
+
+  // N700S Nozomi (Yellow), Hikari (Red), Kodama (Blue)
+  assert.equal(resolveTokyoSigns(tokyoTimetable.get(14).find((t) => t.service === 'のぞみ')).slot0.primaryColor, '#f5c400')
+  assert.equal(resolveTokyoSigns(tokyoTimetable.get(15).find((t) => t.service === 'ひかり')).slot0.primaryColor, '#e63946')
+  assert.equal(resolveTokyoSigns(tokyoTimetable.get(17).find((t) => t.service === 'こだま')).slot0.primaryColor, '#0066cc')
+
+  // Real buildTrainActor mounts dynamic 640x280 LED texture and updates when trip changes
+  globalThis.document = {
+    createElement() {
+      const m = mockCtx()
+      return { width: 0, height: 0, getContext: () => m.ctx }
+    },
+  }
+  try {
+    const { buildTrainActor, createTokyoCarPool } = await import('../../../src/stations/tokyo/rail/carriages.ts')
+    const pool = createTokyoCarPool(false)
+    const root = new T.Group()
+    const t20 = tokyoTracks.find((t) => t.number === 20)
+    const update20 = buildTrainActor(root, t20, pool)
+    const [tripA, tripB] = [tokyoTimetable.get(20)[0], tokyoTimetable.get(20)[1]]
+    update20({ phase: 'stopped', offset: 0, speed: 0, doors: 0, fade: 1, departure: 300, activeTrip: tripA }, -1, 0, 5)
+    let ledMat
+    root.traverse((o) => {
+      if (o.isInstancedMesh && o.material?.map?.image?.width === 640 && o.material?.map?.image?.height === 280) {
+        ledMat = o.material
+      }
+    })
+    assert.ok(ledMat, 'expected dynamic 640x280 Shinkansen LED material on Track 20')
+    const v1 = ledMat.map.version
+    update20({ phase: 'stopped', offset: 0, speed: 0, doors: 0, fade: 1, departure: 600, activeTrip: tripB }, -1, 0, 5)
+    assert.ok(ledMat.map.version > v1, 'LED texture must repaint when activeTrip changes')
+  } finally {
+    delete globalThis.document
+  }
+})

@@ -23,6 +23,7 @@ export type StockId =
   | '281'
   | 'hot7000'
   | 'kiha189'
+  | 'hc85'
   | '285'
 
 export type ServiceKind = 'local' | 'rapid' | 'specialRapid' | 'express'
@@ -90,7 +91,7 @@ const SERVICES: Record<string, ServiceDef> = {
   RH: { kind: 'express', service: '特急', serviceEn: 'Ltd. Exp.', name: 'らくラクはりま', nameEn: 'RakuRaku Harima', color: 0x2851a6 },
   RB: { kind: 'express', service: '特急', serviceEn: 'Ltd. Exp.', name: 'らくラクびわこ', nameEn: 'RakuRaku Biwako', color: 0x2851a6 },
   RY: { kind: 'express', service: '特急', serviceEn: 'Ltd. Exp.', name: 'らくラクやまと', nameEn: 'RakuRaku Yamato', color: 0x008b9e },
-  HD: { kind: 'express', service: '特急', serviceEn: 'Ltd. Exp.', name: 'ひだ', nameEn: 'Hida', color: 0x9e253b },
+  HD: { kind: 'express', service: '特急', serviceEn: 'Ltd. Exp.', name: 'ひだ', nameEn: 'Hida', color: 0xf37021 },
   SR: { kind: 'express', service: '寝台特急', serviceEn: 'Sleeper Ltd. Exp.', name: 'サンライズ瀬戸・出雲', nameEn: 'Sunrise Seto / Izumo', color: 0xa83834 },
 }
 
@@ -160,11 +161,11 @@ const JR_RAW: Record<number, string> = {
     '1178:KK:45:225-loop:8 1182:RR:13:221:8 1184:LO:27:323:8 1189:LO:37:323:8 1193:KK:45:225-loop:8',
     '1197:RR:7:221:8 1199:LO:27:323:8 1204:LO:37:323:8 1208:KK:45:225-loop:8 1212:RR:13:221:8 1219:LO:37:323:8',
     '1223:KA:44:225-loop:8 1227:RR:7:221:8 1234:LO:37:323:8 1238:KK:45:225-loop:8 1242:RR:13:221:8',
-    '1247:LO:37:323:8 1254:LO:24:323:8 1257:RR:7:221:8 1264:LO:37:323:8 1269:KK:45:225-loop:8 1272:RR:13:221:8',
+    '1247:LO:37:323:8 1254:RA:24:225-loop:8 1257:RR:7:221:8 1264:LO:37:323:8 1269:KK:45:225-loop:8 1272:RR:13:221:8',
     '1279:LO:37:323:8 1285:KA:44:225-loop:8 1291:LO:37:323:8 1299:KK:46:225-loop:8 1302:RR:13:221:8',
-    '1310:LO:37:323:8 1314:LO:26:323:8 1322:LO:37:323:8 1329:KA:44:225-loop:8 1332:RR:13:221:8 1340:LO:12:323:8',
-    '1344:KK:45:225-loop:8 1348:RR:8:221:8 1356:LO:37:323:8 1363:LO:24:323:8 1368:LO:37:323:8 1374:LO:37:323:8',
-    '1380:LO:24:323:8 1392:LO:37:323:8 1402:LO:24:323:8 1408:LO:37:323:8 1418:LO:53:323:8 1424:LO:12:323:8',
+    '1310:LO:37:323:8 1314:RA:26:225-loop:8 1322:LO:37:323:8 1329:KA:44:225-loop:8 1332:RR:13:221:8 1340:LO:12:323:8',
+    '1344:KK:45:225-loop:8 1348:RR:8:221:8 1356:LO:37:323:8 1363:RA:24:225-loop:8 1368:LO:37:323:8 1374:LO:37:323:8',
+    '1380:RA:24:225-loop:8 1392:LO:37:323:8 1402:RA:24:225-loop:8 1408:LO:37:323:8 1418:RA:53:225-loop:8 1424:LO:12:323:8',
     '2:LO:12:323:8 297:LO:37:323:8 312:LO:37:323:8 322:LO:37:323:8 332:LO:37:323:8 337:LO:37:323:8',
     '346:LO:37:323:8 357:LO:37:323:8 364:KK:47:225-loop:8 368:LO:37:323:8 376:LO:37:323:8 382:RR:7:221:8',
     '386:LO:27:323:8 390:LO:37:323:8 396:LO:37:323:8 403:LO:37:323:8 413:LO:37:323:8 417:KK:45:225-loop:8',
@@ -393,7 +394,7 @@ const JR_RAW: Record<number, string> = {
   11: [
     '1104:KN:22:287-red:7:22 1122:TB:20:683:9:43:K 1150:TB:20:683:9:45:K 1176:SH:4:hot7000:5:14',
     '1207:TB:20:683:9:47:K 1254:TB:20:683:9:49:K 1267:SH:4:hot7000:5:16 1299:KN:22:287-red:7:28 33:SR:25:285:12',
-    '390:TB:20:683:9:1:K 420:TB:20:683:9:3:K 460:TB:20:683:9:5:K 478:HD:50:kiha189:6:25 490:TB:20:683:9:7:K',
+    '390:TB:20:683:9:1:K 420:TB:20:683:9:3:K 460:TB:20:683:9:5:K 478:HD:50:hc85:4:25 490:TB:20:683:9:7:K',
     '499:RH:22:289-blue:6:4 522:TB:20:683:9:9:K 552:TB:20:683:9:11:K 581:TB:20:683:9:13:K 609:TB:20:683:9:15:K',
     '623:KN:22:287-red:7:8 642:TB:20:683:9:17:K 672:TB:20:683:9:19:K 685:KN:22:287-red:7:10 732:TB:20:683:9:21:K',
     '745:KN:22:287-red:7:12 762:TB:20:683:9:23:K 792:TB:20:683:9:25:K 852:TB:20:683:9:27:K 865:KN:22:287-red:7:14',
@@ -457,6 +458,29 @@ function toRelSec(depMin: number) {
   return offsetMin * 60 + DEPARTURE_SECOND
 }
 
+const TAKARAZUKA_DESTS = new Set(['宝塚', '新三田', '篠山口', '福知山'])
+
+function tripColor(
+  track: number,
+  svcCode: string,
+  destination: string,
+  viaCode: string | undefined,
+  stock: StockId,
+  fallback: number,
+) {
+  if (svcCode === 'LO') {
+    if (destination === '桜島') return 0x003d7c
+    if (stock === '323') return 0xd62a20
+    if (track === 22 || track === 23) return 0x476f8f
+    if (track === 3 || (track === 6 && TAKARAZUKA_DESTS.has(destination))) return 0xd99b00
+    return 0x0072bc
+  }
+  if (svcCode === 'SP' && viaCode === 'K') return 0x008fb8
+  if (svcCode === 'RR' && track === 4) return 0xd97d00
+  if (svcCode === 'KK' && track === 2) return 0xd62a20
+  return fallback
+}
+
 function decodeTrack(track: number, raw: string): readonly ScheduledTrip[] {
   return raw
     .split(' ')
@@ -472,7 +496,7 @@ function decodeTrack(track: number, raw: string): readonly ScheduledTrip[] {
       const trainName = def.name ? (num ? def.name + num + '号' : def.name) : ''
       const trainNameEn = def.nameEn ? (num ? def.nameEn + ' ' + num : def.nameEn) : ''
       const [boardingMark, boardingFirst] = boardingSpec(track, stock, cars, def.kind)
-      const color = stock === '323' ? 0xd62a20 : def.color
+      const color = tripColor(track, svcCode, destination, viaCode, stock, def.color)
       return {
         id: `${track}-${idx}-${depMin}`,
         track,

@@ -5,6 +5,7 @@ import { mezzanine } from '../station/jrMezzanine.ts'
 import { benchStops } from './platformSeating.ts'
 import { platformAccess } from '../station/platformAccess.ts'
 import { DEPARTURE_SECOND, nextDepartures, nextHankyuDepartures } from './timetable.ts'
+import { resolveTrainSigns } from './trainSigns.ts'
 import { interchangeService, interchangeTracks } from '../districts/underground/transferLayout.ts'
 
 const JR_TRACK_BY_PLACE: Record<string, number> = {
@@ -101,10 +102,6 @@ function hankyuColor(type: string) {
   return '#475569'
 }
 
-function hexColor(c: number) {
-  return '#' + c.toString(16).padStart(6, '0')
-}
-
 function jrRows(tracks: readonly number[], time: number, locale: Locale, limit: number): DepartureRow[] {
   const perTrack = tracks.length === 1 ? limit : 2
   const all = tracks.flatMap((n) => nextDepartures(n, time, perTrack))
@@ -119,7 +116,7 @@ function jrRows(tracks: readonly number[], time: number, locale: Locale, limit: 
       destination: locale === 'en' ? trip.english : trip.destination,
       time: clockText(departure),
       cars: trip.cars,
-      color: hexColor(trip.color),
+      color: resolveTrainSigns(trip).uiBadgeBg,
       boarding: until <= dwell,
       minutes: Math.max(1, Math.round((until - DEPARTURE_SECOND) / 60)),
     }
