@@ -1,7 +1,7 @@
 // Official 2026-12-15 real-world color, badge and theme tokens for Osaka Station
 // and the surrounding Umeda interchange and commercial districts.
 
-export type JrLineCode = 'O' | 'A' | 'G' | 'F' | 'H' | 'P' | 'Q' | 'R' | 'S'
+export type JrLineCode = 'O' | 'A' | 'B' | 'G' | 'F' | 'H' | 'P' | 'Q' | 'R' | 'S' | 'T'
 
 export type LineSpec = {
   readonly code: JrLineCode
@@ -66,6 +66,16 @@ export const JR_LINES: Record<JrLineCode, LineSpec> = {
     bandInk: '#fff9ee',
     jp: 'JR京都線・JR神戸線',
     en: 'JR Kyoto / Kobe Line',
+  },
+  B: {
+    code: 'B',
+    bg: '#00acd1',
+    fg: '#ffffff',
+    band: '#00acd1',
+    bandLo: '#008fae',
+    bandInk: '#ffffff',
+    jp: '湖西線',
+    en: 'Kosei Line',
   },
   G: {
     code: 'G',
@@ -137,6 +147,16 @@ export const JR_LINES: Record<JrLineCode, LineSpec> = {
     jp: '関西空港線',
     en: 'Kansai Airport Line',
   },
+  T: {
+    code: 'T',
+    bg: '#d87a96',
+    fg: '#ffffff',
+    band: '#d87a96',
+    bandLo: '#bc627e',
+    bandInk: '#ffffff',
+    jp: '和歌山線',
+    en: 'Wakayama Line',
+  },
 }
 
 export type OperatorBadgeId =
@@ -166,6 +186,7 @@ export type OperatorBadgeStyle = {
 export const OPERATOR_BADGES: Record<OperatorBadgeId, OperatorBadgeStyle> = {
   O: { label: 'O', bg: JR_LINES.O.bg, fg: JR_LINES.O.fg, shape: 'square' },
   A: { label: 'A', bg: JR_LINES.A.bg, fg: JR_LINES.A.fg, shape: 'square' },
+  B: { label: 'B', bg: JR_LINES.B.bg, fg: JR_LINES.B.fg, shape: 'square' },
   G: { label: 'G', bg: JR_LINES.G.bg, fg: JR_LINES.G.fg, shape: 'square' },
   F: { label: 'F', bg: JR_LINES.F.bg, fg: JR_LINES.F.fg, shape: 'square' },
   H: { label: 'H', bg: JR_LINES.H.bg, fg: JR_LINES.H.fg, shape: 'square' },
@@ -173,6 +194,7 @@ export const OPERATOR_BADGES: Record<OperatorBadgeId, OperatorBadgeStyle> = {
   Q: { label: 'Q', bg: JR_LINES.Q.bg, fg: JR_LINES.Q.fg, shape: 'square' },
   R: { label: 'R', bg: JR_LINES.R.bg, fg: JR_LINES.R.fg, shape: 'square' },
   S: { label: 'S', bg: JR_LINES.S.bg, fg: JR_LINES.S.fg, shape: 'square' },
+  T: { label: 'T', bg: JR_LINES.T.bg, fg: JR_LINES.T.fg, shape: 'square' },
   JR: { label: 'JR', bg: '#0072bc', fg: '#ffffff', shape: 'square' },
   M16: { label: 'M16', bg: '#e5171f', fg: '#ffffff', shape: 'circle', ring: '#ffffff' },
   T20: { label: 'T20', bg: '#522886', fg: '#ffffff', shape: 'circle', ring: '#ffffff' },

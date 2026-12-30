@@ -30,7 +30,7 @@ test('Live departures board returns real sorted 2026-12-15 weekday trains for ev
       }
       for (const row of board.rows) {
         assert.match(row.time, /^\d{2}:\d{2}$/)
-        assert.match(row.color, /^#[0-9a-f]{6}$/i)
+        assert.match(row.color, /^(#[0-9a-f]{6}|linear-gradient\(.+\))$/i)
         assert.ok(row.track && row.service && row.destination)
         if (locale === 'en') {
           assert.ok(!cjk.test(row.track), 'CJK in en track: ' + row.track)

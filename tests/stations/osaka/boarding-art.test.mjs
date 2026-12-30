@@ -211,12 +211,22 @@ test('The Loop has footprint rows, a clear exit and separate inner and outer que
   }
 })
 
-test('Sakurabashi marks use Q and S/R identifiers without separating the two Hanwa services', () => {
+test('Sakurabashi marks use Q and S/R identifiers, while Kishuji Cars 5-8 drop S and replace retired Direct Rapid with Rapid', () => {
   const inner = views.find(({ t }) => t.number === 1)
   for (const { ink } of doors(inner).filter(({ s }) => s < 0)) {
     const codes = ink.filter((p) => ['Q', 'S', 'R'].includes(p.s))
     assert.ok(codes.every((p) => p.along < -0.48))
     assert.deepEqual(new Set(codes.map((p) => p.s)), new Set(['Q', 'S', 'R']))
+    const words = ink.map((p) => p.s)
+    assert.ok(words.includes('快速'))
+    assert.ok(!words.includes('直通快速'))
+  }
+  for (const { ink } of doors(inner).filter(({ s }) => s > 0)) {
+    const codes = ink.filter((p) => ['Q', 'S', 'R'].includes(p.s))
+    assert.deepEqual(new Set(codes.map((p) => p.s)), new Set(['Q', 'R']))
+    const words = ink.map((p) => p.s)
+    assert.ok(words.includes('紀州路快速') && words.includes('快速'))
+    assert.ok(!words.includes('直通快速'))
   }
 })
 

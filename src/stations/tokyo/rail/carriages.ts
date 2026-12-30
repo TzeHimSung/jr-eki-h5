@@ -12,6 +12,8 @@ import {
   type TokyoTrack,
   type TokyoTrainState,
 } from './rail.ts'
+import type { TokyoTrip } from './timetable.ts'
+import { paintTokyoSignSlot, resolveTokyoSigns, tokyoCarSignSlot } from './trainSigns.ts'
 
 const GRAPHITE = 0x1a222b
 const DARK_STEEL = 0x2d3640
@@ -116,6 +118,50 @@ export function stockLivery(stock: TokyoStockId): LiverySpec {
         shinkansen: true,
       }
   }
+}
+
+const TOKYO_SLOT_W = 640
+const TOKYO_SLOT_H = 140
+const TOKYO_ATLAS_H = TOKYO_SLOT_H * 2
+const TOKYO_SLOT_PAD = 2
+
+// Two UV-cropped plane geometries share one 640×280 dynamic LED atlas per Tokyo track,
+// supporting coupled Shinkansen consists (Hayabusa/Komachi, Yamabiko/Tsubasa) and
+// Double-Deck Green Car / Non-Reserved seat badges with zero extra draw calls.
+const tokyoSlotQuads = ([0, 1] as const).map((slot) => {
+  const g = new T.PlaneGeometry()
+  const uv = g.attributes.uv as T.BufferAttribute
+  const u0 = TOKYO_SLOT_PAD / TOKYO_SLOT_W
+  const u1 = (TOKYO_SLOT_W - TOKYO_SLOT_PAD) / TOKYO_SLOT_W
+  const vTop = 1 - (slot * TOKYO_SLOT_H + TOKYO_SLOT_PAD) / TOKYO_ATLAS_H
+  const vBot = 1 - ((slot + 1) * TOKYO_SLOT_H - TOKYO_SLOT_PAD) / TOKYO_ATLAS_H
+  for (let i = 0; i < uv.count; i++) {
+    uv.setXY(i, uv.getX(i) > 0.5 ? u1 : u0, uv.getY(i) > 0.5 ? vTop : vBot)
+  }
+  uv.needsUpdate = true
+  return g
+})
+
+function tokyoSlotQuad(slot: 0 | 1) {
+  return tokyoSlotQuads[slot]
+}
+
+function tokyoDestinationLed() {
+  const map = canvas(TOKYO_SLOT_W, TOKYO_ATLAS_H, () => {})
+  const c = map.image.getContext('2d')!
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.75
+  let lastId = ''
+  function update(trip: TokyoTrip) {
+    if (trip.id === lastId) return
+    lastId = trip.id
+    const plan = resolveTokyoSigns(trip)
+    c.clearRect(0, 0, TOKYO_SLOT_W, TOKYO_ATLAS_H)
+    paintTokyoSignSlot(c, 0, 0, TOKYO_SLOT_W, TOKYO_SLOT_H, plan.slot0)
+    paintTokyoSignSlot(c, 0, TOKYO_SLOT_H, TOKYO_SLOT_W, TOKYO_SLOT_H, plan.slot1)
+    map.needsUpdate = true
+  }
+  return { material, update }
 }
 
 const cabFaceCache = new Map<TokyoStockId, T.MeshStandardMaterial>()
@@ -250,10 +296,9 @@ function cabFaceMaterial(stock: TokyoStockId): T.MeshStandardMaterial {
       c.beginPath()
       c.roundRect(48, 56, 416, 188, 22)
       c.fill()
-      // LED Destination header
+      // Dark LED housing bezel (filled dynamically by the track's live destination LED mesh)
       c.fillStyle = '#090e14'
-      c.fillRect(142, 66, 228, 44)
-      label(c, '山手線 YAMANOTE', 256, 88, 22, '#9acd32', 780, 'center', 214)
+      c.fillRect(112, 64, 288, 52)
       return
     }
 
@@ -277,18 +322,9 @@ function cabFaceMaterial(stock: TokyoStockId): T.MeshStandardMaterial {
     c.fillStyle = '#182028'
     c.fillRect(248, 64, 16, 200)
 
-    // Upper destination LED bar
+    // Upper destination LED bezel (filled dynamically by the track's live destination LED mesh)
     c.fillStyle = '#0a0f15'
-    c.fillRect(108, 70, 296, 42)
-    const ledText =
-      stock === 'e233-0'
-        ? '快速 高尾'
-        : stock === 'e233-1000'
-          ? '京浜東北線'
-          : stock === 'e233-3000'
-            ? '上野東京ライン'
-            : '特急 踊り子'
-    label(c, ledText, 256, 91, 24, hex(liv.stripe), 780, 'center', 280)
+    c.fillRect(98, 64, 316, 52)
 
     // Iconic front livery chest stripe(s)
     if (stock === 'e233-3000') {
@@ -634,6 +670,7 @@ function buildVariant(
   parent: T.Group,
   t: TokyoTrack,
   variant: TokyoConsistVariant,
+  dest: T.Material,
   bind: TokyoCarBinder,
 ): VariantRig {
   const { stock, visualCars } = variant
@@ -724,11 +761,26 @@ function buildVariant(
           body.block(x + dx, 1.05, (halfW - 0.02) * s, 1.2, 2.02, 0.07, liv.body, steel)
           body.block(x + dx, 1.48, (halfW - 0.01) * s, 0.72, 0.78, 0.03, PANE, carGlazing)
         }
-        // Green Car clover emblem panel near vestibule
+        // Green Car clover emblem panel near vestibule + dynamic side LED on upper cantrail
         body.block(x - 6.3, 1.72, (halfW + 0.055) * s, 0.42, 0.42, 0.02, 0x008c45)
+        body.block(
+          x + 4.4,
+          2.62,
+          (halfW + 0.058) * s,
+          1.38,
+          0.29,
+          1,
+          0xffffff,
+          dest,
+          s > 0 ? 0 : Math.PI,
+          0,
+          0,
+          tokyoSlotQuad(tokyoCarSignSlot(stock, visualCars, i)),
+        )
       }
     } else {
       // Standard single-deck commuter, express, or intermediate Shinkansen car
+      const sideSlot = tokyoSlotQuad(tokyoCarSignSlot(stock, visualCars, i))
       for (const s of [-1, 1]) {
         const z = halfW * s
         // Upper cantrail & line header stripe
@@ -747,6 +799,21 @@ function buildVariant(
           body.block(x, 0.88, (halfW + 0.052) * s, carBodyLen, 0.22, 0.024, liv.stripe)
           body.block(x, 0.64, (halfW + 0.052) * s, carBodyLen, 0.08, 0.024, liv.stripe)
         }
+        // Dynamic full-color side destination LED display
+        body.block(
+          x + (liv.shinkansen ? 7.4 : 4.4),
+          liv.shinkansen ? 2.14 : 2.18,
+          (halfW + 0.058) * s,
+          liv.shinkansen ? 1.32 : 1.38,
+          liv.shinkansen ? 0.28 : 0.29,
+          1,
+          0xffffff,
+          dest,
+          s > 0 ? 0 : Math.PI,
+          0,
+          0,
+          sideSlot,
+        )
 
         // Interior longitudinal / transverse seats visible through open doors & glazing
         body.block(x, 0.42, (halfW - 0.36) * s, carBodyLen - 2.4, 0.28, 0.46, liv.seat)
@@ -813,6 +880,21 @@ function buildVariant(
       const endSign: 1 | -1 = i === 0 ? -1 : 1
       const fx = x + endSign * (carBodyLen / 2 + 0.02)
       body.wall(fx, 1.24, 0, halfW * 1.98, 2.52, (endSign * Math.PI) / 2, cabMat)
+      // Dynamic front cab full-color LED display cleanly mounted in the upper bezel
+      body.block(
+        fx + endSign * 0.022,
+        2.06,
+        0,
+        stock === 'e235' ? 1.48 : 1.62,
+        0.26,
+        1,
+        0xffffff,
+        dest,
+        (endSign * Math.PI) / 2,
+        0,
+        0,
+        tokyoSlotQuad(0),
+      )
       // Lower skirt & coupler
       body.block(fx - endSign * 0.2, -0.32, 0, 0.48, 0.52, halfW * 1.72, liv.skirt, steel)
       body.block(fx + endSign * 0.14, -0.26, 0, 0.34, 0.18, 0.38, GRAPHITE, steel)
@@ -868,6 +950,7 @@ export function buildTrainActor(parent: T.Group, t: TokyoTrack, pool: TokyoCarPo
   parent.add(train)
 
   const bind = t.shinkansen ? pool.bind25 : pool.bind20
+  const dest = tokyoDestinationLed()
   const specs = tokyoVariants.get(t.number) ?? []
   const specMap = new Map(specs.map((s) => [s.key, s]))
   const rigs = new Map<string, VariantRig>()
@@ -876,7 +959,7 @@ export function buildTrainActor(parent: T.Group, t: TokyoTrack, pool: TokyoCarPo
     let rig = rigs.get(key)
     if (!rig) {
       const spec = specMap.get(key) ?? specs[0]
-      rig = buildVariant(train, t, spec, bind)
+      rig = buildVariant(train, t, spec, dest.material, bind)
       rigs.set(key, rig)
     }
     return rig
@@ -906,6 +989,8 @@ export function buildTrainActor(parent: T.Group, t: TokyoTrack, pool: TokyoCarPo
     train.visible = visible
     rig.root.visible = visible
     if (!visible) return
+
+    dest.update(trip)
 
     if (state.offset !== rig.lastOffset) {
       const mid = trackAt(t, state.offset)

@@ -62,7 +62,7 @@ function band(c: Brush, n: number, outside: boolean) {
 function rapidBand(c: Brush, n: number) {
   const services = [
     [green, '大和路快速', '区間快速'],
-    [n <= 4 ? blue : orange, n <= 4 ? '関空快速' : '紀州路快速', '直通快速'],
+    [n <= 4 ? blue : orange, n <= 4 ? '関空快速' : '紀州路快速', '快速'],
   ]
   for (const [i, [color, service, other]] of services.entries()) {
     const x = i * 256
@@ -74,13 +74,20 @@ function rapidBand(c: Brush, n: number) {
     label(c, service, x + 173, 29, 25, white, 700, 'center')
     label(c, other, x + 173, 57, 21, white, 600, 'center')
     box(c, ink, x, 81, 256, 47)
-    box(c, i ? blue : green, x + 10, 88, 32, 29)
-    label(c, i ? 'S' : 'Q', x + 26, 104, 26, white, 800, 'center')
-    if (i) {
+    const dual = i === 1 && n <= 4
+    if (i === 0) {
+      box(c, green, x + 10, 88, 32, 29)
+      label(c, 'Q', x + 26, 104, 26, white, 800, 'center')
+    } else if (dual) {
+      box(c, blue, x + 10, 88, 32, 29)
+      label(c, 'S', x + 26, 104, 26, white, 800, 'center')
       box(c, orange, x + 44, 88, 32, 29)
       label(c, 'R', x + 60, 104, 26, white, 800, 'center')
+    } else {
+      box(c, orange, x + 10, 88, 32, 29)
+      label(c, 'R', x + 26, 104, 26, white, 800, 'center')
     }
-    label(c, '2列にお並びください', x + 147 + i * 17, 103, 21, white, 600, 'center', 189 - i * 34)
+    label(c, '2列にお並びください', x + (dual ? 164 : 147), 103, 21, white, 600, 'center', dual ? 155 : 189)
   }
 }
 

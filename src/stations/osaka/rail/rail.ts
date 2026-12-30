@@ -76,6 +76,7 @@ export function isExpressStock(stock: StockId) {
     stock === '281' ||
     stock === 'hot7000' ||
     stock === 'kiha189' ||
+    stock === 'hc85' ||
     stock === '285'
   )
 }

@@ -1,14 +1,13 @@
-import { label } from '../../../core/canvas.ts'
+import { font, label } from '../../../core/canvas.ts'
 import { displayEnglish, platformRows, trackOnLeft, type PlatformRow } from './platformDepartures.ts'
 import { clockText, tracks, type ScheduledTrip, type Track } from './rail.ts'
+import { resolveTrainSigns } from './trainSigns.ts'
 import { JR, JR_LINES, type JrLineCode } from '../signage/palette.ts'
 
 export type BoardFace = { track: number; face: number; time: number }
 type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D
 const amber = JR.led.rapid,
   green = JR.led.local,
-  red = JR.led.express,
-  blue = JR.led.specialRapid,
   white = '#fbfbef'
 const headings: Record<number, [string, string, string, string, string]> = {
   3: [
@@ -206,10 +205,8 @@ function lamps(c: Context, n: number, row: PlatformRow, face: number, y: number,
   const { track: t, trip, departure, state } = row
   const warn = state === 'arriving'
   const express = trip.kind === 'express'
-  // JR West full-color LED service colors: Express=Red, Special Rapid=Blue,
-  // Rapid=Orange, Local=Green.
-  const accent =
-    express ? red : trip.kind === 'specialRapid' ? blue : trip.kind === 'local' ? green : amber
+  const plan = resolveTrainSigns(trip)
+  const accent = plan.boardLedColor
   const put = (text: string, x: number, w: number, color: string, scale = 0.788) =>
     label(c, text, x, y, h * scale, color, 560, 'center', w)
   const approaching = en
@@ -219,7 +216,21 @@ function lamps(c: Context, n: number, row: PlatformRow, face: number, y: number,
       : '電車がまいります'
   if (n <= 2) {
     const [[type], [slot], [clock], [target]] = loopColumns
-    put(service(trip, en), type, 210, accent, en ? 0.62 : 0.72)
+    const svcText = service(trip, en)
+    if (plan.boardLedSplitColor) {
+      const grad = c.createLinearGradient(type - 105, 0, type + 105, 0)
+      grad.addColorStop(0, plan.boardLedColor)
+      grad.addColorStop(0.45, plan.boardLedColor)
+      grad.addColorStop(0.55, plan.boardLedSplitColor)
+      grad.addColorStop(1, plan.boardLedSplitColor)
+      c.fillStyle = grad
+      c.font = `560 ${h * (en ? 0.62 : 0.72)}px ${font}`
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.fillText(svcText, type, y, 210)
+    } else {
+      put(svcText, type, 210, accent, en ? 0.62 : 0.72)
+    }
     if (warn) put(approaching, slot, 249, amber, en ? 0.56 : 0.66)
     else put(position(t, trip, en), slot, 204, green)
     put(clockText(departure), clock, 171, amber)
