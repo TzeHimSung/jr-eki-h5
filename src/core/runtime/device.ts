@@ -12,7 +12,7 @@ import { firstFrameReady } from '../firstFrame.ts'
 import { openPresentation } from './presentation.ts'
 import { trackMovingParts } from '../objectMotion.ts'
 import { prepareGlass, viewBatches } from '../viewBatches.ts'
-import { renderPlan } from '../renderPlan.ts'
+import { fsrHandoffLayout, normalizePresentation, renderPlan, type Presentation } from '../renderPlan.ts'
 import { film } from '../film.ts'
 import { prepareDepth, walkCamera } from '../depth.ts'
 import { peopleLoader, crowds } from '../people.ts'
@@ -65,26 +65,29 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
 ) {
   const { canvas, render, loader, looks, display } = boot
   const scene = new T.Scene()
-  const requested = display.presentation
-  const output = renderPlan(display, requested, true).gpu
-    ? await openPresentation(canvas, scene, requested === 'fsr', signal, (error) => report({ kind: 'error', error }))
-    : undefined
+  const requested = normalizePresentation(display.presentation)
+  const output =
+    requested !== 'gl'
+      ? await openPresentation(canvas, scene, requested, signal, (error) => report({ kind: 'error', error }))
+      : undefined
   signal.throwIfAborted()
-  const spatial = !!output && requested === 'fsr'
+  const activeMode: Presentation = output ? requested : 'gl'
+  const isFsr = activeMode === 'fsr'
   const surface = output?.scene ?? canvas
-  const plan = () => renderPlan(display, requested, !!output)
+  const plan = () => renderPlan(display, activeMode, !!output)
   const renderer = new T.WebGLRenderer({
     canvas: surface,
     alpha: !!output,
-    // FSR only consumes opaque display RGB. Depth testing happens on the
-    // HDR render target, never on the full-screen handoff to WebGPU.
-    depth: !spatial,
-    premultipliedAlpha: !output || spatial,
+    // WebGPU modes only write opaque full-screen handoff quads to the default
+    // drawing buffer; 3D depth testing happens on the HDR render target.
+    depth: !output,
+    premultipliedAlpha: true,
     powerPreference: 'high-performance',
     reversedDepthBuffer: true,
   })
   renderer.info.autoReset = false
   const gl = renderer.getContext()
+  const maxHandoffDim = Math.min(renderer.capabilities.maxTextureSize, output?.maxTexDim ?? 8192, 8192)
   const cam = walkCamera(renderer.capabilities.reversedDepthBuffer)
   let image: ReturnType<typeof film> | undefined
   const textures = new KTX2Loader().setTranscoderPath('').detectSupport(renderer).setWorkerLimit(4)
@@ -95,19 +98,12 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       loader.close()
       textures.dispose()
       if (typeof document === 'undefined') {
-        // This worker is dedicated to one visit. Losing its entire context
-        // releases all GL allocations together. Walking thousands of material
-        // and canvas disposers first can outlast the worker shutdown deadline
-        // after a long visit. The owner terminates this realm on 'closed'.
         renderer.forceContextLoss()
       } else {
-        // The fallback realm survives, including its module-level art caches.
         image?.dispose()
         disposeScene(scene, renderer)
         resetArt()
       }
-      // The receiver may terminate this worker immediately. Let later abort
-      // listeners close their nested workers and images before acknowledging.
       queueMicrotask(() => report({ kind: 'closed', lost: gl.isContextLost() }))
     },
     { once: true },
@@ -123,9 +119,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   )
   signal.throwIfAborted()
   restoreModuleCanvases()
-  image = film(renderer, scene, cam, signal, !!output, spatial)
-  // Loaders use document-relative names. Keep the blob aliases local to
-  // this visit and let Three's own worker pool transcode compressed maps.
+  image = film(renderer, scene, cam, signal, activeMode)
   const urls = new Map<string, string>()
   if (typeof document === 'undefined') {
     for (const [name, blob] of files) urls.set(name, URL.createObjectURL(blob))
@@ -170,7 +164,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   const walkers = crowds(scene, others, looks, { renderer, signal })
   const drawTrail = trail(scene)
   const actors = scene.children.slice(actorStart)
-  if (output?.motion) {
+  if (output?.motion && output.prepare) {
     trackMovingParts(hero.root, cam, output.motion)
     for (const template of [traveller, ...others])
       for (const { geo } of template.parts) output.prepare(geo)
@@ -180,18 +174,21 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   let riding = false
   let reflectiveFloor: number | null = null
   scene.updateMatrixWorld(true)
-  // The cabin mirror and HDR pass share the same world matrices.
   scene.matrixWorldAutoUpdate = false
   prepareStationMatrices(scene)
   prepareGlass(scene, glass)
   const details: T.InstancedMesh[] = []
-  // Large cutout atlases can be out of range in every loading view.
-  // Allocate their texture storage while the driver finishes linking.
   const stream = textureStream(renderer, signal)
   const cutouts = new Set<T.CanvasTexture>()
   scene.traverse((obj) => {
-    if (output?.motion && (obj.userData.slideOpenX !== undefined || obj.userData.liftOpenY !== undefined ||
-        obj.userData.slideReach !== undefined)) trackMovingParts(obj, cam, output.motion)
+    if (
+      output?.motion &&
+      (obj.userData.slideOpenX !== undefined ||
+        obj.userData.liftOpenY !== undefined ||
+        obj.userData.slideReach !== undefined ||
+        obj.userData.dynamicMotion)
+    )
+      trackMovingParts(obj, cam, output.motion)
     if (obj instanceof T.Mesh) stream.track(obj)
     if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
       const m = obj.material
@@ -203,8 +200,6 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         cutouts.add(m.map)
     }
     if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
-      // Keep the first-person camera out of the passenger's head, but
-      // include their pose in the cabin mirror's secondary view.
       const draw = obj.onBeforeRender
       obj.onBeforeRender = function (...args) {
         if (args[2] !== cam || !riding) return
@@ -230,13 +225,27 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   let revision = -1,
     previous = 0,
     lastTime = 0,
+    lastFrameDt = 1 / 60,
     first = true,
     firstFrameWaitMs = 0,
     lastSubmit = 0,
     previousWaitMs = 0
   const start = performance.now()
-  // Compile the views behind the initial camera and initialize their texture
-  // storage before showing the station. This never advances simulation time.
+
+  function resizeSurface(renderW: number, renderH: number) {
+    if (isFsr) {
+      const layout = fsrHandoffLayout(renderW, renderH, maxHandoffDim)
+      if (surface.width !== layout.canvasWidth || surface.height !== layout.canvasHeight) {
+        renderer.setSize(layout.canvasWidth, layout.canvasHeight, false)
+      }
+      return layout
+    }
+    if (surface.width !== renderW || surface.height !== renderH) {
+      renderer.setSize(renderW, renderH, false)
+    }
+    return undefined
+  }
+
   async function warm(frame: Frame) {
     const direction = cam.quaternion.clone()
     const y = new T.Vector3(0, 1, 0)
@@ -244,9 +253,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     for (const map of cutouts) stream.prime(map)
     cutouts.clear()
     let fadeReady = false
-    renderer.setSize(320, 180, false)
-    // Start behind the player where the near crowd is dense, so the fade
-    // programs can link alongside the first batch of character shaders.
+    const warmLayout = resizeSurface(320, 180)
     for (const i of [3, 2, 4, 1, 5]) {
       cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
       walkers.present(frame.data, frame.count, frame.p, cam, 0, frame.time)
@@ -258,24 +265,27 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         await image!.ready()
         signal.throwIfAborted()
       }
-      image!.render(display.fast, reflectiveFloor)
+      image!.render(display.fast, reflectiveFloor, false, 0, 320, 180, warmLayout)
     }
     stream.prepareSigns(frame.p)
     cam.quaternion.copy(direction)
-    renderer.setSize(plan().width, plan().height, false)
+    const p = plan()
+    resizeSurface(p.width, p.height)
   }
 
-  // Only test sessions explicitly request a synchronous pixel readback.
   function inspect(frame: Frame, stale: boolean) {
-    const w = gl.drawingBufferWidth,
-      h = gl.drawingBufferHeight
-    const row = new Uint8Array(w * 4)
-    gl.readPixels(0, Math.floor(h / 2), w, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    const p = plan()
+    const w = p.width,
+      h = p.height
+    const bw = gl.drawingBufferWidth,
+      bh = gl.drawingBufferHeight
+    const row = new Uint8Array(bw * 4)
+    // Sample mid-row of Tile 0 (top tile in vertical layout) so color coverage is meaningful.
+    const sampleY = isFsr && bh === h * 3 ? Math.floor(bh - h / 2) : Math.floor(bh / 2)
+    gl.readPixels(0, sampleY, bw, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
     const colors = new Set(new Uint32Array(row.buffer)).size
     const attributes = gl.getContextAttributes()
-    const extra = hooks.inspectStation?.(scene, gl, { w, h }) ?? {}
-    // A non-empty confidence row distinguishes working SSR from a pass
-    // that compiled successfully but missed every ray (e.g. reversed depth).
+    const extra = hooks.inspectStation?.(scene, gl, { w: bw, h: bh }) ?? {}
     const target = image!.reflectionTarget
     let hits = 0
     if (target) {
@@ -333,8 +343,11 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       gpu: ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER),
       crowd: { sizes, cards, ...walkers.stats, distance: frame.distance },
       pipeline: {
-        ...plan(), output: [canvas.width, canvas.height], webgpu: output?.stats,
-        fsrInput: spatial ? image!.fsrInput : undefined,
+        ...p,
+        output: [canvas.width, canvas.height],
+        handoffCanvas: isFsr ? [bw, bh] : undefined,
+        webgpu: output?.stats,
+        fsrInput: isFsr ? image!.fsrInput : undefined,
         input: output && {
           opaque: row.every((byte, i) => i % 4 !== 3 || byte === 255),
           premultiplied: attributes?.premultipliedAlpha,
@@ -358,10 +371,11 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       stale,
     }
   }
+
   function pose(frame: Frame) {
     Object.assign(display, frame.display)
-    const { width, height } = plan()
-    if (!first && (surface.width !== width || surface.height !== height)) renderer.setSize(width, height, false)
+    const pPlan = plan()
+    if (!first) resizeSurface(pPlan.width, pPlan.height)
     const { p, time } = frame
     if (cam.aspect !== frame.aspect || first) {
       cam.aspect = frame.aspect
@@ -390,8 +404,6 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     hero.root.visible = false
     aim.set(p.x, frame.boom.aimY, p.z)
     if (frame.exhibit) {
-      // The lens for an installation has a surveyed line of sight. The
-      // ordinary orbit, its sweep history and the player are left in place.
       hero.root.visible = cam.position.distanceToSquared(aim) > 1.09
     } else if (!riding) {
       cast.beginPose()
@@ -407,13 +419,16 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
       cam.position.copy(aim).addScaledVector(offset, previous)
       hero.root.visible = previous > 1.04
     }
-    stream.density(cam, display.height, p, spatial)
+    stream.density(cam, display.height, p, isFsr)
+    lastFrameDt = Math.max(0.001, time - lastTime || 1 / 60)
     lastTime = time
     drawTrail(frame.trail, !!frame.trail.length)
   }
+
   function draw(frame: Frame, busy: boolean) {
     const { p } = frame
     const { fast } = display
+    const pPlan = plan()
     let stale = false
     const original = cam.updateMatrixWorld
     if (boot.debug && frame.inspect) {
@@ -427,27 +442,63 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     scene.updateMatrixWorld()
     renderer.info.reset()
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)
-    const scenePass = () => image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision)
-    const paint = () => riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass)
-    if (output && !output.motion) {
-      image!.configureFsr(display.width)
-      output.render(cam, display.width, display.height, '', paint, display.fsrSharpness)
-    } else if (output) {
+    if (output && isFsr) {
+      image!.configureFsr(pPlan.width, display.width)
       const state = [fast, reflectiveFloor, riding, frame.boom.revision, display.probe, display.ssgi].join('/')
-      output.render(cam, display.width, display.height, state, () => {
-        paint()
-        walkers.capturePoses(hero)
+      output.render({
+        camera: cam,
+        renderWidth: pPlan.width,
+        renderHeight: pPlan.height,
+        displayWidth: display.width,
+        displayHeight: display.height,
+        state,
+        sharpness: display.fsrSharpness,
+        dtSec: lastFrameDt,
+        toneMappingExposure: renderer.toneMappingExposure,
+        draw: (handoffLayout) => {
+          const scenePass = () =>
+            image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height, handoffLayout)
+          const paint = () => (riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass))
+          paint()
+          walkers.capturePoses(hero)
+        },
+        packTile: image!.packTile,
       })
-    } else paint()
+      // Dynamically adjust static atlas residency soft budget for high-VRAM 4K FSR modes.
+      const fsrOverhead =
+        (output.stats.memoryBytes ?? 0) +
+        (image!.fsrInput?.hdrComposedBytes ?? 0) +
+        (image!.fsrInput?.reactiveBytes ?? 0)
+      stream.setBudget(896 * 1024 ** 2 - Math.max(0, fsrOverhead - 200 * 1024 ** 2))
+    } else if (output) {
+      const scenePass = () =>
+        image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height)
+      const paint = () => (riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass))
+      output.render({
+        camera: cam,
+        renderWidth: pPlan.width,
+        renderHeight: pPlan.height,
+        displayWidth: display.width,
+        displayHeight: display.height,
+        state: '',
+        draw: paint,
+      })
+    } else {
+      const scenePass = () =>
+        image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height)
+      if (riding || !cam.layers.isEnabled(0)) scenePass()
+      else batches.render(scenePass)
+    }
     if (boot.debug && frame.inspect) cam.updateMatrixWorld = original
     return stale
   }
+
   function reportFrame(frame: Frame, begin: number, stale: boolean) {
     const { width, height } = display
     const now = performance.now()
     const stats = {
       id: frame.id,
-      presentation: output ? requested! : 'gl',
+      presentation: activeMode,
       width,
       height,
       calls: renderer.info.render.calls,
@@ -499,11 +550,8 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         if (signal.aborted) return
         firstFrameWaitMs = performance.now() - submitted
       }
-      // The first frame has already drained the queue. For banded FSR,
-      // report submission immediately and pace the following receipt.
-      const pending = !first && output && 'afterSubmit' in output ? output.afterSubmit() : undefined
+      const pending = !first && output?.afterSubmit ? output.afterSubmit() : undefined
       reportFrame(data, begin, stale)
-      // Attribute the wait to the following interval, which includes it.
       previousWaitMs = 0
       if (pending) {
         const waiting = boot.debug ? performance.now() : 0

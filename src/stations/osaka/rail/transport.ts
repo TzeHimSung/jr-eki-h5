@@ -3,6 +3,7 @@ import type { BoardRequest } from '../../../core/runtime/boardQueue.ts'
 import type { BoardFace } from './platformPainter.ts'
 import * as T from 'three'
 import { Batch, canvas, glass, glow, steel, steelGray, warm, solid } from '../../../core/art.ts'
+import { motionSource } from '../../../core/objectMotion.ts'
 import {
   across,
   beltAt,
@@ -288,14 +289,37 @@ function flights(scene: T.Scene) {
         : (below?.from.y ?? (!r.platform && r.from.z < -105 && r.from.y > 0 ? -1 : r.from.y - 2))
     return { group, belts, r: bank, run, rise, low: bank.landings && !overConcourse ? bank.from.y - 2 : low }
   })
+  const motion = motionSource(scene)
+  const currM = new T.Matrix4()
+  const prevM = new T.Matrix4()
+  const stepBack = new T.Matrix4()
+  const beltPrevWorld = new T.Matrix4()
+  let prevTime = -1
   return (t: number, p: Pos) => {
     const west = seesWestHall(p)
+    const dt = prevTime >= 0 && t > prevTime && t - prevTime < 0.25 ? t - prevTime : 0
+    prevTime = t
     for (const { group, belts, r, run, rise, low } of units) {
       group.visible = Math.hypot(p.x - r.from.x, p.z - r.from.z) < 120 && (p.y >= low || (west && westFlights.has(r))) && p.y <= r.to.y + 8
       if (group.visible)
         for (const { belt, s } of belts) {
           const d = ((t * 1.03) % run) * s
           belt.position.set(0, (d * rise) / run, d)
+          if (motion && dt > 0 && Math.hypot(p.x - r.from.x, p.z - r.from.z) < 42) {
+            belt.updateMatrixWorld(true)
+            const delta = dt * 1.03 * s
+            stepBack.makeTranslation(0, (-delta * rise) / run, -delta)
+            beltPrevWorld.multiplyMatrices(belt.matrixWorld, stepBack)
+            for (const child of belt.children) {
+              if (!(child instanceof T.InstancedMesh)) continue
+              for (let i = 0; i < child.count; i++) {
+                child.getMatrixAt(i, currM)
+                prevM.multiplyMatrices(beltPrevWorld, currM)
+                currM.premultiply(belt.matrixWorld)
+                motion.conveyor(child.geometry, currM, prevM)
+              }
+            }
+          }
         }
     }
   }

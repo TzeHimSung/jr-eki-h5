@@ -170,6 +170,7 @@ function destinationLed() {
   const map = canvas(768, 168, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.75
   let lastId = ''
   function update(trip: ScheduledTrip) {
     if (trip.id === lastId) return
@@ -494,6 +495,9 @@ type VariantRig = {
   readonly panelsAt: { dir: number; move: ReturnType<typeof bindCars> }[]
   readonly cabs: { lamps?: T.MeshBasicMaterial; d: number }[]
   readonly leafWidth: number
+  readonly single: boolean
+  readonly half: number
+  readonly doorOffsets: readonly (readonly number[])[]
   lastOffset: number
   lastDoors: number
 }
@@ -636,6 +640,9 @@ function buildVariant(
     panelsAt,
     cabs,
     leafWidth,
+    single,
+    half,
+    doorOffsets: Array.from({ length: cars }, (_, i) => variantCarDoors(t, stock, cars, i)),
     lastOffset: NaN,
     lastDoors: NaN,
   }
@@ -644,7 +651,19 @@ function buildVariant(
 export function carriages(parent: T.Group, t: Track, bind = bindCars) {
   const motion = parent.parent instanceof T.Scene && motionSource(parent.parent)
   const hull = motion ? new T.BoxGeometry(carLength - 0.32, 2.63, 2.83).translate(0, 1.25, 0) : undefined
+  const doorGeoCache = new Map<number, T.BoxGeometry>()
+  const doorGeo = (width: number) => {
+    let g = doorGeoCache.get(width)
+    if (!g) {
+      g = new T.BoxGeometry(width, 2.01, 0.06)
+      doorGeoCache.set(width, g)
+    }
+    return g
+  }
   const carWorld = new T.Matrix4()
+  const doorLocal = new T.Matrix4()
+  const doorWorld = new T.Matrix4()
+  const doorKeys = new WeakMap<T.Matrix4, object[]>()
   const train = new T.Group()
   train.name = 'train-' + t.number
   parent.add(train)
@@ -717,14 +736,32 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
       rig.lastDoors = doors
     }
     // Each coach has its own yaw on a curve. Track its opaque envelope,
-    // including when its close-up interior group has been culled.
+    // plus each sliding platform-side door leaf on close-up consists.
     if (motion && hull && opacity === 1) {
-      for (const frame of rig.frames) {
+      const leafGeometry = rig.full.visible ? doorGeo(rig.leafWidth) : undefined
+      for (let i = 0; i < rig.frames.length; i++) {
+        const frame = rig.frames[i]
         carWorld.copy(frame)
         carWorld.elements[12] += train.position.x
         carWorld.elements[13] += t.y
         carWorld.elements[14] += train.position.z
         motion.rigid(frame, hull, carWorld)
+        if (leafGeometry && nearDeck && (doors > 0 || rig.lastDoors > 0)) {
+          let keys = doorKeys.get(frame)
+          if (!keys) doorKeys.set(frame, (keys = []))
+          let slot = 0
+          const carDoors = rig.doorOffsets[i]
+          const z = 1.345 * t.side
+          for (const dx of carDoors) {
+            for (const l of rig.panelsAt) {
+              const localX = dx + (rig.single ? 0 : (l.dir * rig.half) / 2) + l.dir * doors * rig.leafWidth
+              doorLocal.makeTranslation(localX, 1.071, z)
+              doorWorld.multiplyMatrices(carWorld, doorLocal)
+              motion.rigid((keys[slot] ??= {}), leafGeometry, doorWorld)
+              slot++
+            }
+          }
+        }
       }
     }
     for (const { lamps, d } of rig.cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)

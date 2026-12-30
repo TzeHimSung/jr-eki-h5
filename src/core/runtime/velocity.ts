@@ -3,7 +3,11 @@ import { packVelocity, type ObjectMotion } from '../objectMotion.ts'
 import code from './velocity.wgsl?raw'
 
 declare const GPUBufferUsage: {
-  VERTEX: number; INDEX: number; STORAGE: number; UNIFORM: number; COPY_DST: number
+  VERTEX: number
+  INDEX: number
+  STORAGE: number
+  UNIFORM: number
+  COPY_DST: number
 }
 declare const GPUTextureUsage: { TEXTURE_BINDING: number; RENDER_ATTACHMENT: number }
 
@@ -12,70 +16,123 @@ export function velocityPipeline(device: GPUDevice) {
   return device.createRenderPipelineAsync({
     layout: 'auto',
     vertex: {
-      module, entryPoint: 'velocityVertex',
-      buffers: [{
-        arrayStride: 24,
-        attributes: [
-          { shaderLocation: 0, offset: 0, format: 'float32x3' },
-          { shaderLocation: 1, offset: 12, format: 'uint16x2' },
-          { shaderLocation: 3, offset: 16, format: 'float32' },
-          { shaderLocation: 4, offset: 20, format: 'uint32' },
-        ],
-      }, {
-        arrayStride: 4, stepMode: 'instance',
-        attributes: [{ shaderLocation: 2, offset: 0, format: 'uint32' }],
-      }],
+      module,
+      entryPoint: 'velocityVertex',
+      buffers: [
+        {
+          arrayStride: 24,
+          attributes: [
+            { shaderLocation: 0, offset: 0, format: 'float32x3' },
+            { shaderLocation: 1, offset: 12, format: 'uint16x2' },
+            { shaderLocation: 3, offset: 16, format: 'float32' },
+            { shaderLocation: 4, offset: 20, format: 'uint32' },
+          ],
+        },
+        {
+          arrayStride: 4,
+          stepMode: 'instance',
+          attributes: [{ shaderLocation: 2, offset: 0, format: 'uint32' }],
+        },
+      ],
     },
-    depthStencil: { format: 'depth16unorm', depthCompare: 'greater', depthWriteEnabled: true },
+    depthStencil: { format: 'depth32float', depthCompare: 'greater', depthWriteEnabled: true },
     fragment: { module, entryPoint: 'velocityFragment', targets: [{ format: 'rgba16float' }] },
   })
 }
 
-// Only moving meshes enter this pass. Station occlusion is resolved against
-// the scene's actual depth during reconstruction. No GL readback or second
-// canvas copy is needed.
+// Full internal render-resolution dynamic object velocity & depth32float pass.
+// Only moving meshes enter this pass; static geometry is resolved analytically
+// from camera matrices and 24-bit scene depth in FSR 3.1 Pass 0.
 export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, motion: ObjectMotion) {
   const data = new Float32Array(36)
   const camera = device.createBuffer({
-    size: data.byteLength, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+    size: data.byteLength,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   })
-  const joints = device.createBuffer({
-    size: motion.transforms.byteLength, usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+  let jointsSize = motion.transforms.byteLength
+  let joints = device.createBuffer({
+    size: jointsSize,
+    usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
   })
-  const offsets = device.createBuffer({
-    size: motion.offsets.byteLength, usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
-  })
-  const bind = (deltas: GPUBuffer) => device.createBindGroup({
-    layout: pipeline.getBindGroupLayout(0),
-    entries: [
-      { binding: 0, resource: { buffer: camera } },
-      { binding: 1, resource: { buffer: joints } },
-      { binding: 2, resource: { buffer: deltas } },
-    ],
+  let offsetsSize = motion.offsets.byteLength
+  let offsets = device.createBuffer({
+    size: offsetsSize,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   })
   const empty = device.createBuffer({ size: 16, usage: GPUBufferUsage.STORAGE })
-  const plain = bind(empty)
-  const meshes = new Map<T.BufferGeometry, {
-    vertices: GPUBuffer; indices: GPUBuffer; count: number; group: GPUBindGroup; deltas?: GPUBuffer
-  }>()
+  const bind = (deltas: GPUBuffer) =>
+    device.createBindGroup({
+      layout: pipeline.getBindGroupLayout(0),
+      entries: [
+        { binding: 0, resource: { buffer: camera } },
+        { binding: 1, resource: { buffer: joints } },
+        { binding: 2, resource: { buffer: deltas } },
+      ],
+    })
+  let plain = bind(empty)
+  const meshes = new Map<
+    T.BufferGeometry,
+    {
+      vertices: GPUBuffer
+      indices: GPUBuffer
+      count: number
+      group: GPUBindGroup
+      deltas?: GPUBuffer
+    }
+  >()
+
+  function syncBuffers() {
+    if (motion.transforms.byteLength > jointsSize) {
+      joints.destroy()
+      jointsSize = motion.transforms.byteLength
+      joints = device.createBuffer({
+        size: jointsSize,
+        usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_DST,
+      })
+      plain = bind(empty)
+      for (const mesh of meshes.values()) mesh.group = mesh.deltas ? bind(mesh.deltas) : plain
+    }
+    if (motion.offsets.byteLength > offsetsSize) {
+      offsets.destroy()
+      offsetsSize = motion.offsets.byteLength
+      offsets = device.createBuffer({
+        size: offsetsSize,
+        usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+      })
+    }
+  }
+
   let field: GPUTexture, depth: GPUTexture
+  let fieldView: GPUTextureView, depthView: GPUTextureView
   let target: GPURenderPassDescriptor
   function resize(w: number, h: number) {
     field?.destroy()
     depth?.destroy()
-    const size = [Math.ceil(w / 2), Math.ceil(h / 2)]
+    const size = [Math.max(1, w), Math.max(1, h)]
     field = device.createTexture({
-      size, format: 'rgba16float', usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+      label: 'FSR3 dynamic velocity',
+      size,
+      format: 'rgba16float',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
     })
-    depth = device.createTexture({ size, format: 'depth16unorm', usage: GPUTextureUsage.RENDER_ATTACHMENT })
-    const view = field.createView()
+    depth = device.createTexture({
+      label: 'FSR3 dynamic velocity depth',
+      size,
+      format: 'depth32float',
+      usage: GPUTextureUsage.TEXTURE_BINDING | GPUTextureUsage.RENDER_ATTACHMENT,
+    })
+    fieldView = field.createView()
+    depthView = depth.createView()
     target = {
-      colorAttachments: [{ view, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' }],
+      colorAttachments: [{ view: fieldView, loadOp: 'clear', clearValue: [0, 0, 0, 0], storeOp: 'store' }],
       depthStencilAttachment: {
-        view: depth.createView(), depthLoadOp: 'clear', depthClearValue: 0, depthStoreOp: 'discard',
+        view: depthView,
+        depthLoadOp: 'clear',
+        depthClearValue: 0,
+        depthStoreOp: 'store',
       },
     }
-    return view
+    return { fieldView, depthView, width: size[0], height: size[1] }
   }
 
   function prepare(geometry: T.BufferGeometry) {
@@ -84,7 +141,9 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
     const { position } = geometry.attributes
     const count = geometry.index?.count ?? position.count
     const vertices = device.createBuffer({
-      size: position.count * 24, usage: GPUBufferUsage.VERTEX, mappedAtCreation: true,
+      size: position.count * 24,
+      usage: GPUBufferUsage.VERTEX,
+      mappedAtCreation: true,
     })
     const indices = device.createBuffer({ size: count * 4, usage: GPUBufferUsage.INDEX, mappedAtCreation: true })
     const packed = packVelocity(geometry, vertices.getMappedRange())
@@ -105,8 +164,13 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
   }
 
   function draw(
-    encoder: GPUCommandEncoder, current: T.Matrix4, previous: T.Matrix4, reversed: boolean, valid: boolean,
+    encoder: GPUCommandEncoder,
+    current: T.Matrix4,
+    previous: T.Matrix4,
+    reversed: boolean,
+    valid: boolean,
   ) {
+    syncBuffers()
     const pass = encoder.beginRenderPass(target)
     if (valid && motion.bytes) {
       current.toArray(data)
@@ -132,6 +196,7 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
     }
     pass.end()
   }
+
   function dispose() {
     for (const mesh of meshes.values()) {
       mesh.vertices.destroy()
@@ -146,5 +211,14 @@ export function velocityPass(device: GPUDevice, pipeline: GPURenderPipeline, mot
     joints.destroy()
     offsets.destroy()
   }
-  return { resize, draw, prepare, dispose }
+
+  return {
+    resize,
+    draw,
+    prepare,
+    dispose,
+    get memoryBytes() {
+      return field ? field.width * field.height * (8 + 4) : 0
+    },
+  }
 }

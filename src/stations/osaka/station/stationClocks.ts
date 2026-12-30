@@ -703,6 +703,10 @@ export function clockwork(scene: T.Scene) {
   terraceClocks(b, hands)
   sunClock(b, hands)
   b.finish(105)
+  for (const { hour, minute } of hands) {
+    hour.userData.dynamicMotion = true
+    minute.userData.dynamicMotion = true
+  }
   const water = waterCurtain(scene)
   const start = localMinutes(0)
   return (time: number) => {

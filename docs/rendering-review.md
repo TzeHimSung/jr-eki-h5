@@ -2,7 +2,32 @@
 
 [文档目录](README.md) · [实机画面](umeda-progress.md#实机画面) · [本轮功能验收](umeda-progress.md#本轮验证) · [复测方法](#复测方法) · [历史对照](rendering-review/2026-12-14.md)
 
-## 2026-12-27：FSR 1 四档对比
+## 2026-12-30：AMD FSR 3.1 Upscaler 移植实测
+
+**结论：** 已以 **AMD FidelityFX FSR 3.1 Upscaler（线性 HDR 8-Pass WGSL + 3-Tile 无损桥接 + 全分辨率运动矢量 + Reactive/Transparency Mask）** 替换原有 FSR 1 与自研时域超分，呈现模式收敛为 `WebGL 2`、`WebGPU · 原生` 与 `WebGPU · AMD FSR 3.1`（Native AA / 质量 / 均衡 / 性能 / 超高性能 5 档）。4K 精细质量档在中庭栏杆、屋架与侧向字牌的 8 位灰度 MAE 较原 FSR 1 显著下降（如中庭栏杆 `14.555 → 2.319`），全段 4K 步行追踪零超 50 ms 卡顿。
+
+### 底层精度与 GPU 耗时（`node tests/e2e/fsr3-pack.mjs --timings`）
+
+Windows，NVIDIA GeForce RTX 5080（Blackwell），Chrome 159.0.8154.113。WebGL 2 → WebGPU 全不透明 3-Tile 桥接在 `vertical`、`horizontal`、`split` 三种排布下均达成 `maxHdrRelErr = 0.00911`（`0.001–32000` 线性 HDR）、`maxDepthRelErr = 0.000013`（`bfloat24` 反向浮点深度）、`maxMaskErr = 0`；WebGPU 端 `ACESFilmicToneMapping + sRGBTransferOETF` 与 Three.js 参考逐像素差异为 `0`。4K 输出 8-Pass FSR 3.1 纯 GPU 耗时与内部显存占用：
+
+| FSR 3.1 档位 | 内部尺寸 → 输出尺寸 | 8-Pass GPU 耗时（ms） | WebGPU 内部显存（MiB） |
+| --- | --- | ---: | ---: |
+| Native AA (1.0×) | 3840 × 2160 → 3840 × 2160 | 1.057 | 970.2 |
+| 质量 (1.5×) | 2560 × 1440 → 3840 × 2160 | 0.786 | 536.7 |
+| 均衡 (1.7×) | 2259 × 1271 → 3840 × 2160 | 0.756 | 460.0 |
+| 性能 (2.0×) | 1920 × 1080 → 3840 × 2160 | 0.696 | 384.9 |
+| 超高性能 (3.0×) | 1280 × 720 → 3840 × 2160 | 0.614 | 276.6 |
+
+### 4K 实走、换帧追踪与画质对照
+
+手动 3840 × 2160、人群距离 150 m、默认锐化系数 `2 ** -0.6`（约 66%），沿 2F 中庭至 3F 连络桥口真实导航步行约 46.9 秒：
+
+- **`--unpaced` 提交基准**：精细质量档 `119.14 FPS`（P50 `8.1 ms` / P95 `12.7 ms` / `deviceMs` P50 `7.8 ms` / `over50ms: 0`）；流畅质量档 `118.74 FPS`（P50 `8.1 ms` / P95 `12.6 ms`）；精细 Native AA `118.04 FPS`（P50 `8.2 ms` / P95 `12.4 ms`）；`pipeline.vectors.dropped = 0`（含扶梯连续传送带、列车门、人物骨骼与表情）。
+- **正常时钟 `--trace`（精细质量档）**：5,004 次新画布交换，交换间隔 P50 `8.7 ms` / P95 `15.0 ms` / P99 `19.9 ms` / 最大 `45.5 ms`，`over50ms: 0`、`spikes: []`、`slowPresents: []`、`withImport: 0`。
+- **4K 精细档灰度 MAE 对照（以 4K 原生 WebGL 2 精细档为参考）**：中庭栏杆 `2.319`（Native AA `1.760`，原 FSR 1 为 `14.555`）、中庭屋架 `2.840`（Native AA `2.616`）、中央口侧向字牌 `5.279`（Native AA `3.096`，原 FSR 1 为 `7.279`）、1 番站台线缆 `2.530`（Native AA `1.681`）、梅北玻璃广场全帧 `3.176`（整帧亮度均值差 `-0.049` 灰阶）。
+- **双端 `npm run check`（Chrome + Edge）**：14 机位 4K 全部通过（Chrome 113–144 FPS / Edge 108–144 FPS），6 次进退零残留（`workers: 0, canvases: 0`），断网重试通过。
+
+## 2026-12-27：FSR 1 四档对比（历史归档）
 
 **结论：** 精细档可优先试超高质量，流畅档可先试质量。后者在本轮的 1% Low 和 P95 上表现较好，内部像素也多于均衡和性能档。**未验证任何一档稳定显示 4K 120 FPS。** RTX 5080 的 3840 × 2160 输出实际为 60 Hz；另一块 144 Hz 虚拟显示器仅为 2560 × 1440。没有改显示或驱动设置。
 

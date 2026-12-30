@@ -94,6 +94,8 @@ function cabins(parent: T.Group) {
     count,
   )
   window.name = 'HEP FIVE cabin glazing'
+  window.material.userData.transparency = 0.8
+  window.material.userData.reactive = 0.35
   const paint = new T.MeshStandardMaterial({
     color: 0xffffff,
     vertexColors: true,
@@ -104,9 +106,11 @@ function cabins(parent: T.Group) {
   const bulbs = glow.clone()
   bulbs.vertexColors = true
   const matrices = window.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  const cabinShell = new T.InstancedMesh(mergeGeometries(shell), paint, count)
+  cabinShell.userData.dynamicMotion = true
   for (const mesh of [
     window,
-    new T.InstancedMesh(mergeGeometries(shell), paint, count),
+    cabinShell,
     new T.InstancedMesh(mergeGeometries(lamps), bulbs, count),
   ]) {
     mesh.instanceMatrix = matrices
@@ -183,6 +187,7 @@ function ferrisWheel(group: T.Group) {
   mounts.finish()
   b.finish()
   const update = cabins(group)
+  rotor.userData.dynamicMotion = true
   return (time: number) => {
     if (!group.visible) return
     const angle = ((time % 900) * tau) / 900

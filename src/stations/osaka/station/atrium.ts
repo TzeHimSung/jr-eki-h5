@@ -209,6 +209,7 @@ function stationFeed() {
   map.repeat.y = 1 / 3
   const material = new T.MeshBasicMaterial({ map, toneMapped: false, color: new T.Color(1.32, 1.32, 1.32) })
   material.name = 'O-Vision'
+  material.userData.reactive = 0.8
   return material
 }
 
@@ -463,6 +464,7 @@ function liftBank(b: Batch) {
     cab.block(X - 1.27, y + 0.91, Z, 0.061, 0.052, 2.51, upright, steel)
     if (cab !== b) cab.finish(94)
   }
+  car.userData.dynamicMotion = true
   return (t: number) => {
     const u = (t + 6) % 36
     const travel = Math.min(u, 36 - u)

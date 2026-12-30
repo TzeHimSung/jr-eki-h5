@@ -196,6 +196,8 @@ export function waterCurtain(scene: T.Scene) {
   const m = new T.Mesh(new T.PlaneGeometry(5.07, 2.358), curtain(map))
   m.name = 'Water curtain'
   m.position.set(0, 2.037, -0.14)
+  m.userData.reactive = 0.85
+  m.userData.transparency = 0.7
   g.add(m)
   return (time: number) => {
     m.visible = rail.visible = waterOn(time)

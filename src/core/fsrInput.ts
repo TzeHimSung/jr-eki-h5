@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { signSheet } from './printedTexture.ts'
+import { fsrMipBias } from './renderPlan.ts'
 
 // Whole signs have their own mip chains. An atlas may include unrelated
 // artwork, and lowering its LOD can change every panel on the sheet.
@@ -9,18 +10,23 @@ export function prepareFsrSigns(scene: T.Scene) {
   const sampled = stock.replace('texture2D( map, vMapUv )', 'texture2D( map, vMapUv, fsrMipBias )')
   const patched: T.Material[] = []
   const key = () => 'fsr-sign-mip'
-  const compile: T.Material['onBeforeCompile'] = shader => {
+  const compile: T.Material['onBeforeCompile'] = (shader) => {
     if (!shader.fragmentShader.includes('#include <map_fragment>')) return
     shader.uniforms.fsrMipBias = bias
-    shader.fragmentShader = 'uniform float fsrMipBias;\n' +
-      shader.fragmentShader.replace('#include <map_fragment>', sampled)
+    shader.fragmentShader =
+      'uniform float fsrMipBias;\n' + shader.fragmentShader.replace('#include <map_fragment>', sampled)
   }
   function prepare(m: T.Material) {
     // Leave specialized programs (including moving instances) alone. This
     // also skips shared materials already seen during an earlier batch.
-    if (!(m instanceof T.MeshBasicMaterial) || !(m.map instanceof T.CanvasTexture) ||
-        m.onBeforeCompile !== T.Material.prototype.onBeforeCompile ||
-        m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey || !signSheet(m.map)) return
+    if (
+      !(m instanceof T.MeshBasicMaterial) ||
+      !(m.map instanceof T.CanvasTexture) ||
+      m.onBeforeCompile !== T.Material.prototype.onBeforeCompile ||
+      m.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey ||
+      !signSheet(m.map)
+    )
+      return
     m.onBeforeCompile = compile
     m.customProgramCacheKey = key
     m.needsUpdate = true
@@ -32,14 +38,14 @@ export function prepareFsrSigns(scene: T.Scene) {
     },
     collect() {
       if (sampled === stock) return
-      scene.traverse(object => {
+      scene.traverse((object) => {
         if (!(object instanceof T.Mesh)) return
         if (Array.isArray(object.material)) object.material.forEach(prepare)
         else prepare(object.material)
       })
     },
-    configure(input: number, output: number) {
-      bias.value = input > 0 && output > input ? Math.log2(input / output) : 0
+    configure(inputWidth: number, outputWidth: number) {
+      bias.value = fsrMipBias(inputWidth, outputWidth)
     },
     dispose() {
       bias.value = 0

@@ -20,7 +20,8 @@ const stripBytes = 2 * 1024 ** 2
 const speculativeBytes = 48 * 1024 ** 2
 // A soft limit for large static atlases only. Leave room for the scene,
 // shadows and full-resolution HDR/history buffers on a 4 GiB GPU.
-const residentBytes = 896 * 1024 ** 2
+const defaultResidentBytes = 896 * 1024 ** 2
+const minResidentBytes = 512 * 1024 ** 2
 type Entry = {
   map: T.CanvasTexture
   meshes: T.Mesh[]
@@ -174,9 +175,13 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
 
   // Screen/frustum visibility changes on every turn. Only retire a texture
   // when *all* its owners are switched off, even across multiple floors.
+  let residentLimit = defaultResidentBytes
+  function setBudget(bytes: number) {
+    residentLimit = Math.max(minResidentBytes, Math.min(defaultResidentBytes, Math.floor(bytes)))
+  }
   let checked = -Infinity
   function trim(time: number) {
-    if (stats.residentBytes <= residentBytes || time - checked < 0.16) return
+    if (stats.residentBytes <= residentLimit || time - checked < 0.16) return
     checked = time
     let count = 0
     for (const [item, since] of resident) {
@@ -192,7 +197,7 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
           resident.set(item, time)
           continue
         }
-        if (time - since < 2 || count >= 12 || stats.residentBytes <= residentBytes) continue
+        if (time - since < 2 || count >= 12 || stats.residentBytes <= residentLimit) continue
         // Keep the source canvas for regular drawing or strip prefetch on return.
         map.dispose()
         item.row = 0
@@ -498,5 +503,5 @@ export function textureStream(renderer: T.WebGLRenderer, signal: AbortSignal) {
       }
     }
   }
-  return { track, prime, step, density, prepareSigns, stats }
+  return { track, prime, step, density, prepareSigns, setBudget, stats }
 }
