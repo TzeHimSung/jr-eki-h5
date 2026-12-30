@@ -19,6 +19,7 @@ function panel(n: number, face: number) {
   const map: T.Texture<ReturnType<typeof drawingSurface> | ImageBitmap> = canvas(w, h, () => {})
   const material = new T.MeshBasicMaterial({ map, toneMapped: false, alphaTest: underground ? 0.41 : 0 })
   material.name = 'Platform display ' + n + ' ' + face
+  material.userData.reactive = 0.8
   function paint(time: number, distance: number, request?: BoardRequest<BoardFace>) {
     const frame = { track: n, face, time }
     function local() {

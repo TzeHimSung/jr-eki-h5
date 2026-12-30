@@ -598,7 +598,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     presenter.textContent = t('gpuUnavailable')
   } else if (presentation === 'gl') presenter.textContent = 'WebGL 2'
   else {
-    const key = presentation === 'fsr' ? 'fsrGpu' : presentation === 'quality' ? 'qualityGpu' : 'nativeGpu'
+    const key = presentation === 'fsr' ? 'fsrGpu' : 'nativeGpu'
     presenter.setAttribute('data-i18n', key)
     presenter.textContent = t(key)
   }

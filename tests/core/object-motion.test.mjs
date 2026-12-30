@@ -62,21 +62,45 @@ test('Changing only expression weights moves a fixed skeleton across reused rigs
   assert.equal(motion.draws.length, 1)
 })
 
-test('The extra face row counts towards the palette limit without overflowing', () => {
-  const motion = objectMotion(new T.Scene()), body = face(), id = {}
-  const capacity = motion.transforms.length / 32
-  const palette = new Float32Array(capacity * 16)
+test('The extra face row triggers dynamic capacity growth and still guards the hard ceiling', () => {
+  const motion = objectMotion(new T.Scene()),
+    body = face(),
+    id = {}
+  const initialCapacity = motion.transforms.length / 32
+  const palette = new Float32Array(initialCapacity * 16)
   const weights = [0, 0, 0, 0, 0, 0]
   motion.begin()
-  motion.skin(id, body, palette, 0, capacity, undefined, weights)
-  assert.equal(motion.stats.dropped, 1)
-  motion.begin()
-  motion.skin(id, body, palette, 0, capacity - 1, undefined, weights)
+  motion.skin(id, body, palette, 0, initialCapacity, undefined, weights)
+  assert.equal(motion.stats.dropped, 0)
+  assert.equal(motion.stats.capacity, initialCapacity * 2)
   motion.begin()
   weights[0] = 1
-  motion.skin(id, body, palette, 0, capacity - 1, undefined, weights)
-  assert.equal(motion.stats.dropped, 1, 'no further drops')
-  assert.equal(motion.bytes, motion.transforms.byteLength)
+  motion.skin(id, body, palette, 0, initialCapacity, undefined, weights)
+  assert.equal(motion.draws.length, 1)
+
+  const huge = new Float32Array(40000 * 16)
+  motion.begin()
+  motion.skin({}, body, huge, 0, 40000, undefined, weights)
+  assert.equal(motion.stats.dropped, 1, 'drops cleanly past hard maxSlots')
+})
+
+test('Conveyor records continuous step motion across periodic wrap-around without spikes', () => {
+  const motion = objectMotion(new T.Scene())
+  const tread = new T.BoxGeometry()
+  const curr = new T.Matrix4().makeTranslation(0, 0.125, 0.25)
+  const prev = new T.Matrix4().makeTranslation(0, 0.0, 0.0)
+  motion.begin()
+  motion.conveyor(tread, curr, prev)
+  assert.equal(motion.draws.length, 1)
+  assert.equal(motion.stats.conveyor, 1)
+  assert.equal(motion.transforms[13], 0.125)
+  assert.equal(motion.transforms[14], 0.25)
+  assert.equal(motion.transforms[29], 0.0)
+  assert.equal(motion.transforms[30], 0.0)
+  // Stationary conveyor is ignored.
+  motion.begin()
+  motion.conveyor(tread, curr, curr)
+  assert.equal(motion.draws.length, 0)
 })
 
 test('Motion follows actor identities across reordered batches and skips stale or discontinuous poses', () => {

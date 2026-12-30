@@ -38,7 +38,7 @@ function ripples() {
   for (const t of [normal, glitter]) t.wrapS = t.wrapT = T.RepeatWrapping
   normal.repeat.set(0.135, 0.19)
   glitter.repeat.set(0.047, 0.056)
-  return new T.MeshStandardMaterial({
+  const mat = new T.MeshStandardMaterial({
     color: 0x2a5057,
     normalMap: normal,
     roughness: 0.125,
@@ -47,6 +47,8 @@ function ripples() {
     emissive: 0xd0c7bb,
     emissiveMap: glitter,
   })
+  mat.userData.reactive = 0.75
+  return mat
 }
 
 function stone() {
@@ -170,18 +172,16 @@ function cascade(parent: T.Object3D) {
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geo.setIndex(ix)
-    parent.add(
-      new T.Mesh(
-        geo,
-        new T.MeshBasicMaterial({
-          map,
-          side: T.DoubleSide,
-          transparent: true,
-          depthWrite: false,
-          opacity: 0.93,
-        }),
-      ),
-    )
+    const ribbonMat = new T.MeshBasicMaterial({
+      map,
+      side: T.DoubleSide,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.93,
+    })
+    ribbonMat.userData.reactive = 0.85
+    ribbonMat.userData.transparency = 0.65
+    parent.add(new T.Mesh(geo, ribbonMat))
   }
   return { sheet, foam }
 }

@@ -216,6 +216,7 @@ function waterfall(g: T.Group) {
   noise.wrapS = noise.wrapT = T.RepeatWrapping
   noise.repeat.set(4, 0.4)
   const foam = new T.MeshBasicMaterial({ map: noise, color: 0xd0eef5, side: T.DoubleSide })
+  foam.userData.reactive = 0.85
   const landing = new T.MeshStandardMaterial({ color: 0x3b6069, metalness: 0.28, roughness: 0.17 })
   for (let i = 0; i < 26; i++) {
     const x = -103.33 + i * 0.903
@@ -373,6 +374,8 @@ function tedHyber(g: T.Group) {
     opacity: 0.82,
     depthWrite: false,
   })
+  jetMat.userData.reactive = 0.85
+  jetMat.userData.transparency = 0.7
   const dropCount = 22
   const dropGeo = new T.SphereGeometry(0.068, 8, 6)
   const dropInst = new T.InstancedMesh(dropGeo, jetMat, dropCount)
@@ -388,6 +391,8 @@ function tedHyber(g: T.Group) {
     depthWrite: false,
     side: T.DoubleSide,
   })
+  rippleMat.userData.reactive = 0.85
+  rippleMat.userData.transparency = 0.65
   const rippleInst = new T.InstancedMesh(ringGeo, rippleMat, rippleCount)
   rippleInst.name = 'TED HYBER water ripples'
   rippleInst.frustumCulled = false
@@ -670,6 +675,7 @@ function iceRink(g: T.Group) {
     const mesh = new T.InstancedMesh(geo, mat, count)
     mesh.name = name
     mesh.frustumCulled = false
+    mesh.userData.dynamicMotion = true
     g.add(mesh)
     return mesh
   }

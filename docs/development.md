@@ -173,17 +173,19 @@ node tools/refs.mjs index --station osaka
 
 同层短阶用实际脚下高度，但仍归入原地图层。新增多个入口的商铺时，先检查 `customerRooms` 的寻路成本，避免引导普通乘客穿过店内。只在不承载过境路线的顾客区划分 `navZones`；从店内发起的路线也要保留站台、电梯和其它建筑的可达性。用[容量回归](../tests/stations/osaka/umeda-capacity-guardrails.test.mjs)与[跨区长路线](../tests/stations/osaka/gfo-phase4-north-dining-terrace.test.mjs)核对 45,000 节点预算。
 
-### WebGPU 输出与静态标牌
+### WebGPU 输出与 AMD FSR 3.1 Upscaler
 
-设备线程在拿到显示画布上下文前探测 WebGPU。成功时，场景仍使用 WebGL 2 和原有 HDR 深度通道，通过 `copyExternalImageToTexture` 将色调映射后的颜色送入 [WebGPU 输出](../src/core/runtime/presentation.ts)。原生和时域超分模式复用透明通道传递对数深度，输入与拷贝均关闭预乘。[WGSL 着色器](../src/core/runtime/reconstruct.wgsl) 默认按相机重投影。当运动矢量的深度和场景一致时，改用物体的前一帧位置。两条路径都用深度和邻域颜色限制历史贡献。分辨率、楼层、相机或光照模式突变时重置历史。只有显式选择时域超分或 FSR 1 才缩小内部尺寸。
+设备线程在拿到显示画布上下文前探测 WebGPU。呈现模式收敛为 `gl`（WebGL 2）、`native`（WebGPU · 原生）与 `fsr`（WebGPU · AMD FSR 3.1）；旧本地存档中的 `quality` 自动迁移至 `fsr`，旧 FSR 1 `ultra` 档位迁移至 `quality`。
 
-[FSR 1](../src/core/runtime/fsr.wgsl) 是 AMD 开源算法的 WGSL 移植。[renderPlan](../src/core/renderPlan.ts) 用超高质量、质量、均衡、性能对应的 1.3、1.5、1.7、2.0 倍分别除输出宽高并四舍五入，最少 1 像素。精细、流畅分别使用 `jr-eki.fsr.full` 和 `jr-eki.fsr.fast`，只把当前档位和锐化系数随 `RenderSettings` 传给设备。默认仍为质量档与 `2 ** -0.6`；滑杆按百分比直接控制 RCAS 系数，存储不可用时沿用本次会话值。
+**WebGPU · 原生（`native`）。** WebGL 2 保持原有 4× MSAA（精细档）或 FXAA（流畅档）与 ACES Filmic + sRGB 输出，经不透明预乘 `copyExternalImageToTexture` 由 WebGPU 单遍直出，无投影抖动、运动矢量或时域历史开销。
 
-**输入。** 精细档保留 4× MSAA。流畅档先把色调映射后的颜色写入一张内部尺寸的 RGBA8 纹理，再用 FXAA 处理长边，子像素混合系数取 0.35，减少细笔画的损失。两档最终输入均不透明，WebGL 与 WebGPU 拷贝使用预乘格式。深度留在 HDR 目标；FSR 本身没有投影抖动、运动矢量和整帧历史。
+**WebGPU · AMD FSR 3.1（`fsr`）。** [fsr3/pipeline.ts](../src/core/runtime/fsr3/pipeline.ts) 移植了 AMD FidelityFX FSR 3.1 Upscaler（MIT 协议）的完整 8-Pass WGSL 计算与呈现管线。[renderPlan](../src/core/renderPlan.ts) 提供官方 5 档缩放：`native`（Native AA 1.0×）、`quality`（1.5×，默认）、`balanced`（1.7×）、`performance`（2.0×）与 `ultraPerformance`（3.0×），按精细/流畅分别持久化至 `jr-eki.fsr.full` / `jr-eki.fsr.fast`，默认 RCAS 锐化系数保持 `2 ** -0.6`（约 66%）。
 
-**纹理。** [整张标牌](../src/core/fsrInput.ts) 只对带独立印刷标记、使用默认程序的基础材质追加 `log2(内部宽 / 输出宽)` 采样偏移。它补偿渲染尺寸减小造成的细节损失，不改变下文的驻留分级。图集、重复铺贴和自定义程序不使用该补偿。切换倍率只改统一变量。
+**线性 HDR 3-Tile 桥接与 Reactive Mask。** FSR 3.1 模式下 WebGL 2 关闭 4× MSAA 与 FXAA（由 FSR 3.1 Halton(2,3) 抖动时域重建接管抗锯齿），在 [film.ts](../src/core/film.ts) 中输出 ACES 色调映射之前的线性 HDR（含 SSGI、SSR 反射、GTAO 与 Bloom），并与 [reactivePass.ts](../src/core/reactivePass.ts) 分桶生成的双 Mask（仅增加 2 个常驻程序，覆盖玻璃、水幕、瀑布、发车屏、大屏与触控屏，跳过 `vertexMotion` 网格）以及 32 位反向深度一并编码为全不透明（`A = 255`）3-Tile 布局（横屏 `w × 3h`、竖屏 `3w × h`，超 `maxTextureSize` 时回退分拆 3 次拷贝）：Tile 0 为 `RGB9E5` 高 8 位尾数，Tile 1 为 `RGB9E5` 5 位指数+3 位低尾数 + 8 位 Reactive + 8 位 Transparency/Composition，Tile 2 为 `bfloat24` 反向浮点深度。
 
-**输出。** [WebGPU 空间放大](../src/core/runtime/fsr.ts) 依次执行 EASU 和带噪点抑制的 RCAS。五点均为 0 或均为 1 的单通道不再阻止其他通道锐化。4K 分 8 带，共用 3840 × 272 的 8 位中间图；每带上下各多算一行，全局坐标采样。锐化为零时 EASU 单遍直出，不新建中间图；同尺寸来回调节可复用已分配的中间图。大尺寸输出通常允许两帧在途。提交本帧后，设备线程等上一帧的队列完成通知再归还姿态缓冲区，渲染线程仍可合并新输入。等满 22 毫秒仍未收到通知时，允许再提交一帧。三帧都未确认时必须等待队列推进。缩小到无需分带的输出尺寸时，等最后一帧大尺寸任务结束。测试模式中，`previousWaitMs` 记录前一次提交后等待回执的时间，计入本次提交间隔。单帧设备耗时只量到提交完成。队列通知也受浏览器调度影响，不能当作 GPU 执行时间。见 [CREDITS](../public/CREDITS.txt)。网页端不向 XeSS、DLSS 提供原生图形设备。
+**纹理偏移与全分辨率运动矢量。** [整张标牌](../src/core/fsrInput.ts) 对独立印刷标牌应用 FSR 3.1 推荐偏移 `log2(内部宽 / 输出宽) - 1`（Native AA 保持 `0`）。[动态物体](../src/core/objectMotion.ts)（支持按需扩容至 32,768 槽位及周期传送带 `conveyor()`）驱动[全分辨率 `depth32float` 运动矢量通道](../src/core/runtime/velocity.ts)，覆盖主角与人群骨骼/表情、扶梯连续梯级、列车车厢及独立开关门扇、路面车辆、HEP FIVE 摩天轮、梅北冰场滑冰者、观光电梯、时钟指针与风向标。
+
+**8-Pass WGSL 管线与显存联动。** Pass 0（[unpackAndVelocity.wgsl](../src/core/runtime/fsr3/unpackAndVelocity.wgsl)）解包 3-Tile 线性 HDR、24 位深度与双 Mask 并按相对深度容差融合前景动态矢量；Pass 1（[prepareInputs.wgsl](../src/core/runtime/fsr3/prepareInputs.wgsl)）执行深度感知 3×3 膨胀与 `atomicMax` 前帧最近深度散射；Pass 2–3（[pyramids.wgsl](../src/core/runtime/fsr3/pyramids.wgsl)）用确定性多遍组内规约构建亮度/着色变化金字塔与自动曝光；Pass 4–6（[reactivityAndInstability.wgsl](../src/core/runtime/fsr3/reactivityAndInstability.wgsl)）完成着色突变、反遮挡、细结构锁定与 4 帧亮度振荡检测；Pass 7（[accumulate.wgsl](../src/core/runtime/fsr3/accumulate.wgsl)）在感知 YCoCg 域执行 12-tap Lanczos-2 重建与 5-tap Catmull-Rom 历史累积；Pass 8（[rcasPresent.wgsl](../src/core/runtime/fsr3/rcasPresent.wgsl)）单遍直接从输出历史缓冲执行感知域 RCAS 与与 Three.js 逐系数一致的 ACES Filmic + sRGB OETF 写入画布，无需分带中间图。大输出尺寸保留 2 帧在途队列背压，并按 FSR 3.1 显存占用动态调整[纹理流送](../src/core/runtime/textureStream.ts)软预算（下限 `512 MiB`）。见 [CREDITS](../public/CREDITS.txt)。网页端不向 XeSS、DLSS 提供原生图形设备。
 
 [间接光](../src/core/indirect.ts) 在 FSR 1 精细档开启 SSGI 时，独立保留半分辨率的上一帧间接光及接收面深度。先用相机重投影，再用深度、位移和亮度变化限制历史权重。每个像素仍按 10 个方向估算间接光。方向权重为零或采样点距离达到 2 米时，跳过没有贡献的中点深度和颜色读取。切换楼层、视角、分辨率或关闭 SSGI 后连续性重置。两道环境光遮蔽过滤只需单通道 R16F。调试接口 `pipeline.ssgi.reused` 表示允许尝试重投影的帧数，逐像素是否沿用还要通过着色器的检查。`pipeline.webgpu.scratchBytes` 只计 FSR 分块中间图。
 
@@ -197,22 +199,22 @@ node tools/refs.mjs index --station osaka
 
 [静态标牌](../src/core/printedTexture.ts) 只延迟绘制不带副作用的图案。布局、UV、随机数消耗和动态屏更新应独立于取图时机。读 `image` 会触发绘制，只检查尺寸或释放画布时使用 `source.data`。整张独立标牌按最近实例的投影大小分级，图集保留原始分辨率。连续步行时每帧最多替换一张已驻留标牌，分辨率变化或大幅位移时立即重算。在 WebGPU 的 FSR 1 路径中，普通步行的标牌替换推迟至本帧提交后，与图集预加载错开。遇到显示屏上传、反射探针采集或绘制超预算时最多让出一帧。调试计数 `streaming.signFrames` 记录提交后处理已驻留标牌替换的帧数。首次进入显示范围的远处标牌，也在 FSR 1 提交后按空闲帧分摊。只有标牌与父组均可见、清晰度为最远档、单张不超过 128 KiB 且尚未绘字时，才允许预加载。每个空闲帧最多一张，与进站预加载共用 20 MiB 额度，使用量见 `streaming.preparedBytes`，步行期间提前加载的张数见 `streaming.signPreloads`。没有额度时继续按需绘制。隐藏楼层只有在可预测的激活区内才会预上传图集。3F 南口的多行楼层目录标记为 `prepaint`，进站时按已选清晰度绘字。即使在常规预绘范围之外，也只在原有小标牌预算允许时才提前上传。南口过渡墙和站台上车位置标识复用显示开关的空间条件。预测将进入时，大图继续分条上传，直接挂在待激活组下的小图也可排队。所有预测共用 48 MiB 额度，每个空闲帧最多提交一条。若正常绘制先用到纹理、版本变化或玩家转向，后续排队项会重新核对。静态商铺图集用 `printedAtlas` 逐个面板预绘制，每个空闲帧以 1.6 毫秒为软预算，耗时检查在面板之间进行。画完后再开始分块上传。突然可见时，读 `image` 会同步画完剩余面板，所有共享源的副本使用同一份进度。
 
-在最新构建上运行 `node tests/e2e/presentation.mjs --require-webgpu`，验证真实 WebGPU 帧、动态姿态提交、间接光采样、探针、切档、调整分辨率与退出释放。添加 `--fsr` 可单独验证空间超分、分辨率变化和退出。省略 `--require-webgpu` 时也接受设备探测失败后以原尺寸运行的 WebGL 2。调试接口 `walk.inspect().pipeline` 报告内部宽高和输出尺寸，`pipeline.vectors` 记录蒙皮网格和刚体数、合批前后的实例和绘制数以及累计有运动的帧数、容量溢出数。`batching.saved` 只统计主视角合并节省的调用。`streaming.residentBytes` 仅统计受管纹理。
+在最新构建上运行 `node tests/e2e/presentation.mjs --require-webgpu`（验证 WebGPU AMD FSR 3.1 全 5 档、全分辨率运动矢量、Reactive 通道、竖屏水平 3-Tile、主线程降级与退站零残留）、`node tests/e2e/presentation.mjs --require-webgpu --native`（验证 WebGPU 原生直通）及 `node tests/e2e/presentation.mjs --no-webgpu`（验证 WebGL 2 回退）。
 
-运行 `node tests/e2e/fsr-pixels.mjs` 可在浏览器中用真实 WGSL 对照分块与整帧的最终像素、颜色极值及零锐化路径。可选 `--timings` 要求适配器支持时间戳查询；只反映合成输入的 GPU 放大与锐化阶段，不能当作整站耗时。`pipeline.fsrInput` 包含标牌材质数、实际采样偏移和 FXAA 暂存字节数。改变锐化后，累计 RCAS 执行帧数可能小于 EASU。
+运行 `node tests/e2e/fsr3-pack.mjs --timings` 可在真实浏览器中端到端验证 WebGL 2 → WebGPU 全不透明 3-Tile `RGB9E5` + `bfloat24` 深度 + 双 Mask 精度（`vertical` / `horizontal` / `split`）、ACES Filmic + sRGB 逐像素一致性，以及 4K 全部 5 档 FSR 3.1 8-Pass GPU 耗时与显存占用。
 
 #### FSR 实走复测
 
 在最新生产构建上执行以下命令。指定 `--bench` 后走原有连络桥口路线，设置手动 4K、人群 150 m。结果写到 `.cache/fsr/<名称>.json`，每轮使用不同名称。指定 `--dist` 可测相同源代码版本留存的基线构建。默认 `node tools/turn.mjs` 的 2K 转头用例仍然独立。
 
 ```sh
-node tools/turn.mjs --bench=fast-quality-1 --effects=fast --preset=quality --unpaced
-node tools/turn.mjs --bench=full-ultra-1 --effects=full --preset=ultra --unpaced
-node tools/turn.mjs --bench=temporal --mode=quality --effects=full --unpaced
-node tools/turn.mjs --bench=normal-trace --effects=fast --preset=quality --trace
+node tools/turn.mjs --bench=fsr3-full-quality --mode=fsr --effects=full --preset=quality --unpaced
+node tools/turn.mjs --bench=fsr3-fast-quality --mode=fsr --effects=fast --preset=quality --unpaced
+node tools/turn.mjs --bench=fsr3-native-aa --mode=fsr --effects=full --preset=native --unpaced
+node tools/turn.mjs --bench=fsr3-trace --mode=fsr --effects=full --preset=quality --trace
 ```
 
-- `--mode` 默认 `fsr`，也可选 `gl`、`native`、`quality`（时域超分）。`--preset` 只用于 FSR，依次为 `ultra`、`quality`、`balanced` 和 `performance`。比较同档时不要改变人群距离、后处理或浏览器版本。
+- `--mode` 默认 `fsr`，也可选 `gl`、`native`。`--preset` 只用于 FSR 3.1，依次为 `native`（Native AA 1.0×）、`quality`（1.5×）、`balanced`（1.7×）、`performance`（2.0×）和 `ultraPerformance`（3.0×）。比较同档时不要改变人群距离、后处理或浏览器版本。
 - `--unpaced` 仅用于诊断提交吞吐。在独立测试页面用 4 毫秒定时器按墙钟驱动输入，保留原有渲染线程、帧合并和 GPU 队列保护。它不会更改系统刷新率，也不能验证屏幕显示了多少帧。1% Low 为最慢 1% 间隔平均值的倒数（换算为帧/秒）。
 - 验证呈现需去掉 `--unpaced`，使用 `--headed` 前台运行，并核对实际物理输出、浏览器视口、DPR、适配器和刷新率。将去重的画布帧与系统呈现记录逐帧对应；仅有 `--trace` 的交换完成时间或 HUD 读数不能认定 120 FPS 上屏。
 

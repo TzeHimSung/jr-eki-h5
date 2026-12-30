@@ -1,4 +1,10 @@
-import { fsrQuality, fsrSharpness, type FsrQuality, type Presentation } from './renderPlan.ts'
+import {
+  fsrQuality,
+  fsrSharpness,
+  normalizePresentation,
+  type FsrQuality,
+  type Presentation,
+} from './renderPlan.ts'
 
 const sizes = {
   '720p': [1280, 720],
@@ -45,8 +51,24 @@ export function renderSize(width: number, height: number, ratio: number, mode: R
 export let presentation: Presentation = 'gl'
 
 export function presentationControl(select: HTMLSelectElement) {
-  savedSelect(select, 'jr-eki.presentation', new AbortController().signal, (value) => {
-    presentation = value === 'native' || value === 'quality' || value === 'fsr' ? value : 'gl'
+  const storageKey = 'jr-eki.presentation'
+  try {
+    const saved = localStorage.getItem(storageKey)
+    if (saved) {
+      const migrated = normalizePresentation(saved)
+      if ([...select.options].some((o) => o.value === migrated)) select.value = migrated
+    }
+  } catch {
+    // The HTML default remains available.
+  }
+  presentation = normalizePresentation(select.value)
+  select.addEventListener('change', () => {
+    presentation = normalizePresentation(select.value)
+    try {
+      localStorage.setItem(storageKey, presentation)
+    } catch {
+      // This visit still uses the selected option.
+    }
   })
 }
 

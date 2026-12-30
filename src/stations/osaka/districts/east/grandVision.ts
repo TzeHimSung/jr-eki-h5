@@ -27,6 +27,7 @@ export function grandVision(g: T.Group, request?: BoardRequest<VisionFrame>): (s
   const map = canvas(w, h, (c) => paintVision(c, current))
   const display = new T.MeshBasicMaterial({ map, toneMapped: false })
   display.name = 'Midosuji Grand Vision'
+  display.userData.reactive = 0.85
   const black = new T.MeshBasicMaterial({ color: 0, toneMapped: false })
   const b = new Batch(g)
   b.wall(0, 0, 0.004, 4.8, 2.7, 0, display)

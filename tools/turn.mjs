@@ -25,9 +25,9 @@ const moving = tracing || options.walk || !!bench
 const viewport = bench || fsr4k ? { width: 3840, height: 2160 } : { width: 2560, height: 1440 }
 if (bench !== undefined) {
   assert.match(bench, /^[\w-]+$/)
-  assert.ok(['gl', 'native', 'quality', 'fsr'].includes(mode))
+  assert.ok(['gl', 'native', 'fsr'].includes(mode))
   assert.ok(['fast', 'full'].includes(effects))
-  assert.ok(['ultra', 'quality', 'balanced', 'performance'].includes(preset))
+  assert.ok(['native', 'quality', 'balanced', 'performance', 'ultraPerformance'].includes(preset))
 } else {
   for (const key of ['mode', 'effects', 'preset', 'unpaced', 'headed'])
     assert.ok(options[key] === undefined, '--' + key + ' requires --bench')
@@ -223,8 +223,8 @@ try {
     assert.equal(await page.evaluate(() => walk.threads.stats.presentation), mode)
     assert.deepEqual(entry.pipeline.output, [3840, 2160])
     if (mode === 'fsr') {
-      assert.equal(entry.pipeline.webgpu.algorithm, 'fsr1')
-      const scale = { ultra: 1.3, quality: 1.5, balanced: 1.7, performance: 2 }[preset]
+      assert.equal(entry.pipeline.webgpu.algorithm, 'fsr3.1')
+      const scale = { native: 1.0, quality: 1.5, balanced: 1.7, performance: 2.0, ultraPerformance: 3.0 }[preset]
       assert.deepEqual([entry.w, entry.h], [Math.round(3840 / scale), Math.round(2160 / scale)])
     }
     console.log(bench, entry.gpu, gpu, entry.w, entry.h, effects)
@@ -255,7 +255,7 @@ try {
   console.log('Shader queue', result.shaders)
   console.log('First frame GPU wait ms', result.firstFrameWaitMs.toFixed(1))
   if (fsr4k) {
-    assert.equal(result.pipeline?.webgpu?.algorithm, 'fsr1', 'Expected WebGPU FSR 1')
+    assert.equal(result.pipeline?.webgpu?.algorithm, 'fsr3.1', 'Expected WebGPU FSR 3.1')
     assert.deepEqual(result.pipeline.output, [3840, 2160])
     assert.ok(result.pipeline.probe.active && result.pipeline.ssgi.litSamples > 0)
   }
@@ -290,7 +290,7 @@ try {
       assert.ok(frames.every(frame => frame.presentation === mode && frame.width === 3840 && frame.height === 2160))
       assert.deepEqual(result.pipeline.output, entry.pipeline.output)
       assert.equal(result.crowd.distance, 150)
-      if (mode === 'fsr') assert.equal(result.pipeline.webgpu.algorithm, 'fsr1')
+      if (mode === 'fsr') assert.equal(result.pipeline.webgpu.algorithm, 'fsr3.1')
       const stats = {
         bench, stationId, mode, effects, preset: mode === 'fsr' ? preset : null,
         unpaced: !!options.unpaced, headed: !!options.headed, browser: browser.version(),
@@ -302,8 +302,9 @@ try {
         // Keep the interval series for comparing stalls at the same point
         // along a route without another expensive trace.
         submissionMs: frames.map(f => +f.interval.toFixed(3)),
-        scratchBytes: result.pipeline.webgpu?.scratchBytes, residentBytes: result.streaming.residentBytes,
+        memoryBytes: result.pipeline.webgpu?.memoryBytes, residentBytes: result.streaming.residentBytes,
         fsrInput: result.pipeline.fsrInput, sharpness: result.pipeline.webgpu?.sharpness,
+        vectors: result.pipeline.vectors,
         firstFrameWaitMs: result.firstFrameWaitMs, boards: result.boards,
       }
       await mkdir('.cache/fsr', { recursive: true })

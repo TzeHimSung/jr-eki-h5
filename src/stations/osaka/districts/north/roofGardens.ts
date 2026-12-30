@@ -497,6 +497,7 @@ export function windPlaza(g: T.Group) {
   }
   farmGate(b)
   const vane = windVane(g, b)
+  vane.userData.dynamicMotion = true
   b.finish(178)
   return (t: number) => {
     vane.rotation.y = 1.21 + 0.43 * Math.sin(0.461 * t) + 0.137 * Math.sin(0.864 * t)

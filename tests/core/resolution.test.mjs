@@ -33,7 +33,7 @@ function mockStorage(t, storage) {
   })
 }
 
-test('FSR settings persist per effects mode without quantizing untouched sharpness', async (t) => {
+test('FSR 3.1 settings persist per effects mode without quantizing untouched sharpness', async (t) => {
   const saved = new Map([['jr-eki.effects', 'fast']])
   mockStorage(t, {
     getItem: (key) => saved.get(key) ?? null,
@@ -44,9 +44,9 @@ test('FSR settings persist per effects mode without quantizing untouched sharpne
   assert.deepEqual(fsrPreferences(false), original)
   assert.deepEqual(fsrPreferences(true), original)
   assert.equal(saved.size, 1)
-  const full = { ...original, fsrQuality: 'ultra' }
+  const full = { ...original, fsrQuality: 'native' }
   const fast = { fsrQuality: 'performance', fsrSharpness: 0 }
-  assert.deepEqual(fsrPreferences(false, { fsrQuality: 'ultra' }), full)
+  assert.deepEqual(fsrPreferences(false, { fsrQuality: 'native' }), full)
   fsrPreferences(true, { fsrQuality: 'performance' })
   assert.deepEqual(fsrPreferences(true, { fsrSharpness: 0 }), fast)
   assert.deepEqual(fsrPreferences(false), full)
@@ -56,33 +56,61 @@ test('FSR settings persist per effects mode without quantizing untouched sharpne
   assert.equal(saved.get('jr-eki.effects'), 'fast')
 })
 
-test('FSR preferences discard corrupt data and still work if storage is blocked', async (t) => {
+test('FSR preferences discard corrupt or legacy ultra data and work if storage is blocked', async (t) => {
   mockStorage(t, {
     getItem(key) {
-      if (key === 'jr-eki.fsr.full') return '{'
+      if (key === 'jr-eki.fsr.full') return JSON.stringify({ fsrQuality: 'ultra', fsrSharpness: 0.8 })
       if (key === 'jr-eki.fsr.fast') return JSON.stringify({ fsrQuality: 'balanced', fsrSharpness: 99 })
       return null
     },
-    setItem() { throw new Error('Storage denied') },
+    setItem() {
+      throw new Error('Storage denied')
+    },
   })
   const { fsrPreferences } = await import('../../src/core/resolution.ts?corrupt')
-  assert.deepEqual(fsrPreferences(false), { fsrQuality: 'quality', fsrSharpness: 2 ** -0.6 })
+  assert.deepEqual(fsrPreferences(false), { fsrQuality: 'quality', fsrSharpness: 0.8 })
   assert.deepEqual(fsrPreferences(true), { fsrQuality: 'balanced', fsrSharpness: 2 ** -0.6 })
   fsrPreferences(false, { fsrQuality: 'stale', fsrSharpness: 1 })
-  fsrPreferences(true, { fsrSharpness: 0.32 })
+  fsrPreferences(true, { fsrQuality: 'ultraPerformance', fsrSharpness: 0.32 })
   assert.deepEqual(fsrPreferences(false), { fsrQuality: 'quality', fsrSharpness: 1 })
-  assert.deepEqual(fsrPreferences(true), { fsrQuality: 'balanced', fsrSharpness: 0.32 })
+  assert.deepEqual(fsrPreferences(true), { fsrQuality: 'ultraPerformance', fsrSharpness: 0.32 })
+})
+
+test('presentationControl migrates retired quality storage to fsr', async (t) => {
+  const saved = new Map([['jr-eki.presentation', 'quality']])
+  mockStorage(t, {
+    getItem: (key) => saved.get(key) ?? null,
+    setItem: (key, value) => saved.set(key, value),
+  })
+  const select = Object.assign(new EventTarget(), {
+    value: 'gl',
+    options: [{ value: 'gl' }, { value: 'native' }, { value: 'fsr' }],
+  })
+  const mod = await import('../../src/core/resolution.ts?migrate')
+  mod.presentationControl(select)
+  assert.equal(select.value, 'fsr')
+  assert.equal(mod.presentation, 'fsr')
+  select.value = 'native'
+  select.dispatchEvent(new Event('change'))
+  assert.equal(mod.presentation, 'native')
+  assert.equal(saved.get('jr-eki.presentation'), 'native')
 })
 
 test('FSR controls redraw on input, switch profiles and stop at fallback or visit end', async (t) => {
   mockStorage(t, {
-    getItem() { throw new Error('Storage denied') },
-    setItem() { throw new Error('Storage denied') },
+    getItem() {
+      throw new Error('Storage denied')
+    },
+    setItem() {
+      throw new Error('Storage denied')
+    },
   })
   const { fsrControls } = await import('../../src/core/resolution.ts?controls')
   const select = new EventTarget()
   const input = new EventTarget()
-  input.setAttribute = (name, value) => { input[name] = value }
+  input.setAttribute = (name, value) => {
+    input[name] = value
+  }
   const output = {}
   const group = { hidden: true, querySelector: (tag) => ({ select, input, output })[tag] }
   const visit = new AbortController()
@@ -116,7 +144,9 @@ test('FSR controls redraw on input, switch profiles and stop at fallback or visi
   assert.equal(select.value, 'balanced')
   assert.equal(output.value, '27%')
   visit.abort()
-  select.value = 'ultra'
+  select.value = 'native'
   select.dispatchEvent(new Event('change'))
   assert.equal(display.fsrQuality, 'balanced')
+  assert.equal(redraws, 2)
+  assert.equal(fsrControls(group, { fast: false, presentation: 'gl' }, new AbortController().signal, () => {}), undefined)
 })
