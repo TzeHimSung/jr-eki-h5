@@ -20,6 +20,7 @@ function surface(name: string, kind: string, w: number, h: number, texts: string
   map.anisotropy = 1
   const mat = new T.MeshBasicMaterial({ map, toneMapped: false, name })
   mat.userData.labo = kind
+  mat.userData.reactive = 0.85
   mat.userData.signMeta = { role: 'umekita-labo-' + kind, texts }
   return { map, mat, c: context2D(map.image) }
 }

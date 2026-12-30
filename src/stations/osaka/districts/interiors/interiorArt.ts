@@ -259,7 +259,9 @@ export class Shop extends Batch {
     }
     tick(0)
     this.ticks.push(tick)
-    return new T.MeshBasicMaterial({ map, toneMapped: false })
+    const mat = new T.MeshBasicMaterial({ map, toneMapped: false })
+    mat.userData.reactive = 0.8
+    return mat
   }
   compile() {
     // Batch the sub-metre stock independently of the shell. Tiny fittings

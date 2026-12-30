@@ -75,7 +75,9 @@ function floorDisplay(initial: string) {
     map.needsUpdate = true
   }
   draw(initial, 0)
-  return { draw, material: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
+  return { draw, material }
 }
 
 // Match wall aspect ratio (0.44 x 0.55 m = 0.80) to canvas (384 x 480 = 0.80).

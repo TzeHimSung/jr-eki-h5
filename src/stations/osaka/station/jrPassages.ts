@@ -306,6 +306,7 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
   const map = canvas(512, 179, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map })
+  material.userData.reactive = 0.8
   clock.block(-38.162, 5.286, -41.8, 1.211, 0.476, 0.223, black, steel)
   for (const d of [-1, 1]) {
     clock.block(-38.162 + d * 0.438, 5.574, -41.8, 0.035, 0.113, 0.056, 0x67686d, steel)

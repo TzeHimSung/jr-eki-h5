@@ -190,7 +190,9 @@ function readout(captions?: Trim['captions']) {
     for (let y = 0; y < 144; y += 4) c.fillRect(0, y, 624, 1)
     map.needsUpdate = true
   }
-  return { material: new T.MeshBasicMaterial({ map, toneMapped: false }), show }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
+  return { material, show }
 }
 
 // A single set of faces serves the upright stations and both low panels.
@@ -224,7 +226,9 @@ function floorKeys() {
     }
     map.needsUpdate = true
   }
-  return { material: new T.MeshBasicMaterial({ map, toneMapped: false }), show }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
+  return { material, show }
 }
 
 function fittings(directory?: Print) {

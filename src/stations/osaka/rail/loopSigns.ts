@@ -89,6 +89,7 @@ export function loopClock() {
   const map = canvas(512, 512, () => {})
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, alphaTest: 0.5, toneMapped: false })
+  material.userData.reactive = 0.8
   let last = -1
   function update(time: number) {
     const minute = localMinutes(time)

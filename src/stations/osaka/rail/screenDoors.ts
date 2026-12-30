@@ -49,6 +49,7 @@ function header(b: Batch, t: Track, p: Programmes) {
   const ctx = map.image.getContext('2d')!
   const face = new T.MeshBasicMaterial({ map, toneMapped: false })
   face.name = 'Umekita 21 express boarding'
+  face.userData.reactive = 0.8
   face.userData.signMeta = {
     key: 'screen-joint-headings', name: face.name, role: 'umekita-psd-header',
     worldW: 3.5 * nx, worldH: 0.6 * ny, canvasW: w * nx, canvasH: h * ny,
@@ -106,6 +107,7 @@ function portrait() {
   const lcdCtx = lcdMap.image.getContext('2d')!
   const portraitMat = new T.MeshBasicMaterial({ map: lcdMap, toneMapped: false, side: T.FrontSide })
   portraitMat.name = 'Umekita Track 21 PSD 65-inch portrait LCD'
+  portraitMat.userData.reactive = 0.8
   portraitMat.userData.signMeta = {
     key: 'screen-door-timetable',
     name: portraitMat.name,

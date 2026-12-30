@@ -118,6 +118,8 @@ import { palettePlan } from './station/laPaletteLayout.ts'
 import { southCourtPlan } from './station/southCourtLayout.ts'
 import { midoTicketEnds } from './station/gateServiceLayout.ts'
 import { lostPlan } from './station/lostPropertyLayout.ts'
+import { busTicketCenterPlan } from './station/busTicketCenterLayout.ts'
+import { northConcoursePlan } from './station/northConcourseLayout.ts'
 import { paidServices } from './station/paidServices.ts'
 import { groundServices } from './station/groundServicesLayout.ts'
 import { eastServicePlan } from './station/centralEastLayout.ts'
@@ -740,6 +742,8 @@ for (const district of [
   palettePlan,
   southCourtPlan,
   lostPlan,
+  busTicketCenterPlan,
+  northConcoursePlan,
   paidServices,
   groundServices,
   eastServicePlan,

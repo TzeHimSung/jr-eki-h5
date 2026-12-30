@@ -239,6 +239,13 @@ import { centralServicePlan, centralServiceStaff, centralPassages, SERVICE_BOUND
 import { gateServices } from './station/gateServiceLayout.ts'
 import { hallSeats, hallSeatPlan } from './station/hallSeating.ts'
 import { lostHeight, lostPlan, lostStaff } from './station/lostPropertyLayout.ts'
+import {
+  BUS_CENTER_BOUNDS,
+  busCenterSeats,
+  busCenterStaff,
+  busTicketCenterPlan,
+} from './station/busTicketCenterLayout.ts'
+import { northConcoursePlan } from './station/northConcourseLayout.ts'
 import { islandsPlan, islandsStaff } from './station/centralIslandsLayout.ts'
 import { courtDining, deliBounds, parfaitBounds, cafeStaff as northCourtStaff, northCourtSeats } from './station/courtDiningLayout.ts'
 import { eastDiningPlan, eastDiningBounds, eastDiningStaff, eastDiningSeats } from './station/eastDiningLayout.ts'
@@ -350,6 +357,7 @@ export const seats = [
   ...bridgeSeats,
   ...tokiSeats,
   ...tabidachiSeats,
+  ...busCenterSeats,
 ]
 export const staff = [
   ...storeStaff,
@@ -411,6 +419,7 @@ export const staff = [
   ...paletteStaff,
   ...southCourtStaff,
   lostStaff,
+  ...busCenterStaff,
   ...dotHealthStaff,
   ...ekiMarcheStaff,
   ...crostStaff,
@@ -542,6 +551,8 @@ places.push(
   ...gateServices.pins,
   ...hallSeatPlan.pins,
   ...lostPlan.pins,
+  ...busTicketCenterPlan.pins,
+  ...northConcoursePlan.pins,
   ...islandsPlan.pins,
   ...courtDining.pins,
   ...entreePlan.pins,
@@ -716,7 +727,7 @@ export const navZones: readonly NavZone[] = [
   // Reuse the south commercial flag: a query includes both endpoints'
   // sectors, while long routes need not explore every rack and table.
   ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds,
-    { ...SERVICE_BOUNDS,y:0 }, ...southRetail.map(r=>({...r,y:0})),
+    { ...SERVICE_BOUNDS,y:0 }, BUS_CENTER_BOUNDS, ...southRetail.map(r=>({...r,y:0})),
     outerHeart.room,westRestrooms,{...turfZones.find(z=>z.kind==='cafe')!,y:18},
     ...midoCustomerRooms, ...jrNorthRooms, ...ekiMarcheRooms, ...crostCustomerRooms, ...umestCustomerRooms].map(
     ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),

@@ -91,36 +91,6 @@ function highway(g: T.Group, table: T.Material) {
     for (let k = 0; k < 21; k++) b.block(x - 1.83 + k * 0.19, 0.052, -90.4, 0.083, 0.024, 0.31, 0xffd05d)
     b.block(x, -0.005, -94.5, 15, 0.02, 0.129, 0xd6d6d1)
   }
-  const counter = -108
-  b.block(counter, 2.23, -78.66, 17.1, 4.54, 3.07, 0x909b9c)
-  b.wall(
-    counter,
-    3.83,
-    -80.21,
-    10.81,
-    1.27,
-    Math.PI,
-    umedaFaceMaterial(
-      {
-        jp: 'JR 高速バスチケットセンター',
-        en: 'JR Highway Bus Ticket Center',
-        badges: ['JR'],
-        icons: ['ticket', 'bus'],
-      },
-      10.81,
-      1.27,
-      'bus',
-      'JR Highway Bus Ticket Center',
-    ),
-  )
-  for (let i = -3; i <= 3; i++) {
-    const x = counter + i * 2.05
-    b.block(x, 1.84, -80.23, 1.92, 1.92, 0.11, 0x171e25)
-    b.block(x, 1.89, -80.33, 1.86, 1.82, 0.11, 0x97b1bb, glass)
-    b.block(x, 1.42, -80.42, 0.82, 0.42, 0.094, 0x396788, glow)
-    b.block(x, 0.99, -80.52, 2.03, 0.13, 0.69, 0xe9dfcb)
-    b.block(x, 2.97, -80.28, 1.97, 0.17, 0.27, warm, glow)
-  }
   b.finish(142)
 }
 function cityBuses(g: T.Group, table: T.Material) {

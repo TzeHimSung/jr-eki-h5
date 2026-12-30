@@ -32,6 +32,10 @@ const credit = [
   ['新幹線', '特急列車', '指定席', 'お受け取り'],
   ['Shinkansen', 'Limited Express', 'Reserved Seats', 'Pick-up'],
 ]
+const highwayBus = [
+  ['東京・関東', '金沢・北陸', '四国・中国', 'IC・予約発券'],
+  ['Tokyo & Kanto', 'Kanazawa', 'Shikoku & West', 'IC & Collect'],
+]
 const cash = [
   ['お引き出し', '残高照会', 'お預け入れ', 'その他'],
   ['Withdrawal', 'Balance', 'Deposit', 'Other'],
@@ -141,15 +145,15 @@ function information(a: Guide, b: Guide, closed?: { hours: [number, number]; tex
 
 function travelGuide(station: boolean) {
   return face(
-    256,
-    station ? 352 : 432,
+    224,
+    station ? 308 : 378,
     10,
     (c, w, h, f) => {
       const en = f % 2 === 1
       box(c, 0, 0, w, h, station ? '#162534' : '#154a7f')
       box(c, 0, 0, w, h * 0.14, station ? '#ffd400' : '#2174b0')
       const title = station ? (en ? 'STATION GUIDE' : '駅構内・周辺ガイド') : 'DISCOVER OSAKA'
-      label(c, title, w * 0.5, h * 0.072, 24, station ? ink : '#ffec99', 790, 'center', w * 0.93)
+      label(c, title, w * 0.5, h * 0.072, 21, station ? ink : '#ffec99', 790, 'center', w * 0.93)
       const cards = station
         ? [
             ['3F', '連絡橋口', 'Bridge Gate'],
@@ -165,11 +169,11 @@ function travelGuide(station: boolean) {
         const y = h * (0.2 + i * 0.219)
         box(c, w * 0.051, y, w * 0.898, h * 0.183, '#f3fbfa')
         box(c, w * 0.051, y, w * 0.221, h * 0.183, ['#277ecd', '#298166', '#a95a21'][i])
-        label(c, card[0], w * 0.16, y + h * 0.092, 23, 'white', 760, 'center', w * 0.19)
-        label(c, card[en ? 2 : 1], w * 0.611, y + h * 0.069, 19, ink, 730, 'center', w * 0.611)
-        label(c, card[en ? 1 : 2], w * 0.611, y + h * 0.131, 13, '#4b6577', 560, 'center', w * 0.601)
+        label(c, card[0], w * 0.16, y + h * 0.092, 20, 'white', 760, 'center', w * 0.19)
+        label(c, card[en ? 2 : 1], w * 0.611, y + h * 0.069, 17, ink, 730, 'center', w * 0.611)
+        label(c, card[en ? 1 : 2], w * 0.611, y + h * 0.131, 12, '#4b6577', 560, 'center', w * 0.601)
       }
-      label(c, '日本語   EN   中文   한국어', w / 2, h * 0.925, 17, '#fff', 590, 'center', w * 0.917)
+      label(c, '日本語   EN   中文   한국어', w / 2, h * 0.925, 15, '#fff', 590, 'center', w * 0.917)
     },
     21,
   )
@@ -321,5 +325,24 @@ export const serviceFaces = {
     ['祈祷室受付', '最終受付 17:30', 'Prayer Room Reception'],
     { hours: [600, 1050], text: ['祈祷室受付', '受付終了', 'Reception closed · 17:30'] },
   ),
+  busTicket: face(192, 146, 10, (c, w, h, f, minute) => {
+    const page = f % 2
+    box(c, 0, 0, w, h, '#e8f1f6')
+    box(c, 0, 0, w, 32, '#0f5396')
+    label(c, page ? 'Highway Bus Tickets' : '高速バス乗車券', w / 2, 16, 16, '#fff', 750, 'center', w * 0.92)
+    if (minute < 375 || minute >= 1430) {
+      label(c, page ? 'Closed' : '取扱時間終了', w / 2, 84, 19, ink, 740, 'center', w * 0.9)
+      return
+    }
+    const menu = highwayBus[page]
+    const colors = ['#155494', '#1d6f9c', '#237183', '#2e7a56']
+    for (const [i, name] of menu.entries()) {
+      const x = 6 + (i % 2) * 92
+      const y = 39 + Math.floor(i / 2) * 42
+      box(c, x, y, 88, 37, colors[i])
+      label(c, name, x + 44, y + 18, 13, '#fff', 710, 'center', 80)
+    }
+    label(c, '日本語  EN  中文  한국어', w / 2, 135, 11, ink, 640, 'center', 176)
+  }),
 }
 export type ScreenKind = keyof typeof serviceFaces

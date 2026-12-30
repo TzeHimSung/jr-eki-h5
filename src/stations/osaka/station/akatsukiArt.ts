@@ -334,6 +334,7 @@ function mediaWall(b: Batch) {
   frames.repeat.y = 1 / 3
   frames.offset.y = 2 / 3
   const led = new T.MeshBasicMaterial({ map: frames, name: 'Central Sound Vision', toneMapped: false })
+  led.userData.reactive = 0.8
   b.wall(0, 5.45, 0.716, 11, 3, 0, led)
   return (time: number) => {
     led.color.setScalar(localMinutes(time) < 360 ? 0 : 1.12)

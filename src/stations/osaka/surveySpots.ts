@@ -7,6 +7,8 @@ import { southPassageViews } from './station/southPassageLayout.ts'
 import { jrNorthViews } from './station/jrNorthShops.ts'
 import { jrSurvey } from './station/jrSurvey.ts'
 import { akatsukiViews } from './station/akatsukiLayout.ts'
+import { busCenterViews } from './station/busTicketCenterLayout.ts'
+import { northConcourseViews } from './station/northConcourseLayout.ts'
 import { tabidachiViews } from './station/tabidachiLayout.ts'
 import { centralSouthDoorViews } from './station/centralSouthDoorLayout.ts'
 import { m2PlatformSurvey } from './station/m2PlatformSurvey.ts'
@@ -655,6 +657,8 @@ export const surveySpots: readonly SurveySpot[] = [
   ...jrNorthViews,
   ...jrSurvey,
   ...akatsukiViews,
+  ...busCenterViews,
+  ...northConcourseViews,
   ...tabidachiViews,
   ...centralSouthDoorViews,
   ...m2PlatformSurvey,

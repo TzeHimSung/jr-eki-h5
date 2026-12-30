@@ -108,6 +108,7 @@ function reservations(t: Track) {
   const map = canvas(1920, 756, () => {})
   const c = map.image.getContext('2d')!
   const face = new T.MeshBasicMaterial({ map, toneMapped: false })
+  face.userData.reactive = 0.8
   const positions = doorCenters(t)
   const grid = Math.ceil(Math.sqrt(positions.length))
   face.name =

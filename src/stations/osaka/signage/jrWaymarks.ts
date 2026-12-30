@@ -173,6 +173,7 @@ function serviceBoard(numbers: number[], title: string, badgeCode: JrLineCode | 
   const c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
   material.name = 'JR departures'
+  material.userData.reactive = 0.8
   let until = -1
   function update(time: number) {
     if (time < until) return
@@ -227,6 +228,7 @@ export function departureClock() {
   const map = canvas(256, 256, () => {}),
     c = map.image.getContext('2d')!
   const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  material.userData.reactive = 0.8
   let last = -1
   function update(time: number) {
     const minute = localMinutes(time)
