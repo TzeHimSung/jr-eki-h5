@@ -3,6 +3,7 @@ import { Batch, canvas, label, steel, solid, glass, glow, contact } from '../../
 import type { Rect } from '../../../core/world.ts'
 import { equipmentAtGate, gateMachineSlots, infoOffset, midoTicketEnds, pickupSlots } from './gateServiceLayout.ts'
 import type { TicketLine } from '../signage/jrWaymarks.ts'
+import { servicePanel } from './serviceScreens.ts'
 import { umekitaMachines, umekitaOffice, umekitaTicketWall } from './umekitaServiceLayout.ts'
 import { centralTicketBanks as centralBanks, centralTicketPitch } from './centralServiceLayout.ts'
 import { JR, JR_LINES, drawLineBadge, jrTicketHeader, umedaFaceMaterial, type JrLineCode } from '../signage/index.ts'
@@ -15,24 +16,6 @@ function face(w: number, h: number, draw: Print) {
   return new T.MeshBasicMaterial({ map: canvas(w, h, draw), toneMapped: false })
 }
 
-function bookingScreen() {
-  return face(448, 352, (c) => {
-    c.fillStyle = '#daebec'
-    c.fillRect(0, 0, 448, 352)
-    c.fillStyle = '#106744'
-    c.fillRect(0, 0, 448, 54)
-    label(c, 'きっぷを選択してください', 18, 26, 26, 'white')
-    const items = ['新幹線', '特急列車', '普通乗車券', 'お受け取り', '入場券', 'IC カード']
-    for (const [i, s] of items.entries()) {
-      const x = 12 + (i % 2) * 215,
-        y = 67 + Math.floor(i / 2) * 77
-      c.fillStyle = ['#134592', '#1169a9', '#225c68', '#168455', '#406994', '#2388a1'][i]
-      c.fillRect(x, y, 208, 70)
-      label(c, s, x + 104, y + 34, 27, 'white', 660, 'center')
-    }
-    label(c, 'English    简体中文    繁體中文    한국어', 223, 323, 21, ink, 630, 'center', 424)
-  })
-}
 function routeBands() {
   return face(1512, 338, (c) => {
     c.fillStyle = '#e8eae5'
@@ -179,8 +162,7 @@ function ekiVision() {
 }
 
 export function jrTicketing() {
-  const screen = bookingScreen(),
-    routes = routeBands(),
+  const routes = routeBands(),
     legend = itinerary()
   // Coordinates on the casework: h above finished floor, t along the wall,
   // n out into the concourse. The deeper 1F office reuses the same fittings.
@@ -201,13 +183,14 @@ export function jrTicketing() {
     function print(t: number, h: number, n: number, w: number, H: number, material: T.Material) {
       b.wall(x + side * n, y + h, z - side * t, w, H, angle, material)
     }
-    function machine(t: number, plus: boolean, collect = false) {
+    function machine(t:number, mode:'ticket'|'pickup'|'pass'|'credit'|'officeTicket'|'officePickup'|'localTicket'|'localGate'|'plus', plus = false) {
+      const collect = mode==='credit' || mode==='pickup' || mode==='officePickup'
       block(t, 0.853, 0.316, 1.12, 1.704, 0.374, 0xbebfb6, steel)
       block(t, 0.135, 0.508, 1.092, 0.21, 0.05, 0x4a5052)
       // Recessed screen, projecting ledge, return well and reader surround.
       block(t, 1.205, 0.509, 1.075, 0.817, 0.062, collect ? 0x79ad35 : 0x303836)
       block(t - 0.089, 1.23, 0.547, 0.671, 0.526, 0.032, 0x96c6ae, steel)
-      print(t - 0.089, 1.229, 0.57, 0.6, 0.472, screen)
+      servicePanel(b,mode,x+side*0.57,y+1.229,z-side*(t-0.089),0.6,0.472,angle)
       block(t - 0.089, 1.526, 0.55, 0.688, 0.052, 0.031, 0x139466)
       block(t, 0.856, 0.56, 1.066, 0.062, 0.221, 0x818b88, steel)
       block(t, 0.54, 0.526, 1.022, 0.507, 0.068, collect ? 0xc8d9bc : 0x4c5754)
@@ -241,7 +224,7 @@ export function jrTicketing() {
         0.343,
         jrTicketHeader({ jp: 'みどりの受取機', en: 'Ticket Pick-up', kind: 'pickup', worldW: 1.146, worldH: 0.343 }),
       )
-      machine(t, false, true)
+      machine(t,'pickup')
     }
     function bank(pass: boolean, collect = false) {
       block(0, 1.088, 0.11, 6.48, 2.175, 0.561, ivory)
@@ -251,8 +234,9 @@ export function jrTicketing() {
           pair(t)
           continue
         }
-        machine(t, false)
-        const title = i === gateMachineSlots.length - 1 && pass ? '定期券' : 'みどりの券売機'
+        const commuter=i===gateMachineSlots.length-1 && pass
+        machine(t,commuter?'pass':'ticket')
+        const title = commuter ? '定期券' : 'みどりの券売機'
         print(
           t,
           1.921,
@@ -261,8 +245,8 @@ export function jrTicketing() {
           0.337,
           jrTicketHeader({
             jp: title,
-            en: title === '定期券' ? 'Commuter Pass' : 'Reserved Seat Tickets',
-            kind: title === '定期券' ? 'regular' : 'midori',
+            en: commuter ? 'Commuter Pass' : 'Reserved Seat Tickets',
+            kind: commuter ? 'regular' : 'midori',
             worldW: 1.203,
             worldH: 0.337,
           }),
@@ -293,7 +277,7 @@ export function jrTicketing() {
         block(a, 1.362, 0.367, width * 0.5 - 0.09, 0.612, 0.017, 0xa7c2c6, glass)
         block(a, 1.078, 0.125, 0.106, 0.366, 0.083, 0x434643, steel)
         block(a, 1.206, 0.155, 0.469, 0.263, 0.069, black)
-        block(a, 1.214, 0.199, 0.414, 0.222, 0.017, 0x709aad, glow)
+        servicePanel(b,'gateInfo',x+side*0.203,y+1.214,z-side*a,0.414,0.222,angle)
         block(a + 0.29, 0.946, 0.485, 0.197, 0.078, 0.184, 0x375748)
         block(a + 0.29, 0.991, 0.485, 0.148, 0.014, 0.126, 0x96ceec, glow)
       }
@@ -341,7 +325,7 @@ export function jrTicketing() {
           worldH: 0.343,
         }),
       )
-      machine(t, false, true)
+      machine(t,'credit')
     }
     function customBank(
       specs: readonly { jp: string; en: string; kind: 'midori' | 'pickup' | 'regular'; plus?: boolean }[],
@@ -354,8 +338,7 @@ export function jrTicketing() {
       for (let i = 0; i < specs.length; i++) {
         const s = specs[i]
         const t = (i - (specs.length - 1) / 2) * pitch
-        const isPickup = s.kind === 'pickup'
-        machine(t, !!s.plus, isPickup)
+        machine(t,s.kind==='pickup'?'officePickup':s.kind==='regular'?'localTicket':'officeTicket',!!s.plus)
         print(
           t,
           1.921,
@@ -439,10 +422,9 @@ export function jrTicketing() {
           block(t + side * 0.405, 1.267, 0.656, 0.018, 0.946, 0.02, 0x668dff, glow)
           block(t + side * 0.383, 0.977, 0.693, 0.024, 0.18, 0.017, 0x997eff, glow)
         }
-        print(t, 1.273, 0.51, 0.603, 0.748, umedaFaceMaterial(
-          { jp: 'ご案内', en: 'AyumI', icons: ['info'], align: 'center' }, 0.603, 0.748, 'jrWhite', 'AyumI panel'))
+        servicePanel(b,'ayumi',0.512,y+1.273,umekitaTicketWall-t,0.603,0.748,Math.PI/2)
       } else {
-        machine(t, kind === 'plus')
+        machine(t,kind==='regular'?'localGate':kind==='midori'?'ticket':'plus',kind==='plus')
         if (kind === 'midori')
           print(t, 1.638, 0.567, 0.872, 0.113, umedaFaceMaterial(
             { jp: '指定席・定期券', en: 'Reserved seats · Commuter Pass', align: 'center' },

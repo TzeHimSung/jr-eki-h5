@@ -1,7 +1,7 @@
 import { localPoint, orientedRect, type Point, type Spawn } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 import { umekitaCarePlan, umekitaCareCeiling } from './umekitaCareLayout.ts'
-import { servicePlan, umekitaOffice, umekitaMachines, umekitaTicketWall, smartLocker, workBooths } from './umekitaServiceLayout.ts'
+import { servicePlan, umekitaOffice, umekitaMachines, umekitaTicketWall, smartLocker, workBooths, umekitaBenchRow } from './umekitaServiceLayout.ts'
 import { umekitaPortals } from './umekitaAccess.ts'
 export { umekitaPortals, type B1PortalSpec } from './umekitaAccess.ts'
 import { umekitaFrame as umekitaLaboFrame } from './jrGateLayout.ts'
@@ -11,7 +11,7 @@ import { platformAt, platforms, umekitaB2Piers, type UmekitaB2PierSpec } from '.
 // Pure-Node spatial layout for JR Osaka Station Phase 4 Stage 1A:
 //   - Umekita Underground B1 Concourse (6,656 m², y = -6):
 //     JR WEST LABO 14 m x 3.3 m interactive water-city projection wall,
-//     5-panel synced overhead LCD beam, wood-slat piers & SEASONS touchscreen,
+//     twin five-panel LCD banks, wood-slat piers and six touchscreens,
 //     variable digital signage, COLD+ ekiben vending, SPACER / pikuraku smart
 //     lockers + STATION WORK booths, AE/97-adjacent sensor restrooms
 //     (トイレDX), 96-adjacent AED, 21・22 & 23・24 charcoal/blue-glass
@@ -97,9 +97,10 @@ export const laboBeamSpec = {
   v0: -4.6,
   v1: 8.2,
   centerY: -2.68,
+  groups: 2,
   panelCount: 5,
-  panelW: 2.16,
-  panelH: 0.86,
+  panelW: 0.952,
+  panelH: 0.536,
 } as const
 
 export const laboPiers = [
@@ -113,8 +114,35 @@ export const laboTouchKioskSpec = {
   v: -3.5,
   w: 0.68,
   d: 0.84,
-  h: 1.58,
+  h: 1.828,
 } as const
+
+// JR's six 55-inch touch faces share the two entry piers and the kiosk.
+// Mounting offsets are adapted to this gallery's clear bench approaches.
+function panel(id:string,base:{u:number;v:number;w:number;d:number},yaw:number,
+  portrait:[number,number],height=1.52) {
+  const dx=Math.sin(yaw), dz=Math.cos(yaw)
+  const forward=Math.abs(dx)*base.w/2+Math.abs(dz)*base.d/2
+  const u=base.u+dx*forward, v=base.v+dz*forward
+  // Keep the transverse faces clear of the last seat and its approach.
+  const lateral=dz < -0.5
+  const reach=lateral ? 0.837 : 1.008
+  const entry={u:u+dx*reach,v:v+dz*reach}
+  const f=umekitaLaboFrame
+  const [x,z]=localPoint(f.x,f.z,f.yaw,entry.u,entry.v)
+  const lens={u:entry.u+portrait[0],v:entry.v+portrait[1]}
+  return {id,u,v,height,yaw,dx,dz,entry,lens,range:orientedRect(UMEKITA_B1_Y,x,z,1.13,lateral ? 0.607 : 1.029,f.yaw+yaw)}
+}
+const [northPost,southPost]=laboPiers
+export const laboTerminals=[
+  panel(laboTouchKioskSpec.id,laboTouchKioskSpec,Math.PI/2,[3.355,.107],1.17),
+  panel('laboNorth',northPost,Math.PI/2,[2.582,-2.091]),
+  panel('laboTrack21',northPost,Math.PI,[2.57,-2.132]),
+  panel('laboSouth',southPost,Math.PI/2,[3.272,-.286]),
+  // The other side of this pier is the health pod queue.
+  panel('laboTrack24',southPost,Math.PI,[3.267,.741]),
+  panel('laboGallery',southPost,-Math.PI/2,[.691,-3.314]),
+]
 
 export const laboBenches: readonly B1SolidRect[] = [
   { id: 'laboBenchN', u: -63.8, v: 0.4, w: 0.74, d: 2.6, h: 0.86, paid: true },
@@ -242,8 +270,8 @@ export const b1UnpaidHangingSigns = [
   },
   {
     id: 'unpaidSignNorthLink',
-    u: 14.5,
-    v: -20.5,
+    u: 15.88,
+    v: -15.15,
     y: -2.62,
     w: 4.6,
     h: 0.76,
@@ -399,6 +427,12 @@ uAt.lane(UMEKITA_B1_Y, 6.5, -14.0, 29.0, -14.0, 6) // Unpaid north concourse pas
 uAt.lane(UMEKITA_B1_Y, 8.5, 22.0, 29.0, 22.0, 6) // Unpaid south concourse toward Grand Front link
 
 // Searchable bilingual/Japanese pins (strictly zero CJK in `en`!)
+const touch=laboTerminals[0].entry
+uAt.pin(UMEKITA_B1_Y,touch.u,touch.v,'umekitaSeasons','view',
+  'JR WEST LABO · 四季触控台','JR WEST LABO · Seasons Touchscreen','JR WEST LABO 季節のタッチパネル',
+  '梅北地下口闸内，水景幕墙旁的季节演出与合影体验台。',
+  'A seasonal projection and photo spot beside the water wall inside Umekita Gate.',
+  {arrival:laboTerminals.map(t=>t.range),aliases:['SEASONS','触控屏','互动台','Photo spot','フォトスポット','タッチパネル']})
 uAt.pin(
   UMEKITA_B1_Y,
   -65.0,
@@ -408,8 +442,8 @@ uAt.pin(
   'JR WEST LABO 互动光影幕墙',
   'JR WEST LABO Interactive Water-City Wall',
   'JR WEST LABO 水の都・大阪 インタラクティブ空間',
-  '位于梅北地下改札内中央轴线西端的 14 米宽×3.3 米高「水の都・大阪」流动光影交互巨幕，配套 5 联同步液晶带与 SEASONS 触控互动台。',
-  'Signature 14 m by 3.3 m interactive water-city projection wall at the west focal spine of the Umekita B1 paid concourse, paired with a 5-panel overhead LCD band and SEASONS touchscreen kiosk.',
+  '梅北地下口闸内西端，14 米宽、3.3 米高的「水の都・大阪」互动幕墙，上方有两组五联屏，旁边设六面 SEASONS 触控屏。',
+  'The 14 m by 3.3 m water wall at the west end of the paid B1 concourse, with two banks of five overhead displays and six SEASONS touchscreens.',
   { arrival: [apron(-65.5, 2.5, 2.3, 10.62)] },
 )
 function apron(u: number, v: number, w: number, d: number) {
@@ -435,18 +469,21 @@ uAt.pin(-6, aed.u, aed.v - 1.27, 'umekitaAed96', 'rail',
   '梅北地下口 AED', 'Umekita · AED', 'うめきた地下口 改札内 AED',
   '在 23、24 番站台的东北侧下行梯旁。', 'Beside the northeast stairway to platforms 23 and 24.',
   { arrival: [apron(aed.u, aed.v - 1.27, 1.56, 1.42)], aliases: ['除颤器', '自動体外式除細動器'] })
-for (const [i, b] of unpaidBenches.entries()) {
+// The LABO benches face the water wall but are approached from the back.
+export const laboRows = laboBenches.map((b) => umekitaBenchRow(b.id, b.u, b.u + 1.184, b.v, 4, 0.631))
+export const unpaidRows = unpaidBenches.map((b) => umekitaBenchRow(b.id, b.u - 0.033, b.u - 1.36, b.v, 7, 0.616))
+for (const [i, b] of unpaidRows.entries()) {
   const side = i ? '南' : '北'
-  uAt.pin(-6, b.u - 1.36, b.v, i ? 'umekitaBenchSouth' : 'umekitaBenchNorth', 'rail',
+  uAt.pin(-6, b.u, b.v, i ? 'umekitaBenchSouth' : 'umekitaBenchNorth', 'rail',
     '梅北闸外' + side + '侧长椅', 'Umekita · ' + (i ? 'South' : 'North') + ' Benches Outside',
     'うめきた地下口 改札外 ' + side + '側ベンチ',
     '梅北地下口闸外大厅靠墙的座椅。', 'Seats along the wall opposite the gates.',
-    { arrival: [apron(b.u - 1.36, b.v, 1.5, b.d)] })
+    { arrival: [b.arrival] })
 }
-uAt.pin(-6, -62.34, 0.4, 'umekitaLaboSeats', 'rail',
+uAt.pin(-6, laboRows[0].u, laboRows[0].v, 'umekitaLaboSeats', 'rail',
   '梅北 JR WEST LABO 候车座椅', 'Umekita · JR WEST LABO Waiting Area', 'うめきた地下口 JR WEST LABO 待合スペース',
   '闸内西端木格栅与横向吊屏旁的候车座位。', 'Seats under the overhead screens in the paid concourse.',
-  { arrival: laboBenches.map((b) => apron(b.u + 1.46, b.v, 1.76, b.d)) })
+  { arrival: laboRows.map((b) => b.arrival) })
 
 // ── 10. Staff & Evening Crowd Meeting / Viewing Points (verified walkable!) ──
 function uvWorld(u: number, v: number, y: number, localYaw: number): Spawn {
@@ -466,7 +503,7 @@ export const umekitaLaboMeetingPoints: readonly Spawn[] = [
   // Visitors admiring the 14 m JR WEST LABO water-city wall & SEASONS touchscreen
   uvWorld(-65.4, 1.8, UMEKITA_B1_Y, -Math.PI / 2),
   uvWorld(-65.4, 4.2, UMEKITA_B1_Y, -Math.PI / 2),
-  uvWorld(-63.1, -3.5, UMEKITA_B1_Y, -Math.PI / 2),
+  uvWorld(-64.02, -1.986, UMEKITA_B1_Y, -Math.PI / 2),
   // Travellers browsing COLD+ ekiben vending beside 21/22 balustrade
   uvWorld(ekibenColdPlusSpec.u - 0.58, ekibenColdPlusSpec.v + 1.42, UMEKITA_B1_Y, Math.PI),
   // Travellers checking unpaid SPACER smart lockers & AI info kiosk

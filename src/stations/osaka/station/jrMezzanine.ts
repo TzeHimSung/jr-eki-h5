@@ -1,4 +1,4 @@
-import { rampPoint, type Point, type Ramp } from '../../../core/world.ts'
+import { guideStep, rampPoint, type Point, type Ramp } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 import { platforms, platformAt } from '../rail/railProfiles.ts'
 
@@ -9,13 +9,27 @@ export const sakuraHall = { x0: -113, x1: -101, z0: -58, z1: 24 }
 export const centralHall = { x0: -43, x1: -29, z0: -58, z1: 45 }
 export const crossing = { x0: sakuraHall.x1, x1: centralHall.x0, z0: 6.6, z1: 16.6 }
 export const loopArm = { x0: -77.8, x1: -72.2, z0: crossing.z1, z1: 44.3 }
-export const mezzanineFootprints = [sakuraHall, centralHall, crossing, loopArm]
+// The rear dining booths sit over the public hall, not over another
+// mezzanine route. This rectangle also cuts the high ceiling below.
+export const shiotsuruBay = { x0: -66.44, x1: -58.14, z0: 2.84, z1: crossing.z0 }
+export const mezzanineFootprints = [sakuraHall, centralHall, crossing, loopArm, shiotsuruBay]
 export const crossingZ = (crossing.z0 + crossing.z1) * 0.5
+export const crossingHalf = 1.58
+export const shiotsuruStep = { front: crossingZ - crossingHalf, length: 0.57, height: 0.16 }
 export const mezzanine = floorplan()
 const g = mezzanine.at()
 for (const f of mezzanineFootprints) mezzanine.areas.push({ ...f, y: 3, style: 'paid', paid: true })
 
 export const mezzanineBanks = new Map<number | 'north', Ramp[]>()
+
+// Side limits of one east-west stair opening. The inclined returns,
+// overhead sign recess and underside share the slight skew of the rails.
+export function stairOpening(bank: readonly Ramp[], margin = 0.141) {
+  return {
+    z0: Math.min(...bank.map(r => Math.min(r.from.z, r.to.z) - r.w)) - margin,
+    z1: Math.max(...bank.map(r => Math.max(r.from.z, r.to.z) + r.w)) + margin,
+  }
+}
 export const sakuraFlights = new Set<Ramp>()
 
 function platformGroup(ref: number, number: number, x: number, dx: number, westHall = false) {
@@ -90,8 +104,15 @@ g.pin(3, -36.6, -2, 'centralPassageM2', 'rail',
 // to 11, with shallow returns to the two escalators. The measured rise
 // is not published. Keep this finish within M2, not a new floor.
 export const northRise = {
-  west: -41.77, left: -39.7, divider: -35.8, right: -32.3, east: -30.23,
-  front: -46.9, crest: -51.48, steps: -50.66, rear: centralHall.z0,
+  west: -41.77,
+  left: -39.7,
+  divider: -35.8,
+  right: -32.3,
+  east: -30.23,
+  front: -46.9,
+  crest: -51.48,
+  steps: -50.66,
+  rear: centralHall.z0,
   height: 0.24,
 }
 
@@ -99,12 +120,18 @@ export const northRise = {
 // Use the full envelope of the raised floor for sight lines through
 // the slab, not an equality check against the ground at one sample.
 export function mezzanineTop(x: number, z: number) {
+  if (x >= shiotsuruBay.x0 - guideStep && x <= shiotsuruBay.x1 + guideStep &&
+      z >= shiotsuruBay.z0 && z <= shiotsuruStep.front + guideStep)
+    return 3 + shiotsuruStep.height
   const a = northRise
-  return x >= a.west - 0.54 && x <= a.east + 0.54 && z >= a.rear && z <= a.front + 0.54
+  return x >= a.west - guideStep && x <= a.east + guideStep && z >= a.rear && z <= a.front + guideStep
     ? 3 + a.height : 3
 }
 
 export function mezzanineY(x: number, z: number) {
+  const lip = shiotsuruStep
+  if (x > shiotsuruBay.x0 && x < shiotsuruBay.x1 && z >= shiotsuruBay.z0 && z < lip.front)
+    return 3 + lip.height * Math.min(1, (lip.front - z) / lip.length)
   const a = northRise
   if (z < a.rear || z >= a.front || x <= a.west || x >= a.east) return 3
   let ratio = 1

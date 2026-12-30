@@ -256,7 +256,9 @@ export function railCoolers(b: Batch, x: number, model: Cooler) {
   const early = model <= 703
   const key = central ? 'central' : early ? 'early' : 'late'
   if (!shells.has(key)) shells.set(key, housing(early, central))
-  material ??= finish()
+  // GPU train batches dispose a material clone, but share its canvas.
+  // Only scene teardown clears the pixels, not ordinary texture eviction.
+  if (!material?.map?.width) material = finish()
   const [w, h, d, tint] = variants[model]
   for (const side of central ? [0] : [-1, 1]) {
     const yaw = side > 0 ? Math.PI : 0

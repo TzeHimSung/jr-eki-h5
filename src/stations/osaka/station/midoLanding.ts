@@ -5,13 +5,14 @@ import {
   stair57Z,
   midoBanks,
   qb,
+  qbFront,
   transferLockers,
   stairCupboard,
   type MidoBank,
 } from './midoLandingLayout.ts'
 import { Shop, plaque, print, pi, side, wood } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
-import { lockerBay } from '../districts/north/northServices.ts'
+import { lockerConsole, m2Locker } from './m2Locker.ts'
 import { qbHouse } from './qbHouse.ts'
 import {
   JR,
@@ -567,8 +568,8 @@ function qbStorefrontPolish(b: Shop) {
   left.block(qb.width - 1.15, 2.02, 0.05, 0.44, 0.36, 0.025, 0x262930, steel)
   left.stamp(qbIcocaFlag, qb.width - 1.15, 2.02, 0.072, 0.41, 0.34)
   // Warm brown QB HOUSE welcome doormat flush on M2 floor in front of sliding door
-  left.block(2.02, 0.01, 0.48, 1.56, 0.01, 0.94, 0x473022, wood)
-  left.stamp(qbWelcomeMat, 2.02, 0.022, 0.48, 1.48, 0.88, 0, -side)
+  left.block(qbFront.centre, 0.01, 0.48, 1.56, 0.01, 0.94, 0x473022, wood)
+  left.stamp(qbWelcomeMat, qbFront.centre, 0.022, 0.48, 1.48, 0.88, 0, -side)
 }
 
 function transferLobby(scene: T.Scene) {
@@ -577,8 +578,8 @@ function transferLobby(scene: T.Scene) {
   g.position.y = 3
   scene.add(g)
   const b = new Shop(g)
-  for (const [i, q] of transferLockers.entries())
-    lockerBay(b.at(q), q.width, i + 1, i === 1 ? 'IC' : 'ロッカー', i === 1)
+  const display = lockerConsole(b)
+  for (const q of transferLockers) m2Locker(b.at(q), q.width, q.depth, q.ref, q.icOnly, display)
   const title = print(503, 93, (c, w, h) => {
     c.fillStyle = JR.darkBg
     c.fillRect(0, 0, w, h)
@@ -646,9 +647,10 @@ function transferLobby(scene: T.Scene) {
     }
   }
   const small = b.compile()
-  return (p: Pos) => {
+  return (p: Pos, time: number) => {
     g.visible = p.y >= 0 && p.y < 6.14 && Math.hypot(p.x - 91, p.z - 37) < 68
     small.visible = Math.abs(p.y - 3) < 2.91
+    if (g.visible && small.visible && Math.hypot(p.x - 82, p.z - 44) < 36) for (const tick of b.ticks) tick(time)
   }
 }
 export function midoLandingArt(scene: T.Scene) {
@@ -667,15 +669,32 @@ export function midoLandingArt(scene: T.Scene) {
   shop.position.y = 3
   scene.add(shop)
   const salon = new Shop(shop)
-  qbHouse(salon.at(qb), qb.width, qb.depth, qb.height)
+  const frame = new T.Group(),
+    leaf = new T.Group()
+  frame.position.set(qb.x, 0, qb.z)
+  frame.rotation.y = qb.yaw
+  shop.add(frame)
+  frame.add(leaf)
+  leaf.userData.slideClosedX = 0
+  leaf.userData.slideOpenX = -qbFront.leaf - 0.012
+  const sliding = new Shop(leaf)
+  qbHouse(salon.at(qb), qb.width, qb.depth, qb.height, sliding)
+  sliding.compile()
   qbStorefrontPolish(salon.at(qb))
   const small = salon.compile()
-  return (p: Pos) => {
-    transfer(p)
+  return (p: Pos, time = 0) => {
+    transfer(p, time)
     room.visible = p.y >= -0.25 && p.y < 13 && Math.abs(p.z) < 121 && Math.abs(p.x - 84) < 114
     detail.visible = Math.abs(p.x - 86) < 75
     const d = Math.hypot(p.x - qb.x, p.z - qb.z)
     shop.visible = p.y >= 0.17 && p.y < 6.36 && d < 66
     small.visible = d < 33
+    const offset = Math.abs(qb.x + qb.width / 2 - qbFront.centre - p.x)
+    const open =
+      Math.abs(p.y - qb.y) < 0.63
+        ? (1 - T.MathUtils.smoothstep(offset, qbFront.leaf / 2 - 0.16, qbFront.leaf / 2)) *
+          (1 - T.MathUtils.smoothstep(Math.abs(p.z - qb.z), 0.87, 1.87))
+        : 0
+    leaf.position.x = open * leaf.userData.slideOpenX
   }
 }

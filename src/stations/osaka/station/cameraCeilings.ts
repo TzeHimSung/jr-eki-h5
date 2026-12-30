@@ -40,7 +40,7 @@ import { lostFlight } from './lostPropertyLayout.ts'
 import { ekiMarcheCameraCeilings } from '../districts/station/ekiMarcheLayout.ts'
 import { crostCameraCeilings } from '../districts/underground/crostLayout.ts'
 import { westGateCameraCeilings } from './westGateLayout.ts'
-import { midoSouthCameraCeilings } from './midoSouthDetailsLayout.ts'
+import { plazaCeiling } from './southPlazaLayout.ts'
 import { umekitaLaboCameraCeilings } from './umekitaLaboLayout.ts'
 import { m2CameraCeilings } from './m2AmenitiesLayout.ts'
 import { lucua1100MidCameraCeilings } from '../districts/north/lucua1100MidLayout.ts'
@@ -403,6 +403,7 @@ for (const r of [...centralCameraRooms,
   { ...eastDiningBounds, clear:4.03, top:4.3 },
   islandCeiling,
   { ...lostFlight, clear:2.69, top:3.11 },
+  ...plazaCeiling.map(r => ({ ...r, y: -6, clear: 3.56, top: 0 })),
   { x0:-47.83,x1:-41.36,z0:-66.35,z1:-60.14,y:0,clear:2.856,top:3.28 },
 ])
   room(
@@ -427,7 +428,6 @@ for (const c of westGateCameraCeilings) {
     : []
   room(c.outline, c.y, c.clear, c.top, [], holes)
 }
-for (const c of midoSouthCameraCeilings) room(c.outline, c.y, c.clear, c.top, [...c.ramps])
 const b2Ramps = layoutRamps.filter((r) => r.from.y === -12)
 for (const c of umekitaLaboCameraCeilings)
   room(

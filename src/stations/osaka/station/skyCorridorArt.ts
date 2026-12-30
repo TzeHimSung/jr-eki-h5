@@ -1,11 +1,14 @@
 import * as T from 'three'
+import { servicePanel } from './serviceScreens.ts'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
-import { rampPoint, rampSections, type Point, type Pos, type Ramp } from '../../../core/world.ts'
+import { rampPoint, rampSections, type Pos, type Ramp } from '../../../core/world.ts'
+import { carillonBow, carillonSouth } from '../districts/north/carillonLayout.ts'
 import {
   carillonStair,
   eastCoinLockers,
   eastCornerRing,
+  skyStairGuards,
   westStairSigns,
   oscInfoDesk,
   westApron,
@@ -14,7 +17,8 @@ import {
   westSpur,
   westStair,
 } from './skyCorridorLayout.ts'
-import { skyCorridorAmenities } from './concourseFacilityLayout.ts'
+import { tracksideSeats } from './bridgeServiceLayout.ts'
+import { officeTowerBay } from './bridgeConcourseArt.ts'
 import { drawArrow, drawPictogram, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
 
 const pi = Math.PI
@@ -39,16 +43,6 @@ const liftDoorMat = new T.MeshStandardMaterial({
   emissiveIntensity: 0.2,
 })
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 14)
-
-// Carillon Plaza rounded southeast landing bow vertices (matching carillonLayout.ts)
-const carillonBow: Point[] = [
-  [143.84, -64.2],
-  [145.1, -62.5],
-  [145.8, -60.6],
-  [145.8, -58.6],
-  [145.1, -56.9],
-  [143.7, -56.0],
-]
 
 // Exclude generic steel footbridge panels along the curved southeast bow where
 // this module renders the open-air clear glass balustrade from Pixta 86646598/99.
@@ -126,36 +120,6 @@ function pedestalSign(
   b.wall(x - dx, y + 2.62, z - dz, w, h, yaw + pi, umedaFaceMaterial(back, w, h, 'osc', name + ' back'))
 }
 
-function restroomPortico(b: Batch, x0: number, x1: number, zWall: number, y: number, name: string) {
-  const w = x1 - x0
-  const cx = (x0 + x1) / 2
-  const frontZ = zWall + 0.64
-  b.block(cx, y + 1.72, zWall + 0.3, w, 3.44, 0.58, 0x4a433d, stoneMat)
-  // Warm vertical timber slat facade (recessed exterior portico, no private interior).
-  const slats = Math.round(w / 0.24)
-  for (let i = 0; i < slats; i++) {
-    const sx = x0 + 0.12 + ((w - 0.24) * i) / (slats - 1)
-    b.block(sx, y + 1.56, frontZ - 0.03, 0.075, 2.96, 0.05, i % 2 ? 0x8e6b4f : 0x7a593f)
-  }
-  b.block(cx, y + 3.18, frontZ, w + 0.08, 0.44, 0.12, bronze, steel)
-  b.block(cx, y + 2.94, frontZ + 0.02, w - 0.2, 0.04, 0.05, warm, glow)
-  const signW = Math.min(4.6, w - 1.2)
-  const signH = 0.56
-  const map = canvas(920, 112, (c) => {
-    c.fillStyle = '#252120'
-    c.fillRect(0, 0, 920, 112)
-    c.fillStyle = '#d4b886'
-    c.fillRect(0, 0, 920, 4)
-    c.fillRect(0, 108, 920, 4)
-    drawPictogram(c, 84, 56, 62, 'restroom', '#ffffff', '#252120')
-    drawPictogram(c, 168, 56, 62, 'restroomMulti', '#86d4ff', '#252120')
-    label(c, 'お手洗い', 238, 44, 38, '#fffaf0', 720, 'left')
-    label(c, 'Restrooms · 多機能トイレ', 238, 84, 22, '#dcd2c2', 520, 'left')
-  })
-  const mat = new T.MeshBasicMaterial({ map, toneMapped: false, name })
-  b.wall(cx, y + 2.52, frontZ + 0.05, signW, signH, 0, mat)
-}
-
 function coinLockerBank(b: Batch) {
   const { x0, x1, z0, z1, y, height } = eastCoinLockers
   const pitch = (x1 - x0) / 3
@@ -226,7 +190,7 @@ function coinLockerBank(b: Batch) {
     b.block(x, y + 0.035, z + d / 2 + 0.04, width - 0.08, 0.07, d - 0.08, 0x303136)
     b.wall(x, y + height / 2 + 0.03, z - 0.005, width - 0.02, height - 0.08, pi, front)
     b.block(x, y + height * 0.57, z - 0.035, 0.4, 0.84, 0.06, 0x191c20)
-    b.block(x, y + height * 0.68, z - 0.072, 0.32, 0.23, 0.025, 0xe4f4ff, glow)
+    servicePanel(b,'locker',x,y+height*.68,z-.079,.32,.23,pi)
     b.block(x - 0.09, y + height * 0.51, z - 0.081, 0.128, 0.112, 0.048, 0x47a4ad, steel)
     b.block(x + 0.09, y + height * 0.51, z - 0.081, 0.12, 0.036, 0.048, 0xa2a4ac, steel)
   }
@@ -395,6 +359,10 @@ function northFacadeWall(
     const bx = x0 + (i + 0.5) * bayW
     if (skipped(bx, bayW * 0.5)) continue
     if (activeCuts.some(([p0, p1]) => bx + bayW * 0.45 > p0 && bx - bayW * 0.45 < p1)) continue
+    if (wing === 'lucua1100' && i === bays - 1) {
+      officeTowerBay(b, bx, z)
+      continue
+    }
     const winW = Math.max(2.6, bayW - 0.85)
     const isPortal = i === midBay || (bays >= 10 && (i === 2 || i === bays - 3))
     if (isPortal) {
@@ -455,35 +423,11 @@ function oscInfoCounterArt(b: Batch) {
   }
 
   // 3 iconic rear blue LCD monitors mounted on the back wall inside the counter
-  const lcdSpecs = [
-    ['OSAKA STATION CITY', 'フロア・施設案内', 'Floor & Facility Guide'],
-    ['周辺交通・乗換案内', 'JR · 阪急 · 阪神 · Metro', 'Transit & Transfer Info'],
-    ['祈祷室受付', 'Prayer Room Reception', 'Multilingual Support'],
-  ] as const
-  for (let i = 0; i < 3; i++) {
+  const lcdSpecs = ['north','transit','prayer'] as const
+  for (const [i,kind] of lcdSpecs.entries()) {
     const mx = cx + (i - 1) * 1.12
-    const [top, mid, bot] = lcdSpecs[i]
-    const lcdMat = signMaterial(
-      `osc-info-3f-lcd-${i}`,
-      0.86,
-      0.52,
-      (c, cw, ch) => {
-        const g = c.createLinearGradient(0, 0, 0, ch)
-        g.addColorStop(0, '#0f4c85')
-        g.addColorStop(0.55, '#1969b2')
-        g.addColorStop(1, '#123d6b')
-        c.fillStyle = g
-        c.fillRect(0, 0, cw, ch)
-        c.fillStyle = '#6ec6ff'
-        c.fillRect(0, 0, cw, 10)
-        label(c, top, cw * 0.5, ch * 0.28, ch * 0.18, '#ffffff', 760, 'center', cw * 0.9)
-        label(c, mid, cw * 0.5, ch * 0.56, ch * 0.17, '#ffe79e', 700, 'center', cw * 0.9)
-        label(c, bot, cw * 0.5, ch * 0.82, ch * 0.13, '#d9efff', 540, 'center', cw * 0.9)
-      },
-      { pxPerMeter: 360, lit: true, name: `OSC Info 3F LCD ${i + 1}`, theme: 'osc', role: 'info-screen' },
-    )
     b.block(mx, y + 1.62, cz - halfD + 0.19, 0.92, 0.58, 0.05, 0x16191f, steel)
-    b.wall(mx, y + 1.62, cz - halfD + 0.225, 0.86, 0.52, 0, lcdMat)
+    servicePanel(b,kind,mx, y + 1.62, cz - halfD + 0.225, 0.86, 0.52)
   }
 
   // Glowing white architectural canopy fascia + matte-black cap (y=14.12..14.66)
@@ -593,12 +537,10 @@ function oscInfoCounterArt(b: Batch) {
 }
 
 function skyCorridorFurniture(b: Batch) {
-  for (const item of skyCorridorAmenities) {
-    const benchW = item.hasPlanter ? item.w - 0.96 : item.w
-    const benchX = item.hasPlanter ? item.x - 0.48 : item.x
+  for (const {item,benchW,benchX} of tracksideSeats) {
     // Architectural slatted cedar bench with dark charcoal steel legs & armrests
     b.block(benchX, item.y + 0.43, item.z, benchW, 0.075, 0.56, 0x9e744e)
-    b.block(benchX, item.y + 0.72, item.z - 0.24, benchW, 0.36, 0.065, 0x916744)
+    b.block(benchX, item.y + 0.72, item.z + 0.24, benchW, 0.36, 0.065, 0x916744)
     for (const dx of [-benchW * 0.4, 0, benchW * 0.4]) {
       b.block(benchX + dx, item.y + 0.22, item.z, 0.07, 0.42, 0.52, 0x2f343a, steel)
     }
@@ -649,6 +591,9 @@ export function skyCorridorArt(scene: T.Scene) {
     const [x1, z1] = carillonBow[i]
     glassBarrier(b, 6, x0, z0, x1, z1, 1.12, false)
   }
+  const [bowEnd] = carillonBow[carillonBow.length - 1]
+  glassBarrier(b, 6, bowEnd, carillonSouth, carillonStair.from.x, carillonSouth, 1.12, false)
+  for (const { x0, x1, z, y } of skyStairGuards) glassBarrier(b, y, x0, z, x1, z, 1.12, false)
   pedestalSign(
     b,
     144.8,
@@ -722,6 +667,9 @@ export function skyCorridorArt(scene: T.Scene) {
   glassBarrier(b, 12, 16.0, -59.25, 47.5, -59.25, 1.54, true)
   const { west, north, south } = westApron
   glassBarrier(b, 12, west, south, -12, south)
+  // A narrow light well separates the gallery from the lift landing.
+  // Its opposite rail at z=-59 does not protect this edge.
+  glassBarrier(b, 12, -26.36, north, -12.036, north, 1.12)
   glassBarrier(b, 12, west, south, west, north)
   glassBarrier(b, 12, west, north, westStair.to.x - westStair.w, north)
   glassBarrier(b, 12, westStair.to.x + westStair.w, north, westSpur.west, north)
@@ -795,7 +743,6 @@ export function skyCorridorArt(scene: T.Scene) {
 
   // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms, OSC Info & Trackside Benches.
   coinLockerBank(b)
-  restroomPortico(b, westRestrooms.x0, westRestrooms.x1, westRestrooms.z0, westRestrooms.y, '3F West restrooms')
   oscInfoCounterArt(b)
   skyCorridorFurniture(b)
 

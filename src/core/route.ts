@@ -8,6 +8,7 @@ import {
   beltCenter,
   beltHalfWidth,
   beltLanding,
+  guideStep,
   inArrival,
   localPoint,
   ticketLanding,
@@ -127,7 +128,7 @@ export async function makeGuide(
         }
         // Even at the 38 degree bake limit a sample must rise less than
         // walkY's 45 cm floor tolerance (including straight stair flights).
-        const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.54)
+        const count = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / guideStep)
         for (let j = 1; j <= count; j++) {
           const x = a.x + ((b.x - a.x) * j) / count,
             z = a.z + ((b.z - a.z) * j) / count

@@ -162,6 +162,8 @@ export async function checkZoom(page) {
   })
   assert.ok(new Set(widths).size >= 3, 'wheel/button zoom needs intermediate frames')
   assert.ok(widths.every((v, i) => !i || widths[i - 1] >= v), 'zoom must not bounce')
+  // At 144 Hz the first 20 frames cover less than the 160 ms step.
+  await settled(page)
   const initial = await snapshot(page)
   const area = await page.locator('#map-surface').boundingBox()
   await page.mouse.move(area.x + area.width * .61, area.y + area.height * .67)

@@ -3,6 +3,7 @@ import { Batch, canvas, glow, label, onResetArt, random, steel } from '../../../
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { steps70, steps71 } from '../../station/southPlazaLayout.ts'
 import {
   drawOscFascia,
   OSC_PALETTE,
@@ -1942,19 +1943,14 @@ function buildB1CeilingsAndFloorInlays(main: Batch, detail: Batch) {
   }
 
   // ---- Luminous Ring-Chandelier & Frosted Globe Pendant Plaza (South Esc / Kiyasu Landing) ----
-  main.block(
-    (chandelierZone.x0 + chandelierZone.x1) / 2,
-    ceilY + 0.04,
-    (chandelierZone.z0 + chandelierZone.z1) / 2,
-    chandelierZone.x1 - chandelierZone.x0,
-    0.08,
-    chandelierZone.z1 - chandelierZone.z0,
-    0xf8f8f5,
-    pbr.matteWhiteCeiling,
-  )
+  // End the ceiling inside the 14 cm stone collar, not flush with its
+  // exposed face at either end of the two central stairs.
+  for (const r of subtractRects([chandelierZone], [{ ...steps70, x0: steps70.x0 - 0.07 }]))
+    main.block((r.x0 + r.x1) / 2, ceilY + 0.04, (r.z0 + r.z1) / 2,
+      r.x1 - r.x0, 0.08, r.z1 - r.z0, 0xf8f8f5, pbr.matteWhiteCeiling)
   // 3 large suspended luminous white ring chandeliers (strictly >= 1.0 m clear of SW_B2_B1 upper blade at x=-25.85, z in [99.56,102.24]!)
   const rings: readonly [cx: number, cz: number, r: number, dropY: number][] = [
-    [-21.2, 100.4, 1.65, ceilY - 0.42],
+    [-21.2, 99.52, 1.65, ceilY - 0.42],
     [-23.6, 103.8, 1.25, ceilY - 0.5],
     [-31.6, 100.8, 1.2, ceilY - 0.48],
   ]
@@ -1986,8 +1982,8 @@ function buildB1CeilingsAndFloorInlays(main: Batch, detail: Batch) {
     [-28.6, 103.2, 0.36, 0.72],
     [-34.2, 98.8, 0.3, 0.82],
     [-35.0, 102.6, 0.34, 0.76],
-    [-18.4, 102.0, 0.28, 0.8],
-    [-20.4, 103.4, 0.3, 0.74],
+    [-18.4, 100.8, 0.28, 0.8],
+    [-20.4, 104.3, 0.3, 0.74],
   ]
   for (const [gx, gz, dia, drop] of globes) {
     const gy = ceilY - drop
@@ -2006,13 +2002,15 @@ function buildB1CeilingsAndFloorInlays(main: Batch, detail: Batch) {
   for (let z0 = 64.34; z0 < 111.66; z0 += zStep) {
     const z1 = Math.min(111.66, z0 + zStep)
     const xMax = Math.min(eastDeliMaxX(z0), eastDeliMaxX(z1)) - 0.34
-    const stripRects = subtractRects([{ x0: 10.26, x1: xMax, z0, z1 }], [eastUpWell])
+    const stripRects = subtractRects([{ x0: 10.26, x1: xMax, z0, z1 }], [
+      eastUpWell, { ...steps71, x1: steps71.x1 + 0.07 },
+    ])
     for (const r of stripRects) {
       main.block((r.x0 + r.x1) / 2, ceilY + 0.04, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.08, r.z1 - r.z0, 0xf2eee6, pbr.matteWhiteCeiling)
     }
     // Warm recessed ceiling downlights + dark charcoal recessed tray accent
     const zm = (z0 + z1) / 2
-    if (zm < 85.4 || zm > 90.4) {
+    if ((zm < 85.4 || zm > 90.4) && (zm + 0.7 < steps71.z0 || zm - 0.7 > steps71.z1)) {
       const trayX1 = Math.min(xMax - 1.2, 22.0)
       if (trayX1 > 12.6) {
         detail.block((12.0 + trayX1) / 2, ceilY - 0.03, zm, trayX1 - 12.0, 0.05, 1.4, 0xffffff, mats.gochiparaCharcoalSoffit)

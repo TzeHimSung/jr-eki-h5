@@ -28,6 +28,49 @@ test('South Gate aligns the indoor cross passage with the clock court and outdoo
   assert.ok(w.ambience(q, 0).water > 0.12)
   assert.ok(pin('granvia')?.y === 0)
 })
+test('The central aisle is level around the exhibition, with one CROST bank behind the bell', async t => {
+  // Both sides of the December installation meet the same flat arcade.
+  for (const x of [-12.34, 3.69]) {
+    for (let z = 60.2; z < 68; z += 0.12)
+      assert.equal(w.walkY(x, 0, z, 0.45), 0, '1F bypass ' + [x, z])
+  }
+  for (const z of [60.88,62.9,67.35])
+    for (let x = -12.34; x < 3.69; x += 0.12)
+      assert.equal(w.walkY(x, 0, z, 0.45), 0, '1F cross-aisle ' + [x, z])
+  for (let z = 67.35; z <= 100; z += 0.25) {
+    const x = z < 85 ? -3.1 : -5.5
+    assert.equal(w.walkY(x, 0, z, 0.41), 0, '1F at ' + z)
+  }
+  const guide = await makeGuide(w, async name => gunzipSync(readFileSync('public/stations/osaka/' + name)))
+  t.after(guide.dispose)
+  const path = guide(pin('waterClock'))(pin('tabidachi'))
+  assert.ok(path.length && path.every(p => p.y >= 0 && p.y <= 0.36 && !w.paid(p)))
+  const stairs = w.ramps.filter(r => r.from.y === -6 && r.to.y === 0 && Math.abs(r.from.x) < 9 && r.from.z > 33 && r.from.z < 90)
+  assert.equal(stairs.length, 3)
+  assert.equal(stairs.filter(r => r.paired).length, 1)
+  for (const r of stairs) assert.ok(r.to.z < pin('tabidachi').z)
+  const connector = guide(pin('tabidachi'))(pin('crostSouthConnector'))
+  assert.ok(connector.length && connector.every(p => !w.paid(p)))
+})
+
+test('The direct B1 escalator rises north to the 2F promenade and never opens at street level', async t => {
+  const { escalator62: pair, escalator62Spec: spec } = await import('../../../src/stations/osaka/station/midoSouthDetailsLayout.ts')
+  const { beltLanding } = await import('../../../src/core/world.ts')
+  const src = pin('southGateEsc62B1'), dest = pin('southGateEsc62')
+  assert.ok(pair.paired && pair.from.y === -6 && pair.to.y === 6 && pair.dz < -0.99)
+  assert.ok(src.z > pair.from.z && dest.z < pair.to.z)
+  assert.ok(beltLanding(pair, 1, false).x < pair.from.x, 'ascend on the left facing the station')
+  assert.equal(w.walkY(pair.from.x, 0, spec.groundEnclosure.z), undefined)
+  const guide = await makeGuide(w, async name => gunzipSync(readFileSync('public/stations/osaka/' + name)))
+  t.after(guide.dispose)
+  for (const [a,b,d] of [[src,dest,1],[dest,src,-1]]) {
+    const path = guide(b)(a)
+    assert.ok(path.length && path.every(p => !w.paid(p)))
+    assert.ok(path.some(p => Math.abs(p.y) < 0.4 && Math.abs(p.x - pair.from.x) < pair.w))
+    assert.ok(path.every((p,i) => !i || (p.y-path[i-1].y)*d >= -0.001))
+  }
+})
+
 test('The JP Tower and Midosuji decks meet a through 2F route even with closed shop backs', async (t) => {
   const guide = await makeGuide(w, async (url) => gunzipSync(readFileSync('public/stations/osaka/' + url)))
   t.after(guide.dispose)

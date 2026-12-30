@@ -3,7 +3,7 @@ import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { atriumBank, atriumLift, atriumLiftRange, atriumLiftZ, atriumStops } from './atriumLiftLayout.ts'
-import { umedaFaceMaterial } from '../signage/index.ts'
+import { drawArrow, drawFloorCircle, SIGN_THEMES, signMaterial, umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
@@ -32,6 +32,7 @@ const doorMetal = new T.MeshStandardMaterial({
   emissiveIntensity: 0.25,
 })
 const glassTint = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0x344c58,
   transparent: true,
   opacity: 0.24,
@@ -305,6 +306,43 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
   }
 }
 
+// OSC North 3F/5F: the public aisle turns south beyond the cars. This
+// compact wall plate stays in view on portrait screens at the exit point.
+function liftExitSign(b: Batch, y: 12 | 18, wall: number) {
+  const [floor, jp, en] = y === 12 ? ['3F', '連絡橋口', 'Bridge Gate'] : ['5F', '時空の広場', 'Toki Plaza']
+  const theme = SIGN_THEMES.osc
+  const width = 0.736, height = 0.356
+  const face = signMaterial(
+    'atrium-lift-exit-' + floor,
+    width,
+    height,
+    (c, w, h) => {
+      c.fillStyle = theme.bg
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = theme.accent
+      c.fillRect(w * 0.766, 0, w * 0.234, h)
+      drawArrow(c, w * 0.883, h / 2, h * 0.307, 'right', theme.accentInk)
+      drawFloorCircle(c, w * 0.13, h * 0.325, h * 0.312, floor, theme.fg, theme.bg)
+      label(c, jp, w * 0.245, h * 0.225, h * 0.187, theme.fg, 760, 'left', w * 0.47)
+      label(c, en, w * 0.245, h * 0.459, h * 0.116, theme.sub, 580, 'left', w * 0.47)
+      c.fillStyle = theme.rule
+      c.fillRect(w * 0.051, h * 0.627, w * 0.664, h * 0.008)
+      label(c, 'LUCUA', w * 0.058, h * 0.807, h * 0.132, theme.fg, 760, 'left', w * 0.33)
+      label(c, 'ルクア', w * 0.41, h * 0.807, h * 0.117, theme.sub, 590, 'left', w * 0.29)
+    },
+    {
+      pxPerMeter: 1160,
+      name: 'North Central lift exit ' + floor,
+      theme: 'osc',
+      role: 'umeda-wayfinding',
+      arrows: ['right'],
+      texts: [floor, jp, en, 'LUCUA', 'ルクア'],
+    },
+  )
+  b.block(0, 1.38, wall - 0.03, width + 0.022, height + 0.022, 0.02, bronze, steel)
+  b.wall(0, 1.38, wall - 0.043, width, height, pi, face)
+}
+
 // Illuminated stone framing, ceiling soffit, cove lighting & architectural wall
 // articulation for the 3F (y=12), 5F (y=18), and 7F (y=26) lift lobbies.
 function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
@@ -338,6 +376,7 @@ function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
   if (y === 12 || y === 18) {
     const eastV = 3.96 // world x = 19.81 (cleanly inside x=19.84/19.93 wall, 0.75 m clear of x=19.06 landing)
     const eastH = 3.2 // cleanly below 3.23 soffit (zero coplanar overlap)
+    liftExitSign(b, y, eastV)
     if (y === 12) {
       const pLo = -7.433 // world z = -65.9
       const pHi = -3.833 // world z = -69.5

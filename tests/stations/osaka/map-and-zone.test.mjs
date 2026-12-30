@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { pedestrians } from '../../../src/core/pedestrians.ts'
 import { liftAt } from '../../../src/core/lift.ts'
-import { liftMarkers, matchesPlace, routeSummary } from '../../../src/core/map.ts'
+import { atDestination, liftMarkers, matchesPlace, routeSummary, selectionFloor } from '../../../src/core/map.ts'
+import { getLocale, setLocale } from '../../../src/i18n/index.ts'
 import { zh } from '../../../src/i18n/zh-CN.ts'
 import { en } from '../../../src/i18n/en.ts'
 import { transferLockers } from '../../../src/stations/osaka/station/midoLandingLayout.ts'
@@ -32,6 +33,27 @@ test('every Osaka destination has unique IDs, complete zh/en/jp copy, walkable f
   }
 })
 
+test('Walking between exact stops keeps the current hall, not the nearest shop through a wall or another floor', () => {
+  const hall = w.places.find(p => p.id === 'bridgeHall3f')
+  const approach = { x: 22.006, y: 10.917, z: 1.621 }
+  assert.ok(!atDestination(w, approach, hall), 'not yet on the 3F cross-aisle')
+  for (const [x, y, z, id] of [
+    [-62.498, 0, -42.845, 'ekiMarche'], [-80.555, 0, -39.791, 'ekiMarche'],
+    [-72.148, 0, 43.027, 'ekiMarche'], [-53, 0, 4, 'ekiMarcheGate'],
+    [81.21, 3, 40.42, 'midoLoopM2'], [99.71, 3, 39.314, 'midoLoopM2'],
+    [104.887, 3, 31.1, 'midoLoopM2'], [10, 12, -29, 'bridgeHall3f'],
+    [23, 12, -42, 'bridgeHall3f'], [23, 12, 29, 'bridgeHall3f'],
+  ]) {
+    const p = { x, y, z }
+    assert.equal(w.walkY(x,y,z,.3),y,JSON.stringify(p))
+    const place = w.zone(p)
+    assert.equal(place.id,id,JSON.stringify(p))
+    assert.equal(place.y,y)
+    assert.equal(w.paid(place),w.paid(p))
+    if(w.paid(p)) assert.ok(w.departures(place,0,'en')?.rows.length)
+  }
+})
+
 test('zone() enforces ticket-zone coherence and favors same-floor neighboring shops near lockers and mezzanines', () => {
   // Public spaces never leak paid-only JR lifts or paid-only cafes
   assert.equal(w.paid(w.zone({ x: 11, y: 12, z: -70 })), false, 'public 3F bridge should not show paid expressCafe')
@@ -55,10 +77,10 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
   }
   assert.equal(w.paid(w.zone({ x: -101, y: 3, z: -53 })), true, 'paid Sakurabashi M2 must stay inside paid zone')
 
-  // Loop M2 lockers display neighboring QB HOUSE rather than a distant lift or 1F South Gate
-  for (const locker of transferLockers.slice(1)) {
+  // The locker consoles supersede the old nearest-shop fallback.
+  for (const locker of transferLockers) {
     const p = { x: locker.x, y: 3, z: locker.z - 1.2 }
-    assert.equal(w.zone(p).id, 'qbHouse', 'transfer lockers should show neighboring qbHouse')
+    assert.equal(w.zone(p).id, locker.id, 'the selected locker must be in this mezzanine')
   }
 
   // Sakurabashi-Central M2 cross-passage shows its M2 zone instead of 1F gates
@@ -71,13 +93,46 @@ test('zone() enforces ticket-zone coherence and favors same-floor neighboring sh
   assert.equal(w.zone({ x: -11.5, y: 6, z: -53.02 }).id, 'track11')
 })
 
-test('map UI distinguishes map slab elevation in #selection from local building floorLabel() on canvas and search pills', () => {
+test('A full Chinese, English or Japanese name cannot be hijacked by another destination alias', () => {
+  const official = new Map()
+  const key = name => name.trim().normalize('NFKC').toLowerCase()
+  for (const p of w.places) {
+    for (const name of [p.name['zh-CN'], p.name.en, p.jp]) {
+      const other = official.get(key(name))
+      assert.ok(!other || other === p, name + ': ' + other?.id + ' and ' + p.id)
+      official.set(key(name), p)
+    }
+  }
+  for (const p of w.places) {
+    for (const alias of p.aliases ?? []) {
+      const exact = official.get(key(alias))
+      assert.ok(!exact || exact === p, alias + ': ' + p.id + ' shadows ' + exact?.id)
+    }
+  }
+})
+
+test('Map selections retain the active slab and distinguish local building floors in both languages', () => {
   const mapSource = readFileSync(new URL('../../../src/core/map.ts', import.meta.url), 'utf8')
   assert.ok(!mapSource.includes('floorNames[floorIndex(p.y'), 'map canvas/list should use world.floorLabel(p)')
-  assert.ok(
-    mapSource.includes("selected.querySelector('small')!.textContent = floorNames[floorIndex(choice.y)]"),
-    '#selection small must preserve map slab elevation alongside choice.jp local floor name (AGENTS.md / herbis-lift.mjs)',
-  )
+  const prev = getLocale()
+  try {
+    for (const locale of ['zh-CN', 'en']) {
+      setLocale(locale)
+      for (const [id, slab, local] of [
+        ['deliLoft', 'M2', '2F'],
+        ['deliMidoBooth', 'M2', '2F'],
+        ['midoLoopM2', 'M2', 'M2'],
+        ['herbisLiftB1', '1F', 'B1'],
+        ['bridgeHall3f', '3F', '3F'],
+      ]) {
+        const place = w.places.find(p => p.id === id)
+        const prefix = locale === 'zh-CN' ? '楼内 ' : 'Local floor: '
+        assert.equal(selectionFloor(w, place), slab === local ? slab : slab + ' · ' + prefix + local, id)
+      }
+    }
+  } finally {
+    setLocale(prev)
+  }
   for (const [id, expected] of [
     ['herbisLiftB2', 'B2'],
     ['herbisLiftB1', 'B1'],

@@ -2,6 +2,7 @@ import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
 import type { DeviceHooks } from '../../core/runtime/device.ts'
 import { surfaces } from '../../core/runtime/materials.ts'
 import { station } from './station/station.ts'
+import { stationGlazing } from './station/glazing.ts'
 import { landmarks } from './districts/umekita/landmarks.ts'
 import { district } from './district.ts'
 import { light, ground } from './station/environment.ts'
@@ -16,6 +17,7 @@ import { loadTogether } from '../../core/lifecycle.ts'
 import { posters, preparePosters } from './signage/posters.ts'
 import { stationLifts } from './lifts/jrLiftArt.ts'
 import { cabinLayer } from '../../core/lift.ts'
+import { serviceScreens } from './station/serviceScreens.ts'
 
 import type { RenderSettings } from '../../core/resolution.ts'
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
@@ -48,11 +50,15 @@ export async function buildScene(
   const { stone, road } = await surfaces(textures, signal)
   const reflect = ground(scene, stone, display)
   const stationClock = station(scene)
+  const preparePanes = stationGlazing(scene, signal)
+  preparePanes()
   // The lights, environment, and PBR maps are now final. Let the driver
   // compile the station while the CPU builds the district, then the city.
   enqueueShaders()
   const skylineLife = landmarks(scene)
   const animate = district(scene, boards)
+  const service = serviceScreens(scene, signal)
+  preparePanes()
   enqueueShaders()
   const [data, assets] = await districtData
   signal.throwIfAborted()
@@ -61,7 +67,8 @@ export async function buildScene(
     streets(scene, data!, road),
     parkland(scene, data!),
   ])
-  return ({ time, p: position, ride, liftIndex, cars }: Frame) => {
+  preparePanes()
+  return ({ time, p: position, ride, liftIndex, cars, exhibit }: Frame) => {
     // Structured cloning does not preserve references to the local lift banks.
     if (ride) ride.lift = world.lifts[liftIndex]
     lift(time, position, ride)
@@ -71,7 +78,8 @@ export async function buildScene(
     illuminate(time, position, ride?.moving)
     stationClock(time, position)
     skylineLife(time, position)
-    animate(time, position)
+    animate(time, position, exhibit)
+    service(time, position)
     return reflect(position)
   }
 }

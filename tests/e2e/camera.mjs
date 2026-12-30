@@ -1,18 +1,11 @@
 import assert from 'node:assert/strict'
 import { start, places, ramps } from '../../src/stations/osaka/world.ts'
 import { rampPoint } from '../../src/core/world.ts'
+import { placeCamera } from '../../tools/lib/inspectionCamera.mjs'
 
 // Check that the real game renders with the same final boom as the
 // independent geometry sweep. A detector-only correction cannot pass this.
 export async function verifyShoulder(page, shot) {
-  const freeze = (pose) =>
-    page.evaluate(({ x, y, z, yaw, pitch }) => {
-      const { c } = walk
-      c.zoom(-2000)
-      c.zoom(570)
-      c.warp(x, y, z, yaw)
-      c.turn(0, (pitch - c.pitch) / 0.0025)
-    }, pose)
   const stats = () =>
     page.evaluate(async () => {
       // The probe runs inside the device, on the same frame as the pixel
@@ -26,10 +19,12 @@ export async function verifyShoulder(page, shot) {
   const begin = { x: platform.x, y: 3, z: platform.z, yaw: Math.PI, pitch: 0.068 }
   for (const [label, position, lo, hi] of [
     ['taxi-canopy', { ...gate, yaw: 0, pitch: 0.58 }, 1.52, 3.28],
+    // A short detail shot clamps at 2 m. It must not extend the next view.
+    ['open-near', { ...start, d: 0.38 }, 1.99, 2.01],
     ['open-view', start, 4.74, 4.86],
     ['mezzanine', begin, 1.18, 4.4],
   ]) {
-    await freeze(position)
+    await page.evaluate(placeCamera, position)
     // New city tiles may compile shaders on the first frame. Let the
     // controller actually settle, rather than timing the compilation.
     await page.evaluate(

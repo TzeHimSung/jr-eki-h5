@@ -19,6 +19,9 @@ import { fenceSpans } from '../station/flightEdges.ts'
 import { areas, ramps } from '../layout.ts'
 import { mezzanineTop } from '../station/jrMezzanine.ts'
 import { westBanks } from '../station/platformAccess.ts'
+import { southBridgeTransfer } from '../station/skyCorridorLayout.ts'
+import { innerStairs, plazaTurns } from '../station/southPlazaLayout.ts'
+import { southCornerStairs } from '../station/southCornerStairs.ts'
 import { seesWestHall } from '../station/westTransferLayout.ts'
 import { hangLoopPlate, stationPlate } from './loopSigns.ts'
 import { jrColumnNameplate, umedaFaceMaterial } from '../signage/index.ts'
@@ -97,6 +100,10 @@ function flights(scene: T.Scene) {
   const stoneTread = treadMaterial(false)
   const movingTread = treadMaterial(true)
   const westFlights = new Set([...westBanks.values()].flat())
+  const glazedStairs = new Set([
+    southBridgeTransfer[0], ...southCornerStairs.ramps, ...plazaTurns.map(({ upper }) => upper),
+    ...innerStairs.map(s => s.r),
+  ])
   const segments = ramps.flatMap((bank) =>
     rampSections(bank).map((r, index, sections) => ({
       bank,
@@ -192,10 +199,11 @@ function flights(scene: T.Scene) {
           off === 0,
         )
       }
-      if (r.moving) {
+      // The fixed South Gate stairs have glass only below their outside rails.
+      if (r.moving || (glazedStairs.has(bank) && Math.abs(lane) === 1))
         b.block(x, h / 2 + 0.49, l / 2, 0.05, 0.85, Math.hypot(l, h), 0x92c2c9, glass, 0, -slope)
+      if (r.moving)
         b.block(x, h / 2 + 0.095, l / 2, 0.14, 0.23, Math.hypot(l, h), 0xc5c9cc, steel, 0, -slope)
-      }
       for (let i = 0; i <= n; i += r.moving ? 7 : 4)
         b.pipe(x, i * rise, i * run, x, i * rise + 1, i * run, 0.052, 0xadb7b7, steel)
       for (const k of ends) {
@@ -271,11 +279,14 @@ function flights(scene: T.Scene) {
         Math.hypot(other.from.x - r.from.x, other.from.z - r.from.z) < 0.1 &&
         Math.hypot(other.to.x - r.to.x, other.to.z - r.to.z) < 0.1,
     )
+    // The M2 platform approaches overhang open 1F aisles. Their soffits
+    // and moving steps must stay visible along with the passengers above.
+    const overConcourse = bank.from.y === 3 && bank.platform !== undefined
     const low =
-      r.paired && r.from.y >= 0 && r.from.y < 39
+      overConcourse || (r.paired && r.from.y >= 0 && r.from.y < 39)
         ? 0
         : (below?.from.y ?? (!r.platform && r.from.z < -105 && r.from.y > 0 ? -1 : r.from.y - 2))
-    return { group, belts, r: bank, run, rise, low: bank.landings ? bank.from.y - 2 : low }
+    return { group, belts, r: bank, run, rise, low: bank.landings && !overConcourse ? bank.from.y - 2 : low }
   })
   return (t: number, p: Pos) => {
     const west = seesWestHall(p)
@@ -392,20 +403,23 @@ function platformArt(scene: T.Scene, boards?: BoardRequest<BoardFace>) {
     scene.add(g)
     canopy(b, p)
     furniture(b, p)
-    platformAmenities(b, p)
+    const duty = platformAmenities(b, p)
     const display = platformBoards(b, p)
     b.finish()
     const casters = g.children.filter((m) => m.castShadow)
-    return { g, p, casters, display }
+    return { g, p, casters, display, duty }
   })
   return (time: number, pos: Pos) => {
     const mezzanine = pos.y >= 2.998 && pos.y <= mezzanineTop(pos.x, pos.z) + 0.002 &&
       mezzanines.some((a) => contains(a, pos.x, pos.z, 0.2))
-    for (const { g, p, casters, display } of units) {
+    for (const { g, p, casters, display, duty } of units) {
       const f = platformAt(p, pos.x)
       const distance = Math.hypot(f.x - pos.x, f.z - pos.z)
       g.visible = p.y < 0 ? pos.y < -5 && distance < 89 : pos.y > 0 && !mezzanine && distance < 173
-      if (g.visible && distance < 69) display(time, distance, boards)
+      if (g.visible && distance < 69) {
+        display(time, distance, boards)
+        duty?.(time,pos)
+      }
       for (const m of casters) m.castShadow = distance < 37
     }
   }

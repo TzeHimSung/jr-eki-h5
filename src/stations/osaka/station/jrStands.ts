@@ -4,7 +4,9 @@ import type { Pos } from '../../../core/world.ts'
 import { downlight, plaque, print, Shop, wood, type Print } from '../districts/interiors/interiorArt.ts'
 import { convenience, sevenBand, sevenStripe, kioskMark, heartMark } from './jrKonbini.ts'
 import { iicot } from './iicot.ts'
-import { midoPaid, bridgePaid, bridgePublic, platformShops, type Stand } from './jrStandsLayout.ts'
+import { bridgeConvenience, bridgeStoreEquipment } from './bridgeRetailArt.ts'
+import { midoPaid, bridgePaid, bridgePublic, platformShops, platformHeart, type Stand } from './jrStandsLayout.ts'
+import { smallMarket } from './jrSmallMarketArt.ts'
 import { automaticDoor } from './publicDoor.ts'
 import { menyaDoor, menyaInset } from './menyaLayout.ts'
 import { midoCase } from './midoCases.ts'
@@ -75,9 +77,9 @@ const railBento = print(888, 170, (c, w, h) => {
     label(c, k, 203 + j * 116, 87, j === 2 ? 117 : 109, j === 2 ? '#e94f2e' : '#fffdf8', 790, 'center', 116)
 })
 const iicotMark = print(623, 204, (c, w, h) => {
-  c.fillStyle = '#fffbf2'
+  c.fillStyle = '#ee7527'
   c.fillRect(0, 0, w, h)
-  c.fillStyle = '#ea7723'
+  c.fillStyle = '#fffbf2'
   c.beginPath()
   c.arc(101, 105, 68, 0, Math.PI * 2)
   c.fill()
@@ -86,14 +88,14 @@ const iicotMark = print(623, 204, (c, w, h) => {
     [123, 83],
     [93, 129],
   ]) {
-    c.fillStyle = '#fffdf5'
+    c.fillStyle = '#ee7527'
     c.beginPath()
     c.arc(x, y, 11, 0, Math.PI * 2)
     c.fill()
   }
   c.shadowColor = '#f8aa40'
   c.shadowBlur = 14
-  label(c, 'iicot', 383, 96, 178, '#392925', 620, 'center', 373)
+  label(c, 'iicot', 383, 96, 178, '#fffbf2', 620, 'center', 373)
 })
 const marks = {
   heart: heartMark,
@@ -170,6 +172,15 @@ function returns(b: Shop, s: Stand, mark: Print) {
     edge.block(0, 2.369, -0.065, len - 0.032, 0.052, 0.046, trim, steel)
     if (!back) {
       if (metal) edge.stamp(sevenStripe, 0, 2.7, -0.034, len - 0.096, 0.59)
+      if (s===platformShops[1]) {
+        // The slim side service hatch and small illuminated rice-box
+        // sign are visible from the stair side of the chamfered counter.
+        edge.block(0,1.135,-.046,1.089,2.127,.048,0xb29f84,steel)
+        edge.block(0,1.131,-.03,1.052,2.091,.032,0xf7edd9)
+        edge.block(-.379,.981,-.015,.167,.044,.019,iron,steel)
+        edge.block(.063,1.633,-.019,.53,.636,.019,0xfff7ec,glow)
+        edge.stamp(plaque('駅弁','旅弁当','#faf6e8','#313943',158,199),.063,1.637,-.006,.503,.611)
+      }
       const width = Math.min(len - 0.5, metal ? 0.588 : 2.47)
       edge.stamp(mark, 0, 2.72, -0.026, width, Math.min(0.61, (width * mark.h) / mark.w))
       return
@@ -224,8 +235,11 @@ function booth(b: Shop, s: Stand) {
   const width = w - 0.48,
     depth = d - 0.42
   const counter = b.at({ x: 0, z: kind === 'menya' ? -menyaInset : -0.119, yaw: 0 })
-  if (kind === 'kiosk' || kind === 'heart') convenience(counter, width, depth, s.id, kind === 'kiosk')
-  else if (kind === 'iicot') iicot(counter)
+  if (kind==='heart' && s.y===12) bridgeConvenience(b,s)
+  else if (s===platformShops[0]) smallMarket(b,platformHeart)
+  else if (s===platformShops[1]) midoCase(counter,'platformBento',width,depth)
+  else if (kind === 'kiosk' || kind === 'heart') convenience(counter, width, depth, s.id, kind === 'kiosk')
+  else if (kind === 'iicot') iicot(b)
   else midoCase(counter, kind === 'menya' ? 'menyaPaid' : kind, width, depth)
 }
 
@@ -237,9 +251,10 @@ function rack(scene: T.Object3D, name: string, items: Stand[]) {
   const batch = new Shop(group)
   for (const s of items) booth(batch.at(s), s)
   const detail = batch.compile()
-  return (on: boolean, near: boolean) => {
+  return (on: boolean, near: boolean, time=0) => {
     group.visible = on
     detail.visible = on && near
+    if (on&&near) for(const update of batch.ticks)update(time)
   }
 }
 
@@ -247,9 +262,11 @@ export function jrStands(scene: T.Object3D) {
   const mido = rack(scene, 'Midosuji paid shops', midoPaid)
   const door = automaticDoor(scene,menyaDoor)
   const bridge = rack(scene, 'Bridge Gate shops', [bridgePublic, ...bridgePaid])
+  const terminals = bridgeStoreEquipment(scene)
   const platform = rack(scene, 'Platform 11 shops', platformShops)
-  return (p: Pos) => {
+  return (p: Pos,time=0) => {
     door(p)
+    terminals(p)
     mido(
       p.y >= -1 && p.y < 6.05 && Math.abs(p.x - 84) < 97 && Math.abs(p.z + 5) < 120,
       Math.abs(p.x - 85) < 51 && Math.abs(p.z + 1) < 68,
@@ -257,6 +274,7 @@ export function jrStands(scene: T.Object3D) {
     bridge(
       p.y >= 4.5 && p.y <= 21 && Math.abs(p.x - 14) < 144 && Math.abs(p.z + 4) < 147,
       Math.abs(p.x - 15) < 54 && Math.abs(p.z + 3) < 86,
+      time,
     )
     const along = Math.abs(p.x + 82.4),
       across = Math.abs(p.z + 53)

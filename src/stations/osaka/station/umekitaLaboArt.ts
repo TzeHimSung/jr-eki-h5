@@ -1,9 +1,14 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
+import type { ExhibitCue } from '../../../core/exhibit.ts'
+import { laboProjection } from './laboProjection.ts'
+import { servicePanel } from './serviceScreens.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
 import { platforms } from '../rail/railProfiles.ts'
+import { platformDirection } from '../signage/platformDirections.ts'
 import { drawUmekitaCare } from './umekitaCareArt.ts'
-import { umekitaStallCounts } from './umekitaCareLayout.ts'
+import { umekitaIndicators } from './umekitaIndicators.ts'
 import { workRooms } from './umekitaBoothArt.ts'
 import { umekitaGuidance, umekitaHealthPods } from './umekitaServiceLayout.ts'
 import { healthPodArt } from './dotHealthArt.ts'
@@ -34,6 +39,7 @@ import {
   laboBenches,
   laboPiers,
   laboTouchKioskSpec,
+  laboTerminals,
   laboWallSpec,
   paidAed96Spec,
   drinkOffsets,
@@ -55,6 +61,7 @@ const paleOak = 0xb89b72
 const oakDark = 0x7a6042
 
 const clearPortalGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0xa4c8d6,
   transparent: true,
   opacity: 0.28,
@@ -64,9 +71,9 @@ const clearPortalGlass = new T.MeshStandardMaterial({
 })
 
 const frostedBlueGlass = new T.MeshStandardMaterial({
-  color: 0x8ec2f0,
-  emissive: 0x3b7ec9,
-  emissiveIntensity: 0.55,
+  color: 0xd4e1de,
+  emissive: 0x88abc4,
+  emissiveIntensity: 0.27,
   transparent: true,
   opacity: 0.72,
   roughness: 0.32,
@@ -111,299 +118,8 @@ function b2WhiteRibbedSoffitMaterial() {
   return new T.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.25 })
 }
 
-// 14.0 m x 3.3 m 「水の都・大阪」 interactive underwater rock/moss/fish projection wall
-function laboWaterWallMaterial() {
-  return signMaterial(
-    'umekita-jrwest-labo-14m-water-wall',
-    laboWallSpec.screenW,
-    laboWallSpec.screenH,
-    (c, w, h) => {
-      // Luminous aqua-cyan water column gradient matching b1_umekita_jrwest_labo_14m_wall.jpg
-      const bg = c.createLinearGradient(0, 0, 0, h)
-      bg.addColorStop(0, '#6ed8dc')
-      bg.addColorStop(0.28, '#3ec4c4')
-      bg.addColorStop(0.62, '#1f9894')
-      bg.addColorStop(1, '#0e4d4d')
-      c.fillStyle = bg
-      c.fillRect(0, 0, w, h)
-
-      // Sunlit caustic shafts streaming downward through water
-      for (let i = 0; i < 16; i++) {
-        const sx = w * (0.04 + i * 0.062)
-        const shaft = c.createLinearGradient(sx, 0, sx + 48, h * 0.85)
-        shaft.addColorStop(0, '#d8fff848')
-        shaft.addColorStop(0.55, '#8af4e622')
-        shaft.addColorStop(1, '#103b4a00')
-        c.fillStyle = shaft
-        c.beginPath()
-        c.moveTo(sx, 0)
-        c.lineTo(sx + w * 0.036, 0)
-        c.lineTo(sx + w * 0.085, h)
-        c.lineTo(sx + w * 0.015, h)
-        c.closePath()
-        c.fill()
-      }
-
-      // Lush emerald-green aquatic meadow carpet along the river bed
-      const grass = c.createLinearGradient(0, h * 0.56, 0, h)
-      grass.addColorStop(0, '#1ab07e')
-      grass.addColorStop(0.55, '#138a5e')
-      grass.addColorStop(1, '#0b523b')
-      c.fillStyle = grass
-      c.beginPath()
-      c.moveTo(0, h)
-      c.lineTo(0, h * 0.72)
-      for (let x = 0; x <= w; x += 24) {
-        const y = h * (0.64 + 0.08 * Math.sin(x * 0.008) + 0.05 * Math.cos(x * 0.021))
-        c.lineTo(x, y)
-      }
-      c.lineTo(w, h)
-      c.closePath()
-      c.fill()
-
-      // Sculpted dark aqua-slate underwater rock formations (岩組)
-      const rocks: readonly [number, number, number, number][] = [
-        [0.09, 0.34, 0.11, 0.66],
-        [0.24, 0.48, 0.12, 0.52],
-        [0.44, 0.28, 0.16, 0.72],
-        [0.6, 0.36, 0.12, 0.64],
-        [0.83, 0.22, 0.16, 0.78],
-        [0.95, 0.3, 0.09, 0.7],
-      ]
-      for (const [rx, ry, rw, rh] of rocks) {
-        const x0 = rx * w
-        const y0 = ry * h
-        const bw = rw * w
-        const bh = rh * h
-        const rg = c.createLinearGradient(x0, y0, x0 + bw, y0 + bh)
-        rg.addColorStop(0, '#3e8c9e')
-        rg.addColorStop(0.35, '#1d5669')
-        rg.addColorStop(1, '#0d2b38')
-        c.fillStyle = rg
-        c.beginPath()
-        c.moveTo(x0 - bw * 0.52, h)
-        c.lineTo(x0 - bw * 0.34, y0 + bh * 0.28)
-        c.lineTo(x0 - bw * 0.08, y0)
-        c.lineTo(x0 + bw * 0.18, y0 + bh * 0.14)
-        c.lineTo(x0 + bw * 0.44, y0 + bh * 0.46)
-        c.lineTo(x0 + bw * 0.54, h)
-        c.closePath()
-        c.fill()
-        // Sunlit cyan ridge highlight
-        c.fillStyle = '#8ef0e844'
-        c.beginPath()
-        c.moveTo(x0 - bw * 0.08, y0)
-        c.lineTo(x0 + bw * 0.04, y0 + bh * 0.26)
-        c.lineTo(x0 - bw * 0.22, y0 + bh * 0.32)
-        c.closePath()
-        c.fill()
-      }
-
-      // Shimmering schools of small aqua/silver river fish
-      for (let i = 0; i < 48; i++) {
-        const fx = ((i * 173 + 57) % 94 + 3) * 0.01 * w
-        const fy = ((i * 71 + 19) % 58 + 12) * 0.01 * h
-        const fl = 9 + (i % 5) * 4.5
-        const fh = fl * 0.34
-        c.fillStyle = i % 3 === 0 ? '#d8fff4cc' : i % 3 === 1 ? '#1a6882bb' : '#2ea89cbb'
-        c.beginPath()
-        c.ellipse(fx, fy, fl, fh, 0, 0, pi * 2)
-        c.fill()
-        c.beginPath()
-        c.moveTo(fx - fl * 0.9, fy)
-        c.lineTo(fx - fl * 1.45, fy - fh * 1.1)
-        c.lineTo(fx - fl * 1.45, fy + fh * 1.1)
-        c.closePath()
-        c.fill()
-      }
-
-      // Subtle architectural maintenance glass door seam on far-left wing (matching photo)
-      c.strokeStyle = '#d4f6f266'
-      c.lineWidth = 2
-      c.strokeRect(w * 0.035, h * 0.34, w * 0.065, h * 0.65)
-      c.beginPath()
-      c.moveTo(w * 0.0675, h * 0.34)
-      c.lineTo(w * 0.0675, h * 0.99)
-      c.stroke()
-
-      // Subtle floating JR WEST LABO watermark in top-right corner
-      label(c, 'JR WEST LABO', w * 0.96, h * 0.1, h * 0.065, '#e8fffcaa', 720, 'right', w * 0.2)
-    },
-    {
-      pxPerMeter: 110,
-      maxW: 1280,
-      maxH: 320,
-      lit: true,
-      name: 'JR WEST LABO 14m Water-City Wall',
-      theme: 'jrDark',
-      texts: ['JR WEST LABO'],
-      role: 'umekita-labo-mural',
-    },
-  )
-}
-
-// 5-panel synced overhead landscape LCD frieze (b1_umekita_jrwest_labo_waiting_lcd.jpg)
-function laboOverheadLcdMat(idx: number) {
-  return signMaterial(
-    `umekita-labo-overhead-lcd-${idx}`,
-    laboBeamSpec.panelW,
-    laboBeamSpec.panelH,
-    (c, w, h) => {
-      const grad = c.createLinearGradient(0, 0, 0, h)
-      grad.addColorStop(0, '#198b68')
-      grad.addColorStop(0.32, '#4cc99e')
-      grad.addColorStop(0.58, '#8be4f2')
-      grad.addColorStop(1, '#c6f4ff')
-      c.fillStyle = grad
-      c.fillRect(0, 0, w, h)
-      // Underwater surface canopy reflections undulating across panels 0..4
-      c.fillStyle = '#156b4e99'
-      c.beginPath()
-      c.moveTo(0, 0)
-      for (let x = 0; x <= w; x += 16) {
-        const phase = idx * 1.45 + (x / w) * 3.2
-        const y = h * (0.34 + 0.14 * Math.sin(phase) + 0.08 * Math.cos(phase * 2.1))
-        c.lineTo(x, y)
-      }
-      c.lineTo(w, 0)
-      c.closePath()
-      c.fill()
-      // Shimmering silver ripples & small silhouettes
-      for (let k = 0; k < 8; k++) {
-        const fx = ((k * 97 + idx * 43) % 86 + 7) * 0.01 * w
-        const fy = ((k * 53 + idx * 29) % 44 + 48) * 0.01 * h
-        c.fillStyle = k % 2 ? '#297a8c99' : '#ffffffaa'
-        c.beginPath()
-        c.ellipse(fx, fy, 18, 5, 0, 0, pi * 2)
-        c.fill()
-      }
-      if (idx === 2) {
-        label(c, '水の都・大阪  ·  JR WEST LABO', w * 0.5, h * 0.84, h * 0.16, '#0d3b4a', 760, 'center', w * 0.86)
-      }
-    },
-    {
-      pxPerMeter: 240,
-      maxW: 512,
-      maxH: 204,
-      lit: true,
-      name: `JR WEST LABO overhead LCD ${idx + 1}`,
-      theme: 'jrDark',
-      texts: idx === 2 ? ['水の都・大阪', 'JR WEST LABO'] : [],
-      role: 'umekita-labo-lcd',
-    },
-  )
-}
-
-// Vertical SEASONS interactive touchscreen kiosk (b1_umekita_jrwest_labo_touchscreen.jpg)
-function seasonsTouchscreenMat(kind: 'seasons' | 'laboInfo', worldW: number, worldH: number) {
-  return signMaterial(
-    `umekita-labo-touch-${kind}`,
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#f2f6f8'
-      c.fillRect(0, 0, w, h)
-      // Soft aqua interactive backdrop panel
-      const g = c.createLinearGradient(0, h * 0.1, 0, h * 0.88)
-      g.addColorStop(0, '#5ea8b4')
-      g.addColorStop(0.5, '#3b8298')
-      g.addColorStop(1, '#265c72')
-      c.fillStyle = g
-      c.fillRect(0, h * 0.1, w, h * 0.78)
-      // Top clock & SEASONS logo
-      label(c, '18:18', w * 0.92, h * 0.036, w * 0.068, '#2b323a', 680, 'right')
-      label(c, kind === 'seasons' ? 'SEASONS' : 'JR WEST LABO', w * 0.5, h * 0.068, w * 0.078, '#23323e', 780, 'center', w * 0.84)
-      if (kind === 'seasons') {
-        label(c, '水景で遊ぼう②', w * 0.5, h * 0.16, w * 0.088, '#ffffff', 780, 'center', w * 0.86)
-        label(c, '下のプレイボタンをタッチすると', w * 0.5, h * 0.215, w * 0.044, '#e6f7fa', 560, 'center', w * 0.88)
-        label(c, '季節限定の特別演出が水景スクリーンに現れます', w * 0.5, h * 0.245, w * 0.04, '#e6f7fa', 540, 'center', w * 0.88)
-        // Main preview window
-        c.fillStyle = '#339c94'
-        c.beginPath()
-        c.roundRect(w * 0.08, h * 0.28, w * 0.84, h * 0.21, 10)
-        c.fill()
-        c.strokeStyle = '#ffffff'
-        c.lineWidth = 3
-        c.stroke()
-        label(c, '現在の演出：12–2月 冬の光景', w * 0.5, h * 0.515, w * 0.044, '#e6f7fa', 620, 'center', w * 0.84)
-        // 3 seasonal thumbnail cards
-        const thumbs = [
-          ['12–2月', '#287e9e'],
-          ['6–8月', '#36a878'],
-          ['9–11月', '#a66b42'],
-        ] as const
-        for (const [i, [lbl, col]] of thumbs.entries()) {
-          const tx = w * (0.08 + i * 0.29)
-          c.fillStyle = col
-          c.beginPath()
-          c.roundRect(tx, h * 0.54, w * 0.26, h * 0.085, 6)
-          c.fill()
-          label(c, lbl, tx + w * 0.13, h * 0.648, w * 0.038, '#dff2f6', 580, 'center')
-        }
-        // Central Play button
-        c.fillStyle = '#38464c'
-        c.beginPath()
-        c.roundRect(w * 0.35, h * 0.68, w * 0.3, h * 0.125, 12)
-        c.fill()
-        c.strokeStyle = '#ffffff'
-        c.lineWidth = 3
-        c.beginPath()
-        c.arc(w * 0.5, h * 0.728, w * 0.068, 0, pi * 2)
-        c.stroke()
-        c.fillStyle = '#ffffff'
-        c.beginPath()
-        c.moveTo(w * 0.482, h * 0.708)
-        c.lineTo(w * 0.532, h * 0.728)
-        c.lineTo(w * 0.482, h * 0.748)
-        c.closePath()
-        c.fill()
-        label(c, 'コンテンツ再生中', w * 0.5, h * 0.785, w * 0.04, '#e6f5f8', 620, 'center', w * 0.28)
-        label(c, '季節の演出を楽しもう', w * 0.5, h * 0.915, w * 0.056, '#1f2830', 740, 'center', w * 0.84)
-        // Footer buttons
-        for (const [bx, txt] of [
-          [0.08, '← 戻る'],
-          [0.32, 'TOP'],
-        ] as const) {
-          c.fillStyle = '#333a42'
-          c.beginPath()
-          c.roundRect(w * bx, h * 0.945, w * 0.2, h * 0.044, 6)
-          c.fill()
-          label(c, txt, w * (bx + 0.1), h * 0.968, w * 0.042, '#ffffff', 660, 'center')
-        }
-      } else {
-        label(c, '未来駅プロジェクト', w * 0.5, h * 0.18, w * 0.082, '#ffffff', 780, 'center', w * 0.88)
-        label(c, 'Future Station Osaka', w * 0.5, h * 0.24, w * 0.052, '#d8f4f8', 600, 'center', w * 0.86)
-        const cards = [
-          ['フルスクリーンホームドア', '21番のりば 世界初 可変式ホーム柵'],
-          ['顔認証改札機', 'うめきた地下口 5号機 ウォークスルー'],
-          ['デジタル可変案内サイン', '運行・混雑に応じたリアルタイム案内'],
-          ['見える駅弁自販機 COLD+', '21・22番エスカレーター横 旅弁当'],
-        ] as const
-        for (const [i, [t, sub]] of cards.entries()) {
-          const cy = h * (0.31 + i * 0.135)
-          c.fillStyle = '#183f4f'
-          c.beginPath()
-          c.roundRect(w * 0.07, cy, w * 0.86, h * 0.11, 8)
-          c.fill()
-          label(c, t, w * 0.12, cy + h * 0.042, w * 0.056, '#7af0e4', 760, 'left', w * 0.76)
-          label(c, sub, w * 0.12, cy + h * 0.082, w * 0.04, '#e6f5f8', 540, 'left', w * 0.76)
-        }
-        label(c, 'OSAKA STATION UMEKITA', w * 0.5, h * 0.94, w * 0.056, '#23303c', 760, 'center', w * 0.86)
-      }
-    },
-    {
-      pxPerMeter: 460,
-      maxW: 320,
-      maxH: 584,
-      lit: true,
-      name: `Umekita LABO touchscreen ${kind}`,
-      theme: 'jrDark',
-      texts: kind === 'seasons' ? ['SEASONS', '水景で遊ぼう②'] : ['JR WEST LABO', 'Future Station Osaka'],
-      role: 'umekita-labo-touch',
-    },
-  )
-}
-
+const screenGlass=clearPortalGlass.clone()
+screenGlass.opacity=.106
 // Tall black backlit ginkgo-leaf restroom pillar (b1_umekita_sensor_restrooms_dx.jpg)
 function ginkgoRestroomPillarMat(worldW: number, worldH: number) {
   return signMaterial(
@@ -464,42 +180,6 @@ function ginkgoRestroomPillarMat(worldW: number, worldH: number) {
   )
 }
 
-// Overhead occupancy LCD screen for Sensor Restrooms (トイレDX)
-function restroomOccupancyLcdMat(
-  kind: 'women' | 'men' | 'accessible',
-  worldW: number,
-  worldH: number,
-) {
-  const accent = kind === 'women' ? '#e6557d' : kind === 'men' ? '#2678e0' : '#2bb557'
-  const n = umekitaStallCounts[kind]
-  const count = '残り個室 ' + n + '/' + n
-  const en = kind === 'women' ? 'Women · Vacant' : kind === 'men' ? 'Men · Vacant' : 'Accessible · Vacant'
-  return signMaterial(
-    `umekita-restroom-occ-${kind}`,
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#f4f8fc'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = accent
-      c.fillRect(0, 0, w, h * 0.22)
-      label(c, '空きあり', w * 0.5, h * 0.5, h * 0.34, '#1568a8', 820, 'center', w * 0.88)
-      label(c, count, w * 0.5, h * 0.77, h * 0.18, '#2c3b4a', 700, 'center', w * 0.88)
-      label(c, en, w * 0.5, h * 0.92, h * 0.12, '#4a5d70', 580, 'center', w * 0.88)
-    },
-    {
-      pxPerMeter: 240,
-      maxW: 320,
-      maxH: 132,
-      lit: true,
-      name: `Umekita restroom occupancy LCD ${kind}`,
-      theme: 'jrWhite',
-      texts: ['空きあり', en],
-      role: 'umekita-restroom-occ',
-    },
-  )
-}
-
 // Black-bg Variable Digital Signage modules above Sensor Restrooms (b1_umekita_variable_digital_signage.jpg)
 function variableDigitalModuleMat(mod: 0 | 1 | 2, worldW: number, worldH: number) {
   return signMaterial(
@@ -556,53 +236,12 @@ function variableDigitalModuleMat(mod: 0 | 1 | 2, worldW: number, worldH: number
 }
 
 // Central Spine Overhead Variable Digital Signage (b1_umekita_concourse_paid_wide.jpg)
-function centralVariableSignMat(side: 'left21' | 'right24' | 'exitLeft' | 'exitRight', worldW: number, worldH: number) {
+function centralVariableSignMat(side: 'exitLeft' | 'exitRight', worldW: number, worldH: number) {
   return signMaterial(
     `umekita-central-var-${side}`,
     worldW,
     worldH,
     (c, w, h) => {
-      if (side === 'left21' || side === 'right24') {
-        c.fillStyle = '#f3f5f8'
-        c.fillRect(0, 0, w, h)
-        c.fillStyle = '#181c22'
-        c.fillRect(0, 0, w, 6)
-        c.fillRect(0, h - 6, w, 6)
-        if (side === 'left21') {
-          drawArrow(c, w * 0.06, h * 0.5, h * 0.46, 'left', '#14171d')
-          label(c, '21・22', w * 0.17, h * 0.52, h * 0.46, '#14171d', 820, 'center', w * 0.18)
-          c.fillStyle = '#d62a20'
-          c.fillRect(w * 0.27, h * 0.16, 4, h * 0.68)
-          // Pill badge + destination
-          c.fillStyle = '#141922'
-          c.beginPath()
-          c.roundRect(w * 0.3, h * 0.14, w * 0.34, h * 0.34, 10)
-          c.fill()
-          label(c, '特急はるか・くろしお', w * 0.47, h * 0.31, h * 0.2, '#ffffff', 760, 'center', w * 0.31)
-          label(c, '関西空港・和歌山方面', w * 0.47, h * 0.72, h * 0.26, '#14171d', 760, 'center', w * 0.36)
-          c.fillStyle = '#b8c0c8'
-          c.fillRect(w * 0.66, h * 0.16, 2, h * 0.68)
-          label(c, 'for Kansai-airport / Wakayama', w * 0.83, h * 0.34, h * 0.15, '#253240', 640, 'center', w * 0.3)
-          label(c, 'Osaka Higashi Line', w * 0.83, h * 0.68, h * 0.15, '#44627d', 640, 'center', w * 0.3)
-        } else {
-          label(c, 'for Shin-Osaka / Kyoto', w * 0.18, h * 0.34, h * 0.16, '#253240', 640, 'center', w * 0.3)
-          label(c, 'Osaka Higashi Line', w * 0.18, h * 0.68, h * 0.15, '#44627d', 640, 'center', w * 0.3)
-          c.fillStyle = '#b8c0c8'
-          c.fillRect(w * 0.34, h * 0.16, 2, h * 0.68)
-          c.fillStyle = '#141922'
-          c.beginPath()
-          c.roundRect(w * 0.37, h * 0.14, w * 0.34, h * 0.34, 10)
-          c.fill()
-          label(c, '特急はるか・くろしお', w * 0.54, h * 0.31, h * 0.2, '#ffffff', 760, 'center', w * 0.31)
-          label(c, '新大阪・京都方面', w * 0.54, h * 0.72, h * 0.26, '#14171d', 760, 'center', w * 0.34)
-          c.fillStyle = '#1e4b82'
-          c.fillRect(w * 0.73, h * 0.16, 4, h * 0.68)
-          label(c, '23・24', w * 0.83, h * 0.52, h * 0.46, '#14171d', 820, 'center', w * 0.18)
-          drawArrow(c, w * 0.94, h * 0.5, h * 0.46, 'right', '#14171d')
-        }
-        return
-      }
-      // West-facing black-bg dynamic exit routing back toward Umekita Gate & West Transfer
       c.fillStyle = '#12151a'
       c.fillRect(0, 0, w, h)
       const lime = '#e8e642'
@@ -626,15 +265,15 @@ function centralVariableSignMat(side: 'left21' | 'right24' | 'exitLeft' | 'exitR
       maxH: 204,
       lit: true,
       name: `Umekita central variable digital ${side}`,
-      theme: side.startsWith('exit') ? 'jrDark' : 'jrWhite',
-      arrows: side === 'left21' ? ['left'] : side === 'right24' || side === 'exitRight' ? ['right'] : ['up'],
-      texts: side === 'left21' ? ['21・22', '関西空港・和歌山方面'] : side === 'right24' ? ['23・24', '新大阪・京都方面'] : side === 'exitLeft' ? ['うめきた地下出口', 'Umekita Underground Exit'] : ['1–11番のりば', 'Transfer to Platforms 1–11'],
+      theme: 'jrDark',
+      arrows: side === 'exitRight' ? ['right'] : ['up'],
+      texts: side === 'exitLeft' ? ['うめきた地下出口', 'Umekita Underground Exit'] : ['1–11番のりば', 'Transfer to Platforms 1–11'],
       role: 'umekita-variable-digital',
     },
   )
 }
 
-// 見える駅弁自販機 (COLD+) front & red-framed side plaque (b1_umekita_ekiben_vending_coldplus.jpg)
+const chilledSlots=[[.03,.135],[.18,.135],[.67,.30]] as const
 function ekibenColdPlusFrontMat(worldW: number, worldH: number) {
   return signMaterial(
     'umekita-ekiben-coldplus-front',
@@ -651,47 +290,16 @@ function ekibenColdPlusFrontMat(worldW: number, worldH: number) {
         c.fillRect(w * 0.04 + i * 9, h * 0.84, 4, h * 0.1)
         c.fillRect(w * 0.76 + i * 9, h * 0.84, 4, h * 0.1)
       }
-      // Left 2x6 chilled cool-blue compartments (1-12)
-      for (let col = 0; col < 2; col++) {
-        for (let row = 0; row < 6; row++) {
-          const x = w * (0.03 + col * 0.15)
-          const y = h * (0.04 + row * 0.12)
-          const cw = w * 0.135
-          const ch = h * 0.105
-          c.fillStyle = '#a8c8f8'
-          c.fillRect(x, y, cw, ch)
-          c.fillStyle = '#dff0ff'
-          c.fillRect(x + 4, y + 4, cw - 8, ch - 8)
-          // Chilled ekiben box inside window
-          c.fillStyle = (row + col) % 2 === 0 ? '#c84b4b' : '#4a7c59'
-          c.fillRect(x + cw * 0.24, y + ch * 0.56, cw * 0.54, ch * 0.34)
-          // Green/blue status LED vertical bar
-          c.fillStyle = row % 3 === 0 ? '#2bd46e' : '#3a9eff'
-          c.fillRect(x + 4, y + 6, 4, ch - 12)
-        }
-      }
-      // Right 1x6 wide chilled cool-blue compartments (13-18)
-      for (let row = 0; row < 6; row++) {
-        const x = w * 0.67
-        const y = h * (0.04 + row * 0.12)
-        const cw = w * 0.3
-        const ch = h * 0.105
-        c.fillStyle = '#a8c8f8'
-        c.fillRect(x, y, cw, ch)
-        c.fillStyle = '#e2f0ff'
-        c.fillRect(x + 5, y + 4, cw - 10, ch - 8)
-        c.fillStyle = row % 2 === 0 ? '#b84256' : '#d68f38'
-        c.fillRect(x + cw * 0.35, y + ch * 0.54, cw * 0.44, ch * 0.36)
-        c.fillStyle = '#2bd46e'
-        c.fillRect(x + 6, y + 6, 5, ch - 12)
+      for(const [x,width] of chilledSlots) for(let row=0;row<6;row++){
+        const y=h*(.04+row*.12)
+        c.fillStyle='#80a5b9'
+        c.fillRect(x*w,y,width*w,h*.105)
+        c.fillStyle='#eef6ff'
+        c.fillRect(x*w+3,y+3,width*w-6,h*.105-6)
       }
       // Center portrait touchscreen + black ICOCA payment reader + 駅弁 旅弁当 logo
       c.fillStyle = '#182430'
       c.fillRect(w * 0.36, h * 0.08, w * 0.19, h * 0.46)
-      c.fillStyle = '#d8f2ff'
-      c.fillRect(w * 0.37, h * 0.1, w * 0.17, h * 0.42)
-      label(c, 'COLD+', w * 0.455, h * 0.16, w * 0.036, '#144c80', 800, 'center')
-      label(c, '¥1,250', w * 0.455, h * 0.28, w * 0.038, '#c82828', 800, 'center')
       c.fillStyle = '#1d2228'
       c.fillRect(w * 0.57, h * 0.24, w * 0.07, h * 0.14)
       c.fillStyle = '#40b8ff'
@@ -765,34 +373,10 @@ function curicoVendingFrontMat(worldW: number, worldH: number) {
       c.strokeStyle = '#3c4652'
       c.lineWidth = 4
       c.strokeRect(winX, winY, winW, winH)
-      const palette = ['#2d8a4e', '#1a6ec4', '#d94c26', '#d8a224', '#5b3a24', '#2898a8']
-      for (let row = 0; row < 3; row++) {
-        const ry = winY + (row + 0.12) * (winH / 3)
-        const shelfY = winY + (row + 1) * (winH / 3) - 6
-        c.fillStyle = '#cfd8e2'
-        c.fillRect(winX + 4, shelfY - 4, winW - 8, 6)
-        // Cold (blue) / Hot (red) selection strip
-        c.fillStyle = row === 2 ? '#d63028' : '#1282d4'
-        c.fillRect(winX + 4, shelfY - 12, winW - 8, 8)
-        for (let col = 0; col < 6; col++) {
-          const bx = winX + 10 + col * ((winW - 20) / 6)
-          const bw = (winW - 20) / 6 - 6
-          const bh = winH / 3 - 24
-          c.fillStyle = palette[(row * 5 + col) % palette.length]
-          c.beginPath()
-          c.roundRect(bx, ry, bw, bh, 4)
-          c.fill()
-          // White label band on each bottle/can
-          c.fillStyle = '#ffffffcc'
-          c.fillRect(bx + 2, ry + bh * 0.36, bw - 4, bh * 0.24)
-        }
-      }
+      drinkDisplay(c,winX+2,winY+2,winW-4,winH-4,2)
       // Control console (ICOCA tap pad + coin slot + digital price LED)
       c.fillStyle = '#1b212a'
       c.fillRect(w * 0.56, h * 0.62, w * 0.36, h * 0.14)
-      c.fillStyle = '#2fa8df'
-      c.fillRect(w * 0.6, h * 0.645, w * 0.16, h * 0.065)
-      label(c, 'ICOCA', w * 0.68, h * 0.678, h * 0.022, '#ffffff', 760, 'center', w * 0.14)
       c.fillStyle = '#ff6a3c'
       c.fillRect(w * 0.79, h * 0.65, w * 0.1, h * 0.03)
       // Lower product branding & dark dispense flap
@@ -920,6 +504,43 @@ function stationWorkBrandingMat(worldW: number, worldH: number) {
   )
 }
 
+function trackStripe(n: number) {
+  return n === 21 || n === 24 ? '#d62a20' : JR_LINES.F.bg
+}
+
+// Each lift serves one express track and one Osaka Higashi track.
+// Keep the same left/right banks and row order as the variable sign.
+function liftDirectory(span: number) {
+  const banks = [[21, 22], [23, 24]]
+  const arrows = ['left', 'right'] as const
+  return signMaterial('jr-split|umekita-near-lifts', span, 0.8, (c, w, h) => {
+    c.fillStyle = JR.darkBg
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = '#49505c'
+    c.fillRect(w / 2 - 2, 0, 4, h)
+    for (const [i, tracks] of banks.entries()) {
+      const edge = i ? w - h * 0.32 : h * 0.32
+      drawArrow(c, edge, h * 0.26, h * 0.43, arrows[i], JR.darkInk)
+      drawPictogram(c, edge, h * 0.74, h * 0.37, 'elevator', JR.darkInk, JR.darkBg)
+      const x = i ? w / 2 + h * 0.13 : h * 0.65
+      const width = w / 2 - h * 1.4
+      for (const [j, n] of tracks.entries()) {
+        const y = h * (0.25 + j * 0.5)
+        const [jp, en] = platformDirection(n).to
+        c.fillStyle = trackStripe(n)
+        c.fillRect(x, y - h * 0.2, h * 0.52, h * 0.4)
+        label(c, String(n), x + h * 0.26, y, h * 0.31, '#ffffff', 820, 'center', h * 0.48)
+        label(c, jp, x + h * 0.62, y - h * 0.088, h * 0.225, JR.darkInk, 760, 'left', width)
+        label(c, en, x + h * 0.62, y + h * 0.116, h * 0.155, JR.darkMuted, 580, 'left', width)
+      }
+    }
+  }, {
+    name: 'Umekita B1 platform lift directory', theme: 'jrDark', role: 'jr-split-board',
+    arrows, texts: banks.flatMap((pair) => [pair.join('・'), ...pair.flatMap((n) => [String(n), ...platformDirection(n).to])]),
+    pxPerMeter: 320, maxW: 1536,
+  })
+}
+
 // B1 charcoal 21・22 / 23・24 portal jamb fascia (b1_umekita_21_22_escalator_header.jpg)
 function b1PortalTrackPanelMat(tracksLabel: '21・22' | '23・24', worldW: number, worldH: number) {
   const is21 = tracksLabel === '21・22'
@@ -1027,10 +648,7 @@ function b2PortalYellowHeaderMat(worldW: number, worldH: number) {
 function arrivalFace(p: B1PortalSpec) {
   const order = [p.platform, p.platform + 1]
   if (p.dx < 0) order.reverse()
-  const line = (n: number) => n === 21
-    ? ['関西空港・和歌山 方面', 'Kansai-airport, Wakayama']
-    : n === 24 ? ['新大阪・京都 方面', 'Shin-Osaka, Kyoto']
-      : ['新大阪・放出・久宝寺 方面', 'Shin-Osaka, Hanaten, Kyuhoji']
+  const line = (n: number) => platformDirection(n).to
   return signMaterial('umekita-b2-track-arrival-' + p.ref, p.w * 2, 0.57, (c, w, h) => {
     c.fillStyle = '#f8f8f4'
     c.fillRect(0, 0, w, h)
@@ -1038,7 +656,7 @@ function arrivalFace(p: B1PortalSpec) {
       const [jp, en] = line(n)
       const x = i ? w * 0.51 : w * 0.116
       label(c, String(n), w * (i ? 0.944 : 0.056), h * 0.5, h * 0.59, JR.exitInk, 760, 'center', w * 0.106)
-      c.fillStyle = n === 21 || n === 24 ? '#d62a20' : JR_LINES.F.bg
+      c.fillStyle = trackStripe(n)
       c.fillRect(x, h * 0.1, w * 0.372, h * 0.05)
       label(c, jp, x, h * 0.42, h * 0.261, JR.exitInk, 760, 'left', w * 0.372)
       label(c, en, x, h * 0.74, h * 0.17, JR.exitInk, 580, 'left', w * 0.372)
@@ -1540,6 +1158,7 @@ function buildB1Concourse(scene: T.Scene) {
   }
 
   // 3. JR WEST LABO Signature Zone: 14 m x 3.3 m interactive water-city projection wall
+  const projection=laboProjection()
   b.block(laboWallSpec.u, 2.14, laboWallSpec.v, laboWallSpec.w, laboWallSpec.h, laboWallSpec.d, charcoal, steel)
   // Screen face proud by 0.025 m on the East (+u) side of the black frame
   const wallFaceU = laboWallSpec.u + laboWallSpec.w * 0.5 + 0.025
@@ -1550,13 +1169,14 @@ function buildB1Concourse(scene: T.Scene) {
     laboWallSpec.screenW,
     laboWallSpec.screenH,
     pi / 2,
-    laboWaterWallMaterial(),
+    projection.mural,
   )
   // Subtle aqua floor-bounce light strip along the base of the 14 m mural
   const laboGlowMat = new T.MeshBasicMaterial({ color: 0x3ad6c8, toneMapped: false })
   b.block(wallFaceU + 0.02, 0.04, laboWallSpec.v, 0.08, 0.06, laboWallSpec.screenW, 0xffffff, laboGlowMat)
 
-  // 5-panel synced overhead landscape LCD beam & wood-slat entrance piers
+  // Two sets of five LCDs look down the paid aisle. Narrow mullions
+  // separate adjacent slices of the same continuous picture.
   const beamSpan = laboBeamSpec.v1 - laboBeamSpec.v0 + 1.12
   const beamMidV = (laboBeamSpec.v0 + laboBeamSpec.v1) * 0.5
   const beamY = laboBeamSpec.centerY - UMEKITA_B1_Y // 3.32 m
@@ -1565,17 +1185,16 @@ function buildB1Concourse(scene: T.Scene) {
   for (let k = -4; k <= 4; k++) {
     b.block(laboBeamSpec.u, 2.74, beamMidV + k * 1.35, 0.12, 0.025, 0.12, 0xfff3d8, glow)
   }
-  for (let i = 0; i < laboBeamSpec.panelCount; i++) {
-    const pv = beamMidV + (i - (laboBeamSpec.panelCount - 1) / 2) * (laboBeamSpec.panelW + 0.08)
-    b.wall(
-      laboBeamSpec.u + 0.335,
-      beamY,
-      pv,
-      laboBeamSpec.panelW,
-      laboBeamSpec.panelH,
-      pi / 2,
-      laboOverheadLcdMat(i),
-    )
+  const count=laboBeamSpec.panelCount*laboBeamSpec.groups
+  for(let i=0;i<count;i++){
+    const {panelW,panelH,panelCount}=laboBeamSpec
+    const pv=beamMidV+((count-1)/2-i)*(panelW+0.047)+(i<panelCount?0.28:-0.28)
+    b.block(laboBeamSpec.u+0.323,beamY,pv,0.051,panelH+0.058,panelW+0.039,0x14191b,steel)
+    const quad=new T.PlaneGeometry()
+    const uv=quad.attributes.uv
+    for(let j=0;j<uv.count;j++)uv.setX(j,(i+uv.getX(j))/count)
+    b.block(laboBeamSpec.u+0.351,beamY,pv,panelW,panelH,1,0xffffff,projection.beam,
+      pi/2,0,0,quad)
   }
 
   // Wood-slat flanking piers + vertical SEASONS interactive touchscreen & LABO info screen
@@ -1592,30 +1211,16 @@ function buildB1Concourse(scene: T.Scene) {
         b.block(pier.u + pier.w * 0.5 + 0.024, 1.48, pier.v + off, 0.04, 2.74, 0.055, paleOak)
       }
     }
-    // Recessed portrait touchscreen on East (+u) face
-    b.wall(
-      pier.u + pier.w * 0.5 + 0.028,
-      1.52,
-      pier.v,
-      0.68,
-      1.24,
-      pi / 2,
-      seasonsTouchscreenMat(pier.kind, 0.68, 1.24),
-    )
   }
-
-  // Freestanding angled SEASONS interactive kiosk podium inside LABO gallery
-  b.block(laboTouchKioskSpec.u, 0.66, laboTouchKioskSpec.v, 0.56, 1.32, 0.74, charcoal, steel)
-  b.block(laboTouchKioskSpec.u + 0.06, 1.18, laboTouchKioskSpec.v, 0.08, 0.72, 0.62, 0x252a32, steel, 0, 0, -0.32)
-  b.wall(
-    laboTouchKioskSpec.u + 0.305,
-    1.16,
-    laboTouchKioskSpec.v,
-    0.58,
-    0.72,
-    pi / 2,
-    seasonsTouchscreenMat('seasons', 0.58, 0.72),
-  )
+  const kiosk=laboTouchKioskSpec
+  b.block(kiosk.u,0.226,kiosk.v,0.522,0.461,0.659,charcoal,steel)
+  b.block(kiosk.u,1.103,kiosk.v,0.644,1.451,0.81,0x252a32,steel)
+  for(const t of laboTerminals) {
+    const {dx,dz,yaw,u,v,height}=t
+    b.block(u+dx*.048,height,v+dz*.048,.745,1.297,.053,0x13171c,steel,yaw)
+    b.wall(u+dx*.079,height,v+dz*.079,.68,1.211,yaw,projection.panel)
+    b.block(u+dx*.092,height,v+dz*.092,.693,1.223,.01,0xc6e6ee,screenGlass,yaw)
+  }
 
   // Low oak & charcoal LABO waiting benches + unpaid benches
   for (const bench of [...laboBenches, ...unpaidBenches]) {
@@ -1626,9 +1231,10 @@ function buildB1Concourse(scene: T.Scene) {
     }
   }
 
+  const indicators = umekitaIndicators()
   drawUmekitaCare(b, {
     ginkgo: ginkgoRestroomPillarMat(1, 3.02),
-    status: (['women', 'men', 'accessible'] as const).map((kind) => restroomOccupancyLcdMat(kind, 1.36, 0.56)),
+    care: indicators.care,
     directions: ([0, 1, 2] as const).map((mod) => variableDigitalModuleMat(mod, 3.8, 0.72)),
   })
 
@@ -1646,8 +1252,8 @@ function buildB1Concourse(scene: T.Scene) {
     const modW = 3.54
     const modH = 0.7
     // East-facing (+u, seen from Umekita Gate): Left (+v)=21/22, Right (-v)=23/24
-    b.wall(cs.u + 0.175, y, cs.v + 1.84, modW, modH, pi / 2, centralVariableSignMat('left21', modW, modH))
-    b.wall(cs.u + 0.175, y, cs.v - 1.84, modW, modH, pi / 2, centralVariableSignMat('right24', modW, modH))
+    b.wall(cs.u + 0.175, y, cs.v + 1.84, modW, modH, pi / 2, indicators.east[0].mat)
+    b.wall(cs.u + 0.175, y, cs.v - 1.84, modW, modH, pi / 2, indicators.east[1].mat)
     // West-facing (-u, seen returning from LABO/platforms): Exit + Transfer 1-11
     b.wall(cs.u - 0.175, y, cs.v - 1.84, modW, modH, -pi / 2, centralVariableSignMat('exitLeft', modW, modH))
     b.wall(cs.u - 0.175, y, cs.v + 1.84, modW, modH, -pi / 2, centralVariableSignMat('exitRight', modW, modH))
@@ -1660,11 +1266,7 @@ function buildB1Concourse(scene: T.Scene) {
   const v = (inner[0].v + inner[1].v) / 2
   const span = inner[1].v - inner[0].v - 2 * inner[0].r
   b.block(u, 3.15, v, 0.215, 0.872, span + 0.066, charcoal, steel)
-  b.wall(u + 0.116, 3.15, v, span, 0.8, pi / 2,
-    jrSplitBoard('umekita-near-lifts', span, 0.8, [
-      { tone: 'dark', arrow: 'left', trackNum: '21・22', jp: '関西空港・和歌山方面', en: 'Kansai-airport, Wakayama', icons: ['elevator'] },
-      { tone: 'dark', arrow: 'right', trackNum: '23・24', jp: '新大阪・京都方面', en: 'Shin-Osaka, Kyoto', icons: ['elevator'] },
-    ]))
+  b.wall(u + 0.116, 3.15, v, span, 0.8, pi / 2, liftDirectory(span))
   b.wall(u - 0.116, 3.15, v, span, 0.8, -pi / 2,
     jrSplitBoard('umekita-labo-return', span, 0.8, [
       { tone: 'exit', arrow: 'up', floor: 'B1', jp: 'うめきた地下出口', en: 'Umekita Underground Exit' },
@@ -1674,8 +1276,26 @@ function buildB1Concourse(scene: T.Scene) {
   // 6. COLD+ Transparent Ekiben Vending Machine (見える駅弁自販機) + CURICO beside 21/22 balustrade
   {
     const ek = ekibenColdPlusSpec
-    b.block(ek.u, ek.h * 0.5, ek.v, ek.w, ek.h, ek.d, 0x464a50, steel)
-    b.wall(ek.u, ek.h * 0.5, ek.v + ek.d * 0.5 + 0.024, ek.w - 0.08, ek.h - 0.08, 0, ekibenColdPlusFrontMat(ek.w - 0.08, ek.h - 0.08))
+    const w=ek.w-.08,h=ek.h-.08,z=ek.v+ek.d/2
+    b.block(ek.u,ek.h/2,ek.v-.063,ek.w,ek.h,ek.d-.126,0x464a50,steel)
+    b.wall(ek.u,ek.h/2,z-.12,w,h,0,ekibenColdPlusFrontMat(w,h))
+    for (const [i,[left,span]] of chilledSlots.entries()) for(let j=0;j<6;j++){
+      const u=ek.u+(left+span/2-.5)*w, y=ek.h/2+(.4075-j*.12)*h
+      const dx=span*w
+      const shade=[0xbd554d,0xc79352,0x326a56,0x3f515e][(i+j)%4]
+      b.block(u,y-.077,z-.066,dx-.024,.022,.118,0x909ba5,steel)
+      b.block(u,y-.031,z-.064,dx*.68,.071,.078,shade)
+      b.block(u,y+.009,z-.063,dx*.698,.014,.082,0xfaf2d5)
+      b.block(u-.02,y-.032,z-.064,.051,.103,.086,0xe9c280)
+      b.block(u,y,z-.01,dx-.009,h*.102,.012,0xcbe4f5,clearPortalGlass)
+      b.block(u-dx/2+.018,y,z+.006,.016,.163,.017,(i+j)%3?0x4e95ff:0x24c56a,glow)
+      for(const s of [-1,1]){
+        b.block(u+s*(dx/2-.006),y,z-.055,.012,h*.105,.14,0xf2f5ee,steel)
+        b.block(u,y+s*(h*.0525-.004),z-.056,dx,.018,.136,0xe6eae3,steel)
+      }
+    }
+    servicePanel(b,'chilled',ek.u-w*.045,ek.h/2+h*.19,z-.107,w*.172,h*.424)
+    servicePanel(b,'reader',ek.u+w*.105,ek.h/2+h*.21,z-.108,w*.055,h*.052)
     const sidePlaque = ekibenSidePlaqueMat(0.68, 0.68)
     for (const s of [-1, 1]) {
       b.wall(ek.u + s * (ek.w * 0.5 + 0.024), 1.38, ek.v, 0.68, 0.68, (s * pi) / 2, sidePlaque)
@@ -1686,6 +1306,9 @@ function buildB1Concourse(scene: T.Scene) {
     for (const du of drinkOffsets) {
       b.block(cu.u + du, cu.h * 0.5, cu.v, 0.8, cu.h, cu.d - 0.06, 0xe8ecf0, steel)
       b.wall(cu.u + du, cu.h * 0.5, cu.v + (cu.d - 0.06) * 0.5 + 0.024, 0.76, cu.h - 0.08, 0, curicoMat)
+      const z=cu.v+(cu.d-.06)/2+.024
+      b.block(cu.u+du,cu.h/2+.135*(cu.h-.08),z+.015,.652,.44*(cu.h-.08),.012,0xd6edf5,clearPortalGlass)
+      servicePanel(b,'reader',cu.u+du+.137,cu.h/2-.178*(cu.h-.08),z+.014,.131,.133)
     }
     b.block(cu.u + 0.9, 0.46, cu.v, 0.42, 0.92, 0.68, 0x3b444c, steel)
   }
@@ -1698,11 +1321,22 @@ function buildB1Concourse(scene: T.Scene) {
 
   // 8. Illuminated AED Cabinet beside 96 Escalator
   {
-    const aed = paidAed96Spec
-    b.block(aed.u, 0.98, aed.v, aed.w, aed.h, aed.d, 0xf2f4f6, steel)
-    b.block(aed.u, 1.02, aed.v - aed.d * 0.5 - 0.008, aed.w - 0.14, 0.42, 0.03, 0xa8c8d8, clearPortalGlass)
-    b.block(aed.u + 0.24, 1.88, aed.v - aed.d * 0.5 - 0.02, 0.05, 0.05, 0.03, 0x3ef078, glow)
-    b.wall(aed.u, 1.58, aed.v - aed.d * 0.5 - 0.026, 0.64, 0.4, pi, aedSignMat(0.64, 0.4))
+    const { u, v, w, h, d } = paidAed96Spec
+    const front = v - d / 2, white = 0xf2f4f6
+    b.block(u, 0.395, v, w, 0.79, d, white, steel)
+    b.block(u, (1.25 + h) / 2, v, w, h - 1.25, d, white, steel)
+    b.block(u, 1.02, front + d - 0.08, w, 0.46, 0.16, 0x57646a, steel)
+    for (const side of [-1, 1]) {
+      b.block(u + side * (w / 2 - 0.033), 1.02, front + 0.15, 0.066, 0.46, 0.3, white, steel)
+      b.block(u + side * 0.078, 1.173, front + 0.16, 0.02, 0.096, 0.038, charcoal, steel)
+    }
+    b.block(u, 0.981, front + 0.177, 0.436, 0.313, 0.193, 0xdd3124)
+    b.block(u, 1.217, front + 0.16, 0.174, 0.024, 0.038, charcoal, steel)
+    b.block(u, 0.985, front + 0.077, 0.289, 0.04, 0.014, 0xf5ea9b)
+    b.block(u, 1.02, front + 0.013, w - 0.132, 0.46, 0.022, 0xa8c8d8, clearPortalGlass)
+    b.block(u - 0.309, 1.02, front - 0.016, 0.033, 0.285, 0.034, 0x65707a, steel)
+    b.block(u + 0.24, 1.88, front - 0.02, 0.05, 0.05, 0.03, 0x3ef078, glow)
+    b.wall(u, 1.58, front - 0.026, 0.64, 0.4, pi, aedSignMat(0.64, 0.4))
   }
 
   // Public east-wall directory and overhead wayfinding
@@ -1730,7 +1364,7 @@ function buildB1Concourse(scene: T.Scene) {
   }
 
   b.finish(95)
-  return { g, laboGlowMat, updateBooths }
+  return { g, laboGlowMat, updateBooths, projection, indicators }
 }
 
 // ── B1 & B2 Escalator / Stair Portals (94–97) in Ramp-Local Frames ──
@@ -1955,7 +1589,7 @@ export function umekitaLaboArt(scene: T.Scene) {
   const baseColor = new T.Color(0x28c8ba)
   const pulseColor = new T.Color(0x64f2e8)
 
-  return (time: number, p: Pos) => {
+  return (time: number, p: Pos, exhibit?:ExhibitCue) => {
     const dist = Math.hypot(p.x - umekitaLaboFrame.x, p.z - umekitaLaboFrame.z)
     const showB1 = p.y < 1 && p.y >= -12.5 && dist < 130
     const showB2 = p.y <= -5.5 && dist < 145
@@ -1966,6 +1600,8 @@ export function umekitaLaboArt(scene: T.Scene) {
     for (const pg of portals) pg.visible = showB1 || showB2
     if (showB1) {
       b1.updateBooths(p)
+      b1.projection.update(time, p, exhibit)
+      b1.indicators.update(time, p)
       const wave = 0.5 + 0.5 * Math.sin(time * 0.85)
       b1.laboGlowMat.color.copy(baseColor).lerp(pulseColor, wave * 0.45)
     }

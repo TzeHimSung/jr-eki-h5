@@ -1,9 +1,10 @@
 import type { floorplan } from '../../../kit/floorplan.ts'
+import { westCareLimit } from './westGateArcadeLayout.ts'
 
 // TOTO 2450 (March 2024), p.2. Looking east, men's is left (north).
 // Shorten the rear banks to fit between the Y and Z lift approaches; retain
 // both doglegs, the two-sided public gallery and the closed movable divider.
-export const westCare = { x0: -184, x1: -172.14, z0: -32, z1: -19.2, z: -25.5, h: 2.95 } as const
+export const westCare = { x0: -184, x1: westCareLimit, z0: -32, z1: -19.2, z: -25.5, h: 2.95 } as const
 const { x0, x1, z0, z1, z, h } = westCare
 function box(id: string, x0: number, x1: number, z0: number, z1: number, height: number = h) {
   return { id, x0, x1, z0, z1, y: 0, h: height }

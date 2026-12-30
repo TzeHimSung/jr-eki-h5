@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { Shop } from '../districts/interiors/interiorArt.ts'
+import { m2Locker, lockerConsole } from './m2Locker.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
 import type { Pos } from '../../../core/world.ts'
-import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall } from './jrMezzanine.ts'
+import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall, stairOpening } from './jrMezzanine.ts'
 import { centralPosters } from '../signage/jrMediaLayout.ts'
 import { clockText } from '../rail/rail.ts'
 import {
@@ -17,6 +20,11 @@ import {
 } from '../signage/index.ts'
 import {
   M2_Y,
+  m2LobbyWidth,
+  m2SeatPitch,
+  vestibules,
+  vendingPositions,
+  yawOf,
   centralStonePilasters,
   m2Benches,
   m2LockerBanks,
@@ -25,7 +33,6 @@ import {
   sakuraBurgundyPiers,
   type M2BenchSpec,
   type M2BurgundyPierSpec,
-  type M2LockerBankSpec,
   type M2RestroomSpec,
   type M2VendingSpec,
 } from './m2AmenitiesLayout.ts'
@@ -44,10 +51,6 @@ const offWhite = 0xe8e9eb
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 20)
 const columnGeo = new T.CylinderGeometry(0.5, 0.5, 1, 24)
 const planeGeo = new T.PlaneGeometry()
-
-function yawOf(face: 'east' | 'west' | 'north' | 'south') {
-  return face === 'south' ? 0 : face === 'north' ? pi : face === 'east' ? halfPi : -halfPi
-}
 
 // ── Procedural Architectural Materials (FrontSide, calibrated world-meter tiling) ──
 
@@ -308,6 +311,9 @@ function transferSigns(b: Batch) {
     const width = r.w * 2 - 0.08
     const gate = ref === 51 ? '桜橋出口' : '中央出口'
     const exit = ref === 51 ? 'Sakurabashi Exit' : 'Central Exit'
+    // The two northern landings face the solid end of the fare line.
+    // At the Loop Line turn east before passing the 3/4 escalators.
+    const turn = north || ref === 52 || loop ? 'right' : 'up'
     const tracks = loop ? '1・2' : north ? '11' : '1–11'
     const dir = Math.atan2(-r.dx, -r.dz)
     umedaHangingSign(b, {
@@ -320,7 +326,7 @@ function transferSigns(b: Batch) {
         en: north ? 'Platform 11 · Thunderbird' : 'Platforms ' + tracks + (loop ? ' · Osaka Loop Line' : ' via M2'),
         icons: [r.moving ? 'escalatorUp' : 'stairs'], arrow: 'up',
       },
-      back: { jp: gate, en: exit, floor: '1F', arrow: 'up', theme: 'jrExit' },
+      back: { jp: gate, en: exit, floor: '1F', arrow: turn, theme: 'jrExit' },
     })
     umedaHangingSign(b, {
       x: r.to.x + r.dx * 0.93, z: r.to.z + r.dz * 0.93, rot: dir + pi,
@@ -338,19 +344,48 @@ function transferSigns(b: Batch) {
   })
 }
 
+function platformReveals(b: Batch) {
+  const shape = new T.Shape()
+  shape.moveTo(-0.5, -0.045)
+  shape.lineTo(0.5, 2.955)
+  shape.lineTo(0.5, 2.98)
+  shape.lineTo(-0.5, 2.98)
+  const cheek = new T.ExtrudeGeometry(shape, { depth: 0.068, bevelEnabled: false }).translate(0, 0, -0.034)
+  for (const bank of mezzanineBanks.values()) {
+    const r = bank[0]
+    if (r.from.y !== M2_Y) continue
+    const { z0, z1 } = stairOpening(bank)
+    const length = Math.abs(r.to.x - r.from.x), direction = Math.sign(r.dx)
+    for (const side of [-1, 1]) {
+      const z = side < 0 ? z0 : z1, x = (r.from.x + r.to.x) / 2
+      b.block(x, M2_Y, z + side * 0.034, length, 1, 1, 0xe3e1d9, solid, direction < 0 ? pi : 0, 0, 0, cheek)
+      // The liner stops at the platform slab, below the open
+      // part of the platform handrail. Retain the view over the edge.
+      b.block(x, r.to.y - 0.086, z, length, 0.104, 0.05, 0x938f87, steel)
+      const lens = z - side * 0.025
+      b.pipe(r.from.x + direction * 0.12, 5.722, lens,
+        r.from.x + direction * (length - 0.82), 5.722, lens, 0.042, 0xfff3d9, glow, true)
+    }
+  }
+}
+
 function buildM2Ceilings(b: Batch) {
   const ceilY = 5.45 // bottom at 5.43 (2.43 m clear above M2 floor y=3.0), hides halls.ts 5.48 fluorescent tubes
   // Only a sign recess, not a second flight: all M2-to-platform
   // inclines start on the rim and climb outwards from the gallery.
   const recesses: Rect2D[] = []
-  for (const r of mezzanine.ramps) {
+  for (const bank of mezzanineBanks.values()) {
+    const r = bank[0]
     const top = r.to.y === M2_Y
     const { x, z } = top ? r.to : r.from
     const dir = top ? 1 : -1
     const w = r.w + 0.52
     if (Math.abs(r.dx) > 0.9) {
       const end = x + dir * 2.54 * r.dx
-      recesses.push([Math.min(x, end), Math.max(x, end), z - w, z + w])
+      // One sign spans both arms of 30 and 31. Two overlapping recesses
+      // would put their inner edge trims straight through the lettering.
+      const { z0, z1 } = stairOpening(bank, 0.52)
+      recesses.push([Math.min(x, end), Math.max(x, end), z0, z1])
     } else {
       const end = z + dir * 2.54 * r.dz
       recesses.push([x - w, x + w, Math.min(z, end), Math.max(z, end)])
@@ -524,8 +559,7 @@ function restroomFasciaMat(r: M2RestroomSpec, worldW: number, worldH: number) {
         drawPictogram(c, left + h * 0.34, cy, h * 0.62, 'restroomM', '#4aa3f0', '#2d3036')
         left += h * 0.78
       }
-      drawPictogram(c, w - h * 0.56, cy, h * 0.58, 'wheelchair', '#6cc0ff', '#2d3036')
-      const right = w - h * 1.05
+      const right = w - h * 0.45
       const avail = Math.max(80, right - left - 16)
       label(c, r.titleJp, left + 16, h * 0.37, h * 0.38, '#ffffff', 780, 'left', avail)
       label(c, r.titleEn, left + 16, h * 0.75, h * 0.22, '#cfd5de', 580, 'left', avail)
@@ -543,11 +577,11 @@ function restroomFasciaMat(r: M2RestroomSpec, worldW: number, worldH: number) {
   )
 }
 
-function restroomSidePlaqueMat(gender: 'women' | 'men' | 'accessible') {
-  const accent = gender === 'women' ? '#cc2d3d' : gender === 'men' ? '#1c66b8' : '#1b7a5e'
-  const jp = gender === 'women' ? '女子トイレ' : gender === 'men' ? '男子トイレ' : '多機能トイレ'
-  const en = gender === 'women' ? 'Women' : gender === 'men' ? 'Men' : 'Accessible'
-  const icon = gender === 'women' ? 'restroomF' : gender === 'men' ? 'restroomM' : 'wheelchair'
+function restroomSidePlaqueMat(gender: 'women' | 'men') {
+  const accent = gender === 'women' ? '#cc2d3d' : '#1c66b8'
+  const jp = gender === 'women' ? '女子トイレ' : '男子トイレ'
+  const en = gender === 'women' ? 'Women' : 'Men'
+  const icon = gender === 'women' ? 'restroomF' : 'restroomM'
   return signMaterial(
     `m2-restroom-plaque-${gender}`,
     0.44,
@@ -581,60 +615,49 @@ function buildM2Restroom(parent: T.Group, r: M2RestroomSpec) {
   g.position.set(r.x, M2_Y, r.z)
   g.rotation.y = yawOf(r.face)
   parent.add(g)
-
   const b = new Batch(g)
-  const isEW = r.face === 'east' || r.face === 'west'
-  const w = isEW ? r.d : r.w
-  const d = isEW ? r.w : r.d
-  const h = r.h
-  const front = d * 0.5
-
-  // Rear enclosed architectural body (travertine + charcoal ribbed dado, lifted +0.006 off y=3.000)
-  b.block(0, h * 0.5 + 0.003, -0.08, w, h - 0.006, d - 0.16, travertine)
-  b.block(0, 0.529, front - 0.04, w, 1.042, 0.08, charcoalDado)
-  // Dark-gray overhead fascia header spanning full width
+  const { d: w, w: d, h } = r
+  const front = d / 2,
+    rear = -front + 0.195
+  b.block(0, h / 2, -front + 0.096, w, h - 0.009, 0.183, travertine)
   b.block(0, h - 0.21, front - 0.02, w, 0.42, 0.12, 0x2d3036, steel)
   b.block(0, h - 0.43, front + 0.01, w - 0.16, 0.024, 0.05, warm, glow)
-
-  const fasciaW = Math.min(w - 0.6, 5.2)
-  const fasciaH = 0.36
+  const fasciaW = Math.min(w - 0.6, 5.2),
+    fasciaH = 0.36
   b.wall(0, h - 0.21, front + 0.052, fasciaW, fasciaH, 0, restroomFasciaMat(r, fasciaW, fasciaH))
-
-  // Recessed vestibule entry alcoves w/ colored baffle walls + gender/accessible vertical plaques
-  if (r.kind === 'both') {
-    const entries = [
-      { ux: -w * 0.3, color: 0xb82c3c, plaque: 'women' as const },
-      { ux: 0, color: 0x217a62, plaque: 'accessible' as const },
-      { ux: w * 0.3, color: 0x1d5ca0, plaque: 'men' as const },
-    ]
-    for (const e of entries) {
-      b.block(e.ux, 1.0, front - 0.16, 1.56, 1.98, 0.14, 0x22252b)
-      b.block(e.ux, 1.0, front - 0.07, 1.24, 1.9, 0.04, e.color)
-      b.block(e.ux, 1.98, front - 0.01, 1.66, 0.07, 0.12, darkFrame, steel)
-      b.block(e.ux, 1.92, front - 0.04, 1.24, 0.02, 0.06, 0xfff5dc, glow)
-      const px = e.ux - 1.08
-      b.block(px, 1.38, front + 0.01, 0.48, 1.02, 0.04, darkFrame, steel)
-      b.wall(px, 1.38, front + 0.036, 0.44, 0.96, 0, restroomSidePlaqueMat(e.plaque))
-    }
-  } else {
-    const accent = r.kind === 'women' ? 0xb82c3c : 0x1d5ca0
-    const entries = [
-      { ux: -w * 0.2, color: accent, plaque: r.kind },
-      { ux: w * 0.24, color: 0x217a62, plaque: 'accessible' as const },
-    ]
-    for (const e of entries) {
-      b.block(e.ux, 1.0, front - 0.16, 1.48, 1.98, 0.14, 0x22252b)
-      b.block(e.ux, 1.0, front - 0.07, 1.18, 1.9, 0.04, e.color)
-      b.block(e.ux, 1.98, front - 0.01, 1.58, 0.07, 0.12, darkFrame, steel)
-      b.block(e.ux, 1.92, front - 0.04, 1.18, 0.02, 0.06, 0xfff5dc, glow)
-      const px = e.ux - 1.02
-      b.block(px, 1.38, front + 0.01, 0.48, 1.02, 0.04, darkFrame, steel)
-      b.wall(px, 1.38, front + 0.036, 0.44, 0.96, 0, restroomSidePlaqueMat(e.plaque))
-    }
+  let cursor = -w / 2
+  function pier(end: number) {
+    const span = end - cursor,
+      x = (end + cursor) / 2
+    b.block(x, h / 2, -0.022, span - 0.006, h - 0.017, d - 0.067, travertine)
+    b.block(x, 0.534, front - 0.045, span - 0.009, 1.047, 0.086, charcoalDado)
+    b.block(x, 0.093, front - 0.012, span - 0.012, 0.171, 0.079, darkFrame, steel)
   }
-
-  // Yellow tactile threshold warning pad directly in front of vestibule
-  b.block(0, 0.018, front + 0.36, 1.6, 0.02, 0.42, 0xe2af28)
+  for (const { u, women } of vestibules(r)) {
+    const half = m2LobbyWidth / 2,
+      color = women ? 0xb93446 : 0x286aa0
+    pier(u - half)
+    cursor = u + half
+    b.block(u, 1.068, rear + 0.008, m2LobbyWidth, 2.106, 0.031, color)
+    b.block(u, 2.216, 0.083, m2LobbyWidth, 0.121, d - 0.213, offWhite)
+    b.block(u, 2.123, 0.003, m2LobbyWidth - 0.153, 0.033, 0.093, 0xffeecc, glow)
+    for (let j = 1; j < 8; j++) b.block(u, j * 0.261, rear + 0.034, m2LobbyWidth, 0.009, 0.011, 0xdaad91)
+    for (let i = -3; i <= 3; i++) b.block(u + i * 0.244, 1.047, rear + 0.031, 0.008, 2.061, 0.012, 0xcba386)
+    for (const s of [-1, 1]) {
+      b.block(u + s * half, 1.01, front - 0.072, 0.063, 1.991, 0.116, darkFrame, steel)
+      b.block(u + s * (half - 0.025), 1.038, 0.114, 0.045, 2.028, d - 0.261, offWhite)
+    }
+    const plaque = restroomSidePlaqueMat(women ? 'women' : 'men')
+    const px = u - half - 0.325
+    b.block(px, 1.36, front + 0.017, 0.494, 1.021, 0.061, darkFrame, steel)
+    b.wall(px, 1.36, front + 0.056, 0.44, 0.96, 0, plaque)
+    b.wall(u, 1.29, rear + 0.055, 0.44, 0.96, 0, plaque)
+    b.block(u, 0.018, front + 0.36, 1.612, 0.021, 0.421, 0xe2af28)
+    for (let i = -8; i <= 8; i++)
+      for (let j = -1; j <= 1; j++)
+        b.block(u + i * 0.084, 0.036, front + 0.36 + j * 0.09, 0.027, 0.015, 0.027, 0xf9cc46)
+  }
+  pier(w / 2)
   b.finish(78)
 }
 
@@ -780,87 +803,33 @@ function buildCentralPilasters(b: Batch) {
 
 // ── 5. White ICOCA Coin Locker Banks (U-1 / S-2), CURICO Vending & Waiting Benches ──
 
-function lockerHeaderMat(ref: string, worldW: number, worldH: number) {
-  return signMaterial(
-    `m2-locker-header-${ref}`,
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#f4f6f8'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#185999'
-      c.fillRect(0, 0, h * 1.6, h)
-      label(c, ref, h * 0.8, h * 0.52, h * 0.58, '#ffffff', 860, 'center', h * 1.4)
-      drawPictogram(c, h * 2.1, h * 0.5, h * 0.64, 'locker', '#185999', '#f4f6f8')
-      label(c, 'コインロッカー · ICOCA対応', h * 2.65, h * 0.36, h * 0.38, '#1b2430', 780, 'left', w - h * 2.9)
-      label(c, 'Coin Lockers · IC Card & Cash', h * 2.65, h * 0.76, h * 0.22, '#3d4c5e', 580, 'left', w - h * 2.9)
-    },
-    {
-      pxPerMeter: 280,
-      maxW: 1280,
-      maxH: 192,
-      lit: true,
-      name: `M2 ICOCA lockers ${ref}`,
-      theme: 'jrWhite',
-      texts: [ref, 'コインロッカー', 'Coin Lockers'],
-      role: 'locker-header',
-    },
-  )
-}
-
-function buildLockerBank(parent: T.Group, l: M2LockerBankSpec) {
-  const g = new T.Group()
-  g.name = 'M2 ICOCA lockers ' + l.ref
-  g.position.set(l.x, M2_Y, l.z)
-  g.rotation.y = yawOf(l.face)
-  parent.add(g)
-
-  const b = new Batch(g)
-  const isEW = l.face === 'east' || l.face === 'west'
-  const w = isEW ? l.d : l.w
-  const d = isEW ? l.w : l.d
-  const h = l.h
-  const front = d * 0.5
-
-  // Crisp matte-white steel locker enclosure matching U-1 & S-2 2025/2026 photos (lifted +0.006 off y=3.000)
-  b.block(0, h * 0.5 + 0.003, -0.02, w, h - 0.006, d - 0.04, 0xdfe3e7, steel)
-  b.block(0, 0.084, front - 0.02, w, 0.152, 0.06, 0x3b3f45, steel)
-  b.block(0, h - 0.16, front - 0.01, w, 0.32, 0.08, 0xf2f4f7, steel)
-  b.block(0, h - 0.33, front + 0.015, w - 0.12, 0.02, 0.04, 0xf2fbff, glow)
-  const headerW = Math.min(w - 0.3, 4.6)
-  b.wall(0, h - 0.16, front + 0.038, headerW, 0.28, 0, lockerHeaderMat(l.ref, headerW, 0.28))
-
-  const cols = l.bays * 2
-  const colW = (w - 0.2) / cols
-  const consoleCol = Math.floor(cols / 2)
-  for (let c = 0; c < cols; c++) {
-    const cx = -w * 0.5 + 0.1 + (c + 0.5) * colW
-    if (c === consoleCol) {
-      // Central black ICOCA touchscreen kiosk bay
-      b.block(cx, 1.06, front - 0.01, colW - 0.04, 1.78, 0.05, 0x22262d, steel)
-      b.block(cx, 1.38, front + 0.022, colW - 0.12, 0.44, 0.016, 0xcceeff, glow)
-      b.block(cx, 0.92, front + 0.022, 0.16, 0.16, 0.016, 0x2cb7ee, glow)
-      continue
-    }
-    const rows = c % 3 === 0 ? 3 : 4
-    const rowH = 1.78 / rows
-    for (let r = 0; r < rows; r++) {
-      const cy = 0.18 + (r + 0.5) * rowH
-      b.block(cx, cy, front - 0.005, colW - 0.04, rowH - 0.03, 0.036, 0xf2f4f6, steel)
-      b.block(cx + colW * 0.3, cy, front + 0.018, 0.035, 0.16, 0.016, 0x353940, steel)
-      b.block(
-        cx + colW * 0.3,
-        cy + 0.06,
-        front + 0.026,
-        0.02,
-        0.02,
-        0.008,
-        (c + r) % 3 === 0 ? 0xe03d32 : 0x26c47f,
-        glow,
-      )
-    }
+function services(root: T.Group) {
+  const consoles = new T.Group()
+  consoles.position.y = M2_Y
+  root.add(consoles)
+  const b = new Shop(consoles)
+  const display = lockerConsole(b)
+  for (const l of m2LockerBanks) {
+    const side = l.face === 'west' || l.face === 'east'
+    m2Locker(b.at({ ...l, yaw: yawOf(l.face) }), side ? l.d : l.w, side ? l.w : l.d, l.ref, l.icOnly, display)
   }
-  b.finish(78)
+  const reader = b.screen(144, 132, 5, (c, i) => {
+    c.fillStyle = i % 2 ? '#26506c' : '#156782'
+    c.fillRect(0, 0, 144, 132)
+    label(c, i % 2 ? 'ICOCA' : 'IC', 72, 42, 35, '#eee', 740, 'center', 136)
+    label(c, i % 2 ? 'Touch' : 'タッチ', 72, 91, 26, '#fff', 630, 'center', 126)
+    c.fillStyle = '#96edb6'
+    c.fillRect(16, 117, 112, 6)
+  })
+  reader.name = 'M2 vending reader'
+  for (const v of m2VendingBanks) buildVendingBank(root, v, reader)
+  const detail = b.compile()
+  return (time: number, p: Pos) => {
+    const show = Math.abs(p.y - M2_Y) < 1.2
+    detail.visible = show && m2LockerBanks.some((a) => Math.hypot(p.x - a.x, p.z - a.z) < 36)
+    if (show && (detail.visible || m2VendingBanks.some((a) => Math.hypot(p.x - a.x, p.z - a.z) < 36)))
+      for (const tick of b.ticks) tick(time)
+  }
 }
 
 function curicoFaceMat(variant: number, worldW: number, worldH: number) {
@@ -876,21 +845,7 @@ function curicoFaceMat(variant: number, worldW: number, worldH: number) {
       c.fillStyle = accent
       c.fillRect(0, 0, w, h * 0.16)
       label(c, title, w * 0.5, h * 0.085, h * 0.095, '#ffffff', 820, 'center', w * 0.86)
-      const cols = ['#2b7f48', '#2296d4', '#6b4228', '#e68c22', '#d22e3a', '#48aa54']
-      for (let row = 0; row < 3; row++) {
-        const ry = h * (0.22 + row * 0.25)
-        c.fillStyle = '#cad2da'
-        c.fillRect(w * 0.05, ry + h * 0.17, w * 0.9, h * 0.04)
-        for (let col = 0; col < 5; col++) {
-          const bx = w * (0.1 + col * 0.17)
-          c.fillStyle = cols[(row * 5 + col + variant * 2) % cols.length]
-          c.beginPath()
-          c.roundRect(bx, ry + h * 0.03, w * 0.12, h * 0.135, 5)
-          c.fill()
-          c.fillStyle = '#ffffff'
-          c.fillRect(bx + w * 0.03, ry + h * 0.006, w * 0.06, h * 0.024)
-        }
-      }
+      drinkDisplay(c, w * 0.056, h * 0.179, w * 0.888, h * 0.787, variant)
     },
     {
       pxPerMeter: 300,
@@ -905,36 +860,42 @@ function curicoFaceMat(variant: number, worldW: number, worldH: number) {
   )
 }
 
-function buildVendingBank(parent: T.Group, v: M2VendingSpec) {
+function buildVendingBank(parent: T.Group, v: M2VendingSpec, reader: T.Material) {
   const g = new T.Group()
   g.name = 'M2 CURICO ' + v.id
   g.position.set(v.x, mezzanineY(v.x, v.z), v.z)
   g.rotation.y = yawOf(v.face)
   parent.add(g)
-
   const b = new Batch(g)
-  const isEW = v.face === 'east' || v.face === 'west'
-  const w = isEW ? v.d : v.w
-  const d = isEW ? v.w : v.d
-  const h = v.h
-  const front = d * 0.5
-  const binW = 0.42
-  const slotW = (w - binW - 0.08) / v.count
-
-  // Blue PET/can recycling bin on right flank (lifted +0.012 off y=3.000, distinct from wall plinth 3.008)
-  b.block(w * 0.5 - binW * 0.5, 0.466, 0, binW - 0.06, 0.908, d - 0.16, 0x1d6ba6, steel)
-  b.block(w * 0.5 - binW * 0.5, 0.94, 0.04, binW - 0.04, 0.08, d - 0.14, 0xd8e6f2, steel)
-
-  for (let i = 0; i < v.count; i++) {
-    const mx = -w * 0.5 + 0.04 + (i + 0.5) * slotW
-    const mw = slotW - 0.06
-    const headerTone = [0x0088cc, 0x269e54, 0xe0751c][i % 3]
-    b.block(mx, h * 0.5, -0.02, mw, h - 0.04, d - 0.06, 0xf2f4f6, steel)
+  const d = v.face === 'east' || v.face === 'west' ? v.w : v.d
+  const h = v.h,
+    front = d / 2
+  for (const [i, p] of vendingPositions(v).entries()) {
+    const { u: mx, w: mw } = p
+    if (p.bin) {
+      b.block(mx, 0.466, 0, mw, 0.908, d - 0.16, 0x1d6ba6, steel)
+      b.block(mx, 0.94, 0.04, mw + 0.02, 0.08, d - 0.14, 0xd8e6f2, steel)
+      for (const off of [-0.084, 0.084]) {
+        b.block(mx + off, 0.912, front - 0.024, 0.138, 0.127, 0.059, silver, steel)
+        b.block(mx + off, 0.912, front + 0.009, 0.107, 0.088, 0.009, darkFrame)
+      }
+      continue
+    }
+    const headerTone = [0x0088cc, 0x269e54, 0xe0751c][i]
+    b.block(mx, h / 2, -0.02, mw, h - 0.04, d - 0.06, 0xf2f4f6, steel)
     b.block(mx, h - 0.14, front - 0.01, mw, 0.24, 0.06, headerTone)
-    b.block(mx, 0.24, front - 0.02, mw - 0.08, 0.24, 0.06, 0x24282e)
-    const dispW = mw - 0.1
-    b.wall(mx, 1.24, front + 0.022, dispW, 0.96, 0, curicoFaceMat(i, dispW, 0.96))
-    b.block(mx + mw * 0.24, 0.62, front + 0.014, 0.14, 0.14, 0.024, 0x3ec2f0, glow)
+    b.block(mx, 0.236, front - 0.02, mw - 0.086, 0.203, 0.06, 0x24282e)
+    b.block(mx, 0.331, front + 0.027, mw - 0.123, 0.036, 0.049, silver, steel)
+    b.wall(mx, 1.244, front + 0.008, mw - 0.093, 0.96, 0, curicoFaceMat(i, mw - 0.093, 0.96))
+    b.block(mx, 1.244, front + 0.038, mw - 0.075, 0.976, 0.017, 0xb7dce3, glass)
+    for (const side of [-1, 1]) {
+      b.block(mx + side * (mw / 2 - 0.035), 1.248, front + 0.029, 0.022, 0.976, 0.038, silver, steel)
+      b.block(mx + side * 0.123, 0.653, front + 0.018, 0.135, 0.028, 0.04, darkFrame)
+    }
+    b.block(mx, 0.562, front + 0.026, mw - 0.097, 0.046, 0.033, silver, steel)
+    b.block(mx - 0.168, 0.534, front + 0.049, 0.176, 0.037, 0.019, darkFrame, steel)
+    b.block(mx + 0.193, 0.568, front + 0.033, 0.255, 0.239, 0.052, darkFrame, steel)
+    b.wall(mx + 0.193, 0.568, front + 0.069, 0.217, 0.191, 0, reader)
   }
   b.finish(75)
 }
@@ -953,9 +914,14 @@ function buildBench(parent: T.Group, spec: M2BenchSpec) {
   const front = d * 0.5
   b.block(0, 0.44, 0.04, w - 0.14, 0.075, d - 0.18, oak)
   b.block(0, 0.72, -front + 0.14, w - 0.14, 0.38, 0.07, oak)
-  for (let x = -w * 0.5 + 0.4; x <= w * 0.5 - 0.38; x += 1.15) {
-    b.block(x, 0.224, 0.04, 0.072, 0.432, d - 0.24, darkFrame, steel)
-    b.block(x, 0.56, 0.04, 0.04, 0.2, d - 0.26, silver, steel)
+  for (const x of [-1, 1]) b.block(x * (w / 2 - 0.334), 0.224, 0.04, 0.072, 0.432, d - 0.24, darkFrame, steel)
+  for (let j = 0; j < 3; j++) b.block(0, 0.478, 0.04 + (j - 1) * 0.144, w - 0.151, 0.006, 0.011, 0x735236)
+  for (let j = 0; j < 2; j++) b.block(0, 0.634 + j * 0.131, -front + 0.176, w - 0.166, 0.012, 0.01, 0x6c4d2a)
+  const count = Math.floor(w / m2SeatPitch)
+  for (let i = 0; i <= count; i += 2) {
+    const x = (i - count / 2) * m2SeatPitch
+    b.block(x, 0.56, 0.04, 0.035, 0.187, 0.074, darkFrame, steel)
+    b.block(x, 0.655, 0.04, 0.046, 0.042, d - 0.24, silver, steel)
   }
   b.finish(72)
 }
@@ -1105,11 +1071,11 @@ function buildM2SignageAndPosters(b: Batch) {
 
   // Flush backlit vertical B0 poster lightboxes on Sakurabashi M2 walls (offset >= 0.03 m proud of travertine)
   const sakuraWallPosters: readonly [x: number, z: number, rot: number, idx: number][] = [
-    [-112.84, -40.5, halfPi, 0],
+    [-112.84, -12.26, halfPi, 0],
     [-112.84, -22.2, halfPi, 1],
     [-112.84, -9.8, halfPi, 2],
     [-112.84, 21.8, halfPi, 3],
-    [-112.84, -38.25, halfPi, 4],
+    [-112.84, -24.21, halfPi, 4],
     [-101.16, -45.6, -halfPi, 5],
     [-101.16, -26.2, -halfPi, 6],
     [-101.16, -7.2, -halfPi, 7],
@@ -1723,6 +1689,7 @@ export function m2AmenitiesArt(scene: T.Scene) {
   northLanding(b)
   transferSigns(b)
   buildM2Ceilings(b)
+  platformReveals(b)
   buildM2WallCladding(b)
   buildBurgundyPiers(b)
   buildCentralPilasters(b)
@@ -1731,8 +1698,7 @@ export function m2AmenitiesArt(scene: T.Scene) {
   b.finish(86)
 
   for (const r of m2Restrooms) buildM2Restroom(root, r)
-  for (const l of m2LockerBanks) buildLockerBank(root, l)
-  for (const v of m2VendingBanks) buildVendingBank(root, v)
+  const tickDevices = services(root)
   for (const bench of m2Benches) buildBench(root, bench)
 
   const tickClocks = buildM2Clocks(scene)
@@ -1740,6 +1706,7 @@ export function m2AmenitiesArt(scene: T.Scene) {
   return (time: number, p: Pos) => {
     const visible = p.y >= -1.0 && p.y <= 9.5 && p.x > -170 && p.x < 145 && Math.abs(p.z) < 105
     root.visible = visible
+    if (visible) tickDevices(time, p)
     tickClocks(time, visible)
   }
 }

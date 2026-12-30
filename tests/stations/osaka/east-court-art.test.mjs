@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Scene, Vector3 } from 'three'
 import { localPoint } from '../../../src/core/world.ts'
-import { eastCourt, lawson, portals } from '../../../src/stations/osaka/station/eastCourtLayout.ts'
+import { eastCourt, lawson, midoIkari, portals } from '../../../src/stations/osaka/station/eastCourtLayout.ts'
 
 const words = new Set()
 const ctx = new Proxy({ fillText: (s) => words.add(s) }, { get: (o, k) => o[k] ?? (() => ctx) })
@@ -56,6 +56,28 @@ test('East Court has its own front-facing public windows and south food counters
   assert.equal(zone.visible, false)
 })
 
+test('Midosuji 551 shows both rows of food through glass without closing the serving hatch', () => {
+  const zone = scene.getObjectByName('JR East Court')
+  const shop = eastCourt.find((s) => s.id === 14)
+  const cast = (u, y, target, depth) => {
+    const [x, z] = localPoint(shop.x, shop.z, shop.yaw, u, 1.32)
+    const [tx, tz] = localPoint(shop.x, shop.z, shop.yaw, u, -depth)
+    const dir = new Vector3(tx - x, target - y, tz - z)
+    const distance = dir.length()
+    return new Raycaster(new Vector3(x, y, z), dir.normalize(), 0, distance).intersectObject(zone)
+  }
+  for (let bay = -3; bay <= 3; bay++)
+    for (const offset of [-0.185, 0, 0.185])
+      for (const h of [0.415, 0.673]) {
+        const u = bay * 0.667 + offset
+        const hits = cast(u, 1.55, h, 0.23)
+        assert.ok(hits[0]?.object.material.userData.glazing, 'front glass ' + [u, h])
+        const food = hits.find((hit) => !hit.object.material.transparent)
+        assert.equal(food?.object.geometry.type, 'SphereGeometry', 'hidden stock ' + [u, h])
+      }
+  for (const u of [-1.1, 0, 1.1]) assert.equal(cast(u, 1.51, 1.51, 1.2).length, 0)
+})
+
 test('North displays keep the walking openings clear; glass doors react to the correct floor and side', () => {
   const zone=scene.getObjectByName('JR East Court')
   const directions=[ [0,2.4065],[1,-2.7],[1,2.7],[2,0],[5,-1.46] ]
@@ -76,6 +98,30 @@ test('North displays keep the walking openings clear; glass doors react to the c
         const ray=new Raycaster(new Vector3(shop.x-0.62,h,shop.z+u+du),new Vector3(1,0,0),0,2.63)
         assert.ok(!ray.intersectObject(zone).length,shop.id+' at '+[v,du,h])
       }
+    }
+  }
+})
+
+test('Ikari keeps a glazed transom and sidelights above the moving entrance, seen both ways', () => {
+  const zone = scene.getObjectByName('JR East Court')
+  const { leaf } = midoIkari.door
+  const cast = (u, h, side) => {
+    const [x, z] = localPoint(leaf.x, leaf.z, leaf.yaw, u, 0.53 * side)
+    const dir = new Vector3(-Math.sin(leaf.yaw) * side, 0, -Math.cos(leaf.yaw) * side)
+    return new Raycaster(new Vector3(x, h, z), dir, 0, 1.06).intersectObject(zone)[0]
+  }
+  for (const side of [-1, 1]) {
+    tick(0, { x: leaf.x - 4, y: 0, z: leaf.z })
+    scene.updateMatrixWorld(true)
+    for (const u of [-1.73, -1.31, 1.31, 1.73])
+      assert.ok(cast(u, 1.94, side)?.object.material.userData.glazing, 'side window ' + u)
+    for (const v of [0, 4]) {
+      tick(0, { x: leaf.x - v, y: 0, z: leaf.z })
+      scene.updateMatrixWorld(true)
+      for (const u of [-1.31, -0.86, 0.23, 0.86, 1.31])
+        for (const h of [2.57, 2.746])
+          assert.ok(cast(u, h, side)?.object.material.userData.glazing, 'transom ' + [side, u, h, v])
+      assert.equal(Boolean(cast(0.23, 1.94, side)), v !== 0)
     }
   }
 })

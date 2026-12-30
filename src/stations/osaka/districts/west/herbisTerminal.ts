@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, moduleCanvas, random, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { airportCoach } from './airportCoach.ts'
 import { cafeDoors } from '../../station/deliDetails.ts'
@@ -31,7 +31,7 @@ const red = 0xb72340,
   charcoal = 0x393839,
   pearl = 0xdddbcf
 const sheet = new T.PlaneGeometry()
-const weather = canvas(768, 768, (c) => {
+const weather = moduleCanvas(768, 768, (c) => {
   const rand = random(6891)
   c.fillStyle = '#585659'
   c.fillRect(0, 0, 768, 768)
@@ -60,7 +60,7 @@ const fascia = new T.MeshStandardMaterial({
   roughness: 0.244,
   metalness: 0.193,
   emissive: 0x2c0003,
-  map: canvas(256, 512, (c) => {
+  map: moduleCanvas(256, 512, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 512)
     for (const [stop, tone] of [
       [0, '#811025'],

@@ -69,22 +69,30 @@ function horaiCase(b: Shop, s: CourtShop) {
     b.block(k * 0.956, 2.152, -0.483, 0.944, 0.393, 0.072, iron)
     b.stamp(k % 2 ? shumai : buns, k * 0.956, 2.152, -0.439, 0.919, 0.357)
   }
-  b.block(0, 0.426, -0.715, w - 0.317, 0.837, 1.18, 0xdcc2a2, steel)
+  // Recess the steel carcass behind both rows, leaving the counter above open for orders.
+  const width = w - 0.412, pitch = 0.667, span = 7 * pitch
+  const enamel = 0xdcc2a2
+  b.block(0, 0.135, -0.715, width, 0.254, 1.18, enamel, steel)
+  b.block(0, 0.653, -0.844, width, 0.782, 0.922, enamel, steel)
+  for (const side of [-1, 1])
+    b.block(side * (width + span) / 4, 0.536, -0.249, (width - span) / 2, 0.548, 0.268, enamel, steel)
+  b.block(0, 0.927, -0.256, width, 0.234, 0.254, enamel, steel)
   b.block(0, 0.123, -0.118, w - 0.308, 0.17, 0.015, iron, steel)
-  b.block(0, 1.07, -0.786, w - 0.291, 0.063, 0.943, 0xefe2c8, glaze)
-  b.block(0, 0.553, -0.131, w - 0.328, 0.634, 0.026, 0xc1d7e1, windowGlass)
+  b.block(0, 1.07, -0.673, width + 0.028, 0.063, 1.214, 0xefe2c8, glaze)
+  b.block(0, 0.536, -0.373, span, 0.548, 0.02, red)
+  b.block(0, 0.536, -0.126, span, 0.548, 0.016, 0xc1d7e1, windowGlass)
+  for (const y of [0.262, 0.81]) b.block(0, y, -0.232, span, 0.023, 0.265, brass, steel)
   for (let i = -3; i <= 3; i++) {
-    const x = i * 0.667
-    b.block(x, 0.56, -0.225, 0.645, 0.613, 0.032, red)
+    const x = i * pitch
     for (const y of [0.312, 0.57]) {
-      b.block(x, y, -0.223, 0.651, 0.044, 0.171, brass, steel)
+      b.block(x, y, -0.259, 0.651, 0.044, 0.208, brass, steel)
       for (let j = -1; j <= 1; j++) {
         const u = x + j * 0.185
-        b.block(u, y + 0.057, -0.205, 0.179, 0.061, 0.087, 0xffffff)
+        b.block(u, y + 0.057, -0.23, 0.179, 0.061, 0.129, 0xffffff)
         b.block(
           u,
           y + 0.103,
-          -0.203,
+          -0.23,
           0.152,
           0.099,
           0.117,
@@ -98,7 +106,7 @@ function horaiCase(b: Shop, s: CourtShop) {
       }
       b.block(x, y + 0.21, -0.154, 0.643, 0.017, 0.018, 0xffdb8e, glow)
     }
-    b.stamp(i % 2 ? shumai : buns, x, 0.914, -0.147, 0.557, 0.208)
+    b.stamp(i % 2 ? shumai : buns, x, 0.924, -0.121, 0.557, 0.19)
   }
   terminal(b, -1.899, 1.102, -0.627, plaque('お会計', '', '#861e1b', '#fff7d2', 173, 98))
   b.block(0, 0.47, -3.702, w - 0.396, 0.916, 1.53, 0xc4c4bf, steel)

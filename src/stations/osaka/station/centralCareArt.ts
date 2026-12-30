@@ -171,8 +171,9 @@ export function drawCareSuite(parent: T.Object3D, suite: CareSuite) {
   const b = new Batch(root)
   const lower = finish==='light' ? 0xeeeeea : black
   for (const { u,v,w,d } of walls) {
-    b.block(u,h/2,v,w,h,d,0xf6f4ee,tile)
-    b.block(u,0.608,v,w+0.008,1.218,d+0.008,lower,glaze)
+    b.block(u,h/2+0.006,v,w,h-0.012,d,0xf6f4ee,tile)
+    const inset=Math.sign(u)*Math.max(0,Math.abs(u)+(w+0.008)/2-width/2)
+    b.block(u-inset,0.608,v,w+0.008,1.218,d+0.008,lower,glaze)
     b.block(u,0.048,v,w+0.016,0.09,d+0.016,steelGrey,steel)
     b.block(u,1.225,v,w+0.013,0.023,d+0.013,steelGrey,steel)
   }

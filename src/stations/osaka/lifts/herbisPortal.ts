@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, random, steel, warm } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glow, label, random, steel, warm } from '../../../core/art.ts'
 import type { LiftBank } from '../../../core/lift.ts'
 import { print } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
@@ -19,7 +19,7 @@ const sides = [-1, 1],
 const headers = stops.map(
   ([floor, jp, en]) =>
     new T.MeshBasicMaterial({
-      map: canvas(640, 104, (c) => {
+      map: moduleCanvas(640, 104, (c) => {
         c.fillStyle = '#fff5df'
         c.fillRect(0, 0, 640, 104)
         c.fillStyle = wine
@@ -35,7 +35,7 @@ const headers = stops.map(
     }),
 )
 const directory = new T.MeshBasicMaterial({
-  map: canvas(256, 290, (c) => {
+  map: moduleCanvas(256, 290, (c) => {
     c.fillStyle = '#fff8ec'
     c.fillRect(0, 0, 256, 290)
     c.fillStyle = '#214d77'
@@ -70,7 +70,7 @@ const directory = new T.MeshBasicMaterial({
 // Each 70 cm course is a stone slab in the gallery and a sheet of
 // small glazed tiles at the bus stands. All four faces share the print.
 function cladding(count: number) {
-  const map = canvas(180, 180, (c) => {
+  const map = moduleCanvas(180, 180, (c) => {
     const r = random(671)
     c.fillStyle = '#988f86'
     c.fillRect(0, 0, 180, 180)
@@ -95,7 +95,7 @@ const stone = cladding(1),
 function brushed(door: boolean) {
   const w = door ? 240 : 64,
     h = door ? 884 : 192
-  const map = canvas(w, h, (c) => {
+  const map = moduleCanvas(w, h, (c) => {
     const r = random(286),
       sheen = c.createLinearGradient(0, 0, w, 0)
     const tones = ['#8f908b', '#e7e4da', '#bdc0bc', '#989c9d', '#d9d9cf', '#f4f2e7', '#82827e']

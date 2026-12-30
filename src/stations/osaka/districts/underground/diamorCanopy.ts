@@ -1,11 +1,11 @@
 import * as T from 'three'
-import { canvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import { print, side, type Shop } from '../interiors/interiorArt.ts'
 
 const enamel = 0xeee9dc,
   nickel = 0xa6a29a
 const opal = new T.MeshStandardMaterial({ roughness: 0.56, emissive: 0x29271f })
-const grain = canvas(256, 256, (c) => {
+const grain = moduleCanvas(256, 256, (c) => {
   const rng = random(33017)
   c.fillStyle = '#e1dfdc'
   c.fillRect(0, 0, 256, 256)
@@ -60,7 +60,7 @@ function parapet(b: Shop, run: number, rear = false) {
   b.pipe(-run / 2, 1.05, 0, run / 2, 1.05, 0, 0.064, nickel, steel)
 }
 
-const glassBlocks = canvas(256, 256, (c) => {
+const glassBlocks = moduleCanvas(256, 256, (c) => {
   const shade = c.createLinearGradient(0, 0, 256, 256)
   shade.addColorStop(0, '#6a797b')
   shade.addColorStop(0.4, '#93a9a7')

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, steel } from '../../../../core/art.ts'
 import { type Ramp } from '../../../../core/world.ts'
 import { pi, plaque, print, Shop, windowGlass } from '../interiors/interiorArt.ts'
 import { diamorCanopy } from './diamorCanopy.ts'
@@ -51,7 +51,7 @@ const exitPlate = (ref: string) =>
     drawArrow(c, 748, 120, 86, 'up', '#ffd400')
   })
 const fire = plaque('非常口', 'EXIT', '#138155', '#f6fffc', 187, 86)
-const brick = canvas(682, 362, (c) => {
+const brick = moduleCanvas(682, 362, (c) => {
   c.fillStyle = '#625e59'
   c.fillRect(0, 0, 682, 362)
   for (let j = 0; j < 8; j++)

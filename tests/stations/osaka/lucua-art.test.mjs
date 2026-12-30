@@ -20,7 +20,11 @@ const scene = new Scene(),
 preparePosters()
 const display = halls(scene),
   rail = transport(scene)
-station(scene)
+const updateStation = station(scene)
+function approachDoor(x,z) {
+  updateStation(0, {x,y:0,z})
+  scene.updateMatrixWorld(true)
+}
 ground(scene, new MeshStandardMaterial())
 storefronts(scene)
 async function build() {
@@ -44,6 +48,7 @@ test('Each entrance is visible from the JR passage, with light lettering above a
   await fixtures()
   for (const [left, right] of lucuaDoors) {
     const x = (left + right) / 2
+    approachDoor(x,-68.9)
     const header = ray([x, 3.413, -65.27], [0, 0, -1], 5.4)[0]
     assert.equal(header?.object.material.name, 'LUCUA doorway', JSON.stringify(header?.point))
     for (const d of [-0.9, 0, 0.9])
@@ -160,6 +165,7 @@ test('The floor indicators are attached over each approach, not floating across 
 
 test('The northern shop returns frame the route out to the bus apron without glazing across the door', async () => {
   await fixtures()
+  approachDoor(32.82,-81.72)
   for (const x of [31.55, 32.72, 34.08])
     for (const y of [0.51, 1.095, 1.81, 2.081]) {
       const hits = new Raycaster(new Vector3(x, y, -75.45), new Vector3(0, 0, -1), 0, 9.835).intersectObjects(

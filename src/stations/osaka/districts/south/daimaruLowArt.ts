@@ -600,7 +600,7 @@ function drawBridgeWelcomeTransom(c: Ink, w: number, h: number, inwardToJr: bool
 }
 
 // ----------------------------------------------------------------------------
-// 3. Escalator Well Architecture (4 Paired 1F–3F Flights)
+// 3. Escalator Well Architecture (Paired 1F–3F Flights)
 // ----------------------------------------------------------------------------
 
 function buildEscalatorArchitecture(
@@ -683,7 +683,8 @@ function buildEscalatorArchitecture(
   const upSignY = e.toY === 12 ? e.toY + 3.62 : e.toY + 3.45
 
   const lowP = rampPoint(ramp, -1.25, 0)
-  const upP = rampPoint(ramp, ramp.length + 1.25, 0)
+  const upperSign = ramp.length + (e.upperSignOffset ?? 1.25)
+  const upP = rampPoint(ramp, upperSign, 0)
 
   lowerBatch.block(lowP.x, lowSignY, lowP.z, bladeW + 0.08, bladeH + 0.06, 0.1, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame, angle)
   const lowRodH = Math.max(0.14, lowerCeilY - (lowSignY + bladeH / 2 + 0.03))
@@ -699,11 +700,11 @@ function buildEscalatorArchitecture(
   upperBatch.block(upP.x, upSignY, upP.z, bladeW + 0.08, bladeH + 0.06, 0.1, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame, angle)
   const upRodH = Math.max(0.14, upperCeilY - (upSignY + bladeH / 2 + 0.03))
   for (const s of [-0.88, 0.88]) {
-    const rp = rampPoint(ramp, ramp.length + 1.25, s)
+    const rp = rampPoint(ramp, upperSign, s)
     upperBatch.block(rp.x, upSignY + bladeH / 2 + 0.03 + upRodH / 2, rp.z, 0.032, upRodH, 0.032, 0xffffff, pbr.brushedAluminum)
   }
-  const upFrontP = rampPoint(ramp, ramp.length + 1.25 + 0.062, 0)
-  const upBackP = rampPoint(ramp, ramp.length + 1.25 - 0.062, 0)
+  const upFrontP = rampPoint(ramp, upperSign + 0.062, 0)
+  const upBackP = rampPoint(ramp, upperSign - 0.062, 0)
   atlasUpper.stamp(`esc-${e.id}-down`, upFrontP.x, upSignY, upFrontP.z, angle)
   atlasUpper.stamp(`esc-${e.id}-up-back`, upBackP.x, upSignY, upBackP.z, angle + pi)
 }
@@ -2115,7 +2116,7 @@ export function daimaruLowArt(scene: T.Scene): (p: Pos) => void {
   }
   build3fBridgePortals(floor3.main, atlas3f)
 
-  // 4 Paired 1F–3F Escalator Wells, Glass Balustrades & Bilingual Blades
+  // Paired 1F–3F Escalator Wells, Glass Balustrades & Bilingual Blades
   const floorBatchByY = { 0: floor1.main, 6: floor2.main, 12: floor3.main } as const
   const ceilYByFloor = { 0: 4.85, 6: 10.91, 12: DAIMARU_3F_CEIL_Y } as const
   for (const e of daimaruLowEscalators) {

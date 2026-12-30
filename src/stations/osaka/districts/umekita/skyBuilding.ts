@@ -695,12 +695,13 @@ function wonderChristmas(midBatch: Batch, nearBatch: Batch, midGroup: T.Group) {
   const curCol = new T.Color()
   const animateLeds = (time: number) => {
     if (!midGroup.visible) return
+    const phase = T.MathUtils.euclideanModulo(-time * 0.36, palette.length)
     for (let i = 0; i < ledCount; i++) {
       const { frac, angle } = ledMeta[i]
-      const wave = (frac * 3.4 - time * 0.36 + angle * 0.08 + 100) % 4
+      const wave = (frac * 3.4 + angle * 0.08 + phase) % palette.length
       const idx = Math.floor(wave)
       const mix = wave - idx
-      curCol.copy(palette[idx]).lerp(palette[(idx + 1) % 4], mix)
+      curCol.copy(palette[idx]).lerp(palette[(idx + 1) % palette.length], mix)
       const sparkle = 0.85 + 0.35 * Math.sin(time * 2.8 + i * 1.7)
       curCol.multiplyScalar(sparkle)
       leds.setColorAt(i, curCol)

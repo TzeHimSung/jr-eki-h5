@@ -93,6 +93,9 @@ test('Mido bakery: reach each table from the aisle and distinguish service, the 
     assert.equal(w.walkY(s.x,s.y,s.z,0.09),undefined,s.id)
     assert.equal(seatAt(w,s.stand),s,s.id)
     assert.ok(!w.paid(s))
+    const end = guide(s.stand)(w.start).at(-1)
+    assert.ok(end && seatAt(w,end)===s, 'atrium approach to '+s.id)
+    assert.ok(guide(w.start)(s.stand).length, 'return from '+s.id)
     const path = guide(ground)(s.stand)
     assert.ok(path.length && path.every(p=>!w.paid(p)),s.id)
     if (s.y===3) {

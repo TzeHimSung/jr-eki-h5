@@ -3,6 +3,9 @@ import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '.
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
 import { Shop, shell, terminal, plaque, print } from '../interiors/interiorArt.ts'
 import { southReturn } from '../../station/southPassageLayout.ts'
+import { innerStairs, plaza73, steps70, steps72 } from '../../station/southPlazaLayout.ts'
+import { crostDiningArt } from './crostDiningArt.ts'
+import { crostRetailArt } from './crostRetailArt.ts'
 import {
   drawArrow,
   drawOperatorBadge,
@@ -22,10 +25,8 @@ import {
   CROST_AISLE,
   CROST_NORTH_ALCOVES,
   DAIMARU_CEIL_LOCAL_Y,
-  DAIMARU_CEIL_WORLD_Y,
   DAIMARU_CROST_PORTALS,
   DIAGONAL_CORRIDOR_PATH,
-  EXISTING_SOUTH_RAMP_WELL,
   SAKURA_AVE_CEIL_LOCAL_Y,
   SAKURA_EAST_WALL_END,
   SAKURA_EAST_WALL_START,
@@ -44,7 +45,6 @@ import {
   qbSeats,
   crostEntrances,
   crostFlights,
-  crostNorthReturn,
   sakuraLanding,
   crostTenants,
   daimaruAdPiers,
@@ -81,8 +81,6 @@ const crostBronze = 0x7b6956
 const daimaruCream = 0xe8dfd0
 const daimaruBrick = 0x8f4e37
 const walnutWood = 0x523624
-const warmOak = 0xa97d4f
-const ankerCyan = 0x00a6dd
 const matsukiyoYellow = 0xf2dd00
 const matsukiyoNavy = 0x16307a
 const qbBlue = 0x0052a5
@@ -316,26 +314,9 @@ function buildWellApron(b: Batch, r: Ramp, yLo: number) {
 function buildEscalatorPortals(b: Batch) {
   // Watertight well aprons for #68, #67, #69 (sealing world y = -2.375 -> -0.02)
   const wellLo = CROST_CEIL_WORLD_Y - 0.055
-  for (const r of crostFlights) {
+  for (const r of [...crostFlights, plaza73, ...innerStairs.map(s => s.r)]) {
     buildWellApron(b, r, wellLo)
   }
-
-  // Watertight upper collar framing the existing Central South B1->1F escalator (x in [-7.4, 1.4], z in [61.4, 74.8])
-  const ew = EXISTING_SOUTH_RAMP_WELL
-  const collarH = WELL_TOP_WORLD_Y - wellLo
-  const collarMidY = wellLo + collarH / 2
-  const collarTrimY = CROST_CEIL_WORLD_Y - 0.06
-  const ewW = ew.x1 - ew.x0
-  const ewD = ew.z1 - ew.z0
-  const ewCx = (ew.x0 + ew.x1) / 2
-  const ewCz = (ew.z0 + ew.z1) / 2
-  // Side aprons (west x0, east x1) and north apron (z0) sealing B1 connector ceiling cleanly to 1F slab
-  for (const x of [ew.x0 - 0.07, ew.x1 + 0.07]) {
-    b.block(x, collarMidY, ewCz, 0.14, collarH, ewD + 0.28, crostStone, matteStoneMat)
-    b.block(x, collarTrimY, ewCz, 0.3, 0.05, ewD + 0.44, crostTrimDark, steel)
-  }
-  b.block(ewCx, collarMidY, ew.z0 - 0.07, ewW + 0.28, collarH, 0.14, crostStone, matteStoneMat)
-  b.block(ewCx, collarTrimY, ew.z0 - 0.07, ewW + 0.1, 0.05, 0.3, crostTrimDark, steel)
 
   // 1F Overhead Portal Headers (y = 0) & B1 Bottom Landing Headers (y = -6)
   for (const entrance of crostEntrances) crostPortal(b, entrance)
@@ -420,11 +401,12 @@ function buildShopFasciaMaterial(shop: CrostTenantSpec, w: number, h: number) {
         // Signature bright turquoise Anker header with crisp white glow bar
         c.fillStyle = '#0090c6'
         c.fillRect(0, H * 0.86, W, H * 0.14)
-      } else if (shop.style === 'mcdonalds') {
-        // Red fascia with bright golden M emblem
-        c.fillStyle = '#ffd22b'
-        c.fillRect(0, H * 0.88, W, H * 0.12)
-        label(c, 'M', W * 0.08, H * 0.48, H * 0.68, '#ffd22b', 900, 'center')
+      } else if (shop.style === 'buysell') {
+        c.fillStyle = '#f4eee0'
+        c.fillRect(0, 0, W, H)
+        label(c, 'BUY SELL', W*.5, H*.45,H*.524,'#292722',780,'center',W*.68)
+        label(c, '買取  ・  販売',W*.5,H*.816,H*.169,'#795926',650,'center',W*.56)
+        return
       } else {
         c.fillStyle = shop.accent
         c.fillRect(0, H * 0.88, W, H * 0.12)
@@ -466,234 +448,6 @@ function buildBladeSignMaterial(shop: CrostTenantSpec, w: number, h: number) {
       theme: 'osc',
       role: 'crost-blade',
       texts: [shop.jp, shop.en],
-    },
-  )
-}
-
-function buildShopInteriorMural(shop: CrostTenantSpec, w: number, h: number, segIdx = 0) {
-  return signMaterial(
-    `crost-interior-${shop.id}-${segIdx}`,
-    w,
-    h,
-    (c, W, H) => {
-      if (shop.style === 'anker') {
-        // Crisp minimalist white flagship tech showroom (b1_crost_east_shop09_anker.jpg)
-        const g = c.createLinearGradient(0, 0, 0, H)
-        g.addColorStop(0, '#ffffff')
-        g.addColorStop(0.75, '#f5f8fb')
-        g.addColorStop(1, '#e6ecf2')
-        c.fillStyle = g
-        c.fillRect(0, 0, W, H)
-        // Bright recessed ceiling cove & sleek floor baseboard
-        c.fillStyle = '#e2f5fc'
-        c.fillRect(0, 0, W, H * 0.07)
-        c.fillStyle = '#d3dbe3'
-        c.fillRect(0, H * 0.92, W, H * 0.08)
-        // Center architectural feature wall with glowing ANKER wordmark
-        const cx0 = W * 0.31
-        const cw = W * 0.38
-        c.fillStyle = '#ffffff'
-        c.fillRect(cx0, H * 0.1, cw, H * 0.78)
-        c.strokeStyle = '#bce9f8'
-        c.lineWidth = 4
-        c.strokeRect(cx0 + 2, H * 0.1, cw - 4, H * 0.78)
-        label(c, 'ANKER', W * 0.5, H * 0.34, H * 0.16, '#00a6dd', 860, 'center', cw * 0.78)
-        label(c, 'CHARGING · SOUNDCORE · EUFY', W * 0.5, H * 0.52, H * 0.052, '#4d6575', 660, 'center', cw * 0.84)
-        // Center illuminated white tech display credenza
-        c.fillStyle = '#eef3f8'
-        c.fillRect(cx0 + cw * 0.12, H * 0.64, cw * 0.76, H * 0.24)
-        c.fillStyle = '#00a6dd'
-        c.fillRect(cx0 + cw * 0.12, H * 0.64, cw * 0.76, 6)
-        // Flanking left & right organized white tech product wall bays
-        for (const [bx, title, colors] of [
-          [W * 0.03, 'CHARGING', ['#1e242c', '#00a6dd', '#3c4552', '#e9eff4']],
-          [W * 0.72, 'SOUNDCORE', ['#222832', '#0088ba', '#495362', '#dde6ee']],
-        ] as const) {
-          const bw = W * 0.25
-          c.fillStyle = '#fbfdff'
-          c.fillRect(bx, H * 0.1, bw, H * 0.78)
-          c.fillStyle = '#00a6dd'
-          c.fillRect(bx, H * 0.1, bw, H * 0.08)
-          label(c, title, bx + bw * 0.5, H * 0.145, H * 0.048, '#ffffff', 760, 'center', bw * 0.86)
-          for (let r = 0; r < 4; r++) {
-            const sy = H * (0.26 + r * 0.15)
-            c.fillStyle = '#d6e1ea'
-            c.fillRect(bx + 10, sy + H * 0.08, bw - 20, 4)
-            for (let k = 0; k < 5; k++) {
-              const px = bx + 16 + k * ((bw - 32) / 5)
-              c.fillStyle = colors[(r + k) % colors.length]
-              c.fillRect(px, sy, (bw - 44) / 5 - 6, H * 0.075)
-            }
-          }
-        }
-        return
-      }
-
-      if (shop.style === 'matsukiyo') {
-        // Bright Japanese drugstore cosmetics & pharmacy interior (b1_crost_west_shop11_matsukiyo.jpg)
-        c.fillStyle = '#fafaf5'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#ffffff'
-        c.fillRect(0, 0, W, H * 0.12)
-        // Continuous yellow/navy aisle category header strip inside store
-        const cats = ['COSMETICS', 'SKINCARE', 'PHARMACY', 'TAX FREE']
-        const cols = 4
-        const cw = W / cols
-        for (let i = 0; i < cols; i++) {
-          const x = i * cw
-          c.fillStyle = i % 2 === 0 ? '#16307a' : '#f2dd00'
-          c.fillRect(x + 8, H * 0.12, cw - 16, H * 0.1)
-          label(c, cats[(i + segIdx) % cats.length], x + cw * 0.5, H * 0.175, H * 0.056, i % 2 === 0 ? '#f5e214' : '#122868', 800, 'center', cw * 0.84)
-          // Bright backlit white pharmacy shelving bay with colorful packaging & yellow price strips
-          c.fillStyle = '#f3f5f8'
-          c.fillRect(x + 10, H * 0.24, cw - 20, H * 0.68)
-          const palette = ['#f06292', '#42a5f5', '#66bb6a', '#ffca28', '#ef5350', '#ab47bc', '#26c6da']
-          for (let r = 0; r < 5; r++) {
-            const sy = H * (0.28 + r * 0.125)
-            c.fillStyle = '#f2dd00'
-            c.fillRect(x + 14, sy + H * 0.09, cw - 28, 5)
-            for (let k = 0; k < 6; k++) {
-              const px = x + 18 + k * ((cw - 36) / 6)
-              c.fillStyle = palette[(i * 3 + r * 2 + k) % palette.length]
-              c.fillRect(px, sy + 4, (cw - 48) / 6 - 3, H * 0.08)
-            }
-          }
-        }
-        return
-      }
-
-      if (shop.style === 'suitSelect') {
-        // Warm walnut tailoring showroom with lit shirt cubbies & dark suit racks
-        c.fillStyle = '#4c3221'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#6c4930'
-        for (let x = 0; x < W; x += W / 8) {
-          c.fillRect(x + 4, H * 0.08, W / 8 - 8, H * 0.84)
-        }
-        c.fillStyle = '#fff0d2'
-        c.fillRect(0, H * 0.04, W, H * 0.04)
-        for (let i = 0; i < 6; i++) {
-          const x = W * (0.04 + i * 0.155)
-          const bw = W * 0.13
-          c.fillStyle = '#3a2417'
-          c.fillRect(x, H * 0.14, bw, H * 0.72)
-          for (let r = 0; r < 4; r++) {
-            const sy = H * (0.18 + r * 0.16)
-            c.fillStyle = i < 3 ? (r % 2 === 0 ? '#f4f6f9' : '#cfe2f2') : r % 2 === 0 ? '#232833' : '#343b4a'
-            c.fillRect(x + 8, sy, bw - 16, H * 0.11)
-          }
-        }
-        return
-      }
-
-      if (shop.style === 'seven') {
-        c.fillStyle = '#f5f8f5'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#e8681f'
-        c.fillRect(0, H * 0.08, W, H * 0.045)
-        c.fillStyle = '#0c7846'
-        c.fillRect(0, H * 0.125, W, H * 0.035)
-        c.fillStyle = '#d1242b'
-        c.fillRect(0, H * 0.16, W, H * 0.025)
-        const bays = 5
-        const bw = (W - 40) / bays
-        const drinks = ['#2da65b', '#e67324', '#2c82d4', '#d83838', '#f2c830']
-        for (let i = 0; i < bays; i++) {
-          const x = 20 + i * bw
-          c.fillStyle = '#e7f5f2'
-          c.fillRect(x + 6, H * 0.22, bw - 12, H * 0.68)
-          for (let r = 0; r < 4; r++) {
-            const sy = H * (0.28 + r * 0.145)
-            c.fillStyle = drinks[(i + r) % drinks.length]
-            c.fillRect(x + 14, sy, bw - 28, H * 0.085)
-          }
-        }
-        return
-      }
-
-      if (shop.style === 'camera') {
-        c.fillStyle = '#262930'
-        c.fillRect(0, 0, W, H)
-        c.fillStyle = '#c7a467'
-        c.fillRect(0, H * 0.08, W, 6)
-        label(c, 'CAMERA & LENS GALLERY', W * 0.5, H * 0.17, H * 0.065, '#f4ebd8', 700, 'center', W * 0.85)
-        for (let i = 0; i < 4; i++) {
-          const x = W * (0.05 + i * 0.23)
-          const bw = W * 0.19
-          c.fillStyle = '#383d46'
-          c.fillRect(x, H * 0.26, bw, H * 0.58)
-          c.fillStyle = '#fff0d4'
-          c.fillRect(x + 6, H * 0.28, bw - 12, 5)
-          for (let r = 0; r < 3; r++) {
-            c.fillStyle = '#181a1f'
-            c.fillRect(x + bw * 0.2, H * (0.36 + r * 0.16), bw * 0.6, H * 0.09)
-          }
-        }
-        return
-      }
-
-      if (shop.style === 'mcdonalds' || shop.style === 'diningRed') {
-        c.fillStyle = shop.style === 'mcdonalds' ? '#633724' : '#583524'
-        c.fillRect(0, 0, W, H)
-        // Warm timber slats + illuminated digital menu boards
-        c.fillStyle = '#7c4c33'
-        for (let x = 0; x < W; x += 36) {
-          c.fillRect(x, 0, 14, H)
-        }
-        for (let i = 0; i < 3; i++) {
-          const x = W * (0.08 + i * 0.29)
-          const bw = W * 0.25
-          c.fillStyle = '#1f1d1d'
-          c.fillRect(x, H * 0.14, bw, H * 0.34)
-          c.fillStyle = shop.style === 'mcdonalds' ? '#ffd22b' : '#f4cf82'
-          c.fillRect(x + 8, H * 0.17, bw - 16, H * 0.07)
-          c.fillStyle = '#f8efe2'
-          c.fillRect(x + 12, H * 0.28, bw - 24, H * 0.04)
-          c.fillRect(x + 12, H * 0.36, bw * 0.65, H * 0.04)
-        }
-        c.fillStyle = '#e9dcc8'
-        c.fillRect(0, H * 0.58, W, H * 0.42)
-        return
-      }
-
-      // Clean bright category-matched retail/salon/clinic interior for remaining CROST shops
-      const isDarkLux = shop.style === 'watch' || shop.style === 'buysell'
-      const wallBg =
-        shop.style === 'dental' || shop.style === 'qbHouse'
-          ? '#f2f7fa'
-          : shop.style === 'relax'
-            ? '#ebe4d6'
-            : isDarkLux
-              ? '#2a262c'
-              : '#f2eadf'
-      c.fillStyle = wallBg
-      c.fillRect(0, 0, W, H)
-      c.fillStyle = isDarkLux ? '#d4af65' : shop.accent
-      c.fillRect(0, H * 0.06, W, 6)
-      const cols = Math.max(3, Math.round(w / 1.9))
-      const bw = (W - 40) / cols
-      for (let i = 0; i < cols; i++) {
-        const x = 20 + i * bw
-        c.fillStyle = isDarkLux ? '#3b353e' : '#ffffff'
-        c.fillRect(x + 8, H * 0.16, bw - 16, H * 0.66)
-        c.fillStyle = isDarkLux ? '#ffe8b8' : '#e4eef4'
-        c.fillRect(x + 14, H * 0.19, bw - 28, 6)
-        for (let r = 0; r < 3; r++) {
-          c.fillStyle = isDarkLux ? '#c7a467' : shop.bg
-          c.globalAlpha = 0.72
-          c.fillRect(x + 22, H * (0.3 + r * 0.16), bw - 44, H * 0.08)
-          c.globalAlpha = 1
-        }
-      }
-    },
-    {
-      pxPerMeter: 160,
-      maxW: 1024,
-      lit: true,
-      name: `CROST interior ${shop.jp} #${segIdx + 1}`,
-      theme: 'osc',
-      role: 'shop-interior',
-      texts: [],
     },
   )
 }
@@ -825,160 +579,6 @@ function pharmacyArt(parent: T.Group) {
   return root.compile()
 }
 
-function buildShopInteriorProps(b: Batch, shop: CrostTenantSpec, cx: number, w: number, faceZ: number) {
-  if (shop.style === 'matsukiyo') {
-    buildTaxFreePillar(b, shop, faceZ)
-    return
-  }
-  const backZ = faceZ - 1.35
-  const rng = random(202600 + shop.num * 97)
-
-  // Clean structural backing wall + crisp illuminated showroom interior mural (ZERO raw concrete!)
-  const backTone =
-    shop.style === 'suitSelect'
-      ? 0x4b3220
-      : shop.style === 'anker' || shop.style === 'dental' || shop.style === 'qbHouse'
-        ? 0xf7f9fb
-        : shop.style === 'seven'
-          ? 0xfaf9f2
-          : shop.style === 'diningRed' || shop.style === 'mcdonalds'
-            ? 0x623524
-            : 0xebe3d5
-  b.block(cx, 1.48, backZ, w - 0.24, 2.86, 0.14, backTone, brightWhiteWallMat)
-  const muralW = Math.max(1.6, w - 0.28)
-  const muralSegs = muralW > 9.5 ? Math.ceil(muralW / 7.5) : 1
-  const mSpan = muralW / muralSegs
-  for (let s = 0; s < muralSegs; s++) {
-    const mx = shop.x0 + 0.14 + (s + 0.5) * mSpan
-    b.wall(mx, 1.46, backZ + 0.095, mSpan - 0.02, 2.74, 0, buildShopInteriorMural(shop, mSpan - 0.02, 2.74, s))
-  }
-  // Bright interior floor pad (hides B1 floor seam inside open showrooms) & top showroom wash light
-  b.block(cx, 0.04, faceZ - 0.68, w - 0.28, 0.06, 1.24, shop.style === 'suitSelect' ? warmOak : 0xedeae2, brightWhiteWallMat)
-  b.block(cx, 2.74, faceZ - 0.65, w - 0.36, 0.05, 0.22, shop.style === 'anker' || shop.style === 'dental' ? 0xf2fbff : 0xfff0d2, glow)
-
-  if (shop.style === 'anker') {
-    // Signature Anker Store turquoise portal & crisp white flagship interior (b1_crost_east_shop09_anker.jpg)
-    const portalW = w * 0.58
-    const sideW = (w - portalW) / 2
-    // Full-height turquoise portal surround + twin slender turquoise mullions
-    b.block(cx, 2.78, faceZ - 0.06, portalW + 0.36, 0.22, 0.22, ankerCyan, steel)
-    for (const s of [-1, 1]) {
-      b.block(cx + s * (portalW / 2 + 0.1), 1.4, faceZ - 0.06, 0.24, 2.76, 0.22, ankerCyan, steel)
-      b.block(cx + s * (portalW * 0.18), 1.38, faceZ - 0.05, 0.11, 2.68, 0.11, ankerCyan, steel)
-      // Flanking illuminated vitrine windows with warm champagne-gold textured mosaic wall + cyan ANKER square
-      const wx = cx + s * (portalW / 2 + sideW / 2 + 0.08)
-      const vitW = Math.max(1.2, sideW - 0.24)
-      b.block(wx, 0.42, faceZ - 0.12, vitW, 0.84, 0.34, 0xf6f6f2, brightWhiteWallMat)
-      b.block(wx, 0.06, faceZ - 0.06, vitW - 0.08, 0.04, 0.1, 0xf2fbff, glow)
-      const mosaicMat = signMaterial(
-        `crost-anker-vitrine-mosaic-${s > 0 ? 'e' : 'w'}`,
-        vitW - 0.1,
-        1.56,
-        (c, W, H) => {
-          const g = c.createLinearGradient(0, 0, 0, H)
-          g.addColorStop(0, '#e5d4a6')
-          g.addColorStop(0.5, '#d7c187')
-          g.addColorStop(1, '#c5ab6f')
-          c.fillStyle = g
-          c.fillRect(0, 0, W, H)
-          // Architectural champagne-gold geometric relief tile mosaic
-          const cell = 34
-          for (let y = 0; y < H; y += cell) {
-            for (let x = 0; x < W; x += cell) {
-              c.fillStyle = (Math.floor(x / cell) + Math.floor(y / cell)) % 2 === 0 ? 'rgba(255,248,224,0.28)' : 'rgba(130,104,54,0.18)'
-              c.fillRect(x + 2, y + 2, cell - 4, cell - 4)
-            }
-          }
-          c.strokeStyle = 'rgba(255,250,235,0.45)'
-          c.lineWidth = 2
-          c.strokeRect(4, 4, W - 8, H - 8)
-        },
-        { pxPerMeter: 220, lit: true, name: 'Anker champagne mosaic vitrine', theme: 'osc', role: 'shop-art', texts: [] },
-      )
-      b.wall(wx, 1.62, faceZ - 0.14, vitW - 0.1, 1.56, 0, mosaicMat)
-      const sqW = Math.min(0.92, vitW * 0.6)
-      const ankerBadge = signMaterial(
-        'crost-anker-vitrine-square',
-        sqW,
-        sqW,
-        (c, W, H) => {
-          c.fillStyle = '#00b4e8'
-          c.fillRect(0, 0, W, H)
-          c.strokeStyle = '#ffffff'
-          c.lineWidth = 10
-          c.strokeRect(8, 8, W - 16, H - 16)
-          label(c, 'ANKER', W * 0.5, H * 0.52, H * 0.24, '#ffffff', 820, 'center', W * 0.84)
-        },
-        { pxPerMeter: 320, lit: true, name: 'Anker display tile', theme: 'osc', role: 'shop-art', texts: ['ANKER'] },
-      )
-      b.wall(wx, 1.62, faceZ - 0.02, sqW, sqW, 0, ankerBadge)
-    }
-    // Twin turquoise interior display kiosks + crisp white minimalist product demo tables inside open portal
-    for (const s of [-1, 1]) {
-      b.block(cx + s * 1.15, 0.72, faceZ - 0.62, 0.54, 1.44, 0.44, ankerCyan, steel)
-      b.block(cx + s * 1.15, 1.48, faceZ - 0.62, 0.58, 0.07, 0.48, 0xffffff, glow)
-      // Sleek white retail demo table beside each kiosk with dark tech product pads
-      b.block(cx + s * 2.05, 0.44, faceZ - 0.76, 1.02, 0.82, 0.56, 0xf8fafc, brightWhiteWallMat)
-      b.block(cx + s * 2.05, 0.87, faceZ - 0.76, 1.06, 0.04, 0.6, ankerCyan, glow)
-      b.block(cx + s * 2.05, 0.94, faceZ - 0.76, 0.76, 0.09, 0.34, 0x262c36, steel)
-    }
-    return
-  }
-
-  if (shop.style === 'suitSelect') {
-    // Rich walnut interior with folded shirt shelves & suit rails (b1_crost_east_shop04_suitselect.jpg)
-    // Central warm walnut showcase table
-    b.block(cx, 0.46, faceZ - 0.66, 2.2, 0.82, 0.74, walnutWood, solid)
-    b.block(cx, 0.89, faceZ - 0.66, 2.26, 0.05, 0.78, 0xc79d6c, steel)
-    for (let k = -2; k <= 2; k++) {
-      b.block(cx + k * w / 6, 2.74, faceZ - 0.68, 0.12, 0.05, 1.16, crostTrimDark, steel)
-      b.block(cx + k * w / 6, 2.74, faceZ - 0.68, 0.12, 0.05, 1.16, crostTrimDark, steel)
-      b.block(cx + k * 2.0, 2.71, faceZ - 0.68, 0.06, 0.025, 1.08, 0xfff0d0, glow)
-    }
-    // Flanking walnut cubbies with folded white/light-blue shirts & tailored suit rails
-    for (let x = shop.x0 + 0.9; x <= shop.x1 - 1.43; x += 1.55) {
-      b.block(x, 1.38, backZ + 0.32, 0.08, 2.38, 0.42, walnutWood, solid)
-      for (const h of [0.72, 1.18, 1.64, 2.1]) {
-        b.block(x + 0.68, h, backZ + 0.32, 1.32, 0.05, 0.36, walnutWood, solid)
-        const shirtCol = x < cx ? (Math.round(h * 10) % 2 === 0 ? 0xf4f6f9 : 0xc6ddf0) : 0x262b35
-        b.block(x + 0.68, h + 0.14, backZ + 0.32, 1.16, 0.22, 0.28, shirtCol, brightWhiteWallMat)
-      }
-    }
-    return
-  }
-
-  if (shop.style === 'seven') {
-    // Bright convenience store beverage chillers & checkouts
-    for (let x = shop.x0 + 1.1; x <= shop.x1 - 1.1; x += 2.0) {
-      b.block(x, 1.25, backZ + 0.28, 1.76, 2.15, 0.34, 0xeef8f4, glow)
-      for (const h of [0.55, 0.95, 1.35, 1.75]) {
-        b.block(x, h, backZ + 0.4, 1.66, 0.14, 0.18, [0x29a359, 0xe86c25, 0x2b84d4, 0xd83232][Math.floor(h * 3) % 4], brightWhiteWallMat)
-      }
-    }
-    return
-  }
-
-  // Generic rich retail/dining interior counters & warm-lit display shelves
-  const bays = Math.max(2, Math.floor(w / 2.6))
-  const step = (w - 0.6) / bays
-  for (let i = 0; i < bays; i++) {
-    const bx = shop.x0 + 0.3 + (i + 0.5) * step
-    const counterColor =
-      shop.style === 'diningRed' || shop.style === 'mcdonalds'
-        ? walnutWood
-        : shop.style === 'buysell' || shop.style === 'watch'
-          ? 0x2d2a2e
-          : 0xebe3d5
-    b.block(bx, 0.48, faceZ - 0.58, step - 0.34, 0.92, 0.56, counterColor, matteStoneMat)
-    b.block(bx, 0.96, faceZ - 0.58, step - 0.28, 0.05, 0.6, 0xf6f1e6, brightWhiteWallMat)
-    b.block(bx, 1.24, faceZ - 0.58, step - 0.48, 0.44, 0.4, shop.style === 'diningRed' ? 0xe5a258 : 0xd8cfc0, brightWhiteWallMat)
-    if (shop.style === 'diningRed') {
-      // Warm traditional noren valance panels hanging across upper doorway
-      b.block(bx, 2.38, faceZ - 0.14, step - 0.22, 0.56, 0.04, shop.num === 14 ? 0x8e1f1f : 0xc4482a, matteStoneMat)
-    }
-  }
-}
-
 function southCorner(parent: T.Group) {
   const root = new Shop(parent)
   const { room: salon, fittings: [ticket, bench, service] } = crostQb
@@ -1079,15 +679,10 @@ function buildCrostStorefronts(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
 
   for (const shop of crostTenants) {
-    if (shop === crostQb.shop || shop === crostShirts.shop) continue
+    if (shop === crostQb.shop || shop === crostShirts.shop || shop.hasWestCorner) continue
     const w = shop.x1 - shop.x0
-    const d = shop.z1 - shop.z0
     const cx = (shop.x0 + shop.x1) / 2
     const faceZ = shop.z1
-
-    // Opaque structural back core behind recessed showroom (prevents any light leak)
-    if (shop.id !== crostPharmacy.room.id)
-      b.block(cx, ceilY / 2, shop.z0 + (d - 1.45) / 2, w - 0.04, ceilY, Math.max(0.5, d - 1.45), 0x3b3835, solid)
 
     // Left & right brushed architectural dividing piers
     for (const px of [shop.x0 + 0.11, shop.x1 - 0.11]) {
@@ -1110,21 +705,7 @@ function buildCrostStorefronts(b: Batch) {
       b.wall(sx, fasciaY, faceZ + 0.055, segW, fasciaH, 0, fasciaMat)
     }
 
-    // Storefront glass glazing (proud of interior, inset from pier front)
-    if (shop.style !== 'anker' && shop.id !== crostPharmacy.room.id) {
-      const mullions = Math.max(2, Math.round(w / 2.8))
-      for (let m = 1; m < mullions; m++) {
-        const mx = shop.x0 + (w * m) / mullions
-        b.block(mx, 1.42, faceZ - 0.05, 0.065, 2.82, 0.08, crostTrimDark, steel)
-      }
-      b.block(cx, 1.42, faceZ - 0.07, w - 0.28, 2.78, 0.04, 0xaad0db, shopGlass)
-      b.block(cx, 0.09, faceZ - 0.06, w - 0.28, 0.18, 0.1, crostTrimDark, steel)
-      b.block(cx, 2.81, faceZ - 0.06, w - 0.28, 0.08, 0.1, crostTrimDark, steel)
-    }
-
-    // Bespoke 3D interior props & merchandising
-    buildShopInteriorProps(b, shop, cx, w, faceZ)
-
+    if (shop.id === crostPharmacy.room.id) buildTaxFreePillar(b,shop,faceZ)
     // Projecting double-sided perpendicular blade sign mounted cleanly on the left dividing pier
     // strictly below the 2.82 m fascia bulkhead (zero occlusion of fascia lettering, ZERO DoubleSide)
     const bladeX = shop.x0 + 0.14
@@ -1137,16 +718,6 @@ function buildCrostStorefronts(b: Batch) {
     const bladeMat = buildBladeSignMaterial(shop, bw, bh)
     b.wall(bladeX + 0.055, bladeY, bladeZ, bw, bh, halfPi, bladeMat)
     b.wall(bladeX - 0.055, bladeY, bladeZ, bw, bh, -halfPi, bladeMat)
-
-    if (shop.hasWestCorner) {
-      const cz = sakuraLanding.steps.from.z
-      b.block(shop.x1 - 0.11, 1.83, cz, 0.24, 3.64, 4.17, 0x582628)
-      b.wall(shop.x1 + 0.03, fasciaY, cz, 4.1, 0.68, halfPi, buildShopFasciaMaterial(shop, 4.1, 0.68))
-      const { x0, x1, z0, z1 } = crostNorthReturn
-      b.block((x0 + x1) / 2, 1.84, (z0 + z1) / 2, x1 - x0, 3.68, z1 - z0, 0x443838)
-      for (let x = x0 + 0.21; x < x1; x += 0.19)
-        b.block(x, 1.4, z1 + 0.032, 0.11, 2.76, 0.058, 0x90583c)
-    }
   }
 
   // Wall AED between shops 8 and 7, next to the steps.
@@ -1977,6 +1548,8 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
 
     // Flanking warm terracotta-brick / cream stone end piers
     for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
+      // At the west stair the end jamb already occupies the last reveal.
+      if (pz + 0.24 > portal.z0 && pz - 0.24 < portal.z1) continue
       b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
       b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
     }
@@ -2243,15 +1816,16 @@ function buildDaimaruCentralSouthHall(b: Batch) {
   //     (strictly proud at localY = 0.025 -> >= 0.022 m clear of baked -5.997 floor)
   const stripeStart = CONNECTOR_FLOOR.z0
   for (const fx of [-8.8, 6.8]) {
-    const middle = (stripeStart + 130) / 2
-    b.block(fx, 0.025, middle, 0.56, 0.008, 130 - stripeStart, 0xa86446, solid)
-    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, middle, 0.14, 0.008, 130 - stripeStart, daimaruCream, solid)
+    const end = fx < 0 ? plaza73.to.z : 130
+    const middle = (stripeStart + end) / 2
+    b.block(fx, 0.025, middle, 0.56, 0.008, end - stripeStart, 0xa86446, solid)
+    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, middle, 0.14, 0.008, end - stripeStart, daimaruCream, solid)
   }
   tactileStrip(b, 4.2, CROST_FRONT + 6.37, 4.2, 134.0)
 }
 
 // ----------------------------------------------------------------------------
-// 5. Diagonal Corridor (76,42) -> (43,68) -> (27,111) -> (17.5,124.8)
+// 5. Diagonal Corridor (76,42) -> (43,68) -> (27,111)
 //    Continuous watertight ceiling soffit, warm linear lights, wall trim & signs.
 // ----------------------------------------------------------------------------
 function buildDiagonalCorridor(b: Batch) {
@@ -2606,8 +2180,7 @@ function buildSakurabashiAvenue(b: Batch) {
 // Exact 2D rectangle subtraction so every B1 ceiling slab stops cleanly flush at
 // escalator well aprons with zero overhang into wells and zero watertight slits.
 const ALL_WELL_HOLES: readonly Bounds2D[] = [
-  EXISTING_SOUTH_RAMP_WELL,
-  ...crostFlights.map((r) => ({
+  ...[...crostFlights, plaza73, steps72.lower, ...innerStairs.map(s => s.r)].map((r) => ({
     x0: Math.min(r.from.x, r.to.x) - Math.abs(r.dz) * r.w - 0.14,
     x1: Math.max(r.from.x, r.to.x) + Math.abs(r.dz) * r.w + 0.14,
     z0: Math.min(r.from.z, r.to.z) - Math.abs(r.dx) * r.w - 0.14,
@@ -2706,8 +2279,13 @@ function buildCrostCeilingsFloorAndSigns(b: Batch) {
   )
   // Recessed warm linear light coves running the full length of Daimaru Hall baffle ceiling (nave + perimeter wash)
   for (const lx of [-14.2, -7.4, 3.2, 8.2]) {
-    b.block(lx, DAIMARU_CEIL_LOCAL_Y - 0.045, 103.3, 0.22, 0.05, 56.6, crostTrimDark, steel)
-    b.block(lx, DAIMARU_CEIL_LOCAL_Y - 0.075, 103.3, 0.13, 0.03, 56.2, 0xffe4b3, glow)
+    const end = lx < steps72.landing.x1 ? steps72.landing.z0 : 131.6
+    const runs = lx < steps70.x1 ? [[75,steps70.z0],[steps70.z1,end]] : [[75,end]]
+    for (const [a,c] of runs) {
+      const z = (a + c) / 2
+      b.block(lx, DAIMARU_CEIL_LOCAL_Y - 0.045, z, 0.22, 0.05, c - a, crostTrimDark, steel)
+      b.block(lx, DAIMARU_CEIL_LOCAL_Y - 0.075, z, 0.13, 0.03, c - a - 0.4, 0xffe4b3, glow)
+    }
   }
 
   // Overhead signs are centred on the same aisle as the map pins.
@@ -2802,6 +2380,11 @@ export function crostArt(scene: T.Scene) {
   const b1Batch = new Batch(b1)
   const pharmacyDetail = pharmacyArt(b1)
   const cornerDetail = southCorner(b1)
+  const fixtures = new T.Group()
+  fixtures.name = 'CROST entrances, dining and machines'
+  root.add(fixtures)
+  const retail = crostRetailArt(b1,fixtures)
+  const dining = crostDiningArt(b1,fixtures)
   buildCrostStorefronts(b1Batch)
   buildSouthConnector(b1Batch)
   buildDaimaruCentralSouthHall(b1Batch)
@@ -2812,10 +2395,15 @@ export function crostArt(scene: T.Scene) {
 
   // Distance + floor culling: keep visible on B1 AND on 1F (so players looking down
   // #67/#68/#69 escalator wells from 1F see full bright B1 interiors, never empty void!).
-  return (p: Pos) => {
+  return (p: Pos, time = 0) => {
     const near = Math.abs(p.x + 12) < 185 && Math.abs(p.z - 84) < 165
     portals.visible = near && p.y >= -10 && p.y <= 5.5
     b1.visible = near && p.y >= -10 && p.y <= 2.2
+    fixtures.visible = b1.visible
+    if (b1.visible) {
+      retail(p)
+      dining(p,time)
+    }
     pharmacyDetail.visible = b1.visible && Math.hypot(p.x - crostPharmacy.room.site.x, p.z - crostPharmacy.room.site.z) < 43
     cornerDetail.visible = b1.visible && Math.hypot(p.x - crostShirts.room.site.x, p.z - CROST_FRONT) < 42
   }

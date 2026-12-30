@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { canvas, random } from '../../../../core/art.ts'
-import type { Point } from '../../../../core/world.ts'
+import { across, along, type Point } from '../../../../core/world.ts'
+import { ramps } from '../../layout.ts'
 import { basaltArc } from './greenLayout.ts'
 import { parkWays } from './parkSurvey.ts'
 import type { UrbanData } from '../../../../kit/city/types.ts'
@@ -46,12 +47,71 @@ function paving(scale: number) {
       }
     }
   }
+  // These overlays sit above the baked ground. Subtract the very same
+  // rectangular wells from every overlapping ribbon, border and polygon.
+  // Each split keeps the outside slice and clips only the inside remainder
+  // against the next side; x/z rebuild the original world UVs exactly.
+  function openWells() {
+    let faces = ix
+    const color = new T.Color()
+    const bounds = new T.Box3().setFromArray(pos)
+    for (const r of ramps) {
+      if (r.from.y >= 0 || r.to.y !== 0) continue
+      if (
+        Math.max(r.from.x, r.to.x) + r.w < bounds.min.x ||
+        Math.min(r.from.x, r.to.x) - r.w > bounds.max.x ||
+        Math.max(r.from.z, r.to.z) + r.w < bounds.min.z ||
+        Math.min(r.from.z, r.to.z) - r.w > bounds.max.z
+      )
+        continue
+      const t = (i: number) => along(r, pos[3 * i], pos[3 * i + 2])
+      const u = (i: number) => across(r, pos[3 * i], pos[3 * i + 2])
+      const sides = [t, (i: number) => r.length - t(i), (i: number) => r.w + u(i), (i: number) => r.w - u(i)]
+      const out: number[] = []
+      for (let k = 0; k < faces.length; k += 3) {
+        let ring = faces.slice(k, k + 3)
+        if (sides.some((side) => ring.every((i) => side(i) <= 0))) {
+          out.push(...ring)
+          continue
+        }
+        for (const side of sides) {
+          if (ring.length < 3) break
+          const keep: number[] = [],
+            rest: number[] = []
+          for (let j = 0; j < ring.length; j++) {
+            const a = ring[j],
+              b = ring[(j + 1) % ring.length]
+            const start = side(a),
+              end = side(b)
+            if (start <= 0) keep.push(a)
+            if (start >= 0) rest.push(a)
+            if (start * end >= 0) continue
+            const mix = start / (start - end),
+              v = pos.length / 3
+            vertex(
+              pos[3 * a] + (pos[3 * b] - pos[3 * a]) * mix,
+              pos[3 * a + 2] + (pos[3 * b + 2] - pos[3 * a + 2]) * mix,
+              pos[3 * a + 1],
+              color.fromArray(tint, 3 * a),
+            )
+            keep.push(v)
+            rest.push(v)
+          }
+          for (let j = 2; j < keep.length; j++) out.push(keep[0], keep[j - 1], keep[j])
+          ring = rest
+        }
+      }
+      faces = out
+    }
+    return faces
+  }
   function finish(parent: T.Object3D, map: T.Texture, light: number) {
+    const faces = openWells()
     const geo = new T.BufferGeometry()
     geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
     geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
     geo.setAttribute('color', new T.Float32BufferAttribute(tint, 3))
-    geo.setIndex(ix)
+    geo.setIndex(faces)
     geo.computeVertexNormals()
     map.wrapS = map.wrapT = T.RepeatWrapping
     map.anisotropy = 8

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, shadow, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, shadow, steel } from '../../../../core/art.ts'
 import { pi, plaque, wood, type Shop } from '../interiors/interiorArt.ts'
 
 const white = 0xf7f7f3,
@@ -44,7 +44,7 @@ function crownGeometry() {
 
 const twill = new T.MeshStandardMaterial({
   roughness: 0.93,
-  map: canvas(768, 192, (c) => {
+  map: moduleCanvas(768, 192, (c) => {
     c.fillStyle = '#fafafa'
     c.fillRect(0, 0, 768, 192)
     c.fillStyle = '#c6c6c6'
@@ -89,7 +89,7 @@ function billGeometry() {
 
 const brim = new T.MeshStandardMaterial({
   roughness: 0.84,
-  map: canvas(256, 128, (c) => {
+  map: moduleCanvas(256, 128, (c) => {
     c.fillStyle = '#fafafa'
     c.fillRect(0, 0, 256, 128)
     for (let y = 91; y < 128; y += 7) {
@@ -114,7 +114,7 @@ function foil(name: string) {
   return new T.MeshStandardMaterial({
     roughness: 0.36,
     metalness: 0.48,
-    map: canvas(128, 128, (c) => {
+    map: moduleCanvas(128, 128, (c) => {
       const g = c.createLinearGradient(0, 0, 128, 75)
       for (const [i, shade] of ['#aaa', '#fff', '#bbb', '#fff'].entries()) g.addColorStop(i / 3, shade)
       c.fillStyle = g
@@ -140,14 +140,14 @@ const patch = new T.CylinderGeometry(97.8, 97.8, 37, 4, 1, true, -pi / 6, pi / 3
 const lettering = new T.MeshStandardMaterial({
   alphaTest: 0.36,
   roughness: 0.76,
-  map: canvas(320, 120, (c) => {
+  map: moduleCanvas(320, 120, (c) => {
     label(c, 'NEW ERA', 160, 62, 55, '#fff', 900, 'center', 234)
   }),
 })
 const diamond = new T.MeshStandardMaterial({
   alphaTest: 0.36,
   roughness: 0.76,
-  map: canvas(320, 120, (c) => {
+  map: moduleCanvas(320, 120, (c) => {
     c.strokeStyle = '#fff'
     c.lineWidth = 8
     c.lineJoin = 'round'

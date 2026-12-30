@@ -30,14 +30,15 @@ export const atmProviders = {
 // the neighbouring booth must not count as a successful visit.
 export function equipment(plan: Plan) {
   const devices: Machine[] = []
-  function place(m: Machine, name: RoomName, info: [string, string], aliases: string[], distance = 1.12) {
+  function place(m: Machine, name: RoomName, info: [string, string], aliases: string[], distance = 1.12,
+    arrivalDepth = distance * 1.25) {
     const g = plan.at(m)
     devices.push(m)
     g.block(m.y,0,0,m.w,m.d,0,m.h)
     const v = m.d/2 + distance
     const [x,z] = g.point(0,v)
     g.pin(m.y,0,v,m.id,'rail',...name,...info,{ aliases, arrival: [
-      orientedRect(m.y,x,z,Math.max(0.76,m.w-0.046),distance * 1.25,m.yaw),
+      orientedRect(m.y,x,z,Math.max(0.76,m.w-0.046),arrivalDepth,m.yaw),
     ] })
     return m
   }
@@ -51,7 +52,7 @@ export function equipment(plan: Plan) {
     ['ATM',en,jp,'自动取款机','現金自動預払機'],distance)
   }
   function locker(site: Face, code: string, w: number, location: RoomName, style: 'locker'|'cash'|'pikuraku'|'spacer' = 'locker',
-    distance?: number) {
+    distance?: number, arrivalDepth?: number) {
     const label = style === 'pikuraku' ? 'pikuraku' : style === 'spacer' ? 'SPACER' : code
     const vending = style === 'cash'
     const brand = style === 'pikuraku' || style === 'spacer' ? label+' ' : ''
@@ -61,7 +62,7 @@ export function equipment(plan: Plan) {
       location[1]+' · '+brand+(vending?'Coin-only Lockers':'Lockers')+suffix,
       location[2]+' '+brand+(vending?'現金専用ロッカー':'コインロッカー')+suffix,
     ],[location[0]+'的'+brand+(vending?'现金寄存柜。':'行李寄存柜。'),brand+'luggage lockers at '+location[1]+'.'],
-    ['储物柜','行李寄存','荷物','Coin lockers',...(brand ? ['智能柜','コインのいらないコインロッカー'] : [])],distance)
+    ['储物柜','行李寄存','荷物','Coin lockers',...(brand ? ['智能柜','コインのいらないコインロッカー'] : [])],distance,arrivalDepth)
   }
   function stamp(site: Face, location: RoomName) {
     return place({ ...site,style:'stamp',w:0.61,d:0.625,h:1.675,label:'大阪駅' },[

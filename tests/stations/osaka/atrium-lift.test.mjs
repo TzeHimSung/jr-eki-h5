@@ -267,3 +267,45 @@ test('North Central control panel lights the numbered key, skipping the blank ab
   }
   assert.equal(map.version, revision, 'selecting a button must not re-upload the directory')
 })
+
+test('Alighting on 3F and 5F faces a readable right-turn sign, not a blank pier or a false door', async (t) => {
+  globalThis.document = { createElement: paper }
+  const scene = new T.Scene()
+  const tick = atriumLiftArt(scene)
+  delete globalThis.document
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  for (const [y, floor, title, destinations] of [
+    [12, '3F', '連絡橋口', ['bridgeGate', 'lucuaEastBeams3f']],
+    [18, '5F', '時空の広場', ['tokiPlaza', 'lucuaEastAfternoonTea5f']],
+  ]) {
+    const p = landing(atriumLift, y)
+    tick(0, p)
+    scene.updateMatrixWorld(true)
+    // The observed post-ride camera retracts against the closed lift doors.
+    const eye = new T.Vector3(p.x - 1.02, y + 1.4495, p.z)
+    const target = new T.Vector3(p.x, y + 1.38, p.z)
+    const ray = new T.Raycaster(eye, target.clone().sub(eye).normalize(), 0.065, 2.1)
+    const portal = scene.getObjectByName('Atrium observation lift ' + floor)
+    const first = ray.intersectObject(portal)[0]
+    const face = first?.object.material.userData.signMeta
+    assert.ok(face, floor + ' faces blank stone')
+    assert.deepEqual(face.arrows, ['right'])
+    for (const word of [title, floor, 'LUCUA']) assert.ok(face.texts.includes(word), word)
+    const bounds = new T.Box3().setFromObject(first.object)
+    const cam = new T.PerspectiveCamera(56, 390 / 844, 0.065, 1350)
+    cam.position.copy(eye)
+    cam.lookAt(target)
+    cam.updateMatrixWorld(true)
+    for (const a of [bounds.min, bounds.max]) {
+      const screen = a.clone().project(cam)
+      assert.ok(Math.abs(screen.x) < 0.97 && Math.abs(screen.y) < 0.75, 'cropped on portrait ' + floor)
+    }
+    assert.equal(w.walkY(p.x + 0.79, y, p.z), undefined)
+    for (const id of destinations) {
+      const path = guide(pin(id))(p)
+      assert.ok(path.every((q) => q.y === y && !w.paid(q)))
+      assert.ok(path.find((q) => Math.abs(q.z - p.z) > 0.45)?.z > p.z, id + ' lies to the right')
+    }
+  }
+})

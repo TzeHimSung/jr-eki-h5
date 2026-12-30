@@ -108,6 +108,8 @@ test('Cached instance transforms survive view changes and invalidate on world or
 test('Instance glass draws the same two sides consecutively without invalidating the material', () => {
   const scene = new T.Scene()
   const glass = new T.MeshStandardMaterial({ transparent: true, opacity: 0.27, depthWrite: false, side: T.DoubleSide })
+  glass.onBeforeCompile = shader => { shader.fragmentShader += '\n// glass' }
+  glass.customProgramCacheKey = () => 'glass-test'
   const make = () => {
     const mesh = new T.InstancedMesh(new T.BoxGeometry(), glass, 1)
     mesh.setColorAt(0, new T.Color(0x778899))
@@ -134,6 +136,8 @@ test('Instance glass draws the same two sides consecutively without invalidating
     },
   }
   function transparentSide(mat) {
+    assert.equal(mat.customProgramCacheKey(), 'glass-test')
+    assert.equal(mat.onBeforeCompile, glass.onBeforeCompile)
     assert.equal(mat.opacity, glass.opacity)
     assert.equal(mat.transparent, true)
     assert.equal(mat.depthWrite, false)

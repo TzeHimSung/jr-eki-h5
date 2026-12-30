@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import { downlight, pi, plaque, print, Shop, side, windowGlass, wood } from '../interiors/interiorArt.ts'
 import {
   cafeDepth,
@@ -52,7 +52,7 @@ export function* parquet() {
       if (x > 0) yield { x, z, turn: true }
     }
 }
-const oak = canvas(1024, 1024, (c) => {
+const oak = moduleCanvas(1024, 1024, (c) => {
   c.fillStyle = '#906847'
   c.fillRect(0, 0, 1024, 1024)
   const tones = ['#dba36e', '#e1ad7c', '#d59d67', '#edbc88', '#e7b883', '#c8935b']
@@ -77,7 +77,7 @@ const floorMaterial = new T.MeshStandardMaterial({ map: oak, roughness: 0.382, m
 const tiles = new T.MeshStandardMaterial({
   roughness: 0.325,
   metalness: 0.095,
-  map: canvas(1536, 512, (c) => {
+  map: moduleCanvas(1536, 512, (c) => {
     const r = random(60)
     c.fillStyle = '#896452'
     c.fillRect(0, 0, 1536, 512)

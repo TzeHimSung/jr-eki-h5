@@ -2,6 +2,7 @@ import { platforms, platformAt } from '../rail/rail.ts'
 import { floorplan, type Site } from '../../../kit/floorplan.ts'
 import { orientedRect } from '../../../core/world.ts'
 import { menyaOsakaCutSpec, menyaPlan } from './menyaLayout.ts'
+import { jrSmallMarket } from './jrSmallMarket.ts'
 
 export const jrStandPlan = floorplan()
 const hall = jrStandPlan.at()
@@ -32,7 +33,7 @@ function stand(
   height = 3.14,
 ): Stand {
   const site = { x, z, yaw }
-  if (kind !== 'menya') {
+  if (kind !== 'menya' && y !== 12) {
     jrStandPlan.at(site).block(y, 0, -depth / 2, width, depth, 0, height)
   }
   return { ...site, y, id, name, kind, width, depth, height }
@@ -90,15 +91,15 @@ export const bridgePublic = stand(
   1,
   'セブン-イレブン ハートイン JR大阪駅連絡橋口店',
   'heart',
-  2.35,
-  -41.95,
+  1.33,
+  -26.516,
   -east,
-  7.54,
-  3.41,
-  3.337,
+  10.85,
+  4.418,
+  3.693,
 )
 export const bridgePaid = [
-  stand(12, 2, 'イイコット 大阪店', 'iicot', 28.86, 29.24, -east, 8.1, 4.89, 3.728),
+  stand(12, 2, 'イイコット 大阪店', 'iicot', 28.86, 29.24, -east, 9.18, 4.89, 3.728),
   stand(
     12,
     3,
@@ -108,20 +109,6 @@ export const bridgePaid = [
     29.07,
     east,
     9.28,
-    4.21,
-    3.72,
-  ),
-  // 2nd paid 7-Eleven Heart-in in the northern Bridge Gate bay (between Platforms 7/8 & 9/10,
-  // directly opposite DELI CAFE Express, matching JR premises map 0610130.pdf p. 2).
-  stand(
-    12,
-    4,
-    'セブン-イレブン ハートイン JR大阪駅連絡橋口内北店',
-    'heart',
-    10.47,
-    -26.4,
-    east,
-    8.6,
     4.21,
     3.72,
   ),
@@ -138,6 +125,7 @@ function onEleven(
 ) {
   const inset = 0.361 - platformAt(platform11, x).width / 2
   const p = platformAt(platform11, x, inset + depth)
+  if (kind==='heart') return { x:p.x, y:p.y, z:p.z, yaw:p.yaw, name, id, kind, width, depth, height:3.273 } satisfies Stand
   return stand(p.y, id, name, kind, p.x, p.z, p.yaw, width, depth, 3.273)
 }
 // The shops are against the north wall, facing the track and clear of
@@ -146,8 +134,16 @@ export const platformShops = [
   onEleven(1, 'セブン-イレブン ハートイン JR大阪11番のりば店', 'heart', -108.83, 9.04, 3.07),
   onEleven(2, '旅弁当 大阪店', 'bento', -34.72, 4.4, 2.12),
 ]
+export const platformHeart = jrSmallMarket(jrStandPlan,platformShops[0],'platformHeart11')
+const bento = platformShops[1]
+const [sellerX,sellerZ] = jrStandPlan.at(bento).point(0.223,-1.299)
+export const platformShopStaff = [
+  ...platformHeart.staff,
+  {x:sellerX,y:bento.y,z:sellerZ,yaw:bento.yaw,role:'food' as const},
+]
+const [displayX,displayZ] = jrStandPlan.at(bento).point(0,1.448)
 jrStandPlan
-  .at(platformShops[1])
+  .at(bento)
   .pin(
     6,
     0,
@@ -159,6 +155,8 @@ jrStandPlan
     '旅弁当 大阪店 11番のりば',
     '位于 11 番站台北侧。往西经过通向樱桥口的楼梯就是站台便利店。',
     'On the north wall of platform 11. Walk west past the stairs to Sakurabashi Gate for the convenience store.',
+    {arrival:[orientedRect(6,displayX,displayZ,bento.width-.395,1.764,bento.yaw)],
+      aliases:['11番站台便当','駅弁 旅弁当 大阪店','Tabibento Platform 11']},
   )
 
 // On the 3F bridge the cafe has its own window over tracks 8 and 9.
@@ -189,7 +187,7 @@ export const expressBar = { x: -4.087, z: -4.816, yaw: east, w: 7.418, d: 2.462 
 cafe.block(12, expressBar.x, expressBar.z, expressBar.w, expressBar.d, expressBar.yaw, 3.267)
 export const expressSeats = [
   ...[-2.924, 2.924].map((x) => ({ x, z: -11.612, w: 3.7, d: 1.363, window: true, seats: 4 })),
-  ...[-1.42, -3.487, -5.554, -7.621].map((z) => ({
+  ...[-1.415, -3.784, -6.153, -8.522].map((z) => ({
     x: 4.12,
     z,
     w: 2.119,
@@ -197,7 +195,7 @@ export const expressSeats = [
     window: false,
     seats: 2,
   })),
-  ...[-1.888, -4.612, -7.336].map((z) => ({ x: 1.13, z, w: 2.063, d: 0.927, window: false, seats: 2 })),
+  ...[-1.888, -4.612, -7.336].map((z) => ({ x: 0.72, z, w: 2.063, d: 0.927, window: false, seats: 2 })),
 ]
 for (const s of expressSeats) cafe.block(12, s.x, s.z, s.w, s.d, 0, 1.145)
 cafe.pin(

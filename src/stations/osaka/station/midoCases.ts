@@ -104,21 +104,19 @@ function drinks(b: Shop, x: number) {
   b.block(x, 1.117, -0.064, 0.779, 1.7, 0.01, 0xc5e6f5, windowGlass)
 }
 
-function bento(b: Shop, width: number, depth: number) {
-  const platform = depth < 2, span = width - (platform ? 1.86 : 1.08), center = (span - width) / 2 + 0.025
-  const count = Math.floor(span / 0.327), slot = span / count, till = center + span / 2 + 0.458
-  counter(b, center, span, 0.402, iron)
-  glassCase(b, center, span, 0.402, 1.101, iron)
-  counter(b, till, 0.906, 1.101, iron)
-  terminal(b, till - 0.099, 1.101, -0.41, payment)
-  if (platform) drinks(b, width / 2 - 0.458)
+function bentoDisplay(b: Shop, center: number, span: number, bottom: number, rows: number, step: number) {
+  const count = Math.floor(span / 0.327),
+    slot = span / count
+  counter(b, center, span, bottom, iron)
+  glassCase(b, center, span, bottom, bottom + rows * step - 0.001, iron)
   const pitch = 0.74
-  for (let row = 0; row < 2; row++) {
-    const y = 0.409 + row * 0.35
+  for (let row = 0; row < rows; row++) {
+    const y = bottom + 0.007 + row * step
     b.block(center, y, -0.382, span, 0.026, 0.547, 0x553723, wood)
     b.block(center, y - 0.015, -0.162, span, 0.008, 0.021, paper, glow)
     for (let j = 0; j < count; j++) {
-      const x = center + (j - (count - 1) / 2) * slot, idx = (j + row * 3) % meals.length
+      const x = center + (j - (count - 1) / 2) * slot,
+        idx = (j + row * 3) % meals.length
       b.block(x, y + 0.104, -0.263, 0.284, 0.055, 0.21, 0x302123, glaze, 0, pitch)
       b.stamp(inserts[idx], x, y + 0.127, -0.242, 0.272, 0.194, 0, pitch - side)
       b.stamp(mealTickets[idx], x, y + 0.026, -0.091, 0.238, 0.058)
@@ -128,6 +126,18 @@ function bento(b: Shop, width: number, depth: number) {
       }
     }
   }
+}
+
+function bento(b: Shop, width: number, depth: number) {
+  // In shallow rectangular cases the cooler shares the front counter.
+  const shallow = depth < 2
+  const span = width - (shallow ? 1.86 : 1.08),
+    center = (span - width) / 2 + 0.025,
+    till = center + span / 2 + 0.458
+  bentoDisplay(b, center, span, 0.402, 2, 0.35)
+  counter(b, till, 0.906, 1.101, iron)
+  terminal(b, till - 0.099, 1.101, -0.41, payment)
+  if (shallow) drinks(b, width / 2 - 0.458)
   for (let k = 0; k < 3; k++) {
     const x = (k - 1) * width * 0.31
     b.block(x, 1.131, -depth + 0.24, width * 0.303, 2.211, 0.368, silver, steel)
@@ -135,6 +145,38 @@ function bento(b: Shop, width: number, depth: number) {
     b.block(x + width * 0.119, 1.43, -depth + 0.461, 0.032, 0.49, 0.036, iron, steel)
     b.stamp(inserts[k], x, 1.676, -depth + 0.448, 0.462, 0.328)
     b.stamp(mealTickets[k], x, 1.462, -depth + 0.448, 0.46, 0.099)
+  }
+}
+
+// Platform 11 has a projecting corner with a separate, angled eastern
+// window. Leave the service hatch uncovered above the payment terminal.
+function platformBento(b: Shop, width: number, depth: number) {
+  const w = width / 2 - 0.059,
+    cream = 0xf2eee0
+  bentoDisplay(b, -w / 2 - 0.021, w - 0.063, 0.302, 3, 0.314)
+  b.block(0, 1.16, -0.078, 0.079, 2.297, 0.118, cream, steel)
+  b.block(-w / 2, 2.21, -0.126, w, 0.184, 0.133, silver, steel)
+  b.block(-w / 2, 2.096, -0.147, w - 0.07, 0.026, 0.092, 0xfff6de, glow)
+  b.block(-w / 2, 1.684, -0.096, w - 0.134, 0.839, 0.023, 0xd6e5e4, windowGlass)
+  const right = b.at({ x: 0.043, z: -0.036, yaw: 0.354 })
+  const span = w - 0.667
+  counter(right, 0.338, 0.649, 1.071, iron)
+  terminal(right, 0.316, 1.071, -0.224, payment)
+  bentoDisplay(right, 0.667 + span / 2, span, 0.319, 3, 0.306)
+  right.block(w / 2, 2.21, -0.124, w - 0.061, 0.184, 0.137, silver, steel)
+  right.block(w / 2, 2.098, -0.157, w - 0.111, 0.026, 0.084, 0xfff9e7, glow)
+  right.block(0.667 + span / 2, 1.687, -0.113, span, 0.823, 0.024, 0xd3e8ec, windowGlass)
+  for (const u of [0.668, w - 0.018]) right.block(u, 1.654, -0.114, 0.039, 0.913, 0.072, silver, steel)
+  b.block(width / 2 - 0.112, 1.145, -0.417, 0.024, 2.216, 0.733, 0xcbdee3, windowGlass)
+  b.block(width / 2 - 0.133, 1.117, -0.762, 0.071, 2.174, 0.056, cream, steel)
+  b.block(0, 1.263, -depth + 0.047, width - 0.182, 2.084, 0.047, silver, steel)
+  drinks(b.at({ x: 0, z: -depth + 0.799, yaw: 0 }), -1.455)
+  for (let k = -1; k <= 2; k++) {
+    const x = k * 0.674
+    b.block(x, 1.155, -depth + 0.107, 0.646, 1.907, 0.058, cream)
+    b.block(x + 0.249, 1.26, -depth + 0.163, 0.029, 0.42, 0.041, silver, steel)
+    b.stamp(inserts[k + 2], x, 1.664, -depth + 0.142, 0.388, 0.286)
+    b.stamp(mealTickets[k + 2], x, 1.453, -depth + 0.144, 0.404, 0.102)
   }
 }
 
@@ -656,8 +698,13 @@ function potato(b: Shop, width: number, depth: number) {
   }
 }
 
-export function midoCase(b: Shop, kind: 'bento' | 'warabi' | 'menya' | 'menyaPaid' | 'potato', width: number, depth: number): void {
+export function midoCase(
+  b: Shop,
+  kind: 'bento' | 'platformBento' | 'warabi' | 'menya' | 'menyaPaid' | 'potato',
+  width: number,
+  depth: number,
+): void {
   if (kind === 'menyaPaid') return menya(b, width, depth)
-  const displays = { bento, warabi, menya: eastNoodleInterior, potato }
+  const displays = { bento, platformBento, warabi, menya: eastNoodleInterior, potato }
   displays[kind](b, width, depth)
 }

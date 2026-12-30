@@ -7,7 +7,7 @@ import { cameraClip } from '../../../src/core/cameraClip.ts'
 import { controller } from '../../../src/core/controller.ts'
 import { landing, liftAt, liftFloor, liftStep } from '../../../src/core/lift.ts'
 import { makeGuide } from '../../../src/core/route.ts'
-import { localPoint } from '../../../src/core/world.ts'
+import { across, beltAt, beltCenter, beltLanding, localPoint, onRamp, rampPoint } from '../../../src/core/world.ts'
 import {
   daimaruEastLift,
   daimaruInteriorLiftPlaces,
@@ -24,6 +24,7 @@ import {
 import {
   DAIMARU_1F_GRANVIA_MIN_X,
   daimaru1fFeatures,
+  daimaruLowRamps,
   daimaruLowMeetingPoints,
   daimaruLowPlaces,
   daimaruLowStaff,
@@ -174,6 +175,59 @@ test('Phase 3 Contracts: 55 lifts / 204 landings, unique pins, zero CJK in en, s
   for (let x = -61.5; x <= -50.5; x += 2.0) {
     assert.equal(w.walkY(x, 0, 78.5, 0.35), 0, `Granvia 1F west taxi lane blocked at x=${x}`)
   }
+})
+
+test('Daimaru east 1F–2F turns back toward the 2F–3F pair without crossing either sales aisle', async (t) => {
+  const east = daimaruLowRamps.find((r) => r.from.y === 0 && r.from.x > 8)
+  assert.ok(east?.paired && w.ramps.includes(east), 'paired east escalator in the store')
+  assert.ok(east.dx > 0 && east.dz === 0 && east.to.y === 6)
+  const next = daimaruLowRamps.find((r) => r.from.y === 6 && r.from.x > 8)
+  assert.ok(next?.paired && next.dx < 0 && next.from.z - next.w > east.to.z + east.w)
+  assert.ok(!w.ramps.some((r) => r.from.y === 0 && r.from.x === 14 && r.from.z === 62))
+  const { southGate } = await import('../../../src/stations/osaka/station/southGate.ts')
+  const scene = new T.Scene()
+  southGate(scene)
+  daimaruLowArt(scene)
+  scene.updateMatrixWorld(true)
+  const guide = await makeGuide(w, read)
+  t.after(guide.dispose)
+  const watches = pin('daimaruRolex1f')
+  const cosmetics = pin('daimaruCosmetics2f')
+  for (const d of [-1, 1]) {
+    const offset = beltCenter(east, d)
+    assert.equal(beltAt(east, offset), d)
+    const path = d > 0 ? guide(cosmetics)(watches) : guide(watches)(cosmetics)
+    assert.ok(path.length && path.every((q) => !w.paid(q)))
+    const ride = path.filter((q) => q.y > east.from.y && q.y < east.to.y)
+    assert.ok(ride.length && ride.every((q) => onRamp(east, q.x, q.z) && beltAt(east, across(east, q.x, q.z)) === d))
+    for (const arrival of [true, false]) {
+      const p = beltLanding(east, d, arrival)
+      assert.equal(w.walkY(p.x, p.y, p.z, 0.4), p.y)
+      assert.ok(!w.paid(p))
+    }
+    for (const height of [0.7, 1.64, 2.04]) {
+      const eye = new T.Vector3().copy(rampPoint(east, 0, offset))
+      const axis = new T.Vector3().copy(rampPoint(east, east.length, offset)).sub(eye)
+      eye.y += height
+      const ray = new T.Raycaster(eye, axis.clone().normalize(), 0, axis.length())
+      assert.equal(ray.intersectObject(scene).length, 0, 'clear paired flight at ' + height)
+    }
+  }
+  for (let x = 8.5; x <= 33; x += 0.25) {
+    assert.equal(w.walkY(x, 0, 79, 0.4), 0, 'watch gallery')
+    assert.equal(w.walkY(x, 6, 86.3, 0.4), 6, 'cosmetics gallery')
+  }
+  for (let z = 72; z <= 79; z += 0.125)
+    assert.equal(w.walkY(8.87, 0, z, 0.41), 0, 'north–south approach to the local lift')
+  // The 2F cabinet leaves no room to read a sign mounted beyond the landing.
+  const down = beltLanding(east, -1, false)
+  const eye = new T.Vector3(down.x, down.y + 1.61, down.z)
+  const dir = new T.Vector3(east.to.x - 1, east.to.y + 3.45, east.to.z).sub(eye).normalize()
+  const hit = new T.Raycaster(eye, dir, 0, 4).intersectObject(scene)[0]
+  const panel = hit?.object.material.userData.oscAtlasPanels?.find(
+    (p) => hit.uv.x > p.u0 && hit.uv.x < p.u1 && hit.uv.y > p.v0 && hit.uv.y < p.v1,
+  )
+  assert.equal(panel?.id, 'esc-east1to2-down')
 })
 
 test('Phase 3 Lifts: East (#7–10), South Ext through-car (#31–33, absent on B2F) & 2F–3F Shuttle (#34) landings, non-door rejection, LEDs & rides', async (t) => {

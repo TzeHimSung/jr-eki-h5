@@ -794,6 +794,7 @@ export function oscRetailPbr(): OscRetailPbrPalette {
       side: T.FrontSide,
     }),
     clearGlass: new T.MeshStandardMaterial({
+      userData: { glazing: true },
       name: 'OSC Shared Clear Architectural Glass',
       color: 0xb6d4de,
       transparent: true,

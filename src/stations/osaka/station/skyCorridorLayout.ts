@@ -1,7 +1,8 @@
 import { landing, liftFloor, type LiftBank } from '../../../core/lift.ts'
 import { rampPoint, type Point } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
-import { windJunction } from '../districts/west/inogateLayout.ts'
+import { carillonSouth } from '../districts/north/carillonLayout.ts'
+import { windJunction, windLanding } from '../districts/west/inogateLayout.ts'
 import { atriumLift } from '../lifts/atriumLiftLayout.ts'
 import { southGateBridgeLift } from '../lifts/southGateBridgeLiftLayout.ts'
 
@@ -27,6 +28,13 @@ carillonStair.centerRail = true
 export const westStair = g.stairs(6, -127.4, -70.4, -127.4, -57.6, 1.82)
 westStair.landings = { count: 1, length: 1.56 }
 westStair.centerRail = true
+// The two open stair flights cross the 2F perimeter above head height.
+// Meet the ends of the steel deck panels; at #66 stop under the low stringer.
+export const skyStairGuards = [
+  { x0: -129.49, x1: -125.31, z: windLanding.south, y: westStair.from.y },
+  { x0: 132.45, x1: 139.8, z: carillonSouth, y: carillonStair.from.y },
+]
+for (const { x0, x1, z, y } of skyStairGuards) g.block(y, (x0 + x1) / 2, z, x1 - x0, 0.15, 0, 1.12)
 export const westStairSigns: Point[] = [
   [westStair.from.x - westStair.w - 0.38, westStair.from.z + 0.24],
   [westStair.to.x - westStair.w - 0.36, westStair.to.z + 0.25],
@@ -42,6 +50,17 @@ export const atriumFlights = [
   ...[-14.15, 6.65].map((x) => g.stairs(0, x, -71.6, x, -82.4, 1.88, 'pair')),
 ]
 atriumFlights[0].direction = 1
+
+// The 2F slab continues under the uphill belts, beside the open 1F well.
+// The automatic rim starts beyond the lower flights, so guard their length here.
+export const atriumWell = { x0: -16.25, x1: 8.75, z0: -82.15, z1: -60, y: 6 }
+for (const [x, lower] of [
+  [atriumWell.x0, atriumFlights[2]],
+  [atriumWell.x1, atriumFlights[3]],
+] as const) {
+  const { y, z0 } = atriumWell
+  g.block(y, x, (z0 + lower.from.z) / 2, 0.15, lower.from.z - z0, 0, 1.12)
+}
 
 // Looking north from South Gate, the steps are west of both escalators.
 export const southBridgeTransfer = [
@@ -82,7 +101,7 @@ g.floor(12, westSpur.west, westSpur.north, westSpur.east, -57.0, 'bridge')
 // The route to J ends on the *outside* of the north wall of the paid
 // restrooms. Only the west restroom opens onto the public gallery.
 export const eastCoinLockers = { x0: 21.75, x1: 30.95, z0: -60.32, z1: -59.32, y: 12, height: 2.12 }
-export const westRestrooms = { x0: -76.0, x1: -66.0, z0: -57.6, z1: -56.95, y: 12, height: 3.4 }
+export const westRestrooms = { x0: -81.6, x1: -63.41, z0: -57.388, z1: -53.225, y: 12, height: 3.4 }
 // Osaka Station City North Information Counter on the 3F North-South Bridge apron
 // (clear of central tactile line x=-2, Atrium escalators at x=-18.55/11.05, and 5F escalator at z=-54).
 export const oscInfoDesk = { x0: -8.4, x1: -4.0, z0: -65.3, z1: -63.7, y: 12, height: 2.45 }
@@ -122,7 +141,8 @@ const westFoot = landing(westCorridorLift, 6)
 export const bridgeGuidance: Point[][] = [
   [eastJunction, [50.6, branchZ], [50.6, -56], [114, -56], [116, -53.2], [129.6, -53.2],
     [eastWarning.x, eastWarning.z]],
-  [[-12, -56], [westTop.x, -56], [westStair.to.x, -56], [westStair.to.x, westApron.north + 0.62]],
+  [[-12,-56],[-58.2,-56],[-60.7,-52.017],[-84.1,-52.017],[-86.6,-56],
+    [westTop.x,-56], [westStair.to.x,-56], [westStair.to.x,westApron.north+0.62]],
   [[westTop.x, -56], [westTop.x, westTop.z], [westTop.x, westTop.z - 1]],
   [[-12, -56], atDesk, infoPoint, [eastBelt.x, branchZ], [16, branchZ], eastJunction, [northLanding.x, northLanding.z]],
   [
@@ -140,7 +160,7 @@ export const transferGuidance: Point[][] = [
   [[southLower.x, southLower.z], [southLower.x, 78], [southStair.from.x, 78], [southStair.from.x, southStair.from.z + 0.62]],
   [[atriumSteps.from.x, -87], [atriumSteps.from.x, atriumSteps.from.z - 0.54]],
 ]
-for (const f of [eastCoinLockers, westRestrooms, oscInfoDesk]) {
+for (const f of [eastCoinLockers, oscInfoDesk]) {
   g.block(f.y, (f.x0 + f.x1) / 2, (f.z0 + f.z1) / 2, f.x1 - f.x0, f.z1 - f.z0, 0, f.height)
 }
 g.pin(
@@ -159,7 +179,11 @@ g.pin(
   '沿连络桥口西侧观景连廊前行，入口在临商场的一侧，背向站台。',
   'On the building side of the west viewing gallery, opposite the trackside windows.',
   {
-    arrival: [{ ...westRestrooms, z0: westRestrooms.z1, z1: westRestrooms.z1 + 2 }],
+    arrival: [{
+      y:westRestrooms.y, z0:westRestrooms.z1, z1:westRestrooms.z1+1.78,
+      x0:(westRestrooms.x0+westRestrooms.x1)/2-2.384,
+      x1:(westRestrooms.x0+westRestrooms.x1)/2+2.384,
+    }],
     aliases: ['厕所', 'トイレ', 'WC'],
   },
 )
@@ -250,12 +274,13 @@ g.pin(
   '大阪ステーションシティ 北インフォメーション 3F',
   '南北连络桥北侧的问讯柜台，受理祈祷室申请。开场时已结束当日服务，旁边的楼层导览仍可查看。',
   'The north information counter also handles prayer room requests. Service has ended at the opening time of the walk; floor directories remain visible.',
-  { arrival: [{ ...oscInfoDesk, z0: oscInfoDesk.z1, z1: oscInfoDesk.z1 + 1.95 }] },
+  { arrival: [{ ...oscInfoDesk, z0: oscInfoDesk.z1, z1: oscInfoDesk.z1 + 1.95 }],
+    aliases: ['祈祷室登记','祈祷室受付','Prayer room registration'] },
 )
 g.pin(
   12,
   -68.0,
-  -53.6,
+  -51.98,
   'westSkyCorridor',
   'view',
   '北楼 3F 西侧空中连廊',
@@ -268,4 +293,4 @@ g.pin(
 // Quiet evening pedestrian flow along both arms of the 3F sky corridor.
 g.lane(12, 54.0, -53.2, 125.0, -52.2, 3)
 g.lane(12, 19.0, -61.8, 50.0, -61.8, 2)
-g.lane(12, -122.0, -53.2, -16.0, -53.2, 3)
+g.lane(12, -122.0, -52.1, -16.0, -52.1, 3)

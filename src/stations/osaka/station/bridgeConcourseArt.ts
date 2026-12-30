@@ -4,14 +4,18 @@ import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import type { Pos } from '../../../core/world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
+import { bridgeDrinks, farePanels } from './bridgeServiceLayout.ts'
+import { bridgeServiceArt } from './bridgeServiceArt.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
+import { servicePanel } from './serviceScreens.ts'
+import { bridgeBanks } from './platformAccess.ts'
+import { bridgePaid, express } from './jrStandsLayout.ts'
 import { jrDisplays } from '../signage/jrMediaLayout.ts'
 import { ribbedMetal } from './atriumLining.ts'
 import {
   bridgeBenches,
-  bridgeFareBooths,
   bridgePaidColumns,
   bridgeSouthUnderKiosk,
-  bridgeVendingBanks,
   southGateDirectoryPillar,
 } from './concourseFacilityLayout.ts'
 import {
@@ -46,6 +50,7 @@ const stoneMat = new T.MeshStandardMaterial({
 })
 
 const clearGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0x9ac0ce,
   transparent: true,
   opacity: 0.14,
@@ -303,8 +308,8 @@ function paidIcocaAndAed(b: Batch) {
     { pxPerMeter: 260, lit: true, name: '3F ICOCA charge sky banner', theme: 'jrWhite', role: 'fascia' },
   )
 
-  const fareHeaderMat = signMaterial(
-    'bridge-icoca-fare-header',
+  const fareHeaderMat = (charge:boolean)=>signMaterial(
+    charge?'bridge-icoca-charge-header':'bridge-icoca-fare-header',
     2.64,
     0.46,
     (c, cw, ch) => {
@@ -312,10 +317,10 @@ function paidIcocaAndAed(b: Batch) {
       c.fillRect(0, 0, cw, ch)
       c.fillStyle = '#ffd400'
       c.fillRect(0, 0, cw, 10)
-      label(c, 'のりこし精算機', cw * 0.5, ch * 0.4, ch * 0.42, '#ffffff', 820, 'center', cw * 0.9)
-      label(c, 'Fare Adjustment · IC Charge', cw * 0.5, ch * 0.78, ch * 0.23, '#d7ebff', 600, 'center', cw * 0.9)
+      label(c, charge?'チャージ機':'のりこし精算機', cw * 0.5, ch * 0.4, ch * 0.42, '#ffffff', 820, 'center', cw * 0.9)
+      label(c, charge?'IC Charge':'Fare Adjustment', cw * 0.5, ch * 0.78, ch * 0.23, '#d7ebff', 600, 'center', cw * 0.9)
     },
-    { pxPerMeter: 320, lit: true, name: '3F Fare Adjustment header', theme: 'jrDark', role: 'fascia' },
+    { pxPerMeter: 320, lit: true, name: charge?'3F IC Charge header':'3F Fare Adjustment header', theme: 'jrDark', role: 'fascia' },
   )
 
   const mascotPanelMat = signMaterial(
@@ -383,8 +388,32 @@ function paidIcocaAndAed(b: Batch) {
     { pxPerMeter: 420, lit: true, name: '3F Paid AED cabinet', theme: 'alert', role: 'facility' },
   )
 
-  for (const booth of bridgeFareBooths) {
-    const { x, y, z, w, d, h, kind } = booth
+  // Printed guide cards flank the south bank. Keep them separate
+  // from the LCDs and do not fabricate fares or a live IC balance.
+  const instructions = (ic:boolean)=>signMaterial('bridge-fare-side-'+Number(ic),.82,1.338,(c,w,h)=>{
+    const accent=ic?'#1280ad':'#236541'
+    c.fillStyle='#f6f3ec'
+    c.fillRect(0,0,w,h)
+    c.fillStyle=accent
+    c.fillRect(0,0,w,h*.206)
+    label(c,ic?'IC カード':'きっぷ',w/2,h*.075,h*.076,'#ffffff',760,'center',w*.88)
+    label(c,ic?'IC Card':'Ticket',w/2,h*.159,h*.049,'#f0f7f4',610,'center')
+    c.fillStyle=ic?'#bce1f1':'#e8d6ab'
+    c.beginPath()
+    c.roundRect(w*.122,h*.313,w*.756,h*.282,h*.027)
+    c.fill()
+    c.fillStyle=accent
+    c.fillRect(w*.122,h*.347,w*.756,h*.019)
+    label(c,ic?'ICOCA':'大阪',w/2,h*.454,h*.076,accent,820,'center',w*.679)
+    if(!ic)label(c,'OSAKA',w/2,h*.538,h*.034,accent,670,'center')
+    c.fillStyle='#c4c7c8'
+    c.fillRect(w*.084,h*.684,w*.832,h*.004)
+    label(c,ic?'IC カード精算':'のりこし精算',w/2,h*.791,h*.071,'#18324d',740,'center',w*.91)
+    label(c,'Fare Adjustment',w/2,h*.89,h*.041,'#254664',660,'center',w*.9)
+  },{name:'Bridge fare guide',theme:'jrWhite',role:'fare-guide',pxPerMeter:314})
+
+  for(const {booth,middle:nicheCenterZ,terminals,aedZ} of farePanels){
+    const { x, y, z, w, d, h } = booth
     const frontX = x + w / 2 // faces East (+X) into the paid concourse
     // Sky-blue ICOCA surround enclosure
     b.block(x, y + h / 2, z, w - 0.06, h, d, 0x8cd4f0, stoneMat)
@@ -394,24 +423,24 @@ function paidIcocaAndAed(b: Batch) {
     b.wall(frontX + 0.015, y + h - 0.38, z, d - 0.16, 0.68, pi / 2, icocaBannerMat)
 
     // Recessed fare-adjustment machine niche (strictly non-coplanar stepped X planes)
-    const machineCount = 2
-    const nicheCenterZ = kind === 'icocaChargeAed' ? z - 0.58 : z
     b.block(frontX - 0.13, y + 1.18, nicheCenterZ, 0.22, 1.98, 2.74, 0x1e2c3e, steel)
-    b.wall(frontX + 0.025, y + 2.02, nicheCenterZ, 2.64, 0.46, pi / 2, fareHeaderMat)
+    const charge=booth.kind==='icocaChargeAed'
+    b.wall(frontX + 0.025, y + 2.02, nicheCenterZ, 2.64, 0.46, pi / 2, fareHeaderMat(charge))
     b.wall(frontX + 0.025, y + 0.32, nicheCenterZ, 2.64, 0.48, pi / 2, mascotPanelMat)
 
-    for (let i = 0; i < machineCount; i++) {
-      const mz = nicheCenterZ + (i - 0.5) * 1.18
+    for (const {z:mz} of terminals) {
       b.block(frontX - 0.13, y + 1.16, mz, 0.26, 1.16, 0.98, 0x1c3d6e, steel)
       b.block(frontX - 0.11, y + 1.68, mz, 0.28, 0.16, 1.0, 0xf2c822, solid)
-      b.block(frontX + 0.025, y + 1.32, mz, 0.02, 0.42, 0.58, 0xd4f1ff, glow)
+      servicePanel(b,charge?'charge':'fare',frontX+0.029,y+1.32,mz,0.58,0.42,pi/2)
       b.block(frontX + 0.05, y + 0.96, mz, 0.08, 0.1, 0.68, silver, steel)
-      b.block(frontX + 0.025, y + 1.12, mz + 0.32, 0.02, 0.12, 0.14, 0x45c8ff, glow)
+      b.block(frontX + 0.025, y + 1.08, mz + 0.381, 0.02, 0.16, 0.18, 0x26313b, steel)
+      servicePanel(b,'reader',frontX+.046,y+1.08,mz+.381,.15,.119,pi/2)
+      b.block(frontX+.026,y+.783,mz,.031,.126,.734,darkFrame,steel)
+      b.block(frontX+.049,y+.806,mz,.019,.023,.533,0x7df7b4,glow)
+      b.block(frontX+.049,y+.718,mz,.055,.036,.567,silver,steel)
     }
 
-    if (kind === 'icocaChargeAed') {
-      // Dedicated red-and-white AED cabinet on the south flank (closest to the Bridge Gate!)
-      const aedZ = z + 1.56
+    if (aedZ!==undefined) {
       b.block(frontX + 0.02, y + 1.38, aedZ, 0.24, 0.84, 0.64, 0xd8322b, steel)
       b.wall(frontX + 0.15, y + 1.38, aedZ, 0.54, 0.72, pi / 2, aedFaceMat)
       b.block(frontX + 0.06, y + 1.88, aedZ, 0.12, 0.12, 0.12, 0xff5a50, glow)
@@ -420,7 +449,8 @@ function paidIcocaAndAed(b: Batch) {
       for (const s of sides) {
         const pz = z + s * 2.02
         b.block(frontX - 0.01, y + 1.36, pz, 0.06, 1.48, 0.96, 0x1c3f6e, steel)
-        b.block(frontX + 0.025, y + 1.36, pz, 0.02, 1.36, 0.84, 0xe8f6ff, glow)
+        b.wall(frontX+.026,y+1.36,pz,.82,1.338,pi/2,instructions(s>0))
+        b.block(frontX+.038,y+1.36,pz,.011,1.344,.824,0xe2f0eb,clearGlass)
       }
     }
   }
@@ -440,18 +470,7 @@ function curicoAndBenches(b: Batch) {
       c.fillRect(0, 0, cw, ch * 0.14)
       label(c, 'CURICO', cw * 0.5, ch * 0.075, ch * 0.078, '#ffffff', 860, 'center')
       // Lit multi-row beverage showcase window
-      c.fillStyle = '#dff1fb'
-      c.fillRect(cw * 0.07, ch * 0.17, cw * 0.86, ch * 0.44)
-      const colors = ['#2b8c4e', '#e34234', '#f2a81d', '#1c72b8', '#6a4632', '#90c8e8', '#c63b64']
-      for (let r = 0; r < 3; r++) {
-        const sy = ch * (0.28 + r * 0.13)
-        c.fillStyle = '#b4c2cc'
-        c.fillRect(cw * 0.08, sy, cw * 0.84, 4)
-        for (let col = 0; col < 7; col++) {
-          c.fillStyle = colors[(r * 3 + col) % colors.length]
-          c.fillRect(cw * (0.1 + col * 0.115), sy - ch * 0.085, cw * 0.08, ch * 0.08)
-        }
-      }
+      drinkDisplay(c,cw*.071,ch*.163,cw*.858,ch*.461,1)
       // Selection buttons & ICOCA touch reader
       c.fillStyle = '#25313e'
       c.fillRect(cw * 0.08, ch * 0.64, cw * 0.52, ch * 0.14)
@@ -465,24 +484,25 @@ function curicoAndBenches(b: Batch) {
     { pxPerMeter: 320, lit: true, name: 'JR West CURICO vending', theme: 'jrWhite', role: 'vending' },
   )
 
-  for (const bank of bridgeVendingBanks) {
-    const yaw = bank.face === 'east' ? pi / 2 : bank.face === 'west' ? -pi / 2 : 0
-    const isEW = bank.face === 'east' || bank.face === 'west'
-    const span = isEW ? bank.d : bank.w
-    const depth = isEW ? bank.w : bank.d
-    const sin = Math.sin(yaw)
-    const cos = Math.cos(yaw)
-    const machineW = (span - 0.24) / bank.count
-
-    // Backing surround frame
-    b.block(bank.x, bank.y + bank.h / 2, bank.z, bank.w, bank.h, bank.d, bank.kind === 'marbleBay' ? 0xd9d5cb : 0x2f3b47, steel)
-    for (let i = 0; i < bank.count; i++) {
-      const offset = -span / 2 + 0.12 + (i + 0.5) * machineW
-      const mx = bank.x + offset * cos
-      const mz = bank.z - offset * sin
-      const fx = mx + sin * (depth / 2 + 0.018)
-      const fz = mz + cos * (depth / 2 + 0.018)
-      b.wall(fx, bank.y + bank.h * 0.5, fz, Math.min(0.96, machineW - 0.08), bank.h - 0.14, yaw, curicoFace)
+  for(const {bank,yaw,bottles,publicBay} of bridgeDrinks){
+    if(publicBay) {
+      b.block(bank.x+0.36,13.39,bank.z,0.123,2.741,bank.d,0xdfd8cb,stoneMat)
+      b.block(bank.x,14.352,bank.z,bank.w,0.342,bank.d,0xe6e0d4,stoneMat)
+      b.block(bank.x-0.435,14.19,bank.z,0.051,0.034,bank.d-0.07,0xfff3ca,glow)
+      b.block(bank.x,12.67,bank.z+1.224,0.792,1.308,0.594,0x939386,steel)
+      for(const z of [bank.z+1.123,bank.z+1.357])
+        b.block(bank.x-0.403,13.14,z,0.032,0.112,0.157,0x272c29,steel)
+    }
+    for(const {x,z,cx,cz,w} of bottles) {
+      const d=yaw===0?bank.d:bank.w
+      const sy=bank.y+bank.h/2
+      b.block(cx,sy,cz,w+0.052,bank.h,d,publicBay?0xe2ded5:0x373c43,steel,yaw)
+      b.wall(x,sy,z,w,bank.h-0.14,yaw,curicoFace)
+      const along=.28*w
+      servicePanel(b,'reader',x+along*Math.cos(yaw)+.016*Math.sin(yaw),sy-.21*(bank.h-.14),
+        z-along*Math.sin(yaw)+.016*Math.cos(yaw),w*.27,(bank.h-.14)*.128,yaw)
+      b.block(x+Math.sin(yaw)*0.018,sy+bank.h*0.091,z+Math.cos(yaw)*0.018,
+        w*0.861,bank.h*0.43,0.018,0xd2e5e9,clearGlass,yaw)
     }
   }
 
@@ -512,47 +532,57 @@ function curicoAndBenches(b: Batch) {
   }
 }
 
-// ── 5. East-Edge (x=34.0) Full-Height Glass Platform-Overlook Frames & Track Plaques ──
-function eastPlatformOverlook(b: Batch) {
-  const xGlass = 34.08
-  // Clear all 6 escalator throats, DELI CAFE Express (z∈[-32.55,-21.55]) & iicot (z∈[25.15,33.35])
-  const spans: readonly [number, number][] = [
-    [-58.9, -54.82],
-    [-51.28, -37.21],
-    [-33.67, -32.55],
-    [-21.55, -18.19],
-    [-14.65, 0.69],
-    [4.23, 18.2],
-    [21.74, 25.15],
-    [33.35, 37.84],
-    [41.38, 46.0],
-  ]
+// The glass is structural and can be seen along the tracks even when the
+// signs and machines in the concourse are outside their local detail range.
+const eastFlights = [...bridgeBanks.values()].flat().filter(r=>r.to.x===34)
+  .sort((a,b)=>a.to.z-b.to.z)
 
-  for (const [z0, z1] of spans) {
-    const len = z1 - z0
-    if (len < 0.3) continue
-    const cz = (z0 + z1) / 2
-    b.block(xGlass, 14.58, cz, 0.04, 5.02, len - 0.04, 0x9ac0ce, clearGlass)
-    for (const hy of [13.18, 15.66, 17.04]) {
-      b.block(xGlass, hy, cz, 0.09, 0.075, len, silver, steel)
+function bridgeWindows(b: Batch) {
+  function frame(x: number, z0: number, z1: number, base: number) {
+    const width = z1-z0, top = 17.092
+    if (width < 0.09) return
+    const cz=(z0+z1)/2, cy=(top+base)/2
+    const n = Math.max(1,Math.round(width/2.42))
+    b.block(x,cy,cz,0.04,top-base,width,0x9ac0ce,clearGlass)
+    for (const y of [base+0.034,13.18,15.62,top-0.039]) {
+      if (y>=base) b.block(x,y,cz,0.093,0.069,width, silver,steel)
     }
-    const bays = Math.max(1, Math.round(len / 2.35))
-    for (let i = 0; i <= bays; i++) {
-      const mz = z0 + (len * i) / bays
-      b.block(xGlass, 14.58, mz, 0.09, 5.06, 0.072, silver, steel)
+    for (let i=0;i<=n;i++) {
+      const z=z0+(width-0.068)*i/n+0.034
+      b.block(x,cy,z,0.098,top-base,0.068,silver,steel)
+      b.block(x+Math.sign(x)*0.055,cy,z,0.014,top-base,0.024,0x6a7578,steel)
     }
   }
+  // The south pair to the plaza has a full-height window on its west,
+  // stopping at the JR/Daimaru jamb, not at the foot of the upper landing.
+  frame(-12.02,-49.59,56.79,12.06)
+  const shop = bridgePaid.find(s=>s.kind==='iicot')!
+  const openings = [
+    ...eastFlights.map(r=>({z:r.to.z, half:r.w+0.104, top:16.22})),
+    ...[express,shop].map(r=>({z:r.z, half:r.width/2, top:r.y+r.height})),
+  ].sort((a,b)=>a.z-b.z)
+  let start=-58.994
+  for(const {z,half,top} of openings) {
+    frame(34.08,start,z-half,12.068)
+    frame(34.08,z-half,z+half,top)
+    start=z+half
+  }
+  frame(34.08,start,45.99,12.068)
+}
+
+function eastPlatformOverlook(b: Batch) {
 
   // Illuminated JR West overhead track plaques above all 6 escalator throats (facing West into concourse)
-  const mouths: readonly [z: number, num: string, code: JrLineCode, jp: string, en: string][] = [
-    [-53.05, '11', 'A', '特急サンダーバード', 'Platform 11 · Thunderbird'],
-    [-35.44, '9・10', 'A', 'JR京都線（新大阪・京都）', 'Platforms 9 & 10 · JR Kyoto Line'],
-    [-16.42, '7・8', 'A', 'JR京都線（高槻・京都）', 'Platforms 7 & 8 · JR Kyoto Line'],
-    [2.46, '5・6', 'A', 'JR神戸線（三ノ宮・姫路）', 'Platforms 5 & 6 · JR Kobe Line'],
-    [19.97, '3・4', 'G', 'JR宝塚線（宝塚・篠山口）', 'Platforms 3 & 4 · JR Takarazuka Line'],
-    [39.61, '1・2', 'O', '大阪環状線（京橋・天王寺）', 'Platforms 1 & 2 · Osaka Loop Line'],
+  const mouths: readonly [num: string, code: JrLineCode, jp: string, en: string][] = [
+    ['11', 'A', '特急サンダーバード', 'Platform 11 · Thunderbird'],
+    ['9・10', 'A', 'JR京都線（新大阪・京都）', 'Platforms 9 & 10 · JR Kyoto Line'],
+    ['7・8', 'A', 'JR京都線（高槻・京都）', 'Platforms 7 & 8 · JR Kyoto Line'],
+    ['5・6', 'A', 'JR神戸線（三ノ宮・姫路）', 'Platforms 5 & 6 · JR Kobe Line'],
+    ['3・4', 'G', 'JR宝塚線（宝塚・篠山口）', 'Platforms 3 & 4 · JR Takarazuka Line'],
+    ['1・2', 'O', '大阪環状線（京橋・天王寺）', 'Platforms 1 & 2 · Osaka Loop Line'],
   ]
-  for (const [z, num, code, jp, en] of mouths) {
+  for (const [i, [num, code, jp, en]] of mouths.entries()) {
+    const z=eastFlights[i].to.z
     const line = JR_LINES[code]
     const w = 3.6
     const h = 0.64
@@ -606,44 +636,64 @@ function nsBridgeHangingSigns(b: Batch) {
   // (3f_ns_bridge_north_sign_osc_info_09.webp; w=7.4 m so every bilingual label has generous breathing room).
   const northW = 7.4
   const northH = 1.06
+  const directions = [
+    { end: 0.19, exit: true, arrow: 'left', jp: 'うめきた公園方面', en: 'For Umekita Park' },
+    { end: 0.36, exit: false, arrow: 'left', jp: 'お手洗', en: 'Restrooms', icon: 'restroom' },
+    { end: 0.56, exit: false, arrow: 'up', jp: 'ルクア · ルクア イーレ', en: 'LUCUA · LUCUA 1100' },
+    { end: 0.78, exit: true, arrow: 'up', jp: '中央北口 (2F)', en: 'North Central Exit' },
+  ] as const
+  const services = [
+    { icon: 'info', arrow: 'upRight', jp: '案内所', en: 'Information' },
+    { icon: 'locker', arrow: 'right', jp: 'コインロッカー', en: 'Coin Lockers' },
+  ] as const
+  const upper = [...directions, ...services]
+  const transit = [
+    { x: 0.155, width: 0.34, badges: ['JR', 'F'], jp: 'うめきた地下口 (B1) · おおさか東線', en: 'Umekita Underground Gate · Osaka Higashi Line' },
+    { x: 0.622, width: 0.36, badges: ['M16', 'HK'], jp: '御堂筋線 · 阪急電車 · 時空の広場 (5F)', en: 'Midosuji Line · Hankyu · Toki-no-Hiroba Plaza' },
+  ] as const
   const northFront = signMaterial(
     'ns-bridge-north-jct-nb',
     northW,
     northH,
     (c, cw, ch) => {
       const splitY = ch * 0.54
-      // Top-left yellow: Umekita Park
-      c.fillStyle = JR.exitBg
-      c.fillRect(0, 0, cw * 0.24, splitY)
-      drawArrow(c, cw * 0.036, splitY * 0.5, splitY * 0.58, 'left', JR.exitInk)
-      label(c, 'うめきた公園方面', cw * 0.072, splitY * 0.37, splitY * 0.34, JR.exitInk, 820, 'left', cw * 0.16)
-      label(c, 'For Umekita Park', cw * 0.072, splitY * 0.74, splitY * 0.22, '#24272d', 600, 'left', cw * 0.16)
-      // Top center-left white: LUCUA / LUCUA 1100 + Restrooms
-      c.fillStyle = '#f5f6f8'
-      c.fillRect(cw * 0.24, 0, cw * 0.3, splitY)
+      // Public restrooms are on the west corridor, not straight on beside LUCUA.
+      let start = 0
+      const white = '#f5f6f8'
+      for (const d of directions) {
+        const x0 = start * cw
+        const x1 = d.end * cw
+        c.fillStyle = d.exit ? JR.exitBg : white
+        c.fillRect(x0, 0, x1 - x0 + 1, splitY)
+        c.fillStyle = '#181b20'
+        if (start) c.fillRect(x0 - 2, 0, 4, splitY)
+        drawArrow(c, x0 + cw * 0.029, splitY * 0.5, splitY * 0.53, d.arrow, JR.exitInk)
+        let left = x0 + cw * 0.056
+        if ('icon' in d) {
+          drawPictogram(c, left + cw * 0.017, splitY * 0.5, splitY * 0.46, d.icon, JR.exitInk, white)
+          left += cw * 0.039
+        }
+        const width = x1 - left - cw * 0.008
+        label(c, d.jp, left, splitY * 0.37, splitY * 0.32, JR.exitInk, 810, 'left', width)
+        label(c, d.en, left, splitY * 0.74, splitY * 0.21, '#24272d', 600, 'left', width)
+        start = d.end
+      }
+      // Two independent pointers above the information desk and east locker aisle.
+      const h = splitY / services.length
+      c.fillStyle = white
+      c.fillRect(cw * start, 0, cw * (1 - start), splitY)
       c.fillStyle = '#181b20'
-      c.fillRect(cw * 0.24 - 2, 0, 4, splitY)
-      drawArrow(c, cw * 0.274, splitY * 0.5, splitY * 0.58, 'up', JR.exitInk)
-      label(c, 'ルクア · ルクア イーレ', cw * 0.308, splitY * 0.37, splitY * 0.34, '#14171c', 800, 'left', cw * 0.18)
-      label(c, 'LUCUA · LUCUA 1100', cw * 0.308, splitY * 0.74, splitY * 0.22, '#343a44', 580, 'left', cw * 0.18)
-      drawPictogram(c, cw * 0.512, splitY * 0.5, splitY * 0.58, 'restroom', '#14171c', '#f5f6f8')
-      // Top center-right yellow: North Central Exit (2F)
-      c.fillStyle = JR.exitBg
-      c.fillRect(cw * 0.54, 0, cw * 0.27, splitY)
-      c.fillStyle = '#181b20'
-      c.fillRect(cw * 0.54 - 2, 0, 4, splitY)
-      drawArrow(c, cw * 0.574, splitY * 0.5, splitY * 0.58, 'up', JR.exitInk)
-      label(c, '中央北口 (2F)', cw * 0.608, splitY * 0.37, splitY * 0.36, JR.exitInk, 820, 'left', cw * 0.19)
-      label(c, 'North Central Exit', cw * 0.608, splitY * 0.74, splitY * 0.22, '#24272d', 600, 'left', cw * 0.19)
-      // Top far-right white: Information & Lockers
-      c.fillStyle = '#f5f6f8'
-      c.fillRect(cw * 0.81, 0, cw * 0.19, splitY)
-      c.fillStyle = '#181b20'
-      c.fillRect(cw * 0.81 - 2, 0, 4, splitY)
-      drawPictogram(c, cw * 0.848, splitY * 0.5, splitY * 0.56, 'info', '#14171c', '#f5f6f8')
-      label(c, '案内所', cw * 0.88, splitY * 0.37, splitY * 0.34, '#14171c', 800, 'left', cw * 0.085)
-      label(c, 'Info', cw * 0.88, splitY * 0.74, splitY * 0.22, '#343a44', 600, 'left', cw * 0.085)
-      drawArrow(c, cw * 0.972, splitY * 0.5, splitY * 0.52, 'upRight', JR.exitInk)
+      c.fillRect(cw * start - 2, 0, 4, splitY)
+      c.fillRect(cw * start, h - 1, cw * (1 - start), 2)
+      for (const [i, s] of services.entries()) {
+        const mid = (i + 0.5) * h
+        drawPictogram(c, cw * (start + 0.023), mid, h * 0.77, s.icon, JR.exitInk, white)
+        const left = cw * (start + 0.046)
+        const width = cw * 0.953 - left
+        label(c, s.jp, left, mid - h * 0.18, h * 0.48, JR.exitInk, 800, 'left', width)
+        label(c, s.en, left, mid + h * 0.23, h * 0.31, '#343a44', 600, 'left', width)
+        drawArrow(c, cw * 0.977, mid, h * 0.66, s.arrow, JR.exitInk)
+      }
 
       // Bottom dark transit row: Umekita Gate, Osaka Higashi Line, Midosuji Line, Hankyu, Toki-no-Hiroba
       c.fillStyle = JR.darkBg
@@ -651,18 +701,21 @@ function nsBridgeHangingSigns(b: Batch) {
       const rowH = ch - splitY
       const rowY = splitY + rowH * 0.5
       drawArrow(c, cw * 0.036, rowY, rowH * 0.62, 'up', '#ffffff')
-      drawOperatorBadge(c, cw * 0.082, rowY, rowH * 0.58, 'JR')
-      drawOperatorBadge(c, cw * 0.122, rowY, rowH * 0.58, 'F')
-      label(c, 'うめきた地下口 (B1) · おおさか東線', cw * 0.155, rowY - rowH * 0.16, rowH * 0.34, '#ffffff', 760, 'left', cw * 0.34)
-      label(c, 'Umekita Underground Gate · Osaka Higashi Line', cw * 0.155, rowY + rowH * 0.23, rowH * 0.22, '#cfd6df', 540, 'left', cw * 0.34)
       c.fillStyle = '#4a505c'
       c.fillRect(cw * 0.51, splitY + rowH * 0.14, 3, rowH * 0.72)
-      drawOperatorBadge(c, cw * 0.548, rowY, rowH * 0.58, 'M16')
-      drawOperatorBadge(c, cw * 0.588, rowY, rowH * 0.58, 'HK')
-      label(c, '御堂筋線 · 阪急電車 · 時空の広場 (5F)', cw * 0.622, rowY - rowH * 0.16, rowH * 0.34, '#ffffff', 760, 'left', cw * 0.36)
-      label(c, 'Midosuji Line · Hankyu · Toki-no-Hiroba Plaza', cw * 0.622, rowY + rowH * 0.23, rowH * 0.22, '#cfd6df', 540, 'left', cw * 0.36)
+      for (const t of transit) {
+        drawOperatorBadge(c, cw * (t.x - 0.073), rowY, rowH * 0.58, t.badges[0])
+        drawOperatorBadge(c, cw * (t.x - 0.033), rowY, rowH * 0.58, t.badges[1])
+        label(c, t.jp, cw * t.x, rowY - rowH * 0.16, rowH * 0.34, '#ffffff', 760, 'left', cw * t.width)
+        label(c, t.en, cw * t.x, rowY + rowH * 0.23, rowH * 0.22, '#cfd6df', 540, 'left', cw * t.width)
+      }
     },
-    { pxPerMeter: 210, maxW: 1536, lit: true, name: '3F Bridge north junction northbound', theme: 'jrDark', role: 'umeda-wayfinding' },
+    {
+      pxPerMeter: 210, maxW: 1536, lit: true, name: '3F Bridge north junction northbound',
+      theme: 'jrDark', role: 'umeda-wayfinding',
+      arrows: [...upper.map((d) => d.arrow), 'up'],
+      texts: [...upper, ...transit].flatMap((d) => [d.jp, d.en]),
+    },
   )
   const northBack = jrSplitBoard(
     'ns-bridge-north-jct-sb',
@@ -678,40 +731,41 @@ function nsBridgeHangingSigns(b: Batch) {
   // Placed at z=-64.2 (under ovalSoffit y=16.847 across full width, cleanly 0.17 m above oscInfoDesk cap)
   placeDualHanging(b, -6.2, 15.36, -64.2, northW, northH, 16.84, northFront, northBack)
 
-  // 2) North corridor directional sign (z = -26.0, x = -4.2)
-  umedaHangingSign(b, {
-    x: -4.2,
-    y: 15.22,
-    z: -26.0,
-    w: 5.0,
-    h: 0.84,
-    rot: pi,
-    ceilingY: 17.2,
-    theme: 'jrDark',
-    front: {
-      jp: 'JR線のりば（連絡橋口） · サウスゲートビル',
-      en: 'JR Lines (Bridge Gate) · South Gate Bldg.',
-      arrow: 'upRight',
-      arrowSide: 'right',
-      badges: ['JR'],
-    },
-    back: {
+  // 2) From the north, turn southeast for the fare gates or keep south for the department store.
+  const midW = 5
+  const midH = 0.84
+  const midSouthbound = jrSplitBoard(
+    'ns-bridge-north-mid-sb',
+    midW,
+    midH,
+    [
+      { tone: 'dark', weight: 1.2, arrow: 'upLeft', badges: ['JR'], jp: 'JR線のりば（連絡橋口）', en: 'JR Lines (Bridge Gate)' },
+      { tone: 'transfer', arrow: 'up', jp: 'サウスゲートビル', en: 'South Gate Bldg.' },
+    ],
+    '3F Bridge north mid sign southbound',
+  )
+  const midNorthbound = umedaFaceMaterial(
+    {
       jp: 'ルクア・ルクア イーレ · 時空の広場 · うめきた公園',
       en: 'LUCUA · LUCUA 1100 · Toki-no-Hiroba · Umekita Park',
       arrow: 'up',
-      theme: 'osc',
     },
-    name: '3F Bridge north mid sign',
-  })
+    midW,
+    midH,
+    'osc',
+    '3F Bridge north mid sign northbound',
+  )
+  placeDualHanging(b, -4.2, 15.22, -26, midW, midH, 17.2, midNorthbound, midSouthbound)
 
   // 3) Bridge Gate North Banner (3f_ns_bridge_north_gate_sign_07.webp)
+  // Both banners are west of the gates: east is right when walking north, left when walking south.
   umedaHangingSign(b, {
     x: 2.8,
     y: 15.18,
     z: -9.5,
     w: 4.2,
     h: 0.72,
-    rot: pi,
+    rot: 0,
     ceilingY: 17.2,
     theme: 'jrDark',
     front: {
@@ -744,8 +798,8 @@ function nsBridgeHangingSigns(b: Batch) {
     front: {
       jp: 'JR大阪駅 連絡橋口',
       en: 'JR Osaka Sta. (Bridge Gate)',
-      arrow: 'left',
-      arrowSide: 'left',
+      arrow: 'right',
+      arrowSide: 'right',
       icons: ['train'],
     },
     back: {
@@ -863,15 +917,6 @@ function placeDualHanging(
 
 // ── 7. North-South Bridge Architecture: Under-Escalator Kiosk, Marble Wall, Fire Hydrants & West Windows ──
 function nsBridgeDetails(b: Batch) {
-  // Full-height west curtain-wall mullions along x=-12.02 (z∈[-49.2, 41.0]) matching real photos
-  b.block(-12.02, 14.58, -4.1, 0.04, 5.04, 90.2, 0x9ac0ce, clearGlass)
-  for (const hy of [13.2, 15.55, 17.08]) {
-    b.block(-12.02, hy, -4.1, 0.09, 0.075, 90.2, silver, steel)
-  }
-  for (let z = -49.0; z <= 41.0; z += 2.5) {
-    b.block(-12.02, 14.58, z, 0.09, 5.08, 0.072, silver, steel)
-  }
-
   // South under-escalator white enclosure + embedded touchscreen kiosk + dual LCDs + recycling unit
   const uk = bridgeSouthUnderKiosk
   const faceX = uk.x + uk.w / 2 // -2.90, facing East (+X) into the bridge walkway
@@ -882,54 +927,12 @@ function nsBridgeDetails(b: Batch) {
   b.block(faceX + 0.12, uk.y + uk.h - 0.38, uk.z, 0.06, 0.036, uk.d - 0.16, 0xfff2d6, glow)
 
   // Dual stacked wall-mounted info LCD screens (z = 43.1)
-  const dualLcdMat = signMaterial(
-    'bridge-south-under-lcd',
-    0.78,
-    0.46,
-    (c, cw, ch) => {
-      const g = c.createLinearGradient(0, 0, cw, ch)
-      g.addColorStop(0, '#143b6b')
-      g.addColorStop(1, '#2260a8')
-      c.fillStyle = g
-      c.fillRect(0, 0, cw, ch)
-      c.fillStyle = '#ffd400'
-      c.fillRect(0, 0, cw, 10)
-      label(c, 'OSAKA STATION CITY', cw * 0.5, ch * 0.34, ch * 0.2, '#ffffff', 780, 'center', cw * 0.9)
-      label(c, 'サウスゲート・大丸梅田 3F', cw * 0.5, ch * 0.68, ch * 0.22, '#ffe9a3', 700, 'center', cw * 0.9)
-    },
-    { pxPerMeter: 360, lit: true, name: '3F South under-escalator LCD', theme: 'osc', role: 'info-screen' },
-  )
-  for (const ly of [13.26, 13.86]) {
+  for (const [i,ly] of [13.26,13.86].entries()) {
     b.block(faceX + 0.015, ly, 43.1, 0.06, 0.52, 0.84, 0x1a1e24, steel)
-    b.wall(faceX + 0.052, ly, 43.1, 0.78, 0.46, pi / 2, dualLcdMat)
+    servicePanel(b,i===0?'south':'plaza', faceX + 0.052, ly, 43.1, 0.78, 0.46, pi / 2)
   }
-
-  // Embedded interactive touchscreen information kiosk (z = 44.5)
-  const touchMat = signMaterial(
-    'bridge-south-touch-kiosk',
-    0.84,
-    1.16,
-    (c, cw, ch) => {
-      c.fillStyle = '#1b222c'
-      c.fillRect(0, 0, cw, ch)
-      c.fillStyle = '#ffd400'
-      c.fillRect(0, 0, cw, ch * 0.14)
-      label(c, '駅構内・周辺ガイド', cw * 0.5, ch * 0.075, ch * 0.068, '#14161a', 800, 'center', cw * 0.9)
-      c.fillStyle = '#eaf5fc'
-      c.fillRect(cw * 0.08, ch * 0.18, cw * 0.84, ch * 0.52)
-      c.fillStyle = '#2476c4'
-      c.fillRect(cw * 0.14, ch * 0.24, cw * 0.72, ch * 0.14)
-      label(c, 'TOUCH MAP · 3F', cw * 0.5, ch * 0.31, ch * 0.065, '#ffffff', 760, 'center')
-      c.fillStyle = '#f2b82e'
-      c.fillRect(cw * 0.14, ch * 0.44, cw * 0.34, ch * 0.2)
-      c.fillStyle = '#3ea87b'
-      c.fillRect(cw * 0.52, ch * 0.44, cw * 0.34, ch * 0.2)
-      label(c, '日本語 / EN / 中文 / 한국어', cw * 0.5, ch * 0.84, ch * 0.055, '#dce5ef', 600, 'center', cw * 0.9)
-    },
-    { pxPerMeter: 360, lit: true, name: '3F South touchscreen kiosk', theme: 'osc', role: 'kiosk' },
-  )
   b.block(faceX + 0.04, 13.28, 44.5, 0.14, 1.32, 0.98, silver, steel)
-  b.wall(faceX + 0.118, 13.28, 44.5, 0.84, 1.16, pi / 2, touchMat)
+  servicePanel(b,'map',faceX+0.118,13.28,44.5,0.84,1.16,pi/2)
 
   // Recessed 3-slot stainless recycling & umbrella station (z = 45.85)
   b.block(faceX + 0.02, 12.68, 45.85, 0.18, 1.08, 1.18, 0x5c6268, steel)
@@ -1138,7 +1141,12 @@ function northWest3fPortals(b: Batch) {
   for (const mz of [-62.75, -61.6, -60.45]) {
     b.block(lx + 0.04, 14.1, mz, 0.07, 4.2, 0.08, 0x262426, steel)
   }
-  const officeSign = signMaterial(
+  b.block(lx + 0.04, 14.88, oz, 0.09, 0.7, 4.24, 0x222022, steel)
+  b.wall(lx + 0.095, 14.88, oz, 4.1, 0.62, pi / 2, officeTowerSign())
+}
+
+function officeTowerSign() {
+  return signMaterial(
     'office-tower-3f-portal-sign',
     4.1,
     0.62,
@@ -1153,17 +1161,24 @@ function northWest3fPortals(b: Batch) {
     },
     { pxPerMeter: 300, lit: true, name: 'Office Tower 14-27F 3F entrance', theme: 'osc', role: 'fascia' },
   )
-  b.block(lx + 0.04, 14.88, oz, 0.09, 0.7, 4.24, 0x222022, steel)
-  b.wall(lx + 0.095, 14.88, oz, 4.1, 0.62, pi / 2, officeSign)
+}
 
-  // South walkway Office Tower dark-framed recessed doorway along West Sky Corridor corner (3f_north_officetower_doorway_walkway_13.webp)
-  const sx = -29.2
-  const sz = -57.54
-  b.block(sx, 14.3, sz, 4.8, 4.6, 0.14, 0x2d2928, steel)
-  b.block(sx, 13.42, sz + 0.04, 2.8, 2.74, 0.04, 0xebdfc6, glow)
-  b.block(sx, 13.42, sz + 0.06, 2.84, 2.76, 0.025, 0x6f8b99, clearGlass)
-  b.block(sx, 13.42, sz + 0.08, 0.06, 2.78, 0.05, 0x222022, steel)
-  b.wall(sx, 15.18, sz + 0.09, 3.8, 0.56, 0, officeSign)
+// The closed return facing the gallery occupies its own facade bay, not a retail window.
+export function officeTowerBay(b: Batch, x: number, z: number) {
+  const frame = 0x2d2928
+  b.block(x, 15.69, z + 0.06, 4.8, 1.82, 0.14, frame, steel)
+  b.wall(x, 15.18, z + 0.15, 3.8, 0.56, 0, officeTowerSign())
+  b.block(x, 13.39, z, 2.84, 2.78, 0.024, 0xb49e84, stoneMat)
+  b.block(x, 14.617, z + 0.028, 2.8, 0.032, 0.026, 0xffe9bb, glow)
+  b.block(x, 12.044, z + 0.06, 2.84, 0.088, 0.148, bronze, steel)
+  b.block(x, 13.432, z + 0.112, 0.066, 2.7, 0.063, charcoal, steel)
+  for (const s of sides) {
+    b.block(x + s * 1.91, 13.39, z + 0.06, 0.98, 2.78, 0.14, frame, steel)
+    b.block(x + s * 1.414, 13.432, z + 0.109, 0.048, 2.7, 0.063, silver, steel)
+    b.block(x + s * 0.72, 13.432, z + 0.109, 1.398, 2.7, 0.019, 0xacc4c8, clearGlass)
+    b.block(x + s * 0.714, 13.167, z + 0.124, 1.35, 0.042, 0.008, 0xc8cfcb, steel)
+    for (const u of [0.48, 0.94]) b.block(x + s * u, 13.39, z + 0.019, 0.018, 2.77, 0.013, bronze, steel)
+  }
 }
 
 // ── 9. 3F South Gate Illuminated Glass Grid Wall (2026) & Granvia/Daimaru 3F Transition ──
@@ -1670,6 +1685,10 @@ function southGateTransitionLanding(b: Batch) {
 }
 
 export function bridgeConcourseArt(scene: T.Scene) {
+  const services=bridgeServiceArt(scene)
+  const structure = new Batch(scene)
+  bridgeWindows(structure)
+  structure.finish()
   const paidGroup = new T.Group()
   paidGroup.name = '3F Bridge Gate Paid Concourse'
   scene.add(paidGroup)
@@ -1704,6 +1723,7 @@ export function bridgeConcourseArt(scene: T.Scene) {
   )
 
   return (p: Pos) => {
+    services(p)
     const onUpper = p.y >= 2 && p.y <= 24
     paidGroup.visible = onUpper && p.x > -40 && p.x < 95 && p.z > -95 && p.z < 90
     bridgeGroup.visible = onUpper && p.x > -65 && p.x < 55 && p.z > -105 && p.z < 100

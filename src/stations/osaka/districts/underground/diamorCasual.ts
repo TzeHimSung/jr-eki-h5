@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { moduleCanvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import { back, casualEdge, casualLeases, casualPiers } from './diamorLayout.ts'
 import { downlight, glaze, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { tactile } from './metroTactile.ts'
@@ -14,7 +14,7 @@ const bright = 0xfff2d6
 const alabaster = new T.MeshStandardMaterial({
   roughness: 0.28,
   metalness: 0.066,
-  map: canvas(384, 512, (c) => {
+  map: moduleCanvas(384, 512, (c) => {
     const rand = random(1833)
     c.fillStyle = '#efe3d1'
     c.fillRect(0, 0, 384, 512)

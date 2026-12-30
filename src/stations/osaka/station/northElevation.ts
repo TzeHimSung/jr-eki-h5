@@ -360,6 +360,7 @@ function eastWall(g: T.Group) {
   // making every shop floor a single luminous strip.
   const court = carillonWindows()
   const glaze = new T.MeshStandardMaterial({
+    userData: { glazing: true },
     color: 0x84a6ad,
     transparent: true,
     opacity: 0.17,

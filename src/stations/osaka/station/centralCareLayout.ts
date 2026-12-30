@@ -63,7 +63,11 @@ export function careSuite(plan: Plan, site: SuiteSite) {
     -side*(inner-1.391), changing.v, 1.18, 1.28,
     infant ? '换尿布台' : '成人护理台', infant ? 'Baby Changing Table' : 'Adult Changing Bench',
     infant ? 'おむつ交換台' : '大型多目的シート', infant ? ['尿布台','おむつ替え'] : ['多用途台','介護ベッド'])
-  const ostomyPoint = service('Ostomy',ostomy.u,back+1.278,1.16,1.05,
+  // In a short room the extended changing bench reaches the basin's
+  // approach. Stand beside its end, clear of both fixtures.
+  const basinV=back+1.278
+  const approachU=basinV>changing.v-changing.d/2-0.32 ? -side*(inner-1.238) : ostomy.u
+  const ostomyPoint = service('Ostomy',approachU,basinV,1.16,1.05,
     '造口清洗台','Ostomy Basin','オストメイト用設備',['オストメイト','ostomate'])
   g.pin(y,side*0.38,-1.337,door.id,'rail',zh+' · 无障碍洗手间',
     en+' · Accessible Restroom',jp+' 車椅子対応トイレ',

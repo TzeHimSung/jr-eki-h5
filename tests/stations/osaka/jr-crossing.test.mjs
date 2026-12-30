@@ -24,7 +24,11 @@ test('The station directory names six tenants on M2, not a fictitious shop in ba
       const x = (s.x0 + s.x1) / 2,
         z = (s.z0 + s.z1) / 2
       assert.equal(s.y, 3)
-      assert.equal(w.walkY(x, 3, z, 0.07), undefined, [s.name, x, z].join())
+      if(s.kind==='heart' || s.kind==='bagel') {
+        assert.equal(w.walkY(x,3,z,0.35),3,[s.name,x,z].join())
+        assert.ok(w.paid({x,y:3,z}))
+      } else assert.equal(w.walkY(x, 3, z, 0.07), undefined, [s.name, x, z].join())
+      assert.equal(w.walkY(x,3,side>0?s.z0+.1:s.z1-.1,.07),undefined,s.name+' rear wall')
       const front = side > 0 ? s.z1 : s.z0
       for (const u of [s.x0 + 0.26, x, s.x1 - 0.26]) {
         const p = { x: u, y: 3, z: front + side * 0.667 }

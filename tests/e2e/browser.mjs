@@ -75,6 +75,18 @@ async function checkWalkLanguage(page, shot) {
     assert.equal(await page.locator('#destinations button:visible').count(), expected)
     assert.ok(await page.isVisible('[data-place=grandFrontNorth]'))
   }
+  for (const [query, id] of [
+    ['エキマルシェ大阪', 'ekiMarche'],
+    ['EKI MARCHÉ', 'ekiMarche'],
+    ['mido 2F', 'deliLoft'],
+  ]) {
+    await page.fill('#search', query)
+    await page.press('#search', 'Enter')
+    assert.equal(await page.getAttribute('#destinations .selected', 'data-place'), id)
+  }
+  assert.equal(await page.innerText('#floors .active'), 'M2')
+  assert.equal(await page.innerText('[data-place=deliLoft] span'), '2F')
+  assert.match(await page.innerText('#selection small'), /^M2 · Local floor: 2F · /)
   await page.keyboard.press('Tab')
   await page.keyboard.press('e')
   assert.equal(await page.textContent('#info h2'), 'Central North Gate · Atrium Plaza')

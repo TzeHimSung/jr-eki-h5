@@ -25,6 +25,7 @@ const stoneMat = new T.MeshStandardMaterial({
 })
 
 const shaftGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0x9ec0cd,
   transparent: true,
   opacity: 0.24,
@@ -141,7 +142,7 @@ function buildGlassTower(scene: T.Scene) {
       b.block(sx * (hw - 0.045), ly, 0, 0.09 + proud, thick, d + proud, collar ? charcoal : silver, steel)
     }
     for (const sz of sides) {
-      // Leave served doorway sills clear on local +Z (facing West) on B1, 1F, and 2F
+      // The landing is on the north side of this bank.
       if (sz === 1 && doorBaseYs.has(ly)) continue
       b.block(0, ly, sz * (hd - 0.045), w + proud, thick, 0.09 + proud, collar ? charcoal : silver, steel)
     }
@@ -167,7 +168,7 @@ function buildGlassTower(scene: T.Scene) {
     b.pipe(sx * (hw - 0.21), 0.12, -0.26, sx * (hw - 0.21), totalH - 0.15, -0.26, 0.022, steelGray, steel)
   }
 
-  // Full-height panoramic rear glazing (-Z, facing East toward South Gate Plaza & Escalator #62)
+  // Rear glazing faces the outer edge of the plaza.
   b.block(0, totalH / 2, -hd + 0.045, w - 0.22, totalH - 0.24, 0.034, 0xa8cad6, shaftGlass)
   for (const mx of [-0.42, 0.42]) {
     b.block(mx, totalH / 2, -hd + 0.04, 0.048, totalH - 0.16, 0.055, brushed, steel)
@@ -194,38 +195,29 @@ function buildGlassTower(scene: T.Scene) {
   return tower
 }
 
-// Architectural B1 vestibule ceiling cut cleanly around the glass shaft footprint
-// so the B1 lobby beside the diagonal corridor never opens into unclad void.
-function buildB1VestibuleCeiling(scene: T.Scene) {
+// The west hall already supplies the lid. Frame the east opening so that
+// passengers can distinguish it from the adjacent glazed shopfronts.
+function buildB1Vestibule(scene: T.Scene) {
   const g = new T.Group()
-  g.name = 'South Gate Plaza lift B1 vestibule ceiling'
+  g.name = 'South plaza lift B1 approach'
   scene.add(g)
   const b = new Batch(g)
-  const { x0, z0, x1, z1 } = southGateLiftUB1Vestibule
-  const sx0 = southGateLiftU.x - southGateLiftU.shaft.width / 2 - 0.04
-  const sx1 = southGateLiftU.x + southGateLiftU.shaft.width / 2 + 0.04
-  const sz0 = southGateLiftU.z - southGateLiftU.shaft.depth / 2 - 0.04
-  const sz1 = southGateLiftU.z + southGateLiftU.shaft.depth / 2 + 0.04
-  const cy = -2.22
-
-  const strips: [number, number, number, number][] = [
-    [x0, z0, sx0, z1], // West approach lobby
-    [sx1, z0, x1, z1], // East margin behind shaft
-    [sx0, z0, sx1, sz0], // North strip
-    [sx0, sz1, sx1, z1], // South strip
-  ]
-  for (const [ax0, az0, ax1, az1] of strips) {
-    const sw = ax1 - ax0
-    const sd = az1 - az0
-    if (sw <= 0.05 || sd <= 0.05) continue
-    b.block((ax0 + ax1) / 2, cy, (az0 + az1) / 2, sw, 0.14, sd, 0xe5e3dc)
+  const { x0, x1, z0, exitEnd } = southGateLiftUB1Vestibule
+  const z = (z0 + exitEnd) / 2
+  const width = exitEnd - z0
+  const front = -14.55
+  b.block((x0 + x1) / 2, -2.38, z, x1 - x0 - 1, 0.065, 0.14, brushed, steel)
+  for (const lx of [x0 + 1.22, southGateLiftU.x, x1 - 1.21])
+    b.block(lx, -2.423, z, 0.27, 0.025, 0.15, warm, glow)
+  for (const edge of [z0, exitEnd]) {
+    b.block((front + x1) / 2, -4.18, edge, front - x1, 3.64, 0.086, warmStone, stoneMat)
+    b.block(front - 0.03, -4.18, edge, 0.095, 3.64, 0.084, brushed, steel)
   }
-  // Linear architectural trim and recessed warm LED downlights over the B1 approach
-  b.block(27.55, cy - 0.08, 107.7, 0.14, 0.04, 6.4, brushed, steel)
-  for (const lz of [105.5, 107.7, 109.9]) {
-    b.block(27.55, cy - 0.095, lz, 0.24, 0.03, 0.24, charcoal, steel)
-    b.block(27.55, cy - 0.115, lz, 0.17, 0.018, 0.17, 0xfff5de, glow)
-  }
+  b.block((front + x1) / 2, -2.81, z, front - x1, 0.95, width, charcoal, steel)
+  const header = umedaFaceMaterial({
+    jp: 'サウス南エレベーター', en: 'South Lift · Plaza / 2F', icons: ['elevator'], floor: 'B1',
+  }, width - 0.14, 0.67, 'osc', 'South lift B1 passage')
+  b.wall(front + 0.015, -2.87, z, width - 0.14, 0.67, pi / 2, header)
   b.finish(75)
   return g
 }
@@ -452,7 +444,7 @@ function buildCabin(scene: T.Scene, ledMat: T.Material) {
 export function southGateLiftUArt(scene: T.Scene) {
   const led = floorDisplay('1F')
   const tower = buildGlassTower(scene)
-  const b1Ceil = buildB1VestibuleCeiling(scene)
+  const vestibule = buildB1Vestibule(scene)
   const portals = southGateLiftU.levels.map((_, i) => buildPortal(scene, i, led.material))
   const cabin = buildCabin(scene, led.material)
 
@@ -460,7 +452,7 @@ export function southGateLiftUArt(scene: T.Scene) {
     const dist = Math.hypot(p.x - southGateLiftU.x, p.z - southGateLiftU.z)
     const near = dist < 118 && p.y >= -10 && p.y <= 15
     tower.visible = near
-    b1Ceil.visible = dist < 75 && p.y < 1 && p.y >= -10
+    vestibule.visible = dist < 75 && p.y < 1 && p.y >= -10
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
 

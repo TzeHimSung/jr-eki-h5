@@ -20,7 +20,7 @@ export type FacilityBank = {
   readonly d: number
   readonly h: number
   readonly face: 'north' | 'south' | 'east' | 'west'
-  readonly kind: 'fareAndLockers' | 'fare' | 'locker' | 'restroom' | 'bench'
+  readonly kind: 'fareAndLockers' | 'fare' | 'locker' | 'bench'
   readonly titleJp?: string
   readonly titleEn?: string
   readonly local?: 'umekita'
@@ -59,22 +59,6 @@ export const platformFareBanks = [
 ] as const
 export const facilityBanks: readonly FacilityBank[] = [
   ...platformFareBanks,
-  // 3F Bridge Gate Paid Concourse (x in [6, 34], z in [-59, 46]; clear north of B11 at z=-46)
-  // Note: the sky-blue ICOCA fare-adjustment booth moved to its real south-west paid exit corner
-  // in bridgeFareBooths below (rendered with bespoke JR West ICOCA graphics in bridgeConcourseArt.ts).
-  {
-    id: 'bridgePaidNorthWC',
-    y: 12,
-    x: 21.6,
-    z: -58.35,
-    w: 7.4,
-    d: 1.05,
-    h: 3.18,
-    face: 'south',
-    kind: 'restroom',
-    titleJp: '連絡橋口内 お手洗い',
-    titleEn: 'Restrooms · Multi-purpose',
-  },
   umekitaFare, umekitaPaidLocker, umekitaWestBench,
 ] as const
 

@@ -54,6 +54,26 @@ test('The upper flights of outdoor staircases are visible from the ground approa
   }
 })
 
+test('The upper M2 flights still have a visible underside from the 1F aisles under their riders', () => {
+  const stairs = ramps.filter(r => r.from.y === 3 && r.to.y === 6 && r.platform)
+  assert.ok(stairs.length > 20)
+  for (const r of stairs) {
+    const { x, z } = r.from
+    const flight = scene.children.find(g => g.isGroup && g.position.y === 3 &&
+      Math.hypot(g.position.x-x, g.position.z-z) < .01)
+    assert.ok(flight)
+    renderRail(1, { x: x+3*r.dx, y: 0, z: z+3*r.dz })
+    assert.ok(flight.visible, 'flight above the 1F approach ' + [x,z])
+    for (const u of [0.8, 2.6, 4.4]) {
+      const eye = new Vector3(x+u*r.dx, 1.72, z+u*r.dz)
+      const roof = new Raycaster(eye, new Vector3(0,1,0), 0, 4.5).intersectObject(flight,true)[0]
+      assert.ok(roof && roof.point.y < 3 + 3*u/r.length, 'missing underframe at '+[x,z,u])
+    }
+    renderRail(1, { x, y: -6, z })
+    assert.equal(flight.visible, false)
+  }
+})
+
 test('The slope at the north end of M2 stays below the platform, with no track bed through the headroom', async () => {
   const { mezzanineY } = await import('../../../src/stations/osaka/station/jrMezzanine.ts')
   for (const z of [-46, -48.19, -51.11, -53.26, -55]) {
@@ -78,6 +98,21 @@ test('The slope at the north end of M2 stays below the platform, with no track b
   }
   renderRail(2, { x: -38, y: 6, z: -53 })
   assert.ok(scene.getObjectByName('track-11').visible && scene.getObjectByName('island-11').visible)
+})
+
+test('The crossing restaurant ramp stays under track 5 between guide samples, not just at the exact foot positions', async () => {
+  const { mezzanineY, shiotsuruStep } = await import('../../../src/stations/osaka/station/jrMezzanine.ts')
+  const z = shiotsuruStep.front + 0.14
+  for (const x of [-63.98, -60.64]) {
+    const rise = mezzanineY(x, z - 0.49) - 3
+    for (let i = 0; i <= 20; i++) {
+      renderRail(1, { x, z: z - i * 0.49 / 20, y: 3 + rise * i / 20 })
+      assert.ok(!scene.getObjectByName('track-5').visible, 'track bed through the doorway at ' + i)
+      assert.ok(!scene.getObjectByName('island-5').visible)
+    }
+    renderRail(1, { x, z, y: 6 })
+    assert.ok(scene.getObjectByName('track-5').visible && scene.getObjectByName('island-5').visible)
+  }
 })
 
 test('bridge lighting does not cross stair openings above the platform treads', () => {

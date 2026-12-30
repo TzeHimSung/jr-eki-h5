@@ -1,10 +1,13 @@
 import { benchRows, benchHalf, benchHeight } from './platformSeating.ts'
 import * as T from 'three'
-import { glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { context2D } from '../../../core/canvas.ts'
+import type { Pos } from '../../../core/world.ts'
 import { JR, JR_LINES, signMaterial } from '../signage/index.ts'
 import { platformTactileLinks } from './boardingArt.ts'
 import type { Bay } from './platformRoof.ts'
-import type { Platform } from './rail.ts'
+import { clockText, nextDepartures, surroundingDepartures, tracks, trainState, type Platform } from './rail.ts'
+import { drinkDisplay } from '../station/drinkDisplay.ts'
 import {
   platformAeds,
   platformBenches,
@@ -519,22 +522,7 @@ function curicoFace(w: number, h: number) {
       const pad = cw * 0.07
       const winY = ch * 0.16
       const winH = ch * 0.44
-      c.fillStyle = '#dff0f7'
-      c.fillRect(pad, winY, cw - pad * 2, winH)
-      const colors = ['#1e7a3d', '#d93829', '#1f6db5', '#e8a825', '#7c4829', '#4aa8c7', '#f0f2f0']
-      for (let r = 0; r < 3; r++) {
-        const ry = winY + r * (winH / 3)
-        c.fillStyle = '#9db4c0'
-        c.fillRect(pad, ry + winH / 3 - 5, cw - pad * 2, 5)
-        for (let i = 0; i < 7; i++) {
-          const bx = pad + 8 + i * ((cw - pad * 2 - 16) / 7)
-          const bw = (cw - pad * 2 - 16) / 7 - 5
-          c.fillStyle = colors[(i + r * 2) % colors.length]
-          c.fillRect(bx, ry + 10, bw, winH / 3 - 18)
-          c.fillStyle = r === 2 ? '#e64233' : '#1b79c9'
-          c.fillRect(bx, ry + winH / 3 - 10, bw, 5)
-        }
-      }
+      drinkDisplay(c, pad, winY, cw - pad * 2, winH)
       c.fillStyle = '#252c33'
       c.fillRect(pad, ch * 0.64, cw - pad * 2, ch * 0.13)
       c.fillStyle = '#38b5ff'
@@ -552,6 +540,67 @@ function curicoFace(w: number, h: number) {
       role: 'platform-vending',
     },
   )
+}
+
+// Both monitor faces share a small per-visit canvas. These are authored
+// timetable summaries; no camera feed or live operational data is used.
+const monitorFaces = new T.BufferGeometry()
+monitorFaces.setAttribute('position',new T.Float32BufferAttribute([-1,1].flatMap(side=>{
+  const u=side*.315
+  return [u-.19,-.12,0, u+.19,-.12,0, u+.19,.12,0, u-.19,.12,0]
+}),3))
+monitorFaces.setAttribute('uv',new T.Float32BufferAttribute([
+  0,0,.499,0,.499,1,0,1, .501,0,1,0,1,1,.501,1,
+],2))
+monitorFaces.setIndex([0,1,2,0,2,3,4,5,6,4,6,7])
+
+function dutyDisplay(b:Bay,s:StaffBoothSpec) {
+  const map=canvas(384,120,()=>{})
+  const c=context2D(map.image)
+  const material=new T.MeshBasicMaterial({map,toneMapped:false})
+  material.name='Platform duty '+s.platform
+  b.block(-.735,.96,-.106,1,1,1,0xffffff,material,0,0,0,monitorFaces)
+  const lines=tracks.filter(t=>t.number===s.platform||t.number===s.platform+1)
+  const title={approach:'接近',stopped:'停車中',depart:'発車',away:'次発'}
+  let sampled=-1, previous=''
+  const update=(time:number,p:Pos)=>{
+    const second=Math.floor(time)
+    if(second===sampled || Math.abs(s.y-p.y)>2.2 || (p.x-s.x)**2+(p.z-s.z)**2>18**2) return
+    sampled=second
+    const now=clockText(time)
+    const status=lines.map(t=>{
+      const {phase}=trainState(t,time)
+      const pair=surroundingDepartures(t.number,time)
+      const run=phase==='depart'?pair.prev:pair.next
+      return {n:t.number,phase,dest:run.trip.destination,when:clockText(run.departure)}
+    })
+    // Track 11 has no opposite face. Its second screen carries the
+    // following departure, not a duplicate of the departing train.
+    if (status.length===1) {
+      const run=nextDepartures(s.platform,time,2)[status[0].phase==='depart'?0:1]
+      status.push({n:s.platform,phase:'away',dest:run.trip.destination,when:clockText(run.departure)})
+    }
+    const key=now+' '+status.map(row=>row.phase+row.dest+row.when).join('/')
+    if(key===previous) return
+    previous=key
+    c.fillStyle='#102231'
+    c.fillRect(0,0,384,120)
+    for(let i=0;i<2;i++){
+      const row=status[i], x=i*192
+      const next=i>=lines.length
+      const color=next?'#91bdca':row.phase==='stopped'?'#5dedb0':'#ffd986'
+      c.fillStyle='#224061'
+      c.fillRect(x+2,2,188,34)
+      label(c,row.n+' 番',x+12,19,21,'#f8fcfe',680,'left',75)
+      label(c,now,x+181,19,23,'#aff1ff',720,'right',82)
+      label(c,next?'次発':title[row.phase],x+12,59,25,color,740,'left',83)
+      label(c,row.when,x+181,59,24,'#f7f7f7',710,'right',82)
+      label(c,row.dest,x+96,94,22,'#fff8d4',690,'center',169)
+    }
+    map.needsUpdate=true
+  }
+  update(0,s)
+  return update
 }
 
 function drawStaffBooth(b: Bay, s: StaffBoothSpec) {
@@ -577,19 +626,25 @@ function drawStaffBooth(b: Bay, s: StaffBoothSpec) {
     b.wall(0, H - fasciaH / 2, side * (halfD + 0.024), L - 0.12, fasciaH - 0.04, side > 0 ? 0 : Math.PI, fasciaMat)
     const wz = side * (halfD - 0.045)
     // Lower brushed-steel waist wall (y=0.08..0.96) + panoramic tempered observation glass (y=0.98..2.46)
-    b.block(0, 0.52, wz, L - 0.2, 0.88, 0.072, 0x869096, steel)
+    b.block(0, 0.515, wz, L - 0.17, 0.896, 0.072, 0x869096, steel)
     b.block(0, 0.98, wz, L - 0.18, 0.055, 0.095, charcoal, steel)
-    b.block(0, 1.72, wz, L - 0.24, 1.42, 0.024, 0xa8c8d8, glass)
+    b.block(0, 1.727, wz, L - 0.173, 1.454, 0.024, 0xa8c8d8, glass)
+    b.block(0, glassTop - 0.031, wz, L - 0.153, 0.071, 0.096, frameAlum, steel)
     // Corner & central vertical steel mullions
     for (const mx of [-halfL + 0.05, 0, halfL - 0.05]) {
       b.block(mx, glassTop / 2, wz, 0.09, glassTop - 0.06, 0.095, charcoal, steel)
     }
   }
   // End walls: -X solid service panel wall (hosts emergency button/intercom), +X glazed staff door
-  b.block(-halfL + 0.05, glassTop / 2, 0, 0.085, glassTop - 0.06, D - 0.22, 0x768086, steel)
-  b.block(halfL - 0.05, 0.52, 0, 0.07, 0.88, D - 0.24, 0x869096, steel)
-  b.block(halfL - 0.05, 1.68, 0, 0.024, 1.38, D - 0.34, 0xa8c8d8, glass)
-  b.block(halfL - 0.05, 2.18, 0, 0.08, 0.06, D - 0.24, frameAlum, steel)
+  b.block(-halfL + 0.05, glassTop / 2, 0, 0.085, glassTop, D - 0.169, 0x768086, steel)
+  const doorX = halfL - 0.05
+  b.block(doorX, 0.515, 0, 0.07, 0.896, D - 0.239, 0x869096, steel)
+  b.block(doorX, 1.727, 0, 0.024, 1.454, D - 0.247, 0xa8c8d8, glass)
+  for (const h of [0.978, 2.18, glassTop - 0.03]) b.block(doorX, h, 0, 0.081, 0.067, D - 0.219, frameAlum, steel)
+  for (const s of [-1, 1])
+    b.block(doorX, glassTop / 2, s * (halfD - 0.121), 0.087, glassTop - 0.008, 0.079, charcoal, steel)
+  b.block(doorX + 0.031, 1.152, halfD - 0.209, 0.034, 0.427, 0.028, frameAlum, steel)
+  b.block(doorX + 0.046, 1.157, halfD - 0.236, 0.021, 0.249, 0.033, charcoal, steel)
 
   // Detailed duty interior visible through panoramic glass:
   // Operations desk, twin CCTV/CTC monitors, PA microphone, desk intercom, chair & signal flag rack
@@ -599,7 +654,6 @@ function drawStaffBooth(b: Bay, s: StaffBoothSpec) {
   }
   for (const mx of [-1.05, -0.42]) {
     b.block(mx, 0.96, -0.14, 0.44, 0.3, 0.04, 0x1d2228, steel)
-    b.block(mx, 0.96, -0.11, 0.38, 0.24, 0.012, 0x62d4ff, glow)
     b.block(mx, 0.79, -0.14, 0.07, 0.08, 0.07, charcoal, steel)
   }
   // PA console & grounded desk holder containing rolled red & green JR hand signal flags
@@ -611,6 +665,7 @@ function drawStaffBooth(b: Bay, s: StaffBoothSpec) {
   b.block(0.95, 0.46, 0.06, 0.46, 0.08, 0.46, 0x263848, solid)
   b.block(1.16, 0.72, 0.06, 0.07, 0.44, 0.42, 0x263848, solid)
   b.block(0.95, 0.25, 0.06, 0.09, 0.36, 0.09, charcoal, steel)
+  return dutyDisplay(b,s)
 }
 
 function drawSmokeControlCore(b: Bay, c: SmokeControlCoreSpec) {
@@ -700,7 +755,7 @@ function drawVendingBank(b: Bay, v: VendingBankSpec) {
       b.block(ux, 0.47, 0, 0.56, 0.94, 0.72, 0x5c666d, steel)
       b.block(ux, 0.96, 0, 0.58, 0.08, 0.74, 0x2f373d, steel)
       for (const [i, color] of [0x1c7ed6, 0xe03131, 0xf08c00].entries())
-        b.block(ux, 1.01, (i-1)*0.21, 0.44, 0.04, 0.15, color)
+        b.block(ux, 1.01, (i - 1) * 0.21, 0.44, 0.04, 0.15, color)
       continue
     }
     const pink = device.kind === 'ice'
@@ -708,8 +763,33 @@ function drawVendingBank(b: Bay, v: VendingBankSpec) {
     b.block(ux, 1.9, 0, 0.86, 0.05, 0.8, pink ? 0x402336 : 0x0072bc, steel)
     b.block(ux, 0.05, 0, 0.82, 0.1, 0.76, charcoal, steel)
     b.wall(ux, 0.96, 0.415, 0.82, 1.72, 0, pink ? iceFace() : curicoFace(0.82, 1.72))
-    if (!ice) for (let i = 0; i < 6; ++i)
-      b.block(ux, 0.26 + 0.04 * i, -0.394, 0.617, 0.016, 0.014, frameAlum, steel)
+    // Only the product window is behind a clear cover. The payment
+    // reader and the collection flap stay on the outer metal cabinet.
+    const paneTop = pink ? 1.742 : 1.548,
+      paneBase = pink ? 0.727 : 0.784,
+      paneW = pink ? 0.689 : 0.723
+    const cx = ux - (pink ? 0.042 : 0)
+    b.block(cx, (paneBase + paneTop) / 2, 0.433, paneW, paneTop - paneBase, 0.016, 0xc7e6ea, glass)
+    for (const side of [-1, 1])
+      b.block(
+        cx + (side * paneW) / 2,
+        (paneBase + paneTop) / 2,
+        0.432,
+        0.015,
+        paneTop - paneBase,
+        0.025,
+        brightAlum,
+        steel,
+      )
+    for (const y of [paneBase, paneTop]) b.block(cx, y, 0.433, paneW, 0.018, 0.024, frameAlum, steel)
+    b.block(ux, 0.374, 0.431, 0.606, 0.026, 0.029, brightAlum, steel)
+    b.block(ux, 0.194, 0.431, 0.604, 0.031, 0.026, frameAlum, steel)
+    if (!pink) {
+      b.block(ux + 0.19, 0.572, 0.428, 0.191, 0.142, 0.017, 0x82dbff, glow)
+      b.block(ux - 0.119, 0.604, 0.425, 0.182, 0.023, 0.009, brightAlum, steel)
+      b.block(ux - 0.119, 0.6, 0.433, 0.157, 0.009, 0.009, charcoal)
+    }
+    if (!ice) for (let i = 0; i < 6; ++i) b.block(ux, 0.26 + 0.04 * i, -0.394, 0.617, 0.016, 0.014, frameAlum, steel)
   }
   b.block(-0.27, 1.94, 0, 1.74, 0.04, 0.12, JR.frame, steel)
 }
@@ -875,9 +955,8 @@ function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
 }
 
 export function platformAmenities(b: Bay, p: Platform) {
-  for (const s of platformStaffBooths) {
-    if (s.platform === p.number) drawStaffBooth(b, s)
-  }
+  const staff = platformStaffBooths.find((s) => s.platform === p.number)
+  const update = staff && drawStaffBooth(b, staff)
   for (const c of platformControlCores) {
     if (c.platform === p.number) drawSmokeControlCore(b, c)
   }
@@ -897,4 +976,5 @@ export function platformAmenities(b: Bay, p: Platform) {
     if (item.platform === p.number) drawOverheadSafety(b, item)
   }
   platformTactileLinks(b.parent, p)
+  return update
 }

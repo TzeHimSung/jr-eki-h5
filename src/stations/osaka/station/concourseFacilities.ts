@@ -1,12 +1,12 @@
 import * as T from 'three'
-import { Batch, glow, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, solid, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 import { facilityBanks, farePositions, umekitaFrame, type FacilityBank } from './concourseFacilityLayout.ts'
+import { servicePanel } from './serviceScreens.ts'
 
 const oak = 0x9c7852
 const darkFrame = 0x262930
-const limestone = 0xe3ddd2
 const silver = 0xb9bec2
 const fareYellow = 0xe8b923
 const fareNavy = 0x233852
@@ -40,50 +40,6 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
     return
   }
 
-  if (bank.kind === 'restroom') {
-    // Architectural slatted-timber restroom portico (private interior stays closed).
-    b.block(0, h / 2, -0.06, w, h, d - 0.12, limestone)
-    b.block(0, 0.14, front - 0.04, w, 0.28, 0.08, darkFrame, steel)
-    b.block(0, h - 0.18, front - 0.02, w, 0.36, 0.12, darkFrame, steel)
-    b.block(0, h - 0.38, front, w - 0.2, 0.045, 0.06, warm, glow)
-
-    const slats = Math.max(10, Math.floor((w - 0.6) / 0.26))
-    for (let i = 0; i <= slats; i++) {
-      const sx = -w / 2 + 0.3 + ((w - 0.6) * i) / slats
-      // Leave clean shadowed entry alcove bands on left & right third
-      const inDoor = Math.abs(sx + w * 0.24) < 0.72 || Math.abs(sx - w * 0.24) < 0.72
-      if (inDoor) continue
-      b.block(sx, (h - 0.42) / 2 + 0.14, front - 0.05, 0.08, h - 0.56, 0.11, oak)
-    }
-    // Recessed entry bays with colored directional baffle walls (men blue, women red)
-    for (const [side, accent] of [
-      [-1, 0x1e5c9a],
-      [1, 0xb83645],
-    ] as const) {
-      const dx = side * w * 0.24
-      b.block(dx, 1.18, front - 0.18, 1.48, 2.26, 0.12, 0x2a2d34)
-      b.block(dx, 1.18, front - 0.08, 1.16, 2.16, 0.04, accent)
-      b.block(dx, 2.22, front - 0.02, 1.56, 0.08, 0.12, darkFrame, steel)
-    }
-    const signW = Math.min(5.2, w - 0.8)
-    const signH = 0.34
-    const mat = umedaFaceMaterial(
-      {
-        jp: bank.titleJp ?? 'お手洗い',
-        en: bank.titleEn ?? 'Restrooms',
-        icons: ['restroom'],
-        align: 'center',
-      },
-      signW,
-      signH,
-      'jrDark',
-      `JR restroom ${bank.id}`,
-    )
-    b.wall(0, h - 0.18, front + 0.05, signW, signH, 0, mat)
-    b.finish(78)
-    return
-  }
-
   // Fare adjustment machines (left) + Stainless coin locker bank (right)
   b.block(0, h / 2, -0.04, w, h, d - 0.08, 0xd4cfc4)
   b.block(0, h - 0.19, front - 0.01, w, 0.38, 0.1, darkFrame, steel)
@@ -108,7 +64,7 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
     // JR West yellow-topped fare adjustment machine housing
     b.block(mx, 0.96, front - 0.14, 0.94, 1.88, 0.28, fareNavy, steel)
     b.block(mx, 1.88, front - 0.12, 0.96, 0.18, 0.3, fareYellow, solid)
-    b.block(mx, 1.38, front + 0.01, 0.56, 0.42, 0.02, 0xd8f0ff, glow)
+    servicePanel(b,'fare',mx,1.38,front+0.019,0.56,0.42)
     b.block(mx, 0.96, front + 0.02, 0.64, 0.14, 0.08, silver, steel)
   }
 
@@ -121,6 +77,12 @@ function drawBank(parent: T.Group, bank: FacilityBank) {
     b.block(lockerX0 + lockerW / 2, 1.0, front - 0.14, lockerW, 1.94, 0.26, 0x5c636b, steel)
     for (let c = 0; c < cols; c++) {
       const lx = lockerX0 + (c + 0.5) * colW
+      if(c===Math.floor(cols/2)){
+        b.block(lx,1.021,front+0.004,colW-0.051,1.791,0.04,darkFrame,steel)
+        servicePanel(b,'locker',lx,1.41,front+0.03,0.384,0.266)
+        servicePanel(b,'reader',lx,1.069,front+0.031,0.216,0.161)
+        continue
+      }
       for (let r = 0; r < 4; r++) {
         b.block(
           lx,

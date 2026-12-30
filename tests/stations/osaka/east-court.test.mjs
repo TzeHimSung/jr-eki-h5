@@ -147,6 +147,9 @@ test('East Court 12 and 13: walk through real doors, not sample cases, escalator
   for(const s of seats) {
     clear(s.stand,0.32)
     assert.equal(seatAt(w,s.stand),s)
+    const end = guide(s.stand)(w.start).at(-1)
+    assert.ok(end && seatAt(w,end)===s, 'atrium approach to '+s.id)
+    assert.ok(guide(w.start)(s.stand).length, 'return from '+s.id)
     assert.ok(guide(north)(s.stand).length)
   }
   assert.ok(seatAt(w,pin('midoMenyaPublicTables')))

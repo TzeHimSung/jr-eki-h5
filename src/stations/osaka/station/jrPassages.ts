@@ -1,11 +1,12 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, steel, warm } from '../../../core/art.ts'
 import { contains, type Area, type Pos } from '../../../core/world.ts'
+import { centralDevices } from './centralEastLayout.ts'
 import { crossingShops } from './jrCrossingLayout.ts'
 import { crossingZ } from './jrMezzanine.ts'
 import { jrCrossing } from './jrCrossing.ts'
 import { clockText } from '../rail/rail.ts'
-import { areas, fixtures } from '../layout.ts'
+import { areas, fixtures, gates } from '../layout.ts'
 import {
   JR,
   drawArrow,
@@ -66,33 +67,40 @@ function directionBoards(b: Batch) {
   const centralSouth: Direction = ['中央南口', 'Central South Gate', '阪神電車　地下鉄　JR 東西線', ['HS', 'M16', 'H44']]
   const midoNorth: Direction = ['御堂筋北口', 'Midosuji North Gate', '阪急電車　地下鉄御堂筋線', ['HK', 'M16']]
   const midoSouth: Direction = ['御堂筋南口', 'Midosuji South Gate', '大阪シティバス　阪神電車', ['BUS', 'HS']]
-  const ekiNorthDir: Direction = ['エキマルシェ大阪', 'Eki Marche Osaka', 'うめきた・ルクア イーレ 方面', ['JR']]
-  const ekiSouthDir: Direction = ['桜橋口・エキマルシェ', 'Sakurabashi / Eki Marche', '大丸梅田店・地下街', ['JR', 'Y11']]
-  const sakuraNorthDir: Direction = ['桜橋口・西口連絡', 'Sakurabashi / West Gate Link', 'イノゲート大阪・うめきた方面', ['JR']]
-  const sakuraSouthDir: Direction = ['桜橋口・西梅田', 'Sakurabashi / Nishi-Umeda', '四つ橋線・KITTE大阪・ハービス', ['Y11', 'BUS']]
-  const westNorthDir: Direction = ['西口・イノゲート大阪', 'West Gate / INOGATE', 'バルチカ03・うめきた公園', ['JR']]
-  const westSouthDir: Direction = ['西口・KITTE大阪', 'West Gate / KITTE Osaka', 'ハービス・空港バス・西梅田', ['Y11', 'BUS']]
-  for (const [x, z] of [
-    [-1, -22],
-    [-1, 32],
-    [120, -34.5],
-    [120, 27.525],
-    [-55, -18],
-    [-55, 35],
-    [-132, -16],
-    [-132, 31],
-    [-211, -20],
-    [-211, 29],
-  ]) {
-    const mido = x > 0
-    const eki = x === -55
-    const sakura = x === -132
-    const west = x === -211
-    const w = mido ? 6.83 : eki || sakura || west ? 6.2 : 7.23
-    b.block(x, 3.079, z, w + 0.107, 1.156, 0.145, black, steel)
+  const ekiNorthDir: Direction = ['エキマルシェ大阪', 'Eki Marche Osaka', 'ノースゲートビル方面']
+  const ekiSouthDir: Direction = ['中央南口方面', 'Central South Exit', '大丸梅田店・地下街']
+  const sakuraNorthDir: Direction = ['ノースゲートビル', 'North Gate Building', 'JR 高速バス・うめきた方面', ['BUS']]
+  const sakuraSouthDir: Direction = ['西梅田方面', 'Nishi-Umeda', '四つ橋線・KITTE大阪・ハービス', ['Y11', 'BUS']]
+  const westNorthDir: Direction = ['イノゲート大阪', 'INOGATE Osaka', 'バルチカ03・うめきた公園']
+  const westSouthDir: Direction = ['KITTE大阪', 'KITTE Osaka', 'JPタワー大阪・ハービス']
+  for (const [id, x, z, width] of [
+    ['central', -1, -22],
+    ['central', -1, 32],
+    ['midosuji', 120, -34.5],
+    ['midosuji', 120, 27.525],
+    // The G02 light box narrows this aisle to 4.5 m at sign height.
+    ['ekiMarche', -55.16, -18, 4.02],
+    ['ekiMarche', -55, 35],
+    ['sakurabashi', -132, -16],
+    ['sakurabashi', -132, 31],
+    ['west', -211, -20],
+    ['west', -211, 29],
+  ] as const) {
+    const entrance = gates.find((g) => g.id === id)!
+    const mido = id === 'midosuji'
+    const eki = id === 'ekiMarche'
+    const sakura = id === 'sakurabashi'
+    const west = id === 'west'
+    const w = width ?? (mido ? 6.83 : eki || sakura || west ? 6.2 : 7.23)
+    const h = Math.min(1.105, w * 0.18)
+    b.block(x, 3.079, z, w + 0.107, h + 0.051, 0.145, black, steel)
     for (const d of [-1, 1]) {
-      const ahead = d * z > 0
-      const arrow: ArrowDir = d > 0 ? 'left' : 'right'
+      // The reader travels along -d Z. A gate may lie beyond both signs,
+      // as at Sakurabashi, or between them, as at the other approaches.
+      const ahead = d * (z - entrance.z) > 0
+      const right = d * (entrance.x - x) > 0
+      const arrow: ArrowDir = right ? 'right' : 'left'
+      const turn: ArrowDir = right ? 'turnRight' : 'turnLeft'
       const top = mido
         ? d > 0
           ? midoNorth
@@ -129,18 +137,35 @@ function directionBoards(b: Batch) {
               ]
         : eki
           ? [
-              ['エキマルシェ大阪口', 'Eki Marche Gate', d > 0 ? 'right' : 'left', ['JR']],
-              ['エキマルシェ大阪', 'Eki Marche Osaka', d > 0 ? 'left' : 'right'],
+              ahead
+                ? [entrance.name + '（IC専用）', entrance.en + ' (IC only)', turn, ['JR']]
+                : d > 0
+                  ? ['JR 高速バス', 'JR Highway Bus', 'up', ['BUS']]
+                  : ['中央口', 'Central Gate', 'turnLeft', ['JR']],
+              d > 0
+                ? ['ルクア イーレ 1F', 'LUCUA 1100 1F', 'up']
+                : ['桜橋口', 'Sakurabashi Gate', 'turnRight', ['JR']],
             ]
           : sakura
-            ? [
-                ['JR大阪駅　桜橋口', 'Sakurabashi Gate', d > 0 ? 'right' : 'left', ['JR']],
-                ['西口連絡・UMEST', 'West Gate Link / UMEST', d > 0 ? 'left' : 'right'],
-              ]
+            ? ahead
+              ? [
+                  [entrance.name, entrance.en, turn, ['JR']],
+                  ['西口連絡・UMEST', 'West Gate Link / UMEST', 'turnRight', ['JR']],
+                ]
+              : [
+                  ['イノゲート大阪', 'INOGATE Osaka', 'turnLeft'],
+                  ['ルクア イーレ 1F', 'LUCUA 1100 1F', 'turnRight'],
+                ]
             : west
               ? [
-                  ['JR大阪駅　西口', 'JR West Gate', d > 0 ? 'right' : 'left', ['JR']],
-                  ['うめきた地下口・KITTE', 'Umekita / KITTE Osaka', 'up'],
+                  ahead
+                    ? ['JR線のりば（' + entrance.name + '）', 'JR ' + entrance.en, turn, ['JR']]
+                    : d > 0
+                      ? ['エキマルシェ大阪 UMEST', 'EKI MARCHE Osaka UMEST', 'upRight']
+                      : ['西梅田駅', 'Nishi-Umeda Station', 'up', ['Y11']],
+                  d > 0
+                    ? ['うめきた地下口', 'Umekita Underground Gate', 'up', ['JR']]
+                    : ['空港バス', 'Airport Bus', 'up', ['BUS']],
                 ]
               : ahead
                 ? [
@@ -156,8 +181,9 @@ function directionBoards(b: Batch) {
                       ['阪神電車', 'Hanshin Railway', 'up', ['HS']],
                       ['大丸梅田店', 'Daimaru Umeda', 'up'],
                     ]
-      b.wall(x, 3.079, z + d * 0.078, w, 1.105, d > 0 ? 0 : Math.PI, interchange(top, labels))
-      b.block(x + d * w * 0.405, 3.842, z, 0.042, 0.381, 0.042, 0x52575e, steel)
+      b.wall(x, 3.079, z + d * 0.078, w, h, d > 0 ? 0 : Math.PI, interchange(top, labels))
+      const drop = 0.381 + (1.105 - h) / 2
+      b.block(x + d * w * 0.405, 4.0325 - drop / 2, z, 0.042, drop, 0.042, 0x52575e, steel)
     }
   }
 }
@@ -168,12 +194,24 @@ function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
       z = f.z0 + 0.5
     const h = mezzanine.some((a) => contains(a, x, z, 0.64)) ? 2.803 : 3.978
     const marble = x < 0 || x === 5
-    b.block(x, h / 2, z, 0.919, h, 0.919, marble ? 0xe6d6bb : 0xdedfdc)
-    b.block(x, 0.392, z, 0.993, 0.784, 0.993, marble ? 0x58514b : 0x696967)
+    // The south-facing ATM occupies the pier itself. Keep the opposite
+    // directory and the solid back, but not a second map across the LCD.
+    const atm = centralDevices.find((m) => m.style === 'atm' && m.yaw === 0 && contains(f, m.x, m.z))
+    const recess = atm?.h ?? 0
+    const stone = marble ? 0xe6d6bb : 0xdedfdc
+    b.block(x, (h + recess) / 2, z, 0.919, h - recess, 0.919, stone)
+    if (atm) {
+      const back = atm.z - atm.d / 2, rear = z - 0.919 / 2
+      b.block(x, recess / 2, (rear + back) / 2, 0.993, recess, back - rear, stone)
+      for (const [lo, hi] of [[f.x0, atm.x - atm.w / 2], [atm.x + atm.w / 2, f.x1]]) {
+        if (hi > lo) b.block((lo + hi) / 2, recess / 2, z, hi - lo, recess, 0.996, 0x58514b, steel)
+      }
+      b.block(x, recess + 0.012, z + 0.022, 1, 0.044, 0.951, 0x424240, steel)
+    } else b.block(x, 0.392, z, 0.993, 0.784, 0.993, marble ? 0x58514b : 0x696967)
     for (const joint of [0.137, 0.338, 0.556, 0.776, 2.396, h - 0.083])
-      b.block(x, joint, z, 1, 0.02, 1, 0x424240, steel)
+      if (joint > recess) b.block(x, joint, z, 1, 0.02, 1, 0x424240, steel)
     for (const d of [-1, 1]) {
-      if (marble) {
+      if (marble && (!atm || d < 0)) {
         b.block(x, 1.724, z + d * 0.472, 0.834, 1.261, 0.028, 0x7d7a75, steel)
         b.wall(x, 1.724, z + d * 0.497, 0.766, 1.183, d > 0 ? 0 : Math.PI, guide)
       }
@@ -224,7 +262,7 @@ function crossingHall(scene: T.Scene) {
     b = new Batch(g)
   g.name = 'Sakurabashi M2 arcade'
   scene.add(g)
-  jrCrossing(g)
+  const update=jrCrossing(g)
   for (const x of [-96.23, -48.07]) {
     const east = crossingDirection(true, x < -75)
     const west = crossingDirection(false, x < -75)
@@ -245,11 +283,11 @@ function crossingHall(scene: T.Scene) {
     for (const end of [x0 + 0.011, x1 - 0.011]) b.block(end, 5.514, edge, 0.02, 0.207, 0.073, 0x343335, steel)
   }
   b.finish()
-  return g
+  return {arcade:g,update}
 }
 
 export function jrPassages(scene: T.Scene, guide: T.Material) {
-  const arcade = crossingHall(scene)
+  const {arcade,update} = crossingHall(scene)
   const g = new T.Group(),
     b = new Batch(g)
   scene.add(g)
@@ -278,6 +316,7 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
   return (time: number, p: Pos) => {
     g.visible = Math.abs(p.y) < 5.956 && p.x > -245 && p.x < 226 && Math.abs(p.z) < 148
     arcade.visible = p.y >= 0 && p.y < 6.18 && Math.abs(p.z - crossingZ) < 81 && Math.abs(p.x + 72) < 93
+    if (arcade.visible) update(time,p)
     m.visible = Math.abs(p.y - 3) < 3.25 && Math.hypot(p.x + 38, p.z + 42) < 71
     if (!m.visible) return
     const now = clockText(time)

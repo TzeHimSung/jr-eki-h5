@@ -3,9 +3,12 @@ import { glow, label, steel } from '../../../core/art.ts'
 import { beltDirections, type Pos } from '../../../core/world.ts'
 import { Shop, downlight, pi, plaque, print, side } from '../districts/interiors/interiorArt.ts'
 import { amenities, escalatorBanks, type EscalatorBank } from './midoBeltsLayout.ts'
+import { drawCareSuite } from './centralCareArt.ts'
+import { drawCareBasins, drawCareMirror, drawCareUrinals } from './careFixtures.ts'
 import { jrEscalatorPosters } from '../signage/jrEscalatorPosters.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
 import { stationSign, tracks } from '../rail/rail.ts'
+import { platformDirection, westboundBranches } from '../signage/platformDirections.ts'
 import {
   JR,
   JR_LINES,
@@ -24,20 +27,12 @@ const ivory = 0xf1efe9
 const stone = new T.MeshStandardMaterial({ roughness: 0.37, metalness: 0.118 })
 const stairs = plaque('足もとにご注意ください', 'Watch your step', '#ffda25', '#292825', 331, 132)
 const office = plaque('係員専用', 'Staff Only', '#ede9e4', '#292929', 208, 63)
-const direction = {
-  3: ['尼崎・宝塚・三田方面', 'Amagasaki / Takarazuka / Sanda'],
-  5: ['三ノ宮・姫路方面', 'Sannomiya / Himeji'],
-  7: ['新大阪・高槻・京都方面', 'Shin-Osaka / Takatsuki / Kyoto'],
-  9: ['新大阪・高槻・京都方面', 'Shin-Osaka / Takatsuki / Kyoto'],
-}
-
 const downOnly = (site: EscalatorBank) => site.ramps.every((r) => !beltDirections(r).includes(1))
 
 function board(site: EscalatorBank, up: boolean) {
   const { platform: n } = site
   const track = tracks.find((t) => t.number === n)!
   const lineCode = stationSign(track).line
-  const [dest, en] = direction[n]
   return print(1197, 178, (c, w, h) => {
     const ink = up ? JR.darkInk : JR.exitInk
     c.fillStyle = up ? JR.darkBg : JR.exitBg
@@ -59,29 +54,37 @@ function board(site: EscalatorBank, up: boolean) {
       label(c, n + '・' + (n + 1), 773, 86, 88, ink, 780, 'center', 192)
       label(c, '上りは奥', 908, 58, 48, ink, 740, 'left', 254)
       label(c, 'Up ahead', 910, 119, 31, JR.darkMuted, 580, 'left', 248)
+    } else if (up && (n === 3 || n === 5)) {
+      drawPictogram(c, 74, 86, 86, 'escalatorUp', JR.darkInk, JR.darkBg)
+      label(c, n + '・' + (n + 1), 222, 86, 88, ink, 780, 'center', 180)
+      c.fillStyle = '#484f5b'
+      c.fillRect(330, 15, 3, h - 30)
+      c.fillRect(355, 87, w - 375, 2)
+      for (const [i, branch] of westboundBranches[n].entries()) {
+        const y = 46 + i * 84
+        const line = branch.code === 'G' ? JR_LINES.G : { jp: 'JR神戸線', en: 'JR Kobe Line' }
+        drawLineBadge(c, 388, y, 62, branch.code)
+        label(c, line.jp, 440, y - 13, 34, ink, 740, 'left', 215)
+        label(c, line.en, 440, y + 19, 22, JR.darkMuted, 560, 'left', 215)
+        const width = 'only' in branch ? 330 : w - 698
+        label(c, branch.to[0], 674, y - 13, 37, ink, 740, 'left', width)
+        label(c, branch.to[1], 674, y + 19, 22, JR.darkMuted, 560, 'left', width)
+        if ('only' in branch) {
+          label(c, branch.only + '番のみ', 1096, y - 13, 31, JR_LINES.G.bg, 740, 'center', 146)
+          label(c, 'Track ' + branch.only + ' only', 1096, y + 19, 21, JR.darkMuted, 560, 'center', 146)
+        }
+      }
     } else if (up) {
+      const [dest, en] = platformDirection(n).to
       drawPictogram(c, 74, 86, 86, 'escalatorUp', JR.darkInk, JR.darkBg)
       drawLineBadge(c, 168, 86, 68, lineCode)
-      if (n === 3) {
-        drawLineBadge(c, 242, 86, 68, 'A')
-      }
-      const numX = n === 3 ? 358 : 302
+      const numX = 302
       label(c, n + '・' + (n + 1), numX, 86, 88, ink, 780, 'center', 180)
       c.fillStyle = '#484f5b'
       c.fillRect(numX + 106, 26, 3, 126)
       const lineX = numX + 126
       label(c, track.line, lineX, 58, 42, ink, 740, 'left', 220)
-      label(
-        c,
-        n === 3 ? 'JR Takarazuka Line' : n === 5 ? 'JR Kobe Line' : 'JR Kyoto Line',
-        lineX,
-        112,
-        24,
-        JR.darkMuted,
-        560,
-        'left',
-        220,
-      )
+      label(c, 'JR Kyoto Line', lineX, 112, 24, JR.darkMuted, 560, 'left', 220)
       const destX = lineX + 236
       const destW = w - destX - 28
       label(c, dest, destX, 58, 46, ink, 740, 'left', destW)
@@ -211,34 +214,57 @@ function restroom(b: Shop, a: (typeof amenities)[number]) {
   const marbling = 0xe5e2d9
   const color = a.women ? 0xa82945 : 0x256399
   const signal = restroomSign(a.women)
-  // Recessed vestibule faces the central aisle. Stop at the privacy wall.
-  b.block(0, 1.979, -(d + lobby) / 2, w - 0.044, 3.933, d - lobby - 0.037, marbling, stone)
-  b.block(opening, 1.444, -lobby + 0.011, span + 0.051, 2.86, 0.084, color, stone)
-  b.block(opening, 3.316, -lobby * 0.5, span + 0.23, 1.271, lobby, marbling, stone)
-  for (let j = 0; j < 8; j++)
-    b.block(opening + (j - 3.5) * 0.272, 1.361, -lobby + 0.056, 0.011, 2.657, 0.007, 0xc7bab2)
-  for (let j = 1; j < 10; j++) b.block(opening, j * 0.269, -lobby + 0.056, span, 0.011, 0.007, 0xc6c1ba)
-  for (const s of [-1, 1]) {
-    const edge = opening + s * span * 0.5,
-      W = w / 2 - s * edge
-    const X = edge + s * 0.5 * W
-    b.block(X, 1.967, -lobby / 2, W - 0.012, 3.91, lobby - 0.04, marbling, stone)
-    b.block(X, 0.085, -0.024, W, 0.149, 0.046, iron, steel)
-    for (let j = 0; j < 6; j++) b.block(X, 0.688 + j * 0.641, -0.015, W - 0.025, 0.009, 0.021, 0xbcbab3)
-    for (let j = 1; j < W; j++) b.block(edge + s * j, 1.936, -0.019, 0.014, 3.868, 0.019, 0xccc8be)
-    b.block(w * s * 0.5 - s * 0.091, 0.103, -d * 0.5, 0.153, 0.187, d, iron, steel)
-    b.block(edge + s * 0.021, 1.355, -lobby * 0.5, 0.056, 2.641, lobby - 0.112, sugar, stone)
-    downlight(b, opening, 2.636, -lobby * 0.5 + 0.703 * s, 0.166)
+  const { screen, walls, cubicles, vanity, sideUnit, side: s, h }=a
+  b.block(0,h-0.06,-d/2,w-0.03,0.095,d-0.02,0xf4efe8)
+  for (const p of walls) {
+    b.block(p.u,h/2,p.v,p.w-0.014,h-0.02,p.d-0.014,marbling,stone)
+    b.block(p.u,0.086,p.v,p.w-0.002,0.147,p.d-0.002,iron,steel)
   }
-  const x = opening - 0.5 * span - 0.273
+  b.block(screen.u,1.444,screen.v,screen.w,2.86,screen.d,color,stone)
+  b.block(screen.u,3.408,screen.v,screen.w,h-2.88,screen.d,marbling,stone)
+  b.block(opening,(h+2.681)/2,-0.114,span+0.026,h-2.69,0.196,marbling,stone)
+  for (let j=0;j<8;j++)
+    b.block(opening+(j-3.5)*0.272,1.361,-lobby+0.012,0.011,2.657,0.007,0xc7bab2)
+  for (let j=1;j<10;j++) b.block(opening,j*0.269,-lobby+0.01,span,0.011,0.007,0xc6c1ba)
+  const edge=opening+s*span*0.5
+  const size=w/2-s*edge
+  for (let j=0;j<6;j++)
+    b.block(edge+s*size/2,0.688+j*0.641,-0.003,size-0.025,0.009,0.022,0xbcbab3)
+  for(let j=1;j<size;j++) b.block(edge+s*j,1.936,-0.007,0.014,3.868,0.022,0xccc8be)
+  for (const u of [-1,1])
+    b.block(opening+u*(span/2+0.022),1.355,-0.086,0.056,2.641,0.189,sugar,stone)
+  b.block(0,3.073,-d/2,w-0.256,0.084,d-0.256,0xf4eee1)
+  for(const v of [-0.775,-2.146,-4.553,-6.003,-7.543])
+    downlight(b,v>-3?opening:cubicles.u,3.018,v,0.163)
+  b.block(cubicles.u,1.5,cubicles.v,cubicles.w-0.018,3,cubicles.d-0.016,iron)
+  const face=cubicles.v+cubicles.d/2
+  const count=a.women?5:4
+  const pitch=cubicles.w/count
+  for (let i=0;i<count;i++){
+    const u=cubicles.u+(i-(count-1)/2)*pitch
+    b.block(u,1.168,face,pitch-0.055,2.19,0.04,0xbfac96)
+    b.block(u+0.29,1.041,face+0.039,0.061,0.168,0.039,silver,steel)
+    b.block(u+0.25,2.328,face+0.008,0.14,0.072,0.019,color)
+  }
+  const sinks=b.at({x:vanity.u,z:vanity.v,yaw:-s*side})
+  drawCareBasins(sinks,[{x0:-vanity.d/2,x1:vanity.d/2,z0:-vanity.w/2,z1:vanity.w/2,count:4,dir:1}],stone,2.93)
+  const opposite=b.at({x:sideUnit.u,z:sideUnit.v,yaw:s*side})
+  if (a.women) {
+    opposite.block(0,0.473,-0.04,sideUnit.d,0.906,0.398,0xc2a68b)
+    opposite.block(0,0.948,-0.007,sideUnit.d,0.057,0.54,0x403d3c)
+    for(const u of [-0.848,0,0.848]) drawCareMirror(opposite,u,-0.254,0,0.697)
+  } else {
+    drawCareUrinals(opposite,{x0:-sideUnit.d/2,x1:sideUnit.d/2,z0:-0.29,z1:0.29},3,stone,2.93)
+  }
+  const x = edge + s * 0.302
   b.block(x, 1.282, -0.014, 0.563, 2.512, 0.099, iron, steel)
   b.stamp(signal, x, 1.837, 0.044, 0.495, 1.252)
-  b.block(x - 0.901, 1.376, -0.002, 0.661, 0.774, 0.023, silver, steel)
-  b.stamp(plaque('ご案内', 'INFORMATION', '#f7f3ef', '#222', 248, 98), x - 0.901, 1.601, 0.013, 0.6, 0.212)
+  b.block(x + s * 0.901, 1.376, -0.002, 0.661, 0.774, 0.023, silver, steel)
+  b.stamp(plaque('ご案内', 'INFORMATION', '#f7f3ef', '#222', 248, 98), x + s * 0.901, 1.601, 0.013, 0.6, 0.212)
   for (let i = -2; i <= 2; i++)
     for (let j = 0; j < 3; j++)
       b.block(
-        x - 0.895 + i * 0.099,
+        x + s * 0.895 + i * 0.099,
         1.134 + 0.094 * j,
         0.015,
         0.081,
@@ -261,6 +287,7 @@ export function midoBeltArt(scene: T.Scene) {
   const b = new Shop(g)
   for (const site of escalatorBanks) well(b.at(site), site)
   for (const a of amenities) restroom(b.at(a), a)
+  const sliders=amenities.map(a=>drawCareSuite(g,a.care))
   tactile(b, 78.851, 27.042, 78.851, -44.643)
   tactile(b, 78.851, -44.643, 84.725, -44.643)
   tactile(b, 84.725, -44.643, 84.725, -45.628)
@@ -277,5 +304,6 @@ export function midoBeltArt(scene: T.Scene) {
     const d = Math.hypot(p.x - 80, p.z + 9)
     g.visible = p.y >= -0.283 && p.y < 16 && d < 131
     fine.visible = d < 69
+    if (g.visible) for(const slide of sliders) slide(p)
   }
 }

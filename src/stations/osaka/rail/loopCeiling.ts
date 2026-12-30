@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, label, steel } from '../../../core/art.ts'
+import { moduleCanvas, label, steel } from '../../../core/art.ts'
 import type { Bay } from './platformRoof.ts'
 
 const sheet = new T.PlaneGeometry()
@@ -16,7 +16,7 @@ const lining = new T.MeshStandardMaterial({
   roughness: 0.65,
   metalness: 0.08,
   emissive: 0x605c58,
-  map: canvas(1024, 768, (c) => {
+  map: moduleCanvas(1024, 768, (c) => {
     const wash = c.createLinearGradient(0, 0, 0, 768)
     wash.addColorStop(0, '#b8b7b0')
     wash.addColorStop(0.21, '#e5dfdb')
@@ -54,7 +54,7 @@ const blades = new T.MeshStandardMaterial({
   name: 'Loop edge blades',
   roughness: 0.52,
   emissive: 0x514f4a,
-  map: canvas(768, 96, (c) => {
+  map: moduleCanvas(768, 96, (c) => {
     for (let x = 0; x < 768; x += 12) {
       c.fillStyle = '#41434a'
       c.fillRect(x, 0, 12, 96)
@@ -66,7 +66,7 @@ const blades = new T.MeshStandardMaterial({
   }),
 })
 const grille = new T.MeshBasicMaterial({
-  map: canvas(288, 144, (c) => {
+  map: moduleCanvas(288, 144, (c) => {
     c.fillStyle = '#c5bfb4'
     c.fillRect(0, 0, 288, 144)
     c.fillStyle = '#605e58'

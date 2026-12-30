@@ -9,6 +9,7 @@ import {
   glass,
   glow,
   label,
+  moduleCanvas,
   random,
   solid,
   steel,
@@ -28,7 +29,7 @@ windowGlass.opacity = 0.145
 windowGlass.metalness = 0.42
 windowGlass.side = T.FrontSide
 
-const grain = canvas(512, 512, (c) => {
+const grain = moduleCanvas(512, 512, (c) => {
   const rng = random(1911)
   c.fillStyle = '#fffaf0'
   c.fillRect(0, 0, 512, 512)
@@ -45,7 +46,7 @@ const grain = canvas(512, 512, (c) => {
 export const wood = new T.MeshStandardMaterial({ map: grain, roughness: 0.47 })
 
 const wash = new T.MeshBasicMaterial({
-  map: canvas(192, 128, (c) => {
+  map: moduleCanvas(192, 128, (c) => {
     const g = c.createRadialGradient(96, -26, 1, 96, -26, 140)
     g.addColorStop(0, '#fff9dbba')
     g.addColorStop(0.38, '#ffd79851')

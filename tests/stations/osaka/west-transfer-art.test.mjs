@@ -1,4 +1,4 @@
-import { test } from 'node:test'
+import { after, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Raycaster, Vector3, Scene } from 'three'
 import { landing } from '../../../src/core/lift.ts'
@@ -27,7 +27,8 @@ const scene = new Scene()
 const hall = halls(scene),
   guide = wayfinding(scene),
   lifts = stationLifts(scene)
-delete globalThis.document
+// The water wall allocates its drawing surface on the first B1 visit.
+after(() => { delete globalThis.document })
 const visible = []
 function visit(p) {
   hall(0, p)

@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, steel } from '../../../../core/art.ts'
+import { moduleCanvas, glow, label, steel } from '../../../../core/art.ts'
 import { Shop, downlight, plaque, print, pi, side } from '../interiors/interiorArt.ts'
 import { eastPavement } from './diamorLayout.ts'
 import type { Point } from '../../../../core/world.ts'
@@ -88,7 +88,7 @@ function luggage(b: Shop) {
 const wave = new T.MeshStandardMaterial({
   metalness: 0.405,
   roughness: 0.258,
-  map: canvas(512, 512, (c) => {
+  map: moduleCanvas(512, 512, (c) => {
     c.fillStyle = '#9d968a'
     c.fillRect(0, 0, 512, 512)
     for (let i = -56; i < 576; i += 4) {

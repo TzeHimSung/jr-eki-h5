@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel } from '../../../core/art.ts'
 import { downlight, pi, plaque, print, Shop, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
-import { heartMark, sevenStripe } from './jrKonbini.ts'
-import { crossingShops } from './jrCrossingLayout.ts'
+import { bagel, crossingShops, market } from './jrCrossingLayout.ts'
+import { automaticDoor } from './publicDoor.ts'
+import { smallMarket } from './jrSmallMarketArt.ts'
+import { shiotsuruInterior } from './shiotsuru.ts'
+import type { Pos } from '../../../core/world.ts'
 
 const brass = 0xa58959, iron = 0x3b3836, cream = 0xffedcf
 const bun = new T.SphereGeometry(0.5, 9, 6)
@@ -21,24 +24,27 @@ const payment = plaque('お会計', 'CASHIER', '#233137', '#fff9e5', 168, 96)
 
 // Each lease includes its own solid returns. The service openings are much
 // smaller than the interval between the stairs, especially at mini Rapo.
-function opening(b: Shop, span: number, depth: number, width: number, trim: number, wall: number) {
+function opening(b: Shop, span: number, depth: number, width: number, trim: number, wall: number, walkIn: boolean) {
   const flank = (span - width) / 2
-  b.block(0, 1.2, -depth + 0.03, width, 2.38, 0.05, wall)
-  b.block(0, 2.14, -depth / 2, width, 0.26, depth - 0.14, wall)
+  b.block(0, 1.2, -depth + 0.054, width, 2.38, 0.096, wall)
+  if (walkIn) {
+    b.block(0, 2.352, -depth / 2, width, 0.064, depth - 0.119, 0xf6efdf)
+    for (const sign of [-1, 1]) b.block((width / 2) * sign, 1.183, -depth / 2, 0.141, 2.337, depth - 0.081, wall)
+  } else b.block(0, 2.14, -depth / 2, width, 0.26, depth - 0.14, wall)
   b.block(0, 2.207, -0.115, width, 0.404, 0.182, trim, wood)
   b.block(0, 2.005, -0.119, width, 0.021, 0.19, iron, steel)
   for (const side of [-1, 1]) {
-    const x = side * (width + flank) / 2
+    const x = (side * (width + flank)) / 2
     b.block(x, 1.209, -depth / 2, flank - 0.012, 2.4, depth - 0.1, 0xc1b9ad)
     b.block(x, 0.096, -0.043, flank - 0.012, 0.18, 0.025, 0x5f5a54, steel)
-    b.block(side * width / 2, 1.21, -0.085, 0.08, 2.395, 0.12, trim, wood)
+    b.block((side * width) / 2, 1.21, -0.085, 0.08, 2.395, 0.12, trim, wood)
     for (const y of [0.85, 1.61, 2.38]) b.block(x, y, -0.048, flank - 0.016, 0.007, 0.009, 0x827c76)
   }
   const count = Math.ceil(width / 1.12)
   for (let i = 0; i < count; i++) {
     const x = width * ((i + 0.5) / count - 0.5)
-    downlight(b, x, 2.03, -0.43, 0.14)
-    b.light(x, 1.35, -depth + 0.063, width / count, 1.3)
+    downlight(b, x, walkIn ? 2.32 : 2.03, -0.43, 0.14)
+    b.light(x, 1.35, -depth + 0.112, width / count, 1.3)
   }
 }
 
@@ -56,7 +62,7 @@ function vent(b: Shop, x: number, width: number) {
 
 // Menu illustrations and shelf tickets are printed on the same sheet as
 // the illuminated signs. No photographed packaging or promotion artwork.
-function special(title: string, sub: string, food: 'noodles' | 'pie' | 'bread' | 'onigiri') {
+function special(title: string, sub: string, food: 'noodles' | 'pie' | 'bread' | 'onigiri' | 'bagel') {
   return print(306, 408, (c, w, h) => {
     const noodles = food === 'noodles'
     c.fillStyle = noodles ? '#452523' : '#fff4db'
@@ -88,7 +94,29 @@ function special(title: string, sub: string, food: 'noodles' | 'pie' | 'bread' |
       }
       oval(174, 182, 37, 30, '#fffbdc')
       oval(174, 182, 24, 20, '#ffab18')
-      for (let j = 0; j < 21; j++) oval(83 + (j * 19) % 60, 189 + (j * 13) % 34, 9, 4, j % 2 ? '#9bc44a' : '#388054', j)
+      for (let j = 0; j < 21; j++)
+        oval(83 + ((j * 19) % 60), 189 + ((j * 13) % 34), 9, 4, j % 2 ? '#9bc44a' : '#388054', j)
+    } else if (food === 'bagel') {
+      const blueberry = title === 'ブルーベリー'
+      for (const x of [190, 112]) {
+        const y = x === 190 ? 169 : 238
+        oval(x, y, 76, 59, blueberry ? '#613328' : '#ad5223', 0.12)
+        oval(x, y - 12, 74, 52, blueberry ? '#aa6346' : '#e7a85b', 0.12)
+        oval(x, y - 12, 19, 14, '#a06538', 0.12)
+        oval(x, y - 7, 17, 10, x === 112 ? '#ece2cc' : '#fff7e9', 0.12)
+        for (let i = 0; i < 27; i++) {
+          const t = i * 2.4,
+            r = 36 + (i % 4) * 9
+          oval(
+            x + r * Math.cos(t),
+            y - 11 + r * 0.62 * Math.sin(t),
+            blueberry ? 4 : 3,
+            2,
+            blueberry ? '#432142' : '#ffde82',
+            t,
+          )
+        }
+      }
     } else if (food === 'onigiri') {
       c.fillStyle = '#fffcf4'
       c.beginPath()
@@ -104,7 +132,14 @@ function special(title: string, sub: string, food: 'noodles' | 'pie' | 'bread' |
       oval(153, 207, 103, 73, '#ad4621')
       oval(153, 193, 101, 68, '#e89236')
       for (let i = 0; i < 6; i++)
-        oval(80 + i * 29, 184 - 17 * Math.sin(i * 0.58), pie ? 14 : 6, 33, pie ? '#ffdc75' : '#ffcb82', pie ? i * 0.28 - 0.7 : 0.46)
+        oval(
+          80 + i * 29,
+          184 - 17 * Math.sin(i * 0.58),
+          pie ? 14 : 6,
+          33,
+          pie ? '#ffdc75' : '#ffcb82',
+          pie ? i * 0.28 - 0.7 : 0.46,
+        )
     }
   })
 }
@@ -124,17 +159,25 @@ function showcase(b: Shop, kind: Stock, x: number, width: number, bottom: number
   const trim = open ? iron : kind === 'rice' ? brass : 0xa8a8a5
   const tags = products[kind].map((s) => plaque(s, '', open ? '#232224' : '#fff9eb', open ? '#fff4e1' : '#512919', 164, 46))
   for (let i = 0; i <= bays; i++) {
-    if (i % 2 === 1 && i < bays) continue
+    if (i % 2 === 1 && i < bays && kind !== 'sandwich') continue
     b.block(x + width * (i / bays - 0.5), (top + bottom) / 2, -0.132, 0.024, top - bottom, 0.041, trim, steel)
   }
   if (!open) {
     b.block(x, (top + bottom) / 2, -0.107, width, top - bottom, 0.009, 0xc2e3ee, windowGlass)
-    b.block(x, top, -0.37, width, 0.013, 0.5, 0xc8ecf8, windowGlass)
+    if (kind === 'sandwich') {
+      // The oak chiller surrounds the display; only the back is solid behind the two doors.
+      const oak = 0xd4ad78, outer = width + 0.12
+      b.block(x, (top + bottom) / 2, -0.645, width, top - bottom, 0.07, 0xcad6d7, steel)
+      for (const side of [-1, 1])
+        b.block(x + side * (width / 2 + 0.03), (top + bottom) / 2, -0.37, 0.06, top - bottom, 0.62, oak, wood)
+      b.block(x, bottom - 0.01, -0.37, outer, 0.02, 0.62, oak, wood)
+      b.block(x, top + 0.087, -0.37, outer, 0.174, 0.62, oak, wood)
+    } else b.block(x, top, -0.37, width, 0.013, 0.5, 0xc8ecf8, windowGlass)
   }
   b.block(x, top, -0.143, width, 0.032, 0.045, trim, steel)
   for (let row = 0; row < rows; row++) {
     const y = bottom + row * step
-    b.block(x, y + step - 0.031, -0.195, width, 0.008, 0.032, cream, glow)
+    b.block(x, y + step - 0.031, -0.195, width, 0.008, 0.032, kind === 'sandwich' ? 0xe1faff : cream, glow)
     b.block(x, y + 0.011, -0.375, width, 0.021, 0.469, trim, steel)
     for (let i = 0; i < bays; i++) {
       const slot = width / bays, cx = x + slot * (i - bays / 2 + 0.5), idx = row * bays + i
@@ -196,7 +239,6 @@ function bakery(b: Shop) {
   counter(b, 0, 6.04, 0.526, 0xd4aa74)
   // Left stainless-framed 4-tier pastry showcase + right pale-oak chilled sandwich case
   showcase(b, 'bread', -0.704, 3.34, 0.527, 4, 6)
-  b.block(1.697, 1.07, -0.37, 1.46, 1.14, 0.62, 0xd4ad78, wood)
   showcase(b, 'sandwich', 1.697, 1.32, 0.545, 4, 2)
   vent(b, 1.696, 1.39)
   // Woven pastry baskets along the showcase crown + hanging promotional bread cards
@@ -219,70 +261,18 @@ function bakery(b: Shop) {
   b.block(0, 1.992, -0.18, 5.96, 0.014, 0.04, 0xffebc2, glow)
 }
 
-function market(b: Shop) {
-  b.stamp(sevenStripe, 0, 2.207, -0.019, 9.78, 0.394)
-  for (const x of [-2.39, 2.39]) b.stamp(heartMark, x, 2.207, -0.014, 0.417, 0.394)
-  const colors = [0x308e68, 0xd65232, 0xf3ae2a, 0x7bb8cd, 0xeae4ca, 0x9d584b, 0x325396]
-  const packets = ['抹茶', '珈琲', 'お茶', '水', 'ミルク', 'チョコ', 'のり'].map((s) =>
-    plaque(s, '', '#ffffed', '#3f4144', 68, 30))
-  for (const side of [-1, 1]) {
-    const center = side * 2.53
-    counter(b, center, 4.536, 0.257, 0xe6e6e1)
-    for (let j = 0; j < 6; j++) {
-      const y = 0.265 + j * 0.269
-      b.block(center, y, -0.789, 4.54, 0.043, 0.469, 0xf2f1eb)
-      b.block(center, y - 0.028, -0.624, 4.516, 0.012, 0.03, 0xe2faff, glow)
-      for (let k = 0; k < 31; k++) {
-        const x = center + (k - 15) * 0.144
-        const idx = (Math.floor(k / 3) + j * 3) % 7
-        const h = 0.205 - (idx % 3) * 0.023
-        b.block(x, y + h / 2 + 0.022, -0.694, 0.126, h, 0.14, colors[idx])
-        b.stamp(packets[idx], x, y + 0.11, -0.621, 0.101, 0.045)
-      }
-    }
-    for (const dx of [-2.29, -1.17, 0, 1.17, 2.29])
-      b.block(center + dx, 1.013, -0.101, 0.064, 1.961, 0.085, 0x9f9e97, steel)
-    b.block(center, 1.013, -0.091, 4.534, 1.955, 0.024, 0xc3d6e5, windowGlass)
-    b.stamp(sevenStripe, center, 0.912, -0.052, 4.546, 0.079)
-    b.stamp(plaque('自動', 'AUTO', '#ffffff', '#235842', 106, 64), center, 1.03, -0.05, 0.185, 0.106)
-  }
-  b.block(0, 1.004, -0.249, 0.459, 1.98, 0.4, 0xc3baaf)
-  b.stamp(plaque('桜橋口内店', '5:30 - 25:00', '#fffcef', '#634535', 250, 130), 0, 1.46, -0.042, 0.43, 0.227)
-}
-
 function noodles(b: Shop) {
   b.stamp(plaque('麺亭しおつる', '', '#ffeecb', '#382620', 912, 136), 0, 2.209, -0.017, 2.53, 0.373)
-  b.stamp(plaque('名物 カレーあんかけ', '', '#fff1d3', '#a2311f', 656, 116), -2.314, 2.207, -0.016, 2.04, 0.349)
-  b.stamp(plaque('うどん  そば', '7:00 - 23:00', '#fff1d3', '#682115'), 2.314, 2.207, -0.016, 2.04, 0.349)
-  counter(b, 0, 4.16, 0.977, 0x73472e)
   for (const side of [-1, 1]) {
-    b.block(side * 2.733, 1.007, -0.389, 1.286, 1.987, 0.628, 0x91562e, wood)
-    for (let i = -4; i <= 4; i++) b.block(side * 2.733 + i * 0.14, 1.003, -0.064, 0.04, 1.974, 0.034, 0xc58a48, wood)
+    b.stamp(plaque('酒場', 'SHIOTSURU', '#fff1d3', '#682115'), side * 2.389, 2.207, -0.016, 1.987, 0.349)
+    const x = side * 3.447
+    b.block(x, 1.01, -0.323, 1.274, 1.976, 0.542, 0x91562e, wood)
+    for (let j = -4; j <= 4; j++) b.block(x + j * 0.14, 1.012, -0.047, 0.04, 1.949, 0.034, 0xc58a48, wood)
     const panel = special(side < 0 ? 'カレーあんかけ' : '肉うどん', '麺亭 しおつる', 'noodles')
-    b.stamp(panel, side * 2.733, 1.134, -0.034, 1.006, 1.346)
-    const x = side * 1.807
-    b.round(x, 1.644, -0.33, 0.326, 0.532, 0xf15a39)
-    for (let i = -6; i <= 6; i++) b.round(x, 1.644 + i * 0.041, -0.33, 0.333, 0.009, 0x8b2918)
-    for (const y of [1.36, 1.928]) b.round(x, y, -0.33, 0.241, 0.061, iron)
-    b.pipe(x, 1.947, -0.33, x, 2.022, -0.33, 0.022, iron)
-    b.stamp(plaque('酒', '', '', '#fff2cb', 144, 144), x, 1.63, -0.158, 0.239, 0.249)
+    b.stamp(panel, x, 1.139, -0.022, 0.96, 1.317)
+    b.block(side * 1.145, 1.018, -0.112, 0.045, 1.981, 0.192, 0xd6b074, steel)
   }
-  const slips = ['刺身', '天ぷら', 'だし巻き', '枝豆', '冷奴', '生ビール', '日本酒', '焼酎']
-  slips.forEach((s, i) => {
-    const ticket = print(72, 255, (c) => {
-      c.fillStyle = '#fff4d8'
-      c.fillRect(0, 0, 72, 255)
-      Array.from(s).forEach((ch, j) => label(c, ch, 36, 38 + j * 52, 49, '#2c2520', 700, 'center'))
-    })
-    b.stamp(ticket, (i - 3.5) * 0.334, 1.627, -1.184, 0.183, 0.618)
-  })
-  for (let i = -3; i <= 3; i++) {
-    const x = i * 0.54
-    b.round(x, 1.065, -0.467, 0.109, 0.17, i % 2 ? 0x312a25 : 0x843019)
-    b.round(x, 1.151, -0.467, 0.111, 0.016, 0x171819)
-    b.block(x + 0.142, 1.047, -0.471, 0.101, 0.136, 0.104, iron)
-    for (let k = -2; k <= 2; k++) b.block(x + 0.142 + k * 0.014, 1.176, -0.475, 0.009, 0.148, 0.01, cream, wood, 0, 0, -k * 0.03)
-  }
+  shiotsuruInterior(b)
 }
 
 function onigiri(b: Shop) {
@@ -328,26 +318,69 @@ function potato(b: Shop) {
   }
 }
 
-function bagel(b: Shop) {
-  b.stamp(plaque('BAGEL & BAGEL', 'with CAPSULE COFFEE SHOP', '#201f20', '#fffaf0', 1216, 133), 0, 2.203, -0.016, 3.616, 0.389)
-  counter(b, 0, 6.08, 0.461, 0x352e2b)
-  showcase(b, 'bagel', -1.02, 3.914, 0.467, 4, 6)
-  b.block(2.008, 0.694, -0.366, 1.993, 0.464, 0.58, 0x40342e, wood)
-  terminal(b, 1.312, 0.927, -0.342, payment)
-  b.block(2.353, 1.176, -0.395, 0.363, 0.5, 0.403, 0x292627, steel)
-  b.block(2.353, 1.327, -0.279, 0.384, 0.194, 0.379, 0xbdb3a1, steel)
-  b.round(2.353, 1.01, -0.14, 0.13, 0.161, cream)
+function bagelShop(b: Shop) {
+  const {
+    display,
+    casework,
+    coffee,
+    doors: [entry],
+    site,
+  } = bagel
+  b.stamp(
+    plaque('BAGEL & BAGEL', 'with CAPSULE COFFEE SHOP', '#201f20', '#fffaf0', 1216, 133),
+    0,
+    2.203,
+    -0.016,
+    3.616,
+    0.389,
+  )
+  b.block(0, 0.019, -site.depth / 2, site.width - 0.168, 0.017, site.depth - 0.079, 0xd9a26c, wood)
+  for (let i = 0; i < 11; i++) b.block(0, 0.03, -0.161 - i * 0.291, site.width - 0.18, 0.004, 0.01, 0xa16537)
+  for (const [u, v, title] of [
+    [-site.width / 2 + 0.1, entry.left, 'プレーン'],
+    [entry.right, site.width / 2 - 0.1, 'ブルーベリー'],
+  ] as const) {
+    const x = (u + v) / 2
+    b.block(x, 1.017, -0.126, v - u, 1.971, 0.229, iron, steel)
+    const panel = special(title, 'BAGEL & BAGEL', 'bagel')
+    b.stamp(panel, x, 1.161, -0.007, 0.947, 1.295)
+  }
+  const rack = b.at({ ...display, x: display.x + display.d / 2 })
+  counter(rack, 0, display.w - 0.03, 0.43, iron)
+  showcase(rack, 'bagel', 0, display.w - 0.05, 0.447, 4, 4)
+  b.block(display.x - 0.371, 0.815, display.z, 0.876, 1.562, display.w - 0.05, iron)
+  const desk = b.at(casework)
+  desk.block(0, 0.491, 0.761, casework.w - 0.034, 0.925, 0.683, 0x40342e, wood)
+  desk.block(0, 0.957, 0.748, casework.w - 0.014, 0.052, 0.724, iron, steel)
+  desk.stamp(plaque('お会計', 'CHECKOUT', '#242322', '#fbedd0', 357, 128), -0.043, 0.639, 1.109, 1.161, 0.401)
+  desk.block(0, 0.897, 1.111, casework.w - 0.091, 0.019, 0.032, 0xe6bc7c, glow)
+  terminal(desk, -0.661, 0.987, 1.029, payment)
+  desk.block(0.57, 1.242, 0.737, 0.363, 0.513, 0.403, 0x292627, steel)
+  desk.block(0.57, 1.417, 0.866, 0.384, 0.194, 0.379, 0xbdb3a1, steel)
+  desk.round(0.57, 1.071, 0.985, 0.13, 0.161, cream)
   const boxes = [0xac7e49, 0xaa4541, 0x679588, 0x70488a, 0x395098, 0xce9a32]
-  for (let j = 0; j < 3; j++) {
-    const y = 1.213 + j * 0.207
-    b.block(1.959, y, -1.079, 1.985, 0.027, 0.358, iron)
-    for (let i = 0; i < 17; i++) {
-      const x = 1.079 + i * 0.11
-      b.block(x, y + 0.097, -0.996, 0.102, 0.164, 0.153, boxes[(Math.floor(i / 3) + j) % 6])
-      b.block(x, y + 0.096, -0.915, 0.066, 0.038, 0.009, cream)
+  const flavours = ['HOUSE', 'MOCHA', 'LUNGO', 'DECAF', 'ESPRESSO', 'LATTE'].map((name) =>
+    plaque(name, 'COFFEE', '#fff3c8', '#362820', 99, 50),
+  )
+  const shelf = b.at(coffee)
+  shelf.block(0, 0.904, -0.114, coffee.w, 1.792, 0.216, iron)
+  for (let row = 0; row < 6; row++) {
+    const y = 0.292 + row * 0.233
+    shelf.block(0, y, 0.126, coffee.w, 0.028, 0.347, iron)
+    for (let i = 0; i < 30; i++) {
+      const x = (i - 14.5) * 0.177
+      const idx = (Math.floor(i / 4) + row) % 6
+      shelf.block(x, y + 0.106, 0.163, 0.169, 0.176, 0.183, boxes[idx])
+      shelf.stamp(flavours[idx], x, y + 0.114, 0.261, 0.111, 0.059)
     }
   }
-  b.stamp(plaque('CAPSULE COFFEE', '', '#282628', '#fff7ef'), 1.959, 1.893, -0.917, 1.461, 0.181)
+  shelf.block(0, 1.886, 0.083, coffee.w, 0.226, 0.382, iron)
+  shelf.block(0, 1.786, 0.268, coffee.w - 0.064, 0.016, 0.078, 0xffdfa4, glow)
+  shelf.stamp(plaque('CAPSULE COFFEE', '', '#282628', '#fff7ef'), 0, 1.907, 0.277, 1.863, 0.192)
+  for (let i = -1; i <= 1; i++) {
+    b.block(i * 1.634, 2.274, -1.632, 1.59, 0.041, 0.067, iron, steel)
+    for (const j of [-1, 1]) downlight(b, i * 1.634 + j * 0.373, 2.237, -1.632, 0.153)
+  }
 }
 
 export function jrCrossing(g: T.Group) {
@@ -359,15 +392,22 @@ export function jrCrossing(g: T.Group) {
     const b = batch.at({ x: (x0 + x1) / 2, z: side === 1 ? z1 : z0, yaw: side === 1 ? 0 : pi })
     const specs = {
       bakery: [6.16, 0xd69b51, 0xe6c99e, bakery],
-      heart: [9.86, 0xf3f4ed, 0xdbe4e4, market],
-      soba: [6.89, 0x884d2d, 0x763c21, noodles],
+      heart: [x1 - x0 - 0.202, 0xf3f4ed, 0xdbe4e4, (b: Shop) => smallMarket(b, market)],
+      soba: [x1 - x0 - 0.202, 0x884d2d, 0x763c21, noodles],
       rice: [5.22, 0xecc694, 0xd9b27a, onigiri],
       potato: [4.51, 0xf9f4ea, 0xf5dbc2, potato],
-      bagel: [6.24, 0x222021, 0x47362f, bagel],
+      bagel: [x1 - x0 - 0.202, 0x222021, 0x47362f, bagelShop],
     } as const
     const [width, trim, wall, stock] = specs[kind]
-    opening(b, x1 - x0, z1 - z0, width, trim, wall)
+    const walkIn = kind === 'heart' || kind === 'soba' || kind === 'bagel'
+    opening(b, x1 - x0, z1 - z0, width, trim, wall, walkIn)
     stock(b)
   }
-  batch.compile()
+  const fine = batch.compile()
+  const doors = market.sliders.map((leaf) => automaticDoor(g, { ...leaf, height: 1.989, stripe: 0x2b865b }))
+  return (time: number, p: Pos) => {
+    fine.visible = Math.abs(p.x + 71.5) < 58 && Math.abs(p.z - 11.6) < 33 && p.y > 1 && p.y < 6.18
+    for (const door of doors) door(p)
+    if (fine.visible) for (const tick of batch.ticks) tick(time)
+  }
 }

@@ -19,6 +19,7 @@ export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.
 export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
 export const glow = new T.MeshBasicMaterial({ toneMapped: false, color: new T.Color(2.3, 2.3, 2.3) })
 export const glass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   transparent: true,
   opacity: 0.27,
   depthWrite: false,
@@ -139,14 +140,37 @@ export class Batch {
     this.batches.clear()
   }
 }
-export function canvas(w: number, h: number, draw: (ctx: CanvasRenderingContext2D) => void) {
+type Painter = (ctx: CanvasRenderingContext2D) => void
+function paintSurface(w: number, h: number, draw: Painter) {
   const el = drawingSurface(w, h)
   draw(context2D(el))
-  const t = new T.CanvasTexture(el) as T.CanvasTexture
+  return el
+}
+export function canvas(w: number, h: number, draw: Painter) {
+  const t = new T.CanvasTexture(paintSurface(w, h, draw)) as T.CanvasTexture
   t.colorSpace = T.SRGBColorSpace
   t.anisotropy = 4
   return t
 }
+
+// Only for module constants. Per-visit textures must not be retained here.
+const moduleSurfaces: { map: T.CanvasTexture<ReturnType<typeof drawingSurface>>; w: number; h: number; draw: Painter }[] = []
+export function moduleCanvas(w: number, h: number, draw: Painter) {
+  const map = canvas(w, h, draw)
+  if (typeof document !== 'undefined') moduleSurfaces.push({ map, w, h, draw })
+  return map
+}
+
+// The fallback device reuses imported materials after disposeScene has
+// released their pixels. Keep texture identity, sampler settings and clones.
+export function restoreModuleCanvases() {
+  for (const { map, w, h, draw } of moduleSurfaces) {
+    if (map.image.width || map.image.height) continue
+    map.image = paintSurface(w, h, draw)
+    map.needsUpdate = true
+  }
+}
+
 const signs = new Map<string, T.MeshBasicMaterial>()
 const resetHooks: (() => void)[] = []
 export function onResetArt(fn: () => void) {
@@ -271,7 +295,7 @@ export function billboard(s: string, small: string, bg: string, fg: string, patt
   return new T.MeshBasicMaterial({ map })
 }
 
-const haloMap = canvas(128, 128, (c) => {
+const haloMap = moduleCanvas(128, 128, (c) => {
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
   g.addColorStop(0, '#fff6d9cf')
   g.addColorStop(0.14, '#ffe18e62')
@@ -292,7 +316,7 @@ export function halo(parent: T.Object3D, x: number, y: number, z: number, size: 
   spot.scale.set(size, size, 1)
   parent.add(spot)
 }
-const shadowMap = canvas(128, 128, (c) => {
+const shadowMap = moduleCanvas(128, 128, (c) => {
   const g = c.createRadialGradient(64, 64, 0, 64, 64, 64)
   g.addColorStop(0, '#000c')
   g.addColorStop(0.45, '#0006')

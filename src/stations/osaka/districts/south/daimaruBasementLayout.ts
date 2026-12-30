@@ -1,5 +1,7 @@
 import type { Area, Lane, Place, Point, Ramp, Rect, Spawn } from '../../../../core/world.ts'
 import { floorplan } from '../../../../kit/floorplan.ts'
+import { southGateLiftUB1Vestibule as plazaLift } from '../../lifts/southGateLiftULayout.ts'
+import { steps70, steps71 } from '../../station/southPlazaLayout.ts'
 
 // ============================================================================
 // Phase 3 — Daimaru Umeda B2F (2026-12-12 ヤマダストアー大阪 梅田店) &
@@ -16,8 +18,8 @@ import { floorplan } from '../../../../kit/floorplan.ts'
 //      - B2F (y=-12): underside y = -8.35 (local 3.65 m; camera clear 3.45, top -6.0)
 //      - B1F (y=-6):  underside y = -2.28 (local 3.72 m; camera clear 3.50, top 0.0)
 //   3. Zero encroachment into Crost Central South Hall [-16.0, 10.0], East
-//      Diagonal Corridor (76,42)->(43,68)->(27,111)->(16,127), Esc #62,
-//      b1Lobby [33.5,45.2]x[87.5,105.8], southGateLiftU (30.4,107.7),
+//      Diagonal Corridor (76,42)->(43,68)->(27,111), the eastern B1 lobby,
+//      and the west concourse public lift recess,
 //      daimaruLift (-12,71.8), daimaruEastLift #7-10 shaft/apron, or
 //      daimaruSouthExtLift #31-33 shaft/apron (B1F only; absent on B2F).
 //   4. Every body-height shop, island, pier, banquette, table, roaster & wall
@@ -1083,7 +1085,14 @@ export const daimaruBasementPerimeterWalls: readonly DaimaruWallSeg[] = [
   // Open Portal 1: z in [78.0, 81.6]
   makeWall('b1wWallEast2', DAIMARU_B1_Y, -16.24, -15.94, 81.6, 97.8, 3.72, 'b1WestMarble'),
   // Open Portal 2: z in [97.8, 101.4]
-  makeWall('b1wWallEast3', DAIMARU_B1_Y, -16.24, -15.94, 101.4, 121.66, 3.72, 'b1WestMarble'),
+  makeWall('b1wWallEast3', DAIMARU_B1_Y, -16.24, plazaLift.x1, 101.4, steps70.z0, 3.72, 'b1WestMarble'),
+  makeWall('b1wStairBase', DAIMARU_B1_Y, -16.24, plazaLift.x1, steps70.z0, steps70.z1, 2.37, 'b1WestMarble'),
+  makeWall('b1wStairReturn', DAIMARU_B1_Y, -16.24, plazaLift.x1, steps70.z1, plazaLift.z0, 3.72, 'b1WestMarble'),
+  makeWall('b1wWallEast4', DAIMARU_B1_Y, -16.24, plazaLift.x1, plazaLift.exitEnd, 121.66, 3.72, 'b1WestMarble'),
+  // The lift is a public recess. The flanking confectionery counters are not entrances.
+  makeWall('b1wLiftNorth', DAIMARU_B1_Y, plazaLift.x0, -16.24, plazaLift.z0 - .24, plazaLift.z0, 3.72, 'b1WestMarble'),
+  makeWall('b1wLiftWest', DAIMARU_B1_Y, plazaLift.x0, plazaLift.x0 + .24, plazaLift.z0, plazaLift.z1, 3.72, 'b1WestMarble'),
+  makeWall('b1wLiftSouth', DAIMARU_B1_Y, plazaLift.x0, -16.24, plazaLift.z1, plazaLift.z1 + .24, 3.72, 'b1WestMarble'),
 
   // B1F East Deli/Bakery Hall (y = -6): Inset 0.04 m from outer slab edges & clear of x=9.9 border
   makeWall('b1eWallNorth', DAIMARU_B1_Y, 9.94, 36.96, 64.04, 64.34, 3.72, 'b1EastBrick'),
@@ -1093,7 +1102,8 @@ export const daimaruBasementPerimeterWalls: readonly DaimaruWallSeg[] = [
   // Open Portal 3: z in [77.5, 81.1]
   makeWall('b1eWallWest2', DAIMARU_B1_Y, 9.94, 10.26, 81.1, 90.8, 3.72, 'b1EastBrick'),
   // Open Portal 4: z in [90.8, 94.4]
-  makeWall('b1eWallWest3', DAIMARU_B1_Y, 9.94, 10.26, 94.4, 111.66, 3.72, 'b1EastBrick'),
+  makeWall('b1eWallWest3', DAIMARU_B1_Y, 9.94, 10.26, 94.4, steps71.z0, 3.72, 'b1EastBrick'),
+  makeWall('b1eWallWest4', DAIMARU_B1_Y, 9.94, 10.26, steps71.z1, 111.66, 3.72, 'b1EastBrick'),
   // East Diagonal Brick Perimeter Wall strictly inset 0.04 m inside East Deli polygon
   makeWall('b1eWallEastN', DAIMARU_B1_Y, 36.66, 36.96, 64.34, 69.96, 3.72, 'b1EastBrick'),
   makeAngledWall('b1eWallDiag1', DAIMARU_B1_Y, 37.0, 70.0, 25.0, 102.0, 0.3, 3.72, 'b1EastBrick'),
@@ -1274,7 +1284,7 @@ export const daimaruBasementCameraCeilings: readonly {
     y: DAIMARU_B1_Y,
     clear: 3.5,
     top: 0.0,
-    ramps: b1WestUpRamps,
+    ramps: [...b1WestUpRamps, steps70.r],
   },
   // B1F East Deli/Bakery Hall west of diagonal (ceil underside -2.28 -> clear 3.50, top 0.0)
   {
@@ -1283,7 +1293,7 @@ export const daimaruBasementCameraCeilings: readonly {
     y: DAIMARU_B1_Y,
     clear: 3.5,
     top: 0.0,
-    ramps: b1EastUpRamps,
+    ramps: [...b1EastUpRamps, steps71.r],
   },
   // B1F East Lift #7-10 & Starbucks Reserve Lobby (starts east of b1Lobby x=45.2 so zero overlap)
   {

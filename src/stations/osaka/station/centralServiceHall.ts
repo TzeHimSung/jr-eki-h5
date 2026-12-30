@@ -1,4 +1,7 @@
 import * as T from 'three'
+import { servicePanel } from './serviceScreens.ts'
+import { centralOfficeHours } from './serviceScreenFaces.ts'
+import { drinkDisplay } from './drinkDisplay.ts'
 import { Batch, canvas, contact, glow, label, steel } from '../../../core/art.ts'
 import { beltCenter, rampPoint, type Pos } from '../../../core/world.ts'
 import { centralBanks, centralPier } from './platformAccess.ts'
@@ -56,6 +59,7 @@ const stoneMat = new T.MeshStandardMaterial({
 })
 
 const clearGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
   color: 0xa6c7cf,
   transparent: true,
   opacity: 0.17,
@@ -343,15 +347,7 @@ function reception(b: Batch) {
     b.block(x,1.054,-34.33,0.887,0.078,0.24,0xcfcfcd,steel)
     b.block(x,0.764,-34.341,0.78,0.246,0.092,0x1b2430)
     b.block(x,0.68,-34.367,0.793,0.028,0.11,0xfff4d9,glow)
-    b.wall(x,1.474,-34.389,0.603,0.441,pi,signMaterial('tis-xa-'+i,0.603,0.441,(c,w,h) => {
-      c.fillStyle='#eff5ed'
-      c.fillRect(0,0,w,h)
-      c.fillStyle='#075299'
-      c.fillRect(0,0,w,h*0.23)
-      label(c,'JR-WEST',w/2,h*0.127,h*0.146,'#f1fffc',730,'center')
-      label(c,'E-Ticket',w/2,h*0.405,h*0.184,'#1a374c',760,'center')
-      label(c,'XA'+(i+1),w/2,h*0.747,h*0.285,'#153623',800,'center')
-    },{ name:'E-ticket XA'+(i+1), role:'ticket-screen', texts:['E-Ticket','XA'+(i+1)] }))
+    servicePanel(b,i?'xa2':'xa1',x,1.474,-34.389,.603,.441,pi)
   }
 
   // North display shelves and travel leaflet racks by the street-facing windows.
@@ -455,7 +451,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       c.fillStyle = '#b9262e'
       c.fillRect(16, 18, w - 32, h * 0.16)
       label(c, 'きっぷうりば ご案内', w / 2, 18 + h * 0.08, h * 0.075, '#ffffff', 760, 'center', w * 0.8)
-      label(c, 'みどりの窓口 5:30–23:00', w / 2, h * 0.4, h * 0.07, '#1d2024', 700, 'center', w * 0.86)
+      label(c, 'みどりの窓口 ' + centralOfficeHours, w / 2, h * 0.4, h * 0.07, '#1d2024', 700, 'center', w * 0.86)
       label(c, '指定席・定期券・お受取り', w / 2, h * 0.54, h * 0.06, '#363b42', 600, 'center', w * 0.86)
       label(c, 'JR-WEST Ticket Office', w / 2, h * 0.72, h * 0.055, '#4c525c', 540, 'center', w * 0.86)
     },
@@ -704,13 +700,14 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
           c.fillStyle = '#d6242f'
           c.fillRect(22, h * 0.1, w - 44, h * 0.12)
           label(c, 'Baggage Storage', w * 0.5, h * 0.16, h * 0.058, '#ffffff', 780, 'center', w * 0.82)
-          label(c, '1,000円 / 個', w * 0.5, h * 0.34, h * 0.092, '#c81c26', 840, 'center', w * 0.82)
+          label(c, '1,000円 / 日', w * 0.5, h * 0.34, h * 0.092, '#c81c26', 840, 'center', w * 0.82)
           label(c, 'Same-day Storage', w * 0.5, h * 0.44, h * 0.046, '#363230', 580, 'center', w * 0.82)
           c.fillStyle = '#7a6354'
           c.fillRect(26, h * 0.52, w - 52, 4)
           label(c, 'Hotel Delivery', w * 0.5, h * 0.62, h * 0.056, '#7a6354', 760, 'center', w * 0.82)
-          label(c, '2,000円〜', w * 0.5, h * 0.74, h * 0.092, '#c81c26', 840, 'center', w * 0.82)
-          label(c, 'Osaka City Hotels', w * 0.5, h * 0.84, h * 0.044, '#363230', 560, 'center', w * 0.82)
+          label(c, '2,000円 / 個', w * 0.5, h * 0.74, h * 0.092, '#c81c26', 840, 'center', w * 0.82)
+          label(c, '大阪市内  受付 12:00 まで', w * 0.5, h * 0.84, h * 0.044, '#363230', 600, 'center', w * 0.82)
+          label(c, 'Osaka City Hotels · Until noon', w * 0.5, h * 0.895, h * 0.037, '#363230', 560, 'center', w * 0.82)
         }
       },
       { pxPerMeter: 220, lit: true, name: `Crosta north panel ${key}`, theme: 'jrWhite', role: 'window' },
@@ -773,7 +770,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   for (const z of [-41.39,-40.24,-39.23]) {
     b.block(19.83,1.105,z,0.142,0.32,0.052,0x303842,steel)
     b.block(19.769,1.32,z,0.064,0.367,0.567,0x303842,steel)
-    b.block(19.728,1.32,z,0.018,0.321,0.525,0x8cc0de,glow)
+    servicePanel(b,'travel',19.726,1.32,z,.525,.321,-pi/2)
     b.block(19.469,0.93,z+0.26,0.326,0.024,0.234,warmIvory)
   }
   b.block(19.762,0.5,-36.08,1.046,1,4.78,0xeef1ee)
@@ -902,32 +899,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   // Angled digital sightseeing kiosk inside west pier (svKiosk_tscDisplay)
   b.block(11.4, 0.18, -27.4, 0.56, 0.36, 0.88, charcoal, steel)
   b.block(11.42, 1.02, -27.4, 0.12, 1.38, 0.82, 0x1d2128, steel, 0, 0, -0.18)
-  b.wall(
-    11.51,
-    1.04,
-    -27.4,
-    0.74,
-    1.26,
-    pi / 2,
-    signMaterial(
-      'tsc-digital-totem',
-      0.74,
-      1.26,
-      (c, w, h) => {
-        const g = c.createLinearGradient(0, 0, 0, h)
-        g.addColorStop(0, '#2a5a96')
-        g.addColorStop(0.55, '#6290c8')
-        g.addColorStop(1, '#25334a')
-        c.fillStyle = g
-        c.fillRect(0, 0, w, h)
-        label(c, 'DISCOVER', w * 0.5, h * 0.22, h * 0.08, '#ffe296', 760, 'center', w * 0.86)
-        label(c, 'OSAKA', w * 0.5, h * 0.34, h * 0.13, '#ffffff', 860, 'center', w * 0.86)
-        label(c, '大阪観光ガイド', w * 0.5, h * 0.52, h * 0.072, '#ffffff', 720, 'center', w * 0.86)
-        label(c, 'EN · JP · ZH · KO', w * 0.5, h * 0.82, h * 0.055, '#d6ebff', 600, 'center', w * 0.84)
-      },
-      { pxPerMeter: 280, lit: true, name: 'Travel Service digital kiosk', theme: 'jrDark', role: 'kiosk' },
-    ),
-  )
+  servicePanel(b,'visitor',11.491,1.009,-27.4,.74,1.26,pi/2,.18)
 
   // ── 9. Walk-In Midori-no-Madoguchi Staffed Counter Hall (svCounter_midori, svQueue_west/east) ──
   // Staffed counter bank (x∈[23.2, 40.4], z∈[-26.0, -23.8], facing South into walk-in hall)
@@ -950,7 +922,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       const mx = bx + boothW * 0.5
       // Counter monitor, ticket validator & booth number badge
       b.block(mx - 0.35, 1.18, -24.55, 0.46, 0.34, 0.08, 0x22252b, steel)
-      b.block(mx - 0.35, 1.18, -24.5, 0.38, 0.26, 0.02, 0x90c8e8, glow)
+      servicePanel(b,'window',mx-.35,1.18,-24.502,.38,.26)
       b.block(mx + 0.35, 1.02, -24.1, 0.22, 0.1, 0.24, 0x2f4d3f, steel)
       b.wall(
         mx,
@@ -1001,34 +973,9 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   )
 
   // 3 Overhead LCD Call-Number Screens suspended cleanly from y=4.20 ceiling (facing South)
-  const lcdMat = signMaterial(
-    'midori-queue-lcd',
-    1.62,
-    0.64,
-    (c, w, h) => {
-      c.fillStyle = '#142d4c'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#1b6eb8'
-      c.fillRect(0, 0, w, h * 0.28)
-      label(c, 'ただいまのお呼出し番号  ·  Now Serving', w * 0.5, h * 0.14, h * 0.16, '#ffffff', 740, 'center', w * 0.92)
-      const calls = [
-        ['窓口 1', '104'],
-        ['窓口 3', '108'],
-        ['窓口 5', '112'],
-      ]
-      for (const [idx, [win, num]] of calls.entries()) {
-        const cx = w * (0.18 + idx * 0.32)
-        c.fillStyle = '#0e1d30'
-        c.fillRect(cx - w * 0.13, h * 0.36, w * 0.26, h * 0.56)
-        label(c, win, cx, h * 0.49, h * 0.15, '#bfe2ff', 660, 'center', w * 0.24)
-        label(c, num, cx, h * 0.76, h * 0.28, '#ffe27a', 840, 'center', w * 0.24)
-      }
-    },
-    { pxPerMeter: 300, lit: true, name: 'Midori LCD call-number screen', theme: 'jrDark', role: 'lcd' },
-  )
   for (const sx of [26.8, 31.8, 36.8]) {
     b.block(sx, 3.04, -22.2, 1.72, 0.72, 0.14, 0x20242a, steel)
-    b.wall(sx, 3.04, -22.11, 1.62, 0.64, 0, lcdMat)
+    servicePanel(b,'queue',sx,3.04,-22.11,1.62,.64)
     for (const dx of [-0.66, 0.66]) {
       b.block(sx + dx, 3.8, -22.2, 0.04, 0.8, 0.04, 0x5c6066, steel)
     }
@@ -1346,19 +1293,7 @@ export function buildCentralPaidHall(parent: T.Group) {
       c.fillRect(0, 0, w, h * 0.14)
       label(c, 'CURICO', w * 0.5, h * 0.072, h * 0.068, '#ffffff', 860, 'center', w * 0.84)
       // Lit drink showcase window (3 shelves of colorful Japanese drinks)
-      c.fillStyle = '#dcebf5'
-      c.fillRect(w * 0.08, h * 0.17, w * 0.84, h * 0.42)
-      const colors = ['#1e824c', '#c82828', '#e6a222', '#2668b8', '#f0f4f8', '#7a4424']
-      for (let row = 0; row < 3; row++) {
-        const sy = h * (0.28 + row * 0.13)
-        c.fillStyle = '#8b98a6'
-        c.fillRect(w * 0.09, sy, w * 0.82, 4)
-        for (let col = 0; col < 6; col++) {
-          c.fillStyle = colors[(row * 3 + col) % colors.length]
-          c.fillRect(w * (0.12 + col * 0.13), sy - h * 0.085, w * 0.09, h * 0.08)
-        }
-      }
-      // ICOCA touch pad & payment cluster
+      drinkDisplay(c,w*.08,h*.17,w*.84,h*.42)
       c.fillStyle = '#1b6fc2'
       c.fillRect(w * 0.66, h * 0.63, w * 0.24, h * 0.11)
       label(c, 'ICOCA', w * 0.78, h * 0.685, h * 0.036, '#ffffff', 800, 'center', w * 0.2)
@@ -1379,6 +1314,8 @@ export function buildCentralPaidHall(parent: T.Group) {
       b.block(bank.x, 0.98, uz, 0.82, 1.96, unitW, 0xe8ecf0, steel)
       b.block(bank.x, 0.06, uz, 0.86, 0.12, unitW, 0x2c3038, steel)
       b.wall(bank.x + dir * 0.435, 0.99, uz, 0.94, 1.88, rot, curicoFaceMat)
+      b.block(bank.x+dir*.45,1.213,uz,.011,.797,.796,0xc7dfe2,clearGlass)
+      servicePanel(b,'reader',bank.x+dir*.447,.642,uz-dir*.263,.223,.186,rot)
     }
     // Matching stainless recycling bin (PET bottles & cans) at the far end of the bank
     const binZ = bank.z + bank.d / 2 - 0.34

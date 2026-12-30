@@ -15,6 +15,8 @@ import {
 } from '../../../core/art.ts'
 import { beltCenter, rampPoint } from '../../../core/world.ts'
 import { areas, atriumFlights, fixtures } from '../layout.ts'
+import { atriumWell } from './skyCorridorLayout.ts'
+import { atriumStorefronts } from './midoSouthDetailsLayout.ts'
 
 import { flightX as longFlightX } from '../districts/north/northRoofLayout.ts'
 import { atriumLift, atriumLiftZ } from '../lifts/atriumLiftLayout.ts'
@@ -327,8 +329,8 @@ function flightSigns(b: Batch) {
     b.block(x, 8.336, z - 0.13, 0.084, 0.141, 0.009, 0x272422)
   }
   for (const s of [-1, 1]) {
-    const x = mid + 12.5 * s
-    railing(b, x, 6, -71.51, x, -60)
+    const x = s < 0 ? atriumWell.x0 : atriumWell.x1
+    railing(b, x, atriumWell.y, atriumWell.z0, x, atriumWell.z1)
     b.block(x, 5.615, -71.18, 0.176, 0.77, 22.36, aluminum, steel)
     b.block(x, 5.293, -71.18, 0.196, 0.044, 22.36, warm, glow)
     b.block(x - s * 0.31, 8.33, -70.54, 0.61, 4.97, 0.61, 0xc8b994, steel)
@@ -353,6 +355,7 @@ function liftBank(b: Batch) {
     d = f.z1 - f.z0
   const h = 42.6
   const tint = new T.MeshStandardMaterial({
+    userData: { glazing: true },
     transparent: true,
     opacity: 0.25,
     depthWrite: false,
@@ -811,9 +814,10 @@ export function atrium(scene: T.Scene, windows: T.Material) {
   ceiling(b)
   b.finish(182)
   // The central deck opens to Grand Front on an offset axis, not on x=0.
+  const westReturn = atriumStorefronts.find((s) => s.id === 'westMarket')!
   for (const [a, c] of [
     [-120, -29],
-    [-25, -4.5],
+    [westReturn.x, -4.5],
     [13.9, 122],
   ])
     railing(b, a, 6, -104, c, -104)

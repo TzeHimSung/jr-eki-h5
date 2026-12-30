@@ -97,8 +97,21 @@ for (const f of midoPaidFacilities) {
   } else if (f.kind==='aed'){
     const [x,z]=at(0)
     aed(f.id,x,z,mido)
+  } else if (f.kind==='railwayPolice') {
+    const [x,z]=at(-0.64)
+    g.pin(0,x,z,f.id,'rail','御堂筋闸内 · 铁路警察队窗口','Midosuji · Railway Police Window',
+      '御堂筋改札内 鉄道警察隊',
+      '11 番站台电梯旁，朝向闸内通道。玻璃隔断后为办公区。',
+      'By the lift to track 11. The office behind the glass is staff-only.',
+      {arrival:[orientedRect(0,x,z,3.75,1.65,a.yaw)],aliases:['警察','铁路公安','Railway police']})
   }
 }
 for(const f of southGatePublicFacilities) {
   if(f.kind==='aed')aed(f.id,f.x,f.z+1.17,southOutside)
+  if(f.kind==='granviaLockers'){
+    const z=f.z+f.d/2+1.065
+    g.pin(0,f.x,z,f.id,'rail','格兰比亚酒店南门 · 寄存柜','Granvia South · Lockers',
+      'グランヴィア南玄関 コインロッカー','酒店南侧外墙的寄存柜。','Along the south wall of the hotel.',
+      {arrival:[orientedRect(0,f.x,z,f.w,1.3,0)],aliases:['储物柜','Coin lockers']})
+  }
 }

@@ -5,12 +5,20 @@ import { pharmacyViews } from './station/courtPharmacyLayout.ts'
 import { eastDiningViews } from './station/eastDiningLayout.ts'
 import { southPassageViews } from './station/southPassageLayout.ts'
 import { jrNorthViews } from './station/jrNorthShops.ts'
+import { jrSurvey } from './station/jrSurvey.ts'
+import { akatsukiViews } from './station/akatsukiLayout.ts'
+import { tabidachiViews } from './station/tabidachiLayout.ts'
+import { centralSouthDoorViews } from './station/centralSouthDoorLayout.ts'
+import { m2PlatformSurvey } from './station/m2PlatformSurvey.ts'
+import { crostUmestSurvey } from './station/crostUmestSurvey.ts'
+import { ekiMarcheSurvey } from './districts/station/ekiMarcheSurvey.ts'
 import { menyaViews } from './station/menyaLayout.ts'
 import { paletteViews } from './station/laPaletteLayout.ts'
 import { islandViews } from './station/centralIslandsLayout.ts'
 import { centralCareViews } from './station/centralCareLayout.ts'
 import { landing } from '../../core/lift.ts'
 import { umekitaPortals } from './station/umekitaAccess.ts'
+import { umekitaExitViews } from './station/umekitaExits.ts'
 import { umekitaPlatformLifts } from './lifts/westLiftLayout.ts'
 import { gates, umekitaFrame } from './station/jrGateLayout.ts'
 import { ggoSouthUpperSurveySpots } from './districts/umekita/ggoSouthUpperLayout.ts'
@@ -64,7 +72,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['atrium-wide', 0, 6, -103, 0, -56, -0.15],
   ['jr-light', 1.2, 6, -99, -0.324, -94.238, -0.312, 3.95],
   ['jr-glass', -6, 6, -92, -1.8431, -89.2215, -0.44, 3],
-  ['jr-oval', -3.75, 12, -65.4, -3.05, -60.46, -0.18, 3],
+  ['jr-oval', -0.025, 12, -62.45, 0, -54.53, -0.14, 2.02],
   ['jr-gold', 0.95, 18, -35.14, -0.89, -24, -0.23, 2.9],
   ['lucua', 50.79, 6, -74.73, 66, -76.9, 0.023],
   ['lucua1100', -47, 6, -79, -59, -54],
@@ -149,7 +157,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['sakura-m2', -107, 3, 21.78, -107, 30, 0.17],
   ['eki-marche', -52.76, 0, 6.352, -48, 4],
   ['paid-crossing', -98.85, 3, 11.716, -76.2, 11.09, 0.028],
-  ['paid-east', -46.42, 3, 27.16, -68.84, 26.25, 0.04],
+  ['paid-east', -49, 3, 11.6, -68.84, 10.69, 0.04, 3.2],
   ['mido-bento', 82.86, 0, -18.98, 86.9271, -21.8884, 0.037, 2.61],
   ['deli-door', 119.62, 0, -9, 124.62, -8.999, 0.043, 3.48],
   ['deli-bakery', 132.84, 0, -9, 137.7204, -7.9127, 0.109, 1.71],
@@ -226,8 +234,8 @@ export const surveySpots: readonly SurveySpot[] = [
   ['loop-osaka', 1.22, 6, 40.99, 1.6196, 36.0060, -0.4, 2.08],
   ['loop-temma', 1.32, 6, 38.55, 1.9265, 43.5131, -0.445, 2.21],
   ['loop-dial', -10.45, 6, 39.88, -5.4538, 40.0760, -0.37, 2.27],
-  ['loop-dial-east', 17.04, 6, 39.31, 22.0330, 39.0461, -0.359, 2.38],
-  ['loop-dial-back', -5.13, 6, 40.41, -10.0896, 41.0443, -0.382, 2.25],
+  ['loop-dial-east', 47.36, 6, 39.59, 52.36, 39.57, -0.36, 1.54],
+  ['loop-dial-back', -5.13, 6, 40.55, -10.0896, 41.0443, -0.382, 2.25],
   ['loop-exit-post', -39.41, 6, 41.49, -36.064, 37.774, -0.083, 2.12],
   ['jr-departures', -56.96, 6, 20.98, -52.1656, 19.5608, -0.255, 2.161],
   ['kyoto-departures', -56.385, 6, -35.77, -51.386, -35.669, -0.296, 2.492],
@@ -408,7 +416,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['gfo-south-lift-2f', 1.76, 6, -235.7, -3.13, -237.48, -0.05, 3.6],
   ['gfo-north-lift-1f', 102.49, 0, -391.72, 106.38, -390.13, -0.05, 3.6],
   ['gfo-north-lift-2f', 101.14, 6, -386.33, 106.38, -390.13, -0.04, 3.6],
-  ['green-place-lift-1f', -184.39, 0, -187.36, -181.2, -182.1, -0.05, 3.6],
+  ['green-place-lift-1f', -184.482, 0, -185.092, -182.171, -183.726, -0.125, 2.41],
   ['green-place-lift-2f', -184.39, 6, -187.36, -181.2, -182.1, -0.05, 3.6],
   ['jam-base-lift-1f', -16.64, 0, -476.92, -11.83, -474.94, -0.05, 3.6],
   ['jam-base-lift-2f', -16.64, 6, -476.92, -11.83, -474.94, -0.05, 3.6],
@@ -439,7 +447,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['atrium-lift-5f', 19.3, 18, -71.0, 17.8, -73.33, -0.02, 2.1],
   ['south-sun-lift-15f', 10.0, 60, 77.0, 10.0, 82.0, -0.04, 3.4],
   ['inogate-shuttle-1f', -245.89, 0, -75.0, -245.89, -69.53, -0.04, 3.4],
-  ['green-place-lift-b1', -184.4, -6, -187.4, -181.2, -182.1, -0.04, 3.4],
+  ['green-place-lift-b1', -184.482, -6, -185.092, -182.171, -183.726, -0.125, 2.41],
   ['platform-waiting-56', -127.0, 6, 4.8, -133.7, 2.5, -0.04, 3.6],
   ['platform-waiting-11', -123.5, 6, -51.64, -119.6, -54.34, -0.075, 3.11],
   ['waiting-11-entry', -119.56, 6, -53.34, -119.57, -56.5, -0.07, 2.45],
@@ -645,17 +653,34 @@ export const surveySpots: readonly SurveySpot[] = [
   ['mido-menya-2025', 64.5, 0, 11.36, 56.0, 11.36, -0.03, 3.2],
   ...southPassageViews,
   ...jrNorthViews,
+  ...jrSurvey,
+  ...akatsukiViews,
+  ...tabidachiViews,
+  ...centralSouthDoorViews,
+  ...m2PlatformSurvey,
+  ...crostUmestSurvey,
+  ...ekiMarcheSurvey,
   ['south-gate-led-bigsheet', 86.5, 0, 59.5, 87.5, 46.2, -0.02, 3.6],
   ['south-waterclock-history', 16.0, 0, 107.2, 15.2, 100.4, -0.03, 3.2],
   ['face-gate-3f-bridge', 1.65, 12, 6.06, 6.1, 7.21, 0.088, 2.92],
   ['face-gate-umekita', -182.49, -6, -173.82, -186.08, -172.44, 0.088, 2.6],
   ['atrium-2f-lucua1100-west', -32.2, 6, -93.0, -32.2, -103.5, -0.08, 3.4],
-  ['southgate-2f-lift-u-esc62', 24.5, 6, 110.5, 35.0, 108.0, -0.04, 3.2],
+  ['southgate-2f-lift-u-esc62', -20.36, 6, 110.58, -18.82, 114.5, -0.075, 2.45],
   ['north-hall-1f-soffit', -128.0, 0, -66.2, -160.0, -66.2, -0.06, 3.4],
   ['west-transfer-ab-lift-sign', -188.88, -12, -60.55, -188.88, -68.0, -0.22, 1.6],
   ['west-transfer-corridor-wall', -182.4, -12, -90.2, -175.0, -97.2, -0.04, 3.0],
   ['umekita-b1-transfer-corner-west', -191.0, -6, -136.2, -185.0, -132.8, -0.03, 2.8],
   ['umekita-b1-labo', -229.03, -6, -139.09, -240.44, -132.25, 0.04],
+  umekitaHallView('labo-entry', -54.5, 2.43, -67.62, 2.51, -0.044, 2.891),
+  umekitaHallView('labo-seasons', -60.452, -2.279, -64.2, -3.8, -0.036, 1.825),
+  umekitaHallView('labo-water', -62.98, 3.554, -67.55, 3.115, -0.051, 1.82),
+  umekitaHallView('labo-picture', -64.88, -2.602, -66.99, 5.328, -0.035, 1.727),
+  umekitaHallView('labo-face', -62.38, -3.696, -63.994, -3.02, 0.067, 0.714),
+  umekitaHallView('labo-beam', -59.68, 6.669, -64.821, 2.236, -0.168, 1.738),
+  umekitaHallView('digital-east', -8.19, 3.23, -14.06, 3.117, -0.15, 2.071),
+  umekitaHallView('digital-return', -20.52, 2.918, -14.09, 2.878, -0.148, 1.937),
+  umekitaHallView('coldplus', -17.937, 17.954, -18.861, 16.625, 0.124, 1.112),
+  umekitaHallView('vacancy', -37.49, -11.713, -40.913, -12.211, -0.25, 1.525),
   umekitaHallView('east-north', 11, -4.5, 17, -4.5, -0.095, 2.4),
   umekitaHallView('east-gate', 21, -4.5, 13, -4.5, -0.095, 2.4),
   umekitaHallView('split-west', -29.5, 2.7, -36.4, 2.9, -0.079, 2.8),
@@ -684,6 +709,7 @@ export const surveySpots: readonly SurveySpot[] = [
   ['track21-west-reverse', -193.06, -12, -145.31, -206.39, -136.04, -0.08, 1.74],
   ['track21-east-joint', -151.59, -12, -172.24, -148.28, -171.44, -0.047, 1.77],
   ...portalViews,
+  ...umekitaExitViews,
   ['umekita-b2-piers-info', -145.1, -12, -179.3, -149.2, -176.8, 0.02, 2.2],
   ['umekita-b2-buffer-stops', -271.1, -12, -116.9, -282.8, -118.2, 0.08, 2.6],
   ['m2-sakurabashi-burgundy', -107.2, 3, 14.5, -106.0, 4.5, -0.02, 3.2],

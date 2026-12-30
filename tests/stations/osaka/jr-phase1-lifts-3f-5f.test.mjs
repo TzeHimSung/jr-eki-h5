@@ -332,7 +332,7 @@ test('Phase 1 Lifts: southGateBridgeLift (I) 2F<->3F through-car rides, reverse 
   }
 })
 
-test('Phase 1 3F Bridge Gate & 5F Toki 2026: paid ceiling, ICOCA booths, 2nd north Heart-in, 2026 South Gate wall, Toki south promenade, Bar del Sole only & cedar Silver Clock', async (t) => {
+test('Phase 1 3F Bridge Gate & 5F Toki 2026: paid ceiling, ICOCA booths, verified Heart-in pair, 2026 South Gate wall, Toki south promenade, Bar del Sole only & cedar Silver Clock', async (t) => {
   installCanvasMock()
   paintedTexts.length = 0
   const scene = new T.Scene()
@@ -363,13 +363,15 @@ test('Phase 1 3F Bridge Gate & 5F Toki 2026: paid ceiling, ICOCA booths, 2nd nor
     assert.equal(w.paid({ x: apronX, y: 12, z: booth.z }), true)
   }
 
-  // 3. 2nd north paid Heart-in (id=4) opposite DELI CAFE Express
-  const northHeart = bridgePaid.find((s) => s.id === 4)
-  assert.ok(northHeart, 'missing 2nd north paid Heart-in (id=4)')
-  assert.match(northHeart.name, /ハートイン/)
-  assert.equal(w.walkY(northHeart.x - 1.2, 12, northHeart.z, 0.1), undefined)
-  assert.equal(w.walkY(northHeart.x + 1.2, 12, northHeart.z, 0.35), 12)
-  assert.equal(w.paid({ x: northHeart.x + 1.2, y: 12, z: northHeart.z }), true)
+  // The second convenience store is outside the gates, not a third
+  // shop immediately opposite the cafe in the paid concourse.
+  assert.equal(bridgePaid.some(s=>s.id===4),false)
+  const outside=w.places.find(p=>p.id==='bridgeHeart')
+  const inside=w.places.find(p=>p.id==='bridgeHeartPaid')
+  assert.ok(outside && !w.paid(outside) && outside.z<0 && outside.x<6)
+  assert.ok(inside && w.paid(inside) && inside.z>0 && inside.x>6)
+  assert.equal(w.walkY(6,12,outside.z,.1),undefined)
+  assert.equal(w.walkY(11.67,12,-26.4,.35),12)
 
   // 4. 2026 South Gate illuminated glass grid wall at z ≈ 73.68..73.86
   update(0, { x: -1.2, y: 12, z: 48.0 })

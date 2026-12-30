@@ -40,6 +40,14 @@
   </button>
 </div>
 <div id="hint" class="panel" hidden></div>
+<div id="exhibit-postmark" aria-hidden="true" hidden><span></span></div>
+<section id="exhibit" class="panel" role="dialog" aria-modal="true" aria-labelledby="exhibit-title" hidden>
+  <b id="exhibit-title"></b>
+  <div id="exhibit-programs"></div>
+  <button type="button" id="exhibit-close" data-i18n-title="backToWalk" data-i18n-aria-label="backToWalk">
+    <i data-icon="close" aria-hidden="true"></i>
+  </button>
+</section>
 <section id="map" data-i18n-aria-label="map" hidden>
   <canvas id="atlas"></canvas>
   <aside>

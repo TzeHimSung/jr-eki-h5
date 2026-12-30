@@ -328,6 +328,113 @@ kbd {
   width: 20px;
   height: 20px;
 }
+#exhibit-postmark {
+  position: absolute;
+  inset: max(15px,env(safe-area-inset-top)) max(15px,env(safe-area-inset-right))
+    max(15px,env(safe-area-inset-bottom)) max(15px,env(safe-area-inset-left));
+  pointer-events: none;
+  text-align: center;
+  color: #fff8df;
+  border: 1px solid #fff4d9a6;
+  outline: 1px solid #ffffff47;
+  outline-offset: 4px;
+}
+#exhibit-postmark span {
+  display: inline-block;
+  padding: 8px 24px;
+  border-bottom: 2px solid #93e0c9;
+  background: #102e37d6;
+  font-size: 14px;
+  font-weight: 600;
+}
+#exhibit.clean {
+  visibility: hidden;
+}
+#exhibit {
+  position: absolute;
+  left: 50%;
+  bottom: max(var(--edge), env(safe-area-inset-bottom));
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px;
+  max-width: calc(100% - 2 * var(--edge));
+  background: #091b25ed;
+  border: 1px solid #b6f2fa44;
+}
+#exhibit-title {
+  font-size: 14px;
+  white-space: nowrap;
+  padding: 0 9px;
+}
+#exhibit-programs {
+  display: flex;
+  gap: 3px;
+}
+#exhibit-programs button {
+  height: 48px;
+  min-width: 76px;
+  background: transparent;
+  padding: 0 12px;
+  color: #c9d9e2;
+  font-size: 15px;
+  font-weight: 600;
+  border-bottom: 3px solid var(--swatch);
+  border-radius: 6px;
+}
+#exhibit-programs button:hover {
+  background: #eefaff1c;
+}
+#exhibit-programs button[aria-pressed="true"] {
+  color: #0c2231;
+  background: var(--swatch);
+}
+#exhibit-close {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+@media (max-width: 830px) {
+  #exhibit {
+    width: min(528px, calc(100% - 20px));
+    max-width: none;
+    gap: 6px;
+    padding: 6px;
+  }
+  #exhibit-title {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  #exhibit-programs {
+    display: grid;
+    grid-template-columns: repeat(5,minmax(0,1fr));
+    width: 100%;
+    min-width: 0;
+  }
+  #exhibit-programs button {
+    font-size: 13px;
+    min-width: 0;
+    padding: 0 4px;
+    overflow-wrap: anywhere;
+  }
+}
+@media (max-width: 480px) {
+  #exhibit-programs {
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    padding-right: 0;
+  }
+  #exhibit-programs button {
+    height: 43px;
+  }
+  #exhibit-close {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    width: calc((100% - 18px) / 3);
+    height: 43px;
+  }
+}
 #hud.riding :is(#mini, .controls, #direction, #call-lift, #use-item) {
   display: none;
 }
