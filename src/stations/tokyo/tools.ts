@@ -78,6 +78,9 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { yaesuDeckArt },
     { firstAvenueYaechikaArt },
     { marunouchiArt },
+    { kitteArt },
+    { yaesuEastArt },
+    { torchNihombashiArt },
     { deepLinesArt },
     { tokyoLiftArt },
     { railNetwork },
@@ -94,6 +97,9 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./districts/yaesu/yaesuDeckArt.ts'),
     import('./districts/underground/firstAvenueYaechikaArt.ts'),
     import('./districts/marunouchi/marunouchiArt.ts'),
+    import('./districts/marunouchi/kitteArt.ts'),
+    import('./districts/yaesu/yaesuEastArt.ts'),
+    import('./districts/north/torchNihombashiArt.ts'),
     import('./districts/underground/deepLinesArt.ts'),
     import('./lifts/liftArt.ts'),
     import('./rail/trains.ts'),
@@ -113,6 +119,9 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateYaesuDeck = yaesuDeckArt(section('yaesu deck'))
   const updateFirstAve = firstAvenueYaechikaArt(section('first ave & yaechika'))
   const updateMarunouchi = marunouchiArt(section('marunouchi & metro'))
+  const updateKitte = kitteArt(section('kitte marunouchi'))
+  const updateYaesuEast = yaesuEastArt(section('yaesu east redevelopment'))
+  const updateTorchNorth = torchNihombashiArt(section('nihombashi & tokyo torch'))
   const updateDeepLines = deepLinesArt(section('deep underground lines'))
   const updateLifts = tokyoLiftArt(section('lifts'))
   platformRoofs(section('platform roofs'))
@@ -129,6 +138,9 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateYaesuDeck(p)
     updateFirstAve(p)
     updateMarunouchi(p)
+    updateKitte(p)
+    updateYaesuEast(p)
+    updateTorchNorth(p)
     updateDeepLines(0, p)
     updateLifts(0, p)
     updateRail(0, p)

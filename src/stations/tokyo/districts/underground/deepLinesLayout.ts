@@ -200,7 +200,7 @@ function makeRamp(
 export const deepRamps: Ramp[] = [
   // --- Yokosuka · Sobu Rapid Line (Paid) ---
   // B1 (-6) <-> B2 (-12): Grand Escalator directly beneath the 338" Marunouchi LED Vision!
-  makeRamp(-12, 9.5, -31, 9.5, -18.5, 3.0, 6, 'mixed'),
+  makeRamp(-12, 9.5, -30.5, 9.5, -18.0, 3.0, 6, 'mixed'),
   // B2 (-12) <-> B4 (-18): Twin transfer banks cleanly clear of B4->B5 platform stairwells
   makeRamp(-18, 9.5, 4, 9.5, -8.5, 2.6, 6, 'mixed'),
   makeRamp(-18, -10.5, 4, -10.5, -8.5, 2.4, 6, 'mixed'),

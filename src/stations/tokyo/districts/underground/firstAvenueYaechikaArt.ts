@@ -463,9 +463,8 @@ export function firstAvenueYaechikaArt(scene: T.Object3D): (pos: Pos) => void {
   addWall(264, -80.24, 280, -80.24, 'S')
   addWall(222, 80.24, 238, 80.24, 'N')
   addWall(264, 80.24, 280, 80.24, 'N')
-  addWall(304.24, -64, 304.24, -48, 'W')
+  // East cap at x = 304.24: z in [-64,-48] & [48,64] wide open into walkable Bus Terminal Area A & B!
   addWall(304.24, -14, 304.24, 14, 'W')
-  addWall(304.24, 48, 304.24, 64, 'W')
   // West edge of Sotobori 1st Ave (x = 221.76) & north/south edges of [214,222] links
   addWall(221.76, -80, 221.76, -64, 'E')
   addWall(221.76, -48, 221.76, -14, 'E')
@@ -656,10 +655,6 @@ export function firstAvenueYaechikaArt(scene: T.Object3D): (pos: Pos) => void {
     atlas.addWall(sx, -2.78, sz, sw, sh, rot, px, py, 1024, ph)
   }
 
-  // TOFROM YAESU (2026) & Bus Terminal Area A Portal (East wall x = 304.1, z = -56, facing -X West)
-  addB1Portal(304.1, -56, -Math.PI * 0.5, 9.6, 0x36a8e8, 0, 1200, 240)
-  // Tokyo Midtown Yaesu & Bus Terminal Area B Portal (East wall x = 304.1, z = 56, facing -X West)
-  addB1Portal(304.1, 56, -Math.PI * 0.5, 9.6, 0x00a28a, 1024, 1200, 240)
   // Daimaru Tokyo B1 Hoppe Town Portal (East wall x = 214.1, z = -94, facing -X West)
   addB1Portal(214.1, -94, -Math.PI * 0.5, 8.8, 0xd8b062, 0, 1480, 220)
 

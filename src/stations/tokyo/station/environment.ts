@@ -92,6 +92,15 @@ function bakeFloor(y: number, bounds: T.Box3) {
         wash(wx, 16, 11, '#ffd89a56')
       }
       wash(-94, 0, 14, '#ffe5b864')
+      // KITTE Marunouchi 1F Sunlit Atrium warm glow
+      wash(-105, 116, 22, '#fff0d0b8')
+      // East Yaesu Promenade, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
+      for (let wz = -96; wz <= 116; wz += 24) wash(305, wz, 13, '#ffe8c870')
+      wash(342, -52, 22, '#fff0d8b0')
+      wash(342, 54, 22, '#fff0d8b0')
+      // Nihombashi Exit, Sapia Tower, & TOKYO TORCH Park Koi Pond warm plaza washes
+      for (let wz = -342; wz <= -146; wz += 26) wash(218, wz, 16, '#ffe4be74')
+      wash(221, -296, 18, '#ffdfb096')
     }
 
     if (y === -6) {
@@ -106,10 +115,18 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(188, 0, 16, '#fff0c8b8')
       wash(182, -74, 15, '#ffe6a8b0')
       wash(182, 74, 15, '#ffcca0a8')
-      // Yaechika Main Avenue & Metro M17 / Gyoko Gallery washes
+      // Yaechika Main Avenue & Metro M17 / Gyoko Gallery / KITTE B1 / Bus Terminal Area A & B washes
       for (const yx of [226, 252, 278]) wash(yx, 0, 14, '#ffecd0b0')
       wash(-56, 0, 16, '#ffe4e0a0')
       for (const gx of [-102, -120, -136]) wash(gx, 0, 12, '#fff0d8a8')
+      wash(-104, 106, 22, '#fff0d4b0')
+      wash(342, -52, 22, '#e6f4ffa8')
+      wash(342, 54, 22, '#e6fff4a8')
+    }
+
+    if (y === -12) {
+      wash(342, -52, 22, '#e0f0ffa8')
+      wash(342, 54, 22, '#e0f8f4a8')
     }
 
     // Regular warm overhead concourse washes on indoor & deep underground areas
@@ -135,6 +152,21 @@ function bakeFloor(y: number, bounds: T.Box3) {
         for (let gz = -112; gz <= 112; gz += 13) {
           wash(196, gz, 12, '#fff0d49a')
         }
+        wash(-104, 116, 24, '#fff0d498')
+        wash(342, -52, 22, '#fff0d8a8')
+        wash(342, 54, 22, '#ffebd0b8')
+      }
+    }
+    if (y === 22) {
+      // 6F KITTE Garden Rooftop Observatory warm evening timber boardwalk glow
+      for (const [gx, gz] of [
+        [-84, 96],
+        [-84, 122],
+        [-84, 140],
+        [-106, 94],
+        [-124, 116],
+      ] as const) {
+        wash(gx, gz, 15, '#ffe2b086')
       }
     }
     if (y === -24) {
@@ -166,7 +198,7 @@ const paving: Record<string, number> = {
   deck: 0xbec2c6, // Yaesu GrandRoof 2F elevated slate pedestrian deck
 }
 
-const CUSTOM_FINISH_LEVELS = new Set([-24, -18, -12, -6, 0, 6, 10])
+const CUSTOM_FINISH_LEVELS = new Set([-24, -18, -12, -6, 0, 6, 10, 22])
 
 export function floorProgramCacheKey(y: number): string {
   return CUSTOM_FINISH_LEVELS.has(y) ? 'tokyo-paving-' + y : 'tokyo-paving'
@@ -249,6 +281,17 @@ function localFinish(y: number) {
       glaze=.76;
       grout=.42;
       trim=0.;
+    }else if(p.x<= -76. && p.y>=84.){
+      // 1b. KITTE Marunouchi 1F Sunlit Atrium: pale cream Japanese limestone terrazzo with subtle geometric framing
+      tile=p/vec2(.88,.88);
+      float kSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      vec3 col=vec3(1.02,.98,.91)*(.95+.08*kSpeck);
+      bool frame=abs(abs(p.x+105.)-13.)<.24 || abs(abs(p.y-115.)-19.)<.24;
+      if(frame) col*=vec3(.72,.66,.58);
+      diffuseColor.rgb*=col;
+      glaze=.62;
+      grout=.44;
+      trim=0.;
     }else if(p.x< -24.){
       // 2. Marunouchi Forecourt Promenade: warm pale granite slabs + red-brick edge apron
       tile=p/vec2(1.2,.6);
@@ -299,8 +342,38 @@ function localFinish(y: number) {
       glaze=shinkansen?.60:.54;
       grout=.54;
       trim=0.;
+    }else if(p.x>=214. && p.x<=296. && abs(p.y)<66.){
+      // 5a. Sotobori-dori Signalized Crosswalks: crisp dark asphalt + bright white zebra crosswalk bars!
+      tile=p/vec2(2.4,1.2);
+      float speck=fract(dot(floor(tile),vec2(.413,.619)));
+      bool zebra=mod(p.y+200.,2.8)<1.4 && p.x>219. && p.x<291.;
+      vec3 col=zebra?vec3(.96,.97,.99):vec3(.24,.26,.30)*(.92+.12*speck);
+      diffuseColor.rgb*=col;
+      glaze=.06;
+      grout=.18;
+      trim=0.;
+    }else if(p.x>=314.){
+      // 5b. TOFROM YAESU & Tokyo Midtown Yaesu 1F Architectural Stone Galleria
+      tile=p/vec2(.76,.76);
+      float speck=fract(dot(floor(tile),vec2(.471,.713)));
+      vec3 col=p.y<0.?vec3(.96,.97,.99):vec3(1.00,.97,.92);
+      diffuseColor.rgb*=col*(.95+.08*speck);
+      glaze=.60;
+      grout=.46;
+      trim=0.;
+    }else if(p.x>=194. && p.y< -130.){
+      // 5c. Nihombashi Exit Promenade & TOKYO TORCH Park warm urban granite pavers
+      tile=p/vec2(.95,.55);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float speck=fract(dot(floor(tile),vec2(.523,.413)));
+      vec3 col=mix(vec3(.86,.85,.83),vec3(.96,.94,.91),speck);
+      if(abs(mod(p.y+10.,20.)-10.)<.26) col*=vec3(.78,.79,.82);
+      diffuseColor.rgb*=col;
+      glaze=.12;
+      grout=.62;
+      trim=0.;
     }else{
-      // 5. Yaesu GrandRoof sheltered promenade & open forecourt
+      // 5d. Yaesu GrandRoof sheltered promenade, East Yaesu Promenade & open forecourt
       bool sheltered=p.x<198.;
       tile=p/vec2(.9,.45);
       float speck=fract(dot(floor(tile),vec2(.523,.413)));
@@ -321,7 +394,15 @@ function localFinish(y: number) {
     vec2 p=groundPos;
     tile=p/.6;
     float speck=fract(dot(floor(tile),vec2(.483,.617)));
-    if(p.x< -88.){
+    if(p.x< -76. && p.y>=84.){
+      // B1 KITTE Granché Gourmet Gallery: warm cedar-tinted cream limestone
+      tile=p/vec2(.72,.72);
+      float kSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      diffuseColor.rgb*=vec3(1.01,.96,.88)*(.95+.08*kSpeck);
+      glaze=.58;
+      grout=.46;
+      trim=0.;
+    }else if(p.x< -88.){
       // B1 Gyoko Underground Gallery & Shin-Maru / Maru B1 Wings: warm museum limestone + art axis runner
       tile=p/vec2(.85,.85);
       float gSpeck=fract(dot(floor(tile),vec2(.419,.713)));
@@ -398,6 +479,17 @@ function localFinish(y: number) {
       glaze=.56;
       grout=.50;
       trim=0.;
+    }else if(p.x>=304.){
+      // B1 Bus Terminal Tokyo Yaesu Area A & B Concourse: crisp transit terrazzo + blue/teal guide runner
+      tile=p/vec2(.65,.65);
+      float bSpeck=fract(dot(floor(tile),vec2(.419,.691)));
+      vec3 col=vec3(.95,.97,.99)*(.95+.08*bSpeck);
+      if(abs(p.y+56.)<.28) col=vec3(.18,.62,.90);
+      if(abs(p.y-56.)<.28) col=vec3(.04,.64,.54);
+      diffuseColor.rgb*=col;
+      glaze=.58;
+      grout=.48;
+      trim=0.;
     }else{
       // B1 Yaechika Underground Mall: iconic warm terracotta tile field + circular black-and-white mosaic medallions!
       tile=p/.58;
@@ -428,11 +520,17 @@ function localFinish(y: number) {
     tile=p/.62;
     float speck=fract(dot(floor(tile),vec2(.491,.637)));
     vec3 col=vec3(.92,.94,.96)*(.95+.08*speck);
+    if(p.x>=310.){
+      // B2 Bus Terminal Tokyo Yaesu Area A & B Boarding Lounge: sleek cool-slate terrazzo + tactile safety strip
+      col=mix(vec3(.78,.81,.85),vec3(.88,.90,.92),speck);
+      if(p.x>367.8 && p.x<368.3) col=vec3(1.18,.94,.18);
+      else if(abs(p.x-352.)<.24) col=p.y<0.?vec3(.18,.62,.90):vec3(.04,.64,.54);
+    }
     // Crimson Keiyo Line transfer floor guide along B2 moving walkway center & B2 concourse
     if(p.y>94. && p.y<214. && abs(p.x-46.5)<.26) col=vec3(.88,.22,.26);
     if(p.y>=212. && p.y<=240. && abs(p.y-226.)<.26) col=vec3(.88,.22,.26);
     // Yokosuka-Sobu blue accent stripe inside Sobu B2 Mid-Hall
-    if(p.y<40. && abs(p.x-9.5)<.24) col=vec3(.14,.44,.82);
+    if(p.x<40. && p.y<40. && abs(p.x-9.5)<.24) col=vec3(.14,.44,.82);
     diffuseColor.rgb*=col;
     glaze=.52;
     grout=.54;
@@ -501,7 +599,26 @@ function localFinish(y: number) {
 
   if (y === 6) {
     return `
-    if(groundPos.x>=184.){
+    if(groundPos.x< -70.){
+      // KITTE Marunouchi 2F Gallery Ring: warm Kengo Kuma cedar-toned terrazzo
+      vec2 p=groundPos;
+      tile=p/vec2(.75,.75);
+      float tone=fract(dot(floor(tile),vec2(.413,.691)));
+      diffuseColor.rgb*=vec3(1.01,.96,.88)*(.95+.08*tone);
+      glaze=.56;
+      grout=.46;
+      trim=0.;
+    }else if(groundPos.x>=300.){
+      // TOFROM YAESU 2F Lounge & Tokyo Midtown Yaesu 2F Yaesu Public: loft timber-stone tiles
+      vec2 p=groundPos;
+      tile=p/vec2(.42,1.6);
+      float tone=fract(dot(floor(tile),vec2(.519,.373)));
+      vec3 col=p.y>0.?mix(vec3(.74,.62,.48),vec3(.86,.74,.58),tone):vec3(.96,.95,.92)*(.95+.08*tone);
+      diffuseColor.rgb*=col;
+      glaze=.42;
+      grout=.52;
+      trim=0.;
+    }else if(groundPos.x>=184.){
       // Yaesu GrandRoof 2F Pedestrian Deck: multi-tone charcoal/silver rectangular stone pavers (matching 1f_2f_granroof_04.jpg!)
       vec2 p=groundPos;
       tile=p/vec2(.55,1.1);
@@ -524,6 +641,21 @@ function localFinish(y: number) {
   }
 
   if (y === 10) return platformFinishGlsl(10)
+
+  if (y === 22) {
+    // 6F KITTE Garden Rooftop Observatory: iconic warm cedar wooden boardwalk planking (matching 6f_kitte_garden_tokyo_station_view_01.jpg!)
+    return `
+    vec2 p=groundPos;
+    tile=p/vec2(.28,1.9);
+    tile.y+=.45*mod(floor(tile.x),2.);
+    float grain=fract(dot(floor(tile),vec2(.537,.719)));
+    vec3 cedar=mix(vec3(.74,.55,.38),vec3(.92,.71,.50),grain);
+    diffuseColor.rgb*=cedar;
+    glaze=.12;
+    grout=.72;
+    trim=0.;`
+  }
+
   return ''
 }
 

@@ -1,6 +1,14 @@
 import type { Area, Lane, Ramp, Rect, Seat } from '../../core/world.ts'
 import type { LiftBank } from '../../core/lift.ts'
 import {
+  kitteAreas,
+  kitteFixtures,
+  kitteLanes,
+  kitteObstacles,
+  kitteRamps,
+  kitteSeats,
+} from './districts/marunouchi/kitteLayout.ts'
+import {
   marunouchiAreas,
   marunouchiFixtures,
   marunouchiLanes,
@@ -8,6 +16,13 @@ import {
   marunouchiRamps,
   marunouchiSeats,
 } from './districts/marunouchi/marunouchiLayout.ts'
+import {
+  torchNorthAreas,
+  torchNorthFixtures,
+  torchNorthLanes,
+  torchNorthObstacles,
+  torchNorthSeats,
+} from './districts/north/torchNihombashiLayout.ts'
 import {
   deepAreas,
   deepFareWalls,
@@ -34,6 +49,14 @@ import {
   yaesuDeckRamps,
   yaesuDeckSeats,
 } from './districts/yaesu/yaesuDeckLayout.ts'
+import {
+  yaesuEastAreas,
+  yaesuEastFixtures,
+  yaesuEastLanes,
+  yaesuEastObstacles,
+  yaesuEastRamps,
+  yaesuEastSeats,
+} from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan, tokyoLifts } from './lifts/index.ts'
 import {
   TOKYO_FLOOR_NAMES,
@@ -56,47 +79,64 @@ export const start = { ...TOKYO_SPAWN }
 export const areas: Area[] = [
   ...concourseAreas,
   ...yaesuDeckAreas,
+  ...yaesuEastAreas,
   ...firstAveAreas,
   ...marunouchiAreas,
+  ...kitteAreas,
+  ...torchNorthAreas,
   ...deepAreas,
   ...tokyoLiftPlan.areas,
 ]
 export const obstacles: Rect[] = [
   ...concourseObstacles,
   ...yaesuDeckObstacles,
+  ...yaesuEastObstacles,
   ...firstAveObstacles,
   ...marunouchiObstacles,
+  ...kitteObstacles,
+  ...torchNorthObstacles,
   ...deepObstacles,
 ]
 export const fixtures: Rect[] = [
   ...concourseFixtures,
   ...yaesuDeckFixtures,
+  ...yaesuEastFixtures,
   ...firstAveFixtures,
   ...marunouchiFixtures,
+  ...kitteFixtures,
+  ...torchNorthFixtures,
   ...deepFixtures,
   ...tokyoLiftPlan.fixtures,
 ]
 export const ramps: Ramp[] = [
   ...concourseRamps,
   ...yaesuDeckRamps,
+  ...yaesuEastRamps,
   ...firstAveRamps,
   ...marunouchiRamps,
+  ...kitteRamps,
   ...deepRamps,
   ...tokyoLiftPlan.ramps,
 ]
 export const lanes: Lane[] = [
   ...concourseLanes,
   ...yaesuDeckLanes,
+  ...yaesuEastLanes,
   ...firstAveLanes,
   ...marunouchiLanes,
+  ...kitteLanes,
+  ...torchNorthLanes,
   ...deepLanes,
   ...tokyoLiftPlan.lanes,
 ]
 export const lifts: LiftBank[] = [...tokyoLifts]
 export const seats: Seat[] = [
   ...yaesuDeckSeats,
+  ...yaesuEastSeats,
   ...firstAveSeats,
   ...marunouchiSeats,
+  ...kitteSeats,
+  ...torchNorthSeats,
   ...deepSeats,
 ]
 export const gates: TicketGate[] = [...concourseGates, ...deepGates]

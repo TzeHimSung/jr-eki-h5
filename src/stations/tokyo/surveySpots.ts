@@ -1,8 +1,10 @@
 import type { SurveySpot } from '../../core/station.ts'
 
-// 24 key 4K camera checkpoints covering Marunouchi red-brick exterior & Plaza West,
+// 31 key 4K camera checkpoints covering Marunouchi red-brick exterior & Plaza West,
 // North/South domes, North Free Passage, 1F/B1F concourses & landmarks, Yaesu GrandRoof 1F/2F Deck,
-// First Avenue & Yaechika Mall, Metro M17 & Gyoko Gallery, Sobu B5F, Keiyo B2/B4, and 2F/3F platforms.
+// First Avenue & Yaechika Mall, Metro M17 & Gyoko Gallery, KITTE Marunouchi 1F-6F Garden,
+// TOFROM YAESU / Midtown Yaesu / Bus Terminal Area A & B / YAESU CORE 2026,
+// Nihombashi / TOKYO TORCH Park, Sobu B5F, Keiyo B2/B4, and 2F/3F platforms.
 export const surveySpots: readonly SurveySpot[] = [
   ['marunouchi-facade', -44, 0, 0, 0, 0, -0.04, 4.85],
   ['royal-portico', -35, 0, -10, -21, 0, -0.06, 4.2],
@@ -15,6 +17,13 @@ export const surveySpots: readonly SurveySpot[] = [
   ['shinkansen-transfer-1f', 86, 0, 0, 118, 0, -0.03, 3.6],
   ['yaesu-grandroof', 209.5, 0, -14, 184, 24, -0.18, 4.2],
   ['grandroof-2f-deck', 196, 6, -54, 194, 40, -0.04, 4.0],
+  ['kitte-1f-atrium', -98, 0, 102, -116, 128, -0.24, 3.8],
+  ['kitte-6f-garden', -84, 22, 104, -14, 52, 0.04, 4.2],
+  ['tofrom-1f-gallery', 324, 0, -60, 362, -52, -0.03, 3.8],
+  ['midtown-2f-yaesu-public', 326, 6, 50, 344, 50, -0.03, 3.6],
+  ['b2-bus-terminal-area-b', 346, -12, 44, 368, 56, -0.03, 3.6],
+  ['yaesu-core-2026', 304, 0, 102, 340, 136, -0.08, 4.0],
+  ['tokyo-torch-park', 221, 0, -276, 228, -360, -0.16, 4.2],
   ['b1-wheel-plaza', -26, -6, 68, -30.5, 77, -0.04, 3.4],
   ['b1-metro-m17', -52, -6, 0, -76, 0, -0.02, 3.6],
   ['b1-gyoko-gallery', -98, -6, 0, -138, 0, -0.02, 3.6],

@@ -413,9 +413,9 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
   addWall(-107.76, 14, -107.76, 56, 'W')
   addWall(-132, 56.24, -108, 56.24, 'N')
 
-  // KITTE Marunouchi B1 Link & Art Road South walls
+  // KITTE Marunouchi B1 Link & Art Road South walls (z in [84, 128] wide open West into real walkable KITTE B1 Granché!)
   addWall(-76, 63.76, -44, 63.76, 'S')
-  addWall(-76.24, 64, -76.24, 128, 'E', 0xece6dc)
+  addWall(-76.24, 64, -76.24, 84, 'E', 0xece6dc)
   addWall(-76, 128.24, -58, 128.24, 'N')
   addWall(-58.24, 128, -58.24, 186, 'E')
   addWall(-37.76, 130, -37.76, 186, 'W')
@@ -516,12 +516,6 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
   addPortal(-120, 56.1, Math.PI, 10.4, 0xd4b476, 0, 520)
   // Imperial Palace / Otemachi West End Gallery Sign (x = -144.1, z = 0, facing +X East)
   addPortal(-144.1, 0, Math.PI * 0.5, 9.6, 0xc8aa74, 1024, 520)
-  // KITTE Marunouchi (JP Tower B1) Portal with Kengo Kuma warm cedar louver fins! (x = -76.1, z = 96, facing +X East)
-  addPortal(-76.1, 96, Math.PI * 0.5, 11.4, 0xcc2929, 0, 260)
-  for (let kz = 80; kz <= 112; kz += 1.4) {
-    if (Math.abs(kz - 96) < 6.0) continue
-    b.block(-76.08, -4.05, kz, 0.12, 3.85, 0.08, 0x9b724a, solid)
-  }
 
   // 5. Interactive Granite & Wood Benches (1F Plaza & B1 Gyoko Gallery, strictly inside fixtures!)
   for (const bench of marunouchiBenches) {

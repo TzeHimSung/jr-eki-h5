@@ -1,8 +1,11 @@
 import type { Place } from '../../core/world.ts'
+import { kittePlaces } from './districts/marunouchi/kitteLayout.ts'
 import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
+import { torchNorthPlaces } from './districts/north/torchNihombashiLayout.ts'
 import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
 import { firstAvePlaces } from './districts/underground/firstAvenueYaechikaLayout.ts'
 import { yaesuDeckPlaces } from './districts/yaesu/yaesuDeckLayout.ts'
+import { yaesuEastPlaces } from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan } from './lifts/index.ts'
 import { trackAt, trackProfiles } from './rail/railProfiles.ts'
 
@@ -477,8 +480,11 @@ export const places: Place[] = [
   sobuGateLobby,
   ...trackPlaces,
   ...yaesuDeckPlaces,
+  ...yaesuEastPlaces,
   ...firstAvePlaces,
   ...marunouchiPlaces,
+  ...kittePlaces,
+  ...torchNorthPlaces,
   ...deepPlaces,
   ...tokyoLiftPlan.pins,
 ]
