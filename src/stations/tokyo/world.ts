@@ -43,6 +43,7 @@ import {
 import { cameraCeilings } from './station/cameraCeilings.ts'
 import { tokyoTalk } from './station/conversations.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
+import { WAITING_ROOMS } from './station/platformAmenitiesLayout.ts'
 
 export * from './layout.ts'
 export { places, cameraCeilings }
@@ -359,15 +360,21 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
   })
   const inTokiaOpenWell =
     p.y <= -4 && p.y >= -8 && p.x >= -106 && p.x <= -86 && p.z >= 159 && p.z <= 177
+  const inWaitingRoom =
+    p.y === 6 &&
+    WAITING_ROOMS.some(
+      (r) => Math.abs(p.x - r.x) < r.w * 0.5 && Math.abs(p.z - r.z) < r.d * 0.5,
+    )
   const indoor =
-    !inTokiaOpenWell &&
-    (p.y < 0 ||
-      areas.some(
-        (a) =>
-          a.y === p.y &&
-          contains(a, p.x, p.z) &&
-          ['paid', 'hall', 'underground'].includes(a.style),
-      ))
+    inWaitingRoom ||
+    (!inTokiaOpenWell &&
+      (p.y < 0 ||
+        areas.some(
+          (a) =>
+            a.y === p.y &&
+            contains(a, p.x, p.z) &&
+            ['paid', 'hall', 'underground'].includes(a.style),
+        )))
   const atRamp = localRamps(p.x, p.z).some(
     (r) => onRamp(r, p.x, p.z) && Math.abs(rampY(r, p.x, p.z) - p.y) < 0.2,
   )
@@ -582,6 +589,16 @@ export function zone(p: Pos): Place {
       if (door) return door.pin
     }
     if (floor === 6 || floor === 10) {
+      if (floor === 6 && Math.abs(p.z + 46) <= 4.6) {
+        if (Math.abs(p.x - 140) <= 3.6) {
+          const wr = places.find((a) => a.id === 'shinkansenWaitingRoom14')
+          if (wr) return wr
+        }
+        if (Math.abs(p.x - 104) <= 3.6) {
+          const wr = places.find((a) => a.id === 'tohokuWaitingRoom20')
+          if (wr) return wr
+        }
+      }
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number) ?? marunouchiPlaza
     }

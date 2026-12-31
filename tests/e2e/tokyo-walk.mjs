@@ -84,7 +84,47 @@ export async function verifyTokyoWalk(page, shot) {
     `Keiyo B2 southbound moving walkway failed to propel player: ${beltStartZ} -> ${beltEndZ}`,
   )
 
-  // 5. Phase 6 & 7 trilingual 2D Map search (TOKIA B1 Sunken Plaza & Tokyo Station Hotel)
+  // 5. Phase 8 Imperial Moat overlook & Phase 9 Shinkansen 14-15 Platform Waiting Room live sit/stand
+  const moatPlace = tokyo.places.find((p) => p.id === 'wadakuraMoatOverlook')
+  assert.ok(moatPlace, 'expected wadakuraMoatOverlook place')
+  await page.evaluate(
+    ({ x, y, z }) => walk.c.warp(x, y, z, -Math.PI / 2),
+    moatPlace,
+  )
+  await page.waitForFunction(
+    (expected) =>
+      document.querySelector('#level').textContent === '1F' &&
+      document.querySelector('#place').textContent === expected,
+    moatPlace.name['zh-CN'],
+    { timeout: 5000 },
+  )
+  await page.waitForTimeout(200)
+  await shot('tokyo-wadakura-moat')
+
+  const waitRoomPlace = tokyo.places.find((p) => p.id === 'shinkansenWaitingRoom14')
+  const waitSeat = tokyo.seats.find((s) => s.id === 'plat:wait14N:0')
+  assert.ok(waitRoomPlace && waitSeat, 'expected Tokaido Shinkansen 14-15 waiting room & seat')
+  await page.evaluate(
+    ({ x, y, z }) => walk.c.warp(x, y, z, 0),
+    waitSeat.stand,
+  )
+  await page.waitForFunction(
+    (expected) =>
+      document.querySelector('#level').textContent === '2F' &&
+      document.querySelector('#place').textContent === expected,
+    waitRoomPlace.name['zh-CN'],
+    { timeout: 5000 },
+  )
+  await useBtn.waitFor({ state: 'visible', timeout: 5000 })
+  await page.keyboard.press('f')
+  await page.waitForFunction(() => !!walk.c.seated, null, { timeout: 4000 })
+  assert.match(await useBtn.textContent(), /起身/)
+  await page.waitForTimeout(200)
+  await shot('tokyo-shinkansen-waitroom')
+  await useBtn.click()
+  await page.waitForFunction(() => !walk.c.seated, null, { timeout: 4000 })
+
+  // 6. Phase 6-9 trilingual 2D Map search (TOKIA, Hotel, Imperial Moat, Shinkansen Waiting Room & KITTE Postbox)
   await page.keyboard.press('Tab')
   await page.waitForSelector('#map', { state: 'visible' })
   await page.fill('#search', 'TOKIA')
@@ -94,7 +134,13 @@ export async function verifyTokyoWalk(page, shot) {
   assert.ok(await page.isVisible('[data-place=tokyoStationHotel2f]'))
   await page.fill('#search', '酒店回廊')
   assert.ok(await page.isVisible('[data-place=southDomeBalcony2f]'))
+  await page.fill('#search', '和田仓')
+  assert.ok(await page.isVisible('[data-place=wadakuraMoatOverlook]'))
+  await page.fill('#search', '空调候车室')
+  assert.ok(await page.isVisible('[data-place=shinkansenWaitingRoom14]'))
+  await page.fill('#search', '邮筒')
+  assert.ok(await page.isVisible('[data-place=kitteHeritagePostbox]'))
   await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => walk.mode), 'play')
-  console.log('Tokyo live walk: KITTE 6F lift, Hotel seating, 2F Dome balcony & Keiyo walkway PASS')
+  console.log('Tokyo live walk: KITTE 6F lift, Hotel & Shinkansen waiting room seating, 2F Dome balcony, Wadakura Moat & Keiyo walkway PASS')
 }

@@ -15,6 +15,7 @@ import { yaesuDeckPlaces } from './districts/yaesu/yaesuDeckLayout.ts'
 import { yaesuEastPlaces } from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan } from './lifts/index.ts'
 import { trackAt, trackProfiles } from './rail/railProfiles.ts'
+import { platformAmenitiesPlaces } from './station/platformAmenitiesLayout.ts'
 
 function place(
   id: string,
@@ -500,5 +501,6 @@ export const places: Place[] = [
   ...imperialWestPlaces,
   ...torchNorthPlaces,
   ...deepPlaces,
+  ...platformAmenitiesPlaces,
   ...tokyoLiftPlan.pins,
 ]

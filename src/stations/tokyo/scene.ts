@@ -8,6 +8,7 @@ import type { DeviceHooks } from '../../core/runtime/device.ts'
 import { surfaces } from '../../core/runtime/materials.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { skylineLite } from './city/skylineLite.ts'
+import { tokyoTrafficArt } from './city/tokyoTraffic.ts'
 import { imperialWestArt } from './districts/marunouchi/imperialWestArt.ts'
 import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
@@ -33,6 +34,7 @@ import { ground, light } from './station/environment.ts'
 import { gatesArt } from './station/gatesArt.ts'
 import { granstaArt } from './station/granstaArt.ts'
 import { marunouchiBrick } from './station/marunouchiBrick.ts'
+import { platformAmenitiesArt } from './station/platformAmenitiesArt.ts'
 import { tokyoWorld } from './world.ts'
 
 export async function buildScene(
@@ -77,10 +79,12 @@ export async function buildScene(
   enqueueShaders()
 
   platformRoofs(scene)
+  const updatePlatformAmenities = platformAmenitiesArt(scene)
   const updateRail = railNetwork(scene, true)
   const updateUndergroundRail = undergroundRailNetwork(scene)
   const updateSignage = tokyoSignage(scene, boards)
   const updateSkyline = skylineLite(scene)
+  const updateTraffic = tokyoTrafficArt(scene)
   enqueueShaders()
 
   await districtData
@@ -108,10 +112,12 @@ export async function buildScene(
     updateYaesuEast(position)
     updateTorchNorth(position)
     updateDeepLines(time, position)
+    updatePlatformAmenities(position)
     updateRail(time, position)
     updateUndergroundRail(time, position)
     updateSignage(time, position)
     updateSkyline(position)
+    updateTraffic(time, position)
     illuminate(time, position, ride?.moving)
     return reflect(position)
   }

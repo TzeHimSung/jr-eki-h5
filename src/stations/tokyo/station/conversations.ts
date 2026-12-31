@@ -227,4 +227,26 @@ export const tokyoTalk = [
       line('难怪下班后的丸之内越来越像欧洲街区了！', 'No wonder Marunouchi after work feels just like a European promenade!'),
     ],
   },
+  {
+    id: 21,
+    x: 136.8,
+    y: 6,
+    z: -56,
+    lines: [
+      line('刚才在 DELICA STATION 买了两盒热腾腾的牛肉便当，咱们进前面玻璃候车室坐着等吧。', 'I just picked up two hot ekiben at DELICA STATION—let’s relax inside the glass waiting room ahead.'),
+      line('14 番线的 N700S 希望号已经进站停稳了，等会儿发车前五分钟出来正好。', 'Our N700S Nozomi on Track 14 is already docked—we can step right out five minutes before departure.'),
+      line('冬天能在暖和的候车室里隔着玻璃看新干线，真幸福！', 'Watching Shinkansen pull in through the glass from a cozy heated waiting room is pure bliss!'),
+    ],
+  },
+  {
+    id: 22,
+    x: 304,
+    y: 0,
+    z: 22,
+    lines: [
+      line('外堀通晚高峰好热闹，黑漆 JPN Taxi、JR 高速大巴还有红色丸之内免费巴士川流不息。', 'Sotobori-dori is alive at evening rush—black JPN Taxis, JR coaches, and red Marunouchi Shuttles rolling by.'),
+      line('前面红灯刚亮，车队在斑马线前面整整齐齐停住了，咱们趁绿灯过马路回 GrandRoof 吧。', 'The signal just turned red and traffic stopped neatly behind the crosswalk—let’s cross back to GrandRoof!'),
+      line('顺路还能从八重洲中央口下去逛一番街买伴手礼！', 'And we can drop right down Yaesu Central into First Avenue for souvenirs!'),
+    ],
+  },
 ] as const

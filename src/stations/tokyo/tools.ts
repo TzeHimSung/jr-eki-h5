@@ -96,8 +96,10 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { railNetwork },
     { undergroundRailNetwork },
     { platformRoofs },
+    { platformAmenitiesArt },
     { tokyoSignage },
     { skylineLite },
+    { tokyoTrafficArt },
   ] = await Promise.all([
     import('./station/environment.ts'),
     import('./station/marunouchiBrick.ts'),
@@ -122,8 +124,10 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./rail/trains.ts'),
     import('./rail/undergroundRail.ts'),
     import('./rail/platformRoof.ts'),
+    import('./station/platformAmenitiesArt.ts'),
     import('./signage/index.ts'),
     import('./city/skylineLite.ts'),
+    import('./city/tokyoTraffic.ts'),
   ])
 
   if (sight) {
@@ -149,10 +153,12 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateDeepLines = deepLinesArt(section('deep underground lines'))
   const updateLifts = tokyoLiftArt(section('lifts'))
   platformRoofs(section('platform roofs'))
+  const updatePlatformAmenities = platformAmenitiesArt(section('platform amenities & street furniture'))
   const updateRail = railNetwork(section('rail'), false)
   const updateUndergroundRail = undergroundRailNetwork(section('underground rail'))
   const updateSignage = tokyoSignage(section('signage'))
   const updateSkyline = skylineLite(section('skyline'))
+  const updateTraffic = tokyoTrafficArt(section('tokyo traffic'))
 
   return (p: Pos) => {
     updateBrick(0, p)
@@ -174,10 +180,12 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateTorchNorth(p)
     updateDeepLines(0, p)
     updateLifts(0, p)
+    updatePlatformAmenities(p)
     updateRail(0, p)
     updateUndergroundRail(0, p)
     updateSignage(0, p)
     updateSkyline(p)
+    updateTraffic(0, p)
   }
 }
 
