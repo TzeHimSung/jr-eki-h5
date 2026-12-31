@@ -12,6 +12,7 @@ struct Constants {
   cameraPlanes: vec4f,
   tileInfo: vec4f,
   lumaParams: vec4f,
+  prevJitterAndCfg: vec4f,
 }
 
 struct FrameInfo {
@@ -53,6 +54,9 @@ fn buildHalfAndQuarter(
   if (hc.x < halfDims.x && hc.y < halfDims.y) {
     let base = hc * 2;
     let reset = cfg.jitterAndCfg.z > 0.5;
+    let jitterDelta = cfg.jitterAndCfg.xy - cfg.prevJitterAndCfg.xy;
+    var prevAvgL = 0.0;
+    var validPrev = 0.0;
     for (var dy = 0; dy < 2; dy++) {
       for (var dx = 0; dx < 2; dx++) {
         let c = clamp(base + vec2i(dx, dy), vec2i(0), dims - 1);
@@ -62,20 +66,28 @@ fn buildHalfAndQuarter(
         maxL = max(maxL, l);
         if (!reset) {
           let mv = textureLoad(dilatedData, c, 0).xy;
-          let prevUv = (vec2f(c) + 0.5) * cfg.invSizes.xy + mv;
+          // Compensate for Halton jitter shift between frame t and frame t-1 before
+          // sampling prevColor so stationary thin features do not report false shading change.
+          let prevUv = (vec2f(c) + 0.5 + jitterDelta) * cfg.invSizes.xy + mv;
           if (all(prevUv > vec2f(0.0)) && all(prevUv < vec2f(1.0))) {
-            let prevL = textureSampleLevel(prevColor, linearClamp, prevUv, 0.0).a;
-            let denom = max(0.08, max(l, prevL));
-            shadeDelta += abs(l - prevL) / denom;
-          } else {
-            shadeDelta += 1.0;
+            prevAvgL += textureSampleLevel(prevColor, linearClamp, prevUv, 0.0).a;
+            validPrev += 1.0;
           }
         }
       }
     }
     avgL *= 0.25;
-    shadeDelta *= 0.25;
-    textureStore(outLevel1, hc, vec4f(avgL, minL, maxL, clamp(shadeDelta, 0.0, 2.0)));
+    if (!reset) {
+      if (validPrev >= 3.5) {
+        let pAvg = prevAvgL / validPrev;
+        let denom = max(0.12, max(avgL, pAvg));
+        // Subtract AFTER 2x2 spatial averaging (FSR 3.1 low-frequency shading change).
+        shadeDelta = smoothstep(0.06, 0.45, abs(avgL - pAvg) / denom);
+      } else {
+        shadeDelta = 1.0;
+      }
+    }
+    textureStore(outLevel1, hc, vec4f(avgL, minL, maxL, clamp(shadeDelta, 0.0, 1.0)));
   } else {
     minL = 0.0;
   }

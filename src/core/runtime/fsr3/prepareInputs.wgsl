@@ -11,6 +11,7 @@ struct Constants {
   cameraPlanes: vec4f,
   tileInfo: vec4f,
   lumaParams: vec4f,
+  prevJitterAndCfg: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> cfg: Constants;
@@ -56,7 +57,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
       if (d >= centerDepth - depthTol) {
         let m = textureLoad(inputMasks, c, 0);
         maxReactive = max(maxReactive, m.r * 0.75);
-        maxTransparency = max(maxTransparency, m.g * 0.75);
+        maxTransparency = max(maxTransparency, m.g * 0.45);
       }
     }
   }
@@ -67,14 +68,15 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   textureStore(outDilatedDepth, coord, vec4f(bestDepth, 0.0, 0.0, 0.0));
   textureStore(outDilatedData, coord, vec4f(dilatedMv, maxReactive, maxTransparency));
 
-  // Scatter expected previous proximity depth into previous frame grid using
-  // atomicMax (IEEE float32 >= 0 preserves monotonicity when bitcast to u32).
-  if (cfg.jitterAndCfg.z < 0.5 && bestDepth > 0.0) {
-    let uv = (vec2f(coord) + 0.5) * cfg.invSizes.xy;
-    let prevUv = uv + dilatedMv;
+  // Scatter UNDILATED expected previous proximity depth into the previous frame grid
+  // using atomicMax so thin foreground edges never bleed onto adjacent background cells.
+  let centerMotion = textureLoad(inputMotion, coord, 0);
+  if (cfg.jitterAndCfg.z < 0.5 && centerDepth > 0.0) {
+    let uv = (vec2f(coord) + 0.5 + cfg.jitterAndCfg.xy) * cfg.invSizes.xy;
+    let prevUv = uv + centerMotion.xy;
     if (all(prevUv >= vec2f(0.0)) && all(prevUv < vec2f(1.0))) {
       let prevPx = clamp(vec2i(floor(prevUv * cfg.sizes.xy)), vec2i(0), dims - 1);
-      let prevDepthBits = bitcast<u32>(max(bestMotion.z, 0.0));
+      let prevDepthBits = bitcast<u32>(max(centerMotion.z, 0.0));
       let idx = u32(prevPx.y * dims.x + prevPx.x);
       atomicMax(&reconstructedPrevDepth[idx], prevDepthBits);
     }

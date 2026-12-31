@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { withStationPCF } from './shadows.ts'
+import { withStationSpecularAA } from './specularAA.ts'
 
 // One queue per WebGL context and visit. A batch issues its link requests now,
 // while later scene builders are still doing CPU work. Only the first draw
@@ -22,13 +23,13 @@ export function shaderQueue(renderer: T.WebGLRenderer, signal: AbortSignal) {
       // compileAsync creates programs synchronously, then polls the driver.
       // Never leave shared chunks or the framebuffer changed across an await.
       if (parallel) {
-        const task = withStationPCF(() => renderer.compileAsync(batch, camera, scene))
+        const task = withStationPCF(() => withStationSpecularAA(() => renderer.compileAsync(batch, camera, scene)))
         // Observe early failures even if loading is cancelled before drain().
         task.catch(() => {})
         pending.push(task)
         gl.flush()
       } else {
-        withStationPCF(() => renderer.compile(batch, camera, scene))
+        withStationPCF(() => withStationSpecularAA(() => renderer.compile(batch, camera, scene)))
       }
       stats.batches++
       stats.programs += (renderer.info.programs?.length ?? 0) - count

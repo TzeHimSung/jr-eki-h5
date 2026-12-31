@@ -93,6 +93,8 @@ test('WebGPU native uses opaque tone-mapped handoff; WebGL 2 retains FXAA and hi
     assert.equal(draws.at(-1).material.uniforms.subpixel.value, 1)
     assert.equal(draws.at(-2).material.uniforms.reuse.value, reused)
   }
+  const fullGl = gl.draw(false)
+  assert.equal(fullGl.at(-1).material.uniforms.subpixel.value, 0.65)
   gl.image.dispose()
 })
 

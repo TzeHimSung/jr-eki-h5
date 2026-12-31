@@ -190,6 +190,8 @@ export async function fsr3Pipelines(
     let previousState = ''
     let age = 0
     let frameIndex = 0
+    let prevJx = 0
+    let prevJy = 0
     const stats = {
       algorithm: 'fsr3.1',
       frames: 0,
@@ -514,6 +516,13 @@ export async function fsr3Pipelines(
       // Compute unjittered camera matrices for static reprojection & dynamic velocity.
       currentVP.multiplyMatrices(lens, camera.matrixWorldInverse)
       if (reset) previousVP.copy(currentVP)
+      let vpDiff = 0
+      if (!reset) {
+        const curE = currentVP.elements
+        const prevE = previousVP.elements
+        for (let i = 0; i < 16; i++) vpDiff = Math.max(vpDiff, Math.abs(curE[i] - prevE[i]))
+      }
+      const cameraMoved = reset || vpDiff > 1e-7 ? 1 : 0
       reprojection.copy(previousVP).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
       reprojection.toArray(cfgData, 0)
       cfgData.set(
@@ -546,6 +555,10 @@ export async function fsr3Pipelines(
           1.0, // reactiveScale
           1.0, // transparencyScale
           0, // debugMode
+          reset ? jx : prevJx,
+          reset ? jy : prevJy,
+          cameraMoved,
+          0,
         ],
         16,
       )
@@ -610,6 +623,8 @@ export async function fsr3Pipelines(
       previousVP.copy(currentVP)
       rotation.copy(camera.quaternion)
       eye.copy(camera.position)
+      prevJx = jx
+      prevJy = jy
       previousState = state
       age++
       frameIndex++

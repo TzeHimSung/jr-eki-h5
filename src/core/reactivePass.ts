@@ -30,7 +30,7 @@ function classifyMaterial(mesh: T.Mesh, material: T.Material): { reactive: numbe
       transparency: T.MathUtils.clamp(explicitT, 0, 1),
     }
   }
-  if (mData.glazing) return { reactive: 0.12, transparency: 0.75 }
+  if (mData.glazing) return { reactive: 0, transparency: 0.45 }
   if (mData.serviceScreen) return { reactive: 0.8, transparency: 0 }
   return null
 }

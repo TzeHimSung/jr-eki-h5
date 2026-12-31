@@ -56,6 +56,7 @@ export function float32ToFloat16(src: Float32Array) {
 // [28..31] timingAndExp : vec4f    (deltaTimeSec, preExposure, sharpness, toneMappingExposure)
 // [32..35] cameraPlanes : vec4f    (nearPlane, farPlane, upscaleRatioX, upscaleRatioY)
 // [36..39] tileInfo     : vec4f    (layoutKind: 0=vert/1=horiz/2=split, tileW, tileH, frameIndex)
-// [40..43] lumaParams   : vec4f    (mipCount, reactiveScale, transparencyScale, debugMode)
-export const FSR3_UNIFORM_FLOATS = 44
+// [40..43] lumaParams        : vec4f    (mipCount, reactiveScale, transparencyScale, debugMode)
+// [44..47] prevJitterAndCfg  : vec4f    (prevJitterX, prevJitterY, cameraMovedFlag, 0)
+export const FSR3_UNIFORM_FLOATS = 48
 export const FSR3_UNIFORM_BYTES = 256

@@ -186,7 +186,7 @@ try {
       })
 
       const uBuf = device.createBuffer({ size: 256, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST })
-      const cfg = new Float32Array(44)
+      const cfg = new Float32Array(48)
       new T.Matrix4().toArray(cfg, 0)
       cfg.set(
         [
@@ -198,6 +198,7 @@ try {
           layout.kind === 'vertical' ? 0 : layout.kind === 'horizontal' ? 1 : 2,
           rw, rh, 0,
           4, 1, 1, 0,
+          0, 0, 0, 0,
         ],
         16,
       )
@@ -423,6 +424,71 @@ try {
     const maxToneDiff = Math.max(...gotRgb.map((v, i) => Math.abs(v - expRgb[i])))
     check(maxToneDiff <= 2, `ACES/sRGB mismatch: got ${gotRgb} vs expected ${expRgb}`)
     readBuf.unmap()
+
+    // --- Part 2b: Stationary thin mullion + bright HDR background depth-edge stability test ---
+    // Simulates a 1-px dark foreground mullion (depth=0.05) in front of bright HDR ceiling light (2.3, depth=0.005)
+    // behind static glazing (transparency=0.45) oscillating under Halton jitter; verifies convergence without boiling!
+    const edgeHdr = new Float32Array(rw * rh * 4)
+    const edgeDepth = new Float32Array(rw * rh * 4)
+    const edgeReact = new Uint8Array(rw * rh * 4)
+    for (let y = 0; y < rh; y++) {
+      for (let x = 0; x < rw; x++) {
+        const k = (y * rw + x) * 4
+        const mullion = x % 3 === 0
+        const val = mullion ? 0.04 : 2.3
+        edgeHdr[k] = val
+        edgeHdr[k + 1] = val
+        edgeHdr[k + 2] = val
+        edgeDepth[k] = mullion ? 0.05 : 0.005
+        edgeReact[k] = 0
+        edgeReact[k + 1] = Math.round(0.45 * 255)
+        edgeReact[k + 3] = 255
+      }
+    }
+    flatHdrTex.image.data.set(edgeHdr)
+    flatDepthTex.image.data.set(edgeDepth)
+    flatReactTex.image.data.set(edgeReact)
+    flatHdrTex.needsUpdate = flatDepthTex.needsUpdate = flatReactTex.needsUpdate = true
+    const edgeFrames = []
+    for (let f = 0; f < 28; f++) {
+      fsr3.render({
+        camera: cam,
+        renderWidth: rw,
+        renderHeight: rh,
+        displayWidth: ow,
+        displayHeight: oh,
+        state: 'edge-stability',
+        sharpness: 2 ** -0.6,
+        toneMappingExposure: 1.03,
+        draw: () => gl.render(flatScene, flatCam),
+      })
+      if (f >= 20) {
+        const encEdge = device.createCommandEncoder()
+        encEdge.copyTextureToBuffer({ texture: ctx.getCurrentTexture() }, { buffer: readBuf, bytesPerRow: readPitch }, [
+          ow,
+          oh,
+        ])
+        device.queue.submit([encEdge.finish()])
+        await readBuf.mapAsync(GPUMapMode.READ)
+        edgeFrames.push(new Uint8Array(readBuf.getMappedRange()).slice())
+        readBuf.unmap()
+      }
+    }
+    let maxEdgeSwing = 0
+    for (let y = 4; y < oh - 4; y++) {
+      for (let x = 4; x < ow - 4; x++) {
+        const off = y * readPitch + x * 4
+        let lo = 255
+        let hi = 0
+        for (const fr of edgeFrames) {
+          const l = 0.2126 * fr[off] + 0.7152 * fr[off + 1] + 0.0722 * fr[off + 2]
+          if (l < lo) lo = l
+          if (l > hi) hi = l
+        }
+        maxEdgeSwing = Math.max(maxEdgeSwing, hi - lo)
+      }
+    }
+    check(maxEdgeSwing < 18, `Stationary mullion+glow edge oscillated too much: ${maxEdgeSwing.toFixed(1)}/255`)
     readBuf.destroy()
 
     // Optional GPU timings at 4K across FSR 3.1 presets.
