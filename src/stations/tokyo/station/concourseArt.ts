@@ -525,9 +525,9 @@ function buildGrandRoofSail(parent: T.Object3D, b: Batch) {
     const z = z0 + i * bayLen
     const mastTopX = 211.8
     const mastTopY = 18.2
-    // At the 3 Sotobori crosswalks (z = -52, 0, +52) and Nihombashi gateway (z = -117),
+    // At the 3 Sotobori crosswalks (z = -52, 0, +52) and Daimaru 1F / Nihombashi gateway (z < -75),
     // cantilever the raked mast off the 2F GrandRoof edge beam (x = 207.28, y = 6.0) to keep 1F 100% unobstructed!
-    const isPortalBay = Math.abs(z) < 11 || Math.abs(Math.abs(z) - 52) < 11 || z < -107
+    const isPortalBay = Math.abs(z) < 11 || Math.abs(Math.abs(z) - 52) < 11 || z < -75
     if (isPortalBay) {
       b.pipe(207.28, 6.0, z, mastTopX, mastTopY, z, 0.34, 0x9aa4ac, steel)
       b.block(207.28, 6.0, z, 0.56, 0.56, 0.72, 0x434a52, steel)

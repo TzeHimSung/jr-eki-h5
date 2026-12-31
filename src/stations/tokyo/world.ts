@@ -28,6 +28,7 @@ import { liftAt } from '../../core/lift.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import baked from './generated/floors.json' with { type: 'json' }
 import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, seats, start } from './layout.ts'
+import { tokyoBuildings, tokyoStreetMap } from './city/cityMapData.ts'
 import { deepPlatformEdges, deepWalkwaySpeed } from './districts/underground/deepLinesLayout.ts'
 import { busTerminalDepartures } from './districts/yaesu/yaesuEastLayout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan } from './lifts/index.ts'
@@ -40,14 +41,18 @@ import {
   undergroundTracks,
 } from './rail/undergroundProfiles.ts'
 import { cameraCeilings } from './station/cameraCeilings.ts'
+import { tokyoTalk } from './station/conversations.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
 
 export * from './layout.ts'
 export { places, cameraCeilings }
 
 export const surfaces: Surface[] = baked as Surface[]
-export const buildings: CityEnvelope[] = []
-export const streetMap: StreetMap = { roads: [], parks: [] }
+export const buildings: CityEnvelope[] = tokyoBuildings
+export const streetMap: StreetMap = {
+  roads: [...tokyoStreetMap.roads],
+  parks: [...tokyoStreetMap.parks],
+}
 
 export const tracks: WalkMap['tracks'] = trackProfiles.map((t) => ({
   x: t.x,
@@ -170,7 +175,8 @@ export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': 'KITTE 丸之内', en: 'KITTE Marunouchi' }, -104, 118],
   [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
   [{ 'zh-CN': '新干线', en: 'Shinkansen' }, 140, 0],
-  [{ 'zh-CN': '八重洲 · GrandRoof', en: 'Yaesu · GrandRoof' }, 204, -56],
+  [{ 'zh-CN': '八重洲 · GrandRoof', en: 'Yaesu · GrandRoof' }, 204, -20],
+  [{ 'zh-CN': '大丸东京店', en: 'Daimaru Tokyo' }, 255, -100],
   [{ 'zh-CN': '八重洲地下街', en: 'Yaechika Mall' }, 258, -28],
   [{ 'zh-CN': 'TOFROM · 中城八重洲', en: 'TOFROM · Midtown Yaesu' }, 342, 0],
   [{ 'zh-CN': 'TOKYO TORCH Park', en: 'TOKYO TORCH Park' }, 221, -296],
@@ -213,6 +219,17 @@ for (const [cx, y, cz, r, n] of [
   for (let i = 0; i < n; i++) {
     const a = (i * Math.PI * 2) / n + 0.3
     addMeeting(cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, Math.atan2(-Math.cos(a), -Math.sin(a)))
+  }
+}
+
+export const conversations = tokyoTalk
+for (const { x, y, z, id: conversation } of conversations) {
+  for (let i = 0; i < 4; i++) {
+    const u = x + 0.87 * Math.cos((i * Math.PI) / 2)
+    const v = z + 0.87 * Math.sin((i * Math.PI) / 2)
+    if (walkY(u, y, v, 0.45) === y) {
+      meetingPoints.push({ x: u, y, z: v, yaw: Math.atan2(x - u, z - v), conversation })
+    }
   }
 }
 
@@ -564,6 +581,7 @@ export const tokyoWorld: WalkMap & { readonly solidLevels: Rect[][] } = {
   tracks,
   queues,
   meetingPoints,
+  conversations,
   staff,
   buildings,
   streetMap,

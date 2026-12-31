@@ -453,13 +453,12 @@ export function firstAvenueYaechikaArt(scene: T.Object3D): (pos: Pos) => void {
   addWall(134, -40.24, 148, -40.24, 'S')
   addWall(134, 40.24, 148, 40.24, 'N')
   addWall(147.76, 40, 147.76, 108, 'E')
-  // East wall of First Ave (x = 214.24) with clean openings at [-64,-48], [-14,14], [48,64]
-  addWall(214.24, -112, 214.24, -64, 'W')
+  // East wall of First Ave (x = 214.24): open into Daimaru B1 Hoppe Town [-112,-80] & Yaechika [-64,-48], [-14,14], [48,64]
+  addWall(214.24, -80, 214.24, -64, 'W')
   addWall(214.24, -48, 214.24, -14, 'W')
   addWall(214.24, 14, 214.24, 48, 'W')
   addWall(214.24, 64, 214.24, 108, 'W')
-  // Yaechika outer & cross-corridor walls (100% water-tight enclosure around all Sotobori 1st/2nd Ave & cross halls!)
-  addWall(222, -80.24, 238, -80.24, 'S')
+  // Yaechika outer & cross-corridor walls (Sotobori 1st Ave north end z=-80 opens seamlessly into Daimaru B1 Hoppe Town!)
   addWall(264, -80.24, 280, -80.24, 'S')
   addWall(222, 80.24, 238, 80.24, 'N')
   addWall(264, 80.24, 280, 80.24, 'N')
@@ -625,38 +624,7 @@ export function firstAvenueYaechikaArt(scene: T.Object3D): (pos: Pos) => void {
   b.block(251, -4.84, 19, 4.98, 0.08, 2.98, 0xf2eee4, solid)
   b.block(251, -5.86, 19, 4.6, 0.1, 2.6, 0xffe4a8, glow)
 
-  // 6. Major Destination Portals (recessed cleanly behind B1 outer walls!)
-  const addB1Portal = (
-    x: number,
-    z: number,
-    rot: number,
-    w: number,
-    accent: number,
-    px: number,
-    py: number,
-    ph: number,
-  ) => {
-    const c = Math.cos(rot)
-    const s = Math.sin(rot)
-    const off = (u: number, n: number): [number, number] => [x + u * c + n * s, z - u * s + n * c]
-    const [gx, gz] = off(0, 0.04)
-    b.block(gx, -4.62, gz, w, 2.7, 0.08, 0x8db6c8, glass, rot)
-    for (const d of [-1, 1]) {
-      const [jx, jz] = off(d * (w * 0.5 + 0.18), 0.06)
-      b.block(jx, -4.1, jz, 0.34, 3.8, 0.2, 0x454e58, steel, rot)
-    }
-    const [hx, hz] = off(0, 0.08)
-    b.block(hx, -2.78, hz, w + 0.6, 1.1, 0.16, 0x161d26, steel, rot)
-    const [ax, az] = off(0, 0.16)
-    b.block(ax, -3.32, az, w + 0.5, 0.07, 0.04, accent, glow, rot)
-    const [sx, sz] = off(0, 0.17)
-    const sh = 0.96
-    const sw = Math.min(w, sh * (1024 / ph))
-    atlas.addWall(sx, -2.78, sz, sw, sh, rot, px, py, 1024, ph)
-  }
-
-  // Daimaru Tokyo B1 Hoppe Town Portal (East wall x = 214.1, z = -94, facing -X West)
-  addB1Portal(214.1, -94, -Math.PI * 0.5, 8.8, 0xd8b062, 0, 1480, 220)
+  // (Daimaru Tokyo B1 Hoppe Town portal at x = 214, z = -94 is now unsealed into walkable daimaruArt.ts!)
 
   // 7. Interactive B1 Benches (strictly inside firstAveFixtures!)
   for (const bench of firstAveBenches) {

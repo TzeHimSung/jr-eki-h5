@@ -6,6 +6,7 @@ import { nakadoriOazoForumPlaces } from './districts/marunouchi/nakadoriOazoForu
 import { torchNorthPlaces } from './districts/north/torchNihombashiLayout.ts'
 import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
 import { firstAvePlaces } from './districts/underground/firstAvenueYaechikaLayout.ts'
+import { daimaruPlaces } from './districts/yaesu/daimaruLayout.ts'
 import { yaesuDeckPlaces } from './districts/yaesu/yaesuDeckLayout.ts'
 import { yaesuEastPlaces } from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan } from './lifts/index.ts'
@@ -482,6 +483,7 @@ export const places: Place[] = [
   sobuGateLobby,
   ...trackPlaces,
   ...yaesuDeckPlaces,
+  ...daimaruPlaces,
   ...yaesuEastPlaces,
   ...firstAvePlaces,
   ...marunouchiPlaces,

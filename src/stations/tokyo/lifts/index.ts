@@ -259,6 +259,28 @@ const liftSpecs: readonly LiftSpec[] = [
       en: 'Public express lift connecting B1 Maruchika, 1F Maru Cube Atrium, and the 5F outdoor observatory terrace.',
     },
   },
+  // --- Phase-5 Public Department Store Lift (Daimaru Tokyo B1-2F, slot #24 of 2x12 lift atlas) ---
+  {
+    id: 'daimaruLift',
+    paid: false,
+    x: 256,
+    z: -107.5,
+    yaw: 0,
+    levels: [-6, 0, 6],
+    numbers: [-1, 1, 2],
+    sides: [1, 1, 1],
+    name: { 'zh-CN': '大丸东京店馆内电梯（B1–2F）', en: 'Daimaru Tokyo Department Lift (B1–2F)' },
+    jp: '大丸東京店 店内エレベーター',
+    stops: [
+      { 'zh-CN': 'B1 大丸ほっぺタウン（便当・甜点）', en: 'B1 Daimaru Hoppe Town Food Hall' },
+      { 'zh-CN': '1F 大丸甜点礼盒大厅・八重洲北口', en: '1F Daimaru Confectionery Gallery' },
+      { 'zh-CN': '2F 大丸国际美妆廊・GrandRoof 连廊', en: '2F Daimaru Luxury & GrandRoof Skybridge' },
+    ],
+    info: {
+      'zh-CN': '贯通大丸东京店 B1 美食街、1F 甜点大厅与 2F 国际美妆精品廊的无障碍百货电梯。',
+      en: 'Public department store lift connecting Daimaru Tokyo B1 Hoppe Town, 1F Confectionery, and 2F Luxury & GrandRoof Skybridge.',
+    },
+  },
   // --- 7 Paid Barrier-Free Lifts (strictly inside JR paid zone) ---
   {
     id: 'chuoLift',

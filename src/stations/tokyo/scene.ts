@@ -15,6 +15,7 @@ import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumAr
 import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
 import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
+import { daimaruArt } from './districts/yaesu/daimaruArt.ts'
 import { yaesuDeckArt } from './districts/yaesu/yaesuDeckArt.ts'
 import { yaesuEastArt } from './districts/yaesu/yaesuEastArt.ts'
 import { tokyoLiftArt } from './lifts/liftArt.ts'
@@ -56,6 +57,7 @@ export async function buildScene(
   const updateGransta = granstaArt(scene)
   const updateGates = gatesArt(scene)
   const updateYaesuDeck = yaesuDeckArt(scene)
+  const updateDaimaru = daimaruArt(scene)
   const updateFirstAve = firstAvenueYaechikaArt(scene)
   const updateMarunouchi = marunouchiArt(scene)
   const updateKitte = kitteArt(scene)
@@ -85,6 +87,7 @@ export async function buildScene(
     updateGransta(time, position)
     updateGates(time, position)
     updateYaesuDeck(position)
+    updateDaimaru(position)
     updateFirstAve(position)
     updateMarunouchi(position)
     updateKitte(position)
