@@ -9,7 +9,9 @@ import { surfaces } from '../../core/runtime/materials.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { skylineLite } from './city/skylineLite.ts'
 import { kitteArt } from './districts/marunouchi/kitteArt.ts'
+import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
+import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumArt.ts'
 import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
 import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
@@ -57,6 +59,8 @@ export async function buildScene(
   const updateFirstAve = firstAvenueYaechikaArt(scene)
   const updateMarunouchi = marunouchiArt(scene)
   const updateKitte = kitteArt(scene)
+  const updateMaruShinMaru = maruShinMaruArt(scene)
+  const updateNakadoriOazoForum = nakadoriOazoForumArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
   const updateDeepLines = deepLinesArt(scene)
@@ -84,6 +88,8 @@ export async function buildScene(
     updateFirstAve(position)
     updateMarunouchi(position)
     updateKitte(position)
+    updateMaruShinMaru(position)
+    updateNakadoriOazoForum(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
     updateDeepLines(time, position)

@@ -9,6 +9,14 @@ import {
   kitteSeats,
 } from './districts/marunouchi/kitteLayout.ts'
 import {
+  maruShinMaruAreas,
+  maruShinMaruFixtures,
+  maruShinMaruLanes,
+  maruShinMaruObstacles,
+  maruShinMaruRamps,
+  maruShinMaruSeats,
+} from './districts/marunouchi/maruShinMaruLayout.ts'
+import {
   marunouchiAreas,
   marunouchiFixtures,
   marunouchiLanes,
@@ -16,6 +24,14 @@ import {
   marunouchiRamps,
   marunouchiSeats,
 } from './districts/marunouchi/marunouchiLayout.ts'
+import {
+  nakadoriOazoForumAreas,
+  nakadoriOazoForumFixtures,
+  nakadoriOazoForumLanes,
+  nakadoriOazoForumObstacles,
+  nakadoriOazoForumRamps,
+  nakadoriOazoForumSeats,
+} from './districts/marunouchi/nakadoriOazoForumLayout.ts'
 import {
   torchNorthAreas,
   torchNorthFixtures,
@@ -83,6 +99,8 @@ export const areas: Area[] = [
   ...firstAveAreas,
   ...marunouchiAreas,
   ...kitteAreas,
+  ...maruShinMaruAreas,
+  ...nakadoriOazoForumAreas,
   ...torchNorthAreas,
   ...deepAreas,
   ...tokyoLiftPlan.areas,
@@ -94,6 +112,8 @@ export const obstacles: Rect[] = [
   ...firstAveObstacles,
   ...marunouchiObstacles,
   ...kitteObstacles,
+  ...maruShinMaruObstacles,
+  ...nakadoriOazoForumObstacles,
   ...torchNorthObstacles,
   ...deepObstacles,
 ]
@@ -104,6 +124,8 @@ export const fixtures: Rect[] = [
   ...firstAveFixtures,
   ...marunouchiFixtures,
   ...kitteFixtures,
+  ...maruShinMaruFixtures,
+  ...nakadoriOazoForumFixtures,
   ...torchNorthFixtures,
   ...deepFixtures,
   ...tokyoLiftPlan.fixtures,
@@ -115,6 +137,8 @@ export const ramps: Ramp[] = [
   ...firstAveRamps,
   ...marunouchiRamps,
   ...kitteRamps,
+  ...maruShinMaruRamps,
+  ...nakadoriOazoForumRamps,
   ...deepRamps,
   ...tokyoLiftPlan.ramps,
 ]
@@ -125,6 +149,8 @@ export const lanes: Lane[] = [
   ...firstAveLanes,
   ...marunouchiLanes,
   ...kitteLanes,
+  ...maruShinMaruLanes,
+  ...nakadoriOazoForumLanes,
   ...torchNorthLanes,
   ...deepLanes,
   ...tokyoLiftPlan.lanes,
@@ -136,6 +162,8 @@ export const seats: Seat[] = [
   ...firstAveSeats,
   ...marunouchiSeats,
   ...kitteSeats,
+  ...maruShinMaruSeats,
+  ...nakadoriOazoForumSeats,
   ...torchNorthSeats,
   ...deepSeats,
 ]

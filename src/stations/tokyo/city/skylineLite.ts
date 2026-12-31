@@ -185,20 +185,31 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     b.block((x0 + x1) * 0.5, y, (z0 + z1) * 0.5, x1 - x0, h, z1 - z0, col, solid)
   }
 
-  // West side: deep west x:[-700,-130.1], plus [-130.1,-114.1] cleanly split around KITTE z:[83.9,148.1]
-  addGroundRect(-700, -700, -130.1, 700)
-  addGroundRect(-130.1, -700, -114.1, 83.9)
-  addGroundRect(-130.1, 148.1, -114.1, 700)
-  // NW & SW infill between x in [-114.1, -68.1], split cleanly around Plaza West [-64,64] & KITTE [83.9,148.1]
-  addGroundRect(-114.1, -700, -68.1, -64.1)
-  addGroundRect(-114.1, 64.1, -68.1, 83.9)
-  addGroundRect(-114.1, 148.1, -68.1, 700)
+  // West side (Phase 4): deep west strictly x <= -214.1 (west of Marunouchi Nakadori!),
+  // plus clean disjoint non-walkable ground pockets between OAZO, Shin-Maru, Gyoko, Maru, KITTE, Brick Square & Intl Forum!
+  addGroundRect(-700, -700, -214.1, 700)
+  // North & South outer flanks of Marunouchi West band x in [-214.1, -68.1]
+  addGroundRect(-214.1, -700, -68.1, -184.1)
+  addGroundRect(-214.1, 256.1, -68.1, 700)
+  addGroundRect(-214.1, 248.1, -193.9, 256.1)
+  addGroundRect(-193.9, 236.1, -136.1, 256.1)
+  // Non-walkable pockets between OAZO (z<=-130), Shin-Maru (z:[-88,-36]), Maru Bldg (z:[36,88]), KITTE (z:[84,148]) & Brick Sq/Forum (z>=182)!
+  addGroundRect(-137.9, -184.1, -68.1, -156.1)
+  addGroundRect(-193.9, -129.9, -142.1, -88.1)
+  addGroundRect(-142.1, -135.9, -68.1, -78.1)
+  addGroundRect(-113.9, -78.1, -68.1, -64.1)
+  addGroundRect(-193.9, -35.9, -142.1, -22.1)
+  addGroundRect(-193.9, 22.1, -142.1, 35.9)
+  addGroundRect(-113.9, 64.1, -68.1, 83.9)
+  addGroundRect(-142.1, 78.1, -130.1, 181.9)
+  addGroundRect(-193.9, 88.1, -142.1, 181.9)
+  addGroundRect(-130.1, 148.1, -68.1, 185.9)
+  // South side: x:[-68.1, 214.1], z:[168.1, 700]
+  addGroundRect(-68.1, 168.1, 214.1, 700)
 
   // North side: split cleanly around Nihombashi & TOKYO TORCH Park x:[193.9, 246.1], z:[-354.1, -134]
   addGroundRect(-68.1, -700, 193.9, -168.1)
   addGroundRect(193.9, -700, 246.1, -354.1)
-  // South side: x:[-68.1, 214.1], z:[168.1, 700]
-  addGroundRect(-68.1, 168.1, 214.1, 700)
 
   // East side: deep east x:[370.1, 700] + north/south of East Yaesu & TOKYO TORCH + non-walkable pockets between crosswalks & complexes!
   addGroundRect(370.1, -700, 700, 700)
@@ -223,21 +234,12 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(314.1, -25.9, 370.1, 27.9)
   addGroundRect(314.1, 80.1, 370.1, 128.1)
 
-  // --- West Marunouchi Outer Gyoko-dori Ceremonial Axis (strictly west of walkable x = -114.1 & north of KITTE z < 83.9!) ---
-  b.block(-213.05, 0.0, 0, 197.9, 0.04, 44, 0xcabca6, solid)
-  // Flanking Marunouchi side granite terraces strictly north of Plaza West & between Plaza West and KITTE (z:[64.1,83.9])
-  b.block(-93, 0.0, -101.05, 49.6, 0.04, 73.9, 0xbab0a1, solid)
-  b.block(-93, 0.0, 74.0, 49.6, 0.04, 19.8, 0xbab0a1, solid)
-  // Daimyo-Koji cross avenue asphalt split cleanly north & south of KITTE (x in [-136, -118], z < 83.5 & z > 148.5)
-  b.block(-127, 0.01, -88.25, 18, 0.03, 343.5, 0x262930, solid)
-  b.block(-127, 0.01, 204.25, 18, 0.03, 111.5, 0x262930, solid)
-  for (let z = -18; z <= 18; z += 3.2) {
-    b.block(-127, 0.035, z, 9.5, 0.015, 1.3, 0xd8dce2, solid)
-  }
+  // --- West Marunouchi Outer Gyoko-dori Extension toward Imperial Palace (strictly west of walkable Nakadori x <= -214.2!) ---
+  b.block(-264, 0.0, 0, 99.6, 0.04, 44, 0xcabca6, solid)
 
-  // Outer Ginkgo trees lining Gyoko-dori west of Daimyo-Koji & north terrace (zero overlap with Plaza West or KITTE!)
+  // Outer Ginkgo trees lining Gyoko-dori west of Nakadori toward the Imperial Palace (strictly x <= -224!)
   const ginkgoPositions: [number, number][] = []
-  for (const gx of [-148, -168, -190, -214, -240]) {
+  for (const gx of [-226, -248, -272, -296]) {
     ginkgoPositions.push([gx, -23.5], [gx, 23.5])
   }
   for (const gx of [-84, -104]) {
@@ -250,10 +252,10 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     b.dot(tx - 0.8, 7.2, tz + 0.6, 2.8, 2.8, 2.8, 0xc79e42, solid, true)
   }
 
-  // Classic Marunouchi bronze street lamps strictly outside walkable Plaza West & KITTE!
+  // Classic Marunouchi bronze street lamps strictly outside walkable Plaza West, OAZO, & Nakadori!
   const marunouchiLamps: [number, number][] = []
-  for (const z of [-144, -120, -96, -72, 72]) marunouchiLamps.push([-76, z])
-  for (const lx of [-144, -172, -202, -232]) {
+  for (const z of [-120, -96, -72, 72]) marunouchiLamps.push([-76, z])
+  for (const lx of [-226, -256, -286]) {
     marunouchiLamps.push([lx, -18.5], [lx, 18.5])
   }
   for (const [lx, lz] of marunouchiLamps) {
@@ -325,30 +327,15 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     }
   }
 
-  // --- 1. WEST MARUNOUCHI LANDMARKS (behind spawn along Gyoko-dori & Daimyo-Koji) ---
-  // Marunouchi Building (丸ビル, 180 m, south of Gyoko-dori)
-  addTower(-170, 64, 44, 46, 180, warmStone, 0xdcd6cc, 0xffe4b4, {
-    w: 58,
-    d: 58,
-    h: 31,
-    color: 0xe6dfd2,
-  })
-  // Shin-Marunouchi Building (新丸ビル, 198 m, north of Gyoko-dori, iconic dark ribbed crown)
-  addTower(-170, -64, 44, 46, 198, warmStone, 0x9aa2b0, 0xffdfb0, {
-    w: 58,
-    d: 58,
-    h: 31,
-    color: 0xd8cfc2,
-  })
+  // --- 1. WEST MARUNOUCHI LANDMARKS (upper towers rise cleanly above our real walkable Phase 4 podiums & terraces!) ---
+  // Marunouchi Building (丸ビル, 180 m, rises from y = 26.5 m west of x = -158 so 5F East Terrace is 100% open sky!)
+  addTower(-176, 62, 36, 50, 180, warmStone, 0xdcd6cc, 0xffe4b4, undefined, 26.5)
+  // Shin-Marunouchi Building (新丸ビル, 198 m, rises from y = 30.5 m west of x = -158 so 7F Marunouchi House Terrace is 100% open sky!)
+  addTower(-176, -62, 36, 50, 198, warmStone, 0x9aa2b0, 0xffdfb0, undefined, 30.5)
   // JP Tower (200 m upper skyscraper rising cleanly behind our real walkable 6-story 1931 KITTE podium!)
   addTower(-168, 152, 46, 50, 200, coolGlass, 0xd8e4f0, 0xdfeeff)
-  // Marunouchi OAZO (160 m, north-west of North Dome)
-  addTower(-164, -158, 44, 48, 160, coolGlass, 0xd0dce8, 0xe8f2ff, {
-    w: 56,
-    d: 60,
-    h: 26,
-    color: 0xd6d2c8,
-  })
+  // Marunouchi OAZO (160 m upper shaft starting cleanly at y = 14 m atop our walkable 1F OO Plaza!)
+  addTower(-166, -157, 48, 50, 160, coolGlass, 0xd0dce8, 0xe8f2ff, undefined, 14)
 
   // --- 2. EAST YAESU LANDMARKS (rising behind the brick building & east of GrandRoof) ---
   // GranTokyo North Tower (205 m, iconic light silver vertical-fin skyscraper; strictly clear of Nihombashi link x<=234)
@@ -440,7 +427,7 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     [-278, 108, 48, 48, 172, warmStone, 0xc2bcb2],
     [-264, 210, 44, 52, 168, coolGlass, 0xb8c6d8],
     [-168, -248, 46, 48, 174, paleLouver, 0xc8d2de],
-    [-168, 250, 48, 46, 155, warmStone, 0xc9c2b8],
+    [-168, 272, 48, 46, 165, warmStone, 0xc9c2b8],
     // Nihombashi / Kyobashi deep east skyline
     [438, -220, 50, 50, 185, coolGlass, 0xb6c6da],
     [448, -110, 48, 54, 168, warmStone, 0xc2bcb4],
