@@ -11,8 +11,8 @@ import { platforms } from '../rail/railProfiles.ts'
 
 // Canonical architectural & spatial bounds shared across layout, 3D brick/concourse/rail builders,
 // signage, camera ceilings, and offline audits.
-export const TOKYO_LEVELS = [-6, 0, 6, 10] as const
-export const TOKYO_FLOOR_NAMES = ['B1', '1F', '2F', '3F'] as const
+export const TOKYO_LEVELS = [-24, -18, -12, -6, 0, 6, 10] as const
+export const TOKYO_FLOOR_NAMES = ['B5', 'B4', 'B2', 'B1', '1F', '2F', '3F'] as const
 
 export const TOKYO_SPAWN = {
   x: -44,
@@ -289,8 +289,9 @@ fixture(-6, wp.x, wp.z, wp.w, wp.d, wp.h)
 const sb = CONCOURSE_ZONES.silverBell.monument
 fixture(-6, sb.x, sb.z, sb.w, sb.d, sb.h)
 
-// GRANSTA B1F commercial blocks (leaving Square Zero x in [30,54] z in [-34,-6] & Silver Bell x in [96,122] z in [8,36] open)
-block('granstaB1NorthWest', 'gransta', -6, 4, -56, 15, -24, 3.8, 'GRANSTA B1 West')
+// GRANSTA B1F commercial blocks (leaving Square Zero x in [30,54] z in [-34,-6], Silver Bell x in [96,122] z in [8,36],
+// and the newly opened Sobu B5F Grand Escalator Portal x in [4,15] z in [-38,-14] completely clear!)
+block('granstaB1NorthWest', 'gransta', -6, 4, -56, 15, -38, 3.8, 'GRANSTA B1 West')
 block('granstaB1NorthEast', 'gransta', -6, 62, -56, 86, -24, 3.8, 'GRANSTA B1 North')
 block('granstaB1NorthFarEast', 'gransta', -6, 96, -56, 122, -32, 3.8, 'GRANSTA B1 Sweets')
 block('granstaB1SouthWest', 'gransta', -6, 18, 20, 24, 56, 3.8, 'GRANSTA B1 Deli')

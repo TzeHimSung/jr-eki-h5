@@ -86,24 +86,33 @@ function bakeFloor(y: number, bounds: T.Box3) {
       for (let wz = -124; wz <= 124; wz += 14) {
         wash(191, wz, 12, '#f4eedf92')
       }
-      // Subtle Marunouchi Plaza lantern warmth along the ceremonial central axis
-      for (let wx = -64; wx <= -34; wx += 14) {
-        wash(wx, -16, 10, '#ffd89a56')
-        wash(wx, 16, 10, '#ffd89a56')
+      // Subtle Marunouchi Plaza lantern warmth along the ceremonial central axis & west square
+      for (let wx = -110; wx <= -34; wx += 14) {
+        wash(wx, -16, 11, '#ffd89a56')
+        wash(wx, 16, 11, '#ffd89a56')
       }
+      wash(-94, 0, 14, '#ffe5b864')
     }
 
     if (y === -6) {
-      // Highlight Tokyo Station's three iconic B1F meeting plazas
+      // Highlight Tokyo Station's three iconic B1F meeting plazas + First Ave & Yaechika hubs
       const sb = CONCOURSE_ZONES.silverBell
       const sq = CONCOURSE_ZONES.squareZero
       const wp = CONCOURSE_ZONES.wheelPlaza
       wash(sb.x, sb.z, 15, '#ffe6abd0')
       wash(sq.x, sq.z, 16, '#fff0cbc4')
       wash(wp.x, wp.z, 13, '#ffe0a8c2')
+      // First Ave Nozomi Plaza, Character Street & Ramen Street warm accents
+      wash(188, 0, 16, '#fff0c8b8')
+      wash(182, -74, 15, '#ffe6a8b0')
+      wash(182, 74, 15, '#ffcca0a8')
+      // Yaechika Main Avenue & Metro M17 / Gyoko Gallery washes
+      for (const yx of [226, 252, 278]) wash(yx, 0, 14, '#ffecd0b0')
+      wash(-56, 0, 16, '#ffe4e0a0')
+      for (const gx of [-102, -120, -136]) wash(gx, 0, 12, '#fff0d8a8')
     }
 
-    // Regular warm overhead concourse washes on B1F and 1F indoor areas
+    // Regular warm overhead concourse washes on indoor & deep underground areas
     for (const a of areas.filter(
       (area) => area.y === y && ['hall', 'paid', 'underground'].includes(area.style),
     )) {
@@ -114,13 +123,28 @@ function bakeFloor(y: number, bounds: T.Box3) {
       }
     }
 
-    // Elevated platform canopy overhead lighting washes (2F & 3F)
+    // Elevated platform canopy, 2F GrandRoof Deck, and deep underground platform overhead lighting washes
     if (y === 6 || y === 10) {
       for (const p of platforms) {
         if (p.y !== y) continue
         for (let gz = p.zFrom + 8; gz <= p.zTo - 8; gz += 12) {
           wash(p.x, gz, 6.2, '#f8f2e488')
         }
+      }
+      if (y === 6) {
+        for (let gz = -112; gz <= 112; gz += 13) {
+          wash(196, gz, 12, '#fff0d49a')
+        }
+      }
+    }
+    if (y === -24) {
+      for (const sx of [-20, -1]) {
+        for (let gz = -94; gz <= 94; gz += 12) wash(sx, gz, 7.2, '#eef5ff90')
+      }
+    }
+    if (y === -18) {
+      for (const kz of [216, 236]) {
+        for (let gx = -50; gx <= 108; gx += 12) wash(gx, kz, 7.2, '#fff4ea90')
       }
     }
   })
@@ -136,12 +160,13 @@ function bakeFloor(y: number, bounds: T.Box3) {
 const paving: Record<string, number> = {
   square: 0xd0c2ae, // Marunouchi warm granite & Yaesu promenade
   hall: 0xd5cfc3, // Domes, Central Gate Hall, North Free Passage, GrandRoof
-  paid: 0xc9c6bc, // 1F JR East concourse & B1 GRANSTA TOKYO
-  underground: 0xd8ccb8, // B1 Marunouchi UG Free Passage & Yaesu UG
-  platform: 0xb1b4b6, // 2F/3F elevated island platforms
+  paid: 0xc9c6bc, // 1F JR East concourse, B1 GRANSTA TOKYO & deep paid concourses
+  underground: 0xd8ccb8, // B1 Marunouchi UG, Metro M17, Gyoko, First Avenue & Yaechika
+  platform: 0xb1b4b6, // 2F/3F elevated & B4/B5 deep underground island platforms
+  deck: 0xbec2c6, // Yaesu GrandRoof 2F elevated slate pedestrian deck
 }
 
-const CUSTOM_FINISH_LEVELS = new Set([-6, 0, 6, 10])
+const CUSTOM_FINISH_LEVELS = new Set([-24, -18, -12, -6, 0, 6, 10])
 
 export function floorProgramCacheKey(y: number): string {
   return CUSTOM_FINISH_LEVELS.has(y) ? 'tokyo-paving-' + y : 'tokyo-paving'
@@ -296,7 +321,27 @@ function localFinish(y: number) {
     vec2 p=groundPos;
     tile=p/.6;
     float speck=fract(dot(floor(tile),vec2(.483,.617)));
-    if(p.x< -8.){
+    if(p.x< -88.){
+      // B1 Gyoko Underground Gallery & Shin-Maru / Maru B1 Wings: warm museum limestone + art axis runner
+      tile=p/vec2(.85,.85);
+      float gSpeck=fract(dot(floor(tile),vec2(.419,.713)));
+      vec3 col=vec3(.96,.93,.88)*(.95+.08*gSpeck);
+      if(abs(p.y)<14. && abs(abs(p.y)-9.5)<.26) col*=vec3(.52,.48,.44);
+      diffuseColor.rgb*=col;
+      glaze=.56;
+      grout=.48;
+      trim=0.;
+    }else if(p.x< -44.){
+      // B1 Tokyo Metro Marunouchi Line M17 & KITTE B1 Link: crisp white terrazzo + crimson Marunouchi Line guide!
+      tile=p/vec2(.60,.60);
+      vec3 col=vec3(.97,.98,.99)*(.96+.06*speck);
+      if(p.y<52. && abs(abs(p.y)-18.)<.24) col=vec3(.94,.22,.25);
+      if(p.y>=64. && abs(p.x+60.)<.26) col=vec3(.78,.58,.38);
+      diffuseColor.rgb*=col;
+      glaze=.60;
+      grout=.46;
+      trim=0.;
+    }else if(p.x< -8.){
       // B1 Marunouchi Underground Free Passage & Wheel Plaza
       vec3 col=vec3(.96,.94,.90);
       float rWheel=length(p-vec2(${wp.x.toFixed(2)},${wp.z.toFixed(2)}));
@@ -330,17 +375,155 @@ function localFinish(y: number) {
       glaze=.58;
       grout=.52;
       trim=0.;
+    }else if(p.x<=214.){
+      // B1 First Avenue Tokyo Station (Character Street North, Nozomi/Okashi Central, Ramen Street South, Kurobei)
+      tile=p/.62;
+      vec3 col=vec3(.99,.96,.91);
+      if(p.x<148. && p.y<-42.){
+        // Kurobei Yokocho dark Japanese cobblestone lane
+        tile=p/vec2(.38,.38);
+        float kGrain=fract(dot(floor(tile),vec2(.613,.397)));
+        col=mix(vec3(.42,.38,.34),vec3(.56,.50,.44),kGrain);
+      }else if(p.y<-40.){
+        // Tokyo Character Street bright glossy cream-amber gallery floor
+        col=vec3(1.04,.99,.90)*(.96+.07*speck);
+      }else if(p.y>40.){
+        // Tokyo Ramen Street warm terracotta-ochre promenade
+        col=vec3(1.00,.90,.78)*(.95+.08*speck);
+      }else{
+        // Central Forecourt / Nozomi Plaza & Okashi Land bright granite
+        col=vec3(.97,.97,.98)*(.95+.08*speck);
+      }
+      diffuseColor.rgb*=col;
+      glaze=.56;
+      grout=.50;
+      trim=0.;
     }else{
-      // B1 Yaesu Underground Central Forecourt
-      tile=p/.65;
-      diffuseColor.rgb*=vec3(.96,.97,.98)*(.95+.08*speck);
-      glaze=.50;
+      // B1 Yaechika Underground Mall: iconic warm terracotta tile field + circular black-and-white mosaic medallions!
+      tile=p/.58;
+      float ySpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      vec3 col=mix(vec3(.96,.85,.72),vec3(1.04,.93,.80),ySpeck);
+      // Iconic Yaechika Main Avenue circular radial black-and-white stone medallions (matching b1_yaechika_01.jpg!)
+      float rMed=min(min(length(p-vec2(226.,0.)),length(p-vec2(252.,0.))),length(p-vec2(278.,0.)));
+      if(rMed<5.2){
+        vec2 cMed=length(p-vec2(226.,0.))<5.2?vec2(226.,0.):length(p-vec2(252.,0.))<5.2?vec2(252.,0.):vec2(278.,0.);
+        vec2 dMed=p-cMed;
+        float ang=atan(dMed.y,dMed.x);
+        float checker=mod(floor(rMed/.78)+floor((ang+3.14159265)/(3.14159265/8.)),2.);
+        col=mix(vec3(.24,.26,.30),vec3(1.02,1.00,.96),checker);
+        if(abs(rMed-5.0)<.22 || abs(rMed-2.2)<.16) col=vec3(.20,.22,.26);
+      }else if(abs(p.y)<14. && abs(abs(p.y)-11.8)<.3){
+        col=vec3(.28,.30,.34);
+      }
+      diffuseColor.rgb*=col;
+      glaze=.60;
+      grout=.48;
+      trim=0.;
+    }`
+  }
+
+  if (y === -12) {
+    return `
+    vec2 p=groundPos;
+    tile=p/.62;
+    float speck=fract(dot(floor(tile),vec2(.491,.637)));
+    vec3 col=vec3(.92,.94,.96)*(.95+.08*speck);
+    // Crimson Keiyo Line transfer floor guide along B2 moving walkway center & B2 concourse
+    if(p.y>94. && p.y<214. && abs(p.x-46.5)<.26) col=vec3(.88,.22,.26);
+    if(p.y>=212. && p.y<=240. && abs(p.y-226.)<.26) col=vec3(.88,.22,.26);
+    // Yokosuka-Sobu blue accent stripe inside Sobu B2 Mid-Hall
+    if(p.y<40. && abs(p.x-9.5)<.24) col=vec3(.14,.44,.82);
+    diffuseColor.rgb*=col;
+    glaze=.52;
+    grout=.54;
+    trim=0.;`
+  }
+
+  if (y === -18) {
+    return `
+    vec2 p=groundPos;
+    tile=p/.52;
+    float grain=fract(dot(floor(tile),vec2(.4713,.6817)));
+    if(p.y<120.){
+      // Sobu B4F Concourse: cool architectural granite with Yokosuka-Sobu blue wayfinding runner
+      vec3 col=vec3(.90,.93,.96)*(.95+.08*grain);
+      if(abs(p.x+10.5)<.28) col=vec3(.12,.42,.80);
+      diffuseColor.rgb*=col;
+      glaze=.54;
+      grout=.52;
+      trim=0.;
+    }else{
+      // Keiyo B4F Deep E-W Island Platforms 1-4 (z = 216 & 236, halfWidth = 4.8 m)
+      float d12=4.8-abs(p.y-216.);
+      float d34=4.8-abs(p.y-236.);
+      float edgeDist=max(d12,d34);
+      vec3 deckCol=mix(vec3(.80,.81,.83),vec3(.89,.90,.91),grain);
+      if(edgeDist<.44){
+        deckCol=vec3(.96,.95,.92)*(.95+.06*grain);
+      }else if(edgeDist>=.68 && edgeDist<=1.04){
+        vec2 dotUv=fract(p*11.5)-.5;
+        float bump=1.-smoothstep(.16,.34,length(dotUv));
+        deckCol=mix(vec3(1.18,.94,.16),vec3(1.30,1.06,.24),bump*.5);
+      }else if(abs(edgeDist-1.08)<.045){
+        deckCol=vec3(.82,.20,.24);
+      }
+      diffuseColor.rgb*=deckCol;
+      glaze=.12;
       grout=.56;
       trim=0.;
     }`
   }
 
-  if (y === 6 || y === 10) return platformFinishGlsl(y)
+  if (y === -24) {
+    return `
+    vec2 p=groundPos;
+    tile=p/.48;
+    float grain=fract(dot(floor(tile),vec2(.4713,.6817)));
+    // Sobu B5F Deep N-S Island Platforms 1-4 (x = -20 & -1, halfWidth = 4.8 m)
+    float d12=4.8-abs(p.x+20.);
+    float d34=4.8-abs(p.x+1.);
+    float edgeDist=max(d12,d34);
+    vec3 deckCol=mix(vec3(.79,.82,.85),vec3(.88,.90,.92),grain);
+    if(edgeDist<.44){
+      deckCol=vec3(.96,.95,.92)*(.95+.06*grain);
+    }else if(edgeDist>=.68 && edgeDist<=1.04){
+      vec2 dotUv=fract(p*11.5)-.5;
+      float bump=1.-smoothstep(.16,.34,length(dotUv));
+      deckCol=mix(vec3(1.18,.94,.16),vec3(1.30,1.06,.24),bump*.5);
+    }else if(abs(edgeDist-1.08)<.045){
+      deckCol=vec3(.12,.42,.80);
+    }
+    diffuseColor.rgb*=deckCol;
+    glaze=.12;
+    grout=.56;
+    trim=0.;`
+  }
+
+  if (y === 6) {
+    return `
+    if(groundPos.x>=184.){
+      // Yaesu GrandRoof 2F Pedestrian Deck: multi-tone charcoal/silver rectangular stone pavers (matching 1f_2f_granroof_04.jpg!)
+      vec2 p=groundPos;
+      tile=p/vec2(.55,1.1);
+      tile.y+=.5*mod(floor(tile.x),2.);
+      float tone=fract(dot(floor(tile),vec2(.391,.743)));
+      vec3 col=mix(vec3(.62,.64,.67),vec3(.86,.87,.89),tone);
+      // Warm tactile guide strip down the center of the GrandRoof 2F promenade
+      if(abs(p.x-194.2)<.19){
+        vec2 dotUv=fract(p*11.5)-.5;
+        float bump=1.-smoothstep(.16,.34,length(dotUv));
+        col=mix(vec3(1.10,.90,.28),vec3(1.22,1.02,.36),bump*.45);
+      }
+      diffuseColor.rgb*=col;
+      glaze=.22;
+      grout=.62;
+      trim=0.;
+    }else{
+      ${platformFinishGlsl(6)}
+    }`
+  }
+
+  if (y === 10) return platformFinishGlsl(10)
   return ''
 }
 

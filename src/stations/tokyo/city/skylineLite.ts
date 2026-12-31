@@ -175,12 +175,16 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   const torchMesh = createTowerMaterial('torch-mesh', 2028)
 
   // ===========================================================================
-  // A. DISJOINT NON-WALKABLE OUTER GROUND APRONS (strictly outside [-68,214] x [-168,168])
+  // A. DISJOINT NON-WALKABLE OUTER GROUND APRONS (strictly outside station 1F extents,
+  // including Marunouchi Central Plaza West x in [-114, -68], z in [-64, 64]!)
   // Zero overlap with station floors.json or B1 stair cutouts!
   // ===========================================================================
   const groundColor = 0x2a2d34
-  // West apron: x in [-700, -68.08]
-  b.block(-384.04, -0.05, 0, 631.92, 0.08, 1400, groundColor, solid)
+  // Deep west apron: x in [-700, -114.08]
+  b.block(-407.04, -0.05, 0, 585.92, 0.08, 1400, groundColor, solid)
+  // NW & SW infill aprons flanking Marunouchi Central Plaza West: x in [-114.08, -68.08], |z| > 64.08
+  b.block(-91.08, -0.05, -382.04, 46.0, 0.08, 635.92, groundColor, solid)
+  b.block(-91.08, -0.05, 382.04, 46.0, 0.08, 635.92, groundColor, solid)
   // East apron: x in [214.08, 700]
   b.block(457.04, -0.05, 0, 485.92, 0.08, 1400, groundColor, solid)
   // North apron: x in [-68.08, 214.08], z in [-700, -168.08]
@@ -188,31 +192,24 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   // South apron: x in [-68.08, 214.08], z in [168.08, 700]
   b.block(73, -0.05, 434.04, 282.16, 0.08, 531.92, groundColor, solid)
 
-  // --- West Marunouchi Extended Plaza & Gyoko-dori Central Ceremonial Axis (x < -68.1) ---
-  // Broad warm-granite Gyoko-dori promenade continuing west toward the Imperial Palace
-  b.block(-190, 0.0, 0, 243.8, 0.04, 44, 0xcabca6, solid)
-  // Flanking Marunouchi side granite terraces & traffic plaza curbing
-  b.block(-93, 0.0, -96, 49.6, 0.04, 84, 0xbab0a1, solid)
-  b.block(-93, 0.0, 96, 49.6, 0.04, 84, 0xbab0a1, solid)
-  // Twin manicured green Marunouchi Station Square lawns flanking Gyoko-dori (matching 2017 square design)
-  for (const side of [-1, 1] as const) {
-    b.block(-95, 0.03, side * 39, 44, 0.06, 26, 0x3b5832, solid)
-    b.block(-95, 0.05, side * 26.2, 44.4, 0.1, 0.45, 0xd8d0c2, solid)
-    b.block(-95, 0.05, side * 51.8, 44.4, 0.1, 0.45, 0xd8d0c2, solid)
-  }
+  // --- West Marunouchi Outer Gyoko-dori Ceremonial Axis (strictly west of walkable x = -114.1!) ---
+  b.block(-213.05, 0.0, 0, 197.9, 0.04, 44, 0xcabca6, solid)
+  // Flanking Marunouchi side granite terraces strictly north/south of walkable Plaza West (|z| > 64.1)
+  b.block(-93, 0.0, -101.05, 49.6, 0.04, 73.9, 0xbab0a1, solid)
+  b.block(-93, 0.0, 101.05, 49.6, 0.04, 73.9, 0xbab0a1, solid)
   // Daimyo-Koji cross avenue asphalt & crisp white crosswalk markings (x in [-136, -118])
   b.block(-127, 0.01, 0, 18, 0.03, 520, 0x262930, solid)
   for (let z = -18; z <= 18; z += 3.2) {
     b.block(-127, 0.035, z, 9.5, 0.015, 1.3, 0xd8dce2, solid)
   }
 
-  // Ginkgo trees lining Gyoko-dori & Marunouchi outer lawns (all x <= -82, well clear of camera booms)
+  // Outer Ginkgo trees lining Gyoko-dori west of Daimyo-Koji & outer N/S terraces (zero overlap with Plaza West!)
   const ginkgoPositions: [number, number][] = []
-  for (const gx of [-82, -96, -110, -148, -168, -190, -214, -240]) {
+  for (const gx of [-148, -168, -190, -214, -240]) {
     ginkgoPositions.push([gx, -23.5], [gx, 23.5])
   }
   for (const gx of [-84, -104]) {
-    ginkgoPositions.push([gx, -54], [gx, 54], [gx, -112], [gx, 112])
+    ginkgoPositions.push([gx, -112], [gx, 112])
   }
   for (const [tx, tz] of ginkgoPositions) {
     b.pipe(tx, 0, tz, tx, 4.4, tz, 0.34, 0x4b3b2d, solid)
@@ -221,10 +218,10 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     b.dot(tx - 0.8, 7.2, tz + 0.6, 2.8, 2.8, 2.8, 0xc79e42, solid, true)
   }
 
-  // Classic Marunouchi bronze street lamps along outer perimeter (x = -76) & down Gyoko-dori
+  // Classic Marunouchi bronze street lamps strictly outside walkable Plaza West (|z| >= 72 or x <= -144)
   const marunouchiLamps: [number, number][] = []
-  for (let z = -144; z <= 144; z += 24) marunouchiLamps.push([-76, z])
-  for (const lx of [-92, -112, -144, -172, -202, -232]) {
+  for (const z of [-144, -120, -96, -72, 72, 96, 120, 144]) marunouchiLamps.push([-76, z])
+  for (const lx of [-144, -172, -202, -232]) {
     marunouchiLamps.push([lx, -18.5], [lx, 18.5])
   }
   for (const [lx, lz] of marunouchiLamps) {

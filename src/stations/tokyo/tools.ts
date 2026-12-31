@@ -2,6 +2,7 @@ import { MeshStandardMaterial } from 'three'
 import type { BakeIO, OfflineSceneContext, StationToolsAdapter } from '../../core/station.ts'
 import { wallBounds, type Area, type Pos, type Surface } from '../../core/world.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
+import { deepPlatformEdges } from './districts/underground/deepLinesLayout.ts'
 import { areas, fixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
 import { platforms } from './rail/railProfiles.ts'
 import { installTokyoRailHooks } from './rail/rail.ts'
@@ -38,9 +39,9 @@ async function bakeTokyo(io: BakeIO) {
 
   const pavingAt = floorLookup(surfaces, levels)
   const surfaceAt = (x: number, y: number, z: number) => pavingAt(levels.indexOf(y), x, z)
-  const edges = exposedEdges(surfaces, ramps, surfaceAt, 'panels', [-6])
-  const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims', [-6])
-  const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street', [-6])
+  const edges = exposedEdges(surfaces, ramps, surfaceAt, 'panels', [-24, -18, -12, -6])
+  const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims', [-24, -18, -12, -6])
+  const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street', [-24, -18, -12, -6])
   const landings = landingEdges(ramps, surfaceAt)
   const borders = [
     ...edges,
@@ -48,6 +49,7 @@ async function bakeTokyo(io: BakeIO) {
     ...kerbs,
     ...landings.top,
     ...platformEdges(platforms, ramps),
+    ...deepPlatformEdges(),
   ].map(wallBounds)
 
   await bakeDualNavMeshes({
@@ -73,8 +75,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { concourseArt },
     { granstaArt },
     { gatesArt },
+    { yaesuDeckArt },
+    { firstAvenueYaechikaArt },
+    { marunouchiArt },
+    { deepLinesArt },
     { tokyoLiftArt },
     { railNetwork },
+    { undergroundRailNetwork },
     { platformRoofs },
     { tokyoSignage },
     { skylineLite },
@@ -84,8 +91,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./station/concourseArt.ts'),
     import('./station/granstaArt.ts'),
     import('./station/gatesArt.ts'),
+    import('./districts/yaesu/yaesuDeckArt.ts'),
+    import('./districts/underground/firstAvenueYaechikaArt.ts'),
+    import('./districts/marunouchi/marunouchiArt.ts'),
+    import('./districts/underground/deepLinesArt.ts'),
     import('./lifts/liftArt.ts'),
     import('./rail/trains.ts'),
+    import('./rail/undergroundRail.ts'),
     import('./rail/platformRoof.ts'),
     import('./signage/index.ts'),
     import('./city/skylineLite.ts'),
@@ -98,9 +110,14 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateConcourse = concourseArt(section('concourse'))
   const updateGransta = granstaArt(section('gransta'))
   const updateGates = gatesArt(section('gates'))
+  const updateYaesuDeck = yaesuDeckArt(section('yaesu deck'))
+  const updateFirstAve = firstAvenueYaechikaArt(section('first ave & yaechika'))
+  const updateMarunouchi = marunouchiArt(section('marunouchi & metro'))
+  const updateDeepLines = deepLinesArt(section('deep underground lines'))
   const updateLifts = tokyoLiftArt(section('lifts'))
   platformRoofs(section('platform roofs'))
   const updateRail = railNetwork(section('rail'), false)
+  const updateUndergroundRail = undergroundRailNetwork(section('underground rail'))
   const updateSignage = tokyoSignage(section('signage'))
   const updateSkyline = skylineLite(section('skyline'))
 
@@ -109,8 +126,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateConcourse(0, p)
     updateGransta(0, p)
     updateGates(0, p)
+    updateYaesuDeck(p)
+    updateFirstAve(p)
+    updateMarunouchi(p)
+    updateDeepLines(0, p)
     updateLifts(0, p)
     updateRail(0, p)
+    updateUndergroundRail(0, p)
     updateSignage(0, p)
     updateSkyline(p)
   }

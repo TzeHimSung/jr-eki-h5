@@ -58,7 +58,7 @@ export const stations: readonly StationEntry[] = [
     cityId: 'tokyo',
     name: { 'zh-CN': '东京站', en: 'Tokyo Station' },
     japanese: '東京駅',
-    area: { 'zh-CN': '丸之内 / 八重洲 · 20 番线', en: 'Marunouchi / Yaesu · 20 Tracks' },
+    area: { 'zh-CN': '丸之内 / 八重洲 · 28 番线', en: 'Marunouchi / Yaesu · 28 Tracks' },
     accent: '#00805a',
     backdrop: {
       image: './stations/tokyo/backdrop.jpg',

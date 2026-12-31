@@ -27,10 +27,17 @@ import {
 import { liftAt } from '../../core/lift.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import baked from './generated/floors.json' with { type: 'json' }
-import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, start } from './layout.ts'
+import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, seats, start } from './layout.ts'
+import { deepPlatformEdges, deepWalkwaySpeed } from './districts/underground/deepLinesLayout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan } from './lifts/index.ts'
 import { marunouchiPlaza, northFreePassage, places } from './places.ts'
 import { nearestOnTrack, platforms, trackAt, trackProfiles } from './rail/railProfiles.ts'
+import {
+  nearestUndergroundTrack,
+  undergroundDepartures,
+  undergroundTrainState,
+  undergroundTracks,
+} from './rail/undergroundProfiles.ts'
 import { cameraCeilings } from './station/cameraCeilings.ts'
 import { landingEdges, platformEdges } from './station/flightEdges.ts'
 
@@ -98,12 +105,18 @@ export function surfaceAt(x: number, y: number, z: number) {
   return pavingAt(floorIndex(y), x, z)
 }
 
-export const exposed = exposedEdges(surfaces, ramps, surfaceAt, 'panels', [-6])
-const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims', [-6])
-const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street', [-6])
+export const exposed = exposedEdges(surfaces, ramps, surfaceAt, 'panels', [-24, -18, -12, -6])
+const galleryRims = exposedEdges(surfaces, ramps, surfaceAt, 'rims', [-24, -18, -12, -6])
+const kerbs = exposedEdges(surfaces, ramps, surfaceAt, 'street', [-24, -18, -12, -6])
 const wells = landingEdges(ramps, surfaceAt)
 export const upperRails = wells.top
-export const wallEdges = [...exposed, ...upperRails, ...galleryRims, ...platformEdges(platforms, ramps)]
+export const wallEdges = [
+  ...exposed,
+  ...upperRails,
+  ...galleryRims,
+  ...platformEdges(platforms, ramps),
+  ...deepPlatformEdges(),
+]
 
 const borders = [...wallEdges, ...kerbs, ...wells.bottom].map(wallBounds)
 export const solidLevels: Rect[][] = levels.map((y) =>
@@ -139,15 +152,17 @@ export function walkY(x: number, y: number, z: number, clearance = 0.3): number 
   if (pavingAt(i, x, z)) return floor
 }
 
-export function walkwaySpeed(_p: Pos): Point {
-  return [0, 0]
+export function walkwaySpeed(p: Pos): Point {
+  return deepWalkwaySpeed(p)
 }
 
 export const mapLabels: WalkMap['mapLabels'] = [
-  [{ 'zh-CN': '丸之内', en: 'Marunouchi' }, -46, -64],
+  [{ 'zh-CN': '丸之内 · 行幸通', en: 'Marunouchi · Gyoko' }, -88, -64],
   [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
   [{ 'zh-CN': '新干线', en: 'Shinkansen' }, 140, 0],
-  [{ 'zh-CN': '八重洲', en: 'Yaesu' }, 204, -56],
+  [{ 'zh-CN': '八重洲 · GrandRoof', en: 'Yaesu · GrandRoof' }, 204, -56],
+  [{ 'zh-CN': '八重洲地下街', en: 'Yaechika Mall' }, 258, -28],
+  [{ 'zh-CN': '京叶线（地下）', en: 'Keiyo Line (UG)' }, 22, 226],
 ]
 
 export const miniLabels: string[] = [
@@ -191,12 +206,30 @@ for (const g of gates) {
   }
 }
 
-// Platform boarding queues aligned along each of the 20 tracks
+// Platform boarding queues aligned along each of the 20 elevated tracks + 8 underground tracks
 for (const t of trackProfiles) {
   for (let z = t.start + 24; z <= t.end - 24; z += 36) {
     const p = trackAt(t, z, t.side * 3.1)
     if (walkY(p.x, t.y, p.z, 0.45) === t.y && paid(p)) {
       queues.push({ x: p.x, y: t.y, z: p.z, yaw: t.side < 0 ? -Math.PI / 2 : Math.PI / 2 })
+    }
+  }
+}
+for (const ut of undergroundTracks) {
+  const coords = ut.axis === 'z' ? [-66, -34, 6, 38, 70] : [-36, -6, 34, 68, 96]
+  for (const c of coords) {
+    const x = ut.axis === 'z' ? ut.fixedCoord + ut.platformSide * 3.1 : c
+    const z = ut.axis === 'z' ? c : ut.fixedCoord + ut.platformSide * 3.1
+    if (walkY(x, ut.y, z, 0.45) === ut.y && paid({ x, y: ut.y, z })) {
+      const yaw =
+        ut.axis === 'z'
+          ? ut.platformSide < 0
+            ? -Math.PI / 2
+            : Math.PI / 2
+          : ut.platformSide < 0
+            ? 0
+            : Math.PI
+      queues.push({ x, y: ut.y, z, yaw })
     }
   }
 }
@@ -256,6 +289,8 @@ export function departures(
   time: number,
   locale: 'zh-CN' | 'en',
 ): DepartureBoard | undefined {
+  const ug = undergroundDepartures(place, time, locale)
+  if (ug) return ug
   if (departuresProvider) return departuresProvider(place, time, locale)
   if (!place.id.startsWith('track')) return undefined
   const num = Number(place.id.slice(5))
@@ -306,7 +341,21 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     outside: indoor ? 0 : 1,
   }
   const adjacent = nearestPlatform(p)
-  if (!adjacent) return { ...local, speed: 0, doors: 0, pan: 0 }
+  if (!adjacent) {
+    const ug = nearestUndergroundTrack(p)
+    if (!ug) return { ...local, speed: 0, doors: 0, pan: 0 }
+    const st = undergroundTrainState(ug.spec, time)
+    const sx = ug.spec.axis === 'z' ? ug.spec.fixedCoord : 28 + st.offset
+    const sz = ug.spec.axis === 'z' ? st.offset : ug.spec.fixedCoord
+    return {
+      ...local,
+      platform: Number(ug.spec.placeId.slice(-1)),
+      line: ug.spec.lineJp,
+      speed: st.speed / (1 + Math.abs(ug.along - st.offset) / 110),
+      doors: st.doors,
+      pan: side(sx, sz),
+    }
+  }
   const { track, along: alongDist } = adjacent
   const live = trainAudioProvider?.(track.number, time)
   if (!live) {
@@ -332,7 +381,7 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
 }
 
 export function enclosure(a: Area) {
-  if (a.style === 'platform' || a.style === 'square') return
+  if (a.style === 'platform' || a.style === 'square' || a.style === 'deck') return
   const indoor = ['underground', 'hall', 'paid'].includes(a.style)
   if (!indoor) return
   // Marunouchi North & South Domes (x in [-28,0], |z| >= 93) and Yaesu GrandRoof (x >= 184) are tall open spaces.
@@ -442,6 +491,10 @@ export function zone(p: Pos): Place {
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number) ?? marunouchiPlaza
     }
+    if (floor === -24 || floor === -18) {
+      const ug = nearestUndergroundTrack(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
+      if (ug) return places.find((a) => a.id === ug.spec.placeId) ?? marunouchiPlaza
+    }
   } else {
     const pubLift = liftAt(publicLiftBanks, p)
     if (pubLift) {
@@ -456,7 +509,7 @@ export function zone(p: Pos): Place {
   let dist = Infinity
   for (const a of places) {
     if (a.y !== floor) continue
-    if (liftPins.has(a) || a.id.startsWith('track')) continue
+    if (liftPins.has(a) || a.id.startsWith('track') || a.id.startsWith('sobuTrack') || a.id.startsWith('keiyoTrack')) continue
     const aPaid = paidPin.get(a) ?? false
     if (!inPaid && aPaid) continue
     if (inPaid && !aPaid && !gateIds.has(a.id)) continue
@@ -472,6 +525,7 @@ export function zone(p: Pos): Place {
 // Compile-time check ensuring this module satisfies WalkMap.
 export const tokyoWorld: WalkMap & { readonly solidLevels: Rect[][] } = {
   start,
+  seats,
   lifts,
   levels,
   floorNames,

@@ -131,34 +131,34 @@ function buildLiftStaticAtlas() {
     c.fillStyle = '#182028'
     c.fillRect(0, 0, 2048, 2048)
 
-    // 10 lift header plaques in 2 columns x 5 rows (each 1024 x 200 -> y in [0, 1000])
+    // 18 lift header plaques in 2 columns x 9 rows (each 1024 x 112 -> y in [0, 1008], strictly above 1040!)
     tokyoLifts.forEach((lift, idx) => {
       const col = idx % 2
       const row = Math.floor(idx / 2)
       const x = col * 1024
-      const y = row * 200
+      const y = row * 112
       const bg = lift.paid ? '#141e28' : '#f5d248'
       const fg = lift.paid ? '#ffffff' : '#181c22'
       const sub = lift.paid ? '#b8cee0' : '#323842'
       c.fillStyle = bg
-      c.fillRect(x, y, 1024, 200)
+      c.fillRect(x, y, 1024, 112)
       c.fillStyle = lift.paid ? '#009944' : '#1b242e'
-      c.fillRect(x, y, 22, 200)
+      c.fillRect(x, y, 18, 112)
       // Elevator pictogram badge
       c.strokeStyle = fg
-      c.lineWidth = 8
-      c.strokeRect(x + 48, y + 40, 116, 120)
-      label(c, 'EV', x + 106, y + 102, 54, fg, 900, 'center')
+      c.lineWidth = 6
+      c.strokeRect(x + 36, y + 18, 76, 76)
+      label(c, 'EV', x + 74, y + 58, 38, fg, 900, 'center')
       // Stops range badge
       const floorRange = lift.numbers.map(liftFloor).join('・')
       c.fillStyle = lift.paid ? '#273848' : '#181c22'
       c.beginPath()
-      c.roundRect(x + 190, y + 44, 178, 112, 14)
+      c.roundRect(x + 132, y + 20, 210, 72, 12)
       c.fill()
-      label(c, floorRange, x + 279, y + 100, 38, '#ffffff', 800, 'center', 162)
+      label(c, floorRange, x + 237, y + 56, 30, '#ffffff', 800, 'center', 194)
       // Lift Japanese & English name
-      label(c, lift.name['zh-CN'], x + 394, y + 74, 44, fg, 800, 'left', 604)
-      label(c, lift.name.en, x + 394, y + 138, 28, sub, 600, 'left', 604)
+      label(c, lift.name['zh-CN'], x + 364, y + 40, 34, fg, 800, 'left', 636)
+      label(c, lift.name.en, x + 364, y + 82, 22, sub, 600, 'left', 636)
     })
 
     // [0, 1040, 256, 256] Wheelchair / Barrier-Free Accessibility Pictogram
@@ -208,11 +208,11 @@ function buildLiftStaticAtlas() {
   })
 }
 
-// --- Shared Live LED Floor Indicator Canvas (512 x 256 -> 2 x 5 cells for all 10 lift banks in 1 DC!) ---
+// --- Shared Live LED Floor Indicator Canvas (512 x 512 -> 2 x 10 cells for all 18 lift banks in 1 DC!) ---
 function createSharedLedAtlas() {
-  const map = canvas(512, 256, (c) => {
+  const map = canvas(512, 512, (c) => {
     c.fillStyle = '#12181e'
-    c.fillRect(0, 0, 512, 256)
+    c.fillRect(0, 0, 512, 512)
   })
   const ctx = map.image.getContext('2d')!
   const lastText = Array<string>(tokyoLifts.length).fill('')
@@ -268,20 +268,26 @@ function createTokyoLiftCabin() {
     readoutCtx.fillStyle = '#5c6874'
     readoutCtx.fillRect(284, 18, 3, 92)
     const [jp, en] =
-      floor === 'B1'
-        ? ['地下1階・GRANSTA', 'B1F Concourse']
-        : floor === '3F'
-          ? ['中央線 1・2番線', 'Chuo Line 1-2']
-          : floor === '2F'
-            ? ['ホーム階', 'Platforms']
-            : ['1階・改札階', '1F Concourse']
-    label(readoutCtx, jp, 398, 46, 36, '#ffffff', 750, 'center', 214)
+      floor === 'B5'
+        ? ['総武地下ホーム', 'B5F Sobu Platforms']
+        : floor === 'B4'
+          ? ['地下4階・コンコース', 'B4F Deep Level']
+          : floor === 'B2'
+            ? ['地下2階・連絡通路', 'B2F Deep Transfer']
+            : floor === 'B1'
+              ? ['地下1階・GRANSTA', 'B1F Concourse']
+              : floor === '3F'
+                ? ['中央線 1・2番線', 'Chuo Line 1-2']
+                : floor === '2F'
+                  ? ['2階・ホーム / デッキ', '2F Platforms / Deck']
+                  : ['1階・改札階', '1F Concourse']
+    label(readoutCtx, jp, 398, 46, 34, '#ffffff', 750, 'center', 214)
     label(readoutCtx, en, 398, 92, 24, '#b8d4e8', 600, 'center', 214)
     readoutMap.needsUpdate = true
   }
   updateReadout('1F', 0)
 
-  // Live interior floor button panel canvas
+  // Live interior floor button panel canvas (adapts cleanly to 2, 3, or 4 stops!)
   const buttonsMap = canvas(512, 144, () => {})
   const buttonsCtx = buttonsMap.image.getContext('2d')!
   const buttonsMat = new T.MeshBasicMaterial({ map: buttonsMap, toneMapped: false })
@@ -292,18 +298,20 @@ function createTokyoLiftCabin() {
     lastButtons = key
     buttonsCtx.fillStyle = '#242b32'
     buttonsCtx.fillRect(0, 0, 512, 144)
+    const step = stops.length >= 4 ? 118 : 152
+    const bw = stops.length >= 4 ? 98 : 116
     stops.forEach((fl, i) => {
-      const cx = 256 + (i - (stops.length - 1) * 0.5) * 152
+      const cx = 256 + (i - (stops.length - 1) * 0.5) * step
       const lit = fl === dest
       buttonsCtx.fillStyle = lit ? '#ffae2b' : '#b8c4cc'
       buttonsCtx.beginPath()
-      buttonsCtx.roundRect(cx - 58, 16, 116, 112, 20)
+      buttonsCtx.roundRect(cx - bw * 0.5, 16, bw, 112, 18)
       buttonsCtx.fill()
       buttonsCtx.fillStyle = '#141a20'
       buttonsCtx.beginPath()
-      buttonsCtx.roundRect(cx - 48, 26, 96, 92, 14)
+      buttonsCtx.roundRect(cx - (bw - 18) * 0.5, 26, bw - 18, 92, 12)
       buttonsCtx.fill()
-      label(buttonsCtx, fl, cx, 74, 52, lit ? '#ffc85a' : '#ffffff', 800, 'center', 88)
+      label(buttonsCtx, fl, cx, 74, stops.length >= 4 ? 42 : 52, lit ? '#ffc85a' : '#ffffff', 800, 'center', bw - 24)
     })
     buttonsMap.needsUpdate = true
   }
@@ -427,7 +435,7 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
 
   const b = new Batch(root)
   const staticAtlas = new LiftAtlas(2048, 2048)
-  const ledAtlas = new LiftAtlas(512, 256)
+  const ledAtlas = new LiftAtlas(512, 512)
   const led = createSharedLedAtlas()
 
   type StopDoorRef = {
@@ -451,7 +459,7 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
     const w = shaft.width * 0.5 // 1.30 m
     const d = shaft.depth * 0.5 // 1.50 m
     const plaqueX = (bankIdx % 2) * 1024
-    const plaqueY = Math.floor(bankIdx / 2) * 200
+    const plaqueY = Math.floor(bankIdx / 2) * 112
     const [ledX, ledY, ledW, ledH] = led.cellRect(bankIdx)
 
     levels.forEach((y, stopIdx) => {
@@ -511,8 +519,8 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
         for (const ly of [0.14, 1.15, 2.26, h - 0.1]) {
           blockLocal(sx, ly, 0, 0.095, 0.085, d * 2 - 0.02, ink, steel)
         }
-        // Side directional elevator header sign facing cross-corridors (exact 1:1 aspect: 1024x200)
-        wallLocal(staticAtlas, s * (w + 0.008), 2.48, 0, 2.25, 0.44, s * PI * 0.5, plaqueX, plaqueY, 1024, 200)
+        // Side directional elevator header sign facing cross-corridors (exact 1:1 aspect: 1024x112 -> 9.14:1!)
+        wallLocal(staticAtlas, s * (w + 0.008), 2.48, 0, 2.38, 0.26, s * PI * 0.5, plaqueX, plaqueY, 1024, 112)
       }
 
       // 3. Top roof cap on topmost stop (or intermediate horizontal floor band)
@@ -533,10 +541,10 @@ export function tokyoLiftArt(scene: T.Object3D): (time: number, pos: Pos, ride?:
       // Door lintel & upper transom spanning full width above y + 2.22 m
       blockLocal(0, (h + 2.22) * 0.5, d - 0.05, w * 2, h - 2.22, 0.095, 0x383f47, steel)
       blockLocal(0, 2.21, d - 0.015, 1.2, 0.028, 0.08, 0xfff0ce, glow)
-      // JR East green accent bar & bilingual illuminated overhead lift plaque
-      blockLocal(0, 2.48, d - 0.01, 2.48, 0.48, 0.06, ink, steel)
-      blockLocal(0, 2.74, d + 0.002, 2.48, 0.04, 0.04, jrGreen, glow)
-      wallLocal(staticAtlas, 0, 2.48, d + 0.025, 2.25, 0.44, 0, plaqueX, plaqueY, 1024, 200)
+      // JR East green accent bar & bilingual illuminated overhead lift plaque (exact 1:1 aspect: 1024x112)
+      blockLocal(0, 2.48, d - 0.01, 2.48, 0.34, 0.06, ink, steel)
+      blockLocal(0, 2.68, d + 0.002, 2.48, 0.04, 0.04, jrGreen, glow)
+      wallLocal(staticAtlas, 0, 2.48, d + 0.025, 2.38, 0.26, 0, plaqueX, plaqueY, 1024, 112)
       // Left jamb accessibility pictogram & priority notice
       wallLocal(staticAtlas, -0.94, 1.72, d + 0.002, 0.36, 0.36, 0, 0, 1040, 256, 256)
       wallLocal(staticAtlas, -0.94, 1.04, d + 0.002, 0.38, 0.62, 0, 280, 1040, 384, 620)

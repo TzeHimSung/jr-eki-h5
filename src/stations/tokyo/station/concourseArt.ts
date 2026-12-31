@@ -23,12 +23,9 @@ import {
   type Wall,
 } from '../../../core/world.ts'
 import { tokyoLifts } from '../lifts/index.ts'
+import { ramps } from '../layout.ts'
 import { upperRails } from '../world.ts'
-import {
-  CONCOURSE_ZONES,
-  concourseColumns,
-  concourseRamps,
-} from './concourseLayout.ts'
+import { CONCOURSE_ZONES, concourseColumns } from './concourseLayout.ts'
 
 // --- Minimal single-draw-call UV atlas batch for crisp architectural signage & screens ---
 type Box2D = { x0: number; z0: number; x1: number; z1: number }
@@ -258,7 +255,7 @@ function buildConcourseAtlas() {
       label(c, 'TOKYO STATION CITY', 214, 78, 34, '#e6eef8', 700, 'left', 700)
       label(c, '東京駅  丸の内大型LEDビジョン', 72, 204, 78, '#fff8eb', 800, 'left', 1520)
       label(c, 'MARUNOUCHI 338" VISION  ·  SOUBU & NARITA EXPRESS CONCOURSE', 72, 300, 38, '#ffd98a', 600, 'left', 1520)
-      label(c, '横須賀線・総武快速線・成田エクスプレス  地下ホーム（B5F）二期開放予定', 72, 384, 34, '#d8e9ff', 600, 'left', 1520)
+      label(c, '横須賀線・総武快速線・成田エクスプレス  地下ホーム（B5F）直結', 72, 384, 34, '#d8e9ff', 600, 'left', 1520)
       label(c, '18:18   TOKYO WINTER ILLUMINATION 2026', 72, 452, 28, '#ffcf7d', 600, 'left', 900)
       // Subtle LED pixel scanlines
       c.fillStyle = '#00000018'
@@ -303,7 +300,7 @@ function buildConcourseAtlas() {
       'JO',
       '総武地下のりば（B5F）',
       'Yokosuka / Sobu Rapid Line · Narita Express (B5F)',
-      'Phase 2 Deep Underground Expansion — Coming Soon',
+      'B5F Deep Platforms 1–4 · Direct Escalator & Elevator',
     )
 
     // 3. [1024, 660, 1024, 260] Keiyo Line B4F Header
@@ -316,7 +313,7 @@ function buildConcourseAtlas() {
       'JE',
       '京葉線・武蔵野線（B4F）',
       'Keiyo Line / Musashino Line Transfer (B4F)',
-      'Phase 2 Deep Underground Transfer — Coming Soon',
+      'B2F Moving Walkway → B4F Deep Platforms 1–4',
     )
 
     // 4. [0, 940, 1024, 260] Tokyo Metro Marunouchi Line M17 Header
@@ -329,7 +326,7 @@ function buildConcourseAtlas() {
       'M17',
       '東京メトロ 丸ノ内線 東京駅',
       'Tokyo Metro Marunouchi Line — M17 Transfer',
-      'Phase 2 Metro Concourse Connection — Coming Soon',
+      'Direct B1 Underground Connection · Gyoko Gallery',
     )
 
     // 5. [1024, 940, 1024, 260] Yaesu Underground / First Avenue Header
@@ -342,7 +339,7 @@ function buildConcourseAtlas() {
       'B1',
       '八重洲地下街・東京駅一番街',
       'Yaesu Underground Mall / First Avenue Tokyo Station',
-      'Phase 2 Yaesu Underground Retail — Coming Soon',
+      'Character Street · Ramen Street · Yaechika Mall',
     )
 
     // 6. [0, 1220, 1024, 380] North Free Passage Heritage Mural 1 (Marunouchi 1914)
@@ -554,8 +551,6 @@ function buildGrandRoofSail(parent: T.Object3D, b: Batch) {
     // Tie-back diagonal cable struts from mast peak to canopy spine & west facade anchor
     b.pipe(mastTopX, mastTopY, z, 198.5, sailY(0.5, z) - 0.16, z, 0.11, 0xadb5bc, steel)
     b.pipe(mastTopX, mastTopY, z, xStart, 11.75, z, 0.09, 0x959fa8, steel)
-    // West facade diagonal support arm (starts above y = 5.4 m so gates & North Free Passage stay 100% clear)
-    b.pipe(183.7, 5.4, z, 190.5, sailY(0.21, z) - 0.2, z, 0.2, 0x879199, steel)
   }
 
   // Longitudinal tension edge beams & warm LED strip along the GrandRoof spine
@@ -563,21 +558,12 @@ function buildGrandRoofSail(parent: T.Object3D, b: Batch) {
   b.pipe(xStart, 11.72, z0, xStart, 11.72, z1, 0.28, 0x8c969e, steel)
   b.block(196.5, 13.42, 0, 0.26, 0.08, z1 - z0 - 2, 0xfff0cc, glow)
 
-  // Yaesu 2F pedestrian deck gallery fascia & glass parapet along x = 183.6 (y = 4.8..11.8 m, clear of 1F gates!)
-  b.block(183.55, 5.15, 0, 1.1, 0.56, 248, 0xc9c6be, solid)
-  b.block(183.95, 4.92, 0, 0.14, 0.07, 246, 0xffe9ba, glow)
-  // Glass 2F balcony balustrade overlooking the Yaesu promenade
-  b.block(183.98, 6.02, 0, 0.06, 1.16, 246, 0x8db7c8, glass)
-  b.block(183.98, 6.62, 0, 0.12, 0.09, 246, 0xcfd6db, steel)
-  // Sleek glazed curtain wall facade rising behind 2F deck up to GrandRoof soffit (y = 6.6..11.7 m)
-  b.block(183.15, 9.15, 0, 0.18, 5.1, 246, 0x6c90a8, glass)
-  b.block(183.25, 11.55, 0, 0.42, 0.36, 248, 0x3b444e, steel)
-  for (let z = -120; z <= 120; z += 12) {
-    b.block(183.35, 9.15, z, 0.22, 5.1, 0.22, 0x5c6670, steel)
-  }
+  // Yaesu 1F-to-2F structural soffit transition fascia beam (strictly y = 4.9..5.45 m, beneath walkable 2F deck!)
+  b.block(184.2, 5.18, 0, 2.2, 0.52, 248, 0xc9c6be, solid)
+  b.block(184.95, 4.92, 0, 0.14, 0.07, 246, 0xffe9ba, glow)
 }
 
-// --- Render all 47 concourseRamps (static steel/glass/stairs in shared Batch + 1 GPU InstancedMesh for all 54 moving belts) ---
+// --- Render all station ramps (static steel/glass/stairs in shared Batch + 1 GPU InstancedMesh for all moving belts) ---
 function buildAllRamps(
   parent: T.Object3D,
   b: Batch,
@@ -587,7 +573,7 @@ function buildAllRamps(
   const stepEntries: { matrix: T.Matrix4; speed: number }[] = []
   const tmp = new T.Object3D()
 
-  for (const r of concourseRamps) {
+  for (const r of ramps) {
     const h = r.to.y - r.from.y
     const l = r.length
     const w = r.w
@@ -785,11 +771,11 @@ function buildLandingGuards(b: Batch, rails: readonly Wall[]) {
 function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   // 1. 1F Paid Concourse Ceiling (y = 5.10 m, LED troughs at y = 4.90 m > cameraCeiling 4.5 m)
   const cuts1f: Box2D[] = []
-  for (const r of concourseRamps) {
-    if (r.from.y === 0) cuts1f.push(rampWellCut(r, 0.18, 0.55))
+  for (const r of ramps) {
+    if (r.from.y === 0 && Math.max(r.from.x, r.to.x) < 184.5) cuts1f.push(rampWellCut(r, 0.18, 0.55))
   }
   for (const lift of tokyoLifts) {
-    if (lift.levels.includes(0) && lift.levels.some((lv) => lv > 0)) {
+    if (lift.x > 0 && lift.x < 184 && lift.levels.includes(0) && lift.levels.some((lv) => lv > 0)) {
       const hw = lift.shaft.yaw ? lift.shaft.depth * 0.5 : lift.shaft.width * 0.5
       const hd = lift.shaft.yaw ? lift.shaft.width * 0.5 : lift.shaft.depth * 0.5
       cuts1f.push({ x0: lift.x - hw - 0.12, x1: lift.x + hw + 0.12, z0: lift.z - hd - 0.12, z1: lift.z + hd + 0.12 })
@@ -916,29 +902,51 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   // Flush yellow tactile paving strip along North Free Passage (h = 0.02 m -> zero clearance impact)
   b.block(nfpCx, 0.014, nfpCz, nfpLen - 4, 0.022, 0.36, 0xe4ae2e, solid)
 
-  // 3. 1F Paid Concourse North & South Perimeter Walls (recessed outside z = ±93)
-  for (const [wz, facing] of [
-    [-93.26, 1],
-    [93.26, -1],
-  ] as const) {
-    b.block(92, 2.55, wz, 183.6, 5.1, 0.28, 0xc8c7c0, solid)
-    b.block(92, 0.18, wz + facing * 0.15, 183.6, 0.36, 0.05, 0x454a50, steel)
-    b.block(92, 4.68, wz + facing * 0.15, 183.6, 0.07, 0.05, 0xffe8bd, glow)
-    for (let x = 6; x <= 178; x += 12) {
+  // 3. 1F Paid Concourse North & South Perimeter Walls (recessed outside z = ±93; south opens x in [31,56] to Keiyo 1F!)
+  const add1fWallSeg = (x0: number, x1: number, wz: number, facing: 1 | -1) => {
+    const cx = (x0 + x1) * 0.5
+    const w = x1 - x0
+    b.block(cx, 2.55, wz, w, 5.1, 0.28, 0xc8c7c0, solid)
+    b.block(cx, 0.18, wz + facing * 0.15, w, 0.36, 0.05, 0x454a50, steel)
+    b.block(cx, 4.68, wz + facing * 0.15, w, 0.07, 0.05, 0xffe8bd, glow)
+    for (let x = Math.ceil(x0 / 12) * 12; x <= x1 - 1; x += 12) {
       b.block(x, 2.55, wz + facing * 0.16, 0.28, 5.05, 0.08, 0x5c646c, steel)
     }
   }
+  add1fWallSeg(0.2, 183.8, -93.26, 1)
+  add1fWallSeg(0.2, 31.0, 93.26, -1)
+  add1fWallSeg(56.0, 183.8, 93.26, -1)
 
   // 4. B1F Ceilings (y = -2.02 m, LED troughs at y = -2.24 m > cameraCeiling -2.35 m)
+  const b1CeilRects: Box2D[] = [
+    { x0: -44, z0: -130, x1: -8, z1: 130 },
+    { x0: -8, z0: -90, x1: 134, z1: 90 },
+    { x0: 134, z0: -40, x1: 206, z1: 40 },
+  ]
+  const inB1Core = (c: Box2D) =>
+    b1CeilRects.some((r) => c.x1 > r.x0 && c.x0 < r.x1 && c.z1 > r.z0 && c.z0 < r.z1)
+
   const cutsB1: Box2D[] = []
-  for (const r of concourseRamps) {
-    if (r.from.y === -6) cutsB1.push(rampWellCut(r, 0.24, 0.72))
+  const coreB1Ramps: Ramp[] = []
+  for (const r of ramps) {
+    if (r.from.y !== -6) continue
+    const cut = rampWellCut(r, 0.24, 0.72)
+    if (inB1Core(cut)) {
+      cutsB1.push(cut)
+      coreB1Ramps.push(r)
+    }
   }
   for (const lift of tokyoLifts) {
-    if (lift.levels.includes(-6)) {
+    if (lift.levels.includes(-6) && lift.levels.some((lv) => lv > -6)) {
       const hw = lift.shaft.yaw ? lift.shaft.depth * 0.5 : lift.shaft.width * 0.5
       const hd = lift.shaft.yaw ? lift.shaft.width * 0.5 : lift.shaft.depth * 0.5
-      cutsB1.push({ x0: lift.x - hw - 0.14, x1: lift.x + hw + 0.14, z0: lift.z - hd - 0.14, z1: lift.z + hd + 0.14 })
+      const cut = {
+        x0: lift.x - hw - 0.14,
+        x1: lift.x + hw + 0.14,
+        z0: lift.z - hd - 0.14,
+        z1: lift.z + hd + 0.14,
+      }
+      if (inB1Core(cut)) cutsB1.push(cut)
     }
   }
   // Reserve recessed skylight coffers for Square Zero & Silver Bell (dressed by granstaArt.ts!)
@@ -947,19 +955,13 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   const sb = CONCOURSE_ZONES.silverBell
   cutsB1.push({ x0: sb.x - 3.6, x1: sb.x + 3.6, z0: sb.z - 3.6, z1: sb.z + 3.6 })
 
-  const b1CeilRects: Box2D[] = [
-    { x0: -44, z0: -130, x1: -8, z1: 130 },
-    { x0: -8, z0: -90, x1: 134, z1: 90 },
-    { x0: 134, z0: -40, x1: 206, z1: 40 },
-  ]
   for (const zone of b1CeilRects) {
     for (const t of subtractBoxes(zone, cutsB1)) {
       b.block((t.x0 + t.x1) * 0.5, -1.96, (t.z0 + t.z1) * 0.5, t.x1 - t.x0, 0.18, t.z1 - t.z0, 0xe4dfd4, solid)
     }
   }
-  // B1 Stairwell coaming trims around B1->1F ramp openings
-  for (const r of concourseRamps) {
-    if (r.from.y !== -6) continue
+  // B1 Stairwell coaming trims around B1->1F ramp openings inside core B1 ceilings
+  for (const r of coreB1Ramps) {
     const c = rampWellCut(r, 0.24, 0.72)
     const cx = (c.x0 + c.x1) * 0.5
     const cz = (c.z0 + c.z1) * 0.5
@@ -1017,21 +1019,20 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
       b.block(px, -4.0, pz, alongZ ? 0.08 : 0.24, 4.05, alongZ ? 0.24 : 0.08, 0x5c5750, steel)
     }
   }
-  // Marunouchi UG Free perimeter
-  addB1Wall(-44.24, -130, -44.24, 130, 'E')
+  // Marunouchi UG Free perimeter (unsealed West into Metro M17 [-48,48] & KITTE/Art Road [64,130], South opens [-44,-38] into Art Road!)
+  addB1Wall(-44.24, -130, -44.24, -48, 'E')
+  addB1Wall(-44.24, 48, -44.24, 64, 'E')
   addB1Wall(-44, -130.24, -8, -130.24, 'S')
-  addB1Wall(-44, 130.24, -8, 130.24, 'N')
+  addB1Wall(-38, 130.24, -8, 130.24, 'N')
   addB1Wall(-7.76, -130, -7.76, -90, 'W')
   addB1Wall(-7.76, 90, -7.76, 130, 'W')
-  // Gransta B1 Paid perimeter
+  // Gransta B1 Paid perimeter (unsealed South [31,62] into Keiyo B1 Vestibule!)
   addB1Wall(-8, -90.24, 134, -90.24, 'S')
-  addB1Wall(-8, 90.24, 134, 90.24, 'N')
+  addB1Wall(-8, 90.24, 31, 90.24, 'N')
+  addB1Wall(62, 90.24, 134, 90.24, 'N')
   addB1Wall(134.24, -90, 134.24, -40, 'W')
   addB1Wall(134.24, 40, 134.24, 90, 'W')
-  // Yaesu UG Forecourt perimeter
-  addB1Wall(134, -40.24, 206, -40.24, 'S')
-  addB1Wall(134, 40.24, 206, 40.24, 'N')
-  addB1Wall(206.24, -40, 206.24, 40, 'W')
+  // (Yaesu UG Forecourt outer enclosure is now handled seamlessly by firstAvenueYaechikaArt.ts!)
 
   // 6. Structural Columns (1F & B1F, strictly inside col.size footprint!)
   for (const col of concourseColumns) {
@@ -1065,87 +1066,32 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
     }
   }
 
-  // 7. Sealed Phase-2 Transfer Portals (recessed cleanly outside walkable space / inside obstacle footprint!)
-  const addSealedPortal = (
-    x: number,
-    y: number,
-    z: number,
-    w: number,
-    rot: number,
-    accent: number,
-    atlasX: number,
-    atlasY: number,
-  ) => {
-    const c = Math.cos(rot)
-    const s = Math.sin(rot)
-    const off = (u: number, n: number): [number, number] => [x + u * c + n * s, z - u * s + n * c]
-    // Deep architectural dark portal surround (recessed behind the wall face along -normal)
-    const [bx, bz] = off(0, -0.06)
-    b.block(bx, y + 1.9, bz, w + 0.7, 3.8, 0.18, 0x262c34, steel, rot)
-    // Flanking brushed stainless jamb piers
-    for (const d of [-1, 1]) {
-      const [px, pz] = off(d * (w * 0.5 + 0.22), 0.02)
-      b.block(px, y + 1.88, pz, 0.36, 3.76, 0.2, 0x626b74, steel, rot)
-      const [lx, lz] = off(d * (w * 0.5 + 0.22), 0.12)
-      b.block(lx, y + 1.88, lz, 0.05, 3.3, 0.03, 0xffe8ba, glow, rot)
-    }
-    // Translucent frosted security glass shutter bays (Phase 2 closed look)
-    const [gx, gz] = off(0, 0.02)
-    b.block(gx, y + 1.38, gz, w - 0.1, 2.72, 0.06, 0x89a8b8, glass, rot)
-    for (let u = -w * 0.36; u <= w * 0.36 + 0.01; u += w * 0.18) {
-      const [mx, mz] = off(u, 0.03)
-      b.block(mx, y + 1.38, mz, 0.07, 2.72, 0.08, 0x737d86, steel, rot)
-    }
-    // Line-color illuminated accent bar & backlit bilingual Phase-2 header board
-    const [hx, hz] = off(0, 0.06)
-    b.block(hx, y + 3.22, hz, w + 0.4, 1.06, 0.16, 0x1b212a, steel, rot)
-    const [ax, az] = off(0, 0.14)
-    b.block(ax, y + 2.66, az, w + 0.32, 0.08, 0.04, accent, glow, rot)
-    const [sx, sz] = off(0, 0.15)
-    const signH = 0.94
-    const signW = Math.min(w - 0.12, signH * (1024 / 260))
-    atlas.addWall(sx, y + 3.22, sz, signW, signH, rot, atlasX, atlasY, 1024, 260)
-  }
-
-  // (A) Sobu Underground B5F Grand Escalator Portal + Iconic 338" Marunouchi LED Vision!
-  // Mounted flush on south face of granstaB1NorthWest (x in [4, 15], z = -24, facing +Z South toward sobuGateLobby)
+  // 7. Iconic 338" Marunouchi LED Vision overlooking the now-OPEN Sobu B5F Grand Escalator!
+  // Mounted flush on south face of trimmed granstaB1NorthWest (x in [4, 15], z = -38, facing +Z South toward Sobu B1->B2 escalator)
   {
     const sx = 9.5
     const sy = -6
-    const sz = -24.16
-    // Dark bronze architectural housing strictly inside granstaB1NorthWest (x in [4,15], z <= -24)
+    const sz = -38.16
+    // Dark bronze architectural housing strictly inside granstaB1NorthWest (x in [4,15], z <= -38)
     b.block(sx, sy + 1.9, sz - 0.12, 10.6, 3.8, 0.24, 0x1f242c, steel)
     // Iconic 338-inch Marunouchi LED Vision luminous screen (7.60 x 2.08 m -> exact 3.66:1 aspect!)
     b.block(sx, sy + 2.54, sz + 0.02, 7.9, 2.24, 0.1, 0x14181e, steel)
     atlas.addWall(sx, sy + 2.54, sz + 0.08, 7.6, 2.08, 0, 0, 0, 2048, 560)
     // Warm architectural LED halo frame around 338" Vision screen
     b.block(sx, sy + 3.7, sz + 0.06, 8.2, 0.06, 0.06, 0xffe4a8, glow)
-    // Sealed Sobu B5F escalator shutter & Sobu header strip directly beneath screen
-    b.block(sx, sy + 0.68, sz + 0.03, 7.6, 1.32, 0.08, 0x728fa4, glass)
-    for (const dx of [-3.2, -1.6, 0, 1.6, 3.2]) {
-      b.block(sx + dx, sy + 0.68, sz + 0.05, 0.07, 1.32, 0.08, 0x56606a, steel)
-    }
+    // Architectural dark stone wainscot & Yokosuka-Sobu blue directional band beneath screen (Portal A now OPEN ahead!)
+    b.block(sx, sy + 0.68, sz + 0.02, 7.9, 1.32, 0.08, 0x262c34, solid)
     b.block(sx, sy + 1.36, sz + 0.07, 7.8, 0.08, 0.06, 0x0066cc, glow)
     // Compact Sobu B5F badge sign mounted beside the 338" screen (exact 1:1 aspect: 1024x260)
     atlas.addWall(sx - 4.58, sy + 2.54, sz + 0.06, 1.12, 0.285, 0, 0, 660, 1024, 260)
     atlas.addWall(sx + 4.58, sy + 2.54, sz + 0.06, 1.12, 0.285, 0, 0, 660, 1024, 260)
   }
 
-  // (B) Keiyo Line B4F Transfer Portal — 1F South Passage (z = 93.12, facing -Z North) & B1 South Wall
-  addSealedPortal(48, 0, 93.12, 8.2, Math.PI, 0xc9252f, 1024, 660)
-  addSealedPortal(48, -6, 90.1, 7.4, Math.PI, 0xc9252f, 1024, 660)
-
-  // (C) Tokyo Metro Marunouchi Line M17 Portal — B1 Marunouchi UG West Wall (x = -44.1, z = 0, facing +X East)
-  addSealedPortal(-44.1, -6, 0, 8.4, Math.PI * 0.5, 0xf62e36, 0, 940)
-
-  // (D) Yaesu Underground / First Avenue Portal — B1 Yaesu UG East Wall (x = 206.1, z = 0, facing -X West)
-  addSealedPortal(206.1, -6, 0, 10.4, -Math.PI * 0.5, 0xd4a456, 1024, 940)
-
-  // (E) Yaesu GrandRoof exterior frieze sign centered cleanly in bay z = -6.5 (clear of z = 0/-13 steel struts, 1:1 aspect!)
-  const grSignH = 1.88
-  const grSignW = grSignH * (1500 / 320) // 8.81 m exact 1:1 fit inside 13 m bay [-13, 0]
-  b.block(183.78, 7.85, -6.5, 0.24, grSignH + 0.28, grSignW + 0.5, 0x18212b, steel)
-  atlas.addWall(183.94, 7.85, -6.5, grSignW, grSignH, Math.PI * 0.5, 300, 1640, 1500, 320)
+  // Yaesu GrandRoof exterior crown frieze sign mounted cleanly on the 2F upper canopy fascia (y = 10.95, clear of 2F deck!)
+  const grSignH = 1.24
+  const grSignW = grSignH * (1500 / 320) // 5.81 m exact 1:1 fit inside 13 m bay [-13, 0]
+  b.block(184.56, 10.95, -6.5, 0.24, grSignH + 0.22, grSignW + 0.44, 0x18212b, steel)
+  atlas.addWall(184.72, 10.95, -6.5, grSignW, grSignH, Math.PI * 0.5, 300, 1640, 1500, 320)
 }
 
 export function concourseArt(scene: T.Object3D): (time: number, pos: Pos) => void {

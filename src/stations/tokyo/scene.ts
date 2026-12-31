@@ -8,10 +8,15 @@ import type { DeviceHooks } from '../../core/runtime/device.ts'
 import { surfaces } from '../../core/runtime/materials.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { skylineLite } from './city/skylineLite.ts'
+import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
+import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
+import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
+import { yaesuDeckArt } from './districts/yaesu/yaesuDeckArt.ts'
 import { tokyoLiftArt } from './lifts/liftArt.ts'
 import { platformRoofs } from './rail/platformRoof.ts'
 import { installTokyoRailHooks } from './rail/rail.ts'
 import { railNetwork } from './rail/trains.ts'
+import { undergroundRailNetwork } from './rail/undergroundRail.ts'
 import { tokyoSignage, type TokyoBoardFace } from './signage/index.ts'
 import { concourseArt } from './station/concourseArt.ts'
 import { ground, light } from './station/environment.ts'
@@ -45,10 +50,15 @@ export async function buildScene(
   const updateConcourse = concourseArt(scene)
   const updateGransta = granstaArt(scene)
   const updateGates = gatesArt(scene)
+  const updateYaesuDeck = yaesuDeckArt(scene)
+  const updateFirstAve = firstAvenueYaechikaArt(scene)
+  const updateMarunouchi = marunouchiArt(scene)
+  const updateDeepLines = deepLinesArt(scene)
   enqueueShaders()
 
   platformRoofs(scene)
   const updateRail = railNetwork(scene, true)
+  const updateUndergroundRail = undergroundRailNetwork(scene)
   const updateSignage = tokyoSignage(scene, boards)
   const updateSkyline = skylineLite(scene)
   enqueueShaders()
@@ -64,7 +74,12 @@ export async function buildScene(
     updateConcourse(time, position)
     updateGransta(time, position)
     updateGates(time, position)
+    updateYaesuDeck(position)
+    updateFirstAve(position)
+    updateMarunouchi(position)
+    updateDeepLines(time, position)
     updateRail(time, position)
+    updateUndergroundRail(time, position)
     updateSignage(time, position)
     updateSkyline(position)
     illuminate(time, position, ride?.moving)
