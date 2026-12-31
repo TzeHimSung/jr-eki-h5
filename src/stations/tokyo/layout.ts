@@ -114,6 +114,10 @@ import {
 } from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan, tokyoLifts } from './lifts/index.ts'
 import {
+  platformAmenitiesFixtures,
+  platformAmenitiesSeats,
+} from './station/platformAmenitiesLayout.ts'
+import {
   TOKYO_FLOOR_NAMES,
   TOKYO_LEVELS,
   TOKYO_SPAWN,
@@ -182,6 +186,7 @@ export const fixtures: Rect[] = [
   ...imperialWestFixtures,
   ...torchNorthFixtures,
   ...deepFixtures,
+  ...platformAmenitiesFixtures,
   ...tokyoLiftPlan.fixtures,
 ]
 export const ramps: Ramp[] = [
@@ -234,6 +239,7 @@ export const seats: Seat[] = [
   ...imperialWestSeats,
   ...torchNorthSeats,
   ...deepSeats,
+  ...platformAmenitiesSeats,
 ]
 export const gates: TicketGate[] = [...concourseGates, ...deepGates]
 export const fareWalls: Rect[] = [...concourseFareWalls, ...deepFareWalls]

@@ -14,6 +14,14 @@ import { along, beltCenter, beltDirections, contains, localPoint, rampPoint } fr
 import { keiyoMovingBelts } from '../../../src/stations/tokyo/districts/underground/deepLinesLayout.ts'
 import { gates } from '../../../src/stations/tokyo/layout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan, tokyoLifts } from '../../../src/stations/tokyo/lifts/index.ts'
+import { TOKYO_FLEET, sampleTokyoTraffic, sotoboriSignal } from '../../../src/stations/tokyo/city/tokyoTrafficModel.ts'
+import {
+  PLATFORM_KIOSKS,
+  STATION_CLOCKS,
+  VENDING_MACHINES,
+  WAITING_ROOMS,
+  WAYFINDING_TOTEMS,
+} from '../../../src/stations/tokyo/station/platformAmenitiesLayout.ts'
 import { tokyoManifest } from '../../../src/stations/tokyo/manifest.ts'
 import {
   undergroundTracks,
@@ -104,8 +112,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 166 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 166)
+test('All 169 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 169)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -754,7 +762,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 27722)
+  assert.equal(legs, 28730)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -790,8 +798,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 52 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 52)
+test('All 56 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 56)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -1406,7 +1414,7 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
   }
 })
 
-test('Phase 5 Living City: 2D city map envelopes/streets/parks, 20 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 22 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
   // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
   assert.ok(w.buildings.length >= 34, 'expected >= 34 building footprints, got ' + w.buildings.length)
   const bIds = new Set()
@@ -1421,8 +1429,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 20 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 20 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 20)
+  // 2. 22 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 22)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1558,6 +1566,79 @@ test('Phase 8 Imperial West: Wadakura Moat & Fountain Park, Gyoko-dori Royal Axi
   for (const prefix of ['imperial:wadakuraMoatNorth', 'terrace:pergolaSouth', 'nijubashi:arcadeEast']) {
     const seat = w.seats.find((s) => s.id.startsWith(prefix))
     assert.ok(seat, 'missing Phase 8 seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
+})
+
+test('Phase 9 Living Tokyo Traffic, 20-Platform Amenities & Iconic Plaza Street Furniture', async (t) => {
+  // 1. Deterministic Tokyo traffic kinematics & zero overlap with ANY walkable 1F area at t = 0!
+  const samplesT0 = sampleTokyoTraffic(0)
+  assert.ok(samplesT0.length >= 45, 'expected >= 45 evening Tokyo vehicles, got ' + samplesT0.length)
+  assert.equal(sotoboriSignal(0), 'red')
+  assert.equal(sotoboriSignal(18), 'green')
+  assert.equal(sotoboriSignal(34), 'amber')
+
+  const f1Areas = w.areas.filter((a) => a.y === 0)
+  for (const v of samplesT0) {
+    const [vw, vl] = TOKYO_FLEET[v.kind]
+    const rad = Math.max(vw, vl) * 0.5
+    const sin = Math.sin(v.yaw)
+    const cos = Math.cos(v.yaw)
+    for (const [du, dv] of [
+      [0, 0],
+      [-vw * 0.48, -vl * 0.48],
+      [vw * 0.48, -vl * 0.48],
+      [-vw * 0.48, vl * 0.48],
+      [vw * 0.48, vl * 0.48],
+    ]) {
+      const px = v.x + du * cos + dv * sin
+      const pz = v.z - du * sin + dv * cos
+      for (const a of f1Areas) {
+        const inside = px >= a.x0 && px <= a.x1 && pz >= a.z0 && pz <= a.z1
+        assert.equal(
+          inside,
+          false,
+          `Vehicle ${v.id} at t=0 (${px.toFixed(1)}, ${pz.toFixed(1)}, rad=${rad.toFixed(1)}) overlaps walkable 1F area ${JSON.stringify(a)}`,
+        )
+      }
+    }
+  }
+
+  // Live traffic advances smoothly during green wave (t = 0 -> 18 s)
+  const samplesT18 = sampleTokyoTraffic(18)
+  const movedCount = samplesT18.filter((v, i) => Math.hypot(v.x - samplesT0[i].x, v.z - samplesT0[i].z) > 2).length
+  assert.equal(movedCount, samplesT0.length, 'every Tokyo vehicle should advance cleanly by t = 18 s')
+
+  // 2. Platform amenities counts, waiting room indoor acoustics & plaza postbox/totem landmarks
+  assert.equal(WAITING_ROOMS.length, 7)
+  assert.equal(PLATFORM_KIOSKS.length, 9)
+  assert.equal(VENDING_MACHINES.length, 12)
+  assert.equal(STATION_CLOCKS.length, 13)
+  assert.equal(WAYFINDING_TOTEMS.length, 4)
+
+  const wr14 = pin('shinkansenWaitingRoom14')
+  const wr20 = pin('tohokuWaitingRoom20')
+  const postbox = pin('kitteHeritagePostbox')
+  assert.equal(w.paid(wr14), true)
+  assert.equal(w.paid(wr20), true)
+  assert.equal(w.paid(postbox), false)
+  assert.equal(w.ambience({ x: 140, y: 6, z: -46 }, 0).indoor, true)
+  assert.equal(w.ambience({ x: 136.8, y: 6, z: -46 }, 0).indoor, false)
+
+  // 3. Expanded interactive platform seating (262+ total seats across Phases 2-9!)
+  assert.ok(w.seats.length >= 262, 'expected >= 262 interactive seats across Phases 2-9, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('plat:wait14N:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('plat:chuo3fBench:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['plat:wait14N:', 'plat:chuo3fBench:']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing Phase 9 platform seat ' + prefix)
     c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
     assert.equal(c.toggleSeat(), true)
     for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
