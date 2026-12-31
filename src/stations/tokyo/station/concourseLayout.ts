@@ -11,8 +11,8 @@ import { platforms } from '../rail/railProfiles.ts'
 
 // Canonical architectural & spatial bounds shared across layout, 3D brick/concourse/rail builders,
 // signage, camera ceilings, and offline audits.
-export const TOKYO_LEVELS = [-24, -18, -12, -6, 0, 6, 10, 22] as const
-export const TOKYO_FLOOR_NAMES = ['B5', 'B4', 'B2', 'B1', '1F', '2F', '3F', '6F'] as const
+export const TOKYO_LEVELS = [-24, -18, -12, -6, 0, 6, 10, 22, 26] as const
+export const TOKYO_FLOOR_NAMES = ['B5', 'B4', 'B2', 'B1', '1F', '2F', '3F', '6F', '7F'] as const
 
 export const TOKYO_SPAWN = {
   x: -44,

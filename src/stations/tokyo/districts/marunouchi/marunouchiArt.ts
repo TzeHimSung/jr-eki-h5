@@ -321,8 +321,8 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
     }
   }
 
-  // Classic bronze Marunouchi plaza street lanterns flanking the outer west boundary (strictly at x = -114.4 outside walkable!)
-  for (const lz of [-56, -30, -10, 10, 30, 56]) {
+  // Classic bronze Marunouchi plaza street lanterns flanking outer North/South Plaza edges (strictly clear of Phase 4 Gyoko/Shin-Maru/Maru portals!)
+  for (const lz of [-80, 80]) {
     b.pipe(-114.45, 0, lz, -114.45, 5.8, lz, 0.16, 0x2c3036, steel)
     b.dot(-114.45, 6.1, lz, 0.56, 0.56, 0.56, 0xffdfa2, glow)
   }
@@ -408,18 +408,15 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
   addWall(-108, 14.24, -88, 14.24, 'N')
   addWall(-132.24, -56, -132.24, -14, 'E')
   addWall(-107.76, -56, -107.76, -14, 'W')
-  addWall(-132, -56.24, -108, -56.24, 'S')
   addWall(-132.24, 14, -132.24, 56, 'E')
   addWall(-107.76, 14, -107.76, 56, 'W')
-  addWall(-132, 56.24, -108, 56.24, 'N')
 
-  // KITTE Marunouchi B1 Link & Art Road South walls (z in [84, 128] wide open West into real walkable KITTE B1 Granché!)
+  // KITTE Marunouchi B1 Link & Art Road South walls (z in [84, 128] wide open West into KITTE B1; z=186 wide open South into Intl Forum B1!)
   addWall(-76, 63.76, -44, 63.76, 'S')
   addWall(-76.24, 64, -76.24, 84, 'E', 0xece6dc)
   addWall(-76, 128.24, -58, 128.24, 'N')
   addWall(-58.24, 128, -58.24, 186, 'E')
   addWall(-37.76, 130, -37.76, 186, 'W')
-  addWall(-58, 186.24, -38, 186.24, 'N')
 
   // 1. Tokyo Metro Marunouchi Line M17 Central Gate Island (strictly inside x:[-73,-63], z:[-10,10])
   {
@@ -510,11 +507,8 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
     atlas.addWall(sx, -2.78, sz, Math.min(w, 4.1), 0.96, rot, px, py, 1024, 240)
   }
 
-  // Shin-Marunouchi Building B1 / Otemachi Portal (z = -56.1, x = -120, facing +Z South)
-  addPortal(-120, -56.1, 0, 10.4, 0xc8a668, 1024, 260)
-  // Marunouchi Building B1 / Nijubashimae Portal (z = 56.1, x = -120, facing -Z North)
-  addPortal(-120, 56.1, Math.PI, 10.4, 0xd4b476, 0, 520)
   // Imperial Palace / Otemachi West End Gallery Sign (x = -144.1, z = 0, facing +X East)
+  // (Shin-Maru z=-56 & Maru Bldg z=+56 portals are now wide open into walkable B1 complexes!)
   addPortal(-144.1, 0, Math.PI * 0.5, 9.6, 0xc8aa74, 1024, 520)
 
   // 5. Interactive Granite & Wood Benches (1F Plaza & B1 Gyoko Gallery, strictly inside fixtures!)

@@ -2,6 +2,8 @@ import { rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/wo
 import soffits from '../generated/soffits.json' with { type: 'json' }
 import { ramps as allRamps } from '../layout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
+import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
+import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
 import { DEEP_ZONES } from '../districts/underground/deepLinesLayout.ts'
 import { GRANDROOF_DECK } from '../districts/yaesu/yaesuDeckLayout.ts'
 import { YAESU_EAST_BOUNDS } from '../districts/yaesu/yaesuEastLayout.ts'
@@ -145,3 +147,22 @@ for (const box of [YAESU_EAST_BOUNDS.tofrom, YAESU_EAST_BOUNDS.midtown]) {
     )
   }
 }
+
+// Phase 4 Marunouchi West Indoor Ceilings:
+// 1. Shin-Marunouchi Building 1F Atrium & 7F Indoor Lounge (East Terrace x:[-158,-142] stays 100% open sky!)
+room(rectOutline(SHIN_MARU_BOUNDS.x0, SHIN_MARU_BOUNDS.z0, SHIN_MARU_BOUNDS.x1, SHIN_MARU_BOUNDS.z1), 0, 3.65, 4.4)
+room(rectOutline(SHIN_MARU_BOUNDS.x0, SHIN_MARU_BOUNDS.z0, -158, SHIN_MARU_BOUNDS.z1), 26, 3.65, 30.4)
+// 2. Marunouchi Building 1F Perimeter Ring (Maru Cube void [-180,-156] x [48,76] opens up to 21 m skylight!) & 5F Indoor Lounge
+for (const r of [
+  { x0: -194, z0: 36, x1: -180, z1: 88 },
+  { x0: -156, z0: 36, x1: -142, z1: 88 },
+  { x0: -180, z0: 36, x1: -156, z1: 48 },
+  { x0: -180, z0: 76, x1: -156, z1: 88 },
+]) {
+  room(rectOutline(r.x0, r.z0, r.x1, r.z1), 0, 4.5, 5.5)
+}
+room(rectOutline(-180, 48, -156, 76), 0, 20.6, 21.8)
+room(rectOutline(MARU_BLDG_BOUNDS.x0, MARU_BLDG_BOUNDS.z0, -158, MARU_BLDG_BOUNDS.z1), 22, 3.65, 26.4)
+// 3. Marunouchi OAZO 1F OO Plaza (12 m high skylight) & Tokyo International Forum 1F Boat-Hull Glass Hall (30 m high!)
+room(rectOutline(OAZO_BOUNDS.x0, OAZO_BOUNDS.z0, OAZO_BOUNDS.x1, OAZO_BOUNDS.z1), 0, 11.2, 12.4)
+room(rectOutline(INTL_FORUM_BOUNDS.x0, INTL_FORUM_BOUNDS.z0, INTL_FORUM_BOUNDS.x1, INTL_FORUM_BOUNDS.z1), 0, 27.5, 31.0)

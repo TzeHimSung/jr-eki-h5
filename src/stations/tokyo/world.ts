@@ -80,7 +80,10 @@ export function floorIndex(y: number, at?: Pick<Pos, 'x' | 'z'>) {
 }
 
 export function floorLabel(p: Pos) {
-  return floorNames[floorIndex(p.y, p)] ?? '1F'
+  const i = floorIndex(p.y, p)
+  // Local storey label: Marunouchi Building's 5F Observatory shares the 22 m level with KITTE 6F Garden!
+  if (levels[i] === 22 && p.x <= -140 && p.z >= 32 && p.z <= 92) return '5F'
+  return floorNames[i] ?? '1F'
 }
 
 const paidArea = indexAt(
@@ -158,6 +161,11 @@ export function walkwaySpeed(p: Pos): Point {
 }
 
 export const mapLabels: WalkMap['mapLabels'] = [
+  [{ 'zh-CN': '丸之内仲通', en: 'Marunouchi Nakadori' }, -204, 0],
+  [{ 'zh-CN': '丸之内 OAZO', en: 'Marunouchi OAZO' }, -168, -158],
+  [{ 'zh-CN': '新丸大厦 · 7F 露台', en: 'Shin-Maru · 7F Terrace' }, -168, -62],
+  [{ 'zh-CN': '丸大厦 · Maru Cube', en: 'Marubiru · Maru Cube' }, -168, 62],
+  [{ 'zh-CN': '三菱一号馆 · 国际论坛', en: 'Ichigokan · Intl Forum' }, -136, 218],
   [{ 'zh-CN': '丸之内 · 行幸通', en: 'Marunouchi · Gyoko' }, -88, -64],
   [{ 'zh-CN': 'KITTE 丸之内', en: 'KITTE Marunouchi' }, -104, 118],
   [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
@@ -196,6 +204,9 @@ for (const [cx, y, cz, r, n] of [
   [-14, 0, 108, 5.2, 6],
   [-42, 0, 0, 5.5, 6],
   [-84, 22, 114, 4.2, 6],
+  [-148, 26, -62, 4.0, 6],
+  [-204, 0, 0, 4.5, 6],
+  [-102, 0, 220, 4.8, 6],
   [330, 6, 52, 4.2, 6],
   [221, 0, -278, 4.5, 6],
 ] as const) {

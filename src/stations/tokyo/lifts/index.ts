@@ -216,6 +216,49 @@ const liftSpecs: readonly LiftSpec[] = [
       en: 'Public lift linking B2/B1 Bus Terminal Tokyo Yaesu Area B with 1F Galleria and 2F Yaesu Public.',
     },
   },
+  // --- 2 Phase-4 Public Marunouchi West Express Observatory Lifts (Shin-Maru B1-7F & Maru Bldg B1-5F) ---
+  {
+    id: 'shinMaruLift',
+    paid: false,
+    x: -186,
+    z: -62,
+    yaw: Math.PI / 2,
+    levels: [-6, 0, 26],
+    numbers: [-1, 1, 7],
+    sides: [1, 1, 1],
+    name: { 'zh-CN': '新丸大厦・7F 丸之内露台电梯', en: 'Shin-Marunouchi Bldg & 7F Terrace Lift' },
+    jp: '新丸ビル・7F丸の内ハウス エレベーター',
+    stops: [
+      { 'zh-CN': 'B1 新丸美食长廊・大手町枢纽', en: 'B1 Gourmet Arcade & Otemachi Link' },
+      { 'zh-CN': '1F 新丸之内大厦中庭・仲通', en: '1F Shin-Marunouchi Atrium & Nakadori' },
+      { 'zh-CN': '7F 丸之内ハウス 免费全景露台', en: '7F Marunouchi House Panoramic Terrace' },
+    ],
+    info: {
+      'zh-CN': '直达新丸之内大厦 B1、1F 中庭与 7F 丸之内ハウス免费观景露台（26 m 高程正面俯瞰 335 m 东京站红砖站舍）。',
+      en: 'Public express lift rising from B1 and 1F Atrium straight to the 7F Marunouchi House panoramic terrace facing Tokyo Station.',
+    },
+  },
+  {
+    id: 'maruBldgLift',
+    paid: false,
+    x: -186,
+    z: 62,
+    yaw: Math.PI / 2,
+    levels: [-6, 0, 22],
+    numbers: [-1, 1, 5],
+    sides: [1, 1, 1],
+    name: { 'zh-CN': '丸大厦・5F 观景露台电梯', en: 'Marunouchi Bldg & 5F Terrace Lift' },
+    jp: '丸ビル・5F展望テラス エレベーター',
+    stops: [
+      { 'zh-CN': 'B1 丸大厦 Maruchika・二重桥前 C10', en: 'B1 Maruchika & Nijubashimae C10' },
+      { 'zh-CN': '1F Maru Cube 挑空中庭・仲通', en: '1F Maru Cube Atrium & Nakadori' },
+      { 'zh-CN': '5F 丸大厦观景露台（南穹顶全景）', en: '5F Marunouchi Bldg Observatory Terrace' },
+    ],
+    info: {
+      'zh-CN': '连接丸大厦 B1 Maruchika、1F Maru Cube 挑空中庭与 5F 户外观景露台的公共直达电梯。',
+      en: 'Public express lift connecting B1 Maruchika, 1F Maru Cube Atrium, and the 5F outdoor observatory terrace.',
+    },
+  },
   // --- 7 Paid Barrier-Free Lifts (strictly inside JR paid zone) ---
   {
     id: 'chuoLift',

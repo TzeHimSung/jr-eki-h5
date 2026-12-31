@@ -94,6 +94,14 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-94, 0, 14, '#ffe5b864')
       // KITTE Marunouchi 1F Sunlit Atrium warm glow
       wash(-105, 116, 22, '#fff0d0b8')
+      // Phase 4 Marunouchi West: Gyoko West, Shin-Maru, Maru Cube, Nakadori Illumination, OAZO, Brick Square & Intl Forum
+      for (const gx of [-136, -162, -186]) wash(gx, 0, 16, '#ffe4b470')
+      wash(-168, -62, 24, '#ffeec8b0')
+      wash(-168, 62, 24, '#fff2d2c0')
+      for (let nz = -168; nz <= 232; nz += 36) wash(-204, nz, 18, '#ffdc9886')
+      wash(-166, -157, 24, '#eef4ffb0')
+      wash(-168, 209, 22, '#ffe0a888')
+      wash(-102, 221, 28, '#e8f4ffc0')
       // East Yaesu Promenade, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
       for (let wz = -96; wz <= 116; wz += 24) wash(305, wz, 13, '#ffe8c870')
       wash(342, -52, 22, '#fff0d8b0')
@@ -120,6 +128,11 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-56, 0, 16, '#ffe4e0a0')
       for (const gx of [-102, -120, -136]) wash(gx, 0, 12, '#fff0d8a8')
       wash(-104, 106, 22, '#fff0d4b0')
+      wash(-168, -62, 24, '#ffeed2a8')
+      wash(-168, -110, 16, '#e6f2ffa8')
+      wash(-166, -157, 22, '#fff0d8a8')
+      wash(-168, 62, 24, '#ffeed2a8')
+      wash(-102, 216, 24, '#e8f4ffa8')
       wash(342, -52, 22, '#e6f4ffa8')
       wash(342, 54, 22, '#e6fff4a8')
     }
@@ -158,15 +171,28 @@ function bakeFloor(y: number, bounds: T.Box3) {
       }
     }
     if (y === 22) {
-      // 6F KITTE Garden Rooftop Observatory warm evening timber boardwalk glow
+      // 6F KITTE Garden & 5F Marunouchi Building Observatory Terrace warm boardwalk glow
       for (const [gx, gz] of [
         [-84, 96],
         [-84, 122],
         [-84, 140],
         [-106, 94],
         [-124, 116],
+        [-148, 48],
+        [-148, 76],
+        [-174, 62],
       ] as const) {
         wash(gx, gz, 15, '#ffe2b086')
+      }
+    }
+    if (y === 26) {
+      // 7F Shin-Marunouchi Marunouchi House & East Panoramic Terrace warm evening glow
+      for (const [gx, gz] of [
+        [-148, -76],
+        [-148, -48],
+        [-174, -62],
+      ] as const) {
+        wash(gx, gz, 18, '#ffe4b496')
       }
     }
     if (y === -24) {
@@ -198,7 +224,7 @@ const paving: Record<string, number> = {
   deck: 0xbec2c6, // Yaesu GrandRoof 2F elevated slate pedestrian deck
 }
 
-const CUSTOM_FINISH_LEVELS = new Set([-24, -18, -12, -6, 0, 6, 10, 22])
+const CUSTOM_FINISH_LEVELS = new Set([-24, -18, -12, -6, 0, 6, 10, 22, 26])
 
 export function floorProgramCacheKey(y: number): string {
   return CUSTOM_FINISH_LEVELS.has(y) ? 'tokyo-paving-' + y : 'tokyo-paving'
@@ -281,8 +307,64 @@ function localFinish(y: number) {
       glaze=.76;
       grout=.42;
       trim=0.;
+    }else if(p.x<= -194.){
+      // 1a. Marunouchi Nakadori: iconic multi-tone European Belgian cobblestone porphyry pavers (matching 1f_marunouchi_nakadori_01.jpg!)
+      tile=p/vec2(.32,.26);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float cobble=fract(dot(floor(tile),vec2(.617,.439)));
+      vec3 col=mix(vec3(.68,.63,.60),vec3(.88,.80,.74),cobble);
+      if(abs(p.x+204.)>6.8) col=mix(vec3(.82,.80,.77),vec3(.92,.90,.87),cobble);
+      diffuseColor.rgb*=col;
+      glaze=.16;
+      grout=.74;
+      trim=0.;
+    }else if(p.x<= -138. && p.y<= -130.){
+      // 1b. Marunouchi OAZO OO Plaza: dark timber plank gallery strip beside pale grey granite tiles (matching 1f_oazo_official_01.webp!)
+      bool timberStrip=p.x< -172.;
+      tile=timberStrip?p/vec2(.24,1.6):p/vec2(.55,.55);
+      float oSpeck=fract(dot(floor(tile),vec2(.471,.683)));
+      vec3 col=timberStrip?mix(vec3(.44,.34,.27),vec3(.56,.44,.35),oSpeck):mix(vec3(.82,.84,.86),vec3(.94,.95,.96),oSpeck);
+      diffuseColor.rgb*=col;
+      glaze=.48;
+      grout=.56;
+      trim=0.;
+    }else if(p.x<= -142. && p.y>= -88. && p.y<= -36.){
+      // 1c. Shin-Marunouchi Building 1F Atrium: signature warm terracotta ceramic floor tiles (matching 1f_7f_shinmaru_official_02.webp!)
+      tile=p/vec2(.34,.68);
+      float tSpeck=fract(dot(floor(tile),vec2(.523,.619)));
+      diffuseColor.rgb*=mix(vec3(.94,.76,.58),vec3(1.04,.86,.68),tSpeck);
+      glaze=.52;
+      grout=.54;
+      trim=0.;
+    }else if(p.x<= -142. && p.y>=36. && p.y<=88.){
+      // 1d. Marunouchi Building 1F Maru Cube: grand cream-gold polished marble floor
+      tile=p/vec2(.92,.92);
+      float mSpeck=fract(dot(floor(tile),vec2(.391,.743)));
+      vec3 col=vec3(1.03,.99,.92)*(.95+.08*mSpeck);
+      if(abs(abs(p.x+168.)-12.)<.24 || abs(abs(p.y-62.)-14.)<.24) col*=vec3(.74,.66,.54);
+      diffuseColor.rgb*=col;
+      glaze=.66;
+      grout=.42;
+      trim=0.;
+    }else if(p.x<= -136. && p.y>=182.){
+      // 1e. Mitsubishi Ichigokan & Brick Square courtyard granite pavers
+      tile=p/vec2(.75,.45);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float bSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      diffuseColor.rgb*=mix(vec3(.84,.80,.75),vec3(.95,.91,.86),bSpeck);
+      glaze=.14;
+      grout=.62;
+      trim=0.;
+    }else if(p.x>= -136. && p.x<= -68. && p.y>=186.){
+      // 1f. Tokyo International Forum 1F Glass Hall crisp light architectural granite
+      tile=p/vec2(.95,.95);
+      float fSpeck=fract(dot(floor(tile),vec2(.419,.731)));
+      diffuseColor.rgb*=vec3(.93,.95,.98)*(.95+.08*fSpeck);
+      glaze=.58;
+      grout=.48;
+      trim=0.;
     }else if(p.x<= -76. && p.y>=84.){
-      // 1b. KITTE Marunouchi 1F Sunlit Atrium: pale cream Japanese limestone terrazzo with subtle geometric framing
+      // 1g. KITTE Marunouchi 1F Sunlit Atrium: pale cream Japanese limestone terrazzo with subtle geometric framing
       tile=p/vec2(.88,.88);
       float kSpeck=fract(dot(floor(tile),vec2(.431,.673)));
       vec3 col=vec3(1.02,.98,.91)*(.95+.08*kSpeck);
@@ -643,7 +725,7 @@ function localFinish(y: number) {
   if (y === 10) return platformFinishGlsl(10)
 
   if (y === 22) {
-    // 6F KITTE Garden Rooftop Observatory: iconic warm cedar wooden boardwalk planking (matching 6f_kitte_garden_tokyo_station_view_01.jpg!)
+    // 6F KITTE Garden & 5F Marunouchi Building Terrace: iconic warm cedar wooden boardwalk planking!
     return `
     vec2 p=groundPos;
     tile=p/vec2(.28,1.9);
@@ -653,6 +735,20 @@ function localFinish(y: number) {
     diffuseColor.rgb*=cedar;
     glaze=.12;
     grout=.72;
+    trim=0.;`
+  }
+
+  if (y === 26) {
+    // 7F Shin-Marunouchi Marunouchi House & East Panoramic Terrace: rich dark walnut/teak timber planks (matching 7f_shinmaru_official_03.webp!)
+    return `
+    vec2 p=groundPos;
+    tile=p/vec2(.26,1.8);
+    tile.y+=.5*mod(floor(tile.x),2.);
+    float grain=fract(dot(floor(tile),vec2(.483,.713)));
+    vec3 walnut=mix(vec3(.64,.46,.32),vec3(.82,.61,.44),grain);
+    diffuseColor.rgb*=walnut;
+    glaze=.24;
+    grout=.68;
     trim=0.;`
   }
 
