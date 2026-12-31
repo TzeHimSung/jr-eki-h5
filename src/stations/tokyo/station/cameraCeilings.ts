@@ -5,6 +5,7 @@ import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
 import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
 import { DEEP_ZONES } from '../districts/underground/deepLinesLayout.ts'
+import { DAIMARU_BOUNDS } from '../districts/yaesu/daimaruLayout.ts'
 import { GRANDROOF_DECK } from '../districts/yaesu/yaesuDeckLayout.ts'
 import { YAESU_EAST_BOUNDS } from '../districts/yaesu/yaesuEastLayout.ts'
 import { CONCOURSE_ZONES, MARUNOUCHI_BUILDING } from './concourseLayout.ts'
@@ -166,3 +167,36 @@ room(rectOutline(MARU_BLDG_BOUNDS.x0, MARU_BLDG_BOUNDS.z0, -158, MARU_BLDG_BOUND
 // 3. Marunouchi OAZO 1F OO Plaza (12 m high skylight) & Tokyo International Forum 1F Boat-Hull Glass Hall (30 m high!)
 room(rectOutline(OAZO_BOUNDS.x0, OAZO_BOUNDS.z0, OAZO_BOUNDS.x1, OAZO_BOUNDS.z1), 0, 11.2, 12.4)
 room(rectOutline(INTL_FORUM_BOUNDS.x0, INTL_FORUM_BOUNDS.z0, INTL_FORUM_BOUNDS.x1, INTL_FORUM_BOUNDS.z1), 0, 27.5, 31.0)
+
+// Phase 5 Daimaru Tokyo Department Store 1F (under 2F Skybridge & Gallery, punched around 1F->2F ramp) & 2F ceilings
+room(
+  rectOutline(DAIMARU_BOUNDS.f1Entry.x0, DAIMARU_BOUNDS.f1Entry.z0, DAIMARU_BOUNDS.f1Entry.x1, DAIMARU_BOUNDS.f1Entry.z1),
+  0,
+  4.35,
+  5.95,
+)
+room(
+  rectOutline(DAIMARU_BOUNDS.f1Main.x0, DAIMARU_BOUNDS.f1Main.z0, DAIMARU_BOUNDS.f1Main.x1, DAIMARU_BOUNDS.f1Main.z1),
+  0,
+  4.35,
+  5.95,
+  rampsInBox(0, DAIMARU_BOUNDS.f1Main.x0, DAIMARU_BOUNDS.f1Main.z0, DAIMARU_BOUNDS.f1Main.x1, DAIMARU_BOUNDS.f1Main.z1),
+)
+room(
+  rectOutline(DAIMARU_BOUNDS.f2Bridge.x0, DAIMARU_BOUNDS.f2Bridge.z0, DAIMARU_BOUNDS.f2Bridge.x1, DAIMARU_BOUNDS.f2Bridge.z1),
+  0,
+  4.5,
+  5.95,
+)
+room(
+  rectOutline(DAIMARU_BOUNDS.f2Bridge.x0, DAIMARU_BOUNDS.f2Bridge.z0, DAIMARU_BOUNDS.f2Bridge.x1, DAIMARU_BOUNDS.f2Bridge.z1),
+  6,
+  4.35,
+  12.0,
+)
+room(
+  rectOutline(DAIMARU_BOUNDS.f2Main.x0, DAIMARU_BOUNDS.f2Main.z0, DAIMARU_BOUNDS.f2Main.x1, DAIMARU_BOUNDS.f2Main.z1),
+  6,
+  4.35,
+  12.0,
+)

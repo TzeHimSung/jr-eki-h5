@@ -58,6 +58,14 @@ import {
   firstAveSeats,
 } from './districts/underground/firstAvenueYaechikaLayout.ts'
 import {
+  daimaruAreas,
+  daimaruFixtures,
+  daimaruLanes,
+  daimaruObstacles,
+  daimaruRamps,
+  daimaruSeats,
+} from './districts/yaesu/daimaruLayout.ts'
+import {
   yaesuDeckAreas,
   yaesuDeckFixtures,
   yaesuDeckLanes,
@@ -95,6 +103,7 @@ export const start = { ...TOKYO_SPAWN }
 export const areas: Area[] = [
   ...concourseAreas,
   ...yaesuDeckAreas,
+  ...daimaruAreas,
   ...yaesuEastAreas,
   ...firstAveAreas,
   ...marunouchiAreas,
@@ -108,6 +117,7 @@ export const areas: Area[] = [
 export const obstacles: Rect[] = [
   ...concourseObstacles,
   ...yaesuDeckObstacles,
+  ...daimaruObstacles,
   ...yaesuEastObstacles,
   ...firstAveObstacles,
   ...marunouchiObstacles,
@@ -120,6 +130,7 @@ export const obstacles: Rect[] = [
 export const fixtures: Rect[] = [
   ...concourseFixtures,
   ...yaesuDeckFixtures,
+  ...daimaruFixtures,
   ...yaesuEastFixtures,
   ...firstAveFixtures,
   ...marunouchiFixtures,
@@ -133,6 +144,7 @@ export const fixtures: Rect[] = [
 export const ramps: Ramp[] = [
   ...concourseRamps,
   ...yaesuDeckRamps,
+  ...daimaruRamps,
   ...yaesuEastRamps,
   ...firstAveRamps,
   ...marunouchiRamps,
@@ -145,6 +157,7 @@ export const ramps: Ramp[] = [
 export const lanes: Lane[] = [
   ...concourseLanes,
   ...yaesuDeckLanes,
+  ...daimaruLanes,
   ...yaesuEastLanes,
   ...firstAveLanes,
   ...marunouchiLanes,
@@ -158,6 +171,7 @@ export const lanes: Lane[] = [
 export const lifts: LiftBank[] = [...tokyoLifts]
 export const seats: Seat[] = [
   ...yaesuDeckSeats,
+  ...daimaruSeats,
   ...yaesuEastSeats,
   ...firstAveSeats,
   ...marunouchiSeats,

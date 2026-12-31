@@ -76,6 +76,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { granstaArt },
     { gatesArt },
     { yaesuDeckArt },
+    { daimaruArt },
     { firstAvenueYaechikaArt },
     { marunouchiArt },
     { kitteArt },
@@ -97,6 +98,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./station/granstaArt.ts'),
     import('./station/gatesArt.ts'),
     import('./districts/yaesu/yaesuDeckArt.ts'),
+    import('./districts/yaesu/daimaruArt.ts'),
     import('./districts/underground/firstAvenueYaechikaArt.ts'),
     import('./districts/marunouchi/marunouchiArt.ts'),
     import('./districts/marunouchi/kitteArt.ts'),
@@ -121,6 +123,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateGransta = granstaArt(section('gransta'))
   const updateGates = gatesArt(section('gates'))
   const updateYaesuDeck = yaesuDeckArt(section('yaesu deck'))
+  const updateDaimaru = daimaruArt(section('daimaru tokyo'))
   const updateFirstAve = firstAvenueYaechikaArt(section('first ave & yaechika'))
   const updateMarunouchi = marunouchiArt(section('marunouchi & metro'))
   const updateKitte = kitteArt(section('kitte marunouchi'))
@@ -142,6 +145,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateGransta(0, p)
     updateGates(0, p)
     updateYaesuDeck(p)
+    updateDaimaru(p)
     updateFirstAve(p)
     updateMarunouchi(p)
     updateKitte(p)

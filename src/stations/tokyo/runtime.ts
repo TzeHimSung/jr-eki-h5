@@ -1,10 +1,15 @@
 import { createCityStationRuntime } from '../../kit/workers/runtime.ts'
+import { tokyoStreetMap } from './city/cityMapData.ts'
 import { tokyoManifest } from './manifest.ts'
 import { tokyoWorld } from './world.ts'
 
 export const openGraphics = createCityStationRuntime({
   world: tokyoWorld,
   assets: tokyoManifest.assets,
+  applyStreets: (_streets, streetMap) => {
+    streetMap.roads = [...tokyoStreetMap.roads]
+    streetMap.parks = [...tokyoStreetMap.parks]
+  },
   createDeviceWorker: () =>
     new Worker(new URL('./workers/device.worker.ts', import.meta.url), { type: 'module', name: 'device' }),
   createBoardsWorker: () =>

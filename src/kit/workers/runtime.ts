@@ -15,6 +15,7 @@ export interface CityStationRuntimeOptions {
     signal: AbortSignal,
     receive: (message: DeviceMessage) => void,
   ) => Promise<void>
+  readonly applyStreets?: (streets: UrbanData | undefined, streetMap: StreetMap) => void
   readonly createTraffic?: (streets: UrbanData | undefined, streetMap: StreetMap) => TrafficController
 }
 
@@ -38,6 +39,10 @@ export function createCityStationRuntime(options: CityStationRuntimeOptions) {
     createBoardsWorker: options.createBoardsWorker,
     createFallbackDevice: options.createFallbackDevice,
     applyStreets(streets, streetMap) {
+      if (options.applyStreets) {
+        options.applyStreets(streets, streetMap)
+        return
+      }
       if (!streets) return
       streetMap.roads = streets.street
       streetMap.parks = streets.landscape.filter((a) => ['water', 'park', 'grass', 'wood'].includes(a.type))

@@ -198,18 +198,17 @@ export function yaesuDeckArt(scene: T.Object3D): (pos: Pos) => void {
   // Wayfinding directory board near central deck
   atlas.addWall(184.74, y + 2.1, -6, 3.6, 1.2, Math.PI * 0.5, 1024, 260, 1024, 340)
 
-  // 4. North End Portal: Daimaru Tokyo 2F Deck Entrance (z = -118.25, facing +Z South)
+  // 4. North End Open Archway: GrandRoof 2F -> Walkable Daimaru Tokyo 2F Glazed Skybridge (z = -118, open x:[188,207.5]!)
   {
-    const px = 195.5
-    const pz = z0 - 0.22
-    b.block(px, y + 2.75, pz - 0.15, 22, 5.5, 0.32, 0x26201a, solid)
-    // Champagne gold portal surround & warm glazed automatic doors
-    b.block(px, y + 1.55, pz + 0.04, 8.8, 3.1, 0.08, 0x8cb4c4, glass)
-    for (const dx of [-4.6, -2.2, 2.2, 4.6]) {
-      b.block(px + dx, y + 1.55, pz + 0.06, 0.22, 3.1, 0.14, 0xc8a45c, steel)
-    }
-    b.block(px, y + 3.9, pz + 0.06, 12.4, 2.2, 0.18, 0x221c16, steel)
-    atlas.addWall(px, y + 3.9, pz + 0.17, 10.2, 2.0, 0, 0, 0, 1024, 240)
+    const px = 197.5
+    const pz = z0 - 0.04
+    // Framing west pier strictly outside open skybridge width x >= 188
+    b.block(186.6, y + 2.75, pz, 2.2, 5.5, 0.36, 0x26201a, solid)
+    b.block(207.72, y + 2.75, pz, 0.36, 5.5, 0.36, 0xc8a45c, steel)
+    // High overhead champagne-gold portal header (bottom y = 9.45 m -> 3.45 m clear walk-through headroom!)
+    b.block(px, y + 4.45, pz, 21.8, 2.0, 0.28, 0x221c16, steel)
+    b.block(px, y + 3.45, pz + 0.08, 21.4, 0.08, 0.06, 0xe8c87a, glow)
+    atlas.addWall(px, y + 4.45, pz + 0.16, 8.2, 1.9, 0, 0, 0, 1024, 240)
   }
 
   // 5. South End Portal: GranTokyo South Tower 2F Portal (z = +118.25, facing -Z North)

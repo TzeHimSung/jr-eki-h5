@@ -4,6 +4,7 @@ import test from 'node:test'
 import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
 import { controller } from '../../../src/core/controller.ts'
+import { overheard } from '../../../src/core/conversation.ts'
 import { landing, liftAt, liftStep } from '../../../src/core/lift.ts'
 import { atDestination, liftMarkers, matchesPlace, routeSummary } from '../../../src/core/map.ts'
 import { pedestrians } from '../../../src/core/pedestrians.ts'
@@ -103,8 +104,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 144 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 144)
+test('All 149 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 149)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -164,6 +165,10 @@ test('All 144 places have unique trilingual metadata, walkable footing, self-con
     { x: -187, y: 0, z: 209 },
     { x: -102, y: 0, z: 222 },
     { x: -102, y: -6, z: 222 },
+    { x: 243, y: -6, z: -106 },
+    { x: 242, y: 0, z: -112 },
+    { x: 214, y: 6, z: -122 },
+    { x: 255, y: 6, z: -96 },
     { x: -42, y: -12, z: 226 },
     { x: 20, y: -12, z: 249 },
   ]) {
@@ -352,9 +357,9 @@ test('All 10 elevated island platforms and 20 tracks obey exact elevations, dead
   }
 })
 
-test('All 23 barrier-free lifts enforce single-fare-zone isolation, opening sides, and reject non-opening calls', () => {
-  assert.equal(tokyoLifts.length, 23)
-  assert.equal(publicLifts.length, 11)
+test('All 24 barrier-free lifts enforce single-fare-zone isolation, opening sides, and reject non-opening calls', () => {
+  assert.equal(tokyoLifts.length, 24)
+  assert.equal(publicLifts.length, 12)
   assert.equal(paidLifts.length, 12)
   assert.deepEqual(
     publicLifts.map((l) => l.id),
@@ -370,6 +375,7 @@ test('All 23 barrier-free lifts enforce single-fare-zone isolation, opening side
       'midtownYaesuLift',
       'shinMaruLift',
       'maruBldgLift',
+      'daimaruLift',
     ],
   )
   assert.deepEqual(
@@ -470,15 +476,15 @@ test('All 23 barrier-free lifts enforce single-fare-zone isolation, opening side
     )
   }
 
-  // 2D map liftMarkers exposes all 64 landings across the 9 levels with accurate paid flags
+  // 2D map liftMarkers exposes all 67 landings across the 9 levels with accurate paid flags
   const markers = w.levels.flatMap((y) => liftMarkers(w.tokyoWorld, y))
   assert.equal(markers.length, expectedLandings)
-  assert.equal(markers.length, 64)
-  assert.equal(markers.filter((m) => !m.paid).length, 32)
+  assert.equal(markers.length, 67)
+  assert.equal(markers.filter((m) => !m.paid).length, 35)
   assert.equal(markers.filter((m) => m.paid).length, 32)
 })
 
-test('Controller executes all 126 directed lift trips (through & reverse exit) and rejects invalid/non-opening calls', async (t) => {
+test('Controller executes all 132 directed lift trips (through & reverse exit) and rejects invalid/non-opening calls', async (t) => {
   const { c, root, cam } = await makePlayer(t)
   c.toggleRun()
 
@@ -552,9 +558,9 @@ test('Controller executes all 126 directed lift trips (through & reverse exit) a
     }
   }
 
-  assert.equal(totalTrips, 126)
+  assert.equal(totalTrips, 132)
   assert.equal(throughTrips, 58)
-  assert.equal(reverseTrips, 68)
+  assert.equal(reverseTrips, 74)
 
   // Mid-ride warp cancels cabin isolation cleanly without altering running mode
   const chuo = paidLifts[0]
@@ -646,6 +652,11 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     'tokyoIntlForumB1',
     'shinMaruLift',
     'maruBldgLift',
+    'daimaruHoppeHall',
+    'daimaruSweetsGallery1f',
+    'daimaruSkybridge2f',
+    'daimaruLuxury2f',
+    'daimaruLift',
   ]
   for (const fromId of publicLandmarks) {
     for (const toId of publicLandmarks) {
@@ -695,7 +706,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 145 anchors (start + 144 places = 20,880 directed legs)
+  // 3. Full all-pairs check across all 150 anchors (start + 149 places = 22,350 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -709,7 +720,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 20880)
+  assert.equal(legs, 22350)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -745,8 +756,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 37 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 37)
+test('All 40 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 40)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -805,8 +816,8 @@ test('All 37 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 82 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 82)
+test('All 84 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 84)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -1356,4 +1367,58 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
     for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
     assert.equal(c.seated, undefined)
   }
+})
+
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 14 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+  // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
+  assert.ok(w.buildings.length >= 30, 'expected >= 30 building footprints, got ' + w.buildings.length)
+  const bIds = new Set()
+  for (const b of w.buildings) {
+    assert.ok(!bIds.has(b.id), 'duplicate building id: ' + b.id)
+    bIds.add(b.id)
+    assert.ok(b.ring.length >= 4 && b.top > 10, `invalid building ${b.id}`)
+    assert.ok(b.y > 24, `building ${b.id} base y must stay > 24 so camera boom never clips walkable interiors`)
+  }
+  assert.ok(w.streetMap.roads.length >= 10, 'expected >= 10 Tokyo avenues')
+  assert.ok(w.streetMap.parks.length >= 8, 'expected >= 8 Tokyo parks & water bodies')
+  assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
+  assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
+
+  // 2. 14 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 14)
+  const convIds = new Set()
+  const hear = overheard(w.conversations)
+  for (const group of w.conversations) {
+    assert.ok(!convIds.has(group.id), 'duplicate conversation id: ' + group.id)
+    convIds.add(group.id)
+    assert.ok(group.lines.length >= 3, `conversation ${group.id} lines`)
+    for (const ln of group.lines) {
+      assert.ok(ln['zh-CN'].trim() && ln.en.trim(), `conversation ${group.id} bilingual line`)
+    }
+    const members = w.meetingPoints.filter((m) => m.conversation === group.id)
+    assert.ok(members.length >= 3, `conversation ${group.id} expected >= 3 walkable speakers, got ${members.length}`)
+    for (const m of members) {
+      assert.equal(w.walkY(m.x, m.y, m.z, 0.45), m.y, `conversation ${group.id} speaker unwalkable`)
+    }
+    // Overheard helper emits valid bilingual line as visitor walks beside the circle
+    let heard
+    for (let sec = 0; sec <= 25 && !heard; sec += 0.25) {
+      heard = hear({ x: group.x, y: group.y, z: group.z }, sec)
+    }
+    assert.ok(heard && heard['zh-CN'] && heard.en, `conversation ${group.id} never triggered overheard()`)
+  }
+
+  // 3. Daimaru Tokyo B1-2F interior benches & seating
+  assert.ok(w.seats.length >= 165, 'expected >= 165 interactive seats across Phases 2-5, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('daimaru:')))
+  const { c } = await makePlayer(t)
+  const daimaruSeat = w.seats.find((s) => s.id.startsWith('daimaru:f2Skybridge'))
+  assert.ok(daimaruSeat)
+  c.warp(daimaruSeat.stand.x, daimaruSeat.stand.y, daimaruSeat.stand.z)
+  assert.equal(c.toggleSeat(), true)
+  for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+  assert.ok(c.seated)
+  assert.equal(c.toggleSeat(), true)
+  for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+  assert.equal(c.seated, undefined)
 })

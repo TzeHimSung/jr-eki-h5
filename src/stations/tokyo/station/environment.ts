@@ -102,7 +102,8 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-166, -157, 24, '#eef4ffb0')
       wash(-168, 209, 22, '#ffe0a888')
       wash(-102, 221, 28, '#e8f4ffc0')
-      // East Yaesu Promenade, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
+      // East Yaesu Promenade, Daimaru 1F, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
+      wash(248, -100, 26, '#fff2d6c0')
       for (let wz = -96; wz <= 116; wz += 24) wash(305, wz, 13, '#ffe8c870')
       wash(342, -52, 22, '#fff0d8b0')
       wash(342, 54, 22, '#fff0d8b0')
@@ -123,7 +124,8 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(188, 0, 16, '#fff0c8b8')
       wash(182, -74, 15, '#ffe6a8b0')
       wash(182, 74, 15, '#ffcca0a8')
-      // Yaechika Main Avenue & Metro M17 / Gyoko Gallery / KITTE B1 / Bus Terminal Area A & B washes
+      // Yaechika Main Avenue, Daimaru B1 Hoppe Town & Metro M17 / Gyoko Gallery / KITTE B1 / Bus Terminal Area A & B washes
+      wash(238, -96, 24, '#fff0d0b8')
       for (const yx of [226, 252, 278]) wash(yx, 0, 14, '#ffecd0b0')
       wash(-56, 0, 16, '#ffe4e0a0')
       for (const gx of [-102, -120, -136]) wash(gx, 0, 12, '#fff0d8a8')
@@ -166,6 +168,8 @@ function bakeFloor(y: number, bounds: T.Box3) {
           wash(196, gz, 12, '#fff0d49a')
         }
         wash(-104, 116, 24, '#fff0d498')
+        wash(214, -124, 18, '#fff2d8a8')
+        wash(255, -100, 26, '#fff2d8b8')
         wash(342, -52, 22, '#fff0d8a8')
         wash(342, 54, 22, '#ffebd0b8')
       }
@@ -424,6 +428,16 @@ function localFinish(y: number) {
       glaze=shinkansen?.60:.54;
       grout=.54;
       trim=0.;
+    }else if((p.x>=214. && p.x<234. && p.y>= -108. && p.y<= -76.) || (p.x>=234. && p.x<=276. && p.y>= -124. && p.y<= -76.)){
+      // 5a-0. Daimaru Tokyo 1F Confectionery Gallery: polished warm champagne-ivory marble
+      tile=p/vec2(.84,.84);
+      float dSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      vec3 col=vec3(1.03,.99,.92)*(.95+.08*dSpeck);
+      if(abs(p.y+100.)<.22) col*=vec3(.78,.68,.52);
+      diffuseColor.rgb*=col;
+      glaze=.64;
+      grout=.42;
+      trim=0.;
     }else if(p.x>=214. && p.x<=296. && abs(p.y)<66.){
       // 5a. Sotobori-dori Signalized Crosswalks: crisp dark asphalt + bright white zebra crosswalk bars!
       tile=p/vec2(2.4,1.2);
@@ -560,6 +574,16 @@ function localFinish(y: number) {
       diffuseColor.rgb*=col;
       glaze=.56;
       grout=.50;
+      trim=0.;
+    }else if(p.x>214. && p.x<=260. && p.y<= -80.){
+      // B1 Daimaru Tokyo Hoppe Town: warm golden-ivory department depachika travertine
+      tile=p/.66;
+      float dSpeck=fract(dot(floor(tile),vec2(.419,.691)));
+      vec3 col=vec3(1.03,.97,.88)*(.95+.08*dSpeck);
+      if(abs(p.y+96.)<.24) col*=vec3(.76,.64,.46);
+      diffuseColor.rgb*=col;
+      glaze=.62;
+      grout=.44;
       trim=0.;
     }else if(p.x>=304.){
       // B1 Bus Terminal Tokyo Yaesu Area A & B Concourse: crisp transit terrazzo + blue/teal guide runner
@@ -699,6 +723,17 @@ function localFinish(y: number) {
       diffuseColor.rgb*=col;
       glaze=.42;
       grout=.52;
+      trim=0.;
+    }else if((groundPos.x>=207.5 && groundPos.x<=276.) || (groundPos.x>=188. && groundPos.y<= -118.)){
+      // Daimaru Tokyo 2F Glazed Skybridge & Luxury Cosmetics Gallery: gleaming champagne marble
+      vec2 p=groundPos;
+      tile=p/vec2(.88,.88);
+      float dTone=fract(dot(floor(tile),vec2(.419,.731)));
+      vec3 col=vec3(1.02,.98,.91)*(.95+.08*dTone);
+      if(abs(p.y+124.)<.22) col*=vec3(.76,.66,.50);
+      diffuseColor.rgb*=col;
+      glaze=.66;
+      grout=.40;
       trim=0.;
     }else if(groundPos.x>=184.){
       // Yaesu GrandRoof 2F Pedestrian Deck: multi-tone charcoal/silver rectangular stone pavers (matching 1f_2f_granroof_04.jpg!)
