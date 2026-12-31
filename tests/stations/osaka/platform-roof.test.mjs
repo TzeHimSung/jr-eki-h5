@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Raycaster, Scene, Vector3 } from 'three'
+import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import { contains, across, along, localPoint } from '../../../src/core/world.ts'
 import * as rail from '../../../src/stations/osaka/rail/rail.ts'
 import { ramps, fixtures } from '../../../src/stations/osaka/layout.ts'
@@ -15,6 +15,57 @@ scene.updateMatrixWorld(true)
 delete globalThis.document
 
 const island = (n) => scene.getObjectByName('island-' + n)
+test('both canopy wings carry paired PA grilles and domes above the aisle, with drains seated at slab level', () => {
+  for (const p of rail.platforms.filter(p => p.y > 0)) {
+    const speakers = [], cameras = [], drains = []
+    const m = new Matrix4()
+    island(p.number).traverse(o => {
+      if (!o.isInstancedMesh) return
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m)
+        const [x, y, z] = m.elements.slice(12, 15)
+        const size = new Vector3().setFromMatrixScale(m)
+        if (o.material.name === 'JR perforated metal' && y > 3 && size.y > 0.15) speakers.push({ x, y })
+        if (o.geometry.name === 'Canopy CCTV dome') cameras.push({ x, y })
+        if (o.geometry.parameters?.radialSegments === 16 && size.y > 4 && size.x > 0.08) {
+          assert.ok(Math.abs(y - size.y / 2) < 0.001)
+          drains.push({ x, z })
+        }
+      }
+    })
+    assert.equal(speakers.length, 2 * cameras.length)
+    for (const devices of [speakers, cameras]) {
+      assert.ok(devices.every(d => d.y > 3.5))
+      for (const [start, end] of [[p.from, -12], [34, p.to]]) {
+        const xs = devices.map(d => d.x).filter(x => x > start && x < end).sort((a, b) => a - b)
+        const gaps = [start, ...xs, end]
+        assert.ok(gaps.slice(1).every((x, i) => x - gaps[i] < 33), [p.number, ...gaps].join('/'))
+      }
+    }
+    for (const post of rail.platformPosts.filter(f => f.number === p.number && Math.abs(f.x) > 90)) {
+      assert.ok(drains.some(d => Math.hypot(d.x - post.x, d.z - post.z) < 0.3), [post.number, post.x].join('/'))
+    }
+  }
+})
+
+test('coping and comb strips follow both curves without replacing the tactile paving or crossing the track', () => {
+  for (const t of rail.tracks) {
+    const root = island(t.number - (t.number % 2 === 0 ? 1 : 0))
+    const edge = root.children.filter(m => ['JR flamed granite', 'JR matte rubber'].includes(m.material?.name))
+    for (const s of [t.start + 0.7, -13.2, t.end - 0.7]) {
+      const surface = lateral => {
+        const { x, z } = rail.trackAt(t, s, t.side * lateral)
+        return new Raycaster(new Vector3(x, t.y + 0.06, z), new Vector3(0, -1, 0), 0, 0.16)
+          .intersectObjects(edge, false)[0]?.object.material.name
+      }
+      assert.equal(surface(1.586), 'JR flamed granite', [t.number, s].join('/'))
+      assert.equal(surface(1.558), 'JR matte rubber', [t.number, s].join('/'))
+      assert.equal(surface(1.51), undefined)
+      assert.equal(surface(1.82), undefined)
+    }
+  }
+})
+
 function beams(n, x, z) {
   const p = rail.platformAt(
     rail.platforms.find((p) => p.number === n),

@@ -6,10 +6,9 @@ const spot = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const reveal = 0x403e3c
 const trim = 0xa59783
 
-// Brushed metal catches light at grazing angles. Paint the slow changes of
-// tone once; use real returns at edges rather than relief on every rib.
-export function ribbedMetal(name: string, tones: string[], step: number, across = false, makeMap = canvas) {
-  const map = makeMap(1024, 1024, (c) => {
+// Module finishes keep their texture identities when a visit releases the pixels.
+export function ribbedMetal(name: string, tones: string[], step: number, across = false) {
+  const map = moduleCanvas(1024, 1024, (c) => {
     const rng = random(63)
     c.scale(2, 2)
     const g = c.createLinearGradient(0, 0, 63, 512)
@@ -25,21 +24,44 @@ export function ribbedMetal(name: string, tones: string[], step: number, across 
       c.fillRect(0, i, 512, 1)
     }
     for (let y = 0; y < 512; y += step) {
-      c.fillStyle = '#190e0694'
+      c.fillStyle = '#190e0650'
       c.fillRect(0, y, 512, 2)
-      c.fillStyle = '#fff6e96b'
+      c.fillStyle = '#fff6e935'
       c.fillRect(0, y + 2, 512, 1)
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshBasicMaterial({ name, map })
+  // One cross-section suffices along the entire extrusion. In the rotated
+  // canvas the original downward Y axis points towards decreasing U.
+  const w = across ? 1024 : 1, h = across ? 1 : 1024
+  const normalMap = moduleCanvas(w, h, c => {
+    const profile = c.createImageData?.(w, h)
+    if (!profile?.data?.length) return
+    for (let i = 0; i < 1024; i++) {
+      const p = (across ? 1023 - i : i) + 0.5
+      const d = (p + step - 2) % (2 * step) - step
+      const slope = Math.abs(d) < 3 ? 0.65 * Math.sin(Math.PI * d / 3) : 0
+      const nz = 1 / Math.hypot(1, slope)
+      const n = 127.5 * (1 + slope * nz)
+      profile.data.set([across ? n : 128, across ? 128 : n, 127.5 * (1 + nz), 255], i * 4)
+    }
+    c.putImageData(profile, 0, 0)
+  })
+  normalMap.colorSpace = T.NoColorSpace
+  normalMap.wrapS = normalMap.wrapT = T.RepeatWrapping
+  normalMap.repeat = map.repeat
+  return new T.MeshStandardMaterial({ name, map, normalMap, roughness: 0.34, metalness: 0.72 })
 }
+
+const graphite = ribbedMetal('Atrium graphite soffit', ['#514d4b', '#615d59', '#514d4b'], 8)
+const silver = ribbedMetal('Atrium silver soffit', ['#797572', '#a59a90', '#797572'], 8, true)
 
 const panel = new T.MeshStandardMaterial({
   name: 'Atrium champagne panels',
   roughness: 0.48,
   metalness: 0.33,
   emissive: 0x504235,
+  emissiveIntensity: 0.18,
   map: moduleCanvas(256, 384, (c) => {
     const rng = random(123)
     const g = c.createLinearGradient(0, 0, 80, 384)
@@ -157,8 +179,7 @@ function spotLight(b: Batch, x: number, y: number, z: number) {
 
 export function ovalSoffit(b: Batch, shape: T.Shape) {
   const y = 16.847
-  const metal = ribbedMetal('Atrium graphite soffit', ['#514d4b', '#615d59', '#514d4b'], 8)
-  cover(b, new T.ShapeGeometry(shape, 24), y, metal)
+  cover(b, new T.ShapeGeometry(shape, 24), y, graphite)
   // A folded aluminium reveal runs around the half-ellipse, then turns
   // into the two straight returns on the sides of the flight.
   for (let i = 0; i < 48; i++) {
@@ -200,9 +221,8 @@ export function upperCrossing(b: Batch, x0: number, x1: number, z: number, depth
   const y = 24.79,
     x = (x1 + x0) * 0.5,
     w = x1 - x0
-  const metal = ribbedMetal('Atrium silver soffit', ['#797572', '#a59a90', '#797572'], 8, true)
-  metal.map!.repeat.set(w / 4, 1)
-  b.block(x, y, z + depth / 2, w, depth, 1, 0xffffff, metal, 0, Math.PI / 2, 0, plane)
+  silver.map!.repeat.set(w / 4, 1)
+  b.block(x, y, z + depth / 2, w, depth, 1, 0xffffff, silver, 0, Math.PI / 2, 0, plane)
   for (const offset of [0.17, depth - 0.17]) {
     b.block(x, y - 0.025, z + offset, w, 0.069, 0.169, 0x594e43, steel)
     b.block(x, y - 0.061, z + offset, w, 0.018, 0.051, 0xaf9a7e, steel)
@@ -212,7 +232,7 @@ export function upperCrossing(b: Batch, x0: number, x1: number, z: number, depth
     for (const v of [1.22, 3.54]) spotLight(b, u, y, z + v)
     if (i % 3 === 0) {
       b.block(u, y - 0.011, z + 2.38, 0.52, 0.026, 0.52, reveal, steel)
-      b.block(u, y - 0.019, z + 2.38, 0.499, 0.022, 0.499, 0xe5e0db, metal)
+      b.block(u, y - 0.019, z + 2.38, 0.499, 0.022, 0.499, 0xe5e0db, silver)
     }
   }
   const panels = new T.MeshBasicMaterial({

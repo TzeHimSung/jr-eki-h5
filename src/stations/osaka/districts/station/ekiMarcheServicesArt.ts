@@ -1,12 +1,12 @@
-import type { Group } from 'three'
-import { glass, glow, steel } from '../../../../core/art.ts'
+import type { Group, Material } from 'three'
+import { glass, glow, label, steel } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { automaticDoor } from '../../station/publicDoor.ts'
 import { equipmentArt } from '../../station/publicEquipmentArt.ts'
 import { diningFurniture } from '../../station/diningFurniture.ts'
 import { exchangeKiosk } from '../../station/currencyExchange.ts'
 import { cooler, snacks } from '../../station/jrKonbini.ts'
-import { drawPictogram } from '../../signage/index.ts'
+import { drawPictogram, signMaterial } from '../../signage/index.ts'
 import { Shop, downlight, glaze, plaque, print, windowGlass, wood } from '../interiors/interiorArt.ts'
 import { ekiEntrances, screens, type EkiServices, type Lobby } from './ekiMarchePublic.ts'
 
@@ -18,7 +18,38 @@ const charcoal = 0x332f2b,
 const side = Math.PI / 2,
   west = -side
 
-function mallDoors(b: Shop) {
+type Entrance = (typeof ekiEntrances)[number]
+type PortalSign = (w: number, h: number, entry: Entrance) => Material
+
+function directory(p: Shop, e: Entrance) {
+  // Use the return wall, not the parked leaf. At 1 the other side
+  // carries ACCEA's window; 3 has a narrow glazed bakery frontage.
+  if (e.n === 3) return
+  const x = (e.n === 1 ? 1 : -1) * (e.width / 2 + 0.48)
+  const ink = '#453328'
+  const face = signMaterial('eki-directory-' + e.n, 0.584, 1.03, (c, w, h) => {
+    c.fillStyle = '#fff8ea'
+    c.fillRect(0, 0, w, h)
+    c.fillStyle = ink
+    c.fillRect(0, 0, w, h * 0.176)
+    label(c, 'EKI MARCHÉ OSAKA', w / 2, h * 0.062, w * 0.074, '#fffef2', 770, 'center', w * 0.9)
+    label(c, '1F   フロアガイド', w / 2, h * 0.126, w * 0.066, '#ffdfac', 650, 'center')
+    for (const row of ekiEntrances) {
+      const y = h * (0.243 + (row.n - 1) * 0.113)
+      c.fillStyle = row === e ? '#ac4934' : '#725849'
+      c.fillRect(w * 0.06, y - w * 0.067, w * 0.134, w * 0.134)
+      label(c, String(row.n), w * 0.127, y, w * 0.08, '#fffaf2', 740, 'center')
+      label(c, row.to, w * 0.243, y, w * 0.067, ink, 650, 'left', w * 0.7)
+    }
+    label(c, '現在地   入口 ' + e.n, w / 2, h * 0.933, w * 0.077, '#a03627', 740, 'center')
+  }, { pxPerMeter: 460, theme: 'oscLight', role: 'eki-directory', texts: ekiEntrances.map(row => row.to) })
+  for (const h of [1.12, 1.92]) p.block(x, h, 0.068, 0.46, 0.045, 0.117, bronze, steel)
+  p.block(x, 1.52, 0.137, 0.658, 1.108, 0.048, charcoal, steel)
+  p.wall(x, 1.52, 0.176, 0.584, 1.03, 0, face)
+  p.block(x, 2.061, 0.161, 0.616, 0.017, 0.036, amber, glow)
+}
+
+function mallDoors(b: Shop, header: PortalSign) {
   for (const f of screens) {
     const p = b.at(f),
       w = f.width
@@ -38,11 +69,16 @@ function mallDoors(b: Shop) {
       h = e.height,
       low = h <= 2.8
     const head = low ? 2.236 : 2.609
+    const faceW = w - 0.213, faceH = low ? 0.346 : 0.681
+    const y = low ? 2.489 : 3.094
+    const sign = header(faceW, faceH, e)
+    directory(p, e)
     for (const s of [-1, 1]) {
       const x = s * (w / 2 - 0.087)
       p.block(x, h / 2, 0, 0.162, h - 0.019, 0.21, charcoal, steel)
-      p.block(x, h / 2, s * 0.11, 0.115, h - 0.127, 0.028, oak, wood)
-      p.block(x - s * 0.071, head / 2, 0, 0.016, head, 0.224, amber, glow)
+      p.block(x, head / 2, 0.129, 0.15, head - 0.032, 0.06, oak, wood)
+      p.block(x - s * 0.054, head / 2, 0.168, 0.028, head - 0.106, 0.031, amber, glow)
+      p.block(x, 0.108, 0.047, 0.177, 0.216, 0.28, bronze, steel)
       // Hinged leaves parked along the sides as at the southern BIO-RAL entrance.
       const leaf = p.at({ x: x - s * 0.012, z: 0, yaw: -s * side })
       leaf.block(0, 1.153, 0, 1.095, 2.21, 0.035, 0xabc9cf, glass)
@@ -52,21 +88,17 @@ function mallDoors(b: Shop) {
       }
       leaf.block(0, 1.039, 0, 1.071, 0.069, 0.06, bronze, steel)
       leaf.stamp(plaque(String(e.n), 'ENTRANCE', '#47292a', '#f0ebe4', 76, 104), 0.23, 1.478, 0.026, 0.239, 0.299)
-      p.stamp(
-        plaque('EKI MARCHÉ', 'OSAKA  /  ' + e.n, '#e4d9c4', '#42312b', 414, 99),
-        0,
-        head + (low ? 0.239 : 0.328),
-        s * 0.143,
-        Math.min(w - 0.224, 2.775),
-        low ? 0.411 : 0.512,
-        s < 0 ? Math.PI : 0,
-      )
+      p.wall(0, y, s > 0 ? 0.456 : -0.161, faceW, faceH, s < 0 ? Math.PI : 0, sign)
     }
-    p.block(0, (h + head) / 2, 0, w, h - head, 0.268, charcoal, steel)
-    p.block(0, head - 0.015, 0, w - 0.275, 0.038, 0.166, 0xfff4d2, glow)
-    if (!low)
-      for (let i = 0; i < 16; i++)
-        p.block((i / 15 - 0.5) * (w - 0.158), h - 0.222, 0, 0.052, 0.37, 0.274, 0x93836d, steel)
+    p.block(0, (h + head) / 2, 0.119, w - 0.018, h - head, 0.526, charcoal, steel)
+    p.block(0, y, 0.406, faceW + 0.081, faceH + 0.074, 0.069, bronze, steel)
+    const n = Math.ceil(w / 0.096)
+    for (let i = 0; i < n; i++) {
+      const u = w * ((i + 0.5) / n - 0.5)
+      p.block(u, head - 0.016, 0.218, 0.058, 0.042, 0.51, oak, wood)
+      if (!low) p.block(u, h - 0.138, 0.392, 0.061, 0.235, 0.068, oak, wood)
+    }
+    p.block(0, head - 0.047, 0.392, w - 0.291, 0.027, 0.047, amber, glow)
     p.block(0, 0.035, 0, w - 0.215, 0.018, 0.344, 0xb7aba0, steel)
   }
 }
@@ -219,9 +251,9 @@ function sevenInterior(b: Shop, pub: EkiServices) {
   exchangeKiosk(b.at(pub.exchange))
 }
 
-export function publicServiceArt(group: Group, pub: EkiServices) {
+export function publicServiceArt(group: Group, pub: EkiServices, header: PortalSign) {
   const shop = new Shop(group)
-  mallDoors(shop)
+  mallDoors(shop, header)
   facilityDoors(shop, pub)
   vendors(shop, pub)
   sevenInterior(shop, pub)

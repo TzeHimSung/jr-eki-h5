@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { glow, label, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { beltDirections, type Pos } from '../../../core/world.ts'
 import { Shop, downlight, pi, plaque, print, side } from '../districts/interiors/interiorArt.ts'
 import { amenities, escalatorBanks, type EscalatorBank } from './midoBeltsLayout.ts'
@@ -186,11 +187,11 @@ function well(b: Shop, site: EscalatorBank) {
     [0, -1.068],
     [6, l + 1.08],
   ]) {
-    b.block(0, h + 0.021, v, 2 * w - 0.185, 0.031, 0.409, 0xe1af28)
+    b.block(0, h + 0.021, v, 2 * w - 0.185, 0.031, 0.409, 0xeded28, jrPbr().tactilePbr)
     const n = Math.floor((2 * w - 0.293) / 0.094)
     for (let i = 0; i <= n; i++)
       for (let k = -2; k <= 2; k++)
-        b.block((i - 0.5 * n) * 0.094, h + 0.043, v + k * 0.082, 0.031, 0.016, 0.031, 0xffdb57)
+        b.block((i - 0.5 * n) * 0.094, h + 0.043, v + k * 0.082, 0.031, 0.016, 0.031, 0xffff57, jrPbr().tactilePbr)
   }
   overhead(b, site)
   if (site.triple && (n === 5 || n === 7)) jrEscalatorPosters(b, n, w)
@@ -273,10 +274,10 @@ function restroom(b: Shop, a: (typeof amenities)[number]) {
         i === j ? color : 0x777472,
       )
   tactile(b, opening - 0.822, 0.058, opening - 0.822, 4.634)
-  b.block(opening - 0.312, 0.022, 2.217, 1.579, 0.029, 0.401, 0xe2af28)
+  b.block(opening - 0.312, 0.022, 2.217, 1.579, 0.029, 0.401, 0xeeed28, jrPbr().tactilePbr)
   for (let i = -9; i <= 9; i++)
     for (let j = -2; j <= 2; j++)
-      b.block(opening - 0.312 + i * 0.078, 0.041, 2.217 + j * 0.071, 0.028, 0.012, 0.028, 0xffda52)
+      b.block(opening - 0.312 + i * 0.078, 0.041, 2.217 + j * 0.071, 0.028, 0.012, 0.028, 0xffff52, jrPbr().tactilePbr)
 }
 
 const sugar = 0xfffcf2
@@ -294,10 +295,10 @@ export function midoBeltArt(scene: T.Scene) {
   tactile(b, 73.901, 27.042, 78.851, 27.042)
   tactile(b, 73.901, 27.042, 73.901, 27.843)
   for (const z of [-44.643, ...amenities.map((a) => a.z - a.opening + 0.822), 27.042]) {
-    b.block(78.851, 0.038, z, 0.583, 0.018, 0.583, 0xe4b13a)
+    b.block(78.851, 0.038, z, 0.583, 0.018, 0.583, 0xf0f03a, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
-        b.block(78.851 + i * 0.078, 0.051, z + j * 0.078, 0.034, 0.014, 0.034, 0xffdd53)
+        b.block(78.851 + i * 0.078, 0.051, z + j * 0.078, 0.034, 0.014, 0.034, 0xffff53, jrPbr().tactilePbr)
   }
   const fine = b.compile()
   return (p: Pos) => {

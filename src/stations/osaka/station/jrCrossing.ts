@@ -404,7 +404,7 @@ export function jrCrossing(g: T.Group) {
     stock(b)
   }
   const fine = batch.compile()
-  const doors = market.sliders.map((leaf) => automaticDoor(g, { ...leaf, height: 1.989, stripe: 0x2b865b }))
+  const doors = market.sliders.map((leaf) => automaticDoor(g, { ...leaf, height: 1.989, stripe: 0x2b865b, inset: true }))
   return (time: number, p: Pos) => {
     fine.visible = Math.abs(p.x + 71.5) < 58 && Math.abs(p.z - 11.6) < 33 && p.y > 1 && p.y < 6.18
     for (const door of doors) door(p)

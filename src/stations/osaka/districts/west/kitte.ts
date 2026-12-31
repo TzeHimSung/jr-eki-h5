@@ -20,13 +20,119 @@ import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } f
 import type { Point } from '../../../../core/world.ts'
 import { oscRetailPbr } from '../oscSharedArt.ts'
 import { curtainWall, glazedStrip, wallRuns } from '../interiors/office.ts'
-import { jpFootprint, kittePockets, kitteTree } from './westLayout.ts'
+import { jpFootprint, kitteChocolate, kitteMullion, kitteNorthBays, kittePockets, kitteTree } from './westLayout.ts'
 
 const stone = 0xdbd8cc,
   bronze = 0x50433d,
   white = 0xf2eee1
 const plate = (name: string, sub: string, w: number, h: number, theme: SignThemeId = 'kitte') =>
   umedaFaceMaterial({ jp: name, en: sub || undefined, align: 'center' }, w, h, theme, `KITTE ${name}`)
+
+const northCanopy = { x: -216, width: 25.8 }
+const displayGlass = glass.clone()
+displayGlass.name = 'KITTE north low-iron glass'
+displayGlass.opacity = 0.135
+displayGlass.metalness = 0.18
+displayGlass.side = T.FrontSide
+
+function northWindows(parent: T.Group) {
+  const g = new T.Group()
+  g.name = 'KITTE north frontage'
+  parent.add(g)
+  const b = new Batch(g), pbr = oscRetailPbr()
+  const handle = new T.TorusGeometry(0.09, 0.012, 6, 16, Math.PI)
+  const porcelain = new T.CylinderGeometry(0.5, 0.34, 1, 16)
+  const lighting = canvas(384, 512, (c) => {
+    c.fillStyle = '#74503c'
+    c.fillRect(0, 0, 384, 512)
+    for (const x of [94, 290]) {
+      const wash = c.createRadialGradient(x, 47, 0, x, 165, 319)
+      wash.addColorStop(0, '#fff8d9')
+      wash.addColorStop(0.38, '#f6c98cc9')
+      wash.addColorStop(1, '#b26a3700')
+      c.fillStyle = wash
+      c.fillRect(0, 0, 384, 512)
+    }
+    c.fillStyle = '#59302120'
+    for (let u = 0; u < 384; u += 16) c.fillRect(u, 0, 1, 512)
+  })
+  const backing = new T.MeshBasicMaterial({ name: 'KITTE vitrine wash', map: lighting })
+  const goods = [0xb75c3b, 0xe9d9bb, 0x305953, 0x87424b, 0xce9354, 0x453b42]
+  const fascia = ['KITTE OSAKA', 'JP TOWER OSAKA · KITTE'].map(t => plate(t, '', 3.52, 0.414))
+
+  // Meet the existing entrance canopy, including the span above THE
+  // CORNER's own awnings. The station arcade has a lower lid at 4.05 m.
+  for (const [a, end] of [[jpFootprint[1][0], northCanopy.x - northCanopy.width / 2],
+    [northCanopy.x + northCanopy.width / 2, jpFootprint[2][0]]]) {
+    const x = (a + end) / 2, w = end - a
+    b.block(x, 5.206, 49.609, w, 0.228, 2.804, 0xffffff, pbr.champagneLimestone)
+    b.block(x, 5.14, 48.152, w, 0.334, 0.148, bronze, steel)
+    b.block(x, 4.965, 48.213, w - 0.04, 0.037, 0.085, 0xffdea8, glow)
+    const n = Math.ceil(w / 2.56)
+    for (let i = 0; i < n; i++) {
+      const u = a + (i + 0.5) * w / n
+      if (u >= -232) continue
+      b.pipe(u, 5.052, 48.96, u, 5.098, 48.96, 0.236, bronze, steel)
+      b.pipe(u, 5.042, 48.96, u, 5.056, 48.96, 0.175, warm, glow)
+    }
+  }
+
+  for (const [i, { x, width, z0, z1 }] of kitteNorthBays.entries()) {
+    const arcade = x + width / 2 > -232
+    const top = arcade ? 3.905 : 5.078, glassTop = top - 0.601
+    const center = (z0 + z1) / 2, depth = z1 - z0, inner = width - 0.538
+    // Keep the real shop interior on the other side of a finished backing.
+    b.block(x, 2.65, z1 - 0.032, width - 0.012, 5.29, 0.064, 0xffffff, pbr.walnut)
+    if (arcade) b.block(x, 4.669, center, width - 0.016, 1.111, depth - 0.17, 0xffffff, pbr.champagneLimestone)
+    b.block(x, 0.119, center, width - 0.009, 0.238, depth - 0.018, bronze, steel)
+    b.block(x, 0.256, center, width - 0.041, 0.048, depth - 0.074, 0xffffff, pbr.brushedBronze)
+    for (const side of [-1, 1]) {
+      const px = x + side * (width / 2 - 0.131)
+      b.block(px, (top + 0.237) / 2, center, 0.247, top - 0.237, depth - 0.004, 0xffffff, pbr.champagneLimestone)
+      for (const h of [0.94, 2.32, 3.69]) b.block(px, h, z0 + 0.004, 0.244, 0.012, 0.014, 0x938678)
+      b.block(px - side * 0.094, (top + 0.28) / 2, z0 + 0.012, 0.024, top - 0.34, 0.04, bronze, steel)
+    }
+    b.block(x, top - 0.288, z0 + 0.243, inner + 0.022, 0.576, 0.456, 0xffffff, pbr.walnut)
+    b.block(x, glassTop + 0.016, z0 + 0.12, inner + 0.018, 0.038, 0.215, 0xffe4b6, glow)
+    if (i % 3 !== 0 || arcade) b.wall(x, top - 0.282, z0 + 0.006, 3.52, 0.414, Math.PI, fascia[i % 2])
+    if (arcade) {
+      b.block(x, 3.939, z0 - 0.311, width - 0.025, 0.125, 0.771, bronze, steel)
+      for (const s of [-1, 1]) b.pipe(x + s * 1.41, 3.858, z0 - 0.36, x + s * 1.41, 3.89, z0 - 0.36, 0.169, warm, glow)
+    }
+    const h = glassTop - 0.28, y = 0.28 + h / 2
+    b.wall(x, y, z0 + 0.109, inner, h, Math.PI, displayGlass)
+    b.wall(x, y, z1 - 0.071, inner, h, Math.PI, backing)
+    for (const s of [-1, -1 / 3, 1 / 3, 1])
+      b.block(x + s * inner / 2, y, z0 + 0.098, 0.063, h, 0.157, bronze, steel)
+    for (const side of [-1, 1]) {
+      const u = x + side * inner * 0.241
+      const cafe = side === (i % 2 ? -1 : 1)
+      const span = inner * 0.412
+      for (const dx of [-1, 1])
+        b.block(u + dx * span / 2, 1.568, z0 + 0.432, 0.037, 2.594, 0.063, bronze, steel)
+      for (let shelf = 0; shelf < 3; shelf++) {
+        const v = 0.624 + shelf * 0.718 + (cafe ? 0.164 : 0)
+        b.block(u, v, z0 + 0.365, span, 0.062, 0.287, 0xffffff, pbr.warmOak)
+        b.block(u, v - 0.038, z0 + 0.266, span - 0.058, 0.019, 0.051, 0xffd392, glow)
+        for (let j = -1; j <= 1; j++) {
+          const a = u + j * span * 0.304, z = z0 + 0.351
+          const tone = goods[(i + shelf + j + 1) % goods.length]
+          if (cafe) {
+            b.pipe(a, v + 0.031, z, a, v + 0.055, z, 0.222, white)
+            b.block(a, v + 0.132, z, 0.162, 0.155, 0.162, tone, solid, 0, 0, 0, porcelain)
+            b.block(a + 0.071, v + 0.14, z, 0.55, 0.55, 0.55, tone, solid, 0, 0, -Math.PI / 2, handle)
+          } else {
+            const tall = j ? 0.226 : 0.298
+            b.block(a, v + 0.031 + tall / 2, z, 0.314, tall, 0.143, tone)
+            b.block(a, v + 0.031 + tall, z, 1, 1, 1, 0x533c33, solid, 0, 0, 0, handle)
+            b.block(a, v + tall * 0.72, z - 0.074, 0.061, 0.036, 0.012, 0xe6bf83, steel)
+          }
+        }
+      }
+    }
+  }
+  b.finish(175)
+}
 
 let cachedCurtainGlass: T.MeshStandardMaterial | null = null
 function kitteCurtainGlass() {
@@ -205,13 +311,13 @@ export function jpTower(g: T.Group) {
     }
   b.wall(-200.82, 129.93, 84, 22.8, 3.8, Math.PI / 2, plate('JP TOWER OSAKA', '', 22.8, 3.8, 'sky'))
   // A deep canopy over the doorway opposite JR West Gate.
-  b.block(-216, 5.73, 50.12, 25.8, 0.59, 4.68, 0xb4b7b7, steel)
-  b.block(-216, 5.41, 48.07, 25.7, 0.095, 0.47, warm, glow)
+  b.block(northCanopy.x, 5.73, 50.12, northCanopy.width, 0.59, 4.68, 0xb4b7b7, steel)
+  b.block(northCanopy.x, 5.41, 48.07, northCanopy.width - 0.1, 0.095, 0.47, warm, glow)
   for (const [lo, hi] of kittePockets) {
     const n = Math.round((hi - lo) / 2.42)
     for (let j = 0; j <= n; j++) {
       const x = lo + ((hi - lo) * j) / n
-      b.block(x, 2.653, 51.13, 0.094, 5.306, 0.12, bronze, steel)
+      b.block(x, 2.653, 51.13, kitteMullion, 5.306, 0.12, bronze, steel)
       if (j === n) break
       const w = (hi - lo) / n
       b.block(x + w / 2, 2.66, 51.13, w - 0.055, 5.29, 0.063, 0x91bac7, glass)
@@ -701,10 +807,11 @@ function retailBox(
 }
 export function kitte(g: T.Group) {
   const b = new Batch(g)
+  northWindows(g)
   historicCube(g)
   information(b)
   signing(b)
-  retailBox(b, -259, 0, 57.2, 11, 12.4, ['カカオティエゴカン'], 0)
+  retailBox(b, kitteChocolate.x, 0, kitteChocolate.z, kitteChocolate.width, kitteChocolate.depth, ['カカオティエゴカン'], 0)
   retailBox(b, -197, 0, 56.5, 28, 10, ['TOBI SHOP', 'ファレットフルール'], 0)
   retailBox(b, -186, 0, 81, 12, 32, ['FOXEY', 'MIKIMOTO'], -1)
   retailBox(b, -240, 0, 58, 24, 13, ['La Pâtisserie TEISHABA'], 0)

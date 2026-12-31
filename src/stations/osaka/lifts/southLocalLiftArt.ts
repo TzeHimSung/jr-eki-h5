@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { southLocalLift, southLocalLiftYaw } from './southLocalLiftLayout.ts'
@@ -161,7 +162,7 @@ export function southLocalLiftArt(scene: T.Scene) {
     )
 
     // Tactile warning pad
-    b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xe4b331)
+    b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
     b.finish(105)
 
     const leafGeo = new T.BoxGeometry(0.86, doorH - 0.04, 0.046)

@@ -41,10 +41,12 @@ import { eastDistrict } from './districts/east/east.ts'
 import { northReturn } from './station/midoNorth.ts'
 import { midoStreetArt } from './station/midoStreet.ts'
 import { halls } from './station/halls.ts'
+import { concourseDoors } from './station/publicDoor.ts'
 import type { ExhibitCue } from '../../core/exhibit.ts'
 import { wayfinding } from './signage/wayfinding.ts'
 import { parkBenches } from './districts/north/northFixtures.ts'
 import { northDistrict } from './districts/north/northDistrict.ts'
+import { perimeter1fArt } from './station/perimeter1fArt.ts'
 import { posters } from './signage/posters.ts'
 import * as T from 'three'
 import { islands, viaductPiers, type Pos } from './world.ts'
@@ -98,6 +100,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const carillon = carillonArt(scene)
   const skyDeck = skyCorridorArt(scene)
   const north = northDistrict(scene)
+  const perimeter = perimeter1fArt(scene)
   const plaza = umekitaPlaza(scene)
   const terraces = greenPlaceArt(scene)
   const cityPark = grandGreenArt(scene)
@@ -266,34 +269,10 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     b.block(296, 3.68, z, 28, 0.038, 0.15, warm, glow)
   }
   b.finish()
-  const doors = [
-    [143, 6, -119.48],
-    [143, 0, -119.48],
-    [-216, 0, 51],
-  ].map(([x, y, z]) => {
-    const leaves = [-1, 1].map((d) => {
-      const g = new T.Group(),
-        leaf = new Batch(g)
-      leaf.block(0, 2, 0, 2.46, 4, 0.051, 0x91bac7, glass)
-      for (const u of [-1.21, 1.21]) leaf.block(u, 2, 0, 0.043, 4, 0.08, steelGray, steel)
-      leaf.block(0, 1.3, 0, 2.44, 0.172, 0.066, 0xe9dfcd)
-      leaf.block(0, 3.96, 0, 2.51, 0.121, 0.09, dark)
-      leaf.finish()
-      g.position.set(x + d * 1.25, y, z)
-      g.userData.slideClosedX = g.position.x
-      g.userData.slideOpenX = x + d * 3.73
-      scene.add(g)
-      return g
-    })
-    return { leaves, x, y, z }
-  })
+  const doors = concourseDoors(scene)
   gardens(scene)
   return (time: number, p: Pos, exhibit?:ExhibitCue) => {
-    for (const { leaves, x, y, z } of doors) {
-      const t = 1 - T.MathUtils.smoothstep(Math.hypot(x - p.x, y - p.y, z - p.z), 2.8, 6)
-      for (const g of leaves)
-        g.position.x = T.MathUtils.lerp(g.userData.slideClosedX, g.userData.slideOpenX, t)
-    }
+    doors(p)
     hall(time, p, exhibit)
     ekiMarche(p,time)
     eastExit(time, p)
@@ -311,6 +290,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     carillon(p)
     skyDeck(p)
     north(p)
+    perimeter(time, p)
     plaza(time, p)
     terraces(p)
     cityPark(time, p)

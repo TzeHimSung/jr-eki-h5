@@ -2,7 +2,8 @@ import * as T from 'three'
 import { Batch, canvas, contact, glow, glass, label, steel, steelGray, warm } from '../../../../core/art.ts'
 import type { Pos, Ramp } from '../../../../core/world.ts'
 import { northEntry, entranceZ, entryGlass, lucuaDoors, lucua, lucuaBays } from './lucuaLayout.ts'
-import { lucuaGround } from './lucuaGround.ts'
+import { lucuaGround, terminalFront } from './lucuaGround.ts'
+import { Shop } from '../interiors/interiorArt.ts'
 import { lucuaEastCeil2Wells, subtractRects } from './lucuaEastMidLayout.ts'
 import { drawArrow } from '../../signage/index.ts'
 
@@ -255,35 +256,25 @@ function front(g: T.Group, mark: T.Material) {
 }
 
 function apron(g: T.Group) {
-  const b = new Batch(g)
+  const b = new Shop(g)
+  terminalFront(b)
   // The public elevated connection lies north of the 2F leases.
   // Keep its vertical fins tight to the datum at w974021327.
-  for (const [y, x0, x1, z, h] of [
-    [0, 19.47, northEntry[0], -82.161, 3.996],
-    [0, northEntry[1], 107.88, -82.161, 3.996],
-    [6, 23.36, 115.62, -82.049, 5.091],
-  ]) {
-    const w = x1 - x0,
-      x = (x0 + x1) / 2
-    b.block(x, y + h / 2, z, w, h, 0.057, y ? 0x534d4c : 0x797a77)
-    const count = Math.round(w / 1.548)
-    for (let i = 0; i < count; i++) {
-      const u = x0 + ((i + 0.5) * w) / count
-      b.block(u, y + h / 2, z - 0.039, w / count - 0.021, h - 0.217, 0.035, y ? 0x958772 : 0xb7b5ae, steel)
-      if (y === 0) {
-        b.block(u, 2.065, z - 0.067, w / count - 0.143, 1.716, 0.033, 0x575b60, steel)
-        b.block(u, 2.049, z - 0.088, w / count - 0.186, 1.625, 0.026, 0x92a099, glass)
-      } else {
-        for (let k = 0; k < 5; k++)
-          b.block(u + (k - 2) * 0.295, y + h * 0.5, z - 0.087, 0.067, h - 0.279, 0.105, 0xb2a694, steel)
-      }
-    }
-    for (const a of [0.147, h - 0.119]) {
-      b.block(x, y + a, z - 0.113, w, 0.223, 0.145, black, steel)
-      b.block(x, y + a - 0.02, z - 0.195, w - 0.051, 0.036, 0.056, 0xffedcf, glow)
-    }
-    contact(b, x, y, z, w, 0.872)
+  const y = 6, x0 = 23.36, x1 = 115.62, z = -82.049, h = 5.091
+  const w = x1 - x0, x = (x0 + x1) / 2
+  b.block(x, y + h / 2, z, w, h, 0.057, 0x534d4c)
+  const count = Math.round(w / 1.548)
+  for (let i = 0; i < count; i++) {
+    const u = x0 + ((i + 0.5) * w) / count
+    b.block(u, y + h / 2, z - 0.039, w / count - 0.021, h - 0.217, 0.035, 0x958772, steel)
+    for (let k = 0; k < 5; k++)
+      b.block(u + (k - 2) * 0.295, y + h * 0.5, z - 0.087, 0.067, h - 0.279, 0.105, 0xb2a694, steel)
   }
+  for (const a of [0.147, h - 0.119]) {
+    b.block(x, y + a, z - 0.113, w, 0.223, 0.145, black, steel)
+    b.block(x, y + a - 0.02, z - 0.195, w - 0.051, 0.036, 0.056, 0xffedcf, glow)
+  }
+  contact(b, x, y, z, w, 0.872)
   for (const x of [31, 67, 88.18]) {
     b.block(x, 8.563, -82.232, 6.188, 1.257, 0.118, 0x2a2625)
     b.block(x, 8.072, -82.294, 5.414, 0.055, 0.015, pink, glow)

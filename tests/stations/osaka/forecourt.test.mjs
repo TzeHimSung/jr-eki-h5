@@ -28,7 +28,7 @@ test('The City Bus terminal matches Osaka Metro bay order, does not use bay 0 an
   assert.equal(w.walkY(-95, 0, 63.71), undefined, 'taxi stand glazing')
   assert.deepEqual(
     jrBays.map((p) => p.number),
-    [1, 2, 3, 4, 5, 6, 7, 8, 9],
+    [1, 2, 3, 4, 5, 6, 7, 8, 9, 10],
   )
   for (const p of [...jrBays, ...cityBays]) {
     assert.equal(w.walkY(p.x, 0, p.z), 0, 'Bay ' + p.number + ' at ' + p.x + ',' + p.z)

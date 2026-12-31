@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, random, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
+import { channelLetters } from './fasciaLetters.ts'
 
 const pi = Math.PI,
   ivory = 0xe4e0d9,
@@ -225,7 +226,8 @@ function westWall(g: T.Group) {
     b.block(x, 11.025, -110.24, 0.071, 0.162, 11.94, nickel, steel)
   }
   for (const Z of [-106.18, -114.22]) b.block(-72.9, 10.952, Z, 93.71, 0.071, 0.097, warm, glow)
-  b.wall(-111.83, 14.153, z - 0.435, 11.837, 2.287, pi, outerName('LUCUA  1100', '', '#fff4fe'))
+  b.block(-111.83, 14.153, z - 0.317, 11.54, 1.907, 0.236, 0x453b40, steel)
+  channelLetters(b, 'LUCUA 1100', -111.83, 14.153, z - 0.435, 10.98, 1.349, pi, 0xffdae9)
   b.finish(554)
   close.finish(178)
 }
@@ -445,7 +447,9 @@ function frame(g: T.Group) {
     if (j % 4 === 1)
       for (let i = 0; i < 18; i++) b.block(-19.42 + i * 2.808, 35.555, z, 0.205, 0.067, 0.211, 0xfff4da, glow)
   }
-  b.wall(4.52, 37.408, -114.918, 22.726, 2.684, pi, outerName('OSAKA STATION CITY', '', '#fcf6d7'))
+  for (let i = -6; i <= 6; i++)
+    b.block(4.52 + i * 1.66, 37.408, -114.819, 0.09, 1.083, 0.213, nickel, steel)
+  channelLetters(b, 'OSAKA STATION CITY', 4.52, 37.408, -114.918, 21.87, 1.462, pi, 0xfcf6d7)
   b.finish(538)
 }
 export function northElevation(scene: T.Scene) {

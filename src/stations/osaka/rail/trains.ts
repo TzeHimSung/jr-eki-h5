@@ -1,10 +1,14 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, canvas, glass, glow, label, random, solid, steel } from '../../../core/art.ts'
+import { Batch, canvas, glass, glow, label, moduleCanvas, random, solid, steel } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { coveWash, umekitaLight } from '../station/jrOptics.ts'
 import { predictActivation } from '../../../core/runtime/textureStream.ts'
 import { contains, onRamp, type Pos } from '../../../core/world.ts'
 import { carriages } from './carriages.ts'
-import { approachPortals, overheadLine, signalLateralOffset, signalPortalX, umekitaMedian } from './overheadLine.ts'
+import {
+  approachPortals, gantryIndicators, overheadLine, signalLateralOffset, signalPortalX, umekitaMedian, type GantryHead,
+} from './overheadLine.ts'
 import { areas, ramps } from '../layout.ts'
 import { mezzanineTop } from '../station/jrMezzanine.ts'
 import { boardingMarks, numberAtlas } from './platformMarkers.ts'
@@ -15,10 +19,12 @@ import { TrackBatch } from './trackBatch.ts'
 import { betweenRails, distantDecks, ribbon, sectionAtX, viaductWidth } from './railSurfaces.ts'
 import {
   barrierExtent,
+  berthOffset,
   trainCentre,
   carLength,
   doorCenters,
   headlightEnd,
+  jrVariants,
   nearestOnTrack,
   trackAt,
   tracks,
@@ -55,12 +61,54 @@ function ballast() {
     }
   })
   map.wrapS = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.98 })
+  return new T.MeshStandardMaterial({ name: 'JR crushed stone', map, roughness: 0.98 })
 }
+
+function ballastRibbon(t: Track, from: number, to: number) {
+  // Keep a hard crease at each shoulder but carry the stone pattern across
+  // it at the same scale. All three ribbons sample the same arc lengths.
+  const crown = 1.13, toe = 1.575, drop = 0.142, repeat = 3.4
+  const strips = []
+  for (const [a, b] of [[-toe, -crown], [-crown, crown], [crown, toe]]) {
+    const g = ribbon(t, from, to, a, b, -1.324, repeat)
+    const { position, uv } = g.attributes
+    for (let i = 0; i < position.count; i++) {
+      const z = i % 2 ? b : a
+      if (Math.abs(z) === toe) position.setY(i, position.getY(i) - drop)
+      uv.setY(i, 0.5 - z / repeat)
+    }
+    if (a === -toe || b === toe) g.computeVertexNormals()
+    strips.push(g)
+  }
+  return mergeGeometries(strips)
+}
+
+// The curved ribbon also carries the slotted edge, red stripe and white
+// line. Stamp just its inner band from the same tile on both edge variants.
+const { tactilePbr } = jrPbr()
+function warningBand(c: CanvasRenderingContext2D, tile: T.Texture) {
+  const image = tile.image as HTMLCanvasElement | OffscreenCanvas
+  const { width: w, height: h } = image
+  const pitch = 1024 / 6
+  for (let i = 0; i < 6; i++) {
+    const x = i * pitch
+    c.drawImage(image, 0, 0, w, h * 0.8, x, 321, pitch, 150)
+    // A continuous raised bar replaces the fifth row on the platform side.
+    c.drawImage(image, w * 0.494, h * 0.8, w * 0.012, h * 0.2, x, 471, pitch, 37)
+  }
+}
+const edgeNormal = moduleCanvas(1024, 512, c => {
+  c.fillStyle = '#8080ff'
+  c.fillRect(0, 0, 1024, 512)
+  warningBand(c, tactilePbr.normalMap!)
+})
+edgeNormal.colorSpace = T.NoColorSpace
+edgeNormal.wrapS = T.RepeatWrapping
+edgeNormal.anisotropy = 8
 
 function platformStrip(openEdge = false) {
   const rand = random(103)
-  const map = canvas(1024, 512, (c) => {
+  const map = moduleCanvas(1024, 512, (c) => {
     c.fillStyle = '#838483'
     c.fillRect(0, 0, 1024, 512)
     for (let i = 0; i < 4; i++) {
@@ -89,34 +137,17 @@ function platformStrip(openEdge = false) {
     }
     c.fillStyle = '#ede9d6'
     c.fillRect(0, 279, 1024, 34)
-    for (let i = 0; i < 6; i++) {
-      const x = (i * 1024) / 6
-      c.fillStyle = '#ffbd26'
-      c.fillRect(x + 1, 321, 168, 187)
-      for (let j = 0; j < 20; j++) {
-        const X = x + 18 + (j % 5) * 34
-        const Y = 342 + Math.floor(j / 5) * 35
-        for (const [dy, color] of [
-          [3, '#b87618'],
-          [-2, '#ffe184'],
-          [0, '#ffd44d'],
-        ] as const) {
-          c.fillStyle = color
-          c.beginPath()
-          c.arc(X, Y + dy, 8.5, 0, 2 * Math.PI)
-          c.fill()
-        }
-      }
-      c.fillStyle = '#af721e'
-      c.fillRect(x + 6, 481, 158, 13)
-      c.fillStyle = '#ffe07b'
-      c.fillRect(x + 6, 478, 158, 11)
-    }
+    warningBand(c, tactilePbr.map!)
   })
   map.wrapS = T.RepeatWrapping
   map.anisotropy = 8
-  return new T.MeshStandardMaterial({ map, roughness: 0.79 })
+  return new T.MeshStandardMaterial({
+    name: openEdge ? 'JR open platform edge' : 'JR platform edge',
+    map, normalMap: edgeNormal, roughness: tactilePbr.roughness,
+  })
 }
+const strip = platformStrip()
+const openEdge = platformStrip(true)
 
 // The linked girders carry the line outside the station envelope. No opaque
 // tube on the open-air approaches, no slab across the station's stair wells.
@@ -251,9 +282,9 @@ const signalLensOff: Record<SignalAspect, T.Color> = {
   R: new T.Color(0x1f0b0b),
 }
 const signalLensOn: Record<SignalAspect, T.Color> = {
-  G: new T.Color(0.16, 2.35, 0.8),
-  Y: new T.Color(2.4, 1.85, 0.14),
-  R: new T.Color(2.4, 0.22, 0.16),
+  G: new T.Color(0.06, 2.35, 1.25),
+  Y: new T.Color(2.4, 1.35, 0.08),
+  R: new T.Color(2.5, 0.12, 0.06),
 }
 const signalPlaqueOrder = [
   ...tracks.map((t) => `${t.number}出`),
@@ -279,10 +310,13 @@ function signalPlaqueAtlas() {
         const x0 = col * cw
         const y0 = row * ch
         const code = signalPlaqueOrder[i]
-        const isDeparture = code.endsWith('出')
+        if (tracks[i % tracks.length].y > 0) {
+          label(c, code, x0 + cw / 2, y0 + ch * 0.53, ch * 0.69, '#f6f5ee', 840, 'center', cw - 18)
+          continue
+        }
         c.fillStyle = '#f6f5ee'
         c.fillRect(x0 + 6, y0 + 6, cw - 12, ch - 12)
-        c.strokeStyle = isDeparture ? '#181c20' : '#005e9c'
+        c.strokeStyle = i < tracks.length ? '#181c20' : '#005e9c'
         c.lineWidth = 6
         c.strokeRect(x0 + 10, y0 + 10, cw - 20, ch - 20)
         label(c, code, x0 + cw * 0.5, y0 + ch * 0.53, ch * 0.58, '#14161a', 840, 'center', cw - 28)
@@ -372,17 +406,42 @@ function resolveSignalAspect(
   return 'G'
 }
 
+function signalPosition(t: Track, end: 'west' | 'east') {
+  const lat = signalLateralOffset(t)
+  if (t.y < 0) {
+    const sPos = end === 'west' ? t.start - 4.5 : t.end + 4.5
+    const { x, z, yaw } = trackAt(t, sPos, lat)
+    return { sPos, baseX: x, baseZ: z, yaw }
+  }
+  const baseX = signalPortalX(t.number, end)
+  const { along, z } = sectionAtX(t, baseX)
+  return { sPos: along, baseX, baseZ: z + lat, yaw: trackAt(t, along).yaw }
+}
+
 function railSignals(scene: T.Scene) {
   const plaqueMat = signalPlaqueAtlas()
-  const lensGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
+  const lensGeo = new T.CylinderGeometry(0.5, 0.5, 1, 24)
   const lensMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
-  const hoodGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14, 1, true, 0, Math.PI)
+  const target = new T.Shape()
+  target.absarc(0, 0.5, 0.5, 0, Math.PI, false)
+  target.absarc(0, -0.5, 0.5, Math.PI, 2 * Math.PI, false)
+  const plate = new T.ExtrudeGeometry(target, { depth: 1, bevelEnabled: false, curveSegments: 8 })
+    .translate(0, 0, -0.5)
+  // Keep a full round collar over the gasket, cutting back only the lower
+  // rim so the lens remains visible from the platform below.
+  const hoodGeo = new T.CylinderGeometry(0.5, 0.5, 1, 24, 1, true).rotateX(Math.PI / 2)
+  const rim = hoodGeo.attributes.position
+  for (let i = 0; i < rim.count; i++) {
+    const depth = 0.22 + 0.78 * T.MathUtils.smoothstep(rim.getY(i), -0.48, 0.16)
+    rim.setZ(i, rim.getZ(i) > 0 ? depth : 0)
+  }
   const hoodMat = new T.MeshStandardMaterial({ color: 0x161b20, roughness: 0.42, metalness: 0.48, side: T.DoubleSide })
 
   type SignalSlot = {
     readonly track: Track
     readonly kind: 'departure' | 'home'
     readonly dist: number
+    readonly head: GantryHead
     readonly lensIdx: readonly [g: number, y: number, r: number]
     readonly pilotIdx: number
     last?: SignalAspect
@@ -398,6 +457,7 @@ function railSignals(scene: T.Scene) {
     const lensMatrices: T.Matrix4[] = []
     const slots: SignalSlot[] = []
     const obj = new T.Object3D()
+    const lensStep = underground ? 0.22 : 0.29
 
     const addPlaque = (
       plaqueIndex: number,
@@ -450,26 +510,7 @@ function railSignals(scene: T.Scene) {
                 ? -1
                 : 1
 
-        const lat = signalLateralOffset(t)
-        let sPos: number
-        let baseX: number
-        let baseZ: number
-        let yaw: number
-        if (underground) {
-          sPos = end === 'west' ? t.start - 4.5 : t.end + 4.5
-          const p = trackAt(t, sPos, lat)
-          baseX = p.x
-          baseZ = p.z
-          yaw = p.yaw
-        } else {
-          const px = signalPortalX(t.number, end)
-          const sec = sectionAtX(t, px)
-          sPos = sec.along
-          const p = trackAt(t, sec.along, 0)
-          baseX = px
-          baseZ = sec.z + lat
-          yaw = p.yaw
-        }
+        const { sPos, baseX, baseZ, yaw } = signalPosition(t, end)
 
         const cos = Math.cos(yaw),
           sin = Math.sin(yaw)
@@ -483,9 +524,9 @@ function railSignals(scene: T.Scene) {
         const headD = underground ? 0.34 : 0.42
         const backH = underground ? 0.94 : 1.2
         const backD = underground ? 0.44 : 0.56
-        const lensStep = underground ? 0.22 : 0.29
         const lensDiam = underground ? 0.145 : 0.195
         const housingShift = underground ? 0 : faceSign * 0.21
+        const faceYaw = yaw + faceSign * Math.PI / 2
 
         // Mounting hardware: underground wall/ceiling cantilever or elevated gantry clamp bolts.
         if (underground) {
@@ -501,50 +542,37 @@ function railSignals(scene: T.Scene) {
           }
         }
 
-        // Matte-black signal housing + ovalized target backplate with crisp white edge border.
+        // The gantry target, visors and route box all face the same driver.
         const [hx, hz] = toWorld(housingShift, 0)
         b.block(hx, headY, hz, 0.24, headH, headD, 0x1e2328, steel, yaw)
-        const [bx, bz] = toWorld(housingShift + faceSign * 0.138, 0)
-        b.block(bx, headY, bz, 0.026, backH + 0.04, backD + 0.04, 0xeaece7, solid, yaw)
-        const [fx, fz] = toWorld(housingShift + faceSign * 0.156, 0)
-        b.block(fx, headY, fz, 0.024, backH - 0.03, backD - 0.03, 0x161a1e, steel, yaw)
+        const [bx, bz] = toWorld(housingShift + faceSign * 0.135, 0)
+        b.block(bx, headY, bz, backD, backH / 2, 0.036, 0x13171a, solid, faceYaw, 0, 0, plate)
 
         // 3 vertical JR West LED aspects (TOP = Green, MIDDLE = Yellow, BOTTOM = Red) + matte-black hoods.
         const aspectYs = [headY + lensStep, headY, headY - lensStep] as const
         const idxs: number[] = []
+        const [lx, lz] = toWorld(housingShift + faceSign * 0.18, 0)
+        const [vx, vz] = toWorld(housingShift + faceSign * 0.15, 0)
         for (const ay of aspectYs) {
-          const [lx, lz] = toWorld(housingShift + faceSign * 0.18, 0)
           idxs.push(pushLens(lx, ay, lz, lensDiam, yaw))
-          // Deep matte-black open tubular optical visor hood arching over the top of each LED lens.
-          const [vx, vz] = toWorld(housingShift + faceSign * 0.28, 0)
-          b.block(
-            vx,
-            ay,
-            vz,
-            lensDiam * 1.18,
-            0.22,
-            lensDiam * 1.18,
-            0xffffff,
-            hoodMat,
-            yaw,
-            0,
-            Math.PI / 2,
-            hoodGeo,
-          )
+          b.block(vx, ay, vz, lensDiam * 1.26, 0.048, lensDiam * 1.26, 0x232528, steel, yaw, 0, Math.PI / 2, lensGeo)
+          b.block(vx, ay, vz, lensDiam * 1.19, lensDiam * 1.19, underground ? 0.19 : 0.276,
+            0xffffff, hoodMat, faceYaw, 0, 0, hoodGeo)
         }
         // Subtle rear pilot indicator lamp on back of housing so home signals show live state from platform ends.
         const [rx, rz] = toWorld(housingShift - faceSign * 0.135, 0)
         const pilotIdx = pushLens(rx, headY, rz, underground ? 0.075 : 0.095, yaw)
 
-        // Crisp white/black JR West signal ID plaque ("1出", "2出", ..., "24場") on both faces.
-        const plaqueY = underground ? 4.02 : 4.48
+        // Black side IDs leave the space below the target free for the matrix.
+        const plaqueY = underground ? 4.02 : headY + 0.064
         const plaqueW = underground ? 0.34 : 0.42
         const plaqueH = underground ? 0.21 : 0.26
-        const pCenterAlong = underground ? 0 : 0
-        const [pcx, pcz] = toWorld(pCenterAlong, 0)
+        const pCenterAlong = underground ? 0 : housingShift + faceSign * 0.115
+        const pCross = underground ? 0 : t.side * 0.497
+        const [pcx, pcz] = toWorld(pCenterAlong, pCross)
         b.block(pcx, plaqueY, pcz, 0.06, plaqueH + 0.03, plaqueW + 0.03, 0x22272c, steel, yaw)
         for (const sideDir of [-1, 1]) {
-          const [px, pz] = toWorld(pCenterAlong + sideDir * 0.044, 0)
+          const [px, pz] = toWorld(pCenterAlong + sideDir * 0.034, pCross)
           addPlaque(plaqueIndex, px, plaqueY, pz, plaqueW, plaqueH, yaw + (sideDir * Math.PI) / 2)
         }
 
@@ -552,12 +580,14 @@ function railSignals(scene: T.Scene) {
           track: t,
           kind,
           dist: Math.abs(sPos),
+          head: { x: hx, y: headY, z: hz, yaw: faceYaw, slash: t.side * faceSign },
           lensIdx: [idxs[0], idxs[1], idxs[2]],
           pilotIdx,
         })
       }
     }
 
+    const indicators = underground ? undefined : gantryIndicators(b, slots.map(slot => slot.head))
     b.finish()
     if (plaqueGeos.length) {
       const plaqueMesh = new T.Mesh(mergeGeometries(plaqueGeos), plaqueMat)
@@ -579,7 +609,8 @@ function railSignals(scene: T.Scene) {
       group.visible = visible
       if (!visible) return
       let dirty = false
-      for (const slot of slots) {
+      for (let i = 0; i < slots.length; i++) {
+        const slot = slots[i]
         const state = trainState(slot.track, time)
         const aspect = resolveSignalAspect(slot.track, state, time, slot.kind, slot.dist)
         if (slot.last === aspect) continue
@@ -589,9 +620,14 @@ function railSignals(scene: T.Scene) {
         lenses.setColorAt(yIdx, aspect === 'Y' ? signalLensOn.Y : signalLensOff.Y)
         lenses.setColorAt(rIdx, aspect === 'R' ? signalLensOn.R : signalLensOff.R)
         lenses.setColorAt(slot.pilotIdx, signalLensOn[aspect])
+        const rise = aspect === 'G' ? lensStep : aspect === 'R' ? -lensStep : 0
+        indicators?.set(i, rise, signalLensOn[aspect], aspect !== 'R')
         dirty = true
       }
-      if (dirty && lenses.instanceColor) lenses.instanceColor.needsUpdate = true
+      if (dirty) {
+        lenses.instanceColor!.needsUpdate = true
+        indicators?.upload()
+      }
     }
     update(0, true)
     return update
@@ -605,12 +641,119 @@ function railSignals(scene: T.Scene) {
   }
 }
 
+const railSeats = [-0.566, 0.566] as const
+const tiePitch = 0.64
+const atsTriangle = new T.CylinderGeometry(0.5, 0.5, 1, 3)
+
+function transponders(b: TrackBatch, t: Track) {
+  // The receiver passes the plate between two successive sleeper centres.
+  // The six- and eight-car turnbacks share one stop and never pass the buffer.
+  const entry = t.direction < 0 || t.stock === 'east' ? t.end - 3 : t.start + 3
+  const departure = signalPosition(t, t.direction > 0 ? 'east' : 'west')
+  const stops = jrVariants.get(t.number)!.map(({ cars }) => berthOffset(t, cars) + t.direction * cars * carLength / 2)
+  const occupied = new Set<number>()
+  function mount(target: number, kind: 'P' | 'SW') {
+    const index = Math.round((target - t.start) / tiePitch)
+    if (occupied.has(index)) return
+    occupied.add(index)
+    const s = t.start + index * tiePitch
+    const paint = kind === 'P' ? 0xffce12 : 0xecebdc
+    for (const d of [-1, 1]) {
+      const x = s + d * tiePitch / 2
+      b.block(x, -1.229, 0, 0.128, 0.046, 0.49, 0x42484d, steel)
+      for (const z of [-0.209, 0.209]) b.block(x, -1.2, z, 0.044, 0.018, 0.041, aluminum, steel)
+    }
+    b.block(s, -1.192, 0, 0.84, 0.04, 0.358, 0x463f35)
+    b.block(s, -1.151, 0, 0.8, 0.055, 0.322, paint)
+    b.block(s, -1.12, 0, 0.246, 0.009, 0.246, kind === 'P' ? 0xfffbee : yellow,
+      solid, t.direction * Math.PI / 2, 0, 0, atsTriangle)
+  }
+  for (const nose of stops) mount(nose, 'SW')
+  mount(entry, 'P')
+  mount(departure.sPos - t.direction * 2, 'P')
+}
+
+function runningRails(b: TrackBatch, t: Track, from: number, to: number) {
+  const { start, end, side } = t
+  const joints = t.y < 0 ? [start + 22, end - 16] : [start - 8, start + 14, end - 14, end + 8]
+  // Start each web, foot and head on the same chord. The check rails run
+  // through the throat joints to the first joint inside either platform end.
+  const gap = 0.024
+  let a = from
+  for (const s of [...joints, to]) {
+    const guard = t.y > 0 && (a < start || s > end)
+    // A long chord across the reverse curves just beyond the station can
+    // have a good midpoint but miss the rail seat near either end.
+    const n = guard ? Math.ceil((s - a) / 10) : 1
+    const pitch = (s - a) / n
+    for (let i = 0; i < n; i++) {
+      const x = a + i * pitch
+      const left = x + (i === 0 && a !== from ? gap / 2 : 0)
+      const right = x + pitch - (i + 1 === n && s !== to ? gap / 2 : 0)
+      const mid = (left + right) / 2, run = right - left
+      for (const z of railSeats) {
+        b.block(mid, -1.166, z, run, 0.147, 0.055, 0x70503e, steel)
+        b.block(mid, -1.227, z, run, 0.03, 0.154, 0x634b40)
+        b.block(mid, -1.097, z, run, 0.043, 0.079, 0xbabbb7, steel)
+      }
+      if (!guard) continue
+      for (const z of [-0.35, 0.35]) {
+        b.block(x + pitch / 2, -1.187, z, pitch, 0.115, 0.048, 0x674f42, steel)
+        b.block(x + pitch / 2, -1.128, z, pitch, 0.044, 0.078, 0x929085, steel)
+      }
+    }
+    a = s
+  }
+
+  // Ribbed impedance bond cases sit outside the gauge. The two jumpers
+  // meet opposite rail webs on either side of the insulated joint.
+  const z = side * 0.982
+  for (const s of joints) {
+    for (const rail of railSeats) {
+      b.block(s, -1.157, rail, gap, 0.162, 0.078, 0x302e2a)
+      b.block(s, -1.165, rail, 0.576, 0.074, 0.106, 0x514239, steel)
+    }
+    b.block(s, -1.246, z, 0.592, 0.178, 0.416, 0x343c42, steel)
+    b.block(s, -1.151, z, 0.623, 0.032, 0.439, 0x646d70, steel)
+    for (const k of [-2, -1, 0, 1, 2])
+      b.block(s + k * 0.11, -1.125, z, 0.035, 0.024, 0.374, 0x434b4f, steel)
+    for (const rail of railSeats) {
+      const x = s + Math.sign(rail) * 0.184
+      b.block(x, -1.19, (z + rail) / 2, 0.034, 0.032, Math.abs(z - rail), 0x996341, steel)
+    }
+  }
+}
+
+function cableTrough(b: TrackBatch, t: Track) {
+  const length = t.end - t.start, mid = (t.start + t.end) / 2
+  // One run per track pair, inboard of the stop marker posts. The open
+  // joints expose the dark channel, not the drainage apron below it.
+  b.block(mid, -1.408, -1.474, length, 0.115, 0.316, 0x333638)
+  for (const z of [-1.333, -1.615]) b.block(mid, -1.388, z, length, 0.158, 0.044, 0x858581)
+  const n = Math.ceil(length / 1.2), pitch = length / n
+  for (let i = 0; i < n; i++)
+    b.block(t.start + (i + 0.5) * pitch, -1.342, -1.474, pitch - 0.019, 0.046, 0.226,
+      i % 3 ? 0xaaa99f : 0x9d9e99)
+}
+
+function platformRefuge(b: TrackBatch, t: Track) {
+  const { start, end, side } = t
+  const mid = (start + end) / 2, length = end - start
+  b.block(mid, -0.168, side * 1.96, length, 0.268, 0.686, 0x565755)
+  b.block(mid, -0.877, side * 2.34, length, 1.248, 0.183, 0x242728)
+  b.block(mid, -1.409, side * 1.937, length, 0.134, 0.756, 0x414240)
+  for (let s = start + 2.5; s < end; s += 5) {
+    b.block(s, -0.84, side * 2.211, 0.23, 1.115, 0.15, 0x464745)
+    b.block(s, -0.457, side * 1.925, 0.209, 0.149, 0.645, 0x71706a, solid, 0, side * 0.56)
+  }
+}
+
 function tracksideHardware(b: TrackBatch, t: Track, kmGeos: T.BufferGeometry[]) {
   const { side, start, end } = t
   const underground = t.y < 0
   const shoulderZ = -side * 1.48
 
-  // 1. Electric switch point machines (転てつ機) strictly in outer throat ballast shoulders (top <= -0.96 m).
+  // Electric switch point machines (転てつ機) on the outer throat shoulders.
   const pointPositions = underground
     ? t.number === 22 || t.number === 23
       ? [end + 18]
@@ -630,21 +773,9 @@ function tracksideHardware(b: TrackBatch, t: Track, kmGeos: T.BufferGeometry[]) 
     }
   }
 
-  // 2. Track-circuit impedance bonds (インピーダンスボンド) centered between rails (top -1.15 m < -1.075 m).
-  const bondPositions = underground
-    ? [start + 22, end - 16]
-    : [start - 8, start + 14, end - 14, end + 8]
-  for (const s of bondPositions) {
-    b.block(s, -1.275, 0, 0.52, 0.17, 0.46, 0x343c42, steel)
-    for (let k = -1.5; k <= 1.5; k += 1) {
-      b.block(s + k * 0.11, -1.178, 0, 0.036, 0.032, 0.42, 0x4c565d, steel)
-    }
-    for (const ds of [-0.12, 0.12]) {
-      b.block(s + ds, -1.185, 0, 0.038, 0.028, 1.06, 0x704a36, steel)
-    }
-  }
+  transponders(b, t)
 
-  // 3. Authentic Tokaido Main Line (556.3–556.5 km) & Osaka Loop Line (0.0 km) kilometer posts (キロポスト).
+  // Tokaido Main Line (556.3–556.5 km) & Osaka Loop Line (0.0 km) kilometer posts (キロポスト).
   if (!underground && (t.number === 1 || t.number === 2 || t.number === 6 || t.number === 8 || t.number === 11)) {
     const kmList: readonly [s: number, cell: number][] =
       t.number <= 2
@@ -680,7 +811,7 @@ function tracksideHardware(b: TrackBatch, t: Track, kmGeos: T.BufferGeometry[]) 
     }
   }
 
-  // 4. Track 1 elevated south outer noise-barrier parapet & guardrail (strictly outside train & column envelopes).
+  // Track 1 elevated south outer noise-barrier parapet & guardrail (strictly outside train & column envelopes).
   if (t.number === 1) {
     const pStart = start - 18
     const pEnd = end + 11
@@ -704,12 +835,25 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
   const bed = (from + to) / 2
   const mid = (start + end) / 2
   const length = end - start
-  b.block(bed, -1.52, 0, to - from, 0.265, 3.64, 0x4d5054)
-  b.parent.add(new T.Mesh(ribbon(t, from, to, -1.625, 1.625, -1.381, 3.4), gravel))
-  b.parent.add(new T.Mesh(ribbon(t, start, end, side * 1.596, side * 2.642, 0.017, 2), strip))
+  if (underground) {
+    b.block(bed, -1.52, 0, to - from, 0.265, 3.64, 0x717579)
+    const count = Math.ceil((to - from) / (8 * tiePitch)), pitch = (to - from) / count
+    for (let i = 0; i < count; i++)
+      b.block(from + (i + 0.5) * pitch, -1.324, 0, pitch - 0.018, 0.15, 2.368, 0x969795)
+  } else {
+    b.block(bed, -1.555, 0, to - from, 0.184, 3.246, 0x4d5054)
+    b.block(mid, -1.41, -side * 1.696, length, 0.12, 0.17, 0x5a5d5b)
+    const stones = new T.Mesh(ballastRibbon(t, from, to), gravel)
+    stones.receiveShadow = true
+    b.parent.add(stones)
+  }
+  const paving = new T.Mesh(ribbon(t, start, end, side * 1.596, side * 2.642, 0.017, 2), strip)
+  paving.receiveShadow = true
+  b.parent.add(paving)
   b.block(mid, -0.151, side * 1.609, length, 0.32, 0.056, 0xadada4)
   b.block(mid, -0.288, side * 1.617, length, 0.039, 0.11, dark)
-  b.block(mid, -0.907, side * 1.767, length, 1.261, 0.239, 0x5c5b59)
+  if (underground) b.block(mid, -0.907, side * 1.767, length, 1.261, 0.239, 0x5c5b59)
+  else platformRefuge(b, t)
   if (t.number === 24) {
     // Guide channels were in construction on the Kyoto side in autumn 2026:
     // twin brushed-steel rails flanking a dark recessed track-door slot with
@@ -763,7 +907,7 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     )
     // Heavy steel ballast sill & twin rail-clamping anchor beams
     b.block(bufS - 0.85, -1.16, 0, 2.6, 0.2, 1.96, 0x3b4148, steel)
-    for (const rz of [-0.566, 0.566]) {
+    for (const rz of railSeats) {
       b.block(bufS - 0.85, -1.08, rz, 2.7, 0.14, 0.22, 0x2a3036, steel)
       // Front inclined steel compression leg & rear raking tension strut
       b.block(bufS + 0.16, -0.64, rz, 0.16, 1.06, 0.16, 0x4b535c, steel, 0, 0, 0.42)
@@ -782,14 +926,11 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     b.block(bufS + 0.29, 0.56, 0, 0.03, 0.24, 0.075, 0xff2828, glow)
     b.block(bufS + 0.29, 0.56, 0, 0.03, 0.075, 0.24, 0xff2828, glow)
   }
-  for (const z of [-0.566, 0.566]) {
-    b.block(bed, -1.166, z, to - from, 0.147, 0.055, 0x70503e, steel)
-    b.block(bed, -1.227, z, to - from, 0.03, 0.154, 0x634b40)
-    b.block(bed, -1.097, z, to - from, 0.043, 0.079, 0xbabbb7, steel)
-  }
-  for (let x = start - 24; x < end + 24; x += 0.64) {
-    ties.block(x, -1.317, 0, 0.225, 0.151, 2.126, underground ? 0x696c70 : 0x817c73)
-    for (const z of [-0.566, 0.566]) ties.block(x, -1.221, z, 0.154, 0.067, 0.324, 0x554b41, steel)
+  runningRails(b, t, from, to)
+  // The outermost signal transponders also need both supporting sleepers.
+  for (let x = start - 32 + tiePitch / 2; x < end + 32; x += tiePitch) {
+    if (!underground) ties.block(x, -1.317, 0, 0.225, 0.151, 2.126, 0x817c73)
+    for (const z of railSeats) ties.block(x, -1.221, z, 0.154, 0.067, 0.324, 0x554b41, steel)
   }
   overheadLine(b.parent, t, from, to)
   for (let x = start; x < end - 1; x += 10) {
@@ -804,7 +945,9 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
       b.block(mid, 1.56, wall, length, 6.28, 0.28, 0x2a323b)
       // Upper architectural dark valance and cool-white Umekita indirect cove light
       b.block(mid, 4.28, wall + side * 0.18, length, 0.14, 0.11, 0x455059, steel)
-      b.block(mid, 4.19, wall + side * 0.165, length - 4, 0.036, 0.038, 0xa8e0f5, glow)
+      b.block(mid, 4.19, wall + side * 0.165, length - 4, 0.036, 0.038, 0xffffff, umekitaLight)
+      // A thin return follows the same TrackBatch chords as the strip.
+      b.block(mid, 4.19, wall + side * 0.15, length - 4, 0.42, 0.006, 0xffffff, coveWash)
       for (const y of [0.15, 1.11, 2.35, 3.18])
         b.block(mid, y, wall + side * 0.18, length, 0.092, 0.122, 0x5c6770, steel)
       for (let x = start; x < end; x += 3) {
@@ -917,8 +1060,6 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
   const stairs = ramps.filter((r) => islands.some((a) => a.y === r.from.y && contains(a, r.from.x, r.from.z)))
   const bridge = viaduct(scene)
   const gravel = ballast()
-  const strip = platformStrip()
-  const openEdge = platformStrip(true)
   const numbers = numberAtlas()
   const notice = gateNotice()
   const kmMat = kmPostAtlas()
@@ -940,8 +1081,11 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
     tracksideHardware(base, t, kmGeos)
     if (t.side === 1 && t.number !== 24) {
       bed.add(new T.Mesh(betweenRails(t, tracks[index + 1]), drainage))
-      for (const z of [-1.745, -1.858])
-        base.block((t.end + t.start) / 2, -1.354, z, t.end - t.start, 0.078, 0.076, 0x444d4f, steel)
+      if (t.y > 0) cableTrough(base, t)
+      else {
+        for (const z of [-1.745, -1.858])
+          base.block((t.end + t.start) / 2, -1.354, z, t.end - t.start, 0.078, 0.076, 0x444d4f, steel)
+      }
     }
     if (t.number === 22) umekitaMedian(bed, t, tracks[index + 1])
     ties.finish()

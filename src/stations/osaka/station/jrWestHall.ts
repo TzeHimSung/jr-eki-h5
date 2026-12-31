@@ -4,6 +4,7 @@ import { rampPoint, runAtRise, type Area, type Pos } from '../../../core/world.t
 import { seesWestHall } from './westTransferLayout.ts'
 import { westPiers, westPosts } from '../layout.ts'
 import { westBanks } from './platformAccess.ts'
+import { washPier } from './jrOptics.ts'
 import { stationSign, tracks } from '../rail/rail.ts'
 import { JR, JR_LINES, drawArrow, drawLineBadge, signMaterial } from '../signage/index.ts'
 
@@ -74,7 +75,7 @@ function lattice(bridge: string, index: number) {
       }
     }
   })
-  const m = new T.MeshBasicMaterial({ map, toneMapped: false })
+  const m = new T.MeshBasicMaterial({ map, color: new T.Color(1.38, 1.32, 1.2), toneMapped: false })
   m.name = 'Bridge lattice ' + bridge
   return m
 }
@@ -198,6 +199,7 @@ export function westWaiting(scene: T.Scene) {
   scene.add(g)
   const grills = ['淀屋橋', '天神橋', '水晶橋', '戎橋'].map(lattice)
   const stone = granite()
+  const face = 0.886, center = 2.019, height = 3.618
   for (const { x, z, pattern } of westPiers) {
     const pier = new T.Group(),
       p = new Batch(pier)
@@ -209,16 +211,18 @@ export function westWaiting(scene: T.Scene) {
       const angle = (i * Math.PI) / 2
       const sin = Math.sin(angle),
         cos = Math.cos(angle)
-      p.block(0.84 * sin, 2.019, 0.84 * cos, 0.727, 3.689, 0.048, 0x201f21, steel, angle)
+      p.block(0.84 * sin, center, 0.84 * cos, 0.727, 3.689, 0.048, 0x201f21, steel, angle)
       p.wall(
-        0.886 * sin,
-        2.019,
-        0.886 * cos,
+        face * sin,
+        center,
+        face * cos,
         0.619,
-        3.618,
+        height,
         angle,
         grills[i % 2 ? pattern : (pattern + 1) % 4],
       )
+      // Share one batch across the hall; keep each wash just in front of its grille.
+      washPier(b, x + (face + 0.008) * sin, center + height / 2, z + (face + 0.008) * cos, angle, 1.46)
       for (const d of [-0.338, 0.338]) {
         const a = 0.865 * sin + d * cos,
           c = 0.865 * cos - d * sin

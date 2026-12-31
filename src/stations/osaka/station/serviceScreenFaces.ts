@@ -98,23 +98,32 @@ function reader(c: Ink, w: number, h: number, f: number) {
   box(c, 10, h - 16, w - 20, 8, f % 2 ? '#86eeab' : '#62eafa')
 }
 
-// The existing numbered queue example advances one call per cycle and
-// pauses outside the simulated service hours. It is not a live queue.
+// West, middle and east sections of the *same* seven-window Central hall.
+// Keep one active call per board; the next ticket goes to the oldest call.
+export const callSections = [
+  { windows: [1, 2], initial: 204 },
+  { windows: [3, 4, 5], initial: 207 },
+  { windows: [6, 7], initial: 211 },
+] as const
 function callBoard(c: Ink, w: number, h: number, f: number, minute: number) {
+  const span = w / callSections.length
+  const last = callSections.at(-1)!.initial
   box(c, 0, 0, w, h, '#142d4c')
   box(c, 0, 0, w, h * 0.28, '#1b6eb8')
-  label(c, 'ただいまのお呼出し番号  ·  Now Serving', w * 0.5, h * 0.14, h * 0.16, '#ffffff', 740, 'center', w * 0.92)
-  if (minute < hall[0] || minute >= hall[1]) {
-    label(c, '本日の受付は終了しました', w / 2, h * 0.62, h * 0.222, '#ffe8b0', 760, 'center', w * 0.86)
-    return
-  }
-  for (let i = 0; i < 3; i++) {
-    const x = w * (0.18 + i * 0.32)
-    const n = (104 + i * 4 + Math.floor((f + ((3 - i) % 3)) / 3)) % 1000
-    box(c, x - w * 0.13, h * 0.36, w * 0.26, h * 0.56, '#0e1d30')
-    label(c, '窓口 ' + (1 + 2 * i), x, h * 0.49, h * 0.15, '#bfe2ff', 660, 'center', w * 0.24)
-    label(c, String(n).padStart(3, '0'), x, h * 0.76, h * 0.28, '#ffe27a', 840, 'center', w * 0.24)
-    if (i === f % 3) box(c, x - w * 0.113, h * 0.903, w * 0.226, h * 0.023, '#6ad7ac')
+  for (const [i, { windows, initial }] of callSections.entries()) {
+    const x = span * i
+    label(c, 'お呼出し番号  ·  Now Serving', x + span / 2, h * 0.14, h * 0.17, '#ffffff', 740, 'center', span * 0.91)
+    if (minute < hall[0] || minute >= hall[1]) {
+      label(c, '本日の受付は終了しました', x + span / 2, h * 0.62, h * 0.2, '#ffe8b0', 760, 'center', span * 0.86)
+      continue
+    }
+    const step = Math.ceil((f - i) / callSections.length)
+    const turn = (step - 1) * callSections.length + i + 1
+    const n = step > 0 ? (last + turn) % 1000 : initial
+    box(c, x + span * 0.04, h * 0.34, span * 0.55, h * 0.59, '#0e1d30')
+    label(c, String(n).padStart(3, '0'), x + span * 0.315, h * 0.64, h * 0.5, '#ffe27a', 840, 'center', span * 0.5)
+    label(c, '窓口  ' + windows[step % windows.length], x + span * 0.79, h * 0.62, h * 0.26, '#bfe2ff', 710, 'center', span * 0.34)
+    if (turn === f) box(c, x + span * 0.04, h * 0.92, span * 0.55, h * 0.032, '#6ad7ac')
   }
 }
 
@@ -293,7 +302,7 @@ export const serviceFaces = {
   }),
   gateInfo: information(['JR WEST', 'ご案内', 'Information'], ['乗換案内', 'JR 大阪駅', 'OSAKA STATION']),
   travel: information(['日本旅行', 'TiS 大阪', 'Travel Service'], ['日本旅行', 'JR-WEST RAIL PASS', 'TiS OSAKA']),
-  queue: face(472, 184, 20, callBoard, 30),
+  queue: face(256 * callSections.length, 100, 20, callBoard, 30),
   visitor: travelGuide(false),
   map: travelGuide(true),
   south: information(

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
@@ -534,14 +535,14 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
 
   // Yellow tactile warning pad & ribbed guide strip on the south approach apron
   const padZ = d + shaft.approach
-  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xede730, jrPbr().tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffdd51)
+      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffff51, jrPbr().tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xf4bb42)
+    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xfffe42, jrPbr().tactilePbr)
   }
   b.finish(82)
 

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
@@ -319,14 +320,14 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
 
   // Yellow tactile warning pad & ribbed guide strip on served landing apron
   const padZ = hd + approach
-  b.block(0, 0.015, padZ, 1.52, 0.024, 0.4, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.52, 0.024, 0.4, 0xede730, jrPbr().tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.084, 0.032, padZ + j * 0.074, 0.028, 0.014, 0.028, 0xffdd51)
+      b.block(i * 0.084, 0.032, padZ + j * 0.074, 0.028, 0.014, 0.028, 0xffff51, jrPbr().tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, hd + approach / 2, 0.032, 0.02, approach - 0.38, 0xf4bb42)
+    b.block(u, 0.014, hd + approach / 2, 0.032, 0.02, approach - 0.38, 0xfffe42, jrPbr().tactilePbr)
   }
 
   b.finish(95)

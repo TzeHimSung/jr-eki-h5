@@ -15,8 +15,56 @@ export class AnimatedGroup extends T.Group {
 export type Color = string | number
 export { random }
 export let rand = random(7462)
-export const solid = new T.MeshStandardMaterial({ roughness: 0.65, metalness: 0.13 })
-export const steel = new T.MeshStandardMaterial({ roughness: 0.25, metalness: 0.59 })
+export const solid = new T.MeshStandardMaterial({ roughness: 0.78, metalness: 0.0 })
+export const steel = new T.MeshStandardMaterial({ roughness: 0.28, metalness: 0.84 })
+
+// Moving and rotated parts keep their own UV axes. Stationary panels can
+// instead share a world origin so joints continue across separate instances.
+export function applyInstancedWorldUv(m: T.MeshStandardMaterial, scale = 3.0, worldAligned = false) {
+  // Three already disables blending for opaque surfaces. Make that explicit
+  // so it need not compile a separate OPAQUE variant just to force alpha to 1.
+  if (!m.transparent && m.blending === T.NormalBlending) m.blending = T.NoBlending
+  m.customProgramCacheKey = () => 'instanced-world-uv'
+  m.onBeforeCompile = (shader) => {
+    shader.uniforms.uWorldUvScale = { value: scale }
+    shader.uniforms.uWorldUvAligned = { value: worldAligned }
+    // The albedo owns the course aspect ratio. Shared relief maps must
+    // follow its joints without mutating their own texture transforms.
+    shader.vertexShader = `
+      uniform float uWorldUvScale;
+      uniform bool uWorldUvAligned;
+    ` + shader.vertexShader.replace('#include <uv_vertex>', `
+      #include <uv_vertex>
+      #if defined(USE_INSTANCING) && defined(USE_MAP)
+        vec2 tileUv;
+        if (uWorldUvAligned) {
+          vec3 p = (modelMatrix * (instanceMatrix * vec4(position, 1.0))).xyz;
+          vec3 n = abs(normalize(mat3(modelMatrix) * (mat3(instanceMatrix) * normal)));
+          tileUv = n.y > .7 ? p.xz : n.x > .7 ? p.zy : p.xy;
+        } else {
+          vec3 span = vec3(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz), length(instanceMatrix[2].xyz));
+          tileUv = uv * vec2(abs(normal.x) > .7 ? span.z : span.x, abs(normal.y) > .7 ? span.z : span.y);
+        }
+        vMapUv = (mapTransform * vec3(tileUv / uWorldUvScale, 1.0)).xy;
+        #ifdef USE_NORMALMAP
+          vNormalMapUv = vMapUv;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+          vRoughnessMapUv = vMapUv;
+        #endif
+        #ifdef USE_METALNESSMAP
+          vMetalnessMapUv = vMapUv;
+        #endif
+        #ifdef USE_AOMAP
+          vAoMapUv = vMapUv;
+        #endif
+      #endif
+    `)
+  }
+  m.needsUpdate = true
+  return m
+}
+
 export const glow = new T.MeshBasicMaterial({ toneMapped: false, color: new T.Color(2.3, 2.3, 2.3) })
 export const glass = new T.MeshStandardMaterial({
   userData: { glazing: true },
@@ -29,6 +77,7 @@ export const glass = new T.MeshStandardMaterial({
 })
 export const cube = new T.BoxGeometry()
 const rod = new T.CylinderGeometry(0.5, 0.5, 1, 8)
+export const rod16 = new T.CylinderGeometry(0.5, 0.5, 1, 16)
 const ball = new T.SphereGeometry(0.5, 16, 12)
 const leaf = new T.DodecahedronGeometry(0.5, 0)
 const quad = new T.PlaneGeometry()
@@ -84,12 +133,13 @@ export class Batch {
     c: Color,
     m: T.Material = solid,
     rect = false,
+    smooth = false,
   ) {
     obj.position.set((x + X) / 2, (y + Y) / 2, (z + Z) / 2)
     const axis = new V(X - x, Y - y, Z - z)
     obj.scale.set(d, axis.length(), d)
     obj.quaternion.setFromUnitVectors(up, axis.normalize())
-    this.put(rect ? cube : rod, m, c)
+    this.put(rect ? cube : smooth ? rod16 : rod, m, c)
   }
   dot(
     x: number,
@@ -357,31 +407,62 @@ export function greenery(b: Batch, x: number, y: number, z: number, scale: numbe
 export const steelGray = 0x8e9fac
 export const dark = 0x233245
 export const warm = 0xffe4af
-export function railing(b: Batch, x: number, y: number, z: number, X: number, Z: number) {
-  const n = Math.ceil(Math.hypot(X - x, Z - z) / 2)
-  b.block(
-    (x + X) / 2,
-    y + 0.56,
-    (z + Z) / 2,
-    Math.abs(X - x) || 0.046,
-    1,
-    Math.abs(Z - z) || 0.046,
-    0x97c6d2,
-    glass,
-  )
-  for (let i = 0; i <= n; i++) {
-    b.block(x + ((X - x) * i) / n, y + 0.56, z + ((Z - z) * i) / n, 0.054, 1.12, 0.054, steelGray, steel)
+
+// Extrude the shoe along local X. Only the run stretches; the two folded
+// shoulders and the recessed glazing pocket keep their section at corners.
+const shoeProfile = new T.Shape([
+  [-0.5, 0], [0.5, 0], [0.5, 0.84], [0.34, 1], [-0.02, 1], [-0.02, 0.7],
+  [-0.31, 0.7], [-0.31, 1], [-0.36, 1], [-0.5, 0.86],
+].map(([x, y]) => new T.Vector2(x, y)))
+const railShoe = new T.ExtrudeGeometry(shoeProfile, { depth: 1, bevelEnabled: false })
+  .translate(0, 0, -0.5).rotateY(Math.PI / 2)
+
+export function railing(
+  b: Batch, x: number, y: number, z: number, X: number, Z: number, profile: 'deck' | 'landing' = 'deck',
+) {
+  const length = Math.hypot(X - x, Z - z)
+  if (!length) return
+  const dx = (X - x) / length, dz = (Z - z) / length
+  const yaw = Math.atan2(-dz, dx)
+  const px = (u: number, v = 0) => x + dx * u - dz * v
+  const pz = (u: number, v = 0) => z + dz * u + dx * v
+  const landing = profile === 'landing'
+  const cap = y + (landing ? 1.053 : 1.13)
+  const foot = y + (landing ? 0.037 : 0.006)
+  // The deck's full section must still fit inside the original 68 mm tube.
+  const shoe = landing ? 0.08 : 0.068
+  const trim = Math.min(shoe / 2, length / 5)
+  const raw = Math.max(1, Math.round(length / 1.5))
+  const n = raw % 2 === 0 ? raw + 1 : raw, pitch = length / n
+  const bottom = foot + 0.056, top = cap - 0.109
+  b.block(px(length / 2), foot, pz(length / 2), length - 2 * trim, 0.08, shoe, 0x574e48, steel, yaw, 0, 0, railShoe)
+  b.pipe(x, cap, z, X, cap, Z, landing ? 0.074 : 0.068, 0xc5ced1, steel, false, true)
+  if (!landing) b.pipe(x, y + 1.04, z, X, y + 1.04, Z, 0.027, warm, glow)
+
+  for (let i = 0; i < n; i++) {
+    const a = i ? i * pitch + 0.0075 : trim
+    const c = i + 1 < n ? (i + 1) * pitch - 0.0075 : length - trim
+    const u = (a + c) / 2
+    b.block(px(u, 0.011), (top + bottom) / 2, pz(u, 0.011), c - a, top - bottom, 0.016,
+      landing ? 0x87a6af : 0x97c6d2, glass, yaw)
   }
-  for (const h of [0.12, 1.04, 1.13])
-    b.pipe(
-      x,
-      y + h,
-      z,
-      X,
-      y + h,
-      Z,
-      h === 1.04 ? 0.027 : 0.068,
-      h === 1.04 ? warm : steelGray,
-      h === 1.04 ? glow : steel,
-    )
+  // One shared post behind each 15 mm reveal. Two wings support adjacent
+  // panes, but the terminal fittings always return into their own bay.
+  const inset = Math.min(0.065, pitch / 4), reach = Math.min(0.083, pitch / 6)
+  for (let i = 0; i <= n; i++) {
+    const u = i === 0 ? inset : i === n ? length - inset : i * pitch
+    const a = i ? u - reach : u, c = i < n ? u + reach : u
+    const postX = px(u, -0.016), postZ = pz(u, -0.016)
+    b.block(postX, (bottom + top) / 2, postZ, 0.036, top - bottom + 0.016, 0.028, 0x506069, steel, yaw)
+    const tip = u + (i === n ? -reach : reach)
+    b.pipe(postX, top, postZ, px(tip), cap, pz(tip), 0.026, steelGray, steel)
+    for (const h of [bottom + 0.135, top - 0.09]) {
+      const center = (a + c) / 2
+      b.block(px(center, -0.009), h, pz(center, -0.009), c - a + 0.025, 0.024, 0.016, steelGray, steel, yaw)
+      for (const t of [a, c]) {
+        if (t === u) continue
+        b.block(px(t, 0.004), h, pz(t, 0.004), 0.045, 0.05, 0.045, 0xe0e4e3, steel, yaw, Math.PI / 2, 0, rod16)
+      }
+    }
+  }
 }

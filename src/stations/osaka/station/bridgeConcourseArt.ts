@@ -4,14 +4,15 @@ import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import type { Pos } from '../../../core/world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
-import { bridgeDrinks, farePanels } from './bridgeServiceLayout.ts'
+import { bridgeDrinks, bridgeSeats, farePanels } from './bridgeServiceLayout.ts'
 import { bridgeServiceArt } from './bridgeServiceArt.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
+import { jrBenchRows, jrDrinkMachine, jrRecycling } from './jrEquipmentKit.ts'
 import { servicePanel } from './serviceScreens.ts'
 import { bridgeBanks } from './platformAccess.ts'
 import { bridgePaid, express } from './jrStandsLayout.ts'
 import { jrDisplays } from '../signage/jrMediaLayout.ts'
 import { ribbedMetal } from './atriumLining.ts'
+import { channelLetters } from './fasciaLetters.ts'
 import {
   bridgeBenches,
   bridgePaidColumns,
@@ -27,6 +28,7 @@ import {
   drawOperatorBadge,
   drawPictogram,
   jrSplitBoard,
+  jrSuspension,
   signMaterial,
   umedaFaceMaterial,
   umedaHangingSign,
@@ -458,68 +460,26 @@ function paidIcocaAndAed(b: Batch) {
 
 // ── 4. CURICO Vending Machines & Paid / Public Benches ──
 function curicoAndBenches(b: Batch) {
-  const curicoFace = signMaterial(
-    'jr-curico-vending-face',
-    0.96,
-    1.76,
-    (c, cw, ch) => {
-      c.fillStyle = '#f4f6f8'
-      c.fillRect(0, 0, cw, ch)
-      // Iconic JR West Daily Service Net blue CURICO top bar
-      c.fillStyle = '#0c5da8'
-      c.fillRect(0, 0, cw, ch * 0.14)
-      label(c, 'CURICO', cw * 0.5, ch * 0.075, ch * 0.078, '#ffffff', 860, 'center')
-      // Lit multi-row beverage showcase window
-      drinkDisplay(c,cw*.071,ch*.163,cw*.858,ch*.461,1)
-      // Selection buttons & ICOCA touch reader
-      c.fillStyle = '#25313e'
-      c.fillRect(cw * 0.08, ch * 0.64, cw * 0.52, ch * 0.14)
-      c.fillStyle = '#48c5f0'
-      c.fillRect(cw * 0.64, ch * 0.64, cw * 0.28, ch * 0.14)
-      label(c, 'ICOCA', cw * 0.78, ch * 0.71, ch * 0.044, '#0c2742', 800, 'center')
-      // Pickup flap at bottom
-      c.fillStyle = '#2d333b'
-      c.fillRect(cw * 0.12, ch * 0.82, cw * 0.76, ch * 0.12)
-    },
-    { pxPerMeter: 320, lit: true, name: 'JR West CURICO vending', theme: 'jrWhite', role: 'vending' },
-  )
-
   for(const {bank,yaw,bottles,publicBay} of bridgeDrinks){
     if(publicBay) {
       b.block(bank.x+0.36,13.39,bank.z,0.123,2.741,bank.d,0xdfd8cb,stoneMat)
       b.block(bank.x,14.352,bank.z,bank.w,0.342,bank.d,0xe6e0d4,stoneMat)
       b.block(bank.x-0.435,14.19,bank.z,0.051,0.034,bank.d-0.07,0xfff3ca,glow)
-      b.block(bank.x,12.67,bank.z+1.224,0.792,1.308,0.594,0x939386,steel)
-      for(const z of [bank.z+1.123,bank.z+1.357])
-        b.block(bank.x-0.403,13.14,z,0.032,0.112,0.157,0x272c29,steel)
+      jrRecycling(b, { x: bank.x, y: bank.y, z: bank.z + 1.224, yaw, w: 0.594, h: 1.052, d: 0.724 })
     }
-    for(const {x,z,cx,cz,w} of bottles) {
-      const d=yaw===0?bank.d:bank.w
-      const sy=bank.y+bank.h/2
-      b.block(cx,sy,cz,w+0.052,bank.h,d,publicBay?0xe2ded5:0x373c43,steel,yaw)
-      b.wall(x,sy,z,w,bank.h-0.14,yaw,curicoFace)
-      const along=.28*w
-      servicePanel(b,'reader',x+along*Math.cos(yaw)+.016*Math.sin(yaw),sy-.21*(bank.h-.14),
-        z-along*Math.sin(yaw)+.016*Math.cos(yaw),w*.27,(bank.h-.14)*.128,yaw)
-      b.block(x+Math.sin(yaw)*0.018,sy+bank.h*0.091,z+Math.cos(yaw)*0.018,
-        w*0.861,bank.h*0.43,0.018,0xd2e5e9,clearGlass,yaw)
-    }
+    for (const [i, { cx, cz, w }] of bottles.entries())
+      jrDrinkMachine(b, { x: cx, z: cz, y: bank.y, yaw, w: w + 0.052, h: bank.h - 0.018,
+        d: (yaw === 0 ? bank.d : bank.w) - 0.034, variant: i })
   }
 
-  // Waiting benches (paid wood-slat benches + unpaid North-South Bridge west white benches)
   for (const bench of bridgeBenches) {
-    const seatColor = bench.style === 'white' ? 0xf0eee8 : 0x9d734c
-    const backColor = bench.style === 'white' ? 0xe5e3dc : 0x8c6340
-    if (bench.face === 'double') {
-      // Double-sided concourse waiting bench along x=13.1
-      b.block(bench.x, bench.y + 0.43, bench.z, bench.w - 0.08, 0.075, bench.d - 0.1, seatColor)
-      b.block(bench.x, bench.y + 0.72, bench.z, 0.1, 0.46, bench.d - 0.12, backColor)
-      for (const dz of [-bench.d * 0.36, 0, bench.d * 0.36]) {
-        b.block(bench.x, bench.y + 0.21, bench.z + dz, bench.w - 0.22, 0.42, 0.08, darkFrame, steel)
-        b.block(bench.x, bench.y + 0.56, bench.z + dz, bench.w - 0.1, 0.045, 0.055, silver, steel)
-      }
+    if (bench.style === 'wood') {
+      jrBenchRows(b, bridgeSeats, bench.id, bench.d - 0.088, bench.h)
+      if (bench.face === 'double') jrBenchRows(b, bridgeSeats, bench.id + 'Back', bench.d - 0.088, bench.h)
       continue
     }
+    // The white window seats on the public side are a separate finish.
+    const seatColor = 0xf0eee8, backColor = 0xe5e3dc
     const signX = bench.face === 'east' ? 1 : -1
     b.block(bench.x, bench.y + 0.43, bench.z, bench.w - 0.1, 0.075, bench.d - 0.1, seatColor)
     b.block(bench.x - signX * (bench.w / 2 - 0.11), bench.y + 0.71, bench.z, 0.075, 0.38, bench.d - 0.1, backColor)
@@ -909,10 +869,9 @@ function placeDualHanging(
   b.block(x, y, z, w + 0.1, h + 0.08, depth, darkFrame, steel)
   b.wall(x, y, z + depth / 2 + 0.015, w, h, 0, southFacingMat)
   b.wall(x, y, z - depth / 2 - 0.015, w, h, pi, northFacingMat)
-  const rodH = Math.max(0.2, ceilingY - (y + h / 2 + 0.04))
-  for (const s of sides) {
-    b.block(x + s * (w * 0.36), y + h / 2 + 0.04 + rodH / 2, z, 0.05, rodH, 0.05, 0x4d525a, steel)
-  }
+  jrSuspension(b, {
+    x, z, rot: 0, floor: 12, top: y + h / 2 + 0.04, ceiling: ceilingY, offsets: [-w * 0.36, w * 0.36],
+  })
 }
 
 // ── 7. North-South Bridge Architecture: Under-Escalator Kiosk, Marble Wall, Fire Hydrants & West Windows ──
@@ -1111,12 +1070,12 @@ function northWest3fPortals(b: Batch) {
     (c, cw, ch) => {
       c.fillStyle = '#151619'
       c.fillRect(0, 0, cw, ch)
-      label(c, 'LUCUA', cw * 0.5, ch * 0.36, ch * 0.46, '#e658b6', 800, 'center', cw * 0.86)
-      label(c, '1100', cw * 0.5, ch * 0.78, ch * 0.34, '#f8e6f4', 760, 'center', cw * 0.7)
     },
-    { pxPerMeter: 360, lit: true, name: 'LUCUA 1100 3F portal sign', theme: 'lucua', role: 'fascia' },
+    { pxPerMeter: 360, lit: true, name: 'LUCUA 1100 3F portal sign', theme: 'lucua', role: 'fascia', texts: ['LUCUA 1100'] },
   )
   b.wall(lx + 0.095, 14.86, lz, 2.6, 0.54, pi / 2, lucua1100Sign)
+  channelLetters(b, 'LUCUA', lx + 0.095, 14.95, lz, 1.19, 0.226, pi / 2, 0xde58a8)
+  channelLetters(b, '1100', lx + 0.095, 14.712, lz, 0.61, 0.141, pi / 2, 0xffc6e0)
 
   // Iconic backlit frosted-glass corner column with spider-glass pins between LUCUA 1100 & Office Tower (z=-64.30)
   const cx = -26.02
@@ -1273,9 +1232,8 @@ function southGateIlluminatedGridWall(b: Batch) {
       c.arc(cw * 0.13, ch * 0.5, ch * 0.3, 0, pi * 2)
       c.stroke()
       label(c, 'D', cw * 0.13, ch * 0.52, ch * 0.42, '#78f5fa', 800, 'center')
-      label(c, 'DAIMARU', cw * 0.57, ch * 0.52, ch * 0.58, '#4beaf2', 760, 'center', cw * 0.72)
     },
-    { pxPerMeter: 240, lit: true, name: 'South Gate grid DAIMARU', theme: 'daimaru', role: 'fascia' },
+    { pxPerMeter: 240, lit: true, name: 'South Gate grid DAIMARU', theme: 'daimaru', role: 'fascia', texts: ['DAIMARU'] },
   )
   const granviaMat = signMaterial(
     'sg-grid-row1-granvia',
@@ -1289,6 +1247,7 @@ function southGateIlluminatedGridWall(b: Batch) {
     { pxPerMeter: 240, lit: true, name: 'South Gate grid Granvia', theme: 'osc', role: 'fascia' },
   )
   placeGridSign(b, colEastX, 15.18, signZ, boxW, 0.82, daimaruMat)
+  channelLetters(b, 'DAIMARU', colEastX - boxW * 0.07, 15.18, signZ - 0.01, 3.32, 0.438, pi, 0x4bd7e0)
   placeGridSign(b, colWestX, 15.18, signZ, boxW, 0.82, granviaMat)
 
   // Row 2 Left (+X): LUCUA SOUTH (2026 warm orange!) | Row 2 Right (-X): 総合クリニック (white)
@@ -1299,9 +1258,8 @@ function southGateIlluminatedGridWall(b: Batch) {
     (c, cw, ch) => {
       c.fillStyle = '#1e1924'
       c.fillRect(0, 0, cw, ch)
-      label(c, 'LUCUA SOUTH', cw * 0.5, ch * 0.52, ch * 0.54, '#ffa14a', 820, 'center', cw * 0.9)
     },
-    { pxPerMeter: 240, lit: true, name: 'South Gate grid LUCUA SOUTH', theme: 'lucua', role: 'fascia' },
+    { pxPerMeter: 240, lit: true, name: 'South Gate grid LUCUA SOUTH', theme: 'lucua', role: 'fascia', texts: ['LUCUA SOUTH'] },
   )
   const clinicMat = signMaterial(
     'sg-grid-row2-clinic',
@@ -1315,6 +1273,7 @@ function southGateIlluminatedGridWall(b: Batch) {
     { pxPerMeter: 240, lit: true, name: 'South Gate grid Clinic', theme: 'osc', role: 'fascia' },
   )
   placeGridSign(b, colEastX, 14.22, signZ, boxW, 0.78, lucuaSouthMat)
+  channelLetters(b, 'LUCUA SOUTH', colEastX, 14.22, signZ - 0.01, 4.16, 0.409, pi, 0xff9442)
   placeGridSign(b, colWestX, 14.22, signZ, boxW, 0.78, clinicMat)
 
   // Row 3 Left (+X): Daimaru white peacock/crest emblem | Row 3 Right (-X): Pokémon Center OSAKA (white pill)
@@ -1542,9 +1501,9 @@ function southBridgeSoffit(b: Batch) {
 }
 
 // ── 11. South Gate 3F Transfer Landing (Ribbed Silver Soffit, Granite Pillar, Granvia Wall Box) ──
+const silverRibbed = ribbedMetal('South Gate 3F silver soffit', ['#b9bec2', '#cfd4d7', '#a8aeb3'], 10)
 function southGateTransitionLanding(b: Batch) {
   // Ribbed silver metal soffit + paired recessed circular downlights (3f_southgate_landing_northbound_05.webp)
-  const silverRibbed = ribbedMetal('South Gate 3F silver soffit', ['#b9bec2', '#cfd4d7', '#a8aeb3'], 10)
   const soffitY = 10.76 // 0.15 m below generic 10.912 2F South Gate ceiling -> zero z-fighting
   const soffitZones: readonly [x0: number, x1: number, z0: number, z1: number][] = [
     [-13.8, 9.2, 74.2, 80.4],

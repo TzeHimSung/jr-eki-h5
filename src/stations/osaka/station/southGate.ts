@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { jrPbr } from './jrPbrPalette.ts'
 import {
   Batch,
   canvas,
@@ -25,6 +26,7 @@ import { centralSouthDoorOpening } from './centralSouthDoorLayout.ts'
 import { showcases } from '../districts/interiors/showcases.ts'
 import {
   arcPillars,
+  bearingIsland,
   beautyIslands,
   beds,
   daimaruRows,
@@ -33,6 +35,7 @@ import {
   skyPosts,
   skyway,
   southEdges,
+  taxiBearing,
   watchIslands,
   waterBacking,
 } from './southGateLayout.ts'
@@ -42,8 +45,12 @@ const pi = Math.PI,
   ivory = 0xd4cec2,
   aluminum = 0x999d9d,
   charcoal = 0x383b39
-const soffit = new T.MeshStandardMaterial({ emissive: 0x443f32, roughness: 0.68 })
-const stone = new T.MeshStandardMaterial({ emissive: 0x362e23, roughness: 0.77 })
+const soffit = new T.MeshStandardMaterial({
+  name: 'South Gate soffit', emissive: 0x443f32, emissiveIntensity: 0.15, roughness: 0.68,
+})
+const stone = new T.MeshStandardMaterial({
+  name: 'South Gate stone', emissive: 0x362e23, emissiveIntensity: 0.15, roughness: 0.77,
+})
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 22)
 const face = new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateX(pi / 2)
 const wingGlass = glass.clone()
@@ -127,7 +134,9 @@ function doors(g: T.Group) {
     }
   })
   granite.anisotropy = 8
-  const clad = new T.MeshStandardMaterial({ map: granite, roughness: 0.48, emissive: 0x191814 })
+  const clad = new T.MeshStandardMaterial({
+    name: 'South Gate granite cladding', map: granite, roughness: 0.48, emissive: 0x191814, emissiveIntensity: 0.15,
+  })
   for (const [x, z] of forepillars) {
     b.block(x, 2.53, z, 1.492, 5.074, 1.492, 0xe8e3d9, clad)
     b.block(x, 0.192, z, 1.5, 0.373, 1.5, 0x514a3f, steel)
@@ -193,7 +202,8 @@ function concourse(g: T.Group) {
     const flights = ramps.filter((r) => r.from.y <= y && r.to.y > y)
     for (let x = -60.73; x < 56; x += 3.16)
       for (let z = 63.43; z < 120; z += 3.86) {
-        if ((z > 96 && x > 48) || (z < 96 && x < -59) || (x > 52 && z < 96)) continue
+        // The 1F westernmost bay has Granvia's continuous arcade ceiling.
+        if ((z > 96 && x > 48) || (x < -59 && (!y || z < 96)) || (x > 52 && z < 96)) continue
         if (flights.some((r) => onRamp(r, x, z, 2.65))) continue
         const low = y + (y ? 4.912 : 4.851)
         const stoneway = z > 96 && y === 0
@@ -248,12 +258,12 @@ function concourse(g: T.Group) {
         0.032,
         0.027,
         len,
-        0xf4bc27,
-        solid,
+        0xffff27,
+        jrPbr().tactilePbr,
         angle,
       )
     }
-    b.block((x + X) / 2, 0.024, (z + Z) / 2, 0.326, 0.019, len, 0xdfa832, solid, angle)
+    b.block((x + X) / 2, 0.024, (z + Z) / 2, 0.326, 0.019, len, 0xebe432, jrPbr().tactilePbr, angle)
   }
   umedaHangingSign(b, {
     x: 17.47,
@@ -401,6 +411,28 @@ function casework(g: T.Group) {
   fine.finish(33)
 }
 
+function bridgeSoffit(b: Batch, j: number, angle: number, len: number) {
+  const [x, z] = skyway[j - 1]
+  const start = Math.max(0, (-179.5 - x) / Math.sin(angle)) + 0.46
+  const span = len - start - 0.46
+  if (span < 1 || x >= -63.9) return
+  const n = Math.ceil(span / 2.8), pitch = span / n
+  // Leave a short exposed steel knuckle at the turn. Porcelain returns
+  // stop inside the two illuminated edge girders, below the 5.269 m skin.
+  for (let i = 0; i < n; i++) {
+    const v = start + (i + 0.5) * pitch
+    for (const side of [-1, 1]) {
+      const [a, c] = localPoint(x, z, angle, side * 1.56, v)
+      b.block(a, 5.224, c, 2.779, 0.103, pitch - 0.018, 0xd2d1c9, soffit, angle)
+      if (roofPiers.some(([u, t]) => Math.hypot(a - u, c - t) < 1.84)) continue
+      b.pipe(a, 5.134, c, a, 5.186, c, 0.277, charcoal, steel)
+      b.pipe(a, 5.124, c, a, 5.143, c, 0.196, 0xffe1a9, glow)
+    }
+    const [a, c] = localPoint(x, z, angle, 0, v)
+    b.block(a, 5.213, c, 0.327, 0.142, pitch - 0.009, 0x666863, steel, angle)
+  }
+}
+
 function deck(g: T.Group, scene: T.Scene) {
   const b = new Batch(g)
   // Covered connector between the 2F South Gate west end and JP Tower.
@@ -410,6 +442,7 @@ function deck(g: T.Group, scene: T.Scene) {
     const len = Math.hypot(x - X, z - Z),
       angle = Math.atan2(X - x, Z - z)
     const n = Math.ceil(len / 4.51)
+    bridgeSoffit(b, j, angle, len)
     for (const h of [5.61, 10.566])
       b.block(
         (x + X) / 2,
@@ -432,14 +465,28 @@ function deck(g: T.Group, scene: T.Scene) {
         b.block(a, 5.271, c, 0.229, 0.056, len / n, 0xffd88f, glow, angle)
       }
       const [a, c] = localPoint(x, z, angle, 0.82, v)
-      b.block(a, 6.032, c, 0.329, 0.046, len / n, 0xeeaf26, solid, angle)
+      b.block(a, 6.032, c, 0.329, 0.046, len / n, 0xfbed26, jrPbr().tactilePbr, angle)
     }
   }
   for (const { x, z, yaw } of skyPosts) b.block(x, 8.275, z, 0.103, 4.556, 0.161, aluminum, steel, yaw)
-  for (const [x, z] of roofPiers) {
+  const [u, v] = taxiBearing
+  const width = bearingIsland.x1 - bearingIsland.x0, depth = bearingIsland.z1 - bearingIsland.z0
+  b.block(u, 0.012, v, width, 0.352, depth, 0x8b847b, stone)
+  b.block(u, 0.207, v, width - 0.13, 0.066, depth - 0.13, 0xc9c5b8, stone)
+  for (const p of roofPiers) {
+    const [x, z] = p
+    const j = skyway.findIndex(([end]) => end >= x)
+    const yaw = Math.atan2(skyway[j - 1][1] - skyway[j][1], skyway[j][0] - skyway[j - 1][0])
     b.block(x, 2.62, z, 1.322, 5.49, 1.167, 0xb5afa2, stone)
-    b.block(x, 5.13, z, 1.418, 0.638, 5.867, 0x83827a, steel)
-    contact(b, x, 0.017, z, 3.51, 3.98)
+    b.block(x, 0.197, z, 1.39, 0.417, 1.23, 0x5f5b55, stone)
+    for (const h of [0.427, 3.96, 4.62])
+      b.block(x, h, z, 1.358, 0.064, 1.204, aluminum, steel)
+    b.block(x, 5.13, z, 1.418, 0.638, 5.867, 0x83827a, steel, yaw)
+    for (const s of [-1, 1]) {
+      const [a, c] = localPoint(x, z, yaw, 0, s * 2.43)
+      b.block(a, 4.804, c, 1.14, 0.041, 0.122, 0xffdda6, glow, yaw)
+    }
+    if (p !== taxiBearing) contact(b, x, 0.017, z, 3.51, 3.98)
   }
   umedaHangingSign(b, {
     x: -110.1,

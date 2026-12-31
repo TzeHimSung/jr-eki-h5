@@ -1,10 +1,14 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, rod16, steel } from '../../../core/art.ts'
 import { clockText } from '../rail/rail.ts'
 import { signMaterial } from '../signage/index.ts'
 import { waterFrame, waterOn } from './southGateLayout.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 
 export { waterFrame }
+const jetCount = 268
+const curtainWidth = 5.07
+const curtainZ = -0.14
 
 // Dark statuary-bronze commemorative plaque mounted on the left granite pier
 // flanking the Water Clock (matches 1f_southgate_waterclock_osc_01.jpg).
@@ -109,7 +113,7 @@ function curtain(mask: T.Texture) {
         return (1.-smoothstep(-.002,.03,min(arm,branch)))*(1.-smoothstep(.92,1.,r));
       }
       void main(){
-        float n=268.;
+        float n=${jetCount}.;
         float nozzle=floor(v.x*n);
         float seed=hash(nozzle);
         float u=(nozzle+.5)/n;
@@ -153,19 +157,39 @@ export function waterCurtain(scene: T.Scene) {
   scene.add(g)
   const b = new Batch(g)
   const gray = 0x5e6970
+  const { flamedGranite } = jrPbr()
   b.block(0, 1.955, -0.401, width, 3.89, 0.19, 0x13171a, steel)
-  b.block(0, 0.119, 0.016, width, 0.238, 1.096, 0x333437, steel)
+  b.block(0, 0.119, 0.016, width, 0.238, 1.096, 0x807f82, flamedGranite)
   for (const sign of [-1, 1]) {
     b.block(sign * 3.202, 2, 0.013, 0.096, 3.773, 1.094, 0x2f3435, steel)
     b.block(sign * 2.818, 1.998, 0.195, 0.921, 3.366, 0.051, gray, steel, -sign * 0.821)
-    b.block(sign * 3.188, 2, 0.568, 0.108, 3.765, 0.086, 0x495254, steel)
+    b.block(sign * 3.188, 2, 0.568, 0.108, 3.765, 0.086, 0x858b8e, flamedGranite)
+    b.block(sign * 3.128, 2.028, 0.576, 0.024, 3.613, 0.048, 0xb2bdc1, steel)
     b.block(sign * 2.531, 2, -0.133, 0.045, 2.668, 0.034, 0x848b8d, steel)
   }
   b.block(0, height - 0.052, 0.018, width, 0.104, 1.126, 0x263037, steel)
   b.block(0, 3.581, 0.192, 6.319, 0.947, 0.067, 0x535e61, steel, 0, 0.813)
   b.block(0, 0.517, 0.186, 6.328, 0.878, 0.066, 0x475258, steel, 0, -0.84)
-  b.block(0, 0.838, -0.069, 5.15, 0.132, 0.28, 0x1f2526)
-  b.block(0, 3.218, -0.087, 5.172, 0.092, 0.21, 0x282d2e)
+  for (const h of [0.227, 3.838])
+    b.block(0, h, 0.563, 6.224, 0.032, 0.058, 0xbcc2c3, steel)
+
+  // The glassy black slot runs between the two granite lips, directly
+  // under the jet plane. The light strip is on the wet side of the rim.
+  b.block(0, 0.834, curtainZ, 5.135, 0.054, 0.241, 0x121a21, steel)
+  b.block(0, 0.844, -0.246, 5.16, 0.108, 0.093, 0x636871, flamedGranite)
+  b.block(0, 0.839, -0.003, 5.172, 0.134, 0.144, 0x727882, flamedGranite)
+  b.block(0, 0.903, 0.063, 5.153, 0.023, 0.022, 0xadb7bb, steel, 0, Math.PI / 4)
+  // A continuous stainless manifold, with one ferrule per shader column.
+  b.block(0, 3.283, -0.096, 5.172, 0.106, 0.238, 0xbac2c4, steel)
+  b.block(0, 3.252, -0.035, 5.146, 0.081, 0.096, 0x313a41, steel)
+  b.pipe(-2.565, 3.236, 0.019, 2.565, 3.236, 0.019, 0.036, 0xd3dbdd, steel, false, true)
+  for (let i = 0; i < jetCount; i++) {
+    const u = ((i + 0.5) / jetCount - 0.5) * curtainWidth
+    b.block(u, 3.226, curtainZ, 0.015, 0.028, 0.015, 0xc4cdd2, steel, 0, 0, 0, rod16)
+    b.block(u, 3.212, curtainZ, 0.009, 0.005, 0.009, 0x182227, steel, 0, 0, 0, rod16)
+  }
+  for (let j = -22; j <= 22; j++)
+    b.block(j * 0.1091, 3.21, -0.042, 0.084, 0.022, 0.084, 0x949fa4, steel, 0, 0, 0, rod16)
   b.finish()
   // Mount the left granite flanking pier and dark statuary-bronze commemorative plaque
   // in a sibling group so `South Gate water clock` keeps its exact 6.5 x 3.9 m envelope.
@@ -189,13 +213,14 @@ export function waterCurtain(scene: T.Scene) {
   const rail = new T.Group()
   g.add(rail)
   const lights = new Batch(rail)
-  for (let j = -22; j <= 22; j++) lights.block(j * 0.1091, 3.146, -0.042, 0.057, 0.026, 0.059, 0xd9f4ff, glow)
-  for (let j = -8; j <= 8; j++) lights.block(j * 0.28, 0.904, -0.097, 0.19, 0.016, 0.022, 0x8aafb6, glow)
+  for (let j = -22; j <= 22; j++)
+    lights.block(j * 0.1091, 3.2, -0.042, 0.057, 0.012, 0.057, 0xd9f4ff, glow, 0, 0, 0, rod16)
+  for (let j = -8; j <= 8; j++) lights.block(j * 0.28, 0.899, -0.079, 0.19, 0.016, 0.022, 0x8aafb6, glow)
   lights.finish()
   const { map, draw } = glyphs()
-  const m = new T.Mesh(new T.PlaneGeometry(5.07, 2.358), curtain(map))
+  const m = new T.Mesh(new T.PlaneGeometry(curtainWidth, 2.358), curtain(map))
   m.name = 'Water curtain'
-  m.position.set(0, 2.037, -0.14)
+  m.position.set(0, 2.037, curtainZ)
   m.userData.reactive = 0.85
   m.userData.transparency = 0.7
   g.add(m)

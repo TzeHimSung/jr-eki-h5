@@ -337,6 +337,7 @@ import { midoLanding, midoLoopAprons, qbM2Seats } from './station/midoLandingLay
 import { midoNorth } from './station/midoNorthLayout.ts'
 import { midoStreet } from './station/midoStreetLayout.ts'
 import { forecourt, cityBays, jrBays } from './city/forecourtLayout.ts'
+import { busWaitingRows, perimeter1fPlan, perimeter1fSeats } from './station/perimeter1fLayout.ts'
 import { placeText } from './places.ts'
 import { tracks, platforms, trainState, trainCentre, trackAt, nearestOnTrack } from './rail/rail.ts'
 import { platformQueues } from './rail/platformQueues.ts'
@@ -358,6 +359,7 @@ export const seats = [
   ...tokiSeats,
   ...tabidachiSeats,
   ...busCenterSeats,
+  ...perimeter1fSeats,
 ]
 export const staff = [
   ...storeStaff,
@@ -470,6 +472,7 @@ at(0, ...east.at(arcade).point(0, 43), 'hankyuStore')
 places.push(
   ...east.pins,
   ...forecourt.pins,
+  ...perimeter1fPlan.pins,
   ...midoStreet.pins,
   ...midoNorth.pins,
   ...midoLanding.pins,
@@ -727,11 +730,14 @@ export const navZones: readonly NavZone[] = [
   // Reuse the south commercial flag: a query includes both endpoints'
   // sectors, while long routes need not explore every rack and table.
   ...[deliBounds, parfaitBounds, entreeBounds, eastDiningBounds, pharmacyBounds, paletteBounds,
-    { ...SERVICE_BOUNDS,y:0 }, BUS_CENTER_BOUNDS, ...southRetail.map(r=>({...r,y:0})),
+    { ...SERVICE_BOUNDS,y:0 }, BUS_CENTER_BOUNDS, ...busWaitingRows, ...southRetail.map(r=>({...r,y:0})),
     outerHeart.room,westRestrooms,{...turfZones.find(z=>z.kind==='cafe')!,y:18},
     ...midoCustomerRooms, ...jrNorthRooms, ...ekiMarcheRooms, ...crostCustomerRooms, ...umestCustomerRooms].map(
     ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),
   ),
+  // Far-east dead-end 1F commercial cul-de-sacs (0 ramps; never part of cross-Umeda transit)
+  { flag: 0x0400, yMin: 0, yMax: 0, x0: 420, x1: 560, z0: -320, z1: -180, publicOnly: true },
+  { flag: 0x0400, yMin: 0, yMax: 0, x0: 345, x1: 480, z0: 20, z1: 125, publicOnly: true },
   // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
   { flag: 0x0002, yMin: 15, x0: -130, x1: -26.5, z0: -122, z1: -50 },
   { flag: 0x0002, yMin: 15, x0: 19.5, x1: 130, z0: -122, z1: -50 },

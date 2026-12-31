@@ -24,6 +24,8 @@
 - **1F 北侧巴士售票中心与北厅周边设施。** 对照 [JR 分层图第 5 页](https://www.jr-odekake.net/station/img/premises/0610130.pdf#page=5)、[OSC 1F 北侧导览图](https://osakastationcity.com/guide/?floor1F#floorGuide)与[西日本 JR 巴士大阪站总站说明](https://nishinihonjrbus.co.jp/express/bus_stop/osaka/01.php)：
   - **JR 高速巴士售票中心与候车室**：沿北门 1F 西段与 1 号高速巴士乘车点之间设置可步入独立玻璃厅，保留南北两处自动推拉门；西侧设 3 席人工售票窗（07:00–21:30）与非公开后台，东侧候车室设 8 个可操作座椅、2 台高速巴士自动售票机（06:15–23:50）、1 台饮料机及联动模拟时钟的高速巴士发车信息屏。开间、座席排布、票机界面与发车班次为按通道净宽与柱距拟合的模拟，不提供购票或乘车。
   - **Work PLACE COCOLO 大阪、北门 1F 办公塔入口与大阪站交番**：在失物招领处东侧 1F 通道内还原预约制共享办公 `Work PLACE COCOLO 大阪` 的独立门头与沿短阶通道的全景展示橱窗，并在其东端中央北侧通廊开口设置 `ノースゲートビルディング 1F オフィスタワー入口` 大堂门廊；北侧人行广场按平面图在西侧斑马线以东、高速巴士车道以北还原 `曽根崎警察署 大阪駅交番` 外观与暖光值班室内景。上述三处均为预约制办公、门禁办公楼大堂或警务办公设施，室内不开放步入；另有 1F 北大厅西段（西口检票厅北侧公共外墙）饰面与西口/UMEST 方向灯带，具体石材分缝、橱窗尺寸与室内陈设为模型近似。
+  - **高速巴士站台与北侧步道**：以本地 JR 大阪站实拍 `1f_jr_highway_bus_terminal_wikimedia_01` 和 UPON 00、03、22、23 核对双排照明、白圆柱、球头栏杆、深棕门栏、蓝头吊屏和中央北口外的双列发车导览。按模型分为 1–8 号乘车、9–10 号下客；后两处编号、车辆占用、发车时间与家具位置是场景拟合，不代表现场运营信息。售票厅、导览和吊屏共用同一组模拟班次。
+  - **桥下空间**：参考 2024 年南门广场与 2025 年梅北 Green Place 连桥实拍，按既有 2F 板底和 1F 道路几何布置支座。桥墩跨距、包柱及花池为近似；西北广场保留中间车道、分隔带与斑马线，休息区分散在路口两侧，不新增过街捷径。
 - **启程广场。** [运营方](https://osakastationcity.com/green/tabidachi/)与[展陈介绍](https://media.osakastationcity.com/5144/)可核对初代发车钟、层叠玻璃与整点照明。按[场地规格第 3 页](https://www.jcomm.co.jp/wp/wp-content/themes/original-theme/assets/pdf/osc/04_tabidachi.pdf#page=3)放四条朝南石凳、两侧玻璃护栏、钟座和柱间展位，钟不摆动，也不使用现场录音。按[石川县公告](https://www.pref.ishikawa.lg.jp/kisya/r8/documents/1204_15_kankousenryaku.pdf)和[展出确认](https://hokuriku-plus.com/news/detail_313.html)，12 月 15 日摆放 10.5 × 2.1 m 双面季节展板，不提前设 19–20 日的摊位。展位靠近南楼一侧的平地，柱脚与钟之间的距离为保证双向通行而拟合。
 - **中央南口。** [室内和广场反向实拍](https://osaka-station.net/archives/14607)显示外廊门头、拉手、打开的双扇、上亮和双面指示。模型是三组常开玻璃双扇，不是自动门。CROST 的 67 号梯在发车钟背后，两边的短阶仍算 1F；取消旧版钟座南面的重复地下口，原来挡在入口处的通用大梯改为大丸东侧店内的东西向 1F–2F 扶梯。店内端点与上行带位置按既有柜台留空拟合。
 
@@ -45,6 +47,8 @@
 
 - **CROST** 按[楼层图与门店目录](https://osaka.ekimaru.com/floor)逐号核对。1、5、[6](https://www.think-tooth.com/jr-osaka/)、[7](https://osaka.ekimaru.com/shopguide/detail/74)分别到咨询、维修、诊所或按摩接待区，后区不通；2、3 分别从南侧主廊和 68 号梯支廊进入，4、8、9、11、12 有店内货架和柜台。10 号 [Heart-in](https://www.dailyservice.co.jp/shop/detail/4900)东滑门、西敞口、双侧货架与[两台 ATM](https://location.sevenbank.co.jp/sevenbank/spot/detail?code=0000034020)。[13 铁板餐厅](https://goroppesyokudou.owst.jp/seats)、[14 拉面](https://araumado.com/shop/osaka-station-sakura-bashi-guchi/)和 [15 麦当劳](https://map.mcdonalds.co.jp/map/27761)依次采用 53、40、144 席；总数有依据，桌位方向、厨房纵深按比例拟合。
 - **UMEST** 按[场方 FAQ](https://osaka.ekimaru.com/faq)和[西口实走](https://media.osakastationcity.com/25066/)，101/102 在票墙两侧分别有售窗，不能穿柜。[101 十席](https://krispykreme.jp/store/osaka/ekimarche-osakaumest.html)和 103 赤福在闸外。201 仅证 B 出口旁南向滑门，东侧固定玻璃，不推断第二个进出口。沿四桥筋向北依次为 [202 松葉](https://meisei-matsuba.com/shop/umest/)、[203 HUB](https://www.pub-hub.com/index.php/shop/topics/29273)、[204 くくる](https://dotonbori-kukuru.com/news/476/)、[205 烧肉](https://ameblo.jp/happykaigo2021/entry-12953808046.html)；再往北的[顾客洗手间](https://www.aiphone.co.jp/products/casestudies/public/13/)止于锁门，不能作公共通路。202 按 8 月绿招牌，非 3 月白招牌。高架下保留升降机、楼梯、护理室及闸道净空，四间内席均为缩排，203 的 23 个游戏席不等于官方 117 席。
+
+- **1F 樱桥口外厅至西口广场**：对照本地 `jr-osaka-station/photos/1f_west_gate_*`、`1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp` 与 INOGATE 的 WARP 位置图，保留棋盘铺地、艺术柱、闸前视线和四桥筋过街口。KITTE 北面依据 `1f_north_entrance_jr_west_gate.jpg` 和酒店 1F 入口图，保留自动门与 THE CORNER 独立入口；两翼为展示橱窗，不增加店铺或入口。INOGATE 北侧按斜向楼界、既有车道及乘降点布置。铺地分格、橱窗陈设、座椅、绿化、灯具和导览牌的数量与位置为游戏近似，不代表实地设施清单。
 
 ## 站房与周边交通
 
@@ -121,11 +125,15 @@
 - 对照[南口街面照片与天桥走法](https://mcs-webcontents.s3.ap-northeast-1.amazonaws.com/contents/access_umeda_jrosaka_aboveground.pdf#page=6)、[阪急百货步行说明](https://www.tabiseason.com/accssp/akspre.html)与 [w569366260](https://www.openstreetmap.org/way/569366260) 的有盖步道，补齐檐下发光字、包柱、标牌和过街侧的高架钢梁。天桥入口按[上行](https://www.openstreetmap.org/way/879781078)、[下行](https://www.openstreetmap.org/way/879781079)扶梯与[西南侧楼梯](https://www.openstreetmap.org/way/496684910)拆开，保留各自的下口及上层平台。檐口高度、面板和铆钉间距依照片估算；信号灯与车流采用项目内的模拟相位。
 - [2026 年 4 月站区图](https://bus.osakametro.co.jp/bus_stop/library/20260401_bus_pc_01_Osaka_Ekimae_Bus_Terminal.pdf)和[大阪 City Bus 变更公告](https://citybus-osaka.co.jp/notice/260109/)优先于较早的地图标号。高架下仍从 10、11 号乘车；原 12 号位自 1 月 12 日起改为下车专用的 G，41 路从 8 号位发车。沿 [w1344331874](https://www.openstreetmap.org/way/1344331874) 接通南口到 10、11、G 站台的高架下柱廊，从北端的 D 下车点继续到 [w400240775](https://www.openstreetmap.org/way/400240775)。浅色护墙、绿色横带参考[改造前照片](https://ekilog.info/?p=3522)，不沿用旧线路牌号；栏杆、柱距和服务门属近似。
 
+- 南侧街景参考本地 JR 大阪站实拍 `1f_south_gate_plaza_city_bus_2024.jpg`（2024-06-16）的石材树池、绿篱、深色灯杆和天桥关系。照片不能证明中心岛的具体布置。岛体外径 17.64 × 12.52 米、灯位、两块总览牌、候车棚和座位均为场景拟合；两块牌与站杆共用 1–11 号站位数据，不开放车道和中心岛。御堂筋南口双扶梯按灯槽下缘 2.1 米净高划分封板与可穿行段。
+
 ## 从御堂筋北口到钟琴广场
 
 - 在 [JR 站图](https://www.jr-odekake.net/station/img/premises/0610130.pdf)和 [n5178004149](https://www.openstreetmap.org/node/5178004149) 对应的入口重做双门，保留闸外去巴士站、书店、钟琴广场和地下铁的四条动线。按 [n8987123751](https://www.openstreetmap.org/node/8987123751) 与 [BOOK STUDIO 门面照片](https://we-love-osaka.jp/books-osaka/)调整书店正面，转角朝北的一面接 [episode](https://www.openstreetmap.org/node/14144667536)。原来封住人行道的两块建筑改为临街店面与悬挑上层，分别保留 8.1、11 米顶标高。书刊、橱窗与百叶为模拟，楼上没有足够证据确认的租户不挂店名。
 - [w553431474](https://www.openstreetmap.org/way/553431474)、[w557024424](https://www.openstreetmap.org/way/557024424) 为双向扶梯，中央留出 [w330561954](https://www.openstreetmap.org/way/330561954)、[w1313244364](https://www.openstreetmap.org/way/1313244364) 对应的固定梯。按 [w974021326](https://www.openstreetmap.org/way/974021326) 还原独立街梯顶棚，JR 图的 79 号楼梯由 [n3512355893](https://www.openstreetmap.org/node/3512355893) 下到 M16 北侧公共区。[站口对照表](https://www.ekitan.com/sta-info/station/4960/exit)明确这段 3-1 阶梯是梅田站 3A 口，故在地下端标 3A，不与 3B 混用。梯井、护壁和触觉铺装走向按净空与落点推算。
 - 寄存柜按 2026 年 9 月 OSM 调查的 [B-1](https://www.openstreetmap.org/node/14144667545) 至 [B-7](https://www.openstreetmap.org/node/14144667539) 排列，编号指柜组，非柜门总数或运营商实时空位。另有 [饮料机](https://www.openstreetmap.org/node/14144667513)、[另一台饮料机](https://www.openstreetmap.org/node/14144667537)、[邮筒 2-18](https://www.openstreetmap.org/node/4883608178)、[巴士 D 下车点](https://www.openstreetmap.org/node/5359174879)和三块周边图（n9014035677、n5372551991、n5372551992）。柜体尺寸与商品为近似，部分图板避开新护栏向内微移。
+
+- 钟琴广场下方的休息席、树池、护栏和双面导向牌按既有桥墩、盲道与街梯入口拟合，导向牌分列 JR 图号 79 和地铁口 3A。往友都八喜及 LINKS 的导向经 2F，不增加一层横穿道路的捷径。
 
 ## 2026-12-15 无障碍梯组与冬日灯饰补录
 
@@ -186,7 +194,7 @@
   - 在樱桥地下街实装 **`42.45 m` `OSAKA 2026` B0 展墙**、**7 面双面吊旗**、嵌入式线性 LED 与防摩尔纹条纹水磨石铺地（全部图案自绘，不打包实拍广告）。
 - **迁驻 JR 西口的 `EKIMARCHÉ UMEST`、荒木飞吕彦 `THE FOUNTAIN BOY` 与西口闸内/高架下**：
   - 彻底拆除旧版错置于樱桥口的 `umest` 实心体与旧横幅，按 `1f_umest_*` 与 `1f_west_gate_*` 实拍将 **`EKIMARCHÉ UMEST` 全 8 单元（`101–103` 与 `201–205`）** 实装于 JR 西口闸外公共区（严格位于未入闸区，其中 **`201` `7-Eleven Heart-in`** 位于西口广场未入闸东南角，北段为 `101` Krispy Kreme、`102` Beard Papa's、`103` 赤福，高架下砖红陶土柱廊为 `202–205` 含 `203` HUB 英国风酒吧与 `EKIMARCHÉ UMEST` 霓虹柱牌），同步更新樱桥通道导视为 `桜橋口・西口連絡`。
-  - 在西口公共广场西侧（`(-222.0, 0, -5.0)`）还原荒木飞吕彦作品 **`THE FOUNTAIN BOY`**：Ø1.98 m 透光彩色玻璃球、哑光黑外罩、十字与环向窗棂及地面拉丝不锈钢铭牌。
+  - 荒木飞吕彦作品 **`THE FOUNTAIN BOY`** 仅在西口北侧 INOGATE 大阪 1F 入口大厅、玻璃门北面（`(-232.84, 0, -73.17)`）一处。Ø1.98 m 透光彩窗嵌在哑光黑球体中，正前方设拉丝不锈钢地铭牌。`fountainBoy` 为正面观景点，`westArt` 为侧面观景点。
   - 在 **1F 西口闸内大厅** 补齐独立白色大理石洗手间/母婴护理核心 **`87–89`**（炭黑立式图标板配蓝/红竖条与绿/黄分隔线及盲道环线）、**10 组黄色/双语 `1F 西出口` 包柱导视**与明亮的 `西出口 West Exit` 悬梁。
   - 沿四桥筋打通 **西口↔樱桥口高架下人行过街通道**（保留 `city/roadside.ts` 原生斑马线并补齐东西盲道缘石、高架钢梁与铝檐、蓝白西口门廊及绿灯人行信号灯）。
 - **御堂筋口 2025 翻新、南口大厅、2026 脸部识别闸机、2F 中庭、第 45 部公共电梯 `U`、`#62` 直达扶梯与 1F 北大厅吊顶**：

@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { canvas, label, shadow, steel } from '../../../core/art.ts'
 import { loopSoffitY, type Bay } from './platformRoof.ts'
 import { localMinutes, stationSign, type Track } from './rail.ts'
@@ -163,6 +164,7 @@ const height = 1.14
 const pitch = 0.073
 const rim = 0x303038
 const plate = 0xd3dbe0
+const bezel = new RoundedBoxGeometry(width, height, 0.094, 1, 0.012)
 type DisplayFace = { d: number; material: T.Material }
 
 function cabinet(b: Bay, z: number, roof: number, faces: DisplayFace[]) {
@@ -172,9 +174,15 @@ function cabinet(b: Bay, z: number, roof: number, faces: DisplayFace[]) {
   for (const s of [-1, 1]) {
     const post = z + s * 0.865
     if (roof === loopSoffitY) ceilingContact(b, 0, post)
-    b.block(0, roof - 0.006, post, 0.223, 0.022, 0.209, plate)
-    b.block(0, (roof + top) / 2, post, 0.098, roof - top, 0.102, black)
+    b.block(0, roof - 0.006, post, 0.223, 0.022, 0.209, plate, steel)
+    b.pipe(0, top, post, 0, roof, post, 0.076, black, steel, false, true)
     b.block(0, top + 0.038, post, 0.175, 0.033, 0.261, graphite, steel)
+    // Opposite faces of the high Loop rack take the two 45-degree stays;
+    // the centre line remains free for the clock and the individual stems.
+    const low = top + 0.052, high = roof - 0.014
+    const foot = post - s * (high - low)
+    b.block(s * 0.068, low - 0.013, foot, 0.072, 0.034, 0.085, graphite, steel)
+    b.pipe(s * 0.068, low, foot, s * 0.068, high, post, 0.027, 0x7f888b, steel, false, true)
     for (const u of [-1, 1]) {
       b.pipe(0, top + 0.045, post + u * 0.109, 0, top + 0.18, post + u * 0.035, 0.027, rim, steel, true)
       b.block(u * 0.063, top + 0.057, post + s * 0.101, 0.018, 0.019, 0.019, graphite, steel)
@@ -183,7 +191,7 @@ function cabinet(b: Bay, z: number, roof: number, faces: DisplayFace[]) {
   // Two doors incline outwards at the head, leaving a dark V at each end.
   for (const { d, material } of faces) {
     const yaw = (d * Math.PI) / 2
-    b.block(d * 0.146, panelY, z, width, height, 0.094, rim, steel, yaw, pitch)
+    b.block(d * 0.146, panelY, z, 1, 1, 1, rim, steel, yaw, pitch, 0, bezel)
     b.block(d * 0.196, panelY - 0.004, z, 2.513, 1.11, 1, 0xffffff, material, yaw, pitch, 0, panelFace)
     for (const s of [-1, 1])
       b.block(d * 0.193, panelY, z + s * 1.266, 0.026, 1.135, 0.028, black, undefined, yaw, pitch)

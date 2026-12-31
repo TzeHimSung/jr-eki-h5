@@ -3,6 +3,7 @@ import * as T from 'three'
 import type { Batch } from '../../../core/art.ts'
 
 export type Cooler = 701 | 702 | 703 | 704 | 705 | 708
+export const roofDeck = 2.7795
 
 const width = 2048,
   height = 1024
@@ -157,7 +158,9 @@ function finish() {
   const map = new T.CanvasTexture(el)
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 4
-  return new T.MeshStandardMaterial({ map, metalness: 0.33, roughness: 0.46 })
+  // Brushed along the length of the shroud. Keep one atlas and a single
+  // instanced material across all six housings, including the long WAU704.
+  return new T.MeshPhysicalMaterial({ map, metalness: 0.52, roughness: 0.41, anisotropy: 0.38 })
 }
 
 // Half-section from crown to recessed foot: transverse offset, height, and
@@ -262,6 +265,6 @@ export function railCoolers(b: Batch, x: number, model: Cooler) {
   const [w, h, d, tint] = variants[model]
   for (const side of central ? [0] : [-1, 1]) {
     const yaw = side > 0 ? Math.PI : 0
-    b.block(x + side * 3.54, 2.7795, 0, w, h, d, tint, material, yaw, 0, 0, shells.get(key))
+    b.block(x + side * 3.54, roofDeck, 0, w, h, d, tint, material, yaw, 0, 0, shells.get(key))
   }
 }

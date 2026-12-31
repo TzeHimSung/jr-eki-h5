@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { servicePanel } from './serviceScreens.ts'
 import { centralOfficeHours } from './serviceScreenFaces.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
+import { jrBenchRows, jrCounter, jrDrinkMachine, jrRecycling } from './jrEquipmentKit.ts'
+import { hallSeats } from './hallSeating.ts'
 import { Batch, canvas, contact, glow, label, steel } from '../../../core/art.ts'
 import { beltCenter, rampPoint, type Pos } from '../../../core/world.ts'
 import { centralBanks, centralPier } from './platformAccess.ts'
@@ -326,11 +327,6 @@ function reception(b: Batch) {
         [0x71b85d,0x3e73b7,0xe39e49,0xb64b28,0x74aaba][i] : 0xf2eddf)
     b.block(21.6,1.242,z,0.097,0.449,0.61,0xe9d4a9,steel)
     b.block(21.543,1.25,z,0.026,0.37,0.514,[0x319293,0x859dab,0xe99589,0x929238,0xffcc60][i])
-  }
-  for (const z of [-31.55,-28.91]) {
-    b.block(20.963,1.107,z,0.188,0.239,0.071,charcoal,steel)
-    b.block(20.914,1.409,z,0.078,0.411,0.652,charcoal,steel)
-    b.block(20.857,1.409,z,0.037,0.372,0.608,0x436ca4,glow)
   }
   // A solid return, not an entrance from the narrow eastern passage.
   b.wall(45.789,1.669,-17.26,3.452,1.82,pi/2,umedaFaceMaterial({
@@ -764,15 +760,10 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   const travel = umedaFaceMaterial({ jp:'日本旅行  TiS大阪', en:'JR-WEST RAIL PASS  /  Tours  /  Hotels', align:'center' },
     3.49,0.691,'jrDark','TiS Travel')
   b.block(19.76,0.438,-40.36,1.023,0.876,3.67,0xece8de)
-  b.block(19.741,0.898,-40.36,1.069,0.058,3.73,oak)
+  jrCounter(b, { x: 19.207, y: 0.927, z: -40.36, yaw: -pi / 2, w: 3.72, d: 1.069,
+    windows: [-1.03, 0.12, 1.13], color: oak, display: 'travel' })
   b.block(22.72,1.69,-40.36,0.369,3.38,3.7,0x144996)
   b.wall(22.509,2.344,-40.36,3.49,0.691,-pi/2,travel)
-  for (const z of [-41.39,-40.24,-39.23]) {
-    b.block(19.83,1.105,z,0.142,0.32,0.052,0x303842,steel)
-    b.block(19.769,1.32,z,0.064,0.367,0.567,0x303842,steel)
-    servicePanel(b,'travel',19.726,1.32,z,.525,.321,-pi/2)
-    b.block(19.469,0.93,z+0.26,0.326,0.024,0.234,warmIvory)
-  }
   b.block(19.762,0.5,-36.08,1.046,1,4.78,0xeef1ee)
   b.block(19.75,1.012,-36.08,1.09,0.052,4.81,0xdee1df,steel)
   b.block(19.24,0.947,-36.08,0.029,0.056,4.8,0x003589)
@@ -809,10 +800,11 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   // ── 8. Travel Service Center OSAKA (svCounter_tourism & svCounter_jrInfo, 1f_central_travel_service_center_desk.jpg) ──
   // OSAKA CONVENTION & TOURISM BUREAU charcoal/orange counter (x∈[20.4, 23.02], z∈[-32.4, -27.5])
   b.block(20.892, 0.48, -29.95, 0.902, 0.96, 4.82, charcoal)
-  b.block(20.88, 0.98, -29.95, 0.96, 0.06, 4.88, 0xf2f0ea)
-  b.block(20.43, 0.92, -29.95, 0.06, 0.14, 4.84, 0xe87b1e, glow)
+  jrCounter(b, { x: 20.4, y: 1.01, z: -29.95, yaw: -pi / 2, w: 4.88, d: 0.96,
+    windows: [-1.57, 0, 1.57], color: 0xf2f0ea, display: 'tourism' })
+  b.block(20.43, 0.907, -29.95, 0.044, 0.052, 4.84, 0xe87b1e, glow)
   b.wall(
-    20.38,
+    20.405,
     0.52,
     -29.95,
     4.64,
@@ -907,44 +899,35 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   const midX1 = centralWindows.x1
   const midW = midX1 - midX0
   const midCx = (midX0 + midX1) / 2
-  b.block(midCx, 0.45, -24.298, midW, 0.9, 0.916, 0x32363c)
-  b.block(midCx, 0.93, -24.324, midW + 0.06, 0.07, 1.028, warmIvory)
+  b.block(midCx, 0.455, -24.298, midW, 0.91, 0.916, 0x32363c)
+  const boothW = midW / centralWindows.count
+  const windows = Array.from({ length: centralWindows.count }, (_, i) => (i + 0.5) * boothW - midW / 2)
+  jrCounter(b, { x: midCx, y: 0.965, z: centralWindows.front - 0.01, w: midW, d: 1.028,
+    windows, color: warmIvory, display: 'window' })
   b.block(midCx, 0.78, -23.84, midW, 0.1, 0.04, midoriGreen, glow)
-  // Curved-effect 7 staffed ticket booths with frosted glass acoustic dividers & staff terminals
-  const booths = centralWindows.count
-  const boothW = midW / booths
-  for (let i = 0; i <= booths; i++) {
-    const bx = midX0 + i * boothW
-    // Tempered glass divider fin + stainless stanchion post between booths
-    b.block(bx, 1.38, -24.25, 0.04, 0.84, 0.96, 0xa8c8d0, clearGlass)
-    b.block(bx, 1.38, -23.82, 0.06, 0.86, 0.06, silver, steel)
-    if (i < booths) {
-      const mx = bx + boothW * 0.5
-      // Counter monitor, ticket validator & booth number badge
-      b.block(mx - 0.35, 1.18, -24.55, 0.46, 0.34, 0.08, 0x22252b, steel)
-      servicePanel(b,'window',mx-.35,1.18,-24.502,.38,.26)
-      b.block(mx + 0.35, 1.02, -24.1, 0.22, 0.1, 0.24, 0x2f4d3f, steel)
-      b.wall(
-        mx,
-        1.56,
-        -25.88,
+  for (const [i, offset] of windows.entries()) {
+    const mx = midCx + offset
+    b.block(mx + 0.35, 1.015, -24.1, 0.22, 0.1, 0.24, 0x2f4d3f, steel)
+    b.wall(
+      mx,
+      1.56,
+      -25.88,
+      0.58,
+      0.58,
+      0,
+      signMaterial(
+        `midori-booth-num-${i + 1}`,
         0.58,
         0.58,
-        0,
-        signMaterial(
-          `midori-booth-num-${i + 1}`,
-          0.58,
-          0.58,
-          (c, w, h) => {
-            c.fillStyle = '#007a3d'
-            c.fillRect(0, 0, w, h)
-            label(c, String(i + 1), w / 2, h * 0.45, h * 0.58, '#ffffff', 840, 'center')
-            label(c, '窓口', w / 2, h * 0.84, h * 0.22, '#dcf8e4', 660, 'center')
-          },
-          { pxPerMeter: 300, lit: true, name: `Midori booth ${i + 1}`, theme: 'jrGreen', role: 'booth' },
-        ),
-      )
-    }
+        (c, w, h) => {
+          c.fillStyle = '#007a3d'
+          c.fillRect(0, 0, w, h)
+          label(c, String(i + 1), w / 2, h * 0.45, h * 0.58, '#ffffff', 840, 'center')
+          label(c, '窓口', w / 2, h * 0.84, h * 0.22, '#dcf8e4', 660, 'center')
+        },
+        { pxPerMeter: 300, lit: true, name: `Midori booth ${i + 1}`, theme: 'jrGreen', role: 'booth' },
+      ),
+    )
   }
   // White architectural backwall & iconic "みどりの窓口" sign (1f_central_midori_ticket_office_south_2026.webp)
   b.block(midCx, 2.52, -25.95, midW + 0.2, 3.24, 0.12, 0xf2f0ea)
@@ -973,9 +956,9 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   )
 
   // 3 Overhead LCD Call-Number Screens suspended cleanly from y=4.20 ceiling (facing South)
-  for (const sx of [26.8, 31.8, 36.8]) {
+  for (const [section, sx] of [26.8, 31.8, 36.8].entries()) {
     b.block(sx, 3.04, -22.2, 1.72, 0.72, 0.14, 0x20242a, steel)
-    servicePanel(b,'queue',sx,3.04,-22.11,1.62,.64)
+    servicePanel(b, 'queue', sx, 3.04, -22.11, 1.62, 0.64, 0, 0, section)
     for (const dx of [-0.66, 0.66]) {
       b.block(sx + dx, 3.8, -22.2, 0.04, 0.8, 0.04, 0x5c6066, steel)
     }
@@ -1261,66 +1244,17 @@ export function buildCentralPaidHall(parent: T.Group) {
   // 3. Waiting Benches (paidHallBenches, grounded cleanly at y = 0)
   for (const bench of paidHallBenches) {
     contact(b, bench.x, 0, bench.z, bench.w + 0.3, bench.d + 0.3)
-    if (bench.style === 'island') {
-      // Back-to-back twin timber concourse bench with shared backrest & steel legs
-      b.block(bench.x, 0.44, bench.z, 1.36, 0.075, bench.d - 0.16, oak)
-      b.block(bench.x, 0.72, bench.z, 0.1, 0.42, bench.d - 0.2, oak)
-      for (const lz of [-bench.d * 0.36, 0, bench.d * 0.36]) {
-        b.block(bench.x, 0.22, bench.z + lz, 1.18, 0.42, 0.08, charcoal, steel)
-        b.block(bench.x, 0.56, bench.z + lz, 1.34, 0.04, 0.04, silver, steel)
-      }
-    } else {
-      // Single-sided bench facing West along east fare wall
-      b.block(bench.x - 0.04, 0.44, bench.z, 0.68, 0.075, bench.d - 0.16, oak)
-      b.block(bench.x + 0.28, 0.72, bench.z, 0.08, 0.42, bench.d - 0.2, oak)
-      for (const lz of [-bench.d * 0.36, 0, bench.d * 0.36]) {
-        b.block(bench.x - 0.04, 0.22, bench.z + lz, 0.58, 0.42, 0.08, charcoal, steel)
-        b.block(bench.x - 0.04, 0.56, bench.z + lz, 0.66, 0.04, 0.04, silver, steel)
-      }
-    }
+    jrBenchRows(b, hallSeats, bench.id, bench.d - 0.08, bench.h)
   }
 
-  // 4. CURICO Vending Machine Banks (paidHallVending, grounded cleanly at y = 0)
-  const curicoFaceMat = signMaterial(
-    'jr-curico-vending-front',
-    0.94,
-    1.88,
-    (c, w, h) => {
-      c.fillStyle = '#f2f4f7'
-      c.fillRect(0, 0, w, h)
-      // JR West CURICO cobalt-blue header band
-      c.fillStyle = '#0e5ca8'
-      c.fillRect(0, 0, w, h * 0.14)
-      label(c, 'CURICO', w * 0.5, h * 0.072, h * 0.068, '#ffffff', 860, 'center', w * 0.84)
-      // Lit drink showcase window (3 shelves of colorful Japanese drinks)
-      drinkDisplay(c,w*.08,h*.17,w*.84,h*.42)
-      c.fillStyle = '#1b6fc2'
-      c.fillRect(w * 0.66, h * 0.63, w * 0.24, h * 0.11)
-      label(c, 'ICOCA', w * 0.78, h * 0.685, h * 0.036, '#ffffff', 800, 'center', w * 0.2)
-      // Recessed drink pickup chute
-      c.fillStyle = '#252930'
-      c.fillRect(w * 0.1, h * 0.78, w * 0.8, h * 0.14)
-    },
-    { pxPerMeter: 260, lit: true, name: 'JR CURICO vending front', theme: 'jrWhite', role: 'vending' },
-  )
-
+  // 4. CURICO vending and recycling
   for (const bank of paidHallVending) {
     const dir = bank.face === 'west' ? -1 : 1
     const rot = dir < 0 ? -pi / 2 : pi / 2
     contact(b, bank.x, 0, bank.z, bank.w + 0.3, bank.d + 0.3)
-    const unitW = 0.98
-    for (let i = 0; i < bank.count; i++) {
-      const uz = centralVendorZ(bank,i)
-      b.block(bank.x, 0.98, uz, 0.82, 1.96, unitW, 0xe8ecf0, steel)
-      b.block(bank.x, 0.06, uz, 0.86, 0.12, unitW, 0x2c3038, steel)
-      b.wall(bank.x + dir * 0.435, 0.99, uz, 0.94, 1.88, rot, curicoFaceMat)
-      b.block(bank.x+dir*.45,1.213,uz,.011,.797,.796,0xc7dfe2,clearGlass)
-      servicePanel(b,'reader',bank.x+dir*.447,.642,uz-dir*.263,.223,.186,rot)
-    }
-    // Matching stainless recycling bin (PET bottles & cans) at the far end of the bank
-    const binZ = bank.z + bank.d / 2 - 0.34
-    b.block(bank.x, 0.48, binZ, 0.54, 0.96, 0.52, silver, steel)
-    b.block(bank.x + dir * 0.28, 0.72, binZ, 0.04, 0.16, 0.32, 0x1b6fc2)
+    for (let i = 0; i < bank.count; i++)
+      jrDrinkMachine(b, { x: bank.x, z: centralVendorZ(bank, i), yaw: rot, w: 0.98, h: 1.96, d: 0.912, variant: i })
+    jrRecycling(b, { x: bank.x, z: bank.z + bank.d / 2 - 0.34, yaw: rot, w: 0.52, h: 0.98, d: 0.584 })
   }
 
   // 5. Wall-Mounted AED Cabinets (paidHallAeds) + Projecting FrontSide Blade Signs

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { Raycaster, Scene, Vector3 } from 'three'
+import { Matrix4, Raycaster, Scene, Vector3 } from 'three'
 import * as rail from '../../../src/stations/osaka/rail/rail.ts'
 import { jrTimetable } from '../../../src/stations/osaka/rail/timetable.ts'
 
@@ -59,6 +59,58 @@ test('5/8: the five cables lift only along the berthed consist; short stops leav
       }
     }
   }
+})
+
+test('5/8: round cables and both swaged ends belong to the full-stroke group, not the telescoping sleeve', () => {
+  for (const t of [track(5), track(8)]) {
+    const m = new Matrix4()
+    const count = (rail.ropeCabinets(t).length - 1) * 5
+    let ropes = 0, fittings = 0
+    scene.getObjectByName('track-' + t.number).traverse(o => {
+      if (o.parent?.userData.liftOpenY !== 1.953 || o.geometry?.type !== 'CylinderGeometry') return
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, m)
+        const { x, y, z } = new Vector3().setFromMatrixScale(m)
+        assert.ok(Math.abs(m.elements[5]) < 1e-5 && Math.abs(x - z) < 1e-5)
+        if (y > 3) {
+          assert.ok(Math.abs(x - 0.026) < 1e-5)
+          assert.equal(o.material.name, 'JR painted steel')
+          ropes++
+        } else if (x > 0.026 && o.material.metalness > 0.5) fittings++
+      }
+    })
+    assert.equal(ropes, count)
+    assert.ok(fittings >= 4 * count)
+  }
+})
+
+test('21: only the active doors light up, and their gaskets and frosted stripes retract with the glass', () => {
+  const t = track(21)
+  for (const cars of [6, 9]) {
+    const d = departure(21, cars)
+    const openings = rail.formationDoors(t, rail.trainState(t, d - 8).activeTrip)
+    for (const [dt, color] of [[-8, 0x2be888], [-2, 0xffb224], [-0.5, 0xe8342e]]) {
+      const hit = look(t, d + dt)
+      let strips = 0
+      scene.getObjectByName('track-21').traverseVisible(o => {
+        if (o.material?.name !== 'Umekita Track 21 PSD door status lamp') return
+        assert.equal(o.material.color.getHex(), color)
+        assert.ok(o.material.userData.reactive > 0)
+        strips += o.count
+      })
+      assert.equal(strips, openings.length)
+      if (dt === -8) for (const { s } of openings) {
+        for (const y of [0.5, 1.38, 1.62, 2.25]) assert.ok(!hit(s, y))
+      }
+    }
+  }
+  const seals = [], bands = []
+  scene.getObjectByName('track-21').traverse(o => {
+    if (!o.userData.slideReach) return
+    if (o.material.name === 'JR matte rubber') seals.push(o)
+    if (o.material.name === 'JR frosted glass') bands.push(o)
+  })
+  assert.ok(seals.length && bands.length)
 })
 
 test('21: the moving pockets only open at actual six- and nine-car vestibules, including after swaps', () => {

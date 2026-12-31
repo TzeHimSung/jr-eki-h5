@@ -37,6 +37,8 @@ const coat: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     float strip = 1.0 - smoothstep(.006, .016 + spread, abs(band-.312));
     strip += .49*(1.0-smoothstep(.004,.013+spread,abs(band-.267)));
     strip *= 1.0 - smoothstep(.016,.11,spread);
+    // Both vectors are in view space. Column 1 is world up, even when looking overhead.
+    strip *= 1.0 - smoothstep(0.65, 0.95, abs(dot(normal, viewMatrix[1].xyz)));
     float sky = smoothstep(-.09, .58, band);
     vec3 sheen = mix(vec3(.082,.138,.166),vec3(.41,.56,.65),sky);
     float reflection = .13 + .53*fresnel + .115*sky;
@@ -52,8 +54,10 @@ const coat: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     )
 }
 
+const glazingKey = () => 'station-glazing'
+
 export function stationGlazing(scene: Scene, signal: AbortSignal) {
-  const installed = new Set<MeshStandardMaterial>()
+  const installed = new Map<MeshStandardMaterial, MeshStandardMaterial['customProgramCacheKey']>()
   let first = 0
   // Build stages append their roots. Register only authored glazing;
   // never recolour decals, frosted screens, shadows or light effects.
@@ -70,13 +74,19 @@ export function stationGlazing(scene: Scene, signal: AbortSignal) {
       m.onBeforeCompile !== MeshStandardMaterial.prototype.onBeforeCompile
     )
       return
+    installed.set(m, m.customProgramCacheKey)
     m.onBeforeCompile = coat
-    installed.add(m)
+    m.customProgramCacheKey = glazingKey
+    m.needsUpdate = true
   }
   signal.addEventListener(
     'abort',
     () => {
-      for (const m of installed) m.onBeforeCompile = MeshStandardMaterial.prototype.onBeforeCompile
+      for (const [m, originalKey] of installed) {
+        if (m.onBeforeCompile === coat) m.onBeforeCompile = MeshStandardMaterial.prototype.onBeforeCompile
+        if (m.customProgramCacheKey === glazingKey) m.customProgramCacheKey = originalKey
+        m.needsUpdate = true
+      }
       installed.clear()
     },
     { once: true },

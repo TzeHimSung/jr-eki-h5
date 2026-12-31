@@ -2,6 +2,7 @@ import { footprint, localPoint, type Point } from '../../../../core/world.ts'
 import { floorplan, curtain } from '../../../../kit/floorplan.ts'
 import { shops } from '../interiors/retailRows.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
+import { fountainBoySpec } from '../../station/westGateLayout.ts'
 
 export const ino = floorplan()
 const origin = { x: 0, z: 0, yaw: 0 }
@@ -96,8 +97,9 @@ export const cores1 = [
   [-200.79, -72.15, -191.79, -61.4],
 ]
 for (const [x, z, X, Z] of [...cores1, ...shuttleCore1f]) p.block(0, (x + X) / 2, (z + Z) / 2, X - x, Z - z)
-export const glassDisc = { x: -232.84, z: -73.17, diameter: 1.98, yaw: -0.61 }
-p.block(0, glassDisc.x, glassDisc.z, 2.67, 1.07, glassDisc.yaw)
+export const glassDisc = { ...fountainBoySpec, diameter: fountainBoySpec.discDiameter }
+const sphereWidth = 2 * glassDisc.sphereRadius
+p.block(0, glassDisc.x, glassDisc.z, sphereWidth + 0.08, sphereWidth + 0.08, 0, sphereWidth)
 export const pillars1: Point[] = []
 for (const x of [-248.4, -240.1, -232.6, -225.6, -219.8, -214, -208.1, -202.34, -196.1, -189.47]) {
   const z = northLine(x) + 1.46

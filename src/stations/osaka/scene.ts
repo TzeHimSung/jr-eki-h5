@@ -75,7 +75,7 @@ export async function buildScene(
     city(position)
     traffic(time, position, cars)
     park(time, position)
-    illuminate(time, position, ride?.moving)
+    illuminate(time, position, ride?.moving, exhibit)
     stationClock(time, position)
     skylineLife(time, position)
     animate(time, position, exhibit)

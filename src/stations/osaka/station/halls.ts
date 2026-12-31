@@ -1,4 +1,5 @@
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -45,6 +46,7 @@ import { busTicketCenterArt } from './busTicketCenterArt.ts'
 import { northConcourseArt } from './northConcourseArt.ts'
 import { centralCourtArcades } from './centralCourtArcades.ts'
 import { westGateDetail } from './westGateDetail.ts'
+import { sakuraSpine } from './perimeter1fLayout.ts'
 import { umestWestArt } from './umestWestArt.ts'
 import { midoSouthDetailsArt } from './midoSouthDetailsArt.ts'
 import { tabidachiArt } from './tabidachiArt.ts'
@@ -109,10 +111,10 @@ function thresholds(b: Batch, g: TicketLine, card: T.Material) {
     }
     const a = d * 1.319
     // Raised warning studs stop in front of a passage, never at a stile.
-    b.block(a, y + 0.022, near, 0.533, 0.026, 0.674, 0xe2af28)
+    b.block(a, y + 0.022, near, 0.533, 0.026, 0.674, 0xeeed28, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -4; j <= 4; j++)
-        b.block(a + 0.071 * i, y + 0.042, near + 0.071 * j, 0.025, 0.014, 0.025, 0xffd349)
+        b.block(a + 0.071 * i, y + 0.042, near + 0.071 * j, 0.025, 0.014, 0.025, 0xffff49, jrPbr().tactilePbr)
   }
   const start = sign * (g.guidance.ic ? 2.763 : 1.602)
   if (id === 'central') {
@@ -140,7 +142,10 @@ function partition(b: Batch, g: TicketLine) {
   const low = name === '桜橋口'
   const umekita = y === -6
   const bridge = y === 12
-  const finish = name === 'エキマルシェ大阪口' ? 0x886846 : umekita ? 0x939999 : bridge ? 0xbac0bc : 0xe0dbce
+  const eki = g.id === 'ekiMarche'
+  const finish = eki ? 0xb5b6bb : umekita ? 0x939999 : bridge ? 0xbac0bc : 0xe0dbce
+  const { architecturalWood, honedMarble, paintedSteel } = jrPbr()
+  const cladding = eki ? architecturalWood : umekita || bridge ? paintedSteel : honedMarble
   const hub = umekita ? new T.CylinderGeometry(0.5, 0.5, 1, 32) : undefined
   for (const { v, width } of g.barriers) {
     b.block(0, y + 0.14, v, 0.31, 0.26, width, 0x57554f, steel)
@@ -149,14 +154,14 @@ function partition(b: Batch, g: TicketLine) {
     const bays = Math.ceil(width / 1.34)
     for (let i = 0; i <= bays; ++i)
       b.block(0, y + 0.71, v + (width - 0.068) * (i / bays - 0.5), 0.13, 0.96, 0.058, 0x949694, steel)
-    if (g.id === 'ekiMarche') {
+    if (eki) {
       for (const d of [-1, 1])
         for (let k = 0; k < 3; ++k)
-          b.block(d * 0.042, y + 0.69 + k * 0.076, v, 0.009, 0.023, width, 0x9d784b)
+          b.block(d * 0.042, y + 0.69 + k * 0.076, v, 0.009, 0.023, width, 0xcfd0c6, architecturalWood)
     }
   }
   for (const side of [-1, 1]) {
-    const underCrossing = g.id === 'ekiMarche' && side > 0
+    const underCrossing = eki && side > 0
     const cap = underCrossing ? 2.808 : gateCeiling(g)
     const v = side * g.pierV
     b.block(
@@ -167,7 +172,7 @@ function partition(b: Batch, g: TicketLine) {
       cap,
       1.197,
       finish,
-      umekita ? steel : solid,
+      cladding,
       0,
       0,
       0,
@@ -177,7 +182,7 @@ function partition(b: Batch, g: TicketLine) {
     for (const seam of [0.276, 1.209, 2.143, cap - 0.141]) {
       b.block(0, y + seam, v, umekita ? 1.208 : 1.462, 0.017, 1.212, 0x686d6c, steel, 0, 0, 0, hub)
     }
-    if (name === 'エキマルシェ大阪口') {
+    if (eki) {
       const height = cap - 0.594
       const mid = y + 0.28 + height / 2
       b.block(sign * 0.728, mid, v, 0.024, height, 1.012, 0xbfd6d3, glow)
@@ -189,7 +194,7 @@ function partition(b: Batch, g: TicketLine) {
     }
     contact(b, 0, y, v, 2.36, 1.94)
     const half = (cap - 2.174) / 2
-    b.block(0, y + 2.174 + half, side * g.counterV, 0.396, half * 2, 6.572, finish)
+    b.block(0, y + 2.174 + half, side * g.counterV, 0.396, half * 2, 6.572, finish, cladding)
     for (let j = -2; j <= 2; j++)
       b.block(
         sign * 0.205,
@@ -217,7 +222,7 @@ function partition(b: Batch, g: TicketLine) {
       height,
       length,
       panelSkin ? 0x9eafb1 : 0xc8c9c4,
-      panelSkin ? glass : solid,
+      panelSkin ? glass : paintedSteel,
     )
     for (let i = 0; i <= modules; i++) {
       const h = side * (g.endV + ((length - 0.07) * i) / modules)
@@ -265,13 +270,16 @@ function ticketGates(scene: T.Scene, ticketing: ReturnType<typeof jrTicketing>) 
 }
 
 function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number) {
+  // The map supplies the yellow pigment. Use light tints so the raised
+  // bars stay brighter than the bed instead of turning both layers orange.
+  const { tactilePbr } = jrPbr()
   const y0 = y === 3 ? mezzanineY(x, z) : y
   const y1 = y === 3 ? mezzanineY(X, Z) : y
   const mid = (y0 + y1) / 2
   const pitch = -Math.atan2(y1 - y0, Math.hypot(X - x, Z - z))
   const length = Math.hypot(X - x, Z - z, y1 - y0),
     a = Math.atan2(X - x, Z - z)
-  b.block((x + X) / 2, mid + 0.019, (z + Z) / 2, 0.352, 0.024, length, 0xe1a629, solid, a, pitch)
+  b.block((x + X) / 2, mid + 0.019, (z + Z) / 2, 0.352, 0.024, length, 0xede129, tactilePbr, a, pitch)
   for (const n of [-2, -1, 0, 1, 2]) {
     b.block(
       (x + X) / 2 + n * 0.065 * Math.cos(a),
@@ -280,8 +288,8 @@ function tactile(b: Batch, y: number, x: number, z: number, X: number, Z: number
       0.026,
       0.012,
       length,
-      0xfeda56,
-      solid,
+      0xffff56,
+      tactilePbr,
       a,
       pitch,
     )
@@ -294,11 +302,11 @@ function warningTiles(b: Batch) {
     const offsets = r.moving ? beltDirections(r).map((d) => beltCenter(r, d)) : [0]
     for (const off of offsets) {
       const q = rampPoint(r, -1.04, off)
-      b.block(q.x, 0.034, q.z, width, 0.016, 0.36, 0xe5b52a, solid, yaw)
+      b.block(q.x, 0.034, q.z, width, 0.016, 0.36, 0xf1f62a, jrPbr().tactilePbr, yaw)
       const count = Math.floor((width - 0.08) / 0.104)
       for (let i = 0; i <= count; ++i) {
         const tile = rampPoint(r, -1.04, off + (i - count / 2) * 0.104)
-        b.block(tile.x, 0.049, tile.z, 0.038, 0.017, 0.292, 0xffd445, solid, yaw)
+        b.block(tile.x, 0.049, tile.z, 0.038, 0.017, 0.292, 0xffff45, jrPbr().tactilePbr, yaw)
       }
     }
   }
@@ -357,14 +365,51 @@ function northGuidance(b: Batch) {
     [151, -55.42],
     bus,
   ]) {
-    b.block(x, 0.036, z, 0.597, 0.018, 0.597, 0xe3aa31)
+    b.block(x, 0.036, z, 0.597, 0.018, 0.597, 0xefe731, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
-        b.block(x + i * 0.079, 0.051, z + j * 0.079, 0.031, 0.012, 0.031, 0xffdd66)
+        b.block(x + i * 0.079, 0.051, z + j * 0.079, 0.031, 0.012, 0.031, 0xffff66, jrPbr().tactilePbr)
+  }
+}
+
+const westBalustrade = glass.clone()
+westBalustrade.opacity = 0.17
+westBalustrade.metalness = 0.16
+
+// Use the exposed run only: the two ends open onto INOGATE and KITTE.
+function westColonnade(b: Batch, edge: number, z0: number, z1: number, top: number) {
+  const x = edge - 0.05, span = z1 - z0, mid = (z0 + z1) / 2
+  const bays = Math.max(1, Math.round(span / 14))
+  const step = (span - 1.36) / bays
+  b.block(x, top - 0.16, mid, 0.84, 0.32, span, 0x303336, steel)
+  b.block(x + 0.26, top - 0.334, mid, 0.086, 0.052, span - 0.08, 0xffe6bf, glow)
+  for (let i = 0; i <= bays; i++) {
+    const z = z0 + 0.68 + i * step
+    b.block(x, top / 2, z, 0.54, top, 1.06, 0x494747)
+    b.block(x, 0.21, z, 0.66, 0.42, 1.22, 0x313033)
+    b.block(x, 0.437, z, 0.604, 0.04, 1.16, 0x938c7e, steel)
+    b.block(x, top - 0.465, z, 0.76, 0.32, 1.32, 0x383a3e, steel)
+    for (const side of [-1, 1])
+      b.block(x + 0.27, (top - 0.16) / 2, z + side * 0.434, 0.054, top - 0.98, 0.065, 0x292c30, steel)
+    if (i === bays) continue
+    // Folded warm reflector between the capitals; leave the view out
+    // below the fascia and above the glazed handrail completely open.
+    b.block(x + 0.558, top - 0.166, z + step / 2, 0.38, 0.059, step - 1.34, 0xe6c39b, solid, 0, 0, 0.53)
+    b.block(x + 0.432, top - 0.291, z + step / 2, 0.071, 0.038, step - 1.42, 0xffd498, glow)
+    const clear = step - 1.06, panels = Math.max(1, Math.ceil(clear / 2.4))
+    const pitch = clear / panels
+    b.block(x, 0.09, z + step / 2, 0.29, 0.18, step - 1.2, 0x555253)
+    b.pipe(x, 1.15, z + 0.53, x, 1.15, z + step - 0.53, 0.063, steelGray, steel)
+    for (let j = 0; j < panels; j++) {
+      const start = z + 0.53 + j * pitch
+      if (j) b.block(x, 0.66, start, 0.084, 0.98, 0.054, steelGray, steel)
+      b.block(x, 0.615, start + pitch / 2, 0.024, 0.87, pitch - 0.056, 0xc2e3dd, westBalustrade)
+    }
   }
 }
 
 export function halls(scene: T.Scene, ticketing = jrTicketing()) {
+  const { paintedSteel, perforatedMetal } = jrPbr()
   const tick = ticketGates(scene, ticketing),
     west = westWaiting(scene),
     link = westTransfer(scene),
@@ -395,7 +440,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     umekitaStreet = umekitaExitArt(scene),
     m2Amenities = m2AmenitiesArt(scene),
     undercroft = mezzanineLights(scene),
-    panel = jrPanels()
+    panel = jrPanels(scene)
   const groups: { group: T.Group; x: number; y: number; z: number; r: number; west: boolean }[] = []
   const mezzanine = areas.filter((a) => a.y === 3 && a.paid)
   for (const a of areas) {
@@ -408,6 +453,10 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     const g = new T.Group(),
       b = new Batch(g)
     const west = y === 0 && !!a.paid && contains(a, westBank.to.x, westBank.to.z)
+    const westPlaza = y === 0 && a.x0 === -232 && a.z0 === -60
+    const sakuraHall = y === 0 && a.x1 === -122 && a.z0 === -60
+    if (westPlaza) g.name = 'West Gate plaza'
+    if (sakuraHall) g.name = 'Sakurabashi outer hall'
     groups.push({ group: g, x: cx, y, z: cz, west, r: Math.hypot(w, d) / 2 })
     scene.add(g)
     const H = enclosure(a)!.height
@@ -417,6 +466,10 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       const length = Math.hypot(x - X, z - Z),
         midX = (x + X) / 2,
         midZ = (z + Z) / 2
+      if (y === 0 && Math.abs(midX + 232) < 0.25 && midZ > -60.5 && midZ < 46.5 && x === X) {
+        westColonnade(b, midX, Math.min(z, Z), Math.max(z, Z), top)
+        return
+      }
       if (y === 3 && a.z0 >= -58) {
         liner(b, midX, midZ, length, angle)
         return
@@ -449,6 +502,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     })
     // Modular soffit leaves the headroom over every flight completely open.
     const roof = new T.Group()
+    if (westPlaza) roof.name = 'West Gate plaza soffit'
     g.add(roof)
     const lights = new Batch(roof)
     roof.position.set(cx, 0, cz)
@@ -466,7 +520,10 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           const x = -width / 2 + (i + 0.5) * sx,
             z = -depth / 2 + (j + 0.5) * sz
           const [u, v] = localPoint(cx, cz, roof.rotation.y, x, z)
-          if (ramps.some((r) => r.from.y <= y && r.to.y > y && onRamp(r, u, v, 2.02))) continue
+          // The north-south INOGATE escalator is outside the west edge.
+          // Use the actual half-tile width there, not the longer Z radius.
+          if (ramps.some((r) => r.from.y <= y && r.to.y > y &&
+            onRamp(r, u, v, 2.02) && !(westPlaza && !r.dx && r.from.x + r.w < u - sx / 2))) continue
           if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
             continue
           if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
@@ -477,18 +534,18 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           )) continue
           if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
           if (panel(lights, a, x, z, u, v, i, j, sx, sz, top)) continue
-          lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce)
+          lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce, perforatedMetal)
           for (let k = 0; k < 3; k++)
             lights.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
           if (i % 2 === 0) {
-            lights.block(x, top - 0.114, z, 0.51, 0.122, sz - 0.16, 0x384249, steel)
+            lights.block(x, top - 0.114, z, 0.51, 0.122, sz - 0.16, 0x384249, paintedSteel)
             for (const o of [-0.123, 0.123])
               lights.block(x + o, top - 0.188, z, 0.156, 0.03, sz - 0.41, y < 0 ? 0xfff3de : 0xf6faff, glow)
           } else if (j % 3 === 1) {
-            lights.block(x, top - 0.083, z, 1.21, 0.048, 0.69, 0x64676b)
+            lights.block(x, top - 0.083, z, 1.21, 0.048, 0.69, 0x64676b, perforatedMetal)
             for (let k = 0; k < 10; k++)
               lights.block(x, top - 0.11, z - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
-            lights.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8)
+            lights.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8, paintedSteel)
           }
         }
     lights.finish(54)
@@ -498,11 +555,11 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           ? -3
           : a.x0 === 108
             ? 120
-            : a.x0 === -150
-                ? -132
-                : a.x0 === -232
-                  ? -211.76
-                  : cx + 1.8
+            : sakuraHall
+              ? sakuraSpine
+              : westPlaza
+                ? -211.76
+                : cx + 1.8
       if (a.x0 === -17 && y === 0) {
         const west = crostEntrances.find((e) => e.ref === 67)!.flights[0].to
         const east = crostEntrances.find((e) => e.ref === 69)!.flights[0].to

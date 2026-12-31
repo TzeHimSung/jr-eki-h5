@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
 import { Shop } from '../districts/interiors/interiorArt.ts'
 import { m2Locker, lockerConsole } from './m2Locker.ts'
 import { drinkDisplay } from './drinkDisplay.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import type { Pos } from '../../../core/world.ts'
 import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall, stairOpening } from './jrMezzanine.ts'
 import { centralPosters } from '../signage/jrMediaLayout.ts'
@@ -54,183 +55,194 @@ const planeGeo = new T.PlaneGeometry()
 
 // ── Procedural Architectural Materials (FrontSide, calibrated world-meter tiling) ──
 
-// Each finish has one deterministic tile per visit. Texture clones share
-// Three's source and upload, while each panel keeps its own UV transform.
+// Keep the photographed M2 layouts and share the palette's relief and ARM
+// maps. Rectangular courses use one aspect correction for all their panels.
 function tiledMaterial(
-  height: number, roughness: number, metalness: number,
-  paint: (ctx: CanvasRenderingContext2D) => void,
+  height: number, meters: number | [width: number, height: number], roughness: number, metalness: number,
+  relief: T.MeshStandardMaterial, paint: (ctx: CanvasRenderingContext2D) => void,
 ) {
-  let template: T.CanvasTexture | undefined
-  onResetArt(() => { template = undefined })
-  return (u: number, v = 1) => {
-    template ??= canvas(512, height, paint)
-    const map = template.clone()
-    map.wrapS = map.wrapT = T.RepeatWrapping
-    map.repeat.set(Math.max(1, u), Math.max(1, v))
-    return new T.MeshStandardMaterial({ map, roughness, metalness })
-  }
+  const [tileMeters, tileHeight] = typeof meters === 'number' ? [meters, meters] : meters
+  const map = canvas(512, height, paint)
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  map.repeat.y = tileMeters / tileHeight
+  const { normalMap, roughnessMap, metalnessMap, aoMap } = relief
+  const mat = new T.MeshStandardMaterial({ map, roughness, metalness, normalMap, roughnessMap, metalnessMap, aoMap })
+  return applyInstancedWorldUv(mat, tileMeters, true)
 }
 
-const gridCeilingMaterial = tiledMaterial(
-  512, 0.72, 0.06,
-  (c) => {
-    c.fillStyle = '#e8e9eb'
-    c.fillRect(0, 0, 512, 512)
-    // 4×4 grid = 2.4 m repeat -> exact 600×600 mm acoustic tiles
-    c.strokeStyle = '#c5c8cd'
-    c.lineWidth = 3
-    for (let i = 0; i <= 4; i++) {
-      const p = i * 128
-      c.beginPath()
-      c.moveTo(p, 0)
-      c.lineTo(p, 512)
-      c.moveTo(0, p)
-      c.lineTo(512, p)
-      c.stroke()
-    }
-    // Subtle micro-perforation texture
-    c.fillStyle = '#d7d9dd'
-    for (let y = 16; y < 512; y += 32) {
-      for (let x = 16; x < 512; x += 32) {
-        c.fillRect(x, y, 2, 2)
-      }
-    }
-  },
-)
+type M2Finishes = {
+  gridCeiling: T.MeshStandardMaterial
+  travertineWall: T.MeshStandardMaterial
+  charcoalRibbedDado: T.MeshStandardMaterial
+  whiteCeramicTile: T.MeshStandardMaterial
+  carraraMarble: T.MeshStandardMaterial
+  checkerboardGranite: T.MeshStandardMaterial
+}
+let m2Cache: M2Finishes | undefined
+onResetArt(() => { m2Cache = undefined })
 
-const travertineWallMaterial = tiledMaterial(
-  512, 0.52, 0.05,
-  (c) => {
-    const rng = random(4211)
-    c.fillStyle = '#d8d1c4'
-    c.fillRect(0, 0, 512, 512)
-    for (let y = 0; y < 512; y += 6) {
-      c.fillStyle = y % 12 === 0 ? '#cec6b866' : '#e3ddd055'
-      c.fillRect(0, y, 512, 3)
-    }
-    for (let i = 0; i < 60; i++) {
-      c.fillStyle = rng() > 0.5 ? '#c7bfb144' : '#ebe6db44'
-      c.fillRect(rng() * 512, rng() * 512, 30 + rng() * 70, 2)
-    }
-    // Large stone ashlar joints
-    c.strokeStyle = '#ada598'
-    c.lineWidth = 2
-    for (let y = 0; y <= 512; y += 170) {
-      c.beginPath()
-      c.moveTo(0, y)
-      c.lineTo(512, y)
-      c.stroke()
-    }
-    for (let x = 0; x <= 512; x += 256) {
-      c.beginPath()
-      c.moveTo(x, 0)
-      c.lineTo(x, 512)
-      c.stroke()
-    }
-  },
-)
-
-const charcoalRibbedDadoMaterial = tiledMaterial(
-  256, 0.62, 0.14,
-  (c) => {
-    c.fillStyle = '#36383c'
-    c.fillRect(0, 0, 512, 256)
-    // Crisp dark horizontal & vertical ribbed stone blocks matching 2026 M2 photos
-    for (let x = 0; x < 512; x += 8) {
-      c.fillStyle = x % 16 === 0 ? '#2b2d31' : '#43464b'
-      c.fillRect(x, 0, 3, 256)
-    }
-    c.fillStyle = '#24262a'
-    for (const y of [0, 84, 168, 250]) c.fillRect(0, y, 512, 4)
-    c.fillRect(0, 0, 4, 256)
-    c.fillRect(256, 0, 4, 256)
-  },
-)
-
-const whiteCeramicTileMaterial = tiledMaterial(
-  512, 0.34, 0.08,
-  (c) => {
-    c.fillStyle = '#e5e6e4'
-    c.fillRect(0, 0, 512, 512)
-    c.strokeStyle = '#b4b7b9'
-    c.lineWidth = 3
-    for (let row = 0; row < 16; row++) {
-      const y = row * 32
-      c.beginPath()
-      c.moveTo(0, y)
-      c.lineTo(512, y)
-      c.stroke()
-      const offset = (row % 2) * 32
-      for (let x = offset; x < 512; x += 64) {
-        c.beginPath()
-        c.moveTo(x, y)
-        c.lineTo(x, y + 32)
-        c.stroke()
-      }
-    }
-  },
-)
-
-const carraraMarbleMaterial = tiledMaterial(
-  512, 0.24, 0.1,
-  (c) => {
-    const rng = random(11011)
-    c.fillStyle = '#d5d7da'
-    c.fillRect(0, 0, 512, 512)
-    // Soft diagonal Carrara marble veining matching m2_midosuji_11track_stairs_escalator_2023.jpg
-    for (let i = 0; i < 36; i++) {
-      c.strokeStyle = i % 2 === 0 ? '#b7bcc388' : '#eceef1aa'
-      c.lineWidth = 2 + rng() * 6
-      c.beginPath()
-      const sx = rng() * 512
-      const sy = rng() * 512
-      c.moveTo(sx, sy)
-      c.bezierCurveTo(
-        sx + 60 + rng() * 80,
-        sy - 40 + rng() * 80,
-        sx + 130 + rng() * 80,
-        sy + 20 + rng() * 70,
-        sx + 220,
-        sy - 50 + rng() * 100,
-      )
-      c.stroke()
-    }
-    c.strokeStyle = '#aeb2b8'
-    c.lineWidth = 2
-    for (let p = 0; p <= 512; p += 128) {
-      c.beginPath()
-      c.moveTo(p, 0)
-      c.lineTo(p, 512)
-      c.moveTo(0, p)
-      c.lineTo(512, p)
-      c.stroke()
-    }
-  },
-)
-
-const checkerboardGraniteMaterial = tiledMaterial(
-  512, 0.3, 0.12,
-  (c) => {
-    c.fillStyle = '#e5e7ea'
-    c.fillRect(0, 0, 512, 512)
-    // Crisp 45-degree diagonal black-and-white checkerboard granite (m2_midosuji_11track_stairs_escalator_2023.jpg)
-    c.save()
-    c.translate(256, 256)
-    c.rotate(pi / 4)
-    const step = 90.51 // 512 / (4 * sqrt(2)) -> seamless periodic tiling!
-    for (let gx = -6; gx <= 6; gx++) {
-      for (let gz = -6; gz <= 6; gz++) {
-        const darkCell = ((gx + gz) & 1) === 0
-        c.fillStyle = darkCell ? '#222429' : '#e7e8eb'
-        c.fillRect(gx * step, gz * step, step, step)
-        c.strokeStyle = '#9aa0a644'
-        c.lineWidth = 1.5
-        c.strokeRect(gx * step, gz * step, step, step)
-      }
-    }
-    c.restore()
-  },
-)
+function m2Finishes(): M2Finishes {
+  if (m2Cache) return m2Cache
+  const pbr = jrPbr()
+  return (m2Cache = {
+    gridCeiling: tiledMaterial(
+      512, 2.4, 0.72, 0.06, pbr.perforatedMetal,
+      (c) => {
+        c.fillStyle = '#e8e9eb'
+        c.fillRect(0, 0, 512, 512)
+        // 4×4 grid = 2.4 m repeat -> exact 600×600 mm acoustic tiles
+        c.strokeStyle = '#c5c8cd'
+        c.lineWidth = 3
+        for (let i = 0; i <= 4; i++) {
+          const p = i * 128
+          c.beginPath()
+          c.moveTo(p, 0)
+          c.lineTo(p, 512)
+          c.moveTo(0, p)
+          c.lineTo(512, p)
+          c.stroke()
+        }
+        // Subtle micro-perforation texture
+        c.fillStyle = '#d7d9dd'
+        for (let y = 16; y < 512; y += 32) {
+          for (let x = 16; x < 512; x += 32) {
+            c.fillRect(x, y, 2, 2)
+          }
+        }
+      },
+    ),
+    travertineWall: tiledMaterial(
+      512, [2.6, 1.8], 0.52, 0.05, pbr.honedMarble,
+      (c) => {
+        const rng = random(4211)
+        c.fillStyle = '#d8d1c4'
+        c.fillRect(0, 0, 512, 512)
+        for (let y = 0; y < 512; y += 6) {
+          c.fillStyle = y % 12 === 0 ? '#cec6b866' : '#e3ddd055'
+          c.fillRect(0, y, 512, 3)
+        }
+        for (let i = 0; i < 60; i++) {
+          c.fillStyle = rng() > 0.5 ? '#c7bfb144' : '#ebe6db44'
+          c.fillRect(rng() * 512, rng() * 512, 30 + rng() * 70, 2)
+        }
+        // Large stone ashlar joints
+        c.strokeStyle = '#ada598'
+        c.lineWidth = 2
+        for (let y = 0; y <= 512; y += 512 / 3) {
+          c.beginPath()
+          c.moveTo(0, y)
+          c.lineTo(512, y)
+          c.stroke()
+        }
+        for (let x = 0; x <= 512; x += 256) {
+          c.beginPath()
+          c.moveTo(x, 0)
+          c.lineTo(x, 512)
+          c.stroke()
+        }
+      },
+    ),
+    charcoalRibbedDado: tiledMaterial(
+      256, [2.4, 1.044], 0.62, 0.14, pbr.flamedGranite,
+      (c) => {
+        c.fillStyle = '#36383c'
+        c.fillRect(0, 0, 512, 256)
+        // Crisp dark horizontal & vertical ribbed stone blocks matching 2026 M2 photos
+        for (let x = 0; x < 512; x += 8) {
+          c.fillStyle = x % 16 === 0 ? '#2b2d31' : '#43464b'
+          c.fillRect(x, 0, 3, 256)
+        }
+        c.fillStyle = '#24262a'
+        for (const y of [0, 84, 168, 250]) c.fillRect(0, y, 512, 4)
+        c.fillRect(0, 0, 4, 256)
+        c.fillRect(256, 0, 4, 256)
+      },
+    ),
+    // Only the fine etch, not the glass opacity or the marble palette's 2x3 joints.
+    whiteCeramicTile: tiledMaterial(
+      512, 1.8, 0.34, 0.08, pbr.frostedGlassPbr,
+      (c) => {
+        c.fillStyle = '#e5e6e4'
+        c.fillRect(0, 0, 512, 512)
+        c.strokeStyle = '#b4b7b9'
+        c.lineWidth = 3
+        for (let row = 0; row < 16; row++) {
+          const y = row * 32
+          c.beginPath()
+          c.moveTo(0, y)
+          c.lineTo(512, y)
+          c.stroke()
+          const offset = (row % 2) * 32
+          for (let x = offset; x < 512; x += 64) {
+            c.beginPath()
+            c.moveTo(x, y)
+            c.lineTo(x, y + 32)
+            c.stroke()
+          }
+        }
+      },
+    ),
+    carraraMarble: tiledMaterial(
+      512, 2.4, 0.24, 0.1, pbr.frostedGlassPbr,
+      (c) => {
+        const rng = random(11011)
+        c.fillStyle = '#d5d7da'
+        c.fillRect(0, 0, 512, 512)
+        // Soft diagonal Carrara marble veining matching m2_midosuji_11track_stairs_escalator_2023.jpg
+        for (let i = 0; i < 36; i++) {
+          c.strokeStyle = i % 2 === 0 ? '#b7bcc388' : '#eceef1aa'
+          c.lineWidth = 2 + rng() * 6
+          c.beginPath()
+          const sx = rng() * 512
+          const sy = rng() * 512
+          c.moveTo(sx, sy)
+          c.bezierCurveTo(
+            sx + 60 + rng() * 80,
+            sy - 40 + rng() * 80,
+            sx + 130 + rng() * 80,
+            sy + 20 + rng() * 70,
+            sx + 220,
+            sy - 50 + rng() * 100,
+          )
+          c.stroke()
+        }
+        c.strokeStyle = '#aeb2b8'
+        c.lineWidth = 2
+        for (let p = 0; p <= 512; p += 128) {
+          c.beginPath()
+          c.moveTo(p, 0)
+          c.lineTo(p, 512)
+          c.moveTo(0, p)
+          c.lineTo(512, p)
+          c.stroke()
+        }
+      },
+    ),
+    checkerboardGranite: tiledMaterial(
+      512, 2.4, 0.3, 0.12, pbr.flamedGranite,
+      (c) => {
+        c.fillStyle = '#e5e7ea'
+        c.fillRect(0, 0, 512, 512)
+        // Crisp 45-degree diagonal black-and-white checkerboard granite (m2_midosuji_11track_stairs_escalator_2023.jpg)
+        c.save()
+        c.translate(256, 256)
+        c.rotate(pi / 4)
+        const step = 90.51 // 512 / (4 * sqrt(2)) -> seamless periodic tiling!
+        for (let gx = -6; gx <= 6; gx++) {
+          for (let gz = -6; gz <= 6; gz++) {
+            const darkCell = ((gx + gz) & 1) === 0
+            c.fillStyle = darkCell ? '#222429' : '#e7e8eb'
+            c.fillRect(gx * step, gz * step, step, step)
+            c.strokeStyle = '#9aa0a644'
+            c.lineWidth = 1.5
+            c.strokeRect(gx * step, gz * step, step, step)
+          }
+        }
+        c.restore()
+      },
+    ),
+  })
+}
 
 // ── 1. Watertight 600×600 Matte Off-White Grid Ceilings w/ Circular LED Downlights ──
 
@@ -281,10 +293,10 @@ function northLanding(b: Batch) {
     b.block(midX, top - 0.049, edge + 0.003, w - 0.08, 0.028, 0.008, 0xe7b348)
   }
   for (const [z, y] of [[steps + 0.24, M2_Y], [crest - 0.24, high]]) {
-    b.block(midX, y + 0.009, z, w - 0.23, 0.018, 0.3, 0xe2ad33)
+    b.block(midX, y + 0.009, z, w - 0.23, 0.018, 0.3, 0xeeeb33, jrPbr().tactilePbr)
     for (let i = -14; i <= 14; ++i)
       for (const dz of [-0.096, 0, 0.096])
-        b.block(midX + i * 0.102, y + 0.023, z + dz, 0.038, 0.012, 0.038, 0xffda58)
+        b.block(midX + i * 0.102, y + 0.023, z + dz, 0.038, 0.012, 0.038, 0xffff58, jrPbr().tactilePbr)
   }
 
   for (const [[x0, z0], [x1, z1]] of northRails) {
@@ -404,8 +416,7 @@ function buildM2Ceilings(b: Batch) {
       if (w < 0.1 || d < 0.1) continue
       const cx = (x0 + x1) * 0.5
       const cz = (z0 + z1) * 0.5
-      const mat = gridCeilingMaterial(w / 2.4, d / 2.4)
-      b.block(cx, ceilY, cz, w, 0.044, d, 0xffffff, mat)
+      b.block(cx, ceilY, cz, w, 0.044, d, 0xffffff, m2Finishes().gridCeiling)
       // Circular recessed LED downlights aligned on clean 2.4 m × 3.0 m grid
       for (let lx = Math.ceil((x0 + 0.9) / 2.4) * 2.4; lx < x1 - 0.7; lx += 2.4) {
         for (let lz = Math.ceil((z0 + 1.1) / 3.0) * 3.0; lz < z1 - 0.9; lz += 3.0) {
@@ -453,14 +464,11 @@ function wallBand(
   const facePos = pos + inward * 0.105 // 0.027+ m proud of halls.ts liner() (0.078) -> zero z-fighting!
   const dadoH = 1.05
   const upperH = 1.38
-  const dadoMat = charcoalRibbedDadoMaterial(len / 2.4)
-  const upperMat =
-    style === 'ceramic'
-      ? whiteCeramicTileMaterial(len / 1.8, upperH / 1.8)
-      : travertineWallMaterial(len / 2.6, upperH / 1.8)
+  const f = m2Finishes()
+  const upperMat = style === 'ceramic' ? f.whiteCeramicTile : f.travertineWall
 
   if (axis === 'x') {
-    b.block(facePos, M2_Y + 0.006 + (dadoH - 0.006) * 0.5, mid, 0.036, dadoH - 0.006, len, 0xffffff, dadoMat)
+    b.block(facePos, M2_Y + 0.006 + (dadoH - 0.006) * 0.5, mid, 0.036, dadoH - 0.006, len, 0xffffff, f.charcoalRibbedDado)
     b.block(facePos + inward * 0.012, M2_Y + dadoH, mid, 0.052, 0.032, len, darkFrame, steel)
     b.block(facePos, M2_Y + dadoH + upperH * 0.5, mid, 0.032, upperH, len, 0xffffff, upperMat)
     b.block(facePos + inward * 0.01, M2_Y + dadoH + upperH - 0.01, mid, 0.044, 0.036, len, 0x8f8a82, steel)
@@ -476,7 +484,7 @@ function wallBand(
       }
     }
   } else {
-    b.block(mid, M2_Y + 0.006 + (dadoH - 0.006) * 0.5, facePos, len, dadoH - 0.006, 0.036, 0xffffff, dadoMat)
+    b.block(mid, M2_Y + 0.006 + (dadoH - 0.006) * 0.5, facePos, len, dadoH - 0.006, 0.036, 0xffffff, f.charcoalRibbedDado)
     b.block(mid, M2_Y + dadoH, facePos + inward * 0.012, len, 0.032, 0.052, darkFrame, steel)
     b.block(mid, M2_Y + dadoH + upperH * 0.5, facePos, len, upperH, 0.032, 0xffffff, upperMat)
     b.block(mid, M2_Y + dadoH + upperH - 0.01, facePos + inward * 0.01, len, 0.036, 0.044, 0x8f8a82, steel)
@@ -652,10 +660,10 @@ function buildM2Restroom(parent: T.Group, r: M2RestroomSpec) {
     b.block(px, 1.36, front + 0.017, 0.494, 1.021, 0.061, darkFrame, steel)
     b.wall(px, 1.36, front + 0.056, 0.44, 0.96, 0, plaque)
     b.wall(u, 1.29, rear + 0.055, 0.44, 0.96, 0, plaque)
-    b.block(u, 0.018, front + 0.36, 1.612, 0.021, 0.421, 0xe2af28)
+    b.block(u, 0.018, front + 0.36, 1.612, 0.021, 0.421, 0xeeed28, jrPbr().tactilePbr)
     for (let i = -8; i <= 8; i++)
       for (let j = -1; j <= 1; j++)
-        b.block(u + i * 0.084, 0.036, front + 0.36 + j * 0.09, 0.027, 0.015, 0.027, 0xf9cc46)
+        b.block(u + i * 0.084, 0.036, front + 0.36 + j * 0.09, 0.027, 0.015, 0.027, 0xffff46, jrPbr().tactilePbr)
   }
   pier(w / 2)
   b.finish(78)
@@ -739,13 +747,12 @@ function buildBurgundyPiers(b: Batch) {
 }
 
 function buildCentralPilasters(b: Batch) {
+  const f = m2Finishes()
   for (const [idx, p] of centralStonePilasters.entries()) {
     // Chamfered cream-stone architectural pier over 1.05 m dark charcoal ribbed dado (lifted +0.006 off y=3.000)
-    const dadoMat = charcoalRibbedDadoMaterial(1.5)
-    const stoneMat = travertineWallMaterial(1.4, 1.2)
-    b.block(p.x, M2_Y + 0.528, p.z, p.w, 1.044, p.d, 0xffffff, dadoMat)
+    b.block(p.x, M2_Y + 0.528, p.z, p.w, 1.044, p.d, 0xffffff, f.charcoalRibbedDado)
     b.block(p.x, M2_Y + 1.06, p.z, p.w + 0.04, 0.04, p.d + 0.04, darkFrame, steel)
-    b.block(p.x, M2_Y + 1.74, p.z, p.w - 0.04, 1.36, p.d - 0.04, 0xffffff, stoneMat)
+    b.block(p.x, M2_Y + 1.74, p.z, p.w - 0.04, 1.36, p.d - 0.04, 0xffffff, f.travertineWall)
     // Backlit vertical directory board on the corridor-facing west face (x = p.x - w/2)
     const fx = p.x - p.w * 0.5 - 0.02
     b.block(fx, M2_Y + 1.66, p.z, 0.04, 1.24, 0.96, darkFrame, steel)
@@ -1556,26 +1563,24 @@ function mido11HangingMat(toPlatform: boolean, worldW: number, worldH: number) {
 }
 
 function buildMido11TrackM2(b: Batch) {
+  const f = m2Finishes()
   // 1) Black-and-white diagonal checkerboard granite at 1F foot of #56 stairs/escalators
   //    (strictly clear of z=-44.643 & x=78.85 tactile strips) AND on M2 11-Track landing!
-  b.block(86.3, 0.014, -41.9, 7.6, 4.4, 1, 0xffffff, checkerboardGraniteMaterial(3.2, 1.85), 0, -halfPi, 0, planeGeo)
-  b.block(85.5, M2_Y + 0.014, -55.1, 10.6, 2.3, 1, 0xffffff, checkerboardGraniteMaterial(4.4, 0.96), 0, -halfPi, 0, planeGeo)
+  b.block(86.3, 0.014, -41.9, 7.6, 4.4, 1, 0xffffff, f.checkerboardGranite, 0, -halfPi, 0, planeGeo)
+  b.block(85.5, M2_Y + 0.014, -55.1, 10.6, 2.3, 1, 0xffffff, f.checkerboardGranite, 0, -halfPi, 0, planeGeo)
 
   // 2) White-veined Carrara gray-white marble wall cladding + twin brushed brass handrails
   //    wrapping M2 11-Track walls (x in [78.23, 92.17], z in [-56.88, -50.04])
-  const marbleNorthLeft = carraraMarbleMaterial(3.8, 1.4)
-  const marbleEast = carraraMarbleMaterial(2.6, 1.4)
-  const marbleSouth = carraraMarbleMaterial(1.8, 1.4)
   // North wall (z = -56.78, clipped cleanly around existing maintenance panel x in [88.75, 90.85])
-  b.block(83.6, M2_Y + 1.32, -56.78, 10.2, 2.6, 0.04, 0xffffff, marbleNorthLeft)
+  b.block(83.6, M2_Y + 1.32, -56.78, 10.2, 2.6, 0.04, 0xffffff, f.carraraMarble)
   b.block(83.6, M2_Y + 0.094, -56.76, 10.2, 0.172, 0.055, charcoalDado, steel)
-  b.block(91.48, M2_Y + 1.32, -56.78, 1.26, 2.6, 0.04, 0xffffff, marbleSouth)
+  b.block(91.48, M2_Y + 1.32, -56.78, 1.26, 2.6, 0.04, 0xffffff, f.carraraMarble)
   // East wall (x = 92.06)
-  b.block(92.06, M2_Y + 1.32, -53.46, 0.04, 2.6, 6.64, 0xffffff, marbleEast)
+  b.block(92.06, M2_Y + 1.32, -53.46, 0.04, 2.6, 6.64, 0xffffff, f.carraraMarble)
   b.block(92.04, M2_Y + 0.094, -53.46, 0.055, 0.172, 6.64, charcoalDado, steel)
   // South blind returns (west & east of #56 stairs/escalators)
-  b.block(80.85, M2_Y + 1.32, -50.14, 4.7, 2.6, 0.04, 0xffffff, marbleSouth)
-  b.block(90.85, M2_Y + 1.32, -50.14, 2.4, 2.6, 0.04, 0xffffff, marbleSouth)
+  b.block(80.85, M2_Y + 1.32, -50.14, 4.7, 2.6, 0.04, 0xffffff, f.carraraMarble)
+  b.block(90.85, M2_Y + 1.32, -50.14, 2.4, 2.6, 0.04, 0xffffff, f.carraraMarble)
 
   // Twin brushed brass handrails along north & south Carrara marble walls on M2
   for (const ry of [M2_Y + 0.74, M2_Y + 0.96]) {
@@ -1587,11 +1592,11 @@ function buildMido11TrackM2(b: Batch) {
     b.pipe(82.8, ry - M2_Y, -49.85, 82.8, ry - M2_Y, -46.25, 0.042, brassGold, steel)
   }
   // 1F west Carrara marble feature wall flanking #56 stairs (z in [-49.95, -46.15], h=2.88 strictly below M2 slab)
-  b.block(82.96, 1.444, -48.05, 0.22, 2.872, 3.8, 0xffffff, carraraMarbleMaterial(1.6, 1.2))
+  b.block(82.96, 1.444, -48.05, 0.22, 2.872, 3.8, 0xffffff, f.carraraMarble)
   b.block(82.96, 0.104, -48.05, 0.25, 0.192, 3.84, charcoalDado, steel)
 
   // 3) Stepped satin white ribbed-aluminum -> white square-grid soffit over 1F foot of #56
-  b.block(86.4, 3.94, -43.7, 6.8, 0.08, 4.4, 0xffffff, gridCeilingMaterial(2.8, 1.85))
+  b.block(86.4, 3.94, -43.7, 6.8, 0.08, 4.4, 0xffffff, f.gridCeiling)
   for (const lx of [84.4, 86.4, 88.4]) {
     for (const lz of [-44.8, -42.8]) {
       b.block(lx, 3.89, lz, 0.22, 0.026, 0.22, 0x5c6066, steel, 0, 0, 0, discGeo)

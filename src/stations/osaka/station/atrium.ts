@@ -7,6 +7,7 @@ import {
   glass,
   glow,
   label,
+  moduleCanvas,
   railing,
   random,
   steel,
@@ -20,20 +21,18 @@ import { atriumStorefronts } from './midoSouthDetailsLayout.ts'
 
 import { flightX as longFlightX } from '../districts/north/northRoofLayout.ts'
 import { atriumLift, atriumLiftZ } from '../lifts/atriumLiftLayout.ts'
+import { atriumGear, atriumSuspension, panoramicCowls } from '../lifts/atriumLiftArt.ts'
 import { galleryWall } from './atriumGallery.ts'
 import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { JR, SIGN_THEMES, drawArrow, drawFloorCircle, drawOperatorBadge, signMaterial } from '../signage/index.ts'
 const pi = Math.PI
 const ivory = 0xf1e9db,
   aluminum = 0xc9ced0,
   bronze = 0x423c39
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.76,
-  metalness: 0.08,
-  emissive: 0x655745,
-  emissiveIntensity: 0.77,
-})
-const plane = new T.PlaneGeometry()
+const { honedMarble: stone, architecturalWood, paintedSteel } = jrPbr()
+const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)
+grille.map!.repeat.y = 19
 const landing = areas.find((a) => a.style === 'bridge' && a.z0 === -70)!
 const apron = fixtures.find((f) => f.y === 6 && f.z0 < -82.4 && f.z1 > -82.4 && f.x1 - f.x0 > 16)!
 const mid = (apron.x0 + apron.x1) / 2
@@ -348,13 +347,73 @@ function flightSigns(b: Batch) {
   }
 }
 
+// Four point fixings. The normal points into the shaft; even the front
+// button caps sit inside the outer face of the existing glass enclosure.
+function glassSpider(b: Batch, x: number, y: number, z: number, nx: number, nz: number) {
+  b.pipe(x + nx * 0.094, y, z + nz * 0.094, x + nx * 0.172, y, z + nz * 0.172, 0.077, aluminum, steel)
+  for (const u of [-0.126, 0.126]) {
+    const px = x - nz * u, pz = z + nx * u
+    for (const v of [-0.106, 0.106]) {
+      b.pipe(x + nx * 0.148, y, z + nz * 0.148, px + nx * 0.05, y + v, pz + nz * 0.05, 0.021, aluminum, steel, true)
+      b.pipe(px + nx * 0.014, y + v, pz + nz * 0.014, px + nx * 0.064, y + v, pz + nz * 0.064, 0.06, 0x333d47, steel)
+      b.pipe(px + nx * 0.005, y + v, pz + nz * 0.005, px + nx * 0.021, y + v, pz + nz * 0.021, 0.05, 0xf2f3ef, steel)
+    }
+  }
+}
+
+function guideTracks(b: Batch, x: number, z: number, joints: readonly number[]) {
+  const { height, railX, railZ, weightX, weightZ } = atriumGear
+  const h = height - 0.086
+  for (const s of [-1, 1]) {
+    const base = z - s * railX
+    // Flange, web and polished running face of each machined T rail.
+    b.block(x + railZ, height / 2, base, 0.174, h, 0.024, 0x46515a, steel)
+    b.block(x + railZ, height / 2, base + s * 0.039, 0.035, h, 0.058, 0x858e94, steel)
+    b.block(x + railZ, height / 2, base + s * 0.07, 0.04, h, 0.01, 0xc8d1d5, steel)
+    const track = z - weightX - s * 0.365
+    b.block(x + weightZ, height / 2, track, 0.094, h, 0.032, 0x485259, steel)
+    for (const y of joints) {
+      b.block(x + railZ, y, base - s * 0.124, 0.119, 0.063, 0.228, 0x38434a, steel)
+      b.block(x + weightZ - 0.122, y, track, 0.184, 0.058, 0.031, 0x38434a, steel)
+    }
+  }
+}
+
+function displayCar(parent: T.Object3D, z: number, parked: boolean) {
+  const { rig, move } = atriumSuspension(parent, z)
+  const car = new T.Group()
+  car.name = parked ? 'North Gate parked observation lift' : 'North Gate observation lift'
+  car.userData.dynamicMotion = !parked
+  rig.add(car)
+  const b = new Batch(car)
+  panoramicCowls(b)
+  const h = atriumGear.carH
+  b.block(0, h / 2, 0, 2.27, h - 0.012, 2.64, 0x95b4bb, glass)
+  b.block(0, h / 2, 1.251, 2.29, h - 0.008, 0.135, 0xa69376, steel)
+  for (const s of [-1, 1]) {
+    for (const v of [-1.29, 0, 1.275])
+      b.block(s * 1.125, h / 2, v, 0.072, h + 0.008, 0.074, aluminum, steel)
+    b.block(s * 0.548, 0.376, -1.324, 1.084, 0.748, 0.056, 0x475161, steel)
+    b.block(s * 0.548, 0.633, -1.355, 1.063, 0.021, 0.012, 0xffd68d, glow)
+  }
+  b.block(0, h - 0.048, 0, 2.14, 0.079, 2.42, 0xffebc5, glow)
+  b.pipe(-1.125, 0.902, -1.28, 1.125, 0.902, -1.28, 0.046, aluminum, steel)
+  b.finish(94)
+  const setHeight = (y: number) => {
+    car.position.y = y
+    move(y)
+  }
+  setHeight(parked ? 12 : 6)
+  return setHeight
+}
+
 function liftBank(b: Batch) {
   const f = fixtures.find((f) => f.y === 6 && f.x0 > 13 && f.x0 < 14 && f.z0 < -80)!
   const x = (f.x0 + f.x1) / 2,
     z = (f.z0 + f.z1) / 2
   const w = f.x1 - f.x0,
     d = f.z1 - f.z0
-  const h = 42.6
+  const h = atriumGear.height
   const tint = new T.MeshStandardMaterial({
     userData: { glazing: true },
     transparent: true,
@@ -380,8 +439,6 @@ function liftBank(b: Batch) {
     const y1 = openings[i + 1] ?? h
     b.block(f.x1 - 0.22, (y0 + y1) / 2, atriumLiftZ, 0.44, y1 - y0, doorHi - doorLo, 0x263140)
   }
-  const grille = ribbedMetal('Atrium lift grille', ['#947860', '#ac9077', '#947860'], 8)
-  grille.map!.repeat.y = 19
   b.block(f.x1 - 0.91, h / 2, f.z0 + 0.08, 1.81, h, 0.16, 0xffffff, grille)
   // Mirror the architectural champagne-taupe grille + silver-framed glazed shaft
   // articulation onto the south face (f.z1) so 3F/5F approaches never see a dark blank wall.
@@ -403,17 +460,22 @@ function liftBank(b: Batch) {
     const Z = f.z0 + (i * d) / 6
     b.block(f.x0 + 0.052, h / 2, Z, 0.111, h, i % 2 ? 0.045 : 0.115, upright, steel)
     if (i % 2) continue
-    const innerZ = Math.min(f.z1 - 0.24, Math.max(f.z0 + 0.16, Z))
-    b.block(x, h / 2, i === 6 ? innerZ : Z, 0.147, h, 0.146, 0x3d4853, steel)
+    const innerZ = Math.min(f.z1 - 0.188, Math.max(f.z0 + 0.188, Z))
+    b.block(x, h / 2, innerZ, 0.147, h, 0.146, 0x3d4853, steel)
     b.block(x + 1.43, h / 2, innerZ, 0.175, h, 0.177, 0x4c5964, steel)
   }
+  const joints: number[] = []
   for (let y = 0.27; y < h; y += 2.75) {
+    joints.push(y)
+    for (let i = 1; i < 6; i++) glassSpider(b, f.x0, y, f.z0 + (i * d) / 6, 1, 0)
+    glassSpider(b, f.x0 + 1.059, y, f.z0, 0, 1)
+    glassSpider(b, f.x0 + 1.059, y, f.z1, 0, -1)
     b.block(f.x0 + 0.068, y, z, 0.129, 0.067, d, upright, steel)
     b.block(x, y, f.z0 + 0.056, w, 0.066, 0.1, upright, steel)
     b.block(f.x0 + 1.045, y, f.z1 - 0.056, 2.08, 0.066, 0.1, upright, steel)
     b.block(f.x0 + 1.045, y, f.z1 - 0.165, 2.08, 0.11, 0.08, aluminum, steel)
-    b.block(f.x1 - 0.91, y, f.z0 - 0.009, 1.81, 0.012, 0.02, 0x857f75)
-    b.block(f.x1 - 0.91, y, f.z1 + 0.009, 1.81, 0.012, 0.02, 0x857f75)
+    b.block(f.x1 - 0.91, y, f.z0 - 0.009, 1.81, 0.012, 0.02, 0x857f75, paintedSteel)
+    b.block(f.x1 - 0.91, y, f.z1 + 0.009, 1.81, 0.012, 0.02, 0x857f75, paintedSteel)
     for (const dx of [0.1, 2.03]) {
       b.block(f.x0 + dx, y, f.z0 - 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
       b.block(f.x0 + dx, y, f.z1 + 0.068, 0.128, 0.113, 0.029, 0xa69880, steel)
@@ -423,52 +485,14 @@ function liftBank(b: Batch) {
       b.block(x, y, z + (side * d) / 6, w - 0.25, 0.174, 0.106, 0x394259, steel)
     }
   }
-  const car = new T.Group()
-  car.name = 'North Gate observation lift'
-  b.parent.add(car)
-  for (let i = -1; i <= 1; i++) {
-    const Z = z + (i * d) / 3
-    const X = x - 0.15
-    for (let j = 0; j < 4; j++) {
-      b.pipe(f.x0 + 0.255, 0, Z + j * 0.068, f.x0 + 0.255, h, Z + j * 0.068, 0.023, 0x39404a, steel)
-    }
-    for (const side of [-1, 1]) {
-      b.pipe(X, 0, Z + side * 1.38, X, h, Z + side * 1.38, 0.047, bronze, steel)
-      if (i !== 1) {
-        b.block(f.x1 + 0.004, 7.28, Z + side * 0.492, 0.029, 2.56, 0.974, 0x939395, steel)
-        b.block(f.x1 + 0.041, 7.33, Z + side * 1.027, 0.076, 2.67, 0.084, aluminum, steel)
-      }
-    }
-    if (i !== 1) {
-      b.block(f.x1 + 0.051, 8.72, Z, 0.099, 0.17, 2.15, aluminum, steel)
-      b.block(f.x1 + 0.111, 8.713, Z, 0.043, 0.12, 0.43, 0xffdb90, glow)
-    }
-    // South car (i === 1) is the interactive atriumLift rendered dynamically by
-    // atriumLiftArt.ts; skip baking a static ghost cabin in its shaft.
-    if (i === 1) continue
-    const cab = i === 0 ? new Batch(car) : b
-    const y = i < 0 ? 12 : 0
-    cab.block(X, y + 1.36, Z, 2.61, 2.48, 2.54, 0x7f9aa1, glass)
-    cab.block(X + 1.11, y + 1.36, Z, 0.16, 2.59, 2.59, 0xa69376, steel)
-    for (const up of [0, 2.68]) {
-      cab.block(X, y + up, Z, 2.7, 0.34, 2.72, aluminum, steel)
-      cab.block(X, y + up + 0.133, Z, 2.71, 0.04, 2.73, 0x7d898e, steel)
-    }
-    for (const side of [-1, 1]) {
-      cab.block(X - 1.28, y + 1.36, Z + 1.286 * side, 0.11, 2.62, 0.11, upright, steel)
-      cab.block(X, y + 1.36, Z + 1.286 * side, 0.075, 2.62, 0.075, upright, steel)
-      cab.block(X - 1.33, y + 0.53, Z + 0.63 * side, 0.057, 0.72, 1.248, 0x475161, steel)
-      cab.block(X - 1.36, y + 0.67, Z + 0.63 * side, 0.064, 0.04, 1.225, 0xffd68d, glow)
-    }
-    cab.block(X, y + 2.48, Z, 2.51, 0.094, 2.39, 0xffebc5, glow)
-    cab.block(X - 1.27, y + 0.91, Z, 0.061, 0.052, 2.51, upright, steel)
-    if (cab !== b) cab.finish(94)
-  }
-  car.userData.dynamicMotion = true
+  // The south car and its suspension belong to the ride, not this clock.
+  for (const center of [z - d / 3, z, atriumLiftZ]) guideTracks(b, x, center, joints)
+  displayCar(b.parent, z - d / 3, true)
+  const move = displayCar(b.parent, z, false)
   return (t: number) => {
     const u = (t + 6) % 36
     const travel = Math.min(u, 36 - u)
-    car.position.y = 6 + 12 * T.MathUtils.smoothstep(travel, 3, 15)
+    move(6 + 12 * T.MathUtils.smoothstep(travel, 3, 15))
   }
 }
 
@@ -486,23 +510,7 @@ function links(b: Batch) {
   edge.lineTo(-26, -41.5)
   edge.closePath()
   const deck = new T.ExtrudeGeometry(edge, { depth: 1.1, bevelEnabled: false, curveSegments: 24 })
-  const finish = stone.clone()
-  finish.map = canvas(512, 512, (c) => {
-    c.fillStyle = '#f0ede6'
-    c.fillRect(0, 0, 512, 512)
-    c.fillStyle = '#a5a196'
-    c.fillRect(0, 0, 512, 2)
-    c.fillRect(0, 0, 2, 512)
-    c.fillRect(254, 0, 2, 512)
-    const g = c.createRadialGradient(136, 202, 26, 118, 218, 246)
-    g.addColorStop(0, '#fffceabb')
-    g.addColorStop(1, '#ffd48b00')
-    c.fillStyle = g
-    c.fillRect(0, 0, 512, 512)
-  })
-  finish.map.wrapS = finish.map.wrapT = T.RepeatWrapping
-  finish.map.repeat.set(1 / 3.6, 1 / 2.4)
-  b.block(0, 17.964, 0, 1, 1, 1, ivory, finish, 0, pi / 2, 0, deck)
+  b.block(0, 17.964, 0, 1, 1, 1, ivory, stone, 0, pi / 2, 0, deck)
   ovalSoffit(b, edge)
   for (let i = 0; i < 32; i++) {
     const a = (pi * i) / 32,
@@ -567,7 +575,7 @@ function links(b: Batch) {
   railing(b, -26, 26, -71.24, longFlightX - 1.86, -71.24)
   railing(b, longFlightX + 1.86, 26, -71.24, 6.5, -71.24)
   b.block(mid, 17.37, -71.8, 20.44, 1.18, 1.71, 0xe6e6e1, stone)
-  for (let u = -6; u <= 6; u++) b.block(mid + u * 1.46, 17.53, -72.662, 0.017, 1.29, 0.024, 0x958a76)
+  for (let u = -6; u <= 6; u++) b.block(mid + u * 1.46, 17.53, -72.662, 0.017, 1.29, 0.024, 0x958a76, paintedSteel)
   b.block(mid, 17.027, -72.669, 20.39, 0.081, 0.07, 0x777570, steel)
   for (const s of [-1, 1]) {
     const x = mid + 5.9 * s
@@ -584,9 +592,9 @@ function links(b: Batch) {
     b.block(x + 2.16 * s, 10.427, -70.296, 1.995, 0.044, 0.19, 0xffedbc, glow)
   }
   // Warm pools recessed into the ash soffit below the 3F split landing.
-  b.block(mid, 11.32, -64.5, 25.6, 1.25, 10.94, 0xb99a76, stone)
+  b.block(mid, 11.32, -64.5, 25.6, 1.25, 10.94, 0xf7ffff, architecturalWood)
   for (let x = mid - 12.8; x <= mid + 12.85; x += 0.32)
-    b.block(x, 10.694, -64.49, 0.022, 0.023, 10.94, 0x926941)
+    b.block(x, 10.694, -64.49, 0.022, 0.023, 10.94, 0xc3b7ad, architecturalWood)
   for (let i = -5; i <= 5; i++) {
     const x = mid + i * 2.28
     for (const z of [-68.88, -65.16, -61.44]) {
@@ -640,7 +648,7 @@ function recessedShops(b: Batch, windows: T.Material) {
     const x = mid + (i + 0.5) * 1.56
     b.block(x, 8.35, -60.411, 0.142, 4.8, 0.181, 0x68594b, steel)
     if (i % 4 === 0) b.block(x, 8.35, -60.568, 0.306, 4.8, 0.467, 0x968c7e, steel)
-    b.block(x, 6.085, -60.76, 1.53, 0.331, 0.818, 0x9a8872)
+    b.block(x, 6.085, -60.76, 1.53, 0.331, 0.818, 0x9a8872, jrPbr().flamedGranite)
   }
   b.block(mid, 10.457, -60.464, 25.4, 0.29, 0.68, bronze, steel)
   b.block(mid, 10.276, -60.709, 25.27, 0.081, 0.187, 0xffe3ac, glow)
@@ -648,39 +656,101 @@ function recessedShops(b: Batch, windows: T.Material) {
   b.block(mid, 5.252, -60.563, 24.43, 0.041, 0.616, warm, glow)
 }
 
-function ceiling(b: Batch) {
-  // The upper gallery spans the court above the crosswalk. Baked light pools
-  // keep its underside warm even when the player stands on the outside deck.
-  const oak = new T.MeshBasicMaterial({
-    map: canvas(1536, 768, (c) => {
-      const wash = c.createLinearGradient(0, 0, 0, 768)
-      wash.addColorStop(0, '#8c7353')
-      wash.addColorStop(0.37, '#d3bc92')
-      wash.addColorStop(1, '#a68c70')
-      c.fillStyle = wash
-      c.fillRect(0, 0, 1536, 768)
-      for (let y = 0; y < 768; y += 16) {
-        c.fillStyle = '#7154397a'
-        c.fillRect(0, y, 1536, y % 128 === 0 ? 5 : 2)
-        c.fillStyle = '#fff4cd66'
-        c.fillRect(0, y + 3, 1536, 1)
-      }
-      for (let x = 0; x < 1536; x += 96)
-        for (let y = 0; y < 768; y += 128) {
-          c.fillStyle = '#725835'
-          c.fillRect(x + 43, y - 2, 11, 9)
-          const light = c.createRadialGradient(x + 48, y, 0, x + 48, y, 82)
-          light.addColorStop(0, '#ffffddaa')
-          light.addColorStop(1, '#ffdd9700')
-          c.fillStyle = light
-          c.fillRect(x - 34, y - 82, 164, 164)
-          c.fillStyle = '#fffedd'
-          c.fillRect(x + 45, y + 1, 7, 5)
-        }
-    }),
+// Keep the gallery's full-size recessed lighting pattern. Only the albedo
+// spans the whole ceiling; the shared oak relief repeats at board scale.
+function oakLining(name: string, w: number, h: number, rows: number, paint: (c: CanvasRenderingContext2D) => void) {
+  const cols = 29 // 46 m span, approximately 1.6 m per tile
+  const map = moduleCanvas(w, h, c => {
+    paint(c)
+    const grain = architecturalWood.map!.image as HTMLCanvasElement | OffscreenCanvas
+    c.scale(w / (cols * grain.width), h / (rows * grain.height))
+    c.globalAlpha = 0.36
+    c.fillStyle = c.createPattern(grain, 'repeat')!
+    c.fillRect(0, 0, cols * grain.width, rows * grain.height)
   })
+  map.repeat.set(1 / cols, 1 / rows)
+  const { normalMap, aoMap, roughnessMap, metalnessMap } = architecturalWood
+  return new T.MeshStandardMaterial({
+    name, map, normalMap, aoMap, roughnessMap, metalnessMap,
+    roughness: 0.54, metalness: 0, side: T.DoubleSide,
+  })
+}
+
+const oak = oakLining('Atrium gallery oak', 1536, 768, 15, c => {
+  const wash = c.createLinearGradient(0, 0, 0, 768)
+  wash.addColorStop(0, '#8c7353')
+  wash.addColorStop(0.37, '#d3bc92')
+  wash.addColorStop(1, '#a68c70')
+  c.fillStyle = wash
+  c.fillRect(0, 0, 1536, 768)
+  for (let y = 0; y < 768; y += 16) {
+    c.fillStyle = '#7154397a'
+    c.fillRect(0, y, 1536, y % 128 === 0 ? 5 : 2)
+    c.fillStyle = '#fff4cd66'
+    c.fillRect(0, y + 3, 1536, 1)
+  }
+  for (let x = 0; x < 1536; x += 96)
+    for (let y = 0; y < 768; y += 128) {
+      c.fillStyle = '#725835'
+      c.fillRect(x + 43, y - 2, 11, 9)
+      const light = c.createRadialGradient(x + 48, y, 0, x + 48, y, 82)
+      light.addColorStop(0, '#ffffddaa')
+      light.addColorStop(1, '#ffdd9700')
+      c.fillStyle = light
+      c.fillRect(x - 34, y - 82, 164, 164)
+      c.fillStyle = '#fffedd'
+      c.fillRect(x + 45, y + 1, 7, 5)
+    }
+})
+const plane = new T.PlaneGeometry()
+const planeUv = plane.getAttribute('uv')
+for (let i = 0; i < planeUv.count; i++)
+  planeUv.setXY(i, planeUv.getX(i) / oak.map!.repeat.x, planeUv.getY(i) / oak.map!.repeat.y)
+
+const rows = [-78.88, -83.7, -88.52, -93.34, -98.16]
+const underside = oakLining('Atrium vaulted lining', 2048, 1280, 17, c => {
+  const light = c.createLinearGradient(0, 0, 0, 1280)
+  light.addColorStop(0, '#806853')
+  light.addColorStop(0.22, '#b89f84')
+  light.addColorStop(0.68, '#cdb495')
+  light.addColorStop(1, '#96826a')
+  c.fillStyle = light
+  c.fillRect(0, 0, 2048, 1280)
+  // Transverse aluminium strips and a shallow light trough along each joint.
+  for (const z of rows) {
+    const v = (1280 * (102.91 + z)) / 27.18
+    const wash = c.createLinearGradient(0, v - 124, 0, v + 124)
+    wash.addColorStop(0, '#fff6d500')
+    wash.addColorStop(0.42, '#fff0cb55')
+    wash.addColorStop(0.48, '#67482a21')
+    wash.addColorStop(0.52, '#402d1e86')
+    wash.addColorStop(0.68, '#69483336')
+    wash.addColorStop(1, '#20160800')
+    c.fillStyle = wash
+    c.fillRect(0, v - 124, 2048, 248)
+  }
+  for (let y = 0; y < 1280; y += 7) {
+    c.fillStyle = '#54391c54'
+    c.fillRect(0, y, 2048, 1)
+    c.fillStyle = '#ffebbc36'
+    c.fillRect(0, y + 1, 2048, 1)
+  }
+  for (let j = 0; j < 8; j++) {
+    c.fillStyle = '#4738256e'
+    c.fillRect(j * 256, 0, 1, 1280)
+  }
+  const shade = c.createLinearGradient(0, 0, 2048, 0)
+  shade.addColorStop(0, '#2518079f')
+  shade.addColorStop(0.29, '#38200800')
+  shade.addColorStop(0.66, '#38200800')
+  shade.addColorStop(1, '#2518079f')
+  c.fillStyle = shade
+  c.fillRect(0, 0, 2048, 1280)
+})
+
+function ceiling(b: Batch) {
   b.block(mid, 36.072, -63.65, 46.15, 24.29, 1, 0xffffff, oak, 0, pi / 2, 0, plane)
-  b.wall(mid, 37.405, -73.62, 46.15, 2.748, pi, oak, 0xddd3c1)
+  b.wall(mid, 37.405, -73.62, 46.15, 2.748, pi, architecturalWood, 0xddd3c1)
   // An oval reveal in the upper suspended ceiling frames the long
   // 7F-10F escalators. The walking surface above has its own through cut.
   const ledge = new T.Shape()
@@ -697,55 +767,12 @@ function ceiling(b: Batch) {
   cutout.absellipse(x, 98.8, 2.13, 1.23, 0, pi, false)
   cutout.closePath()
   ledge.holes.push(cutout)
-  const rows = [-78.88, -83.7, -88.52, -93.34, -98.16]
   const soffit = new T.ShapeGeometry(ledge, 32)
   const points = soffit.getAttribute('position')
   const uv = soffit.getAttribute('uv')
+  const repeat = underside.map!.repeat
   for (let i = 0; i < points.count; i++)
-    uv.setXY(i, (points.getX(i) + 26.78) / 46.64, (points.getY(i) - 75.73) / 27.18)
-  const underside = new T.MeshBasicMaterial({
-    name: 'Atrium vaulted lining',
-    side: T.DoubleSide,
-    map: canvas(2048, 1280, (c) => {
-      const light = c.createLinearGradient(0, 0, 0, 1280)
-      light.addColorStop(0, '#806853')
-      light.addColorStop(0.22, '#b89f84')
-      light.addColorStop(0.68, '#cdb495')
-      light.addColorStop(1, '#96826a')
-      c.fillStyle = light
-      c.fillRect(0, 0, 2048, 1280)
-      // Transverse aluminium strips and a shallow light trough along each joint.
-      for (const z of rows) {
-        const v = (1280 * (102.91 + z)) / 27.18
-        const wash = c.createLinearGradient(0, v - 124, 0, v + 124)
-        wash.addColorStop(0, '#fff6d500')
-        wash.addColorStop(0.42, '#fff0cb55')
-        wash.addColorStop(0.48, '#67482a21')
-        wash.addColorStop(0.52, '#402d1e86')
-        wash.addColorStop(0.68, '#69483336')
-        wash.addColorStop(1, '#20160800')
-        c.fillStyle = wash
-        c.fillRect(0, v - 124, 2048, 248)
-      }
-      for (let y = 0; y < 1280; y += 7) {
-        c.fillStyle = '#54391c54'
-        c.fillRect(0, y, 2048, 1)
-        c.fillStyle = '#ffebbc36'
-        c.fillRect(0, y + 1, 2048, 1)
-      }
-      for (let j = 0; j < 8; j++) {
-        c.fillStyle = '#4738256e'
-        c.fillRect(j * 256, 0, 1, 1280)
-      }
-      const shade = c.createLinearGradient(0, 0, 2048, 0)
-      shade.addColorStop(0, '#2518079f')
-      shade.addColorStop(0.29, '#38200800')
-      shade.addColorStop(0.66, '#38200800')
-      shade.addColorStop(1, '#2518079f')
-      c.fillStyle = shade
-      c.fillRect(0, 0, 2048, 1280)
-    }),
-  })
+    uv.setXY(i, (points.getX(i) + 26.78) / (46.64 * repeat.x), (points.getY(i) - 75.73) / (27.18 * repeat.y))
   b.block(0, 37.71, 0, 1, 1, 1, 0xffffff, underside, 0, -pi / 2, 0, soffit)
   for (let j = 0; j < 28; j++) {
     const a = (pi * j) / 28,
@@ -770,7 +797,7 @@ function ceiling(b: Batch) {
           [x + 2.16, 19.86],
         ]) {
       b.block((lo + hi) / 2, 37.664, z, hi - lo, 0.093, 0.216, 0x977f65, steel)
-      b.block((lo + hi) / 2, 37.611, z - 0.092, hi - lo, 0.018, 0.027, 0xffecdb)
+      b.block((lo + hi) / 2, 37.611, z - 0.092, hi - lo, 0.018, 0.027, 0xffecdb, paintedSteel)
       for (let i = -7; i <= 7; i++) {
         const X = mid + i * 2.98
         if (X <= lo + 0.2 || X >= hi - 0.2) continue
@@ -783,7 +810,7 @@ function ceiling(b: Batch) {
     b.block(u, 37.655, -89.32, 0.132, 0.117, 27.18, 0x302a24, steel)
     for (const z of [-79.41, -91.3]) {
       b.pipe(u, 37.568, z, u, 36.97, z, 0.028, bronze, steel)
-      b.pipe(u, 36.97, z, u, 36.78, z, 0.151, 0x292728)
+      b.pipe(u, 36.97, z, u, 36.78, z, 0.151, 0x292728, paintedSteel)
       b.pipe(u, 36.76, z, u, 36.749, z, 0.122, warm, glow)
     }
   }

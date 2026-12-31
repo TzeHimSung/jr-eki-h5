@@ -466,7 +466,7 @@ export function eastDiningArt(scene:T.Scene) {
   takeout(b)
   curryRoom(b)
   const detail = b.compile()
-  const doors = eastDiningDoors.map(d => automaticDoor(root,d))
+  const doors = eastDiningDoors.map(d => automaticDoor(root, { ...d, inset: true }))
   return (p:Pos,time:number) => {
     const distance = Math.hypot(p.x-(x0+x1)/2,p.z-mid(eastDiningBounds))
     root.visible = Math.abs(p.y)<11 && distance<136

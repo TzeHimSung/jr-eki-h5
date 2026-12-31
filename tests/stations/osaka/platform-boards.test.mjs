@@ -122,6 +122,37 @@ test('both faces of every departure casing are mounted, clear of pedestrian head
           'occluded sign ' + [p.number, m.material.name, i, center.x, center.z, hit?.object?.material?.name],
         )
         assert.ok(m.material.toneMapped === false)
+        assert.equal(m.material.userData.reactive, 0.8)
+      }
+    }
+  }
+})
+
+test('each departure cabinet has a pair of diagonal stays above its screen', () => {
+  for (const p of platforms) {
+    tick(p.number, 0)
+    const stays = []
+    const pose = new Matrix4()
+    island(p.number).traverse(m => {
+      if (!m.isInstancedMesh || m.geometry.parameters?.radialSegments !== 16) return
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, pose)
+        const axis = new Vector3().setFromMatrixColumn(pose, 1)
+        if (axis.length() < 0.23 || Math.abs(axis.normalize().y - Math.SQRT1_2) > 1e-5) continue
+        stays.push(new Vector3().setFromMatrixPosition(pose))
+      }
+    })
+    for (const m of screens(p.number).filter(m => m.material.name.endsWith(' 1'))) {
+      for (let i = 0; i < m.count; i++) {
+        m.getMatrixAt(i, pose)
+        const center = new Vector3().setFromMatrixPosition(pose)
+        const width = new Vector3().setFromMatrixColumn(pose, 0)
+        const side = width.clone().normalize()
+        const normal = new Vector3(-side.z, 0, side.x)
+        const offsets = stays.map(s => s.clone().sub(center))
+          .filter(v => v.y > 0.55 && Math.abs(v.dot(normal)) < 0.32 && Math.abs(v.dot(side)) < width.length() / 2)
+          .map(v => v.dot(side))
+        assert.ok(offsets.some(v => v < 0) && offsets.some(v => v > 0), [m.material.name, i].join('/'))
       }
     }
   }

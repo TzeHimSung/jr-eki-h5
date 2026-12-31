@@ -8,7 +8,7 @@ import { controller } from '../../../src/core/controller.ts'
 import { landing, liftAt, liftFloor, liftStep } from '../../../src/core/lift.ts'
 import { makeGuide } from '../../../src/core/route.ts'
 import { atDestination, rampArrows, routeSummary } from '../../../src/core/map.ts'
-import { across, beltLanding, inArrival, localPoint, rampPoint } from '../../../src/core/world.ts'
+import { across, beltLanding, contains, inArrival, localPoint, rampPoint } from '../../../src/core/world.ts'
 import {
   CROST_AISLE,
   crostEntrances,
@@ -53,6 +53,7 @@ import {
 } from '../../../src/stations/osaka/station/midoSouthDetailsLayout.ts'
 import { stationLeases } from '../../../src/stations/osaka/station/stationLeases.ts'
 import { surveySpots } from '../../../src/stations/osaka/surveySpots.ts'
+import { glassDisc, lobbyDoors } from '../../../src/stations/osaka/districts/west/inogateLayout.ts'
 import * as w from '../../../src/stations/osaka/world.ts'
 import { createClearance } from '../../../tools/clearance.mjs'
 
@@ -354,6 +355,30 @@ test('Phase 3 CROST B1: three public approaches, CROST<->Daimaru B1 public link,
   assert.ok(text.includes('SOUTH GATE'), 'missing SOUTH GATE BUILDING connector frieze')
 })
 
+test('INOGATE has one Fountain Boy, a clear approach and an unobstructed Water Walk', () => {
+  const { x, z, yaw, plaqueX, plaqueZ, plaqueSize } = fountainBoySpec
+  assert.deepEqual([x, z, yaw], [-232.84, -73.17, -0.61])
+  assert.deepEqual([glassDisc.x, glassDisc.z, glassDisc.yaw], [x, z, yaw])
+  assert.equal(w.fixtures.filter(a => a.y === 0 && contains(a, x, z)).length, 1)
+  assert.equal(w.walkY(-222, 0, -5, 0.4), 0)
+  assert.equal(w.walkY(-219.1, 0, -5, 0.4), 0)
+  for (const [u, v] of [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]])
+    assert.equal(w.walkY(x + u, 0, z + v, 0.01), undefined)
+  const distance = Math.hypot(plaqueX - x, plaqueZ - z)
+  assert.ok(distance >= 2.45 && distance <= 2.6)
+  assert.ok(Math.abs((plaqueX - x) * Math.cos(yaw) - (plaqueZ - z) * Math.sin(yaw)) < 1e-8)
+  for (const u of [-0.5, -0.3, 0, 0.5]) for (const v of [-0.5, 0.5]) {
+    const [X, Z] = localPoint(plaqueX, plaqueZ, yaw, u * plaqueSize, v * plaqueSize)
+    assert.equal(w.walkY(X, 0, Z, 0.35), 0)
+  }
+  for (let i = 0; i <= 120; i++)
+    assert.equal(w.walkY(-247 + 55.36 * i / 120, 0, -74.62 - 3.6 * i / 120, 0.35), 0)
+  for (const [, end] of lobbyDoors.slice(0, -1)) assert.equal(w.walkY(end + 2, 0, -69.05, 0.35), 0)
+  const front = pin('fountainBoy'), side = pin('westArt')
+  assert.deepEqual([side.x, side.z], [-229.51, -71.22])
+  assert.ok((front.x - x) * Math.sin(yaw) + (front.z - z) * Math.cos(yaw) > distance)
+})
+
 test('Phase 3 West Gate & Relocated UMEST: 101-103 & 201-205 unpaid, THE FOUNTAIN BOY, Paid Hall restrooms 87-89, 10 pillar sheets & crosswalk', async (t) => {
   assert.equal(umestTenants.length, 8)
   const codes = new Set(umestTenants.map((u) => u.code))
@@ -395,6 +420,7 @@ test('Phase 3 West Gate & Relocated UMEST: 101-103 & 201-205 unpaid, THE FOUNTAI
   t.after(guide.dispose)
   for (const [fromId, toId] of [
     ['westGate', 'fountainBoy'],
+    ['fountainBoy', 'westArt'],
     ['umestWestNorth', 'umestUnderViaduct'],
     ['umestUnderViaduct', 'sakurabashiGate'],
   ]) {
@@ -410,6 +436,18 @@ test('Phase 3 West Gate & Relocated UMEST: 101-103 & 201-205 unpaid, THE FOUNTAI
   const scene = new T.Scene()
   const u1 = umestWestArt(scene)
   const u2 = westGateDetail(scene)
+  const { inogateArt } = await import('../../../src/stations/osaka/districts/west/inogate.ts')
+  inogateArt(scene)
+  scene.updateMatrixWorld()
+  const glazing = scene.getObjectsByProperty('name', 'THE FOUNTAIN BOY Ø1.98m stained glass')
+  assert.equal(glazing.length, 1)
+  assert.equal(scene.getObjectsByProperty('name', 'West Gate glass').length, 1)
+  const { plaqueX, plaqueZ, yaw } = fountainBoySpec
+  const forward = new T.Vector3(Math.sin(yaw), 0, Math.cos(yaw))
+  assert.ok(glazing[0].getWorldDirection(new T.Vector3()).distanceTo(forward) < 1e-6)
+  const transform = scene.getObjectByName('THE FOUNTAIN BOY floor plaque').matrixWorld
+  assert.ok(new T.Vector3(0, 1, 0).transformDirection(transform).dot(forward) < -0.999)
+  assert.ok(new T.Vector3().setFromMatrixPosition(transform).distanceTo(new T.Vector3(plaqueX, 0.016, plaqueZ)) < 0.001)
   u1({ x: -215, y: 0, z: -5 })
   u2({ x: -190, y: 0, z: -20 })
   const text = paintedTexts.join('\n')
@@ -597,11 +635,43 @@ test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62
   assert.ok(allText.includes('HISTORY'), 'missing Osaka Station History Gallery text')
   assert.ok(allText.includes('LUCUA'), 'missing LUCUA 1100 2F West signage')
 
+  tickHalls(0, { x: -229, y: 0, z: -5 })
+  for (const y of [1.2, 1.64, 3.55])
+    assert.equal(raycast(scene, [-231, y, -5], [-1, 0, 0], 2).length, 0, 'open west colonnade')
+  for (const y of [0.12, 0.75, 1.15, 3.85])
+    assert.ok(raycast(scene, [-231, y, -5], [-1, 0, 0], 2).length, 'west guard or beam at ' + y)
+
+  tickHalls(0, { x: -160, y: 0, z: 44 })
+  assert.ok(raycast(scene, [-160, 1.5, 43], [0, 1, 0], 3).length, 'viaduct')
+  assert.equal(raycast(scene, [-160, 1.5, 53], [0, 1, 0], 4).length, 0, 'open Yotsubashi crossing')
+  tickHalls(0, { x: 133, y: 0, z: -81 })
+  for (const x of [110, 133, 145]) {
+    const lid = raycast(scene, [x, 4.7, -81], [0, 1, 0], 1.13)
+    assert.ok(lid.some(h => h.point.y > 5.4 && h.point.y < 5.83), 'Carillon underside ' + x)
+  }
+  const bus = raycast(scene, [110, 4.7, -84], [0, 1, 0], 1)
+  assert.ok(bus.some(h => h.point.y > 5.25 && h.point.y < 5.54), 'lower bus canopy')
+  assert.equal(raycast(scene, [147.8, 4.7, -76.5], [0, 1, 0], 1.13).length, 0)
+
+  const signs = scene.getObjectByName('1F North Hall West Wayfinding Signs')
+  for (const x of [-172, -148, -112, -71.7]) {
+    tickHalls(0, { x, y: 0, z: -66.2 })
+    for (const side of [1, -1]) {
+      const face = raycast(signs, [x + side, 3.15, -66.2], [-side, 0, 0], 1)[0]
+      const text = face.object.material.userData.signMeta.texts.join(' ')
+      for (const word of side > 0 ? ['West Gate', 'Umekita', 'INOGATE'] : ['Central Gate', 'LUCUA', 'Eki Marché'])
+        assert.ok(text.includes(word), x + ' ' + text)
+    }
+    assert.equal(raycast(signs, [x + 1, 2.75, -66.2], [-1, 0, 0], 2).length, 0)
+  }
+
   // 1F North Hall closed porcelain soffit check (raycast upward at west & east North Hall)
   for (const [x, z] of [
     [-120, -66],
     [-60, -70],
     [130, -70],
+    [-56, 54],
+    [-6, 56],
   ]) {
     tickHalls(0, { x, y: 0, z })
     const hits = raycast(scene, [x, 1.5, z], [0, 1, 0], 4.0)

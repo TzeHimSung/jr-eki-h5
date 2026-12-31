@@ -12,6 +12,9 @@ import {
   drawLineBadge,
   drawOperatorBadge,
   drawPictogram,
+  hangingLightbox,
+  jrSuspension,
+  jrSplitBoard,
   signMaterial,
   umedaHangingSign,
   type JrLineCode,
@@ -419,9 +422,8 @@ export function jrWaymarks() {
       central = name === '中央口',
       south = name === '南口'
     const top = y + gateCeiling(g)
-    function suspend(x: number, from: number, z: number) {
-      b.block(x, (top + from) * 0.5, z, 0.066, top - from, 0.071, 0x4c5051, steel)
-      b.block(x, top - 0.019, z, 0.214, 0.044, 0.219, 0x7a7976, steel)
+    function suspend(x: number, from: number, offsets: number[], ceiling = top, z = 0) {
+      jrSuspension(b, { x, z, rot: -Math.PI / 2, top: from, ceiling, offsets, floor: y })
     }
     const beam = short ? 2.467 : bridge ? 3.47 : central ? 3.53 : south ? 3.03 : 3.22
     const height = eki ? 0.59 : short ? 0.637 : central ? 0.806 : south ? 0.742 : 0.968
@@ -433,9 +435,8 @@ export function jrWaymarks() {
     const rear = short ? sakurabashiPaidGateWideSign(rearW, height - 0.013) : exit(g)
     const raised = short || central || umekita
     b.block(0, y + beam, 0, 0.51, height + 0.047, raised ? 13.92 : width + 0.22, metal, steel)
-    // A thin enamel surround and two short suspension clevises.
+    suspend(0, y + beam + (height + 0.047) / 2, [-width * 0.395, width * 0.395])
     for (const d of [-1, 1]) {
-      suspend(0, y + beam + height * 0.5, d * width * 0.395)
       b.block(sign * 0.257, y + beam + d * height * 0.5, 0, 0.058, 0.036, width + 0.06, 0x242629, steel)
       b.block(0, y + beam, (d * (width + 0.04)) / 2, 0.56, height + 0.072, 0.035, 0x26292b, steel)
     }
@@ -496,9 +497,7 @@ export function jrWaymarks() {
       b.block(paidNx, noticeY, 0, 0.06, noticeH + 0.04, noticeW + 0.08, 0x1e2026, steel)
       b.wall(paidNx - sign * 0.052, noticeY, 0, noticeW, noticeH, -outside, paidFront)
       b.wall(paidNx + sign * 0.052, noticeY, 0, noticeW, noticeH, outside, paidBack)
-      for (const s of [-1, 1]) {
-        b.block(paidNx, (y + 2.86 + noticeY + noticeH * 0.5) * 0.5, s * 1.9, 0.026, 2.86 - (noticeY + noticeH * 0.5), 0.026, 0x25282e, steel)
-      }
+      suspend(paidNx, noticeY + noticeH / 2 + 0.02, [-1.9, 1.9], y + 2.86)
       // Compact 2-panel live JR LED departure board + clock at X = -46.25 (cx = +1.75),
       // facing public Eki Marche side (outside = -Math.PI/2) directly backing the frosted portal.
       const ekiIndices = [0, 2]
@@ -509,6 +508,8 @@ export function jrWaymarks() {
       const cy = y + 3.22
       const clockW = h + 0.06
       const run = ekiIndices.length * (w + 0.07) + clockW
+      const pitch = (w + 0.07 + clockW) / 2
+      suspend(cx, cy + (h + 0.068) / 2, [-pitch, pitch])
       let cursor = -run * 0.5
       for (const [i, board] of ekiParts.entries()) {
         if (i === 1) {
@@ -525,7 +526,6 @@ export function jrWaymarks() {
         b.block(cx, cy, cz, 0.36, h + 0.068, w + 0.06, 0x141819)
         b.wall(cx + sign * 0.202, cy, cz, w, h, outside, board.material)
         b.block(cx + sign * 0.175, cy - h * 0.5 - 0.02, cz, 0.03, 0.012, w, 0x454747, steel)
-        suspend(cx, cy + h * 0.5, cz)
         cursor += w + 0.07
       }
       return ekiParts
@@ -545,6 +545,7 @@ export function jrWaymarks() {
       const run = southIndices.length * (w + 0.07) + clockW
       const rearSpan = Math.min(run - 0.16, h * 9.48)
       b.wall(cx - sign * 0.214, cy, 0, rearSpan, h, -outside, rear)
+      const stems: number[] = []
       let cursor = -run * 0.5
       for (const [i, board] of southParts.entries()) {
         if (i === 1) {
@@ -561,10 +562,10 @@ export function jrWaymarks() {
         b.block(cx, cy, cz, 0.36, h + 0.062, w + 0.06, 0x141819)
         b.wall(cx + sign * 0.202, cy, cz, w, h, outside, board.material)
         b.block(cx + sign * 0.175, cy - h * 0.5 - 0.018, cz, 0.03, 0.012, w, 0x454747, steel)
-        const rodBot = cy + h * 0.5
-        b.block(cx, (m2Top + rodBot) * 0.5, cz, 0.056, m2Top - rodBot, 0.06, 0x4c5051, steel)
+        stems.push(cz)
         cursor += w + 0.07
       }
+      suspend(cx, cy + (h + 0.062) / 2, stems, m2Top)
       return southParts
     }
 
@@ -585,6 +586,7 @@ export function jrWaymarks() {
       const span = Math.min(run - 0.16, h * 10.4)
       b.wall(cx - sign * 0.228, cy, 0, span, h, -outside, rear)
     }
+    const stems: number[] = []
     let cursor = -run * 0.5 - offset
     for (const [i, board] of parts.entries()) {
       if (i === Math.floor(indices.length / 2)) {
@@ -605,7 +607,7 @@ export function jrWaymarks() {
       b.wall(cx + sign * (short ? 0.268 : 0.208), cy, cz, w, h, outside, board.material)
       b.block(cx + sign * 0.186, cy - h * 0.5 - 0.025, cz, 0.03, 0.012, w, 0x454747, steel)
       if (!short) {
-        suspend(cx, cy + h * 0.5, cz)
+        stems.push(cz)
         if (Math.abs(cz) > h * 5.2) {
           for (let k = -4; k <= 4; k++)
             b.block(cx - sign * 0.205, cy + 0.21, cz + 0.097 * k, 0.024, 0.056, 0.022, 0x474b4c)
@@ -614,6 +616,7 @@ export function jrWaymarks() {
       }
       cursor += w + 0.07
     }
+    if (!short) suspend(cx, cy + (h + 0.072) / 2, stems)
     // Sakurabashi Gate Paid Hall: iconic black LED departure boards (over lower M2 stair landing
     // & main paid hall north of M2 cross-passage) plus yellow "桜橋出口 / のりこし精算機→"
     // signs facing descending & arriving passengers (matches 2025-2026 Sakurabashi paid photos).
@@ -629,9 +632,7 @@ export function jrWaymarks() {
       b.block(stairX, stairY, stairZ, 0.36, sH + 0.08, sW + 0.1, 0x14171c, steel)
       b.wall(stairX - 0.204, stairY, stairZ, sW, sH, -outside, paidBoards[0].material)
       b.wall(stairX + 0.204, stairY, stairZ, sW, sH, outside, paidBoards[1].material)
-      for (const s of [-1, 1]) {
-        b.block(stairX, (5.68 + stairY + sH * 0.5) * 0.5, stairZ + s * 1.05, 0.05, 5.68 - (stairY + sH * 0.5), 0.05, 0x45494f, steel)
-      }
+      suspend(stairX, stairY + (sH + 0.08) / 2, [-1.05, 1.05], 5.677, stairZ)
       // 2) Yellow "桜橋出口 / のりこし精算機→" sign mounted cleanly at the M2 drop lintel (u=-3.9 -> Z=33.1)
       const exitSignW = 3.8
       const exitSignH = 0.46
@@ -658,8 +659,8 @@ export function jrWaymarks() {
         b.block(hallX, hallY, hz, 0.36, hH + 0.07, hW + 0.07, 0x14171c, steel)
         b.wall(hallX + 0.204, hallY, hz, hW, hH, outside, bd.material)
         b.wall(hallX - 0.204, hallY, hz, hW, hH, -outside, paidBoards[k].material)
-        b.block(hallX, (3.92 + hallY + hH * 0.5) * 0.5, hz, 0.05, 3.92 - (hallY + hH * 0.5), 0.05, 0x45494f, steel)
       }
+      suspend(hallX, hallY + (hH + 0.07) / 2, [-1.24, 1.24], 3.994, hallZ)
       return [...parts, ...paidBoards]
     }
     return parts
@@ -670,78 +671,32 @@ export function jrWaymarks() {
 // 1F North Hall West overhead double-sided wayfinding boards linking
 // Atrium / Central North Gate <-> LUCUA 1100 1F <-> Sakurabashi / West Gate / INOGATE.
 export function northHallWestSigns(b: Batch) {
+  const z = -66.2, y = 3.15, w = 4.96, h = 0.64
   const ceilingY = 3.995
-  const y = 3.12
-  const h = 0.58
-  const corridor: {
-    x: number
-    z: number
-    w: number
-    rot: number
-    front: { jp: string; en: string; arrow: 'up' | 'left' | 'right'; badges?: ('JR' | 'M16' | 'Y11')[] }
-    back: { jp: string; en: string; arrow: 'up' | 'left' | 'right'; badges?: ('JR' | 'M16' | 'Y11')[] }
-    name: string
-  }[] = [
-    {
-      x: -71.7,
-      z: -66.2,
-      w: 3.3,
-      rot: Math.PI / 2,
-      front: { jp: '西口・イノゲート大阪・桜橋口', en: 'West Gate · INOGATE Osaka · Sakurabashi', arrow: 'up', badges: ['JR'] },
-      back: { jp: '中央北口・アトリウム広場・御堂筋北口', en: 'Central North Gate · Atrium Plaza · Midosuji', arrow: 'up', badges: ['JR', 'M16'] },
-      name: 'North Hall West sign east',
-    },
-    {
-      x: -112,
-      z: -66.2,
-      w: 3.3,
-      rot: Math.PI / 2,
-      front: { jp: '西口・うめきた地下口・イノゲート大阪', en: 'West Gate · Umekita Gate · INOGATE', arrow: 'up', badges: ['JR'] },
-      back: { jp: 'ルクア イーレ 1F・中央北口・アトリウム広場', en: 'LUCUA 1100 1F · Central North · Atrium', arrow: 'up', badges: ['JR'] },
-      name: 'North Hall West sign mid',
-    },
-    {
-      x: -148,
-      z: -66.2,
-      w: 3.3,
-      rot: Math.PI / 2,
-      front: { jp: 'JR西口・うめきた地下口・グラングリーン大阪', en: 'JR West Gate · Umekita · Grand Green Osaka', arrow: 'up', badges: ['JR'] },
-      back: { jp: '桜橋口・エキマルシェ大阪・中央北口', en: 'Sakurabashi · Eki Marche · Central North', arrow: 'up', badges: ['JR', 'Y11'] },
-      name: 'North Hall West sign west-mid',
-    },
-    {
-      x: -172,
-      z: -66.2,
-      w: 3.2,
-      rot: Math.PI / 2,
-      front: { jp: '西口・JPタワー大阪・イノゲート大阪', en: 'West Gate · JP Tower · INOGATE Osaka', arrow: 'up', badges: ['JR'] },
-      back: { jp: 'ルクア イーレ・中央北口・御堂筋線', en: 'LUCUA 1100 · Central North · Midosuji Line', arrow: 'up', badges: ['JR', 'M16'] },
-      name: 'North Hall West sign far-west',
-    },
-    {
-      x: -71.7,
-      z: -69.2,
-      w: 2.9,
-      rot: 0,
-      front: { jp: 'ルクア イーレ 1F・グランフロント大阪', en: 'LUCUA 1100 1F · Grand Front Osaka', arrow: 'up' },
-      back: { jp: 'JR線のりば・エキマルシェ大阪・中央口', en: 'JR Lines · Eki Marche · Central Gate', arrow: 'up', badges: ['JR'] },
-      name: 'North Hall West LUCUA 1100 entry sign',
-    },
-  ]
-
-  for (const s of corridor) {
-    umedaHangingSign(b, {
-      x: s.x,
-      y,
-      z: s.z,
-      w: s.w,
-      h,
-      rot: s.rot,
-      theme: 'jrDark',
-      ceilingY,
-      front: { ...s.front, floor: '1F' },
-      back: { ...s.back, floor: '1F' },
-      name: s.name,
-    })
+  // The +X face is read heading west. At the two kerbs point north
+  // towards the crossing; don't send pedestrians into Yotsubashi-suji.
+  for (const x of [-172, -148, -112, -71.7]) {
+    const west = x === -148 ? 'right' : x === -172 ? 'upRight' : 'up'
+    const east = x === -172 ? 'left' : 'up'
+    const lucua = x === -71.7 ? 'left' : east
+    const eki = x === -71.7 ? 'upRight' : east
+    const front = jrSplitBoard('north-hall-west-' + west, w, h, [
+      { tone: 'dark', jp: '西口', en: 'West Gate', arrow: west, weight: 0.76 },
+      { tone: 'dark', jp: 'うめきた地下口', en: 'Umekita', arrow: west, weight: 1.12 },
+      { tone: 'transfer', jp: 'イノゲート大阪', en: 'INOGATE', arrow: west, weight: 1.12 },
+    ], 'North Hall towards West Gate')
+    const back = jrSplitBoard('north-hall-east-' + lucua + '-' + eki, w, h, [
+      { tone: 'transfer', jp: 'ルクア イーレ', en: 'LUCUA 1100', arrow: lucua, weight: 1.05 },
+      { tone: 'dark', jp: '中央口', en: 'Central Gate', arrow: east, weight: 0.82 },
+      { tone: 'transfer', jp: 'エキマルシェ大阪', en: 'Eki Marché Osaka', arrow: eki, weight: 1.13 },
+    ], 'North Hall towards Central Gate')
+    b.block(x, ceilingY - 0.024, z, 0.24, 0.068, w * 0.8, 0x4b4f54, steel)
+    hangingLightbox(b, { x, y, z, w, h, rot: Math.PI / 2, front, back, ceilingY: ceilingY - 0.05 })
   }
+  umedaHangingSign(b, {
+    x: -71.7, y: 3.12, z: -69.2, w: 2.9, h: 0.58, theme: 'jrDark', ceilingY,
+    front: { jp: 'ルクア イーレ 1F・グランフロント大阪', en: 'LUCUA 1100 1F · Grand Front Osaka', arrow: 'up', floor: '1F' },
+    back: { jp: 'JR線のりば・エキマルシェ大阪・中央口', en: 'JR Lines · Eki Marché · Central Gate', arrow: 'up', badges: ['JR'], floor: '1F' },
+    name: 'North Hall West LUCUA 1100 entry sign',
+  })
 }

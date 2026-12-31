@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import {
   Batch,
   canvas,
@@ -18,6 +19,7 @@ import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
+import { drawFountainBoyLandmark } from '../../station/umestWestArt.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import { showcases } from '../interiors/showcases.ts'
@@ -27,7 +29,6 @@ import {
   coffee,
   cores1,
   cores2,
-  glassDisc,
   inoFronts,
   inogateRing,
   liftFronts,
@@ -66,8 +67,6 @@ const frontGlass = new T.MeshStandardMaterial({
   side: T.FrontSide,
 })
 const ceiling = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide })
-const disk = new T.CircleGeometry(0.5, 96)
-const tube = new T.CylinderGeometry(0.5, 0.5, 1, 96)
 const splitStonePalette = [0xc2bfb8, 0xb5b2ab, 0xcac7c0, 0xa8a59e, 0xbbb8b1] as const
 
 function frostedShuttlePortalSign() {
@@ -194,78 +193,18 @@ function letters(text: string, worldW: number, worldH: number, tint = '#ffefda')
   return new T.MeshBasicMaterial({ map, color: new T.Color(1.68, 1.58, 1.42), alphaTest: 0.36 })
 }
 
-// Original water-and-light design. Match the physical surround, viewing
-// axis and 844 glass segments without reproducing the figurative artwork.
-function roundWindow(parent: T.Group) {
-  const { x, z, yaw, diameter } = glassDisc
-  const g = new T.Group()
-  g.name = 'West Gate glass'
-  g.position.set(x, 0, z)
-  g.rotation.y = yaw
-  parent.add(g)
-  const b = new Batch(g),
-    rng = random(428)
-  const map = canvas(1536, 1536, (c) => {
-    c.translate(768, 768)
-    c.fillStyle = '#172631'
-    c.fillRect(-768, -768, 1536, 1536)
-    const bands = [12, 16, 22, 28, 35, 43, 49, 56, 62, 68, 78, 84, 92, 98, 101]
-    const vertex = (a: number, r: number) => {
-      const radius = r + 7 * Math.sin(5 * a + r * 0.01)
-      const theta = a + 0.00082 * r
-      c.lineTo(Math.cos(theta) * radius, Math.sin(theta) * radius)
-    }
-    for (const [j, n] of bands.entries()) {
-      const radius = (j + 1) * 51
-      for (let i = 0; i < n; i++) {
-        const a = (2 * pi * i) / n + pi / 4,
-          d = (2 * pi) / n
-        const k = 0.75 * Math.sin(a * 6 + 0.13 * j) + 0.18 * Math.sin(3 * a - 0.322 * j)
-        const hue = k > 0.62 ? 40 : k < -0.53 ? 353 : k > 0.13 ? 171 : 214
-        const l = k > 0.62 ? 66 : k < -0.53 ? 49 : 54
-        c.fillStyle =
-          'hsl(' + (hue + Math.round(rng() * 18)) + ',86%,' + (l + Math.round(rng() * 34) - 17) + '%)'
-        c.beginPath()
-        vertex(a, radius - 51)
-        vertex(a, radius)
-        vertex(a + d, radius)
-        vertex(a + d, radius - 51)
-        c.closePath()
-        c.fill()
-        c.strokeStyle = '#091d29'
-        c.lineWidth = j % 3 ? 5 : 9
-        c.stroke()
-      }
-    }
-    for (let i = 0; i < 11000; i++) {
-      c.fillStyle = i % 3 ? '#d5fcff34' : '#37102e42'
-      c.fillRect(rng() * 1536 - 768, rng() * 1536 - 768, 1 + rng() * 9, 1 + rng() * 5)
-    }
-  })
-  const lit = new T.MeshBasicMaterial({ map, color: new T.Color(1.48, 1.59, 1.69) })
-  b.block(0, 1.252, 0, 2.504, 0.882, 2.504, black, steel, 0, pi / 2, 0, tube)
-  b.block(0, 0.112, 0, 1.146, 0.224, 0.573, black)
-  for (const sign of [-1, 1]) {
-    b.block(0, 1.252, sign * 0.455, 2.173, 0.043, 2.173, brass, steel, 0, pi / 2, 0, tube)
-    b.block(0, 1.252, sign * 0.482, 2.109, 0.043, 2.109, black, steel, 0, pi / 2, 0, tube)
-    b.block(0, 1.252, sign * 0.513, diameter, diameter, 1, 0xffffff, lit, sign < 0 ? pi : 0, 0, 0, disk)
-  }
-  contact(b, 0, 0, 0, 3.18, 2.24)
-  b.finish(106)
-}
-
 function tactile(b: Batch, y: number, points: Point[]) {
   for (let i = 1; i < points.length; i++) {
     const [x, z] = points[i - 1],
       [X, Z] = points[i]
     const length = Math.hypot(X - x, Z - z),
       a = Math.atan2(X - x, Z - z)
-    b.block((x + X) / 2, y + 0.022, (z + Z) / 2, 0.336, 0.021, length, 0xd5a130, solid, a)
+    b.block((x + X) / 2, y + 0.022, (z + Z) / 2, 0.336, 0.021, length, 0xe0da30, jrPbr().tactilePbr, a)
     for (const k of [-1.5, -0.5, 0.5, 1.5]) {
       const [u, v] = localPoint(x, z, a, k * 0.075, length / 2)
-      b.block(u, y + 0.039, v, 0.027, 0.019, length, 0xffda66, solid, a)
+      b.block(u, y + 0.039, v, 0.027, 0.019, length, 0xffff66, jrPbr().tactilePbr, a)
     }
-    b.block(x, y + 0.044, z, 0.422, 0.043, 0.422, 0xeeb52d)
+    b.block(x, y + 0.044, z, 0.422, 0.043, 0.422, 0xfbf62d, jrPbr().tactilePbr)
   }
 }
 
@@ -806,7 +745,7 @@ function portico(g: T.Group) {
   ])
   b.finish(172)
   fine.finish(81)
-  roundWindow(g)
+  drawFountainBoyLandmark(g)
 }
 
 function outerGlass(g: T.Group) {

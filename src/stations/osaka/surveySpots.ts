@@ -10,6 +10,7 @@ import { akatsukiViews } from './station/akatsukiLayout.ts'
 import { busCenterViews } from './station/busTicketCenterLayout.ts'
 import { northConcourseViews } from './station/northConcourseLayout.ts'
 import { tabidachiViews } from './station/tabidachiLayout.ts'
+import { fountainBoySpec } from './station/westGateLayout.ts'
 import { centralSouthDoorViews } from './station/centralSouthDoorLayout.ts'
 import { m2PlatformSurvey } from './station/m2PlatformSurvey.ts'
 import { crostUmestSurvey } from './station/crostUmestSurvey.ts'
@@ -35,6 +36,13 @@ import { gfoNorthTopSurveySpots } from './districts/umekita/gfoNorthTopLayout.ts
 import { gfoInterContinentalSurveySpots } from './districts/umekita/gfoInterContinentalLayout.ts'
 
 export type SurveySpot = readonly [name: string, x: number, y: number, z: number, tx: number, tz: number, pitch?: number, d?: number]
+
+function fountainBoyView(): SurveySpot {
+  const { x, z, yaw } = fountainBoySpec
+  // Look over the visitor's left shoulder to include the inlay as well as the sphere.
+  const [px, pz] = localPoint(x, z, yaw, 1.45, 2.74)
+  return ['west-gate-fountain-boy', px, 0, pz, ...localPoint(x, z, yaw, 1.7, 0), 0.52, 3.5]
+}
 
 const gateViews: SurveySpot[] = gates.flatMap((g) =>
   [g.sign, -g.sign].map((side): SurveySpot => {
@@ -153,6 +161,18 @@ export const surveySpots: readonly SurveySpot[] = [
   ['nomoka', 458.13, -6, 299.54, 465.71, 289.28, -0.05, 3.6],
   ['lucua-1f', 69.65, 0, -66.73, 71.6, -72.94, 0.012],
   ['lucua-bus', 32.83, 0, -85.84, 33.6, -76.8, -0.104],
+  ['bus-terminal-concourse', 52.6, 0, -85.2, 38, -89.2, -0.083, 2.5],
+  ['bus-terminal-totem', -3.72, 0, -84.52, -3.46, -87.2, -0.025, 2.14],
+  ['north-sidewalk-koban', -51.8, 0, -106.31, -29.2, -104.38, -0.044, 3.12],
+  ['nw-square-overpass', -126.4, 0, -81.95, -133.65, -95.4, -0.21, 2.3],
+  ['skywalk-piers-east', 111, 0, 115.5, 134, 126, -0.096, 3.4],
+  ['city-bus-rotary-island', 108.2, 0, 60.36, 92.89, 88, -0.116, 3.35],
+  ['south-gate-apron', 54.6, 0, 126.72, 10, 135.3, 0.064, 4.35],
+  ['granvia-west-canopy', -66.13, 0, 78.5, -59, 78.5, -0.154, 4.62],
+  ['sakurabashi-taxi-forecourt', -83.4, 0, 53.2, -86.3, 78, -0.028, 4.34],
+  ['south-west-corridor-1f', -36, 0, 54, -105, 54, -0.034, 3.85],
+  ['city-bus-bay9-shelter', 147.57, 0, 100.4, 147.77, 92.3, -0.044, 2.5],
+  ['mido-south-escalator-base', 154.46, 0, 45.12, 152.55, 49.76, -0.082, 2.34],
   ['carillon-tea', 132.5, 6, -67.85, 126.9, -67.111, -0.09],
   ['tea-bar', 122, 6, -65.96, 120.94, -69.25, 0.021],
   ['west-piers', -185.17, 0, -8.192, -175.1, -6.689, -0.026],
@@ -622,7 +642,17 @@ export const surveySpots: readonly SurveySpot[] = [
   ['crost-matsukiyo-aisle', -33.5, -6, 48.9, -24.5, 49.2, 0.12, 2.0],
   ['crost-matsukiyo-return', -33.5, -6, 47.7, -33.5, 54.4, 0.02, 2.0],
   ['sakurabashi-avenue-wall', -115.6, -6, 65.0, -110.0, 82.0, -0.04, 3.4],
-  ['west-gate-fountain-boy', -216.0, 0, -3.5, -222.0, -3.5, -0.04, 3.0],
+  fountainBoyView(),
+  ['west-gate-colonnade', -226, 0, -5, -232, 2, -0.06, 3.4],
+  ['sakura-west-outer-hall', -130.95, 0, -40.7, -132, -20, 0.025, 3.85],
+  ['west-gate-plaza-oasis', -219.1, 0, 4.5, -227, 19, 0.024, 3.85],
+  ['kitte-north-facade-1f', -215, 0, 29.4, -212.4, 51.13, -0.035, 4.2],
+  ['inogate-north-apron', -189.4, 0, -85.95, -204, -84.1, -0.035, 3.55],
+  ['west-gate-kitte-doors', -217.5, 0, 47.1, -216, 51, -0.08, 2.7],
+  ['sakura-west-vitrines', -126, 0, -14, -122, -20, -0.06, 2.8],
+  ['south-arcade-soffit', -55, 0, 54.2, -36, 53, -0.31, 2.6],
+  ['carillon-1f-soffit', 133, 0, -81, 143, -82, -0.37, 3.2],
+  ['lucua-terminal-front', 45, 0, -85.5, 54, -82.15, -0.09, 2.6],
   ['west-gate-umest-north', -209.5, 0, -34.0, -203.0, -32.0, -0.03, 3.2],
   ['umest-akafuku-counter', -207.5, 0, -43.3, -204.0, -43.3, -0.04, 2.5],
   ['west-paid-hall-restrooms', -186.6, 0, -23.5, -183.5, -25.4, -0.03, 3.0],

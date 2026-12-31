@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, onResetArt, random, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
@@ -475,7 +476,7 @@ function buildShuttleBank(scene: T.Scene) {
       b.block(1.42, 1.12, hd + 0.19, 0.14, 0.36, 0.04, soot, steel)
       b.block(1.42, 1.18, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
       b.block(1.42, 1.06, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
-      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xe4b331)
+      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
     } else {
       // 2F freestanding travertine & bronze shuttle shaft on Colour Walk
       const h = 4.56
@@ -511,7 +512,7 @@ function buildShuttleBank(scene: T.Scene) {
           `INOGATE Shuttle Lift ${code}`,
         ),
       )
-      b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xe4b331)
+      b.block(0, 0.016, hd + 0.48, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
     }
     b.finish(100)
 
@@ -804,7 +805,7 @@ function buildOfficeShuttleBank(scene: T.Scene) {
       b.block(4.185, 2.18, hd + 0.074, 0.4, 0.59, 0.018, 0x1a1b1d, pbr.darkCharcoalFrame)
       b.wall(4.185, 2.18, hd + 0.088, 0.38, 0.57, 0, brassPlaque)
       // Tactile warning pad at 1F active landing approach
-      b.block(0, 0.016, hd + 0.54, 1.56, 0.018, 0.34, 0xe4b331)
+      b.block(0, 0.016, hd + 0.54, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
     } else if (y === 6) {
       // 2F Colour Walk: integrated seamlessly into liftFronts[1] center car (i === 1)
       // with ZERO coplanar overlap against inogate.ts's ribbed-stone surround & flanking cars!
@@ -854,7 +855,7 @@ function buildOfficeShuttleBank(scene: T.Scene) {
       b.block(1.305, 2.08, hd + 0.218, 0.4, 0.59, 0.018, 0x1a1b1d, pbr.darkCharcoalFrame)
       b.wall(1.305, 2.08, hd + 0.232, 0.38, 0.57, 0, brassPlaque)
       // Tactile warning pad at 2F active landing approach
-      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xe4b331)
+      b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
     } else {
       // 6F Sky Lobby (y = 22): wide-open 100% PUBLIC ribbed-stone EV3-EV6 portal archway
       // (NO security glass doors, matching 6f_sky_lobby_shuttle_exit_2026.webp).
@@ -951,7 +952,7 @@ function buildOfficeShuttleBank(scene: T.Scene) {
       )
 
       // Subtle threshold tactile warning strip strictly above 6F walnut floor planks (y = 22.02)
-      b.block(0, 0.042, hd + 0.48, 1.56, 0.012, 0.34, 0xd8a836)
+      b.block(0, 0.042, hd + 0.48, 1.56, 0.012, 0.34, 0xe4e436, jrPbr().tactilePbr)
     }
 
     b.finish(105)

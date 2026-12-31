@@ -7,6 +7,7 @@ import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { jrLifts } from '../lifts/jrLiftLayout.ts'
 import { westDeckFor, westLifts } from '../lifts/westLiftLayout.ts'
 import { westBanks } from '../station/platformAccess.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { umekitaPortals } from '../station/umekitaAccess.ts'
 import {
   fixedFormation,
@@ -382,60 +383,9 @@ function printSheet() {
   return { tiles, material: new T.MeshStandardMaterial({ map, roughness: 0.76, alphaTest: 0.5 }) }
 }
 
-function buildTactileSheet() {
-  // 512 x 256 shared Japanese yellow tactile block atlas:
-  // Left half (u in [0, 0.5]): grooved directional bar tiles (線状・誘導用点字ブロック)
-  // Right half (u in [0.5, 1]): 5x5 studded warning tiles (点状・警告用点字ブロック)
-  const map = canvas(512, 256, (c) => {
-    c.fillStyle = '#c88c14'
-    c.fillRect(0, 0, 512, 256)
-    // Left half: directional guide grooves (4 longitudinal raised ridges along V)
-    c.fillStyle = '#ffbe24'
-    c.fillRect(2, 2, 252, 252)
-    for (let i = 0; i < 4; i++) {
-      const rx = 24 + i * 62
-      c.fillStyle = '#b67512'
-      c.fillRect(rx + 3, 12, 24, 232)
-      c.fillStyle = '#ffe27c'
-      c.fillRect(rx - 2, 10, 24, 232)
-      c.fillStyle = '#ffd347'
-      c.fillRect(rx, 11, 22, 232)
-    }
-    // Right half: 5x5 warning domes
-    c.fillStyle = '#ffbe24'
-    c.fillRect(258, 2, 252, 252)
-    for (let row = 0; row < 5; row++) {
-      for (let col = 0; col < 5; col++) {
-        const cx = 282 + col * 50
-        const cy = 28 + row * 50
-        for (const [dy, colHex] of [
-          [3, '#b57414'],
-          [-2, '#ffe48a'],
-          [0, '#ffd44c'],
-        ] as const) {
-          c.fillStyle = colHex
-          c.beginPath()
-          c.arc(cx, cy + dy, 12, 0, Math.PI * 2)
-          c.fill()
-        }
-      }
-    }
-  })
-  map.anisotropy = 8
-  const material = new T.MeshStandardMaterial({
-    name: 'Platform lateral tactile blocks',
-    map,
-    roughness: 0.72,
-    metalness: 0.04,
-  })
-  return { material }
-}
-
 let sheet: ReturnType<typeof printSheet> | undefined
-let tactileSheet: ReturnType<typeof buildTactileSheet> | undefined
 onResetArt(() => {
   sheet = undefined
-  tactileSheet = undefined
 })
 
 // Clip each entire queue to the strip of deck in front of its well.
@@ -562,7 +512,7 @@ export function boardingArt(parent: T.Object3D, t: Track, mark: string, first: n
 // ALL 8 islands (1/2, 3/4, 5/6, 7/8, 9/10, 11, 21/22, 23/24).
 // Sits at y = 0.019 m (proud of 0.000 m concrete deck by 19 mm, cleanly below 0.024 m decals).
 export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
-  const { material } = (tactileSheet ??= buildTactileSheet())
+  const { tactilePbr } = jrPbr()
   const position: number[] = []
   const uv: number[] = []
   const index: number[] = []
@@ -595,11 +545,10 @@ export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
       [cx + rx * hw + ux * hl, cz + rz * hw + uz * hl],
     ]
     for (const [px, pz] of corners) position.push(px, y, pz)
-    const u0 = kind === 'guide' ? 0.01 : 0.51
-    const u1 = kind === 'guide' ? 0.49 : 0.99
-    const v0 = 0.02
-    const v1 = 0.98
-    uv.push(u0, v0, u1, v0, u0, v1, u1, v1)
+    // Stretch the centre section of four studs along the run to form
+    // longitudinal ribs. Landings sample the entire five-by-five tile.
+    if (kind === 'guide') uv.push(0.01, 0.494, 0.79, 0.494, 0.01, 0.506, 0.79, 0.506)
+    else uv.push(0, 0, 1, 0, 0, 1, 1, 1)
     index.push(i, i + 2, i + 1, i + 1, i + 2, i + 3)
   }
 
@@ -738,7 +687,7 @@ export function platformTactileLinks(parent: T.Object3D, p: Platform): void {
   geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
   geometry.setIndex(index)
   geometry.computeVertexNormals()
-  const mesh = new T.Mesh(geometry, material)
+  const mesh = new T.Mesh(geometry, tactilePbr)
   mesh.name = `platform-tactile-links-${p.number}`
   mesh.receiveShadow = true
   parent.add(mesh)

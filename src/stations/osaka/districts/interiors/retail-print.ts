@@ -1,6 +1,6 @@
 import * as T from 'three'
 import { printedAtlas } from '../../../../core/printedTexture.ts'
-import { Batch, canvas, label, random } from '../../../../core/art.ts'
+import { Batch, label, random } from '../../../../core/art.ts'
 
 // Generic stock categories never put a made-up price or tenant name on a
 // real shop. The actual floor-specific fascia is selected separately.
@@ -77,64 +77,80 @@ export const tenants = {
 
 export type Tenant = keyof typeof tenants
 const names = Object.keys(tenants) as Tenant[]
-const height = 256 * names.length
+const cellW = 1024, cellH = 256, atlasColumns = 2
+const atlasW = cellW * atlasColumns, atlasH = cellH * Math.ceil(names.length / atlasColumns)
+// Keep the lettering near 3/4 resolution on both axes. Only the vertically
+// graded wood backdrop needs the short strip underneath the text.
+const textH = 192
+const lettering = { top: 0, sx: cellW / 1408, sy: textH / 256 }
+const backdrop = { top: textH, sx: cellW / 640, sy: (cellH - textH) / 256 }
+function region(i: number, part: typeof lettering) {
+  return {
+    x: (i % atlasColumns) * cellW, y: Math.floor(i / atlasColumns) * cellH + part.top,
+    sx: part.sx, sy: part.sy,
+  }
+}
 
 const byScene = new WeakMap<T.Object3D, T.MeshBasicMaterial>()
 export function printAtlas(scene: T.Object3D) {
   const cached = byScene.get(scene)
-  if (cached) return cached
-  const rng = random(371)
-  const map = canvas(2048, height, (c) => {
-    names.forEach((key, i) => {
-      const [title, sub, bg, ink, ...goods] = tenants[key]
-      c.save()
-      c.translate(0, i * 256)
-      c.fillStyle = bg
-      c.fillRect(0, 0, 1408, 256)
-      c.strokeStyle = ink
-      c.lineWidth = 2
-      c.strokeRect(12, 10, 1000, 157)
-      if (i % 3 === 0 || i >= 5) {
-        c.fillStyle = ink
-        c.textAlign = 'center'
-        c.textBaseline = 'middle'
-        c.font = '600 94px Georgia, "Yu Mincho", serif'
-        c.fillText(title, 512, 69, 915)
-      } else label(c, title, 512, 65, 84, ink, 700, 'center', 930)
-      label(c, sub, 512, 137, 30, ink, 500, 'center', 930)
+  if (cached?.map instanceof T.CanvasTexture && cached.map.source.data.width) return cached
+  const map = printedAtlas(atlasW, atlasH, names, (c, key, i) => {
+    const rng = random(371 + i)
+    const [title, sub, bg, ink, ...goods] = tenants[key]
+    const text = region(i, lettering)
+    c.save()
+    c.translate(text.x, text.y)
+    c.scale(text.sx, text.sy)
+    c.fillStyle = bg
+    c.fillRect(0, 0, 1408, 256)
+    c.strokeStyle = ink
+    c.lineWidth = 2
+    c.strokeRect(12, 10, 1000, 157)
+    if (i % 3 === 0 || i >= 5) {
+      c.fillStyle = ink
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = '600 94px Georgia, "Yu Mincho", serif'
+      c.fillText(title, 512, 69, 915)
+    } else label(c, title, 512, 65, 84, ink, 700, 'center', 930)
+    label(c, sub, 512, 137, 30, ink, 500, 'center', 930)
 
-      c.strokeRect(1035, 10, 360, 236)
-      label(c, title, 1216, 47, 37, ink, 600, 'center', 326)
-      for (let j = 0; j < 4; j++) {
-        const item = goods[j]
-        label(c, item, 1215, 99 + j * 39, 24, ink, 500, 'center', 301)
-        c.fillStyle = '#fff4df'
-        c.fillRect(j * 256 + 3, 181, 250, 72)
-        label(c, item, j * 256 + 128, 216, 28, '#332624', 600, 'center', 231)
-      }
+    c.strokeRect(1035, 10, 360, 236)
+    label(c, title, 1216, 47, 37, ink, 600, 'center', 326)
+    for (let j = 0; j < 4; j++) {
+      const item = goods[j]
+      label(c, item, 1215, 99 + j * 39, 24, ink, 500, 'center', 301)
+      c.fillStyle = '#fff4df'
+      c.fillRect(j * 256 + 3, 181, 250, 72)
+      label(c, item, j * 256 + 128, 216, 28, '#332624', 600, 'center', 231)
+    }
+    c.restore()
 
-      // Warm downlight pools, millwork grain and recessed corners behind the actual stock.
-      c.beginPath()
-      c.rect(1408, 0, 640, 256)
-      c.clip()
-      c.translate(1408, 0)
-      c.fillStyle = i % 2 ? '#71432f' : bg
-      c.fillRect(0, 0, 640, 256)
-      for (let x = 0; x < 640; x++) {
-        c.fillStyle = 'rgba(46,20,9,' + (0.05 + rng() * 0.23) + ')'
-        c.fillRect(x, 0, x % 80 ? 1 : 3, 256)
-      }
-      c.scale(1, 2)
-      for (let x = 80; x < 640; x += 160) {
-        const g = c.createRadialGradient(x, 12, 1, x, 12, 116)
-        g.addColorStop(0, '#fff8cb')
-        g.addColorStop(0.46, '#ffcf8bb0')
-        g.addColorStop(1, '#ed9d5f00')
-        c.fillStyle = g
-        c.fillRect(x - 120, 0, 240, 128)
-      }
-      c.restore()
-    })
+    // Warm downlight pools, millwork grain and recessed corners behind the actual stock.
+    const back = region(i, backdrop)
+    c.save()
+    c.translate(back.x, back.y)
+    c.scale(back.sx, back.sy)
+    c.beginPath()
+    c.rect(0, 0, 640, 256)
+    c.clip()
+    c.fillStyle = i % 2 ? '#71432f' : bg
+    c.fillRect(0, 0, 640, 256)
+    for (let x = 0; x < 640; x++) {
+      c.fillStyle = 'rgba(46,20,9,' + (0.05 + rng() * 0.23) + ')'
+      c.fillRect(x, 0, x % 80 ? 1 : 3, 256)
+    }
+    c.scale(1, 2)
+    for (let x = 80; x < 640; x += 160) {
+      const g = c.createRadialGradient(x, 12, 1, x, 12, 116)
+      g.addColorStop(0, '#fff8cb')
+      g.addColorStop(0.46, '#ffcf8bb0')
+      g.addColorStop(1, '#ed9d5f00')
+      c.fillStyle = g
+      c.fillRect(x - 120, 0, 240, 128)
+    }
+    c.restore()
   })
   const material = new T.MeshBasicMaterial({ map, color: new T.Color(1.25, 1.2, 1.15) })
   byScene.set(scene, material)
@@ -248,13 +264,14 @@ export class Prints {
       )
       return
     }
+    const cell = region(names.indexOf(key), part === 'back' ? backdrop : lettering)
     const [u, v, width, size] =
       part === 'sign'
         ? [2, 2, 1020, 174]
         : part === 'menu'
           ? [1026, 2, 380, 252]
           : part === 'back'
-            ? [1411, 3, 634, 250]
+            ? [3, 3, 634, 250]
             : [part * 256 + 5, 183, 246, 68]
     this.goods.add(
       x,
@@ -263,10 +280,10 @@ export class Prints {
       angle,
       w,
       h,
-      u / 2048,
-      (names.indexOf(key) * 256 + v) / height,
-      width / 2048,
-      size / height,
+      (cell.x + u * cell.sx) / atlasW,
+      (cell.y + v * cell.sy) / atlasH,
+      width * cell.sx / atlasW,
+      size * cell.sy / atlasH,
     )
   }
   flush(b: Batch, material: T.Material) {

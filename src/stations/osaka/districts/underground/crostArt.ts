@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
 import { Shop, shell, terminal, plaque, print } from '../interiors/interiorArt.ts'
+import { floorOverlay } from '../../station/floorOverlay.ts'
 import { southReturn } from '../../station/southPassageLayout.ts'
 import { innerStairs, plaza73, steps70, steps72 } from '../../station/southPlazaLayout.ts'
 import { crostDiningArt } from './crostDiningArt.ts'
@@ -85,8 +87,8 @@ const matsukiyoYellow = 0xf2dd00
 const matsukiyoNavy = 0x16307a
 const qbBlue = 0x0052a5
 const sakuraWhite = 0xeeefec
-const tactileGold = 0xe4b42c
-const tactileRidge = 0xffd54f
+const tactileGold = 0xf0f42c
+const tactileRidge = 0xffff4f
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
 const shopGlass = glass.clone()
@@ -141,7 +143,7 @@ function crostRibbedCeilingMaterial(repeatX = 1, repeatZ = 1) {
 
 function crostTileFloorMaterial(repeatX = 1, repeatZ = 1) {
   const rng = random(20261215)
-  const map = canvas(512, 512, (c) => {
+  return floorOverlay('CROST stone', 0.3, [repeatX, repeatZ], (c, joint) => {
     c.fillStyle = '#ddd2be'
     c.fillRect(0, 0, 512, 512)
     for (let y = 0; y < 512; y += 128) {
@@ -153,17 +155,14 @@ function crostTileFloorMaterial(repeatX = 1, repeatZ = 1) {
     }
     c.fillStyle = '#b9ad97'
     for (let i = 0; i < 512; i += 128) {
-      c.fillRect(0, i, 512, 2.5)
-      c.fillRect(i, 0, 2.5, 512)
+      joint(0, i, 512, 2.5)
+      joint(i, 0, 2.5, 512)
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.44, metalness: 0.05 })
 }
 
 function sakuraStripedFloorMaterial(repeatX = 1, repeatZ = 1) {
-  const map = canvas(512, 512, (c) => {
+  return floorOverlay('Sakurabashi striped terrazzo', 0.32, [repeatX, repeatZ], (c, joint) => {
     // Wide alternating soft-charcoal & warm light-gray terrazzo bands (~26 cm pair)
     // matching b1_sakurabashi_avenue_showcase_wall_2025.webp without high-frequency moire
     c.fillStyle = '#d6d7d3'
@@ -172,23 +171,18 @@ function sakuraStripedFloorMaterial(repeatX = 1, repeatZ = 1) {
       c.fillStyle = '#50555d'
       c.fillRect(0, y, 512, 58)
       c.fillStyle = '#898d93'
-      c.fillRect(0, y + 58, 512, 4)
+      joint(0, y + 58, 512, 4)
       c.fillStyle = '#d8d9d5'
       c.fillRect(0, y + 62, 512, 62)
       c.fillStyle = '#a9aba8'
-      c.fillRect(0, y + 124, 512, 4)
+      joint(0, y + 124, 512, 4)
     }
     // Subtle longitudinal stone slab joints
     c.fillStyle = '#a4a6a4'
     for (let x = 0; x < 512; x += 256) {
-      c.fillRect(x, 0, 2, 512)
+      joint(x, 0, 2, 512)
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  map.anisotropy = 8
-  map.minFilter = T.LinearMipmapLinearFilter
-  return new T.MeshStandardMaterial({ map, roughness: 0.5, metalness: 0.05 })
 }
 
 function daimaruBrickMaterial(repeatX = 1, repeatZ = 1) {
@@ -258,9 +252,9 @@ function tactileStrip(b: Batch, x0: number, z0: number, x1: number, z1: number) 
   const yaw = Math.atan2(x1 - x0, z1 - z0)
   const cx = (x0 + x1) / 2
   const cz = (z0 + z1) / 2
-  b.block(cx, 0.026, cz, 0.34, 0.012, len, tactileGold, solid, yaw)
+  b.block(cx, 0.026, cz, 0.34, 0.012, len, tactileGold, jrPbr().tactilePbr, yaw)
   for (const off of [-0.1, -0.035, 0.035, 0.1]) {
-    b.block(cx + Math.cos(yaw) * off, 0.034, cz - Math.sin(yaw) * off, 0.024, 0.008, len, tactileRidge, solid, yaw)
+    b.block(cx + Math.cos(yaw) * off, 0.034, cz - Math.sin(yaw) * off, 0.024, 0.008, len, tactileRidge, jrPbr().tactilePbr, yaw)
   }
 }
 

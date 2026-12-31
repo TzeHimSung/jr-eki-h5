@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { servicePanel } from './serviceScreens.ts'
+import { jrLockers } from './jrEquipmentKit.ts'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { channelLetters } from './fasciaLetters.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import { rampPoint, rampSections, type Pos, type Ramp } from '../../../core/world.ts'
 import { carillonBow, carillonSouth } from '../districts/north/carillonLayout.ts'
@@ -130,69 +133,8 @@ function coinLockerBank(b: Batch) {
     const x = x0 + pitch * (i + 0.5)
     const z = z0 + i * 0.085
     const d = z1 - z
-    const name = i === 0 ? 'J-1' : 'J'
-    const front = signMaterial(
-      'bridge-locker-j-' + i, width, height,
-      (c, w, h) => {
-        c.fillStyle = '#6d6c6a'
-        c.fillRect(0, 0, w, h)
-        const cw = w / 7
-        for (let col = 0; col < 7; ++col) {
-          const left = col * cw
-          if (col === 3) {
-            c.fillStyle = '#17181a'
-            c.fillRect(left + 1, 2, cw - 2, h - 4)
-            label(c, name, left + cw / 2, h * 0.08, cw * 0.37, '#ffffff', 700, 'center')
-            c.fillStyle = '#d7f0ff'
-            c.fillRect(left + cw * 0.09, h * 0.19, cw * 0.82, h * 0.12)
-            c.fillStyle = '#2574b6'
-            c.fillRect(left + cw * 0.09, h * 0.19, cw * 0.82, h * 0.02)
-            label(c, 'IC', left + cw * 0.72, h * 0.4, cw * 0.27, '#6bdfeb', 800, 'center')
-            for (const f of [0.36, 0.49, 0.64]) {
-              c.fillStyle = '#878683'
-              c.fillRect(left + 0.08 * cw, f * h, cw * 0.36, h * 0.038)
-              c.fillStyle = '#9aef8e'
-              c.fillRect(left + 0.11 * cw, f * h + 2, cw * 0.3, 3)
-            }
-            c.fillStyle = '#f0ede9'
-            c.fillRect(left + 2, h * 0.79, cw - 4, h * 0.205)
-            continue
-          }
-          const rows = i === 2 ? 3 : 2
-          let top = 0
-          for (let j = 0; j < rows; ++j) {
-            const bottom = rows === 3 ? (j + 1) * h / rows : (j ? h : h * 0.42)
-            c.fillStyle = '#f5f3eb'
-            c.fillRect(left + 1, top + 1, cw - 2, bottom - top - 2)
-            c.fillStyle = '#373839'
-            const handle = j ? top + 0.035 * h : bottom - 0.12 * h
-            c.fillRect(left + 0.84 * cw, handle, 0.12 * cw, 0.08 * h)
-            c.fillStyle = (col + i + j) % 3 === 1 ? '#ee4739' : '#73d96b'
-            c.fillRect(left + 0.86 * cw, handle + 3, 0.08 * cw, 5)
-            c.fillStyle = '#efd552'
-            c.fillRect(left + cw * 0.04, top + h * 0.028, cw * 0.7, h * 0.027)
-            const number = 1 + col * rows + j
-            label(c, String(number).padStart(2, '0'), left + cw * 0.1, top + 0.043 * h, h * 0.023, '#25282a', 700, 'left')
-            if (col === 2 || ((col + j) % 4 === 1 && j)) {
-              c.fillStyle = col === 2 ? '#326fb2' : '#af3233'
-              c.fillRect(left + cw * 0.18, top + h * 0.08, cw * 0.6, h * 0.082)
-              c.fillStyle = '#ffffff'
-              for (let line = 0; line < 4; ++line)
-                c.fillRect(left + cw * 0.21, top + h * (0.09 + line * 0.017), cw * (line === 3 ? 0.29 : 0.49), 2)
-            }
-            top = bottom
-          }
-        }
-      },
-      { pxPerMeter: 252, theme: 'osc', role: 'locker', name: '3F East coin lockers ' + name },
-    )
-    b.block(x, y + height / 2 + 0.03, z + d / 2, width, height - 0.06, d, 0xd4d1cc, steel)
-    b.block(x, y + 0.035, z + d / 2 + 0.04, width - 0.08, 0.07, d - 0.08, 0x303136)
-    b.wall(x, y + height / 2 + 0.03, z - 0.005, width - 0.02, height - 0.08, pi, front)
-    b.block(x, y + height * 0.57, z - 0.035, 0.4, 0.84, 0.06, 0x191c20)
-    servicePanel(b,'locker',x,y+height*.68,z-.079,.32,.23,pi)
-    b.block(x - 0.09, y + height * 0.51, z - 0.081, 0.128, 0.112, 0.048, 0x47a4ad, steel)
-    b.block(x + 0.09, y + height * 0.51, z - 0.081, 0.12, 0.036, 0.048, 0xa2a4ac, steel)
+    jrLockers(b, { x, y, z: z + d / 2, yaw: pi, w: width, d, h: height,
+      code: i === 0 ? 'J-1' : 'J', columns: 7, rows: i === 2 ? 3 : 2 })
   }
 }
 
@@ -457,7 +399,6 @@ function oscInfoCounterArt(b: Batch) {
       c.lineWidth = Math.max(3, ch * 0.065)
       c.strokeStyle = '#252930'
       c.stroke()
-      label(c, 'OSAKA STATION CITY', cw * 0.125, ch * 0.52, ch * 0.34, '#24272d', 740, 'left', cw * 0.38)
       // Vertical divider + "? 案内所 / Information"
       c.fillStyle = '#c5beb0'
       c.fillRect(cw * 0.54, ch * 0.18, 3, ch * 0.64)
@@ -466,7 +407,7 @@ function oscInfoCounterArt(b: Batch) {
       label(c, 'Information', cw * 0.645, ch * 0.8, ch * 0.22, '#4a4e56', 600, 'left', cw * 0.24)
       label(c, '3F', cw * 0.94, ch * 0.52, ch * 0.4, '#1b3564', 820, 'center')
     },
-    { pxPerMeter: 320, lit: true, name: 'OSC Info 3F fascia', theme: 'oscLight', role: 'fascia' },
+    { pxPerMeter: 320, lit: true, name: 'OSC Info 3F fascia', theme: 'oscLight', role: 'fascia', texts: ['OSAKA STATION CITY', '案内所', 'Information', '3F'] },
   )
   const fasciaSide = signMaterial(
     'osc-info-3f-fascia-side',
@@ -481,8 +422,12 @@ function oscInfoCounterArt(b: Batch) {
     },
     { pxPerMeter: 320, lit: true, name: 'OSC Info 3F side fascia', theme: 'oscLight', role: 'fascia' },
   )
-  b.wall(cx, fasciaY, cz + fasciaD / 2 + 0.02, fasciaW - 0.06, fasciaH - 0.04, 0, fasciaFront)
-  b.wall(cx, fasciaY, cz - fasciaD / 2 - 0.02, fasciaW - 0.06, fasciaH - 0.04, pi, fasciaFront)
+  for (const s of sides) {
+    const z = cz + s * (fasciaD / 2 + 0.02), yaw = s > 0 ? 0 : pi
+    b.wall(cx, fasciaY, z, fasciaW - 0.06, fasciaH - 0.04, yaw, fasciaFront)
+    channelLetters(b, 'OSAKA STATION CITY', cx - s * (fasciaW - 0.06) * 0.185, fasciaY, z,
+      1.71, 0.123, yaw, 0x191c20, 0, 0xffebc0)
+  }
   b.wall(cx + fasciaW / 2 + 0.02, fasciaY, cz, fasciaD - 0.06, fasciaH - 0.04, pi / 2, fasciaSide)
   b.wall(cx - fasciaW / 2 - 0.02, fasciaY, cz, fasciaD - 0.06, fasciaH - 0.04, -pi / 2, fasciaSide)
 
@@ -933,7 +878,7 @@ export function westCorridorLiftArt(scene: T.Scene) {
     b.block(doorHalf + 0.24, 1.02, hd + 0.07, 0.05, 0.05, 0.015, 0xffe49e, glow)
     b.wall(-(doorHalf + 0.24), 1.48, hd + 0.02, 0.42, 0.42, 0, dirMat)
     // Yellow tactile warning pad
-    b.block(0, 0.016, hd + 0.44, 1.56, 0.018, 0.32, 0xe4b331)
+    b.block(0, 0.016, hd + 0.44, 1.56, 0.018, 0.32, 0xf0f331, jrPbr().tactilePbr)
     b.finish()
 
     const leaves = sides.map((s) => {

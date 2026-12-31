@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, moduleCanvas, contact, glow, label, random, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { umekitaLight } from './jrOptics.ts'
 import { landing } from '../../../core/lift.ts'
 import { rampPoint, type Pos } from '../../../core/world.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
@@ -51,16 +53,13 @@ function enamel(name: string, gradient: string[], horizontal = false) {
     c.fillRect(0, 2, 512, 2)
     c.fillRect(2, 0, 1.1, 512)
   })
-  return new T.MeshStandardMaterial({ name, map, roughness: 0.373, metalness: 0.36, emissive: 0x393a3a })
+  return new T.MeshStandardMaterial({ name, map, roughness: 0.373, metalness: 0.36, emissive: 0x393a3a, emissiveIntensity: 0.15 })
 }
 const alloy = enamel('Transfer alloy', ['#dadce0', '#c5c7c9', '#999da2', '#b3b6b8', '#d7d8dc'], true)
 const wall = enamel('Transfer wall', ['#f9f9f8', '#d4d9de', '#c7cace', '#d8dcde', '#f8f9f6'])
 const grey = enamel('Transfer door', ['#9fa6aa', '#ced2d4', '#b9bfc5', '#d4d5d7', '#acb0b5'])
-const luminous = new T.MeshBasicMaterial({
-  name: 'Transfer light seam',
-  color: new T.Color(3.55, 3.7, 3.75),
-  toneMapped: false,
-})
+const luminous = umekitaLight.clone()
+luminous.name = 'Transfer light seam'
 const opal = new T.MeshBasicMaterial({
   name: 'Transfer opal',
   map: moduleCanvas(256, 1024, (c) => {
@@ -382,14 +381,14 @@ function control(b: Batch, r: TransferBank, top: boolean) {
     b.block(x, y + 1.082, q.z - dz * 0.095, 0.134, 0.028, 0.163, 0xe3e5df, steel)
   }
   const z = p.z - dz * 1.23
-  b.block(q.x, y + 0.027, z, r.w * 0.445, 0.02, 0.516, 0xe6b338)
+  b.block(q.x, y + 0.027, z, r.w * 0.445, 0.02, 0.516, 0xf2f338, jrPbr().tactilePbr)
   for (let i = -7; i <= 7; i++)
     for (let j = -2; j <= 2; j++)
-      b.block(q.x + i * r.w * 0.028, y + 0.045, z + j * 0.09, 0.041, 0.02, 0.044, 0xffdf62)
+      b.block(q.x + i * r.w * 0.028, y + 0.045, z + j * 0.09, 0.041, 0.02, 0.044, 0xffff62, jrPbr().tactilePbr)
   for (let i = -4; i <= 4; i++)
     for (const side of [-1, 1])
-      b.block(r.steps.from.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffd961)
-  b.block(r.steps.from.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xe1ab29)
+      b.block(r.steps.from.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffff61, jrPbr().tactilePbr)
+  b.block(r.steps.from.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xede829, jrPbr().tactilePbr)
 }
 
 function guidance(b: Batch) {
@@ -490,7 +489,7 @@ function umekitaPortal(b: Batch) {
     b.block(jx, y + 0.09, portalZ, 0.256, 0.18, 0.336, 0x4c5056, steel)
     b.block(jx, soffitY - 0.045, portalZ, 0.256, 0.09, 0.336, 0x3a3e44, steel)
     // Vertical glowing LED architectural trim along inner edge of north face + inner reveal
-    b.block(jx - s * 0.086, y + 1.94, z - 0.184, 0.026, 3.3, 0.018, 0xebf5ff, glow)
+    b.block(jx - s * 0.086, y + 1.94, z - 0.184, 0.026, 3.3, 0.018, 0xffffff, luminous)
     b.block(jx - s * 0.124, y + 1.94, portalZ, 0.016, 3.3, 0.036, 0xfff6e6, glow)
   }
 
@@ -531,8 +530,8 @@ function umekitaPortal(b: Batch) {
     b.block(fx + side * 0.048, y + 1.85, signZ, 0.036, 1.71, signW + 0.08, 0x353940, steel)
     b.block(fx + side * 0.052, y + 1.85 + 0.865, signZ, 0.042, 0.02, signW + 0.1, 0x808690, steel)
     b.block(fx + side * 0.052, y + 1.85 - 0.865, signZ, 0.042, 0.02, signW + 0.1, 0x808690, steel)
-    // Vertical warm corner glow strip right behind the portal jamb on the flank corner
-    b.block(fx + side * 0.036, y + 1.94, zStart + 0.06, 0.016, 3.3, 0.026, 0xeaf4ff, glow)
+    // Cool return on the flank, behind the portal jamb.
+    b.block(fx + side * 0.036, y + 1.94, zStart + 0.06, 0.016, 3.3, 0.026, 0xffffff, luminous)
   }
 }
 

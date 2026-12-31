@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, glass, glow, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, glow, railing, solid, steel, steelGray, warm } from '../../../core/art.ts'
 import { across, along, rampPoint, type Pos, type Ramp, type Wall } from '../../../core/world.ts'
 import { ramps, upperRails } from '../world.ts'
 import { escalatorBanks } from './midoBeltsLayout.ts'
@@ -132,17 +132,9 @@ function guard(b: Batch, rail: Wall) {
     yaw = Math.atan2(z0 - Z, X - x0)
   const x = (x0 + X) / 2,
     z = (z0 + Z) / 2
-  b.block(x, y + 0.542, z, len, 1.002, 0.057, 0x87a6af, glass, yaw)
-  b.block(x, y - 0.031, z, len + 0.016, 0.296, 0.115, 0x696b6c, steel, yaw)
-  b.block(x, y + 1.051, z, len + 0.015, 0.074, 0.111, steelGray, steel, yaw)
-  b.block(x, y + 0.931, z, len + 0.017, 0.036, 0.089, 0x9f9f9a, steel, yaw)
-  const n = Math.ceil(len / 1.785)
-  for (let k = 0; k <= n; k++) {
-    const u = x0 + ((X - x0) * k) / n,
-      v = z0 + ((Z - z0) * k) / n
-    b.block(u, y + 0.53, v, 0.074, 1.12, 0.083, 0x5e6769, steel, yaw)
-    b.block(u, y + 0.086, v, 0.101, 0.229, 0.097, steelGray, steel, yaw)
-  }
+  // Retain the well lining down to -0.179 m; the shoe takes its top 80 mm.
+  b.block(x, y - 0.071, z, len + 0.016, 0.216, 0.115, 0x696b6c, steel, yaw)
+  railing(b, x0, y, z0, X, Z, 'landing')
 }
 
 export function stationExits(scene: T.Scene, data: UrbanData) {

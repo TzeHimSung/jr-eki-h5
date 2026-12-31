@@ -15,6 +15,7 @@ import {
   umedaHangingSign,
 } from '../../signage/index.ts'
 import {
+  type ekiEntrances,
   ekiHighBays,
   ekiLowDeck,
   ekiLowFront,
@@ -448,9 +449,10 @@ function sevenElevenFasciaMaterial(worldW: number, worldH: number) {
   )
 }
 
-function frostedEkiPortalMaterial(worldW: number, worldH: number) {
+function frostedEkiPortalMaterial(worldW: number, worldH: number, entry?: (typeof ekiEntrances)[number]) {
+  const names = entry ? ['エキマルシェ大阪', 'EKI MARCHÉ OSAKA', '入口 ' + entry.n, entry.to] : ['EKI MARCHÉ', 'OSAKA']
   return signMaterial(
-    'eki-gate-frosted-portal-2026',
+    entry ? 'eki-portal-' + entry.id : 'eki-gate-frosted-portal-2026',
     worldW,
     worldH,
     (c, w, h) => {
@@ -474,6 +476,23 @@ function frostedEkiPortalMaterial(worldW: number, worldH: number) {
       c.fillStyle = 'rgba(34, 30, 26, 0.35)'
       c.fillRect(0, 0, w, 6)
       c.fillRect(0, h - 6, w, 6)
+      if (entry) {
+        c.fillStyle = '#443932'
+        c.fillRect(w * 0.77, 0, w * 0.23, h)
+        c.strokeStyle = '#fffdf5'
+        c.lineWidth = h * 0.028
+        const r = Math.min(w * 0.072, h * 0.31)
+        c.beginPath()
+        c.arc(w * 0.107, h / 2, r, 0, 2 * pi)
+        c.stroke()
+        label(c, 'エ', w * 0.107, h / 2, r * 1.48, '#fffdf5', 850, 'center')
+        label(c, names[0], w * 0.472, h * 0.22, h * 0.19, '#fffbed', 710, 'center', w * 0.54)
+        label(c, names[1], w * 0.472, h * 0.51, h * 0.267, '#ffffff', 820, 'center', w * 0.55)
+        label(c, names[3], w * 0.472, h * 0.807, h * 0.17, '#ffefcc', 580, 'center', w * 0.53)
+        label(c, names[2], w * 0.885, h * 0.443, h * 0.35, '#fff7df', 770, 'center', w * 0.193)
+        label(c, 'ENTRANCE', w * 0.885, h * 0.738, h * 0.145, '#ffd9a2', 650, 'center', w * 0.185)
+        return
+      }
       // Circular white "エキ" emblem + crisp white "EKI MARCHÉ OSAKA" w/ soft dark drop shadow
       const cx = w * 0.245
       const cy = h * 0.5
@@ -493,13 +512,13 @@ function frostedEkiPortalMaterial(worldW: number, worldH: number) {
       c.restore()
     },
     {
-      pxPerMeter: 200,
+      pxPerMeter: entry ? 320 : 200,
       maxW: 1280,
-      maxH: 192,
+      maxH: entry ? 256 : 192,
       lit: true,
-      name: 'Eki Marche Osaka frosted glass gate portal',
+      name: entry ? 'Eki Marché entrance ' + entry.n : 'Eki Marche Osaka frosted glass gate portal',
       theme: 'oscLight',
-      texts: ['EKI MARCHÉ', 'OSAKA'],
+      texts: names,
       role: 'mall-landmark',
     },
   )
@@ -1519,7 +1538,7 @@ export function ekiMarcheArt(scene: T.Scene) {
   buildBioralSupermarket(b)
   const bioralDetail = bioralInterior(g)
   buildSevenElevenAndGateInfo(b)
-  const facilities = publicServiceArt(g, ekiServices)
+  const facilities = publicServiceArt(g, ekiServices, frostedEkiPortalMaterial)
   const stores = shopFloors(g, ekiShopFits, tenantSignMaterial)
   buildEkiGatePaidApproach(b)
   buildSakurabashiPaidHall(b)

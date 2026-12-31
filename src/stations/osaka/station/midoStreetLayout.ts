@@ -1,4 +1,4 @@
-import { footprint } from '../../../core/world.ts'
+import { footprint, runAtRise, underpassHeight } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 import { southBelts } from '../city/forecourtLayout.ts'
 
@@ -44,6 +44,18 @@ g.polygon(
 )
 g.stairs(0, 145.8, 50.1, 154.7, 57.6, 1.957)
 export const midoFlights = [southBelts, midoStreet.ramps[0]]
+// Keep the upper half open. Measure to the lowest light channel, not
+// to the moving steps; the standard stringer already closes the toe.
+const drop = 0.7, headroom = 2.1
+export const southTruss = {
+  ...southBelts.from, yaw: Math.atan2(southBelts.dx, southBelts.dz),
+  width: 2 * southBelts.w, drop, headroom, sill: 0.38,
+  end: runAtRise(southBelts, headroom + drop),
+}
+const truss = midoStreet.at(southTruss)
+const closed = runAtRise(southBelts, underpassHeight - 0.08)
+truss.block(0, 0, (closed + southTruss.end) / 2, southTruss.width, southTruss.end - closed, 0, headroom)
+truss.block(0, 0, southTruss.end + southTruss.sill / 2, southTruss.width, southTruss.sill, 0, 0.54)
 g.pin(
   0,
   139.639,

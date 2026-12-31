@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { canvas, glow, label, random, steel } from '../../../core/art.ts'
+import { canvas, glow, label, random, rod16, steel } from '../../../core/art.ts'
 import { cabinLayer } from '../../../core/lift.ts'
 import { Shop, pi, print, type Print } from '../districts/interiors/interiorArt.ts'
 
@@ -160,10 +160,15 @@ function readout(captions?: Trim['captions']) {
     direction = motion
     lastSub = subKey
     c.clearRect(0, 0, 624, 144)
-    c.fillStyle = '#0a1217'
+    const glass = c.createLinearGradient(0, 0, 0, 144)
+    glass.addColorStop(0, '#304550')
+    glass.addColorStop(0.46, '#13232b')
+    glass.addColorStop(0.47, '#09141b')
+    glass.addColorStop(1, '#0e1d26')
+    c.fillStyle = glass
     c.fillRect(0, 0, 624, 144)
     if (motion) {
-      c.fillStyle = '#ffae38'
+      c.fillStyle = motion > 0 ? '#83ffd1' : '#fff1c5'
       for (let i = 0; i < 9; i++) {
         const width = i < 5 ? 9 + i * 19 : 27
         c.fillRect(68 - width / 2, 67 + (i - 4) * 11 * motion, width, 10)
@@ -207,22 +212,27 @@ function floorKeys() {
     active = selected
     shown = stops.slice()
     c.clearRect(0, 0, 600, 160)
-    c.fillStyle = '#2e3439'
+    c.fillStyle = '#20272b'
     c.fillRect(0, 0, 600, 160)
+    const spun = c.createLinearGradient(0, 8, 0, 152)
+    for (const [i, tint] of ['#f5f8fb', '#879299', '#d1d7db', '#697277', '#dee6ed'].entries())
+      spun.addColorStop(i / 4, tint)
     for (const [i, floor] of stops.entries()) {
       const x = 300 + (i - (stops.length - 1) / 2) * 194
       const lit = floor === active
       for (const [r, color] of [
-        [0, '#0f1619'],
-        [5, lit ? '#ff9c1f' : '#b7c5cb'],
-        [16, '#131a20'],
+        [77, '#070d10'],
+        [73, spun],
+        [65, '#1a2329'],
+        [61, lit ? '#ffa629' : '#c5dfed'],
+        [lit ? 52 : 56, '#19232a'],
       ] as const) {
         c.fillStyle = color
         c.beginPath()
-        c.roundRect(x - 85 + r, 7 + r, 170 - r * 2, 146 - r * 2, 29 - r)
+        c.arc(x, 80, r, 0, 2 * pi)
         c.fill()
       }
-      label(c, floor, x, 82, 77, lit ? '#ffc457' : white, 700, 'center', 122)
+      label(c, floor, x, 81, 61, lit ? '#ffcd68' : white, 700, 'center', 92)
     }
     map.needsUpdate = true
   }
@@ -309,29 +319,93 @@ function fittings(directory?: Print) {
     c.stroke()
   })
   const speaker = print(310, 90, (c) => {
-    c.fillStyle = '#849097'
+    c.fillStyle = '#909ca1'
+    c.fillRect(0, 0, 310, 90)
     for (let i = 0; i < 24; i++)
       for (let j = 0; j < 6; j++) {
+        const x = 10 + i * 12.5 + (j % 2) * 4, y = 12 + j * 13
+        c.fillStyle = '#cbd4d8'
         c.beginPath()
-        c.arc(11 + i * 12.5, 12 + j * 13, 3.2, 0, 2 * pi)
+        c.arc(x, y + 1.6, 4.3, 0, 2 * pi)
+        c.fill()
+        c.fillStyle = '#101920'
+        c.beginPath()
+        c.arc(x, y, 4.1, 0, 2 * pi)
         c.fill()
       }
   })
   const buttons = ['開', '閉', '非常'].map((s, i) =>
-    print(160, 100, (c) => label(c, s, 80, 51, i === 2 ? 57 : 72, i === 2 ? black : white, 700, 'center')),
+    print(160, 160, (c) => {
+      c.strokeStyle = ['#80ffd3', '#b9d5ef', '#ffdb72'][i]
+      c.lineWidth = 7
+      c.beginPath()
+      c.arc(80, 80, 71, 0, 2 * pi)
+      c.stroke()
+      label(c, s, 80, 81, i === 2 ? 48 : 76, i === 2 ? black : white, 700, 'center', 111)
+    }),
   )
   return { lining, station, access, speaker, buttons }
 }
 
 function button(p: Shop, icons: ReturnType<typeof fittings>, i: number, x: number, y: number) {
-  p.soft(x, y, 0.035, 0.121, 0.093, 0.019, chrome, steel)
-  p.soft(x, y, 0.046, 0.108, 0.078, 0.016, [0x12895d, graphite, 0xffc533][i])
-  p.stamp(icons.buttons[i], x, y, 0.055, 0.1, 0.063)
+  p.block(x, y, 0.035, 0.111, 0.019, 0.111, chrome, steel, 0, pi / 2, 0, rod16)
+  p.block(x, y, 0.046, 0.094, 0.016, 0.094, [0x12895d, graphite, 0xffc533][i], steel, 0, pi / 2, 0, rod16)
+  p.stamp(icons.buttons[i], x, y, 0.055, 0.094, 0.094)
+}
+
+// A faint image of the opposite lining under the polished silver keeps the
+// mirror legible on the isolated cabin layer without a second scene pass.
+function safetyGlass() {
+  const map = canvas(192, 384, (c) => {
+    const wash = c.createLinearGradient(0, 0, 70, 384)
+    for (const [i, color] of ['#f7ffff', '#98aeb8', '#d6dfe0', '#a3b1b8', '#647989'].entries())
+      wash.addColorStop(i / 4, color)
+    c.fillStyle = wash
+    c.fillRect(0, 0, 192, 384)
+    c.fillStyle = '#415969'
+    for (const x of [7, 124]) {
+      c.beginPath()
+      c.roundRect(x, 49, 60, 155, 9)
+      c.fill()
+    }
+    c.fillStyle = '#33668a'
+    c.fillRect(0, 239, 192, 11)
+    c.fillStyle = '#43515d'
+    c.fillRect(94, 0, 3, 384)
+    c.transform(1, 0, -0.46, 1, 0, 0)
+    c.fillStyle = '#ffffff45'
+    for (const x of [122, 153, 271]) c.fillRect(x, 0, x === 122 ? 24 : 6, 384)
+  })
+  return new T.MeshStandardMaterial({
+    name: 'JR cabin safety mirror', color: 0xe0edf3, metalness: 0.92, roughness: 0.13,
+    emissive: 0xc8dae0, emissiveMap: map, emissiveIntensity: 0.45,
+  })
+}
+
+const mirrorPane = new T.PlaneGeometry()
+const elbow = new T.TorusGeometry(1, 0.34, 10, 6, pi / 2).rotateX(pi / 2)
+
+// Local Z is measured from the finished wall. Quarter bends turn back into
+// flush sockets instead of leaving snagging ends next to the doorway.
+function handrail(b: Shop, halfRun: number) {
+  const y = 0.85, reach = 0.096, radius = 0.06
+  b.block(0, y, reach, 0.041, 2 * halfRun, 0.041, chrome, steel, 0, 0, pi / 2, rod16)
+  for (const s of sides) {
+    const x = s * (halfRun + radius)
+    b.block(s * halfRun, y, reach - radius, radius, radius, radius, chrome, steel, s > 0 ? 0 : -pi / 2, 0, 0, elbow)
+    b.block(x, y, 0.006, 0.076, 0.016, 0.076, chrome, steel, 0, pi / 2, 0, rod16)
+    b.block(x, y, 0.024, 0.041, 0.024, 0.041, chrome, steel, 0, pi / 2, 0, rod16)
+    if (halfRun > 0.8) {
+      b.block(s * 0.38, y, 0.005, 0.067, 0.014, 0.067, chrome, steel, 0, pi / 2, 0, rod16)
+      b.block(s * 0.38, y, 0.048, 0.03, 0.08, 0.03, chrome, steel, 0, pi / 2, 0, rod16)
+    }
+  }
 }
 
 function finishes(style?: Trim) {
   return {
     metal: steelPanel(),
+    mirror: safetyGlass(),
     floor: floorKeys(),
     indicator: readout(style?.captions),
     icons: fittings(style?.directory),
@@ -342,7 +416,7 @@ type Finishes = ReturnType<typeof finishes>
 
 // Local +Z points into the car at each end. The doors run behind the
 // returns, with a short overlap on all four edges of the opening.
-function endWall(b: Shop, { metal, floor, indicator, icons }: Finishes) {
+function endWall(b: Shop, { metal, mirror, floor, indicator, icons }: Finishes) {
   b.block(0, 0.021, 0.109, 1.314, 0.023, 0.214, chrome, steel)
   for (const z of [0.024, 0.052, 0.08, 0.108]) b.block(0, 0.033, z, 1.18, 0.003, 0.009, graphite)
   b.block(0, 0.033, 0.188, 1.133, 0.003, 0.032, 0xffc42d)
@@ -355,8 +429,16 @@ function endWall(b: Shop, { metal, floor, indicator, icons }: Finishes) {
   b.block(0, 2.316, 0.112, 2.396, 0.242, 0.081, chrome, metal)
   b.block(0, 2.3, 0.157, 0.801, 0.184, 0.016, graphite)
   b.wall(0, 2.3, 0.167, 0.675, 0.156, 0, indicator.material)
-  b.block(-0.863, 1.61, 0.156, 0.396, 0.472, 0.019, graphite, steel)
-  b.stamp(icons.station, -0.863, 1.61, 0.168, 0.382, 0.458)
+  // Either end can be the rear. Keep the mirror and rail entirely on the
+  // fixed return opposite the upright COP, never across the through doors.
+  const rear = b.at({ x: -0.86, z: 0.149, yaw: 0 })
+  handrail(rear, 0.146)
+  const tilt = 0.065
+  rear.block(0, 1.52, 0.004, 0.425, 0.821, 0.014, graphite, steel)
+  rear.block(0, 1.88, 0.029, 0.425, 0.081, 0.058, graphite, steel)
+  rear.soft(0, 1.52, 0.042, 0.478, 0.942, 0.025, chrome, steel, 0, tilt)
+  rear.block(0, 1.52, 0.056, 0.442, 0.89, 0.004, graphite, steel, 0, tilt)
+  rear.block(0, 1.52, 0.059, 0.43, 0.878, 1, 0xffffff, mirror, 0, tilt, 0, mirrorPane)
 
   const p = b.at({ x: 0.86, z: 0.147, yaw: 0 })
   p.soft(0, 1.392, 0.009, 0.437, 1.254, 0.026, chrome, steel)
@@ -370,22 +452,20 @@ function endWall(b: Shop, { metal, floor, indicator, icons }: Finishes) {
   p.block(0, 0.867, 0.03, 0.345, 0.006, 0.005, chrome, steel)
 }
 
-function sideWall(b: Shop, { metal, floor, icons }: Finishes) {
+function sideWall(b: Shop, { metal, floor, indicator, icons }: Finishes) {
   b.stamp(icons.lining, 0, 1.278, 0.019, 2.532, 2.142)
   b.block(0, 0.121, 0.012, 2.524, 0.194, 0.027, chrome, metal)
   b.block(0, 2.381, 0.012, 2.522, 0.086, 0.027, chrome, steel)
   b.block(0, 2.357, 0.028, 2.422, 0.019, 0.012, 0xe4f6ff, glow)
-  for (const x of [-1.068, -0.384, 0.384, 1.068]) {
-    b.pipe(x, 0.85, 0.015, x, 0.85, 0.04, 0.077, chrome, steel)
-    b.pipe(x, 0.85, 0.039, x, 0.85, 0.114, 0.034, chrome, steel)
-  }
-  b.pipe(-1.088, 0.85, 0.112, 1.088, 0.85, 0.112, 0.043, chrome, steel)
-  for (const d of sides) b.oval(d * 1.088, 0.85, 0.112, 0.043, 0.043, 0.043, chrome, steel)
-
   const p = b.at({ x: 0, z: 0.018, yaw: 0 })
-  p.soft(0, 1.06, 0.009, 1.145, 0.222, 0.026, chrome, steel)
-  p.block(0, 1.06, 0.022, 1.096, 0.18, 0.012, graphite)
-  p.stamp(icons.access, -0.451, 1.06, 0.03, 0.13, 0.13)
+  handrail(p, 1.004)
+  p.block(-0.81, 1.665, 0.009, 0.396, 0.472, 0.019, graphite, steel)
+  p.stamp(icons.station, -0.81, 1.665, 0.02, 0.382, 0.458)
+  p.soft(0, 1.13, 0.009, 1.145, 0.326, 0.026, chrome, steel)
+  p.block(0, 1.13, 0.022, 1.096, 0.28, 0.012, graphite)
+  p.stamp(icons.access, -0.451, 1.13, 0.03, 0.13, 0.13)
+  p.stamp(icons.speaker, -0.205, 1.2, 0.03, 0.238, 0.069)
+  p.wall(0.164, 1.2, 0.031, 0.364, 0.084, 0, indicator.material)
   button(p, icons, 0, -0.28, 1.06)
   button(p, icons, 1, -0.13, 1.06)
   p.wall(0.164, 1.06, 0.031, 0.36, 0.096, 0, floor.material)
@@ -402,9 +482,16 @@ export function jrLiftCabin(style?: Trim) {
   b.block(0, 0.018, 0, 2.242, 0.006, 2.405, 0x89979f)
   b.block(0, 2.452, 0, 2.4, 0.072, 2.814, chrome)
   b.block(0, 2.411, 0, 1.986, 0.024, 2.197, graphite)
+  b.block(0, 2.389, 0, 0.026, 0.029, 2.185, chrome, steel)
+  for (const z of [-1.08, -0.359, 0.359, 1.08])
+    b.block(0, 2.39, z, 1.951, 0.026, 0.019, chrome, steel)
   for (const side of sides) {
-    for (let i = -1; i <= 1; i++) b.block(side * 0.489, 2.397, i * 0.718, 0.954, 0.018, 0.695, 0xf7fcff, glow)
-    b.block(side * 1.179, 1.22, 0, 0.046, 2.44, 2.814, graphite)
+    for (let i = -1; i <= 1; i++)
+      b.block(side * 0.489, 2.397, i * 0.718, 0.949, 0.018, 0.695, i ? 0xfff2dd : 0xf6fbff, glow)
+    b.block(side * 1.045, 2.407, 0, 0.138, 0.025, 2.202, graphite)
+    for (let i = 0; i < 5; i++)
+      b.block(side * (0.98 + i * 0.031), 2.391, 0, 0.014, 0.036, 2.18, chrome, steel, 0, 0, side * 0.28)
+    b.block(side * 1.174, 1.22, 0, 0.036, 2.44, 2.814, graphite)
     endWall(b.at({ x: 0, z: side * 1.407, yaw: side > 0 ? pi : 0 }), trim)
     sideWall(b.at({ x: side * 1.156, z: 0, yaw: (-side * pi) / 2 }), trim)
   }

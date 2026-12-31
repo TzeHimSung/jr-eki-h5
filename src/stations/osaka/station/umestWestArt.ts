@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel } from '../../../core/art.ts'
+import { Batch, canvas, contact, glass, glow, label, moduleCanvas, onResetArt, random, solid, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { westGateRings } from './jrOptics.ts'
 import type { Pos } from '../../../core/world.ts'
 import { westGateArcadeArt } from './westGateArcadeArt.ts'
 import {
@@ -43,36 +45,30 @@ let cachedBasaltSphere: T.MeshStandardMaterial | null = null
 let cachedTerracottaTile: T.MeshStandardMaterial | null = null
 
 onResetArt(() => {
-  for (const m of [cachedBasaltSphere, cachedTerracottaTile]) {
-    if (!m) continue
-    m.map?.dispose()
-    m.dispose()
-  }
+  // disposeScene owns the attached materials. Drop per-visit references;
+  // the shared basalt surface is repainted by restoreModuleCanvases.
   cachedBasaltSphere = null
   cachedTerracottaTile = null
 })
 
+const basaltMap = moduleCanvas(512, 256, (c) => {
+  const rng = random(20240731)
+  c.fillStyle = '#252629'
+  c.fillRect(0, 0, 512, 256)
+  const grain = ['rgba(66,68,72,0.22)', 'rgba(18,19,21,0.28)', 'rgba(92,88,82,0.14)']
+  for (let i = 0; i < 6400; i++) {
+    const sz = 1.5 + rng() * 5.5
+    c.fillStyle = grain[i % 3]
+    c.fillRect(rng() * 512, rng() * 256, sz, sz * 0.85)
+  }
+})
+basaltMap.wrapS = basaltMap.wrapT = T.RepeatWrapping
+
 function basaltSphereMaterial(): T.MeshStandardMaterial {
   if (cachedBasaltSphere) return cachedBasaltSphere
-  const rng = random(20240731)
-  const map = canvas(512, 256, (c) => {
-    c.fillStyle = '#252629'
-    c.fillRect(0, 0, 512, 256)
-    for (let i = 0; i < 6400; i++) {
-      const sz = 1.5 + rng() * 5.5
-      c.fillStyle =
-        i % 3 === 0
-          ? 'rgba(66,68,72,0.22)'
-          : i % 3 === 1
-            ? 'rgba(18,19,21,0.28)'
-            : 'rgba(92,88,82,0.14)'
-      c.fillRect(rng() * 512, rng() * 256, sz, sz * 0.85)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
   cachedBasaltSphere = new T.MeshStandardMaterial({
     name: 'THE FOUNTAIN BOY matte black sphere',
-    map,
+    map: basaltMap,
     roughness: 0.86,
     metalness: 0.08,
   })
@@ -113,11 +109,12 @@ function terracottaTileMaterial(): T.MeshStandardMaterial {
 
 // ── 1. Hirohiko Araki "THE FOUNTAIN BOY" (2024-07-31 West Gate Landmark) ──
 // Original vibrant stained-glass canvas artwork inspired by Araki's colorful
-// 42-color water-circulation motif inside a Ø1.98 m matte-black sphere +
+// 42-color water-circulation motif in a matte-black sphere +
 // inlaid brushed-stainless circular floor plaque.
 function fountainBoyStainedGlassMaterial() {
-  const rng = random(20240731)
-  const map = canvas(1024, 1024, (c) => {
+  const d = fountainBoySpec.discDiameter
+  const pane = signMaterial('inogate-fountain-glass', d, d, (c) => {
+    const rng = random(20240731)
     const cx = 512
     const cy = 512
     const R = 492
@@ -350,20 +347,18 @@ function fountainBoyStainedGlassMaterial() {
     c.arc(cx, cy, R - 4, 0, pi * 2)
     c.stroke()
     c.restore()
-  })
-  return new T.MeshBasicMaterial({
+  }, {
     name: 'THE FOUNTAIN BOY stained glass',
-    map,
-    color: new T.Color(1.22, 1.22, 1.24),
-    toneMapped: false,
-    side: T.FrontSide,
+    pxPerMeter: 1024 / d, maxH: 1024, role: 'landmark-glass',
   })
+  pane.color.setRGB(1.22, 1.22, 1.24)
+  return pane
 }
 
-function drawFountainBoyLandmark(parent: T.Group) {
-  const { x, z, sphereRadius: R, discDiameter: D, yaw, plaqueX, plaqueZ, plaqueSize } = fountainBoySpec
+export function drawFountainBoyLandmark(parent: T.Group) {
+  const { x, z, sphereRadius: R, discDiameter: D, yaw, plaqueOffset, plaqueSize } = fountainBoySpec
   const g = new T.Group()
-  g.name = 'Hirohiko Araki THE FOUNTAIN BOY'
+  g.name = 'West Gate glass'
   g.position.set(x, 0, z)
   g.rotation.y = yaw
   parent.add(g)
@@ -454,11 +449,12 @@ function drawFountainBoyLandmark(parent: T.Group) {
       role: 'landmark-plaque',
     },
   )
-  const pb = new Batch(parent)
-  const plaqueGeo = new T.PlaneGeometry(1, 1)
-  // Rotate so text reads upright when a visitor stands east of the plaque looking West at the sphere!
-  pb.block(plaqueX, 0.016, plaqueZ, plaqueSize, plaqueSize, 1, 0xffffff, plaqueMat, pi / 2, -pi / 2, 0, plaqueGeo)
-  pb.finish(90)
+  // The top of the inscription points back to the centre (local -Z).
+  const plaque = new T.Mesh(new T.PlaneGeometry(plaqueSize, plaqueSize), plaqueMat)
+  plaque.name = 'THE FOUNTAIN BOY floor plaque'
+  plaque.position.set(0, 0.016, plaqueOffset)
+  plaque.rotation.x = -pi / 2
+  g.add(plaque)
 }
 
 // ── 2. West Gate Exterior Plaza: White Header, Concentric Ceiling Rings, Faceted Frieze & 4 Unpaid Sheets ──
@@ -550,10 +546,14 @@ function drawWestGateExteriorPlaza(b: Batch) {
 
   // Iconic 3 concentric glowing white circular ceiling light rings outside West Gate
   // (matches 1f_west_gate_exterior_plaza_clean.jpg, cleanly tucked below y=4.05 soffit)
-  for (const radius of [1.35, 2.75, 4.15]) {
-    const ringGeo = new T.TorusGeometry(radius, 0.048, 8, 64)
+  const ringLight = new T.MeshBasicMaterial({
+    name: 'West Gate ring light', color: new T.Color(1.58, 1.55, 1.5), toneMapped: false,
+  })
+  const { x, z, radii, tube } = westGateRings
+  for (const radius of radii) {
+    const ringGeo = new T.TorusGeometry(radius, tube, 8, 64)
     ringGeo.rotateX(pi / 2)
-    b.block(-208.5, 3.92, -5.0, 1, 1, 1, 0xfffef8, glow, 0, 0, 0, ringGeo)
+    b.block(x, 3.92, z, 1, 1, 1, 0xffffff, ringLight, 0, 0, 0, ringGeo)
   }
   for (const [dx, dz] of [
     [-0.3, -0.3],
@@ -561,7 +561,7 @@ function drawWestGateExteriorPlaza(b: Batch) {
     [-0.3, 0.3],
     [0.3, 0.3],
   ]) {
-    b.dot(-208.5 + dx, 3.93, -5.0 + dz, 0.15, 0.03, 0.15, 0xfffdf2, glow, true)
+    b.dot(x + dx, 3.93, z + dz, 0.15, 0.03, 0.15, 0xfffdf2, ringLight, true)
   }
 
   // Sculptural white diamond-faceted coffered ceiling frieze along UMEST 101-103 & N-S passage
@@ -868,7 +868,7 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
     b.block(-170.44, 0.01, z, 2.74, 3.0, 1, 0xffffff, terraTile, 0, -pi / 2, 0, tileGeo)
   }
   // Yellow tactile guidance strip down the center of the terracotta UMEST sidewalk (x=-170.35)
-  b.block(-170.35, 0.019, 0.5, 0.34, 0.018, 83.5, 0xe2ac29)
+  b.block(-170.35, 0.019, 0.5, 0.34, 0.018, 83.5, 0xeee929, jrPbr().tactilePbr)
 
   // Only the blank service gap remains opaque between HUB and Kukuru.
   const pub = eastTenants.find(t=>t.code==='203')!
@@ -1068,8 +1068,8 @@ function drawWestSakurabashiViaductZone(b: Batch) {
   const cwZ = (cw.z0 + cw.z1) * 0.5
   const cwD = cw.z1 - cw.z0
   // Tactile crosswalk curb aprons on west & east sidewalk entries
-  b.block(-169.35, 0.019, cwZ, 0.52, 0.018, cwD, 0xe2ac29)
-  b.block(-146.75, 0.019, cwZ, 0.52, 0.018, cwD, 0xe2ac29)
+  b.block(-169.35, 0.019, cwZ, 0.52, 0.018, cwD, 0xeee929, jrPbr().tactilePbr)
+  b.block(-146.75, 0.019, cwZ, 0.52, 0.018, cwD, 0xeee929, jrPbr().tactilePbr)
 
   // Green-walk illuminated pedestrian signal heads mounted cleanly north of the 4.6 m portals (zero clash!)
   // (1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp top-right green walk man!)
@@ -1273,18 +1273,15 @@ function drawWestSakurabashiViaductZone(b: Batch) {
     b.block(-185.0, 0.008, 42.9 + dz, 29.0, 0.008, 0.24, 0x33373e)
     b.block(-134.5, 0.008, 42.9 + dz, 23.0, 0.008, 0.24, 0x33373e)
   }
-  b.block(-185.2, 0.019, 42.9, 29.4, 0.018, 0.34, 0xe2ac29)
-  b.block(-134.5, 0.019, 42.9, 23.0, 0.018, 0.34, 0xe2ac29)
-  b.block(-144.2, 0.019, -5.0, 0.34, 0.018, 95.0, 0xe2ac29)
+  b.block(-185.2, 0.019, 42.9, 29.4, 0.018, 0.34, 0xeee929, jrPbr().tactilePbr)
+  b.block(-134.5, 0.019, 42.9, 23.0, 0.018, 0.34, 0xeee929, jrPbr().tactilePbr)
+  b.block(-144.2, 0.019, -5.0, 0.34, 0.018, 95.0, 0xeee929, jrPbr().tactilePbr)
 }
 
 export function umestWestArt(scene: T.Scene) {
   const g = new T.Group()
   g.name = 'JR West Gate UMEST & Viaduct Zone'
   scene.add(g)
-
-  // Hero Hirohiko Araki "THE FOUNTAIN BOY" sphere + Ø1.98 m stained glass + floor plaque
-  drawFountainBoyLandmark(g)
 
   const b = new Batch(g)
   // West Gate exterior plaza architecture, white hero header, concentric rings, faceted ceiling & 4 unpaid pillar sheets

@@ -10,6 +10,7 @@ import {
   label,
   railing,
   random,
+  rod16,
   solid,
   steel,
   steelGray,
@@ -18,12 +19,15 @@ import {
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
 import { areas, ramps } from '../layout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
+import { lightFlares, type Flare } from './jrOptics.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
 import { shopWindows, stationFronts } from './stationFronts.ts'
 import { bridgeConcourseArt } from './bridgeConcourseArt.ts'
 import { stationEntrances } from './stationEntrances.ts'
+import { microDetails } from './microDetails.ts'
 import { tokiPlaza2026 } from './tokiPlaza2026.ts'
 import { kiosk, plazaLamps, tokiPlanterBenches } from './tokiPlazaLayout.ts'
 import { delSoleTerrace } from './delSoleTerrace.ts'
@@ -36,14 +40,38 @@ import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
 import { northElevation } from './northElevation.ts'
 const roofAngle = Math.PI / 9
 const roofY = (z: number) => 65.45 - (z + 50) * Math.tan(roofAngle)
+const casting = new T.SphereGeometry(0.36, 14, 10)
+
+// Measure the collars along the actual tube: uphill and downhill diagonals
+// have different lengths and meet the node at different angles.
+function flangedBrace(
+  b: Batch, from: T.Vector3, to: T.Vector3, diameter: number, steelwork: T.Material,
+  start = 0.33, end = 0.33,
+) {
+  const axis = new T.Vector3().subVectors(to, from).normalize()
+  const heavy = diameter > 0.4
+  b.pipe(from.x, from.y, from.z, to.x, to.y, to.z, diameter, 0xf2f1e9, steelwork, false, heavy)
+  const collar = (p: T.Vector3, offset: number, dir: number) => {
+    const a = p.clone().addScaledVector(axis, offset * dir)
+    const c = a.clone().addScaledVector(axis, diameter * 0.44 * dir)
+    b.pipe(a.x, a.y, a.z, c.x, c.y, c.z, diameter * 1.55, 0xb6c1c5, steelwork, false, heavy)
+  }
+  collar(from, start, 1)
+  collar(to, end, -1)
+}
 
 // Seventeen triangular pipe trusses. Daylight strips run between, not over,
 // the trusses; central catwalks and the lighting bridges sit below the deck.
 function dome(scene: T.Scene) {
+  const { paintedSteel, perforatedMetal } = jrPbr()
   const roof = new T.Group()
   roof.name = 'Dome roof'
   scene.add(roof)
   const b = new Batch(roof)
+  const highBay = new T.MeshBasicMaterial({
+    name: 'Great Roof high bay', color: new T.Color(1.84, 1.74, 1.54), toneMapped: false,
+  })
+  const flares: Flare[] = []
   const angle = roofAngle,
     y = roofY,
     mid = y(0),
@@ -51,15 +79,17 @@ function dome(scene: T.Scene) {
   const pearl = 0xf2f1e9,
     aluminumRail = 0xc8cccb,
     zinc = 0x737d85
+  const node = (x: number, h: number, z: number, color: number) => {
+    // Slightly smaller sockets behind the two end fascia aprons.
+    const s = Math.abs(x) > 89 ? 0.92 : 1
+    b.block(x, h, z, s, s, s, color, paintedSteel, 0, 0, 0, casting)
+  }
   for (let i = -8; i <= 8; i++) {
     const x = 11 * i
-    b.pipe(x, y(-50) - 3.74, -50, x, y(50) - 3.74, 50, 0.45, pearl)
+    b.pipe(x, y(-50) - 3.74, -50, x, y(50) - 3.74, 50, 0.45, pearl, paintedSteel, false, true)
     for (const d of [-1.78, 1.78]) {
-      b.pipe(x + d, y(-50), -50, x + d, y(50), 50, 0.32, pearl)
-      b.block(x + d, mid + 0.24, 0, 0.19, 0.34, span, 0xc7c9bd, solid, 0, angle)
-      for (let z = -50; z < 50; z += 5) {
-        for (const u of [z, z + 5]) b.pipe(x, y(z + 2.5) - 3.74, z + 2.5, x + d, y(u), u, 0.172, pearl)
-      }
+      b.pipe(x + d, y(-50), -50, x + d, y(50), 50, 0.32, pearl, paintedSteel, false, true)
+      b.block(x + d, mid + 0.24, 0, 0.19, 0.34, span, 0xc7c9bd, paintedSteel, 0, angle)
     }
     const edge = Math.abs(i) === 8
     b.block(
@@ -70,107 +100,154 @@ function dome(scene: T.Scene) {
       0.14,
       span,
       0x727677,
-      solid,
+      paintedSteel,
       0,
       angle,
     )
     for (let j = -5; j <= 5; j++) {
       if (Math.abs(x + 0.66 * j) < 89.94)
-        b.block(x + 0.66 * j, mid + 0.347, 0, 0.08, 0.154, span, zinc, steel, 0, angle)
+        b.block(x + 0.66 * j, mid + 0.347, 0, 0.08, 0.154, span, zinc, paintedSteel, 0, angle)
     }
     for (let z = -50; z <= 50; z += 5) {
-      b.pipe(x - 1.78, y(z), z, x + 1.78, y(z), z, 0.17, pearl)
+      b.pipe(x - 1.78, y(z), z, x + 1.78, y(z), z, 0.17, pearl, paintedSteel)
+      node(x, y(z) - 3.74, z, 0xbdc8ca)
+      for (const d of [-1.78, 1.78]) node(x + d, y(z), z, 0xdce0db)
       if (z === 50) continue
+      // The four web tubes share a second, staggered lower socket.
       const mid = z + 2.5,
         h = y(mid) - 3.74
-      b.block(x, h, mid, 0.535, 0.535, 0.56, 0xccd2d0, solid, 0, angle)
+      node(x, h, mid, 0xccd2d0)
+      const foot = new T.Vector3(x, h, mid)
+      for (const d of [-1.78, 1.78]) {
+        for (const u of [z, z + 5])
+          flangedBrace(b, foot, new T.Vector3(x + d, y(u), u), 0.172, paintedSteel)
+      }
       if (z % 15 === 0) {
-        b.block(x, h - 0.4, mid, 2.21, 0.29, 0.58, zinc, steel)
-        for (const dx of [-0.74, 0, 0.74]) b.block(x + dx, h - 0.555, mid, 0.63, 0.036, 0.41, 0xfff6da, glow)
+        b.block(x, h - 0.4, mid, 2.21, 0.29, 0.58, zinc, paintedSteel)
+        for (const dx of [-0.74, 0, 0.74]) b.block(x + dx, h - 0.555, mid, 0.63, 0.036, 0.41, 0xffffff, highBay)
+        flares.push([x, h - 0.63, mid, 2.92, 1.26, 0xffebc2])
         if (Math.abs(i) <= 7) {
           // Flanking truss bottom-chord high-bay LED floodlight arrays illuminating the elevated platforms below.
           for (const side of [-1, 1]) {
             const fx = x + side * 1.42
-            b.block(x + side * 1.24, h - 0.42, mid, 0.34, 0.08, 0.18, 0x9aa4a8, steel)
-            b.block(fx, h - 0.52, mid, 0.54, 0.21, 0.42, 0x2b3238, steel, 0, 0.16)
-            b.block(fx, h - 0.41, mid, 0.58, 0.045, 0.46, 0xb8c0c2, steel, 0, 0.16)
-            b.block(fx, h - 0.635, mid - 0.018, 0.46, 0.032, 0.34, 0xfff6dc, glow, 0, 0.16)
+            b.block(x + side * 1.24, h - 0.42, mid, 0.34, 0.08, 0.18, 0x9aa4a8, paintedSteel)
+            b.block(fx, h - 0.52, mid, 0.54, 0.21, 0.42, 0x2b3238, paintedSteel, 0, 0.16)
+            b.block(fx, h - 0.41, mid, 0.58, 0.045, 0.46, 0xb8c0c2, paintedSteel, 0, 0.16)
+            b.block(fx, h - 0.635, mid - 0.018, 0.46, 0.032, 0.34, 0xffffff, highBay, 0, 0.16)
+            flares.push([fx, h - 0.71, mid - 0.03, 1.72, 1.48, 0xffebc2])
           }
         }
       }
     }
     if (i === 8) continue
     b.block(x + 5.5, mid + 0.4, 0, 4, 0.064, span, 0xa9c7d5, glass, 0, angle)
-    for (const dx of [3.5, 5.5, 7.5])
-      b.block(x + dx, mid + 0.29, 0, 0.109, 0.25, span, 0xb8bfc2, steel, 0, angle)
+    for (const dx of [3.5, 7.5]) {
+      b.block(x + dx, mid + 0.384, 0, 0.153, 0.426, span, zinc, paintedSteel, 0, angle)
+      b.block(x + dx, mid + 0.625, 0, 0.202, 0.067, span, aluminumRail, paintedSteel, 0, angle)
+    }
+    b.block(x + 5.5, mid + 0.34, 0, 0.109, 0.34, span, aluminumRail, paintedSteel, 0, angle)
+    for (let z = -45; z < 50; z += 5)
+      b.block(x + 5.5, y(z) + 0.412, z, 3.86, 0.132, 0.094, 0xd8dcdb, paintedSteel, 0, angle)
     for (let z = -47.5; z <= 47.5; z += 20) {
-      b.pipe(x, y(z) - 3.74, z, x + 11, y(z) - 3.74, z, 0.22, pearl)
-      for (const dx of [0, 11]) b.pipe(x + dx, y(z) - 3.74, z, x + 5.5, y(z), z, 0.124, pearl)
+      b.pipe(x, y(z) - 3.74, z, x + 11, y(z) - 3.74, z, 0.22, pearl, paintedSteel)
+      const saddle = new T.Vector3(x + 5.5, y(z), z)
+      for (const dx of [0, 11])
+        flangedBrace(b, new T.Vector3(x + dx, y(z) - 3.74, z), saddle, 0.124, paintedSteel, 0.33, 0.088)
     }
   }
+  lightFlares(roof, 'Great Roof flares', flares)
   // East & west gable end wind-bracing diagonal truss frames & glazed fascia trim at x = ±88
   // (kept strictly within x in [-89.94, 89.94] and z in [-49.9, 49.9] to preserve 180 x 100 m roof bounds).
   for (const sign of [-1, 1]) {
     const edgeX = sign * 88
     const outerX = edgeX + sign * 1.78
     const fasciaX = sign * 89.84
-    b.pipe(outerX, y(-50) - 3.74, -50, outerX, y(50) - 3.74, 50, 0.3, pearl)
+    b.pipe(outerX, y(-50) - 3.74, -50, outerX, y(50) - 3.74, 50, 0.3, pearl, paintedSteel)
     for (let z = -50; z <= 50; z += 10) {
-      b.pipe(outerX, y(z), z, outerX, y(z) - 3.74, z, 0.2, pearl)
-      b.pipe(edgeX, y(z) - 3.74, z, outerX, y(z) - 3.74, z, 0.22, pearl)
+      node(outerX, y(z) - 3.74, z, 0xbdc8ca)
+      b.pipe(outerX, y(z), z, outerX, y(z) - 3.74, z, 0.2, pearl, paintedSteel)
+      b.pipe(edgeX, y(z) - 3.74, z, outerX, y(z) - 3.74, z, 0.22, pearl, paintedSteel)
       if (z < 50) {
-        b.pipe(outerX, y(z), z, outerX, y(z + 10) - 3.74, z + 10, 0.155, pearl)
-        b.pipe(outerX, y(z) - 3.74, z, outerX, y(z + 10), z + 10, 0.155, pearl)
+        for (const drop of [0, 3.74])
+          flangedBrace(b, new T.Vector3(outerX, y(z) - drop, z),
+            new T.Vector3(outerX, y(z + 10) - 3.74 + drop, z + 10), 0.155, paintedSteel)
       }
       if (z >= -45 && z <= 35 && (z + 50) % 20 === 0) {
-        b.pipe(edgeX, y(z) - 3.74, z, edgeX - sign * 11, y(z + 10) - 3.74, z + 10, 0.145, pearl)
+        flangedBrace(b, new T.Vector3(edgeX, y(z) - 3.74, z),
+          new T.Vector3(edgeX - sign * 11, y(z + 10) - 3.74, z + 10), 0.145, paintedSteel)
       }
     }
     // Subtle translucent blue-glass gable fascia wind-apron with brushed aluminum top/bottom trim.
     b.block(fasciaX, mid - 0.68, 0, 0.048, 1.8, span - 0.8, 0xa6c5d4, glass, 0, angle)
-    b.block(fasciaX, mid + 0.26, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, steel, 0, angle)
-    b.block(fasciaX, mid - 1.62, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, steel, 0, angle)
+    b.block(fasciaX, mid + 0.26, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, paintedSteel, 0, angle)
+    b.block(fasciaX, mid - 1.62, 0, 0.125, 0.12, span - 0.6, 0xd4dad9, paintedSteel, 0, angle)
     for (let z = -45; z <= 45; z += 10) {
-      b.block(fasciaX, y(z) - 0.68, z, 0.095, 1.76, 0.1, 0xb8c0c2, steel, 0, angle)
+      b.block(fasciaX, y(z) - 0.68, z, 0.095, 1.76, 0.1, 0xb8c0c2, paintedSteel, 0, angle)
     }
   }
-  for (let z = -50; z <= 50; z += 2.5) b.block(0, y(z) + 0.19, z, 180, 0.27, 0.115, 0xd7dcd8, solid, 0, angle)
+  for (let z = -50; z <= 50; z += 2.5) b.block(0, y(z) + 0.19, z, 180, 0.27, 0.115, 0xd7dcd8, paintedSteel, 0, angle)
   for (const z of [-50, 50]) {
-    b.block(0, y(z) - 4.02, z, 179.96, 0.72, 0.86, 0xd8dad8)
-    b.block(0, y(z) - 0.27, z, 180, 1.55, 0.44, 0xe7ebe9)
+    b.block(0, y(z) - 4.02, z, 179.96, 0.72, 0.86, 0xd8dad8, paintedSteel)
+    b.block(0, y(z) - 0.27, z, 180, 1.55, 0.44, 0xe7ebe9, paintedSteel)
     for (let x = -88; x <= 88; x += 11) {
-      b.block(x, y(z) - 4.51, z, 1.92, 0.33, 1.44, dark, steel)
-      for (const d of [-1.78, 1.78]) b.pipe(x, y(z) - 3.74, z, x + d, y(z), z, 0.25, pearl)
+      b.block(x, y(z) - 4.51, z, 1.92, 0.33, 1.44, dark, paintedSteel)
+      for (const d of [-1.78, 1.78])
+        flangedBrace(b, new T.Vector3(x, y(z) - 3.74, z), new T.Vector3(x + d, y(z), z), 0.25, paintedSteel)
     }
   }
+  // Open south trough: the low bed and two upstands leave the flow path
+  // exposed. The cleats uphill carry two continuous snow rails.
+  const eave = y(50)
+  b.block(0, eave + 0.053, 50.508, 179.97, 0.058, 0.56, zinc, steel)
+  for (const z of [50.239, 50.777]) {
+    b.block(0, eave + 0.246, z, 179.94, 0.359, 0.042, aluminumRail, steel)
+    b.pipe(-89.98, eave + 0.43, z, 89.98, eave + 0.43, z, 0.065, aluminumRail, steel)
+  }
+  for (const dy of [0.697, 0.887])
+    b.pipe(-89.9, y(49.1) + dy, 49.1, 89.9, y(49.1) + dy, 49.1, 0.061, aluminumRail, paintedSteel)
+  for (let x = -88; x <= 88; x += 5.5)
+    b.block(x, y(49.1) + 0.647, 49.1, 0.084, 0.567, 0.068, zinc, paintedSteel)
   b.finish()
   for (const x of [-22, -11, 0, 11, 22]) {
     for (const side of [-1, 1]) {
       const X = x + side * 1.79
-      b.block(X, mid - 2.83, 0, 0.88, 0.103, span, 0x555961, steel, 0, angle)
-      for (const dx of [-0.4, 0.4])
-        for (const h of [1.81, 2.32, 2.77])
-          b.block(X + dx, mid - h, 0, 0.055, 0.055, span, zinc, steel, 0, angle)
+      // Gaps between perforated treads are real openings when seen from below.
+      const count = 20 * 18
+      for (let j = 0; j < count; j++) {
+        const z = 100 * ((j + 0.5) / count - 0.5)
+        b.block(X, y(z) - 2.83, z, 0.827, 0.074, span / count - 0.036, 0x92989b, perforatedMetal, 0, angle)
+      }
+      for (const dx of [-0.416, 0.416]) {
+        const railX = X + dx
+        b.block(railX, mid - 2.79, 0, 0.052, 0.164, span, zinc, paintedSteel, 0, angle)
+        for (const h of [1.81, 2.32])
+          b.pipe(railX, y(-50) - h, -50, railX, y(50) - h, 50, 0.054, aluminumRail, paintedSteel)
+        for (let z = -50; z <= 50; z += 2.5)
+          b.pipe(railX, y(z) - 2.81, z, railX, y(z) - 1.81, z, 0.044, zinc, paintedSteel)
+      }
       for (let z = -47.5; z < 50; z += 5) {
-        b.block(X, y(z) - 2.91, z, 1.01, 0.135, 0.108, zinc, steel)
-        b.block(X, y(z) - 1.42, z, 0.106, 2.84, 0.106, zinc, steel)
-        for (const dx of [-0.4, 0.4]) b.block(X + dx, y(z) - 2.33, z, 0.054, 1.09, 0.054, zinc, steel)
+        b.block(X, y(z) - 2.91, z, 1.01, 0.135, 0.108, zinc, paintedSteel)
+        const anchor = z + 1.15
+        b.block(X, y(anchor) - 0.09, anchor, 1.04, 0.123, 0.16, zinc, paintedSteel)
+        for (const dx of [-0.465, 0.465])
+          b.pipe(X + dx, y(z) - 2.91, z, X + dx, y(anchor) - 0.09, anchor, 0.074, zinc, paintedSteel)
       }
     }
   }
   for (let z = -40; z <= 40; z += 16) {
     const Y = y(z) - 4.46
-    for (const h of [0, 0.56]) b.block(0, Y + h, z, 44.25, 0.077, 0.143, aluminumRail, steel)
+    for (const h of [0, 0.56]) b.block(0, Y + h, z, 44.25, 0.077, 0.143, aluminumRail, paintedSteel)
     for (let j = -22; j < 22; j++) {
-      b.block(j + 0.5, Y + 0.28, z, 1.14, 0.054, 0.059, aluminumRail, steel, 0, 0, j % 2 ? -0.51 : 0.51)
-      if (j % 11 === 0) b.block(j, Y + 0.43, z, 0.092, 0.91, 0.112, 0x63676c, steel)
+      b.block(j + 0.5, Y + 0.28, z, 1.14, 0.054, 0.059, aluminumRail, paintedSteel, 0, 0, j % 2 ? -0.51 : 0.51)
+      if (j % 11 === 0) b.block(j, Y + 0.43, z, 0.092, 0.91, 0.112, 0x63676c, paintedSteel)
     }
-    b.block(22, Y + 0.43, z, 0.092, 0.91, 0.112, 0x63676c, steel)
+    b.block(22, Y + 0.43, z, 0.092, 0.91, 0.112, 0x63676c, paintedSteel)
   }
   b.finish(91)
 }
 
 function bridges(b: Batch) {
+  const { paintedSteel, perforatedMetal } = jrPbr()
   const publicDeck = areas.find((a) => a.style === 'bridge' && !a.paid)!
   const paidDeck = areas.find((a) => a.style === 'bridge' && a.paid)!
   const plaza = areas.find((a) => a.style === 'plaza')!
@@ -181,7 +258,7 @@ function bridges(b: Batch) {
     const z = (a + c) / 2,
       length = c - a
     b.block(x, y - 0.362, z, 0.27, 0.72, length, 0x697884, steel)
-    b.block(x + sign * 0.146, y - 0.195, z, 0.052, 0.27, length, 0xe6e2d6)
+    b.block(x + sign * 0.146, y - 0.195, z, 0.052, 0.27, length, 0xe6e2d6, paintedSteel)
     b.block(x + sign * 0.147, y - 0.4, z, 0.06, 0.045, length, warm, glow)
     b.block(x + sign * 0.15, y - 0.607, z, 0.09, 0.104, length, dark, steel)
     for (let p = a + 0.28; p < c; p += 2.28)
@@ -255,7 +332,7 @@ function bridges(b: Batch) {
   // (trimmed to x∈[-18.45, 6.15] so the 3F paid concourse white slatted soffit at y=17.14 and
   // Bridge Lifts B1–B11 at x=13.08 stay completely unobstructed with zero light-box clipping).
   for (let z = -40; z <= 40; z += 4) {
-    b.block(-6.15, 17.18, z, 24.6, 0.42, 0.37, 0xb4b7b9)
+    b.block(-6.15, 17.18, z, 24.6, 0.42, 0.37, 0xb4b7b9, paintedSteel)
     for (let x = -15; x <= 5; x += 5) {
       b.block(x, 16.94, z, 3.8, 0.145, 0.56, 0x525c63, steel)
       b.block(x, 16.855, z, 3.69, 0.034, 0.32, 0xfff3d6, glow)
@@ -269,12 +346,65 @@ function bridges(b: Batch) {
       b.block(x, 14.35, z, 0.29, 5.23, 0.38, steelGray, steel)
       // Keep the diagonal west overhang strut at x=-12 only; skip x=6 so no diagonal
       // pipes pierce the white slatted 3F Bridge Gate paid concourse ceiling (y=17.14).
-      if (x !== 6) b.pipe(x, 15.62, z, x + side * 4.2, 17.22, z, 0.225, 0xd6d9d7)
+      if (x !== 6) b.pipe(x, 15.62, z, x + side * 4.2, 17.22, z, 0.225, 0xd6d9d7, paintedSteel)
     }
   }
-  for (let x = -18; x <= 18; x++) b.block(x, 17.4, 0, 0.984, 0.12, 82.98, x % 5 ? 0xacb0aa : 0x585d64)
+  for (let x = -18; x <= 18; x++) b.block(x, 17.4, 0, 0.984, 0.12, 82.98, x % 5 ? 0xacb0aa : 0x585d64, perforatedMetal)
   b.finish()
 }
+
+function southRoofSupport(b: Batch, x: number) {
+  const { paintedSteel } = jrPbr()
+  const z = 52.4, fork = 19.13, pin = roofY(50) - 5.57
+  const pale = 0xd8d8cf, graphite = 0x495861
+  // Recess the anchor rods into the pedestal. The four inner studs clear
+  // the shaft's flared foot and the downpipe passes between bolt rows.
+  b.block(x, 6.42, z, 2.04, 0.84, 1.8, 0xbcc0be, jrPbr().flamedGranite)
+  b.block(x, 6.875, z, 2.12, 0.07, 1.88, 0x9ea6aa, steel)
+  for (const u of [-0.91, -0.53, 0.53, 0.91]) {
+    for (const v of [-0.785, -0.51, 0.51, 0.785]) {
+      b.block(x + u, 6.924, z + v, 0.169, 0.036, 0.169, graphite, steel, 0, 0, 0, rod16)
+      b.block(x + u, 6.97, z + v, 0.126, 0.067, 0.126, 0xbfc5c8, steel, 0, 0, 0, anchorNut)
+      b.block(x + u, 7.005, z + v, 0.064, 0.081, 0.064, 0x939da2, steel, 0, 0, 0, rod16)
+    }
+  }
+  b.pipe(x, 6.89, z, x, 21.32, z, 1.14, 0xa5a8ab, paintedSteel, false, true)
+  b.block(x, 7.024, z, 1.28, 0.236, 1.28, graphite, steel, 0, 0, 0, rod16)
+  for (const h of [7.16, fork - 0.52, fork + 0.81, 21.28])
+    b.block(x, h, z, 1.204, 0.127, 1.204, pale, paintedSteel, 0, 0, 0, rod16)
+
+  for (const side of [-1, 1]) {
+    // The two outermost forks land under the end of the girder, not beyond it.
+    const X = T.MathUtils.clamp(x + side * 4.6, -89.14, 89.14)
+    const root = new T.Vector3(x, fork, z - 0.23)
+    const eye = new T.Vector3(X, pin, 50)
+    flangedBrace(b, root, eye, 0.56, paintedSteel, 1.31, 0.46)
+    const yaw = Math.atan2(root.z - eye.z, eye.x - root.x)
+    const run = Math.hypot(eye.x - root.x, eye.z - root.z)
+    b.block(x, fork, root.z, run, pin - fork, 0.155, pale, paintedSteel, yaw, 0, 0, forkGusset)
+    b.block(X, pin + 0.652, 50, 1.32, 0.178, 1.153, graphite, steel)
+    // Paired clevis cheeks straddle the branch eye. The polished pin, keepers
+    // and bosses are coaxial, with their ends visible from both approaches.
+    b.pipe(X, pin, 49.708, X, pin, 50.292, 0.874, pale, paintedSteel, false, true)
+    b.pipe(X, pin, 49.38, X, pin, 50.62, 0.327, 0xd6dada, steel, false, true)
+    for (const s of [-1, 1]) {
+      b.block(X, pin, 50 + s * 0.385, 1, 1, 0.156, 0x919ca0, paintedSteel, 0, 0, 0, clevis)
+      b.pipe(X, pin, 50 + s * 0.451, X, pin, 50 + s * 0.536, 0.59, graphite, steel, false, true)
+      b.pipe(X, pin, 50 + s * 0.526, X, pin, 50 + s * 0.567, 0.476, 0xb1b7b4, steel, false, true)
+    }
+  }
+}
+
+const anchorNut = new T.CylinderGeometry(0.5, 0.5, 1, 6)
+const forkGusset = new T.ExtrudeGeometry(new T.Shape([
+  new T.Vector2(0, -0.13), new T.Vector2(0.31, 0.31), new T.Vector2(0, 0.122),
+]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5)
+const cheek = new T.Shape()
+cheek.moveTo(-0.486, 0.58)
+cheek.lineTo(-0.407, 0)
+cheek.absarc(0, 0, 0.407, Math.PI, Math.PI * 2, false)
+cheek.lineTo(0.486, 0.58)
+const clevis = new T.ExtrudeGeometry(cheek, { depth: 1, curveSegments: 10, bevelEnabled: false }).translate(0, 0, -0.5)
 
 function gateBuildings(b: Batch) {
   const ivory = 0xd8d8cf,
@@ -591,28 +721,29 @@ function gateBuildings(b: Batch) {
     }
   }
   // Eave supports stay outside the swept envelope of the nearest train.
+  const { paintedSteel } = jrPbr()
   for (let x = -88; x <= 88; x += 11) {
-    b.block(x, roofY(-50) - 4.51, -51.5, 2.29, 1, 3.92, ivory, steel)
+    b.block(x, roofY(-50) - 4.51, -51.5, 2.29, 1, 3.92, ivory, paintedSteel)
     if (Math.abs(x) <= 11) continue
-    b.pipe(x, 6, 52.4, x, 21.32, 52.4, 1.14, 0xa5a8ab)
-    for (const dx of [-4.6, 4.6]) b.pipe(x, 19.13, 52.4, x + dx, roofY(50) - 4.18, 50, 0.56, ivory)
+    southRoofSupport(b, x)
     // Horizontal longitudinal wind tie-beam linking adjacent giant south columns.
-    b.block(x, 16.4, 52.4, 1.44, 1.12, 1.38, 0x525b62, steel)
+    b.block(x, 16.4, 52.4, 1.44, 1.12, 1.38, 0x525b62, paintedSteel)
     if (x < 88 && Math.abs(x + 11) > 11) {
-      b.block(x + 5.5, 16.4, 52.4, 9.6, 0.88, 0.64, ivory, steel)
+      b.block(x + 5.5, 16.4, 52.4, 9.6, 0.88, 0.64, ivory, paintedSteel)
     }
     // Giant architectural rainwater downspout swept from the south eave trough down the column cheek.
     const dsX = x + 0.78
-    b.block(dsX, roofY(50) - 4.86, 50.06, 1.06, 0.44, 0.82, 0x626c72, steel)
-    b.pipe(dsX, roofY(50) - 5.04, 50.2, dsX, 21.55, 52.4, 0.34, 0x8c969c, steel)
-    b.pipe(dsX, 21.55, 52.4, dsX, 6.46, 52.4, 0.34, 0x8c969c, steel)
+    // At the east end the short fork occupies the usual outlet position.
+    const outlet = x === 88 ? x - 0.78 : dsX
+    b.pipe(outlet, roofY(50) + 0.05, 50.51, outlet, roofY(50) - 4.84, 50.27, 0.34, 0x8c969c, steel, false, true)
+    b.block(outlet, roofY(50) - 4.86, 50.06, 1.06, 0.44, 0.82, 0x626c72, steel)
+    b.pipe(outlet, roofY(50) - 5.04, 50.2, dsX, 21.55, 52.4, 0.34, 0x8c969c, steel, false, true)
+    b.pipe(dsX, 21.55, 52.4, dsX, 6.46, 52.4, 0.34, 0x8c969c, steel, false, true)
     for (const cy of [9.2, 12.6, 16.0, 19.4]) {
       b.block(dsX - 0.16, cy, 52.4, 0.56, 0.16, 0.44, 0x363e44, steel)
     }
     b.block(dsX, 6.26, 52.4, 0.56, 0.52, 0.56, 0x4c545a, steel)
-    // Heavy column base pedestal & high-visibility railside steel crash guard cage (z = 51.44..53.36).
-    b.block(x, 6.42, 52.4, 2.04, 0.84, 1.8, 0x6b7074)
-    b.block(x, 6.875, 52.4, 2.12, 0.07, 1.88, 0x9ea6aa, steel)
+    // High-visibility railside steel crash guard cage (z = 51.44..53.36).
     for (const sx of [-1, 1]) {
       for (const sz of [-1, 1]) {
         b.block(x + sx * 1.1, 7.36, 52.4 + sz * 0.94, 0.13, 0.92, 0.13, 0x282e33, steel)
@@ -625,7 +756,7 @@ function gateBuildings(b: Batch) {
       b.block(x, gy, 51.46, 2.12, 0.082, 0.082, 0xeeb822, steel)
     }
   }
-  b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory)
+  b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory, paintedSteel)
   // Soffits above the 2F retail galleries; open at the central escalator bay.
   // Extend LUCUA 1100 west soffit south to z=-72.2 so the z∈[-78,-72.3] strip
   // above the 2F west promenade seals cleanly against the 3F north wall, while
@@ -861,6 +992,7 @@ function lamps(b: Batch) {
   })
   const lantern = new T.CylinderGeometry(0.44, 0.34, 1, 12)
   const cap = new T.CylinderGeometry(0.25, 0.5, 1, 12)
+  const flares: Flare[] = []
   for(const {x,z} of plazaLamps){
     const s = Math.sign(x)
     const banner = Math.abs(Math.round((z + 33) / 6)) % 2 === 1 ? winterPennant : pennant
@@ -869,12 +1001,14 @@ function lamps(b: Batch) {
     for (const h of [18.086, 18.22, 20.51, 20.62])
       b.pipe(x, h - 0.056, z, x, h + 0.056, z, h < 18.2 ? 0.387 : 0.263, steelGray, steel)
     b.block(x, 20.854, z, 0.45, 0.38, 0.45, 0xffedc7, glow, 0, 0, 0, lantern)
+    flares.push([x, 20.854, z, 1.56, 1.72, 0xffd794])
     b.block(x, 21.104, z, 0.508, 0.153, 0.508, 0x596267, steel, 0, 0, 0, cap)
     for (const u of [-0.185, 0.185]) b.pipe(x + u, 20.66, z, x + u, 21.071, z, 0.037, steelGray, steel)
     for (const y of [19.469, 20.354]) b.pipe(x, y, z, x + s * 0.538, y, z, 0.046, 0xa8b1b9, steel)
     for (const d of [-1, 1])
       b.wall(x + s * 0.31, 19.91, z + d * 0.011, 0.403, 0.839, d < 0 ? Math.PI : 0, banner)
   }
+  lightFlares(b.parent, 'Toki terrace flares', flares, 120)
 }
 
 function tokiDetails(b: Batch) {
@@ -896,16 +1030,17 @@ function tokiDetails(b: Batch) {
     grass: winterGrass,
     shrubbery: winterShrub,
   } = greeneryKit(b.parent)
+  const { architecturalWood, flamedGranite } = jrPbr()
   for(const [idx,{x,z}] of tokiPlanterBenches.entries()) {
     const s=Math.sign(x)
     contact(b, x, 18, z, 4, 6.6)
-    b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x393434)
-    b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x6e5b49)
+    b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x705f5e, flamedGranite)
+    b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x929fc1, architecturalWood)
     b.block(x + s * 0.28, 18.827, z, 1.43, 0.054, 3.96, 0xb0a083, steel)
     b.block(x + s * 0.28, 18.86, z, 1.24, 0.03, 3.68, 0x332b22)
     b.block(x - s * 0.952, 18.258, z, 0.066, 0.042, 3.76, warm, glow)
     for (let k = 0; k < 22; k++)
-      b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0x995d38 : 0xab7552)
+      b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0xcca596 : 0xe3cbd9, architecturalWood)
     const treeScale = 0.27 + rng() * 0.04
     const kind = idx % 2 === 0 ? 0 : 3
     const treeYaw = rng() * 6.28
@@ -1022,6 +1157,7 @@ function lucuaWallTree(scene: T.Scene) {
   const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
   const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
   leds.name = 'LUCUA 24m Christmas Tree LEDs'
+  leds.userData.reactive = 0.8
   leds.frustumCulled = false
   g.add(leds)
   const m4 = new T.Matrix4()
@@ -1070,6 +1206,8 @@ function twilightFantasy(scene: T.Scene) {
   g.name = 'Twilight Fantasy 2026 Canopy'
   scene.add(g)
   const b = new Batch(g)
+  const champagne = new T.MeshBasicMaterial({ color: new T.Color(1.65, 1.65, 1.65), toneMapped: false })
+  const flares: Flare[] = []
   const rows = [-15, -9, -3, 3, 9, 15]
   const segs = 12
   const span = 10.6
@@ -1077,7 +1215,7 @@ function twilightFantasy(scene: T.Scene) {
     const roofH = roofY(z) - 4.1
     for (const sx of [-1, 1]) {
       b.pipe(sx * span, 25.4, z, sx * span, roofH, z, 0.028, 0x9aa2a8, steel)
-      b.dot(sx * span, 25.4, z, 0.24, 0.24, 0.24, 0xffe49c, glow)
+      b.dot(sx * span, 25.4, z, 0.24, 0.24, 0.24, 0xffe49c, champagne)
     }
     for (let i = 0; i < segs; i++) {
       const t0 = (i / segs) * 2 - 1
@@ -1086,7 +1224,7 @@ function twilightFantasy(scene: T.Scene) {
       const x1 = t1 * span
       const y0 = 23.8 + 1.6 * t0 * t0
       const y1 = 23.8 + 1.6 * t1 * t1
-      b.pipe(x0, y0, z, x1, y1, z, 0.042, 0xffe396, glow)
+      b.pipe(x0, y0, z, x1, y1, z, 0.042, 0xffe396, champagne)
     }
     // Delicate hanging champagne-gold curtain icicles (22.6-24.9 m, >= 4.6 m clear of 5F deck)
     for (let i = -5; i <= 5; i++) {
@@ -1094,20 +1232,20 @@ function twilightFantasy(scene: T.Scene) {
       const x = t * span
       const topY = 23.8 + 1.6 * t * t
       const drop = 0.65 + (Math.abs(i) % 2 === 0 ? 0.58 : 0.22)
-      b.pipe(x, topY, z, x, topY - drop, z, 0.018, 0xfff0c2, glow)
+      b.pipe(x, topY, z, x, topY - drop, z, 0.018, 0xfff0c2, champagne)
     }
   }
   // Longitudinal warm gold catenary ribbons along x = ±10.6 tying the 6 arches together
   for (const sx of [-1, 1]) {
-    b.pipe(sx * span, 25.4, -15, sx * span, 25.4, 15, 0.036, 0xffdf88, glow)
+    b.pipe(sx * span, 25.4, -15, sx * span, 25.4, 15, 0.036, 0xffdf88, champagne)
   }
   b.finish(120)
 
   const ledCount = 420
   const gemGeo = new T.OctahedronGeometry(0.085, 0)
-  const gemMat = new T.MeshBasicMaterial({ color: 0xffffff, toneMapped: false })
-  const leds = new T.InstancedMesh(gemGeo, gemMat, ledCount)
+  const leds = new T.InstancedMesh(gemGeo, champagne, ledCount)
   leds.name = 'Twilight Fantasy 2026 LEDs'
+  leds.userData.reactive = 0.8
   leds.frustumCulled = false
   g.add(leds)
   const m4 = new T.Matrix4()
@@ -1124,12 +1262,14 @@ function twilightFantasy(scene: T.Scene) {
     const y = archY - rng() * 1.15
     pos.set(x, y, z)
     const s = 0.72 + rng() * 0.65
+    flares.push([x, y, z, s * 0.64, s * 0.64, i % 4 ? 0xffdc9e : 0xffba72])
     scl.set(s, s * 1.25, s)
     m4.compose(pos, quat, scl)
     leds.setMatrixAt(i, m4)
     meta.push({ phase: x * 0.35 + z * 0.22 + rng() * 6.28, warmIdx: i % 4 })
   }
   leds.instanceMatrix.needsUpdate = true
+  lightFlares(g, 'Toki star flares', flares, 120)
   const goldCol = new T.Color(0xffdf82)
   const creamCol = new T.Color(0xfff7dc)
   const amberCol = new T.Color(0xffb85c)
@@ -1160,6 +1300,7 @@ export function station(scene: T.Scene) {
   const north = northElevation(scene)
   const updateBridge3f = bridgeConcourseArt(scene)
   const entrances = stationEntrances(scene)
+  const details = microDetails(scene)
   const tokiGroup = new T.Group()
   tokiGroup.name = 'Toki-no-Hiroba details'
   scene.add(tokiGroup)
@@ -1174,6 +1315,7 @@ export function station(scene: T.Scene) {
       north(p)
       updateBridge3f(p)
       entrances(p)
+      details(p)
       tokiGroup.visible = p.y >= -1
       terrace(time,p)
     }

@@ -1,8 +1,9 @@
 import * as T from 'three'
+import type { ExhibitCue } from '../../../core/exhibit.ts'
 import type { RenderSettings } from '../../../core/resolution.ts'
 import { tessellate } from '../../../core/surface.ts'
 import { lostFlight } from './lostPropertyLayout.ts'
-import { within, inRing, contains, onRamp, rampY } from '../../../core/world.ts'
+import { contains, localPoint, onRamp, rampY } from '../../../core/world.ts'
 import {
   areas,
   obstacles,
@@ -10,6 +11,7 @@ import {
   fixtures,
   surfaces,
   clocks,
+  start,
   floorIndex,
   localRamps,
   type Pos,
@@ -21,7 +23,19 @@ import { deli } from './eastCourtLayout.ts'
 import { linksC, visionSite } from '../districts/east/linksLayout.ts'
 import { arcade } from '../districts/east/eastLayout.ts'
 import { furniture } from '../districts/south/sunLayout.ts'
-import { umekita } from '../layout.ts'
+import { atriumFlights, umekita } from '../layout.ts'
+import { platformAt, platforms } from '../rail/railProfiles.ts'
+import {
+  isUmekitaLighting,
+  laboPoint,
+  lampHeightLimit,
+  landmarkLighting,
+  litAreas,
+  resolveLightingZone,
+} from './lightingZones.ts'
+import { hourglassPosts, lampPlanters, TOKI_Y, turfZones } from './tokiPlazaLayout.ts'
+import { laboPiers, UMEKITA_B1_Y } from './umekitaLaboLayout.ts'
+import { fountainBoySpec } from './westGateLayout.ts'
 import { linkHall, liftWall, westBank } from './westTransferLayout.ts'
 import { canvas, random } from '../../../core/art.ts'
 
@@ -64,26 +78,73 @@ function bakeFloor(y: number, bounds: T.Box3) {
     function wash(x: number, z: number, r: number, color: string) {
       const g = c.createRadialGradient(x, z, 0, x, z, r)
       g.addColorStop(0, color)
-      g.addColorStop(1, '#ffaa4400')
+      g.addColorStop(1, color.slice(0, 7) + '00')
       c.fillStyle = g
       c.fillRect(x - r, z - r, 2 * r, 2 * r)
     }
-    if (y === 18) {
-      for (const clock of clocks) wash(clock.x, clock.z, 10, '#ffd781')
-      for (const hx of [-13.5, -4.5, 4.5, 13.5]) wash(hx, 37.5, 6.8, '#d49cffaa')
-      wash(12.2, -11.5, 9.5, '#ffca7a94')
-    }
-    for (const a of areas.filter(
-      (a) => a.y === y && ['hall', 'mall', 'underground', 'paid', 'gallery'].includes(a.style),
-    ))
+    for (const a of litAreas) {
+      if (a.y !== y || a.style === 'platform' || a.style === 'cinema') continue
       for (let x = a.x0 + 3; x < a.x1; x += 6)
-        for (let z = a.z0 + 4; z < a.z1; z += 8) if (contains(a, x, z)) wash(x, z, 4.8, '#ffe9c28a')
+        for (let z = a.z0 + 4; z < a.z1; z += 8) {
+          if (!contains(a, x, z)) continue
+          if (y < 0 && isUmekitaLighting(x, a)) wash(x, z, 4.8, '#dceeff92')
+          else if (a.style === 'plaza') wash(x, z, 5.4, '#fff2dc70')
+          else if (a.style === 'square') wash(x, z, 5.1, '#fff0d692')
+          else if (y === 0) wash(x, z, 4.8, '#fff6e68a')
+          else if (y === 3) wash(x, z, 4.8, '#fcf5ea8a')
+          else wash(x, z, 4.8, '#ffe9c28a')
+        }
+    }
+    // Follow each curved island's two canopy rows, not its bounding box.
+    for (const island of platforms) {
+      if (island.y !== y) continue
+      const pitch = y < 0 ? 5.6 : 6.2
+      for (let x = island.from + pitch / 2; x < island.to; ) {
+        const { width, yaw, z } = platformAt(island, x)
+        for (const side of [-1, 1]) {
+          const [u, v] = localPoint(x, z, yaw, 0, side * width * 0.24)
+          wash(u, v, Math.min(4.3, width * 0.47), y < 0 ? '#d6f0ff9a' : '#eaf3ff90')
+        }
+        x += pitch * Math.cos(yaw)
+      }
+    }
+    if (y === UMEKITA_B1_Y) {
+      for (const pier of laboPiers) {
+        const p = laboPoint(pier.u + 0.85, pier.v)
+        wash(p.x, p.z, 3.6, '#ffe2b888')
+      }
+    }
+    if (y === 0) {
+      // Central's longitudinal coves and the transverse vault at East Passage.
+      for (let z = -58; z < 46; z += 4) {
+        for (const x of [-11, 6.2]) wash(x, z, 4.3, '#ffebbe76')
+        for (const x of [-227.8, -216.5, -205.2]) wash(x, z, 3.2, '#ffe4bc74')
+        for (const x of [113, 120, 127]) wash(x, z, 3.5, '#fff8e96c')
+      }
+      for (let x = 11; x < 46; x += 4)
+        for (const z of [-13, 9]) wash(x, z, 4.5, '#ffe9bf76')
+      const boy = fountainBoySpec
+      for (const [u, color] of [[-1.1, '#78caff76'], [0, '#ffca7390'], [1.1, '#ff87a571']] as const) {
+        const [x, z] = localPoint(boy.x, boy.z, boy.yaw, u, boy.plaqueOffset)
+        wash(x, z, 2.65, color)
+      }
+    }
+    if (y === TOKI_Y) {
+      for (const clock of clocks) wash(clock.x, clock.z, 10, clock.gold ? '#ffd781' : '#c3e1ffcb')
+      for (const post of hourglassPosts) wash(post.x, post.z, 6.8, '#d49cffaa')
+      for (const lamp of lampPlanters) wash(lamp.x, lamp.z, 4.3, '#ffdc99a4')
+      for (const terrace of turfZones) {
+        if (terrace.kind !== 'cafe') continue
+        for (let x = terrace.x0; x < terrace.x1; x += 4)
+          for (const z of [terrace.z0, terrace.z1]) wash(x, z, 4.2, '#ffca7a94')
+      }
+    }
     if (y >= 60)
       for (const item of furniture) {
         if (y === item.y && item.kind !== 'table') wash(item.x, item.z, item.size * 1.96 + 1.16, '#ff9d42cd')
       }
     if (y === 6) {
-      for (const x of [-14.15, 6.65]) wash(x, -83, 13, '#fbe0b2c2')
+      for (const { to } of atriumFlights) if (to.y === y) wash(to.x, to.z - 0.6, 13, '#fbe0b2c2')
     }
   })
   texture.colorSpace = T.NoColorSpace
@@ -128,7 +189,7 @@ function cafeFloor(site: typeof express | typeof deli, lower = false) {
       float strip=fract(dot(floor(tile),vec2(.7573,.3672)));
       float fiber=sin(tile.x*18.+strip*2.+sin(tile.y*2.41+tile.x*2.3));
       diffuseColor.rgb*=vec3(.778,.392,.18)*(.725+.413*strip+.055*fiber);
-      glaze=.521;
+      glaze=0.;
       grout=.48;
       trim=0.;
       ${
@@ -324,7 +385,7 @@ function localFinish(y: number) {
       float band=float(mod(floor(groundPos.x/6.),2.)==0.&&fract(groundPos.x/6.)<.12);
       float grain=.95+.07*fract(dot(floor(tile),vec2(.613,.287)));
       diffuseColor.rgb*=mix(vec3(.86,.88,.91)*grain,vec3(.42,.45,.48),band);
-      glaze=.34;
+      glaze=0.;
       trim=0.;
     }else if(groundPos.x>= -64.0&&groundPos.x<=52.0&&groundPos.y>=56.5&&groundPos.y<=112.0&&!(groundPos.x> -12.0&&groundPos.x<6.0&&groundPos.y<62.0)){
       // South Gate Daimaru 3F: pale champagne-limestone salon tiles (#dfd7ca)
@@ -378,7 +439,7 @@ function localFinish(y: number) {
       float seam=fract(dot(plank,vec2(.2811,.236)));
       float grain=sin(groundPos.y*76.4+sin(groundPos.x*3.1))*(1.-smoothstep(.019,.046,fwidth(groundPos.y)));
       diffuseColor.rgb*=mix(vec3(.24,.115,.064),vec3(.54,.323,.211),seam*.72+.19+.059*grain);
-      glaze=.145;
+      glaze=0.;
     }else{
       tile=groundPos/vec2(.572,.586);
       float stone=fract(dot(floor(tile),vec2(.18,.357)));
@@ -388,6 +449,7 @@ function localFinish(y: number) {
         tile=groundPos/vec2(.145,1.26);
         tile.y+=.333*mod(floor(tile.x),3.);
         diffuseColor.rgb*=mix(vec3(.389,.136,.081),vec3(.76,.335,.155),fract(dot(floor(tile),vec2(.414,.265))));
+        glaze=0.;
       }
     }`
   if (y === 45)
@@ -407,7 +469,7 @@ function localFinish(y: number) {
       tile=groundPos/vec2(.205,1.88);
       tile.y+=mod(floor(tile.x),3.)*.333;
       diffuseColor.rgb*=vec3(.825,.604,.44);
-      glaze=.09;
+      glaze=0.;
     }`
   if (y === 33)
     return `
@@ -459,7 +521,7 @@ function localFinish(y: number) {
         float plank=fract(dot(floor(tile),vec2(.6137,.4219)));
         float fiber=sin(hk.x*54.+sin(hk.y*2.2+plank*4.));
         diffuseColor.rgb*=mix(vec3(.92,.77,.56),vec3(1.09,.95,.73),plank*.7+.2+.05*fiber);
-        glaze=.32;
+        glaze=0.;
         grout=.56;
         trim=0.;
       }else{
@@ -510,7 +572,7 @@ function localFinish(y: number) {
         float plank=fract(dot(floor(tile),vec2(.6137,.4219)));
         float grain=sin(groundPos.y*58.+sin(groundPos.x*2.4+plank*4.));
         diffuseColor.rgb*=mix(vec3(.72,.52,.33),vec3(.93,.71,.46),plank*.72+.18+.05*grain);
-        glaze=.34;
+        glaze=0.;
         grout=.62;
         trim=0.;
       }
@@ -526,12 +588,13 @@ function localFinish(y: number) {
     }else if(groundPos.x>180.){
       vec2 market=${floorAxis(arcade)};
       tile=market/.646;
+      glaze=.49;
       if(market.y>66.7&&market.x< -22.){
         tile=market/vec2(.174,1.144);
         tile.y+=.5*mod(floor(tile.x),2.);
         diffuseColor.rgb*=vec3(.827,.564,.334);
+        glaze=0.;
       }
-      glaze=.49;
     }else if(groundPos.x>100.){
       tile=groundPos/vec2(.601,.407);
       tile.x+=mod(floor(tile.y),2.)*.5;
@@ -558,7 +621,7 @@ function localFinish(y: number) {
       // LUCUA 1100 B1F cool light-grey matte retail tile (#cfd2d5)
       tile=(groundPos-vec2(-112.,-104.))/.60;
       diffuseColor.rgb*=vec3(.99,1.03,1.08);
-      glaze=.26;
+      glaze=0.;
       grout=.84;
       trim=0.;
     }else if(groundPos.x>= -58.5&&groundPos.x< -16.0&&groundPos.y>=63.5&&groundPos.y<=122.5){
@@ -620,9 +683,9 @@ function localFinish(y: number) {
     }else if(groundPos.x>199.&&groundPos.x<344.&&abs(groundPos.y-29.45-max(0.,groundPos.x-296.)*.224)<4.79){
       vec2 lane=vec2(groundPos.x,groundPos.y-29.45-max(0.,groundPos.x-296.)*.224);
       tile=lane/.608;
-      float trim=step(.427,abs(fract(tile.x/7.)-.5))+step(3.21,abs(lane.y));
-      diffuseColor.rgb*=mix(vec3(.97,.959,.952),vec3(.265,.23,.212),min(trim,1.));
-      glaze=.54;
+      float laneTrim=max(step(.427,abs(fract(tile.x/7.)-.5)),step(3.21,abs(lane.y)));
+      diffuseColor.rgb*=mix(vec3(.97,.959,.952),vec3(.265,.23,.212),laneTrim);
+      glaze=.54*(1.-laneTrim);
     }else if(hankyu.x> -67.&&hankyu.x<42.&&hankyu.y>8.&&hankyu.y<138.&&groundPos.y>34.){
       tile=hankyu/vec2(.672,.672);
       diffuseColor.rgb*=vec3(1.052,.99,.942);
@@ -656,7 +719,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         polish.push(
           a.style === 'cinema'
             ? 0
-            : ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck'].includes(a.style)
+            : ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck', 'roofGarden'].includes(a.style)
               ? 0.04
               : 1,
         )
@@ -726,7 +789,11 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         vec2 mortar=(1.-smoothstep(vec2(0.),vec2(.006)+width,edge))*(.006/(.006+width));
         mortar=mix(mortar,vec2(.006),smoothstep(.4,1.,width));
         float seam=max(mortar.x,mortar.y);
-        diffuseColor.rgb*=1.-grout*.31*seam-.24*finish*glaze*trim;
+        float tileRoughJitter = (fract(sin(dot(floor(tile), vec2(127.1, 311.7))) * 43758.5453) - 0.5) * 0.14;
+        float floorRoughBias = tileRoughJitter;
+        float floorSeam = seam * grout;
+        diffuseColor.rgb*=1.-.31*floorSeam-.24*finish*glaze*trim;
+        floorSeam = max(floorSeam, trim);
         vec2 spillUV=(groundPos*spillTransform.z+spillTransform.xy)/vec2(textureSize(spill,0));
         diffuseColor.rgb*=texture2D(spill,spillUV).rgb*1.52;
         ${
@@ -751,12 +818,25 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         `,
           )
           .replace(
+            '#include <roughnessmap_fragment>',
+            `#include <roughnessmap_fragment>
+        roughnessFactor = clamp(roughnessFactor + floorRoughBias * finish, 0.14, 0.96);
+        roughnessFactor = mix(roughnessFactor, 0.94, clamp(floorSeam * 1.15, 0.0, 1.0));
+        float stonePolish = smoothstep(0.08, 0.24, min(finish, glaze));
+        roughnessFactor = mix(max(roughnessFactor, 0.78), roughnessFactor, stonePolish);`,
+          )
+          .replace(
+            '#include <normal_fragment_maps>',
+            T.ShaderChunk.normal_fragment_maps.replace('normalScale', '(normalScale * mix(0.12, 1.0, stonePolish))'),
+          )
+          .replace(
             '#include <opaque_fragment>',
             `
         #include <opaque_fragment>
-        if(strength>.0 && finish>.1 && glaze>0.){
-          float fresnel=pow(1.-abs(dot(normalize(vViewPosition),normal)),3.);
-          gl_FragColor.a=-glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4);
+        float reflectionMask = 1.0 - clamp(floorSeam * 1.25, 0.0, 1.0);
+        if (strength > 0.0 && finish > 0.1 && glaze > 0.0 && (1.0 - floorSeam) > 0.15 && reflectionMask > 0.0) {
+          float fresnel=pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),3.);
+          gl_FragColor.a=-glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4)*reflectionMask;
         }`,
           )
     }
@@ -779,12 +859,84 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
     return on ? y : null
   }
 }
+
+function stationEnvironment() {
+  const width = 512, height = 256
+  const data = new Uint16Array(width * height * 4)
+  const half = T.DataUtils.toHalfFloat
+  const opaque = half(1)
+  function pixel(x: number, y: number, r: number, g: number, b: number) {
+    const i = (y * width + x) * 4
+    data[i] = half(r)
+    data[i + 1] = half(g)
+    data[i + 2] = half(b)
+    data[i + 3] = opaque
+  }
+
+  // DataTexture is unflipped: v=0 is the nadir, v=1 the zenith.
+  const horizon = height / 2
+  for (let y = 0; y < height; y++) {
+    const elevation = Math.sin(Math.PI * ((y + 0.5) / height - 0.5))
+    const glow = (1 - Math.abs(elevation)) ** (elevation > 0 ? 2 : 5)
+    for (let x = 0; x < width; x++) {
+      if (elevation > 0) pixel(x, y, 0.04 + 0.51 * glow, 0.08 + 0.4 * glow, 0.22 + 0.4 * glow)
+      else {
+        const bounce = 0.04 * (1 + elevation) * Math.cos(8 * Math.PI * (x + 0.5) / width)
+        pixel(x, y, 0.12 + glow * 0.43 + bounce, 0.11 + glow * 0.37, 0.14 + glow * 0.48 - bounce)
+      }
+    }
+  }
+
+  const rng = random(141)
+  for (let x = 0; x < width; x += 16) {
+    const roof = horizon + 5 + Math.floor(21 * rng())
+    const w = 7 + Math.floor(8 * rng())
+    const gold = rng() < 0.58
+    for (let y = horizon - 4; y < roof; y++) {
+      const band = y % 3 === 0
+      for (let col = 0; col < w; col++) {
+        if (band && col % 3 && rng() < 0.76) {
+          const l = 1.4 + 1.2 * rng()
+          if (gold) pixel(x + col, y, l, l * 0.76, l * 0.42)
+          else pixel(x + col, y, l * 0.51, l * 0.86, l)
+        } else pixel(x + col, y, 0.045, 0.069, 0.12)
+      }
+    }
+  }
+
+  // Project straight canopy strips onto the sphere. The near and far
+  // banks have different angular widths and alternate colour temperatures.
+  for (let x = 0; x < width; x++) {
+    const azimuth = (x % 128) - 63.5
+    if (Math.abs(azimuth) > 54 || x % 32 < 2) continue
+    const cos = Math.cos(azimuth * Math.PI / height)
+    for (const slope of [0.66, 1.8]) {
+      const y = horizon + Math.round(Math.atan(slope * cos) * height / Math.PI)
+      const warm = (x < 128 || (x >= 256 && x < 384)) === (slope > 1)
+      for (let dy = -1; dy <= (slope > 1 ? 2 : 1); dy++) {
+        if (warm) pixel(x, y + dy, 6.5, 5.55, 4.12)
+        else pixel(x, y + dy, 3.2, 4.12, 4.85)
+      }
+    }
+  }
+  const env = new T.DataTexture(data, width, height, T.RGBAFormat, T.HalfFloatType)
+  env.mapping = T.EquirectangularReflectionMapping
+  env.wrapS = T.RepeatWrapping
+  env.colorSpace = T.LinearSRGBColorSpace
+  env.minFilter = env.magFilter = T.LinearFilter
+  env.generateMipmaps = false
+  env.needsUpdate = true
+  return env
+}
+
 export function light(scene: T.Scene, viewport?: RenderSettings) {
-  scene.fog = new T.FogExp2(0x192137, 0.00187)
-  const hemi = new T.HemisphereLight(0xbacfef, 0xd4ad9f, 1.45)
-  const sun = new T.DirectionalLight(0xffce99, 1.48)
+  const initial = resolveLightingZone(start, false)
+  const fog = new T.FogExp2(initial.fogColor, initial.fogDensity)
+  scene.fog = fog
+  const hemi = new T.HemisphereLight(...initial.hemi)
+  const sun = new T.DirectionalLight(...initial.sun)
   sun.position.set(-86, 60, -43)
-  const fill = new T.DirectionalLight(0x9bbdff, 0.87)
+  const fill = new T.DirectionalLight(...initial.fill)
   fill.position.set(34, 68, 57)
   sun.castShadow = true
   sun.shadow.mapSize.set(4096, 4096)
@@ -824,83 +976,47 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
   sky.renderOrder = -20
   sky.frustumCulled = false
   scene.add(sky)
-  const env = canvas(1024, 512, (c) => {
-    const rng = random(141)
-    const g = c.createLinearGradient(0, 0, 0, 512)
-    ;['#08112c', '#23335a', '#9e99a7', '#464150', '#212432'].forEach((s, i) => g.addColorStop(i / 4, s))
-    c.fillStyle = g
-    c.fillRect(0, 0, 1024, 512)
-    for (let x = 0; x < 1024; x += 28) {
-      const y = 96 + rng() * 137
-      c.fillStyle = '#1f2c40'
-      c.fillRect(x, y, 27, 292 - y)
-      for (let v = y + 5; v < 285; v += 10)
-        for (let dx = 1; dx < 26; dx += 8) {
-          c.fillStyle = rng() < 0.56 ? '#faf0cb' : '#495267'
-          c.fillRect(x + dx, v, 6, 5)
-        }
-      if (rng() < 0.5) {
-        c.fillStyle = rng() < 0.5 ? '#ffd19a' : '#b1cfeb'
-        c.fillRect(x, 264, 23, 25)
-      }
-    }
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = '#fff9e0'
-      c.fillRect(29 + i * 256, 45, 115, 24)
-      c.fillRect(205 + i * 256, 98, 18, 125)
-    }
-  })
-  env.mapping = T.EquirectangularReflectionMapping
-  scene.environment = env
-  scene.environmentIntensity = 0.34
+  scene.environment = stationEnvironment()
+  scene.environmentIntensity = initial.envIntensity
   const lamps = Array.from({ length: 4 }, () => {
-    const lamp = new T.PointLight(0xffe3be, 0, 12, 2)
+    const lamp = new T.PointLight(initial.point[0], 0, 12, 2)
     scene.add(lamp)
     return lamp
   })
-  const cool = new T.Color(0x91acfa),
-    warm = new T.Color(0xffeed8)
-  const interior = areas.filter((a) =>
-    [
-      'mall',
-      'hall',
-      'paid',
-      'underground',
-      'bridge',
-      'shop',
-      'subway',
-      'atrium',
-      'platform',
-      'gallery',
-      'cinema',
-    ].includes(a.style),
-  )
-  let inside = 0,
-    prev = 0
+  const accents = landmarkLighting(scene)
+  const key = new T.Color(), alternate = new T.Color(), tint = new T.Color()
+  let prev: number | undefined
+  let shelter = 1, height = initial.pointHeight, power = initial.point[2]
   const lightOffset = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3()
-  return (time: number, p: Pos, inCar = false) => {
+  return (time: number, p: Pos, inCar = false, exhibit?: ExhibitCue) => {
     if (viewport) {
       const size = viewport.fast ? 1024 : viewport.width * viewport.height > 4_000_000 ? 4096 : 2048
       sun.shadow.mapSize.set(size, size)
       sun.shadow.radius = 2.7 * size / 4096
     }
-    const floor = levels[floorIndex(p.y, p)]
-    const northApron = floor === 6 && p.z >= -112 && p.z < -100 && Math.abs(p.x) < 16
-    const closed =
-      inCar ||
-      p.y < 0 ||
-      northApron ||
-      interior.some((a) => a.y === floor && within(a, p.x, p.z) && (!a.ring || inRing(a.ring, p.x, p.z)))
-    inside = T.MathUtils.damp(inside, Number(closed), 4.5, Math.max(0, time - prev))
+    const zone = resolveLightingZone(p, inCar)
+    const dt = prev === undefined ? Infinity : Math.max(0, time - prev)
     prev = time
-    hemi.intensity = 0.62 + inside * 0.82
-    hemi.color.copy(cool).lerp(warm, inside)
-    hemi.groundColor.set(0x8b7372).lerp(new T.Color(0xc0b4a6), inside)
-    fill.intensity = 0.34 + inside * 0.31
-    sun.intensity = 0.55 + inside * 0.65
-    sun.color.set(0xffd4b2).lerp(warm, inside)
+    const blend = T.MathUtils.damp(0, 1, 4.5, dt)
+    hemi.color.lerp(tint.setHex(zone.hemi[0]), blend)
+    hemi.groundColor.lerp(tint.setHex(zone.hemi[1]), blend)
+    hemi.intensity = T.MathUtils.lerp(hemi.intensity, zone.hemi[2], blend)
+    sun.color.lerp(tint.setHex(zone.sun[0]), blend)
+    sun.intensity = T.MathUtils.lerp(sun.intensity, zone.sun[1], blend)
+    fill.color.lerp(tint.setHex(zone.fill[0]), blend)
+    fill.intensity = T.MathUtils.lerp(fill.intensity, zone.fill[1], blend)
+    fog.color.lerp(tint.setHex(zone.fogColor), blend)
+    fog.density = T.MathUtils.lerp(fog.density, zone.fogDensity, blend)
+    scene.environmentIntensity = T.MathUtils.lerp(scene.environmentIntensity, zone.envIntensity, blend)
+    key.lerp(tint.setHex(zone.point[0]), blend)
+    alternate.lerp(tint.setHex(zone.point[1]), blend)
+    power = T.MathUtils.lerp(power, zone.point[2], blend)
+    height = T.MathUtils.lerp(height, zone.pointHeight, blend)
+    accents(time, dt, p, inCar, exhibit)
+
     // Snap in light space using the actual texel size, including on stairs.
-    lightOffset.set(-19 + inside * 11, 26, -14 + inside * 7)
+    shelter = T.MathUtils.lerp(shelter, zone.id === 'outdoorDusk' ? 0 : 1, blend)
+    lightOffset.set(-19 + shelter * 11, 26, -14 + shelter * 7)
     right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
     up.crossVectors(lightOffset, right).normalize()
     const centre = sun.target.position.set(p.x, p.y, p.z)
@@ -909,18 +1025,20 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
     centre.addScaledVector(right, Math.round(u / pitch) * pitch - u)
     centre.addScaledVector(up, Math.round(v / pitch) * pitch - v)
     sun.position.copy(centre).add(lightOffset)
-    sun.shadow.camera.near = 1 + inside * 22.9
+    sun.shadow.camera.near = 1 + shelter * 22.9
     sun.shadow.camera.updateProjectionMatrix()
     // Four active local pools. Blend away the trailing edge before changing
     // the grid cell, instead of creating a light for every luminaire.
     const gx = p.x / 6 - 0.5,
       gz = p.z / 8 - 0.5
+    const ceiling = Math.min(height, lampHeightLimit(zone, p.x, p.z))
     for (let i = 0; i < lamps.length; i++) {
-      const lamp = lamps[i],
-        u = Math.floor(gx) + (i % 2),
-        v = Math.floor(gz) + (i >> 1)
+      const u = Math.floor(gx) + (i % 2), v = Math.floor(gz) + (i >> 1)
+      const lamp = lamps[(u & 1) + 2 * (v & 1)]
       let weight = (1 - Math.abs(gx - u)) * (1 - Math.abs(gz - v))
-      lamp.position.set(3 + 6 * u, p.y + 3.46, 4 + 8 * v)
+      const x = 3 + 6 * u, z = 4 + 8 * v
+      const h = Math.min(ceiling, lampHeightLimit(zone, x, z))
+      lamp.position.set(x, p.y + h, z)
       // The next vertical cell can fall directly on a diagonal belt.
       // Fade its contribution before the metal treads intersect the lamp.
       const q = lamp.position
@@ -928,8 +1046,9 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
         if (!onRamp(r, q.x, q.z, 0.22)) continue
         weight *= T.MathUtils.smoothstep(Math.abs(q.y - rampY(r, q.x, q.z)), 0.67, 2.13)
       }
-      lamp.color.set((u + v) % 3 === 0 ? 0xffffed : 0xffdfad)
-      lamp.intensity = weight * (12 + inside * 24)
+      lamp.color.copy((u + v) % 3 === 0 ? key : alternate)
+      // Preserve illuminance when a low slab cuts the damped height short.
+      lamp.intensity = weight * power * (h / height) ** 2
     }
   }
 }

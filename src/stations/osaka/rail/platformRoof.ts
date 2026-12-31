@@ -1,10 +1,12 @@
 import * as T from 'three'
-import { Batch, moduleCanvas, glow, label, solid, steel, warm, type Color } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glow, label, rod16, solid, steel, warm, type Color } from '../../../core/art.ts'
 import { localPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { westDeckFor, umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
 import { fenceSpans } from '../station/flightEdges.ts'
+import { coveWash, umekitaLight } from '../station/jrOptics.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { undergroundBoardXs } from './railProfiles.ts'
 import { JR, JR_LINES, signMaterial, type JrLineCode } from '../signage/index.ts'
 import { platformAt, platformPosts, stationSign, tracks, type Platform } from './rail.ts'
@@ -51,10 +53,11 @@ export class Bay extends Batch {
     c: Color,
     m?: T.Material,
     rect = false,
+    smooth = false,
   ) {
     const a = this.at(x, z),
       b = this.at(X, Z)
-    super.pipe(a[0], y, a[1], b[0], Y, b[1], d, c, m, rect)
+    super.pipe(a[0], y, a[1], b[0], Y, b[1], d, c, m, rect, smooth)
   }
 }
 
@@ -155,6 +158,31 @@ const louvres = new T.MeshStandardMaterial({
 })
 
 type Cover = 'open' | 'glass' | 'vault' | 'bridge' | 'west' | 'north'
+
+const dome = new T.SphereGeometry(0.5, 16, 6, 0, 2 * Math.PI, Math.PI / 2, Math.PI / 2)
+dome.name = 'Canopy CCTV dome'
+
+// The outboard ends of the cross-member remain continuous even beside stair
+// wells. Swap shoulders each time so neither PA nor CCTV shadows the lamp run.
+function wingFittings(b: Bay, half: number, side: number) {
+  const { paintedSteel, perforatedMetal } = jrPbr()
+  const z = side * (half - 0.62)
+  const pitch = 0.26
+  const body = 0x262c32
+  b.block(0, 4.59, z, 0.206, 0.036, 0.31, slate, steel)
+  for (const d of [-1, 1]) {
+    const x = d * 0.181
+    b.pipe(d * 0.046, 4.58, z, x, 4.34, z, 0.042, aluminium, steel, true)
+    b.block(x, 4.298, z, 0.259, 0.244, 0.407, body, paintedSteel, 0, 0, -d * pitch)
+    b.block(x + d * 0.133 * Math.cos(pitch), 4.298 - 0.133 * Math.sin(pitch), z,
+      0.012, 0.207, 0.366, 0x808c93, perforatedMetal, 0, 0, -d * pitch)
+  }
+  b.block(0, 4.586, -z, 0.226, 0.044, 0.226, aluminium, steel)
+  b.block(0, 4.524, -z, 0.21, 0.086, 0.21, 0xebece7, paintedSteel, 0, 0, 0, rod16)
+  b.block(0, 4.477, -z, 0.198, 0.024, 0.198, charcoal, steel, 0, 0, 0, rod16)
+  b.block(0, 4.469, -z, 0.168, 0.166, 0.168, 0x172432, steel, 0, 0, 0, dome)
+  b.pipe(0.043 * side, 4.427, -z, 0.065 * side, 4.406, -z, 0.042, 0x517896, steel, false, true)
+}
 
 function glassWing(b: Bay, l: number, s: number, gap: number, cover: number) {
   const v = (s * (cover + gap)) / 2
@@ -373,7 +401,9 @@ function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayI
     if (gap) b.block(0, crown - 0.18, s * gap, l + 0.087, 0.377, 0.116, aluminium)
     b.block(0, 4.564, s * rail, l + 0.094, 0.18, 0.921, 0x535a5d)
     b.block(0, 4.506, s * (rail - 0.165), l + 0.086, 0.246, 0.145, 0xdce2e0)
-    b.block(0, 4.432, s * (rail + 0.199), l - 0.027, 0.086, 0.323, 0xe9f8ff, glow)
+    const lightZ = s * (rail + 0.199)
+    b.block(0, 4.432, lightZ, l - 0.027, 0.086, 0.323, 0xffffff, umekitaLight)
+    b.block(0, 4.415, lightZ, l, 1.12, 1, 0xffffff, coveWash, 0, Math.PI / 2, 0, pane)
     b.block(0, 4.428, s * (rail + 0.024), l + 0.077, 0.095, 0.032, aluminium, steel)
     b.block(0, 4.436, s * (rail - 0.343), l + 0.034, 0.154, 0.233, 0xffffff, louvres)
     b.block(0, 4.612, s * (half - 0.16), l + 0.038, 0.125, 0.834, 0xbcbfbd)
@@ -653,8 +683,29 @@ function platformExtensions(b: Bay, p: Platform) {
   }
 }
 
-function uprights(b: Bay, p: Platform) {
-  for (const f of platformPosts.filter((f) => f.number === p.number)) {
+function downspout(b: Bay, half: number, offset: number) {
+  const { paintedSteel } = jrPbr()
+  const iron = 0x414b50, x = 0.231
+  for (const s of [-1, 1]) {
+    const z = s * (half + 0.32) - offset
+    b.block(x, 4.603, z, 0.156, 0.18, 0.17, slate, steel)
+    b.pipe(x, 4.664, z, x, 4.615, 0, 0.066, iron, paintedSteel, false, true)
+  }
+  b.pipe(x, 0, 0, x, 4.646, 0, 0.096, iron, paintedSteel, false, true)
+  b.block(x, 0.044, 0, 0.153, 0.088, 0.153, charcoal, steel, 0, 0, 0, rod16)
+  b.block(x, 0.176, 0, 0.128, 0.199, 0.128, iron, paintedSteel, 0, 0, 0, rod16)
+  for (const y of [0.276, 1.24, 2.53, 3.81]) {
+    b.block(x, y, 0, 0.119, 0.046, 0.119, slate, steel, 0, 0, 0, rod16)
+    b.block(0.18, y, 0, 0.055, 0.038, 0.147, slate, steel)
+  }
+  // Turn the cleanout along the flange, not out into the walking lane.
+  b.pipe(x, 0.464, 0, x, 0.582, 0.118, 0.081, iron, paintedSteel, false, true)
+  b.pipe(x, 0.575, 0.111, x, 0.6, 0.136, 0.108, slate, steel, false, true)
+  b.block(x, 0.605, 0.141, 0.037, 0.024, 0.037, aluminium, steel, 0, Math.PI / 4)
+}
+
+function uprights(b: Bay, p: Platform, posts: typeof platformPosts) {
+  for (const f of posts) {
     b.origin = f
     const paint = f.x < -147 ? 0xe0dfd8 : 0x82898c
     b.block(0, 2.399, 0, 0.316, 4.798, 0.354, paint, steel)
@@ -673,16 +724,8 @@ function uprights(b: Bay, p: Platform) {
     }
     b.block(0, 4.723, 0, 0.206, 0.216, f.width - 0.295, paint, steel)
     b.block(0, 4.61, 0, 0.285, 0.045, f.width - 0.318, aluminium, steel)
-    // Canopy rainwater collector leaders & vertical galvanized downspout on +X post face.
-    const half = f.width * 0.5
-    for (const s of [-1, 1]) {
-      b.pipe(0.195, 4.56, s * (half + 0.24), 0.195, 4.44, s * 0.14, 0.064, 0x667074, steel)
-      b.block(0.195, 4.54, s * (half + 0.24), 0.16, 0.14, 0.18, slate, steel)
-    }
-    b.pipe(0.195, 0.28, 0, 0.195, 4.48, 0, 0.072, 0x687276, steel)
-    for (const cy of [1.25, 2.5, 3.75]) {
-      b.block(0.192, cy, 0, 0.095, 0.045, 0.105, charcoal, steel)
-    }
+    const offset = (f.z - platformAt(p, f.x).z) / Math.cos(f.yaw)
+    downspout(b, f.width / 2, offset)
   }
 }
 
@@ -694,6 +737,8 @@ export function canopy(b: Bay, p: Platform) {
   const lift = bridgeLifts.find((l) => l.platform === p.number)
   const shaft = umekitaPlatformLifts.find((l) => l.platform === p.number)
   const boards = below ? undergroundBoardXs(p.number) : []
+  const posts = platformPosts.filter(f => f.number === p.number)
+  let nextFitting = p.from + 5, shoulder = 1
   let i = 0
   const span = (from: number, to: number, kind: Cover | 'tunnel') => {
     const count = Math.ceil((to - from) / (below ? 4.25 : 6.23))
@@ -740,6 +785,12 @@ export function canopy(b: Bay, p: Platform) {
       steelwork(b, effectiveKind, l, half, gap, acousticBridge, liftBay)
       if (kind === 'bridge' && p.number === 1) loopCeiling(b, l, gap, j, loopSoffitY)
       else if (kind === 'bridge' && !gap && (j === 1 || j === 6)) platformFittings(b, 5.058, j === 1 ? 1 : -1, 1.22)
+      else if (kind !== 'bridge' && f.x >= nextFitting && half - gap > 1 &&
+        posts.every(post => Math.abs(post.x - f.x) > 0.72)) {
+        wingFittings(b, half, shoulder)
+        shoulder *= -1
+        nextFitting = f.x + 16
+      }
       if (p.number === 11) northWall(b, half, l, i, kind === 'west', kind === 'west' && j === count - 1)
     }
   }
@@ -760,6 +811,7 @@ export function canopy(b: Bay, p: Platform) {
         x1 = deck.x0 + ((j + 1) * (p.from - deck.x0)) / count
       b.origin = { x: (x0 + x1) / 2, z: centerZ, yaw: 0 }
       steelwork(b, 'west', x1 - x0, half, 0)
+      if (j === Math.floor(count / 2)) wingFittings(b, half, -shoulder)
     }
   }
   span(p.from, -147, 'west')
@@ -797,7 +849,7 @@ export function canopy(b: Bay, p: Platform) {
       }
     }
   }
-  uprights(b, p)
+  uprights(b, p, posts)
   pillarDirections(b, p)
   platformExtensions(b, p)
 }
