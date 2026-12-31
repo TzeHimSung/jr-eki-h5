@@ -70,6 +70,7 @@ export const upper: Point[] = [
   [48.2, 121.07],
   [-63.9, 121.6],
 ]
+const westThreshold = { z: 78.5, width: 6.11 }
 building(origin, doors, 0, [
   [0, -7.4, 24.37],
   [0, 13.86, 12.8],
@@ -79,8 +80,10 @@ building(origin, doors, 0, [
   [3, 40.3, 5.32],
   [7, centralSouthDoorOpening.x, centralSouthDoorOpening.width],
   [11, -35.34, 8.16],
-  [12, 78.5, 6.11],
+  [12, westThreshold.z, westThreshold.width],
 ])
+// Keep the actual (slightly skew) facade normal for the sliding tracks.
+export const granviaWest = southEdges.find(p => p.open && p.z === westThreshold.z)!
 building(origin, upper, 6, [
   [2, 0, 10.21],
   [7, 115.01, 8.47],
@@ -89,6 +92,9 @@ building(origin, upper, 6, [
 ])
 // Both glazed perimeters rise to the transom, not the default 2.4 m.
 for (const pane of south.fixtures) pane.height = 4.63
+export const westArcade = [65.72, 70.91, 86.53, 93.26, 100.24].map(z =>
+  ({ x: -59.244, z, width: 0.48, depth: 0.78, height: 4.62 }))
+for (const p of westArcade) g.block(0, p.x, p.z, p.width, p.depth, 0, p.height)
 g.polygon(0, envelope, 'square')
 g.floor(0, -64.3, 114.2, 58.1, 138, 'square')
 g.passage(
@@ -142,22 +148,12 @@ g.passage(
   ],
   7.91,
 )
-g.passage(
-  0,
-  [
-    [8, 124.11],
-    [8, 138.2],
-  ],
-  10,
-)
-g.passage(
-  0,
-  [
-    [-20.4, 123.5],
-    [-20.6, 138.2],
-  ],
-  9.6,
-)
+// North ends of w330561971/2. The tactile spine at -6 ends in the
+// plaza; it is not a third painted crossing.
+export const hanshinApproaches = [{ x: -20.6, z: 138.2 }, { x: 8, z: 138.2 }]
+const [westApproach, eastApproach] = hanshinApproaches
+g.passage(0, [[8, 124.11], [eastApproach.x, eastApproach.z]], 10)
+g.passage(0, [[-20.4, 123.5], [westApproach.x, westApproach.z]], 9.6)
 g.passage(
   0,
   [
@@ -316,12 +312,16 @@ export const beds = [
   [32.27, 121.18, 6.07, 1.24],
 ]
 for (const [x, z, w, d] of beds) g.block(0, x, z, w, d)
-export const roofPiers: Point[] = [
-  [-137, 101.4],
-  [-114.22, 101.51],
-  [-89.56, 106.85],
-  [-71.45, 111.69],
-]
+// The two road spans bear on the verges. The one in the middle of
+// the taxi loop gets a raised, non-walkable island, not a new shortcut.
+function bearing(x: number): Point {
+  const i = skyway.findIndex(p => p[0] >= x)
+  const [a, b] = skyway[i - 1], [c, d] = skyway[i]
+  return [x, b + (d - b) * (x - a) / (c - a)]
+}
+export const taxiBearing = bearing(-89.56)
+export const bearingIsland = g.block(0, ...taxiBearing, 3.31, 2.52, 0, 0.24)
+export const roofPiers = [bearing(-174.1), bearing(-139.12), bearing(-115.46), taxiBearing, bearing(-70.34)]
 for (const [x, z] of roofPiers) g.block(0, x, z, 1.39, 1.23, 0, 5.44)
 
 const watches = stationLeases.southTimepieces.stores

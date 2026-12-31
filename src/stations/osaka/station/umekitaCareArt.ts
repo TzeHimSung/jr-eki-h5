@@ -1,5 +1,6 @@
 import type * as T from 'three'
 import { Batch, glow, label, solid, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { glaze } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
 import { drawPictogram, signMaterial, type Ink } from '../signage/index.ts'
@@ -47,10 +48,10 @@ function entranceGuide(b: Batch) {
   tactile(b, u, v, mapX + 0.19, v)
   tactile(b, mapX, v - 0.19, mapX, stop + 0.19)
   for (const z of [v, stop]) {
-    b.block(mapX, 0.022, z, 0.38, 0.018, 0.38, 0xe5b432)
+    b.block(mapX, 0.022, z, 0.38, 0.018, 0.38, 0xf1f432, jrPbr().tactilePbr)
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
       const x = mapX + i * 0.068, pz = z + j * 0.068
-      b.pipe(x, 0.031, pz, x, 0.043, pz, 0.033, 0xffdb58)
+      b.pipe(x, 0.031, pz, x, 0.043, pz, 0.033, 0xffff58, jrPbr().tactilePbr)
     }
   }
   const map = signMaterial('umekita-care-guide', 0.8, 0.76, (c, w, h) => {

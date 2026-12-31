@@ -1,4 +1,4 @@
-import { orientedRect, type Point, type Spawn } from '../../../core/world.ts'
+import { localPoint, orientedRect, type Point, type Spawn } from '../../../core/world.ts'
 import { floorplan } from '../../../kit/floorplan.ts'
 import { addWestCare, westCare, westCareSolids } from './westCareLayout.ts'
 import { addUmest, umestUnitNames, viaductShop, westFareRuns } from './westGateArcadeLayout.ts'
@@ -17,7 +17,7 @@ export { westFareRuns, westPaidOutline } from './westGateArcadeLayout.ts'
 // Verified 2026-12-15 real-world fact checks & baked city topology:
 // 1. "THE FOUNTAIN BOY" is Hirohiko Araki's 2024-07-31 Ø1.98 m LED-backlit
 //    stained-glass disc inside a matte-black sphere + inlaid brushed-stainless
-//    floor plaque fronting JR Osaka Station West Gate (not a bronze statue).
+//    floor plaque inside the INOGATE 1F entrance hall.
 // 2. The two north-window counters sell on both sides of the ticket
 //    line. The seating, Akafuku and all five viaduct stores are public.
 //    The paid wall follows the backs of the shops below the stairs.
@@ -27,7 +27,6 @@ export const WEST_GATE_Y = 0
 export const WEST_CEILING_Y = 4.05
 
 export type WestBoxKind =
-  | 'fountainBoy'
   | 'umestNorthWing'
   | 'marblePier'
   | 'pillarSheetUnpaid'
@@ -110,18 +109,17 @@ export type WestStaffSpec = {
 export const PILLAR_SHEET_W = 1.012
 export const PILLAR_SHEET_H = 2.785
 
-// ── 1. Hirohiko Araki "THE FOUNTAIN BOY" Landmark (West Gate Plaza) ──
-// Centered straight ahead of JR West Gate (x=-201, z=-5) in the wide-open
-// forecourt plaza between x=-232 wall and x=-215 artPillars spine.
+// The face, inlay and viewing position share the same local +Z axis.
+const fountain = { x: -232.84, z: -73.17, yaw: -0.61, plaqueOffset: 2.59 } as const
+const [plaqueX, plaqueZ] = localPoint(fountain.x, fountain.z, fountain.yaw, 0, fountain.plaqueOffset)
+const fountainView = localPoint(fountain.x, fountain.z, fountain.yaw, 0, 3.32)
 export const fountainBoySpec = {
-  x: -222.0,
-  z: -5.0,
+  ...fountain,
   sphereRadius: 1.24,
   discDiameter: 1.98,
-  yaw: Math.PI / 2, // Faces East (+X) directly toward JR Osaka Station West Gate
-  plaqueX: -219.1,
-  plaqueZ: -5.0,
-  plaqueSize: 1.12,
+  plaqueX,
+  plaqueZ,
+  plaqueSize: 0.9,
 } as const
 
 // ── 2. Relocated Eki Marche Osaka UMEST Tenants (Verified 2026-12-15) ──
@@ -554,16 +552,6 @@ export const westPlazaKioskSpec = {
 
 // ── 6. Unified Collision Solids Array ──
 export const westGateSolids: readonly WestSolidBox[] = [
-  // Hirohiko Araki "THE FOUNTAIN BOY" sphere + plinth (floor plaque at x=-219.1 stays walkable!)
-  {
-    id: 'fountainBoySphere',
-    x0: fountainBoySpec.x - 1.35,
-    x1: fountainBoySpec.x + 1.35,
-    z0: fountainBoySpec.z - 1.35,
-    z1: fountainBoySpec.z + 1.35,
-    h: 2.6,
-    kind: 'fountainBoy',
-  },
   // Exterior West Gate marble+teal framing piers & digital info totem
   ...westExtGatePiers.map((p) => ({ ...p, kind: 'marblePier' as const })),
   { ...westPlazaKioskSpec, kind: 'plazaKiosk' },
@@ -725,10 +713,11 @@ export const westGateStaff: readonly WestStaffSpec[] = [
 
 // ── 9. Meeting / Admiring Points (all strictly on verified clear walkable floor) ──
 export const westGateMeetingPoints: readonly Spawn[] = [
-  // Visitors admiring Hirohiko Araki's THE FOUNTAIN BOY & floor plaque
-  { x: -218.2, y: 0, z: -5.0, yaw: -Math.PI / 2 },
-  { x: -218.7, y: 0, z: -3.2, yaw: -Math.PI * 0.65 },
-  { x: -218.7, y: 0, z: -6.8, yaw: -Math.PI * 0.35 },
+  // Leave the inlay, sightline and both lobby door openings clear.
+  ...[-1.72, 1.72].map((u) => {
+    const [x, z] = localPoint(fountain.x, fountain.z, fountain.yaw, u, 2.14)
+    return { x, y: 0, z, yaw: Math.atan2(fountain.x - x, fountain.z - z) }
+  }),
   // Shoppers browsing UMEST 101-103 north of West Gate
   { x: -207.2, y: 0, z: -24.9, yaw: Math.PI / 2 },
   { x: -207.2, y: 0, z: -33.3, yaw: Math.PI / 2 },
@@ -764,7 +753,7 @@ for (const box of westGateSolids) {
 
 // Pedestrian crowd lanes across West Gate plaza, UMEST arcade, Yotsubashi-suji crosswalk & Paid Hall
 g.lane(0, -208.2, -48.0, -208.2, 42.0, 10) // West Gate front promenade past UMEST 101-103 & South plaza
-g.lane(0, -219.0, -34.0, -219.0, 32.0, 6) // West plaza past THE FOUNTAIN BOY (clear of sphere at x=-222)
+g.lane(0, -219.0, -34.0, -219.0, 32.0, 6) // West plaza
 g.lane(0, -197.42, -52, -197.42, 37, 10)
 g.lane(0, -188.32, -50, -188.32, 34, 6)
 g.lane(0, -170.35, -46.0, -170.35, 42.9, 8) // UMEST 201-205 terracotta arcade sidewalk
@@ -793,15 +782,14 @@ for (const { code } of umestTenants) {
 }
 g.pin(
   0,
-  -218.2,
-  -5.0,
+  ...fountainView,
   'fountainBoy',
   'view',
   'THE FOUNTAIN BOY（喷水小僧）',
   'THE FOUNTAIN BOY (Fountain Boy Stained Glass)',
   'THE FOUNTAIN BOY（噴水小僧）',
-  '位于 JR 大阪站西口前的荒木飞吕彦彩绘玻璃公共艺术「THE FOUNTAIN BOY」，直径 1.98 米 LED 背光彩窗嵌于哑光黑球体之中，地面镶嵌圆形不锈钢铭牌。',
-  'Hirohiko Araki public art landmark fronting JR Osaka Station West Gate: a 1.98 m LED-backlit stained-glass disc inside a matte-black architectural sphere with an inlaid circular stainless floor plaque.',
+  'JR 大阪站西口北侧，INOGATE 大阪 1F 入口大厅玻璃门内。荒木飞吕彦设计的直径 1.98 米背光彩窗嵌于哑光黑球体中，正前方地面嵌有不锈钢铭牌。',
+  'Inside the INOGATE Osaka 1F entrance hall just north of JR Osaka Station West Gate. Hirohiko Araki 1.98 m backlit window sits in a matte-black sphere with a stainless steel plaque in the floor.',
 )
 g.pin(
   0,

@@ -1,13 +1,15 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glass, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
+import { lightFlares, type Flare } from './jrOptics.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { channelLetters } from './fasciaLetters.ts'
 import { hourglassPosts } from './tokiPlazaLayout.ts'
 import { signMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const bronze = 0x664335,
   pearl = 0xe8e7e0
-const porcelain = new T.MeshStandardMaterial({ roughness: 0.62, emissive: 0x463627 })
-const quad = new T.PlaneGeometry()
+const porcelain = new T.MeshStandardMaterial({ roughness: 0.62, emissive: 0x463627, emissiveIntensity: 0.15 })
 
 // The south entrance was refitted in 2026. A single instanced LED sleeve per
 // post carries all the points; the fall lengths approximate the four cycles.
@@ -66,27 +68,48 @@ function hourglasses(b: Batch) {
     (_, i) => new T.Vector2(0.425 + 0.132 * ((i - 8) / 8) ** 2, 5.45 * (i / 16 - 0.5)),
   )
   const sleeve = new T.LatheGeometry(profile, 36)
-  const cap = new T.CylinderGeometry(0.558, 0.668, 1, 32)
-  const rim = new T.CylinderGeometry(1, 1, 1, 32)
-  for(const {x,z} of hourglassPosts){
+  const cap = new T.CylinderGeometry(0.558, 0.643, 1, 36)
+  const rim = new T.CylinderGeometry(1, 1, 1, 36)
+  const plinth = new T.LatheGeometry([
+    [0.64, 0], [0.668, 0.026], [0.668, 0.145], [0.632, 0.183], [0.58, 0.183],
+  ].map(([x, y]) => new T.Vector2(x, y)), 48)
+  const bezel = new T.LatheGeometry([
+    [0.55, -0.064], [0.603, -0.045], [0.603, -0.024], [0.566, -0.018],
+    [0.566, 0.018], [0.595, 0.024], [0.595, 0.04], [0.541, 0.055],
+  ].map(([x, y]) => new T.Vector2(x, y)), 48)
+  const flares: Flare[] = []
+  const center = 21.54
+  for (const { x, z } of hourglassPosts) {
     contact(b, x, 18, z, 4.12, 3.15)
-    b.block(x, 18.41, z, 1, 0.82, 1, bronze, steel, 0, 0, 0, cap)
-    b.block(x, 21.54, z, 1, 1, 1, 0xffffff, leds, 0, 0, 0, sleeve)
+    b.block(x, 18, z, 1, 1, 1, 0xa9a5a2, jrPbr().flamedGranite, 0, 0, 0, plinth)
+    b.block(x, 18.194, z, 0.655, 0.039, 0.655, 0xc5cac9, steel, 0, 0, 0, rim)
+    b.block(x, 18.51, z, 1, 0.62, 1, bronze, steel, 0, 0, 0, cap)
+    b.block(x, center, z, 1, 1, 1, 0xffffff, leds, 0, 0, 0, sleeve)
     b.block(x, 24.84, z, 1, 1.16, 1, bronze, steel, 0, pi, 0, cap)
     for (let i = 0; i <= 4; i++) {
       const { x: r, y: dy } = profile[4 * i]
-      b.block(x, 21.54 + dy, z, r + 0.021, 0.042, r + 0.021, bronze, steel, 0, 0, 0, rim)
-      if (i === 4) continue
+      if (i === 0 || i === 4) {
+        const h = center + dy
+        b.block(x, h, z, 1, 1, 1, 0xb4b8b8, steel, 0, i ? pi : 0, 0, bezel)
+        b.block(x, h, z, 0.572, 0.024, 0.572, 0xffdfb8, glow, 0, 0, 0, rim)
+      } else {
+        b.block(x, center + dy, z, r + 0.021, 0.042, r + 0.021, bronze, steel, 0, 0, 0, rim)
+      }
+      if (i === 4) {
+        // The deck already catches the lower LEDs. Keep the flare at the crown, above head height.
+        flares.push([x, center + dy - 0.24, z, 2.66, 1.82, 0xf3d4ff])
+        continue
+      }
       const to = profile[4 * i + 4]
       for (let j = 0; j < 8; j++) {
         const u = Math.sin((j * pi) / 4),
           v = Math.cos((j * pi) / 4)
         b.pipe(
           x + u * r,
-          21.54 + dy,
+          center + dy,
           z + v * r,
           x + u * to.x,
-          21.54 + to.y,
+          center + to.y,
           z + v * to.x,
           0.027,
           bronze,
@@ -96,33 +119,30 @@ function hourglasses(b: Batch) {
       }
     }
   }
+  lightFlares(b.parent, 'Hourglass flares', flares, 115)
   return (seconds: number) => {
     leds.uniforms.seconds.value = seconds
   }
 }
 
-function shopName(daimaru: boolean) {
-  return new T.MeshBasicMaterial({
-    transparent: true,
-    depthWrite: false,
-    toneMapped: false,
-    map: canvas(1024, 352, (c) => {
-      c.shadowBlur = 35
-      c.shadowColor = daimaru ? '#30dae2' : '#fa581e'
-      if (daimaru) {
-        c.beginPath()
-        c.arc(127, 174, 58, 0, pi * 2)
-        c.lineWidth = 10
-        c.strokeStyle = '#92ffff'
-        c.stroke()
-        label(c, 'D', 127, 177, 84, '#bdffff', 600, 'center')
-        label(c, 'DAIMARU', 579, 176, 164, '#a0ffff', 500, 'center', 741)
-      } else {
-        label(c, 'L U C U A', 512, 111, 163, '#ffb671', 600, 'center', 782)
-        label(c, 'S O U T H', 512, 252, 104, '#ffa35e', 600, 'center', 634)
-      }
-    }),
-  })
+function valanceLetters(b: Batch) {
+  const tilt = 0.31, y = 25.61, z = 36.012
+  const cos = Math.cos(tilt), sin = Math.sin(tilt)
+  for (const [x, w] of [[-9, 5.22], [9, 5.9]]) {
+    b.block(x, y + 0.07 * sin, z + 0.07 * cos, w, 1.79, 0.14, 0x333436, steel, pi, tilt)
+    for (const s of [-1, 1]) {
+      b.block(x + s * w * 0.39, y + 0.5 * sin, z + 0.5 * cos, 0.097, 1.32, 0.87, 0x515154, steel, pi, tilt)
+      b.block(x, y + s * 0.89 * cos, z - s * 0.89 * sin, w + 0.02, 0.042, 0.087, 0x8e9295, steel, pi, tilt)
+    }
+  }
+  channelLetters(b, 'LUCUA', -9, y + 0.32 * cos, z - 0.32 * sin, 3.53, 0.66, pi, 0xff9250, tilt)
+  channelLetters(b, 'SOUTH', -9, y - 0.42 * cos, z + 0.42 * sin, 2.72, 0.44, pi, 0xf88944, tilt)
+  channelLetters(b, 'DAIMARU', 8.57, y, z, 4.13, 0.623, pi, 0x48cfd8, tilt)
+  const badge = new T.CylinderGeometry(0.373, 0.373, 0.11, 40)
+  b.block(11.18, y - 0.053 * sin, z - 0.053 * cos, 1, 1, 1, 0x169eb3, glow, pi, tilt + pi / 2, 0, badge)
+  for (const v of [-0.11, 0, 0.11])
+    b.block(11.18, y + v * cos - 0.115 * sin, z - v * sin - 0.115 * cos,
+      0.58, 0.026, 0.018, 0xa6e8ec, steel, pi, tilt, 0.44)
 }
 
 function southEntrance(b: Batch) {
@@ -137,8 +157,7 @@ function southEntrance(b: Batch) {
   end.closePath()
   const canopy = new T.ExtrudeGeometry(end, { depth: 36.8, bevelEnabled: false, curveSegments: 16 })
   b.block(18.4, 0, 0, 1, 1, 1, 0xe5e3de, porcelain, -pi / 2, 0, 0, canopy)
-  for (const s of [-1, 1])
-    b.block(s * 9, 25.61, 36.012, s > 0 ? 5.9 : 5.22, 1.907, 1, 0xffffff, shopName(s > 0), pi, 0.31, 0, quad)
+  valanceLetters(b)
   for (let i = -8; i <= 8; i++) {
     const x = i * 2.25
     b.block(x, 24.158, 49.71, 0.029, 0.032, 20.58, 0x938981)
@@ -242,12 +261,12 @@ function southEntrance(b: Batch) {
       c.strokeStyle = '#c8ffff'
       c.stroke()
       label(c, 'D', cx, cy + h * 0.02, h * 0.44, '#142934', 800, 'center')
-      label(c, 'DAIMARU', w * 0.59, cy + h * 0.03, h * 0.62, '#a8ffff', 700, 'center', w * 0.72)
     },
     { pxPerMeter: 180, lit: true, name: 'South wall DAIMARU 6F emblem', theme: 'daimaru', texts: ['DAIMARU'], role: 'fascia' },
   )
   b.block(0, 23.02, 62.36, 5.52, 1.12, 0.12, 0x242834, steel)
   b.wall(0, 23.02, 62.29, 5.4, 1.04, pi, wallDaimaru)
+  channelLetters(b, 'DAIMARU', -0.486, 23.02, 62.29, 3.86, 0.533, pi, 0x52dae5)
   // Central 6F entrance canopy header fascia
   const entry6fSign = signMaterial(
     'toki-south-entry-6f-daimaru',

@@ -1,13 +1,17 @@
 import { benchRows, benchHalf, benchHeight } from './platformSeating.ts'
 import * as T from 'three'
-import { canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { canvas, glass, glow, label, rod16, solid, steel, warm } from '../../../core/art.ts'
 import { context2D } from '../../../core/canvas.ts'
 import type { Pos } from '../../../core/world.ts'
 import { JR, JR_LINES, signMaterial } from '../signage/index.ts'
 import { platformTactileLinks } from './boardingArt.ts'
 import type { Bay } from './platformRoof.ts'
-import { clockText, nextDepartures, surroundingDepartures, tracks, trainState, type Platform } from './rail.ts'
-import { drinkDisplay } from '../station/drinkDisplay.ts'
+import {
+  barrierExtent, clockText, nextDepartures, surroundingDepartures, trackAt, tracks, trainState,
+  type Platform, type Track,
+} from './rail.ts'
+import { jrBench, jrDrinkMachine, jrRecycling } from '../station/jrEquipmentKit.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import {
   platformAeds,
   platformBenches,
@@ -31,6 +35,48 @@ const brightAlum = 0xcfd6d8
 const ceilingOff = 0xe9ece8
 
 const beaconDomeGeo = new T.CylinderGeometry(0.055, 0.064, 0.135, 14)
+const buttonDome = new T.SphereGeometry(0.5, 16, 8)
+
+// Local +Z faces the platform. The dressed stone turns down over the existing
+// slab fascia, meeting (not covering) the red and white edge ribbon.
+const coping = new T.ExtrudeGeometry(new T.Shape([
+  new T.Vector2(0.018, -0.14), new T.Vector2(-0.019, -0.14),
+  new T.Vector2(-0.034, -0.125), new T.Vector2(-0.034, -0.004),
+  new T.Vector2(-0.013, 0.016), new T.Vector2(0, 0.016), new T.Vector2(0.018, 0.006),
+]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(-Math.PI / 2)
+
+// One repeated comb, not a mesh per tooth. Slots stop short of the solid heel.
+function rubberComb() {
+  const shape = new T.Shape()
+  shape.moveTo(-0.5, 0.026)
+  shape.lineTo(-0.5, 0.057)
+  for (let i = 1; i < 12; i++) {
+    const x = i / 12 - 0.5
+    shape.lineTo(x - 0.0032, 0.057)
+    shape.lineTo(x, 0.042)
+    shape.lineTo(x + 0.0032, 0.057)
+  }
+  shape.lineTo(0.5, 0.057)
+  shape.lineTo(0.5, 0.026)
+  return new T.ExtrudeGeometry(shape, { depth: 0.025, bevelEnabled: false }).rotateX(-Math.PI / 2)
+}
+const comb = rubberComb()
+
+function platformLip(b: Bay, t: Track) {
+  const { flamedGranite, matteRubber } = jrPbr()
+  // Halve each warning ribbon chord to keep the narrow lip on the B2 arc.
+  const count = 2 * Math.ceil((t.end - t.start) / 3)
+  let a = trackAt(t, t.start, t.side * 1.596)
+  for (let i = 1; i <= count; i++) {
+    const c = trackAt(t, t.start + (t.end - t.start) * i / count, t.side * 1.596)
+    const length = Math.hypot(c.x - a.x, c.z - a.z)
+    const yaw = Math.atan2(a.z - c.z, c.x - a.x) + (t.side < 0 ? Math.PI : 0)
+    b.origin = { x: (a.x + c.x) / 2, z: (a.z + c.z) / 2, yaw }
+    b.block(0, 0, 0, length - 0.003, 1, 1, 0xffffff, flamedGranite, 0, 0, 0, coping)
+    b.block(0, -0.032, 0, length + 0.002, 1, 1, 0xffffff, matteRubber, 0, 0, 0, comb)
+    a = c
+  }
+}
 
 function staffBoothFascia(s: StaffBoothSpec, w: number, h: number) {
   return signMaterial(
@@ -201,10 +247,10 @@ function emergencyStopPlate() {
     0.32,
     0.52,
     (c, cw, ch) => {
-      // Yellow/black diagonal hazard border frame
+      // Keep the button distinct from the black/yellow staff-only gates.
       c.fillStyle = '#f2c318'
       c.fillRect(0, 0, cw, ch)
-      c.fillStyle = '#16191e'
+      c.fillStyle = '#bb2119'
       for (let x = -ch; x < cw + ch; x += 28) {
         c.beginPath()
         c.moveTo(x, ch)
@@ -222,10 +268,10 @@ function emergencyStopPlate() {
       label(c, 'EMERGENCY STOP', cw * 0.5, pad + ch * 0.2, ch * 0.048, '#ffe26a', 760, 'center', cw - pad * 2.8)
       // Recessed target circle behind physical push button
       c.fillStyle = '#f7e17c'
-      c.fillRect(cw * 0.2, pad + ch * 0.25, cw * 0.6, ch * 0.28)
+      c.fillRect(cw * 0.2, ch * 0.3, cw * 0.6, ch * 0.28)
       c.fillStyle = '#c8241d'
       c.beginPath()
-      c.arc(cw * 0.5, pad + ch * 0.39, cw * 0.18, 0, Math.PI * 2)
+      c.arc(cw * 0.5, ch * 0.44, cw * 0.18, 0, Math.PI * 2)
       c.fill()
       // Lower stainless intercom grille & call label
       const iy = pad + ch * 0.61
@@ -316,6 +362,7 @@ function emergencySosBlade() {
 }
 
 function itvMonitorFace(trackNumber: number) {
+  const livery = new T.Color(tracks.find(t => t.number === trackNumber)!.color).getStyle()
   return signMaterial(
     `plat-itv-monitor-t${trackNumber}`,
     1.18,
@@ -332,37 +379,42 @@ function itvMonitorFace(trackNumber: number) {
       for (let i = 0; i < 4; i++) {
         const gx = pad + i * (gw + gap)
         const gy = pad
-        // Bright platform ceiling / sky top + concrete deck + silver train side + yellow tactile strip
-        c.fillStyle = '#313a44'
-        c.fillRect(gx, gy, gw, gh)
-        c.fillStyle = '#7b8691'
-        c.fillRect(gx, gy + gh * 0.3, gw, gh * 0.7)
-        // Silver stainless train body on left side of portrait camera feed
-        c.fillStyle = '#bfc8ce'
+        // Four authored crops of the train flank converging on the platform
+        // curve. The feed, dividers and captions share a single printed atlas.
+        c.save()
+        c.translate(gx, gy)
+        c.scale(gw, gh)
         c.beginPath()
-        c.moveTo(gx, gy + gh * 0.12)
-        c.lineTo(gx + gw * 0.46, gy + gh * 0.24)
-        c.lineTo(gx + gw * 0.32, gy + gh)
-        c.lineTo(gx, gy + gh)
-        c.closePath()
-        c.fill()
-        // Train blue/red livery accent & glowing yellow tactile line
-        c.fillStyle = '#0072bc'
-        c.beginPath()
-        c.moveTo(gx, gy + gh * 0.54)
-        c.lineTo(gx + gw * 0.38, gy + gh * 0.56)
-        c.lineTo(gx + gw * 0.36, gy + gh * 0.62)
-        c.lineTo(gx, gy + gh * 0.61)
-        c.closePath()
-        c.fill()
-        c.fillStyle = '#f5c72c'
-        c.beginPath()
-        c.moveTo(gx + gw * 0.58, gy + gh)
-        c.lineTo(gx + gw * 0.66, gy + gh * 0.28)
-        c.lineTo(gx + gw * 0.78, gy + gh * 0.28)
-        c.lineTo(gx + gw * 0.78, gy + gh)
-        c.closePath()
-        c.fill()
+        c.rect(0, 0, 1, 1)
+        c.clip()
+        c.fillStyle = '#9a9890'
+        c.fillRect(0, 0, 1, 1)
+        const far = 0.54 + i * 0.09, near = 0.19 - i * 0.14
+        const stripe = (a: number, b: number, color: string) => {
+          c.fillStyle = color
+          c.beginPath()
+          c.moveTo(far + 0.19 * a, 0)
+          c.lineTo(far + 0.19 * b, 0)
+          c.lineTo(near + b, 1)
+          c.lineTo(near + a, 1)
+          c.fill()
+        }
+        stripe(-4, 0, '#e3e8e6')
+        stripe(-0.52, -0.22, '#495963')
+        stripe(-0.18, -0.13, livery)
+        stripe(-0.04, 0, '#252c36')
+        stripe(0, 0.16, '#f47063')
+        stripe(0.46, 0.65, '#ffda50')
+        for (let j = 0; j < 7; j++) {
+          const y = (j / 7) ** 2
+          const scale = 0.19 + 0.81 * y
+          const x = far + (near - far) * y
+          c.fillStyle = '#d0d3ce'
+          c.fillRect(x - 0.71 * scale, y, 0.59 * scale, 0.062 * scale)
+          c.fillStyle = '#f4f4dd'
+          c.fillRect(x + 0.712 * scale, y, 0.21 * scale, 0.024 * scale)
+        }
+        c.restore()
         c.strokeStyle = '#5e6a74'
         c.lineWidth = 2
         c.strokeRect(gx, gy, gw, gh)
@@ -499,45 +551,6 @@ function safetyMirrorFace() {
       theme: 'jrDark',
       texts: [],
       role: 'platform-safety-mirror',
-    },
-  )
-}
-
-function curicoFace(w: number, h: number) {
-  return signMaterial(
-    'plat-curico-vending-face',
-    w,
-    h,
-    (c, cw, ch) => {
-      c.fillStyle = '#f3f5f6'
-      c.fillRect(0, 0, cw, ch)
-      c.fillStyle = '#0072bc'
-      c.fillRect(0, 0, cw, ch * 0.13)
-      label(c, 'CURICO', cw * 0.08, ch * 0.068, ch * 0.06, '#ffffff', 820, 'left', cw * 0.48)
-      c.fillStyle = '#0c4f8a'
-      c.beginPath()
-      c.roundRect(cw * 0.62, ch * 0.032, cw * 0.32, ch * 0.072, 6)
-      c.fill()
-      label(c, 'ICOCA', cw * 0.78, ch * 0.068, ch * 0.042, '#9ce4ff', 760, 'center', cw * 0.28)
-      const pad = cw * 0.07
-      const winY = ch * 0.16
-      const winH = ch * 0.44
-      drinkDisplay(c, pad, winY, cw - pad * 2, winH)
-      c.fillStyle = '#252c33'
-      c.fillRect(pad, ch * 0.64, cw - pad * 2, ch * 0.13)
-      c.fillStyle = '#38b5ff'
-      c.fillRect(cw * 0.64, ch * 0.665, cw * 0.22, ch * 0.08)
-      c.fillStyle = '#1b2025'
-      c.fillRect(pad, ch * 0.81, cw - pad * 2, ch * 0.14)
-    },
-    {
-      pxPerMeter: 300,
-      maxW: 384,
-      maxH: 640,
-      name: 'CURICO vending machine',
-      theme: 'oscLight',
-      texts: ['CURICO', 'ICOCA'],
-      role: 'platform-vending',
     },
   )
 }
@@ -753,23 +766,21 @@ function drawVendingBank(b: Bay, v: VendingBankSpec) {
   for (const device of v.devices) {
     const ux = device.u
     if (device.kind === 'recycle') {
-      b.block(ux, 0.47, 0, 0.56, 0.94, 0.72, 0x5c666d, steel)
-      b.block(ux, 0.96, 0, 0.58, 0.08, 0.74, 0x2f373d, steel)
-      for (const [i, color] of [0x1c7ed6, 0xe03131, 0xf08c00].entries())
-        b.block(ux, 1.01, (i - 1) * 0.21, 0.44, 0.04, 0.15, color)
+      jrRecycling(b, { x: ux, z: 0, w: 0.56, h: 1.013, d: 0.72 })
       continue
     }
-    const pink = device.kind === 'ice'
-    b.block(ux, 0.94, 0, 0.84, 1.88, 0.78, pink ? 0xb91b61 : 0xeaecee, steel)
-    b.block(ux, 1.9, 0, 0.86, 0.05, 0.8, pink ? 0x402336 : 0x0072bc, steel)
+    if (device.kind === 'drink') {
+      jrDrinkMachine(b, { x: ux, z: 0, w: 0.846, h: 1.919, d: 0.864, variant: v.index, platform: true })
+      if (!ice) for (let i = 0; i < 6; i++)
+        b.block(ux, 0.26 + 0.04 * i, -0.435, 0.617, 0.016, 0.014, frameAlum, steel)
+      continue
+    }
+    b.block(ux, 0.94, 0, 0.84, 1.88, 0.78, 0xb91b61, steel)
+    b.block(ux, 1.9, 0, 0.86, 0.05, 0.8, 0x402336, steel)
     b.block(ux, 0.05, 0, 0.82, 0.1, 0.76, charcoal, steel)
-    b.wall(ux, 0.96, 0.415, 0.82, 1.72, 0, pink ? iceFace() : curicoFace(0.82, 1.72))
-    // Only the product window is behind a clear cover. The payment
-    // reader and the collection flap stay on the outer metal cabinet.
-    const paneTop = pink ? 1.742 : 1.548,
-      paneBase = pink ? 0.727 : 0.784,
-      paneW = pink ? 0.689 : 0.723
-    const cx = ux - (pink ? 0.042 : 0)
+    b.wall(ux, 0.96, 0.415, 0.82, 1.72, 0, iceFace())
+    const paneTop = 1.742, paneBase = 0.727, paneW = 0.689
+    const cx = ux - 0.042
     b.block(cx, (paneBase + paneTop) / 2, 0.433, paneW, paneTop - paneBase, 0.016, 0xc7e6ea, glass)
     for (const side of [-1, 1])
       b.block(
@@ -785,35 +796,15 @@ function drawVendingBank(b: Bay, v: VendingBankSpec) {
     for (const y of [paneBase, paneTop]) b.block(cx, y, 0.433, paneW, 0.018, 0.024, frameAlum, steel)
     b.block(ux, 0.374, 0.431, 0.606, 0.026, 0.029, brightAlum, steel)
     b.block(ux, 0.194, 0.431, 0.604, 0.031, 0.026, frameAlum, steel)
-    if (!pink) {
-      b.block(ux + 0.19, 0.572, 0.428, 0.191, 0.142, 0.017, 0x82dbff, glow)
-      b.block(ux - 0.119, 0.604, 0.425, 0.182, 0.023, 0.009, brightAlum, steel)
-      b.block(ux - 0.119, 0.6, 0.433, 0.157, 0.009, 0.009, charcoal)
-    }
-    if (!ice) for (let i = 0; i < 6; ++i) b.block(ux, 0.26 + 0.04 * i, -0.394, 0.617, 0.016, 0.014, frameAlum, steel)
   }
   b.block(-0.27, 1.94, 0, 1.74, 0.04, 0.12, JR.frame, steel)
 }
 
 function drawBenchCluster(b: Bay, bench: PlatformBenchSpec) {
   b.origin = { x: bench.x, z: bench.z, yaw: bench.yaw }
-  const seatColor = bench.underground ? 0x677f8b : 0x4d777c
-  // Keep the frames under each row, leaving the footwells clear.
-  for (const side of [-1, 1]) {
-    for (const u of benchRows) {
-      const cx = side * u
-      b.block(cx, 0.035, 0, 0.398, 0.07, 0.72, 0x464d52, steel)
-      b.block(cx, 0.19, 0, 0.12, 0.26, 0.56, 0x6f7a7e, steel)
-      b.block(cx, 0.34, 0, 0.382, 0.077, 0.78, 0xa8b2b5, steel)
-      for (const z of [-benchHalf, benchHalf]) {
-        b.block(cx, benchHeight - 0.0475, z, 0.45, 0.095, 0.39, seatColor, solid, 0, 0, side * 0.06)
-        b.block(cx - side * 0.22, 0.67, z, 0.075, 0.45, 0.38, seatColor, solid, 0, 0, side * 0.13)
-      }
-      for (const z of [-0.41, 0, 0.41]) {
-        b.pipe(cx + side * 0.12, 0.39, z, cx + side * 0.12, 0.57, z, 0.026, 0x768086, steel)
-        b.pipe(cx + side * 0.12, 0.57, z, cx - side * 0.19, 0.59, z, 0.036, brightAlum, steel)
-      }
-    }
+  for (const side of [-1, 1]) for (const u of benchRows) {
+    jrBench(b, { x: side * u, z: 0, yaw: side * Math.PI / 2, w: bench.depth - 0.008, d: 0.505,
+      h: bench.height, seat: benchHeight, count: 2, pitch: 2 * benchHalf })
   }
 }
 
@@ -854,20 +845,26 @@ function drawAedCabinet(b: Bay, aed: PlatformAedSpec) {
   }
 }
 
+export function stopButton(b: Bay, x: number, y: number, z: number, yaw: number) {
+  const dx = Math.sin(yaw), dz = Math.cos(yaw)
+  b.block(x + dx * 0.005, y, z + dz * 0.005, 0.124, 0.015, 0.124, 0xd4d9d7, steel, yaw, Math.PI / 2, 0, rod16)
+  b.block(x + dx * 0.014, y, z + dz * 0.014, 0.108, 0.011, 0.108, charcoal, steel, yaw, Math.PI / 2, 0, rod16)
+  b.block(x + dx * 0.019, y, z + dz * 0.019, 0.093, 0.093, 0.053, 0xf42014,
+    jrPbr().paintedSteel, yaw, 0, 0, buttonDome)
+}
+
 function drawEmergencyUnit(b: Bay, unit: EmergencyUnitSpec) {
   b.origin = { x: unit.x, z: unit.z, yaw: unit.yaw }
   const mx = unit.mountOffsetX
 
   if (unit.hasButton) {
-    // Full yellow/black hazard frame + red emergency stop box + physical push button + intercom on -X face
-    // (flush-mounted on post web: max -X tip at -0.304 m -> post raycast clearance >= 0.506 m).
     const cy = 1.48
     const boxD = unit.host === 'post' ? 0.068 : 0.08
-    b.block(mx + boxD * 0.5 + 0.014, cy, 0, 0.024, 0.44, 0.24, charcoal, steel)
-    b.block(mx, cy, 0, boxD, 0.54, 0.34, 0xc8241d, steel)
-    b.wall(mx - boxD * 0.5 - 0.022, cy, 0, 0.32, 0.52, -Math.PI / 2, emergencyStopPlate())
-    // Tactile proud red mushroom push-button & protective bezel
-    b.block(mx - boxD * 0.5 - 0.038, cy + 0.042, 0, 0.028, 0.092, 0.092, 0xe82a20, glow)
+    const front = mx - boxD / 2 - 0.003
+    b.block(mx + boxD / 2 + 0.019, cy, 0, 0.05, 0.44, 0.24, charcoal, steel)
+    b.block(mx, cy, 0, boxD, 0.54, 0.34, 0xc8241d, jrPbr().paintedSteel)
+    b.wall(front, cy, 0, 0.32, 0.52, -Math.PI / 2, emergencyStopPlate())
+    stopButton(b, front, cy + 0.52 * 0.06, 0, -Math.PI / 2)
     if (unit.host === 'post') {
       // Authentic JR West two-tone '非常ボタン / SOS' perpendicular blade sign projecting sideways (+Z)
       // at y = 2.62 m (bottom 2.50 m > headroom & pillar strips, < red/white stripe), facing ±X down the platform!
@@ -896,10 +893,33 @@ function drawEmergencyUnit(b: Bay, unit: EmergencyUnitSpec) {
     if (unit.host === 'post' || unit.host === 'fixture') {
       b.block(bx * 0.65, by - 0.09, 0, Math.abs(bx) * 0.9, 0.042, 0.065, charcoal, steel)
     }
-    b.block(bx, by - 0.065, 0, 0.14, 0.05, 0.14, 0x20262c, steel)
-    b.block(bx, by + 0.03, 0, 1, 1, 1, 0xff2820, glow, 0, 0, 0, beaconDomeGeo)
-    b.block(bx, by + 0.112, 0, 0.12, 0.022, 0.12, 0x252b31, steel)
+    const foot = unit.host === 'post' || unit.host === 'fixture' ? 0.095 : 0.16
+    b.block(bx, by - foot / 2 - 0.017, 0, 0.136, foot - 0.034, 0.136, frameAlum, steel, 0, 0, 0, rod16)
+    b.block(bx, by - 0.044, 0, 0.146, 0.024, 0.146, charcoal, steel, 0, 0, 0, rod16)
+    b.block(bx, by + 0.03, 0, 1, 1, 1, unit.host === 'post' ? 0xff8214 : 0xff2820, glow, 0, 0, 0, beaconDomeGeo)
+    b.block(bx, by + 0.099, 0, 0.116, 0.013, 0.116, 0xd65314, jrPbr().paintedSteel, 0, 0, 0, rod16)
   }
+}
+
+function itvBank(b: Bay, trackNumber: number, y: number, ceiling: number) {
+  const { paintedSteel } = jrPbr()
+  const top = y + 0.28
+  const hood = 0x22292e
+  const mat = itvMonitorFace(trackNumber)
+  b.block(0, ceiling - 0.08, 0, 0.16, 0.044, 0.96, charcoal, steel)
+  for (const d of [-1, 1]) {
+    b.block(0, ceiling - 0.021, d * 0.293, 0.088, 0.094, 0.042, frameAlum, steel)
+    b.pipe(0, top, d * 0.38, 0, ceiling - 0.08, d * 0.38, 0.045, frameAlum, steel, false, true)
+    b.block(0, top + 0.041, d * 0.38, 0.156, 0.044, 0.129, frameAlum, steel)
+    b.block(0, y, d * 0.605, 0.368, 0.553, 0.031, hood, paintedSteel)
+    b.wall(d * 0.114, y, 0, 1.18, 0.52, (d * Math.PI) / 2, mat)
+    b.block(d * 0.119, y - 0.263, 0.564, 0.012, 0.01, 0.022, 0x65dab2, glow)
+  }
+  b.block(0, y, 0, 0.22, 0.56, 1.218, 0x141a1f, paintedSteel)
+  b.block(0, top + 0.012, 0, 0.452, 0.032, 1.274, hood, paintedSteel)
+  b.block(0, y - 0.283, 0, 0.267, 0.026, 1.247, hood, paintedSteel)
+  for (const z of [-0.284, 0, 0.284])
+    b.block(0, y, z, 0.248, 0.519, 0.015, 0x101417, paintedSteel)
 }
 
 function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
@@ -908,23 +928,7 @@ function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
   const ceilY = item.ceilingY
 
   if (item.kind === 'itv') {
-    // Overhead suspended 4-screen portrait ITV conductor monitor (ITVモニター), bottom >= 2.84 m
-    const boxW = 1.24
-    const boxH = 0.56
-    const boxD = 0.22
-    const rodH = Math.max(0.36, ceilY - (y + boxH * 0.5))
-    for (const dz of [-0.38, 0.38]) {
-      b.block(0, y + boxH * 0.5 + rodH * 0.5, dz, 0.044, rodH, 0.044, frameAlum, steel)
-    }
-    b.block(0, ceilY - 0.02, 0, 0.16, 0.04, 0.96, charcoal, steel)
-    // Weatherproof matte-charcoal monitor enclosure + deep angled sun-hood
-    b.block(0, y, 0, boxD, boxH, boxW, 0x1a2026, steel)
-    b.block(0, y + boxH * 0.5 + 0.026, 0, boxD + 0.22, 0.036, boxW + 0.04, 0x2d353c, steel)
-    const mat = itvMonitorFace(item.trackNumber)
-    // Twin back-to-back FrontSide 4-screen portrait displays facing both platform ends
-    for (const d of [-1, 1]) {
-      b.wall(d * (boxD * 0.5 + 0.022), y, 0, 1.18, 0.52, (d * Math.PI) / 2, mat)
-    }
+    itvBank(b, item.trackNumber, y, ceilY)
   } else if (item.kind === 'repeater') {
     // Suspended JR West departure repeater (出発反応標識), bottom >= 3.04 m
     const sz = 0.38
@@ -956,6 +960,20 @@ function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
 }
 
 export function platformAmenities(b: Bay, p: Platform) {
+  for (const track of tracks) {
+    if (track.number !== p.number && track.number !== p.number + 1) continue
+    platformLip(b, track)
+    if (p.y < 0) continue
+    // Look back from just beyond the nominal rear cab. Don't double up
+    // where an existing safety bank already covers this stopping point.
+    const rear = trackAt(track, -track.direction * (barrierExtent(track) + 3.7), track.side * (1.61 + 1.54))
+    const covered = platformOverheadSafety.some(item => item.trackNumber === track.number &&
+      item.kind === 'itv' && Math.hypot(item.x - rear.x, item.z - rear.z) < 9)
+    if (!covered) {
+      b.origin = rear
+      itvBank(b, track.number, 3.14, 4.48)
+    }
+  }
   const staff = platformStaffBooths.find((s) => s.platform === p.number)
   const update = staff && drawStaffBooth(b, staff)
   for (const c of platformControlCores) {

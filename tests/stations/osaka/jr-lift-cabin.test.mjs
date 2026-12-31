@@ -103,6 +103,22 @@ test('The closed centre seals still meet after the owner translates and rotates 
   }
 })
 
+test('Through-car mirrors and returned rails stay on the fixed panels, clear of either exit', () => {
+  const { update, face, cast } = car()
+  for (const side of sides) {
+    update(side, 1)
+    const mirror = face(side, side * 0.86, 1.5)
+    assert.ok(mirror.object.material.metalness >= 0.8 && mirror.object.material.roughness < 0.2)
+    assert.ok(face(side, side * 0.86, 1.8).distance < mirror.distance - 0.005, 'tilted safety glass')
+    const rail = face(side, side * 0.86, 0.85)
+    assert.ok(rail.distance < mirror.distance)
+    for (const h of [rail, cast(0, 0.85, 0, side, 0, 0)[0]]) {
+      assert.equal(h.object.geometry.parameters.radialSegments, 16)
+    }
+    for (const x of [-0.56, 0, 0.56]) assert.ok(!face(side, x, 0.85))
+  }
+})
+
 test('Both headers show the current stop and both low control panels offer only served floors', () => {
   const { update, face, cast, maps } = car()
   const display = (side) => cast(0, 1.55, 0, 0, 0.75, side * 1.24)[0].object.material.map
@@ -120,14 +136,18 @@ test('Both headers show the current stop and both low control panels offer only 
     ['M2', 'M2', 0, ['M2', '2F']],
     ['1F', 'M2', 1, ['1F', 'M2', '2F']],
     ['2F', '1F', -1, direct],
+    ['3F', '2F', -1, ['2F', '3F']],
+    ['B1', 'B2', -1, ['B2', 'B1']],
+    ['B2', 'B2', 0, ['B2', 'B1']],
   ]) {
     update(1, 0, floor, destination, motion, stops)
     for (const side of sides) {
       assert.ok(display(side).image.ink.includes(floor))
       assert.equal(face(side, -side * 0.86, 1.753).object.material.map, display(side), 'upright readout')
+      assert.equal(cast(0, 1.2, side * 0.18, side, 0, 0)[0].object.material.map, display(side), 'low readout')
       assert.equal(face(side, -side * 0.86, 1.299).object.material.map, buttons(side), 'upright keys')
       assert.deepEqual(
-        buttons(side).image.ink.filter((s) => ['1F', '2F', 'M2'].includes(s)),
+        buttons(side).image.ink.filter((s) => ['1F', '2F', 'M2', '3F', 'B1', 'B2'].includes(s)),
         stops,
       )
       for (const s of stops) {

@@ -5,6 +5,8 @@ import { landing, LiftRide } from '../../../src/core/lift.ts'
 import { localPoint } from '../../../src/core/world.ts'
 import { jrLifts } from '../../../src/stations/osaka/lifts/jrLiftLayout.ts'
 import { westLifts } from '../../../src/stations/osaka/lifts/westLiftLayout.ts'
+import { atriumLift } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
+import { southGateBridgeLift } from '../../../src/stations/osaka/lifts/southGateBridgeLiftLayout.ts'
 import { transferLifts } from '../../../src/stations/osaka/station/westTransferLayout.ts'
 import { southExpress } from '../../../src/stations/osaka/districts/south/sunLayout.ts'
 const ink = []
@@ -34,6 +36,30 @@ function ray(root, b, y, u, h, from = 2.7, to = 0.64) {
 }
 const portal = (scene, b, y) => scene.getObjectByName('JR lift ' + b.ref + ' ' + y)
 const allJR = [...jrLifts, ...westLifts, ...transferLifts]
+test('Hall lanterns clear the door heads and grooved sills finish 8 mm above each landing', async () => {
+  const { scene, update } = await mounts()
+  for (const [bank, name, height] of [
+    [jrLifts[4], 'JR lift O 3', 2.28],
+    [atriumLift, 'Atrium observation lift 1F', 2.38],
+    [southGateBridgeLift, 'South Gate Bridge lift 3H', 2.38],
+  ]) {
+    const g = scene.getObjectByName(name)
+    const y = g.position.y
+    update(landing(bank, y))
+    const lamp = ray(g, bank, y, 0, height, bank.shaft.depth / 2 + 0.6)
+    assert.ok(lamp?.object.material.map?.isCanvasTexture && lamp.object.material.userData.reactive, name)
+    const heights = new Set()
+    for (let i = 0; i < 90; ++i) {
+      const start = g.localToWorld(new T.Vector3(0, 0.08, bank.shaft.depth / 2 + i * 0.001))
+      const [top] = new T.Raycaster(start, new T.Vector3(0, -1, 0), 0, 0.08).intersectObject(g)
+      assert.ok(top, name)
+      heights.add(Math.round((top.point.y - y) * 1000))
+    }
+    assert.equal(Math.max(...heights), 8, name)
+    assert.ok(Math.min(...heights) > 0 && heights.size > 1, name)
+  }
+})
+
 test('JR platform and passage lifts have a solid rear return, a signed header and a level waiting pad', async () => {
   const { scene, update, cabin, south } = await mounts()
   for (const b of allJR)

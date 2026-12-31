@@ -1,7 +1,12 @@
 import * as T from 'three'
-import { Batch, canvas, glow, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, moduleCanvas, steel, warm } from '../../../core/art.ts'
+import { coveWash, umekitaLight, westGateRings } from './jrOptics.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { contains, inRing, localPoint, onRamp, rampPoint, runAtRise, type Area, type Pos, type Ramp } from '../../../core/world.ts'
-import { surfaces } from '../world.ts'
+import { surfaceAt, surfaces } from '../world.ts'
+import { carillonPlaza } from '../districts/north/carillonLayout.ts'
+import { terminalSouthZ } from '../city/forecourtLayout.ts'
+import { tabidachi } from './tabidachiLayout.ts'
 import eastLid from '../generated/midoCeiling.json' with { type: 'json' }
 import { bankOf } from './midoLandingLayout.ts'
 import { deliStair } from './eastCourtLayout.ts'
@@ -29,7 +34,15 @@ function distToSeg(px: number, pz: number, ax: number, az: number, bx: number, b
 const panel = new T.CylinderGeometry(1, 1, 0.069, 36, 1, false, 0, (Math.PI * 2) / 3 - 0.012)
 panel.name = 'Umekita acoustic leaf'
 const backing = new T.CylinderGeometry(1, 1, 0.052, 64)
+const rim = new T.RingGeometry(1.04, 1.24, 64)
+for (let i = 0; i < rim.attributes.uv.count; i++) {
+  const { innerRadius, outerRadius } = rim.parameters
+  const p = rim.attributes.position
+  const radius = Math.hypot(p.getX(i), p.getY(i))
+  rim.attributes.uv.setXY(i, 0.5, 0.5 + 0.5 * (radius - innerRadius) / (outerRadius - innerRadius))
+}
 const cove = new T.CylinderGeometry(0.5, 0.5, 0.99, 16)
+const { architecturalWood, paintedSteel, perforatedMetal } = jrPbr()
 
 export function lightIslands(scene: T.Scene) {
   const g = new T.Group(),
@@ -38,8 +51,6 @@ export function lightIslands(scene: T.Scene) {
   g.position.set(umekita.x, 0, umekita.z)
   g.rotation.y = umekita.yaw
   scene.add(g)
-  const light = new T.MeshBasicMaterial({ color: new T.Color(1.88, 1.96, 2.1), toneMapped: false })
-  light.name = 'Indirect light'
   const exits = ramps.filter((r) => r.from.y === -6 || r.to.y === -6)
   // Maintain clean slots for the gate beam, departure boards, all B1 ramps (94-97,
   // ground escalator, West Transfer umekitaBank portal u∈[-26.1,-14.3], v∈[28.8,40.0]),
@@ -124,11 +135,12 @@ export function lightIslands(scene: T.Scene) {
     if (hitsGardenLink) continue
     const drop = (i % 3) * 0.074
     const h = -1.99 - drop
-    b.block(u, -1.841, v, r * 1.072, 1, r * 1.072, 0xf7fbff, light, 0, 0, 0, backing)
-    b.block(u, h + 0.041, v, r * 1.004, 0.658, r * 1.004, 0x696662, steel, 0, 0, 0, backing)
+    b.block(u, -1.79, v, r, r, 1, 0xffffff, coveWash, 0, Math.PI / 2, 0, rim)
+    b.block(u, -1.841, v, r * 1.072, 1, r * 1.072, 0xffffff, umekitaLight, 0, 0, 0, backing)
+    b.block(u, h + 0.041, v, r * 1.004, 0.658, r * 1.004, 0x696662, paintedSteel, 0, 0, 0, backing)
     for (let j = 0; j < 3; j++) {
       const a = (j * 2 * Math.PI) / 3 + i * 0.422
-      b.block(u, h, v, r, 1, r, j === 1 ? 0xe8e7de : 0xf1f0e7, undefined, a, 0, 0, panel)
+      b.block(u, h, v, r, 1, r, j === 1 ? 0xe8e7de : 0xf1f0e7, perforatedMetal, a, 0, 0, panel)
       const X = u + Math.sin(a + 1) * r * 0.877,
         Z = v + Math.cos(a + 1) * r * 0.877
       b.block(X, (h - 1.689) * 0.5, Z, 0.019, -1.689 - h, 0.019, 0x666d71, steel)
@@ -186,11 +198,16 @@ function clipOutsideHoles(box: RectBounds, holes: readonly RectBounds[]): RectBo
   return parts
 }
 
-function frostedTroughMaterial() {
-  const map = canvas(256, 256, (c) => {
+// The diffuser has an opaque illuminated backing, unlike a free-standing pane.
+const frostedLight = jrPbr().frostedGlassPbr.clone()
+frostedLight.setValues({
+  name: 'JR frosted light trough', transparent: false, opacity: 1, depthWrite: true,
+  // Limit reflected diffuse light on the opal face; the centre is ~1.42/1.33/1.18 linear.
+  color: 0x787878, emissive: 0xfff8eb, emissiveIntensity: 1.42, toneMapped: false,
+  emissiveMap: moduleCanvas(256, 256, (c) => {
     const g = c.createLinearGradient(0, 0, 256, 0)
     g.addColorStop(0, '#ffe8b4')
-    g.addColorStop(0.5, '#fff8e2')
+    g.addColorStop(0.5, '#ffffff')
     g.addColorStop(1, '#ffe5a8')
     c.fillStyle = g
     c.fillRect(0, 0, 256, 256)
@@ -198,9 +215,8 @@ function frostedTroughMaterial() {
     for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 3)
     c.fillRect(0, 0, 4, 256)
     c.fillRect(252, 0, 4, 256)
-  })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
-}
+  }),
+})
 
 function umekitaGridMaterial(tone: 'satin' | 'oak' | 'matteBlack') {
   const map = canvas(512, 512, (c) => {
@@ -253,16 +269,65 @@ function umekitaGridMaterial(tone: 'satin' | 'oak' | 'matteBlack') {
   })
 }
 
-export function jrPanels() {
+function downlight(b: Batch, x: number, y: number, z: number, diameter: number, cool = false) {
+  b.block(x, y - 0.072, z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
+  b.block(x, y - 0.094, z, diameter, 0.02, diameter, cool ? 0xffffff : 0xfff6e4, cool ? umekitaLight : glow, 0, 0, 0, cove)
+}
+
+function arcadeBay(b: Batch, x: number, y: number, z: number, w: number, d: number,
+  finish: T.Material, edge: number, exterior: boolean) {
+  b.block(x, y, z, w - 0.022, 0.11, d - 0.024, exterior ? 0xe4e6e3 : 0xf2ece0, finish)
+  const frame = exterior ? 0x41464a : 0x54483e
+  b.block(x, y - 0.054, z - d / 2 + 0.04, w - 0.016, 0.064, 0.102, frame, paintedSteel)
+  if (exterior) {
+    // Carriers tie into the 2F slab or the lower bus canopy.
+    b.block(x - w / 2 + 0.008, y + 0.052, z, 0.046, 0.25, d - 0.15, frame, paintedSteel)
+  }
+  if (edge) {
+    const lip = z + edge * (d / 2 - 0.32)
+    b.block(x, y - 0.08, lip, w - 0.024, 0.076, 0.23, frame, paintedSteel)
+    b.block(x, y - 0.127, lip, w - 0.07, 0.028, 0.114, 0xffefd2, glow)
+  }
+}
+
+// This sidewalk is not a JR hall. The bridge underside is at 5.84 m,
+// stepping down at the last two terminal bays (forecourt.ts: highway).
+function carillonSoffit(scene: T.Scene, porcelain: T.Material, alloy: T.Material) {
+  const soffit = new T.Group()
+  soffit.name = 'Carillon 1F soffit'
+  scene.add(soffit)
+  const b = new Batch(soffit)
+  const deck = carillonPlaza.y
+  const row = (start: number, limit: number, z0: number, z1: number, y: number, edge: number) => {
+    const z = (z0 + z1) / 2
+    let end = limit
+    // Stop the last panel inside the chamfer rather than beyond the deck.
+    while (end > start && ![z0, z, z1].every(v => surfaceAt(end, deck, v))) end -= 0.1
+    if (end <= start) return
+    const count = Math.ceil((end - start) / 2.8), w = (end - start) / count
+    for (let i = 0; i < count; i++) {
+      const x = start + (i + 0.5) * w
+      arcadeBay(b, x, y, z, w, z1 - z0, edge ? alloy : porcelain, edge, true)
+      downlight(b, x, y, z, 0.202)
+    }
+  }
+  row(108, 120, -86, terminalSouthZ, 5.45, -1)
+  row(120, 148, -86, terminalSouthZ, deck - 0.32, -1)
+  row(108, 148, terminalSouthZ, -79.3, deck - 0.32, 0)
+  row(108, 148, -79.3, -76, deck - 0.32, 1)
+  b.finish(88)
+}
+
+export function jrPanels(scene: T.Scene) {
   const ribbed = sheet(31, false),
     ribbedWhite = sheet(36, true),
     porcelain = sheet(4, true),
     alloy = sheet(2, false),
     umekitaSatin = umekitaGridMaterial('satin'),
     umekitaOak = umekitaGridMaterial('oak'),
-    umekitaBlack = umekitaGridMaterial('matteBlack'),
-    frostedLight = frostedTroughMaterial()
-  const mahogany = 0x5b3726
+    umekitaBlack = umekitaGridMaterial('matteBlack')
+  const mahogany = 0x79646b
+  carillonSoffit(scene, porcelain, alloy)
   const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS, paletteBounds, pharmacyBounds, ...southRetail]
   const arc = new T.RingGeometry(4.076, 4.182, 32, 1, -0.312, 0.624)
   arc.rotateZ(Math.PI / 2)
@@ -290,12 +355,12 @@ export function jrPanels() {
     if (a.y === 3 && a.x0 === crossing.x0 && a.z0 === crossing.z0) {
       b.block(x, y, z, w - 0.008, 0.11, d - 0.008, 0xdddeda, porcelain)
       const rail = z + (j === 0 ? 0.876 : -0.876)
-      b.block(x, y - 0.092, rail, w, 0.074, 0.247, 0x656765, steel)
+      b.block(x, y - 0.092, rail, w, 0.074, 0.247, 0x656765, paintedSteel)
       b.block(x, y - 0.132, rail, w - 0.052, 0.022, 0.157, 0xfff9e9, glow)
       if (i % 3 === 1) {
-        b.block(x, y - 0.077, z, 0.672, 0.05, 0.281, 0x585954, steel)
+        b.block(x, y - 0.077, z, 0.672, 0.05, 0.281, 0x585954, perforatedMetal)
         for (let slot = -2; slot <= 2; slot++)
-          b.block(x, y - 0.106, z + slot * 0.05, 0.614, 0.013, 0.024, 0xbbbbb8)
+          b.block(x, y - 0.106, z + slot * 0.05, 0.614, 0.013, 0.024, 0xbbbbb8, paintedSteel)
       }
       return true
     }
@@ -310,6 +375,29 @@ export function jrPanels() {
         if (width>1 && depth>1) spot(X,Z,0.177)
       }
       return true
+    }
+    if (a.y === 0 && v >= 46 && v <= 62) {
+      if (u >= -232 && u <= -180 && v <= 51) {
+        // The hall stops at 50.7; the door head is on the 51 m line.
+        const returnDepth = v + d / 2 >= a.z1 - 0.001 ? Math.max(0, 51 - a.z1) : 0
+        arcadeBay(b, x, y, z + returnDepth / 2, w, d + returnDepth, j % 2 ? ribbedWhite : porcelain, 0, false)
+        downlight(b, x, y, z, 0.18)
+        return true
+      }
+      // Outside the last girder the roadway has no suspended ceiling.
+      if (u >= -180 && u <= -140) return true
+      if (u > -140 && u - w / 2 < -140) {
+        const cut = -140 - (u - w / 2)
+        x += cut / 2
+        w -= cut
+      }
+      if (u >= -81 && u <= 9.25) {
+        const edge = v - d / 2 <= 46 ? -1 : v + d / 2 >= 62 ? 1 : 0
+        arcadeBay(b, x, y, z, w, d, j % 2 ? ribbedWhite : porcelain, edge, false)
+        const relief = Math.abs(u - tabidachi.x) < tabidachi.frame.u + 0.4 && Math.abs(v - tabidachi.z - 2) < 2.2
+        if (!relief) spot(x, z, 0.18)
+        return true
+      }
     }
     // A continuous ceiling spans the LUCUA East retail aisle and both recessed banks.
     if (a.y === 0 && u > 16.6 && u < 109.7 && v < -60 && v >= -76) return true
@@ -350,8 +438,7 @@ export function jrPanels() {
     )
       return false
     function spot(X: number, Z: number, diameter = 0.194, baseY = y) {
-      b.block(X, baseY - 0.072, Z, diameter + 0.058, 0.036, diameter + 0.058, 0x595b5c, steel, 0, 0, 0, cove)
-      b.block(X, baseY - 0.094, Z, diameter, 0.02, diameter, below ? 0xf1f8ff : 0xfff6e4, glow, 0, 0, 0, cove)
+      downlight(b, X, baseY, Z, diameter, below)
     }
 
     // Umekita B1 full-hall satin metallic panel grid ceiling + JR WEST LABO
@@ -378,15 +465,15 @@ export function jrPanels() {
       }
       b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0xb8bec4, umekitaSatin)
       // Subtle linear metallic reveal seams along grid joints
-      b.block(x, y - 0.06, z - d * 0.5 + 0.02, w - 0.01, 0.018, 0.032, 0x3a3f46, steel)
+      b.block(x, y - 0.06, z - d * 0.5 + 0.02, w - 0.01, 0.018, 0.032, 0x3a3f46, paintedSteel)
       if ((i + j) % 2 === 0) {
         spot(x, z, 0.19)
       }
       if ((3 * i + j) % 7 === 0) {
         const X = x + w * 0.28,
           Z = z - 0.82
-        b.block(X, y - 0.064, Z, 0.44, 0.022, 0.42, 0x5c6268, steel)
-        for (let n = 0; n < 5; n++) b.block(X, y - 0.078, Z - 0.16 + n * 0.08, 0.34, 0.014, 0.022, 0x262b31)
+        b.block(X, y - 0.064, Z, 0.44, 0.022, 0.42, 0x5c6268, perforatedMetal)
+        for (let n = 0; n < 5; n++) b.block(X, y - 0.078, Z - 0.16 + n * 0.08, 0.34, 0.014, 0.022, 0x262b31, paintedSteel)
       }
       return true
     }
@@ -398,23 +485,15 @@ export function jrPanels() {
       b.block(x, y - 0.068, z - d * 0.5 + 0.028, w - 0.01, 0.032, 0.048, 0xbabcb8, steel)
       if (v > -63.8) {
         // Warm linear cove wash along the south JR station fascia border (z ≈ -60)
-        b.block(x, y - 0.092, z + d * 0.34, w - 0.02, 0.072, 0.24, 0x4b4d50, steel)
+        b.block(x, y - 0.092, z + d * 0.34, w - 0.02, 0.072, 0.24, 0x4b4d50, paintedSteel)
         b.block(x, y - 0.132, z + d * 0.34, w - 0.06, 0.02, 0.14, 0xfff5de, glow)
       } else if (v < -72.2) {
         // Warm linear cove accent bordering LUCUA 1100 / North Gate Building frontage (z ≈ -76)
-        b.block(x, y - 0.092, z - d * 0.34, w - 0.02, 0.072, 0.22, 0x524c46, steel)
+        b.block(x, y - 0.092, z - d * 0.34, w - 0.02, 0.072, 0.22, 0x524c46, paintedSteel)
         b.block(x, y - 0.132, z - d * 0.34, w - 0.06, 0.02, 0.13, 0xffefcf, glow)
       } else if ((i + j) % 2 === 0) {
         spot(x - w * 0.24, z, 0.17)
         spot(x + w * 0.24, z, 0.17)
-      }
-      // Subtle wayfinding hanger mounting bosses along the west north-hall concourse axis
-      if (u < -65 && Math.abs(v + 66.2) < d * 0.52) {
-        for (const sx of [-172, -148, -112, -71.7]) {
-          if (Math.abs(u - sx) < w * 0.52) {
-            b.block(x, y - 0.072, z, 0.24, 0.042, 2.8, 0x4b4f54, steel)
-          }
-        }
       }
       return true
     }
@@ -457,16 +536,16 @@ export function jrPanels() {
           }
           // North & south perimeter mahogany trim + warm frosted-glass light trough along z=-13 and z=9
           // Bulkheads span y∈[3.78, 4.24] & overlap ±0.06 m into storefront headers so zero slit is ever visible.
-          if (p.z0 <= -12.6 && p.z1 > -12.6) {
-            const edgeZ = -12.74 + dzOff
+          const inward = p.z0 <= -12.6 && p.z1 > -12.6 ? 1 : p.z0 <= 8.6 && p.z1 > 8.6 ? -1 : 0
+          if (inward) {
+            const edgeZ = (inward > 0 ? -12.74 : 8.74) + dzOff
+            const faceZ = edgeZ + inward * 0.46
             b.block(lx, y - 0.04, edgeZ, pw + 0.02, 0.46, 0.64, 0xe8e2d5, porcelain)
-            b.block(lx, y - 0.28, edgeZ + 0.26, pw + 0.02, 0.075, 0.24, mahogany, steel)
-            b.block(lx, y - 0.16, edgeZ + 0.46, pw - 0.02, 0.24, 0.14, 0xfff3d4, frostedLight, 0, -0.35, 0)
-          } else if (p.z0 <= 8.6 && p.z1 > 8.6) {
-            const edgeZ = 8.74 + dzOff
-            b.block(lx, y - 0.04, edgeZ, pw + 0.02, 0.46, 0.64, 0xe8e2d5, porcelain)
-            b.block(lx, y - 0.28, edgeZ - 0.26, pw + 0.02, 0.075, 0.24, mahogany, steel)
-            b.block(lx, y - 0.16, edgeZ - 0.46, pw - 0.02, 0.24, 0.14, 0xfff3d4, frostedLight, 0, 0.35, 0)
+            b.block(lx, y - 0.28, edgeZ + inward * 0.26, pw + 0.02, 0.075, 0.24, mahogany, architecturalWood)
+            b.block(lx, y - 0.16, faceZ, pw - 0.02, 0.24, 0.14, 0xfff3d4, frostedLight, 0, -0.35 * inward)
+            const bays = Math.ceil(pw / 0.94)
+            for (let k = 1; k < bays; k++)
+              b.block(lx + pw * (k / bays - 0.5), y - 0.16, faceZ, 0.016, 0.252, 0.156, 0xb4b1a7, steel, 0, -0.35 * inward)
           } else if (pw > 1.2 && pd > 1.2) {
             for (const sx of [-0.55, 0.55]) spot(lx + sx, lz, 0.16, cy)
           }
@@ -479,7 +558,7 @@ export function jrPanels() {
           // West mahogany edge molding bordering stationService / entreMarche
           if (p.x0 <= 46.2 && p.x1 > 46.2) {
             const wx = 46.18 + dxOff
-            b.block(wx, y - 0.18, lz, 0.28, 0.24, pd, mahogany, steel)
+            b.block(wx, y - 0.18, lz, 0.28, 0.24, pd, mahogany, architecturalWood)
             b.block(wx + 0.19, y - 0.09, lz, 0.14, 0.08, pd - 0.04, 0xfff3d6, frostedLight)
           }
           // East warm frosted-glass cove + neat vertical closure to Midosuji y=4.082 soffit (zero z-fighting)
@@ -487,7 +566,7 @@ export function jrPanels() {
             const ex = 52.52 + dxOff
             b.block(ex, y - 0.15, lz, 0.36, 0.22, pd, 0xdfd8ca, porcelain)
             b.block(ex - 0.22, y - 0.14, lz, 0.14, 0.24, pd - 0.04, 0xfff2d2, frostedLight, 0, 0, 0.32)
-            b.block(52.93 + dxOff, y + 0.06, lz, 0.08, 0.18, pd, 0xd8d4ca)
+            b.block(52.93 + dxOff, y + 0.06, lz, 0.08, 0.18, pd, 0xd8d4ca, paintedSteel)
           }
           if (pu > 47.6 && pu < 51.4 && pw > 1.0 && pd > 1.0) {
             spot(lx, lz - pd * 0.22, 0.17, cy)
@@ -506,11 +585,11 @@ export function jrPanels() {
           // Mahogany edge trim + linear frosted glow strip along stationService north (z=-43) and entreMarche south (z=34)
           if (isNorth && p.z0 <= -43.3 && p.z1 > -43.3) {
             const nz = -43.25 + dzOff
-            b.block(lx, y - 0.16, nz, pw, 0.22, 0.32, mahogany, steel)
+            b.block(lx, y - 0.16, nz, pw, 0.22, 0.32, mahogany, architecturalWood)
             b.block(lx, y - 0.1, nz - 0.22, pw - 0.04, 0.14, 0.14, 0xfff3d4, frostedLight)
           } else if (isSouth && p.z0 <= 34.3 && p.z1 > 34.3) {
             const sz = 34.25 + dzOff
-            b.block(lx, y - 0.16, sz, pw, 0.22, 0.32, mahogany, steel)
+            b.block(lx, y - 0.16, sz, pw, 0.22, 0.32, mahogany, architecturalWood)
             b.block(lx, y - 0.1, sz + 0.22, pw - 0.04, 0.14, 0.14, 0xfff3d4, frostedLight)
           }
           if (pw > 1.0 && pd > 1.0) {
@@ -544,7 +623,7 @@ export function jrPanels() {
     if (eki) {
       // Warm timber slatted ceiling accents & spotlights for Eki Marche Osaka 1F
       for (const s of [-0.95, 0, 0.95]) {
-        b.block(x + s, y - 0.088, z, 0.085, 0.068, d - 0.06, 0x8d6746)
+        b.block(x + s, y - 0.088, z, 0.085, 0.068, d - 0.06, 0xbcb6bc, architecturalWood)
       }
       if ((i + j) % 2 === 0) {
         spot(x - 0.45, z, 0.18)
@@ -561,18 +640,25 @@ export function jrPanels() {
     if (central && (i === 1 || i === 8)) {
       const dir = i === 1 ? 1 : -1
       const lip = x + dir * (w * 0.5 - 0.193)
-      b.block(x, y - 0.207, z, w, 0.319, d, 0xdfd8ca)
+      b.block(x, y - 0.207, z, w, 0.319, d, 0xdfd8ca, perforatedMetal)
       // Mahogany architectural trim on east edge (i===8), silver frame on west frosted light trough (i===1)
-      b.block(lip, y - 0.39, z, 0.42, 0.075, d, i === 8 ? mahogany : 0x5d6166, steel)
+      b.block(lip, y - 0.39, z, 0.42, 0.075, d, i === 8 ? mahogany : 0x5d6166, i === 8 ? architecturalWood : paintedSteel)
       if (i === 1) {
         // Iconic tilted warm frosted-glass segmented light trough facing east into central concourse
-        b.block(lip + 0.36, y - 0.24, z, 0.64, 0.34, d - 0.06, 0xfff3d4, frostedLight, 0, 0, 0.42)
+        const tilt = 0.42, cx = lip + 0.36, cy = y - 0.24
+        b.block(cx, cy, z, 0.64, 0.34, d - 0.06, 0xfff3d4, frostedLight, 0, 0, tilt)
         for (const mz of [-d * 0.33, 0, d * 0.33]) {
-          b.block(lip + 0.36, y - 0.24, z + mz, 0.68, 0.36, 0.036, 0x8d9094, steel, 0, 0, 0.42)
+          b.block(cx, cy, z + mz, 0.68, 0.36, 0.036, 0x8d9094, steel, 0, 0, tilt)
+        }
+        // Blade roots sit inside the diffuser; only the angled lips catch the light.
+        for (const u of [-0.23, 0, 0.23]) {
+          const bx = cx + u * Math.cos(tilt) + 0.166 * Math.sin(tilt)
+          const by = cy + u * Math.sin(tilt) - 0.166 * Math.cos(tilt)
+          b.block(bx, by, z, 0.014, 0.036, d - 0.072, 0xc3bdb0, steel, 0, 0, tilt + 0.24)
         }
       } else {
-        b.block(lip + dir * 0.243, y - 0.253, z, 0.136, 0.333, d, 0xffedc7, glow)
-        b.block(lip + dir * 0.685, y - 0.085, z, 0.813, 0.064, d, 0xfff7dc, glow)
+        b.block(lip + dir * 0.243, y - 0.253, z, 0.136, 0.333, d, 0xffedc7, frostedLight)
+        b.block(lip + dir * 0.685, y - 0.085, z, 0.813, 0.064, d, 0xfff7dc, frostedLight)
       }
       return true
     }
@@ -585,8 +671,15 @@ export function jrPanels() {
       return true
     }
     if (west && u < -201 && (i === 1 || i === 5 || i === 9)) {
-      b.block(x, y - 0.172, z, 0.463, 0.23, d, 0x413f3c, steel)
-      for (const s of [-1, 1]) b.block(x + 0.233 * s, y - 0.236, z, 0.055, 0.16, d, warm, glow)
+      // A suspended rail cuts through the outer ring. Use flush spots in those bays.
+      const { x: cx, z: cz, radii, tube } = westGateRings
+      const offset = 0.233, stripWidth = 0.055
+      const nearest = Math.hypot(Math.max(0, Math.abs(u - cx) - offset - stripWidth / 2), Math.max(0, Math.abs(v - cz) - d / 2))
+      if (nearest <= Math.max(...radii) + tube) spot(x, z, 0.15)
+      else {
+        b.block(x, y - 0.172, z, 0.463, 0.23, d, 0x413f3c, paintedSteel)
+        for (const s of [-1, 1]) b.block(x + offset * s, y - 0.236, z, stripWidth, 0.16, d, warm, glow)
+      }
     } else if (central || overGate) {
       for (const s of [-1, 1]) spot(x + s * 0.291, z, 0.139)
     } else if (!below || (i + j) % 2 === 0) {
@@ -596,8 +689,8 @@ export function jrPanels() {
     if ((3 * i + j) % 7 === 0) {
       const X = x + w * 0.296,
         Z = z - 0.881
-      b.block(X, y - 0.065, Z, 0.425, 0.022, 0.407, 0xc6c4c0)
-      for (let n = 0; n < 5; n++) b.block(X, y - 0.079, Z - 0.165 + n * 0.079, 0.313, 0.014, 0.021, 0x444444)
+      b.block(X, y - 0.065, Z, 0.425, 0.022, 0.407, 0xc6c4c0, perforatedMetal)
+      for (let n = 0; n < 5; n++) b.block(X, y - 0.079, Z - 0.165 + n * 0.079, 0.313, 0.014, 0.021, 0x444444, paintedSteel)
     }
     return true
   }
@@ -613,7 +706,7 @@ export function stairLids(b: Batch) {
     const angle = Math.atan2(r.dx, r.dz)
     const w = 2 * (r.w + 3.496),
       d = r.length + 5.47
-    b.block(a.x, 5.753, a.z, w, 0.152, d, 0xd6d2c8, undefined, angle)
+    b.block(a.x, 5.753, a.z, w, 0.152, d, 0xd6d2c8, perforatedMetal, angle)
     for (let i = -2; i <= 2; i++) {
       const p = rampPoint(r, r.length * 0.5 - 1.3, i * 1.585)
       b.block(p.x, 5.635, p.z, 0.047, 0.095, d, 0x656a6f, steel, angle)
@@ -662,8 +755,8 @@ function centralCeiling(b: Batch, finish: T.Material) {
     if (r.from.y === 0) {
       if (r.to.x !== centralHall.x1) continue // internal or Sakurabashi flight
       const { x0, x1, z0, z1 } = span(bank, -0.08, r.length)
-      for (const z of [z0 - 0.04, z1 + 0.04]) b.block((x0 + x1) / 2, 4.916, z, x1 - x0, 1.571, 0.08, tile)
-      b.block(x1 + 0.04, 4.916, (z0 + z1) / 2, 0.08, 1.571, z1 - z0 + 0.16, tile)
+      for (const z of [z0 - 0.04, z1 + 0.04]) b.block((x0 + x1) / 2, 4.916, z, x1 - x0, 1.571, 0.08, tile, paintedSteel)
+      b.block(x1 + 0.04, 4.916, (z0 + z1) / 2, 0.08, 1.571, z1 - z0 + 0.16, tile, paintedSteel)
       continue
     }
     const { x0, x1, z0, z1 } = span(bank, 0, runAtRise(r, rise))
@@ -676,7 +769,7 @@ function centralCeiling(b: Batch, finish: T.Material) {
     b.block(x, (top + bottom) / 2 + 0.029, z, length + 0.035, 0.067, z1 - z0, tile, finish, 0, 0, slope)
     for (const side of [z0, z1]) {
       const sign = side === z0 ? -1 : 1
-      b.block(x, 0, side + sign * 0.032, run, 1, 1, tile, undefined, direction < 0 ? Math.PI : 0, 0, 0, cheek)
+      b.block(x, 0, side + sign * 0.032, run, 1, 1, tile, paintedSteel, direction < 0 ? Math.PI : 0, 0, 0, cheek)
       b.block(x, (top + bottom) / 2 - 0.045, side - sign * 0.164, length, 0.032, 0.081, sill, steel, 0, 0, slope)
       b.block(
         x,
@@ -700,6 +793,7 @@ function centralCeiling(b: Batch, finish: T.Material) {
       deckSoffit - bottom + 0.03,
       z1 - z0,
       tile,
+      paintedSteel,
     )
   }
   for (const r of centralBanks.values()) span([r], runAtRise(r, 1.32), runAtRise(r, top + 0.67))

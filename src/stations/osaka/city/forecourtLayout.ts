@@ -1,4 +1,5 @@
 import { floorplan } from '../../../kit/floorplan.ts'
+import { chair } from '../../../kit/seating.ts'
 
 export const forecourt = floorplan()
 const g = forecourt.at()
@@ -26,6 +27,9 @@ export const cityBays = bays.map(([x, z, lines, destination], i) => ({
   destination,
   yaw: i >= 8 ? -Math.PI - 0.205 : Math.atan2((88 - z) / 29, (x - 100) / 35),
 }))
+// Outer diameters, not the scale factors of the old radius-one road mesh.
+// The island is in the closed carriageway, never a pedestrian surface.
+export const cityIsland = { x: 99, z: 88, width: 17.64, depth: 12.52, height: 0.38 }
 g.passage(
   0,
   [
@@ -118,11 +122,33 @@ g.passage(
   ],
   6.8,
 )
-for (const p of cityBays) {
-  const s = forecourt.at(p)
-  s.block(0, 1.47, 2.31, 0.192, 0.976, 0, 3.61)
-  if (p.number <= 8) s.block(0, 2.96, -1, 1.1, 3.6)
-}
+export const cityKiosk = { x: 75.85, z: 62.12, width: 3.28, height: 2.53 }
+g.block(0, cityKiosk.x, cityKiosk.z, cityKiosk.width, 0.46, 0, cityKiosk.height)
+
+// Local +X backs onto the windscreen. Fit the last two under the viaduct
+// lighting trays, stopping short of the pier north of 11. The tactile
+// offsets follow the oblique kerb, not the park position of a bus.
+const standard = { screen: 3.31, width: 3.82, height: 3.83, start: -4.75, end: 3.95, count: 5 }
+const slim = { screen: 2.91, width: 3.16, height: 3.82, start: -3.95, end: 3.15, count: 4 }
+const sections = [
+  ...[-1.61, -1.32, -1.32, -0.92, -1.24, -1.41, -0.91, -0.95].map(tactile => ({ ...standard, tactile })),
+  { ...slim, tactile: -0.56 },
+  { ...slim, screen: 2.47, width: 2.82, height: 3.54, tactile: -1.23 },
+  { ...slim, screen: 3.02, width: 3.2, height: 3.54, end: 2.8, tactile: -0.58 },
+]
+export const cityShelters = cityBays.map((bay, i) => {
+  const frame = forecourt.at(bay)
+  const { screen, width, height, start, end, count, tactile } = sections[i]
+  const canopy = { x: screen + 0.12 - width / 2, z: (start + end) / 2, length: end - start }
+  const pitch = 0.644, center = -1, seatX = screen - 0.57, span = count * pitch + 0.39
+  frame.block(0, 1.47, 2.31, 0.192, 0.976, 0, height - 0.04)
+  const glass = frame.block(0, screen, center, 0.14, span, 0, height)
+  const bench = frame.block(0, seatX, center, 0.62, count * pitch, 0, 0.99)
+  const pads = Array.from({ length: count }, (_, j) => center + (j - (count - 1) / 2) * pitch)
+  const seats = pads.map((v, j) =>
+    chair(bay, 'perimeter:cityBus:' + bay.number + ':' + j, 0, seatX, v, -Math.PI / 2, 0.47, seatX - 0.97, v))
+  return { bay, screen, width, height, canopy, seatX, pitch, span, center, glass, bench, pads, seats, tactile }
+})
 g.passage(
   6,
   [
@@ -246,7 +272,8 @@ g.passage(
   ],
   6,
 )
-g.block(0, -97.5, 63.71, 29.9, 0.12)
+export const taxiShelter = { x: -95, z: 62, pitch: 5, glassZ: 63.71, depth: 4.42, height: 3.43 }
+g.block(0, taxiShelter.x - taxiShelter.pitch / 2, taxiShelter.glassZ, taxiShelter.pitch * 6 - 0.1, 0.13, 0, 2.72)
 g.lane(0, -120, 57, -69, 57, 7)
 g.pin(
   0,
@@ -263,18 +290,22 @@ g.pin(
 
 // JR highway buses run along the north face. The two pedestrian passages
 // across the carriageway are kept between bays and off the stopping lanes.
-export const busGlass = [
-  [-120, -42],
-  [-20, 51],
-  [65, 115],
-]
-for (const [x, X] of busGlass) g.block(0, (x + X) / 2, -102.5, X - x, 0.096, 0, 2.152)
-export const jrBays = [-111, -89, -68, -48, -20, 4, 28, 47, 78].map((x, i) => ({
+export const terminalSouthZ = -82.15
+export const jrBays = [-111, -89, -68, -48, -20, 4, 28, 47, 78, 99].map((x, i) => ({
   x,
   z: -86.4,
   yaw: -Math.PI / 2,
   number: i + 1,
+  alighting: i >= 8,
+  occupied: [1, 3, 6, 9, 10].includes(i + 1),
 }))
+export const busCrossings = [{ x: -36, width: 5 }, { x: 57.5, width: 5.8 }]
+const [west, east] = busCrossings
+export const busGlass = [
+  [-120, west.x - west.width / 2 - 0.5],
+  [west.x + west.width / 2 + 0.5, east.x - east.width / 2 - 0.5],
+  [east.x + east.width / 2 + 0.5, 115],
+]
 g.floor(0, -121, -91, 119, -75.7, 'gallery')
 g.passage(
   0,
@@ -289,20 +320,20 @@ g.passage(
 g.passage(
   0,
   [
-    [-36, -89],
-    [-36, -105],
+    [west.x, -89],
+    [west.x, -105],
   ],
-  5,
+  west.width,
   'cross',
 )
 g.passage(
   0,
   [
-    [57.5, -89],
-    [57.5, -105],
+    [east.x, -89],
+    [east.x, -105],
     [55, -111],
   ],
-  5.8,
+  east.width,
   'cross',
 )
 g.passage(
@@ -324,11 +355,6 @@ g.passage(
   ],
   5,
 )
-for (const p of jrBays) {
-  g.block(0, p.x - 5.8, -89.9, 0.26, 0.26)
-  g.block(0, p.x + 4.73, -89.6, 4.76, 0.74)
-}
-for (let j = 0; j < 15; j++) g.block(0, -112 + j * 6.2, -77, 0.72, 0.72)
 g.lane(0, -115, -84, -43, -84, 11)
 g.lane(0, -40, -85, 104, -85, 19)
 g.pin(
@@ -351,10 +377,9 @@ export const parked: [
   yaw: number,
   display: string,
 ][] = [
-  ['Coach', -111, -94.25, -Math.PI / 2, 'JR 高速バス'],
-  ['Coach', -68, -94.25, -Math.PI / 2, 'JR 高速バス'],
-  ['Coach', 4, -94.25, -Math.PI / 2, 'JR 高速バス'],
-  ['Coach', 78, -94.25, -Math.PI / 2, '回送'],
+  ...jrBays.filter(p => p.occupied)
+    .map((p): ['Coach', number, number, number, string] =>
+      ['Coach', p.x + 4.72, -94.25, p.yaw, p.alighting ? '回送' : 'JR 高速バス']),
   ...[-101, -93, -85].map((x): ['Taxi', number, number, number, string] => [
     'Taxi',
     x,

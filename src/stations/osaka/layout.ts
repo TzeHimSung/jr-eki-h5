@@ -82,6 +82,7 @@ import { midoLanding } from './station/midoLandingLayout.ts'
 import { midoNorth } from './station/midoNorthLayout.ts'
 import { midoStreet } from './station/midoStreetLayout.ts'
 import { forecourt } from './city/forecourtLayout.ts'
+import { perimeter1fPlan, sakuraColumnX, sakuraSpine } from './station/perimeter1fLayout.ts'
 import { northFixtures, parkBenches } from './districts/north/northFixtures.ts'
 import { landmarkAreas, landmarkFixtures } from './districts/umekita/landmarkLayout.ts'
 import { displayFixtures } from './signage/jrMediaLayout.ts'
@@ -180,12 +181,12 @@ export const obstacles: (Rect & { directory: DirectoryKey })[] = []
 export const fixtures: Rect[] = [...northFixtures, ...landmarkFixtures, ...gateFixtures]
 export const ramps: Ramp[] = []
 export const lanes: Lane[] = []
-type FareWall = Rect & { clad?: boolean }
+type FareWall = Rect & { finish?: 'tenant' | 'concourse' }
 export const fareWalls: FareWall[] = []
-function fareWall(x0: number, z0: number, x1: number, z1: number, height?:number, clad=false) {
+function fareWall(x0: number, z0: number, x1: number, z1: number, height?: number, finish?: FareWall['finish']) {
   const wall: FareWall = { y: 0, x0: x0 - 0.14, x1: x1 + 0.14, z0: z0 - 0.14, z1: z1 + 0.14 }
   if (height !== undefined) wall.height=height
-  if (clad) wall.clad=true
+  if (finish) wall.finish = finish
   fixtures.push(wall)
   fareWalls.push(wall)
 }
@@ -331,20 +332,20 @@ for (const [x0, x1, end] of paidHalls) {
     let previous=x1
     for(const r of westFareRuns) {
       if (r.x < x1) area(0,r.x,r.z0,x1,r.z1,'gallery')
-      if (previous !== r.x) fareWall(Math.min(previous,r.x),r.z0,Math.max(previous,r.x),r.z0,r.h,true)
-      fareWall(r.x,r.z0,r.x,r.z1,r.h,true)
+      if (previous !== r.x) fareWall(Math.min(previous,r.x),r.z0,Math.max(previous,r.x),r.z0,r.h,'tenant')
+      fareWall(r.x,r.z0,r.x,r.z1,r.h,'tenant')
       previous=r.x
     }
     fareWall(x0,end,previous,end)
   } else area(0, x0, -60, x1, end, 'paid', true)
   if (end < 46) area(0, x0, end, x1, 46, 'hall')
   if (x0 === -201) {
-    fareWall(x0, -60, -187, -60)
+    fareWall(x0, -60, -187, -60, undefined, 'concourse')
     fareWall(-179, -60, x1, -60)
-  } else if (x0 !== midoCorner.x0) fareWall(x0, -60, x1, -60)
-  if (x0 === -122) fareWall(x0, -60, x0, end)
+  } else if (x0 !== midoCorner.x0) fareWall(x0, -60, x1, -60, undefined, 'concourse')
+  if (x0 === -122) fareWall(x0, -60, x0, end, undefined, 'concourse')
   if (x0 === -122) fareWall(x1, -60, x1, end)
-  if (x0 === -48) fareWall(x0, end, x1, end)
+  if (x0 === -48) fareWall(x0, end, x1, end, undefined, 'concourse')
   left = x1
 }
 area(0, left, -60, 148, 46, 'hall')
@@ -375,7 +376,7 @@ fixtures.push(
   ...waitingPlan.fixtures,
   ...lucua1100GroundPlan.fixtures,
 )
-for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, -129]) fixture(0, x, z, 1, 1)
+for (const z of [-38, -25, -12, 14, 27, 40]) for (const x of [5, -54, sakuraColumnX]) fixture(0, x, z, 1, 1)
 for (const z of [-25, 27]) fixture(0, -10, z, 1, 1)
 for (const x of [115, 126]) for (const z of [-27, -19.5, -12, 0.16, 39.36]) fixture(0, x, z, 1, 1)
 lanes.push(
@@ -383,7 +384,7 @@ lanes.push(
   [0, -6, -60, -6, 60, 16],
   [0, 120, -60, 120, 58, 18],
   [0, -55, -57, -55, 61, 14],
-  [0, -132, -58, -132, 60, 14],
+  [0, sakuraSpine, -58, sakuraSpine, 60, 14],
   [0, -210, -67, -210, 58, 12],
   [0, -212, 53, 100, 53, 30],
   [0, -142, -65, 130, -65, 20],
@@ -669,6 +670,7 @@ for (const district of [
   bridgeRetail,
   bridgeServices,
   forecourt,
+  perimeter1fPlan,
   greenTransit,
   ino,
   barchica,

@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { motionSource } from '../../../core/objectMotion.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, solid, steel } from '../../../core/art.ts'
+import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, steel } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import {
   bogieOffset,
   carAt,
@@ -21,7 +22,9 @@ import {
   type TrainState,
 } from './rail.ts'
 import { bindCars } from './railMotion.ts'
-import { carRoof, warmRoofMaterials } from './railRoofs.ts'
+import { cab, cabLights, cabShape } from './railCabs.ts'
+import { benchEnd, doorHeader, hangingCards } from './railInteriors.ts'
+import { carRoof, roofEquipment, warmRoofMaterials } from './railRoofs.ts'
 import { carSignSlot, paintTrainSignSlot, resolveTrainSigns } from './trainSigns.ts'
 
 const graphite = 0x19222c
@@ -85,7 +88,7 @@ export function stockLivery(stock: StockId): readonly [number, number, number] {
     case '289-blue':
       return [0xe6ebef, 0x2851a6, 0x942a44]
     case 'hot7000':
-      return [0xc6cdd1, 0x1e60a6, 0xd8332c]
+      return [0xc6cdd1, 0x18579c, 0xda546d]
     case 'kiha189':
       return [0xc5cacd, 0x9e253b, 0x3b444c]
     case 'hc85':
@@ -107,8 +110,15 @@ export function stockLivery(stock: StockId): readonly [number, number, number] {
   }
 }
 
+const stainless = new Set<StockId>(['321', '323', '225-main', '225-loop', '223-6000', 'hot7000', 'kiha189', 'hc85'])
+const brushedFinish = { roughness: 0.295, metalness: 0.68, anisotropy: 0.46 }
+const brushed = new T.MeshPhysicalMaterial({ name: 'Brushed carbody', ...brushedFinish })
+function panelFinish(stock: StockId) {
+  return stainless.has(stock) ? brushedFinish : { roughness: 0.36, metalness: 0.38, anisotropy: 0 }
+}
 const doorCache = new Map<StockId, T.MeshStandardMaterial>()
-const cabCache = new Map<StockId, { geometry: T.BufferGeometry; material: T.MeshStandardMaterial; slope: number }>()
+type CabFace = ReturnType<typeof cabShape> & { material: T.MeshStandardMaterial }
+const cabCache = new Map<StockId, CabFace & { coupled?: CabFace }>()
 onResetArt(() => {
   for (const m of doorCache.values()) {
     m.map?.dispose()
@@ -116,7 +126,12 @@ onResetArt(() => {
   }
   doorCache.clear()
   for (const c of cabCache.values()) {
-    c.geometry.dispose()
+    for (const shape of c.coupled ? [c, c.coupled] : [c]) {
+      shape.shell.dispose()
+      shape.glass?.dispose()
+      shape.wings?.panel.dispose()
+      shape.wings?.lip.dispose()
+    }
     c.material.map?.dispose()
     c.material.dispose()
   }
@@ -156,10 +171,9 @@ function doorMaterial(stock: StockId) {
     c.fillRect(44, 361, 168, 40)
     label(c, 'ドアにご注意', 128, 382, 20, '#362523', 700, 'center')
   })
-  const material = new T.MeshStandardMaterial({
+  const material = new T.MeshPhysicalMaterial({
     map,
-    metalness: 0.33,
-    roughness: 0.36,
+    ...panelFinish(stock),
     alphaTest: 0.5,
     side: T.DoubleSide,
   })
@@ -217,84 +231,69 @@ function destinationLed() {
   return { material, update }
 }
 
-// The cab tapers in both axes; the glass and the wipers share this profile.
-function cabDepth(y: number, z: number, slope: number) {
-  const f = Math.abs(z / 1.447)
-  const curve = slope * 0.39 * Math.sin(3.26 * (1.24 - y))
-  return 0.328 + (2.27 - y) * slope + curve - f * f * 0.106 - f ** 17 * (0.643 + 1.88 * slope)
-}
-
-function cabSlope(stock: StockId) {
-  switch (stock) {
-    case '281':
-      return 0.457
-    case 'hot7000':
-      return 0.41
-    case '683':
-    case '287-red':
-    case '287-ocean':
-    case '289-blue':
-      return 0.292
-    case '285':
-    case 'kiha189':
-      return 0.22
-    case 'hc85':
-      return 0.26
-    case '225-main':
-    case '223-6000':
-    case '225-loop':
-      return 0.163
-    case '221':
-      return 0.128
-    case '323':
-      return 0.085
-    case '321':
-      return 0.055
-  }
-}
-
-function cabFace(stock: StockId) {
+function cabFace(stock: StockId): CabFace & { coupled?: CabFace } {
   const cached = cabCache.get(stock)
   if (cached) return cached
   const express = isExpressStock(stock)
-  const slope = cabSlope(stock)
+  const shape = cabShape(stock)
   const [paint, stripe, trim] = stockLivery(stock).map((c) => '#' + new T.Color(c).getHexString())
   const map = canvas(768, 672, (c) => {
     c.fillStyle = express || stock === '221' ? paint : '#17212a'
     c.fillRect(0, 0, 768, 672)
-    c.fillStyle = stripe
-    c.fillRect(0, 462, 768, 52)
-    c.fillStyle = trim
-    c.fillRect(0, 519, 768, 12)
-    c.fillStyle = '#0a121b'
-    c.beginPath()
-    c.roundRect(29, 19, 710, 431, express ? 121 : 61)
-    c.fill()
-    const reflection = c.createLinearGradient(80, 102, 165, 400)
-    reflection.addColorStop(0, '#243545')
-    reflection.addColorStop(0.46, '#587581')
-    reflection.addColorStop(0.49, '#405761')
-    reflection.addColorStop(0.76, '#253441')
-    reflection.addColorStop(1, '#122634')
-    c.fillStyle = reflection
-    c.beginPath()
-    c.roundRect(44, 149, 680, 262, express ? 55 : 23)
-    c.fill()
-    if (stock === '281') {
-      c.fillStyle = paint
-      c.fillRect(0, 351, 768, 321)
-      c.strokeStyle = '#868f9c'
-      c.lineWidth = 4
-      c.strokeRect(283, 364, 202, 301)
+    if (!shape.glass) {
       c.fillStyle = stripe
-      c.fillRect(0, 477, 768, 44)
-      label(c, 'HARUKA', 384, 499, 26, '#ffffff', 600, 'center')
-    } else if (stock === 'hot7000') {
-      c.fillStyle = stripe
-      c.fillRect(0, 430, 768, 72)
+      c.fillRect(0, 480, 768, 53)
       c.fillStyle = trim
-      c.fillRect(0, 502, 768, 18)
-      label(c, 'SUPER HAKUTO', 384, 466, 28, '#ffffff', 700, 'center')
+      c.fillRect(0, 540, 768, 12)
+      c.fillStyle = '#0a121b'
+      c.beginPath()
+      c.roundRect(29, 19, 710, 431, express ? 121 : 61)
+      c.fill()
+      const reflection = c.createLinearGradient(80, 102, 165, 400)
+      reflection.addColorStop(0, '#243545')
+      reflection.addColorStop(0.46, '#587581')
+      reflection.addColorStop(0.49, '#405761')
+      reflection.addColorStop(0.76, '#253441')
+      reflection.addColorStop(1, '#122634')
+      c.fillStyle = reflection
+      c.beginPath()
+      c.roundRect(44, 149, 680, 262, express ? 55 : 23)
+      c.fill()
+    }
+    if (shape.glass) {
+      const airport = stock === '281'
+      // Dark wraparound aperture behind the separately reflective canopy.
+      c.fillStyle = '#101c2a'
+      c.beginPath()
+      c.roundRect(9, 20, 750, airport ? 307 : 392, 71)
+      c.fill()
+      if (airport) {
+        c.strokeStyle = '#8895a7'
+        c.lineWidth = 3
+        c.strokeRect(286, 335, 196, 330)
+      } else {
+        c.fillStyle = '#123963'
+        c.beginPath()
+        c.moveTo(0, 215)
+        c.lineTo(144, 402)
+        c.lineTo(624, 402)
+        c.lineTo(768, 215)
+        c.lineTo(768, 547)
+        c.lineTo(0, 547)
+        c.fill()
+      }
+      const sweep = (y: number, w: number, lift: number, ink: string) => {
+        c.lineWidth = w
+        c.strokeStyle = ink
+        c.beginPath()
+        c.moveTo(0, y)
+        c.bezierCurveTo(158, y, 208, y - lift, 384, y - lift)
+        c.bezierCurveTo(560, y - lift, 610, y, 768, y)
+        c.stroke()
+      }
+      sweep(506, 53, airport ? 57 : 37, stripe)
+      sweep(546, 11, airport ? 57 : 37, trim)
+      label(c, airport ? 'HARUKA' : 'SUPER HAKUTO', 384, airport ? 449 : 469, 26, '#ffffff', 700, 'center')
     } else if (stock === 'hc85') {
       // JR Central HC85 series: white/black wraparound gangway cab + JR Central Orange stripe & HYBRID badge.
       c.fillStyle = '#151c24'
@@ -304,11 +303,7 @@ function cabFace(stock: StockId) {
       c.strokeRect(300, 152, 168, 300)
       c.fillStyle = '#2d3743'
       c.fillRect(381, 154, 6, 296)
-      c.fillStyle = stripe
-      c.fillRect(0, 454, 768, 62)
-      c.fillStyle = trim
-      c.fillRect(0, 516, 768, 14)
-      label(c, 'HC85  HYBRID', 384, 485, 28, '#ffffff', 780, 'center')
+      label(c, 'HC85  HYBRID', 384, 506, 28, '#ffffff', 780, 'center')
     } else if (express) {
       c.fillStyle = paint
       c.fillRect(293, 157, 182, 304)
@@ -325,8 +320,8 @@ function cabFace(stock: StockId) {
         c.fillRect(740, 27, 28, 326)
       } else if (stock === '223-6000') {
         // 223/225-6000 double orange identification bars on the cab front.
-        c.fillStyle = '#ee7e27'
-        c.fillRect(58, 436, 652, 22)
+        c.fillStyle = trim
+        for (const y of [434, 453]) c.fillRect(58, y, 652, 11)
       }
     }
     for (const x of [80, 543]) {
@@ -336,124 +331,89 @@ function cabFace(stock: StockId) {
       c.fill()
     }
   })
-  const material = new T.MeshStandardMaterial({ map, metalness: 0.19, roughness: 0.219 })
-  const geometry = new T.BufferGeometry()
-  const positions = [],
-    uv = [],
-    faces = []
-  const rows = [0, 0.117, 0.32, 0.45, 0.76, 0.98, 1.23, 1.56, 1.75, 2.08, 2.418, 2.531]
-  for (const [i, y] of rows.entries()) {
-    for (let j = 0; j <= 40; j++) {
-      const z = ((j - 20) / 20) * 1.447
-      const x = cabDepth(y, z, slope) - (y === 0 || y > 2.42 ? 0.214 : 0)
-      positions.push(x, y, z)
-      // Looking at the +X cab from outside, screen right points toward -Z.
-      uv.push(1 - j / 40, y / 2.531)
-      const k = i * 41 + j
-      if (j && i) faces.push(k - 42, k - 1, k, k - 42, k, k - 41)
-    }
-  }
-  geometry.setAttribute('position', new T.Float32BufferAttribute(positions, 3))
-  geometry.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-  geometry.setIndex(faces)
-  geometry.computeVertexNormals()
-  const built = { geometry, material, slope }
+  const material = new T.MeshPhysicalMaterial({ map, ...panelFinish(stock), roughness: shape.glass ? 0.245 : 0.28 })
+  const built = { ...shape, material }
   cabCache.set(stock, built)
   return built
 }
 
-function cab(b: Batch, x: number, d: number, t: Track, stock: StockId, dest: T.Material, face: ReturnType<typeof cabFace>) {
-  const { geometry, material, slope } = face
-  const lamps = t.stock === 'east' ? new T.MeshBasicMaterial({ toneMapped: false }) : undefined
-  const light = lamps ? 0xffffff : d === t.direction ? 0xfff5d0 : 0xff2821
-  const front = (y: number, z: number) => x + d * (cabDepth(y, z, slope) + 0.032)
-  b.block(x, 0, 0, 1, 1, 1, 0xffffff, material, d > 0 ? 0 : Math.PI, 0, 0, geometry)
-  const bottom = x + d * (0.176 + 1.89 * slope)
-  b.block(bottom - d * 0.26, -0.224, 0, 0.668, 0.536, 2.56, 0x636f7b, steel)
-  b.block(bottom + d * 0.045, -0.221, 0, 0.23, 0.32, 0.87, graphite)
-  b.block(bottom + d * 0.21, -0.19, 0, 0.34, 0.16, 0.39, 0x58606a, steel)
-  b.block(bottom + d * 0.39, -0.19, 0, 0.038, 0.19, 0.415, graphite)
-  b.block(bottom - d * 0.18, -0.512, 0, 0.392, 0.092, 2.27, 0x35414a, steel)
-  for (const side of [-1, 1]) {
-    const z = side * 0.872
-    for (const off of [-0.087, 0.087]) {
-      const X = front(0.32, z + off)
-      b.block(X, 0.32, z + off, 0.153, 0.071, 0.153, alloy, steel, 0, 0, Math.PI / 2, wheel)
-      b.block(
-        X + d * 0.04,
-        0.32,
-        z + off,
-        0.122,
-        0.035,
-        0.122,
-        light,
-        lamps ?? glow,
-        0,
-        0,
-        Math.PI / 2,
-        wheel,
-      )
-    }
-    for (let i = 0; i < 4; i++) b.block(bottom + d * 0.08, -0.07 - i * 0.075, z, 0.018, 0.036, 0.47, graphite)
-    for (const off of [-0.39, 0.39])
-      b.pipe(bottom + d * 0.103, -0.08, z + off, bottom + d * 0.103, -0.38, z + off, 0.026, alloy, steel)
-    b.block(x - 0.84 * d, 1.35, side * 1.449, 1.24, 1.025, 0.032, alloy, steel)
-    b.block(x - 0.84 * d, 1.37, side * 1.446, 1.191, 0.94, 0.042, 0x253039, steel)
-    b.block(x - 1.5 * d, 1.091, side * 1.465, 0.031, 1.91, 0.009, graphite)
-    b.block(x - 1.34 * d, 0.824, side * 1.475, 0.177, 0.033, 0.034, alloy, steel)
-    b.pipe(front(0.928, z), 0.928, z, front(1.481, 0.676), 1.481, side * 0.676, 0.026, graphite, solid, true)
-    b.pipe(
-      front(1.141, 0.676),
-      1.141,
-      side * 0.676,
-      front(1.749, 0.676),
-      1.749,
-      side * 0.676,
-      0.034,
-      graphite,
-      solid,
-      true,
-    )
+// Each half belongs to its own coach, so the joint can flex on the Umekita arc.
+function gangway(b: Batch, near: Batch, x: number, d: number, coupled: boolean) {
+  const { matteRubber } = jrPbr()
+  const boundary = x + d * carLength / 2
+  const length = coupled ? 0.87 : 0.235
+  const width = coupled ? 0.99 : 2.18
+  const height = coupled ? 2.04 : 2.38
+  b.block(boundary - d * length / 2, height / 2, 0, length + 0.045, height, width, 0x979ea6, matteRubber)
+  for (let i = 0; i < 4; i++) {
+    const X = boundary - d * length * (i + 0.5) / 4
+    near.block(X, height / 2, 0, length * 0.11, height + 0.077, width + 0.1, 0xffffff, matteRubber)
   }
-  if (stock !== '281') {
-    const slot: 2 | 3 = d < 0 ? 2 : 3
-    if (isExpressStock(stock)) {
-      b.block(front(2.02, 0), 2.15, 0, 1.12, 0.245, 1, 0xffffff, dest, (d * Math.PI) / 2, 0, 0, slotQuad(slot))
-    } else {
-      b.block(front(1.96, 0), 2.16, 0, 1.84, 0.38, 1, 0xffffff, dest, (d * Math.PI) / 2, 0, 0, slotQuad(slot))
-    }
+  const reach = coupled ? 0.456 : 0.245
+  for (const s of [-1, 1]) {
+    near.block(boundary - d * reach / 2, 1.118, s * 1.353, reach + 0.026, 1.91, 0.057,
+      0xdddfe4, matteRubber, s * d * 0.13)
+    near.block(boundary - d * reach, 1.118, s * (1.353 + reach * 0.065), 0.047, 1.953, 0.073, 0x67737a, steel)
   }
-  return { lamps, d }
 }
 
+const coil = new T.TubeGeometry(new T.CatmullRomCurve3(
+  Array.from({ length: 33 }, (_, i) => {
+    const phase = i * Math.PI / 4
+    return new T.Vector3(0.083 * Math.cos(phase), i * 0.0055, 0.083 * Math.sin(phase))
+  }),
+), 32, 0.015, 4)
+const bellows = new T.LatheGeometry(
+  [[0.149, 0], [0.207, 0.04], [0.215, 0.079], [0.183, 0.118], [0.217, 0.153], [0.21, 0.19], [0.16, 0.23]]
+    .map(([r, y]) => new T.Vector2(r, y)), 12,
+)
+
 function chassis(b: Batch, detail: Batch, x: number) {
-  b.block(x, -0.318, 0, 12.26, 0.482, 2.38, graphite)
+  const { matteRubber, paintedSteel } = jrPbr()
+  b.block(x, -0.318, 0, 12.26, 0.482, 2.38, graphite, paintedSteel)
   for (const s of [-1, 1]) {
     const axle = x + bogieOffset * s
-    b.block(axle, -0.424, 0, 3.22, 0.408, 1.95, 0x2e3941)
+    b.block(axle, -0.424, 0, 3.22, 0.408, 1.95, 0x2e3941, paintedSteel)
     for (const d of [-1, 1]) {
       const X = axle + d * 0.99
       detail.block(X, -0.66, 0, 0.18, 2.07, 0.18, 0x60636b, steel, 0, Math.PI / 2, 0, wheel)
       for (const z of [-1, 1]) {
         detail.block(X, -0.66, z * 0.562, 0.83, 0.13, 0.83, graphite, steel, 0, Math.PI / 2, 0, wheel)
-        detail.block(X, -0.66, z * 0.636, 0.63, 0.042, 0.63, 0x55595a, steel, 0, Math.PI / 2, 0, wheel)
-        detail.block(X, -0.66, z * 0.933, 0.385, 0.33, 0.285, 0x384047)
+        detail.block(X, -0.66, z * 0.656, 0.64, 0.046, 0.64, 0xb1aea7, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X, -0.66, z * 0.684, 0.38, 0.03, 0.38, 0x464a4d, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X + d * 0.265, -0.68, z * 0.671, 0.116, 0.212, 0.124, 0x4a4d50, paintedSteel)
+        detail.block(X, -0.66, z * 0.933, 0.385, 0.33, 0.285, 0x384047, paintedSteel)
         detail.block(X, -0.66, z * 1.092, 0.215, 0.028, 0.215, 0x67717b, steel, 0, Math.PI / 2, 0, wheel)
-        detail.block(X, -0.453, z * 1.056, 0.493, 0.17, 0.173, 0x343e47)
+        detail.block(X, -0.66, z * 1.116, 0.113, 0.033, 0.113, 0x303e49, steel, 0, Math.PI / 2, 0, wheel)
+        detail.block(X, -0.477, z * 1.074, 0.411, 0.071, 0.253, 0x47545e, paintedSteel)
+        detail.block(X, -0.428, z * 1.098, 1, 1, 1, 0x80898c, steel, 0, 0, 0, coil)
+        detail.block(X, -0.212, z * 1.098, 0.247, 0.059, 0.247, 0x4e5a61, steel, 0, 0, 0, wheel)
       }
-      detail.block(x + d * 2.71, -0.39, s * 1.14, 4.31, 0.476, 0.21, 0x454946)
+      detail.block(x + d * 2.71, -0.39, s * 1.14, 4.31, 0.476, 0.21, 0x454946, paintedSteel)
       for (let j = 0; j < 5; j++)
-        detail.block(x + d * 2.71, -0.26 - j * 0.064, s * 1.251, 3.57, 0.02, 0.027, graphite)
+        detail.block(x + d * 2.71, -0.26 - j * 0.064, s * 1.251, 3.57, 0.02, 0.027, graphite, paintedSteel)
     }
     for (const z of [-1, 1]) {
-      detail.block(axle, -0.48, z * 1.012, 2.06, 0.13, 0.1, 0x454f52)
-      detail.block(axle, -0.32, z * 1.038, 0.48, 0.32, 0.48, graphite, steel, 0, 0, 0, wheel)
+      detail.block(axle, -0.48, z * 1.012, 2.06, 0.13, 0.1, 0x454f52, paintedSteel)
+      detail.block(axle, -0.427, z * 1.063, 1, 1, 1, 0xffffff, matteRubber, 0, 0, 0, bellows)
+      for (const y of [-0.437, -0.199]) {
+        detail.block(axle, y, z * 1.063, 0.448, 0.035, 0.448, 0x64717b, steel, 0, 0, 0, wheel)
+      }
+      const Z = z * 1.307
+      detail.pipe(axle - 0.64, -0.39, Z, axle + 0.183, -0.39, Z, 0.084, 0x4c5960, steel)
+      detail.pipe(axle + 0.183, -0.39, Z, axle + 0.65, -0.39, Z, 0.045, 0xc2cbd1, steel)
+      for (const dx of [-0.65, 0.65]) {
+        detail.block(axle + dx, -0.358, z * 1.165, 0.102, 0.195, 0.371, 0x61686c, paintedSteel)
+      }
     }
   }
 }
 
-function saloon(b: Batch, t: Track, stock: StockId, x: number, width: number, s: number, rand: () => number) {
+function saloon(
+  b: Batch, t: Track, stock: StockId, x: number, width: number, s: number, wallEnd: number, rand: () => number,
+) {
   const bench = stock === '323' || stock === '321'
+  const priority = bench && wallEnd !== 0
   const color =
     stock === '323'
       ? 0x7b483b
@@ -469,7 +429,8 @@ function saloon(b: Batch, t: Track, stock: StockId, x: number, width: number, s:
   b.block(x, 1.879, 0.99 * s, width - 0.32, 0.04, 0.45, 0xc8c4bc, steel)
   b.block(x, 1.991, 0.655 * s, width, 0.037, 0.037, alloy, steel)
   for (const d of [-1, 1]) {
-    b.block(x + d * (width / 2 - 0.155), 1.026, 0.73 * s, 0.039, 1.97, 0.039, alloy, steel)
+    if (bench && d !== wallEnd) benchEnd(b, x + d * (n * 0.255 + 0.058), s, priority, brushed)
+    else b.block(x + d * (width / 2 - 0.155), 1.026, 0.73 * s, 0.039, 1.97, 0.039, alloy, steel)
   }
   if (bench) {
     b.block(x, 0.355, s * 1.023, n * 0.51, 0.187, 0.55, color, inside)
@@ -478,8 +439,9 @@ function saloon(b: Batch, t: Track, stock: StockId, x: number, width: number, s:
   for (let i = 0; i < n; i++) {
     const X = x + (i - (n - 1) / 2) * (bench ? 0.51 : 1.06)
     if (bench) {
-      b.block(X, 1.905, 0.655 * s, 0.029, 0.17, 0.02, 0xf9f1e2, inside)
-      b.block(X, 1.762, 0.655 * s, 1, 1, 1, 0xf9f1e2, inside, 0, 0, 0, strap)
+      const tint = priority ? 0xff932d : 0xf9f1e2
+      b.block(X, 1.905, 0.655 * s, 0.029, 0.17, 0.02, tint, inside)
+      b.block(X, 1.762, 0.655 * s, 1, 1, 1, tint, inside, 0, 0, 0, strap)
     } else {
       b.block(X, 0.358, s * 0.852, 0.49, 0.19, 0.96, color, inside)
       b.block(
@@ -548,7 +510,7 @@ type VariantRig = {
   readonly frames: T.Matrix4[]
   readonly articulate: ReturnType<typeof bindCars>
   readonly panelsAt: { dir: number; move: ReturnType<typeof bindCars> }[]
-  readonly cabs: { lamps?: T.MeshBasicMaterial; d: number }[]
+  readonly setLights: (direction: number) => void
   readonly leafWidth: number
   readonly single: boolean
   readonly half: number
@@ -570,10 +532,14 @@ function buildVariant(
   root.name = `consist-${t.number}-${stock}-${cars}`
   root.visible = false
   train.add(root)
-  const full = new T.Group()
+  const full = new AnimatedGroup()
   root.add(full)
   const far = t.y > 0 ? distantCars(root, t, stock, cars, bind) : undefined
   const body = new Batch(full)
+  const lights = cabLights(body)
+  const face = cabFace(stock)
+  const roof = roofEquipment(stock, cars, t.number)
+  if (roof.split && face.wings) face.coupled ??= { ...cabShape(stock, true), material: face.material }
   const single = stockDoors(stock).length === 2
   const leaves = (single ? [1] : [-1, 1]).map((dir) => {
     const group = new T.Group()
@@ -582,7 +548,10 @@ function buildVariant(
     return { group, dir, batch: new Batch(group) }
   })
   const panels = doorMaterial(stock)
-  const [paint, stripe, trim] = stockLivery(stock)
+  const livery = stockLivery(stock)
+  const [paint, stripe, trim] = livery
+  const { paintedSteel, matteRubber } = jrPbr()
+  const panel = stainless.has(stock) ? brushed : paintedSteel
   const { side } = t
   const rand = random(321 + t.number * 31 + seedOffset)
   const half = single ? 0.516 : 0.659
@@ -592,9 +561,10 @@ function buildVariant(
   for (let i = 0; i < cars; i++) {
     const x = (i + 0.5) * carLength - extent
     const doors = variantCarDoors(t, stock, cars, i)
-    const group = new T.Group(),
+    const group = new AnimatedGroup(),
       local = new T.Group()
-    group.name = 'car-' + t.number + '-' + variantCarNumber(t, stock, cars, i)
+    const number = variantCarNumber(t, stock, cars, i)
+    group.name = 'car-' + t.number + '-' + number
     local.position.x = -x
     group.add(local)
     group.matrixAutoUpdate = false
@@ -602,27 +572,34 @@ function buildVariant(
     details.push({ x, group })
     const near = new Batch(local)
     chassis(body, near, x)
-    carRoof(body, x, t, i, stock, cars)
-    body.block(x, -0.079, 0, 19.68, 0.208, 2.824, 0x7a8085)
-    body.block(x, 2.54, 0, 19.62, 0.218, 2.73, paint, steel)
-    for (const d of [-1, 1]) {
-      const X = x + d * 9.768
-      body.block(X, 1.187, 0, 0.083, 2.38, 2.65, 0xc2c8c5, inside)
-      body.block(X - d * 0.047, 1.025, 0, 0.04, 2.055, 0.97, 0x52616c)
-      body.block(X - d * 0.073, 1.334, 0, 0.031, 0.89, 0.674, 0x203443)
+    hangingCards(near, x)
+    const outer = i === 0 || i === cars - 1
+    const nose = i === 0 || i === roof.split ? -1 : i === cars - 1 || i + 1 === roof.split ? 1 : 0
+    const profile = outer ? face : nose ? face.coupled : undefined
+    const end = profile ? nose : 0
+    const cut = profile ? 9.79 - profile.start : 0
+    const mid = x - end * cut / 2
+    carRoof(body, x, stock, number, roof, { nose, cut, crown: profile?.crown })
+    if (profile) {
+      const sign = outer ? { material: dest, quad: slotQuad(end < 0 ? 2 : 3), express: isExpressStock(stock) } : undefined
+      cab(body, near, x, end, stock, livery, profile, lights, sign)
     }
-    if (i) {
-      body.block(x - 10, 1.165, 0, 0.55, 2.438, 2.31, graphite)
-      for (const offset of [-0.094, 0, 0.094])
-        near.block(x - 10 + offset, 1.165, 0, 0.048, 2.486, 2.37, 0x354048)
+    body.block(mid, -0.079, 0, 19.68 - cut, 0.208, 2.824, 0x7a8085, paintedSteel)
+    body.block(mid, 2.54, 0, 19.62 - cut, 0.218, 2.73, paint, panel)
+    for (const d of [-1, 1]) {
+      const X = x + d * (9.768 - (d === end ? cut : 0))
+      body.block(X, 1.187, 0, 0.083, 2.38, 2.65, 0xc2c8c5, inside)
+      body.block(X - d * 0.047, 1.025, 0, 0.04, 2.055, 0.97, 0x52616c, paintedSteel)
+      body.block(X - d * 0.073, 1.334, 0, 0.031, 0.89, 0.674, 0x203443, steel)
+      if (d < 0 ? i > 0 : i < cars - 1) gangway(body, near, x, d, end === d)
     }
     for (const s of [-1, 1]) {
       const z = 1.409 * s
-      body.block(x, 2.635, 1.207 * s, 19.61, 0.155, 0.431, paint, steel, 0, 0.41 * s)
-      body.block(x, 2.306, z, 19.67, 0.46, 0.086, paint, steel)
-      body.block(x, 2.348, 1.457 * s, 19.61, 0.072, 0.023, stripe)
-      body.block(x, 2.393, 0.721 * s, 18.971, 0.094, 0.168, 0xfff2d8, glow)
-      body.block(x, 2.132, 1.227 * s, 19.12, 0.422, 0.099, 0xf9ebdf, inside, 0, 0.41 * s)
+      body.block(mid, 2.635, 1.207 * s, 19.61 - cut, 0.155, 0.431, paint, panel, 0, 0.41 * s)
+      body.block(mid, 2.306, z, 19.67 - cut, 0.46, 0.086, paint, panel)
+      body.block(mid, 2.348, 1.457 * s, 19.61 - cut, 0.072, 0.023, stripe, paintedSteel)
+      body.block(mid, 2.393, 0.721 * s, 18.971 - cut, 0.094, 0.168, 0xfff2d8, glow)
+      body.block(mid, 2.132, 1.227 * s, 19.12 - cut, 0.422, 0.099, 0xf9ebdf, inside, 0, 0.41 * s)
       body.block(
         x + 4.83,
         2.13,
@@ -638,14 +615,15 @@ function buildVariant(
         slotQuad(carSignSlot(t, stock, cars, i)),
       )
       for (const dx of doors) {
-        body.block(x + dx, 0.036, 1.354 * s, half * 2, 0.062, 0.215, 0xffcd40)
-        body.block(x + dx, 2.089, 1.464 * s, half * 2, 0.038, 0.027, graphite)
+        doorHeader(near, t, stock, x + dx, s)
+        body.block(x + dx, 0.036, 1.354 * s, half * 2, 0.062, 0.215, 0xffcd40, paintedSteel)
+        body.block(x + dx, 2.089, 1.464 * s, half * 2, 0.038, 0.027, 0xffffff, matteRubber)
         body.block(x + dx + half + 0.099, 2.146, 1.464 * s, 0.087, 0.06, 0.023, 0xe35138, glow)
         for (const d of [-1, 1]) {
           const edge = x + dx + d * (half + 0.112)
-          near.block(edge, 1.057, 1.478 * s, 0.136, 0.205, 0.031, 0x27343b)
+          near.block(edge, 1.057, 1.478 * s, 0.136, 0.205, 0.031, 0x27343b, paintedSteel)
           near.block(edge, 1.072, 1.502 * s, 0.089, 0.028, 0.089, 0x77f3bc, glow, 0, Math.PI / 2, 0, wheel)
-          near.block(edge, 0.943, 1.496 * s, 0.117, 0.03, 0.014, 0xbac2cb)
+          near.block(edge, 0.943, 1.496 * s, 0.117, 0.03, 0.014, 0xbac2cb, steel)
         }
         for (const leaf of leaves) {
           const door = s === side ? leaf.batch : body
@@ -654,29 +632,37 @@ function buildVariant(
           door.block(X, 1.395, 1.332 * s, leafWidth * 0.82, 0.942, 0.009, pane, glazing)
         }
       }
-      const bounds = [-9.824 - half, ...doors, 9.824 + half]
+      const bounds = [-9.824 - half + (end < 0 ? cut : 0), ...doors, 9.824 + half - (end > 0 ? cut : 0)]
       for (let j = 1; j < bounds.length; j++) {
         const center = x + (bounds[j] + bounds[j - 1]) / 2
         const width = bounds[j] - bounds[j - 1] - 2 * half
+        body.block(center, 0.449, z, width, 0.889, 0.089, paint, panel)
+        body.block(center, 0.624, 1.46 * s, width, 0.201, 0.027, stripe, paintedSteel)
+        body.block(center, 0.474, 1.46 * s, width, 0.047, 0.027, trim, paintedSteel)
+        body.block(center, 1.977, z, width, 0.217, 0.089, paint, panel)
+        for (const d of [-1, 1]) {
+          body.block(center + (d * (width - 0.028)) / 2, 1.057, 1.444 * s, 0.047, 2.034, 0.032, 0xffffff, matteRubber)
+        }
+        if (width < 1.6) {
+          body.block(center, 1.385, z, width, 0.99, 0.089, paint, panel)
+          continue
+        }
         const windows = Math.max(1, Math.round((width - 1.34) / 1.61))
         const aperture = (width - 1.34) / windows
-        body.block(center, 0.449, z, width, 0.889, 0.089, paint, steel)
-        body.block(center, 0.624, 1.46 * s, width, 0.201, 0.027, stripe)
-        body.block(center, 0.474, 1.46 * s, width, 0.047, 0.027, trim)
-        body.block(center, 1.977, z, width, 0.217, 0.089, paint, steel)
         for (const d of [-1, 1]) {
-          body.block(center + (d * (width - 0.67)) / 2, 1.385, z, 0.67, 0.99, 0.089, paint, steel)
-          body.block(center + (d * (width - 0.028)) / 2, 1.057, 1.444 * s, 0.047, 2.034, 0.032, graphite)
+          body.block(center + (d * (width - 0.67)) / 2, 1.385, z, 0.67, 0.99, 0.089, paint, panel)
         }
         body.block(center, 1.38, 1.41 * s, width - 1.32, 1.013, 0.026, pane, glazing)
-        for (const h of [0.916, 1.85]) body.block(center, h, z, width - 1.31, 0.061, 0.111, graphite)
+        for (const h of [0.916, 1.85]) body.block(center, h, z, width - 1.31, 0.061, 0.111, 0xffffff, matteRubber)
         for (let k = 0; k <= windows; k++) {
           const X = center + (k - windows / 2) * aperture
-          body.block(X, 1.383, z, 0.075, 0.931, 0.108, graphite)
+          body.block(X, 1.383, z, 0.075, 0.931, 0.108, 0xffffff, matteRubber)
           near.block(X, 1.381, 1.469 * s, 0.024, 0.972, 0.019, alloy, steel)
         }
-        near.block(center, 1.68, 1.4 * s, width - 1.35, 0.026, 0.048, graphite)
-        saloon(near, t, stock, center, width, s, rand)
+        near.block(center, 1.68, 1.4 * s, width - 1.35, 0.026, 0.048, 0xffffff, matteRubber)
+        const wallEnd = j === 1 ? -1 : j === bounds.length - 1 ? 1 : 0
+        const crew = profile && end === wallEnd ? profile.crewBay : 0
+        saloon(near, t, stock, center - end * crew / 2, width - crew, s, wallEnd, rand)
       }
     }
     near.finish()
@@ -684,9 +670,8 @@ function buildVariant(
       m.castShadow = false
     })
   }
-  const face = cabFace(stock)
-  const cabs = [-1, 1].map((s) => cab(body, (extent - 0.31) * s, s, t, stock, dest, face))
   body.finish()
+  const setLights = lights.bind()
   for (const l of leaves) l.batch.finish()
   const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)
   const articulate = bind(full, cars)
@@ -706,7 +691,7 @@ function buildVariant(
     frames,
     articulate,
     panelsAt,
-    cabs,
+    setLights,
     leafWidth,
     single,
     half,
@@ -737,7 +722,7 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
   parent.add(train)
   const dest = destinationLed()
   const specs = jrVariants.get(t.number)!
-  // Pre-warm shared stock textures (<=14 door + <=14 cab + 3 roof claddings) at
+  // Pre-warm shared stock textures (15 door + 15 cab + 3 roof claddings) at
   // scene build time so lazy consist instantiation never creates canvases mid-visit.
   warmRoofMaterials()
   for (const s of specs) {
@@ -832,7 +817,7 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
         }
       }
     }
-    for (const { lamps, d } of rig.cabs) lamps?.color.set(d === direction ? 0xfff5d0 : 0xff2821)
+    rig.setLights(direction)
     for (const { x, group } of rig.details)
       group.visible = nearDeck && (along - offset - x) ** 2 + lateral ** 2 < 28 ** 2
   }

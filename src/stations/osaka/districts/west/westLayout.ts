@@ -1,4 +1,5 @@
 import { herbisAt, terminalRun } from './herbisLayout.ts'
+import { corner } from '../interiors/interiorLayout.ts'
 import { floorplan, wallRuns } from '../../../../kit/floorplan.ts'
 import { footprint, localPoint, orientedRect, type Point, type Rect } from '../../../../core/world.ts'
 
@@ -279,13 +280,32 @@ export const kittePockets: Point[] = [
   [-228, -218.5],
   [-213.5, -211],
 ]
+export const kitteMullion = 0.094
 for (const [x, X] of kittePockets) g.block(0, (x + X) / 2, 51, X - x, 0.31)
+// The pizzeria already owns a full-height glazed elevation, not just its
+// opening. The remaining vitrines are shallow, closed display cases. Step
+// their backs forward at the chocolate shop's 51 m rear wall.
+export const kitteChocolate = { x: -259, z: 57.2, width: 11, depth: 12.4 }
+export const kitteNorthBays = [
+  [jpFootprint[1][0], corner.site.x - corner.w / 2],
+  [corner.site.x + corner.w / 2, kittePockets[0][0] - kitteMullion / 2],
+  [kittePockets[1][1] + kitteMullion / 2, jpFootprint[2][0]],
+].flatMap(([lo, hi]) => {
+  const n = Math.round((hi - lo) / 5.5), width = (hi - lo) / n
+  return Array.from({ length: n }, (_, i) => {
+    const x = lo + width * (i + 0.5)
+    const z0 = 50.38, z1 = Math.abs(x - kitteChocolate.x) < (width + kitteChocolate.width) / 2
+      ? kitteChocolate.z - kitteChocolate.depth / 2 - 0.02 : 51.13
+    const block = g.block(0, x, (z0 + z1) / 2, width, z1 - z0, 0, 5.31)
+    return { x, width, z0, z1, block }
+  })
+})
 g.block(0, -216, 91, 18, 18)
 g.block(0, -216, 81.7, 18.24, 0.72)
 g.block(0, -227.5, 68, 4.2, 11.6)
 g.block(0, -252, 105, 37, 23)
 g.block(0, -295, 98, 41, 43)
-g.block(0, -259, 57.2, 11, 12.4)
+g.block(0, kitteChocolate.x, kitteChocolate.z, kitteChocolate.width, kitteChocolate.depth)
 g.block(0, -186, 81, 12, 32)
 g.block(0, -197, 56.5, 28, 10)
 g.block(0, -240, 58, 24, 13)
@@ -350,7 +370,7 @@ g.passage(
 )
 g.floor(-6, -299, 68, -189, 120, 'underground')
 g.lane(0, -279, 69, -237, 69, 7)
-g.lane(0, -221, 44, -221, 79, 10)
+g.lane(0, -216, 44, -216, 79, 10)
 g.lane(0, -230, 112, -230, 80, 5)
 g.lane(-6, -291, 95, -198, 95, 10)
 g.pin(

@@ -1,9 +1,10 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { drawingSurface, context2D } from '../../../core/canvas.ts'
 import { canvas, steel } from '../../../core/art.ts'
 import { undergroundBoardXs } from './railProfiles.ts'
+import { jrSuspension } from '../signage/hardware.ts'
 import { departureClock } from '../signage/jrWaymarks.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { loopClock, loopRack } from './loopSigns.ts'
 import { displayEnglish, platformRows } from './platformDepartures.ts'
 import { clockText, platformAt, tracks, type Platform, type Track } from './rail.ts'
@@ -13,7 +14,29 @@ import type { Bay } from './platformRoof.ts'
 
 const casing = 0x222428,
   hanger = 0x52595a
-const curve = new RoundedBoxGeometry(2.128, 1.164, 0.227, 2, 0.112)
+
+// Keep the B2 corner radius independent of the much narrower bevel around
+// the two LED faces. Both displays sit just proud of the 226 mm enclosure.
+function cabinet(w: number, h: number, r: number) {
+  const x = w / 2 - 0.009, y = h / 2 - 0.009
+  const outline = new T.Shape()
+  outline.moveTo(-x + r, -y)
+  outline.lineTo(x - r, -y)
+  outline.quadraticCurveTo(x, -y, x, -y + r)
+  outline.lineTo(x, y - r)
+  outline.quadraticCurveTo(x, y, x - r, y)
+  outline.lineTo(-x + r, y)
+  outline.quadraticCurveTo(-x, y, -x, y - r)
+  outline.lineTo(-x, -y + r)
+  outline.quadraticCurveTo(-x, -y, -x + r, -y)
+  const frame = new T.ExtrudeGeometry(outline, {
+    depth: 0.208, bevelThickness: 0.009, bevelSize: 0.009, bevelSegments: 1, curveSegments: 5,
+  }).translate(0, 0, -0.104)
+  return { w, h, frame }
+}
+const elevatedCase = cabinet(3.568, 1.377, 0.019)
+const subwayCase = cabinet(2.128, 1.164, 0.103)
+
 function panel(n: number, face: number) {
   const { w, h, underground } = boardSize(n)
   const map: T.Texture<ReturnType<typeof drawingSurface> | ImageBitmap> = canvas(w, h, () => {})
@@ -73,8 +96,7 @@ export function platformBoards(b: Bay, p: Platform) {
   const positions = underground
     ? undergroundBoardXs(p.number)
     : [-198.87, -150.7, loop ? -91.5 : -80.5, -54.56, -7.72, 7.88, ...east]
-  const w = underground ? 2.128 : 3.568
-  const h = underground ? 1.164 : 1.377
+  const { w, h, frame } = underground ? subwayCase : elevatedCase
   const y = 3.346
   const split = 0.046
   const dial = loop ? loopClock() : !underground ? departureClock() : null
@@ -87,23 +109,22 @@ export function platformBoards(b: Bay, p: Platform) {
       loopRack(b, bridge, panels, dial.material)
       continue
     }
-    const roof = underground ? 4.65 : bridge ? 5.229 : 4.67
+    // Underside of the support channel: its upper lip seats into the tunnel
+    // soffit, bridge cassettes or the continuous canopy spine respectively.
+    const roof = underground ? 4.48 : bridge ? 4.977 : 4.456
     const top = y + h / 2
     const length = underground ? 2 * w + split : w + (dial ? 0.65 : 0)
     const middle = dial ? 0.325 : 0
-    b.block(0, roof - 0.064, middle, 0.122, 0.121, length, hanger, steel)
+    b.block(0, roof + 0.062, middle, 0.158, 0.124, length, hanger, steel)
     for (const [i, board] of panels.entries()) {
       const z = underground ? (i ? -0.5 : 0.5) * (w + split) : 0
-      if (underground) b.block(0, y, z, 1, 1, 1, casing, steel, Math.PI / 2, 0, 0, curve)
-      else {
-        b.block(0, y, z, 0.228, h, w, casing)
-        for (const s of [-1, 1]) b.block(0, y + s * h * 0.494, z, 0.252, 0.041, w + 0.023, 0x4a5153, steel)
-      }
+      b.block(0, y, z, 1, 1, 1, 0x353d42, jrPbr().paintedSteel, Math.PI / 2, 0, 0, frame)
+      const offset = w * 0.342
+      jrSuspension(b, { x: 0, z, rot: Math.PI / 2, top, ceiling: roof, offsets: [-offset, offset] })
       for (const s of [-1, 1]) {
-        const position = z + s * w * 0.342
-        b.block(0, (top + roof) / 2, position, 0.065, roof - top + 0.032, 0.073, hanger, steel)
-        b.block(0, top + 0.035, position, 0.174, 0.079, 0.22, casing)
-        b.block(0, y - h / 2 - 0.01, position, 0.194, 0.068, 0.148, hanger)
+        const position = z + s * offset
+        b.block(0, top + 0.035, position, 0.174, 0.079, 0.22, casing, steel)
+        b.block(0, y - h / 2 - 0.01, position, 0.194, 0.068, 0.148, hanger, steel)
         for (let j = -4; j <= 4; j++)
           b.block(0, y + j * 0.054, z + s * w * 0.501, 0.139, 0.019, 0.018, 0x121619)
       }

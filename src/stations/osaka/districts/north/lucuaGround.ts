@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { glow, solid, steel, warm } from '../../../../core/art.ts'
+import { contact, glow, moduleCanvas, random, solid, steel, warm } from '../../../../core/art.ts'
+import { signMaterial } from '../../signage/index.ts'
 import { Shop, pi, plaque, print, side, windowGlass, wood, type Print } from '../interiors/interiorArt.ts'
 import { lucuaBays } from './lucuaLayout.ts'
 
@@ -106,6 +107,79 @@ function shell(b: Shop, bay: Bay, face: Print, colour: number, trim: number) {
       b.block(x, 3.694, z, 0.346, 0.085, 0.152, trim, steel)
       b.block(x, 3.652, z, 0.294, 0.024, 0.105, warm, glow)
     }
+  }
+}
+
+const granite = new T.MeshStandardMaterial({
+  roughness: 0.53,
+  map: moduleCanvas(128, 512, c => {
+    const rng = random(8215)
+    c.fillStyle = '#54443f'
+    c.fillRect(0, 0, 128, 512)
+    for (let i = 0; i < 12000; i++) {
+      c.fillStyle = i % 3 ? '#120f0f70' : '#e3c6aa60'
+      c.fillRect(rng() * 128, rng() * 512, 1.7, 1.3)
+    }
+    c.fillStyle = '#241c1b'
+    for (let i = 1; i < 5; i++) c.fillRect(0, i * 102, 128, 2)
+  }),
+})
+
+function displayScreen(frosted: boolean) {
+  return signMaterial('lucua-terminal-screen-' + frosted, 1.48, 3.38, (c, w, h) => {
+    const wash = c.createLinearGradient(0, 0, 0, h)
+    wash.addColorStop(0, '#fff1cf')
+    wash.addColorStop(0.21, frosted ? '#b6bbb4' : '#d0b89a')
+    wash.addColorStop(0.92, frosted ? '#7a8b88' : '#958273')
+    wash.addColorStop(1, '#494542')
+    c.fillStyle = wash
+    c.fillRect(0, 0, w, h)
+    for (let i = 0; i < 10; i++) {
+      c.fillStyle = i % 2 ? '#fff7e411' : '#40362c11'
+      c.fillRect(i * w / 10, 0, w / 10, h)
+    }
+    c.fillStyle = '#fff8e568'
+    for (let j = 0; j < 16; j++) c.fillRect(0, h * (0.48 + j * 0.015), w, h * 0.01)
+  }, { pxPerMeter: 110, role: 'lucua-showcase' })
+}
+
+// Exterior lining belongs to the gallery, not the closed shop leases.
+// Work outward from each rear wall; never bridge the north entrance.
+export function terminalFront(gallery: Shop) {
+  for (const { x0, x1, z0, z1, island } of lucuaBays) {
+    if (island) continue
+    const b = gallery.at({ x: (x0 + x1) / 2, z: z1, yaw: 0 })
+    const w = x1 - x0, rear = z0 - z1
+    const clear = w - 0.66, panes = Math.ceil(clear / 1.59), pitch = clear / panes
+    b.block(0, 0.111, rear - 0.085, w - 0.008, 0.222, 0.186, 0x323034, steel)
+    b.block(0, 3.797, rear - 0.08, w - 0.008, 0.414, 0.19, ink, steel)
+    b.block(0, 3.567, rear - 0.142, clear, 0.05, 0.065, silver, steel)
+    b.block(0, 3.535, rear - 0.139, clear - 0.08, 0.024, 0.046, 0xffe3b6, glow)
+    for (const s of [-1, 1]) {
+      b.block(s * (w / 2 - 0.167), 1.906, rear - 0.093, 0.326, 3.39, 0.212, 0xffffff, granite)
+      b.block(s * (clear / 2 - 0.017), 1.89, rear - 0.113, 0.04, 3.35, 0.126, silver, steel)
+    }
+    for (let i = 0; i < panes; i++) {
+      const u = (i + 0.5) * pitch - clear / 2
+      b.wall(u, 1.91, rear - 0.023, pitch - 0.012, 3.39, pi, displayScreen(i % 3 !== 0))
+      b.wall(u, 1.882, rear - 0.122, pitch - 0.022, 3.352, pi, windowGlass, 0xb0d1d4)
+      if (i) {
+        b.block(u - pitch / 2, 1.9, rear - 0.091, 0.064, 3.381, 0.158, 0x908d86, steel)
+        b.block(u - pitch / 2, 1.91, rear - 0.174, 0.028, 3.354, 0.03, silver, steel)
+      }
+      if (i % 3 === 0) {
+        // Shallow lit display shelf and fluted sample plinths behind the glass.
+        b.block(u, 1.245, rear - 0.057, pitch - 0.13, 0.044, 0.122, 0x766654, steel)
+        for (let j = -1; j <= 1; j++) {
+          const h = j === 0 ? 0.42 : 0.252
+          b.block(u + j * 0.26, 1.265 + h / 2, rear - 0.066, 0.19, h, 0.063, j ? 0xe1d6bc : 0xf3eee2)
+        }
+      }
+    }
+    for (const y of [1.037, 2.84])
+      b.block(0, y, rear - 0.134, clear - 0.052, 0.051, 0.041, 0xc2c2b9, steel)
+    b.block(0, 1.118, rear - 0.145, clear - 0.06, 0.026, 0.021, 0x8a3732)
+    contact(gallery, (x0 + x1) / 2, 0, z0, w, 0.872)
   }
 }
 

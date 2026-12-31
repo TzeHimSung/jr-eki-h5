@@ -96,7 +96,7 @@ test('Service LCDs share only within a visit, update by simulated seconds in ran
   assert.deepEqual(next.channels.get('locker').map.image.words, words)
 })
 
-test('Gate arrays use the actual booking, collection, pass, credit-only and adjustment screens; cash lockers stay mechanical', async () => {
+test('Gate arrays use the actual booking, collection, pass, credit-only and adjustment screens; cash lockers stay mechanical', async (t) => {
   const { halls } = await import('../../../src/stations/osaka/station/halls.ts')
   const { bridgeConcourseArt } = await import('../../../src/stations/osaka/station/bridgeConcourseArt.ts')
   const { skyCorridorArt } = await import('../../../src/stations/osaka/station/skyCorridorArt.ts')
@@ -236,9 +236,18 @@ test('Gate arrays use the actual booking, collection, pass, credit-only and adju
     return queue.map.image.words.filter((s) => /^\d{3}$/.test(s))
   }
   const first = numbers()
+  assert.deepEqual(first, ['204', '207', '211'])
+  // The three physical boards read disjoint tiles of a single live sheet.
+  const boards = queue.items.slice().sort((a, b) => a.pos.x - b.pos.x)
+  for (const [i, { mesh }] of boards.entries()) {
+    const uv = mesh.geometry.getAttribute('uv')
+    const us = Array.from({ length: uv.count }, (_, j) => uv.getX(j))
+    assert.ok(Math.abs(Math.min(...us) - i / 3) < 0.002 && Math.abs(Math.max(...us) - (i + 1) / 3) < 0.002)
+  }
   touch(pin('centralWindow3'), 21)
   assert.equal(numbers().length, 3)
   assert.equal(numbers().filter((n, i) => n !== first[i]).length, 1)
+  assert.deepEqual(numbers(), ['212', '207', '211'])
   const close = (22 * 60 - 18 * 60 - 18) * 60
   touch(p, close)
   assert.match(machine.map.image.words.join(' '), /終了|休止/)
@@ -277,6 +286,7 @@ test('Gate arrays use the actual booking, collection, pass, credit-only and adju
   touch(pin('oscInfo3f'), nextMorning + 480 * 60)
   assert.match(monitor(displays, 'north').map.image.words.join(' '), /受付終了/)
   const bytes = [...displays.values()].reduce((n, p) => n + p.map.image.width * p.map.image.height * 4, 0)
+  t.diagnostic(`Shared service screens: ${bytes} bytes`)
   assert.ok(bytes < 6 * 1024 ** 2, bytes)
   let time = 0
   for (const [kind, bank] of displays) {

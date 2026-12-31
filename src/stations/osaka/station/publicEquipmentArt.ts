@@ -5,6 +5,7 @@ import { Shop, print, glaze, wood } from '../districts/interiors/interiorArt.ts'
 import { signMaterial } from '../signage/index.ts'
 import type { Machine } from './publicEquipmentLayout.ts'
 import { servicePanel } from './serviceScreens.ts'
+import { jrLockers } from './jrEquipmentKit.ts'
 
 const white = 0xf2f1e8, silver = 0xb2b7b7, ink = 0x202327
 
@@ -65,17 +66,19 @@ function stamp(b: Shop, m: Machine) {
 
 function lockers(b: Shop, m: Machine) {
   const { w, y, style, h } = m
-  const kiosk = style !== 'cash'
-  const express = style === 'pikuraku' || style === 'spacer'
+  if (style === 'locker' || style === 'cash') {
+    jrLockers(b, { x: 0, y, z: 0, w, h, d: m.d, code: m.label, cash: style === 'cash' })
+    return
+  }
   const color = style === 'pikuraku' ? 0xce3527 : style === 'spacer' ? 0xed6b2b : silver
   const n = Math.max(3, Math.round(w/0.435)), pitch = (w-0.07)/n
   b.block(0,y+h/2+0.006,-0.037,w-0.084,h-0.012,0.567,0x4a5155,steel)
   b.block(0,y+0.075,0.25,w,0.126,0.096,ink,steel)
   for (let i=0; i<n; ++i) {
     const x = pitch * (i-(n-1)/2)
-    if (kiosk && i === Math.floor(n*0.62)) {
+    if (i === Math.floor(n*0.62)) {
       b.block(x,y+1.051,0.277,pitch-0.005,1.88,0.089,0x191e23)
-      servicePanel(b,express?'parcel':'locker',x,y+1.52,0.328,pitch-0.055,0.245)
+      servicePanel(b,'parcel',x,y+1.52,0.328,pitch-0.055,0.245)
       b.stamp(print(176,88,(c,w,h)=>{
         c.fillStyle='#171e23'
         c.fillRect(0,0,w,h)
@@ -87,21 +90,17 @@ function lockers(b: Shop, m: Machine) {
       }
       continue
     }
-    const count = express ? 3 : i%4===3 ? 4 : i%4===0 ? 2 : 3
+    const count = 3
     const unit = 1.873/count
     for(let r=0; r<count; ++r) {
       const top = y+1.998-r*unit
       b.block(x,top-unit/2,0.273,pitch-0.014,unit-0.015,0.064,
-        express ? r===0 ? color : white : r===0?0xd9dbd7:0xd2d2cc,steel)
+        r === 0 ? color : white, steel)
       b.block(x+pitch*0.36,top-0.16,0.32,0.037,0.159,0.027,ink,steel)
       b.block(x+pitch*0.36,top-0.136,0.336,0.021,0.045,0.008,(i+r)%3?0x95c66d:0xe67342,glow)
-      if (!express) {
-        b.block(x-pitch*0.244,top-0.067,0.313,0.14,0.052,0.009,white)
-        if (r===0) b.block(x,top-0.236,0.313,0.26,0.073,0.009,i%3?0xdcaf2f:0xc24d64)
-      }
     }
   }
-  if (express) b.stamp(print(596,117,(c,w,h)=>{
+  b.stamp(print(596,117,(c,w,h)=>{
     c.fillStyle='#fff9ec'
     c.fillRect(0,0,w,h)
     label(c,style==='spacer' ? 'SPACER' : 'pikuraku  受取りラクラク',w/2,h/2,h*0.536,'#cb4721',770,'center',w*0.95)

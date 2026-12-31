@@ -1,5 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, label, steel, solid, glass, glow, contact } from '../../../core/art.ts'
+import { Batch, canvas, label, steel, glass, glow, contact } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { jrCounter, jrLockers } from './jrEquipmentKit.ts'
 import type { Rect } from '../../../core/world.ts'
 import { equipmentAtGate, gateMachineSlots, infoOffset, midoTicketEnds, pickupSlots } from './gateServiceLayout.ts'
 import type { TicketLine } from '../signage/jrWaymarks.ts'
@@ -162,6 +164,7 @@ function ekiVision() {
 }
 
 export function jrTicketing() {
+  const { paintedSteel, matteRubber, honedMarble, flamedGranite } = jrPbr()
   const routes = routeBands(),
     legend = itinerary()
   // Coordinates on the casework: h above finished floor, t along the wall,
@@ -176,7 +179,7 @@ export function jrTicketing() {
       H: number,
       d: number,
       color: number,
-      mat: T.Material = solid,
+      mat: T.Material = paintedSteel,
     ) {
       b.block(x + side * n, y + h, z - side * t, d, H, w, color, mat)
     }
@@ -185,16 +188,16 @@ export function jrTicketing() {
     }
     function machine(t:number, mode:'ticket'|'pickup'|'pass'|'credit'|'officeTicket'|'officePickup'|'localTicket'|'localGate'|'plus', plus = false) {
       const collect = mode==='credit' || mode==='pickup' || mode==='officePickup'
-      block(t, 0.853, 0.316, 1.12, 1.704, 0.374, 0xbebfb6, steel)
+      block(t, 0.853, 0.316, 1.12, 1.704, 0.374, 0xbebfb6)
       block(t, 0.135, 0.508, 1.092, 0.21, 0.05, 0x4a5052)
       // Recessed screen, projecting ledge, return well and reader surround.
       block(t, 1.205, 0.509, 1.075, 0.817, 0.062, collect ? 0x79ad35 : 0x303836)
-      block(t - 0.089, 1.23, 0.547, 0.671, 0.526, 0.032, 0x96c6ae, steel)
+      block(t - 0.089, 1.23, 0.547, 0.671, 0.526, 0.032, 0x96c6ae)
       servicePanel(b,mode,x+side*0.57,y+1.229,z-side*(t-0.089),0.6,0.472,angle)
       block(t - 0.089, 1.526, 0.55, 0.688, 0.052, 0.031, 0x139466)
       block(t, 0.856, 0.56, 1.066, 0.062, 0.221, 0x818b88, steel)
       block(t, 0.54, 0.526, 1.022, 0.507, 0.068, collect ? 0xc8d9bc : 0x4c5754)
-      block(t - 0.12, 0.516, 0.571, 0.531, 0.123, 0.037, 0x111716)
+      block(t - 0.12, 0.516, 0.571, 0.531, 0.123, 0.037, 0x87a196, matteRubber)
       block(t - 0.12, 0.448, 0.616, 0.603, 0.032, 0.133, 0x697571, steel)
       for (const [a, h, width] of [
         [0.323, 0.685, 0.25],
@@ -208,10 +211,10 @@ export function jrTicketing() {
         for (let j = 0; j < 4; j++)
           block(t + 0.32 + i * 0.043, 1.09 - j * 0.041, 0.567, 0.037, 0.031, 0.027, 0xa6aba6, steel)
       if (plus) {
-        block(t + 0.362, 1.442, 0.58, 0.21, 0.245, 0.082, black)
+        block(t + 0.362, 1.442, 0.58, 0.21, 0.245, 0.082, 0xf1faed, matteRubber)
         block(t + 0.362, 1.442, 0.622, 0.186, 0.187, 0.02, 0x84beda, glow)
-        block(t - 0.509, 1.397, 0.604, 0.059, 0.342, 0.114, 0x252426)
-        for (const dy of [-1, 1]) block(t - 0.509, 1.397 + dy * 0.152, 0.626, 0.083, 0.08, 0.12, 0x1d1f21)
+        block(t - 0.509, 1.397, 0.604, 0.059, 0.342, 0.114, 0xe7dedf, matteRubber)
+        for (const dy of [-1, 1]) block(t - 0.509, 1.397 + dy * 0.152, 0.626, 0.083, 0.08, 0.12, 0xc1c6c8, matteRubber)
       }
     }
     function pair(t: number) {
@@ -258,7 +261,8 @@ export function jrTicketing() {
     function information(t: number, width: number, jp: string, en: string) {
       block(t, 0.426, 0.176, width, 0.839, 0.701, 0xacaca1, steel)
       block(t, 0.132, 0.52, width - 0.012, 0.213, 0.063, black)
-      block(t, 0.859, 0.319, width, 0.077, 0.714, ivory, steel)
+      jrCounter(b, { x: x + side * 0.676, y: y + 0.8975, z: z - side * t, yaw: angle,
+        w: width, d: 0.714, color: ivory, windows: [-width / 4, width / 4], display: 'gateInfo' })
       block(t, 1.918, 0.103, width, 0.464, 0.535, 0x2a2c2c)
       print(
         t,
@@ -275,11 +279,8 @@ export function jrTicketing() {
       for (const d of [-1, 1]) {
         const a = t + width * 0.25 * d
         block(a, 1.362, 0.367, width * 0.5 - 0.09, 0.612, 0.017, 0xa7c2c6, glass)
-        block(a, 1.078, 0.125, 0.106, 0.366, 0.083, 0x434643, steel)
-        block(a, 1.206, 0.155, 0.469, 0.263, 0.069, black)
-        servicePanel(b,'gateInfo',x+side*0.203,y+1.214,z-side*a,0.414,0.222,angle)
-        block(a + 0.29, 0.946, 0.485, 0.197, 0.078, 0.184, 0x375748)
-        block(a + 0.29, 0.991, 0.485, 0.148, 0.014, 0.126, 0x96ceec, glow)
+        block(a + 0.29, 0.936, 0.504, 0.174, 0.077, 0.159, 0x375748)
+        block(a + 0.29, 0.981, 0.504, 0.148, 0.014, 0.126, 0x96ceec, glow)
       }
     }
     function chart(t: number, w: number) {
@@ -288,16 +289,9 @@ export function jrTicketing() {
       block(t, 2.16, 0.384, w + 0.029, 0.035, 0.096, 0xf7f5ed, glow)
     }
     function lockers() {
-      block(0, 1.088, 0.072, 6.51, 2.169, 0.524, 0x262927)
-      for (let i = -5; i <= 5; i++)
-        for (let n = 0; n < 3; n++) {
-          const t = i * 0.564,
-            h = n * 0.643 + 0.421
-          block(t, h, 0.413, 0.547, 0.628, 0.191, 0x3e4441, steel)
-          block(t + 0.207, h + 0.098, 0.52, 0.058, 0.157, 0.032, 0x1a1e1e)
-          block(t + 0.207, h + 0.155, 0.54, 0.039, 0.025, 0.012, (i + n) % 3 ? 0x8ad78e : 0xff8048, glow)
-          block(t - 0.147, h + 0.223, 0.515, 0.176, 0.061, 0.019, 0xacae9d)
-        }
+      // The South Gate bank takes coins only. Do not put an IC console here.
+      jrLockers(b, { x: x + side * 0.18, y, z, yaw: angle, w: 6.51, h: 1.946, d: 0.729, cash: true })
+      block(0, 2.06, 0.162, 6.506, 0.225, 0.72, black)
       print(
         0,
         2.064,
@@ -409,16 +403,16 @@ export function jrTicketing() {
     for (const a of umekitaMachines) {
       const { t, kind, jp, en } = a
       const info = kind === 'info'
-      block(t, 1.936, 0.454, 1.17, 0.383, 0.17, info ? black : a.color, steel)
+      block(t, 1.936, 0.454, 1.17, 0.383, 0.17, info ? black : a.color)
       const label = info
         ? umedaFaceMaterial({ jp, en, icons: ['info'], align: 'center' }, 1.129, 0.327, 'jrDark', 'Umekita AI Information')
         : jrTicketHeader({ jp, en, kind: kind === 'regular' ? 'regular' : 'midori', worldW: 1.129, worldH: 0.327 })
       print(t, 1.936, 0.546, 1.129, 0.327, label)
       if (info) {
-        block(t, 1.219, 0.416, 1.147, 0.975, 0.105, 0x10191f, steel)
-        block(t, 0.809, 0.596, 0.868, 0.134, 0.28, a.color, steel)
+        block(t, 1.219, 0.416, 1.147, 0.975, 0.105, 0x82aabf, matteRubber)
+        block(t, 0.809, 0.596, 0.868, 0.134, 0.28, a.color)
         for (const side of [-1, 1]) {
-          block(t + side * 0.407, 1.263, 0.549, 0.085, 0.952, 0.194, a.color, steel)
+          block(t + side * 0.407, 1.263, 0.549, 0.085, 0.952, 0.194, a.color)
           block(t + side * 0.405, 1.267, 0.656, 0.018, 0.946, 0.02, 0x668dff, glow)
           block(t + side * 0.383, 0.977, 0.693, 0.024, 0.18, 0.017, 0x997eff, glow)
         }
@@ -553,19 +547,13 @@ export function jrTicketing() {
         b.wall(spanCx - 5.2, 3.04, z + 0.008, 7.6, 0.66, rot, atmSign)
         for (let k = 0; k < 4; k++) {
           const ax = coreX0 + 3.2 + k * 2.1
-          b.block(ax, 1.24, z + 0.1, 1.32, 2.12, 0.16, 0x2b3c4d, steel)
+          b.block(ax, 1.24, z + 0.1, 1.32, 2.12, 0.16, 0x2b3c4d, paintedSteel)
           b.block(ax, 1.54, z + 0.018, 0.78, 0.56, 0.02, 0xd4eef9, glow)
           b.block(ax, 0.86, z + 0.03, 0.86, 0.16, 0.06, 0x9aa3aa, steel)
         }
         // Embedded stainless coin locker bank on east half of north wall
         const lx0 = coreX0 + 15.2
-        b.block(lx0 + 6.4, 1.28, z + 0.11, 12.6, 2.18, 0.15, 0x5c6268, steel)
-        for (let c = 0; c < 12; c++) {
-          const bx = lx0 + 0.65 + c * 1.02
-          for (let r = 0; r < 4; r++) {
-            b.block(bx, 0.52 + r * 0.48, z + 0.028, 0.88, 0.41, 0.03, c % 3 === 0 ? 0xc8ccd0 : 0xb5bcc2, steel)
-          }
-        }
+        jrLockers(b, { x: lx0 + 6.4, y: 0.19, z: z + 0.089, yaw: rot, w: 12.6, d: 0.166, h: 2.18 })
       }
     }
     // East face (x = a.x1 = 46): clean stone piers & horizontal bands
@@ -588,8 +576,8 @@ export function jrTicketing() {
     }
     for (const i of [0, 8.24, 15.46, 23.15, 30]) {
       const v = z + Math.max(0.25, Math.min(i, d - 0.25))
-      b.block(x + 0.39, 1.687, v, 0.723, 3.375, 0.48, ivory)
-      b.block(x + 0.391, 0.297, v, 0.759, 0.583, 0.5, 0x48443d)
+      b.block(x + 0.39, 1.687, v, 0.723, 3.375, 0.48, ivory, honedMarble)
+      b.block(x + 0.391, 0.297, v, 0.759, 0.583, 0.5, 0x48443d, flamedGranite)
     }
     const office = counter(b, 0, -1, x + 0.71, z + 4.118)
     office.information(0, 7.182, '鉄道・観光案内所', 'Travel Service Center OSAKA')
@@ -629,12 +617,12 @@ export function jrTicketing() {
   // (all housings sit strictly inside svTicket_westBank & svTicket_eastBank collision rects).
   function centralTicketBanks(b: Batch) {
     // 1. West back-to-back island (svTicket_westBank: x∈[12.2, 14.6], z∈[-21.3, -16.1])
-    b.block(13.4, 1.34, -18.7, 0.88, 2.68, 5.14, 0xd8d3c8)
-    b.block(13.4, 0.16, -18.7, 0.96, 0.32, 5.18, 0x3b3d42, steel)
-    b.block(13.4, 2.68, -18.7, 1.56, 0.08, 5.18, 0x2b2e34, steel)
+    b.block(13.4, 1.34, -18.7, 0.88, 2.68, 5.14, 0xd8d3c8, paintedSteel)
+    b.block(13.4, 0.16, -18.7, 0.96, 0.32, 5.18, 0x3b3d42, paintedSteel)
+    b.block(13.4, 2.68, -18.7, 1.56, 0.08, 5.18, 0x2b2e34, paintedSteel)
     for (const endZ of [-21.25, -16.15]) {
-      b.block(13.4, 1.34, endZ, 1.52, 2.68, 0.1, ivory)
-      b.block(13.4, 0.35, endZ, 1.56, 0.7, 0.12, 0x3d3f44, steel)
+      b.block(13.4, 1.34, endZ, 1.52, 2.68, 0.1, ivory, paintedSteel)
+      b.block(13.4, 0.35, endZ, 1.56, 0.7, 0.12, 0x3d3f44, paintedSteel)
     }
 
     for (const row of centralBanks) {

@@ -1,10 +1,11 @@
 import { LinearFilter, MeshBasicMaterial, PlaneGeometry, Vector3, type Object3D } from 'three'
 import { canvas, glass, type Batch } from '../../../core/art.ts'
 import { context2D } from '../../../core/canvas.ts'
-import type { Pos } from '../../../core/world.ts'
+import { localPoint, type Pos } from '../../../core/world.ts'
+import type { Site } from '../../../kit/floorplan.ts'
 import { Shop } from '../districts/interiors/interiorArt.ts'
 import { localMinutes } from '../rail/rail.ts'
-import { serviceFaces, type ScreenKind } from './serviceScreenFaces.ts'
+import { callSections, serviceFaces, type ScreenKind } from './serviceScreenFaces.ts'
 
 type Panel = { parent: Object3D; centre: Vector3 }
 
@@ -38,8 +39,19 @@ function sheet(kind: ScreenKind) {
 }
 
 const inclined = new PlaneGeometry()
+// Inset by half a texel so linear filtering never samples the neighbouring LCD.
+const callTiles = callSections.map((_, i) => {
+  const tile = new PlaneGeometry()
+  const uv = tile.getAttribute('uv')
+  const inset = 0.5 / serviceFaces.queue.width
+  for (let j = 0; j < uv.count; j++) {
+    const u = uv.getX(j)
+    uv.setX(j, (i + u) / callSections.length + (1 - 2 * u) * inset)
+  }
+  return tile
+})
 export function servicePanel(
-  b: Batch,
+  b: Batch & { origin?: Site },
   kind: ScreenKind,
   x: number,
   y: number,
@@ -48,6 +60,7 @@ export function servicePanel(
   h: number,
   yaw = 0,
   pitch = 0,
+  section = 0,
 ) {
   let root = b.parent
   while (root.parent) root = root.parent
@@ -55,9 +68,12 @@ export function servicePanel(
   if (!boards) construction.set(root, (boards = new Map()))
   let display = boards.get(kind)
   if (!display) boards.set(kind, (display = sheet(kind)))
-  const [u, v] = b instanceof Shop ? b.point(x, z) : [x, z]
+  // Bay bakes the platform origin into the instance, not its parent.
+  const o = b.origin
+  const [u, v] = b instanceof Shop ? b.point(x, z) : o ? localPoint(o.x, o.z, o.yaw, x, z) : [x, z]
   display.panels.push({ parent: b.parent, centre: new Vector3(u, y, v) })
-  if (pitch) b.block(x, y, z, w, h, 1, 0xffffff, display.material, yaw, pitch, 0, inclined)
+  if (pitch || kind === 'queue')
+    b.block(x, y, z, w, h, 1, 0xffffff, display.material, yaw, pitch, 0, kind === 'queue' ? callTiles[section] : inclined)
   else b.wall(x, y, z, w, h, yaw, display.material)
   // Put the protective cover proud of the lit face, not behind its
   // housing. Outer labels and coin slots are separate static pieces.

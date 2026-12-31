@@ -4,7 +4,7 @@ import { ribbedMetal } from './atriumLining.ts'
 
 const pi = Math.PI
 const frame = 0x493d36
-const fin = ribbedMetal('Atrium west fins', ['#152d32', '#415655', '#283e40', '#152d32'], 32, true, moduleCanvas)
+const fin = ribbedMetal('Atrium west fins', ['#152d32', '#415655', '#283e40', '#152d32'], 32, true)
 const granite = new T.MeshStandardMaterial({
   roughness: 0.72,
   emissive: 0x413730,
@@ -90,7 +90,7 @@ const rooms = new T.MeshBasicMaterial({
   }),
 })
 
-const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#6b6058'], 16, false, moduleCanvas)
+const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#6b6058'], 16)
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const eave = new T.PlaneGeometry()
 

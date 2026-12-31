@@ -1,9 +1,10 @@
 import * as T from 'three'
 import { southPlazaArt } from './southPlazaArt.ts'
+import { channelLetters } from './fasciaLetters.ts'
 import { directWell, plazaCeiling } from './southPlazaLayout.ts'
-import { servicePanel } from './serviceScreens.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
-import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { jrBenchRows, jrDrinkMachine, jrFareMachine, jrLockers, jrRecycling } from './jrEquipmentKit.ts'
+import { hallSeats } from './hallSeating.ts'
+import { Batch, canvas, glass, glow, label, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
   drawArrow,
@@ -39,11 +40,8 @@ const darkFrame = 0x262930
 const brushed = 0xc5cacd
 const silver = 0xb8bec2
 const granite = 0x6b6762
-const oak = 0xa78056
 const bronze = 0x6e5945
 const champagne = 0xb89f7d
-const fareNavy = 0x223850
-const fareYellow = 0xedc01c
 
 const clearGlass = new T.MeshStandardMaterial({
   userData: { glazing: true },
@@ -145,34 +143,6 @@ function aedPlaqueMat(worldW: number, worldH: number) {
   )
 }
 
-function curicoDisplayMat(variant: number, worldW: number, worldH: number) {
-  const accent = ['#0088cc', '#29a356', '#e6781e'][variant % 3]
-  const title = ['curico', 'ICOCA', 'DRINKS'][variant % 3]
-  return signMaterial(
-    `jr-curico-window-${variant}`,
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#f3f7fa'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = accent
-      c.fillRect(0, 0, w, h * 0.16)
-      label(c, title, w * 0.5, h * 0.085, h * 0.095, '#ffffff', 820, 'center', w * 0.86)
-      drinkDisplay(c,w*.056,h*.179,w*.888,h*.787,variant)
-    },
-    {
-      pxPerMeter: 320,
-      maxW: 320,
-      maxH: 384,
-      lit: true,
-      name: `CURICO display ${variant}`,
-      theme: 'jrWhite',
-      texts: [title],
-      role: 'vending-display',
-    },
-  )
-}
-
 function policeHeaderMat(worldW: number, worldH: number) {
   return signMaterial(
     'mido-railway-police-header',
@@ -229,12 +199,7 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   const front = d / 2
 
   if (f.kind === 'bench') {
-    b.block(0, 0.44, 0.04, w - 0.14, 0.075, d - 0.18, oak)
-    b.block(0, 0.72, -front + 0.14, w - 0.14, 0.4, 0.075, oak)
-    for (let x = -w / 2 + 0.42; x <= w / 2 - 0.4; x += 1.2) {
-      b.block(x, 0.22, 0.04, 0.075, 0.44, d - 0.24, darkFrame, steel)
-      b.block(x, 0.56, 0.04, 0.04, 0.22, d - 0.26, brushed, steel)
-    }
+    jrBenchRows(b, hallSeats, f.id, w - 0.14, h, { x: f.x, y: f.y, z: f.z, yaw })
     b.finish(72)
     return
   }
@@ -262,40 +227,24 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   }
 
   if (f.kind === 'curico') {
-    const slots=midoMachineOffsets(f)
-    const count=slots.length
-    const slotW = (w - 0.44) / count
-    // Integrated blue bottle/can recycle bin at right end
-    const binX = w / 2 - 0.22
-    b.block(binX, 0.46, 0, 0.36, 0.92, d - 0.18, 0x1e6ca8, steel)
-    b.block(binX, 0.94, 0.04, 0.38, 0.08, d - 0.16, 0xd8e6f2, steel)
-    for (let i = 0; i < count; i++) {
-      const mx = slots[i]
-      const mw = slotW - 0.06
-      const canopyTone = [0x0088cc, 0x269e54, 0xe0751c][i % 3]
-      b.block(mx, h / 2, -0.02, mw, h - 0.04, d - 0.06, 0xf2f4f6, steel)
-      b.block(mx, h - 0.14, front - 0.01, mw, 0.24, 0.06, canopyTone)
-      b.block(mx, 0.24, front - 0.02, mw - 0.08, 0.24, 0.06, 0x24282e)
-      const dispW = mw - 0.1
-      const dispH = 0.96
-      b.wall(mx, 1.24, front + 0.022, dispW, dispH, 0, curicoDisplayMat(i, dispW, dispH))
-      b.block(mx,1.174,front+.036,dispW*.9,dispH*.804,.009,0xc7dfe2,glass)
-      b.block(mx+mw*.24,.62,front+.011,.219,.191,.026,0x252a2f,steel)
-      servicePanel(b,'reader',mx+mw*.24,.62,front+.03,.181,.137)
-    }
+    const slots = midoMachineOffsets(f)
+    const span = (w - 0.44) / slots.length
+    jrRecycling(b, { x: w / 2 - 0.22, z: 0, w: 0.36, h: 0.98, d: 0.75 })
+    for (const [i, x] of slots.entries())
+      jrDrinkMachine(b, { x, z: 0, w: span - 0.06, h: h - 0.02, d: d - 0.044, variant: i })
     b.finish(75)
     return
   }
 
   if (f.kind === 'fareBooth') {
-    b.block(0, h / 2, -0.04, w, h, d - 0.08, 0xd8d4ca)
-    b.block(0, h - 0.19, front - 0.01, w, 0.38, 0.1, darkFrame, steel)
+    b.block(0, h / 2, -0.16, w, h, d - 0.32, 0xd8d4ca)
+    b.block(0, h - 0.19, front - 0.165, w - 0.004, 0.38, 0.31, darkFrame, steel)
     const signW = Math.min(w - 0.4, 4.4)
     const signH = 0.34
     b.wall(
       0,
       h - 0.19,
-      front + 0.052,
+      front - 0.005,
       signW,
       signH,
       0,
@@ -312,26 +261,21 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
         `Fare booth ${f.id}`,
       ),
     )
-    for (const mx of midoMachineOffsets(f)) {
-      b.block(mx, 0.94, front - 0.16, 0.9, 1.84, 0.28, fareNavy, steel)
-      b.block(mx, 1.86, front - 0.14, 0.92, 0.18, 0.3, fareYellow, solid)
-      servicePanel(b,'fare',mx,1.36,front+.011,.54,.4)
-      b.block(mx, 0.94, front + 0.016, 0.62, 0.13, 0.07, silver, steel)
-    }
+    for (const x of midoMachineOffsets(f)) jrFareMachine(b, { x, z: front })
     b.finish(78)
     return
   }
 
   if (f.kind === 'granviaLockers') {
-    b.block(0, h / 2, -0.04, w, h, d - 0.08, 0x454950, steel)
-    b.block(0, h - 0.18, front - 0.01, w, 0.36, 0.1, darkFrame, steel)
-    b.block(0, h - 0.37, front + 0.02, w - 0.16, 0.026, 0.05, warm, glow)
+    jrLockers(b, { x: 0, z: 0, w, h: h - 0.39, d, columns: 7 })
+    b.block(0, h - 0.18, -0.005, w - 0.004, 0.36, d - 0.012, darkFrame, steel)
+    b.block(0, h - 0.37, front - 0.037, w - 0.16, 0.026, 0.05, warm, glow)
     const signW = w - 0.44
     const signH = 0.3
     b.wall(
       0,
       h - 0.18,
-      front + 0.052,
+      front - 0.005,
       signW,
       signH,
       0,
@@ -348,30 +292,6 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
         'Granvia 1F Coin Lockers',
       ),
     )
-    const cols = 6
-    const colW = (w - 0.24) / cols
-    for (let c = 0; c < cols; c++) {
-      const lx = -w / 2 + 0.12 + (c + 0.5) * colW
-      if (c === 2) {
-        // Central glowing ICOCA touchscreen locker payment console
-        b.block(lx, 1.12, front - 0.02, colW - 0.06, 1.56, 0.06, 0x262d36, steel)
-        servicePanel(b,'locker',lx,1.32,front+.025,colW-.16,.36)
-        b.block(lx, 0.88, front + 0.018, 0.16, 0.16, 0.02, 0x3ec2f0, glow)
-        continue
-      }
-      for (let r = 0; r < 4; r++) {
-        b.block(
-          lx,
-          0.26 + r * 0.42,
-          front - 0.01,
-          colW - 0.05,
-          0.37,
-          0.04,
-          (c + r) % 2 === 0 ? brushed : 0xadb4bc,
-          steel,
-        )
-      }
-    }
     b.finish(80)
     return
   }
@@ -797,11 +717,6 @@ function lucua1100HeroSignMat(worldW: number, worldH: number) {
       c.strokeStyle = '#c9ae88'
       c.lineWidth = 6
       c.strokeRect(8, 8, w - 16, h - 16)
-      // Glowing signature rose-pink LUCUA 1100 wordmark
-      c.shadowColor = '#ff72aa'
-      c.shadowBlur = 18
-      label(c, 'LUCUA  1100', w * 0.5, h * 0.44, h * 0.46, '#ff86b8', 820, 'center', w * 0.88)
-      c.shadowBlur = 0
       label(c, 'ルクア イーレ 2F  ·  WEST ENTRANCE', w * 0.5, h * 0.83, h * 0.17, '#f7e5cf', 620, 'center', w * 0.86)
     },
     {
@@ -1029,6 +944,7 @@ function buildAtriumDetails(scene: T.Scene) {
   // Glowing rose-pink LUCUA 1100 hero sign prominently in the upper glass transom (y = 10.08, cleanly below 11.28 soffit!)
   b.block(cx, 10.08, frontZ + 0.04, 5.92, 1.16, 0.09, bronze, steel)
   b.wall(cx, 10.08, frontZ + 0.102, 5.8, 1.06, 0, lucua1100HeroSignMat(5.8, 1.06))
+  channelLetters(b, 'LUCUA 1100', cx, 10.147, frontZ + 0.102, 4.2, 0.472, 0, 0xf274ab)
 
   // Left freestanding bronze OSC / LUCUA 1100 2F directory pylon (true portrait signMaterial)
   const py = lw.directoryPylon

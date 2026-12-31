@@ -1,9 +1,9 @@
 import * as T from 'three'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import {
   Batch,
   canvas,
   contact,
-  dark,
   glass,
   glow,
   label,
@@ -15,10 +15,13 @@ import {
 import { umedaFaceMaterial } from '../signage/index.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
 import { fleet } from './traffic.ts'
+import { Shop } from '../districts/interiors/interiorArt.ts'
 import { pickups } from '../districts/umekita/greenTransitLayout.ts'
 import { greenTransitArt } from '../districts/umekita/greenTransit.ts'
+import { cityBoard } from '../signage/cityBusBoards.ts'
 import type { UrbanData } from '../../../kit/city/types.ts'
-import { cityBays, jrBays, parked } from './forecourtLayout.ts'
+import { cityIsland, cityKiosk, cityShelters, jrBays, parked, taxiShelter, terminalSouthZ } from './forecourtLayout.ts'
+import { lightPool, rotaryIsland } from './forecourtGarden.ts'
 
 function notice() {
   const map = canvas(544, 810, (c) => {
@@ -42,80 +45,124 @@ function notice() {
   })
   return new T.MeshBasicMaterial({ map })
 }
-function highway(g: T.Group, table: T.Material) {
+function highway(g: T.Group) {
   const b = new Batch(g)
+  const sheet = new T.MeshStandardMaterial({
+    metalness: 0.28, roughness: 0.45,
+    map: canvas(384, 512, c => {
+      c.fillStyle = '#efefeb'
+      c.fillRect(0, 0, 384, 512)
+      for (let v = 0; v < 512; v += 8) {
+        c.fillStyle = v % 128 ? '#c4c6c4' : '#8a8c8a'
+        c.fillRect(0, v, 384, 1.4)
+        c.fillStyle = '#ffffff'
+        c.fillRect(0, v + 2, 384, 1)
+      }
+    }),
+  })
+  // Step down from the flat underside of the 2F mall to the ribbed
+  // metal canopy. The last return closes onto the 4.004 m LUCUA lid.
+  const south = terminalSouthZ, north = -103.55, depth = south - north
+  const width = 240 / 64, mid = (south + north) / 2
+  b.block(0, 5.72, mid, 240, 0.19, depth, 0x484d50)
+  for (let i = 0; i < 64; i++) {
+    const x = -120 + width * i
+    for (let j = 0; j < 4; j++)
+      b.block(x + width / 2, 5.592, north + (j + 0.5) * depth / 4,
+        width - 0.16, 0.12, depth / 4 - 0.018, 0xf3f4f2, sheet)
+    b.block(x, 5.555, mid, 0.239, 0.16, depth, 0x33383c, steel)
+    b.block(x + 0.112, 5.48, mid, 0.026, 0.048, depth, steelGray, steel)
+    for (const z of [-100.5, -94.6, -88.7, -84.64]) {
+      for (const side of [-1, 1]) {
+        const v = z + side * 0.224
+        b.pipe(x, 5.447, v, x, 5.481, v, 0.216, 0x747679, steel)
+        b.pipe(x, 5.432, v, x, 5.453, v, 0.17, 0xfff7e9, glow)
+      }
+    }
+  }
+  for (const z of [south - 0.25, north + 0.26]) {
+    b.block(0, 5.448, z, 240, 0.16, 0.49, 0x55595b, steel)
+    b.block(0, 5.361, z, 239.96, 0.022, 0.108, warm, glow)
+  }
+  b.block(62.7, 4.781, south + 0.024, 92.68, 1.566, 0.12, 0xb9b5ac, sheet)
+  b.block(62.7, 4.023, south - 0.087, 92.64, 0.064, 0.184, 0x414449, steel)
+  b.block(62.7, 4.021, south - 0.187, 92.55, 0.027, 0.023, warm, glow)
+
   b.block(0, -0.061, -96.5, 244, 0.088, 11.25, 0x4d4e53)
-  for (let i = 0; i < 24; i++) {
-    const x = -115 + i * 10
-    b.block(x, 5.63, -93, 9.985, 0.17, 20.5, 0xb7b2ac)
-    b.block(x, 5.46, -91, 9.95, 0.31, 0.55, 0x8c887f)
-    b.block(x, 5.31, -90.81, 9.51, 0.053, 0.249, warm, glow)
-    for (const z of [-88, -98]) {
-      b.block(x, 5.46, z, 9.97, 0.14, 0.31, 0x575b60)
-      b.block(x, 5.34, z, 9.03, 0.084, 0.18, 0xfff6eb, glow)
-    }
-    b.block(x, 5.42, -92, 0.06, 0.25, 20.74, steelGray, steel)
+  const white = 0xfaf9eb
+  for (const { x } of jrBays) {
+    b.block(x - 1.67, -0.009, -94, 0.25, 0.015, 4.24, white)
+    b.block(x + 4.82, -0.009, -96.04, 12.7, 0.015, 0.16, white)
+    for (let k = 0; k < 4; k++) b.block(x + k * 3.15, -0.009, -100.94, 1.62, 0.015, 0.118, white)
+    b.block(x + 4, -0.009, -98.64, 3.28, 0.015, 0.26, white)
+    for (const side of [-1, 1])
+      b.block(x + 2.24, -0.008, -98.64 + side * 0.378, 1.68, 0.016, 0.25, white, solid, -side * 0.51)
+    b.block(x, 0.018, -90.45, 2.24, 0.026, 0.392, 0xe9e734, jrPbr().tactilePbr)
+    for (let k = -5; k <= 5; k++)
+      b.block(x + k * 0.196, 0.039, -90.45, 0.084, 0.017, 0.35, 0xffff46, jrPbr().tactilePbr)
   }
-  for (const { x, number } of jrBays) {
-    const service = number === 9 ? '降車専用' : 'JR 高速バスのりば'
-    const sign = umedaFaceMaterial(
-      {
-        exitCode: String(number),
-        jp: service,
-        en: number === 9 ? 'Arrivals only' : 'JR Highway Bus',
-        badges: ['JR'],
-        icons: ['bus'],
-      },
-      6.37,
-      1.27,
-      'bus',
-      `JR Highway Bus bay ${number}`,
-    )
-    b.block(x, 3.11, -89.88, 6.52, 1.36, 0.19, 0x363c41, steel)
-    b.wall(x, 3.11, -89.77, 6.37, 1.27, 0, sign)
-    b.block(x, 2.41, -89.85, 6.45, 0.043, 0.15, warm, glow)
-    for (const s of [-1, 1])
-      b.pipe(x + 2.7 * s, 3.76, -89.9, x + 2.7 * s, 5.46, -89.9, 0.071, 0x474e58, steel)
-    b.block(x - 5.8, 2.8, -89.9, 0.27, 5.51, 0.28, 0x797875, steel)
-    b.block(x - 5.8, 1.46, -89.72, 0.81, 1.46, 0.12, dark)
-    b.wall(x - 5.8, 1.46, -89.65, 0.77, 1.41, 0, table)
-    b.block(x + 4.73, 1.08, -90, 5.1, 2.12, 0.119, 0x91bccb, glass)
-    for (let k = 0; k < 6; k++) {
-      const X = x + 2.86 + k * 0.744
-      b.block(X, 0.462, -89.57, 0.721, 0.109, 0.58, 0x4b5763)
-      b.block(X, 0.756, -89.82, 0.722, 0.61, 0.09, 0x606b77, steel, 0, -0.091)
-      b.block(X - 0.32, 0.639, -89.53, 0.042, 0.068, 0.47, steelGray, steel)
-      b.block(X, 0.21, -89.59, 0.13, 0.48, 0.31, 0x7b8085, steel)
-    }
-    b.block(x, 0.026, -90.4, 3.85, 0.043, 0.376, 0xdab032)
-    for (let k = 0; k < 21; k++) b.block(x - 1.83 + k * 0.19, 0.052, -90.4, 0.083, 0.024, 0.31, 0xffd05d)
-    b.block(x, -0.005, -94.5, 15, 0.02, 0.129, 0xd6d6d1)
+  // The hatch islands stop short of both zebra crossings and the parked coaches.
+  for (const x of [-31.4, 62.4]) {
+    for (const side of [-1, 1])
+      b.block(x + 4.43, -0.009, -94.57 + side * 0.75, 9.04, 0.016, 0.14, white, solid, side * 0.168)
+    for (let j = 1; j < 7; j++)
+      b.block(x + 1.23 * j, -0.008, -94.57, 0.265, 0.015, j * 0.456, white, solid, 0.496)
   }
-  b.finish(142)
+  b.finish(165)
 }
+function shelter(q: Shop, s: typeof cityShelters[number]) {
+  const { canopy: { x, z, length }, width, height: h, center, span, screen, seatX, tactile } = s
+  const dark = 0x344647, green = 0x176354, front = x - width / 2
+  q.block(x, h, z, width, 0.096, length, 0xd6d5cc, steel)
+  q.block(front + 0.049, h - 0.02, z, 0.098, 0.133, length - 0.01, green, steel)
+  q.block(front + 0.054, h - 0.083, z, 0.082, 0.02, length - 0.043, warm, glow)
+  for (let i = 1; i <= 4; i++)
+    q.block(front + i * width / 5, h - 0.057, z, 0.037, 0.031, length - 0.18, steelGray, steel)
+  q.block(screen - 0.284, h - 0.078, z, 0.116, 0.026, length - 0.29, warm, glow)
+  for (const sign of [-1, 1]) {
+    const v = center + sign * (span / 2 - 0.061)
+    q.block(screen, h / 2, v, 0.133, h, 0.122, dark, steel)
+    q.block(x, h - 0.064, v, width - 0.18, 0.048, 0.109, steelGray, steel)
+    q.pipe(screen, h - 0.62, v, screen - 0.82, h - 0.078, v, 0.069, dark, steel)
+    q.block(x, h - 0.035, z + sign * (length / 2 - 0.038), width - 0.04, 0.12, 0.077, dark, steel)
+  }
+  for (let j = -2; j <= 2; j++) {
+    const v = z + j * length / 5
+    q.round(front + 0.51, h - 0.05, v, 0.224, 0.032, dark, steel)
+    q.round(front + 0.51, h - 0.069, v, 0.169, 0.017, 0xffe4b1, glow)
+  }
+  lightPool(q, front + 0.84, 0.021, center, 3.54)
+  q.block(screen, h / 2, center, 0.049, h - 0.19, span - 0.16, 0xadd5da, glass)
+  q.block(screen, 0.104, center, 0.108, 0.164, span - 0.16, steelGray, steel)
+  for (const y of [1.096, 1.188, 2.77])
+    q.block(screen, y, center, 0.056, y < 1.15 ? 0.064 : 0.026, span - 0.24, 0xdae7de)
+
+  q.block(seatX, 0.314, center, 0.19, 0.12, span - 0.53, dark, steel)
+  for (const v of s.pads) {
+    q.block(seatX, 0.41, v, 0.57, 0.12, s.pitch - 0.034, 0x698c88)
+    q.block(seatX + 0.245, 0.716, v, 0.081, 0.51, s.pitch - 0.034, 0x63807e)
+    q.block(seatX, 0.174, v, 0.32, 0.349, 0.091, steelGray, steel)
+  }
+  contact(q, seatX, 0, center, 1.42, span + 0.49)
+  q.block(tactile, 0.026, 0, 0.36, 0.032, 2.7, 0xe3d124, jrPbr().tactilePbr)
+  for (let i = -13; i <= 13; i++)
+    q.block(tactile, 0.048, i * 0.098, 0.294, 0.016, 0.042, 0xffff3d, jrPbr().tactilePbr)
+}
+
 function cityBuses(g: T.Group, table: T.Material) {
-  const b = new Batch(g)
+  const b = new Shop(g)
   const disk = new T.CylinderGeometry(1, 1, 1, 70)
-  b.block(99, -0.101, 88, 38.1, 0.085, 31.4, 0x46474c, solid, 0, 0, 0, disk)
-  b.block(99, -0.041, 88, 17.64, 0.18, 12.52, 0x9b9687, solid, 0, 0, 0, disk)
-  b.block(99, 0.012, 88, 17.23, 0.095, 12.11, 0x655f5c, solid, 0, 0, 0, disk)
+  b.block(cityIsland.x, -0.101, cityIsland.z, 38.1, 0.085, 31.4, 0x46474c, solid, 0, 0, 0, disk)
+  rotaryIsland(g, b)
+  cityBoard(b, cityKiosk.x, 0, cityKiosk.z, cityKiosk.width, cityKiosk.height)
   for (let i = 0; i < 44; i++) {
     const t = (i * Math.PI) / 22
-    const x = 99 + 22 * Math.cos(t),
-      z = 88 + 16.56 * Math.sin(t)
+    const x = cityIsland.x + 22 * Math.cos(t),
+      z = cityIsland.z + 16.56 * Math.sin(t)
     b.block(x, -0.031, z, 0.121, 0.04, 1.5, 0xf5df89, solid, -t)
-    if (i % 2 === 0) {
-      b.block(99 + 16.52 * Math.cos(t), 0.443, 88 + 11.54 * Math.sin(t), 0.21, 0.84, 0.21, 0xd95932)
-      b.block(99 + 16.52 * Math.cos(t), 0.627, 88 + 11.54 * Math.sin(t), 0.224, 0.121, 0.224, 0xedebd4)
-    }
   }
-  b.finish()
-  for (const bay of cityBays) {
-    const stop = new T.Group()
-    stop.position.set(bay.x, 0, bay.z)
-    stop.rotation.y = bay.yaw
-    g.add(stop)
-    const q = new Batch(stop)
+  for (const s of cityShelters) {
+    const { bay } = s, q = b.at(bay)
     const info = umedaFaceMaterial(
       {
         exitCode: String(bay.number),
@@ -128,47 +175,34 @@ function cityBuses(g: T.Group, table: T.Material) {
       'hanshinDept',
       `City Bus bay ${bay.number}`,
     )
-    q.pipe(1.47, -0.08, 2.3, 1.47, 3.6, 2.3, 0.139, 0x676a68, steel)
+    q.pipe(1.47, -0.08, 2.3, 1.47, s.height - 0.04, 2.3, 0.139, 0x676a68, steel)
     q.block(1.47, 1.47, 2.31, 0.169, 1.45, 0.969, 0x58836a)
     q.wall(1.56, 1.47, 2.31, 0.927, 1.37, Math.PI / 2, table)
     q.block(1.47, 2.968, 1.17, 0.131, 0.94, 3.78, 0x3b4142, steel)
     for (const side of [-1, 1])
       q.wall(1.47 + side * 0.081, 2.97, 1.17, 3.66, 0.83, (side * Math.PI) / 2, info)
-    if (bay.number <= 8) {
-      q.block(1.52, 3.83, -0.4, 3.82, 0.16, 8.7, 0xbabab2)
-      for (let j = 0; j < 4; j++) q.block(0.17 + j * 0.9, 3.72, -0.4, 0.048, 0.121, 8.59, steelGray, steel)
-      for (const x of [0.2, 2.9]) q.block(x, 3.66, -0.4, 0.168, 0.074, 7.1, warm, glow)
-      q.block(3.31, 1.76, -1, 0.09, 3.62, 3.61, 0xa8d4dc, glass)
-      for (const z of [-2.71, 0.72]) q.block(3.31, 1.85, z, 0.109, 3.79, 0.109, 0x557573, steel)
-      for (let k = -2; k <= 2; k++) {
-        const z = -1 + k * 0.644
-        q.block(2.89, 0.47, z, 0.57, 0.13, 0.61, 0x698c88)
-        q.block(3.14, 0.72, z, 0.084, 0.51, 0.61, 0x63807e)
-        q.block(2.9, 0.22, z, 0.32, 0.47, 0.091, steelGray, steel)
-      }
-      contact(q, 2.93, 0, -1, 1.52, 4.31)
-      q.block(-1.82, 0.04, 0, 0.387, 0.05, 7.63, 0xe5ab32)
-    }
-    q.finish()
+    shelter(q, s)
   }
+  b.finish()
 }
 function taxi(g: T.Group) {
   const b = new Batch(g)
+  const { x: center, z, pitch, glassZ, depth, height } = taxiShelter
   b.block(-93, -0.091, 83, 34, 0.084, 38, 0x4b4b50)
   for (let i = -3; i <= 3; i++) {
-    const x = -95 + i * 5
-    b.block(x, 3.43, 62, 4.99, 0.172, 4.42, 0xadaeae)
-    b.block(x, 3.3, 63.2, 4.68, 0.061, 0.15, warm, glow)
+    const x = center + i * pitch
+    b.block(x, height, z, pitch - 0.01, 0.172, depth, 0xadaeae)
+    b.block(x, height - 0.13, z + 1.2, pitch - 0.32, 0.061, 0.15, warm, glow)
     if (i === 3) continue
-    b.block(x + 2.42, 1.64, 63.71, 0.1, 3.42, 0.13, steelGray, steel)
-    b.block(x, 1.36, 63.71, 4.85, 2.72, 0.06, 0x76aabb, glass)
-    for (const y of [1.3, 1.43]) b.block(x, y, 63.7, 4.83, 0.046, 0.08, ivory, steel)
+    b.block(x + pitch / 2 - 0.08, 1.64, glassZ, 0.1, 3.42, 0.13, steelGray, steel)
+    b.block(x, 1.36, glassZ, pitch - 0.15, 2.72, 0.06, 0x76aabb, glass)
+    for (const y of [1.3, 1.43]) b.block(x, y, glassZ - 0.01, pitch - 0.17, 0.046, 0.08, ivory, steel)
     b.block(x, -0.032, 66.7, 4.48, 0.028, 0.13, ivory)
   }
   b.wall(
-    -95,
+    center,
     2.71,
-    62.22,
+    z + 0.22,
     5.78,
     1.02,
     Math.PI,
@@ -211,10 +245,11 @@ export function transitStops(
     south = new T.Group(),
     west = new T.Group()
   west.name = 'Green Place forecourt'
+  south.name = 'City Bus and taxi forecourt'
   scene.add(north, south, west)
   greenTransitArt(west, data, road)
   const paper = notice()
-  highway(north, paper)
+  highway(north)
   cityBuses(south, paper)
   taxi(south)
   for (const [kind, x, z, yaw, sign] of [...parked, ...pickups]) {

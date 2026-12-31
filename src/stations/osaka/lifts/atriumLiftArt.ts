@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { atriumBank, atriumLift, atriumLiftRange, atriumLiftZ, atriumStops } from './atriumLiftLayout.ts'
+import { hallCalls, hallIndicator, liftFrame } from './liftLandingArt.ts'
 import { drawArrow, drawFloorCircle, SIGN_THEMES, signMaterial, umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
@@ -41,44 +43,113 @@ const glassTint = new T.MeshStandardMaterial({
   roughness: 0.14,
 })
 
-function floorIndicator(initial: string) {
-  let last = ''
-  const map = canvas(256, 128, () => {})
-  const draw = (text: string, dir: -1 | 0 | 1) => {
-    const key = text + '|' + dir
-    if (key === last) return
-    last = key
-    const c = (map.image as HTMLCanvasElement).getContext('2d')!
-    c.fillStyle = '#15181e'
-    c.fillRect(0, 0, 256, 128)
-    c.strokeStyle = '#6c5a44'
-    c.lineWidth = 4
-    c.strokeRect(4, 4, 248, 120)
-    if (dir !== 0) {
-      c.fillStyle = '#f8ca68'
-      c.beginPath()
-      if (dir > 0) {
-        c.moveTo(46, 34)
-        c.lineTo(74, 86)
-        c.lineTo(18, 86)
-      } else {
-        c.moveTo(46, 94)
-        c.lineTo(74, 42)
-        c.lineTo(18, 42)
-      }
-      c.closePath()
-      c.fill()
-    }
-    label(c, text, dir === 0 ? 128 : 156, 66, 64, '#fff1cf', 720, 'center', 150)
-    map.needsUpdate = true
+const doorHalf = 0.586, doorH = 2.24
+const wideHalf = 0.98, wideH = 2.56
+const atriumFrame = liftFrame(doorHalf, doorH, 0.25)
+const wideFrame = liftFrame(wideHalf, wideH, 0.136)
+
+// Shaft-local +Z faces the doors; the weight runs behind the observation
+// window. The same section locates both the fixed tracks and the moving gear.
+export const atriumGear = {
+  height: 42.6, railX: 1.31, railZ: -0.29, weightX: -0.76, weightZ: -1.645, carH: 2.64,
+}
+const crossheadTop = atriumGear.carH + 0.603
+const ropes = [-0.108, -0.036, 0.036, 0.108]
+
+// Bow the observation end more than the door end. Rounded shoulders roll
+// into the crown; the smaller extrusion is also used for the recessed ring.
+function cowlSection(bevel: number) {
+  const plan = new T.Shape()
+  plan.moveTo(-0.84, -1)
+  plan.lineTo(0.84, -1)
+  plan.quadraticCurveTo(1, -1, 1, -0.84)
+  plan.lineTo(1, 0.68)
+  plan.quadraticCurveTo(1, 0.91, 0.77, 0.945)
+  plan.quadraticCurveTo(0, 1.055, -0.77, 0.945)
+  plan.quadraticCurveTo(-1, 0.91, -1, 0.68)
+  plan.lineTo(-1, -0.84)
+  plan.quadraticCurveTo(-1, -1, -0.84, -1)
+  const geo = new T.ExtrudeGeometry(plan, {
+    depth: 0.04, curveSegments: 6, bevelSize: bevel, bevelThickness: bevel, bevelSegments: bevel > 0.1 ? 5 : 1,
+  }).rotateX(-pi / 2).center()
+  const size = geo.boundingBox!.getSize(new T.Vector3())
+  return geo.scale(1 / size.x, 1 / size.y, 1 / size.z)
+}
+
+const crown = cowlSection(0.16)
+const rib = cowlSection(0.008)
+
+export function panoramicCowls(b: Batch) {
+  const { carH, railZ } = atriumGear
+  for (const s of sides) {
+    const rim = s === 1 ? carH : 0
+    const layer = (offset: number, w: number, h: number, d: number, color: number, geo = rib, mat: T.Material = steel) =>
+      b.block(0, rim + s * offset, 0, w, h, d, color, mat, 0, 0, s === 1 ? 0 : pi, geo)
+    layer(0.018, 2.42, 0.036, 2.91, 0xe4d2b5)
+    layer(0.075, 2.39, 0.082, 2.875, 0x823b36, rib, jrPbr().paintedSteel)
+    layer(0.196, 2.404, 0.246, 2.888, 0x30383f, crown)
+    layer(0.253, 2.392, 0.021, 2.867, champagne)
+    layer(0.318, 2.135, 0.031, 2.578, 0xe9c390, rib, glow)
+    layer(0.35, 2.084, 0.047, 2.525, 0xc7b492)
   }
-  draw(initial, 0)
-  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
-  material.userData.reactive = 0.8
-  return {
-    draw,
-    material,
+  const y = crossheadTop
+  b.block(0, y - 0.125, railZ, 2.38, 0.158, 0.184, darkFrame, steel)
+  for (const s of sides) {
+    b.block(0, y - 0.129, railZ + s * 0.094, 2.35, 0.035, 0.022, aluminum, steel)
+    b.block(s * 1.19, y - 0.147, railZ, 0.086, 0.224, 0.156, panelBacking, steel)
+    b.block(s * 0.71, y - 0.216, railZ, 0.134, 0.118, 0.284, bronze, steel)
   }
+  for (const x of ropes) b.pipe(x, y - 0.05, railZ, x, y, railZ, 0.047, aluminum, steel)
+}
+
+export function atriumSuspension(scene: T.Object3D, z: number) {
+  const { height, railZ, weightX, weightZ } = atriumGear
+  const rig = new T.Group()
+  rig.position.set(atriumBank.x, 0, z)
+  rig.rotation.y = atriumLift.shaft.yaw
+  scene.add(rig)
+  const top = height - 0.055
+  function movingPart(name: string) {
+    const part = new T.Group()
+    part.name = name
+    part.userData.dynamicMotion = true
+    rig.add(part)
+    return part
+  }
+  // Only stretch the straight spans, never the sockets or the counterweight.
+  function cable(name: string, x: number, v: number) {
+    const group = movingPart(name)
+    group.position.set(x, top, v)
+    const b = new Batch(group)
+    for (const u of ropes) b.pipe(u, -1, 0, u, 0, 0, 0.018, 0x90989d, steel)
+    b.finish(94)
+    return group
+  }
+  const carLines = cable('Atrium car ropes', 0, railZ)
+  const returnLines = cable('Atrium return ropes', weightX, weightZ)
+  const weight = movingPart('Atrium counterweight')
+  weight.position.set(weightX, 0, weightZ)
+  const b = new Batch(weight)
+  const frame = jrPbr().paintedSteel
+  for (const s of sides) {
+    b.block(s * 0.313, 1.2, 0, 0.059, 2.38, 0.155, darkFrame, frame)
+    b.block(s * 0.311, 1.2, -0.078, 0.021, 2.34, 0.012, 0x77818a, steel)
+  }
+  for (const y of [0.066, 2.334]) b.block(0, y, 0, 0.683, 0.132, 0.168, darkFrame, frame)
+  for (let i = 0; i < 12; i++)
+    b.block(0, 0.215 + i * 0.169, 0, 0.57, 0.161, 0.114, i % 2 ? 0x474d51 : 0x42474e, frame)
+  b.finish(94)
+
+  function move(y: number) {
+    // The glass ends at the cinema slab. The south car continues into closed
+    // head/pit sections, so trim the exposed rope there rather than invert it.
+    const length = top - Math.max(0, y + crossheadTop)
+    carLines.visible = length > 0
+    carLines.scale.y = Math.max(0.001, length)
+    weight.position.y = T.MathUtils.clamp(top - 2.72 - y, 0.16, top - 2.56)
+    returnLines.scale.y = top - weight.position.y - 2.4
+  }
+  return { rig, move }
 }
 
 // Evening Atrium panorama printed behind tinted glass on the west (-Z) wall of
@@ -188,7 +259,7 @@ function operatingPanel(g: T.Group, b: Batch, front: number) {
   })
   const plate = new T.MeshBasicMaterial({ map, toneMapped: false, alphaTest: 0.3 })
   plate.name = 'North Central operating panel'
-  const x = -0.97, y = 1.49, w = 0.46, h = 1.38
+  const x = -0.906, y = 1.49, w = 0.46, h = 1.38
   b.block(x, y, front + 0.025, w + 0.02, h + 0.02, 0.036, darkFrame, steel)
   b.block(x, y, front + 0.006, w, h, 0.002, 0xd0d3d5, glow)
   b.wall(x, y, front, w, h, pi, plate)
@@ -218,20 +289,11 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
   const zFace = d + 0.012
   const doorTop = y === 6 ? 2.86 : 2.54
 
-  // Determine vertical pier strips clear of door cutouts (south car at u=0; center/north cars at 3.167, 6.333 on 1F/2F)
-  const cutouts: readonly [number, number][] = fullBank
-    ? y === 6
-      ? [
-          [-0.86, 0.86],
-          [3.167 - 1.12, 3.167 + 1.12],
-          [6.333 - 1.12, 6.333 + 1.12],
-        ]
-      : [
-          [-0.86, 0.86],
-          [3.167 - 0.88, 3.167 + 0.88],
-          [6.333 - 0.88, 6.333 + 0.88],
-        ]
-    : y === 26 ? [] : [[-0.86, 0.86]]
+  const cutouts: [number, number][] = y === 26 ? [] : [[-0.86, 0.86]]
+  if (fullBank) {
+    const half = y === 6 ? 1.12 : 0.88
+    for (const u of [carSpacing, 2 * carSpacing]) cutouts.push([u - half, u + half])
+  }
 
   const piers: [number, number][] = []
   let cursor = uMin
@@ -478,7 +540,7 @@ function landingPortal(
   scene: T.Scene,
   y: number,
   floorNum: number,
-  ledMat: T.Material,
+  ledMat: T.MeshBasicMaterial,
 ) {
   const { shaft } = atriumLift
   const d = shaft.depth / 2 // 1.95 (east face at local z = +1.95 -> world x = 17.80)
@@ -491,8 +553,6 @@ function landingPortal(
   scene.add(g)
 
   const b = new Batch(g)
-  const doorH = 2.24
-  const jambW = 0.22
 
   // The basements and cinema landings lie outside the glass shaft in atrium.ts.
   if (y === -6 || y === -12) {
@@ -548,22 +608,10 @@ function landingPortal(
     }
   }
 
-  // Portal jambs, transom, brushed stainless surround, warm LED door-jamb halos,
-  // LED hall indicator, and call button panel.
-  for (const s of sides) {
-    b.block(s * (0.6 + jambW / 2), doorH / 2, d + 0.032, jambW, doorH, 0.09, aluminum, steel)
-    b.block(s * 0.59, doorH / 2, d - 0.04, 0.04, doorH, 0.14, bronze, steel)
-    b.block(s * 0.835, doorH / 2 + 0.04, d + 0.068, 0.022, doorH - 0.16, 0.02, 0xfff2d6, glow)
-  }
-  b.block(0, doorH + 0.14, d + 0.036, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
-  b.block(0, doorH + 0.004, d + 0.055, 1.24, 0.022, 0.05, 0xfff2d6, glow)
-  b.block(0, doorH + 0.14, d + 0.094, 0.56, 0.22, 0.026, darkFrame, steel)
-  b.wall(0, doorH + 0.14, d + 0.11, 0.46, 0.18, 0, ledMat)
-
-  // Call button column on right jamb (+X in local frame = north side)
-  b.block(0.96, 1.08, d + 0.044, 0.16, 0.42, 0.05, darkFrame, steel)
-  b.block(0.96, 1.15, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
-  b.block(0.96, 1.01, d + 0.076, 0.06, 0.06, 0.018, 0xffe096, glow)
+  atriumFrame(b, d, ledMat)
+  for (const s of sides)
+    b.block(s * 0.79, doorH / 2 + 0.04, d + 0.09, 0.012, doorH - 0.16, 0.006, 0xfff2d6, glow)
+  hallCalls(b, 0.988, d, atriumLift.levels, y)
 
   // OSC header uses the same endpoints as the in-car directory.
   const headerY = y === 39 ? 3.268 : 2.98
@@ -583,27 +631,28 @@ function landingPortal(
   b.wall(0, headerY, d + 0.086, 2.54, 0.47, 0, headerMat)
 
   // The centre and north cars are architectural only, not extra call points.
-  if (y === 0 || y === 45) {
+  if (y === 0 || y === 6 || y === 45) {
+    const half = y === 6 ? wideHalf : doorHalf
+    const h = y === 6 ? wideH : doorH
+    const frame = y === 6 ? wideFrame : atriumFrame
     for (const u of [carSpacing, 2 * carSpacing]) {
       for (const s of sides) {
-        b.block(u + s * 0.305, doorH / 2, d + 0.006, 0.59, doorH, 0.032, steelDoor, steel)
-        b.block(u + s * (0.62 + jambW / 2), doorH / 2, d + 0.032, jambW, doorH, 0.09, aluminum, steel)
+        b.block(u + s * half / 2, h / 2, d + 0.006, half - 0.008, h - 0.02, 0.032, steelDoor, steel)
       }
-      b.block(u, doorH + 0.14, d + 0.036, 1.24 + jambW * 2, 0.28, 0.1, aluminum, steel)
-      b.block(u, doorH + 0.14, d + 0.094, 0.42, 0.13, 0.03, 0xffdb90, glow)
+      frame(b, d, undefined, u)
     }
   }
 
   // Yellow tactile warning pad & ribbed guide strip on the east landing apron
   const padZ = d + shaft.approach
-  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xede730, jrPbr().tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffdd51)
+      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffff51, jrPbr().tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xf4bb42)
+    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xfffe42, jrPbr().tactilePbr)
   }
   b.finish(85)
 
@@ -640,51 +689,59 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
-  const w = 2.66 // local X
-  const d = 3.56 // local Z (east door at +1.78, panoramic Atrium glass at -1.78)
-  const h = 2.64
-  const hd = d / 2
+  const w = 2.3 // inside the 2.34 m clear basement lining
+  const h = atriumGear.carH
+  const hd = 1.78 // fixed east door plane
+  const face = hd - 0.324
+  const rear = -1.334 // leave the counterweight track outside the glazing
+  const d = hd - rear
+  const center = (hd + rear) / 2
   const hw = w / 2
 
-  // Floor & illuminated coffered ceiling
-  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, stone)
+  // The thin inner liners seal the isolated ride view up to the door pocket.
+  panoramicCowls(b)
+  b.block(0, -0.009, center, w, 0.022, d, darkFloor, stone)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, aluminum, steel)
-  b.block(0, h + 0.04, 0, w, 0.08, d, darkFrame, steel)
+  b.block(0, h + 0.005, center, w, 0.022, d, darkFrame, steel)
   for (const x of [-0.62, 0.62]) {
-    for (const z of [-0.95, 0, 0.95]) {
+    for (const z of [-0.9, 0, 0.9]) {
       b.block(x, h - 0.018, z, 0.96, 0.024, 0.72, 0xfff0d2, glow)
     }
   }
-  b.block(0, h - 0.02, 0, 0.16, 0.05, d - 0.12, bronze, steel)
+  b.block(0, h - 0.02, center, 0.16, 0.05, d - 0.12, bronze, steel)
 
   // Warm limestone & champagne-bronze side walls (±X) with brushed handrails
   for (const s of sides) {
-    b.block(s * (hw + 0.03), h / 2, 0, 0.06, h - 0.02, d - 0.02, champagne, stone)
-    b.block(s * (hw - 0.01), 0.12, 0, 0.04, 0.22, d - 0.12, bronze, steel)
-    b.block(s * (hw - 0.01), h - 0.1, 0, 0.04, 0.18, d - 0.12, bronze, steel)
-    b.pipe(s * (hw - 0.08), 0.92, -hd + 0.25, s * (hw - 0.08), 0.92, hd - 0.35, 0.042, aluminum, steel)
-    for (const z of [-1.1, 0, 1.1]) {
+    b.block(s * (hw + 0.02), h / 2, center, 0.04, h, d, champagne, stone)
+    b.block(s * (hw - 0.01), 0.12, center, 0.04, 0.22, d - 0.12, bronze, steel)
+    b.block(s * (hw - 0.01), h - 0.1, center, 0.04, 0.18, d - 0.12, bronze, steel)
+    const rail = s * (hw - 0.08)
+    b.pipe(rail, 0.92, rear + 0.25, rail, 0.92, face - 0.19, 0.042, aluminum, steel)
+    for (const z of [rear + 0.32, center, face - 0.26]) {
       b.block(s * (hw - 0.01), h / 2, z, 0.025, h - 0.44, 0.03, bronze, steel)
+      b.pipe(rail, 0.92, z, s * hw, 0.92, z, 0.026, aluminum, steel)
     }
+    b.pipe(s * 0.58, 0.92, rear + 0.12, s * 0.58, 0.92, rear + 0.05, 0.026, aluminum, steel)
   }
 
   // Panoramic west wall (-Z): evening Atrium vista behind glass + bronze mullions + handrail
-  b.wall(0, h / 2, -hd - 0.02, w - 0.06, h - 0.08, 0, atriumPanorama())
-  b.wall(0, h / 2, -hd + 0.02, w - 0.06, h - 0.08, 0, glassTint)
+  b.wall(0, h / 2, rear, w, h, 0, atriumPanorama())
+  b.wall(0, h / 2, rear + 0.02, w - 0.06, h - 0.08, 0, glassTint)
   for (const x of [-hw + 0.05, -0.58, 0.58, hw - 0.05]) {
-    b.block(x, h / 2, -hd + 0.03, 0.07, h - 0.04, 0.06, bronze, steel)
+    b.block(x, h / 2, rear + 0.034, 0.07, h - 0.04, 0.06, bronze, steel)
   }
-  b.block(0, 0.29, -hd + 0.04, w - 0.18, 0.54, 0.04, darkFrame, steel)
-  b.pipe(-hw + 0.14, 0.92, -hd + 0.12, hw - 0.14, 0.92, -hd + 0.12, 0.044, aluminum, steel)
+  b.block(0, 0.29, rear + 0.04, w - 0.18, 0.54, 0.04, darkFrame, steel)
+  b.pipe(-hw + 0.14, 0.92, rear + 0.12, hw - 0.14, 0.92, rear + 0.12, 0.044, aluminum, steel)
 
-  // East door wall (+Z) flanking returns, header LED display & Car Operating Panel
+  // Return the lining in front of both the sliding pocket and the 440 mm
+  // shaft backing so the panel stays visible while the car is docked.
   for (const s of sides) {
-    b.block(s * 0.97, h / 2, hd - 0.035, 0.68, h - 0.04, 0.06, aluminum, steel)
+    b.block(s * 0.88, h / 2, face + 0.11, 0.604, h - 0.012, 0.22, aluminum, steel)
   }
-  b.block(0, 2.44, hd - 0.035, w - 0.04, 0.38, 0.07, darkFrame, steel)
-  b.wall(0, 2.44, hd - 0.078, 0.52, 0.2, pi, ledMat)
+  b.block(0, 2.42, face + 0.104, 1.162, 0.43, 0.216, darkFrame, steel)
+  b.wall(0, 2.42, face - 0.008, 0.44, 0.22, pi, ledMat)
 
-  const select = operatingPanel(g, b, hd - 0.13)
+  const select = operatingPanel(g, b, face - 0.042)
   b.finish()
 
   // Inner cabin sliding doors synchronized with landing doors
@@ -721,9 +778,11 @@ export function atriumLiftArt(scene: T.Scene) {
   dressUpperLobby(b, 26, atriumLift.shaft.depth / 2, 3.22)
   b.finish(85)
 
-  const led = floorIndicator('2F')
+  const led = hallIndicator('2F')
   const portals = atriumLift.levels.map((y, i) => landingPortal(scene, y, atriumLift.numbers[i], led.material))
   const cabin = observationCabin(scene, led.material)
+  const suspension = atriumSuspension(scene, atriumLiftZ)
+  suspension.move(atriumLift.levels[0])
 
   return (_time: number, p: Pos, ride?: LiftRide) => {
     const dist = Math.hypot(p.x - atriumLift.x, p.z - atriumLift.z)
@@ -737,6 +796,7 @@ export function atriumLiftArt(scene: T.Scene) {
     }
 
     cabin.g.visible = !!ride
+    suspension.move(ride?.y ?? atriumLift.levels[0])
     if (!ride) {
       if (dist < 95) {
         let best = 0

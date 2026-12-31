@@ -1,11 +1,14 @@
 import { westFareZ, westVendorZ } from './paidServices.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
-import { servicePanel } from './serviceScreens.ts'
+import { jrBenchRows, jrDrinkMachine, jrFareMachine, jrLockers, jrRecycling } from './jrEquipmentKit.ts'
+import { hallSeats } from './hallSeating.ts'
 import * as T from 'three'
 import { westLeading } from './platformAccess.ts'
 import { seesWestHall } from './westTransferLayout.ts'
 import { careDoors, careWalls, westCare } from './westCareLayout.ts'
 import { drawWestCare } from './westCareArt.ts'
+import { floorOverlay } from './floorOverlay.ts'
+import { washPier } from './jrOptics.ts'
+import { cornerGuards } from './microDetails.ts'
 import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
@@ -34,22 +37,16 @@ const pi = Math.PI
 const charcoal = 0x24272d
 const darkSteel = 0x353a42
 const silver = 0xb8bec4
-const oak = 0xa1764d
 const tealGlass = 0x1c767c
 const tealHighlight = 0x359ea4
 const fareYellow = 0xf2c81b
-const fareNavy = 0x20354f
 
 let cachedMarble: T.MeshStandardMaterial | null = null
 let cachedChecker: T.MeshStandardMaterial | null = null
 let cachedGreyStone: T.MeshStandardMaterial | null = null
 
 onResetArt(() => {
-  for (const m of [cachedMarble, cachedChecker, cachedGreyStone]) {
-    if (!m) continue
-    m.map?.dispose()
-    m.dispose()
-  }
+  // disposeScene owns these materials and all of their texture layers.
   cachedMarble = null
   cachedChecker = null
   cachedGreyStone = null
@@ -144,18 +141,19 @@ export function westGreyStoneMaterial(): T.MeshStandardMaterial {
 export function westCheckeredMaterial(): T.MeshStandardMaterial {
   if (cachedChecker) return cachedChecker
   const rng = random(202509)
-  const map = canvas(512, 512, (c) => {
+  cachedChecker = floorOverlay('West Gate checkered terrazzo', 0.28, [1, 1], (c, joint) => {
     // 4x4 tiles per 2.4 m repeat -> 0.60 m authentic terrazzo tile size
     const cell = 128
     for (let r = 0; r < 4; r++) {
       for (let col = 0; col < 4; col++) {
         const dark = (r + col) % 2 === 0
+        const x = col * cell, y = r * cell
         c.fillStyle = dark ? '#292c31' : '#e6e4de'
-        c.fillRect(col * cell, r * cell, cell, cell)
+        c.fillRect(x, y, cell, cell)
         // Subtle polished terrazzo aggregate flecks
         for (let k = 0; k < 55; k++) {
-          const fx = col * cell + rng() * (cell - 4) + 2
-          const fy = r * cell + rng() * (cell - 4) + 2
+          const fx = x + rng() * (cell - 4) + 2
+          const fy = y + rng() * (cell - 4) + 2
           c.fillStyle = dark
             ? k % 2 === 0
               ? 'rgba(84,88,96,0.34)'
@@ -165,18 +163,13 @@ export function westCheckeredMaterial(): T.MeshStandardMaterial {
               : 'rgba(255,254,250,0.44)'
           c.fillRect(fx, fy, 2 + rng() * 3, 2 + rng() * 3)
         }
-        c.strokeStyle = 'rgba(95,98,104,0.42)'
-        c.lineWidth = 2
-        c.strokeRect(col * cell + 1, r * cell + 1, cell - 2, cell - 2)
+        c.fillStyle = 'rgba(95,98,104,0.42)'
+        joint(x, y, cell, 2)
+        joint(x, y + cell - 2, cell, 2)
+        joint(x, y + 2, 2, cell - 4)
+        joint(x + cell - 2, y + 2, 2, cell - 4)
       }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  cachedChecker = new T.MeshStandardMaterial({
-    name: 'West Gate checkered terrazzo',
-    map,
-    roughness: 0.24,
-    metalness: 0.08,
   })
   return cachedChecker
 }
@@ -243,6 +236,7 @@ export function drawMarbleTealPier(
   const bd = d - 0.04
   b.block(x, h * 0.5, z, bw, h, bd, 0xffffff, marble)
   b.block(x, 0.08, z, w, 0.16, d, charcoal, steel)
+  cornerGuards(b, x, z, bw, bd, 0.16)
   b.block(x, h - 0.05, z, w, 0.1, d, darkSteel, steel)
   contact(b, x, 0.011, z, w + 0.9, d + 0.9)
 
@@ -253,18 +247,22 @@ export function drawMarbleTealPier(
     const isX = face === 'E' || face === 'W'
     const dir = face === 'E' || face === 'S' ? 1 : -1
     const span = isX ? bd : bw
+    const yaw = isX ? dir * pi / 2 : dir > 0 ? 0 : pi
     const offsets = span >= 1.4 ? [-0.42, 0, 0.42] : [-0.28, 0.28]
     for (const off of offsets) {
+      const washWidth = Math.min(0.76, span - 2 * Math.abs(off))
       if (isX) {
         const fx = x + dir * (bw * 0.5 + 0.012)
         b.block(fx, stripeY, z + off, 0.022, stripeH, 0.078, tealGlass, steel)
         b.block(fx + dir * 0.012, stripeY, z + off, 0.008, stripeH - 0.04, 0.026, tealHighlight, steel)
         b.block(fx + dir * 0.008, h - 0.13, z + off, 0.018, 0.032, 0.068, 0xfff3d4, glow)
+        washPier(b, fx + dir * 0.022, h - 0.13, z + off, yaw, washWidth)
       } else {
         const fz = z + dir * (bd * 0.5 + 0.012)
         b.block(x + off, stripeY, fz, 0.078, stripeH, 0.022, tealGlass, steel)
         b.block(x + off, stripeY, fz + dir * 0.012, 0.026, stripeH - 0.04, 0.008, tealHighlight, steel)
         b.block(x + off, h - 0.13, fz + dir * 0.008, 0.068, 0.032, 0.018, 0xfff3d4, glow)
+        washPier(b, x + off, h - 0.13, fz + dir * 0.022, yaw, washWidth)
       }
     }
   }
@@ -572,8 +570,8 @@ function drawPaidWestWallAmenities(b: Batch) {
     const d = z1 - z0
     const cx = (x0 + x1) * 0.5
     const cz = (z0 + z1) * 0.5
-    b.block(cx, h * 0.5, cz, w - 0.08, h, d - 0.04, 0xd8d3c8)
-    b.block(x1 - 0.1, h - 0.24, cz, 0.2, 0.44, d, fareYellow, solid)
+    b.block(cx - 0.16, h * 0.5, cz, w - 0.36, h, d - 0.04, 0xd8d3c8)
+    b.block(x1 - 0.176, h - 0.24, cz, 0.33, 0.44, d, fareYellow, solid)
     const fareSign = umedaFaceMaterial(
       {
         jp: 'のりこし精算機・ICOCAチャージ',
@@ -586,13 +584,8 @@ function drawPaidWestWallAmenities(b: Batch) {
       'jrExit',
       'West Gate paid fare adjustment header',
     )
-    b.wall(x1 + 0.025, h - 0.24, cz, d - 0.36, 0.38, pi / 2, fareSign)
-    for (const mz of westFareZ) {
-      b.block(x1 - 0.26, 0.95, mz, 0.48, 1.84, 0.96, fareNavy, steel)
-      b.block(x1 - 0.24, 1.84, mz, 0.52, 0.16, 0.98, fareYellow, solid)
-      servicePanel(b,'fare',x1+.011,1.34,mz,.58,.42,pi/2)
-      b.block(x1 + 0.015, 0.92, mz, 0.1, 0.08, 0.68, silver, steel)
-    }
+    b.wall(x1 - 0.005, h - 0.24, cz, d - 0.36, 0.38, pi / 2, fareSign)
+    for (const z of westFareZ) jrFareMachine(b, { x: x1, z, yaw: pi / 2 })
     contact(b, cx, 0.011, cz, w + 0.6, d + 0.5)
   }
 
@@ -602,11 +595,11 @@ function drawPaidWestWallAmenities(b: Batch) {
     const d = bank.z1 - bank.z0
     const cx = (bank.x0 + bank.x1) * 0.5
     const cz = (bank.z0 + bank.z1) * 0.5
-    b.block(cx, bank.h * 0.5, cz, w - 0.06, bank.h, d - 0.04, 0x484e56, steel)
-    b.block(bank.x1 - 0.06, bank.h - 0.16, cz, 0.12, 0.32, d, charcoal, steel)
+    jrLockers(b, { x: cx, z: cz, yaw: pi / 2, w: d - 0.04, h: bank.h - 0.324, d: w - 0.02 })
+    b.block(cx, bank.h - 0.16, cz, w - 0.026, 0.32, d, charcoal, steel)
     const signW = Math.min(d - 0.4, 4.4)
     b.wall(
-      bank.x1 + 0.024,
+      bank.x1 - 0.007,
       bank.h - 0.16,
       cz,
       signW,
@@ -614,16 +607,6 @@ function drawPaidWestWallAmenities(b: Batch) {
       pi / 2,
       umedaFaceMaterial({ jp: 'コインロッカー', en: 'Coin Lockers', icons: ['locker'], align: 'center' }, signW, 0.26, 'jrDark', `West locker ${bank.id}`),
     )
-    const cols = Math.floor((d - 0.3) / 0.58)
-    const colD = (d - 0.3) / cols
-    for (let c = 0; c < cols; c++) {
-      const lz = bank.z0 + 0.15 + (c + 0.5) * colD
-      for (let r = 0; r < 4; r++) {
-        const ly = 0.3 + r * 0.42
-        b.block(bank.x1 - 0.03, ly, lz, 0.05, 0.36, colD - 0.06, c % 2 === 0 ? silver : 0xa5acb4, steel)
-        b.block(bank.x1 + 0.005, ly + 0.11, lz + colD * 0.25, 0.014, 0.03, 0.03, (c + r) % 3 ? 0x62d67c : 0xff7b42, glow)
-      }
-    }
     contact(b, cx, 0.011, cz, w + 0.5, d + 0.4)
   }
 
@@ -638,42 +621,12 @@ function drawPaidWestWallAmenities(b: Batch) {
     const faceX = bank.face === 'E' ? bank.x1 : bank.x0
     const unitD = (d - 0.9) / bank.count
     for (let i = 0; i < bank.count; i++) {
-      const vz = westVendorZ(bank,i)
-      b.block(cx, 0.98, vz, w - 0.1, 1.94, unitD - 0.08, 0xf2f5f7, steel)
-      b.block(faceX - dir * 0.04, 1.76, vz, 0.08, 0.34, unitD - 0.12, 0x0f82c4, solid)
-      const width=unitD-.2
-      b.wall(faceX+dir*.009,1.24,vz,width,.62,rot,
-        signMaterial('west-drinks-'+i,width,.62,(c,w,h)=>drinkDisplay(c,0,0,w,h,i),
-          {pxPerMeter:295,lit:true,name:'West CURICO display',theme:'jrWhite',role:'vending-display'}))
-      b.block(faceX+dir*.024,1.24,vz,.013,.627,width,0xd9e9ec,glass)
-      servicePanel(b,'reader',faceX+dir*.011,.784,vz-dir*.191,.207,.168,rot)
-      b.block(faceX - dir * 0.04, 0.48, vz, 0.08, 0.34, unitD - 0.24, charcoal, steel)
+      jrDrinkMachine(b, { x: cx, z: westVendorZ(bank, i), yaw: rot, w: unitD - 0.08, h: 2.02, d: w - 0.08, variant: i })
     }
     const headerW = bank.count * unitD - 0.18
     const headerZ = bank.z0 + 0.1 + (bank.count * unitD) * 0.5
-    b.wall(
-      faceX + dir * 0.026,
-      1.76,
-      headerZ,
-      headerW,
-      0.28,
-      rot,
-      signMaterial(
-        `curico-header-${bank.id}`,
-        headerW,
-        0.28,
-        (c, cw, ch) => {
-          c.fillStyle = '#0e7dc0'
-          c.fillRect(0, 0, cw, ch)
-          label(c, 'CURICO  ·  JR WEST DRINKS', cw * 0.5, ch * 0.52, ch * 0.52, '#ffffff', 800, 'center', cw * 0.9)
-        },
-        { pxPerMeter: 260, lit: true, name: `CURICO vending ${bank.id}`, theme: 'bus', texts: ['CURICO'], role: 'vending' },
-      ),
-    )
-    // Recycling bin beside vending machines
-    const binZ = bank.z1 - 0.38
-    b.block(cx, 0.52, binZ, w - 0.16, 1.02, 0.68, darkSteel, steel)
-    b.block(faceX - dir * 0.06, 0.84, binZ, 0.04, 0.18, 0.52, 0x2b8a57, solid)
+    b.block(faceX - dir * 0.059, 2.046, headerZ, 0.113, 0.052, headerW, 0x1374b0)
+    jrRecycling(b, { x: cx, z: bank.z1 - 0.38, yaw: rot, w: 0.68, h: 1.03, d: w - 0.16 })
     contact(b, cx, 0.011, cz, w + 0.5, d + 0.4)
   }
 }
@@ -891,19 +844,9 @@ function drawPaidWaitingBenches(b: Batch) {
     const d = bench.z1 - bench.z0
     const cx = (bench.x0 + bench.x1) * 0.5
     const cz = (bench.z0 + bench.z1) * 0.5
-    // Dark granite plinth & under-seat warm LED cove
-    b.block(cx, 0.16, cz, w - 0.24, 0.32, d - 0.24, charcoal, steel)
-    b.block(cx, 0.34, cz, w - 0.16, 0.036, d - 0.16, 0xffe9ba, glow)
-    // Double-sided warm oak slatted seat deck
-    for (let s = -2; s <= 2; s++) {
-      b.block(cx + s * 0.24, 0.44, cz, 0.19, 0.07, d - 0.06, s % 2 === 0 ? oak : 0xb08458)
-    }
-    // Central slim dark-steel divider backrest + brushed-steel armrests
-    b.block(cx, 0.68, cz, 0.08, 0.44, d - 0.36, darkSteel, steel)
-    b.block(cx, 0.89, cz, 0.12, 0.04, d - 0.36, oak)
-    for (const az of [cz - d * 0.32, cz, cz + d * 0.32]) {
-      b.block(cx, 0.59, az, w - 0.14, 0.045, 0.06, silver, steel)
-    }
+    jrBenchRows(b, hallSeats, bench.id, d - 0.06, bench.h)
+    for (const side of [-1, 1])
+      b.block(cx + side * 0.498, 0.365, cz, 0.035, 0.018, d - 0.2, 0xffe9ba, glow)
     contact(b, cx, 0.011, cz, w + 0.9, d + 0.9)
   }
 }

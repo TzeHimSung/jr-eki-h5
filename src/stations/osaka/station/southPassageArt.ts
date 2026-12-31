@@ -1,5 +1,6 @@
 import { Group, type Scene } from 'three'
 import { glow, label, steel, solid } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../core/world.ts'
 import { Shop, downlight, plaque, print, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
@@ -197,9 +198,9 @@ function warning(b: Shop, r: Ramp, top: boolean) {
   const { x,z } = rampPoint(r,top?r.length+0.493:-0.493)
   const tile = b.at({ x, z, yaw: Math.atan2(r.dx,r.dz) })
   const y = (top ? r.to.y : r.from.y) + 0.028
-  tile.block(0,y,0,r.w*2-0.246,0.023,0.367,0xeab637)
+  tile.block(0,y,0,r.w*2-0.246,0.023,0.367,0xf7f737,jrPbr().tactilePbr)
   for (const v of [-0.104,0,0.104]) for(let u=-r.w+0.203;u<r.w-0.153;u+=0.114)
-    tile.round(u,y+0.016,v,0.043,0.012,0xffdc60)
+    tile.round(u,y+0.016,v,0.043,0.012,0xffff60,jrPbr().tactilePbr)
 }
 
 function returns(b: Shop) {

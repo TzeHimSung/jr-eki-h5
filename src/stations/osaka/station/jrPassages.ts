@@ -5,6 +5,9 @@ import { centralDevices } from './centralEastLayout.ts'
 import { crossingShops } from './jrCrossingLayout.ts'
 import { crossingZ } from './jrMezzanine.ts'
 import { jrCrossing } from './jrCrossing.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { cornerGuards } from './microDetails.ts'
+import { sakuraColumnX, sakuraSpine } from './perimeter1fLayout.ts'
 import { clockText } from '../rail/rail.ts'
 import { areas, fixtures, gates } from '../layout.ts'
 import {
@@ -13,6 +16,8 @@ import {
   drawFloorCircle,
   drawLineBadge,
   drawOperatorBadge,
+  jrSuspension,
+  umedaFaceMaterial,
   type ArrowDir,
   type OperatorBadgeId,
 } from '../signage/index.ts'
@@ -81,8 +86,8 @@ function directionBoards(b: Batch) {
     // The G02 light box narrows this aisle to 4.5 m at sign height.
     ['ekiMarche', -55.16, -18, 4.02],
     ['ekiMarche', -55, 35],
-    ['sakurabashi', -132, -16],
-    ['sakurabashi', -132, 31],
+    ['sakurabashi', sakuraSpine, -16],
+    ['sakurabashi', sakuraSpine, 31],
     ['west', -211, -20],
     ['west', -211, 29],
   ] as const) {
@@ -182,13 +187,16 @@ function directionBoards(b: Batch) {
                       ['大丸梅田店', 'Daimaru Umeda', 'up'],
                     ]
       b.wall(x, 3.079, z + d * 0.078, w, h, d > 0 ? 0 : Math.PI, interchange(top, labels))
-      const drop = 0.381 + (1.105 - h) / 2
-      b.block(x + d * w * 0.405, 4.0325 - drop / 2, z, 0.042, drop, 0.042, 0x52575e, steel)
     }
+    jrSuspension(b, {
+      x, z, rot: 0, top: 3.079 + (h + 0.051) / 2, ceiling: 3.9935,
+      offsets: [-w * 0.405, w * 0.405],
+    })
   }
 }
 
 function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
+  const { honedMarble, flamedGranite } = jrPbr()
   for (const f of fixtures.filter((f) => f.y === 0 && f.x1 - f.x0 === 1 && f.z1 - f.z0 === 1)) {
     const x = f.x0 + 0.5,
       z = f.z0 + 0.5
@@ -199,17 +207,35 @@ function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
     const atm = centralDevices.find((m) => m.style === 'atm' && m.yaw === 0 && contains(f, m.x, m.z))
     const recess = atm?.h ?? 0
     const stone = marble ? 0xe6d6bb : 0xdedfdc
-    b.block(x, (h + recess) / 2, z, 0.919, h - recess, 0.919, stone)
+    const shaft = 0.919
+    b.block(x, (h + recess) / 2, z, shaft, h - recess, shaft, stone, honedMarble)
+    if (!atm) cornerGuards(b, x, z, shaft, shaft, 0.786)
     if (atm) {
-      const back = atm.z - atm.d / 2, rear = z - 0.919 / 2
-      b.block(x, recess / 2, (rear + back) / 2, 0.993, recess, back - rear, stone)
+      const back = atm.z - atm.d / 2, rear = z - shaft / 2
+      b.block(x, recess / 2, (rear + back) / 2, 0.993, recess, back - rear, stone, honedMarble)
       for (const [lo, hi] of [[f.x0, atm.x - atm.w / 2], [atm.x + atm.w / 2, f.x1]]) {
-        if (hi > lo) b.block((lo + hi) / 2, recess / 2, z, hi - lo, recess, 0.996, 0x58514b, steel)
+        if (hi > lo) b.block((lo + hi) / 2, recess / 2, z, hi - lo, recess, 0.996, 0x58514b, flamedGranite)
       }
       b.block(x, recess + 0.012, z + 0.022, 1, 0.044, 0.951, 0x424240, steel)
-    } else b.block(x, 0.392, z, 0.993, 0.784, 0.993, marble ? 0x58514b : 0x696967)
+    } else b.block(x, 0.392, z, 0.993, 0.784, 0.993, marble ? 0x58514b : 0x696967, flamedGranite)
     for (const joint of [0.137, 0.338, 0.556, 0.776, 2.396, h - 0.083])
       if (joint > recess) b.block(x, joint, z, 1, 0.02, 1, 0x424240, steel)
+    if (x === sakuraColumnX) {
+      // Fit the kick collar within the metre-square plinth. The north
+      // and south faces keep their maps; the blades face across the hall.
+      b.block(x, 0.071, z, 1, 0.106, 1, 0x22272a, steel)
+      b.block(x, 0.824, z, 0.976, 0.075, 0.976, 0xa7a39c, steel)
+      b.block(x, 0.871, z, 0.947, 0.02, 0.947, 0xffdfae, glow)
+      for (const side of [-1, 1]) for (const [i, jp, en] of [
+        [0, '桜橋口', 'Sakurabashi Gate'], [1, '西口・KITTE大阪', 'West Gate / KITTE'],
+      ] as const) {
+        const y = 1.87 - i * 0.376
+        b.block(x + side * 0.473, y, z, 0.037, 0.367, 0.862, black, steel)
+        b.wall(x + side * 0.499, y, z, 0.842, 0.348, side * Math.PI / 2, umedaFaceMaterial({
+          jp, en, arrow: side < 0 ? 'right' : 'left',
+        }, 0.842, 0.348, i ? 'jrDark' : 'jrExit', 'Sakurabashi column directions'))
+      }
+    }
     for (const d of [-1, 1]) {
       if (marble && (!atm || d < 0)) {
         b.block(x, 1.724, z + d * 0.472, 0.834, 1.261, 0.028, 0x7d7a75, steel)
@@ -336,8 +362,8 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
 export function liner(b: Batch, x: number, z: number, length: number, angle: number) {
   const tile = 0xdedcd3
   // Start tile above the 832 mm plinth. End caps are visible at every opening.
-  b.block(x, 4.756, z, length, 1.848, 0.134, tile, undefined, angle)
-  b.block(x, 3.416, z, length, 0.832, 0.148, 0x666461, undefined, angle)
+  b.block(x, 4.756, z, length, 1.848, 0.134, tile, jrPbr().honedMarble, angle)
+  b.block(x, 3.416, z, length, 0.832, 0.148, 0x666461, jrPbr().flamedGranite, angle)
   for (const h of [0.17, 0.389, 0.608, 0.821, 2.558])
     b.block(x, 3 + h, z, length - 0.016, 0.014, 0.156, black, steel, angle)
   b.block(x, 5.615, z, length - 0.016, 0.059, 0.147, 0x827d73, steel, angle)
@@ -352,7 +378,7 @@ export function liner(b: Batch, x: number, z: number, length: number, angle: num
       2.625,
       0.146,
       0x969491,
-      undefined,
+      jrPbr().paintedSteel,
       angle,
     )
   }

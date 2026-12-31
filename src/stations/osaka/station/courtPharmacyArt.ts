@@ -407,7 +407,7 @@ export function courtPharmacyArt(scene:T.Scene) {
   entranceStock(b)
   ovalDisplay(b)
   const detail = b.compile()
-  const door = automaticDoor(room,prescriptionDoor)
+  const door = automaticDoor(room, { ...prescriptionDoor, inset: true })
   return (p:Pos,time:number) => {
     const range = Math.hypot(p.x-(x0+x1)/2,p.z-(z0+z1)/2)
     room.visible = Math.abs(p.y)<12 && range<130

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, random, steel } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { herbisPortal, herbisCabin } from './herbisPortal.ts'
 import { herbisLift } from './herbisLiftLayout.ts'
 import { liftFloor as title, type LiftRide } from '../../../core/lift.ts'
@@ -9,6 +10,7 @@ import { westLifts, type WestLift } from './westLiftLayout.ts'
 import { bridgeLifts, type BridgeLift } from './bridgeLiftLayout.ts'
 import { transferLifts, seesWestHall, type TransferLift } from '../station/westTransferLayout.ts'
 import { jrLiftCabin } from './jrLiftCabin.ts'
+import { hallCalls, hallIndicator, liftFrame } from './liftLandingArt.ts'
 import { southLiftArt } from './southLiftArt.ts'
 import { southExpress } from '../districts/south/sunLayout.ts'
 import { atriumLift } from './atriumLiftLayout.ts'
@@ -252,14 +254,16 @@ function plaque(b: JRLift | TransferLift | WestLift | BridgeLift, y: number) {
   })
 }
 
-function indicator(n: number) {
+const jrFrame = liftFrame(0.592, 2.221, 0.124)
+
+function herbisIndicator(initial: string) {
   const map = canvas(252, 94, () => {})
   const material = new T.MeshBasicMaterial({ map })
   material.userData.reactive = 0.8
   const c = map.image.getContext('2d')!
   let last = ''
-  function show(floor: number, arrow: number) {
-    const text = title(floor) + (arrow > 0 ? ' ↑' : arrow < 0 ? ' ↓' : '')
+  function draw(floor: string, arrow: number) {
+    const text = floor + (arrow > 0 ? ' ↑' : arrow < 0 ? ' ↓' : '')
     if (text === last) return
     last = text
     c.fillStyle = '#171d20'
@@ -267,8 +271,8 @@ function indicator(n: number) {
     label(c, text, 126, 49, 68, '#ffb956', 690, 'center', 227)
     map.needsUpdate = true
   }
-  show(n, 0)
-  return { material, show }
+  draw(initial, 0)
+  return { material, draw }
 }
 
 function portal(
@@ -276,7 +280,7 @@ function portal(
   lift: JRLift | TransferLift | WestLift | BridgeLift,
   index: number,
   finish: ReturnType<typeof artwork>,
-  led: T.Material,
+  led: T.MeshBasicMaterial,
 ) {
   const g = new T.Group()
   const { shaft, levels } = lift
@@ -318,28 +322,19 @@ function portal(
     b.wall(s * (w + 0.021), 2.441, 0, 2.466, 0.37, s * pi * 0.5, mast)
     b.block(s * (w - 0.022), h * 0.5, d - 0.057, 0.053, h - 0.041, 0.104, trim, steel)
     b.block(s * 0.923, 1.166, d - 0.036, 0.641, 2.328, 0.072, platform ? 0x606870 : 0xb8b4aa, steel)
-    b.block(s * 0.609, 1.127, d - 0.026, 0.031, 2.244, 0.099, ink, steel)
-    b.block(s * 0.957, 0.098, d + 0.006, 0.61, 0.171, 0.068, dark, steel)
+    b.block(s * 0.985, 0.098, d + 0.006, 0.548, 0.171, 0.068, dark, steel)
     b.block(s * 1.178, 1.164, d + 0.008, 0.041, 2.086, 0.023, 0xffffee, glow)
-    b.block(s * 0.299, 0.016, d - 0.012, 0.592, 0.026, 0.137, trim, steel)
   }
   b.block(0, (h + 2.235) / 2, d - 0.054, w * 2, h - 2.235, 0.107, dark, steel)
-  b.block(0, 2.408, d + 0.006, 2.478, 0.354, 0.067, ink, steel)
-  b.wall(0, 2.408, d + 0.046, 2.441, 0.322, 0, mast)
-  b.block(0, 2.218, d - 0.011, 1.206, 0.026, 0.097, 0xfff0d1, glow)
+  jrFrame(b, d, led)
+  // Leave the directional glass below the JR sign even at the low M2 soffit.
+  b.block(0, 2.487, d + 0.006, 2.478, 0.276, 0.067, ink, steel)
+  b.wall(0, 2.487, d + 0.046, 2.441, 0.252, 0, mast)
   b.wall(-0.936, 1.723, d + 0.011, 0.387, 0.387, 0, finish.symbol)
   b.wall(-0.934, 1.032, d + 0.011, 0.409, 0.706, 0, finish.notice)
-  b.block(0.901, 1.21, d + 0.014, 0.239, 0.793, 0.059, silver, steel)
-  b.block(0.901, 1.112, d + 0.05, 0.174, 0.365, 0.021, ink, steel)
-  b.block(0.906, 1.762, d + 0.014, 0.467, 0.198, 0.046, ink, steel)
-  b.wall(0.906, 1.762, d + 0.043, 0.432, 0.161, 0, led)
-  for (const dy of [-0.079, 0.079]) {
-    b.block(0.9, 1.109 + dy, d + 0.063, 0.117, 0.122, 0.017, 0x9b9a91, steel)
-    b.block(0.9, 1.11 + dy, d + 0.075, 0.068, 0.069, 0.011, 0xffcb78, glow)
-    for (const sx of [-1, 1])
-      for (let j = -1; j < 2; j++)
-        b.block(0.9 + sx * 0.022, 1.379 + dy + j * 0.028, d + 0.047, 0.012, 0.011, 0.012, ink)
-  }
+  hallCalls(b, 0.944, d, levels, y)
+  b.block(0.944, 1.762, d + 0.014, 0.405, 0.171, 0.046, ink, steel)
+  b.wall(0.944, 1.762, d + 0.043, 0.372, 0.139, 0, led)
   if (h > 3) {
     b.block(0, 2.931, d - 0.06, w * 2, 0.502, 0.111, 0x535962, steel)
     b.block(0, 3.207, d - 0.024, w * 2, 0.048, 0.091, 0xdfeff7, glow)
@@ -361,11 +356,11 @@ function portal(
   b.wall(0, 1.698, -d - 0.014, 0.492, 0.863, pi, finish.notice)
   // Ribbed threshold with the warning dots outside the sliding leaves.
   const v = d + shaft.approach
-  b.block(0, 0.021, v, 1.616, 0.029, 0.44, 0xe1aa30)
+  b.block(0, 0.021, v, 1.616, 0.029, 0.44, 0xede730, jrPbr().tactilePbr)
   for (let i = -9; i <= 9; i++)
-    for (let j = -2; j <= 2; j++) b.block(i * 0.083, 0.043, v + 0.078 * j, 0.031, 0.017, 0.031, 0xffdd51)
+    for (let j = -2; j <= 2; j++) b.block(i * 0.083, 0.043, v + 0.078 * j, 0.031, 0.017, 0.031, 0xffff51, jrPbr().tactilePbr)
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12])
-    b.block(u, 0.018, d + shaft.approach / 2, 0.033, 0.022, shaft.approach - 0.41, 0xf4bb42)
+    b.block(u, 0.018, d + shaft.approach / 2, 0.033, 0.022, shaft.approach - 0.41, 0xfffe42, jrPbr().tactilePbr)
   b.finish()
   const leaf = new T.BoxGeometry(0.5842, 2.198, 0.047)
   const doors = sides.map((s) => {
@@ -391,11 +386,17 @@ function throughLifts(scene: T.Scene) {
   const finish = artwork()
   const jr = jrLiftCabin(),
     ent = jrLiftCabin(herbisCabin)
-  jr.group.visible = ent.group.visible = false
-  scene.add(jr.group, ent.group)
+  // Start the two independent prefabs in their own wells, not superimposed
+  // at the world origin before their first ride.
+  for (const [car, bank] of [[jr.group, jrLifts[0]], [ent.group, herbisLift]] as const) {
+    car.visible = false
+    car.position.set(bank.x, bank.levels[0], bank.z)
+    car.rotation.y = bank.shaft.yaw
+    scene.add(car)
+  }
   const banks = [...jrLifts, ...westLifts, ...bridgeLifts, ...transferLifts, herbisLift].map((lift) => {
-    const led = indicator(lift.numbers[0])
     const stops = lift.numbers.map(title)
+    const led = lift === herbisLift ? herbisIndicator(stops[0]) : hallIndicator(stops[0], true)
     const levels = lift.levels.map((y, i) =>
       lift.ref !== '6-71'
         ? portal(scene, lift, i, finish, led.material)
@@ -427,18 +428,18 @@ function throughLifts(scene: T.Scene) {
           for (let i = 1; i < lift.levels.length; i++) {
             if (Math.abs(lift.levels[i] - p.y) < Math.abs(lift.levels[best] - p.y)) best = i
           }
-          led.show(lift.numbers[best], 0)
+          led.draw(stops[best], 0)
         }
         continue
       }
       const end = active.y === active.from ? active.from : active.to
       const side = lift.shaft.sides[lift.levels.indexOf(end)]
       const motion = active.moving ? (active.to > active.from ? 1 : -1) : 0
-      led.show(active.floor, motion)
+      const floorText = title(active.floor)
+      led.draw(floorText, motion)
       car.visible = true
       car.rotation.y = lift.shaft.yaw
       car.position.set(lift.x, active.y, lift.z)
-      const floorText = title(active.floor)
       const subtitle: readonly [string, string] | undefined =
         'area' in lift && lift.area === 'umekita' && floorText === 'B2'
           ? ['地下ホーム', 'Underground Platforms']

@@ -7,7 +7,7 @@ import { controller } from '../../../src/core/controller.ts'
 import { landing, liftAt, liftStep, LiftRide } from '../../../src/core/lift.ts'
 import { searchRank } from '../../../src/core/map.ts'
 import { makeGuide } from '../../../src/core/route.ts'
-import { atriumLift, atriumLiftPlan } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
+import { atriumBank, atriumLift, atriumLiftPlan } from '../../../src/stations/osaka/lifts/atriumLiftLayout.ts'
 import {
   lucua1100AtriumLift,
   lucuaEastAtriumLift,
@@ -205,6 +205,35 @@ test('The 11F lift hall only joins the public foyer beyond the north end of the 
     const path = guide(end)(start)
     assert.ok(path.some((p) => p.z < -81.25 && p.x > 14), 'pass the north end before turning')
     assert.ok(path.every((p) => p.y === 45 && !w.paid(p)))
+  }
+})
+
+test('The observation car pays out cable from a fixed head and the rear weight travels in opposition', async () => {
+  globalThis.document = { createElement: paper }
+  const { atrium } = await import('../../../src/stations/osaka/station/atrium.ts')
+  const scene = new T.Scene()
+  const update = atrium(scene, new T.MeshBasicMaterial())
+  delete globalThis.document
+  const car = scene.getObjectByName('North Gate observation lift')
+  const rig = car.parent
+  const bounds = (item) => new T.Box3().setFromObject(item)
+  let sum
+  for (const [t, y] of [[30, 6], [0, 7.875], [3, 12], [9, 18], [21, 12]]) {
+    update(t)
+    scene.updateMatrixWorld(true)
+    assert.equal(car.position.y, y)
+    const cab = bounds(car)
+    const ropes = bounds(rig.getObjectByName('Atrium car ropes'))
+    const weight = bounds(rig.getObjectByName('Atrium counterweight'))
+    assert.ok(Math.abs(ropes.min.y - cab.max.y) < 0.01 && Math.abs(ropes.max.y - 42.6) < 0.1)
+    assert.ok(weight.max.x < cab.min.x, 'weight must pass behind the car')
+    sum ??= weight.min.y + car.position.y
+    assert.ok(Math.abs(weight.min.y + car.position.y - sum) < 0.001)
+    for (const box of [cab, weight, ropes]) {
+      assert.ok(box.min.x > atriumBank.x - atriumBank.depth / 2 && box.max.x < atriumBank.x + atriumBank.depth / 2)
+      assert.ok(box.min.z > atriumBank.z - atriumBank.width / 6 && box.max.z < atriumBank.z + atriumBank.width / 6)
+      assert.ok(box.min.y > 0 && box.max.y <= 42.6)
+    }
   }
 })
 

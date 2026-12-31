@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { Box3, Matrix4, Raycaster, Scene, Vector3 } from 'three'
-import { carAt, contactHeight, nearestOnTrack, tracks, trackAt } from '../../../src/stations/osaka/rail/rail.ts'
+import { AdditiveBlending, Box3, Color, Matrix4, Raycaster, Scene, Vector3 } from 'three'
+import {
+  berthOffset, carAt, carLength, contactHeight, jrVariants, nearestOnTrack, tracks, trackAt,
+} from '../../../src/stations/osaka/rail/rail.ts'
 
 const ctx = new Proxy({}, { get: () => () => ctx })
 globalThis.document = { createElement: () => ({ getContext: () => ctx }) }
@@ -30,6 +32,53 @@ function slice(t, s, height, near = -0.555, far = 0.555) {
       contacts.push(h.distance + near)
   return contacts
 }
+
+test('only the elevated beds slope away from the ties and recede under the coping', () => {
+  for (const t of tracks) {
+    const bed = wiring(t).parent
+    const ground = (cross) => {
+      const p = trackAt(t, 3.21, cross * t.side)
+      const hit = new Raycaster(new Vector3(p.x, t.y - 1, p.z), new Vector3(0, -1, 0), 0, 0.65)
+        .intersectObjects(bed.children, false)[0]
+      assert.ok(hit, 'bed on ' + t.number)
+      return hit
+    }
+    const shoulder = ground(1.49)
+    if (t.y < 0) {
+      assert.ok(!shoulder.object.material.map, 'no gravel in Umekita')
+      assert.ok(shoulder.face.normal.y > 0.99)
+      continue
+    }
+    assert.ok(ground(0.82).point.y > shoulder.point.y + 0.08, 'ballast shoulder on ' + t.number)
+    assert.ok(shoulder.face.normal.y < 0.98)
+    const p = trackAt(t, 3.21)
+    const toward = new Vector3(Math.sin(p.yaw), 0, Math.cos(p.yaw)).multiplyScalar(t.side)
+    const wall = new Raycaster(new Vector3(p.x, t.y - 0.86, p.z), toward, 1.5, 2.55)
+      .intersectObjects(bed.children, false)[0]
+    assert.ok(wall?.distance > 2.1, 'refuge behind lip on ' + t.number)
+  }
+})
+
+test('each consist stops above a low balise, with check rails only on open-air approaches', () => {
+  for (const t of tracks) {
+    const bed = wiring(t).parent
+    function below(s, z) {
+      const p = trackAt(t, s, z)
+      return new Raycaster(new Vector3(p.x, t.y - 1.04, p.z), new Vector3(0, -1, 0), 0, 0.19)
+        .intersectObject(bed)[0]?.distance
+    }
+    for (const { cars } of jrVariants.get(t.number)) {
+      const nose = berthOffset(t, cars) + t.direction * cars * carLength / 2
+      const height = below(nose, 0)
+      assert.ok(height > 0.035 && height < 0.18, 'balise at ' + [t.number, nose])
+    }
+    for (const z of [-0.35, 0.35]) {
+      assert.equal(below(0, z), undefined)
+      for (const s of [t.start - 12, t.end + 12])
+        assert.equal(below(s, z) < 0.11, t.y > 0, 'check rail at ' + [t.number, s, z])
+    }
+  }
+})
 
 test('registration alternates across each shoe, with twin runs on the Loop Line and no low fixings', () => {
   for (const t of tracks) {
@@ -100,6 +149,26 @@ test('the carrier droops between its hangers, or fastens to a low tunnel rail', 
   }
 })
 
+test('all brackets use the same ribbed porcelain; only 3-11 have an intermediate messenger', () => {
+  const porcelain = wiring(tracks[0]).children.find(o => o.geometry.type === 'LatheGeometry')?.geometry
+  assert.ok(porcelain)
+  const matrix = new Matrix4(), bounds = new Box3()
+  for (const t of tracks) {
+    const line = wiring(t)
+    assert.ok(line.children.find(o => o.geometry === porcelain)?.count > 30, 'insulators on ' + t.number)
+    let auxiliary = 0
+    for (const mesh of line.children) {
+      mesh.geometry.computeBoundingBox()
+      for (let i = 0; i < mesh.count; i++) {
+        mesh.getMatrixAt(i, matrix)
+        bounds.copy(mesh.geometry.boundingBox).applyMatrix4(matrix)
+        if (bounds.min.y > 4.13 && bounds.max.y < 4.3 && bounds.max.x - bounds.min.x > 2) auxiliary++
+      }
+    }
+    assert.ok(t.y > 0 && t.number >= 3 ? auxiliary > 150 : auxiliary === 0, 'messenger on ' + t.number)
+  }
+})
+
 test('the approach portals extend across every track, with no mast in the vehicle envelope', () => {
   run(0, { x: 188, y: 6, z: 8 })
   const frames = scene.getObjectByName('jr-approach-portals')
@@ -134,6 +203,65 @@ test('the approach portals extend across every track, with no mast in the vehicl
       )
     }
   }
+})
+
+test('feeders sit above the truss and both weight stacks and relay faces clear the outer tracks', () => {
+  const frame = scene.getObjectByName('jr-approach-portals')
+  const stacks = new Map(), pose = new Matrix4()
+  let feeders = 0, labels = 0
+  for (const mesh of frame.children) {
+    const relay = mesh.material.userData.signMeta?.role === 'jr-rail-relay'
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, pose)
+      const [x, y, z] = pose.elements.slice(12, 15)
+      if (mesh.geometry.type === 'LatheGeometry' && y > 7) feeders++
+      const disc = mesh.geometry.type === 'CylinderGeometry' && pose.elements[0] > 0.3 && pose.elements[5] > 0.05
+      if (!relay && !disc) continue
+      const clearance = Math.min(...[tracks[0], tracks[10]].map(t => Math.abs(nearestOnTrack(t, x, z).cross)))
+      assert.ok(clearance > (relay ? 1.6 : 1.96), 'outside the vehicle envelope at ' + [x, y, z])
+      if (relay) labels++
+      else stacks.set(x + ':' + z, (stacks.get(x + ':' + z) ?? 0) + 1)
+    }
+  }
+  assert.ok(feeders >= 56 && labels >= 4)
+  assert.ok(stacks.size >= 4 && [...stacks.values()].every(n => n > 6))
+})
+
+test('gantry glow follows the active lens and the route matrix goes dark at stop', () => {
+  const signals = scene.getObjectByName('jr-signals-elevated')
+  const lenses = signals.getObjectByName('jr-signals-elevated-lenses')
+  const halos = signals.getObjectByName('jr-signals-elevated-halos')
+  const dots = signals.getObjectByName('jr-signals-elevated-routes')
+  assert.equal(halos?.count, 22)
+  assert.equal(halos.material.blending, AdditiveBlending)
+  assert.equal(halos.material.depthWrite, false)
+  assert.equal(dots?.count, 22 * 9)
+  const seen = new Set(), pose = new Matrix4(), color = new Color()
+  for (const time of [0, 120, 190]) {
+    run(time, { x: 0, y: 6, z: 300 })
+    for (let i = 0; i < halos.count; i++) {
+      halos.getMatrixAt(i, pose)
+      const y = pose.elements[13]
+      halos.getColorAt(i, color)
+      const tint = color.clone()
+      const active = [0, 1, 2].find(k => {
+        lenses.getColorAt(i * 4 + k, color)
+        return color.equals(tint)
+      })
+      assert.notEqual(active, undefined)
+      seen.add(active)
+      lenses.getMatrixAt(i * 4 + active, pose)
+      assert.ok(Math.abs(pose.elements[13] - y) < 0.001)
+      const lit = []
+      for (let j = 0; j < 9; j++) {
+        dots.getColorAt(i * 9 + j, color)
+        if (Math.min(color.r, color.g, color.b) > 1) lit.push(j)
+      }
+      if (active === 2) assert.deepEqual(lit, [])
+      else assert.ok(['0,4,8', '2,4,6'].includes(lit.join(',')))
+    }
+  }
+  assert.equal(seen.size, 3)
 })
 
 test('the Umekita median has regularly spaced concrete piers with openings and room for both curves', () => {

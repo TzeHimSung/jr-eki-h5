@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { glow, label, random, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { across, type Point, type Pos } from '../../../core/world.ts'
 import {
   stair57Z,
@@ -433,10 +434,10 @@ function strips(b: Shop) {
     [105.962, 19.62],
     [84.725, -53.851],
   ]) {
-    b.block(x, 3.037, z, 0.571, 0.014, 0.571, 0xe2b22f)
+    b.block(x, 3.037, z, 0.571, 0.014, 0.571, 0xeef12f, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
-        b.block(x + 0.077 * i, 3.049, z + 0.077 * j, 0.032, 0.013, 0.032, 0xfdda5a)
+        b.block(x + 0.077 * i, 3.049, z + 0.077 * j, 0.032, 0.013, 0.032, 0xffff5a, jrPbr().tactilePbr)
   }
 }
 

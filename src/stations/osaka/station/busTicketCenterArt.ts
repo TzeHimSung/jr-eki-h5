@@ -16,8 +16,9 @@ import {
   busEastWallX,
   busMachineFrontX,
   busMachineZs,
+  nextBusRuns,
 } from './busTicketCenterLayout.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
+import { jrCounter, jrDrinkMachine } from './jrEquipmentKit.ts'
 import { automaticDoor } from './publicDoor.ts'
 import { servicePanel } from './serviceScreens.ts'
 
@@ -29,37 +30,6 @@ const champagne = 0xb5a48a
 const warmStone = 0xe5e0d4
 const oak = 0xa97d50
 const ivory = 0xf2eee4
-
-type BusRun = {
-  readonly min: number
-  readonly bay: string
-  readonly serviceJp: string
-  readonly serviceEn: string
-  readonly destJp: string
-  readonly destEn: string
-}
-
-// Representative West Japan JR Bus departures from Osaka Station JR Highway Bus Terminal.
-const BUS_SCHEDULE: readonly BusRun[] = [
-  { min: 18 * 60 + 20, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
-  { min: 18 * 60 + 30, bay: '3', serviceJp: '阿波エクスプレス', serviceEn: 'Awa Express', destJp: '徳島駅', destEn: 'Tokushima' },
-  { min: 18 * 60 + 40, bay: '2', serviceJp: '高松エクスプレス', serviceEn: 'Takamatsu Exp.', destJp: '高松駅', destEn: 'Takamatsu' },
-  { min: 18 * 60 + 50, bay: '5', serviceJp: '中国ハイウェイ', serviceEn: 'Chugoku Hwy', destJp: '津山駅', destEn: 'Tsuyama' },
-  { min: 19 * 60 + 0, bay: '4', serviceJp: '北陸道昼特急', serviceEn: 'Hokuriku Exp.', destJp: '金沢駅', destEn: 'Kanazawa' },
-  { min: 19 * 60 + 15, bay: '6', serviceJp: 'グラン昼特急', serviceEn: 'Gran Express', destJp: '広島駅', destEn: 'Hiroshima' },
-  { min: 19 * 60 + 30, bay: '2', serviceJp: '松山エクスプレス', serviceEn: 'Matsuyama Exp.', destJp: '松山駅', destEn: 'Matsuyama' },
-  { min: 20 * 60 + 0, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
-  { min: 21 * 60 + 10, bay: '1', serviceJp: 'グランドリーム', serviceEn: 'Gran Dream', destJp: '東京・バスタ新宿', destEn: 'Tokyo / Shinjuku' },
-  { min: 21 * 60 + 40, bay: '4', serviceJp: '青春エコドリーム', serviceEn: 'Seishun Dream', destJp: '東京駅日本橋口', destEn: 'Tokyo Station' },
-  { min: 22 * 60 + 10, bay: '3', serviceJp: '北陸ドリーム', serviceEn: 'Hokuriku Dream', destJp: '金沢・富山', destEn: 'Kanazawa / Toyama' },
-  { min: 22 * 60 + 40, bay: '1', serviceJp: 'グランドリーム', serviceEn: 'Gran Dream', destJp: '東京駅・新宿', destEn: 'Tokyo / Shinjuku' },
-  { min: 7 * 60 + 0, bay: '1', serviceJp: 'グラン昼特急', serviceEn: 'Gran Daytime', destJp: 'バスタ新宿・東京', destEn: 'Shinjuku / Tokyo' },
-  { min: 8 * 60 + 10, bay: '4', serviceJp: '北陸道グラン昼特急', serviceEn: 'Hokuriku Gran', destJp: '金沢駅', destEn: 'Kanazawa' },
-  { min: 9 * 60 + 30, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
-  { min: 12 * 60 + 0, bay: '2', serviceJp: '高松エクスプレス', serviceEn: 'Takamatsu Exp.', destJp: '高松駅', destEn: 'Takamatsu' },
-  { min: 15 * 60 + 10, bay: '3', serviceJp: '阿波エクスプレス', serviceEn: 'Awa Express', destJp: '徳島駅', destEn: 'Tokushima' },
-  { min: 17 * 60 + 30, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
-]
 
 function busDepartureBoard() {
   const W = 512,
@@ -100,13 +70,7 @@ function busDepartureBoard() {
     label(c, clockText(time), W - 12, 15, 17, '#ffe788', 780, 'right', 90)
 
     // Pick next 4 upcoming departures relative to simulated clock
-    const upcoming = BUS_SCHEDULE.map((r) => {
-      let delta = r.min - minute
-      if (delta < -2) delta += 1440
-      return { r, delta }
-    })
-      .sort((a, b) => a.delta - b.delta)
-      .slice(0, 4)
+    const upcoming = nextBusRuns(minute).slice(0, 4)
 
     for (const [i, { r, delta }] of upcoming.entries()) {
       const y0 = 34 + i * 34
@@ -146,23 +110,6 @@ function busDepartureBoard() {
   }
   draw(0)
   return { material, draw }
-}
-
-function busDrinkMaterial() {
-  return signMaterial(
-    'jr-bus-center-drink-vendor',
-    0.88,
-    1.16,
-    (c, w, h) => {
-      c.fillStyle = '#1b4776'
-      c.fillRect(0, 0, w, h)
-      c.fillStyle = '#0f5396'
-      c.fillRect(0, 0, w, h * 0.14)
-      label(c, 'DRINKS', w * 0.5, h * 0.072, h * 0.08, '#ffffff', 780, 'center', w * 0.84)
-      drinkDisplay(c, w * 0.05, h * 0.16, w * 0.9, h * 0.78, 1)
-    },
-    { pxPerMeter: 360, maxW: 384, maxH: 512, name: 'JR Bus Waiting Room drink vendor', theme: 'bus' },
-  )
 }
 
 function busMachineHeader() {
@@ -207,11 +154,15 @@ function windowNumberPlaque(n: number) {
     0.36,
     0.22,
     (c, w, h) => {
-      c.fillStyle = '#153b66'
+      c.fillStyle = '#f6f5f2'
       c.fillRect(0, 0, w, h)
-      label(c, `窓口 ${n}`, w * 0.5, h * 0.52, h * 0.56, '#ffffff', 760, 'center', w * 0.86)
+      c.fillStyle = '#184995'
+      c.fillRect(w * 0.12, h * 0.12, w * 0.16, h * 0.76)
+      c.fillStyle = '#cf2042'
+      c.fillRect(w * 0.31, h * 0.12, w * 0.06, h * 0.76)
+      label(c, String(n), w * 0.68, h * 0.52, h * 0.79, '#161b24', 810, 'center', w * 0.5)
     },
-    { pxPerMeter: 260, maxW: 128, maxH: 80, name: `JR Bus window ${n}`, theme: 'bus' },
+    { pxPerMeter: 260, maxW: 128, maxH: 80, name: `JR Bus window ${n}`, theme: 'bus', texts: [`窓口 ${n}`] },
   )
 }
 
@@ -369,6 +320,17 @@ function buildTicketOffice(b: Batch) {
   // Rear office credenza & lockers along x0+0.48
   b.block(x0 + 0.56, 0.95, cz, 0.56, 1.88, D - 0.72, 0xced3d6, steel)
   b.block(x0 + 0.86, 1.15, cz, 0.04, 1.48, D - 1.1, 0xe8edf0, solid)
+  b.block(x0 + 0.887, 1.74, cz, 0.042, 0.437, 1.894, champagne, steel)
+  b.wall(x0 + 0.911, 1.74, cz, 1.85, 0.398, halfPi,
+    signMaterial('jr-bus-office-plaque', 1.85, 0.398, (c, w, h) => {
+      c.fillStyle = '#fffcf3'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#16468c'
+      c.fillRect(0.053 * w, 0.24 * h, w * 0.047, 0.53 * h)
+      c.fillStyle = '#be2442'
+      c.fillRect(0.112 * w, 0.24 * h, w * 0.019, 0.53 * h)
+      label(c, '西日本JRバス', w * 0.54, h * 0.52, h * 0.56, '#163e82', 810, 'center', w * 0.75)
+    }, { lit: true, name: 'JR West Bus office plaque', theme: 'bus', texts: ['西日本JRバス'] }))
 
   // North & south office exterior walls: slate lower dado + softly glazed upper window into ticket office
   for (const s of [-1, 1]) {
@@ -384,29 +346,23 @@ function buildTicketOffice(b: Batch) {
   }
 
   // East-facing 3-window staffed JR Highway Bus ticket counter (facing +X at x = busCounterX)
-  b.block(busCounterX - 0.32, 0.43, cz, 0.62, 0.86, D - 0.4, 0x434b54, solid)
-  b.block(busCounterX - 0.01, 0.1, cz, 0.05, 0.18, D - 0.42, charcoal, steel)
-  // Warm ivory counter ledge
-  b.block(busCounterX - 0.28, 0.885, cz, 0.72, 0.055, D - 0.38, ivory, solid)
+  b.block(busCounterX - 0.35, 0.43, cz, 0.62, 0.86, D - 0.4, 0xd6d4cd, solid)
+  b.block(busCounterX - 0.036, 0.1, cz, 0.05, 0.18, D - 0.42, charcoal, steel)
   b.block(busCounterX - 0.36, 0.84, cz, 0.68, 0.03, D - 0.42, oak, wood)
-  // Glazed upper counter partition (y∈[0.91, 2.16]) + 3 window bays + acoustic grilles + POS terminals
-  const winZs = [-80.95, -79.85, -78.75] as const
-  for (const [idx, wz] of winZs.entries()) {
-    // Protective counter glass with speak-through cutout band
-    b.block(busCounterX - 0.08, 1.54, wz, 0.024, 1.24, 1.02, 0xcbe3ea, windowGlass)
-    // Speak-through stainless acoustic ring
-    b.block(busCounterX - 0.06, 1.38, wz, 0.028, 0.16, 0.16, steelGray, steel)
-    // Cash & ticket tray on ledge
-    b.block(busCounterX - 0.06, 0.922, wz, 0.2, 0.016, 0.28, 0x1e4c7a, solid)
-    // Staff POS monitor behind glass
-    b.block(busCounterX - 0.5, 1.13, wz + 0.24, 0.06, 0.3, 0.42, 0x20262d, steel)
-    b.block(busCounterX - 0.46, 1.13, wz + 0.24, 0.016, 0.24, 0.36, 0x5ea6d8, glow)
-    // Window number plaque on header rail
-    b.wall(busCounterX + 0.015, 2.07, wz, 0.36, 0.22, halfPi, windowNumberPlaque(idx + 1))
+  const windows = [-1.1, 0, 1.1]
+  const glassX = busCounterX - 0.195
+  jrCounter(b, { x: busCounterX - 0.004, y: 0.913, z: cz, yaw: halfPi, w: D - 0.38, d: 0.72,
+    color: ivory, display: 'bus', windows })
+  for (const [idx, u] of windows.entries()) {
+    const wz = cz - u
+    // Open band below the pane for passing tickets over the recessed tray.
+    b.block(glassX, 1.603, wz, 0.024, 1.114, 1.026, 0xcbe3ea, windowGlass)
+    b.block(glassX + 0.014, 1.38, wz, 0.028, 0.152, 0.152, steelGray, steel)
+    b.wall(glassX + 0.016, 2.022, wz, 0.36, 0.22, halfPi, windowNumberPlaque(idx + 1))
   }
   // Vertical counter mullions between windows
   for (const mz of [-81.55, -80.4, -79.3, -78.15]) {
-    b.block(busCounterX - 0.06, 1.54, mz, 0.08, 1.28, 0.07, charcoal, steel)
+    b.block(glassX, 1.54, mz, 0.08, 1.28, 0.07, champagne, steel)
   }
   // Upper fascia wall above counter (y∈[2.16, 3.62]) + backlit counter header
   b.block(busCounterX - 0.1, 2.9, cz, 0.2, 1.48, D - 0.4, 0xdedad0, solid)
@@ -474,16 +430,7 @@ function buildLoungeAndMachines(b: Batch, depBoardMat: T.Material) {
     contact(b, machX, 0.024, mz, 0.92, 0.96)
   }
 
-  // Beverage vending machine south of ticket machines (display showcase on +Z side, ICOCA reader column on -Z side)
-  const drinkMat = busDrinkMaterial()
-  b.block(machX, 0.96, busDrinkZ, 0.68, 1.92, 1.06, 0x224c78, steel)
-  b.wall(machX - 0.346, 1.24, busDrinkZ + 0.1, 0.68, 1.16, -halfPi, drinkMat)
-  b.block(machX - 0.356, 1.24, busDrinkZ + 0.1, 0.012, 1.18, 0.7, 0xd4e8ee, glass)
-  // Dedicated ICOCA contactless reader column cleanly clear of the drink showcase glass
-  b.block(busMachineFrontX + 0.014, 1.08, busDrinkZ - 0.38, 0.02, 0.16, 0.2, dark, steel)
-  servicePanel(b, 'reader', busMachineFrontX - 0.002, 1.08, busDrinkZ - 0.38, 0.15, 0.11, -halfPi)
-  // Dispensing bin
-  b.block(machX - 0.33, 0.34, busDrinkZ, 0.04, 0.26, 0.76, 0x1a2026, steel)
+  jrDrinkMachine(b, { x: machX, z: busDrinkZ, yaw: -halfPi, w: 1.06, h: 1.92, d: 0.692, bus: true })
   contact(b, machX, 0.024, busDrinkZ, 0.96, 1.28)
 
   // Compact timetable & highway bus brochure rack at south-east corner

@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { mezzanineFootprints } from '../station/jrMezzanine.ts'
-import { ramps, fareWalls, exposed, platformExits, type Pos } from '../world.ts'
+import { ramps, fareWalls, exposed, platformExits, walkY, type Pos } from '../world.ts'
+import { localPoint } from '../../../core/world.ts'
+import { westGreyStoneMaterial } from '../station/westGateDetail.ts'
 import { platforms, stationSign, tracks } from '../rail/rail.ts'
 import { escalatorOf } from '../station/midoBeltsLayout.ts'
 import { accessMode, accessSigns, exitTurn } from '../station/platformAccess.ts'
@@ -18,8 +20,11 @@ import { platformDirection } from './platformDirections.ts'
 import { onward } from './jrWaymarks.ts'
 import {
   JR,
+  drawJrMonogram,
+  signMaterial,
   jrPlatformEntryBoard,
   jrSplitBoard,
+  jrSuspension,
   umedaHangingSign,
   type JrTrackRow,
 } from './index.ts'
@@ -95,6 +100,78 @@ function transoms(b:Batch,x:number,z:number,length:number,alongX:boolean,base:nu
     }
     start=Math.max(start,c)
     if(start>=r)break
+  }
+}
+
+const satin = new T.MeshStandardMaterial({ roughness: 0.46, metalness: 0.21 })
+
+function stationPoster(evening: boolean) {
+  const title = evening ? '水の都、大阪' : '時空の広場'
+  const sub = evening ? 'OSAKA  /  CITY OF WATER' : 'OSAKA STATION CITY  /  5F'
+  return signMaterial('concourse-poster-' + title, 0.86, 1.16, (c, w, h) => {
+    c.fillStyle = '#fffdf4'
+    c.fillRect(0, 0, w, h)
+    drawJrMonogram(c, w * 0.075, h * 0.055, w / 520)
+    label(c, 'JR WEST', w * 0.93, h * 0.086, w * 0.048, JR.jrBlue, 760, 'right')
+    const sky = c.createLinearGradient(0, h * 0.16, 0, h * 0.78)
+    sky.addColorStop(0, evening ? '#133364' : '#137a91')
+    sky.addColorStop(1, evening ? '#e89776' : '#efe6b1')
+    c.fillStyle = sky
+    c.fillRect(w * 0.05, h * 0.16, w * 0.9, h * 0.62)
+    c.fillStyle = '#fff1b3'
+    c.beginPath()
+    c.arc(w * 0.67, h * 0.35, w * 0.14, 0, 2 * Math.PI)
+    c.fill()
+    c.fillStyle = evening ? '#26305b' : '#155464'
+    for (let i = 0; i < 15; i++) {
+      const height = (0.05 + (i * 7 % 13) * 0.012) * h
+      c.fillRect((0.05 + i * 0.06) * w, h * 0.63 - height, w * 0.06, height)
+      c.fillRect((0.056 + i * 0.06) * w, h * 0.635, w * 0.048, height * 0.62)
+    }
+    label(c, title, w / 2, h * 0.855, w * 0.091, '#172b3d', 730, 'center')
+    label(c, sub, w / 2, h * 0.94, w * 0.039, '#405665', 600, 'center')
+  }, { theme: 'jrWhite', role: 'fare-vitrine', texts: [title, sub, 'JR WEST'], pxPerMeter: 320 })
+}
+
+function concourseLining(b: Batch, x: number, z: number, yaw: number, len: number, h: number) {
+  const bays = Math.round(len / 2.4), pitch = len / bays
+  const at = (u: number, v: number) => localPoint(x, z, yaw, u, v)
+  // The dark core shows only in the recessed joints. Keep both faces
+  // inside 180 mm, including the bumper and the illuminated print.
+  b.block(x, h / 2, z, len, h - 0.04, 0.222, 0x393835, steel, yaw)
+  b.block(x, 0.14, z, len - 0.012, 0.28, 0.3, 0x625f60, westGreyStoneMaterial(), yaw)
+  b.block(x, h - 0.17, z, len - 0.024, 0.34, 0.298, 0x443c36, steel, yaw)
+  for (let i = 0; i < bays; i++) {
+    const [X, Z] = at((i + 0.5) * pitch - len / 2, 0)
+    b.block(X, h / 2 - 0.03, Z, pitch - 0.026, h - 0.636, 0.26, i % 3 ? 0xe1ddd4 : 0xdad6cf, satin, yaw)
+  }
+  for (const side of [-1, 1]) {
+    const [X, Z] = at(0, side * 0.152)
+    b.block(X, h - 0.316, Z, len - 0.09, 0.035, 0.026, 0xffedc6, glow, yaw)
+    const [ax, az] = at(-len / 2 + 0.16, side * 0.151)
+    const [bx, bz] = at(len / 2 - 0.16, side * 0.151)
+    b.pipe(ax, 0.96, az, bx, 0.96, bz, 0.05, steelGray, steel)
+    // Select whole, accessible bays rather than hanging cases behind
+    // lockers, adjoining shops or the platform stairs.
+    let last = -Infinity
+    for (let i = 0; i < bays; i++) {
+      const u = (i + 0.5) * pitch - len / 2
+      if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < 9) continue
+      if (![-0.5, 0, 0.5].every(offset => {
+        const [a, c] = at(u + offset, side * 0.74)
+        return walkY(a, 0, c, 0.31) === 0
+      })) continue
+      last = u
+      const [fx, fz] = at(u, side * 0.135)
+      const [px, pz] = at(u, side * 0.16)
+      b.block(fx, 1.747, fz, 0.964, 1.264, 0.02, 0x544f49, steel, yaw)
+      for (const s of [-1, 1]) {
+        const [a, c] = at(u + s * 0.455, side * 0.16)
+        b.block(a, 1.747, c, 0.047, 1.252, 0.036, steelGray, steel, yaw)
+        b.block(px, 1.747 + s * 0.604, pz, 0.864, 0.046, 0.034, steelGray, steel, yaw)
+      }
+      b.wall(px, 1.747, pz, 0.86, 1.16, yaw + (side < 0 ? Math.PI : 0), stationPoster(i % 3 === 1))
+    }
   }
 }
 
@@ -219,23 +296,18 @@ export function wayfinding(scene: T.Scene) {
       // The west light trays stop before the wells. Anchor the stems
       // directly to the underside of the 2F platform or footbridge.
       const deck = y === 0 && platformExits.get(r)?.transfer
-      const stem = deck ? r.to.y - h - 0.24
-        : y === 3 ? 0.083 : underM2 ? 0.216 : onPlatform ? 1.571 : y === 12 ? 5.09 - h : 1.2
+      const beam = y + 4.606
+      const ceiling = deck ? r.to.y - 0.16 : onPlatform ? beam - 0.071
+        : y === 3 ? 5.68 : underM2 ? 2.814 : y === 12 ? 17.09 : y === -6 ? -1.715 : 3.994
       if (onPlatform) {
         // Span the stair opening to both trimmers where the centre
         // raceway has to stop at the upper deck.
-        b.block(x, y + 4.606, z, w + 1.14, 0.142, 0.122, steelGray, steel, angle)
+        b.block(x, beam, z, w + 1.14, 0.142, 0.122, steelGray, steel, angle)
       }
-      for (const s of [-1, 1])
-        b.block(
-          x + s * r.dz * w * 0.38,
-          y + h + stem / 2 + 0.17,
-          z - s * r.dx * w * 0.38,
-          0.036,
-          stem,
-          0.036,
-          JR.rod,
-        )
+      jrSuspension(b, {
+        x, z, rot: angle, floor: y, top: y + h + (faceH + 0.05) / 2, ceiling,
+        offsets: [-w * 0.38, w * 0.38],
+      })
     }
     if (y === 0) {
       for (const a of fareWalls) {
@@ -247,13 +319,17 @@ export function wayfinding(scene: T.Scene) {
           len = Math.max(w, d)
         const mezz = a.x0 < -15 && a.x1 > -120
         const h = a.height ?? (mezz ? 2.77 : 3.98)
-        if (a.clad) {
+        if (a.finish === 'tenant') {
           // UMEST and the west paid hall share this core, but have their
           // own visible wall finishes on either side of it.
           b.block(x,h/2,z,len-0.108,h-0.018,0.126,0xd8d7d2,steel,yaw)
           continue
         }
         if(mezz && a.height===undefined)transoms(b,x,z,len,w>d,h)
+        if (a.finish === 'concourse') {
+          concourseLining(b, x, z, yaw, len, h)
+          continue
+        }
         b.block(x, h / 2, z, len, h, 0.26, 0xd8d7d2, steel, yaw)
         for (const y of [0.17, 1.08, h - 0.19])
           b.block(x, y, z, len - 0.012, 0.113, 0.29, 0x58636c, steel, yaw)

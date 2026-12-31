@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, contact, glass, glow, label, random, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { localMinutes } from '../rail/rail.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { umedaFaceMaterial, type Ink } from '../signage/index.ts'
 import { akatsukiBed, akatsukiDoors, akatsukiPiers, akatsukiPortal, akatsukiSite } from './akatsukiLayout.ts'
 
@@ -41,7 +42,7 @@ function terrazzo(b: Batch) {
   contact(b, 0, 0, 0, 6.39, 5.83)
 }
 
-function pedestal(root: T.Group) {
+function pedestal(root: T.Group, b: Batch) {
   const geo = new T.BoxGeometry(1, 1, 1)
   const { position, normal } = geo.attributes
   const tint: number[] = []
@@ -70,6 +71,11 @@ function pedestal(root: T.Group) {
   base.name = 'Akatsuki stone'
   base.castShadow = base.receiveShadow = true
   root.add(base)
+  // The crown follows the offset of the stone, not the centre of the bed.
+  const cap = new T.CylinderGeometry(0.674, Math.SQRT1_2, 1, 4).rotateY(Math.PI / 4)
+  b.block(-0.09, plinthTop - 0.068, -0.114, 1.466, 0.082, 0.876,
+    0xa6a099, jrPbr().flamedGranite, 0, 0, 0, cap)
+  b.block(-0.093, plinthTop - 0.018, -0.115, 1.408, 0.024, 0.829, 0xc3beb3, steel)
 }
 
 // A small asymmetric sweep. Each ring rises toward a different quadrant;
@@ -318,6 +324,14 @@ function mediaWall(b: Batch) {
   // twin O-Vision panels. Nothing projects onto the upper walking deck.
   b.block(0, 5.45, 0.346, width, 3.128, 0.497, 0xbca46a, steel)
   b.block(0, 5.45, 0.634, 11.127, 3.117, 0.146, graphite, steel)
+  // Return the metal into the black reveal, strictly outside the 11 x 3 m image.
+  for (const s of [-1, 1]) {
+    b.block(s * 5.514, 5.45, 0.716, 0.021, 3.037, 0.058, 0x161b20, steel)
+    b.block(s * 5.544, 5.45, 0.726, 0.036, 3.109, 0.085, silver, steel)
+    b.block(0, 5.45 + s * 1.513, 0.714, 11.005, 0.02, 0.062, 0x161b20, steel)
+    for (let j = -2; j <= 2; j++)
+      b.block(j * 2.21, 5.45 + s * 1.54, 0.728, 2.203, 0.031, 0.082, silver, steel)
+  }
   b.block(0, 4.632, -0.045, width, 1.492, 0.302, 0x928574)
   for (const u of [-5.06, -2.53, 0, 2.53, 5.06]) b.block(u, 3.879, 0.28, 0.164, 0.023, 0.167, 0xfee9cb, glow)
 
@@ -350,7 +364,7 @@ export function akatsukiArt(parent: T.Object3D) {
   parent.add(root)
   const b = new Batch(root)
   terrazzo(b)
-  pedestal(root)
+  pedestal(root, b)
   dawn(root)
   planters(root, b)
   b.finish()

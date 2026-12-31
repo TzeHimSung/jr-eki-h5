@@ -1,8 +1,10 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { cabinLayer, liftDisplay, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { southGateBridgeLift, southGateBridgeLiftYaw } from './southGateBridgeLiftLayout.ts'
+import { hallCalls, hallIndicator, liftFrame } from './liftLandingArt.ts'
 import { drawPictogram, umedaFaceMaterial } from '../signage/index.ts'
 
 const stopCodes = southGateBridgeLift.numbers.map((n) => liftDisplay(southGateBridgeLift, n))
@@ -39,43 +41,6 @@ const doorMat = new T.MeshStandardMaterial({
   emissive: 0x2a2f34,
   emissiveIntensity: 0.24,
 })
-
-function floorDisplay(initial: string) {
-  let last = ''
-  const map = canvas(256, 128, () => {})
-  const draw = (text: string, dir: -1 | 0 | 1) => {
-    const key = text + '|' + dir
-    if (key === last) return
-    last = key
-    const c = (map.image as HTMLCanvasElement).getContext('2d')!
-    c.fillStyle = '#181c21'
-    c.fillRect(0, 0, 256, 128)
-    c.strokeStyle = '#9aa8b4'
-    c.lineWidth = 4
-    c.strokeRect(4, 4, 248, 120)
-    if (dir !== 0) {
-      c.fillStyle = '#ff8242'
-      c.beginPath()
-      if (dir > 0) {
-        c.moveTo(44, 34)
-        c.lineTo(72, 86)
-        c.lineTo(16, 86)
-      } else {
-        c.moveTo(44, 94)
-        c.lineTo(72, 42)
-        c.lineTo(16, 42)
-      }
-      c.closePath()
-      c.fill()
-    }
-    label(c, text, dir === 0 ? 128 : 156, 66, 62, '#ff8442', 740, 'center', 150)
-    map.needsUpdate = true
-  }
-  draw(initial, 0)
-  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
-  material.userData.reactive = 0.8
-  return { draw, material }
-}
 
 function cabinDirectory() {
   const map = canvas(384, 384, (c) => {
@@ -193,7 +158,11 @@ function buildGlassTower(scene: T.Scene) {
   return tower
 }
 
-function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
+const doorHalf = 0.64
+const doorH = 2.26
+const bridgeFrame = liftFrame(doorHalf, doorH, 0.204)
+
+function buildPortal(scene: T.Scene, idx: number, ledMat: T.MeshBasicMaterial) {
   const { width: w, depth: d, approach, sides: doorSides } = southGateBridgeLift.shaft
   const hw = w / 2 // 1.25
   const hd = d / 2 // 1.40
@@ -209,46 +178,30 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
-  const doorHalf = 0.64 // 1.28 m clear door opening
-  const doorH = 2.26
   const pierW = hw - doorHalf // 0.61 m flanking brushed piers
 
   // Brushed stainless door portal piers, deep bronze/charcoal reveal & transom fascia
   for (const s of sides) {
     b.block(s * (doorHalf + pierW / 2), doorH / 2, hd - 0.055, pierW - 0.02, doorH, 0.11, silver, steel)
-    b.block(s * (doorHalf + 0.03), doorH / 2, hd + 0.012, 0.06, doorH + 0.04, 0.075, brushed, steel)
-    b.block(s * (doorHalf + 0.068), doorH / 2, hd + 0.028, 0.018, doorH - 0.08, 0.02, 0xfff3d8, glow)
-    b.block(s * (doorHalf + pierW / 2), 0.09, hd + 0.012, pierW, 0.18, 0.06, charcoal, steel)
+    b.block(s * 1.042, 0.09, hd + 0.012, 0.392, 0.18, 0.06, charcoal, steel)
   }
-  b.block(0, doorH + 0.11, hd + 0.01, w - 0.04, 0.22, 0.1, silver, steel)
-  b.block(0, doorH + 0.005, hd + 0.015, doorHalf * 2 + 0.04, 0.024, 0.08, 0xfff1d2, glow)
-  b.block(0, 0.015, hd - 0.01, doorHalf * 2 + 0.08, 0.03, 0.14, steelGray, steel)
-
-  // Live floor-indicator LED housing centered on the transom
-  b.block(0, doorH + 0.12, hd + 0.068, 0.52, 0.21, 0.028, charcoal, steel)
-  b.wall(0, doorH + 0.12, hd + 0.086, 0.44, 0.17, 0, ledMat)
-
-  // Hall call button column on the right jamb (+X facing the door -> local -X when facing outward?
-  // Wait: standing outside at local +Z looking toward -Z (the door), viewer's RIGHT is local -X,
-  // viewer's LEFT is local +X; place call column on right jamb (-0.94) matching real photo routes_09.jpg,
-  // where the dark call button plate sits on the left/inner pier, and tactile braille plaque opposite!)
-  b.block(-0.92, 1.12, hd + 0.026, 0.16, 0.44, 0.046, charcoal, steel)
-  b.block(-0.92, 1.19, hd + 0.056, 0.058, 0.058, 0.016, 0xffdf94, glow)
-  b.block(-0.92, 1.05, hd + 0.056, 0.058, 0.058, 0.016, 0xffdf94, glow)
+  b.block(0, doorH + 0.11, hd - 0.04, w - 0.04, 0.22, 0.1, silver, steel)
+  bridgeFrame(b, hd, ledMat)
+  hallCalls(b, -1.01, hd, southGateBridgeLift.levels, y)
 
   // Compact accessibility / priority pictogram plate on opposite pier
-  b.block(0.92, 1.48, hd + 0.018, 0.34, 0.34, 0.024, warmStone, stoneMat)
+  b.block(1.015, 1.48, hd + 0.011, 0.287, 0.287, 0.024, warmStone, stoneMat)
   b.wall(
-    0.92,
+    1.015,
     1.48,
-    hd + 0.034,
-    0.3,
-    0.3,
+    hd + 0.026,
+    0.267,
+    0.267,
     0,
     umedaFaceMaterial(
       { jp: code, icons: ['elevator'], align: 'center' },
-      0.3,
-      0.3,
+      0.267,
+      0.267,
       'osc',
       `South Gate Bridge lift ${code} badge`,
     ),
@@ -286,14 +239,14 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
 
   // Yellow tactile warning pad & ribbed guide strip on the served landing apron
   const padZ = hd + approach
-  b.block(0, 0.015, padZ, 1.56, 0.024, 0.4, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.56, 0.024, 0.4, 0xede730, jrPbr().tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.032, padZ + j * 0.075, 0.028, 0.014, 0.028, 0xffdd51)
+      b.block(i * 0.085, 0.032, padZ + j * 0.075, 0.028, 0.014, 0.028, 0xffff51, jrPbr().tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, hd + approach / 2, 0.032, 0.02, approach - 0.38, 0xf4bb42)
+    b.block(u, 0.014, hd + approach / 2, 0.032, 0.02, approach - 0.38, 0xfffe42, jrPbr().tactilePbr)
   }
 
   b.finish(95)
@@ -435,7 +388,7 @@ function buildThroughCabin(scene: T.Scene, ledMat: T.Material) {
 }
 
 export function southGateBridgeLiftArt(scene: T.Scene) {
-  const led = floorDisplay(stopCodes[1])
+  const led = hallIndicator(stopCodes[1])
   const tower = buildGlassTower(scene)
   const portals = southGateBridgeLift.levels.map((_, i) => buildPortal(scene, i, led.material))
   const cabin = buildThroughCabin(scene, led.material)

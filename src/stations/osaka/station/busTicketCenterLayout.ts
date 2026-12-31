@@ -3,6 +3,47 @@ import { floorplan } from '../../../kit/floorplan.ts'
 import type { SurveySpot } from '../surveySpots.ts'
 import type { PublicDoor } from './publicDoor.ts'
 
+type BusRun = {
+  readonly min: number
+  readonly bay: string
+  readonly serviceJp: string
+  readonly serviceEn: string
+  readonly destJp: string
+  readonly destEn: string
+}
+
+// Representative West Japan JR Bus departures from Osaka Station JR Highway Bus Terminal.
+const BUS_SCHEDULE: readonly BusRun[] = [
+  { min: 18 * 60 + 20, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
+  { min: 18 * 60 + 30, bay: '3', serviceJp: '阿波エクスプレス', serviceEn: 'Awa Express', destJp: '徳島駅', destEn: 'Tokushima' },
+  { min: 18 * 60 + 40, bay: '2', serviceJp: '高松エクスプレス', serviceEn: 'Takamatsu Exp.', destJp: '高松駅', destEn: 'Takamatsu' },
+  { min: 18 * 60 + 50, bay: '5', serviceJp: '中国ハイウェイ', serviceEn: 'Chugoku Hwy', destJp: '津山駅', destEn: 'Tsuyama' },
+  { min: 19 * 60 + 0, bay: '4', serviceJp: '北陸道昼特急', serviceEn: 'Hokuriku Exp.', destJp: '金沢駅', destEn: 'Kanazawa' },
+  { min: 19 * 60 + 15, bay: '6', serviceJp: 'グラン昼特急', serviceEn: 'Gran Express', destJp: '広島駅', destEn: 'Hiroshima' },
+  { min: 19 * 60 + 30, bay: '2', serviceJp: '松山エクスプレス', serviceEn: 'Matsuyama Exp.', destJp: '松山駅', destEn: 'Matsuyama' },
+  { min: 20 * 60 + 0, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
+  { min: 20 * 60 + 10, bay: '7', serviceJp: '神戸エクスプレス', serviceEn: 'Kobe Express', destJp: '三宮', destEn: 'Sannomiya' },
+  { min: 20 * 60 + 30, bay: '8', serviceJp: '山陽ドリーム', serviceEn: 'Sanyo Dream', destJp: '岡山駅', destEn: 'Okayama' },
+  { min: 21 * 60 + 10, bay: '1', serviceJp: 'グランドリーム', serviceEn: 'Gran Dream', destJp: '東京・バスタ新宿', destEn: 'Tokyo / Shinjuku' },
+  { min: 21 * 60 + 40, bay: '4', serviceJp: '青春エコドリーム', serviceEn: 'Seishun Dream', destJp: '東京駅日本橋口', destEn: 'Tokyo Station' },
+  { min: 22 * 60 + 10, bay: '3', serviceJp: '北陸ドリーム', serviceEn: 'Hokuriku Dream', destJp: '金沢・富山', destEn: 'Kanazawa / Toyama' },
+  { min: 22 * 60 + 40, bay: '1', serviceJp: 'グランドリーム', serviceEn: 'Gran Dream', destJp: '東京駅・新宿', destEn: 'Tokyo / Shinjuku' },
+  { min: 7 * 60 + 0, bay: '1', serviceJp: 'グラン昼特急', serviceEn: 'Gran Daytime', destJp: 'バスタ新宿・東京', destEn: 'Shinjuku / Tokyo' },
+  { min: 8 * 60 + 10, bay: '4', serviceJp: '北陸道グラン昼特急', serviceEn: 'Hokuriku Gran', destJp: '金沢駅', destEn: 'Kanazawa' },
+  { min: 9 * 60 + 30, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
+  { min: 12 * 60 + 0, bay: '2', serviceJp: '高松エクスプレス', serviceEn: 'Takamatsu Exp.', destJp: '高松駅', destEn: 'Takamatsu' },
+  { min: 15 * 60 + 10, bay: '3', serviceJp: '阿波エクスプレス', serviceEn: 'Awa Express', destJp: '徳島駅', destEn: 'Tokushima' },
+  { min: 17 * 60 + 30, bay: '1', serviceJp: '有馬エクスプレス', serviceEn: 'Arima Express', destJp: '有馬温泉', destEn: 'Arima Onsen' },
+]
+
+// The counter, concourse directory and bay LCDs share one simulated day.
+export function nextBusRuns(minute: number) {
+  return BUS_SCHEDULE.map(r => {
+    const delta = r.min - minute
+    return { r, delta: delta < -2 ? delta + 1440 : delta }
+  }).sort((a, b) => a.delta - b.delta)
+}
+
 // Pure-Node spatial, collision, seating and pin layout for 1F JR Highway Bus
 // Ticket Center & Waiting Room (大阪駅 JR高速バスチケットセンター・待合室) on the
 // northwest ground frontage of North Gate Building opposite JR Bus Bay 1,

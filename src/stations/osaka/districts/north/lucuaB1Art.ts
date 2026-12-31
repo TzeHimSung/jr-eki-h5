@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, glass, glow, label, solid, steel, steelGray, warm } from '../../../../core/art.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, umedaWallSign } from '../../signage/index.ts'
 import {
@@ -35,7 +36,7 @@ const eastStoneGroove = 0x3b3834
 const eastTravertine = 0xd9d1c3
 const eastBronze = 0x6f5f4e
 const eastCoveGlow = 0xffebd0
-const tactileYellow = 0xe4b82e
+const tactileYellow = 0xf0fa2e
 
 const westCeilWhite = 0xf3f6fa
 const westCoolGlow = 0xf4faff
@@ -1382,7 +1383,7 @@ function buildLucuaEastArchitecture(b: Batch) {
   for (const [x0, z0, x1, z1] of tactileRuns) {
     const len = Math.hypot(x1 - x0, z1 - z0)
     const yaw = Math.atan2(x1 - x0, z1 - z0)
-    b.block((x0 + x1) / 2, 0.014, (z0 + z1) / 2, 0.34, 0.02, len - 0.04, tactileYellow, solid, yaw)
+    b.block((x0 + x1) / 2, 0.014, (z0 + z1) / 2, 0.34, 0.02, len - 0.04, tactileYellow, jrPbr().tactilePbr, yaw)
   }
 
   // 4h. Architectural pilaster dividers between neighboring LUCUA East shops (0.04 m reveal gap -> zero coplanar!)
@@ -1598,7 +1599,7 @@ function buildLucua1100Architecture(b: Batch) {
   for (const [x0, z0, x1, z1] of westTactile) {
     const len = Math.hypot(x1 - x0, z1 - z0)
     const yaw = Math.atan2(x1 - x0, z1 - z0)
-    b.block((x0 + x1) / 2, 0.014, (z0 + z1) / 2, 0.34, 0.02, len - 0.04, tactileYellow, solid, yaw)
+    b.block((x0 + x1) / 2, 0.014, (z0 + z1) / 2, 0.34, 0.02, len - 0.04, tactileYellow, jrPbr().tactilePbr, yaw)
   }
 }
 

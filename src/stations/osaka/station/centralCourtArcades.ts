@@ -1,9 +1,11 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
+import { Batch, glow, label, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import type { Pos } from '../../../core/world.ts'
 import { signMaterial, umedaHangingSign } from '../signage/index.ts'
 import { EAST_PASSAGE_BOUNDS, INTERIOR_FLOOR_Y, eastPassagePanels } from './centralServiceLayout.ts'
 import { midoCorner, midoNorthRecess } from './jrGateLayout.ts'
+import { floorOverlay } from './floorOverlay.ts'
 import { courtDiningArt } from './courtDiningArt.ts'
 import { eastDiningArt } from './eastDiningArt.ts'
 import { jrNorthShopsArt } from './jrNorthShopsArt.ts'
@@ -16,31 +18,17 @@ const pi = Math.PI
 const charcoal = 0x2a2c31
 
 function eastPassageFloorMaterial(repeatX: number, repeatZ: number) {
-  const map = canvas(512, 512, (c) => {
+  return floorOverlay('East Passage stone', 0.3, [repeatX, repeatZ], (c, joint) => {
     c.fillStyle = '#dbd7ce'
     c.fillRect(0, 0, 512, 512)
     // Dark architectural runner border accents on edges
     c.fillStyle = '#33363c'
     c.fillRect(22, 0, 18, 512)
     c.fillRect(472, 0, 18, 512)
-    c.strokeStyle = '#b4b0a7'
-    c.lineWidth = 2.5
-    for (let y = 0; y <= 512; y += 128) {
-      c.beginPath()
-      c.moveTo(0, y)
-      c.lineTo(512, y)
-      c.stroke()
-    }
-    for (let x = 64; x < 512; x += 128) {
-      c.beginPath()
-      c.moveTo(x, 0)
-      c.lineTo(x, 512)
-      c.stroke()
-    }
+    c.fillStyle = '#b4b0a7'
+    for (let y = 0; y <= 512; y += 128) joint(0, y - 1.25, 512, 2.5)
+    for (let x = 64; x < 512; x += 128) joint(x - 1.25, 0, 2.5, 512)
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.34, metalness: 0.08 })
 }
 
 function drawFloorPlane(
@@ -80,9 +68,9 @@ function buildEastPassage(parent: T.Object3D) {
   // display wall. Run the tactile course on the clear side of both.
   for (const [x,z,w,d] of [[49.5,-50.25,0.34,15.5],[48.7,-42.33,1.94,0.34],
     [47.9,-29,0.34,26.32],[48.7,-15.67,1.94,0.34],[49.5,14.25,0.34,59.5]]) {
-    b.block(x,0.036,z,w,0.016,d,0xe1a629)
+    b.block(x,0.036,z,w,0.016,d,0xede129,jrPbr().tactilePbr)
     for (const u of [-0.103,0,0.103])
-      b.block(x+(w<d?u:0),0.047,z+(w<d?0:u),w<d?0.028:w,0.008,w<d?d:0.028,0xfeda56)
+      b.block(x+(w<d?u:0),0.047,z+(w<d?0:u),w<d?0.028:w,0.008,w<d?d:0.028,0xffff56,jrPbr().tactilePbr)
   }
 
   // The fare boundary returns east behind the restaurants. Stop the

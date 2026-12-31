@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { canvas, glass, glow, label, steel, type Batch } from '../../../core/art.ts'
 import { drawLedGrid, drawPictogram, signMaterial } from '../signage/index.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { bindGates } from './railMotion.ts'
 import { TrackBatch } from './trackBatch.ts'
 import {
@@ -20,6 +21,43 @@ const edges = [0, 3.15, 7.62, 12.38, 16.85, carLength]
 const bays = 10
 const west = -bays * carLength / 2
 const half = 0.99
+
+const cornice = new T.ExtrudeGeometry(new T.Shape([
+  new T.Vector2(-0.022, -0.045), new T.Vector2(0.035, -0.045),
+  new T.Vector2(0.056, -0.024), new T.Vector2(0.056, 0.025),
+  new T.Vector2(0.038, 0.043), new T.Vector2(-0.022, 0.043),
+]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(-Math.PI / 2)
+
+function transom(b: Batch, side: number, z: number, extent: number, slots: Slot[]) {
+  const { paintedSteel } = jrPbr()
+  // Short sections keep the bevel against the curved fascia, clear of the LED atlas.
+  const n = Math.ceil(2 * extent / 1.6)
+  const length = 2 * extent / n
+  for (let i = 0; i < n; i++) {
+    const x = -extent + (i + 0.5) * length
+    for (const y of [3.555, 4.08])
+      b.block(x, y, z + side * 0.156, length - 0.006, 1, 1, 0xd6dcdd, steel,
+        side > 0 ? 0 : Math.PI, 0, 0, cornice)
+  }
+  for (const { x } of slots) {
+    b.block(x, 2.57, z + side * 0.169, 0.342, 0.082, 0.054, 0x56636c, paintedSteel)
+    b.block(x, 2.567, z + side * 0.196, 0.303, 0.051, 0.012, ink, steel)
+    for (const d of [-1, 1])
+      b.block(x + d * 0.104, 2.566, z + side * 0.204, 0.033, 0.019, 0.007, 0x456b88, steel)
+  }
+}
+
+function releasePocket(b: Batch, x: number, z: number, side: number) {
+  const { paintedSteel } = jrPbr()
+  const red = 0xe13024
+  b.block(x, 1.26, z + side * 0.023, 0.196, 2.52, 0.146, ink, paintedSteel)
+  b.block(x, 1.318, z + side * 0.106, 0.168, 0.292, 0.036, red, paintedSteel)
+  b.block(x, 1.297, z + side * 0.124, 0.133, 0.203, 0.008, 0x22272b, steel)
+  b.block(x, 1.431, z + side * 0.126, 0.109, 0.014, 0.007, 0xf6f2d7, paintedSteel)
+  b.block(x, 1.355, z + side * 0.137, 0.109, 0.028, 0.027, 0xc6cfd3, steel)
+  b.block(x, 1.302, z + side * 0.146, 0.039, 0.117, 0.021, red, paintedSteel, 0, -side * 0.22)
+  b.block(x, 1.246, z + side * 0.158, 0.094, 0.026, 0.031, red, paintedSteel)
+}
 
 function programmes(t: Track) {
   const variants = jrVariants.get(t.number)!
@@ -217,6 +255,7 @@ export function screenDoors(parent: T.Group, b: Batch, t: Track) {
   const face = portrait()
   const headerUpdate = header(b, t, p)
   const caution = stickers()
+  const { matteRubber, frostedGlassPbr } = jrPbr()
 
   // Each batch shares one displacement per train formation. Closed centres
   // follow the track arc; open positions slide along that unit's tangent.
@@ -252,7 +291,10 @@ export function screenDoors(parent: T.Group, b: Batch, t: Track) {
     b.block(0, y, z, 2 * extent, h, 0.317, color, steel)
   for (const y of [2.735, 3.792])
     b.block(0, y, z + 0.17 * side, 2 * extent, 0.057, 0.025, 0xf9f7eb, glow)
+  transom(b, side, z, extent, p.slots)
 
+  // Only the end joints of each C-A-A-A-C block are fixed for every stock.
+  for (let i = 0; i <= bays; i++) releasePocket(b, west + i * carLength, z, side)
   for (let i = 0; i < bays; i++) {
     const x = west + carLength * i
     for (let j = 0; j < 5; ++j) {
@@ -275,7 +317,11 @@ export function screenDoors(parent: T.Group, b: Batch, t: Track) {
         const panel = brush(delta)
         const length = (v-u)/2
         panel.block(end - d * length/2, 1.26, dz, length, 2.52, 0.023, 0x8298a1, glass)
-        panel.block(end - d * 0.023, 1.263, dz, 0.052, 2.525, 0.044, ink)
+        panel.block(end - d * 0.023, 1.263, dz, 0.052, 2.525, 0.044, 0xffffff, matteRubber)
+        panel.block(end - d * 0.039, 1.263, dz + side * 0.021, 0.019, 2.509, 0.006, 0x606a71, steel)
+        for (const [y, height] of [[1.38, 0.067], [1.319, 0.013]])
+          panel.block(end - d * length/2, y, dz + side * 0.014, length - 0.123, height, 0.003,
+            0xffffff, frostedGlassPbr)
         panel.block(end - d * length/2, 0.811, dz, length - 0.04, 0.039, 0.035, ink)
         for (const y of [0.076, 2.43])
           panel.block(end - d * length/2, y, dz, length - 0.038, 0.119, 0.043, ink)
@@ -289,13 +335,16 @@ export function screenDoors(parent: T.Group, b: Batch, t: Track) {
   })
   const lamp = new T.MeshBasicMaterial({ color: 0xe8342e, toneMapped: false })
   lamp.name = 'Umekita Track 21 PSD door status lamp'
+  lamp.userData.reactive = 0.8
   const lamps = p.variants.map((_, k) => {
     const group = new T.Group()
     parent.add(group)
     const lights = new TrackBatch(group,t)
     for (const { opening } of p.slots) {
       const at = opening[k]
-      if (at) lights.block(at.x, 2.629, z + side * 0.177, 0.457, 0.064, 0.037, 0xffffff, lamp)
+      if (!at) continue
+      lights.block(at.x, 2.657, z + side * 0.166, 0.764, 0.044, 0.024, ink, steel)
+      lights.block(at.x, 2.657, z + side * 0.18, 0.728, 0.024, 0.01, 0xffffff, lamp)
     }
     lights.finish()
     return group

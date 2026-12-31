@@ -11,8 +11,9 @@ import { signMaterial } from '../signage/index.ts'
 import { akatsukiDoors } from './akatsukiLayout.ts'
 import { atriumGlazing, atriumStorefronts } from './midoSouthDetailsLayout.ts'
 import { automaticDoor, type PublicDoor } from './publicDoor.ts'
-import { southEdges } from './southGateLayout.ts'
+import { granviaWest, southEdges } from './southGateLayout.ts'
 import { northShopfrontOpenings } from './tokiPlazaLayout.ts'
+import { channelLetters } from './fasciaLetters.ts'
 
 const bronze = 0x796654,
   graphite = 0x37373a,
@@ -166,7 +167,7 @@ for (const p of southEdges) {
     width: p.length,
     height: 2.742,
     head: p.z < 62 ? (hotel ? 3.46 : 4.55) : 3.38,
-    trim: hotel ? silver : bronze,
+    trim: p === granviaWest ? 0xd8b978 : hotel ? silver : bronze,
     stripe: hotel ? 0x766657 : 0x2b8479,
   })
 }
@@ -193,12 +194,12 @@ function atriumSidelights(b: Batch) {
       (ctx, w, h) => {
         ctx.fillStyle = '#272529'
         ctx.fillRect(0, 0, w, h)
-        label(ctx, brand, w / 2, h / 2, h * 0.7, '#f6cfd4', 640, 'center', w * 0.86)
       },
       { role: 'fascia', theme: 'lucua', lit: true, texts: [brand] },
     )
     b.block(x, 9.063, z, 0.205, 0.638, width, graphite, steel)
     b.wall(x + sign * 0.109, 9.063, z, 3.25, 0.537, sign * halfPi, plaque)
+    channelLetters(b, brand, x + sign * 0.109, 9.063, z, sign > 0 ? 2.79 : 1.68, 0.323, sign * halfPi, 0xf8b7c4)
     const exit = signMaterial(
       'atrium-return',
       3.25,

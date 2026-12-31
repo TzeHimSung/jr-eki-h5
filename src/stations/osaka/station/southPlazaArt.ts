@@ -1,5 +1,6 @@
 import type { Object3D } from 'three'
 import { Batch, glow, label, railing, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import type { Ramp } from '../../../core/world.ts'
 import { signMaterial, umedaHangingSign } from '../signage/index.ts'
 import { escalator62, escalator62Spec } from './midoSouthDetailsLayout.ts'
@@ -33,10 +34,10 @@ function aprons(b: Batch, bank: Ramp) {
       }
     }
     const warning = z + outward * 1.16
-    b.block(x, y + 0.019, warning, 2 * bank.w - 0.12, 0.026, 0.36, 0xd9a329)
+    b.block(x, y + 0.019, warning, 2 * bank.w - 0.12, 0.026, 0.36, 0xe5dd29, jrPbr().tactilePbr)
     for (let i = -bank.w + 0.133; i < bank.w - 0.116; i += 0.092)
       for (const offset of [-0.099, 0, 0.099])
-        b.block(x + i, y + 0.038, warning + offset, 0.026, 0.012, 0.025, 0xffda46)
+        b.block(x + i, y + 0.038, warning + offset, 0.026, 0.012, 0.025, 0xffff46, jrPbr().tactilePbr)
     for (const side of [-1, 1])
       b.block(x + side * (bank.w - 0.04), y + 0.061, z + outward * 0.38, 0.16, 0.096, 0.66, 0x798082, steel)
   }
@@ -118,9 +119,9 @@ export function southPlazaArt(parent: Object3D) {
       },
       back: { jp: '地下中央通路', en: 'Central passage', floor: 'B1' },
     })
-    b.block(x, 0.023, z + 0.37, 0.323, 0.029, 2.8, 0xe9b338)
+    b.block(x, 0.023, z + 0.37, 0.323, 0.029, 2.8, 0xf6f338, jrPbr().tactilePbr)
     for(const i of [-0.104, -0.036, 0.036, 0.104])
-      b.block(x + i, 0.045, z + 0.37, 0.025, 0.02, 2.8, 0xffcf4c)
+      b.block(x + i, 0.045, z + 0.37, 0.025, 0.02, 2.8, 0xffff4c, jrPbr().tactilePbr)
   }
   const enc = escalator62Spec.groundEnclosure
   for (const d of [-1,1]) {

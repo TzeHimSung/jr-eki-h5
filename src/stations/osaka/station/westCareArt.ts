@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, random, solid, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { glaze, wood } from '../districts/interiors/interiorArt.ts'
 import { drawPictogram, signMaterial, umedaFaceMaterial } from '../signage/index.ts'
 import { drawCareBasins, drawCareMirror, drawCareUrinals, rounded } from './careFixtures.ts'
@@ -14,19 +15,19 @@ function guide(b: Batch) {
   // tactile map; there is no painted shortcut under either wash counter.
   const warning = (x: number, pz: number, n = 6) => {
     b.block(x, 0.017, pz, 0.45, 0.006, n * 0.07 + 0.04, black)
-    b.block(x, 0.025, pz, 0.42, 0.013, n * 0.07, 0xe8ae29)
+    b.block(x, 0.025, pz, 0.42, 0.013, n * 0.07, 0xf4ec29, jrPbr().tactilePbr)
     for (let i = 0; i < 6; i++) for (let j = 0; j < n; j++) {
       const u = x + (i - 2.5) * 0.07, v = pz + (j - (n - 1) / 2) * 0.07
-      b.pipe(u, 0.031, v, u, 0.043, v, 0.033, 0xffda50)
+      b.pipe(u, 0.031, v, u, 0.043, v, 0.033, 0xffff50, jrPbr().tactilePbr)
     }
   }
   const bars = (x: number, pz: number, span: number, alongX = false) => {
     const yaw = alongX ? side : 0
     b.block(x, 0.017, pz, 0.4, 0.006, span, black, solid, yaw)
-    b.block(x, 0.025, pz, 0.352, 0.013, span, 0xe8ae29, solid, yaw)
+    b.block(x, 0.025, pz, 0.352, 0.013, span, 0xf4ec29, jrPbr().tactilePbr, yaw)
     for (let i = -2; i <= 2; i++)
       b.block(x + (alongX ? 0 : i * 0.065), 0.037, pz + (alongX ? i * 0.065 : 0),
-        0.026, 0.012, span, 0xffda50, solid, yaw)
+        0.026, 0.012, span, 0xffff50, jrPbr().tactilePbr, yaw)
   }
   bars(-187.235, z, 0.53, true)
   for (const x of [-186.76, -185.56]) {

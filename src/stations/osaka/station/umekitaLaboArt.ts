@@ -1,10 +1,13 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { umekitaLight } from './jrOptics.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
 import type { ExhibitCue } from '../../../core/exhibit.ts'
 import { laboProjection } from './laboProjection.ts'
 import { servicePanel } from './serviceScreens.ts'
-import { drinkDisplay } from './drinkDisplay.ts'
+import { jrBenchRows, jrDrinkMachine, jrRecycling } from './jrEquipmentKit.ts'
+import { hallSeats } from './hallSeating.ts'
 import { platforms } from '../rail/railProfiles.ts'
 import { platformDirection } from '../signage/platformDirections.ts'
 import { drawUmekitaCare } from './umekitaCareArt.ts'
@@ -58,7 +61,6 @@ const titanium = 0x7d8186
 const satinAlum = 0xaab0b5
 const brushed = 0xc9ced2
 const paleOak = 0xb89b72
-const oakDark = 0x7a6042
 
 const clearPortalGlass = new T.MeshStandardMaterial({
   userData: { glazing: true },
@@ -345,58 +347,6 @@ function ekibenSidePlaqueMat(worldW: number, worldH: number) {
       theme: 'jrWhite',
       texts: ['駅弁', '旅弁当'],
       role: 'umekita-ekiben-plaque',
-    },
-  )
-}
-
-// Companion JR West CURICO chilled-beverage vending front (replaces plain cyan glow boxes)
-function curicoVendingFrontMat(worldW: number, worldH: number) {
-  return signMaterial(
-    'umekita-curico-vending-front',
-    worldW,
-    worldH,
-    (c, w, h) => {
-      c.fillStyle = '#eef1f5'
-      c.fillRect(0, 0, w, h)
-      // JR West CURICO cobalt-blue top header band
-      c.fillStyle = '#0078c0'
-      c.fillRect(0, 0, w, h * 0.12)
-      label(c, 'CURICO', w * 0.5, h * 0.055, h * 0.055, '#ffffff', 840, 'center', w * 0.86)
-      label(c, 'JR WEST BEVERAGE', w * 0.5, h * 0.098, h * 0.02, '#cdeaff', 620, 'center', w * 0.86)
-      // Backlit chilled display window
-      const winX = w * 0.07
-      const winY = h * 0.145
-      const winW = w * 0.86
-      const winH = h * 0.44
-      c.fillStyle = '#f8fbff'
-      c.fillRect(winX, winY, winW, winH)
-      c.strokeStyle = '#3c4652'
-      c.lineWidth = 4
-      c.strokeRect(winX, winY, winW, winH)
-      drinkDisplay(c,winX+2,winY+2,winW-4,winH-4,2)
-      // Control console (ICOCA tap pad + coin slot + digital price LED)
-      c.fillStyle = '#1b212a'
-      c.fillRect(w * 0.56, h * 0.62, w * 0.36, h * 0.14)
-      c.fillStyle = '#ff6a3c'
-      c.fillRect(w * 0.79, h * 0.65, w * 0.1, h * 0.03)
-      // Lower product branding & dark dispense flap
-      label(c, 'ICOCAでお買い物', w * 0.3, h * 0.68, h * 0.026, '#0078c0', 740, 'center', w * 0.44)
-      c.fillStyle = '#242a32'
-      c.beginPath()
-      c.roundRect(w * 0.1, h * 0.79, w * 0.8, h * 0.14, 6)
-      c.fill()
-      c.fillStyle = '#38404a'
-      c.fillRect(w * 0.14, h * 0.81, w * 0.72, h * 0.035)
-    },
-    {
-      pxPerMeter: 300,
-      maxW: 256,
-      maxH: 608,
-      lit: true,
-      name: 'Umekita CURICO beverage vending front',
-      theme: 'jrWhite',
-      texts: ['CURICO', 'ICOCA'],
-      role: 'umekita-curico-vending',
     },
   )
 }
@@ -689,9 +639,9 @@ function beltAprons(b: Batch, portal: B1PortalSpec) {
     const boarding = belt.direction !== d
     const z = v + d * 0.882
     const width = 2 * belt.w - 0.18
-    b.block(beltU, y + 0.025, z, width, 0.024, 0.37, 0xe5ad2c)
+    b.block(beltU, y + 0.025, z, width, 0.024, 0.37, 0xf1eb2c, jrPbr().tactilePbr)
     for (let j = -6; j <= 6; ++j) for (let k = -1; k <= 1; ++k)
-      b.block(beltU + j * 0.1, y + 0.042, z + k * 0.088, 0.031, 0.015, 0.031, 0xffdc5a)
+      b.block(beltU + j * 0.1, y + 0.042, z + k * 0.088, 0.031, 0.015, 0.031, 0xffff5a, jrPbr().tactilePbr)
     if (!boarding)
       b.block(beltU, y + 0.035, v + d * 1.49, 0.58, 0.58, 1, 0xffffff, noEntry, 0, -pi / 2, 0, plate)
     if (!boarding) continue
@@ -1222,14 +1172,9 @@ function buildB1Concourse(scene: T.Scene) {
     b.block(u+dx*.092,height,v+dz*.092,.693,1.223,.01,0xc6e6ee,screenGlass,yaw)
   }
 
-  // Low oak & charcoal LABO waiting benches + unpaid benches
-  for (const bench of [...laboBenches, ...unpaidBenches]) {
-    b.block(bench.u, 0.44, bench.v, bench.w - 0.08, 0.09, bench.d - 0.12, paleOak)
-    b.block(bench.u, 0.21, bench.v, bench.w - 0.24, 0.38, bench.d - 0.42, charcoal, steel)
-    if (!bench.paid) {
-      b.block(bench.u + bench.w * 0.36, 0.72, bench.v, 0.08, 0.42, bench.d - 0.16, oakDark)
-    }
-  }
+  // Low backless oak & charcoal LABO waiting benches + backed unpaid benches
+  for (const bench of [...laboBenches, ...unpaidBenches])
+    jrBenchRows(b, hallSeats, bench.id, bench.d - 0.04, bench.paid ? 0.45 : bench.h, { ...umekitaLaboFrame, y: UMEKITA_B1_Y })
 
   const indicators = umekitaIndicators()
   drawUmekitaCare(b, {
@@ -1300,17 +1245,10 @@ function buildB1Concourse(scene: T.Scene) {
     for (const s of [-1, 1]) {
       b.wall(ek.u + s * (ek.w * 0.5 + 0.024), 1.38, ek.v, 0.68, 0.68, (s * pi) / 2, sidePlaque)
     }
-    // Companion twin CURICO beverage vending + 3-stream recycle bin (canvas drink-row texture)
     const cu = ekibenCuricoSpec
-    const curicoMat = curicoVendingFrontMat(0.76, cu.h - 0.08)
-    for (const du of drinkOffsets) {
-      b.block(cu.u + du, cu.h * 0.5, cu.v, 0.8, cu.h, cu.d - 0.06, 0xe8ecf0, steel)
-      b.wall(cu.u + du, cu.h * 0.5, cu.v + (cu.d - 0.06) * 0.5 + 0.024, 0.76, cu.h - 0.08, 0, curicoMat)
-      const z=cu.v+(cu.d-.06)/2+.024
-      b.block(cu.u+du,cu.h/2+.135*(cu.h-.08),z+.015,.652,.44*(cu.h-.08),.012,0xd6edf5,clearPortalGlass)
-      servicePanel(b,'reader',cu.u+du+.137,cu.h/2-.178*(cu.h-.08),z+.014,.131,.133)
-    }
-    b.block(cu.u + 0.9, 0.46, cu.v, 0.42, 0.92, 0.68, 0x3b444c, steel)
+    for (const [i, du] of drinkOffsets.entries())
+      jrDrinkMachine(b, { x: cu.u + du, z: cu.v, w: 0.8, h: cu.h, d: cu.d - 0.024, variant: i + 2 })
+    jrRecycling(b, { x: cu.u + 0.9, z: cu.v, w: 0.42, h: 0.92, d: 0.68 })
   }
 
   for (const { runs } of umekitaGuidance)
@@ -1444,7 +1382,7 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
   // Watertight white ribbed aluminum slat soffit hood sealing portal throat to B2 ceiling (z in [-1.5, +0.55])
   b.block(0, 4.56, -0.48, beamW + 0.08, 0.12, 2.1, 0xeeefec, whiteSoffitMat)
   for (const lx of [-w * 0.55, w * 0.55]) {
-    b.block(lx, 4.49, -0.55, 0.16, 0.025, 0.16, 0xf2faff, glow)
+    b.block(lx, 4.49, -0.55, 0.16, 0.025, 0.16, 0xffffff, umekitaLight)
   }
 
   for (const s of [-1, 1]) {

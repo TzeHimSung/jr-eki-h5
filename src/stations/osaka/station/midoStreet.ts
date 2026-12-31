@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, solid, steel, steelGray } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import type { Pos } from '../../../core/world.ts'
 import { pi, plaque, print, Shop, side } from '../districts/interiors/interiorArt.ts'
-import { screen, southColumns, pylon, wallEast, busPiers, wallStart } from './midoStreetLayout.ts'
+import { screen, southColumns, southTruss, pylon, wallEast, busPiers, wallStart } from './midoStreetLayout.ts'
+import { cityBays, southBelts } from '../city/forecourtLayout.ts'
+import { stone } from '../city/forecourtGarden.ts'
 import type { BoardRequest } from '../../../core/runtime/boardQueue.ts'
 import type { VisionFrame } from '../districts/east/grandVisionPainter.ts'
 import { grandVision } from '../districts/east/grandVision.ts'
@@ -148,10 +151,10 @@ function southRoof(b: Shop) {
   })
   sign.stamp(backGate, 0, 3.078, -0.089, 6.106, 0.948, pi)
   for (const s of [-1, 1]) sign.block(s * 2.651, 3.797, 0, 0.056, 0.533, 0.076, iron, steel)
-  b.block(156.76, 0.027, 39.801, 0.621, 0.016, 3.877, 0xe1a329)
+  b.block(156.76, 0.027, 39.801, 0.621, 0.016, 3.877, 0xeddd29, jrPbr().tactilePbr)
   for (let i = -3; i <= 3; i++)
     for (let j = -23; j <= 23; j++)
-      b.round(156.76 + 0.08 * i, 0.043, 39.801 + 0.081 * j, 0.038, 0.018, 0xfed352)
+      b.round(156.76 + 0.08 * i, 0.043, 39.801 + 0.081 * j, 0.038, 0.018, 0xffff52, jrPbr().tactilePbr)
 }
 
 // Ventilated grey casework, flush aluminium sill and the tiled service
@@ -293,12 +296,62 @@ function crossSignal(parent: T.Group, b: Shop) {
   }
 }
 
+function trussEnclosure(b: Shop) {
+  const q = b.at(southTruss)
+  const { width, drop, headroom, end, sill } = southTruss
+  const { length, from, to } = southBelts
+  const grade = (to.y - from.y) / length, slope = Math.atan(grade)
+  const toe = drop / grade, clearRun = length - end, satin = 0xbcbfbc
+  // Close the low wedge in the flight's own coordinates. The stock metal
+  // underframe continues above the new lining; neither reaches the treads.
+  for (const d of [-1, 1]) {
+    const x = d * width / 2
+    const cheek = new T.Shape()
+    cheek.moveTo(-d * toe, 0)
+    cheek.lineTo(-d * end, 0)
+    cheek.lineTo(-d * end, headroom + 0.16)
+    cheek.lineTo(-d * toe, 0.16)
+    cheek.closePath()
+    q.block(x + d * 0.004, 0, 0, 1, 1, 1, 0xc6c0b4, stone, d * side, 0, 0, new T.ShapeGeometry(cheek))
+    const mid = (length + toe * 0.5) / 2, span = (length - toe * 0.5) / Math.cos(slope)
+    q.block(x + d * 0.02, mid * grade - 0.351, mid, 0.036, 0.531, span, satin, steel, 0, -slope)
+    q.block(x + d * 0.03, mid * grade - 0.63, mid, 0.046, 0.038, span, iron, steel, 0, -slope)
+    q.block(x + d * 0.028, mid * grade - 0.663, mid, 0.04, 0.018, span, 0xffdb9d, glow, 0, -slope)
+    for (let i = 1; i < 5; i++) {
+      const z = toe + (end - toe) * i / 5, h = z * grade - drop
+      q.block(x + d * 0.009, h / 2, z, 0.013, h, 0.018, 0x726f67, steel)
+    }
+    q.block(x + d * 0.016, 0.095, (end + toe) / 2, 0.036, 0.19, end - toe, iron, steel)
+    const z = end + clearRun / 2
+    q.block(d * 1.03, grade * z - drop + 0.013, z, 0.081, 0.022,
+      clearRun / Math.cos(slope) - 0.12, 0xffe4b9, glow, 0, -slope)
+  }
+  const pitch = clearRun / 6
+  for (let i = 0; i < 6; i++) {
+    const z = end + pitch * (i + 0.5)
+    q.block(0, z * grade - drop + 0.067, z, width, 0.052, pitch / Math.cos(slope) - 0.014, satin, steel, 0, -slope)
+  }
+
+  // Recess the lockable leaves behind the end frame. A contrasting lit
+  // stone return closes off the last few decimetres of low headroom.
+  q.block(0, headroom / 2, end - 0.089, width, headroom + 0.095, 0.095, iron, steel)
+  for (const d of [-1, 1]) {
+    q.block(d * (width / 2 - 0.11), 1.067, end - 0.029, 0.22, 2.134, 0.061, satin, steel)
+    q.block(d * 0.658, 1.266, end - 0.031, 1.286, 1.343, 0.033, 0xa6acae, steel)
+    q.block(d * 0.124, 1.236, end - 0.018, 0.083, 0.21, 0.016, iron, steel)
+    q.pipe(d * 0.124, 1.236, end - 0.012, d * 0.124, 1.236, end + 0.008, 0.041, steelGray, steel)
+    for (let j = 0; j < 6; j++)
+      q.block(d * 0.679, 1.613 + j * 0.043, end - 0.016, 0.839, 0.024, 0.017, iron, steel)
+  }
+  q.block(0, 2.048, end - 0.034, width - 0.438, 0.166, 0.068, satin, steel)
+  q.block(0, 0.251, end + sill / 2, width - 0.06, 0.502, sill - 0.035, 0x5f6160, stone)
+  q.block(0, 0.455, end + sill - 0.014, width - 0.128, 0.032, 0.021, 0xffce6a, glow)
+  q.block(0, 0.51, end + sill / 2, width, 0.06, sill, 0xd9cfb8, stone)
+}
+
 function busGuide() {
   const routes = [
-    ['8', '41　56　59', '榎木橋　酉島車庫前　北港ヨットハーバー'],
-    ['9', '34', '守口車庫前'],
-    ['10', '42　92', '中島二丁目　福町'],
-    ['11', '43　58', '酉島車庫前　野田阪神前'],
+    ...cityBays.slice(7).map(p => [String(p.number), p.lines.join('　'), p.destination]),
     ['G', 'おりば専用', 'Alighting only'],
   ]
   return print(801, 637, (c, w, h) => {
@@ -330,8 +383,8 @@ function busArcade(b: Shop) {
   // The narrow asphalt strip under the railway shares its continuous
   // guidance line with the sheltered waiting edge beside the bus stops.
   track.block(0, 3.846, center, length, 0.153, 5.823, 0xe0ddd2)
-  track.block(0, 0.018, width, length, 0.024, 0.333, 0xe4ac29)
-  for (let i = -2; i <= 2; i++) track.block(0, 0.034, width + i * 0.066, length, 0.014, 0.024, 0xfbd44f)
+  track.block(0, 0.018, width, length, 0.024, 0.333, 0xf0e929, jrPbr().tactilePbr)
+  for (let i = -2; i <= 2; i++) track.block(0, 0.034, width + i * 0.066, length, 0.014, 0.024, 0xffff4f, jrPbr().tactilePbr)
   track.block(0, 1.873, -0.112, length, 3.731, 0.164, 0xccc5b5)
   track.block(0, 0.2, -0.038, length, 0.359, 0.071, 0x79746a, steel)
   track.block(0, 1.33, -0.033, length, 0.128, 0.063, green)
@@ -400,7 +453,9 @@ function busArcade(b: Shop) {
       pillar.stamp(waiting, 0, 2.258, d * 0.36, 0.581, 0.188, d > 0 ? 0 : pi)
     }
   }
-  for (const u of [-19.3, 13.27, 34.18]) {
+  // Hang the north-facing pair in the clear gap beyond the bay 11 pier,
+  // not through the perpendicular stop blade and the cantilever roof.
+  for (const u of [-15.46, 13.27, 34.18]) {
     track.block(u, 3.036, 3.302, 0.111, 0.537, 2.951, iron, steel)
     track.stamp(toSouth, u + 0.063, 3.036, 3.302, 2.918, 0.51, side)
     track.stamp(toNorth, u - 0.063, 3.036, 3.302, 2.918, 0.51, -side)
@@ -419,6 +474,7 @@ export function midoStreetArt(scene: T.Scene, boards?: BoardRequest<VisionFrame>
   scene.add(g)
   const b = new Shop(g)
   southRoof(b)
+  trussEnclosure(b)
   columns(b)
   busArcade(b)
   const show = housing(g, b, boards)

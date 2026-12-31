@@ -5,9 +5,9 @@ import {
   contact,
   dark,
   glow,
-  halo,
   label,
   random,
+  rod16,
   solid,
   steel,
   warm,
@@ -19,14 +19,21 @@ import { stoneClock, roseClock } from '../districts/north/northRoofLayout.ts'
 import { waterCurtain } from './waterCurtain.ts'
 import { localMinutes } from '../rail/rail.ts'
 import { lightClock } from './atrium.ts'
+import { lightFlares, type Flare } from './jrOptics.ts'
 
 const tau = 2 * Math.PI
 const aluminum = 0xc9ced0
 const drum = new T.CylinderGeometry(1, 1, 1, 64)
-const bezel = new T.TorusGeometry(1, 0.021, 6, 48)
+const bezel = new T.TorusGeometry(1, 0.021, 24, 64)
+// Turned section, with a sloping outer shoulder and a recessed dial seat.
+const shoulder = new T.LatheGeometry([
+  [1.134, -0.047], [1.145, -0.023], [1.145, 0.011], [1.098, 0.057],
+  [1.052, 0.057], [1.024, 0.034], [0.992, 0.034], [0.992, -0.004],
+].map(([x, y]) => new T.Vector2(x, y)), 64).rotateX(Math.PI / 2)
 const disk = new T.CircleGeometry(1, 80)
 const plinth = new T.CylinderGeometry(1, 1, 1, 8)
 const base = new T.CylinderGeometry(0.35, 1, 1, 8)
+const chamfer = new T.CylinderGeometry(0.93, 1, 1, 8)
 const pointer = new T.Shape()
 pointer.moveTo(0, 1)
 for (const [x, y] of [
@@ -79,11 +86,15 @@ function pointers(
   z: number,
   yaw: number,
   r: number,
+  pivot?: number,
 ) {
   const group = new T.Group()
   group.position.set(x, y, z)
   group.rotation.y = yaw
-  group.scale.setScalar(r)
+  // On the turned faces the origin is the proudest dial surface. Only
+  // scale the plan of the hands: a smaller face still needs 20 mm of air.
+  const machined = pivot !== undefined
+  group.scale.set(r, r, machined ? 1 : r)
   const light = name === 'Light'
   const mount = (key: string, w: number, h: number, d: number) => {
     const m = new T.Mesh(light ? lightHand : hand, light || name.startsWith('Rose') ? opal : ink)
@@ -94,9 +105,15 @@ function pointers(
     return m
   }
   hands.push({
-    hour: mount('hour', 1.24, light ? 0.68 : 0.56, 0.035),
-    minute: mount('minute', light ? 1 : 0.78, 0.89, light ? 0.096 : 0.055),
+    hour: mount('hour', 1.24, light ? 0.68 : 0.56, machined ? 0.02 : 0.035),
+    minute: mount('minute', light ? 1 : 0.78, 0.89, machined ? 0.05 : light ? 0.096 : 0.055),
   })
+  if (machined) {
+    const u = Math.sin(yaw), v = Math.cos(yaw)
+    b.block(x + u * 0.031, y, z + v * 0.031, r * 0.12, 0.081, r * 0.12, 0xffffff, ink, yaw, Math.PI / 2, 0, rod16)
+    b.block(x + u * 0.074, y, z + v * 0.074, r * 0.077, 0.015, r * 0.077, pivot, glow, yaw, Math.PI / 2, 0, rod16)
+    b.block(x + u * 0.084, y, z + v * 0.084, r * 0.02, r * 0.02, 1, 0xffffff, ink, yaw, 0, 0, disk)
+  }
   b.parent.add(group)
 }
 
@@ -163,16 +180,23 @@ function face(
     drum,
   )
   layer(0.01, 1, 1, emblem ? finish : 0xffffff, plate, disk)
-  layer(0.019, 1.116, 1.45, finish, steel, bezel)
-  layer(0.028, 1.072, 1, name === 'Gold' || name === 'Carillon' ? 0xb18438 : 0x979aae, glow, bezel)
-  layer(0.047, 1.012, 1.7, finish, steel, bezel)
+  layer(0, 1, 1, finish, steel, shoulder)
+  layer(0.043, 1.116, 1.1, finish, steel, bezel)
+  layer(0.057, 1.072, 0.64, name === 'Silver' ? 0x979aae : 0xb18438, glow, bezel)
+  layer(0.041, 1.012, 1.15, finish, steel, bezel)
   if (emblem) return
-  pointers(b, hands, name, x, y, z, yaw, r)
-  layer(0.078, 0.071, 1, 0x352723, glow, disk)
-  layer(0.081, 0.028, 1, 0xf6ce76, glow, disk)
+  for (let i = 0; i < 12; i++) {
+    const a = i * tau / 12
+    const offset = Math.sin(a) * 1.072 * r
+    const diameter = r * (i % 3 ? 0.044 : 0.067)
+    b.block(x + v * offset + u * r * 0.072, y + Math.cos(a) * 1.072 * r, z - u * offset + v * r * 0.072,
+      diameter, r * 0.043, diameter, finish, steel, yaw, Math.PI / 2, 0, rod16)
+  }
+  pointers(b, hands, name, x + 0.01 * r * u, y, z + 0.01 * r * v, yaw, r, finish)
 }
 
 function toki(b: Batch, hands: Hands[]) {
+  const flares: Flare[] = []
   const plate = dial(true)
   const emblem = new T.MeshBasicMaterial({
     map: canvas(512, 512, (c) => {
@@ -229,6 +253,7 @@ function toki(b: Batch, hands: Hands[]) {
       }
       // Mitered overhanging cedar seat cap
       slatRing(18.458, 1.975, 0.048, 0xd8995e)
+      b.block(x, 18.426, z, 1.962, 0.023, 1.962, accent, steel, Math.PI / 8, Math.PI, 0, chamfer)
       // Tier 2: Stepped horizontal-slatted backrest terrace (y = 18.48..19.08, radius 1.54 -> 1.38 m)
       ring(18.492, 1.505, 0.024, underLed, glow)
       for (let k = 0; k < 7; k++) {
@@ -239,6 +264,7 @@ function toki(b: Batch, hands: Hands[]) {
         if (k < 6) slatRing(ySlat + 0.037, rad - 0.032, 0.018, groove)
       }
       slatRing(19.055, 1.44, 0.046, 0xd8995e)
+      b.block(x, 19.019, z, 1.423, 0.041, 1.423, 0x675043, steel, Math.PI / 8, Math.PI, 0, chamfer)
       // Tier 3: Upper octagonal cedar podium (y = 19.08..19.74, radius 1.18 -> 1.06 m)
       ring(19.092, 1.15, 0.024, underLed, glow)
       for (let k = 0; k < 7; k++) {
@@ -249,6 +275,7 @@ function toki(b: Batch, hands: Hands[]) {
         if (k < 6) slatRing(ySlat + 0.04, rad - 0.03, 0.018, groove)
       }
       slatRing(19.72, 1.13, 0.052, 0xd8995e)
+      b.block(x, 19.67, z, 1.116, 0.061, 1.116, accent, steel, Math.PI / 8, Math.PI, 0, chamfer)
       // Cedar-clad lower clock column transitioning up to the silver "時空の広場" scroll
       ring(19.8, 0.42, 0.11, 0x563925, steel)
       slatRing(20.6, 0.285, 1.56, 0xbe7b43)
@@ -261,11 +288,13 @@ function toki(b: Batch, hands: Hands[]) {
     } else {
       ring(18.081, 1.17, 0.162, foot)
       ring(18.19, 1.21, 0.056, 0x454447)
+      b.block(x, 18.237, z, 1.164, 0.047, 1.164, accent, steel, Math.PI / 8, 0, 0, chamfer)
       ring(18.253, 0.93, 0.074, foot)
       ring(18.401, 0.84, 0.266, 0x36343b)
       ring(18.565, 0.851, 0.068, foot)
       b.block(x, 18.73, z, 0.76, 0.32, 0.76, foot, steel, Math.PI / 8, 0, 0, base)
       ring(18.93, 0.33, 0.14, 0x424044)
+      b.block(x, 19.006, z, 0.324, 0.05, 0.324, trim, steel, Math.PI / 8, 0, 0, chamfer)
       ring(19.91, 0.213, 2.07, foot, solid)
       ring(21.56, 0.189, 1.36, foot, solid)
     }
@@ -297,7 +326,7 @@ function toki(b: Batch, hands: Hands[]) {
         trim,
         side,
       )
-      b.pipe(x, center, z, x + u * r * 1.17, center, z + v * r * 1.17, 0.36, accent, steel)
+      b.pipe(x, center, z, x + u * r * 1.17, center, z + v * r * 1.17, 0.36, accent, steel, false, true)
       for (const q of [-1, 1])
         b.pipe(
           x,
@@ -314,8 +343,9 @@ function toki(b: Batch, hands: Hands[]) {
     ring(top - 0.62, 0.072, 0.68, trim)
     ring(top - 0.39, 0.191, 0.073, accent)
     b.dot(x, top - 0.23, z, 0.46, 0.46, 0.46, 0xffedca, glow)
-    halo(b.parent, x, top - 0.21, z, 3)
+    flares.push([x, top - 0.21, z, 3, 3, 0xffd697])
   }
+  lightFlares(b.parent, 'Toki clock flares', flares)
 }
 
 function carillonBells(b: Batch) {
@@ -456,6 +486,8 @@ function carillon(scene: T.Scene, hands: Hands[]) {
   b.block(0, 0.04, 0, 1.55, 0.08, 1.55, aluminum, steel)
   for (const h of [0.15, 0.3]) b.block(0, h, 0, 1.54, 0.143, 1.54, 0x816958)
   b.block(0, 0.383, 0, width - 0.02, 0.03, width - 0.02, 0x493d33)
+  const coping = new T.CylinderGeometry(0.66, Math.SQRT1_2, 1, 4)
+  b.block(0, 0.351, 0, width - 0.045, 0.05, width - 0.045, aluminum, steel, Math.PI / 4, Math.PI, 0, coping)
   const wood = [0xc5ac91, 0xd6baa1, 0xcdb496, 0xbfa78f]
   for (let i = 0; i < 16; i++)
     b.block(
@@ -472,6 +504,8 @@ function carillon(scene: T.Scene, hands: Hands[]) {
     const w = 1.427 - i * 0.025
     b.block(0, 0.5 + i * 0.115, 0, w, 0.108, w, wood[i % 4])
   }
+  b.block(0, 1.62, 0, 1.224, 0.075, 1.224, 0x846d54, steel, Math.PI / 4, 0, 0, coping)
+  b.block(0, 1.666, 0, 1.164, 0.034, 1.164, aluminum, steel)
 
   // Warm uplight fades up the four posts, without a plaza-wide point light.
   const posts = new T.MeshStandardMaterial({
@@ -569,7 +603,8 @@ function sunClock(b: Batch, hands: Hands[]) {
   const gilded = new T.MeshStandardMaterial({ roughness: 0.26, metalness: 0.59, emissive: 0x764100 })
   const blade = new T.ConeGeometry(1, 1, 4)
   const rim = 0xe9bf69
-  b.pipe(x + 0.246, y, z, x - 0.013, y, z, 1.238, 0x825320, gilded)
+  b.block(x + 0.126, y, z, 0.644, 0.24, 0.644, 0x825320, gilded, yaw, Math.PI / 2, 0, drum)
+  b.block(x + 0.021, y, z, 0.621, 0.621, 0.621, rim, gilded, yaw, 0, 0, shoulder)
   for (let j = 0; j < 60; j++) {
     const angle = (j * tau) / 60
     const d = Math.cos(angle),
@@ -622,8 +657,7 @@ function sunClock(b: Batch, hands: Hands[]) {
       -a,
     )
   }
-  pointers(b, hands, 'Sun', x - 0.026, y, z, yaw, r)
-  b.block(x - 0.084, y, z, 0.075, 0.075, 1, 0x14161c, solid, yaw, 0, 0, disk)
+  pointers(b, hands, 'Sun', x - 0.029, y, z, yaw, r, rim)
 }
 
 // December 2026: warm festival lights around the gold clock. Both
@@ -631,6 +665,7 @@ function sunClock(b: Batch, hands: Hands[]) {
 function goldLights(b: Batch) {
   const { x, z } = clocks.find((c) => c.gold)!
   const bulbs = new T.MeshBasicMaterial({ name: 'Toki gold lights', toneMapped: false })
+  bulbs.userData.reactive = 0.8
   const led = new T.IcosahedronGeometry(0.5)
   const rng = random(1215)
   for (const [bottom, top, foot, tip] of [

@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import type { Pos, Rect } from '../../../core/world.ts'
 import { Shop, downlight, glaze, plaque, print, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 import { umedaHangingSign } from '../signage/index.ts'
@@ -74,10 +75,10 @@ function shortFlights(b:Shop) {
     }
     for(const h of [0,rise]) {
       const z=h===0 ? -0.427:q.run+0.434
-      p.block(0,h+0.031,z,a.w-0.371,0.016,0.316,0xf4bc28)
+      p.block(0,h+0.031,z,a.w-0.371,0.016,0.316,0xffff28,jrPbr().tactilePbr)
       const count=Math.floor((a.w-0.411)/0.09)
       for(let i=0;i<count;i++) for(const v of [-0.087,0,0.087])
-        p.round((i-(count-1)/2)*0.09,h+0.042,z+v,0.04,0.012,0xfcd453)
+        p.round((i-(count-1)/2)*0.09,h+0.042,z+v,0.04,0.012,0xffff53,jrPbr().tactilePbr)
     }
     for(const s of [a.outer,...(a.w>6?[0]:[])]) {
       const x=s*(a.w/2-0.104)

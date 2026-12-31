@@ -3,6 +3,7 @@ import { Batch, canvas, glow, label, onResetArt, random, steel } from '../../../
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import type { Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
+import { granviaWest, westArcade } from '../../station/southGateLayout.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -32,7 +33,7 @@ import {
 //
 // Quality, VRAM & Contract Guarantees:
 //   - Strictly 3 packed OscSignAtlas sheets (<= 4 budget; each <= 2048 x 1600,
-//     FrontSide only, <= 12% aspect error, 1 draw call per sheet).
+//     FrontSide only, <= 12% aspect error; the bowed fascia reuses the 1F sheet).
 //   - Strict oscFloorVisibility per floor:
 //       * 1F  (y = 0):  dy = 5.4, detailDy = 4.2
 //       * 19F (y = 76): dy = 6.4, detailDy = 5.2
@@ -453,7 +454,27 @@ function granviaMats(): GranviaMats {
       emissiveIntensity: 0.18,
     }),
     redGranite: std('Granvia Red Granite', {
-      color: 0x6d3a2c,
+      map: canvas(192, 768, c => {
+        const r = random(6181)
+        const wash = c.createLinearGradient(0, 0, 0, 768)
+        wash.addColorStop(0, '#f6c189')
+        wash.addColorStop(0.115, '#a76249')
+        wash.addColorStop(0.53, '#723926')
+        wash.addColorStop(0.87, '#853f28')
+        wash.addColorStop(1, '#d89156')
+        c.fillStyle = wash
+        c.fillRect(0, 0, 192, 768)
+        for (let i = 0; i < 16384; i++) {
+          c.fillStyle = i % 2 ? '#f1d7b133' : '#2f140d44'
+          c.fillRect(192 * r(), 768 * r(), 0.6 + r() * 1.6, 0.6 + r() * 1.6)
+        }
+        for (let j = 1; j < 7; j++) {
+          c.fillStyle = '#492218'
+          c.fillRect(0, j * 768 / 7, 192, 1.4)
+          c.fillStyle = '#cd9876'
+          c.fillRect(0, j * 768 / 7 + 1.4, 192, 0.77)
+        }
+      }),
       roughness: 0.24,
       metalness: 0.18,
       emissive: 0x1e0e0a,
@@ -966,24 +987,55 @@ function createGranviaAtlases() {
       '1f-west-marquee',
       7.6,
       0.78,
-      (c, w, h) =>
-        drawOscFascia(c, w, h, {
-          title: 'HOTEL GRANVIA OSAKA',
-          bg: '#161619',
-          fg: '#ffffff',
-          accent: '#c5ad7c',
-        }),
+      (c, w, h) => {
+        c.fillStyle = '#101115'
+        c.fillRect(0, 0, w, h)
+        c.font = '400 ' + h * 0.81 + 'px "Times New Roman", "Yu Mincho", serif'
+        c.fillStyle = '#f3fbff'
+        c.shadowColor = '#a1d7ff'
+        c.shadowBlur = h * 0.057
+        c.textAlign = 'center'
+        c.textBaseline = 'middle'
+        c.fillText('HOTEL GRANVIA OSAKA', w / 2, h * 0.54, w * 0.96)
+      },
       { texts: ['HOTEL GRANVIA OSAKA'] },
     )
+    .addPanel('1f-west-mat', 2.96, 1.52, (c, w, h) => {
+      c.fillStyle = '#352b2a'
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = '#d6c9b9'
+      c.fillRect(0.034 * w, 0.064 * h, w * 0.932, h * 0.872)
+      drawGranviaCrest(c, w / 2, h * 0.361, h * 0.34, '#473430')
+      c.textAlign = 'center'
+      c.textBaseline = 'middle'
+      c.font = '500 ' + 0.145 * h + 'px Georgia, serif'
+      c.fillText('HOTEL GRANVIA OSAKA', w / 2, h * 0.751, w * 0.78)
+      for (let i = 0; i < 32; i++) {
+        c.fillStyle = '#5d50451a'
+        c.fillRect(0, i * h / 32, w, 1)
+      }
+    }, { texts: ['HOTEL GRANVIA OSAKA'] })
+    .addPanel('1f-west-approach', 0.659, 0.864, (c, w, h) => {
+      c.fillStyle = '#28242a'
+      c.fillRect(0, 0, w, h)
+      drawGranviaCrest(c, w / 2, h * 0.19, w * 0.226, '#e9ca89')
+      label(c, 'HOTEL GRANVIA', w / 2, h * 0.391, w * 0.102, '#fff3d7', 550, 'center', w * 0.92)
+      label(c, 'OSAKA', w / 2, h * 0.492, w * 0.104, '#fff3d7', 550, 'center')
+      label(c, '19F  フロント', w / 2, h * 0.678, w * 0.12, '#f4ddac', 640, 'center', w * 0.92)
+      label(c, '←   FRONT DESK', w / 2, h * 0.851, w * 0.11, '#ffffff', 600, 'center', w * 0.88)
+    }, { texts: ['19F フロント', 'FRONT DESK'] })
     .addPanel(
       '1f-west-inner-header',
       5.4,
       0.56,
       (c, w, h) => {
-        c.fillStyle = '#baa577'
+        const gold = c.createLinearGradient(0, 0, w, 0)
+        for (const [t, color] of [[0, '#b29256'], [0.2, '#ffecc3'], [0.52, '#ceb376'], [0.8, '#fff0c1'], [1, '#ba9d60']] as const)
+          gold.addColorStop(t, color)
+        c.fillStyle = gold
         c.fillRect(0, 0, w, h)
-        drawGranviaCrest(c, w * 0.24, h * 0.5, h * 0.34, '#241e18')
-        label(c, 'ホテルグランヴィア大阪', w * 0.58, h * 0.52, h * 0.44, '#241e18', 720, 'center', w * 0.62)
+        drawGranviaCrest(c, w * 0.232, h * 0.5, h * 0.501, '#413044')
+        label(c, 'ホテルグランヴィア大阪', w * 0.553, h * 0.52, h * 0.434, '#382835', 640, 'center', w * 0.532)
       },
       { texts: ['ホテルグランヴィア大阪'] },
     )
@@ -1457,6 +1509,92 @@ function addPlaceSetting(d: Batch, x: number, tableTopY: number, z: number, with
 // 4. 1F Hotel Granvia Lobby Builders (y = 0)
 // ----------------------------------------------------------------------------
 
+function westCanopy(main: Batch, detail: Batch, atlas: OscSignAtlas) {
+  const { x, z, length } = granviaWest
+  const pbr = oscRetailPbr(), m = granviaMats()
+  const projection = 5.17, half = 4.14, rise = 0.98
+  const radius = (half * half + rise * rise) / (2 * rise)
+  const angle = Math.asin(half / radius)
+  const bow = new T.Shape()
+  bow.moveTo(-0.091, -half)
+  for (let i = 0; i <= 40; i++) {
+    const a = (i / 20 - 1) * angle
+    bow.lineTo(-projection + radius * (1 - Math.cos(a)), radius * Math.sin(a))
+  }
+  bow.lineTo(-0.091, half)
+  bow.closePath()
+  const profile = new T.ExtrudeGeometry(bow, { depth: 1, bevelEnabled: false }).rotateX(halfPi)
+  const fascia = m.matteBlackHood
+  main.block(x, 4.381, z, 1, 0.821, 1, 0xffffff, fascia, 0, 0, 0, profile)
+  for (const top of [3.561, 4.429])
+    main.block(x, top, z, 1.005, 0.049, 1.007, 0xffffff, pbr.brushedAluminum, 0, 0, 0, profile)
+  main.block(x, 3.516, z, 0.974, 0.036, 0.97, 0xffffff, m.creamPlaster, 0, 0, 0, profile)
+
+  // Bend one strip of the existing atlas by arc length. No seams between
+  // letters, no flat billboard spanning the chord behind the black skin.
+  const panel = atlas.getPanel('1f-west-marquee')
+  const strip = new T.PlaneGeometry(panel.worldW, panel.worldH, 36)
+  const { position, uv } = strip.attributes
+  for (let i = 0; i < position.count; i++) {
+    const a = position.getX(i) / radius
+    position.setXYZ(i, (radius + 0.012) * Math.sin(a), position.getY(i), (radius + 0.012) * Math.cos(a) - radius)
+    uv.setXY(i, T.MathUtils.lerp(panel.u0, panel.u1, uv.getX(i)), T.MathUtils.lerp(panel.v0, panel.v1, uv.getY(i)))
+  }
+  strip.computeVertexNormals()
+  const letters = new T.Mesh(strip, atlas.buildMaterial())
+  letters.name = 'Granvia west bowed fascia'
+  letters.position.set(x - projection, 3.969, z)
+  letters.rotation.y = -halfPi
+  main.parent.add(letters)
+  const spot = (u: number, h: number, v: number) => {
+    main.pipe(u, h - 0.031, v, u, h + 0.013, v, 0.211, 0x70655c, steel)
+    main.pipe(u, h - 0.037, v, u, h - 0.026, v, 0.149, 0xffe1a9, glow)
+  }
+  for (const dx of [1.28, 3.48]) for (const dz of [-2.46, 0, 2.46]) spot(x - dx, 3.482, z + dz)
+
+  // Keep the gold jambs outboard of the full opening and in front of
+  // both telescopic tracks. The same header is legible on the way out.
+  for (const side of [-1, 1]) {
+    const v = z + side * (length / 2 + 0.117)
+    main.block(x - 0.312, 1.74, v, 0.306, 3.48, 0.206, 0xffffff, pbr.brushedBronze)
+    detail.block(x - 0.475, 1.422, v, 0.023, 2.82, 0.157, 0xe0c082, steel)
+    detail.block(x - 0.495, 1.425, v - side * 0.078, 0.024, 2.827, 0.019, 0xffcf82, glow)
+  }
+  main.block(x - 0.279, 3.155, z, 0.39, 0.664, length + 0.13, 0xffffff, pbr.brushedBronze)
+  atlas.stamp('1f-west-inner-header', x - 0.483, 3.155, z, -halfPi, { w: length, h: 0.613 })
+  main.block(x - 0.35, 2.811, z, 0.191, 0.033, length - 0.08, 0xffe7b6, glow)
+
+  // Recessed stone joints, the crest inlay and the automatic track
+  // occupy three different levels (9, 14 and 35 mm above paving).
+  for (let i = 0; i < 4; i++) for (let j = -4; j <= 4; j++)
+    main.block(x - 0.49 - 0.676 * i, 0.003, z + j * 0.796, 0.67, 0.012, 0.79,
+      (i + j) % 3 ? 0xc77c59 : 0xbf7553, m.igniteStoneFloor)
+  atlas.stamp('1f-west-mat', x - 1.119, 0.014, z, -halfPi, { pitch: -halfPi })
+
+  // Extend the silver soffit over the west arcade up to the prayer
+  // landing. All supports are wall returns, never in the through lane.
+  const pitch = (121.54 - 61.94) / 16
+  for (let i = 0; i < 16; i++) {
+    const v = 61.94 + (i + 0.5) * pitch
+    main.block(-61.54, 4.707, v, 4.96, 0.193, pitch - 0.014, 0xf7e9d3, pbr.brushedAluminum)
+    main.block(-63.986, 4.765, v, 0.128, 0.389, pitch - 0.005, 0x635950, steel)
+    detail.block(-63.78, 4.596, v, 0.097, 0.039, pitch - 0.041, 0xffdfa5, glow)
+    if (Math.abs(v - z) > half)
+      for (const u of [-62.84, -60.25]) spot(u, 4.601, v)
+  }
+  for (const p of westArcade) {
+    const u = p.x - p.width / 2
+    main.block(p.x, p.height / 2, p.z, p.width, p.height, p.depth, 0xffffff, m.redGranite)
+    main.block(u - 0.036, 2.38, p.z, 0.102, 0.879, 0.221, 0xffffff, pbr.brushedBronze)
+    main.block(u - 0.097, 2.377, p.z, 0.041, 0.765, 0.123, 0xffdfa2, glow)
+    for (const h of [1.94, 2.82]) detail.block(u - 0.069, h, p.z, 0.138, 0.042, 0.178, 0xffedcb, glow)
+    if (p === westArcade[2]) {
+      main.block(u - 0.017, 1.307, p.z, 0.061, 0.923, 0.704, 0xffffff, pbr.brushedBronze)
+      atlas.stamp('1f-west-approach', u - 0.054, 1.307, p.z, -halfPi)
+    }
+  }
+}
+
 function build1fBaseZones(main: Batch, detail: Batch, atlas1f: OscSignAtlas) {
   const pbr = oscRetailPbr()
   const m = granviaMats()
@@ -1517,11 +1655,7 @@ function build1fBaseZones(main: Batch, detail: Batch, atlas1f: OscSignAtlas) {
   detail.block(-49.3, 3.28, 100.45, 0.04, 1.78, 0.04, 0xffffff, pbr.brushedBronze, 0, 0, 0, cylGeo)
 
   // ---- C. West, North & South Sculptural Marble Entrances Overhead Headers ----
-  // West exterior curved/faceted glossy black marquee (y in [3.55, 4.38], x in [-59.95, -59.16], z in [74.5, 82.5])
-  main.block(-59.56, 3.96, 78.5, 0.78, 0.82, 8.0, 0xffffff, m.obsidianPolished)
-  main.block(-59.58, 3.53, 78.5, 0.82, 0.04, 8.04, 0xffffff, pbr.brushedBronze)
-  main.block(-59.58, 4.39, 78.5, 0.82, 0.04, 8.04, 0xffffff, pbr.brushedBronze)
-  atlas1f.stamp('1f-west-marquee', -59.97, 3.96, 78.5, -halfPi)
+  westCanopy(main, detail, atlas1f)
   // West interior sculptural travertine & champagne-gold inner header (x in [-58.90, -58.38])
   main.block(-58.64, 3.95, 78.5, 0.5, 0.78, 7.2, 0xffffff, pbr.travertine)
   main.block(-58.64, 3.51, 78.5, 0.54, 0.08, 6.2, 0xffffff, pbr.brushedBronze)
@@ -1760,7 +1894,12 @@ function build1fFixture(main: Batch, detail: Batch, atlas1f: OscSignAtlas, f: Gr
 
     case 'westEntrancePierOut': {
       main.block(cx, f.height / 2, cz, w, f.height, d, 0xffffff, m.redGranite)
-      detail.block(f.x0 - 0.01, f.height - 0.08, cz, 0.04, 0.06, d - 0.06, 0xffe4b6, glow)
+      const edge = f.variant === 0 ? f.z0 : f.z1
+      const side = f.variant === 0 ? 1 : -1
+      main.block(f.x0 - 0.023, 1.767, edge + side * 0.064, 0.063, 3.524, 0.087, 0xffffff, pbr.brushedBronze)
+      detail.block(f.x0 - 0.06, 1.782, edge + side * 0.084, 0.015, 3.418, 0.031, 0xffc37e, glow)
+      for (const h of [0.106, 3.452])
+        detail.block(f.x0 - 0.016, h, cz, 0.044, 0.038, d - 0.246, 0xffe4b6, glow)
       break
     }
 
@@ -2815,10 +2954,10 @@ export function granviaArt(scene: T.Scene): (p: Pos) => void {
   atlas1f.flush(floor1.mainGroup, 95)
   const update1f = oscFloorVisibility({
     floorY: GRANVIA_1F_Y,
-    x0: -60.5,
+    x0: -64.3,
     x1: -31.0,
     z0: 61.5,
-    z1: 105.0,
+    z1: 121.6,
     pad: 60,
     dy: 5.4,
     detailPad: 42,

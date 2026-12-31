@@ -2,7 +2,6 @@ import * as T from 'three'
 import { atriumLiftRange } from '../lifts/atriumLiftLayout.ts'
 import {
   Batch,
-  canvas,
   contact,
   glass,
   glow,
@@ -15,6 +14,8 @@ import {
   warm,
 } from '../../../core/art.ts'
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { channelLetters } from './fasciaLetters.ts'
 import { trackAt, tracks } from '../rail/rail.ts'
 import {
   JR_LINES,
@@ -47,60 +48,11 @@ const quad = new T.PlaneGeometry()
 const discGeo = new T.CylinderGeometry(1, 1, 1, 28)
 const timberLegGeo = new T.CylinderGeometry(0.46, 0.5, 1, 12)
 
-// Vibrant textured artificial turf (#2f6b29) matching the 2026 Nomura renovation
-// (5f_toki_no_hiroba_nomura_2026_01..06 & 5f_toki_bardelsole_night_terrace_2026.png).
-function turfMaterial() {
-  const rng = random(202605)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#2f6b29'
-    c.fillRect(0, 0, 512, 512)
-    // Subtle lawn roll seams / alternating brushed pile bands
-    for (let i = 0; i < 4; i++) {
-      c.fillStyle = i % 2 === 0 ? 'rgba(66, 132, 52, 0.14)' : 'rgba(24, 58, 22, 0.14)'
-      c.fillRect(i * 128, 0, 128, 512)
-    }
-    for (let i = 0; i < 36000; i++) {
-      const x = rng() * 512
-      const y = rng() * 512
-      const pick = rng()
-      c.fillStyle =
-        pick < 0.34
-          ? 'rgba(30, 74, 26, 0.55)'
-          : pick < 0.72
-            ? 'rgba(64, 134, 50, 0.45)'
-            : 'rgba(116, 168, 74, 0.32)'
-      c.fillRect(x, y, 1 + rng() * 2.2, 2 + rng() * 4.5)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({
-    name: 'Toki 2026 artificial turf',
-    map,
-    roughness: 0.92,
-    metalness: 0.02,
-    emissive: 0x11250f,
-    emissiveIntensity: 0.85,
-  })
-}
-
-// Speckled grey circular rubber mat under the sculptural seats (nomura_2026_01).
-function rubberMatMaterial() {
-  const rng = random(202607)
-  const map = canvas(256, 256, (c) => {
-    c.fillStyle = '#797f85'
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 9000; i++) {
-      c.fillStyle = rng() > 0.5 ? 'rgba(235,238,240,0.34)' : 'rgba(42,46,52,0.38)'
-      c.fillRect(rng() * 256, rng() * 256, 1.5, 1.5)
-    }
-  })
-  return new T.MeshStandardMaterial({
-    name: 'Toki sculptural seat mat',
-    map,
-    roughness: 0.86,
-    metalness: 0.04,
-  })
-}
+const glossy = new T.MeshStandardMaterial({
+  name: 'Toki sculptural glossy FRP',
+  roughness: 0.19,
+  metalness: 0.12,
+})
 
 // Watertight red hemisphere dome with stepped front seating recess (nomura_2026_01).
 function redDomeGeometry() {
@@ -203,7 +155,7 @@ function blueWaveGeometry() {
 }
 
 function buildTurfZones(b: Batch) {
-  const turfMat = turfMaterial()
+  const { turfPbr, flamedGranite } = jrPbr()
   const curbColor = 0x31353c
   const curbW = 0.085
   const turfH = 0.022
@@ -214,38 +166,33 @@ function buildTurfZones(b: Batch) {
     const cz = (z.z0 + z.z1) / 2
     const w = z.x1 - z.x0
     const d = z.z1 - z.z0
-    // Per-zone textured turf box with UV repeat scaled to physical metres so grass grain stays crisp
-    const geo = new T.BoxGeometry(w, turfH, d)
-    const uv = geo.getAttribute('uv')
-    const pos = geo.getAttribute('position')
-    for (let i = 0; i < pos.count; i++) {
-      uv.setXY(i, (pos.getX(i) + w * 0.5) * 0.42, (pos.getZ(i) + d * 0.5) * 0.42)
-    }
-    b.block(cx, turfCenterY, cz, 1, 1, 1, 0xffffff, turfMat, 0, 0, 0, geo)
+    // The palette derives the pile repeat from the instance dimensions.
+    b.block(cx, turfCenterY, cz, w, turfH, d, 0xffffff, turfPbr)
     // Slim dark basalt stone perimeter curb framing each rectangular turf bed
     const curbY = TOKI_Y + 0.0185
     const curbH = 0.031
-    b.block(cx, curbY, z.z0 - curbW / 2, w + curbW * 2, curbH, curbW, curbColor, solid)
-    b.block(cx, curbY, z.z1 + curbW / 2, w + curbW * 2, curbH, curbW, curbColor, solid)
-    b.block(z.x0 - curbW / 2, curbY, cz, curbW, curbH, d, curbColor, solid)
-    b.block(z.x1 + curbW / 2, curbY, cz, curbW, curbH, d, curbColor, solid)
+    b.block(cx, curbY, z.z0 - curbW / 2, w + curbW * 2, curbH, curbW, curbColor, flamedGranite)
+    b.block(cx, curbY, z.z1 + curbW / 2, w + curbW * 2, curbH, curbW, curbColor, flamedGranite)
+    b.block(z.x0 - curbW / 2, curbY, cz, curbW, curbH, d, curbColor, flamedGranite)
+    b.block(z.x1 + curbW / 2, curbY, cz, curbW, curbH, d, curbColor, flamedGranite)
+    // Brushed inlays sit on the inside arris, with no lip over the paving.
+    const inlayY = curbY + curbH / 2
+    for (const s of [-1, 1]) {
+      b.block(cx, inlayY, cz + s * (d / 2 + 0.011), w + 0.04, 0.007, 0.018, 0xb4ae9f, steel)
+      b.block(cx + s * (w / 2 + 0.011), inlayY, cz, 0.018, 0.007, d, 0xb4ae9f, steel)
+    }
   }
 }
 
 function buildSculpturalSeats(b: Batch) {
-  const matMat = rubberMatMaterial()
-  const glossy = new T.MeshStandardMaterial({
-    name: 'Toki sculptural glossy FRP',
-    roughness: 0.19,
-    metalness: 0.12,
-  })
+  const { matteRubber } = jrPbr()
   const domeGeo = redDomeGeometry()
   const archGeo = yellowArchGeometry()
   const waveGeo = blueWaveGeometry()
 
   for (const s of sculptSeats) {
     // Circular grey rubber mat proud of turf (top at 18.046)
-    b.block(s.x, TURF_TOP_Y + 0.009, s.z, s.matR, 0.018, s.matR, 0xffffff, matMat, 0, 0, 0, discGeo)
+    b.block(s.x, TURF_TOP_Y + 0.009, s.z, s.matR, 0.018, s.matR, 0xffffff, matteRubber, 0, 0, 0, discGeo)
     const seatBaseY = TURF_TOP_Y + 0.015
     if (s.kind === 'redDome') {
       b.block(s.x, seatBaseY, s.z, 1, 1, 1, 0xd82127, glossy, s.yaw, 0, 0, domeGeo)
@@ -260,9 +207,12 @@ function buildSculpturalSeats(b: Batch) {
 }
 
 function buildNomuraBenches(b: Batch) {
-  const plankA = 0xc99156
-  const plankB = 0xbe864c
-  const timberLeg = 0x8b5a32
+  const { architecturalWood } = jrPbr()
+  // The wood albedo already contains the honey colour. Tint the grain
+  // rather than multiplying two full coats of cedar brown.
+  const plankA = 0xfff9e2
+  const plankB = 0xfbe9c9
+  const timberLeg = 0xb99f8c
   const darkBracket = 0x3b3532
 
   for (const bench of nomuraBenches) {
@@ -275,7 +225,7 @@ function buildNomuraBenches(b: Batch) {
     for (const side of [-1, 1]) {
       const lx = bench.x + cos * side * legOffset
       const lz = bench.z - sin * side * legOffset
-      b.block(lx, baseY + legH / 2, lz, 0.25, legH, 0.25, timberLeg, solid, bench.yaw, 0, 0, timberLegGeo)
+      b.block(lx, baseY + legH / 2, lz, 0.25, legH, 0.25, timberLeg, architecturalWood, bench.yaw, 0, 0, timberLegGeo)
       b.block(lx, baseY + 0.015, lz, 0.27, 0.03, 0.27, darkBracket, steel, bench.yaw, 0, 0, timberLegGeo)
     }
     // Under-seat longitudinal stretcher rail
@@ -287,23 +237,27 @@ function buildNomuraBenches(b: Batch) {
       const off = side * (plankD * 0.5 + 0.012)
       const px = bench.x + sin * off
       const pz = bench.z + cos * off
-      b.block(px, topY, pz, bench.w, 0.068, plankD, side < 0 ? plankA : plankB, solid, bench.yaw)
+      b.block(px, topY, pz, bench.w, 0.068, plankD, side < 0 ? plankA : plankB, architecturalWood, bench.yaw)
     }
     contact(b, bench.x, baseY + 0.012, bench.z, bench.w + 0.35, bench.d + 0.35)
   }
 }
 
 function buildLampPlanters(b: Batch, flora: ReturnType<typeof greeneryKit>) {
+  const { architecturalWood, paintedSteel, flamedGranite } = jrPbr()
+  const plinth = new T.LatheGeometry([
+    [0.99, 0], [1.06, 0.018], [1.06, 0.055], [1.01, 0.078], [0.91, 0.078],
+  ].map(([x, y]) => new T.Vector2(x, y)), 36)
+  const edging = new T.TorusGeometry(1, 0.023, 8, 48)
   const rng = random(202618)
-  const slats = [0xa86737, 0xbc7844, 0x9b5d31, 0xb2703d]
+  const slats = [0xdfb699, 0xf9d4b4, 0xcca483, 0xeec6a3]
   const slatCount = 24
 
   for (const p of lampPlanters) {
     const h = 0.76
     // Dark charcoal steel inner planter core seated squarely at y = 18.0
-    b.block(p.x, TOKI_Y + h / 2, p.z, p.r - 0.035, h, p.r - 0.035, 0x2c2927, solid, 0, 0, 0, discGeo)
-    // Recessed dark base kick ring
-    b.block(p.x, TOKI_Y + 0.025, p.z, p.r + 0.01, 0.05, p.r + 0.01, 0x2b2522, steel, 0, 0, 0, discGeo)
+    b.block(p.x, TOKI_Y + h / 2, p.z, p.r - 0.035, h, p.r - 0.035, 0x2c2927, paintedSteel, 0, 0, 0, discGeo)
+    b.block(p.x, TOKI_Y, p.z, p.r, 1, p.r, 0xa8a19c, flamedGranite, 0, 0, 0, plinth)
     // 24 vertical warm cedar slats around the cylindrical drum (nomura_2026_02/06)
     for (let i = 0; i < slatCount; i++) {
       const a = (i / slatCount) * tau
@@ -315,14 +269,15 @@ function buildLampPlanters(b: Batch, flora: ReturnType<typeof greeneryKit>) {
         h - 0.08,
         0.038,
         slats[i % slats.length],
-        solid,
+        architecturalWood,
         a,
       )
     }
-    // Top bronze coping rim, dark soil bed & subtle warm uplight ring
+    // Roll the cap over the cedar ends; keep the soil and uplight inside it.
     b.block(p.x, TOKI_Y + h + 0.018, p.z, p.r + 0.028, 0.036, p.r + 0.028, 0x4b382c, steel, 0, 0, 0, discGeo)
-    b.block(p.x, TOKI_Y + h - 0.01, p.z, p.r - 0.02, 0.03, p.r - 0.02, 0x2d241c, solid, 0, 0, 0, discGeo)
-    b.block(p.x, TOKI_Y + h + 0.015, p.z, p.r - 0.06, 0.018, p.r - 0.06, 0xffe4aa, glow, 0, 0, 0, discGeo)
+    b.block(p.x, TOKI_Y + h + 0.036, p.z, p.r + 0.01, p.r + 0.01, 0.52, 0xbcbab0, steel, 0, pi / 2, 0, edging)
+    b.block(p.x, TOKI_Y + h + 0.034, p.z, p.r - 0.02, 0.018, p.r - 0.02, 0x2d241c, solid, 0, 0, 0, discGeo)
+    b.block(p.x, TOKI_Y + h + 0.044, p.z, p.r - 0.06, p.r - 0.06, 0.32, 0xffe4aa, glow, 0, pi / 2, 0, edging)
     // Lush evergreen foliage sprays clustered around the lamp post
     for (let k = 0; k < 6; k++) {
       const a = (k / 6) * tau + rng() * 0.4
@@ -494,6 +449,7 @@ function cafeChristmasTree(b: Batch, x: number, y: number, z: number) {
 }
 
 function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit>) {
+  const { architecturalWood } = jrPbr()
   const rng = random(202612)
   const espresso = 0x3b261b
   const burgundy = 0x6f1824
@@ -598,16 +554,16 @@ function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit
   // The seasonal seating and the changing south display live in delSoleTerrace.
   const baseY=TURF_TOP_Y-0.004
   // 3. Uplighted Olive Trees in Vertical Cedar-Slat Planters Framing the Terrace
-  const slatColors = [0x9c5f34, 0xaf6f3e, 0x8a512b]
+  const slatColors = [0xcfa78a, 0xe8c1a4, 0xb88e75]
   for (const [idx, p] of cafeOlivePlanters.entries()) {
     const ph = 0.68
-    b.block(p.x, baseY + ph / 2, p.z, p.w - 0.04, ph, p.d - 0.04, 0x2d241e, solid)
+    b.block(p.x, baseY + ph / 2, p.z, p.w - 0.04, ph, p.d - 0.04, 0x2d241e, architecturalWood)
     // Vertical cedar slats on all 4 faces
     for (let k = -2; k <= 2; k++) {
       const off = k * 0.11
       for (const s of [-1, 1]) {
-        b.block(p.x + off, baseY + ph / 2, p.z + s * (p.d * 0.5 - 0.015), 0.082, ph - 0.04, 0.032, slatColors[(k + idx + 6) % 3], solid)
-        b.block(p.x + s * (p.w * 0.5 - 0.015), baseY + ph / 2, p.z + off, 0.032, ph - 0.04, 0.082, slatColors[(k + idx + 7) % 3], solid)
+        b.block(p.x + off, baseY + ph / 2, p.z + s * (p.d * 0.5 - 0.015), 0.082, ph - 0.04, 0.032, slatColors[(k + idx + 6) % 3], architecturalWood)
+        b.block(p.x + s * (p.w * 0.5 - 0.015), baseY + ph / 2, p.z + off, 0.032, ph - 0.04, 0.082, slatColors[(k + idx + 7) % 3], architecturalWood)
       }
     }
     b.block(p.x, baseY + ph + 0.018, p.z, p.w + 0.04, 0.036, p.d + 0.04, bronze, steel)
@@ -687,12 +643,12 @@ function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit
   const mYaw = -0.18
   const mCos = Math.cos(mYaw)
   const mSin = Math.sin(mYaw)
-  b.block(mx, TOKI_Y + 1.0, mz, menuW + 0.06, 0.036, 0.05, espresso, solid, mYaw)
+  b.block(mx, TOKI_Y + 1.0, mz, menuW + 0.06, 0.036, 0.05, espresso, architecturalWood, mYaw)
   for (const s of [-1, 1]) {
     const yaw = s > 0 ? mYaw : mYaw + pi
     const sx = Math.sin(yaw)
     const sz = Math.cos(yaw)
-    b.block(mx + sx * 0.09, TOKI_Y + 0.58, mz + sz * 0.09, menuW + 0.05, menuH + 0.05, 0.026, espresso, solid, yaw, -0.16)
+    b.block(mx + sx * 0.09, TOKI_Y + 0.58, mz + sz * 0.09, menuW + 0.05, menuH + 0.05, 0.026, espresso, architecturalWood, yaw, -0.16)
     b.block(mx + sx * 0.112, TOKI_Y + 0.584, mz + sz * 0.112, menuW, menuH, 1, 0xffffff, cafeMenuMat, yaw, -0.16, 0, quad)
     for (const side of [-1, 1]) {
       const lx = side * (menuW * 0.5 + 0.018)
@@ -700,7 +656,7 @@ function buildBarDelSoleExtension(b: Batch, flora: ReturnType<typeof greeneryKit
       const bz = mz - mSin * lx + sz * 0.18
       const tx = mx + mCos * lx + sx * 0.015
       const tz = mz - mSin * lx + sz * 0.015
-      b.pipe(bx, TOKI_Y, bz, tx, TOKI_Y + 1.0, tz, 0.028, espresso, solid, true)
+      b.pipe(bx, TOKI_Y, bz, tx, TOKI_Y + 1.0, tz, 0.028, espresso, architecturalWood, true)
     }
   }
 }
@@ -987,7 +943,6 @@ function buildNorthOvalAndOverlook(b: Batch) {
         c.lineWidth = Math.max(3, h * 0.025)
         c.stroke()
         label(c, cfg.floor, cx, cy + h * 0.01, h * 0.32, '#ffffff', 800, 'center')
-        label(c, cfg.brand, w * 0.48, h * 0.45, h * 0.42, '#ffffff', 800, 'center', w * 0.6)
         label(
           c,
           west ? 'ルクア イーレ  5F 入口' : 'ルクア  5F 入口',
@@ -1014,6 +969,8 @@ function buildNorthOvalAndOverlook(b: Batch) {
     // Dark architectural portal frame + overhead fascia lintel + transom
     b.block(cfg.x + dir * 0.04, TOKI_Y + 3.44, cfg.z, 0.28, 0.82, cfg.w, 0x202126, steel)
     b.wall(cfg.x + dir * 0.19, TOKI_Y + 3.44, cfg.z, fasciaW, fasciaH, yaw, entryMat)
+    channelLetters(b, cfg.brand, cfg.x + dir * 0.19, TOKI_Y + 3.487, cfg.z + dir * fasciaW * 0.02,
+      west ? 2.48 : 1.42, 0.267, yaw, 0xffebdb)
     // Flanking portal pilasters & warm LED vertical door jambs
     for (const s of [-1, 1]) {
       const pz = cfg.z + s * (cfg.w * 0.5 - 0.16)
@@ -1027,7 +984,7 @@ function buildNorthOvalAndOverlook(b: Batch) {
     // Horizontal transom rail, recessed overhead downlight strip & dark welcome threshold mat
     b.block(cfg.x + dir * 0.06, TOKI_Y + 2.94, cfg.z, 0.16, 0.12, cfg.w - 0.64, 0x9fa6ac, steel)
     b.block(cfg.x + dir * 0.14, TOKI_Y + 2.98, cfg.z, 0.06, 0.04, cfg.w - 0.72, 0xfff0ce, glow)
-    b.block(cfg.x + dir * 0.42, TOKI_Y + 0.009, cfg.z, 0.72, 0.012, 4.8, 0x2b2c31, solid)
+    b.block(cfg.x + dir * 0.42, TOKI_Y + 0.009, cfg.z, 0.72, 0.012, 4.8, 0xffffff, jrPbr().matteRubber)
   }
 
   // Cantilevered directional sign off the east atrium pier west face (x = 18.82, z = -63.17)
