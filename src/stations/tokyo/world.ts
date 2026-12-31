@@ -372,7 +372,8 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
   const isWood =
     p.y >= 21 ||
     (p.y === 0 && p.x <= -172 && p.z <= -130) ||
-    (p.y === 6 && p.x >= 314 && p.z >= 28)
+    (p.y === 6 && p.x >= 314 && p.z >= 28) ||
+    (p.y === 6 && p.x >= -24 && p.x <= 0 && Math.abs(p.z) >= 119)
   const isPark =
     p.y === 0 &&
     ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) || (p.x >= 196 && p.z <= -242))

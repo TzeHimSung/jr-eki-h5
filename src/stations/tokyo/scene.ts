@@ -12,6 +12,7 @@ import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
 import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumArt.ts'
+import { stationHeritageArt } from './districts/marunouchi/stationHeritageArt.ts'
 import { tokiaArt } from './districts/marunouchi/tokiaArt.ts'
 import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
@@ -67,6 +68,7 @@ export async function buildScene(
   const updateMaruShinMaru = maruShinMaruArt(scene)
   const updateNakadoriOazoForum = nakadoriOazoForumArt(scene)
   const updateTokia = tokiaArt(scene)
+  const updateHeritage = stationHeritageArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
   const updateDeepLines = deepLinesArt(scene)
@@ -99,6 +101,7 @@ export async function buildScene(
     updateMaruShinMaru(position)
     updateNakadoriOazoForum(position)
     updateTokia(position)
+    updateHeritage(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
     updateDeepLines(time, position)

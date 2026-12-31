@@ -4,6 +4,7 @@ import { ramps as allRamps } from '../layout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
 import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
+import { HERITAGE_WINGS } from '../districts/marunouchi/stationHeritageLayout.ts'
 import { TOKIA_BOUNDS } from '../districts/marunouchi/tokiaLayout.ts'
 import { DEEP_ZONES } from '../districts/underground/deepLinesLayout.ts'
 import { DAIMARU_BOUNDS } from '../districts/yaesu/daimaruLayout.ts'
@@ -269,3 +270,23 @@ room(
   4.35,
   12.0,
 )
+
+// Phase 7 Walkable 1F & 2F Marunouchi Red-Brick Heritage Interiors (Tokyo Station Gallery & The Tokyo Station Hotel)
+for (const b1f of [
+  HERITAGE_WINGS.gallery1f,
+  HERITAGE_WINGS.gallery1fDomeArch,
+  HERITAGE_WINGS.gallery1fPlazaPortal,
+  HERITAGE_WINGS.hotel1f,
+  HERITAGE_WINGS.hotel1fDomeArch,
+  HERITAGE_WINGS.hotel1fPlazaPortal,
+]) {
+  room(rectOutline(b1f.x0, b1f.z0, b1f.x1, b1f.z1), 0, 4.45, 5.95, rampsInBox(0, b1f.x0, b1f.z0, b1f.x1, b1f.z1))
+}
+for (const b2f of [
+  HERITAGE_WINGS.gallery2f,
+  HERITAGE_WINGS.gallery2fBalcony,
+  HERITAGE_WINGS.hotel2f,
+  HERITAGE_WINGS.hotel2fBalcony,
+]) {
+  room(rectOutline(b2f.x0, b2f.z0, b2f.x1, b2f.z1), 6, 4.55, 12.0)
+}

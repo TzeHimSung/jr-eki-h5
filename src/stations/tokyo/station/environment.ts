@@ -74,11 +74,15 @@ function bakeFloor(y: number, bounds: T.Box3) {
       for (let wz = -162; wz <= 162; wz += 12) {
         wash(-25.5, wz, 11.5, '#ffca7e8a')
       }
-      // Signature bright warm rings beneath the North & South Octagonal Domes
+      // Signature bright warm rings beneath the North & South Octagonal Domes + Phase 7 Gallery & Hotel 1F Wings
       const nd = MARUNOUCHI_BUILDING.northDome
       const sd = MARUNOUCHI_BUILDING.southDome
       wash(nd.x, nd.z, 17, '#ffe8b8cc')
       wash(sd.x, sd.z, 17, '#ffe8b8cc')
+      wash(-13, -138, 16, '#ffe4c4b4')
+      wash(-13, -156, 16, '#ffe4c4b4')
+      wash(-13, 138, 18, '#ffebc0cc')
+      wash(-13, 156, 18, '#ffebc0cc')
       // Warm glow framing the Central Royal Portico & Central Gate Hall
       wash(-28, 0, 15, '#ffd48eb4')
       wash(-12, 0, 14, '#ffe5b8a0')
@@ -178,6 +182,13 @@ function bakeFloor(y: number, bounds: T.Box3) {
         wash(255, 100, 26, '#eaf4ffb8')
         wash(342, -52, 22, '#fff0d8a8')
         wash(342, 54, 22, '#ffebd0b8')
+        // Phase 7 2F Marunouchi Heritage Interiors (Gallery 2F & Hotel 2F + Dome Overlook Balconies)
+        wash(-13, -136, 16, '#ffe4c0b8')
+        wash(-13, -155, 16, '#ffe4c0b8')
+        wash(-14, -121, 10, '#ffecc6c4')
+        wash(-13, 136, 18, '#ffedc4cc')
+        wash(-13, 155, 18, '#ffedc4cc')
+        wash(-14, 121, 10, '#ffedc4cc')
       }
     }
     if (y === 22) {
@@ -415,6 +426,26 @@ function localFinish(y: number) {
       }
       diffuseColor.rgb*=granite;
       glaze=.08;
+      trim=0.;
+    }else if(p.x>= -24. && p.x<=0. && p.y>=123.){
+      // 2a. The Tokyo Station Hotel 1F Classic Lobby: diagonal checkered cream & warm-ochre travertine marble!
+      vec2 rot=vec2(p.x+p.y,p.x-p.y)*.7071;
+      tile=rot/vec2(1.15,1.15);
+      vec2 f=abs(fract(tile)-.5);
+      float vein=fract(dot(floor(tile),vec2(.391,.743)));
+      bool goldBand=f.x>.44 || f.y>.44;
+      vec3 col=goldBand?vec3(.78,.65,.46):vec3(1.04,.99,.90)*(.95+.08*vein);
+      diffuseColor.rgb*=col;
+      glaze=.76;
+      grout=.32;
+      trim=0.;
+    }else if(p.x>= -24. && p.x<=0. && p.y<= -123.){
+      // 2b. Tokyo Station Gallery 1F Brick Atrium: honed charcoal museum basalt slate
+      tile=p/vec2(.75,.75);
+      float gSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      diffuseColor.rgb*=mix(vec3(.42,.41,.40),vec3(.50,.48,.46),gSpeck);
+      glaze=.46;
+      grout=.52;
       trim=0.;
     }else if(p.x>=0. && p.x<=184. && p.y< -108.){
       // 3. North Free Passage: sleek light limestone with twin dark granite runner guides
@@ -738,6 +769,28 @@ function localFinish(y: number) {
       diffuseColor.rgb*=vec3(1.01,.96,.88)*(.95+.08*tone);
       glaze=.56;
       grout=.46;
+      trim=0.;
+    }else if(groundPos.x>= -24. && groundPos.x<=0. && groundPos.y>=119.){
+      // The Tokyo Station Hotel 2F Classic Gallery & South Dome Balcony: European walnut parquet & champagne carpet runner
+      vec2 p=groundPos;
+      bool runner=p.x> -17.2 && p.x< -10.8 && p.y>125.;
+      tile=runner?p/vec2(.6,.6):p/vec2(.22,1.1);
+      float hTone=fract(dot(floor(tile),vec2(.419,.691)));
+      vec3 col=runner?mix(vec3(.88,.82,.70),vec3(.96,.90,.78),hTone):mix(vec3(.56,.40,.28),vec3(.68,.50,.36),hTone);
+      if(runner && abs(abs(p.x+14.)-3.0)<.18) col=vec3(.22,.32,.52);
+      diffuseColor.rgb*=col;
+      glaze=runner?.14:.42;
+      grout=.44;
+      trim=0.;
+    }else if(groundPos.x>= -24. && groundPos.x<=0. && groundPos.y<= -119.){
+      // Tokyo Station Gallery 2F Exposed 1914 Brick Hall & North Dome Balcony: museum smoked-oak wide plank flooring
+      vec2 p=groundPos;
+      tile=p/vec2(.26,1.8);
+      tile.y+=.5*mod(floor(tile.x),2.);
+      float oTone=fract(dot(floor(tile),vec2(.523,.371)));
+      diffuseColor.rgb*=mix(vec3(.48,.37,.28),vec3(.60,.47,.36),oTone);
+      glaze=.34;
+      grout=.52;
       trim=0.;
     }else if(groundPos.x>=300.){
       // TOFROM YAESU 2F Lounge & Tokyo Midtown Yaesu 2F Yaesu Public: loft timber-stone tiles
