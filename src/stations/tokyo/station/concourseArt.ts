@@ -520,17 +520,24 @@ function buildGrandRoofSail(parent: T.Object3D, b: Batch) {
   sailMesh.name = 'Yaesu GrandRoof 234m PTFE Sail'
   parent.add(sailMesh)
 
-  // Raked diagonal steel masts & structural tension ribs (strictly OUTSIDE walkable x <= 214!)
+  // Raked diagonal steel masts & structural tension ribs (strictly OUTSIDE walkable x <= 214 & 1F crosswalk portals!)
   for (let i = 0; i <= bays; i++) {
     const z = z0 + i * bayLen
-    // Outer raked steel mast rooted at x = 214.6 (0.6 m outside walkable promenade x = 214)
-    const mastBaseX = 214.65
     const mastTopX = 211.8
     const mastTopY = 18.2
-    b.pipe(mastBaseX, 0, z, mastTopX, mastTopY, z, 0.34, 0x9aa4ac, steel)
-    b.block(mastBaseX, 0.32, z, 0.72, 0.64, 0.72, 0x434a52, steel)
-    // Warm architectural uplight bollard washing the PTFE sail
-    b.block(mastBaseX - 0.12, 0.68, z, 0.36, 0.08, 0.36, 0xffe4aa, glow)
+    // At the 3 Sotobori crosswalks (z = -52, 0, +52) and Nihombashi gateway (z = -117),
+    // cantilever the raked mast off the 2F GrandRoof edge beam (x = 207.28, y = 6.0) to keep 1F 100% unobstructed!
+    const isPortalBay = Math.abs(z) < 11 || Math.abs(Math.abs(z) - 52) < 11 || z < -107
+    if (isPortalBay) {
+      b.pipe(207.28, 6.0, z, mastTopX, mastTopY, z, 0.34, 0x9aa4ac, steel)
+      b.block(207.28, 6.0, z, 0.56, 0.56, 0.72, 0x434a52, steel)
+    } else {
+      const mastBaseX = 214.65
+      b.pipe(mastBaseX, 0, z, mastTopX, mastTopY, z, 0.34, 0x9aa4ac, steel)
+      b.block(mastBaseX, 0.32, z, 0.72, 0.64, 0.72, 0x434a52, steel)
+      // Warm architectural uplight bollard washing the PTFE sail
+      b.block(mastBaseX - 0.12, 0.68, z, 0.36, 0.08, 0.36, 0xffe4aa, glow)
+    }
     // Transverse curved tension ribs tracing the sail underside
     const ribPts = 6
     for (let k = 0; k < ribPts; k++) {

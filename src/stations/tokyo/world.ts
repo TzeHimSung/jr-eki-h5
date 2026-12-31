@@ -29,6 +29,7 @@ import { exposedEdges, floorLookup } from '../../kit/edges.ts'
 import baked from './generated/floors.json' with { type: 'json' }
 import { areas, fixtures, floorNames, gates, lanes, levels, lifts, obstacles, ramps, seats, start } from './layout.ts'
 import { deepPlatformEdges, deepWalkwaySpeed } from './districts/underground/deepLinesLayout.ts'
+import { busTerminalDepartures } from './districts/yaesu/yaesuEastLayout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan } from './lifts/index.ts'
 import { marunouchiPlaza, northFreePassage, places } from './places.ts'
 import { nearestOnTrack, platforms, trackAt, trackProfiles } from './rail/railProfiles.ts'
@@ -158,10 +159,13 @@ export function walkwaySpeed(p: Pos): Point {
 
 export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': '丸之内 · 行幸通', en: 'Marunouchi · Gyoko' }, -88, -64],
+  [{ 'zh-CN': 'KITTE 丸之内', en: 'KITTE Marunouchi' }, -104, 118],
   [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
   [{ 'zh-CN': '新干线', en: 'Shinkansen' }, 140, 0],
   [{ 'zh-CN': '八重洲 · GrandRoof', en: 'Yaesu · GrandRoof' }, 204, -56],
   [{ 'zh-CN': '八重洲地下街', en: 'Yaechika Mall' }, 258, -28],
+  [{ 'zh-CN': 'TOFROM · 中城八重洲', en: 'TOFROM · Midtown Yaesu' }, 342, 0],
+  [{ 'zh-CN': 'TOKYO TORCH Park', en: 'TOKYO TORCH Park' }, 221, -296],
   [{ 'zh-CN': '京叶线（地下）', en: 'Keiyo Line (UG)' }, 22, 226],
 ]
 
@@ -183,7 +187,7 @@ function addMeeting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
 }
 
-// Waiting passengers near Silver Bell, Square Zero, Wheel Plaza, Domes, and Marunouchi Plaza
+// Waiting passengers near Silver Bell, Square Zero, Wheel Plaza, Domes, Marunouchi Plaza, KITTE 6F, Midtown 2F & TOKYO TORCH
 for (const [cx, y, cz, r, n] of [
   [108, -6, 22, 3.8, 8],
   [42, -6, -20, 4.5, 6],
@@ -191,6 +195,9 @@ for (const [cx, y, cz, r, n] of [
   [-14, 0, -108, 5.2, 6],
   [-14, 0, 108, 5.2, 6],
   [-42, 0, 0, 5.5, 6],
+  [-84, 22, 114, 4.2, 6],
+  [330, 6, 52, 4.2, 6],
+  [221, 0, -278, 4.5, 6],
 ] as const) {
   for (let i = 0; i < n; i++) {
     const a = (i * Math.PI * 2) / n + 0.3
@@ -289,6 +296,8 @@ export function departures(
   time: number,
   locale: 'zh-CN' | 'en',
 ): DepartureBoard | undefined {
+  const bus = busTerminalDepartures(place, time, locale)
+  if (bus) return bus
   const ug = undergroundDepartures(place, time, locale)
   if (ug) return ug
   if (departuresProvider) return departuresProvider(place, time, locale)

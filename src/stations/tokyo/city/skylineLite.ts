@@ -175,41 +175,73 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   const torchMesh = createTowerMaterial('torch-mesh', 2028)
 
   // ===========================================================================
-  // A. DISJOINT NON-WALKABLE OUTER GROUND APRONS (strictly outside station 1F extents,
-  // including Marunouchi Central Plaza West x in [-114, -68], z in [-64, 64]!)
+  // A. DISJOINT NON-WALKABLE OUTER GROUND APRONS (strictly outside ALL 1F walkable areas:
+  // Marunouchi Plaza West, KITTE 1F, East Yaesu Crosswalks/Promenade/TOFROM/Midtown, Nihombashi/TOKYO TORCH Park!)
   // Zero overlap with station floors.json or B1 stair cutouts!
   // ===========================================================================
   const groundColor = 0x2a2d34
-  // Deep west apron: x in [-700, -114.08]
-  b.block(-407.04, -0.05, 0, 585.92, 0.08, 1400, groundColor, solid)
-  // NW & SW infill aprons flanking Marunouchi Central Plaza West: x in [-114.08, -68.08], |z| > 64.08
-  b.block(-91.08, -0.05, -382.04, 46.0, 0.08, 635.92, groundColor, solid)
-  b.block(-91.08, -0.05, 382.04, 46.0, 0.08, 635.92, groundColor, solid)
-  // East apron: x in [214.08, 700]
-  b.block(457.04, -0.05, 0, 485.92, 0.08, 1400, groundColor, solid)
-  // North apron: x in [-68.08, 214.08], z in [-700, -168.08]
-  b.block(73, -0.05, -434.04, 282.16, 0.08, 531.92, groundColor, solid)
-  // South apron: x in [-68.08, 214.08], z in [168.08, 700]
-  b.block(73, -0.05, 434.04, 282.16, 0.08, 531.92, groundColor, solid)
+  const addGroundRect = (x0: number, z0: number, x1: number, z1: number, y = -0.05, col = groundColor, h = 0.08) => {
+    if (x1 - x0 <= 0.1 || z1 - z0 <= 0.1) return
+    b.block((x0 + x1) * 0.5, y, (z0 + z1) * 0.5, x1 - x0, h, z1 - z0, col, solid)
+  }
 
-  // --- West Marunouchi Outer Gyoko-dori Ceremonial Axis (strictly west of walkable x = -114.1!) ---
+  // West side: deep west x:[-700,-130.1], plus [-130.1,-114.1] cleanly split around KITTE z:[83.9,148.1]
+  addGroundRect(-700, -700, -130.1, 700)
+  addGroundRect(-130.1, -700, -114.1, 83.9)
+  addGroundRect(-130.1, 148.1, -114.1, 700)
+  // NW & SW infill between x in [-114.1, -68.1], split cleanly around Plaza West [-64,64] & KITTE [83.9,148.1]
+  addGroundRect(-114.1, -700, -68.1, -64.1)
+  addGroundRect(-114.1, 64.1, -68.1, 83.9)
+  addGroundRect(-114.1, 148.1, -68.1, 700)
+
+  // North side: split cleanly around Nihombashi & TOKYO TORCH Park x:[193.9, 246.1], z:[-354.1, -134]
+  addGroundRect(-68.1, -700, 193.9, -168.1)
+  addGroundRect(193.9, -700, 246.1, -354.1)
+  // South side: x:[-68.1, 214.1], z:[168.1, 700]
+  addGroundRect(-68.1, 168.1, 214.1, 700)
+
+  // East side: deep east x:[370.1, 700] + north/south of East Yaesu & TOKYO TORCH + non-walkable pockets between crosswalks & complexes!
+  addGroundRect(370.1, -700, 700, 700)
+  addGroundRect(246.1, -700, 370.1, -108.1)
+  addGroundRect(234.1, -242.1, 246.1, -108.1)
+  addGroundRect(214.1, 128.1, 370.1, 700)
+  // Non-walkable Sotobori-dori asphalt & medians strictly between our 3 walkable crosswalks (x:[214.1,295.9])
+  for (const [zA, zB] of [
+    [-108.1, -62.1],
+    [-45.9, -10.1],
+    [10.1, 45.9],
+    [62.1, 128.1],
+  ] as const) {
+    addGroundRect(214.1, zA, 295.9, zB, -0.02, 0x25282f, 0.06)
+    // Crisp road lane dividers strictly inside non-walkable asphalt strips!
+    for (let z = Math.ceil((zA + 4) / 14) * 14; z <= zB - 4; z += 14) {
+      b.block(259, 0.02, z, 0.35, 0.015, 6.0, 0xcfd5de, solid)
+    }
+  }
+  // Non-walkable infill pockets east of Sotobori Promenade (x:[314.1,370.1]) flanking TOFROM & Midtown
+  addGroundRect(314.1, -108.1, 370.1, -78.1)
+  addGroundRect(314.1, -25.9, 370.1, 27.9)
+  addGroundRect(314.1, 80.1, 370.1, 128.1)
+
+  // --- West Marunouchi Outer Gyoko-dori Ceremonial Axis (strictly west of walkable x = -114.1 & north of KITTE z < 83.9!) ---
   b.block(-213.05, 0.0, 0, 197.9, 0.04, 44, 0xcabca6, solid)
-  // Flanking Marunouchi side granite terraces strictly north/south of walkable Plaza West (|z| > 64.1)
+  // Flanking Marunouchi side granite terraces strictly north of Plaza West & between Plaza West and KITTE (z:[64.1,83.9])
   b.block(-93, 0.0, -101.05, 49.6, 0.04, 73.9, 0xbab0a1, solid)
-  b.block(-93, 0.0, 101.05, 49.6, 0.04, 73.9, 0xbab0a1, solid)
-  // Daimyo-Koji cross avenue asphalt & crisp white crosswalk markings (x in [-136, -118])
-  b.block(-127, 0.01, 0, 18, 0.03, 520, 0x262930, solid)
+  b.block(-93, 0.0, 74.0, 49.6, 0.04, 19.8, 0xbab0a1, solid)
+  // Daimyo-Koji cross avenue asphalt split cleanly north & south of KITTE (x in [-136, -118], z < 83.5 & z > 148.5)
+  b.block(-127, 0.01, -88.25, 18, 0.03, 343.5, 0x262930, solid)
+  b.block(-127, 0.01, 204.25, 18, 0.03, 111.5, 0x262930, solid)
   for (let z = -18; z <= 18; z += 3.2) {
     b.block(-127, 0.035, z, 9.5, 0.015, 1.3, 0xd8dce2, solid)
   }
 
-  // Outer Ginkgo trees lining Gyoko-dori west of Daimyo-Koji & outer N/S terraces (zero overlap with Plaza West!)
+  // Outer Ginkgo trees lining Gyoko-dori west of Daimyo-Koji & north terrace (zero overlap with Plaza West or KITTE!)
   const ginkgoPositions: [number, number][] = []
   for (const gx of [-148, -168, -190, -214, -240]) {
     ginkgoPositions.push([gx, -23.5], [gx, 23.5])
   }
   for (const gx of [-84, -104]) {
-    ginkgoPositions.push([gx, -112], [gx, 112])
+    ginkgoPositions.push([gx, -112])
   }
   for (const [tx, tz] of ginkgoPositions) {
     b.pipe(tx, 0, tz, tx, 4.4, tz, 0.34, 0x4b3b2d, solid)
@@ -218,9 +250,9 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     b.dot(tx - 0.8, 7.2, tz + 0.6, 2.8, 2.8, 2.8, 0xc79e42, solid, true)
   }
 
-  // Classic Marunouchi bronze street lamps strictly outside walkable Plaza West (|z| >= 72 or x <= -144)
+  // Classic Marunouchi bronze street lamps strictly outside walkable Plaza West & KITTE!
   const marunouchiLamps: [number, number][] = []
-  for (const z of [-144, -120, -96, -72, 72, 96, 120, 144]) marunouchiLamps.push([-76, z])
+  for (const z of [-144, -120, -96, -72, 72]) marunouchiLamps.push([-76, z])
   for (const lx of [-144, -172, -202, -232]) {
     marunouchiLamps.push([lx, -18.5], [lx, 18.5])
   }
@@ -229,22 +261,14 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     b.dot(lx, 6.1, lz, 0.56, 0.56, 0.56, 0xffdfa2, glow)
   }
 
-  // --- East Yaesu Sotobori-dori Boulevard & Sidewalk Apron (x > 214.1) ---
-  b.block(218.2, 0.01, 0, 8.2, 0.04, 420, 0xbcc0c6, solid) // West sidewalk apron along GrandRoof edge
-  b.block(259, 0.0, 0, 74, 0.03, 560, 0x25282f, solid) // Sotobori-dori asphalt boulevard
-  b.block(306, 0.01, 0, 20, 0.04, 520, 0xb6bac2, solid) // East sidewalk apron
-  // Crisp white road lane dividers & pedestrian crosswalks along Sotobori-dori
-  for (let z = -220; z <= 220; z += 14) {
-    b.block(259, 0.025, z, 0.35, 0.015, 6.5, 0xcfd5de, solid)
-  }
-  for (const cz of [-84, 0, 84]) {
-    for (let dx = 230; dx <= 288; dx += 4.2) {
-      b.block(dx, 0.025, cz, 1.8, 0.015, 7.5, 0xd4dae2, solid)
-    }
-  }
-  // Modern Yaesu street lamps along Sotobori-dori (all x >= 221.5, >= 7.5 m outside walkable edge)
-  for (let z = -150; z <= 150; z += 25) {
-    for (const lx of [221.5, 298]) {
+  // --- East Yaesu Outer Sotobori-dori Boulevard Extensions (strictly z > 128.1 or z < -108.1!) ---
+  addGroundRect(246.1, -280, 296, -108.1, -0.01, 0x25282f, 0.04)
+  addGroundRect(222, 128.1, 296, 280, -0.01, 0x25282f, 0.04)
+  addGroundRect(296, 128.1, 316, 260, 0.0, 0xb6bac2, 0.04)
+  addGroundRect(296, -260, 316, -108.1, 0.0, 0xb6bac2, 0.04)
+  // Modern Yaesu street lamps along non-walkable Sotobori curb strips (strictly outside crosswalks & Nihombashi!)
+  for (const z of [-86, -28, 28, 86, 140]) {
+    for (const lx of [221.5, 294.5]) {
       b.pipe(lx, 0, z, lx, 6.6, z, 0.15, 0x454d58, steel)
       b.block(lx, 6.75, z, 1.1, 0.16, 0.34, 0xffecc8, glow)
     }
@@ -265,8 +289,9 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     tint: number,
     crownGlow?: number,
     podium?: { w: number; d: number; h: number; color: number; offsetX?: number; offsetZ?: number },
+    baseY = 0,
   ) {
-    let base = 0
+    let base = baseY
     if (podium) {
       b.block(
         x + (podium.offsetX ?? 0),
@@ -315,19 +340,8 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
     h: 31,
     color: 0xd8cfc2,
   })
-  // JP Tower / KITTE (200 m tower + iconic white 1931 Tokyo Central Post Office podium!)
-  addTower(-176, 156, 42, 46, 200, coolGlass, 0xd8e4f0, 0xdfeeff, {
-    w: 62,
-    d: 64,
-    h: 31,
-    color: 0xf4f1ea,
-    offsetX: 12,
-    offsetZ: -6,
-  })
-  // Crisp white horizontal window cornice stripes accenting the historic Tokyo Central Post Office facade
-  for (const py of [8, 15, 22, 29]) {
-    b.block(-132.8, py, 150, 0.6, 0.9, 64.4, 0xf2efe8, solid)
-  }
+  // JP Tower (200 m upper skyscraper rising cleanly behind our real walkable 6-story 1931 KITTE podium!)
+  addTower(-168, 152, 46, 50, 200, coolGlass, 0xd8e4f0, 0xdfeeff)
   // Marunouchi OAZO (160 m, north-west of North Dome)
   addTower(-164, -158, 44, 48, 160, coolGlass, 0xd0dce8, 0xe8f2ff, {
     w: 56,
@@ -337,40 +351,30 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   })
 
   // --- 2. EAST YAESU LANDMARKS (rising behind the brick building & east of GrandRoof) ---
-  // GranTokyo North Tower (205 m, iconic light silver vertical-fin skyscraper)
-  addTower(256, -100, 44, 54, 205, paleLouver, 0xdfe7f0, 0xeef5ff)
+  // GranTokyo North Tower (205 m, iconic light silver vertical-fin skyscraper; strictly clear of Nihombashi link x<=234)
+  addTower(258, -100, 44, 52, 205, paleLouver, 0xdfe7f0, 0xeef5ff)
   // GranTokyo South Tower (205 m, matching twin south of Yaesu Central axis)
-  addTower(256, 100, 44, 54, 205, paleLouver, 0xdfe7f0, 0xeef5ff)
-  // Tekko Building (120 m, north-east of GranTokyo North)
+  addTower(258, 100, 44, 52, 205, paleLouver, 0xdfe7f0, 0xeef5ff)
+  // Tekko Building (120 m, north-east of GranTokyo North; strictly east of Nihombashi promenade x<=234)
   addTower(268, -162, 40, 42, 120, warmStone, 0xcad0d8)
-  // Sapia Tower (166 m, at Nihombashi Exit north-east)
-  addTower(232, -218, 38, 44, 166, coolGlass, 0xb8c8dc)
+  // Sapia Tower (166 m, at Nihombashi Exit north-east; strictly east of Nihombashi promenade x<=234!)
+  addTower(258, -218, 38, 44, 166, coolGlass, 0xb8c8dc)
 
-  // TOFROM YAESU TOWER (250 m, 51F — newly opened 2026 gleaming lit curtain wall!)
-  addTower(346, -50, 52, 56, 250, coolGlass, 0xe4eef8, 0xfff0cc, {
-    w: 62,
-    d: 66,
-    h: 24,
-    color: 0xd8dee6,
-  })
-  // TOFROM YAESU THE FRONT (10F / 52 m low-rise companion open 2026)
-  addTower(326, -108, 30, 34, 52, coolGlass, 0xd4e2f0, 0xffe4b8)
+  // TOFROM YAESU TOWER (250 m, 51F — upper shaft starts cleanly at y = 12 m atop our walkable 1F/2F interiors!)
+  addTower(342, -52, 54, 52, 250, coolGlass, 0xe4eef8, 0xfff0cc, undefined, 12)
+  // TOFROM YAESU THE FRONT (10F / 52 m low-rise companion open 2026; strictly east of promenade x<=314)
+  addTower(332, -108, 32, 34, 52, coolGlass, 0xd4e2f0, 0xffe4b8)
 
-  // Tokyo Midtown Yaesu (240 m, 45F — sleek glass skyscraper with iconic glowing crown)
-  addTower(346, 54, 54, 58, 240, coolGlass, 0xd6e6f6, 0xffe8be, {
-    w: 64,
-    d: 68,
-    h: 24,
-    color: 0xded8ce,
-  })
+  // Tokyo Midtown Yaesu (240 m, 45F — upper shaft starts cleanly at y = 12 m atop our walkable 1F/2F interiors!)
+  addTower(342, 54, 54, 52, 240, coolGlass, 0xd6e6f6, 0xffe8be, undefined, 12)
 
   // YAESU CORE (Yaesu 2-Chome Central District — 2026-12 authentic under-construction state!)
-  const ycX = 346
+  const ycX = 347
   const ycZ = 152
   // White perimeter construction hoarding (y = 0..4.5 m)
   b.block(ycX, 2.25, ycZ, 64, 4.5, 76, 0xe4e6ea, solid)
-  // Rising dark steel frame & construction safety netting bays (y = 4.5..38 m)
-  b.block(ycX, 21.2, ycZ, 56, 33.5, 66, 0x3a434e, steel)
+  // Rising steel frame wrapped in illuminated construction safety netting (y = 4.5..38 m, 0 extra draw calls!)
+  b.block(ycX, 21.2, ycZ, 56, 33.5, 66, 0xffffff, torchMesh)
   b.block(ycX - 28.4, 16, ycZ, 0.8, 3.2, 64, 0xdde2e8, solid) // projecting site fascia deck
   b.block(ycX - 28.2, 6.2, ycZ, 0.4, 0.4, 54, 0xffdf9e, glow) // warm site floodlight strip
   // Twin construction tower cranes rising over YAESU CORE

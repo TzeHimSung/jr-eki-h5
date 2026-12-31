@@ -8,10 +8,13 @@ import type { DeviceHooks } from '../../core/runtime/device.ts'
 import { surfaces } from '../../core/runtime/materials.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { skylineLite } from './city/skylineLite.ts'
+import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
+import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
 import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
 import { yaesuDeckArt } from './districts/yaesu/yaesuDeckArt.ts'
+import { yaesuEastArt } from './districts/yaesu/yaesuEastArt.ts'
 import { tokyoLiftArt } from './lifts/liftArt.ts'
 import { platformRoofs } from './rail/platformRoof.ts'
 import { installTokyoRailHooks } from './rail/rail.ts'
@@ -53,6 +56,9 @@ export async function buildScene(
   const updateYaesuDeck = yaesuDeckArt(scene)
   const updateFirstAve = firstAvenueYaechikaArt(scene)
   const updateMarunouchi = marunouchiArt(scene)
+  const updateKitte = kitteArt(scene)
+  const updateYaesuEast = yaesuEastArt(scene)
+  const updateTorchNorth = torchNihombashiArt(scene)
   const updateDeepLines = deepLinesArt(scene)
   enqueueShaders()
 
@@ -77,6 +83,9 @@ export async function buildScene(
     updateYaesuDeck(position)
     updateFirstAve(position)
     updateMarunouchi(position)
+    updateKitte(position)
+    updateYaesuEast(position)
+    updateTorchNorth(position)
     updateDeepLines(time, position)
     updateRail(time, position)
     updateUndergroundRail(time, position)

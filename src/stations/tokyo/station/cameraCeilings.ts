@@ -1,8 +1,10 @@
 import { rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
 import soffits from '../generated/soffits.json' with { type: 'json' }
 import { ramps as allRamps } from '../layout.ts'
+import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { DEEP_ZONES } from '../districts/underground/deepLinesLayout.ts'
 import { GRANDROOF_DECK } from '../districts/yaesu/yaesuDeckLayout.ts'
+import { YAESU_EAST_BOUNDS } from '../districts/yaesu/yaesuEastLayout.ts'
 import { CONCOURSE_ZONES, MARUNOUCHI_BUILDING } from './concourseLayout.ts'
 
 // Camera ceiling planes keep the third-person shoulder boom cleanly below suspended
@@ -117,4 +119,29 @@ for (const z of [
     z.y + 4.4,
     rampsInBox(z.y, z.x0, z.z0, z.x1, z.z1),
   )
+}
+
+// KITTE Marunouchi 1F under 2F Gallery Ring (central atrium void stays open to 21 m skylight!) + 2F high skylight headroom
+const kb = KITTE_BOUNDS
+for (const r of [
+  { x0: -92, z0: 84, x1: -76, z1: 148 },
+  { x0: -130, z0: 84, x1: -118, z1: 148 },
+  { x0: -118, z0: 84, x1: -92, z1: 96 },
+  { x0: -118, z0: 134, x1: -92, z1: 148 },
+]) {
+  room(rectOutline(r.x0, r.z0, r.x1, r.z1), 0, 4.5, 5.9, rampsInBox(0, r.x0, r.z0, r.x1, r.z1))
+}
+room(rectOutline(kb.x0, kb.z0, kb.x1, kb.z1), 6, 14.8, 21.8)
+
+// East Yaesu Redevelopment: TOFROM YAESU & Tokyo Midtown Yaesu B2, 1F, 2F indoor ceilings
+for (const box of [YAESU_EAST_BOUNDS.tofrom, YAESU_EAST_BOUNDS.midtown]) {
+  for (const ly of [-12, 0, 6]) {
+    room(
+      rectOutline(box.x0, box.z0, box.x1, box.z1),
+      ly,
+      3.65,
+      ly + 4.4,
+      rampsInBox(ly, box.x0, box.z0, box.x1, box.z1),
+    )
+  }
 }
