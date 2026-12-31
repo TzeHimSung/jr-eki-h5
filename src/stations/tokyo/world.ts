@@ -166,6 +166,8 @@ export function walkwaySpeed(p: Pos): Point {
 }
 
 export const mapLabels: WalkMap['mapLabels'] = [
+  [{ 'zh-CN': '皇居外苑・和田仓喷水公园', en: 'Imperial Palace · Wadakura' }, -340, 0],
+  [{ 'zh-CN': '丸之内露台 · 二重桥广场', en: 'Terrace · Nijubashi Sq' }, -232, -64],
   [{ 'zh-CN': '丸之内仲通', en: 'Marunouchi Nakadori' }, -204, 0],
   [{ 'zh-CN': '丸之内 OAZO', en: 'Marunouchi OAZO' }, -168, -158],
   [{ 'zh-CN': '新丸大厦 · 7F 露台', en: 'Shin-Maru · 7F Terrace' }, -168, -62],
@@ -216,6 +218,7 @@ for (const [cx, y, cz, r, n] of [
   [-102, 0, 220, 4.8, 6],
   [330, 6, 52, 4.2, 6],
   [221, 0, -278, 4.5, 6],
+  [-339, 0, -14, 4.5, 6],
 ] as const) {
   for (let i = 0; i < n; i++) {
     const a = (i * Math.PI * 2) / n + 0.3
@@ -376,7 +379,9 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     (p.y === 6 && p.x >= -24 && p.x <= 0 && Math.abs(p.z) >= 119)
   const isPark =
     p.y === 0 &&
-    ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) || (p.x >= 196 && p.z <= -242))
+    ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) ||
+      (p.x >= 196 && p.z <= -242) ||
+      p.x <= -318)
   const isCrosswalk = p.y === 0 && p.x >= 214 && p.x <= 296 && Math.abs(p.z) < 66
   const floor: Ambience['floor'] = atRamp
     ? 'steps'
@@ -391,13 +396,17 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
             : 'stone'
   const side = (x: number, z: number) =>
     Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
-  // Reflecting Pool at Marunouchi Central Plaza (-94, 0, 0) & Koi Pond at TOKYO TORCH Park (221, 0, -298)
+  // Reflecting Pool (-94, 0, 0), TOKYO TORCH Koi Pond (221, 0, -298), Wadakura Grand Fountain (-339, 0, -39) & Moat (x=-365)
   const dReflect = p.y === 0 ? Math.hypot(p.x + 94, p.z) : 999
   const dKoi = p.y === 0 ? Math.hypot(p.x - 221, p.z + 298) : 999
+  const dFountain = p.y === 0 ? Math.hypot(p.x + 339, p.z + 39) : 999
+  const dMoat = p.y === 0 && Math.abs(p.z) <= 90 ? Math.max(0, p.x + 365) : 999
   const water = Math.max(
     0,
-    Math.min(1, Math.max(1 - dReflect / 20, 0) * 0.72, 1),
+    Math.min(1, Math.max(1 - dReflect / 20, 0) * 0.72),
     Math.max(1 - dKoi / 24, 0) * 0.85,
+    Math.max(1 - dFountain / 34, 0) * 0.92,
+    Math.max(1 - dMoat / 18, 0) * 0.65,
   )
   // Bustling Tokyo dining corridors: Ramen Street, Kurobei, Yaechika Curry, Daimaru Hoppe Town, KITTE B1, TOKIA B1, Yaesu Public 2F & Marunouchi House 7F
   const dining =
@@ -408,10 +417,10 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     p.y === 26
       ? 0.65
       : 0
-  // Winter Champagne-Gold Illumination along Marunouchi Nakadori & Maru Cube 1F Winter Tree
+  // Winter Champagne-Gold Illumination along Marunouchi Nakadori, Terrace, Nijubashi Square & Maru Cube 1F
   const festive =
     p.y === 0 &&
-    ((p.x >= -214 && p.x <= -194) || (p.x >= -194 && p.x <= -142 && p.z >= 36 && p.z <= 88))
+    ((p.x >= -246 && p.x <= -194) || (p.x >= -194 && p.x <= -142 && p.z >= 36 && p.z <= 88))
       ? 0.55
       : 0
   const local = {

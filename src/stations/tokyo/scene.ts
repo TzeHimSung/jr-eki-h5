@@ -8,6 +8,7 @@ import type { DeviceHooks } from '../../core/runtime/device.ts'
 import { surfaces } from '../../core/runtime/materials.ts'
 import type { UrbanData } from '../../kit/city/types.ts'
 import { skylineLite } from './city/skylineLite.ts'
+import { imperialWestArt } from './districts/marunouchi/imperialWestArt.ts'
 import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
@@ -69,6 +70,7 @@ export async function buildScene(
   const updateNakadoriOazoForum = nakadoriOazoForumArt(scene)
   const updateTokia = tokiaArt(scene)
   const updateHeritage = stationHeritageArt(scene)
+  const updateImperialWest = imperialWestArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
   const updateDeepLines = deepLinesArt(scene)
@@ -102,6 +104,7 @@ export async function buildScene(
     updateNakadoriOazoForum(position)
     updateTokia(position)
     updateHeritage(position)
+    updateImperialWest(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
     updateDeepLines(time, position)

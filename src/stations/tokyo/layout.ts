@@ -1,6 +1,13 @@
 import type { Area, Lane, Ramp, Rect, Seat } from '../../core/world.ts'
 import type { LiftBank } from '../../core/lift.ts'
 import {
+  imperialWestAreas,
+  imperialWestFixtures,
+  imperialWestLanes,
+  imperialWestObstacles,
+  imperialWestSeats,
+} from './districts/marunouchi/imperialWestLayout.ts'
+import {
   kitteAreas,
   kitteFixtures,
   kitteLanes,
@@ -137,6 +144,7 @@ export const areas: Area[] = [
   ...nakadoriOazoForumAreas,
   ...tokiaAreas,
   ...stationHeritageAreas,
+  ...imperialWestAreas,
   ...torchNorthAreas,
   ...deepAreas,
   ...tokyoLiftPlan.areas,
@@ -154,6 +162,7 @@ export const obstacles: Rect[] = [
   ...nakadoriOazoForumObstacles,
   ...tokiaObstacles,
   ...stationHeritageObstacles,
+  ...imperialWestObstacles,
   ...torchNorthObstacles,
   ...deepObstacles,
 ]
@@ -170,6 +179,7 @@ export const fixtures: Rect[] = [
   ...nakadoriOazoForumFixtures,
   ...tokiaFixtures,
   ...stationHeritageFixtures,
+  ...imperialWestFixtures,
   ...torchNorthFixtures,
   ...deepFixtures,
   ...tokyoLiftPlan.fixtures,
@@ -203,6 +213,7 @@ export const lanes: Lane[] = [
   ...nakadoriOazoForumLanes,
   ...tokiaLanes,
   ...stationHeritageLanes,
+  ...imperialWestLanes,
   ...torchNorthLanes,
   ...deepLanes,
   ...tokyoLiftPlan.lanes,
@@ -220,6 +231,7 @@ export const seats: Seat[] = [
   ...nakadoriOazoForumSeats,
   ...tokiaSeats,
   ...stationHeritageSeats,
+  ...imperialWestSeats,
   ...torchNorthSeats,
   ...deepSeats,
 ]

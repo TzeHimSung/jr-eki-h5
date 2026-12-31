@@ -104,8 +104,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 161 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 161)
+test('All 166 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 166)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -181,6 +181,11 @@ test('All 161 places have unique trilingual metadata, walkable footing, self-con
     { x: -14, y: 0, z: 146 },
     { x: -12, y: 6, z: 136 },
     { x: -14, y: 6, z: 121.2 },
+    { x: -276, y: 0, z: 0 },
+    { x: -339, y: 0, z: -14 },
+    { x: -356, y: 0, z: 0 },
+    { x: -226, y: 0, z: -74 },
+    { x: -224, y: 0, z: 56 },
     { x: -42, y: -12, z: 226 },
     { x: 20, y: -12, z: 249 },
   ]) {
@@ -681,6 +686,11 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     'tokyoStationHotel1f',
     'tokyoStationHotel2f',
     'southDomeBalcony2f',
+    'gyokoDoriImperialAxis',
+    'wadakuraFountainPark',
+    'wadakuraMoatOverlook',
+    'marunouchiTerrace1f',
+    'nijubashiSquare1f',
   ]
   for (const fromId of publicLandmarks) {
     for (const toId of publicLandmarks) {
@@ -730,7 +740,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 162 anchors (start + 161 places = 26,082 directed legs)
+  // 3. Full all-pairs check across all 167 anchors (start + 166 places = 27,722 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -744,7 +754,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 26082)
+  assert.equal(legs, 27722)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -780,8 +790,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 48 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 48)
+test('All 52 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 52)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -826,6 +836,8 @@ test('All 48 surveySpots stand on valid walkable surfaces clear of obstacles wit
     'shinMaruTerrace7f',
     'maruBldgTerrace5f',
     'marunouchiNakadori',
+    'wadakuraFountainPark',
+    'wadakuraMoatOverlook',
     'brickSquareIchigokan',
     'tokiaSunkenPlazaB1',
     'tokyoIntlForum1f',
@@ -1394,9 +1406,9 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
   }
 })
 
-test('Phase 5 Living City: 2D city map envelopes/streets/parks, 18 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 20 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
   // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
-  assert.ok(w.buildings.length >= 32, 'expected >= 32 building footprints, got ' + w.buildings.length)
+  assert.ok(w.buildings.length >= 34, 'expected >= 34 building footprints, got ' + w.buildings.length)
   const bIds = new Set()
   for (const b of w.buildings) {
     assert.ok(!bIds.has(b.id), 'duplicate building id: ' + b.id)
@@ -1409,8 +1421,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 18 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 18 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 18)
+  // 2. 20 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 20)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1515,6 +1527,37 @@ test('Phase 7 Marunouchi 1914 Heritage Interiors: The Tokyo Station Hotel, Tokyo
   for (const prefix of ['hotel:hotel1fFireplace', 'gallery:gallery2fCenter']) {
     const seat = w.seats.find((s) => s.id.startsWith(prefix))
     assert.ok(seat, 'missing heritage seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
+})
+
+test('Phase 8 Imperial West: Wadakura Moat & Fountain Park, Gyoko-dori Royal Axis, Marunouchi Terrace & Nijubashi Square', async (t) => {
+  // 1. Imperial Outer Garden waterfront soundscape & park footsteps
+  const fountain = pin('wadakuraFountainPark')
+  const moat = pin('wadakuraMoatOverlook')
+  assert.equal(w.paid(fountain), false)
+  assert.equal(w.ambience(fountain, 0).indoor, false)
+  assert.equal(w.ambience(fountain, 0).floor, 'park')
+  assert.ok(w.ambience(fountain, 0).water > 0.2, 'Wadakura Fountain Park water ambience')
+  assert.ok(w.ambience(moat, 0).water > 0.3, 'Wadakura Moat waterfront ambience')
+  assert.ok(w.ambience(pin('marunouchiTerrace1f'), 0).festive > 0, 'Marunouchi Terrace illumination cue')
+  assert.equal(w.ambience(pin('nijubashiSquare1f'), 0).indoor, true, 'Nijubashi Square arcade indoor acoustics')
+
+  // 2. Expanded seating across Imperial Moat, Marunouchi Terrace & Nijubashi Square (225+ total seats!)
+  assert.ok(w.seats.length >= 225, 'expected >= 225 interactive seats across Phases 2-8, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('imperial:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('terrace:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('nijubashi:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['imperial:wadakuraMoatNorth', 'terrace:pergolaSouth', 'nijubashi:arcadeEast']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing Phase 8 seat ' + prefix)
     c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
     assert.equal(c.toggleSeat(), true)
     for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)

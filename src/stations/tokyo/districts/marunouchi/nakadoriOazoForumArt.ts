@@ -281,8 +281,9 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
     b.dot(tx - 1.1, 7.0, tz + 0.9, 2.2, 2.2, 2.2, 0xfff0be, glow, true)
   }
 
-  // Sleek Dark Bronze Marunouchi Nakadori Lampposts + Twin Street Banners (strictly along outer West rim x = -214.4!)
+  // Sleek Dark Bronze Marunouchi Nakadori Lampposts + Twin Street Banners (skipping west portals to Terrace, Gyoko & Nijubashi!)
   for (let lz = -172; lz <= 236; lz += 34) {
+    if (lz === -70 || lz === -2 || lz === 66) continue
     b.pipe(-214.45, 0, lz, -214.45, 6.2, lz, 0.14, 0x24282e, steel)
     b.dot(-214.45, 6.45, lz, 0.52, 0.52, 0.52, 0xffe4a4, glow)
     // Hanging vertical cyan-gold street banner facing East into Nakadori

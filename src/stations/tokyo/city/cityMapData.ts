@@ -53,6 +53,8 @@ export const tokyoBuildings: CityEnvelope[] = [
   // --- Marunouchi West District Landmarks (Walkable Podiums + Towers) ---
   rectEnvelope('shin-marunouchi-bldg', -194, -88, -142, -36, 198),
   rectEnvelope('marunouchi-bldg', -194, 36, -142, 88, 180),
+  rectEnvelope('marunouchi-terrace', -246, -84, -214, -44, 92),
+  rectEnvelope('nijubashi-square', -246, 44, -214, 84, 150),
   rectEnvelope('marunouchi-oazo', -194, -184, -138, -130, 160),
   rectEnvelope('kitte-marunouchi-podium', -130, 84, -76, 148, 31),
   rectEnvelope('tokyo-bldg-tokia', -130, 148, -68, 186, 164),

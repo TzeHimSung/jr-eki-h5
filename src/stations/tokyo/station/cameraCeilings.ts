@@ -1,6 +1,7 @@
 import { rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/world.ts'
 import soffits from '../generated/soffits.json' with { type: 'json' }
 import { ramps as allRamps } from '../layout.ts'
+import { IMPERIAL_WEST_BOUNDS } from '../districts/marunouchi/imperialWestLayout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
 import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
@@ -290,3 +291,7 @@ for (const b2f of [
 ]) {
   room(rectOutline(b2f.x0, b2f.z0, b2f.x1, b2f.z1), 6, 4.55, 12.0)
 }
+
+// Phase 8 Nijubashi Square 1F European Colonnade ceiling (keeping Marunouchi Terrace, Gyoko West & Wadakura Park 100% open sky!)
+const ns = IMPERIAL_WEST_BOUNDS.nijubashiSquare
+room(rectOutline(ns.x0, ns.z0, ns.x1, ns.z1), 0, 4.45, 5.95)
