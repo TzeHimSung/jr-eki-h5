@@ -1,7 +1,8 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glass, glow, label, solid, steel, steelGray } from '../../../core/art.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
-import { concourseObstacles, fareWalls, gates, type TicketGate } from './concourseLayout.ts'
+import { fareWalls, gates } from '../layout.ts'
+import { concourseObstacles, type TicketGate } from './concourseLayout.ts'
 
 const PITCH = 1.62
 const LANES = Array.from({ length: 8 }, (_, i) => (i - 3.5) * PITCH)
@@ -92,29 +93,29 @@ function buildGateAtlasTexture() {
     c.fillStyle = '#14191f'
     c.fillRect(0, 0, 2048, 2048)
 
-    // 1. All 10 JR Gate Overhead Fascia Headers: 2 cols x 5 rows, each 1024 x 116 (8.83:1 true aspect -> y in [0, 580])
+    // 1. All 12 JR Gate Overhead Fascia Headers: 2 cols x 6 rows, each 1024 x 96 (10.67:1 true aspect -> y in [0, 576])
     gates.forEach((g, idx) => {
       const col = idx % 2
       const row = Math.floor(idx / 2)
       const x = col * 1024
-      const y = row * 116
+      const y = row * 96
       c.fillStyle = '#141920'
-      c.fillRect(x, y, 1024, 116)
+      c.fillRect(x, y, 1024, 96)
       // JR East green accent bar along bottom
       c.fillStyle = '#009944'
-      c.fillRect(x, y + 106, 1024, 10)
-      // JR East emblem box (crisp 1:1 proportions)
+      c.fillRect(x, y + 88, 1024, 8)
+      // JR East emblem box (crisp square proportions)
       c.fillStyle = '#009944'
-      c.fillRect(x + 28, y + 20, 74, 70)
-      label(c, 'JR', x + 65, y + 55, 42, '#ffffff', 900, 'center')
-      label(c, '東京駅', x + 122, y + 40, 28, '#d8e4ee', 700, 'left', 110)
-      label(c, 'Tokyo', x + 122, y + 76, 20, '#9ab2c6', 600, 'left', 110)
+      c.fillRect(x + 28, y + 14, 62, 62)
+      label(c, 'JR', x + 59, y + 45, 36, '#ffffff', 900, 'center')
+      label(c, '東京駅', x + 108, y + 34, 24, '#d8e4ee', 700, 'left', 110)
+      label(c, 'Tokyo', x + 108, y + 64, 18, '#9ab2c6', 600, 'left', 110)
       // Divider line
       c.fillStyle = '#485460'
-      c.fillRect(x + 242, y + 18, 3, 76)
+      c.fillRect(x + 226, y + 14, 3, 64)
       // Gate Japanese & English Name
-      label(c, g.name, x + 270, y + 42, 46, '#ffffff', 800, 'left', 720)
-      label(c, g.en, x + 272, y + 84, 24, '#e2edf6', 600, 'left', 720)
+      label(c, g.name, x + 252, y + 36, 40, '#ffffff', 800, 'left', 740)
+      label(c, g.en, x + 254, y + 70, 21, '#e2edf6', 600, 'left', 740)
     })
 
     // 2. [0, 600, 2048, 192] JR East Shinkansen Transfer Header (10.67:1 panoramic aspect — Tracks 20-23 Green #00805a)
@@ -514,19 +515,19 @@ function buildAllTicketGates(
     b.block(hx, headerY, hz, 0.34, headerH + 0.06, headerSpan, 0x181e26, steel, yaw)
     b.block(hx, headerY - headerH * 0.5 - 0.03, hz, 0.2, 0.032, headerSpan - 0.4, 0xfff3d8, glow, yaw)
     // Slim ceiling suspension brackets
-    const ceilY = is1f ? 5.12 : -1.96
+    const ceilY = is1f ? 5.12 : y + 4.04
     const rodLen = Math.max(0.08, ceilY - (headerY + headerH * 0.5))
     for (const rv of [-6.4, -2.2, 2.2, 6.4]) {
       const [rx, rz] = pt(0, rv)
       b.block(rx, headerY + headerH * 0.5 + rodLen * 0.5, rz, 0.055, rodLen, 0.055, 0x5a636c, steel, yaw)
     }
-    // Double-sided exact 1:1 gate header print from atlas (1024 x 116 -> 8.828:1 aspect ratio)
+    // Double-sided exact 1:1 gate header print from atlas (1024 x 96 -> 10.667:1 aspect ratio)
     const ax = (gIdx % 2) * 1024
-    const ay = Math.floor(gIdx / 2) * 116
-    const printW = headerH * (1024 / 116)
+    const ay = Math.floor(gIdx / 2) * 96
+    const printW = headerH * (1024 / 96)
     for (const side of [-1, 1]) {
       const [sx, sz] = pt(side * 0.18, 0)
-      atlas.addWall(sx, headerY, sz, printW, headerH, yaw + (side * Math.PI) / 2, ax, ay, 1024, 116)
+      atlas.addWall(sx, headerY, sz, printW, headerH, yaw + (side * Math.PI) / 2, ax, ay, 1024, 96)
     }
   })
 

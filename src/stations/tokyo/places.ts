@@ -1,4 +1,8 @@
 import type { Place } from '../../core/world.ts'
+import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
+import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
+import { firstAvePlaces } from './districts/underground/firstAvenueYaechikaLayout.ts'
+import { yaesuDeckPlaces } from './districts/yaesu/yaesuDeckLayout.ts'
 import { tokyoLiftPlan } from './lifts/index.ts'
 import { trackAt, trackProfiles } from './rail/railProfiles.ts'
 
@@ -416,8 +420,8 @@ export const sobuGateLobby = place(
   '总武地下线联络大厅',
   'Sobu Underground Transfer Hall',
   '総武地下連絡口',
-  '丸之内地下中央口内侧大厅与 338 寸 LED 大屏区（总武 B5F 深层站台将于二期开放）。',
-  'B1 transfer lobby and 338-inch LED screen zone inside Marunouchi UG Central Gate (deep Sobu B5F platforms open in Phase 2).',
+  '丸之内地下中央口内侧大厅与 338 寸丸之内 LED 大屏区，由此乘大扶梯或直达电梯下行至 B4/B5 总武地下站台。',
+  'B1 transfer lobby beneath the 338-inch LED Vision leading down via grand escalators and express lift to B4/B5 Sobu platforms.',
 )
 
 // --- All 20 Elevated Platform Track Places (2F & 3F) ---
@@ -472,5 +476,9 @@ export const places: Place[] = [
   silverBell,
   sobuGateLobby,
   ...trackPlaces,
+  ...yaesuDeckPlaces,
+  ...firstAvePlaces,
+  ...marunouchiPlaces,
+  ...deepPlaces,
   ...tokyoLiftPlan.pins,
 ]

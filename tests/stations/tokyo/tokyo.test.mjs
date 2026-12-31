@@ -8,9 +8,16 @@ import { landing, liftAt, liftStep } from '../../../src/core/lift.ts'
 import { atDestination, liftMarkers, matchesPlace, routeSummary } from '../../../src/core/map.ts'
 import { pedestrians } from '../../../src/core/pedestrians.ts'
 import { makeGuide } from '../../../src/core/route.ts'
+import { seatAt } from '../../../src/core/seating.ts'
 import { along, beltCenter, beltDirections, contains, localPoint, rampPoint } from '../../../src/core/world.ts'
+import { keiyoMovingBelts } from '../../../src/stations/tokyo/districts/underground/deepLinesLayout.ts'
+import { gates } from '../../../src/stations/tokyo/layout.ts'
 import { paidLifts, publicLifts, tokyoLiftPlan, tokyoLifts } from '../../../src/stations/tokyo/lifts/index.ts'
 import { tokyoManifest } from '../../../src/stations/tokyo/manifest.ts'
+import {
+  undergroundTracks,
+  undergroundTrainState,
+} from '../../../src/stations/tokyo/rail/undergroundProfiles.ts'
 import {
   formatDepClock,
   headlightEnd,
@@ -39,7 +46,6 @@ import {
   TOKYO_FLOOR_NAMES,
   TOKYO_LEVELS,
   TOKYO_SPAWN,
-  gates,
 } from '../../../src/stations/tokyo/station/concourseLayout.ts'
 import { surveySpots } from '../../../src/stations/tokyo/surveySpots.ts'
 import * as w from '../../../src/stations/tokyo/world.ts'
@@ -59,8 +65,8 @@ const makePlayer = async (t, cam = new T.PerspectiveCamera(56, 16 / 9, 0.065, 13
 test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to-3F floor labels', () => {
   assert.deepEqual(w.levels, [...TOKYO_LEVELS])
   assert.deepEqual(w.floorNames, [...TOKYO_FLOOR_NAMES])
-  assert.deepEqual(w.levels, [-6, 0, 6, 10])
-  assert.deepEqual(w.floorNames, ['B1', '1F', '2F', '3F'])
+  assert.deepEqual(w.levels, [-24, -18, -12, -6, 0, 6, 10])
+  assert.deepEqual(w.floorNames, ['B5', 'B4', 'B2', 'B1', '1F', '2F', '3F'])
 
   // 335 m Tatsuno red-brick station building envelope & twin octagonal domes
   assert.equal(MARUNOUCHI_BUILDING.x0, -24)
@@ -97,8 +103,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 60 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 60)
+test('All 107 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 107)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -124,12 +130,21 @@ test('All 60 places have unique trilingual metadata, walkable footing, self-cons
 
   // Ticket-zone coherence: public points never leak paid zones, paid points never leak public landmarks
   for (const p of [
+    { x: -102, y: 0, z: 0 },
     { x: -50, y: 0, z: -80 },
     { x: 92, y: 0, z: -116 },
     { x: 205, y: 0, z: 60 },
+    { x: 196, y: 6, z: 0 },
+    { x: -120, y: -6, z: 0 },
+    { x: -54, y: -6, z: 0 },
     { x: -24, y: -6, z: -60 },
     { x: -26, y: -6, z: 74 },
     { x: 170, y: -6, z: 0 },
+    { x: 178, y: -6, z: -74 },
+    { x: 178, y: -6, z: 74 },
+    { x: 252, y: -6, z: 0 },
+    { x: -42, y: -12, z: 226 },
+    { x: 20, y: -12, z: 249 },
   ]) {
     assert.equal(w.paid(p), false)
     assert.equal(w.paid(w.zone(p)), false, 'public spot leaked paid zone: ' + JSON.stringify(p))
@@ -139,6 +154,11 @@ test('All 60 places have unique trilingual metadata, walkable footing, self-cons
     { x: 98, y: 0, z: -83 },
     { x: 104, y: -6, z: 22 },
     { x: 42, y: -6, z: -20 },
+    { x: 46.5, y: -12, z: 165 },
+    { x: 20, y: -12, z: 226 },
+    { x: -10, y: -18, z: 20 },
+    { x: 28, y: -18, z: 213 },
+    { x: -23, y: -24, z: 0 },
     { x: 9.5, y: 10, z: 0 },
     { x: 137, y: 6, z: 0 },
   ]) {
@@ -171,10 +191,11 @@ test('All 60 places have unique trilingual metadata, walkable footing, self-cons
   assert.equal(matchesPlace(mallPin, false, 'lift', 'gransta tokyo b1f', ''), false)
 })
 
-test('All 10 JR ticket gates have 8 open lanes, 9 blocked housings, accurate paid sides, and zero fare-wall leaks', () => {
-  assert.equal(gates.length, 10)
+test('All 12 JR ticket gates have 8 open lanes, 9 blocked housings, accurate paid sides, and zero fare-wall leaks', () => {
+  assert.equal(gates.length, 12)
   assert.equal(gates.filter((g) => g.y === 0).length, 6)
   assert.equal(gates.filter((g) => g.y === -6).length, 4)
+  assert.equal(gates.filter((g) => g.y === -12).length, 2)
 
   for (const g of gates) {
     const place = pin(g.id)
@@ -198,7 +219,7 @@ test('All 10 JR ticket gates have 8 open lanes, 9 blocked housings, accurate pai
     assert.equal(w.paid(at(-g.sign * 2, 0.81)), false, `${g.id} -sign side must be public`)
   }
 
-  // Negative fare-boundary sweep: NO walkable breach anywhere along 1F or B1 fare lines outside gate lanes
+  // Negative fare-boundary sweep: NO walkable breach anywhere along 1F, B1, or B2 fare lines outside gate lanes
   const leaks = []
   for (const x of [0, 184]) {
     for (let z = -93; z <= 93; z += 0.25) {
@@ -210,11 +231,24 @@ test('All 10 JR ticket gates have 8 open lanes, 9 blocked housings, accurate pai
   for (const [x, z0, z1] of [
     [-8, -90, 90],
     [134, -40, 40],
+    [136, -92, -44],
   ]) {
     for (let z = z0; z <= z1; z += 0.25) {
       if (w.walkY(x, -6, z, 0.3) === -6 && !w.ambience({ x, y: -6, z }, 0).gate) {
         leaks.push(['B1', x, z])
       }
+    }
+  }
+  for (const x of [-24, 68]) {
+    for (let z = 212; z <= 240; z += 0.25) {
+      if (w.walkY(x, -12, z, 0.3) === -12 && !w.ambience({ x, y: -12, z }, 0).gate) {
+        leaks.push(['B2', x, z])
+      }
+    }
+  }
+  for (let x = -24; x <= 68; x += 0.5) {
+    if (w.walkY(x, -12, 241, 0.3) === -12) {
+      leaks.push(['B2-south', x, 241])
     }
   }
   assert.deepEqual(leaks, [], 'fare boundary must have zero leaks outside ticket gate lanes')
@@ -297,13 +331,20 @@ test('All 10 elevated island platforms and 20 tracks obey exact elevations, dead
   }
 })
 
-test('All 10 barrier-free lifts enforce single-fare-zone isolation, opening sides, and reject non-opening calls', () => {
-  assert.equal(tokyoLifts.length, 10)
-  assert.equal(publicLifts.length, 3)
-  assert.equal(paidLifts.length, 7)
+test('All 18 barrier-free lifts enforce single-fare-zone isolation, opening sides, and reject non-opening calls', () => {
+  assert.equal(tokyoLifts.length, 18)
+  assert.equal(publicLifts.length, 6)
+  assert.equal(paidLifts.length, 12)
   assert.deepEqual(
     publicLifts.map((l) => l.id),
-    ['marunouchiNorthLift', 'marunouchiSouthLift', 'yaesuCentralLift'],
+    [
+      'marunouchiNorthLift',
+      'marunouchiSouthLift',
+      'yaesuCentralLift',
+      'grandRoofNorthLift',
+      'marunouchiMetroLift',
+      'keiyoPublicLift',
+    ],
   )
   assert.deepEqual(
     paidLifts.map((l) => l.id),
@@ -315,6 +356,11 @@ test('All 10 barrier-free lifts enforce single-fare-zone isolation, opening side
       'platform910Lift',
       'tohokuShinkansenLift',
       'tokaidoShinkansenLift',
+      'sobuLift',
+      'sobuPlat12Lift',
+      'keiyoTransferLift',
+      'keiyoPlat12Lift',
+      'keiyoPlat34Lift',
     ],
   )
 
@@ -398,15 +444,15 @@ test('All 10 barrier-free lifts enforce single-fare-zone isolation, opening side
     )
   }
 
-  // 2D map liftMarkers exposes all 25 landings across the 4 levels with accurate paid flags
+  // 2D map liftMarkers exposes all 46 landings across the 7 levels with accurate paid flags
   const markers = w.levels.flatMap((y) => liftMarkers(w.tokyoWorld, y))
   assert.equal(markers.length, expectedLandings)
-  assert.equal(markers.length, 25)
-  assert.equal(markers.filter((m) => !m.paid).length, 6)
-  assert.equal(markers.filter((m) => m.paid).length, 19)
+  assert.equal(markers.length, 46)
+  assert.equal(markers.filter((m) => !m.paid).length, 14)
+  assert.equal(markers.filter((m) => m.paid).length, 32)
 })
 
-test('Controller executes all 40 directed lift trips (through & reverse exit) and rejects invalid/non-opening calls', async (t) => {
+test('Controller executes all 78 directed lift trips (through & reverse exit) and rejects invalid/non-opening calls', async (t) => {
   const { c, root, cam } = await makePlayer(t)
   c.toggleRun()
 
@@ -480,9 +526,9 @@ test('Controller executes all 40 directed lift trips (through & reverse exit) an
     }
   }
 
-  assert.equal(totalTrips, 40)
-  assert.equal(throughTrips, 30)
-  assert.equal(reverseTrips, 10)
+  assert.equal(totalTrips, 78)
+  assert.equal(throughTrips, 58)
+  assert.equal(reverseTrips, 20)
 
   // Mid-ride warp cancels cabin isolation cleanly without altering running mode
   const chuo = paidLifts[0]
@@ -509,20 +555,34 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     publicGuide.dispose()
   })
 
-  // 1. Key public-to-public journeys route via North Free Passage / public ramps & lifts with gateCrossings === 0
+  // 1. Key public-to-public journeys (including 2F GrandRoof Deck, First Ave/Yaechika, Metro M17, Gyoko, KITTE & Keiyo B2 public!)
   const publicLandmarks = [
     'marunouchiPlaza',
+    'marunouchiCentralSquare',
     'marunouchiNorthDome',
     'marunouchiSouthDome',
     'northFreePassage',
     'grandRoof',
+    'grandRoofDeck',
+    'grandRoofGardenNorth',
+    'daimaruTokyo2f',
     'yaesuCentralGate',
     'wheelPlaza',
     'marunouchiUgPassage',
+    'metroMarunouchiM17',
+    'gyokoUgGallery',
+    'kitteMarunouchiB1',
     'yaesuUgCentralGate',
+    'tokyoCharacterStreet',
+    'tokyoRamenStreet',
+    'yaechikaMainAve',
+    'keiyoMarunouchiGate',
+    'keiyoYaesuGate',
     'marunouchiNorthLift',
-    'marunouchiSouthLift',
     'yaesuCentralLift',
+    'grandRoofNorthLift',
+    'marunouchiMetroLift',
+    'keiyoPublicLift',
   ]
   for (const fromId of publicLandmarks) {
     for (const toId of publicLandmarks) {
@@ -536,7 +596,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 2. Key paid-to-paid journeys (Chuo 3F <-> Tokaido Shinkansen 2F <-> B1 Silver Bell) have gateCrossings === 0
+  // 2. Key paid-to-paid journeys (Chuo 3F <-> Shinkansen 2F <-> B1 Silver Bell <-> Sobu B5F <-> Keiyo B4F)
   const paidLandmarks = [
     'centralPassage',
     'gransta1f',
@@ -545,15 +605,20 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     'squareZero',
     'silverBell',
     'sobuGateLobby',
+    'sobuB2Hall',
+    'sobuB4Concourse',
+    'sobuTrack1',
+    'sobuTrack4',
+    'keiyoMovingWalkway',
+    'keiyoB2Concourse',
+    'keiyoTrack1',
+    'keiyoTrack4',
     'track1',
-    'track4',
-    'track9',
     'track14',
-    'track19',
     'track20',
-    'track23',
     'chuoLift',
-    'tokaidoShinkansenLift',
+    'sobuLift',
+    'keiyoTransferLift',
   ]
   for (const fromId of paidLandmarks) {
     for (const toId of paidLandmarks) {
@@ -567,7 +632,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 61 anchors (start + 60 places = 3660 directed legs)
+  // 3. Full all-pairs check across all 108 anchors (start + 107 places = 11,556 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -581,9 +646,9 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 3660)
+  assert.equal(legs, 11556)
 
-  // 4. Every lift (3 public + 7 paid) has bidirectional off-mesh navigation links
+  // 4. Every lift (6 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
     for (const from of lift.levels) {
       for (const to of lift.levels) {
@@ -608,7 +673,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     const b = landing(lift, lift.levels.at(-1))
     assert.equal(publicGuide(b)(a).length, 0, `paid lift leaked into public.nav: ${lift.id}`)
   }
-  for (const id of ['centralPassage', 'silverBell', 'track1', 'track14', 'track20']) {
+  for (const id of ['centralPassage', 'silverBell', 'track1', 'track14', 'track20', 'sobuTrack1', 'keiyoTrack1']) {
     assert.equal(
       publicGuide(pin(id))(w.start).length,
       0,
@@ -617,8 +682,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 14 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 14)
+test('All 24 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 24)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -652,8 +717,8 @@ test('All 14 surveySpots stand on valid walkable surfaces clear of obstacles wit
     assert.equal(root.visible, true, `surveySpot ${name} hid player`)
   }
 
-  // Looking straight up inside the 22 m Marunouchi North/South Domes and open platforms stays clear
-  for (const id of ['marunouchiPlaza', 'marunouchiNorthDome', 'marunouchiSouthDome', 'grandRoof', 'track1']) {
+  // Looking straight up inside the 22 m Marunouchi North/South Domes, open plazas, GrandRoof 2F Deck, and platforms stays clear
+  for (const id of ['marunouchiPlaza', 'marunouchiCentralSquare', 'marunouchiNorthDome', 'marunouchiSouthDome', 'grandRoofDeck', 'track1']) {
     const p = pin(id)
     c.warp(p.x, p.y, p.z, Math.PI / 2)
     c.turn(0, -700)
@@ -663,8 +728,8 @@ test('All 14 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 47 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 47)
+test('All 70 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 70)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -891,7 +956,7 @@ test('installTokyoRailHooks() wires live bilingual departures and platform train
   }
 
   // Non-rail landmarks remain undefined
-  for (const id of ['marunouchiPlaza', 'silverBell', 'wheelPlaza']) {
+  for (const id of ['marunouchiPlaza', 'silverBell', 'wheelPlaza', 'grandRoofDeck', 'tokyoCharacterStreet', 'yaechikaMainAve']) {
     assert.equal(w.departures(pin(id), 0, 'zh-CN'), undefined)
     assert.equal(w.departures(pin(id), 0, 'en'), undefined)
   }
@@ -1057,5 +1122,89 @@ test('Tokyo train signs resolve and paint all 20 tracks, coupled Shinkansen spli
     assert.ok(ledMat.map.version > v1, 'LED texture must repaint when activeTrip changes')
   } finally {
     delete globalThis.document
+  }
+})
+
+test('Phase 2 systems: Keiyo B2 moving walkways, interactive benches/seats, and Sobu B5F / Keiyo B4F underground rail', async (t) => {
+  // 1. Keiyo B2 Moving Walkways (6 directional belts along x=37.5 southbound & x=55.5 northbound)
+  assert.equal(keiyoMovingBelts.length, 6)
+  for (const b of keiyoMovingBelts) {
+    const cx = (b.x0 + b.x1) * 0.5
+    const cz = (b.z0 + b.z1) * 0.5
+    assert.equal(w.walkY(cx, b.y, cz, 0.3), b.y, `moving belt ${b.id} center must be walkable`)
+    const [vx, vz] = w.walkwaySpeed({ x: cx, y: b.y, z: cz })
+    assert.equal(vx, 0)
+    assert.equal(vz, b.vz, `moving belt ${b.id} velocity`)
+  }
+  assert.deepEqual(w.walkwaySpeed({ x: 46.5, y: -12, z: 165 }), [0, 0], 'center promenade between belts must be stationary')
+  assert.deepEqual(w.walkwaySpeed({ x: 37.5, y: -6, z: 140 }), [0, 0], 'walkwaySpeed must stay isolated to B2')
+
+  // 2. Interactive seating across GrandRoof 2F, Marunouchi Plaza/Gyoko, First Ave/Yaechika, and Deep Concourses
+  assert.ok(w.seats.length >= 50, 'expected >= 50 interactive seats, got ' + w.seats.length)
+  const seatIds = new Set()
+  for (const s of w.seats) {
+    assert.ok(!seatIds.has(s.id), 'duplicate seat id: ' + s.id)
+    seatIds.add(s.id)
+    assert.equal(w.walkY(s.stand.x, s.stand.y, s.stand.z, 0.25), s.stand.y, `seat stand unwalkable: ${s.id}`)
+    const found = seatAt(w.tokyoWorld, s.stand)
+    assert.ok(found, `seatAt failed at stand of ${s.id}`)
+  }
+  const { c } = await makePlayer(t)
+  const deckSeat = w.seats.find((s) => s.id.startsWith('granroof:'))
+  assert.ok(deckSeat, 'expected GrandRoof 2F bench seat')
+  c.warp(deckSeat.stand.x, deckSeat.stand.y, deckSeat.stand.z)
+  assert.equal(c.toggleSeat(), true, 'player should sit down on GrandRoof 2F bench')
+  for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+  assert.ok(c.seated, 'controller should report seated state')
+  assert.equal(c.toggleSeat(), true, 'player should stand up cleanly from bench')
+  for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+  assert.equal(c.seated, undefined)
+
+  // 3. Deep Underground JR Rail: Sobu B5F (4 N-S through tracks) & Keiyo B4F (4 E-W dead-end west tracks)
+  assert.equal(undergroundTracks.length, 8)
+  for (const ut of undergroundTracks) {
+    const place = pin(ut.placeId)
+    assert.ok(place, 'missing underground track place ' + ut.placeId)
+    for (const locale of ['zh-CN', 'en']) {
+      const board = w.departures(place, 0, locale)
+      assert.ok(board && board.rows.length === 4, `${ut.placeId} ${locale} departures`)
+      for (const row of board.rows) {
+        assert.equal(row.track, ut.trackLabel)
+        assert.match(row.time, /^\d{2}:\d{2}$/)
+        assert.match(row.color, /^#[0-9a-f]{6}$/i)
+      }
+    }
+    // Kinematics & dead-end safety across full cycle
+    let sawStopped = false
+    let sawApproach = false
+    let sawDepart = false
+    for (let sec = 0; sec <= ut.cycleSec; sec += 4) {
+      const st = undergroundTrainState(ut, sec)
+      if (st.phase === 'stopped') sawStopped = true
+      if (st.phase === 'approach') sawApproach = true
+      if (st.phase === 'depart') sawDepart = true
+      if (ut.deadEnd) {
+        assert.ok(st.offset >= 0, `dead-end Keiyo ${ut.placeId} breached west buffer at t=${sec}: offset=${st.offset}`)
+      }
+    }
+    assert.ok(sawStopped && sawApproach && sawDepart, `${ut.placeId} must stop, approach, and depart`)
+
+    // Platform zone() and ambience() resolution on Sobu B5F & Keiyo B4F
+    const waitPos =
+      ut.axis === 'z'
+        ? { x: ut.fixedCoord + ut.platformSide * 3.1, y: ut.y, z: 0 }
+        : { x: 28, y: ut.y, z: ut.fixedCoord + ut.platformSide * 3.1 }
+    assert.equal(w.walkY(waitPos.x, waitPos.y, waitPos.z, 0.35), ut.y, `${ut.placeId} boarding walkable`)
+    assert.equal(w.zone(waitPos).id, ut.placeId, `${ut.placeId} zone resolution`)
+    const amb = w.ambience(waitPos, 0)
+    assert.equal(amb.floor, 'platform')
+    assert.equal(amb.indoor, true)
+    assert.equal(amb.line, ut.lineJp)
+  }
+
+  // Deep concourse hub departure boards (Sobu B4/B2/Lobby & Keiyo B2 Concourse/Moving Walkway)
+  for (const hubId of ['sobuGateLobby', 'sobuB2Hall', 'sobuB4Concourse', 'keiyoMovingWalkway', 'keiyoB2Concourse']) {
+    const board = w.departures(pin(hubId), 0, 'zh-CN')
+    assert.ok(board && board.rows.length === 4, `deep hub ${hubId} departures`)
   }
 })
