@@ -1,6 +1,6 @@
 import type { SurveySpot } from '../../core/station.ts'
 
-// 60 key 4K camera checkpoints covering Marunouchi red-brick exterior, Plaza West & Gyoko-dori,
+// 64 key 4K camera checkpoints covering Marunouchi red-brick exterior, Plaza West & Gyoko-dori,
 // Shin-Maru 7F Terrace, Maru Cube, Marunouchi Nakadori Illumination, OAZO, Brick Square, Tokyo Intl Forum,
 // North/South domes, North Free Passage, 1F/B1F concourses & landmarks, Yaesu GrandRoof 1F/2F Deck,
 // First Avenue & Yaechika Mall, Metro M17 & Gyoko Gallery, KITTE Marunouchi 1F-6F Garden,
@@ -29,6 +29,9 @@ export const surveySpots: readonly SurveySpot[] = [
   ['marunouchi-south-dome', -14, 0, 115, -14, 104, -0.45, 3.4],
   ['tokyo-station-gallery-2f', -11.8, 6, -136, -15.6, -156, -0.06, 3.4],
   ['north-dome-2f-balcony', -14, 6, -120.8, -14, -108, -0.34, 2.6],
+  ['toraya-tokyo-2f', -14.5, 6, -54, -8.5, -66, -0.04, 3.4],
+  ['hotel-imperial-lounge-2f', -10.5, 6, 0, -24, 0, -0.04, 3.6],
+  ['bar-oak-2f', -14.5, 6, 54, -8.5, 66, -0.04, 3.4],
   ['tokyo-station-hotel-1f', -12.0, 0, 141.5, -20.5, 134, -0.06, 3.4],
   ['south-dome-2f-balcony', -14, 6, 120.8, -14, 108, -0.34, 2.6],
   ['north-free-passage', 18, 0, -116, 120, -116, -0.02, 3.8],
@@ -67,4 +70,5 @@ export const surveySpots: readonly SurveySpot[] = [
   ['platform-1-2-chuo', 9.5, 10, 0, -14, -40, 0.04, 3.8],
   ['platform-14-15-shinkansen', 137, 6, 0, 137, -70, -0.03, 3.8],
   ['shinkansen-14-waiting-room', 136.4, 6, -34, 140.4, -52, -0.04, 3.6],
+  ['zero-km-tokaido-shk', 138.2, 6, 108.5, 140, 112, -0.04, 2.8],
 ]

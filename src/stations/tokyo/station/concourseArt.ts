@@ -779,7 +779,14 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   // 1. 1F Paid Concourse Ceiling (y = 5.10 m, LED troughs at y = 4.90 m > cameraCeiling 4.5 m)
   const cuts1f: Box2D[] = []
   for (const r of ramps) {
-    if (r.from.y === 0 && Math.max(r.from.x, r.to.x) < 184.5) cuts1f.push(rampWellCut(r, 0.18, 0.55))
+    if (
+      r.from.y === 0 &&
+      Math.min(r.from.x, r.to.x) > -0.5 &&
+      Math.max(r.from.x, r.to.x) < 184.5 &&
+      Math.abs(r.from.z) <= 93.5
+    ) {
+      cuts1f.push(rampWellCut(r, 0.18, 0.55))
+    }
   }
   for (const lift of tokyoLifts) {
     if (lift.x > 0 && lift.x < 184 && lift.levels.includes(0) && lift.levels.some((lv) => lv > 0)) {
@@ -831,6 +838,18 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   }
 
   // 1F Marunouchi Gate Vestibule Ceilings (flush with cameraCeilings y=4.8, top=6.0; outside Domes!)
+  // Punch exact stairwell openings for the Twin Grand Heritage Staircases in Central Gate Hall!
+  const cghCuts1f: Box2D[] = []
+  for (const r of ramps) {
+    if (
+      r.from.y === 0 &&
+      Math.min(r.from.x, r.to.x) >= -24.5 &&
+      Math.max(r.from.x, r.to.x) <= 0.5 &&
+      Math.abs(r.from.z) <= 26.5
+    ) {
+      cghCuts1f.push(rampWellCut(r, 0.24, 0.72))
+    }
+  }
   for (const v of [
     CONCOURSE_ZONES.centralGateHall,
     CONCOURSE_ZONES.northGateVestibule,
@@ -838,15 +857,29 @@ function buildConcourseArchitecture(b: Batch, atlas: AtlasMeshBuilder) {
   ]) {
     const x0 = v.x0 + 0.5
     const x1 = v.x1 - 0.15
-    const cx = (x0 + x1) * 0.5
-    const cz = (v.z0 + v.z1) * 0.5
-    const w = x1 - x0
-    const d = v.z1 - v.z0
-    b.block(cx, 5.14, cz, w, 0.18, d, 0xe4ddd0, solid)
-    for (let z = v.z0 + 4; z <= v.z1 - 4; z += 6) {
-      b.block(cx, 4.99, z, w - 1.2, 0.11, 0.42, 0x4b4640, steel)
-      b.block(cx, 4.92, z, w - 1.6, 0.034, 0.24, 0xffeed0, glow)
+    const cuts = v === CONCOURSE_ZONES.centralGateHall ? cghCuts1f : []
+    for (const t of subtractBoxes({ x0, z0: v.z0, x1, z1: v.z1 }, cuts)) {
+      b.block((t.x0 + t.x1) * 0.5, 5.14, (t.z0 + t.z1) * 0.5, t.x1 - t.x0, 0.18, t.z1 - t.z0, 0xe4ddd0, solid)
     }
+    for (let z = v.z0 + 4; z <= v.z1 - 4; z += 6) {
+      for (const s of subtractBoxes({ x0: x0 + 0.6, z0: z - 0.21, x1: x1 - 0.6, z1: z + 0.21 }, cuts)) {
+        const len = s.x1 - s.x0
+        if (len < 1.2) continue
+        const scx = (s.x0 + s.x1) * 0.5
+        b.block(scx, 4.99, z, len, 0.11, 0.42, 0x4b4640, steel)
+        b.block(scx, 4.92, z, Math.max(0.4, len - 0.4), 0.034, 0.24, 0xffeed0, glow)
+      }
+    }
+  }
+  for (const c of cghCuts1f) {
+    const cx = (c.x0 + c.x1) * 0.5
+    const cz = (c.z0 + c.z1) * 0.5
+    const w = c.x1 - c.x0
+    const d = c.z1 - c.z0
+    b.block(cx, 5.02, c.z0, w + 0.18, 0.24, 0.14, 0x4b4640, steel)
+    b.block(cx, 5.02, c.z1, w + 0.18, 0.24, 0.14, 0x4b4640, steel)
+    b.block(c.x0, 5.02, cz, 0.14, 0.24, d, 0x4b4640, steel)
+    b.block(c.x1, 5.02, cz, 0.14, 0.24, d, 0x4b4640, steel)
   }
 
   // 2. 1F North Free Passage (x in [0, 184], z in [-124, -108]) — Corridor Walls, Lockers, Murals, Ceiling

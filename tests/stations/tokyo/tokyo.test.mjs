@@ -112,8 +112,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 177 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 177)
+test('All 184 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 184)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -748,7 +748,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 167 anchors (start + 166 places = 27,722 directed legs)
+  // 3. Full all-pairs check across all 185 anchors (start + 184 places = 34,040 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -762,7 +762,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 31506)
+  assert.equal(legs, 34040)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -798,8 +798,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 60 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 60)
+test('All 64 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 64)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -863,8 +863,8 @@ test('All 60 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 91 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 91)
+test('All 93 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 93)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -1431,8 +1431,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 24 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 24 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 24)
+  // 2. 26 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 26)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1692,6 +1692,58 @@ test('Phase 10 Tokyo Metro 6-Station Underground Network, Otemachi Forest & Walk
   for (const prefix of ['metro:otemachiForestN:', 'tokiwabashi:terrace2fTorch:']) {
     const seat = w.seats.find((s) => s.id.startsWith(prefix))
     assert.ok(seat, 'missing Phase 10 seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
+})
+
+test('Phase 11 Marunouchi 1914 2F Grand Heritage Spine, Walkable 1F Shinkansen Waiting Lounge & 0 km Railway Milestones', async (t) => {
+  // 1. All 5 Marunouchi 2F spine landmarks stay strictly public (paid: false) with wood/carpet indoor acoustics
+  for (const id of [
+    'hotelImperialLounge2f',
+    'torayaTokyo2f',
+    'barOakTokyo2f',
+    'northDomeSouthBalcony2f',
+    'southDomeNorthBalcony2f',
+  ]) {
+    const p = pin(id)
+    assert.ok(p, 'missing Phase 11 public place ' + id)
+    assert.equal(w.paid(p), false, `${id} must be public`)
+    assert.equal(w.ambience(p, 0).indoor, true, `${id} indoor acoustics`)
+    assert.equal(w.ambience(p, 0).floor, 'wood', `${id} parquet/carpet footsteps`)
+  }
+  assert.ok(w.ambience(pin('torayaTokyo2f'), 0).dining > 0, 'Toraya Tokyo 2F tea salon dining cue')
+  assert.ok(w.ambience(pin('barOakTokyo2f'), 0).dining > 0, 'Bar Oak 2F lounge dining cue')
+
+  // 2. Walkable 1F Tokaido Shinkansen Grand Waiting Lounge & Tokaido Shinkansen 0 km Monument stay strictly paid
+  const lounge1f = pin('shinkansenWaitingLounge1f')
+  const zeroKm = pin('zeroKmTokaidoMonument')
+  assert.ok(lounge1f && zeroKm)
+  assert.equal(w.paid(lounge1f), true)
+  assert.equal(w.paid(zeroKm), true)
+  assert.equal(w.zone(lounge1f).id, 'shinkansenWaitingLounge1f')
+  assert.equal(w.zone(zeroKm).id, 'zeroKmTokaidoMonument')
+
+  // 3. Continuous 186 m 2F heritage walk: North Dome South Balcony <-> Toraya <-> Imperial Lounge <-> Bar Oak <-> South Dome North Balcony (0 gates!)
+  const publicGuide = await makeGuide({ ...w.tokyoWorld, paid: () => false }, readNav)
+  t.after(() => publicGuide.dispose())
+  const spineWalk = publicGuide(pin('southDomeNorthBalcony2f'))(pin('northDomeSouthBalcony2f'))
+  assert.ok(spineWalk.length > 0, 'expected continuous 186 m 2F spine route between North and South Dome inner balconies')
+  assert.equal(routeSummary(w.tokyoWorld, spineWalk).gateCrossings, 0)
+
+  // 4. Expanded interactive seating across Toraya, Imperial Lounge, Bar Oak & 1F Shinkansen Lounge (316+ total seats!)
+  assert.ok(w.seats.length >= 316, 'expected >= 316 interactive seats across Phases 2-11, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('spine:imperialNorth:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('lounge:shk1fNorth:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['spine:imperialNorth:', 'lounge:shk1fNorth:']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing Phase 11 seat ' + prefix)
     c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
     assert.equal(c.toggleSeat(), true)
     for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)

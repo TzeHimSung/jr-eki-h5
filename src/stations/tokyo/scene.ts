@@ -14,6 +14,7 @@ import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
 import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumArt.ts'
+import { marunouchiSpineArt } from './districts/marunouchi/marunouchiSpineArt.ts'
 import { stationHeritageArt } from './districts/marunouchi/stationHeritageArt.ts'
 import { tokiaArt } from './districts/marunouchi/tokiaArt.ts'
 import { tokiwabashiTerraceArt } from './districts/north/tokiwabashiTerraceArt.ts'
@@ -74,6 +75,7 @@ export async function buildScene(
   const updateNakadoriOazoForum = nakadoriOazoForumArt(scene)
   const updateTokia = tokiaArt(scene)
   const updateHeritage = stationHeritageArt(scene)
+  const updateMarunouchiSpine = marunouchiSpineArt(scene)
   const updateImperialWest = imperialWestArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
@@ -112,6 +114,7 @@ export async function buildScene(
     updateNakadoriOazoForum(position)
     updateTokia(position)
     updateHeritage(position)
+    updateMarunouchiSpine(position)
     updateImperialWest(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
