@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { shaderQueue } from './shaderQueue.ts'
 import { withStationPCF } from './shadows.ts'
+import { withStationSpecularAA } from './specularAA.ts'
 import { indirectLight, gatherBounce } from './indirect.ts'
 import { localProbe, sampleProbe } from './localProbe.ts'
 import { floorReflection } from './floorReflection.ts'
@@ -168,12 +169,22 @@ export function film(
     toneMapped: false,
     uniforms: { source: { value: hdr.texture }, pixel: { value: pixel } },
     fragmentShader: `varying vec2 v;uniform sampler2D source;uniform vec2 pixel;
-    vec3 brightTap(vec2 uv){return max(texture2D(source,uv).rgb-vec3(1.06),vec3(0.));}
+    // Soft-knee bloom extraction + Karis inverse-luminance weighting prevents isolated
+    // sub-pixel HDR glow strips and specular sparks from pumping mip 1/3/5 bloom halos.
+    vec3 softBright(vec2 uv){
+      vec3 c=min(max(texture2D(source,uv).rgb,vec3(0.)),vec3(6.));
+      float br=max(c.r,max(c.g,c.b));
+      float knee=.45;
+      float soft=clamp(br-1.05+knee,0.,2.*knee);
+      soft=(soft*soft)/(4.*knee+1e-5);
+      return c*(max(soft,br-1.05)/max(br,1e-4));
+    }
+    float karis(vec3 c){return 1./(1.+dot(c,vec3(.2126,.7152,.0722)));}
     void main(){
-      // Cover the entire 4x4 footprint of each quarter-resolution pixel.
       vec2 d=vec2(pixel.x,-pixel.y);
-      vec3 c=brightTap(v+pixel)+brightTap(v-pixel)+brightTap(v+d)+brightTap(v-d);
-      gl_FragColor=vec4(.25*c,1.);}`,
+      vec3 a=softBright(v+pixel),b=softBright(v-pixel),c=softBright(v+d),e=softBright(v-d);
+      float wa=karis(a),wb=karis(b),wc=karis(c),we=karis(e);
+      gl_FragColor=vec4((a*wa+b*wb+c*wc+e*we)/max(wa+wb+wc+we,1e-4),1.);}`,
   })
   const grade = new T.ShaderMaterial({
     ...common,
@@ -216,6 +227,7 @@ export function film(
     ${gatherBounce}
     ${sampleProbe}
     float depthKey(float z){return -log2(max(nearWeight(z),.00001526))/16.;}
+    vec3 mapSrgb(vec3 hdr){return sRGBTransferOETF(vec4(ACESFilmicToneMapping(hdr),1.)).rgb;}
     void main(){
       vec4 base=texture2D(source,v);
       float z=texture2D(depthMap,v).r;
@@ -228,30 +240,39 @@ export function film(
         if(probeStrength>0.) hit+=(1.-hit.a)*localLight(v,z,blur);
         c+=polish*(hit.rgb-hit.a*c);
       }
-      c*=mix(.45,1.,texture2D(ao,v).r);
-      c+=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
+      float aoVal=mix(.45,1.,texture2D(ao,v).r);
+      vec3 bloom=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
+      c=c*aoVal+bloom;
       #ifdef HDR_HANDOFF
         // Keep linear HDR before ACES tone mapping for FSR 3.1 temporal accumulation.
         // Store SSR floor reactivity in alpha so polished floor reflections never ghost.
         float ssrReactive = smoothstep(.04, .34, polish) * .65;
         gl_FragColor=vec4(max(c, vec3(0.)), ssrReactive);
       #elif defined(OPAQUE_NATIVE)
-        vec3 current=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
+        vec3 current=mapSrgb(c);
         gl_FragColor=vec4(current,1.);
       #else
-        vec3 current=sRGBTransferOETF(vec4(ACESFilmicToneMapping(c),1.)).rgb;
-        vec3 limit=.013+min(vec3(.24),fwidth(current)*.62);
+        vec3 current=mapSrgb(c);
         if(reuse && nearWeight(z)>0.){
           vec4 old=reproject*vec4(v*2.-1.,clipDepth(z),1.);
           vec3 ndc=old.xyz/max(old.w,.0001);
           vec3 p=vec3(ndc.xy*.5+.5,bufferDepth(ndc.z));
           float motion=length((p.xy-v)/pixel);
-          if(old.w>0. && all(greaterThan(p,vec3(0.))) && all(lessThan(p,vec3(1.))) && motion<40.){
+          if(old.w>0. && all(greaterThan(p,vec3(0.))) && all(lessThan(p,vec3(1.))) && motion<36.){
             vec4 sampleOld=textureLod(previous,p.xy,0.);
-            float matches=1.-smoothstep(.003,.010,abs(depthKey(p.z)-sampleOld.a));
-            float weight=.66*matches*smoothstep(.01,.22,motion)*(1.-smoothstep(6.,40.,motion));
-            if(polish>0.) weight=.62*matches*(1.-smoothstep(3.,24.,motion));
-            current+=weight*clamp(sampleOld.rgb-current,-limit,limit);
+            float matches=1.-smoothstep(.003,.012,abs(depthKey(p.z)-sampleOld.a));
+            // 5-tap cross neighborhood envelope in sRGB prevents sub-pixel mullion/glow
+            // shimmer during slow pans while rejecting ghosting on moving edges.
+            vec3 nN=mapSrgb(texture2D(source,v+vec2(0.,pixel.y)).rgb*aoVal+bloom);
+            vec3 nS=mapSrgb(texture2D(source,v-vec2(0.,pixel.y)).rgb*aoVal+bloom);
+            vec3 nW=mapSrgb(texture2D(source,v-vec2(pixel.x,0.)).rgb*aoVal+bloom);
+            vec3 nE=mapSrgb(texture2D(source,v+vec2(pixel.x,0.)).rgb*aoVal+bloom);
+            vec3 lo=min(current,min(min(nN,nS),min(nW,nE)))-vec3(.018);
+            vec3 hi=max(current,max(max(nN,nS),max(nW,nE)))+vec3(.018);
+            vec3 clampedOld=clamp(sampleOld.rgb,lo,hi);
+            float weight=.72*matches*smoothstep(.002,.08,motion)*(1.-smoothstep(8.,36.,motion));
+            if(polish>0.) weight=.65*matches*(1.-smoothstep(3.,24.,motion));
+            current=mix(current,clampedOld,weight);
           }
         }
         gl_FragColor=vec4(current,depthKey(z));
@@ -376,7 +397,7 @@ export function film(
         occlusion.setSize(Math.max(1, w >> shift), Math.max(1, h >> shift))
       }
       renderer.setRenderTarget(hdr)
-      withStationPCF(() => renderer.render(scene, camera))
+      withStationPCF(() => withStationSpecularAA(() => renderer.render(scene, camera)))
       if (reactive) reactive.render(renderer, w, h)
       grade.uniforms.useBounce.value = ssgi && !fast
       if (grade.uniforms.useBounce.value) {
@@ -416,6 +437,7 @@ export function film(
       if (external) {
         // WebGPU Native pass-through: keep MSAA in full effects, FXAA in fast effects.
         const filter = fast
+        antialias.uniforms.subpixel.value = 1
         renderer.setRenderTarget(filter ? display : null)
         quad.material = grade
         quad.render(renderer)
@@ -424,6 +446,7 @@ export function film(
         return
       }
       // WebGL 2 native path.
+      antialias.uniforms.subpixel.value = fast ? 1 : 0.65
       reprojection.copy(previousVP).multiply(camera.matrixWorld).multiply(camera.projectionMatrixInverse)
       grade.uniforms.reuse.value =
         valid &&

@@ -14,6 +14,7 @@ struct Constants {
   cameraPlanes: vec4f, // near, far, ratioX, ratioY
   tileInfo: vec4f,
   lumaParams: vec4f,
+  prevJitterAndCfg: vec4f,
 }
 
 struct FrameInfo {
@@ -178,12 +179,13 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   let upsampledYcc = clamp(rgbToYCoCg(upsampled), minYcc, maxYcc);
   upsampled = yCoCgToRgb(upsampledYcc);
 
-  // Sample dilated motion vector, masks and stability at unjittered render UV.
-  let dData = textureSampleLevel(dilatedData, linearClamp, outUv, 0.0);
+  // Sample dilated motion vector, masks and stability aligned to the jittered render grid.
+  let renderUv = clamp(outUv - jitter * cfg.invSizes.xy, vec2f(0.0), vec2f(1.0));
+  let dData = textureSampleLevel(dilatedData, linearClamp, renderUv, 0.0);
   let mv = dData.xy;
   let reactive = dData.z;
   let transparency = dData.w;
-  let stab = textureSampleLevel(stabilityTex, linearClamp, outUv, 0.0);
+  let stab = textureSampleLevel(stabilityTex, linearClamp, renderUv, 0.0);
   let instability = stab.r;
   let shadingChange = stab.g;
   let disocclusion = stab.b;
@@ -205,56 +207,101 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     let rawHist = sampleHistoryCatmullRom(prevUv, cfg.sizes.zw, cfg.invSizes.zw);
     let histPerc = toPerceptual(rawHist.rgb, expScale);
     let prevLock = textureSampleLevel(prevLockStatus, linearClamp, prevUv, 0.0);
+    let histYcc = rgbToYCoCg(histPerc);
+    let cameraMoved = cfg.prevJitterAndCfg.z;
+
+    // Compute motion length in output pixels.
+    let motionPx = length(mv * cfg.sizes.zw);
+    let motionDamp = 1.0 - smoothstep(14.0, 96.0, motionPx);
+
+    // Change-gated reactivity: LED departure boards, clocks, digital signage and SSR
+    // reflections should reject history when their content actually updates (shadingChange
+    // or history outside the local neighborhood) or shifts during camera motion, while
+    // converging smoothly across all 18 Halton phases when static and unchanged.
+    // Alternating stationary Halton jitter (high instability, zero camera/object motion)
+    // is damped so thin reactive grids (e.g. distant water curtain) do not self-reset.
+    let colorOutsideBox = length(histYcc - clamp(histYcc, minYcc - vec3f(0.015), maxYcc + vec3f(0.015)));
+    let jitterOscDamp = 1.0 - 0.85 * instability * (1.0 - cameraMoved) * (1.0 - smoothstep(0.05, 0.4, motionPx));
+    let reactiveActivity = clamp(
+      max(
+        shadingChange * 1.8 * jitterOscDamp,
+        max(
+          smoothstep(0.05, 0.18, colorOutsideBox) * jitterOscDamp,
+          smoothstep(0.35, 2.2, motionPx) * 0.70 * cameraMoved,
+        ),
+      ),
+      0.0,
+      1.0,
+    );
+    let effReactive = reactive * reactiveActivity;
+    let staticFactor = (1.0 - disocclusion) * (1.0 - effReactive) * (1.0 - smoothstep(0.4, 3.0, motionPx));
+    let pureStatic = (1.0 - cameraMoved) * (1.0 - disocclusion) * (1.0 - effReactive) * (1.0 - smoothstep(0.05, 0.4, motionPx));
 
     // Variance clipping in YCoCg space.
     let mean = m1 / 9.0;
     let variance = max(m2 / 9.0 - mean * mean, vec3f(0.0));
     let stddev = sqrt(variance);
 
-    // Broaden clipping slightly for locked thin lines, tighten for reactive/unstable/shading-changed pixels.
+    // Keep thin-feature lock intact behind stationary/slow-panning glass, and broaden
+    // variance clipping on locked/oscillating static thin lines so alternating Halton
+    // phases converge smoothly instead of chopping bright strips behind dark mullions.
     let prevLife = prevLock.r;
-    let effectiveLock = max(prevLife * (1.0 - disocclusion) * (1.0 - transparency), newLock);
-    let gamma = mix(1.05, 1.65, effectiveLock)
-      * (1.0 - 0.45 * reactive)
-      * (1.0 - 0.30 * shadingChange)
-      * (1.0 + 0.35 * instability);
-    let boxLo = max(minYcc - vec3f(0.008), mean - gamma * stddev);
-    let boxHi = min(maxYcc + vec3f(0.008), mean + gamma * stddev);
+    let transLockDecay = transparency * smoothstep(0.8, 3.0, motionPx);
+    let effectiveLock = max(prevLife * (1.0 - disocclusion) * (1.0 - 0.70 * transLockDecay), newLock);
+    let thinOrUnstable = max(effectiveLock, instability);
+    let gamma = mix(1.15, 2.35, max(thinOrUnstable, staticFactor * 0.65))
+      * (1.0 - 0.45 * effReactive)
+      * (1.0 - 0.25 * shadingChange * (1.0 - staticFactor * 0.70));
+    let pad = mix(0.008, 0.035, staticFactor * thinOrUnstable);
+    let boxLo = max(minYcc - vec3f(pad), mean - gamma * stddev);
+    let boxHi = min(maxYcc + vec3f(pad), mean + gamma * stddev);
 
-    let histYcc = rgbToYCoCg(histPerc);
     let clippedYcc = clamp(histYcc, boxLo, boxHi);
     let clipDist = length(histYcc - clippedYcc);
     let clippedPerc = yCoCgToRgb(clippedYcc);
 
-    // Compute motion length in output pixels.
-    let motionPx = length(mv * cfg.sizes.zw);
-    let motionDamp = 1.0 - smoothstep(12.0, 96.0, motionPx);
-    // Transparency unlocks history protection & damps moving overlaps, while
-    // allowing stationary glass edges to converge smoothly via Halton TAAU.
-    let movingTranspDamp = 1.0 - 0.60 * transparency * smoothstep(0.25, 2.0, motionPx);
+    // Transparency damps moving parallax overlaps while allowing stationary & slow-pan
+    // mullions/lights behind glazing to converge smoothly via Halton TAAU.
+    let movingTranspDamp = 1.0 - 0.55 * transparency * smoothstep(0.8, 3.5, motionPx);
 
-    // Accumulation factor: scale-aware steady-state sample count (matches FSR 3.1 convergence).
-    let maxAccum = clamp(8.0 * ratio * ratio, 8.0, 64.0);
-    let prevAccum = rawHist.a * maxAccum * (1.0 - disocclusion) * (1.0 - 0.85 * reactive);
+    // Accumulation factor: scale-aware steady-state sample count (full Halton cycle convergence).
+    let maxAccum = clamp(12.0 * ratio * ratio, 12.0, 72.0);
+    let prevAccum = rawHist.a * maxAccum * (1.0 - disocclusion) * (1.0 - 0.85 * effReactive);
+    // Gate steady-state sub-pixel stabilization until enough Halton samples have accumulated
+    // so initial frames converge rapidly instead of locking frame-0 single-phase bias.
+    let accumReady = smoothstep(4.0, 14.0, prevAccum);
+
+    // On purely stationary sub-pixel features (e.g. bright ceiling strips peeking behind
+    // dark mullions), gently relax hard box clipping once converged while maintaining a
+    // ~5% per-frame refresh so all 18 Halton phases average cleanly without freezing.
+    let subpixelRelax = pureStatic * accumReady * clamp(max(instability, effectiveLock * 0.65), 0.0, 1.0) * 0.78;
+    let targetHistPerc = mix(clippedPerc, histPerc, subpixelRelax);
+
     let sampleWeight = mix(0.25, 1.0, sampleCoverage)
-      * (1.0 + 2.5 * reactive)
-      * (1.0 + 1.5 * shadingChange)
-      * (1.0 - 0.45 * instability);
+      * (1.0 + 2.5 * effReactive)
+      * (1.0 + 1.2 * shadingChange * (1.0 - staticFactor * 0.75))
+      * (1.0 - 0.55 * instability * accumReady * (1.0 - effReactive));
 
+    let clipPenalty = smoothstep(0.08, 0.28, clipDist) * (1.0 - 0.70 * max(instability, staticFactor));
     let historyFactor = (prevAccum / max(prevAccum + sampleWeight, 1e-4))
       * (1.0 - disocclusion)
-      * (1.0 - 0.90 * reactive)
+      * (1.0 - 0.90 * effReactive)
       * movingTranspDamp
-      * mix(0.65, 1.0, motionDamp)
-      * (1.0 - smoothstep(0.06, 0.25, clipDist) * (1.0 - 0.5 * instability));
+      * mix(0.72, 1.0, motionDamp)
+      * (1.0 - clipPenalty);
 
-    // When luma instability is high (flickering railings/cables), bias gently toward
-    // the variance-clipped temporal average so oscillation converges smoothly.
-    let stableBlend = clamp(historyFactor + instability * 0.22 * (1.0 - disocclusion) * (1.0 - reactive), 0.0, 0.96);
-    finalPerc = mix(upsampled, clippedPerc, stableBlend);
+    // When luma instability is high (flickering mullions/trusses/cables), bias smoothly
+    // toward the variance-clipped temporal average so all Halton phases integrate cleanly.
+    let maxBlend = mix(0.935, 0.955, staticFactor);
+    let stableBlend = clamp(
+      historyFactor + instability * 0.20 * accumReady * (1.0 - disocclusion) * (1.0 - effReactive),
+      0.0,
+      maxBlend,
+    );
+    finalPerc = mix(upsampled, targetHistPerc, stableBlend);
 
-    newAccum = clamp((prevAccum * (1.0 - 0.5 * reactive) + sampleWeight) / maxAccum, 1.0 / maxAccum, 1.0);
-    lockLife = clamp(effectiveLock * 0.92 + newLock * 0.15 - clipDist * 1.5, 0.0, 1.0);
+    newAccum = clamp((prevAccum * (1.0 - 0.5 * effReactive) + sampleWeight) / maxAccum, 1.0 / maxAccum, 1.0);
+    lockLife = clamp(effectiveLock * 0.94 + newLock * 0.16 - clipDist * 1.2 * (1.0 - staticFactor * 0.5), 0.0, 1.0);
     lockTrust = clamp(prevLock.g * 0.9 + (1.0 - disocclusion) * 0.1, 0.0, 1.0);
   }
 

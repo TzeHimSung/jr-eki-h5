@@ -11,6 +11,7 @@ struct Constants {
   cameraPlanes: vec4f,
   tileInfo: vec4f,
   lumaParams: vec4f,
+  prevJitterAndCfg: vec4f,
 }
 
 @group(0) @binding(0) var<uniform> cfg: Constants;
@@ -100,8 +101,10 @@ fn srgbOetf(c: vec3f) -> vec3f {
     let range = vec4f(luma(n), luma(e), luma(w), luma(s));
     let high = max(lc, max(max(range.x, range.y), max(range.z, range.w)));
     let low = min(lc, min(min(range.x, range.y), min(range.z, range.w)));
-    let noise = saturate(abs(luma(ring) * 0.25 - lc) / max(high - low, 1e-6));
-    let lobe = -coeff * sharpness * (1.0 - 0.5 * noise);
+    let contrastSpan = high - low;
+    let noise = saturate(abs(luma(ring) * 0.25 - lc) / max(contrastSpan, 1e-6));
+    let fireflyDamp = mix(1.0, 0.35, smoothstep(0.32, 0.72, contrastSpan));
+    let lobe = -coeff * sharpness * (1.0 - 0.60 * noise) * fireflyDamp;
     let sharpened = saturate((c + lobe * ring) / (1.0 + 4.0 * lobe));
     hdr = fromRcasDomain(sharpened);
   }
