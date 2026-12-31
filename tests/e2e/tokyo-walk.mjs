@@ -140,7 +140,12 @@ export async function verifyTokyoWalk(page, shot) {
   assert.ok(await page.isVisible('[data-place=shinkansenWaitingRoom14]'))
   await page.fill('#search', '邮筒')
   assert.ok(await page.isVisible('[data-place=kitteHeritagePostbox]'))
+  await page.fill('#search', '大手町')
+  assert.ok(await page.isVisible('[data-place=otemachiMegaHubB1]'))
+  assert.ok(await page.isVisible('[data-place=otemachiForest1f]'))
+  await page.fill('#search', '锦鲤池观景露台')
+  assert.ok(await page.isVisible('[data-place=tokyoTorchTerrace2f]'))
   await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => walk.mode), 'play')
-  console.log('Tokyo live walk: KITTE 6F lift, Hotel & Shinkansen waiting room seating, 2F Dome balcony, Wadakura Moat & Keiyo walkway PASS')
+  console.log('Tokyo live walk: KITTE 6F lift, Hotel & Shinkansen waiting room seating, 2F Dome balcony, Wadakura Moat, Otemachi/Torch Terrace & Keiyo walkway PASS')
 }

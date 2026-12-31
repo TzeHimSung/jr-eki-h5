@@ -91,6 +91,8 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { imperialWestArt },
     { yaesuEastArt },
     { torchNihombashiArt },
+    { tokiwabashiTerraceArt },
+    { metroInterchangeArt },
     { deepLinesArt },
     { tokyoLiftArt },
     { railNetwork },
@@ -119,6 +121,8 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./districts/marunouchi/imperialWestArt.ts'),
     import('./districts/yaesu/yaesuEastArt.ts'),
     import('./districts/north/torchNihombashiArt.ts'),
+    import('./districts/north/tokiwabashiTerraceArt.ts'),
+    import('./districts/underground/metroInterchangeArt.ts'),
     import('./districts/underground/deepLinesArt.ts'),
     import('./lifts/liftArt.ts'),
     import('./rail/trains.ts'),
@@ -150,6 +154,8 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateImperialWest = imperialWestArt(section('imperial palace wadakura & terrace'))
   const updateYaesuEast = yaesuEastArt(section('yaesu east redevelopment'))
   const updateTorchNorth = torchNihombashiArt(section('nihombashi & tokyo torch'))
+  const updateTokiwabashi = tokiwabashiTerraceArt(section('tokiwabashi tower terrace'))
+  const updateMetroInterchange = metroInterchangeArt(section('metro 6-station interchange'))
   const updateDeepLines = deepLinesArt(section('deep underground lines'))
   const updateLifts = tokyoLiftArt(section('lifts'))
   platformRoofs(section('platform roofs'))
@@ -178,6 +184,8 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateImperialWest(p)
     updateYaesuEast(p)
     updateTorchNorth(p)
+    updateTokiwabashi(p)
+    updateMetroInterchange(p)
     updateDeepLines(0, p)
     updateLifts(0, p)
     updatePlatformAmenities(p)

@@ -121,9 +121,11 @@ function bakeFloor(y: number, bounds: T.Box3) {
       for (let wz = -96; wz <= 116; wz += 24) wash(305, wz, 13, '#ffe8c870')
       wash(342, -52, 22, '#fff0d8b0')
       wash(342, 54, 22, '#fff0d8b0')
-      // Nihombashi Exit, Sapia Tower, & TOKYO TORCH Park Koi Pond warm plaza washes
+      // Nihombashi Exit, Sapia Tower, TOKYO TORCH Park Koi Pond, Otemachi Forest & Tokiwabashi 1F Lobby warm washes
       for (let wz = -342; wz <= -146; wz += 26) wash(218, wz, 16, '#ffe4be74')
       wash(221, -296, 18, '#ffdfb096')
+      wash(268, -304, 24, '#ffe6b8b0')
+      wash(-172, -202, 24, '#d8f2d896')
     }
 
     if (y === -6) {
@@ -152,6 +154,13 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-102, 216, 24, '#e8f4ffa8')
       wash(342, -52, 22, '#e6f4ffa8')
       wash(342, 54, 22, '#e6fff4a8')
+      // Phase 10 Tokyo Metro 6-Station B1 Mega-Interchange washes (Otemachi, Nijubashimae C10, Yurakucho Y18, Nihombashi, Kyobashi)
+      wash(-168, -216, 28, '#ddf0ffb8')
+      wash(-170, 130, 26, '#d4ffeeb0')
+      wash(-160, 196, 22, '#ffeed4a8')
+      wash(-110, 260, 24, '#fff2c8b0')
+      wash(336, -96, 24, '#ffe8c4b0')
+      wash(336, 98, 24, '#ffe2b8b0')
     }
 
     if (y === -12) {
@@ -837,6 +846,24 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.48,.37,.28),vec3(.60,.47,.36),oTone);
       glaze=.34;
       grout=.52;
+      trim=0.;
+    }else if(groundPos.x>=246. && groundPos.y<= -280.){
+      // Tokiwabashi Tower 2F TOKYO TORCH Terrace: warm cedar timber planks on open-air West Deck, dark walnut-stone indoors!
+      vec2 p=groundPos;
+      if(p.x<262.){
+        tile=p/vec2(.28,1.85);
+        tile.y+=.45*mod(floor(tile.x),2.);
+        float grain=fract(dot(floor(tile),vec2(.537,.719)));
+        diffuseColor.rgb*=mix(vec3(.74,.55,.38),vec3(.92,.71,.50),grain);
+        glaze=.14;
+        grout=.72;
+      }else{
+        tile=p/vec2(.88,.88);
+        float tTone=fract(dot(floor(tile),vec2(.419,.731)));
+        diffuseColor.rgb*=vec3(.88,.84,.78)*(.95+.08*tTone);
+        glaze=.52;
+        grout=.42;
+      }
       trim=0.;
     }else if(groundPos.x>=300.){
       // TOFROM YAESU 2F Lounge & Tokyo Midtown Yaesu 2F Yaesu Public: loft timber-stone tiles

@@ -6,7 +6,9 @@ import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
 import { nakadoriOazoForumPlaces } from './districts/marunouchi/nakadoriOazoForumLayout.ts'
 import { stationHeritagePlaces } from './districts/marunouchi/stationHeritageLayout.ts'
 import { tokiaPlaces } from './districts/marunouchi/tokiaLayout.ts'
+import { tokiwabashiTerracePlaces } from './districts/north/tokiwabashiTerraceLayout.ts'
 import { torchNorthPlaces } from './districts/north/torchNihombashiLayout.ts'
+import { metroInterchangePlaces } from './districts/underground/metroInterchangeLayout.ts'
 import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
 import { firstAvePlaces } from './districts/underground/firstAvenueYaechikaLayout.ts'
 import { daimaruPlaces } from './districts/yaesu/daimaruLayout.ts'
@@ -500,6 +502,8 @@ export const places: Place[] = [
   ...stationHeritagePlaces,
   ...imperialWestPlaces,
   ...torchNorthPlaces,
+  ...tokiwabashiTerracePlaces,
+  ...metroInterchangePlaces,
   ...deepPlaces,
   ...platformAmenitiesPlaces,
   ...tokyoLiftPlan.pins,

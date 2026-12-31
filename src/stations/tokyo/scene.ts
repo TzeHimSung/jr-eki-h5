@@ -16,9 +16,11 @@ import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
 import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumArt.ts'
 import { stationHeritageArt } from './districts/marunouchi/stationHeritageArt.ts'
 import { tokiaArt } from './districts/marunouchi/tokiaArt.ts'
+import { tokiwabashiTerraceArt } from './districts/north/tokiwabashiTerraceArt.ts'
 import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
 import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
+import { metroInterchangeArt } from './districts/underground/metroInterchangeArt.ts'
 import { daimaruArt } from './districts/yaesu/daimaruArt.ts'
 import { granTokyoSouthArt } from './districts/yaesu/granTokyoSouthArt.ts'
 import { yaesuDeckArt } from './districts/yaesu/yaesuDeckArt.ts'
@@ -75,6 +77,8 @@ export async function buildScene(
   const updateImperialWest = imperialWestArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
+  const updateTokiwabashi = tokiwabashiTerraceArt(scene)
+  const updateMetroInterchange = metroInterchangeArt(scene)
   const updateDeepLines = deepLinesArt(scene)
   enqueueShaders()
 
@@ -111,6 +115,8 @@ export async function buildScene(
     updateImperialWest(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
+    updateTokiwabashi(position)
+    updateMetroInterchange(position)
     updateDeepLines(time, position)
     updatePlatformAmenities(position)
     updateRail(time, position)

@@ -170,7 +170,7 @@ export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': '皇居外苑・和田仓喷水公园', en: 'Imperial Palace · Wadakura' }, -340, 0],
   [{ 'zh-CN': '丸之内露台 · 二重桥广场', en: 'Terrace · Nijubashi Sq' }, -232, -64],
   [{ 'zh-CN': '丸之内仲通', en: 'Marunouchi Nakadori' }, -204, 0],
-  [{ 'zh-CN': '丸之内 OAZO', en: 'Marunouchi OAZO' }, -168, -158],
+  [{ 'zh-CN': '丸之内 OAZO · 大手町之森', en: 'OAZO · Otemachi Forest' }, -168, -196],
   [{ 'zh-CN': '新丸大厦 · 7F 露台', en: 'Shin-Maru · 7F Terrace' }, -168, -62],
   [{ 'zh-CN': '丸大厦 · Maru Cube', en: 'Marubiru · Maru Cube' }, -168, 62],
   [{ 'zh-CN': '三菱一号馆 · 国际论坛', en: 'Ichigokan · Intl Forum' }, -136, 218],
@@ -183,7 +183,7 @@ export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': 'GranTokyo 南塔', en: 'GranTokyo South' }, 255, 100],
   [{ 'zh-CN': '八重洲地下街', en: 'Yaechika Mall' }, 258, -28],
   [{ 'zh-CN': 'TOFROM · 中城八重洲', en: 'TOFROM · Midtown Yaesu' }, 342, 0],
-  [{ 'zh-CN': 'TOKYO TORCH Park', en: 'TOKYO TORCH Park' }, 221, -296],
+  [{ 'zh-CN': 'TOKYO TORCH · 常盘桥', en: 'TOKYO TORCH · Tokiwabashi' }, 240, -300],
   [{ 'zh-CN': '京叶线（地下）', en: 'Keiyo Line (UG)' }, 22, 226],
 ]
 
@@ -381,13 +381,15 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
   const style = surfaceAt(p.x, p.y, p.z)?.style
   const isWood =
     p.y >= 21 ||
-    (p.y === 0 && p.x <= -172 && p.z <= -130) ||
+    (p.y === 0 && p.x <= -172 && p.z <= -130 && p.z >= -184) ||
     (p.y === 6 && p.x >= 314 && p.z >= 28) ||
+    (p.y === 6 && p.x >= 246 && p.x <= 262 && p.z <= -280) ||
     (p.y === 6 && p.x >= -24 && p.x <= 0 && Math.abs(p.z) >= 119)
   const isPark =
     p.y === 0 &&
     ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) ||
-      (p.x >= 196 && p.z <= -242) ||
+      (p.x >= -194 && p.x <= -142 && p.z <= -184) ||
+      (p.x >= 196 && p.x <= 246 && p.z <= -242) ||
       p.x <= -318)
   const isCrosswalk = p.y === 0 && p.x >= 214 && p.x <= 296 && Math.abs(p.z) < 66
   const floor: Ambience['floor'] = atRamp
@@ -405,7 +407,7 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
   // Reflecting Pool (-94, 0, 0), TOKYO TORCH Koi Pond (221, 0, -298), Wadakura Grand Fountain (-339, 0, -39) & Moat (x=-365)
   const dReflect = p.y === 0 ? Math.hypot(p.x + 94, p.z) : 999
-  const dKoi = p.y === 0 ? Math.hypot(p.x - 221, p.z + 298) : 999
+  const dKoi = p.y === 0 || p.y === 6 ? Math.hypot(p.x - 221, p.z + 298) + (p.y === 6 ? 12 : 0) : 999
   const dFountain = p.y === 0 ? Math.hypot(p.x + 339, p.z + 39) : 999
   const dMoat = p.y === 0 && Math.abs(p.z) <= 90 ? Math.max(0, p.x + 365) : 999
   const water = Math.max(
@@ -421,6 +423,7 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
       ((p.x >= 138 && p.x <= 264 && (p.z >= 14 || p.z <= -44)) ||
         (p.x >= -130 && p.x <= -68 && p.z >= 84 && p.z <= 186))) ||
     (p.y === 6 && p.x >= 314 && p.z >= 28 && p.z <= 80) ||
+    (p.y === 6 && p.x >= 246 && p.x <= 290 && p.z >= -328 && p.z <= -280) ||
     p.y === 26
       ? 0.65
       : 0

@@ -56,12 +56,28 @@ import {
   tokiaSeats,
 } from './districts/marunouchi/tokiaLayout.ts'
 import {
+  tokiwabashiTerraceAreas,
+  tokiwabashiTerraceFixtures,
+  tokiwabashiTerraceLanes,
+  tokiwabashiTerraceObstacles,
+  tokiwabashiTerraceRamps,
+  tokiwabashiTerraceSeats,
+} from './districts/north/tokiwabashiTerraceLayout.ts'
+import {
   torchNorthAreas,
   torchNorthFixtures,
   torchNorthLanes,
   torchNorthObstacles,
   torchNorthSeats,
 } from './districts/north/torchNihombashiLayout.ts'
+import {
+  metroInterchangeAreas,
+  metroInterchangeFixtures,
+  metroInterchangeLanes,
+  metroInterchangeObstacles,
+  metroInterchangeRamps,
+  metroInterchangeSeats,
+} from './districts/underground/metroInterchangeLayout.ts'
 import {
   deepAreas,
   deepFareWalls,
@@ -150,6 +166,8 @@ export const areas: Area[] = [
   ...stationHeritageAreas,
   ...imperialWestAreas,
   ...torchNorthAreas,
+  ...tokiwabashiTerraceAreas,
+  ...metroInterchangeAreas,
   ...deepAreas,
   ...tokyoLiftPlan.areas,
 ]
@@ -168,6 +186,8 @@ export const obstacles: Rect[] = [
   ...stationHeritageObstacles,
   ...imperialWestObstacles,
   ...torchNorthObstacles,
+  ...tokiwabashiTerraceObstacles,
+  ...metroInterchangeObstacles,
   ...deepObstacles,
 ]
 export const fixtures: Rect[] = [
@@ -185,6 +205,8 @@ export const fixtures: Rect[] = [
   ...stationHeritageFixtures,
   ...imperialWestFixtures,
   ...torchNorthFixtures,
+  ...tokiwabashiTerraceFixtures,
+  ...metroInterchangeFixtures,
   ...deepFixtures,
   ...platformAmenitiesFixtures,
   ...tokyoLiftPlan.fixtures,
@@ -202,6 +224,8 @@ export const ramps: Ramp[] = [
   ...nakadoriOazoForumRamps,
   ...tokiaRamps,
   ...stationHeritageRamps,
+  ...tokiwabashiTerraceRamps,
+  ...metroInterchangeRamps,
   ...deepRamps,
   ...tokyoLiftPlan.ramps,
 ]
@@ -220,6 +244,8 @@ export const lanes: Lane[] = [
   ...stationHeritageLanes,
   ...imperialWestLanes,
   ...torchNorthLanes,
+  ...tokiwabashiTerraceLanes,
+  ...metroInterchangeLanes,
   ...deepLanes,
   ...tokyoLiftPlan.lanes,
 ]
@@ -238,6 +264,8 @@ export const seats: Seat[] = [
   ...stationHeritageSeats,
   ...imperialWestSeats,
   ...torchNorthSeats,
+  ...tokiwabashiTerraceSeats,
+  ...metroInterchangeSeats,
   ...deepSeats,
   ...platformAmenitiesSeats,
 ]
