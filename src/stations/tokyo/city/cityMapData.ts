@@ -55,6 +55,7 @@ export const tokyoBuildings: CityEnvelope[] = [
   rectEnvelope('marunouchi-bldg', -194, 36, -142, 88, 180),
   rectEnvelope('marunouchi-oazo', -194, -184, -138, -130, 160),
   rectEnvelope('kitte-marunouchi-podium', -130, 84, -76, 148, 31),
+  rectEnvelope('tokyo-bldg-tokia', -130, 148, -68, 186, 164),
   centerRect('jp-tower-shaft', -168, 152, 46, 50, 200),
   rectEnvelope('brick-square-ichigokan', -194, 182, -136, 236, 26),
   envelope('tokyo-intl-forum', 60, boatHullRing(-102, 221, 31, 33)),
@@ -62,7 +63,7 @@ export const tokyoBuildings: CityEnvelope[] = [
 
   // --- Yaesu & Tokiwabashi East Landmarks (including 2026-12 Real Construction Status!) ---
   rectEnvelope('grantokyo-north-daimaru', 234, -126, 276, -76, 205),
-  centerRect('grantokyo-south-tower', 258, 100, 44, 52, 205),
+  rectEnvelope('grantokyo-south-tower', 234, 76, 276, 126, 205),
   centerRect('tekko-building', 268, -162, 40, 42, 120),
   centerRect('sapia-tower', 258, -218, 38, 44, 166),
   centerRect('tokiwabashi-tower', 272, -304, 48, 52, 212),

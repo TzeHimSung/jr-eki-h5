@@ -12,10 +12,12 @@ import { kitteArt } from './districts/marunouchi/kitteArt.ts'
 import { maruShinMaruArt } from './districts/marunouchi/maruShinMaruArt.ts'
 import { marunouchiArt } from './districts/marunouchi/marunouchiArt.ts'
 import { nakadoriOazoForumArt } from './districts/marunouchi/nakadoriOazoForumArt.ts'
+import { tokiaArt } from './districts/marunouchi/tokiaArt.ts'
 import { torchNihombashiArt } from './districts/north/torchNihombashiArt.ts'
 import { deepLinesArt } from './districts/underground/deepLinesArt.ts'
 import { firstAvenueYaechikaArt } from './districts/underground/firstAvenueYaechikaArt.ts'
 import { daimaruArt } from './districts/yaesu/daimaruArt.ts'
+import { granTokyoSouthArt } from './districts/yaesu/granTokyoSouthArt.ts'
 import { yaesuDeckArt } from './districts/yaesu/yaesuDeckArt.ts'
 import { yaesuEastArt } from './districts/yaesu/yaesuEastArt.ts'
 import { tokyoLiftArt } from './lifts/liftArt.ts'
@@ -58,11 +60,13 @@ export async function buildScene(
   const updateGates = gatesArt(scene)
   const updateYaesuDeck = yaesuDeckArt(scene)
   const updateDaimaru = daimaruArt(scene)
+  const updateGranTokyoSouth = granTokyoSouthArt(scene)
   const updateFirstAve = firstAvenueYaechikaArt(scene)
   const updateMarunouchi = marunouchiArt(scene)
   const updateKitte = kitteArt(scene)
   const updateMaruShinMaru = maruShinMaruArt(scene)
   const updateNakadoriOazoForum = nakadoriOazoForumArt(scene)
+  const updateTokia = tokiaArt(scene)
   const updateYaesuEast = yaesuEastArt(scene)
   const updateTorchNorth = torchNihombashiArt(scene)
   const updateDeepLines = deepLinesArt(scene)
@@ -88,11 +92,13 @@ export async function buildScene(
     updateGates(time, position)
     updateYaesuDeck(position)
     updateDaimaru(position)
+    updateGranTokyoSouth(position)
     updateFirstAve(position)
     updateMarunouchi(position)
     updateKitte(position)
     updateMaruShinMaru(position)
     updateNakadoriOazoForum(position)
+    updateTokia(position)
     updateYaesuEast(position)
     updateTorchNorth(position)
     updateDeepLines(time, position)

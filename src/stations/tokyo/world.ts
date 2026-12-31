@@ -172,11 +172,12 @@ export const mapLabels: WalkMap['mapLabels'] = [
   [{ 'zh-CN': '丸大厦 · Maru Cube', en: 'Marubiru · Maru Cube' }, -168, 62],
   [{ 'zh-CN': '三菱一号馆 · 国际论坛', en: 'Ichigokan · Intl Forum' }, -136, 218],
   [{ 'zh-CN': '丸之内 · 行幸通', en: 'Marunouchi · Gyoko' }, -88, -64],
-  [{ 'zh-CN': 'KITTE 丸之内', en: 'KITTE Marunouchi' }, -104, 118],
+  [{ 'zh-CN': 'KITTE · TOKIA', en: 'KITTE · TOKIA' }, -104, 142],
   [{ 'zh-CN': '东京站', en: 'Tokyo Station' }, 54, 0],
   [{ 'zh-CN': '新干线', en: 'Shinkansen' }, 140, 0],
   [{ 'zh-CN': '八重洲 · GrandRoof', en: 'Yaesu · GrandRoof' }, 204, -20],
   [{ 'zh-CN': '大丸东京店', en: 'Daimaru Tokyo' }, 255, -100],
+  [{ 'zh-CN': 'GranTokyo 南塔', en: 'GranTokyo South' }, 255, 100],
   [{ 'zh-CN': '八重洲地下街', en: 'Yaechika Mall' }, 258, -28],
   [{ 'zh-CN': 'TOFROM · 中城八重洲', en: 'TOFROM · Midtown Yaesu' }, 342, 0],
   [{ 'zh-CN': 'TOKYO TORCH Park', en: 'TOKYO TORCH Park' }, 221, -296],
@@ -353,29 +354,75 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     const [u, v] = localPoint(0, 0, -g.yaw, p.x - g.x, p.z - g.z)
     return Math.abs(u) < 0.44 && Math.abs(v) < 6.6
   })
+  const inTokiaOpenWell =
+    p.y <= -4 && p.y >= -8 && p.x >= -106 && p.x <= -86 && p.z >= 159 && p.z <= 177
   const indoor =
-    p.y < 0 ||
-    areas.some(
-      (a) =>
-        a.y === p.y &&
-        contains(a, p.x, p.z) &&
-        ['paid', 'hall', 'underground'].includes(a.style),
-    )
+    !inTokiaOpenWell &&
+    (p.y < 0 ||
+      areas.some(
+        (a) =>
+          a.y === p.y &&
+          contains(a, p.x, p.z) &&
+          ['paid', 'hall', 'underground'].includes(a.style),
+      ))
   const atRamp = localRamps(p.x, p.z).some(
     (r) => onRamp(r, p.x, p.z) && Math.abs(rampY(r, p.x, p.z) - p.y) < 0.2,
   )
   const style = surfaceAt(p.x, p.y, p.z)?.style
-  const floor: Ambience['floor'] = atRamp ? 'steps' : style === 'platform' ? 'platform' : 'stone'
+  const isWood =
+    p.y >= 21 ||
+    (p.y === 0 && p.x <= -172 && p.z <= -130) ||
+    (p.y === 6 && p.x >= 314 && p.z >= 28)
+  const isPark =
+    p.y === 0 &&
+    ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) || (p.x >= 196 && p.z <= -242))
+  const isCrosswalk = p.y === 0 && p.x >= 214 && p.x <= 296 && Math.abs(p.z) < 66
+  const floor: Ambience['floor'] = atRamp
+    ? 'steps'
+    : style === 'platform'
+      ? 'platform'
+      : isWood
+        ? 'wood'
+        : isPark
+          ? 'park'
+          : isCrosswalk
+            ? 'asphalt'
+            : 'stone'
   const side = (x: number, z: number) =>
     Math.tanh(((x - p.x) * Math.cos(yaw) + (z - p.z) * Math.sin(yaw)) / 12)
+  // Reflecting Pool at Marunouchi Central Plaza (-94, 0, 0) & Koi Pond at TOKYO TORCH Park (221, 0, -298)
+  const dReflect = p.y === 0 ? Math.hypot(p.x + 94, p.z) : 999
+  const dKoi = p.y === 0 ? Math.hypot(p.x - 221, p.z + 298) : 999
+  const water = Math.max(
+    0,
+    Math.min(1, Math.max(1 - dReflect / 20, 0) * 0.72, 1),
+    Math.max(1 - dKoi / 24, 0) * 0.85,
+  )
+  // Bustling Tokyo dining corridors: Ramen Street, Kurobei, Yaechika Curry, Daimaru Hoppe Town, KITTE B1, TOKIA B1, Yaesu Public 2F & Marunouchi House 7F
+  const dining =
+    (p.y === -6 &&
+      ((p.x >= 138 && p.x <= 264 && (p.z >= 14 || p.z <= -44)) ||
+        (p.x >= -130 && p.x <= -68 && p.z >= 84 && p.z <= 186))) ||
+    (p.y === 6 && p.x >= 314 && p.z >= 28 && p.z <= 80) ||
+    p.y === 26
+      ? 0.65
+      : 0
+  // Winter Champagne-Gold Illumination along Marunouchi Nakadori & Maru Cube 1F Winter Tree
+  const festive =
+    p.y === 0 &&
+    ((p.x >= -214 && p.x <= -194) || (p.x >= -194 && p.x <= -142 && p.z >= 36 && p.z <= 88))
+      ? 0.55
+      : 0
   const local = {
     gate,
     indoor,
     floor,
-    traffic: indoor ? 0.04 : 0.22,
+    traffic: indoor ? 0.04 : isCrosswalk ? 0.42 : 0.22,
     trafficPan: p.x < 0 ? -0.5 : 0.5,
-    water: 0,
-    outside: indoor ? 0 : 1,
+    water,
+    dining,
+    festive,
+    outside: inTokiaOpenWell ? 0.75 : indoor ? 0 : 1,
   }
   const adjacent = nearestPlatform(p)
   if (!adjacent) {

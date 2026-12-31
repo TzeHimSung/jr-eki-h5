@@ -3,10 +3,12 @@ import { kittePlaces } from './districts/marunouchi/kitteLayout.ts'
 import { maruShinMaruPlaces } from './districts/marunouchi/maruShinMaruLayout.ts'
 import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
 import { nakadoriOazoForumPlaces } from './districts/marunouchi/nakadoriOazoForumLayout.ts'
+import { tokiaPlaces } from './districts/marunouchi/tokiaLayout.ts'
 import { torchNorthPlaces } from './districts/north/torchNihombashiLayout.ts'
 import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
 import { firstAvePlaces } from './districts/underground/firstAvenueYaechikaLayout.ts'
 import { daimaruPlaces } from './districts/yaesu/daimaruLayout.ts'
+import { granTokyoSouthPlaces } from './districts/yaesu/granTokyoSouthLayout.ts'
 import { yaesuDeckPlaces } from './districts/yaesu/yaesuDeckLayout.ts'
 import { yaesuEastPlaces } from './districts/yaesu/yaesuEastLayout.ts'
 import { tokyoLiftPlan } from './lifts/index.ts'
@@ -484,12 +486,14 @@ export const places: Place[] = [
   ...trackPlaces,
   ...yaesuDeckPlaces,
   ...daimaruPlaces,
+  ...granTokyoSouthPlaces,
   ...yaesuEastPlaces,
   ...firstAvePlaces,
   ...marunouchiPlaces,
   ...kittePlaces,
   ...maruShinMaruPlaces,
   ...nakadoriOazoForumPlaces,
+  ...tokiaPlaces,
   ...torchNorthPlaces,
   ...deepPlaces,
   ...tokyoLiftPlan.pins,
