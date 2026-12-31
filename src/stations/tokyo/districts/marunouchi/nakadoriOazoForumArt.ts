@@ -404,9 +404,9 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
       b.block((s.x0 + s.x1) * 0.5, -2.21, lz, s.x1 - s.x0 - 0.2, 0.03, 0.22, 0xf2f8ff, glow)
     }
   }
-  // Forum B1 Perimeter walls (opening north-east into Art Road South at z=186, x in [-58,-38]!)
+  // Forum B1 Perimeter walls (opening north x:[-130,-68] into TOKIA B1 & north-east x:[-58,-38] into Art Road South!)
   b.block(fm.x0 - 0.24, -4.0, 216, 0.28, 4.1, 60.4, 0xdfe4ea, solid)
-  b.block(-102, -4.0, 185.76, 68.4, 4.1, 0.28, 0xdfe4ea, solid)
+  b.block(-133, -4.0, 185.76, 6.2, 4.1, 0.28, 0xdfe4ea, solid)
   b.block(-102, -4.0, 246.24, 68.4, 4.1, 0.28, 0xdfe4ea, solid)
   b.block(fm.x1 + 0.24, -4.0, 226, 0.28, 4.1, 40.4, 0xdfe4ea, solid)
   b.block(-63, -4.0, 185.76, 10.4, 4.1, 0.28, 0xdfe4ea, solid)
@@ -421,8 +421,9 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
 
   // 1F Soaring 30 m Sculptural Boat-Hull Glass Hall (matching 1f_tokyo_intl_forum_02.jpg!)
   const hullWhite = 0xebeff2
-  // Monumental glazed curtain walls on North, East, South (West opens z in [186, 236] into Brick Square!)
-  b.block(-102, 15.0, fm.z0 - 0.28, 68.4, 30.0, 0.14, 0x8cb8cc, glass)
+  // Monumental glazed curtain walls on North (1F open y:[0,5] into TOKIA!), East, South (West opens z:[186,236] into Brick Square!)
+  b.block(-102, 17.5, fm.z0 - 0.28, 68.4, 25.0, 0.14, 0x8cb8cc, glass)
+  b.block(-133, 2.5, fm.z0 - 0.28, 6.4, 5.0, 0.14, 0x8cb8cc, glass)
   b.block(-102, 15.0, fm.z1 + 0.28, 68.4, 30.0, 0.14, 0x8cb8cc, glass)
   b.block(fm.x1 + 0.28, 15.0, 221, 0.14, 30.0, 70.4, 0x8cb8cc, glass)
   b.block(fm.x0 - 0.28, 17.5, 221, 0.14, 25.0, 70.4, 0x8cb8cc, glass)

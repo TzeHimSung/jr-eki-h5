@@ -92,8 +92,10 @@ function bakeFloor(y: number, bounds: T.Box3) {
         wash(wx, 16, 11, '#ffd89a56')
       }
       wash(-94, 0, 14, '#ffe5b864')
-      // KITTE Marunouchi 1F Sunlit Atrium warm glow
+      // KITTE Marunouchi 1F & TOKIA 1F Galleria warm washes
       wash(-105, 116, 22, '#fff0d0b8')
+      wash(-112, 168, 22, '#ffdfb0a8')
+      wash(-84, 168, 20, '#ffe8c496')
       // Phase 4 Marunouchi West: Gyoko West, Shin-Maru, Maru Cube, Nakadori Illumination, OAZO, Brick Square & Intl Forum
       for (const gx of [-136, -162, -186]) wash(gx, 0, 16, '#ffe4b470')
       wash(-168, -62, 24, '#ffeec8b0')
@@ -102,8 +104,9 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-166, -157, 24, '#eef4ffb0')
       wash(-168, 209, 22, '#ffe0a888')
       wash(-102, 221, 28, '#e8f4ffc0')
-      // East Yaesu Promenade, Daimaru 1F, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
+      // East Yaesu Promenade, Daimaru 1F, GranTokyo South 1F, TOFROM 1F Penetration Passageway, & Tokyo Midtown Yaesu 1F
       wash(248, -100, 26, '#fff2d6c0')
+      wash(248, 100, 26, '#eaf4ffc0')
       for (let wz = -96; wz <= 116; wz += 24) wash(305, wz, 13, '#ffe8c870')
       wash(342, -52, 22, '#fff0d8b0')
       wash(342, 54, 22, '#fff0d8b0')
@@ -130,6 +133,7 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-56, 0, 16, '#ffe4e0a0')
       for (const gx of [-102, -120, -136]) wash(gx, 0, 12, '#fff0d8a8')
       wash(-104, 106, 22, '#fff0d4b0')
+      wash(-98, 168, 26, '#ffe4b8b8')
       wash(-168, -62, 24, '#ffeed2a8')
       wash(-168, -110, 16, '#e6f2ffa8')
       wash(-166, -157, 22, '#fff0d8a8')
@@ -170,6 +174,8 @@ function bakeFloor(y: number, bounds: T.Box3) {
         wash(-104, 116, 24, '#fff0d498')
         wash(214, -124, 18, '#fff2d8a8')
         wash(255, -100, 26, '#fff2d8b8')
+        wash(214, 124, 18, '#eaf4ffa8')
+        wash(255, 100, 26, '#eaf4ffb8')
         wash(342, -52, 22, '#fff0d8a8')
         wash(342, 54, 22, '#ffebd0b8')
       }
@@ -367,6 +373,15 @@ function localFinish(y: number) {
       glaze=.58;
       grout=.48;
       trim=0.;
+    }else if(p.x>= -130. && p.x<= -68. && p.y>=148. && p.y<=186.){
+      // 1f-tokia. Tokyo Building TOKIA 1F Galleria & Sunken Plaza Terrace: crisp pale European limestone
+      tile=p/vec2(.78,.52);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float tkSpeck=fract(dot(floor(tile),vec2(.471,.691)));
+      diffuseColor.rgb*=mix(vec3(.88,.86,.82),vec3(.98,.96,.92),tkSpeck);
+      glaze=.34;
+      grout=.56;
+      trim=0.;
     }else if(p.x<= -76. && p.y>=84.){
       // 1g. KITTE Marunouchi 1F Sunlit Atrium: pale cream Japanese limestone terrazzo with subtle geometric framing
       tile=p/vec2(.88,.88);
@@ -437,6 +452,16 @@ function localFinish(y: number) {
       diffuseColor.rgb*=col;
       glaze=.64;
       grout=.42;
+      trim=0.;
+    }else if((p.x>=214. && p.x<234. && p.y>=76. && p.y<=124.) || (p.x>=234. && p.x<=276. && p.y>=76. && p.y<=126.)){
+      // 5a-1. GranTokyo South Tower 1F Lobby: crisp silver-grey architectural granite
+      tile=p/vec2(.86,.86);
+      float gSpeck=fract(dot(floor(tile),vec2(.419,.713)));
+      vec3 col=vec3(.94,.96,.99)*(.95+.08*gSpeck);
+      if(abs(p.y-100.)<.22) col*=vec3(.56,.68,.82);
+      diffuseColor.rgb*=col;
+      glaze=.62;
+      grout=.44;
       trim=0.;
     }else if(p.x>=214. && p.x<=296. && abs(p.y)<66.){
       // 5a. Sotobori-dori Signalized Crosswalks: crisp dark asphalt + bright white zebra crosswalk bars!
@@ -723,6 +748,17 @@ function localFinish(y: number) {
       diffuseColor.rgb*=col;
       glaze=.42;
       grout=.52;
+      trim=0.;
+    }else if(groundPos.x>=207.5 && groundPos.x<=276. && groundPos.y>=76. || (groundPos.x>=188. && groundPos.y>=118.)){
+      // GranTokyo South Tower 2F Glazed Skybridge & Panorama Gallery: cool silver-ivory granite
+      vec2 p=groundPos;
+      tile=p/vec2(.88,.88);
+      float gTone=fract(dot(floor(tile),vec2(.419,.731)));
+      vec3 col=vec3(.95,.97,1.00)*(.95+.08*gTone);
+      if(abs(p.y-124.)<.22) col*=vec3(.56,.68,.82);
+      diffuseColor.rgb*=col;
+      glaze=.66;
+      grout=.40;
       trim=0.;
     }else if((groundPos.x>=207.5 && groundPos.x<=276.) || (groundPos.x>=188. && groundPos.y<= -118.)){
       // Daimaru Tokyo 2F Glazed Skybridge & Luxury Cosmetics Gallery: gleaming champagne marble

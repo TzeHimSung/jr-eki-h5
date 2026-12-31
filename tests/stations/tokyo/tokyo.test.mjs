@@ -104,8 +104,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 149 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 149)
+test('All 155 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 155)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -169,6 +169,12 @@ test('All 149 places have unique trilingual metadata, walkable footing, self-con
     { x: 242, y: 0, z: -112 },
     { x: 214, y: 6, z: -122 },
     { x: 255, y: 6, z: -96 },
+    { x: -102, y: -6, z: 168 },
+    { x: -114, y: -6, z: 154 },
+    { x: -112, y: 0, z: 154 },
+    { x: 240, y: 0, z: 86 },
+    { x: 214, y: 6, z: 122 },
+    { x: 258, y: 6, z: 84 },
     { x: -42, y: -12, z: 226 },
     { x: 20, y: -12, z: 249 },
   ]) {
@@ -657,6 +663,12 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     'daimaruSkybridge2f',
     'daimaruLuxury2f',
     'daimaruLift',
+    'tokiaSunkenPlazaB1',
+    'tokiaB1Dining',
+    'tokiaGalleria1f',
+    'granTokyoSouth1f',
+    'granTokyoSkybridge2f',
+    'granTokyoOverlook2f',
   ]
   for (const fromId of publicLandmarks) {
     for (const toId of publicLandmarks) {
@@ -706,7 +718,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 150 anchors (start + 149 places = 22,350 directed legs)
+  // 3. Full all-pairs check across all 156 anchors (start + 155 places = 24,180 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -720,7 +732,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 22350)
+  assert.equal(legs, 24180)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -756,8 +768,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 40 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 40)
+test('All 44 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 44)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -803,6 +815,7 @@ test('All 40 surveySpots stand on valid walkable surfaces clear of obstacles wit
     'maruBldgTerrace5f',
     'marunouchiNakadori',
     'brickSquareIchigokan',
+    'tokiaSunkenPlazaB1',
     'tokyoIntlForum1f',
     'tokyoTorchPark',
     'track1',
@@ -816,8 +829,8 @@ test('All 40 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 84 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 84)
+test('All 87 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 87)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -1369,9 +1382,9 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
   }
 })
 
-test('Phase 5 Living City: 2D city map envelopes/streets/parks, 14 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 16 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
   // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
-  assert.ok(w.buildings.length >= 30, 'expected >= 30 building footprints, got ' + w.buildings.length)
+  assert.ok(w.buildings.length >= 32, 'expected >= 32 building footprints, got ' + w.buildings.length)
   const bIds = new Set()
   for (const b of w.buildings) {
     assert.ok(!bIds.has(b.id), 'duplicate building id: ' + b.id)
@@ -1384,8 +1397,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 14 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 14 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 14)
+  // 2. 16 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 16)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1421,4 +1434,44 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 14 bilingual con
   assert.equal(c.toggleSeat(), true)
   for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
   assert.equal(c.seated, undefined)
+})
+
+test('Phase 6 Civic & Soundscape: TOKIA B1-1F Sunken Plaza, GranTokyo South 1F-2F, and spatial audio cues', async (t) => {
+  // 1. TOKIA B1 Open-Air Sunken Plaza acoustic & seating contracts
+  const tokiaB1 = pin('tokiaSunkenPlazaB1')
+  const tokiaAmb = w.ambience(tokiaB1, 0)
+  assert.equal(tokiaAmb.indoor, false, 'TOKIA open-air sunken plaza must have outdoor acoustics')
+  assert.ok(tokiaAmb.outside > 0.5, 'TOKIA open-air sunken plaza must report open sky ambience')
+  assert.ok(tokiaAmb.dining > 0, 'TOKIA B1 dining courtyard should emit dining ambience')
+
+  // 2. Tokyo spatial soundscape: water, dining, festive winter illumination & surface footstep materials
+  assert.ok(w.ambience({ x: -94, y: 0, z: 0 }, 0).water > 0.5, 'Marunouchi Reflecting Pool water cue')
+  assert.ok(w.ambience({ x: 221, y: 0, z: -290 }, 0).water > 0.4, 'TOKYO TORCH Koi Pond water cue')
+  assert.ok(w.ambience(pin('tokyoRamenStreet'), 0).dining > 0, 'Tokyo Ramen Street dining cue')
+  assert.ok(w.ambience(pin('yaesuPublic2f'), 0).dining > 0, 'Yaesu Public 2F dining cue')
+  assert.ok(w.ambience(pin('shinMaruTerrace7f'), 0).dining > 0, 'Marunouchi House 7F dining cue')
+  assert.ok(w.ambience(pin('marunouchiNakadori'), 0).festive > 0, 'Nakadori winter illumination festive cue')
+  assert.ok(w.ambience(pin('maruCube1f'), 0).festive > 0, 'Maru Cube winter tree festive cue')
+  assert.equal(w.ambience(pin('kitteGarden6f'), 0).floor, 'wood', 'KITTE 6F wooden deck footsteps')
+  assert.equal(w.ambience(pin('shinMaruTerrace7f'), 0).floor, 'wood', 'Shin-Maru 7F wooden terrace footsteps')
+  assert.equal(w.ambience(pin('brickSquareIchigokan'), 0).floor, 'park', 'Brick Square park footsteps')
+  assert.equal(w.ambience(pin('tokyoTorchPark'), 0).floor, 'park', 'TOKYO TORCH Park footsteps')
+  assert.equal(w.ambience({ x: 255, y: 0, z: 0 }, 0).floor, 'asphalt', 'Sotobori crosswalk asphalt footsteps')
+
+  // 3. Expanded interactive seating in TOKIA & GranTokyo South Tower
+  assert.ok(w.seats.length >= 185, 'expected >= 185 interactive seats across Phases 2-6, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('tokia:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('grantokyo:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['tokia:sunkenNorth', 'grantokyo:f2Skybridge']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
 })

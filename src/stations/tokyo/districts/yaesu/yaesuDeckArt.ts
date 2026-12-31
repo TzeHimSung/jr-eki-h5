@@ -211,17 +211,15 @@ export function yaesuDeckArt(scene: T.Object3D): (pos: Pos) => void {
     atlas.addWall(px, y + 4.45, pz + 0.16, 8.2, 1.9, 0, 0, 0, 1024, 240)
   }
 
-  // 5. South End Portal: GranTokyo South Tower 2F Portal (z = +118.25, facing -Z North)
+  // 5. South End Open Archway: GrandRoof 2F -> Walkable GranTokyo South 2F Glazed Skybridge (z = +118, open x:[188,207.5]!)
   {
-    const px = 195.5
-    const pz = z1 + 0.22
-    b.block(px, y + 2.75, pz + 0.15, 22, 5.5, 0.32, 0x1b242e, solid)
-    b.block(px, y + 1.55, pz - 0.04, 8.8, 3.1, 0.08, 0x8cb4c4, glass)
-    for (const dx of [-4.6, -2.2, 2.2, 4.6]) {
-      b.block(px + dx, y + 1.55, pz - 0.06, 0.22, 3.1, 0.14, 0x768492, steel)
-    }
-    b.block(px, y + 3.9, pz - 0.06, 12.4, 2.2, 0.18, 0x151e28, steel)
-    atlas.addWall(px, y + 3.9, pz - 0.17, 10.2, 2.0, Math.PI, 1024, 0, 1024, 240)
+    const px = 197.5
+    const pz = z1 + 0.04
+    b.block(186.6, y + 2.75, pz, 2.2, 5.5, 0.36, 0x1b242e, solid)
+    b.block(207.72, y + 2.75, pz, 0.36, 5.5, 0.36, 0x768492, steel)
+    b.block(px, y + 4.45, pz, 21.8, 2.0, 0.28, 0x151e28, steel)
+    b.block(px, y + 3.45, pz - 0.08, 21.4, 0.08, 0.06, 0x6fb0e8, glow)
+    atlas.addWall(px, y + 4.45, pz - 0.16, 8.2, 1.9, Math.PI, 1024, 0, 1024, 240)
   }
 
   // 6. 1F Daimaru Tokyo North Ground-Level Entrance Portal (at z = -130.25, x = 204, facing +Z South)

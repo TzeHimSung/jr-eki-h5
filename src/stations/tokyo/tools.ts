@@ -2,6 +2,7 @@ import { MeshStandardMaterial } from 'three'
 import type { BakeIO, OfflineSceneContext, StationToolsAdapter } from '../../core/station.ts'
 import { wallBounds, type Area, type Pos, type Surface } from '../../core/world.ts'
 import { exposedEdges, floorLookup } from '../../kit/edges.ts'
+import { TOKIA_SUNKEN_WELL } from './districts/marunouchi/tokiaLayout.ts'
 import { deepPlatformEdges } from './districts/underground/deepLinesLayout.ts'
 import { areas, fixtures, gates, levels, lifts, obstacles, ramps } from './layout.ts'
 import { platforms } from './rail/railProfiles.ts'
@@ -35,7 +36,9 @@ async function bakeTokyo(io: BakeIO) {
   const b1StairWells = ramps
     .filter((r) => r.from.y === -6)
     .map((r) => opening(r, -0.74, r.length + 0.35, r.w + 0.24))
-  io.writeGeneratedJson('generated/soffits.json', pc.difference(union(b1Ceiling), ...b1StairWells))
+  // Punch open-air TOKIA B1 Sunken Plaza courtyard cleanly out of the B1 soffit slab & camera ceiling!
+  const b1OpenCourtyards = [box(TOKIA_SUNKEN_WELL)]
+  io.writeGeneratedJson('generated/soffits.json', pc.difference(union(b1Ceiling), ...b1StairWells, ...b1OpenCourtyards))
 
   const pavingAt = floorLookup(surfaces, levels)
   const surfaceAt = (x: number, y: number, z: number) => pavingAt(levels.indexOf(y), x, z)
@@ -77,11 +80,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { gatesArt },
     { yaesuDeckArt },
     { daimaruArt },
+    { granTokyoSouthArt },
     { firstAvenueYaechikaArt },
     { marunouchiArt },
     { kitteArt },
     { maruShinMaruArt },
     { nakadoriOazoForumArt },
+    { tokiaArt },
     { yaesuEastArt },
     { torchNihombashiArt },
     { deepLinesArt },
@@ -99,11 +104,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./station/gatesArt.ts'),
     import('./districts/yaesu/yaesuDeckArt.ts'),
     import('./districts/yaesu/daimaruArt.ts'),
+    import('./districts/yaesu/granTokyoSouthArt.ts'),
     import('./districts/underground/firstAvenueYaechikaArt.ts'),
     import('./districts/marunouchi/marunouchiArt.ts'),
     import('./districts/marunouchi/kitteArt.ts'),
     import('./districts/marunouchi/maruShinMaruArt.ts'),
     import('./districts/marunouchi/nakadoriOazoForumArt.ts'),
+    import('./districts/marunouchi/tokiaArt.ts'),
     import('./districts/yaesu/yaesuEastArt.ts'),
     import('./districts/north/torchNihombashiArt.ts'),
     import('./districts/underground/deepLinesArt.ts'),
@@ -124,11 +131,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateGates = gatesArt(section('gates'))
   const updateYaesuDeck = yaesuDeckArt(section('yaesu deck'))
   const updateDaimaru = daimaruArt(section('daimaru tokyo'))
+  const updateGranTokyoSouth = granTokyoSouthArt(section('grantokyo south'))
   const updateFirstAve = firstAvenueYaechikaArt(section('first ave & yaechika'))
   const updateMarunouchi = marunouchiArt(section('marunouchi & metro'))
   const updateKitte = kitteArt(section('kitte marunouchi'))
   const updateMaruShinMaru = maruShinMaruArt(section('maru & shin-maru bldgs'))
   const updateNakadoriOazoForum = nakadoriOazoForumArt(section('nakadori, oazo & intl forum'))
+  const updateTokia = tokiaArt(section('tokyo bldg tokia'))
   const updateYaesuEast = yaesuEastArt(section('yaesu east redevelopment'))
   const updateTorchNorth = torchNihombashiArt(section('nihombashi & tokyo torch'))
   const updateDeepLines = deepLinesArt(section('deep underground lines'))
@@ -146,11 +155,13 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateGates(0, p)
     updateYaesuDeck(p)
     updateDaimaru(p)
+    updateGranTokyoSouth(p)
     updateFirstAve(p)
     updateMarunouchi(p)
     updateKitte(p)
     updateMaruShinMaru(p)
     updateNakadoriOazoForum(p)
+    updateTokia(p)
     updateYaesuEast(p)
     updateTorchNorth(p)
     updateDeepLines(0, p)

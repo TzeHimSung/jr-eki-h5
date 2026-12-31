@@ -203,7 +203,7 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(-113.9, 64.1, -68.1, 83.9)
   addGroundRect(-142.1, 78.1, -130.1, 181.9)
   addGroundRect(-193.9, 88.1, -142.1, 181.9)
-  addGroundRect(-130.1, 148.1, -68.1, 185.9)
+  // (x:[-130,-68], z:[148,186] is now walkable Tokyo Building TOKIA 1F + open-air B1 Sunken Plaza!)
   // South side: x:[-68.1, 214.1], z:[168.1, 700]
   addGroundRect(-68.1, 168.1, 214.1, 700)
 
@@ -217,13 +217,15 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(276.1, -124.1, 370.1, -108.1)
   addGroundRect(234.1, -242.1, 246.1, -124.1)
   addGroundRect(214.1, 128.1, 370.1, 700)
-  // Non-walkable Sotobori-dori asphalt & medians strictly between Daimaru 1F (z<=-76) and our 3 walkable crosswalks
+  // Non-walkable Sotobori-dori asphalt & medians strictly between Daimaru 1F (z<=-76), GranTokyo South 1F (z>=76), and 3 crosswalks
   addGroundRect(276.1, -108.1, 295.9, -75.9, -0.02, 0x25282f, 0.06)
+  addGroundRect(276.1, 75.9, 295.9, 128.1, -0.02, 0x25282f, 0.06)
+  addGroundRect(214.1, 126.1, 276.1, 128.1, -0.02, 0x25282f, 0.06)
   for (const [zA, zB] of [
     [-75.9, -62.1],
     [-45.9, -10.1],
     [10.1, 45.9],
-    [62.1, 128.1],
+    [62.1, 75.9],
   ] as const) {
     addGroundRect(214.1, zA, 295.9, zB, -0.02, 0x25282f, 0.06)
     // Crisp road lane dividers strictly inside non-walkable asphalt strips!
@@ -271,10 +273,10 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(222, 128.1, 296, 280, -0.01, 0x25282f, 0.04)
   addGroundRect(296, 128.1, 316, 260, 0.0, 0xb6bac2, 0.04)
   addGroundRect(296, -260, 316, -108.1, 0.0, 0xb6bac2, 0.04)
-  // Modern Yaesu street lamps along non-walkable Sotobori curb strips (strictly outside Daimaru 1F, crosswalks & Nihombashi!)
+  // Modern Yaesu street lamps along non-walkable Sotobori curb strips (strictly outside Daimaru 1F, GranTokyo South 1F, crosswalks & Nihombashi!)
   for (const z of [-86, -28, 28, 86, 140]) {
     for (const lx of [221.5, 294.5]) {
-      if (lx === 221.5 && z === -86) continue
+      if (lx === 221.5 && Math.abs(z) === 86) continue
       b.pipe(lx, 0, z, lx, 6.6, z, 0.15, 0x454d58, steel)
       b.block(lx, 6.75, z, 1.1, 0.16, 0.34, 0xffecc8, glow)
     }
@@ -338,14 +340,16 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addTower(-176, -62, 36, 50, 198, warmStone, 0x9aa2b0, 0xffdfb0, undefined, 30.5)
   // JP Tower (200 m upper skyscraper rising cleanly behind our real walkable 6-story 1931 KITTE podium!)
   addTower(-168, 152, 46, 50, 200, coolGlass, 0xd8e4f0, 0xdfeeff)
+  // Tokyo Building TOKIA (164 m / 33F upper shaft rising cleanly from y = 14 m atop TOKIA West Galleria, keeping Sunken Plaza open sky!)
+  addTower(-118, 167, 24, 36, 164, coolGlass, 0xc8d6e6, 0xffe4b8, undefined, 14)
   // Marunouchi OAZO (160 m upper shaft starting cleanly at y = 14 m atop our walkable 1F OO Plaza!)
   addTower(-166, -157, 48, 50, 160, coolGlass, 0xd0dce8, 0xe8f2ff, undefined, 14)
 
   // --- 2. EAST YAESU LANDMARKS (rising behind the brick building & east of GrandRoof) ---
   // GranTokyo North Tower (205 m, upper shaft rises cleanly from y = 14 m flush atop walkable Daimaru Tokyo B1-2F!)
   addTower(255, -101, 42, 50, 205, paleLouver, 0xdfe7f0, 0xeef5ff, undefined, 14)
-  // GranTokyo South Tower (205 m, matching twin south of Yaesu Central axis)
-  addTower(258, 100, 44, 52, 205, paleLouver, 0xdfe7f0, 0xeef5ff)
+  // GranTokyo South Tower (205 m, matching twin rising cleanly from y = 14 m flush atop walkable GranTokyo South 1F-2F!)
+  addTower(255, 101, 42, 50, 205, paleLouver, 0xdfe7f0, 0xeef5ff, undefined, 14)
   // Tekko Building (120 m, north-east of GranTokyo North; strictly east of Nihombashi promenade x<=234)
   addTower(268, -162, 40, 42, 120, warmStone, 0xcad0d8)
   // Sapia Tower (166 m, at Nihombashi Exit north-east; strictly east of Nihombashi promenade x<=234!)

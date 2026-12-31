@@ -250,8 +250,8 @@ export function kitteArt(scene: T.Object3D): (pos: Pos) => void {
     b.block(x1 + 0.28, bandY, cz, 0.56, 1.35, spanZ + 0.6, whiteTile, solid)
   }
   for (let pz = z0; pz <= z1; pz += 8) {
-    // Keep entire 1F east entrance portal (z in [88, 144]) 100% clear of columns at y = 0!
-    const isPortal = pz > z0 && pz < z1
+    // Keep 1F east entrance & SE breezeway into TOKIA (pz > z0) 100% clear of columns at y = 0!
+    const isPortal = pz > z0
     if (isPortal) {
       b.block(x1 + 0.28, 13.5, pz, 0.56, 17.0, 1.05, whiteTile, solid)
     } else {
@@ -263,9 +263,9 @@ export function kitteArt(scene: T.Object3D): (pos: Pos) => void {
   b.block(x1 + 0.58, 5.4, 116, 0.2, 1.72, 8.2, 0x22262c, steel)
   atlas.addWall(x1 + 0.7, 5.4, 116, 7.6, 1.56, Math.PI * 0.5, 0, 0, 1024, 240)
 
-  // South & West outer enclosure walls (y = 0..22 m, strictly recessed outside [-130,-76] x [84,148])
-  b.block(cx, 11.0, z1 + 0.28, spanX + 0.6, 22.0, 0.52, whiteTile, solid)
-  b.block(x0 - 0.28, 11.0, cz, 0.52, 22.0, spanZ + 0.6, whiteTile, solid)
+  // South & West outer enclosure walls (full 1F South breezeway y:[0,4.8] open seamlessly into TOKIA 1F Promenade!)
+  b.block(cx, 13.4, z1 + 0.28, spanX + 0.6, 17.2, 0.52, whiteTile, solid)
+  b.block(x0 - 0.28, 11.0, cz, 0.52, 22.0, spanZ, whiteTile, solid)
 
   // ===========================================================================
   // 3. KENGO KUMA SUNLIT ATRIUM: 1F-2F CEILINGS, TURQUOISE GLASS & CEDAR TERRACES, SKYLIGHT ROOF

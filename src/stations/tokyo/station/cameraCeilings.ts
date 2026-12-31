@@ -4,8 +4,10 @@ import { ramps as allRamps } from '../layout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
 import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
+import { TOKIA_BOUNDS } from '../districts/marunouchi/tokiaLayout.ts'
 import { DEEP_ZONES } from '../districts/underground/deepLinesLayout.ts'
 import { DAIMARU_BOUNDS } from '../districts/yaesu/daimaruLayout.ts'
+import { GRANTOKYO_SOUTH_BOUNDS } from '../districts/yaesu/granTokyoSouthLayout.ts'
 import { GRANDROOF_DECK } from '../districts/yaesu/yaesuDeckLayout.ts'
 import { YAESU_EAST_BOUNDS } from '../districts/yaesu/yaesuEastLayout.ts'
 import { CONCOURSE_ZONES, MARUNOUCHI_BUILDING } from './concourseLayout.ts'
@@ -196,6 +198,73 @@ room(
 )
 room(
   rectOutline(DAIMARU_BOUNDS.f2Main.x0, DAIMARU_BOUNDS.f2Main.z0, DAIMARU_BOUNDS.f2Main.x1, DAIMARU_BOUNDS.f2Main.z1),
+  6,
+  4.35,
+  12.0,
+)
+
+// Phase 6 TOKIA 1F West Galleria Canopy (keeping open-air Sunken Plaza x >= -106 100% open to sky!)
+room(rectOutline(TOKIA_BOUNDS.x0, TOKIA_BOUNDS.z0, -106, TOKIA_BOUNDS.z1), 0, 4.4, 5.8)
+
+// Phase 6 GranTokyo South Tower 1F (including under 2F Skybridge, punched around 1F->2F ramp) & 2F ceilings
+room(
+  rectOutline(
+    GRANTOKYO_SOUTH_BOUNDS.f1Entry.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Entry.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Entry.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f1Entry.z1,
+  ),
+  0,
+  4.35,
+  5.95,
+)
+room(
+  rectOutline(
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.z1,
+  ),
+  0,
+  4.35,
+  5.95,
+  rampsInBox(
+    0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f1Main.z1,
+  ),
+)
+room(
+  rectOutline(
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.z1,
+  ),
+  0,
+  4.5,
+  5.95,
+)
+room(
+  rectOutline(
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f2Bridge.z1,
+  ),
+  6,
+  4.35,
+  12.0,
+)
+room(
+  rectOutline(
+    GRANTOKYO_SOUTH_BOUNDS.f2Main.x0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Main.z0,
+    GRANTOKYO_SOUTH_BOUNDS.f2Main.x1,
+    GRANTOKYO_SOUTH_BOUNDS.f2Main.z1,
+  ),
   6,
   4.35,
   12.0,

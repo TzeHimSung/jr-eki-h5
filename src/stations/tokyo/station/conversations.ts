@@ -161,4 +161,26 @@ export const tokyoTalk = [
       line('听说封顶以后会有 385 米高，现在就已经压迫感十足了。', 'They say it’ll top out at 385 meters, and it already towers over everything.'),
     ],
   },
+  {
+    id: 15,
+    x: -103.5,
+    y: -6,
+    z: 164.6,
+    lines: [
+      line('TOKIA 地下这个露天沉降广场真舒服，晚上吹着微风一点不闷。', 'TOKIA’s open-air sunken plaza feels so fresh—not stuffy at all even underground.'),
+      line('楼上刚买了 VIRON 的法棍，顺便来楼下排一顿大阪烧きじ？', 'I just grabbed a baguette at VIRON upstairs—shall we line up for Okonomiyaki Kiji down here?'),
+      line('太会安排了，吃完正好散步去国际论坛听演出！', 'Best plan ever—and we can stroll straight into the International Forum afterward!'),
+    ],
+  },
+  {
+    id: 16,
+    x: 259,
+    y: 6,
+    z: 114,
+    lines: [
+      line('站在 GranTokyo 南塔二楼玻璃窗边，外堀通对面全都一览无余。', 'From GranTokyo South’s 2nd-floor windows, you can see straight across Sotobori-dori.'),
+      line('中城八重洲旁边那块在建的 YAESU CORE，两台红色塔吊好醒目。', 'Look at those two red tower cranes over YAESU CORE right beside Midtown Yaesu.'),
+      line('八重洲每隔一年来都能看到全新的风景呢。', 'Every single year you come back to Yaesu, the skyline has transformed again.'),
+    ],
+  },
 ] as const

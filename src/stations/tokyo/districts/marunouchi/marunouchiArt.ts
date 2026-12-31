@@ -411,11 +411,12 @@ export function marunouchiArt(scene: T.Object3D): (pos: Pos) => void {
   addWall(-132.24, 14, -132.24, 56, 'E')
   addWall(-107.76, 14, -107.76, 56, 'W')
 
-  // KITTE Marunouchi B1 Link & Art Road South walls (z in [84, 128] wide open West into KITTE B1; z=186 wide open South into Intl Forum B1!)
+  // KITTE Marunouchi B1 Link & Art Road South walls (z:[84,128] open into KITTE; z:[158,176] open into TOKIA B1; z=186 open into Intl Forum B1!)
   addWall(-76, 63.76, -44, 63.76, 'S')
   addWall(-76.24, 64, -76.24, 84, 'E', 0xece6dc)
   addWall(-76, 128.24, -58, 128.24, 'N')
-  addWall(-58.24, 128, -58.24, 186, 'E')
+  addWall(-58.24, 128, -58.24, 158, 'E')
+  addWall(-58.24, 176, -58.24, 186, 'E')
   addWall(-37.76, 130, -37.76, 186, 'W')
 
   // 1. Tokyo Metro Marunouchi Line M17 Central Gate Island (strictly inside x:[-73,-63], z:[-10,10])
