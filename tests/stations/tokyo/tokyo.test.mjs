@@ -104,8 +104,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 155 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 155)
+test('All 161 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 161)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -175,6 +175,12 @@ test('All 155 places have unique trilingual metadata, walkable footing, self-con
     { x: 240, y: 0, z: 86 },
     { x: 214, y: 6, z: 122 },
     { x: 258, y: 6, z: 84 },
+    { x: -14, y: 0, z: -146 },
+    { x: -12, y: 6, z: -136 },
+    { x: -14, y: 6, z: -121.2 },
+    { x: -14, y: 0, z: 146 },
+    { x: -12, y: 6, z: 136 },
+    { x: -14, y: 6, z: 121.2 },
     { x: -42, y: -12, z: 226 },
     { x: 20, y: -12, z: 249 },
   ]) {
@@ -669,6 +675,12 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     'granTokyoSouth1f',
     'granTokyoSkybridge2f',
     'granTokyoOverlook2f',
+    'tokyoStationGallery1f',
+    'tokyoStationGallery2f',
+    'northDomeBalcony2f',
+    'tokyoStationHotel1f',
+    'tokyoStationHotel2f',
+    'southDomeBalcony2f',
   ]
   for (const fromId of publicLandmarks) {
     for (const toId of publicLandmarks) {
@@ -718,7 +730,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
     }
   }
 
-  // 3. Full all-pairs check across all 156 anchors (start + 155 places = 24,180 directed legs)
+  // 3. Full all-pairs check across all 162 anchors (start + 161 places = 26,082 directed legs)
   const anchors = [{ id: 'start', ...w.start }, ...w.places]
   let legs = 0
   for (const a of anchors) {
@@ -732,7 +744,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 24180)
+  assert.equal(legs, 26082)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -768,8 +780,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 44 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 44)
+test('All 48 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 48)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -829,8 +841,8 @@ test('All 44 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 87 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 87)
+test('All 89 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 89)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -1382,7 +1394,7 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
   }
 })
 
-test('Phase 5 Living City: 2D city map envelopes/streets/parks, 16 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 18 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
   // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
   assert.ok(w.buildings.length >= 32, 'expected >= 32 building footprints, got ' + w.buildings.length)
   const bIds = new Set()
@@ -1397,8 +1409,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 16 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 16 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 16)
+  // 2. 18 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 18)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1466,6 +1478,43 @@ test('Phase 6 Civic & Soundscape: TOKIA B1-1F Sunken Plaza, GranTokyo South 1F-2
   for (const prefix of ['tokia:sunkenNorth', 'grantokyo:f2Skybridge']) {
     const seat = w.seats.find((s) => s.id.startsWith(prefix))
     assert.ok(seat, 'missing seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
+})
+
+test('Phase 7 Marunouchi 1914 Heritage Interiors: The Tokyo Station Hotel, Tokyo Station Gallery & 2F Dome Balconies', async (t) => {
+  // 1. All 6 heritage interior places stay strictly public (paid: false) and resolve cleanly
+  for (const id of [
+    'tokyoStationGallery1f',
+    'tokyoStationGallery2f',
+    'northDomeBalcony2f',
+    'tokyoStationHotel1f',
+    'tokyoStationHotel2f',
+    'southDomeBalcony2f',
+  ]) {
+    const p = pin(id)
+    assert.ok(p, 'missing heritage place ' + id)
+    assert.equal(w.paid(p), false, `${id} must be public`)
+    assert.equal(w.ambience(p, 0).indoor, true, `${id} must have indoor acoustics`)
+  }
+  assert.equal(w.ambience(pin('tokyoStationGallery2f'), 0).floor, 'wood', 'Gallery 2F oak plank footsteps')
+  assert.equal(w.ambience(pin('tokyoStationHotel2f'), 0).floor, 'wood', 'Hotel 2F parquet footsteps')
+  assert.equal(w.ambience(pin('tokyoStationHotel1f'), 0).floor, 'stone', 'Hotel 1F travertine marble footsteps')
+
+  // 2. Expanded seating across Hotel velvet sofas & Gallery oak museum benches (205+ total seats)
+  assert.ok(w.seats.length >= 205, 'expected >= 205 interactive seats across Phases 2-7, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('hotel:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('gallery:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['hotel:hotel1fFireplace', 'gallery:gallery2fCenter']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing heritage seat ' + prefix)
     c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
     assert.equal(c.toggleSeat(), true)
     for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)

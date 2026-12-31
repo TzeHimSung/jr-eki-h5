@@ -853,13 +853,13 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
   }
 
   // ===========================================================================
-  // A. FOUR SOLID 3-STORY BRICK WING SECTIONS (strictly x in [-23.92, -0.24])
+  // A. TWO SOLID CENTRAL BRICK WINGS + TWO WALKABLE 1F-2F HERITAGE END WINGS
+  //    North End Wing [-167.5, -123.1]: Tokyo Station Gallery (1F & 2F Exposed 1914 Brick Halls)
+  //    South End Wing [123.1, 167.5]: The Tokyo Station Hotel (1F Classic Lobby & 2F Corridor)
   // ===========================================================================
   const solidWings: readonly [number, number][] = [
-    [-167.5, -123.1], // North End Wing (Tokyo Station Gallery North)
     [-71.9, -26.1], // North-Central Wing + North Gable
     [26.1, 71.9], // South-Central Wing + South Gable
-    [123.1, 167.5], // South End Wing (Tokyo Station Hotel South)
   ]
   for (const [z0, z1] of solidWings) {
     const zm = (z0 + z1) / 2
@@ -868,6 +868,35 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
     b.block((WEST_X + EAST_X) / 2, EAVE_H / 2, zm, EAST_X - WEST_X - 0.14, EAVE_H, len, 0xffffff, brickMat)
     addFacadeRun(WEST_X - 0.02, z0, z1, 0, EAVE_H, false, false)
     addFacadeRun(EAST_X + 0.02, z0, z1, 0, EAVE_H, true, false)
+    addSlateRoof(WEST_X, EAST_X, z0, z1)
+  }
+
+  // Walkable Hollow Heritage End Wings (strictly framing x:[-22,-2], |z|:[125,165] + 1F Plaza & Dome Portals!)
+  for (const [z0, z1, portalZ0, portalZ1, domeEdgeZ] of [
+    [-167.5, -123.1, -150.2, -141.8, -123.95], // North End Wing (Tokyo Station Gallery)
+    [123.1, 167.5, 141.8, 150.2, 123.95], // South End Wing (The Tokyo Station Hotel)
+  ] as const) {
+    const zm = (z0 + z1) / 2
+    const len = z1 - z0
+    // West outer masonry wall (x in [-23.92, -22.24]), opening 1F Plaza Portal across [portalZ0, portalZ1]!
+    b.block(-23.08, EAVE_H / 2, (z0 + portalZ0) * 0.5, 1.64, EAVE_H, portalZ0 - z0, 0xffffff, brickMat)
+    b.block(-23.08, EAVE_H / 2, (portalZ1 + z1) * 0.5, 1.64, EAVE_H, z1 - portalZ1, 0xffffff, brickMat)
+    b.block(-23.08, (5.3 + EAVE_H) * 0.5, (portalZ0 + portalZ1) * 0.5, 1.64, EAVE_H - 5.3, portalZ1 - portalZ0, 0xffffff, brickMat)
+    addFacadeRun(WEST_X - 0.02, z0, portalZ0, 0, EAVE_H, false, false)
+    addFacadeRun(WEST_X - 0.02, portalZ0, portalZ1, 5.3, EAVE_H, false, true)
+    addFacadeRun(WEST_X - 0.02, portalZ1, z1, 0, EAVE_H, false, false)
+    // East outer masonry wall (x in [-1.76, -0.24], full height)
+    b.block(-1.0, EAVE_H / 2, zm, 1.52, EAVE_H, len, 0xffffff, brickMat)
+    addFacadeRun(EAST_X + 0.02, z0, z1, 0, EAVE_H, true, false)
+    // Far outer North / South gable solid backing (strictly outside |z| <= 165!)
+    const endMidZ = z0 < 0 ? -166.35 : 166.35
+    b.block((WEST_X + EAST_X) / 2, EAVE_H / 2, endMidZ, EAST_X - WEST_X - 0.14, EAVE_H, 2.3, 0xffffff, brickMat)
+    // Dome-side flanking masonry cheeks (x:[-23.92,-17.65] & [-10.35,-0.24]) + upper lintel above 2F Dome Arch (y:11.4..17)
+    b.block(-20.78, EAVE_H / 2, domeEdgeZ, 6.26, EAVE_H, 1.7, 0xffffff, brickMat)
+    b.block(-5.3, EAVE_H / 2, domeEdgeZ, 10.1, EAVE_H, 1.7, 0xffffff, brickMat)
+    b.block(-14.0, (11.4 + EAVE_H) * 0.5, domeEdgeZ, 7.6, EAVE_H - 11.4, 1.7, 0xffffff, brickMat)
+    // 3F Solid Attic Crown (y = 11.65..17.0 m) cleanly sealing the 2F heritage ceiling beneath the slate roof!
+    b.block((WEST_X + EAST_X) / 2, (11.65 + EAVE_H) * 0.5, zm, EAST_X - WEST_X - 0.24, EAVE_H - 11.65, len - 0.1, 0xffffff, brickMat)
     addSlateRoof(WEST_X, EAST_X, z0, z1)
   }
 
@@ -1030,12 +1059,12 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
       b.block(0.0, 3.0, 108.0, 0.26, 6.0, 30.0, 0xe6e0d2, graniteMat)
     }
 
-    // 2. Coffered 1F Perimeter Surround Soffit at y = 6.0 m framing the open octagonal atrium well
-    // (Four surround perimeter beams around the central r = 10.6 m open octagon)
-    b.block(-12.0, 6.1, cz - 13.0, 24.4, 0.4, 4.4, 0xefe9d8, graniteMat)
-    b.block(-12.0, 6.1, cz + 13.0, 24.4, 0.4, 4.4, 0xefe9d8, graniteMat)
-    b.block(-25.8, 6.1, cz, 4.2, 0.4, 29.6, 0xefe9d8, graniteMat)
-    b.block(-1.6, 6.1, cz, 3.4, 0.4, 29.6, 0xefe9d8, graniteMat)
+    // 2. Coffered 1F Perimeter Surround Soffit strictly BELOW y = 6.0 m (y = 5.58..5.94) framing the open octagonal well
+    // (Four surround perimeter beams cleanly clearing the walkable 2F North & South Dome Overlook Balconies!)
+    b.block(-12.0, 5.76, cz - 13.0, 24.4, 0.36, 4.4, 0xefe9d8, graniteMat)
+    b.block(-12.0, 5.76, cz + 13.0, 24.4, 0.36, 4.4, 0xefe9d8, graniteMat)
+    b.block(-25.8, 5.76, cz, 4.2, 0.36, 29.6, 0xefe9d8, graniteMat)
+    b.block(-1.6, 5.76, cz, 3.4, 0.36, 29.6, 0xefe9d8, graniteMat)
 
     // 3. Soaring 2F–3F Octagonal Interior Drum (y = 6.0..21.6 m, zero floor obstacles!)
     const R_IN = 10.9
@@ -1049,6 +1078,8 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
       const a = (k * Math.PI) / 4
       const sn = Math.sin(a)
       const cs = Math.cos(a)
+      // Open the walkable 2F viewing gallery arch on North Dome North face (k=4) & South Dome South face (k=0)!
+      const isBalconyFacet = (isNorth && k === 4) || (!isNorth && k === 0)
 
       // Sage-green molded octagonal entablature & mezzanine balustrade ring (y = 6.0..7.2 m)
       b.block(
@@ -1075,29 +1106,31 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
         a,
       )
 
-      // 2F-3F Restored Octagonal Interior Gallery Walls (facing INWARD toward dome center!)
+      // 2F-3F Restored Octagonal Interior Gallery Walls (open y = 7.15..11.4 on the walkable 2F Dome Balconies!)
       b.wall(
         cx + sn * R_IN,
-        12.4,
+        isBalconyFacet ? 14.52 : 12.4,
         cz + cs * R_IN,
         facetInW,
-        10.5,
+        isBalconyFacet ? 6.26 : 10.5,
         a + Math.PI,
         domeDrumMat,
       )
 
       // Dark wrought-iron 3F viewing gallery railing + cream balcony ledge at y = 7.7 m & 12.2 m
-      b.block(
-        cx + sn * (R_IN - 0.45),
-        7.7,
-        cz + cs * (R_IN - 0.45),
-        facetInW - 0.4,
-        0.12,
-        0.1,
-        0x252a30,
-        darkIronMat,
-        a,
-      )
+      if (!isBalconyFacet) {
+        b.block(
+          cx + sn * (R_IN - 0.45),
+          7.7,
+          cz + cs * (R_IN - 0.45),
+          facetInW - 0.4,
+          0.12,
+          0.1,
+          0x252a30,
+          darkIronMat,
+          a,
+        )
+      }
       b.block(
         cx + sn * (R_IN - 0.45),
         12.2,
@@ -1134,30 +1167,32 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
         clerestoryMat,
       )
 
-      // 4. Exterior Octagonal Drum Facets (y = 6.2..19.2 m) + Attic Clerestory (19.2..24.2 m)
+      // 4. Exterior Octagonal Drum Facets (y = 6.2..19.2 m; raised above y = 12.0 m over the 2F balcony portal!)
       const R_OUT = 13.4
       const facetOutW = 2 * R_OUT * Math.tan(Math.PI / 8) + 0.25
       b.block(
         cx + sn * R_OUT,
-        12.7,
+        isBalconyFacet ? 15.6 : 12.7,
         cz + cs * R_OUT,
         facetOutW,
-        13.0,
+        isBalconyFacet ? 7.2 : 13.0,
         1.2,
         0xffffff,
         brickMat,
         a,
       )
       // Exterior 2F-3F textured facade overlay on outer dome walls
-      b.wall(
-        cx + sn * (R_OUT + 0.64),
-        11.6,
-        cz + cs * (R_OUT + 0.64),
-        facetOutW,
-        11.4,
-        a,
-        facadeUpperMat,
-      )
+      if (!isBalconyFacet) {
+        b.wall(
+          cx + sn * (R_OUT + 0.64),
+          11.6,
+          cz + cs * (R_OUT + 0.64),
+          facetOutW,
+          11.4,
+          a,
+          facadeUpperMat,
+        )
+      }
       // Exterior octagonal stone parapet cornice at y = 19.35 m
       b.block(
         cx + sn * (R_OUT + 0.2),

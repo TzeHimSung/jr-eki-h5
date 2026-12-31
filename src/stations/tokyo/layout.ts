@@ -33,6 +33,14 @@ import {
   nakadoriOazoForumSeats,
 } from './districts/marunouchi/nakadoriOazoForumLayout.ts'
 import {
+  stationHeritageAreas,
+  stationHeritageFixtures,
+  stationHeritageLanes,
+  stationHeritageObstacles,
+  stationHeritageRamps,
+  stationHeritageSeats,
+} from './districts/marunouchi/stationHeritageLayout.ts'
+import {
   tokiaAreas,
   tokiaFixtures,
   tokiaLanes,
@@ -128,6 +136,7 @@ export const areas: Area[] = [
   ...maruShinMaruAreas,
   ...nakadoriOazoForumAreas,
   ...tokiaAreas,
+  ...stationHeritageAreas,
   ...torchNorthAreas,
   ...deepAreas,
   ...tokyoLiftPlan.areas,
@@ -144,6 +153,7 @@ export const obstacles: Rect[] = [
   ...maruShinMaruObstacles,
   ...nakadoriOazoForumObstacles,
   ...tokiaObstacles,
+  ...stationHeritageObstacles,
   ...torchNorthObstacles,
   ...deepObstacles,
 ]
@@ -159,6 +169,7 @@ export const fixtures: Rect[] = [
   ...maruShinMaruFixtures,
   ...nakadoriOazoForumFixtures,
   ...tokiaFixtures,
+  ...stationHeritageFixtures,
   ...torchNorthFixtures,
   ...deepFixtures,
   ...tokyoLiftPlan.fixtures,
@@ -175,6 +186,7 @@ export const ramps: Ramp[] = [
   ...maruShinMaruRamps,
   ...nakadoriOazoForumRamps,
   ...tokiaRamps,
+  ...stationHeritageRamps,
   ...deepRamps,
   ...tokyoLiftPlan.ramps,
 ]
@@ -190,6 +202,7 @@ export const lanes: Lane[] = [
   ...maruShinMaruLanes,
   ...nakadoriOazoForumLanes,
   ...tokiaLanes,
+  ...stationHeritageLanes,
   ...torchNorthLanes,
   ...deepLanes,
   ...tokyoLiftPlan.lanes,
@@ -206,6 +219,7 @@ export const seats: Seat[] = [
   ...maruShinMaruSeats,
   ...nakadoriOazoForumSeats,
   ...tokiaSeats,
+  ...stationHeritageSeats,
   ...torchNorthSeats,
   ...deepSeats,
 ]

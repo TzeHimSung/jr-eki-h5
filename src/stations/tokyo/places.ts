@@ -3,6 +3,7 @@ import { kittePlaces } from './districts/marunouchi/kitteLayout.ts'
 import { maruShinMaruPlaces } from './districts/marunouchi/maruShinMaruLayout.ts'
 import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
 import { nakadoriOazoForumPlaces } from './districts/marunouchi/nakadoriOazoForumLayout.ts'
+import { stationHeritagePlaces } from './districts/marunouchi/stationHeritageLayout.ts'
 import { tokiaPlaces } from './districts/marunouchi/tokiaLayout.ts'
 import { torchNorthPlaces } from './districts/north/torchNihombashiLayout.ts'
 import { deepPlaces } from './districts/underground/deepLinesLayout.ts'
@@ -494,6 +495,7 @@ export const places: Place[] = [
   ...maruShinMaruPlaces,
   ...nakadoriOazoForumPlaces,
   ...tokiaPlaces,
+  ...stationHeritagePlaces,
   ...torchNorthPlaces,
   ...deepPlaces,
   ...tokyoLiftPlan.pins,

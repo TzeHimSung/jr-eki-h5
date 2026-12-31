@@ -183,4 +183,26 @@ export const tokyoTalk = [
       line('八重洲每隔一年来都能看到全新的风景呢。', 'Every single year you come back to Yaesu, the skyline has transformed again.'),
     ],
   },
+  {
+    id: 17,
+    x: -19,
+    y: 6,
+    z: -133,
+    lines: [
+      line('这面裸露的红砖墙真的是 1914 年大正时代留下来的原砌砖墙吗？', 'Are these exposed red-brick walls really original 1914 masonry from when Tokyo Station opened?'),
+      line('对！东京站画廊特意把钢骨和百年旧砖完整露出来做展厅。', 'Yes! Tokyo Station Gallery intentionally left the century-old brick walls exposed inside the galleries.'),
+      line('走出去就是北穹顶二楼回廊，近距离看十二干支浮雕太震撼了！', 'And stepping onto the 2nd-floor North Dome balcony puts you right at eye level with the zodiac reliefs!'),
+    ],
+  },
+  {
+    id: 18,
+    x: -19,
+    y: 6,
+    z: 133,
+    lines: [
+      line('东京站大饭店二楼长廊好安静，完全听不到外面车站的喧嚣。', 'The Tokyo Station Hotel’s 2nd-floor corridor is so serene—you barely hear the rush outside.'),
+      line('刚在一楼壁炉大堂喝完下午茶，现在去南穹顶回廊俯瞰车站大厅吧。', 'After tea by the 1st-floor fireplace lobby, let’s head to the South Dome balcony to overlook the hall.'),
+      line('住在百年重要文化财里看八角穹顶，真是东京最独一无二的体验。', 'Overlooking the octagonal dome from inside a 1915 heritage hotel is a one-of-a-kind Tokyo experience.'),
+    ],
+  },
 ] as const

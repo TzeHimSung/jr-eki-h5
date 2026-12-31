@@ -7,6 +7,7 @@ import {
 } from '../../src/stations/tokyo/world.ts'
 import assert from 'node:assert/strict'
 import { checkMapNames, checkMapSelection, checkTouchMap } from './menu.mjs'
+import { verifyTokyoWalk } from './tokyo-walk.mjs'
 
 // Observe real browser resources, independent of the game's own state flags.
 export async function selectionTests(page, shot) {
@@ -350,6 +351,7 @@ export async function selectionTests(page, shot) {
     await page.keyboard.press('Tab')
     await page.click('#navigate')
     assert.equal(await page.evaluate(() => walk.mode), 'play')
+    await verifyTokyoWalk(page, shot)
     await page.evaluate(() => {
       visitStats.scenes.push(new WeakRef(walk.threads))
       visitStats.detached = [
