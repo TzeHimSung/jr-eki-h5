@@ -23,9 +23,13 @@ export function createGpuCarBatches(slots: number, carLength = 20) {
   const variants = new Map<T.Material, T.Material>()
   let next = 0
   function patch<M extends T.Material>(material: M, base: T.Material) {
-    const key = base.customProgramCacheKey()
     const prepare = base.onBeforeCompile
-    material.customProgramCacheKey = () => key + '/rail'
+    // Compose explicit surface hooks without Three's default function source key.
+    const surface = base.customProgramCacheKey !== T.Material.prototype.customProgramCacheKey
+      ? base.customProgramCacheKey()
+      : prepare === T.Material.prototype.onBeforeCompile ? 'standard' : 'custom-' + base.id
+    const key = 'rail-pose/' + surface
+    material.customProgramCacheKey = () => key
     material.onBeforeCompile = function (shader, renderer) {
       prepare.call(this, shader, renderer)
       shader.uniforms.railPose = { value: palette }
@@ -48,6 +52,7 @@ export function createGpuCarBatches(slots: number, carLength = 20) {
       local = new T.Matrix4(),
       previous = new T.Matrix4()
     let dirty = true
+    const shadowPose = { version: 0 }
     function intersects(this: T.InstancedMesh, frustum: T.Frustum) {
       if (dirty || !previous.equals(this.matrixWorld)) {
         previous.copy(this.matrixWorld)
@@ -72,6 +77,7 @@ export function createGpuCarBatches(slots: number, carLength = 20) {
       mesh.material = variant
       mesh.customDepthMaterial = depth
       mesh.userData.vertexMotion = true
+      mesh.userData.shadowPose = shadowPose
       mesh.boundingSphere = new T.Sphere(new T.Vector3(), half + 4)
       mesh.intersectsFrustum = intersects
       if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox()
@@ -99,6 +105,7 @@ export function createGpuCarBatches(slots: number, carLength = 20) {
         posed.union(box.applyMatrix4(frames[i]))
       }
       posed.expandByScalar(0.001)
+      shadowPose.version++
       dirty = true
       // All groups finish posing before Three binds the palette for any pass.
       palette.needsUpdate = true

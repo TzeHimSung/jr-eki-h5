@@ -2,15 +2,41 @@ import * as T from 'three'
 import { shaderQueue } from './shaderQueue.ts'
 import { withStationPCF } from './shadows.ts'
 import { withStationSpecularAA } from './specularAA.ts'
+import { halfPrepass } from './halfPrepass.ts'
 import { indirectLight, gatherBounce } from './indirect.ts'
 import { localProbe, sampleProbe } from './localProbe.ts'
 import { floorReflection } from './floorReflection.ts'
 import { prepareFsrSigns } from './fsrInput.ts'
 import { reactivePass } from './reactivePass.ts'
 import { fsrHandoffLayout, type FsrHandoffLayout, type Presentation } from './renderPlan.ts'
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js'
 import { FullScreenQuad } from 'three/addons/postprocessing/Pass.js'
 import { FXAAShader } from 'three/addons/shaders/FXAAShader.js'
+
+// The reference/single-target and MRT paths must quantize identically.
+const bfloat24 = `float z = texelFetch(depthMap, coord, 0).r;
+      uint bits = floatBitsToUint(z);
+      float b0 = float((bits >> 24u) & 255u) / 255.0;
+      float b1 = float((bits >> 16u) & 255u) / 255.0;
+      float b2 = float((bits >> 8u) & 255u) / 255.0;
+      gl_FragColor = vec4(b0, b1, b2, 1.0);`
+const rgb9e5 = `vec3 rgb = clamp(max(composed.rgb, vec3(0.0)), vec3(0.0), vec3(65408.0));
+    float maxC = max(rgb.r, max(rgb.g, rgb.b));
+    int expShared = max(-16, int(floor(log2(max(maxC, 1e-30)))) + 1) + 15;
+    expShared = clamp(expShared, 0, 31);
+    float denom = exp2(float(expShared - 24));
+    if (floor(maxC / denom + 0.5) >= 512.0 && expShared < 31) {
+      expShared += 1;
+      denom *= 2.0;
+    }
+    uint rm = uint(clamp(floor(rgb.r / denom + 0.5), 0.0, 511.0));
+    uint gm = uint(clamp(floor(rgb.g / denom + 0.5), 0.0, 511.0));
+    uint bm = uint(clamp(floor(rgb.b / denom + 0.5), 0.0, 511.0));`
+const mantissas = `vec4(float(rm >> 1u), float(gm >> 1u), float(bm >> 1u), 255.0) / 255.0`
+const exponentMasks = `uint packedExp = (uint(expShared) << 3u) | ((rm & 1u) << 2u) | ((gm & 1u) << 1u) | (bm & 1u);
+    vec2 masks = texelFetch(reactiveMap, coord, 0).rg;
+    float reactive = max(masks.r, clamp(composed.a, 0.0, 1.0));
+    float transparency = clamp(masks.g, 0.0, 1.0);`
+const masks = `vec4(float(packedExp) / 255.0, reactive, transparency, 1.0)`
 
 // Exported so unit/e2e tests can validate exact GLSL RGB9E5 + bfloat24 packing.
 export const fsrHandoffFragmentShader = `
@@ -40,40 +66,21 @@ export const fsrHandoffFragmentShader = `
     }
     ivec2 coord = clamp(ivec2(pixel), ivec2(0), ivec2(renderSize) - ivec2(1));
     if (tile == 2) {
-      float z = texelFetch(depthMap, coord, 0).r;
-      uint bits = floatBitsToUint(z);
-      float b0 = float((bits >> 24u) & 255u) / 255.0;
-      float b1 = float((bits >> 16u) & 255u) / 255.0;
-      float b2 = float((bits >> 8u) & 255u) / 255.0;
-      gl_FragColor = vec4(b0, b1, b2, 1.0);
+      ${bfloat24}
       return;
     }
     vec4 composed = texelFetch(hdrComposed, coord, 0);
-    vec3 rgb = clamp(max(composed.rgb, vec3(0.0)), vec3(0.0), vec3(65408.0));
-    float maxC = max(rgb.r, max(rgb.g, rgb.b));
-    int expShared = max(-16, int(floor(log2(max(maxC, 1e-30)))) + 1) + 15;
-    expShared = clamp(expShared, 0, 31);
-    float denom = exp2(float(expShared - 24));
-    if (floor(maxC / denom + 0.5) >= 512.0 && expShared < 31) {
-      expShared += 1;
-      denom *= 2.0;
-    }
-    uint rm = uint(clamp(floor(rgb.r / denom + 0.5), 0.0, 511.0));
-    uint gm = uint(clamp(floor(rgb.g / denom + 0.5), 0.0, 511.0));
-    uint bm = uint(clamp(floor(rgb.b / denom + 0.5), 0.0, 511.0));
+    ${rgb9e5}
     if (tile == 0) {
-      gl_FragColor = vec4(float(rm >> 1u), float(gm >> 1u), float(bm >> 1u), 255.0) / 255.0;
+      gl_FragColor = ${mantissas};
       return;
     }
-    uint packedExp = (uint(expShared) << 3u) | ((rm & 1u) << 2u) | ((gm & 1u) << 1u) | (bm & 1u);
-    vec2 masks = texelFetch(reactiveMap, coord, 0).rg;
-    float reactive = max(masks.r, clamp(composed.a, 0.0, 1.0));
-    float transparency = clamp(masks.g, 0.0, 1.0);
-    gl_FragColor = vec4(float(packedExp) / 255.0, reactive, transparency, 1.0);
+    ${exponentMasks}
+    gl_FragColor = ${masks};
   }
 `
 
-// GTAO and floor reflections both read the resolved HDR scene and its depth.
+// The lighting and reflection passes share one downsample of the resolved scene.
 export function film(
   renderer: T.WebGLRenderer,
   scene: T.Scene,
@@ -81,9 +88,13 @@ export function film(
   signal: AbortSignal,
   mode: Presentation = 'gl',
 ) {
+  signal.throwIfAborted()
   if (!renderer.extensions.has('EXT_color_buffer_float')) throw Error('HDR requires float color buffers')
   const isFsr = mode === 'fsr'
   const external = mode !== 'gl'
+  const gl = renderer.getContext() as WebGL2RenderingContext
+  // Blitting into a multisampled default framebuffer is not legal in WebGL2.
+  const packed = isFsr && !!gl?.blitFramebuffer && !gl.getContextAttributes()?.antialias
   const hdr = new T.WebGLRenderTarget(1, 1, {
     type: T.HalfFloatType,
     depthTexture: new T.DepthTexture(1, 1, camera.reversedDepth ? T.FloatType : T.UnsignedIntType),
@@ -98,30 +109,33 @@ export function film(
     generateMipmaps: true,
     minFilter: T.LinearMipmapLinearFilter,
   })
-  // Linear HDR composed target + SSR reactive alpha, used only in FSR 3.1 mode.
+  // Two opaque RGBA8 tiles cost the same as a single composed RGBA16F.
   const hdrComposed = isFsr
     ? new T.WebGLRenderTarget(1, 1, {
-        type: T.HalfFloatType,
+        type: packed ? T.UnsignedByteType : T.HalfFloatType,
+        count: packed ? 2 : 1,
         depthBuffer: false,
         minFilter: T.NearestFilter,
         magFilter: T.NearestFilter,
       })
     : null
   const reactive = isFsr ? reactivePass(scene, camera, hdr.depthTexture!) : null
+  const half = halfPrepass(camera, hdr)
   const bounce = indirectLight(camera, hdr, isFsr)
   const probe = localProbe(renderer, scene)
   const reflection = floorReflection(camera, hdr)
   const signs = isFsr ? prepareFsrSigns(scene) : null
   let lastFloor: number | null = null
-  // Filter after tone mapping in GL / WebGPU Native modes.
-  let display = new T.WebGLRenderTarget(1, 1, { depthBuffer: false })
+  let lastLayer = -1, lastRevision = -1
+  // GL keeps pre-tone-map history separate from FXAA's sRGB input.
+  let display = new T.WebGLRenderTarget(1, 1, { depthBuffer: false, count: external ? 1 : 2 })
   let history = display.clone()
   const previousVP = new T.Matrix4()
   const reprojection = new T.Matrix4()
   const previousEye = new T.Vector3()
   const previousRotation = new T.Quaternion()
   let valid = false
-  const pixel = new T.Vector2()
+  const pixel = new T.Vector2(1, 1)
   const renderSizeVec = new T.Vector2(1, 1)
   const antialias = new T.ShaderMaterial({
     ...FXAAShader,
@@ -151,13 +165,6 @@ export function film(
       subpixel: { value: 1 },
     },
   })
-  const occlusion = new GTAOPass(scene, camera, 1, 1, { depthTexture: hdr.depthTexture! })
-  occlusion.gtaoRenderTarget.texture.format = T.RedFormat
-  occlusion.pdRenderTarget.texture.format = T.RedFormat
-  occlusion.pdMaterial.defines.SAMPLE_LUMINANCE = 'a.r'
-  occlusion.output = GTAOPass.OUTPUT.Off
-  occlusion.updateGtaoMaterial({ radius: 0.64, thickness: 0.65, distanceFallOff: 0.82, samples: 8 })
-  occlusion.updatePdMaterial({ samples: 6, rings: 2, radius: 4 })
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 1.03
   renderer.shadowMap.enabled = true
@@ -188,7 +195,9 @@ export function film(
   })
   const grade = new T.ShaderMaterial({
     ...common,
-    defines: isFsr ? { HDR_HANDOFF: 1 } : mode === 'native' ? { OPAQUE_NATIVE: 1 } : {},
+    defines: isFsr
+      ? { HDR_HANDOFF: 1, PACK_TILES: packed }
+      : mode === 'native' ? { OPAQUE_NATIVE: 1 } : {},
     toneMapped: false,
     uniforms: {
       toneMappingExposure: { value: renderer.toneMappingExposure },
@@ -201,9 +210,10 @@ export function film(
       useBounce: { value: false },
       reflectFloor: { value: false },
       glare: { value: bright.texture },
-      ao: { value: occlusion.pdRenderTarget.texture },
+      ao: { value: null },
+      reactiveMap: { value: reactive?.target.texture },
       depthMap: { value: hdr.depthTexture },
-      previous: { value: history.texture },
+      previous: { value: history.textures[1] },
       reproject: { value: reprojection },
       reuse: { value: false },
       pixel: { value: pixel },
@@ -215,6 +225,12 @@ export function film(
     uniform mat4 reproject;
     uniform bool reuse,reflectFloor;
     uniform vec2 pixel;
+    #ifdef PACK_TILES
+      uniform sampler2D reactiveMap;
+      layout(location=1) out vec4 tileOne;
+    #elif !defined(HDR_HANDOFF) && !defined(OPAQUE_NATIVE)
+      layout(location=1) out vec4 temporal;
+    #endif
     #ifdef USE_REVERSED_DEPTH_BUFFER
       float nearWeight(float z){return z;}
       float clipDepth(float z){return z;}
@@ -229,31 +245,41 @@ export function film(
     float depthKey(float z){return -log2(max(nearWeight(z),.00001526))/16.;}
     vec3 mapSrgb(vec3 hdr){return sRGBTransferOETF(vec4(ACESFilmicToneMapping(hdr),1.)).rgb;}
     void main(){
-      vec4 base=texture2D(source,v);
-      float z=texture2D(depthMap,v).r;
+      ivec2 coord=ivec2(gl_FragCoord.xy);
+      vec4 base=texelFetch(source,coord,0);
+      float z=texelFetch(depthMap,coord,0).r;
       vec3 c=base.rgb;
-      if(useBounce) c+=indirect(v,z)*min(base.rgb,vec3(1.));
-      float polish=reflectFloor?max(0.,-base.a):0.;
+      bool sky=nearWeight(z)<=1.e-6;
+      if(useBounce && !sky) c+=indirect(v,z)*min(base.rgb,vec3(1.));
+      float polish=reflectFloor && !sky?max(0.,-base.a):0.;
       if(polish>0.){
         float blur=mix(2.5,.65,smoothstep(.015,.34,polish));
         vec4 hit=textureLod(reflected,v,blur);
         if(probeStrength>0.) hit+=(1.-hit.a)*localLight(v,z,blur);
         c+=polish*(hit.rgb-hit.a*c);
       }
-      float aoVal=mix(.45,1.,texture2D(ao,v).r);
+      float aoVal=sky?1.:mix(.45,1.,textureLod(ao,v,0.).r);
       vec3 bloom=.13*textureLod(glare,v,1.).rgb+.12*textureLod(glare,v,3.).rgb+.1*textureLod(glare,v,5.).rgb;
       c=c*aoVal+bloom;
       #ifdef HDR_HANDOFF
-        // Keep linear HDR before ACES tone mapping for FSR 3.1 temporal accumulation.
-        // Store SSR floor reactivity in alpha so polished floor reflections never ghost.
         float ssrReactive = smoothstep(.04, .34, polish) * .65;
-        gl_FragColor=vec4(max(c, vec3(0.)), ssrReactive);
+        #ifdef PACK_TILES
+          // Match the former half-float render target before RGB9E5 rounding.
+          vec4 composed=vec4(unpackHalf2x16(packHalf2x16(c.rg)),
+                             unpackHalf2x16(packHalf2x16(vec2(c.b,ssrReactive))));
+          ${rgb9e5}
+          gl_FragColor=${mantissas};
+          ${exponentMasks}
+          tileOne=${masks};
+        #else
+          gl_FragColor=vec4(max(c, vec3(0.)), ssrReactive);
+        #endif
       #elif defined(OPAQUE_NATIVE)
         vec3 current=mapSrgb(c);
         gl_FragColor=vec4(current,1.);
       #else
-        vec3 current=mapSrgb(c);
-        if(reuse && nearWeight(z)>0.){
+        vec3 current=max(c,vec3(0.));
+        if(reuse && !sky){
           vec4 old=reproject*vec4(v*2.-1.,clipDepth(z),1.);
           vec3 ndc=old.xyz/max(old.w,.0001);
           vec3 p=vec3(ndc.xy*.5+.5,bufferDepth(ndc.z));
@@ -261,21 +287,28 @@ export function film(
           if(old.w>0. && all(greaterThan(p,vec3(0.))) && all(lessThan(p,vec3(1.))) && motion<36.){
             vec4 sampleOld=textureLod(previous,p.xy,0.);
             float matches=1.-smoothstep(.003,.012,abs(depthKey(p.z)-sampleOld.a));
-            // 5-tap cross neighborhood envelope in sRGB prevents sub-pixel mullion/glow
-            // shimmer during slow pans while rejecting ghosting on moving edges.
-            vec3 nN=mapSrgb(texture2D(source,v+vec2(0.,pixel.y)).rgb*aoVal+bloom);
-            vec3 nS=mapSrgb(texture2D(source,v-vec2(0.,pixel.y)).rgb*aoVal+bloom);
-            vec3 nW=mapSrgb(texture2D(source,v-vec2(pixel.x,0.)).rgb*aoVal+bloom);
-            vec3 nE=mapSrgb(texture2D(source,v+vec2(pixel.x,0.)).rgb*aoVal+bloom);
-            vec3 lo=min(current,min(min(nN,nS),min(nW,nE)))-vec3(.018);
-            vec3 hi=max(current,max(max(nN,nS),max(nW,nE)))+vec3(.018);
-            vec3 clampedOld=clamp(sampleOld.rgb,lo,hi);
+            // Bound the old sample in linear HDR. Only the final blend needs ACES/OETF.
+            vec3 nN=textureLod(source,v+vec2(0.,pixel.y),0.).rgb;
+            vec3 nS=textureLod(source,v-vec2(0.,pixel.y),0.).rgb;
+            vec3 nW=textureLod(source,v-vec2(pixel.x,0.),0.).rgb;
+            vec3 nE=textureLod(source,v+vec2(pixel.x,0.),0.).rgb;
+            vec3 lo=min(current,min(min(nN,nS),min(nW,nE))*aoVal+bloom);
+            vec3 hi=max(current,max(max(nN,nS),max(nW,nE))*aoVal+bloom);
+            vec3 encoded=sampleOld.rgb*sampleOld.rgb;
+            vec3 oldHDR=.5*encoded/max(vec3(1.e-5),1.-encoded);
+            vec3 clampedOld=clamp(oldHDR,lo*.96-.002,hi*1.04+.002);
             float weight=.72*matches*smoothstep(.002,.08,motion)*(1.-smoothstep(8.,36.,motion));
             if(polish>0.) weight=.65*matches*(1.-smoothstep(3.,24.,motion));
-            current=mix(current,clampedOld,weight);
+            // Karis weights keep a bright subpixel outlier from leaving a trail.
+            vec3 luma=vec3(.2126,.7152,.0722);
+            float a=(1.-weight)/(1.+dot(current,luma));
+            float b=weight/(1.+dot(clampedOld,luma));
+            current=mix(current,clampedOld,b/(a+b));
           }
         }
-        gl_FragColor=vec4(current,depthKey(z));
+        // Bounded square-root encoding gives dark colors more precision in RGBA8.
+        temporal=vec4(sqrt(current/(current+.5)),depthKey(z));
+        gl_FragColor=vec4(mapSrgb(current),1.);
       #endif
     }`,
   })
@@ -290,8 +323,15 @@ export function film(
           renderSize: { value: renderSizeVec },
           layoutKind: { value: 0 },
           singleTile: { value: 0 },
+          tileOrigin: { value: new T.Vector2() },
         },
-        fragmentShader: fsrHandoffFragmentShader,
+        fragmentShader: packed ? `
+          uniform highp sampler2D depthMap;
+          uniform vec2 tileOrigin;
+          void main(){
+            ivec2 coord=ivec2(gl_FragCoord.xy-tileOrigin);
+            ${bfloat24}
+          }` : fsrHandoffFragmentShader,
       })
     : null
   const quad = new FullScreenQuad(highlight)
@@ -305,31 +345,118 @@ export function film(
   const screen = new T.PlaneGeometry().deleteAttribute('normal')
   const screenCamera = new T.OrthographicCamera()
   const postMaterials: T.Material[] = [
-    occlusion.gtaoMaterial,
-    occlusion.pdMaterial,
+    ...half.materials,
+    ...bounce.materials,
     reflection.material,
-    bounce.material,
     highlight,
     grade,
   ]
-  if (handoff) postMaterials.push(handoff)
-  shaders.submit(new T.Mesh(screen, postMaterials), screenCamera, bright)
-  if (!isFsr) shaders.submit(new T.Mesh(screen, antialias), screenCamera, null)
-  if (reactive) {
-    shaders.submit(new T.Mesh(screen, reactive.material), screenCamera, reactive.target)
-    const inst = new T.InstancedMesh(screen, reactive.material, 1)
-    shaders.submit(inst, screenCamera, reactive.target)
+  let disposed = false
+  function dispose() {
+    if (disposed) return
+    disposed = true
+    signal.removeEventListener('abort', dispose)
+    const linked = renderer.info.programs?.slice()
+    signs?.dispose()
+    reactive?.dispose()
+    handoff?.dispose()
+    hdrComposed?.dispose()
+    half.dispose()
+    probe.dispose()
+    bounce.dispose()
+    reflection.dispose()
+    highlight.dispose()
+    grade.dispose()
+    antialias.dispose()
+    display.dispose()
+    history.dispose()
+    hdr.dispose()
+    bright.dispose()
+    quad.dispose()
+    // r187 deletes the two shader handles on first use, not at link time.
+    // An aborted warm-up may never reach getUniforms(). Only release handles
+    // of programs Three just destroyed, never shared or scene programs.
+    if (linked?.length && !gl.isContextLost()) {
+      for (const program of linked) {
+        if (program.program !== undefined) continue
+        if (gl.isShader(program.vertexShader)) gl.deleteShader(program.vertexShader)
+        if (gl.isShader(program.fragmentShader)) gl.deleteShader(program.fragmentShader)
+      }
+    }
   }
-  screen.dispose()
+  signal.addEventListener('abort', dispose, { once: true })
+  try {
+    shaders.submit(new T.Mesh(screen, postMaterials), screenCamera, bright)
+    shaders.submit(new T.Mesh(screen, handoff ?? antialias), screenCamera, null)
+    if (mode === 'native') shaders.submit(new T.Mesh(screen, grade), screenCamera, null)
+    if (reactive) {
+      // Initialize the depth owner first, not its read-only mask attachment.
+      shaders.submit(new T.Mesh(screen, reactive.material), screenCamera, hdr)
+      const inst = new T.InstancedMesh(screen, reactive.material, 1)
+      try {
+        shaders.submit(inst, screenCamera, hdr)
+      } finally {
+        inst.dispose()
+      }
+    }
+  } catch (error) {
+    dispose()
+    throw error
+  } finally {
+    screen.dispose()
+  }
   let lastLayout: FsrHandoffLayout | undefined
+  const clip = new T.Vector4()
 
-  function packTile(tileIndex: number) {
-    if (!handoff) return
-    handoff.uniforms.layoutKind.value = 2
-    handoff.uniforms.singleTile.value = tileIndex
+  function presentTiles(layout: FsrHandoffLayout, single?: number) {
+    if (!handoff || !hdrComposed) return
     renderer.setRenderTarget(null)
     quad.material = handoff
-    quad.render(renderer)
+    if (!packed) {
+      handoff.uniforms.layoutKind.value = single !== undefined ? 2 : layout.kind === 'vertical' ? 0 : 1
+      handoff.uniforms.singleTile.value = single ?? 0
+      quad.render(renderer)
+      return
+    }
+    const { width: w, height: h } = hdrComposed
+    const autoClear = renderer.autoClear
+    const state = renderer.state
+    try {
+      state.setScissorTest(false)
+      if (single !== 2) {
+        const src = renderer.properties.get(hdrComposed) as { __webglFramebuffer: WebGLFramebuffer }
+        state.bindFramebuffer(gl.READ_FRAMEBUFFER, src.__webglFramebuffer)
+        try {
+          for (let i = single ?? 0; i <= (single ?? 1); i++) {
+            // Layout origins are top-down. GL blits preserve the local row order.
+            const x = single === undefined ? layout.tiles[i][0] : 0
+            const y = single === undefined ? layout.canvasHeight - h - layout.tiles[i][1] : 0
+            gl.readBuffer(gl.COLOR_ATTACHMENT0 + i)
+            gl.blitFramebuffer(0, 0, w, h, x, y, x + w, y + h, gl.COLOR_BUFFER_BIT, gl.NEAREST)
+          }
+        } finally {
+          gl.readBuffer(gl.COLOR_ATTACHMENT0)
+          state.bindFramebuffer(gl.READ_FRAMEBUFFER, null)
+        }
+      }
+      if (single === undefined || single === 2) {
+        const x = single === undefined ? layout.tiles[2][0] : 0
+        const y = single === undefined ? layout.canvasHeight - h - layout.tiles[2][1] : 0
+        handoff.uniforms.tileOrigin.value.set(x, y)
+        state.scissor(clip.set(x, y, w, h))
+        state.setScissorTest(true)
+        renderer.autoClear = false
+        quad.render(renderer)
+      }
+    } finally {
+      renderer.autoClear = autoClear
+      // Re-apply Three's default viewport and scissor after the physical-pixel clip.
+      renderer.setRenderTarget(null)
+    }
+  }
+
+  function packTile(tileIndex: number) {
+    if (!disposed && lastLayout) presentTiles(lastLayout, tileIndex)
   }
 
   return {
@@ -340,7 +467,7 @@ export function film(
       return grade.uniforms.useBounce.value ? bounce.target : null
     },
     get reflectionTarget() {
-      return lastFloor === null ? null : reflection.target
+      return grade.uniforms.reflectFloor.value ? reflection.target : null
     },
     get fsrInput() {
       return (
@@ -350,11 +477,13 @@ export function film(
           reactiveDraws: reactive?.stats.draws ?? 0,
           handoffKind: lastLayout?.kind,
           hdrComposedBytes: hdrComposed ? hdrComposed.width * hdrComposed.height * 8 : 0,
-          reactiveBytes: reactive ? reactive.target.width * reactive.target.height * 4 : 0,
+          reactiveBytes: reactive ? reactive.target.width * reactive.target.height * 2 : 0,
         }
       )
     },
     enqueue() {
+      signal.throwIfAborted()
+      if (disposed) return
       signs?.collect()
       reactive?.collect()
       shaders.collect(scene, camera, hdr)
@@ -373,6 +502,7 @@ export function film(
       renderHeight?: number,
       handoffLayout?: FsrHandoffLayout,
     ) {
+      if (disposed) return
       const w = renderWidth ?? renderer.domElement.width
       const h = renderHeight ?? renderer.domElement.height
       // Per AMD FSR 3.1 spec, disable MSAA in FSR mode so temporal reconstruction
@@ -393,28 +523,33 @@ export function film(
         pixel.set(1 / w, 1 / h)
         renderSizeVec.set(w, h)
         bright.setSize(Math.max(1, w >> 2), Math.max(1, h >> 2))
-        const shift = fast ? 2 : 1
-        occlusion.setSize(Math.max(1, w >> shift), Math.max(1, h >> shift))
       }
       renderer.setRenderTarget(hdr)
       withStationPCF(() => withStationSpecularAA(() => renderer.render(scene, camera)))
       if (reactive) reactive.render(renderer, w, h)
-      grade.uniforms.useBounce.value = ssgi && !fast
-      if (grade.uniforms.useBounce.value) {
-        bounce.prepare(floor, revision)
-        grade.uniforms.bounce.value = bounce.target.texture
-        renderer.setRenderTarget(bounce.target)
-        quad.material = bounce.material
-        quad.render(renderer)
-      } else bounce.reset()
-      grade.uniforms.reflectFloor.value = floor !== null
-      if (floor !== null) {
-        reflection.prepare()
-        renderer.setRenderTarget(reflection.target)
+      const useBounce = ssgi && !fast
+      const reflectFloor = reflection.prepare(fast ? null : floor)
+      quad.material = half.prepare(fast, useBounce || reflectFloor)
+      renderer.setRenderTarget(half.target)
+      quad.render(renderer)
+      const light = bounce.frame(half, useBounce, floor, revision)
+      renderer.setRenderTarget(light.raw)
+      quad.material = light.material
+      quad.render(renderer)
+      renderer.setRenderTarget(light.target)
+      quad.material = light.filter
+      quad.render(renderer)
+      if (grade.uniforms.useBounce.value !== useBounce || grade.uniforms.reflectFloor.value !== reflectFloor)
+        valid = false
+      grade.uniforms.ao.value = light.ao
+      grade.uniforms.useBounce.value = useBounce
+      grade.uniforms.bounce.value = useBounce ? bounce.target.texture : null
+      grade.uniforms.reflectFloor.value = reflectFloor
+      if (reflectFloor) {
+        reflection.bind(renderer, half)
         quad.material = reflection.material
         quad.render(renderer)
       }
-      occlusion.render(renderer, hdr, hdr, 0, false)
       renderer.setRenderTarget(bright)
       quad.material = highlight
       quad.render(renderer)
@@ -424,13 +559,7 @@ export function film(
         quad.render(renderer)
         const layout = handoffLayout ?? fsrHandoffLayout(w, h)
         lastLayout = layout
-        if (layout.kind !== 'split') {
-          handoff.uniforms.layoutKind.value = layout.kind === 'vertical' ? 0 : 1
-          handoff.uniforms.singleTile.value = 0
-          renderer.setRenderTarget(null)
-          quad.material = handoff
-          quad.render(renderer)
-        }
+        if (layout.kind !== 'split') presentTiles(layout)
         lastFloor = floor
         return
       }
@@ -451,9 +580,11 @@ export function film(
       grade.uniforms.reuse.value =
         valid &&
         lastFloor === floor &&
+        lastLayer === camera.layers.mask &&
+        lastRevision === revision &&
         previousEye.distanceToSquared(camera.position) < 1 &&
         Math.abs(previousRotation.dot(camera.quaternion)) > 0.996
-      grade.uniforms.previous.value = history.texture
+      grade.uniforms.previous.value = history.textures[1]
       renderer.setRenderTarget(display)
       quad.material = grade
       quad.render(renderer)
@@ -462,30 +593,13 @@ export function film(
       previousEye.copy(camera.position)
       previousRotation.copy(camera.quaternion)
       lastFloor = floor
+      lastLayer = camera.layers.mask
+      lastRevision = revision
       valid = true
       const swap = history
       history = display
       display = swap
     },
-    dispose() {
-      signs?.dispose()
-      reactive?.dispose()
-      handoff?.dispose()
-      hdrComposed?.dispose()
-      occlusion.gtaoMaterial.dispose()
-      occlusion.blendMaterial.dispose()
-      occlusion.dispose()
-      probe.dispose()
-      bounce.dispose()
-      reflection.dispose()
-      highlight.dispose()
-      grade.dispose()
-      antialias.dispose()
-      display.dispose()
-      history.dispose()
-      hdr.dispose()
-      bright.dispose()
-      quad.dispose()
-    },
+    dispose,
   }
 }

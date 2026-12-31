@@ -97,5 +97,22 @@ export type BakedCity = {
 
 export type CityAssets = {
   geometry: BakedCity
-  maps: Map<string, ImageBitmap>
+  maps: Map<string, ImageBitmap | ArrayBuffer>
+}
+
+// The survey filename is the material key. Only the transport URL changes.
+export async function fetchCityAtlas(url: string, signal?: AbortSignal): Promise<ImageBitmap | ArrayBuffer> {
+  const file = url.replace(/\.(?:jpe?g|png)$/i, '.ktx2')
+  if (/\.ktx2$/i.test(file)) {
+    const response = await fetch(file, { signal })
+    if (response.ok) return response.arrayBuffer()
+    if (response.status !== 404 || file === url) throw Error(file + ': ' + response.status)
+  }
+  const response = await fetch(url, { signal })
+  if (!response.ok) throw Error(url + ': ' + response.status)
+  return createImageBitmap(await response.blob(), {
+    imageOrientation: 'flipY',
+    premultiplyAlpha: 'none',
+    colorSpaceConversion: 'none',
+  })
 }

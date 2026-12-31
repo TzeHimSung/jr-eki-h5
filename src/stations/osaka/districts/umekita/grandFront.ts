@@ -51,6 +51,7 @@ const fin = 0x303236,
   pearl = 0xe8e7de
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 28)
 const ivory = new T.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.57, side: T.DoubleSide })
+ivory.customProgramCacheKey = () => 'grand-front-ivory-panels'
 ivory.onBeforeCompile = (shader) => {
   shader.vertexShader =
     'varying vec2 panel;\n' +

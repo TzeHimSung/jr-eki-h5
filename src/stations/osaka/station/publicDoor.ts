@@ -1,4 +1,4 @@
-import { Group, MathUtils, SphereGeometry, type Object3D } from 'three'
+import { FrontSide, Group, MathUtils, SphereGeometry, type Object3D } from 'three'
 import { Batch, glass, glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { drawArrow, signMaterial } from '../signage/index.ts'
@@ -19,17 +19,30 @@ export type PublicDoor = Pos & {
   inset?: boolean
 }
 
-const clearPane = glass.clone()
-clearPane.opacity = 0.14
+// These are closed boxes. Keep the normal-incidence transmission of the
+// former two blended faces while drawing only the outward face on each side.
+function doorPane(alpha: number) {
+  const pane = glass.clone()
+  pane.side = FrontSide
+  pane.opacity = 1 - (1 - alpha) ** 2
+  return pane
+}
+
+const clearPane = doorPane(0.14)
 clearPane.metalness = 0.22
-const frost = glass.clone()
-frost.opacity = 0.76
+const frost = doorPane(0.76)
 frost.roughness = 0.73
 const detector = new SphereGeometry(0.5, 12, 6)
 const gauge = 0.081
 
+// signMaterial owns the five per-visit finishes. Batch.wall uses one shared
+// plane; the moving labels stay in their leaves' local coordinate systems.
+const switchSize = [0.059, 0.182] as const
+const concourseSize = [0.324, 0.144] as const
+const shopSize = [0.182, 0.094] as const
+
 function switchLabel() {
-  return signMaterial('station-touch-switch', 0.059, 0.182, (c, w, h) => {
+  return signMaterial('station-touch-switch', ...switchSize, (c, w, h) => {
     c.fillStyle = '#17232a'
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#62e3ad'
@@ -70,7 +83,7 @@ function controls(b: Batch, x: number, y: number, z: number, width: number, leve
   for (const s of [-1, 1]) {
     const u = x + (pocket ? -pocket : s) * (width / 2 + 0.062)
     b.block(u, y + 1.06, z + s * plateZ, 0.096, 0.242, 0.031, 0xbfc7c9, steel)
-    b.wall(u, y + 1.06, z + s * (plateZ + 0.017), 0.059, 0.182, s > 0 ? 0 : Math.PI, touch)
+    b.wall(u, y + 1.06, z + s * (plateZ + 0.017), ...switchSize, s > 0 ? 0 : Math.PI, touch)
     b.block(x, y + level, z + s * sensorZ, 0.215, 0.062, 0.047, 0x202327, steel)
     b.block(x, y + level - 0.012, z + s * (sensorZ + 0.023), 0.118, 0.051, 0.044,
       0x131c27, steel, 0, 0, 0, detector)
@@ -80,7 +93,7 @@ function controls(b: Batch, x: number, y: number, z: number, width: number, leve
 
 function autoLabel(right: boolean) {
   const arrow = right ? 'right' : 'left'
-  return signMaterial('concourse-auto-' + arrow, 0.324, 0.144, (c, w, h) => {
+  return signMaterial('concourse-auto-' + arrow, ...concourseSize, (c, w, h) => {
     c.fillStyle = '#f9faf5'
     c.fillRect(0, 0, w, h)
     const x = w * (right ? 0.353 : 0.647)
@@ -90,10 +103,20 @@ function autoLabel(right: boolean) {
   }, { theme: 'jrWhite', role: 'sliding-door', texts: ['自動', 'AUTO'], arrows: [arrow], minSide: 80, lit: false })
 }
 
+function shopLabel(right: boolean) {
+  return signMaterial('station-auto-' + (right ? 1 : -1), ...shopSize, (c, w, h) => {
+    c.fillStyle = '#f9fbf4'
+    c.fillRect(0, 0, w, h)
+    label(c, right ? '自動 →' : '← 自動', w / 2, h * 0.343, h * 0.47, '#19518a', 780, 'center', w * 0.91)
+    label(c, 'AUTOMATIC', w / 2, h * 0.788, h * 0.224, '#19518a', 600, 'center', w * 0.9)
+  }, { role: 'sliding-door', theme: 'jrWhite', texts: ['自動', 'AUTOMATIC'] })
+}
+
 // These wide legacy leaves travel in world X, unlike the shop doors
 // below. Their pockets, trigger sphere and surrounding walls stay put.
 export function concourseDoors(parent: Object3D) {
   const frame = new Batch(parent)
+  const left = autoLabel(false), right = autoLabel(true)
   const trim = 0x42484a, nickel = 0xadb4b5
   const doors = [
     [143, 6, -119.48],
@@ -126,7 +149,7 @@ export function concourseDoors(parent: Object3D) {
       for (const side of [-1, 1]) {
         leaf.block(side * 1.1925, 1.843, 0, 0.065, 3.62, 0.077, nickel, steel)
         leaf.block(0, 1.843 + side * 1.7775, 0, 2.32, 0.065, 0.072, nickel, steel)
-        leaf.wall(-d * 0.91, 1.2, side * 0.026, 0.324, 0.144, side > 0 ? 0 : Math.PI, autoLabel(d * side > 0))
+        leaf.wall(-d * 0.91, 1.2, side * 0.026, ...concourseSize, side > 0 ? 0 : Math.PI, d * side > 0 ? right : left)
       }
       for (const h of [1.05, 1.35])
         leaf.block(0, h, 0, 2.324, 0.067, 0.047, 0xf3f2e8, frost)
@@ -169,6 +192,7 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
   // Wide entrances retract onto parallel tracks rather than sending a
   // four-metre leaf through the next window or into an adjacent doorway.
   const span = width / (tracks*sides.length)
+  const left = shopLabel(false), right = shopLabel(true)
   const leaves = sides.flatMap(d => Array.from({ length: tracks }, (_, i) => {
     const leaf = new Group()
     const centre = d * (span * (i + 0.5) - (spec.pocket ? width/2 : 0))
@@ -188,13 +212,8 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
     b.block(0, 1.035, 0, span - 0.078, 0.048, 0.032, stripe)
     b.block(0, 1.076, 0, span - 0.078, 0.012, 0.033, 0xf4f6f3)
     if (!i) for (const side of [-1, 1]) {
-      const sticker = signMaterial('station-auto-' + d*side, 0.182, 0.094, (ctx, w, h) => {
-        ctx.fillStyle = '#f9fbf4'
-        ctx.fillRect(0,0,w,h)
-        label(ctx, d*side > 0 ? '自動 →' : '← 自動', w/2, h*0.343, h*0.47, '#19518a', 780, 'center', w*0.91)
-        label(ctx, 'AUTOMATIC', w/2, h*0.788, h*0.224, '#19518a', 600, 'center', w*0.9)
-      }, { role: 'sliding-door', theme: 'jrWhite', texts: ['自動', 'AUTOMATIC'] })
-      b.wall(-d * (span / 2 - 0.152), 1.245, side * 0.023, 0.182, 0.094, side < 0 ? Math.PI : 0, sticker)
+      b.wall(-d * (span / 2 - 0.152), 1.245, side * 0.023, ...shopSize,
+        side < 0 ? Math.PI : 0, d * side > 0 ? right : left)
     }
     b.finish()
     return leaf

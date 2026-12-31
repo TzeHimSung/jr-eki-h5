@@ -166,7 +166,7 @@ export class Batch {
   ) {
     this.block(x, y, z, w, h, 1, tint, m, rot, 0, 0, quad)
   }
-  finish(distance = Infinity) {
+  finish(distance = Infinity, options?: { castShadow?: boolean }) {
     finishBoxFaces(this.batches.values(), cube)
     for (const { geo, mat, matrices, colors } of this.batches.values()) {
       const mesh = new T.InstancedMesh(geo, mat, matrices.length)
@@ -175,14 +175,19 @@ export class Batch {
         mesh.setColorAt(i, colors[i])
       }
       mesh.computeBoundingSphere()
+      if (mat === shadow && geo === quad) mesh.userData.floorContact = true
       if (mat instanceof T.MeshStandardMaterial && !mat.transparent) {
         mesh.receiveShadow = true
-        mesh.castShadow =
-          geo !== quad &&
-          matrices.some((m) => {
+        if (!geo.boundingBox) geo.computeBoundingBox()
+        const box = geo.boundingBox!
+        const height = box.max.y - box.min.y
+        const geoHeight = box.isEmpty() || !Number.isFinite(height) ? 1 : height
+        mesh.castShadow = options?.castShadow ?? (
+          geo !== quad && matrices.some((m) => {
             const e = m.elements
-            return Math.hypot(e[4], e[5], e[6]) > 0.24
+            return geoHeight * Math.hypot(e[4], e[5], e[6]) > 0.24
           })
+        )
       }
       this.parent.add(mesh)
       if (distance < Infinity) mesh.userData.drawDistance = distance
@@ -461,7 +466,7 @@ export function railing(
       b.block(px(center, -0.009), h, pz(center, -0.009), c - a + 0.025, 0.024, 0.016, steelGray, steel, yaw)
       for (const t of [a, c]) {
         if (t === u) continue
-        b.block(px(t, 0.004), h, pz(t, 0.004), 0.045, 0.05, 0.045, 0xe0e4e3, steel, yaw, Math.PI / 2, 0, rod16)
+        b.block(px(t, 0.004), h, pz(t, 0.004), 0.045, 0.05, 0.045, 0xe0e4e3, steel, yaw, Math.PI / 2, 0, rod)
       }
     }
   }

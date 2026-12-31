@@ -160,8 +160,9 @@ export function printAtlas(scene: T.Object3D) {
 export type Lease = readonly [name: string, category: Tenant, background?: string, ink?: string]
 const columns = 4,
   sw = 768,
-  sh = 132
-export function storeSigns(stores: readonly Lease[]) {
+  sh = 132,
+  perPage = columns * Math.floor(2048 / sh)
+function storePage(stores: readonly Lease[]) {
   const rows = Math.max(1, Math.ceil(stores.length / columns))
   const map = printedAtlas(sw * columns, sh * rows, stores, (c, [name, key, bg, ink], i) => {
     const left = (i % columns) * sw,
@@ -179,11 +180,18 @@ export function storeSigns(stores: readonly Lease[]) {
     c.fillText(name, left + sw * 0.5, top + sh * 0.53, sw - 58)
   })
   return {
-    names: stores.map((a) => a[0]),
     rows,
     material: new T.MeshBasicMaterial({ map, color: new T.Color(1.28, 1.23, 1.18) }),
   }
 }
+
+export function storeSigns(stores: readonly Lease[]) {
+  const pages = [storePage(stores.slice(0, perPage))]
+  for (let i = perPage; i < stores.length; i += perPage)
+    pages.push(storePage(stores.slice(i, i + perPage)))
+  return { names: stores.map((a) => a[0]), pages, ...pages[0] }
+}
+
 class Sheet {
   private positions: number[] = []
   private uvs: number[] = []
@@ -225,10 +233,10 @@ class Sheet {
   }
 }
 
-// Consolidate all merchandise labels and all shop names in two calls per bay group.
+// Each bay submits only the pages that contain its own fascias.
 export class Prints {
   private goods = new Sheet()
-  private fronts = new Sheet()
+  private fronts = new Map<T.Material, Sheet>()
   private sheet?: ReturnType<typeof storeSigns>
   private current = -1
   constructor(sheet?: ReturnType<typeof storeSigns>) {
@@ -249,16 +257,19 @@ export class Prints {
     h: number,
   ) {
     if (part === 'sign' && this.current >= 0 && this.sheet) {
-      const rows = this.sheet.rows
-      this.fronts.add(
+      const { rows, material } = this.sheet.pages[Math.floor(this.current / perPage)]
+      const index = this.current % perPage
+      let fronts = this.fronts.get(material)
+      if (!fronts) this.fronts.set(material, fronts = new Sheet())
+      fronts.add(
         x,
         y,
         z,
         angle,
         w,
         h,
-        ((this.current % columns) + 2 / sw) / columns,
-        (Math.floor(this.current / columns) + 2 / sh) / rows,
+        ((index % columns) + 2 / sw) / columns,
+        (Math.floor(index / columns) + 2 / sh) / rows,
         (1 - 4 / sw) / columns,
         (1 - 4 / sh) / rows,
       )
@@ -288,6 +299,6 @@ export class Prints {
   }
   flush(b: Batch, material: T.Material) {
     this.goods.flush(b, material)
-    if (this.sheet) this.fronts.flush(b, this.sheet.material)
+    for (const [page, fronts] of this.fronts) fronts.flush(b, page)
   }
 }

@@ -8,22 +8,30 @@ export function localProbe(renderer: T.WebGLRenderer, scene: T.Scene) {
   const makeCube = () => new T.WebGLCubeRenderTarget(96, {
     type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter,
   })
-  let cube = makeCube(), completed = makeCube()
-  const camera = new T.CubeCamera(0.15, 90, cube)
-  camera.coordinateSystem = T.WebGLCoordinateSystem
-  camera.updateCoordinateSystem()
-  const center = camera.position
+  function createCapture() {
+    const cube = makeCube()
+    const camera = new T.CubeCamera(0.15, 90, cube)
+    camera.coordinateSystem = T.WebGLCoordinateSystem
+    camera.updateCoordinateSystem()
+    const renderFace = () => renderer.render(scene, camera.children[face] as T.Camera)
+    return { camera, cube, completed: makeCube(), renderFace }
+  }
+  let capture: ReturnType<typeof createCapture> | undefined
+  let disposed = false
   const stats = { faces: 0, captures: 0, active: false }
+  const visible: boolean[] = []
   let face = 0, wait = 0
   let level: number | null = null
+  // Keep a cube sampler before the first complete capture, without any faces or render target.
+  const emptyMap = new T.CubeTexture()
   const uniforms = {
-    probeMap: { value: completed.texture },
+    probeMap: { value: emptyMap },
     probeCenter: { value: new T.Vector3() },
     probeStrength: { value: 0 },
   }
 
   function update(floor: number | null, p: Pos, actors: T.Object3D[], busy = false) {
-    const distance = (p.x - center.x) ** 2 + (p.z - center.z) ** 2
+    if (disposed) return
     // The published cube and the capture in progress have different
     // origins. Recheck the old cube even when the new camera hasn't moved.
     const old = uniforms.probeCenter.value
@@ -31,10 +39,18 @@ export function localProbe(renderer: T.WebGLRenderer, scene: T.Scene) {
       stats.active = false
       uniforms.probeStrength.value = 0
     }
-    if (floor === null || floor !== level || distance > 12 ** 2) {
+    if (floor === null) {
+      level = null
+      face = wait = 0
+      return
+    }
+    capture ??= createCapture()
+    const { camera, cube, renderFace } = capture
+    const center = camera.position
+    const distance = (p.x - center.x) ** 2 + (p.z - center.z) ** 2
+    if (floor !== level || distance > 12 ** 2) {
       level = floor
       face = wait = 0
-      if (floor === null) return
       center.set(p.x, floor + 1.8, p.z)
       camera.updateMatrixWorld()
     }
@@ -43,28 +59,32 @@ export function localProbe(renderer: T.WebGLRenderer, scene: T.Scene) {
     if (face < 6 && wait++ >= (stats.active ? (busy ? 4 : 2) : 1)) {
       wait = 0
       const auto = renderer.shadowMap.autoUpdate
+      const dirty = renderer.shadowMap.needsUpdate
       const target = renderer.getRenderTarget()
-      const visible = actors.map(actor => actor.visible)
       try {
-        for (const actor of actors) actor.visible = false
+        for (let i = 0; i < actors.length; i++) {
+          visible[i] = actors[i].visible
+          actors[i].visible = false
+        }
         renderer.shadowMap.autoUpdate = false
+        renderer.shadowMap.needsUpdate = false
         cube.texture.mipmapsAutoUpdate = face === 5
         renderer.setRenderTarget(cube, face)
-        withStationPCF(() => renderer.render(scene, camera.children[face] as T.Camera))
+        withStationPCF(renderFace)
         stats.faces++
         if (++face === 6) {
-          const spare = completed
-          completed = cube
-          cube = spare
-          uniforms.probeMap.value = completed.texture
+          capture.cube = capture.completed
+          capture.completed = cube
+          uniforms.probeMap.value = cube.texture
           uniforms.probeCenter.value.copy(center)
           stats.active = true
           stats.captures++
         }
       } finally {
-        actors.forEach((actor, i) => { actor.visible = visible[i] })
+        for (let i = 0; i < actors.length; i++) actors[i].visible = visible[i]
         renderer.setRenderTarget(target)
         renderer.shadowMap.autoUpdate = auto
+        renderer.shadowMap.needsUpdate = dirty
       }
     }
     if (stats.active) uniforms.probeStrength.value = Math.min(0.45, uniforms.probeStrength.value + 0.05)
@@ -72,8 +92,16 @@ export function localProbe(renderer: T.WebGLRenderer, scene: T.Scene) {
   return {
     update, stats, uniforms,
     dispose() {
-      cube.dispose()
-      completed.dispose()
+      if (disposed) return
+      disposed = true
+      stats.active = false
+      uniforms.probeStrength.value = 0
+      uniforms.probeMap.value = emptyMap
+      emptyMap.dispose()
+      capture?.cube.dispose()
+      capture?.completed.dispose()
+      capture = undefined
+      visible.length = 0
     },
   }
 }

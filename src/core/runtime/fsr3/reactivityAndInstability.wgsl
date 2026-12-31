@@ -15,22 +15,38 @@ struct Constants {
   cameraPlanes: vec4f,
   tileInfo: vec4f,
   lumaParams: vec4f,
-  prevJitterAndCfg: vec4f,
+  prevJitterAndCfg: vec3f,
+  hasDynamicVelocity: u32,
 }
 
 @group(0) @binding(0) var<uniform> cfg: Constants;
 @group(0) @binding(1) var inputColor: texture_2d<f32>;
-@group(0) @binding(2) var dilatedDepth: texture_2d<f32>;
 @group(0) @binding(3) var prevDilatedDepth: texture_2d<f32>;
 @group(0) @binding(4) var dilatedData: texture_2d<f32>;
-@group(0) @binding(5) var inputMotion: texture_2d<f32>;
+@group(0) @binding(5) var expectedDepths: texture_2d<u32>;
 @group(0) @binding(6) var<storage, read> reconstructedPrevDepth: array<u32>;
-@group(0) @binding(7) var pyrHalf: texture_2d<f32>;
-@group(0) @binding(8) var pyrQuarter: texture_2d<f32>;
+@group(0) @binding(7) var pyrHalf: texture_2d<u32>;
+@group(0) @binding(8) var pyrQuarter: texture_2d<u32>;
 @group(0) @binding(9) var prevLumaHistory: texture_2d<f32>;
 @group(0) @binding(10) var linearClamp: sampler;
-@group(0) @binding(11) var outLumaHistory: texture_storage_2d<rgba16float, write>;
+@group(0) @binding(11) var outLumaHistory: texture_storage_2d<rgba8unorm, write>;
 @group(0) @binding(12) var outStability: texture_storage_2d<rgba8unorm, write>;
+
+// Integer pyramid levels cannot use filtering samplers. Interpolate the
+// unpacked second half in the same normalized clamp-to-edge coordinates.
+fn sampleShade(level: texture_2d<u32>, uv: vec2f) -> f32 {
+  let dims = vec2i(textureDimensions(level));
+  let p = uv * vec2f(dims) - 0.5;
+  let f = fract(p);
+  let lo = vec2i(floor(p));
+  let hi = min(lo + 1, dims - 1);
+  let base = max(lo, vec2i(0));
+  let a = unpack2x16float(textureLoad(level, base, 0).r).y;
+  let b = unpack2x16float(textureLoad(level, vec2i(hi.x, base.y), 0).r).y;
+  let c = unpack2x16float(textureLoad(level, vec2i(base.x, hi.y), 0).r).y;
+  let d = unpack2x16float(textureLoad(level, hi, 0).r).y;
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
 
 @compute @workgroup_size(8, 8, 1)
 fn main(@builtin(global_invocation_id) gid: vec3u) {
@@ -44,20 +60,20 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   let cameraMoved = cfg.prevJitterAndCfg.z;
 
   let curLuma = textureLoad(inputColor, coord, 0).a;
-  let curDilatedDepth = textureLoad(dilatedDepth, coord, 0).r;
   let dData = textureLoad(dilatedData, coord, 0);
   let mv = dData.xy;
   let reactive = dData.z;
   let transparency = dData.w;
-  let motionInfo = textureLoad(inputMotion, coord, 0);
-  let expectedPrevDepth = motionInfo.z;
-  let isDynamic = motionInfo.w;
+  let depthPair = textureLoad(expectedDepths, coord, 0).r;
+  let hasDepth = (depthPair & 0x8000u) != 0u;
+  let expected = unpack2x16float(depthPair & 0x7fff7fffu);
+  let expectedPrevDepth = expected.x;
+  let dilatedExpectedPrev = expected.y;
+  let isDynamic = f32(depthPair >> 31u);
   let motionPx = length(mv * cfg.sizes.zw);
 
   // --- Pass 4: Shading Change (multi-scale pyramid blend) ---
-  let halfSample = textureSampleLevel(pyrHalf, linearClamp, uv, 0.0);
-  let quarterSample = textureSampleLevel(pyrQuarter, linearClamp, uv, 0.0);
-  let shadingChange = clamp(max(halfSample.a, quarterSample.a * 0.85), 0.0, 1.0);
+  let shadingChange = max(sampleShade(pyrHalf, uv), sampleShade(pyrQuarter, uv) * 0.85);
 
   // --- Pass 5: Matched-Space Depth Disocclusion & New Lock Detection ---
   var disocclusion = 0.0;
@@ -70,15 +86,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     // Static geometry with zero camera/object motion cannot physically disocclude:
     // any 1-px depth flip is Halton sub-pixel jitter that TAAU must accumulate.
     let motionGate = max(isDynamic, smoothstep(0.15, 1.5, motionPx) * cameraMoved);
-    if (curDilatedDepth > 0.0 && motionGate > 0.001) {
-      // Compute 3x3 dilated expected previous depth to match prevDilatedDepth's exact space!
-      var dilatedExpectedPrev = expectedPrevDepth;
-      for (var dy = -1; dy <= 1; dy++) {
-        for (var dx = -1; dx <= 1; dx++) {
-          let c = clamp(coord + vec2i(dx, dy), vec2i(0), dims - 1);
-          dilatedExpectedPrev = max(dilatedExpectedPrev, textureLoad(inputMotion, c, 0).z);
-        }
-      }
+    if (hasDepth && motionGate > 0.001) {
       let prevCoord = clamp(vec2i(floor(prevJitteredUv * cfg.sizes.xy)), vec2i(0), dims - 1);
       // Compare against closest depth in 3x3 neighborhood of prevDilatedDepth to absorb
       // subpixel jitter on diagonal thin trusses and vertical mullions during slow pans.
@@ -127,9 +135,11 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   var hist = vec4f(curLuma, curLuma, curLuma, curLuma);
   var instability = 0.0;
   if (!reset && inBounds && disocclusion < 0.75) {
-    let histUv = clamp(prevJitteredUv, vec2f(0.0), vec2f(1.0));
-    let prevH = textureSampleLevel(prevLumaHistory, linearClamp, histUv, 0.0);
-    hist = vec4f(curLuma, prevH.x, prevH.y, prevH.z);
+    let h = historyFootprint(saturate(prevJitteredUv));
+    hist = vec4f(curLuma,
+      filterHistory(textureGather(0, prevLumaHistory, linearClamp, h.xy), h.zw),
+      filterHistory(textureGather(1, prevLumaHistory, linearClamp, h.xy), h.zw),
+      filterHistory(textureGather(2, prevLumaHistory, linearClamp, h.xy), h.zw));
     // Detect temporal alternating flicker (sign flips in first differences).
     let d0 = hist.x - hist.y;
     let d1 = hist.y - hist.z;
@@ -140,7 +150,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     instability = smoothstep(0.03, 0.22, oscillation);
   }
 
-  textureStore(outLumaHistory, coord, hist);
+  // The fourth value is consumed here, never by the next frame.
+  textureStore(outLumaHistory, coord, encodeHistory(hist.xyz));
   // Packed stability output:
   // r = lumaInstability, g = shadingChange, b = disocclusion, a = newLock
   textureStore(outStability, coord, vec4f(instability, shadingChange, disocclusion, newLock));

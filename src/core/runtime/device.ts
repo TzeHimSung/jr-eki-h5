@@ -4,7 +4,7 @@ import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import { disposeScene, loadTogether } from '../lifecycle.ts'
 import { withDeferredPrints } from '../printedTexture.ts'
 import { glass, glow, resetArt, restoreModuleCanvases, solid, steel } from '../art.ts'
-import { detailVisibility, prepareStationMatrices } from '../stationMatrices.ts'
+import { detailVisibility, prepareStationMatrices, shadowChanges } from '../stationMatrices.ts'
 import { tightenBatchBounds } from '../batchBounds.ts'
 import { cameraClip } from '../cameraClip.ts'
 import { cameraBoom, predictBoom } from '../boom.ts'
@@ -12,7 +12,8 @@ import { firstFrameReady } from '../firstFrame.ts'
 import { openPresentation } from './presentation.ts'
 import { trackMovingParts } from '../objectMotion.ts'
 import { prepareGlass, viewBatches } from '../viewBatches.ts'
-import { fsrHandoffLayout, normalizePresentation, renderPlan, type Presentation } from '../renderPlan.ts'
+import { fsrHandoffLayout, normalizePresentation, renderPlan, type FsrHandoffLayout, type Presentation } from '../renderPlan.ts'
+import type { Fsr3RenderArgs } from './fsr3/pipeline.ts'
 import { film } from '../film.ts'
 import { prepareDepth, walkCamera } from '../depth.ts'
 import { peopleLoader, crowds } from '../people.ts'
@@ -32,19 +33,24 @@ import {
   type VisualAssets,
 } from './messages.ts'
 
-export interface SceneBuildContext<TGeometry = unknown, TStreets = unknown, TFace = unknown> {
+type BitmapMaps = Map<string, ImageBitmap>
+export interface SceneBuildContext<
+  TGeometry = unknown, TStreets = unknown, TFace = unknown, TMaps extends VisualAssets['maps'] = BitmapMaps,
+> {
   readonly scene: T.Scene
   readonly textures: KTX2Loader
   readonly display: RenderSettings
   readonly signal: AbortSignal
-  readonly district: Promise<readonly [TStreets | undefined, { geometry: TGeometry; maps: Map<string, ImageBitmap> }]>
+  readonly district: Promise<readonly [TStreets | undefined, { geometry: TGeometry; maps: TMaps }]>
   readonly enqueueShaders: () => void
   readonly boards: BoardRequest<TFace>
 }
 
-export interface DeviceHooks<TGeometry = unknown, TStreets = unknown, TFace = unknown> {
+export interface DeviceHooks<
+  TGeometry = unknown, TStreets = unknown, TFace = unknown, TMaps extends VisualAssets['maps'] = BitmapMaps,
+> {
   readonly buildScene: (
-    ctx: SceneBuildContext<TGeometry, TStreets, TFace>,
+    ctx: SceneBuildContext<TGeometry, TStreets, TFace, TMaps>,
   ) => Promise<(frame: Frame) => number | null>
   readonly inspectStation?: StationInspectHook
   readonly createBoardWorker?: () => BoardChannel<TFace> | null
@@ -57,9 +63,11 @@ function receive<T>(port: MessagePort) {
   })
 }
 
-export async function createDevice<TGeometry = unknown, TStreets = unknown, TFace = unknown>(
+export async function createDevice<
+  TGeometry = unknown, TStreets = unknown, TFace = unknown, TMaps extends VisualAssets['maps'] = BitmapMaps,
+>(
   boot: DeviceBoot,
-  hooks: DeviceHooks<TGeometry, TStreets, TFace>,
+  hooks: DeviceHooks<TGeometry, TStreets, TFace, TMaps>,
   signal: AbortSignal,
   report: (message: DeviceMessage) => void,
 ) {
@@ -74,18 +82,21 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   const activeMode: Presentation = output ? requested : 'gl'
   const isFsr = activeMode === 'fsr'
   const surface = output?.scene ?? canvas
-  const plan = () => renderPlan(display, activeMode, !!output)
+  let plan = renderPlan(display, activeMode, !!output)
   const renderer = new T.WebGLRenderer({
     canvas: surface,
-    alpha: !!output,
-    // WebGPU modes only write opaque full-screen handoff quads to the default
-    // drawing buffer; 3D depth testing happens on the HDR render target.
-    depth: !output,
+    // All modes depth-test the scene on the HDR target. The default buffer
+    // only receives opaque fullscreen colour or the WebGPU handoff tiles.
+    alpha: false,
+    antialias: false,
+    stencil: false,
+    depth: false,
     premultipliedAlpha: true,
     powerPreference: 'high-performance',
     reversedDepthBuffer: true,
   })
   renderer.info.autoReset = false
+  renderer.shadowMap.autoUpdate = false
   const gl = renderer.getContext()
   const maxHandoffDim = Math.min(renderer.capabilities.maxTextureSize, output?.maxTexDim ?? 8192, 8192)
   const cam = walkCamera(renderer.capabilities.reversedDepthBuffer)
@@ -111,7 +122,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   report({ kind: 'context' })
   const geometry = receive<TGeometry>(render)
   const files = await receive<Map<string, Blob>>(loader)
-  const district = Promise.all([receive<VisualAssets<TStreets>>(loader), geometry]).then(
+  const district = Promise.all([receive<VisualAssets<TStreets> & { maps: TMaps }>(loader), geometry]).then(
     ([{ streets, maps }, baked]) => {
       loader.close()
       return [streets, { geometry: baked, maps }] as const
@@ -165,11 +176,13 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   const drawTrail = trail(scene)
   const actors = scene.children.slice(actorStart)
   if (output?.motion && output.prepare) {
+    if (walkers.poseTexture) {
+      const { palette, width, height } = walkers.poseTexture
+      output.setCrowdPoseTexture(palette, width, height)
+    }
     trackMovingParts(hero.root, cam, output.motion)
     for (const template of [traveller, ...others])
       for (const { geo } of template.parts) output.prepare(geo)
-    for (const mesh of actors)
-      if (mesh instanceof T.InstancedMesh && mesh.geometry.attributes.skinWeight) output.prepare(mesh.geometry)
   }
   let riding = false
   let reflectiveFloor: number | null = null
@@ -177,7 +190,7 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
   scene.matrixWorldAutoUpdate = false
   prepareStationMatrices(scene)
   prepareGlass(scene, glass)
-  const details: T.InstancedMesh[] = []
+  const details: T.Mesh[] = []
   const stream = textureStream(renderer, signal)
   const cutouts = new Set<T.CanvasTexture>()
   scene.traverse((obj) => {
@@ -189,7 +202,17 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         obj.userData.dynamicMotion)
     )
       trackMovingParts(obj, cam, output.motion)
-    if (obj instanceof T.Mesh) stream.track(obj)
+    if (obj instanceof T.Mesh) {
+      stream.track(obj)
+      // Alongside tracked doors and accessories, dynamic instances include
+      // crowd bodies, silhouettes, traffic and conveyor treads.
+      if (
+        output?.prepare && !obj.userData.vertexMotion &&
+        (obj.userData.__motionTracked ||
+          (obj instanceof T.InstancedMesh && obj.instanceMatrix.usage === T.DynamicDrawUsage)) &&
+        (Array.isArray(obj.material) ? obj.material.some((m) => m.depthWrite) : obj.material.depthWrite)
+      ) output.prepare(obj.geometry)
+    }
     if (obj instanceof T.Mesh && obj.material instanceof T.MeshStandardMaterial) {
       const m = obj.material
       if (
@@ -201,25 +224,24 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     }
     if (obj instanceof Reflector && obj.layers.isEnabled(cabinLayer)) {
       const draw = obj.onBeforeRender
-      obj.onBeforeRender = function (...args) {
-        if (args[2] !== cam || !riding) return
+      obj.onBeforeRender = function (renderer, scene, eye, geometry, material, group) {
+        if (eye !== cam || !riding) return
         const shown = hero.root.visible
         hero.root.visible = true
         try {
           hero.root.updateMatrixWorld(true)
-          draw.apply(this, args)
+          draw.call(this, renderer, scene, eye, geometry, material, group)
         } finally {
           hero.root.visible = shown
         }
       }
     }
-    if (obj instanceof T.InstancedMesh) {
-      tightenBatchBounds(obj)
-      if (obj.userData.drawDistance !== undefined) details.push(obj)
-    }
+    if (obj instanceof T.InstancedMesh) tightenBatchBounds(obj)
+    if (obj instanceof T.Mesh && obj.userData.drawDistance !== undefined) details.push(obj)
   })
   const batches = viewBatches(scene, [solid, steel, glow])
   const updateDetails = detailVisibility(details)
+  const shadowsChanged = shadowChanges(scene, cam, hero.root)
   const aim = new T.Vector3(),
     offset = new T.Vector3()
   let revision = -1,
@@ -265,16 +287,16 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
         await image!.ready()
         signal.throwIfAborted()
       }
+      renderer.shadowMap.needsUpdate = true
       image!.render(display.fast, reflectiveFloor, false, 0, 320, 180, warmLayout)
     }
     stream.prepareSigns(frame.p)
     cam.quaternion.copy(direction)
-    const p = plan()
-    resizeSurface(p.width, p.height)
+    resizeSurface(plan.width, plan.height)
   }
 
   function inspect(frame: Frame, stale: boolean) {
-    const p = plan()
+    const p = plan
     const w = p.width,
       h = p.height
     const bw = gl.drawingBufferWidth,
@@ -372,10 +394,34 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     }
   }
 
+  // Presentation invokes draw synchronously, including the jittered FSR pass.
+  let handoff: FsrHandoffLayout | undefined
+  let sceneRevision = -1, history = 0, resetShadows = true
+  const submission: Fsr3RenderArgs = {
+    camera: cam, renderWidth: 0, renderHeight: 0, displayWidth: 0, displayHeight: 0,
+    state: '', draw: paint, packTile: image.packTile,
+  }
+  function scenePass() {
+    image!.render(display.fast, reflectiveFloor, display.ssgi, sceneRevision, plan.width, plan.height, handoff)
+  }
+  function paint(layout?: FsrHandoffLayout) {
+    handoff = isFsr ? layout : undefined
+    if (riding || !cam.layers.isEnabled(0)) scenePass()
+    else batches.render(scenePass)
+    if (isFsr) walkers.capturePoses(hero)
+  }
+
   function pose(frame: Frame) {
+    const next = frame.display
+    const resized = next.width !== display.width || next.height !== display.height ||
+      next.fsrQuality !== display.fsrQuality || cam.aspect !== frame.aspect
+    const effects = next.fast !== display.fast || next.probe !== display.probe || next.ssgi !== display.ssgi
+    const lastFloor = reflectiveFloor, wasRiding = riding
     Object.assign(display, frame.display)
-    const pPlan = plan()
-    if (!first) resizeSurface(pPlan.width, pPlan.height)
+    if (resized) {
+      plan = renderPlan(display, activeMode, !!output)
+      if (!first) resizeSurface(plan.width, plan.height)
+    }
     const { p, time } = frame
     if (cam.aspect !== frame.aspect || first) {
       cam.aspect = frame.aspect
@@ -400,6 +446,11 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     updateDetails(p)
     output?.motion?.begin()
     reflectiveFloor = animate(frame)
+    const sceneChanged = first || effects || lastFloor !== reflectiveFloor || wasRiding !== riding
+    resetShadows = sceneChanged || resized || frame.inspect
+    if (isFsr && (sceneChanged || sceneRevision !== frame.boom.revision))
+      submission.state = String(++history)
+    sceneRevision = frame.boom.revision
     boards.step()
     hero.root.visible = false
     aim.set(p.x, frame.boom.aimY, p.z)
@@ -425,69 +476,45 @@ export async function createDevice<TGeometry = unknown, TStreets = unknown, TFac
     drawTrail(frame.trail, !!frame.trail.length)
   }
 
+  const eye = new T.Vector3()
+  const original = cam.updateMatrixWorld
+  let stale = false
+  function checkCamera(force?: boolean) {
+    if (eye.distanceToSquared(cam.position) > 0.000001) stale = true
+    original.call(cam, force)
+  }
   function draw(frame: Frame, busy: boolean) {
     const { p } = frame
     const { fast } = display
-    const pPlan = plan()
-    let stale = false
-    const original = cam.updateMatrixWorld
+    stale = false
     if (boot.debug && frame.inspect) {
-      const eye = cam.position.clone()
-      cam.updateMatrixWorld = function (force) {
-        if (eye.distanceTo(this.position) > 0.001) stale = true
-        original.call(this, force)
-      }
+      eye.copy(cam.position)
+      cam.updateMatrixWorld = checkCamera
     }
     walkers.present(frame.data, frame.count, p, cam, 0, frame.time)
     scene.updateMatrixWorld()
     renderer.info.reset()
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)
+    renderer.shadowMap.needsUpdate = shadowsChanged(frame.player, walkers.stats.near) || resetShadows
+    if (output) {
+      submission.renderWidth = plan.width
+      submission.renderHeight = plan.height
+      submission.displayWidth = display.width
+      submission.displayHeight = display.height
+      submission.sharpness = display.fsrSharpness
+      submission.dtSec = lastFrameDt
+      submission.toneMappingExposure = renderer.toneMappingExposure
+      if (isFsr) image!.configureFsr(plan.width, display.width)
+      output.render(submission)
+    } else paint()
     if (output && isFsr) {
-      image!.configureFsr(pPlan.width, display.width)
-      const state = [fast, reflectiveFloor, riding, frame.boom.revision, display.probe, display.ssgi].join('/')
-      output.render({
-        camera: cam,
-        renderWidth: pPlan.width,
-        renderHeight: pPlan.height,
-        displayWidth: display.width,
-        displayHeight: display.height,
-        state,
-        sharpness: display.fsrSharpness,
-        dtSec: lastFrameDt,
-        toneMappingExposure: renderer.toneMappingExposure,
-        draw: (handoffLayout) => {
-          const scenePass = () =>
-            image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height, handoffLayout)
-          const paint = () => (riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass))
-          paint()
-          walkers.capturePoses(hero)
-        },
-        packTile: image!.packTile,
-      })
       // Dynamically adjust static atlas residency soft budget for high-VRAM 4K FSR modes.
+      const input = image!.fsrInput
       const fsrOverhead =
         (output.stats.memoryBytes ?? 0) +
-        (image!.fsrInput?.hdrComposedBytes ?? 0) +
-        (image!.fsrInput?.reactiveBytes ?? 0)
+        (input?.hdrComposedBytes ?? 0) +
+        (input?.reactiveBytes ?? 0)
       stream.setBudget(896 * 1024 ** 2 - Math.max(0, fsrOverhead - 200 * 1024 ** 2))
-    } else if (output) {
-      const scenePass = () =>
-        image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height)
-      const paint = () => (riding || !cam.layers.isEnabled(0) ? scenePass() : batches.render(scenePass))
-      output.render({
-        camera: cam,
-        renderWidth: pPlan.width,
-        renderHeight: pPlan.height,
-        displayWidth: display.width,
-        displayHeight: display.height,
-        state: '',
-        draw: paint,
-      })
-    } else {
-      const scenePass = () =>
-        image!.render(fast, reflectiveFloor, display.ssgi, frame.boom.revision, pPlan.width, pPlan.height)
-      if (riding || !cam.layers.isEnabled(0)) scenePass()
-      else batches.render(scenePass)
     }
     if (boot.debug && frame.inspect) cam.updateMatrixWorld = original
     return stale

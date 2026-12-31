@@ -40,7 +40,7 @@ import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
 import { northElevation } from './northElevation.ts'
 const roofAngle = Math.PI / 9
 const roofY = (z: number) => 65.45 - (z + 50) * Math.tan(roofAngle)
-const casting = new T.SphereGeometry(0.36, 14, 10)
+const casting = new T.SphereGeometry(0.36, 10, 6)
 
 // Measure the collars along the actual tube: uphill and downhill diagonals
 // have different lengths and meet the node at different angles.
@@ -60,14 +60,41 @@ function flangedBrace(
   collar(to, end, -1)
 }
 
+// Geometry audits use one logical batch per finish. Partition the same
+// transforms on the device, before shader collection and bounds tightening.
+function finishRoof(source: Batch, spatial: boolean, castShadow?: boolean) {
+  if (!spatial) return source.finish(Infinity, { castShadow })
+  const cells = new Map<number, Batch>()
+  for (const [key, { geo, mat, matrices, colors }] of source.batches) {
+    for (let i = 0; i < matrices.length; i++) {
+      const m = matrices[i], e = m.elements
+      const column = T.MathUtils.clamp(Math.floor((e[12] + 90) / 45), 0, 3)
+      const row = e[14] < 0 ? 0 : 1
+      // Keep continuous chords and fascia uncut, in separate strips so
+      // their bounds never enlarge a cell full of sockets and web tubes.
+      const span = m.getMaxScaleOnAxis()
+      const id = span > 170 ? 12 + row : span > 90 ? 8 + column : row * 4 + column
+      let batch = cells.get(id)
+      if (!batch) cells.set(id, batch = new Batch(source.parent))
+      let set = batch.batches.get(key)
+      if (!set) batch.batches.set(key, set = { geo, mat, matrices: [], colors: [] })
+      set.matrices.push(m)
+      set.colors.push(colors[i])
+    }
+  }
+  source.batches.clear()
+  for (const batch of cells.values()) batch.finish(Infinity, { castShadow })
+}
+
 // Seventeen triangular pipe trusses. Daylight strips run between, not over,
 // the trusses; central catwalks and the lighting bridges sit below the deck.
-function dome(scene: T.Scene) {
+function dome(scene: T.Scene, spatial: boolean) {
   const { paintedSteel, perforatedMetal } = jrPbr()
   const roof = new T.Group()
   roof.name = 'Dome roof'
   scene.add(roof)
   const b = new Batch(roof)
+  const sockets = new Batch(roof)
   const highBay = new T.MeshBasicMaterial({
     name: 'Great Roof high bay', color: new T.Color(1.84, 1.74, 1.54), toneMapped: false,
   })
@@ -82,7 +109,7 @@ function dome(scene: T.Scene) {
   const node = (x: number, h: number, z: number, color: number) => {
     // Slightly smaller sockets behind the two end fascia aprons.
     const s = Math.abs(x) > 89 ? 0.92 : 1
-    b.block(x, h, z, s, s, s, color, paintedSteel, 0, 0, 0, casting)
+    sockets.block(x, h, z, s, s, s, color, paintedSteel, 0, 0, 0, casting)
   }
   for (let i = -8; i <= 8; i++) {
     const x = 11 * i
@@ -207,7 +234,8 @@ function dome(scene: T.Scene) {
     b.pipe(-89.9, y(49.1) + dy, 49.1, 89.9, y(49.1) + dy, 49.1, 0.061, aluminumRail, paintedSteel)
   for (let x = -88; x <= 88; x += 5.5)
     b.block(x, y(49.1) + 0.647, 49.1, 0.084, 0.567, 0.068, zinc, paintedSteel)
-  b.finish()
+  finishRoof(b, spatial)
+  finishRoof(sockets, spatial, false)
   for (const x of [-22, -11, 0, 11, 22]) {
     for (const side of [-1, 1]) {
       const X = x + side * 1.79
@@ -441,6 +469,7 @@ function gateBuildings(b: Batch) {
     }),
   })
   rooms.map!.wrapT = T.RepeatWrapping
+  rooms.customProgramCacheKey = () => 'osaka-station-room-rows'
   rooms.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       '#include <uv_vertex>',
@@ -1185,7 +1214,7 @@ function lucuaWallTree(scene: T.Scene) {
   const cur = new T.Color()
   const update = (time: number, p?: Pos) => {
     g.visible = !p || p.y >= -1
-    if (!g.visible) return
+    if (!g.visible || (p && (p.x - x) ** 2 + (p.z - cz) ** 2 >= 140 ** 2)) return
     for (let i = 0; i < ledCount; i++) {
       const { frac, idx } = meta[i]
       const wave = 0.5 + 0.5 * Math.sin(frac * 14 - time * 2.2 + idx * 0.13)
@@ -1276,7 +1305,7 @@ function twilightFantasy(scene: T.Scene) {
   const cur = new T.Color()
   const update = (time: number, p?: Pos) => {
     g.visible = !p || p.y >= -1
-    if (!g.visible) return
+    if (!g.visible || (p && p.x ** 2 + p.z ** 2 >= 140 ** 2)) return
     for (let i = 0; i < ledCount; i++) {
       const { phase, warmIdx } = meta[i]
       const shimmer = 0.5 + 0.5 * Math.sin(time * 2.1 + phase)
@@ -1290,11 +1319,11 @@ function twilightFantasy(scene: T.Scene) {
   return update
 }
 
-export function station(scene: T.Scene) {
+export function station(scene: T.Scene, { spatialRoof = false } = {}) {
   const retail = shopWindows()
   const updateAtrium = atrium(scene, retail)
   const updateSouth = stationFronts(scene, retail)
-  dome(scene)
+  dome(scene, spatialRoof)
   bridges(new Batch(scene))
   gateBuildings(new Batch(scene))
   const north = northElevation(scene)

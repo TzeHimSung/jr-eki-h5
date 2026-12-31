@@ -120,7 +120,9 @@ function edges(g: T.Group, y: number) {
   detail.finish(88)
 }
 
-function panels(g: T.Group, y: number, edge: Point[], h: number) {
+const galleryFlight = northRoof.ramps.find((r) => r.from.y === 26 && r.to.y === 39)!
+
+function panels(g: T.Group, y: number, edge: Point[], h: number, lamps?: { room: Batch; well: Batch }) {
   const b = new Batch(g),
     fine = new Batch(g)
   const roof = new T.Shape(edge.map(([x, z]) => new T.Vector2(x, -z)))
@@ -154,9 +156,11 @@ function panels(g: T.Group, y: number, edge: Point[], h: number) {
       const h0 = y === 39 && x > -27 && x < 19 && z < -76 ? 3.537 : h
       const bright = y === 39 && z < -57 && z > -72
       b.block(x, h0 - 0.035, z, 3.52, 0.071, 3.51, bright ? 0xf5e8d2 : 0xe2dbcf, plaster)
+      // The 7F-10F escalator cutout can be seen from the open atrium.
+      const lights = !lamps ? b : onRamp(galleryFlight, x, z, 6) ? lamps.well : lamps.room
       for (const d of [-1, 1]) {
-        b.block(x + 0.604 * d, h0 - 0.105, z, 0.201, 0.107, 0.201, 0x554136, steel, 0, 0, 0, lightWell)
-        b.block(x + 0.604 * d, h0 - 0.164, z, 0.164, 0.042, 0.164, 0xfff3cf, glow, 0, 0, 0, lightWell)
+        lights.block(x + 0.604 * d, h0 - 0.105, z, 0.201, 0.107, 0.201, 0x554136, steel, 0, 0, 0, lightWell)
+        lights.block(x + 0.604 * d, h0 - 0.164, z, 0.164, 0.042, 0.164, 0xfff3cf, glow, 0, 0, 0, lightWell)
       }
       if (bright || y === 26) {
         b.block(x, h0 - 0.112, z - 1.694, 3.541, 0.136, 0.171, 0x6b5237, steel)
@@ -168,6 +172,8 @@ function panels(g: T.Group, y: number, edge: Point[], h: number) {
       }
     }
   b.finish(151)
+  lamps?.room.finish(151)
+  lamps?.well.finish(151)
   fine.finish(52)
 }
 
@@ -456,7 +462,9 @@ export function upperDistrict(scene: T.Scene) {
     [services, 45],
   ] as const)
     edges(g, y)
-  panels(hall, 39, diningEdge, 4.236)
+  const ceilingLights = new T.Group(), wellLights = new T.Group()
+  hall.add(ceilingLights, wellLights)
+  panels(hall, 39, diningEdge, 4.236, { room: new Batch(ceilingLights), well: new Batch(wellLights) })
   panels(
     services,
     45,
@@ -485,6 +493,10 @@ export function upperDistrict(scene: T.Scene) {
     const d = Math.hypot(p.x, p.z + 85)
     bridge.visible = p.y >= 0 && d < 161
     hall.visible = p.y >= 0 && d < 221
+    // The garden glazing and the Carillon portal also admit oblique
+    // views from outside. Only the interior runs are behind solid slabs.
+    ceilingLights.visible = p.y >= 24 || p.z < -99.73 || (p.x > 116.16 && p.z < -51.98)
+    wellLights.visible = ceilingLights.visible || onRamp(galleryFlight, p.x, p.z, 36)
     services.visible = p.y >= 0 && d < 237
     terrace.visible = wind.visible = p.y >= 0 && d < 247
     if (terrace.visible) stream(time)

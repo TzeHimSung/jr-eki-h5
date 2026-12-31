@@ -1015,7 +1015,9 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
     accents(time, dt, p, inCar, exhibit)
 
     // Snap in light space using the actual texel size, including on stairs.
-    shelter = T.MathUtils.lerp(shelter, zone.id === 'outdoorDusk' ? 0 : 1, blend)
+    const cover = zone.id === 'outdoorDusk' ? 0 : 1
+    shelter = T.MathUtils.lerp(shelter, cover, blend)
+    if (Math.abs(cover - shelter) < 1e-4) shelter = cover
     lightOffset.set(-19 + shelter * 11, 26, -14 + shelter * 7)
     right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
     up.crossVectors(lightOffset, right).normalize()
@@ -1025,8 +1027,12 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
     centre.addScaledVector(right, Math.round(u / pitch) * pitch - u)
     centre.addScaledVector(up, Math.round(v / pitch) * pitch - v)
     sun.position.copy(centre).add(lightOffset)
-    sun.shadow.camera.near = 1 + shelter * 22.9
-    sun.shadow.camera.updateProjectionMatrix()
+    const near = 1 + shelter * 22.9
+    if (sun.shadow.camera.near !== near) {
+      sun.shadow.camera.near = near
+      sun.shadow.camera.far = 95 - shelter * 45
+      sun.shadow.camera.updateProjectionMatrix()
+    }
     // Four active local pools. Blend away the trailing edge before changing
     // the grid cell, instead of creating a light for every luminaire.
     const gx = p.x / 6 - 0.5,

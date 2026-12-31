@@ -41,6 +41,7 @@ import { eastDistrict } from './districts/east/east.ts'
 import { northReturn } from './station/midoNorth.ts'
 import { midoStreetArt } from './station/midoStreet.ts'
 import { halls } from './station/halls.ts'
+import { buildScreens, sceneScreens } from './station/serviceScreens.ts'
 import { concourseDoors } from './station/publicDoor.ts'
 import type { ExhibitCue } from '../../core/exhibit.ts'
 import { wayfinding } from './signage/wayfinding.ts'
@@ -81,9 +82,11 @@ import { crostArt } from './districts/underground/crostArt.ts'
 import { borders, storefronts } from './districts/interiors/shops.ts'
 
 export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) {
+  const screens = sceneScreens(scene)
+  screens.boards = boards
   const rail = transport(scene, boards, gpuCarBatches())
   const ticketing = jrTicketing()
-  const hall = halls(scene, ticketing)
+  const hall = buildScreens(screens, () => halls(scene, ticketing))
   const ekiMarche = ekiMarcheArt(scene)
   const eastExit = midoStreetArt(scene, boards)
   const northPassage = northReturn(scene)
@@ -114,8 +117,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const gfoNorthMid = gfoNorthMidArt(scene)
   const gfoNorthTop = gfoNorthTopArt(scene)
   const gfoInterContinental = gfoInterContinentalArt(scene)
-  const yodobashi = linksDistrict(scene)
-  const east = eastDistrict(scene)
+  const yodobashi = buildScreens(screens, () => linksDistrict(scene))
+  const east = buildScreens(screens, () => eastDistrict(scene))
   const flagship = flagshipDistrict(scene)
   const hankyuLinks = addHankyuUpperLinks(scene)
   const hankyu9f = addHankyu9fPlaza(scene)
@@ -272,6 +275,7 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const doors = concourseDoors(scene)
   gardens(scene)
   return (time: number, p: Pos, exhibit?:ExhibitCue) => {
+    screens.viewer = p
     doors(p)
     hall(time, p, exhibit)
     ekiMarche(p,time)

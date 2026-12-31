@@ -188,12 +188,21 @@ function ferrisWheel(group: T.Group) {
   b.finish()
   const update = cabins(group)
   rotor.userData.dynamicMotion = true
-  return (time: number) => {
-    if (!group.visible) return
+  let lastAngle: number | undefined
+  return (time: number, nearby: boolean) => {
+    // landmarks() already gates this section by height and axle distance.
+    if (!group.visible || group.parent?.visible === false) return
     const angle = ((time % 900) * tau) / 900
+    lamps.color.setScalar(2.4 + 0.7 * Math.sin(time * 0.64))
+    // Sample the truss and all upright cabins together, down to 4 mm of
+    // rim travel nearby and 25 mm on the skyline. Accumulate substeps.
+    if (lastAngle !== undefined) {
+      const delta = Math.abs(angle - lastAngle) % tau
+      if (Math.min(delta, tau - delta) * radius < (nearby ? 0.004 : 0.025)) return
+    }
+    lastAngle = angle
     rotor.rotation.z = angle
     update(angle)
-    lamps.color.setScalar(2.4 + 0.7 * Math.sin(time * 0.64))
   }
 }
 
@@ -810,10 +819,13 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
 export function hep(section: (site: typeof five, range: number, world?: boolean) => T.Group) {
   const spin = ferrisWheel(section(axle, 1040))
   const streets = new Batch(section(five, 955, true))
-  const b = new Batch(section(five, 245, true))
+  const nearby = section(five, 245, true)
+  const b = new Batch(nearby)
   const fashion = mall(streets, b, false)
   const mens = mall(streets, b, true)
-  const updateClock = atrium(section(five, 955), section(five, 180), false, fashion)
+  const facade = section(five, 955)
+  const interior = section(five, 180)
+  const updateClock = atrium(facade, interior, false, fashion)
   atrium(section(navio, 955), section(navio, 180), true, mens)
   for (const [x, z] of streetLights) {
     b.pipe(x, 0, z, x, 4.7, z, 0.14, dark, steel)
@@ -824,7 +836,7 @@ export function hep(section: (site: typeof five, range: number, world?: boolean)
   streets.finish()
   b.finish()
   return (time: number) => {
-    spin(time)
-    updateClock?.(time)
+    spin(time, nearby.visible)
+    if (interior.visible) updateClock?.(time)
   }
 }

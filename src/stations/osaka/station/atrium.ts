@@ -421,7 +421,9 @@ function liftBank(b: Batch) {
     depthWrite: false,
     metalness: 0.5,
     roughness: 0.16,
+    // The shaft walls are single planes, seen from both sides of the lift.
     side: T.DoubleSide,
+    forceSinglePass: true,
   })
   const upright = 0xc9c9c5
   b.wall(f.x0 + 0.023, h / 2, z, d, h, -pi / 2, tint, 0x557781)

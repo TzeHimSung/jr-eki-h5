@@ -60,7 +60,7 @@ export function prepareStationMatrices(scene: T.Scene) {
 // Range checks touch thousands of signs even behind the viewer. Pack their
 // world centres together and reproject only batches whose parent moved.
 // The distance flag belongs to these batches, independent of their floor.
-export function detailVisibility(meshes: T.InstancedMesh[]) {
+export function detailVisibility(meshes: T.Mesh[]) {
   const bounds = new Float64Array(meshes.length * 4)
   const shown = new Uint8Array(meshes.length).fill(2)
   const groups = new Map<T.Object3D, { parent: T.Object3D; world: T.Matrix4; indices: number[] }>()
@@ -68,12 +68,15 @@ export function detailVisibility(meshes: T.InstancedMesh[]) {
   const point = new T.Vector3()
   function write(i: number, matrix: T.Matrix4) {
     const mesh = meshes[i]
-    const sphere = mesh.boundingSphere!
+    const sphere = mesh instanceof T.InstancedMesh || mesh instanceof T.SkinnedMesh
+      ? mesh.boundingSphere! : mesh.geometry.boundingSphere!
     point.copy(sphere.center).applyMatrix4(matrix).toArray(bounds, i * 4)
-    bounds[i * 4 + 3] = (mesh.userData.drawDistance + sphere.radius) ** 2
+    bounds[i * 4 + 3] = (mesh.userData.drawDistance + sphere.radius * matrix.getMaxScaleOnAxis()) ** 2
   }
   meshes.forEach((mesh, i) => {
-    if (!mesh.parent || mesh.updateMatrixWorld !== identityBatch) {
+    const source = mesh instanceof T.InstancedMesh || mesh instanceof T.SkinnedMesh ? mesh : mesh.geometry
+    if (!source.boundingSphere) source.computeBoundingSphere()
+    if (!(mesh instanceof T.InstancedMesh) || !mesh.parent || mesh.updateMatrixWorld !== identityBatch) {
       moving.add(i)
       return
     }
@@ -102,5 +105,106 @@ export function detailVisibility(meshes: T.InstancedMesh[]) {
       meshes[i].visible = !!near
       shown[i] = near
     }
+  }
+}
+
+// Compare the light's draw list, not the eye's. An off-camera door can
+// still cast into the view, and disappearing casters must erase their shadow.
+export function shadowChanges(scene: T.Scene, camera: T.Camera, hero: T.Group) {
+  const lights: T.Light[] = []
+  scene.traverse((o) => { if (o instanceof T.Light && o.castShadow) lights.push(o) })
+  const sun = lights[0]
+  if (lights.length !== 1 || !(sun instanceof T.DirectionalLight)) return () => true
+  const { shadow, target } = sun
+  const position = new T.Matrix4(), aim = new T.Matrix4(), size = new T.Vector2()
+  let near = NaN, far = NaN, mask = -1
+  let frustum = shadow.getFrustum()
+  const layers = new T.Layers()
+  const sphere = new T.Sphere(), instance = new T.Matrix4()
+  const entries: { id: number; world: T.Matrix4; version: number; count: number }[] = []
+  let previous = -1, cursor = 0, changed = false
+
+  function check(mesh: T.Mesh, world: T.Matrix4, version: number, count: number) {
+    const entry = entries[cursor++] ??= { id: -1, world: new T.Matrix4(), version: 0, count: 0 }
+    if (entry.id === mesh.id && entry.version === version && entry.count === count && entry.world.equals(world)) return
+    changed = true
+    entry.id = mesh.id
+    entry.version = version
+    entry.count = count
+    entry.world.copy(world)
+  }
+
+  function visit(o: T.Object3D) {
+    if (!o.castShadow || !(o instanceof T.Mesh) || !layers.test(o.layers)) return
+    if (!Array.isArray(o.material) && !o.material.visible) return
+    if (o instanceof T.InstancedMesh && o.instanceMatrix.usage === T.DynamicDrawUsage && !o.userData.vertexMotion) {
+      // Traffic rewrites a city-wide buffer every tick. Only compare
+      // instances reaching the light, even when frustumCulled is false.
+      if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere()
+      for (let i = 0; i < o.count; i++) {
+        o.getMatrixAt(i, instance)
+        instance.premultiply(o.matrixWorld)
+        sphere.copy(o.geometry.boundingSphere!).applyMatrix4(instance)
+        if (frustum.intersectsSphere(sphere)) check(o, instance, 0, 1)
+      }
+      return
+    }
+    if (o.frustumCulled && !o.intersectsFrustum(frustum)) return
+    if (o instanceof T.InstancedMesh) {
+      // GPU-articulated cars/doors change their pose without rewriting instanceMatrix.
+      const pose = o.userData.shadowPose
+      if (o.userData.vertexMotion && !pose) changed = true
+      check(o, o.matrixWorld, pose?.version ?? o.instanceMatrix.version, o.count)
+    } else check(o, o.matrixWorld, 0, 1)
+  }
+
+  const faces: { weights: number[]; last: number[] }[] = []
+  hero.traverse((o) => {
+    if (o instanceof T.SkinnedMesh && o.morphTargetInfluences)
+      faces.push({ weights: o.morphTargetInfluences, last: [] })
+  })
+  let lastPose = new Float32Array()
+  function animated(pose: Float32Array) {
+    let moved = false
+    if (lastPose.length !== pose.length) lastPose = new Float32Array(pose.length)
+    for (let i = 0; i < pose.length; i++) {
+      if (lastPose[i] !== pose[i]) moved = true
+      lastPose[i] = pose[i]
+    }
+    for (const { weights, last } of faces) {
+      for (let i = 0; i < weights.length; i++) {
+        if (weights[i] !== last[i]) moved = true
+        last[i] = weights[i]
+      }
+    }
+    return moved
+  }
+
+  return (pose: Float32Array, walkers: number) => {
+    layers.mask = (shadow.camera.layers.mask & ~1) !== 0 ? shadow.camera.layers.mask : camera.layers.mask
+    // Visible tier-zero walkers are within 17 m of the light target.
+    // Don't scan the station on frames we already know need a shadow pass.
+    if (layers.test(hero.layers) && (walkers > 0 || (hero.visible && animated(pose) && mask !== -1))) {
+      previous = -1
+      return true
+    }
+    const lightMoved = !position.equals(sun.matrixWorld) || !aim.equals(target.matrixWorld) ||
+      near !== shadow.camera.near || far !== shadow.camera.far || !size.equals(shadow.mapSize)
+    if (lightMoved) {
+      position.copy(sun.matrixWorld)
+      aim.copy(target.matrixWorld)
+      near = shadow.camera.near
+      far = shadow.camera.far
+      size.copy(shadow.mapSize)
+      shadow.updateMatrices(sun)
+      frustum = shadow.getFrustum()
+    }
+    changed = lightMoved || shadow.needsUpdate || mask !== layers.mask
+    mask = layers.mask
+    cursor = 0
+    scene.traverseVisible(visit)
+    changed ||= cursor !== previous
+    previous = cursor
+    return changed
   }
 }

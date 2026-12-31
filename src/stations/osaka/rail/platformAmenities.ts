@@ -1,6 +1,6 @@
 import { benchRows, benchHalf, benchHeight } from './platformSeating.ts'
 import * as T from 'three'
-import { canvas, glass, glow, label, rod16, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glass, glow, label, onResetArt, rod16, solid, steel, warm } from '../../../core/art.ts'
 import { context2D } from '../../../core/canvas.ts'
 import type { Pos } from '../../../core/world.ts'
 import { JR, JR_LINES, signMaterial } from '../signage/index.ts'
@@ -46,11 +46,11 @@ const coping = new T.ExtrudeGeometry(new T.Shape([
 ]), { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5).rotateY(-Math.PI / 2)
 
 // One repeated comb, not a mesh per tooth. Slots stop short of the solid heel.
-function rubberComb() {
+function rubberComb(slotted: boolean) {
   const shape = new T.Shape()
   shape.moveTo(-0.5, 0.026)
   shape.lineTo(-0.5, 0.057)
-  for (let i = 1; i < 12; i++) {
+  for (let i = 1; slotted && i < 12; i++) {
     const x = i / 12 - 0.5
     shape.lineTo(x - 0.0032, 0.057)
     shape.lineTo(x, 0.042)
@@ -60,9 +60,12 @@ function rubberComb() {
   shape.lineTo(0.5, 0.026)
   return new T.ExtrudeGeometry(shape, { depth: 0.025, bevelEnabled: false }).rotateX(-Math.PI / 2)
 }
-const comb = rubberComb()
+const comb = rubberComb(true)
+const strip = rubberComb(false)
+// The last frame can leave the close-up geometry detached from every island.
+onResetArt(() => comb.dispose())
 
-function platformLip(b: Bay, t: Track) {
+function platformLip(b: Bay, t: Track, strips: Map<number, Batch>) {
   const { flamedGranite, matteRubber } = jrPbr()
   // Halve each warning ribbon chord to keep the narrow lip on the B2 arc.
   const count = 2 * Math.ceil((t.end - t.start) / 3)
@@ -73,7 +76,11 @@ function platformLip(b: Bay, t: Track) {
     const yaw = Math.atan2(a.z - c.z, c.x - a.x) + (t.side < 0 ? Math.PI : 0)
     b.origin = { x: (a.x + c.x) / 2, z: (a.z + c.z) / 2, yaw }
     b.block(0, 0, 0, length - 0.003, 1, 1, 0xffffff, flamedGranite, 0, 0, 0, coping)
-    b.block(0, -0.032, 0, length + 0.002, 1, 1, 0xffffff, matteRubber, 0, 0, 0, comb)
+    const { x, z } = b.origin
+    const tile = Math.floor(x / 40)
+    let run = strips.get(tile)
+    if (!run) strips.set(tile, (run = new Batch(b.parent)))
+    run.block(x, -0.032, z, length + 0.002, 1, 1, 0xffffff, matteRubber, yaw, 0, 0, strip)
     a = c
   }
 }
@@ -960,9 +967,10 @@ function drawOverheadSafety(b: Bay, item: OverheadSafetySpec) {
 }
 
 export function platformAmenities(b: Bay, p: Platform) {
+  const strips = new Map<number, Batch>()
   for (const track of tracks) {
     if (track.number !== p.number && track.number !== p.number + 1) continue
-    platformLip(b, track)
+    platformLip(b, track, strips)
     if (p.y < 0) continue
     // Look back from just beyond the nominal rear cab. Don't double up
     // where an existing safety bank already covers this stopping point.
@@ -973,6 +981,15 @@ export function platformAmenities(b: Bay, p: Platform) {
       b.origin = rear
       itvBank(b, track.number, 3.14, 4.48)
     }
+  }
+  // One mesh per run: the two profiles have identical bounds and share the
+  // same static instance transforms, including on the underground curves.
+  const first = b.parent.children.length
+  for (const run of strips.values()) run.finish()
+  const rubber = b.parent.children.slice(first) as T.InstancedMesh[]
+  for (const mesh of rubber) {
+    mesh.castShadow = false
+    mesh.computeBoundingBox()
   }
   const staff = platformStaffBooths.find((s) => s.platform === p.number)
   const update = staff && drawStaffBooth(b, staff)
@@ -995,5 +1012,14 @@ export function platformAmenities(b: Bay, p: Platform) {
     if (item.platform === p.number) drawOverheadSafety(b, item)
   }
   platformTactileLinks(b.parent, p)
-  return update
+  const eye = new T.Vector3()
+  return (time: number, pos: Pos) => {
+    eye.set(pos.x, pos.y - p.y, pos.z)
+    for (const mesh of rubber) {
+      // Hysteresis keeps small movements at the threshold from flickering.
+      const range = mesh.geometry === comb ? 25 : 22
+      mesh.geometry = mesh.boundingBox!.distanceToPoint(eye) < range ? comb : strip
+    }
+    update?.(time, pos)
+  }
 }

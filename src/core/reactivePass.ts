@@ -49,14 +49,20 @@ function isVisibleChain(node: T.Object3D | null) {
 export function reactivePass(scene: T.Scene, camera: T.PerspectiveCamera, depthTexture: T.DepthTexture) {
   const target = new T.WebGLRenderTarget(1, 1, {
     type: T.UnsignedByteType,
-    depthBuffer: false,
+    format: T.RGFormat,
+    internalFormat: 'RG8',
+    // r187 leaves ownership with the first target (HDR). Never clear or
+    // write this attachment and never bind it as a sampler in this pass.
+    depthTexture,
     minFilter: T.NearestFilter,
     magFilter: T.NearestFilter,
   })
-  const invSize = new T.Vector2(1, 1)
+  const savedClearColor = new T.Color()
   const maskValue = new T.Vector2(0, 0)
   const material = new T.ShaderMaterial({
-    depthTest: false,
+    depthTest: true,
+    // Three's reversed-depth state maps LessEqualDepth to GL_GEQUAL.
+    depthFunc: T.LessEqualDepth,
     depthWrite: false,
     toneMapped: false,
     side: T.DoubleSide,
@@ -65,8 +71,6 @@ export function reactivePass(scene: T.Scene, camera: T.PerspectiveCamera, depthT
     blendSrc: T.OneFactor,
     blendDst: T.OneFactor,
     uniforms: {
-      sceneDepth: { value: depthTexture },
-      invSize: { value: invSize },
       maskValue: { value: maskValue },
     },
     vertexShader: `
@@ -75,20 +79,19 @@ export function reactivePass(scene: T.Scene, camera: T.PerspectiveCamera, depthT
         #ifdef USE_INSTANCING
           mvPosition = instanceMatrix * mvPosition;
         #endif
-        gl_Position = projectionMatrix * modelViewMatrix * mvPosition;
+        gl_Position = projectionMatrix * (modelViewMatrix * mvPosition);
+        // Match the original 0.000015 window-depth tolerance without
+        // slope-dependent polygon offset or a late fragment discard.
+        #ifdef USE_REVERSED_DEPTH_BUFFER
+          gl_Position.z += 0.000015 * gl_Position.w;
+        #else
+          gl_Position.z -= 0.000030 * gl_Position.w;
+        #endif
       }
     `,
     fragmentShader: `
-      uniform sampler2D sceneDepth;
-      uniform vec2 invSize;
       uniform vec2 maskValue;
       void main() {
-        float sceneZ = texture2D(sceneDepth, gl_FragCoord.xy * invSize).r;
-        #ifdef USE_REVERSED_DEPTH_BUFFER
-          if (gl_FragCoord.z < sceneZ - 0.000015) discard;
-        #else
-          if (gl_FragCoord.z > sceneZ + 0.000015) discard;
-        #endif
         gl_FragColor = vec4(maskValue.x, maskValue.y, 0.0, 1.0);
       }
     `,
@@ -133,21 +136,29 @@ export function reactivePass(scene: T.Scene, camera: T.PerspectiveCamera, depthT
 
   function render(renderer: T.WebGLRenderer, width: number, height: number) {
     if (target.width !== width || target.height !== height) target.setSize(width, height)
-    invSize.set(1 / Math.max(1, width), 1 / Math.max(1, height))
     const savedTarget = renderer.getRenderTarget()
     const savedAutoClear = renderer.autoClear
     const savedClearAlpha = renderer.getClearAlpha()
-    const savedClearColor = renderer.getClearColor(new T.Color())
-    renderer.setRenderTarget(target)
-    renderer.autoClear = false
-    renderer.setClearColor(0x000000, 1)
-    renderer.clear(true, false, false)
+    renderer.getClearColor(savedClearColor)
+    try {
+      renderer.setRenderTarget(target)
+      renderer.autoClear = false
+      renderer.setClearColor(0x000000, 1)
+      renderer.clear(true, false, false)
+      drawBuckets(renderer)
+    } finally {
+      renderer.setClearColor(savedClearColor, savedClearAlpha)
+      renderer.autoClear = savedAutoClear
+      renderer.setRenderTarget(savedTarget)
+    }
+  }
 
+  function drawBuckets(renderer: T.WebGLRenderer) {
     let draws = 0
     let passes = 0
     if (bucketList.length) {
       projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
-      frustum.setFromProjectionMatrix(projScreen)
+      frustum.setFromProjectionMatrix(projScreen, camera.coordinateSystem, camera.reversedDepth)
       for (let b = 0; b < bucketList.length; b++) {
         const bucket = bucketList[b]
         const { entries, savedMaterials } = bucket
@@ -187,9 +198,6 @@ export function reactivePass(scene: T.Scene, camera: T.PerspectiveCamera, depthT
     }
     stats.draws = draws
     stats.passes = passes
-    renderer.setClearColor(savedClearColor, savedClearAlpha)
-    renderer.autoClear = savedAutoClear
-    renderer.setRenderTarget(savedTarget)
   }
 
   function dispose() {

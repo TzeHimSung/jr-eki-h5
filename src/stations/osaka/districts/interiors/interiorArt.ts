@@ -76,10 +76,38 @@ export function plaque(title: string, sub = '', bg = '', ink = '#fffaf1', width 
 }
 
 const smallProp = 0.89
-// Printed matter shares a single texture and one submission per detail tier.
+type Copies = { corners: number[]; small: boolean }[]
+type Panel = { p: Print; copies: Copies; x: number; y: number; w: number; h: number }
+type Page = { width: number; height: number; panels: Panel[] }
+
+function packPrints(layouts: [Print, Copies][], width: number, gutter: number, density = 1) {
+  const limit = width === 2048 ? 2048 : 2016 // leave headroom below 32 MiB including mipmaps
+  let page: Page = { width, height: 0, panels: [] }
+  const pages = [page]
+  let x = gutter, y = gutter
+  for (const [p, copies] of layouts) {
+    const scale = Math.min(density, (width - 2 * gutter) / p.w, (limit - 2 * gutter) / p.h)
+    const w = Math.max(1, Math.floor(p.w * scale)), h = Math.max(1, Math.floor(p.h * scale))
+    if (x + w + gutter > width) {
+      x = gutter
+      y = page.height + gutter
+    }
+    if (y + h + gutter > limit) {
+      page = { width, height: 0, panels: [] }
+      pages.push(page)
+      x = y = gutter
+    }
+    page.panels.push({ p, copies, x, y, w, h })
+    x += w + 2 * gutter
+    page.height = Math.max(page.height, y + h + gutter)
+  }
+  return pages
+}
+
+// Printed matter shares a texture per page and one submission per detail tier.
 // A design is packed once even when placed on hundreds of books or tea tins.
 class Press {
-  copies = new Map<Print, { corners: number[]; small: boolean }[]>()
+  copies = new Map<Print, Copies>()
   stamp(p: Print, corners: number[], small: boolean) {
     if (!this.copies.has(p)) this.copies.set(p, [])
     this.copies.get(p)!.push({ corners, small })
@@ -87,41 +115,39 @@ class Press {
   finish(b: Batch, close: Batch) {
     if (!this.copies.size) return
     const layouts = [...this.copies].sort(([a], [b]) => b.h - a.h)
+    let pages = packPrints(layouts, 2048, 6)
+    if (pages.length === 2) {
+      // Prefer a wider shelf over a nearly empty second page. Single-tier
+      // counter halls share one sheet for all names and product cards.
+      let wide = packPrints(layouts, 3072, 4)
+      if (wide.length > 1 && b === close) wide = packPrints(layouts, 3072, 4, 0.875)
+      if (wide.length === 1) pages = wide
+    }
+    for (const page of pages) this.page(b, close, page)
+    this.copies.clear()
+  }
+  private page(b: Batch, close: Batch, { width, height, panels }: Page) {
     const tiers = [b, close].map((batch) => ({
       batch,
       pos: [] as number[],
       uv: [] as number[],
       ix: [] as number[],
     }))
-    const width = 2048,
-      gutter = 6
-    let x = gutter,
-      y = gutter,
-      bottom = 0
-    const sheet = layouts.map(([p, copies]) => {
-      if (x + p.w + gutter > width) {
-        x = gutter
-        y = bottom + gutter
-      }
-      const item = { p, copies, x, y }
-      x += p.w + 2 * gutter
-      bottom = Math.max(bottom, y + p.h + gutter)
-      return item
-    })
-    const map = printedAtlas(width, bottom, sheet, (c, { p, x, y }) => {
+    const map = printedAtlas(width, height, panels, (c, { p, x, y, w, h }) => {
       c.save()
       c.translate(x, y)
+      if (w !== p.w || h !== p.h) c.scale(w / p.w, h / p.h)
       c.beginPath()
       c.rect(0, 0, p.w, p.h)
       c.clip()
       p.draw(c, p.w, p.h)
       c.restore()
     })
-    for (const { p, copies, x, y } of sheet) {
-      const u = (x + 1) / width,
-        v = 1 - (y + p.h - 1) / bottom
-      const U = (x + p.w - 1) / width,
-        V = 1 - (y + 1) / bottom
+    for (const { p, copies, x, y, w, h } of panels) {
+      const u = (x + w / p.w) / width,
+        v = 1 - (y + h - h / p.h) / height
+      const U = (x + w - w / p.w) / width,
+        V = 1 - (y + h / p.h) / height
       for (const { corners, small } of copies) {
         const { pos, uv, ix } = tiers[Number(small)]
         const i = pos.length / 3
@@ -139,7 +165,6 @@ class Press {
       geo.setIndex(ix)
       batch.block(0, 0, 0, 1, 1, 1, 0xffffff, material, 0, 0, 0, geo)
     }
-    this.copies.clear()
   }
 }
 

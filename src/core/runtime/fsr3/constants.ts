@@ -3,6 +3,7 @@
 
 export const FSR3_LANCZOS_LUT_SIZE = 128
 
+// Reference table for callers comparing kernels. The GPU evaluates a polynomial.
 // Exact Lanczos-2 window: sinc(x) * sinc(x / 2) for x in [0, 2].
 // Stored in RGBA16F (r = exact Lanczos-2, g = positive-clamped lobe weight).
 export function buildLanczos2Lut() {
@@ -48,7 +49,7 @@ export function float32ToFloat16(src: Float32Array) {
   return out
 }
 
-// Uniform buffer layout (64 floats = 256 bytes, 16-byte aligned for WGSL):
+// 48 words in a 256-byte uniform allocation:
 // [0..15]  reprojection : mat4x4f  (prevVP * currInvVP, unjittered)
 // [16..19] sizes        : vec4f    (renderW, renderH, displayW, displayH)
 // [20..23] invSizes     : vec4f    (1/renderW, 1/renderH, 1/displayW, 1/displayH)
@@ -57,6 +58,34 @@ export function float32ToFloat16(src: Float32Array) {
 // [32..35] cameraPlanes : vec4f    (nearPlane, farPlane, upscaleRatioX, upscaleRatioY)
 // [36..39] tileInfo     : vec4f    (layoutKind: 0=vert/1=horiz/2=split, tileW, tileH, frameIndex)
 // [40..43] lumaParams        : vec4f    (mipCount, reactiveScale, transparencyScale, debugMode)
-// [44..47] prevJitterAndCfg  : vec4f    (prevJitterX, prevJitterY, cameraMovedFlag, 0)
+// [44..46] prevJitterAndCfg  : vec3f    (prevJitterX, prevJitterY, cameraMovedFlag)
+// [47]     hasDynamicVelocity: u32      (velocity and depth were rendered this frame)
 export const FSR3_UNIFORM_FLOATS = 48
 export const FSR3_UNIFORM_BYTES = 256
+
+// L is already log2(1 + linear luminance), in [0, 16] for RGB9E5.
+// Match the detector's max(0.05, L) denominator: 38 linear steps below
+// 0.05, then 26 per octave. A whole step is < 2.71% even in the shadows.
+export const lumaHistoryCode = `
+fn encodeHistory(l: vec3f) -> vec4f {
+  let toe = l * (38.0 / 0.05);
+  let logCode = 38.0 + 26.0 * log2(max(l, vec3f(0.05)) / 0.05);
+  return vec4f(select(logCode, toe, l <= vec3f(0.05)) / 255.0, 0.0);
+}
+
+// Decode before mixing: filtering the nonlinear codes would turn a bright
+// subpixel light on a dark background into a false shading change.
+fn filterHistory(samples: vec4f, fraction: vec2f) -> f32 {
+  let codes = samples * 255.0;
+  let toe = codes * (0.05 / 38.0);
+  let logLuma = 0.05 * exp2((codes - 38.0) / 26.0);
+  let l = select(logLuma, toe, codes <= vec4f(38.0));
+  return mix(mix(l.w, l.z, fraction.x), mix(l.x, l.y, fraction.x), fraction.y);
+}
+
+fn historyFootprint(uv: vec2f) -> vec4f {
+  let p = uv * cfg.sizes.xy - 0.5;
+  // Center gather between texels to avoid hardware sub-texel rounding.
+  return vec4f((floor(p) + 1.0) * cfg.invSizes.xy, fract(p));
+}
+`

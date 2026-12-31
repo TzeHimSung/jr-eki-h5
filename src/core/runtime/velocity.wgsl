@@ -9,10 +9,12 @@ struct Camera {
   old: mat4x4f,
   pixel: vec2f,
   reversed: f32,
+  jointsPerPose: f32,
 }
 @group(0) @binding(0) var<uniform> camera: Camera;
 @group(0) @binding(1) var<storage, read> joints: array<Joint>;
 @group(0) @binding(2) var<storage, read> deltas: array<vec4f>;
+@group(0) @binding(3) var<storage, read> poses: array<mat4x4f>;
 
 struct Vertex {
   @builtin(position) position: vec4f,
@@ -49,12 +51,43 @@ fn clip(p: vec4f) -> vec4f {
   return Vertex(clip(camera.now * p), clip(camera.old * q));
 }
 
-@fragment fn velocityFragment(v: Vertex) -> @location(0) vec4f {
+// The baked stride palette is local to the body. Skin the vertex first,
+// then apply each instance's world transform once per submitted pose.
+fn crowdPosition(row: f32, skin: vec2u, weight: f32, p: vec4f) -> vec4f {
+  let base = u32(row) * u32(camera.jointsPerPose);
+  return mix(poses[base + skin.y] * p, poses[base + skin.x] * p, weight);
+}
+
+@vertex fn crowdVertex(
+  @location(0) position: vec3f,
+  @location(1) skin: vec2u,
+  @location(3) weight: f32,
+  @location(5) c0: vec4f, @location(6) c1: vec4f,
+  @location(7) c2: vec4f, @location(8) c3: vec4f,
+  @location(9) p0: vec4f, @location(10) p1: vec4f,
+  @location(11) p2: vec4f, @location(12) p3: vec4f,
+  @location(2) rows: vec2f,
+) -> Vertex {
+  let p = vec4f(position, 1.0);
+  let now = mat4x4f(c0, c1, c2, c3) * crowdPosition(rows.x, skin, weight, p);
+  let old = mat4x4f(p0, p1, p2, p3) * crowdPosition(rows.y, skin, weight, p);
+  return Vertex(clip(camera.now * now), clip(camera.old * old));
+}
+
+fn screenVelocity(v: Vertex) -> vec2f {
   if (v.old.w <= 0.00001 || v.old.z <= 0.0 || v.old.z >= v.old.w) { discard; }
   let prev = v.old.xyz / v.old.w;
   let now = v.position.xy * camera.pixel;
   let uv = prev.xy * vec2f(0.5, -0.5) + 0.5;
-  // Return normalized screen-space motion (prevUV - currUV), current proximity Z,
-  // and validity flag (1.0 = dynamic pixel).
-  return vec4f(uv - now, v.position.z, 1.0);
+  return uv - now;
+}
+
+@fragment fn velocityRG(v: Vertex) -> @location(0) vec2f {
+  // Depth > 0 identifies valid fragments in FSR's velocity attachment.
+  return screenVelocity(v);
+}
+
+@fragment fn velocityFragment(v: Vertex) -> @location(0) vec4f {
+  // Preserve the standalone four-channel readback contract.
+  return vec4f(screenVelocity(v), v.position.z, 1.0);
 }

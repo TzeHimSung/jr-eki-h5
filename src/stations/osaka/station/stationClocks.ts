@@ -24,7 +24,7 @@ import { lightFlares, type Flare } from './jrOptics.ts'
 const tau = 2 * Math.PI
 const aluminum = 0xc9ced0
 const drum = new T.CylinderGeometry(1, 1, 1, 64)
-const bezel = new T.TorusGeometry(1, 0.021, 24, 64)
+const bezel = new T.TorusGeometry(1, 0.021, 10, 36)
 // Turned section, with a sloping outer shoulder and a recessed dial seat.
 const shoulder = new T.LatheGeometry([
   [1.134, -0.047], [1.145, -0.023], [1.145, 0.011], [1.098, 0.057],
@@ -75,6 +75,16 @@ function dial(foil: boolean) {
 
 type Hands = { minute: T.Mesh; hour: T.Mesh }
 
+// The thin trim follows the dial radius, not the thickness of the housing.
+// Keep the drums, posts and bells in the shadow pass.
+function finishClocks(b: Batch, distance?: number) {
+  const first = b.parent.children.length
+  b.finish(distance)
+  for (const mesh of b.parent.children.slice(first)) {
+    if (mesh instanceof T.InstancedMesh && mesh.geometry === bezel) mesh.castShadow = false
+  }
+}
+
 // All faces are built looking along local +Z. The individual hand pivots turn
 // about that axis, including on the reverse face, rather than mirroring a dial.
 function pointers(
@@ -99,6 +109,7 @@ function pointers(
   const mount = (key: string, w: number, h: number, d: number) => {
     const m = new T.Mesh(light ? lightHand : hand, light || name.startsWith('Rose') ? opal : ink)
     m.name = name + ' ' + key
+    m.castShadow = false
     m.position.z = d
     m.scale.set(w, h, 1)
     group.add(m)
@@ -535,7 +546,7 @@ function carillon(scene: T.Scene, hands: Hands[]) {
   }
   carillonBells(b)
   carillonVane(b, tower.rotation.y)
-  b.finish()
+  finishClocks(b)
 }
 
 function terraceClocks(b: Batch, hands: Hands[]) {
@@ -730,14 +741,14 @@ export function clockwork(scene: T.Scene) {
   const b = new Batch(scene),
     hands: Hands[] = []
   light(b, hands)
-  b.finish()
+  finishClocks(b)
   toki(b, hands)
   const lights = goldLights(b)
-  b.finish()
+  finishClocks(b)
   carillon(scene, hands)
   terraceClocks(b, hands)
   sunClock(b, hands)
-  b.finish(105)
+  finishClocks(b, 105)
   for (const { hour, minute } of hands) {
     hour.userData.dynamicMotion = true
     minute.userData.dynamicMotion = true

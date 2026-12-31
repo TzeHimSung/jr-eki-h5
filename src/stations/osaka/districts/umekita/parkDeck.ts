@@ -10,24 +10,45 @@ const brass = new T.MeshStandardMaterial({ metalness: 0.42, roughness: 0.38, emi
 const frame = 0x454644
 const bronze = 0x956c47
 
+// Keep the caller's finish distance and shared box/material, but give each
+// 60 m cell its own bounds for the camera and shadow frustums.
+function tileBrass(b: Batch, section: Batch) {
+  const size = 60
+  for (const { geo, mat, matrices, colors } of section.batches.values()) {
+    for (const [i, matrix] of matrices.entries()) {
+      const e = matrix.elements
+      const key = 'hirameki/' + Math.floor(e[12] / size) + '/' + Math.floor(e[14] / size)
+      let tile = b.batches.get(key)
+      if (!tile) {
+        tile = { geo, mat, matrices: [], colors: [] }
+        b.batches.set(key, tile)
+      }
+      tile.matrices.push(matrix)
+      tile.colors.push(colors[i])
+    }
+  }
+}
+
 // The strips run past the deck edge and down across the fascia. Their
 // outward cant switches sides as the balustrade rounds the landings.
 export function hiramekiRail(b: Batch, x: number, z: number, yaw: number, len: number) {
   const p = project(hirameki, x, z)
   const side = Math.sign((x - p.x) * Math.cos(yaw) - (z - p.z) * Math.sin(yaw)) || 1
   const at = (u: number, v = 0) => localPoint(x, z, yaw, side * u, v)
-  function bar(u: number, y: number, w: number, h: number, color: number, m: T.Material) {
+  function bar(u: number, y: number, w: number, h: number, color: number, m: T.Material, target = b) {
     const [a, c] = at(u)
-    b.block(a, y, c, w, h, len + 0.015, color, m, yaw)
+    target.block(a, y, c, w, h, len + 0.015, color, m, yaw)
   }
   bar(-0.034, 5.752, 0.23, 0.535, frame, solid)
   bar(-0.045, 6.012, 0.19, 0.042, 0xc9b09a, steel)
-  bar(0.022, 6.075, 0.11, 0.048, bronze, brass)
+  const section = new Batch(b.parent)
+  bar(0.022, 6.075, 0.11, 0.048, bronze, brass, section)
   const n = Math.max(1, Math.round(len / 0.117))
   for (let j = 0; j < n; j++) {
     const [a, c] = at(0.143, len * ((j + 0.5) / n - 0.5))
-    b.block(a, 6.376, c, 0.064, 1.819, 0.017, j % 3 ? 0xeaba75 : 0xf5cb8f, brass, yaw, 0, -side * 0.108)
+    section.block(a, 6.376, c, 0.064, 1.819, 0.017, j % 3 ? 0xeaba75 : 0xf5cb8f, brass, yaw, 0, -side * 0.108)
   }
+  tileBrass(b, section)
   const [X, Z] = at(-0.064, -len / 2),
     [U, V] = at(-0.064, len / 2)
   b.pipe(X, 6.958, Z, U, 6.958, V, 0.063, 0xf4f5f2, steel)

@@ -73,8 +73,10 @@ test('City export preserves the Sky Building cutouts and its mapped surfaces', (
   assert.equal(new Set(buildings.map((b) => b.id)).size, buildings.length)
   const mapped = buildings.filter((b) => b.texture)
   assert.ok(mapped.length >= 21)
+  const city = new URL('../../../public/stations/osaka/city/', import.meta.url)
   for (const b of mapped) {
-    assert.ok(existsSync(new URL('../../../public/stations/osaka/city/' + b.texture, import.meta.url)), b.texture)
+    const ktx2 = b.texture.replace(/\.(?:jpe?g|png)$/i, '.ktx2')
+    assert.ok(existsSync(new URL(ktx2, city)) || existsSync(new URL(b.texture, city)), b.texture)
     for (const [i, uv] of Object.entries(b.uv)) {
       assert.equal(uv.length, 2 * (b.faces[i].length + (b.holes?.[i] ?? []).flat().length))
       assert.ok(uv.every(Number.isFinite))

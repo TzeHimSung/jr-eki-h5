@@ -144,6 +144,50 @@ test('Skinning keeps the preceding submitted palette, including the parent and p
   assert.deepEqual([12, 28, 44, 45, 60, 61].map(i => motion.transforms[i]), [1.5, 1, 1.5, 1.5, 1, 1])
 })
 
+test('Baked crowd motion batches world matrices and pose rows by geometry, not visible slot', () => {
+  const motion = objectMotion(new T.Scene())
+  const medium = new T.BoxGeometry(), low = new T.BoxGeometry(), world = new T.Matrix4()
+  const a = {}, b = {}, c = {}
+  const put = (id, geo, x, row) => motion.crowd(id, geo, world.makeTranslation(x, 0, 0), row)
+  motion.prepareCrowd(medium, 1) // Exercise growth with an existing record.
+  motion.begin()
+  put(a, medium, 1, 31)
+  put(b, medium, 2, 32)
+  put(c, low, 3, 7)
+  assert.equal(motion.crowdBatches.length, 0)
+  motion.begin()
+  put(b, medium, 2.5, 32)
+  put(c, low, 3.5, 8)
+  put(a, medium, 1, 0)
+  put(a, medium, 5, 4)
+  const [batch, other] = motion.crowdBatches
+  assert.equal(batch.geometry, medium)
+  assert.equal(other.geometry, low)
+  assert.deepEqual([batch.count, other.count], [2, 1])
+  const { records } = batch
+  assert.deepEqual([12, 28, 32, 33, 46, 62, 66, 67].map(i => records[i]), [2.5, 2, 32, 32, 1, 1, 0, 31])
+  assert.deepEqual([12, 28, 32, 33].map(i => other.records[i]), [3.5, 3, 8, 7])
+  assert.equal(motion.bytes, 0, 'no joint upload for crowd-only frames')
+  assert.deepEqual([motion.stats.instances, motion.stats.draws, motion.stats.movingFrames], [3, 2, 1])
+
+  motion.begin()
+  put(a, medium, 1, 0)
+  put(b, low, 2.6, 3)
+  put(c, low, 12, 9)
+  assert.equal(motion.crowdBatches.length, 0, 'static, LOD switch and teleport skip velocity')
+  motion.begin()
+  put(a, medium, 1.25, 1)
+  assert.equal(motion.crowdBatches[0].records, records)
+  assert.equal(batch.count, 1)
+  assert.deepEqual([12, 28, 32, 33].map(i => records[i]), [1.25, 1, 1, 0])
+  motion.conveyor(low, world, new T.Matrix4())
+  motion.batch()
+  assert.deepEqual([motion.stats.instances, motion.stats.draws, motion.stats.movingFrames], [2, 2, 2])
+  motion.begin()
+  put(c, low, 12.5, 10)
+  assert.equal(motion.crowdBatches.length, 0, 'absence invalidates history')
+})
+
 test('A mirror draw cannot overwrite the previous player view of an instanced sliding door', () => {
   const scene = new T.Scene(), camera = new T.PerspectiveCamera()
   const motion = objectMotion(scene)

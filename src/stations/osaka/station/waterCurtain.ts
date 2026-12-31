@@ -1,8 +1,13 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, rod16, steel } from '../../../core/art.ts'
+import { boardPainter, type BoardRequest } from '../../../core/runtime/boardQueue.ts'
+import type { Pos } from '../../../core/world.ts'
 import { clockText } from '../rail/rail.ts'
 import { signMaterial } from '../signage/index.ts'
+import type { OsakaBoardFace } from '../workers/boards.worker.ts'
+import { sceneScreens } from './serviceScreens.ts'
 import { waterFrame, waterOn } from './southGateLayout.ts'
+import { paintWaterCurtain, waterSize } from './waterCurtainPainter.ts'
 import { jrPbr } from './jrPbrPalette.ts'
 
 export { waterFrame }
@@ -52,46 +57,6 @@ function waterClockPlaqueMaterial() {
       role: 'landmark-plaque',
     },
   )
-}
-
-function glyphs() {
-  const digits = ['abcdef', 'bc', 'abged', 'abgcd', 'fgbc', 'afgcd', 'afgecd', 'abc', 'abcdefg', 'abcdfg']
-  const lines = [
-    [0, 0, 1, 0],
-    [1, 0, 1, 1],
-    [1, 1, 1, 2],
-    [0, 2, 1, 2],
-    [0, 1, 0, 2],
-    [0, 0, 0, 1],
-    [0, 1, 1, 1],
-  ]
-  const map = canvas(1536, 720, () => {})
-  const c = map.image.getContext('2d')!
-  return {
-    map,
-    draw(text: string) {
-      c.clearRect(0, 0, 1536, 720)
-      c.lineCap = 'round'
-      c.lineWidth = 31
-      c.strokeStyle = '#fff'
-      const x = [148, 431, 768, 889, 1172]
-      for (const [i, value] of text.split('').entries()) {
-        if (value === ':') {
-          c.fillStyle = '#fff'
-          for (const y of [268, 451]) c.fillRect(747, y - 21, 42, 42)
-          continue
-        }
-        for (const part of digits[Number(value)]) {
-          const [a, b, u, v] = lines[part.charCodeAt(0) - 97]
-          c.beginPath()
-          c.moveTo(x[i] + a * 203, 127 + b * 233)
-          c.lineTo(x[i] + u * 203, 127 + v * 233)
-          c.stroke()
-        }
-      }
-      map.needsUpdate = true
-    },
-  }
 }
 
 function curtain(mask: T.Texture) {
@@ -149,7 +114,8 @@ function curtain(mask: T.Texture) {
 
 // Picture-frame stainless recess on the southern exterior wall. The
 // aperture is smaller than the published 6.5 x 3.9 m outer monument.
-export function waterCurtain(scene: T.Scene) {
+export function waterCurtain(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) {
+  const visit = sceneScreens(scene)
   const g = new T.Group()
   g.name = 'South Gate water clock'
   const { x, z, width, height } = waterFrame
@@ -217,19 +183,24 @@ export function waterCurtain(scene: T.Scene) {
     lights.block(j * 0.1091, 3.2, -0.042, 0.057, 0.012, 0.057, 0xd9f4ff, glow, 0, 0, 0, rod16)
   for (let j = -8; j <= 8; j++) lights.block(j * 0.28, 0.899, -0.079, 0.19, 0.016, 0.022, 0x8aafb6, glow)
   lights.finish()
-  const { map, draw } = glyphs()
+  const map = canvas(waterSize.w, waterSize.h, () => {})
+  const draw = boardPainter(map, paintWaterCurtain)
   const m = new T.Mesh(new T.PlaneGeometry(curtainWidth, 2.358), curtain(map))
   m.name = 'Water curtain'
   m.position.set(0, 2.037, curtainZ)
   m.userData.reactive = 0.85
   m.userData.transparency = 0.7
   g.add(m)
-  return (time: number) => {
+  let last = ''
+  return (time: number, p: Pos | undefined = visit.viewer) => {
     m.visible = rail.visible = waterOn(time)
     m.material.uniforms.seconds.value = time
     const t = clockText(time)
-    if (t === m.userData.clock) return
     m.userData.clock = t
-    draw(t)
+    if (!m.visible || t === last) return
+    const distance = p ? Math.hypot(p.x - x, p.z - z) : 0
+    if (p && (p.y < -1 || distance >= 105)) return
+    last = t
+    draw({ kind: 'waterCurtain', text: t }, boards ?? visit.boards, distance)
   }
 }
