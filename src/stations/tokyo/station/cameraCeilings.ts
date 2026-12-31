@@ -2,6 +2,7 @@ import { rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/wo
 import soffits from '../generated/soffits.json' with { type: 'json' }
 import { ramps as allRamps } from '../layout.ts'
 import { IMPERIAL_WEST_BOUNDS } from '../districts/marunouchi/imperialWestLayout.ts'
+import { TOKIWABASHI_TERRACE_BOUNDS } from '../districts/north/tokiwabashiTerraceLayout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
 import { INTL_FORUM_BOUNDS, OAZO_BOUNDS } from '../districts/marunouchi/nakadoriOazoForumLayout.ts'
@@ -295,3 +296,9 @@ for (const b2f of [
 // Phase 8 Nijubashi Square 1F European Colonnade ceiling (keeping Marunouchi Terrace, Gyoko West & Wadakura Park 100% open sky!)
 const ns = IMPERIAL_WEST_BOUNDS.nijubashiSquare
 room(rectOutline(ns.x0, ns.z0, ns.x1, ns.z1), 0, 4.45, 5.95)
+
+// Phase 10 Tokiwabashi Tower 1F Lobby (punched for 1F->2F ramp) & 2F Indoor Dining Hall (keeping 2F West Overlook Deck open sky!)
+const tk1 = TOKIWABASHI_TERRACE_BOUNDS.f1Lobby
+room(rectOutline(tk1.x0, tk1.z0, tk1.x1, tk1.z1), 0, 4.45, 5.95, rampsInBox(0, tk1.x0, tk1.z0, tk1.x1, tk1.z1))
+const tk2 = TOKIWABASHI_TERRACE_BOUNDS.f2Terrace
+room(rectOutline(TOKIWABASHI_TERRACE_BOUNDS.f2IndoorX0, tk2.z0, tk2.x1, tk2.z1), 6, 4.2, 12.0)

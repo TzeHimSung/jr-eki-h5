@@ -184,12 +184,7 @@ export function torchNihombashiArt(scene: T.Object3D): (pos: Pos) => void {
   b.block(221, 2.4, -354.22, 6.4, 3.2, 0.16, 0x12365c, steel)
   atlas.addWall(221, 2.4, -354.12, 6.1, 3.04, 0, 0, 0, 1024, 512)
 
-  // 4. Tokiwabashi Tower, Sapia Tower & Tekko Building Entrance Portals (strictly outside East walkable edge!)
-  // Tokiwabashi Tower 1F Entrance Portal (x = 246.4, z = -304, facing -X West into TOKYO TORCH Park!)
-  b.block(246.5, 2.6, -304, 0.32, 5.2, 16, 0x222a34, steel)
-  b.block(246.32, 1.5, -304, 0.08, 3.0, 9.6, 0x8cb8c8, glass)
-  atlas.addWall(246.28, 4.05, -304, 8.8, 1.9, -Math.PI * 0.5, 1024, 0, 1024, 240)
-
+  // 4. Sapia Tower & Tekko Building Entrance Portals (Tokiwabashi Tower x = 246 now opens seamlessly into walkable TOKYO TORCH Terrace 1F-2F!)
   // Sapia Tower & Nihombashi Exit Portal (x = 234.4, z = -218, facing -X West!)
   b.block(234.5, 2.6, -218, 0.32, 5.2, 14, 0x222c38, steel)
   b.block(234.32, 1.5, -218, 0.08, 3.0, 8.4, 0x8cb8c8, glass)

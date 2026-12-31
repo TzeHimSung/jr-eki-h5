@@ -249,4 +249,26 @@ export const tokyoTalk = [
       line('顺路还能从八重洲中央口下去逛一番街买伴手礼！', 'And we can drop right down Yaesu Central into First Avenue for souvenirs!'),
     ],
   },
+  {
+    id: 23,
+    x: -172,
+    y: -6,
+    z: -210,
+    lines: [
+      line('大手町站真是名副其实的五线迷宫，丸之内、东西、千代田、半藏门、三田线全在这儿交汇！', 'Otemachi truly is a 5-line mega-hub—Marunouchi, Tozai, Chiyoda, Hanzomon, and Mita all meet here!'),
+      line('往南沿着地下连廊不用出地面就能一路走到丸大厦、二重桥前和有乐町呢。', 'Heading south underground, you can walk all the way to Marubiru, Nijubashimae, and Yurakucho without ever stepping outside!'),
+      line('先坐扶梯上去看看「大手町之森」，还能搭红色丸之内免费巴士回东京站。', 'Let’s ride the escalator up to Otemachi Forest first—and even catch the red Marunouchi Shuttle!'),
+    ],
+  },
+  {
+    id: 24,
+    x: 251,
+    y: 6,
+    z: -312,
+    lines: [
+      line('常盘桥大厦二楼的 TOKYO TORCH Terrace 露台视野太绝了！', 'The 2nd-floor TOKYO TORCH Terrace balcony at Tokiwabashi Tower has an unbeatable view!'),
+      line('低头是发光的锦鲤水池，正北抬头就是 277 米高、顶着四台红色塔吊的 Torch Tower。', 'Below glows the koi pond, and straight north looms 277-meter Torch Tower crowned with four red cranes.'),
+      line('等 2028 年封顶到 385 米的时候，咱们一定要再来这里吃晚餐打卡！', 'When it tops out at 385 meters in 2028, we have to come right back here for dinner!'),
+    ],
+  },
 ] as const

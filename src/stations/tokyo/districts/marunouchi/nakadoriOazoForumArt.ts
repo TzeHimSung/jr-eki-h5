@@ -314,7 +314,8 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
   }
   b.block(oz.x0 - 0.24, -4.0, -157, 0.28, 4.1, 54.4, 0xe0ded8, solid)
   b.block(oz.x1 + 0.24, -4.0, -157, 0.28, 4.1, 54.4, 0xe0ded8, solid)
-  b.block(-166, -4.0, oz.z0 - 0.24, 56.4, 4.1, 0.28, 0xe0ded8, solid)
+  // North B1 wall opens full x:[-194,-142] straight into Otemachi 5-Line Mega-Hub B1!
+  b.block(-139.88, -4.0, oz.z0 - 0.24, 4.24, 4.1, 0.28, 0xe0ded8, solid)
   b.block(-186, -4.0, oz.z1 + 0.24, 16.4, 4.1, 0.28, 0xe0ded8, solid)
   b.block(-148, -4.0, oz.z1 + 0.24, 20.4, 4.1, 0.28, 0xe0ded8, solid)
 
@@ -329,8 +330,8 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
   for (let gx = oz.x0; gx <= oz.x1; gx += 6.2) b.block(gx, 11.8, -157, 0.26, 0.44, 54, 0x454e56, steel)
   for (let gz = oz.z0; gz <= oz.z1; gz += 6.0) b.block(-166, 11.8, gz, 56, 0.44, 0.26, 0x454e56, steel)
   b.block(-166, 12.15, -157, 55.6, 0.08, 53.6, 0xf2f7ff, glow)
-  // North & South exterior walls (y = 0..14 m) + East/West high header fascias (y = 5.4..14 m -> 1F open!)
-  b.block(-166, 7.0, oz.z0 - 0.28, 56.6, 14.0, 0.52, 0xd6d2c8, solid)
+  // North exterior facade raised above 5.4 m (opening 1F seamlessly north into Otemachi Forest!) + South full wall
+  b.block(-166, 9.7, oz.z0 - 0.28, 56.6, 8.6, 0.52, 0xd6d2c8, solid)
   b.block(-166, 7.0, oz.z1 + 0.28, 56.6, 14.0, 0.52, 0xd6d2c8, solid)
   for (const fx of [oz.x1 + 0.28, oz.x0 - 0.28]) {
     b.block(fx, 9.7, -157, 0.52, 8.6, 54.6, 0xd6d2c8, solid)
@@ -405,16 +406,16 @@ export function nakadoriOazoForumArt(scene: T.Object3D): (pos: Pos) => void {
       b.block((s.x0 + s.x1) * 0.5, -2.21, lz, s.x1 - s.x0 - 0.2, 0.03, 0.22, 0xf2f8ff, glow)
     }
   }
-  // Forum B1 Perimeter walls (opening north x:[-130,-68] into TOKIA B1 & north-east x:[-58,-38] into Art Road South!)
-  b.block(fm.x0 - 0.24, -4.0, 216, 0.28, 4.1, 60.4, 0xdfe4ea, solid)
+  // Forum B1 Perimeter walls (opening west z:[186,206] into Brick Square/Nijubashimae B1, north into TOKIA B1, & full south x:[-136,-86] into Yurakucho Y18 B1!)
+  b.block(fm.x0 - 0.24, -4.0, 226.12, 0.28, 4.1, 40.24, 0xdfe4ea, solid)
   b.block(-133, -4.0, 185.76, 6.2, 4.1, 0.28, 0xdfe4ea, solid)
-  b.block(-102, -4.0, 246.24, 68.4, 4.1, 0.28, 0xdfe4ea, solid)
+  b.block(-76.88, -4.0, 246.24, 18.24, 4.1, 0.28, 0xdfe4ea, solid)
   b.block(fm.x1 + 0.24, -4.0, 226, 0.28, 4.1, 40.4, 0xdfe4ea, solid)
   b.block(-63, -4.0, 185.76, 10.4, 4.1, 0.28, 0xdfe4ea, solid)
   b.block(-53, -4.0, 206.24, 30.4, 4.1, 0.28, 0xdfe4ea, solid)
   b.block(-37.76, -4.0, 196, 0.28, 4.1, 20.4, 0xdfe4ea, solid)
-  // Yurakucho Station (Y18 / JR) Direction Portal on South B1 Wall (z = 246.04)
-  atlas.addWall(-102, -3.95, 246.04, 5.2, 3.6, Math.PI, 1380, 680, 640, 480)
+  // Yurakucho Station (Y18 / JR) Direction Sign mounted cleanly on South-East flanking wall (x = -77, z = 246.04) leaving portal wide open!
+  atlas.addWall(-77, -3.95, 246.04, 5.2, 3.6, Math.PI, 1380, 680, 640, 480)
   // Open overhead Tokyo International Forum B1 Banner at x = -68.1, z = 196
   b.block(-68.1, -2.55, 196, 0.22, 0.88, 6.2, 0x102438, steel)
   atlas.addWall(-67.96, -2.55, 196, 5.4, 0.78, Math.PI * 0.5, 1024, 0, 1024, 240)

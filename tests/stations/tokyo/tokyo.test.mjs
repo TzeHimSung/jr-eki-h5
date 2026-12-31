@@ -112,8 +112,8 @@ test('Spatial core, Marunouchi 335 m brick bounds, default spawn, and Chuo 1F-to
   assert.match(tokyoManifest.audio.platformAnnouncement(14, '東海道新幹線'), /14番線/)
 })
 
-test('All 169 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
-  assert.equal(w.places.length, 169)
+test('All 177 places have unique trilingual metadata, walkable footing, self-consistent zone(), and valid departures', () => {
+  assert.equal(w.places.length, 177)
   const ids = new Set()
   const zhNames = new Set()
   const enNames = new Set()
@@ -762,7 +762,7 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
       assert.equal(crossings, expected, `gate crossings mismatch ${a.id} -> ${b.id}: got ${crossings}, want ${expected}`)
     }
   }
-  assert.equal(legs, 28730)
+  assert.equal(legs, 31506)
 
   // 4. Every lift (11 public + 12 paid) has bidirectional off-mesh navigation links
   for (const lift of tokyoLifts) {
@@ -798,8 +798,8 @@ test('Dual NavMesh routes enforce 0 gate crossings for same-zone pairs, 1 for cr
   }
 })
 
-test('All 56 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
-  assert.equal(surveySpots.length, 56)
+test('All 60 surveySpots stand on valid walkable surfaces clear of obstacles with unobstructed camera booms and dome sightlines', async (t) => {
+  assert.equal(surveySpots.length, 60)
   const names = new Set()
   const { c, root, cam } = await makePlayer(t)
 
@@ -849,7 +849,9 @@ test('All 56 surveySpots stand on valid walkable surfaces clear of obstacles wit
     'brickSquareIchigokan',
     'tokiaSunkenPlazaB1',
     'tokyoIntlForum1f',
+    'otemachiForest1f',
     'tokyoTorchPark',
+    'tokyoTorchTerrace2f',
     'track1',
   ]) {
     const p = pin(id)
@@ -861,8 +863,8 @@ test('All 56 surveySpots stand on valid walkable surfaces clear of obstacles wit
   }
 })
 
-test('All 89 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
-  assert.equal(w.ramps.length, 89)
+test('All 91 ramps & escalators stay single-zone, under 38 deg slope, traverse smoothly via Rapier, and crowd spawns stay walkable', async (t) => {
+  assert.equal(w.ramps.length, 91)
 
   for (const [i, r] of w.ramps.entries()) {
     assert.equal(w.paid(r.from), w.paid(r.to), `ramp ${i} must not cross fare boundary`)
@@ -1414,7 +1416,7 @@ test('Phase 4 Marunouchi West: Shin-Maru 7F & Marubiru 5F local floor labels, Na
   }
 })
 
-test('Phase 5 Living City: 2D city map envelopes/streets/parks, 22 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
+test('Phase 5 Living City: 2D city map envelopes/streets/parks, 24 bilingual conversations, and Daimaru Tokyo B1-2F', async (t) => {
   // 1. 2D Architectural City Map (buildings, avenues, parks & moat water)
   assert.ok(w.buildings.length >= 34, 'expected >= 34 building footprints, got ' + w.buildings.length)
   const bIds = new Set()
@@ -1429,8 +1431,8 @@ test('Phase 5 Living City: 2D city map envelopes/streets/parks, 22 bilingual con
   assert.ok(w.streetMap.parks.some((p) => p.type === 'water'), 'expected Imperial Moat / Koi Pond water polygons')
   assert.ok(w.streetMap.parks.some((p) => p.type === 'park'), 'expected Marunouchi / KITTE / TORCH park polygons')
 
-  // 2. 22 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
-  assert.equal(w.conversations.length, 22)
+  // 2. 24 Bilingual Overheard Tokyo Conversations with walkable 4-person circles
+  assert.equal(w.conversations.length, 24)
   const convIds = new Set()
   const hear = overheard(w.conversations)
   for (const group of w.conversations) {
@@ -1639,6 +1641,57 @@ test('Phase 9 Living Tokyo Traffic, 20-Platform Amenities & Iconic Plaza Street 
   for (const prefix of ['plat:wait14N:', 'plat:chuo3fBench:']) {
     const seat = w.seats.find((s) => s.id.startsWith(prefix))
     assert.ok(seat, 'missing Phase 9 platform seat ' + prefix)
+    c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)
+    assert.ok(c.seated)
+    assert.equal(c.toggleSeat(), true)
+    for (let i = 60; i < 120; i++) c.frame(1 / 60, i / 60)
+    assert.equal(c.seated, undefined)
+  }
+})
+
+test('Phase 10 Tokyo Metro 6-Station Underground Network, Otemachi Forest & Walkable Tokiwabashi Terrace 1F-2F', async (t) => {
+  // 1. All 8 new Metro interchange & Tokiwabashi places stay strictly public (paid: false)
+  for (const id of [
+    'otemachiMegaHubB1',
+    'otemachiForest1f',
+    'nijubashimaeC10B1',
+    'yurakuchoMetroB1',
+    'nihombashiMetroB1',
+    'kyobashiMetroB1',
+    'tokiwabashiTower1f',
+    'tokyoTorchTerrace2f',
+  ]) {
+    const p = pin(id)
+    assert.ok(p, 'missing Phase 10 place ' + id)
+    assert.equal(w.paid(p), false, `${id} must be public`)
+  }
+  assert.equal(w.ambience(pin('otemachiForest1f'), 0).floor, 'park', 'Otemachi Forest park footsteps')
+  assert.equal(w.ambience(pin('otemachiForest1f'), 0).indoor, false)
+  assert.equal(w.ambience(pin('tokyoTorchTerrace2f'), 0).floor, 'wood', 'TOKYO TORCH Terrace 2F timber deck footsteps')
+  assert.equal(w.ambience(pin('tokyoTorchTerrace2f'), 0).indoor, false)
+  assert.ok(w.ambience(pin('tokyoTorchTerrace2f'), 0).dining > 0, 'TOKYO TORCH Terrace 2F dining ambience')
+
+  // 2. Continuous 526 m Marunouchi West B1 underground route: Otemachi B1 -> Yurakucho B1 stays 100% public & zero gates!
+  const publicGuide = await makeGuide({ ...w.tokyoWorld, paid: () => false }, readNav)
+  t.after(() => publicGuide.dispose())
+  const otemachiToYurakucho = publicGuide(pin('yurakuchoMetroB1'))(pin('otemachiMegaHubB1'))
+  assert.ok(otemachiToYurakucho.length > 0, 'expected continuous public route Otemachi B1 -> Yurakucho B1')
+  assert.equal(routeSummary(w.tokyoWorld, otemachiToYurakucho).gateCrossings, 0)
+  // And Yaesu East B1 route: Nihombashi B1 -> Kyobashi B1 via TOFROM & Yaechika stays 100% public!
+  const nihombashiToKyobashi = publicGuide(pin('kyobashiMetroB1'))(pin('nihombashiMetroB1'))
+  assert.ok(nihombashiToKyobashi.length > 0, 'expected continuous public route Nihombashi B1 -> Kyobashi B1')
+  assert.equal(routeSummary(w.tokyoWorld, nihombashiToKyobashi).gateCrossings, 0)
+
+  // 3. Expanded interactive seating across Otemachi Forest, Metro hubs & Tokiwabashi 2F Terrace (292+ total seats!)
+  assert.ok(w.seats.length >= 292, 'expected >= 292 interactive seats across Phases 2-10, got ' + w.seats.length)
+  assert.ok(w.seats.some((s) => s.id.startsWith('metro:otemachiForestN:')))
+  assert.ok(w.seats.some((s) => s.id.startsWith('tokiwabashi:terrace2fTorch:')))
+  const { c } = await makePlayer(t)
+  for (const prefix of ['metro:otemachiForestN:', 'tokiwabashi:terrace2fTorch:']) {
+    const seat = w.seats.find((s) => s.id.startsWith(prefix))
+    assert.ok(seat, 'missing Phase 10 seat ' + prefix)
     c.warp(seat.stand.x, seat.stand.y, seat.stand.z)
     assert.equal(c.toggleSeat(), true)
     for (let i = 0; i < 60; i++) c.frame(1 / 60, i / 60)

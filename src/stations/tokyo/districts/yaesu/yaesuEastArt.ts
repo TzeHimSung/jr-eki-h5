@@ -337,8 +337,12 @@ export function yaesuEastArt(scene: T.Object3D): (pos: Pos) => void {
     const isB2 = ly === -12
     const xMin = isB1 ? 304 : 314
     const col = isB2 ? 0x353b42 : isB1 ? 0xdedcd6 : 0xe4dfd4
-    // North & South solid walls
-    b.block((xMin + 370) * 0.5, ly + 2.05, -78.24, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
+    // North & South solid walls (on B1 open full x:[314,370] straight north into Nihombashi Metro B1!)
+    if (isB1) {
+      b.block(308.76, ly + 2.05, -78.24, 10.0, 4.1, 0.28, col, solid)
+    } else {
+      b.block((xMin + 370) * 0.5, ly + 2.05, -78.24, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
+    }
     b.block((xMin + 370) * 0.5, ly + 2.05, -25.76, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
     // East wall: B2 has floor-to-ceiling Glass Bus Boarding Screen Doors looking out to parked coaches!
     if (isB2) {
@@ -422,7 +426,12 @@ export function yaesuEastArt(scene: T.Object3D): (pos: Pos) => void {
     const xMin = isB1 ? 304 : 314
     const col = isB2 ? 0x353b42 : isB1 ? 0xdedcd6 : 0xe4dfd4
     b.block((xMin + 370) * 0.5, ly + 2.05, 27.76, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
-    b.block((xMin + 370) * 0.5, ly + 2.05, 80.24, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
+    // On B1 open full x:[314,370] straight south into Kyobashi Ginza Line G10 B1!
+    if (isB1) {
+      b.block(308.76, ly + 2.05, 80.24, 10.0, 4.1, 0.28, col, solid)
+    } else {
+      b.block((xMin + 370) * 0.5, ly + 2.05, 80.24, 370 - xMin + 0.4, 4.1, 0.28, col, solid)
+    }
     if (isB2) {
       b.block(370.18, ly + 1.85, 54, 0.08, 3.6, 51.6, 0x8db6c6, glass)
       for (let gz = 32; gz <= 76; gz += 4.4) {

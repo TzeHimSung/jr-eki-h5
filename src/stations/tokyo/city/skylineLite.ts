@@ -194,8 +194,10 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(-246.1, -43.9, -214.1, -19.1)
   addGroundRect(-246.1, 19.1, -214.1, 43.9)
   addGroundRect(-317.9, 19.1, -246.1, 84.1)
-  // North & South outer flanks of Marunouchi West band x in [-214.1, -68.1]
-  addGroundRect(-214.1, -700, -68.1, -184.1)
+  // North & South outer flanks of Marunouchi West band x in [-214.1, -68.1] (carved cleanly around 1F Otemachi Forest x:[-194,-142], z:[-222,-184]!)
+  addGroundRect(-214.1, -700, -194.1, -184.1)
+  addGroundRect(-194.1, -700, -141.9, -222.1)
+  addGroundRect(-141.9, -700, -68.1, -184.1)
   addGroundRect(-214.1, 256.1, -68.1, 700)
   addGroundRect(-214.1, 248.1, -193.9, 256.1)
   addGroundRect(-193.9, 236.1, -136.1, 256.1)
@@ -217,9 +219,11 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   addGroundRect(-68.1, -700, 193.9, -168.1)
   addGroundRect(193.9, -700, 246.1, -354.1)
 
-  // East side: deep east x:[370.1, 700] + north/south of East Yaesu, Daimaru 1F & TOKYO TORCH + non-walkable pockets!
+  // East side: deep east x:[370.1, 700] + north/south of East Yaesu, Daimaru 1F & TOKYO TORCH (carved cleanly around Tokiwabashi Terrace 1F x:[246,290], z:[-328,-280]!)
   addGroundRect(370.1, -700, 700, 700)
-  addGroundRect(246.1, -700, 370.1, -124.1)
+  addGroundRect(246.1, -700, 370.1, -328.1)
+  addGroundRect(290.1, -328.1, 370.1, -279.9)
+  addGroundRect(246.1, -279.9, 370.1, -124.1)
   addGroundRect(276.1, -124.1, 370.1, -108.1)
   addGroundRect(234.1, -242.1, 246.1, -124.1)
   addGroundRect(214.1, 128.1, 370.1, 700)
@@ -390,8 +394,8 @@ export function skylineLite(scene: T.Object3D): (pos: Pos) => void {
   }
 
   // --- 3. NORTH TOKIWABASHI: TOKYO TORCH (2026-12 AUTHENTIC REALITY!) ---
-  // Tokiwabashi Tower (212 m, 38F, completed pale silver vertical louver tower)
-  addTower(272, -304, 48, 52, 212, paleLouver, 0xe6edf4, 0xf2f7ff)
+  // Tokiwabashi Tower (212 m, 38F, upper silver louver shaft rises cleanly from y = 12.2 m atop walkable 1F-2F TOKYO TORCH Terrace x:[262,294], leaving 2F West Terrace open sky!)
+  addTower(278, -304, 32, 48, 212, paleLouver, 0xe6edf4, 0xf2f7ff, undefined, 12.2)
 
   // Torch Tower (TOKYO TORCH Building B — 2026-12 under-construction state at ~277 m / 50F!)
   // Strictly east of all train approach tracks (x = 232, west face x = 204 > track 19 at x = 183).
