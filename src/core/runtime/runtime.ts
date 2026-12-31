@@ -5,6 +5,7 @@ import {
   packWalkers,
   type MotionFrame,
   type ViewSnapshot,
+  type WireSnapshot,
 } from '../frameData.ts'
 import { pedestrians } from '../pedestrians.ts'
 import { makeGuide } from '../route.ts'
@@ -239,10 +240,10 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
     started = true
     const carState = new Float32Array((traffic?.carCount ?? 0) * 3)
     let actors = simulation.agents,
-      latest: ViewSnapshot
+      latest: WireSnapshot<ViewSnapshot>
     queue = frameQueue((id, inspect) => {
       const motion = packWalkers(scratch, actors, latest.p, latest.distance)
-      const frame: MotionFrame = { ...latest, id, motion, cars: carState, inspect }
+      const frame: WireSnapshot<MotionFrame> = { ...latest, id, motion, cars: carState, inspect }
       // packWalkers returns an exact slice. Transfer that private copy, never
       // the reusable scratch, vehicle state or player pose.
       render.postMessage(frame, [motion.buffer])
@@ -253,6 +254,7 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
       first: first.promise,
       update(view) {
         const { c, cam, time, yaw, speed, distance, trail, dt } = view
+        const { ride } = c
         actors = simulation.step(dt, c.p, distance, time)
         traffic?.advance(carState, time, c.p)
         // Capture the same tick even if a warp or resize happens just before an ACK.
@@ -274,8 +276,11 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
             ? { ...c.boom, revision: -1 - 2 * c.boom.revision - Number(!!view.exhibit.faceCamera) }
             : c.boom,
           exhibit: view.exhibit,
-          ride: c.ride,
-          liftIndex: c.ride ? world.lifts.indexOf(c.ride.lift) : -1,
+          ride: ride && {
+            car: ride.car, from: ride.from, to: ride.to, y: ride.y,
+            floor: ride.floor, open: ride.open, moving: ride.moving,
+          },
+          liftIndex: ride ? world.lifts.indexOf(ride.lift) : -1,
           trail,
         }
         queue!.request()

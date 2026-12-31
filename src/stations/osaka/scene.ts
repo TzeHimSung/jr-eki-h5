@@ -16,13 +16,13 @@ import { parkland } from './districts/umekita/parkland.ts'
 import { loadTogether } from '../../core/lifecycle.ts'
 import { posters, preparePosters } from './signage/posters.ts'
 import { stationLifts } from './lifts/jrLiftArt.ts'
-import { cabinLayer } from '../../core/lift.ts'
+import { cabinLayer, LiftRide } from '../../core/lift.ts'
 import { serviceScreens } from './station/serviceScreens.ts'
 
 import type { RenderSettings } from '../../core/resolution.ts'
 import type { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js'
 import type { Scene } from 'three'
-import type { Frame } from '../../core/frameData.ts'
+import type { Frame, WireSnapshot } from '../../core/frameData.ts'
 import * as world from './world.ts'
 
 export async function buildScene(
@@ -49,7 +49,7 @@ export async function buildScene(
   })
   const { stone, road } = await surfaces(textures, signal)
   const reflect = ground(scene, stone, display)
-  const stationClock = station(scene)
+  const stationClock = station(scene, { spatialRoof: true })
   const preparePanes = stationGlazing(scene, signal)
   preparePanes()
   // The lights, environment, and PBR maps are now final. Let the driver
@@ -63,15 +63,23 @@ export async function buildScene(
   const [data, assets] = await districtData
   signal.throwIfAborted()
   const [city, traffic, park] = await loadTogether([
-    skyline(scene, road, signal, assets),
+    skyline(scene, road, signal, assets, textures),
     streets(scene, data!, road),
     parkland(scene, data!),
   ])
   preparePanes()
-  return ({ time, p: position, ride, liftIndex, cars, exhibit }: Frame) => {
-    // Structured cloning does not preserve references to the local lift banks.
-    if (ride) ride.lift = world.lifts[liftIndex]
-    lift(time, position, ride)
+  let cabin: LiftRide | undefined
+  return ({ time, p: position, ride, liftIndex, cars, exhibit }: WireSnapshot<Frame>) => {
+    // Lift art compares bank identity. Only the controller advances the ride.
+    if (ride) {
+      const bank = world.lifts[liftIndex]
+      if (!bank) throw Error('Invalid lift index: ' + liftIndex)
+      if (!cabin || cabin.lift !== bank || cabin.from !== ride.from || cabin.to !== ride.to)
+        cabin = new LiftRide(bank, { x: position.x, y: ride.from, z: position.z }, ride.to)
+      Object.assign(cabin, ride)
+      cabin.lift = bank
+    } else cabin = undefined
+    lift(time, position, cabin)
     city(position)
     traffic(time, position, cars)
     park(time, position)
@@ -84,7 +92,7 @@ export async function buildScene(
   }
 }
 
-export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, OsakaBoardFace> = {
+export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, OsakaBoardFace, CityAssets['maps']> = {
   buildScene: ({ scene, textures, display, signal, district: districtData, enqueueShaders, boards }) =>
     buildScene(scene, textures, display, signal, districtData, enqueueShaders, boards),
   inspectStation(scene, gl, { w, h }) {

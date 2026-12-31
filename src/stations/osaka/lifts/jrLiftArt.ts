@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, random, steel } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, random, solid, steel } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
 import { herbisPortal, herbisCabin } from './herbisPortal.ts'
 import { herbisLift } from './herbisLiftLayout.ts'
@@ -65,6 +65,37 @@ const ink = 0x23282b,
   ivory = 0xebe9e4
 const pi = Math.PI
 const sides = [-1, 1]
+const jrLeaf = new T.BoxGeometry(0.5842, 2.198, 0.047)
+const finishes = new Map<string, T.MeshStandardMaterial>()
+const plaques = new Map<string, T.MeshBasicMaterial>()
+onResetArt(() => {
+  finishes.clear()
+  plaques.clear()
+})
+
+// Separate banks author some identical stone and metal finishes. Compare
+// complete stock material settings, including emissive colour and intensity.
+function shareFinishes(roots: T.Object3D[]) {
+  const seen = new Map<T.MeshStandardMaterial, T.MeshStandardMaterial>()
+  function visit(object: T.Object3D) {
+    if (!(object instanceof T.Mesh)) return
+    const mat = object.material
+    if (!(mat instanceof T.MeshStandardMaterial) || mat === steel || mat === solid ||
+        mat.name || mat.transparent || mat.map || mat.type !== 'MeshStandardMaterial') return
+    let finish = seen.get(mat)
+    if (!finish) {
+      if (mat.onBeforeCompile !== T.Material.prototype.onBeforeCompile ||
+          mat.onBeforeRender !== T.Material.prototype.onBeforeRender ||
+          Object.values(mat).some(value => value instanceof T.Texture)) return
+      const key = JSON.stringify({ ...mat.toJSON(), uuid: undefined })
+      finish = finishes.get(key) ?? mat
+      finishes.set(key, finish)
+      seen.set(mat, finish)
+    }
+    object.material = finish
+  }
+  for (const root of roots) root.traverse(visit)
+}
 
 function artwork() {
   const rng = random(231811)
@@ -232,7 +263,10 @@ function plaque(b: JRLift | TransferLift | WestLift | BridgeLift, y: number) {
         : b.ref === 'AC'
           ? 'F'
           : undefined
-  return new T.MeshBasicMaterial({
+  const key = JSON.stringify([jp, en, upper, targetFloor, upper ? undefined : lineCode])
+  const existing = plaques.get(key)
+  if (existing) return existing
+  const material = new T.MeshBasicMaterial({
     toneMapped: false,
     map: canvas(906, 155, (c) => {
       const bg = upper ? JR.exitBg : JR.darkBg,
@@ -252,6 +286,8 @@ function plaque(b: JRLift | TransferLift | WestLift | BridgeLift, y: number) {
       label(c, en, x, 112, 32, upper ? '#24272e' : JR.darkMuted, 560, 'left', avail)
     }),
   })
+  plaques.set(key, material)
+  return material
 }
 
 const jrFrame = liftFrame(0.592, 2.221, 0.124)
@@ -362,9 +398,8 @@ function portal(
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12])
     b.block(u, 0.018, d + shaft.approach / 2, 0.033, 0.022, shaft.approach - 0.41, 0xfffe42, jrPbr().tactilePbr)
   b.finish()
-  const leaf = new T.BoxGeometry(0.5842, 2.198, 0.047)
   const doors = sides.map((s) => {
-    const door = new T.Mesh(leaf, finish.metal)
+    const door = new T.Mesh(jrLeaf, finish.metal)
     door.position.set(0.292 * s, 1.118, d - 0.058)
     door.userData.slideClosedX = 0.292 * s
     door.userData.slideOpenX = 0.873 * s
@@ -458,6 +493,7 @@ function throughLifts(scene: T.Scene) {
 }
 
 export function stationLifts(scene: T.Scene) {
+  const first = scene.children.length
   const express = southLiftArt(scene),
     compact = throughLifts(scene),
     observation = atriumLiftArt(scene),
@@ -479,6 +515,7 @@ export function stationLifts(scene: T.Scene) {
     lucuaInterior = lucuaInteriorLiftsArt(scene),
     daimaruInterior = daimaruInteriorLiftsArt(scene),
     granviaExpress = granviaExpressLiftArt(scene)
+  shareFinishes(scene.children.slice(first))
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
     compact(p, ride)

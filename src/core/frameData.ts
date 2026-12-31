@@ -54,8 +54,8 @@ export function costumes(agents: Walker[], profiles: number) {
 export type Costume = ReturnType<typeof costumes>[number]
 
 // Logic sends only id, x/y/z, yaw, speed and squared distance per candidate.
-// Render expands these into GPU records: player first, then one record per
-// candidate with cycle, LOD and room for either a model matrix or 11 joints.
+// Slot zero stays reserved for the one-based walker layout. The player's
+// pose travels separately in ViewSnapshot.player.
 export const motionStride = 7
 export const stride = 54
 export const poseOffset = 9
@@ -76,6 +76,11 @@ export interface ViewSnapshot {
   liftIndex: number
   trail: Pos[]
   exhibit?: ExhibitFrame
+}
+// The render worker forwards the scalar ride state untouched. Stations
+// resolve liftIndex against their own banks before invoking lift art.
+export type WireSnapshot<T extends ViewSnapshot> = Omit<T, 'ride'> & {
+  ride?: Pick<LiftRide, 'car' | 'from' | 'to' | 'y' | 'floor' | 'open' | 'moving'>
 }
 interface FrameHeader extends ViewSnapshot {
   id: number
@@ -118,19 +123,18 @@ export function animator(looks: Costume[], lod = true) {
   const tiers = new Int8Array(looks.length).fill(-1)
   const gait = looks.map(() => ({ x: 0, z: 0, cycle: 0, pace: 0 }))
   const { bones } = humanSkeleton()
+  const restHeight = bones[0].position.y
   const transform = new T.Matrix4(),
     scale = new T.Vector3()
-  let previousTime = 0,
-    phase = 0,
-    pace = 0
+  let previousTime = 0
   const cue = { yaw: 0, pitch: 0, speaking: 0, listening: 0 }
   function pose(data: Float32Array, start: number, cycle: number, speed: number, time: number, id: number, player?: Pos) {
     const look = looks[id]
-    actorPose(bones, cycle, speed, time + (id < 0 ? 0 : id), look?.gear ?? 0)
-    if (look?.social) {
+    actorPose(bones, cycle, speed, time + id, look.gear)
+    if (look.social) {
       conversationCue(look.social, time, cue)
       interactionPose(bones, look.gear, time, id, cue.yaw, cue.pitch, cue.speaking, cue.listening, true)
-    } else if (look) {
+    } else {
       let yaw = 0, pitch = 0
       const k = start - poseOffset
       if (player && look.gear !== 3 && data[k + 6] < 16) {
@@ -155,19 +159,21 @@ export function animator(looks: Costume[], lod = true) {
     }
   }
   let data = new Float32Array()
-  return (motion: Float32Array, time: number, speed: number, storage?: ArrayBuffer, player?: Pos) => {
+  return (motion: Float32Array, time: number, _speed: number, storage?: ArrayBuffer, player?: Pos) => {
     const count = motion.length / motionStride
     const size = (count + 1) * stride
     if (storage) {
       if (data.buffer !== storage || data.length !== size) data = new Float32Array(storage, 0, size)
-    } else if (data.length !== size) data = new Float32Array(size)
+    } else if (data.length !== size) {
+      // Standalone snapshots retain a valid bind record. The worker's
+      // supplied storage never needs a second player animation.
+      data = new Float32Array(size)
+      data[poseOffset] = restHeight
+      for (let i = 0; i < bones.length; i++) data[poseOffset + 4 + 4 * i] = 1
+    }
     const dt = time - previousTime
     const settle = 1 - Math.exp(-19 * dt)
     previousTime = time
-    pace = T.MathUtils.damp(pace, speed, 12, dt)
-    const run = T.MathUtils.clamp((pace - 2) / 3, 0, 1)
-    phase += dt * (5.9 + run * 4.7 + Math.min(1, pace) * 1.4)
-    pose(data, poseOffset, phase, pace, time, -1)
     for (let i = 1; i <= count; i++) {
       const k = i * stride
       const source = (i - 1) * motionStride

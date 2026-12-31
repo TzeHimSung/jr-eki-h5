@@ -11,7 +11,8 @@ struct Constants {
   cameraPlanes: vec4f,
   tileInfo: vec4f,
   lumaParams: vec4f,
-  prevJitterAndCfg: vec4f,
+  prevJitterAndCfg: vec3f,
+  hasDynamicVelocity: u32,
 }
 
 @group(0) @binding(0) var<uniform> cfg: Constants;

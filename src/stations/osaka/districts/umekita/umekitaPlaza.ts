@@ -10,6 +10,24 @@ const frame = 0x283438,
   oak = 0x95613d,
   marble = 0xdcd6c3
 const pi = Math.PI
+const rinkRange = 135
+const jetRange = 145
+
+// Keep the static landmark visible from the Cellar and distant approaches.
+// Animate only its above-ground detail, seeking directly on re-entry.
+function animatedDetail(group: T.Group, range: number, draw: (time: number) => void) {
+  let last = 0
+  draw(last)
+  return (time: number, p: Pos) => {
+    if (!group.visible || !group.parent?.visible || p.y < -1 || time === last) return
+    const distance2 = group.position.distanceToSquared(p)
+    if (distance2 >= range * range) return
+    const rate = distance2 > 100 ** 2 ? 12 : distance2 > 60 ** 2 ? 24 : 0
+    if (rate && Math.floor(time * rate) === Math.floor(last * rate)) return
+    last = time
+    draw(time)
+  }
+}
 
 // Narrow dimensional lettering on the sloping steel elevations. Only the
 // ink is opaque; lit rooms and reflections continue between the letters.
@@ -365,7 +383,7 @@ function tedHyber(g: T.Group) {
   })
   b.block(0, 0.36, 1.76, 1.24, 0.36, 0.22, 0x2b2d2f, steel)
   b.wall(0, 0.36, 1.882, 1.16, 0.32, 0, new T.MeshBasicMaterial({ map: plaqueMap }))
-  b.finish(145)
+  b.finish(jetRange)
 
   // Animated shimmering water jet arching from TED HYBER's snout into the basin (GPU instanced)
   const jetMat = new T.MeshBasicMaterial({
@@ -403,18 +421,21 @@ function tedHyber(g: T.Group) {
   const quat = new T.Quaternion()
   const flatQ = new T.Quaternion().setFromEuler(new T.Euler(-pi / 2, 0, 0))
   const scl = new T.Vector3()
-  const update = (time: number) => {
-    for (let i = 0; i < dropCount; i++) {
-      const t = (time * 0.85 + i / dropCount) % 1
-      const z = 0.72 + t * 0.78
-      const y = 2.84 - 2.55 * t * t + 0.22 * t
-      const s = 0.82 + 0.52 * t
-      pos.set(0, y, z)
-      scl.set(s, s * 1.45, s)
-      m4.compose(pos, quat, scl)
-      dropInst.setMatrixAt(i, m4)
+  return animatedDetail(g, jetRange, (time) => {
+    if (dropInst.visible) {
+      for (let i = 0; i < dropCount; i++) {
+        const t = (time * 0.85 + i / dropCount) % 1
+        const z = 0.72 + t * 0.78
+        const y = 2.84 - 2.55 * t * t + 0.22 * t
+        const s = 0.82 + 0.52 * t
+        pos.set(0, y, z)
+        scl.set(s, s * 1.45, s)
+        m4.compose(pos, quat, scl)
+        dropInst.setMatrixAt(i, m4)
+      }
+      dropInst.instanceMatrix.needsUpdate = true
     }
-    dropInst.instanceMatrix.needsUpdate = true
+    if (!rippleInst.visible) return
     for (let i = 0; i < rippleCount; i++) {
       const t = (time * 0.55 + i / rippleCount) % 1
       const scale = 0.22 + t * 1.25
@@ -424,9 +445,7 @@ function tedHyber(g: T.Group) {
       rippleInst.setMatrixAt(i, m4)
     }
     rippleInst.instanceMatrix.needsUpdate = true
-  }
-  update(0)
-  return update
+  })
 }
 
 // Seasonal outdoor ice skating rink "Umeda Ice Rink Tsurun-Tsurun"
@@ -624,7 +643,7 @@ function iceRink(g: T.Group) {
     { pxPerMeter: 240, maxW: 1024, maxH: 128, name: 'Umeda Ice Rink rental chalet', theme: 'grandFront' },
   )
   b.wall(cx, 2.94, cz + 1.665, 4.3, 0.32, 0, rentalSign)
-  b.finish(135)
+  b.finish(rinkRange)
 
   // Eight GPU-instanced ice skaters in winter coats & scarves gliding around concentric oval loops
   const coatPalette = [0x9e242c, 0x264b78, 0xd8a846, 0x2a6654, 0x6b3a66, 0xc75c32, 0x3b4958, 0xd6d2c8]
@@ -714,7 +733,12 @@ function iceRink(g: T.Group) {
   const headLocal = new T.Matrix4().makeTranslation(0, 1.49, 0)
   const hatLocal = new T.Matrix4().compose(new T.Vector3(0, 1.56, 0), qId, hatS)
 
-  const update = (time: number) => {
+  const parts = [coatsInst, scarvesInst, headsInst, hatsInst, legsInst, bladesInst]
+  function attach(mesh: T.InstancedMesh, index: number, offset: T.Matrix4) {
+    if (mesh.visible) mesh.setMatrixAt(index, outM.multiplyMatrices(rootM, offset))
+  }
+  return animatedDetail(g, rinkRange, (time) => {
+    if (!parts.some((mesh) => mesh.visible)) return
     for (let i = 0; i < n; i++) {
       const [rx, rz, speed, phase] = tracks[i]
       const a = time * speed + phase
@@ -727,14 +751,10 @@ function iceRink(g: T.Group) {
       qRoot.setFromEuler(euler)
       rootM.compose(pVec, qRoot, sVec)
 
-      outM.multiplyMatrices(rootM, torsoLocal)
-      coatsInst.setMatrixAt(i, outM)
-      outM.multiplyMatrices(rootM, scarfLocal)
-      scarvesInst.setMatrixAt(i, outM)
-      outM.multiplyMatrices(rootM, headLocal)
-      headsInst.setMatrixAt(i, outM)
-      outM.multiplyMatrices(rootM, hatLocal)
-      hatsInst.setMatrixAt(i, outM)
+      attach(coatsInst, i, torsoLocal)
+      attach(scarvesInst, i, scarfLocal)
+      attach(headsInst, i, headLocal)
+      attach(hatsInst, i, hatLocal)
 
       const stride = Math.sin(a * 4) * 0.34
       for (let side = 0; side < 2; side++) {
@@ -744,20 +764,12 @@ function iceRink(g: T.Group) {
         qLeg.setFromEuler(legEuler)
         partM.compose(pVec, qLeg, sVec)
         legM.multiplyMatrices(rootM, partM)
-        legsInst.setMatrixAt(idx, legM)
-        outM.multiplyMatrices(legM, bladeLocal)
-        bladesInst.setMatrixAt(idx, outM)
+        if (legsInst.visible) legsInst.setMatrixAt(idx, legM)
+        if (bladesInst.visible) bladesInst.setMatrixAt(idx, outM.multiplyMatrices(legM, bladeLocal))
       }
     }
-    coatsInst.instanceMatrix.needsUpdate = true
-    scarvesInst.instanceMatrix.needsUpdate = true
-    headsInst.instanceMatrix.needsUpdate = true
-    hatsInst.instanceMatrix.needsUpdate = true
-    legsInst.instanceMatrix.needsUpdate = true
-    bladesInst.instanceMatrix.needsUpdate = true
-  }
-  update(0)
-  return update
+    for (const part of parts) if (part.visible) part.instanceMatrix.needsUpdate = true
+  })
 }
 function cellar(g: T.Group) {
   const b = new Batch(g)
@@ -882,8 +894,8 @@ export function umekitaPlaza(scene: T.Scene) {
     underground.visible = p.y >= -6.2 && p.y <= 0.3 && d < 143
     water.visible = p.y >= -6.2 && d < 120
     if (water.visible) ripple(time)
-    if (rink.visible) skate(time)
-    if (bear.visible) spout(time)
+    skate(time, p)
+    spout(time, p)
     display(p)
   }
 }

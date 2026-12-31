@@ -6,77 +6,44 @@ import {
   glass,
   glow,
   label,
-  random,
   steel,
   steelGray,
   warm,
 } from '../../../../core/art.ts'
+import { boardPainter, type BoardRequest } from '../../../../core/runtime/boardQueue.ts'
+import type { Pos } from '../../../../core/world.ts'
 import { clockText } from '../../rail/rail.ts'
+import { buildingScreens } from '../../station/serviceScreens.ts'
+import type { OsakaBoardFace } from '../../workers/boards.worker.ts'
 import { departures, hkGates } from './eastLayout.ts'
 import {
+  bigmanSize, departureSize, hankyuLines as lines, paintBigman, paintHankyuDeparture,
+} from './hankyuTerminalPainter.ts'
+import {
   drawArrow,
-  drawLedGrid,
   drawOperatorBadge,
   hangingLightbox,
   signMaterial,
   umedaFaceMaterial,
   umedaHangingSign,
-  type OperatorBadgeId,
 } from '../../signage/index.ts'
 
 const maroon = 0x5c1727,
   ivory = 0xe2ddcf
-const lines = [
-  ['神戸線', 'Kobe Line', '神戸三宮・新開地', 0x0072bc, '7・8・9', 'HK-K' as OperatorBadgeId],
-  ['宝塚線', 'Takarazuka Line', '豊中・川西能勢口・宝塚', 0xef7a00, '4・5・6', 'HK-T' as OperatorBadgeId],
-  ['京都線', 'Kyoto Line', '高槻市・京都河原町', 0x008c45, '1・2・3', 'HK-Y' as OperatorBadgeId],
-] as const
-function hankyuServiceColor(type: string) {
-  if (type.includes('特急')) return '#c81d25'
-  if (type.includes('急行')) return '#df6f00'
-  if (type === '快速') return '#16589e'
-  if (type === '準急') return '#008c45'
-  return '#262d34'
-}
-
-function departurePanels() {
-  return lines.map(([jp, en, , tint, numbers, badge], i) => {
-    const texture = canvas(1024, 344, () => {})
+function departurePanels(boards?: BoardRequest<OsakaBoardFace>) {
+  return lines.map((_, line) => {
+    const texture = canvas(departureSize.w, departureSize.h, () => {})
     const m = new T.MeshBasicMaterial({ map: texture })
-    const c = texture.image.getContext('2d')!
-    let until = -1
-    function tick(time: number) {
-      if (time < until) return
-      const rows = departures(i, time)
+    const paint = boardPainter(texture, paintHankyuDeparture)
+    let since = -1, until = -1
+    function tick(time: number, distance: number) {
+      if (time >= since && time < until) return
+      const rows = departures(line, time)
+      since = time
       until = rows[0].time
-      c.fillStyle = '#101518'
-      c.fillRect(0, 0, 1024, 344)
-      c.fillStyle = '#' + tint.toString(16).padStart(6, '0')
-      c.fillRect(0, 0, 1024, 77)
-      drawOperatorBadge(c, 48, 38, 56, badge)
-      label(c, jp, 92, 38, 52, '#fff', 760)
-      label(c, en, 306, 40, 32, '#fff', 560)
-      label(c, numbers, 987, 38, 48, '#fff', 720, 'right')
-      for (const [j, train] of rows.entries()) {
-        const y = 124 + 86 * j
-        c.fillStyle = hankyuServiceColor(train.type)
-        c.fillRect(15, y - 34, 193, 68)
-        if (train.type === '普通') {
-          c.strokeStyle = '#6c7680'
-          c.lineWidth = 2
-          c.strokeRect(16, y - 33, 191, 66)
-        }
-        label(c, train.type, 111, y, 42, 'white', 720, 'center', 176)
-        label(c, clockText(train.time), 244, y, 48, '#ffdd7b', 680)
-        label(c, train.destination, 470, y, 44, '#f5f7ed', 650, 'left', 404)
-        label(c, String(train.track), 960, y, 48, '#b8ffeb', 700, 'center')
-        c.fillStyle = '#474b50'
-        c.fillRect(8, y + 40, 1008, 2)
-      }
-      drawLedGrid(c, 0, 77, 1024, 267, 6)
-      texture.needsUpdate = true
+      paint({ kind: 'hankyuDeparture', line, rows }, boards, distance, 0)
     }
-    tick(0)
+    if (!boards) tick(0, 0)
     return { m, tick }
   })
 }
@@ -350,9 +317,9 @@ function headhouse(b: Batch) {
   }
 }
 
-function bigman(g: T.Group, b: Batch) {
-  const map = canvas(1280, 720, () => {})
-  const c = map.image.getContext('2d')!
+function bigman(g: T.Group, b: Batch, boards?: BoardRequest<OsakaBoardFace>) {
+  const map = canvas(bigmanSize.w, bigmanSize.h, () => {})
+  const paint = boardPainter(map, paintBigman)
   const screen = new T.Mesh(new T.PlaneGeometry(4.6, 2.6), new T.MeshBasicMaterial({ map }))
   screen.name = 'BIGMAN'
   screen.position.set(-0.5, 3.71, -85.53)
@@ -412,33 +379,17 @@ function bigman(g: T.Group, b: Batch) {
   const directory = new T.MeshBasicMaterial({ map: paper })
   for (const x of [-1.88, 0.88]) b.wall(x, 0.652, -85.43, 2.43, 0.68, 0, directory)
   contact(b, -0.5, 0, -86, 6.7, 2.13)
-  const rng = random(883)
-  const skyline = Array.from({ length: 60 }, () => [rng() * 1280, 20 + rng() * 185, rng() * 62 + 14])
-  let second = -1
-  return (t: number) => {
-    if (second === Math.floor(t)) return
-    second = Math.floor(t)
-    const theme = Math.floor(t / 13) % 3,
-      accent = ['#ea9e6c', '#77d8c4', '#ebc67d'][theme]
-    const grad = c.createLinearGradient(0, 0, 1190, 480)
-    grad.addColorStop(0, ['#122f4e', '#006f7e', '#802339'][theme])
-    grad.addColorStop(1, ['#664858', '#1c4a5a', '#392336'][theme])
-    c.fillStyle = grad
-    c.fillRect(0, 0, 1280, 720)
-    for (const [x, h, w] of skyline) {
-      c.fillStyle = '#15142791'
-      c.fillRect(x, 669 - h, w, h)
-      c.fillStyle = '#ffe2aeb3'
-      for (let i = 12; i < h; i += 16) c.fillRect(x + 5, 669 - i, w * 0.54, 3)
-    }
-    c.fillStyle = accent
-    c.fillRect(0, 667, 1280, 53)
-    label(c, 'OSAKA    /    UMEDA', 68, 93, 47, accent)
-    label(c, ['阪急三番街', '茶屋町', '大阪梅田'][theme], 62, 268, 135, '#fffaf2', 680)
-    label(c, ['HANKYU SANBANGAI', 'CHAYAMACHI', 'OSAKA-UMEDA'][theme], 67, 394, 52, accent)
-    label(c, clockText(t), 1194, 100, 71, '#fff', 550, 'right')
-    label(c, 'HANKYU TERMINAL VISION      BIG MAN', 635, 694, 26, '#211d20', 700, 'center')
-    map.needsUpdate = true
+  const centre = g.localToWorld(screen.position.clone())
+  let lastTheme = -1, lastClock = ''
+  return (time: number, p?: Pos) => {
+    const theme = T.MathUtils.euclideanModulo(Math.floor(time / 13), 3)
+    const clock = clockText(time)
+    if (theme === lastTheme && clock === lastClock) return
+    const distance = p ? Math.hypot(p.x - centre.x, p.z - centre.z) : 0
+    if (distance >= 112) return
+    lastTheme = theme
+    lastClock = clock
+    paint({ kind: 'bigman', theme, clock }, boards, distance, 2)
   }
 }
 
@@ -682,14 +633,21 @@ function terminalCores(b: Batch, c: Batch, n: Batch) {
   lockerBank(n, 6, 28.06, -1, -189.5, -178.5)
 }
 
-export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, north: T.Group) {
+export function hankyuTerminal(
+  ground: T.Group, central: T.Group, top: T.Group, north: T.Group,
+  boards: BoardRequest<OsakaBoardFace> | undefined = buildingScreens?.boards,
+) {
+  const visit = buildingScreens
   const b = new Batch(ground),
     c = new Batch(central),
     u = new Batch(top),
     n = new Batch(north)
-  const screen = bigman(ground, b),
-    panels = departurePanels()
-  screen(0)
+  const screen = bigman(ground, b, boards),
+    panels = departurePanels(boards)
+  if (!boards) screen(0)
+  const gates = [central, top, north].map((group, i) => ({
+    group, centre: group.localToWorld(new T.Vector3(0, hkGates[i].y, hkGates[i].z)),
+  }))
   gateLine(c, hkGates[0], '2階中央改札口', '2F Central Gate', panels)
   gateLine(u, hkGates[1], '3階改札口', '3F Gate', panels)
   gateLine(n, hkGates[2], '茶屋町口改札口', 'Chayamachi Gate', panels)
@@ -853,11 +811,15 @@ export function hankyuTerminal(ground: T.Group, central: T.Group, top: T.Group, 
   }
   for (const batch of [b, c, u, n]) batch.finish()
   let minute = -1
-  return (time: number) => {
-    if (ground.visible) screen(time)
-    if ((central.visible || top.visible || north.visible) && minute !== Math.floor(time / 60)) {
-      minute = Math.floor(time / 60)
-      for (const p of panels) p.tick(time)
+  return (time: number, p: Pos | undefined = visit?.viewer) => {
+    if (ground.visible) screen(time, p)
+    if (minute === Math.floor(time / 60)) return
+    let distance = Infinity
+    for (const { group, centre } of gates) {
+      if (group.visible) distance = Math.min(distance, p ? Math.hypot(p.x - centre.x, p.z - centre.z) : 0)
     }
+    if (distance >= 128) return
+    minute = Math.floor(time / 60)
+    for (const panel of panels) panel.tick(time, distance)
   }
 }

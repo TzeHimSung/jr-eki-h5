@@ -2,7 +2,7 @@ import { SHARED_MODELS_DIR, SHARED_SURFACES_DIR } from '../../core/assets.ts'
 import { fetchMesh } from '../../core/navigationData.ts'
 import { bodies, type LoaderBoot, type VisualAssets } from '../../core/runtime/messages.ts'
 import { atlasNames } from '../city/geometry.ts'
-import type { CityFilter, CitySource, UrbanData } from '../city/types.ts'
+import { fetchCityAtlas, type CityFilter, type CitySource, type UrbanData } from '../city/types.ts'
 import { urbanData } from '../city/urbanData.ts'
 
 // One short-lived loader per visit. The city survey goes straight to the
@@ -14,10 +14,11 @@ async function load({ base, render, device, workerDevice, assets, cityFilter }: 
     return response
   }
   async function survey() {
+    const maps: VisualAssets['maps'] = new Map()
     if (!assets.cityDetail || !assets.cityFar) {
       render.postMessage(null)
       render.close()
-      return new Map<string, ImageBitmap>()
+      return maps
     }
     const [city, far] = await Promise.all(
       [assets.cityDetail, assets.cityFar].map(async (name) => (await read(name)).json()),
@@ -26,19 +27,11 @@ async function load({ base, render, device, workerDevice, assets, cityFilter }: 
     const names = cityFilter ? atlasNames(source, cityFilter) : new Set<string>()
     render.postMessage(source)
     render.close()
-    const maps = new Map<string, ImageBitmap>()
     if (assets.cityAtlasDir) {
+      const directory = base + assets.cityAtlasDir
       await Promise.all(
         [...names].map(async (name) => {
-          const blob = await (await read(assets.cityAtlasDir! + name)).blob()
-          maps.set(
-            name,
-            await createImageBitmap(blob, {
-              imageOrientation: 'flipY',
-              premultiplyAlpha: 'none',
-              colorSpaceConversion: 'none',
-            }),
-          )
+          maps.set(name, await fetchCityAtlas(directory + name))
         }),
       )
     }
@@ -65,7 +58,7 @@ async function load({ base, render, device, workerDevice, assets, cityFilter }: 
     },
   )
   // Let the device turn GLBs and KTX2s into GPU resources while the render
-  // worker builds city meshes and this worker finishes decoding the atlases.
+  // worker builds city meshes and this worker finishes fetching the atlases.
   const models = (workerDevice ? resources() : Promise.resolve(new Map())).then((files) =>
     device.postMessage(files),
   )

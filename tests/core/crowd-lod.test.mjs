@@ -5,6 +5,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { pedestrians } from '../../src/core/pedestrians.ts'
 import { humanPose, humanSkeleton } from '../../src/core/human.ts'
 import { disposeScene } from '../../src/core/lifecycle.ts'
+import { animator, motionStride, packWalkers } from '../../src/core/frameData.ts'
+import { objectMotion } from '../../src/core/objectMotion.ts'
 
 const context = new Proxy({}, { get: () => () => context })
 globalThis.document = { createElement: () => ({ getContext: () => context }) }
@@ -47,7 +49,7 @@ test('Dormant routes advance on re-entry without leaving the corridor or missing
   }
 })
 
-test('LOD changes use one representation per walker, reuse rigs and release the atlas', async (t) => {
+async function setup(t) {
   await crowdReady
   t.mock.method(GLTFLoader.prototype, 'loadAsync', async () => {
     const scene = new T.Scene()
@@ -71,6 +73,11 @@ test('LOD changes use one representation per walker, reuse rigs and release the 
     dispose() {},
     forceContextLoss() {},
   }
+  return { template, scene, camera, visit, renderer, released: () => released }
+}
+
+test('LOD changes use one representation per walker, reuse rigs and release the atlas', async (t) => {
+  const { template, scene, camera, visit, renderer, released } = await setup(t)
   const queues = [8, 30, 60, 104, 175].map((z) => ({ x: 0, y: 0, z: -z, yaw: -9 * Math.PI }))
   const advance = crowds(scene, [template], { ...world, queues }, { renderer, signal: visit.signal })
   const frame = (z) => {
@@ -97,6 +104,51 @@ test('LOD changes use one representation per walker, reuse rigs and release the 
   assert.equal(scene.getObjectByName('crowd-silhouettes').visible, false)
   assert.deepEqual(frame(500), [0, 0, 0, 0])
   visit.abort()
-  assert.equal(released, 1)
+  assert.equal(released(), 1)
+  disposeScene(scene, renderer)
+})
+
+test('Only near bodies submit bones; both reduced tiers reuse the colour pass palette and instance transforms', async (t) => {
+  const { template, scene, camera, visit, renderer } = await setup(t)
+  const motion = objectMotion(scene)
+  const agents = [8, 30, 60, 104].map((z, index) => ({ index, x: 0, y: 0, z: -z, yaw: 0.5, speed: 1 }))
+  const looks = agents.map(() => ({
+    profile: 0, size: 0.1, width: 1.1, style: 4, gear: 0, color: 0xffffff, phase: 0, rate: 7,
+  }))
+  const advance = crowds(scene, [template], looks, { renderer, signal: visit.signal })
+  const prepare = animator(looks)
+  const p = { x: 0, y: 0, z: 0 }
+  const scratch = new Float32Array(agents.length * motionStride)
+  const hero = template(true)
+  hero.root.visible = false
+  scene.add(hero.root)
+  for (const time of [0, 0.1]) {
+    motion.begin()
+    for (const a of agents) a.x = time
+    const { data, count } = prepare(packWalkers(scratch, agents, p, 150), time, 0)
+    advance.present(data, count, p, camera, 0, time)
+    scene.updateMatrixWorld()
+    scene.traverseVisible(o => { if (o.isSkinnedMesh) o.skeleton.update() })
+    advance.capturePoses(hero)
+  }
+  assert.equal(motion.stats.skinned, 1)
+  assert.equal(motion.stats.crowd, 2)
+  assert.equal(motion.stats.rigid, 1, 'distant billboard')
+  assert.equal(motion.crowdBatches.length, 2)
+  const { palette, width, height } = advance.poseTexture
+  assert.deepEqual([width, height], [44, 33])
+  for (const [i, name] of ['crowd-body-2000', 'crowd-body-480'].entries()) {
+    const mesh = scene.getObjectByName(name)
+    const shader = { uniforms: {}, vertexShader: '', fragmentShader: '' }
+    mesh.material.onBeforeCompile(shader)
+    assert.equal(palette, shader.uniforms.poses.value.image.data)
+    const { geometry, records, count } = motion.crowdBatches[i]
+    assert.equal(geometry, mesh.geometry)
+    assert.equal(count, 1)
+    assert.deepEqual(records.slice(0, 16), mesh.instanceMatrix.array.slice(0, 16))
+    assert.equal(records[32], geometry.getAttribute('outfit').getW(0) % height)
+    assert.equal(records[33], 0)
+  }
+  visit.abort()
   disposeScene(scene, renderer)
 })

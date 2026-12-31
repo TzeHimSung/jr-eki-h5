@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { packSignQuads } from '../../../kit/signage/canvas.ts'
 import { mezzanineFootprints } from '../station/jrMezzanine.ts'
 import { ramps, fareWalls, exposed, platformExits, walkY, type Pos } from '../world.ts'
 import { localPoint } from '../../../core/world.ts'
@@ -29,6 +30,7 @@ import {
   type JrTrackRow,
 } from './index.ts'
 import soffits from '../generated/soffits.json' with { type: 'json' }
+import subgrade from '../generated/subgrade.json' with { type: 'json' }
 
 function platformBoard(n: number, w: number, h: number, goingUp: boolean) {
   const t = tracks.find((t) => t.number === n)!
@@ -175,8 +177,27 @@ function concourseLining(b: Batch, x: number, z: number, yaw: number, len: numbe
   }
 }
 
+// The subgrade holes include the Cellar, LINKS and street stairs. Include
+// the lower flights of split stairs and the walls just past each landing.
+function streetOpenings() {
+  const holes = subgrade.ground.flatMap((polygon) => polygon.slice(1).map((ring) =>
+    new T.Box2().setFromPoints(ring.map(([x, z]) => new T.Vector2(x, z)))))
+  for (const { from, to, w } of ramps) {
+    if (from.y !== -6 || to.y >= 0) continue
+    holes.push(new T.Box2().setFromPoints([
+      new T.Vector2(from.x, from.z), new T.Vector2(to.x, to.z),
+    ]).expandByScalar(w))
+  }
+  for (const hole of holes) hole.expandByScalar(6)
+  return holes
+}
+
 export function wayfinding(scene: T.Scene) {
   const layers = new Map<number, T.Group>()
+  const edgeLayers = new Map<number, T.Group>()
+  const streetEdges = new T.Group()
+  const openings = streetOpenings()
+  scene.add(streetEdges)
   for (const y of [-12, -6, 0, 3, 6, 12]) {
     const g = new T.Group(),
       b = new Batch(g)
@@ -488,7 +509,10 @@ export function wayfinding(scene: T.Scene) {
       })
     }
     if (y === 6 || y === -6 || y === 12 || y === 3) {
-      const park = new Batch(g)
+      const edges = new T.Group()
+      scene.add(edges)
+      edgeLayers.set(y, edges)
+      const cells = new Map<string, { panels: Batch; park: Batch }>()
       if (y === -6) {
         const roofs = soffits.map((poly) => {
           const rings = poly.map((r) => r.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)))
@@ -515,28 +539,52 @@ export function wayfinding(scene: T.Scene) {
           const t = (j + 0.5) / n,
             a = x + dx * t,
             c = z + dz * t
+          const u = Math.floor(a / 80) * 80, v = Math.floor(c / 80) * 80
+          const key = u + '/' + v
+          let cell = cells.get(key)
+          if (!cell) {
+            const bounds = new T.Box2(new T.Vector2(u, v), new T.Vector2(u + 80, v + 80))
+            const parent = y === -6 && openings.some((hole) => hole.intersectsBox(bounds)) ? streetEdges : edges
+            cell = { panels: new Batch(parent), park: new Batch(parent) }
+            cells.set(key, cell)
+          }
+          const { panels, park } = cell
           if (y === 6 && a > 139 && a < 198.1 && c > 48 && c < 134) {
             forecourtRail(park, a, c, angle, pitch)
             continue
           }
           if (y === 6 && onHerbisTerrace(a, c)) continue
           if (y === 6 && onCarillonBow(a, c)) continue
-          if (y === 6 && linksRail(b, a, c, angle, pitch)) continue
+          if (y === 6 && linksRail(panels, a, c, angle, pitch)) continue
           if (y === 6 && onHirameki(a, c)) {
             hiramekiRail(park, a, c, angle, pitch)
             continue
           }
-          b.block(a, y + h / 2 + 0.003, c, 0.105, h - 0.006, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
-          b.block(a, y + h - 0.13, c, 0.14, 0.076, pitch * 0.996, warm, glow, angle)
-          b.block(a, y + 0.113, c, 0.176, 0.222, pitch * 0.996, dark, steel, angle)
-          b.block(a, y + h / 2, c, 0.148, h - 0.016, 0.041, steelGray, steel, angle)
+          panels.block(a, y + h / 2 + 0.003, c, 0.105, h - 0.006, pitch, y > 0 ? 0x677a83 : 0xd5ccbf, steel, angle)
+          panels.block(a, y + h - 0.13, c, 0.14, 0.076, pitch * 0.996, warm, glow, angle)
+          panels.block(a, y + 0.113, c, 0.176, 0.222, pitch * 0.996, dark, steel, angle)
+          panels.block(a, y + h / 2, c, 0.148, h - 0.016, 0.041, steelGray, steel, angle)
         }
       }
-      park.finish(82)
+      for (const { panels, park } of cells.values()) {
+        panels.finish()
+        park.finish(82)
+      }
     }
     b.finish()
   }
+  // The platform and gate builders have installed their static print faces
+  // by this point. Keep each atlas under its own original visibility parent.
+  const prints = packSignQuads(scene, new Set([
+    'jr-split-board', 'jr-platform-entry', 'jr-pillar-directions', 'jr-pillar-strip',
+    'jr-gate-header', 'jr-ticket-header', 'umeda-wayfinding', 'fare-vitrine',
+  ]))
   return (p: Pos) => {
+    prints(p)
+    // Signs over landings are readable from the adjacent floor.
     for (const [y, g] of layers) g.visible = Math.abs(y - p.y) < 6.1 || (y === 0 && seesWestHall(p))
+    const street = p.y >= -1 && p.y < 3
+    for (const [y, g] of edgeLayers) g.visible = Math.abs(y - p.y) < 5.2 && !(street && y === -6)
+    streetEdges.visible = street || edgeLayers.get(-6)!.visible
   }
 }

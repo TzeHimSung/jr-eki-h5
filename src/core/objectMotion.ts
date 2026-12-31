@@ -1,13 +1,19 @@
 import * as T from 'three'
+import type { CROWD_VELOCITY_FLOATS } from './runtime/velocity.ts'
 
 type Draw = { geometry: T.BufferGeometry; first: number }
 type Group = { geometry: T.BufferGeometry; start: number; count: number }
-type Pose = { frame: number; geometry: T.BufferGeometry; matrices: Float32Array }
+type Pose = { frame: number; geometry: T.BufferGeometry; matrices: Float32Array; row: number }
+type CrowdBatch = { geometry: T.BufferGeometry; records: Float32Array; count: number }
 const sources = new WeakMap<T.Scene, ReturnType<typeof objectMotion>>()
 export const motionSource = (scene: T.Scene) => sources.get(scene)
 
 const initialSlots = 8192
 const maxSlots = 32768
+const motionEpsilon = 0.00001
+const maxTranslation = 6
+// Check the GPU stride without loading the WGSL module in Node.
+const crowdStride: typeof CROWD_VELOCITY_FLOATS = 34
 
 // One spare Joint row holds up to 16 current/previous relative weights.
 // Reduced bodies and rigid objects do not need this row or a delta buffer.
@@ -66,11 +72,15 @@ export function objectMotion(scene: T.Scene) {
   let transforms = new Float32Array(capacity * 32)
   let offsets = new Uint32Array(capacity)
   const draws: Draw[] = []
+  const pool: Draw[] = []
   const matrix = new T.Matrix4()
   const groups = new Map<T.BufferGeometry, Group>()
   const batches: Group[] = []
+  const crowdGroups = new Map<T.BufferGeometry, CrowdBatch>()
+  const crowdBatches: CrowdBatch[] = []
   const stats = {
     skinned: 0,
+    crowd: 0,
     rigid: 0,
     conveyor: 0,
     dropped: 0,
@@ -117,16 +127,87 @@ export function objectMotion(scene: T.Scene) {
       const group = groups.get(geometry)!
       offsets[group.start + group.count++] = first
     }
-    stats.instances = draws.length
-    stats.draws = batches.length
+    stats.draws = batches.length + crowdBatches.length
     return batches
   }
   let frame = 0,
     used = 0
   function begin() {
     frame++
-    used = draws.length = 0
-    stats.skinned = stats.rigid = stats.conveyor = stats.instances = stats.draws = 0
+    for (const group of crowdBatches) group.count = 0
+    used = draws.length = crowdBatches.length = 0
+    stats.skinned = stats.crowd = stats.rigid = stats.conveyor = stats.instances = stats.draws = 0
+  }
+  function movingInstance() {
+    if (!stats.instances++) stats.movingFrames++
+  }
+  function submit(geometry: T.BufferGeometry, first: number) {
+    movingInstance()
+    const entry = pool[draws.length] ??= { geometry, first }
+    entry.geometry = geometry
+    entry.first = first
+    draws.push(entry)
+  }
+
+  function history(id: object, geometry: T.BufferGeometry, size: number) {
+    let pose = poses.get(id)
+    if (pose?.frame === frame) return
+    if (!pose || pose.matrices.length !== size) {
+      pose = { frame: -1, geometry, matrices: new Float32Array(size), row: -1 }
+      poses.set(id, pose)
+    }
+    return pose
+  }
+
+  // Production batches reserve the whole outfit population at boot. Standalone
+  // callers can grow a batch without losing earlier records in the same frame.
+  function prepareCrowd(geometry: T.BufferGeometry, count: number) {
+    let group = crowdGroups.get(geometry)
+    const size = count * crowdStride
+    if (!group) {
+      group = { geometry, count: 0, records: new Float32Array(size) }
+      crowdGroups.set(geometry, group)
+    } else if (group.records.length < size) {
+      const records = new Float32Array(Math.max(size, group.records.length * 2))
+      records.set(group.records)
+      group.records = records
+    }
+    return group
+  }
+
+  // The GPU skins both poses from the same immutable palette as the colour
+  // pass. Only the instance transform and the unpacked row vary per walker.
+  function crowd(id: object, geometry: T.BufferGeometry, world: T.Matrix4, row: number) {
+    const pose = history(id, geometry, 16)
+    if (!pose) return
+    let continuous = pose.frame === frame - 1 && pose.geometry === geometry && pose.row >= 0
+    let changed = pose.row !== row
+    if (continuous) {
+      for (let j = changed ? 12 : 0; j < 16; j++) {
+        const delta = Math.abs(Math.fround(world.elements[j]) - pose.matrices[j])
+        if (delta > motionEpsilon) changed = true
+        if (j >= 12 && delta > maxTranslation) continuous = false
+      }
+    }
+    if (continuous && changed) {
+      const group = crowdGroups.get(geometry) ?? prepareCrowd(geometry, 16)
+      const k = group.count * crowdStride
+      if (k === group.records.length) prepareCrowd(geometry, group.count + 1)
+      if (!group.count++) {
+        crowdBatches.push(group)
+        stats.draws++
+      }
+      world.toArray(group.records, k)
+      group.records.set(pose.matrices, k + 16)
+      group.records[k + 32] = row
+      group.records[k + 33] = pose.row
+      stats.crowd++
+      movingInstance()
+    }
+    world.toArray(pose.matrices)
+    pose.frame = frame
+    pose.geometry = geometry
+    pose.row = row
   }
 
   // Each joint stores two adjacent world matrices. Keep an independent
@@ -146,21 +227,17 @@ export function objectMotion(scene: T.Scene) {
       stats.dropped++
       return
     }
-    let pose = poses.get(id)
-    if (pose?.frame === frame) return
-    if (!pose || pose.matrices.length !== count * 16 + channels) {
-      pose = { frame: -1, geometry, matrices: new Float32Array(count * 16 + channels) }
-      poses.set(id, pose)
-    }
+    const pose = history(id, geometry, count * 16 + channels)
+    if (!pose) return
     let changed = false
-    let continuous = pose.frame === frame - 1 && pose.geometry === geometry
+    let continuous = pose.frame === frame - 1 && pose.geometry === geometry && pose.row < 0
     for (let i = 0; i < channels; i++) {
       const at = count * 16 + i,
         k = used * 32 + i
       const prev = pose.matrices[at]
       transforms[k] = weights?.[i] ?? 0
       transforms[k + 16] = prev
-      if (Math.abs(transforms[k] - prev) > 0.00001) changed = true
+      if (Math.abs(transforms[k] - prev) > motionEpsilon) changed = true
       pose.matrices[at] = transforms[k]
     }
     for (let i = 0; i < count; i++) {
@@ -175,16 +252,16 @@ export function objectMotion(scene: T.Scene) {
         const prev = pose.matrices[at]
         transforms[k + 16 + j] = prev
         const delta = Math.abs(transforms[k + j] - prev)
-        if (delta > 0.00001) changed = true
-        if (j >= 12 && delta > 6) continuous = false
+        if (delta > motionEpsilon) changed = true
+        if (j >= 12 && delta > maxTranslation) continuous = false
         pose.matrices[at] = transforms[k + j]
       }
     }
     pose.frame = frame
     pose.geometry = geometry
+    pose.row = -1
     if (!continuous || !changed) return
-    if (!used) stats.movingFrames++
-    draws.push({ geometry, first })
+    submit(geometry, first)
     used = first + count
     if (palette) stats.skinned++
     else stats.rigid++
@@ -203,14 +280,13 @@ export function objectMotion(scene: T.Scene) {
     prevWorld.toArray(transforms, k + 16)
     let changed = false
     for (let j = 0; j < 16; j++) {
-      if (Math.abs(transforms[k + j] - transforms[k + 16 + j]) > 0.00001) {
+      if (Math.abs(transforms[k + j] - transforms[k + 16 + j]) > motionEpsilon) {
         changed = true
         break
       }
     }
     if (!changed) return
-    if (!used) stats.movingFrames++
-    draws.push({ geometry, first })
+    submit(geometry, first)
     used = first + 1
     stats.conveyor++
   }
@@ -220,6 +296,9 @@ export function objectMotion(scene: T.Scene) {
     draws,
     stats,
     batch,
+    prepareCrowd,
+    crowd,
+    crowdBatches,
     get transforms() {
       return transforms
     },
@@ -260,9 +339,9 @@ export function trackMovingParts(root: T.Object3D, camera: T.Camera, motion: Obj
     const prior = mesh.onBeforeRender
     const ids: object[] = []
     const model = new T.Matrix4()
-    mesh.onBeforeRender = function (...args) {
-      prior.apply(this, args)
-      if (args[2] !== camera || !args[4].depthWrite) return
+    mesh.onBeforeRender = function (renderer, scene, eye, geometry, material, group) {
+      prior.call(this, renderer, scene, eye, geometry, material, group)
+      if (eye !== camera || !material.depthWrite) return
       if (mesh instanceof T.InstancedMesh) {
         for (let i = 0; i < mesh.count; i++) {
           mesh.getMatrixAt(i, model)

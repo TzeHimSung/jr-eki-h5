@@ -570,5 +570,5 @@ export function crowds(
     capture(hero, hero)
     for (const [index, person] of active) capture(person, list[index])
   }
-  return Object.assign(update, { stats, settings, present, warmFade, capturePoses })
+  return Object.assign(update, { stats, settings, present, warmFade, capturePoses, poseTexture: batches?.poseTexture })
 }

@@ -1,7 +1,7 @@
 // AMD FidelityFX FSR 3.1 Upscaler — Pass 7: FFX_FSR3UPSCALER_PASS_ACCUMULATE
 // Full display-resolution temporal reconstruction & accumulation in linear HDR:
 //   - 5-tap Catmull-Rom bicubic history fetch
-//   - 12-tap Lanczos-2 spatial reconstruction using precomputed LUT
+//   - 3x3 + outer cross Lanczos-2 reconstruction in squared radius
 //   - YCoCg perceptual-space 3x3 variance clipping + luma instability damping
 //   - Lock lifetime & reactivity / transparency / disocclusion gating
 
@@ -14,7 +14,8 @@ struct Constants {
   cameraPlanes: vec4f, // near, far, ratioX, ratioY
   tileInfo: vec4f,
   lumaParams: vec4f,
-  prevJitterAndCfg: vec4f,
+  prevJitterAndCfg: vec3f,
+  hasDynamicVelocity: u32,
 }
 
 struct FrameInfo {
@@ -30,11 +31,18 @@ struct FrameInfo {
 @group(0) @binding(3) var stabilityTex: texture_2d<f32>;
 @group(0) @binding(4) var prevUpscaled: texture_2d<f32>;
 @group(0) @binding(5) var prevLockStatus: texture_2d<f32>;
-@group(0) @binding(6) var lanczosLut: texture_2d<f32>;
-@group(0) @binding(7) var<storage, read> frameInfo: FrameInfo;
-@group(0) @binding(8) var linearClamp: sampler;
-@group(0) @binding(9) var outUpscaled: texture_storage_2d<rgba16float, write>;
-@group(0) @binding(10) var outLockStatus: texture_storage_2d<rgba8unorm, write>;
+@group(0) @binding(6) var<storage, read> frameInfo: FrameInfo;
+@group(0) @binding(7) var linearClamp: sampler;
+
+struct Accumulated {
+  @location(0) color: vec4f,
+  @location(1) lockLife: f32,
+}
+
+@vertex fn screen(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
+  let p = vec2f(f32((i << 1u) & 2u), f32(i & 2u));
+  return vec4f(p * 2.0 - 1.0, 0.0, 1.0);
+}
 
 // Reversible perceptual compression for artifact-free HDR filtering & clamping.
 fn toPerceptual(hdr: vec3f, expScale: f32) -> vec3f {
@@ -60,9 +68,15 @@ fn yCoCgToRgb(ycc: vec3f) -> vec3f {
   return max(vec3f(t + ycc.y, ycc.x + ycc.z, t - ycc.y), vec3f(0.0));
 }
 
-fn sampleLanczos2(dist: f32) -> f32 {
-  let u = clamp(dist * 0.5, 0.0, 1.0);
-  return textureSampleLevel(lanczosLut, linearClamp, vec2f(u, 0.5), 0.0).r;
+// Fit sinc(r) * sinc(r/2) with (1-t)(1-t/4)^2 times a cubic, t=r^2.
+// Six FMAs; peak absolute error < 0.00035, with the negative lobe intact.
+fn lanczos2(t: f32) -> f32 {
+  var w = fma(t, 0.00077310917, -0.014966717);
+  w = fma(t, w, 0.125098824);
+  w = fma(t, w, -0.577269714);
+  w = fma(t, w, 1.51781399);
+  w = fma(t, w, -2.05144949);
+  return select(0.0, fma(t, w, 1.0), t < 4.0);
 }
 
 // 5-tap optimized Catmull-Rom bicubic history sample (preserves sharpness on pans).
@@ -101,14 +115,9 @@ fn sampleHistoryCatmullRom(uv: vec2f, texSize: vec2f, invTexSize: vec2f) -> vec4
   return result;
 }
 
-@compute @workgroup_size(8, 8, 1)
-fn main(@builtin(global_invocation_id) gid: vec3u) {
-  let outDims = vec2i(cfg.sizes.zw);
-  let outCoord = vec2i(gid.xy);
-  if (outCoord.x >= outDims.x || outCoord.y >= outDims.y) { return; }
-
+@fragment fn accumulate(@builtin(position) pos: vec4f) -> Accumulated {
   let renderDims = vec2i(cfg.sizes.xy);
-  let outUv = (vec2f(outCoord) + 0.5) * cfg.invSizes.zw;
+  let outUv = pos.xy * cfg.invSizes.zw;
   let expScale = clamp(frameInfo.exposure, 0.25, 4.0);
   let invExpScale = 1.0 / expScale;
 
@@ -120,7 +129,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   let jitter = cfg.jitterAndCfg.xy;
   let baseRender = vec2i(floor(renderPos - jitter));
 
-  // Gather 3x3 perceptual YCoCg statistics + 12-tap Lanczos-2 spatial reconstruction.
+  // Gather 3x3 perceptual YCoCg statistics + Lanczos-2 spatial reconstruction.
   var m1 = vec3f(0.0);
   var m2 = vec3f(0.0);
   var minYcc = vec3f(1e6);
@@ -133,6 +142,7 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   // Upscale factor adjusts kernel radius (tighter at Native AA, broader at 2x/3x).
   let ratio = max(cfg.cameraPlanes.z, cfg.cameraPlanes.w);
   let kernelScale = mix(1.0, 0.85, clamp((ratio - 1.0) * 0.5, 0.0, 1.0));
+  let kernelScale2 = kernelScale * kernelScale;
 
   for (var dy = -1; dy <= 1; dy++) {
     for (var dx = -1; dx <= 1; dx++) {
@@ -152,23 +162,22 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
         closestDist2 = d2;
         centerRgb = perc;
       }
-      let dist = sqrt(d2) * kernelScale;
-      let w = sampleLanczos2(dist);
+      let w = lanczos2(d2 * kernelScale2);
       lanczosRgb += perc * w;
       lanczosWeight += w;
     }
   }
 
-  // Add outer cross taps (+2 in 4 cardinal directions) to complete 12-tap Lanczos-2 footprint.
+  // Only load the outer cross taps inside the kernel support.
   let crossOffsets = array<vec2i, 4>(vec2i(0, -2), vec2i(0, 2), vec2i(-2, 0), vec2i(2, 0));
   for (var i = 0; i < 4; i++) {
     let sc = clamp(baseRender + crossOffsets[i], vec2i(0), renderDims - 1);
     let delta = (vec2f(sc) + 0.5 + jitter) - renderPos;
-    let dist = length(delta) * kernelScale;
-    if (dist < 2.0) {
+    let dist2 = dot(delta, delta) * kernelScale2;
+    if (dist2 < 4.0) {
       let hdr = textureLoad(inputColor, sc, 0).rgb;
       let perc = toPerceptual(hdr, expScale);
-      let w = sampleLanczos2(dist);
+      let w = lanczos2(dist2);
       lanczosRgb += perc * w;
       lanczosWeight += w;
     }
@@ -185,7 +194,11 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   let mv = dData.xy;
   let reactive = dData.z;
   let transparency = dData.w;
-  let stab = textureSampleLevel(stabilityTex, linearClamp, renderUv, 0.0);
+  // Stability aliases tile 0 after unpack. Clamp to its texel centers so
+  // bilinear filtering can never cross into a neighboring packed tile.
+  let stabPos = clamp(renderUv * cfg.sizes.xy, vec2f(0.5), cfg.sizes.xy - 0.5);
+  let stabUv = stabPos / vec2f(textureDimensions(stabilityTex));
+  let stab = textureSampleLevel(stabilityTex, linearClamp, stabUv, 0.0);
   let instability = stab.r;
   let shadingChange = stab.g;
   let disocclusion = stab.b;
@@ -201,12 +214,11 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
   var finalPerc = upsampled;
   var newAccum = 1.0 / (ratio * ratio);
   var lockLife = newLock * 0.5;
-  var lockTrust = 1.0 - max(reactive, transparency);
 
   if (validHistory) {
     let rawHist = sampleHistoryCatmullRom(prevUv, cfg.sizes.zw, cfg.invSizes.zw);
     let histPerc = toPerceptual(rawHist.rgb, expScale);
-    let prevLock = textureSampleLevel(prevLockStatus, linearClamp, prevUv, 0.0);
+    let prevLife = textureSampleLevel(prevLockStatus, linearClamp, prevUv, 0.0).r;
     let histYcc = rgbToYCoCg(histPerc);
     let cameraMoved = cfg.prevJitterAndCfg.z;
 
@@ -245,7 +257,6 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
     // Keep thin-feature lock intact behind stationary/slow-panning glass, and broaden
     // variance clipping on locked/oscillating static thin lines so alternating Halton
     // phases converge smoothly instead of chopping bright strips behind dark mullions.
-    let prevLife = prevLock.r;
     let transLockDecay = transparency * smoothstep(0.8, 3.0, motionPx);
     let effectiveLock = max(prevLife * (1.0 - disocclusion) * (1.0 - 0.70 * transLockDecay), newLock);
     let thinOrUnstable = max(effectiveLock, instability);
@@ -302,10 +313,8 @@ fn main(@builtin(global_invocation_id) gid: vec3u) {
 
     newAccum = clamp((prevAccum * (1.0 - 0.5 * effReactive) + sampleWeight) / maxAccum, 1.0 / maxAccum, 1.0);
     lockLife = clamp(effectiveLock * 0.94 + newLock * 0.16 - clipDist * 1.2 * (1.0 - staticFactor * 0.5), 0.0, 1.0);
-    lockTrust = clamp(prevLock.g * 0.9 + (1.0 - disocclusion) * 0.1, 0.0, 1.0);
   }
 
   let finalHdr = fromPerceptual(finalPerc, invExpScale);
-  textureStore(outUpscaled, outCoord, vec4f(finalHdr, newAccum));
-  textureStore(outLockStatus, outCoord, vec4f(lockLife, lockTrust, clamp(upsampledYcc.x, 0.0, 1.0), 1.0));
+  return Accumulated(vec4f(finalHdr, newAccum), lockLife);
 }

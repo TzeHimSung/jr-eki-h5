@@ -18,7 +18,7 @@ export interface LogicAssets<TStreets = unknown> {
 
 export interface VisualAssets<TStreets = unknown> {
   streets?: TStreets
-  maps: Map<string, ImageBitmap>
+  maps: Map<string, ImageBitmap | ArrayBuffer>
 }
 
 export interface RenderBoot<TCityProfile = unknown> {

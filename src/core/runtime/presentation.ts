@@ -91,6 +91,7 @@ async function nativePipelines(
       stats,
       motion: undefined,
       prepare: undefined,
+      setCrowdPoseTexture: undefined,
       ready,
       afterSubmit,
       dispose,

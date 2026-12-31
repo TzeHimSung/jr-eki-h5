@@ -1,17 +1,43 @@
 import { LinearFilter, MeshBasicMaterial, PlaneGeometry, Vector3, type Object3D } from 'three'
 import { canvas, glass, type Batch } from '../../../core/art.ts'
-import { context2D } from '../../../core/canvas.ts'
+import { boardPainter, type BoardRequest } from '../../../core/runtime/boardQueue.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
 import type { Site } from '../../../kit/floorplan.ts'
+import type { OsakaBoardFace } from '../workers/boards.worker.ts'
 import { Shop } from '../districts/interiors/interiorArt.ts'
 import { localMinutes } from '../rail/rail.ts'
 import { callSections, serviceFaces, type ScreenKind } from './serviceScreenFaces.ts'
+import { paintServiceScreen, serviceFrame } from './serviceScreensPainter.ts'
 
 type Panel = { parent: Object3D; centre: Vector3 }
 
 // Instanced terminals of the same kind share pixels, not timers. The
 // registration lasts only while this visit's scene is being assembled.
-const construction = new WeakMap<Object3D, Map<ScreenKind, ReturnType<typeof sheet>>>()
+type Screens = { boards?: BoardRequest<OsakaBoardFace>; viewer?: Pos }
+const construction = new WeakMap<Object3D, { screens: Screens; sheets: Map<ScreenKind, ReturnType<typeof sheet>> }>()
+
+function registration(root: Object3D) {
+  let entry = construction.get(root)
+  if (!entry) construction.set(root, (entry = { screens: {}, sheets: new Map() }))
+  return entry
+}
+
+// Some nested builders create their materials before attaching any meshes.
+// Limit the implicit binding to synchronous construction. Each updater captures
+// its own visit's handle, never a global request or the next visit's position.
+export let buildingScreens: Screens | undefined
+export function sceneScreens(scene: Object3D) {
+  return registration(scene).screens
+}
+export function buildScreens<T>(screens: Screens, build: () => T) {
+  const previous = buildingScreens
+  buildingScreens = screens
+  try {
+    return build()
+  } finally {
+    buildingScreens = previous
+  }
+}
 
 function sheet(kind: ScreenKind) {
   const face = serviceFaces[kind]
@@ -19,23 +45,22 @@ function sheet(kind: ScreenKind) {
   map.generateMipmaps = false
   map.minFilter = LinearFilter
   map.anisotropy = 1
-  const c = context2D(map.image)
+  const paint = boardPainter(map, paintServiceScreen)
   const material = new MeshBasicMaterial({ map, toneMapped: false, name: 'JR service: ' + kind })
   material.userData.serviceScreen = kind
+  const panels: Panel[] = []
+  const range2 = face.range ** 2
   let last = -1
-  function draw(t: number) {
+  function draw(t: number, boards?: BoardRequest<OsakaBoardFace>, p?: Pos) {
     const stamp = Math.floor(t / face.period)
     if (stamp === last) return
+    const distance = p ? nearestVisible(panels, p, range2) : 0
+    if (distance === Infinity) return
     last = stamp
-    const minute = localMinutes(t)
-    c.clearRect(0, 0, face.width, face.height)
-    c.save()
-    face.paint(c, face.width, face.height, stamp, minute)
-    c.restore()
-    map.needsUpdate = true
+    paint(serviceFrame(kind, face, stamp, localMinutes(t)), boards, distance)
   }
   draw(0)
-  return { material, draw, panels: [] as Panel[], range: face.range }
+  return { material, draw, panels }
 }
 
 const inclined = new PlaneGeometry()
@@ -64,10 +89,9 @@ export function servicePanel(
 ) {
   let root = b.parent
   while (root.parent) root = root.parent
-  let boards = construction.get(root)
-  if (!boards) construction.set(root, (boards = new Map()))
-  let display = boards.get(kind)
-  if (!display) boards.set(kind, (display = sheet(kind)))
+  const { sheets } = registration(root)
+  let display = sheets.get(kind)
+  if (!display) sheets.set(kind, (display = sheet(kind)))
   // Bay bakes the platform origin into the instance, not its parent.
   const o = b.origin
   const [u, v] = b instanceof Shop ? b.point(x, z) : o ? localPoint(o.x, o.z, o.yaw, x, z) : [x, z]
@@ -92,15 +116,27 @@ export function servicePanel(
   )
 }
 
-function visible(item: Panel, p: Pos, range2: number) {
-  const a = item.centre
-  if (Math.abs(a.y - p.y - 1.4) > 2.32 || (a.x - p.x) ** 2 + (a.z - p.z) ** 2 > range2) return false
-  for (let o: Object3D | null = item.parent; o; o = o.parent) if (!o.visible) return false
-  return true
+function nearestVisible(panels: Panel[], p: Pos, range2: number) {
+  let best = Infinity
+  for (const { centre: a, parent } of panels) {
+    if (Math.abs(a.y - p.y - 1.4) > 2.32) continue
+    const distance2 = (a.x - p.x) ** 2 + (a.z - p.z) ** 2
+    if (distance2 > range2 || distance2 >= best) continue
+    let node: Object3D | null = parent
+    while (node?.visible) node = node.parent
+    if (!node) best = distance2
+  }
+  return Math.sqrt(best)
 }
 
-export function serviceScreens(scene: Object3D, signal?: AbortSignal) {
-  const displays = [...(construction.get(scene)?.values() ?? [])]
+export function serviceScreens(
+  scene: Object3D,
+  signal?: AbortSignal,
+  boards?: BoardRequest<OsakaBoardFace>,
+) {
+  const entry = construction.get(scene)
+  boards ??= entry?.screens.boards
+  const displays = [...(entry?.sheets.values() ?? [])]
   construction.delete(scene)
   // Gate-local, shop-local and world-space batches all have a fixed
   // placement by now. No per-frame scene traversal is necessary.
@@ -111,12 +147,6 @@ export function serviceScreens(scene: Object3D, signal?: AbortSignal) {
   if (signal?.aborted) release()
   else signal?.addEventListener('abort', release, { once: true })
   return (time: number, p: Pos) => {
-    for (const d of displays) {
-      for (const unit of d.panels) {
-        if (!visible(unit, p, d.range * d.range)) continue
-        d.draw(time)
-        break
-      }
-    }
+    for (const display of displays) display.draw(time, boards, p)
   }
 }

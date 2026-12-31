@@ -1,10 +1,14 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, steel, warm } from '../../../core/art.ts'
+import { boardPainter, type BoardRequest } from '../../../core/runtime/boardQueue.ts'
 import { contains, type Area, type Pos } from '../../../core/world.ts'
+import type { OsakaBoardFace } from '../workers/boards.worker.ts'
 import { centralDevices } from './centralEastLayout.ts'
 import { crossingShops } from './jrCrossingLayout.ts'
 import { crossingZ } from './jrMezzanine.ts'
 import { jrCrossing } from './jrCrossing.ts'
+import { paintPassageClock, passageSize } from './jrPassagesPainter.ts'
+import { buildingScreens } from './serviceScreens.ts'
 import { jrPbr } from './jrPbrPalette.ts'
 import { cornerGuards } from './microDetails.ts'
 import { sakuraColumnX, sakuraSpine } from './perimeter1fLayout.ts'
@@ -312,7 +316,9 @@ function crossingHall(scene: T.Scene) {
   return {arcade:g,update}
 }
 
-export function jrPassages(scene: T.Scene, guide: T.Material) {
+export function jrPassages(
+  scene: T.Scene, guide: T.Material, boards: BoardRequest<OsakaBoardFace> | undefined = buildingScreens?.boards,
+) {
   const {arcade,update} = crossingHall(scene)
   const g = new T.Group(),
     b = new Batch(g)
@@ -329,8 +335,8 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
     clock = new Batch(m)
   m.name = 'Central M2 time'
   scene.add(m)
-  const map = canvas(512, 179, () => {})
-  const c = map.image.getContext('2d')!
+  const map = canvas(passageSize.w, passageSize.h, () => {})
+  const paint = boardPainter(map, paintPassageClock)
   const material = new T.MeshBasicMaterial({ map })
   material.userData.reactive = 0.8
   clock.block(-38.162, 5.286, -41.8, 1.211, 0.476, 0.223, black, steel)
@@ -344,16 +350,13 @@ export function jrPassages(scene: T.Scene, guide: T.Material) {
     g.visible = Math.abs(p.y) < 5.956 && p.x > -245 && p.x < 226 && Math.abs(p.z) < 148
     arcade.visible = p.y >= 0 && p.y < 6.18 && Math.abs(p.z - crossingZ) < 81 && Math.abs(p.x + 72) < 93
     if (arcade.visible) update(time,p)
-    m.visible = Math.abs(p.y - 3) < 3.25 && Math.hypot(p.x + 38, p.z + 42) < 71
+    const distance = Math.hypot(p.x + 38, p.z + 42)
+    m.visible = Math.abs(p.y - 3) < 3.25 && distance < 71
     if (!m.visible) return
     const now = clockText(time)
     if (now === last) return
     last = now
-    c.clearRect(0, 0, 512, 179)
-    c.fillStyle = '#12131a'
-    c.fillRect(0, 0, 512, 179)
-    label(c, now, 256, 87, 135, '#aaccff', 570, 'center')
-    map.needsUpdate = true
+    paint({ kind: 'jrClock', text: now }, boards, distance)
   }
 }
 

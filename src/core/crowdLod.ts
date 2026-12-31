@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { motionSource } from './objectMotion.ts'
+import { prefixUpload } from './viewBatches.ts'
 import { MeshoptSimplifier } from 'meshoptimizer/simplifier'
 import { humanPose, humanSkeleton, winterShader } from './human.ts'
 import { shadow } from './art.ts'
@@ -109,14 +110,15 @@ function instances(geometry: T.BufferGeometry, material: T.Material, capacity: n
   return mesh
 }
 
-function upload(mesh: T.InstancedMesh) {
-  mesh.visible = mesh.count > 0
-  if (!mesh.visible) return
-  for (const attr of [mesh.instanceMatrix, mesh.geometry.getAttribute('outfit')]) {
-    if (!(attr instanceof T.InstancedBufferAttribute)) continue
-    attr.clearUpdateRanges()
-    attr.addUpdateRange(0, mesh.count * attr.itemSize)
-    attr.needsUpdate = true
+function prepareUpload(mesh: T.InstancedMesh) {
+  const matrices = prefixUpload(mesh.instanceMatrix)
+  const attr = mesh.geometry.getAttribute('outfit')
+  const outfit = attr instanceof T.InstancedBufferAttribute ? prefixUpload(attr) : undefined
+  return () => {
+    mesh.visible = mesh.count > 0
+    if (!mesh.visible) return
+    matrices(mesh.count)
+    outfit?.(mesh.count)
   }
 }
 
@@ -248,6 +250,7 @@ export function crowdBatches(
 ) {
   const motion = motionSource(scene)
   const poses = bakeStride()
+  const { data: palette, width, height } = poses.image
   const total = population.reduce((a, b) => a + b, 0)
   const atlas = silhouettes(renderer, parts[0], poses)
   signal.addEventListener(
@@ -263,10 +266,13 @@ export function crowdBatches(
   const cards = distantBatch(atlas.texture, total)
   const ground = new T.PlaneGeometry(1.26, 1.75).rotateX(-Math.PI / 2)
   const contact = instances(ground, shadow, total, 'crowd-contacts')
-  const meshes = [...medium, ...low, cards].map((b) => b.mesh)
-  meshes.push(contact)
+  const meshes = [...medium, ...low].map((b) => b.mesh)
+  if (motion) for (const mesh of meshes) motion.prepareCrowd(mesh.geometry, mesh.instanceMatrix.count)
+  meshes.push(cards.mesh, contact)
+  const uploads = meshes.map(prepareUpload)
   scene.add(...meshes)
   return {
+    poseTexture: { palette: palette as Float32Array, width, height },
     begin() {
       for (const mesh of meshes) mesh.count = 0
     },
@@ -288,16 +294,13 @@ export function crowdBatches(
         const batch = tier === 1 ? medium : low
         const body = batch[look.profile]
         body.put(a, look, frame, data, offset)
-        if (motion) {
-          const { width, data } = poses.image
-          motion.skin(look, body.mesh.geometry, data as Float32Array, frame * width * 4, width / 4, matrix)
-        }
+        motion?.crowd(look, body.mesh.geometry, matrix, frame)
         matrix.makeRotationY(a.yaw).setPosition(a.x, a.y + 0.026, a.z)
         contact.setMatrixAt(contact.count++, matrix)
       }
     },
     finish() {
-      for (const mesh of meshes) upload(mesh)
+      for (const upload of uploads) upload()
     },
   }
 }

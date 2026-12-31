@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { motionSource } from '../../../core/objectMotion.ts'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { AnimatedGroup, Batch, canvas, glass, glow, label, onResetArt, random, steel } from '../../../core/art.ts'
+import { AnimatedGroup, Batch, canvas, cube, glass, glow, label, onResetArt, random, steel } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
 import {
   bogieOffset,
@@ -24,7 +24,7 @@ import {
 import { bindCars } from './railMotion.ts'
 import { cab, cabLights, cabShape } from './railCabs.ts'
 import { benchEnd, doorHeader, hangingCards } from './railInteriors.ts'
-import { carRoof, roofEquipment, warmRoofMaterials } from './railRoofs.ts'
+import { carRoof, ceramicInsulatorGeo, roofEquipment, warmRoofMaterials } from './railRoofs.ts'
 import { carSignSlot, paintTrainSignSlot, resolveTrainSigns } from './trainSigns.ts'
 
 const graphite = 0x19222c
@@ -497,6 +497,45 @@ function distantCars(parent: T.Group, t: Track, stock: StockId, cars: number, bi
   return { group, pose, material: mesh.material }
 }
 
+// Pack small fittings at the end of existing draws before binding the car
+// poses. Both rigs pose the full buffer; changing range only changes its count.
+function exteriorDetail(body: T.Group) {
+  const { matteRubber } = jrPbr()
+  const fittings: { mesh: T.InstancedMesh; full: number; mid: number }[] = []
+  const matrix = new T.Matrix4(), size = new T.Vector3(), color = new T.Color()
+  for (const mesh of body.children) {
+    if (!(mesh instanceof T.InstancedMesh) || !mesh.instanceColor) continue
+    let mid = mesh.count
+    if (mesh.geometry === ceramicInsulatorGeo) mid = 0
+    else if (mesh.geometry === cube && (mesh.material === steel || mesh.material === matteRubber)) {
+      // Roof feet, clips and coupler fittings only. Never trim the lights,
+      // glazing, cab meshes or painted stripes by their apparent thickness.
+      for (let i = mesh.count - 1; i >= 0; i--) {
+        mesh.getMatrixAt(i, matrix)
+        size.setFromMatrixScale(matrix)
+        if (Math.max(size.x, size.y, size.z) > 0.2) continue
+        mid--
+        if (i === mid) continue
+        mesh.getColorAt(i, color)
+        mesh.instanceMatrix.copyAt(i, mesh.instanceMatrix, mid)
+        mesh.instanceColor.copyAt(i, mesh.instanceColor, mid)
+        mesh.setMatrixAt(mid, matrix)
+        mesh.setColorAt(mid, color)
+      }
+    }
+    if (mid < mesh.count) fittings.push({ mesh, full: mesh.count, mid })
+  }
+  let detailed = true
+  return (show: boolean) => {
+    if (show === detailed) return
+    detailed = show
+    for (const { mesh, full, mid } of fittings) {
+      mesh.count = detailed ? full : mid
+      mesh.visible = mesh.count > 0
+    }
+  }
+}
+
 type VariantRig = {
   readonly key: string
   readonly stock: StockId
@@ -506,6 +545,7 @@ type VariantRig = {
   readonly full: T.Group
   readonly far?: ReturnType<typeof distantCars>
   readonly shell: T.Object3D[]
+  readonly setExteriorDetail: (detailed: boolean) => void
   readonly details: { x: number; group: T.Group }[]
   readonly frames: T.Matrix4[]
   readonly articulate: ReturnType<typeof bindCars>
@@ -674,6 +714,7 @@ function buildVariant(
   const setLights = lights.bind()
   for (const l of leaves) l.batch.finish()
   const shell = full.children.filter((m) => m.castShadow && m instanceof T.Mesh && m.material !== inside)
+  const setExteriorDetail = exteriorDetail(full)
   const articulate = bind(full, cars)
   const panelsAt = leaves.map((l) => ({ dir: l.dir, move: bind(l.group, cars) }))
   const frames = details.map(({ group }) => group.matrix)
@@ -687,6 +728,7 @@ function buildVariant(
     full,
     far,
     shell,
+    setExteriorDetail,
     details,
     frames,
     articulate,
@@ -740,9 +782,9 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
     }
     return rig
   }
-  // Eagerly build only the initial 18:18 consist per track (15 consists total)
-  // so startup, shader warm-up and exit teardown stay lean; secondary rolling
-  // stocks build lazily on first approach while sharing the pre-allocated pose palette.
+  // Keep the other 28 variants lazy: their instance buffers alone add 8.4 MiB
+  // at entry. During an 'away' gap activeTrip already names the next arrival,
+  // so getRig below can warm it before it appears, without a background job.
   let current: VariantRig | undefined = getRig(specs[0].key)
   return (state: TrainState, direction: number, along: number, lateral: number, nearDeck: boolean) => {
     const trip = state.activeTrip
@@ -763,14 +805,17 @@ export function carriages(parent: T.Group, t: Track, bind = bindCars) {
     rig.root.visible = train.visible
     if (!train.visible) return
     dest.update(trip)
+    const beyondEnd = Math.max(0, Math.abs(along - offset) - rig.extent)
     if (rig.far) {
-      const distant = Math.abs(along - offset) > rig.extent + 350 || opacity < 1
+      const distant = beyondEnd > 210 || opacity < 1
       if (distant !== rig.far.group.visible) rig.lastOffset = NaN
       rig.full.visible = !distant
       rig.far.group.visible = distant
       rig.far.material.opacity = opacity
     }
-    const close = lateral < 33 && Math.abs(along - offset) < rig.extent + 36
+    // Measure to the nearest end, not the centre of a long consist.
+    if (rig.full.visible) rig.setExteriorDetail(beyondEnd ** 2 + lateral ** 2 <= 95 ** 2)
+    const close = lateral < 33 && beyondEnd < 36
     for (const m of rig.shell) m.castShadow = close
     if (offset !== rig.lastOffset) {
       const mid = trackAt(t, offset)
