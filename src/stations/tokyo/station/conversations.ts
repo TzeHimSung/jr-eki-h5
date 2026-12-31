@@ -271,4 +271,26 @@ export const tokyoTalk = [
       line('等 2028 年封顶到 385 米的时候，咱们一定要再来这里吃晚餐打卡！', 'When it tops out at 385 meters in 2028, we have to come right back here for dinner!'),
     ],
   },
+  {
+    id: 25,
+    x: -17.8,
+    y: 6,
+    z: -12,
+    lines: [
+      line('从丸之内中央口走上二楼，正好站在皇室御车寄正上方，透过大拱窗能笔直望见行幸通和皇居！', 'Climbing upstairs from Marunouchi Central puts you right above the Royal Portico—looking straight down Gyoko-dori!'),
+      line('往北走几步是虎屋东京的红砖茶寮，往南走就是经典的 Bar Oak 橡木酒吧。', 'A few steps north is Toraya Tokyo’s red-brick tea salon, and south lies the classic Bar Oak.'),
+      line('原来整条 186 米的丸之内红砖二层长廊还能把南北两座八角穹顶的内回廊全连在一起！', 'I love how the entire 186-meter 2F red-brick spine connects both North and South Dome inner balconies!'),
+    ],
+  },
+  {
+    id: 26,
+    x: 137.4,
+    y: 6,
+    z: 117.5,
+    lines: [
+      line('找到了！这就是东海道新干线的 0 公里起点里程碑（0キロポスト）！', 'Found it! This is the Tokaido Shinkansen 0 km origin milestone!'),
+      line('日本所有通往大阪、九州还有东北的干线铁路，里程全都是从东京站这里从零开始算的。', 'Every major trunk line to Osaka, Kyushu, and Tohoku measures its distance from zero right here at Tokyo Station.'),
+      line('待会儿去 1、2 番线中央线和 20、21 番线东北新干线，也能顺路打卡那边的 0 km 起点碑！', 'Let’s also spot the 0 km markers over on Chuo Platform 1-2 and Tohoku Shinkansen 20-21!'),
+    ],
+  },
 ] as const

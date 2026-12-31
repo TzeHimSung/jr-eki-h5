@@ -83,9 +83,10 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-13, -156, 16, '#ffe4c4b4')
       wash(-13, 138, 18, '#ffebc0cc')
       wash(-13, 156, 18, '#ffebc0cc')
-      // Warm glow framing the Central Royal Portico & Central Gate Hall
+      // Warm glow framing the Central Royal Portico, Central Gate Hall & 1F Tokaido Shinkansen Grand Waiting Lounge
       wash(-28, 0, 15, '#ffd48eb4')
       wash(-12, 0, 14, '#ffe5b8a0')
+      wash(149, -43, 14, '#fff2d8b4')
       // Luminous Yaesu GrandRoof white sail canopy spill along x in [184, 198]
       for (let wz = -124; wz <= 124; wz += 14) {
         wash(191, wz, 12, '#f4eedf92')
@@ -205,6 +206,12 @@ function bakeFloor(y: number, bounds: T.Box3) {
         wash(-13, 136, 18, '#ffedc4cc')
         wash(-13, 155, 18, '#ffedc4cc')
         wash(-14, 121, 10, '#ffedc4cc')
+        // Phase 11 186 m Marunouchi 2F Grand Heritage Spine (Toraya Tokyo, Imperial Axis Grand Lounge, Bar Oak & Inner Dome Balconies)
+        for (let sz = -84; sz <= 84; sz += 14) {
+          wash(-12, sz, 15, Math.abs(sz) <= 24 ? '#ffefc8d0' : '#ffe4bcb8')
+        }
+        wash(-14, -95, 10, '#ffebc4c4')
+        wash(-14, 95, 10, '#ffebc4c4')
       }
     }
     if (y === 22) {
@@ -846,6 +853,31 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.48,.37,.28),vec3(.60,.47,.36),oTone);
       glaze=.34;
       grout=.52;
+      trim=0.;
+    }else if(groundPos.x>= -22.5 && groundPos.x<= -1.5 && abs(groundPos.y)<=97.){
+      // Phase 11 Marunouchi 1914 2F Grand Heritage Spine: royal-navy European hotel carpet in Central Lounge & herringbone oak in Toraya / Bar Oak!
+      vec2 p=groundPos;
+      if(abs(p.y)<=28.){
+        tile=p/vec2(1.0,1.0);
+        vec2 f=abs(fract(tile)-.5);
+        float cTone=fract(dot(floor(tile),vec2(.419,.731)));
+        bool goldGrid=f.x>.44 || f.y>.44 || (f.x<.09 && f.y<.09);
+        vec3 col=goldGrid?vec3(.86,.74,.48):mix(vec3(.16,.24,.40),vec3(.22,.32,.52),cTone);
+        if(abs(p.x+14.)<7.2 && abs(abs(p.x+14.)-6.8)<.22) col=vec3(.92,.82,.58);
+        diffuseColor.rgb*=col;
+        glaze=.12;
+        grout=.32;
+      }else{
+        bool runner=p.x> -17.0 && p.x< -11.0 && abs(p.y)<92.;
+        tile=runner?p/vec2(.7,.7):p/vec2(.24,1.25);
+        tile.y+=.5*mod(floor(tile.x),2.);
+        float wTone=fract(dot(floor(tile),vec2(.471,.683)));
+        vec3 col=runner?(p.y<0.?mix(vec3(.30,.24,.22),vec3(.38,.30,.26),wTone):mix(vec3(.42,.18,.20),vec3(.54,.24,.26),wTone)):mix(vec3(.54,.39,.27),vec3(.68,.50,.36),wTone);
+        if(runner && abs(abs(p.x+14.)-2.85)<.16) col=vec3(.84,.72,.44);
+        diffuseColor.rgb*=col;
+        glaze=runner?.14:.40;
+        grout=.46;
+      }
       trim=0.;
     }else if(groundPos.x>=246. && groundPos.y<= -280.){
       // Tokiwabashi Tower 2F TOKYO TORCH Terrace: warm cedar timber planks on open-air West Deck, dark walnut-stone indoors!

@@ -2,6 +2,7 @@ import { rampPoint, type Point, type Ramp, type WalkMap } from '../../../core/wo
 import soffits from '../generated/soffits.json' with { type: 'json' }
 import { ramps as allRamps } from '../layout.ts'
 import { IMPERIAL_WEST_BOUNDS } from '../districts/marunouchi/imperialWestLayout.ts'
+import { MARUNOUCHI_SPINE_BOUNDS } from '../districts/marunouchi/marunouchiSpineLayout.ts'
 import { TOKIWABASHI_TERRACE_BOUNDS } from '../districts/north/tokiwabashiTerraceLayout.ts'
 import { KITTE_BOUNDS } from '../districts/marunouchi/kitteLayout.ts'
 import { MARU_BLDG_BOUNDS, SHIN_MARU_BOUNDS } from '../districts/marunouchi/maruShinMaruLayout.ts'
@@ -80,9 +81,15 @@ room(rectOutline(kv1.x0, kv1.z0, kv1.x1, kv1.z1), 0, 3.65, 5.2)
 const nfp = CONCOURSE_ZONES.northFreePassage
 room(rectOutline(nfp.x0, nfp.z0, nfp.x1, nfp.z1), 0, 4.5, 6.0)
 
-// 1F Marunouchi Central Gate Hall & North/South Gate Vestibules.
+// 1F Marunouchi Central Gate Hall & North/South Gate Vestibules (punching Twin Grand Heritage Staircases!).
 const cgh = CONCOURSE_ZONES.centralGateHall
-room(rectOutline(cgh.x0, cgh.z0, cgh.x1, cgh.z1), 0, 4.8, 6.0)
+room(
+  rectOutline(cgh.x0, cgh.z0, cgh.x1, cgh.z1),
+  0,
+  4.8,
+  6.0,
+  rampsInBox(0, cgh.x0, cgh.z0, cgh.x1, cgh.z1),
+)
 const ngv = CONCOURSE_ZONES.northGateVestibule
 room(rectOutline(ngv.x0, ngv.z0, ngv.x1, ngv.z1), 0, 4.8, 6.0)
 const sgv = CONCOURSE_ZONES.southGateVestibule
@@ -302,3 +309,12 @@ const tk1 = TOKIWABASHI_TERRACE_BOUNDS.f1Lobby
 room(rectOutline(tk1.x0, tk1.z0, tk1.x1, tk1.z1), 0, 4.45, 5.95, rampsInBox(0, tk1.x0, tk1.z0, tk1.x1, tk1.z1))
 const tk2 = TOKIWABASHI_TERRACE_BOUNDS.f2Terrace
 room(rectOutline(TOKIWABASHI_TERRACE_BOUNDS.f2IndoorX0, tk2.z0, tk2.x1, tk2.z1), 6, 4.2, 12.0)
+
+// Phase 11 Marunouchi 1914 2F Grand Heritage Spine (Toraya Tokyo, Imperial Axis Grand Lounge, Bar Oak & Inner Dome Balconies)
+for (const sp of [
+  MARUNOUCHI_SPINE_BOUNDS.spine2f,
+  MARUNOUCHI_SPINE_BOUNDS.northDomeInnerBalcony,
+  MARUNOUCHI_SPINE_BOUNDS.southDomeInnerBalcony,
+]) {
+  room(rectOutline(sp.x0, sp.z0, sp.x1, sp.z1), 6, 4.65, 12.0)
+}

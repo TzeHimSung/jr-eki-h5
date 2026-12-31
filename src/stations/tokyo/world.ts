@@ -384,7 +384,8 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     (p.y === 0 && p.x <= -172 && p.z <= -130 && p.z >= -184) ||
     (p.y === 6 && p.x >= 314 && p.z >= 28) ||
     (p.y === 6 && p.x >= 246 && p.x <= 262 && p.z <= -280) ||
-    (p.y === 6 && p.x >= -24 && p.x <= 0 && Math.abs(p.z) >= 119)
+    (p.y === 6 && p.x >= -24 && p.x <= 0 && Math.abs(p.z) >= 119) ||
+    (p.y === 6 && p.x >= -22 && p.x <= -2 && Math.abs(p.z) <= 97)
   const isPark =
     p.y === 0 &&
     ((p.x >= -194 && p.x <= -136 && p.z >= 182 && p.z <= 236) ||
@@ -417,13 +418,14 @@ export function ambience(p: Pos, time: number, yaw = 0): Ambience {
     Math.max(1 - dFountain / 34, 0) * 0.92,
     Math.max(1 - dMoat / 18, 0) * 0.65,
   )
-  // Bustling Tokyo dining corridors: Ramen Street, Kurobei, Yaechika Curry, Daimaru Hoppe Town, KITTE B1, TOKIA B1, Yaesu Public 2F & Marunouchi House 7F
+  // Bustling Tokyo dining corridors: Ramen Street, Kurobei, Yaechika Curry, Daimaru Hoppe Town, KITTE B1, TOKIA B1, Yaesu Public 2F, Toraya/Bar Oak 2F & Marunouchi House 7F
   const dining =
     (p.y === -6 &&
       ((p.x >= 138 && p.x <= 264 && (p.z >= 14 || p.z <= -44)) ||
         (p.x >= -130 && p.x <= -68 && p.z >= 84 && p.z <= 186))) ||
     (p.y === 6 && p.x >= 314 && p.z >= 28 && p.z <= 80) ||
     (p.y === 6 && p.x >= 246 && p.x <= 290 && p.z >= -328 && p.z <= -280) ||
+    (p.y === 6 && p.x >= -22 && p.x <= -2 && Math.abs(p.z) >= 48 && Math.abs(p.z) <= 80) ||
     p.y === 26
       ? 0.65
       : 0
@@ -601,6 +603,10 @@ export function zone(p: Pos): Place {
           const wr = places.find((a) => a.id === 'tohokuWaitingRoom20')
           if (wr) return wr
         }
+      }
+      if (floor === 6 && Math.abs(p.z - 112) <= 4.5 && Math.abs(p.x - 140) <= 4.5) {
+        const km0 = places.find((a) => a.id === 'zeroKmTokaidoMonument')
+        if (km0) return km0
       }
       const platform = nearestPlatform(p.y === floor ? p : { x: p.x, y: floor, z: p.z })
       if (platform) return places.find((a) => a.id === 'track' + platform.track.number) ?? marunouchiPlaza

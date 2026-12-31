@@ -853,19 +853,26 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
   }
 
   // ===========================================================================
-  // A. TWO SOLID CENTRAL BRICK WINGS + TWO WALKABLE 1F-2F HERITAGE END WINGS
+  // A. WALKABLE HOLLOW 2F CENTRAL BRICK WINGS + WALKABLE 1F-2F HERITAGE END WINGS
+  //    Central Spine [-92.9, +92.9]: 1F keeps exact gate halls/solid bases; 2F (y=6..11.65)
+  //    is 100% hollow across x:[-22,-2] for Toraya Tokyo, Hotel Grand Lounge & Bar Oak!
   //    North End Wing [-167.5, -123.1]: Tokyo Station Gallery (1F & 2F Exposed 1914 Brick Halls)
   //    South End Wing [123.1, 167.5]: The Tokyo Station Hotel (1F Classic Lobby & 2F Corridor)
   // ===========================================================================
-  const solidWings: readonly [number, number][] = [
-    [-71.9, -26.1], // North-Central Wing + North Gable
-    [26.1, 71.9], // South-Central Wing + South Gable
+  const centralWings: readonly [number, number][] = [
+    [-71.9, -26.1], // North-Central Wing (Toraya Tokyo 2F)
+    [26.1, 71.9], // South-Central Wing (Bar Oak & Classic Corridor 2F)
   ]
-  for (const [z0, z1] of solidWings) {
+  for (const [z0, z1] of centralWings) {
     const zm = (z0 + z1) / 2
     const len = z1 - z0
-    // Masonry core box strictly inside non-walkable zone
-    b.block((WEST_X + EAST_X) / 2, EAVE_H / 2, zm, EAST_X - WEST_X - 0.14, EAVE_H, len, 0xffffff, brickMat)
+    // 1F Solid Masonry Base strictly below 2F floor (y = 0..5.85 m)
+    b.block((WEST_X + EAST_X) / 2, 2.925, zm, EAST_X - WEST_X - 0.14, 5.85, len, 0xffffff, brickMat)
+    // 2F Hollow Perimeter Walls (x:[-23.92,-22.24] & x:[-1.76,-0.24], y = 5.85..11.65 m)
+    b.block(-23.08, 8.75, zm, 1.64, 5.8, len, 0xffffff, brickMat)
+    b.block(-1.0, 8.75, zm, 1.52, 5.8, len, 0xffffff, brickMat)
+    // 3F Solid Attic Crown (y = 11.65..17.0 m)
+    b.block((WEST_X + EAST_X) / 2, (11.65 + EAVE_H) * 0.5, zm, EAST_X - WEST_X - 0.14, EAVE_H - 11.65, len, 0xffffff, brickMat)
     addFacadeRun(WEST_X - 0.02, z0, z1, 0, EAVE_H, false, false)
     addFacadeRun(EAST_X + 0.02, z0, z1, 0, EAVE_H, true, false)
     addSlateRoof(WEST_X, EAST_X, z0, z1)
@@ -914,8 +921,8 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
 
   // North & South Intermediate Gable Pavilions (北切妻部 / 南切妻部, peak height 23 m at z = +/-54)
   for (const gz of [-54, 54]) {
-    // Upper gable brick projection above 1F (y = 5.4..19.2 m) with white granite pediment trim
-    b.block(-22.2, 12.6, gz, 4.4, 13.8, 15.6, 0xffffff, brickMat)
+    // Upper gable brick projection kept strictly outside walkable 2F interior (x <= -22.5!)
+    b.block(-23.45, 12.6, gz, 1.9, 13.8, 15.6, 0xffffff, brickMat)
     b.block(-24.42, 18.6, gz, 0.5, 1.8, 16.0, 0xeae4d8, graniteMat)
     // Steep pyramidal dark-slate gable crown rising to 23 m + copper finial
     b.block(-12.2, 19.8, gz, 24.6, 3.6, 15.2, 0xffffff, slateMat)
@@ -927,19 +934,27 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
 
   // ===========================================================================
   // B. GATE VESTIBULE SPANS (z in [-92.9, -72.1] and [72.1, 92.9])
-  // Keep x in [-18, 0] 100% open below y = 5.3 m for walkways, gates & public lifts!
+  // Keep x in [-18, 0] 100% open below y = 5.3 m for 1F gates & lifts, AND hollow
+  // 2F (y = 5.85..11.65, x:[-22,-2]) with dome-facing arch portals at z = +/-92.9!
   // ===========================================================================
-  for (const [z0, z1] of [
-    [-92.9, -72.1],
-    [72.1, 92.9],
+  for (const [z0, z1, domeEdgeZ] of [
+    [-92.9, -72.1, -93.15],
+    [72.1, 92.9, 93.15],
   ] as const) {
     const zm = (z0 + z1) / 2
     const len = z1 - z0
-    // West solid wall slice strictly outside vestibule (x in [-23.92, -18.12])
-    b.block(-21.02, EAVE_H / 2, zm, 5.76, EAVE_H, len, 0xffffff, brickMat)
+    // 1F West solid wall slice strictly outside vestibule (x in [-23.92, -18.12], y = 0..5.85 m)
+    b.block(-21.02, 2.925, zm, 5.76, 5.85, len, 0xffffff, brickMat)
+    // 2F Hollow Perimeter Walls (x:[-23.92,-22.24] & x:[-1.76,-0.24], y = 5.85..11.65 m)
+    b.block(-23.08, 8.75, zm, 1.64, 5.8, len, 0xffffff, brickMat)
+    b.block(-1.0, 8.75, zm, 1.52, 5.8, len, 0xffffff, brickMat)
+    // Inner Dome-Side 2F Masonry Cheeks at z = +/-93.15 leaving 2F Dome Balcony Arch x:[-17.65,-10.35] open!
+    b.block(-20.78, (5.85 + EAVE_H) * 0.5, domeEdgeZ, 6.26, EAVE_H - 5.85, 0.9, 0xffffff, brickMat)
+    b.block(-5.3, (5.85 + EAVE_H) * 0.5, domeEdgeZ, 10.1, EAVE_H - 5.85, 0.9, 0xffffff, brickMat)
+    b.block(-14.0, (11.4 + EAVE_H) * 0.5, domeEdgeZ, 7.6, EAVE_H - 11.4, 0.9, 0xffffff, brickMat)
+    // 3F Solid Attic Crown (y = 11.65..17.0 m)
+    b.block((WEST_X + EAST_X) / 2, (11.65 + EAVE_H) * 0.5, zm, EAST_X - WEST_X - 0.14, EAVE_H - 11.65, len, 0xffffff, brickMat)
     addFacadeRun(WEST_X - 0.02, z0, z1, 0, EAVE_H, false, false)
-    // Upper 2F-3F bridge spanning x in [-18.12, -0.24] strictly ABOVE y = 5.3 m
-    b.block(-9.18, (5.3 + EAVE_H) / 2, zm, 17.88, EAVE_H - 5.3, len, 0xffffff, brickMat)
     addFacadeRun(EAST_X + 0.02, z0, z1, 5.3, EAVE_H, true, true)
     addSlateRoof(WEST_X, EAST_X, z0, z1)
   }
@@ -967,12 +982,13 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
     b.pipe(-23.8, 0.48, side * 2.9, -23.8, 7.6, side * 2.9, 0.68, 0xebe6da, graniteMat)
   }
   // Royal Portico entablature, stepped triangular classical pediment & recessed Imperial bronze portal
-  b.block(-23.8, 8.15, 0, 7.6, 1.15, 13.6, 0xe9e3d7, graniteMat)
-  b.block(-26.4, 9.25, 0, 1.4, 1.15, 9.2, 0xefe9dd, graniteMat)
-  b.block(-26.4, 10.15, 0, 1.4, 0.72, 5.2, 0xefe9dd, graniteMat)
-  b.block(-26.4, 10.75, 0, 1.4, 0.48, 2.2, 0xefe9dd, graniteMat)
-  // Recessed Imperial vestibule backing inside fixture (x in [-21.5, -18.6], z in [-7.8, 7.8])
-  b.block(-20.05, 5.0, 0, 2.8, 10.0, 15.4, 0xffffff, brickMat)
+  // Kept strictly outside x <= -22.5 so the walkable 2F Grand Central Lounge stays 100% unobstructed!
+  b.block(-25.05, 7.65, 0, 4.9, 0.96, 13.6, 0xe9e3d7, graniteMat)
+  b.block(-26.4, 8.65, 0, 1.4, 1.0, 9.2, 0xefe9dd, graniteMat)
+  b.block(-26.4, 9.45, 0, 1.4, 0.65, 5.2, 0xefe9dd, graniteMat)
+  b.block(-26.4, 10.0, 0, 1.4, 0.45, 2.2, 0xefe9dd, graniteMat)
+  // Recessed 1F Imperial vestibule backing capped cleanly below 2F floor (y = 0..5.75 m!)
+  b.block(-20.05, 2.875, 0, 2.8, 5.75, 15.4, 0xffffff, brickMat)
   b.block(-21.52, 2.8, 0, 0.18, 4.6, 5.8, 0x4b3828, warmBronzeMat)
   b.block(-21.62, 2.8, 0, 0.08, 3.8, 4.6, 0xffd58e, glow)
   // Iconic dark granite "東京駅" monument tablet inside the portico forecourt edge
@@ -987,18 +1003,29 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
     b.block(0.0, 2.65, side * 20.3, 0.26, 5.3, 11.4, 0xffffff, brickMat)
   }
 
-  // Central Pavilion 2F-3F Upper Body (y = 5.3..17.6 m, open below for Central Gate Hall walkways!)
-  b.block((WEST_X + EAST_X) / 2, 11.45, 0, EAST_X - WEST_X - 0.12, 12.3, 52.2, 0xffffff, brickMat)
-  addFacadeRun(WEST_X - 0.02, -26.1, 26.1, 5.3, EAVE_H, false, true)
+  // Central Pavilion 2F Hollow Imperial Axis Grand Lounge (y = 5.85..11.65) + 3F Attic Crown (y = 11.65..17.6)!
+  // West wall opens tall transparent panoramic arched window bay across z:[-7.2, 7.2] overlooking Gyoko-dori!
+  b.block(-23.08, 8.75, -16.65, 1.64, 5.8, 18.9, 0xffffff, brickMat)
+  b.block(-23.08, 8.75, 16.65, 1.64, 5.8, 18.9, 0xffffff, brickMat)
+  b.block(-23.08, 6.45, 0, 1.64, 1.2, 14.4, 0xffffff, brickMat) // lower window sill parapet (y=5.85..7.05)
+  b.block(-23.08, 11.2, 0, 1.64, 0.9, 14.4, 0xffffff, brickMat) // upper window transom (y=10.75..11.65)
+  b.block(-23.1, 8.9, 0, 0.12, 3.65, 14.2, 0x9ec0d4, skylightGlassMat) // crystal-clear Gyoko-dori panoramic glass!
+  for (const wz of [-4.6, 0, 4.6]) b.block(-23.08, 8.9, wz, 0.34, 3.7, 0.32, 0xeee8da, graniteMat)
+  b.block(-1.0, 8.75, 0, 1.52, 5.8, 52.2, 0xffffff, brickMat) // East wall of 2F Central Pavilion
+  // 3F Solid Attic Crown (y = 11.65..17.6 m)
+  b.block((WEST_X + EAST_X) / 2, 14.625, 0, EAST_X - WEST_X - 0.12, 5.95, 52.2, 0xffffff, brickMat)
+  addFacadeRun(WEST_X - 0.02, -26.1, -7.2, 5.3, EAVE_H, false, true)
+  addFacadeRun(WEST_X - 0.02, -7.2, 7.2, 11.4, EAVE_H, false, true)
+  addFacadeRun(WEST_X - 0.02, 7.2, 26.1, 5.3, EAVE_H, false, true)
   addFacadeRun(EAST_X + 0.02, -26.1, 26.1, 5.3, EAVE_H, true, true)
 
-  // Twin flanking white-granite square towers (z = +/-15.2, rising to 25.0 m)
+  // Twin flanking white-granite square towers (z = +/-15.2, rising to 25.0 m, strictly outside x <= -22.5!)
   for (const side of [-1, 1] as const) {
     const tz = side * 15.2
-    b.block(-22.2, 14.5, tz, 4.8, 18.2, 5.6, 0xffffff, brickMat)
-    b.block(-22.2, 20.8, tz, 5.1, 4.6, 6.0, 0xe9e3d7, graniteMat)
-    b.block(-22.2, 23.9, tz, 4.2, 1.9, 5.0, 0xffffff, slateMat)
-    b.pipe(-22.2, 24.8, tz, -22.2, 27.6, tz, 0.14, 0x5c7d70, copperMat)
+    b.block(-23.55, 14.5, tz, 2.1, 18.2, 5.6, 0xffffff, brickMat)
+    b.block(-23.55, 20.8, tz, 2.4, 4.6, 6.0, 0xe9e3d7, graniteMat)
+    b.block(-23.55, 23.9, tz, 2.0, 1.9, 5.0, 0xffffff, slateMat)
+    b.pipe(-23.55, 24.8, tz, -23.55, 27.6, tz, 0.14, 0x5c7d70, copperMat)
   }
 
   // Monumental Central Arched Pediment (28 m central roof peak + glowing round oculus)
@@ -1078,8 +1105,8 @@ export function marunouchiBrick(scene: T.Object3D): (time: number, pos: Pos) => 
       const a = (k * Math.PI) / 4
       const sn = Math.sin(a)
       const cs = Math.cos(a)
-      // Open the walkable 2F viewing gallery arch on North Dome North face (k=4) & South Dome South face (k=0)!
-      const isBalconyFacet = (isNorth && k === 4) || (!isNorth && k === 0)
+      // Open BOTH outer & inner walkable 2F dome viewing gallery arches (k=0 South & k=4 North on both domes!)
+      const isBalconyFacet = k === 0 || k === 4
 
       // Sage-green molded octagonal entablature & mezzanine balustrade ring (y = 6.0..7.2 m)
       b.block(

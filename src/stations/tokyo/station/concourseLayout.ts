@@ -257,8 +257,7 @@ block('shinkansenWallSouth', 'shinkansen-wall', 0, 94.3, 16, 95.7, 68, 4.4, 'Shi
 // Tohoku (20-23) / Tokaido (14-19) concourse divider at x = 131 (open portals at North/Central/South)
 block('shinkansenSplitNorth', 'shinkansen-wall', 0, 130.3, -64, 131.7, -18, 4.4)
 block('shinkansenSplitSouth', 'shinkansen-wall', 0, 130.3, 18, 131.7, 64, 4.4)
-// Tokaido Shinkansen 1F waiting lounges
-block('tokaidoLoungeNorth1', 'lounge', 0, 145, -54, 153, -32, 4.0, 'Shinkansen Waiting Lounge')
+// Tokaido Shinkansen 1F waiting lounges (tokaidoLoungeNorth1 x:[145,153], z:[-54,-32] is now a walkable Phase 11 glazed lounge!)
 block('tokaidoLoungeNorth2', 'lounge', 0, 163, -54, 171, -32, 4.0, 'Shinkansen Waiting Lounge')
 block('tokaidoLoungeSouth', 'lounge', 0, 145, 34, 153, 56, 4.0, 'Shinkansen Waiting Lounge')
 
@@ -367,9 +366,10 @@ function clearForColumn(y: number, x: number, z: number, pad = 4.6) {
   }
   // Reserve lift corridors at z in [38, 54] (paid lifts) & z in [-96,-82] / [82,96] (Marunouchi public lifts)
   if (Math.abs(z - 46) < 9) return false
-  // Keep Square Zero & Silver Bell open plazas column-free
+  // Keep Square Zero, Silver Bell & Walkable 1F Tokaido Shinkansen Lounge column-free
   if (y === -6 && x >= 26 && x <= 58 && z >= -38 && z <= -2) return false
   if (y === -6 && x >= 92 && x <= 126 && z >= 4 && z <= 40) return false
+  if (y === 0 && x >= 141 && x <= 157 && z >= -58 && z <= -28) return false
   return true
 }
 

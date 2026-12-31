@@ -124,7 +124,24 @@ export async function verifyTokyoWalk(page, shot) {
   await useBtn.click()
   await page.waitForFunction(() => !walk.c.seated, null, { timeout: 4000 })
 
-  // 6. Phase 6-9 trilingual 2D Map search (TOKIA, Hotel, Imperial Moat, Shinkansen Waiting Room & KITTE Postbox)
+  // 5b. Phase 11 Marunouchi 1914 2F Grand Heritage Spine: Hotel 2F Imperial Axis Grand Lounge
+  const imperialLounge = tokyo.places.find((p) => p.id === 'hotelImperialLounge2f')
+  assert.ok(imperialLounge, 'expected hotelImperialLounge2f place')
+  await page.evaluate(
+    ({ x, y, z }) => walk.c.warp(x, y, z, -Math.PI / 2),
+    imperialLounge,
+  )
+  await page.waitForFunction(
+    (expected) =>
+      document.querySelector('#level').textContent === '2F' &&
+      document.querySelector('#place').textContent === expected,
+    imperialLounge.name['zh-CN'],
+    { timeout: 5000 },
+  )
+  await page.waitForTimeout(200)
+  await shot('tokyo-imperial-lounge-2f')
+
+  // 6. Phase 6-11 trilingual 2D Map search
   await page.keyboard.press('Tab')
   await page.waitForSelector('#map', { state: 'visible' })
   await page.fill('#search', 'TOKIA')
@@ -145,7 +162,13 @@ export async function verifyTokyoWalk(page, shot) {
   assert.ok(await page.isVisible('[data-place=otemachiForest1f]'))
   await page.fill('#search', '锦鲤池观景露台')
   assert.ok(await page.isVisible('[data-place=tokyoTorchTerrace2f]'))
+  await page.fill('#search', '虎屋')
+  assert.ok(await page.isVisible('[data-place=torayaTokyo2f]'))
+  await page.fill('#search', 'Bar Oak')
+  assert.ok(await page.isVisible('[data-place=barOakTokyo2f]'))
+  await page.fill('#search', '0 公里')
+  assert.ok(await page.isVisible('[data-place=zeroKmTokaidoMonument]'))
   await page.keyboard.press('Tab')
   assert.equal(await page.evaluate(() => walk.mode), 'play')
-  console.log('Tokyo live walk: KITTE 6F lift, Hotel & Shinkansen waiting room seating, 2F Dome balcony, Wadakura Moat, Otemachi/Torch Terrace & Keiyo walkway PASS')
+  console.log('Tokyo live walk: KITTE 6F lift, Hotel & Shinkansen waiting room seating, 2F Dome balcony & Imperial Spine, Wadakura Moat, Otemachi/Torch Terrace & Keiyo walkway PASS')
 }
