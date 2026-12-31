@@ -105,6 +105,13 @@ function bakeFloor(y: number, bounds: T.Box3) {
       wash(-168, -62, 24, '#ffeec8b0')
       wash(-168, 62, 24, '#fff2d2c0')
       for (let nz = -168; nz <= 232; nz += 36) wash(-204, nz, 18, '#ffdc9886')
+      // Phase 8 Gyoko West Royal Axis, Wadakura Fountain Park, Marunouchi Terrace & Nijubashi Square washes
+      for (const gx of [-234, -264, -294, -322]) wash(gx, 0, 18, '#ffe4b47c')
+      wash(-339, -39, 26, '#90dcff9a')
+      wash(-356, 0, 22, '#ffe0a488')
+      wash(-339, 39, 22, '#ffe2b076')
+      wash(-228, -64, 24, '#ffd2a4a8')
+      wash(-228, 64, 24, '#ffecd0b0')
       wash(-166, -157, 24, '#eef4ffb0')
       wash(-168, 209, 22, '#ffe0a888')
       wash(-102, 221, 28, '#e8f4ffc0')
@@ -326,6 +333,45 @@ function localFinish(y: number) {
       float speck=fract(dot(floor(tile),vec2(.391,.713)));
       diffuseColor.rgb*=col*(.95+.08*speck);
       glaze=.76;
+      grout=.42;
+      trim=0.;
+    }else if(p.x<= -318.){
+      // 1a-0. Imperial Palace Outer Garden — Wadakura Fountain Park & Moat Waterfront Granite/Gravel
+      tile=p/vec2(1.1,.75);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float wSpeck=fract(dot(floor(tile),vec2(.431,.673)));
+      vec3 col=mix(vec3(.82,.80,.76),vec3(.92,.90,.86),wSpeck);
+      if(p.x< -362.5) col=vec3(.94,.91,.85);
+      else if(abs(p.y)<18. && abs(abs(p.y)-12.5)<.26) col*=vec3(.74,.72,.70);
+      diffuseColor.rgb*=col;
+      glaze=.12;
+      grout=.62;
+      trim=0.;
+    }else if(p.x< -214. && abs(p.y)<=19.5){
+      // 1a-1. Gyoko-dori West Imperial Ceremonial Boulevard: grand pale-cream ashlar granite with royal runners
+      tile=p/vec2(1.2,.65);
+      tile.x+=.5*mod(floor(tile.y),2.);
+      float gSpeck=fract(dot(floor(tile),vec2(.517,.691)));
+      vec3 col=mix(vec3(.91,.88,.82),vec3(1.01,.97,.90),gSpeck);
+      if(abs(abs(p.y)-12.5)<.32) col*=vec3(.42,.44,.48);
+      diffuseColor.rgb*=col;
+      glaze=.14;
+      grout=.60;
+      trim=0.;
+    }else if(p.x< -214. && p.y<= -44.){
+      // 1a-2. Marunouchi Terrace Outdoor Pergola: crisp architectural light limestone pavers
+      tile=p/vec2(.75,.75);
+      float tSpeck=fract(dot(floor(tile),vec2(.419,.731)));
+      diffuseColor.rgb*=mix(vec3(.88,.86,.82),vec3(.97,.95,.91),tSpeck);
+      glaze=.24;
+      grout=.56;
+      trim=0.;
+    }else if(p.x< -214. && p.y>=44.){
+      // 1a-3. Marunouchi Nijubashi Square: polished European cream travertine arcade
+      tile=p/vec2(.86,.86);
+      float nSpeck=fract(dot(floor(tile),vec2(.391,.743)));
+      diffuseColor.rgb*=vec3(1.02,.98,.91)*(.95+.08*nSpeck);
+      glaze=.64;
       grout=.42;
       trim=0.;
     }else if(p.x<= -194.){

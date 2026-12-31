@@ -1,6 +1,6 @@
 import type { SurveySpot } from '../../core/station.ts'
 
-// 48 key 4K camera checkpoints covering Marunouchi red-brick exterior, Plaza West & Gyoko-dori,
+// 52 key 4K camera checkpoints covering Marunouchi red-brick exterior, Plaza West & Gyoko-dori,
 // Shin-Maru 7F Terrace, Maru Cube, Marunouchi Nakadori Illumination, OAZO, Brick Square, Tokyo Intl Forum,
 // North/South domes, North Free Passage, 1F/B1F concourses & landmarks, Yaesu GrandRoof 1F/2F Deck,
 // First Avenue & Yaechika Mall, Metro M17 & Gyoko Gallery, KITTE Marunouchi 1F-6F Garden,
@@ -13,6 +13,10 @@ export const surveySpots: readonly SurveySpot[] = [
   ['shinmaru-7f-terrace', -147, 26, -62, -14, -10, 0.08, 4.2],
   ['maru-cube-1f', -154, 0, 48, -172, 66, -0.22, 3.8],
   ['marunouchi-nakadori', -204, 0, -20, -204, 80, -0.05, 4.4],
+  ['marunouchi-terrace-1f', -218, 0, -76, -234, -56, -0.10, 4.0],
+  ['gyoko-imperial-station-view', -330, 0, 0, -24, 0, -0.06, 4.6],
+  ['wadakura-fountain-axis', -352, 0, -18, -338, -40, -0.14, 4.2],
+  ['wadakura-moat-castle', -357, 0, 5, -418, -16, -0.08, 4.2],
   ['marunouchi-oazo', -158, 0, -152, -180, -174, -0.14, 4.0],
   ['brick-square-ichigokan', -187, 0, 204, -156, 224, -0.08, 4.2],
   ['tokyo-intl-forum', -126, 0, 196, -82, 236, -0.34, 4.2],

@@ -205,4 +205,26 @@ export const tokyoTalk = [
       line('住在百年重要文化财里看八角穹顶，真是东京最独一无二的体验。', 'Overlooking the octagonal dome from inside a 1915 heritage hotel is a one-of-a-kind Tokyo experience.'),
     ],
   },
+  {
+    id: 19,
+    x: -348,
+    y: 0,
+    z: -10,
+    lines: [
+      line('从和田仓喷水公园回头往东看，行幸通笔直对准三百米外的东京站红砖站舍！', 'Look back east from Wadakura Fountain Park—Gyoko-dori aims straight at red-brick Tokyo Station!'),
+      line('西边护城河对面就是江户城的古老石垣和黑松，灯光倒映在水面上好静谧。', 'And across the moat stand Edo Castle’s ancient stone walls and black pines reflecting in the water.'),
+      line('从新干线月台一路走到皇居护城河，东京的古今风景都在这条轴线上了。', 'Walking from the Shinkansen platforms right to the Imperial Moat sums up all of Tokyo.'),
+    ],
+  },
+  {
+    id: 20,
+    x: -222,
+    y: 0,
+    z: -78,
+    lines: [
+      line('丸之内露台这边晚上好松弛，橘色遮阳帆底下吹着微风喝咖啡真舒服。', 'Marunouchi Terrace feels so relaxed at dusk—coffee beneath the orange sails and steel pergola.'),
+      line('对面就是新丸大厦和仲通的香槟金灯光树，一会儿还能逛去二重桥广场。', 'Shin-Maru and Nakadori’s champagne-gold trees are right across the street, and Nijubashi Square is next door.'),
+      line('难怪下班后的丸之内越来越像欧洲街区了！', 'No wonder Marunouchi after work feels just like a European promenade!'),
+    ],
+  },
 ] as const

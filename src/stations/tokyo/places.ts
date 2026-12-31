@@ -1,4 +1,5 @@
 import type { Place } from '../../core/world.ts'
+import { imperialWestPlaces } from './districts/marunouchi/imperialWestLayout.ts'
 import { kittePlaces } from './districts/marunouchi/kitteLayout.ts'
 import { maruShinMaruPlaces } from './districts/marunouchi/maruShinMaruLayout.ts'
 import { marunouchiPlaces } from './districts/marunouchi/marunouchiLayout.ts'
@@ -496,6 +497,7 @@ export const places: Place[] = [
   ...nakadoriOazoForumPlaces,
   ...tokiaPlaces,
   ...stationHeritagePlaces,
+  ...imperialWestPlaces,
   ...torchNorthPlaces,
   ...deepPlaces,
   ...tokyoLiftPlan.pins,

@@ -88,6 +88,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     { nakadoriOazoForumArt },
     { tokiaArt },
     { stationHeritageArt },
+    { imperialWestArt },
     { yaesuEastArt },
     { torchNihombashiArt },
     { deepLinesArt },
@@ -113,6 +114,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     import('./districts/marunouchi/nakadoriOazoForumArt.ts'),
     import('./districts/marunouchi/tokiaArt.ts'),
     import('./districts/marunouchi/stationHeritageArt.ts'),
+    import('./districts/marunouchi/imperialWestArt.ts'),
     import('./districts/yaesu/yaesuEastArt.ts'),
     import('./districts/north/torchNihombashiArt.ts'),
     import('./districts/underground/deepLinesArt.ts'),
@@ -141,6 +143,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
   const updateNakadoriOazoForum = nakadoriOazoForumArt(section('nakadori, oazo & intl forum'))
   const updateTokia = tokiaArt(section('tokyo bldg tokia'))
   const updateHeritage = stationHeritageArt(section('marunouchi heritage interiors'))
+  const updateImperialWest = imperialWestArt(section('imperial palace wadakura & terrace'))
   const updateYaesuEast = yaesuEastArt(section('yaesu east redevelopment'))
   const updateTorchNorth = torchNihombashiArt(section('nihombashi & tokyo torch'))
   const updateDeepLines = deepLinesArt(section('deep underground lines'))
@@ -166,6 +169,7 @@ async function buildTokyoOfflineScene({ sight, section }: OfflineSceneContext): 
     updateNakadoriOazoForum(p)
     updateTokia(p)
     updateHeritage(p)
+    updateImperialWest(p)
     updateYaesuEast(p)
     updateTorchNorth(p)
     updateDeepLines(0, p)
