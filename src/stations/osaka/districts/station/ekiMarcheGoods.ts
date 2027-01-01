@@ -27,7 +27,58 @@ export function paymentScreen(p: Shop, w: number, h: number, office = false) {
 // The two machines sell different products. The stock and the card graphics
 // are original neutral designs, not scans of packaging or character artwork.
 function dispensers(p: Shop, w: number, d: number) {
-  p.block(0, 1.897, -d / 2, w - 0.04, 3.736, d - 0.063, 0xe9e1d3)
+  const bw = w - 0.04,
+    bd = d - 0.063,
+    bh = 3.736,
+    cz = -d / 2
+  // Warm Osaka Station stone cladding core + granite plinth + dark bronze crown
+  // so S04's concourse-facing South/West/East backs read as finished architecture.
+  p.block(0, 0.12, cz, bw + 0.02, 0.24, bd + 0.02, 0x4b4641, steel)
+  p.block(0, 0.254, cz, bw + 0.026, 0.026, bd + 0.026, 0xa5a39c, steel)
+  p.block(0, 1.88, cz, bw, bh - 0.48, bd, 0xe4ddd0)
+  p.block(0, bh - 0.12, cz, bw + 0.024, 0.24, bd + 0.024, 0x342f2a, steel)
+  // Architectural stone reveal lines & side corner pilasters
+  for (const ry of [1.24, 2.38, 3.44]) {
+    p.block(0, ry, cz, bw + 0.014, 0.022, bd + 0.014, 0x9c9284, steel)
+  }
+  for (const sx of [-1, 1]) {
+    p.block(sx * (bw / 2 - 0.06), 1.88, -d + 0.036, 0.14, bh - 0.48, 0.026, 0xd8cfc0)
+    p.block(sx * (bw / 2 + 0.008), 1.88, cz, 0.018, bh - 0.48, 0.03, 0x9c9284, steel)
+  }
+  // Concourse-facing South backlit directory & poster vitrine (faces Sakurabashi South / Taxi Stand)
+  const southZ = -d + 0.018
+  p.block(0, 1.78, southZ, 2.48, 1.62, 0.036, 0x2c2926, steel)
+  p.block(0, 2.61, southZ - 0.01, 2.44, 0.024, 0.026, 0xffe9c4, glow)
+  p.stamp(
+    plaque('エキマルシェ大阪', 'EKI MARCHÉ OSAKA  ·  FOOD & DAILY MARKET', '#1d363e', '#fff8e7', 384, 250),
+    0,
+    1.78,
+    southZ - 0.024,
+    2.36,
+    1.5,
+    Math.PI,
+  )
+  // Sakurabashi-facing West plaque (+X in local coords) & CROST #68-facing East plaque (-X)
+  p.block(bw / 2 + 0.014, 2.02, cz, 0.028, 0.88, 0.78, 0x2c2926, steel)
+  p.stamp(
+    plaque('エキマルシェ大阪', 'EKI MARCHÉ OSAKA', '#213a42', '#fff7e5', 224, 240),
+    bw / 2 + 0.032,
+    2.02,
+    cz,
+    0.72,
+    0.8,
+    Math.PI / 2,
+  )
+  p.block(-bw / 2 - 0.014, 2.02, cz, 0.028, 0.88, 0.78, 0x2c2926, steel)
+  p.stamp(
+    plaque('クロスト地下街 B1', 'CROST B1  ·  #68', '#1f2930', '#ffe68c', 224, 240),
+    -bw / 2 - 0.032,
+    2.02,
+    cz,
+    0.72,
+    0.8,
+    -Math.PI / 2,
+  )
   for (const i of [-1, 1]) {
     const q = p.at({ x: i * w * 0.229, z: 0.002, yaw: 0 }),
       color = i < 0 ? 0xc34137 : 0x2a568a

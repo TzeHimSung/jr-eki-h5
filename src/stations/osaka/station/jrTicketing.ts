@@ -93,24 +93,34 @@ function itinerary() {
     c.fillStyle = JR.darkBg
     c.fillRect(0, 0, 640, 80)
     label(c, '大阪駅　のりば案内', 29, 40, 38, '#ffffff', 740)
-    const rows: [string, JrLineCode, string, string][] = [
+    const rows: [string, JrLineCode | null, string, string][] = [
       ['1・2', 'O', '大阪環状線', 'Osaka Loop Line'],
       ['3・4', 'G', 'JR宝塚線', 'JR Takarazuka Line'],
       ['5・6', 'A', 'JR神戸線', 'JR Kobe Line'],
-      ['7–10', 'A', 'JR京都線', 'JR Kyoto Line'],
+      ['7〜10', 'A', 'JR京都線', 'JR Kyoto Line'],
       ['11', 'A', '北陸方面　サンダーバード', 'Hokuriku / Thunderbird'],
-      ['21・24', 'O', 'はるか・くろしお', 'Haruka / Kuroshio'],
+      ['21・24', null, '特急 はるか・くろしお', 'Ltd. Exp. Haruka / Kuroshio'],
       ['22・23', 'F', 'おおさか東線', 'Osaka Higashi Line'],
     ]
     for (const [i, [n, code, jp, en]] of rows.entries()) {
       const y = 138 + i * 96
-      const line = JR_LINES[code]
-      c.fillStyle = line.bg
+      const bg = code ? JR_LINES[code].bg : '#0072bc'
+      const fg = code ? JR_LINES[code].fg : '#ffffff'
+      c.fillStyle = bg
       c.beginPath()
       c.roundRect(24, y - 34, 128, 68, 8)
       c.fill()
-      label(c, n, 88, y + 2, 34, line.fg, 780, 'center', 118)
-      drawLineBadge(c, 186, y, 48, code)
+      label(c, n, 88, y + 2, 34, fg, 780, 'center', 118)
+      if (code) {
+        drawLineBadge(c, 186, y, 48, code)
+      } else {
+        // Umekita underground platforms 21 & 24 serve Limited Express Haruka/Kuroshio (not Loop Line O).
+        c.fillStyle = '#0072bc'
+        c.beginPath()
+        c.roundRect(162, y - 24, 48, 48, 8)
+        c.fill()
+        label(c, '特急', 186, y + 1, 20, '#ffffff', 780, 'center', 44)
+      }
       label(c, jp, 224, y - 12, 33, ink, 700, 'left', 388)
       label(c, en, 225, y + 23, 22, '#3d424b', 540, 'left', 388)
     }

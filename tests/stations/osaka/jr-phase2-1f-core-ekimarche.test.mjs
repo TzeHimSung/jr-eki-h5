@@ -359,7 +359,7 @@ test('M2 undercroft: 1F roofs, beams and light boxes clear the crossing, loop ar
     const hit = cast(new T.Vector3(x, y, z), new T.Vector3(x + dx, y, z + dz))
     assert.ok(hit?.object.material.userData.signMeta?.key.startsWith(key), `obscured light box: ${key}`)
   }
-  const sw = cast(new T.Vector3(-79.65, 1.65, 37.5), new T.Vector3(-79.65, 2.61, 42.2))
+  const sw = cast(new T.Vector3(-79.65, 1.65, 37.5), new T.Vector3(-79.9, 3.05, 43.3))
   assert.ok(
     sw?.object.material.userData.signMeta?.texts?.some((s) => s.includes('Starbucks')),
     'the stair 29 cheek masks the top line of the southwest sign from the shopping aisle',

@@ -164,9 +164,24 @@ function outside(bay: Bounds, holes: Bounds[]) {
 
 const ducts = { x0: -65.2, x1: -50.2, z0: 11.4, z1: 23.8 }
 const cuts = [...ekiLowDeck, sakuraWell, ...ekiStairPockets]
+// Keep Eki Marche's warm oak ceiling strictly inside its actual shopfront/entrance
+// perimeter (R01 z=36.8, F18/R09 z=42.15, Door 2 z=29.35, west wall x=-79.62);
+// the surrounding public Sakurabashi concourse uses clean white station soffit.
+const ekiInteriorZones: Bounds[] = [
+  { x0: -79.62, x1: -48, z0: -60, z1: 29.35 },
+  { x0: -79.62, x1: -59.8, z0: 29.35, z1: 36.8 },
+  { x0: -72.2, x1: -59.8, z0: 36.8, z1: 42.15 },
+]
+const ekiConcourseZones: Bounds[] = [
+  { x0: -82, x1: -79.62, z0: -60, z1: 46 },
+  { x0: -79.62, x1: -72.2, z0: 36.8, z1: 46 },
+  { x0: -72.2, x1: -59.8, z0: 42.15, z1: 46 },
+  { x0: -59.8, x1: -48, z0: 29.35, z1: 46 },
+]
 export const ekiHighBays = {
   sakura: outside({ x0: -121.9, x1: -82, z0: -60, z1: 36.9 }, cuts),
-  oak: outside({ x0: -82, x1: -48, z0: -60, z1: 46 }, [...cuts, ducts]),
+  oak: ekiInteriorZones.flatMap((zone) => outside(zone, [...cuts, ducts])),
+  concourse: ekiConcourseZones.flatMap((zone) => outside(zone, [...cuts, ducts])),
   bioral: outside(ducts, cuts),
   portal: outside({ x0: -48, x1: -46.06, z0: -2.9, z1: 10.9 }, cuts),
 }
@@ -180,10 +195,11 @@ function caps(boxes: Bounds[], clear: number, top = 4.05) {
 export const ekiMarcheCameraCeilings = [
   ...caps(ekiHighBays.sakura, 3.76),
   ...caps(ekiHighBays.oak, 3.72),
+  ...caps(ekiHighBays.concourse, 3.76),
   ...caps(ekiHighBays.bioral, 3.36),
   ...caps(ekiHighBays.portal, 3.72),
   ...caps(ekiLowDeck, ekiSoffitY - 0.08, 3),
-  ...caps(ekiStairPockets, 2.36, 2.98),
+  ...caps(ekiStairPockets, 2.44, 2.98),
 ]
 
 // ----------------------------------------------------------------------------

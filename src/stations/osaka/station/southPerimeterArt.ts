@@ -142,24 +142,62 @@ function taxiRank(b: Batch) {
   const front = z - d / 2
   b.block(x, 0.084, z, w, 0.168, d, iron, stone)
   b.block(x, 0.54, z, w - 0.076, 0.76, d - 0.09, 0x3f474b, steel)
-  b.block(x, 1.69, z + d / 2 - 0.083, w - 0.09, 1.566, 0.069, 0xaba38e, stone)
+  b.block(x, 1.69, z + d / 2 - 0.083, w - 0.09, 1.566, 0.069, 0xd9d2c3, stone)
   for (const s of [-1, 1]) {
     const u = x + s * (w / 2 - 0.085)
     for (const v of [front + 0.087, z + d / 2 - 0.087])
       b.block(u, 1.689, v, 0.124, 1.573, 0.124, iron, steel)
     b.block(u, 1.68, z, 0.027, 1.55, d - 0.232, 0xc9e6e1, glass)
     b.block(x + s * w * 0.24, 1.68, front + 0.081, w * 0.466, 1.55, 0.029, 0xc9e6e1, glass)
+    // Slim aluminum horizontal sliding service-window frame & sill bars
+    b.block(x + s * w * 0.24, 1.06, front + 0.088, w * 0.46, 0.036, 0.056, 0x9aa0a3, steel)
+    b.block(x + s * w * 0.24, 2.08, front + 0.088, w * 0.46, 0.032, 0.052, 0x9aa0a3, steel)
   }
   b.block(x, 1.69, front + 0.086, 0.04, 1.548, 0.07, steelGray, steel)
-  b.block(x, 0.938, z - 0.37, w - 0.16, 0.067, 0.82, 0xae7950)
-  b.block(x - 0.42, 1.09, z - 0.39, 0.078, 0.27, 0.073, iron, steel)
-  b.block(x - 0.42, 1.31, z - 0.39, 0.59, 0.362, 0.063, 0x252728, solid, 0.32, -0.1)
+  // Full interior oak counter cabinetry, transaction tray, dual dispatch monitors, phone & chair
+  b.block(x, 0.52, z - 0.37, w - 0.24, 0.78, 0.74, 0x8d6949)
+  b.block(x, 0.938, z - 0.37, w - 0.16, 0.067, 0.82, 0xc49567)
+  b.block(x + 0.08, 0.978, z - 0.68, 0.42, 0.018, 0.22, 0x7b8287, steel)
+  // Primary & secondary illuminated dispatch screens
+  for (const [mx, yaw] of [[-0.48, 0.24], [0.16, -0.18]] as const) {
+    b.block(x + mx, 1.08, z - 0.38, 0.072, 0.24, 0.068, iron, steel)
+    b.block(x + mx, 1.29, z - 0.38, 0.52, 0.34, 0.052, 0x222629, solid, yaw, -0.08)
+    b.block(x + mx + Math.sin(yaw) * 0.028, 1.29, z - 0.38 + Math.cos(yaw) * 0.028, 0.46, 0.27, 0.012, 0xa8d6eb, glow, yaw, -0.08)
+  }
+  // Dispatch telephone / radio handset & clipboard
+  b.block(x + 0.64, 1.01, z - 0.44, 0.22, 0.07, 0.18, 0x2b3035, steel)
+  b.block(x + 0.64, 1.055, z - 0.44, 0.19, 0.032, 0.065, 0x1a1e22, steel)
+  // Operator chair behind counter
+  b.block(x - 0.08, 0.44, z + 0.32, 0.46, 0.07, 0.44, 0x2c343d)
+  b.block(x - 0.08, 0.78, z + 0.52, 0.44, 0.58, 0.065, 0x2c343d)
+  b.pipe(x - 0.08, 0.16, z + 0.32, x - 0.08, 0.42, z + 0.32, 0.055, iron, steel)
+  // Back-wall compact Sakurabashi taxi dispatch & fare board centered strictly inside the glazing bay
+  const board = signMaterial(
+    'sakurabashi-taxi-booth-schedule',
+    w - 1.12,
+    0.5,
+    (c, bw, bh) => {
+      c.fillStyle = '#ece8de'
+      c.fillRect(0, 0, bw, bh)
+      c.fillStyle = '#20313b'
+      c.fillRect(0, 0, bw, bh * 0.34)
+      label(c, '桜橋口 タクシー待機案内', bw / 2, bh * 0.17, bh * 0.16, '#ffffff', 720, 'center', bw * 0.9)
+      c.fillStyle = '#4e5960'
+      for (let r = 0; r < 3; r++) {
+        c.fillRect(bw * 0.08, bh * (0.46 + r * 0.17), bw * 0.84, bh * 0.08)
+      }
+    },
+    { name: 'Sakurabashi taxi booth schedule', theme: 'jrWhite', lit: false, pxPerMeter: 360, texts: ['桜橋口 タクシー待機案内'] },
+  )
+  b.block(x, 1.72, z + d / 2 - 0.135, w - 1.06, 0.54, 0.03, 0x3b4045, steel)
+  b.wall(x, 1.72, z + d / 2 - 0.154, w - 1.12, 0.5, pi, board)
   b.pipe(x + 0.7, 0.968, z - 0.27, x + 0.7, 1.48, z - 0.27, 0.031, brass, steel)
   b.block(x + 0.7, 1.494, z - 0.27, 0.38, 0.094, 0.213, iron, steel)
   b.block(x + 0.7, 1.441, z - 0.27, 0.352, 0.022, 0.181, warm, glow)
   b.block(x, 2.648, z, w - 0.04, 0.43, d - 0.042, iron, steel)
   b.block(x, h - 0.059, z, w, 0.128, d, 0x5b6468, steel)
   b.block(x, 2.422, z, w - 0.56, 0.038, 0.24, warm, glow)
+  for (const dx of [-0.62, 0.62]) b.block(x + dx, 2.424, z - 0.28, 0.2, 0.028, 0.2, 0xfff3d4, glow)
   const info = umedaFaceMaterial({ jp: 'タクシーのりば案内所', en: 'Taxi Information', icons: ['taxi'] },
     w - 0.11, 0.39, 'jrDark', 'Sakurabashi taxi information')
   b.wall(x, 2.646, front + 0.012, w - 0.11, 0.39, pi, info)
@@ -184,10 +222,10 @@ function taxiRank(b: Batch) {
 }
 
 function corridor(b: Batch) {
-  // The two crossing kerbs are north of this colonnade. Turn westbound
-  // traffic north at the last bay, never straight out onto Yotsubashi.
+  // The two crossing kerbs are north of this colonnade. Space the 4 boards cleanly
+  // along the 100 m south concourse so nearby signs never crowd the taxi stand.
   const w = 5.32, h = 0.703
-  for (const x of [-128.6, -101.8, -79.2, -55.27, -27.36]) {
+  for (const x of [-128.6, -90.5, -55.27, -27.36]) {
     const corner = x < -110
     const west = jrSplitBoard('sw-west-' + corner, w, h, [
       { tone: 'dark', jp: corner ? '西口' : '桜橋口', en: corner ? 'West Gate' : 'Sakurabashi Gate',
@@ -195,17 +233,23 @@ function corridor(b: Batch) {
       { tone: 'exit', jp: corner ? 'KITTE大阪' : 'KITTE大阪・西口', en: corner ? 'KITTE Osaka' : 'KITTE Osaka / West Gate',
         arrow: corner ? 'right' : 'up', weight: 1.22 },
     ], 'South arcade westbound')
-    const east = jrSplitBoard('sw-east', w, h, [
-      { tone: 'exit', jp: '中央南口', en: 'Central South Exit', arrow: 'up' },
-      { tone: 'dark', jp: '南ゲート広場・大丸梅田店', en: 'South Gate Plaza / Daimaru Umeda', arrow: 'up', weight: 1.66 },
-    ], 'South arcade eastbound')
+    const east = corner
+      ? jrSplitBoard('sw-east-corner', w, h, [
+          { tone: 'exit', jp: 'タクシーのりば・中央南口', en: 'Taxi Stand / Central South', arrow: 'up', weight: 1.35 },
+          { tone: 'dark', jp: '南ゲート広場・大丸梅田店', en: 'South Gate Plaza / Daimaru Umeda', arrow: 'up', weight: 1.45 },
+        ], 'South arcade eastbound')
+      : jrSplitBoard('sw-east', w, h, [
+          { tone: 'exit', jp: '中央南口', en: 'Central South Exit', arrow: 'up' },
+          { tone: 'dark', jp: '南ゲート広場・大丸梅田店', en: 'South Gate Plaza / Daimaru Umeda', arrow: 'up', weight: 1.66 },
+        ], 'South arcade eastbound')
     hangingLightbox(b, { x, y: 3.173, z: 54, w, h, front: west, back: east, rot: pi / 2, ceilingY: 4.04 })
   }
+  // Flush subtle granite paving accent bands (zero raised trip curb across the open concourse)
   for (const s of [-1, 1]) {
     const runs = s < 0 ? [[-139, -118.25], [-114.25, -75.39], [-71.38, -18]] : [[-139, -118.25], [-114.25, -18]]
     for (const [a, end] of runs) {
-      b.block((a + end) / 2, 0.011, 54 + s * 3.06, end - a, 0.012, 0.187, 0xaca092, stone)
-      b.block((a + end) / 2, 0.012, 54 + s * 3.23, end - a, 0.013, 0.044, 0x847767, steel)
+      b.block((a + end) / 2, 0.005, 54 + s * 3.06, end - a, 0.004, 0.14, 0xc9c4bc, stone)
+      b.block((a + end) / 2, 0.0055, 54 + s * 3.18, end - a, 0.004, 0.028, 0x918c84, steel)
     }
   }
   for (const { x, z, size, height } of corridorColumns) {

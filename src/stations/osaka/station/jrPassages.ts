@@ -230,14 +230,37 @@ function piers(b: Batch, mezzanine: Area[], guide: T.Material) {
       b.block(x, 0.071, z, 1, 0.106, 1, 0x22272a, steel)
       b.block(x, 0.824, z, 0.976, 0.075, 0.976, 0xa7a39c, steel)
       b.block(x, 0.871, z, 0.947, 0.02, 0.947, 0xffdfae, glow)
-      for (const side of [-1, 1]) for (const [i, jp, en] of [
-        [0, '桜橋口', 'Sakurabashi Gate'], [1, '西口・KITTE大阪', 'West Gate / KITTE'],
-      ] as const) {
-        const y = 1.87 - i * 0.376
-        b.block(x + side * 0.473, y, z, 0.037, 0.367, 0.862, black, steel)
-        b.wall(x + side * 0.499, y, z, 0.842, 0.348, side * Math.PI / 2, umedaFaceMaterial({
-          jp, en, arrow: side < 0 ? 'right' : 'left',
-        }, 0.842, 0.348, i ? 'jrDark' : 'jrExit', 'Sakurabashi column directions'))
+      const southOfGate = z >= 37
+      for (const side of [-1, 1]) {
+        // Distinguish corridor columns north of Sakurabashi Gate (z < 37) from the
+        // corner column at z = 40 so arrows never point south away from Sakurabashi Gate.
+        const blades = southOfGate
+          ? side < 0
+            ? ([
+                [0, '桜橋口', 'Sakurabashi Gate', 'up', 'jrExit'],
+                [1, 'ノースゲート・うめきた', 'North Gate / Umekita', 'left', 'jrDark'],
+              ] as const)
+            : ([
+                [0, '西口・KITTE大阪', 'West Gate / KITTE', 'up', 'jrExit'],
+                [1, 'ノースゲート・うめきた', 'North Gate / Umekita', 'right', 'jrDark'],
+              ] as const)
+          : ([
+              [0, '桜橋口', 'Sakurabashi Gate', side < 0 ? 'right' : 'left', 'jrExit'],
+              [1, '西口・KITTE大阪', 'West Gate / KITTE', side < 0 ? 'right' : 'left', 'jrDark'],
+            ] as const)
+        for (const [i, jp, en, arrow, theme] of blades) {
+          const y = 1.87 - i * 0.376
+          b.block(x + side * 0.473, y, z, 0.037, 0.367, 0.862, black, steel)
+          b.wall(
+            x + side * 0.499,
+            y,
+            z,
+            0.842,
+            0.348,
+            (side * Math.PI) / 2,
+            umedaFaceMaterial({ jp, en, arrow }, 0.842, 0.348, theme, 'Sakurabashi column directions'),
+          )
+        }
       }
     }
     for (const d of [-1, 1]) {

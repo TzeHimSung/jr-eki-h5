@@ -1002,4 +1002,13 @@ export const surveySpots: readonly SurveySpot[] = [
   ...nuChayamachiSurveySpots,
   ...estFoodhallSurveySpots,
   ...eastLandmarkLiftSurveySpots,
+  // Sakurabashi Gate comprehensive fix verification angles (all 6 user screenshots + reverse checks)
+  ['sakurabashi-fix-1-sw-kitte', -136.5, 0, 54.0, -178.0, 62.0, -0.02, 3.6],
+  ['sakurabashi-fix-2-west-north', -131.5, 0, 45.0, -131.5, -20.0, -0.03, 3.4],
+  ['sakurabashi-fix-3-south-east', -131.0, 0, 54.0, -75.0, 56.0, -0.02, 3.6],
+  ['sakurabashi-fix-4-lockers-h', -111.5, 0, 53.6, -93.0, 61.5, -0.03, 3.4],
+  ['sakurabashi-fix-5-ekimarche-sw', -84.5, 0, 47.0, -75.5, 36.5, -0.02, 3.4],
+  ['sakurabashi-fix-6-granvia-taxi', -71.5, 0, 54.2, -71.5, 82.0, -0.02, 3.6],
+  ['sakurabashi-fix-7-kitte-east-entry', -174.8, 0, 63.25, -183.0, 63.25, -0.03, 3.2],
+  ['sakurabashi-fix-8-nw-corner', -136.0, 0, -70.0, -144.0, -77.0, -0.02, 3.4],
 ]

@@ -31,6 +31,10 @@ function windowPanel(b: Shop, f: ShopFit, pane: ShopFit['panels'][number]) {
       if (timber) {
         p.block(0, 0.619, -0.062, w, 0.82, 0.03, 0x815f44, wood)
         p.block(0, 1.047, -0.08, w, 0.043, 0.025, 0xb99468, wood)
+      } else {
+        for (const ry of [1.24, 2.38]) {
+          if (ry < h - 0.35) p.block(0, ry, 0, w, 0.022, 0.138, 0x9c9284, steel)
+        }
       }
     }
     return

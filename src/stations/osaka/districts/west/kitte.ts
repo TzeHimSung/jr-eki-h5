@@ -20,7 +20,17 @@ import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } f
 import type { Point } from '../../../../core/world.ts'
 import { oscRetailPbr } from '../oscSharedArt.ts'
 import { curtainWall, glazedStrip, wallRuns } from '../interiors/office.ts'
-import { jpFootprint, kitteChocolate, kitteMullion, kitteNorthBays, kittePockets, kitteTree } from './westLayout.ts'
+import {
+  jpFootprint,
+  kitteChocolate,
+  kitteEastBays,
+  kitteEastPortal,
+  kitteEastTrees,
+  kitteMullion,
+  kitteNorthBays,
+  kittePockets,
+  kitteTree,
+} from './westLayout.ts'
 
 const stone = 0xdbd8cc,
   bronze = 0x50433d,
@@ -327,8 +337,180 @@ export function jpTower(g: T.Group) {
   b.block(-216, 4.09, 51, 10, 0.206, 0.51, bronze, steel)
   b.block(-216, 4.66, 51.13, 4.96, 1.21, 0.066, 0x91bac7, glass)
   b.wall(-216, 4.64, 50.18, 8.21, 1.24, Math.PI, plate('ＫＩＴＴＥ 大阪', '', 8.21, 1.24, 'kitte'))
-  b.wall(-179.1, 12.54, 78, 13.1, 2.7, Math.PI / 2, plate('ＫＩＴＴＥ', 'OSAKA', 13.1, 2.7, 'kitte'))
+  // Real KITTE Osaka east-elevation crimson-red illuminated 3D channel letters mounted cleanly
+  // on slim silver rails over the 2F/3F spandrel (replacing the floating black billboard).
+  redKitteWordmark(b, -178.88, 12.68, 76.5)
   b.finish()
+}
+
+function redKitteWordmark(b: Batch, x: number, y: number, cz: number) {
+  const red = 0xd6242f
+  const backing = 0x5c181d
+  const h = 1.62
+  const s = 0.22 // stroke thickness
+  const d = 0.14
+  // Subtle brushed-aluminum mounting rails behind the channel letters
+  for (const dy of [-0.46, 0.46]) {
+    b.block(x - 0.14, y + dy, cz, 0.05, 0.05, 9.8, 0xc8cbc8, steel)
+  }
+  // Viewer looks West (-X), so viewer-left is +Z (South) and viewer-right is -Z (North).
+  // Map screen-left->right coordinate u to world Z = cz - u.
+  const stroke = (u0: number, y0: number, u1: number, y1: number) => {
+    const worldDz = -(u1 - u0),
+      dy = y1 - y0,
+      len = Math.hypot(worldDz, dy)
+    const rx = Math.atan2(-dy, worldDz)
+    const mz = cz - (u0 + u1) / 2,
+      my = y + (y0 + y1) / 2
+    b.block(x - 0.05, my, mz, d, s, len + s * 0.4, backing, steel, 0, rx, 0)
+    b.block(x + 0.025, my, mz, 0.035, s * 0.86, len + s * 0.28, red, glow, 0, rx, 0)
+  }
+  const hh = h / 2
+  // Letter order from north (-Z, left when looking West) to south (+Z, right when looking West): K I T T E
+  // K at z = -3.8
+  stroke(-4.25, -hh, -4.25, hh)
+  stroke(-4.15, 0.02, -3.28, hh)
+  stroke(-4.15, -0.02, -3.24, -hh)
+  // I at z = -1.95
+  stroke(-1.95, -hh, -1.95, hh)
+  // T at z = -0.15
+  stroke(-0.78, hh - s * 0.35, 0.48, hh - s * 0.35)
+  stroke(-0.15, -hh, -0.15, hh - s * 0.35)
+  // T at z = +1.75
+  stroke(1.12, hh - s * 0.35, 2.38, hh - s * 0.35)
+  stroke(1.75, -hh, 1.75, hh - s * 0.35)
+  // E at z = +3.75
+  stroke(3.22, -hh, 3.22, hh)
+  stroke(3.22, hh - s * 0.35, 4.34, hh - s * 0.35)
+  stroke(3.22, 0.04, 4.16, 0.04)
+  stroke(3.22, -hh + s * 0.35, 4.34, -hh + s * 0.35)
+}
+
+function eastFacade1f(parent: T.Group) {
+  const g = new T.Group()
+  g.name = 'KITTE east 1F frontage'
+  parent.add(g)
+  const b = new Batch(g),
+    pbr = oscRetailPbr()
+  const eastDisplayGlass = glass.clone()
+  eastDisplayGlass.name = 'KITTE east low-iron glass'
+  eastDisplayGlass.opacity = 0.14
+  eastDisplayGlass.metalness = 0.18
+  eastDisplayGlass.side = T.FrontSide
+  const lighting = canvas(384, 512, (c) => {
+    c.fillStyle = '#6f4e3c'
+    c.fillRect(0, 0, 384, 512)
+    for (const u of [94, 290]) {
+      const wash = c.createRadialGradient(u, 48, 0, u, 175, 320)
+      wash.addColorStop(0, '#fff7d6')
+      wash.addColorStop(0.4, '#f5c78ac4')
+      wash.addColorStop(1, '#ae683500')
+      c.fillStyle = wash
+      c.fillRect(0, 0, 384, 512)
+    }
+  })
+  const backing = new T.MeshBasicMaterial({ name: 'KITTE east vitrine wash', map: lighting })
+  const goods = [0xb75c3b, 0xe9d9bb, 0x305953, 0x87424b, 0xce9354, 0x453b42]
+  const eastLabels = [
+    'TOBI SHOP',
+    'FALET FLEUR',
+    'FOXEY',
+    'FOXEY',
+    'MIKIMOTO',
+    'MIKIMOTO',
+    'KITTE OSAKA',
+    'JP TOWER OSAKA',
+  ]
+
+  // Continuous champagne-limestone & brushed-bronze 1F canopy wrapping seamlessly from northCanopy
+  // at x=-180.0 around the NE corner down the entire Yotsubashi-suji east frontage (z∈[48.21, 98.15]).
+  const canopyZ0 = 48.21,
+    canopyZ1 = 98.15,
+    canopyLen = canopyZ1 - canopyZ0,
+    canopyCz = (canopyZ0 + canopyZ1) / 2
+  b.block(-178.45, 5.206, canopyCz, 3.08, 0.228, canopyLen, 0xffffff, pbr.champagneLimestone)
+  b.block(-176.96, 5.14, canopyCz, 0.148, 0.334, canopyLen, bronze, steel)
+  b.block(-177.02, 4.965, canopyCz, 0.085, 0.037, canopyLen - 0.1, 0xffdea8, glow)
+  for (let z = 50.2; z <= 96.8; z += 3.2) {
+    b.pipe(-177.9, 5.052, z, -177.9, 5.098, z, 0.22, bronze, steel)
+    b.pipe(-177.9, 5.042, z, -177.9, 5.056, z, 0.16, warm, glow)
+  }
+
+  // East 1F entrance portal surround & illuminated header at z = 63.25
+  const pz = kitteEastPortal.z,
+    pw = kitteEastPortal.width
+  for (const s of [-1, 1]) {
+    b.block(-179.58, 2.54, pz + s * (pw / 2 + 0.14), 0.72, 5.08, 0.26, 0xffffff, pbr.champagneLimestone)
+    b.block(-179.26, 1.54, pz + s * (pw / 2 - 0.02), 0.14, 3.08, 0.1, bronze, steel)
+  }
+  b.block(-179.52, 4.14, pz, 0.56, 1.88, pw + 0.22, 0xffffff, pbr.walnut)
+  b.block(-179.28, 3.22, pz, 0.18, 0.14, pw + 0.08, bronze, steel)
+  b.block(-179.34, 3.12, pz, 0.16, 0.036, pw - 0.12, 0xffe4b6, glow)
+  b.wall(-179.21, 4.12, pz, pw - 0.2, 0.52, Math.PI / 2, plate('ＫＩＴＴＥ 大阪', 'EAST ENTRANCE', pw - 0.2, 0.52, 'kitte'))
+
+  // Full-height 1F luxury boutique vitrines closing x=-179.5 along Yotsubashi-suji
+  for (const [i, { z, depth, x0, x1 }] of kitteEastBays.entries()) {
+    const top = 5.078,
+      glassTop = top - 0.601,
+      cx = (x0 + x1) / 2,
+      w = x1 - x0,
+      inner = depth - 0.538
+    b.block(x0 + 0.032, 2.65, z, 0.064, 5.29, depth - 0.012, 0xffffff, pbr.walnut)
+    b.block(cx, 0.119, z, w - 0.018, 0.238, depth - 0.009, bronze, steel)
+    b.block(cx, 0.256, z, w - 0.074, 0.048, depth - 0.041, 0xffffff, pbr.brushedBronze)
+    for (const side of [-1, 1]) {
+      const pzPier = z + side * (depth / 2 - 0.131)
+      b.block(cx, (top + 0.237) / 2, pzPier, w - 0.004, top - 0.237, 0.247, 0xffffff, pbr.champagneLimestone)
+      for (const h of [0.94, 2.32, 3.69]) b.block(x1 - 0.004, h, pzPier, 0.014, 0.012, 0.244, 0x938678)
+    }
+    b.block(x1 - 0.243, top - 0.288, z, 0.456, 0.576, inner + 0.022, 0xffffff, pbr.walnut)
+    b.block(x1 - 0.12, glassTop + 0.016, z, 0.215, 0.038, inner + 0.018, 0xffe4b6, glow)
+    const signW = Math.min(3.52, inner - 0.24)
+    b.wall(x1 - 0.004, top - 0.282, z, signW, 0.414, Math.PI / 2, plate(eastLabels[i % eastLabels.length], '', signW, 0.414))
+    const h = glassTop - 0.28,
+      y = 0.28 + h / 2
+    b.wall(x1 - 0.109, y, z, inner, h, Math.PI / 2, eastDisplayGlass)
+    b.wall(x0 + 0.071, y, z, inner, h, Math.PI / 2, backing)
+    for (const s of [-1, -1 / 3, 1 / 3, 1]) {
+      b.block(x1 - 0.098, y, z + (s * inner) / 2, 0.157, h, 0.063, bronze, steel)
+    }
+    for (const side of [-1, 1]) {
+      const u = z + side * inner * 0.24
+      const span = inner * 0.4
+      for (const dz of [-1, 1]) {
+        b.block(x1 - 0.42, 1.56, u + (dz * span) / 2, 0.06, 2.58, 0.036, bronze, steel)
+      }
+      for (let shelf = 0; shelf < 3; shelf++) {
+        const sy = 0.64 + shelf * 0.72
+        b.block(x1 - 0.36, sy, u, 0.28, 0.06, span, 0xffffff, pbr.warmOak)
+        b.block(x1 - 0.26, sy - 0.038, u, 0.05, 0.018, span - 0.06, 0xffd392, glow)
+        for (let j = -1; j <= 1; j++) {
+          const lz = u + j * span * 0.3
+          const tone = goods[(i + shelf + j + 2) % goods.length]
+          const tall = j ? 0.24 : 0.32
+          b.block(x1 - 0.35, sy + 0.03 + tall / 2, lz, 0.16, tall, 0.28, tone)
+        }
+      }
+    }
+  }
+
+  // Real Yotsubashi-suji west sidewalk street trees in granite pits with warm uplights
+  for (const [tx, tz] of kitteEastTrees) {
+    b.block(tx, 0.14, tz, 0.94, 0.28, 0.94, 0x5c5954, steel)
+    b.block(tx, 0.29, tz, 0.78, 0.04, 0.78, 0x3b332a)
+    b.dot(tx + 0.28, 0.31, tz + 0.28, 0.12, 0.03, 0.12, 0xffe4aa, glow)
+    b.pipe(tx, 0.28, tz, tx, 2.85, tz, 0.22, 0x57483c)
+    b.pipe(tx, 2.6, tz, tx + 0.38, 3.45, tz - 0.24, 0.11, 0x57483c)
+    b.pipe(tx, 2.7, tz, tx - 0.32, 3.55, tz + 0.28, 0.11, 0x57483c)
+    b.pipe(tx, 2.8, tz, tx + 0.12, 3.7, tz + 0.34, 0.09, 0x57483c)
+    // Multi-lobe organic urban zelkova canopy clusters
+    b.dot(tx, 3.95, tz, 1.95, 1.15, 1.85, 0x335731)
+    b.dot(tx + 0.68, 3.58, tz - 0.48, 1.38, 0.92, 1.32, 0x426a3c)
+    b.dot(tx - 0.58, 3.68, tz + 0.52, 1.32, 0.88, 1.28, 0x2b4b2a)
+    b.dot(tx + 0.28, 4.32, tz + 0.36, 1.18, 0.84, 1.15, 0x4a7342)
+    b.dot(tx - 0.35, 3.42, tz - 0.55, 1.12, 0.78, 1.08, 0x396036)
+  }
+  b.finish(175)
 }
 
 function historicCube(g: T.Group) {
@@ -808,6 +990,7 @@ function retailBox(
 export function kitte(g: T.Group) {
   const b = new Batch(g)
   northWindows(g)
+  eastFacade1f(g)
   historicCube(g)
   information(b)
   signing(b)
