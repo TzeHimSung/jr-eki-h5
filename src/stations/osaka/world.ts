@@ -1615,7 +1615,14 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
   }
 }
 export function enclosure(a: Area) {
-  if (a.style === 'subway' || a.style === 'footbridge' || a.style === 'roofGarden') return
+  if (
+    a.style === 'subway' ||
+    a.style === 'footbridge' ||
+    a.style === 'roofGarden' ||
+    a.style === 'sidewalk' ||
+    (a.y === 0 && a.style === 'deck')
+  )
+    return
   if (a.y === 6 && a.style === 'mall' && a.x0 >= -120 && a.x1 <= 122 && a.z0 >= -104 && a.z1 <= -60) return
   if (
     (a.ring && !['underground', 'paid', 'hall'].includes(a.style)) ||
@@ -1731,6 +1738,9 @@ const expressMarker = places.find((a) => a.id === 'expressCafe')!
 const midoLoopMarker = places.find((a) => a.id === 'midoLoopM2')!
 const ekiMarker = places.find((a) => a.id === 'ekiMarche')!
 const ekiGate = places.find((a) => a.id === 'ekiMarcheGate')!
+const jrBusMarker = places.find((a) => a.id === 'jrBus')!
+const jrBusArrivalEastMarker = places.find((a) => a.id === 'jrBusArrivalEast')!
+const sakurabashiGateMarker = places.find((a) => a.id === 'sakurabashiGate')!
 const tokiGallery = [
   ...areas.filter((a) => a.y === 18 && a.style === 'plaza' && !tokiPlazaPlan.areas.includes(a)),
   ...northRoof.areas.filter((a) => a.y === 18),
@@ -1819,6 +1829,9 @@ export function zone(p: Pos) {
       for (const a of concourseZones) if (contains(a.area,p.x,p.z)) return a.pin
       if (ekiMarchePlan.areas.some((a) => a.y === floor && contains(a, p.x, p.z)))
         return Math.hypot(p.x - ekiGate.x, p.z - ekiGate.z) < 4 ? ekiGate : ekiMarker
+      if (p.x >= -136 && p.x <= 118 && p.z >= -112 && p.z < -82.15)
+        return p.x > 88 ? jrBusArrivalEastMarker : jrBusMarker
+      if (p.x >= -146.5 && p.x < -122 && p.z >= -59 && p.z <= 62) return sakurabashiGateMarker
     }
     if (floor === 12 && atriumLiftPlan.areas.some((a) => a.y === floor && contains(a, p.x, p.z)))
       return bridgeLandmarks[3]

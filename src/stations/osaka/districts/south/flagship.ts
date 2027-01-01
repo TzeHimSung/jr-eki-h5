@@ -17,6 +17,7 @@ import { showcases } from '../interiors/showcases.ts'
 import { shibataSite } from '../east/shibata.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 
 const pi = Math.PI,
   bronze = 0xa07d50,
@@ -73,6 +74,22 @@ function arches(g: T.Group) {
       )
       strip(0, 3.284, 0, w, 0.149, 1.57, 0x51443b, steel)
       strip(0, 3.186, 0, w - 0.07, 0.055, 1.418, 0xffe3bb, glow)
+      drawPortalThreshold(b, {
+        x,
+        y,
+        z,
+        yaw,
+        width: w,
+        doorHeight: 2.62,
+        topHeight: 3.15,
+        depth: 0.34,
+        frameColor: 0x3c342b,
+        accentColor: 0xc8b282,
+        doors: 'open-in',
+        transom: true,
+        mat: true,
+        downlight: true,
+      })
       continue
     }
     const inner = Math.abs(x + 15.27) < 0.03

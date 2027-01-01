@@ -169,17 +169,41 @@ export function roadside(scene: T.Scene, data: UrbanData, lanes: Drive[], materi
     }
   }
   // Painted crosswalks use the complete, sometimes diagonal, surveyed way.
+  // Clip Yotsubashi-suji crossings strictly to the asphalt roadway (x∈[-168.5,-147.3])
+  // and extend the JR Highway Bus Terminal west crossing across the full busway.
   for (const a of data.crosswalks) {
-    const [x, z] = a.points[0],
-      [X, Z] = a.points.at(-1)!
-    const stripes = crosswalkPaint(a.points)
+    let points = a.points
+    let skipCurbs = false
+    let curbPoints: [[number, number], [number, number]] | undefined
+    if (a.id === 'w330561964' || a.id === 'w553431499') {
+      const [x0, z0] = a.points[0],
+        [x1, z1] = a.points.at(-1)!
+      const atX = (tx: number): [number, number] => [tx, z0 + ((tx - x0) / (x1 - x0)) * (z1 - z0)]
+      points = x0 > x1 ? [atX(-147.3), atX(-168.5)] : [atX(-168.5), atX(-147.3)]
+      skipCurbs = a.id === 'w330561964'
+    } else if (a.id === 'w484689300') {
+      points = [
+        [-36, -101.9],
+        [-36, -90.6],
+      ]
+      curbPoints = [
+        [-36, -103.0],
+        [-36, -89.8],
+      ]
+    }
+    const [x, z] = points[0],
+      [X, Z] = points.at(-1)!
+    const stripes = crosswalkPaint(points)
     if (!stripes.length || (x === X && z === Z)) continue
     const width = Math.min(8, Math.max(3.4, a.width + 0.64))
     const b = district((x + X) / 2, (z + Z) / 2)
     for (const p of stripes) b.block(p.x, 0.017, p.z, width, 0.019, 0.426, 0xeeeae3, solid, p.yaw)
+    if (skipCurbs) continue
     for (const end of [0, 1]) {
       const yaw = (end ? stripes.at(-1)! : stripes[0]).yaw
-      const [u, v] = localPoint(end ? X : x, end ? Z : z, yaw, 0, end ? 0.4 : -0.4)
+      const [u, v] = curbPoints
+        ? curbPoints[end]
+        : localPoint(end ? X : x, end ? Z : z, yaw, 0, end ? 0.4 : -0.4)
       b.block(u, 0.022, v, width * 0.77, 0.02, 0.41, 0xe1ae32, solid, yaw)
       for (let j = -6; j <= 6; j++) {
         const [X, Z] = localPoint(u, v, yaw, (j * width) / 17, 0)

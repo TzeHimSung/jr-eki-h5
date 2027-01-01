@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { packSignQuads } from '../../../kit/signage/canvas.ts'
 import { mezzanineFootprints } from '../station/jrMezzanine.ts'
 import { ramps, fareWalls, exposed, platformExits, walkY, type Pos } from '../world.ts'
@@ -116,7 +117,36 @@ const posterThemes = [
 
 function stationPoster(variant: number, width: number, height: number) {
   const [title, sub, topTint, botTint, cityTint] = posterThemes[variant % posterThemes.length]
+  const wide = width > height * 1.25
   return signMaterial(`concourse-poster-${variant % posterThemes.length}-${width.toFixed(2)}`, width, height, (c, w, h) => {
+    if (wide) {
+      // Wide horizontal illuminated display lightbox composition for tall concourse walls
+      c.fillStyle = '#151920'
+      c.fillRect(0, 0, w, h)
+      const sky = c.createLinearGradient(0, 0, w * 0.62, h)
+      sky.addColorStop(0, topTint)
+      sky.addColorStop(1, botTint)
+      c.fillStyle = sky
+      c.fillRect(w * 0.025, h * 0.06, w * 0.54, h * 0.88)
+      c.fillStyle = '#fff2be'
+      c.beginPath()
+      c.arc(w * 0.42, h * 0.34, h * 0.19, 0, 2 * Math.PI)
+      c.fill()
+      c.fillStyle = cityTint
+      for (let i = 0; i < 16; i++) {
+        const barH = (0.14 + ((i * 7 + variant * 3) % 11) * 0.028) * h
+        c.fillRect(w * (0.04 + i * 0.032), h * 0.82 - barH, w * 0.026, barH)
+      }
+      c.fillStyle = '#faf7ee'
+      c.fillRect(w * 0.585, h * 0.06, w * 0.39, h * 0.88)
+      drawJrMonogram(c, w * 0.635, h * 0.145, h / 460)
+      label(c, 'JR WEST', w * 0.945, h * 0.2, h * 0.09, JR.jrBlue, 760, 'right')
+      c.fillStyle = '#d6cfc0'
+      c.fillRect(w * 0.615, h * 0.31, w * 0.33, 3)
+      label(c, title, w * 0.78, h * 0.54, h * 0.155, '#172838', 780, 'center', w * 0.35)
+      label(c, sub, w * 0.78, h * 0.74, h * 0.082, '#3d5160', 620, 'center', w * 0.35)
+      return
+    }
     c.fillStyle = '#fffdf4'
     c.fillRect(0, 0, w, h)
     drawJrMonogram(c, w * 0.075, h * 0.055, w / 520)
@@ -138,37 +168,82 @@ function stationPoster(variant: number, width: number, height: number) {
     }
     label(c, title, w / 2, h * 0.855, w * 0.091, '#172b3d', 730, 'center', w * 0.9)
     label(c, sub, w / 2, h * 0.94, w * 0.039, '#405665', 600, 'center', w * 0.9)
-  }, { theme: 'jrWhite', role: 'fare-vitrine', texts: [title, sub, 'JR WEST'], pxPerMeter: 320 })
+  }, { theme: 'jrWhite', role: 'fare-vitrine', texts: [title, sub, 'JR WEST'], pxPerMeter: wide ? 240 : 320 })
 }
 
 function concourseLining(b: Batch, x: number, z: number, yaw: number, len: number, h: number) {
+  const { flamedGranite, honedMarble, paintedSteel } = jrPbr()
   const bays = Math.round(len / 2.4), pitch = len / bays
   const at = (u: number, v: number) => localPoint(x, z, yaw, u, v)
   const tall = h >= 3.4
-  const dadoH = tall ? 0.94 : 0.28
-  // Keep every architectural layer strictly inside ±176 mm (within the 180 mm clearance spec)
-  // while breaking up the 97 m viaduct wall with granite wainscoting, travertine pilasters & backlit vitrines.
-  b.block(x, h / 2, z, len, h - 0.04, 0.222, 0x393835, steel, yaw)
-  b.block(x, dadoH / 2, z, len - 0.012, dadoH, 0.3, 0x52504e, westGreyStoneMaterial(), yaw)
-  b.block(x, h - 0.17, z, len - 0.024, 0.34, 0.298, 0x443c36, steel, yaw)
+  const plinthH = 0.24
+  const dadoH = tall ? 0.96 : 0.28
+  const fasciaH = tall ? 0.36 : 0.34
+  const panelH = h - dadoH - fasciaH
+  // Keep every architectural layer strictly inside ±176 mm (within the 180 mm bumper envelope)
+  // while elevating the 97 m Sakurabashi West east wall with charcoal granite plinth & wainscot belt,
+  // warm travertine twin-fluted pilasters at ~5 m pitch, top cove wash & wide horizontal lightboxes.
+  b.block(x, h / 2, z, len, h - 0.04, 0.222, 0x2f3134, steel, yaw)
+  // Dark charcoal flamed-granite base plinth (half-depth 0.156 m, meets >= 0.149 m at y = 0.14)
+  b.block(x, plinthH / 2, z, len - 0.012, plinthH, 0.312, 0x2e3135, flamedGranite, yaw)
+  if (tall) {
+    // Charcoal granite wainscot dado + sculpted chair-rail belt below bumper pipe
+    b.block(x, plinthH + (dadoH - plinthH) / 2, z, len - 0.012, dadoH - plinthH, 0.296, 0x45484c, flamedGranite, yaw)
+    b.block(x, dadoH - 0.025, z, len - 0.014, 0.052, 0.314, 0x2a2d32, steel, yaw)
+  } else {
+    b.block(x, dadoH / 2, z, len - 0.012, dadoH, 0.304, 0x484a4c, westGreyStoneMaterial(), yaw)
+  }
+  // Dark-charcoal ceiling fascia & brushed-aluminum shadow reveal
+  b.block(x, h - fasciaH / 2, z, len - 0.02, fasciaH, 0.304, 0x2f3338, paintedSteel, yaw)
+  b.block(x, h - fasciaH + 0.018, z, len - 0.024, 0.032, 0.318, 0x9aa0a4, steel, yaw)
+
   for (let i = 0; i < bays; i++) {
     const u = (i + 0.5) * pitch - len / 2
     const [X, Z] = at(u, 0)
-    const panelH = h - dadoH - 0.36
-    b.block(X, dadoH + panelH / 2, Z, pitch - 0.026, panelH, 0.26, i % 3 ? 0xe4dfd5 : 0xdcd7cd, satin, yaw)
-    // Rhythmic travertine structural pilaster every 2 bays (~4.8 m) matching the 5 m viaduct grid
+    b.block(
+      X,
+      dadoH + panelH / 2,
+      Z,
+      pitch - 0.026,
+      panelH,
+      0.264,
+      tall ? (i % 2 ? 0xe4ddd0 : 0xddd6c8) : i % 3 ? 0xe4dfd5 : 0xdcd7cd,
+      tall ? honedMarble : satin,
+      yaw,
+    )
+    // Horizontal stone joint reveals on tall travertine walls
+    if (tall) {
+      for (const jy of [dadoH + panelH * 0.33, dadoH + panelH * 0.67]) {
+        b.block(X, jy, Z, pitch - 0.022, 0.016, 0.27, 0xb8b0a2, steel, yaw)
+      }
+    }
+    // Warm beige travertine twin-fluted structural pilasters at ~4.8-5.0 m pitch
     if (tall && i > 0 && i % 2 === 0) {
-      const [px, pz] = at(i * pitch - len / 2, 0)
-      b.block(px, dadoH + panelH / 2, pz, 0.32, panelH + 0.01, 0.288, 0xd4cab7, westGreyStoneMaterial(), yaw)
+      const pu = i * pitch - len / 2
+      const [px, pz] = at(pu, 0)
+      // Base pilaster pier + charcoal granite dado block
+      b.block(px, plinthH + (dadoH - plinthH) / 2, pz, 0.48, dadoH - plinthH + 0.02, 0.318, 0x34373c, flamedGranite, yaw)
+      b.block(px, dadoH + panelH / 2, pz, 0.46, panelH + 0.01, 0.296, 0xd8ceb9, honedMarble, yaw)
+      // Twin projecting vertical travertine flutes (half-depth 0.162 m <= 0.176 m) with central dark shadow flute
+      for (const fs of [-1, 1]) {
+        const [fx, fz] = at(pu + fs * 0.125, 0)
+        b.block(fx, dadoH + panelH / 2, fz, 0.12, panelH - 0.08, 0.324, 0xe5dcc9, honedMarble, yaw)
+      }
+      b.block(px, dadoH + panelH / 2, pz, 0.056, panelH - 0.08, 0.304, 0x3c3a37, steel, yaw)
+      // Brushed stainless pilaster capital collar beneath the top fascia
+      b.block(px, h - fasciaH - 0.045, pz, 0.5, 0.086, 0.328, 0xa8aeb2, steel, yaw)
     }
   }
-  const posterW = tall ? 1.36 : 0.86
-  const posterH = tall ? 1.84 : 1.16
-  const posterY = tall ? 2.04 : 1.747
-  const minSpacing = tall ? 7.2 : 9
+
+  const posterW = tall ? 2.76 : 0.86
+  const posterH = tall ? 1.44 : 1.16
+  const posterY = tall ? 2.26 : 1.747
+  const minSpacing = tall ? 9.0 : 9
   for (const side of [-1, 1]) {
-    const [X, Z] = at(0, side * 0.152)
-    b.block(X, h - 0.316, Z, len - 0.09, 0.035, 0.026, 0xffedc6, glow, yaw)
+    // Subtle top cove wash light tucked cleanly below the fascia lip (outer reach 0.163 m <= 0.176 m)
+    const [X, Z] = at(0, side * 0.151)
+    b.block(X, h - fasciaH - 0.022, Z, len - 0.09, 0.032, 0.024, 0xffebc2, glow, yaw)
+    // Continuous brushed stainless bumper rail at y = 0.96 (outer reach 0.176 m, satisfies [0.164, 0.1801])
     const [ax, az] = at(-len / 2 + 0.16, side * 0.151)
     const [bx, bz] = at(len / 2 - 0.16, side * 0.151)
     b.pipe(ax, 0.96, az, bx, 0.96, bz, 0.05, steelGray, steel)
@@ -176,23 +251,47 @@ function concourseLining(b: Batch, x: number, z: number, yaw: number, len: numbe
     // lockers, adjoining shops or the platform stairs.
     let last = -Infinity
     let count = 0
-    for (let i = 0; i < bays; i++) {
-      const u = (i + 0.5) * pitch - len / 2
-      if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < minSpacing) continue
-      if (![-0.6, 0, 0.6].every(offset => {
-        const [a, c] = at(u + offset, side * 0.74)
-        return walkY(a, 0, c, 0.31) === 0
-      })) continue
-      last = u
-      const [fx, fz] = at(u, side * 0.136)
-      const [px, pz] = at(u, side * 0.162)
-      b.block(fx, posterY, fz, posterW + 0.12, posterH + 0.12, 0.022, 0x3b3631, steel, yaw)
-      for (const s of [-1, 1]) {
-        const [a, c] = at(u + s * (posterW / 2 + 0.036), side * 0.16)
-        b.block(a, posterY, c, 0.048, posterH + 0.1, 0.034, steelGray, steel, yaw)
-        b.block(px, posterY + s * (posterH / 2 + 0.036), pz, posterW + 0.01, 0.048, 0.034, steelGray, steel, yaw)
+    if (tall) {
+      // Center wide horizontal lightboxes cleanly midway between ~5 m twin-fluted pilasters
+      for (let i = 1; i < bays; i += 2) {
+        const u = i * pitch - len / 2
+        if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < minSpacing) continue
+        if (![-1.1, 0, 1.1].every(offset => {
+          const [a, c] = at(u + offset, side * 0.74)
+          return walkY(a, 0, c, 0.31) === 0
+        })) continue
+        last = u
+        const [fx, fz] = at(u, side * 0.146)
+        const [px, pz] = at(u, side * 0.164)
+        // Dark anodized aluminum outer lightbox housing (reach 0.164 m) + crisp inner trim (reach 0.172 m)
+        b.block(fx, posterY, fz, posterW + 0.18, posterH + 0.18, 0.036, 0x22262b, steel, yaw)
+        for (const s of [-1, 1]) {
+          const [a, c] = at(u + s * (posterW / 2 + 0.048), side * 0.16)
+          b.block(a, posterY, c, 0.056, posterH + 0.12, 0.024, 0x3a4046, steel, yaw)
+          b.block(px, posterY + s * (posterH / 2 + 0.048), pz, posterW + 0.04, 0.056, 0.022, 0x3a4046, steel, yaw)
+          b.block(px, posterY + s * (posterH / 2 + 0.012), pz, posterW - 0.04, 0.016, 0.012, 0xffefcc, glow, yaw)
+        }
+        b.wall(px, posterY, pz, posterW, posterH, yaw + (side < 0 ? Math.PI : 0), stationPoster(count++, posterW, posterH))
       }
-      b.wall(px, posterY, pz, posterW, posterH, yaw + (side < 0 ? Math.PI : 0), stationPoster(count++, posterW, posterH))
+    } else {
+      for (let i = 0; i < bays; i++) {
+        const u = (i + 0.5) * pitch - len / 2
+        if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < minSpacing) continue
+        if (![-0.6, 0, 0.6].every(offset => {
+          const [a, c] = at(u + offset, side * 0.74)
+          return walkY(a, 0, c, 0.31) === 0
+        })) continue
+        last = u
+        const [fx, fz] = at(u, side * 0.136)
+        const [px, pz] = at(u, side * 0.162)
+        b.block(fx, posterY, fz, posterW + 0.12, posterH + 0.12, 0.022, 0x3b3631, steel, yaw)
+        for (const s of [-1, 1]) {
+          const [a, c] = at(u + s * (posterW / 2 + 0.036), side * 0.16)
+          b.block(a, posterY, c, 0.048, posterH + 0.1, 0.034, steelGray, steel, yaw)
+          b.block(px, posterY + s * (posterH / 2 + 0.036), pz, posterW + 0.01, 0.048, 0.034, steelGray, steel, yaw)
+        }
+        b.wall(px, posterY, pz, posterW, posterH, yaw + (side < 0 ? Math.PI : 0), stationPoster(count++, posterW, posterH))
+      }
     }
   }
 }

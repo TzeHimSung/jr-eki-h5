@@ -48,6 +48,22 @@ export function opening(r, a = 0, b = r.length, w = r.w) {
   ]
 }
 
+function snapPoly(poly, scale = 1e6) {
+  return poly.map((p) => p.map((ring) => ring.map(([x, z]) => [Math.round(x * scale) / scale, Math.round(z * scale) / scale])))
+}
+
+function safePairUnion(a, b) {
+  try {
+    return pc.union(a, b)
+  } catch {
+    try {
+      return pc.union(b, a)
+    } catch {
+      return pc.union(snapPoly(a), snapPoly(b))
+    }
+  }
+}
+
 export function union(polys) {
   if (!polys.length) return []
   try {
@@ -59,7 +75,7 @@ export function union(polys) {
     while (cur.length > 1) {
       const next = []
       for (let i = 0; i < cur.length; i += 2) {
-        next.push(i + 1 < cur.length ? pc.union(cur[i], cur[i + 1]) : cur[i])
+        next.push(i + 1 < cur.length ? safePairUnion(cur[i], cur[i + 1]) : cur[i])
       }
       cur = next
     }

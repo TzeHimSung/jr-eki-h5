@@ -675,8 +675,8 @@ export function northHallWestSigns(b: Batch) {
   const ceilingY = 3.995
   // The +X face is read heading west. At the two kerbs point north
   // towards the crossing; don't send pedestrians into Yotsubashi-suji.
-  for (const x of [-172, -148, -112, -71.7]) {
-    const west = x === -148 ? 'right' : x === -172 ? 'upRight' : 'up'
+  for (const x of [-172, -143.5, -112, -71.7]) {
+    const west = x === -143.5 ? 'right' : x === -172 ? 'upRight' : 'up'
     const east = x === -172 ? 'left' : 'up'
     const lucua = x === -71.7 ? 'left' : east
     const eki = x === -71.7 ? 'upRight' : east

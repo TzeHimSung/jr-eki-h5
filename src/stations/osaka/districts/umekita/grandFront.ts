@@ -11,6 +11,7 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { doubleBanner, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import {
   approachPosts,
@@ -113,6 +114,24 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     // (y = 33.0) so North 9F West Terrace views of Umeda Sky Building & Grand Green stay open!
     top = north ? 33.0 : GFO_ENVELOPE_TOP.south,
     spandrels = north ? GFO_NORTH_SPANDREL_LEVELS : GFO_SOUTH_SPANDREL_LEVELS
+  const portalExtSign = umedaFaceMaterial(
+    {
+      jp: 'GRAND FRONT OSAKA',
+      en: north ? 'NORTH BUILDING' : 'SOUTH BUILDING',
+      align: 'center',
+    },
+    4.6,
+    0.44,
+    'grandFront',
+    north ? 'Grand Front North portal fascia exterior' : 'Grand Front South portal fascia exterior',
+  )
+  const portalIntSign = umedaFaceMaterial(
+    { jp: '出口  EXIT', en: 'GRAND FRONT OSAKA', align: 'center' },
+    4.6,
+    0.44,
+    'grandFront',
+    north ? 'Grand Front North portal fascia interior' : 'Grand Front South portal fascia interior',
+  )
   for (const { site: anchor, y, x, z, yaw, length: w, open, jambs, edge } of perimeter) {
     if (site !== anchor) continue
     const at = (u: number, depth: number) => localPoint(x, z, yaw, u, depth)
@@ -135,6 +154,45 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
       for (let j = -w / 2 + 0.07; j < w / 2; j += 1.64) segment(j, 0, y + 2.76, 0.112, 5.6, 0.124, fin, steel)
     } else {
       for (const side of jambs) segment(side * (w / 2 - 0.11), 0, y + 2.87, 0.21, 5.73, 0.23, fin, steel)
+      const isSouthBridgeMouth = !north && y === 6 && edge === 0
+      // South 2F Edge 0 spans [-5.8, 33.4] (39.2 m), with [13.6, 33.4] glazed by southEastGlaze.
+      // Keep the full open pedestrian deck span [-5.64, 13.56] 100% open (no doors / no mat).
+      let u0 = -w / 2 + (jambs.includes(-1) ? 0.23 : 0.16)
+      let u1 = w / 2 - (jambs.includes(1) ? 0.23 : 0.2)
+      if (isSouthBridgeMouth) {
+        u0 = -w / 2 + 0.16
+        u1 = southEastGlaze.u0 - x - 0.04
+      }
+      const portalW = u1 - u0
+      const uCenter = (u0 + u1) * 0.5
+      const [px, pz] = at(uCenter, 0)
+      drawPortalThreshold(b, {
+        x: px,
+        y,
+        z: pz,
+        yaw,
+        width: portalW,
+        doorHeight: isSouthBridgeMouth ? 3.35 : 3.15,
+        topHeight: 5.37,
+        frameColor: 0x2a2d32,
+        accentColor: 0xc2b9a7,
+        depth: 0.34,
+        doors: isSouthBridgeMouth ? 'none' : 'open-in',
+        jambs: isSouthBridgeMouth ? [1] : jambs,
+        doorLeafDepth: 0.88,
+        transom: true,
+        headerBand: 0.56,
+        headerColor: 0x26292e,
+        mat: !isSouthBridgeMouth,
+        matSide: -1,
+        downlight: true,
+      })
+      if (portalW >= 5.2) {
+        const [ex, ez] = localPoint(px, pz, yaw, 0, 0.176)
+        const [ix, iz] = localPoint(px, pz, yaw, 0, -0.176)
+        b.wall(ex, y + 5.09, ez, 4.6, 0.44, yaw, portalExtSign)
+        b.wall(ix, y + 5.09, iz, 4.6, 0.44, yaw + Math.PI, portalIntSign)
+      }
     }
     segment(0, 0, y + 5.73, w + 0.16, 0.53, 0.43, fin, steel)
     segment(0, 0, y + 5.42, w + 0.068, 0.073, 0.46, warm, glow)

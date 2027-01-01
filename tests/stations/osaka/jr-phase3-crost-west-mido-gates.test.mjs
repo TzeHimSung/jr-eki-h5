@@ -654,7 +654,7 @@ test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62
   assert.equal(raycast(scene, [147.8, 4.7, -76.5], [0, 1, 0], 1.13).length, 0)
 
   const signs = scene.getObjectByName('1F North Hall West Wayfinding Signs')
-  for (const x of [-172, -148, -112, -71.7]) {
+  for (const x of [-172, -143.5, -112, -71.7]) {
     tickHalls(0, { x, y: 0, z: -66.2 })
     for (const side of [1, -1]) {
       const face = raycast(signs, [x + side, 3.15, -66.2], [-side, 0, 0], 1)[0]
@@ -664,6 +664,8 @@ test('Phase 3 Midosuji, South Gate, Face Gates, 2F Atrium, Lift U, Escalator #62
     }
     assert.equal(raycast(signs, [x + 1, 2.75, -66.2], [-1, 0, 0], 2).length, 0)
   }
+  // Yotsubashi-suji 4 traffic lanes (-169..-146.1) stay clear of overhead wayfinding signs
+  assert.equal(raycast(signs, [-147, 3.15, -66.2], [-1, 0, 0], 20).length, 0, 'northHallWestSigns must not overhang Yotsubashi-suji traffic lanes')
 
   // 1F North Hall closed porcelain soffit check (raycast upward at west & east North Hall)
   for (const [x, z] of [

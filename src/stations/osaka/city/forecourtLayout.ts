@@ -279,8 +279,66 @@ g.passage(
   ],
   6,
 )
+export const SAKURA_ENCLOSURE_HEIGHT = 4.05
+
+export type SakuraEnclosureWall = {
+  readonly id: string
+  readonly kind: 'southClerestory' | 'southReturn' | 'westPier'
+  readonly x: number
+  readonly z: number
+  readonly width: number
+  readonly depth: number
+  readonly yaw: number
+  readonly height: number
+}
+
+export type SakuraEnclosurePortal = {
+  readonly id: 'westTaxiExit' | 'mainTaxiExit' | 'westPortal1' | 'westPortal2'
+  readonly x: number
+  readonly z: number
+  readonly yaw: number
+  readonly width: number
+  readonly doorHeight: number
+  readonly topHeight: number
+  readonly headerBand: number
+  readonly depth: number
+}
+
+// Solid full-height (0..4.05 m) Sakurabashi South & West architectural enclosure walls.
+// Verified roadClear > 0 north of service roads w1306069557 / w553268884, leaving
+// groundLockerH12 (-114.26, 61.65) and all 5 ground exits 100% open.
+const returnAngle = Math.atan2(62.96 - 63.71, -113.15 - -114.95)
+export const sakuraEnclosureWalls: readonly SakuraEnclosureWall[] = [
+  // SW south enclosure wall: x in [-138.22, -130.0], z in [60.78, 61.22] (roadClear >= 0.18 m)
+  { id: 'sakuraSouthWest', kind: 'southClerestory', x: -134.11, z: 61.0, width: 8.22, depth: 0.44, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+  // B1-stair south enclosure wall: x in [-121.8, -114.95], z in [61.26, 61.66] (1.62 m south of B1 stair head, roadClear >= 0.18 m)
+  { id: 'sakuraSouthStair', kind: 'southClerestory', x: -118.375, z: 61.46, width: 6.85, depth: 0.4, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+  // Short north-south return west of Locker H-12 aisle: x in [-115.10, -114.80], z in [61.46, 62.96]
+  { id: 'sakuraSouthReturnNS', kind: 'southReturn', x: -114.95, z: 62.21, width: 0.3, depth: 1.5, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+  // Angled return closing behind Locker H-12 alcove from (-114.95, 62.96) to taxiShelter backing (-113.15, 63.71)
+  { id: 'sakuraSouthReturnAngled', kind: 'southReturn', x: -114.05, z: 63.335, width: 2.04, depth: 0.14, yaw: returnAngle, height: SAKURA_ENCLOSURE_HEIGHT },
+  // West entrance portal piers along x = -138.0 (thickness 0.44 m -> x in [-138.22, -137.78])
+  { id: 'sakuraWestNorthPier', kind: 'westPier', x: -138.0, z: 38.4, width: 0.44, depth: 2.8, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+  { id: 'sakuraWestCenterPier', kind: 'westPier', x: -138.0, z: 47.8, width: 0.44, depth: 3.2, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+  { id: 'sakuraWestSouthPier', kind: 'westPier', x: -138.0, z: 58.91, width: 0.44, depth: 4.62, yaw: 0, height: SAKURA_ENCLOSURE_HEIGHT },
+]
+
+// Open ground-level architectural portal openings (ZERO floor collision blocks).
+// yaw = -Math.PI/2 on x = -138.0 aligns local -v toward +X (Sakurabashi interior) so open-in leaves park inside.
+export const sakuraEnclosurePortals: readonly SakuraEnclosurePortal[] = [
+  { id: 'westTaxiExit', x: -125.9, z: 61.23, yaw: 0, width: 8.2, doorHeight: 2.95, topHeight: SAKURA_ENCLOSURE_HEIGHT, headerBand: 0.56, depth: 0.38 },
+  { id: 'mainTaxiExit', x: -79.65, z: 63.71, yaw: 0, width: 5.7, doorHeight: 2.95, topHeight: SAKURA_ENCLOSURE_HEIGHT, headerBand: 0.56, depth: 0.34 },
+  { id: 'westPortal1', x: -138.0, z: 43.0, yaw: -Math.PI / 2, width: 6.4, doorHeight: 2.95, topHeight: SAKURA_ENCLOSURE_HEIGHT, headerBand: 0.62, depth: 0.44 },
+  { id: 'westPortal2', x: -138.0, z: 53.0, yaw: -Math.PI / 2, width: 7.2, doorHeight: 2.95, topHeight: SAKURA_ENCLOSURE_HEIGHT, headerBand: 0.62, depth: 0.44 },
+]
+
 export const taxiShelter = { x: -95, z: 62, pitch: 5, glassZ: 63.71, depth: 4.42, height: 3.43 }
-g.block(0, taxiShelter.x - taxiShelter.pitch / 2, taxiShelter.glassZ, taxiShelter.pitch * 6 - 0.1, 0.13, 0, 2.72)
+// Full-height (4.05 m) backing wall spanning [-113.15, -82.55] at z = 63.71, joining the H-12 return with zero gap
+// while keeping the Main Taxi Stand exit [-82.5, -76.8] and x in [-73.94, -59.0] completely open.
+g.block(0, -97.85, taxiShelter.glassZ, 30.6, 0.13, 0, SAKURA_ENCLOSURE_HEIGHT)
+for (const wall of sakuraEnclosureWalls) {
+  g.block(0, wall.x, wall.z, wall.width, wall.depth, wall.yaw, wall.height)
+}
 // Exterior low greenery planter box behind G-1..G-2 windbreak glazing (locker_g_sakura.jpg).
 g.block(0, taxiShelter.x + taxiShelter.pitch, taxiShelter.glassZ + 0.38, taxiShelter.pitch - 0.28, 0.58, 0, 1.08)
 g.lane(0, -120, 57, -69, 57, 7)

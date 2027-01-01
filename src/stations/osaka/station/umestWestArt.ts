@@ -867,8 +867,9 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
   for (let z = -39.5; z <= 39.5; z += 3.0) {
     b.block(-170.44, 0.01, z, 2.74, 3.0, 1, 0xffffff, terraTile, 0, -pi / 2, 0, tileGeo)
   }
-  // Yellow tactile guidance strip down the center of the terracotta UMEST sidewalk (x=-170.35)
-  b.block(-170.35, 0.019, 0.5, 0.34, 0.018, 83.5, 0xeee929, jrPbr().tactilePbr)
+  // Yellow tactile guidance strip down the center of the terracotta UMEST sidewalk (x=-170.35),
+  // terminating flush at the (-170.35, 42.9) crosswalk junction pad (z = 42.60).
+  b.block(-170.35, 0.019, (-41.25 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -41.25, 0xeee929, jrPbr().tactilePbr)
 
   // Only the blank service gap remains opaque between HUB and Kukuru.
   const pub = eastTenants.find(t=>t.code==='203')!
@@ -1023,12 +1024,57 @@ function drawWestSakurabashiViaductZone(b: Batch) {
     b.block(sx, 3.82, -6.0, 0.32, 0.28, 102.0, 0x282d34, steel)
   }
 
-  // Crisp vertical matte-aluminum valance panels along South (z=45.4) & North (z=-59.0) viaduct portals
-  // (matches 1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp top-left aluminum facade plates!)
-  for (const vz of [45.45, -59.0]) {
-    for (let px = -168.0; px <= -147.5; px += 1.65) {
-      b.block(px, 3.74, vz, 1.48, 0.56, 0.14, 0xd4d7d9, steel)
+  // Crisp vertical matte-aluminum valance panels along South (z=45.45) & refined North (z=-59.0)
+  // viaduct portals (matches 1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp aluminum facade plates).
+  for (let px = -168.0; px <= -147.5; px += 1.65) {
+    b.block(px, 3.74, 45.45, 1.48, 0.56, 0.14, 0xd4d7d9, steel)
+  }
+  // Refined z = -59.0 viaduct north aluminum edge fascia: continuous dark-steel backing transom
+  // curb-to-curb [-169.1, -146.0] + aligned brushed-aluminum modular cassettes + top/bottom coping.
+  {
+    const { paintedSteel } = jrPbr()
+    const nx0 = -169.1, nx1 = -146.0
+    const nw = nx1 - nx0, ncx = (nx0 + nx1) * 0.5
+    b.block(ncx, 3.83, -59.0, nw, 0.44, 0.24, 0x2e333a, paintedSteel)
+    b.block(ncx, 4.06, -59.06, nw + 0.04, 0.052, 0.28, 0x8c9298, steel)
+    b.block(ncx, 3.51, -59.06, nw + 0.04, 0.048, 0.26, 0x8c9298, steel)
+    const panels = 14
+    const pStep = (nw - 0.24) / panels
+    for (let i = 0; i < panels; i++) {
+      const px = nx0 + 0.12 + (i + 0.5) * pStep
+      b.block(px, 3.785, -59.13, pStep - 0.06, 0.52, 0.08, 0xd6d9db, paintedSteel)
     }
+  }
+
+  // Clean steel/aluminum transition fascia beams where the 4.05 m West concourse meets the taller
+  // 5.2 m canopies at INOGATE (z = -60) and KITTE (z = 46..50.7) so no raw height step is exposed.
+  {
+    const { paintedSteel } = jrPbr()
+    // INOGATE z = -60 open height-step spans (x in [-232.0, -225.03] & [-211.45, -181.27], y = 3.98..5.34 m)
+    for (const [x0, x1] of [
+      [-232.0, -225.03],
+      [-211.45, -181.27],
+    ] as const) {
+      const sw = x1 - x0, scx = (x0 + x1) * 0.5
+      b.block(scx, 4.66, -60.0, sw, 1.36, 0.24, 0x32363c, paintedSteel)
+      b.block(scx, 4.01, -60.0, sw + 0.02, 0.056, 0.28, 0xadb3b8, steel)
+      b.block(scx, 4.66, -60.0, sw + 0.01, 0.028, 0.26, 0x22252a, steel)
+      b.block(scx, 5.31, -60.0, sw + 0.02, 0.056, 0.28, 0xadb3b8, steel)
+      b.block(scx, 3.975, -60.0, sw - 0.16, 0.018, 0.06, 0xffeccf, glow)
+    }
+    // KITTE z = 46..50.7 transition spandrels on west (x = -232.0) and east (x = -180.0) edges (y = 4.00..5.26 m)
+    for (const sx of [-232.02, -179.98]) {
+      b.block(sx, 4.63, 48.35, 0.24, 1.26, 4.74, 0x34383e, paintedSteel)
+      b.block(sx, 4.02, 48.35, 0.28, 0.052, 4.78, 0xadb3b8, steel)
+      b.block(sx, 4.64, 48.35, 0.26, 0.026, 4.76, 0x23262b, steel)
+      b.block(sx, 5.24, 48.35, 0.28, 0.052, 4.78, 0xadb3b8, steel)
+    }
+    // North roof-step closure beam tucked cleanly behind KITTE's 5.20 m canopy edge (z = 48.26, y = 4.02..5.14 m)
+    // plus crisp soffit threshold molding at z = 46.0 marking West Gate -> KITTE vestibule.
+    b.block(-206.0, 4.58, 48.28, 51.8, 1.12, 0.18, 0x34383e, paintedSteel)
+    b.block(-206.0, 4.04, 48.28, 51.84, 0.048, 0.22, 0xadb3b8, steel)
+    b.block(-206.0, 4.03, 46.0, 52.0, 0.14, 0.18, 0x363b42, paintedSteel)
+    b.block(-206.0, 3.955, 46.0, 52.0, 0.028, 0.2, 0xb2b7bc, steel)
   }
 
   // 2. Architectural Concrete Viaduct Bridge-Pier Array with Protective Plinths (12 piers)
@@ -1268,14 +1314,43 @@ function drawWestSakurabashiViaductZone(b: Batch) {
   }
 
   // 7. Crisp Pedestrian Path Delineation & Tactile Links Connecting West Gate <-> Sakurabashi
-  //    Flush charcoal paving borders & yellow tactile path along south passage z=42.9
-  for (const dz of [-1.75, 1.75]) {
-    b.block(-185.0, 0.008, 42.9 + dz, 29.0, 0.008, 0.24, 0x33373e)
-    b.block(-134.5, 0.008, 42.9 + dz, 23.0, 0.008, 0.24, 0x33373e)
+  //    Flush charcoal paving borders & yellow tactile path along south passage z = 42.9,
+  //    cleanly segmented around the (-144.2, 42.9) T-junction, (-132.0, 42.9) Sakurabashi spine,
+  //    and (-170.35, 42.9) UMEST sidewalk with zero vertical overlap or protruding blocks.
+  const tactileMat = jrPbr().tactilePbr
+  const tactileJunctionPad = (jx: number, jz: number) => {
+    b.block(jx, 0.019, jz, 0.6, 0.018, 0.6, 0xeee929, tactileMat)
+    for (let si = -2; si <= 2; si++) {
+      for (let sj = -2; sj <= 2; sj++) {
+        b.block(jx + si * 0.1, 0.032, jz + sj * 0.1, 0.032, 0.008, 0.032, 0xffff56, tactileMat)
+      }
+    }
   }
-  b.block(-185.2, 0.019, 42.9, 29.4, 0.018, 0.34, 0xeee929, jrPbr().tactilePbr)
-  b.block(-134.5, 0.019, 42.9, 23.0, 0.018, 0.34, 0xeee929, jrPbr().tactilePbr)
-  b.block(-144.2, 0.019, -5.0, 0.34, 0.018, 95.0, 0xeee929, jrPbr().tactilePbr)
+  const hBorder = (x0: number, x1: number, bz: number) => {
+    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.008, bz, x1 - x0, 0.008, 0.24, 0x33373e)
+  }
+  const hTactile = (x0: number, x1: number, tz: number) => {
+    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.019, tz, x1 - x0, 0.018, 0.34, 0xeee929, tactileMat)
+  }
+  // West side (x in [-199.9, -169.61]): break borders cleanly at UMEST sidewalk spine x = -170.35
+  hBorder(-199.5, -170.58, 42.9 - 1.75)
+  hBorder(-199.5, -170.58, 42.9 + 1.75)
+  hTactile(-199.9, -170.65, 42.9)
+  tactileJunctionPad(-170.35, 42.9)
+  hTactile(-170.05, -169.61, 42.9)
+  // East side (x in [-146.49, -123.0]): break north border at x = -144.2 & -132.0, south border at -132.0
+  hBorder(-146.0, -144.45, 42.9 - 1.75)
+  hBorder(-143.95, -132.24, 42.9 - 1.75)
+  hBorder(-131.76, -123.0, 42.9 - 1.75)
+  hBorder(-146.0, -132.24, 42.9 + 1.75)
+  hBorder(-131.76, -123.0, 42.9 + 1.75)
+  // Flush T-junction warning pad at (-144.2, 42.9) joining east crosswalk apron (-146.49),
+  // north-south sidewalk strip (z in [-52.5, 42.60]), and Sakurabashi entry cleanly without overlap
+  tactileJunctionPad(-144.2, 42.9)
+  hTactile(-146.49, -144.5, 42.9)
+  hTactile(-143.9, -132.2, 42.9)
+  hTactile(-131.8, -123.0, 42.9)
+  b.block(-144.2, 0.019, (-52.5 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -52.5, 0xeee929, tactileMat)
 }
 
 export function umestWestArt(scene: T.Scene) {

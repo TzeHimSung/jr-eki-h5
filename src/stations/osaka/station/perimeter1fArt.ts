@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, contact, glass, glow, label, solid, steel, steelGray, warm } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { ARCH_GLASS_COLOR, archGlass, frostedBandMat } from './portalKit.ts'
 import { random } from '../../../core/random.ts'
 import { localPoint, type Point, type Pos } from '../../../core/world.ts'
 import { lightPool, stone, streetTree } from '../city/forecourtGarden.ts'
@@ -13,7 +14,7 @@ import { bollards, southPerimeterArt } from './southPerimeterArt.ts'
 import { westPerimeterArt } from './westPerimeterArt.ts'
 import {
   apronBeds, apronRails, corridorBins, southBenches, taxiLamps, taxiRails,
-  northBenches, bins, boardingRails, boardingZ, carillonPiers, directories, greenPlacePiers,
+  northBenches, bins, boardingRails, boardingZ, carillonPiers, directories, glazedRails, greenPlacePiers,
   carillonBeds, carillonRails, carillonTotem, cityBeds, cityBins, cityLamps, cityRails,
   northColumns, northCurbZ, northRails, perimeterLamps, planters, skywalkPiers,
   inogateBeds, inogateLamps, inogateRails, islandBeds, kitteBeds, kittePosts, westBins,
@@ -90,7 +91,10 @@ function terminalStructure(b: Batch) {
       }
     }
   }
-  for (const { x, width } of northRails) {
+  const glazedNorth = new Set(glazedRails)
+  for (const r of northRails) {
+    if (glazedNorth.has(r)) continue
+    const { x, width } = r
     const z = northCurbZ, n = Math.ceil(width / 1.91), step = width / n
     for (const h of [0.178, 0.939, 1.033])
       b.pipe(x - width / 2, h, z, x + width / 2, h, z, h > 1 ? 0.071 : 0.042, black, steel)
@@ -247,12 +251,20 @@ function squarePaving(b: Batch) {
 }
 
 function roadside(b: Batch, sections: typeof cityRails, finish = 0x3f3732) {
+  const railGlass = archGlass()
+  const fritBand = frostedBandMat()
   for (const { x, z, width, yaw, glazed } of sections) {
     const metal = glazed ? steelGray : finish
     const count = Math.ceil(width / 1.82), step = (width - 0.096) / count
     b.block(x, 1.034, z, width, 0.076, glazed ? 0.132 : 0.097, metal, steel, yaw)
-    b.block(x, 0.194, z, width, 0.052, 0.072, metal, steel, yaw)
-    if (!glazed) b.block(x, 0.644, z, width, 0.044, 0.048, metal, steel, yaw)
+    if (glazed) {
+      // Grounded extruded dark aluminum base channel + brushed gasket cap seated on curb
+      b.block(x, 0.055, z, width, 0.11, 0.114, 0x2c3035, steel, yaw)
+      b.block(x, 0.12, z, width - 0.02, 0.02, 0.122, steelGray, steel, yaw)
+    } else {
+      b.block(x, 0.194, z, width, 0.052, 0.072, metal, steel, yaw)
+      b.block(x, 0.644, z, width, 0.044, 0.048, metal, steel, yaw)
+    }
     for (let i = 0; i <= count; i++) {
       const t = step * (i - count / 2)
       const [a, c] = localPoint(x, z, yaw, t, 0)
@@ -261,8 +273,10 @@ function roadside(b: Batch, sections: typeof cityRails, finish = 0x3f3732) {
       if (i === 0 || i === count) b.pipe(a, 0.858, c, a, 0.943, c, 0.078, 0xfff3cc)
       if (!glazed || i === count) continue
       const [u, v] = localPoint(x, z, yaw, t + step / 2, 0)
-      b.block(u, 0.606, v, step - 0.087, 0.806, 0.046, 0xa3c5c9, glass, yaw)
-      b.block(u, 0.814, v, step - 0.12, 0.036, 0.053, 0xe1e8df, solid, yaw)
+      b.block(u, 0.563, v, step - 0.087, 0.866, 0.026, ARCH_GLASS_COLOR, railGlass, yaw)
+      for (const hy of [0.77, 0.835]) {
+        b.block(u, hy, v, step - 0.11, 0.024, 0.032, 0xe5eaec, fritBand, yaw)
+      }
     }
   }
 }

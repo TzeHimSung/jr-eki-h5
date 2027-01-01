@@ -17,6 +17,7 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { signMaterial, umedaFaceMaterial } from '../../signage/index.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
 import type { Point } from '../../../../core/world.ts'
 import {
   five,
@@ -632,19 +633,17 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, _displays: T.Mate
     for (const y of [13.65, 25.33, 35.64, 43.88]) shell.block(0, y, 0.45, 16.1, 0.55, 0.07, 0xc9091c, glow)
   }
   const portalHeight = height - 4.7
-  shell.block(0, 4.7 + portalHeight / 2, 0.17, 15.8, portalHeight, 0.055, 0x97bfce, glass)
+  shell.block(0, 4.7 + portalHeight / 2, 0.17, 15.8, portalHeight, 0.055, ARCH_GLASS_COLOR, archGlass())
   for (let x = -8; x <= 8; x += 2)
     shell.block(x, 4.7 + portalHeight / 2, 0.24, 0.13, portalHeight, 0.24, frame, steel)
   for (let y = 6.76; y < height; y += 2.23) shell.block(0, y, 0.26, 16, 0.13, 0.22, frame, steel)
   shell.finish()
 
-  // Entrance portal jambs & glass doors (interior floors, balconies, and escalators
-  // are supplied by Wave 5 hepFiveArt / hepNavioArt around the open multi-storey atriums).
+  // Entrance portal piers & architectural double-door threshold (interior floors, balconies,
+  // and escalators are supplied by Wave 5 hepFiveArt / hepNavioArt around the open atriums).
   for (const side of [-1, 1]) {
     b.block(side * 6.39, 2.32, 0.04, 3.27, 4.68, 0.77, frame, steel)
     b.block(side * 4.77, 2.24, 0.47, 0.1, 4.47, 0.09, warm, glow)
-    b.block(side * 4.79, 1.99, -0.32, 0.09, 3.99, 1.45, 0x81b9c6, glass)
-    b.block(side * 4.82, 0.84, -0.1, 0.14, 0.89, 0.053, steelGray, steel)
     if (mens || side > 0)
       b.wall(
         side * 6.39,
@@ -656,6 +655,25 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, _displays: T.Mate
         side > 0 && !mens ? billboard('7F', 'FERRIS WHEEL', '#212c37', '#ffe9b7', 0) : ad,
       )
   }
+  drawPortalThreshold(b, {
+    x: 0,
+    y: 0,
+    z: 0.04,
+    yaw: 0,
+    width: 9.5,
+    doorHeight: 2.86,
+    topHeight: 4.65,
+    depth: 0.42,
+    frameColor: mens ? 0x2b2928 : 0x26292e,
+    accentColor: mens ? 0xc2a270 : 0xc2c6cb,
+    headerBand: 0.22,
+    headerColor: mens ? 0x3a322b : 0xb81426,
+    doors: 'open-in',
+    doorLeafDepth: 0.96,
+    transom: true,
+    mat: true,
+    downlight: true,
+  })
   for (let i = -5; i <= 5; i++) b.block(i * 1.45, 4.65, 1.46, 0.23, 0.027, 0.87, warm, glow)
   if (!mens) {
     mobile(b)

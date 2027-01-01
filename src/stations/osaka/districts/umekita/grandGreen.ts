@@ -12,6 +12,7 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 import { localPoint, orientedRect, type Point, type Pos } from '../../../../core/world.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { glazedStrip, wallRuns } from '../interiors/office.ts'
@@ -26,6 +27,7 @@ import {
   gardenLink,
   fronts,
   gateTower,
+  ggo,
   ggoRows,
   GGO_GATE_ESC_2TO3,
   GGO_NORTH_ESC_2TO3,
@@ -105,14 +107,35 @@ function fasciae(g: T.Group, site: Site) {
     panel(0, 5.56, 0.06, w + 0.03, 0.996, 0.56, lip, casing)
     panel(0, 5.114, 0.39, w + 0.045, 0.144, 0.216, metal, steel)
     panel(0, 5.011, 0.331, w + 0.06, 0.048, 0.121, warm, glow)
-    for (const d of [-1, 1]) panel((w / 2 - 0.064) * d, 2.47, 0, 0.127, 5.11, 0.164, metal, steel)
     if (open) {
-      panel(0, 4.32, 0, w, 1.38, 0.19, 0x89acb4, glass)
-      panel(0, 3.596, 0, w, 0.19, 0.58, metal, steel)
-      panel(0, 3.489, 0, w - 0.19, 0.038, 0.19, 0xffdb9d, glow)
-      for (const d of [-1, 1]) panel((w / 2 - 0.106) * d, 1.82, 0, 0.213, 3.67, 0.41, silver, steel)
+      const extraWide = w > 14
+      const [wx, wz] = localPoint(site.x, site.z, site.yaw, x, z)
+      const nearRamp = ggo.ramps.some(
+        (r) =>
+          (r.from.y === y && Math.hypot(r.from.x - wx, r.from.z - wz) < w / 2 + 2.2) ||
+          (r.to.y === y && Math.hypot(r.to.x - wx, r.to.z - wz) < w / 2 + 2.2),
+      )
+      drawPortalThreshold(b, {
+        x,
+        y,
+        z,
+        yaw,
+        width: w - 0.04,
+        doorHeight: 2.95,
+        topHeight: 5.05,
+        frameColor: 0x32363b,
+        accentColor: 0xbab5aa,
+        depth: 0.34,
+        doors: extraWide ? 'none' : 'open-in',
+        doorLeafDepth: Math.min(0.86, Math.max(0.62, w * 0.14)),
+        transom: true,
+        mat: !extraWide && !nearRamp,
+        matSide: -1,
+        downlight: true,
+      })
       continue
     }
+    for (const d of [-1, 1]) panel((w / 2 - 0.064) * d, 2.47, 0, 0.127, 5.11, 0.164, metal, steel)
     if (opaque) {
       const sections = Math.ceil(w / 16)
       for (let i = 0; i < sections; i++) {

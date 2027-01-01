@@ -156,21 +156,52 @@ for (const p of DAIMARU_CROST_PORTALS) {
   })
 }
 for (const p of southEdges) {
-  if (!p.open || p.y !== 0 || p.length > 9) continue
-  const hotel = p.x < 0
-  openings.push({
-    id: 'southGate-' + p.x,
-    x: p.x,
-    y: p.y,
-    z: p.z,
-    yaw: p.yaw,
-    width: p.length,
-    height: 2.742,
-    head: p.z < 62 ? (hotel ? 3.46 : 4.55) : 3.38,
-    trim: p === granviaWest ? 0xd8b978 : hotel ? silver : bronze,
-    stripe: hotel ? 0x766657 : 0x2b8479,
-  })
+  if (!p.open) continue
+  if (p.y === 0 && p.length <= 9) {
+    const hotel = p.x < 0
+    const northPortal = p.z < 62
+    openings.push({
+      id: 'southGate-' + p.x,
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      yaw: p.yaw,
+      // North portals (-50.5 & 43.2) nest cleanly inside southGate.ts drawPortalThreshold jambs & transom.
+      width: northPortal ? p.length - 0.3 : p.length,
+      height: 2.742,
+      head: northPortal ? undefined : 3.38,
+      trim: p === granviaWest ? 0xd8b978 : hotel ? silver : bronze,
+      stripe: hotel ? 0x766657 : 0x2b8479,
+    })
+  } else if (p.y === 6 && (p.x < -62 || p.x > 50)) {
+    const eastSkywalk = p.x > 50
+    openings.push({
+      id: eastSkywalk ? 'southGate2f-eastSkywalk' : 'southGate2f-kitte',
+      x: p.x,
+      y: p.y,
+      z: p.z,
+      yaw: p.yaw,
+      width: p.length - 0.3,
+      height: 2.742,
+      // East Skywalk sits 0.07 m from the SE corner; stack leaves north (+u) into the solid east facade.
+      pocket: eastSkywalk ? 1 : undefined,
+      trim: bronze,
+      stripe: 0x2b8479,
+    })
+  }
 }
+// LUCUA 2F East Carillon Entrance matching carillon.ts frame at x = 126.92, z = -73.085 (clear width 4.86 m).
+openings.push({
+  id: 'lucua-2f-carillon-east',
+  x: 126.92,
+  y: 6,
+  z: -73.085,
+  yaw: halfPi,
+  width: 4.86,
+  height: 2.66,
+  trim: graphite,
+  stripe: 0xb56479,
+})
 export const passages: readonly Entrance[] = openings
 
 function atriumSidelights(b: Batch) {

@@ -19,6 +19,7 @@ import { ramps } from '../../layout.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 
 const pi = Math.PI,
   metal = 0xb6b6b0,
@@ -79,6 +80,22 @@ function entrances(parent: T.Group) {
       part(0, 4.386, 0, w, 1.3, 0.435, 0x1b3125)
       part(0, 3.715, 0.119, w, 0.102, 0.967, metal, steel)
       part(0, 3.615, 0.319, w, 0.06, 0.148, 0xfff0c6, glow)
+      drawPortalThreshold(b, {
+        x,
+        y,
+        z,
+        yaw,
+        width: w,
+        doorHeight: 2.74,
+        topHeight: 3.65,
+        depth: 0.34,
+        frameColor: 0x2a352f,
+        accentColor: 0xb89e6c,
+        doors: 'open-in',
+        transom: true,
+        mat: true,
+        downlight: true,
+      })
       continue
     }
     part(0, 2.489, 0, w, 5.018, 0.066, 0x99b3b7, pane)

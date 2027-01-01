@@ -1,5 +1,6 @@
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { drawArchitecturalGlassWall } from './portalKit.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -717,12 +718,16 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         westColonnade(b, midX, Math.min(z, Z), Math.max(z, Z), top)
         return
       }
-      // Open-air Sakurabashi / Yotsubashi-suji street edges (south z=62 across Yotsubashi-suji
-      // & taxi rotary, plus NW z=-76 gap) must stay open rather than erecting 4 m glass barriers.
+      // Open-air 1F street / bus curb edges must stay open rather than erecting 4 m glass barriers:
+      // - Sakurabashi / Yotsubashi-suji south (z=62, x<-65) & NW (z=-76, x<-120)
+      // - Midosuji South open-air city bus curb (z=62, x>95; east edge x=148, z>54)
+      // - Carillon 1F open-air walkway (east edge x=148, z<-60; north edge z=-76, x>120)
       if (
         y === 0 &&
-        z === Z &&
-        ((Math.abs(midZ - 62) < 0.25 && midX < -65) || (Math.abs(midZ + 76) < 0.25 && midX < -120))
+        ((z === Z &&
+          ((Math.abs(midZ - 62) < 0.25 && (midX < -65 || midX > 95)) ||
+            (Math.abs(midZ + 76) < 0.25 && (midX < -120 || midX > 120)))) ||
+          (x === X && Math.abs(midX - 148) < 0.25 && (midZ > 54 || midZ < -60)))
       ) {
         return
       }
@@ -741,17 +746,11 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         b1TransferWall(b, y, H, x, z, X, Z, angle, b1WallMats[b1Zone])
         return
       }
-      b.block(
-        midX,
-        y + H / 2,
-        midZ,
-        length,
-        H,
-        0.14,
-        y < 0 ? 0xe9e4d6 : 0x8cbdca,
-        y < 0 ? solid : glass,
-        angle,
-      )
+      if (y >= 0) {
+        drawArchitecturalGlassWall(b, { x: midX, y, z: midZ, yaw: angle, length, height: H })
+        return
+      }
+      b.block(midX, y + H / 2, midZ, length, H, 0.14, 0xe9e4d6, solid, angle)
       for (const off of [0.11, 1.26, H - 0.15])
         b.block(midX, y + off, midZ, length * 0.999, 0.13, 0.19, steelGray, steel, angle)
       for (let j = 0; j < length; j += 2.4)
@@ -867,6 +866,8 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           const x = -width / 2 + (i + 0.5) * sx,
             z = -depth / 2 + (j + 0.5) * sz
           const [u, v] = localPoint(cx, cz, rot, x, z)
+          // Leave Yotsubashi-suji's 4 open-air traffic lanes clear of 1F concourse ceiling tiles.
+          if (y === 0 && v >= -76 && v <= -60 && u > -169.0 && u < -146.1) continue
           if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
             continue
           if (y === 0 && mezzanine.some((m) => contains(m, u, v, 2.1))) continue

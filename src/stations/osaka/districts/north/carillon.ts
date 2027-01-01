@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { Batch, canvas, label, steel, steelGray, glass, contact, glow, warm } from '../../../../core/art.ts'
 import { drawArrow, umedaFaceMaterial } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
 import { localPoint, type Pos } from '../../../../core/world.ts'
 import { cafePatio, carillonClock, eastJambs, eventEdge, midoBank, teaDoor } from './carillonLayout.ts'
@@ -158,13 +160,28 @@ function front(g: T.Group) {
     -pi / 2,
     umedaFaceMaterial({ jp: 'カリヨン広場', en: 'Carillon Plaza', align: 'center' }, 5.157, 0.695, 'osc', 'Carillon Plaza'),
   )
-  b.block(lip, 10.326, z, 0.071, 1.546, 5.258, 0x97adbc, glass)
+  // Upper glazed transom (y=9.56..11.10) upgraded to low-iron archGlass with bronze rails
+  b.block(lip, 10.33, z, 0.028, 1.50, 5.14, ARCH_GLASS_COLOR, archGlass())
+  b.block(lip, 9.585, z, 0.14, 0.05, 5.18, 0x493e3a, steel)
+  b.block(lip, 11.08, z, 0.14, 0.06, 5.18, 0x493e3a, steel)
   for (const s of [-1, 1]) {
-    b.block(lip, 10.362, z + 1.269 * s, 0.087, 1.686, 0.033, 0x64594e, steel)
-    b.block(lip, 7.428, z + 2.527 * s, 0.064, 2.838, 0.139, 0x737b79, steel)
-    b.block(lip, 6.027, z + s * 2.527, 0.189, 0.051, 0.151, iron)
+    b.block(lip, 10.33, z + 1.269 * s, 0.11, 1.50, 0.052, 0x64594e, steel)
+    // Inner architectural reveal jambs cleanly nested between automaticDoor casing (|dz|<=2.49)
+    // and outer eastJambs ivory mullions (|dz|>=2.583); touch switches (v=±0.1455) sit proud of ±0.125.
+    b.block(lip, 7.403, z + 2.5375 * s, 0.25, 2.806, 0.085, 0x493e3a, steel)
+    b.block(lip, 6.09, z + 2.5375 * s, 0.268, 0.18, 0.095, iron, steel)
+    for (const dx of [-0.128, 0.128]) {
+      b.block(lip + dx, 7.45, z + 2.5375 * s, 0.012, 2.54, 0.024, ash, steel)
+    }
+    // Warm doorway soffit wash strips tucked on outer/inner fascia rims clear of door casing (|dx|<=0.086)
+    b.block(lip + s * 0.112, 8.803, z, 0.032, 0.012, 4.76, 0xffefda, glow)
   }
-  b.block(lip, 6.024, z, 0.316, 0.04, 4.971, 0xadaaa0, steel)
+  // Interior (west, -X) flush stainless threshold apron + recessed walk-off mat complementing
+  // automaticDoor's grooved track sill (x∈[126.805,127.035]) and east Carillon Plaza mat (x∈[127.06,127.74]).
+  const { matteRubber } = jrPbr()
+  b.block(lip - 0.16, 6.008, z, 0.08, 0.008, 4.86, 0xa8acad, steel)
+  b.block(lip - 0.53, 6.005, z, 0.64, 0.006, 4.74, 0x35383d, matteRubber)
+  b.block(lip - 0.88, 6.008, z, 0.05, 0.008, 4.86, 0xa8acad, steel)
   // Double-height glazing and the slim suspended canopy over the tea shop.
   const teaZ = teaDoor.z,
     canopy = 10.498

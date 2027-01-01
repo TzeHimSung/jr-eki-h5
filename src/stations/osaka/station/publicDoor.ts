@@ -145,7 +145,7 @@ export function concourseDoors(parent: Object3D) {
       g.userData.slideClosedX = g.position.x
       g.userData.slideOpenX = x + d * 3.73
       parent.add(g)
-      leaf.block(0, 1.843, 0, 2.348, 3.51, 0.018, 0xd5ede9, clearPane)
+      leaf.block(0, 1.843, 0, 2.348, 3.51, 0.018, 0xb8cbd1, clearPane)
       for (const side of [-1, 1]) {
         leaf.block(side * 1.1925, 1.843, 0, 0.065, 3.62, 0.077, nickel, steel)
         leaf.block(0, 1.843 + side * 1.7775, 0, 2.32, 0.065, 0.072, nickel, steel)
@@ -201,8 +201,8 @@ export function automaticDoor(parent: Object3D, spec: PublicDoor) {
     leaf.position.set(centre, 0, ((tracks-1)/2-i)*gauge)
     root.add(leaf)
     const b = new Batch(leaf)
-    b.block(0, height / 2, 0, span - 0.052, height - 0.111, 0.027, spec.opaque ?? 0xd2e7eb,
-      spec.opaque === undefined ? glass : steel)
+    b.block(0, height / 2, 0, span - 0.052, height - 0.111, 0.027, spec.opaque ?? 0xb8cbd1,
+      spec.opaque === undefined ? clearPane : steel)
     for (const a of [-1, 1])
       b.block(a * (span / 2 - 0.021), height / 2 + 0.014, 0, 0.039, height - 0.046, 0.064, trim, steel)
     b.block(-d * (span / 2 - 0.0065), height / 2 + 0.014, 0,

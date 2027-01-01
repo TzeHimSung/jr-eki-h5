@@ -466,9 +466,11 @@ export const viaductEastPiers = viaductPierZs.map((z, i) => ({
   h: 3.94,
 }))
 
-// East kerb guardrails between bridge piers (cleanly broken around shuttle bus
-// boarding bay z in [22.0, 29.0] and south crosswalk z in [37.0, 46.0]!).
+// East kerb guardrails between bridge piers (including NW staircase foot curb
+// [-75.5, -59.0], cleanly broken around shuttle bus boarding bay z in [22.0, 29.0]
+// and south crosswalk z in [37.0, 46.0]!).
 export const viaductEastGuardrailSpans: readonly [number, number][] = [
+  [-75.5, -59.0],
   [-49.1, -33.9],
   [-32.1, -16.9],
   [-15.1, 1.1],

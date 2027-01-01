@@ -23,6 +23,7 @@ import { southCornerStairsArt } from './southCornerStairsArt.ts'
 import { plaza73, plazaTurns, steps70, steps74 } from './southPlazaLayout.ts'
 import { escalator62Spec } from './midoSouthDetailsLayout.ts'
 import { centralSouthDoorOpening } from './centralSouthDoorLayout.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from './portalKit.ts'
 import { showcases } from '../districts/interiors/showcases.ts'
 import {
   arcPillars,
@@ -79,19 +80,119 @@ function doors(g: T.Group) {
       const [U, V] = localPoint(x, z, a, u, t)
       batch.block(U, y + h, V, width, H, D, color, m, a)
     }
-    if (y === 6 && z < 75 && Math.abs(x) < 5.21) {
+    if (y === 6 && z < 75 && Math.abs(x) < 5.21 && !open) {
       // The 3L gallery ends beside the pair of flights. Their sloping
       // handrails do not guard the level deck facing the lower concourse.
-      if (!open) railing(b, x, y, z - w / 2, x, z + w / 2)
+      railing(b, x, y, z - w / 2, x, z + w / 2)
       continue
     }
-    if (y === 0 && open && (z < 62.01 || z === centralSouthDoorOpening.z)) continue
+    if (y === 0 && open && z === centralSouthDoorOpening.z) continue
+    if (y === 0 && open && z < 62.01 && w > 20) {
+      // Keep the wide central Departure Plaza opening [-7.4, 61.9] 100% ground-open
+      // and sightline-open; bridge the station concourse soffit cleanly into South Gate's canopy.
+      part(0, 4.335, 0, w + 0.087, 1.03, 0.38, charcoal, steel)
+      part(0, 5.057, 0, w + 0.087, 0.415, 0.369, charcoal, steel)
+      part(0, 3.838, 0, w + 0.04, 0.036, 0.42, 0xb99d6e, steel)
+      part(0, 3.814, 0, w - 0.36, 0.016, 0.085, 0xffedcb, glow)
+      continue
+    }
     const outside = z > 93 && y === 0
     part(0, 4.868, 0, w + 0.087, 0.793, 0.369, charcoal, steel)
     part(0, 4.424, 0.042, w, 0.071, 0.342, 0xffedcb, glow)
     if (open) {
-      if (y === 6 && z > 109) continue
-      part(0, 3.947, 0, w, 0.816, 0.083, 0x98b6c2, glass)
+      if (y === 6) {
+        const isBridge3L = z < 80
+        const isKitte = x < -62
+        const isEastSkywalk = x > 50
+        const hasAutoDoor = isKitte || isEastSkywalk
+        const depth = isEastSkywalk ? 0.48 : isBridge3L ? 0.36 : 0.34
+        drawPortalThreshold(b, {
+          x,
+          y,
+          z,
+          yaw: a,
+          width: w,
+          doorHeight: hasAutoDoor ? 2.89 : isBridge3L ? 2.96 : 2.74,
+          topHeight: 4.38,
+          frameColor: 0x3b332c,
+          accentColor: 0xb99d6e,
+          depth,
+          doors: hasAutoDoor ? 'none' : 'open-in',
+          transom: true,
+          headerBand: 0.68,
+          headerColor: 0x322b25,
+          // Interactive automaticDoor owns threshold+mat on KITTE/EastSkywalk;
+          // 3L Bridge keeps floor clear of the 2F->3F stair warning strip & escalator combs.
+          mat: !hasAutoDoor && !isBridge3L,
+          matSide: -1,
+          downlight: !hasAutoDoor,
+        })
+        const signW = Math.min(w - 0.52, 6.2)
+        const signH = 0.58
+        const signY = y + 4.04
+        const faceOff = depth * 0.48 + 0.014
+        const [outFace, inFace, outTheme, inTheme, labelBase] = isBridge3L
+          ? [
+              { jp: '大丸梅田店 2F ・ サウスゲートビル', en: 'DAIMARU UMEDA 2F · South Gate', align: 'center' as const },
+              { jp: '3F 連絡橋口 ・ 時空の広場', en: '3F Bridge Gate · Toki-no-Hiroba', arrow: 'up' as const, badges: ['JR'] as const, align: 'center' as const },
+              'daimaru' as const,
+              'osc' as const,
+              'South Gate 2F 3L Bridge',
+            ]
+          : isKitte
+            ? [
+                { jp: 'サウスゲートビル 2F ・ 大丸梅田店', en: 'South Gate Bldg. 2F · DAIMARU UMEDA', align: 'center' as const },
+                { jp: 'KITTE大阪 ・ JR大阪駅 西口', en: 'KITTE OSAKA · JR Osaka West Gate', arrow: 'up' as const, badges: ['JR'] as const, align: 'center' as const },
+                'daimaru' as const,
+                'kitte' as const,
+                'South Gate 2F KITTE Skyway',
+              ]
+            : isEastSkywalk
+              ? [
+                  { jp: '大丸梅田店 2F ・ サウスゲートビル', en: 'DAIMARU UMEDA 2F · South Gate', align: 'center' as const },
+                  { jp: '阪神梅田本店 ・ 阪急百貨店', en: 'Hanshin / Hankyu · East Skywalk', arrow: 'up' as const, badges: ['HS', 'HK'] as const, align: 'center' as const },
+                  'daimaru' as const,
+                  'osc' as const,
+                  'South Gate 2F East Skywalk',
+                ]
+              : [
+                  { jp: '大丸梅田店 2F ・ 南西入口', en: 'DAIMARU UMEDA 2F · SW Entrance', align: 'center' as const },
+                  { jp: '南ゲート広場 ・ 1F 階段', en: 'South Gate Plaza · 1F Stairs', arrow: 'up' as const, align: 'center' as const },
+                  'daimaru' as const,
+                  'osc' as const,
+                  'South Gate 2F SW Terrace',
+                ]
+        const [ox, oz] = localPoint(x, z, a, 0, faceOff)
+        const [ix, iz] = localPoint(x, z, a, 0, -faceOff)
+        b.wall(ox, signY, oz, signW, signH, a, umedaFaceMaterial(outFace, signW, signH, outTheme, `${labelBase} out`))
+        b.wall(ix, signY, iz, signW, signH, a + pi, umedaFaceMaterial(inFace, signW, signH, inTheme, `${labelBase} in`))
+        continue
+      }
+      if (y === 0 && z < 62.01) {
+        const hasAutoDoor = w <= 9
+        const depth = hasAutoDoor ? (w - 0.3 <= 7.0 ? 0.26 : 0.34) : 0.34
+        drawPortalThreshold(b, {
+          x,
+          y,
+          z,
+          yaw: a,
+          width: w,
+          doorHeight: hasAutoDoor ? 2.89 : 2.74,
+          topHeight: 4.38,
+          frameColor: 0x3b332c,
+          accentColor: 0xb99d6e,
+          depth,
+          doors: hasAutoDoor ? 'none' : 'open-in',
+          transom: true,
+          headerBand: 0.44,
+          headerColor: 0x322b25,
+          mat: !hasAutoDoor,
+          matSide: -1,
+          downlight: !hasAutoDoor,
+        })
+        continue
+      }
+      part(0, 3.947, 0, w, 0.816, 0.036, ARCH_GLASS_COLOR, archGlass())
       part(0, 3.466, 0, w, 0.179, 0.116, aluminum, steel)
       if (y === 0 && x < -22 && z > 103)
         b.wall(
