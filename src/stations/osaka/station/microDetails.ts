@@ -7,6 +7,7 @@ import { centralSouthBays, centralSouthDoorOpening } from './centralSouthDoorLay
 import { cheeks } from './eastCourtLayout.ts'
 import { umekitaFrame } from './jrGateLayout.ts'
 import { mezzanineBanks } from './jrMezzanine.ts'
+import { atriumStorefronts } from './midoSouthDetailsLayout.ts'
 import { sakuraSpine } from './perimeter1fLayout.ts'
 import { upper as southDeck } from './southGateLayout.ts'
 import { passages } from './stationEntrances.ts'
@@ -267,7 +268,6 @@ function west(b: Batch) {
   exitLamp(b, sakuraSpine, 3.08, 43.35, pi, soffit)
   exitLamp(b, -98.63, 3.08, 42.15, pi, soffit, 'right')
   smokeCurtain(b, -211, 17.3, 10.2)
-  smokeCurtain(b, sakuraSpine, 19, 14.8, 0, 3.675)
   for (const x of [-221.37, -213.01]) serviceRow(b, x, -53.2, -side, servicePitch, 13)
   // The viaduct here is on five-metre centres, unlike the rest of JR.
   for (const x of [-135.95, -126.85]) serviceRow(b, x, -53.5, -side, 5, 20)
@@ -324,9 +324,11 @@ function umekita(b: Batch) {
   }
 }
 
+const atriumDoorIds = new Set<string>(atriumStorefronts.map(a => a.id))
+
 function transferDeck(b: Batch) {
   for (const p of passages) {
-    if (p.y !== 6) continue
+    if (p.y !== 6 || !atriumDoorIds.has(p.id)) continue
     const [x, z] = localPoint(p.x, p.z, p.yaw, 0, 0.86)
     joint(b, x, z, p.width, p.yaw)
   }

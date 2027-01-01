@@ -19,6 +19,7 @@ import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } from '../../signage/index.ts'
 import type { Point } from '../../../../core/world.ts'
 import { oscRetailPbr } from '../oscSharedArt.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 import { curtainWall, glazedStrip, wallRuns } from '../interiors/office.ts'
 import {
   jpFootprint,
@@ -441,12 +442,31 @@ function eastFacade1f(parent: T.Group) {
     pw = kitteEastPortal.width
   for (const s of [-1, 1]) {
     b.block(-179.58, 2.54, pz + s * (pw / 2 + 0.14), 0.72, 5.08, 0.26, 0xffffff, pbr.champagneLimestone)
-    b.block(-179.26, 1.54, pz + s * (pw / 2 - 0.02), 0.14, 3.08, 0.1, bronze, steel)
+    b.block(-179.26, 1.575, pz + s * (pw / 2 - 0.02), 0.14, 3.15, 0.1, bronze, steel)
   }
   b.block(-179.52, 4.14, pz, 0.56, 1.88, pw + 0.22, 0xffffff, pbr.walnut)
   b.block(-179.28, 3.22, pz, 0.18, 0.14, pw + 0.08, bronze, steel)
   b.block(-179.34, 3.12, pz, 0.16, 0.036, pw - 0.12, 0xffe4b6, glow)
   b.wall(-179.21, 4.12, pz, pw - 0.2, 0.52, Math.PI / 2, plate('ＫＩＴＴＥ 大阪', 'EAST ENTRANCE', pw - 0.2, 0.52, 'kitte'))
+  // Recessed brushed-bronze architectural portal with glazed transom, parked glass doors & walk-off mat
+  drawPortalThreshold(b, {
+    x: -179.58,
+    y: 0,
+    z: pz,
+    yaw: Math.PI / 2,
+    width: pw - 0.04,
+    doorHeight: 2.6,
+    topHeight: 3.18,
+    frameColor: bronze,
+    accentColor: 0xc69e63,
+    depth: 0.28,
+    doors: 'open-in',
+    doorLeafDepth: 0.68,
+    transom: true,
+    mat: true,
+    matSide: -1,
+    downlight: true,
+  })
 
   // Full-height 1F luxury boutique vitrines closing x=-179.5 along Yotsubashi-suji
   for (const [i, { z, depth, x0, x1 }] of kitteEastBays.entries()) {
@@ -987,6 +1007,101 @@ function retailBox(
     }
   }
 }
+// 2F Southeast Skyway Entrance Portal at z = 97.86 (keeping the full 5.73 m
+// ground span x ∈ [-201.3, -195.5] open where South Gate 2F Skyway enters KITTE).
+function skywayPortal2f(b: Batch) {
+  const pbr = oscRetailPbr()
+  const cx = -198.4,
+    y = 6,
+    pz = 97.86
+  const brushedBronze = 0xc69e63
+
+  // Flanking champagne-limestone & brushed-bronze piers strictly outside [-201.34, -195.46]
+  // (enclosing the curtain wall end mullions at -201.49 and -195.31, strictly north of skyway roof z = 98.095).
+  for (const [px, innerSign] of [
+    [-201.52, 1],
+    [-195.28, -1],
+  ] as const) {
+    b.block(px, y + 0.12, pz, 0.4, 0.24, 0.4, bronze, steel)
+    b.block(px, y + 3.02, pz, 0.36, 5.56, 0.36, 0xffffff, pbr.champagneLimestone)
+    for (const h of [0.94, 2.32, 3.69]) {
+      b.block(px, y + h, pz + 0.184, 0.354, 0.014, 0.012, 0x938678)
+      b.block(px, y + h, pz - 0.184, 0.354, 0.014, 0.012, 0x938678)
+    }
+    for (const faceZ of [pz + 0.172, pz - 0.172]) {
+      b.block(px + innerSign * 0.162, y + 3.02, faceZ, 0.028, 5.48, 0.036, brushedBronze, steel)
+    }
+  }
+
+  // Dual-sided walnut & brushed-bronze fascia header strictly below the 10.396 m skyway roof
+  // so arriving pedestrians read KITTE 大阪 2F unobstructed beneath the skyway canopy.
+  b.block(cx, y + 3.98, pz, 6.6, 0.76, 0.4, 0xffffff, pbr.walnut)
+  b.block(cx, y + 3.61, pz, 6.64, 0.04, 0.44, bronze, steel)
+  b.block(cx, y + 4.35, pz, 6.64, 0.04, 0.44, brushedBronze, steel)
+  b.block(cx, y + 3.575, pz, 6.1, 0.028, 0.1, 0xffe4b6, glow)
+
+  // Upper champagne-limestone entablature & bronze cornice crown (y ∈ [10.36, 11.80])
+  b.block(cx, y + 5.08, pz, 6.6, 1.44, 0.34, 0xffffff, pbr.champagneLimestone)
+  b.block(cx, y + 5.75, pz, 6.64, 0.1, 0.38, bronze, steel)
+
+  // Crisp dual-sided illuminated fascia signage
+  b.wall(
+    cx,
+    y + 3.98,
+    pz + 0.214,
+    5.4,
+    0.62,
+    0,
+    umedaFaceMaterial(
+      { jp: 'ＫＩＴＴＥ 大阪 2F', en: 'KITTE OSAKA 2F · Feel JAPAN Journey', align: 'center' },
+      5.4,
+      0.62,
+      'kitte',
+      'KITTE 2F Skyway exterior fascia',
+    ),
+  )
+  b.wall(
+    cx,
+    y + 3.98,
+    pz - 0.214,
+    5.4,
+    0.62,
+    Math.PI,
+    umedaFaceMaterial(
+      {
+        jp: 'サウスゲートビル連絡通路',
+        en: 'South Gate Bldg. Skyway · JR Osaka Station',
+        badges: ['JR'],
+        arrow: 'up',
+      },
+      5.4,
+      0.62,
+      'kitte',
+      'KITTE 2F Skyway interior fascia',
+    ),
+  )
+
+  // Brushed-bronze architectural portal threshold with glazed transom, parked glass doors & walk-off mat
+  drawPortalThreshold(b, {
+    x: cx,
+    y,
+    z: pz,
+    yaw: 0,
+    width: 5.8,
+    doorHeight: 2.74,
+    topHeight: 3.59,
+    frameColor: bronze,
+    accentColor: brushedBronze,
+    depth: 0.34,
+    doors: 'open-in',
+    doorLeafDepth: 0.88,
+    transom: true,
+    mat: true,
+    matSide: -1,
+    downlight: true,
+  })
+}
+
 export function kitte(g: T.Group) {
   const b = new Batch(g)
   northWindows(g)
@@ -1107,6 +1222,7 @@ export function kitte(g: T.Group) {
     }
   }
   feelJapanRedCanopy(b)
+  skywayPortal2f(b)
   // Clean white 3F perimeter ceiling panels (y = 17.85, downlights at 17.68) strictly
   // outside the 1F-4F Grand Atrium ([-230, -203] x [58, 81]), 3F->4F escalator aperture
   // ([-236.6, -231.4] x [64.0, 78.2]), 4F AxCROSS preserved-wing gallery

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, contact, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { foodAlley } from '../south/oishii.ts'
 import {
@@ -76,6 +77,25 @@ function facade(g: T.Group) {
       } else {
         element(0, 3.87, 0, w, 0.8, 0.18, frame, steel)
         element(0, 3.46, 0, w - 0.03, 0.062, 0.226, warm, glow)
+        // Two angled B1 openings at x=179.15 & x=184.15 meet at a wall-less open corner (182.1, -120.5).
+        const b1Jambs = x > 175 && x < 182 ? [-1] : x > 182 && x < 188 ? [1] : [-1, 1]
+        drawPortalThreshold(b, {
+          x,
+          y,
+          z,
+          yaw,
+          width: w,
+          doorHeight: 2.74,
+          topHeight: 3.42,
+          depth: 0.28,
+          frameColor: 0x26292e,
+          accentColor: 0xb6bbc0,
+          doors: 'open-in',
+          jambs: b1Jambs,
+          transom: true,
+          mat: true,
+          downlight: true,
+        })
       }
       continue
     }
@@ -83,9 +103,47 @@ function facade(g: T.Group) {
     element(0, 5.39, 0.111, w + 0.069, 0.116, 0.574, 0x252831)
     element(0, 5.36, 0.348, w + 0.053, 0.061, 0.052, warm, glow)
     if (open) {
-      element(0, 4.316, 0, w, 1.77, 0.072, 0x97aebb, pane)
+      // Upper clerestory glazing & mullions (h = 3.58..5.33) aligned to the portal below
+      const jambW = Math.min(0.14, w * 0.05)
+      const clearW = w - jambW * 2
+      const clH = 1.75
+      const clMid = 3.58 + clH / 2
+      element(0, clMid, 0, Math.max(0.2, clearW - 0.01), clH - 0.02, 0.026, ARCH_GLASS_COLOR, archGlass())
+      for (const s of [-1, 1]) {
+        element(s * (w / 2 - jambW / 2), clMid, 0, jambW, clH, 0.28, 0x26292e, steel)
+      }
+      const clBays = Math.max(2, Math.ceil(clearW / 1.68))
+      for (let i = 1; i < clBays; i++) {
+        const mu = -clearW / 2 + (clearW * i) / clBays
+        element(mu, clMid, 0, 0.056, clH, 0.14, 0x26292e, steel)
+      }
+      element(0, 5.29, 0, clearW + 0.02, 0.08, 0.24, 0x26292e, steel)
       element(0, 3.461, 0, w + 0.18, 0.23, 0.782, frame, steel)
       element(0, 3.313, 0, w - 0.12, 0.042, 0.416, white, glow)
+      // Skip parked doors/mat on interactive concourseDoors (143, 0/6, -119.48) if ever opened,
+      // and on 1F Umeda Exit 4 subway stair mouth (173.3, 0, -119.5) occupied by streetFour().
+      const hasConcourseDoor = (y === 0 || y === 6) && Math.abs(x - 143) < 4 && Math.abs(z + 119.48) < 1.5
+      const isExitFourStair = y === 0 && Math.abs(x - 173.3) < 0.8 && Math.abs(z + 119.5) < 0.8
+      if (!hasConcourseDoor && !isExitFourStair) {
+        // 2F West (Bridge B) & 2F East have entryBoards() illuminated lintel boxes at h = 2.30..3.38.
+        const hasDeckEntryBoard = y === 6 && z >= -145
+        drawPortalThreshold(b, {
+          x,
+          y,
+          z,
+          yaw,
+          width: w,
+          doorHeight: hasDeckEntryBoard ? 2.15 : 2.74,
+          topHeight: hasDeckEntryBoard ? undefined : 3.29,
+          depth: hasDeckEntryBoard ? 0.28 : 0.3,
+          frameColor: 0x26292e,
+          accentColor: 0xb6bbc0,
+          doors: 'open-in',
+          transom: !hasDeckEntryBoard,
+          mat: true,
+          downlight: true,
+        })
+      }
       continue
     }
     element(0, 2.69, 0, w, 5.43, 0.059, 0x6f94ac, pane)
@@ -171,6 +229,22 @@ function facade(g: T.Group) {
     door(0, 4.38, 0, 4.42, 2.02, 0.211, 0x312720, steel)
     for (const s of [-1, 1]) door(s * 2.26, 1.685, 0.145, 0.08, 3.37, 0.06, 0xc5ba9b, steel)
     door(0, 3.41, 0.145, 4.6, 0.07, 0.06, 0xc5ba9b, steel)
+    drawPortalThreshold(b, {
+      x: hotelDoor.x,
+      y,
+      z: hotelDoor.z,
+      yaw: hotelDoor.yaw,
+      width: 4.4,
+      doorHeight: 2.74,
+      topHeight: 3.36,
+      depth: 0.26,
+      frameColor: 0x3b3128,
+      accentColor: 0xb99c6e,
+      doors: 'open-in',
+      transom: true,
+      mat: true,
+      downlight: true,
+    })
     for (let j = 3; j <= 6; j++)
       for (const d of [-1, 1]) {
         door(d * (j * 0.801 + 0.243), 1.79, 0.167, 0.032, 3.57, 0.146, 0xc09764, steel)

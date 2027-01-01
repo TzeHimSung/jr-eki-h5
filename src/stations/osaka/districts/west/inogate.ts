@@ -20,6 +20,12 @@ import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { drawFountainBoyLandmark } from '../../station/umestWestArt.ts'
+import {
+  ARCH_GLASS_COLOR,
+  archGlass,
+  drawArchitecturalGlassWall,
+  drawPortalThreshold,
+} from '../../station/portalKit.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import { showcases } from '../interiors/showcases.ts'
@@ -56,14 +62,6 @@ const lightRibStone = new T.MeshStandardMaterial({
   metalness: 0.04,
   emissive: 0x2a2a28,
   emissiveIntensity: 0.24,
-  side: T.FrontSide,
-})
-const frontGlass = new T.MeshStandardMaterial({
-  transparent: true,
-  opacity: 0.24,
-  depthWrite: false,
-  metalness: 0.55,
-  roughness: 0.12,
   side: T.FrontSide,
 })
 const ceiling = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide })
@@ -665,21 +663,42 @@ function portico(g: T.Group) {
       zMax = shuttleHall1f.z1
     const zMid = (zMin + zMax) / 2
     const spanZ = zMax - zMin
-    // Matte-black header transom frame + clear glass upper transom (clear doorway height 3.08 m)
+    // Matte-black header transom frame + low-iron architectural glass upper transom (clear doorway height 3.08 m)
     b.block(px + 0.09, 3.16, zMid, 0.18, 0.16, spanZ - 0.06, black, steel)
     b.block(px + 0.09, 4.62, zMid, 0.18, 0.24, spanZ - 0.06, black, steel)
-    b.block(px + 0.09, 3.88, zMid, 0.04, 1.28, spanZ - 0.12, 0xa8c6cc, frontGlass)
+    b.block(px + 0.09, 3.88, zMid, 0.036, 1.28, spanZ - 0.12, ARCH_GLASS_COLOR, archGlass())
+    for (const mz of [-67.2, -65.8, -64.37]) {
+      b.block(px + 0.09, 3.88, mz, 0.12, 1.28, 0.06, black, steel)
+    }
     // North jamb return (z in [-68.86, -68.60], cleanly proud of nwPier z = -68.90 ribbed stone)
     b.block(px + 0.09, 2.31, -68.73, 0.18, 4.62, 0.26, black, steel)
     // South fixed glazed sidelight (z in [-64.4, -63.61]) holding frosted 6F graphic
     b.block(px + 0.09, 1.54, -64.37, 0.16, 3.08, 0.08, black, steel)
     b.block(px + 0.09, 1.54, -63.64, 0.16, 3.08, 0.08, black, steel)
     b.block(px + 0.09, 0.06, -64.005, 0.16, 0.12, 0.78, black, steel)
-    b.block(px + 0.09, 1.54, -64.005, 0.036, 2.86, 0.68, 0xb6ccd0, frontGlass)
+    b.block(px + 0.09, 1.54, -64.005, 0.036, 2.86, 0.68, ARCH_GLASS_COLOR, archGlass())
     const frostedMat = frostedShuttlePortalSign()
     // FrontSide graphic facing west into Exit A foyer + clean frosted backing facing east into hall
     b.wall(px - 0.015, 1.66, -64.005, 0.72, 1.44, -pi / 2, frostedMat)
     b.block(px + 0.16, 1.66, -64.005, 0.018, 1.44, 0.72, 0xd4dce0, solid)
+    // Matte-black architectural glass doors + stainless threshold track & walk-off mat
+    drawPortalThreshold(b, {
+      x: px + 0.09,
+      y: 0,
+      z: -66.505,
+      yaw: -pi / 2,
+      width: 4.14,
+      doorHeight: 2.93,
+      frameColor: black,
+      accentColor: silver,
+      depth: 0.24,
+      doors: 'open-in',
+      doorLeafDepth: 0.84,
+      transom: false,
+      mat: true,
+      matSide: -1,
+      downlight: true,
+    })
   }
 
   // 6) Dropped matte-dark ceiling soffit & twin crisp white linear LED strips inside 1F EV vestibule
@@ -704,14 +723,44 @@ function portico(g: T.Group) {
     b.block(x, 0.1, z, 0.779, 0.192, 0.777, 0x504e4d, steel)
     contact(b, x, 0.01, z, 3.27, 3.27)
   }
+  // Refined 1F South Lobby architectural glass partitions & dual portal entrances (z = -69.05)
   for (const [x, X] of lobbyDoors) {
-    const w = X - x
-    b.block((x + X) / 2, 2.478, -69.05, w, 4.965, 0.062, 0xa4c5c6, glass)
-    for (const d of [x, X]) b.block(d, 2.435, -69.05, 0.105, 4.875, 0.24, 0x3a3737, steel)
-    b.block((x + X) / 2, 1.167, -69.05, w, 0.084, 0.124, 0xefe4c8)
+    drawArchitecturalGlassWall(b, {
+      x: (x + X) / 2,
+      y: 0,
+      z: -69.05,
+      yaw: 0,
+      length: X - x - 0.08,
+      height: 3.48,
+      mullionPitch: 1.4,
+      frameColor: 0x26292e,
+      accentColor: brass,
+    })
+  }
+  for (let i = 0; i < lobbyDoors.length - 1; i++) {
+    const x0 = lobbyDoors[i][1],
+      x1 = lobbyDoors[i + 1][0]
+    drawPortalThreshold(b, {
+      x: (x0 + x1) / 2,
+      y: 0,
+      z: -69.05,
+      yaw: pi,
+      width: x1 - x0 - 0.04,
+      doorHeight: 2.68,
+      topHeight: 3.48,
+      frameColor: 0x26292e,
+      accentColor: brass,
+      depth: 0.26,
+      doors: 'open-in',
+      doorLeafDepth: 0.84,
+      transom: true,
+      mat: true,
+      matSide: -1,
+      downlight: true,
+    })
   }
   b.block(-231.95, 4.203, -69.05, 13.978, 1.44, 0.483, 0x2c2926)
-  b.block(-231.95, 3.442, -69.16, 13.978, 0.047, 0.113, 0xffe3b4, glow)
+  b.block(-231.95, 3.442, -69.23, 13.978, 0.047, 0.08, 0xffe3b4, glow)
   b.wall(-231.96, 4.122, -69.318, 9.27, 1.01, pi, letters('JR 大阪駅 西口  Osaka Station', 9.27, 1.01))
   b.wall(-232.17, 4.227, -68.788, 8.01, 0.952, 0, letters('INOGATE OSAKA', 8.01, 0.952))
   lid(b, 5.17, [
@@ -767,17 +816,38 @@ function outerGlass(g: T.Group) {
       const [a, c] = localPoint(x, z, yaw, u, v)
       b.block(a, y, c, W, H, D, tint, m, yaw)
     }
-    line(0, 5.76, 0.06, w + 0.082, 0.62, 0.441, silver, steel)
+    line(0, open ? 5.72 : 5.76, 0.06, w + 0.082, open ? 0.55 : 0.62, 0.441, silver, steel)
     line(0, 5.391, 0.118, w + 0.071, 0.089, 0.433, black, steel)
     line(0, 5.32, 0.202, w, 0.033, 0.11, warm, glow)
     line(0, 11.812, 0.031, w + 0.047, 0.425, 0.398, silver, steel)
     if (open) {
-      line(0, 10.192, 0, w, 2.91, 0.125, 0xa0c3c8, glass)
-      line(0, 9.127, 0, w, 0.88, 0.546, black)
-      line(0, 8.649, 0.179, w, 0.038, 0.112, warm, glow)
-      const [a, c] = localPoint(x, z, yaw, 0, 0.288)
+      drawPortalThreshold(b, {
+        x,
+        y: 6,
+        z,
+        yaw,
+        width: w,
+        doorHeight: 2.74,
+        topHeight: 5.58,
+        frameColor: 0x26292e,
+        accentColor: brass,
+        depth: 0.36,
+        doors: 'open-in',
+        doorLeafDepth: 0.88,
+        transom: true,
+        mat: true,
+        matSide: -1,
+        downlight: true,
+      })
+      // Proud exterior dark-charcoal sign box below the Wind Garden glass canopy (y = 9.95),
+      // inset cleanly between portal jambs so transom glass & mullions stay 100% z-fight-free.
+      line(0, 9.28, 0.25, w - 0.32, 0.78, 0.12, 0x202226, steel)
+      line(0, 8.88, 0.25, w - 0.32, 0.024, 0.13, brass, steel)
+      line(0, 9.68, 0.25, w - 0.32, 0.024, 0.13, brass, steel)
+      line(0, 8.855, 0.25, w - 0.38, 0.028, 0.06, warm, glow)
+      const [a, c] = localPoint(x, z, yaw, 0, 0.324)
       const east = x > -220
-      b.wall(a, 9.13, c, w - 0.49, 0.715, yaw, letters(east ? 'INOGATE OSAKA' : 'イノゲート大阪', w - 0.49, 0.715))
+      b.wall(a, 9.28, c, w - 0.56, 0.68, yaw, letters(east ? 'INOGATE OSAKA' : 'イノゲート大阪', w - 0.56, 0.68))
       continue
     }
     const n = Math.ceil(w / 1.57)
@@ -966,10 +1036,11 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   canopy.opacity = 0.31
   const ink = 0x333534
   const angle = -0.005
-  // Beams below the old platform span the street without a new road pier.
+  // Beams below the old platform span the street without a new road pier,
+  // terminating cleanly flush at the east platform edge fascia (x = -142.05).
   for (const z of [-77.34, -72.63, -67.21, -62.11]) {
-    b.block(-161.42, 5.524, z, 40.32, 0.764, 0.296, 0x594d42, steel, angle)
-    b.block(-161.42, 5.133, z, 40.32, 0.113, 0.562, 0x564a3d, steel, angle)
+    b.block(-161.815, 5.524, z, 39.53, 0.764, 0.296, 0x594d42, steel, angle)
+    b.block(-161.88, 5.133, z, 39.4, 0.113, 0.562, 0x564a3d, steel, angle)
   }
   // Finished architectural 1F underside soffit paneling, fascia trim & warm downlights
   // beneath the Wind Garden 2F bridge span (tucked cleanly between the 4 steel girders
@@ -981,7 +1052,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   ] as const) {
     const cz = (z0 + z1) * 0.5
     const zd = z1 - z0
-    b.block(-161.42, 5.72, cz, 40.1, 0.08, zd, 0xe4e0d5, solid, angle)
+    b.block(-161.815, 5.72, cz, 39.42, 0.08, zd, 0xe4e0d5, solid, angle)
     for (let x = -179.0; x <= -144.0; x += 5.0) {
       b.block(x, 5.665, cz, 0.14, 0.06, zd - 0.1, 0x4b4642, steel, angle)
       b.pipe(x + 2.5, 5.64, cz, x + 2.5, 5.68, cz, 0.2, 0x3b3835, steel)
@@ -990,7 +1061,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   }
   // Warm underside edge cove accents along the north & south bridge fascia girders
   for (const z of [-77.34, -62.11]) {
-    b.block(-161.42, 5.06, z, 39.8, 0.032, 0.14, 0xffdfb0, glow, angle)
+    b.block(-161.815, 5.06, z, 39.18, 0.032, 0.14, 0xffdfb0, glow, angle)
   }
   // Finished 1F underside soffit paneling, ribs, fascia trim & downlights beneath the
   // Wind Garden East Landing (x∈[-142.1,-119.7], z∈[-89.2,-62.05]), cleanly punched
@@ -1021,12 +1092,13 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       }
     }
   }
-  // Edge fascia trim around the Wind Landing perimeter (north, south, and NW return)
-  b.block(-130.9, 5.56, -89.18, 22.3, 0.52, 0.26, 0x594d42, steel)
-  b.block(-130.9, 5.56, -62.08, 22.3, 0.52, 0.26, 0x594d42, steel)
-  b.block(-142.05, 5.56, -83.25, 0.26, 0.52, 11.86, 0x594d42, steel)
-  b.block(-130.9, 5.29, -89.18, 21.9, 0.032, 0.12, 0xffdfb0, glow)
-  b.block(-130.9, 5.29, -62.08, 21.9, 0.032, 0.12, 0xffdfb0, glow)
+  // Edge fascia trim around the Wind Landing perimeter (north, south, and full west edge at x = -142.05)
+  // extending cleanly down to y = 5.13 so the 4 main bridge girders terminate flush with zero protruding tips.
+  b.block(-130.9, 5.475, -89.18, 22.3, 0.69, 0.26, 0x594d42, steel)
+  b.block(-130.9, 5.475, -62.08, 22.3, 0.69, 0.26, 0x594d42, steel)
+  b.block(-142.05, 5.475, -75.63, 0.26, 0.69, 26.82, 0x594d42, steel)
+  b.block(-130.9, 5.11, -89.18, 21.9, 0.032, 0.12, 0xffdfb0, glow)
+  b.block(-130.9, 5.11, -62.08, 21.9, 0.032, 0.12, 0xffdfb0, glow)
   for (const [x, z] of canopyPosts) {
     b.block(x, 7.972, z, 0.207, 4.063, 0.214, ink, steel)
     b.block(x, 6.186, z, 0.221, 0.372, 0.224, 0x81817d, steel)

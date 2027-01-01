@@ -329,8 +329,10 @@ export function jrPanels(scene: T.Scene) {
   const mahogany = 0x79646b
   carillonSoffit(scene, porcelain, alloy)
   const centralHoles: readonly RectBounds[] = [SERVICE_BOUNDS, COURT_BOUNDS, paletteBounds, pharmacyBounds, ...southRetail]
+  // Shallow curved light rib centered at local origin, spanning north-south along Z
+  // (rotated 90 deg around Y from the old E-W orientation) with subtle E-W arch bow.
   const arc = new T.RingGeometry(4.076, 4.182, 32, 1, -0.312, 0.624)
-  arc.rotateZ(Math.PI / 2)
+  arc.translate(-4.03, 0, 0)
   arc.rotateX(Math.PI / 2)
   const tube = new T.MeshBasicMaterial({ color: new T.Color(2.22, 2.13, 1.97), side: T.DoubleSide })
   return (
@@ -389,7 +391,24 @@ export function jrPanels(scene: T.Scene) {
       if (u > -140 && u - w / 2 < -140) {
         const cut = -140 - (u - w / 2)
         x += cut / 2
+        u += cut / 2
         w -= cut
+      }
+      // Keep the 2 m exterior canopy overhang west of the x = -138.0 Sakurabashi West portal
+      // clad in dark industrial soffit (never fallback fluorescent trays or indoor light arches).
+      if (u - w / 2 < -138 && u + w / 2 > -140) {
+        const extU0 = Math.max(-140, u - w / 2)
+        const extU1 = Math.min(-138, u + w / 2)
+        const extW = extU1 - extU0
+        if (extW > 0.04) {
+          const extX = x - u + (extU0 + extU1) / 2
+          b.block(extX, y, z, extW - 0.011, 0.113, d - 0.01, 0x4a5056, ribbed)
+        }
+        if (u + w / 2 <= -138 + 0.001) return true
+        const trim = -138 - (u - w / 2)
+        x += trim / 2
+        u += trim / 2
+        w -= trim
       }
       if (u >= -81 && u <= 9.25) {
         const edge = v - d / 2 <= 46 ? -1 : v + d / 2 >= 62 ? 1 : 0
@@ -415,7 +434,8 @@ export function jrPanels(scene: T.Scene) {
     const central = !below && u > -17 && u < 9.25 && v < 46
     const centralEast = !below && a.y === 0 && u >= 9.25 && u < 53 && v >= -60 && v < 62
     const south = v > 37 && u > 47 && !centralEast
-    const undercroft = u < -81 && v > 37 && u > -140
+    const undercroft =
+      !below && ((u >= -122 && u < -81 && v > 37) || (u >= -138 && u < -81 && v >= 46))
     const overGate = (u >= -23 && u < -17) || (u > 89 && u <= 108)
     const eki =
       !below &&
@@ -487,20 +507,48 @@ export function jrPanels(scene: T.Scene) {
 
     // Finished 1F North Hall soffit: bright porcelain ceiling panels, east-west brushed aluminum
     // reveal strips, perimeter warm cove light bands along LUCUA/North facade, and recessed LED spots.
+    // Open roadway over Yotsubashi-suji 4 traffic lanes u in (-169.0, -146.1) skips the 4.05 m ceiling
+    // and caps both open ends with clean dark-steel fascia beams.
     if (northHall) {
-      b.block(x, y, z, w - 0.01, 0.11, d - 0.01, 0xedeae2, porcelain)
-      b.block(x, y - 0.068, z - d * 0.5 + 0.028, w - 0.01, 0.032, 0.048, 0xbabcb8, steel)
-      if (v > -63.8) {
-        // Warm linear cove wash along the south JR station fascia border (z ≈ -60)
-        b.block(x, y - 0.092, z + d * 0.34, w - 0.02, 0.072, 0.24, 0x4b4d50, paintedSteel)
-        b.block(x, y - 0.132, z + d * 0.34, w - 0.06, 0.02, 0.14, 0xfff5de, glow)
-      } else if (v < -72.2) {
-        // Warm linear cove accent bordering LUCUA 1100 / North Gate Building frontage (z ≈ -76)
-        b.block(x, y - 0.092, z - d * 0.34, w - 0.02, 0.072, 0.22, 0x524c46, paintedSteel)
-        b.block(x, y - 0.132, z - d * 0.34, w - 0.06, 0.02, 0.13, 0xffefcf, glow)
-      } else if ((i + j) % 2 === 0) {
-        spot(x - w * 0.24, z, 0.17)
-        spot(x + w * 0.24, z, 0.17)
+      const roadU0 = -169.0
+      const roadU1 = -146.1
+      const tileU0 = u - w / 2
+      const tileU1 = u + w / 2
+      const dxOff = x - u
+      const segs: [number, number][] = []
+      if (tileU0 < roadU0 - 0.01) segs.push([tileU0, Math.min(tileU1, roadU0)])
+      if (tileU1 > roadU1 + 0.01) segs.push([Math.max(tileU0, roadU1), tileU1])
+      if (!segs.length) return true
+      for (const [pu0, pu1] of segs) {
+        const pw = pu1 - pu0
+        if (pw < 0.04) continue
+        const px = (pu0 + pu1) / 2 + dxOff
+        b.block(px, y, z, pw - 0.01, 0.11, d - 0.01, 0xedeae2, porcelain)
+        b.block(px, y - 0.068, z - d * 0.5 + 0.028, pw - 0.01, 0.032, 0.048, 0xbabcb8, steel)
+        if (v > -63.8) {
+          // Warm linear cove wash along the south JR station fascia border (z ≈ -60)
+          b.block(px, y - 0.092, z + d * 0.34, Math.max(0.04, pw - 0.02), 0.072, 0.24, 0x4b4d50, paintedSteel)
+          b.block(px, y - 0.132, z + d * 0.34, Math.max(0.04, pw - 0.06), 0.02, 0.14, 0xfff5de, glow)
+        } else if (v < -72.2) {
+          // Warm linear cove accent bordering LUCUA 1100 / North Gate Building frontage (z ≈ -76)
+          b.block(px, y - 0.092, z - d * 0.34, Math.max(0.04, pw - 0.02), 0.072, 0.22, 0x524c46, paintedSteel)
+          b.block(px, y - 0.132, z - d * 0.34, Math.max(0.04, pw - 0.06), 0.02, 0.13, 0xffefcf, glow)
+        } else if ((i + j) % 2 === 0 && pw > 1.3) {
+          spot(px - pw * 0.24, z, 0.17)
+          spot(px + pw * 0.24, z, 0.17)
+        }
+        // Dark-steel end fascia beams capping both exposed edges of the Yotsubashi-suji roadway opening
+        // (handles both clipped tiles and whole-tile skips performed by halls.ts over u in (-169.0, -146.1)).
+        if (pu1 <= roadU0 + 0.02 && pu1 + w > roadU0 + 0.02) {
+          const fx = pu1 + dxOff - 0.08
+          b.block(fx, y - 0.08, z, 0.18, 0.34, d, 0x2f343a, paintedSteel)
+          b.block(fx, y - 0.26, z, 0.2, 0.036, d, 0x8f959a, steel)
+        }
+        if (pu0 >= roadU1 - 0.02 && pu0 - w < roadU1 - 0.02) {
+          const fx = pu0 + dxOff + 0.08
+          b.block(fx, y - 0.08, z, 0.18, 0.34, d, 0x2f343a, paintedSteel)
+          b.block(fx, y - 0.26, z, 0.2, 0.036, d, 0x8f959a, steel)
+        }
       }
       return true
     }
@@ -612,11 +660,15 @@ export function jrPanels(scene: T.Scene) {
       ? 0xdfdfdf
       : eki
         ? 0xe8d9c0
-        : west || sakuraWest
-          ? 0xc6c6c2
-          : central
-            ? 0xf2ede3
-            : 0xe7e6dd
+        : sakuraWest
+          ? 0x4a5056
+          : west
+            ? 0xc6c6c2
+            : undercroft
+              ? 0xf2efe6
+              : central
+                ? 0xf2ede3
+                : 0xe7e6dd
     b.block(
       x,
       y,
@@ -625,8 +677,12 @@ export function jrPanels(scene: T.Scene) {
       0.113,
       d - 0.01,
       color,
-      metal ? ribbed : below ? alloy : central && i >= 2 && i <= 7 ? ribbedWhite : porcelain,
+      metal ? ribbed : below ? alloy : undercroft || (central && i >= 2 && i <= 7) ? ribbedWhite : porcelain,
     )
+    if (sakuraWest) {
+      // Industrial dark-grey viaduct underside: no mall downlights or white diffusers.
+      return true
+    }
     if (eki) {
       // Warm timber slatted ceiling accents & spotlights for Eki Marche Osaka 1F
       for (const s of [-0.95, 0, 0.95]) {
@@ -639,9 +695,28 @@ export function jrPanels(scene: T.Scene) {
       return true
     }
     if (undercroft) {
-      // Slender, shallow arches of light over the Sakurabashi lobby.
-      b.block(x, y - 0.088, z - 4.036, w / 2.608, 1, 1, 0xfff6df, tube, 0, 0, 0, arc)
-      if (j % 2 === 0) spot(x, z + 0.766, 0.124)
+      // Sakurabashi Gate warm ribbed white ceiling with centered north-south transverse
+      // shallow arched light ribs spaced rhythmically every 3.9 m along X
+      // (1f_sakurabashi_gate_concourse_ceiling_2026.webp & 1f_jr_gates_concourse_12.webp).
+      b.block(x, y - 0.062, z - d * 0.5 + 0.028, w, 0.032, 0.056, 0xcac7be, steel)
+      const dxOff = x - u
+      const u0 = u - w / 2
+      const u1 = u + w / 2
+      const ribPitch = 3.9
+      const ribScaleZ = Math.min(1.28, (d * 0.8) / 2.536)
+      if (d >= 2.2) {
+        const firstRib = Math.ceil((u0 - 0.001) / ribPitch) * ribPitch
+        for (let gu = firstRib; gu < u1 - 0.001; gu += ribPitch) {
+          if (gu <= -137.55 || gu >= -81.45) continue
+          const lx = gu + dxOff
+          b.block(lx, y - 0.082, z, 1, 1, ribScaleZ, 0xfff8e8, tube, 0, 0, 0, arc)
+        }
+        const firstSpot = Math.ceil((u0 - ribPitch * 0.5 - 0.001) / ribPitch) * ribPitch + ribPitch * 0.5
+        for (let su = firstSpot; su < u1 - 0.001; su += ribPitch) {
+          if (su <= -137.4 || su >= -81.6) continue
+          spot(su + dxOff, z, 0.132)
+        }
+      }
       return true
     }
     if (central && (i === 1 || i === 8)) {

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, glass, glow, label, solid, steel, warm } from '../../../../core/art.ts'
 import { signMaterial } from '../../signage/index.ts'
+import { drawPortalThreshold } from '../../station/portalKit.ts'
 import { lucua1100Pavilions, type Lucua1100Pavilion, type Lucua1100Shop } from './lucua1100GroundLayout.ts'
 
 const pi = Math.PI
@@ -165,27 +166,77 @@ export function lucua1100Ground(b: Batch) {
   )
   for (const s of [-1, 1]) {
     b.wall(archX, 3.63, archZ + s * (archD / 2 + 0.014), archW - 0.24, 0.7, s > 0 ? 0 : pi, portalMat)
+    // Champagne-gold / charcoal-steel architectural thresholds on both north (-81.38)
+    // and south (-77.52) mouths, clear of the x=-72.05 (z∈[-81.25,-77.75]) windscreen
+    // and -77 colonnade pillars with zero ground narrowing.
+    drawPortalThreshold(b, {
+      x: archX,
+      y: 0,
+      z: archZ + s * (archD / 2 + 0.03),
+      yaw: s > 0 ? 0 : pi,
+      width: archW,
+      doorHeight: 2.62,
+      topHeight: 3.2,
+      frameColor: charcoal,
+      accentColor: champagne,
+      depth: 0.22,
+      doors: 'open-in',
+      doorLeafDepth: 0.84,
+      transom: true,
+      mat: true,
+      matSide: 1,
+      downlight: true,
+    })
   }
 
-  // 2F LUCUA 1100 West Entrance suspended canopy portal at the Wind Garden / Atrium West transition (x=-120.2, y=6)
+  // 2F LUCUA 1100 West Entrance full-width, full-height architectural portal (x=-120.2, y=6..11.28, z∈[-89.0,-69.0])
+  // Overhead transom & fascia anchor cleanly between existing north/south walls while keeping 100% of
+  // the walkable z∈[-88.75,-69.25] span and z=-81 crowd lane unobstructed (jambs: []).
   const westX = -120.2
-  const westZ = -76.0
-  const westY = 9.85
-  const westW = 5.4
-  const westH = 0.82
-  b.block(westX, westY, westZ, 0.22, westH, westW, charcoal, steel)
-  b.block(westX, westY - westH / 2 - 0.03, westZ, 0.26, 0.06, westW - 0.1, warm, glow)
-  for (const dz of [-2.1, 2.1]) {
-    b.block(westX, westY + westH / 2 + 0.66, westZ + dz, 0.05, 1.32, 0.05, champagne, steel)
+  const westZ = -79.0
+  const westSpan = 20.0
+  drawPortalThreshold(b, {
+    x: westX,
+    y: 6,
+    z: westZ,
+    yaw: -pi / 2,
+    width: westSpan,
+    doorHeight: 3.0,
+    topHeight: 5.28,
+    frameColor: charcoal,
+    accentColor: champagne,
+    depth: 0.36,
+    doors: 'open-in',
+    jambs: [],
+    transom: true,
+    headerBand: 0.22,
+    headerColor: charcoal,
+    mat: true,
+    matSide: -1,
+    downlight: true,
+  })
+  // Integrated illuminated fascia band centered in the high glazed transom (y=9.14..9.96)
+  const fasciaW = 7.4
+  const fasciaH = 0.82
+  const fasciaY = 9.55
+  b.block(westX, fasciaY, westZ, 0.34, fasciaH, fasciaW, charcoal, steel)
+  for (const dy of [-fasciaH / 2 + 0.018, fasciaH / 2 - 0.018]) {
+    b.block(westX, fasciaY + dy, westZ, 0.38, 0.036, fasciaW + 0.04, champagne, steel)
   }
-  const westMat = lucua1100Header(
+  const westOutMat = lucua1100Header(
     'lucua1100-2f-west-entrance',
-    westW - 0.24,
-    westH - 0.08,
+    fasciaW - 0.24,
+    fasciaH - 0.1,
     'LUCUA 1100  2F  西入口',
     'West Entrance · Grand Front / Umekita Green Place',
   )
-  for (const d of [-1, 1]) {
-    b.wall(westX + d * 0.124, westY, westZ, westW - 0.24, westH - 0.08, (d * pi) / 2, westMat)
-  }
+  const westInMat = lucua1100Header(
+    'lucua1100-2f-west-exit',
+    fasciaW - 0.24,
+    fasciaH - 0.1,
+    '風向の庭 ・ イノゲート大阪',
+    'Wind Garden · INOGATE Osaka · Grand Front',
+  )
+  b.wall(westX - 0.184, fasciaY, westZ, fasciaW - 0.24, fasciaH - 0.1, -pi / 2, westOutMat)
+  b.wall(westX + 0.184, fasciaY, westZ, fasciaW - 0.24, fasciaH - 0.1, pi / 2, westInMat)
 }

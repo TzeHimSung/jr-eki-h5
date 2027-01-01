@@ -12,7 +12,10 @@ import {
   steelGray,
   warm,
 } from '../../../core/art.ts'
-import { umedaFaceMaterial } from '../signage/index.ts'
+import { drawJrMonogram, signMaterial, umedaFaceMaterial } from '../signage/index.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../station/portalKit.ts'
+import { taxiBooth } from '../station/perimeter1fLayout.ts'
+import { greeneryKit } from '../districts/umekita/parkFlora.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
 import { fleet } from './traffic.ts'
 import { Shop } from '../districts/interiors/interiorArt.ts'
@@ -20,7 +23,18 @@ import { pickups } from '../districts/umekita/greenTransitLayout.ts'
 import { greenTransitArt } from '../districts/umekita/greenTransit.ts'
 import { cityBoard } from '../signage/cityBusBoards.ts'
 import type { UrbanData } from '../../../kit/city/types.ts'
-import { cityIsland, cityKiosk, cityShelters, jrBays, parked, taxiShelter, terminalSouthZ } from './forecourtLayout.ts'
+import {
+  SAKURA_ENCLOSURE_HEIGHT,
+  cityIsland,
+  cityKiosk,
+  cityShelters,
+  jrBays,
+  parked,
+  sakuraEnclosurePortals,
+  sakuraEnclosureWalls,
+  taxiShelter,
+  terminalSouthZ,
+} from './forecourtLayout.ts'
 import { lightPool, rotaryIsland } from './forecourtGarden.ts'
 
 function notice() {
@@ -220,14 +234,399 @@ function cityBuses(g: T.Group, table: T.Material) {
   }
   b.finish()
 }
+function sakuraWestPortalHeroMaterial(w: number, h: number) {
+  return signMaterial(
+    `sakurabashi-west-portal-osc-hero-${w.toFixed(1)}`,
+    w,
+    h,
+    (c, W, H) => {
+      c.fillStyle = '#13171d'
+      c.fillRect(0, 0, W, H)
+      c.fillStyle = '#2c333c'
+      c.fillRect(0, 0, W, 4)
+      c.fillRect(0, H - 4, W, 4)
+      drawJrMonogram(c, W * 0.14, H * 0.37, H * 0.0086, '#00a8ec')
+      label(c, '大阪駅 桜橋口', W * 0.24, H * 0.35, H * 0.44, '#ffffff', 840, 'left', W * 0.46)
+      c.fillStyle = '#ffffff'
+      c.beginPath()
+      c.arc(W * 0.26, H * 0.77, H * 0.115, 0, Math.PI * 2)
+      c.fill()
+      c.strokeStyle = '#0088d8'
+      c.lineWidth = 4
+      c.stroke()
+      label(c, 'OSAKA STATION CITY  ·  SAKURABASHI GATE', W * 0.295, H * 0.77, H * 0.21, '#e6edf4', 720, 'left', W * 0.64)
+    },
+    {
+      pxPerMeter: 180,
+      maxW: 1280,
+      maxH: 160,
+      lit: true,
+      name: 'Sakurabashi West portal JR OSAKA STATION CITY header',
+      theme: 'jrDark',
+      texts: ['大阪駅 桜橋口', 'OSAKA STATION CITY'],
+      role: 'jr-portal-hero',
+    },
+  )
+}
+
+function sakuraSouthPosterMaterial(variant: number, w: number, h: number) {
+  const palettes = [
+    ['大阪ステーションシティ', 'OSAKA STATION CITY · SAKURABASHI', '#143356', '#79b8d1', '#f3cb74'],
+    ['うめきた・西梅田エリア', 'UMEKITA · KITTE OSAKA · NISHI-UMEDA', '#1b4744', '#9bc7b4', '#ffd88c'],
+    ['JR西日本 関西の旅', 'JR-WEST · KYOTO · KOBE · NARA', '#253252', '#d79b78', '#ffe8a8'],
+  ] as const
+  const [jp, en, c0, c1, accent] = palettes[variant % palettes.length]
+  return signMaterial(
+    `sakura-south-wall-poster-${variant}`,
+    w,
+    h,
+    (c, W, H) => {
+      const grad = c.createLinearGradient(0, 0, W, H)
+      grad.addColorStop(0, c0)
+      grad.addColorStop(1, c1)
+      c.fillStyle = grad
+      c.fillRect(0, 0, W, H)
+      c.fillStyle = accent
+      c.fillRect(0, 0, W, 8)
+      c.fillRect(0, H - 8, W, 8)
+      c.fillStyle = 'rgba(14,22,32,0.44)'
+      c.fillRect(W * 0.05, H * 0.14, W * 0.9, H * 0.72)
+      drawJrMonogram(c, W * 0.09, H * 0.19, H * 0.0036, '#ffffff')
+      label(c, 'JR WEST', W * 0.9, H * 0.25, H * 0.095, accent, 740, 'right')
+      label(c, jp, W * 0.5, H * 0.57, H * 0.165, '#ffffff', 800, 'center', W * 0.84)
+      label(c, en, W * 0.5, H * 0.76, H * 0.09, '#e8eff5', 600, 'center', W * 0.84)
+    },
+    {
+      pxPerMeter: 200,
+      maxW: 512,
+      maxH: 320,
+      lit: true,
+      name: `Sakurabashi south wall poster ${variant}`,
+      theme: 'osc',
+      texts: [jp, en],
+      role: 'sakura-poster',
+    },
+  )
+}
+
+function sakuraWestPierInfoMaterial(side: 'ext' | 'int', w: number, h: number) {
+  return signMaterial(
+    `sakura-west-center-pier-${side}`,
+    w,
+    h,
+    (c, W, H) => {
+      c.fillStyle = '#141c24'
+      c.fillRect(0, 0, W, H)
+      c.fillStyle = side === 'ext' ? '#0088d8' : '#ffd400'
+      c.fillRect(0, 0, W, H * 0.13)
+      if (side === 'ext') {
+        drawJrMonogram(c, W * 0.13, H * 0.065, H * 0.0022, '#ffffff')
+        label(c, '桜橋口 ご案内', W * 0.58, H * 0.068, W * 0.105, '#ffffff', 800, 'center', W * 0.7)
+      } else {
+        label(c, '西口・KITTE大阪', W * 0.5, H * 0.068, W * 0.105, '#15191e', 820, 'center', W * 0.88)
+      }
+      const rows = side === 'ext'
+        ? [
+            ['JR 桜橋口 改札', 'JR Sakurabashi Gate'],
+            ['エキマルシェ大阪', 'Eki Marche Osaka'],
+            ['タクシーのりば', 'Taxi Stand'],
+            ['中央南口・大丸', 'Central South / Daimaru'],
+            ['地下鉄 四つ橋線', 'Subway Yotsubashi Line'],
+          ]
+        : [
+            ['JR 大阪駅 西口', 'JR Osaka Sta. West Gate'],
+            ['エキマルシェ UMEST', 'Eki Marche UMEST'],
+            ['KITTE 大阪', 'KITTE Osaka / JP Tower'],
+            ['イノゲート大阪', 'INOGATE Osaka'],
+            ['うめきた地下口', 'Umekita Underground Gate'],
+          ]
+      for (const [idx, [jp, en]] of rows.entries()) {
+        const y = H * (0.215 + idx * 0.155)
+        c.fillStyle = '#2a3744'
+        c.fillRect(W * 0.06, y + H * 0.072, W * 0.88, 2)
+        label(c, jp, W * 0.08, y - H * 0.02, Math.min(W * 0.072, H * 0.052), '#ffffff', 720, 'left', W * 0.84)
+        label(c, en, W * 0.08, y + H * 0.036, Math.min(W * 0.044, H * 0.032), '#bcd0de', 560, 'left', W * 0.84)
+      }
+    },
+    {
+      pxPerMeter: 240,
+      maxW: 512,
+      maxH: 512,
+      lit: true,
+      name: `Sakurabashi West center pier info ${side}`,
+      theme: 'jrDark',
+      texts: side === 'ext' ? ['桜橋口', 'Sakurabashi Gate'] : ['西口', 'KITTE大阪'],
+      role: 'directory',
+    },
+  )
+}
+
+function sakuraEnclosure(g: T.Group, b: Batch) {
+  const { paintedSteel, perforatedMetal, flamedGranite, honedMarble } = jrPbr()
+  const glassMat = archGlass()
+  const kit = greeneryKit(g)
+  const H = SAKURA_ENCLOSURE_HEIGHT
+
+  // 1. Solid full-height (0..4.05 m) Sakurabashi South & West walls driven from forecourtLayout.ts
+  for (const w of sakuraEnclosureWalls) {
+    const part = (u: number, y: number, v: number, W: number, Ht: number, D: number, color: number, m: T.Material = solid) => {
+      const [X, Z] = localPoint(w.x, w.z, w.yaw, u, v)
+      b.block(X, y, Z, W, Ht, D, color, m, w.yaw)
+    }
+
+    if (w.kind === 'southClerestory') {
+      // Matches 1f_sakurabashi_descent_right_2025.jpg:
+      // dark flamed granite plinth (0..0.28) + warm travertine lower wall (0.28..2.12)
+      // + dark-aluminum mullioned clerestory windows showing lush green hedge (2.12..3.38)
+      // + satin-aluminum ceiling fascia bulkhead (3.38..4.05).
+      const d = w.depth
+      part(0, 0.14, 0, w.width + 0.02, 0.28, d + 0.02, 0x3b3e42, flamedGranite)
+      part(0, 1.2, 0, w.width, 1.84, d, 0xded6c5, honedMarble)
+      for (const jy of [0.74, 1.2, 1.66, 2.08]) {
+        part(0, jy, 0, w.width + 0.008, 0.016, d + 0.008, 0xb5ada0, steel)
+      }
+      // Dark granite clerestory sill coping at y = 2.12
+      part(0, 2.13, 0, w.width + 0.02, 0.06, d + 0.02, 0x3e4247, flamedGranite)
+      // Clerestory window band (2.16..3.38): recessed architectural glazing + dark aluminum mullions
+      const winLo = 2.16, winHi = 3.38, winH = winHi - winLo, winY = (winLo + winHi) / 2
+      part(0, winLo + 0.03, -0.05, w.width, 0.06, 0.14, 0x2f343a, steel)
+      part(0, winHi - 0.03, -0.05, w.width, 0.06, 0.14, 0x2f343a, steel)
+      part(0, winY, -0.05, w.width - 0.12, winH - 0.08, 0.03, ARCH_GLASS_COLOR, glassMat)
+      const bays = Math.max(2, Math.round(w.width / 1.38))
+      for (let i = 0; i <= bays; i++) {
+        const mu = -w.width / 2 + (w.width * i) / bays
+        const end = i === 0 || i === bays
+        part(mu, winY, -0.03, end ? 0.14 : 0.072, winH, end ? d : 0.16, 0x30353b, steel)
+        if (!end && i % 2 === 0) {
+          part(mu, 1.2, -d / 2 - 0.003, 0.014, 1.82, 0.008, 0xb5ada0, steel)
+        }
+      }
+      // Lush evergreen hedge tucked immediately behind clerestory glazing inside the exterior reveal
+      // (roadClear remains untouched while framing vibrant exterior foliage through the windows)
+      const shrubs = Math.max(4, Math.round(w.width / 0.72))
+      for (let s = 0; s < shrubs; s++) {
+        const su = -w.width / 2 + 0.36 + ((w.width - 0.72) * s) / Math.max(1, shrubs - 1)
+        const [sx, sz] = localPoint(w.x, w.z, w.yaw, su, 0.11)
+        const scaleY = 0.85 + (s % 3) * 0.14
+        b.block(sx, 2.18, sz, 0.68, scaleY, 0.2, s % 2 ? 0x457337 : 0x5c8f43, kit.mat, (s * 1.1) % 6.28, 0, 0, kit.shrubbery)
+        b.block(sx, 2.68, sz, 0.64, 0.62 + (s % 2) * 0.14, 0.18, s % 3 ? 0x6ca24d : 0x4d7e3b, kit.mat, (s * 2.1) % 6.28, 0, 0, kit.shrubbery)
+      }
+      // Satin-aluminum ceiling fascia bulkhead (3.38..4.05 m) meeting the 4.05 m concourse soffit cleanly
+      part(0, 3.715, 0, w.width + 0.01, 0.67, d, 0xc8cac7, paintedSteel)
+      part(0, 3.39, 0, w.width + 0.02, 0.044, d + 0.02, 0x33383e, steel)
+      part(0, H - 0.02, 0, w.width + 0.02, 0.04, d + 0.02, 0x33383e, steel)
+
+      // Framed JR poster/lightbox bays on interior (north) face, clear of B1 stair head [-117.6, -114.9]
+      const posterOffsets = w.id === 'sakuraSouthWest' ? [-1.85, 1.75] : [-1.52]
+      for (const [pi, pu] of posterOffsets.entries()) {
+        const pW = 1.96, pH = 1.22, pY = 1.28
+        part(pu, pY, -d / 2 - 0.022, pW + 0.14, pH + 0.14, 0.044, 0x262a30, steel)
+        part(pu, pY + pH / 2 + 0.025, -d / 2 - 0.036, pW, 0.02, 0.02, 0xffefcc, glow)
+        const [px, pz] = localPoint(w.x, w.z, w.yaw, pu, -d / 2 - 0.046)
+        b.wall(px, pY, pz, pW, pH, w.yaw + Math.PI, sakuraSouthPosterMaterial((w.id === 'sakuraSouthWest' ? 0 : 2) + pi, pW, pH))
+      }
+    } else if (w.kind === 'southReturn') {
+      // Full-height architectural return tying southStair cleanly into the taxiShelter backing wall
+      const alongZ = w.depth > w.width
+      const span = alongZ ? w.depth : w.width
+      const thick = alongZ ? w.width : w.depth
+      const rYaw = alongZ ? Math.PI / 2 : w.yaw
+      const rPart = (u: number, y: number, v: number, W: number, Ht: number, D: number, color: number, m: T.Material = solid) => {
+        const [X, Z] = localPoint(w.x, w.z, rYaw, u, v)
+        b.block(X, y, Z, W, Ht, D, color, m, rYaw)
+      }
+      rPart(0, 0.14, 0, span, 0.28, thick + 0.02, 0x3b3e42, flamedGranite)
+      rPart(0, 1.2, 0, span, 1.84, thick, 0xded6c5, honedMarble)
+      rPart(0, 2.75, 0, span, 1.26, thick - 0.01, 0xa2a6a4, perforatedMetal)
+      for (let sy = 2.26; sy <= 3.3; sy += 0.18) {
+        rPart(0, sy, 0, span - 0.04, 0.024, thick + 0.016, 0x676c70, steel)
+      }
+      rPart(0, 3.715, 0, span + 0.02, 0.67, thick + 0.01, 0xc8cac7, paintedSteel)
+      rPart(0, 3.39, 0, span + 0.02, 0.044, thick + 0.02, 0x33383e, steel)
+    } else {
+      // Monumental West Entrance Portal piers at x = -138.0 (1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp):
+      // dark flamed granite exterior (-X), warm travertine interior (+X), stainless corner trim & capital fascia.
+      const span = w.depth
+      const thick = w.width
+      // Dark flamed granite exterior face (-X half) + warm beige travertine interior face (+X half)
+      b.block(w.x - thick * 0.25, H / 2, w.z, thick * 0.5, H, span, 0x2a2e34, flamedGranite)
+      b.block(w.x + thick * 0.25, H / 2, w.z, thick * 0.5, H, span, 0xded6c5, honedMarble)
+      // Granite base plinth (0..0.28 m) and dark architectural capital fascia (3.43..4.05 m)
+      b.block(w.x, 0.14, w.z, thick + 0.03, 0.28, span + 0.02, 0x23272c, flamedGranite)
+      b.block(w.x, 3.74, w.z, thick + 0.02, 0.62, span + 0.02, 0x1e2228, paintedSteel)
+      b.block(w.x, 3.43, w.z, thick + 0.03, 0.036, span + 0.03, 0xb4bac0, steel)
+      // Crisp horizontal stone panel reveals
+      for (const jy of [0.96, 1.88, 2.78]) {
+        b.block(w.x - thick * 0.5 - 0.004, jy, w.z, 0.012, 0.018, span - 0.04, 0x1a1d22, steel)
+        b.block(w.x + thick * 0.5 + 0.004, jy, w.z, 0.012, 0.018, span - 0.04, 0xb6aea0, steel)
+      }
+      // Subtle brushed stainless corner trim strips on all four vertical arrises
+      for (const sx of [-1, 1]) {
+        for (const sz of [-1, 1]) {
+          b.block(w.x + sx * (thick / 2 + 0.004), H / 2, w.z + sz * (span / 2 - 0.015), 0.024, H - 0.06, 0.03, 0xb6bcc0, steel)
+        }
+      }
+      // Illuminated station info panel on monumental center pier (z in [46.2, 49.4])
+      if (w.id === 'sakuraWestCenterPier') {
+        const iW = 1.82, iH = 1.68, iY = 1.84
+        b.block(w.x - thick / 2 - 0.02, iY, w.z, 0.04, iH + 0.14, iW + 0.14, 0x1c2026, steel)
+        b.wall(w.x - thick / 2 - 0.044, iY, w.z, iW, iH, -Math.PI / 2, sakuraWestPierInfoMaterial('ext', iW, iH))
+        const intW = 1.62, intH = 1.54
+        b.block(w.x + thick / 2 + 0.02, iY, w.z, 0.04, intH + 0.12, intW + 0.12, 0x262b31, steel)
+        b.wall(w.x + thick / 2 + 0.044, iY, w.z, intW, intH, Math.PI / 2, sakuraWestPierInfoMaterial('int', intW, intH))
+      }
+    }
+  }
+
+  // 2. All 4 open ground-level architectural portals (ZERO ground obstruction)
+  const westHeroMat1 = sakuraWestPortalHeroMaterial(5.9, 0.56)
+  const westHeroMat2 = sakuraWestPortalHeroMaterial(6.6, 0.56)
+  for (const p of sakuraEnclosurePortals) {
+    const isWest = p.id === 'westPortal1' || p.id === 'westPortal2'
+    drawPortalThreshold(b, {
+      x: p.x,
+      y: 0,
+      z: p.z,
+      yaw: p.yaw,
+      width: p.width,
+      doorHeight: p.doorHeight,
+      topHeight: p.topHeight,
+      headerBand: p.headerBand,
+      headerColor: isWest ? 0x181c22 : 0x262b31,
+      frameColor: isWest ? 0x1e2228 : 0x2c3035,
+      accentColor: 0xb6bbc0,
+      depth: p.depth,
+      doors: 'open-in',
+      mat: true,
+    })
+    const signY = p.topHeight - p.headerBand / 2
+    const faceOff = p.depth * 0.48 + 0.016
+    if (p.id === 'westTaxiExit') {
+      const sW = 6.2, sH = 0.48
+      b.wall(
+        p.x,
+        signY,
+        p.z - faceOff,
+        sW,
+        sH,
+        Math.PI,
+        umedaFaceMaterial({ jp: 'タクシーのりば・四つ橋筋', en: 'Taxi & Yotsubashi-suji', icons: ['taxi'], align: 'center' }, sW, sH, 'jrDark', 'Sakurabashi West Taxi Exit interior'),
+      )
+      b.wall(
+        p.x,
+        signY,
+        p.z + faceOff,
+        sW,
+        sH,
+        0,
+        umedaFaceMaterial({ jp: 'JR 大阪駅 桜橋口', en: 'JR Osaka Sta. Sakurabashi Gate', badges: ['JR'], align: 'center' }, sW, sH, 'jrDark', 'Sakurabashi West Taxi Exit exterior'),
+      )
+    } else if (p.id === 'mainTaxiExit') {
+      const sW = 4.6, sH = 0.48
+      b.wall(
+        p.x,
+        signY,
+        p.z - faceOff,
+        sW,
+        sH,
+        Math.PI,
+        umedaFaceMaterial({ jp: 'タクシーのりば', en: 'Taxi Stand', icons: ['taxi'], align: 'center' }, sW, sH, 'jrDark', 'Sakurabashi Main Taxi Exit interior'),
+      )
+      b.wall(
+        p.x,
+        signY,
+        p.z + faceOff,
+        sW,
+        sH,
+        0,
+        umedaFaceMaterial({ jp: 'JR 大阪駅 桜橋口', en: 'JR Osaka Sta. Sakurabashi', badges: ['JR'], align: 'center' }, sW, sH, 'jrDark', 'Sakurabashi Main Taxi Exit exterior'),
+      )
+    } else if (p.id === 'westPortal1') {
+      b.wall(p.x - faceOff, signY, p.z, 5.9, 0.56, -Math.PI / 2, westHeroMat1)
+      b.wall(
+        p.x + faceOff,
+        signY,
+        p.z,
+        5.6,
+        0.52,
+        Math.PI / 2,
+        umedaFaceMaterial({ jp: 'JR 大阪駅 西口・エキマルシェ大阪 UMEST', en: 'West Gate · Eki Marche UMEST (Crosswalk)', badges: ['JR'], align: 'center' }, 5.6, 0.52, 'jrDark', 'Sakurabashi West Portal 1 interior'),
+      )
+    } else if (p.id === 'westPortal2') {
+      b.wall(p.x - faceOff, signY, p.z, 6.6, 0.56, -Math.PI / 2, westHeroMat2)
+      b.wall(
+        p.x + faceOff,
+        signY,
+        p.z,
+        6.2,
+        0.52,
+        Math.PI / 2,
+        umedaFaceMaterial({ jp: 'KITTE大阪・JPタワー大阪・西口', en: 'KITTE Osaka · JP Tower · West Gate', align: 'center' }, 6.2, 0.52, 'jrDark', 'Sakurabashi West Portal 2 interior'),
+      )
+    }
+  }
+
+  // 3. Close top bulkhead above taxiBooth ([-76.75, -73.94], y = 2.98..4.05 m) up to the soffit
+  {
+    const bhLo = taxiBooth.height, bhHi = H, bhH = bhHi - bhLo
+    b.block(taxiBooth.x, bhLo + bhH / 2, taxiBooth.z, taxiBooth.width, bhH, taxiBooth.depth, 0x30353b, paintedSteel)
+    b.block(taxiBooth.x, bhLo + bhH * 0.52, taxiBooth.z, taxiBooth.width + 0.03, 0.04, taxiBooth.depth + 0.03, 0xa8aeb2, steel)
+    b.block(taxiBooth.x, bhHi - 0.03, taxiBooth.z, taxiBooth.width + 0.04, 0.06, taxiBooth.depth + 0.04, 0x262a30, steel)
+    // Short overhead connector beam joining the booth bulkhead south to the z = 63.71 fascia line
+    const linkZ0 = taxiBooth.z + taxiBooth.depth / 2
+    const linkZ1 = taxiShelter.glassZ + 0.17
+    b.block(taxiBooth.x, 3.8, (linkZ0 + linkZ1) / 2, taxiBooth.width, 0.5, linkZ1 - linkZ0, 0x2e3338, paintedSteel)
+  }
+
+  // 4. East overhead ceiling fascia beam ONLY (x in [-73.94, -59.0], z = 63.71, y = 3.55..4.05 m)
+  //    Bridges taxiBooth cleanly to Granvia -59.0 while keeping 100% open ground beneath for
+  //    service road w553268854 and the Granvia walkway (-61.5 +/- 0.45).
+  {
+    const fx0 = -73.94, fx1 = -59.0
+    const fw = fx1 - fx0, fcx = (fx0 + fx1) / 2
+    b.block(fcx, 3.8, taxiShelter.glassZ, fw, 0.5, 0.34, 0x2e3338, paintedSteel)
+    b.block(fcx, 3.55, taxiShelter.glassZ, fw + 0.02, 0.042, 0.36, 0xa6acb0, steel)
+    b.block(fcx, 3.524, taxiShelter.glassZ, fw - 0.24, 0.018, 0.08, 0xffeed0, glow)
+  }
+
+  // 5. Overhead transition fascia beam along z = 46.0, x in [-138.0, -122.0] at y = 3.52..4.05 m
+  //    Separates the industrial dark viaduct undercroft (z < 46) from the indoor Sakurabashi concourse (z >= 46).
+  {
+    const tx0 = -138.0, tx1 = -122.0
+    const tw = tx1 - tx0, tcx = (tx0 + tx1) / 2
+    b.block(tcx, 3.785, 46.0, tw, 0.53, 0.28, 0x2f343a, paintedSteel)
+    b.block(tcx, 3.52, 46.0, tw + 0.02, 0.04, 0.3, 0xa8aeb2, steel)
+    b.block(tcx, 3.58, 46.152, tw - 0.24, 0.022, 0.02, 0xffefd0, glow)
+  }
+}
+
 function taxi(g: T.Group) {
   const b = new Batch(g)
-  const { x: center, z, pitch, glassZ, depth, height } = taxiShelter
-  const { paintedSteel, perforatedMetal, flamedGranite } = jrPbr()
+  const { x: center, z, pitch, glassZ, depth } = taxiShelter
+  const { paintedSteel, perforatedMetal, flamedGranite, honedMarble } = jrPbr()
+  const glassMat = archGlass()
+  const kit = greeneryKit(g)
+  const H = SAKURA_ENCLOSURE_HEIGHT
   // Keep fallback rotary asphalt 4 mm below roadside tarmac (-0.064) and color-matched
   // so no dark trapezoidal seam ever pokes above the roadway.
   b.block(-93, -0.108, 83, 34, 0.08, 38, 0x666971)
   const canopyY = 3.29
+  // Extend corrugated metal shutter backing 0.65 m west of bay i=-3 ([-113.15, -112.5])
+  // behind Locker H-6/H-12 to seal cleanly into sakuraSouthReturnAngled up to 4.05 m,
+  // plus continuous horizontal soffit lid sealing z ∈ [61.55, 63.76] at y = 4.04 m above H/G lockers.
+  {
+    const extX = -112.825, extW = 0.65
+    b.block(extX, 0.14, glassZ, extW, 0.28, 0.16, 0x3e4042, flamedGranite)
+    b.block(extX, 1.88, glassZ, extW, 3.2, 0.1, 0xa2a6a4, perforatedMetal)
+    for (let sy = 0.42; sy <= 3.38; sy += 0.16) {
+      b.block(extX, sy, glassZ - 0.056, extW - 0.02, 0.02, 0.02, 0x6e7376, steel)
+    }
+    b.block(extX, 3.765, glassZ, extW + 0.04, 0.57, 0.2, 0xc8cac7, paintedSteel)
+    b.block(extX, 3.48, glassZ, extW + 0.04, 0.044, 0.22, 0x34383d, steel)
+    const lidX0 = -114.95, lidX1 = -82.55
+    const lidZ0 = 61.55, lidZ1 = glassZ + 0.08
+    b.block((lidX0 + lidX1) / 2, H - 0.02, (lidZ0 + lidZ1) / 2, lidX1 - lidX0, 0.06, lidZ1 - lidZ0, 0xd8d6ce, paintedSteel)
+  }
   for (let i = -3; i <= 3; i++) {
     const x = center + i * pitch
     // Sleek dark-framed satin aluminum taxi canopy integrated cleanly with the 4.05 m station soffit
@@ -245,31 +644,66 @@ function taxi(g: T.Group) {
       b.block(x + pitch / 2, 3.7, z - depth / 2 + 0.08, 0.068, 0.7, 0.068, 0x3e444a, steel)
       continue
     }
-    const postX = x + pitch / 2 - 0.08
-    b.block(postX, 1.65, glassZ, 0.12, 3.3, 0.14, 0x3a4046, steel)
+    const postX = x + pitch / 2
     if (i <= 0) {
-      // Behind H-1..H-12 coin lockers: real horizontal louvered grey metal screen + warm stone piers
-      // with frosted transom glass above (locker_h_sakura.jpg).
-      b.block(x, 0.13, glassZ, pitch - 0.16, 0.26, 0.14, 0x52504c, flamedGranite)
-      b.block(x, 1.38, glassZ, pitch - 0.16, 2.24, 0.09, 0x9fa3a1, perforatedMetal)
-      for (let sy = 0.42; sy <= 2.38; sy += 0.24) {
-        b.block(x, sy, glassZ - 0.052, pitch - 0.22, 0.022, 0.022, 0x6f7477, steel)
+      // Behind H-1..H-12 coin lockers (locker_h_sakura.jpg): full-height corrugated grey metal shutter
+      // + warm stone pilasters sealed cleanly up to the 4.05 m soffit via brushed aluminum ceiling fascia.
+      b.block(postX, 1.74, glassZ, 0.3, 3.48, 0.2, 0xd8d0c1, honedMarble)
+      b.block(postX, 0.14, glassZ, 0.32, 0.28, 0.22, 0x3e4042, flamedGranite)
+      if (i === -3) {
+        b.block(x - pitch / 2, 1.74, glassZ, 0.3, 3.48, 0.2, 0xd8d0c1, honedMarble)
+        b.block(x - pitch / 2, 0.14, glassZ, 0.32, 0.28, 0.22, 0x3e4042, flamedGranite)
       }
-      b.block(x, 2.52, glassZ, pitch - 0.14, 0.085, 0.13, 0x3a4046, steel)
-      b.block(x, 2.9, glassZ, pitch - 0.16, 0.68, 0.05, 0x97bac7, glass)
+      b.block(x, 0.14, glassZ, pitch - 0.12, 0.28, 0.16, 0x3e4042, flamedGranite)
+      b.block(x, 1.88, glassZ, pitch - 0.12, 3.2, 0.1, 0xa2a6a4, perforatedMetal)
+      for (let sy = 0.42; sy <= 3.38; sy += 0.16) {
+        b.block(x, sy, glassZ - 0.056, pitch - 0.18, 0.02, 0.02, 0x6e7376, steel)
+      }
+      // Mid vertical shutter guide channel matching locker_h_sakura.jpg
+      b.block(x, 1.88, glassZ - 0.056, 0.056, 3.2, 0.044, 0x7a8084, steel)
+      // Continuous satin-aluminum ceiling bulkhead (3.48..4.05 m) eliminating the old 76 cm top gap
+      b.block(x, 3.765, glassZ, pitch + 0.02, 0.57, 0.22, 0xc8cac7, paintedSteel)
+      b.block(x, 3.48, glassZ, pitch + 0.02, 0.044, 0.24, 0x34383d, steel)
+      b.block(x, H - 0.02, glassZ, pitch + 0.02, 0.04, 0.24, 0x34383d, steel)
     } else {
-      // Behind G-1..G-2 & taxi waiting benches: clear windbreak glazing + low exterior greenery planter
-      // matching locker_g_sakura.jpg.
-      b.block(x, 1.4, glassZ, pitch - 0.15, 2.8, 0.06, 0x76aabb, glass)
-      for (const y of [1.3, 1.43]) b.block(x, y, glassZ - 0.01, pitch - 0.17, 0.046, 0.08, ivory, steel)
+      // Behind G-1..G-2 & taxi waiting benches (locker_g_sakura.jpg):
+      // 2.12 m warm travertine lower stone wall + 2.12..3.42 m dark-aluminum mullioned clerestory windows
+      // + tall lush exterior green hedge at z = 64.18 + 3.42..4.05 m aluminum ceiling fascia.
+      b.block(postX, H / 2, glassZ, 0.18, H, 0.18, 0x32373c, steel)
+      b.block(x, 0.12, glassZ, pitch - 0.12, 0.24, 0.16, 0x3c4044, flamedGranite)
+      b.block(x, 1.18, glassZ, pitch - 0.12, 1.88, 0.14, 0xded6c5, honedMarble)
+      for (const jy of [0.72, 1.2, 1.66, 2.08]) {
+        b.block(x, jy, glassZ, pitch - 0.1, 0.016, 0.148, 0xb6aea0, steel)
+      }
+      b.block(x, 2.13, glassZ, pitch - 0.1, 0.056, 0.17, 0x3a3f44, flamedGranite)
+      // Clerestory glazing (2.16..3.42 m) using low-iron archGlass() + slim aluminum mullions
+      const winLo = 2.16, winHi = 3.42, winH = winHi - winLo, winY = (winLo + winHi) / 2
+      b.block(x, winY, glassZ, pitch - 0.14, winH - 0.06, 0.03, ARCH_GLASS_COLOR, glassMat)
+      b.block(x, winLo + 0.025, glassZ, pitch - 0.12, 0.05, 0.11, 0x32373c, steel)
+      b.block(x, winHi - 0.025, glassZ, pitch - 0.12, 0.05, 0.11, 0x32373c, steel)
+      for (let m = 1; m < 4; m++) {
+        const mx = x - pitch / 2 + (pitch * m) / 4
+        b.block(mx, winY, glassZ, 0.064, winH, 0.11, 0x363b40, steel)
+      }
+      // Satin-aluminum ceiling fascia bulkhead (3.42..4.05 m) meeting the 4.05 m soffit cleanly
+      b.block(x, 3.735, glassZ, pitch + 0.02, 0.63, 0.22, 0xc8cac7, paintedSteel)
+      b.block(x, 3.42, glassZ, pitch + 0.02, 0.044, 0.24, 0x34383d, steel)
+      b.block(x, H - 0.02, glassZ, pitch + 0.02, 0.04, 0.24, 0x34383d, steel)
+      // Tall lush exterior green hedge behind G-1..G-2 clerestory windows (y = 1.3..2.9 m, z = 64.18)
+      const hedgeZ = glassZ + 0.47
       if (i === 1) {
-        b.block(x, 0.24, glassZ + 0.38, pitch - 0.32, 0.48, 0.52, 0x56544f, flamedGranite)
-        b.block(x, 0.49, glassZ + 0.38, pitch - 0.44, 0.04, 0.42, 0x3a3228)
-        for (let k = -2; k <= 2; k++) {
-          const sx = x + k * 0.84
-          b.block(sx, 0.72 + (k % 2 ? 0.06 : 0), glassZ + 0.38, 0.68, 0.44 + (k % 2 ? 0.09 : 0), 0.38,
-            k % 2 ? 0x395b37 : 0x466d3e)
-        }
+        b.block(x, 0.26, glassZ + 0.38, pitch - 0.32, 0.52, 0.52, 0x52504c, flamedGranite)
+        b.block(x, 0.53, glassZ + 0.38, pitch - 0.44, 0.04, 0.42, 0x3a3228)
+      } else {
+        b.block(x, 0.24, hedgeZ, pitch - 0.36, 0.48, 0.44, 0x52504c, flamedGranite)
+      }
+      for (let k = -3; k <= 3; k++) {
+        const sx = x + k * 0.66
+        const h1 = 1.28 + (Math.abs(k) % 2) * 0.22
+        const h2 = 1.04 + ((Math.abs(k) + 1) % 2) * 0.24
+        b.block(sx, 0.52, hedgeZ, 0.78, h1, 0.52, k % 2 ? 0x395e33 : 0x46733b, kit.mat, (k * 0.9) % 6.28, 0, 0, kit.shrubbery)
+        b.block(sx, 1.56, hedgeZ, 0.82, h2, 0.5, k % 2 ? 0x588a42 : 0x6ba24e, kit.mat, (k * 1.7) % 6.28, 0, 0, kit.shrubbery)
+        b.block(sx, 2.38, hedgeZ, 0.72, 0.72 + (Math.abs(k) % 3) * 0.12, 0.42, k % 3 ? 0x74ad54 : 0x568740, kit.mat, (k * 2.3) % 6.28, 0, 0, kit.shrubbery)
       }
     }
     // Crisp taxi boarding bay pavement markings along the pickup lane
@@ -292,6 +726,7 @@ function taxi(g: T.Group) {
       'South Taxi Stand',
     ),
   )
+  sakuraEnclosure(g, b)
   b.finish()
 }
 // The Umeda pedestrian deck has white metal pickets and a deep fascia.

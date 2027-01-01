@@ -229,3 +229,19 @@ test('An elevated section of a concourse is still one map floor, not a ghost mar
   assert.deepEqual(otherFloorMarkers(places,0,7,b,floorOf),[c])
   assert.equal(b.y,0.36,'the guide still needs the actual arrival height')
 })
+
+test('zone() keeps JR Highway Bus Terminal belt and Sakurabashi West east sidewalk accurately labeled', () => {
+  for (const [x, z, expected] of [
+    [-108, -106, 'jrBus'],
+    [-36, -86.5, 'jrBus'],
+    [10, -98, 'jrBus'],
+    [100, -95, 'jrBusArrivalEast'],
+    [-132, 12, 'sakurabashiGate'],
+    [-136, 44, 'sakurabashiGate'],
+    [-144, 20, 'sakurabashiGate'],
+  ]) {
+    const place = w.zone({ x, y: 0, z })
+    assert.equal(place.id, expected, `zone mismatch at (${x}, 0, ${z}): got ${place.id}`)
+    assert.equal(w.paid(place), false)
+  }
+})

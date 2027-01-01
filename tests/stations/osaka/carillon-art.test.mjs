@@ -13,11 +13,12 @@ const { preparePosters } = await import('../../../src/stations/osaka/signage/pos
 const { storefronts } = await import('../../../src/stations/osaka/districts/interiors/shops.ts')
 const scene = new Scene()
 preparePosters()
-station(scene)
+const tickStation = station(scene)
 lucuaArt(scene)
 publicInteriors(scene)
 storefronts(scene)
 wayfinding(scene)
+tickStation(0, { x: 126.92, y: 6, z: -73.085 })
 scene.updateMatrixWorld(true)
 const trace = (group, x, y, z, dx, dy, dz, length) => {
   const meshes = []

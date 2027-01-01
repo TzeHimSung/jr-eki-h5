@@ -3,6 +3,7 @@ import * as T from 'three'
 import { Batch, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { drawArchitecturalGlassWall } from '../../station/portalKit.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
 import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY, type Pos } from '../../world.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
@@ -279,17 +280,11 @@ export function borders(scene: T.Scene) {
       const lobby = y === 6 && a.z1 <= -110
       if (indoor && (!lobby || length > 10)) {
         const opaque = y === -6 || (y === 0 && Math.abs(z) < 35)
-        b.block(
-          cx,
-          y + H / 2,
-          cz,
-          length,
-          H,
-          0.08,
-          opaque ? 0xbbb1a3 : 0x86b6ca,
-          opaque ? solid : glass,
-          angle,
-        )
+        if (!opaque) {
+          drawArchitecturalGlassWall(b, { x: cx, y, z: cz, yaw: angle, length, height: H })
+          return
+        }
+        b.block(cx, y + H / 2, cz, length, H, 0.08, 0xbbb1a3, solid, angle)
         for (const j of [0.13, H - 0.18, H * 0.72])
           b.block(cx, y + j, cz, length, 0.14, 0.24, 0x6e6f78, steel, angle)
         const n = Math.ceil(length / 3.3)
@@ -298,7 +293,7 @@ export function borders(scene: T.Scene) {
             px = x + (X - x) * m,
             pz = z + (Z - z) * m
           b.block(px, y + H / 2, pz, 0.18, H, 0.2, 0x455067, steel, angle)
-          if (opaque && k % 3 === 1) {
+          if (k % 3 === 1) {
             b.wall(
               px - dx * 0.116,
               y + H * 0.49,

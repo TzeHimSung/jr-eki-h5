@@ -13,7 +13,7 @@ import { makeGuide } from '../../../src/core/route.ts'
 import { seatAt } from '../../../src/core/seating.ts'
 import { beltCenter, contains, localPoint, navZoneMask, onRamp, orientedRect, rampPoint } from '../../../src/core/world.ts'
 import {
-  cityBays, cityIsland, cityKiosk, cityShelters, forecourt, jrBays, parked, southBelts,
+  cityBays, cityIsland, cityKiosk, cityShelters, forecourt, jrBays, parked, sakuraEnclosurePortals, sakuraEnclosureWalls, southBelts,
 } from '../../../src/stations/osaka/city/forecourtLayout.ts'
 import { fleet, laneAt, markedRoad, project, roadWidth, trafficModel } from '../../../src/stations/osaka/city/traffic.ts'
 import { busPiers, eastCurb, southTruss } from '../../../src/stations/osaka/station/midoStreetLayout.ts'
@@ -899,4 +899,63 @@ test('W1-B / W1-C / W1-D / W1-E shoulder views and seated cameras clear the rend
     for (let i = 1; i <= 24; i++) c.frame(1 / 30, i / 30)
     assert.equal(c.seated, undefined)
   }
+})
+
+test('Accidental 1F glass walls, bus deck slab, floating sakura smoke curtain are removed and Sakurabashi walls seal cleanly', async t => {
+  mockCanvas(t)
+  // 1. enclosure() never emits low glowing railings on any sidewalk or ground-level deck
+  for (const a of areas) {
+    if (a.style === 'sidewalk' || (a.y === 0 && a.style === 'deck')) {
+      assert.equal(w.enclosure(a), undefined, `unexpected enclosure on ${a.style} y=${a.y} [${a.x0},${a.z0}]`)
+    }
+  }
+  assert.ok(areas.some(a => a.y > 0 && w.enclosure(a) !== undefined), 'elevated levels keep enclosures')
+
+  // 2. Busway (-28, 0, -96) is uncovered asphalt while bus west crossing stays walkable
+  assert.equal(w.walkY(-28, 0, -96, 0.3), undefined, 'busway lane should not be walkable grey deck')
+  for (let z = -102; z <= -90; z += 0.5) {
+    assert.equal(w.walkY(-36, 0, z, 0.35), 0, `bus west crossing blocked at z=${z}`)
+  }
+
+  // 3. Sakurabashi South & West walls are full-height 4.05 m solid blocks, while all real doorways stay open
+  assert.ok(sakuraEnclosureWalls.length >= 6 && sakuraEnclosurePortals.length >= 4)
+  for (const wall of sakuraEnclosureWalls) {
+    assert.equal(wall.height, 4.05, wall.id)
+    assert.equal(w.walkY(wall.x, 0, wall.z, 0.2), undefined, `Sakurabashi wall ${wall.id} should block`)
+  }
+  for (const [label, x, y, z] of [
+    ['Sakurabashi west portal 1', -138, 0, 42.9],
+    ['Sakurabashi west portal 2', -138, 0, 53.0],
+    ['Sakurabashi west taxi exit', -126, 0, 61.2],
+    ['Sakurabashi main taxi exit', -79.76, 0, 63.71],
+    ['Granvia 1F corridor', -61.5, 0, 63.71],
+    ['LUCUA 1100 2F west lane', -120.2, 6, -81.0],
+    ['South Gate 2F KITTE skyway', -63.9, 6, 113.6],
+    ['South Gate 2F east skywalk', 54.6, 6, 115.0],
+    ['Carillon 2F east LUCUA door', 126.92, 6, -73.085],
+    ['KITTE 2F SE skyway portal', -198.4, 6, 97.9],
+    ['INOGATE 2F Wind Garden portal', -181.36, 6, -69.32],
+  ]) {
+    assert.equal(w.walkY(x, y, z, 0.35), y, `${label} blocked at (${x}, ${y}, ${z})`)
+  }
+
+  // 4. Midosuji South & Carillon 1F open-air curbs have no 4 m halls.ts glass walls, and sakuraSpine has no mid-air smoke curtain
+  const { halls } = await import('../../../src/stations/osaka/station/halls.ts')
+  const { microDetails } = await import('../../../src/stations/osaka/station/microDetails.ts')
+  const scene = new Scene()
+  const tickHalls = halls(scene)
+  const tickMicro = microDetails(scene)
+  const glassHits = (ox, oy, oz, dx, dy, dz, dist) => {
+    tickHalls(0, { x: ox, y: 0, z: oz })
+    tickMicro({ x: ox, y: 0, z: oz })
+    scene.updateMatrixWorld(true)
+    return new Raycaster(new Vector3(ox, oy, oz), new Vector3(dx, dy, dz).normalize(), 0, dist)
+      .intersectObject(scene, true)
+      .filter(h => h.object.material?.userData?.glazing || h.object.material?.name === 'JR smoke curtain')
+  }
+  assert.equal(glassHits(120, 2.0, 61.0, 0, 0, 1, 2.2).length, 0, 'Midosuji South open curb should have no 4 m glass wall')
+  assert.equal(glassHits(147.0, 2.0, 58.0, 1, 0, 0, 2.2).length, 0, 'Midosuji South east curb should have no 4 m glass wall')
+  assert.equal(glassHits(147.0, 2.0, -70.0, 1, 0, 0, 2.2).length, 0, 'Carillon 1F east curb should have no 4 m glass wall')
+  assert.equal(glassHits(134.0, 2.0, -75.0, 0, 0, -1, 2.2).length, 0, 'Carillon 1F north curb should have no 4 m glass wall')
+  assert.equal(glassHits(-132.0, 3.3, 19.0, 1, 0, 0, 3.0).length, 0, 'sakuraSpine should have no floating smoke curtain')
 })

@@ -1,8 +1,9 @@
 import { lostFlight } from '../../station/lostPropertyLayout.ts'
 import * as T from 'three'
-import { Batch, contact, dark, glass, glow, label, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, dark, glow, label, steel, warm } from '../../../../core/art.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { glazedRails, northCurbZ } from '../../station/perimeter1fLayout.ts'
+import { drawWindbreakGlass } from '../../station/portalKit.ts'
 import { signMaterial, umedaFaceMaterial } from '../../signage/index.ts'
 import { parkPaths } from '../umekita/parkPaving.ts'
 import type { Pos } from '../../../../core/world.ts'
@@ -94,8 +95,11 @@ export function plazaLantern(b: Batch, x: number, z: number) {
 
 function plaza(b: Batch) {
   // Linear guides to the north stairs, B1 entrance, arcade and park.
+  // Split at JR Highway Bus Terminal curbs (-90.3 / -103.6) so no yellow strip
+  // crosses the asphalt busway, and omit the legacy x=-157 roadway run.
   for (const [x, z, X, Z] of [
-    [-34, lostFlight.z0 - 1.62, -34, -120],
+    [-34, lostFlight.z0 - 1.62, -34, -90.3],
+    [-34, -103.6, -34, -120],
     [-22.42, lostFlight.z0 - 1.62, -34, lostFlight.z0 - 1.62],
     [-34, -120, -34, -143],
     [-34, -143, -31.6, -147],
@@ -103,7 +107,6 @@ function plaza(b: Batch) {
     [-79, -120, -104, -120],
     [-104, -120, -119, -134],
     [-119, -134, -145, -151],
-    [-157, -70, -157, -127],
   ]) {
     const len = Math.hypot(X - x, Z - z),
       angle = Math.atan2(X - x, Z - z)
@@ -199,13 +202,13 @@ export function northDistrict(scene: T.Scene) {
   }
   const station = sector(-62, -84, 325)
   for (const { x, width } of glazedRails) {
-    const panes = Math.ceil(width / 2.6), step = width / panes
-    for (let i = 0; i < panes; i++) {
-      const u = x + (i + 0.5 - panes / 2) * step
-      station.block(u, 1.13, northCurbZ + 0.057, step - 0.014, 2.02, 0.018, 0xaeced6, glass)
-      station.block(u, 2.115, northCurbZ + 0.054, step - 0.006, 0.07, 0.032, 0x47494b, steel)
-      if (i) station.block(u - step / 2, 1.128, northCurbZ + 0.054, 0.036, 1.98, 0.032, 0x55595b, steel)
-    }
+    drawWindbreakGlass(station, {
+      x,
+      z: northCurbZ,
+      width: width - 0.18,
+      height: 2.15,
+      railY: 1.04,
+    })
   }
   lucua1100Ground(station)
   station.finish(205)
