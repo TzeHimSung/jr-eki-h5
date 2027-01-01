@@ -79,9 +79,9 @@ const counter = entreeService.checkout
 export const entreeStaff: (Spawn & {role:'retail'})[] = [-1,1].map(s=>({
   x:counter.x + s*1.46, z:counter.z + 0.189, y, yaw:Math.PI, role:'retail',
 }))
-g.lane(y,17.3,14.501,23.653,14.501,3)
-g.lane(y,12.856,21.22,12.856,28.072,3)
-g.lane(y,15.952,18.513,15.952,27.913,2)
+g.lane(y, 15.8, 9.5, 15.8, 19.0, 3)
+g.lane(y, 12.5, 20.2, 12.5, 31.8, 3)
+g.lane(y, 11.8, 25.6, 17.1, 25.6, 2)
 
 const area = (x0:number,x1:number,z0:number,z1:number):Rect => ({ x0,x1,z0,z1,y })
 const aliases = ['アントレマルシェ','アントレ マルシェ','Entree Marche','Entrée Marché']

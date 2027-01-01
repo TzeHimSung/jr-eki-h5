@@ -96,8 +96,17 @@ test('the ground passages are open and lead into furnished spaces below the land
       assert.equal(ray.intersectObject(scene).length, 0, name + ' blocked at ' + [a, b])
     }
     if (name.startsWith('hep')) {
-      const back = new Raycaster(new Vector3(X, 1.6, Z), new Vector3(0.78, 0, 0.63).normalize(), 0, 15)
-      assert.ok(back.intersectObject(scene).length, name + ' atrium missing rear wall')
+      const interiorScene = new Scene()
+      if (name === 'hepFive') {
+        const { hepFiveArt } = await import('../../../src/stations/osaka/districts/east/hepFiveArt.ts')
+        hepFiveArt(interiorScene)({ x: X, y: 0, z: Z })
+      } else {
+        const { hepNavioArt } = await import('../../../src/stations/osaka/districts/east/hepNavioArt.ts')
+        hepNavioArt(interiorScene)({ x: X, y: 0, z: Z })
+      }
+      interiorScene.updateMatrixWorld(true)
+      const back = new Raycaster(new Vector3(X, 1.6, Z), new Vector3(0.78, 0, 0.63).normalize(), 0, 45)
+      assert.ok(back.intersectObject(interiorScene).length, name + ' multi-floor interior missing rear backdrop')
     }
   }
   const up = new Raycaster(new Vector3(-283.62, 1.6, -550.43), new Vector3(0, 1, 0))

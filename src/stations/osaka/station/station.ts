@@ -33,7 +33,6 @@ import { kiosk, plazaLamps, tokiPlanterBenches } from './tokiPlazaLayout.ts'
 import { delSoleTerrace } from './delSoleTerrace.ts'
 import { signMaterial } from '../signage/index.ts'
 import { lucua1100Soffit2Cuts, subtractBoxes } from '../districts/north/lucua1100MidLayout.ts'
-import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
 
 // OSC's section gives the high point (66 m) and pitch (20 degrees).
 // The roofing sits 0.55 m above the top chord.
@@ -715,6 +714,17 @@ function gateBuildings(b: Batch) {
         }
         b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
         b.block(x, 12, z, len, 0.68, 0.84, ivory)
+        // Finished ivory underside soffit cladding & transverse steel ribs under both
+        // South Gate 3F trackside cantilever wings (z ∈ [56.41, 61.20]) facing Platform 1.
+        const wingX0 = a < 0 ? -62.24 : 6.0
+        const wingX1 = a < 0 ? -12.0 : 52.0
+        const wingCx = (wingX0 + wingX1) / 2
+        const wingW = wingX1 - wingX0
+        b.block(wingCx, 11.65, (56.41 + 61.2) / 2, wingW, 0.26, 61.2 - 56.41, ivory)
+        b.block(wingCx, 11.505, 57.6, wingW - 0.4, 0.03, 0.12, 0xffefd7, glow)
+        for (let u = wingX0 + 1.36; u < wingX1 - 0.4; u += 2.72) {
+          b.block(u, 11.49, (56.45 + 61.15) / 2, 0.12, 0.08, 61.15 - 56.45, 0x645e59, steel)
+        }
         for (let u = a; u < c; u += 2.72) b.block(u, 14.78, z, 0.116, 5.9, 0.41, aluminum, steel)
       } else {
         // North Gate 3F–4F: thin 0.34 m south exterior skin at z = -58.33, hollowed
@@ -787,9 +797,10 @@ function gateBuildings(b: Batch) {
   }
   b.block(0, roofY(50) - 4.47, 50, 180, 0.74, 1.8, ivory, paintedSteel)
   // Soffits above the 2F retail galleries; open at the central escalator bay.
-  // Extend LUCUA 1100 west soffit south to z=-72.2 so the z∈[-78,-72.3] strip
-  // above the 2F west promenade seals cleanly against the 3F north wall, while
-  // punching lucua1100Soffit2Cuts (2F->3F well + Central & West 吹抜 voids).
+  // Extend LUCUA 1100 west soffit south to z=-60.0 so the entire 2F south promenade
+  // and northWest storefront gap seal cleanly, punching lucua1100Soffit2Cuts
+  // (2F->3F well + Central & West 吹抜 voids). South Gate 2F is lined by southGate.ts
+  // below southElevation.ts (y=11.29), so no duplicate [-65,52,89,30] slab is needed.
   const subtractZSpans = (z0: number, z1: number, cuts: readonly [number, number][]) => {
     let spans: [number, number][] = [[z0, z1]]
     for (const [c0, c1] of cuts) {
@@ -807,12 +818,12 @@ function gateBuildings(b: Batch) {
     return spans
   }
   for (const [a, c, z, depth] of [
-    [-120, -26.6, -88.1, 31.8],
-    [19.8, 82, -91, 26],
-    [-65, 52, 89, 30],
+    [-120, -26.6, -82.0, 44.0],
+    [19.8, 41.1, -91, 26],
+    [41.1, 124.5, -81.82, 7.65],
   ]) {
     const x = (a + c) / 2
-    const soffitCuts = a === -120 ? lucua1100Soffit2Cuts : a === -65 ? daimaruSoffit2Cuts : []
+    const soffitCuts = a === -120 ? lucua1100Soffit2Cuts : []
     if (soffitCuts.length) {
       const tiles = subtractBoxes(
         { x0: a + 0.02, x1: c - 0.02, z0: z - (depth - 0.04) / 2, z1: z + (depth - 0.04) / 2 },
@@ -823,7 +834,26 @@ function gateBuildings(b: Batch) {
     } else {
       b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
     }
-    const lightRows = depth > 30 ? [-11, -3, 5, 12.5] : [-8, 0, 8]
+    const narrowWalkway = depth < 12
+    if (narrowWalkway) {
+      // Sheltered inner half of the 2F North Connecting Walkway (z ∈ [-85.23, -82.06]):
+      // hang the finished ivory soffit, transverse steel ribs, and linear warm downlights
+      // cleanly at y = 10.78..10.95 below northElevation's 3F backing slab (y0 = 10.98)
+      // and behind the outer 3F fascia beam (z = -85.51, y0 = 10.73), while keeping
+      // LUCUA East's indoor 2F ceiling (z > -82.05) completely untouched.
+      const extZ = -83.645
+      const extDepth = 3.17
+      b.block(x, 10.92, extZ, c - a - 0.04, 0.06, extDepth, ivory)
+      b.block(a + 0.04, 11.0, extZ, 0.08, 0.24, extDepth, 0x645e59, steel)
+      for (let u = a + 1; u < c; u += 3) {
+        b.block(u, 10.835, extZ, 0.133, 0.11, extDepth - 0.06, 0x645e59, steel)
+        if (u < c - 1) {
+          b.block(u + 0.28, 10.845, extZ, 0.122, 0.06, 2.6, 0xffefd7, glow)
+        }
+      }
+      continue
+    }
+    const lightRows = depth > 40 ? [-17, -9, -1, 6.5, 12.5] : depth > 30 ? [-11, -3, 5, 12.5] : [-8, 0, 8]
     const ribHalfD = (depth - 0.07) / 2
     for (let u = a + 1; u < c; u += 3) {
       if (soffitCuts.length) {

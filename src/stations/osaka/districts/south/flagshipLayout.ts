@@ -129,7 +129,7 @@ g.passage(
     [187.41, 122.63],
   ],
   6.73,
-  'gallery',
+  'footbridge',
 )
 g.passage(6, [[182.3, 122.9], a.point(-44.72, 123.61), a.point(-36.48, 123.03)], 6.59, 'footbridge')
 g.passage(6, [[197.2, 52.8], a.point(-60.26, 55.89)], 6.94, 'footbridge')

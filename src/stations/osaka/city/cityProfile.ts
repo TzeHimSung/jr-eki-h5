@@ -57,7 +57,7 @@ export const osakaCityProfile: CityProfile = {
     ['1f884dc6', 64.25],
     ['765a3b67', 183.4],
     ['8fc8508b', 10],
-    ['e62a7423', 10],
+    ['e62a7423', 27.0], // NU Chayamachi B1-6F interior (upper 7F-9F crown retained above 27.0)
     ['d0fa55a3', Infinity],
     ['060497ae', Infinity],
     ['5d13efbc', Infinity],

@@ -293,4 +293,4 @@ g.pin(
 // Quiet evening pedestrian flow along both arms of the 3F sky corridor.
 g.lane(12, 54.0, -53.2, 125.0, -52.2, 3)
 g.lane(12, 19.0, -61.8, 50.0, -61.8, 2)
-g.lane(12, -122.0, -52.1, -16.0, -52.1, 3)
+g.lane(12, -122.0, -52.1, -16.0, -52.1, 7)

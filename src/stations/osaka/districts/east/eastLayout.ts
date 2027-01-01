@@ -22,7 +22,7 @@ const k = east.at(hankyu),
 g.passage(
   6,
   [
-    [114, -84],
+    [118.2, -83.9],
     [142.9, -83.3],
     [159.5, -80.3],
     [182, -73],
@@ -451,8 +451,12 @@ n.lane(0, -17, 1, 48, 1, 10)
 n.block(0, nuTree.u, nuTree.v, nuTree.r * 2, nuTree.r * 2, 0, 4.2)
 for (const u of chayamachiLamps)
   for (const side of [-1, 1]) n.block(0, u, side * 3.38, 0.24, 0.24, 0, 4.9)
-for (const u of [7, 21, 36, 49]) n.block(0, u, -5.8, 0.72, 0.72, 0, 5.6)
-for (const z of [-9.093, 8.593]) n.block(0, 26, z, 51.6, 5.193, 0, 5.22)
+for (const u of [7, 21, 36, 49]) n.block(0, u, -5.8, 0.72, 0.72, 0, 5.22)
+// Open NU Chayamachi 1F north vertical-core lobby portal cleanly across u ∈ [8.2, 19.8]
+// (between columns u = 7 and u = 21) while preserving flanking north shops & south frontage.
+n.block(0, 4.2, -9.093, 8.0, 5.193, 0, 5.22)
+n.block(0, 35.8, -9.093, 32.0, 5.193, 0, 5.22)
+n.block(0, 26, 8.593, 51.6, 5.193, 0, 5.22)
 for (const [z, d] of [
   [-20, 20],
   [14, 11],

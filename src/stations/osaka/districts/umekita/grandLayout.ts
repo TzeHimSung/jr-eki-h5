@@ -1,6 +1,7 @@
-import { footprint, type Point } from '../../../../core/world.ts'
+import { footprint, type Point, type Seat } from '../../../../core/world.ts'
 import { shops } from '../interiors/retailRows.ts'
 import { floorplan, type Site } from '../../../../kit/floorplan.ts'
+import { chair } from '../../../../kit/seating.ts'
 
 // Local -Z follows Sozo-no-michi. The two building frames meet the ends
 // of OSM w220190709; the west arc follows PLATEAU 947f6fc4.
@@ -98,16 +99,24 @@ for (const [site, ring] of [
   }
 }
 
-// Broad arrival apron around the curved, glazed end of Apple Umeda.
+// Glaze the eastern stretch of Grand Front South 2F south facade (east of the
+// trimmed straight connecting deck at x = 13.9, local u = 13.6) so Apple Umeda's
+// 2.7 m south indoor gallery stays enclosed with zero 6 m open drop.
+export const southEastGlaze = { u0: 13.6, u1: 33.4, v: 10.5 } as const
+s.block(6, (southEastGlaze.u0 + southEastGlaze.u1) / 2, southEastGlaze.v, southEastGlaze.u1 - southEastGlaze.u0, 0.21, 0)
+s.block(6, southEastGlaze.u0 + 0.11, southEastGlaze.v, 0.21, 0.23, 0)
+
+// Straight ~18.4 m-wide 2F connecting deck meeting Grand Front South flush at
+// southEdge[24] (s.point(-6, -3)) and joining the narrow Yodobashi branch (w850399264)
+// on the east at x = 13.9, without projecting over the open-air 1F east forecourt.
 q.polygon(
   6,
   [
     [-4.5, -104],
     [13.9, -104],
-    [13.9, -125],
-    [33, -141],
-    [32, -149],
+    [13.9, -149],
     [5, -161],
+    s.point(-6, -3),
     [-5, -156],
     [-5, -144],
   ],
@@ -117,7 +126,7 @@ q.passage(
   6,
   [
     [4.7, -120],
-    [4.7, -162.3],
+    [4.7, -158],
   ],
   10.4,
   'footbridge',
@@ -173,9 +182,67 @@ q.passage(
   7.2,
   'footbridge',
 )
+export type GrandDeckPlanterBench = {
+  readonly id: string
+  readonly x: number
+  readonly z: number
+  readonly length: number
+  readonly depth: number
+  readonly yaw: number
+  readonly standX: number
+}
+
+export type GrandDeckTotem = {
+  readonly id: string
+  readonly x: number
+  readonly z: number
+  readonly yaw: number
+}
+
+// Architectural stone/timber planter benches & bilingual wayfinding totems
+// flanking the west and east rims of the Grand Front 2F Connecting Deck,
+// keeping >= 4.5 m clear of canopy posts and >= 1.0 m clear of parapets.
+export const grandDeckPlanterBenches: readonly GrandDeckPlanterBench[] = [
+  { id: 'west-1', x: -2.9, z: -124.0, length: 3.8, depth: 1.36, yaw: Math.PI / 2, standX: -1.65 },
+  { id: 'west-2', x: -2.9, z: -134.5, length: 3.8, depth: 1.36, yaw: Math.PI / 2, standX: -1.65 },
+  { id: 'west-3', x: -2.9, z: -145.0, length: 3.8, depth: 1.36, yaw: Math.PI / 2, standX: -1.65 },
+  { id: 'east-1', x: 12.1, z: -114.5, length: 3.8, depth: 1.36, yaw: -Math.PI / 2, standX: 10.85 },
+  { id: 'east-2', x: 12.1, z: -139.0, length: 3.8, depth: 1.36, yaw: -Math.PI / 2, standX: 10.85 },
+] as const
+
+export const grandDeckTotems: readonly GrandDeckTotem[] = [
+  { id: 'yodobashi-junction', x: 11.8, z: -121.8, yaw: 0 },
+  { id: 'west-approach-head', x: -3.2, z: -117.2, yaw: 0 },
+] as const
+
+for (const pb of grandDeckPlanterBenches) q.block(6, pb.x, pb.z, pb.depth, pb.length, 0, 0.92)
+for (const tm of grandDeckTotems) q.block(6, tm.x, tm.z, 1.04, 0.34, tm.yaw, 2.38)
+
+const worldOrigin = { x: 0, z: 0, yaw: 0 }
+export const grandDeckSeats: Seat[] = grandDeckPlanterBenches.flatMap((pb) => {
+  const faceSign = pb.yaw > 0 ? 1 : -1
+  return [-1.15, 0, 1.15].map((dz, idx) =>
+    chair(
+      worldOrigin,
+      `grandDeck:${pb.id}:${idx}`,
+      6,
+      pb.x + faceSign * 0.42,
+      pb.z + dz,
+      pb.yaw,
+      0.48,
+      pb.standX,
+      pb.z + dz,
+    ),
+  )
+})
+
 q.stairs(0, -31.2, -150, -19.7, -130.9, 3.75, true)
 q.lane(6, 43.9, -272, 58.8, -307, 10)
 q.lane(6, 5.4, -158, 5.4, -111, 12)
+// Bidirectional crowd lanes on Grand Front 2F West Approach Deck
+q.lane(6, -18.5, -128.7, -11.9, -116.3, 6)
+q.lane(6, -10.2, -114.5, -3.5, -110.5, 4)
+q.lane(6, -2.5, -110.6, 4.1, -114.9, 4)
 s.lane(6, 0.4, 1, 0.4, -108, 22)
 s.lane(6, -3, -99, -3, -12, 14)
 s.lane(6, -16, -51, -40, -57, 8)

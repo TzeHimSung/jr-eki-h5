@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
+import { HANKYU_13F_ROOFTOP_DECK_WORLD, HANKYU_2F_CEIL_CUTS_WORLD } from './hankyuMidCore.ts'
 
 const pale = 0xe2ddcf,
   terracotta = 0x9b6852,
@@ -77,7 +78,11 @@ export function flagshipTower(parent: T.Group) {
   const inset = glazedStrip(1127, 0x223139, false, 3, 14)
   const title = lettering(false),
     crest = lettering(true)
-  const soot = new T.ShapeGeometry(new T.Shape(podium.map(([x, z]) => new T.Vector2(x, -z))))
+  const sootShape = new T.Shape(podium.map(([x, z]) => new T.Vector2(x, -z)))
+  for (const cut of HANKYU_2F_CEIL_CUTS_WORLD) {
+    sootShape.holes.push(new T.Path(cut.map(([x, z]) => new T.Vector2(x, -z))))
+  }
+  const soot = new T.ShapeGeometry(sootShape)
   b.block(0, 11.457, 0, 1, 1, 1, 0xe8e1d2, tile, 0, -Math.PI / 2, 0, soot)
   wallRuns(podium, (x, z, yaw, w, i) => {
     const at = (u: number, v: number) => localPoint(x, z, yaw, u, v)
@@ -158,7 +163,9 @@ export function flagshipTower(parent: T.Group) {
       b.wall(U, 13.32, V, 10.39, 2.373, yaw, title)
     }
   })
-  roof(b, podium, 64.22, 0x635955)
+  const podiumRoofShape = new T.Shape(podium.map(([x, z]) => new T.Vector2(x, -z)))
+  podiumRoofShape.holes.push(new T.Path(HANKYU_13F_ROOFTOP_DECK_WORLD.map(([x, z]) => new T.Vector2(x, -z))))
+  b.block(0, 64.22, 0, 1, 1, 1, 0x635955, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(podiumRoofShape))
   // The tall, cool white tower has closely spaced upright surrounds,
   // deliberately distinct from the deep horizontal department-store bands.
   const high = glazedStrip(8716, 0x18232d, false, 25, 20)

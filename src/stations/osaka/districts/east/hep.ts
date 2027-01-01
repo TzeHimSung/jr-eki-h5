@@ -597,14 +597,13 @@ function clock(b: Batch) {
   }
 }
 
-function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Material[]) {
+function atrium(outer: T.Group, inner: T.Group, mens: boolean, _displays: T.Material[]) {
   const shell = new Batch(outer)
   const b = new Batch(inner)
   const top = mens ? 45.18 : 45.46,
     floors = mens ? 3 : 6,
     height = floors * 4.46
-  const frame = mens ? 0x433d3a : 0xd5d9d9,
-    trim = mens ? 0xc5a375 : 0xf23344
+  const frame = mens ? 0x433d3a : 0xd5d9d9
   const title = letters(mens ? "HANKYU MEN'S OSAKA" : 'HEP FIVE', mens ? '#ffeec7' : '#ffffff', mens)
   const sign = umedaFaceMaterial(
     mens
@@ -639,14 +638,9 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
   for (let y = 6.76; y < height; y += 2.23) shell.block(0, y, 0.26, 16, 0.13, 0.22, frame, steel)
   shell.finish()
 
-  b.block(0, height, -10.88, 16.66, 0.24, 22.15, 0xc1bfb5)
-  b.block(0, height / 2, -21.76, 16.25, height, 0.3, 0x494549)
-  for (let z = -20.9; z < 1; z += 1.91) {
-    b.block(0, height - 0.23, z, 16, 0.23, 0.24, frame, steel)
-    b.block(0, height - 0.36, z, 12.9, 0.042, 0.083, warm, glow)
-  }
+  // Entrance portal jambs & glass doors (interior floors, balconies, and escalators
+  // are supplied by Wave 5 hepFiveArt / hepNavioArt around the open multi-storey atriums).
   for (const side of [-1, 1]) {
-    b.block(side * 8.08, height / 2, -10.86, 0.17, height, 22.11, 0x463c3b)
     b.block(side * 6.39, 2.32, 0.04, 3.27, 4.68, 0.77, frame, steel)
     b.block(side * 4.77, 2.24, 0.47, 0.1, 4.47, 0.09, warm, glow)
     b.block(side * 4.79, 1.99, -0.32, 0.09, 3.99, 1.45, 0x81b9c6, glass)
@@ -661,54 +655,8 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
         0,
         side > 0 && !mens ? billboard('7F', 'FERRIS WHEEL', '#212c37', '#ffe9b7', 0) : ad,
       )
-    for (const z of [-0.22, -6.6, -13.6, -20.93]) {
-      b.pipe(side * 7.2, 0, z, side * 7.2, height, z, 0.47, silver, steel)
-      b.pipe(side * 7.2, 0, z, side * 7.2, 0.55, z, 0.5, 0x705f55, steel)
-    }
-    for (let floor = 0; floor < floors; floor++) {
-      const y = floor * 4.46
-      for (let i = 0; i < 3; i++) {
-        const z = -4.04 - i * 6.74
-        const print = displays[(floor + i + 1 + side) % displays.length]
-        b.wall(side * 7.98, y + 2.2, z, 6.73, 4.33, (-side * pi) / 2, print, floor ? 0xbfc9cf : 0xffffff)
-        b.block(side * 7.34, y + 2.11, z, 0.042, 4.22, 6.69, 0x9fbbc2, glass)
-        for (const q of [-2.21, 0, 2.21])
-          b.block(side * 7.31, y + 2.11, z + q, 0.086, 4.3, 0.062, frame, steel)
-        b.block(side * 6.04, y + 4.12, z, 0.19, 0.052, 5.6, warm, glow)
-        if (i > 0 && floor < 2) {
-          mannequin(b, side * 7.63, y, z + side * 1.16, (-side * pi) / 2, 0xc4ae91, 0x312c2d)
-          mannequin(b, side * 7.63, y, z - side * 1.16, (-side * pi) / 2, 0x493546, 0x9b6c4c)
-        }
-      }
-      if (floor) {
-        b.block(side * 6.26, y, -10.95, 3.73, 0.46, 21.9, frame)
-        b.block(side * 4.36, y, -10.95, 0.12, 0.14, 21.9, trim, glow)
-        b.block(side * 4.48, y + 0.78, -10.95, 0.08, 1.08, 21.9, 0x9cc0d2, glass)
-        b.block(side * 4.48, y + 1.38, -10.95, 0.14, 0.09, 21.9, steelGray, steel)
-        for (let i = 0; i < 12; i++)
-          b.block(side * 4.48, y + 0.78, -0.5 - i * 1.9, 0.064, 1.12, 0.082, steelGray, steel)
-      }
-    }
-  }
-  for (let floor = 0; floor < floors; floor++) {
-    const y = floor * 4.46
-    for (const side of [-1, 1]) {
-      const print = displays[(floor + 2 + side) % displays.length]
-      b.wall(side * 3.76, y + 2.24, -21.59, 7.51, 4.43, 0, print)
-      if (!floor) {
-        mannequin(b, side * 4.35, 0, -21.31, 0, 0xfaded1, 0x342d33)
-        mannequin(b, side * 5.48, 0, -21.31, 0, 0x344254, 0xc2b094)
-      }
-    }
-    b.block(0, y + 2.14, -21.01, 14.64, 4.28, 0.053, 0xb4d4da, glass)
-    for (let i = -4; i <= 4; i++) b.block(i * 1.76, y + 2.13, -20.96, 0.058, 4.26, 0.083, frame, steel)
-    b.block(0, y + 4.45, -20.74, 16, 0.46, 1.99, frame)
-    b.block(0, y + 4.32, -19.71, 14, 0.12, 0.055, warm, glow)
   }
   for (let i = -5; i <= 5; i++) b.block(i * 1.45, 4.65, 1.46, 0.23, 0.027, 0.87, warm, glow)
-  b.wall(0, 3.57, -20.31, 5.42, 1.08, 0, sign)
-  b.block(0, 3.57, -20.43, 5.48, 1.14, 0.17, dark)
-  for (const x of [-2.22, 2.22]) b.block(x, 4.1, -20.45, 0.044, 0.71, 0.044, dark)
   if (!mens) {
     mobile(b)
     const [gx, gz] = fiveGuide
@@ -718,22 +666,6 @@ function atrium(outer: T.Group, inner: T.Group, mens: boolean, displays: T.Mater
     b.wall(gx, 1.53, gz - 0.16, 1.42, 1.9, pi, ad)
     b.wall(gx, 0.35, gz - 0.16, 1.44, 0.31, pi, sign)
     contact(b, gx, 0, gz, 2.35, 1.55)
-    b.block(-6.83, 0.56, -5.24, 1.16, 1.12, 3.92, silver)
-    b.block(-6.83, 1.15, -5.24, 1.24, 0.08, 3.98, red, steel)
-    b.wall(
-      -6.235,
-      0.73,
-      -5.24,
-      2.83,
-      0.59,
-      pi / 2,
-      umedaFaceMaterial({ jp: 'ご案内', en: 'INFORMATION', icons: ['info'] }, 2.83, 0.59, 'hep', 'HEP FIVE Info'),
-    )
-    b.block(-6.63, 1.48, -5.18, 0.12, 0.55, 0.78, dark)
-    b.block(6.9, height / 2, -4.14, 1.33, height, 3.22, 0x5f7786, glass)
-    for (const z of [-5.64, -4.14, -2.64]) b.block(6.28, height / 2, z, 0.11, height, 0.12, silver, steel)
-    for (const z of [-4.87, -3.41]) b.block(6.27, 1.36, z, 0.07, 2.72, 1.4, silver, steel)
-    b.wall(6.22, 3.24, -4.14, 2.98, 0.65, -pi / 2, sign)
     // HEP FIVE "BEYOND KAWAII CHRISTMAS 2026" — 6.8 m Hokkaido Tokachi live fir tree
     // decorated in pastel-kawaii ornaments & fairy lights on the 1F entrance forecourt.
     const { u: tx, v: tz } = hepTree

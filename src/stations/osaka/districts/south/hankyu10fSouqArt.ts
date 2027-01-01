@@ -17,6 +17,11 @@ import {
   inHankyuUpperOutlineUV,
 } from './hankyuUpperLinks.ts'
 import {
+  HANKYU_10F_CEIL_CUTS_UV,
+  inAnyLocalBox,
+  localBoxRingUV,
+} from './hankyuMidCore.ts'
+import {
   HANKYU_CRYSTAL_SALON_UV,
   hankyu10fBooths,
   type Hankyu10fBooth,
@@ -24,19 +29,23 @@ import {
 
 // ============================================================================
 // Hankyu Dept 10F Umeda Souq, 2026-11 HANKYU BEAUTY MAISON &
-// Upper 10F-12F Festival Plaza Atrium Architecture / Ceiling Ring
+// 4-Storey 9F-12F Festival Plaza Atrium Architecture / Ceiling Ring
 //
-// Vertical ownership (zero overlap with hankyu-9f-plaza):
+// Vertical ownership (zero overlap with hankyu-9f-plaza or 11F/12F floors):
 //   - 10F interior, outer perimeter walls & ceilings: world y = 39.0 -> 43.85
+//     (with HANKYU_10F_CEIL_CUTS_UV holes + slim ivory plenum liners y = 43.805..44.98)
 //   - 10F atrium glass-and-brass balustrades: centered on HANKYU_ATRIUM_VOID_BOX_UV
 //     (thickness <= 0.12 m, matching galleryRims, clean opening u in [-29.85, -20.15]
 //     at v = 38 for the Grand Staircase top landing)
-//   - Upper Festival Plaza atrium walls (11F-12F theater boxes, colored niches,
-//     white French faux windows, south ochre sandstone fireplace tower + ivy +
-//     sconces + Christmas banner + 6m x 6m ART VISION screen, west vertical living
-//     plant wall + vintage dark-bronze hanging clock, H umeda SOUQ sign, 4 vertical
-//     祝祭広場 banners, ivory roof y = 50.0, 8.5 m circular tubular truss lighting
-//     ring y = 47.6, central silver mirror ball y = 46.2): world y = 39.0 -> 50.0
+//   - Open 4-storey 9F-12F Festival Plaza atrium architecture: inter-floor slab edge
+//     fascias (10F->11F y = 43.80..45.00, 11F->12F y = 49.80..51.00, 12F->Roof
+//     y = 55.10..55.60) leaving 11F (y = 45) & 12F (y = 51) balconies completely open,
+//     south ochre sandstone fireplace tower (y = 39.04..55.54) + ivy + sconces +
+//     Christmas banner (y = 47.4) + 6m x 6m ART VISION screen + diagonal 11F->12F
+//     escalator bridge, west vertical living plant wall + vintage dark-bronze hanging
+//     clock, H umeda SOUQ sign, 4 vertical 祝祭広場 banners, ivory roof y = 55.6,
+//     8.5 m circular tubular truss lighting ring y = 52.84..53.42, central silver
+//     mirror ball y = 51.4): world y = 39.0 -> 55.84
 // ============================================================================
 
 const pi = Math.PI
@@ -608,49 +617,6 @@ function beautyMaisonArchSign(w: number, h: number) {
   )
 }
 
-function frenchWindowMaterial(w: number, h: number) {
-  return signMaterial(
-    'hankyu-atrium-french-faux-window',
-    w,
-    h,
-    (c, cw, ch) => {
-      // Soft translucent ivory sheer drapes behind white multi-pane French muntins
-      const grad = c.createLinearGradient(0, 0, 0, ch)
-      grad.addColorStop(0, '#cfc8bc')
-      grad.addColorStop(0.5, '#dcd6ca')
-      grad.addColorStop(1, '#c3bbb0')
-      c.fillStyle = grad
-      c.fillRect(0, 0, cw, ch)
-      // Vertical sheer curtain folds
-      for (let x = 0; x < cw; x += Math.max(8, cw / 24)) {
-        c.fillStyle = 'rgba(255, 252, 244, 0.28)'
-        c.fillRect(x, 0, cw / 48, ch)
-        c.fillStyle = 'rgba(130, 122, 110, 0.16)'
-        c.fillRect(x + cw / 48, 0, cw / 64, ch)
-      }
-      // Crisp white 4x3 French grid mullions
-      c.fillStyle = '#f5f1e8'
-      const bar = Math.max(6, cw * 0.03)
-      c.fillRect(0, 0, cw, bar * 1.4)
-      c.fillRect(0, ch - bar * 1.4, cw, bar * 1.4)
-      c.fillRect(0, 0, bar * 1.4, ch)
-      c.fillRect(cw - bar * 1.4, 0, bar * 1.4, ch)
-      for (let i = 1; i < 4; i++) c.fillRect((cw * i) / 4 - bar * 0.5, 0, bar, ch)
-      for (let j = 1; j < 3; j++) c.fillRect(0, (ch * j) / 3 - bar * 0.5, cw, bar)
-    },
-    {
-      pxPerMeter: 120,
-      maxW: 512,
-      maxH: 512,
-      lit: false,
-      name: 'Hankyu Atrium French Faux Window',
-      theme: 'oscLight',
-      texts: [],
-      role: 'hankyu-french-window',
-    },
-  )
-}
-
 function mirrorBallMaterial() {
   return signMaterial(
     'hankyu-atrium-mirror-ball-facets',
@@ -867,17 +833,38 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
   })
 
   // Seamless airtight 10F surrounding ceiling at local y = 4.80 (world y = 43.80)
-  // Exact 15-vertex polygon with HANKYU_ATRIUM_VOID_UV cleanly cut out!
+  // Exact 15-vertex polygon with HANKYU_ATRIUM_VOID_UV and HANKYU_10F_CEIL_CUTS_UV cleanly cut out!
   const ceilShape = new T.Shape(hankyuUpperOutlineUV.map(([u, v]) => new T.Vector2(u, v)))
   ceilShape.holes.push(new T.Path(HANKYU_ATRIUM_VOID_UV.map(([u, v]) => new T.Vector2(u, v))))
+  for (const cut of HANKYU_10F_CEIL_CUTS_UV) {
+    ceilShape.holes.push(new T.Path(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, v))))
+  }
   const ceilGeo = new T.ShapeGeometry(ceilShape)
   b.block(0, ceilH, 0, 1, 1, 1, souqCeiling, ceilingPlasterMat, 0, halfPi, 0, ceilGeo)
+
+  // Slim matte-ivory plenum liners sealing 10F->11F escalator wells (local y = 4.805..5.98, strictly outside cut box, non-overlapping corners)
+  const wellT = 0.08
+  const wellY0 = 4.805
+  const wellY1 = 5.98
+  const wellH = wellY1 - wellY0
+  const wellYMid = (wellY0 + wellY1) / 2
+  for (const cut of HANKYU_10F_CEIL_CUTS_UV) {
+    const spanU = cut.u1 - cut.u0
+    const spanV = cut.v1 - cut.v0
+    const uMid = (cut.u0 + cut.u1) / 2
+    const vMid = (cut.v0 + cut.v1) / 2
+    b.block(cut.u0 - wellT / 2, wellYMid, vMid, wellT, wellH, spanV, souqCeiling, plasterMat)
+    b.block(cut.u1 + wellT / 2, wellYMid, vMid, wellT, wellH, spanV, souqCeiling, plasterMat)
+    b.block(uMid, wellYMid, cut.v0 - wellT / 2, spanU + wellT * 2, wellH, wellT, souqCeiling, plasterMat)
+    b.block(uMid, wellYMid, cut.v1 + wellT / 2, spanU + wellT * 2, wellH, wellT, souqCeiling, plasterMat)
+  }
 
   // Recessed LED ceiling downlight grid & zone-specific ceiling articulation (all strictly below y = 4.79)
   for (let u = -64; u <= 40; u += 4.8) {
     for (let v = -2; v <= 146; v += 4.8) {
       if (!inHankyuUpperOutlineUV(u, v)) continue
       if (inHankyuAtriumVoidUV(u, v, 1.35)) continue
+      if (inAnyLocalBox(HANKYU_10F_CEIL_CUTS_UV, u, v, 1.6)) continue
       // Skip closed Crystal Salon interior
       if (u > 11.8 && v > 94.0) continue
       const beauty = v >= 89.5
@@ -893,6 +880,13 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
     [-19.5, 4.5, 117.5],
     [-19.5, 4.5, 131.5],
   ] as const) {
+    if (
+      HANKYU_10F_CEIL_CUTS_UV.some(
+        (c) => u1 >= c.u0 - 1.6 && u0 <= c.u1 + 1.6 && vc + 0.62 >= c.v0 - 1.6 && vc - 0.62 <= c.v1 + 1.6,
+      )
+    ) {
+      continue
+    }
     const cx = (u0 + u1) / 2
     const w = u1 - u0
     b.block(cx, ceilH - 0.07, vc, w, 0.08, 1.24, marbleWhite, marbleMat)
@@ -912,6 +906,7 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
     [-1.0, 69.5],
     [-1.0, 79.0],
   ] as const) {
+    if (inAnyLocalBox(HANKYU_10F_CEIL_CUTS_UV, u, v, 1.6)) continue
     detail.pipe(u, 3.65, v, u, ceilH - 0.04, v, 0.022, darkBronze, steel)
     detail.block(u, 3.52, v, 0.28, 0.28, 0.28, brushedBrass, steel, 0, 0, 0, conePendantGeo)
     detail.block(u, 3.37, v, 0.12, 0.03, 0.12, warm, glow, 0, 0, 0, drumGeo)
@@ -1364,16 +1359,18 @@ function build10fHangingWayfinding(b: Batch) {
 }
 
 // ============================================================================
-// 4. Upper 10F-12F Festival Plaza Atrium Architecture (world y = 39.0 -> 50.0)
-//    Visible from BOTH 9F (y = 33) and 10F (y = 39)!
+// 4. Open 4-Storey 9F-12F Festival Plaza Atrium Architecture (world y = 39.0 -> 55.6)
+//    11F (y = 45) & 12F (y = 51) are real walkable floors with open frameless glass
+//    balustrades, framed cleanly by horizontal inter-floor slab edge fascias!
 // ============================================================================
 
 function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   const { u0, u1, v0, v1 } = HANKYU_ATRIUM_VOID_BOX_UV // u:[-39,-11], v:[38,86]
-  const y10Top = HANKYU_10F_Y + HANKYU_10F_CEIL_LOCAL_Y // 43.80
-  const yRoof = HANKYU_ATRIUM_ROOF_Y // 50.00
-  const upperH = yRoof - y10Top // 6.20 m (11F + 12F)
-  const upperMid = (y10Top + yRoof) / 2 // 46.90
+  const yRoof = HANKYU_ATRIUM_ROOF_Y // 55.60
+  const uMid = (u0 + u1) / 2 // -25.0
+  const vMid = (v0 + v1) / 2 // 62.0
+  const spanU = u1 - u0 // 28.0
+  const spanV = v1 - v0 // 48.0
 
   // ---- A. 10F North Edge Glowing 'H umeda SOUQ' Sign above Grand Staircase ----
   // Mounted at v = 38.05, world y = 42.85 (local y = 3.85 above 10F — clear of all walkers)
@@ -1403,141 +1400,97 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
     b.wall(u1 - 0.26, 38.56, bv, 0.64, 1.28, halfPi, mat)
   }
 
-  // ---- C. Airtight 11F-12F Warm Cream Plaster Atrium Enclosure (world y = 43.80 -> 50.00) ----
-  // Placed cleanly OUTSIDE the void box (+-0.25 m) so every recessed niche & theater box sits crisp!
-  b.block(-25.0, upperMid, v0 - 0.26, u1 - u0 + 1.0, upperH, 0.48, creamPlaster, plasterMat) // North
-  b.block(-25.0, upperMid, v1 + 0.26, u1 - u0 + 1.0, upperH, 0.48, creamPlaster, plasterMat) // South
-  b.block(u0 - 0.26, upperMid, 62.0, 0.48, upperH, v1 - v0 + 1.0, creamPlaster, plasterMat) // West
-  b.block(u1 + 0.26, upperMid, 62.0, 0.48, upperH, v1 - v0 + 1.0, creamPlaster, plasterMat) // East
-
-  // ---- D. 11F & 12F Projecting Theater-Box Glass Windows (暮らしの劇場) ----
-  const addTheaterBox = (
-    u: number,
-    v: number,
+  // ---- C. Airtight Inter-Floor Atrium Slab Edge Fascias (strictly between floors!) ----
+  // Placed strictly on the outer/void rim (v0 - 0.18..v0, v1..v1 + 0.18, u0 - 0.18..u0, u1..u1 + 0.18)
+  // with non-overlapping corners, leaving 11F (y = 45..49.8) & 12F (y = 51..55.1) balconies 100% OPEN!
+  const addSlabFasciaBand = (
     yLo: number,
     yHi: number,
-    spanW: number,
-    projD: number,
-    rot: number,
-    withPlanters: boolean,
+    thickness: number,
+    ink: number,
+    withGlowTrim: boolean,
+    withSouthTrimClear: boolean,
   ) => {
     const h = yHi - yLo
     const yMid = (yLo + yHi) / 2
-    const at = (along: number, y: number, out: number, W: number, HH: number, D: number, ink: number, mat: T.Material, target = b) => {
-      const [px, pz] = localPoint(u, v, rot, along, out)
-      target.block(px, y, pz, W, HH, D, ink, mat, rot)
-    }
-    // Solid cream plaster cantilevered underside soffit & upper parapet fascia
-    at(0, yLo + 0.24, projD / 2, spanW, 0.48, projD, creamPlaster, plasterMat)
-    at(0, yHi - 0.22, projD / 2, spanW, 0.44, projD, creamPlaster, plasterMat)
-    // Side returns
-    for (const s of [-1, 1]) {
-      at(s * (spanW / 2 - 0.14), yMid, projD / 2, 0.28, h - 0.92, projD, creamPlaster, plasterMat)
-    }
-    // Warm glowing interior boutique backdrop (inset inside theater box)
-    at(0, yMid, projD * 0.22, spanW - 0.62, h - 0.98, 0.14, 0xffe4b5, glow)
-    // Interior warm wood ceiling & silhouette shelf accents
-    at(0, yLo + 0.96, projD * 0.45, spanW - 0.72, 0.78, 0.36, 0xc7a77c, birchMat, detail)
-    // Front panoramic glass glazing + slender crisp white interior mullions (inset from side returns)
-    at(0, yMid, projD - 0.04, spanW - 0.56, h - 0.92, 0.04, 0xd8ebe8, theaterGlass)
-    const bays = Math.max(2, Math.round(spanW / 2.2))
-    for (let k = 1; k < bays; k++) {
-      const lx = -spanW / 2 + 0.28 + ((spanW - 0.56) * k) / bays
-      at(lx, yMid, projD - 0.02, 0.075, h - 0.96, 0.09, 0xf6f2ea, steel, detail)
-    }
-    // Subtle round bronze HVAC supply nozzles under soffit (seen in balcony_03.jpg & 02.jpg)
-    const nozzles = Math.max(2, Math.floor(spanW / 2.4))
-    for (let k = 0; k < nozzles; k++) {
-      const nx = -spanW * 0.36 + (spanW * 0.72 * k) / Math.max(1, nozzles - 1)
-      at(nx, yLo + 0.18, projD + 0.02, 0.16, 0.16, 0.06, darkBronze, steel, detail)
-    }
-    // Evergreen planter trough on upper ledge (just like 02.jpg & 06.jpg!)
-    if (withPlanters) {
-      at(0, yHi + 0.14, projD * 0.52, spanW - 0.6, 0.24, 0.46, 0x4b433c, solid, detail)
-      const tufts = Math.max(3, Math.floor(spanW / 1.5))
-      for (let i = 0; i < tufts; i++) {
-        const tx = -spanW * 0.38 + (spanW * 0.76 * i) / Math.max(1, tufts - 1)
-        const [px, pz] = localPoint(u, v, rot, tx, projD * 0.52)
-        detail.dot(px, yHi + 0.42, pz, 0.55, 0.42, 0.48, i % 2 === 0 ? foliageMid : foliageLight, foliageMat, true)
-      }
+    const t = thickness
+    // West & East spans strictly between [v0, v1]; North & South extend by +2t to seal corners cleanly
+    b.block(u0 - t / 2, yMid, vMid, t, h, spanV, ink, plasterMat)
+    b.block(u1 + t / 2, yMid, vMid, t, h, spanV, ink, plasterMat)
+    b.block(uMid, yMid, v0 - t / 2, spanU + t * 2, h, t, ink, plasterMat)
+    b.block(uMid, yMid, v1 + t / 2, spanU + t * 2, h, t, ink, plasterMat)
+
+    if (!withGlowTrim) return
+    const trimY = yHi - 0.06
+    const glowY = yLo + 0.14
+    // North, West, East subtle champagne-gold top reveal & warm indirect soffit glow strip
+    b.block(uMid, trimY, v0 + 0.02, spanU - 0.08, 0.055, 0.04, champagneGold, steel)
+    detail.block(uMid, glowY, v0 + 0.02, spanU - 0.24, 0.04, 0.03, 0xffe8be, glow)
+    b.block(u0 + 0.02, trimY, vMid, 0.04, 0.055, spanV - 0.08, champagneGold, steel)
+    detail.block(u0 + 0.02, glowY, vMid, 0.03, 0.04, spanV - 0.24, 0xffe8be, glow)
+    b.block(u1 - 0.02, trimY, vMid, 0.04, 0.055, spanV - 0.08, champagneGold, steel)
+    detail.block(u1 - 0.02, glowY, vMid, 0.03, 0.04, spanV - 0.24, 0xffe8be, glow)
+    // South void trim strictly west of Fireplace Tower (u <= -29.08) and east of ART VISION / bridge (u >= -13.15)
+    const westU0 = u0 + 0.04
+    const westU1 = -29.08
+    b.block((westU0 + westU1) / 2, trimY, v1 - 0.02, westU1 - westU0, 0.055, 0.04, champagneGold, steel)
+    detail.block((westU0 + westU1) / 2, glowY, v1 - 0.02, westU1 - westU0 - 0.16, 0.04, 0.03, 0xffe8be, glow)
+    if (withSouthTrimClear) {
+      const eastU0 = -13.15
+      const eastU1 = u1 - 0.04
+      b.block((eastU0 + eastU1) / 2, trimY, v1 - 0.02, eastU1 - eastU0, 0.055, 0.04, champagneGold, steel)
+      detail.block((eastU0 + eastU1) / 2, glowY, v1 - 0.02, eastU1 - eastU0 - 0.16, 0.04, 0.03, 0xffe8be, glow)
     }
   }
 
-  // North 11F & 12F glazed restaurant/gallery loggias (facing +v, rot = 0)
-  addTheaterBox(-30.5, v0, 44.0, 46.8, 12.0, 1.35, 0, true)
-  addTheaterBox(-17.8, v0, 44.0, 46.8, 10.6, 0.95, 0, false)
-  addTheaterBox(-25.0, v0, 47.2, 49.55, 24.5, 0.75, 0, false)
+  // 1. 10F -> 11F slab edge fascia (world y = 43.804..44.996)
+  addSlabFasciaBand(43.804, 44.996, 0.18, creamPlaster, true, true)
+  // 2. 11F -> 12F slab edge fascia (world y = 49.804..50.996)
+  addSlabFasciaBand(49.804, 50.996, 0.18, creamPlaster, true, false)
+  // 3. 12F -> Atrium Roof upper frieze fascia sealing cleanly to yRoof = 55.60 (world y = 55.104..55.60)
+  addSlabFasciaBand(55.104, yRoof, 0.18, ivoryRoof, false, false)
 
-  // West 11F & 12F cantilevered theater boxes (facing +u, rot = +halfPi, seen in 02.jpg & 06.jpg!)
-  addTheaterBox(u0, 48.0, 43.9, 46.85, 13.5, 2.05, halfPi, true)
-  addTheaterBox(u0, 68.5, 43.9, 46.75, 14.0, 1.3, halfPi, true)
-  addTheaterBox(u0, 46.5, 47.25, 49.55, 8.6, 2.4, halfPi, false)
-  addTheaterBox(u0, 64.5, 47.25, 49.55, 18.0, 1.15, halfPi, false)
-
-  // East NE corner projecting theater box (facing -u, rot = -halfPi, seen in balcony_03.jpg!)
-  addTheaterBox(u1, 47.5, 43.9, 47.0, 8.4, 1.75, -halfPi, false)
-  // East 12F continuous illuminated upper gallery strip window
-  addTheaterBox(u1, 63.0, 47.55, 49.55, 41.0, 0.65, -halfPi, false)
-
-  // ---- E. Iconic Recessed Multi-Color Window Niches (East & West Upper Cream Walls) ----
-  // Amber #d99e26, Cobalt #1e5ba8, Emerald #257a4c, Crimson #a62c2b (balcony_03.jpg & 06.jpg)
-  const addColoredNiche = (
-    wallU: number,
-    v: number,
-    yMid: number,
-    nW: number,
-    nH: number,
-    inwardSign: -1 | 1,
-    glowHex: number,
-  ) => {
-    const faceU = wallU + inwardSign * 0.24
-    // Deep splayed museum shadow-box cream plaster surround frames
-    const frameD = 0.42
-    const border = 0.46
-    b.block(wallU + inwardSign * (frameD / 2), yMid + nH / 2 + border / 2, v, frameD, border, nW + border * 2, creamPlaster, plasterMat)
-    b.block(wallU + inwardSign * (frameD / 2), yMid - nH / 2 - border / 2, v, frameD, border, nW + border * 2, creamPlaster, plasterMat)
-    b.block(wallU + inwardSign * (frameD / 2), yMid, v - nW / 2 - border / 2, frameD, nH, border, creamPlaster, plasterMat)
-    b.block(wallU + inwardSign * (frameD / 2), yMid, v + nW / 2 + border / 2, frameD, nH, border, creamPlaster, plasterMat)
-    // Backlit saturated jewel-toned architectural glass core recessed cleanly inside frame
-    b.block(faceU - inwardSign * 0.16, yMid, v, 0.08, nH - 0.06, nW - 0.06, glowHex, glow)
-  }
-
-  // East wall signature 4-color composition (u = -11, inwardSign = -1)
-  addColoredNiche(u1, 55.2, 46.1, 2.0, 2.2, -1, 0xd99e26) // Amber
-  addColoredNiche(u1, 58.6, 46.3, 1.3, 1.0, -1, 0x257a4c) // Emerald
-  addColoredNiche(u1, 55.6, 44.3, 1.6, 1.15, -1, 0x1e5ba8) // Cobalt
-  addColoredNiche(u1, 59.2, 44.3, 0.9, 1.25, -1, 0xa62c2b) // Crimson
-  // Matching accent niches on West upper wall (u = -39, inwardSign = +1)
-  addColoredNiche(u0, 79.2, 45.8, 1.7, 1.9, 1, 0xd99e26) // Amber
-  addColoredNiche(u0, 82.4, 45.3, 1.4, 1.5, 1, 0x1e5ba8) // Cobalt
-
-  // ---- F. White Multi-Pane French Faux Windows + Warm Dot Uplight Ledges (East Wall) ----
-  const frenchMat = frenchWindowMaterial(3.2, 2.7)
-  for (const fv of [67.5, 74.5, 80.5]) {
-    b.wall(u1 - 0.03, 45.75, fv, 3.2, 2.7, -halfPi, frenchMat)
-    // Projecting white horizontal sill ledge studded with warm glowing uplight bulbs (balcony_03.jpg!)
-    b.block(u1 - 0.18, 44.18, fv, 0.34, 0.16, 3.4, 0xf3eee4, plasterMat)
-    for (let dz = -1.45; dz <= 1.45; dz += 0.36) {
-      detail.block(u1 - 0.22, 44.28, fv + dz, 0.08, 0.04, 0.08, warm, glow, 0, 0, 0, drumGeo)
+  // Evergreen planter trough accents cantilevered strictly on VOID face of 10F->11F slab fascia
+  // (y = 44.52..45.06, 0.26 m clear of 11F frameless glass balustrades & landmarks)
+  const addLedgePlanter = (u: number, v: number, len: number, alongV: boolean) => {
+    const w = alongV ? 0.34 : len
+    const d = alongV ? len : 0.34
+    detail.block(u, 44.66, v, w, 0.24, d, 0x4b433c, solid)
+    const tufts = Math.max(3, Math.floor(len / 1.35))
+    for (let i = 0; i < tufts; i++) {
+      const t = -len * 0.4 + (len * 0.8 * i) / Math.max(1, tufts - 1)
+      const px = alongV ? u : u + t
+      const pz = alongV ? v + t : v
+      detail.dot(px, 44.92, pz, 0.46, 0.34, 0.42, i % 2 === 0 ? foliageMid : foliageLight, foliageMat, true)
     }
   }
+  addLedgePlanter(-34.0, v0 + 0.28, 7.0, false)
+  addLedgePlanter(-16.0, v0 + 0.28, 7.0, false)
+  addLedgePlanter(u0 + 0.28, 45.2, 7.4, true)
+  addLedgePlanter(u0 + 0.28, 72.5, 9.2, true)
+  addLedgePlanter(u1 - 0.28, 45.2, 7.4, true)
+  addLedgePlanter(u1 - 0.28, 72.5, 9.2, true)
 
-  // ---- G. South Landmark Wall (v = 86, world y = 39.04 -> 50.00):
-  //        Ochre Sandstone Fireplace Tower + Ivy + Twin Sconces + Giant Christmas Banner
-  //        + 6 m x 6 m Glowing ART VISION Screen + Diagonal 11F-12F Escalator Silhouette ----
-  // Strictly on the VOID side of v = 86.0 (v <= 85.98) -> ZERO protrusion into 10F south promenade!
+  // ---- D. South Landmark Wall (v = 86, strictly VOID side v <= 85.94):
+  //        Ochre Sandstone Fireplace Tower (y = 39.04..55.54) + Ivy + Twin Sconces
+  //        + Giant Christmas Banner (y = 47.4) + 6 m x 6 m ART VISION Screen
+  //        + Iconic Diagonal 11F -> 12F Glazed Escalator Visual Bridge ----
 
   // 1. Finished warm-limestone 10F south gallery backing wall (u in [-29.05, -13.35], world y = 39.02 -> 43.78)
-  b.block(-21.2, 41.4, v1 - 0.06, 15.7, 4.76, 0.1, marbleWarm, marbleMat)
+  b.block(-21.2, 41.4, v1 - 0.11, 15.7, 4.76, 0.1, marbleWarm, marbleMat)
 
-  // 2. Upper Warm-Ochre Sandstone Fireplace Tower (u in [-29.0, -21.0], world y = 39.04 -> 49.94)
-  //    Aligned flush above 9F lower fireplace arch (u in [-29, -21], y = 33..38.96)!
+  // 2. Full 4-Storey Warm-Ochre Sandstone Fireplace Tower (u in [-29.0, -21.0], world y = 39.04 -> 55.54)
+  //    Aligned flush above 9F lower fireplace arch (u in [-29, -21], y = 33..38.96) all the way to yRoof!
   const towerU = -25.0
   const towerW = 8.0
+  const towerCourses = 15
+  const towerY0 = 39.04
+  const towerY1 = 55.54
+  const courseH = (towerY1 - towerY0) / towerCourses // 1.10 m
   // Coursed sandstone blocks alternating warm ochre tones (#a88762 / #c3a47d)
-  for (let row = 0; row < 10; row++) {
-    const ryLo = 39.04 + row * 1.09
-    const ryHi = Math.min(49.94, ryLo + 1.08)
+  for (let row = 0; row < towerCourses; row++) {
+    const ryLo = towerY0 + row * courseH
+    const ryHi = Math.min(towerY1, ryLo + courseH)
     const ryMid = (ryLo + ryHi) / 2
     const rh = ryHi - ryLo - 0.02
     const cols = 4
@@ -1562,12 +1515,12 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
     b.block(su, 40.55, v1 - 0.88, 0.28, 1.06, 0.14, darkBronze, bronzeMat)
     detail.block(su, 40.55, v1 - 0.96, 0.18, 0.92, 0.08, 0xffe6b3, glow)
   }
-  // Giant festive vertical Christmas Banner mounted on upper sandstone tower (y = 44.8, facing -v)
-  b.block(towerU, 44.85, v1 - 0.86, 5.4, 6.24, 0.08, darkBronze, steel)
-  b.wall(towerU, 44.85, v1 - 0.92, 5.2, 6.0, pi, fireplaceChristmasBanner(5.2, 6.0))
-  // Crown warm uplight dots at tower top (y = 49.65, matching 07.jpg)
+  // Giant festive vertical Christmas Banner mounted on upper sandstone tower (centered at y = 47.4, facing -v)
+  b.block(towerU, 47.4, v1 - 0.86, 5.4, 6.24, 0.08, darkBronze, steel)
+  b.wall(towerU, 47.4, v1 - 0.92, 5.2, 6.0, pi, fireplaceChristmasBanner(5.2, 6.0))
+  // Crown warm uplight dots at tower top (y = 55.25, directly below 55.6 atrium ceiling)
   for (let ku = towerU - 3.4; ku <= towerU + 3.4; ku += 0.95) {
-    detail.block(ku, 49.68, v1 - 0.92, 0.14, 0.08, 0.14, warm, glow, 0, 0, 0, drumGeo)
+    detail.block(ku, 55.25, v1 - 0.92, 0.14, 0.08, 0.14, warm, glow, 0, 0, 0, drumGeo)
   }
 
   // 3. Glowing 6 m x 6 m ART VISION Square Screen right east of fireplace tower (u in [-19.4, -13.4], y = 39.2 -> 45.2)
@@ -1577,29 +1530,25 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   b.block(avU, avY, v1 - 0.48, 6.14, 6.14, 0.08, 0x1a1e26, steel)
   b.wall(avU, avY, v1 - 0.54, 6.0, 6.0, pi, artVisionScreenMaterial(6.0, 6.0))
 
-  // 4. Iconic Diagonal 11F -> 12F Glazed Escalator Bridge above ART VISION (matching 9f_festival_plaza_christmas_07.jpg!)
-  // Anchored into East 11F landing (-13.4..-10.9, y = 45.45) rising diagonally to West 12F (-21.0, y = 49.45)
-  const escSlope = Math.atan2(-3.9, 8.4) // -0.4346 rad (+X tilts down-east, -X rises up-west)
-  // East 11F landing balcony deck & balustrade tying bridge cleanly into East wall
-  b.block(-12.15, 45.45, v1 - 0.68, 2.5, 0.56, 1.12, 0xd6cbb8, plasterMat)
-  b.block(-12.15, 46.22, v1 - 1.2, 2.46, 0.92, 0.045, 0xc8dfe4, balustradeGlass)
-  detail.block(-12.15, 46.72, v1 - 1.2, 2.5, 0.08, 0.1, 0x2e2a28, steel)
-  // Inclined structural underside truss soffit (shaded warm travertine contrasting clearly against cream wall)
-  b.block(-16.8, 47.25, v1 - 0.68, 9.3, 0.68, 1.06, 0xd4c8b5, plasterMat, 0, 0, escSlope)
+  // 4. Iconic Diagonal 11F -> 12F Glazed Escalator Visual Bridge above ART VISION (u = -16.8, v = 85.32)
+  // Spans cleanly from East 11F landing (y = 45.2) up to West 12F level (y = 51.0) beside the fireplace tower!
+  const escSlope = Math.atan2(-5.4, 8.0) // -0.5937 rad (+X tilts down-east to 11F, -X rises up-west to 12F)
+  // East 11F landing balcony deck & balustrade tying bridge cleanly into East 11F void rim
+  b.block(-12.05, 45.45, v1 - 0.68, 2.1, 0.54, 1.08, 0xd6cbb8, plasterMat)
+  b.block(-12.05, 46.2, v1 - 1.18, 2.06, 0.9, 0.045, 0xc8dfe4, balustradeGlass)
+  detail.block(-12.05, 46.68, v1 - 1.18, 2.1, 0.08, 0.1, 0x2e2a28, steel)
+  // Inclined structural underside truss soffit (clears ART VISION top at y = 45.38 cleanly!)
+  b.block(-16.8, 48.35, v1 - 0.68, 9.6, 0.62, 1.04, 0xd4c8b5, plasterMat, 0, 0, escSlope)
   // Dark-bronze bottom stringer molding & recessed charcoal escalator step-well shadow trough
-  detail.block(-16.8, 46.9, v1 - 1.19, 9.24, 0.09, 0.09, darkBronze, steel, 0, 0, escSlope)
-  b.block(-16.8, 47.66, v1 - 0.66, 9.2, 0.18, 0.94, 0x35312e, steel, 0, 0, escSlope)
+  detail.block(-16.8, 48.03, v1 - 1.18, 9.54, 0.09, 0.09, darkBronze, steel, 0, 0, escSlope)
+  b.block(-16.8, 48.72, v1 - 0.66, 9.5, 0.18, 0.92, 0x35312e, steel, 0, 0, escSlope)
   // Inclined glass balustrade panel & sleek charcoal handrail along atrium face
-  b.block(-16.8, 48.2, v1 - 1.15, 9.12, 0.94, 0.045, 0xc8dfe4, balustradeGlass, 0, 0, escSlope)
-  detail.block(-16.8, 48.7, v1 - 1.15, 9.16, 0.09, 0.11, 0x2a2623, steel, 0, 0, escSlope)
-  // Subtle recessed warm accent strip tucked cleanly inside glass base shoe (no floating glow rod)
-  detail.block(-16.8, 47.7, v1 - 1.16, 8.9, 0.035, 0.04, 0xffe4b0, glow, 0, 0, escSlope)
+  b.block(-16.8, 49.26, v1 - 1.15, 9.42, 0.94, 0.045, 0xc8dfe4, balustradeGlass, 0, 0, escSlope)
+  detail.block(-16.8, 49.76, v1 - 1.15, 9.46, 0.09, 0.11, 0x2a2623, steel, 0, 0, escSlope)
+  // Subtle recessed warm accent strip tucked cleanly inside glass base shoe
+  detail.block(-16.8, 48.77, v1 - 1.16, 9.2, 0.035, 0.04, 0xffe4b0, glow, 0, 0, escSlope)
 
-  // 5. West-of-tower 11F & 12F South Cream Galleries (u in [-38.5, -29.8], facing -v, rot = pi)
-  addTheaterBox(-34.2, v1, 44.0, 46.8, 8.2, 0.85, pi, false)
-  addTheaterBox(-34.2, v1, 47.25, 49.55, 8.2, 0.75, pi, false)
-
-  // ---- H. West Landmark Wall (u = -39, world y = 39.04 -> 43.78):
+  // ---- E. West Landmark Wall (u = -39, world y = 39.04 -> 43.78):
   //        Upper Vertical Evergreen Living Plant Wall + Vintage Dark-Bronze Hanging Clock ----
   // Living plant wall sits strictly on VOID side (u in [-38.94, -38.56], v in [50.55, 55.6])
   // aligned flush above 9F lower plant wall (v in [50.55, 55.6], y = 33..38.96)!
@@ -1653,27 +1602,35 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
 }
 
 // ============================================================================
-// 5. Atrium Roof (world y = 50.0), Warm Cove (y = 49.4), 8.5 m White Circular
-//    Tubular Truss Lighting Ring (y = 47.6), Central Silver Mirror Ball (y = 46.2)
-//    & Starry Ceiling Light Projections!
+// 5. Atrium Roof (world y = 55.6), Warm Cove (y = 55.0), 8.5 m White Circular
+//    Tubular Truss Lighting Ring (y = 52.84..53.42), Central Silver Mirror Ball
+//    (y = 51.4, eye level with 12F Shukusai Dining) & Starry Ceiling Projections!
 // ============================================================================
 
 function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
   const { u0, u1, v0, v1 } = HANKYU_ATRIUM_VOID_BOX_UV
-  const yRoof = HANKYU_ATRIUM_ROOF_Y // 50.0
-  const yCove = HANKYU_ATRIUM_COVE_Y // 49.4
+  const yRoof = HANKYU_ATRIUM_ROOF_Y // 55.6
+  const yCove = HANKYU_ATRIUM_COVE_Y // 55.0
   const ringU = -25.0
   const ringV = 66.0 // Concentric directly above 9F Christmas Tree & Merry-Go-Round (-25, 66)!
 
-  // 1. Smooth warm ivory flat ceiling spanning the entire 4-story atrium (world y = 50.0)
+  // 1. Smooth warm ivory flat ceiling spanning the entire 4-story atrium (world y = 55.6)
   const roofW = u1 - u0 + 1.2
   const roofD = v1 - v0 + 1.2
   b.block(-25.0, yRoof + 0.12, 62.0, roofW, 0.24, roofD, ivoryRoof, plasterMat)
 
-  // 2. Perimeter warm glowing indirect cove around all 4 ceiling edges (y = 49.4)
-  for (const vz of [v0 + 0.26, v1 - 0.26]) {
-    b.block(-25.0, yCove - 0.16, vz, u1 - u0 - 0.4, 0.14, 0.42, ivoryRoof, plasterMat)
-    b.block(-25.0, yCove, vz, u1 - u0 - 0.6, 0.08, 0.14, 0xffe8be, glow)
+  // 2. Perimeter warm glowing indirect cove around all 4 ceiling edges (y = 55.0)
+  //    North cove runs full width; South cove splits cleanly around the Fireplace Tower (u in [-29.05, -20.95]).
+  b.block(-25.0, yCove - 0.16, v0 + 0.26, u1 - u0 - 0.4, 0.14, 0.42, ivoryRoof, plasterMat)
+  b.block(-25.0, yCove, v0 + 0.26, u1 - u0 - 0.6, 0.08, 0.14, 0xffe8be, glow)
+  for (const [su0, su1] of [
+    [u0 + 0.2, -29.05],
+    [-20.95, u1 - 0.2],
+  ] as const) {
+    const sw = su1 - su0
+    const sc = (su0 + su1) / 2
+    b.block(sc, yCove - 0.16, v1 - 0.26, sw, 0.14, 0.42, ivoryRoof, plasterMat)
+    b.block(sc, yCove, v1 - 0.26, sw - 0.2, 0.08, 0.14, 0xffe8be, glow)
   }
   for (const ux of [u0 + 0.26, u1 - 0.26]) {
     b.block(ux, yCove - 0.16, 62.0, 0.42, 0.14, v1 - v0 - 0.4, ivoryRoof, plasterMat)
@@ -1683,11 +1640,12 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
   // 3. Soft projected snowflake/truss gobo halo on the ivory ceiling directly above lighting ring
   b.block(ringU, yRoof - 0.03, ringV, 13.5, 13.5, 1, 0xffffff, ceilingGoboHaloMaterial(), 0, halfPi, 0, new T.PlaneGeometry())
 
-  // 4. 8.5 m Diameter White Circular Tubular Truss Lighting Ring (y = 47.6, matching balcony_03.jpg!)
+  // 4. 8.5 m Diameter White Circular Tubular Truss Lighting Ring (y = 52.84..53.42)
   const rOuter = 4.25 // diameter = 8.5 m
   const rInner = 3.25
-  const yLo = 47.34
-  const yHi = 47.92
+  const yLo = 52.84
+  const yHi = 53.42
+  const hubY = 53.12
   const segs = 24
 
   for (let i = 0; i < segs; i++) {
@@ -1720,7 +1678,7 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
       detail.pipe(ox0, yLo, oz0, ox0, yHi, oz0, 0.055, 0xf2ede4, trussWhiteMat)
     }
 
-    // 8 sturdy white tubular hangers suspending the truss ring from y = 50.0 ivory ceiling
+    // 8 sturdy white tubular hangers suspending the truss ring from y = 55.6 ivory ceiling
     if (i % 3 === 0) {
       detail.pipe(ix0, yHi, iz0, ix0, yRoof, iz0, 0.11, 0xf2ede4, trussWhiteMat)
       detail.pipe(ox0, yHi, oz0, ox0, yRoof, oz0, 0.045, 0xded9cf, steel)
@@ -1735,34 +1693,34 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
     }
   }
 
-  // Central hub spoke spider supporting the mirror ball at y = 47.62
+  // Central hub spoke spider supporting the mirror ball at y = 53.12
   for (let i = 0; i < 6; i++) {
     const a = (i * pi) / 3
-    detail.pipe(ringU, 47.62, ringV, ringU + Math.cos(a) * rInner, 47.62, ringV + Math.sin(a) * rInner, 0.07, 0xf2ede4, trussWhiteMat)
+    detail.pipe(ringU, hubY, ringV, ringU + Math.cos(a) * rInner, hubY, ringV + Math.sin(a) * rInner, 0.07, 0xf2ede4, trussWhiteMat)
   }
-  b.block(ringU, 47.62, ringV, 0.86, 0.16, 0.86, 0xf2ede4, trussWhiteMat, 0, 0, 0, drumGeo)
+  b.block(ringU, hubY, ringV, 0.86, 0.16, 0.86, 0xf2ede4, trussWhiteMat, 0, 0, 0, drumGeo)
 
-  // 5. Gleaming Central Silver Mirror Ball (y = 46.2, diameter = 1.72 m -> y in [45.34, 47.06],
-  //    cleanly 2.8+ m above the 9F Christmas tree top at y <= 42.5!)
-  const ballY = 46.2
-  detail.pipe(ringU, ballY + 0.82, ringV, ringU, 47.62, ringV, 0.1, 0xede9e0, steel)
+  // 5. Gleaming Central Silver Mirror Ball (y = 51.4, diameter = 1.72 m -> y in [50.54, 52.26],
+  //    gleaming directly across from 12F Shukusai Dining eye level!)
+  const ballY = 51.4
+  detail.pipe(ringU, ballY + 0.82, ringV, ringU, hubY, ringV, 0.1, 0xede9e0, steel)
   for (let i = 0; i < 4; i++) {
     const a = (i * pi) / 2 + pi / 4
-    detail.pipe(ringU + Math.cos(a) * 0.22, ballY + 0.78, ringV + Math.sin(a) * 0.22, ringU + Math.cos(a) * 0.42, 47.55, ringV + Math.sin(a) * 0.42, 0.032, 0xe4e0d8, steel)
+    detail.pipe(ringU + Math.cos(a) * 0.22, ballY + 0.78, ringV + Math.sin(a) * 0.22, ringU + Math.cos(a) * 0.42, hubY - 0.07, ringV + Math.sin(a) * 0.42, 0.032, 0xe4e0d8, steel)
   }
   b.block(ringU, ballY, ringV, 1.72, 1.72, 1.72, 0xffffff, mirrorBallMaterial(), 0, 0, 0, sphereHiGeo)
 
-  // 6 delicate hanging silver/champagne accent mini-orbs encircling the upper ring (y = 46.3..46.8)
+  // 6 delicate hanging silver/champagne accent mini-orbs encircling the upper ring (y = 51.65..52.0)
   for (let i = 0; i < 6; i++) {
     const a = (i * pi) / 3 + pi / 6
     const ox = ringU + Math.cos(a) * 2.55
     const oz = ringV + Math.sin(a) * 2.55
-    const oy = i % 2 === 0 ? 46.45 : 46.78
+    const oy = i % 2 === 0 ? 51.65 : 52.0
     detail.pipe(ox, oy + 0.2, oz, ox, yLo, oz, 0.018, 0xd9c8a4, steel)
     detail.block(ox, oy, oz, 0.34, 0.34, 0.34, 0xfff8e8, glow, 0, 0, 0, sphereHiGeo)
   }
 
-  // 6. Starry Projected Mirror-Ball Light Spots across the Ivory Ceiling & Upper Atrium Walls
+  // 6. Starry Projected Mirror-Ball Light Spots across the Ivory Ceiling & Upper Cove Face
   const starRng = random(181810)
   for (let i = 0; i < 72; i++) {
     const su = u0 + 1.2 + starRng() * (u1 - u0 - 2.4)
@@ -1771,13 +1729,13 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
     const ink = i % 3 === 0 ? 0xfff2d2 : i % 3 === 1 ? 0xffffff : 0xdce8ff
     detail.block(su, yRoof - 0.035, sv, sz, 0.018, sz, ink, glow, 0, 0, 0, drumGeo)
   }
-  // Sparkling flecks projected onto East & West upper plaster walls (y = 44.5..49.0)
+  // Sparkling flecks strictly on the upper perimeter cove plaster face at y = 54.8 (zero flecks in 11F/12F balcony air!)
   for (let i = 0; i < 36; i++) {
     const onWest = i % 2 === 0
-    const su = onWest ? u0 + 0.03 : u1 - 0.03
+    const su = onWest ? u0 + 0.48 : u1 - 0.48
     const sv = v0 + 2.0 + starRng() * (v1 - v0 - 4.0)
-    const sy = 44.3 + starRng() * 4.6
-    const sz = 0.08 + starRng() * 0.09
+    const sy = 54.8 + (starRng() - 0.5) * 0.06
+    const sz = 0.07 + starRng() * 0.06
     detail.block(su, sy, sv, 0.018, sz, sz, i % 3 === 0 ? 0xfff0cc : 0xffffff, glow)
   }
 }
@@ -1812,9 +1770,9 @@ export function addHankyu10fSouq(root: T.Object3D): (p: Pos) => void {
   b10.finish(165)
   d10.finish(105)
 
-  // 2. Upper 10F-12F Festival Plaza Atrium & Roof (arcade-local frame at world y = 0 -> uses world Y 39..50)
+  // 2. Upper 10F-12F Festival Plaza Atrium & Roof (arcade-local frame at world y = 0 -> uses world Y 39..55.6)
   const atriumUpper = new T.Group()
-  atriumUpper.name = 'Hankyu Festival Plaza Upper Atrium (10F-12F & Lighting Ring)'
+  atriumUpper.name = 'Hankyu Festival Plaza Upper Atrium (9F-12F Open Atrium & Lighting Ring)'
   atriumUpper.position.set(hankyuSite.x, 0, hankyuSite.z)
   atriumUpper.rotation.y = hankyuSite.yaw
   group.add(atriumUpper)

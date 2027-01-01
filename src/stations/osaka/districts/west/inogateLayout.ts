@@ -179,7 +179,8 @@ for (const [x, z, w, d] of seatBeds) p.block(6, x, z, w, d)
 p.stairs(6, -216.11, -70.37, -228.61, -70.37, 1.87, true)
 p.lane(6, -183.77, -68.09, -212.85, -68.09, 6)
 p.lane(6, -202.18, -75.62, -235.26, -75.62, 6)
-p.lane(6, -234.1, -69.86, -299.8, -69.86, 12)
+p.lane(6, -234.1, -69.86, -243.4, -69.86, 3)
+p.lane(6, -248.4, -69.86, -294.0, -69.86, 10)
 
 // Wind Garden follows w1347368421. Keep a covered lane, a planted
 // outdoor lane and the separate landing at the western end of LUCUA.

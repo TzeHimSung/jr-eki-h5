@@ -2,6 +2,7 @@ import { posters } from '../../signage/posters.ts'
 import * as T from 'three'
 import { Batch, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
 import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY, type Pos } from '../../world.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
@@ -29,6 +30,7 @@ export function storefronts(scene: T.Scene) {
   pane.side = T.FrontSide
   pane.opacity = 0.135
   pane.color.set(0xa3d5dc)
+  const { honedMarble: stone } = jrPbr()
   const floors = new Map<number, T.Group>()
   const layer = (y: number) => {
     let group = floors.get(y)
@@ -114,6 +116,54 @@ export function storefronts(scene: T.Scene) {
               m: T.Material = solid,
             ) =>
               shell.block(X + u * dz - dx * inset, a.y + h, Z - u * dx - dz * inset, W, H, D, color, m, angle)
+            if (a.directory === 'northWestCosmetics' && i === 2) {
+              // LUCUA 1100 2F North exterior facade facing Umekita Plaza & Grand Front:
+              // flush glazed backlit boutique showcase bays framed by limestone pilasters,
+              // dark-bronze mullions, granite plinth base & warm LED cornice wash.
+              // All blocks stay strictly inside [a.x0, a.x1] x [a.z0, a.z1] with non-coplanar insets.
+              const innerW = width - 0.76
+              // Recessed dark-bronze showcase enclosure & backlit limestone display backdrop
+              panel(0, height / 2, 1.85, width - 0.02, height - 0.04, 1.56, 0x3a322d)
+              panel(0, 2.38, 1.02, Math.max(0.4, innerW - 0.16), 3.38, 0.06, 0xefe4d0, stone)
+              for (const lh of [0.78, 3.98]) {
+                panel(0, lh, 0.88, Math.max(0.3, innerW - 0.32), 0.05, 0.08, 0xffebc2, glow)
+              }
+              if (innerW > 2.4) {
+                for (const s of [-1, 1]) {
+                  panel(s * innerW * 0.24, 2.32, 0.92, innerW * 0.36, 2.48, 0.04, 0xfff2da, glow)
+                  panel(s * innerW * 0.24, 0.94, 0.62, innerW * 0.32, 0.56, 0.42, 0xd8cfc2, stone)
+                }
+                for (const u of [-innerW * 0.46, 0, innerW * 0.46]) {
+                  panel(u, 2.38, 0.82, 0.07, 3.24, 0.12, 0x3d3632, steel)
+                }
+              }
+              // Flush boutique glazing & dark-bronze architectural mullions
+              shell.wall(
+                X - dx * 0.22,
+                a.y + 2.38,
+                Z - dz * 0.22,
+                Math.max(0.4, innerW + 0.04),
+                3.36,
+                angle,
+                pane,
+              )
+              if (innerW > 2.4) {
+                for (const s of [-1, 1]) {
+                  panel(s * innerW * 0.17, 2.38, 0.18, 0.075, 3.38, 0.14, 0x353230, steel)
+                }
+              }
+              panel(0, 3.42, 0.17, Math.max(0.4, innerW + 0.02), 0.07, 0.12, 0x353230, steel)
+              // Flanking limestone pilasters (inset 0.02..0.50), granite dado (0.05..0.51),
+              // upper limestone cornice spandrel (0.03..0.47) & tucked warm LED lintel strip
+              for (const s of [-1, 1]) {
+                panel(s * (width / 2 - 0.19), height / 2, 0.26, 0.36, height - 0.02, 0.48, 0xe2dbd0, stone)
+                panel(s * (width / 2 - 0.39), 2.38, 0.24, 0.04, 3.4, 0.18, 0x3d3632, steel)
+              }
+              panel(0, 0.34, 0.28, innerW, 0.66, 0.46, 0x8c857b, stone)
+              panel(0, height - 0.44, 0.25, innerW, 0.84, 0.44, 0xe2dbd0, stone)
+              panel(0, 4.06, 0.16, Math.max(0.3, innerW - 0.08), 0.04, 0.08, 0xffebc2, glow)
+              continue
+            }
             panel(
               0,
               height / 2,

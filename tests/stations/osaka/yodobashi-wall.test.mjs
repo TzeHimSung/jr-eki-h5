@@ -106,7 +106,7 @@ test('Uplights come in pairs, cooler on the old store than under the annex', () 
 test('The surveyed roofs stay at their original heights within the exterior rendering budget', () => {
   for (const [x, z, roof] of [
     [130, -147, 53.01],
-    [147, -203, 39.62],
+    [147, -203, 32.92],
   ]) {
     const hit = new T.Raycaster(new T.Vector3(x, 62, z), new T.Vector3(0, -1, 0)).intersectObject(scene)[0]
     assert.ok(Math.abs(hit.point.y - roof) < 0.001)

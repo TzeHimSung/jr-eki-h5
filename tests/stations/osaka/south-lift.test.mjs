@@ -34,7 +34,7 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
       (await import('../../../src/stations/osaka/lifts/carillonLiftLayout.ts')).carillonLift,
       (await import('../../../src/stations/osaka/lifts/cinemaLiftLayout.ts')).cinemaLift,
       ...(await import('../../../src/stations/osaka/lifts/kitteLiftLayout.ts')).kitteLifts,
-      (await import('../../../src/stations/osaka/lifts/linksLiftLayout.ts')).linksLift,
+      ...(await import('../../../src/stations/osaka/lifts/linksLiftLayout.ts')).linksLifts,
       (await import('../../../src/stations/osaka/lifts/sanbangaiLiftLayout.ts')).sanbangaiLift,
       ...(await import('../../../src/stations/osaka/lifts/inogateLiftLayout.ts')).inogateLifts,
       ...(await import('../../../src/stations/osaka/lifts/ggoLiftLayout.ts')).ggoLifts,
@@ -48,6 +48,8 @@ test('Northeast restaurant cars at LUCUA SOUTH have public landings at 1F, 14F a
       ...(await import('../../../src/stations/osaka/lifts/lucuaInteriorLiftsLayout.ts')).lucuaInteriorLifts,
       ...(await import('../../../src/stations/osaka/lifts/daimaruInteriorLiftsLayout.ts')).daimaruInteriorLifts,
       (await import('../../../src/stations/osaka/lifts/granviaExpressLiftLayout.ts')).granviaExpressLift,
+      ...(await import('../../../src/stations/osaka/lifts/undergroundPublicLiftLayout.ts')).undergroundPublicLifts,
+      ...(await import('../../../src/stations/osaka/lifts/eastLandmarkLiftLayout.ts')).eastLandmarkLifts,
       (await import('../../../src/stations/osaka/station/skyCorridorLayout.ts')).westCorridorLift,
     ],
   )

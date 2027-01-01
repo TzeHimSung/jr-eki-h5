@@ -30,6 +30,9 @@ import {
   hankyuEscalatorRamps,
   hankyuUpperOutline,
 } from '../districts/south/hankyuUpperLinks.ts'
+import { hankyuMidLowCameraCeilings } from '../districts/south/hankyuMidLowLayout.ts'
+import { hankyuMidHighCameraCeilings } from '../districts/south/hankyuMidHighLayout.ts'
+import { hankyuTopCameraCeilings, hankyuTopPlan } from '../districts/south/hankyuTopLayout.ts'
 import { diamorGalleryWells } from '../districts/underground/diamorEastLayout.ts'
 import { centralCameraRooms } from './centralServiceLayout.ts'
 import { southCourtCamera } from './southCourtLayout.ts'
@@ -66,6 +69,23 @@ import {
   lucuaSouth1213CameraCeilings,
 } from '../districts/south/lucuaSouth1213Layout.ts'
 import { granviaCameraCeilings } from '../districts/south/granviaLayout.ts'
+import {
+  HANSHIN_8F_OUTLINE,
+  HANSHIN_9F_OUTLINE,
+  HANSHIN_11F_OUTLINE,
+  HANSHIN_CEIL_SPECS,
+  HANSHIN_MID_OUTLINE,
+} from '../districts/south/hanshinUpperCore.ts'
+import { hanshinB2CameraCeilings } from '../districts/south/hanshinB2Layout.ts'
+import { hanshinMidPlan } from '../districts/south/hanshinMidLayout.ts'
+import { hanshinUpperPlan } from '../districts/south/hanshinUpperLayout.ts'
+import { linksMidCameraCeilings } from '../districts/east/linksMidLayout.ts'
+import { linksUpperCameraCeilings } from '../districts/east/linksUpperLayout.ts'
+import { linksRespireCameraCeilings } from '../districts/east/linksRespireLayout.ts'
+import { hepFiveCameraCeilings } from '../districts/east/hepFiveLayout.ts'
+import { hepNavioCameraCeilings } from '../districts/east/hepNavioLayout.ts'
+import { nuChayamachiCameraCeilings } from '../districts/east/nuChayamachiLayout.ts'
+import { estFoodhallCameraCeilings } from '../districts/east/estFoodhallLayout.ts'
 import { kitteUpperCameraCeilings } from '../districts/west/kitteUpperLayout.ts'
 import { ggoSouthUpperCameraCeilings } from '../districts/umekita/ggoSouthUpperLayout.ts'
 import { gfoSouthB1CameraCeilings } from '../districts/umekita/gfoSouthB1Layout.ts'
@@ -305,12 +325,12 @@ room(
 room(south16, 65, 4.29, 70, sunDecks.ramps)
 for (const { x, y, z, width, finish } of screens)
   if (finish === 'door') plate(x, y + 3.736, z, width, 0.53, 2.27)
-// Hankyu Dept 9F & 10F surrounding corridor ceilings, cutting out the central
-// 28 x 48 m Festival Plaza atrium void (and 9F escalator wells) so the camera
-// soars freely inside the 4-storey atrium and up the Grand Staircase.
+// Hankyu Dept 3F–13F surrounding corridor ceilings, cutting out the central
+// 28 x 48 m Festival Plaza atrium void (and departing escalator wells) so the
+// camera soars freely inside the 4-storey atrium (9F–12F) and Grand Staircase.
 {
   const voidRing = [...HANKYU_ATRIUM_VOID, HANKYU_ATRIUM_VOID[0]]
-  const escHoles = hankyuEscalatorRamps.map((r) => {
+  const toRampHole = (r: Ramp): Point[] => {
     const hole: Point[] = []
     for (const [s, t] of [
       [-1, 0],
@@ -322,7 +342,9 @@ for (const { x, y, z, width, finish } of screens)
       hole.push([p.x, p.z])
     }
     return [...hole, hole[0]]
-  })
+  }
+  const escHoles = hankyuEscalatorRamps.map(toRampHole)
+  const esc10Holes = hankyuTopPlan.ramps.filter((r) => r.from.y === HANKYU_10F_Y).map(toRampHole)
   cameraCeilings.push({
     y: HANKYU_9F_Y + HANKYU_9F_CAMERA_CLEAR,
     top: HANKYU_10F_Y,
@@ -331,13 +353,19 @@ for (const { x, y, z, width, finish } of screens)
   cameraCeilings.push({
     y: HANKYU_10F_Y + HANKYU_10F_CAMERA_CLEAR,
     top: 44.6,
-    rings: [[...hankyuUpperOutline, hankyuUpperOutline[0]], voidRing],
+    rings: [[...hankyuUpperOutline, hankyuUpperOutline[0]], voidRing, ...esc10Holes],
   })
   cameraCeilings.push({
-    y: 49.0,
-    top: 50.5,
+    y: 54.8,
+    top: 56.0,
     rings: [voidRing],
   })
+  for (const c of [...hankyuMidLowCameraCeilings, ...hankyuMidHighCameraCeilings]) {
+    room([...c.outline], c.y, c.clear, c.top, [...c.ramps])
+  }
+  for (const c of hankyuTopCameraCeilings) {
+    room([...c.outline], c.y, c.clear, c.top, [...c.ramps], c.holes?.length ? c.holes.map((h) => [...h]) : undefined)
+  }
 }
 // Covered soffit overhangs along the 3F North Gate sky corridor (north half
 // under the 5F podium z∈[-58,-52], east junction under 4F, plus southeast arcade)
@@ -558,6 +586,56 @@ for (const c of [
   )
 for (const c of greenPlaceCameraCeilings)
   room(c.outline, c.y, c.clear, c.top, c.ramps ? [...c.ramps] : [])
+for (const c of hanshinB2CameraCeilings) room([...c.outline], c.y, c.clear, c.top, [...c.ramps])
+const hanshinMidAndUpperRamps = [...hanshinMidPlan.ramps, ...hanshinUpperPlan.ramps]
+for (const spec of [
+  HANSHIN_CEIL_SPECS.F3,
+  HANSHIN_CEIL_SPECS.F4,
+  HANSHIN_CEIL_SPECS.F5,
+  HANSHIN_CEIL_SPECS.F6,
+  HANSHIN_CEIL_SPECS.F7,
+]) {
+  room([...HANSHIN_MID_OUTLINE], spec.floorY, spec.cameraClear, spec.topY, hanshinMidAndUpperRamps)
+}
+room(
+  [...HANSHIN_8F_OUTLINE],
+  HANSHIN_CEIL_SPECS.F8.floorY,
+  HANSHIN_CEIL_SPECS.F8.cameraClear,
+  HANSHIN_CEIL_SPECS.F8.topY,
+  [...hanshinUpperPlan.ramps],
+)
+room(
+  [...HANSHIN_9F_OUTLINE],
+  HANSHIN_CEIL_SPECS.F9.floorY,
+  HANSHIN_CEIL_SPECS.F9.cameraClear,
+  HANSHIN_CEIL_SPECS.F9.topY,
+  [...hanshinUpperPlan.ramps],
+)
+room(
+  [...HANSHIN_11F_OUTLINE],
+  HANSHIN_CEIL_SPECS.F11.floorY,
+  HANSHIN_CEIL_SPECS.F11.cameraClear,
+  HANSHIN_CEIL_SPECS.F11.topY,
+  [...hanshinUpperPlan.ramps],
+)
+for (const c of [...linksMidCameraCeilings, ...linksUpperCameraCeilings, ...linksRespireCameraCeilings]) {
+  room([...c.outline], c.y, c.clear, c.top, [...c.ramps])
+}
+for (const c of [
+  ...hepFiveCameraCeilings,
+  ...hepNavioCameraCeilings,
+  ...nuChayamachiCameraCeilings,
+  ...estFoodhallCameraCeilings,
+]) {
+  room(
+    [...c.outline],
+    c.y,
+    c.clear,
+    c.top,
+    [...c.ramps],
+    'holes' in c && c.holes ? c.holes.map((h) => [...h]) : undefined,
+  )
+}
 room(
   [
     [CARILLON_10F_HALL_BOUNDS.x0, CARILLON_10F_HALL_BOUNDS.z0],

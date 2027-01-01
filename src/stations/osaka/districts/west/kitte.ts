@@ -882,9 +882,14 @@ export function kitte(g: T.Group) {
       b.block(x, y - 0.41, 69.5, 0.61, 0.79, 23, white)
       b.block(x, y - 0.38, 69.5, 0.65, 0.15, 23, 0xffe3bd, glow)
     }
-    for (let i = -297; i <= -182; i += 4.57) {
-      b.block(i, y + 2.95, 51, 0.136, 5.62, 0.221, bronze, steel)
-      b.block(i + 2.28, y + 2.97, 51, 4.47, 5.58, 0.07, 0x80a9bb, glass)
+    const northBays = 26
+    const northBayW = (-179.5 - -300) / northBays
+    for (let j = 0; j <= northBays; j++) {
+      const mx = -300 + j * northBayW
+      b.block(mx, y + 2.95, 51, 0.136, 5.62, 0.221, bronze, steel)
+      if (j < northBays) {
+        b.block(mx + northBayW / 2, y + 2.97, 51, northBayW - 0.1, 5.58, 0.07, 0x80a9bb, glass)
+      }
     }
     for (const [x, z, X, Z] of [
       [-300, 51, -300, 112],
@@ -948,6 +953,38 @@ export function kitte(g: T.Group) {
         for (let j = 0; j < nz; j++) {
           const lz = z0 + ((j + 0.5) * zd) / nz
           b.dot(lx, 17.68, lz, 0.183, 0.042, 0.183, 0xffedce, glow, true)
+        }
+      }
+    }
+  }
+  // Finished matte warm-white 1F gallery soffit (y = 5.74, underside 5.70 strictly below
+  // raw grey y = 5.84 2F slab and above y = 5.68 linear glow strips) covering the north
+  // entry seam z∈[51, 58] and east/west/south 1F corridors cleanly up to the Grand Atrium
+  // void ([-230,-203]×[58,81]), 1F->2F escalator well ([-236.6,-230.8]×[66.5,79.5]),
+  // and kitteLift shaft ([-236.6,-233.0]×[97.8,101.2]).
+  const firstCeilingZones: readonly [x0: number, z0: number, x1: number, z1: number][] = [
+    [-300.0, 51.0, -179.5, 58.0],
+    [-203.0, 58.0, -179.5, 98.0],
+    [-300.0, 58.0, -236.6, 112.0],
+    [-236.6, 58.0, -230.0, 66.5],
+    [-230.8, 66.5, -230.0, 79.5],
+    [-236.6, 79.5, -230.0, 97.8],
+    [-233.0, 97.8, -230.0, 101.2],
+    [-236.6, 101.2, -230.0, 112.0],
+    [-230.0, 81.0, -203.0, 112.0],
+  ]
+  for (const [x0, z0, x1, z1] of firstCeilingZones) {
+    const zw = x1 - x0,
+      zd = z1 - z0
+    b.block((x0 + x1) / 2, 5.74, (z0 + z1) / 2, zw - 0.02, 0.08, zd - 0.02, white)
+    if (zw >= 3.0 && zd >= 3.0) {
+      const nx = Math.max(1, Math.floor(zw / 4.8))
+      const nz = Math.max(1, Math.floor(zd / 4.8))
+      for (let i = 0; i < nx; i++) {
+        const lx = x0 + ((i + 0.5) * zw) / nx
+        for (let j = 0; j < nz; j++) {
+          const lz = z0 + ((j + 0.5) * zd) / nz
+          b.dot(lx, 5.685, lz, 0.18, 0.028, 0.18, 0xffedce, glow, true)
         }
       }
     }

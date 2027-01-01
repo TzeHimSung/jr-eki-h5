@@ -234,8 +234,9 @@ function viaduct(scene: T.Scene) {
         c = viaductWidth(x + 4)
       const z = (a.north + a.south + c.north + c.south) * 0.25
       const span = (a.south + c.south - a.north - c.north) * 0.5
+      const overWestGate = x >= -232 && x < -196
       b.block(x + 2, 4.28, z, 4, 0.15, span, 0x555f63)
-      if ((x - start) % 8 === 0) {
+      if (!overWestGate && (x - start) % 8 === 0) {
         b.block(x + 2, 4.12, z, 0.24, 0.25, span, 0x374349, steel)
         b.block(x + 2, 3.98, z, 0.64, 0.06, span, 0x718084, steel)
         for (let u = -span / 2 + 4; u < span / 2 - 2; u += 7.5) {
@@ -252,11 +253,11 @@ function viaduct(scene: T.Scene) {
           crossingGirder(b, x + 2, center, yaw, length)
           continue
         }
-        b.block(x + 2, 4.68, center, length + 0.012, 1.43, 0.35, 0x757f82, steel, yaw)
-        for (const y of [4, 4.93, 5.4]) {
+        b.block(x + 2, overWestGate ? 4.8 : 4.68, center, length + 0.012, overWestGate ? 1.2 : 1.43, 0.35, 0x757f82, steel, yaw)
+        for (const y of overWestGate ? [4.24, 4.93, 5.4] : [4, 4.93, 5.4]) {
           b.block(x + 2, y, center, length + 0.012, 0.093, 0.55, 0xa6afb0, steel, yaw)
         }
-        b.block(x + 2, 4.61, center + sign * 0.19, 0.152, 1.33, 0.18, 0x44535a, steel, yaw)
+        b.block(x + 2, overWestGate ? 4.78 : 4.61, center + sign * 0.19, 0.152, overWestGate ? 1.12 : 1.33, 0.18, 0x44535a, steel, yaw)
         b.block(x + 2, 5.814, center, 0.102, 0.93, 0.091, 0x879194, steel, yaw)
         for (const y of [5.7, 6.23]) b.block(x + 2, y, center, length, 0.053, 0.063, aluminum, steel, yaw)
         for (const y of [4.22, 4.37])
@@ -1117,7 +1118,7 @@ export function trains(scene: T.Scene, bind?: typeof bindCars) {
   return (time: number, p: Pos) => {
     // Warm up a level on its stairway, while the slab still obscures the platform.
     const indoor =
-      p.y === 0 && Math.abs(p.x) < 177 && Math.abs(p.z) < 66 && concourses.some((a) => contains(a, p.x, p.z))
+      p.y === 0 && p.x > -233 && p.x < 177 && Math.abs(p.z) < 66 && concourses.some((a) => contains(a, p.x, p.z))
     const mezzanine =
       p.y <= mezzanineTop(p.x, p.z) + 0.002 &&
       (mezzanines.some((a) => contains(a, p.x, p.z, 0.2)) ||

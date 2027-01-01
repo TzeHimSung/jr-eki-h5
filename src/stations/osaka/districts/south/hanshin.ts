@@ -12,6 +12,7 @@ import {
   terraceFloor,
   trunks,
 } from './hanshinLayout.ts'
+import { HANSHIN_2F_CEIL_CUTS } from './hanshinUpperCore.ts'
 import { hanshinTower } from './hanshinTower.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { ramps } from '../../layout.ts'
@@ -115,8 +116,8 @@ function entrances(parent: T.Group) {
     }
   }
   for (const [i, [x, z]] of publicElevators.entries()) {
-    // publicElevators[1] is replaced by the interactive B1-2F lift in deptStoreLiftArt.ts.
-    if (i === 1) continue
+    // publicElevators[0] (west) & [1] (central) are interactive lifts in deptStoreLiftArt.ts.
+    if (i === 0 || i === 1) continue
     for (const y of [0, 6]) {
       if (y === 6 && z > 326) continue
       b.block(x, y + 2.76, z, 4.298, 5.611, 2.995, 0x54473d)
@@ -158,15 +159,33 @@ function entrances(parent: T.Group) {
 function ceiling(g: T.Group, ring: Point[], y: number, style: number) {
   const b = new Batch(g)
   if (y === 6) {
-    const roof = new T.ShapeGeometry(new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z))))
+    const roofShape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)))
+    for (const cut of HANSHIN_2F_CEIL_CUTS) {
+      roofShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+    }
+    const roof = new T.ShapeGeometry(roofShape)
     b.block(0, 11.33, 0, 1, 1, 1, 0xe9dbc9, plate, 0, -pi / 2, 0, roof)
   }
   const exits = ramps.filter((r) => r.from.y === y && r.to.y > y)
+  const cutBoxes =
+    y === 6
+      ? HANSHIN_2F_CEIL_CUTS.map((cut) => ({
+          x0: Math.min(...cut.map((q) => q[0])) - 1.65,
+          x1: Math.max(...cut.map((q) => q[0])) + 1.65,
+          z0: Math.min(...cut.map((q) => q[1])) - 2.15,
+          z1: Math.max(...cut.map((q) => q[1])) + 2.15,
+        }))
+      : []
   const xs = ring.map((q) => q[0]),
     zs = ring.map((q) => q[1])
   for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 3.146)
     for (let z = Math.min(...zs) + 2.16; z < Math.max(...zs); z += 4.225) {
-      if (!inRing(ring, x, z) || exits.some((r) => onRamp(r, x, z, 2.99))) continue
+      if (
+        !inRing(ring, x, z) ||
+        exits.some((r) => onRamp(r, x, z, 2.99)) ||
+        cutBoxes.some((box) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1)
+      )
+        continue
       const h = y + 5.02
       b.block(x, h, z, 3.128, 0.172, 4.207, style ? 0xcabcac : 0xe7decb, body)
       b.block(x + 1.542, h - 0.135, z, 0.056, 0.167, 4.218, bronze, steel)

@@ -1091,17 +1091,17 @@ function build4fFloorAndAtrium(
   // Dark stone recessed plinth strip right in front of digital projection mural wall (disjoint Z!)
   main.block(-216.0, Y + 0.027, 95.84, 18.0, 0.006, 0.64, 0x36322f, pbr.darkCharcoalFrame)
 
-  // 3. 4F Perimeter Ceiling (y = 21.88, sealed above lift shaft, holes for Atrium void & 4F->5F escalator well)
+  // 3. 4F Perimeter Ceiling (y = 21.81, strictly below raw grey 21.84 5F slab, holes for Atrium void & 4F->5F well)
   const ceil4fGeo = makeDownShape(KITTE_UPPER_OUTLINE, [KITTE_ATRIUM_VOID, esc4to5Hole])
-  main.block(0, 21.88, 0, 1, 1, 1, 0xf6f3ec, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil4fGeo)
+  main.block(0, 21.81, 0, 1, 1, 1, 0xf6f3ec, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil4fGeo)
 
   // Hero 4F dining corridor warm cove strip & matte warm-mocha restaurant-side soffit (4f_dining_corridor_kawahara_daruma.webp)
-  detail.block(-265.0, 21.74, 74.6, 48.0, 0.24, 3.0, 0x8c7765, pbr.matteWhiteCeiling)
-  detail.block(-265.0, 21.66, 73.05, 48.0, 0.04, 0.14, 0xfff0d4, glow)
+  detail.block(-265.0, 21.71, 74.6, 48.0, 0.18, 3.0, 0x8c7765, pbr.matteWhiteCeiling)
+  detail.block(-265.0, 21.61, 73.05, 48.0, 0.04, 0.14, 0xfff0d4, glow)
   for (let x = -286; x <= -244; x += 6) {
-    detail.block(x, 21.82, 70.4, 0.18, 0.024, 0.18, 0xfff2dc, glow, 0, 0, 0, cylGeo)
-    detail.block(x, 21.61, 74.6, 0.16, 0.022, 0.16, 0xfff2dc, glow, 0, 0, 0, cylGeo)
-    detail.block(x, 21.82, 54.6, 0.18, 0.024, 0.18, 0xfff2dc, glow, 0, 0, 0, cylGeo)
+    detail.block(x, 21.77, 70.4, 0.18, 0.024, 0.18, 0xfff2dc, glow, 0, 0, 0, cylGeo)
+    detail.block(x, 21.60, 74.6, 0.16, 0.022, 0.16, 0xfff2dc, glow, 0, 0, 0, cylGeo)
+    detail.block(x, 21.77, 54.6, 0.18, 0.024, 0.18, 0xfff2dc, glow, 0, 0, 0, cylGeo)
   }
 
   // 4. 4F AxCROSS Digital Projection Wall + Track Spotlights & Bright Linear Ceiling Light Troughs
@@ -1119,7 +1119,7 @@ function build4fFloorAndAtrium(
   atlas4f.stamp('axCrossCaption', -216.0, Y + 1.65, 97.435, 0, { w: 2.4, h: 0.64 })
   // Dual white ceiling lighting tracks, recessed linear architectural light troughs & angled spotlights above AxCROSS
   for (const tz of [85.2, 91.8]) {
-    detail.block(-216.0, 21.84, tz - 0.65, 17.6, 0.028, 0.16, 0xfff7e8, glow)
+    detail.block(-216.0, 21.77, tz - 0.65, 17.6, 0.028, 0.16, 0xfff7e8, glow)
     detail.block(-216.0, 21.62, tz, 17.6, 0.055, 0.08, 0xf2f1ed, pbr.matteWhiteCeiling)
     for (let sx = -223.5; sx <= -208.5; sx += 2.5) {
       detail.block(sx, 21.48, tz, 0.09, 0.2, 0.09, 0xf4f3ef, steel, 0, 0.25, 0, cylGeo)
@@ -1140,12 +1140,13 @@ function build4fFloorAndAtrium(
     atriumEdge.block(x, Y - 0.72, 69.5, 0.65, 0.05, 23.0, 0xffe4b2, glow)
   }
 
-  //    b) Bright White Acoustic 5F Soffit Capping the 1F–4F Grand Atrium (y = 21.85) + Linear Light Troughs & Track Rig!
+  //    b) Bright White Acoustic 5F Soffit Capping the 1F–4F Grand Atrium (y = 21.81, strictly
+  //       below raw grey 21.84 5F slab!) + Linear Light Troughs & Track Rig!
   const atriumCapGeo = makeDownShape(KITTE_ATRIUM_VOID)
-  atriumEdge.block(0, 21.85, 0, 1, 1, 1, 0xffffff, pbr.matteWhiteCeiling, 0, halfPi, 0, atriumCapGeo)
+  atriumEdge.block(0, 21.81, 0, 1, 1, 1, 0xffffff, pbr.matteWhiteCeiling, 0, halfPi, 0, atriumCapGeo)
   // Luminous perimeter & cross architectural ceiling light troughs keeping the 5F atrium soffit bright & airy
   for (const lz of [59.6, 66.0, 73.0, 79.4]) {
-    atriumEdge.block(-216.5, 21.81, lz, 25.4, 0.026, 0.22, 0xfff8ec, glow)
+    atriumEdge.block(-216.5, 21.77, lz, 25.4, 0.026, 0.22, 0xfff8ec, glow)
   }
   // Exposed white architectural pipe/track lighting rig (4f_atrium_overlook_downward.jpg!)
   for (const tz of [62.2, 69.5, 76.8]) {
@@ -1690,8 +1691,94 @@ function build6fFixtures(
 }
 
 // ----------------------------------------------------------------------------
-// 6. Structural Columns Helper (4F & 5F)
+// 6. Structural Columns & FrontSide Interior Perimeter Curtain Glazing (4F–6F)
 // ----------------------------------------------------------------------------
+
+/**
+ * Continuous strictly-FrontSide interior perimeter curtain glazing + mullions along all
+ * 6 edges of KITTE_UPPER_OUTLINE on 4F/5F/6F (sealing the 6–35 m inset slab drops into
+ * JP Tower's outer skin with 0 DoubleSide materials and 0 coplanar overlaps).
+ */
+function buildUpperPerimeterGlazing(
+  main: Batch,
+  detail: Batch,
+  pbr: OscRetailPbrPalette,
+  floorY: 18 | 22 | 26,
+  ceilY: number,
+) {
+  const baseY = floorY + 0.036
+  const topY = ceilY - 0.036
+  const curbH = 0.14
+  const railH = 0.07
+  const headH = 0.12
+  const railY = floorY + 1.15
+  const lowGlassY0 = baseY + curbH + 0.008
+  const lowGlassY1 = railY - railH * 0.5 - 0.008
+  const hiGlassY0 = railY + railH * 0.5 + 0.008
+  const hiGlassY1 = topY - headH - 0.008
+  const frameMat = floorY === 26 ? pbr.brushedAluminum : pbr.darkCharcoalFrame
+  const frameTint = floorY === 26 ? 0xd8dce0 : 0x3b3632
+  const totalH = topY - baseY
+
+  // 6 perimeter edges shifted 0.02 m inward from exact outline so corner posts & adjacent runs never share faces
+  const edges: readonly [x0: number, z0: number, x1: number, z1: number, ix: number, iz: number][] = [
+    [-300, 51, -179.5, 51, 0, 0.02], // North (z = 51.02, clears 6F Sky Theater mullions at 51.18)
+    [-179.5, 51, -179.5, 98, -0.02, 0], // East (x = -179.52)
+    [-179.5, 98, -203, 98, 0, -0.02], // SE horizontal (z = 97.98)
+    [-203, 98, -203, 112, -0.02, 0], // SE vertical (x = -203.02)
+    [-203, 112, -300, 112, 0, -0.02], // South (z = 111.98)
+    [-300, 112, -300, 51, 0.02, 0], // West (x = -299.98, clears 6F Sky Theater mullions at -299.82)
+  ]
+
+  // Crisp corner mullions at the 6 perimeter vertices (strictly disjoint from trimmed edge spans)
+  const cornerPts: readonly [number, number][] = [
+    [-299.96, 51.04],
+    [-179.54, 51.04],
+    [-179.54, 97.96],
+    [-203.04, 97.96],
+    [-203.04, 111.96],
+    [-299.96, 111.96],
+  ]
+  for (const [cx, cz] of cornerPts) {
+    main.block(cx, baseY + totalH * 0.5, cz, 0.08, totalH, 0.08, frameTint, frameMat)
+  }
+
+  for (const [x0, z0, x1, z1, ix, iz] of edges) {
+    const dx = x1 - x0,
+      dz = z1 - z0
+    const fullLen = Math.hypot(dx, dz)
+    const ux = dx / fullLen,
+      uz = dz / fullLen
+    const trim = 0.09
+    const sx = x0 + ix + ux * trim,
+      sz = z0 + iz + uz * trim
+    const ex = x1 + ix - ux * trim,
+      ez = z1 + iz - uz * trim
+    const len = fullLen - trim * 2
+    const mx = (sx + ex) * 0.5,
+      mz = (sz + ez) * 0.5
+    const yaw = Math.atan2(-(ez - sz), ex - sx)
+
+    // Disjoint horizontal frame rails (base curb, 1.15 m safety transom, top header)
+    main.block(mx, baseY + curbH * 0.5, mz, len, curbH, 0.072, frameTint, frameMat, yaw)
+    main.block(mx, railY, mz, len, railH, 0.072, frameTint, frameMat, yaw)
+    main.block(mx, topY - headH * 0.5, mz, len, headH, 0.072, frameTint, frameMat, yaw)
+
+    // Strictly FrontSide clear glass panes in lower & upper bays (disjoint Y from rails!)
+    main.block(mx, (lowGlassY0 + lowGlassY1) * 0.5, mz, len, lowGlassY1 - lowGlassY0, 0.032, 0xffffff, pbr.clearGlass, yaw)
+    main.block(mx, (hiGlassY0 + hiGlassY1) * 0.5, mz, len, hiGlassY1 - hiGlassY0, 0.032, 0xffffff, pbr.clearGlass, yaw)
+
+    // Proud vertical mullions spaced every ~3.2 m (strictly split into lower & upper glass bays -> 0 coplanar!)
+    const bays = Math.max(2, Math.round(len / 3.2))
+    for (let i = 1; i < bays; i++) {
+      const t = i / bays
+      const px = sx + (ex - sx) * t
+      const pz = sz + (ez - sz) * t
+      detail.block(px, (lowGlassY0 + lowGlassY1) * 0.5, pz, 0.056, lowGlassY1 - lowGlassY0 - 0.008, 0.068, frameTint, frameMat, yaw)
+      detail.block(px, (hiGlassY0 + hiGlassY1) * 0.5, pz, 0.056, hiGlassY1 - hiGlassY0 - 0.008, 0.068, frameTint, frameMat, yaw)
+    }
+  }
+}
 
 function buildColumns(main: Batch, pbr: OscRetailPbrPalette, floorY: 18 | 22) {
   const baseY = floorY + 0.034
@@ -1742,6 +1829,7 @@ export function kitteUpperArt(scene: T.Scene): (p: Pos) => void {
   const b4Det = new Batch(detail4f)
   const b4Edge = new Batch(atrium4fEdge)
   build4fFloorAndAtrium(b4Main, b4Det, b4Edge, atlas4f, pbr)
+  buildUpperPerimeterGlazing(b4Main, b4Det, pbr, KITTE_4F_Y, 21.81)
   buildColumns(b4Main, pbr, KITTE_4F_Y)
   for (const s of kitteUpperShops.filter((x) => x.y === KITTE_4F_Y)) {
     buildStorefront(b4Main, b4Det, atlas4f, pbr, s)
@@ -1755,6 +1843,7 @@ export function kitteUpperArt(scene: T.Scene): (p: Pos) => void {
   const b5Main = new Batch(main5f)
   const b5Det = new Batch(detail5f)
   build5fFloorAndCeiling(b5Main, b5Det, pbr)
+  buildUpperPerimeterGlazing(b5Main, b5Det, pbr, KITTE_5F_Y, 25.75)
   buildColumns(b5Main, pbr, KITTE_5F_Y)
   for (const s of kitteUpperShops.filter((x) => x.y === KITTE_5F_Y)) {
     buildStorefront(b5Main, b5Det, atlas5f, pbr, s)
@@ -1768,6 +1857,7 @@ export function kitteUpperArt(scene: T.Scene): (p: Pos) => void {
   const b6Det = new Batch(detail6f)
   const b6Edge = new Batch(sky6fEdge)
   build6fFloorAndCeiling(b6Main, b6Det, b6Edge, atlas6f, pbr)
+  buildUpperPerimeterGlazing(b6Main, b6Det, pbr, KITTE_6F_Y, 31.72)
   build6fFixtures(b6Main, b6Det, atlas6f, pbr)
   for (const s of kitteUpperShops.filter((x) => x.y === KITTE_6F_Y)) {
     buildStorefront(b6Main, b6Det, atlas6f, pbr, s)

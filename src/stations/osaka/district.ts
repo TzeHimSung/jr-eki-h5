@@ -2,12 +2,17 @@ import { gpuCarBatches } from './rail/railMotion.ts'
 import type { BoardRequest } from '../../core/runtime/boardQueue.ts'
 import type { OsakaBoardFace } from './workers/boards.worker.ts'
 import { linksDistrict } from './districts/east/links.ts'
+import { linksMidArt } from './districts/east/linksMidArt.ts'
+import { linksUpperArt } from './districts/east/linksUpperArt.ts'
+import { linksRespireArt } from './districts/east/linksRespireArt.ts'
 import { westDistrict } from './districts/west/west.ts'
 import { kitteB1Art } from './districts/west/kitteB1Art.ts'
 import { kitteUpperArt } from './districts/west/kitteUpperArt.ts'
 import { inogate6fArt } from './districts/west/inogate6fArt.ts'
 import { publicInteriors } from './districts/interiors/interiors.ts'
 import { arcades } from './districts/underground/underground.ts'
+import { whityDepthArt } from './districts/underground/whityDepthArt.ts'
+import { diamorDepthArt } from './districts/underground/diamorDepthArt.ts'
 import { greenPlaceArt } from './districts/umekita/greenPlace.ts'
 import { umekitaPlaza } from './districts/umekita/umekitaPlaza.ts'
 import { grandGreenArt } from './districts/umekita/grandGreen.ts'
@@ -30,14 +35,24 @@ import { lucuaSouth1213Art } from './districts/south/lucuaSouth1213Art.ts'
 import { granviaArt } from './districts/south/granviaArt.ts'
 import { southTerraces } from './districts/south/sun.ts'
 import { hanshinDistrict } from './districts/south/hanshin.ts'
+import { hanshinB2Art } from './districts/south/hanshinB2Art.ts'
+import { hanshinMidArt } from './districts/south/hanshinMidArt.ts'
+import { hanshinUpperArt } from './districts/south/hanshinUpperArt.ts'
 import { flagshipDistrict } from './districts/south/flagship.ts'
 import { addHankyuUpperLinks } from './districts/south/hankyuUpperLinksArt.ts'
+import { hankyuMidLowArt } from './districts/south/hankyuMidLowArt.ts'
+import { hankyuMidHighArt } from './districts/south/hankyuMidHighArt.ts'
 import { addHankyu9fPlaza } from './districts/south/hankyu9fPlazaArt.ts'
 import { addHankyu10fSouq } from './districts/south/hankyu10fSouqArt.ts'
+import { hankyuTopArt } from './districts/south/hankyuTopArt.ts'
 import { depachika } from './districts/east/depachika.ts'
 import { hankyuMarket } from './districts/east/hankyuMarket.ts'
 import { upperDistrict } from './districts/north/northRoof.ts'
 import { eastDistrict } from './districts/east/east.ts'
+import { hepFiveArt } from './districts/east/hepFiveArt.ts'
+import { hepNavioArt } from './districts/east/hepNavioArt.ts'
+import { nuChayamachiArt } from './districts/east/nuChayamachiArt.ts'
+import { estFoodhallArt } from './districts/east/estFoodhallArt.ts'
 import { northReturn } from './station/midoNorth.ts'
 import { midoStreetArt } from './station/midoStreet.ts'
 import { halls } from './station/halls.ts'
@@ -118,11 +133,21 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const gfoNorthTop = gfoNorthTopArt(scene)
   const gfoInterContinental = gfoInterContinentalArt(scene)
   const yodobashi = buildScreens(screens, () => linksDistrict(scene))
+  const linksMid = linksMidArt(scene)
+  const linksUpper = linksUpperArt(scene)
+  const linksRespire = linksRespireArt(scene)
   const east = buildScreens(screens, () => eastDistrict(scene))
+  const hepFive = hepFiveArt(scene)
+  const hepNavio = hepNavioArt(scene)
+  const nuChayamachi = nuChayamachiArt(scene)
+  const estFoodhall = estFoodhallArt(scene)
   const flagship = flagshipDistrict(scene)
   const hankyuLinks = addHankyuUpperLinks(scene)
+  const hankyuMidLow = hankyuMidLowArt(scene)
+  const hankyuMidHigh = hankyuMidHighArt(scene)
   const hankyu9f = addHankyu9fPlaza(scene)
   const hankyu10f = addHankyu10fSouq(scene)
+  const hankyuTop = hankyuTopArt(scene)
   const foodHall = depachika(scene)
   const market = hankyuMarket(scene)
   const roofs = upperDistrict(scene)
@@ -131,6 +156,9 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const kitteUpper = kitteUpperArt(scene)
   const inogate6f = inogate6fArt(scene)
   const hanshin = hanshinDistrict(scene)
+  const hanshinB2 = hanshinB2Art(scene)
+  const hanshinMid = hanshinMidArt(scene)
+  const hanshinUpper = hanshinUpperArt(scene)
   const south = southGate(scene)
   const daimaruBasement = daimaruBasementArt(scene)
   const daimaruLow = daimaruLowArt(scene)
@@ -141,6 +169,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
   const sun = southTerraces(scene)
   const rooms = publicInteriors(scene)
   const basement = arcades(scene)
+  const whityDepth = whityDepthArt(scene)
+  const diamorDepth = diamorDepthArt(scene)
   const crost = crostArt(scene)
   const b = new Batch(scene)
   borders(scene)
@@ -309,11 +339,21 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     gfoNorthTop(p)
     gfoInterContinental(p)
     yodobashi(time, p)
+    linksMid(p)
+    linksUpper(p)
+    linksRespire(p)
     east(time, p)
+    hepFive(p)
+    hepNavio(p)
+    nuChayamachi(p)
+    estFoodhall(p)
     flagship(p)
     hankyuLinks(p)
+    hankyuMidLow(p)
+    hankyuMidHigh(p)
     hankyu9f(p)
     hankyu10f(p)
+    hankyuTop(p)
     foodHall(p)
     market(p)
     roofs(time, p)
@@ -322,6 +362,9 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     kitteUpper(p)
     inogate6f(p)
     hanshin(p)
+    hanshinB2(p)
+    hanshinMid(p)
+    hanshinUpper(p)
     south(p)
     daimaruBasement(p)
     daimaruLow(p)
@@ -332,6 +375,8 @@ export function district(scene: T.Scene, boards?: BoardRequest<OsakaBoardFace>) 
     sun(time, p)
     rooms(time, p)
     basement(time, p)
+    whityDepth(p)
+    diamorDepth(p)
     crost(p,time)
     retailFloors(p)
     walkway.visible = Math.abs(p.y) < 7 && Math.hypot(p.x - movingWalk.x, p.z - movingWalk.z) < 120

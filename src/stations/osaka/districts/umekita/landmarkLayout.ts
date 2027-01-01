@@ -240,22 +240,12 @@ function block(site: typeof sky, u: number, v: number, w: number, d: number, hei
   const [x, z] = sitePoint(site, u, v)
   landmarkFixtures.push({ ...orientedRect(0, x, z, w, d, site.yaw + angle), height })
 }
+// Exterior perimeter walls & entrance jambs for HEP FIVE and HEP NAVIO.
+// Both interiors are hollowed on 1F so Wave 5 multi-floor plans populate B1-7F / B1-5F cleanly.
 for (const [site, plan] of [
   [five, fivePlan],
   [navio, navioPlan],
 ] as const) {
-  const inside: Point[] = [
-    [4.71, 0],
-    [4.71, -1.21],
-    [6.79, -1.21],
-    [6.79, -21.61],
-    [-6.79, -21.61],
-    [-6.79, -1.21],
-    [-4.71, -1.21],
-    [-4.71, 0],
-  ]
-  const cutout = [plan[0], ...inside.map(([x, z]) => sitePoint(site, x, z)), ...plan.slice(1)]
-  landmarkFixtures.push({ ...footprint(0, cutout), height: 45 })
   for (const [[x, z], [X, Z]] of mallFacades(site, plan)) {
     const a = Math.atan2(Z - z, x - X),
       w = Math.hypot(X - x, Z - z)

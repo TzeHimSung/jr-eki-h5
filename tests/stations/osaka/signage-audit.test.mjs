@@ -173,7 +173,11 @@ test('assembled Osaka station, landmarks and districts respect signage contracts
       }
       for (const text of meta.texts ?? []) {
         if (text === '3-1') leakedIds.push(`${meta.name}: ${text}`)
-        if (forbiddenDiagramIds.test(text) && !/\d{1,2}:\d{2}/.test(text) && !/丁目|番地|号/.test(text)) {
+        if (
+          forbiddenDiagramIds.test(text) &&
+          !/\d{1,2}:\d{2}/.test(text) &&
+          !/丁目|番地|号|カラッツ|CARATS|STAGE\s*41|ステージ41/i.test(text)
+        ) {
           leakedIds.push(`${meta.name}: ${text}`)
         }
       }

@@ -19,11 +19,18 @@ import { barchica } from './districts/west/barchicaLayout.ts'
 import { inogate6fPlan } from './districts/west/inogate6fLayout.ts'
 import { flagship } from './districts/south/flagshipLayout.ts'
 import { hankyuUpperLinksPlan } from './districts/south/hankyuUpperLinks.ts'
+import { hankyuMidLowPlan } from './districts/south/hankyuMidLowLayout.ts'
+import { hankyuMidHighPlan } from './districts/south/hankyuMidHighLayout.ts'
 import { hankyu9fPlazaPlan } from './districts/south/hankyu9fPlazaLayout.ts'
 import { hankyu10fSouqPlan } from './districts/south/hankyu10fSouqLayout.ts'
+import { hankyuTopPlan } from './districts/south/hankyuTopLayout.ts'
 import { foodPlan } from './districts/east/depachikaLayout.ts'
 import { marketPlan } from './districts/east/hankyuMarketLayout.ts'
 import { east } from './districts/east/eastLayout.ts'
+import { hepFivePlan } from './districts/east/hepFiveLayout.ts'
+import { hepNavioPlan } from './districts/east/hepNavioLayout.ts'
+import { nuChayamachiPlan } from './districts/east/nuChayamachiLayout.ts'
+import { estFoodhallPlan } from './districts/east/estFoodhallLayout.ts'
 import { servicePlan } from './districts/underground/diamorWestLayout.ts'
 import { eastCornersPlan } from './districts/underground/diamorEastLayout.ts'
 import { dessertPlan } from './districts/underground/godivaLayout.ts'
@@ -42,7 +49,13 @@ import { centralSouthDoorPlan } from './station/centralSouthDoorLayout.ts'
 import { southCornerStairs } from './station/southCornerStairs.ts'
 import { southPlaza } from './station/southPlazaLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
+import { hanshinB2Plan } from './districts/south/hanshinB2Layout.ts'
+import { hanshinMidPlan } from './districts/south/hanshinMidLayout.ts'
+import { hanshinUpperPlan } from './districts/south/hanshinUpperLayout.ts'
 import { linksPlan } from './districts/east/linksLayout.ts'
+import { linksMidPlan } from './districts/east/linksMidLayout.ts'
+import { linksUpperPlan } from './districts/east/linksUpperLayout.ts'
+import { linksRespirePlan } from './districts/east/linksRespireLayout.ts'
 import { ggo } from './districts/umekita/ggoLayout.ts'
 import { ggoSouthUpperPlan } from './districts/umekita/ggoSouthUpperLayout.ts'
 import { ggoNorthUpperPlan } from './districts/umekita/ggoNorthUpperLayout.ts'
@@ -62,6 +75,8 @@ import { southB1 } from './districts/east/sanbangaiLayout.ts'
 import { foodHallPlan } from './districts/east/foodHallLayout.ts'
 import { transfers } from './districts/underground/transferLayout.ts'
 import { underground } from './districts/underground/undergroundLayout.ts'
+import { whityDepthPlan } from './districts/underground/whityDepthLayout.ts'
+import { diamorDepthPlan } from './districts/underground/diamorDepthLayout.ts'
 import { interiors } from './districts/interiors/interiorLayout.ts'
 import { lanesPlan } from './districts/underground/shoppingLanes.ts'
 import { cinemaPlan } from './districts/north/cinemaLayout.ts'
@@ -92,6 +107,7 @@ import { bridgeRetail } from './station/bridgeRetailLayout.ts'
 import { bridgeServices } from './station/bridgeServiceLayout.ts'
 import { courtPlan } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
+import { LUCUA_NORTH_DECK_BOUNDS, lucuaNorthDeckPlan } from './districts/north/lucuaNorthDeckLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
 import { lucuaUndergroundLinksPlan } from './districts/north/lucuaUndergroundLinks.ts'
 import { lucuaB1Plan } from './districts/north/lucuaB1Layout.ts'
@@ -265,28 +281,46 @@ export const clocks = [
 ]
 for (const c of clocks) fixture(18, c.x, c.z, 3.5, 3.5)
 lanes.push(
-  [18, -9, -37, -9, 36, 10],
+  [18, -14.0, -37, -14.0, 36, 10],
   [18, 4, 36, 4, 0, 7],
   [18, 0, -1, 0, -20, 6],
   [18, 4, -20, 4, -37, 5],
   [18, 8, -36, 8, -20, 4],
   [18, 8, -1, 8, 36, 4],
   [12, -6, -47, -6, 48, 20],
+  [12, -24, -67.5, 14, -67.5, 10],
 )
 
 // North Gate / South Gate and the elevated public galleries.
-area(6, -120, -104, 122, -82.4, 'mall')
+// East of lululemon (x = 41.1), the real 2F connecting walkway steps south to
+// z ∈ [-87.6, -82.4], leaving the 1F JR Highway Bus Terminal canopy roof open
+// to the north (PLATEAU bldg_a7a0f325, OSM w974021327, Carillon CAD p.3).
+area(6, -120, -104, LUCUA_NORTH_DECK_BOUNDS.xSplit, -82.4, 'mall')
+area(
+  6,
+  LUCUA_NORTH_DECK_BOUNDS.xSplit,
+  LUCUA_NORTH_DECK_BOUNDS.walkwayZ0,
+  LUCUA_NORTH_DECK_BOUNDS.walkwayX1,
+  LUCUA_NORTH_DECK_BOUNDS.walkwayZ1,
+  'mall',
+)
 area(atriumWell.y, -120, -82.4, atriumWell.x0, atriumWell.z1, 'mall')
 area(atriumWell.y, atriumWell.x1, -82.4, 122, atriumWell.z1, 'mall')
 area(atriumWell.y, atriumWell.x0, -82.4, atriumWell.x1, atriumWell.z0, 'mall')
 fixture(6, -3.75, -82.44, 16.7, 0.15)
-shop('northWestCosmetics', -119, -103, -38, -97)
+shop('northWestCosmetics', -119.9, -103.88, -38, -97)
 shop('northWest', -119, -68, -26, -60)
 shop('northEast', 21, -68, 113.768, -60)
 shop('northEastDoor', 20.82, -104, 40.73, -97.12)
 shop('lucuaFacing', 23.36, -82.028, 115.62, -76.61)
 ramp(0, -137.8, -71.2, -137.9, -83, 2.46)
-lanes.push([6, -103, -88, 116, -88, 32], [6, -53, 87, 45, 87, 12], [6, -132, -81, -80, -81, 8])
+lanes.push(
+  [6, -103, -88, 38, -88, 22],
+  [6, 36, -88, 43, -84.3, 6],
+  [6, 43, -84.3, 118.8, -84.3, 18],
+  [6, -53, 87, 45, 87, 12],
+  [6, -129, -81, -80, -81, 8],
+)
 
 // Continuous public hall around three separate paid concourses.
 lanes.push(
@@ -336,7 +370,7 @@ for (const [x0, x1, end] of paidHalls) {
       fareWall(r.x,r.z0,r.x,r.z1,r.h,'tenant')
       previous=r.x
     }
-    fareWall(x0,end,previous,end)
+    fareWall(x0, end, previous, end, undefined, 'concourse')
   } else area(0, x0, -60, x1, end, 'paid', true)
   if (end < 46) area(0, x0, end, x1, 46, 'hall')
   if (x0 === -201) {
@@ -344,7 +378,7 @@ for (const [x0, x1, end] of paidHalls) {
     fareWall(-179, -60, x1, -60)
   } else if (x0 !== midoCorner.x0) fareWall(x0, -60, x1, -60, undefined, 'concourse')
   if (x0 === -122) fareWall(x0, -60, x0, end, undefined, 'concourse')
-  if (x0 === -122) fareWall(x1, -60, x1, end)
+  if (x0 === -122) fareWall(x1, -60, x1, end, undefined, 'concourse')
   if (x0 === -48) fareWall(x0, end, x1, end, undefined, 'concourse')
   left = x1
 }
@@ -386,8 +420,13 @@ lanes.push(
   [0, -55, -57, -55, 61, 14],
   [0, sakuraSpine, -58, sakuraSpine, 60, 14],
   [0, -210, -67, -210, 58, 12],
-  [0, -212, 53, 100, 53, 30],
+  [0, -212, 47.5, -172, 47.5, 8],
+  [0, -145, 53, -120, 53, 5],
+  [0, -112, 55.5, -23, 55.5, 11],
+  [0, 48, 54, 100, 54, 8],
   [0, -142, -65, 130, -65, 20],
+  [0, 6, -51, 51, -51, 10],
+  [0, -120, 41.5, -84, 41.5, 8],
 )
 area(0, -252, -119, -151, -54, 'square')
 area(0, -263, -218, -76, -112, 'square')
@@ -416,7 +455,8 @@ shop('shinSouth', 219, 26, 276, 32)
 shop('shinNorth', 219, -3, 276, 3)
 lanes.push(
   [0, -179, -327, -179, -251, 9],
-  [0, -50, -181, -50, -113, 8],
+  [0, -50, -148, -50, -113, 5],
+  [0, -34, -181, -24, -148, 4],
   [0, 297, -39, 297, 36, 14],
   [0, 200, -10, 292, -10, 12],
   [0, 239, 15, 292, 15, 8],
@@ -439,7 +479,13 @@ ramp(-6, 285, -25, 285, -13)
 shop('hanshinNorth', escalator62Spec.b1Lobby.x1, 126, 38, 132)
 shop('hanshinNorth', 57, 126, 132, 132)
 shop('hanshinSouth', 13, 150, 132, 156)
-lanes.push([-6, 0, 82, 0, 275, 25], [-6, 3, 140, 180, 140, 22])
+lanes.push(
+  [-6, 0, 82, 0, 275, 25],
+  [-6, 3, 140, 180, 140, 22],
+  [-6, -187, 107, -93, 107, 12],
+  [-6, -103, 104, -103, 252, 16],
+  [-6, 128, 51.5, 155, 51.5, 6],
+)
 // The Umekita concourse crosses the underground alignment obliquely.
 // Coordinate zero is the fare line. The route to 1–11 stays inside JR.
 const { x: ux, z: uz, yaw: uy } = umekita
@@ -664,6 +710,10 @@ path(
 areas.push(...landmarkAreas)
 for (const district of [
   east,
+  hepFivePlan,
+  hepNavioPlan,
+  nuChayamachiPlan,
+  estFoodhallPlan,
   carillon,
   jrCrossingPlan,
   jrStandPlan,
@@ -687,6 +737,8 @@ for (const district of [
   eastCornersPlan,
   herbisLink,
   underground,
+  whityDepthPlan,
+  diamorDepthPlan,
   transfers,
   southB1,
   foodHallPlan,
@@ -707,7 +759,13 @@ for (const district of [
   gfoNorthTopPlan,
   gfoInterContinentalPlan,
   linksPlan,
+  linksMidPlan,
+  linksUpperPlan,
+  linksRespirePlan,
   hanshin,
+  hanshinB2Plan,
+  hanshinMidPlan,
+  hanshinUpperPlan,
   south,
   akatsukiPlan,
   tabidachiPlan,
@@ -718,12 +776,16 @@ for (const district of [
   foodPlan,
   marketPlan,
   hankyuUpperLinksPlan,
+  hankyuMidLowPlan,
+  hankyuMidHighPlan,
   hankyu9fPlazaPlan,
   hankyu10fSouqPlan,
+  hankyuTopPlan,
   northRoof,
   northDining,
   cinemaPlan,
   lucuaUndergroundLinksPlan,
+  lucuaNorthDeckPlan,
   lucuaB1Plan,
   lucuaFoodHallPlan,
   lucuaBarchicaPlan,

@@ -170,6 +170,15 @@ n.lane(6, -32, 13.1, 21, 8.14, 7)
 n.lane(12, -23, -12.4, 19, -7.47, 6)
 n.lane(12, -24, 1, 24, 1, 5)
 s.lane(0, -186.2, -189.4, -171.5, -173, 7)
+// Clear bidirectional crowd lanes on Umekita Green Place 2F & 3F Food Wing & Aoba Decks
+f.lane(6, -4.8, -18.5, -4.8, 16.5, 8)
+f.lane(6, -5.0, 0.2, 5.2, 0.2, 4)
+f.lane(12, -1.5, -18.5, -1.5, 16.5, 8)
+f.lane(12, 3.0, -18.5, 3.0, 16.5, 7)
+s.lane(6, -174.0, -191.5, -163.0, -186.0, 5)
+s.lane(6, -161.5, -178.0, -153.5, -168.0, 5)
+s.lane(12, -174.0, -191.5, -163.0, -186.0, 5)
+s.lane(12, -161.5, -178.0, -153.5, -168.0, 5)
 
 // Store numbers follow the official 101–108, 201–215 and 301–307 list.
 // The temporary closure at 107 is a shutter, not a fully stocked shop.

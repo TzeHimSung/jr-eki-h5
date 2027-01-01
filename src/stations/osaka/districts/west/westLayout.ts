@@ -344,6 +344,10 @@ for (const y of [6, 12]) {
     g.block(y, x, z, 0.86, 0.86)
   g.lane(y, -282, 75, -245, 75, 7)
   g.lane(y, -236, 55, -201, 55, 6)
+  // Clear bidirectional lanes along KITTE 2F/3F East & South Atrium Galleries
+  g.lane(y, -182.5, 55, -182.5, 96, 8)
+  g.lane(y, -198.2, 82, -198.2, 96, 4)
+  g.lane(y, -232, 106, -205, 106, 7)
 }
 g.stairs(0, -233.7, 67.8, -233.7, 78, 2.61, true)
 g.stairs(6, -199.4, 79, -199.4, 67, 2.5, true)

@@ -21,7 +21,7 @@ import { cinemaLift } from './cinemaLiftLayout.ts'
 import { cinemaLiftArt } from './cinemaLiftArt.ts'
 import { kitteLifts } from './kitteLiftLayout.ts'
 import { kitteLiftArt } from './kitteLiftArt.ts'
-import { linksLift } from './linksLiftLayout.ts'
+import { linksLifts } from './linksLiftLayout.ts'
 import { linksLiftArt } from './linksLiftArt.ts'
 import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
 import { sanbangaiLiftArt } from './sanbangaiLiftArt.ts'
@@ -51,6 +51,10 @@ import { daimaruInteriorLifts } from './daimaruInteriorLiftsLayout.ts'
 import { daimaruInteriorLiftsArt } from './daimaruInteriorLiftsArt.ts'
 import { granviaExpressLift } from './granviaExpressLiftLayout.ts'
 import { granviaExpressLiftArt } from './granviaExpressLiftArt.ts'
+import { undergroundPublicLifts } from './undergroundPublicLiftLayout.ts'
+import { undergroundPublicLiftArt } from './undergroundPublicLiftArt.ts'
+import { eastLandmarkLifts } from './eastLandmarkLiftLayout.ts'
+import { eastLandmarkLiftArt } from './eastLandmarkLiftArt.ts'
 import {
   JR,
   JR_LINES,
@@ -514,7 +518,9 @@ export function stationLifts(scene: T.Scene) {
     southLocal = southLocalLiftArt(scene),
     lucuaInterior = lucuaInteriorLiftsArt(scene),
     daimaruInterior = daimaruInteriorLiftsArt(scene),
-    granviaExpress = granviaExpressLiftArt(scene)
+    granviaExpress = granviaExpressLiftArt(scene),
+    undergroundPublic = undergroundPublicLiftArt(scene),
+    eastLandmarks = eastLandmarkLiftArt(scene)
   shareFinishes(scene.children.slice(first))
   return (time: number, p: Pos, ride?: LiftRide) => {
     express(time, p, ride?.lift === southExpress ? ride : undefined)
@@ -523,7 +529,7 @@ export function stationLifts(scene: T.Scene) {
     midoSide(time, p, ride?.lift === carillonLift ? ride : undefined)
     cinema(time, p, ride?.lift === cinemaLift ? ride : undefined)
     kitte(time, p, ride && (kitteLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
-    links(time, p, ride?.lift === linksLift ? ride : undefined)
+    links(time, p, ride && (linksLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     sanbangai(time, p, ride?.lift === sanbangaiLift ? ride : undefined)
     inogate(time, p, ride && (inogateLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     ggo(time, p, ride && (ggoLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
@@ -538,5 +544,15 @@ export function stationLifts(scene: T.Scene) {
     lucuaInterior(time, p, ride && (lucuaInteriorLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     daimaruInterior(time, p, ride && (daimaruInteriorLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined)
     granviaExpress(time, p, ride?.lift === granviaExpressLift ? ride : undefined)
+    undergroundPublic(
+      time,
+      p,
+      ride && (undergroundPublicLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined,
+    )
+    eastLandmarks(
+      time,
+      p,
+      ride && (eastLandmarkLifts as readonly unknown[]).includes(ride.lift) ? ride : undefined,
+    )
   }
 }

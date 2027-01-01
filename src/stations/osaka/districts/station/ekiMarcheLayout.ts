@@ -219,10 +219,10 @@ for (const bench of sakuraPaidBenches) {
 }
 
 // Keep the through lanes separate from seated customers and service islands.
-g.lane(EKI_Y, -75.3, -57.0, -75.3, 27.0, 12) // West Dining & G01 Eki Donki Avenue
+g.lane(EKI_Y, -75.1, -16.8, -75.1, 6.2, 8) // West Dining Avenue (wide central section)
 g.lane(EKI_Y, -66.3, -57.0, -66.3, 27.0, 14) // Central Kitchen Marche & Deli Street
 g.lane(EKI_Y, -62.4, 11.5, -62.4, 24.5, 6) // F17 BIO-RAL West Walk-Through Aisle
-g.lane(EKI_Y, -58.2, 11.5, -58.2, 24.5, 8) // F17 BIO-RAL East Walk-Through Aisle
+g.lane(EKI_Y, -57.2, 11.5, -57.2, 24.5, 8) // F17 BIO-RAL East Walk-Through Aisle
 g.lane(EKI_Y, -75.5, -51.67, -52.5, -51.67, 8) // Public cross street to Door 6
 g.lane(EKI_Y, -75.5, -32.2, -52.5, -32.2, 8) // Mid-North Cross-Street (to G02 7-Eleven)
 g.lane(EKI_Y, -75.5, -16.0, -52.5, -16.0, 8) // Kitchen Marche to Hiroba Cross-Street

@@ -43,7 +43,7 @@ export const plazaTalk = [
     ],
   },
   {
-    id: 5, x: 104, y: 6, z: -94,
+    id: 5, x: 134, y: 6, z: -78,
     lines: [
       line('谁还记得上次在这儿见面是哪年？', 'When did we last meet here?'),
       line('毕业那年吧。', 'The year we graduated?'),

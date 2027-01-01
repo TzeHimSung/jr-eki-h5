@@ -357,6 +357,21 @@ function localFinish(y: number) {
       if(groundPos.x <126.915&&groundPos.y> -75.68)diffuseColor.rgb*=vec3(.926,1.178,1.419);
       trim=0.;
       glaze=.17;
+    }else if(groundPos.x>=41.1&&groundPos.x<114.37&&groundPos.y>= -87.85&&groundPos.y<= -82.06){
+      tile=(groundPos-vec2(41.1,-87.6))/vec2(.55,.38);
+      float band=mod(floor((groundPos.x-41.1)/3.3),2.);
+      float stripe=float(fract((groundPos.x-41.1)/3.3)<.22);
+      float curb=float(groundPos.y< -86.60||groundPos.y> -82.55);
+      float grain=fract(dot(floor(tile),vec2(.471,.613)));
+      vec3 limestone=vec3(.96,.92,.85);
+      vec3 slateBand=vec3(.66,.67,.70);
+      vec3 warmAccent=vec3(.87,.81,.73);
+      vec3 tone=mix(limestone,warmAccent,band*.35);
+      tone=mix(tone,slateBand,max(stripe*.72,curb*.55));
+      diffuseColor.rgb*=tone*(.93+.11*grain);
+      grout=.82;
+      trim=0.;
+      glaze=.20;
     }else if(groundPos.x>20.36&&groundPos.x<115.71&&groundPos.y> -82.06&&groundPos.y< -60.){
       tile=(groundPos-vec2(20.36,-76.61))/vec2(.81,.81);
       float shade=.953+.088*fract(dot(floor(tile),vec2(.727,.312)));
@@ -699,84 +714,134 @@ function localFinish(y: number) {
     float speckle=fract(17.81*fract(dot(code,vec2(.4831,.571))));
     diffuseColor.rgb*=.951+.092*speckle;`
 }
-export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
-  const soffitMat = new T.MeshStandardMaterial({ color: 0x8a8c8d, side: T.BackSide })
-  const floors = levels.map((y) => {
-    const pos: number[] = [],
-      uv: number[] = [],
-      colors: number[] = [],
-      ix: number[] = [],
-      polish: number[] = []
-    for (const a of surfaces.filter((s) => s.y === y)) {
-      if (a.style === lostFlight.style) continue
-      const { faces, points } = tessellate(a)
-      const i = pos.length / 3
-      for (const [a, b, c] of faces) ix.push(i + a, i + b, i + c)
-      const color = new T.Color(paving[a.style] ?? 0xb4b6b6)
-      for (const v of points) {
-        pos.push(v.x, v.y, 0)
-        colors.push(color.r, color.g, color.b)
-        polish.push(
-          a.style === 'cinema'
-            ? 0
-            : ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck', 'roofGarden'].includes(a.style)
-              ? 0.04
-              : 1,
-        )
-        uv.push(v.x / 3.6, v.y / 3.6)
+function clusterFloorSurfaces<T extends (typeof surfaces)[number]>(list: readonly T[], y: number): T[][] {
+  if (list.length <= 1 || y < 12) return list.length ? [[...list]] : []
+  const pad = 16
+  const boxes = list.map((a) => {
+    if (a.ring) {
+      let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity
+      for (const [x, z] of a.ring) {
+        if (x < x0) x0 = x
+        if (x > x1) x1 = x
+        if (z < z0) z0 = z
+        if (z > z1) z1 = z
+      }
+      return { x0, x1, z0, z1 }
+    }
+    return { x0: a.x0, x1: a.x1, z0: a.z0, z1: a.z1 }
+  })
+  const parent = list.map((_, i) => i)
+  const find = (i: number): number => (parent[i] === i ? i : (parent[i] = find(parent[i])))
+  for (let i = 0; i < list.length; i++) {
+    const a = boxes[i]
+    for (let j = i + 1; j < list.length; j++) {
+      const b = boxes[j]
+      if (a.x0 <= b.x1 + pad && a.x1 + pad >= b.x0 && a.z0 <= b.z1 + pad && a.z1 + pad >= b.z0) {
+        parent[find(i)] = find(j)
       }
     }
-    if (pos.length === 0) return { active: { value: 0 }, y }
-    const geo = new T.BufferGeometry()
-    geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
-    geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
-    geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
-    geo.setAttribute('polish', new T.Float32BufferAttribute(polish, 1))
-    geo.setIndex(ix)
-    geo.computeVertexNormals()
-    if (y >= 0) {
-      const soffit = new T.Mesh(geo, soffitMat)
-      soffit.rotation.x = -Math.PI / 2
-      soffit.position.y = y - 0.16
-      scene.add(soffit)
+  }
+  const groups = new Map<number, { items: T[]; minD2: number }>()
+  for (let i = 0; i < list.length; i++) {
+    const r = find(i)
+    const b = boxes[i]
+    const cx = Math.max(b.x0, Math.min(0, b.x1))
+    const cz = Math.max(b.z0, Math.min(0, b.z1))
+    const d2 = cx * cx + cz * cz
+    const entry = groups.get(r)
+    if (entry) {
+      entry.items.push(list[i])
+      if (d2 < entry.minD2) entry.minD2 = d2
+    } else {
+      groups.set(r, { items: [list[i]], minD2: d2 })
     }
-    const m = stone.clone()
-    m.vertexColors = true
-    const floor = new T.Mesh(geo, m)
-    floor.rotation.x = -Math.PI / 2
-    floor.position.y = y + 0.003
-    floor.receiveShadow = true
-    geo.computeBoundingBox()
-    const lights = bakeFloor(y, geo.boundingBox!)
+  }
+  return [...groups.values()].sort((a, b) => a.minD2 - b.minD2).map((g) => g.items)
+}
+
+export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
+  const soffitMat = new T.MeshStandardMaterial({ color: 0x8a8c8d, side: T.BackSide })
+  const floors: { active: { value: number }; y: number }[] = []
+  for (const y of levels) {
     const active = { value: 0 }
-    floor.userData.bake = lights.texture
-    m.customProgramCacheKey = () => floorProgramCacheKey(y)
-    // The linear RGBA16F target has a spare alpha channel. A negative value
-    // marks polished stone only; ordinary coverage and additive lights cannot
-    // create a receiver. Keep the PBR environment as the fallback on misses.
-    m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, {
-        spill: { value: lights.texture },
-        spillTransform: { value: lights.transform },
-        strength: active,
-      })
-      const vars = 'varying vec2 groundPos;varying float finish;'
-      shader.vertexShader =
-        vars +
-        'attribute float polish;\n' +
-        shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          `#include <begin_vertex>
+    const levelSurfaces = surfaces.filter((s) => s.y === y && s.style !== lostFlight.style)
+    const clusters = clusterFloorSurfaces(levelSurfaces, y)
+    if (!clusters.length) continue
+    floors.push({ active, y })
+    for (const cluster of clusters) {
+      const pos: number[] = [],
+        uv: number[] = [],
+        colors: number[] = [],
+        ix: number[] = [],
+        polish: number[] = []
+      for (const a of cluster) {
+        const { faces, points } = tessellate(a)
+        const i = pos.length / 3
+        for (const [a, b, c] of faces) ix.push(i + a, i + b, i + c)
+        const color = new T.Color(paving[a.style] ?? 0xb4b6b6)
+        for (const v of points) {
+          pos.push(v.x, v.y, 0)
+          colors.push(color.r, color.g, color.b)
+          polish.push(
+            a.style === 'cinema'
+              ? 0
+              : ['park', 'sidewalk', 'cross', 'platform', 'footbridge', 'deck', 'roofGarden'].includes(a.style)
+                ? 0.04
+                : 1,
+          )
+          uv.push(v.x / 3.6, v.y / 3.6)
+        }
+      }
+      if (pos.length === 0) continue
+      const geo = new T.BufferGeometry()
+      geo.setAttribute('position', new T.Float32BufferAttribute(pos, 3))
+      geo.setAttribute('uv', new T.Float32BufferAttribute(uv, 2))
+      geo.setAttribute('color', new T.Float32BufferAttribute(colors, 3))
+      geo.setAttribute('polish', new T.Float32BufferAttribute(polish, 1))
+      geo.setIndex(ix)
+      geo.computeVertexNormals()
+      if (y >= 0) {
+        const soffit = new T.Mesh(geo, soffitMat)
+        soffit.rotation.x = -Math.PI / 2
+        soffit.position.y = y - 0.16
+        scene.add(soffit)
+      }
+      const m = stone.clone()
+      m.vertexColors = true
+      const floor = new T.Mesh(geo, m)
+      floor.rotation.x = -Math.PI / 2
+      floor.position.y = y + 0.003
+      floor.receiveShadow = true
+      geo.computeBoundingBox()
+      const lights = bakeFloor(y, geo.boundingBox!)
+      floor.userData.bake = lights.texture
+      m.customProgramCacheKey = () => floorProgramCacheKey(y)
+      // The linear RGBA16F target has a spare alpha channel. A negative value
+      // marks polished stone only; ordinary coverage and additive lights cannot
+      // create a receiver. Keep the PBR environment as the fallback on misses.
+      m.onBeforeCompile = (shader) => {
+        Object.assign(shader.uniforms, {
+          spill: { value: lights.texture },
+          spillTransform: { value: lights.transform },
+          strength: active,
+        })
+        const vars = 'varying vec2 groundPos;varying float finish;'
+        shader.vertexShader =
+          vars +
+          'attribute float polish;\n' +
+          shader.vertexShader.replace(
+            '#include <begin_vertex>',
+            `#include <begin_vertex>
         groundPos=vec2(position.x,-position.y);
         finish=polish;`,
-        )
-      shader.fragmentShader =
-        vars +
-        'uniform float strength;uniform sampler2D spill;uniform vec3 spillTransform;\n' +
-        shader.fragmentShader
-          .replace(
-            '#include <color_fragment>',
-            `#include <color_fragment>
+          )
+        shader.fragmentShader =
+          vars +
+          'uniform float strength;uniform sampler2D spill;uniform vec3 spillTransform;\n' +
+          shader.fragmentShader
+            .replace(
+              '#include <color_fragment>',
+              `#include <color_fragment>
         float glaze=finish,grout=finish;
         float trimAA=max(.0001,.5*fwidth(groundPos.x));
         float trim=smoothstep(5.45-trimAA,5.45+trimAA,abs(mod(groundPos.x+5.7,11.4)-5.7));
@@ -816,33 +881,33 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
             : ''
         }
         `,
-          )
-          .replace(
-            '#include <roughnessmap_fragment>',
-            `#include <roughnessmap_fragment>
+            )
+            .replace(
+              '#include <roughnessmap_fragment>',
+              `#include <roughnessmap_fragment>
         roughnessFactor = clamp(roughnessFactor + floorRoughBias * finish, 0.14, 0.96);
         roughnessFactor = mix(roughnessFactor, 0.94, clamp(floorSeam * 1.15, 0.0, 1.0));
         float stonePolish = smoothstep(0.08, 0.24, min(finish, glaze));
         roughnessFactor = mix(max(roughnessFactor, 0.78), roughnessFactor, stonePolish);`,
-          )
-          .replace(
-            '#include <normal_fragment_maps>',
-            T.ShaderChunk.normal_fragment_maps.replace('normalScale', '(normalScale * mix(0.12, 1.0, stonePolish))'),
-          )
-          .replace(
-            '#include <opaque_fragment>',
-            `
+            )
+            .replace(
+              '#include <normal_fragment_maps>',
+              T.ShaderChunk.normal_fragment_maps.replace('normalScale', '(normalScale * mix(0.12, 1.0, stonePolish))'),
+            )
+            .replace(
+              '#include <opaque_fragment>',
+              `
         #include <opaque_fragment>
         float reflectionMask = 1.0 - clamp(floorSeam * 1.25, 0.0, 1.0);
         if (strength > 0.0 && finish > 0.1 && glaze > 0.0 && (1.0 - floorSeam) > 0.15 && reflectionMask > 0.0) {
           float fresnel=pow(max(0.,1.-abs(dot(normalize(vViewPosition),normal))),3.);
           gl_FragColor.a=-glaze*clamp(.27+.2*fresnel-.23*roughnessFactor,.07,.4)*reflectionMask;
         }`,
-          )
+            )
+      }
+      scene.add(floor)
     }
-    scene.add(floor)
-    return { active, y }
-  })
+  }
   const islands = areas.filter((a) => a.style === 'platform')
   return (p: Pos) => {
     const y = levels[floorIndex(p.y, p)]

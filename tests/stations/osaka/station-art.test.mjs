@@ -221,7 +221,8 @@ test('the 2F north concourse has guardrails at open ends but not across adjoinin
     [-21, -61, 0, 1, true],
     [13, -61, 0, 1, true],
     [4.7, -103, 0, -1, false],
-    [71, -103, 0, -1, true],
+    [40.1, -95, 1, 0, true],
+    [71, -86.6, 0, -1, true],
     [121, -84, 1, 0, false],
   ]) {
     const ray = new Raycaster(new Vector3(x, 6.69, z), new Vector3(dx, 0, dz), 0, 1.4)
@@ -283,12 +284,21 @@ test('four hourglass posts frame the Daimaru and LUCUA SOUTH entrance and follow
   }
 })
 
-test('both gate buildings face the tracks and shelter the malls', () => {
+test('both gate buildings face the tracks and shelter the malls', async () => {
+  const { southGate } = await import('../../../src/stations/osaka/station/southGate.ts')
+  const southScene = new Scene()
+  southGate(southScene)
+  southScene.updateMatrixWorld(true)
+  const southMeshes = []
+  southScene.traverse((o) => {
+    if (o.isMesh) southMeshes.push(o)
+  })
   for (const sign of [-1, 1]) {
     const ray = new Raycaster(new Vector3(41, 23, 0), new Vector3(0, 0, sign), 45, 60)
     assert.ok(ray.intersectObjects(meshes, false).length)
     const up = new Raycaster(new Vector3(41, 7.75, 88 * sign), new Vector3(0, 1, 0), 1, 6)
-    assert.ok(up.intersectObjects(meshes, false).length)
+    const targetMeshes = sign < 0 ? meshes : southMeshes
+    assert.ok(up.intersectObjects(targetMeshes, false).length)
   }
 })
 

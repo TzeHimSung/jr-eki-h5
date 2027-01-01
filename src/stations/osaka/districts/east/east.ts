@@ -85,8 +85,8 @@ const tenants = {
     ['atelier haruka', 'perfume', '#352e3a', '#fff5ea'],
   ],
   chayamachiEast: [['QB PREMIUM', 'lounge', '#223047']],
-  nuNorth: [
-    ['BIG TIME', 'tailor'],
+  nuNorthWest: [['Onitsuka Tiger', 'knit', '#f5f0e5', '#151416']],
+  nuNorthEast: [
     ['bois de gui et', 'bags'],
     ['MARcourt', 'dress'],
     ['Lois CRAYON', 'dress', '#6e3b46'],
@@ -144,7 +144,8 @@ function windows(ground: T.Group, central: T.Group, north: T.Group, shopping: T.
   row(north, tenants.northCentreEast, 6.5, 0, -231, 25, side)
   row(north, tenants.chayamachiWest, -31.3, 6, -191, 24, side)
   row(north, tenants.chayamachiEast, 28, 6, -197.5, 13, -side)
-  row(shopping, tenants.nuNorth, 26, 0, -6.5, 51.6, 0)
+  row(shopping, tenants.nuNorthWest, 4.2, 0, -6.5, 8.0, 0)
+  row(shopping, tenants.nuNorthEast, 35.8, 0, -6.5, 32.0, 0)
   row(shopping, tenants.nuSouth, 26, 0, 6, 51.6, Math.PI)
 }
 
@@ -242,17 +243,16 @@ function chayamachi(g: T.Group) {
   const copper = 0x9d5639
   for (let i = 0; i < 15; i++) {
     const x = 1.73 + i * 3.47
-    b.block(x, 5.8, -0.3, 3.46, 0.28, 13.06, 0x6b5d54)
-    b.block(x, 5.59, -0.26, 0.084, 0.19, 11.5, steelGray, steel)
+    // 1F Corridor Plaza coffered ceiling strictly within 1F->2F clearance (underside 5.08, top 5.42).
+    // 2F-6F copper-louver glazing wraps cleanly above in nuChayamachiArt.ts.
+    b.block(x, 5.25, -0.3, 3.46, 0.28, 13.06, 0x6b5d54)
+    b.block(x, 5.12, -0.26, 0.084, 0.12, 11.5, steelGray, steel)
     for (const d of [-1, 1]) {
-      b.block(x, 5.46, d * 4.5, 3.39, 0.068, 0.25, warm, glow)
-      b.block(x, 8, d * 6.3, 3.45, 4.01, 0.11, 0x477583, glass)
-      b.block(x, 7.96, d * 6, 0.097, 4.1, 0.14, 0xccaa92, steel)
-      b.block(x, 6.2, d * 5.86, 3.42, 0.16, 0.52, copper, steel)
+      b.block(x, 5.08, d * 4.5, 3.39, 0.064, 0.25, warm, glow)
     }
   }
   for (const x of [7, 21, 36, 49]) {
-    b.pipe(x, 0, -5.8, x, 5.59, -5.8, 0.72, 0x9e9da2)
+    b.pipe(x, 0, -5.8, x, 5.12, -5.8, 0.72, 0x9e9da2)
     contact(b, x, 0, -5.8, 1.65, 1.65)
   }
   for (const side of [-1, 1]) {
@@ -508,9 +508,9 @@ function chayamachi(g: T.Group) {
     const px = 5.4 + i * 6.9
     for (const side of [-1, 1]) {
       const pz = side * 2.65
-      b.pipe(px, 5.14, pz, px, 5.66, pz, 0.015, 0x9d5639, steel)
-      b.block(px, 4.96, pz, 0.3, 0.3, 0.07, 0xffe29c, glow, Math.PI / 4)
-      b.block(px, 4.69, pz, 0.14, 0.16, 0.14, (i + (side > 0 ? 1 : 0)) % 2 ? 0xb65938 : 0x4c6b56, wool)
+      b.pipe(px, 5.04, pz, px, 5.14, pz, 0.015, 0x9d5639, steel)
+      b.block(px, 4.88, pz, 0.3, 0.3, 0.07, 0xffe29c, glow, Math.PI / 4)
+      b.block(px, 4.62, pz, 0.14, 0.16, 0.14, (i + (side > 0 ? 1 : 0)) % 2 ? 0xb65938 : 0x4c6b56, wool)
     }
   }
   b.finish()

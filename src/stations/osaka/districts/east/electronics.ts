@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel } from '../../../../core/art.ts'
+import { inRing, type Point } from '../../../../core/world.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
 import { columns, demoTables } from './linksLayout.ts'
+import { LINKS_2F_CEIL_CUTS } from './linksUpperCore.ts'
 
 const black = 0x242529,
   metal = 0x8f9499,
@@ -225,6 +227,13 @@ export function electronics(group: T.Group, y: number) {
     for (let z = -175; z < -127; z += 7.6) {
       if (y < 0 && x > 173 && z > -155) continue
       if ((y === 0 && x > 138 && x < 148 && z > -158) || (y === -6 && x > 180 && z < -164)) continue
+      if (
+        y === 6 &&
+        LINKS_2F_CEIL_CUTS.some((cut) =>
+          [-3.85, -1.9, 0, 1.9, 3.85].some((dz) => inRing(cut as Point[], x, z + dz)),
+        )
+      )
+        continue
       b.block(x, y + height, z, 0.294, 0.188, 7.6, 0xb9b8b3)
       for (const d of [-1, 1])
         b.block(x + d * 0.071, y + height - 0.111, z, 0.091, 0.042, 7.24, 0xf5f6ff, glow)

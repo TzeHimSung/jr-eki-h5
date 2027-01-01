@@ -30,6 +30,7 @@ import {
   beautyIslands,
   beds,
   daimaruRows,
+  envelope,
   forepillars,
   roofPiers,
   skyPosts,
@@ -39,6 +40,9 @@ import {
   watchIslands,
   waterBacking,
 } from './southGateLayout.ts'
+import { daimaruLowEscalators, escalatorWellBox } from '../districts/south/daimaruLowLayout.ts'
+import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
+import { subtractBoxes, type Box2D } from '../districts/north/lucua1100MidLayout.ts'
 import { ramps } from '../layout.ts'
 
 const pi = Math.PI,
@@ -195,33 +199,103 @@ function poster(index: number) {
   return new T.MeshBasicMaterial({ map })
 }
 
+function envelopeXAt(z: number): [number, number] | null {
+  let lo = Infinity
+  let hi = -Infinity
+  const n = envelope.length
+  for (let i = 0; i < n; i++) {
+    const [x0, z0] = envelope[i]
+    const [x1, z1] = envelope[(i + 1) % n]
+    if ((z0 <= z && z1 > z) || (z1 <= z && z0 > z)) {
+      const t = (z - z0) / (z1 - z0)
+      const xi = x0 + t * (x1 - x0)
+      if (xi < lo) lo = xi
+      if (xi > hi) hi = xi
+    }
+  }
+  return lo < hi ? [lo, hi] : null
+}
+
 function concourse(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
-  for (const y of [0, 6]) {
-    const flights = ramps.filter((r) => r.from.y <= y && r.to.y > y)
-    for (let x = -60.73; x < 56; x += 3.16)
-      for (let z = 63.43; z < 120; z += 3.86) {
-        // The 1F westernmost bay has Granvia's continuous arcade ceiling.
-        if ((z > 96 && x > 48) || (x < -59 && (!y || z < 96)) || (x > 52 && z < 96)) continue
-        if (flights.some((r) => onRamp(r, x, z, 2.65))) continue
-        const low = y + (y ? 4.912 : 4.851)
-        const stoneway = z > 96 && y === 0
-        b.block(x, low + 0.157, z, 3.155, 0.172, 3.857, stoneway ? 0x9d9b8c : 0xd6cdbb, soffit)
-        b.block(x - 1.547, low + 0.064, z, 0.052, 0.077, 3.852, 0x5a574e, steel)
-        if (stoneway) {
-          for (let j = -15; j <= 15; j++)
-            fine.block(x + 0.098 * j, low + 0.023, z, 0.031, 0.114, 3.848, 0x6f6c63, steel)
-          for (const d of [-1, 1]) {
-            b.block(x, low - 0.087, z + d * 1.23, 0.254, 0.076, 0.316, charcoal, steel)
-            b.block(x, low - 0.132, z + d * 1.23, 0.189, 0.021, 0.239, 0xffebc9, glow)
+  // 1F ceiling grid (keeps Granvia west arcade skip & plaza stoneway louvers intact)
+  const flights1f = ramps.filter((r) => r.from.y <= 0 && r.to.y > 0)
+  for (let x = -60.73; x < 56; x += 3.16)
+    for (let z = 63.43; z < 120; z += 3.86) {
+      // The 1F westernmost bay has Granvia's continuous arcade ceiling.
+      if ((z > 96 && x > 48) || x < -59 || (x > 52 && z < 96)) continue
+      if (flights1f.some((r) => onRamp(r, x, z, 2.65))) continue
+      const low = 4.851
+      const stoneway = z > 96
+      b.block(x, low + 0.157, z, 3.155, 0.172, 3.857, stoneway ? 0x9d9b8c : 0xd6cdbb, soffit)
+      b.block(x - 1.547, low + 0.064, z, 0.052, 0.077, 3.852, 0x5a574e, steel)
+      if (stoneway) {
+        for (let j = -15; j <= 15; j++)
+          fine.block(x + 0.098 * j, low + 0.023, z, 0.031, 0.114, 3.848, 0x6f6c63, steel)
+        for (const d of [-1, 1]) {
+          b.block(x, low - 0.087, z + d * 1.23, 0.254, 0.076, 0.316, charcoal, steel)
+          b.block(x, low - 0.132, z + d * 1.23, 0.189, 0.021, 0.239, 0xffebc9, glow)
+        }
+      } else {
+        b.block(x, low - 0.021, z, 0.251, 0.177, 3.767, 0x777269, steel)
+        b.block(x, low - 0.119, z, 0.154, 0.046, 3.31, 0xfff1d8, glow)
+      }
+    }
+  // 2F ceiling grid & lights covering full South Gate envelope cleanly clipped to
+  // the central 2F->3F bridge bay, exact Daimaru 2F->3F escalator wells (+collar),
+  // and Daimaru interior lift shafts (eliminating arbitrary x>48/52/-59 cutoffs and
+  // the over-wide 2.65 m onRamp hole at (17.5, 85), sitting cleanly below southElevation y=11.29).
+  const cuts2f: Box2D[] = [
+    { x0: -5.08, x1: 5.08, z0: 61.0, z1: 75.2 },
+    ...daimaruLowEscalators.filter((e) => e.toY === 12).map((e) => escalatorWellBox(e, 0.13)),
+    ...daimaruSoffit2Cuts.slice(3).map((c) => ({
+      x0: c.x0 + 0.18,
+      x1: c.x1 - 0.18,
+      z0: c.z0 + 0.18,
+      z1: c.z1 - 0.18,
+    })),
+  ]
+  const low2f = 6 + 4.912
+  for (let x = -63.89; x < 62; x += 3.16)
+    for (let z = 63.43; z < 123; z += 3.86) {
+      const cellZ0 = Math.max(61.12, z - 1.9285)
+      const cellZ1 = Math.min(121.58, z + 1.9285)
+      if (cellZ1 - cellZ0 < 0.08) continue
+      const strips = x > 40 && cellZ1 > 102 ? 3 : 1
+      const stepZ = (cellZ1 - cellZ0) / strips
+      for (let si = 0; si < strips; si++) {
+        const sz0 = cellZ0 + si * stepZ
+        const sz1 = sz0 + stepZ
+        const r0 = envelopeXAt(sz0 + 0.02)
+        const r1 = envelopeXAt(sz1 - 0.02)
+        const rm = envelopeXAt((sz0 + sz1) / 2)
+        if (!r0 || !r1 || !rm) continue
+        const envX0 = Math.max(r0[0], r1[0], rm[0]) + 0.04
+        const envX1 = Math.min(r0[1], r1[1], rm[1]) - 0.04
+        const tx0 = Math.max(x - 1.5775, envX0)
+        const tx1 = Math.min(x + 1.5775, envX1)
+        if (tx1 - tx0 < 0.08) continue
+        for (const t of subtractBoxes({ x0: tx0, x1: tx1, z0: sz0, z1: sz1 }, cuts2f)) {
+          const tw = t.x1 - t.x0
+          const td = t.z1 - t.z0
+          if (tw < 0.06 || td < 0.06) continue
+          const cx = (t.x0 + t.x1) / 2
+          const cz = (t.z0 + t.z1) / 2
+          b.block(cx, low2f + 0.157, cz, tw - 0.005, 0.172, td - 0.003, 0xd6cdbb, soffit)
+          const seamX = x - 1.547
+          if (seamX > t.x0 + 0.035 && seamX < t.x1 - 0.035 && td > 0.08) {
+            b.block(seamX, low2f + 0.064, cz, 0.052, 0.077, td - 0.008, 0x5a574e, steel)
           }
-        } else {
-          b.block(x, low - 0.021, z, 0.251, 0.177, 3.767, 0x777269, steel)
-          b.block(x, low - 0.119, z, 0.154, 0.046, 3.31, y ? 0xffebcc : 0xfff1d8, glow)
+          if (x > t.x0 + 0.18 && x < t.x1 - 0.18 && td > 0.65) {
+            const barD = Math.min(3.767, td - 0.09)
+            const glowD = Math.min(3.31, td - 0.54)
+            b.block(x, low2f - 0.021, cz, 0.251, 0.177, barD, 0x777269, steel)
+            if (glowD > 0.25) b.block(x, low2f - 0.119, cz, 0.154, 0.046, glowD, 0xffebcc, glow)
+          }
         }
       }
-  }
+    }
   // Pale ribbons in the granite distinguish the public route from sales areas.
   const direct = escalator62Spec.groundEnclosure
   const eastWall = direct.x - direct.w / 2
