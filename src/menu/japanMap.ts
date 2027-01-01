@@ -168,7 +168,7 @@ export function createJapanMap(options: JapanMapOptions) {
     const left = Math.max(10, Math.min(width - cardW - 10, x - cardW / 2))
     const top = Math.max(10, Math.min(height - cardH - 10, y - cardH / 2))
     const bounds = surface.getBoundingClientRect()
-    const drawerActive = window.innerWidth > 960 && (menu.classList.contains('drawer-open') || menu.classList.contains('loading'))
+    const drawerActive = window.innerWidth > 960 && menu.classList.contains('drawer-open')
     const avoidSelector = drawerActive
       ? '.deck-card, .deck-utility, #menu footer, .map-controls, .language-switch, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption'
       : '.menu-trigger-bar, .map-controls, .language-switch, #guide-title, #map-okinawa, .guide-key, .map-credit, .guide-pin:not(.preview-pin), .pin-caption'
@@ -316,6 +316,7 @@ export function createJapanMap(options: JapanMapOptions) {
   enter.onclick = () => { if (selected?.station?.enabled) options.onEnter(selected.station) }
 
   new ResizeObserver(() => {
+    if (stage.inert || menu.hidden) return
     if (!syncSize()) return
     draw(flight ? view : clampCamera(view, size))
   }).observe(surface)
@@ -340,9 +341,10 @@ export function createJapanMap(options: JapanMapOptions) {
     renderLocale,
     hasPreview: () => Boolean(selected),
     relayout() {
+      if (stage.inert || menu.hidden) return
       syncSize()
       guide.invalidateHud()
-      if (!stage.inert) draw(view)
+      draw(view)
     },
     escape() {
       if (selected) dismiss(true)
@@ -354,6 +356,7 @@ export function createJapanMap(options: JapanMapOptions) {
       cancelPendingMove()
       dismiss()
       stage.inert = true
+      stage.setAttribute('aria-hidden', 'true')
       atlas.suspend()
       labels.suspend()
       guide.suspend()

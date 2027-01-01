@@ -27,6 +27,7 @@ export const en: typeof zh = {
   loadPeople: 'Loading characters and map…',
   prepareWalk: 'Getting ready to explore…',
   ready: 'Ready',
+  cancelLoad: 'Cancel',
   loadError: 'Unable to load the station. Check your connection and WebGL2 support, then try again.',
 
   walkLabel: 'Third-person walk. Move with WASD, toggle running with Shift, jump with Space and open the map with Tab.',

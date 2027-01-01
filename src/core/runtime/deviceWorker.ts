@@ -10,8 +10,8 @@ export function runDeviceWorker<TGeometry = unknown, TStreets = unknown, TFace =
       visit.abort()
       return
     }
-    createDevice(data, hooks, visit.signal, (message) => self.postMessage(message)).catch((error) =>
-      self.postMessage({ kind: 'error', error: String(error) }),
-    )
+    createDevice(data, hooks, visit.signal, (message) => self.postMessage(message)).catch((error) => {
+      if (!visit.signal.aborted) self.postMessage({ kind: 'error', error: String(error) })
+    })
   }
 }

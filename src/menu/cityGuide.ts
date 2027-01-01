@@ -182,7 +182,7 @@ export function createCityGuide(
     }
 
     const mobile = window.innerWidth <= 960
-    const drawerActive = !mobile && (menu.classList.contains('drawer-open') || menu.classList.contains('loading'))
+    const drawerActive = !mobile && menu.classList.contains('drawer-open')
     if (mobile !== lastMobile || drawerActive !== lastDrawerActive) {
       lastMobile = mobile
       lastDrawerActive = drawerActive

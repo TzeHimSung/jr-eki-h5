@@ -14,6 +14,7 @@ import markup from './game.html?raw'
 
 export async function startGame(visit: Visit, station: StationScene) {
   const { host, signal, report } = visit
+  signal.throwIfAborted()
   const { world } = station
   const { start, zone, floorLabel } = world
   host.innerHTML = markup
@@ -27,7 +28,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     clearTimeout(toast)
     toast = window.setTimeout(() => (el('hint').hidden = true), 2600)
   }
-  report(0.22, 'prepareDistrict')
+  report(0.24, 'prepareDistrict')
   const debugEnabled = import.meta.env.DEV || window.location.search.includes('test=1')
   const canvas = el<HTMLCanvasElement>('street')
   const cam = new T.PerspectiveCamera(56, 1, 0.065, 1350)
@@ -93,16 +94,39 @@ export async function startGame(visit: Visit, station: StationScene) {
       speed = value
     },
   }
-  report(0.51, 'loadPeople')
+  let logicDone = false,
+    controllerDone = false
+  const markPeopleReady = () => {
+    if (logicDone && controllerDone && !signal.aborted) report(0.51, 'loadPeople')
+  }
   const [graphics, c] = await Promise.all([
-    station.openGraphics(canvas, display, signal, debugEnabled, (error) => {
-      console.error('Rendering stopped', error)
-      visit.leave(true)
-    }),
+    station.openGraphics(
+      canvas,
+      display,
+      signal,
+      debugEnabled,
+      (error) => {
+        console.error('Rendering stopped', error)
+        visit.leave(true)
+      },
+      (stage) => {
+        if (signal.aborted) return
+        if (stage === 'logic') {
+          logicDone = true
+          markPeopleReady()
+        } else if (stage === 'warmed') {
+          report(0.92, 'prepareWalk')
+        }
+      },
+    ),
     import('./controller.ts').then(async ({ controller }) => {
       const c = await controller(hero, cam, world)
       if (signal.aborted) c.dispose()
-      else signal.addEventListener('abort', c.dispose, { once: true })
+      else {
+        signal.addEventListener('abort', c.dispose, { once: true })
+        controllerDone = true
+        markPeopleReady()
+      }
       return c
     }),
   ])
