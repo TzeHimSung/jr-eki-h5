@@ -47,7 +47,7 @@ export type RenderMessage =
 export type DeviceReceipt = { kind: 'submitted'; id: number; poses: ArrayBuffer }
 
 export type DeviceMessage =
-  | { kind: 'context' | 'ready' }
+  | { kind: 'context' | 'ready' | 'warmed' }
   | { kind: 'closed'; lost: boolean }
   | { kind: 'error'; error: string }
   | {

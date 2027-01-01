@@ -12,18 +12,30 @@ const lock =
 
 export function stationMenu(select: (station: StationEntry) => void) {
   const root = el('menu')
+  const triggerBar = root.querySelector<HTMLElement>('.menu-trigger-bar')!
   const drawer = el('choices-drawer')
+  const deckCard = drawer.querySelector<HTMLElement>('.deck-card')!
+  const deckUtility = drawer.querySelector<HTMLElement>('.deck-utility')!
   const menuToggle = el<HTMLButtonElement>('menu-toggle')
   const brandTrigger = el<HTMLButtonElement>('menu-brand-trigger')
   const menuClose = el<HTMLButtonElement>('menu-close')
   menuToggle.innerHTML = icon('menu')
   menuClose.innerHTML = icon('close')
   const compactLayout = matchMedia('(max-width: 960px)')
-  resolutionControl(el<HTMLSelectElement>('menu-resolution'))
-  presentationControl(el<HTMLSelectElement>('menu-presentation'))
+  const resolutionSelect = el<HTMLSelectElement>('menu-resolution')
+  const presentationSelect = el<HTMLSelectElement>('menu-presentation')
+  const resolutionOutput = resolutionSelect.parentElement!.querySelector<HTMLOutputElement>('output')!
+  resolutionControl(resolutionSelect)
+  presentationControl(presentationSelect)
   const list = el('station-list')
   const cityFilters = el('city-filters')
   const loader = el('loader')
+  const loaderMeta = el('loader-meta')
+  const loaderJp = el('loader-jp')
+  const loaderArea = el('loader-area')
+  const loaderTrack = loader.querySelector<HTMLElement>('.loader-track')!
+  const loaderPercent = el<HTMLOutputElement>('loader-percent')
+  const loaderCancel = el<HTMLButtonElement>('loader-cancel')
   const error = el('load-error')
   const progress = loader.querySelector('progress')!
   const status = loader.querySelector('p')!
@@ -41,6 +53,8 @@ export function stationMenu(select: (station: StationEntry) => void) {
   let selectedCity: CityId | null = null
   let drawerOpen = false
   let loading: StationEntry | undefined
+  let cancelLoad: (() => void) | undefined
+  let currentProgress = 0
 
   function applyBackdrop(station?: StationEntry) {
     if (!station?.backdrop) return
@@ -148,9 +162,11 @@ export function stationMenu(select: (station: StationEntry) => void) {
 
   function syncDrawer() {
     const mobile = compactLayout.matches
-    const active = !mobile && drawerOpen
+    const active = !mobile && drawerOpen && !loading
     root.classList.toggle('drawer-open', active)
     menuToggle.setAttribute('aria-expanded', String(active))
+    triggerBar.inert = Boolean(loading) || active
+    deckUtility.inert = Boolean(loading)
     drawer.inert = !mobile && !drawerOpen && !loading
   }
 
@@ -187,11 +203,12 @@ export function stationMenu(select: (station: StationEntry) => void) {
     syncDrawer()
     void root.offsetWidth
     root.classList.remove('drawer-instant')
-    japanMap.relayout()
+    if (!loading) japanMap.relayout()
   })
-  drawer.querySelector('.deck-card')!.addEventListener('transitionend', (event) => {
-    if ((event as TransitionEvent).propertyName === 'transform') japanMap.relayout()
+  deckCard.addEventListener('transitionend', (event) => {
+    if (!loading && (event as TransitionEvent).propertyName === 'transform') japanMap.relayout()
   })
+  loaderCancel.onclick = () => cancelLoad?.()
 
   function syncCityFilterUI() {
     for (const { cityId, el: pill } of pills) {
@@ -217,15 +234,58 @@ export function stationMenu(select: (station: StationEntry) => void) {
     }
   }
 
+  function renderLoaderStation() {
+    if (!loading) return
+    const lang = getLocale()
+    loader.querySelector('h2')!.textContent = loading.name[lang]
+    loaderJp.textContent = loading.japanese
+    loaderArea.textContent = loading.area[lang]
+  }
+
+  function renderLoaderMeta() {
+    const modeLabel = presentationSelect.selectedOptions[0]?.textContent?.trim() ?? ''
+    const presetText = resolutionSelect.selectedOptions[0]?.textContent?.trim() ?? ''
+    const resShort =
+      resolutionSelect.value === 'auto'
+        ? resolutionOutput.value || presetText
+        : presetText.split('·')[0]?.trim() || resolutionOutput.value
+    loaderMeta.textContent = [modeLabel, resShort].filter(Boolean).join(' · ')
+    loaderMeta.title = [modeLabel, resolutionOutput.value || resShort].filter(Boolean).join(' · ')
+  }
+
   function report(value: number, message: MessageKey) {
-    progress.value = value
+    const clamped = Math.max(currentProgress, Math.min(1, value))
+    currentProgress = clamped
+    const pct = Math.round(clamped * 100)
+    progress.value = clamped
+    progress.setAttribute('aria-valuetext', `${pct}%`)
+    loaderTrack.style.setProperty('--progress', `${pct}%`)
+    loaderPercent.textContent = `${pct}%`
     status.dataset.i18n = message
     status.textContent = t(message)
   }
 
+  function clearLoadingState() {
+    loading = undefined
+    cancelLoad = undefined
+    currentProgress = 0
+    root.classList.remove('loading')
+    deckCard.style.removeProperty('--station-accent')
+    loader.hidden = true
+    loaderMeta.hidden = true
+    el('choose').hidden = false
+  }
+
   // Register window listeners once at boot so menu teardown/restore never leaks listeners.
   window.addEventListener('keydown', (event) => {
-    if (root.hidden || loading) return
+    if (root.hidden) return
+    if (loading) {
+      if (event.key === 'Escape' && !event.repeat) {
+        event.preventDefault()
+        cancelLoad?.()
+      }
+      return
+    }
     if (event.repeat && (event.key === 'Enter' || event.key === ' ')) event.preventDefault()
     if (event.key === 'Escape' && !event.repeat) {
       if (japanMap.hasPreview()) {
@@ -268,7 +328,10 @@ export function stationMenu(select: (station: StationEntry) => void) {
       if (backdropLabel) backdropLabel.textContent = featured.backdrop.label[lang]
       if (backdropLevel) backdropLevel.textContent = featured.backdrop.level
     }
-    if (loading) loader.querySelector('h2')!.textContent = loading.name[lang]
+    if (loading) {
+      renderLoaderStation()
+      renderLoaderMeta()
+    }
     syncCityFilterUI()
     japanMap.renderLocale()
   })
@@ -278,33 +341,43 @@ export function stationMenu(select: (station: StationEntry) => void) {
 
   return {
     report,
-    loading(station: StationEntry) {
+    loading(station: StationEntry, onCancel?: () => void) {
       loading = station
+      cancelLoad = onCancel
+      currentProgress = 0
+      error.hidden = true
       applyBackdrop(station)
       japanMap.suspend()
       el('choose').hidden = true
+      deckCard.style.setProperty('--station-accent', station.accent)
       root.classList.add('loading')
       syncDrawer()
       loader.hidden = false
-      loader.querySelector('h2')!.textContent = station.name[getLocale()]
+      loaderMeta.hidden = false
+      renderLoaderStation()
+      renderLoaderMeta()
       report(0.08, 'loadStation')
+      loader.focus({ preventScroll: true })
     },
     hide() {
-      loading = undefined
+      clearLoadingState()
+      syncDrawer()
       root.hidden = true
     },
     restore(failed: boolean) {
-      loading = undefined
-      root.hidden = false
-      el('japan-map-stage').inert = false
-      root.classList.remove('loading')
-      loader.hidden = true
-      el('choose').hidden = false
+      root.classList.add('drawer-instant')
+      clearLoadingState()
       error.hidden = !failed
-      // Reset map view instantaneously (no rAF left running after leaving a station).
-      setCity(null, false)
+      const stage = el('japan-map-stage')
+      stage.inert = false
+      stage.removeAttribute('aria-hidden')
       drawerOpen = failed
       syncDrawer()
+      root.hidden = false
+      // Reset map view instantaneously (no rAF left running after leaving a station).
+      setCity(null, false)
+      void root.offsetWidth
+      root.classList.remove('drawer-instant')
       if (!compactLayout.matches && !failed) {
         menuToggle.focus({ preventScroll: true })
       } else {

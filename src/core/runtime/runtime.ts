@@ -59,19 +59,25 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
   config: StationRuntimeConfig<TStreets, TCityFilter, TCityProfile>,
 ): OpenGraphics {
   const { world, assets } = config
-  return async (canvas, display, signal, debug, onFailure) => {
+  return async (canvas, display, signal, debug, onFailure, onProgress) => {
+    signal.throwIfAborted()
     const logicAssets = gate<LogicAssets<TStreets>>(),
       ready = gate<void>(),
       first = gate<void>()
+    first.promise.catch(() => {})
     const observers = new Map<number, ReturnType<typeof gate<unknown>>>()
     const stats = { frames: 0, prepared: 0, width: 0, height: 0, threaded: false }
     const loading = config.createLoadingWorker()
     let worker: Worker | undefined, device: Worker | undefined, boards: Worker | undefined
     let loaderClosed = false,
-      initialized = false,
+      contextOpened = false,
       stopped = false
     let closing: ReturnType<typeof setTimeout> | undefined
     let queue: ReturnType<typeof frameQueue> | undefined
+    const failure = gate<never>()
+    failure.promise.catch(() => {})
+    let started = false,
+      shown = false
     function closeLoader() {
       if (loaderClosed) return
       loaderClosed = true
@@ -82,7 +88,7 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
       device?.terminate()
       device = undefined
     }
-    function stop() {
+    function stop(reason?: Error) {
       if (stopped) return
       stopped = true
       queue?.close()
@@ -90,23 +96,21 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
       worker?.terminate()
       boards?.terminate()
       boards = undefined
-      for (const observer of observers.values()) observer.reject(new DOMException('Visit closed', 'AbortError'))
+      const aborted = reason ?? new DOMException('Visit closed', 'AbortError')
+      for (const observer of observers.values()) observer.reject(aborted)
       observers.clear()
-      if (device && initialized) {
+      if (!started) failure.reject(aborted)
+      else if (!shown) first.reject(aborted)
+      if (device && contextOpened) {
         device.postMessage('close')
         closing = setTimeout(release, 2000)
       } else release()
     }
-    signal.addEventListener('abort', stop, { once: true })
-    const failure = gate<never>()
-    let started = false,
-      shown = false
+    signal.addEventListener('abort', () => stop(), { once: true })
     function fail(error: Error) {
       if (stopped) return
-      stop()
-      if (!started) failure.reject(error)
-      else if (!shown) first.reject(error)
-      else onFailure(error)
+      stop(error)
+      if (started && shown) onFailure(error)
     }
     const error = (e: ErrorEvent) => {
       e.preventDefault()
@@ -156,10 +160,19 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
     function receive(message: DeviceMessage) {
       if (message.kind === 'closed') return release()
       if (stopped) return
+      if (message.kind === 'context') {
+        contextOpened = true
+        return
+      }
+      if (message.kind === 'warmed') {
+        onProgress?.('warmed')
+        return
+      }
       if (message.kind === 'error') return fail(Error(message.error))
       if (message.kind === 'ready') {
-        initialized = true
+        contextOpened = true
         ready.resolve()
+        return
       }
       if (message.kind !== 'frame') return
       Object.assign(stats, message.stats)
@@ -234,7 +247,9 @@ export function createStationRuntime<TStreets = unknown, TCityFilter = unknown, 
         },
         { once: true },
       )
-      return { guide, traffic: config.createTraffic?.(streets, world.streetMap) }
+      const result = { guide, traffic: config.createTraffic?.(streets, world.streetMap) }
+      if (!stopped) onProgress?.('logic')
+      return result
     })
     const [{ guide, traffic }] = await Promise.race([Promise.all([logic, ready.promise]), failure.promise])
     started = true

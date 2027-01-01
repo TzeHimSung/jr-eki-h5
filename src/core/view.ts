@@ -24,10 +24,12 @@ export interface Graphics {
   first: Promise<void>
   stats: { frames: number; prepared: number; width: number; height: number; presentation?: string }
 }
+export type GraphicsProgress = 'logic' | 'warmed'
 export type OpenGraphics = (
   canvas: HTMLCanvasElement,
   display: RenderSettings,
   signal: AbortSignal,
   debug: boolean,
   onFailure: (error: Error) => void,
+  onProgress?: (stage: GraphicsProgress) => void,
 ) => Promise<Graphics>

@@ -65,6 +65,7 @@ test('The two menus offer all regions, never counts of available or planned stat
     'planned',
     'closePopover',
     'enterStation',
+    'cancelLoad',
     'zoomIn',
     'zoomOut',
   ]) {

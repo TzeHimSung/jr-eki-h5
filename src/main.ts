@@ -19,7 +19,6 @@ async function enter(station: StationEntry) {
   if (active || !station.enabled) return
   const visit = new AbortController()
   active = station
-  menu.loading(station)
 
   function leave(failed = false) {
     if (visit.signal.aborted) return
@@ -31,10 +30,14 @@ async function enter(station: StationEntry) {
     menu.restore(failed)
   }
 
+  menu.loading(station, () => leave(false))
+
   try {
     // Paint the loading state before constructing the station, even on a warm cache.
     await new Promise(requestAnimationFrame)
+    if (visit.signal.aborted) return
     const module = await station.load()
+    if (visit.signal.aborted) return
     await module.enter({ station, host, signal: visit.signal, report: menu.report, leave })
     if (visit.signal.aborted) return
     host.hidden = false

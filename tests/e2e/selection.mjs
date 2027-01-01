@@ -413,13 +413,57 @@ export async function selectionTests(page, shot) {
 
 // Keep intentional network errors out of the success-path console assertions.
 export async function testRecovery(browser, base) {
-  const page = await browser.newPage()
+  const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } })
   try {
     const uncaught = []
     page.on('pageerror', (error) => uncaught.push(error.message))
-    // Hold the first city request so a language change during loading is deterministic.
-    const city = Promise.withResolvers()
-    await page.route('**/stations/osaka/far.json', (route) => city.promise.then(() => route.abort()), { times: 1 })
+    async function waitWorkersClosed() {
+      const signal = AbortSignal.timeout(5000)
+      await Promise.all(page.workers().map((worker) => once(worker, 'close', { signal })))
+      assert.equal(page.workers().length, 0)
+    }
+    async function verifyLoadingLayout(width, height) {
+      await page.setViewportSize({ width, height })
+      await page.waitForTimeout(80)
+      const check = await page.evaluate(() => {
+        const stage = document.querySelector('#japan-map-stage')
+        const stageStyle = getComputedStyle(stage)
+        const utility = document.querySelector('.deck-utility')
+        const trigger = document.querySelector('.menu-trigger-bar')
+        const atlas = document.querySelector('#atlas-canvas')
+        const card = document.querySelector('.deck-card').getBoundingClientRect()
+        const cancel = document.querySelector('#loader-cancel').getBoundingClientRect()
+        const lang = document.querySelector('.language-switch').getBoundingClientRect()
+        const overlapsLang =
+          card.left < lang.right && card.right > lang.left && card.top < lang.bottom && card.bottom > lang.top
+        return {
+          stageHidden: stageStyle.visibility === 'hidden' || stageStyle.display === 'none',
+          stageOpacity: Number(stageStyle.opacity),
+          stageInert: stage.inert,
+          stageAriaHidden: stage.getAttribute('aria-hidden'),
+          utilityDisplay: getComputedStyle(utility).display,
+          utilityInert: utility.inert,
+          triggerHidden: getComputedStyle(trigger).visibility === 'hidden',
+          triggerInert: trigger.inert,
+          atlasSize: [atlas.width, atlas.height],
+          cardInView: card.left >= 0 && card.top >= 0 && card.right <= innerWidth + 1 && card.bottom <= innerHeight + 1,
+          cancelInView: cancel.width > 0 && cancel.left >= 0 && cancel.top >= 0 && cancel.right <= innerWidth + 1 && cancel.bottom <= innerHeight + 1,
+          overlapsLang,
+        }
+      })
+      assert.equal(check.stageHidden, true, `map stage must be hidden while loading at ${width}x${height}`)
+      assert.equal(check.stageOpacity, 0, `map stage opacity must be 0 at ${width}x${height}`)
+      assert.equal(check.stageInert, true)
+      assert.equal(check.stageAriaHidden, 'true')
+      assert.equal(check.utilityDisplay, 'none', `settings utility must hide while loading at ${width}x${height}`)
+      assert.equal(check.utilityInert, true)
+      assert.equal(check.triggerHidden, true)
+      assert.equal(check.triggerInert, true)
+      assert.deepEqual(check.atlasSize, [0, 0], `resizing to ${width}x${height} during load must not resurrect atlas canvas`)
+      assert.equal(check.cardInView, true, `loading card must fit inside ${width}x${height}`)
+      assert.equal(check.cancelInView, true, `cancel button must fit inside ${width}x${height}`)
+      assert.equal(check.overlapsLang, false, `loading card must not overlap language switch at ${width}x${height}`)
+    }
     await page.goto(base + '?test=1')
     await page.evaluate(() => localStorage.setItem('jr-eki.locale', 'invalid'))
     await page.reload()
@@ -431,15 +475,65 @@ export async function testRecovery(browser, base) {
     await page.waitForSelector('#japan-map[data-atlas-detail="1"]')
     assert.equal(await page.getAttribute('#japan-map', 'data-atlas-national'), '1')
     assert.ok(await page.isHidden('#loader'))
+
+    // 1. Hold city fetch to verify loading UI isolation, multi-viewport layout,
+    //    live language switching, resize non-resurrection, and Escape cancellation.
+    const cancelGate = Promise.withResolvers()
+    await page.route('**/stations/osaka/far.json', (route) => cancelGate.promise.then(() => route.abort().catch(() => {})), { times: 1 })
     await page.click('[data-station=osaka]')
     await page.click('[data-map-station=osaka]')
     await page.waitForSelector('#loader [data-i18n=loadPeople]')
+    assert.equal(await page.textContent('#loader-jp'), '大阪駅')
+    assert.equal(await page.textContent('#loader-percent'), '51%')
+    assert.equal(await page.textContent('#loader-cancel'), '取消')
+    assert.match(await page.textContent('#loader-meta'), /WebGL 2/)
+    for (const [w, h] of [
+      [1920, 1080],
+      [3440, 1440],
+      [390, 844],
+      [667, 320],
+      [1920, 1080],
+    ]) {
+      await verifyLoadingLayout(w, h)
+    }
     const progress = await page.getAttribute('#loader progress', 'value')
     await page.click('.language-switch [lang=en]')
     assert.equal(await page.textContent('#loader h2'), 'Osaka Station')
     assert.equal(await page.textContent('#loader p'), 'Loading characters and map…')
+    assert.equal(await page.textContent('#loader-cancel'), 'Cancel')
     assert.equal(await page.getAttribute('#loader progress', 'aria-label'), 'Station loading progress')
     assert.equal(await page.getAttribute('#loader progress', 'value'), progress)
+    await page.keyboard.press('Escape')
+    cancelGate.resolve()
+    assert.ok(await page.isHidden('#loader'))
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    assert.equal(await page.evaluate(() => document.querySelector('#menu').classList.contains('loading')), false)
+    await waitWorkersClosed()
+    assert.ok(await page.evaluate(() => {
+      const c = document.querySelector('#atlas-canvas')
+      return c.width > 0 && c.height > 0 && !document.querySelector('#japan-map-stage').inert
+    }), 'canceling load via Escape must restore the Japan map canvas cleanly')
+
+    // 2. Verify Cancel button mid-load and subsequent failed-load recovery.
+    const buttonCancelGate = Promise.withResolvers()
+    await page.route('**/stations/osaka/far.json', (route) => buttonCancelGate.promise.then(() => route.abort().catch(() => {})), { times: 1 })
+    await page.click('#menu-toggle')
+    await page.click('[data-station=osaka]')
+    await page.click('[data-map-station=osaka]')
+    await page.waitForSelector('#loader [data-i18n=loadPeople]')
+    await page.click('#loader-cancel')
+    buttonCancelGate.resolve()
+    assert.ok(await page.isHidden('#loader'))
+    assert.equal(await page.locator('#game canvas').count(), 0)
+    await waitWorkersClosed()
+
+    // 3. Hold the city request, then abort it to verify failure recovery and retry.
+    const city = Promise.withResolvers()
+    await page.route('**/stations/osaka/far.json', (route) => city.promise.then(() => route.abort()), { times: 1 })
+    await page.click('#menu-toggle')
+    await page.click('[data-station=osaka]')
+    await page.click('[data-map-station=osaka]')
+    await page.waitForSelector('#loader [data-i18n=loadPeople]')
     city.resolve()
     await page.waitForSelector('#load-error')
     assert.equal(await page.getAttribute('#menu-toggle', 'aria-expanded'), 'true', 'load error keeps drawer open')
@@ -480,7 +574,7 @@ export async function testRecovery(browser, base) {
     await page.reload()
     assert.equal(await page.title(), 'JR 车站漫游')
     assert.deepEqual(uncaught, [])
-    console.log('Failed city load, retry and refresh PASS')
+    console.log('Loading isolation, cancel, failed city load, retry and refresh PASS')
   } finally {
     await page.close()
   }

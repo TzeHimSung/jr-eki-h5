@@ -25,6 +25,7 @@ export const zh = {
   loadPeople: '正在载入人物与地图…',
   prepareWalk: '正在准备漫游…',
   ready: '准备完成',
+  cancelLoad: '取消',
   loadError: '加载失败，请检查网络和浏览器的 WebGL2 支持后重试。',
 
   walkLabel: '第三人称漫游，WASD 移动，Shift 切换走跑，空格键跳跃，Tab 打开地图',

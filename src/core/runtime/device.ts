@@ -559,6 +559,7 @@ export async function createDevice<
       if (first) {
         await warm(data)
         if (signal.aborted) return
+        report({ kind: 'warmed' })
       }
       const faces = image!.probe.stats.faces
       const uploading = uploaded !== boards.stats.uploaded

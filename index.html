@@ -37,6 +37,7 @@
                   <p class="brand-sub">JAPAN RAIL WALK · 18:18 JST</p>
                 </div>
               </div>
+              <span id="loader-meta" hidden></span>
               <button
                 id="menu-close"
                 type="button"
@@ -50,10 +51,24 @@
               <div id="city-filters" class="city-filters" role="group" data-i18n-aria-label="filterCities"></div>
               <p id="load-error" role="alert" data-i18n="loadError" hidden></p>
             </div>
-            <div id="loader" role="status" hidden>
-              <h2></h2>
-              <progress data-i18n-aria-label="loadProgress" max="1"></progress>
-              <p></p>
+            <div id="loader" role="status" aria-live="polite" tabindex="-1" hidden>
+              <div class="loader-station">
+                <div class="loader-title-row">
+                  <h2></h2>
+                  <span id="loader-jp" lang="ja"></span>
+                </div>
+                <div id="loader-area"></div>
+              </div>
+              <div class="loader-progress-group">
+                <div class="loader-track">
+                  <progress data-i18n-aria-label="loadProgress" max="1" value="0"></progress>
+                </div>
+                <output id="loader-percent" aria-hidden="true">0%</output>
+              </div>
+              <div class="loader-foot">
+                <p></p>
+                <button id="loader-cancel" type="button" data-i18n="cancelLoad"></button>
+              </div>
             </div>
           </div>
           <div class="deck-bottom">
