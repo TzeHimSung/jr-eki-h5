@@ -86,7 +86,12 @@ export function groundServicesArt(scene: Object3D) {
     scene.add(root)
     root.name = 'JR ground luggage and service banks'
     const show = equipmentArt(root, devices)
-    if (sakuraAed.x >= lo && sakuraAed.x < hi) drawWallFacility(root, sakuraAed)
+    if (sakuraAed.x >= lo && sakuraAed.x < hi) {
+      drawWallFacility(root, sakuraAed)
+      const capShop = new Shop(root)
+      sakuraLockerCaps(capShop)
+      capShop.compile()
+    }
     if (devices.includes(midoAeon)) {
       const b = new Shop(root)
       passageAtm(b.at(midoAeon))
@@ -100,5 +105,58 @@ export function groundServicesArt(scene: Object3D) {
   }
   return (p: Pos) => {
     for (const show of updates) show(p)
+  }
+}
+
+function sakuraLockerCaps(b: Shop) {
+  // Real Sakurabashi H-1..H-12 double-sided locker islands carry white/navy
+  // "コインロッカー" end-cap plaques, bank indices, and curved white CCTV camera arms
+  // on the north concourse end (locker_h_sakura.jpg).
+  for (let i = 0; i < 6; i++) {
+    const x = -97.962 - i * 3.004
+    const endZ = 59.755
+    const code = `H-${i + 1} / H-${i + 7}`
+    b.block(x, 1.055, endZ, 1.24, 1.88, 0.032, 0xd4d6d1, steel)
+    b.block(x, 0.054, endZ, 1.24, 0.104, 0.036, 0x3b4045, steel)
+    b.block(x, 1.85, endZ - 0.024, 1.18, 0.34, 0.024, 0x1e2c38, steel)
+    b.stamp(
+      plaque('コインロッカー', `Coin Locker  ${code}`, '#1e2c38', '#ffffff', 320, 92),
+      x,
+      1.85,
+      endZ - 0.04,
+      1.12,
+      0.3,
+      Math.PI,
+    )
+    b.stamp(
+      print(220, 260, (c, w, h) => {
+        c.fillStyle = '#f6f6f0'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#1b5882'
+        c.fillRect(0, 0, w, 46)
+        label(c, 'IC / 現金対応', w / 2, 23, 22, '#ffffff', 740, 'center')
+        label(c, code, w / 2, 86, 30, '#1e2c38', 780, 'center')
+        c.fillStyle = '#53626e'
+        for (let r = 0; r < 3; r++) {
+          c.fillRect(22, 124 + r * 30, 176, 10)
+        }
+        c.fillStyle = '#c84a2a'
+        c.fillRect(18, 214, 184, 30)
+        label(c, '防犯カメラ作動中', w / 2, 229, 17, '#ffffff', 720, 'center')
+      }),
+      x,
+      1.26,
+      endZ - 0.022,
+      0.66,
+      0.78,
+      Math.PI,
+    )
+    // Iconic white curved CCTV camera pole rising cleanly on alternate H islands
+    if (i % 2 === 0) {
+      b.pipe(x, 2.02, endZ + 0.06, x, 2.48, endZ + 0.06, 0.036, 0xeaeae5, steel)
+      b.pipe(x, 2.48, endZ + 0.06, x, 2.52, endZ - 0.24, 0.034, 0xeaeae5, steel)
+      b.block(x, 2.47, endZ - 0.28, 0.095, 0.088, 0.16, 0xf2f2ed, steel)
+      b.block(x, 2.46, endZ - 0.365, 0.056, 0.056, 0.024, 0x1b2025, steel)
+    }
   }
 }

@@ -281,6 +281,8 @@ g.passage(
 )
 export const taxiShelter = { x: -95, z: 62, pitch: 5, glassZ: 63.71, depth: 4.42, height: 3.43 }
 g.block(0, taxiShelter.x - taxiShelter.pitch / 2, taxiShelter.glassZ, taxiShelter.pitch * 6 - 0.1, 0.13, 0, 2.72)
+// Exterior low greenery planter box behind G-1..G-2 windbreak glazing (locker_g_sakura.jpg).
+g.block(0, taxiShelter.x + taxiShelter.pitch, taxiShelter.glassZ + 0.38, taxiShelter.pitch - 0.28, 0.58, 0, 1.08)
 g.lane(0, -120, 57, -69, 57, 7)
 g.pin(
   0,

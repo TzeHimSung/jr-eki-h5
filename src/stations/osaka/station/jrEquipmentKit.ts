@@ -141,9 +141,11 @@ export function jrLockers(b: Batch, bank: Locker) {
   const { part, face, screen, slot, reader } = mount(b, bank, d / 2)
   const pitch = (w - 0.038) / columns
   const top = h - 0.056
-  part(0, h / 2, -(d + 0.092) / 2, w, h, d - 0.092, 0x363b40)
-  part(0, 0.054, -0.076, w - 0.03, 0.102, 0.079, dark, steel)
-  part(0, h - 0.027, -0.064, w - 0.004, 0.054, 0.118, dark, steel)
+  // Light architectural warm-grey cabinet body matching real JR Osaka Station lockers
+  // (locker_h_sakura.jpg, locker_g_sakura.jpg), keeping dark charcoal strictly on plinth & crown.
+  part(0, h / 2, -(d + 0.092) / 2, w, h - 0.096, d - 0.092, 0xc2c4bf)
+  part(0, 0.054, -d / 2, w - 0.008, 0.104, d - 0.02, 0x3b4045, steel)
+  part(0, h - 0.027, -d / 2, w - 0.004, 0.054, d - 0.012, 0x4a4f54, steel)
 
   const key = [w, h, columns, bank.rows, cash].join(':')
   let print = strips.get(key)

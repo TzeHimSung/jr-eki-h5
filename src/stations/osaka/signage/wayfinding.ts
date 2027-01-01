@@ -107,46 +107,65 @@ function transoms(b:Batch,x:number,z:number,length:number,alongX:boolean,base:nu
 
 const satin = new T.MeshStandardMaterial({ roughness: 0.46, metalness: 0.21 })
 
-function stationPoster(evening: boolean) {
-  const title = evening ? '水の都、大阪' : '時空の広場'
-  const sub = evening ? 'OSAKA  /  CITY OF WATER' : 'OSAKA STATION CITY  /  5F'
-  return signMaterial('concourse-poster-' + title, 0.86, 1.16, (c, w, h) => {
+const posterThemes = [
+  ['水の都、大阪', 'OSAKA  /  CITY OF WATER', '#133364', '#e89776', '#26305b'],
+  ['時空の広場', 'OSAKA STATION CITY  /  5F', '#137a91', '#efe6b1', '#155464'],
+  ['エキマルシェ大阪', 'EKI MARCHÉ OSAKA  /  1F', '#204a42', '#d9b583', '#1c332f'],
+  ['うめきた・桜橋口', 'UMEKITA  &  SAKURABASHI', '#1b3d6d', '#93c5d9', '#1e324a'],
+] as const
+
+function stationPoster(variant: number, width: number, height: number) {
+  const [title, sub, topTint, botTint, cityTint] = posterThemes[variant % posterThemes.length]
+  return signMaterial(`concourse-poster-${variant % posterThemes.length}-${width.toFixed(2)}`, width, height, (c, w, h) => {
     c.fillStyle = '#fffdf4'
     c.fillRect(0, 0, w, h)
     drawJrMonogram(c, w * 0.075, h * 0.055, w / 520)
     label(c, 'JR WEST', w * 0.93, h * 0.086, w * 0.048, JR.jrBlue, 760, 'right')
     const sky = c.createLinearGradient(0, h * 0.16, 0, h * 0.78)
-    sky.addColorStop(0, evening ? '#133364' : '#137a91')
-    sky.addColorStop(1, evening ? '#e89776' : '#efe6b1')
+    sky.addColorStop(0, topTint)
+    sky.addColorStop(1, botTint)
     c.fillStyle = sky
     c.fillRect(w * 0.05, h * 0.16, w * 0.9, h * 0.62)
     c.fillStyle = '#fff1b3'
     c.beginPath()
     c.arc(w * 0.67, h * 0.35, w * 0.14, 0, 2 * Math.PI)
     c.fill()
-    c.fillStyle = evening ? '#26305b' : '#155464'
+    c.fillStyle = cityTint
     for (let i = 0; i < 15; i++) {
-      const height = (0.05 + (i * 7 % 13) * 0.012) * h
-      c.fillRect((0.05 + i * 0.06) * w, h * 0.63 - height, w * 0.06, height)
-      c.fillRect((0.056 + i * 0.06) * w, h * 0.635, w * 0.048, height * 0.62)
+      const heightBar = (0.05 + ((i * 7 + variant * 3) % 13) * 0.012) * h
+      c.fillRect((0.05 + i * 0.06) * w, h * 0.63 - heightBar, w * 0.06, heightBar)
+      c.fillRect((0.056 + i * 0.06) * w, h * 0.635, w * 0.048, heightBar * 0.62)
     }
-    label(c, title, w / 2, h * 0.855, w * 0.091, '#172b3d', 730, 'center')
-    label(c, sub, w / 2, h * 0.94, w * 0.039, '#405665', 600, 'center')
+    label(c, title, w / 2, h * 0.855, w * 0.091, '#172b3d', 730, 'center', w * 0.9)
+    label(c, sub, w / 2, h * 0.94, w * 0.039, '#405665', 600, 'center', w * 0.9)
   }, { theme: 'jrWhite', role: 'fare-vitrine', texts: [title, sub, 'JR WEST'], pxPerMeter: 320 })
 }
 
 function concourseLining(b: Batch, x: number, z: number, yaw: number, len: number, h: number) {
   const bays = Math.round(len / 2.4), pitch = len / bays
   const at = (u: number, v: number) => localPoint(x, z, yaw, u, v)
-  // The dark core shows only in the recessed joints. Keep both faces
-  // inside 180 mm, including the bumper and the illuminated print.
+  const tall = h >= 3.4
+  const dadoH = tall ? 0.94 : 0.28
+  // Keep every architectural layer strictly inside ±176 mm (within the 180 mm clearance spec)
+  // while breaking up the 97 m viaduct wall with granite wainscoting, travertine pilasters & backlit vitrines.
   b.block(x, h / 2, z, len, h - 0.04, 0.222, 0x393835, steel, yaw)
-  b.block(x, 0.14, z, len - 0.012, 0.28, 0.3, 0x625f60, westGreyStoneMaterial(), yaw)
+  b.block(x, dadoH / 2, z, len - 0.012, dadoH, 0.3, 0x52504e, westGreyStoneMaterial(), yaw)
   b.block(x, h - 0.17, z, len - 0.024, 0.34, 0.298, 0x443c36, steel, yaw)
   for (let i = 0; i < bays; i++) {
-    const [X, Z] = at((i + 0.5) * pitch - len / 2, 0)
-    b.block(X, h / 2 - 0.03, Z, pitch - 0.026, h - 0.636, 0.26, i % 3 ? 0xe1ddd4 : 0xdad6cf, satin, yaw)
+    const u = (i + 0.5) * pitch - len / 2
+    const [X, Z] = at(u, 0)
+    const panelH = h - dadoH - 0.36
+    b.block(X, dadoH + panelH / 2, Z, pitch - 0.026, panelH, 0.26, i % 3 ? 0xe4dfd5 : 0xdcd7cd, satin, yaw)
+    // Rhythmic travertine structural pilaster every 2 bays (~4.8 m) matching the 5 m viaduct grid
+    if (tall && i > 0 && i % 2 === 0) {
+      const [px, pz] = at(i * pitch - len / 2, 0)
+      b.block(px, dadoH + panelH / 2, pz, 0.32, panelH + 0.01, 0.288, 0xd4cab7, westGreyStoneMaterial(), yaw)
+    }
   }
+  const posterW = tall ? 1.36 : 0.86
+  const posterH = tall ? 1.84 : 1.16
+  const posterY = tall ? 2.04 : 1.747
+  const minSpacing = tall ? 7.2 : 9
   for (const side of [-1, 1]) {
     const [X, Z] = at(0, side * 0.152)
     b.block(X, h - 0.316, Z, len - 0.09, 0.035, 0.026, 0xffedc6, glow, yaw)
@@ -156,23 +175,24 @@ function concourseLining(b: Batch, x: number, z: number, yaw: number, len: numbe
     // Select whole, accessible bays rather than hanging cases behind
     // lockers, adjoining shops or the platform stairs.
     let last = -Infinity
+    let count = 0
     for (let i = 0; i < bays; i++) {
       const u = (i + 0.5) * pitch - len / 2
-      if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < 9) continue
-      if (![-0.5, 0, 0.5].every(offset => {
+      if (len < 12 || len / 2 - Math.abs(u) < 3.5 || u - last < minSpacing) continue
+      if (![-0.6, 0, 0.6].every(offset => {
         const [a, c] = at(u + offset, side * 0.74)
         return walkY(a, 0, c, 0.31) === 0
       })) continue
       last = u
-      const [fx, fz] = at(u, side * 0.135)
-      const [px, pz] = at(u, side * 0.16)
-      b.block(fx, 1.747, fz, 0.964, 1.264, 0.02, 0x544f49, steel, yaw)
+      const [fx, fz] = at(u, side * 0.136)
+      const [px, pz] = at(u, side * 0.162)
+      b.block(fx, posterY, fz, posterW + 0.12, posterH + 0.12, 0.022, 0x3b3631, steel, yaw)
       for (const s of [-1, 1]) {
-        const [a, c] = at(u + s * 0.455, side * 0.16)
-        b.block(a, 1.747, c, 0.047, 1.252, 0.036, steelGray, steel, yaw)
-        b.block(px, 1.747 + s * 0.604, pz, 0.864, 0.046, 0.034, steelGray, steel, yaw)
+        const [a, c] = at(u + s * (posterW / 2 + 0.036), side * 0.16)
+        b.block(a, posterY, c, 0.048, posterH + 0.1, 0.034, steelGray, steel, yaw)
+        b.block(px, posterY + s * (posterH / 2 + 0.036), pz, posterW + 0.01, 0.048, 0.034, steelGray, steel, yaw)
       }
-      b.wall(px, 1.747, pz, 0.86, 1.16, yaw + (side < 0 ? Math.PI : 0), stationPoster(i % 3 === 1))
+      b.wall(px, posterY, pz, posterW, posterH, yaw + (side < 0 ? Math.PI : 0), stationPoster(count++, posterW, posterH))
     }
   }
 }

@@ -223,28 +223,71 @@ function cityBuses(g: T.Group, table: T.Material) {
 function taxi(g: T.Group) {
   const b = new Batch(g)
   const { x: center, z, pitch, glassZ, depth, height } = taxiShelter
-  b.block(-93, -0.091, 83, 34, 0.084, 38, 0x4b4b50)
+  const { paintedSteel, perforatedMetal, flamedGranite } = jrPbr()
+  // Keep fallback rotary asphalt 4 mm below roadside tarmac (-0.064) and color-matched
+  // so no dark trapezoidal seam ever pokes above the roadway.
+  b.block(-93, -0.108, 83, 34, 0.08, 38, 0x666971)
+  const canopyY = 3.29
   for (let i = -3; i <= 3; i++) {
     const x = center + i * pitch
-    b.block(x, height, z, pitch - 0.01, 0.172, depth, 0xadaeae)
-    b.block(x, height - 0.13, z + 1.2, pitch - 0.32, 0.061, 0.15, warm, glow)
-    if (i === 3) continue
-    b.block(x + pitch / 2 - 0.08, 1.64, glassZ, 0.1, 3.42, 0.13, steelGray, steel)
-    b.block(x, 1.36, glassZ, pitch - 0.15, 2.72, 0.06, 0x76aabb, glass)
-    for (const y of [1.3, 1.43]) b.block(x, y, glassZ - 0.01, pitch - 0.17, 0.046, 0.08, ivory, steel)
-    b.block(x, -0.032, 66.7, 4.48, 0.028, 0.13, ivory)
+    // Sleek dark-framed satin aluminum taxi canopy integrated cleanly with the 4.05 m station soffit
+    // (solid architectural roof matching real Osaka Station & preventing camera boom pass-through).
+    b.block(x, canopyY, z, pitch - 0.01, 0.11, depth - 0.06, 0xd8dad6, paintedSteel)
+    for (const fz of [z - depth / 2 + 0.06, z + 0.14, z + depth / 2 - 0.06]) {
+      b.block(x, canopyY, fz, pitch - 0.006, 0.125, 0.12, 0x353a3f, steel)
+    }
+    b.block(x - pitch / 2, canopyY, z, 0.095, 0.115, depth, 0x3d4349, steel)
+    // Slender vertical hanger struts tying the north canopy beam cleanly into the 4.05 m soffit.
+    b.block(x - pitch / 2, 3.7, z - depth / 2 + 0.08, 0.068, 0.7, 0.068, 0x3e444a, steel)
+    b.block(x, canopyY - 0.08, z + 1.15, pitch - 0.36, 0.036, 0.11, warm, glow)
+    if (i === 3) {
+      b.block(x + pitch / 2, canopyY, z, 0.095, 0.115, depth, 0x3d4349, steel)
+      b.block(x + pitch / 2, 3.7, z - depth / 2 + 0.08, 0.068, 0.7, 0.068, 0x3e444a, steel)
+      continue
+    }
+    const postX = x + pitch / 2 - 0.08
+    b.block(postX, 1.65, glassZ, 0.12, 3.3, 0.14, 0x3a4046, steel)
+    if (i <= 0) {
+      // Behind H-1..H-12 coin lockers: real horizontal louvered grey metal screen + warm stone piers
+      // with frosted transom glass above (locker_h_sakura.jpg).
+      b.block(x, 0.13, glassZ, pitch - 0.16, 0.26, 0.14, 0x52504c, flamedGranite)
+      b.block(x, 1.38, glassZ, pitch - 0.16, 2.24, 0.09, 0x9fa3a1, perforatedMetal)
+      for (let sy = 0.42; sy <= 2.38; sy += 0.24) {
+        b.block(x, sy, glassZ - 0.052, pitch - 0.22, 0.022, 0.022, 0x6f7477, steel)
+      }
+      b.block(x, 2.52, glassZ, pitch - 0.14, 0.085, 0.13, 0x3a4046, steel)
+      b.block(x, 2.9, glassZ, pitch - 0.16, 0.68, 0.05, 0x97bac7, glass)
+    } else {
+      // Behind G-1..G-2 & taxi waiting benches: clear windbreak glazing + low exterior greenery planter
+      // matching locker_g_sakura.jpg.
+      b.block(x, 1.4, glassZ, pitch - 0.15, 2.8, 0.06, 0x76aabb, glass)
+      for (const y of [1.3, 1.43]) b.block(x, y, glassZ - 0.01, pitch - 0.17, 0.046, 0.08, ivory, steel)
+      if (i === 1) {
+        b.block(x, 0.24, glassZ + 0.38, pitch - 0.32, 0.48, 0.52, 0x56544f, flamedGranite)
+        b.block(x, 0.49, glassZ + 0.38, pitch - 0.44, 0.04, 0.42, 0x3a3228)
+        for (let k = -2; k <= 2; k++) {
+          const sx = x + k * 0.84
+          b.block(sx, 0.72 + (k % 2 ? 0.06 : 0), glassZ + 0.38, 0.68, 0.44 + (k % 2 ? 0.09 : 0), 0.38,
+            k % 2 ? 0x395b37 : 0x466d3e)
+        }
+      }
+    }
+    // Crisp taxi boarding bay pavement markings along the pickup lane
+    b.block(x, -0.055, 66.7, 4.48, 0.016, 0.13, ivory)
+    b.block(x + pitch / 2 - 0.08, -0.055, 67.35, 0.13, 0.016, 1.4, ivory)
   }
+  b.block(-86.5, 2.86, z - 0.04, 4.86, 0.74, 0.09, 0x22272c, steel)
   b.wall(
-    center,
-    2.71,
-    z + 0.22,
-    5.78,
-    1.02,
+    -86.5,
+    2.86,
+    z - 0.09,
+    4.8,
+    0.68,
     Math.PI,
     umedaFaceMaterial(
       { jp: 'タクシーのりば', en: 'Taxi Stand', badges: ['TAXI'], icons: ['taxi'] },
-      5.78,
-      1.02,
+      4.8,
+      0.68,
       'jrDark',
       'South Taxi Stand',
     ),

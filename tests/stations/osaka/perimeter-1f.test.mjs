@@ -739,7 +739,7 @@ function checkWestArt(scene, display, perimeter) {
     })
     assert.deepEqual(front.texts, back.texts)
     if (p.zone !== 'kitte') {
-      const opposite = { up: 'down', down: 'up', left: 'right', right: 'left' }
+      const opposite = { up: 'uturnLeft', uturnLeft: 'up', left: 'right', right: 'left' }
       assert.ok(front.arrows.length >= 5)
       assert.deepEqual(back.arrows, front.arrows.map(a => opposite[a]))
     }

@@ -334,6 +334,38 @@ function buildEscalatorPortals(b: Batch) {
     front: { jp: '桜橋口・タクシー', en: 'Sakurabashi / Taxi', arrow: 'up', icons: ['stairs'], floor: '1F' },
     back: { theme: 'umedaTransit', jp: 'クロスト大阪', en: 'CROST Osaka', arrow: 'right', floor: 'B1' },
   })
+  // Real-world "上り専用 / 進入禁止" red-and-white no-entry plaque at the 1F exit lip of the
+  // Sakurabashi up-only escalator (1f_sakurabashi_descent_right_2025.jpg), aligned on the rail curb.
+  const noEntryX = up.to.x + 0.12
+  const noEntryZ = up.to.z + up.w + 0.08
+  b.block(noEntryX, 0.58, noEntryZ, 0.046, 1.16, 0.046, 0x45494d, steel)
+  b.block(noEntryX, 0.92, noEntryZ, 0.056, 0.34, 0.28, 0x26292d, steel)
+  b.wall(
+    noEntryX + 0.032,
+    0.92,
+    noEntryZ,
+    0.25,
+    0.31,
+    halfPi,
+    signMaterial(
+      'sakura-up-escalator-no-entry',
+      0.25,
+      0.31,
+      (c, w, h) => {
+        c.fillStyle = '#ffffff'
+        c.fillRect(0, 0, w, h)
+        c.fillStyle = '#c82026'
+        c.beginPath()
+        c.arc(w / 2, h * 0.36, w * 0.31, 0, pi * 2)
+        c.fill()
+        c.fillStyle = '#ffffff'
+        c.fillRect(w * 0.28, h * 0.32, w * 0.44, h * 0.08)
+        label(c, '進入禁止', w / 2, h * 0.72, w * 0.18, '#c82026', 800, 'center', w * 0.88)
+        label(c, '上り専用 / UP ONLY', w / 2, h * 0.89, w * 0.1, '#22262a', 700, 'center', w * 0.9)
+      },
+      { name: 'Sakurabashi up escalator no-entry', theme: 'jrWhite', lit: true, pxPerMeter: 520, texts: ['進入禁止', '上り専用'] },
+    ),
+  )
 }
 
 function crostPortal(b: Batch, entrance: CrostEntrance) {

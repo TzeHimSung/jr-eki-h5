@@ -417,10 +417,17 @@ export function jrPanels(scene: T.Scene) {
     const south = v > 37 && u > 47 && !centralEast
     const undercroft = u < -81 && v > 37 && u > -140
     const overGate = (u >= -23 && u < -17) || (u > 89 && u <= 108)
-    const eki = !below && u >= -82 && u < -48 && v < 46
+    const eki =
+      !below &&
+      u >= -79.62 &&
+      u < -48 &&
+      v >= -60 &&
+      (v < 29.35 || (u < -59.8 && v < 36.8) || (u >= -72.2 && u < -59.8 && v < 42.15))
     const paidHall =
       !below &&
-      ((u >= -48 && u < -23 && v < 46) || (u >= -122 && u < -82 && v <= 37))
+      ((u >= -48 && u < -23 && v < 46) ||
+        (u >= -122 && u < -82 && v <= 37) ||
+        (u >= -82 && u < -48 && v < 46 && !eki))
     const sakuraWest = !below && u >= -172 && u < -122 && v < 46
     if (
       !below &&

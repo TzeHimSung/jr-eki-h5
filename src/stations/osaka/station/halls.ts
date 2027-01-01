@@ -717,6 +717,15 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         westColonnade(b, midX, Math.min(z, Z), Math.max(z, Z), top)
         return
       }
+      // Open-air Sakurabashi / Yotsubashi-suji street edges (south z=62 across Yotsubashi-suji
+      // & taxi rotary, plus NW z=-76 gap) must stay open rather than erecting 4 m glass barriers.
+      if (
+        y === 0 &&
+        z === Z &&
+        ((Math.abs(midZ - 62) < 0.25 && midX < -65) || (Math.abs(midZ + 76) < 0.25 && midX < -120))
+      ) {
+        return
+      }
       if (y === 3 && a.z0 >= -58) {
         liner(b, midX, midZ, length, angle)
         return
@@ -786,6 +795,13 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         a.x0 < atriumWell.x1 &&
         a.z1 > atriumWell.z0 &&
         a.z0 < atriumWell.z1
+      // Crisp aluminum drip-edge fascia framing the Sakurabashi open canopy overhang at x=-140 & z=62.
+      if (y === 0 && !a.ring && a.x0 === -180 && a.z0 === 46 && a.z1 === 62) {
+        lights.block(-140.06 - cx, top + 0.02, 54 - cz, 0.1, 0.24, 16.08, 0xd8dad6, paintedSteel)
+        lights.block(-140.06 - cx, top - 0.11, 54 - cz, 0.12, 0.036, 16.1, 0x45494d, steel)
+        lights.block(-110.5 - cx, top + 0.02, 62.06 - cz, 59.0, 0.24, 0.1, 0xd8dad6, paintedSteel)
+        lights.block(-110.5 - cx, top - 0.11, 62.06 - cz, 59.04, 0.036, 0.12, 0x45494d, steel)
+      }
       if (hasAtriumWell) {
         axisCuts.push({
           x0: atriumWell.x0 - cx,

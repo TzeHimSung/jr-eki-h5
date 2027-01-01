@@ -990,13 +990,13 @@ function createGranviaAtlases() {
       (c, w, h) => {
         c.fillStyle = '#101115'
         c.fillRect(0, 0, w, h)
-        c.font = '400 ' + h * 0.81 + 'px "Times New Roman", "Yu Mincho", serif'
-        c.fillStyle = '#f3fbff'
+        c.font = '500 ' + h * 0.66 + 'px "Times New Roman", "Yu Mincho", serif'
+        c.fillStyle = '#ffffff'
         c.shadowColor = '#a1d7ff'
-        c.shadowBlur = h * 0.057
+        c.shadowBlur = h * 0.045
         c.textAlign = 'center'
         c.textBaseline = 'middle'
-        c.fillText('HOTEL GRANVIA OSAKA', w / 2, h * 0.54, w * 0.96)
+        c.fillText('HOTEL GRANVIA OSAKA', w / 2, h * 0.53, w * 0.72)
       },
       { texts: ['HOTEL GRANVIA OSAKA'] },
     )
@@ -1573,6 +1573,8 @@ function westCanopy(main: Batch, detail: Batch, atlas: OscSignAtlas) {
 
   // Extend the silver soffit over the west arcade up to the prayer
   // landing. All supports are wall returns, never in the through lane.
+  // Cap the step down from 4.71 m to Sakurabashi's 4.05 m soffit at z=61.94.
+  main.block(-61.54, 4.38, 61.96, 4.96, 0.7, 0.1, 0xeae5db, pbr.brushedAluminum)
   const pitch = (121.54 - 61.94) / 16
   for (let i = 0; i < 16; i++) {
     const v = 61.94 + (i + 0.5) * pitch

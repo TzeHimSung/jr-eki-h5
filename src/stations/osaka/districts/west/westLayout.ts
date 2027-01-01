@@ -273,6 +273,36 @@ g.passage(
   ],
   6,
 )
+// Real 1F Yotsubashi-suji east entrance corridor between TOBI SHOP (z<=61.5) & FOXEY/MIKIMOTO (z>=65.0).
+g.passage(
+  0,
+  [
+    [-184, 63.25],
+    [-175, 63.25],
+  ],
+  3.2,
+  'gallery',
+)
+export const kitteEastPortal = { x: -179.5, z: 63.25, width: 3.5 }
+export const kitteEastBays = [
+  [51.2, 61.45, 2],
+  [65.05, 97.95, 6],
+].flatMap(([lo, hi, n]) => {
+  const depth = (hi - lo) / n
+  return Array.from({ length: n }, (_, i) => {
+    const z = lo + depth * (i + 0.5)
+    const x0 = -179.96, x1 = -179.22
+    const block = g.block(0, (x0 + x1) / 2, z, x1 - x0, depth, 0, 5.31)
+    return { z, depth, x0, x1, block }
+  })
+})
+export const kitteEastTrees: Point[] = [
+  [-173.4, 69],
+  [-173.4, 79],
+  [-173.4, 89],
+  [-173.4, 97],
+]
+for (const [tx, tz] of kitteEastTrees) g.block(0, tx, tz, 0.96, 0.96, 0, 4.2)
 // Historic 18 m bay with two public entrance pockets at its sides.
 // Sidelights behind the automated West Gate entrance. The doors slide in
 // front of these panes; the clear opening is the central five metres.

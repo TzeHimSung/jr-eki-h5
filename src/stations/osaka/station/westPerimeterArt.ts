@@ -15,22 +15,22 @@ function paving(b: Batch) {
   }
   function frame(left: number, right: number, start: number, end: number, thresholds: number[], aisle?: number) {
     for (const [x, side] of [[left, 1], [right, -1]]) {
-      strip(x - 0.119, x + 0.119, start, end, 0x59595b)
-      strip(x + side * 0.19 - 0.033, x + side * 0.19 + 0.033, start, end, 0x888782)
+      strip(x - 0.119, x + 0.119, start, end, 0xaba8a1)
+      strip(x + side * 0.19 - 0.033, x + side * 0.19 + 0.033, start, end, 0xc8c5be)
     }
     const spans = aisle === undefined ? [[left + 0.25, right - 0.25]]
       : [[left + 0.25, aisle - 0.42], [aisle + 0.42, right - 0.25]]
     for (const [lo, hi] of spans) for (const z of thresholds) {
-      strip(lo, hi, z - 0.23, z + 0.23, 0xb1aeaa)
-      for (const d of [-0.3, 0.3]) strip(lo, hi, z + d - 0.037, z + d + 0.037, 0x646463)
+      strip(lo, hi, z - 0.23, z + 0.23, 0xc5c2bc)
+      for (const d of [-0.3, 0.3]) strip(lo, hi, z + d - 0.037, z + d + 0.037, 0x9b9891)
     }
   }
   // Stop before the existing transverse pair and tactile link at z=42.9.
   frame(-135.35, -127.86, -57.6, 40.72, [-56, -33, -16, 2, 19, 39], sakuraSpine)
-  strip(-142.1, -141.88, -57.6, 40.72, 0x727271)
+  strip(-142.1, -141.88, -57.6, 40.72, 0xa8a69f)
   for (let z = -54; z < 40; z += 3.4) {
-    strip(-141.84, -140.96, z, z + 0.19, 0x636365)
-    strip(-136.61, -135.51, z, z + 0.19, 0x636365)
+    strip(-141.84, -140.96, z, z + 0.19, 0x9d9b94)
+    strip(-136.61, -135.51, z, z + 0.19, 0x9d9b94)
   }
   // A restrained dash pattern on the WARP side gives way to paired
   // transverse bands around the uninterrupted view out from the gates.
@@ -76,9 +76,9 @@ type Entry = [jp: string, en: string, mark: ArrowDir | { floor: string }]
 function directoryFace({ zone }: Directory, side: number, width: number, height: number) {
   const kitte = zone === 'kitte'
   // Local +Z faces south in the halls but east on the INOGATE pavement.
-  // Send park traffic to the marked crossing at the east end, not over the rail.
-  const north = side > 0 ? 'up' : 'down', south = side > 0 ? 'down' : 'up'
-  const intoLobby = side > 0 ? 'left' : 'right', eastCrossing = side > 0 ? 'down' : 'up'
+  // Use Japanese station U-turn arrows for behind-the-viewer targets rather than 'down' (downstairs).
+  const north = side > 0 ? 'up' : 'uturnLeft', south = side > 0 ? 'uturnLeft' : 'up'
+  const intoLobby = side > 0 ? 'left' : 'right', eastCrossing = side > 0 ? 'uturnLeft' : 'up'
   const heading = { sakura: '桜橋口', west: 'JR大阪駅 西口広場', kitte: 'KITTE 大阪', inogate: 'イノゲート大阪' }[zone]
   const subtitle = { sakura: 'Sakurabashi Exit', west: 'Osaka Station West Gate', kitte: 'JPタワー大阪', inogate: 'INOGATE OSAKA' }[zone]
   const rows: Entry[] = kitte ? [
@@ -91,7 +91,7 @@ function directoryFace({ zone }: Directory, side: number, width: number, height:
     ['うめきたグリーンプレイス', 'Green Place', eastCrossing],
   ] : zone === 'sakura' ? [
     ['桜橋口', 'Sakurabashi Gate', south], ['西口', 'West Gate', south],
-    ['KITTE大阪', 'KITTE Osaka', south], ['エキマルシェ大阪', 'Eki Marche Osaka Osaka', south],
+    ['KITTE大阪', 'KITTE Osaka', south], ['エキマルシェ大阪', 'Eki Marche Osaka', south],
     ['イノゲート大阪', 'INOGATE Osaka', north], ['うめきた地下口', 'Umekita Underground Gate', north],
   ] : [
     ['KITTE大阪', 'JP Tower Osaka', south], ['イノゲート大阪', 'INOGATE Osaka', north],

@@ -115,6 +115,7 @@ function exitLamp(b: Batch, x: number, y: number, z: number, yaw: number, ceilin
   }
   panel(yaw, face)
   if (face !== 'exit') panel(yaw + pi, face === 'left' ? 'right' : 'left')
+  else if (ceiling !== undefined) panel(yaw + pi, 'exit')
 }
 
 // All four folds stay inside the existing plinth, including the 8 mm return.
