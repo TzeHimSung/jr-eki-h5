@@ -174,7 +174,7 @@ test('2D map liftMarkers() exposes all interactive landings per floor with publi
   const totalLandings = w.levels.reduce((sum, y) => sum + liftMarkers(w, y).length, 0)
   assert.equal(totalLandings, w.lifts.reduce((sum, l) => sum + l.levels.length, 0))
   const level11 = liftMarkers(w, 45)
-  assert.equal(level11.length, 4)
+  assert.equal(level11.length, 6)
   assert.ok(level11.some((m) => m.lift === atriumLift))
   assert.ok(!liftMarkers(w, 26).some((m) => m.lift === atriumLift))
   assert.ok(level11.every((m) => !m.paid))

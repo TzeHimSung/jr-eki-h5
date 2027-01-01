@@ -37,6 +37,20 @@ test('Umeda Phase 0 Contracts: >=20 global levels, >=511 curated places, kitteFl
   assert.equal(w.floorLabel({ x: 0, y: 18, z: 85 }), '6F') // southGateFloor
   assert.equal(w.kitteFloor({ x: -170, y: 18, z: 85 }), undefined)
   assert.equal(w.floorLabel({ x: -170, y: 18, z: 85 }), '5F')
+
+  // Inside Hankyu Department Store footprint [180, 298] x [26, 184]: y=51->12F, y=56->13F; B2-11F unchanged
+  const hankyuCenter = { x: 240, z: 95 }
+  assert.equal(w.hankyuFloor({ ...hankyuCenter, y: 51 }), '12F')
+  assert.equal(w.hankyuFloor({ ...hankyuCenter, y: 56 }), '13F')
+  assert.equal(w.floorLabel({ ...hankyuCenter, y: 51 }), '12F')
+  assert.equal(w.floorLabel({ ...hankyuCenter, y: 56 }), '13F')
+  assert.equal(w.hankyuFloor({ ...hankyuCenter, y: 39 }), undefined)
+  assert.equal(w.floorLabel({ ...hankyuCenter, y: 39 }), '10F')
+  assert.equal(w.floorLabel({ ...hankyuCenter, y: 45 }), '11F')
+  // Outside Hankyu footprint: South Gate / Hanshin stay unaffected
+  assert.equal(w.hankyuFloor({ x: 0, y: 51, z: 85 }), undefined)
+  assert.equal(w.floorLabel({ x: 0, y: 51, z: 85 }), '13F')
+  assert.equal(w.hankyuFloor({ x: 100, y: 51, z: 220 }), undefined)
 })
 
 test('Umeda Phase 0 Detour NavZones: baked polyFlags isolate dead-end stacks and keep worst-case A* nodes < 45000', async () => {
@@ -60,8 +74,11 @@ test('Umeda Phase 0 Detour NavZones: baked polyFlags isolate dead-end stacks and
           flagCounts.set(f, (flagCounts.get(f) ?? 0) + 1)
         }
       }
-      // Base transit + existing dead-end stacks (OSC North, OSC South, Hankyu, KITTE, INOGATE, Umekita, B2 basements)
-      for (const expectedFlag of [0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0200, 0x0400, 0x0800, 0x1000]) {
+      // Base transit + active dead-end stacks (OSC North/South, Hankyu, KITTE, INOGATE, Umekita, grouped B2s, GFO South/North)
+      // Reserved bits for outer Umeda expansion: 0x0080 (LINKS), 0x0100 (Hanshin 3F-9F), 0x1000 (HEP/NAVIO), 0x2000 (Chayamachi)
+      for (const expectedFlag of [
+        0x0001, 0x0002, 0x0004, 0x0008, 0x0010, 0x0020, 0x0040, 0x0200, 0x0400, 0x0800, 0x4000, 0x8000,
+      ]) {
         assert.ok(
           (flagCounts.get(expectedFlag) ?? 0) > 0,
           `${file} missing baked polygons for navZone flag 0x${expectedFlag.toString(16)}`,
@@ -108,6 +125,8 @@ test('Umeda Phase 0 Detour NavZones: baked polyFlags isolate dead-end stacks and
               ['nomoka', 'skyBuilding'],
               ['izumi', 'skyBuilding'],
               ['hankyuUmedaSouq', 'skyBuilding'],
+              ['umedaFoodHall', 'skyBuilding'],
+              ['lucuaFoodHall', 'hankyuMarket'],
             ]
 
       for (const [aId, bId] of criticalPairs) {

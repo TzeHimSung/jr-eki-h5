@@ -268,7 +268,7 @@ g.floor(TOKI_Y, southEscalatorWell.x1, 41.5, 18.15, 62.0, 'plaza')
 g.floor(TOKI_Y, southEscalatorWell.x0, southEscalatorWell.z1, southEscalatorWell.x1, 62.0, 'plaza')
 
 // South promenade crowd lanes strolling through the 4 LED hourglass columns toward Daimaru 6F
-g.lane(TOKI_Y, 4.0, 36.0, 4.0, 58.2, 6)
+g.lane(TOKI_Y, 6.5, 36.0, 6.5, 58.2, 6)
 g.lane(TOKI_Y, -13.5, 42.5, -13.5, 58.0, 3)
 g.lane(TOKI_Y, -12.0, 58.2, 10.0, 58.2, 4)
 

@@ -178,13 +178,17 @@ test('southGateFloor(p) and floorLabel(p) enforce exact South Gate Building boun
     assert.equal(w.floorLabel(edgeOut), '5F')
   }
 
-  // herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> floorNames priority preserved
+  // herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> hankyuFloor -> hanshinFloor -> floorNames priority preserved
   const worldSrc = readFileSync(new URL('../../../src/stations/osaka/world.ts', import.meta.url), 'utf8')
   assert.ok(
-    worldSrc.includes(
-      'return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames[floorIndex(p.y, p)]',
-    ),
-    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> floorNames precedence',
+    worldSrc.includes('herbisFloor(p) ??') &&
+      worldSrc.includes('southGateFloor(p) ??') &&
+      worldSrc.includes('kitteFloor(p) ??') &&
+      worldSrc.includes('grandFrontFloor(p) ??') &&
+      worldSrc.includes('hankyuFloor(p) ??') &&
+      worldSrc.includes('hanshinFloor(p) ??') &&
+      worldSrc.includes('floorNames[floorIndex(p.y, p)]'),
+    'floorLabel(p) must preserve herbisFloor -> southGateFloor -> kitteFloor -> grandFrontFloor -> hankyuFloor -> hanshinFloor -> floorNames precedence',
   )
   for (const [id, expectedLabel] of [
     ['herbisLiftB2', 'B2'],

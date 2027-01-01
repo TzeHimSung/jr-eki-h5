@@ -679,7 +679,12 @@ export function skyCorridorArt(scene: T.Scene) {
     [-108.1, -104.9],
     [-41.8, -38.6],
   ])
-  soffitOverhang(b, 16.36, 52.0, -65.0, -59.25, 16.36)
+  soffitOverhang(b, 16.36, 47.5, -65.0, -59.25, 16.36)
+  soffitOverhang(b, 47.5, 55.5, -65.0, -57.6, 16.36)
+  // Vertical fascia bulkhead closing the 1.20 m ceiling step (y∈[16.36, 17.56]) at the elbow join z=-57.6
+  b.block(51.5, 16.96, -57.6, 8.0, 1.2, 0.16, 0xddd8ce, stoneMat)
+  b.block(51.5, 17.48, -57.6, 8.0, 0.12, 0.18, bronze, steel)
+  b.block(47.5, 16.28, -58.425, 0.16, 0.14, 1.65, bronze, steel)
   soffitOverhang(b, 47.5, 116.4, -57.6, -52.0)
   soffitOverhang(b, 116.4, 127.4, -54.6, -49.6)
   soffitOverhang(b, -120.0, -26.4, -57.6, -52.0)

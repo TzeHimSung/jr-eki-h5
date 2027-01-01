@@ -34,6 +34,14 @@ import { gfoNorthB1SurveySpots } from './districts/umekita/gfoNorthB1Layout.ts'
 import { gfoNorthMidSurveySpots } from './districts/umekita/gfoNorthMidLayout.ts'
 import { gfoNorthTopSurveySpots } from './districts/umekita/gfoNorthTopLayout.ts'
 import { gfoInterContinentalSurveySpots } from './districts/umekita/gfoInterContinentalLayout.ts'
+import { whityDepthSurveySpots } from './districts/underground/whityDepthLayout.ts'
+import { diamorDepthSurveySpots } from './districts/underground/diamorDepthLayout.ts'
+import { undergroundPublicLiftSurveySpots } from './lifts/undergroundPublicLiftLayout.ts'
+import { hepFiveSurveySpots } from './districts/east/hepFiveLayout.ts'
+import { hepNavioSurveySpots } from './districts/east/hepNavioLayout.ts'
+import { nuChayamachiSurveySpots } from './districts/east/nuChayamachiLayout.ts'
+import { estFoodhallSurveySpots } from './districts/east/estFoodhallLayout.ts'
+import { eastLandmarkLiftSurveySpots } from './lifts/eastLandmarkLiftLayout.ts'
 
 export type SurveySpot = readonly [name: string, x: number, y: number, z: number, tx: number, tz: number, pitch?: number, d?: number]
 
@@ -907,4 +915,91 @@ export const surveySpots: readonly SurveySpot[] = [
   ['gfo-north-west-lift-6f', 55.92, 22, -395.73, 51.11, -397.71, -0.05, 3.0],
   ['gfo-north-lift-9f', 105.38, 33, -395.08, 106.38, -390.13, -0.04, 2.6],
   ['gfo-intercon-lift-20f', 110.36, 76, -461.36, 115.58, -459.87, -0.03, 2.8],
+  // Wave 1: Hanshin Department Store Umeda Main Store (B2F Bar Yokocho, 3F-9F, 11F, 12F Roof Plaza)
+  ['hanshin-b2-east-portal', 123.0, -12, 179.6, 123.0, 196.0, -0.03, 2.8],
+  ['hanshin-b2-bar-zone', 118.0, -12, 223.5, 102.0, 223.5, -0.03, 3.0],
+  ['hanshin-b2-gourmet-zone', 56.0, -12, 212.0, 74.0, 212.0, -0.03, 3.0],
+  ['hanshin-2f-3f-escalator-well', 96.0, 6, 232.0, 112.0, 232.0, 0.12, 3.2],
+  ['hanshin-3f-wellness', 58.0, 12, 201.4, 38.0, 206.0, -0.02, 2.8],
+  ['hanshin-4f-fashion-north', 56.0, 15, 201.4, 84.0, 206.0, -0.02, 2.8],
+  ['hanshin-5f-golf-south', 136.0, 18, 265.0, 145.0, 286.0, -0.03, 3.0],
+  ['hanshin-6f-umeda-loft', 134.0, 22, 256.0, 144.0, 282.0, -0.03, 3.2],
+  ['hanshin-6f-sesame-street', 122.5, 22, 206.0, 114.8, 205.6, -0.02, 3.0],
+  ['hanshin-7f-muji-south', 134.0, 26, 256.0, 144.0, 284.0, -0.03, 3.0],
+  ['hanshin-8f-event-hall', 47.0, 29.5, 221.5, 92.0, 212.0, -0.02, 3.2],
+  ['hanshin-8f-art-gallery', 136.0, 29.5, 258.0, 146.0, 276.0, -0.03, 3.0],
+  ['hanshin-9f-food-hall-ring', 98.0, 33, 212.5, 115.5, 212.5, 0.04, 3.4],
+  ['hanshin-9f-restaurant-street', 56.0, 33, 214.0, 36.0, 214.0, -0.03, 3.2],
+  ['hanshin-11f-sky-lobby', 133.5, 45, 266.0, 128.0, 236.0, -0.02, 3.2],
+  ['hanshin-12f-roof-plaza-north', 124.0, 51, 224.0, 112.0, 198.0, -0.02, 3.4],
+  ['hanshin-12f-inari-shrine', 148.5, 51, 288.0, 148.5, 304.0, 0.02, 3.4],
+  ['hanshin-12f-east-lift-pavilion', 126.0, 51, 235.4, 134.8, 235.4, 0.02, 3.2],
+  // Wave 2: LINKS UMEDA / Yodobashi 3F-8F + Hotel Hankyu RESPIRE OSAKA 9F
+  ['links-2f-respire-portal', 88.7, 6, -201.2, 103.6, -203.8, -0.02, 3.0],
+  ['links-2f-3f-escalator-well', 143.3, 6, -154.2, 143.3, -168.0, 0.14, 3.0],
+  ['links-3f-gu-north', 176.8, 12, -196.4, 190.0, -191.5, -0.02, 2.8],
+  ['links-3f-yodobashi-tv', 152.0, 12, -146.5, 168.0, -146.5, -0.02, 2.8],
+  ['links-4f-xebio-abcmart', 142.6, 15, -208.8, 178.0, -197.0, -0.02, 2.8],
+  ['links-4f-gongcha-cafe', 128.0, 15, -214.0, 118.0, -208.0, -0.02, 2.8],
+  ['links-5f-daiso-west', 115.0, 18, -216.0, 99.0, -222.0, -0.02, 3.0],
+  ['links-5f-molly-gacha', 170.0, 18, -198.0, 189.0, -193.0, -0.02, 3.0],
+  ['links-6f-ishii-sports', 142.0, 22, -211.0, 124.0, -221.0, -0.02, 3.2],
+  ['links-6f-ishii-camp', 150.0, 22, -206.0, 164.0, -200.0, -0.02, 3.2],
+  ['links-7f-nitori-north', 140.0, 26, -210.0, 160.0, -201.0, -0.02, 3.0],
+  ['links-7f-bunbun-south', 108.0, 26, -140.0, 92.0, -137.0, -0.02, 3.0],
+  ['links-8f-wework-respire', 112.5, 29.5, -217.0, 105.0, -211.0, -0.02, 2.8],
+  ['links-8f-wework', 168.5, 29.5, -195.5, 182.0, -193.0, -0.02, 2.8],
+  ['links-8f-links-dining', 132.0, 29.5, -138.0, 98.0, -137.5, -0.02, 3.0],
+  ['respire-9f-sky-lobby', 117.0, 33, -213.0, 134.0, -206.0, -0.02, 3.4],
+  ['respire-9f-cuoca-dining', 149.0, 33, -204.0, 166.0, -198.0, -0.02, 3.2],
+  ['respire-9f-garden-north', 138.0, 33, -222.2, 160.0, -213.0, 0.03, 3.4],
+  ['respire-9f-garden-west', 105.0, 33, -223.0, 100.0, -214.0, 0.04, 3.4],
+  // LUCUA 2F North Connecting Walkway real-world fix (incl. user's exact camera angle!)
+  ['lucua-2f-north-walkway-east', 39.0, 6, -84.6, 78.0, -84.8, -0.02, 3.2],
+  ['lucua-2f-north-foyer-service', 34.0, 6, -88.0, 34.0, -82.4, -0.02, 3.0],
+  ['lucua-2f-north-walkway-west', 92.0, 6, -84.5, 42.0, -84.8, -0.02, 3.2],
+  // Wave 3: Hankyu Department Store Umeda Main Store 3F-8F & 11F-13F
+  ['hankyu-2f-3f-esc-well', 226.8, 6, 72.8, 240.0, 60.0, 0.14, 3.0],
+  ['hankyu-3f-beyond-world', 236.9, 12, 53.0, 241.8, 39.7, -0.02, 2.8],
+  ['hankyu-3f-marni-cafe', 222.0, 12, 90.1, 219.4, 91.5, -0.02, 2.8],
+  ['hankyu-4f-shoes-gallery', 229.1, 15, 132.2, 206.6, 135.0, -0.02, 2.8],
+  ['hankyu-4f-bicerin-cafe', 219.0, 15, 57.1, 226.5, 53.9, -0.02, 2.8],
+  ['hankyu-5f-luxury-portal', 240.9, 18, 79.8, 228.4, 78.2, -0.02, 3.0],
+  ['hankyu-5f-bvlgari-cafe', 219.4, 18, 60.4, 223.5, 59.1, -0.02, 2.8],
+  ['hankyu-6f-ducasse-salon', 214.0, 22, 57.4, 225.1, 48.4, -0.02, 2.8],
+  ['hankyu-6f-hermes-watches', 238.4, 22, 149.1, 222.6, 163.0, -0.02, 3.0],
+  ['hankyu-7f-comfortq-gallery', 228.1, 26, 125.1, 206.6, 135.0, -0.02, 3.0],
+  ['hankyu-7f-meissen-cafe', 251.2, 26, 137.6, 243.1, 151.9, -0.02, 2.8],
+  ['hankyu-8f-green-age-yagura', 239.8, 29.5, 75.6, 244.0, 59.6, 0.04, 3.2],
+  ['hankyu-8f-loewe-recraft', 251.3, 29.5, 91.1, 260.3, 110.9, -0.02, 2.8],
+  ['hankyu-8f-art-gallery', 244.4, 29.5, 157.5, 227.9, 177.7, -0.02, 3.0],
+  ['hankyu-11f-atrium-overlook', 240.6, 45, 54.5, 230.5, 86.4, 0.24, 3.2],
+  ['hankyu-11f-kimono-salon', 245.5, 45, 139.9, 237.3, 157.7, -0.02, 3.0],
+  ['hankyu-12f-shukusai-atrium', 244.5, 51, 56.8, 226.8, 88.9, 0.28, 3.2],
+  ['hankyu-12f-dintaifung', 225.0, 51, 130.2, 208.6, 131.6, -0.02, 3.0],
+  ['hankyu-13f-pine-piles', 211.8, 56, 106.5, 224.0, 106.0, -0.02, 2.8],
+  ['hankyu-13f-rooftop-view', 209.6, 56, 78.2, 243.7, 64.0, -0.04, 3.0],
+  // Full JR Osaka Station & OSC Audit Fix Verification Spots
+  ['audit-west-gate-ceiling', -216.0, 0, -4.0, -200.0, -4.0, -0.14, 3.2],
+  ['audit-atrium-2f-south-soffit', -20.5, 6, -65.0, -14.0, -64.0, -0.22, 3.2],
+  ['audit-lucua1100-2f-south-ceil', -65.0, 6, -70.0, -45.0, -70.0, -0.18, 3.2],
+  ['audit-lucua1100-2f-north-wall', -75.0, 0, -118.0, -75.0, -103.5, -0.2, 3.5],
+  ['audit-gfo-2f-connecting-deck', 4.0, 6, -138.0, 4.0, -162.0, -0.04, 3.2],
+  ['audit-gfo-1f-deck-soffit', 4.0, 0, -136.0, 4.0, -155.0, -0.18, 3.2],
+  ['audit-kitte-4f-west-glazing', -294.0, 18, 76.0, -300.0, 76.0, -0.02, 3.0],
+  ['audit-kitte-1f-north-entry', -218.0, 0, 56.0, -218.0, 66.0, -0.16, 3.2],
+  ['audit-southgate-2f-east-ceil', 42.0, 6, 88.0, 54.0, 88.0, -0.18, 3.2],
+  ['audit-3f-east-sky-elbow', 51.0, 12, -61.5, 55.0, -58.0, -0.18, 3.0],
+  ['audit-11f-kaze-east-masts', -12.0, 45, -91.5, 8.0, -91.5, -0.03, 3.2],
+  ['audit-b1-sakura-west-hall', -140.0, -6, 107.0, -110.0, 107.0, -0.04, 3.2],
+  // Wave 4: Whity Umeda & DIAMOR Osaka Underground Depth + 4 Real B1-1F Public Lifts
+  ...whityDepthSurveySpots,
+  ...diamorDepthSurveySpots,
+  ...undergroundPublicLiftSurveySpots,
+  // Wave 5: HEP FIVE B1-7F, HEP NAVIO B1-5F, NU Chayamachi B1-6F, EST 2026 1F & 3 East Landmark Lifts
+  ...hepFiveSurveySpots,
+  ...hepNavioSurveySpots,
+  ...nuChayamachiSurveySpots,
+  ...estFoodhallSurveySpots,
+  ...eastLandmarkLiftSurveySpots,
 ]

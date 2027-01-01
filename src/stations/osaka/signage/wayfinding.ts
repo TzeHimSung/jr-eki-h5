@@ -456,16 +456,29 @@ export function wayfinding(scene: T.Scene) {
     }
     if (y === 6) {
       umedaHangingSign(b, {
-        x: 88,
-        y: 9.4,
-        z: -85,
-        w: 5.0,
-        h: 0.88,
+        x: 46.5,
+        y: 9.45,
+        z: -84.1,
+        w: 3.3,
+        h: 0.78,
+        rot: -Math.PI / 2,
+        theme: 'osc',
+        front: { jp: 'カリヨン広場・ヨドバシ梅田・阪急', en: 'Carillon Plaza / Yodobashi / Hankyu', arrow: 'up', badges: ['HK'] },
+        back: { jp: 'アトリウム広場・JR大阪駅', en: 'Atrium Plaza / JR Osaka Sta.', arrow: 'up', badges: ['JR'] },
+        ceilingY: 11.18,
+        name: 'OSC 2F east walkway west',
+      })
+      umedaHangingSign(b, {
+        x: 84,
+        y: 9.45,
+        z: -84.1,
+        w: 3.3,
+        h: 0.78,
         rot: -Math.PI / 2,
         theme: 'osc',
         front: { jp: '阪急 大阪梅田駅・カリヨン広場', en: 'Hankyu Railway / Carillon Plaza', arrow: 'up', badges: ['HK'] },
         back: { jp: 'アトリウム広場・JR大阪駅', en: 'Atrium Plaza / JR Osaka Sta.', arrow: 'up', badges: ['JR'] },
-        drop: 1.8,
+        ceilingY: 11.18,
         name: 'OSC 2F east deck',
       })
       umedaHangingSign(b, {

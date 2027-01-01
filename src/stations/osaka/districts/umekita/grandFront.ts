@@ -16,14 +16,19 @@ import {
   approachPosts,
   atriumEdge,
   forestTreeCenter,
+  grandDeckPlanterBenches,
+  grandDeckTotems,
   grandRows,
   masts,
   northEdge,
   northWing,
   perimeter,
+  southEastGlaze,
   southEdge,
   southWing,
 } from './grandLayout.ts'
+import { greeneryKit } from './parkFlora.ts'
+import { planter } from '../interiors/planter.ts'
 import {
   GFO_ENVELOPE_TOP,
   GFO_NORTH_SPANDREL_LEVELS,
@@ -180,6 +185,17 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     }
     segment(0, 0, top, w + 0.24, 0.48, 1.43, lip, steel)
     segment(0, 0.74, top - 0.1, w + 0.22, 0.14, 0.082, 0xffd58a, glow)
+  }
+  // Glaze the eastern stretch of Grand Front South 2F south facade (east of the trimmed
+  // straight connecting deck at x = 13.9, u = 13.6..33.4) matching envelope() mullions.
+  if (!north) {
+    const { u0, u1, v } = southEastGlaze
+    const gw = u1 - u0,
+      cx = (u0 + u1) / 2
+    b.block(cx, 8.86, v, gw, 5.65, 0.055, 0x7b9eaa, glass)
+    for (const h of [0.13, 1.29, 4.35, 5.4]) b.block(cx, 6 + h, v, gw, 0.093, 0.174, fin, steel)
+    for (let j = u0 + 0.07; j < u1; j += 1.64) b.block(j, 8.76, v, 0.112, 5.6, 0.124, fin, steel)
+    b.block(u0 + 0.11, 8.87, v, 0.21, 5.73, 0.23, fin, steel)
   }
   // Clean architectural podium roof deck beneath Tower A (South 9F level y=33.0) so high
   // skyline viewpoints (Granvia 19F / INOGATE / Grand Green) never look into a hollow shell;
@@ -755,6 +771,7 @@ function evergreenForestTree(parent: T.Group) {
 
 function decks(g: T.Group) {
   const b = new Batch(g)
+  const plants = greeneryKit(g)
   // Slim translucent canopy on the approach from the Central North Gate.
   for (const [x, z, yaw, w, len] of [
     [4.7, -129, 0, 4.28, 30.2],
@@ -804,9 +821,116 @@ function decks(g: T.Group) {
     b.pipe(x, 7, -139, x + direction * 4.3, 17, -134, 0.37, pearl)
     contact(b, x, 0, -141, 3, 4.1)
   }
-  for (const x of [-4.5, 13.9]) {
-    const to = x < 0 ? -142 : -126
-    b.block(x, 5.51, (-104 + to) / 2, 0.42, 0.97, -104 - to, 0x665c51)
+  // Finished architectural 1F underside soffit, edge fascia trim & warm downlights
+  // beneath the Grand Front 2F Connecting Deck and West Approach Deck (y = 5.64..5.74,
+  // strictly below raw grey y = 5.84 structural slab so 1F visitors never see raw concrete).
+  const deckSoffitShape = new T.Shape(
+    [
+      [-4.5, -104],
+      [13.9, -104],
+      [13.9, -148.2],
+      [-4.6, -154.9],
+      [-5.0, -154.9],
+      [-5.0, -144.0],
+    ].map(([x, z]) => new T.Vector2(x, z)),
+  )
+  b.block(0, 5.72, 0, 1, 1, 1, 0xe6e3d8, solid, 0, Math.PI / 2, 0, new T.ShapeGeometry(deckSoffitShape))
+  // Transverse architectural soffit ribs & warm recessed can downlights under main deck
+  for (let z = -106.5; z >= -146.5; z -= 4.0) {
+    const x0 = z < -144 ? -5.0 : -4.5 + ((-104 - z) / 40) * -0.5
+    const x1 = 13.9
+    const cx = (x0 + x1) * 0.5,
+      span = x1 - x0
+    b.block(cx, 5.67, z, span - 0.16, 0.08, 0.14, 0x565450, steel)
+    for (const lx of [-1.2, 4.7, 10.6]) {
+      b.pipe(lx, 5.64, z - 2.0, lx, 5.71, z - 2.0, 0.21, 0x454442, steel)
+      b.pipe(lx, 5.625, z - 2.0, lx, 5.645, z - 2.0, 0.155, warm, glow)
+    }
+  }
+  // Longitudinal soffit fascia beams wrapping west edge and east edge (split across Yodobashi mouth z∈[-131.2,-125.0])
+  b.block(-4.75, 5.56, -124.0, 0.42, 0.64, 40.0, 0x665c51, steel, -0.0125)
+  b.block(-5.0, 5.56, -149.4, 0.42, 0.64, 10.8, 0x665c51, steel)
+  b.block(13.9, 5.56, -114.5, 0.42, 0.64, 21.0, 0x665c51, steel)
+  b.block(13.9, 5.56, -139.6, 0.42, 0.64, 16.8, 0x665c51, steel)
+  b.block(13.9, 5.26, -114.5, 0.14, 0.036, 20.6, 0xffdfb0, glow)
+  b.block(13.9, 5.26, -139.6, 0.14, 0.036, 16.4, 0xffdfb0, glow)
+  b.block(-4.75, 5.26, -124.0, 0.14, 0.036, 39.6, 0xffdfb0, glow, -0.0125)
+
+  // Finished soffit, fascia trim & downlights under the West Approach Deck (stopping cleanly
+  // at the top of the 1F->2F Umekita staircase so stair headroom stays 100% clear)
+  for (const [ax, az, bx, bz, w] of [
+    [-11.3, -115.2, -19.7, -130.9, 7.92],
+    [-11.3, -115.2, -3.1, -110.2, 7.16],
+    [-3.1, -110.2, 4.7, -115.3, 7.16],
+  ] as const) {
+    const dx = bx - ax,
+      dz = bz - az
+    const len = Math.hypot(dx, dz)
+    const yaw = Math.atan2(dx, dz)
+    const mx = (ax + bx) * 0.5,
+      mz = (az + bz) * 0.5
+    b.block(mx, 5.73, mz, w, 0.09, len + 0.4, 0xe6e3d8, solid, yaw)
+    for (const side of [-1, 1]) {
+      const [fx, fz] = localPoint(mx, mz, yaw, side * (w * 0.5 - 0.12), 0)
+      b.block(fx, 5.56, fz, 0.28, 0.58, len + 0.2, 0x665c51, steel, yaw)
+    }
+    const nLights = Math.max(2, Math.round(len / 4.2))
+    for (let i = 0; i < nLights; i++) {
+      const t = (i + 0.5) / nLights - 0.5
+      const [lx, lz] = localPoint(mx, mz, yaw, 0, t * len)
+      b.block(lx, 5.66, lz, w - 0.5, 0.07, 0.12, 0x565450, steel, yaw)
+      b.pipe(lx, 5.625, lz, lx, 5.66, lz, 0.18, warm, glow)
+    }
+  }
+
+  // Grand Front 2F Connecting Deck architectural planter benches (stone plinth, greenery,
+  // slatted ash/teak seating & recessed warm LED accent glow)
+  for (const [idx, pb] of grandDeckPlanterBenches.entries()) {
+    const faceSign = pb.yaw > 0 ? 1 : -1
+    const planterX = pb.x - faceSign * 0.26
+    const seatX = pb.x + faceSign * 0.42
+    planter(b, plants, planterX, 6, pb.z, pb.length, 0.82, pb.yaw, 710 + idx, 0.36, 0xfff4d6)
+    // Integrated warm-ash slatted timber bench attached to the deck-facing side
+    b.block(seatX, 6.21, pb.z, 0.5, 0.4, pb.length - 0.08, 0x47423e, steel)
+    for (let k = -2; k <= 2; k++) {
+      b.block(seatX + k * 0.095, 6.46, pb.z, 0.082, 0.068, pb.length, 0xb88b5a, solid)
+    }
+    b.block(seatX + faceSign * 0.24, 6.1, pb.z, 0.04, 0.032, pb.length - 0.24, 0xffe2a8, glow)
+    contact(b, pb.x, 6.008, pb.z, pb.depth + 0.6, pb.length + 0.6)
+  }
+
+  // Bilingual Grand Front / Umekita 2F deck wayfinding totems
+  const totemNorth = umedaFaceMaterial(
+    {
+      jp: 'グランフロント大阪 南館・北館',
+      en: 'GRAND FRONT OSAKA South / North',
+      floor: '2F',
+      arrow: 'up',
+    },
+    0.84,
+    1.76,
+    'grandFront',
+    'Grand Front 2F Deck Totem North',
+  )
+  const totemSouth = umedaFaceMaterial(
+    {
+      jp: 'JR大阪駅・ヨドバシ梅田・うめきた広場',
+      en: 'JR Osaka Station / Yodobashi / Umekita Plaza',
+      badges: ['JR'],
+      arrow: 'up',
+    },
+    0.84,
+    1.76,
+    'grandFront',
+    'Grand Front 2F Deck Totem South',
+  )
+  for (const tm of grandDeckTotems) {
+    b.block(tm.x, 6.08, tm.z, 1.02, 0.16, 0.32, 0x35373b, steel, tm.yaw)
+    b.block(tm.x, 7.22, tm.z, 0.94, 2.28, 0.22, 0x26282c, steel, tm.yaw)
+    b.block(tm.x, 8.37, tm.z, 0.96, 0.04, 0.24, 0xffe2a8, glow, tm.yaw)
+    b.wall(tm.x, 7.28, tm.z + 0.125, 0.84, 1.76, tm.yaw, totemNorth)
+    b.wall(tm.x, 7.28, tm.z - 0.125, 0.84, 1.76, tm.yaw + Math.PI, totemSouth)
+    contact(b, tm.x, 6.008, tm.z, 1.5, 0.9)
   }
   b.finish()
 }

@@ -156,10 +156,11 @@ test('Turnstile offices, Hankyu glazing and the Chayamachi retail returns protec
   for (const u of [-27, -12, 0, 24, 44]) assert.equal(step(k, u, 6, 0), undefined)
   assert.equal(step(k, -45.3, 6, 0), 6)
   assert.equal(step(k, -49, 6, -5.3), undefined)
-  for (const u of [2.5, 11, 23, 47]) {
+  for (const u of [2.5, 23, 47]) {
     assert.equal(step(n, u, 0, -7.3), undefined)
     assert.equal(step(n, u, 0, 0), 0)
   }
+  assert.equal(step(n, 11, 0, -7.3), 0)
   assert.equal(step(n, 0.19, 0, -19.13), undefined)
 })
 

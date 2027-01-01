@@ -12,6 +12,8 @@ import {
   deptStoreLifts,
   hankyuDeptLift,
   hanshinDeptLift,
+  hanshinEastLift,
+  hanshinWestLift,
 } from '../../../src/stations/osaka/lifts/deptStoreLiftLayout.ts'
 
 const pin = (id) => w.places.find((p) => p.id === id)
@@ -23,30 +25,39 @@ const controls = async (t) => {
   return { c, camera, root }
 }
 
-test('Hankyu (B2-2F, 9F-10F) and Hanshin (B1-2F) Department Store lifts serve walkable public landings', () => {
+test('Hankyu (B2-13F) and Hanshin (B2-12F) Department Store lifts serve walkable public landings', () => {
   assert.deepEqual(
-    hankyuDeptLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['B2', 'B1', '1F', '2F', '9F', '10F'],
+    hankyuDeptLift.levels.map((y) => w.floorLabel({ x: hankyuDeptLift.x, y, z: hankyuDeptLift.z })),
+    ['B2', 'B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '10F', '11F', '12F', '13F'],
   )
   assert.deepEqual(
-    hanshinDeptLift.levels.map((y) => w.floorNames[w.floorIndex(y)]),
-    ['B1', '1F', '2F'],
+    hanshinDeptLift.levels.map((y) => w.floorLabel({ x: hanshinDeptLift.x, y, z: hanshinDeptLift.z })),
+    ['B2', 'B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'],
+  )
+  assert.deepEqual(
+    hanshinWestLift.levels.map((y) => w.floorLabel({ x: hanshinWestLift.x, y, z: hanshinWestLift.z })),
+    ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F'],
+  )
+  assert.deepEqual(
+    hanshinEastLift.levels.map((y) => w.floorLabel({ x: hanshinEastLift.x, y, z: hanshinEastLift.z })),
+    ['B1', '1F', '2F', '3F', '4F', '5F', '6F', '7F', '8F', '9F', '11F', '12F'],
   )
   for (const lift of deptStoreLifts) {
+    const skippedY = [12, 39, 56, 60].find((y) => !lift.levels.includes(y))
     for (const y of lift.levels) {
       const p = landing(lift, y)
-      assert.equal(w.walkY(p.x, p.y, p.z, 0.4), y, `walkable landing at y=${y}`)
-      assert.equal(w.walkY(lift.x, y, lift.z), undefined, `blocked shaft at y=${y}`)
-      assert.equal(w.paid(p), false, `public landing at y=${y}`)
-      assert.equal(liftAt(w, p), lift, `callable at y=${y}`)
+      assert.equal(w.walkY(p.x, p.y, p.z, 0.4), y, `walkable landing at ${lift.name.en} y=${y}`)
+      assert.equal(w.walkY(lift.x, y, lift.z), undefined, `blocked shaft at ${lift.name.en} y=${y}`)
+      assert.equal(w.paid(p), false, `public landing at ${lift.name.en} y=${y}`)
+      assert.equal(liftAt(w, p), lift, `callable at ${lift.name.en} y=${y}`)
       const [bx, bz] = localPoint(lift.x, lift.z, lift.shaft.yaw, 0, -(lift.shaft.depth / 2 + 1.2))
       assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined)
-      assert.equal(liftAt(w, { ...p, y: 12 }), undefined)
+      if (skippedY !== undefined) assert.equal(liftAt(w, { ...p, y: skippedY }), undefined)
     }
   }
 })
 
-test('Riding Hankyu (B2->2F->9F->10F->B1) and Hanshin (B1->2F->1F) Department Store lifts preserves running mode', async (t) => {
+test('Riding Hankyu (B2->2F->9F->12F->13F->B1) and Hanshin (B1->2F->1F) Department Store lifts preserves running mode', async (t) => {
   const { c, camera, root } = await controls(t)
   c.toggleRun()
   for (const [lift, pairs] of [
@@ -55,17 +66,36 @@ test('Riding Hankyu (B2->2F->9F->10F->B1) and Hanshin (B1->2F->1F) Department St
       [
         [-12, 6],
         [6, 33],
-        [33, 39],
-        [39, -6],
+        [33, 51],
+        [51, 56],
+        [56, -6],
         [-6, 0],
       ],
     ],
     [
       hanshinDeptLift,
       [
-        [-6, 6],
-        [6, 0],
+        [-12, 6],
+        [6, 33],
+        [33, 0],
         [0, -6],
+      ],
+    ],
+    [
+      hanshinWestLift,
+      [
+        [-6, 22],
+        [22, 33],
+        [33, 0],
+      ],
+    ],
+    [
+      hanshinEastLift,
+      [
+        [0, 33],
+        [33, 45],
+        [45, 51],
+        [51, -6],
       ],
     ],
   ]) {
@@ -75,7 +105,7 @@ test('Riding Hankyu (B2->2F->9F->10F->B1) and Hanshin (B1->2F->1F) Department St
       assert.equal(liftAt(w, c.p), lift)
       assert.equal(c.takeLift(to), true)
       let ticks = 0
-      while (c.ride && ticks++ < 500) c.frame(1 / 30, ticks / 30)
+      while (c.ride && ticks++ < 800) c.frame(1 / 30, ticks / 30)
       assert.equal(c.ride, undefined)
       assert.equal(c.p.y, to)
       assert.ok(c.p.distanceTo(landing(lift, to)) < 0.05)

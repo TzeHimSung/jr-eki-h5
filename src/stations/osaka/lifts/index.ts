@@ -24,7 +24,7 @@ import { herbisLift, herbisLink } from './herbisLiftLayout.ts'
 import { inogateLiftPlan, inogateLifts } from './inogateLiftLayout.ts'
 import { jrLiftPlan, jrLifts } from './jrLiftLayout.ts'
 import { kitteLiftPlan, kitteLifts } from './kitteLiftLayout.ts'
-import { linksLift, linksLiftPlan } from './linksLiftLayout.ts'
+import { linksLiftPlan, linksLifts } from './linksLiftLayout.ts'
 import { lucuaInteriorLifts, lucuaInteriorLiftsPlan } from './lucuaInteriorLiftsLayout.ts'
 import { sanbangaiLift, sanbangaiLiftPlan } from './sanbangaiLiftLayout.ts'
 import { southGateBridgeLift, southGateBridgeLiftPlan } from './southGateBridgeLiftLayout.ts'
@@ -32,6 +32,8 @@ import { southGateLiftU, southGateLiftUPlan } from './southGateLiftULayout.ts'
 import { southLocalLift, southLocalLiftPlan } from './southLocalLiftLayout.ts'
 import { terminalLiftPlan, terminalLifts } from './terminalLiftLayout.ts'
 import { umekitaNorthLiftPlan, umekitaNorthLifts } from './umekitaNorthLiftLayout.ts'
+import { undergroundPublicLiftPlan, undergroundPublicLifts } from './undergroundPublicLiftLayout.ts'
+import { eastLandmarkLiftPlan, eastLandmarkLifts } from './eastLandmarkLiftLayout.ts'
 import { westLiftPlan, westLifts } from './westLiftLayout.ts'
 
 export const commercialPublicLifts = [
@@ -39,7 +41,7 @@ export const commercialPublicLifts = [
   carillonLift,
   cinemaLift,
   ...kitteLifts,
-  linksLift,
+  ...linksLifts,
   sanbangaiLift,
   ...inogateLifts,
   ...ggoLifts,
@@ -53,6 +55,8 @@ export const commercialPublicLifts = [
   ...lucuaInteriorLifts,
   ...daimaruInteriorLifts,
   granviaExpressLift,
+  ...undergroundPublicLifts,
+  ...eastLandmarkLifts,
 ]
 
 export const commercialPublicLiftPlans = [
@@ -74,6 +78,8 @@ export const commercialPublicLiftPlans = [
   lucuaInteriorLiftsPlan,
   ...daimaruInteriorLiftPlans,
   granviaExpressLiftPlan,
+  undergroundPublicLiftPlan,
+  eastLandmarkLiftPlan,
 ]
 
 export const paidStationLiftPlans = [westLiftPlan, bridgeLiftPlan]

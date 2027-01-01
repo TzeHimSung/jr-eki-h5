@@ -227,7 +227,14 @@ g.passage(
 )
 g.lane(0, 122.4, 59.94, 91, 59.94, 5)
 g.lane(6, 65, 117, 133, 124, 8)
-g.lane(6, 162, 119, 192, 56, 7)
+// Valid bidirectional crowd lanes along the true East Elevated Skywalk centerlines
+// and Hanshin / Hankyu 2F branches (replacing the off-floor diagonal lane).
+g.lane(6, 158.0, 123.0, 171.4, 59.5, 12)
+g.lane(6, 161.5, 61.3, 196.0, 53.1, 8)
+g.lane(6, 139.5, 124.4, 181.5, 122.9, 8)
+g.lane(6, 124.8, 177.5, 135.8, 126.5, 10)
+g.lane(6, 153.2, 73.1, 159.5, 62.7, 4)
+g.lane(6, 139.5, 123.5, 155.5, 126.6, 4)
 g.pin(
   0,
   83,

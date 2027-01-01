@@ -40,7 +40,8 @@ test('Between Carillon and the atrium, the ground, shop aisles, elevated passage
     [0, -85, 20, 108],
     [0, -75.38, 19, 107],
     [0, -65, 19, 118],
-    [6, -88, 15, 99],
+    [6, -88, 15, 39],
+    [6, -84.8, 41.5, 99],
     [6, -75.86, 20, 98],
   ]) {
     for (let x = start; x <= end; x += 0.17) assert.equal(world.walkY(x, y, z, 0.37), y, [x, y, z].join())
@@ -96,7 +97,8 @@ test('The public 2F passage runs outside the north shop backs. The CLANE return 
   ])
   const outside = rows.find((r) => names(r).includes('lululemon'))
   assert.ok(outside && outside.x1 < 45 && outside.z1 < -95)
-  assert.equal(world.walkY(99, 6, -99), 6, 'Carillon-facing east apron is not a fashion store')
+  assert.equal(world.walkY(99, 6, -85.0), 6, 'Carillon-facing east connecting walkway stays open')
+  assert.equal(world.walkY(99, 6, -99), undefined, 'Open air north of real 2F connecting walkway')
   for (const z of [-83, -78.3, -74, -68.2]) assert.equal(world.walkY(19.23, 6, z, 0.3), 6)
 })
 

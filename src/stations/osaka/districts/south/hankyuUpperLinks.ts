@@ -49,8 +49,8 @@ export const HANKYU_9F_CAMERA_CLEAR = 4.25 // for cameraCeilings.ts room(..., 33
 export const HANKYU_10F_CEIL_LOCAL_Y = 4.8
 export const HANKYU_10F_CEIL_Y = HANKYU_10F_Y + HANKYU_10F_CEIL_LOCAL_Y // 43.8
 export const HANKYU_10F_CAMERA_CLEAR = 4.25 // for cameraCeilings.ts room(..., 39, 4.25, 44.6, ...)
-export const HANKYU_ATRIUM_ROOF_Y = 50.0 // 17 m above 9F, flat ivory ceiling (14.22 m below podium roof 64.22 m)
-export const HANKYU_ATRIUM_COVE_Y = 49.4 // warm perimeter indirect ceiling cove
+export const HANKYU_ATRIUM_ROOF_Y = 55.6 // 22.6 m above 9F, 4-storey ivory ceiling (cleanly under 13F y = 56.0 slab)
+export const HANKYU_ATRIUM_COVE_Y = 55.0 // warm perimeter indirect ceiling cove
 
 // Shared building frame & local <-> world coordinate helpers
 export const hankyuSite: Site = arcade
@@ -116,9 +116,9 @@ export function inHankyuUpperOutline(x: number, z: number): boolean {
   return inRing(hankyuUpperOutline, x, z)
 }
 
-// Central Festival Plaza (祝祭広場) double-height atrium void (28 m x 48 m = 1,344 m^2).
-// Cut out of the 10F floor slab in Stage 2 tools.ts (`if (y === 39) cuts.push([HANKYU_ATRIUM_VOID])`)
-// and skipped by 9F/10F ceiling tiles so visitors look straight up to the 50 m atrium roof.
+// Central Festival Plaza (祝祭広場) 4-storey atrium void (28 m x 48 m = 1,344 m^2).
+// Cut out of the 10F/11F/12F floor slabs in tools.ts (`if (y === 39 || y === 45 || y === 51) cuts.push([HANKYU_ATRIUM_VOID])`)
+// and skipped by 9F–12F ceiling tiles so visitors look straight up to the 55.6 m atrium roof.
 export const HANKYU_ATRIUM_VOID_BOX_UV: LocalBox = { u0: -39.0, u1: -11.0, v0: 38.0, v1: 86.0 }
 export const HANKYU_ATRIUM_VOID_UV: readonly Point[] = localBoxRingUV(HANKYU_ATRIUM_VOID_BOX_UV)
 export const HANKYU_ATRIUM_VOID: Point[] = HANKYU_ATRIUM_VOID_UV.map(([u, v]) => hankyuLocal(u, v))

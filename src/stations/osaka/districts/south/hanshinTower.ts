@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
 import { towerBase } from './hanshinLayout.ts'
+import { HANSHIN_12F_ROOF_OUTLINE, HANSHIN_2F_CEIL_CUTS } from './hanshinUpperCore.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
@@ -13,12 +14,16 @@ const porcelain = new T.MeshStandardMaterial({
   roughness: 0.53,
   side: T.DoubleSide,
 })
+const facadeGlass = glass.clone()
+facadeGlass.opacity = 0.24
+facadeGlass.side = T.DoubleSide
+facadeGlass.userData = { ...glass.userData, glazing: true }
 const ivory = 0xd7d7cb,
   bronze = 0x9d8160,
   frame = 0x383d47
 const storeys = 8,
   base = 11.82,
-  roofHeight = 53.82
+  roofHeight = 50.95
 const floor = (roofHeight - base) / storeys
 
 // Folded aluminium petals meet the reveal on the following floor. The
@@ -41,9 +46,12 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b = new Batch(group),
     near = new Batch(group)
   const blade = fold()
-  const soffit = new T.ShapeGeometry(new T.Shape(towerBase.map(([x, z]) => new T.Vector2(x, -z))))
+  const soffitShape = new T.Shape(towerBase.map(([x, z]) => new T.Vector2(x, -z)))
+  for (const cut of HANSHIN_2F_CEIL_CUTS) {
+    soffitShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+  }
+  const soffit = new T.ShapeGeometry(soffitShape)
   b.block(0, 11.383, 0, 1, 1, 1, 0xf1e4d0, porcelain, 0, -Math.PI / 2, 0, soffit)
-  const panes = [4, 8, 14].map((n) => glazedStrip(n * 331, 0x252f38, true, storeys, n))
   wallRuns(towerBase, (x, z, a, length, i) => {
     const visible = i < 16
     const n = Math.max(1, Math.round(length / (visible ? 3.62 : 4.28)))
@@ -66,7 +74,7 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
     for (let j = 0; j < parts; j++) {
       const [X, Z] = at(((j + 0.5 - parts / 2) * length) / parts, -0.38)
       const w = length / parts
-      b.wall(X, (base + roofHeight) / 2, Z, w + 0.94, roofHeight - base, a, panes[w > 14 ? 2 : w > 7 ? 1 : 0])
+      b.wall(X, (base + roofHeight) / 2, Z, w, roofHeight - base, a, facadeGlass, 0x7c9cad)
     }
     framePiece(0, base - 0.313, 0, length + 0.49, 0.94, 0.944, 0x61574d, steel)
     framePiece(0, base - 0.793, 0.399, length + 0.27, 0.047, 0.166, 0xffe2a4, glow)
@@ -136,20 +144,21 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
     framePiece(0, roofHeight + 0.87, 0.08, length + 0.041, 1.415, 0.094, 0x71999e, glass)
     framePiece(0, roofHeight + 1.62, 0.09, length + 0.176, 0.088, 0.147, frame, steel)
   })
-  roof(b, towerBase, roofHeight + 0.28, 0x918779)
-  for (let j = 0; j < 6; j++)
-    planter(
-      b,
-      kit,
-      130 + j * 0.56,
-      roofHeight + 0.29,
-      217.61 + j * 18.6,
-      11.7,
-      2.38,
-      Math.PI / 2,
-      71 + j,
-      0.79,
-    )
+  // Cut the walkable 12F rooftop plaza out of the base roof deck so hanshinUpperArt.ts
+  // renders the wood-plastic plaza deck at y=51 without any coplanar overlap, while
+  // still capping the NW office shaft base and outer perimeter coping ledge.
+  const roofShape = new T.Shape(towerBase.map(([x, z]) => new T.Vector2(x, -z)))
+  roofShape.holes.push(new T.Path([...HANSHIN_12F_ROOF_OUTLINE].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+  b.block(0, roofHeight, 0, 1, 1, 1, 0x918779, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(roofShape))
+  // Keep decorative rooftop perimeter planters strictly outside HANSHIN_12F_ROOF_OUTLINE (south apron).
+  for (const [j, [px, pz]] of (
+    [
+      [138.0, 329.5],
+      [150.0, 331.8],
+    ] as const
+  ).entries()) {
+    planter(b, kit, px, roofHeight + 0.01, pz, 5.0, 1.8, 0, 71 + j, 0.72)
+  }
   const logo = canvas(1024, 648, (c) => {
     c.fillStyle = '#fafcf7'
     c.fillRect(0, 0, 1024, 648)
@@ -179,34 +188,42 @@ const office: Point[] = [
   [98.26, 237.83],
   [21.45, 237.57],
 ]
+// 11F Umeda South Hall auditorium volume strictly south of HANSHIN_11F_OUTLINE (z >= 276.8)
+// and capped at y = 50.90 so it supports the south half of the 12F rooftop plaza without
+// protruding through y = 51 or sealing the 11F east transfer foyer.
 const hall: Point[] = [
-  [107.87, 218.4],
-  [136.86, 218.91],
-  [155.42, 273.26],
-  [161.14, 301.96],
-  [124.8, 306.8],
-  [124.01, 232.1],
-  [107.87, 229.11],
+  [122.4, 276.8],
+  [157.8, 276.8],
+  [165.4, 302.5],
+  [160.2, 322.8],
+  [122.4, 321.0],
 ]
 export function hanshinTower(root: T.Group, scene: T.Scene) {
   plantedFacade(root, greeneryKit(scene))
   const b = new Batch(root)
-  const lecture = glazedStrip(9248, 0x1e302f, true, 2, 14)
+  const lecture = glazedStrip(9248, 0x1e302f, true, 1, 14)
+  const hallBottom = 44.8,
+    hallTop = 50.9
+  const hallH = hallTop - hallBottom
+  const hallMid = (hallBottom + hallTop) / 2
   wallRuns(hall, (x, z, yaw, w) => {
     const d = Math.sin(yaw),
       v = Math.cos(yaw)
-    b.wall(x, 60.53, z, w + 0.136, 12.62, yaw, lecture)
-    b.block(x, 67.21, z, w + 0.19, 1.26, 0.62, ivory, porcelain, yaw)
+    b.wall(x, hallMid, z, w + 0.08, hallH - 0.14, yaw, lecture)
+    b.block(x, hallTop - 0.34, z, w + 0.16, 0.56, 0.54, ivory, porcelain, yaw)
     for (let a = 0.322; a < w; a += 1.43) {
       const t = a - w / 2
-      b.block(x + v * t, 60.67, z - d * t, 0.183, 12.89, 0.35, bronze, steel, yaw)
+      b.block(x + v * t, hallMid, z - d * t, 0.183, hallH - 0.06, 0.35, bronze, steel, yaw)
     }
   })
-  roof(b, hall, 67.77, frame)
+  roof(b, hall, hallTop, frame)
   const lobby = glazedStrip(444, 0x252826, true, 2, 13)
   const windows = glazedStrip(882, 0x23354b, false, 26, 28)
   const top = 184.564,
-    base = 66.441
+    base = 66.441,
+    lobbyBottom = 50.96
+  const lobbyH = base - lobbyBottom
+  const lobbyMid = (lobbyBottom + base) / 2
   windows.color.multiplyScalar(0.86)
   wallRuns(office, (x, z, yaw, w) => {
     const n = Math.max(1, Math.round(w / 1.83))
@@ -214,7 +231,7 @@ export function hanshinTower(root: T.Group, scene: T.Scene) {
     for (let i = 0; i < parts; i++) {
       const t = ((i + 0.5 - parts / 2) * w) / parts
       const [u, v] = localPoint(x, z, yaw, t, 0)
-      b.wall(u, 60.178, v, w / parts + 0.112, 12.525, yaw, lobby)
+      b.wall(u, lobbyMid, v, w / parts + 0.112, lobbyH, yaw, lobby)
       b.wall(u, (top + base) / 2, v, w / parts + 0.1, top - base, yaw, windows)
     }
     for (let k = 0; k <= 26; k++) {
@@ -227,10 +244,10 @@ export function hanshinTower(root: T.Group, scene: T.Scene) {
       const [a, c] = localPoint(x, z, yaw, u, 0.15)
       b.block(
         a,
-        119.3,
+        117.825,
         c,
         j % 4 ? 0.144 : 0.31,
-        130.74,
+        133.69,
         j % 4 ? 0.281 : 0.713,
         j % 4 ? 0x94a1a1 : 0xb6c2bd,
         steel,
@@ -240,7 +257,8 @@ export function hanshinTower(root: T.Group, scene: T.Scene) {
     }
     b.block(x, 186.02, z, w + 0.038, 3.02, 0.15, 0x5b7788, sheet, yaw)
     b.block(x, 187.64, z, w + 0.219, 0.171, 0.274, 0xe4f2ff, glow, yaw)
-    b.block(x, 54.32, z, w + 0.13, 0.152, 0.321, warm, glow, yaw)
+    b.block(x, 51.02, z, w + 0.16, 0.14, 0.36, frame, steel, yaw)
+    b.block(x, 51.2, z, w + 0.13, 0.152, 0.321, warm, glow, yaw)
   })
   roof(b, office, 187.684, 0x414c58)
   b.block(59.8, 188.27, 212.8, 47.6, 1.26, 18.16, 0x7c8a94, steel)

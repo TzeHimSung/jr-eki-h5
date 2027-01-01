@@ -99,7 +99,7 @@ test('10F atrium void is open/unwalkable at y=39 while 9F/10F stay >= 2.0 m insi
   for (const [u, v] of [
     [-25, 36], // north (top of grand stair)
     [-25, 90], // south promenade
-    [-42.5, 70], // west balcony
+    [-42.5, 62], // west balcony (north of 10F->11F west escalator)
     [-8.5, 66], // east balcony
   ]) {
     const [x, z] = hankyuLocal(u, v)
@@ -183,7 +183,7 @@ test('Grand Staircase, paired escalators and non-door lift rejections work physi
     assert.equal(liftAt(w, { x: bx, y, z: bz }), undefined, `non-door side must reject call at y=${y}`)
   }
   const door9 = landing(hankyuDeptLift, HANKYU_9F_Y)
-  assert.equal(liftAt(w, { ...door9, y: 12 }), undefined)
+  assert.equal(liftAt(w, { ...door9, y: 60 }), undefined)
 
   for (const [from, to] of [
     [6, HANKYU_9F_Y],

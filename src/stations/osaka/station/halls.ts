@@ -13,9 +13,9 @@ import {
   label,
   contact,
 } from '../../../core/art.ts'
-import { umedaHangingSign } from '../signage/index.ts'
-import { areas, gates, ramps, onRamp, boundary, enclosure, type Pos } from '../world.ts'
-import { beltCenter, beltDirections, contains, rampPoint, localPoint, type Point } from '../../../core/world.ts'
+import { umedaHangingSign, umedaFaceMaterial, signMaterial } from '../signage/index.ts'
+import { areas, gates, ramps, onRamp, boundary, enclosure, paid, type Pos } from '../world.ts'
+import { along, across, beltCenter, beltDirections, contains, rampPoint, localPoint, runAtRise, type Point, type Ramp } from '../../../core/world.ts'
 import { westWaiting, westHallBacking } from './jrWestHall.ts'
 import { jrPassages, liner } from './jrPassages.ts'
 import { bridgeCafe } from './bridgeCafe.ts'
@@ -27,7 +27,7 @@ import { midoBeltArt } from './midoBelts.ts'
 import { ekiGuidance } from '../districts/station/ekiMarchePublic.ts'
 import { groundServicesArt } from './groundServicesArt.ts'
 import { midoLandingArt } from './midoLanding.ts'
-import { midoLanding } from './midoLandingLayout.ts'
+import { midoLanding, bankOf } from './midoLandingLayout.ts'
 import { midoExits } from './midoExits.ts'
 import { jrStands } from './jrStands.ts'
 import { jrMedia } from '../signage/jrMedia.ts'
@@ -56,9 +56,9 @@ import { umekitaExitArt } from './umekitaExitArt.ts'
 import type { ExhibitCue } from '../../../core/exhibit.ts'
 import { m2AmenitiesArt } from './m2AmenitiesArt.ts'
 import { crostEntrances, sakuraLanding } from '../districts/underground/crostLayout.ts'
-import { bridgeGuidance, transferGuidance } from './skyCorridorLayout.ts'
+import { atriumWell, bridgeGuidance, transferGuidance } from './skyCorridorLayout.ts'
 import { bridgeAisle, centralBanks, westAisle, westBanks } from './platformAccess.ts'
-import { m2Guidance, mezzanineY, mezzanine as jrMezzanine } from './jrMezzanine.ts'
+import { centralHall, loopArm, m2Guidance, mezzanineY, mezzanine as jrMezzanine, sakuraHall } from './jrMezzanine.ts'
 
 function cardDecal() {
   const map = canvas(384, 464, (c) => {
@@ -376,6 +376,237 @@ const westBalustrade = glass.clone()
 westBalustrade.opacity = 0.17
 westBalustrade.metalness = 0.16
 
+type TileBox = { x0: number; x1: number; z0: number; z1: number }
+type ObliqueCut = { r: Ramp; t0: number; t1: number; hw: number }
+
+function subtractBox(box: TileBox, cut: TileBox): TileBox[] {
+  if (box.x1 <= cut.x0 + 0.01 || box.x0 >= cut.x1 - 0.01 || box.z1 <= cut.z0 + 0.01 || box.z0 >= cut.z1 - 0.01) {
+    return [box]
+  }
+  const out: TileBox[] = []
+  if (box.x0 < cut.x0 - 0.01) out.push({ x0: box.x0, x1: cut.x0, z0: box.z0, z1: box.z1 })
+  if (box.x1 > cut.x1 + 0.01) out.push({ x0: cut.x1, x1: box.x1, z0: box.z0, z1: box.z1 })
+  const mx0 = Math.max(box.x0, cut.x0)
+  const mx1 = Math.min(box.x1, cut.x1)
+  if (mx1 - mx0 > 0.02) {
+    if (box.z0 < cut.z0 - 0.01) out.push({ x0: mx0, x1: mx1, z0: box.z0, z1: cut.z0 })
+    if (box.z1 > cut.z1 + 0.01) out.push({ x0: mx0, x1: mx1, z0: cut.z1, z1: box.z1 })
+  }
+  return out
+}
+
+function inObliqueCut(cut: ObliqueCut, u: number, v: number) {
+  const t = along(cut.r, u, v)
+  return t >= cut.t0 && t <= cut.t1 && Math.abs(across(cut.r, u, v)) <= cut.hw
+}
+
+function clipOblique(
+  pieces: TileBox[],
+  cuts: readonly ObliqueCut[],
+  cx: number,
+  cz: number,
+  rot: number,
+): TileBox[] {
+  if (!cuts.length) return pieces
+  const out: TileBox[] = []
+  const visit = (box: TileBox) => {
+    const w = box.x1 - box.x0
+    const d = box.z1 - box.z0
+    if (w < 0.04 || d < 0.04) return
+    const mx = (box.x0 + box.x1) * 0.5
+    const mz = (box.z0 + box.z1) * 0.5
+    const pts = [
+      localPoint(cx, cz, rot, box.x0, box.z0),
+      localPoint(cx, cz, rot, box.x1, box.z0),
+      localPoint(cx, cz, rot, box.x1, box.z1),
+      localPoint(cx, cz, rot, box.x0, box.z1),
+      localPoint(cx, cz, rot, mx, mz),
+    ]
+    let anyHit = false
+    let allHit = true
+    for (const [u, v] of pts) {
+      const hit = cuts.some((c) => inObliqueCut(c, u, v))
+      if (hit) anyHit = true
+      else allHit = false
+    }
+    if (!anyHit) {
+      out.push(box)
+      return
+    }
+    if (allHit || (w <= 0.34 && d <= 0.34)) return
+    if (w >= d) {
+      visit({ x0: box.x0, x1: mx, z0: box.z0, z1: box.z1 })
+      visit({ x0: mx, x1: box.x1, z0: box.z0, z1: box.z1 })
+    } else {
+      visit({ x0: box.x0, x1: box.x1, z0: box.z0, z1: mz })
+      visit({ x0: box.x0, x1: box.x1, z0: mz, z1: box.z1 })
+    }
+  }
+  for (const p of pieces) visit(p)
+  return out
+}
+
+type B1HallZone = 'sakuraWest' | 'sakuraY11' | 'midoExit8'
+
+function b1PosterMaterial(key: string, titleJp: string, titleEn: string, subEn: string, bgA: string, bgB: string, accent: string) {
+  return signMaterial(
+    key,
+    2.56,
+    1.44,
+    (c, w, h) => {
+      const grad = c.createLinearGradient(0, 0, w, h)
+      grad.addColorStop(0, bgA)
+      grad.addColorStop(1, bgB)
+      c.fillStyle = grad
+      c.fillRect(0, 0, w, h)
+      c.fillStyle = accent
+      c.fillRect(0, 0, w, 10)
+      c.fillRect(0, h - 10, w, 10)
+      c.strokeStyle = accent + '88'
+      c.lineWidth = 3
+      c.strokeRect(18, 22, w - 36, h - 44)
+      c.fillStyle = accent + '26'
+      c.beginPath()
+      c.arc(w * 0.84, h * 0.48, h * 0.36, 0, Math.PI * 2)
+      c.fill()
+      label(c, 'OSAKA STATION CITY · UMEDA B1', 40, h * 0.24, h * 0.1, accent, 720, 'left', w - 80)
+      label(c, titleJp, 40, h * 0.52, h * 0.2, '#ffffff', 820, 'left', w - 90)
+      label(c, titleEn, 40, h * 0.74, h * 0.115, '#e8edf5', 660, 'left', w - 90)
+      label(c, subEn, 40, h * 0.88, h * 0.082, '#c8d2e0', 540, 'left', w - 90)
+    },
+    {
+      pxPerMeter: 200,
+      maxW: 512,
+      maxH: 288,
+      lit: true,
+      name: `B1 transfer poster ${key}`,
+      theme: 'osc',
+      texts: [titleJp, titleEn],
+      role: 'b1-transfer-poster',
+    },
+  )
+}
+
+function b1TransferMaterials(zone: B1HallZone): T.Material[] {
+  const posterA = b1PosterMaterial(
+    'b1-transfer-osc-winter',
+    '大阪ステーションシティ 地下連絡通路',
+    'OSAKA STATION CITY · UMEDA UNDERGROUND',
+    'JR OSAKA STA. · KITTE OSAKA · NISHI-UMEDA · UMEDA',
+    '#1b2638',
+    '#2d4363',
+    '#e3bd74',
+  )
+  const posterB = b1PosterMaterial(
+    'b1-transfer-kansai-rail',
+    'JR西日本 · 関西エリア広域アクセス',
+    'JR-WEST REGIONAL & AIRPORT EXPRESS',
+    'KYOTO · KOBE · NARA · KANSAI AIRPORT (HARUKA)',
+    '#182e3b',
+    '#285168',
+    '#6cc6e8',
+  )
+  if (zone === 'sakuraWest') {
+    const way = umedaFaceMaterial(
+      {
+        jp: '桜橋口 · CROST大阪 · KITTE大阪 · 西梅田',
+        en: 'JR Sakurabashi Gate · CROST · KITTE Osaka · Nishi-Umeda',
+        badges: ['JR', 'Y11'],
+        floor: 'B1',
+        align: 'center',
+      },
+      2.56,
+      1.44,
+      'umedaTransit',
+      'B1 Sakurabashi-West wayfinding bay',
+    )
+    return [way, posterA, way, posterB]
+  }
+  if (zone === 'sakuraY11') {
+    const way = umedaFaceMaterial(
+      {
+        jp: '四つ橋線 西梅田駅 · ハービス · JR大阪駅',
+        en: 'Yotsubashi Line Nishi-Umeda · HERBIS · JR Osaka Sta.',
+        badges: ['Y11', 'JR'],
+        floor: 'B1',
+        align: 'center',
+      },
+      2.56,
+      1.44,
+      'umedaTransit',
+      'B1 Sakurabashi-Y11 wayfinding bay',
+    )
+    return [way, posterB, way, posterA]
+  }
+  const way = umedaFaceMaterial(
+    {
+      jp: '御堂筋線 梅田駅 · 8号出口 · JR御堂筋南口',
+      en: 'Midosuji Line Umeda · Exit 8 · JR Midosuji South / Bus',
+      badges: ['M16', 'JR', 'BUS'],
+      floor: 'B1',
+      align: 'center',
+    },
+    2.56,
+    1.44,
+    'umedaTransit',
+    'B1 Midosuji Exit 8 wayfinding bay',
+  )
+  return [way, posterA]
+}
+
+function b1TransferWall(
+  b: Batch,
+  y: number,
+  H: number,
+  x: number,
+  z: number,
+  X: number,
+  Z: number,
+  angle: number,
+  mats: readonly T.Material[],
+) {
+  const length = Math.hypot(X - x, Z - z)
+  if (length < 0.25) return
+  const midX = (x + X) * 0.5
+  const midZ = (z + Z) * 0.5
+  const nx = -Math.sin(angle)
+  const nz = -Math.cos(angle)
+  const { honedMarble, flamedGranite, paintedSteel, architecturalWood } = jrPbr()
+
+  // Layered stone wall: dark flamed-granite dado + stainless chair-rail + honed-marble upper + charcoal cove fascia
+  b.block(midX, y + 2.5, midZ, length, 2.8, 0.14, 0xe6e0d4, honedMarble, angle)
+  b.block(midX, y + 0.535, midZ, length, 1.05, 0.152, 0x5a5856, flamedGranite, angle)
+  b.block(midX, y + 0.08, midZ, length, 0.16, 0.164, 0x2d3035, steel, angle)
+  b.block(midX, y + 1.075, midZ, length, 0.05, 0.168, 0x8c877c, steel, angle)
+  b.block(midX, y + H - 0.21, midZ, length, 0.42, 0.156, 0x3a3d42, paintedSteel, angle)
+  b.block(midX + nx * 0.082, y + H - 0.44, midZ + nz * 0.082, Math.max(0.1, length - 0.08), 0.04, 0.024, 0xfff1d6, glow, angle)
+
+  const usable = length - 0.48
+  if (usable < 0.2) return
+  const bays = Math.max(1, Math.round(usable / 6))
+  const step = usable / bays
+  const ux = (X - x) / length
+  const uz = (Z - z) / length
+  for (let i = 0; i <= bays; i++) {
+    const alongPos = 0.24 + i * step
+    const px = x + ux * alongPos
+    const pz = z + uz * alongPos
+    // Rhythmic stone pilasters with warm oak vertical inlay strictly inset within [0, length] and flush (<= 0.114 m inward)
+    b.block(px + nx * 0.088, y + H * 0.5, pz + nz * 0.088, 0.42, H - 0.04, 0.036, 0xd8d1c5, honedMarble, angle)
+    b.block(px + nx * 0.09, y + 0.535, pz + nz * 0.09, 0.46, 1.05, 0.04, 0x454442, flamedGranite, angle)
+    b.block(px + nx * 0.11, y + 2.48, pz + nz * 0.11, 0.14, 2.66, 0.008, 0xb68d5d, architecturalWood, angle)
+    if (i === bays || step < 4.4 || length < 5.4) continue
+    // Backlit transit wayfinding / poster lightbox centered inside each wide architectural bay
+    const bx = x + ux * (alongPos + 0.5 * step)
+    const bz = z + uz * (alongPos + 0.5 * step)
+    const by = y + 2.34
+    b.block(bx + nx * 0.086, by, bz + nz * 0.086, 2.68, 1.56, 0.032, 0x25282e, steel, angle)
+    for (const sy of [-0.79, 0.79])
+      b.block(bx + nx * 0.098, by + sy, bz + nz * 0.098, 2.64, 0.022, 0.012, 0xffefd2, glow, angle)
+    b.wall(bx + nx * 0.108, by, bz + nz * 0.108, 2.56, 1.44, angle + Math.PI, mats[i % mats.length])
+  }
+}
+
 // Use the exposed run only: the two ends open onto INOGATE and KITTE.
 function westColonnade(b: Batch, edge: number, z0: number, z1: number, top: number) {
   const x = edge - 0.05, span = z1 - z0, mid = (z0 + z1) / 2
@@ -443,6 +674,12 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     panel = jrPanels(scene)
   const groups: { group: T.Group; x: number; y: number; z: number; r: number; west: boolean }[] = []
   const mezzanine = areas.filter((a) => a.y === 3 && a.paid)
+  const m2OwnedCeilings = [sakuraHall, centralHall, loopArm]
+  const b1WallMats: Record<B1HallZone, T.Material[]> = {
+    sakuraWest: b1TransferMaterials('sakuraWest'),
+    sakuraY11: b1TransferMaterials('sakuraY11'),
+    midoExit8: b1TransferMaterials('midoExit8'),
+  }
   for (const a of areas) {
     if (a === linkHall || !['paid', 'hall', 'underground'].includes(a.style)) continue
     const { y } = a,
@@ -454,9 +691,19 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       b = new Batch(g)
     const west = y === 0 && !!a.paid && contains(a, westBank.to.x, westBank.to.z)
     const westPlaza = y === 0 && a.x0 === -232 && a.z0 === -60
-    const sakuraHall = y === 0 && a.x1 === -122 && a.z0 === -60
+    const sakuraHall1f = y === 0 && a.x1 === -122 && a.z0 === -60
+    const b1Zone: B1HallZone | undefined =
+      y !== -6
+        ? undefined
+        : a.x0 === -189 && a.x1 === -91 && a.z0 === 96 && a.z1 === 118
+          ? 'sakuraWest'
+          : a.x0 === -115 && a.x1 === -91 && a.z0 === 100 && a.z1 === 256
+            ? 'sakuraY11'
+            : a.x0 === 124 && a.x1 === 167 && a.z0 === 43 && a.z1 === 60
+              ? 'midoExit8'
+              : undefined
     if (westPlaza) g.name = 'West Gate plaza'
-    if (sakuraHall) g.name = 'Sakurabashi outer hall'
+    if (sakuraHall1f) g.name = 'Sakurabashi outer hall'
     groups.push({ group: g, x: cx, y, z: cz, west, r: Math.hypot(w, d) / 2 })
     scene.add(g)
     const H = enclosure(a)!.height
@@ -472,6 +719,17 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
       }
       if (y === 3 && a.z0 >= -58) {
         liner(b, midX, midZ, length, angle)
+        return
+      }
+      if (b1Zone) {
+        // Deduplicate the shared x=-91 wall on z∈[100,118] already owned by B1 Sakurabashi-West.
+        if (b1Zone === 'sakuraY11' && Math.abs(midX + 91) < 0.25 && x === X) {
+          const zLo = Math.max(Math.min(z, Z), 118)
+          const zHi = Math.max(z, Z)
+          if (zHi - zLo > 0.25) b1TransferWall(b, y, H, x, zLo, X, zHi, angle, b1WallMats[b1Zone])
+          return
+        }
+        b1TransferWall(b, y, H, x, z, X, Z, angle, b1WallMats[b1Zone])
         return
       }
       b.block(
@@ -510,44 +768,150 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
     const width = a.ring ? Math.hypot(next[0] - first[0], next[1] - first[1]) : w
     const depth = a.ring ? Math.hypot(other[0] - next[0], other[1] - next[1]) : d
     if (a.ring) roof.rotation.y = Math.atan2(first[1] - next[1], next[0] - first[0])
+    const rot = roof.rotation.y
     const nx = Math.ceil(width / 3),
       nz = Math.ceil(depth / 4),
       sx = width / nx,
       sz = depth / nz
-    if (!enclosure(a)!.atrium && !midoLanding.areas.includes(a))
+    const hasOwnM2Ceiling =
+      y === 3 &&
+      m2OwnedCeilings.some((m) => m.x0 === a.x0 && m.x1 === a.x1 && m.z0 === a.z0 && m.z1 === a.z1)
+    if (!enclosure(a)!.atrium && !midoLanding.areas.includes(a) && !hasOwnM2Ceiling) {
+      const axisCuts: TileBox[] = []
+      const obliqueCuts: ObliqueCut[] = []
+      const hasAtriumWell =
+        y === 0 &&
+        !a.ring &&
+        a.x1 > atriumWell.x0 &&
+        a.x0 < atriumWell.x1 &&
+        a.z1 > atriumWell.z0 &&
+        a.z0 < atriumWell.z1
+      if (hasAtriumWell) {
+        axisCuts.push({
+          x0: atriumWell.x0 - cx,
+          x1: atriumWell.x1 - cx,
+          z0: atriumWell.z0 - cz,
+          z1: atriumWell.z1 - cz,
+        })
+        // Crisp perimeter bulkhead sealing the 1F->2F plenum around the exact atriumWell edge
+        const wellZ0 = Math.max(a.z0, atriumWell.z0)
+        const wellZ1 = Math.min(a.z1, atriumWell.z1)
+        const wellD = wellZ1 - wellZ0
+        const wellZ = (wellZ0 + wellZ1) * 0.5 - cz
+        const wellX = (atriumWell.x0 + atriumWell.x1) * 0.5 - cx
+        const wellW = atriumWell.x1 - atriumWell.x0
+        const bhH = 5.96 - (top - 0.06)
+        const bhY = (top - 0.06 + 5.96) * 0.5
+        if (wellD > 0.1) {
+          for (const side of [-1, 1]) {
+            const bx = (side < 0 ? atriumWell.x0 - 0.04 : atriumWell.x1 + 0.04) - cx
+            lights.block(bx, bhY, wellZ, 0.08, bhH, wellD + 0.08, 0xeae5db, paintedSteel)
+            lights.block(bx, top - 0.03, wellZ, 0.12, 0.08, wellD + 0.12, 0x57544f, steel)
+          }
+        }
+        if (atriumWell.z1 <= a.z1 + 0.01 && atriumWell.z1 >= a.z0 - 0.01) {
+          const bz = atriumWell.z1 + 0.04 - cz
+          lights.block(wellX, bhY, bz, wellW + 0.16, bhH, 0.08, 0xeae5db, paintedSteel)
+          lights.block(wellX, top - 0.03, bz, wellW + 0.2, 0.08, 0.12, 0x57544f, steel)
+        }
+      }
+      for (const r of ramps) {
+        if (r.from.y > y || r.to.y <= y) continue
+        if ((y === 0 || y === -6) && paid(r.from) !== !!a.paid) continue
+        const rx0 = Math.min(r.from.x, r.to.x) - r.w - 0.2
+        const rx1 = Math.max(r.from.x, r.to.x) + r.w + 0.2
+        const rz0 = Math.min(r.from.z, r.to.z) - r.w - 0.2
+        const rz1 = Math.max(r.from.z, r.to.z) + r.w + 0.2
+        if (rx1 < a.x0 || rx0 > a.x1 || rz1 < a.z0 || rz0 > a.z1) continue
+        const fullWell = r.from.y === 0 && r.to.y === 3 && bankOf.has(r)
+        const t0 = fullWell ? -0.05 : runAtRise(r, Math.max(0, top - 2.35 - r.from.y))
+        const t1 = r.length + 0.05
+        if (t0 >= t1) continue
+        const hw = r.w + 0.06
+        const [ldx, ldz] = localPoint(0, 0, -rot, r.dx, r.dz)
+        if (Math.abs(ldx) < 0.02 || Math.abs(ldz) < 0.02) {
+          const corners = [
+            rampPoint(r, t0, -hw),
+            rampPoint(r, t0, hw),
+            rampPoint(r, t1, -hw),
+            rampPoint(r, t1, hw),
+          ].map((p) => localPoint(0, 0, -rot, p.x - cx, p.z - cz))
+          axisCuts.push({
+            x0: Math.min(...corners.map((c) => c[0])),
+            x1: Math.max(...corners.map((c) => c[0])),
+            z0: Math.min(...corners.map((c) => c[1])),
+            z1: Math.max(...corners.map((c) => c[1])),
+          })
+        } else {
+          obliqueCuts.push({ r, t0, t1, hw })
+        }
+      }
       for (let i = 0; i < nx; i++)
         for (let j = 0; j < nz; j++) {
           const x = -width / 2 + (i + 0.5) * sx,
             z = -depth / 2 + (j + 0.5) * sz
-          const [u, v] = localPoint(cx, cz, roof.rotation.y, x, z)
-          // The north-south INOGATE escalator is outside the west edge.
-          // Use the actual half-tile width there, not the longer Z radius.
-          if (ramps.some((r) => r.from.y <= y && r.to.y > y &&
-            onRamp(r, u, v, 2.02) && !(westPlaza && !r.dx && r.from.x + r.w < u - sx / 2))) continue
+          const [u, v] = localPoint(cx, cz, rot, x, z)
           if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
             continue
-          if (y === 0 && mezzanine.some((a) => contains(a, u, v, 2.1))) continue
+          if (y === 0 && mezzanine.some((m) => contains(m, u, v, 2.1))) continue
           // The bottom few treads of the M2 returns share the 1F
           // ceiling envelope before rising clear of the light trays.
-          if (y === 0 && a.paid && jrMezzanine.ramps.some((r) =>
-            r.from.y === 3 && onRamp(r, u, v, 2.02) && Math.abs(u - r.from.x) < 4.05,
-          )) continue
-          if (y === 0 && Math.abs(u + 3.75) < 21 && v < -56) continue
-          if (panel(lights, a, x, z, u, v, i, j, sx, sz, top)) continue
-          lights.block(x, top, z, sx - 0.012, 0.106, sz - 0.016, y < 0 ? 0xe9e5d8 : 0xd4d5ce, perforatedMetal)
-          for (let k = 0; k < 3; k++)
-            lights.block(x + sx * (k / 3 - 0.5), top - 0.073, z, 0.028, 0.048, sz, 0x717576, steel)
-          if (i % 2 === 0) {
-            lights.block(x, top - 0.114, z, 0.51, 0.122, sz - 0.16, 0x384249, paintedSteel)
-            for (const o of [-0.123, 0.123])
-              lights.block(x + o, top - 0.188, z, 0.156, 0.03, sz - 0.41, y < 0 ? 0xfff3de : 0xf6faff, glow)
-          } else if (j % 3 === 1) {
-            lights.block(x, top - 0.083, z, 1.21, 0.048, 0.69, 0x64676b, perforatedMetal)
-            for (let k = 0; k < 10; k++)
-              lights.block(x, top - 0.11, z - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
-            lights.dot(x, top - 0.11, z + 1, 0.17, 0.12, 0.17, 0xfaf8e8, paintedSteel)
+          if (
+            y === 0 &&
+            jrMezzanine.ramps.some(
+              (r) => r.from.y === 3 && onRamp(r, u, v, 2.02) && Math.abs(u - r.from.x) < 4.05,
+            )
+          )
+            continue
+          let pieces: TileBox[] = [{ x0: x - sx / 2, x1: x + sx / 2, z0: z - sz / 2, z1: z + sz / 2 }]
+          for (const cut of axisCuts) pieces = pieces.flatMap((p) => subtractBox(p, cut))
+          pieces = clipOblique(pieces, obliqueCuts, cx, cz, rot)
+          for (const p of pieces) {
+            const pw = p.x1 - p.x0
+            const pd = p.z1 - p.z0
+            if (pw < 0.04 || pd < 0.04) continue
+            const lx = (p.x0 + p.x1) * 0.5
+            const lz = (p.z0 + p.z1) * 0.5
+            const [pu, pv] = localPoint(cx, cz, rot, lx, lz)
+            const clipped = pw < sx - 0.05 || pd < sz - 0.05
+            const pi = clipped && pd < 2.2 && (3 * i + j) % 7 === 0 ? i + 2 : i
+            if (panel(lights, a, lx, lz, pu, pv, pi, j, pw, pd, top)) continue
+            lights.block(
+              lx,
+              top,
+              lz,
+              Math.max(0.02, pw - 0.012),
+              0.106,
+              Math.max(0.02, pd - 0.016),
+              y < 0 ? 0xe9e5d8 : 0xd4d5ce,
+              perforatedMetal,
+            )
+            if (pw >= 0.4) {
+              for (let k = 0; k < 3; k++)
+                lights.block(lx + pw * (k / 3 - 0.5), top - 0.073, lz, 0.028, 0.048, pd, 0x717576, steel)
+            }
+            if (i % 2 === 0 && pw >= 0.7 && pd >= 0.6) {
+              lights.block(lx, top - 0.114, lz, 0.51, 0.122, pd - 0.16, 0x384249, paintedSteel)
+              for (const o of [-0.123, 0.123])
+                lights.block(
+                  lx + o,
+                  top - 0.188,
+                  lz,
+                  0.156,
+                  0.03,
+                  Math.max(0.1, pd - 0.41),
+                  y < 0 ? 0xfff3de : 0xf6faff,
+                  glow,
+                )
+            } else if (j % 3 === 1 && pw >= 1.4 && pd >= 2.4) {
+              lights.block(lx, top - 0.083, lz, 1.21, 0.048, 0.69, 0x64676b, perforatedMetal)
+              for (let k = 0; k < 10; k++)
+                lights.block(lx, top - 0.11, lz - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
+              lights.dot(lx, top - 0.11, lz + 1, 0.17, 0.12, 0.17, 0xfaf8e8, paintedSteel)
+            }
           }
         }
+    }
     lights.finish(54)
     if (a.style === 'hall' && w >= 15 && d >= 40) {
       const px =
@@ -555,7 +919,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           ? -3
           : a.x0 === 108
             ? 120
-            : sakuraHall
+            : sakuraHall1f
               ? sakuraSpine
               : westPlaza
                 ? -211.76

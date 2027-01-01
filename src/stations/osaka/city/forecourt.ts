@@ -88,6 +88,41 @@ function highway(g: T.Group) {
   b.block(62.7, 4.023, south - 0.087, 92.64, 0.064, 0.184, 0x414449, steel)
   b.block(62.7, 4.021, south - 0.187, 92.55, 0.027, 0.023, warm, glow)
 
+  // Architectural flat canopy roof over the 1F JR Highway Bus Terminal east bays
+  // (bays 8–10, x ∈ [41.15, 120.0], z ∈ [-103.55, -87.65]), viewed across the 2F
+  // glass balustrade of the LUCUA East North Connecting Walkway. Every layer clears
+  // both the 5.72 backing slab (top 5.815) and the 2F deck (y = 6.00) cleanly.
+  const roofX0 = 41.15,
+    roofX1 = 120.0,
+    roofZ0 = -103.55,
+    roofZ1 = -87.65
+  const roofW = roofX1 - roofX0,
+    roofCx = (roofX0 + roofX1) / 2
+  const roofD = roofZ1 - roofZ0,
+    roofCz = (roofZ0 + roofZ1) / 2
+  b.block(roofCx, 5.845, roofCz, roofW, 0.03, roofD, 0x8b9094, solid)
+  for (let rx = roofX0 + 1.2; rx <= roofX1 - 0.8; rx += 2.4) {
+    b.block(rx, 5.882, -95.8, 0.065, 0.044, 15.0, 0xb3b8bc, steel)
+  }
+  // South storm-drainage gravel/gutter strip along z = -87.95 with recessed drain grates.
+  b.block(roofCx, 5.87, -87.95, roofW - 0.3, 0.02, 0.56, 0x4f5357, solid)
+  b.block(roofCx, 5.885, -88.26, roofW - 0.3, 0.05, 0.06, 0x7b8085, steel)
+  for (let dx = 48; dx <= 118; dx += 12) {
+    b.block(dx, 5.884, -87.95, 0.52, 0.008, 0.34, 0x2c3034, steel)
+  }
+  // Neat east-west maintenance walkway grating stripe resting above the standing seams.
+  b.block(roofCx, 5.92, roofCz, roofW - 1.2, 0.024, 0.86, 0x777d82, steel)
+  for (const s of [-1, 1]) {
+    b.block(roofCx, 5.936, roofCz + s * 0.446, roofW - 1.2, 0.044, 0.032, 0x9ca2a6, steel)
+  }
+  // Perimeter dark-grey steel coping parapet along north (z = -103.55) & east (x = 120.0)
+  // plus west edge flashing curb tucked cleanly outside the 2F deck edge.
+  b.block(roofCx + 0.06, 5.92, roofZ0 - 0.12, roofW + 0.12, 0.4, 0.24, 0x3a3f44, steel)
+  b.block(roofCx + 0.06, 6.135, roofZ0 - 0.12, roofW + 0.16, 0.03, 0.28, 0x5c6167, steel)
+  b.block(roofX1 + 0.12, 5.92, roofCz, 0.24, 0.4, roofD, 0x3a3f44, steel)
+  b.block(roofX1 + 0.12, 6.135, roofCz + 0.01, 0.28, 0.03, roofD - 0.02, 0x5c6167, steel)
+  b.block(roofX0 + 0.08, 5.93, roofCz, 0.14, 0.14, roofD - 0.1, 0x5c6167, steel)
+
   b.block(0, -0.061, -96.5, 244, 0.088, 11.25, 0x4d4e53)
   const white = 0xfaf9eb
   for (const { x } of jrBays) {

@@ -33,6 +33,30 @@ import { postObstacles } from './city/streetPosts.ts'
 export { cameraCeilings } from './station/cameraCeilings.ts'
 import { areas, fixtures as indoorFixtures, obstacles, levels, pavingHeights, floorNames, ramps, gates } from './layout.ts'
 import { east, arcade, hankyu, movingWalk, nu, nuTree } from './districts/east/eastLayout.ts'
+import {
+  hepFiveMeetingPoints,
+  hepFivePlan,
+  hepFiveSeats,
+  hepFiveStaff,
+} from './districts/east/hepFiveLayout.ts'
+import {
+  hepNavioMeetingPoints,
+  hepNavioPlan,
+  hepNavioSeats,
+  hepNavioStaff,
+} from './districts/east/hepNavioLayout.ts'
+import {
+  nuChayamachiMeetingPoints,
+  nuChayamachiPlan,
+  nuChayamachiSeats,
+  nuChayamachiStaff,
+} from './districts/east/nuChayamachiLayout.ts'
+import {
+  estFoodhallMeetingPoints,
+  estFoodhallPlan,
+  estFoodhallSeats,
+  estFoodhallStaff,
+} from './districts/east/estFoodhallLayout.ts'
 import { herbisFloor } from './lifts/herbisLiftLayout.ts'
 import { servicePlan, serviceClerk } from './districts/underground/diamorWestLayout.ts'
 import { eastCornersPlan } from './districts/underground/diamorEastLayout.ts'
@@ -56,9 +80,21 @@ import {
 import { plaza, iceRinkSite } from './districts/umekita/plazaLayout.ts'
 import { cinemaPlan, cinemaStaff } from './districts/north/cinemaLayout.ts'
 import { northDining, diningStaff } from './districts/north/northDiningLayout.ts'
-import { northRoof } from './districts/north/northRoofLayout.ts'
+import { northRoof, kazeEastSeats } from './districts/north/northRoofLayout.ts'
 import { flagship } from './districts/south/flagshipLayout.ts'
 import { HANKYU_9F_Y, HANKYU_10F_Y, hankyuLocal } from './districts/south/hankyuUpperLinks.ts'
+import {
+  hankyuMidLowMeetingPoints,
+  hankyuMidLowPlan,
+  hankyuMidLowSeats,
+  hankyuMidLowStaff,
+} from './districts/south/hankyuMidLowLayout.ts'
+import {
+  hankyuMidHighMeetingPoints,
+  hankyuMidHighPlan,
+  hankyuMidHighSeats,
+  hankyuMidHighStaff,
+} from './districts/south/hankyuMidHighLayout.ts'
 import {
   hankyu9fMeetingPoints,
   hankyu9fPlazaPlan,
@@ -69,6 +105,12 @@ import {
   hankyu10fSouqPlan,
   hankyu10fStaff,
 } from './districts/south/hankyu10fSouqLayout.ts'
+import {
+  hankyuTopMeetingPoints,
+  hankyuTopPlan,
+  hankyuTopSeats,
+  hankyuTopStaff,
+} from './districts/south/hankyuTopLayout.ts'
 import { foodPlan, foodStaff } from './districts/east/depachikaLayout.ts'
 import { marketPlan, marketStaff } from './districts/east/hankyuMarketLayout.ts'
 import { sunDecks, lower as south14, upper as south16 } from './districts/south/sunLayout.ts'
@@ -87,6 +129,7 @@ import { platformServices } from './rail/platformServices.ts'
 import { waitingPlan, waitingSeats } from './rail/waitingRoomLayout.ts'
 import { cafeStaff, courtPlan, midoLoft, midoSeats, midoNoodles, midoRetailStaff, midoCustomerRooms } from './station/eastCourtLayout.ts'
 import { lucua } from './districts/north/lucuaLayout.ts'
+import { lucuaNorthDeckSeats } from './districts/north/lucuaNorthDeckLayout.ts'
 import { lucua1100GroundPlan } from './districts/north/lucua1100GroundLayout.ts'
 import { lucuaB1MeetingPoints, lucuaB1Plan, lucuaB1Staff } from './districts/north/lucuaB1Layout.ts'
 import {
@@ -121,7 +164,45 @@ import {
 } from './districts/north/lucuaEastUpperLayout.ts'
 import { carillonPlaza } from './districts/north/carillonLayout.ts'
 import { hanshin } from './districts/south/hanshinLayout.ts'
+import {
+  hanshinB2MeetingPoints,
+  hanshinB2Plan,
+  hanshinB2Seats,
+  hanshinB2Staff,
+} from './districts/south/hanshinB2Layout.ts'
+import {
+  hanshinMidMeetingPoints,
+  hanshinMidPlan,
+  hanshinMidSeats,
+  hanshinMidStaff,
+} from './districts/south/hanshinMidLayout.ts'
+import {
+  hanshinUpperMeetingPoints,
+  hanshinUpperPlan,
+  hanshinUpperSeats,
+  hanshinUpperStaff,
+} from './districts/south/hanshinUpperLayout.ts'
 import { linksPlan, linksRows } from './districts/east/linksLayout.ts'
+import { hoshiPoint } from './districts/east/linksUpperCore.ts'
+import {
+  linksMidMeetingPoints,
+  linksMidPlan,
+  linksMidSeats,
+  linksMidStaff,
+} from './districts/east/linksMidLayout.ts'
+import {
+  linksUpperMeetingPoints,
+  linksUpperPlan,
+  linksUpperSeats,
+  linksUpperStaff,
+} from './districts/east/linksUpperLayout.ts'
+import {
+  isRespire9fOutdoor,
+  linksRespireMeetingPoints,
+  linksRespirePlan,
+  linksRespireSeats,
+  linksRespireStaff,
+} from './districts/east/linksRespireLayout.ts'
 import { ggo, ggoRows, southSite } from './districts/umekita/ggoLayout.ts'
 import {
   GGO_GATE_3F_INDOOR_OUTLINE,
@@ -202,12 +283,24 @@ import {
 } from './districts/umekita/gfoInterContinentalLayout.ts'
 import { greenPlace, greenPlaceRows } from './districts/umekita/greenPlaceLayout.ts'
 import { green } from './districts/umekita/greenLayout.ts'
-import { grand, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
+import { grand, grandDeckSeats, northWing, southWing, forestTreeCenter } from './districts/umekita/grandLayout.ts'
 import { GFO_IC20_WORLD_BOUNDS } from './districts/umekita/gfoCoreLayout.ts'
 import { southB1 } from './districts/east/sanbangaiLayout.ts'
 import { foodHallPlan, foodHallRows } from './districts/east/foodHallLayout.ts'
 import { transfers, juiceStaff } from './districts/underground/transferLayout.ts'
 import { underground } from './districts/underground/undergroundLayout.ts'
+import {
+  whityDepthMeetingPoints,
+  whityDepthPlan,
+  whityDepthSeats,
+  whityDepthStaff,
+} from './districts/underground/whityDepthLayout.ts'
+import {
+  diamorDepthMeetingPoints,
+  diamorDepthPlan,
+  diamorDepthSeats,
+  diamorDepthStaff,
+} from './districts/underground/diamorDepthLayout.ts'
 import { interiors } from './districts/interiors/interiorLayout.ts'
 import { barchica, barchicaStaff } from './districts/west/barchicaLayout.ts'
 import {
@@ -360,6 +453,24 @@ export const seats = [
   ...tabidachiSeats,
   ...busCenterSeats,
   ...perimeter1fSeats,
+  ...hanshinB2Seats,
+  ...hanshinMidSeats,
+  ...hanshinUpperSeats,
+  ...linksMidSeats,
+  ...linksUpperSeats,
+  ...linksRespireSeats,
+  ...hankyuMidLowSeats,
+  ...hankyuMidHighSeats,
+  ...hankyuTopSeats,
+  ...lucuaNorthDeckSeats,
+  ...grandDeckSeats,
+  ...kazeEastSeats,
+  ...whityDepthSeats,
+  ...diamorDepthSeats,
+  ...hepFiveSeats,
+  ...hepNavioSeats,
+  ...nuChayamachiSeats,
+  ...estFoodhallSeats,
 ]
 export const staff = [
   ...storeStaff,
@@ -399,8 +510,11 @@ export const staff = [
   ...juiceStaff,
   ...foodStaff,
   ...marketStaff,
+  ...hankyuMidLowStaff,
+  ...hankyuMidHighStaff,
   ...hankyu9fStaff,
   ...hankyu10fStaff,
+  ...hankyuTopStaff,
   ...cinemaStaff,
   ...diningStaff,
   ...lucuaB1Staff,
@@ -435,6 +549,18 @@ export const staff = [
   ...lucuaSouth1011Staff,
   ...lucuaSouth1213Staff,
   ...granviaStaff,
+  ...hanshinB2Staff,
+  ...hanshinMidStaff,
+  ...hanshinUpperStaff,
+  ...linksMidStaff,
+  ...linksUpperStaff,
+  ...linksRespireStaff,
+  ...whityDepthStaff,
+  ...diamorDepthStaff,
+  ...hepFiveStaff,
+  ...hepNavioStaff,
+  ...nuChayamachiStaff,
+  ...estFoodhallStaff,
 ]
 export { tracks }
 export { type Pos, within, onRamp, rampY } from '../../core/world.ts'
@@ -471,6 +597,10 @@ at(0, -12, 88, 'daimaru')
 at(0, ...east.at(arcade).point(0, 43), 'hankyuStore')
 places.push(
   ...east.pins,
+  ...hepFivePlan.pins,
+  ...hepNavioPlan.pins,
+  ...nuChayamachiPlan.pins,
+  ...estFoodhallPlan.pins,
   ...forecourt.pins,
   ...perimeter1fPlan.pins,
   ...midoStreet.pins,
@@ -502,6 +632,8 @@ places.push(
   ...platformAccess.pins,
   ...westCorridorLiftPlan.pins,
   ...underground.pins,
+  ...whityDepthPlan.pins,
+  ...diamorDepthPlan.pins,
   ...transfers.pins,
   ...southB1.pins,
   ...foodHallPlan.pins,
@@ -521,13 +653,22 @@ places.push(
   ...gfoNorthTopPlan.pins,
   ...gfoInterContinentalPlan.pins,
   ...linksPlan.pins,
+  ...linksMidPlan.pins,
+  ...linksUpperPlan.pins,
+  ...linksRespirePlan.pins,
   ...hanshin.pins,
+  ...hanshinB2Plan.pins,
+  ...hanshinMidPlan.pins,
+  ...hanshinUpperPlan.pins,
   ...south.pins,
   ...flagship.pins,
   ...foodPlan.pins,
   ...marketPlan.pins,
+  ...hankyuMidLowPlan.pins,
+  ...hankyuMidHighPlan.pins,
   ...hankyu9fPlazaPlan.pins,
   ...hankyu10fSouqPlan.pins,
+  ...hankyuTopPlan.pins,
   ...northRoof.pins,
   ...northDining.pins,
   ...cinemaPlan.pins,
@@ -714,12 +855,32 @@ export function grandFrontFloor(p: Pos) {
     return
   return levels[floorIndex(p.y, p)] === 76 ? '20F' : undefined
 }
+const hankyuFloors: Readonly<Record<number, string>> = {
+  51: '12F',
+  56: '13F',
+}
+export function hankyuFloor(p: Pos) {
+  if (p.x < 180 || p.x > 298 || p.z < 26 || p.z > 184) return
+  return hankyuFloors[levels[floorIndex(p.y, p)]]
+}
+export function hanshinFloor(p: Pos) {
+  if (p.x < 15 || p.x > 175 || p.z < 180 || p.z > 345) return
+  return levels[floorIndex(p.y, p)] === 51 ? '12F' : undefined
+}
 const splitLevelLifts = { lifts: [...allPaidBankLifts, ...allPublicBankLifts].filter((b) => b.displayCodes) }
 export function floorLabel(p: Pos) {
   if (contains(midoLoft,p.x,p.z) && levels[floorIndex(p.y,p)] === midoLoft.y) return '2F'
   const bank = liftAt(splitLevelLifts, p)
   if (bank) return liftDisplay(bank, bank.numbers[bank.levels.indexOf(p.y)])
-  return herbisFloor(p) ?? southGateFloor(p) ?? kitteFloor(p) ?? grandFrontFloor(p) ?? floorNames[floorIndex(p.y, p)]
+  return (
+    herbisFloor(p) ??
+    southGateFloor(p) ??
+    kitteFloor(p) ??
+    grandFrontFloor(p) ??
+    hankyuFloor(p) ??
+    hanshinFloor(p) ??
+    floorNames[floorIndex(p.y, p)]
+  )
 }
 
 // Dead-end upper commercial stacks and B2 commercial basements isolated via Detour
@@ -735,42 +896,76 @@ export const navZones: readonly NavZone[] = [
     ...midoCustomerRooms, ...jrNorthRooms, ...ekiMarcheRooms, ...crostCustomerRooms, ...umestCustomerRooms].map(
     ({x0,x1,z0,z1,y}) => ({x0,x1,z0,z1,yMin:y,yMax:y,publicOnly:true,flag:0x0400}),
   ),
-  // Far-east dead-end 1F commercial cul-de-sacs (0 ramps; never part of cross-Umeda transit)
-  { flag: 0x0400, yMin: 0, yMax: 0, x0: 420, x1: 560, z0: -320, z1: -180, publicOnly: true },
-  { flag: 0x0400, yMin: 0, yMax: 0, x0: 345, x1: 480, z0: 20, z1: 125, publicOnly: true },
-  // OSC North 4F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 5F Toki Plaza deck [-26,19]x[-72,62]
+  // Far-south dead-end peripheral leaf basins (never part of cross-Umeda transit; strictly clear of Whity/Izumi)
+  { flag: 0x0400, yMin: -6, yMax: 6, x0: -234, x1: 14, z0: 245, z1: 560, publicOnly: true },
+  { flag: 0x0400, yMin: -6, yMax: 6, x0: 14, x1: 176, z0: 345, z1: 560, publicOnly: true },
+  { flag: 0x0400, yMin: -6, yMax: 6, x0: 176, x1: 340, z0: 295, z1: 460, publicOnly: true },
+  // OSC North 3F-14F (LUCUA / LUCUA 1100 / Wind Plaza / Cinema), excluding 3F Sky Corridors/Atrium Landing & 5F Toki Plaza deck
+  { flag: 0x0002, yMin: 12, yMax: 12, x0: -124, x1: -26.5, z0: -106, z1: -66.5, publicOnly: true },
+  { flag: 0x0002, yMin: 12, yMax: 12, x0: 19.5, x1: 122, z0: -106, z1: -66.5, publicOnly: true },
   { flag: 0x0002, yMin: 15, x0: -130, x1: -26.5, z0: -122, z1: -50 },
   { flag: 0x0002, yMin: 15, x0: 19.5, x1: 130, z0: -122, z1: -50 },
   { flag: 0x0002, yMin: 15, x0: -130, x1: 130, z0: -122, z1: -72.5 },
   { flag: 0x0002, yMin: 21, x0: -130, x1: 130, z0: -122, z1: -48 },
-  // OSC South 6F-19F (Daimaru / LUCUA SOUTH / Sun Plaza / Granvia 19F)
+  // OSC South 3F-19F (Daimaru / LUCUA SOUTH / Sun Plaza / Granvia 19F), excluding JR 3F Bridge & north vestibules
+  { flag: 0x0004, yMin: 12, yMax: 12, x0: -64, x1: 54, z0: 74.6, z1: 114, publicOnly: true },
   { flag: 0x0004, yMin: 15, x0: -68, x1: 64, z0: 62.2, z1: 125 },
-  // Hankyu Department Store 3F-13F (9F-10F built)
+  // Hankyu Department Store 3F-13F
   { flag: 0x0008, yMin: 12, x0: 178, x1: 300, z0: 28, z1: 185 },
-  // KITTE Osaka 3F-6F
+  // KITTE Osaka 3F-6F & Far-West KITTE/Herbis leaf basin
   { flag: 0x0010, yMin: 12, x0: -345, x1: -176, z0: 46, z1: 135 },
+  { flag: 0x0010, yMin: -6, yMax: 6, x0: -620, x1: -235, z0: 45, z1: 480, publicOnly: true },
   // INOGATE Osaka / Barchica 03 3F-6F
   { flag: 0x0020, yMin: 12, x0: -315, x1: -176, z0: -92, z1: -48 },
-  // Umekita West / Park 3F+ (Green Place 3F, Grand Green South 3F, Grand Green North / JAM BASE 3F)
+  // Umekita West / Park 3F+ & NW Park / Umeda Sky leaf basin (Green Place 3F, Grand Green, Sky Building)
   { flag: 0x0040, yMin: 12, x0: -435, x1: -55, z0: -560, z1: -135 },
   { flag: 0x0040, yMin: 12, x0: -435, x1: -230, z0: -136, z1: -105 },
   { flag: 0x0040, yMin: 12, x0: -56, x1: 38, z0: -560, z1: -420 },
-  // LINKS UMEDA / Yodobashi 3F-9F
+  { flag: 0x0040, yMin: 0, x0: -115, x1: 42, z0: -600, z1: -412, publicOnly: true },
+  { flag: 0x0040, yMin: 0, x0: -450, x1: -115, z0: -600, z1: -135, publicOnly: true },
+  { flag: 0x0040, yMin: -6, x0: -450, x1: -115, z0: -600, z1: -195, publicOnly: true },
+  { flag: 0x0040, yMin: -6, x0: -115, x1: -45, z0: -600, z1: -290, publicOnly: true },
+  // LINKS UMEDA / Yodobashi 3F-9F & interior B1-2F retail core (leaves 2F exterior promenade/A/B bridges and Metro M16 exits 4/5 in 0x0001)
   { flag: 0x0080, yMin: 12, x0: 65, x1: 220, z0: -245, z1: -115 },
-  // Hanshin Department Store 3F-9F
+  { flag: 0x0080, yMin: 0, yMax: 6, x0: 74, x1: 210, z0: -236, z1: -122, publicOnly: true },
+  { flag: 0x0080, yMin: -6, yMax: -6, x0: 74, x1: 168, z0: -236, z1: -132, publicOnly: true },
+  // Hanshin Department Store 1F-2F main interior & 3F-12F (leaves 2F Midosuji Deck x>119 in 0x0001)
+  { flag: 0x0100, yMin: 0, yMax: 6, x0: 21, x1: 119, z0: 186, z1: 238, publicOnly: true },
   { flag: 0x0100, yMin: 12, x0: 15, x1: 175, z0: 180, z1: 345 },
-  // Commercial B2 dead-end basements (publicOnly prevents overlap with JR paid B2 Umekita/West Transfer)
+  // Commercial B2 dead-end basements grouped cleanly (publicOnly prevents overlap with JR paid B2):
+  //   0x0200: LUCUA / LUCUA 1100 B2
+  //   0x0800: Southeast commercial B2 group (Hankyu Dept B2 + Hanshin Dept B2)
+  //   0x0400: Daimaru B2 (shared with dead-end customer rooms & far-south leaf basins)
+  //   0x2000: Hankyu Sanbangai North B2 (unified with Sanbangai North B1/1F & Chayamachi)
   { flag: 0x0200, yMax: -9, x0: -118, x1: 132, z0: -108, z1: -60, publicOnly: true },
+  { flag: 0x2000, yMax: -9, x0: 312, x1: 425, z0: -255, z1: -148, publicOnly: true },
   { flag: 0x0400, yMax: -9, x0: -64, x1: 58, z0: 60, z1: 118, publicOnly: true },
   { flag: 0x0800, yMax: -9, x0: 190, x1: 290, z0: 22, z1: 112, publicOnly: true },
-  { flag: 0x1000, yMax: -9, x0: 312, x1: 425, z0: -255, z1: -148, publicOnly: true },
-  { flag: 0x2000, yMax: -9, x0: 15, x1: 175, z0: 182, z1: 345, publicOnly: true },
-  // Grand Front Osaka South 3F-9F (stepped at z=-245.5 to maintain zero overlap with LINKS 0x0080 x0=65)
+  { flag: 0x0800, yMax: -9, x0: 15, x1: 175, z0: 182, z1: 345, publicOnly: true },
+  // Freed high-bit flags for Wave 5 East Landmarks & Chayamachi leaf basin (strictly clear of Whity B1 & transit corridors):
+  //   0x1000: HEP FIVE / HEP NAVIO B1-7F & far-east 1F streets (leaves Whity Sunny Terrace / NM1 / NM2 in 0x0001)
+  //   0x2000: Chayamachi / EST / Sanbangai East / NU Chayamachi B1-6F & North Chayamachi leaf streets
+  { flag: 0x1000, yMin: 5, x0: 302, x1: 512, z0: 26, z1: 156, publicOnly: true },
+  { flag: 0x1000, yMin: 0, yMax: 0, x0: 315, x1: 560, z0: 26, z1: 260, publicOnly: true },
+  { flag: 0x1000, yMin: -6, yMax: -6, x0: 368, x1: 512, z0: 26, z1: 92, publicOnly: true },
+  { flag: 0x1000, yMin: -6, yMax: -6, x0: 344, x1: 425, z0: 88, z1: 156, publicOnly: true },
+  { flag: 0x1000, yMin: -6, yMax: -6, x0: 312, x1: 344, z0: 118, z1: 152, publicOnly: true },
+  { flag: 0x2000, yMin: 5, x0: 455, x1: 545, z0: -322, z1: -234, publicOnly: true },
+  { flag: 0x2000, yMax: -3, x0: 455, x1: 545, z0: -322, z1: -234, publicOnly: true },
+  { flag: 0x2000, yMin: 0, yMax: 0, x0: 315, x1: 560, z0: -200, z1: 26, publicOnly: true },
+  { flag: 0x2000, yMin: -6, yMax: 6, x0: 295, x1: 560, z0: -380, z1: -200, publicOnly: true },
+  { flag: 0x2000, yMin: -6, yMax: 6, x0: 225, x1: 295, z0: -380, z1: -285, publicOnly: true },
+  { flag: 0x2000, yMin: -6, yMax: -6, x0: 312, x1: 425, z0: -200, z1: -148, publicOnly: true },
+  // Grand Front Osaka South B1 & 3F-9F (stepped at z=-245.5 to maintain zero overlap with LINKS 0x0080 x0=65)
+  { flag: 0x4000, yMin: -6, yMax: -6, x0: -28, x1: 64.5, z0: -245.5, z1: -158, publicOnly: true },
+  { flag: 0x4000, yMin: -6, yMax: -6, x0: -28, x1: 70, z0: -287, z1: -245.5, publicOnly: true },
   { flag: 0x4000, yMin: 12, x0: -28, x1: 64.5, z0: -245.5, z1: -136 },
   { flag: 0x4000, yMin: 12, x0: -28, x1: 70, z0: -287, z1: -245.5 },
-  // Grand Front Osaka North 3F-9F + InterContinental 20F (stepped at z=-412 for >= 6 m gap to JAM BASE 0x0040)
+  // Grand Front Osaka North B1-9F + InterContinental 20F (stepped at z=-412 for >= 6 m gap to JAM BASE 0x0040)
   { flag: 0x8000, yMin: 12, x0: 10, x1: 160, z0: -412, z1: -293 },
   { flag: 0x8000, yMin: 12, x0: 44, x1: 160, z0: -508, z1: -412 },
+  { flag: 0x8000, yMin: -6, yMax: 6, x0: -44, x1: 160, z0: -412, z1: -293, publicOnly: true },
+  { flag: 0x8000, yMin: -6, yMax: 6, x0: 44, x1: 160, z0: -508, z1: -412, publicOnly: true },
 ]
 export const localRamps = indexAt(ramps, (r) => ({
   x0: Math.min(r.from.x, r.to.x) - r.w,
@@ -887,8 +1082,11 @@ export const meetingPoints: Spawn[] = [
   ...lucuaEastMidMeetingPoints,
   ...lucua1100UpperMeetingPoints,
   ...lucuaEastUpperMeetingPoints,
+  ...hankyuMidLowMeetingPoints,
+  ...hankyuMidHighMeetingPoints,
   ...hankyu9fMeetingPoints,
   ...hankyu10fMeetingPoints,
+  ...hankyuTopMeetingPoints,
   ...ekiMarcheMeetingPoints,
   ...crostMeetingPoints,
   ...westGateMeetingPoints,
@@ -913,6 +1111,18 @@ export const meetingPoints: Spawn[] = [
   ...gfoNorthMidMeetingPoints,
   ...gfoNorthTopMeetingPoints,
   ...gfoInterContinentalMeetingPoints,
+  ...hanshinB2MeetingPoints,
+  ...hanshinMidMeetingPoints,
+  ...hanshinUpperMeetingPoints,
+  ...linksMidMeetingPoints,
+  ...linksUpperMeetingPoints,
+  ...linksRespireMeetingPoints,
+  ...whityDepthMeetingPoints,
+  ...diamorDepthMeetingPoints,
+  ...hepFiveMeetingPoints,
+  ...hepNavioMeetingPoints,
+  ...nuChayamachiMeetingPoints,
+  ...estFoodhallMeetingPoints,
 ]
 function waiting(x: number, y: number, z: number, yaw: number) {
   if (walkY(x, y, z, 0.45) === y) meetingPoints.push({ x, y, z, yaw })
@@ -1155,6 +1365,8 @@ const [gfoIc20NokaX, gfoIc20NokaZ] = icNorthToWorld(17.5, -142.0)
 const [gfoIc20PierreX, gfoIc20PierreZ] = icNorthToWorld(-4.4, -170.8)
 const [gfoIc20AdeeX, gfoIc20AdeeZ] = icNorthToWorld(18.0, -166.0)
 
+const [respireCuocaX, respireCuocaZ] = hoshiPoint(14, -2)
+
 export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['ambience']> {
   const gate = gates.some((g) => {
     if (Math.abs(g.y - p.y) > 0.5) return false
@@ -1183,6 +1395,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     p.y === 33 && gfoSouth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))
   const gfoNorth9fOutdoor =
     p.y === 33 && gfoNorth9fOutdoorRings.some((ring) => inRing(ring, p.x, p.z))
+  const respire9fOutdoor = p.y === 33 && isRespire9fOutdoor(p.x, p.z)
   const gfoUV = p.y === -6 || p.y === 22 || p.y === 26 || p.y === 29.5 || p.y === 33 ? gfoSouthUV(p) : undefined
   const gfoSouthWood =
     !!gfoUV &&
@@ -1230,6 +1443,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     !ggoSouth3fOpenTerrace &&
     !gfoSouth9fOutdoor &&
     !gfoNorth9fOutdoor &&
+    !respire9fOutdoor &&
     (p.y < 0 ||
       gfoNorth9fVestibule ||
       areas.some(
@@ -1253,6 +1467,7 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
             gfoSouthWood ||
             gfoNorthWood ||
             ggoNorth3fTerrace ||
+            (p.y === 29.5 && p.x >= 184 && p.x <= 294 && p.z >= 32 && p.z <= 180) ||
             style === 'deck' ||
             style === 'roofGarden'
           ? 'wood'
@@ -1336,7 +1551,21 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(hkMarufukuX, HANKYU_9F_Y, hkMarufukuZ, 22, 2.4),
     localSpot(hkStarbucksX, HANKYU_9F_Y, hkStarbucksZ, 20, 2.4),
     localSpot(hkUnirX, HANKYU_10F_Y, hkUnirZ, 20, 2.4),
+    localSpot(222.0, 12, 90.1, 18, 1.8),
+    localSpot(219.0, 15, 57.1, 18, 1.8),
+    localSpot(219.4, 18, 60.4, 20, 2.0),
+    localSpot(214.0, 22, 57.4, 18, 2.0),
+    localSpot(251.2, 26, 137.6, 20, 2.0),
+    localSpot(251.8, 29.5, 138.1, 18, 2.0),
+    localSpot(232.0, 51, 95.0, 58, 2.4),
+    localSpot(232.4, 56, 108.4, 48, 2.4),
     localSpot(0, 39, -76, 68, 2.2),
+    localSpot(82, -12, 212, 54, 2.2),
+    localSpot(90, 33, 215, 56, 2.4),
+    localSpot(115.5, 33, 212.5, 38, 2.4),
+    localSpot(132, 29.5, -148, 44, 1.8),
+    localSpot(172, 29.5, -148, 34, 1.8),
+    localSpot(respireCuocaX, 33, respireCuocaZ, 22, 2.4),
   )
   const carillon = Math.max(
     localSpot(carillonPlaza.x, carillonPlaza.y, carillonPlaza.z, 22),
@@ -1353,6 +1582,8 @@ export function ambience(p: Pos, time: number, yaw = 0): ReturnType<WalkMap['amb
     localSpot(gfTreeX, 0, gfTreeZ, 28, 7.2),
     localSpot(hankyuRibbonX, 0, hankyuRibbonZ, 28),
     localSpot(hkPlazaX, HANKYU_9F_Y, hkPlazaZ, 44, 9.0),
+    localSpot(hkPlazaX, 45, hkPlazaZ, 36, 5.0) * 0.72,
+    localSpot(hkPlazaX, 51, hkPlazaZ, 36, 5.0) * 0.68,
     localSpot(kitteTree.x, 0, kitteTree.z, 22),
     localSpot(hepTreeX, 0, hepTreeZ, 22),
     localSpot(nuTreeX, 0, nuTreeZ, 20),

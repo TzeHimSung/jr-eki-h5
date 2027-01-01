@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
 import { hotelHeight, newFront, roofLine, southOutline } from './linksLayout.ts'
+import { RESPIRE_8F_9F_RAMPS } from './linksUpperCore.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
 
 const silver = 0xe1e0d9,
@@ -56,8 +57,11 @@ function cladding(crown: boolean) {
 
 const toe = 12.22,
   shoulder = 39.62,
+  newFrontTop = 32.92,
   sill = 33.08,
-  head = 35.33
+  head = 35.33,
+  sill8 = 30.05,
+  head8 = 32.15
 function piercedBay() {
   const h = shoulder - toe
   const stone = new T.Shape()
@@ -76,6 +80,35 @@ function piercedBay() {
   for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getY(i) / h)
   return geometry.translate(-0.5, 0, 0)
 }
+
+function annexBay() {
+  const h = newFrontTop - toe
+  const stone = new T.Shape()
+  stone.moveTo(0, 0).lineTo(1, 0).lineTo(1, h).lineTo(0, h).closePath()
+  const hole = new T.Path()
+  hole
+    .moveTo(0.22, sill8 - toe)
+    .lineTo(0.22, head8 - toe)
+    .lineTo(0.78, head8 - toe)
+    .lineTo(0.78, sill8 - toe)
+    .closePath()
+  stone.holes.push(hole)
+  const geometry = new T.ExtrudeGeometry(stone, { depth: 0.2, bevelEnabled: false })
+  const uv = geometry.attributes.uv,
+    pos = geometry.attributes.position
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, pos.getX(i), pos.getY(i) / (shoulder - toe))
+  return geometry.translate(-0.5, 0, 0)
+}
+
+const annexGlazing = new T.MeshStandardMaterial({
+  userData: { glazing: true },
+  transparent: true,
+  opacity: 0.22,
+  depthWrite: false,
+  metalness: 0.52,
+  roughness: 0.12,
+  side: T.DoubleSide,
+})
 
 function artwork(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
   return new T.MeshBasicMaterial({
@@ -409,12 +442,24 @@ function signs(b: Batch, original: Point[][], annex: Point[][]) {
     wrap(rack(annex.slice(3, 8).flat().slice(0, 7), 'tower'), 13.22, 19.06),
     wrap(rack(annex.slice(10, 15).flat().slice(0, 7), 'tower'), 13.22, 19.06),
   )
+  const northSignEdge: Point[] = [annex[9][15], annex[9][19]]
+  {
+    const [[sx, sz], [ex, ez]] = northSignEdge
+    const sa = Math.atan2(sz - ez, ex - sx)
+    const sl = Math.hypot(ex - sx, ez - sz)
+    const [mx, mz] = localPoint((sx + ex) / 2, (sz + ez) / 2, sa, 0, 0.52)
+    b.block(mx, 33.12, mz, sl + 0.16, 0.12, 0.64, anthracite, steel, sa)
+    for (const u of [-sl * 0.42, 0, sl * 0.42]) {
+      const [px, pz] = localPoint((sx + ex) / 2, (sz + ez) / 2, sa, u, 0.72)
+      b.block(px, 34.42, pz, 0.08, 2.52, 0.08, anthracite, steel, sa)
+    }
+  }
   mount(
     artwork(624, 218, (c) => {
       label(c, 'LINKS', 312, 88, 169, '#fff', 900, 'center')
       label(c, 'U M E D A', 312, 185, 40, '#fff', 700, 'center')
     }),
-    wrap([annex[9][15], annex[9][19]], 35.91, 3.1),
+    wrap(northSignEdge, 33.15, 2.55),
   )
   boxes.finish()
 }
@@ -425,7 +470,8 @@ export function shoppingPodium(scene: T.Group) {
   const b = new Batch(scene)
   const face = cladding(false),
     cap = cladding(true),
-    bay = piercedBay()
+    bay = piercedBay(),
+    annexBayGeo = annexBay()
   const pane = artwork(96, 192, (c) => {
     const g = c.createLinearGradient(0, 0, 0, 192)
     for (const [t, ink] of ['#332f32', '#faefdc', '#a7a3a1', '#606871', '#303339'].entries())
@@ -461,6 +507,10 @@ export function shoppingPodium(scene: T.Group) {
   const topEdge = (contour: Point[], height: number, annex: boolean) => {
     const points: Point[][] = []
     wallRuns(contour, (x, z, a, w, i) => {
+      points[i] = []
+      // Open the shared 3F–8F interior connector seam between southOutline and newFront.
+      if (annex && i >= 18 && i <= 21) return
+      const seam = !annex && i >= 27 && i <= 30
       const at = (u: number, v: number) => localPoint(x, z, a, u, v)
       function place(
         u: number,
@@ -475,33 +525,64 @@ export function shoppingPodium(scene: T.Group) {
         const [X, Z] = at(u, v)
         b.block(X, h, Z, W, H, D, ink, m, a)
       }
-      place(0, (height + 11.7) / 2, -0.286, w + 0.134, height - 11.7, 0.51, shadow, sheeting)
-      place(0, 11.839, 0.085, w + 0.22, 0.568, 0.413, anthracite, steel)
-      place(0, 11.512, 0.29, w + 0.086, 0.084, 0.12, white, glow)
-      place(0, 12.19, 0.178, w + 0.134, 0.273, 0.598, silver, porcelain)
-      place(0, height - 0.38, 0.066, w + 0.094, 0.69, 0.241, anthracite, steel)
-      place(0, height - 0.188, 0.315, w + 0.156, 0.376, 0.407, silver, porcelain)
       const tint = annex ? 0xffc384 : 0xe2edff
-      place(0, height - 0.142, 0.527, w + 0.18, 0.211, 0.044, tint, glow)
-      if (!annex) {
+      if (seam) {
+        // On the 4 southOutline seam edges, enclose only the upper parking wall above 9F (32.92..53.01).
+        place(0, (height + newFrontTop) / 2, -0.286, w + 0.134, height - newFrontTop, 0.51, shadow, sheeting)
+        place(0, newFrontTop + 0.14, 0.08, w + 0.14, 0.28, 0.36, anthracite, steel)
+        place(0, height - 0.38, 0.066, w + 0.094, 0.69, 0.241, anthracite, steel)
+        place(0, height - 0.188, 0.315, w + 0.156, 0.376, 0.407, silver, porcelain)
+        place(0, height - 0.142, 0.527, w + 0.18, 0.211, 0.044, tint, glow)
         place(0, shoulder, 0.145, w + 0.147, 0.163, 0.691, silver, porcelain)
         place(0, shoulder + 0.089, 0.357, w + 0.14, 0.054, 0.1, tint, glow)
+      } else {
+        if (annex) {
+          // Split annex backing wall around 8F window band [sill8, head8] so 8F glazing looks out to Umeda.
+          place(0, (sill8 + 11.7) / 2, -0.286, w + 0.134, sill8 - 11.7, 0.51, shadow, sheeting)
+          place(0, (height + head8) / 2, -0.286, w + 0.134, height - head8, 0.51, shadow, sheeting)
+        } else {
+          place(0, (height + 11.7) / 2, -0.286, w + 0.134, height - 11.7, 0.51, shadow, sheeting)
+        }
+        place(0, 11.839, 0.085, w + 0.22, 0.568, 0.413, anthracite, steel)
+        place(0, 11.512, 0.29, w + 0.086, 0.084, 0.12, white, glow)
+        place(0, 12.19, 0.178, w + 0.134, 0.273, 0.598, silver, porcelain)
+        place(0, height - 0.38, 0.066, w + 0.094, 0.69, 0.241, anthracite, steel)
+        place(0, height - 0.188, 0.315, w + 0.156, 0.376, 0.407, silver, porcelain)
+        place(0, height - 0.142, 0.527, w + 0.18, 0.211, 0.044, tint, glow)
+        if (!annex) {
+          place(0, shoulder, 0.145, w + 0.147, 0.163, 0.691, silver, porcelain)
+          place(0, shoulder + 0.089, 0.357, w + 0.14, 0.054, 0.1, tint, glow)
+        }
       }
       const count = Math.max(1, Math.round(w / 2.68)),
         d = w / count
-      points[i] = []
+      const bayTop = annex ? newFrontTop : shoulder
       for (let j = 0; j < count; j++) {
         const left = (j - count / 2) * d,
           u = left + d / 2
         const [X, Z] = at(u, 0)
         points[i].push(at(left, 0))
         const shade = slabs[Math.floor(rng() * slabs.length)]
-        b.block(X, toe, Z, d, 1, 1, shade, face, a, 0, 0, bay)
-        place(left, (toe + shoulder) / 2, 0.25, 0.128, shoulder - toe, 0.444, silver, porcelain)
-        const [wx, wz] = at(u, 0.017)
+        if (seam) {
+          const hLow = shoulder - newFrontTop - 0.15
+          place(u, newFrontTop + 0.05 + hLow / 2, -0.014, d, hLow, 0.263, shade, cap)
+          place(left, (newFrontTop + shoulder - 0.04) / 2, 0.25, 0.128, shoulder - newFrontTop - 0.04, 0.444, silver, porcelain)
+          const h = height - shoulder - 0.58
+          place(u, shoulder + h / 2, -0.014, d, h, 0.263, shade, cap)
+          place(left, height - 2.04, 0.153, 0.108, 3.97, 0.363, silver, steel)
+          const [cx, cz] = at(u, 0.221)
+          b.wall(cx, shoulder + 3.7, cz, d * 1.4, 7.2, a, wash, 0xaec6dd)
+          continue
+        }
+        b.block(X, toe, Z, d, 1, 1, shade, face, a, 0, 0, annex ? annexBayGeo : bay)
+        place(left, (toe + bayTop) / 2, 0.25, 0.128, bayTop - toe, 0.444, silver, porcelain)
         const color = glass[Math.floor(rng() * glass.length)]
-        b.wall(wx, (sill + head) / 2, wz, d * 0.383, head - sill + 0.051, a, pane, color)
-        if (!annex) {
+        if (annex) {
+          const [wx, wz] = at(u, 0.08)
+          b.wall(wx, (sill8 + head8) / 2, wz, d * 0.56, head8 - sill8, a, annexGlazing, 0x8fb2c6)
+        } else {
+          const [wx, wz] = at(u, 0.017)
+          b.wall(wx, (sill + head) / 2, wz, d * 0.383, head - sill + 0.051, a, pane, color)
           const h = height - shoulder - 0.58
           place(u, shoulder + h / 2, -0.014, d, h, 0.263, shade, cap)
           place(left, height - 2.04, 0.153, 0.108, 3.97, 0.363, silver, steel)
@@ -521,10 +602,38 @@ export function shoppingPodium(scene: T.Group) {
         }
       }
     })
-    roof(b, contour, height, 0x696b6e)
+    if (annex) {
+      // Cut the 8F <-> 9F RESPIRE dedicated escalator opening out of the 32.92 m podium roof deck.
+      const deckShape = new T.Shape(contour.map(([x, z]) => new T.Vector2(x, -z)))
+      for (const r of RESPIRE_8F_9F_RAMPS) {
+        const dx = r.x1 - r.x0,
+          dz = r.z1 - r.z0,
+          len = Math.hypot(dx, dz)
+        const ux = dx / len,
+          uz = dz / len,
+          nx = -uz,
+          nz = ux
+        const hw = r.w + 0.3,
+          pad = 0.55
+        const ax = r.x0 - ux * pad,
+          az = r.z0 - uz * pad
+        const bx = r.x1 + ux * pad,
+          bz = r.z1 + uz * pad
+        const cut: Point[] = [
+          [ax - nx * hw, az - nz * hw],
+          [ax + nx * hw, az + nz * hw],
+          [bx + nx * hw, bz + nz * hw],
+          [bx - nx * hw, bz - nz * hw],
+        ]
+        deckShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+      }
+      b.block(0, height, 0, 1, 1, 1, 0x696b6e, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(deckShape))
+    } else {
+      roof(b, contour, height, 0x696b6e)
+    }
     return points
   }
-  signs(b, topEdge(southOutline, 53.01, false), topEdge(newFront, shoulder, true))
+  signs(b, topEdge(southOutline, 53.01, false), topEdge(newFront, newFrontTop, true))
   b.finish()
 }
 
@@ -553,7 +662,7 @@ export function hotel(g: T.Group) {
       const [a, c] = localPoint(x, z, yaw, u, v)
       b.block(a, h, c, W, H, D, ink, m, yaw)
     }
-    b.wall(x, (first + 39.6) * 0.5, z, w + 0.08, first - 39.6, yaw, lounge)
+    b.wall(x, (first + 38.8) * 0.5, z, w + 0.08, first - 38.8, yaw, lounge)
     trim(0, first - 0.215, 0, w + 0.09, 0.574, 0.471, silver, porcelain)
     const bays = Math.max(1, Math.round(w / 3.63))
     const sections = Math.ceil(w / 33)
@@ -563,7 +672,7 @@ export function hotel(g: T.Group) {
     }
     for (let j = 0; j <= bays; j++) {
       const u = w * (j / bays - 0.5)
-      trim(u, (first + 39.6) / 2, 0.14, 0.186, first - 39.51, 0.492, metal, steel)
+      trim(u, (first + 38.8) / 2, 0.14, 0.186, first - 38.8, 0.492, metal, steel)
       trim(
         u,
         (eaves + first) / 2,

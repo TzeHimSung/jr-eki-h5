@@ -6,7 +6,9 @@ import assert from 'node:assert/strict'
 import { makeGuide } from '../../../src/core/route.ts'
 import { liftStep } from '../../../src/core/lift.ts'
 import { readFile } from 'node:fs/promises'
+import { availableParallelism } from 'node:os'
 import { gunzipSync } from 'node:zlib'
+import { Worker } from 'node:worker_threads'
 const { places, start, ramps, walkY } = osaka
 import { platformAt, platforms, trackAt } from '../../../src/stations/osaka/rail/rail.ts'
 import { inRing, localPoint, rampPoint, along, beltDirections, beltCenter } from '../../../src/core/world.ts'
@@ -388,14 +390,63 @@ test('All navigation legs work on foot, with no public shortcut through a ticket
   ]
   for (let i = 1; i < trip.length; i++) follow(place(trip[i - 1]), place(trip[i]))
   const all = places.filter((p) => p.id.startsWith('track'))
-  for (const a of places)
-    for (const b of places) {
-      if (a === b) continue
-      const path = guide(b)(a)
-      assert.ok(path.length, a.id + ' to ' + b.id)
-      const crossings = path.filter((p, j) => j > 0 && osaka.paid(p) !== osaka.paid(path[j - 1])).length
-      assert.equal(crossings, Number(osaka.paid(a) !== osaka.paid(b)), a.id + ' to ' + b.id + ' gate count')
+  const workers = Math.max(1, Math.min(12, availableParallelism()))
+  const navBase = new URL('../../../public/stations/osaka/', import.meta.url).href
+  const worldHref = new URL('../../../src/stations/osaka/world.ts', import.meta.url).href
+  const routeHref = new URL('../../../src/core/route.ts', import.meta.url).href
+  const workerCode = `
+    import { parentPort, workerData } from 'node:worker_threads';
+    import { readFile } from 'node:fs/promises';
+    import { gunzipSync } from 'node:zlib';
+    const osaka = await import(workerData.worldHref);
+    const { makeGuide } = await import(workerData.routeHref);
+    const guide = await makeGuide(osaka, async (url) =>
+      gunzipSync(await readFile(new URL(url, workerData.navBase))),
+    );
+    try {
+      const { places } = osaka;
+      const paidFlags = places.map((p) => osaka.paid(p));
+      for (let i = workerData.start; i < workerData.end; i++) {
+        const a = places[i], pa = paidFlags[i];
+        for (let j = 0; j < places.length; j++) {
+          if (i === j) continue;
+          const b = places[j];
+          const path = guide(b)(a);
+          if (!path.length) throw new Error(a.id + ' to ' + b.id);
+          let crossings = 0, prev = osaka.paid(path[0]);
+          for (let k = 1; k < path.length; k++) {
+            const cur = osaka.paid(path[k]);
+            if (cur !== prev) { crossings++; prev = cur; }
+          }
+          const expected = Number(pa !== paidFlags[j]);
+          if (crossings !== expected) throw new Error(a.id + ' to ' + b.id + ' gate count: ' + crossings + ' !== ' + expected);
+        }
+      }
+      parentPort.postMessage({ ok: true });
+    } finally {
+      guide.dispose();
     }
+  `
+  const chunk = Math.ceil(places.length / workers)
+  await Promise.all(
+    Array.from({ length: workers }, (_, idx) => {
+      const s = idx * chunk,
+        e = Math.min(places.length, s + chunk)
+      if (s >= e) return Promise.resolve()
+      return new Promise((resolve, reject) => {
+        const w = new Worker(workerCode, {
+          eval: true,
+          workerData: { start: s, end: e, worldHref, routeHref, navBase },
+          execArgv: ['--experimental-strip-types'],
+        })
+        w.once('message', resolve)
+        w.once('error', reject)
+        w.once('exit', (code) => {
+          if (code !== 0) reject(new Error(`walk matrix worker exited with code ${code}`))
+        })
+      })
+    }),
+  )
   for (const a of all.filter((a) => a.y < 0)) {
     const b = place('southTicketGate')
     for (const [from, to] of [

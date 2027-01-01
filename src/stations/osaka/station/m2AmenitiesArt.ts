@@ -425,13 +425,15 @@ function buildM2Ceilings(b: Batch) {
         }
       }
     }
-    // Crisp white vertical coffer return skirts sealing the 0.23 m step from ceilY (5.45) up to halls.ts (5.68)
+    // Crisp white vertical coffer return skirts sealing the 0.23 m step from ceilY (5.45) up to 5.68,
+    // plus finished 600×600 grid ceiling cap at y = 5.68 so raw y = 5.84 slab never shows at any mouth.
     for (const [hx0, hx1, hz0, hz1] of holes) {
       const cx0 = Math.max(bounds[0], hx0)
       const cx1 = Math.min(bounds[1], hx1)
       const cz0 = Math.max(bounds[2], hz0)
       const cz1 = Math.min(bounds[3], hz1)
       if (cx1 <= cx0 + 0.05 || cz1 <= cz0 + 0.05) continue
+      b.block((cx0 + cx1) * 0.5, 5.68, (cz0 + cz1) * 0.5, cx1 - cx0, 0.044, cz1 - cz0, 0xffffff, m2Finishes().gridCeiling)
       const hMid = 5.565
       const hSpan = 0.24
       if (cx0 > bounds[0] + 0.05) b.block(cx0, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite)

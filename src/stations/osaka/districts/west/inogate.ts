@@ -971,6 +971,62 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
     b.block(-161.42, 5.524, z, 40.32, 0.764, 0.296, 0x594d42, steel, angle)
     b.block(-161.42, 5.133, z, 40.32, 0.113, 0.562, 0x564a3d, steel, angle)
   }
+  // Finished architectural 1F underside soffit paneling, fascia trim & warm downlights
+  // beneath the Wind Garden 2F bridge span (tucked cleanly between the 4 steel girders
+  // at y = 5.72, strictly below raw grey y = 5.84 structural slab).
+  for (const [z0, z1] of [
+    [-77.15, -72.8],
+    [-72.45, -67.38],
+    [-67.03, -62.28],
+  ] as const) {
+    const cz = (z0 + z1) * 0.5
+    const zd = z1 - z0
+    b.block(-161.42, 5.72, cz, 40.1, 0.08, zd, 0xe4e0d5, solid, angle)
+    for (let x = -179.0; x <= -144.0; x += 5.0) {
+      b.block(x, 5.665, cz, 0.14, 0.06, zd - 0.1, 0x4b4642, steel, angle)
+      b.pipe(x + 2.5, 5.64, cz, x + 2.5, 5.68, cz, 0.2, 0x3b3835, steel)
+      b.pipe(x + 2.5, 5.625, cz, x + 2.5, 5.645, cz, 0.145, warm, glow)
+    }
+  }
+  // Warm underside edge cove accents along the north & south bridge fascia girders
+  for (const z of [-77.34, -62.11]) {
+    b.block(-161.42, 5.06, z, 39.8, 0.032, 0.14, 0xffdfb0, glow, angle)
+  }
+  // Finished 1F underside soffit paneling, ribs, fascia trim & downlights beneath the
+  // Wind Garden East Landing (x∈[-142.1,-119.7], z∈[-89.2,-62.05]), cleanly punched
+  // around the 1F->2F outdoor stair well (x∈[-140.9,-134.8], z∈[-83.8,-70.4]).
+  const eastSoffitZones: readonly [x0: number, z0: number, x1: number, z1: number][] = [
+    [-142.05, -89.18, -119.75, -83.8],
+    [-142.05, -83.8, -140.9, -70.4],
+    [-134.8, -83.8, -119.75, -70.4],
+    [-142.05, -70.4, -119.75, -62.08],
+  ]
+  for (const [x0, z0, x1, z1] of eastSoffitZones) {
+    const zw = x1 - x0,
+      zd = z1 - z0
+    const cx = (x0 + x1) * 0.5,
+      cz = (z0 + z1) * 0.5
+    b.block(cx, 5.72, cz, zw - 0.02, 0.08, zd - 0.02, 0xe4e0d5, solid)
+    if (zw >= 3.5 && zd >= 3.5) {
+      const nx = Math.max(1, Math.floor(zw / 4.8))
+      const nz = Math.max(1, Math.floor(zd / 4.8))
+      for (let i = 0; i < nx; i++) {
+        const lx = x0 + ((i + 0.5) * zw) / nx
+        b.block(lx, 5.665, cz, 0.14, 0.06, zd - 0.14, 0x4b4642, steel)
+        for (let j = 0; j < nz; j++) {
+          const lz = z0 + ((j + 0.5) * zd) / nz
+          b.pipe(lx + 1.2, 5.64, lz, lx + 1.2, 5.68, lz, 0.2, 0x3b3835, steel)
+          b.pipe(lx + 1.2, 5.625, lz, lx + 1.2, 5.645, lz, 0.145, warm, glow)
+        }
+      }
+    }
+  }
+  // Edge fascia trim around the Wind Landing perimeter (north, south, and NW return)
+  b.block(-130.9, 5.56, -89.18, 22.3, 0.52, 0.26, 0x594d42, steel)
+  b.block(-130.9, 5.56, -62.08, 22.3, 0.52, 0.26, 0x594d42, steel)
+  b.block(-142.05, 5.56, -83.25, 0.26, 0.52, 11.86, 0x594d42, steel)
+  b.block(-130.9, 5.29, -89.18, 21.9, 0.032, 0.12, 0xffdfb0, glow)
+  b.block(-130.9, 5.29, -62.08, 21.9, 0.032, 0.12, 0xffdfb0, glow)
   for (const [x, z] of canopyPosts) {
     b.block(x, 7.972, z, 0.207, 4.063, 0.214, ink, steel)
     b.block(x, 6.186, z, 0.221, 0.372, 0.224, 0x81817d, steel)

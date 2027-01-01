@@ -150,7 +150,7 @@ g.pin(
 )
 g.lane(3, 66.106, 39.61, 102.448, 39.61, 5)
 g.lane(3, 104.887, 19.76, 104.887, 39.4, 4)
-g.lane(3, 80.591, -53.602, 89.885, -53.602, 3)
+g.lane(3, 80.591, -55.0, 89.885, -55.0, 3)
 
 export type MidoBank = { id: number; platform: number; ramps: Ramp[] }
 export const midoBanks: MidoBank[] = []

@@ -6,6 +6,7 @@ import { planter } from '../interiors/planter.ts'
 import {
   deckPlanters,
   gardenBed,
+  kazeEastMastBenches,
   roseClock,
   terraceSeats,
   windPool,
@@ -453,6 +454,47 @@ export function windPlaza(g: T.Group) {
     b.pipe(x, 0, z, x, 3.12, z, 0.177, aluminum, steel)
     b.block(x, 3.118, z, 0.63, 0.083, 0.63, warm, glow, 0, 0, 0, drum)
     b.block(x, 3.217, z, 0.724, 0.128, 0.724, aluminum, steel, 0, 0, 0, drum)
+  }
+  // 11F Kaze-no-Hiroba east forecourt silver banner-masts with warm teak timber bench
+  // bases, crescent yellow-gold finials, spotlights & vertical OSC wind banners
+  // (matching 11f_kaze_plaza_osc_02.jpg & 03.jpg).
+  const windBanner = umedaFaceMaterial(
+    { jp: '風の広場', en: 'Kaze-no-hiroba', floor: '11F', align: 'center' },
+    0.58,
+    1.28,
+    'oscLight',
+    'Kaze-no-hiroba mast banner',
+  )
+  for (const mb of kazeEastMastBenches) {
+    const faceSign = mb.yaw === 0 ? 1 : -1
+    const mastZ = mb.z - faceSign * 0.18
+    // Slatted teak & walnut timber bench base with recessed warm LED under-glow
+    b.block(mb.x, 0.19, mb.z, mb.w - 0.08, 0.36, mb.d - 0.08, walnut)
+    for (let s = -3; s <= 3; s++) {
+      b.block(mb.x, 0.43, mb.z + s * (mb.d / 7.4), mb.w, 0.068, mb.d / 8.5, teak)
+    }
+    b.block(mb.x, 0.08, mb.z + faceSign * (mb.d * 0.5 - 0.02), mb.w - 0.18, 0.032, 0.04, 0xffdc94, glow)
+    contact(b, mb.x, 0.016, mb.z, mb.w + 0.65, mb.d + 0.65)
+    if (!mb.mast) continue
+    // Brushed cylindrical silver mast rising cleanly behind the seat line
+    b.block(mb.x, 0.49, mastZ, 0.34, 0.06, 0.34, 0x62666b, steel, 0, 0, 0, drum)
+    b.block(mb.x, 2.48, mastZ, 0.24, 3.92, 0.24, aluminum, steel, 0, 0, 0, drum)
+    // Signature yellow-gold crescent wind finial & twin architectural spotlight pods
+    b.block(mb.x, 4.5, mastZ, 0.78, 0.07, 0.11, 0xe8be38, steel)
+    for (const sx of [-0.18, 0.18]) {
+      b.block(mb.x + sx, 4.18, mastZ + faceSign * 0.16, 0.11, 0.13, 0.14, 0x4b4f54, steel)
+      b.dot(mb.x + sx, 4.11, mastZ + faceSign * 0.19, 0.07, 0.03, 0.07, 0xfff0c8, glow, true)
+    }
+    // Paired vertical white OSC Kaze-no-hiroba hanging banners on horizontal silver arms
+    for (const side of [-1, 1]) {
+      const bx = mb.x + side * 0.44
+      for (const armY of [2.56, 3.88]) {
+        b.block(mb.x + side * 0.38, armY, mastZ, 0.7, 0.035, 0.035, aluminum, steel)
+      }
+      b.block(bx, 3.22, mastZ, 0.6, 1.3, 0.022, 0xeae7de, solid)
+      b.wall(bx, 3.22, mastZ + 0.024, 0.58, 1.28, 0, windBanner)
+      b.wall(bx, 3.22, mastZ - 0.024, 0.58, 1.28, pi, windBanner)
+    }
   }
   const plate = windMonument
   b.block(plate.x, 0.731, plate.z, 0.391, 1.462, plate.w, walnut)

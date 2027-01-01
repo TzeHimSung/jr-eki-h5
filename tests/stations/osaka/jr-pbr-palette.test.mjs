@@ -211,7 +211,7 @@ test('M2 keeps its panels but batches the six tiled finishes by material, not di
     const panels = root.children.filter(({ material: m }) =>
       m?.isMeshStandardMaterial && m.map?.wrapS === T.RepeatWrapping && m.map.image.width === 512)
     const materials = new Set(panels.map((o) => o.material))
-    assert.equal(panels.reduce((sum, o) => sum + o.count, 0), 131)
+    assert.equal(panels.reduce((sum, o) => sum + o.count, 0), 153)
     assert.equal(materials.size, 6)
     assert.equal(panels.length, 6)
     for (const m of materials) {

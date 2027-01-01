@@ -568,7 +568,7 @@ g.pin(
 // 1F Lobby Circulation
 g.lane(GRANVIA_1F_Y, -54.0, 74.6, -38.0, 74.6, 5) // IGNITE forecourt E-W promenade
 g.lane(GRANVIA_1F_Y, -50.5, 62.6, -50.5, 76.0, 4) // North entrance approach into lobby
-g.lane(GRANVIA_1F_Y, -54.0, 96.8, -42.6, 96.8, 3) // Tea Lounge north entrance approach
+g.lane(GRANVIA_1F_Y, -45.0, 76.0, -45.0, 96.5, 3) // Express lift / concierge / Tea Lounge foyer aisle
 
 // 19F Sky Lobby Grand Circulation Network
 g.lane(GRANVIA_19F_Y, -56.4, 67.2, -56.4, 92.8, 6) // Far-West Front Desk & Cloak gallery

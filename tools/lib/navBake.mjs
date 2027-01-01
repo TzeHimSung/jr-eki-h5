@@ -49,7 +49,22 @@ export function opening(r, a = 0, b = r.length, w = r.w) {
 }
 
 export function union(polys) {
-  return polys.length ? pc.union(...polys) : []
+  if (!polys.length) return []
+  try {
+    return pc.union(...polys)
+  } catch {
+    // Fallback to deterministic balanced binary-tree union when polygon-clipping's
+    // n-ary sweep-line hits floating-point snapping degeneracy on large floor sets.
+    let cur = polys.map((p) => (Array.isArray(p[0]?.[0]?.[0]) ? p : [p]))
+    while (cur.length > 1) {
+      const next = []
+      for (let i = 0; i < cur.length; i += 2) {
+        next.push(i + 1 < cur.length ? pc.union(cur[i], cur[i + 1]) : cur[i])
+      }
+      cur = next
+    }
+    return cur[0]
+  }
 }
 
 export function ribbon(points, width, pad) {

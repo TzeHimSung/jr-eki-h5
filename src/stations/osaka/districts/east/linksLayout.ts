@@ -484,8 +484,8 @@ p.pin(
   '阪急龙仕柏酒店入口',
   'Hotel Hankyu Respire Entrance',
   'ホテル阪急レスパイア大阪  2階入口',
-  '沿友都八喜西侧二楼步行廊可到酒店入口，九楼酒店大堂不开放漫游。',
-  'Follow the west side of the second-floor deck to the hotel entrance. The hotel lobby is on 9F.',
+  '穿过西侧木格组子门廊进入酒店入口大厅，可乘阪急龙仕柏酒店直通穿梭电梯直达 8F 或 9F 空中大堂、Grigliato CUÓCA 餐厅与日式空中庭园。',
+  'Enter through the west kumiko portal into the hotel foyer and ride the Hotel Hankyu RESPIRE Express Shuttle Lift directly to 8F or the 9F Sky Lobby, Grigliato CUÓCA & Japanese Sky Garden.',
 )
 const [ox, oz] = avenue.point(115.614, 15.43)
 export const oishii = { x: ox, z: oz, yaw: -0.295 }
@@ -827,7 +827,9 @@ export const atriumPosts = [
 ]
 for (const [x, z] of atriumPosts) for (const y of [-6, 0]) entrance.block(y, x, z, 1.29, 1.29)
 export const hotelDoor = { x: 93.12, z: -202.12, yaw: -pi / 2 + 0.247 }
-for (const y of [0, 6]) p.block(y, hotelDoor.x, hotelDoor.z, 12.06, 0.23, hotelDoor.yaw)
+for (const y of [0, 6])
+  for (const s of [-1, 1])
+    p.block(y, ...localPoint(hotelDoor.x, hotelDoor.z, hotelDoor.yaw, s * 4.115, 0), 3.83, 0.23, hotelDoor.yaw)
 export const tunnelSupports: Point[] = []
 for (const approach of yodoBridges) {
   for (let i = 1; i < approach.length; i++) {

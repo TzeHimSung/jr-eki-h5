@@ -131,7 +131,6 @@ export function publicAccess(plan: Plan) {
     )
   }
   for (const s of screens) g.block(0, s.x, s.z, s.width, 0.191, s.yaw, 3.766)
-  g.lane(0, -80.705, -59.4, -80.705, 39.7, 5)
 
   const lobbies = [
     vestibule(

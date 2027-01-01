@@ -139,7 +139,7 @@ test('Phase 1 South 3F-6F: navZones 0x4001 isolated from 0x0040 / 0x0080 / 0x800
     assert.equal(mask, 0x4001, `South upper point (${p.x.toFixed(1)}, ${p.y}, ${p.z.toFixed(1)}) mask`)
     assert.equal(mask & (0x0040 | 0x0080 | 0x8000), 0)
   }
-  for (const p of gfoSouthB1Plan.pins) assert.equal(navZoneMask(w.navZones, p) & 0x4000, 0, `B1 ${p.id} stays base`)
+  for (const p of gfoSouthB1Plan.pins) assert.equal(navZoneMask(w.navZones, p), 0x4001, `B1 ${p.id} isolated with South stack`)
 
   const { u0, u1, v0, v1 } = GFO_SOUTH_5F_BRIDGE_UV
   for (const u of [u0 + 0.8, (u0 + u1) / 2, u1 - 0.8]) {

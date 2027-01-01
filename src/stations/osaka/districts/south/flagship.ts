@@ -12,6 +12,7 @@ import {
   shafts,
 } from './flagshipLayout.ts'
 import { flagshipTower } from './flagshipTower.ts'
+import { HANKYU_2F_CEIL_CUTS_UV, inAnyLocalBox, localBoxRingUV } from './hankyuMidCore.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { shibataSite } from '../east/shibata.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
@@ -106,8 +107,28 @@ function arches(g: T.Group) {
       }
     }
   }
-  const roof = new T.ShapeGeometry(new T.Shape(department.map(([x, z]) => new T.Vector2(x, -z))))
+  const roofShape = new T.Shape(department.map(([x, z]) => new T.Vector2(x, -z)))
+  for (const cut of HANKYU_2F_CEIL_CUTS_UV) {
+    roofShape.holes.push(new T.Path(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, -v))))
+  }
+  const roof = new T.ShapeGeometry(roofShape)
   b.block(0, 11.31, 0, 1, 1, 1, 0xd5c5ae, plaster, 0, -pi / 2, 0, roof)
+  // Seal the 2F->3F ceiling plenum cleanly around each 2F->3F escalator cutout (strictly outside cut box, non-overlapping corners)
+  const wellT = 0.06
+  const wellY0 = 11.315
+  const wellY1 = 11.995
+  const wellH = wellY1 - wellY0
+  const wellYMid = (wellY0 + wellY1) / 2
+  for (const cut of HANKYU_2F_CEIL_CUTS_UV) {
+    const spanU = cut.u1 - cut.u0
+    const spanV = cut.v1 - cut.v0
+    const uMid = (cut.u0 + cut.u1) / 2
+    const vMid = (cut.v0 + cut.v1) / 2
+    b.block(cut.u0 - wellT / 2, wellYMid, vMid, wellT, wellH, spanV, stone, plaster)
+    b.block(cut.u1 + wellT / 2, wellYMid, vMid, wellT, wellH, spanV, stone, plaster)
+    b.block(uMid, wellYMid, cut.v0 - wellT / 2, spanU + wellT * 2, wellH, wellT, stone, plaster)
+    b.block(uMid, wellYMid, cut.v1 + wellT / 2, spanU + wellT * 2, wellH, wellT, stone, plaster)
+  }
   for (const [x, z] of columns) {
     b.block(x, 5.512, z, 0.752, 11.1, 0.752, stone, plaster)
     for (const y of [0, 6]) {
@@ -234,6 +255,7 @@ function countersArt(g: T.Group, y: number) {
   for (let u = -54.7; u < 36; u += 4.23)
     for (let v = 25; v <= 139; v += 4.354) {
       if (!inRing(department, u, v)) continue
+      if (beauty && inAnyLocalBox(HANKYU_2F_CEIL_CUTS_UV, u, v, 2.4)) continue
       const [x, z] = localPoint(arcade.x, arcade.z, arcade.yaw, u, v)
       if (flights.some((r) => onRamp(r, x, z, 3.14))) continue
       b.block(u, y + 4.968, v, 4.217, 0.184, 4.329, 0xe4d6c3, plaster)

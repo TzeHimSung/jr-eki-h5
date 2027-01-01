@@ -1,5 +1,6 @@
-import { type Point } from '../../../../core/world.ts'
+import { type Point, type Seat } from '../../../../core/world.ts'
 import { floorplan } from '../../../../kit/floorplan.ts'
+import { chair } from '../../../../kit/seating.ts'
 
 export const northRoof = floorplan()
 const g = northRoof.at()
@@ -31,6 +32,34 @@ export const windLamps: Point[] = [
   [-38.81, -98.8],
   [-33.6, -98.8],
 ]
+
+export type KazeEastMastBench = {
+  readonly id: string
+  readonly x: number
+  readonly z: number
+  readonly w: number
+  readonly d: number
+  readonly yaw: number
+  readonly standZ: number
+  readonly mast: boolean
+}
+
+// 11F Kaze-no-Hiroba east forecourt silver banner-masts with timber bench bases
+// (matching 11f_kaze_plaza_osc_02.jpg & 03.jpg), flanking the Cinema doorway
+// (x∈[-1.2, 8.0], z=-86.4) and keeping >= 2.0 m clear of the z=-91.21 crowd lane.
+export const kazeEastMastBenches: readonly KazeEastMastBench[] = [
+  // South Cinema promenade banner-mast benches (facing north -Z into forecourt)
+  { id: 'south-1', x: -27.5, z: -87.55, w: 2.5, d: 0.86, yaw: Math.PI, standZ: -88.65, mast: true },
+  { id: 'south-2', x: -20.0, z: -87.55, w: 2.5, d: 0.86, yaw: Math.PI, standZ: -88.65, mast: true },
+  { id: 'south-3', x: -12.5, z: -87.55, w: 2.5, d: 0.86, yaw: Math.PI, standZ: -88.65, mast: true },
+  { id: 'south-4', x: -5.0, z: -87.55, w: 2.5, d: 0.86, yaw: Math.PI, standZ: -88.65, mast: true },
+  { id: 'south-5', x: 12.2, z: -87.55, w: 2.5, d: 0.86, yaw: Math.PI, standZ: -88.65, mast: true },
+  // North overlook promenade timber benches + banner-masts (facing south +Z into forecourt)
+  { id: 'north-1', x: -24.5, z: -96.4, w: 2.8, d: 0.92, yaw: 0, standZ: -95.25, mast: true },
+  { id: 'north-2', x: -13.5, z: -96.4, w: 2.8, d: 0.92, yaw: 0, standZ: -95.25, mast: true },
+  { id: 'north-3', x: -2.5, z: -96.4, w: 2.8, d: 0.92, yaw: 0, standZ: -95.25, mast: true },
+  { id: 'north-4', x: 8.5, z: -96.4, w: 2.8, d: 0.92, yaw: 0, standZ: -95.25, mast: true },
+] as const
 
 // The deck is a horseshoe around the visible double-height opening.
 // Keep the inclined sides of the handrail on the opening side.
@@ -125,6 +154,9 @@ g.pin(
   'The tenth-floor dining street stretches across both wings. The central escalators go up to Osaka Station City Cinema.',
 )
 g.lane(39, -16.4, -106.36, 23.8, -106.36, 11)
+// Clear crowd lanes on 10F Yawaragi West Escalator Landing ([-34.7,-18.9]×[-113.4,-106.1])
+g.lane(39, -33.2, -109.8, -27.4, -109.8, 3)
+g.lane(39, -19.0, -112.4, -19.0, -106.4, 3)
 
 // The lobby connects the lawn on the west with the cinema on the east.
 export const windEdge: Point[] = [
@@ -145,6 +177,25 @@ for (const [x, z] of deckPlanters) g.block(45, x, z, 4.364, 2.89)
 g.block(45, windPool.x, windPool.z, windPool.w, windPool.d)
 g.block(45, windMonument.x, windMonument.z, 0.437, windMonument.w)
 for (const [x, z] of windLamps) g.block(45, x, z, 0.201, 0.201)
+for (const mb of kazeEastMastBenches) g.block(45, mb.x, mb.z, mb.w, mb.d, 0, mb.mast ? 4.5 : 0.48)
+
+const roofOrigin = { x: 0, z: 0, yaw: 0 }
+export const kazeEastSeats: Seat[] = kazeEastMastBenches.flatMap((mb) => {
+  const seatZ = mb.yaw === 0 ? mb.z + 0.14 : mb.z - 0.14
+  return [-0.72, 0.72].map((dx, idx) =>
+    chair(
+      roofOrigin,
+      `kazeEast:${mb.id}:${idx}`,
+      45,
+      mb.x + dx,
+      seatZ,
+      mb.yaw,
+      0.48,
+      mb.x + dx,
+      mb.standZ,
+    ),
+  )
+})
 
 g.pin(
   45,

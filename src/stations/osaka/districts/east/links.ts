@@ -1,7 +1,7 @@
 import * as T from 'three'
 import { Batch, contact, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
-import { localPoint, type Pos } from '../../../../core/world.ts'
+import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { foodAlley } from '../south/oishii.ts'
 import {
   oishii,
@@ -16,6 +16,7 @@ import {
   hoshi,
 } from './linksLayout.ts'
 import { hotel, shoppingPodium } from './linksTower.ts'
+import { LINKS_2F_CEIL_CUTS } from './linksUpperCore.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { linksPassage } from './linksPassage.ts'
 import { shelter } from './linksDeck.ts'
@@ -98,7 +99,46 @@ function facade(g: T.Group) {
     }
   }
   const outline = new T.Shape(groundOutline.map(([x, z]) => new T.Vector2(x, -z)))
-  b.block(0, 11.82, 0, 1, 1, 1, 0xf0ebe7, lightStone, 0, -pi / 2, 0, new T.ShapeGeometry(outline))
+  for (const cut of LINKS_2F_CEIL_CUTS) {
+    outline.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+  }
+  // Keep 2F flat ceiling slab at y = 11.36: cleanly below all 3F->4F escalator underframes
+  // (minY = 11.451) and strictly above 2F timber slats (top 11.293) and light rails (top 11.284).
+  b.block(0, 11.36, 0, 1, 1, 1, 0xf0ebe7, lightStone, 0, -pi / 2, 0, new T.ShapeGeometry(outline))
+  // Line the 0.64 m slab plenum around each 2F->3F escalator well (11.36..12.00) strictly outside
+  // the cut polygon so the escalator throat never narrows and the plenum stays cleanly sealed.
+  for (const cut of LINKS_2F_CEIL_CUTS) {
+    const cx = cut.reduce((s, p) => s + p[0], 0) / cut.length
+    const cz = cut.reduce((s, p) => s + p[1], 0) / cut.length
+    const thick = 0.06
+    for (let i = 0; i < cut.length; i++) {
+      const [x0, z0] = cut[i]
+      const [x1, z1] = cut[(i + 1) % cut.length]
+      const dx = x1 - x0
+      const dz = z1 - z0
+      const len = Math.hypot(dx, dz)
+      const mx = (x0 + x1) * 0.5
+      const mz = (z0 + z1) * 0.5
+      let ox = -dz / len
+      let oz = dx / len
+      if (ox * (mx - cx) + oz * (mz - cz) < 0) {
+        ox = -ox
+        oz = -oz
+      }
+      const yaw = Math.atan2(-dz, dx)
+      const span = len > 5 ? len + thick * 2 : len - 0.004
+      b.block(mx + ox * (thick * 0.5), 11.68, mz + oz * (thick * 0.5), span, 0.632, thick, 0xe8e2da, lightStone, yaw)
+    }
+  }
+  const in2FCeilCut = (x: number, z: number) => {
+    for (const dx of [-1.8, 0, 1.8]) {
+      for (const dz of [-1.6, 0, 1.6]) {
+        const [sx, sz] = localPoint(x, z, -0.124, dx, dz)
+        if (LINKS_2F_CEIL_CUTS.some((cut) => inRing(cut as Point[], sx, sz))) return true
+      }
+    }
+    return false
+  }
   for (const y of [0, 6])
     for (let j = 0; j < 28; j++) {
       const x = 86.23 + j * 3.2
@@ -106,12 +146,12 @@ function facade(g: T.Group) {
       for (let k = -1; k <= 1; k++) {
         const z = -183.61 - k * 2.72 + (x - 139) * 0.124
         if (x > 109 && x < 125 && y === 0) continue
+        if (y === 6 && in2FCeilCut(x, z)) continue
         b.block(x, y + 5.23, z, 3.197, 0.126, 2.683, k === 0 ? 0xc3ae8f : 0xb59d86, lightStone, -0.124)
         b.block(x, y + 5.14, z - 1.29, 3.197, 0.058, 0.076, warm, glow, -0.124)
       }
     }
   for (const y of [0, 6]) {
-    b.block(hotelDoor.x, y + 2.693, hotelDoor.z, 12, 5.386, 0.219, 0x312720, steel, hotelDoor.yaw)
     const door = (
       u: number,
       h: number,
@@ -125,10 +165,17 @@ function facade(g: T.Group) {
       const [x, z] = localPoint(hotelDoor.x, hotelDoor.z, hotelDoor.yaw, u, d)
       b.block(x, y + h, z, W, H, D, ink, m, hotelDoor.yaw)
     }
-    door(0, 1.67, 0.12, 5.084, 3.338, 0.066, 0x435558, steel)
-    for (let j = -2; j <= 2; j++) door(j * 1.23, 1.669, 0.16, 0.064, 3.34, 0.079, 0xc5ba9b, steel)
+    // Split facade around the 4.40 m open RESPIRE hotel entrance passage (u ∈ [-2.2, +2.2])
+    // with 3.37 m clear headroom under the lintel transom and non-coplanar joint depths.
+    for (const s of [-1, 1]) door(s * 4.115, 2.693, 0, 3.83, 5.386, 0.219, 0x312720, steel)
+    door(0, 4.38, 0, 4.42, 2.02, 0.211, 0x312720, steel)
+    for (const s of [-1, 1]) door(s * 2.26, 1.685, 0.145, 0.08, 3.37, 0.06, 0xc5ba9b, steel)
+    door(0, 3.41, 0.145, 4.6, 0.07, 0.06, 0xc5ba9b, steel)
     for (let j = 3; j <= 6; j++)
-      for (const d of [-1, 1]) door(d * (j * 0.801 + 0.243), 1.79, 0.167, 0.032, 3.57, 0.146, 0xc09764, steel)
+      for (const d of [-1, 1]) {
+        door(d * (j * 0.801 + 0.243), 1.79, 0.167, 0.032, 3.57, 0.146, 0xc09764, steel)
+        door(d * (j * 0.801 + 0.243), 1.79, -0.155, 0.032, 3.57, 0.076, 0xc09764, steel)
+      }
     door(0, 3.62, 0.2, 11.7, 0.08, 0.18, 0xffdf97, glow)
     const [x, z] = localPoint(hotelDoor.x, hotelDoor.z, hotelDoor.yaw, 0, 0.142)
     b.wall(

@@ -87,8 +87,8 @@ export const teaGifts = tea.block(3.34, -1.026, 2.82, 0.908)
 export const teaWindow = { ...tea.block(-4.195, -5.985, 10.388, 1.346, -side), seats: 10 }
 export const teaSeats = [-3.327, -5.476, -7.625, -9.774].map((z) => tea.block(-1.27, z, 2.074, 1))
 export const teaBench = { ...tea.block(-1.408, -12.127, 4.371, 1.325, Math.PI), seats: 4 }
-tea.lane(0.63, -0.894, 0.63, -10.72, 2)
-tea.lane(-2.92, -2.407, -2.92, -10.719, 1)
+// Interior aisles (< 1.9 m clear between bar, table rows & window) are narrower than
+// bidirectional pedestrian clearance (2 * (0.68 + 0.56) = 2.48 m), so omit indoor lanes.
 tea.pin(
   0.799,
   -5.18,

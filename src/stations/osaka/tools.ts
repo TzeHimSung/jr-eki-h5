@@ -106,7 +106,7 @@ async function bakeOsaka(io: BakeIO) {
     for (const well of openings) if (well.y === y) cuts.push(box(well))
     if (y === 6) cuts.push([atriumVoid], [lowerVoid], [artVoid], ...lucua1100Floor2Cuts.map((ring) => [ring]))
     if (y === 12) cuts.push([aobaVoid])
-    if (y === 39) cuts.push([HANKYU_ATRIUM_VOID])
+    if (y === 39 || y === 45 || y === 51) cuts.push([HANKYU_ATRIUM_VOID])
     if (y === 0)
       cuts.push(
         ...lakes.map((a) => [a.points]),

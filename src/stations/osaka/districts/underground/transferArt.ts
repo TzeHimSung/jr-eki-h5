@@ -36,6 +36,7 @@ import {
 import { showcases } from '../interiors/showcases.ts'
 import { sanbangaiArcades } from '../east/sanbangaiArcades.ts'
 import { umedaFoodHallArt } from '../east/foodHall.ts'
+import { HANSHIN_B2_EAST_PORTAL } from '../south/hanshinUpperCore.ts'
 
 const pi = Math.PI,
   ink = 0x272a2e,
@@ -259,11 +260,28 @@ function eastConcourse(g: T.Group) {
   const material = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.47, emissive: 0x242321 })
   const surface = new T.ShapeGeometry(roof)
   b.block(0, 4.04, 0, 1, 1, 1, 0xc7baa6, material, 0, -pi / 2, 0, surface)
-  wallRuns(eastHall, (x, z, a, w) => {
-    b.block(x, 2.563, z, w, 5.198, 0.113, 0xd6cbbc, translucent, a)
-    for (const h of [0.115, 0.22, 3.4]) b.block(x, h, z, w + 0.019, 0.081, 0.159, 0x645b4e, steel, a)
-    for (let k = 2; k < 35; k++)
-      fine.block(x, 0.152 + k * 0.102, z, w - 0.008, 0.014, 0.142, 0x574e41, steel, a)
+  wallRuns(eastHall, (x, z, a, w, i) => {
+    const drawWall = (cx: number, cz: number, len: number) => {
+      b.block(cx, 2.563, cz, len, 5.198, 0.113, 0xd6cbbc, translucent, a)
+      for (const h of [0.115, 0.22, 3.4]) b.block(cx, h, cz, len + 0.019, 0.081, 0.159, 0x645b4e, steel, a)
+      for (let k = 2; k < 35; k++)
+        fine.block(cx, 0.152 + k * 0.102, cz, len - 0.008, 0.014, 0.142, 0x574e41, steel, a)
+    }
+    if (i === 3) {
+      // Open portal at x in [HANSHIN_B2_EAST_PORTAL.x0, x1] on eastHall south boundary (z=178.81)
+      // connecting directly to Hanshin Bar Yokocho B2F Gate ① without blocking transit.
+      const xMin = Math.min(eastHall[3][0], eastHall[4][0])
+      const xMax = Math.max(eastHall[3][0], eastHall[4][0])
+      const p0 = HANSHIN_B2_EAST_PORTAL.x0
+      const p1 = HANSHIN_B2_EAST_PORTAL.x1
+      drawWall((xMin + p0) / 2, z, p0 - xMin)
+      drawWall((p1 + xMax) / 2, z, xMax - p1)
+      // Header transom above doorway (y = 3.56..5.16) sealing seamlessly into ceiling at y = 4.04
+      b.block((p0 + p1) / 2, 4.36, z, p1 - p0, 1.6, 0.113, 0xd6cbbc, translucent, a)
+      b.block((p0 + p1) / 2, 3.56, z, p1 - p0 + 0.04, 0.088, 0.165, 0x645b4e, steel, a)
+      return
+    }
+    drawWall(x, z, w)
   })
   for (let x = 119; x < 170; x += 2.05)
     for (let z = 130.6; z < 179; z += 2.11) {

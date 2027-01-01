@@ -18,6 +18,7 @@ import { beltCenter, rampPoint } from '../../../core/world.ts'
 import { areas, atriumFlights, fixtures } from '../layout.ts'
 import { atriumWell } from './skyCorridorLayout.ts'
 import { atriumStorefronts } from './midoSouthDetailsLayout.ts'
+import { LUCUA_NORTH_DECK_BOUNDS } from '../districts/north/lucuaNorthDeckLayout.ts'
 
 import { flightX as longFlightX } from '../districts/north/northRoofLayout.ts'
 import { atriumLift, atriumLiftZ } from '../lifts/atriumLiftLayout.ts'
@@ -593,11 +594,11 @@ function links(b: Batch) {
     b.block(x + 2.16 * s, 10.47, -70.292, 2.11, 0.073, 0.26, 0x625953, steel)
     b.block(x + 2.16 * s, 10.427, -70.296, 1.995, 0.044, 0.19, 0xffedbc, glow)
   }
-  // Warm pools recessed into the ash soffit below the 3F split landing.
-  b.block(mid, 11.32, -64.5, 25.6, 1.25, 10.94, 0xf7ffff, architecturalWood)
-  for (let x = mid - 12.8; x <= mid + 12.85; x += 0.32)
+  // Warm pools recessed into the ash soffit below the full 3F split landing (x ∈ [-26, +16]).
+  b.block(-5.0, 11.32, -64.5, 42.0, 1.25, 10.94, 0xf7ffff, architecturalWood)
+  for (let x = -25.92; x <= 15.92; x += 0.32)
     b.block(x, 10.694, -64.49, 0.022, 0.023, 10.94, 0xc3b7ad, architecturalWood)
-  for (let i = -5; i <= 5; i++) {
+  for (let i = -9; i <= 8; i++) {
     const x = mid + i * 2.28
     for (const z of [-68.88, -65.16, -61.44]) {
       b.block(x, 10.666, z, 0.264, 0.051, 0.287, 0x644634, steel)
@@ -846,17 +847,18 @@ export function atrium(scene: T.Scene, windows: T.Material) {
   b.finish(182)
   // The central deck opens to Grand Front on an offset axis, not on x=0.
   const westReturn = atriumStorefronts.find((s) => s.id === 'westMarket')!
+  const { xSplit, walkwayZ0 } = LUCUA_NORTH_DECK_BOUNDS
   for (const [a, c] of [
-    [-120, -29],
     [westReturn.x, -4.5],
-    [13.9, 122],
+    [13.9, xSplit],
   ])
     railing(b, a, 6, -104, c, -104)
+  railing(b, xSplit, 6, -104, xSplit, walkwayZ0)
+  railing(b, xSplit, 6, walkwayZ0, 122, walkwayZ0)
   railing(b, -120, 6, -104, -120, windLanding.north)
   railing(b, -120, 6, windLanding.south, -120, -60)
   railing(b, -120, 6, -60, -16.25, -60)
   railing(b, 8.75, 6, -60, 119.56, -60)
-  railing(b, 122, 6, -104, 122, -87.63)
   b.finish(122)
   return (time: number) => {
     feed(time)

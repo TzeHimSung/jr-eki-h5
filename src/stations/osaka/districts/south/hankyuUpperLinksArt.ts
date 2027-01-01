@@ -125,7 +125,7 @@ function liftPillarFace(floorCode: '9F' | '10F', arrow: ArrowDir) {
       label(c, 'JR側', w * 0.5, h * 0.48, w * 0.22, '#e8d7b6', 680, 'center', w * 0.86)
       label(c, 'エレベーター', w * 0.5, h * 0.565, w * 0.155, '#ffffff', 760, 'center', w * 0.88)
       label(c, 'ELEVATORS', w * 0.5, h * 0.64, w * 0.13, '#e2d5ee', 600, 'center', w * 0.88)
-      label(c, 'B2–10F', w * 0.5, h * 0.71, w * 0.15, '#f0dcad', 680, 'center', w * 0.86)
+      label(c, 'B2–13F', w * 0.5, h * 0.71, w * 0.15, '#f0dcad', 680, 'center', w * 0.86)
 
       // Directional arrow pointing toward the JR-side elevator bank
       drawArrow(c, w * 0.5, h * 0.86, w * 0.48, arrow, '#ffffff')
@@ -138,7 +138,7 @@ function liftPillarFace(floorCode: '9F' | '10F', arrow: ArrowDir) {
       name: `Hankyu ${floorCode} Lift Guide Pillar (${arrow})`,
       theme: 'hankyuDept',
       arrows: [arrow],
-      texts: [floorCode, 'JR側', 'エレベーター', 'ELEVATORS', 'B2–10F'],
+      texts: [floorCode, 'JR側', 'エレベーター', 'ELEVATORS', 'B2–13F'],
       role: 'hankyu-lift-pillar',
     },
   )
@@ -259,8 +259,8 @@ export function addHankyuUpperLinks(root: T.Object3D) {
     theme: 'hankyuDept',
     name: 'Hankyu 9F JR-Side Lift Lobby',
     front: {
-      jp: 'JR側エレベーター（B2–10F）',
-      en: 'JR-Side Elevators (B2–10F)',
+      jp: 'JR側エレベーター（B2–13F）',
+      en: 'JR-Side Elevators (B2–13F)',
       icons: ['elevator'],
       arrow: 'up',
     },
@@ -350,8 +350,8 @@ export function addHankyuUpperLinks(root: T.Object3D) {
     theme: 'hankyuDept',
     name: 'Hankyu 10F JR-Side Lift Lobby',
     front: {
-      jp: 'JR側エレベーター（B2–10F）',
-      en: 'JR-Side Elevators (B2–10F)',
+      jp: 'JR側エレベーター（B2–13F）',
+      en: 'JR-Side Elevators (B2–13F)',
       icons: ['elevator'],
       arrow: 'up',
     },

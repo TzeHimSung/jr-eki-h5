@@ -229,5 +229,3 @@ g.pin(
   {arrival:[customerArea(courtPlan,midoLoft)],aliases:['mido 2F','デリカフェ mido 2階席','御堂筋咖啡二楼']},
 )
 bakery.lane(0, -7.207, -3.166, 8.77, -3.166, 4)
-bakery.lane(0, -7.227, -4.12, -7.227, -15.16, 2)
-bakery.lane(3, -9.42, -9.46, 5.7, -9.46, 3)
