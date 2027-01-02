@@ -19,6 +19,8 @@ import {
   umedaHangingSign,
   type OperatorBadgeId,
 } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const pi = Math.PI,
   cream = 0xe7e5de,
@@ -82,15 +84,24 @@ function lineBoard(s: TransferGate) {
 function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Material) {
   const b = new Batch(g),
     details = new Batch(g)
+  const plaster = archPlasterMat()
+  const { honedMarble, paintedSteel } = jrPbr()
   const { width: w, depth: d, code } = core
   const jr = code === 'JR-H44',
     hs = code === 'HS01'
-  const tile = hs ? 0xc9ac8e : jr ? 0xd2d0c9 : 0xcccac3
+  const tile = hs ? 0xf5ede2 : jr ? 0xf5f5f0 : 0xf7f7f4
   const accent = jr ? 0x3370a8 : hs ? 0x184c88 : 0xb1353e
-  b.block(0, 2.19, 0, w - 0.062, 4.389, d - 0.062, tile)
+  // Bright white large-format ceramic wall panels (honedMarble for Hanshin warm stone)
+  b.block(0, 2.19, 0, w - 0.062, 4.389, d - 0.062, tile, hs ? honedMarble : plaster)
   if (w < 1) {
     b.finish(121)
     return
+  }
+  // Brushed stainless corner guards tucked strictly inside the w × d collision envelope
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) {
+      b.block(sx * (w / 2 - 0.036), 2.19, sz * (d / 2 - 0.036), 0.056, 4.38, 0.056, 0xc8ced2, steel)
+    }
   }
   wallRuns(
     [
@@ -120,7 +131,7 @@ function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Mat
       part(0, 0.105, 0, len, 0.213, 0.116, 0x494949, steel)
       part(0, 3.74, 0, len, 0.203, 0.112, steelGray, steel)
       part(0, 3.607, 0.029, len, 0.051, 0.116, warm, glow)
-      part(0, 3.484, 0, len, 0.072, 0.07, accent)
+      part(0, 3.484, 0, len, 0.072, 0.07, accent, paintedSteel)
       for (let j = 0; j < n; j++) {
         const u = pitch * (j + 0.5) - len / 2
         part(u - pitch / 2, 1.881, 0, 0.017, 3.6, 0.067, 0x878481, steel, details)
@@ -161,7 +172,7 @@ function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Mat
       const interval = hs ? 0.107 : 0.557
       if (i % 2 || jr || hs)
         for (let k = interval; k < 3.65; k += interval)
-          part(0, k, 0, len * 0.999, 0.015, 0.069, 0x90877a, solid, details)
+          part(0, k, 0, len * 0.999, 0.015, 0.069, 0xa29f98, steel, details)
     },
   )
   b.finish(114)
@@ -170,9 +181,10 @@ function sidePanels(g: T.Group, core: (typeof closedCores)[number], print: T.Mat
 
 function lanternColumns(g: T.Group) {
   const b = new Batch(g)
+  const { honedMarble } = jrPbr()
   const paper = new T.MeshStandardMaterial({ color: 0xece1cf, emissive: 0xac8d69, roughness: 0.47 })
   for (const [x, z] of lanterns) {
-    b.block(x, 1.93, z, 1.003, 3.863, 1.066, cream)
+    b.block(x, 1.93, z, 1.003, 3.863, 1.066, 0xffffff, honedMarble)
     for (let i = 0; i < 4; i++) {
       const yaw = (i * pi) / 2
       const pt = (a: number, c: number) => localPoint(x, z, yaw, a, c)

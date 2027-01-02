@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, contact, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { inRing, rampPoint, type Point, type Pos, type Ramp } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   OSC_PALETTE,
@@ -43,7 +44,7 @@ import {
 //
 // Performance, VRAM & Architectural Guardrails:
 //   - Exactly 5 independent per-floor T.Group pairs (3F–7F) wired to
-//     oscFloorVisibility({ floorY, x0: 18, x1: 170, z0: 183, z1: 328, dy: 4.2, detailDy: 3.4 }).
+//     oscFloorVisibility({ floorY, x0: 18, x1: 170, z0: 183, z1: 328, dy: 6.8, detailDy: 4.5 }).
 //   - Exactly 5 packed OscSignAtlas sheets (1 per floor, <= 2048 x 2048,
 //     strictly FrontSide, 1 draw call per floor, zero aspect distortion).
 //   - Exact ExtrudeGeometry boomerang ceiling slabs with CCW holes cut for ALL
@@ -217,43 +218,63 @@ function makeLoftYellowMeshTex() {
 
 function getMats(): HanshinMidMats {
   if (cachedMats) return cachedMats
+  const terrazzoLight = new T.MeshStandardMaterial({
+    name: 'Hanshin Mid Light Terrazzo Floor',
+    map: makeTerrazzoTex(3001, '#e6e0d4', ['#d8d0c2', '#f2ede4', '#c9c0b0', '#e0d9cc'], 1),
+    roughness: 0.44,
+    metalness: 0.04,
+    emissive: 0x39342c,
+    emissiveIntensity: 0.22,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(terrazzoLight, 2.4)
+  const loftTerrazzo = new T.MeshStandardMaterial({
+    name: 'Hanshin 6F Umeda Loft Warm Gray Terrazzo',
+    map: makeTerrazzoTex(6001, '#d2cec6', ['#c2bdb4', '#e0dcd4', '#b4afa6', '#dad6ce'], 1),
+    roughness: 0.48,
+    metalness: 0.05,
+    emissive: 0x34322e,
+    emissiveIntensity: 0.22,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(loftTerrazzo, 2.4)
+  const paleOakPlank = new T.MeshStandardMaterial({
+    name: 'Hanshin Mid Pale Japanese Oak Plank',
+    map: makePaleOakTex(7001, 1, 1),
+    roughness: 0.54,
+    metalness: 0.04,
+    emissive: 0x33281c,
+    emissiveIntensity: 0.2,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(paleOakPlank, 2.2)
+  const sesameMosaic = new T.MeshStandardMaterial({
+    name: 'Hanshin 6F Sesame Street Retro Mosaic',
+    map: makeSesameMosaicTex(),
+    roughness: 0.36,
+    metalness: 0.05,
+    emissive: 0x383632,
+    emissiveIntensity: 0.24,
+    side: T.FrontSide,
+  })
+  sesameMosaic.map!.repeat.set(1, 1)
+  applyInstancedWorldUv(sesameMosaic, 1.6)
+  const loftYellowMesh = new T.MeshStandardMaterial({
+    name: 'Hanshin 6F Umeda Loft Yellow Metal Mesh',
+    map: makeLoftYellowMeshTex(),
+    roughness: 0.36,
+    metalness: 0.32,
+    emissive: 0x483804,
+    emissiveIntensity: 0.26,
+    side: T.FrontSide,
+  })
+  loftYellowMesh.map!.repeat.set(1, 1)
+  applyInstancedWorldUv(loftYellowMesh, 1.8)
   cachedMats = {
-    terrazzoLight: new T.MeshStandardMaterial({
-      name: 'Hanshin Mid Light Terrazzo Floor',
-      map: makeTerrazzoTex(3001, '#e6e0d4', ['#d8d0c2', '#f2ede4', '#c9c0b0', '#e0d9cc'], 8),
-      roughness: 0.44,
-      metalness: 0.04,
-      emissive: 0x39342c,
-      emissiveIntensity: 0.22,
-      side: T.FrontSide,
-    }),
-    loftTerrazzo: new T.MeshStandardMaterial({
-      name: 'Hanshin 6F Umeda Loft Warm Gray Terrazzo',
-      map: makeTerrazzoTex(6001, '#d2cec6', ['#c2bdb4', '#e0dcd4', '#b4afa6', '#dad6ce'], 10),
-      roughness: 0.48,
-      metalness: 0.05,
-      emissive: 0x34322e,
-      emissiveIntensity: 0.22,
-      side: T.FrontSide,
-    }),
-    paleOakPlank: new T.MeshStandardMaterial({
-      name: 'Hanshin Mid Pale Japanese Oak Plank',
-      map: makePaleOakTex(7001, 8, 12),
-      roughness: 0.54,
-      metalness: 0.04,
-      emissive: 0x33281c,
-      emissiveIntensity: 0.2,
-      side: T.FrontSide,
-    }),
-    sesameMosaic: new T.MeshStandardMaterial({
-      name: 'Hanshin 6F Sesame Street Retro Mosaic',
-      map: makeSesameMosaicTex(),
-      roughness: 0.36,
-      metalness: 0.05,
-      emissive: 0x383632,
-      emissiveIntensity: 0.24,
-      side: T.FrontSide,
-    }),
+    terrazzoLight,
+    loftTerrazzo,
+    paleOakPlank,
+    sesameMosaic,
     skeletonCeiling: new T.MeshStandardMaterial({
       name: 'Hanshin Mid Sprayed Skeleton Ceiling',
       map: makeSkeletonCeilingTex(),
@@ -263,15 +284,7 @@ function getMats(): HanshinMidMats {
       emissiveIntensity: 0.3,
       side: T.FrontSide,
     }),
-    loftYellowMesh: new T.MeshStandardMaterial({
-      name: 'Hanshin 6F Umeda Loft Yellow Metal Mesh',
-      map: makeLoftYellowMeshTex(),
-      roughness: 0.36,
-      metalness: 0.32,
-      emissive: 0x483804,
-      emissiveIntensity: 0.26,
-      side: T.FrontSide,
-    }),
+    loftYellowMesh,
     loftYellowSolid: new T.MeshStandardMaterial({
       name: 'Hanshin 6F Loft Signature Vivid Yellow',
       color: 0xf4c400,
@@ -493,22 +506,22 @@ function rampCutBox(r: HanshinRampSpec, alongPad = 0.55, acrossPad = 0.28): Box2
 
 const LIFT_SHAFT_CUTS: readonly Box2D[] = [
   {
-    x0: HANSHIN_WEST_LIFT.x - HANSHIN_WEST_LIFT.width / 2 - 0.15,
-    x1: HANSHIN_WEST_LIFT.x + HANSHIN_WEST_LIFT.width / 2 + 0.15,
-    z0: HANSHIN_WEST_LIFT.z - HANSHIN_WEST_LIFT.depth / 2 - 0.15,
-    z1: HANSHIN_WEST_LIFT.z + HANSHIN_WEST_LIFT.depth / 2 + 0.15,
+    x0: HANSHIN_WEST_LIFT.x - HANSHIN_WEST_LIFT.width / 2 - 0.05,
+    x1: HANSHIN_WEST_LIFT.x + HANSHIN_WEST_LIFT.width / 2 + 0.05,
+    z0: HANSHIN_WEST_LIFT.z - HANSHIN_WEST_LIFT.depth / 2 - 0.05,
+    z1: HANSHIN_WEST_LIFT.z + HANSHIN_WEST_LIFT.depth / 2 + 0.05,
   },
   {
-    x0: HANSHIN_CENTRAL_LIFT.x - HANSHIN_CENTRAL_LIFT.width / 2 - 0.15,
-    x1: HANSHIN_CENTRAL_LIFT.x + HANSHIN_CENTRAL_LIFT.width / 2 + 0.15,
-    z0: HANSHIN_CENTRAL_LIFT.z - HANSHIN_CENTRAL_LIFT.depth / 2 - 0.15,
-    z1: HANSHIN_CENTRAL_LIFT.z + HANSHIN_CENTRAL_LIFT.depth / 2 + 0.15,
+    x0: HANSHIN_CENTRAL_LIFT.x - HANSHIN_CENTRAL_LIFT.width / 2 - 0.05,
+    x1: HANSHIN_CENTRAL_LIFT.x + HANSHIN_CENTRAL_LIFT.width / 2 + 0.05,
+    z0: HANSHIN_CENTRAL_LIFT.z - HANSHIN_CENTRAL_LIFT.depth / 2 - 0.05,
+    z1: HANSHIN_CENTRAL_LIFT.z + HANSHIN_CENTRAL_LIFT.depth / 2 + 0.05,
   },
   {
-    x0: HANSHIN_EAST_LIFT.x - HANSHIN_EAST_LIFT.width / 2 - 0.2,
-    x1: HANSHIN_EAST_LIFT.x + HANSHIN_EAST_LIFT.width / 2 + 0.2,
-    z0: HANSHIN_EAST_LIFT.z - HANSHIN_EAST_LIFT.depth / 2 - 0.2,
-    z1: HANSHIN_EAST_LIFT.z + HANSHIN_EAST_LIFT.depth / 2 + 0.2,
+    x0: HANSHIN_EAST_LIFT.x - HANSHIN_EAST_LIFT.width / 2 - 0.04,
+    x1: HANSHIN_EAST_LIFT.x + HANSHIN_EAST_LIFT.width / 2 + 0.04,
+    z0: HANSHIN_EAST_LIFT.z - HANSHIN_EAST_LIFT.depth / 2 - 0.04,
+    z1: HANSHIN_EAST_LIFT.z + HANSHIN_EAST_LIFT.depth / 2 + 0.04,
   },
 ]
 
@@ -746,20 +759,27 @@ function buildEscalatorArchitecture(
     if (r.from.y !== y) continue
     const angle = Math.atan2(r.dx, r.dz)
     const yLo = ceilY - 0.02
-    const yHi = r.to.y - 0.04
-    const apronH = Math.max(0.22, yHi - yLo)
-    const yMid = (yLo + yHi) / 2
+    const yHi = r.to.y + 0.018
+    const trimH = 0.04
+    const bodyLo = yLo + trimH + 0.002
+    const bodyHi = yHi - trimH - 0.002
+    const apronH = Math.max(0.14, bodyHi - bodyLo)
+    const yMid = (bodyLo + bodyHi) / 2
     const t = 0.12
     const spanU = r.length + 1.1
     const spanV = r.w * 2 + 0.56
 
-    // Hanshin pale-oak ceiling surround frame & warm cove glow around escalator well!
+    // Hanshin pale-oak ceiling surround frame, bronze reveal strips & warm cove glow around escalator well!
     for (const s of [-1, 1]) {
       placeOnRamp(r, r.length / 2, yMid, s * (r.w + 0.32), t, apronH, spanU, 0xffffff, hm.paleOakPlank)
+      placeOnRamp(r, r.length / 2, yLo + trimH / 2, s * (r.w + 0.32), t + 0.01, trimH, spanU, 0xffffff, pbr.brushedBronze)
+      placeOnRamp(r, r.length / 2, yHi - trimH / 2, s * (r.w + 0.32), t + 0.01, trimH, spanU, 0xffffff, pbr.brushedBronze)
       placeOnRamp(r, r.length / 2, yLo + 0.026, s * (r.w + 0.22), 0.03, 0.032, r.length + 0.4, warm, glow)
     }
     for (const u of [-0.52, r.length + 0.52]) {
       placeOnRamp(r, u, yMid, 0, spanV, apronH, t, 0xffffff, hm.paleOakPlank)
+      placeOnRamp(r, u, yLo + trimH / 2, 0, spanV, trimH, t + 0.01, 0xffffff, pbr.brushedBronze)
+      placeOnRamp(r, u, yHi - trimH / 2, 0, spanV, trimH, t + 0.01, 0xffffff, pbr.brushedBronze)
     }
 
     // Pale-oak approach floor inlay & yellow safety comb strip at boarding apron
@@ -979,7 +999,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: HanshinMi
           detail.block(bx + bayW * 0.2, y0 + 1.23, bz, 0.28, 0.18, 0.22, col1, solid)
           if (i % 2 === 0) {
             // Sleek compartmentalized glass vitrine cover over alternate bays
-            main.block(bx, y0 + 1.32, bz, bayW - 0.06, 0.36, bayD - 0.06, 0xcbe2ea, pbr.clearGlass)
+            main.block(bx, y0 + 1.32, bz, bayW - 0.06, 0.36, bayD - 0.06, 0xffffff, pbr.clearGlass)
           }
         } else if (isTowelOrLiving) {
           // Folded Imabari towels / apothecary bottles / craft ceramics
@@ -1107,7 +1127,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: HanshinMi
     main.block(cx, y0 + h - 0.24, cz, w, 0.48, d, 0x2a2420, isDark ? pbr.walnut : pbr.darkCharcoalFrame)
     detail.block(counterX, y0 + h - 0.5, cz, 0.14, 0.028, d - 0.4, 0xfff0cc, glow)
     // Glass patisserie/salad vitrine on front counter + colorful tarts/salads/ceramics
-    main.block(counterX + 0.08, y0 + 1.28, cz, 0.62, 0.42, d * 0.56, 0xcbe2ea, pbr.clearGlass)
+    main.block(counterX + 0.08, y0 + 1.28, cz, 0.62, 0.42, d * 0.56, 0xffffff, pbr.clearGlass)
     const dishCols =
       p.theme === 'cosmeKitchen'
         ? [0x5ea048, 0xe87a30, 0xf2d04c, 0xc83e48]
@@ -1272,7 +1292,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: HanshinMi
     // MUJI Living Furniture & Storage Vignette (natural oak sofa, coffee table, PP storage shelves!)
     main.block(p.x1 - 0.2, y0 + h / 2, cz, 0.4, h, d, 0xffffff, pbr.warmOak)
     // Natural linen sofa & oak low coffee table vignette on front half
-    main.block(p.x0 + 1.8, y0 + 0.32, cz - 2.2, 2.2, 0.64, 1.0, 0xe8e0d0, solid)
+    main.block(p.x0 + 1.8, y0 + 0.32, cz - 2.2, 2.2, 0.64, 1.0, 0xeee6d8, archPlasterMat())
     main.block(p.x0 + 1.8, y0 + 0.22, cz - 0.4, 1.3, 0.44, 0.72, 0xffffff, pbr.warmOak)
     // Polypropylene storage drawers tower
     main.block(p.x0 + 1.8, y0 + 0.82, cz + 2.6, 1.6, 1.64, 2.8, 0xeeece6, pbr.matteWhiteCeiling)
@@ -1672,8 +1692,8 @@ export function hanshinMidArt(scene: T.Scene): (p: Pos) => void {
         x1: 170,
         z0: 183,
         z1: 328,
-        dy: 4.2,
-        detailDy: 3.4,
+        dy: 6.8,
+        detailDy: 4.5,
       }).attach(mainGroup, detailGroup),
     )
   }

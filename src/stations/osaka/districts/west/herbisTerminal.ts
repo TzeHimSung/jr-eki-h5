@@ -19,11 +19,16 @@ import {
   waiting,
 } from './herbisLayout.ts'
 import { ticketWall } from './herbisTickets.ts'
-import { downlight, glaze, pi, plaque, print, Shop, side, windowGlass } from '../interiors/interiorArt.ts'
+import { downlight, glaze, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { tactile } from '../underground/metroTactile.ts'
 import { drinks, lockerBay } from '../north/northServices.ts'
 import { drawArrow, drawPictogram } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, frostedBandMat } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addAlabasterPendant, polishedBlackGraniteRoundMat } from './herbisWalk.ts'
 
 const red = 0xb72340,
   crimson = '#bc213f',
@@ -98,11 +103,12 @@ function median(parent: T.Group) {
     { trees, lights, lightMat, mat, shrubbery } = greeneryKit(g)
   const shape = new T.Shape(outline.map(([x, z]) => new T.Vector2(x, -z)))
   const curb = new T.ExtrudeGeometry(shape, { depth: 0.24, bevelEnabled: false }).rotateX(-side)
-  b.block(0, -0.124, 0, 1, 1, 1, 0x737774, solid, 0, 0, 0, curb)
+  const { flamedGranite } = jrPbr()
+  b.block(0, -0.124, 0, 1, 1, 1, 0x9c9e9b, flamedGranite, 0, 0, 0, curb)
   for (let i = 0; i < outline.length; i++) {
     const [x, z] = outline[i],
       [X, Z] = outline[(i + 1) % outline.length]
-    b.pipe(x, 0.139, z, X, 0.139, Z, 0.123, 0xa9aaa4, solid, true)
+    b.pipe(x, 0.139, z, X, 0.139, Z, 0.123, 0xb8b8b2, flamedGranite, true)
   }
   const r = random(6250)
   for (const [i, x] of [-6.755, 2.057, 11.084].entries()) {
@@ -250,26 +256,39 @@ function poles(b: Shop) {
 
 function arcade(b: Shop) {
   const mid = 3.481
-  b.block(mid, 4.917, 2.097, 53.88, 1.985, 5.831, pearl)
+  const plaster = archPlasterMat()
+  const { brushedBronze } = oscRetailPbr()
+  const { paintedSteel } = jrPbr()
+  const blackRound = polishedBlackGraniteRoundMat()
+  b.block(mid, 4.917, 2.097, 53.88, 1.985, 5.831, pearl, plaster)
   b.block(mid, 3.827, 2.115, 53.842, 0.181, 5.921, 0xc8bbab, steel)
-  b.block(mid, 4.102, -0.819, 53.84, 0.382, 0.131, 0xe3dfd6)
-  b.block(mid, 5.062, -0.884, 53.825, 1.546, 0.119, 0xadaca2)
+  b.block(mid, 4.102, -0.819, 53.84, 0.382, 0.131, 0xe8e4dc, plaster)
+  b.block(mid, 5.062, -0.884, 53.825, 1.546, 0.119, 0xb2b0a6, plaster)
   b.block(mid, 5.881, -0.867, 53.876, 0.166, 0.245, 0xe0ded5, steel)
   b.block(mid, 4.295, -0.906, 53.857, 0.057, 0.076, warm, glow)
   b.block(mid, 3.74, -0.503, 53.816, 0.045, 0.092, 0xf8f3e8, glow)
   for (let i = 0; i <= 41; i++) {
     const x = mid + (i - 20.5) * 1.311
-    b.block(x, 3.726, 2.115, 0.018, 0.022, 5.759, 0x8c837a)
+    b.block(x, 3.726, 2.115, 0.018, 0.022, 5.759, 0x8c837a, paintedSteel)
     b.block(x, 5.056, -0.949, 0.023, 1.59, 0.028, metal, steel)
     if (i % 2 === 0) {
       downlight(b, x + 0.316, 3.709, 0.572, 0.244)
       downlight(b, x + 0.316, 3.709, 3.609, 0.195)
     }
   }
-  for (let j = 0; j < 39; j++) b.block(mid, 3.727, 1.651 + j * 0.031, 53.766, 0.034, 0.014, 0x625c58)
-  b.round(26.614, 1.864, 3.304, 0.491, 3.728, 0xe7e6de)
-  for (let j = 0; j < 19; j++) b.round(26.614, 0.142 + 0.188 * j, 3.304, 0.494, 0.008, metal)
-  for (const y of [0.111, 3.63]) b.round(26.614, y, 3.304, 0.505, 0.15, 0x898985, steel)
+  // Crisp white architectural cross-beams & alabaster bowl pendants along HERBIS bus arcade
+  // (tucked cleanly at v <= 3.62 so the v >= 3.72 fascia signage band remains unobstructed)
+  for (let i = 0; i < 8; i++) {
+    const bx = -19.2 + i * 6.5
+    b.block(bx, 3.715, 1.44, 0.26, 0.07, 4.3, 0xf8f6f0, plaster)
+    b.block(bx, 3.676, 1.44, 0.08, 0.014, 4.26, 0xffffff, brushedBronze)
+    if (i < 7) addAlabasterPendant(b, bx + 3.25, 3.736, 1.92, 0.34, 0.28)
+  }
+  for (let j = 0; j < 39; j++) b.block(mid, 3.727, 1.651 + j * 0.031, 53.766, 0.034, 0.014, 0x625c58, paintedSteel)
+  // Mirror-gloss black granite column with brushed bronze rings & base/capital bands
+  b.round(26.614, 1.864, 3.304, 0.491, 3.728, 0xffffff, blackRound)
+  for (let j = 0; j < 19; j++) b.round(26.614, 0.142 + 0.188 * j, 3.304, 0.496, 0.008, 0xffffff, brushedBronze)
+  for (const y of [0.111, 3.63]) b.round(26.614, y, 3.304, 0.512, 0.16, 0xffffff, brushedBronze)
 }
 
 function redPanels(b: Shop) {
@@ -286,9 +305,11 @@ function redPanels(b: Shop) {
   facing(-22.57, -5.919)
   facing(-1, waiting.left)
   facing(waiting.right, 29.655)
+  const plaster = archPlasterMat()
+  const { honedMarble } = jrPbr()
   b.block(-3.455, 3.262, busFront + 0.061, 5.008, 0.926, 0.146, 0xffffff, fascia)
-  b.block(-22.67, 2.821, 5.547, 0.12, 5.686, 2.027, pearl, solid, -0.135)
-  b.block(29.69, 2.839, 3.847, 0.101, 5.724, 1.58, pearl)
+  b.block(-22.67, 2.821, 5.547, 0.12, 5.686, 2.027, pearl, plaster, -0.135)
+  b.block(29.69, 2.839, 3.847, 0.101, 5.724, 1.58, pearl, plaster)
   const title = print(1696, 135, (c, w, h) =>
     label(c, 'HERBIS OSAKA BUS TERMINAL', w / 2, h * 0.5, 103, '#fff9ee', 450, 'center', w - 22),
   )
@@ -376,7 +397,7 @@ function redPanels(b: Shop) {
       b.block(x + d * 0.725, 1.123, busFront - 0.106, 1.382, 0.043, 0.018, 0xf6f5ef)
     }
   }
-  b.block(25.749, 2.937, busFront - 0.049, 6.36, 0.579, 0.133, pearl)
+  b.block(25.749, 2.937, busFront - 0.049, 6.36, 0.579, 0.133, 0xffffff, honedMarble)
   b.stamp(
     plaque('HERBIS PLAZA  ent', '', '#e8e5db', '#453830', 969, 112),
     25.741,
@@ -411,7 +432,7 @@ function redPanels(b: Shop) {
     }
     label(c, 'バスのりば   /   B1', w / 2, 366, 27, '#28221e', 670, 'center')
   })
-  b.block(guideU, 1.391, 4.351, 0.784, 1.161, 0.121, pearl)
+  b.block(guideU, 1.391, 4.351, 0.784, 1.161, 0.121, 0xffffff, honedMarble)
   b.block(guideU, 0.537, 4.313, 0.614, 1.072, 0.089, charcoal, steel)
   b.stamp(chart, guideU, 1.451, 4.284, 0.723, 0.918, pi)
   for (const u of [-0.279, -0.017, 0.24])
@@ -423,14 +444,19 @@ function waitingRoom(b: Shop) {
   const { left, right, back } = waiting
   const center = (left + right) * 0.5,
     width = right - left
-  b.block(center, 3.691, 8.271, width + 0.16, 0.139, 7.529, pearl)
-  b.block(center, 1.843, back + 0.065, width, 3.699, 0.144, 0xcabfae)
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
+  const frit = frostedBandMat()
+  const { brushedBronze, travertine } = oscRetailPbr()
+  const { paintedSteel } = jrPbr()
+  b.block(center, 3.691, 8.271, width + 0.16, 0.139, 7.529, 0xf2eee5, plaster)
+  b.block(center, 1.843, back + 0.065, width, 3.699, 0.144, 0xffffff, travertine)
   for (const u of [left, right]) {
     const s = u === left ? -1 : 1
-    b.block(u + s * 0.046, 1.84, 8.265, 0.116, 3.707, 7.455, 0xd4d2c7)
-    b.block(u - s * 0.016, 0.123, 8.254, 0.071, 0.246, 7.359, charcoal)
+    b.block(u + s * 0.046, 1.84, 8.265, 0.116, 3.707, 7.455, 0xeae6dc, plaster)
+    b.block(u - s * 0.016, 0.123, 8.254, 0.071, 0.246, 7.359, charcoal, paintedSteel)
     for (let j = 1; j < 6; j++)
-      b.block(u - s * 0.019, 1.823, busFront + j * 1.217, 0.038, 3.591, 0.018, 0x857c6f)
+      b.block(u - s * 0.019, 1.823, busFront + j * 1.217, 0.038, 3.591, 0.018, 0xffffff, brushedBronze)
   }
   for (let j = 0; j < 4; j++) {
     b.block(1.622 + j * 2.86, 3.584, 8.263, 0.153, 0.071, 6.012, 0xb9b7b5, steel)
@@ -439,9 +465,9 @@ function waitingRoom(b: Shop) {
   for (const [a, c] of lobbyGlass) {
     const w = c - a,
       mid = (a + c) / 2
-    b.block(mid, 1.364, busFront, w, 2.72, 0.053, 0xb7cdd0, windowGlass)
+    b.block(mid, 1.364, busFront, w, 2.72, 0.053, ARCH_GLASS_COLOR, lowIron)
     b.block(mid, 0.427, busFront, w, 0.804, 0.087, red, glaze)
-    b.block(mid, 1.155, busFront, w, 0.056, 0.069, 0xf7eee8)
+    b.block(mid, 1.155, busFront, w, 0.056, 0.069, 0xf2f4f5, frit)
     for (let j = 0; j <= Math.ceil(w / 1.45); j++) {
       b.block(a + (j * w) / Math.ceil(w / 1.45), 1.373, busFront, 0.062, 2.747, 0.153, metal, steel)
     }

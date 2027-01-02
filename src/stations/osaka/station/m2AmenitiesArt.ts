@@ -1,11 +1,13 @@
 import * as T from 'three'
-import { applyInstancedWorldUv, Batch, canvas, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, label, onResetArt, random, steel, warm } from '../../../core/art.ts'
 import { Shop } from '../districts/interiors/interiorArt.ts'
 import { m2Locker, lockerConsole } from './m2Locker.ts'
 import { drinkDisplay } from './drinkDisplay.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { addPlenumBulkhead, addWellCollar, archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import type { Pos } from '../../../core/world.ts'
-import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall, stairOpening } from './jrMezzanine.ts'
+import { centralHall, crossing, crossingZ, loopArm, mezzanineBanks, mezzanine, northRails, northRise, mezzanineY, sakuraHall, shiotsuruBay, stairOpening } from './jrMezzanine.ts'
 import { centralPosters } from '../signage/jrMediaLayout.ts'
 import { clockText } from '../rail/rail.ts'
 import {
@@ -272,31 +274,32 @@ function northLanding(b: Batch) {
   const high = M2_Y + height
   const run = crest - rear
   const z = (crest + rear) * 0.5
-  const colour = 0xd7d3ca
-  b.block((left + right) / 2, high - height / 2, z, right - left, height, run, colour)
+  const stoneTint = 0xf4f1eb
+  const stoneMat = jrPbr().honedMarble
+  b.block((left + right) / 2, high - height / 2, z, right - left, height, run, stoneTint, stoneMat)
   for (const [x, X, rise] of [[west, left, height], [right, east, -height]]) {
     const pitch = Math.atan2(rise, X - x)
     b.block((x + X) / 2, M2_Y + height / 2 - 0.04, z,
-      Math.hypot(X - x, rise), 0.08, run, colour, solid, 0, 0, pitch)
+      Math.hypot(X - x, rise), 0.08, run, stoneTint, stoneMat, 0, 0, pitch)
   }
   const slope = Math.atan2(height, front - crest)
   b.block((left + divider) / 2, M2_Y + height / 2 - 0.04, (front + crest) / 2,
-    divider - left, 0.08, Math.hypot(front - crest, height), colour, solid, 0, slope)
+    divider - left, 0.08, Math.hypot(front - crest, height), stoneTint, stoneMat, 0, slope)
   const halfRun = (steps - crest) * 0.5
   const midX = (divider + right) / 2
   const w = right - divider
   for (const k of [0, 1]) {
     const top = M2_Y + height * (k + 1) / 2
     const edge = steps - k * halfRun
-    b.block(midX, top - 0.06, edge - halfRun / 2, w, 0.12, halfRun, colour)
-    b.block(midX, top + 0.002, edge - 0.036, w - 0.08, 0.006, 0.06, 0x575655)
-    b.block(midX, top - 0.049, edge + 0.003, w - 0.08, 0.028, 0.008, 0xe7b348)
+    b.block(midX, top - 0.06, edge - halfRun / 2, w, 0.12, halfRun, stoneTint, stoneMat)
+    b.block(midX, top + 0.002, edge - 0.036, w - 0.08, 0.006, 0.06, 0x575655, jrPbr().matteRubber)
+    b.block(midX, top - 0.049, edge + 0.003, w - 0.08, 0.028, 0.008, 0xe7b348, jrPbr().paintedSteel)
   }
   for (const [z, y] of [[steps + 0.24, M2_Y], [crest - 0.24, high]]) {
-    b.block(midX, y + 0.009, z, w - 0.23, 0.018, 0.3, 0xeeeb33, jrPbr().tactilePbr)
+    b.block(midX, y + 0.009, z, w - 0.23, 0.018, 0.3, 0xffffff, jrPbr().tactilePbr)
     for (let i = -14; i <= 14; ++i)
       for (const dz of [-0.096, 0, 0.096])
-        b.block(midX + i * 0.102, y + 0.023, z + dz, 0.038, 0.012, 0.038, 0xffff58, jrPbr().tactilePbr)
+        b.block(midX + i * 0.102, y + 0.023, z + dz, 0.038, 0.012, 0.038, 0xffffff, jrPbr().tactilePbr)
   }
 
   for (const [[x0, z0], [x1, z1]] of northRails) {
@@ -370,7 +373,7 @@ function platformReveals(b: Batch) {
     const length = Math.abs(r.to.x - r.from.x), direction = Math.sign(r.dx)
     for (const side of [-1, 1]) {
       const z = side < 0 ? z0 : z1, x = (r.from.x + r.to.x) / 2
-      b.block(x, M2_Y, z + side * 0.034, length, 1, 1, 0xe3e1d9, solid, direction < 0 ? pi : 0, 0, 0, cheek)
+      b.block(x, M2_Y, z + side * 0.034, length, 1, 1, 0xe3e1d9, archPlasterMat(), direction < 0 ? pi : 0, 0, 0, cheek)
       // The liner stops at the platform slab, below the open
       // part of the platform handrail. Retain the view over the edge.
       b.block(x, r.to.y - 0.086, z, length, 0.104, 0.05, 0x938f87, steel)
@@ -436,16 +439,74 @@ function buildM2Ceilings(b: Batch) {
       b.block((cx0 + cx1) * 0.5, 5.68, (cz0 + cz1) * 0.5, cx1 - cx0, 0.044, cz1 - cz0, 0xffffff, m2Finishes().gridCeiling)
       const hMid = 5.565
       const hSpan = 0.24
-      if (cx0 > bounds[0] + 0.05) b.block(cx0, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite)
-      if (cx1 < bounds[1] - 0.05) b.block(cx1, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite)
-      if (cz0 > bounds[2] + 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz0, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite)
-      if (cz1 < bounds[3] - 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz1, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite)
+      const plaster = archPlasterMat()
+      if (cx0 > bounds[0] + 0.05) b.block(cx0, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite, plaster)
+      if (cx1 < bounds[1] - 0.05) b.block(cx1, hMid, (cz0 + cz1) * 0.5, 0.04, hSpan, cz1 - cz0, offWhite, plaster)
+      if (cz0 > bounds[2] + 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz0, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite, plaster)
+      if (cz1 < bounds[3] - 0.05) b.block((cx0 + cx1) * 0.5, hMid, cz1, Math.max(0.02, cx1 - cx0 - 0.16), hSpan, 0.04, offWhite, plaster)
     }
   }
 
   for (const { x0, x1, z0, z1 } of [sakuraHall, centralHall, loopArm]) {
     paintCorridor([x0, x1, z0, z1], recesses)
   }
+}
+
+// Seal the exposed 0.186 m vertical interlayer edge between the 1F undercroft
+// soffit (y = 2.814) and the M2 deck (y = 3.00) around internal stair/escalator
+// well 55 and the overhanging Sakurabashi / Crossing / Loop Arm slab perimeters.
+// Uses 256px jrPbr().paintedSteel so the 512px m2Finishes() contract is preserved.
+function sealM2WellRims(b: Batch) {
+  const rimMat = jrPbr().paintedSteel
+  const rimColor = 0x7a756c
+  const yLo = 2.81
+  const yHi = 3.002
+
+  const bank55 = mezzanineBanks.get(55)?.[0]
+  if (bank55) {
+    addWellCollar(b, {
+      x0: bank55.from.x - bank55.w,
+      x1: bank55.from.x + bank55.w,
+      z0: Math.min(bank55.from.z, bank55.to.z),
+      z1: Math.max(bank55.from.z, bank55.to.z),
+      yLo,
+      yHi,
+      outset: 0.03,
+      thickness: 0.08,
+      wallColor: rimColor,
+      wallMaterial: rimMat,
+      trim: false,
+    })
+  }
+
+  const bank51 = mezzanineBanks.get(51)?.[0]
+  const mouth51X0 = bank51 ? bank51.to.x - bank51.w - 0.08 : -109.26
+  const mouth51X1 = bank51 ? bank51.to.x + bank51.w + 0.08 : -104.74
+
+  const edge = (x0: number, z0: number, x1: number, z1: number) =>
+    addPlenumBulkhead(b, { x0, z0, x1, z1, yLo, yHi, thickness: 0.08, color: rimColor, material: rimMat, trim: false })
+
+  // Sakurabashi M2 outer perimeter rims (clear of stair 51 mouth & transverse crossing)
+  edge(sakuraHall.x0, sakuraHall.z1 + 0.04, mouth51X0, sakuraHall.z1 + 0.04)
+  edge(mouth51X1, sakuraHall.z1 + 0.04, sakuraHall.x1, sakuraHall.z1 + 0.04)
+  edge(sakuraHall.x1 + 0.04, sakuraHall.z0, sakuraHall.x1 + 0.04, crossing.z0)
+  edge(sakuraHall.x1 + 0.04, crossing.z1, sakuraHall.x1 + 0.04, sakuraHall.z1)
+  edge(sakuraHall.x0 - 0.04, sakuraHall.z0, sakuraHall.x0 - 0.04, sakuraHall.z1)
+  edge(sakuraHall.x0, sakuraHall.z0 - 0.04, sakuraHall.x1, sakuraHall.z0 - 0.04)
+
+  // Transverse crossing & Shiotsuru Bay rims
+  edge(crossing.x0, crossing.z0 - 0.04, shiotsuruBay.x0, crossing.z0 - 0.04)
+  edge(shiotsuruBay.x1, crossing.z0 - 0.04, crossing.x1, crossing.z0 - 0.04)
+  edge(crossing.x0, crossing.z1 + 0.04, loopArm.x0, crossing.z1 + 0.04)
+  edge(loopArm.x1, crossing.z1 + 0.04, crossing.x1, crossing.z1 + 0.04)
+  edge(shiotsuruBay.x0, shiotsuruBay.z0 - 0.04, shiotsuruBay.x1, shiotsuruBay.z0 - 0.04)
+  edge(shiotsuruBay.x0 - 0.04, shiotsuruBay.z0, shiotsuruBay.x0 - 0.04, crossing.z0)
+  edge(shiotsuruBay.x1 + 0.04, shiotsuruBay.z0, shiotsuruBay.x1 + 0.04, crossing.z0)
+
+  // Sakurabashi Loop Line spur arm rims
+  edge(loopArm.x0 - 0.04, loopArm.z0, loopArm.x0 - 0.04, loopArm.z1)
+  edge(loopArm.x1 + 0.04, loopArm.z0, loopArm.x1 + 0.04, loopArm.z1)
+  edge(loopArm.x0, loopArm.z1 + 0.04, loopArm.x1, loopArm.z1 + 0.04)
 }
 
 // ── 2. Travertine Upper Cladding + 1.05 m Charcoal Ribbed Dado + Central White Tile & Brass Rails ──
@@ -629,7 +690,10 @@ function buildM2Restroom(parent: T.Group, r: M2RestroomSpec) {
   const { d: w, w: d, h } = r
   const front = d / 2,
     rear = -front + 0.195
-  b.block(0, h / 2, -front + 0.096, w, h - 0.009, 0.183, travertine)
+  const plaster = archPlasterMat()
+  const stoneMat = jrPbr().honedMarble
+  const dadoMat = jrPbr().flamedGranite
+  b.block(0, h / 2, -front + 0.096, w, h - 0.009, 0.183, 0xf5f0e6, stoneMat)
   b.block(0, h - 0.21, front - 0.02, w, 0.42, 0.12, 0x2d3036, steel)
   b.block(0, h - 0.43, front + 0.01, w - 0.16, 0.024, 0.05, warm, glow)
   const fasciaW = Math.min(w - 0.6, 5.2),
@@ -639,8 +703,8 @@ function buildM2Restroom(parent: T.Group, r: M2RestroomSpec) {
   function pier(end: number) {
     const span = end - cursor,
       x = (end + cursor) / 2
-    b.block(x, h / 2, -0.022, span - 0.006, h - 0.017, d - 0.067, travertine)
-    b.block(x, 0.534, front - 0.045, span - 0.009, 1.047, 0.086, charcoalDado)
+    b.block(x, h / 2, -0.022, span - 0.006, h - 0.017, d - 0.067, 0xf5f0e6, stoneMat)
+    b.block(x, 0.534, front - 0.045, span - 0.009, 1.047, 0.086, 0x6b6d72, dadoMat)
     b.block(x, 0.093, front - 0.012, span - 0.012, 0.171, 0.079, darkFrame, steel)
   }
   for (const { u, women } of vestibules(r)) {
@@ -648,24 +712,24 @@ function buildM2Restroom(parent: T.Group, r: M2RestroomSpec) {
       color = women ? 0xb93446 : 0x286aa0
     pier(u - half)
     cursor = u + half
-    b.block(u, 1.068, rear + 0.008, m2LobbyWidth, 2.106, 0.031, color)
-    b.block(u, 2.216, 0.083, m2LobbyWidth, 0.121, d - 0.213, offWhite)
+    b.block(u, 1.068, rear + 0.008, m2LobbyWidth, 2.106, 0.031, color, plaster)
+    b.block(u, 2.216, 0.083, m2LobbyWidth, 0.121, d - 0.213, offWhite, plaster)
     b.block(u, 2.123, 0.003, m2LobbyWidth - 0.153, 0.033, 0.093, 0xffeecc, glow)
-    for (let j = 1; j < 8; j++) b.block(u, j * 0.261, rear + 0.034, m2LobbyWidth, 0.009, 0.011, 0xdaad91)
-    for (let i = -3; i <= 3; i++) b.block(u + i * 0.244, 1.047, rear + 0.031, 0.008, 2.061, 0.012, 0xcba386)
+    for (let j = 1; j < 8; j++) b.block(u, j * 0.261, rear + 0.034, m2LobbyWidth, 0.009, 0.011, 0xdaad91, steel)
+    for (let i = -3; i <= 3; i++) b.block(u + i * 0.244, 1.047, rear + 0.031, 0.008, 2.061, 0.012, 0xcba386, steel)
     for (const s of [-1, 1]) {
       b.block(u + s * half, 1.01, front - 0.072, 0.063, 1.991, 0.116, darkFrame, steel)
-      b.block(u + s * (half - 0.025), 1.038, 0.114, 0.045, 2.028, d - 0.261, offWhite)
+      b.block(u + s * (half - 0.025), 1.038, 0.114, 0.045, 2.028, d - 0.261, offWhite, plaster)
     }
     const plaque = restroomSidePlaqueMat(women ? 'women' : 'men')
     const px = u - half - 0.325
     b.block(px, 1.36, front + 0.017, 0.494, 1.021, 0.061, darkFrame, steel)
     b.wall(px, 1.36, front + 0.056, 0.44, 0.96, 0, plaque)
     b.wall(u, 1.29, rear + 0.055, 0.44, 0.96, 0, plaque)
-    b.block(u, 0.018, front + 0.36, 1.612, 0.021, 0.421, 0xeeed28, jrPbr().tactilePbr)
+    b.block(u, 0.018, front + 0.36, 1.612, 0.021, 0.421, 0xffffff, jrPbr().tactilePbr)
     for (let i = -8; i <= 8; i++)
       for (let j = -1; j <= 1; j++)
-        b.block(u + i * 0.084, 0.036, front + 0.36 + j * 0.09, 0.027, 0.015, 0.027, 0xffff46, jrPbr().tactilePbr)
+        b.block(u + i * 0.084, 0.036, front + 0.36 + j * 0.09, 0.027, 0.015, 0.027, 0xffffff, jrPbr().tactilePbr)
   }
   pier(w / 2)
   b.finish(78)
@@ -718,9 +782,10 @@ function burgundyWrapMat(p: M2BurgundyPierSpec) {
 }
 
 function buildBurgundyPiers(b: Batch) {
+  const painted = jrPbr().paintedSteel
   for (const p of sakuraBurgundyPiers) {
-    // Rounded dark terracotta/burgundy column wrap (#5c2824) flush to Sakurabashi east stair cheek
-    b.block(p.x, M2_Y + 1.22, p.z, 1.06, 2.42, 1.06, burgundy, solid, 0, 0, 0, columnGeo)
+    // Rounded dark terracotta/burgundy architectural column wrap (#5c2824) flush to Sakurabashi east stair cheek
+    b.block(p.x, M2_Y + 1.22, p.z, 1.06, 2.42, 1.06, burgundy, painted, 0, 0, 0, columnGeo)
     // Charcoal stone base plinth (lifted +0.006 off y=3.000) + satin stainless cap ring
     b.block(p.x, M2_Y + 0.184, p.z, 1.12, 0.352, 1.12, charcoalDado, steel, 0, 0, 0, columnGeo)
     b.block(p.x, M2_Y + 2.38, p.z, 1.1, 0.08, 1.1, silver, steel, 0, 0, 0, columnGeo)
@@ -879,6 +944,7 @@ function buildVendingBank(parent: T.Group, v: M2VendingSpec, reader: T.Material)
   const d = v.face === 'east' || v.face === 'west' ? v.w : v.d
   const h = v.h,
     front = d / 2
+  const painted = jrPbr().paintedSteel
   for (const [i, p] of vendingPositions(v).entries()) {
     const { u: mx, w: mw } = p
     if (p.bin) {
@@ -886,20 +952,20 @@ function buildVendingBank(parent: T.Group, v: M2VendingSpec, reader: T.Material)
       b.block(mx, 0.94, 0.04, mw + 0.02, 0.08, d - 0.14, 0xd8e6f2, steel)
       for (const off of [-0.084, 0.084]) {
         b.block(mx + off, 0.912, front - 0.024, 0.138, 0.127, 0.059, silver, steel)
-        b.block(mx + off, 0.912, front + 0.009, 0.107, 0.088, 0.009, darkFrame)
+        b.block(mx + off, 0.912, front + 0.009, 0.107, 0.088, 0.009, darkFrame, painted)
       }
       continue
     }
     const headerTone = [0x0088cc, 0x269e54, 0xe0751c][i]
     b.block(mx, h / 2, -0.02, mw, h - 0.04, d - 0.06, 0xf2f4f6, steel)
-    b.block(mx, h - 0.14, front - 0.01, mw, 0.24, 0.06, headerTone)
-    b.block(mx, 0.236, front - 0.02, mw - 0.086, 0.203, 0.06, 0x24282e)
+    b.block(mx, h - 0.14, front - 0.01, mw, 0.24, 0.06, headerTone, painted)
+    b.block(mx, 0.236, front - 0.02, mw - 0.086, 0.203, 0.06, 0x24282e, painted)
     b.block(mx, 0.331, front + 0.027, mw - 0.123, 0.036, 0.049, silver, steel)
     b.wall(mx, 1.244, front + 0.008, mw - 0.093, 0.96, 0, curicoFaceMat(i, mw - 0.093, 0.96))
-    b.block(mx, 1.244, front + 0.038, mw - 0.075, 0.976, 0.017, 0xb7dce3, glass)
+    b.block(mx, 1.244, front + 0.038, mw - 0.075, 0.976, 0.017, ARCH_GLASS_COLOR, archGlass())
     for (const side of [-1, 1]) {
       b.block(mx + side * (mw / 2 - 0.035), 1.248, front + 0.029, 0.022, 0.976, 0.038, silver, steel)
-      b.block(mx + side * 0.123, 0.653, front + 0.018, 0.135, 0.028, 0.04, darkFrame)
+      b.block(mx + side * 0.123, 0.653, front + 0.018, 0.135, 0.028, 0.04, darkFrame, painted)
     }
     b.block(mx, 0.562, front + 0.026, mw - 0.097, 0.046, 0.033, silver, steel)
     b.block(mx - 0.168, 0.534, front + 0.049, 0.176, 0.037, 0.019, darkFrame, steel)
@@ -921,11 +987,12 @@ function buildBench(parent: T.Group, spec: M2BenchSpec) {
   const w = isEW ? spec.d : spec.w
   const d = isEW ? spec.w : spec.d
   const front = d * 0.5
-  b.block(0, 0.44, 0.04, w - 0.14, 0.075, d - 0.18, oak)
-  b.block(0, 0.72, -front + 0.14, w - 0.14, 0.38, 0.07, oak)
+  const woodMat = jrPbr().architecturalWood
+  b.block(0, 0.44, 0.04, w - 0.14, 0.075, d - 0.18, 0xe6c8a4, woodMat)
+  b.block(0, 0.72, -front + 0.14, w - 0.14, 0.38, 0.07, 0xe6c8a4, woodMat)
   for (const x of [-1, 1]) b.block(x * (w / 2 - 0.334), 0.224, 0.04, 0.072, 0.432, d - 0.24, darkFrame, steel)
-  for (let j = 0; j < 3; j++) b.block(0, 0.478, 0.04 + (j - 1) * 0.144, w - 0.151, 0.006, 0.011, 0x735236)
-  for (let j = 0; j < 2; j++) b.block(0, 0.634 + j * 0.131, -front + 0.176, w - 0.166, 0.012, 0.01, 0x6c4d2a)
+  for (let j = 0; j < 3; j++) b.block(0, 0.478, 0.04 + (j - 1) * 0.144, w - 0.151, 0.006, 0.011, 0x9e7a56, woodMat)
+  for (let j = 0; j < 2; j++) b.block(0, 0.634 + j * 0.131, -front + 0.176, w - 0.166, 0.012, 0.01, 0x947250, woodMat)
   const count = Math.floor(w / m2SeatPitch)
   for (let i = 0; i <= count; i += 2) {
     const x = (i - count / 2) * m2SeatPitch
@@ -1697,6 +1764,7 @@ export function m2AmenitiesArt(scene: T.Scene) {
   northLanding(b)
   transferSigns(b)
   buildM2Ceilings(b)
+  sealM2WellRims(b)
   platformReveals(b)
   buildM2WallCladding(b)
   buildBurgundyPiers(b)

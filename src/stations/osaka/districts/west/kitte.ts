@@ -4,13 +4,10 @@ import {
   canvas,
   contact,
   dark,
-  glass,
   glow,
   label,
   onResetArt,
-  railing,
   random,
-  solid,
   steel,
   steelGray,
   warm,
@@ -19,7 +16,9 @@ import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, type SignThemeId } from '../../signage/index.ts'
 import type { Point } from '../../../../core/world.ts'
 import { oscRetailPbr } from '../oscSharedArt.ts'
-import { drawPortalThreshold } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold, frostedBandMat } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { curtainWall, glazedStrip, wallRuns } from '../interiors/office.ts'
 import {
   jpFootprint,
@@ -40,11 +39,24 @@ const plate = (name: string, sub: string, w: number, h: number, theme: SignTheme
   umedaFaceMaterial({ jp: name, en: sub || undefined, align: 'center' }, w, h, theme, `KITTE ${name}`)
 
 const northCanopy = { x: -216, width: 25.8 }
-const displayGlass = glass.clone()
-displayGlass.name = 'KITTE north low-iron glass'
-displayGlass.opacity = 0.135
-displayGlass.metalness = 0.18
-displayGlass.side = T.FrontSide
+let cachedNorthDisplayGlass: T.MeshStandardMaterial | null = null
+function kitteNorthDisplayGlass() {
+  if (!cachedNorthDisplayGlass) {
+    cachedNorthDisplayGlass = archGlass().clone()
+    cachedNorthDisplayGlass.name = 'KITTE north low-iron glass'
+    cachedNorthDisplayGlass.userData = { glazing: true }
+    cachedNorthDisplayGlass.opacity = 0.135
+    cachedNorthDisplayGlass.metalness = 0.18
+    cachedNorthDisplayGlass.side = T.FrontSide
+  }
+  return cachedNorthDisplayGlass
+}
+onResetArt(() => {
+  if (cachedNorthDisplayGlass) {
+    cachedNorthDisplayGlass.dispose()
+    cachedNorthDisplayGlass = null
+  }
+})
 
 function northWindows(parent: T.Group) {
   const g = new T.Group()
@@ -111,7 +123,7 @@ function northWindows(parent: T.Group) {
       for (const s of [-1, 1]) b.pipe(x + s * 1.41, 3.858, z0 - 0.36, x + s * 1.41, 3.89, z0 - 0.36, 0.169, warm, glow)
     }
     const h = glassTop - 0.28, y = 0.28 + h / 2
-    b.wall(x, y, z0 + 0.109, inner, h, Math.PI, displayGlass)
+    b.wall(x, y, z0 + 0.109, inner, h, Math.PI, kitteNorthDisplayGlass(), ARCH_GLASS_COLOR)
     b.wall(x, y, z1 - 0.071, inner, h, Math.PI, backing)
     for (const s of [-1, -1 / 3, 1 / 3, 1])
       b.block(x + s * inner / 2, y, z0 + 0.098, 0.063, h, 0.157, bronze, steel)
@@ -129,13 +141,13 @@ function northWindows(parent: T.Group) {
           const a = u + j * span * 0.304, z = z0 + 0.351
           const tone = goods[(i + shelf + j + 1) % goods.length]
           if (cafe) {
-            b.pipe(a, v + 0.031, z, a, v + 0.055, z, 0.222, white)
-            b.block(a, v + 0.132, z, 0.162, 0.155, 0.162, tone, solid, 0, 0, 0, porcelain)
-            b.block(a + 0.071, v + 0.14, z, 0.55, 0.55, 0.55, tone, solid, 0, 0, -Math.PI / 2, handle)
+            b.pipe(a, v + 0.031, z, a, v + 0.055, z, 0.222, white, archPlasterMat())
+            b.block(a, v + 0.132, z, 0.162, 0.155, 0.162, tone, archPlasterMat(), 0, 0, 0, porcelain)
+            b.block(a + 0.071, v + 0.14, z, 0.55, 0.55, 0.55, tone, archPlasterMat(), 0, 0, -Math.PI / 2, handle)
           } else {
             const tall = j ? 0.226 : 0.298
-            b.block(a, v + 0.031 + tall / 2, z, 0.314, tall, 0.143, tone)
-            b.block(a, v + 0.031 + tall, z, 1, 1, 1, 0x533c33, solid, 0, 0, 0, handle)
+            b.block(a, v + 0.031 + tall / 2, z, 0.314, tall, 0.143, tone, archPlasterMat())
+            b.block(a, v + 0.031 + tall, z, 1, 1, 1, 0x533c33, steel, 0, 0, 0, handle)
             b.block(a, v + tall * 0.72, z - 0.074, 0.061, 0.036, 0.012, 0xe6bf83, steel)
           }
         }
@@ -150,11 +162,12 @@ function kitteCurtainGlass() {
   if (!cachedCurtainGlass) {
     cachedCurtainGlass = new T.MeshStandardMaterial({
       name: 'KITTE 4F-6F Curtain Glazing',
-      color: 0x9ec4d4,
+      userData: { glazing: true },
+      color: 0xffffff,
       transparent: true,
       opacity: 0.22,
       depthWrite: false,
-      metalness: 0.52,
+      metalness: 0.42,
       roughness: 0.1,
       side: T.FrontSide,
     })
@@ -209,35 +222,65 @@ export function jpTower(g: T.Group) {
       b.block(x, y + 1.8, z, l, 0.069, 0.38, 0xffe8af, glow, r)
     })
   }
-  b.block(-253, 186.9, 84, 82, 2.2, 45, 0x57616c)
+  b.block(-253, 186.9, 84, 82, 2.2, 45, 0x8a929b, jrPbr().flamedGranite)
+  const pbr = oscRetailPbr()
   // Silver vertical screens and horizontal cuts around KITTE and the
   // theatre. Hollow 4F-6F (y in [18.0, 32.0]) with true transparent FrontSide
-  // curtain glazing while retaining the opaque 7F-9F office podium belt above.
+  // curtain glazing while retaining the opaque 7F-9F office podium belt above,
+  // and backing the non-KITTE west & SW JP Tower office curtain voids on 2F-6F.
   wallRuns(jpFootprint, (x, z, angle, len, edgeIdx) => {
     const u = Math.cos(angle),
       v = Math.sin(angle)
     const isNorth = edgeIdx === 1
+    const isWest = edgeIdx === 0
+    const isOfficeWing = edgeIdx === 0 || edgeIdx === 6
 
-    // 4F-6F true transparent FrontSide curtain glazing (opacity 0.22) split cleanly
-    // between the 4F/5F (21.85), 5F/6F (25.85), and 6F roof (32.15) spandrel bands.
+    // 4F-6F true transparent FrontSide low-iron curtain glazing split cleanly
+    // between thickened 4F/5F (21.85), 5F/6F (25.85), and 6F roof (32.15) spandrel bands.
     const gx = x + v * 0.16,
       gz = z + u * 0.16
     for (const [cy, h] of [
-      [19.74, 3.4],
-      [23.82, 3.26],
-      [28.97, 5.54],
+      [19.74, 3.36],
+      [23.82, 3.2],
+      [29.01, 5.46],
     ] as const) {
-      b.block(gx, cy, gz, len, h, 0.08, 0x9ec4d4, curtainGlass, angle)
+      b.block(gx, cy, gz, len, h, 0.08, ARCH_GLASS_COLOR, curtainGlass, angle)
     }
 
-    // Slim horizontal stone spandrel floor bands at 4F/5F, 5F/6F & 6F roof + warm glow strips
+    // Back non-KITTE JP Tower west & SW office curtain voids across 2F-6F (y in [5.72, 32.15])
+    // so exterior views of the hotel/office podium never see hollow empty air behind glazing.
+    if (isOfficeWing) {
+      for (const [cy, h] of [
+        [8.72, 5.26],
+        [14.68, 5.22],
+      ] as const) {
+        b.block(gx, cy, gz, len, h, 0.08, ARCH_GLASS_COLOR, curtainGlass, angle)
+      }
+      b.block(x - v * 0.24, 18.94, z - u * 0.24, len - 0.12, 26.36, 0.28, 0xffffff, pbr.darkCharcoalFrame, angle)
+      const oSegs = Math.max(1, Math.ceil(len / 28))
+      for (const [bandY, bandH] of [
+        [8.72, 5.1],
+        [14.68, 5.1],
+        [19.74, 3.24],
+        [23.82, 3.1],
+        [29.01, 5.3],
+      ] as const) {
+        for (let k = 0; k < oSegs; k++) {
+          const t = len * ((k + 0.5) / oSegs - 0.5)
+          b.wall(x + u * t - v * 0.05, bandY, z - v * t - u * 0.05, len / oSegs - 0.08, bandH, angle, podium)
+        }
+      }
+    }
+
+    // Thickened horizontal stone spandrel floor bands at 4F/5F, 5F/6F & 6F roof + warm glow strips
+    const spandrelD = isWest ? 1.12 : 0.96
     for (const [sy, sh, sd, gy] of [
-      [21.85, 0.6, 0.78, 21.51],
-      [25.85, 0.6, 0.78, 25.51],
-      [32.15, 0.62, 0.84, 31.8],
+      [21.85, 0.72, spandrelD, 21.45],
+      [25.85, 0.72, spandrelD, 25.45],
+      [32.15, 0.66, isWest ? 1.12 : 0.98, 31.78],
     ] as const) {
-      b.block(x + v * 0.2, sy, z + u * 0.2, len - 0.08, sh, sd, stone, steel, angle)
-      b.block(x + v * 0.2, gy, z + u * 0.2, len - 0.12, 0.064, sd + 0.04, warm, glow, angle)
+      b.block(x + v * 0.18, sy, z + u * 0.18, len - 0.08, sh, sd, stone, steel, angle)
+      b.block(x + v * 0.18, gy, z + u * 0.18, len - 0.12, 0.064, sd + 0.04, warm, glow, angle)
     }
 
     // Glazing mullions on 4F-6F: crisp airy white mullions on 6F NW Sky Theater MBS bay
@@ -249,14 +292,18 @@ export function jpTower(g: T.Group) {
       const px = gx + u * t,
         pz = gz - v * t
       const skyTheaterBay = isNorth && px >= -302 && px <= -240
-      b.block(px, 19.74, pz, 0.09, 3.38, 0.14, 0x5c5852, steel, angle)
-      b.block(px, 23.82, pz, 0.09, 3.24, 0.14, 0x5c5852, steel, angle)
+      if (isOfficeWing) {
+        b.block(px, 8.72, pz, 0.09, 5.24, 0.14, 0x5c5852, steel, angle)
+        b.block(px, 14.68, pz, 0.09, 5.2, 0.14, 0x5c5852, steel, angle)
+      }
+      b.block(px, 19.74, pz, 0.09, 3.34, 0.14, 0x5c5852, steel, angle)
+      b.block(px, 23.82, pz, 0.09, 3.18, 0.14, 0x5c5852, steel, angle)
       b.block(
         px,
-        28.97,
+        29.01,
         pz,
         skyTheaterBay ? 0.09 : 0.11,
-        5.52,
+        5.44,
         skyTheaterBay ? 0.16 : 0.14,
         skyTheaterBay ? 0xeeeae2 : 0x5c5852,
         steel,
@@ -273,10 +320,14 @@ export function jpTower(g: T.Group) {
       const lx = x + u * t + v * 0.56,
         lz = z - v * t + u * 0.56
       const wBlade = i % 4 ? 0.125 : 0.2
-      b.block(lx, 19.74, lz, wBlade, 3.34, 0.36, 0xd6d3c8, steel, angle)
-      b.block(lx, 23.82, lz, wBlade, 3.2, 0.36, 0xd6d3c8, steel, angle)
+      if (isOfficeWing) {
+        b.block(lx, 8.72, lz, wBlade, 5.2, 0.36, 0xd6d3c8, steel, angle)
+        b.block(lx, 14.68, lz, wBlade, 5.16, 0.36, 0xd6d3c8, steel, angle)
+      }
+      b.block(lx, 19.74, lz, wBlade, 3.3, 0.36, 0xd6d3c8, steel, angle)
+      b.block(lx, 23.82, lz, wBlade, 3.14, 0.36, 0xd6d3c8, steel, angle)
       if (!(isNorth && lx >= -302 && lx <= -240)) {
-        b.block(lx, 28.97, lz, wBlade, 5.48, 0.36, 0xd6d3c8, steel, angle)
+        b.block(lx, 29.01, lz, wBlade, 5.4, 0.36, 0xd6d3c8, steel, angle)
       }
     }
 
@@ -315,6 +366,18 @@ export function jpTower(g: T.Group) {
       b.block(x, y - 0.35, z, len, 0.068, 0.72, warm, glow, angle)
     }
   })
+  // Back the 9 m NW JP Tower office-wing setback (x in [-309, -300.2], z ~ 50.1) on 2F-6F
+  // strictly west of KITTE's north interior glazing (x >= -300).
+  b.block(-304.6, 18.94, 50.32, 8.72, 26.36, 0.28, 0xffffff, pbr.darkCharcoalFrame)
+  for (const [bandY, bandH] of [
+    [8.72, 5.1],
+    [14.68, 5.1],
+    [19.74, 3.24],
+    [23.82, 3.1],
+    [29.01, 5.3],
+  ] as const) {
+    b.wall(-304.6, bandY, 50.14, 8.64, bandH, Math.PI, podium)
+  }
   for (const z of [54.81, 113.17])
     for (const x of [-288, -255, -220]) {
       b.block(x, 87.2, z, 0.25, 89.5, 0.6, 0x637581, steel)
@@ -331,12 +394,12 @@ export function jpTower(g: T.Group) {
       b.block(x, 2.653, 51.13, kitteMullion, 5.306, 0.12, bronze, steel)
       if (j === n) break
       const w = (hi - lo) / n
-      b.block(x + w / 2, 2.66, 51.13, w - 0.055, 5.29, 0.063, 0x91bac7, glass)
+      b.block(x + w / 2, 2.66, 51.13, w - 0.055, 5.29, 0.063, ARCH_GLASS_COLOR, archGlass())
       for (const y of [0.09, 1.27, 4.01]) b.block(x + w / 2, y, 51.13, w, 0.11, 0.124, steelGray, steel)
     }
   }
   b.block(-216, 4.09, 51, 10, 0.206, 0.51, bronze, steel)
-  b.block(-216, 4.66, 51.13, 4.96, 1.21, 0.066, 0x91bac7, glass)
+  b.block(-216, 4.66, 51.13, 4.96, 1.21, 0.066, ARCH_GLASS_COLOR, archGlass())
   b.wall(-216, 4.64, 50.18, 8.21, 1.24, Math.PI, plate('ＫＩＴＴＥ 大阪', '', 8.21, 1.24, 'kitte'))
   // Real KITTE Osaka east-elevation crimson-red illuminated 3D channel letters mounted cleanly
   // on slim silver rails over the 2F/3F spandrel (replacing the floating black billboard).
@@ -393,11 +456,6 @@ function eastFacade1f(parent: T.Group) {
   parent.add(g)
   const b = new Batch(g),
     pbr = oscRetailPbr()
-  const eastDisplayGlass = glass.clone()
-  eastDisplayGlass.name = 'KITTE east low-iron glass'
-  eastDisplayGlass.opacity = 0.14
-  eastDisplayGlass.metalness = 0.18
-  eastDisplayGlass.side = T.FrontSide
   const lighting = canvas(384, 512, (c) => {
     c.fillStyle = '#6f4e3c'
     c.fillRect(0, 0, 384, 512)
@@ -489,7 +547,7 @@ function eastFacade1f(parent: T.Group) {
     b.wall(x1 - 0.004, top - 0.282, z, signW, 0.414, Math.PI / 2, plate(eastLabels[i % eastLabels.length], '', signW, 0.414))
     const h = glassTop - 0.28,
       y = 0.28 + h / 2
-    b.wall(x1 - 0.109, y, z, inner, h, Math.PI / 2, eastDisplayGlass)
+    b.wall(x1 - 0.109, y, z, inner, h, Math.PI / 2, archGlass(), ARCH_GLASS_COLOR)
     b.wall(x0 + 0.071, y, z, inner, h, Math.PI / 2, backing)
     for (const s of [-1, -1 / 3, 1 / 3, 1]) {
       b.block(x1 - 0.098, y, z + (s * inner) / 2, 0.157, h, 0.063, bronze, steel)
@@ -508,7 +566,7 @@ function eastFacade1f(parent: T.Group) {
           const lz = u + j * span * 0.3
           const tone = goods[(i + shelf + j + 2) % goods.length]
           const tall = j ? 0.24 : 0.32
-          b.block(x1 - 0.35, sy + 0.03 + tall / 2, lz, 0.16, tall, 0.28, tone)
+          b.block(x1 - 0.35, sy + 0.03 + tall / 2, lz, 0.16, tall, 0.28, tone, archPlasterMat())
         }
       }
     }
@@ -564,31 +622,32 @@ function historicCube(g: T.Group) {
     }
     inside.dispose()
   })
+  const pbr = oscRetailPbr()
   // Cap historic cube cleanly at y = 17.90 (4 cm below 3F ceiling top 17.94) so 3F ceiling & 4F AxCROSS have zero coplanar conflict.
-  b.block(-216, 8.95, 92.51, 17.94, 17.90, 14.92, 0x564c43)
+  b.block(-216, 8.95, 92.51, 17.94, 17.9, 14.92, 0x867a6e, pbr.travertine)
   for (let j = 0; j < 4; j++) {
     const y = 2.24 + j * 4.48
     for (let i = 0; i < 4; i++)
       for (const d of [-1, 1]) b.wall(-222.75 + i * 4.5, y + d * 1.97, 81.99, 4.5, 0.61, Math.PI, cladding)
-    b.block(-216, y + 2.09, 83.48, 17.96, 0.21, 3.23, 0x74644e)
-    b.block(-216, y + 2.05, 81.94, 18.08, 0.29, 0.64, 0x968d83)
+    b.block(-216, y + 2.09, 83.48, 17.96, 0.21, 3.23, 0xb8a388, pbr.walnut)
+    b.block(-216, y + 2.05, 81.94, 18.08, 0.29, 0.64, 0xc8bfb4, pbr.travertine)
     b.block(-216, y - 2.06, 81.91, 18.03, 0.19, 0.65, 0x797269, steel)
     for (const x of [-221.92, -216, -210.08]) {
       const tall = j === 0 ? 3.9 : 3.48
       const Y = j === 0 ? 2.14 : y
       b.wall(x, Y, 84.91, 5.98, tall, Math.PI, inside)
       for (const side of [-1, 1]) {
-        b.pipe(x + side * 1.09, Y + 1.87, 83.4, x + side * 1.09, Y + 0.92, 83.4, 0.027, bronze)
+        b.pipe(x + side * 1.09, Y + 1.87, 83.4, x + side * 1.09, Y + 0.92, 83.4, 0.027, bronze, steel)
         b.dot(x + side * 1.09, Y + 0.82, 83.4, 0.29, 0.31, 0.29, 0xffefc9, glow)
-        b.block(x + side * 1.09, Y - 0.83, 83.98, 1.43, 0.085, 0.83, 0xbd8760)
+        b.block(x + side * 1.09, Y - 0.83, 83.98, 1.43, 0.085, 0.83, 0xd8a87c, pbr.warmOak)
         for (const k of [-1, 1])
-          b.block(x + side * 1.09 + k * 0.36, Y - 1.16, 83.98, 0.075, 0.68, 0.075, bronze)
+          b.block(x + side * 1.09 + k * 0.36, Y - 1.16, 83.98, 0.075, 0.68, 0.075, bronze, steel)
       }
       b.block(x, Y + 1.02, 84.72, 4.46, 0.078, 0.42, 0xffe5b3, glow)
-      b.block(x, Y, 81.831, 4.88, tall, 0.059, 0xb0aba0, glass)
+      b.block(x, Y, 81.831, 4.88, tall, 0.059, ARCH_GLASS_COLOR, archGlass())
       for (let d = -2; d <= 2; d++) b.block(x + d * 1.185, Y, 81.76, 0.077, tall, 0.13, 0x26211e, steel)
       for (const h of [-1.63, -0.63, 0.78, 1.63]) b.block(x, Y + h, 81.76, 4.94, 0.074, 0.18, 0x302c27, steel)
-      b.block(x, Y + 1.78, 81.71, 5, 0.16, 0.44, 0x655e53)
+      b.block(x, Y + 1.78, 81.71, 5, 0.16, 0.44, 0x9c9488, pbr.travertine)
       if (j === 0) {
         b.block(x, 0.126, 81.68, 4.72, 0.23, 0.36, 0xb3a89a, steel)
         for (const f of [-1, 1]) b.block(x + f * 0.14, 1.23, 81.59, 0.056, 0.58, 0.068, 0xc5b390, steel)
@@ -597,7 +656,7 @@ function historicCube(g: T.Group) {
   }
   for (let i = 0; i <= 3; i++) {
     const x = -224.74 + i * 5.82
-    b.block(x, 8.97, 81.78, 0.72, 17.94, 0.79, 0x837f79)
+    b.block(x, 8.97, 81.78, 0.72, 17.94, 0.79, 0xb8b2a8, pbr.travertine)
     for (let j = 0; j < 4; j++) b.wall(x, 2.24 + j * 4.44, 81.37, 0.68, 4.44, Math.PI, cladding)
   }
   for (const sign of [-1, 1])
@@ -617,9 +676,10 @@ function historicCube(g: T.Group) {
 }
 
 function information(b: Batch) {
+  const pbr = oscRetailPbr()
   const x = -227.5,
     z = 68
-  b.block(x, 0.54, z, 4.14, 1.06, 11.51, 0xede7d9)
+  b.block(x, 0.54, z, 4.14, 1.06, 11.51, 0xf5f0e4, pbr.champagneLimestone)
   b.block(x, 1.105, z, 4.28, 0.099, 11.66, 0xe6e0d6, steel)
   b.block(x, 0.996, z, 4.24, 0.044, 11.6, 0xffe8c9, glow)
   b.wall(x + 2.081, 0.56, z, 3.14, 0.558, Math.PI / 2, plate('KITTE OSAKA', '', 3.14, 0.558, 'kitte'))
@@ -669,18 +729,20 @@ function information(b: Batch) {
   contact(b, x, 0, z, 6.21, 13.1)
 }
 function signing(b: Batch) {
+  const pbr = oscRetailPbr()
   const postWide = plate('大阪中央郵便局', 'OSAKA CENTRAL POST OFFICE', 9.64, 1.34, 'alert')
   const postSide = plate('大阪中央郵便局', 'OSAKA CENTRAL POST OFFICE', 6.63, 1.31, 'alert')
   const bank = plate('ゆうちょ銀行 大阪支店', 'JAPAN POST BANK', 9.64, 1.34, 'jrGreen')
-  b.block(-252, 2.3, 105, 36.8, 4.62, 22.65, 0xb2a89a)
+  // Align 1F Osaka Central Post Office core height cleanly to 1F ceiling (5.72 m).
+  b.block(-252, 2.86, 105, 36.8, 5.72, 22.65, 0xe4ddd2, pbr.champagneLimestone)
   for (const s of [-1, 1]) {
     b.wall(-252, 3.32, 105 + 11.375 * s, 9.64, 1.34, s < 0 ? Math.PI : 0, s < 0 ? postWide : bank)
-    b.block(-252, 4.24, 105 + s * 11.38, 37, 0.67, 0.17, s < 0 ? 0xb13a2d : 0x185e38)
+    b.block(-252, 4.24, 105 + s * 11.38, 37, 0.67, 0.17, s < 0 ? 0xb13a2d : 0x185e38, archPlasterMat())
     for (let j = -9; j <= 9; j++) {
       const x = -252 + 1.84 * j
       b.block(x, 1.43, 105 + 11.37 * s, 1.83, 2.76, 0.07, 0x64574f, steel)
-      b.block(x, 1.45, 105 + 11.42 * s, 1.72, 2.64, 0.035, 0xe4d2bc, glass)
-      b.block(x, 1.25, 105 + 11.47 * s, 1.8, 0.104, 0.042, s < 0 ? 0xb13a2d : 0x185e38)
+      b.block(x, 1.45, 105 + 11.42 * s, 1.72, 2.64, 0.035, 0xe4d2bc, archGlass())
+      b.block(x, 1.25, 105 + 11.47 * s, 1.8, 0.104, 0.042, s < 0 ? 0xb13a2d : 0x185e38, steel)
       b.block(x + 0.893, 1.54, 105 + 11.51 * s, 0.08, 3, 0.155, steelGray, steel)
     }
   }
@@ -748,7 +810,8 @@ function signing(b: Batch) {
 // vertically fluted taupe limestone wall, brushed-brass & amber-lit double portal,
 // and stacked brass / matte-black Autograph Collection plaques.
 function hotelMallEntrance(b: Batch) {
-  b.block(-295, 2.83, 98, 40.94, 5.65, 42.94, 0x8f867a)
+  const pbr = oscRetailPbr()
+  b.block(-295, 2.86, 98, 40.94, 5.72, 42.94, 0xc9c0b2, pbr.travertine)
   const faceZ = 76.5
   const portalX = -279.0
   const doorHalf = 1.32
@@ -757,7 +820,7 @@ function hotelMallEntrance(b: Batch) {
   for (let x = -301.2; x <= -274.8; x += 0.36) {
     if (Math.abs(x - portalX) < doorHalf + 0.16) continue
     const proud = Math.round(x * 3) % 2 === 0 ? 0.06 : 0.036
-    b.block(x, 2.82, faceZ - proud / 2, 0.28, 5.62, proud, 0xa29889)
+    b.block(x, 2.86, faceZ - proud / 2, 0.28, 5.7, proud, 0xd8cfc0, pbr.travertine)
   }
   for (const hy of [0.88, 1.76, 2.64, 3.52, 4.4]) {
     b.block(-291.0, hy, faceZ - 0.072, 19.6, 0.032, 0.028, 0x6f6457, steel)
@@ -895,8 +958,8 @@ function feelJapanRedCanopy(b: Batch) {
   // Main central coffer ceiling above the red canopy + east approach hood (-248.0..-241.5)
   b.block(-257.6, 11.53, cz, 32.2, 0.07, d - 0.48, ivoryMatte, pbr.matteWhiteCeiling)
   // Smooth matte ivory side-aisle soffits flanking the red canopy over north/south 2F walkways
-  for (const sz of [67.45, 84.55]) {
-    b.block(-257.6, 11.58, sz, 32.2, 0.07, 2.8, 0xefe9dd, pbr.matteWhiteCeiling)
+  for (const sz of [67.62, 84.38]) {
+    b.block(-257.6, 11.58, sz, 32.2, 0.07, 3.16, 0xefe9dd, pbr.matteWhiteCeiling)
   }
   // Longitudinal warm oak-walnut ribs strictly below 11.495 ceiling
   for (const rz of [73.2, 76.0, 78.8]) {
@@ -957,6 +1020,7 @@ function retailBox(
   shops: string[],
   normal: number,
 ) {
+  const pbr = oscRetailPbr()
   const face = (normal * Math.PI) / 2
   const len = normal % 2 === 0 ? w : d
   const dx = Math.sin(face),
@@ -964,7 +1028,8 @@ function retailBox(
   const X = x + (dx * w) / 2,
     Z = z + (dz * d) / 2
   const pitch = len / shops.length
-  b.block(x, y + 2.83, z, w - 0.06, 5.65, d - 0.06, 0x988672)
+  const boxH = y === 0 ? 5.72 : y === 6 ? 5.62 : 5.76
+  b.block(x, y + boxH / 2, z, w - 0.06, boxH, d - 0.06, 0xdcd0be, archPlasterMat())
   for (const [i, name] of shops.entries()) {
     const offset = (i + 0.5) * pitch - len / 2
     const u = X + dz * offset,
@@ -986,9 +1051,9 @@ function retailBox(
       const a = ((j - 1) * pitch) / 3.1
       const p = u + dz * a,
         q = v - dx * a
-      b.block(p + dx * 0.155, y + 1.95, q + dz * 0.155, pitch * 0.303, 3.71, 0.048, 0xa89b88, glass, face)
+      b.block(p + dx * 0.155, y + 1.95, q + dz * 0.155, pitch * 0.303, 3.71, 0.048, ARCH_GLASS_COLOR, archGlass(), face)
       for (const h of [1, 1.55, 2.1]) {
-        b.block(p + dx * 0.087, y + h, q + dz * 0.087, pitch * 0.296, 0.067, 0.21, 0xcfac7f, solid, face)
+        b.block(p + dx * 0.087, y + h, q + dz * 0.087, pitch * 0.296, 0.067, 0.21, 0xe2c294, pbr.warmOak, face)
         for (let n = 0; n < 6; n++) {
           const k = (n - 2.5) * pitch * 0.042
           b.block(
@@ -999,7 +1064,7 @@ function retailBox(
             0.314,
             0.145,
             [0xa3442c, 0xe7d3af, 0x97734d, 0xb99f8a, 0xffe4bf, 0x706549][(n + i + j) % 6],
-            solid,
+            archPlasterMat(),
             face,
           )
         }
@@ -1104,6 +1169,7 @@ function skywayPortal2f(b: Batch) {
 
 export function kitte(g: T.Group) {
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
   northWindows(g)
   eastFacade1f(g)
   historicCube(g)
@@ -1114,12 +1180,26 @@ export function kitte(g: T.Group) {
   retailBox(b, -186, 0, 81, 12, 32, ['FOXEY', 'MIKIMOTO'], -1)
   retailBox(b, -240, 0, 58, 24, 13, ['La Pâtisserie TEISHABA'], 0)
   hotelMallEntrance(b)
-  // Split 1F bronze core at (-236, 99) around the interactive KITTE elevator
-  // doorway (z ∈ [98.58, 100.42], y ∈ [0, 2.46]) on the east atrium side.
-  b.block(-236, 2.43, 96.29, 5.91, 4.87, 4.58, bronze)
-  b.block(-236, 2.43, 102.21, 5.91, 4.87, 3.58, bronze)
-  b.block(-236, 3.665, 99.5, 5.91, 2.4, 1.84, bronze)
-  b.block(-237.73, 1.23, 99.5, 2.45, 2.46, 1.84, bronze)
+  // Split 1F bronze lift core at (-236, 99) around the interactive KITTE elevator
+  // doorway (z ∈ [98.58, 100.42], y ∈ [0, 2.46]) aligned flush to 1F ceiling (5.72 m).
+  b.block(-236, 2.86, 96.29, 5.91, 5.72, 4.58, 0x9c887c, pbr.brushedBronze)
+  b.block(-236, 2.86, 102.21, 5.91, 5.72, 3.58, 0x9c887c, pbr.brushedBronze)
+  b.block(-236, 4.09, 99.5, 5.91, 3.26, 1.84, 0x9c887c, pbr.brushedBronze)
+  b.block(-237.73, 1.23, 99.5, 2.45, 2.46, 1.84, 0x9c887c, pbr.brushedBronze)
+
+  // Luminous milky balustrade + frameless low-iron glass (FrontSide) for KITTE 2F/3F atrium overlooks.
+  const atriumBalustrade = (x0: number, z0: number, x1: number, z1: number, floorY: number) => {
+    const len = Math.hypot(x1 - x0, z1 - z0)
+    const yaw = Math.atan2(z0 - z1, x1 - x0)
+    const mx = (x0 + x1) * 0.5,
+      mz = (z0 + z1) * 0.5
+    b.block(mx, floorY + 0.055, mz, len, 0.11, 0.11, 0xb89c74, pbr.brushedBronze, yaw)
+    b.block(mx, floorY + 0.25, mz, len - 0.04, 0.25, 0.05, 0xfff5e0, glow, yaw)
+    b.block(mx, floorY + 0.25, mz, len - 0.02, 0.26, 0.084, 0xf8f3e8, frostedBandMat(), yaw)
+    b.block(mx, floorY + 0.76, mz, len - 0.04, 0.74, 0.036, ARCH_GLASS_COLOR, archGlass(), yaw)
+    b.block(mx, floorY + 1.15, mz, len, 0.044, 0.088, 0xe3be8f, pbr.warmOak, yaw)
+  }
+
   for (const y of [6, 12]) {
     retailBox(
       b,
@@ -1161,24 +1241,31 @@ export function kitte(g: T.Group) {
       y === 6 ? ['巡る徳島・香川'] : ['カプコンコネクトスペース', 'ちいかわベーカリー OSAKA'],
       1,
     )
+    const colH = y === 6 ? 5.62 : 5.76
     for (const [x, z] of [
       [-234, 56],
       [-200, 56],
       [-236.5, 85],
       [-201, 85],
     ]) {
-      b.block(x, y + 2.94, z, 0.862, 5.89, 0.862, stone)
+      b.block(x, y + colH / 2, z, 0.862, colH, 0.862, 0xf2eee4, pbr.champagneLimestone)
       b.block(x, y + 0.11, z, 0.87, 0.22, 0.87, steelGray, steel)
     }
+    // Extend 2F & 3F atrium white edge fascia down cleanly to the ceiling below
+    // (1F ceiling 5.70 -> fascia [5.66, 6.00]; 2F ceiling 11.58 -> fascia [11.56, 12.00]).
+    const fasciaLo = y === 6 ? 5.66 : 11.56
+    const fasciaH = y - fasciaLo
+    const fasciaMid = (fasciaLo + y) * 0.5
+    const coveY = fasciaLo - 0.026
     for (const z of [58, 81]) {
-      railing(b, -230, y, z, -203, z)
-      b.block(-216.5, y - 0.34, z, 27, 0.74, 0.68, white)
-      b.block(-216.5, y - 0.45, z, 27, 0.19, 0.71, 0xffdda1, glow)
+      atriumBalustrade(-230, z, -203, z, y)
+      b.block(-216.5, fasciaMid, z, 27.62, fasciaH, 0.64, 0xf6f3ec, pbr.matteWhiteCeiling)
+      b.block(-216.5, coveY, z, 27.58, 0.048, 0.68, 0xffe0aa, glow)
     }
     for (const x of [-230, -203]) {
-      railing(b, x, y, 58, x, 81)
-      b.block(x, y - 0.41, 69.5, 0.61, 0.79, 23, white)
-      b.block(x, y - 0.38, 69.5, 0.65, 0.15, 23, 0xffe3bd, glow)
+      atriumBalustrade(x, 58, x, 81, y)
+      b.block(x, fasciaMid, 69.5, 0.62, fasciaH, 22.34, 0xf6f3ec, pbr.matteWhiteCeiling)
+      b.block(x, coveY, 69.5, 0.66, 0.048, 22.3, 0xffe3bd, glow)
     }
     const northBays = 26
     const northBayW = (-179.5 - -300) / northBays
@@ -1186,7 +1273,7 @@ export function kitte(g: T.Group) {
       const mx = -300 + j * northBayW
       b.block(mx, y + 2.95, 51, 0.136, 5.62, 0.221, bronze, steel)
       if (j < northBays) {
-        b.block(mx + northBayW / 2, y + 2.97, 51, northBayW - 0.1, 5.58, 0.07, 0x80a9bb, glass)
+        b.block(mx + northBayW / 2, y + 2.97, 51, northBayW - 0.1, 5.58, 0.07, ARCH_GLASS_COLOR, archGlass())
       }
     }
     for (const [x, z, X, Z] of [
@@ -1203,7 +1290,7 @@ export function kitte(g: T.Group) {
     ]) {
       const len = Math.hypot(X - x, Z - z),
         angle = Math.atan2(z - Z, X - x)
-      b.block((x + X) / 2, y + 2.85, (z + Z) / 2, len, 5.71, 0.08, 0x8fabbd, glass, angle)
+      b.block((x + X) / 2, y + 2.85, (z + Z) / 2, len, 5.71, 0.08, ARCH_GLASS_COLOR, archGlass(), angle)
       for (const h of [0.29, 1.17, 4.71, 5.62])
         b.block((x + X) / 2, y + h, (z + Z) / 2, len, 0.102, 0.131, steelGray, steel, angle)
       const n = Math.ceil(len / 2.8)
@@ -1243,7 +1330,7 @@ export function kitte(g: T.Group) {
   for (const [x0, z0, x1, z1] of thirdCeilingZones) {
     const zw = x1 - x0,
       zd = z1 - z0
-    b.block((x0 + x1) / 2, 17.85, (z0 + z1) / 2, zw - 0.02, 0.18, zd - 0.02, white)
+    b.block((x0 + x1) / 2, 17.85, (z0 + z1) / 2, zw - 0.02, 0.18, zd - 0.02, 0xf6f3ec, pbr.matteWhiteCeiling)
     const nx = Math.max(1, Math.floor(zw / 4.5))
     const nz = Math.max(1, Math.floor(zd / 4.5))
     if (zw >= 2.2 && zd >= 2.2) {
@@ -1252,6 +1339,41 @@ export function kitte(g: T.Group) {
         for (let j = 0; j < nz; j++) {
           const lz = z0 + ((j + 0.5) * zd) / nz
           b.dot(lx, 17.68, lz, 0.183, 0.042, 0.183, 0xffedce, glow, true)
+        }
+      }
+    }
+  }
+  // Complete 2F regular-zone ceiling (y = 11.62, underside 11.58 strictly below 3F raw slab)
+  // cleanly cut around Grand Atrium ([-230, -203] x [58, 81]), 2F->3F escalator well
+  // ([-202.2, -196.6] x [66.2, 79.8]), kitteLift shaft ([-236.6, -233.0] x [97.8, 101.2]),
+  // and Feel JAPAN Journey red canopy soffit ([-273.8, -241.4] x [66.0, 86.0]).
+  const secondCeilingZones: readonly [x0: number, z0: number, x1: number, z1: number][] = [
+    [-300.0, 51.0, -179.5, 58.0],
+    [-300.0, 58.0, -273.8, 112.0],
+    [-273.8, 58.0, -241.4, 66.0],
+    [-273.8, 86.0, -241.4, 112.0],
+    [-241.4, 58.0, -236.6, 112.0],
+    [-236.6, 58.0, -230.0, 97.8],
+    [-233.0, 97.8, -230.0, 101.2],
+    [-236.6, 101.2, -230.0, 112.0],
+    [-230.0, 81.0, -203.0, 112.0],
+    [-203.0, 58.0, -179.5, 66.2],
+    [-203.0, 66.2, -202.2, 79.8],
+    [-196.6, 66.2, -179.5, 79.8],
+    [-203.0, 79.8, -179.5, 98.0],
+  ]
+  for (const [x0, z0, x1, z1] of secondCeilingZones) {
+    const zw = x1 - x0,
+      zd = z1 - z0
+    b.block((x0 + x1) / 2, 11.62, (z0 + z1) / 2, zw - 0.02, 0.08, zd - 0.02, 0xf6f3ec, pbr.matteWhiteCeiling)
+    if (zw >= 3.0 && zd >= 3.0) {
+      const nx = Math.max(1, Math.floor(zw / 4.8))
+      const nz = Math.max(1, Math.floor(zd / 4.8))
+      for (let i = 0; i < nx; i++) {
+        const lx = x0 + ((i + 0.5) * zw) / nx
+        for (let j = 0; j < nz; j++) {
+          const lz = z0 + ((j + 0.5) * zd) / nz
+          b.dot(lx, 11.565, lz, 0.18, 0.028, 0.18, 0xffedce, glow, true)
         }
       }
     }
@@ -1275,7 +1397,7 @@ export function kitte(g: T.Group) {
   for (const [x0, z0, x1, z1] of firstCeilingZones) {
     const zw = x1 - x0,
       zd = z1 - z0
-    b.block((x0 + x1) / 2, 5.74, (z0 + z1) / 2, zw - 0.02, 0.08, zd - 0.02, white)
+    b.block((x0 + x1) / 2, 5.74, (z0 + z1) / 2, zw - 0.02, 0.08, zd - 0.02, 0xf6f3ec, pbr.matteWhiteCeiling)
     if (zw >= 3.0 && zd >= 3.0) {
       const nx = Math.max(1, Math.floor(zw / 4.8))
       const nz = Math.max(1, Math.floor(zd / 4.8))
@@ -1288,8 +1410,53 @@ export function kitte(g: T.Group) {
       }
     }
   }
-  for (const y of [5.68, 11.68]) {
-    for (const x of y === 11.68 ? [-239, -192] : [-245, -239, -192]) {
+  // Warm Japanese oak wood-slat ceiling feature bands framing the 1F, 2F & 3F atrium galleries
+  // (strictly below matteWhiteCeiling undersides & clear of escalator wells and downlights).
+  for (const slatY of [5.65, 11.53, 17.71]) {
+    for (let x = -229.2; x <= -203.8; x += 0.72) {
+      b.block(x, slatY, 54.6, 0.09, 0.075, 4.4, 0xe8c598, pbr.warmOak)
+    }
+    for (let z = 81.6; z <= 95.8; z += 0.8) {
+      b.block(-200.4, slatY, z, 3.6, 0.075, 0.09, 0xe8c598, pbr.warmOak)
+      b.block(-233.2, slatY, z, 3.6, 0.075, 0.09, 0xe8c598, pbr.warmOak)
+    }
+  }
+  // Interlayer plenum collars sealing 1F->2F, 2F->3F, and 3F->4F escalator wells cleanly.
+  addWellCollar(b, {
+    x0: -236.6,
+    x1: -230.8,
+    z0: 66.5,
+    z1: 79.5,
+    yLo: 5.68,
+    yHi: 5.995,
+    wallColor: 0xf4f0e8,
+    trimColor: bronze,
+    wallMaterial: archPlasterMat(),
+  })
+  addWellCollar(b, {
+    x0: -202.2,
+    x1: -196.6,
+    z0: 66.2,
+    z1: 79.8,
+    yLo: 11.56,
+    yHi: 11.995,
+    wallColor: 0xf4f0e8,
+    trimColor: bronze,
+    wallMaterial: archPlasterMat(),
+  })
+  addWellCollar(b, {
+    x0: -236.6,
+    x1: -231.4,
+    z0: 64.0,
+    z1: 78.2,
+    yLo: 17.74,
+    yHi: 18.015,
+    wallColor: 0xf4f0e8,
+    trimColor: bronze,
+    wallMaterial: archPlasterMat(),
+  })
+  for (const y of [5.68, 11.555]) {
+    for (const x of y > 10 ? [-239, -192] : [-245, -239, -192]) {
       b.block(x, y, 76, 0.25, 0.064, 26, warm, glow)
     }
     for (const z of [52.5, 56.5]) b.block(-216.5, y, z, 28, 0.116, 0.109, warm, glow)
@@ -1316,7 +1483,7 @@ export function kitte(g: T.Group) {
     const y0 = 0.74 + tier * 0.5
     const h = 0.62 - f * 0.1
     const r = 1.24 * (1 - f * 0.78)
-    b.block(tx, y0 + h * 0.5, tz, r, h, r, tier % 2 === 0 ? spruce : hinoki, solid, tier * 0.39, 0, 0, coneGeo)
+    b.block(tx, y0 + h * 0.5, tz, r, h, r, tier % 2 === 0 ? spruce : hinoki, tier % 2 === 0 ? archPlasterMat() : pbr.warmOak, tier * 0.39, 0, 0, coneGeo)
     // Brushed brass & warm fairy-light wood ribbon rings + festive wooden baubles
     b.pipe(tx, y0 + 0.04, tz, tx, y0 + 0.08, tz, r * 0.99, tier % 2 === 0 ? 0xffe49c : brass, tier % 2 === 0 ? glow : steel)
     const nOrn = Math.max(4, 10 - tier)
@@ -1324,7 +1491,7 @@ export function kitte(g: T.Group) {
       const a = (k / nOrn) * Math.PI * 2 + tier * 0.52
       const ox = tx + Math.cos(a) * (r * 0.92)
       const oz = tz + Math.sin(a) * (r * 0.92)
-      b.dot(ox, y0 + 0.18, oz, 0.09, 0.09, 0.09, k % 2 === 0 ? 0xffe6a0 : crimson, k % 2 === 0 ? glow : solid)
+      b.dot(ox, y0 + 0.18, oz, 0.09, 0.09, 0.09, k % 2 === 0 ? 0xffe6a0 : crimson, k % 2 === 0 ? glow : archPlasterMat())
     }
   }
   // Carved golden-hinoki star finial at y = 5.14 m

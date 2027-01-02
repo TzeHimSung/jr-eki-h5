@@ -1,9 +1,11 @@
 import * as T from 'three'
 import { canvas, glow, label, random, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
-import { print, Shop, windowGlass } from '../districts/interiors/interiorArt.ts'
+import { print, Shop } from '../districts/interiors/interiorArt.ts'
 import { localMinutes } from '../rail/rail.ts'
 import { drawArrow, JR } from '../signage/index.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { hokurikuPanel, tabidachi } from './tabidachiLayout.ts'
 
 const brass = 0xaf8963
@@ -97,7 +99,7 @@ function portal(b: Shop) {
     const x = s * frame.u
     b.block(x, frame.h / 2, frame.v, frame.w, frame.h, frame.d, brass, steel)
     for (const y of [0.17, 1.11, 2.08, 3.01])
-      b.block(x, y, frame.v, frame.w + 0.005, 0.012, frame.d + 0.005, ink)
+      b.block(x, y, frame.v, frame.w + 0.005, 0.012, frame.d + 0.005, ink, jrPbr().paintedSteel)
     b.pipe(s * rail.u - rail.w / 2, 0.85, rail.v, s * rail.u + rail.w / 2, 0.85, rail.v, 0.071, silver, steel)
     for (const offset of [-1.68, 0, 1.68]) {
       b.round(s * rail.u + offset, 0.426, rail.v, 0.046, 0.85, silver, steel)
@@ -127,8 +129,15 @@ const plinthCentre = tabidachi.plinth.v
 
 function benches(b: Shop) {
   const { bench, frame } = tabidachi
+  const hm = jrPbr().honedMarble
   const stone = new T.MeshStandardMaterial({
-    roughness: 0.32,
+    roughness: 0.34,
+    normalMap: hm.normalMap,
+    normalScale: new T.Vector2(0.22, 0.22),
+    roughnessMap: hm.roughnessMap,
+    aoMap: hm.aoMap,
+    aoMapIntensity: 0.35,
+    side: T.FrontSide,
     map: canvas(384, 192, (c) => {
       const rng = random(328)
       c.fillStyle = '#594431'
@@ -147,10 +156,10 @@ function benches(b: Shop) {
       }
     }),
   })
-  b.block(0, 0.023, 1.09, 2 * frame.u + frame.w, 0.012, 2.06, 0x4b4845)
+  b.block(0, 0.023, 1.09, 2 * frame.u + frame.w, 0.012, 2.06, 0x908a84, jrPbr().flamedGranite)
   for (const x of bench.centres) {
     const { w, d, h, v } = bench
-    b.block(x, 0.075, v, w - 0.086, 0.129, d - 0.082, ink)
+    b.block(x, 0.075, v, w - 0.086, 0.129, d - 0.082, ink, jrPbr().paintedSteel)
     b.block(x, (h + 0.134) / 2, v, w, h - 0.134, d, 0xffffff, stone)
     for (const y of [0.138, h - 0.008]) b.block(x, y, v, w + 0.003, 0.011, d + 0.003, silver, steel)
     for (const s of [-1, 1])
@@ -201,8 +210,8 @@ function bell(b: Shop, light: T.MeshBasicMaterial) {
   // underside of the bell hollow: the historical signal has no clapper.
   const span = 1.028, top = 3.18
   for (const s of [-1, 1]) {
-    b.block(0, (top + 0.19) / 2, v + s * span / 2, span, top - 0.19, 0.012, 0xc0e0e4, windowGlass)
-    b.block(s * span / 2, (top + 0.19) / 2, v, 0.012, top - 0.19, span, 0xc0e0e4, windowGlass)
+    b.block(0, (top + 0.19) / 2, v + s * span / 2, span, top - 0.19, 0.012, ARCH_GLASS_COLOR, archGlass())
+    b.block(s * span / 2, (top + 0.19) / 2, v, 0.012, top - 0.19, span, ARCH_GLASS_COLOR, archGlass())
     for (const a of [-1, 1])
       b.block(a * span / 2, (top + 0.19) / 2, v + s * span / 2, 0.021, top - 0.19, 0.021, silver, steel)
   }
@@ -222,7 +231,7 @@ function bell(b: Shop, light: T.MeshBasicMaterial) {
     [0.165, 0.186], [0.149, 0.246], [0.142, 0.332], [0.129, 0.358], [0.09, 0.383], [0, 0.407],
   ]
   const shell = new T.LatheGeometry(profile.map(([r, y]) => new T.Vector2(r, y)), 48)
-  const brassFinish = new T.MeshStandardMaterial({ roughness: 0.29, metalness: 0.51, emissive: 0x312711 })
+  const brassFinish = new T.MeshStandardMaterial({ roughness: 0.28, metalness: 0.62, side: T.FrontSide })
   b.block(0, 2.055, v, 1, 1, 1, 0xe6d49f, brassFinish, 0, 0, 0, shell)
   const inscription = print(272, 108, (c, w) => {
     label(c, '旅立ちの鐘', w / 2, 29, 36, '#f7f7ed', 630, 'center')
@@ -396,13 +405,13 @@ function winterDisplay(parent: T.Group) {
   const b = new Shop(panel)
   const rim = (opening - width) / 2
   b.block(0, 0.02, 0, opening, 0.04, depth, ink, steel)
-  b.block(0, height / 2 + 0.039, 0, width, height, 0.163, 0x484640)
+  b.block(0, height / 2 + 0.039, 0, width, height, 0.163, 0x484640, jrPbr().paintedSteel)
   for (const s of [-1, 1]) {
     const u = s * (opening + columns.width) / 2
-    b.block(u, columns.height / 2, 0, columns.width - 0.03, columns.height, columns.depth - 0.03, 0xd9cfb8)
+    b.block(u, columns.height / 2, 0, columns.width - 0.03, columns.height, columns.depth - 0.03, 0xf2ead8, jrPbr().honedMarble)
     b.block(u, 0.1, 0, columns.width, 0.2, columns.depth, 0x565049, steel)
     for (const y of [0.22, 1.15, 2.1, 3.05, 4.0])
-      b.block(u, y, 0, columns.width - 0.024, 0.014, columns.depth - 0.024, 0xa3917d)
+      b.block(u, y, 0, columns.width - 0.024, 0.014, columns.depth - 0.024, 0xa3917d, steel)
     b.block(s * (width + rim) / 2, 1.087, 0, rim, height + 0.006, 0.191, silver, steel)
     b.stamp(s < 0 ? winter : themes, 0, height / 2 + 0.039, s * 0.085, width, height, s < 0 ? Math.PI : 0)
   }

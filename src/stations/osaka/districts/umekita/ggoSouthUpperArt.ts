@@ -1,9 +1,11 @@
 import * as T from 'three'
-import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { Batch, glow, label, random, steel } from '../../../../core/art.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -714,9 +716,10 @@ function buildStorefront(
       }
       // Hanging noren cloth panels across top of entry doorway
       const norenTint = isHinoki ? 0xe9e3d5 : shop.style === 'unafuji' ? 0x232d3b : 0x3b2c26
+      const plaster = archPlasterMat()
       for (let i = -1; i <= 1; i++) {
         const [nx, nz] = at(i * (doorW / 3.1), -0.02)
-        detail.block(nx, base + 2.45, nz, doorW / 3.4, 0.72, 0.03, norenTint, solid, rot)
+        detail.block(nx, base + 2.45, nz, doorW / 3.4, 0.72, 0.03, norenTint, plaster, rot)
       }
       // Warm paper chochin lantern (Unafuji / Endo) or granite tōrō stone lantern (Sawamura, recessed flush inside storefront)
       const [px, pz] = at(doorW * 0.5 + 0.42, isHinoki ? -0.24 : 0.22)
@@ -825,6 +828,8 @@ function buildParkTower1f(
   const Y = GGO_SOUTH_1F_Y // 0
   const base = Y + 0.034
   const wf = GGO_PARK_1F_WALDORF_BOUNDS // u in [-150,-112], v in [-24,4]
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
 
   // 1. Park Tower 1F Concourse Floor Overlays (y = 0.020, world-meter 3.0 m tiled ShapeGeometry — ZERO UV streaks!)
   //    a) Waldorf Astoria Grand Arrival Foyer stone floor (u in [-151,-111], v in [-31,+4])
@@ -839,19 +844,31 @@ function buildParkTower1f(
 
   // 2. Waldorf Astoria Art Deco Woven Carpet Inlay (y = 0.027, strictly disjoint nested panels!)
   //    Outer charcoal frame + warm amber-gold inner border + rich taupe-deco center
-  main.block(-131.0, Y + 0.027, -11.0, 28.0, 0.006, 1.4, 0x34312e, solid) // North border
-  main.block(-131.0, Y + 0.027, -3.6, 28.0, 0.006, 1.4, 0x34312e, solid) // South border
-  main.block(-144.3, Y + 0.027, -7.3, 1.4, 0.006, 6.0, 0x34312e, solid) // West border
-  main.block(-117.7, Y + 0.027, -7.3, 1.4, 0.006, 6.0, 0x34312e, solid) // East border
+  main.block(-131.0, Y + 0.027, -11.0, 28.0, 0.006, 1.4, 0x383532, plaster) // North border
+  main.block(-131.0, Y + 0.027, -3.6, 28.0, 0.006, 1.4, 0x383532, plaster) // South border
+  main.block(-144.3, Y + 0.027, -7.3, 1.4, 0.006, 6.0, 0x383532, plaster) // West border
+  main.block(-117.7, Y + 0.027, -7.3, 1.4, 0.006, 6.0, 0x383532, plaster) // East border
   main.block(-131.0, Y + 0.027, -7.3, 25.0, 0.006, 5.8, 0x5c4a3a, pbr.travertine)
   // Subtle geometric amber-gold carpet runner accents (strictly disjoint along u!)
   for (let i = -3; i <= 3; i++) {
-    detail.block(-131.0 + i * 3.4, Y + 0.027, -14.8, 2.2, 0.006, 1.6, i % 2 === 0 ? 0xb5864f : 0x45403b, solid)
+    detail.block(-131.0 + i * 3.4, Y + 0.027, -14.8, 2.2, 0.006, 1.6, i % 2 === 0 ? 0xb5864f : 0x45403b, plaster)
   }
 
   // 3. Park Tower 1F Matte Ceiling (y = 5.45, clean holes for 1F->2F escalator well & West-1 lift!)
   const ceil1fGeo = makeDownShape(parkTower, [PARK_ESC_1TO2_HOLE, PARK_LIFT_HOLE])
   main.block(0, 5.45, 0, 1, 1, 1, 0xeae4da, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil1fGeo)
+  // Seal Park Tower 1F->2F escalator well interlayer cleanly (5.43..5.98, strictly outside escalator)
+  addWellCollar(main, {
+    x0: GGO_SOUTH_ESCALATORS[1].well.u0 - 0.04,
+    x1: GGO_SOUTH_ESCALATORS[1].well.u1 + 0.04,
+    z0: GGO_SOUTH_ESCALATORS[1].well.v0 - 0.04,
+    z1: GGO_SOUTH_ESCALATORS[1].well.v1 + 0.04,
+    yLo: 5.43,
+    yHi: 5.98,
+    wallColor: 0xe6e0d5,
+    trimColor: 0x3b3e42,
+    wallMaterial: plaster,
+  })
 
   // Warm recessed linear LED coves & pinpoint downlights along Park Tower 1F concourse ceiling
   for (let u = -104; u <= -42; u += 7.5) {
@@ -936,12 +953,12 @@ function buildParkTower1f(
     [1.92, 0x2a2624],
     [2.18, 0xb8864b],
   ] as const) {
-    detail.block(-132.0, base + ry, -11.0, 0.99, 0.14, 0.77, tint, solid, 0, 0, 0, fineCylGeo)
+    detail.block(-132.0, base + ry, -11.0, 0.99, 0.14, 0.77, tint, jp.paintedSteel, 0, 0, 0, fineCylGeo)
   }
 
   //    c) Sculptural Bonsai Pine in honed dark stone trough (u = -124, v = -11)
   main.block(-124.0, base + 0.36, -11.0, 1.72, 0.72, 1.24, 0xe0dad2, pbr.darkCharcoalFrame)
-  detail.block(-124.0, base + 0.74, -11.0, 1.54, 0.05, 1.06, 0x52463a, solid)
+  detail.block(-124.0, base + 0.74, -11.0, 1.54, 0.05, 1.06, 0x7a6c5c, jp.flamedGranite)
   detail.block(-124.0, base + 0.76, -11.0, 0.28, 0.24, 0.28, 0xd8ecc4, kit.mat, 0.6, 0, 0, kit.trees[0])
   detail.block(-124.3, base + 0.78, -11.0, 0.48, 0.34, 0.48, 0xb0ca8a, kit.mat, 1.2, 0, 0, kit.shrubbery)
 
@@ -974,7 +991,7 @@ function buildParkTower1f(
     detail.block(su, base + 0.48, -0.05, 0.075, 0.96, 0.075, 0xc8a472, pbr.brushedBronze, 0, 0, 0, cylGeo)
     detail.block(su, base + 0.03, -0.05, 0.28, 0.06, 0.28, 0xe0d8ce, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
   }
-  detail.pipe(-142.2, base + 0.82, -0.05, -123.8, base + 0.82, -0.05, 0.034, 0x8c3028, solid)
+  detail.pipe(-142.2, base + 0.82, -0.05, -123.8, base + 0.82, -0.05, 0.034, 0x8c3028, plaster)
 
   // 7. Park Tower 1F Retail Storefronts (S1, S2, S3, S4, S6)
   for (const shop of GGO_SOUTH_UPPER_SHOPS) {
@@ -1066,11 +1083,12 @@ function buildParkTower2f(
 
   // 3. Double-Height Park Tower 2F Office Lobby Grand Hall (2f_parktower_office_lobby_03.webp & 04.webp!)
   //    a) Honed charcoal-stone Grand Hall floor inlay (y = 6.020, world-meter 3.0 m tiled stone!)
+  const plaster = archPlasterMat()
   const lobby2fFloorGeo = makeUpShape(rectRing(-106.0, -57.0, -46.5, -16.5), [], 3.0)
   main.block(0, Y + 0.02, 0, 1, 1, 1, 0x7e7870, pbr.champagneLimestone, 0, -halfPi, 0, lobby2fFloorGeo)
   //       Subdivided floor grid grooves along the hall for authentic stone tile rhythm
   for (let u = -102; u <= -60; u += 4.2) {
-    detail.block(u, Y + 0.027, -31.5, 0.04, 0.005, 27.6, 0x5c5751, solid)
+    detail.block(u, Y + 0.027, -31.5, 0.04, 0.005, 27.6, 0x9c9892, pbr.darkCharcoalFrame)
   }
 
   //    b) South Fluted Ivory / Oak / Sage Accent Wall (v = -16.4, u in [-104,-62], facing -v north!)
@@ -1084,7 +1102,7 @@ function buildParkTower2f(
       detail.block(fu, base + 2.66, -16.84, 0.14, 5.28, 0.16, 0xd8b484, pbr.warmOak)
     } else if (mod === 2) {
       // Muted sage-green architectural vertical accent stripe
-      detail.block(fu, base + 2.66, -16.8, 0.24, 5.28, 0.06, 0x5f725c, solid)
+      detail.block(fu, base + 2.66, -16.8, 0.24, 5.28, 0.06, 0x5f725c, plaster)
     } else {
       // Ivory plaster protruding vertical pilaster
       detail.block(fu, base + 2.66, -16.82, 0.22, 5.28, 0.12, 0xf2ede3, pbr.matteWhiteCeiling)
@@ -1139,6 +1157,18 @@ function buildParkTower2f(
   //       Strictly <= 11.42 (0.41 m below grandGreen.ts 11.83 slab -> ZERO coplanar!)
   const ceil2fGeo = makeDownShape(parkTower, [PARK_ESC_2TO3_HOLE, PARK_LIFT_HOLE])
   main.block(0, 11.42, 0, 1, 1, 1, 0xf0ede6, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil2fGeo)
+  //       Seal Park Tower 2F->3F escalator well interlayer cleanly (11.40..11.98)
+  addWellCollar(main, {
+    x0: GGO_SOUTH_ESCALATORS[2].well.u0 - 0.04,
+    x1: GGO_SOUTH_ESCALATORS[2].well.u1 + 0.04,
+    z0: GGO_SOUTH_ESCALATORS[2].well.v0 - 0.04,
+    z1: GGO_SOUTH_ESCALATORS[2].well.v1 + 0.04,
+    yLo: 11.4,
+    yHi: 11.98,
+    wallColor: 0xe6e0d5,
+    trimColor: 0x3b3e42,
+    wallMaterial: plaster,
+  })
   //       Lower north ceiling step (v in [-46.2, -32.2], y = 11.12) + continuous luminous centerline step cove!
   main.block(-81.5, 11.27, -39.2, 47.0, 0.28, 14.0, 0xf2efe9, pbr.matteWhiteCeiling)
   detail.block(-81.5, 11.24, -32.16, 46.6, 0.06, 0.09, 0xfff0d4, glow)
@@ -1233,10 +1263,24 @@ function buildGateTower3fIndoor(
 ) {
   const Y = GGO_SOUTH_3F_Y // 12
   const base = Y + 0.034
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
 
   // 1. Gate Tower 3F Indoor + Open-Sky North Terrace Floor (y = 12.020, holes for 2F->3F esc & ggoLift)
   const gate3fFloorGeo = makeUpShape(GGO_GATE_3F_OUTLINE, [GATE_ESC_2TO3_HOLE, GATE_LIFT_HOLE])
   main.block(0, Y + 0.02, 0, 1, 1, 1, 0xe4dccf, pbr.champagneLimestone, 0, -halfPi, 0, gate3fFloorGeo)
+  // Seal Gate Tower 2F->3F escalator well interlayer cleanly (11.43..11.98, strictly outside escalator)
+  addWellCollar(main, {
+    x0: GGO_SOUTH_ESCALATORS[0].well.u0 - 0.04,
+    x1: GGO_SOUTH_ESCALATORS[0].well.u1 + 0.04,
+    z0: GGO_SOUTH_ESCALATORS[0].well.v0 - 0.04,
+    z1: GGO_SOUTH_ESCALATORS[0].well.v1 + 0.04,
+    yLo: 11.43,
+    yHi: 11.98,
+    wallColor: 0xe8e0d2,
+    trimColor: 0x4a423a,
+    wallMaterial: plaster,
+  })
 
   // 2. Gate Tower 3F Indoor Ceiling (STRICTLY u <= -19.4 ONLY — SOLID above ggoLift, 0 sky hole!)
   //    Leaves NE/east North Viewing Terrace & Outdoor Heated Infinity Pool (u > -19.4) 100% OPEN SKY!
@@ -1265,7 +1309,7 @@ function buildGateTower3fIndoor(
     [-25.4, 17.4],
     [-36.2, 18.2],
   ] as const) {
-    detail.block(pu, base + 0.34, pv, 0.56, 0.68, 0.56, 0x5c5954, solid, 0, 0, 0, cylGeo)
+    detail.block(pu, base + 0.34, pv, 0.56, 0.68, 0.56, 0xa8a49c, jp.flamedGranite, 0, 0, 0, cylGeo)
     detail.block(pu, base + 0.72, pv, 0.38, 0.48, 0.38, 0xd8ecc4, kit.mat, pu * 0.7, 0, 0, kit.trees[0])
   }
 
@@ -1301,7 +1345,7 @@ function buildGateTower3fIndoor(
   atlas.stamp('ren_lotus_portal', -33.2, base + 2.55, 19.27, pi, { w: 3.4, h: 2.6 })
 
   // 6 Subtle Wide Warm Limestone Threshold Step Bands + Tactile Strip inside the 6.0 m arch (flush y = 12.027!)
-  detail.block(-28.0, Y + 0.027, 19.1, 5.4, 0.006, 0.34, 0xcab896, solid)
+  detail.block(-28.0, Y + 0.027, 19.1, 5.4, 0.006, 0.34, 0xf0e6d2, jp.tactilePbr)
   for (let i = 0; i < 6; i++) {
     detail.block(-28.0, Y + 0.027, 19.65 + i * 0.44, 5.6, 0.006, 0.36, i % 2 === 0 ? 0xf0e9dc : 0xdad0be, pbr.travertine)
   }
@@ -1394,6 +1438,8 @@ function buildGateTower3fPoolAndExterior(
   const Y = GGO_SOUTH_3F_Y // 12
   const base = Y + 0.034
   const pf = GGO_GATE_3F_POOL_FRAME // centerU: -9.8, centerV: 27.6, yaw: -0.196
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
 
   const poolPt = (lu: number, lv: number): Point => localPoint(pf.centerU, pf.centerV, pf.yaw, lu, lv)
 
@@ -1405,18 +1451,18 @@ function buildGateTower3fPoolAndExterior(
   const basinU = 1.4
   const [floorU, floorV] = poolPt(basinU, 0)
   //       Vibrant deep-azure illuminated pool floor raised closer to water surface so sapphire glow shines at low viewing angles!
-  ext.block(floorU, base + 0.24, floorV, pf.poolWidth, 0.44, pf.poolLength, 0x1b6cc4, solid, pf.yaw)
+  ext.block(floorU, base + 0.24, floorV, pf.poolWidth, 0.44, pf.poolLength, 0x2478d2, jp.honedMarble, pf.yaw)
   //       Dark-cobalt mosaic rim curbs (height 0.58 -> top at base + 0.58)
   for (const dir of [-1, 1]) {
     const [cu, cv] = poolPt(basinU + dir * (pf.poolWidth * 0.5 + 0.16), 0)
-    ext.block(cu, base + 0.29, cv, 0.32, 0.58, pf.poolLength + 0.6, 0x1c2b3c, solid, pf.yaw)
+    ext.block(cu, base + 0.29, cv, 0.32, 0.58, pf.poolLength + 0.6, 0x223448, jp.honedMarble, pf.yaw)
     // Bright sapphire underwater perimeter light ribbon right below the weir edge!
     const [lu, lv] = poolPt(basinU + dir * (pf.poolWidth * 0.5 - 0.1), 0)
     extDetail.block(lu, base + 0.5, lv, 0.1, 0.08, pf.poolLength - 0.3, 0x4ec4ff, glow, pf.yaw)
   }
   for (const endDir of [-1, 1]) {
     const [eu, ev] = poolPt(basinU, endDir * (pf.poolLength * 0.5 + 0.16))
-    ext.block(eu, base + 0.29, ev, pf.poolWidth + 0.6, 0.58, 0.32, 0x1c2b3c, solid, pf.yaw)
+    ext.block(eu, base + 0.29, ev, pf.poolWidth + 0.6, 0.58, 0.32, 0x223448, jp.honedMarble, pf.yaw)
     const [lu, lv] = poolPt(basinU, endDir * (pf.poolLength * 0.5 - 0.1))
     extDetail.block(lu, base + 0.5, lv, pf.poolWidth - 0.3, 0.08, 0.1, 0x4ec4ff, glow, pf.yaw)
   }
@@ -1439,7 +1485,7 @@ function buildGateTower3fPoolAndExterior(
     [-2.4, 6.4, 2.1],
   ] as const) {
     const [ju, jv] = poolPt(jLu, jLv)
-    ext.block(ju, base + 0.29, jv, rad * 2 + 0.36, 0.58, rad * 2 + 0.36, 0x1a2838, solid, 0, 0, 0, fineCylGeo)
+    ext.block(ju, base + 0.29, jv, rad * 2 + 0.36, 0.58, rad * 2 + 0.36, 0x203244, jp.honedMarble, 0, 0, 0, fineCylGeo)
     extDetail.block(ju, base + 0.51, jv, rad * 1.9, 0.05, rad * 1.9, 0x48c2ff, glow, 0, 0, 0, fineCylGeo)
     ext.block(ju, base + 0.575, jv, rad * 1.92, 0.03, rad * 1.92, 0x44b8ff, pbr.clearGlass, 0, 0, 0, fineCylGeo)
     // Brushed stainless-steel spa entry handrail
@@ -1462,7 +1508,7 @@ function buildGateTower3fPoolAndExterior(
   //       Circular submerged swim-up bar stools in the sapphire water!
   for (let slv = -6.4; slv <= 2.2; slv += 1.72) {
     const [stu, stv] = poolPt(barLu - 1.35, slv)
-    extDetail.block(stu, base + 0.54, stv, 0.62, 0.1, 0.62, 0x45505e, solid, 0, 0, 0, cylGeo)
+    extDetail.block(stu, base + 0.54, stv, 0.62, 0.1, 0.62, 0x8090a2, jp.flamedGranite, 0, 0, 0, cylGeo)
     extDetail.pipe(stu, base + 0.24, stv, stu, base + 0.54, stv, 0.14, 0x2c343f, steel)
   }
   //       Dark-steel pergola columns & overhead warm-cedar louver slats (0xffffff x darkCharcoalFrame -> 0 black void!)
@@ -1492,9 +1538,9 @@ function buildGateTower3fPoolAndExterior(
   for (let i = 0; i < 6; i++) {
     const lv = 17.5 + i * 3.1
     extDetail.block(-17.4, base + 0.26, lv, 1.85, 0.32, 0.78, 0xebe3d5, pbr.champagneLimestone)
-    extDetail.block(-18.08, base + 0.52, lv, 0.46, 0.3, 0.72, 0xd87a42, solid, 0, 0, 0.35)
+    extDetail.block(-18.08, base + 0.52, lv, 0.46, 0.3, 0.72, 0xd87a42, plaster, 0, 0, 0.35)
     if (i % 2 === 0) {
-      extDetail.block(-15.8, base + 0.22, lv + 1.2, 0.92, 0.44, 0.92, i === 0 ? 0x5c6066 : 0x7c5a46, solid, 0, 0, 0, fineCylGeo)
+      extDetail.block(-15.8, base + 0.22, lv + 1.2, 0.92, 0.44, 0.92, i === 0 ? 0x5c6066 : 0x7c5a46, plaster, 0, 0, 0, fineCylGeo)
     }
   }
 
@@ -1522,7 +1568,7 @@ function buildGateTower3fPoolAndExterior(
 
   //    h) Exterior roof cap over Gate Tower 3F INDOOR wing ONLY (u <= -19.4, y = 17.95, 0 roof over pool!)
   const gate3fRoofCap = makeUpShape(GGO_GATE_3F_INDOOR_OUTLINE)
-  ext.block(0, 17.95, 0, 1, 1, 1, 0x454950, solid, 0, -halfPi, 0, gate3fRoofCap)
+  ext.block(0, 17.95, 0, 1, 1, 1, 0x787c84, jp.flamedGranite, 0, -halfPi, 0, gate3fRoofCap)
 
   //    i) Exterior 3F Curtain Wall around Gate Tower indoor north/west edges (edge 0 split for 3F Skybridge)
   wallRuns([...GGO_GATE_3F_INDOOR_OUTLINE], (mx, mz, yaw, len, edgeIdx) => {
@@ -1550,7 +1596,7 @@ function buildGateTower3fPoolAndExterior(
 
   // 2. Park Tower 3F Exterior Curtain Wall & Parapet (y = 12..19.48 -> seamlessly meets PLATEAU y = 19.5!)
   const park3fRoofCap = makeUpShape(GGO_PARK_3F_OUTLINE)
-  ext.block(0, 19.45, 0, 1, 1, 1, 0x454950, solid, 0, -halfPi, 0, park3fRoofCap)
+  ext.block(0, 19.45, 0, 1, 1, 1, 0x787c84, jp.flamedGranite, 0, -halfPi, 0, park3fRoofCap)
   wallRuns([...GGO_PARK_3F_OUTLINE], (mx, mz, yaw, len, edgeIdx) => {
     if (edgeIdx === 9) {
       // Split around 3F Skybridge mouth u in [-51.4, -45.6]
@@ -1685,7 +1731,7 @@ function buildSouth3fSkybridge(
   ext.block(0, 17.25, 0, 1, 1, 1, 0xe4e0d8, pbr.matteWhiteCeiling, 0, halfPi, 0, bridgeCeilGeo)
 
   const bridgeRoofGeo = makeUpShape(GGO_SOUTH_3F_BRIDGE_SHELL)
-  ext.block(0, 17.6, 0, 1, 1, 1, 0x464a50, solid, 0, -halfPi, 0, bridgeRoofGeo)
+  ext.block(0, 17.6, 0, 1, 1, 1, 0x787c84, jrPbr().flamedGranite, 0, -halfPi, 0, bridgeRoofGeo)
 
   // 2. Enclosed Diagonal Dark-Steel V-Truss Glazing, Underside Fascia (11.55..11.98 -> clear above 2F 11.34!),
   //    Warm Linear Ceiling Coves, & Slatted Timber Benches
@@ -1844,18 +1890,18 @@ export function ggoSouthUpperArt(scene: T.Scene): (p: Pos) => void {
     floorY: GGO_SOUTH_1F_Y,
     ...parkBox,
     pad: 75,
-    dy: 5.2,
+    dy: 6.8,
     detailPad: 55,
-    detailDy: 4.2,
+    detailDy: 4.8,
   }).attach(park1fMain, park1fDetail)
 
   const update2f = oscFloorVisibility({
     floorY: GGO_SOUTH_2F_Y,
     ...parkBox,
     pad: 75,
-    dy: 5.2,
+    dy: 6.8,
     detailPad: 55,
-    detailDy: 4.2,
+    detailDy: 4.8,
   }).attach(park2fMain, park2fDetail)
 
   const updateLowerSigns = visibleNear(
@@ -1873,9 +1919,9 @@ export function ggoSouthUpperArt(scene: T.Scene): (p: Pos) => void {
     floorY: GGO_SOUTH_3F_Y,
     ...south3fBox,
     pad: 90,
-    dy: 5.8,
+    dy: 6.8,
     detailPad: 65,
-    detailDy: 4.6,
+    detailDy: 4.8,
   }).attach(south3fMain, south3fDetail)
 
   // Infinity pool, backlit white Ren crest, exterior Ruth's Chris & 3F Skybridge stay visible from Umekita Park (y = 0, 6, 12)!

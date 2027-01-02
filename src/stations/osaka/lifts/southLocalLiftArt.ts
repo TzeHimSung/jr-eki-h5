@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { southLocalLift, southLocalLiftYaw } from './southLocalLiftLayout.ts'
@@ -12,12 +13,6 @@ const stone = 0xdfd6c7
 const charcoal = 0x2c2825
 const brass = 0xc29e68
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.62,
-  metalness: 0.06,
-  emissive: 0x3b342b,
-  emissiveIntensity: 0.25,
-})
 const doorMat = new T.MeshStandardMaterial({
   color: brass,
   roughness: 0.3,
@@ -91,6 +86,9 @@ function cabinDirectory() {
 
 export function southLocalLiftArt(scene: T.Scene) {
   const led = floorDisplay('15F')
+  const pbr = oscRetailPbr()
+  const stoneMat = pbr.champagneLimestone
+  const floorMat = jrPbr().flamedGranite
   const { width: w, depth: d } = southLocalLift.shaft
   const hw = w / 2
   const hd = d / 2
@@ -124,7 +122,7 @@ export function southLocalLiftArt(scene: T.Scene) {
       }
     }
     b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, stone, stoneMat)
-    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, charcoal)
+    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, charcoal, pbr.darkCharcoalFrame)
 
     b.block(0, 0.14, -0.14, w + 0.08, 0.28, d - 0.44, charcoal, steel)
     b.block(0, h - 0.22, 0, w + 0.1, 0.4, d + 0.1, charcoal, steel)
@@ -196,7 +194,7 @@ export function southLocalLiftArt(scene: T.Scene) {
   const chw = cw / 2
   const chd = cd / 2
 
-  cb.block(0, 0.04, 0, cw, 0.08, cd, 0x35312c, stoneMat)
+  cb.block(0, 0.04, 0, cw, 0.08, cd, 0x35312c, floorMat)
   cb.block(0, ch - 0.04, 0, cw, 0.08, cd, charcoal, steel)
   for (const s of sides) {
     cb.block(s * 0.56, ch - 0.09, 0, 0.14, 0.024, cd - 0.38, 0xffefd0, glow)

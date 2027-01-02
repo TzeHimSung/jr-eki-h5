@@ -53,7 +53,7 @@ function enamel(name: string, gradient: string[], horizontal = false) {
     c.fillRect(0, 2, 512, 2)
     c.fillRect(2, 0, 1.1, 512)
   })
-  return new T.MeshStandardMaterial({ name, map, roughness: 0.373, metalness: 0.36, emissive: 0x393a3a, emissiveIntensity: 0.15 })
+  return new T.MeshStandardMaterial({ name, map, roughness: 0.373, metalness: 0.36, side: T.FrontSide })
 }
 const alloy = enamel('Transfer alloy', ['#dadce0', '#c5c7c9', '#999da2', '#b3b6b8', '#d7d8dc'], true)
 const wall = enamel('Transfer wall', ['#f9f9f8', '#d4d9de', '#c7cace', '#d8dcde', '#f8f9f6'])
@@ -90,7 +90,7 @@ const opal = new T.MeshBasicMaterial({
 function lightPosts(b: Batch) {
   for (const { x, z, w, d } of linkPiers) {
     contact(b, x, floor, z, w + 2.1, d + 1.75)
-    b.block(x, floor + 2.08, z, w - 0.04, 4.156, d - 0.04, dark)
+    b.block(x, floor + 2.08, z, w - 0.04, 4.156, d - 0.04, dark, jrPbr().paintedSteel)
     for (const side of [-1, 1]) {
       const a = side < 0 ? pi : 0
       b.wall(x, floor + 2.143, z + side * (d / 2 - 0.017), w - 0.112, 3.79, a, opal)
@@ -135,7 +135,7 @@ function ceilingBay(b: Batch, x0: number, x1: number, z0: number, z1: number) {
     d = z1 - z0,
     z = (z0 + z1) / 2,
     n = Math.round(w / 1.98)
-  b.block((x0 + x1) / 2, ceiling + 0.119, z, w, 0.11, d, dark)
+  b.block((x0 + x1) / 2, ceiling + 0.119, z, w, 0.11, d, dark, jrPbr().paintedSteel)
   for (let j = 0; j < n; j++) {
     const x = x0 + ((j + 0.5) * w) / n
     b.block(x, ceiling + 0.043, z, w / n - 0.009, 0.087, d - 0.008, 0xfcfcfa, alloy)
@@ -381,14 +381,14 @@ function control(b: Batch, r: TransferBank, top: boolean) {
     b.block(x, y + 1.082, q.z - dz * 0.095, 0.134, 0.028, 0.163, 0xe3e5df, steel)
   }
   const z = p.z - dz * 1.23
-  b.block(q.x, y + 0.027, z, r.w * 0.445, 0.02, 0.516, 0xf2f338, jrPbr().tactilePbr)
+  b.block(q.x, y + 0.027, z, r.w * 0.445, 0.02, 0.516, 0xffffff, jrPbr().tactilePbr)
   for (let i = -7; i <= 7; i++)
     for (let j = -2; j <= 2; j++)
-      b.block(q.x + i * r.w * 0.028, y + 0.045, z + j * 0.09, 0.041, 0.02, 0.044, 0xffff62, jrPbr().tactilePbr)
+      b.block(q.x + i * r.w * 0.028, y + 0.045, z + j * 0.09, 0.041, 0.02, 0.044, 0xffffff, jrPbr().tactilePbr)
   for (let i = -4; i <= 4; i++)
     for (const side of [-1, 1])
-      b.block(r.steps.from.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffff61, jrPbr().tactilePbr)
-  b.block(r.steps.from.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xede829, jrPbr().tactilePbr)
+      b.block(r.steps.from.x + i * 0.124, y + 0.043, z + side * 0.09, 0.041, 0.018, 0.041, 0xffffff, jrPbr().tactilePbr)
+  b.block(r.steps.from.x, y + 0.022, z, 1.217, 0.022, 0.41, 0xffffff, jrPbr().tactilePbr)
 }
 
 function guidance(b: Batch) {

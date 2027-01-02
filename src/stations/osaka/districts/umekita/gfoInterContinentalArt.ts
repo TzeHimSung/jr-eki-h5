@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, onResetArt, random, solid, steel } from '../../../../core/art.ts'
+import { addPlenumBulkhead, archPlasterMat } from '../../station/plenumKit.ts'
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
@@ -957,6 +958,37 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette, mats: IcMats): (p
   const ovalHole = ellipseRing(GFO_IC_1F_OVAL_CENTER.u, GFO_IC_1F_OVAL_CENTER.v, GFO_IC_1F_OVAL_CENTER.rx, GFO_IC_1F_OVAL_CENTER.rz, 48)
   const ceilGeo = makeDownShape(ceilRing, [liftHole, ovalHole], 4.0)
   main.block(0, GFO_IC_1F_CEILING.ceilingY, 0, 1, 1, 1, 0xffffff, mats.warmSoffit, 0, halfPi, 0, ceilGeo)
+
+  // Plenum bulkheads (y = 5.262..5.84) sealing the 53.2 m south edge (v = -138) and
+  // 41.0 m west edge (u = -26) of GFO_IC_1F_ZONE_BOX up to the 2F structural slab
+  // (strictly miter-trimmed at (-26, -138) so zero coplanar corner overlap!).
+  const icPlaster = archPlasterMat()
+  addPlenumBulkhead(main, {
+    x0: GFO_IC_1F_ZONE_BOX.u0,
+    z0: GFO_IC_1F_ZONE_BOX.v1,
+    x1: GFO_IC_1F_ZONE_BOX.u1,
+    z1: GFO_IC_1F_ZONE_BOX.v1,
+    yLo: GFO_IC_1F_CEILING.ceilingY + 0.002,
+    yHi: 5.84,
+    thickness: 0.14,
+    color: 0xf0e8da,
+    material: icPlaster,
+    trim: true,
+    trimColor: 0x8e724a,
+  })
+  addPlenumBulkhead(main, {
+    x0: GFO_IC_1F_ZONE_BOX.u0,
+    z0: GFO_IC_1F_ZONE_BOX.v0,
+    x1: GFO_IC_1F_ZONE_BOX.u0,
+    z1: GFO_IC_1F_ZONE_BOX.v1 - 0.095,
+    yLo: GFO_IC_1F_CEILING.ceilingY + 0.002,
+    yHi: 5.84,
+    thickness: 0.14,
+    color: 0xf0e8da,
+    material: icPlaster,
+    trim: true,
+    trimColor: 0x8e724a,
+  })
 
   // Recessed glowing oval dome backing cleanly above soffit (y = 5.38 vs soffit 5.26 -> 120 mm separation!)
   const ovalCapGeo = makeDownShape(ovalHole, [], 4.0)

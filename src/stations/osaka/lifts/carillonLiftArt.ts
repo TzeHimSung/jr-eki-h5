@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
@@ -24,12 +25,6 @@ const champagne = 0xd6d0c4
 const darkFloor = 0x3d3a36
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.06,
-  emissive: 0x4b4338,
-  emissiveIntensity: 0.36,
-})
 const doorMetal = new T.MeshStandardMaterial({
   color: 0xb6b6af,
   roughness: 0.34,
@@ -122,6 +117,8 @@ function cabinDirectory() {
 // Matching 4-car Midosuji-side core at 1F directly below Carillon Plaza's 2F bank.
 function groundCore(g: T.Group, ledMat: T.Material) {
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const stone = pbr.champagneLimestone
   const { x0, x1, z0, z1 } = midoBank
   const w = x1 - x0,
     d = z1 - z0,
@@ -139,7 +136,7 @@ function groundCore(g: T.Group, ledMat: T.Material) {
     const X = x0 + (w * (i + 0.5)) / 4
     if (i !== 2) {
       b.block(X, 1.38, z1 - 0.2, 2.16, 2.76, 0.22, 0x514e4d, steel)
-      b.block(X, 1.19, z1 - 0.158, 1.74, 2.38, 0.14, iron)
+      b.block(X, 1.19, z1 - 0.158, 1.74, 2.38, 0.14, iron, pbr.darkCharcoalFrame)
       for (const s of sides) {
         b.block(X + s * 0.418, 1.17, z1 - 0.062, 0.825, 2.3, 0.04, 0xb6b6af, steel)
         b.block(X + s * 0.844, 1.2, z1 - 0.061, 0.048, 2.38, 0.046, 0x777775, steel)
@@ -199,6 +196,8 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
   scene.add(g)
 
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const stone = pbr.champagneLimestone
   const isUpper = y >= 12
   const doorH = isUpper && y <= 15 ? 2.16 : isUpper ? 2.26 : 2.3
   const doorHalfW = 0.825
@@ -278,10 +277,10 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
     b.block(0, doorH + (h - doorH) / 2, d - 0.14, doorHi - doorLo, h - doorH, 0.24, champagne, stone)
     // Dark recessed interior shaft enclosure behind Car #3 so open doors never show void
     for (const s of sides) {
-      b.block(s * 1.24, h / 2, -0.02, 0.12, h - 0.04, shaft.depth - 0.28, 0x1e2024)
+      b.block(s * 1.24, h / 2, -0.02, 0.12, h - 0.04, shaft.depth - 0.28, 0x1e2024, pbr.darkCharcoalFrame)
     }
-    b.block(0, h / 2, -d + 0.12, 2.6, h - 0.04, 0.12, 0x1e2024)
-    b.block(0, h - 0.04, -0.02, 2.6, 0.08, shaft.depth - 0.28, 0x1e2024)
+    b.block(0, h / 2, -d + 0.12, 2.6, h - 0.04, 0.12, 0x1e2024, pbr.darkCharcoalFrame)
+    b.block(0, h - 0.04, -0.02, 2.6, 0.08, shaft.depth - 0.28, 0x1e2024, pbr.darkCharcoalFrame)
 
     // Matching closed Cars #1 & #2 (u = -5.625, -2.8125) + interactive Car #3 (u = 0)
     for (const uCar of [-2 * carStep, -carStep, 0]) {
@@ -295,7 +294,7 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
         for (const s of sides) {
           b.block(uCar + s * 0.415, doorH / 2, d - 0.05, 0.815, doorH - 0.02, 0.04, 0xb6b6af, steel)
         }
-        b.block(uCar, doorH / 2, d - 0.025, 0.02, doorH - 0.02, 0.02, iron)
+        b.block(uCar, doorH / 2, d - 0.025, 0.02, doorH - 0.02, 0.02, iron, pbr.darkCharcoalFrame)
       }
       // Live idle floor LED indicator above ALL 3 elevator doors (reuses shared ledMat, 0 extra textures)
       b.block(uCar, doorH + 0.25, d + 0.015, 0.4, 0.19, 0.04, 0x201e1a, steel)
@@ -391,10 +390,10 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
     b.block(0, doorH + (h - doorH) / 2, d - 0.14, doorHi - doorLo, h - doorH, 0.24, champagne, stone)
     // Dark recessed interior shaft enclosure behind Car #3 (strictly inside x <= 124.01)
     for (const s of sides) {
-      b.block(s * 1.24, h / 2, -0.02, 0.12, h - 0.04, shaft.depth - 0.28, 0x1e2024)
+      b.block(s * 1.24, h / 2, -0.02, 0.12, h - 0.04, shaft.depth - 0.28, 0x1e2024, pbr.darkCharcoalFrame)
     }
-    b.block(0, h / 2, -d + 0.12, 2.6, h - 0.04, 0.12, 0x1e2024)
-    b.block(0, h - 0.04, -0.02, 2.6, 0.08, shaft.depth - 0.28, 0x1e2024)
+    b.block(0, h / 2, -d + 0.12, 2.6, h - 0.04, 0.12, 0x1e2024, pbr.darkCharcoalFrame)
+    b.block(0, h - 0.04, -0.02, 2.6, 0.08, shaft.depth - 0.28, 0x1e2024, pbr.darkCharcoalFrame)
 
     // Three evenly spaced cars (u = -5.36, -2.68, 0) clearing the west 116.30 glow strip & east 123.94 wall,
     // ALL 3 carrying live floor LED indicators (reusing shared ledMat).
@@ -411,7 +410,7 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
         for (const s of sides) {
           b.block(uCar + s * 0.415, doorH / 2, d - 0.05, 0.815, doorH - 0.02, 0.04, 0xb6b6af, steel)
         }
-        b.block(uCar, doorH / 2, d - 0.025, 0.02, doorH - 0.02, 0.02, iron)
+        b.block(uCar, doorH / 2, d - 0.025, 0.02, doorH - 0.02, 0.02, iron, pbr.darkCharcoalFrame)
       }
       b.block(uCar, doorH + 0.25, d + 0.015, 0.4, 0.19, 0.04, 0x201e1a, steel)
       b.wall(uCar, doorH + 0.25, d + 0.042, 0.34, 0.16, 0, ledMat)
@@ -576,13 +575,15 @@ function carillonCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stone = oscRetailPbr().champagneLimestone
+  const floorStone = jrPbr().flamedGranite
   const w = 2.52,
     d = 3.52,
     h = 2.42,
     hw = w / 2,
     hd = d / 2
 
-  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, stone)
+  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, floorStone)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, ivory, steel)
   b.block(0, h + 0.04, 0, w, 0.08, d, iron, steel)
   for (const x of [-0.58, 0.58]) {

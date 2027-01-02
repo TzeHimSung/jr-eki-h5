@@ -1428,6 +1428,61 @@ function buildCeilingAndLighting1213(
       detail.block(lx, ceil.underside - 0.018, lz, 0.22, 0.024, 0.22, 0xfff8eb, glow, 0, 0, 0, discGeo)
     }
   }
+
+  // 12F & 13F Recessed Slotted Linear HVAC Diffusers + Directional Track Lighting
+  // (strictly disjoint Y tiers below ceiling underside & dropped coves -> 0 coplanar!)
+  const diffY = ceil.underside - 0.055 // [u-0.065, u-0.045]
+  const trimY = ceil.underside - 0.072 // [u-0.076, u-0.068]
+  const railY = ceil.underside - 0.102 // [u-0.120, u-0.084]
+  const canY = ceil.underside - 0.16
+  const lensY = ceil.underside - 0.2
+  const droppedAvoid: readonly Bounds2D[] =
+    y === 45
+      ? [
+          { x0: -18.5, x1: -3.2, z0: 63.6, z1: 69.8 }, // Narumiya pink drop
+          { x0: -62.0, x1: -49.8, z0: 72.5, z1: 102.5 }, // Star Wars steel drop
+          { x0: -44.6, x1: -22.8, z0: 94.6, z1: 103.8 }, // LEGO white drop
+          { x0: 18.0, x1: 32.0, z0: 81.5, z1: 91.8 }, // Ultraman star drop
+        ]
+      : [
+          { x0: -62.2, x1: -49.2, z0: 103.2, z1: 119.2 }, // Harry Potter midnight drop
+          { x0: -49.8, x1: -20.8, z0: 103.2, z1: 111.5 }, // Harry Potter south bay
+          { x0: -14.2, x1: -1.0, z0: 72.4, z1: 91.6 }, // Tomica red/yellow cove ribbons
+          { x0: 24.8, x1: 30.2, z0: 101.8, z1: 107.2 }, // Nintendo hero column ring
+        ]
+  const avoidAll = [...upHoles, ...droppedAvoid]
+  const diffZs = y === 45 ? [74.4, 90.6] : [75.0, 91.4]
+  for (let x = -46; x <= 44; x += 8.5) {
+    for (const dz of diffZs) {
+      if (inAny(x, dz, avoidAll) || inAny(x - 1.6, dz, avoidAll) || inAny(x + 1.6, dz, avoidAll)) continue
+      detail.block(x, diffY, dz, 3.0, 0.02, 0.14, 0x202226, pbr.darkCharcoalFrame)
+      detail.block(x, trimY, dz, 3.08, 0.008, 0.18, 0xcad0d6, pbr.brushedAluminum)
+    }
+  }
+  const trackRuns: readonly [x0: number, x1: number, z: number][] =
+    y === 45
+      ? [
+          [-46.0, -21.0, 74.2],
+          [-2.0, 16.5, 74.2],
+          [-20.0, 16.5, 95.8],
+          [33.5, 48.0, 86.4],
+        ]
+      : [
+          [-45.0, -20.0, 73.2],
+          [4.0, 16.5, 73.2],
+          [-45.0, -18.0, 96.4],
+          [3.0, 22.0, 96.4],
+          [33.0, 48.0, 96.4],
+        ]
+  for (const [tx0, tx1, tz] of trackRuns) {
+    const tcx = (tx0 + tx1) / 2
+    const tw = tx1 - tx0
+    detail.block(tcx, railY, tz, tw, 0.036, 0.052, 0x1e2024, pbr.darkCharcoalFrame)
+    for (let sx = tx0 + 1.5; sx <= tx1 - 1.4; sx += 3.6) {
+      detail.block(sx, canY, tz, 0.086, 0.064, 0.086, 0x222428, pbr.darkCharcoalFrame, 0, 0, 0.16, cylGeo)
+      detail.block(sx, lensY, tz, 0.066, 0.012, 0.066, 0xfff5de, glow, 0, 0, 0, discGeo)
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------

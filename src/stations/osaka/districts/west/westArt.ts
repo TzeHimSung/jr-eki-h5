@@ -1,10 +1,13 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, random, steel, steelGray, warm } from '../../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, random, steel, steelGray, warm } from '../../../../core/art.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { artPillars, artVoid, portrait, timeSigns, windBeds } from './inogateLayout.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { currentPrint, stationPosters } from '../../signage/jrMedia.ts'
 import { clockText } from '../../rail/rail.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const pi = Math.PI,
   black = 0x262525,
@@ -109,7 +112,7 @@ function westPassage(g: T.Group) {
         display,
         (24 + (i * 2 + (side > 0 ? 1 : 0)) * 19) * 0x010101,
       )
-      for (const h of [1.341, 2.503]) b.block(x + side * 0.936, h, z, 0.012, 0.027, 1.86, 0xbcbdba)
+      for (const h of [1.341, 2.503]) b.block(x + side * 0.936, h, z, 0.012, 0.027, 1.86, 0xbcbdba, steel)
     }
     contact(b, x, 0.012, z, 5.3, 5.3)
   }
@@ -118,9 +121,10 @@ function westPassage(g: T.Group) {
     b.block(x, 3.557, 1, 0.31, 0.074, 93.94, 0xfffbec, glow)
     for (let i = 0; i < 145; i++) b.block(x, 3.58, -45.4 + i * 0.644, 0.436, 0.135, 0.039, 0xc7c4b9, steel)
   }
+  const granite = jrPbr().flamedGranite
   for (let j = -16; j <= 16; j++) {
     for (const d of [-1, 1]) {
-      b.block(-215 + d * (j % 2 ? 1.68 : 2.76), 0.013, j * 2.7, 0.261, 0.013, 0.85, 0x6d6c69)
+      b.block(-215 + d * (j % 2 ? 1.68 : 2.76), 0.013, j * 2.7, 0.261, 0.013, 0.85, 0xa8a6a2, granite)
     }
   }
   b.finish(105)
@@ -168,7 +172,7 @@ function atrium(g: T.Group) {
   b.wall(x - 0.061, 7.48, z + 2.065, 2.055, 4.96, -pi / 2, ribbons(2048))
   wallRuns(artVoid, (x, z, a, w, i) => {
     if (i === 1) return
-    b.block(x, 6.57, z, w, 1.127, 0.048, 0x97acb3, glass, a)
+    b.block(x, 6.57, z, w, 1.127, 0.048, ARCH_GLASS_COLOR, archGlass(), a)
     b.block(x, 6.096, z, w, 0.218, 0.127, black, steel, a)
     b.block(x, 7.165, z, w, 0.081, 0.119, steelGray, steel, a)
     for (let j = 0; j < w; j += 1.42) {
@@ -216,9 +220,10 @@ function digital(g: T.Group) {
   }
   const time = canvas(768, 1440, () => {})
   const material = new T.MeshBasicMaterial({ map: time })
-  b.block(mid.x - 0.4, 7.432, mid.z, 1.344, 2.59, 0.18, black)
+  const frameMat = oscRetailPbr().darkCharcoalFrame
+  b.block(mid.x - 0.4, 7.432, mid.z, 1.344, 2.59, 0.18, 0xffffff, frameMat)
   b.wall(mid.x - 0.4, 7.432, mid.z - 0.094, 1.276, 2.492, pi, material)
-  b.block(mid.x + 0.731, 7.439, mid.z, 0.792, 0.792, 0.18, black)
+  b.block(mid.x + 0.731, 7.439, mid.z, 0.792, 0.792, 0.18, 0xffffff, frameMat)
   b.wall(mid.x + 0.731, 7.439, mid.z - 0.094, 0.741, 0.741, pi, ribbons(768))
   contact(b, x, 6, z, 3.3, 3.3)
   b.finish(121)

@@ -1319,6 +1319,56 @@ function build1011CeilingAndLighting(
   ] as const) {
     detail.block(lx, ceil.underside - 0.02, lz, 0.24, 0.024, 0.24, 0xfff0d4, glow, 0, 0, 0, discGeo)
   }
+
+  // 10F & 11F Recessed Slotted Linear HVAC Diffusers + Directional Track Lighting
+  // (strictly disjoint Y tiers below ceiling underside & glow coves [u-0.040, u-0.008] -> 0 coplanar!)
+  const diffY = ceil.underside - 0.055 // [u-0.065, u-0.045]
+  const trimY = ceil.underside - 0.072 // [u-0.076, u-0.068]
+  const railY = ceil.underside - 0.102 // [u-0.120, u-0.084]
+  const canY = ceil.underside - 0.16
+  const lensY = ceil.underside - 0.2
+  const heroDrops: readonly Bounds2D[] =
+    y === 33
+      ? [
+          { x0: -60.5, x1: -9.5, z0: 63.5, z1: 78.5 }, // JOJO + IGGY dropped soffits
+        ]
+      : [
+          { x0: -7.0, x1: 14.6, z0: 104.5, z1: 111.2 }, // Sanrio pastel mural soffit
+          { x0: -61.8, x1: -46.8, z0: 73.2, z1: 93.8 }, // Nagano pure-white soffit
+        ]
+  const avoidCeil = [...upHoles, ...heroDrops]
+  const diffZs = y === 33 ? [82.6, 93.4] : [75.8, 92.2]
+  for (let x = -46; x <= 40; x += 8.5) {
+    for (const dz of diffZs) {
+      if (inAny(x, dz, avoidCeil) || inAny(x - 1.6, dz, avoidCeil) || inAny(x + 1.6, dz, avoidCeil)) continue
+      detail.block(x, diffY, dz, 3.0, 0.02, 0.14, 0x202226, pbr.darkCharcoalFrame)
+      detail.block(x, trimY, dz, 3.08, 0.008, 0.18, 0xcad0d6, pbr.brushedAluminum)
+    }
+  }
+  const trackRuns: readonly [x0: number, x1: number, z: number][] =
+    y === 33
+      ? [
+          [-44.0, -18.0, 86.2],
+          [-2.0, 16.4, 86.2],
+          [-44.0, -17.0, 99.6],
+          [0.0, 34.0, 99.6],
+          [2.0, 36.0, 74.2],
+        ]
+      : [
+          [-41.5, -24.5, 78.0],
+          [-14.5, 14.0, 78.0],
+          [-41.5, -24.5, 94.6],
+          [2.0, 29.0, 94.6],
+        ]
+  for (const [tx0, tx1, tz] of trackRuns) {
+    const tcx = (tx0 + tx1) / 2
+    const tw = tx1 - tx0
+    detail.block(tcx, railY, tz, tw, 0.036, 0.052, 0x1e2024, pbr.darkCharcoalFrame)
+    for (let sx = tx0 + 1.5; sx <= tx1 - 1.4; sx += 3.6) {
+      detail.block(sx, canY, tz, 0.086, 0.064, 0.086, 0x222428, pbr.darkCharcoalFrame, 0, 0, 0.16, cylGeo)
+      detail.block(sx, lensY, tz, 0.066, 0.012, 0.066, 0xfff3d8, glow, 0, 0, 0, discGeo)
+    }
+  }
 }
 
 // ----------------------------------------------------------------------------

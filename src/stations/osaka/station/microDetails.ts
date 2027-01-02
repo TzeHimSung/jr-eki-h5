@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { applyInstancedWorldUv, Batch, canvas, label, moduleCanvas, onResetArt, rod16, steel } from '../../../core/art.ts'
+import { ARCH_GLASS_COLOR } from './portalKit.ts'
 import { localPoint, rampPoint, type Pos } from '../../../core/world.ts'
 import { drawArrow } from '../signage/glyphs.ts'
 import { akatsukiDoors, akatsukiPortal } from './akatsukiLayout.ts'
@@ -177,8 +178,8 @@ function smokeCurtain(b: Batch, x: number, z: number, width: number, yaw = 0, ce
   for (let i = 0; i < n; i++) {
     const u = (i + 0.5) * pitch - width / 2
     const [X, Z] = localPoint(x, z, yaw, u, 0)
-    b.wall(X, top - 0.24, Z, pitch - 0.007, 0.48, yaw, smokeGlass, 0xbce3dc)
-    b.block(X, top - 0.48, Z, pitch - 0.006, 0.009, 0.012, 0x91b2ad, steel, yaw)
+    b.wall(X, top - 0.24, Z, pitch - 0.007, 0.48, yaw, smokeGlass, ARCH_GLASS_COLOR)
+    b.block(X, top - 0.48, Z, pitch - 0.006, 0.009, 0.012, 0xa6aeb0, steel, yaw)
     for (const s of [-1, 1]) {
       const [a, c] = localPoint(X, Z, yaw, s * (pitch / 2 - 0.132), 0)
       b.block(a, top - 0.029, c, 0.089, 0.066, 0.04, nickel, steel, yaw)

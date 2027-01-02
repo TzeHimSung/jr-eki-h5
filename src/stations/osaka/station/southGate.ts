@@ -4,16 +4,16 @@ import {
   Batch,
   canvas,
   contact,
-  glass,
   glow,
   label,
+  onResetArt,
   railing,
   random,
   solid,
   steel,
 } from '../../../core/art.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../signage/index.ts'
-import { localPoint, onRamp, type Pos } from '../../../core/world.ts'
+import { localPoint, rampPoint, type Pos } from '../../../core/world.ts'
 import { greeneryKit } from '../districts/umekita/parkFlora.ts'
 import { planter } from '../districts/interiors/planter.ts'
 import { southElevation } from './southElevation.ts'
@@ -24,6 +24,8 @@ import { plaza73, plazaTurns, steps70, steps74 } from './southPlazaLayout.ts'
 import { escalator62Spec } from './midoSouthDetailsLayout.ts'
 import { centralSouthDoorOpening } from './centralSouthDoorLayout.ts'
 import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from './portalKit.ts'
+import { addWellCollar, archPlasterMat } from './plenumKit.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { showcases } from '../districts/interiors/showcases.ts'
 import {
   arcPillars,
@@ -50,21 +52,50 @@ const pi = Math.PI,
   ivory = 0xd4cec2,
   aluminum = 0x999d9d,
   charcoal = 0x383b39
-const soffit = new T.MeshStandardMaterial({
-  name: 'South Gate soffit', emissive: 0x443f32, emissiveIntensity: 0.15, roughness: 0.68,
-})
-const stone = new T.MeshStandardMaterial({
-  name: 'South Gate stone', emissive: 0x362e23, emissiveIntensity: 0.15, roughness: 0.77,
-})
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 22)
 const face = new T.CylinderGeometry(0.5, 0.5, 1, 16).rotateX(pi / 2)
-const wingGlass = glass.clone()
-wingGlass.opacity = 0.173
-wingGlass.side = T.FrontSide
+
+let cachedSouthSoffit: T.MeshStandardMaterial | null = null
+let cachedSouthStone: T.MeshStandardMaterial | null = null
+let southResetRegistered = false
+
+function registerSouthReset() {
+  if (southResetRegistered) return
+  southResetRegistered = true
+  onResetArt(() => {
+    cachedSouthSoffit?.dispose()
+    cachedSouthSoffit = null
+    cachedSouthStone?.dispose()
+    cachedSouthStone = null
+  })
+}
+
+function southSoffitMat(): T.MeshStandardMaterial {
+  if (!cachedSouthSoffit) {
+    registerSouthReset()
+    const m = archPlasterMat().clone()
+    m.name = 'South Gate soffit'
+    m.emissiveIntensity = Math.min(m.emissiveIntensity, 0.06)
+    cachedSouthSoffit = m
+  }
+  return cachedSouthSoffit
+}
+
+function southStoneMat(): T.MeshStandardMaterial {
+  if (!cachedSouthStone) {
+    registerSouthReset()
+    const m = jrPbr().flamedGranite.clone()
+    m.name = 'South Gate stone'
+    cachedSouthStone = m
+  }
+  return cachedSouthStone
+}
 
 function doors(g: T.Group) {
   const b = new Batch(g),
     detail = new Batch(g)
+  const wingGlass = archGlass()
+  const { flamedGranite } = jrPbr()
   for (const { x, y, z, length: w, yaw: a, open } of southEdges) {
     const part = (
       u: number,
@@ -213,7 +244,7 @@ function doors(g: T.Group) {
       continue
     }
     const skirting = outside ? 0x594d47 : 0x727878
-    part(0, 2.283, 0, w, 4.519, 0.042, 0xa2bfc4, wingGlass)
+    part(0, 2.283, 0, w, 4.519, 0.042, ARCH_GLASS_COLOR, wingGlass)
     for (const h of [0.186, 1.136, 3.483]) part(0, h, 0, w, h < 0.2 ? 0.327 : 0.087, 0.146, skirting, steel)
     const n = Math.ceil(w / 1.616)
     for (let i = 0; i < n; i++) {
@@ -245,7 +276,7 @@ function doors(g: T.Group) {
   for (const [x, z] of forepillars) {
     b.block(x, 2.53, z, 1.492, 5.074, 1.492, 0xe8e3d9, clad)
     b.block(x, 0.192, z, 1.5, 0.373, 1.5, 0x514a3f, steel)
-    b.block(x, 4.935, z, 1.606, 0.226, 1.606, 0x55534e)
+    b.block(x, 4.935, z, 1.606, 0.226, 1.606, 0x55534e, flamedGranite)
     for (const d of [-1, 1]) {
       for (const o of [-0.69, 0.69])
         detail.block(x + o, 2.54, z + d * 0.745, 0.048, 4.757, 0.029, 0xb4ada3, steel)
@@ -320,33 +351,130 @@ function envelopeXAt(z: number): [number, number] | null {
 function concourse(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
-  // 1F ceiling grid (keeps Granvia west arcade skip & plaza stoneway louvers intact)
-  const flights1f = ramps.filter((r) => r.from.y <= 0 && r.to.y > 0)
+  const soffit = southSoffitMat()
+  const stone = southStoneMat()
+  const pbr = oscRetailPbr()
+
+  // 1F ceiling grid with precise subtractBoxes cutouts + addWellCollar interlayer seals
+  // (eliminating jagged 2.65 m onRamp holes while keeping Granvia west arcade & stoneway intact)
+  const daimaru1fEscs = daimaruLowEscalators.filter((e) => e.fromY === 0)
+  const daimaru1fBoxes = daimaru1fEscs.map((e) => escalatorWellBox(e, 0.13))
+  const flights1f = ramps.filter(
+    (r) =>
+      r.from.y <= 0 &&
+      r.to.y > 0 &&
+      Math.max(r.from.x, r.to.x) > -62 &&
+      Math.min(r.from.x, r.to.x) < 58 &&
+      Math.max(r.from.z, r.to.z) > 58 &&
+      Math.min(r.from.z, r.to.z) < 124,
+  )
+  const other1fWellBoxes: Box2D[] = []
+  for (const r of flights1f) {
+    // Skip flights already matched by daimaru1fEscs (whose collars belong to daimaruLowArt.ts)
+    if (
+      daimaru1fEscs.some(
+        (e) =>
+          Math.abs(e.from[0] - r.from.x) < 0.25 &&
+          Math.abs(e.from[1] - r.from.z) < 0.25 &&
+          Math.abs(e.to[0] - r.to.x) < 0.25,
+      )
+    ) {
+      continue
+    }
+    const u0 = r.from.y < 0 ? Math.max(0, ((1.8 - r.from.y) / (r.to.y - r.from.y)) * r.length - 0.16) : -0.16
+    const u1 = r.length + 0.16
+    const halfV = r.w + 0.16
+    let x0 = Infinity,
+      x1 = -Infinity,
+      z0 = Infinity,
+      z1 = -Infinity
+    for (const u of [u0, u1]) {
+      for (const v of [-halfV, halfV]) {
+        const pt = rampPoint(r, u, v)
+        if (pt.x < x0) x0 = pt.x
+        if (pt.x > x1) x1 = pt.x
+        if (pt.z < z0) z0 = pt.z
+        if (pt.z > z1) z1 = pt.z
+      }
+    }
+    other1fWellBoxes.push({ x0, x1, z0, z1 })
+    // Seal 1F ceiling (4.85) -> 2F slab (5.995) around non-Daimaru interior 1F->2F wells
+    if (x0 > -59 && x1 < 52 && z0 > 61.5 && z1 < 119.5) {
+      addWellCollar(b, {
+        x0,
+        x1,
+        z0,
+        z1,
+        yLo: 4.83,
+        yHi: 5.995,
+        thickness: 0.08,
+        outset: 0.025,
+        wallColor: 0xd8d2c6,
+        trimColor: 0x45494e,
+      })
+    }
+  }
+  const cuts1f: Box2D[] = [...daimaru1fBoxes, ...other1fWellBoxes]
+
+  const low1f = 4.851
   for (let x = -60.73; x < 56; x += 3.16)
     for (let z = 63.43; z < 120; z += 3.86) {
       // The 1F westernmost bay has Granvia's continuous arcade ceiling.
       if ((z > 96 && x > 48) || x < -59 || (x > 52 && z < 96)) continue
-      if (flights1f.some((r) => onRamp(r, x, z, 2.65))) continue
-      const low = 4.851
       const stoneway = z > 96
-      b.block(x, low + 0.157, z, 3.155, 0.172, 3.857, stoneway ? 0x9d9b8c : 0xd6cdbb, soffit)
-      b.block(x - 1.547, low + 0.064, z, 0.052, 0.077, 3.852, 0x5a574e, steel)
-      if (stoneway) {
-        for (let j = -15; j <= 15; j++)
-          fine.block(x + 0.098 * j, low + 0.023, z, 0.031, 0.114, 3.848, 0x6f6c63, steel)
-        for (const d of [-1, 1]) {
-          b.block(x, low - 0.087, z + d * 1.23, 0.254, 0.076, 0.316, charcoal, steel)
-          b.block(x, low - 0.132, z + d * 1.23, 0.189, 0.021, 0.239, 0xffebc9, glow)
+      const cell: Box2D = {
+        x0: x - 1.5775,
+        x1: x + 1.5775,
+        z0: z - 1.9285,
+        z1: z + 1.9285,
+      }
+      for (const t of subtractBoxes(cell, cuts1f)) {
+        const tw = t.x1 - t.x0
+        const td = t.z1 - t.z0
+        if (tw < 0.06 || td < 0.06) continue
+        const cx = (t.x0 + t.x1) / 2
+        const cz = (t.z0 + t.z1) / 2
+        b.block(cx, low1f + 0.157, cz, tw - 0.004, 0.172, td - 0.004, stoneway ? 0x9d9b8c : 0xd6cdbb, soffit)
+        const seamX = x - 1.547
+        if (seamX > t.x0 + 0.035 && seamX < t.x1 - 0.035 && td > 0.08) {
+          b.block(seamX, low1f + 0.064, cz, 0.052, 0.077, td - 0.008, 0x5a574e, steel)
         }
-      } else {
-        b.block(x, low - 0.021, z, 0.251, 0.177, 3.767, 0x777269, steel)
-        b.block(x, low - 0.119, z, 0.154, 0.046, 3.31, 0xfff1d8, glow)
+        if (stoneway) {
+          for (let j = -15; j <= 15; j++) {
+            const lx = x + 0.098 * j
+            if (lx > t.x0 + 0.02 && lx < t.x1 - 0.02) {
+              fine.block(lx, low1f + 0.023, cz, 0.031, 0.114, td - 0.01, 0x6f6c63, pbr.brushedAluminum)
+            }
+          }
+          for (const d of [-1, 1]) {
+            const lz = z + d * 1.23
+            if (x > t.x0 + 0.18 && x < t.x1 - 0.18 && lz > t.z0 + 0.22 && lz < t.z1 - 0.22) {
+              b.block(x, low1f - 0.087, lz, 0.254, 0.076, 0.316, charcoal, steel)
+              b.block(x, low1f - 0.132, lz, 0.189, 0.021, 0.239, 0xffebc9, glow)
+            }
+          }
+        } else {
+          // Architectural brushed-aluminum slatted baffle strips flanking the 1F concourse light bars
+          // (offsets [-1.28, -0.4, 0.4, 1.28] cleanly clear JR 1F inspection hatches at x = -7.78, -3.0)
+          for (const sOff of [-1.28, -0.4, 0.4, 1.28]) {
+            const sx = x + sOff
+            if (sx > t.x0 + 0.04 && sx < t.x1 - 0.04 && td > 0.35) {
+              fine.block(sx, low1f + 0.042, cz, 0.036, 0.056, td - 0.04, 0xc2c6c8, pbr.brushedAluminum)
+            }
+          }
+          if (x > t.x0 + 0.18 && x < t.x1 - 0.18 && td > 0.65) {
+            const barD = Math.min(3.767, td - 0.09)
+            const glowD = Math.min(3.31, td - 0.54)
+            b.block(x, low1f - 0.021, cz, 0.251, 0.177, barD, 0x777269, steel)
+            if (glowD > 0.25) b.block(x, low1f - 0.119, cz, 0.154, 0.046, glowD, 0xfff1d8, glow)
+          }
+        }
       }
     }
   // 2F ceiling grid & lights covering full South Gate envelope cleanly clipped to
   // the central 2F->3F bridge bay, exact Daimaru 2F->3F escalator wells (+collar),
   // and Daimaru interior lift shafts (eliminating arbitrary x>48/52/-59 cutoffs and
-  // the over-wide 2.65 m onRamp hole at (17.5, 85), sitting cleanly below southElevation y=11.29).
+  // the over-wide 2.65 m onRamp hole at (17.5, 85)).
   const cuts2f: Box2D[] = [
     { x0: -5.08, x1: 5.08, z0: 61.0, z1: 75.2 },
     ...daimaruLowEscalators.filter((e) => e.toY === 12).map((e) => escalatorWellBox(e, 0.13)),
@@ -387,6 +515,12 @@ function concourse(g: T.Group) {
           const seamX = x - 1.547
           if (seamX > t.x0 + 0.035 && seamX < t.x1 - 0.035 && td > 0.08) {
             b.block(seamX, low2f + 0.064, cz, 0.052, 0.077, td - 0.008, 0x5a574e, steel)
+          }
+          for (const sOff of [-1.05, -0.58, 0.58, 1.05]) {
+            const sx = x + sOff
+            if (sx > t.x0 + 0.04 && sx < t.x1 - 0.04 && td > 0.35) {
+              fine.block(sx, low2f + 0.042, cz, 0.036, 0.056, td - 0.04, 0xc2c6c8, pbr.brushedAluminum)
+            }
           }
           if (x > t.x0 + 0.18 && x < t.x1 - 0.18 && td > 0.65) {
             const barD = Math.min(3.767, td - 0.09)
@@ -487,13 +621,15 @@ function liftLobby(parent: T.Group) {
   g.name = 'Granvia lift lobby'
   parent.add(g)
   const b = new Batch(g)
+  const stone = southStoneMat()
+  const pbr = oscRetailPbr()
   // Static lift core and fake doors handed over to granviaExpressLiftArt.ts
   // (live 1F <-> 19F Express Lift Bank A-E); preserve foyer ceiling slats & floor inlay.
   for (let j = 0; j < 81; j++) {
-    b.block(-41.44, 4.464, 83.5 + j * 0.17, 10.47, 0.168, 0.071, 0x8f6945, stone)
+    b.block(-41.44, 4.464, 83.5 + j * 0.17, 10.47, 0.168, 0.071, 0x8f6945, pbr.warmOak)
   }
   for (const x of [-45.35, -40.82, -37.72]) b.block(x, 4.369, 90.31, 0.095, 0.065, 13.728, 0xffe1ad, glow)
-  b.block(-38.93, 0.018, 93.09, 15.66, 0.021, 21.42, 0x8c7b6c)
+  b.block(-38.93, 0.018, 93.09, 15.66, 0.021, 21.42, 0x8c7b6c, stone)
   for (const x of [-45.27, -42.77, -40.27, -37.77, -35.27, -32.77]) {
     for (const z of [84.42, 88.73, 93.04, 97.35, 101.66]) {
       b.block(x, 0.038, z, 2.47, 0.018, 4.274, 0xb3a59a, stone)
@@ -505,14 +641,16 @@ function liftLobby(parent: T.Group) {
 function casework(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
+  const pbr = oscRetailPbr()
+  const displayGlass = archGlass()
   for (const y of [0, 6]) {
     const beauty = y === 6,
       finish = beauty ? 0x382b25 : 0x67462f,
       w = beauty ? 6.76 : 6.33
     for (const [x, z] of beauty ? beautyIslands : watchIslands) {
-      b.block(x, y + 0.493, z, w, 0.979, 1.824, finish)
+      b.block(x, y + 0.493, z, w, 0.979, 1.824, finish, pbr.walnut)
       b.block(x, y + 0.156, z, w, 0.302, 1.841, 0x322c28, steel)
-      b.block(x, y + 0.984, z, w, 0.053, 1.873, ivory)
+      b.block(x, y + 0.984, z, w, 0.053, 1.873, ivory, pbr.champagneLimestone)
       for (const d of [-1, 1]) {
         b.block(x, y + 0.952, z + d * 0.904, w, 0.071, 0.047, 0xffd590, glow)
         b.block(x + d * (w / 2 - 0.035), y + 1.31, z, 0.061, 0.71, 1.824, aluminum, steel)
@@ -576,8 +714,8 @@ function casework(g: T.Group) {
         }
       }
       if (!beauty) {
-        b.block(x, y + 1.291, z, w - 0.073, 0.536, 1.841, 0xa2d8da, glass)
-        b.block(x, y + 1.578, z, w, 0.025, 1.849, 0xd5e7df, glass)
+        b.block(x, y + 1.291, z, w - 0.073, 0.536, 1.841, ARCH_GLASS_COLOR, displayGlass)
+        b.block(x, y + 1.578, z, w, 0.025, 1.849, 0xd5e1e4, displayGlass)
       }
       contact(b, x, y + 0.012, z, w + 2.1, 3.54)
     }
@@ -592,13 +730,19 @@ function bridgeSoffit(b: Batch, j: number, angle: number, len: number) {
   const span = len - start - 0.46
   if (span < 1 || x >= -63.9) return
   const n = Math.ceil(span / 2.8), pitch = span / n
-  // Leave a short exposed steel knuckle at the turn. Porcelain returns
-  // stop inside the two illuminated edge girders, below the 5.269 m skin.
+  const soffit = southSoffitMat()
+  const pbr = oscRetailPbr()
+  // Leave a short exposed steel knuckle at the turn. Slatted brushed-aluminum soffit
+  // ribs stop inside the two illuminated edge girders, below the 5.269 m skin.
   for (let i = 0; i < n; i++) {
     const v = start + (i + 0.5) * pitch
     for (const side of [-1, 1]) {
       const [a, c] = localPoint(x, z, angle, side * 1.56, v)
       b.block(a, 5.224, c, 2.779, 0.103, pitch - 0.018, 0xd2d1c9, soffit, angle)
+      for (const rib of [-0.92, -0.32, 0.32, 0.92]) {
+        const [rx, rz] = localPoint(x, z, angle, side * 1.56 + rib, v)
+        b.block(rx, 5.158, rz, 0.052, 0.032, pitch - 0.024, 0xc2c6c8, pbr.brushedAluminum, angle)
+      }
       if (roofPiers.some(([u, t]) => Math.hypot(a - u, c - t) < 1.84)) continue
       b.pipe(a, 5.134, c, a, 5.186, c, 0.277, charcoal, steel)
       b.pipe(a, 5.124, c, a, 5.143, c, 0.196, 0xffe1a9, glow)
@@ -610,6 +754,7 @@ function bridgeSoffit(b: Batch, j: number, angle: number, len: number) {
 
 function deck(g: T.Group, scene: T.Scene) {
   const b = new Batch(g)
+  const stone = southStoneMat()
   // Covered connector between the 2F South Gate west end and JP Tower.
   for (let j = 1; j < skyway.length; j++) {
     const [x, z] = skyway[j - 1],

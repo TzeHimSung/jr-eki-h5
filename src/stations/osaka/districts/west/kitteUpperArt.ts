@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { Batch, glow, label, random, steel } from '../../../../core/art.ts'
 import type { Point, Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
 import {
@@ -9,6 +9,8 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import {
   KITTE_4F_Y,
   KITTE_5F_Y,
@@ -860,7 +862,7 @@ function buildStorefront(
       const brickH = 1.02
       put(0, baseY + brickH * 0.5, 0.03, span - 0.12, brickH, 0.048, 0x26292e, pbr.darkCharcoalFrame)
       for (let r = 0; r < 5; r++) {
-        putDet(0, baseY + 0.16 + r * 0.19, 0.058, span - 0.18, 0.012, 0.008, 0x44484e, solid)
+        putDet(0, baseY + 0.16 + r * 0.19, 0.058, span - 0.18, 0.012, 0.008, 0x44484e, steel)
       }
       // Cozy recessed open-kitchen interior behind glass (warm amber timber, counter rail & slim top cove — NO blown white glow!)
       const winH = lowerTop - (baseY + brickH) - 0.36
@@ -873,9 +875,9 @@ function buildStorefront(
       }
       put(0, winY, 0.046, span - 0.44, winH, 0.022, 0xffffff, pbr.clearGlass)
       // Navy fabric noren valance across top of open counter
-      put(0, lowerTop - 0.17, 0.058, span - 0.24, 0.3, 0.024, 0x1d314d, solid)
+      put(0, lowerTop - 0.17, 0.058, span - 0.24, 0.3, 0.024, 0x1d314d, archPlasterMat())
       for (let i = -4; i <= 4; i++) {
-        putDet(i * (span * 0.095), lowerTop - 0.17, 0.074, 0.02, 0.28, 0.01, 0xf2eee4, solid)
+        putDet(i * (span * 0.095), lowerTop - 0.17, 0.074, 0.02, 0.28, 0.01, 0xf2eee4, archPlasterMat())
       }
       // Contiguous red & white vertical bulkhead stripes (pitch === stripeW -> ZERO black gaps!)
       const stripeSpan = span - 0.12
@@ -884,7 +886,7 @@ function buildStorefront(
       for (let i = 0; i < nStripes; i++) {
         const u = ((i + 0.5) / nStripes - 0.5) * stripeSpan
         if (Math.abs(u) < 2.55) continue
-        putDet(u, fasciaY, 0.032, stripeW, fasciaH - 0.04, 0.014, i % 2 === 0 ? 0xa81d22 : 0xf4efe5, solid)
+        putDet(u, fasciaY, 0.032, stripeW, fasciaH - 0.04, 0.014, i % 2 === 0 ? 0xa81d22 : 0xf4efe5, archPlasterMat())
       }
     } else if (s.style === 'kawahara' && primary) {
       // 4F うなぎ川はら: Blue-grey asanoha bulkhead + warm honey-oak kumiko vertical slats + cozy foyer + white linen noren!
@@ -920,7 +922,7 @@ function buildStorefront(
       put(0, baseY + doorH * 0.5, 0.016, doorW, doorH, 0.018, 0xe8d5b8, pbr.travertine)
       putDet(0, baseY + 0.52, 0.032, doorW * 0.7, 0.94, 0.016, 0x9c6e42, pbr.warmOak)
       putDet(0, lowerTop - 0.88, 0.032, doorW - 0.16, 0.042, 0.014, 0xffe4b2, glow)
-      put(0, lowerTop - 0.44, 0.054, doorW, 0.82, 0.024, 0xf8f4ea, solid)
+      put(0, lowerTop - 0.44, 0.054, doorW, 0.82, 0.024, 0xf8f4ea, archPlasterMat())
     } else if (s.style === 'tsukada' && primary) {
       // 5F すき焼 しゃぶしゃぶ つかだ: Natural honey-oak portal + warm plaster foyer + iconic huge white calligraphy noren!
       const doorH = lowerTop - baseY - 0.04
@@ -930,7 +932,7 @@ function buildStorefront(
       putDet(0, baseY + 0.48, 0.056, 3.8, 0.86, 0.014, 0x7c5436, pbr.walnut)
       putDet(0, lowerTop - 1.44, 0.056, 4.1, 0.042, 0.012, 0xffe0a8, glow)
       // Iconic hanging white calligraphy noren panel
-      put(0, lowerTop - 0.72, 0.072, 2.74, 1.38, 0.024, 0xebe6db, solid)
+      put(0, lowerTop - 0.72, 0.072, 2.74, 1.38, 0.024, 0xebe6db, archPlasterMat())
       atlas.stamp('tsukadaNoren', fx + nx * 0.092, lowerTop - 0.72, fz + nz * 0.092, rot, { w: 2.6, h: 1.32 })
       // Fine vertical oak louvers flanking the portal
       for (const side of [-1, 1]) {
@@ -980,7 +982,7 @@ function buildStorefront(
       for (const ry of [0.95, 1.85]) {
         putDet(0, baseY + ry, 0.036, span - 0.22, 0.035, 0.014, 0x8f623c, pbr.walnut)
       }
-      put(0, lowerTop - 0.68, 0.072, 2.32, 1.28, 0.024, 0x1e2838, solid)
+      put(0, lowerTop - 0.68, 0.072, 2.32, 1.28, 0.024, 0x1e2838, archPlasterMat())
       atlas.stamp('kagayaNoren', fx + nx * 0.092, lowerTop - 0.68, fz + nz * 0.092, rot, { w: 2.2, h: 1.22 })
     } else {
       // Refined KITTE contemporary retail / fine-dining glazing bays: warm recessed PBR interiors + slim top cove (0 blown white!)
@@ -1094,6 +1096,21 @@ function build4fFloorAndAtrium(
   // 3. 4F Perimeter Ceiling (y = 21.81, strictly below raw grey 21.84 5F slab, holes for Atrium void & 4F->5F well)
   const ceil4fGeo = makeDownShape(KITTE_UPPER_OUTLINE, [KITTE_ATRIUM_VOID, esc4to5Hole])
   main.block(0, 21.81, 0, 1, 1, 1, 0xf6f3ec, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil4fGeo)
+  // Interlayer plenum collar sealing the 4F -> 5F escalator well cleanly (21.79..22.015)
+  const w45 = kitteUpperEscalators[1].well
+  addWellCollar(main, {
+    x0: w45.x0 - 0.05,
+    x1: w45.x1 + 0.05,
+    z0: w45.z0 - 0.05,
+    z1: w45.z1 + 0.05,
+    yLo: 21.79,
+    yHi: 22.015,
+    thickness: 0.08,
+    outset: 0.024,
+    wallColor: 0xf4f0e8,
+    trimColor: 0x3b3632,
+    wallMaterial: archPlasterMat(),
+  })
 
   // Hero 4F dining corridor warm cove strip & matte warm-mocha restaurant-side soffit (4f_dining_corridor_kawahara_daruma.webp)
   detail.block(-265.0, 21.71, 74.6, 48.0, 0.18, 3.0, 0x8c7765, pbr.matteWhiteCeiling)
@@ -1210,6 +1227,21 @@ function build5fFloorAndCeiling(main: Batch, detail: Batch, pbr: OscRetailPbrPal
   // 3. Moody Matte Dark Charcoal-Brown Ceiling (y = 25.75, matteWhiteCeiling tinted 0x4a423b -> ZERO glossy black glare!)
   const ceil5fGeo = makeDownShape(KITTE_UPPER_OUTLINE, [esc5to6Hole])
   main.block(0, 25.75, 0, 1, 1, 1, 0x4a423b, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil5fGeo)
+  // Interlayer plenum collar sealing the 5F -> 6F escalator well cleanly (25.73..26.015)
+  const w56 = kitteUpperEscalators[2].well
+  addWellCollar(main, {
+    x0: w56.x0 - 0.05,
+    x1: w56.x1 + 0.05,
+    z0: w56.z0 - 0.05,
+    z1: w56.z1 + 0.05,
+    yLo: 25.73,
+    yHi: 26.015,
+    thickness: 0.08,
+    outset: 0.024,
+    wallColor: 0x4a423b,
+    trimColor: 0x36322f,
+    wallMaterial: archPlasterMat(),
+  })
 
   // Dropped crisp warm-white architectural soffit bands & continuous warm gold indirect coves!
   for (const [zWhite, zGlow] of [
@@ -1255,9 +1287,10 @@ function build6fFloorAndCeiling(
 
   // 2. Disjoint 6F Floor Zone Inlays (strictly at y in [26.024, 26.030], disjoint in X/Z -> 0 coplanar!)
   //    a) SkyシアターMBS Lawn-Green Patterned Carpet (6f_sky_theater_mbs_curved_foyer_stairs.jpg!)
-  main.block(-270.8, Y + 0.027, 67.2, 56.6, 0.006, 30.8, 0x6f9e52, solid)
+  const jr = jrPbr()
+  main.block(-270.8, Y + 0.027, 67.2, 56.6, 0.006, 30.8, 0xe8f5d8, jr.turfPbr)
   // Soft pale-grey carpet border sweeping in front of the auditorium drum
-  main.block(-270.8, Y + 0.027, 84.3, 56.6, 0.006, 3.0, 0xd8d7d0, solid)
+  main.block(-270.8, Y + 0.027, 84.3, 56.6, 0.006, 3.0, 0xd8d7d0, archPlasterMat())
   // Subtle sunlit lime-moss speckled patches across the lawn carpet (strictly disjoint grid at y = 26.031!)
   const rng = random(60626)
   for (let gx = 0; gx < 9; gx++) {
@@ -1266,7 +1299,7 @@ function build6fFloorAndCeiling(
       const pz = 54.4 + gz * 5.6 + (rng() - 0.5) * 1.1
       const pw = 1.6 + rng() * 1.6
       const pd = 1.0 + rng() * 1.2
-      detail.block(px, Y + 0.031, pz, pw, 0.002, pd, (gx + gz) % 2 === 0 ? 0x86b35e : 0x5c8945, solid)
+      detail.block(px, Y + 0.031, pz, pw, 0.002, pd, (gx + gz) % 2 === 0 ? 0xffffff : 0xc6dca4, jr.turfPbr)
     }
   }
 
@@ -1288,7 +1321,16 @@ function build6fFloorAndCeiling(
   // 3. Bright White Double-Height 6F Ceiling (y = 31.72, SEALED continuous over top-stop kitteLift -> 0 sky hole!)
   const ceil6fGeo = makeDownShape(KITTE_UPPER_OUTLINE)
   main.block(0, 31.72, 0, 1, 1, 1, 0xf5f4f0, pbr.matteWhiteCeiling, 0, halfPi, 0, ceil6fGeo)
-  skyEdge.block(0, 32.02, 0, 1, 1, 1, 0x545960, solid, 0, -halfPi, 0, makeUpShape(KITTE_UPPER_OUTLINE))
+  skyEdge.block(0, 32.02, 0, 1, 1, 1, 0xc2c8ce, jr.flamedGranite, 0, -halfPi, 0, makeUpShape(KITTE_UPPER_OUTLINE))
+
+  // Warm oak architectural timber pergola ceiling beams over the 6F central concourse & Starbucks lounge
+  // (y in [31.42, 31.56] — strictly below 31.72 ceiling/downlights and cleanly above Starbucks canopy 30.84!).
+  for (let x = -231.0; x <= -211.0; x += 1.25) {
+    main.block(x, 31.49, 68.0, 0.14, 0.14, 24.0, 0xe4be90, pbr.warmOak)
+  }
+  for (const bz of [56.2, 68.0, 79.8]) {
+    main.block(-221.0, 31.59, bz, 20.6, 0.055, 0.24, 0xc69868, pbr.walnut)
+  }
 
   // Recessed concourse downlights across central & south 6F concourse
   for (let x = -238; x <= -206; x += 5.4) {
@@ -1438,7 +1480,7 @@ function build6fFixtures(
         // Thick sculpted curved white belly soffit & stair body (3.12 m wide!)
         main.block(sx, sy - 0.14, sz, 3.12, 0.44, 0.88, 0xf4f3ef, pbr.matteWhiteCeiling, yaw)
         // Lawn-green carpet tread overlay on top of each step
-        detail.block(sx, sy + 0.088, sz, 2.94, 0.012, 0.74, 0x67944d, solid, yaw)
+        detail.block(sx, sy + 0.088, sz, 2.94, 0.012, 0.74, 0xd8ecc4, jrPbr().turfPbr, yaw)
         // Sculpted solid curved white outer/inner stringer ribbon cheeks + clear curved glass balustrade
         for (const side of [-1, 1]) {
           const ox = Math.cos(yaw) * (side * 1.62)
@@ -1455,7 +1497,7 @@ function build6fFixtures(
         detail.block(-267.8, baseY + 0.48, sz, 0.05, 0.96, 0.05, 0xd8dce0, pbr.brushedAluminum, 0, 0, 0, cylGeo)
         detail.block(-267.8, baseY + 0.025, sz, 0.3, 0.05, 0.3, 0xc8ced4, pbr.brushedAluminum, 0, 0, 0, cylGeo)
       }
-      detail.pipe(-267.8, baseY + 0.82, 59.5, -267.8, baseY + 0.82, 62.6, 0.045, 0x8f1d28, solid)
+      detail.pipe(-267.8, baseY + 0.82, 59.5, -267.8, baseY + 0.82, 62.6, 0.045, 0x8f1d28, archPlasterMat())
     } else if (f.kind === 'skyTheaterCafe') {
       // Recessed matte-white CAFE bar inside SE corner of Sky Theater foyer (staff stands inside!)
       main.block(cx, baseY + 0.54, f.z0 + 0.45, w - 0.14, 1.06, 0.82, 0xf3f2ed, pbr.matteWhiteCeiling)
@@ -1488,8 +1530,8 @@ function build6fFixtures(
         [0.36, 0.26, !yellowFirst],
       ]
       for (const [dx, dz, yellow] of offsets) {
-        main.block(cx + dx, baseY + 0.24, cz + dz, 0.84, 0.44, 0.84, yellow ? 0xe5b72b : 0xf1eee6, solid, 0, 0, 0, fineCylGeo)
-        detail.block(cx + dx, baseY + 0.46, cz + dz, 0.72, 0.06, 0.72, yellow ? 0xf2c844 : 0xfaf8f2, solid, 0, 0, 0, fineCylGeo)
+        main.block(cx + dx, baseY + 0.24, cz + dz, 0.84, 0.44, 0.84, yellow ? 0xe5b72b : 0xf1eee6, archPlasterMat(), 0, 0, 0, fineCylGeo)
+        detail.block(cx + dx, baseY + 0.46, cz + dz, 0.72, 0.06, 0.72, yellow ? 0xf2c844 : 0xfaf8f2, archPlasterMat(), 0, 0, 0, fineCylGeo)
         detail.block(cx + dx, baseY + 0.02, cz + dz, 0.74, 0.036, 0.74, 0x36393e, steel, 0, 0, 0, cylGeo)
       }
     } else if (f.kind === 'starbucksCounter') {
@@ -1508,7 +1550,7 @@ function build6fFixtures(
       main.block(cx, baseY + 2.15, cz - 0.65, 6.2, 2.24, 1.15, 0xce9f6a, pbr.warmOak)
       atlas6f.stamp('sbxChalkMenu', cx, baseY + 2.26, cz - 0.045, 0, { w: 2.8, h: 1.04 })
       // 2. Sleek Deep Olive-Green Cantilevered Fascia Canopy (h = 1.15 m) + Warm Honey-Oak Underside Soffit!
-      main.block(cx, Y + 4.26, cz + 0.35, w + 1.8, 1.15, d + 1.6, 0x3a4228, solid)
+      main.block(cx, Y + 4.26, cz + 0.35, w + 1.8, 1.15, d + 1.6, 0x424c2e, archPlasterMat())
       main.block(cx, Y + 3.64, cz + 0.35, w + 1.72, 0.08, d + 1.52, 0xd8a872, pbr.warmOak)
       // Glowing warm under-canopy strips + Starbucks wordmark & circular green Siren emblem
       detail.block(cx, Y + 3.58, f.z1 + 0.55, w + 0.8, 0.036, 0.14, 0xfff0d0, glow)
@@ -1574,11 +1616,11 @@ function build6fFixtures(
       const h = f.height - 0.034
       // Warm red-brick interior bar wall on north, matte charcoal on south
       const brick = f.variant === 0
-      main.block(cx, baseY + h * 0.5, cz, w - 0.06, h, d - 0.06, brick ? 0x8a3e28 : 0x1e2028, solid)
+      main.block(cx, baseY + h * 0.5, cz, w - 0.06, h, d - 0.06, brick ? 0x9c4a32 : 0x22252e, brick ? pbr.travertine : pbr.darkCharcoalFrame)
       if (brick) {
         // Horizontal warm mortar courses & glowing gastropub menu boards on north red-brick wall!
         for (let ry = baseY + 0.4; ry < baseY + 3.6; ry += 0.36) {
-          detail.block(cx, ry, f.z1 + 0.01, w - 0.4, 0.016, 0.012, 0x56281c, solid)
+          detail.block(cx, ry, f.z1 + 0.01, w - 0.4, 0.016, 0.012, 0x56281c, archPlasterMat())
         }
         main.block(-193.0, baseY + 2.45, f.z1 + 0.02, 3.3, 1.0, 0.05, 0x14161a, steel)
         atlas6f.stamp('gigoBarMenu', -193.0, baseY + 2.45, f.z1 + 0.058, 0, { w: 3.2, h: 0.94 })
@@ -1608,7 +1650,7 @@ function build6fFixtures(
         for (let c = 0; c < 4; c++) {
           const rz = f.z0 + 0.56 + c * 0.96
           // 1. Lower cobalt-blue & white console cabinet [baseY, baseY + 0.76]
-          main.block(rx, baseY + 0.42, rz, cabW, 0.68, cabD, 0x163c96, solid)
+          main.block(rx, baseY + 0.42, rz, cabW, 0.68, cabD, 0x1c4ab0, jrPbr().paintedSteel)
           // Glowing cyan floor base trim [baseY, baseY + 0.075]
           detail.block(rx, baseY + 0.038, rz, cabW + 0.03, 0.072, cabD + 0.03, 0x20c4ff, glow)
           // Front glowing circular cyan neon rings & joystick deck on cabinet face
@@ -1656,7 +1698,7 @@ function build6fFixtures(
             [-0.18, 0.2, c + r + 4],
             [0.22, 0.18, c + r + 1],
           ] as const) {
-            detail.block(rx + px, baseY + 0.9, rz + pz, 0.22, 0.2, 0.22, plushColors[ci % plushColors.length], solid, 0, 0, 0, sphereGeo)
+            detail.block(rx + px, baseY + 0.9, rz + pz, 0.22, 0.2, 0.22, plushColors[ci % plushColors.length], archPlasterMat(), 0, 0, 0, sphereGeo)
           }
           // 3. Sleek white & electric-blue illuminated top header canopy [baseY + 1.704, baseY + 2.02]
           main.block(rx, baseY + 1.862, rz, cabW + 0.02, 0.31, cabD + 0.02, 0x124ad4, steel)
@@ -1668,7 +1710,7 @@ function build6fFixtures(
       for (const sz of [f.z0 + 0.15, cz, f.z1 - 0.15]) {
         detail.block(f.x0 + 0.06, baseY + 0.44, sz, 0.045, 0.88, 0.045, 0xd8dce0, pbr.brushedAluminum, 0, 0, 0, cylGeo)
       }
-      detail.pipe(f.x0 + 0.06, baseY + 0.78, f.z0 + 0.15, f.x0 + 0.06, baseY + 0.78, f.z1 - 0.15, 0.036, 0xc9222c, solid)
+      detail.pipe(f.x0 + 0.06, baseY + 0.78, f.z0 + 0.15, f.x0 + 0.06, baseY + 0.78, f.z1 - 0.15, 0.036, 0xc9222c, archPlasterMat())
     } else if (f.kind === 'gigoArcadeWall') {
       // East Arcade Showcase: ATARI PONG tabletop, glowing magenta/cyan arcade cabinets, dartboards & pinball!
       // Row of 6 glowing retro/neon cabinets along east wall

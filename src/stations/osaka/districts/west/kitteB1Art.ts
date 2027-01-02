@@ -1,8 +1,9 @@
 import * as T from 'three'
-import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { Batch, glow, label, random, steel } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
 import { oscFloorVisibility, oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   KITTE_B1_Y,
   UMEYOKO_RING_CENTER,
@@ -679,24 +680,45 @@ function buildCeilings(main: Batch, detail: Batch) {
     }
   }
 
-  // Cross-Alley ceiling transitions (West x = -288.2 & Center x = -264.0, z in [83.2, 92.4])
-  for (const cx of [-288.2, -264.0]) {
-    main.block(cx, -2.08, 87.8, 5.2, 0.09, 8.8, 0xffffff, pbr.darkCharcoalFrame)
+  // Cross-Alley ceiling transitions (West x = -288.2, Center x = -264.0 & East x = -239.8, z in [83.2, 92.4])
+  for (const [cx, spanW] of [
+    [-288.2, 5.2],
+    [-264.0, 5.2],
+    [-239.8, 5.0],
+  ] as const) {
+    main.block(cx, -2.08, 87.8, spanW, 0.09, 8.8, 0xffffff, pbr.darkCharcoalFrame)
     for (let z = 83.8; z <= 91.8; z += 0.8) {
-      main.block(cx, -2.2, z, 4.9, 0.12, 0.045, 0xd9a876, pbr.warmOak)
+      main.block(cx, -2.2, z, spanW - 0.3, 0.12, 0.045, 0xd9a876, pbr.warmOak)
     }
     for (const lz of [85.6, 90.0]) {
       detail.block(cx, -2.31, lz, 0.12, 0.03, 0.12, 0xffebc2, glow, 0, 0, 0, cylGeo)
     }
   }
 
-  // B. Zone 2 Daily & Sweets Mall Warm-White & Oak Coffer Ceiling (x in [-237.0, -206.0])
+  // Ring-sign central junction ceiling cap (x in [-242.4, -237.1] x z in [92.4, 97.5])
+  main.block(-239.75, -2.02, 94.95, 5.2, 0.08, 5.0, 0xffffff, pbr.darkCharcoalFrame)
+
+  // Complete SW Garden Avenue Exit Forecourt ceiling (x in [-292.9, -269.6] x z in [97.6, 119.6])
+  // with acoustic charcoal backing, transverse warm oak baffles & recessed downlights.
+  main.block(-281.25, -2.04, 108.6, 23.2, 0.08, 21.8, 0xffffff, pbr.darkCharcoalFrame)
+  for (let z = 98.4; z <= 118.8; z += 1.2) {
+    main.block(-281.25, -2.18, z, 22.6, 0.14, 0.055, 0xd9a876, pbr.warmOak)
+  }
+  for (let x = -290.0; x <= -272.4; x += 4.4) {
+    for (let z = 100.2; z <= 117.0; z += 4.2) {
+      detail.block(x, -2.28, z, 0.13, 0.028, 0.13, 0xffebc2, glow, 0, 0, 0, cylGeo)
+    }
+  }
+
+  // B. Zone 2 Daily & Sweets Mall Warm-White & Oak Coffer Ceiling (x in [-242.4, -203.1])
   //    Cleanly partitioned to avoid kitteLift shaft [-237.0, -232.8] x [97.4, 101.6]!
   const dailyZones: readonly RectXZ[] = [
     [-237.0, -206.0, 78.4, 84.8], // North concourse
     [-237.0, -226.6, 85.0, 92.2], // West-of-island plaza
     [-210.4, -206.0, 85.0, 92.2], // East-of-island cross-aisle
+    [-205.9, -203.1, 78.4, 92.2], // East Daily Mall flank beside retaining core
     [-237.0, -206.0, 92.4, 97.3], // Central spine through Daily Mall
+    [-242.4, -237.1, 97.6, 106.3], // South transition corridor west of kitteLift
     [-232.7, -206.0, 97.5, 106.2], // South forecourt (strictly east of kitteLift shaft!)
     [-237.0, -232.9, 101.7, 106.2], // South of kitteLift shaft
   ]
@@ -718,12 +740,12 @@ function buildCeilings(main: Batch, detail: Batch) {
 
   // C. Zone 3 SE Sunken Garden Segmented Coffered White Soffit (x in [-205.5, -189.4])
   //    STRICTLY cut out over kitteSunkenLift [-201.4, -197.6] x [103.2, 106.8] AND
-  //    over the B1 -> 1F SE escalator well [-197.2, -190.8] x [103.5, 119.8]!
+  //    over the B1 -> 1F SE escalator well [-197.2, -190.8] x [103.5, 118.8]!
   const sunkenPanels: readonly RectXZ[] = [
     [-205.5, -189.4, 91.8, 103.1], // Wide north plaza soffit (clear of both shafts!)
-    [-205.5, -201.5, 103.3, 118.2], // West colonnade soffit above mega-pillars & west promenade
-    [-201.4, -197.3, 107.0, 118.2], // South of kitteSunkenLift glass shaft, west of escalator!
-    [-190.7, -189.4, 103.3, 118.0], // Narrow east transition edge
+    [-205.5, -201.5, 103.3, 118.8], // West colonnade soffit above mega-pillars & west promenade
+    [-201.4, -197.3, 107.0, 118.8], // South of kitteSunkenLift glass shaft, west of escalator!
+    [-190.7, -189.4, 103.3, 118.8], // Narrow east transition edge
   ]
   for (const [x0, x1, z0, z1] of sunkenPanels) {
     const cx = (x0 + x1) / 2
@@ -741,6 +763,34 @@ function buildCeilings(main: Batch, detail: Batch) {
       }
     }
   }
+
+  // Interlayer plenum collars around the B1 -> 1F SE escalator well and Sunken Garden glass lift opening.
+  addWellCollar(main, {
+    x0: -197.1,
+    x1: -190.9,
+    z0: 103.6,
+    z1: 118.5,
+    yLo: -2.06,
+    yHi: -0.04,
+    thickness: 0.08,
+    outset: 0.024,
+    wallColor: 0xf4eee2,
+    trimColor: 0x3b3834,
+    wallMaterial: archPlasterMat(),
+  })
+  addWellCollar(main, {
+    x0: -201.3,
+    x1: -197.5,
+    z0: 103.3,
+    z1: 106.8,
+    yLo: -2.06,
+    yHi: -0.3,
+    thickness: 0.08,
+    outset: 0.024,
+    wallColor: 0xf4eee2,
+    trimColor: 0x26292e,
+    wallMaterial: archPlasterMat(),
+  })
 }
 
 // ----------------------------------------------------------------------------
@@ -800,7 +850,7 @@ function buildUmeyokoRingSign(main: Batch, detail: Batch, atlasUmeyoko: OscSignA
     // Structural radial vertical struts & ceiling suspension hangers every 60 degrees
     if (i % 4 === 0) {
       detail.block(cx + sinA * (r + 0.03), midY, cz + cosA * (r + 0.03), 0.055, bandH + 0.08, 0.055, 0xffffff, pbr.darkCharcoalFrame, a)
-      detail.block(cx + sinA * rTop, -2.14, cz + cosA * rTop, 0.036, 0.34, 0.036, 0xffffff, pbr.darkCharcoalFrame)
+      detail.block(cx + sinA * rTop, -2.18, cz + cosA * rTop, 0.036, 0.24, 0.036, 0xffffff, pbr.darkCharcoalFrame)
     }
   }
 
@@ -948,7 +998,7 @@ function buildShopfront(
         itemH,
         itemW,
         itemTint,
-        isUmeyoko ? steel : solid,
+        isUmeyoko ? steel : archPlasterMat(),
         0,
         0,
         0,
@@ -979,7 +1029,7 @@ function buildShopfront(
       }
       // Small ceramic dish / glass resting on the counter in front of each seat
       if (i % 2 === 0) {
-        detail.block(sx + 0.06, -4.93, counterCenterZ + dir * 0.14, 0.16, 0.028, 0.14, 0xf6f2e8, solid)
+        detail.block(sx + 0.06, -4.93, counterCenterZ + dir * 0.14, 0.16, 0.028, 0.14, 0xf6f2e8, archPlasterMat())
         detail.block(sx - 0.12, -4.89, counterCenterZ + dir * 0.12, 0.06, 0.11, 0.06, 0xffd268, glow, 0, 0, 0, cylGeo)
       }
     }
@@ -989,7 +1039,7 @@ function buildShopfront(
     main.block(cx, -4.32, counterCenterZ + dir * 0.14, innerW - 0.24, 0.036, 0.34, 0xd0d4d8, pbr.brushedAluminum)
     for (let k = 0; k < 5; k++) {
       const px = cx - (innerW - 0.9) / 2 + ((k + 0.5) * (innerW - 0.9)) / 5
-      detail.block(px, -4.86, counterCenterZ + dir * 0.12, 0.36, 0.14, 0.24, [0xf6dfba, 0xe8a87c, 0xa8d08d, 0xf2c278, 0xe68878][k % 5], solid)
+      detail.block(px, -4.86, counterCenterZ + dir * 0.12, 0.36, 0.14, 0.24, [0xf6dfba, 0xe8a87c, 0xa8d08d, 0xf2c278, 0xe68878][k % 5], archPlasterMat())
     }
   }
 
@@ -1006,7 +1056,7 @@ function buildShopfront(
       // Subtle alternating z-ripple (+-8 mm) for authentic pleated fabric depth!
       const nz = norenZ + (i % 2 === 0 ? 0.008 : -0.008)
       // Thin opaque cloth core + paired FrontSide atlas faces (0 DoubleSide!)
-      detail.block(nx, -3.52, nz, clothW, 0.54, 0.016, 0xf2ece0, solid)
+      detail.block(nx, -3.52, nz, clothW, 0.54, 0.016, 0xf2ece0, archPlasterMat())
       atlasDaily.stamp(`noren_${t.noren}`, nx, -3.52, nz + 0.022, 0, { w: clothW, h: 0.54 })
       atlasDaily.stamp(`noren_${t.noren}`, nx, -3.52, nz - 0.022, pi, { w: clothW, h: 0.54 })
     }
@@ -1150,14 +1200,14 @@ function buildArchitecturalFeature(
       // Top & bottom black suspension rods projecting east from pillar
       detail.block(f.x1 + 0.42, bannerCenterY + 0.78, cz, 0.84, 0.032, 0.032, 0xffffff, pbr.darkCharcoalFrame)
       detail.block(f.x1 + 0.42, bannerCenterY - 0.78, cz, 0.84, 0.032, 0.032, 0xffffff, pbr.darkCharcoalFrame)
-      detail.block(bx, bannerCenterY, cz, 0.66, 1.52, 0.016, 0xf2ede4, solid)
+      detail.block(bx, bannerCenterY, cz, 0.66, 1.52, 0.016, 0xf2ede4, archPlasterMat())
       atlasDaily.stamp(bannerId, bx, bannerCenterY, cz + 0.024, 0)
       atlasDaily.stamp(bannerId, bx, bannerCenterY, cz - 0.024, pi)
     } else {
       const bz = f.z1 + 0.44
       detail.block(cx, bannerCenterY + 0.78, f.z1 + 0.42, 0.032, 0.032, 0.84, 0xffffff, pbr.darkCharcoalFrame)
       detail.block(cx, bannerCenterY - 0.78, f.z1 + 0.42, 0.032, 0.032, 0.84, 0xffffff, pbr.darkCharcoalFrame)
-      detail.block(cx, bannerCenterY, bz, 0.016, 1.52, 0.66, 0xf2ede4, solid)
+      detail.block(cx, bannerCenterY, bz, 0.016, 1.52, 0.66, 0xf2ede4, archPlasterMat())
       atlasDaily.stamp(bannerId, cx + 0.024, bannerCenterY, bz, halfPi)
       atlasDaily.stamp(bannerId, cx - 0.024, bannerCenterY, bz, -halfPi)
     }

@@ -1,11 +1,13 @@
 import { posters } from '../../signage/posters.ts'
 import * as T from 'three'
-import { Batch, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, glow, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
-import { drawArchitecturalGlassWall } from '../../station/portalKit.ts'
+import { addPlenumBulkhead, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawArchitecturalGlassWall } from '../../station/portalKit.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
 import { areas, ramps, onRamp, obstacles, boundary, enclosure, walkY, type Pos } from '../../world.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from './retail-print.ts'
 import { showroom } from './retail.ts'
 
@@ -27,11 +29,14 @@ export function storefronts(scene: T.Scene) {
     }
   }
   const signs = storeSigns(allLeases)
-  const pane = glass.clone()
+  const pane = archGlass().clone()
   pane.side = T.FrontSide
-  pane.opacity = 0.135
-  pane.color.set(0xa3d5dc)
+  pane.opacity = 0.14
+  pane.color.set(ARCH_GLASS_COLOR)
+  onResetArt(() => pane.dispose())
   const { honedMarble: stone } = jrPbr()
+  const plaster = archPlasterMat()
+  const retailPbr = oscRetailPbr()
   const floors = new Map<number, T.Group>()
   const layer = (y: number) => {
     let group = floors.get(y)
@@ -83,6 +88,7 @@ export function storefronts(scene: T.Scene) {
         height,
         w > d ? d - 2 * depth : run,
         0x53473f,
+        plaster,
       )
       for (let i = 0; i < 4; i++) {
         const angle = (i * Math.PI) / 2
@@ -124,7 +130,7 @@ export function storefronts(scene: T.Scene) {
               // All blocks stay strictly inside [a.x0, a.x1] x [a.z0, a.z1] with non-coplanar insets.
               const innerW = width - 0.76
               // Recessed dark-bronze showcase enclosure & backlit limestone display backdrop
-              panel(0, height / 2, 1.85, width - 0.02, height - 0.04, 1.56, 0x3a322d)
+              panel(0, height / 2, 1.85, width - 0.02, height - 0.04, 1.56, 0x3a322d, plaster)
               panel(0, 2.38, 1.02, Math.max(0.4, innerW - 0.16), 3.38, 0.06, 0xefe4d0, stone)
               for (const lh of [0.78, 3.98]) {
                 panel(0, lh, 0.88, Math.max(0.3, innerW - 0.32), 0.05, 0.08, 0xffebc2, glow)
@@ -172,14 +178,24 @@ export function storefronts(scene: T.Scene) {
               width,
               height - 0.014,
               depth - 0.057,
-              kiosk ? 0xc9c9c0 : stoneBack ? 0xd8d1c4 : 0x746962,
+              kiosk ? 0xd2d0c8 : stoneBack ? 0xe4ddd0 : 0x847971,
+              stoneBack ? stone : plaster,
             )
             if (publicSide) {
               for (const h of [0.11, 0.26, height - 0.35])
                 panel(0, h, 0.027, width, 0.082, 0.05, stoneBack ? 0x5c5349 : 0x5e656b, steel)
               for (let k = -0.44; k <= 0.451; k += 0.145)
-                panel(width * k, height / 2, 0.013, 0.018, height - 0.016, 0.024, stoneBack ? 0x8e8679 : 0x393f41)
-              panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca, stoneBack ? glow : solid)
+                panel(
+                  width * k,
+                  height / 2,
+                  0.013,
+                  0.018,
+                  height - 0.016,
+                  0.024,
+                  0xffffff,
+                  stoneBack ? retailPbr.brushedBronze : retailPbr.darkCharcoalFrame,
+                )
+              panel(0, height - 0.27, 0.008, width - 0.04, 0.041, 0.015, 0xffe8ca, stoneBack ? glow : plaster)
               if (kiosk) {
                 const widthSign = Math.min(4.84, width - 0.64)
                 const heightSign = widthSign * 0.21
@@ -215,7 +231,7 @@ export function storefronts(scene: T.Scene) {
                 panel(0, height - 0.85, 0.014, width - 0.36, 0.56, 0.024, 0xf7e7c8, glow)
                 panel(0, height - 1.16, 0.022, width - 0.24, 0.045, 0.036, 0x6c6052, steel)
               } else if (width > 5) {
-                panel(0, 1.37, 0.038, 1.65, 2.69, 0.068, 0x544f49)
+                panel(0, 1.37, 0.038, 1.65, 2.69, 0.068, 0x544f49, steel)
                 panel(0, 1.72, 0.012, 1.135, 0.424, 0.021, 0xb9d2d1, steel)
                 panel(0.669, 0.99, 0.023, 0.059, 0.562, 0.041, 0xb5b3a4, steel)
               }
@@ -263,6 +279,9 @@ export function storefronts(scene: T.Scene) {
 }
 
 export function borders(scene: T.Scene) {
+  const plaster = archPlasterMat()
+  const retailPbr = oscRetailPbr()
+  const railGlass = archGlass()
   for (const a of areas) {
     if (a.style === 'paid' || (a.y === 0 && a.style === 'hall') || (a.y === -6 && a.style === 'underground'))
       continue
@@ -271,6 +290,7 @@ export function borders(scene: T.Scene) {
     const { indoor, height: H, atrium } = shell
     const b = new Batch(scene)
     const y = a.y
+    const isShinUmeda = y === 0 && a.style === 'mall' && a.x0 >= 215 && a.x1 <= 280
     boundary(a, (x, z, X, Z, angle) => {
       const cx = (x + X) / 2,
         cz = (z + Z) / 2,
@@ -284,7 +304,7 @@ export function borders(scene: T.Scene) {
           drawArchitecturalGlassWall(b, { x: cx, y, z: cz, yaw: angle, length, height: H })
           return
         }
-        b.block(cx, y + H / 2, cz, length, H, 0.08, 0xbbb1a3, solid, angle)
+        b.block(cx, y + H / 2, cz, length, H, 0.08, 0xd8d1c5, plaster, angle)
         for (const j of [0.13, H - 0.18, H * 0.72])
           b.block(cx, y + j, cz, length, 0.14, 0.24, 0x6e6f78, steel, angle)
         const n = Math.ceil(length / 3.3)
@@ -306,7 +326,7 @@ export function borders(scene: T.Scene) {
           }
         }
       } else {
-        b.block(cx, y + 0.52, cz, length, 1.05, 0.075, 0x7eabca, glass, angle)
+        b.block(cx, y + 0.52, cz, length, 1.05, 0.075, ARCH_GLASS_COLOR, railGlass, angle)
         for (const j of [0.16, 1.08])
           b.block(cx, y + j, cz, length, 0.08, 0.11, j < 1 ? 0x7c8899 : warm, j < 1 ? steel : glow, angle)
         for (let k = 0; k < length; k += 2.25)
@@ -318,6 +338,7 @@ export function borders(scene: T.Scene) {
             1.08,
             0.066,
             0x536576,
+            steel,
           )
       }
     })
@@ -330,10 +351,44 @@ export function borders(scene: T.Scene) {
         for (let x = a.x0 + sx / 2; x < a.x1; x += sx)
           for (let z = a.z0 + sz / 2; z < a.z1; z += sz) {
             if (ramps.some((r) => r.from.y === y && onRamp(r, x, z, 2.36))) continue
-            b.block(x, y + H + 0.035, z, sx, 0.12, sz, 0xb3b3ad)
-            b.block(x, y + H - 0.096, z, 0.145, 0.13, sz - 0.01, 0x655e5a)
-            b.block(x, y + H - 0.18, z, 0.24, 0.065, sz * 0.61, 0xfff7e4, glow)
+            if (isShinUmeda) {
+              // Shin-Umeda Food Street under-viaduct finish: dark acoustic plaster
+              // soffit, warm walnut linear shokudogai ceiling slats & recessed warm coves.
+              b.block(x, y + H + 0.04, z, sx, 0.12, sz, 0x36312d, plaster)
+              for (const u of [-0.36, -0.18, 0.18, 0.36]) {
+                b.block(x + sx * u, y + H - 0.08, z, 0.11, 0.1, sz - 0.04, 0xffffff, retailPbr.walnut)
+              }
+              b.block(x, y + H - 0.08, z, 0.28, 0.07, sz * 0.68, 0xffffff, retailPbr.darkCharcoalFrame)
+              b.block(x, y + H - 0.135, z, 0.2, 0.036, sz * 0.64, 0xffe9c2, glow)
+            } else {
+              b.block(x, y + H + 0.035, z, sx, 0.12, sz, 0xe6e2da, plaster)
+              b.block(x, y + H - 0.096, z, 0.145, 0.13, sz - 0.01, 0xffffff, retailPbr.darkCharcoalFrame)
+              b.block(x, y + H - 0.18, z, 0.24, 0.065, sz * 0.61, 0xfff7e4, glow)
+            }
           }
+        if (isShinUmeda) {
+          // Perimeter fascia valences finishing the exposed soffit slab edge above all 4 sides
+          const fasciaEdges: readonly [number, number, number, number][] = [
+            [a.x0, a.z0, a.x1, a.z0],
+            [a.x0, a.z1, a.x1, a.z1],
+            [a.x0, a.z0, a.x0, a.z1],
+            [a.x1, a.z0, a.x1, a.z1],
+          ]
+          for (const [x0, z0, x1, z1] of fasciaEdges) {
+            addPlenumBulkhead(b, {
+              x0,
+              z0,
+              x1,
+              z1,
+              yLo: y + H + 0.004,
+              yHi: y + H + 0.62,
+              thickness: 0.14,
+              color: 0xffffff,
+              trimColor: 0x2b2522,
+              material: retailPbr.walnut,
+            })
+          }
+        }
       }
     }
     b.finish(75)

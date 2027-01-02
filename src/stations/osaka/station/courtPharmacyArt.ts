@@ -2,8 +2,11 @@ import * as T from 'three'
 import { canvas, contact, glow, label, steel } from '../../../core/art.ts'
 import type { Point, Pos } from '../../../core/world.ts'
 import {
-  Shop, downlight, glaze, pi, plaque, print, side, terminal, windowGlass, wood,
+  Shop, downlight, glaze, pi, plaque, print, side, terminal, wood,
 } from '../districts/interiors/interiorArt.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import {
   pharmacyBounds, pharmacyChamfer, pharmacyCounter, pharmacyEntrance, pharmacyIsland,
   pharmacyOutline, pharmacyRacks, pharmacyReturns, pharmacySeats, pharmacyShell, pharmacyStaff,
@@ -26,8 +29,9 @@ function slab(ring:Point[]) {
 // Only the passage side has three projecting stone courses. Recess the
 // backing on all four edges, clear of the north door's two light boxes.
 function cladding(f:Shop,span:number) {
-  f.block(0,0.518,0.073,span-0.029,1.012,0.019,ink)
-  for(let i=0;i<3;i++) f.block(0,0.272+0.285*i,0.084,span-0.017,0.277,0.009,0x525255)
+  const granite=jrPbr().flamedGranite
+  f.block(0,0.518,0.073,span-0.029,1.012,0.019,0x585c66,granite)
+  for(let i=0;i<3;i++) f.block(0,0.272+0.285*i,0.084,span-0.017,0.277,0.009,0x8c8c90,granite)
   f.block(0,1.014,0.083,span-0.012,0.042,0.018,ink,steel)
   f.block(0,3.127,0.084,span-0.012,0.034,0.018,silver,steel)
 }
@@ -43,8 +47,19 @@ function roomShell(b:Shop) {
   })
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.repeat.set(0.92,0.92)
-  const tile=new T.MeshStandardMaterial({map,roughness:0.28,emissive:0x867968,emissiveIntensity:0.89})
-  const porcelain=new T.MeshStandardMaterial({roughness:0.35,emissive:0x625c50,emissiveIntensity:0.88})
+  const stoneBase=jrPbr().honedMarble
+  const tile=new T.MeshStandardMaterial({
+    map,
+    normalMap:stoneBase.normalMap,
+    roughnessMap:stoneBase.roughnessMap,
+    aoMap:stoneBase.aoMap,
+    metalnessMap:stoneBase.metalnessMap,
+    roughness:0.32,
+    metalness:0.04,
+    side:T.FrontSide,
+  })
+  const porcelain=archPlasterMat()
+  const painted=jrPbr().paintedSteel
   const deck=slab(pharmacyOutline)
   b.block(0,floor,0,1,0.02,1,white,tile,0,0,0,deck)
   b.block(0,h,0,1,0.16,1,cream,porcelain,0,0,0,deck)
@@ -71,8 +86,8 @@ function roomShell(b:Shop) {
     }
   }
   for(const z of [42.223,49.27]) {
-    b.block(45.124,3.992,z,0.513,0.052,0.496,0x847f78)
-    for(let i=-3;i<=3;i++) b.block(45.124,3.96,z+i*0.065,0.487,0.018,0.037,cream)
+    b.block(45.124,3.992,z,0.513,0.052,0.496,0x847f78,painted)
+    for(let i=-3;i<=3;i++) b.block(45.124,3.96,z+i*0.065,0.487,0.018,0.037,cream,painted)
   }
 }
 
@@ -108,12 +123,13 @@ const insurance=print(115,560,(c,w,h)=>{
 // Neither the chair backs nor the safety stripe occupy the slider track.
 function windowPanel(f:Shop,w:number,height:number,fixed:boolean) {
   const z=fixed?-0.067:0
-  f.block(0,height/2,z,w-0.048,height-0.047,0.019,0xb7d5e0,windowGlass)
+  const painted=jrPbr().paintedSteel
+  f.block(0,height/2,z,w-0.048,height-0.047,0.019,ARCH_GLASS_COLOR,archGlass())
   for(const s of [-1,1]) f.block(s*(w/2-0.024),height/2,z,0.048,height,0.053,silver,steel)
   for(const y of [0.072,height-0.035]) f.block(0,y,z,w,0.076,0.058,silver,steel)
   if(fixed) {
-    f.block(0,1.035,z,w-0.089,0.047,0.024,0xe42447)
-    f.block(0,1.076,z,w-0.089,0.01,0.026,white)
+    f.block(0,1.035,z,w-0.089,0.047,0.024,0xe42447,painted)
+    f.block(0,1.076,z,w-0.089,0.01,0.026,white,painted)
   }
 }
 
@@ -139,8 +155,9 @@ function entrances(b:Shop) {
   p.block(0,east.height+0.069,0,span,0.14,0.183,silver,steel)
   p.block(0,2.887,0,span,0.499,0.179,bronze,steel)
   p.stamp(brand,0,2.887,0.097,span-0.074,0.443)
-  p.block(0,0.031,0,east.width,0.009,wall-0.018,ink)
-  for(let i=-7;i<=7;i++) p.block(i*0.154,0.036,0,0.146,0.004,wall-0.03,0x454557)
+  const mat=jrPbr().matteRubber
+  p.block(0,0.031,0,east.width,0.009,wall-0.018,ink,mat)
+  for(let i=-7;i<=7;i++) p.block(i*0.154,0.036,0,0.146,0.004,wall-0.03,0x454557,mat)
   const name=vertical('ココカラファイン',paper,blue)
   for(const r of pharmacyReturns) {
     const f=b.at({...r,yaw:east.yaw}), s=Math.sign(east.z-r.z)
@@ -176,13 +193,15 @@ function waitingRoom(b:Shop) {
   }
   // Medicine drawers face staff. The plain timber return toward the
   // sales floor closes the back of both workstations.
+  const plaster=archPlasterMat()
+  const painted=jrPbr().paintedSteel
   f.block(0,1.092,back+0.124,r.w-0.006,2.126,0.24,oak,wood)
-  f.block(0,1.02,back+0.259,r.w-0.04,1.971,0.044,0xd5cdc1)
+  f.block(0,1.02,back+0.259,r.w-0.04,1.971,0.044,0xd5cdc1,plaster)
   for(let i=0;i<7;i++) for(let j=0;j<7;j++) {
     const x=(i-3)*0.278,y=0.185+j*0.273
-    f.block(x,y,back+0.302,0.271,0.262,0.069,cream)
+    f.block(x,y,back+0.302,0.271,0.262,0.069,cream,painted)
     f.block(x,y+0.055,back+0.346,0.103,0.016,0.026,silver,steel)
-    f.block(x,y-0.031,back+0.339,0.128,0.047,0.006,[0x94bbd0,0xe3a6b1,0xdac079][j%3])
+    f.block(x,y-0.031,back+0.339,0.128,0.047,0.006,[0x94bbd0,0xe3a6b1,0xdac079][j%3],painted)
   }
   f.block(0,2.112,0,r.w,0.09,r.d-0.017,0xbc8455,wood)
   for(let i=0;i<4;i++) f.block(0,2.203+i*0.11,0.196,r.w,0.048,0.073,oak,wood)
@@ -201,12 +220,12 @@ function waitingRoom(b:Shop) {
       terminal(f,x-0.114,1.016,0.524,plaque('お会計','Cashier','#143992',paper,136,76))
     } else {
       f.soft(x-0.034,1.035,0.672,0.303,0.033,0.205,0x5ea6d7,glaze)
-      f.block(x-0.034,1.054,0.673,0.27,0.012,0.177,0x3676b2)
+      f.block(x-0.034,1.054,0.673,0.27,0.012,0.177,0x3676b2,painted)
       f.block(x+0.272,1.134,0.403,0.213,0.228,0.093,white,glaze)
       f.stamp(plaque('お薬手帳','Medication record',paper,blue,132,113),x+0.272,1.139,0.455,0.205,0.178)
     }
   }
-  f.block(0,1.358,0.548,0.026,0.686,0.532,0xd0e3e6,windowGlass)
+  f.block(0,1.358,0.548,0.026,0.686,0.532,ARCH_GLASS_COLOR,archGlass())
   f.block(0,1.358,0.811,0.026,0.697,0.021,silver,steel)
   f.stamp(plaque('処方せん受付 →','Prescriptions',paper,red,253,78),0,1.49,back-0.004,1.056,0.319,pi)
 }
@@ -273,7 +292,7 @@ function shelving(b:Shop,r:PharmacyFixture,yaw:number,sections:[string,string,It
   const span=(w-0.024)/sections.length
   const rows=twoSided?4:6, pitch=(r.h-0.389)/rows
   f.block(0,0.118,0,w-0.035,0.178,d-0.031,bronze,steel)
-  f.block(0,r.h/2,twoSided?0:-d/2+0.029,w-0.02,r.h-0.067,0.044,cream)
+  f.block(0,r.h/2,twoSided?0:-d/2+0.029,w-0.02,r.h-0.067,0.044,cream,archPlasterMat())
   f.block(0,r.h-0.096,0,w-0.013,0.177,d-0.023,oak,wood)
   for(let i=0;i<=sections.length;i++) {
     const x=(i-sections.length/2)*span
@@ -309,14 +328,15 @@ function entranceStock(b:Shop) {
     t.block(s*0.259,0.079,0,0.042,0.092,0.33,ink,steel)
     t.block(s*0.291,0.516,-0.161,0.022,0.891,0.022,silver,steel)
   }
+  const painted=jrPbr().paintedSteel
   t.block(0,0.14,0,0.591,0.041,0.369,silver,steel)
   for(let i=0;i<13;i++) {
-    t.block(0,0.184+i*0.052,0,0.528,0.051,0.338,0x3c424d)
-    t.block(0,0.204+i*0.052,0,0.547,0.012,0.356,0x636979)
+    t.block(0,0.184+i*0.052,0,0.528,0.051,0.338,0x3c424d,painted)
+    t.block(0,0.204+i*0.052,0,0.547,0.012,0.356,0x636979,painted)
   }
   for(const s of [-1,1]) {
-    t.block(s*0.266,0.911,0,0.022,0.151,0.347,0x464c55)
-    t.block(0,0.911,s*0.16,0.521,0.151,0.024,0x464c55)
+    t.block(s*0.266,0.911,0,0.022,0.151,0.347,0x464c55,painted)
+    t.block(0,0.911,s*0.16,0.521,0.151,0.024,0x464c55,painted)
   }
   // Two narrow wire bins on wheels, just inside the red light box.
   const pair=b.at({...sale,yaw:-side})
@@ -330,7 +350,7 @@ function entranceStock(b:Shop) {
     }
     for(let j=0;j<4;j++) {
       const y=0.196+j*0.365, item=s<0?hygiene[0]:health[(j+2)%health.length]
-      u.block(0,y-0.009,0,0.512,0.021,0.342,cream)
+      u.block(0,y-0.009,0,0.512,0.021,0.342,cream,painted)
       for(const k of [-1,0,1]) {
         carton(u,k*0.156,y,0.137,0.145,0.264-0.018*Math.abs(k),item)
         carton(rear,k*0.156,y,0.139,0.146,0.286,item)

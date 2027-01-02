@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { inRing, localPoint, onRamp, type Point, type Pos } from '../../../../core/world.ts'
 import {
   balconyFloor,
@@ -12,32 +12,58 @@ import {
   terraceFloor,
   trunks,
 } from './hanshinLayout.ts'
-import { HANSHIN_2F_CEIL_CUTS } from './hanshinUpperCore.ts'
+import { HANSHIN_2F_CEIL_CUTS, HANSHIN_EAST_LIFT, type Box2D } from './hanshinUpperCore.ts'
 import { hanshinTower } from './hanshinTower.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { ramps } from '../../layout.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
-import { drawPortalThreshold } from '../../station/portalKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 
 const pi = Math.PI,
   metal = 0xb6b6b0,
   bronze = 0xa67a42,
   wood = 0xaa7449,
   ivory = 0xe9e4d7
-const body = new T.MeshStandardMaterial({ emissive: 0x473327, roughness: 0.62 })
 const black = 0x332a25
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 18)
 const lantern = new T.CylinderGeometry(0.36, 0.5, 1, 24)
-const plate = new T.MeshStandardMaterial({ emissive: 0x3b322b, roughness: 0.65, side: T.DoubleSide })
+const ownedGeos: T.BufferGeometry[] = []
+
+onResetArt(() => {
+  for (const g of ownedGeos) g.dispose()
+  ownedGeos.length = 0
+})
+
+function makeDownCeilingGeo(ring: readonly Point[], holes: readonly Box2D[], tileMeters = 3.0): T.ShapeGeometry {
+  const shape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, z)))
+  for (const h of holes) {
+    shape.holes.push(
+      new T.Path([
+        new T.Vector2(h.x0, h.z0),
+        new T.Vector2(h.x1, h.z0),
+        new T.Vector2(h.x1, h.z1),
+        new T.Vector2(h.x0, h.z1),
+      ]),
+    )
+  }
+  const geo = new T.ShapeGeometry(shape)
+  const uv = geo.getAttribute('uv') as T.BufferAttribute
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tileMeters, uv.getY(i) / tileMeters)
+  uv.needsUpdate = true
+  ownedGeos.push(geo)
+  return geo
+}
 
 function entrances(parent: T.Group) {
   const b = new Batch(parent),
     detail = new Batch(parent)
-  const pane = glass.clone()
-  pane.opacity = 0.189
-  pane.side = T.FrontSide
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const { x, z, y, length: w, yaw, open } of hanshinFronts) {
     const part = (
       u: number,
@@ -53,7 +79,7 @@ function entrances(parent: T.Group) {
       const [a, v] = localPoint(x, z, yaw, u, depth)
       dst.block(a, y + h, v, W, H, D, c, m, yaw)
     }
-    part(0, 5.479, 0.15, w + 0.16, 0.92, 1.02, 0xa27a45, body)
+    part(0, 5.479, 0.15, w + 0.16, 0.92, 1.02, 0xc8a472, pbr.champagneLimestone)
     part(0, 5.04, 0.65, w + 0.097, 0.068, 0.141, warm, glow)
     part(0, 5.713, 0.67, w + 0.153, 0.139, 0.121, 0x6b502c, steel)
     if (open) {
@@ -77,7 +103,7 @@ function entrances(parent: T.Group) {
           south ? 'Hanshin South Terrace' : 'Hanshin Umeda entrance',
         ),
       )
-      part(0, 4.386, 0, w, 1.3, 0.435, 0x1b3125)
+      part(0, 4.386, 0, w, 1.3, 0.435, 0x1b3125, plaster)
       part(0, 3.715, 0.119, w, 0.102, 0.967, metal, steel)
       part(0, 3.615, 0.319, w, 0.06, 0.148, 0xfff0c6, glow)
       drawPortalThreshold(b, {
@@ -98,7 +124,7 @@ function entrances(parent: T.Group) {
       })
       continue
     }
-    part(0, 2.489, 0, w, 5.018, 0.066, 0x99b3b7, pane)
+    part(0, 2.489, 0, w, 5.018, 0.066, ARCH_GLASS_COLOR, pane)
     for (const h of [0.165, 1.11, 3.624])
       part(0, h, 0, w, h === 0.165 ? 0.31 : 0.086, 0.184, h === 0.165 ? black : bronze, steel)
     const sections = Math.max(1, Math.ceil(w / 1.849))
@@ -124,11 +150,11 @@ function entrances(parent: T.Group) {
     }
   }
   for (const [x, z] of piers) {
-    b.block(x, 5.857, z, 0.919, 11.73, 0.919, 0xcaba9d, body, 0, 0, 0, drum)
     for (const y of [0, 6]) {
+      b.block(x, y + 2.57, z, 0.919, 4.58, 0.919, 0xe8dcc8, pbr.travertine, 0, 0, 0, drum)
       b.pipe(x, y + 0.027, z, x, y + 0.287, z, 0.947, bronze, steel)
-      b.pipe(x, y + 4.833, z, x, y + 5.06, z, 1.018, 0x664b2b, steel)
-      b.pipe(x, y + 4.946, z, x, y + 5.025, z, 1.032, warm, glow)
+      b.pipe(x, y + 4.833, z, x, y + 5.01, z, 1.018, 0x664b2b, steel)
+      b.pipe(x, y + 4.925, z, x, y + 4.995, z, 1.032, warm, glow)
       contact(b, x, y + 0.01, z, 3.15, 3.15)
     }
   }
@@ -137,14 +163,14 @@ function entrances(parent: T.Group) {
     if (i === 0 || i === 1) continue
     for (const y of [0, 6]) {
       if (y === 6 && z > 326) continue
-      b.block(x, y + 2.76, z, 4.298, 5.611, 2.995, 0x54473d)
+      b.block(x, y + 2.5, z, 4.298, 5.0, 2.995, 0x766658, pbr.travertine)
       for (const d of [-1, 1]) {
         b.block(x, y + 1.377, z + d * 1.551, 2.845, 2.754, 0.084, 0xbb9b65, steel)
         for (const dir of [-1, 1])
           b.block(x + dir * 0.652, y + 1.32, z + d * 1.608, 1.284, 2.62, 0.039, metal, steel)
-        b.block(x + 1.576, y + 1.24, z + d * 1.576, 0.169, 0.631, 0.118, black)
+        b.block(x + 1.576, y + 1.24, z + d * 1.576, 0.169, 0.631, 0.118, black, steel)
         b.block(x + 1.576, y + 1.221, z + d * 1.642, 0.091, 0.057, 0.012, warm, glow)
-        b.block(x, y + 2.93, z + d * 1.56, 1.041, 0.172, 0.112, 0x282623)
+        b.block(x, y + 2.93, z + d * 1.56, 1.041, 0.172, 0.112, 0x282623, steel)
         b.wall(
           x,
           y + 3.453,
@@ -175,41 +201,127 @@ function entrances(parent: T.Group) {
 
 function ceiling(g: T.Group, ring: Point[], y: number, style: number) {
   const b = new Batch(g)
-  if (y === 6) {
-    const roofShape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)))
-    for (const cut of HANSHIN_2F_CEIL_CUTS) {
-      roofShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
-    }
-    const roof = new T.ShapeGeometry(roofShape)
-    b.block(0, 11.33, 0, 1, 1, 1, 0xe9dbc9, plate, 0, -pi / 2, 0, roof)
-  }
+  const pbr = oscRetailPbr()
+  const ceilY = y + 5.02
   const exits = ramps.filter((r) => r.from.y === y && r.to.y > y)
-  const cutBoxes =
-    y === 6
-      ? HANSHIN_2F_CEIL_CUTS.map((cut) => ({
-          x0: Math.min(...cut.map((q) => q[0])) - 1.65,
-          x1: Math.max(...cut.map((q) => q[0])) + 1.65,
-          z0: Math.min(...cut.map((q) => q[1])) - 2.15,
-          z1: Math.max(...cut.map((q) => q[1])) + 2.15,
-        }))
-      : []
+
+  // Single continuous FrontSide architectural PBR ceiling per floor (eliminates the
+  // former 2F quadruple ceiling sandwich) with exact escalator & glass-lift cutouts
+  // and crisp addWellCollar plenum seals extending cleanly to the next floor slab.
+  const wellBoxes: Box2D[] = []
+  if (y === 6) {
+    for (const cut of HANSHIN_2F_CEIL_CUTS) {
+      wellBoxes.push({
+        x0: Math.min(...cut.map((q) => q[0])),
+        x1: Math.max(...cut.map((q) => q[0])),
+        z0: Math.min(...cut.map((q) => q[1])),
+        z1: Math.max(...cut.map((q) => q[1])),
+      })
+    }
+  } else {
+    for (const r of exits) {
+      const mx = (r.from.x + r.to.x) * 0.5
+      const mz = (r.from.z + r.to.z) * 0.5
+      if (!inRing(ring, mx, mz)) continue
+      const isHoriz = Math.abs(r.dx) >= Math.abs(r.dz)
+      const box: Box2D = isHoriz
+        ? {
+            x0: Math.min(r.from.x, r.to.x) - 0.48,
+            x1: Math.max(r.from.x, r.to.x) + 0.48,
+            z0: mz - r.w - 0.24,
+            z1: mz + r.w + 0.24,
+          }
+        : {
+            x0: mx - r.w - 0.24,
+            x1: mx + r.w + 0.24,
+            z0: Math.min(r.from.z, r.to.z) - 0.48,
+            z1: Math.max(r.from.z, r.to.z) + 0.48,
+          }
+      if (
+        inRing(ring, box.x0, box.z0) &&
+        inRing(ring, box.x1, box.z0) &&
+        inRing(ring, box.x1, box.z1) &&
+        inRing(ring, box.x0, box.z1)
+      ) {
+        wellBoxes.push(box)
+      }
+    }
+  }
+
+  const ceilingHoles: Box2D[] = [...wellBoxes]
+  const eastLiftHole: Box2D = {
+    x0: HANSHIN_EAST_LIFT.x - HANSHIN_EAST_LIFT.width / 2 - 0.04,
+    x1: HANSHIN_EAST_LIFT.x + HANSHIN_EAST_LIFT.width / 2 + 0.04,
+    z0: HANSHIN_EAST_LIFT.z - HANSHIN_EAST_LIFT.depth / 2 - 0.04,
+    z1: HANSHIN_EAST_LIFT.z + HANSHIN_EAST_LIFT.depth / 2 + 0.04,
+  }
+  if (
+    inRing(ring, eastLiftHole.x0, eastLiftHole.z0) &&
+    inRing(ring, eastLiftHole.x1, eastLiftHole.z0) &&
+    inRing(ring, eastLiftHole.x1, eastLiftHole.z1) &&
+    inRing(ring, eastLiftHole.x0, eastLiftHole.z1)
+  ) {
+    ceilingHoles.push(eastLiftHole)
+  }
+
+  const ceilGeo = makeDownCeilingGeo(ring, ceilingHoles, 3.2)
+  b.block(
+    0,
+    ceilY,
+    0,
+    1,
+    1,
+    1,
+    style ? 0xeae0d2 : 0xf6f1e6,
+    style ? pbr.champagneLimestone : pbr.matteWhiteCeiling,
+    0,
+    pi / 2,
+    0,
+    ceilGeo,
+  )
+
+  for (const box of wellBoxes) {
+    addWellCollar(b, {
+      x0: box.x0,
+      x1: box.x1,
+      z0: box.z0,
+      z1: box.z1,
+      yLo: ceilY - 0.02,
+      yHi: y + 6.018,
+      thickness: 0.09,
+      outset: 0.024,
+      wallColor: style ? 0xe6d6bc : 0xebe2d2,
+      trimColor: 0x9f815c,
+      wallMaterial: style ? pbr.warmOak : pbr.travertine,
+      trimMaterial: pbr.brushedBronze,
+    })
+  }
+
+  const cutBoxes = ceilingHoles.map((box) => ({
+    x0: box.x0 - 1.65,
+    x1: box.x1 + 1.65,
+    z0: box.z0 - 2.15,
+    z1: box.z1 + 2.15,
+  }))
   const xs = ring.map((q) => q[0]),
     zs = ring.map((q) => q[1])
   for (let x = Math.min(...xs) + 1.5; x < Math.max(...xs); x += 3.146)
     for (let z = Math.min(...zs) + 2.16; z < Math.max(...zs); z += 4.225) {
       if (
         !inRing(ring, x, z) ||
+        !inRing(ring, x + 1.55, z - 2.05) ||
+        !inRing(ring, x + 1.55, z + 2.05) ||
+        !inRing(ring, x - 0.85, z - 2.05) ||
+        !inRing(ring, x - 0.85, z + 2.05) ||
         exits.some((r) => onRamp(r, x, z, 2.99)) ||
         cutBoxes.some((box) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1)
       )
         continue
-      const h = y + 5.02
-      b.block(x, h, z, 3.128, 0.172, 4.207, style ? 0xcabcac : 0xe7decb, body)
-      b.block(x + 1.542, h - 0.135, z, 0.056, 0.167, 4.218, bronze, steel)
-      if (style) b.block(x - 0.762, h - 0.103, z, 0.138, 0.073, 3.789, 0xffedcc, glow)
+      b.block(x + 1.542, ceilY - 0.075, z, 0.056, 0.14, 4.18, bronze, steel)
+      if (style) b.block(x - 0.762, ceilY - 0.045, z, 0.138, 0.07, 3.789, 0xffedcc, glow)
       for (const s of [-1, 1]) {
-        b.block(x + 0.51, h - 0.132, z + s * 1.37, 0.38, 0.081, 0.38, 0x584833, steel, 0, 0, 0, drum)
-        b.block(x + 0.51, h - 0.192, z + s * 1.37, 0.287, 0.062, 0.287, 0xfff3d1, glow, 0, 0, 0, drum)
+        b.block(x + 0.51, ceilY - 0.052, z + s * 1.37, 0.38, 0.08, 0.38, 0x584833, steel, 0, 0, 0, drum)
+        b.block(x + 0.51, ceilY - 0.112, z + s * 1.37, 0.287, 0.045, 0.287, 0xfff3d1, glow, 0, 0, 0, drum)
       }
     }
   b.finish(101)
@@ -219,17 +331,19 @@ function islands(parent: T.Group, y: number) {
   const b = new Batch(parent),
     stock = new Batch(parent),
     rand = random(7119 + y)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   const local = counters.filter((c) => c.y === y)
   const colors = [0xeed1b2, 0xcd936a, 0x8e2a25, 0x963c55, 0xded695, 0xf1e6d3]
-  const glassCase = glass.clone()
-  glassCase.opacity = 0.148
+  const glassCase = pbr.clearGlass
   for (const [i, { x, z, w }] of local.entries()) {
     const beauty = y === 6 && x > 120
-    const trim = y === 0 ? wood : beauty ? black : bronze
-    b.block(x, y + 0.511, z, w - 0.119, 1.024, 2.24, trim)
+    const trimMat = y === 0 ? pbr.warmOak : beauty ? pbr.darkCharcoalFrame : pbr.walnut
+    const trimTint = y === 0 ? 0xf0d6b4 : beauty ? 0xffffff : 0xd2b086
+    b.block(x, y + 0.511, z, w - 0.119, 1.024, 2.24, trimTint, trimMat)
     b.block(x, y + 0.147, z, w, 0.214, 2.38, black, steel)
-    b.block(x, y + 1.021, z, w, 0.1, 2.382, ivory, body)
-    b.block(x, y + 1.318, z, w - 0.103, 0.519, 2.332, 0xa7cade, glassCase)
+    b.block(x, y + 1.021, z, w, 0.1, 2.382, ivory, pbr.champagneLimestone)
+    b.block(x, y + 1.318, z, w - 0.103, 0.519, 2.332, 0xffffff, glassCase)
     b.block(x, y + 1.591, z, w, 0.045, 2.398, metal, steel)
     for (const d of [-1, 1]) {
       b.block(x, y + 0.917, z + d * 1.136, w - 0.031, 0.046, 0.04, 0xfac880, glow)
@@ -239,7 +353,7 @@ function islands(parent: T.Group, y: number) {
       const n = Math.ceil(w / 0.67)
       for (let j = 0; j < n; j++) {
         const u = x + w * ((j + 0.5) / n - 0.5)
-        stock.block(u, y + 1.081, z + d * 0.661, w / n - 0.06, 0.043, 0.826, y === 0 ? 0xe0ccb2 : 0x362b29)
+        stock.block(u, y + 1.081, z + d * 0.661, w / n - 0.06, 0.043, 0.826, y === 0 ? 0xe8d8c2 : 0x362b29, plaster)
         for (let k = 0; k < 3; k++) {
           const v = z + d * (0.375 + 0.251 * k)
           if (beauty) {
@@ -252,7 +366,7 @@ function islands(parent: T.Group, y: number) {
                 0.212,
                 0.087,
                 a === 1 ? 0x212428 : 0xf1ccb3,
-                body,
+                plaster,
                 0,
                 0,
                 0,
@@ -261,7 +375,7 @@ function islands(parent: T.Group, y: number) {
               stock.block(u + 0.102 * a, y + 1.347, v, 0.091, 0.071, 0.092, bronze, steel)
             }
           } else if (y === 6) {
-            stock.block(u, y + 1.192, v, 0.272, 0.184, 0.149, 0x3c3432)
+            stock.block(u, y + 1.192, v, 0.272, 0.184, 0.149, 0x3c3432, plaster)
             stock.block(
               u,
               y + 1.232,
@@ -280,8 +394,8 @@ function islands(parent: T.Group, y: number) {
             for (const a of [-1, 1]) {
               const ink = colors[(i + j + Math.floor(k / 2)) % colors.length]
               const c = i % 2 ? drum : undefined
-              stock.block(u + a * 0.135, y + 1.219, v, 0.229, 0.226, 0.214, ink, body, 0, 0, 0, c)
-              stock.block(u + a * 0.135, y + 1.335, v, 0.201, 0.016, 0.197, 0xffebc7, body, 0, 0, 0, c)
+              stock.block(u + a * 0.135, y + 1.219, v, 0.229, 0.226, 0.214, ink, plaster, 0, 0, 0, c)
+              stock.block(u + a * 0.135, y + 1.335, v, 0.201, 0.016, 0.197, 0xffebc7, plaster, 0, 0, 0, c)
               stock.dot(
                 u + a * 0.135,
                 y + 1.37,
@@ -296,16 +410,16 @@ function islands(parent: T.Group, y: number) {
             }
           }
         }
-        if (j % 2 === 0) stock.block(u, y + 1.164, z + d * 1.091, 0.319, 0.153, 0.022, 0xf3e8d2)
+        if (j % 2 === 0) stock.block(u, y + 1.164, z + d * 1.091, 0.319, 0.153, 0.022, 0xf3e8d2, plaster)
       }
     }
     if (y === 0 && i < 4) {
       // Permanent food-event canopy with no particular fair or date.
       for (const s of [-1, 1])
         b.pipe(x + s * w * 0.474, y, z, x + s * w * 0.474, y + 3.645, z, 0.121, 0x69462c, steel)
-      b.block(x, y + 3.68, z, w + 0.08, 0.16, 2.42, wood)
+      b.block(x, y + 3.68, z, w + 0.08, 0.16, 2.42, 0xf0d6b4, pbr.warmOak)
       for (let j = 0; j < 24; j++)
-        b.block(x + ((j - 11.5) * w) / 24, y + 3.6, z, 0.093, 0.131, 2.571, 0x583523)
+        b.block(x + ((j - 11.5) * w) / 24, y + 3.6, z, 0.093, 0.131, 2.571, 0xc8a47c, pbr.walnut)
       for (const d of [-1, 1])
         b.wall(
           x,
@@ -355,9 +469,10 @@ function crossing(g: T.Group, scene: T.Scene) {
       b.block(u, 0.016, v, 4.203, 0.033, 0.409, 0xe5e4da, solid, angle)
     }
   }
+  const soffitMat = archPlasterMat()
   for (let i = 0; i < 10; i++) {
     const x = 122.7 + i * 3.21
-    b.block(x, 5.543, 250.4, 3.168, 0.41, 20.43, 0xa39b92)
+    b.block(x, 5.543, 250.4, 3.168, 0.41, 20.43, 0xc8c0b6, soffitMat)
     b.block(x, 5.296, 250.4, 0.112, 0.181, 20.23, 0x4d4843, steel)
     for (let j = -1; j <= 1; j++) b.block(x - 1, 5.279, 250.4 + j * 6.347, 0.136, 0.071, 4.771, white, glow)
   }

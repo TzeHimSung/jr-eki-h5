@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
-import { pi, side, Shop, print, windowGlass, wood } from '../interiors/interiorArt.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { pi, side, Shop, print, wood } from '../interiors/interiorArt.ts'
 import { showCabinets, restSeat, wallFlowers } from './sunLayout.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import type { Pos } from '../../../../core/world.ts'
@@ -198,14 +201,15 @@ function restArea(hall: Shop) {
     b.pipe(x * 0.5, 0.962, z * 0.5, u, h, v, 0.043, 0x7a5433)
     crown(b, u, h, v, 0.494, 23)
   }
+  const pbr = oscRetailPbr()
   for (const z of wallFlowers) {
     const s = hall.at({ x: 50.83, z, yaw: -side })
-    s.block(0, 0.427, 0, 3.934, 0.843, 0.584, 0xead9b6)
+    s.block(0, 0.427, 0, 3.934, 0.843, 0.584, 0xead9b6, pbr.champagneLimestone)
     s.block(0, 0.273, 0.291, 3.918, 0.044, 0.018, warm, glow)
     for (let i = 0; i < 5; i++) {
       const x = 1.561 - i * 0.782,
         h = 1.746 + 0.238 * Math.sin(2.78 * i)
-      s.block(x, h, -0.014, 0.739, 0.217, 0.425, 0xe2d1b7)
+      s.block(x, h, -0.014, 0.739, 0.217, 0.425, 0xe2d1b7, pbr.champagneLimestone)
       s.block(x, h - 0.156, -0.021, 0.581, 0.042, 0.308, 0xffebba, glow)
       for (const y of [1.013, h + 0.181]) {
         crown(s, x, y, 0, 0.286, 14)
@@ -225,21 +229,23 @@ function restArea(hall: Shop) {
   }
 }
 function galleryCabinets(b: Shop) {
+  const pbr = oscRetailPbr()
+  const pane = archGlass()
   for (const spec of showCabinets) {
     const s = b.at(spec),
       { w, d, seat } = spec
     if (seat) {
-      s.block(0, 0.947, -d / 2 + 0.202, w, 1.89, 0.401, onyx)
-      s.block(0, 0.229, 0.111, w, 0.461, 0.791, onyx)
+      s.block(0, 0.947, -d / 2 + 0.202, w, 1.89, 0.401, onyx, pbr.darkCharcoalFrame)
+      s.block(0, 0.229, 0.111, w, 0.461, 0.791, onyx, pbr.darkCharcoalFrame)
       s.soft(0, 0.47, 0.178, w - 1.17, 0.095, 0.711, ember)
       for (const i of [-1, 0, 1]) {
         const x = (i * (w - 1.2)) / 3
         s.block(x, 1.644, -0.192, 1.012, 0.429, 0.036, 0xffdeb0, glow)
         for (let k = 0; k < 3; k++) miniature(s, x + 0.299 * (k - 1), 1.641, -0.017, 0.84, 4 + i * 3 + k)
-        s.block(x, 1.645, 0.136, 1.028, 0.433, 0.017, 0xf8f2df, windowGlass)
+        s.block(x, 1.645, 0.136, 1.028, 0.433, 0.017, ARCH_GLASS_COLOR, pane)
       }
       for (const d of [-1, 1]) {
-        s.block((d * (w - 0.578)) / 2, 0.683, 0.072, 0.582, 1.37, 0.894, onyx)
+        s.block((d * (w - 0.578)) / 2, 0.683, 0.072, 0.582, 1.37, 0.894, onyx, pbr.darkCharcoalFrame)
         s.stamp(star, (d * (w - 0.578)) / 2, 1.066, 0.525, 0.573, 0.573)
         miniature(s, (d * (w - 0.578)) / 2, 1.062, 0.538, 0.82, d + 1)
       }
@@ -247,7 +253,7 @@ function galleryCabinets(b: Shop) {
       for (let i = 0; i < 5; i++) {
         const x = ((i - 2) * w) / 5
         s.stamp(i % 2 ? star : wrap, x, 1.261, -0.306, 0.572, 0.574, pi)
-        s.block(x, 0.908, -0.095, w / 5 - 0.035, 1.826, d - 0.199, onyx)
+        s.block(x, 0.908, -0.095, w / 5 - 0.035, 1.826, d - 0.199, onyx, pbr.darkCharcoalFrame)
         const h = i % 2 ? 1.425 : 1.498
         if (i % 2 === 1) {
           s.stamp(star, x, h, 0.121, 0.648, 0.648)
@@ -255,7 +261,7 @@ function galleryCabinets(b: Shop) {
         } else {
           s.block(x, h, 0.126, 0.578, 0.562, 0.026, warm, glow)
           miniature(s, x, h - 0.023, 0.224, 1.228, i)
-          s.block(x, h, 0.316, 0.602, 0.572, 0.022, 0xe3eef0, windowGlass)
+          s.block(x, h, 0.316, 0.602, 0.572, 0.022, ARCH_GLASS_COLOR, pane)
         }
         s.stamp(i % 2 ? star : wrap, x, 0.811, 0.127, 0.608, 0.579)
       }
@@ -266,12 +272,14 @@ function galleryCabinets(b: Shop) {
 function lobby(g: T.Group, y: number, led: T.Material) {
   const h = y === 56 ? 3.54 : y === 65 ? 4.28 : 3.76
   const b = new Shop(g)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   const ground = y === 0,
     width = ground ? 5.91 : 11.638
   const axis = b.at({ x: 53.865, z: ground ? 68.41 : 68.081, yaw: -side })
   if (!ground) {
     const depth = y === 65 ? 4.205 : 3.345
-    axis.block(0, h / 2, -depth / 2, width, h, depth, onyx)
+    axis.block(0, h / 2, -depth / 2, width, h, depth, onyx, pbr.darkCharcoalFrame)
     b.block(
       y === 65 ? 52.655 : 52.225,
       h / 2,
@@ -280,6 +288,7 @@ function lobby(g: T.Group, y: number, led: T.Material) {
       h,
       y === 65 ? 0.598 : 1.758,
       onyx,
+      pbr.darkCharcoalFrame,
     )
     b.stamp(wrap, 50.54, 1.956, 62.183, 5.839, 2.314, pi)
     if (y === 56) {
@@ -290,7 +299,7 @@ function lobby(g: T.Group, y: number, led: T.Material) {
       axis.stamp(wrap, 5.57, 1.723, 0.006, 0.484, 2.681)
     }
     const cap = h - 0.139
-    b.block(50.303, cap, 68.952, 7.084, 0.091, 7.278, y === 65 ? 0x282425 : 0xe8dcce)
+    b.block(50.303, cap, 68.952, 7.084, 0.091, 7.278, y === 65 ? 0x282425 : 0xe8dcce, plaster)
     // Specular leaf-shaped mirror insets sit flush with the ceiling tray.
     for (const x of [48.039, 51.671]) {
       for (const z of [67.43, 70.26])
@@ -314,7 +323,7 @@ function lobby(g: T.Group, y: number, led: T.Material) {
         b.round(x, cap - 0.062, 65.874 + 1.23 * i, 0.163, 0.052, warm, glow)
       }
   } else {
-    axis.block(0, h * 0.5, -0.064, width, h, 0.129, onyx)
+    axis.block(0, h * 0.5, -0.064, width, h, 0.129, onyx, pbr.darkCharcoalFrame)
     for (let i = -1; i <= 1; i++) {
       b.round(50.45 + i * 1.047, 0.015, 69.016 - i * 0.591, 0.91, 0.013, ember)
       b.stamp(decals[i + 1], 50.45 + i * 1.047, 0.024, 69.016 - i * 0.591, 0.71, 0.71, 0, -side)
@@ -351,7 +360,7 @@ function eastWall(g: T.Group, video: T.Material) {
   const { mat, shrubbery } = greeneryKit(g)
   for (let k = 0; k < 10; k++) {
     const h = 0.322 + k * 0.808
-    b.block(x, h, z, 10.641, 0.17, 0.346, silver)
+    b.block(x, h, z, 10.641, 0.17, 0.346, silver, oscRetailPbr().brushedAluminum)
     b.block(x, h - 0.03, z + 0.168, 10.616, 0.036, 0.032, 0xffdfb1, glow)
     for (let i = 0; i < 39; i++) {
       const leaf = 0.27 + rng() * 0.176

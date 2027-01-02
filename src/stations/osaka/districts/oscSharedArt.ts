@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, label, onResetArt, random, steel } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, label, onResetArt, random, steel } from '../../../core/art.ts'
 import { printedAtlas } from '../../../core/printedTexture.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
@@ -84,9 +84,9 @@ export function oscFloorVisibility(opts: OscFloorVisibilityOpts): OscFloorVisibi
   const maxZ = Math.max(opts.z0, opts.z1)
   const floorY = opts.floorY
   const pad = opts.pad ?? 65
-  const dy = opts.dy ?? 4.8
+  const dy = opts.dy ?? 6.8
   const detailPad = opts.detailPad ?? 45
-  const detailDy = opts.detailDy ?? 3.6
+  const detailDy = opts.detailDy ?? 4.2
   const atriumPad = opts.atriumPad ?? 160
   const atriumMinY = opts.atriumMinY ?? 0
 
@@ -610,208 +610,224 @@ export interface OscRetailPbrPalette {
 
 let cachedPbr: OscRetailPbrPalette | null = null
 
-function makeWoodTexture(seed: number, baseHex: string, streakRgba: string, highlightRgba: string) {
-  const rng = random(seed)
-  const tex = canvas(256, 256, (c) => {
-    c.fillStyle = baseHex
-    c.fillRect(0, 0, 256, 256)
-    for (let i = 0; i < 120; i++) {
-      const y = (i / 120) * 256
-      c.strokeStyle = i % 4 === 0 ? highlightRgba : streakRgba
-      c.lineWidth = 1 + rng() * 2.2
-      c.beginPath()
-      c.moveTo(0, y)
-      const wave = (rng() - 0.5) * 6
-      c.bezierCurveTo(85, y + wave, 170, y - wave, 256, y)
-      c.stroke()
-    }
-  })
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  return tex
+const OSC_PBR_SIZE = 256
+const OSC_TAU = Math.PI * 2
+const oscRng = random(20261209)
+const oscLattice = Float32Array.from({ length: OSC_PBR_SIZE * OSC_PBR_SIZE }, () => oscRng() - 0.5)
+
+function oscNoise(u: number, v: number, nx: number, ny = nx): number {
+  const x = (u - Math.floor(u)) * nx
+  const y = (v - Math.floor(v)) * ny
+  const i = Math.floor(x)
+  const j = Math.floor(y)
+  const right = (i + 1) % nx
+  const below = ((j + 1) % ny) * OSC_PBR_SIZE
+  const a = x - i
+  const b = y - j
+  const s = a * a * (3 - 2 * a)
+  const t = b * b * (3 - 2 * b)
+  return (
+    (oscLattice[j * OSC_PBR_SIZE + i] * (1 - s) + oscLattice[j * OSC_PBR_SIZE + right] * s) * (1 - t) +
+    (oscLattice[below + i] * (1 - s) + oscLattice[below + right] * s) * t
+  )
 }
 
-function makeStoneTexture(seed: number, baseHex: string, veinRgba: string, speckRgba: string, banded: boolean) {
-  const rng = random(seed)
-  const tex = canvas(256, 256, (c) => {
-    c.fillStyle = baseHex
-    c.fillRect(0, 0, 256, 256)
-    if (banded) {
-      for (let y = 0; y < 256; y += 6) {
-        c.fillStyle = y % 12 === 0 ? veinRgba : speckRgba
-        c.fillRect(0, y, 256, 1 + rng() * 2.4)
-      }
-    } else {
-      for (let i = 0; i < 28; i++) {
-        c.strokeStyle = veinRgba
-        c.lineWidth = 1 + rng() * 2.5
-        const sy = rng() * 256
-        c.beginPath()
-        c.moveTo(0, sy)
-        c.bezierCurveTo(90, sy + (rng() - 0.5) * 40, 170, sy + (rng() - 0.5) * 40, 256, sy + (rng() - 0.5) * 24)
-        c.stroke()
-      }
-    }
-    c.fillStyle = speckRgba
-    for (let i = 0; i < 420; i++) {
-      c.fillRect(rng() * 256, rng() * 256, 1.5 + rng() * 2, 1.5 + rng() * 2)
-    }
-    // Subtle 2x2 architectural ashlar joint lines
-    c.fillStyle = 'rgba(110, 102, 92, 0.22)'
-    c.fillRect(0, 127, 256, 1.5)
-    c.fillRect(127, 0, 1.5, 256)
-  })
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  return tex
+function oscSeam(x: number, width: number): number {
+  return Math.max(0, 1 - Math.abs(x - Math.round(x)) / width)
 }
 
-function makeBrushedMetalTexture(seed: number, baseHex: string, lineDark: string, lineLight: string) {
-  const rng = random(seed)
-  const tex = canvas(128, 128, (c) => {
-    c.fillStyle = baseHex
-    c.fillRect(0, 0, 128, 128)
-    for (let y = 0; y < 128; y += 2) {
-      c.fillStyle = rng() < 0.5 ? lineDark : lineLight
-      c.fillRect(0, y, 128, 1)
+type OscRelief = (
+  u: number,
+  v: number,
+  grit: number,
+) => [r: number, g: number, b: number, heightMm: number, roughness: number, ao?: number]
+
+function makeOscPbrMaterial(
+  name: string,
+  meters: number,
+  roughness: number,
+  metalness: number,
+  sample: OscRelief,
+  emissiveHex = 0x000000,
+  emissiveIntensity = 0,
+): T.MeshStandardMaterial {
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(OSC_PBR_SIZE, OSC_PBR_SIZE)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(OSC_PBR_SIZE, OSC_PBR_SIZE)
+    const arm = c.createImageData(OSC_PBR_SIZE, OSC_PBR_SIZE)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(OSC_PBR_SIZE * OSC_PBR_SIZE)
+    for (let y = 0; y < OSC_PBR_SIZE; y++) {
+      for (let x = 0; x < OSC_PBR_SIZE; x++) {
+        const i = y * OSC_PBR_SIZE + x
+        const k = i * 4
+        const [r, g, b, mm, rough, ao = 1] = sample(
+          (x + 0.5) / OSC_PBR_SIZE,
+          (y + 0.5) / OSC_PBR_SIZE,
+          oscLattice[i],
+        )
+        rgb[k] = Math.max(0, Math.min(255, r))
+        rgb[k + 1] = Math.max(0, Math.min(255, g))
+        rgb[k + 2] = Math.max(0, Math.min(255, b))
+        height[i] = mm
+        packed[k] = Math.max(0, Math.min(255, 255 * ao))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
     }
+    const slope = OSC_PBR_SIZE / (2000 * meters)
+    for (let y = 0; y < OSC_PBR_SIZE; y++) {
+      const row = y * OSC_PBR_SIZE
+      const above = ((y + OSC_PBR_SIZE - 1) % OSC_PBR_SIZE) * OSC_PBR_SIZE
+      const below = ((y + 1) % OSC_PBR_SIZE) * OSC_PBR_SIZE
+      for (let x = 0; x < OSC_PBR_SIZE; x++) {
+        const k = (row + x) * 4
+        const dx =
+          (height[row + ((x + OSC_PBR_SIZE - 1) % OSC_PBR_SIZE)] - height[row + ((x + 1) % OSC_PBR_SIZE)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
+    }
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(OSC_PBR_SIZE, OSC_PBR_SIZE, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+
+  const mat = new T.MeshStandardMaterial({
+    name,
+    map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness,
+    metalness,
+    emissive: emissiveHex,
+    emissiveIntensity,
+    side: T.FrontSide,
   })
-  tex.wrapS = tex.wrapT = T.RepeatWrapping
-  return tex
+  applyInstancedWorldUv(mat, meters)
+  return mat
+}
+
+const oscWarmOakRelief: OscRelief = (u, v, grit) => {
+  const board = v * 10
+  const groove = oscSeam(board, 0.05)
+  const bend = oscNoise(u, v, 3, 9) + 0.2 * oscNoise(u, v, 8, 24)
+  const rings = Math.sin(OSC_TAU * (v * 38 + bend * 1.3))
+  const pore = oscNoise(u, v + bend * 0.01, 18, 148)
+  const g = 8 * rings + 16 * pore + 7 * grit + 18 * oscLattice[Math.floor(board) * 7] - 38 * groove
+  return [200 + g, 156 + g * 0.92, 108 + g * 0.78, 0.42 * pore + 0.16 * rings - 2.4 * groove, 0.94 - 0.05 * rings + 0.05 * groove, 1 - 0.24 * groove]
+}
+
+const oscWalnutRelief: OscRelief = (u, v, grit) => {
+  const board = v * 10
+  const groove = oscSeam(board, 0.05)
+  const bend = oscNoise(u, v, 3, 8) + 0.18 * oscNoise(u, v, 9, 26)
+  const rings = Math.sin(OSC_TAU * (v * 42 + bend * 1.5))
+  const pore = oscNoise(u, v + bend * 0.01, 20, 156)
+  const g = 6 * rings + 13 * pore + 5 * grit + 12 * oscLattice[Math.floor(board) * 11] - 26 * groove
+  return [96 + g, 66 + g * 0.85, 46 + g * 0.7, 0.45 * pore + 0.18 * rings - 2.5 * groove, 0.93 - 0.06 * rings + 0.06 * groove, 1 - 0.26 * groove]
+}
+
+const oscLimestoneRelief: OscRelief = (u, v, grit) => {
+  const bevel = Math.max(oscSeam(u * 2, 0.018), oscSeam(v * 2, 0.018))
+  const bed = oscNoise(u, v, 4, 6)
+  const vein = oscSeam(u + 2 * v + bed * 0.48 + oscNoise(u, v, 14, 24) * 0.08, 0.045)
+  const m = 11 * bed + 6 * oscNoise(u, v, 24, 64) + 5 * grit - 13 * vein - 28 * bevel
+  return [231 + m, 222 + m, 208 + m, 0.22 * grit + 0.18 * bed - 0.22 * vein - 2.2 * bevel, 0.95 + 0.06 * bed + 0.05 * bevel, 1 - 0.2 * bevel]
+}
+
+const oscTravertineRelief: OscRelief = (u, v, grit) => {
+  const bevel = Math.max(oscSeam(u * 2, 0.018), oscSeam(v * 2, 0.018))
+  const strata = oscNoise(u, v, 3, 28)
+  const pit = Math.max(0, oscNoise(u, v, 24, 96) - 0.26)
+  const m = 13 * strata + 4 * grit - 24 * pit - 28 * bevel
+  return [222 + m, 211 + m, 191 + m, 0.28 * strata - 1.6 * pit - 2.3 * bevel, 0.94 + 0.08 * pit + 0.05 * bevel, 1 - 0.22 * bevel - 0.14 * pit]
+}
+
+const oscCharcoalMetalRelief: OscRelief = (u, v, grit) => {
+  const brush = oscNoise(u, v, 4, 140) + 0.35 * grit
+  const seam = Math.max(oscSeam(u, 0.012), oscSeam(v, 0.012))
+  const t = 42 + 6 * brush - 10 * seam
+  return [t, t + 3, t + 7, 0.22 * brush - 1.1 * seam, 0.92 - 0.06 * brush + 0.06 * seam, 1 - 0.16 * seam]
+}
+
+const oscBronzeRelief: OscRelief = (u, v, grit) => {
+  const brush = oscNoise(u, v, 5, 160) + 0.3 * grit
+  const seam = Math.max(oscSeam(u, 0.01), oscSeam(v, 0.01))
+  const t = 10 * brush - 18 * seam
+  return [164 + t, 134 + t * 0.88, 96 + t * 0.72, 0.2 * brush - 1.0 * seam, 0.92 - 0.07 * brush, 1 - 0.15 * seam]
+}
+
+const oscAluminumRelief: OscRelief = (u, v, grit) => {
+  const brush = oscNoise(u, v, 5, 160) + 0.3 * grit
+  const seam = Math.max(oscSeam(u, 0.01), oscSeam(v, 0.01))
+  const t = 10 * brush - 20 * seam
+  return [205 + t, 210 + t, 214 + t, 0.18 * brush - 1.0 * seam, 0.91 - 0.07 * brush, 1 - 0.16 * seam]
+}
+
+const oscCeilingRelief: OscRelief = (u, v, grit) => {
+  const stipple = oscNoise(u, v, 64, 64) + 0.4 * grit
+  const seam = Math.max(oscSeam(u * 2, 0.02), oscSeam(v * 2, 0.02))
+  const t = 243 + 3.5 * stipple - 20 * seam
+  return [t, t - 1.5, t - 4, 0.2 * stipple - 1.2 * seam, 0.94 + 0.05 * seam, 1 - 0.14 * seam]
 }
 
 export function oscRetailPbr(): OscRetailPbrPalette {
   if (cachedPbr) return cachedPbr
 
-  const warmOakMap = makeWoodTexture(
-    20261201,
-    '#c89c6d',
-    'rgba(116, 74, 34, 0.20)',
-    'rgba(232, 198, 152, 0.16)',
-  )
-  const walnutMap = makeWoodTexture(
-    20261202,
-    '#5e402c',
-    'rgba(40, 24, 14, 0.28)',
-    'rgba(132, 94, 62, 0.16)',
-  )
-  const limestoneMap = makeStoneTexture(
-    20261203,
-    '#e7ded0',
-    'rgba(182, 170, 150, 0.22)',
-    'rgba(155, 145, 130, 0.10)',
-    false,
-  )
-  const travertineMap = makeStoneTexture(
-    20261204,
-    '#ded3bf',
-    'rgba(164, 148, 124, 0.22)',
-    'rgba(244, 236, 222, 0.18)',
-    true,
-  )
-  const bronzeMap = makeBrushedMetalTexture(
-    20261205,
-    '#a38560',
-    'rgba(66, 48, 28, 0.16)',
-    'rgba(232, 208, 172, 0.16)',
-  )
-  const aluminumMap = makeBrushedMetalTexture(
-    20261206,
-    '#cdd2d6',
-    'rgba(110, 118, 126, 0.14)',
-    'rgba(255, 255, 255, 0.18)',
-  )
-
   cachedPbr = {
-    warmOak: new T.MeshStandardMaterial({
-      name: 'OSC Shared Warm Oak',
-      map: warmOakMap,
-      roughness: 0.52,
-      metalness: 0.05,
-      emissive: 0x2b1f14,
-      emissiveIntensity: 0.2,
-      side: T.FrontSide,
-    }),
-    walnut: new T.MeshStandardMaterial({
-      name: 'OSC Shared Walnut',
-      map: walnutMap,
-      roughness: 0.46,
-      metalness: 0.06,
-      emissive: 0x1d130c,
-      emissiveIntensity: 0.2,
-      side: T.FrontSide,
-    }),
-    champagneLimestone: new T.MeshStandardMaterial({
-      name: 'OSC Shared Champagne Limestone',
-      map: limestoneMap,
-      roughness: 0.66,
-      metalness: 0.05,
-      emissive: 0x383229,
-      emissiveIntensity: 0.24,
-      side: T.FrontSide,
-    }),
-    travertine: new T.MeshStandardMaterial({
-      name: 'OSC Shared Travertine',
-      map: travertineMap,
-      roughness: 0.72,
-      metalness: 0.04,
-      emissive: 0x352e25,
-      emissiveIntensity: 0.24,
-      side: T.FrontSide,
-    }),
-    darkCharcoalFrame: new T.MeshStandardMaterial({
-      name: 'OSC Shared Dark Charcoal Frame',
-      color: OSC_PALETTE.darkCharcoal,
-      roughness: 0.42,
-      metalness: 0.48,
-      emissive: 0x121418,
-      emissiveIntensity: 0.16,
-      side: T.FrontSide,
-    }),
-    brushedBronze: new T.MeshStandardMaterial({
-      name: 'OSC Shared Brushed Bronze',
-      map: bronzeMap,
-      roughness: 0.3,
-      metalness: 0.76,
-      emissive: 0x2a2015,
-      emissiveIntensity: 0.18,
-      side: T.FrontSide,
-    }),
-    brushedAluminum: new T.MeshStandardMaterial({
-      name: 'OSC Shared Brushed Aluminum',
-      map: aluminumMap,
-      roughness: 0.28,
-      metalness: 0.72,
-      emissive: 0x2c3035,
-      emissiveIntensity: 0.18,
-      side: T.FrontSide,
-    }),
-    matteWhiteCeiling: new T.MeshStandardMaterial({
-      name: 'OSC Shared Matte White Ceiling',
-      color: OSC_PALETTE.matteWhite,
-      roughness: 0.84,
-      metalness: 0.03,
-      emissive: 0x45423c,
-      emissiveIntensity: 0.3,
-      side: T.FrontSide,
-    }),
+    warmOak: makeOscPbrMaterial('OSC Shared Warm Oak', 1.6, 0.50, 0.02, oscWarmOakRelief),
+    walnut: makeOscPbrMaterial('OSC Shared Walnut', 1.6, 0.44, 0.02, oscWalnutRelief),
+    champagneLimestone: makeOscPbrMaterial('OSC Shared Champagne Limestone', 1.8, 0.58, 0.02, oscLimestoneRelief, 0x2a2620, 0.02),
+    travertine: makeOscPbrMaterial('OSC Shared Travertine', 1.8, 0.64, 0.02, oscTravertineRelief, 0x2a2620, 0.02),
+    darkCharcoalFrame: makeOscPbrMaterial('OSC Shared Dark Charcoal Frame', 1.2, 0.36, 0.58, oscCharcoalMetalRelief),
+    brushedBronze: makeOscPbrMaterial('OSC Shared Brushed Bronze', 1.2, 0.28, 0.78, oscBronzeRelief),
+    brushedAluminum: makeOscPbrMaterial('OSC Shared Brushed Aluminum', 1.2, 0.26, 0.76, oscAluminumRelief),
+    matteWhiteCeiling: makeOscPbrMaterial('OSC Shared Matte White Ceiling', 1.2, 0.84, 0.02, oscCeilingRelief, 0x3a3732, 0.04),
     clearGlass: new T.MeshStandardMaterial({
       userData: { glazing: true },
       name: 'OSC Shared Clear Architectural Glass',
-      color: 0xb6d4de,
+      color: 0xb4c4ca,
       transparent: true,
       opacity: 0.16,
       depthWrite: false,
       roughness: 0.08,
-      metalness: 0.46,
+      metalness: 0.26,
       side: T.FrontSide,
     }),
     frostedGlass: new T.MeshStandardMaterial({
       name: 'OSC Shared Frosted Architectural Glass',
-      color: 0xe6edf2,
+      color: 0xe4eaed,
       transparent: true,
       opacity: 0.44,
       depthWrite: false,
-      roughness: 0.56,
-      metalness: 0.14,
+      roughness: 0.52,
+      metalness: 0.10,
       side: T.FrontSide,
     }),
   }
@@ -828,12 +844,21 @@ onResetArt(() => {
   liveAtlases.clear()
 
   if (cachedPbr) {
+    const textures = new Set<T.CanvasTexture>()
     for (const mat of Object.values(cachedPbr)) {
-      if (mat.map instanceof T.CanvasTexture) {
-        mat.map.dispose()
-        releaseDrawingSurface(mat.map.source.data)
+      for (const tex of [mat.map, mat.normalMap, mat.roughnessMap, mat.aoMap, mat.metalnessMap]) {
+        if (tex instanceof T.CanvasTexture) textures.add(tex)
       }
+      mat.map = null
+      mat.normalMap = null
+      mat.roughnessMap = null
+      mat.aoMap = null
+      mat.metalnessMap = null
       mat.dispose()
+    }
+    for (const tex of textures) {
+      tex.dispose()
+      releaseDrawingSurface(tex.source.data)
     }
     cachedPbr = null
   }

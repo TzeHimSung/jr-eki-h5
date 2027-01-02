@@ -3,6 +3,8 @@ import { Batch, contact, glow, label, onResetArt, random, solid, steel, warm } f
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -438,8 +440,8 @@ function buildShellAndCeilings(
     addInlay(-58.6, -44.2, 47.6, 54.2, 0xf4e4ce, pbr.warmOak)
     addInlay(-44.0, -42.2, 47.6, 54.2, 0xf2ece0, pbr.champagneLimestone)
     // Roman dark-bronze 8-pointed Bvlgari star inlay on marble entry mat (disjoint Y -> zero coplanar!)
-    shellBatch.block(-43.1, 0.0155, 51.0, 0.92, 0.002, 0.92, 0x2b241d, pbr.darkCharcoalFrame, 0)
-    shellBatch.block(-43.1, 0.018, 51.0, 0.92, 0.002, 0.92, 0x2b241d, pbr.darkCharcoalFrame, pi / 4)
+    shellBatch.block(-43.1, 0.0155, 51.0, 0.92, 0.002, 0.92, 0xd0c4b8, pbr.darkCharcoalFrame, 0)
+    shellBatch.block(-43.1, 0.018, 51.0, 0.92, 0.002, 0.92, 0xd0c4b8, pbr.darkCharcoalFrame, pi / 4)
   }
 
   // --- C. Ceiling Slab at localCeilY (Cut strictly for departing wells & lift shaft!) ---
@@ -453,38 +455,25 @@ function buildShellAndCeilings(
   shellBatch.block(0, ceilH, 0, 1, 1, 1, ceilTint, pbr.matteWhiteCeiling, 0, halfPi, 0, ceilGeo)
   shellBatch.finish(135, { castShadow: false })
 
-  // --- D. Non-Overlapping Escalator Well Plenum Liners (ceilY + 0.004 .. nextFloorY - 0.01) ---
-  const linerY0 = ceilH + 0.004
-  const linerY1 = nextLocalY - 0.01
-  const linerH = linerY1 - linerY0
-  const linerMidY = (linerY0 + linerY1) / 2
+  // --- D. Airtight Non-Overlapping Escalator Well Collars (strictly >= 2.39 m clearing 2.25 m headroom!) ---
   const linerMat = y === 18 ? pbr.travertine : pbr.champagneLimestone
   const linerTint = y === 12 ? 0xf4f2ec : y === 15 ? 0xefe9dd : 0xe9dfd0
-  const t = 0.06
-  const pad = 0.02
+  const trimMat = y === 12 ? pbr.brushedAluminum : pbr.brushedBronze
   for (const well of depWells) {
-    const u0 = well.u0 - pad
-    const u1 = well.u1 + pad
-    const v0 = well.v0 - pad
-    const v1 = well.v1 + pad
-    const spanU = u1 - u0
-    const spanV = v1 - v0
-    const cu = (u0 + u1) / 2
-    const cv = (v0 + v1) / 2
-    // West & East liners span exact [v0, v1]; North & South span full [u0 - t, u1 + t] -> ZERO corner overlap!
-    main.block(u0 - t / 2, linerMidY, cv, t, linerH, spanV, linerTint, linerMat)
-    main.block(u1 + t / 2, linerMidY, cv, t, linerH, spanV, linerTint, linerMat)
-    main.block(cu, linerMidY, v0 - t / 2, spanU + 2 * t, linerH, t, linerTint, linerMat)
-    main.block(cu, linerMidY, v1 + t / 2, spanU + 2 * t, linerH, t, linerTint, linerMat)
-
-    // Slim bronze ceiling trim collar strictly OUTSIDE cut hole & strictly >= 2.38 m (well above 2.25 m!)
-    const trimY = ceilH - 0.024
-    const trimH = 0.022
-    const trimMat = y === 12 ? pbr.brushedAluminum : pbr.brushedBronze
-    main.block(u0 - t / 2, trimY, cv, t, trimH, spanV, 0xffffff, trimMat)
-    main.block(u1 + t / 2, trimY, cv, t, trimH, spanV, 0xffffff, trimMat)
-    main.block(cu, trimY, v0 - t / 2, spanU + 2 * t, trimH, t, 0xffffff, trimMat)
-    main.block(cu, trimY, v1 + t / 2, spanU + 2 * t, trimH, t, 0xffffff, trimMat)
+    addWellCollar(main, {
+      x0: well.u0 - 0.005,
+      x1: well.u1 + 0.005,
+      z0: well.v0 - 0.005,
+      z1: well.v1 + 0.005,
+      yLo: ceilH - 0.025,
+      yHi: nextLocalY + 0.002,
+      thickness: 0.06,
+      outset: 0.015,
+      wallColor: linerTint,
+      wallMaterial: linerMat,
+      trimColor: 0xffffff,
+      trimMaterial: trimMat,
+    })
   }
 
   // --- E. Outer Perimeter Walls (Strictly OUTSIDE hankyuUpperOutlineUV: inward = +0.20, depth = 0.24) ---
@@ -604,7 +593,7 @@ function buildShellAndCeilings(
     const boxThick = 0.08
     const faceOff = boxThick / 2 + 0.008
 
-    main.block(su, signY, sv, signW + 0.08, signH + 0.02, boxThick, y === 18 ? 0x241e18 : 0x3a2848, pbr.darkCharcoalFrame, rot)
+    main.block(su, signY, sv, signW + 0.08, signH + 0.02, boxThick, y === 18 ? 0xd0c6bc : 0xd8c4ea, pbr.darkCharcoalFrame, rot)
     if (!lowCeil) {
       const rodH = Math.max(0.06, ceilH - (signY + signH / 2 + 0.01))
       for (const s of [-0.85, 0.85]) {
@@ -723,9 +712,9 @@ function shopPalette(s: HankyuMidLowShopSpec, pbr: OscRetailPbrPalette) {
     case 'beyondDark':
       return { bodyMat: pbr.darkCharcoalFrame, bodyTint: 0xffffff, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0xffe01a }
     case 'beyondCobalt':
-      return { bodyMat: solid, bodyTint: 0x1638b8, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0x2654e8 }
+      return { bodyMat: archPlasterMat(), bodyTint: 0x1c42c4, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0x2654e8 }
     case 'beyondCrimson':
-      return { bodyMat: solid, bodyTint: 0xb8122b, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0xdc1a36 }
+      return { bodyMat: archPlasterMat(), bodyTint: 0xc21830, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0xdc1a36 }
     case 'modeGallery':
       return { bodyMat: pbr.champagneLimestone, bodyTint: 0xf6f4ef, trimMat: pbr.darkCharcoalFrame, trimTint: 0xffffff, accentHex: 0x28282c }
     case 'modeObsidian':
@@ -759,11 +748,11 @@ function shopPalette(s: HankyuMidLowShopSpec, pbr: OscRetailPbrPalette) {
     case 'luxuryDior':
       return { bodyMat: pbr.champagneLimestone, bodyTint: 0xf8f5f0, trimMat: pbr.brushedBronze, trimTint: 0xffffff, accentHex: 0xd2be96 }
     case 'luxuryPrada':
-      return { bodyMat: solid, bodyTint: 0xc6dac9, trimMat: pbr.darkCharcoalFrame, trimTint: 0xffffff, accentHex: 0x242628 }
+      return { bodyMat: archPlasterMat(), bodyTint: 0xc8dccb, trimMat: pbr.darkCharcoalFrame, trimTint: 0xffffff, accentHex: 0x242628 }
     case 'luxuryWalnut':
       return { bodyMat: pbr.walnut, bodyTint: 0xf6eadc, trimMat: pbr.brushedBronze, trimTint: 0xffffff, accentHex: 0xc8a464 }
     case 'jewelryTiffany':
-      return { bodyMat: solid, bodyTint: 0xd4eeec, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0x72cfc4 }
+      return { bodyMat: archPlasterMat(), bodyTint: 0xd4eeec, trimMat: pbr.brushedAluminum, trimTint: 0xffffff, accentHex: 0x72cfc4 }
     case 'jewelryCartier':
       return { bodyMat: pbr.champagneLimestone, bodyTint: 0xf6f0e4, trimMat: pbr.brushedBronze, trimTint: 0xffffff, accentHex: 0x941b28 }
     case 'jewelryGold':
@@ -1049,7 +1038,7 @@ function buildCafeCounter(
     detail.block(barU, 1.05, cv - 2.1, 0.44, 0.12, 2.1, 0xf2dfc0, solid)
     detail.block(barU, 1.22, cv + 2.1, 0.52, 0.44, 0.95, 0xffffff, pbr.brushedBronze)
     // Header fascia on top of backbar
-    main.block(barU, h - 0.13, cv, 0.22, 0.24, ed, 0x1c1816, pbr.darkCharcoalFrame)
+    main.block(barU, h - 0.13, cv, 0.22, 0.24, ed, 0xc8c0b8, pbr.darkCharcoalFrame)
     atlas.stamp(`cafe-${c.id}`, barU + 0.125, h - 0.13, cv, halfPi, { w: 3.4, h: 0.19 })
   } else {
     // 5F BVLGARI OSAKA CAFE (5f_hankyu_luxury_bvlgari_facade_01.jpg & 02.jpg):
@@ -1060,16 +1049,16 @@ function buildCafeCounter(
     main.block(wallU, 0.018 + wallH / 2, cv, 0.36, wallH, ed, 0xf2dcc2, pbr.walnut)
     // Vertical walnut fluting ribs
     for (let z = c.v0 + 0.35; z <= c.v1 - 0.35; z += 0.36) {
-      detail.block(wallU + 0.19, h / 2, z, 0.03, h - 0.18, 0.08, 0x5c3c24, pbr.walnut)
+      detail.block(wallU + 0.19, h / 2, z, 0.03, h - 0.18, 0.08, 0xdcc4aa, pbr.walnut)
     }
     atlas.stamp('bvlgari-cinema', wallU + 0.22, 1.92, cv, halfPi, { w: Math.min(4.6, ed - 0.6), h: 0.96 })
     // Matte-black espresso & Il Cioccolato bar counter
     const barU = c.u1 - 0.64
-    main.block(barU, 0.49, cv, 0.86, 0.94, ed - 0.12, 0x1a1918, pbr.darkCharcoalFrame)
-    main.block(barU, 0.99, cv, 0.9, 0.055, ed - 0.08, 0x262422, pbr.darkCharcoalFrame)
+    main.block(barU, 0.49, cv, 0.86, 0.94, ed - 0.12, 0xb8b4b0, pbr.darkCharcoalFrame)
+    main.block(barU, 0.99, cv, 0.9, 0.055, ed - 0.08, 0xd0ccc8, pbr.darkCharcoalFrame)
     // Warm amber illuminated chocolate display vitrine
     detail.block(barU, 1.2, cv - 0.85, 0.56, 0.36, 1.85, 0xffd284, pbr.clearGlass)
-    detail.block(barU, 1.07, cv - 0.85, 0.44, 0.08, 1.65, 0x482c1c, pbr.walnut)
+    detail.block(barU, 1.07, cv - 0.85, 0.44, 0.08, 1.65, 0xcbb29c, pbr.walnut)
     detail.block(barU, 1.36, cv - 0.85, 0.42, 0.02, 1.6, 0xffd890, glow)
     // Brass espresso machine & warm backlit alcove strip
     detail.block(barU, 1.22, cv + 1.35, 0.5, 0.42, 0.9, 0xffffff, pbr.brushedBronze)
@@ -1093,7 +1082,7 @@ function buildCafePortals(
       const pierTop = 2.255
       main.block(p.u, 0.14, p.v, eff, 0.28, eff, 0xffffff, pbr.walnut)
       main.block(p.u, 0.284 + (pierTop - 0.404) / 2, p.v, eff - 0.04, pierTop - 0.404, eff - 0.04, 0xf6e6ce, pbr.warmOak)
-      main.block(p.u, pierTop - 0.058, p.v, eff, 0.11, eff, 0x1c1816, pbr.darkCharcoalFrame)
+      main.block(p.u, pierTop - 0.058, p.v, eff, 0.11, eff, 0xc8c0b8, pbr.darkCharcoalFrame)
     } else {
       // 5F BVLGARI OSAKA CAFE honed Roman travertine cylindrical columns stopping cleanly at y = 2.550 under black marble lintel!
       const pierTop = 2.55
@@ -1109,7 +1098,7 @@ function buildCafePortals(
     const pu = -44.2
     const pv = (44.2 + 52.6) / 2
     const span = 52.6 - 44.2 + 0.6
-    main.block(pu, 2.335, pv, 0.42, 0.14, span, 0x1c1816, pbr.darkCharcoalFrame)
+    main.block(pu, 2.335, pv, 0.42, 0.14, span, 0xc8c0b8, pbr.darkCharcoalFrame)
     atlas.stamp('bicerin-portal-header', pu + 0.22, 2.335, pv, halfPi, { w: 2.1, h: 0.13 })
     detail.block(pu, 2.258, pv, 0.04, 0.012, span - 0.8, 0xffe6b8, glow)
   } else if (y === 18) {
@@ -1118,7 +1107,7 @@ function buildCafePortals(
     const pu = -43.2
     const pv = (48.3 + 53.9) / 2
     const span = 53.9 - 48.3 + 0.72
-    main.block(pu, 2.92, pv, 0.56, 0.65, span, 0x181716, pbr.darkCharcoalFrame)
+    main.block(pu, 2.92, pv, 0.56, 0.65, span, 0xc2beb8, pbr.darkCharcoalFrame)
     main.block(pu, 2.575, pv, 0.6, 0.032, span + 0.04, 0xffffff, pbr.brushedBronze)
     main.block(pu, 3.268, pv, 0.6, 0.032, span + 0.04, 0xffffff, pbr.brushedBronze)
     detail.block(pu, 2.55, pv, 0.04, 0.014, span - 0.9, 0xffe0a4, glow)
@@ -1138,9 +1127,9 @@ function buildCafeTableAndChairs(
   // stay strictly >= 0.10 m INSIDE the layout collision box!
   const isU = t.axis === 'u'
   const topCol =
-    t.zone === 'marni' ? 0xf8f3ea : t.zone === 'bicerin' ? 0x1f4f38 : 0xf7f5f0
+    t.zone === 'marni' ? 0xf8f3ea : t.zone === 'bicerin' ? 0x2d6b4c : 0xf7f5f0
   const topMat =
-    t.zone === 'bicerin' ? solid : pbr.champagneLimestone
+    t.zone === 'bicerin' ? jrPbr().honedMarble : pbr.champagneLimestone
   const baseMat =
     t.zone === 'marni' ? pbr.brushedBronze : pbr.darkCharcoalFrame
 
@@ -1155,9 +1144,9 @@ function buildCafeTableAndChairs(
 
   // Pair of opposing chairs at +-0.62 along table axis (backrest outer edge at +-0.86 -> 0.12 m inset!)
   const chairMat =
-    t.zone === 'marni' ? pbr.warmOak : t.zone === 'bicerin' ? pbr.warmOak : pbr.darkCharcoalFrame
+    t.zone === 'marni' ? pbr.warmOak : t.zone === 'bicerin' ? archPlasterMat() : pbr.darkCharcoalFrame
   const cushionCol =
-    t.zone === 'marni' ? 0xd85c42 : t.zone === 'bicerin' ? 0x24563c : 0x1c1c1e
+    t.zone === 'marni' ? 0xe68468 : t.zone === 'bicerin' ? 0x24563c : 0xc8c6c4
   for (const s of [-1, 1] as const) {
     const cu = isU ? t.u + s * 0.62 : t.u
     const cv = isU ? t.v : t.v + s * 0.62
@@ -1179,13 +1168,13 @@ function buildLoungeBench(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, 
     // 4F Shoes Gallery plush taupe-velvet fitting pouf + brushed-bronze recessed plinth
     main.block(b.u, 0.08, b.v, ew - 0.08, 0.16, ed - 0.08, 0xffffff, pbr.brushedBronze)
     main.block(b.u, 0.31, b.v, ew, 0.3, ed, 0xd8cec2, pbr.champagneLimestone)
-    detail.block(b.u, 0.475, b.v, ew - 0.08, 0.03, ed - 0.08, 0xcabfae, solid)
+    detail.block(b.u, 0.475, b.v, ew - 0.08, 0.03, ed - 0.08, 0xcabfae, archPlasterMat())
   } else {
     // 5F HANKYU LUXURY travertine & walnut sculptural gallery bench
     main.block(b.u - ew * 0.34, 0.18, b.v, 0.28, 0.36, ed - 0.06, 0xeee4d4, pbr.travertine)
     main.block(b.u + ew * 0.34, 0.18, b.v, 0.28, 0.36, ed - 0.06, 0xeee4d4, pbr.travertine)
     main.block(b.u, 0.41, b.v, ew, 0.1, ed, 0xffffff, pbr.walnut)
-    detail.block(b.u, 0.475, b.v, ew - 0.14, 0.04, ed - 0.14, 0x26221e, pbr.darkCharcoalFrame)
+    detail.block(b.u, 0.475, b.v, ew - 0.14, 0.04, ed - 0.14, 0xc8c2bc, pbr.darkCharcoalFrame)
   }
   contact(main, b.u, 0.012, b.v, ew + 0.3, ed + 0.3)
 }
@@ -1202,7 +1191,7 @@ function buildGuideMonolith(
   const h = gm.height
   const isEW = gm.face === 'E' || gm.face === 'W'
   main.block(gm.u, 0.08, gm.v, ew, 0.16, ed, 0xffffff, pbr.brushedBronze)
-  main.block(gm.u, 0.164 + (h - 0.244) / 2, gm.v, ew - 0.02, h - 0.244, ed - 0.02, 0x2a1f36, pbr.darkCharcoalFrame)
+  main.block(gm.u, 0.164 + (h - 0.244) / 2, gm.v, ew - 0.02, h - 0.244, ed - 0.02, 0xd2bfe8, pbr.darkCharcoalFrame)
   main.block(gm.u, h - 0.04, gm.v, ew, 0.07, ed, 0xffffff, pbr.brushedBronze)
 
   const panelW = Math.min(0.88, (isEW ? ed : ew) - 0.08)
@@ -1400,9 +1389,9 @@ export function hankyuMidLowArt(scene: T.Scene): (p: Pos) => void {
         z0: 32,
         z1: 180,
         pad: 68,
-        dy: y === 12 ? 6.4 : 4.5,
+        dy: 6.8,
         detailPad: 48,
-        detailDy: 3.6,
+        detailDy: y === 12 ? 6.4 : 4.8,
       }).attach(mainGroup, detailGroup),
     )
   }

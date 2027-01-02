@@ -2,11 +2,9 @@ import * as T from 'three'
 import {
   Batch,
   contact,
-  glass,
   glow,
   label,
   random,
-  solid,
   steel,
   warm,
 } from '../../../../core/art.ts'
@@ -17,6 +15,9 @@ import {
   umedaFaceMaterial,
   umedaHangingSign,
 } from '../../signage/index.ts'
+import { archGlass, ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addShaftCollar, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import {
   greenPlace,
@@ -49,9 +50,69 @@ const white = 0xf5f4ee,
   frame = 0x343938,
   bar = 0xbac2c2
 const pi = Math.PI
-const roofPaint = new T.MeshStandardMaterial({ color: 0xefeee6, emissive: 0x312d2b, side: T.DoubleSide })
 const post = new T.CylinderGeometry(0.5, 0.5, 1, 24)
-const pale = new T.MeshStandardMaterial({ emissive: 0x39322e, roughness: 0.64 })
+const downlightDisk = new T.CylinderGeometry(0.5, 0.5, 1, 16)
+
+// Combined 1F->2F Aoba Plaza escalator well (enclosing ramps 4, 5 & lowerVoid, strictly inside aobaEdge)
+const AOBA_LOWER_WELL_ORIGIN = { x: -171.24, z: -171.78, yaw: 0.58853 } as const
+const AOBA_LOWER_WELL_HALF = { u: 5.15, v: 8.45 } as const
+
+function orientedRing(
+  cx: number,
+  cz: number,
+  yaw: number,
+  hu: number,
+  hv: number,
+): Point[] {
+  return [
+    localPoint(cx, cz, yaw, -hu, -hv),
+    localPoint(cx, cz, yaw, hu, -hv),
+    localPoint(cx, cz, yaw, hu, hv),
+    localPoint(cx, cz, yaw, -hu, hv),
+  ]
+}
+
+// Aoba 2F ceiling polygon notched cleanly around Ramp 3 (hillUV u in [-41.1,-27.2], v in [-1.85,2.35])
+const AOBA_2F_CEIL_RING: Point[] = [
+  aobaEdge[0],
+  aobaEdge[1],
+  localPoint(hill.x, hill.z, hill.yaw, -31.24, 2.35),
+  localPoint(hill.x, hill.z, hill.yaw, -41.1, 2.35),
+  localPoint(hill.x, hill.z, hill.yaw, -41.1, -1.85),
+  localPoint(hill.x, hill.z, hill.yaw, -30.68, -1.85),
+  ...aobaEdge.slice(2),
+]
+
+// Hill 1F ceiling polygon trimmed west of east grand stair Ramp 1 (u <= 48.2)
+const HILL_1F_CEIL_RING: Point[] = [
+  hillEdge[0],
+  hillEdge[1],
+  hillEdge[2],
+  [45.81, 7.89],
+  [48.2, 6.9],
+  [48.2, -7.8],
+  [45.49, -8.96],
+  ...hillEdge.slice(10),
+]
+
+// Hill 2F ceiling polygon trimmed west of east grand stair Ramp 2 (u <= 27.6) & notched around Ramp 3
+const HILL_2F_CEIL_RING: Point[] = [
+  [-33.7, 16.2],
+  [-16, 14.18],
+  [24.1, 10.28],
+  [27.6, 9.7],
+  [27.6, -10.9],
+  [-1.32, -14.12],
+  [-31.14, -17.68],
+  [-34, -16.68],
+  [-36, -13.21],
+  [-36.96, -1.85],
+  [-27.2, -1.85],
+  [-27.2, 2.35],
+  [-37.32, 2.35],
+  [-38, 10.4],
+  [-37, 14.26],
+]
 
 function createGreenPlacePolishAtlas() {
   const atlas = new OscSignAtlas({
@@ -127,17 +188,39 @@ function createGreenPlacePolishAtlas() {
   return atlas
 }
 
-function canopy(b: Batch, edge: Point[], height: number, voids: Point[][] = []) {
-  const loop = (ring: Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
-  const lid = new T.Shape(loop(edge))
-  for (const ring of voids) lid.holes.push(new T.Path(loop(ring)))
-  b.block(0, height, 0, 1, 1, 1, white, roofPaint, 0, -pi / 2, 0, new T.ShapeGeometry(lid))
+function ceilingDown(
+  b: Batch,
+  edge: readonly Point[],
+  height: number,
+  voids: readonly (readonly Point[])[] = [],
+  tint = 0xf3f1eb,
+  mat: T.Material = oscRetailPbr().matteWhiteCeiling,
+) {
+  const loop = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, z))
+  const shape = new T.Shape(loop(edge))
+  for (const ring of voids) shape.holes.push(new T.Path(loop(ring)))
+  b.block(0, height, 0, 1, 1, 1, tint, mat, 0, pi / 2, 0, new T.ShapeGeometry(shape))
+}
+
+function roofCapUp(
+  b: Batch,
+  edge: readonly Point[],
+  height: number,
+  voids: readonly (readonly Point[])[] = [],
+  tint = 0xd6d3cb,
+  mat: T.Material = archPlasterMat(),
+) {
+  const loop = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+  const shape = new T.Shape(loop(edge))
+  for (const ring of voids) shape.holes.push(new T.Path(loop(ring)))
+  b.block(0, height, 0, 1, 1, 1, tint, mat, 0, -pi / 2, 0, new T.ShapeGeometry(shape))
 }
 
 function trim(b: Batch, edge: Point[], y: number, skip: number[] = []) {
+  const plaster = archPlasterMat()
   wallRuns(edge, (x, z, yaw, w, i) => {
     if (skip.includes(i)) return
-    b.block(x, y - 0.48, z, w + 0.12, 0.98, 0.53, white, pale, yaw)
+    b.block(x, y - 0.48, z, w + 0.12, 0.98, 0.53, white, plaster, yaw)
     for (const dy of [-0.76, -0.84, -0.18]) {
       b.block(
         x,
@@ -160,13 +243,14 @@ function trim(b: Batch, edge: Point[], y: number, skip: number[] = []) {
 }
 
 function posts(b: Batch, points: Point[], end: number) {
+  const plaster = archPlasterMat()
   for (const [x, z] of points) {
-    b.block(x, end / 2, z, 0.62, end, 0.62, white, pale, 0, 0, 0, post)
+    b.block(x, end / 2, z, 0.62, end, 0.62, white, plaster, 0, 0, 0, post)
     contact(b, x, 0.01, z, 2.54, 2.54)
     for (const y of [0, 6, 12]) {
       if (y >= end) continue
       b.pipe(x, y, z, x, y + 0.311, z, 0.65, bar, steel)
-      b.block(x, Math.min(end - 0.3, y + 5.46), z, 1.05, 0.5, 1.05, white, pale, 0, 0, 0, post)
+      b.block(x, Math.min(end - 0.3, y + 5.46), z, 1.05, 0.5, 1.05, white, plaster, 0, 0, 0, post)
       b.pipe(x, y + 4.81, z, x, y + 4.916, z, 0.72, 0xffedcf, glow)
     }
   }
@@ -174,7 +258,7 @@ function posts(b: Batch, points: Point[], end: number) {
 
 function screen(b: Batch, x: number, y: number, z: number, w: number, yaw: number) {
   const n = Math.ceil(w / 1.59)
-  b.block(x, y + 2.5, z, w, 5.04, 0.043, 0x9dbac3, glass, yaw)
+  b.block(x, y + 2.5, z, w, 5.04, 0.043, ARCH_GLASS_COLOR, archGlass(), yaw)
   for (let j = 0; j <= n; j++) {
     const [a, c] = localPoint(x, z, yaw, (j / n - 0.5) * w, 0)
     b.block(a, y + 2.55, c, 0.094, 5.11, 0.118, frame, steel, yaw)
@@ -185,20 +269,39 @@ function screen(b: Batch, x: number, y: number, z: number, w: number, yaw: numbe
 function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>, pbr: ReturnType<typeof oscRetailPbr>) {
   const b = new Batch(g),
     details = new Batch(g)
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
   posts(b, foodPosts, 17.61)
   for (const y of [6, 12, 18.4]) trim(b, foodEdge, y)
-  canopy(b, foodEdge, 17.57)
-  // Open 1F undercroft, the food-court counter on 2F and dining balcony above.
-  for (const y of [5.09, 11.04, 17.14]) {
+  // Complete 1F (y=5.46), 2F (y=11.48), & 3F (y=17.57 down + 18.36 up) FrontSide PBR ceilings
+  ceilingDown(b, foodEdge, 5.46, [], 0xf2f0ea, pbr.matteWhiteCeiling)
+  ceilingDown(b, foodEdge, 11.48, [], 0xf3f1ea, pbr.matteWhiteCeiling)
+  ceilingDown(b, foodEdge, 17.57, [], 0xf3f1ea, pbr.matteWhiteCeiling)
+  roofCapUp(b, foodEdge, 18.36, [], 0xd6d3cb, plaster)
+  // 1F & 3F warm oak ceiling slats + 2F architectural glass-grille ceiling (2f_greenplace_deck_foodcourt_01.webp)
+  for (const y of [5.09, 17.14]) {
     for (let k = -9; k <= 9; k++) {
       const z = k * 1.92
-      b.block(-2.5, y + 0.18, z, 20.12, 0.2, 0.083, 0x917358)
+      b.block(-2.5, y + 0.18, z, 20.12, 0.2, 0.083, 0xf5e8d6, pbr.warmOak)
       for (const x of [-10.5, -5.05, 0.28, 5.58]) {
         b.block(x, y, z, 0.391, 0.076, 0.39, frame, steel)
         b.pipe(x, y - 0.047, z, x, y + 0.075, z, 0.194, warm, glow)
       }
     }
   }
+  // 2F Food Court glass-grille ceiling: brushed-steel rectangular frame grid (y=11.30) + low-iron glass panes (y=11.36)
+  for (let k = -9; k <= 9; k++) {
+    const z = k * 1.92
+    b.block(-2.5, 11.3, z, 20.0, 0.082, 0.072, 0xd4d8dc, pbr.brushedAluminum)
+    for (const x of [-10.5, -5.05, 0.28, 5.58]) {
+      b.block(x, 11.2, z, 0.36, 0.06, 0.36, frame, steel)
+      b.pipe(x, 11.155, z, x, 11.23, z, 0.18, warm, glow)
+    }
+  }
+  for (const gx of [-12.4, -7.8, -2.5, 2.8, 7.4]) {
+    b.block(gx, 11.3, 0, 0.072, 0.082, 34.8, 0xd4d8dc, pbr.brushedAluminum)
+  }
+  b.block(-2.5, 11.36, 0, 19.6, 0.024, 34.4, ARCH_GLASS_COLOR, lowIron)
   for (const [v, w] of [
     [-13, 12],
     [0, 7],
@@ -208,18 +311,27 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>, pbr: ReturnT
   for (const y of [6, 12]) {
     b.block(-13.24, y + 2.49, -1.65, 0.22, 5.02, 33.9, 0x473e39, steel)
     for (let j = 0; j < 139; j++) {
-      b.block(-13.44, y + 2.47, 14.8 - 0.236 * j, 0.304, 4.87, 0.087, 0xa28669, steel)
+      b.block(-13.44, y + 2.47, 14.8 - 0.236 * j, 0.304, 4.87, 0.087, 0xf0dec8, pbr.warmOak)
     }
   }
   for (const [i, [x, z]] of diningTables.entries()) {
-    details.block(x, 6.73, z, 2.017, 0.084, 0.79, 0xc68b53)
+    details.block(x, 6.73, z, 2.017, 0.084, 0.79, 0xfaf0e2, pbr.warmOak)
     for (const s of [-1, 1]) {
       details.block(x + 0.647 * s, 6.359, z, 0.081, 0.69, 0.503, 0x4d463e, steel)
       for (const side of [-1, 1]) {
         const u = x + 0.531 * s,
           v = z + side * 0.692
-        details.block(u, 6.425, v, 0.451, 0.061, 0.46, i % 3 === 1 ? 0x7c7764 : 0x8f5b37)
-        details.block(u, 6.706, v + side * 0.21, 0.469, 0.328, 0.075, 0xc68b53)
+        details.block(
+          u,
+          6.425,
+          v,
+          0.451,
+          0.061,
+          0.46,
+          i % 3 === 1 ? 0x7e7a69 : 0xe4ccb4,
+          i % 3 === 1 ? plaster : pbr.walnut,
+        )
+        details.block(u, 6.706, v + side * 0.21, 0.469, 0.328, 0.075, 0xf6e8d4, pbr.warmOak)
         for (const d of [-1, 1])
           details.pipe(
             u + d * 0.145,
@@ -229,18 +341,29 @@ function foodCourt(g: T.Group, kit: ReturnType<typeof greeneryKit>, pbr: ReturnT
             6.705,
             v + side * 0.211,
             0.032,
-            0xaa7549,
+            0xe6d0b6,
+            pbr.warmOak,
           )
         for (const t of [-1, 1])
           for (const d of [-1, 1]) {
-            details.pipe(u + t * 0.201, 6, v + d * 0.215, u + t * 0.154, 6.404, v + d * 0.161, 0.028, frame)
+            details.pipe(
+              u + t * 0.201,
+              6,
+              v + d * 0.215,
+              u + t * 0.154,
+              6.404,
+              v + d * 0.161,
+              0.028,
+              0xd8dce0,
+              pbr.darkCharcoalFrame,
+            )
           }
       }
     }
     if (i % 3 === 0) {
-      details.block(x + 0.4, 6.78, z, 0.447, 0.028, 0.306, 0x53453b)
-      details.pipe(x + 0.31, 6.791, z, x + 0.31, 6.968, z, 0.123, 0xf1ede8)
-      details.pipe(x + 0.509, 6.793, z, x + 0.509, 6.88, z, 0.19, 0xaebfc0)
+      details.block(x + 0.4, 6.78, z, 0.447, 0.028, 0.306, 0xd8c2ac, pbr.walnut)
+      details.pipe(x + 0.31, 6.791, z, x + 0.31, 6.968, z, 0.123, 0xfaf4ea, pbr.champagneLimestone)
+      details.pipe(x + 0.509, 6.793, z, x + 0.509, 6.88, z, 0.19, 0xd0d6d8, pbr.brushedAluminum)
     }
     contact(details, x, 6.004, z, 3.6, 2.94)
   }
@@ -294,18 +417,36 @@ function hillTerrace(
 ) {
   const b = new Batch(g),
     detail = new Batch(g)
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
   posts(b, hillPosts.slice(0, 6), 17.57)
   posts(b, hillPosts.slice(6), 11.29)
   trim(b, hillEdge, 6, [5, 6])
   trim(b, summit, 12, [5, 12])
-  canopy(b, hillRoofEdge, 17.53)
+  // Complete 1F (y=5.44), 2F (y=11.45 notched around Ramp 3), & 3F (y=17.53 down + 18.35 up) FrontSide PBR ceilings
+  ceilingDown(b, HILL_1F_CEIL_RING, 5.44, [], 0xf2f0ea, pbr.matteWhiteCeiling)
+  ceilingDown(b, HILL_2F_CEIL_RING, 11.45, [], 0xf2f0ea, pbr.matteWhiteCeiling)
+  ceilingDown(b, hillRoofEdge, 17.53, [], 0xf2f0ea, pbr.matteWhiteCeiling)
+  roofCapUp(b, hillRoofEdge, 18.35, [], 0xd6d3cb, plaster)
+  // Seal Ramp 3 (2F->3F escalator) interlayer between 2F ceiling (11.42) & 3F deck (11.98)
+  addWellCollar(b, {
+    x0: -41.1,
+    x1: -27.2,
+    z0: -1.85,
+    z1: 2.35,
+    yLo: 11.4,
+    yHi: 11.98,
+    wallColor: 0xf4f2ec,
+    trimColor: 0x9aa0a4,
+    wallMaterial: plaster,
+  })
   trim(b, hillRoofEdge, 18.37)
   for (const y of [5.33, 11.32, 17.28]) {
     for (let i = -32; i < 26; i += 2.3) {
       const span = 11.6 - i * 0.104
       for (const sign of [-1, 1]) {
         const z = sign * (span - 0.66)
-        b.block(i, y + 0.09, z, 2.316, 0.19, 0.68, 0xc2bdb3, pale, sign * 0.104)
+        b.block(i, y + 0.09, z, 2.316, 0.19, 0.68, 0xd8d3c9, plaster, sign * 0.104)
         b.block(i, y - 0.05, z, 2.301, 0.049, 0.092, 0xffdea6, glow, sign * 0.104)
         for (const k of [0, 1]) {
           b.block(i, y, z - sign * k * 2.24, 0.16, 0.082, 0.16, 0xffefca, glow)
@@ -348,7 +489,7 @@ function hillTerrace(
       last = y > 12 ? 10 : 24
     for (let x = first; x < last; x += 1.35) {
       for (const d of [-1, 1]) {
-        b.block(x, y + 0.09, d * 1.58, 1.366, 0.218, 3.01, 0xbfa986, pale)
+        b.block(x, y + 0.09, d * 1.58, 1.366, 0.218, 3.01, 0xf2e2cc, pbr.warmOak)
         b.block(x, y - 0.05, d * 1.58, 0.054, 0.064, 3.12, 0x584937, steel)
         b.block(x, y - 0.06, d * 0.73, 1.289, 0.085, 0.064, warm, glow)
       }
@@ -366,11 +507,11 @@ function hillTerrace(
       for (let j = 0; j < 18; j++) {
         const height = r.from.y + ((j + 1) * 6) / 18
         const [x, z] = localPoint(a, c, angle, s * (r.w + 0.88), (r.length * (j + 0.5)) / 18)
-        detail.block(x, height - 0.182, z, 1.574, 0.52, r.length / 18, 0xe5e0d3, solid, angle)
+        detail.block(x, height - 0.182, z, 1.574, 0.52, r.length / 18, 0xebe6dc, pbr.champagneLimestone, angle)
         if (j % 4 !== 3) {
-          detail.block(x, height + 0.018, z, 1.51, 0.21, r.length / 18 - 0.024, 0x966e48, solid, angle)
+          detail.block(x, height + 0.018, z, 1.51, 0.21, r.length / 18 - 0.024, 0xeedac2, pbr.warmOak, angle)
         } else {
-          detail.block(x, height + 0.204, z, 1.51, 0.51, r.length / 18, 0x8b8980, solid, angle)
+          detail.block(x, height + 0.204, z, 1.51, 0.51, r.length / 18, 0xaba8a0, pbr.travertine, angle)
           detail.block(x, height + 0.441, z, 1.28, 0.973, 1.21, 0xabc471, kit.mat, j, 0, 0, kit.shrubbery)
         }
         detail.block(x, height - 0.39, z, 1.51, 0.042, r.length / 18 + 0.01, 0xffcc78, glow, angle)
@@ -455,7 +596,7 @@ function hillTerrace(
       detail.block(spot.u, 14.29, spot.v, 2.18, 0.024, 0.032, 0x35393c, steel, spot.yaw + ang + pi / 4)
     }
     // Olive-green square café bistro table (matching 3f_greenplace_skai_terrace_01.jpg!)
-    detail.block(spot.u, 12.73, spot.v, 0.78, 0.042, 0.78, 0x5b6656, solid, spot.yaw)
+    detail.block(spot.u, 12.73, spot.v, 0.78, 0.042, 0.78, 0x5b6656, jp.paintedSteel, spot.yaw)
     for (const s of [-0.26, 0.26]) {
       const [lx, lz] = localPoint(spot.u, spot.v, spot.yaw, s, 0)
       detail.pipe(lx, 12.02, lz, lx, 12.71, lz, 0.032, 0x313538, steel)
@@ -464,9 +605,9 @@ function hillTerrace(
     // 2 woven rattan/charcoal patio chairs tucked left & right parallel to skai storefront
     for (const side of [-1, 1]) {
       const [cx, cz] = localPoint(spot.u, spot.v, spot.yaw, side * 0.58, 0)
-      detail.block(cx, 12.45, cz, 0.44, 0.055, 0.44, 0x4b4640, solid, spot.yaw)
+      detail.block(cx, 12.45, cz, 0.44, 0.055, 0.44, 0xb8a088, pbr.walnut, spot.yaw)
       const [bx, bz] = localPoint(spot.u, spot.v, spot.yaw, side * 0.78, 0)
-      detail.block(bx, 12.69, bz, 0.06, 0.42, 0.44, 0x575148, solid, spot.yaw)
+      detail.block(bx, 12.69, bz, 0.06, 0.42, 0.44, 0xc8b298, pbr.walnut, spot.yaw)
       detail.pipe(cx, 12.02, cz, cx, 12.43, cz, 0.042, 0x323639, steel)
     }
   }
@@ -521,25 +662,50 @@ function hillTerrace(
 function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: OscSignAtlas) {
   const b = new Batch(g),
     small = new Batch(g)
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
   const center = new T.Vector3(-172, 0, -168)
   const canopyEdge = aobaEdge.map(([x, z]): Point => [x + (x - center.x) * 0.08, z + (z - center.z) * 0.063])
-  canopy(b, canopyEdge, 18.43, [aobaVoid])
+  const core0Hole = orientedRing(cores[0][0], cores[0][1], 0.545, 1.71, 1.71)
+  const lowerWellHole = orientedRing(
+    AOBA_LOWER_WELL_ORIGIN.x,
+    AOBA_LOWER_WELL_ORIGIN.z,
+    AOBA_LOWER_WELL_ORIGIN.yaw,
+    AOBA_LOWER_WELL_HALF.u,
+    AOBA_LOWER_WELL_HALF.v,
+  )
+  // Complete 1F (y=5.42) & 2F (y=11.42) Aoba circular-hole white matte ceilings (2f_greenplace_aoba_plaza_02.jpg)
+  ceilingDown(b, aobaEdge, 5.42, [lowerWellHole, core0Hole], 0xf4f2ec, pbr.matteWhiteCeiling)
+  addWellCollar(b, {
+    x0: -AOBA_LOWER_WELL_HALF.u,
+    x1: AOBA_LOWER_WELL_HALF.u,
+    z0: -AOBA_LOWER_WELL_HALF.v,
+    z1: AOBA_LOWER_WELL_HALF.v,
+    yLo: 5.4,
+    yHi: 5.98,
+    origin: AOBA_LOWER_WELL_ORIGIN,
+    wallColor: 0xf4f2ec,
+    trimColor: 0x9aa0a4,
+    wallMaterial: plaster,
+  })
+  ceilingDown(b, AOBA_2F_CEIL_RING, 11.42, [aobaVoid, core0Hole], 0xf4f2ec, pbr.matteWhiteCeiling)
+  // Recessed warm pinpoint downlights ringing the Aoba Plaza 2F circular opening
+  for (let i = 0; i < 16; i++) {
+    const t = (i * 2 * pi) / 16
+    const lx = center.x + 10.6 * Math.cos(t)
+    const lz = center.z + 12.6 * Math.sin(t)
+    b.block(lx, 11.4, lz, 0.22, 0.025, 0.22, 0xffecc4, glow, 0, 0, 0, downlightDisk)
+  }
+  // 3F Aoba roof canopy (strictly FrontSide down + up cap; 0 DoubleSide)
+  ceilingDown(b, canopyEdge, 18.43, [aobaVoid], 0xf4f2ec, pbr.matteWhiteCeiling)
+  roofCapUp(b, canopyEdge, 19.34, [aobaVoid], 0xd6d3cb, plaster)
   trim(b, canopyEdge, 19.37)
   trim(b, aobaVoid, 18.98)
   trim(b, aobaVoid, 12)
-  const sunshade = new T.MeshStandardMaterial({
-    side: T.DoubleSide,
-    transparent: true,
-    opacity: 0.33,
-    depthWrite: false,
-    roughness: 0.32,
-    metalness: 0.32,
-  })
-  const roof = new T.Mesh(new T.CircleGeometry(1, 36), sunshade)
-  roof.rotation.x = -pi / 2
-  roof.scale.set(8, 10, 1)
-  roof.position.set(center.x, 19, center.z)
-  g.add(roof)
+  // Translucent architectural skylight canopy (two opposing FrontSide discs; 0 DoubleSide)
+  const shadeGeo = new T.CircleGeometry(1, 36)
+  b.block(center.x, 18.99, center.z, 8, 10, 1, ARCH_GLASS_COLOR, lowIron, 0, pi / 2, 0, shadeGeo)
+  b.block(center.x, 19.01, center.z, 8, 10, 1, ARCH_GLASS_COLOR, lowIron, 0, -pi / 2, 0, shadeGeo)
   for (let j = 0; j < aobaVoid.length; j += 2) {
     const [x, z] = aobaVoid[j]
     b.pipe(x, 18.69, z, center.x, 19.46, center.z, 0.103, white, steel, true)
@@ -547,7 +713,7 @@ function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: Osc
     b.pipe(mid[0], 18.52, mid[1], mid[0], 18.89, mid[1], 0.132, warm, glow)
   }
   for (const [x, z] of lobbyMasts) {
-    b.block(x, 9.23, z, 1.26, 18.46, 1.26, white, pale, 0, 0, 0, post)
+    b.block(x, 9.23, z, 1.26, 18.46, 1.26, white, plaster, 0, 0, 0, post)
     for (let j = 0; j < 27; j++) {
       const t = (j * 2 * pi) / 27
       const X = x + 0.635 * Math.cos(t),
@@ -556,7 +722,7 @@ function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: Osc
     }
     for (const y of [0, 6, 12]) {
       b.pipe(x, y, z, x, y + 0.39, z, 1.32, bar, steel)
-      b.pipe(x, y + 4.99, z, x, y + 5.28, z, 1.345, white, pale)
+      b.pipe(x, y + 4.99, z, x, y + 5.28, z, 1.345, white, plaster)
       b.pipe(x, y + 5.28, z, x, y + 5.398, z, 1.33, warm, glow)
     }
     for (let j = 0; j < 8; j++) {
@@ -576,19 +742,37 @@ function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: Osc
   }
   for (const [i, [x, z]] of cores.entries()) {
     if (i === 0) continue // cores[0] hosts the interactive 1F-3F panoramic elevator in umekitaNorthLiftArt.ts
-    b.block(x, 8.89, z, 3.38, 17.79, 3.38, 0x90aeb1, glass, 0.545)
+    b.block(x, 9.21, z, 3.38, 18.42, 3.38, ARCH_GLASS_COLOR, lowIron, 0.545)
     for (const s of [-1, 1])
       for (const d of [-1, 1]) {
         const [X, Z] = localPoint(x, z, 0.545, s * 1.67, d * 1.67)
-        b.pipe(X, 0, Z, X, 18.4, Z, 0.152, bar, steel, true)
+        b.pipe(X, 0, Z, X, 18.44, Z, 0.152, bar, steel, true)
       }
+    // Seal 1F->2F, 2F->3F, & 3F roof slab interlayers across the glazed shaft
+    for (const [yLo, yHi] of [
+      [5.4, 5.995],
+      [11.4, 11.995],
+      [17.84, 18.44],
+    ] as const) {
+      addShaftCollar(b, {
+        cx: x,
+        cz: z,
+        width: 3.38,
+        depth: 3.38,
+        yaw: 0.545,
+        yLo,
+        yHi,
+        wallColor: 0x3e444a,
+        accentColor: 0xbac2c2,
+      })
+    }
     for (const y of [0, 6, 12]) {
-      for (const h of [0.118, 4.1, 5.58]) b.block(x, y + h, z, 3.44, 0.14, 3.44, bar, steel, 0.545)
+      for (const h of [0.118, 4.1]) b.block(x, y + h, z, 3.44, 0.14, 3.44, bar, steel, 0.545)
       for (const dir of [-1, 1]) {
         const yaw = 0.545 + (dir < 0 ? pi : 0)
         const [u, v] = localPoint(x, z, yaw, 0, 1.676)
         b.block(u, y + 1.33, v, 2.41, 2.73, 0.109, 0x697273, steel, yaw)
-        b.block(u, y + 1.33, v, 0.019, 2.64, 0.132, frame, solid, yaw)
+        b.block(u, y + 1.33, v, 0.019, 2.64, 0.132, frame, steel, yaw)
         b.block(u, y + 2.91, v, 1.73, 0.116, 0.172, warm, glow, yaw)
         const [X, Z] = localPoint(x, z, yaw, 0, 1.73)
         b.wall(
@@ -627,8 +811,8 @@ function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: Osc
       x = center.x + Math.cos(t) * r,
       z = center.z + Math.sin(t) * r
     const h = 11.67 + r * 0.58 + rng() * 2.27
-    small.pipe(x, h, z, x, 18.71, z, 0.012, bar)
-    small.block(x, h, z, 0.274, 0.86, 0.127, pigment[i % 5], i % 7 ? glass : glow, t, 0.33, -0.3, leaf)
+    small.pipe(x, h, z, x, 18.71, z, 0.012, bar, steel)
+    small.block(x, h, z, 0.274, 0.86, 0.127, pigment[i % 5], i % 7 ? pbr.clearGlass : glow, t, 0.33, -0.3, leaf)
   }
   umedaHangingSign(b, {
     x: -176.25,
@@ -681,6 +865,8 @@ function aoba(g: T.Group, pbr: ReturnType<typeof oscRetailPbr>, plaqueAtlas: Osc
 
 function approach(g: T.Group) {
   const b = new Batch(g)
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
   const signFront = signMaterial(
     'green-place-bridge-front',
     4.65,
@@ -732,7 +918,7 @@ function approach(g: T.Group) {
     if (i === 1) continue
     // The canopy covers a narrow central strip; leave the glazing clear
     // along the deck edges so the ramp and park can be seen from the bridge.
-    b.block((x + X) / 2, 10.134, (z + Z) / 2, 5.33, 0.265, length + 0.65, white, pale, yaw)
+    b.block((x + X) / 2, 10.134, (z + Z) / 2, 5.33, 0.265, length + 0.65, white, plaster, yaw)
     for (const s of [-1, 1]) {
       const [u, v] = localPoint((x + X) / 2, (z + Z) / 2, yaw, s * 2.62, 0)
       b.block(u, 9.993, v, 0.25, 0.228, length + 0.1, steelGrey, steel, yaw)
@@ -740,17 +926,17 @@ function approach(g: T.Group) {
     }
     for (let j = 0; j < n; j++) {
       const [u, v] = localPoint(x, z, yaw, 0, (length * (j + 0.5)) / n)
-      b.block(u, 9.968, v, 4.91, 0.14, 0.062, 0xb8b7ad, solid, yaw)
+      b.block(u, 9.968, v, 4.91, 0.14, 0.062, 0xb8b7ad, jp.paintedSteel, yaw)
       for (const side of [-1, 1]) {
         const [a, c] = localPoint(u, v, yaw, side * 2.48, 0)
         b.pipe(a, 6, c, a, 9.93, c, 0.141, bar, steel, true)
         b.pipe(a, 6.92, c, a, 7.044, c, 0.154, 0xf6df9e, glow)
       }
       const [a, c] = localPoint(u, v, yaw, -1.31, 0)
-      b.block(a, 6.026, c, 0.319, 0.031, length / n, 0xdfac21, solid, yaw)
+      b.block(a, 6.026, c, 0.319, 0.031, length / n, 0xffffff, jp.tactilePbr, yaw)
       for (const off of [-0.109, -0.037, 0.037, 0.109]) {
         const [A, C] = localPoint(a, c, yaw, off, 0)
-        b.block(A, 6.047, C, 0.021, 0.017, length / n, 0xffcd41, solid, yaw)
+        b.block(A, 6.047, C, 0.021, 0.017, length / n, 0xffffff, jp.tactilePbr, yaw)
       }
       if (i === 4 && j === 4) {
         hangingLightbox(b, {
@@ -769,7 +955,7 @@ function approach(g: T.Group) {
       }
     }
   }
-  b.block(-127.6, 10.136, -110.94, 6.09, 0.289, 6.09, white, pale, 0, 0, 0, post)
+  b.block(-127.6, 10.136, -110.94, 6.09, 0.289, 6.09, white, plaster, 0, 0, 0, post)
   b.finish(179)
 }
 const steelGrey = 0x909597

@@ -9,7 +9,10 @@ import { drawWestCare } from './westCareArt.ts'
 import { floorOverlay } from './floorOverlay.ts'
 import { washPier } from './jrOptics.ts'
 import { cornerGuards } from './microDetails.ts'
-import { Batch, canvas, contact, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, contact, glow, label, onResetArt, random, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
   JR,
@@ -102,12 +105,19 @@ export function westMarbleMaterial(): T.MeshStandardMaterial {
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
+  const base = jrPbr().honedMarble
   cachedMarble = new T.MeshStandardMaterial({
     name: 'West Gate white marble',
     map,
-    roughness: 0.28,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.3,
     metalness: 0.06,
+    side: T.FrontSide,
   })
+  applyInstancedWorldUv(cachedMarble, 2.0)
   return cachedMarble
 }
 
@@ -128,12 +138,19 @@ export function westGreyStoneMaterial(): T.MeshStandardMaterial {
     for (let x = 0; x < 512; x += 256) c.fillRect(x, 0, 2, 512)
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
+  const base = jrPbr().flamedGranite
   cachedGreyStone = new T.MeshStandardMaterial({
     name: 'West Gate honed grey stone',
     map,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
     roughness: 0.44,
     metalness: 0.08,
+    side: T.FrontSide,
   })
+  applyInstancedWorldUv(cachedGreyStone, 2.0)
   return cachedGreyStone
 }
 
@@ -192,10 +209,11 @@ export function drawCheckeredCarpet(
   // Charcoal terrazzo framing border around carpet perimeter (top yTop + 0.003 m so zero coplanar with tiles)
   const border = 0.22
   const borderCy = yTop - 0.001
-  b.block(cx, borderCy, z0 + border * 0.5, w, 0.008, border, 0x2a2d33)
-  b.block(cx, borderCy, z1 - border * 0.5, w, 0.008, border, 0x2a2d33)
-  b.block(x0 + border * 0.5, borderCy, cz, border, 0.008, Math.max(0.1, d - border * 2), 0x2a2d33)
-  b.block(x1 - border * 0.5, borderCy, cz, border, 0.008, Math.max(0.1, d - border * 2), 0x2a2d33)
+  const borderMat = jrPbr().flamedGranite
+  b.block(cx, borderCy, z0 + border * 0.5, w, 0.008, border, 0x565a62, borderMat)
+  b.block(cx, borderCy, z1 - border * 0.5, w, 0.008, border, 0x565a62, borderMat)
+  b.block(x0 + border * 0.5, borderCy, cz, border, 0.008, Math.max(0.1, d - border * 2), 0x565a62, borderMat)
+  b.block(x1 - border * 0.5, borderCy, cz, border, 0.008, Math.max(0.1, d - border * 2), 0x565a62, borderMat)
 
   // Tile interior in 2.4 m checkerboard modules using an unscaled plane so UVs stay crisp
   const ix0 = x0 + border
@@ -507,7 +525,7 @@ function drawPaidWestWallAmenities(b: Batch) {
     const cz = (z0 + z1) * 0.5
     b.block(cx, h * 0.5, cz, w - 0.04, h, d - 0.04, 0xdfe2e4, steel)
     b.block(x1 - 0.04, 1.32, cz, 0.14, 0.76, 0.54, 0xc8222a, steel)
-    b.block(x1 + 0.032, 1.32, cz, 0.016, 0.42, 0.36, 0xe8f4f8, glass)
+    b.block(x1 + 0.032, 1.32, cz, 0.016, 0.42, 0.36, ARCH_GLASS_COLOR, archGlass())
     const aedSign = signMaterial(
       'west-paid-aed-header',
       d - 0.16,
@@ -531,19 +549,19 @@ function drawPaidWestWallAmenities(b: Batch) {
     const cx = (x0 + x1) * 0.5
     const cz = (z0 + z1) * 0.5
     // Interior floor, warm illuminated ceiling, cream acoustic back wall, desk & station monitors
-    b.block(cx, 0.06, cz, w - 0.06, 0.12, d - 0.06, 0x3b3e44)
+    b.block(cx, 0.06, cz, w - 0.06, 0.12, d - 0.06, 0x6a6e76, jrPbr().flamedGranite)
     b.block(cx, h - 0.16, cz, w - 0.06, 0.32, d - 0.06, charcoal, steel)
     b.block(cx, h - 0.34, cz, w - 0.28, 0.035, d - 0.32, 0xfff5e0, glow)
-    b.block(x0 + 0.08, h * 0.5, cz, 0.12, h - 0.2, d - 0.1, 0xeae5db)
-    b.block(x0 + 0.82, 0.48, cz, 0.72, 0.92, d - 0.6, 0xd8d2c6)
-    b.block(x0 + 0.88, 0.96, cz, 0.82, 0.06, d - 0.56, 0xf2eee4)
+    b.block(x0 + 0.08, h * 0.5, cz, 0.12, h - 0.2, d - 0.1, 0xeae5db, archPlasterMat())
+    b.block(x0 + 0.82, 0.48, cz, 0.72, 0.92, d - 0.6, 0xf2ece2, jrPbr().honedMarble)
+    b.block(x0 + 0.88, 0.96, cz, 0.82, 0.06, d - 0.56, 0xf8e6cc, jrPbr().architecturalWood)
     for (const mz of [cz - 1.6, cz, cz + 1.6]) {
       b.block(x0 + 0.98, 1.24, mz, 0.06, 0.38, 0.56, charcoal, steel)
       b.block(x0 + 1.02, 1.24, mz, 0.015, 0.32, 0.5, 0x76b8d8, glow)
     }
     // Dark anodized aluminum curtain-wall glazing on East, North & South faces
     b.block(x1 - 0.06, 0.45, cz, 0.09, 0.88, d - 0.04, charcoal, steel)
-    b.block(x1 - 0.06, 2.02, cz, 0.045, 2.26, d - 0.08, 0x9ec0c8, glass)
+    b.block(x1 - 0.06, 2.02, cz, 0.045, 2.26, d - 0.08, ARCH_GLASS_COLOR, archGlass())
     for (const endZ of [z0 + 0.06, z1 - 0.06]) {
       b.block(cx, h * 0.5, endZ, w - 0.04, h - 0.04, 0.09, charcoal, steel)
     }
@@ -570,8 +588,8 @@ function drawPaidWestWallAmenities(b: Batch) {
     const d = z1 - z0
     const cx = (x0 + x1) * 0.5
     const cz = (z0 + z1) * 0.5
-    b.block(cx - 0.16, h * 0.5, cz, w - 0.36, h, d - 0.04, 0xd8d3c8)
-    b.block(x1 - 0.176, h - 0.24, cz, 0.33, 0.44, d, fareYellow, solid)
+    b.block(cx - 0.16, h * 0.5, cz, w - 0.36, h, d - 0.04, 0xd8d3c8, archPlasterMat())
+    b.block(x1 - 0.176, h - 0.24, cz, 0.33, 0.44, d, fareYellow, jrPbr().paintedSteel)
     const fareSign = umedaFaceMaterial(
       {
         jp: 'のりこし精算機・ICOCAチャージ',
@@ -625,7 +643,7 @@ function drawPaidWestWallAmenities(b: Batch) {
     }
     const headerW = bank.count * unitD - 0.18
     const headerZ = bank.z0 + 0.1 + (bank.count * unitD) * 0.5
-    b.block(faceX - dir * 0.059, 2.046, headerZ, 0.113, 0.052, headerW, 0x1374b0)
+    b.block(faceX - dir * 0.059, 2.046, headerZ, 0.113, 0.052, headerW, 0x1374b0, jrPbr().paintedSteel)
     jrRecycling(b, { x: cx, z: bank.z1 - 0.38, yaw: rot, w: 0.68, h: 1.03, d: w - 0.16 })
     contact(b, cx, 0.011, cz, w + 0.5, d + 0.4)
   }

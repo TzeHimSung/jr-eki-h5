@@ -4,7 +4,11 @@ import { channelLetters } from './fasciaLetters.ts'
 import { directWell, plazaCeiling } from './southPlazaLayout.ts'
 import { jrBenchRows, jrDrinkMachine, jrFareMachine, jrLockers, jrRecycling } from './jrEquipmentKit.ts'
 import { hallSeats } from './hallSeating.ts'
-import { Batch, canvas, glass, glow, label, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { floorOverlay } from './floorOverlay.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, frostedBandMat } from './portalKit.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
   drawArrow,
@@ -43,65 +47,55 @@ const granite = 0x6b6762
 const bronze = 0x6e5945
 const champagne = 0xb89f7d
 
-const clearGlass = new T.MeshStandardMaterial({
-  userData: { glazing: true },
-  color: 0xa6c8d4,
-  transparent: true,
-  opacity: 0.28,
-  depthWrite: false,
-  metalness: 0.45,
-  roughness: 0.14,
-})
-
 const plane = new T.PlaneGeometry()
 
-// ── Shared Material Helpers (strictly FrontSide, aspect-matched) ──
+let cachedCheckeredTile: T.MeshStandardMaterial | null = null
+let cachedTerrazzo: T.MeshStandardMaterial | null = null
 
-function checkeredTileMaterial() {
-  const map = canvas(512, 512, (c) => {
+onResetArt(() => {
+  cachedCheckeredTile = null
+  cachedTerrazzo = null
+})
+
+// ── Shared Material Helpers (strictly FrontSide, world-meter UV) ──
+
+function checkeredTileMaterial(): T.MeshStandardMaterial {
+  if (cachedCheckeredTile) return cachedCheckeredTile
+  cachedCheckeredTile = floorOverlay('Midosuji checkered terrazzo tile', 0.44, [1, 1], (c, joint) => {
     const step = 64
     for (let y = 0; y < 512; y += step) {
       for (let x = 0; x < 512; x += step) {
         const darkCell = ((x + y) / step) % 2 === 0
         c.fillStyle = darkCell ? '#5d5b58' : '#e6e1d5'
         c.fillRect(x, y, step, step)
-        c.strokeStyle = '#9a968c44'
-        c.lineWidth = 2
-        c.strokeRect(x + 1, y + 1, step - 2, step - 2)
+        c.fillStyle = '#9a968c55'
+        joint(x, y, step, 2)
+        joint(x, y + 2, 2, step - 2)
       }
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(3, 5)
-  return new T.MeshStandardMaterial({
-    map,
-    roughness: 0.48,
-    metalness: 0.08,
-  })
+  applyInstancedWorldUv(cachedCheckeredTile, 2.4, true)
+  return cachedCheckeredTile
 }
 
-function stripedTerrazzoMaterial() {
-  const map = canvas(512, 512, (c) => {
+function stripedTerrazzoMaterial(): T.MeshStandardMaterial {
+  if (cachedTerrazzo) return cachedTerrazzo
+  cachedTerrazzo = floorOverlay('South Gate striped terrazzo', 0.46, [1, 1], (c, joint) => {
     c.fillStyle = '#e8e2d6'
     c.fillRect(0, 0, 512, 512)
     for (let y = 0; y < 512; y += 64) {
       c.fillStyle = y % 128 === 0 ? '#d8cfc0' : '#efeae0'
       c.fillRect(0, y, 512, 26)
       c.fillStyle = '#b9b0a1'
-      c.fillRect(0, y + 26, 512, 3)
+      joint(0, y + 26, 512, 3)
     }
     for (let x = 0; x < 512; x += 128) {
       c.fillStyle = '#aba39666'
-      c.fillRect(x, 0, 2, 512)
+      joint(x, 0, 2, 512)
     }
   })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(6, 2)
-  return new T.MeshStandardMaterial({
-    map,
-    roughness: 0.52,
-    metalness: 0.06,
-  })
+  applyInstancedWorldUv(cachedTerrazzo, 2.4, true)
+  return cachedTerrazzo
 }
 
 function aedPlaqueMat(worldW: number, worldH: number) {
@@ -211,11 +205,12 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
       b.block(s*(w/2-0.04),1.24,0,0.04,0.976,d-0.03,0xf2f4f5,steel)
     for(const y of [0.833,1.53])
       b.block(0,y,0,w-0.085,y<1?0.156:0.39,d-0.04,0xf2f4f5,steel)
-    b.block(0, 1.54, front - 0.01, w - 0.08, 0.28, 0.04, 0xcc2229)
-    b.block(0, 1.12, front - 0.008, w - 0.12, 0.42, 0.025, 0x9fc2cf, clearGlass)
+    const painted = jrPbr().paintedSteel
+    b.block(0, 1.54, front - 0.01, w - 0.08, 0.28, 0.04, 0xcc2229, painted)
+    b.block(0, 1.12, front - 0.008, w - 0.12, 0.42, 0.025, ARCH_GLASS_COLOR, archGlass())
     // Red defibrillator carrying case visible inside the glazed door
-    b.block(0, 1.12, front - 0.105, w * 0.48, 0.28, 0.1, 0xd42a2a)
-    b.block(0, 1.255, front - 0.142, w * 0.31, 0.073, 0.034, 0x252a2c)
+    b.block(0, 1.12, front - 0.105, w * 0.48, 0.28, 0.1, 0xd42a2a, painted)
+    b.block(0, 1.255, front - 0.142, w * 0.31, 0.073, 0.034, 0x252a2c, painted)
     b.block(w * 0.24, 1.66, front + 0.012, 0.045, 0.045, 0.02, 0x4ef57a, glow)
     const signW = Math.min(0.62, w - 0.06)
     const signH = 0.36
@@ -237,7 +232,7 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   }
 
   if (f.kind === 'fareBooth') {
-    b.block(0, h / 2, -0.16, w, h, d - 0.32, 0xd8d4ca)
+    b.block(0, h / 2, -0.16, w, h, d - 0.32, 0xd8d4ca, archPlasterMat())
     b.block(0, h - 0.19, front - 0.165, w - 0.004, 0.38, 0.31, darkFrame, steel)
     const signW = Math.min(w - 0.4, 4.4)
     const signH = 0.34
@@ -297,20 +292,21 @@ export function drawWallFacility(parent: T.Group, f: WallFacilitySpec) {
   }
 
   // Railway Police glass office frontage (midoRailwayPolice)
-  b.block(0, h / 2, -front + 0.12, w, h, 0.24, 0xded9ce)
+  const plaster = archPlasterMat()
+  b.block(0, h / 2, -front + 0.12, w, h, 0.24, 0xded9ce, plaster)
   for (const s of [-1, 1]) {
-    b.block(s * (w / 2 - 0.12), h / 2, 0, 0.24, h, d, 0xd8d3c8)
+    b.block(s * (w / 2 - 0.12), h / 2, 0, 0.24, h, d, 0xd8d3c8, plaster)
   }
   b.block(0, h - 0.34, 0, w, 0.68, d, darkFrame, steel)
   b.block(0, h - 0.7, front - 0.04, w - 0.24, 0.036, 0.08, 0xfff3d8, glow)
   // Glowing interior office backdrop & service counter visible behind glass
-  b.block(0, 1.44, -front + 0.32, w - 0.64, 2.52, 0.06, 0xf2eee4)
+  b.block(0, 1.44, -front + 0.32, w - 0.64, 2.52, 0.06, 0xf2eee4, plaster)
   b.block(0, 2.74, -0.05, w - 0.56, 0.05, d - 0.42, 0xfff6e0, glow)
-  b.block(-0.75, 0.52, -0.1, 3.6, 1.0, 0.64, 0x4b423b)
-  b.block(-0.75, 1.04, -0.1, 3.64, 0.05, 0.72, 0xe8e2d6)
+  b.block(-0.75, 0.52, -0.1, 3.6, 1.0, 0.64, 0x8d7a6c, jrPbr().architecturalWood)
+  b.block(-0.75, 1.04, -0.1, 3.64, 0.05, 0.72, 0xf4eee4, jrPbr().honedMarble)
   // Storefront glazing + brushed aluminum mullions + frosted privacy band + sliding entry bay
-  b.block(0, 1.42, front - 0.06, w - 0.44, 2.8, 0.034, 0x9ec0ce, clearGlass)
-  b.block(0, 1.18, front - 0.03, w - 1.85, 0.26, 0.016, 0xe6edf0)
+  b.block(0, 1.42, front - 0.06, w - 0.44, 2.8, 0.034, ARCH_GLASS_COLOR, archGlass())
+  b.block(0, 1.18, front - 0.03, w - 1.85, 0.26, 0.016, 0xf2f4f6, frostedBandMat())
   for (let i = -2; i <= 2; i++) {
     b.block(i * (w / 4.4), 1.42, front - 0.05, 0.07, 2.84, 0.11, brushed, steel)
   }
@@ -506,7 +502,7 @@ function buildSouthGatePlaza(scene: T.Scene) {
   const b = new Batch(g)
   // South Gate Big Sheet (H1.80 x W6.40 m) mounted on South Gate north wall facing South (+Z)
   const bs = southGateBigSheet
-  b.block(bs.x, 0.44, bs.z, bs.w, 0.88, bs.d, granite)
+  b.block(bs.x, 0.44, bs.z, bs.w, 0.88, bs.d, 0xa8a29c, jrPbr().flamedGranite)
   b.block(bs.x, bs.centerY, bs.z, bs.w, bs.sheetH + 0.24, bs.d, 0x3b4046, steel)
   b.block(bs.x, bs.centerY + bs.sheetH / 2 + 0.16, bs.z + 0.14, bs.w - 0.16, 0.07, 0.26, darkFrame, steel)
   b.block(bs.x, bs.centerY + bs.sheetH / 2 + 0.11, bs.z + 0.18, bs.w - 0.36, 0.024, 0.08, 0xfff3d8, glow)
@@ -811,7 +807,7 @@ function lucua1100BoutiqueBackdropMat(worldW: number, worldH: number) {
         c.fillStyle = '#b4946c'
         c.fillRect(ax + aw * 0.14, floorY - h * 0.105, aw * 0.72, h * 0.012)
       }
-      label(c, 'ISSETAN COSMETICS  ·  FASHION  ·  LIFESTYLE', w * 0.5, h * 0.215, h * 0.044, '#f7e5c4', 640, 'center', w * 0.84)
+      label(c, 'ISETAN COSMETICS  ·  FASHION  ·  LIFESTYLE', w * 0.5, h * 0.215, h * 0.044, '#f7e5c4', 640, 'center', w * 0.84)
     },
     {
       pxPerMeter: 100,
@@ -877,10 +873,11 @@ function buildAtriumDetails(scene: T.Scene) {
   const b = new Batch(g)
 
   // 1. 4 Stainless-Steel Sprinkler Piers (h = 3.275 / 3.516 m per spec_osc_atrium_plaza_ovision.pdf p.3-4)
+  const graniteMat = jrPbr().flamedGranite
   for (const sp of atriumSprinklerPiers) {
     const baseY = 6
     if (sp.hasPlinth) {
-      b.block(sp.x, baseY + 0.11, sp.z, sp.w + 0.04, 0.22, sp.d + 0.04, granite)
+      b.block(sp.x, baseY + 0.11, sp.z, sp.w + 0.04, 0.22, sp.d + 0.04, 0xa8a29c, graniteMat)
     } else {
       b.block(sp.x, baseY + 0.08, sp.z, sp.w + 0.02, 0.16, sp.d + 0.02, darkFrame, steel)
     }
@@ -915,11 +912,11 @@ function buildAtriumDetails(scene: T.Scene) {
   const frontZ = lw.z + lw.depth / 2 // -103.19
 
   // Recessed warm luxury boutique interior backdrop behind the glass curtain wall
-  b.block(cx, baseY + vh / 2, lw.z - 0.28, spanW, vh, 0.16, 0x3b312a)
+  b.block(cx, baseY + vh / 2, lw.z - 0.28, spanW, vh, 0.16, 0x3b312a, jrPbr().paintedSteel)
   b.wall(cx, baseY + vh / 2, lw.z - 0.17, spanW - 0.24, vh - 0.16, 0, lucua1100BoutiqueBackdropMat(spanW - 0.24, vh - 0.16))
 
   // Low-iron glazed curtain wall + champagne-gold vertical mullions & horizontal transoms
-  b.block(cx, baseY + vh / 2, frontZ - 0.08, spanW - 0.16, vh - 0.14, 0.04, 0xc6dce2, clearGlass)
+  b.block(cx, baseY + vh / 2, frontZ - 0.08, spanW - 0.16, vh - 0.14, 0.04, ARCH_GLASS_COLOR, archGlass())
   const bays = 6
   for (let i = 0; i <= bays; i++) {
     const mx = vx0 + (spanW * i) / bays
@@ -931,13 +928,13 @@ function buildAtriumDetails(scene: T.Scene) {
   }
 
   // Signature glowing pure-white canopy lintel projecting over the 2F automatic glass doors (strictly inside [-38.0, -27.08])
-  b.block(cx, 8.88, frontZ + 0.32, spanW, 0.28, 0.82, 0xf7f5ef)
+  b.block(cx, 8.88, frontZ + 0.32, spanW, 0.28, 0.82, 0xf7f5ef, archPlasterMat())
   b.block(cx, 8.73, frontZ + 0.32, spanW - 0.36, 0.028, 0.64, 0xfff8e6, glow)
 
   // Automatic bronze-framed entrance sliding doors (center 2 bays)
-  b.block(cx, 6.015, frontZ + 0.36, 3.7, 0.022, 0.88, 0x3c3937)
+  b.block(cx, 6.015, frontZ + 0.36, 3.7, 0.022, 0.88, 0x3c3937, jrPbr().matteRubber)
   for (const dx of [-0.94, 0.94]) {
-    b.block(cx + dx, 7.38, frontZ + 0.01, 1.72, 2.66, 0.045, 0xa8ced6, clearGlass)
+    b.block(cx + dx, 7.38, frontZ + 0.01, 1.72, 2.66, 0.045, ARCH_GLASS_COLOR, archGlass())
     b.block(cx + dx, 6.1, frontZ + 0.02, 1.72, 0.16, 0.06, bronze, steel)
     b.block(cx + dx - Math.sign(dx) * 0.72, 7.22, frontZ + 0.06, 0.045, 0.86, 0.055, champagne, steel)
   }
@@ -1015,9 +1012,10 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
   const enc = escalator62Spec.groundEnclosure
   const hw = enc.w / 2 // 1.78
   const hd = enc.d / 2
+  const graniteMat = jrPbr().flamedGranite
   for (const sx of [-1, 1]) {
-    b.block(enc.x + sx * (hw - 0.06), 0.44, enc.z, 0.12, 0.88, enc.d, granite)
-    b.block(enc.x + sx * (hw - 0.05), 1.98, enc.z, 0.04, 2.2, enc.d - 0.14, 0xa8cad6, clearGlass)
+    b.block(enc.x + sx * (hw - 0.06), 0.44, enc.z, 0.12, 0.88, enc.d, 0xa8a29c, graniteMat)
+    b.block(enc.x + sx * (hw - 0.05), 1.98, enc.z, 0.04, 2.2, enc.d - 0.14, ARCH_GLASS_COLOR, archGlass())
     b.block(enc.x + sx * (hw - 0.06), 3.11, enc.z, 0.12, 0.12, enc.d, brushed, steel)
     for (const mz of [-hd + 0.06, -hd / 3, hd / 3, hd - 0.06]) {
       b.block(enc.x + sx * (hw - 0.06), 1.56, enc.z + mz, 0.11, 3.12, 0.11, brushed, steel)
@@ -1176,7 +1174,7 @@ function buildSouthGate2fAndEsc62(scene: T.Scene) {
 
   // 5. 2F South Gate Granite Directory Piers (sg2fNorthPier & sg2fSouthPier)
   for (const pier of southGate2fDirectoryPiers) {
-    b.block(pier.x, pier.y + pier.h / 2, pier.z, pier.w, pier.h, pier.d, granite)
+    b.block(pier.x, pier.y + pier.h / 2, pier.z, pier.w, pier.h, pier.d, 0xa8a29c, graniteMat)
     b.block(pier.x, pier.y + 0.15, pier.z, pier.w + 0.06, 0.26, pier.d + 0.06, darkFrame, steel)
     b.block(pier.x, pier.y + pier.h - 0.11, pier.z, pier.w + 0.08, 0.18, pier.d + 0.08, darkFrame, steel)
     b.block(pier.x, pier.y + pier.h - 0.23, pier.z, pier.w + 0.06, 0.032, pier.d + 0.06, 0xfff3d8, glow)
@@ -1200,23 +1198,24 @@ function buildEsc62B1Ceiling(scene: T.Scene) {
   // The neighbouring CROST baffles finish at -2.31 m. Recess the
   // underside here by a centimetre where the tile edges overlap.
   const cy = -2.23
+  const plaster = archPlasterMat()
   for (const { x0, z0, x1, z1 } of plazaCeiling) {
     const pw = x1 - x0
     const pd = z1 - z0
     if (pw <= 0.05 || pd <= 0.05) continue
-    b.block((x0 + x1) / 2, cy, (z0 + z1) / 2, pw, 0.14, pd, 0xe7e4dd)
+    b.block((x0 + x1) / 2, cy, (z0 + z1) / 2, pw, 0.14, pd, 0xe7e4dd, plaster)
   }
   // Return the ceiling edges to the street slab. The through flight
   // continues up through the open end; there is no wall facing the rider.
   const { x0, x1, z0, z1 } = directWell
   for (const x of [x0, x1]) {
     b.block(x, cy - 0.06, (z0 + z1) / 2, 0.1, 0.2, z1 - z0, brushed, steel)
-    b.block(x, (cy - 0.05) / 2, (z0 + z1) / 2, 0.155, -cy - 0.02, z1 - z0, 0xe4dfd2)
+    b.block(x, (cy - 0.05) / 2, (z0 + z1) / 2, 0.155, -cy - 0.02, z1 - z0, 0xe4dfd2, plaster)
     const side = Math.sign(escalator62Spec.x - x)
     b.block(x + side * 0.085, cy + 0.14, (z0 + z1) / 2, 0.025, 0.045, z1 - z0 - 0.2, 0xffefcd, glow)
   }
   b.block(escalator62Spec.x, cy - 0.06, z1, x1 - x0, 0.2, 0.1, brushed, steel)
-  b.block(escalator62Spec.x, (cy - 0.04) / 2, z1, x1 - x0, -cy - 0.04, 0.1, 0xe4dfd2)
+  b.block(escalator62Spec.x, (cy - 0.04) / 2, z1, x1 - x0, -cy - 0.04, 0.1, 0xe4dfd2, plaster)
   // Recessed LED downlights & warm linear light bar across B1 approach
   b.block(36.8, cy - 0.085, 95.5, 0.18, 0.036, 13.4, 0xfff5de, glow)
   for (const lx of [40.8, 42.8]) {
@@ -1286,20 +1285,21 @@ function buildMenya2025Valance(parent: T.Group) {
   parent.add(g)
   const b = new Batch(g)
   const w = c.width - 0.18
-  const hinoki = 0xdec299
-  const paleOak = 0xd3af80
+  const hinoki = 0xf8e8d2
+  const paleOak = 0xedd4b4
+  const woodMat = jrPbr().architecturalWood
   // Sits cleanly proud of jrStands.ts stand #5's fascia (z = -0.018) at local z = +0.02..+0.075
-  b.block(0, 2.74, 0.022, w, 0.78, 0.032, 0xf4ecde)
+  b.block(0, 2.74, 0.022, w, 0.78, 0.032, 0xf4ecde, archPlasterMat())
   const slats = Math.floor((w - 0.24) / 0.13)
   for (let i = 0; i <= slats; i++) {
     const sx = -w / 2 + 0.12 + ((w - 0.24) * i) / slats
-    b.block(sx, 2.74, 0.044, 0.054, 0.76, 0.028, i % 2 ? hinoki : paleOak)
+    b.block(sx, 2.74, 0.044, 0.054, 0.76, 0.028, i % 2 ? hinoki : paleOak, woodMat)
   }
   b.block(0, 3.125, 0.036, w, 0.034, 0.056, 0x3b312a, steel)
   b.block(0, 2.35, 0.036, w, 0.034, 0.056, 0x3b312a, steel)
   b.block(0, 2.326, 0.03, w - 0.36, 0.018, 0.036, 0xffefd0, glow)
   // Rounded white-wood うどん・そば header plaque proud of the timber slats
-  b.block(0, 2.74, 0.062, 4.18, 0.68, 0.022, 0xc7a374)
+  b.block(0, 2.74, 0.062, 4.18, 0.68, 0.022, 0xe6cfa8, woodMat)
   b.wall(0, 2.74, 0.082, 4.1, 0.64, 0, menya2025FasciaMat(4.1, 0.64))
   b.finish(85)
 }

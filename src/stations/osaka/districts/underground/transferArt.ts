@@ -37,6 +37,9 @@ import { showcases } from '../interiors/showcases.ts'
 import { sanbangaiArcades } from '../east/sanbangaiArcades.ts'
 import { umedaFoodHallArt } from '../east/foodHall.ts'
 import { HANSHIN_B2_EAST_PORTAL } from '../south/hanshinUpperCore.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const pi = Math.PI,
   ink = 0x272a2e,
@@ -47,14 +50,17 @@ type Zone = (name: string, site: Site, y: number, distance: number, center?: Poi
 
 function stationRim(g: T.Group, s: TransferGate) {
   const b = new Batch(g)
+  const plaster = archPlasterMat()
+  const { brushedAluminum } = oscRetailPbr()
+  const { honedMarble, paintedSteel, tactilePbr } = jrPbr()
   const hs = s.code === 'HS01',
     jr = s.code === 'JR-H44',
     steelwork = s.y === -12
   const w = s.width
-  b.block(0, 3.993, -1.12, w + 0.01, 0.11, 12.92, steelwork ? 0x4c4a44 : 0xb1b0ac, steel)
+  b.block(0, 3.993, -1.12, w + 0.01, 0.11, 12.92, steelwork ? 0x4c4a44 : 0xffffff, steelwork ? paintedSteel : brushedAluminum)
   for (let j = 0; j < 3; j++) {
     const z = 1.75 + j * 1.77
-    b.block(0, 3.873, z, w, 0.148, 0.163, steelwork ? ink : steelGray, steel)
+    b.block(0, 3.873, z, w, 0.148, 0.163, steelwork ? ink : 0xffffff, steelwork ? paintedSteel : brushedAluminum)
     if (j === 1) continue
     const n = Math.ceil(w / 3.62)
     for (let i = 0; i < n; i++) {
@@ -65,17 +71,21 @@ function stationRim(g: T.Group, s: TransferGate) {
   // Continue the station-specific textured strip to the public turning pad.
   const x = gateStripX(s)
   tactile(b, x, 3.303, x, 5.11)
-  b.block(x, 0.032, 5.11, 0.619, 0.028, 0.608, 0xe0ab32)
+  b.block(x, 0.032, 5.11, 0.619, 0.028, 0.608, 0xe0ab32, tactilePbr)
   for (let j = -2; j <= 2; j++)
     for (let k = -2; k <= 2; k++)
-      b.block(x + 0.101 * k, 0.052, 5.11 + 0.101 * j, 0.048, 0.018, 0.048, 0xffcd41)
+      b.block(x + 0.101 * k, 0.052, 5.11 + 0.101 * j, 0.048, 0.018, 0.048, 0xffcd41, tactilePbr)
   if (jr) {
-    for (const d of [-1, 1]) b.block(0, 0.018, d * 1.27 + 4.79, w, 0.009, 0.097, 0x818587)
+    for (const d of [-1, 1]) b.block(0, 0.018, d * 1.27 + 4.79, w, 0.009, 0.097, 0x818587, paintedSteel)
   }
   for (const d of [-1, 1]) {
     const x = (w / 2 - 0.11) * d
-    b.block(x, 2.023, -3.133, 0.207, 4.043, 8.71, hs ? 0xded5c3 : 0xe1e1da)
+    // Bright white large-format ceramic wall panels & brushed stainless corner guards
+    b.block(x, 2.023, -3.133, 0.207, 4.043, 8.71, hs ? 0xffffff : 0xf7f7f3, hs ? honedMarble : plaster)
     for (const h of [0.135, 1.2, 3.04]) b.block(x, h, -3.13, 0.23, 0.085, 8.694, steelGray, steel)
+    for (const cz of [1.21, -7.46]) {
+      b.block(x - d * 0.082, 2.023, cz, 0.054, 4.04, 0.054, 0xcbd0d4, steel)
+    }
   }
   b.finish(91)
 }
@@ -207,6 +217,8 @@ function grid(
   warmLight = false,
 ) {
   const b = new Batch(g)
+  const plaster = archPlasterMat()
+  const { brushedAluminum, darkCharcoalFrame } = oscRetailPbr()
   const wide = right - left,
     deep = to - from
   const nx = Math.ceil(wide / 3.24),
@@ -220,17 +232,18 @@ function grid(
         z = from + (j + 0.5) * sz
       const [X, Z] = localPoint(site.x, site.z, site.yaw, x, z)
       if (openings.some((r) => onRamp(r, X, Z, Math.hypot(sx, sz) / 2 + 0.05))) continue
-      b.block(x, height, z, sx - 0.021, 0.135, sz - 0.017, warmLight ? 0xb9ac92 : 0xd2d4d0, solid)
-      for (const d of [-1, 1]) {
-        b.block(x + sx * d * 0.249, height - 0.074, z, 0.014, 0.042, sz, 0x757773, steel)
+      // Brushed aluminum linear slatted concourse ceiling (strictly >= height - 0.14 to keep exit legends clear)
+      b.block(x, height, z, sx - 0.021, 0.125, sz - 0.017, warmLight ? 0xeee8dc : 0xffffff, warmLight ? plaster : brushedAluminum)
+      for (const frac of [-0.36, -0.14, 0.14, 0.36]) {
+        b.block(x + sx * frac, height - 0.072, z, 0.068, 0.046, sz - 0.01, 0xffffff, brushedAluminum)
       }
       if (i === 0 || i === nx - 1 || i % 2 === 1) {
-        b.block(x, height - 0.081, z, 0.249, 0.086, sz - 0.061, 0x5b5d60, steel)
-        b.block(x, height - 0.138, z, 0.17, 0.045, sz - 0.15, warmLight ? 0xffe7be : 0xf5fcff, glow)
+        b.block(x, height - 0.078, z, 0.24, 0.082, sz - 0.061, 0xffffff, darkCharcoalFrame)
+        b.block(x, height - 0.128, z, 0.13, 0.032, sz - 0.15, warmLight ? 0xffe7be : 0xf5fcff, glow)
       } else if ((i + j) % 4 === 1) {
-        b.block(x, height - 0.097, z, 1.098, 0.094, 0.591, 0xb7bab8, steel)
+        b.block(x, height - 0.088, z, 1.098, 0.076, 0.591, 0xffffff, brushedAluminum)
         for (let k = -3; k <= 3; k++)
-          b.block(x, height - 0.163, z + k * 0.073, 1.029, 0.025, 0.039, 0x4c5557, steel)
+          b.block(x, height - 0.136, z + k * 0.073, 1.029, 0.022, 0.036, 0x4c5557, steel)
       }
     }
   b.finish(111)
@@ -241,8 +254,12 @@ function grid(
 function eastConcourse(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
-  const ring = (vertices: Point[]) => vertices.map(([x, z]) => new T.Vector2(x, -z))
-  const roof = new T.Shape(ring(eastHall))
+  const plaster = archPlasterMat()
+  const { brushedAluminum } = oscRetailPbr()
+  const { honedMarble } = jrPbr()
+  // Downward-facing (+Y→-Y normal after +pi/2 X rotation) strictly FrontSide ceiling slab
+  const ringDown = (vertices: Point[]) => vertices.map(([x, z]) => new T.Vector2(x, z))
+  const roof = new T.Shape(ringDown(eastHall))
   const flights = transfers.ramps.filter((r) => r.from.y === -12)
   for (const r of flights) {
     const hole: Point[] = []
@@ -255,14 +272,13 @@ function eastConcourse(g: T.Group) {
       const { x, z } = rampPoint(r, d, dir * (r.w + 0.19))
       hole.push([x, z])
     }
-    roof.holes.push(new T.Path(ring(hole)))
+    roof.holes.push(new T.Path(ringDown(hole)))
   }
-  const material = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.47, emissive: 0x242321 })
   const surface = new T.ShapeGeometry(roof)
-  b.block(0, 4.04, 0, 1, 1, 1, 0xc7baa6, material, 0, -pi / 2, 0, surface)
+  b.block(0, 4.04, 0, 1, 1, 1, 0xeee8dc, plaster, 0, pi / 2, 0, surface)
   wallRuns(eastHall, (x, z, a, w, i) => {
     const drawWall = (cx: number, cz: number, len: number) => {
-      b.block(cx, 2.563, cz, len, 5.198, 0.113, 0xd6cbbc, translucent, a)
+      b.block(cx, 2.563, cz, len, 5.198, 0.113, 0xffffff, honedMarble, a)
       for (const h of [0.115, 0.22, 3.4]) b.block(cx, h, cz, len + 0.019, 0.081, 0.159, 0x645b4e, steel, a)
       for (let k = 2; k < 35; k++)
         fine.block(cx, 0.152 + k * 0.102, cz, len - 0.008, 0.014, 0.142, 0x574e41, steel, a)
@@ -276,9 +292,10 @@ function eastConcourse(g: T.Group) {
       const p1 = HANSHIN_B2_EAST_PORTAL.x1
       drawWall((xMin + p0) / 2, z, p0 - xMin)
       drawWall((p1 + xMax) / 2, z, xMax - p1)
-      // Header transom above doorway (y = 3.56..5.16) sealing seamlessly into ceiling at y = 4.04
-      b.block((p0 + p1) / 2, 4.36, z, p1 - p0, 1.6, 0.113, 0xd6cbbc, translucent, a)
+      // Header transom & stainless jamb corner guards sealing into ceiling at y = 4.04
+      b.block((p0 + p1) / 2, 4.36, z, p1 - p0, 1.6, 0.113, 0xffffff, honedMarble, a)
       b.block((p0 + p1) / 2, 3.56, z, p1 - p0 + 0.04, 0.088, 0.165, 0x645b4e, steel, a)
+      for (const px of [p0, p1]) b.block(px, 1.78, z, 0.07, 3.56, 0.16, 0xc8ced2, steel)
       return
     }
     drawWall(x, z, w)
@@ -292,11 +309,24 @@ function eastConcourse(g: T.Group) {
       if (x % 4.1 < 2.05)
         for (const d of [-1, 1]) b.block(x + d * 0.132, 3.899, z, 0.118, 0.069, 1.928, 0xfff2db, glow)
     }
+  // Watertight 4-sided well collars sealing BOTH sides AND both escalator end headers cleanly to B1 floor
   for (const r of flights) {
-    for (const sign of [-1, 1]) {
-      const { x, z } = rampPoint(r, r.length / 2, sign * (r.w + 0.21))
-      b.block(x, 4.918, z, 0.119, 2.312, r.length + 0.177, 0xb0a99c, steel)
-    }
+    const yaw = Math.atan2(r.dx, r.dz)
+    addWellCollar(b, {
+      x0: -r.w,
+      x1: r.w,
+      z0: -0.21,
+      z1: r.length + 0.25,
+      yLo: 3.92,
+      yHi: 5.995,
+      outset: 0.19,
+      thickness: 0.12,
+      wallColor: 0xf4f0e8,
+      trimColor: 0xffffff,
+      wallMaterial: plaster,
+      trimMaterial: brushedAluminum,
+      origin: { x: r.from.x, z: r.from.z, yaw },
+    })
   }
   for (const d of [-1, 1]) {
     const u = 144.16 + (d > 0 ? 6.69 : 0),
@@ -345,8 +375,9 @@ function midosuji(zone: Zone) {
     b.block(x, 3.21, -120.214, 0.727, 0.052, 1.19, 0xffedca, glow)
     b.block(x, 3.204, -120.214, 0.063, 0.098, 1.29, bronze, steel)
   }
+  const plaster = archPlasterMat()
   for (const d of [-1, 1]) {
-    b.block(0, 3.563, -120.17 + 5.979 * d, 55.51, 0.25, 0.91, 0x8d826e)
+    b.block(0, 3.563, -120.17 + 5.979 * d, 55.51, 0.25, 0.91, 0xd8d3c8, plaster)
     b.block(0, 3.471, -120.17 + 5.54 * d, 55.51, 0.073, 0.146, 0xffe4bd, glow)
   }
   tactile(b, -29, -118.11, 25.29, -118.11)
@@ -438,13 +469,50 @@ function yotsubashi(zone: Zone) {
   grid(jr, jr44, -14.8, -6.2, -90, 91, 3.683)
   for (const d of [-1, 1]) grid(jr, jr44, -6, 14, d > 0 ? 63 : -91, d > 0 ? 93 : -63, 3.73, true)
   const ledge = new Batch(jr)
+  const plaster = archPlasterMat()
   tactile(ledge, -80.19, -10.68, 79.02, -10.68)
   for (const d of [-1, 1]) {
     tactile(ledge, d * 72, -10.68, d * 72, 1.36)
-    ledge.block(0, 3.56, -10.59 + 3.72 * d, 162, 0.218, 0.53, 0x777361)
+    ledge.block(0, 3.56, -10.59 + 3.72 * d, 162, 0.218, 0.53, 0xdcd8ce, plaster)
     ledge.block(0, 3.43, -10.59 + 3.72 * d, 162, 0.047, 0.173, 0xffdda4, glow)
   }
   ledge.finish(138)
+}
+
+function transferStairCollars(zone: Zone) {
+  const plaster = archPlasterMat()
+  const { brushedAluminum } = oscRetailPbr()
+  const north = new Batch(zone('Metro M16 stair collars', origin, -6, 135, [136, -70]))
+  const south = new Batch(zone('Metro T20/Y11/JR stair collars', origin, -6, 260, [-50, 380]))
+  for (const r of transfers.ramps) {
+    if (r.from.y !== -6 || r.to.y !== 0) continue
+    const isNorth = r.from.z < 100
+    const b = isNorth ? north : south
+    const yaw = Math.atan2(r.dx, r.dz)
+    const yLo = isNorth || r.from.z > 425 ? 3.68 : 4.04
+    addWellCollar(b, {
+      x0: -(r.w + 0.1),
+      x1: r.w + 0.1,
+      z0: -0.72,
+      z1: r.length + 0.32,
+      yLo,
+      yHi: 5.995,
+      outset: 0.02,
+      thickness: 0.16,
+      wallColor: 0xf6f6f2,
+      trimColor: 0xffffff,
+      wallMaterial: plaster,
+      trimMaterial: brushedAluminum,
+      origin: { x: r.from.x, z: r.from.z, yaw },
+    })
+    const spanW = 2 * (r.w + 0.13)
+    const [nx, nz] = localPoint(r.from.x, r.from.z, yaw, 0, -0.4)
+    b.block(nx, 5.955, nz, spanW, 0.05, 0.68, 0xf2f0eb, plaster, yaw)
+    const [sx, sz] = localPoint(r.from.x, r.from.z, yaw, 0, r.length + 0.2)
+    b.block(sx, 5.955, sz, spanW, 0.05, 0.28, 0xf2f0eb, plaster, yaw)
+  }
+  north.finish(125)
+  south.finish(145)
 }
 
 export function transferArt(scene: T.Scene) {
@@ -469,6 +537,7 @@ export function transferArt(scene: T.Scene) {
   midosuji(zone)
   tanimachi(zone)
   yotsubashi(zone)
+  transferStairCollars(zone)
   const retail = showcases(scene, [...metroRows, ...transferShops], 'Metro')
   const details = undergroundDetails(scene)
   const juice = mixJuice(scene)

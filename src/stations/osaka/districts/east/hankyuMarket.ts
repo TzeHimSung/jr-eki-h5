@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, contact, glow, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, onResetArt, steel, warm } from '../../../../core/art.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wellTrim } from './depachika.ts'
 import { depachikaCases } from './depachikaCases.ts'
@@ -15,22 +15,36 @@ import {
   marketPlan,
   piers,
 } from './hankyuMarketLayout.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 
 const pi = Math.PI,
   bronze = 0xae865a,
-  ivory = 0xe9dfc8,
   coal = 0x352f2b
-const matte = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.71, emissive: 0x2a2119 })
 const downlight = new T.CylinderGeometry(0.435, 0.5, 1, 12)
 const column = new T.CylinderGeometry(0.5, 0.5, 1, 24)
-const shape = (ring: Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(geo: G): G {
+  ownedGeos.push(geo)
+  return geo
+}
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
+
+function ensureWinding(pts: T.Vector2[], wantCW: boolean): T.Vector2[] {
+  return T.ShapeUtils.isClockWise(pts) === wantCW ? pts : [...pts].reverse()
+}
 
 function ceiling(g: T.Group) {
   const b = new Batch(g),
     fine = new Batch(g)
+  const pbr = oscRetailPbr()
   const top = 4.084
-  const roof = new T.Shape(shape(basement))
+  // Strictly FrontSide downward-facing polygon-clipped B2 ceiling (normal -Y via rotateX = +pi/2)
+  const roof = new T.Shape(ensureWinding(basement.map(([x, z]) => new T.Vector2(x, z)), false))
   for (const r of marketPlan.ramps) {
     const edge: Point[] = []
     for (const [u, v] of [
@@ -42,10 +56,11 @@ function ceiling(g: T.Group) {
       const p = rampPoint(r, v, u * (r.w + 0.143))
       edge.push(localPoint(0, 0, -arcade.yaw, p.x - arcade.x, p.z - arcade.z))
     }
-    roof.holes.push(new T.Path(shape(edge)))
+    roof.holes.push(new T.Path(ensureWinding(edge.map(([x, z]) => new T.Vector2(x, z)), true)))
     wellTrim(b, r, top)
   }
-  b.block(0, top, 0, 1, 1, 1, ivory, matte, 0, -pi / 2, 0, new T.ShapeGeometry(roof))
+  const roofGeo = trackGeo(new T.ShapeGeometry(roof))
+  b.block(0, top, 0, 1, 1, 1, 0xf6eee2, pbr.matteWhiteCeiling, 0, pi / 2, 0, roofGeo)
   for (let x = -66.26; x < -1; x += 3.59)
     for (let z = 5.01; z < 97; z += 3.55) {
       if (!inRing(basement, x, z)) continue
@@ -66,10 +81,11 @@ function ceiling(g: T.Group) {
       }
       if (produce) {
         for (let j = -4; j <= 4; j++)
-          fine.block(x + 0.371 * j, 4.043, z, 0.266, 0.072, 3.523, 0xbe965e, matte)
+          fine.block(x + 0.371 * j, 4.043, z, 0.266, 0.072, 3.523, 0xf2e0c8, pbr.warmOak)
       } else if (Math.floor(x / 3.59) % 3 === 0) {
         fine.block(x - 1, 4.017, z, 1.285, 0.101, 0.337, 0x827667, steel)
-        for (let j = -2; j <= 2; j++) fine.block(x - 1, 3.962, z + j * 0.066, 1.233, 0.027, 0.026, 0xdfdacf)
+        for (let j = -2; j <= 2; j++)
+          fine.block(x - 1, 3.962, z + j * 0.066, 1.233, 0.027, 0.026, 0xffffff, pbr.brushedAluminum)
       }
     }
   b.finish(108)
@@ -77,8 +93,9 @@ function ceiling(g: T.Group) {
 }
 function perimeter(g: T.Group) {
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
   wallRuns(basement, (x, z, yaw, w) => {
-    b.block(x, 2.047, z, w + 0.123, 4.13, 0.161, ivory, matte, yaw)
+    b.block(x, 2.047, z, w + 0.123, 4.13, 0.161, 0xf6eee2, pbr.champagneLimestone, yaw)
     for (const h of [0.115, 0.261, 3.53, 3.72]) {
       b.block(
         x,
@@ -99,7 +116,7 @@ function perimeter(g: T.Group) {
     }
   })
   for (const [x, z] of piers) {
-    b.block(x, 2.034, z, 0.784, 4.093, 0.785, 0xc7c0ac, matte, 0, 0, 0, column)
+    b.block(x, 2.042, z, 0.784, 4.084, 0.785, 0xeee6d8, pbr.travertine, 0, 0, 0, column)
     b.block(x, 0.151, z, 0.806, 0.294, 0.81, bronze, steel, 0, 0, 0, column)
     for (const y of [2.32, 3.367, 3.689])
       b.block(x, y, z, 0.829, 0.067, 0.831, 0x68503c, steel, 0, 0, 0, column)
@@ -107,7 +124,7 @@ function perimeter(g: T.Group) {
     contact(b, x, 0.014, z, 2.57, 2.57)
   }
   const { x, z } = lowerLift
-  b.block(x, 2.047, z, 4.78, 4.131, 3.61, 0x9a876d, matte)
+  b.block(x, 2.042, z, 4.78, 4.084, 3.61, 0xc8b69c, pbr.travertine)
   for (const d of [-1, 1]) {
     const u = x + 1.133 * d
     b.block(u, 1.283, z - 1.819, 2.132, 2.56, 0.106, coal, steel)
@@ -151,7 +168,7 @@ function perimeter(g: T.Group) {
       const h = 0.316 + j * 0.441,
         v = lock.z + i * 0.445
       b.block(lock.x + 0.419, h, v, 0.035, 0.424, 0.43, 0xe5edeb, steel)
-      b.block(lock.x + 0.438, h, v + 0.133, 0.018, 0.194, 0.086, 0x3b524f)
+      b.block(lock.x + 0.438, h, v + 0.133, 0.018, 0.194, 0.086, 0x3b524f, steel)
       b.block(
         lock.x + 0.449,
         h + 0.05,
@@ -162,7 +179,7 @@ function perimeter(g: T.Group) {
         (i + j) % 4 ? 0x84f4bd : 0xffb482,
         glow,
       )
-      b.block(lock.x + 0.439, h + 0.168, v - 0.134, 0.012, 0.042, 0.083, 0x466876)
+      b.block(lock.x + 0.439, h + 0.168, v - 0.134, 0.012, 0.042, 0.083, 0x466876, steel)
     }
   b.finish(129)
 }
@@ -211,6 +228,6 @@ export function hankyuMarket(scene: T.Scene) {
     hall.visible =
       p.y < -5.9 &&
       Math.hypot(p.x - 229, p.z - 77) < 143 &&
-      (p.y < -6 || marketPlan.ramps.some((r) => onRamp(r, p.x, p.z, 14)))
+      (p.y < -6 || marketPlan.ramps.some((r) => onRamp(r, p.x, p.z, 22)))
   }
 }

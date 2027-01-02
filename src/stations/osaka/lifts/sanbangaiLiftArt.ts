@@ -1,33 +1,34 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
-import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { sanbangaiLift } from './sanbangaiLiftLayout.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
-const creamStone = 0xe5ddd0
-const warmStone = 0xdad0c1
+const creamStone = 0xffffff
+const warmStone = 0xf4ece2
 const maroon = 0x5c1a2d
 const darkBronze = 0x2a2224
 const brass = 0xc9a360
-const walnut = 0x5b3c2a
-const darkFloor = 0x332b2d
+const darkFloor = 0x767072
 
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.7,
-  metalness: 0.06,
-  emissive: 0x453b35,
-  emissiveIntensity: 0.34,
-})
-const doorMetal = new T.MeshStandardMaterial({
-  color: 0xa79789,
-  roughness: 0.32,
-  metalness: 0.78,
-  emissive: 0x2c2422,
-  emissiveIntensity: 0.24,
-})
+function createDoorMetal() {
+  const mat = new T.MeshStandardMaterial({
+    color: 0xa79789,
+    roughness: 0.32,
+    metalness: 0.78,
+    emissive: 0x2c2422,
+    emissiveIntensity: 0.24,
+  })
+  onResetArt(() => mat.dispose())
+  return mat
+}
 
 function floorDisplay(initial: string) {
   let last = ''
@@ -61,7 +62,13 @@ function floorDisplay(initial: string) {
     map.needsUpdate = true
   }
   draw(initial, 0)
-  return { draw, material: new T.MeshBasicMaterial({ map, toneMapped: false }) }
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    material.dispose()
+  })
+  return { draw, material }
 }
 
 function cabinDirectory() {
@@ -85,14 +92,31 @@ function cabinDirectory() {
       label(c, desc, 118, y + 16, 21, '#f5efe6', 540, 'left', 244)
     }
   })
-  return new T.MeshBasicMaterial({ map, toneMapped: false })
+  const material = new T.MeshBasicMaterial({ map, toneMapped: false })
+  onResetArt(() => {
+    map.dispose()
+    releaseDrawingSurface(map.image)
+    material.dispose()
+  })
+  return material
 }
 
-function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Material) {
+function landingPortal(
+  scene: T.Scene,
+  y: number,
+  floorNum: number,
+  ledMat: T.Material,
+  doorMetal: T.Material,
+  leafGeo: T.BoxGeometry,
+) {
+  const retail = oscRetailPbr()
+  const jr = jrPbr()
+  const stone = retail.champagneLimestone
   const { shaft } = sanbangaiLift
   const d = shaft.depth / 2 // 1.72
   const hw = shaft.width / 2 // 1.43
-  const h = y === 0 ? 4.35 : 4.3
+  // Align flush with each level's ceiling underside (B2 foodHall 4.35, B1 Sanbangai 4.01, 1F canopy 4.35)
+  const h = y === -6 ? 4.01 : 4.35
   const code = liftFloor(floorNum)
   const g = new T.Group()
   g.name = 'Hankyu Sanbangai lift ' + code
@@ -110,12 +134,12 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
     b.block(s * (hw - 0.14), h / 2, 0, 0.26, h, shaft.depth - 0.56, warmStone, stone)
     b.block(s * (hw - 0.01), h / 2, -d + 0.02, 0.08, h - 0.02, 0.08, darkBronze, steel)
     b.block(s * (hw - 0.01), h / 2, d - 0.02, 0.08, h - 0.02, 0.08, darkBronze, steel)
-    b.block(s * (hw + 0.012), 0.14, 0, 0.036, 0.24, shaft.depth - 0.14, maroon)
-    b.block(s * (hw + 0.014), h - 0.34, 0, 0.036, 0.16, shaft.depth - 0.12, maroon)
+    b.block(s * (hw + 0.012), 0.14, 0, 0.036, 0.24, shaft.depth - 0.14, maroon, jr.paintedSteel)
+    b.block(s * (hw + 0.014), h - 0.34, 0, 0.036, 0.16, shaft.depth - 0.12, maroon, jr.paintedSteel)
     b.block(s * (hw + 0.018), h - 0.16, 0, 0.028, 0.04, shaft.depth - 0.2, warm, glow)
   }
-  b.block(0, 0.14, -d - 0.012, shaft.width - 0.14, 0.24, 0.036, maroon)
-  b.block(0, h - 0.34, -d - 0.014, shaft.width - 0.12, 0.16, 0.036, maroon)
+  b.block(0, 0.14, -d - 0.012, shaft.width - 0.14, 0.24, 0.036, maroon, jr.paintedSteel)
+  b.block(0, h - 0.34, -d - 0.014, shaft.width - 0.12, 0.16, 0.036, maroon, jr.paintedSteel)
 
   // Front (+Z) flanking piers & header
   const pierW = hw - doorHalf - 0.04
@@ -123,7 +147,24 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
     b.block(s * (doorHalf + pierW / 2), h / 2, d - 0.13, pierW, h, 0.24, creamStone, stone)
   }
   b.block(0, doorH + (h - doorH) / 2, d - 0.13, doorHalf * 2, h - doorH - 0.02, 0.24, creamStone, stone)
-  b.block(0, h - 0.34, d + 0.014, shaft.width - 0.12, 0.16, 0.036, maroon)
+  b.block(0, h - 0.34, d + 0.014, shaft.width - 0.12, 0.16, 0.036, maroon, jr.paintedSteel)
+
+  // Interlayer plenum shaft collar sealing B2->B1 (4.35..6.00) & B1->1F (4.01..6.00)
+  if (y < 0) {
+    addShaftCollar(b, {
+      cx: 0,
+      cz: 0,
+      width: shaft.width,
+      depth: shaft.depth,
+      yLo: h - 0.015,
+      yHi: 5.996,
+      outset: 0.02,
+      thickness: 0.06,
+      wallColor: 0xffffff,
+      accentColor: brass,
+      wallMaterial: retail.darkCharcoalFrame,
+    })
+  }
 
   // On 1F (street-side open plaza), crown the freestanding shaft with a sleek
   // overhanging Hankyu pavilion weather canopy & warm recessed soffit light.
@@ -177,18 +218,17 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
 
   // Yellow tactile warning pad & guide strip
   const padZ = d + shaft.approach
-  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xf2c242, jr.tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffdd51)
+      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffe05a, jr.tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xf4bb42)
+    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xf6c74a, jr.tactilePbr)
   }
   b.finish(86)
 
-  const leafGeo = new T.BoxGeometry(0.84, doorH - 0.02, 0.044)
   const leaves = sides.map((s) => {
     const mesh = new T.Mesh(leafGeo, doorMetal)
     mesh.position.set(0.422 * s, doorH / 2 + 0.01, d - 0.045)
@@ -209,7 +249,10 @@ function landingPortal(scene: T.Scene, y: number, floorNum: number, ledMat: T.Ma
   }
 }
 
-function sanbangaiCabin(scene: T.Scene, ledMat: T.Material) {
+function sanbangaiCabin(scene: T.Scene, ledMat: T.Material, doorMetal: T.Material) {
+  const retail = oscRetailPbr()
+  const jr = jrPbr()
+  const stone = retail.champagneLimestone
   const g = new T.Group()
   g.name = 'Hankyu Sanbangai lift cabin'
   g.visible = false
@@ -224,7 +267,7 @@ function sanbangaiCabin(scene: T.Scene, ledMat: T.Material) {
     hw = w / 2,
     hd = d / 2
 
-  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, stone)
+  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, jr.flamedGranite)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, brass, steel)
   b.block(0, h + 0.04, 0, w, 0.08, d, darkBronze, steel)
   for (const x of [-0.55, 0.55]) {
@@ -234,9 +277,9 @@ function sanbangaiCabin(scene: T.Scene, ledMat: T.Material) {
   }
   for (const s of sides) {
     b.block(s * (hw + 0.03), h / 2, 0, 0.06, h - 0.02, d - 0.02, creamStone, stone)
-    b.block(s * (hw - 0.008), 0.46, 0, 0.03, 0.88, d - 0.16, walnut, stone)
+    b.block(s * (hw - 0.008), 0.46, 0, 0.03, 0.88, d - 0.16, 0xffffff, retail.walnut)
     b.block(s * (hw - 0.012), 0.92, 0, 0.036, 0.04, d - 0.16, brass, steel)
-    b.block(s * (hw - 0.01), h - 0.22, 0, 0.03, 0.1, d - 0.16, maroon)
+    b.block(s * (hw - 0.01), h - 0.22, 0, 0.03, 0.1, d - 0.16, maroon, jr.paintedSteel)
     b.pipe(s * (hw - 0.08), 0.92, -hd + 0.24, s * (hw - 0.08), 0.92, hd - 0.34, 0.042, brass, steel)
   }
   b.block(0, h / 2, -hd - 0.03, w - 0.04, h - 0.02, 0.06, warmStone, stone)
@@ -257,14 +300,18 @@ function sanbangaiCabin(scene: T.Scene, ledMat: T.Material) {
   }
   b.finish()
 
-  const activeBtn = new T.Mesh(
-    new T.BoxGeometry(0.022, 0.076, 0.172),
-    new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false }),
-  )
+  const activeBtnGeo = new T.BoxGeometry(0.022, 0.076, 0.172)
+  const activeBtnMat = new T.MeshBasicMaterial({ color: 0xffd56a, toneMapped: false })
+  const activeBtn = new T.Mesh(activeBtnGeo, activeBtnMat)
   activeBtn.visible = false
   g.add(activeBtn)
 
   const innerGeo = new T.BoxGeometry(0.84, 2.38, 0.04)
+  onResetArt(() => {
+    activeBtnGeo.dispose()
+    activeBtnMat.dispose()
+    innerGeo.dispose()
+  })
   const innerDoors = sides.map((s) => {
     const m = new T.Mesh(innerGeo, doorMetal)
     m.position.set(0.422 * s, 1.19, hd - 0.06)
@@ -291,8 +338,13 @@ function sanbangaiCabin(scene: T.Scene, ledMat: T.Material) {
 
 export function sanbangaiLiftArt(scene: T.Scene) {
   const led = floorDisplay('B1')
-  const portals = sanbangaiLift.levels.map((y, i) => landingPortal(scene, y, sanbangaiLift.numbers[i], led.material))
-  const cabin = sanbangaiCabin(scene, led.material)
+  const doorMetal = createDoorMetal()
+  const leafGeo = new T.BoxGeometry(0.84, 2.4 - 0.02, 0.044)
+  onResetArt(() => leafGeo.dispose())
+  const portals = sanbangaiLift.levels.map((y, i) =>
+    landingPortal(scene, y, sanbangaiLift.numbers[i], led.material, doorMetal, leafGeo),
+  )
+  const cabin = sanbangaiCabin(scene, led.material, doorMetal)
 
   return (_time: number, p: Pos, ride?: LiftRide) => {
     const dist = Math.hypot(p.x - sanbangaiLift.x, p.z - sanbangaiLift.z)

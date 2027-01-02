@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, glow, label, random, solid } from '../../../../core/art.ts'
+import { Batch, glow, label, onResetArt, random, solid } from '../../../../core/art.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { localPoint, type Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
@@ -9,6 +9,9 @@ import {
   oscRetailPbr,
   OscSignAtlas,
 } from '../oscSharedArt.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import {
   SUNNY_TERRACE_CENTER,
   sunnyInfoCounter,
@@ -61,6 +64,31 @@ const goldBrass = 0xd6b062
 const ankerCyan = 0x00a9e0
 const pinkNeon = 0xf052b8
 const warmAmber = 0xff9a2e
+
+let cachedDiffuser: T.MeshStandardMaterial | null = null
+
+/** Satin backlit frosted-acrylic ceiling diffuser (tones down harsh solid glow blocks). */
+function whityDiffuserMat(): T.MeshStandardMaterial {
+  if (!cachedDiffuser) {
+    cachedDiffuser = new T.MeshStandardMaterial({
+      name: 'Whity satin backlit ceiling diffuser',
+      color: 0xf6f3eb,
+      emissive: 0xffecc9,
+      emissiveIntensity: 0.42,
+      roughness: 0.34,
+      metalness: 0.04,
+      side: T.FrontSide,
+    })
+  }
+  return cachedDiffuser
+}
+
+onResetArt(() => {
+  if (cachedDiffuser) {
+    cachedDiffuser.dispose()
+    cachedDiffuser = null
+  }
+})
 
 // Helper for drawing crisp dot-matrix orange LED characters ("プチシャン北広場")
 function drawOrangeDotMatrix(c: Ink, w: number, h: number, text: string) {
@@ -575,6 +603,9 @@ function buildAtlases() {
 // ============================================================================
 function buildSunnyTerrace(b: Batch, atlas: OscSignAtlas) {
   const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const diffuser = whityDiffuserMat()
+  const { flamedGranite, honedMarble } = jrPbr()
   const { x: sx, z: sz, yaw } = SUNNY_TERRACE_CENTER
   const pt = (u: number, v: number) => localPoint(sx, sz, yaw, u, v)
 
@@ -585,30 +616,33 @@ function buildSunnyTerrace(b: Batch, atlas: OscSignAtlas) {
   const cellD = 2.35
   const totalW = gridCols * cellW
   const totalD = gridRows * cellD
-  // Thin matte backing above grid at y = -1.75 (strictly below -1.70 soffits.json)
-  b.block(sx, -1.755, sz, totalW + 0.4, 0.05, totalD + 0.4, 0xeae6dc, pbr.matteWhiteCeiling, yaw)
-  // Recessed frosted luminous glass panels at y = -1.84 (glow!)
+  // Thin matte plaster backing above grid at y = -1.75 (strictly below -1.70 soffits.json)
+  b.block(sx, -1.755, sz, totalW + 0.5, 0.05, totalD + 0.5, 0xeeeae0, plaster, yaw)
+  // Recessed satin frosted luminous ceiling panels (realistic diffuser, never overexposed)
   for (let ix = 0; ix < gridCols; ix++) {
     for (let iz = 0; iz < gridRows; iz++) {
       const u = (ix + 0.5 - gridCols / 2) * cellW
       const v = (iz + 0.5 - gridRows / 2) * cellD
       const [px, pz] = pt(u, v)
-      b.block(px, -1.845, pz, cellW - 0.24, 0.04, cellD - 0.24, 0xfaf7ee, glow, yaw)
+      b.block(px, -1.84, pz, cellW - 0.24, 0.04, cellD - 0.24, 0xfcf8ef, diffuser, yaw)
+      // Slim recessed warm linear light trough tucked along each panel edge
+      const [lx, lz] = pt(u, v - cellD * 0.42)
+      b.block(lx, -1.87, lz, cellW - 0.44, 0.022, 0.06, warmLed, glow, yaw)
     }
   }
-  // Crisp matte-white aluminum lattice mullions framing every glowing square (y = -1.91..-1.80)
+  // Crisp brushed-aluminum lattice mullions framing every frosted panel (y = -1.91..-1.80)
   for (let ix = 0; ix <= gridCols; ix++) {
     const u = (ix - gridCols / 2) * cellW
     const [px, pz] = pt(u, 0)
-    b.block(px, -1.86, pz, 0.18, 0.14, totalD + 0.2, 0xf0eee8, pbr.matteWhiteCeiling, yaw)
+    b.block(px, -1.86, pz, 0.18, 0.14, totalD + 0.2, 0xffffff, pbr.brushedAluminum, yaw)
   }
   for (let iz = 0; iz <= gridRows; iz++) {
     const v = (iz - gridRows / 2) * cellD
     const [px, pz] = pt(0, v)
-    b.block(px, -1.86, pz, totalW + 0.2, 0.14, 0.18, 0xf0eee8, pbr.matteWhiteCeiling, yaw)
+    b.block(px, -1.86, pz, totalW + 0.2, 0.14, 0.18, 0xffffff, pbr.brushedAluminum, yaw)
   }
 
-  // 2b. Black-and-White Checkered Floor Inlay Border (y = -5.985, strictly non-coplanar with -5.997!)
+  // 2b. Black-and-White Checkered Stone Floor Inlay Border (y = -5.985, strictly non-coplanar with -5.997!)
   const tile = 0.54
   const halfCols = 9
   const halfRows = 7
@@ -626,8 +660,8 @@ function buildSunnyTerrace(b: Batch, atlas: OscSignAtlas) {
         tile - 0.014,
         0.008,
         tile - 0.014,
-        isBlack ? 0x202328 : 0xf2efe7,
-        solid,
+        isBlack ? 0x2a2e34 : 0xf6f3ec,
+        isBlack ? flamedGranite : honedMarble,
         yaw,
       )
     }
@@ -735,7 +769,8 @@ function buildSunnyTerrace(b: Batch, atlas: OscSignAtlas) {
 // 3. mikke Beige/Taupe Herringbone Diamond Floor Inlay (y = -5.985)
 // ============================================================================
 function buildMikkeFloorInlay(b: Batch) {
-  const palette = [0xe7e0d2, 0xd6c7ae, 0xbaa98e, 0xe0d6c4] as const
+  const { honedMarble } = jrPbr()
+  const palette = [0xf2ece0, 0xe2d4bc, 0xcab89d, 0xebe2d2] as const
   const buildStrip = (x0: number, z0: number, x1: number, z1: number, halfW: number) => {
     const len = Math.hypot(x1 - x0, z1 - z0)
     const yaw = Math.atan2(x1 - x0, z1 - z0)
@@ -749,7 +784,7 @@ function buildMikkeFloorInlay(b: Batch) {
         const v = (iv + 0.5) * step
         const [tx, tz] = localPoint(x0, z0, yaw, u, v)
         const col = palette[(iv + iu * 2) % palette.length]
-        b.block(tx, WHITY_INLAY_Y, tz, diag * 0.78, 0.008, diag * 0.78, col, solid, yaw + pi / 4)
+        b.block(tx, WHITY_INLAY_Y, tz, diag * 0.78, 0.008, diag * 0.78, col, honedMarble, yaw + pi / 4)
       }
     }
   }
@@ -768,6 +803,8 @@ function buildPortals(
   westSouth: OscSignAtlas,
 ) {
   const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const { paintedSteel } = jrPbr()
   for (const p of whityDepthPortals) {
     const isNE =
       p.zone === 'sunnyTerrace' || p.zone === 'petitChamps' || p.zone === 'northMall1' || p.zone === 'northMall2'
@@ -778,14 +815,14 @@ function buildPortals(
 
     // Side piers for HEP FIVE B1 & Petit Champs south portal (strictly at wall edges!)
     if (p.pierOffset && p.pierW && p.pierD) {
-      const pierCol = p.style === 'hepFive' ? 0xb81d28 : 0x4b4e54
-      const pierMat = p.style === 'hepFive' ? solid : pbr.brushedAluminum
+      const pierCol = p.style === 'hepFive' ? 0xb81d28 : 0xffffff
+      const pierMat = p.style === 'hepFive' ? paintedSteel : pbr.brushedAluminum
       for (const side of [-1, 1] as const) {
         const [px, pz] = localPoint(p.x, p.z, p.yaw, side * p.pierOffset, 0)
         b.block(px, Y + 1.96, pz, p.pierW, 3.92, p.pierD, pierCol, pierMat, p.yaw)
-        b.block(px, Y + 0.14, pz, p.pierW + 0.06, 0.28, p.pierD + 0.06, 0x26292e, pbr.darkCharcoalFrame, p.yaw)
+        b.block(px, Y + 0.14, pz, p.pierW + 0.06, 0.28, p.pierD + 0.06, 0xffffff, pbr.darkCharcoalFrame, p.yaw)
         if (p.style === 'hepFive') {
-          b.block(px, Y + 3.12, pz, p.pierW + 0.06, 0.08, p.pierD + 0.06, goldBrass, pbr.brushedBronze, p.yaw)
+          b.block(px, Y + 3.12, pz, p.pierW + 0.06, 0.08, p.pierD + 0.06, 0xffffff, pbr.brushedBronze, p.yaw)
         }
       }
     }
@@ -807,7 +844,8 @@ function buildPortals(
                   : p.style === 'mikke'
                     ? 0xf2ede4
                     : 0xe2ded6
-    b.block(p.x, beamY, p.z, p.span, beamH, 0.26, beamColor, pbr.darkCharcoalFrame, p.yaw)
+    const beamMat = p.style === 'mikke' || p.style === 'southMall' ? plaster : paintedSteel
+    b.block(p.x, beamY, p.z, p.span, beamH, 0.26, beamColor, beamMat, p.yaw)
 
     // Suspension rods / soffit return ties up to -1.78
     for (const side of [-1, 1] as const) {
@@ -852,6 +890,9 @@ function buildPortals(
 // ============================================================================
 function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: number) {
   const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
+  const { paintedSteel } = jrPbr()
   const rng = random(seed * 97 + 13)
   const pt = (u: number, v: number) => localPoint(s.x, s.z, s.yaw, u, v)
   const block = (
@@ -886,19 +927,19 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
           : s.style === 'cafeBreak'
             ? 0x2a2522
             : s.style === 'izakayaWood'
-              ? 0x7c5438
-              : 0xebe6dc
+              ? 0xffffff
+              : 0xffffff
   const backMat =
     s.style === 'izakayaWood'
       ? pbr.warmOak
-      : s.style === 'ankerFlagship' || s.style === 'lushBlack'
-        ? solid
+      : s.style === 'ankerFlagship' || s.style === 'lushBlack' || s.style === 'cafeBreak'
+        ? plaster
         : pbr.champagneLimestone
   block(0, topY / 2, -hd + 0.08, s.width - 0.06, topY - 0.04, 0.14, backTint, backMat)
 
   const pilasterMat =
     s.style === 'ankerFlagship'
-      ? solid
+      ? paintedSteel
       : s.style === 'izakayaWood'
         ? pbr.walnut
         : s.style === 'sweetsBoutique' || s.style === 'fashionClean'
@@ -918,7 +959,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
         : s.style === 'lushBlack' || s.style === 'cafeBreak'
           ? 0x181a1e
           : 0x262930
-  block(0, topY - fasciaH / 2, 0, s.width - 0.02, fasciaH, s.depth, fasciaColor, solid)
+  block(0, topY - fasciaH / 2, 0, s.width - 0.02, fasciaH, s.depth, fasciaColor, paintedSteel)
   block(0, openingH - 0.025, hd - 0.06, s.width - 0.36, 0.04, 0.08, warmLed, glow)
   const signW = Math.min(5.2, Math.max(3.2, s.width * 0.68))
   const [sx, sz] = pt(0, hd + 0.036)
@@ -957,7 +998,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
     block(0, 0.46, 0.02, s.width - 0.5, 0.92, s.depth - 0.2, 0x6c4c34, pbr.warmOak)
     block(0, 0.95, 0.02, s.width - 0.44, 0.06, s.depth - 0.14, 0xf2ece2, pbr.champagneLimestone)
     // Glass pastry display showcase with glowing shelf strips & miniature pastries
-    block(0, 1.32, hd - 0.09, s.width - 0.52, 0.68, 0.04, 0xc8dce6, pbr.clearGlass)
+    block(0, 1.32, hd - 0.09, s.width - 0.52, 0.68, 0.04, ARCH_GLASS_COLOR, lowIron)
     for (const sh of [1.04, 1.36]) {
       block(0, sh, 0.04, s.width - 0.6, 0.035, 0.42, 0xf8f4ec, solid)
       block(0, sh + 0.28, 0.04, s.width - 0.7, 0.02, 0.04, warmLed, glow)
@@ -995,7 +1036,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
     // Iconic bright yellow & red Information / Lottery Dream Station counter (south_mall_01.webp!)
     block(0, 0.5, 0.02, s.width - 0.4, 1.0, s.depth - 0.14, 0xebe6dc, pbr.champagneLimestone)
     block(0, 1.03, 0.02, s.width - 0.36, 0.06, s.depth - 0.1, 0xffd43b, solid)
-    block(0, 1.85, hd - 0.1, s.width - 0.6, 1.5, 0.04, 0xc8dce6, pbr.clearGlass)
+    block(0, 1.85, hd - 0.1, s.width - 0.6, 1.5, 0.04, ARCH_GLASS_COLOR, lowIron)
     // Bright backlit lottery signage strips inside window
     for (const u of [-1.8, 0, 1.8]) {
       block(u, 2.38, -hd + 0.22, 1.35, 0.44, 0.05, 0xffe46b, glow)
@@ -1014,7 +1055,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
         block(u, sh + 0.025 + bh / 2, -hd + 0.26, 0.16, bh, 0.2, bookPalette[(k + row * 2 + seed) % bookPalette.length])
       }
     }
-    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, 0xc8dce6, pbr.clearGlass)
+    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, ARCH_GLASS_COLOR, lowIron)
   } else if (s.style === 'flowerShop') {
     // Hananao Flower Shop: stepped timber stands bursting with vibrant bouquets
     const petalCols = [0xf26b94, 0xffd24a, 0xffffff, 0xe8483c, 0xb484e8, 0xff9a52]
@@ -1041,7 +1082,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
         block(u, sh + 0.15, -hd + 0.24, 0.32, 0.24, 0.2, lushCols[(k + row) % lushCols.length], solid, orbGeo)
       }
     }
-    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, 0xc8dce6, pbr.clearGlass)
+    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, ARCH_GLASS_COLOR, lowIron)
   } else if (s.style === 'musicCraft') {
     // Qsic instruments / Tools art supplies: backlit product showcase wall
     for (let row = 0; row < 3; row++) {
@@ -1054,7 +1095,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
         block(u, sh + 0.28, -hd + 0.24, 0.22, 0.48, 0.14, c, solid)
       }
     }
-    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, 0xc8dce6, pbr.clearGlass)
+    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, ARCH_GLASS_COLOR, lowIron)
   } else {
     // Bright modern fashion / eyewear / pharmacy / sweets boutique vitrine
     const accentShelf =
@@ -1071,7 +1112,7 @@ function buildShopfront(b: Batch, atlas: OscSignAtlas, s: WhityShopSpec, seed: n
         block(u, sh + 0.16, -hd + 0.24, 0.28, 0.26 + rng() * 0.08, 0.16, itemCol, solid)
       }
     }
-    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, 0xc8dce6, pbr.clearGlass)
+    block(0, openingH / 2, hd - 0.06, s.width - 0.4, openingH - 0.1, 0.035, ARCH_GLASS_COLOR, lowIron)
   }
 }
 
@@ -1310,8 +1351,32 @@ export function whityDepthArt(scene: T.Scene): (p: Pos) => void {
   northEast.flush(northEastGroup, 115)
   westSouth.flush(westSouthGroup, 115)
 
-  // Zone 8a — Izumi B1 Winter Sweets Wonderland accents (flushes into izumiB1Group, reusing northEast texture!)
+  // Zone 8a — Izumi B1 Winter Sweets Wonderland accents + watertight B1→1F stairwell collars (M-14, M-13, M-9, M-10)
   buildIzumiSweetsWonderland(izB1Batch, northEast)
+  const izPbr = oscRetailPbr()
+  const izPlaster = archPlasterMat()
+  for (const c of whityIzumiCanopies) {
+    addWellCollar(izB1Batch, {
+      x0: -(c.halfW + 0.1),
+      x1: c.halfW + 0.1,
+      z0: -0.72,
+      z1: c.length + 0.32,
+      yLo: -1.86,
+      yHi: -0.005,
+      outset: 0.02,
+      thickness: 0.16,
+      wallColor: 0xf4f2ec,
+      trimColor: 0xffffff,
+      wallMaterial: izPlaster,
+      trimMaterial: izPbr.brushedAluminum,
+      origin: { x: c.fromX, z: c.fromZ, yaw: c.yaw },
+    })
+    const spanW = 2 * (c.halfW + 0.13)
+    const [nx, nz] = localPoint(c.fromX, c.fromZ, c.yaw, 0, -0.4)
+    izB1Batch.block(nx, -0.045, nz, spanW, 0.05, 0.68, 0xf2f0ea, izPlaster, c.yaw)
+    const [sx, sz] = localPoint(c.fromX, c.fromZ, c.yaw, 0, c.length + 0.2)
+    izB1Batch.block(sx, -0.045, sz, spanW, 0.05, 0.28, 0xf2f0ea, izPlaster, c.yaw)
+  }
   northEast.flush(izumiB1Group, 95)
 
   // Zone 8b — Izumi 1F Glass-and-Dark-Bronze Surface Exit Canopies (flushes into izumiCanopyGroup, visible at y = 0!)
@@ -1351,6 +1416,8 @@ export function whityDepthArt(scene: T.Scene): (p: Pos) => void {
 // Local split helpers so NE and WS batches never cross-contaminate visibility groups
 function buildSingleCorridorCeiling(b: Batch, span: WhityCorridorSpan) {
   const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const diffuser = whityDiffuserMat()
   const rng = random(span.x0 * 31 + span.z0 * 17)
   const len = Math.hypot(span.x1 - span.x0, span.z1 - span.z0)
   const yaw = Math.atan2(span.x1 - span.x0, span.z1 - span.z0)
@@ -1358,112 +1425,127 @@ function buildSingleCorridorCeiling(b: Batch, span: WhityCorridorSpan) {
   const [midX, midZ] = at(0, len * 0.5)
 
   if (span.zone === 'petitChamps') {
-    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xc8ccd0, pbr.brushedAluminum, yaw)
+    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xffffff, pbr.brushedAluminum, yaw)
     const nRibs = Math.max(4, Math.floor(len / 0.55))
     const step = len / nRibs
     for (let i = 0; i < nRibs; i++) {
       const [rx, rz] = at(0, (i + 0.5) * step)
-      b.block(rx, -1.84, rz, span.width - 0.3, 0.1, 0.12, 0xd4d8dc, pbr.brushedAluminum, yaw)
+      const wave = 0.025 * Math.sin(i * 0.7)
+      b.block(rx, -1.84 + wave, rz, span.width - 0.3, 0.1, 0.12, 0xffffff, pbr.brushedAluminum, yaw)
     }
     for (const side of [-1, 1] as const) {
       const [lx, lz] = at(side * (span.width * 0.28), len * 0.5)
-      b.block(lx, -1.94, lz, 0.16, 0.04, len - 0.4, coolLed, glow, yaw)
+      b.block(lx, -1.91, lz, 0.22, 0.06, len - 0.3, 0xffffff, pbr.darkCharcoalFrame, yaw)
+      b.block(lx, -1.945, lz, 0.1, 0.028, len - 0.4, coolLed, glow, yaw)
     }
   } else if (span.zone === 'northMall1' || span.zone === 'northMall2') {
-    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xdedad2, pbr.matteWhiteCeiling, yaw)
+    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xffffff, pbr.brushedAluminum, yaw)
     const bays = Math.max(2, Math.floor(len / 4.8))
     const pitch = len / bays
     for (let i = 0; i < bays; i++) {
       const v = (i + 0.5) * pitch
       const [cx, cz] = at(0, v)
-      b.block(cx, -1.83, cz, span.width * 0.62, 0.09, pitch - 0.45, 0xf2efe8, pbr.matteWhiteCeiling, yaw)
-      b.block(cx, -1.91, cz, span.width * 0.46, 0.05, pitch - 0.9, warmLed, glow, yaw)
-      const [bx, bz] = at(0, i * pitch + 0.15)
-      b.block(bx, -1.96, bz, span.width - 0.3, 0.12, 0.22, 0xe8e4dc, pbr.matteWhiteCeiling, yaw)
+      // Brushed aluminum wave-ribbed slats flanking a toned-down satin diffuser coffer
+      b.block(cx, -1.825, cz, span.width * 0.56, 0.07, pitch - 0.5, 0xf2efe8, plaster, yaw)
+      b.block(cx, -1.875, cz, span.width * 0.38, 0.036, pitch - 0.96, 0xfaf5e8, diffuser, yaw)
+      for (let s = 0; s < 4; s++) {
+        const sv = i * pitch + (s + 0.5) * (pitch / 4)
+        const wave = 0.022 * Math.sin((i * 4 + s) * 0.9)
+        const [rx, rz] = at(0, sv)
+        b.block(rx, -1.925 + wave, rz, span.width - 0.34, 0.08, 0.1, 0xffffff, pbr.brushedAluminum, yaw)
+      }
+      // Slim recessed linear architectural light troughs along corridor flanks
       for (const side of [-1, 1] as const) {
-        const [sx, sz] = at(side * (span.width * 0.42), v)
-        b.block(sx, -1.95, sz, 0.14, 0.04, pitch - 0.15, warmLed, glow, yaw)
+        const [sx, sz] = at(side * (span.width * 0.41), v)
+        b.block(sx, -1.89, sz, 0.2, 0.07, pitch - 0.12, 0xffffff, pbr.darkCharcoalFrame, yaw)
+        b.block(sx, -1.93, sz, 0.09, 0.026, pitch - 0.18, warmLed, glow, yaw)
       }
     }
   } else if (span.id === 'ceilCenterWest') {
-    b.block(midX, -1.755, midZ, span.width, 0.06, len, 0x1e2126, pbr.darkCharcoalFrame, yaw)
+    b.block(midX, -1.755, midZ, span.width, 0.06, len, 0xffffff, pbr.darkCharcoalFrame, yaw)
     const bays = Math.max(4, Math.floor(len / 5.2))
     const pitch = len / bays
     for (let i = 0; i < bays; i++) {
       const v = (i + 0.5) * pitch
       const side = i % 2 === 0 ? 1 : -1
       const [cx, cz] = at(side * 2.45, v)
-      b.block(cx, -1.89, cz, 4.4, 0.11, 3.6, 0xf2f0ea, pbr.matteWhiteCeiling, yaw + side * 0.25, 0, 0, discGeo)
+      b.block(cx, -1.89, cz, 4.4, 0.11, 3.6, 0xffffff, pbr.brushedAluminum, yaw + side * 0.25, 0, 0, discGeo)
       for (const [lu, lv, ang] of [
         [-side * 1.4, v - 1.1, 0.42],
         [-side * 2.9, v + 0.9, -0.35],
         [0.3 * side, v + 1.4, 0.55],
       ] as const) {
         const [lx, lz] = at(lu, lv)
-        b.block(lx, -1.86, lz, 0.11, 0.05, 2.35, coolLed, glow, yaw + ang)
+        b.block(lx, -1.86, lz, 0.09, 0.04, 2.35, coolLed, glow, yaw + ang)
       }
     }
   } else if (span.id === 'ceilCenterEast') {
-    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xe8e4dc, pbr.matteWhiteCeiling, yaw)
+    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xffffff, pbr.brushedAluminum, yaw)
     const domes = Math.max(3, Math.floor(len / 6.2))
     const pitch = len / domes
     for (let i = 0; i < domes; i++) {
       const v = (i + 0.5) * pitch
       const [dx, dz] = at(-1.3, v)
-      b.block(dx, -1.81, dz, 5.2, 0.07, 3.9, 0xd4d0c8, pbr.brushedAluminum, yaw, 0, 0, discGeo)
-      b.block(dx, -1.88, dz, 4.4, 0.06, 3.2, 0xfff8e8, glow, yaw, 0, 0, discGeo)
-      b.block(dx, -1.94, dz, 3.3, 0.07, 2.3, 0xf2efe8, pbr.matteWhiteCeiling, yaw, 0, 0, discGeo)
-      b.block(dx, -1.99, dz, 2.3, 0.05, 1.5, 0xfff6e0, glow, yaw, 0, 0, discGeo)
+      b.block(dx, -1.81, dz, 5.2, 0.07, 3.9, 0xffffff, pbr.brushedAluminum, yaw, 0, 0, discGeo)
+      b.block(dx, -1.875, dz, 4.4, 0.05, 3.2, 0xfcf5e6, diffuser, yaw, 0, 0, discGeo)
+      b.block(dx, -1.93, dz, 3.3, 0.06, 2.3, 0xf4f1ea, plaster, yaw, 0, 0, discGeo)
+      b.block(dx, -1.975, dz, 2.1, 0.036, 1.35, 0xfcf5e4, diffuser, yaw, 0, 0, discGeo)
       const [nx, nz] = at(2.8, v)
-      b.block(nx, -1.86, nz, 0.24, 0.14, pitch - 0.1, 0x45484f, pbr.darkCharcoalFrame, yaw)
-      b.block(nx, -1.95, nz, 0.12, 0.04, pitch - 0.2, warmLed, glow, yaw)
+      b.block(nx, -1.86, nz, 0.24, 0.14, pitch - 0.1, 0xffffff, pbr.darkCharcoalFrame, yaw)
+      b.block(nx, -1.94, nz, 0.09, 0.03, pitch - 0.2, warmLed, glow, yaw)
     }
   } else if (span.zone === 'faruru') {
-    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xededeb, pbr.matteWhiteCeiling, yaw)
-    const count = Math.max(4, Math.floor(len / 1.45))
+    b.block(midX, -1.745, midZ, span.width, 0.04, len, 0xf2f0eb, plaster, yaw)
+    const count = Math.max(4, Math.floor(len / 1.15))
     const pitch = len / count
     for (let i = 0; i < count; i++) {
       const v = (i + 0.5) * pitch
       const [rx, rz] = at(0, v)
-      b.block(rx, -1.86, rz, span.width - 0.4, 0.13, 0.26, 0xf6f6f2, pbr.matteWhiteCeiling, yaw)
+      // Wave-ribbed brushed aluminum ceiling baffles
+      const wave = 0.028 * Math.sin(i * 0.85)
+      b.block(rx, -1.86 + wave, rz, span.width - 0.36, 0.12, 0.14, 0xffffff, pbr.brushedAluminum, yaw)
       if (i % 2 === 0) {
-        b.block(rx, -1.96, rz, span.width - 1.1, 0.04, 0.14, coolLed, glow, yaw)
+        b.block(rx, -1.935 + wave, rz, span.width - 1.2, 0.028, 0.075, coolLed, glow, yaw)
       }
       if (i % 4 === 1) {
         for (const side of [-2.2, 0, 2.2]) {
           const [ox, oz] = at(side, v)
           const dropY = -2.36 - rng() * 0.14
-          b.pipe(ox, -1.96, oz, ox, dropY + 0.1, oz, 0.012, 0xd8e4f0, pbr.brushedAluminum)
+          b.pipe(ox, -1.96, oz, ox, dropY + 0.1, oz, 0.012, 0xffffff, pbr.brushedAluminum)
           b.block(ox, dropY, oz, 0.18, 0.18, 0.18, 0xe8f6ff, glow, yaw + pi / 4, 0, pi / 4, orbGeo)
         }
       }
     }
   } else if (span.zone === 'mikke') {
-    b.block(midX, -1.76, midZ, span.width, 0.06, len, 0xf4f2ec, pbr.matteWhiteCeiling, yaw)
+    b.block(midX, -1.75, midZ, span.width, 0.05, len, 0xf4f2ec, plaster, yaw)
     for (const side of [-1, 1] as const) {
       const [ex, ez] = at(side * (span.width * 0.47), len * 0.5)
-      b.block(ex, -1.85, ez, 0.28, 0.12, len, 0x22252b, pbr.darkCharcoalFrame, yaw)
+      b.block(ex, -1.85, ez, 0.28, 0.12, len, 0xffffff, pbr.darkCharcoalFrame, yaw)
+      const [ax, az] = at(side * (span.width * 0.34), len * 0.5)
+      b.block(ax, -1.83, az, 0.16, 0.07, len - 0.2, 0xffffff, pbr.brushedAluminum, yaw)
     }
-    const rows = Math.max(4, Math.floor(len / 2.8))
+    const rows = Math.max(4, Math.floor(len / 2.2))
     const pitch = len / rows
     for (let i = 0; i < rows; i++) {
       const v = (i + 0.5) * pitch
+      const [bx, bz] = at(0, v)
+      b.block(bx, -1.83, bz, span.width - 0.65, 0.07, 0.12, 0xffffff, pbr.brushedAluminum, yaw)
       for (const u of [-2.4, 0, 2.4]) {
-        const [dx, dz] = at(u, v)
-        b.block(dx, -1.82, dz, 0.24, 0.04, 0.24, 0xfff5e2, glow, yaw, 0, 0, discGeo)
+        const [dx, dz] = at(u, v + pitch * 0.5)
+        b.block(dx, -1.8, dz, 0.2, 0.036, 0.2, 0xfff5e2, glow, yaw, 0, 0, discGeo)
       }
     }
   } else if (span.zone === 'southMall') {
-    b.block(midX, -1.75, midZ, span.width, 0.05, len, 0xeeeeea, pbr.matteWhiteCeiling, yaw)
+    b.block(midX, -1.75, midZ, span.width, 0.05, len, 0xf2f0eb, plaster, yaw)
     for (const u of [-3.4, 0, 3.4]) {
       const [lx, lz] = at(u, len * 0.5)
-      b.block(lx, -1.84, lz, 0.28, 0.08, len - 0.3, 0xcaccd0, pbr.brushedAluminum, yaw)
-      b.block(lx, -1.91, lz, 0.16, 0.04, len - 0.4, coolLed, glow, yaw)
+      b.block(lx, -1.84, lz, 0.26, 0.08, len - 0.3, 0xffffff, pbr.brushedAluminum, yaw)
+      b.block(lx, -1.895, lz, 0.1, 0.028, len - 0.4, coolLed, glow, yaw)
     }
-    const ribs = Math.max(3, Math.floor(len / 3.4))
+    const ribs = Math.max(3, Math.floor(len / 2.4))
     for (let i = 0; i < ribs; i++) {
       const [rx, rz] = at(0, ((i + 0.5) * len) / ribs)
-      b.block(rx, -1.86, rz, span.width - 0.6, 0.09, 0.14, 0xd8dad6, pbr.matteWhiteCeiling, yaw)
+      b.block(rx, -1.855, rz, span.width - 0.6, 0.09, 0.12, 0xffffff, pbr.brushedAluminum, yaw)
     }
   }
 }
@@ -1475,18 +1557,19 @@ function buildColumnList(
   westSouth: OscSignAtlas,
 ) {
   const pbr = oscRetailPbr()
+  const { honedMarble, paintedSteel } = jrPbr()
   for (const [idx, col] of cols.entries()) {
     if (col.style === 'goldBanded') {
-      b.block(col.x, Y + 0.14, col.z, 0.86, 0.28, 0.86, 0x3b3d42, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-      b.block(col.x, Y + 2.14, col.z, 0.8, 3.76, 0.8, 0xf2f0e8, pbr.matteWhiteCeiling, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 0.14, col.z, 0.86, 0.28, 0.86, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 2.14, col.z, 0.8, 3.76, 0.8, 0xffffff, honedMarble, 0, 0, 0, cylGeo)
       for (const h of [3.34, 3.58, 3.82]) {
-        b.block(col.x, Y + h, col.z, 0.86, 0.075, 0.86, goldBrass, pbr.brushedBronze, 0, 0, 0, cylGeo)
+        b.block(col.x, Y + h, col.z, 0.86, 0.075, 0.86, 0xffffff, pbr.brushedBronze, 0, 0, 0, cylGeo)
       }
-      b.block(col.x, Y + 3.96, col.z, 0.9, 0.12, 0.9, 0xe4dfd4, pbr.champagneLimestone, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 3.96, col.z, 0.9, 0.12, 0.9, 0xffffff, pbr.champagneLimestone, 0, 0, 0, cylGeo)
     } else if (col.style === 'blackLightbox') {
-      b.block(col.x, Y + 0.12, col.z, col.w + 0.04, 0.24, col.d + 0.04, 0x1a1c20, pbr.darkCharcoalFrame, col.yaw)
-      b.block(col.x, Y + 1.64, col.z, col.w, 2.86, col.d, 0x22252b, pbr.darkCharcoalFrame, col.yaw)
-      b.block(col.x, Y + 3.12, col.z, col.w + 0.04, 0.12, col.d + 0.04, 0x353942, pbr.brushedAluminum, col.yaw)
+      b.block(col.x, Y + 0.12, col.z, col.w + 0.04, 0.24, col.d + 0.04, 0xffffff, pbr.darkCharcoalFrame, col.yaw)
+      b.block(col.x, Y + 1.64, col.z, col.w, 2.86, col.d, 0xffffff, pbr.darkCharcoalFrame, col.yaw)
+      b.block(col.x, Y + 3.12, col.z, col.w + 0.04, 0.12, col.d + 0.04, 0xffffff, pbr.brushedAluminum, col.yaw)
       const panelId = idx % 2 === 0 ? 'center-lightbox-a' : 'center-lightbox-b'
       for (const side of [-1, 1] as const) {
         const [sx, sz] = localPoint(col.x, col.z, col.yaw, side * (col.w / 2 + 0.03), 0)
@@ -1497,18 +1580,18 @@ function buildColumnList(
         westSouth.stamp(panelId, sx, Y + 1.62, sz, dir > 0 ? col.yaw : col.yaw + pi, { w: 0.54, h: 1.74 })
       }
     } else if (col.style === 'silverRing') {
-      b.block(col.x, Y + 0.12, col.z, 0.82, 0.24, 0.82, 0x454950, pbr.brushedAluminum, 0, 0, 0, cylGeo)
-      b.block(col.x, Y + 2.12, col.z, 0.76, 3.8, 0.76, 0xf6f6f2, pbr.matteWhiteCeiling, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 0.12, col.z, 0.82, 0.24, 0.82, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 2.12, col.z, 0.76, 3.8, 0.76, 0xffffff, honedMarble, 0, 0, 0, cylGeo)
       for (const h of [0.28, 3.42, 3.74]) {
-        b.block(col.x, Y + h, col.z, 0.82, 0.07, 0.82, 0xdce2e8, pbr.brushedAluminum, 0, 0, 0, cylGeo)
+        b.block(col.x, Y + h, col.z, 0.82, 0.07, 0.82, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cylGeo)
       }
       b.block(col.x, Y + 3.58, col.z, 0.86, 0.86, 0.86, 0xe8f6ff, glow, 0, halfPi, 0, ringGeo)
     } else if (col.style === 'brownTanimachi') {
-      b.block(col.x, Y + 0.14, col.z, 0.84, 0.28, 0.84, 0x444246, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
-      b.block(col.x, Y + 2.14, col.z, 0.78, 3.76, 0.78, 0xf4f2ec, pbr.matteWhiteCeiling, 0, 0, 0, cylGeo)
-      b.block(col.x, Y + 2.42, col.z, 0.82, 1.18, 0.82, 0x3e2429, solid, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 0.14, col.z, 0.84, 0.28, 0.84, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 2.14, col.z, 0.78, 3.76, 0.78, 0xffffff, honedMarble, 0, 0, 0, cylGeo)
+      b.block(col.x, Y + 2.42, col.z, 0.82, 1.18, 0.82, 0x3e2429, paintedSteel, 0, 0, 0, cylGeo)
       for (const h of [1.82, 3.04, 3.46, 3.84]) {
-        b.block(col.x, Y + h, col.z, 0.84, 0.055, 0.84, goldBrass, pbr.brushedBronze, 0, 0, 0, cylGeo)
+        b.block(col.x, Y + h, col.z, 0.84, 0.055, 0.84, 0xffffff, pbr.brushedBronze, 0, 0, 0, cylGeo)
       }
       for (let f = 0; f < 4; f++) {
         const ang = col.yaw + f * halfPi

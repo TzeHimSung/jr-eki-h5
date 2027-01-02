@@ -1,6 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import {
@@ -18,16 +21,9 @@ const charcoal = 0x2b3036
 const darkTrim = 0x3e454d
 const warmStone = 0xdad4c8
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.62,
-  metalness: 0.08,
-  emissive: 0x3b362f,
-  emissiveIntensity: 0.28,
-})
-
 const shaftGlass = new T.MeshStandardMaterial({
   userData: { glazing: true },
-  color: 0x9ec0cd,
+  color: ARCH_GLASS_COLOR,
   transparent: true,
   opacity: 0.24,
   depthWrite: false,
@@ -163,7 +159,7 @@ function buildGlassTower(scene: T.Scene) {
 
   // Panoramic glazing on side walls (±X) and back wall (-Z) + internal dark guide rails
   for (const sx of sides) {
-    b.block(sx * (hw - 0.045), totalH / 2, 0, 0.034, totalH - 0.24, d - 0.22, 0xa8cad6, shaftGlass)
+    b.block(sx * (hw - 0.045), totalH / 2, 0, 0.034, totalH - 0.24, d - 0.22, ARCH_GLASS_COLOR, shaftGlass)
     for (const mz of [-0.42, 0.42]) {
       b.block(sx * (hw - 0.04), totalH / 2, mz, 0.055, totalH - 0.16, 0.048, brushed, steel)
     }
@@ -172,7 +168,7 @@ function buildGlassTower(scene: T.Scene) {
   }
 
   // Rear glazing faces the outer edge of the plaza.
-  b.block(0, totalH / 2, -hd + 0.045, w - 0.22, totalH - 0.24, 0.034, 0xa8cad6, shaftGlass)
+  b.block(0, totalH / 2, -hd + 0.045, w - 0.22, totalH - 0.24, 0.034, ARCH_GLASS_COLOR, shaftGlass)
   for (const mx of [-0.42, 0.42]) {
     b.block(mx, totalH / 2, -hd + 0.04, 0.048, totalH - 0.16, 0.055, brushed, steel)
   }
@@ -186,10 +182,31 @@ function buildGlassTower(scene: T.Scene) {
   for (const [y0, y1] of frontGlassSpans) {
     const h = y1 - y0
     const cy = (y0 + y1) / 2
-    b.block(0, cy, hd - 0.045, w - 0.22, h, 0.034, 0xa8cad6, shaftGlass)
+    b.block(0, cy, hd - 0.045, w - 0.22, h, 0.034, ARCH_GLASS_COLOR, shaftGlass)
     for (const mx of [-0.42, 0.42]) {
       b.block(mx, cy, hd - 0.04, 0.048, h, 0.055, brushed, steel)
     }
+  }
+
+  // Opaque brushed-metal interlayer fascia collars concealing B1->1F and 1F->2F slab plenums
+  const pbr = oscRetailPbr()
+  for (const [yLo, yHi] of [
+    [3.88, 5.96],
+    [10.96, 11.96],
+  ] as const) {
+    addShaftCollar(b, {
+      cx: 0,
+      cz: 0,
+      width: w,
+      depth: d,
+      yLo,
+      yHi,
+      wallColor: charcoal,
+      accentColor: silver,
+      wallMaterial: pbr.darkCharcoalFrame,
+      thickness: 0.064,
+      outset: 0.028,
+    })
   }
 
   // Shaft cap at 2F ceiling plenum (y = 11.005, cleanly clear of 2F crown Y+ = 10.98)
@@ -205,6 +222,7 @@ function buildB1Vestibule(scene: T.Scene) {
   g.name = 'South plaza lift B1 approach'
   scene.add(g)
   const b = new Batch(g)
+  const stoneMat = oscRetailPbr().champagneLimestone
   const { x0, x1, z0, exitEnd } = southGateLiftUB1Vestibule
   const z = (z0 + exitEnd) / 2
   const width = exitEnd - z0
@@ -239,6 +257,8 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stoneMat = oscRetailPbr().champagneLimestone
+  const sightGlass = archGlass()
   const doorHalf = 0.62 // 1.24 m clear opening
   const doorH = 2.26
   const pierW = hw - doorHalf // 0.61 m flanking brushed piers
@@ -338,7 +358,7 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.Material) {
     const lb = new Batch(leaf)
     lb.block(0, doorH / 2, 0, doorHalf - 0.016, doorH - 0.02, 0.044, 0xffffff, doorMat)
     lb.block(0, 1.32, 0.026, 0.18, 1.14, 0.014, 0x2a3842, steel)
-    lb.block(0, 1.32, 0.034, 0.14, 1.08, 0.01, 0x89b3c4, glass)
+    lb.block(0, 1.32, 0.034, 0.14, 1.08, 0.01, ARCH_GLASS_COLOR, sightGlass)
     lb.block(0, 0.12, 0.024, doorHalf - 0.03, 0.22, 0.012, darkTrim, steel)
     lb.finish()
     leaf.position.set(s * (doorHalf / 2), 0, hd - 0.095)
@@ -366,6 +386,7 @@ function buildCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stoneMat = jrPbr().flamedGranite
   const cw = 2.04
   const cd = 2.04
   const ch = 2.5
@@ -386,14 +407,14 @@ function buildCabin(scene: T.Scene, ledMat: T.Material) {
   // Panoramic side walls (±X) and rear observation glass (-Z) with handrails
   for (const sx of sides) {
     b.block(sx * (chw - 0.03), 0.34, 0, 0.06, 0.68, cd - 0.08, darkTrim, steel)
-    b.block(sx * (chw - 0.02), 1.56, 0, 0.035, 1.78, cd - 0.14, 0x99bcc8, shaftGlass)
+    b.block(sx * (chw - 0.02), 1.56, 0, 0.035, 1.78, cd - 0.14, ARCH_GLASS_COLOR, shaftGlass)
     for (const mz of [-chd + 0.05, 0, chd - 0.05]) {
       b.block(sx * (chw - 0.035), ch / 2, mz, 0.07, ch - 0.06, 0.07, brushed, steel)
     }
     b.pipe(sx * (chw - 0.1), 0.92, -chd + 0.22, sx * (chw - 0.1), 0.92, chd - 0.22, 0.034, silver, steel)
   }
   b.block(0, 0.34, -chd + 0.03, cw - 0.08, 0.68, 0.06, darkTrim, steel)
-  b.block(0, 1.56, -chd + 0.02, cw - 0.14, 1.78, 0.035, 0x99bcc8, shaftGlass)
+  b.block(0, 1.56, -chd + 0.02, cw - 0.14, 1.78, 0.035, ARCH_GLASS_COLOR, shaftGlass)
   b.pipe(-chw + 0.22, 0.92, -chd + 0.1, chw - 0.22, 0.92, -chd + 0.1, 0.034, silver, steel)
 
   // Front (+Z) door jambs, transom & live floor LED facing interior (-Z)

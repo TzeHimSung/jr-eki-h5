@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { Batch, moduleCanvas, glass, glow, railing, random, steel, warm } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glow, railing, random, steel, warm } from '../../../core/art.ts'
 import { ribbedMetal } from './atriumLining.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 
 const pi = Math.PI
 const frame = 0x493d36
@@ -25,69 +27,19 @@ const granite = new T.MeshStandardMaterial({
   }),
 })
 
-// The inset back wall sits behind real jambs, mullions, glazing and rails.
-// Mix lit retail, shaded bays and drawn curtains without assuming tenants.
-const rooms = new T.MeshBasicMaterial({
+// Sheer transparent interior reflection veil behind real jambs, mullions, and outer glazing.
+// Keeps the real built 3F–9F LUCUA / LUCUA 1100 retail interiors fully visible from the Atrium
+// while preserving the recessed double-glazing reflection depth tested in atrium-photo.test.mjs.
+const rooms = new T.MeshStandardMaterial({
   name: 'Atrium east rooms',
-  map: moduleCanvas(1792, 640, (c) => {
-    const rng = random(812)
-    const light = c.createLinearGradient(0, 0, 0, 640)
-    for (const [i, color] of ['#251914', '#734529', '#c48c61', '#3e2c27', '#6f4d36', '#191517'].entries())
-      light.addColorStop(i / 5, color)
-    c.fillStyle = light
-    c.fillRect(0, 0, 1792, 640)
-    for (let j = 0; j < 7; j++) {
-      const x = j * 256
-      if (j === 0 || j === 4) {
-        for (let k = 0; k < 32; k++) {
-          c.fillStyle = k % 2 ? '#65574e' : '#ad8e73'
-          c.fillRect(x + k * 8, 0, 8, 640)
-        }
-        continue
-      }
-      c.fillStyle = '#211716'
-      c.fillRect(x, 54, 256, 9)
-      for (const u of [48, 162]) {
-        const pool = c.createRadialGradient(x + u, 97, 7, x + u, 97, 163)
-        pool.addColorStop(0, '#fff6cd')
-        pool.addColorStop(0.23, '#ffd2907a')
-        pool.addColorStop(1, '#ffc16e00')
-        c.fillStyle = pool
-        c.fillRect(x, 0, 256, 290)
-        c.fillStyle = '#463029'
-        c.fillRect(x + u, 51, 6, 34)
-        c.fillStyle = '#fff9d4'
-        c.fillRect(x + u - 12, 83, 32, 12)
-      }
-      if (j === 3 || j === 5) {
-        for (const row of [247, 357, 467]) {
-          c.fillStyle = '#4a2e23'
-          c.fillRect(x + 14, row, 233, 10)
-          c.fillStyle = '#ffe5b7'
-          c.fillRect(x + 18, row + 11, 218, 4)
-          for (let h = 0; h < 5; h++) {
-            c.fillStyle = ['#413636', '#ab745a', '#fff5dd', '#bba090'][Math.floor(4 * rng())]
-            const height = 19 + rng() * 47
-            c.fillRect(x + 18 + 45 * h, row - height, 36, height)
-          }
-        }
-      } else {
-        c.fillStyle = '#291f20'
-        c.fillRect(x + 12, 192, 236, 7)
-        for (let i = 0; i < 14; i++) {
-          c.fillStyle = ['#aca28b', '#795644', '#332d31', '#d3c1a0'][Math.floor(rng() * 4)]
-          c.fillRect(x + 11 + 16 * i, 201 + rng() * 14, 14, 169 + 71 * rng())
-        }
-      }
-    }
-    const shadow = c.createLinearGradient(0, 0, 0, 640)
-    shadow.addColorStop(0, '#221d1adf')
-    shadow.addColorStop(0.13, '#4e413d00')
-    shadow.addColorStop(0.65, '#25202131')
-    shadow.addColorStop(1, '#211c1cfa')
-    c.fillStyle = shadow
-    c.fillRect(0, 0, 1792, 640)
-  }),
+  userData: { glazing: true },
+  color: ARCH_GLASS_COLOR,
+  transparent: true,
+  opacity: 0.06,
+  depthWrite: false,
+  roughness: 0.14,
+  metalness: 0.22,
+  side: T.FrontSide,
 })
 
 const projection = ribbedMetal('Atrium gallery eaves', ['#6b6058', '#afa396', '#6b6058'], 16)
@@ -105,7 +57,7 @@ const FLOOR_BANDS: readonly [y: number, spandrelH: number, glazeH: number][] = [
   [22.0, 0.9, 3.0], // i=3: 6F (y=22..26)
   [26.0, 1.0, 2.75], // i=4: 7F (y=26..29.5)
   [29.5, 0.75, 2.75], // i=5: 8F (y=29.5..33)
-  [33.0, 0.75, 3.25], // i=6: 9F (y=33..37.5)
+  [33.0, 0.75, 4.71], // i=6: 9F (y=33..37.71, closing the 1.46 m clerestory gap to Atrium vaulted soffit)
 ]
 
 function addPortalFrame(b: Batch, x: number, sign: number, y: number, z0: number, z1: number, h: number) {
@@ -123,7 +75,7 @@ function addPortalFrame(b: Batch, x: number, sign: number, y: number, z0: number
   if (leafW > 0.2) {
     for (const s of [-1, 1]) {
       const lz = s < 0 ? z0 + 0.16 + leafW / 2 : z1 - 0.16 - leafW / 2
-      b.block(x - sign * 0.06, y + (h - 0.24) / 2, lz, 0.04, h - 0.24, leafW, 0x8cb4c2, glass)
+      b.block(x - sign * 0.06, y + (h - 0.24) / 2, lz, 0.04, h - 0.24, leafW, ARCH_GLASS_COLOR, archGlass())
       b.block(x - sign * 0.06, y + (h - 0.24) / 2, s < 0 ? z0 + 0.16 + leafW : z1 - 0.16 - leafW, 0.06, h - 0.24, 0.05, frame, steel)
     }
   }
@@ -135,6 +87,8 @@ export function galleryWall(b: Batch, sign: number) {
   const rng = random(east ? 677 : 531)
   const yaw = (-sign * pi) / 2
   const [a, end] = east ? [-71.39, -65.43] : [-76, -71.24]
+  const plaster = archPlasterMat()
+  const glazing = archGlass()
   for (let i = 0; i < FLOOR_BANDS.length; i++) {
     const [y, spandrelH, glazeH] = FLOOR_BANDS[i]
     const bands = east ? 0x897667 : 0xbda786
@@ -158,7 +112,7 @@ export function galleryWall(b: Batch, sign: number) {
     const backDepth = 0.72
     const backX = x + sign * 0.26
     for (const [b0, b1] of backSpans) {
-      b.block(backX, y - spandrelH / 2, (b0 + b1) / 2, backDepth, spandrelH, b1 - b0, frame)
+      b.block(backX, y - spandrelH / 2, (b0 + b1) / 2, backDepth, spandrelH, b1 - b0, frame, plaster)
     }
     for (const v of [-(spandrelH - 0.028), -0.048]) {
       if (east && i === 1) {
@@ -221,27 +175,31 @@ export function galleryWall(b: Batch, sign: number) {
         // fin-screened on west ('Atrium west fins') matching atrium-photo.test.mjs.
         const lit = east ? (i + j) % 5 !== 1 : (i + j) % 4 === 2
         const inset = z < -77 ? 0.366 : 0.084
-        b.wall(
-          x + sign * inset,
-          glazeMid,
-          z,
-          width / n,
-          glazeH,
-          yaw,
-          lit ? rooms : fin,
-          !lit || (i + j) % 3 ? 0xffffff : 0xc3a69a,
-        )
-        b.wall(x - sign * 0.156, glazeMid, z, width / n, glazeH, yaw, glass, lit ? 0x827975 : 0x637f7e)
+        if (lit) {
+          if (east) {
+            b.wall(x + sign * inset, glazeMid, z, width / n, glazeH, yaw, rooms, ARCH_GLASS_COLOR)
+          }
+        } else {
+          b.wall(x + sign * inset, glazeMid, z, width / n, glazeH, yaw, fin, 0xffffff)
+        }
+        b.wall(x - sign * 0.156, glazeMid, z, width / n, glazeH, yaw, glazing, lit ? ARCH_GLASS_COLOR : 0x9aaeb4)
         // Atrium glazing sill sits strictly atrium-ward of North Gate 7F+ interior walls (x=-26.42±0.14)
         // and slightly below floorY so its Y-/Z faces never coplanar-overlap upper-floor framing.
         b.block(x - sign * 0.21, y + 0.072, z, 0.16, 0.174, width / n, 0x342e2b, steel)
+        if (i === 6) {
+          // 9F upper clerestory transom at y=36.25 + inner plenum fascia sealing cleanly to 37.71 vaulted soffit
+          b.block(x - sign * 0.16, 36.25, z, 0.2, 0.1, width / n, frame, steel)
+          b.block(x + sign * 0.26, 37.53, z, 0.68, 0.36, width / n, 0x4b4038, plaster)
+          b.block(x - sign * 0.15, 37.66, z, 0.22, 0.1, width / n, frame, steel)
+        }
         if (lit) {
-          b.block(x - sign * 0.099, y + glazeH - 0.34, z, 0.048, 0.052, width / n, 0x4e423b)
+          const trackY = i === 6 ? 35.91 : y + glazeH - 0.34
+          b.block(x - sign * 0.099, trackY, z, 0.048, 0.052, width / n, 0x4e423b, steel)
           for (const dz of [-1.26, 1.26]) {
             if (Math.abs(dz) > width / (2 * n) - 0.15) continue
-            b.pipe(x, y + glazeH - 0.18, z + dz, x, y + glazeH - 0.38, z + dz, 0.071, 0x353132, steel)
-            b.pipe(x, y + glazeH - 0.38, z + dz, x, y + glazeH - 0.54, z + dz, 0.138, frame)
-            b.pipe(x, y + glazeH - 0.54, z + dz, x, y + glazeH - 0.56, z + dz, 0.118, warm, glow)
+            b.pipe(x, trackY + 0.16, z + dz, x, trackY - 0.04, z + dz, 0.071, 0x353132, steel)
+            b.pipe(x, trackY - 0.04, z + dz, x, trackY - 0.2, z + dz, 0.138, frame, steel)
+            b.pipe(x, trackY - 0.2, z + dz, x, trackY - 0.22, z + dz, 0.118, warm, glow)
           }
         }
       }
@@ -277,7 +235,7 @@ export function galleryWall(b: Batch, sign: number) {
     railing(b, x - sign * 2.91, y, -104, x - sign * 2.91, -89.3)
     railing(b, x - sign * 2.91, y, -89.3, x, -89.3)
     for (let z = -103.2; z < -89.3; z += 2.1) {
-      b.block(front, y - spandrelH / 2 - 0.02, z, 0.022, Math.max(0.48, spandrelH - 0.04), 0.024, 0x71665b)
+      b.block(front, y - spandrelH / 2 - 0.02, z, 0.022, Math.max(0.48, spandrelH - 0.04), 0.024, 0x71665b, steel)
       for (const [h, c] of [
         [0, 0x574d44],
         [0.016, 0xffedce],
@@ -301,7 +259,7 @@ export function galleryWall(b: Batch, sign: number) {
         ]
       : [[lifted ? 16.4 : 10.79, 38.73]]
     for (const [y0, y1] of segments) {
-      b.block(x, (y0 + y1) / 2, z, 0.74, y1 - y0, 1.12, frame)
+      b.block(x, (y0 + y1) / 2, z, 0.74, y1 - y0, 1.12, frame, plaster)
       for (let y = y0 + 0.45; y < y1 - 0.05; y += 0.9) {
         b.block(x - sign * 0.043, y, z, 0.78, Math.min(0.89, y1 - y), 1.147, 0xfff7e8, granite)
       }

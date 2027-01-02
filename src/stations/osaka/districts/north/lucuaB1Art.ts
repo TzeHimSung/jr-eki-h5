@@ -1,9 +1,13 @@
 import * as T from 'three'
-import { Batch, glass, glow, label, solid, steel, steelGray, warm } from '../../../../core/art.ts'
+import { Batch, glow, label, solid, steel, steelGray, warm } from '../../../../core/art.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, umedaWallSign } from '../../signage/index.ts'
 import {
+  ATRIUM_LIFT_SHAFT_BOX,
   LUCUA_B1_CEIL_LOCAL_Y,
   LUCUA_B1_EAST_BOUNDS,
   LUCUA_B1_WEST_BOUNDS,
@@ -11,8 +15,11 @@ import {
   LUCUA_B1_WEST_EAST_SOUTH_SEAM,
   LUCUA_B1_WEST_NORTH_LINK,
   LUCUA_B1_Y,
+  LUCUA_B2_WELL_HOLES,
   inLucuaB2Well,
+  type Bounds2D,
 } from './lucuaUndergroundLinks.ts'
+import { subtractBoxes } from './lucua1100MidLayout.ts'
 import {
   lucua1100Columns,
   lucua1100Tables,
@@ -48,23 +55,9 @@ const walnutWood = 0x3e2a1f
 const mcdOrange = 0xe84a20
 const munchenRedGlow = 0xff3240
 
-const windowPane = glass.clone()
-windowPane.opacity = 0.14
-windowPane.color.setHex(0xbfd8df)
-
-const mattePlaster = new T.MeshStandardMaterial({
-  roughness: 0.78,
-  metalness: 0.04,
-  emissive: 0x3b362f,
-  emissiveIntensity: 0.24,
-})
-
-const coolPlaster = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.05,
-  emissive: 0x3b4048,
-  emissiveIntensity: 0.28,
-})
+const getMattePlaster = () => archPlasterMat()
+const getCoolPlaster = () => oscRetailPbr().matteWhiteCeiling
+const getWindowPane = () => archGlass()
 
 type ShopVisualPalette = {
   readonly shell: number
@@ -1017,7 +1010,7 @@ function drawShopFace(b: Batch, shop: LucuaB1ShopSpec, face: LucuaB1FaceDir) {
     b.wall(px(uCenter, 0.058), 3.46, pz(uCenter, 0.058), fW, fH, yaw, fasciaMat)
     // Recessed showcase interior wall (-0.09 m) + transparent glass pane (-0.025 m)
     b.wall(px(uCenter, -0.09), 1.58, pz(uCenter, -0.09), winW, winH, yaw, winMat)
-    b.block(px(uCenter, -0.025), 1.58, pz(uCenter, -0.025), winW, winH, 0.022, 0xc9dfe5, windowPane, yaw)
+    b.block(px(uCenter, -0.025), 1.58, pz(uCenter, -0.025), winW, winH, 0.022, ARCH_GLASS_COLOR, getWindowPane(), yaw)
   }
 
   // Lower plinth base (y = 0.02..0.20, separated from window bay y = 0.24..2.92)
@@ -1073,7 +1066,7 @@ function drawEastRestroomAlcove(b: Batch, shop: LucuaB1ShopSpec) {
   const frontZ = -80.2
 
   // Core solid volume behind the recessed kiosk niche (z ∈ [-77.82, -76.24], inset 0.04 m on sides)
-  b.block(cx, 1.96, (nicheBackZ + shop.z1 - 0.04) / 2, w - 0.08, 3.88, shop.z1 - 0.04 - nicheBackZ, 0xd4cdc0, mattePlaster)
+  b.block(cx, 1.96, (nicheBackZ + shop.z1 - 0.04) / 2, w - 0.08, 3.88, shop.z1 - 0.04 - nicheBackZ, 0xd4cdc0, getMattePlaster())
 
   // Overhead alcove fascia beam spanning x ∈ [62.04, 66.76] at z = -80.12 (y = 3.06..3.88)
   b.block(cx, 3.47, frontZ + 0.08, w - 0.08, 0.8, 0.16, 0x2a282a, steel)
@@ -1087,7 +1080,7 @@ function drawEastRestroomAlcove(b: Batch, shop: LucuaB1ShopSpec) {
   b.wall(cx, 3.47, frontZ - 0.028, w - 0.24, 0.66, pi, headerMat)
 
   // Warm recessed alcove ceiling + cove downlight strip (y >= 2.93)
-  b.block(cx, 3.01, (frontZ + nicheBackZ) / 2, w - 0.12, 0.08, nicheBackZ - frontZ - 0.04, eastPlasterWhite, mattePlaster)
+  b.block(cx, 3.01, (frontZ + nicheBackZ) / 2, w - 0.12, 0.08, nicheBackZ - frontZ - 0.04, eastPlasterWhite, getMattePlaster())
   b.block(cx, 2.95, (frontZ + shop.z0) / 2, w - 0.6, 0.03, 0.14, eastCoveGlow, glow)
 
   // Recessed back wall restroom portal + signage (strictly inside z ∈ [-78.4, -77.82])
@@ -1169,7 +1162,7 @@ function drawShop(b: Batch, shop: LucuaB1ShopSpec) {
   // Recessed interior solid core (inset 0.04 m on sides and 0.11 m behind active faces -> zero coplanar!)
   const padW = shop.front === 'east' || shop.front === 'west' || shop.secondaryFront === 'east' || shop.secondaryFront === 'west' ? 0.22 : 0.08
   const padD = shop.front === 'north' || shop.front === 'south' || shop.secondaryFront === 'north' || shop.secondaryFront === 'south' ? 0.22 : 0.08
-  b.block(cx, coreH / 2 + 0.02, cz, Math.max(0.4, w - padW), coreH, Math.max(0.4, d - padD), pal.shell, shop.wing === 'lucua1100' ? coolPlaster : mattePlaster)
+  b.block(cx, coreH / 2 + 0.02, cz, Math.max(0.4, w - padW), coreH, Math.max(0.4, d - padD), pal.shell, shop.wing === 'lucua1100' ? getCoolPlaster() : getMattePlaster())
 
   // Active storefront face(s)
   drawShopFace(b, shop, shop.front)
@@ -1201,7 +1194,7 @@ function drawShop(b: Batch, shop: LucuaB1ShopSpec) {
     const backW = Math.max(1.2, w - 0.12)
 
     // Warm travertine rear wall backing with bronze horizontal reveal rails
-    b.block(cx, 1.96, backZ - backSign * 0.06, backW, 3.84, 0.1, eastTravertine, mattePlaster)
+    b.block(cx, 1.96, backZ - backSign * 0.06, backW, 3.84, 0.1, eastTravertine, getMattePlaster())
     b.block(cx, 0.11, backZ + backSign * 0.01, backW, 0.18, 0.08, eastBronze, steel)
     b.block(cx, 3.88, backZ + backSign * 0.01, backW, 0.1, 0.08, eastBronze, steel)
     b.block(cx, 3.76, backZ + backSign * 0.018, backW - 0.2, 0.04, 0.03, eastCoveGlow, glow)
@@ -1225,8 +1218,29 @@ function drawShop(b: Batch, shop: LucuaB1ShopSpec) {
 
 function buildLucuaEastArchitecture(b: Batch) {
   const arcadeZ = -84.5
+  const mattePlaster = getMattePlaster()
+  const windowPane = getWindowPane()
+  const wellHoles: Bounds2D[] = [
+    ...LUCUA_B2_WELL_HOLES.map((h) => ({ x0: h.x0 - 0.04, x1: h.x1 + 0.04, z0: h.z0 - 0.04, z1: h.z1 + 0.04 })),
+    ATRIUM_LIFT_SHAFT_BOX,
+  ]
 
-  // 4a. Pure white stepped floating ceiling light-box panels (local y = 3.92..4.12)
+  // 4.0 Continuous seamless ceiling backing slab (local y = 4.13..4.19, world y = -1.87..-1.81)
+  //     Closes all 0.70 m panel seam gaps across LUCUA East & West Entrance Foyer while staying clear of B2 wells.
+  for (const tile of subtractBoxes({ x0: 6.0, x1: 118.0, z0: -93.0, z1: -76.0 }, wellHoles)) {
+    b.block(
+      (tile.x0 + tile.x1) / 2,
+      4.16,
+      (tile.z0 + tile.z1) / 2,
+      tile.x1 - tile.x0,
+      0.06,
+      tile.z1 - tile.z0,
+      eastWarmShadow,
+      mattePlaster,
+    )
+  }
+
+  // 4a. Pure white stepped floating ceiling light-box panels (local y = 3.95..4.03)
   //     Strictly skipping any panel overlapping inLucuaB2Well(..., 0.55)
   const panelStep = 4.6
   for (let x = 23.0; x <= 111.5; x += panelStep) {
@@ -1238,8 +1252,8 @@ function buildLucuaEastArchitecture(b: Batch) {
     if (!panelHitsWell(px0, px1, pz0, pz1, 0.55)) {
       // Main stepped floating pure-white plaster soffit slab (y = 3.95..4.03)
       b.block(x, 3.99, arcadeZ, 3.9, 0.08, 5.3, eastPlasterWhite, mattePlaster)
-      // Upper recessed warm shadow step (y = 4.07..4.13, distinct Y & narrower footprint -> zero coplanar!)
-      b.block(x, 4.1, arcadeZ, 3.56, 0.06, 4.86, eastWarmShadow, mattePlaster)
+      // Upper recessed warm shadow step (y = 4.06..4.11, distinct Y & narrower footprint -> zero coplanar!)
+      b.block(x, 4.085, arcadeZ, 3.56, 0.05, 4.86, eastWarmShadow, mattePlaster)
       // Recessed warm-white ceiling downlights (y = 3.92..3.94)
       for (const dz of [-1.65, 1.65]) {
         for (const dx of [-1.05, 1.05]) {
@@ -1269,11 +1283,14 @@ function buildLucuaEastArchitecture(b: Batch) {
     }
   }
 
-  // 4c. West Entrance Foyer metal louver ceiling (x ∈ [6.0, 20.0], z ∈ [-92.0, -78.2])
-  for (let x = 7.0; x <= 19.0; x += 2.4) {
-    b.block(x, 4.08, -85.0, 0.14, 0.08, 12.6, 0xe7e5df, steel)
+  // 4c. West Entrance Foyer tightened aluminum louver slats (0.60 m pitch) with solid dark-plenum backing
+  b.block(13.0, 4.105, -85.0, 14.0, 0.03, 13.4, 0x35373a, steel)
+  for (let x = 6.4; x <= 19.6; x += 0.6) {
+    b.block(x, 4.035, -85.0, 0.085, 0.095, 13.0, 0xe7e5df, steel)
+  }
+  for (let x = 7.6; x <= 18.8; x += 2.4) {
     for (const dz of [-4.0, 0, 4.0]) {
-      b.block(x + 1.1, 4.03, -85.0 + dz, 0.15, 0.015, 0.15, 0xfff6e8, glow, 0, 0, 0, disc)
+      b.block(x, 3.975, -85.0 + dz, 0.15, 0.015, 0.15, 0xfff6e8, glow, 0, 0, 0, disc)
     }
   }
 
@@ -1300,7 +1317,7 @@ function buildLucuaEastArchitecture(b: Batch) {
       // Retracted automatic glass-door pocket frame stiles flush inside jamb inner edge (never entering z ∈ [-88.96, -80.04])
       const stileZ = jz - side * 0.422
       b.block(portal.x, 1.66, stileZ, 0.22, 2.84, 0.032, isWest ? 0x202226 : steelGray, steel)
-      b.block(portal.x, 1.66, jz - side * 0.402, 0.04, 2.78, 0.014, 0xbad4dc, windowPane)
+      b.block(portal.x, 1.66, jz - side * 0.402, 0.04, 2.78, 0.014, ARCH_GLASS_COLOR, windowPane)
     }
 
     // Overhead portal lintel beam (y = 3.12..3.96) + backlit fascia on BOTH faces
@@ -1358,11 +1375,11 @@ function buildLucuaEastArchitecture(b: Batch) {
     name: 'LUCUA East B1 East Foyer Directory',
   })
 
-  // 4f. Green Illuminated Emergency Exit Signs (非常口) hanging along north arcade flank
+  // 4f. Green Illuminated Emergency Exit Signs (非常口) hanging cleanly anchored into 4.13 ceiling backing
   const exitMat = makeEmergencyExitMat(0.62, 0.28)
   for (const ex of [29.5, 58.0, 86.0, 107.5]) {
     b.block(ex, 3.22, -88.15, 0.68, 0.34, 0.08, 0xdfe2e4, steel)
-    b.block(ex, 3.66, -88.15, 0.032, 0.54, 0.032, 0xd8dad6, steel)
+    b.block(ex, 3.76, -88.15, 0.032, 0.74, 0.032, 0xd8dad6, steel)
     for (const s of [-1, 1]) {
       b.wall(ex, 3.22, -88.15 + s * 0.068, 0.62, 0.28, s > 0 ? 0 : pi, exitMat)
     }
@@ -1463,6 +1480,40 @@ function drawHangingCube(b: Batch, x: number, z: number, brand: 'gu' | 'uniqlo')
 }
 
 function buildLucua1100Architecture(b: Batch) {
+  const mattePlaster = getMattePlaster()
+  const coolPlaster = getCoolPlaster()
+  const wellHoles: Bounds2D[] = [
+    ...LUCUA_B2_WELL_HOLES.map((h) => ({
+      x0: h.x0 - 0.04,
+      x1: h.x1 + 0.04,
+      z0: h.z0 - 0.04,
+      z1: h.z1 + 0.04,
+    })),
+    // B1->1F escalator #128 rising on the south seam east edge (x ≈ -19.98, z ∈ [-70.8, -65.5])
+    { x0: -22.2, x1: -18.5, z0: -70.8, z1: -65.5 },
+  ]
+
+  // 5.0 Continuous seamless ceiling backing closing all 0.70 m panel gaps & East/West seam corridors (local y = 4.13..4.19)
+  for (const zone of [
+    LUCUA_B1_WEST_BOUNDS,
+    LUCUA_B1_WEST_NORTH_LINK,
+    LUCUA_B1_WEST_EAST_NORTH_SEAM,
+    LUCUA_B1_WEST_EAST_SOUTH_SEAM,
+  ]) {
+    for (const tile of subtractBoxes(zone, wellHoles)) {
+      b.block(
+        (tile.x0 + tile.x1) / 2,
+        4.16,
+        (tile.z0 + tile.z1) / 2,
+        tile.x1 - tile.x0,
+        0.06,
+        tile.z1 - tile.z0,
+        0xe4e9ef,
+        coolPlaster,
+      )
+    }
+  }
+
   // 5a. High-key 4000K cool-white ceiling panel grid & dense round downlights
   //     Strictly skipping any cell overlapping inLucuaB2Well(..., 0.55)
   const cellX = 6.2
@@ -1489,23 +1540,29 @@ function buildLucua1100Architecture(b: Batch) {
     }
   }
 
-  // 5b. Grand Front North Connector (x ∈ [-64, -50], z ∈ [-117, -104]) linear louver ceiling
-  for (let z = LUCUA_B1_WEST_NORTH_LINK.z0 + 1.2; z <= LUCUA_B1_WEST_NORTH_LINK.z1 - 0.8; z += 2.2) {
-    b.block(-57.0, 4.06, z, 12.6, 0.08, 0.14, 0xe8edf2, steel)
+  // 5b. Grand Front North Connector (x ∈ [-64, -50], z ∈ [-117, -104]) tightened aluminum louver ceiling w/ solid backing
+  for (let z = LUCUA_B1_WEST_NORTH_LINK.z0 + 0.6; z <= LUCUA_B1_WEST_NORTH_LINK.z1 - 0.6; z += 0.72) {
+    b.block(-57.0, 4.05, z, 13.4, 0.08, 0.085, 0xe8edf2, steel)
+  }
+  for (let z = LUCUA_B1_WEST_NORTH_LINK.z0 + 1.4; z <= LUCUA_B1_WEST_NORTH_LINK.z1 - 0.8; z += 2.4) {
     for (const dx of [-3.8, 0, 3.8]) {
       b.block(-57.0 + dx, 3.98, z, 0.14, 0.015, 0.14, westCoolGlow, glow, 0, 0, 0, disc)
     }
   }
 
-  // 5c. East North Seam (z ∈ [-101.5, -92.5]) & East South Seam (z ∈ [-78, -66]) transition ceiling louvers
+  // 5c. East North Seam (z ∈ [-101.5, -92.5]) & East South Seam (z ∈ [-78, -66]) tightened transition louvers w/ solid backing
+  for (let x = LUCUA_B1_WEST_EAST_NORTH_SEAM.x0 + 0.8; x <= LUCUA_B1_WEST_EAST_NORTH_SEAM.x1 - 0.6; x += 0.75) {
+    b.block(x, 4.05, -97.0, 0.085, 0.08, 8.6, 0xe8edf2, steel)
+  }
   for (let x = LUCUA_B1_WEST_EAST_NORTH_SEAM.x0 + 2.0; x <= LUCUA_B1_WEST_EAST_NORTH_SEAM.x1 - 1.5; x += 2.6) {
-    b.block(x, 4.06, -97.0, 0.14, 0.08, 7.6, 0xe8edf2, steel)
     b.block(x, 3.98, -97.0, 0.14, 0.015, 0.14, westCoolGlow, glow, 0, 0, 0, disc)
   }
-  for (const z of [-75.5, -72.0, -68.5]) {
-    const cx = (LUCUA_B1_WEST_EAST_SOUTH_SEAM.x0 + LUCUA_B1_WEST_EAST_SOUTH_SEAM.x1) / 2
-    b.block(cx, 4.06, z, 3.2, 0.08, 0.14, 0xe8edf2, steel)
-    b.block(cx, 3.98, z, 0.14, 0.015, 0.14, westCoolGlow, glow, 0, 0, 0, disc)
+  const southSeamCx = (LUCUA_B1_WEST_EAST_SOUTH_SEAM.x0 + LUCUA_B1_WEST_EAST_SOUTH_SEAM.x1) / 2
+  for (let z = LUCUA_B1_WEST_EAST_SOUTH_SEAM.z0 + 0.8; z <= -71.0; z += 0.75) {
+    b.block(southSeamCx, 4.05, z, 5.2, 0.08, 0.085, 0xe8edf2, steel)
+  }
+  for (const z of [-75.5, -72.0]) {
+    b.block(southSeamCx, 3.98, z, 0.14, 0.015, 0.14, westCoolGlow, glow, 0, 0, 0, disc)
   }
 
   // 5d. Rough-hewn warm-grey stone structural piers (b1f_lucua1100_concourse_02.webp)

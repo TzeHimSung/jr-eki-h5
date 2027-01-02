@@ -4,6 +4,8 @@ import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscRetailPbr,
@@ -163,7 +165,7 @@ function buildAtriumBalustradesAndBackWall(
     // Base metal shoe (y = 0.005..0.085, depth 0.096 m)
     b.block(cx, 0.045, cz, len, 0.08, 0.096, satinSteel, steel, rot)
     // Frameless tempered glass panel (y = 0.085..1.095, depth 0.036 m, FrontSide clearGlass)
-    b.block(cx, 0.59, cz, len - 0.04, 1.01, 0.036, 0xd8eaee, pbr.clearGlass, rot)
+    b.block(cx, 0.59, cz, len - 0.04, 1.01, 0.036, 0xffffff, pbr.clearGlass, rot)
     // Slim brushed champagne-stainless top handrail (y = 1.095..1.155, depth 0.094 m)
     b.block(cx, 1.125, cz, len + 0.02, 0.06, 0.094, champagneGold, steel, rot)
 
@@ -185,15 +187,16 @@ function buildAtriumBalustradesAndBackWall(
   addRailSegment(-13.35, v1, u1, v1)
 
   // Slim warm-marble backing wall behind south fireplace tower (u ∈ [-29.05, -13.35], v = 85.94, VOID side!)
-  const backH = localCeilY - 0.04
-  b.block(-21.2, backH * 0.5 + 0.02, 85.94, 15.7, backH, 0.1, marbleWarm, pbr.champagneLimestone)
-  b.block(-21.2, 0.09, 85.94, 15.72, 0.16, 0.105, champagneGold, steel)
-  detail.block(-21.2, backH - 0.08, 85.96, 15.5, 0.04, 0.04, warm, glow)
+  // Disjoint vertical tiers: baseboard [0.002..0.162], main marble wall [0.164..localCeilY]
+  b.block(-21.2, 0.082, 85.94, 15.72, 0.16, 0.105, champagneGold, steel)
+  const backH = localCeilY - 0.164
+  b.block(-21.2, 0.164 + backH * 0.5, 85.94, 15.7, backH, 0.1, marbleWarm, pbr.champagneLimestone)
+  detail.block(-21.2, localCeilY - 0.1, 85.96, 15.5, 0.04, 0.04, warm, glow)
 }
 
 /**
- * Non-overlapping escalator ceiling-well plenum liners strictly OUTSIDE each cut box,
- * sealing seamlessly from localCeilY up to nextFloorLocalY - 0.02.
+ * Airtight non-overlapping escalator ceiling-well collars strictly OUTSIDE each cut box,
+ * sealing seamlessly from localCeilY - 0.025 up to topLocalY + 0.002.
  */
 function buildWellPlenumLiners(
   b: Batch,
@@ -203,26 +206,22 @@ function buildWellPlenumLiners(
   topLocalY: number,
   tint: number,
 ) {
-  const h = topLocalY - localCeilY
-  if (h <= 0.05) return
-  const yMid = localCeilY + h * 0.5
-  const t = 0.08
+  if (topLocalY - localCeilY <= 0.05) return
   for (const box of cutBoxes) {
-    const spanU = box.u1 - box.u0
-    const spanV = box.v1 - box.v0
-    const cu = (box.u0 + box.u1) * 0.5
-    const cv = (box.v0 + box.v1) * 0.5
-    // West & East liners span strictly [v0, v1]
-    b.block(box.u0 - t * 0.5, yMid, cv, t, h, spanV, tint, pbr.champagneLimestone)
-    b.block(box.u1 + t * 0.5, yMid, cv, t, h, spanV, tint, pbr.champagneLimestone)
-    // North & South liners span [u0 - t, u1 + t] -> zero overlapping corners!
-    b.block(cu, yMid, box.v0 - t * 0.5, spanU + t * 2, h, t, tint, pbr.champagneLimestone)
-    b.block(cu, yMid, box.v1 + t * 0.5, spanU + t * 2, h, t, tint, pbr.champagneLimestone)
-    // Slim dark-bronze ceiling trim frame flush below cut edge
-    b.block(box.u0 - 0.05, localCeilY + 0.02, cv, 0.1, 0.06, spanV + 0.2, darkBronze, steel)
-    b.block(box.u1 + 0.05, localCeilY + 0.02, cv, 0.1, 0.06, spanV + 0.2, darkBronze, steel)
-    b.block(cu, localCeilY + 0.02, box.v0 - 0.05, spanU, 0.06, 0.1, darkBronze, steel)
-    b.block(cu, localCeilY + 0.02, box.v1 + 0.05, spanU, 0.06, 0.1, darkBronze, steel)
+    addWellCollar(b, {
+      x0: box.u0,
+      x1: box.u1,
+      z0: box.v0,
+      z1: box.v1,
+      yLo: localCeilY - 0.025,
+      yHi: topLocalY + 0.002,
+      thickness: 0.08,
+      outset: 0.015,
+      wallColor: tint,
+      wallMaterial: pbr.champagneLimestone,
+      trimColor: 0xffffff,
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 }
 
@@ -280,7 +279,7 @@ function buildUpperPerimeterWalls(
       const glassMidY = 0.46 + glassH * 0.5
       place(wMid, 0.23, 0.2, wSpan, 0.46, 0.24, marbleWarm, pbr.champagneLimestone)
       place(wMid, localCeilY - 0.21, 0.2, wSpan, 0.42, 0.24, wallTint, wallMat)
-      place(wMid, glassMidY, 0.2, wSpan, glassH, 0.045, 0xb8d4e0, pbr.clearGlass)
+      place(wMid, glassMidY, 0.2, wSpan, glassH, 0.045, 0xffffff, pbr.clearGlass)
       // Twilight skyline backdrop placed cleanly behind glass (inward = +0.44, facing inward yaw + pi)
       const [bx, bz] = localPoint(cx, cz, yaw, wMid, 0.44)
       atlas.stamp(skyPanelId, bx, glassMidY, bz, yaw + pi, { w: wSpan, h: glassH })
@@ -428,7 +427,7 @@ function buildTopTable(b: Batch, detail: Batch, pbr: OscRetailPbrPalette, tbl: H
     // Signature red folded table napkins & menu stands (from oyster_atrium_01.jpg!)
     detail.block(tbl.u - 0.12, 0.8, tbl.v - 0.34, 0.22, 0.025, 0.26, 0xc82b24, solid, tbl.yaw)
     detail.block(tbl.u - 0.12, 0.8, tbl.v + 0.34, 0.22, 0.025, 0.26, 0xc82b24, solid, tbl.yaw)
-    detail.block(tbl.u + 0.24, 0.88, tbl.v, 0.14, 0.16, 0.2, 0x3b2c22, pbr.walnut, tbl.yaw)
+    detail.block(tbl.u + 0.24, 0.88, tbl.v, 0.14, 0.16, 0.2, 0xd0baa4, pbr.walnut, tbl.yaw)
   } else {
     // Cafe Locanda / 13F Courtyard Bistro round/rectangular cafe table
     b.block(tbl.u, 0.38, tbl.v, 0.12, 0.72, 0.12, 0x2a2725, steel, tbl.yaw, 0, 0, drumGeo)
@@ -487,7 +486,7 @@ function build11fBooth(
     booth.style === 'kimono'
       ? 0xe8ddcc
       : booth.style === 'kidsCharacter'
-        ? 0x262930
+        ? 0xc8ced8
         : booth.style === 'kidsLuxury'
           ? 0xf3eee6
           : 0xf4efe7
@@ -551,7 +550,7 @@ function build11fBooth(
       fPut(vx, 2.52, vz, vw, 0.1, vd, darkBronze, steel)
       fPut(vx, 2.45, vz, vw - 0.24, 0.03, vd - 0.24, 0xfff0cc, glow, detail)
       // Clear glass vitrine box
-      fPut(vx, 1.44, vz, vw - 0.06, 2.04, vd - 0.06, 0xe2eef0, pbr.clearGlass)
+      fPut(vx, 1.44, vz, vw - 0.06, 2.04, vd - 0.06, 0xffffff, pbr.clearGlass)
       // Sculpted draped silk kimono on traditional T-stand (ikumono-kake) inside vitrine!
       const silkInk = kimonoColors[(i + booth.id.length) % kimonoColors.length]
       const obiInk = obiColors[(i + booth.id.length) % obiColors.length]
@@ -569,7 +568,7 @@ function build11fBooth(
   const isChar = booth.style === 'kidsCharacter'
   const isToys = booth.style === 'toys'
   const frameMat = isLux ? pbr.brushedBronze : isChar ? pbr.darkCharcoalFrame : pbr.warmOak
-  const frameTint = isLux ? 0xdec89c : isChar ? 0x262930 : 0xebd7bc
+  const frameTint = isLux ? 0xdec89c : isChar ? 0xc8ced8 : 0xebd7bc
 
   // Portal side pilasters & top header valance cleanly inside front edge
   const bayW = Math.max(2.4, frontSpan - 0.24)
@@ -672,7 +671,7 @@ function build11F(scene: T.Scene, pbr: OscRetailPbrPalette) {
     0,
     makeDownShapeUV(hankyuUpperOutlineUV, ceilHoles, 4.0),
   )
-  buildWellPlenumLiners(b, pbr, cutBoxes, ceilH, 5.98, 0xf0e9dc)
+  buildWellPlenumLiners(b, pbr, cutBoxes, ceilH, 6.0, 0xf0e9dc)
 
   // 3. Frameless glass atrium balustrades + south marble backing wall
   buildAtriumBalustradesAndBackWall(b, detail, pbr, ceilH)
@@ -861,9 +860,9 @@ function build12fVenue(
   const bodyFront = bodyC + bodyD * 0.5
   const wallTint =
     venue.style === 'oyster'
-      ? 0x262524
+      ? 0xc8c6c4
       : venue.style === 'dinTaiFung'
-        ? 0xc9965c
+        ? 0xebd6b6
         : venue.style === 'soba' || venue.style === 'washoku' || venue.style === 'tempura'
           ? 0xe0c4a4
           : venue.style === 'yoshoku'
@@ -884,25 +883,25 @@ function build12fVenue(
     // ---- 8TH SEA OYSTER (exact match to 12f_shukusai_dining_oyster_facade_02.jpg!) ----
     const portalW = Math.min(4.6, frontSpan * 0.45)
     // Matte-black wide monumental timber entry portal frame
-    fPut(0, H * 0.5, frontFaceZ - 0.12, portalW, H - 0.08, 0.24, 0x1a1a1c, pbr.darkCharcoalFrame)
+    fPut(0, H * 0.5, frontFaceZ - 0.12, portalW, H - 0.08, 0.24, 0xbabac0, pbr.darkCharcoalFrame)
     // Glazed double doors revealing warm glowing oyster bar interior
     fPut(0, 1.48, frontFaceZ - 0.02, portalW - 1.1, 2.72, 0.06, 0xffdfaa, glow, detail)
-    fPut(0, 1.48, frontFaceZ + 0.01, portalW - 1.0, 2.78, 0.03, 0xbcd4dc, pbr.clearGlass)
+    fPut(0, 1.48, frontFaceZ + 0.01, portalW - 1.0, 2.78, 0.03, 0xffffff, pbr.clearGlass)
     // Flanking vertical bronze-mullioned glass window bays
     const wingW = (frontSpan - portalW - 0.2) * 0.5
     if (wingW > 1.0) {
       for (const s of [-1, 1] as const) {
         const wx = s * (portalW * 0.5 + wingW * 0.5 + 0.04)
         fPut(wx, 1.55, bodyFront + 0.08, wingW - 0.1, 2.86, 0.06, 0xffe6ba, glow, detail)
-        fPut(wx, 1.55, frontFaceZ - 0.06, wingW - 0.08, 2.9, 0.035, 0xc4dce2, pbr.clearGlass)
+        fPut(wx, 1.55, frontFaceZ - 0.06, wingW - 0.08, 2.9, 0.035, 0xffffff, pbr.clearGlass)
         const divs = Math.max(2, Math.round(wingW / 0.95))
         for (let k = 0; k <= divs; k++) {
           const mx = wx - wingW * 0.5 + (wingW * k) / divs
-          fPut(mx, 1.55, frontFaceZ - 0.04, 0.06, 2.94, 0.09, 0x7a654a, pbr.brushedBronze, detail)
+          fPut(mx, 1.55, frontFaceZ - 0.04, 0.06, 2.94, 0.09, 0xd8c4aa, pbr.brushedBronze, detail)
         }
       }
       // Rustic oak twin-tier oyster ice crate right beside entrance (strictly inside collision box!)
-      fPut(portalW * 0.5 + 0.72, 0.52, frontFaceZ - 0.1, 1.05, 0.88, 0.26, 0x7a5436, pbr.walnut, detail)
+      fPut(portalW * 0.5 + 0.72, 0.52, frontFaceZ - 0.1, 1.05, 0.88, 0.26, 0xdcc6b0, pbr.walnut, detail)
       fPut(portalW * 0.5 + 0.72, 0.96, frontFaceZ - 0.1, 0.96, 0.08, 0.22, 0xf2f0ea, solid, detail)
     }
     fStamp(panelId, 0, H - 0.44, frontFaceZ + 0.035, Math.min(portalW - 0.2, signW), 0.54)
@@ -914,18 +913,18 @@ function build12fVenue(
     // ---- 鼎泰豐 DIN TAI FUNG (exact match to 12f_shukusai_dining_dintaifung_05.jpg!) ----
     // Left crimson-red vertical entry portal + warm honey-oak wood wall on right
     const redW = Math.min(3.6, frontSpan * 0.24)
-    fPut(-frontSpan * 0.5 + redW * 0.5 + 0.1, 1.75, bodyFront + 0.1, redW, 3.3, 0.14, 0xb82420, solid)
+    fPut(-frontSpan * 0.5 + redW * 0.5 + 0.1, 1.75, bodyFront + 0.1, redW, 3.3, 0.14, 0xb82420, archPlasterMat())
     fPut(-frontSpan * 0.5 + redW * 0.5 + 0.1, 1.45, bodyFront + 0.19, redW - 0.5, 2.45, 0.04, 0xffe4b8, glow, detail)
     // Right illuminated 3-tier glass food-sample vitrine lined with bamboo xiaolongbao steamers!
     const vitW = Math.min(frontSpan - redW - 1.2, 8.6)
     const vitX = redW * 0.45
     const vitZ = frontFaceZ - 0.14
-    fPut(vitX, 0.42, vitZ, vitW, 0.82, 0.34, 0xba8248, pbr.warmOak)
+    fPut(vitX, 0.42, vitZ, vitW, 0.82, 0.34, 0xe8d0ae, pbr.warmOak)
     fPut(vitX, 1.48, vitZ, vitW, 1.32, 0.3, 0xfff0cc, glow, detail)
-    fPut(vitX, 1.48, vitZ + 0.16, vitW, 1.34, 0.03, 0xd8eaee, pbr.clearGlass)
+    fPut(vitX, 1.48, vitZ + 0.16, vitW, 1.34, 0.03, 0xffffff, pbr.clearGlass)
     // 3 shelves of miniature bamboo steamers & dim sum plates
     for (const sy of [1.05, 1.48, 1.9]) {
-      fPut(vitX, sy - 0.12, vitZ, vitW - 0.16, 0.035, 0.24, 0x8a5b32, pbr.walnut, detail)
+      fPut(vitX, sy - 0.12, vitZ, vitW - 0.16, 0.035, 0.24, 0xe4ccb4, pbr.walnut, detail)
       const bowls = Math.min(10, Math.floor(vitW / 0.72))
       for (let k = 0; k < bowls; k++) {
         const bx = vitX - vitW * 0.42 + (vitW * 0.84 * k) / Math.max(1, bowls - 1)
@@ -952,7 +951,7 @@ function build12fVenue(
   fStamp(panelId, 0, H - 0.56, bodyFront + 0.155, signW, signH)
 
   if (venue.style === 'restroom') {
-    fPut(0, 1.35, bodyFront + 0.08, Math.min(frontSpan - 1.2, 3.8), 2.5, 0.1, 0x524840, pbr.walnut)
+    fPut(0, 1.35, bodyFront + 0.08, Math.min(frontSpan - 1.2, 3.8), 2.5, 0.1, 0xd4c2b0, pbr.walnut)
     contact(b, venue.u, 0.008, venue.v, venue.w + 0.28, venue.d + 0.28)
     return
   }
@@ -961,16 +960,16 @@ function build12fVenue(
   const doorW = Math.min(2.4, frontSpan * 0.28)
   const doorX = frontSpan * 0.24
   fPut(doorX, 1.26, bodyFront + 0.06, doorW, 2.4, 0.08, 0xffe4b0, glow, detail)
-  fPut(doorX, 1.26, bodyFront + 0.11, doorW + 0.04, 2.44, 0.03, 0xc8dce2, pbr.clearGlass)
+  fPut(doorX, 1.26, bodyFront + 0.11, doorW + 0.04, 2.44, 0.03, 0xffffff, pbr.clearGlass)
 
   // Food-sample vitrine (matching 12f_shukusai_dining_yabusoba_facade_08.jpg!) on left side of entrance
   const vitW = Math.min(2.2, frontSpan * 0.28)
   const vitX = -frontSpan * 0.18
-  fPut(vitX, 0.45, frontFaceZ - 0.12, vitW, 0.88, 0.26, 0x4b3324, pbr.walnut)
+  fPut(vitX, 0.45, frontFaceZ - 0.12, vitW, 0.88, 0.26, 0xd4bea8, pbr.walnut)
   fPut(vitX, 1.56, frontFaceZ - 0.12, vitW, 1.32, 0.24, 0xfff0cc, glow, detail)
-  fPut(vitX, 1.56, frontFaceZ + 0.02, vitW, 1.34, 0.03, 0xd4e6ec, pbr.clearGlass)
+  fPut(vitX, 1.56, frontFaceZ + 0.02, vitW, 1.34, 0.03, 0xffffff, pbr.clearGlass)
   for (const sy of [1.22, 1.66]) {
-    fPut(vitX, sy - 0.08, frontFaceZ - 0.1, vitW - 0.18, 0.03, 0.2, 0x5c3e2a, pbr.walnut, detail)
+    fPut(vitX, sy - 0.08, frontFaceZ - 0.1, vitW - 0.18, 0.03, 0.2, 0xdcc6b0, pbr.walnut, detail)
     for (let k = -1; k <= 1; k++) {
       fPut(vitX + k * (vitW * 0.26), sy + 0.03, frontFaceZ - 0.08, 0.26, 0.14, 0.2, 0xe8d8be, solid, detail, drumGeo)
     }
@@ -980,7 +979,7 @@ function build12fVenue(
     // Cedar vertical koushi lattice mullions & hanging glowing paper lantern + wooden floor andon!
     for (let k = 0; k < 5; k++) {
       const lx = -frontSpan * 0.44 + k * 0.24
-      fPut(lx, 1.45, frontFaceZ - 0.08, 0.055, 2.7, 0.07, 0x6b472b, pbr.walnut, detail)
+      fPut(lx, 1.45, frontFaceZ - 0.08, 0.055, 2.7, 0.07, 0xe0cab2, pbr.walnut, detail)
     }
     // Glowing hanging oval lantern & floor wooden andon right beside doorway
     fPut(doorX - doorW * 0.5 - 0.26, 2.28, frontFaceZ - 0.06, 0.34, 0.52, 0.34, 0xffe8b4, glow, detail, drumGeo)
@@ -1000,7 +999,7 @@ function build12fVenue(
     }
   } else {
     // Bistro / Chinese / Yoshoku / Cafe glazed window bays & subtle bronze framing
-    fPut(0, H - 0.16, frontFaceZ - 0.08, frontSpan - 0.16, 0.22, 0.18, 0x5c4230, pbr.walnut)
+    fPut(0, H - 0.16, frontFaceZ - 0.08, frontSpan - 0.16, 0.22, 0.18, 0xdcc6b0, pbr.walnut)
     fPut(0, H - 0.3, frontFaceZ - 0.06, frontSpan - 0.4, 0.035, 0.04, 0xffe2a8, glow, detail)
   }
 
@@ -1025,7 +1024,7 @@ function build12fSeClosedWall(b: Batch, detail: Batch, atlas: OscSignAtlas, pbr:
   }
   const doorV = 128.0
   b.block(HANKYU_12F_SE_CLOSED_BOX_U + 0.06, 1.45, doorV, 0.1, 2.7, 3.2, darkBronze, steel)
-  b.block(HANKYU_12F_SE_CLOSED_BOX_U + 0.04, 1.4, doorV, 0.06, 2.55, 2.9, 0x3b2d24, pbr.walnut)
+  b.block(HANKYU_12F_SE_CLOSED_BOX_U + 0.04, 1.4, doorV, 0.06, 2.55, 2.9, 0xd0baa4, pbr.walnut)
 
   atlas.addPanel(
     'f12_se_directory',
@@ -1087,7 +1086,7 @@ function build12F(scene: T.Scene, pbr: OscRetailPbrPalette) {
     ceilH,
     sandstoneWarm,
     pbr.travertine,
-    0x4b3526,
+    0xd4bea8,
     pbr.walnut,
     false,
   )
@@ -1109,7 +1108,7 @@ function build12F(scene: T.Scene, pbr: OscRetailPbrPalette) {
     0,
     makeDownShapeUV(hankyuUpperOutlineUV, ceilHoles, 4.0),
   )
-  buildWellPlenumLiners(b, pbr, cutBoxes, ceilH, 4.98, 0xe8dac6)
+  buildWellPlenumLiners(b, pbr, cutBoxes, ceilH, 5.0, 0xe8dac6)
 
   // 3. Frameless glass atrium balustrades looking straight across at Silver Mirror Ball (y = 51.4)
   buildAtriumBalustradesAndBackWall(b, detail, pbr, ceilH)
@@ -1299,7 +1298,7 @@ function build13fVenue(
       fPut(px, H - 0.25, 0.36, 0.16, 0.04, 0.16, 0xffe6b0, glow, detail, drumGeo)
     }
     // Clear protective museum glass enclosure around front & ends
-    fPut(0, H * 0.5, halfD - 0.04, frontSpan - 0.08, H - 0.52, 0.035, 0xd4e6ec, pbr.clearGlass)
+    fPut(0, H * 0.5, halfD - 0.04, frontSpan - 0.08, H - 0.52, 0.035, 0xffffff, pbr.clearGlass)
     for (const s of [-1, 1] as const) {
       fPut(s * (frontSpan * 0.5 - 0.04), H * 0.5, 0, 0.06, H - 0.48, depthSpan - 0.06, darkBronze, steel)
     }
@@ -1319,7 +1318,7 @@ function build13fVenue(
     const bodyC = -halfD + bodyD * 0.5 + 0.04
     const bodyFront = bodyC + bodyD * 0.5
     // Sleek dark-charcoal & champagne-bronze architectural lobby shell
-    fPut(0, H * 0.5, bodyC, frontSpan - 0.06, H - 0.06, bodyD, 0x262a32, pbr.darkCharcoalFrame)
+    fPut(0, H * 0.5, bodyC, frontSpan - 0.06, H - 0.06, bodyD, 0xc8d0dc, pbr.darkCharcoalFrame)
     // Luminous interior sky-lobby glow visible behind frosted/clear double doors
     fPut(0, 1.6, bodyFront + 0.06, frontSpan - 1.4, 2.9, 0.08, 0xffeacc, glow, detail)
     // Decorative twin ascending escalator silhouettes visible through glass vestibule
@@ -1327,7 +1326,7 @@ function build13fVenue(
       fPut(sx, 1.55, bodyFront + 0.12, 0.95, 2.4, 0.14, 0x5c6470, steel, detail, undefined, 0.22)
     }
     // Glazed vestibule front screen & brushed champagne-bronze door mullions
-    fPut(0, 1.6, frontFaceZ - 0.04, frontSpan - 0.36, 3.0, 0.04, 0xc8dee6, pbr.frostedGlass)
+    fPut(0, 1.6, frontFaceZ - 0.04, frontSpan - 0.36, 3.0, 0.04, 0xffffff, pbr.frostedGlass)
     for (const mx of [-frontSpan * 0.46, -1.6, 0, 1.6, frontSpan * 0.46]) {
       fPut(mx, 1.6, frontFaceZ - 0.02, 0.1, 3.08, 0.12, champagneGold, steel, detail)
     }
@@ -1390,7 +1389,7 @@ function build13fVenue(
         : venue.style === 'minokichi'
           ? 0xe8dfd0
           : venue.style === 'matsuya'
-            ? 0x242220
+            ? 0xc6c2be
             : venue.style === 'sushiAwabi'
               ? 0xdcb989
               : 0xdcc5ab
@@ -1425,7 +1424,7 @@ function build13fVenue(
       // Oak wine rack pilasters inside window
       fPut(bx - bayW * 0.22, 1.55, bodyFront + 0.14, 0.14, 2.6, 0.14, 0x8a5b32, pbr.warmOak, detail)
       fPut(bx + bayW * 0.22, 1.55, bodyFront + 0.14, 0.14, 2.6, 0.14, 0x8a5b32, pbr.warmOak, detail)
-      fPut(bx, 1.56, frontFaceZ - 0.04, bayW - 0.24, 2.86, 0.035, 0xc8dee4, pbr.clearGlass)
+      fPut(bx, 1.56, frontFaceZ - 0.04, bayW - 0.24, 2.86, 0.035, 0xffffff, pbr.clearGlass)
       fPut(bx + bayW * 0.5, 1.56, frontFaceZ - 0.02, 0.14, 2.94, 0.14, 0xd8cfc0, pbr.champagneLimestone)
     }
     // Signature cream portal lintel & green-and-gold AL POMPIERE header sign
@@ -1442,13 +1441,13 @@ function build13fVenue(
     for (let i = 0; i < bays; i++) {
       const bx = -frontSpan * 0.5 + 0.6 + (i + 0.5) * bayW
       fPut(bx, 1.62, bodyFront + 0.08, bayW - 0.48, 2.35, 0.08, 0xffe6b8, glow, detail)
-      fPut(bx, 1.62, frontFaceZ - 0.04, bayW - 0.36, 2.48, 0.035, 0xd0e4dc, pbr.clearGlass)
+      fPut(bx, 1.62, frontFaceZ - 0.04, bayW - 0.36, 2.48, 0.035, 0xffffff, pbr.clearGlass)
       // Honey-oak timber post-and-beam mullions & botanical planter trough along sill!
       fPut(bx - bayW * 0.5, 1.62, frontFaceZ - 0.02, 0.16, 3.0, 0.16, 0xc8955c, pbr.warmOak)
       fPut(bx, 0.48, frontFaceZ - 0.08, bayW - 0.5, 0.32, 0.24, 0x456e38, solid, detail)
     }
     fPut(0, 3.02, frontFaceZ - 0.02, frontSpan - 0.2, 0.18, 0.18, 0xc8955c, pbr.warmOak)
-    fPut(0, H - 0.48, frontFaceZ - 0.02, signW + 0.18, signH + 0.1, 0.12, 0x6b3e2a, pbr.walnut)
+    fPut(0, H - 0.48, frontFaceZ - 0.02, signW + 0.18, signH + 0.1, 0.12, 0xdcc6b0, pbr.walnut)
     fStamp(panelId, 0, H - 0.48, frontFaceZ + 0.065, signW, signH)
     contact(b, venue.u, 0.008, venue.v, venue.w + 0.3, venue.d + 0.3)
     return
@@ -1478,9 +1477,9 @@ function build13fVenue(
   // ---- Matsuya (Wagyu), Saikabo (Korean), Sushi Awabi (Hinoki Sushi) ----
   const doorW = Math.min(2.6, frontSpan * 0.3)
   fPut(0, 1.32, bodyFront + 0.08, doorW, 2.5, 0.08, 0xffe4b2, glow, detail)
-  fPut(0, 1.32, bodyFront + 0.14, doorW, 2.54, 0.03, 0xc8dce2, pbr.clearGlass)
+  fPut(0, 1.32, bodyFront + 0.14, doorW, 2.54, 0.03, 0xffffff, pbr.clearGlass)
   // Vertical cedar/hinoki louver screens flanking entrance
-  const louverInk = venue.style === 'sushiAwabi' ? 0xe0c492 : 0x5c3c24
+  const louverInk = venue.style === 'sushiAwabi' ? 0xe0c492 : 0xd4bea8
   const louverMat = venue.style === 'sushiAwabi' ? pbr.warmOak : pbr.walnut
   for (const s of [-1, 1] as const) {
     for (let k = 0; k < 5; k++) {
@@ -1543,11 +1542,11 @@ function build13fShellAndCourtyardGlass(
       const off = 0.18 // strictly on courtyard side -> zero floor protrusion!
       const glassH = ceilH - 0.56
       const glassMidY = 0.34 + glassH * 0.5
-      // Low cream-stone window sill curb + sleek upper transom header
-      place(0, 0.17, off, len + 0.36, 0.34, 0.18, marbleWarm, pbr.champagneLimestone)
-      place(0, ceilH - 0.11, off, len + 0.36, 0.22, 0.2, marbleWarm, pbr.champagneLimestone)
+      // Low cream-stone window sill curb (sealed down to rooftop deck -0.06) + sleek upper transom header
+      place(0, 0.14, off, len + 0.36, 0.4, 0.24, marbleWarm, pbr.champagneLimestone)
+      place(0, ceilH - 0.11, off, len + 0.38, 0.22, 0.34, marbleWarm, pbr.champagneLimestone)
       // Full-height crystal-clear architectural glazing
-      place(0, glassMidY, off, len + 0.28, glassH, 0.04, 0xcbe4ec, pbr.clearGlass)
+      place(0, glassMidY, off, len + 0.28, glassH, 0.04, 0xffffff, pbr.clearGlass)
       // Locked Winter-Closed Courtyard Glass Door Bay + Polite Bilingual Notice Plaque!
       const doorAlong = edgeIdx === 11 ? 0.75 : edgeIdx === 12 ? 0.25 : 0.75 // near E mid (v≈51), S mid (u≈-26.5), W south (v≈72)
       // Vertical brushed-bronze / charcoal curtain mullions every ~2.5 m (skip mullions intersecting door bay)
@@ -1593,7 +1592,7 @@ function build13fShellAndCourtyardGlass(
       const glassMidY = 0.44 + glassH * 0.5
       place(wMid, 0.22, 0.2, wSpan, 0.44, 0.24, marbleWarm, pbr.champagneLimestone)
       place(wMid, ceilH - 0.2, 0.2, wSpan, 0.4, 0.24, creamPlaster, pbr.champagneLimestone)
-      place(wMid, glassMidY, 0.2, wSpan, glassH, 0.045, 0xb8d4e0, pbr.clearGlass)
+      place(wMid, glassMidY, 0.2, wSpan, glassH, 0.045, 0xffffff, pbr.clearGlass)
       const [bx, bz] = localPoint(cx, cz, yaw, wMid, 0.44)
       atlas.stamp('f13_jr_sky', bx, glassMidY, bz, yaw + pi, { w: wSpan, h: glassH })
       return
@@ -1657,6 +1656,7 @@ function build13fVisualRooftopPlaza(
     0,
     makeUpShapeUV(HANKYU_13F_ROOFTOP_DECK_UV, [], 2.6),
   )
+  const jr = jrPbr()
   b.block(
     0,
     -0.12,
@@ -1664,7 +1664,7 @@ function build13fVisualRooftopPlaza(
     1,
     1,
     1,
-    0x48443f,
+    0xd8d2ca,
     pbr.darkCharcoalFrame,
     0,
     halfPi,
@@ -1679,9 +1679,9 @@ function build13fVisualRooftopPlaza(
     [-15.2, 84.6],
     [-37.4, 84.6],
   ]
-  b.block(0, 0.01, 0, 1, 1, 1, 0x3b6e35, solid, 0, -halfPi, 0, makeUpShapeUV(turfRing, [], 4.0))
+  b.block(0, 0.01, 0, 1, 1, 1, 0xdcead2, jr.turfPbr, 0, -halfPi, 0, makeUpShapeUV(turfRing, [], 4.0))
   for (let tv = 37.5; tv <= 82.0; tv += 4.8) {
-    b.block(-26.3, 0.02, tv, 21.8, 0.012, 2.2, 0x457d3d, solid)
+    b.block(-26.3, 0.02, tv, 21.8, 0.012, 2.2, 0xf0fae4, jr.turfPbr)
   }
 
   // 3. Warm Timber Perimeter Boardwalk (East, South & West courtyard edges right outside indoor glass!)
@@ -1709,7 +1709,7 @@ function build13fVisualRooftopPlaza(
     [-37.5, 39.0],
   ]
   for (const [bu, bv] of bollardPoints) {
-    b.block(bu, 0.34, bv, 0.24, 0.68, 0.24, 0x3b3835, pbr.darkCharcoalFrame)
+    b.block(bu, 0.34, bv, 0.24, 0.68, 0.24, 0xd4cec8, pbr.darkCharcoalFrame)
     b.block(bu, 0.54, bv, 0.255, 0.14, 0.255, 0xffd282, glow)
     detail.block(bu, 0.7, bv, 0.28, 0.05, 0.28, 0x262628, steel)
   }
@@ -1758,7 +1758,7 @@ function build13fVisualRooftopPlaza(
   b.block(eastX + 0.18, 3.85, dhV, 0.12, 1.48, 0.96, 0xffecc0, glow)
   // Glazed double entry doors with slender dark-bronze mullion & canopy hood
   b.block(eastX + 0.06, 1.25, dhV, 0.22, 2.45, 3.2, 0xffe6b8, glow)
-  b.block(eastX + 0.16, 1.25, dhV, 0.06, 2.5, 3.3, 0xbcd4dc, pbr.clearGlass)
+  b.block(eastX + 0.16, 1.25, dhV, 0.06, 2.5, 3.3, 0xffffff, pbr.clearGlass)
   b.block(eastX + 0.26, 2.52, dhV, 0.58, 0.14, 3.7, 0xd8d6d0, pbr.brushedAluminum)
   // Conical cypress trees flanking the Diamond Hall entrance in low stone curbs (diamond_hall_02.jpg!)
   for (const dz of [-2.4, -1.8, 1.8, 2.4]) {
@@ -1784,7 +1784,7 @@ function build13fVisualRooftopPlaza(
   const shU = -18.0
   const shV = 32.0
   // Grey granite paved shrine approach & dark gravel surround
-  b.block(shU, 0.03, shV - 1.6, 4.6, 0.05, 5.4, 0x767a80, solid)
+  b.block(shU, 0.03, shV - 1.6, 4.6, 0.05, 5.4, 0xa8acb2, jr.flamedGranite)
   b.block(shU, 0.045, shV - 0.6, 1.55, 0.06, 3.8, 0xcac6be, pbr.champagneLimestone)
   // Vermilion Myojin Torii Gate at v = shV + 0.55 (span = 2.6 m, h = 3.35 m)
   const tV = shV + 0.55
@@ -1828,7 +1828,7 @@ function build13fVisualRooftopPlaza(
     const lv = shV - 0.85
     b.block(lu, 0.52, lv, 0.22, 1.0, 0.22, 0xb8b8b2, pbr.champagneLimestone)
     b.block(lu, 1.14, lv, 0.32, 0.32, 0.32, 0xffd27a, glow)
-    b.block(lu, 1.4, lv, 0.52, 0.24, 0.52, 0x9e9e98, solid, pi / 4, 0, 0, coneGeo)
+    b.block(lu, 1.4, lv, 0.52, 0.24, 0.52, 0xc8c8c2, jr.flamedGranite, pi / 4, 0, 0, coneGeo)
   }
   b.block(shU, 0.52, shV - 3.8, 4.28, 0.96, 0.09, vermilion, solid)
 
@@ -1837,7 +1837,7 @@ function build13fVisualRooftopPlaza(
   // Circular tree planter mound & curved timber bench ring at (-24.5, 73.5)
   const cu = -24.5
   const cv = 73.5
-  b.block(cu, 0.22, cv, 4.2, 0.42, 4.2, 0x3b6a34, solid, 0, 0, 0, drumGeo)
+  b.block(cu, 0.22, cv, 4.2, 0.42, 4.2, 0xd2e4c4, jr.turfPbr, 0, 0, 0, drumGeo)
   for (let i = 0; i < 16; i++) {
     const a = (i / 16) * pi * 2
     const bx = cu + Math.cos(a) * 2.35
@@ -1922,12 +1922,12 @@ function build13fVisualRooftopPlaza(
     )
   }
 
-  // East above Al Pompiere / TIERRA glass corridor (outward = +u)
-  addCourtyardParapet(-12.0, 12.0, -12.0, 88.5, 4.2, 8.26, 1, 0)
+  // East above Al Pompiere / TIERRA glass corridor (outward = +u, disjoint 2 mm above 4.20 transom)
+  addCourtyardParapet(-12.0, 12.0, -12.0, 88.5, 4.202, 8.26, 1, 0)
   // South above Pine Piles / South glass corridor (outward = +v)
-  addCourtyardParapet(-12.0, 88.5, -40.5, 88.5, 4.2, 8.26, 0, 1)
+  addCourtyardParapet(-12.0, 88.5, -40.5, 88.5, 4.202, 8.26, 0, 1)
   // SW above JR Lift West glass corridor (outward = -u)
-  addCourtyardParapet(-40.5, 88.5, -40.5, 54.0, 4.2, 8.26, -1, 0)
+  addCourtyardParapet(-40.5, 88.5, -40.5, 54.0, 4.202, 8.26, -1, 0)
   // NW full-height deck-to-roof parapet wall behind Diamond Hall (outward = -u)
   addCourtyardParapet(-40.5, 54.0, -40.5, 24.0, -0.04, 8.26, -1, 0)
   // North diagonal full-height deck-to-roof parapet wall behind Wooden Stage & Inari Shrine
@@ -1985,9 +1985,10 @@ function build13F(scene: T.Scene, pbr: OscRetailPbrPalette, flora: ReturnType<ty
     makeDownShapeUV(HANKYU_13F_INDOOR_OUTLINE_UV, [], 4.0),
   )
 
-  // 3. Subtle dark-slate gallery floor runner inlays along glass corridors (localY = 0.014, disjoint from slab!)
-  b.block(-9.4, 0.014, 51.0, 4.4, 0.012, 74.0, 0x454950, pbr.darkCharcoalFrame) // East glass gallery
-  b.block(-26.0, 0.014, 94.8, 30.0, 0.012, 3.8, 0x454950, pbr.darkCharcoalFrame) // South Pine Piles corridor
+  // 3. Subtle dark-slate granite gallery floor runner inlays along glass corridors (localY = 0.014, disjoint from slab!)
+  const slateFloorMat = jrPbr().flamedGranite
+  b.block(-9.4, 0.014, 51.0, 4.4, 0.012, 74.0, 0x7c8088, slateFloorMat) // East glass gallery
+  b.block(-26.0, 0.014, 94.8, 30.0, 0.012, 3.8, 0x7c8088, slateFloorMat) // South Pine Piles corridor
 
   // 4. All 6 verified 2026-12-15 restaurants + 1929 Pine Piles + 15F Twin Towers North Portal + Restrooms
   for (const venue of hankyu13fVenues) {

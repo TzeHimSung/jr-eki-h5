@@ -1,6 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { cabinLayer, liftDisplay, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { southGateBridgeLift, southGateBridgeLiftYaw } from './southGateBridgeLiftLayout.ts'
@@ -17,16 +20,9 @@ const charcoal = 0x2d3238
 const darkTrim = 0x3f464e
 const warmStone = 0xdad5ca
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.62,
-  metalness: 0.08,
-  emissive: 0x3b362f,
-  emissiveIntensity: 0.28,
-})
-
 const shaftGlass = new T.MeshStandardMaterial({
   userData: { glazing: true },
-  color: 0x9ec0cd,
+  color: ARCH_GLASS_COLOR,
   transparent: true,
   opacity: 0.24,
   depthWrite: false,
@@ -120,7 +116,7 @@ function buildGlassTower(scene: T.Scene) {
 
   // Side panoramic glass glazing (±X) with mid vertical aluminum mullions & internal guide rails
   for (const sx of sides) {
-    b.block(sx * (hw - 0.045), totalH / 2, 0, 0.034, totalH - 0.24, d - 0.22, 0xa8cad6, shaftGlass)
+    b.block(sx * (hw - 0.045), totalH / 2, 0, 0.034, totalH - 0.24, d - 0.22, ARCH_GLASS_COLOR, shaftGlass)
     for (const mz of [-0.46, 0.46]) {
       b.block(sx * (hw - 0.04), totalH / 2, mz, 0.055, totalH - 0.16, 0.048, brushed, steel)
     }
@@ -131,17 +127,32 @@ function buildGlassTower(scene: T.Scene) {
 
   // Unserved glazing bays on North (-Z) and South (+Z):
   // - On South (+Z): 2F doorway occupies local y ∈ [0, doorH]; glass fills local y ∈ [doorH+0.12, totalH-0.12]
-  b.block(0, (doorH + 0.12 + totalH - 0.12) / 2, hd - 0.045, w - 0.22, totalH - doorH - 0.24, 0.034, 0xa8cad6, shaftGlass)
+  b.block(0, (doorH + 0.12 + totalH - 0.12) / 2, hd - 0.045, w - 0.22, totalH - doorH - 0.24, 0.034, ARCH_GLASS_COLOR, shaftGlass)
   for (const mx of [-0.44, 0.44]) {
     b.block(mx, (doorH + 0.12 + totalH - 0.12) / 2, hd - 0.04, 0.048, totalH - doorH - 0.24, 0.055, brushed, steel)
   }
   // - On North (-Z): 3F doorway occupies local y ∈ [6.0, 6.0 + doorH]; glass fills 2F [0.12, 5.96] and 3F upper [8.42, totalH-0.12]
-  b.block(0, 3.04, -hd + 0.045, w - 0.22, 5.84, 0.034, 0xa8cad6, shaftGlass)
-  b.block(0, (8.42 + totalH - 0.12) / 2, -hd + 0.045, w - 0.22, totalH - 8.54, 0.034, 0xa8cad6, shaftGlass)
+  b.block(0, 3.04, -hd + 0.045, w - 0.22, 5.84, 0.034, ARCH_GLASS_COLOR, shaftGlass)
+  b.block(0, (8.42 + totalH - 0.12) / 2, -hd + 0.045, w - 0.22, totalH - 8.54, 0.034, ARCH_GLASS_COLOR, shaftGlass)
   for (const mx of [-0.44, 0.44]) {
     b.block(mx, 3.04, -hd + 0.04, 0.048, 5.84, 0.055, brushed, steel)
     b.block(mx, (8.42 + totalH - 0.12) / 2, -hd + 0.04, 0.048, totalH - 8.54, 0.055, brushed, steel)
   }
+
+  // Opaque brushed-metal interlayer fascia collar sealing the 2F->3F floor-slab plenum (local y ∈ [5.06, 5.97])
+  addShaftCollar(b, {
+    cx: 0,
+    cz: 0,
+    width: w,
+    depth: d,
+    yLo: 5.06,
+    yHi: 5.97,
+    wallColor: charcoal,
+    accentColor: silver,
+    wallMaterial: oscRetailPbr().darkCharcoalFrame,
+    thickness: 0.064,
+    outset: 0.028,
+  })
 
   // Slim dark-aluminum structural tie-back mullions on 2F (y=6..10.95) sealing
   // the 0.36 m setback from the north glass shaft face (z=61.60) back to South Gate's
@@ -178,6 +189,8 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.MeshBasicMaterial) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stoneMat = oscRetailPbr().champagneLimestone
+  const sightGlass = archGlass()
   const pierW = hw - doorHalf // 0.61 m flanking brushed piers
 
   // Brushed stainless door portal piers, deep bronze/charcoal reveal & transom fascia
@@ -257,7 +270,7 @@ function buildPortal(scene: T.Scene, idx: number, ledMat: T.MeshBasicMaterial) {
     const lb = new Batch(leaf)
     lb.block(0, doorH / 2, 0, doorHalf - 0.016, doorH - 0.02, 0.044, 0xffffff, doorMat)
     lb.block(0, 1.32, 0.026, 0.18, 1.14, 0.014, 0x2a3842, steel)
-    lb.block(0, 1.32, 0.034, 0.14, 1.08, 0.01, 0x89b3c4, glass)
+    lb.block(0, 1.32, 0.034, 0.14, 1.08, 0.01, ARCH_GLASS_COLOR, sightGlass)
     lb.block(0, 0.12, 0.024, doorHalf - 0.03, 0.22, 0.012, darkTrim, steel)
     lb.finish()
     leaf.position.set(s * (doorHalf / 2), 0, hd - 0.095)
@@ -287,6 +300,7 @@ function buildThroughCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stoneMat = jrPbr().flamedGranite
   const cw = 2.08
   const cd = 2.32
   const ch = 2.5
@@ -309,7 +323,7 @@ function buildThroughCabin(scene: T.Scene, ledMat: T.Material) {
   // Panoramic tinted glass side walls (±X) with brushed aluminum dado, framing & handrails
   for (const sx of sides) {
     b.block(sx * (chw - 0.03), 0.34, 0, 0.06, 0.68, cd - 0.08, darkTrim, steel)
-    b.block(sx * (chw - 0.02), 1.56, 0, 0.035, 1.78, cd - 0.14, 0x99bcc8, shaftGlass)
+    b.block(sx * (chw - 0.02), 1.56, 0, 0.035, 1.78, cd - 0.14, ARCH_GLASS_COLOR, shaftGlass)
     for (const mz of [-chd + 0.05, 0, chd - 0.05]) {
       b.block(sx * (chw - 0.035), ch / 2, mz, 0.07, ch - 0.06, 0.07, brushed, steel)
     }

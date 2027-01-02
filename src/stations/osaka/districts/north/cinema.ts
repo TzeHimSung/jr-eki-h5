@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { applyInstancedWorldUv, contact, glow, label, moduleCanvas, random, solid, steel } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import {
   Shop,
   downlight,
@@ -44,6 +45,51 @@ const warm = 0xffedc9,
 const cylinder = new T.CylinderGeometry(0.5, 0.5, 1, 48)
 const tub = new T.CylinderGeometry(0.5, 0.39, 1, 16)
 const grain = new T.IcosahedronGeometry(0.5)
+
+// Signature Osaka Station City Cinema woven burgundy-plum & champagne geometric carpet PBR
+const cinemaCarpet = (() => {
+  const map = moduleCanvas(512, 512, (c) => {
+    const rng = random(11451)
+    c.fillStyle = '#5e2334'
+    c.fillRect(0, 0, 512, 512)
+    // Woven yarn micro-texture
+    for (let i = 0; i < 18000; i++) {
+      c.fillStyle = i % 3 === 0 ? '#74314655' : i % 3 === 1 ? '#3f152260' : '#96495c38'
+      c.fillRect(rng() * 512, rng() * 512, 2 + rng() * 3, 1.5 + rng() * 2)
+    }
+    // Art-deco diamond lattice + subtle champagne-gold cinema medallions
+    c.strokeStyle = '#9a6e5958'
+    c.lineWidth = 3
+    for (let k = -512; k <= 1024; k += 64) {
+      c.beginPath()
+      c.moveTo(k, 0)
+      c.lineTo(k + 512, 512)
+      c.stroke()
+      c.beginPath()
+      c.moveTo(k, 512)
+      c.lineTo(k + 512, 0)
+      c.stroke()
+    }
+    for (let y = 32; y < 512; y += 64) {
+      for (let x = 32; x < 512; x += 64) {
+        c.fillStyle = (x + y) % 128 === 0 ? '#c8a57848' : '#3a142066'
+        c.beginPath()
+        c.arc(x, y, 10, 0, pi * 2)
+        c.fill()
+      }
+    }
+  })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  const mat = new T.MeshStandardMaterial({
+    name: 'Osaka Station City Cinema carpet',
+    map,
+    roughness: 0.92,
+    metalness: 0.02,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(mat, 3.2)
+  return mat
+})()
 const title = plaque(
   '大阪ステーションシティシネマ',
   'OSAKA STATION CITY CINEMA',
@@ -144,9 +190,10 @@ const stationery = [
 )
 
 function entrance(b: Shop) {
+  const plaster = archPlasterMat()
   for (const f of facades) {
     const p = b.at(f)
-    p.block(0, 2.41, 0, f.w, 4.82, 0.32, ivory)
+    p.block(0, 2.41, 0, f.w, 4.82, 0.32, ivory, plaster)
     for (const s of [-1, 1]) {
       const yaw = s < 0 ? pi : 0
       p.block(0, 0.092, s * 0.17, f.w, 0.182, 0.018, champagne, steel)
@@ -170,7 +217,7 @@ function entrance(b: Shop) {
   profile.absarc(-3.24, 2.36, 1.36, side, pi, false)
   profile.closePath()
   const arch = new T.ExtrudeGeometry(profile, { depth: 0.32, bevelEnabled: false })
-  b.block(0, 0, -0.36, 1, 1, 1, ivory, solid, 0, 0, 0, arch)
+  b.block(0, 0, -0.36, 1, 1, 1, ivory, plaster, 0, 0, 0, arch)
   b.stamp(title, 0, 4.25, -0.024, 7.67, 0.963)
   b.stamp(title, 0, 4.25, -0.379, 7.67, 0.963, pi)
   b.block(0, 3.705, -0.2, 6.47, 0.031, 0.084, warm, glow)
@@ -195,10 +242,11 @@ function entrance(b: Shop) {
 }
 
 function centralLiftHall(b: Shop) {
+  const plaster = archPlasterMat()
   const { w, d } = atriumHall
   const p = b.at(atriumHall)
   const [north, south] = serviceWalls
-  for (const f of serviceWalls) b.block(f.x, 2.4, f.z, f.w, 4.79, f.d, 0xdedbd5)
+  for (const f of serviceWalls) b.block(f.x, 2.4, f.z, f.w, 4.79, f.d, 0xdedbd5, plaster)
   // Only wrap the exposed returns: neither plinth extends into the shaft.
   const z = north.z + north.d / 2
   b.block(north.x, 0.085, z + 0.009, north.w, 0.17, 0.018, nickel, steel)
@@ -208,8 +256,8 @@ function centralLiftHall(b: Shop) {
   // The grey tiles and pale panel wall end where the red foyer carpet starts.
   for (let i = 0; i < 10; i++) {
     const z = ((i + 0.5) / 10 - 0.5) * d
-    p.block(0, 0.004, z, w, 0.009, d / 10 - 0.006, i % 2 ? 0xcac8c4 : 0xd6d3cc)
-    p.block(-w / 2 + 0.024, 2.4, z, 0.039, 4.78, d / 10 - 0.011, 0xcbd1d4)
+    p.block(0, 0.004, z, w, 0.009, d / 10 - 0.006, i % 2 ? 0xcac8c4 : 0xd6d3cc, plaster)
+    p.block(-w / 2 + 0.024, 2.4, z, 0.039, 4.78, d / 10 - 0.011, 0xcbd1d4, plaster)
     if (i % 2 === 0) downlight(p, 0.24, 4.777, z, 0.16)
   }
   p.block(-w / 2 + 0.053, 0.085, 0, 0.025, 0.17, d, 0x77777b, steel)
@@ -228,7 +276,41 @@ function centralLiftHall(b: Shop) {
 }
 
 function architecture(b: Shop) {
-  b.block(0, 4.9, -14.7, 34, 0.2, 29.4, 0xefe9d9)
+  const plaster = archPlasterMat()
+  // Solid backing roof slab (y = 4.92..5.14, strictly < 5.21) + signature multi-ribbed
+  // warm-ivory stepped barrel vault strictly above y = 4.57 (keeping escalator well clear!)
+  b.block(0, 5.03, -14.7, 34, 0.22, 29.4, 0xefe9d9, plaster)
+  // Longitudinal stepped barrel-vault ceiling facets across the central nave (x ∈ [-15.8, 15.8])
+  const vaultBands: readonly [x0: number, x1: number, y: number, col: number][] = [
+    [-16.6, -12.6, 4.64, 0xe8dec9],
+    [-12.6, -8.8, 4.72, 0xeee5d2],
+    [-8.8, -3.6, 4.82, 0xf6efe0],
+    [-3.6, 3.6, 4.88, 0xfbf5e8],
+    [3.6, 8.8, 4.82, 0xf6efe0],
+    [8.8, 12.6, 4.72, 0xeee5d2],
+    [12.6, 16.6, 4.64, 0xe8dec9],
+  ]
+  for (const [x0, x1, y, col] of vaultBands) {
+    b.block((x0 + x1) / 2, y + 0.03, -14.7, x1 - x0 - 0.02, 0.06, 29.1, col, plaster)
+  }
+  // 13 transverse warm-ivory architectural barrel-vault ribs with champagne reveal edges
+  for (let i = 0; i < 13; i++) {
+    const rz = -1.6 - i * 2.18
+    for (const [x0, x1, y] of vaultBands) {
+      b.block((x0 + x1) / 2, y - 0.02, rz, x1 - x0, 0.06, 0.16, 0xf3ead8, plaster)
+    }
+    b.block(0, 4.835, rz, 17.6, 0.018, 0.038, warm, glow)
+  }
+  // Signature patterned burgundy-champagne cinema foyer carpet cleanly cut around the escalator
+  // well (x ∈ [-0.2, 5.0], z ∈ [-23.6, -6.0]) and east grey-tile lift hall (x < -14.4).
+  for (const [x0, x1, z0, z1] of [
+    [-14.3, 16.7, -5.95, -0.35],
+    [-14.3, 16.7, -29.1, -23.65],
+    [-14.3, -0.25, -23.65, -5.95],
+    [5.05, 16.7, -23.65, -5.95],
+  ] as const) {
+    b.block((x0 + x1) / 2, 0.004, (z0 + z1) / 2, x1 - x0, 0.006, z1 - z0, 0xffffff, cinemaCarpet)
+  }
   for (const f of walls) {
     const p = b.at(f)
     if (!f.yaw) {
@@ -239,22 +321,22 @@ function architecture(b: Shop) {
         half = f.w / 2
       const leftW = openLo + half,
         rightW = half - openHi
-      p.block(-half + leftW / 2, 2.4, 0, leftW, 4.8, f.d, 0xead8bf)
-      p.block(openHi + rightW / 2, 2.4, 0, rightW, 4.8, f.d, 0xead8bf)
-      p.block(lifts.x, 3.65, 0, openHi - openLo, 2.3, f.d, 0xead8bf)
+      p.block(-half + leftW / 2, 2.4, 0, leftW, 4.8, f.d, 0xead8bf, plaster)
+      p.block(openHi + rightW / 2, 2.4, 0, rightW, 4.8, f.d, 0xead8bf, plaster)
+      p.block(lifts.x, 3.65, 0, openHi - openLo, 2.3, f.d, 0xead8bf, plaster)
       p.block(-half + leftW / 2, 0.093, 0.111, leftW, 0.185, 0.022, champagne, steel)
       p.block(openHi + rightW / 2, 0.093, 0.111, rightW, 0.185, 0.022, champagne, steel)
       for (let i = 1; i < f.w; i++) {
         const u = i - half
         if (u > openLo - 0.05 && u < openHi + 0.05) continue
-        p.block(u, 2.48, 0.103, 0.011, 4.52, 0.006, 0xd3bda6)
+        p.block(u, 2.48, 0.103, 0.024, 4.52, 0.012, 0xd8c3aa, plaster)
       }
       continue
     }
-    // Return the side walls behind the inset front cladding.
-    p.block(0, 2.4, 0, f.w + 0.12, 4.8, f.d, 0xead8bf)
+    // Return the side walls behind the inset front cladding with fluted acoustic panel reveals.
+    p.block(0, 2.4, 0, f.w + 0.12, 4.8, f.d, 0xead8bf, plaster)
     p.block(0, 0.093, 0.111, f.w, 0.185, 0.022, champagne, steel)
-    for (let i = 1; i < f.w; i++) p.block(i - f.w / 2, 2.48, 0.103, 0.011, 4.52, 0.006, 0xd3bda6)
+    for (let i = 1; i < f.w; i++) p.block(i - f.w / 2, 2.48, 0.103, 0.024, 4.52, 0.012, 0xd8c3aa, plaster)
   }
   entrance(b)
   centralLiftHall(b)
@@ -266,16 +348,16 @@ function architecture(b: Shop) {
     b.block(x, 4.582, -14.75, 0.123, 0.021, 28.42, warm, glow)
     for (let j = 0; j < 6; j++) {
       const z = -3 - j * 4.35
-      b.block(x + 0.56, 4.786, z, 0.121, 0.031, 2.68, coal)
+      b.block(x + 0.56, 4.786, z, 0.121, 0.031, 2.68, coal, steel)
       b.block(x + 0.56, 4.766, z, 0.031, 0.012, 2.68, nickel, steel)
     }
   }
   const rng = random(623)
   for (const [i, f] of columns.entries()) {
     const p = b.at(f)
-    p.block(0, 2.17, 0, f.w, 4.34, f.w, i ? ivory : nickel, i ? solid : steel, 0, 0, 0, cylinder)
+    p.block(0, 2.17, 0, f.w, 4.34, f.w, i ? ivory : nickel, i ? plaster : steel, 0, 0, 0, cylinder)
     p.block(0, 0.08, 0, f.w + 0.025, 0.16, f.w + 0.025, champagne, steel, 0, 0, 0, cylinder)
-    for (let j = 0; j < 5; j++) p.round(0, 4.17 + j * 0.142, 0, f.w + 0.039 * (1 + j) ** 2, 0.14, ivory)
+    for (let j = 0; j < 5; j++) p.round(0, 4.17 + j * 0.142, 0, f.w + 0.039 * (1 + j) ** 2, 0.14, ivory, plaster)
     if (i) continue
     p.block(0, 0.009, 0, 3.17, 0.016, 3.17, ivory, glaze, 0, 0, 0, cylinder)
     for (let j = 0; j < 230; j++) {
@@ -297,7 +379,7 @@ function architecture(b: Shop) {
     }
     const face = p.at({ x: 0, z: 0, yaw: 0.61 })
     face.block(0, 2.58, 0.749, 1.27, 0.43, 1.27, champagne, steel, 0, side, 0, cylinder)
-    face.block(0, 2.58, 0.961, 1.186, 0.03, 1.186, ivory, solid, 0, side, 0, cylinder)
+    face.block(0, 2.58, 0.961, 1.186, 0.03, 1.186, ivory, plaster, 0, side, 0, cylinder)
     face.stamp(
       print(304, 264, (c) => {
         c.fillStyle = '#b82236'
@@ -332,25 +414,26 @@ const counterFace = print(192, 96, (c, w, h) => {
 })
 
 function counter(b: Shop, f: typeof tickets, title: string, en: string) {
+  const plaster = archPlasterMat()
   const p = b.at(f),
     { w, d } = f,
     v = d / 2 - 0.49
-  p.block(0, 0.486, v, w, 0.958, 0.86, 0xefe4d7)
+  p.block(0, 0.486, v, w, 0.958, 0.86, 0xefe4d7, plaster)
   p.block(0, 0.988, v, w, 0.079, 0.976, ivory, glaze)
   p.block(0, 0.064, v + 0.431, w, 0.121, 0.021, champagne, steel)
   p.block(0, 0.147, v + 0.433, w, 0.036, 0.022, 0xe3fcff, glow)
   p.stamp(counterFace, 0, 0.548, v + 0.437, w - 0.064, 0.762)
-  for (const s of [-1, 1]) p.block(s * (w / 2 - 0.093), 2.39, -0.012, 0.182, 4.78, d - 0.047, ivory)
+  for (const s of [-1, 1]) p.block(s * (w / 2 - 0.093), 2.39, -0.012, 0.182, 4.78, d - 0.047, ivory, plaster)
   p.block(0, 2.36, -d / 2 + 0.144, w - 0.12, 4.713, 0.263, champagne, steel)
-  p.block(0, 0.479, -d / 2 + 0.589, w - 0.36, 0.945, 1.06, 0xe5d2ad)
+  p.block(0, 0.479, -d / 2 + 0.589, w - 0.36, 0.945, 1.06, 0xe5d2ad, plaster)
   p.block(0, 0.947, -d / 2 + 0.614, w - 0.36, 0.066, 1.13, nickel, steel)
-  p.block(0, 4.114, -0.016, w - 0.316, 1.344, d - 0.112, ivory)
+  p.block(0, 4.114, -0.016, w - 0.316, 1.344, d - 0.112, ivory, plaster)
   p.stamp(plaque(title, en, '', '#633a59', 496, 122), 0, 4.059, d / 2 - 0.059, 3.789, 0.936)
   p.block(0, 3.43, v + 0.314, w - 0.437, 0.026, 0.11, warm, glow)
   for (let j = -4; j <= 4; j++) downlight(p, (j * w) / 10, 3.405, 0.249)
   // Narrow ivory tile apron at the counter edge, not a second walking area.
   const n = Math.ceil(w / 0.74)
-  p.block(0, 0.006, d / 2 + 0.528, w, 0.009, 1.15, champagne)
+  p.block(0, 0.006, d / 2 + 0.528, w, 0.009, 1.15, champagne, plaster)
   for (let j = 0; j < n; j++) {
     const x = w * ((j + 0.5) / n - 0.5)
     p.block(x, 0.012, d / 2 + 0.528, w / n - 0.009, 0.008, 1.144, ivory, glaze)
@@ -359,17 +442,18 @@ function counter(b: Shop, f: typeof tickets, title: string, en: string) {
 }
 
 function kiosk(p: Shop, x: number, z: number, screen: Print, floorStanding: boolean) {
+  const plaster = archPlasterMat()
   if (floorStanding) {
-    p.block(x, 0.505, z, 0.765, 1.01, 0.742, 0xf7f6ed)
+    p.block(x, 0.505, z, 0.765, 1.01, 0.742, 0xf7f6ed, plaster)
     p.block(x, 0.558, z + 0.359, 0.682, 0.829, 0.047, nickel, steel)
-    p.block(x, 0.726, z + 0.396, 0.568, 0.14, 0.046, coal)
+    p.block(x, 0.726, z + 0.396, 0.568, 0.14, 0.046, coal, steel)
     p.block(x, 0.649, z + 0.422, 0.586, 0.028, 0.092, 0x9d9892, steel)
   }
   // Recessed touch panel tipped up towards the customer, with a separate
   // scanner and output tray rather than a poster on a vertical box.
-  p.block(x, 1.234, z - 0.124, 0.75, 0.564, 0.45, ivory)
+  p.block(x, 1.234, z - 0.124, 0.75, 0.564, 0.45, ivory, plaster)
   p.soft(x, 1.288, z + 0.13, 0.731, 0.577, 0.144, nickel, steel, 0, -0.39)
-  p.block(x, 1.314, z + 0.197, 0.627, 0.436, 0.025, coal, solid, 0, -0.39)
+  p.block(x, 1.314, z + 0.197, 0.627, 0.436, 0.025, coal, glaze, 0, -0.39)
   p.stamp(screen, x, 1.321, z + 0.212, 0.575, 0.389, 0, -0.39)
   p.block(x - 0.154, 1.044, z + 0.301, 0.281, 0.071, 0.166, coal, glaze)
   p.block(x - 0.154, 1.044, z + 0.389, 0.189, 0.014, 0.014, 0x62dbbf, glow)
@@ -410,7 +494,7 @@ function boxOffice(b: Shop) {
   for (const x of [-3.58, -2.36, -1.14, 0.08]) kiosk(p, x, 1.309, displays[0], false)
   terminal(p, 2.55, 1.031, 1.379, till)
   const wall = b.at(collection)
-  wall.block(0, 1.677, -0.487, 6.39, 3.342, 0.141, 0xfff8e9)
+  wall.block(0, 1.677, -0.487, 6.39, 3.342, 0.141, 0xfff8e9, archPlasterMat())
   for (let j = -9; j <= 9; j++) {
     const x = 0.324 * j
     for (const d of [-1, 1]) {
@@ -516,11 +600,12 @@ const menus = [
 ]
 
 function drinks(b: Shop) {
+  const plaster = archPlasterMat()
   const p = b.at(drinkBar)
-  p.block(0, 1.786, -0.709, drinkBar.w, 3.57, 0.23, 0x855b45)
+  p.block(0, 1.786, -0.709, drinkBar.w, 3.57, 0.23, 0x855b45, plaster)
   p.block(0, 0.444, 0, drinkBar.w, 0.88, 1.394, champagne, steel)
   p.block(0, 0.902, 0, drinkBar.w, 0.073, 1.659, ivory, glaze)
-  p.block(0, 2.868, -0.07, drinkBar.w, 0.893, 1.409, 0x452f37)
+  p.block(0, 2.868, -0.07, drinkBar.w, 0.893, 1.409, 0x452f37, plaster)
   p.stamp(plaque('ドリンクバー', 'DRINK BAR', '', '#ffefb4'), 0, 2.87, 0.643, 3.24, 0.72)
   const flavors = ['オレンジ', 'コーラ', 'ウーロン茶', 'メロン'].map((name, i) =>
     plaque(name, '', ['#d97a11', '#a12130', '#6c5b45', '#2c8251'][i], '#fff9ed', 110, 42),
@@ -555,9 +640,10 @@ function concessions(b: Shop) {
     p.block(x, 3.331, 1.03, 0.066, 0.159, 0.07, nickel, steel)
   }
   const order = b.at(ordering)
+  const plaster = archPlasterMat()
   order.block(0, 0.109, 0, ordering.w, 0.221, ordering.d, nickel, steel)
-  order.block(0, 1.175, -0.23, 3.427, 1.946, 0.357, ivory)
-  order.block(0, 2.295, -0.146, 3.429, 0.394, 0.524, 0x58405b)
+  order.block(0, 1.175, -0.23, 3.427, 1.946, 0.357, ivory, plaster)
+  order.block(0, 2.295, -0.146, 3.429, 0.394, 0.524, 0x58405b, plaster)
   order.stamp(plaque('セルフ注文機', 'SELF ORDER', '', '#fff2d7', 346, 83), 0, 2.297, 0.122, 1.674, 0.375)
   for (let j = -1; j <= 1; j++) {
     const x = j * 1.036
@@ -737,17 +823,18 @@ function ticketControl(b: Shop) {
       p.block(u, 1.128, 1.553, 0.14, 0.012, 0.194, 0x94dbcf, glow)
       p.block(u, 1.013, 1.755, 0.153, 0.023, 0.015, 0xf7d46b, glow)
     }
-    p.block(s * 5.667, 1.59, 1.067, 0.242, 3.18, 1.267, ivory)
+    p.block(s * 5.667, 1.59, 1.067, 0.242, 3.18, 1.267, ivory, archPlasterMat())
     terminal(p, s * 0.61, 1.104, 1.34, till)
   }
 
   const lobby = b.at(lifts)
+  const liftPlaster = archPlasterMat()
   // Split backing limestone mass cleanly around the center interactive car (x ∈ [-1.05, 1.05], y ∈ [0, 2.50]).
   const flankW = lifts.w / 2 - 1.05
   for (const s of [-1, 1]) {
-    lobby.block(s * (1.05 + flankW / 2), 2.396, -0.132, flankW, 4.79, 0.958, 0xd7cbb6)
+    lobby.block(s * (1.05 + flankW / 2), 2.396, -0.132, flankW, 4.79, 0.958, 0xd7cbb6, liftPlaster)
   }
-  lobby.block(0, 3.645, -0.132, 2.1, 2.29, 0.958, 0xd7cbb6)
+  lobby.block(0, 3.645, -0.132, 2.1, 2.29, 0.958, 0xd7cbb6, liftPlaster)
   const level = plaque('11F', '', '#30282c', '#ffbd65', 96, 44)
   const liftSign = plaque('中央エレベーター', 'CENTRAL ELEVATORS', '', '#46393f', 477, 112)
   lobby.stamp(liftSign, 0, 3.584, 0.36, 3.442, 0.804)
@@ -771,13 +858,14 @@ function lounge(b: Shop) {
   const p = b.at({ x: 16.8, z: -11.84, yaw: -side })
   p.block(0, 2.257, 0.065, 5.952, 3.4, 0.129, 0x665248, steel)
   p.wall(0, 2.257, 0.136, 5.763, 3.242, 0, screen)
+  const seatPlaster = archPlasterMat()
   for (const f of seats) {
     const s = b.at(f)
     contact(s, 0, 0, 0, f.w * 1.46, f.w * 1.46)
     s.round(0, 0.093, 0, f.w - 0.128, 0.183, champagne, steel)
-    s.round(0, 0.257, 0, f.w, 0.281, ivory)
-    s.round(0, 0.412, 0, f.w - 0.004, 0.046, 0xf2dfbf)
-    s.round(0, 0.448, 0, f.w - 0.032, 0.046, ivory)
+    s.round(0, 0.257, 0, f.w, 0.281, ivory, seatPlaster)
+    s.round(0, 0.412, 0, f.w - 0.004, 0.046, 0xf2dfbf, seatPlaster)
+    s.round(0, 0.448, 0, f.w - 0.032, 0.046, ivory, seatPlaster)
   }
 }
 

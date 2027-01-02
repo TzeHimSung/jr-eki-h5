@@ -85,9 +85,42 @@ interface DaimaruMidMats {
   readonly expoRed: T.MeshStandardMaterial
   readonly expoBlue: T.MeshStandardMaterial
   readonly forestOliveWall: T.MeshStandardMaterial
+  readonly acousticCeil7f: T.MeshStandardMaterial
 }
 
 let cachedMidMats: DaimaruMidMats | null = null
+
+function makeAcousticMineralCeilTex() {
+  const rng = random(4707)
+  const tex = canvas(256, 256, (c) => {
+    c.fillStyle = '#ebe7de'
+    c.fillRect(0, 0, 256, 256)
+    // 4x4 acoustic mineral fiber ceiling tile grid with recessed T-bar shadow seams & micro-fissures
+    const cells = 4
+    const step = 256 / cells
+    for (let r = 0; r < cells; r++) {
+      for (let col = 0; col < cells; col++) {
+        const shade = 232 + Math.floor((rng() - 0.5) * 6)
+        c.fillStyle = `rgb(${shade},${shade - 3},${shade - 9})`
+        c.fillRect(col * step + 2, r * step + 2, step - 4, step - 4)
+      }
+    }
+    for (let i = 0; i < 2400; i++) {
+      const px = rng() * 256
+      const py = rng() * 256
+      c.fillStyle = i % 3 === 0 ? 'rgba(130, 125, 116, 0.34)' : 'rgba(165, 160, 150, 0.24)'
+      c.fillRect(px, py, i % 5 === 0 ? 3.2 : 1.5, 1.4)
+    }
+    c.fillStyle = '#c8c3b8'
+    for (let i = 0; i < cells; i++) {
+      c.fillRect(0, i * step, 256, 2.2)
+      c.fillRect(i * step, 0, 2.2, 256)
+    }
+  })
+  tex.wrapS = tex.wrapT = T.RepeatWrapping
+  tex.repeat.set(14, 14)
+  return tex
+}
 
 function makeTileTex(seed: number, baseHex: string, shades: readonly string[], grout: string, rep = 8) {
   const rng = random(seed)
@@ -411,6 +444,15 @@ function getMidMats(): DaimaruMidMats {
       metalness: 0.04,
       emissive: 0x111d15,
       emissiveIntensity: 0.22,
+      side: T.FrontSide,
+    }),
+    acousticCeil7f: new T.MeshStandardMaterial({
+      name: 'Daimaru 7F Acoustic Mineral Ceiling',
+      map: makeAcousticMineralCeilTex(),
+      roughness: 0.9,
+      metalness: 0.02,
+      emissive: 0x262420,
+      emissiveIntensity: 0.14,
       side: T.FrontSide,
     }),
   }
@@ -1058,6 +1100,7 @@ function buildMidCeilingAndLighting(
   y: DaimaruMidFloorY,
 ) {
   const pbr = oscRetailPbr()
+  const dm = getMidMats()
   const ceil = DAIMARU_MID_CEILINGS[y]
   const ceilH = ceil.top - ceil.underside
   const ceilMidY = (ceil.underside + ceil.top) / 2
@@ -1069,7 +1112,8 @@ function buildMidCeilingAndLighting(
   ]
 
   const mainCeilRects = subtractMidRects([DAIMARU_MID_MAIN_RECT], upHoles)
-  const ceilTint = y === 18 ? 0xf6f3ee : y === 22 ? 0xf4f1ea : 0xf2efe8
+  const ceilMat = y === 22 ? dm.acousticCeil7f : pbr.matteWhiteCeiling
+  const ceilTint = y === 18 ? 0xf6f3ee : y === 22 ? 0xffffff : 0xf2efe8
 
   for (const r of mainCeilRects) {
     main.block(
@@ -1080,7 +1124,7 @@ function buildMidCeilingAndLighting(
       ceilH,
       r.z1 - r.z0,
       ceilTint,
-      pbr.matteWhiteCeiling,
+      ceilMat,
     )
   }
 
@@ -1102,6 +1146,7 @@ function buildMidCeilingAndLighting(
   // Disjoint South Bay, SW Cafe Alcove & SE Stepped Wing ceiling slabs
   for (const r of [DAIMARU_MID_SOUTH_BAY, DAIMARU_MID_SW_CAFE_ALCOVE, DAIMARU_MID_SE_STEPPED_WING]) {
     const isHarbsCoffered = y === 18 && r === DAIMARU_MID_SW_CAFE_ALCOVE
+    const useAcoustic = y === 22 && r !== DAIMARU_MID_SW_CAFE_ALCOVE
     main.block(
       (r.x0 + r.x1) / 2,
       ceilMidY,
@@ -1109,8 +1154,8 @@ function buildMidCeilingAndLighting(
       r.x1 - r.x0,
       ceilH,
       r.z1 - r.z0,
-      isHarbsCoffered ? 0xebe3d4 : ceilTint,
-      pbr.matteWhiteCeiling,
+      isHarbsCoffered ? 0xebe3d4 : useAcoustic ? 0xffffff : ceilTint,
+      useAcoustic ? dm.acousticCeil7f : pbr.matteWhiteCeiling,
     )
   }
 
@@ -1118,7 +1163,7 @@ function buildMidCeilingAndLighting(
   const shape = new T.Shape(DAIMARU_MID_SE_CURVED_CEIL_POLY.map(([x, z]) => new T.Vector2(x, -z)))
   const capGeo = new T.ExtrudeGeometry(shape, { depth: ceilH, bevelEnabled: false })
   capGeo.rotateX(-halfPi)
-  const capMesh = new T.Mesh(capGeo, pbr.matteWhiteCeiling)
+  const capMesh = new T.Mesh(capGeo, ceilMat)
   capMesh.name = `Daimaru ${y === 18 ? '6F' : y === 22 ? '7F' : '8F'} SE Curved Ceiling`
   capMesh.position.y = ceil.underside
   capMesh.userData.drawDistance = 105
@@ -1140,6 +1185,38 @@ function buildMidCeilingAndLighting(
     for (const lz of [70.0, 80.5, 90.0, 96.8, 105.0]) {
       if (inAny(x, lz, skipBoxes)) continue
       detail.block(x, ceil.underside - 0.018, lz, 0.24, 0.024, 0.24, 0xfff0d4, glow, 0, 0, 0, discGeo)
+    }
+  }
+  // 7F Matte-Black Track Lighting Rails & Directional Spotlight Canisters across Art Gallery Umeda
+  // and 7F main luxury handbag / boutique promenades (strictly disjoint Y below 25.582 -> 0 coplanar!)
+  if (y === 22) {
+    const railY = ceil.underside - 0.068 // [25.531, 25.573], strictly below cove [25.582, 25.614]
+    const canY = ceil.underside - 0.132 // [25.454, 25.522]
+    const lensY = ceil.underside - 0.176 // [25.438, 25.450]
+    for (const gx of [35.8, 39.3, 42.8]) {
+      detail.block(gx, railY, 78.3, 0.055, 0.042, 10.8, 0x1e2024, pbr.darkCharcoalFrame)
+      for (let gz = 73.6; gz <= 83.0; gz += 1.88) {
+        detail.block(gx, canY, gz, 0.092, 0.068, 0.092, 0x202226, pbr.darkCharcoalFrame, 0, 0.24, 0, cylGeo)
+        detail.block(gx, lensY, gz, 0.072, 0.012, 0.072, 0xfff3d8, glow, 0, 0, 0, discGeo)
+      }
+    }
+    const trackRuns: readonly [x0: number, x1: number, z: number][] = [
+      [-48.0, -37.2, 85.4],
+      [-23.5, -1.6, 85.4],
+      [1.6, 16.8, 85.4],
+      [-48.0, -1.6, 94.2],
+      [1.6, 32.0, 94.2],
+      [-42.0, -1.6, 73.8],
+      [1.6, 17.0, 73.8],
+    ]
+    for (const [tx0, tx1, tz] of trackRuns) {
+      const tw = tx1 - tx0
+      const tcx = (tx0 + tx1) / 2
+      detail.block(tcx, railY, tz, tw, 0.042, 0.055, 0x1e2024, pbr.darkCharcoalFrame)
+      for (let sx = tx0 + 1.4; sx <= tx1 - 1.2; sx += 3.2) {
+        detail.block(sx, canY, tz, 0.088, 0.068, 0.088, 0x202226, pbr.darkCharcoalFrame, 0, 0, 0.18, cylGeo)
+        detail.block(sx, lensY, tz, 0.068, 0.012, 0.068, 0xfff1d2, glow, 0, 0, 0, discGeo)
+      }
     }
   }
   // Curved-glass SE Overlook warm accent downlights following the arc

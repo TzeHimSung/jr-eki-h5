@@ -4,6 +4,9 @@ import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 import {
   gfoNorthWestLift,
@@ -179,15 +182,30 @@ const BANK_CONFIGS: readonly BankConfig[] = [
   },
 ]
 
-function portalHeight(y: number, isPlazaPavilion1F: boolean): number {
-  if (isPlazaPavilion1F && y === 0) return 3.6
-  if (y === -6) return 4.14
-  if (y === 12 || y === 15) return 2.62
-  if (y === 18 || y === 22) return 3.56
-  if (y === 26 || y === 29.5) return 3.04
-  if (y === 33) return 4.4
-  if (y === 76) return 5.38
+function portalHeight(y: number, cfg: BankConfig): number {
+  if (cfg.plazaPavilion1F && y === 0) return 3.6
+  if (y === -6) return 4.18 // B1 ceiling = -1.82
+  if (y === 0) return 5.32 // 1F ceiling = 5.32
+  if (y === 6) {
+    // South 2F ceiling = 11.55, North 2F ceiling = 11.57 (closes 23–25 cm shaft gap!)
+    return cfg.key === 'north' || cfg.key === 'northWest' || cfg.key === 'interContinental' ? 5.57 : 5.55
+  }
+  if (y === 12 || y === 15) return 2.62 // 3F/4F ceiling = 14.62 / 17.62
+  if (y === 18 || y === 22) return 3.56 // 5F/6F ceiling = 21.56 / 25.56
+  if (y === 26 || y === 29.5) return 3.08 // 7F/8F ceiling = 29.08 / 32.58
+  if (y === 33) return 4.8 // 9F indoor Tower A & North Penthouse ceiling = 37.80
+  if (y === 76) return 5.48 // InterContinental 20F ceiling = 81.48
   return 5.32
+}
+
+function shaftInterlayerTop(y: number, levels: readonly number[]): number | null {
+  const maxY = Math.max(...levels)
+  if (y >= maxY) return null
+  if (y === -6 || y === 0 || y === 6) return 5.99
+  if (y === 12 || y === 15) return 2.99
+  if (y === 18 || y === 22) return 3.99
+  if (y === 26 || y === 29.5) return 3.49
+  return null
 }
 
 function interConHeaderMaterial(code: string) {
@@ -296,17 +314,18 @@ function cabinDirectory(cfg: BankConfig) {
 
 function addTactilePad(b: Batch, hd: number, approach: number) {
   const padZ = hd + approach
+  const tactile = jrPbr().tactilePbr
   // Strictly disjoint Y (pad top 0.035 > 5F wood floor 0.024, stud bottom 0.037) & disjoint Z
-  b.block(0, 0.026, padZ, 1.48, 0.018, 0.36, 0xe1aa30)
+  b.block(0, 0.026, padZ, 1.48, 0.018, 0.36, 0xf2d05c, tactile)
   for (let i = -7; i <= 7; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.084, 0.042, padZ + j * 0.068, 0.026, 0.01, 0.026, 0xffdd51)
+      b.block(i * 0.084, 0.042, padZ + j * 0.068, 0.026, 0.01, 0.026, 0xffdd51, tactile)
     }
   }
   const guideLen = approach - 0.38
   if (guideLen > 0.2) {
     for (const u of [-0.11, -0.055, 0, 0.055, 0.11]) {
-      b.block(u, 0.029, hd + 0.16 + guideLen / 2, 0.026, 0.012, guideLen, 0xf4bb42)
+      b.block(u, 0.029, hd + 0.16 + guideLen / 2, 0.026, 0.012, guideLen, 0xf4cc56, tactile)
     }
   }
 }
@@ -333,34 +352,12 @@ type SharedAssets = {
 }
 
 function makeSharedAssets(): SharedAssets {
-  const stoneMat = new T.MeshStandardMaterial({
-    roughness: 0.66,
-    metalness: 0.05,
-    emissive: 0x3b352d,
-    emissiveIntensity: 0.28,
-    side: T.FrontSide,
-  })
-  const woodMat = new T.MeshStandardMaterial({
-    roughness: 0.58,
-    metalness: 0.04,
-    emissive: 0x332418,
-    emissiveIntensity: 0.26,
-    side: T.FrontSide,
-  })
-  const walnutMat = new T.MeshStandardMaterial({
-    roughness: 0.44,
-    metalness: 0.08,
-    emissive: 0x1e130c,
-    emissiveIntensity: 0.24,
-    side: T.FrontSide,
-  })
-  const champagneGoldMat = new T.MeshStandardMaterial({
-    roughness: 0.26,
-    metalness: 0.82,
-    emissive: 0x382b18,
-    emissiveIntensity: 0.22,
-    side: T.FrontSide,
-  })
+  const pbr = oscRetailPbr()
+  // Reuse calibrated PBR textures from oscRetailPbr() (disposed by oscSharedArt's own onResetArt!)
+  const stoneMat = pbr.champagneLimestone
+  const woodMat = pbr.warmOak
+  const walnutMat = pbr.walnut
+  const champagneGoldMat = pbr.brushedBronze
   const doorMetal = new T.MeshStandardMaterial({
     color: champagne,
     roughness: 0.32,
@@ -405,10 +402,6 @@ function makeSharedAssets(): SharedAssets {
   })
 
   onResetArt(() => {
-    stoneMat.dispose()
-    woodMat.dispose()
-    walnutMat.dispose()
-    champagneGoldMat.dispose()
     doorMetal.dispose()
     luxuryDoorMetal.dispose()
     edgeMat.dispose()
@@ -470,6 +463,7 @@ function buildPlazaPavilion(
   scene.add(g)
 
   const b = new Batch(g)
+  const pavGlass = archGlass()
 
   // 4 bronze-charcoal corner columns stopping cleanly below overhanging canopy (y in [0.01, 3.29])
   for (const cx of [-hw + 0.08, hw - 0.08]) {
@@ -488,8 +482,8 @@ function buildPlazaPavilion(
     b.block(s * (hw - 0.08), 2.885, 0, 0.06, 0.79, 0.06, 0xffffff, pbr.darkCharcoalFrame)
     // Clear architectural FrontSide glazing on side walls (lower & upper bays)
     for (const gz of [-0.59, 0.59]) {
-      b.block(s * (hw - 0.08), 1.31, gz, 0.03, 2.14, 1.09, 0xb6d4de, pbr.clearGlass)
-      b.block(s * (hw - 0.08), 2.885, gz, 0.03, 0.78, 1.09, 0xb6d4de, pbr.clearGlass)
+      b.block(s * (hw - 0.08), 1.31, gz, 0.03, 2.14, 1.09, ARCH_GLASS_COLOR, pavGlass)
+      b.block(s * (hw - 0.08), 2.885, gz, 0.03, 0.78, 1.09, ARCH_GLASS_COLOR, pavGlass)
     }
   }
   // Rear (-Z) glazed wall matching sides
@@ -498,8 +492,8 @@ function buildPlazaPavilion(
   b.block(0, 1.31, -hd + 0.08, 0.06, 2.15, 0.06, 0xffffff, pbr.darkCharcoalFrame)
   b.block(0, 2.885, -hd + 0.08, 0.06, 0.79, 0.06, 0xffffff, pbr.darkCharcoalFrame)
   for (const gx of [-0.59, 0.59]) {
-    b.block(gx, 1.31, -hd + 0.08, 1.09, 2.14, 0.03, 0xb6d4de, pbr.clearGlass)
-    b.block(gx, 2.885, -hd + 0.08, 1.09, 0.78, 0.03, 0xb6d4de, pbr.clearGlass)
+    b.block(gx, 1.31, -hd + 0.08, 1.09, 2.14, 0.03, ARCH_GLASS_COLOR, pavGlass)
+    b.block(gx, 2.885, -hd + 0.08, 1.09, 0.78, 0.03, ARCH_GLASS_COLOR, pavGlass)
   }
 
   // Visible interior elevator guide rails behind rear glass
@@ -598,18 +592,19 @@ function buildIndoorPortal(
   const { width: w, depth: d, yaw, approach } = lift.shaft
   const hw = w / 2 // 1.33
   const hd = d / 2 // 1.33
-  const h = portalHeight(y, false)
+  const h = portalHeight(y, cfg)
   const isCompact = y === 12 || y === 15 // 3.0 m floors (h = 2.62)
-  const isDining = y === 26 || y === 29.5 // 3.5 m dining floors (h = 3.04)
+  const isDining = y === 26 || y === 29.5 // 3.5 m dining floors (h = 3.08)
   const isMid = y === 18 || y === 22 // 4.0 m floors (h = 3.56)
-  const isB1 = y === -6 // B1 ceiling -1.82 (h = 4.14)
-  const isSkyLobby = y === 33 // 9F Tower A Sky Lobby ceiling 37.8 (h = 4.40)
+  const isB1 = y === -6 // B1 ceiling -1.82 (h = 4.18)
+  const isSkyLobby = y === 33 // 9F Tower A & North Penthouse ceiling 37.80 (h = 4.80)
   const isLuxury = !!cfg.luxury
-  const wallColor = isLuxury ? darkWalnut : pearl
+  const paintedSteel = jrPbr().paintedSteel
+  const wallColor = isLuxury ? 0xc8b298 : 0xf4f0e6
   const wallMat = isLuxury ? assets.walnutMat : assets.stoneMat
-  const trimColor = isLuxury ? brushedGold : bronze
-  const trimMat = isLuxury ? assets.champagneGoldMat : steel
-  const finColor = isLuxury ? brushedGold : timber
+  const trimColor = isLuxury ? 0xf2dfb8 : bronze
+  const trimMat = isLuxury ? assets.champagneGoldMat : paintedSteel
+  const finColor = isLuxury ? 0xf2dfb8 : 0xe4cca8
   const finMat = isLuxury ? assets.champagneGoldMat : assets.woodMat
   const plinthColor = isLuxury ? obsidian : darkBase
   const useCompactDoors = isCompact || isDining
@@ -700,11 +695,28 @@ function buildIndoorPortal(
   // Rear wall (-Z, full width x in [-xOuter, xOuter]) & recessed dark interior shaft liner
   b.block(0, wallMidY, -zOuter + wallT / 2, xOuter * 2, wallH, wallT, wallColor, wallMat)
   b.block(0, 0.11, -zOuter - 0.016, w - 0.12, 0.2, 0.024, plinthColor, steel)
-  b.block(0, 0.06 + (wallTop - 0.12) / 2, -zOuter + wallT + 0.06, w - 0.64, wallTop - 0.12, 0.076, darkBase)
+  b.block(0, 0.06 + (wallTop - 0.12) / 2, -zOuter + wallT + 0.06, w - 0.64, wallTop - 0.12, 0.076, 0x3e3c3a, paintedSteel)
 
   // Warm recessed crown cove glow & overhanging crown band (disjoint Y above wallTop)
   b.block(0, wallTop + 0.004 + glowH / 2, 0, w + 0.04, glowH, d + 0.04, warm, glow)
   b.block(0, wallTop + 0.008 + glowH + crownH / 2, 0, w + 0.08, crownH, d + 0.08, trimColor, trimMat)
+
+  // Full interlayer shaft collar sealing ceiling cutout cleanly up to the next floor slab above!
+  const interlayerTop = shaftInterlayerTop(y, lift.levels)
+  if (interlayerTop !== null && interlayerTop > h) {
+    addShaftCollar(b, {
+      cx: 0,
+      cz: 0,
+      width: w,
+      depth: d,
+      yaw: 0,
+      yLo: h - 0.006,
+      yHi: interlayerTop,
+      wallColor: isLuxury ? 0x2e261f : 0x3c4148,
+      accentColor: isLuxury ? 0xd4b886 : 0xb8bec4,
+      wallMaterial: paintedSteel,
+    })
+  }
 
   // Call buttons on right pier (+X)
   const btnX = isLuxury ? doorHalf + 0.24 : doorHalf + 0.26
@@ -854,14 +866,14 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
 
   const isLuxury = !!cfg.luxury
   // Disjoint floor/ceiling slabs (y in [-0.08, 0] and [ch, ch + 0.08])
-  cb.block(0, -0.04, 0, cw, 0.08, cd, isLuxury ? obsidian : 0x3b3632, assets.stoneMat)
-  cb.block(0, ch + 0.04, 0, cw, 0.08, cd, isLuxury ? darkWalnut : darkBase, isLuxury ? assets.walnutMat : steel)
+  cb.block(0, -0.04, 0, cw, 0.08, cd, isLuxury ? 0x4a443e : 0x645c54, assets.stoneMat)
+  cb.block(0, ch + 0.04, 0, cw, 0.08, cd, isLuxury ? 0xc8b298 : darkBase, isLuxury ? assets.walnutMat : steel)
   for (const s of sides) {
     cb.block(s * 0.54, ch - 0.02, 0, 0.14, 0.024, cd - 0.36, 0xffefd0, glow)
   }
 
   // Rear stone wall strictly between side walls (x in [-0.956, 0.956])
-  cb.block(0, ch / 2, -chd + 0.04, cw - 0.168, ch - 0.012, 0.08, isLuxury ? creamMarble : warmStone, assets.stoneMat)
+  cb.block(0, ch / 2, -chd + 0.04, cw - 0.168, ch - 0.012, 0.08, isLuxury ? 0xf6f0e4 : 0xebe4d8, assets.stoneMat)
   cb.block(0, 1.44, -chd + 0.133, cw - 0.42, 1.18, 0.018, 0x9aa4a9, steel)
   cb.block(
     0,
@@ -870,14 +882,14 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
     cw - 0.34,
     0.042,
     0.042,
-    isLuxury ? brushedGold : bronze,
+    isLuxury ? 0xf2dfb8 : bronze,
     isLuxury ? assets.champagneGoldMat : steel,
   )
 
   // Timber / dark walnut side walls + wainscot stone + handrails (disjoint X/Y/Z)
   for (const s of sides) {
-    cb.block(s * (chw - 0.04), ch / 2, 0, 0.08, ch - 0.012, cd, isLuxury ? darkWalnut : timber, isLuxury ? assets.walnutMat : assets.woodMat)
-    cb.block(s * (chw - 0.098), 0.36, 0, 0.028, 0.68, cd - 0.28, isLuxury ? creamMarble : warmStone, assets.stoneMat)
+    cb.block(s * (chw - 0.04), ch / 2, 0, 0.08, ch - 0.012, cd, isLuxury ? 0xc8b298 : 0xe4cca8, isLuxury ? assets.walnutMat : assets.woodMat)
+    cb.block(s * (chw - 0.098), 0.36, 0, 0.028, 0.68, cd - 0.28, isLuxury ? 0xf6f0e4 : 0xebe4d8, assets.stoneMat)
     cb.block(
       s * (chw - 0.14),
       0.9,
@@ -885,7 +897,7 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
       0.042,
       0.042,
       cd - 0.32,
-      isLuxury ? brushedGold : bronze,
+      isLuxury ? 0xf2dfb8 : bronze,
       isLuxury ? assets.champagneGoldMat : steel,
     )
   }
@@ -899,7 +911,7 @@ function buildBank(scene: T.Scene, cfg: BankConfig, assets: SharedAssets) {
       0.132,
       2.214,
       0.08,
-      isLuxury ? brushedGold : bronze,
+      isLuxury ? 0xf2dfb8 : bronze,
       isLuxury ? assets.champagneGoldMat : steel,
     )
   }

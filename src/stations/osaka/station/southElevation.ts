@@ -1,18 +1,17 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
 import type { Point } from '../../../core/world.ts'
 import { glazedStrip, roof } from '../districts/interiors/office.ts'
-import { daimaruSoffit2Cuts } from '../lifts/daimaruInteriorLiftsLayout.ts'
-import { envelope } from './southGateLayout.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { greeneryKit } from '../districts/umekita/parkFlora.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 
 const ivory = 0xe2dfd3,
   grey = 0x8d9599,
   dark = 0x36414a
-const silver = new T.MeshStandardMaterial({ roughness: 0.47, metalness: 0.36, emissive: 0x38332f })
-const tile = new T.MeshStandardMaterial({ roughness: 0.77, emissive: 0x36332f })
-const panoramicGlass = glass.clone()
-panoramicGlass.opacity = 0.18
-panoramicGlass.side = T.FrontSide
+const silver = new T.MeshStandardMaterial({ roughness: 0.47, metalness: 0.36, emissive: 0x161412 })
 
 function wordmark(main: string, en: string) {
   const map = canvas(2048, 512, (c) => {
@@ -27,6 +26,9 @@ function wordmark(main: string, en: string) {
 function granvia(g: T.Group) {
   const b = new Batch(g),
     rng = random(1938)
+  const tile = archPlasterMat()
+  const panoramicGlass = archGlass()
+  const { flamedGranite } = jrPbr()
   const top = 118.64,
     bottom = 70.16
   const x = -2.4,
@@ -60,7 +62,7 @@ function granvia(g: T.Group) {
       for (let j = 0; j < 4; j++) {
         const a = Z - s * (5.38 + (j % 2) * 5.044 + (j >= 2 ? 13.66 : 0))
         b.block(X, Y + 0.187, a, 0.26, 1.559, 1.627, 0x44505c, steel)
-        b.block(X + s * 0.14, Y + 0.625, a, 0.051, 0.412, 1.525, rng() < 0.26 ? 0xecbb7f : 0x41566b)
+        b.block(X + s * 0.14, Y + 0.625, a, 0.051, 0.412, 1.525, rng() < 0.26 ? 0xecbb7f : 0x41566b, tile)
       }
     }
     // 19F panoramic N/S curtain wall between corner piers (x ∈ [-62.23, +57.43]):
@@ -68,7 +70,7 @@ function granvia(g: T.Group) {
     // overlooks JR Great Roof & Umekita (North) and Midosuji & Hanshin (South).
     b.block(x, 75.0075, Z, spanW, 1.675, 0.32, 0xdfd9cb, tile)
     b.block(x, 75.945, Z, spanW, 0.17, 0.398, grey, steel)
-    b.block(x, 78.84, Z, spanW, 5.59, 0.06, 0xaabcd1, panoramicGlass)
+    b.block(x, 78.84, Z, spanW, 5.59, 0.06, ARCH_GLASS_COLOR, panoramicGlass)
     for (let i = 0; i < 47; i++) {
       b.block(x + 2.54 * (i - 23), 78.84, Z, 0.094, 5.61, 0.26, ivory, tile)
     }
@@ -78,7 +80,7 @@ function granvia(g: T.Group) {
     b.block(X, (bottom + top) / 2, z, 0.11, top - bottom, d, 0xe2ddce, tile)
     b.block(X + s * 0.151, (bottom + top) / 2, z, 0.563, top - bottom, 3.11, 0xece6d8, silver)
     for (let j = 0; j < 55; j++)
-      b.block(X + s * 0.071, (bottom + top) / 2, z + (j - 27) * 0.642, 0.028, top - bottom, 0.019, 0x878480)
+      b.block(X + s * 0.071, (bottom + top) / 2, z + (j - 27) * 0.642, 0.028, top - bottom, 0.019, 0x878480, flamedGranite)
     b.block(x, top - 2.35, Z, w, 4.74, 0.43, ivory, tile)
     for (let j = 0; j < 270; j++) {
       b.block(x + (j - 134.5) * 0.444, top - 2.37, Z + s * 0.231, 0.274, 3.07, 0.084, grey, steel)
@@ -102,6 +104,10 @@ function granvia(g: T.Group) {
 
 function corner(g: T.Group) {
   const b = new Batch(g)
+  const curtainGlass = archGlass()
+  const pbr = oscRetailPbr()
+  const { mat: foliageMat, shrubbery } = greeneryKit(g)
+  const greenRng = random(9181)
   // Curved glass stack facing Midosuji and the bus terminal.
   const arc: Point[] = [
     [38.03, 119.98],
@@ -135,14 +141,16 @@ function corner(g: T.Group) {
     }
     const u = (x + X) / 2 - 0.31 * Math.sin(a),
       v = (z + Z) / 2 - 0.31 * Math.cos(a)
-    // Split opaque backing around 6F–8F (y ∈ [17.80, 30.20]) and 10F–13F (y ∈ [32.80, 55.80])
+    // Split opaque backing around 6F–8F (y ∈ [17.80, 29.78]) and 10F–13F (y ∈ [32.80, 55.80])
     // so the SE curved glass curtain wall opens panoramic views across Midosuji & Hanshin
-    // while keeping 3F (11.845..17.80), renovating 9F (30.20..32.80), & 14F–15F (55.80..62.715) opaque.
+    // while keeping 3F (11.845..17.80), renovating 9F (29.78..32.80, closing 0.40 m gap), & 14F–15F opaque.
     b.wall(u, 14.8225, v, len + 0.38, 5.955, a, shop)
-    b.wall(u, 31.5, v, len + 0.38, 2.6, a, shop)
+    b.wall(u, 31.29, v, len + 0.38, 3.02, a, shop)
     b.wall(u, 59.2575, v, len + 0.38, 6.915, a, shop)
-    part(0.5, 37.04, 0, len, 50.64, 0.071, 0xaabcd1, glass)
+    part(0.5, 37.04, 0, len, 50.64, 0.071, ARCH_GLASS_COLOR, curtainGlass)
     const spandrelSeam: Record<number, readonly [y: number, h: number]> = {
+      1: [18.0, 0.52], // 6F slab (17.74..18.26)
+      2: [22.0, 0.52], // 7F slab (21.74..22.26)
       3: [25.82, 0.48], // 8F slab (25.58..26.06)
       4: [32.82, 0.48], // 10F slab (32.58..33.06)
       5: [38.76, 0.56], // 11F slab (38.48..39.04)
@@ -151,7 +159,7 @@ function corner(g: T.Group) {
       8: [55.76, 0.56], // 14F slab (55.48..56.04); k=9,10 untouched for sun.test.mjs
     }
     for (let k = 0; k < 11; k++) {
-      // Align k = 3..8 spandrels onto exact 8F/10F/11F/12F/13F/14F slab seams so SE curved glass
+      // Align k = 1..8 spandrels onto exact 6F/7F/8F/10F/11F/12F/13F/14F slab seams so SE curved glass
       // opens floor-to-ceiling over Midosuji with zero floating mid-window beams.
       const seam = spandrelSeam[k]
       const y = seam ? seam[0] : 11.74 + 5 * k
@@ -168,6 +176,39 @@ function corner(g: T.Group) {
         k % 3 === 0 ? glow : steel,
       )
     }
+    // Authentic South Gate Building SE vertical greenery wall behind 6F–13F curved glazing
+    // (tucked strictly at off = -0.22 m inside the glass, >= 0.33 m outside walkable SE overlook polygons!)
+    const isFlankBay = j === 1 || j === 2 || j === 8 || j === 9
+    const planterLevels = [18.36, 22.36, 26.18, 33.18, 39.18, 45.18, 51.18]
+    for (const py of planterLevels) {
+      // Slim dark-bronze planter trough sitting right inside each curved slab spandrel
+      part(0.5, py, -0.21, len - 0.08, 0.24, 0.2, 0x2e3133, pbr.darkCharcoalFrame)
+      const count = Math.max(3, Math.floor(len / 0.85))
+      for (let gIdx = 0; gIdx < count; gIdx++) {
+        const gt = (gIdx + 0.5) / count
+        const gx = x + (X - x) * gt - Math.sin(a) * 0.21
+        const gz = z + (Z - z) * gt - Math.cos(a) * 0.21
+        const s = 0.28 + greenRng() * 0.12
+        b.block(gx, py + 0.22, gz, s * 1.15, s * 0.9, s * 0.72, gIdx % 2 ? 0x5c8a48 : 0x456e38, foliageMat, a + greenRng(), 0, 0, shrubbery)
+      }
+      // Full-height living-wall vertical greenery trellis on NE & SW flank bays (keeping central panorama open!)
+      if (isFlankBay) {
+        const storyH = py < 30 ? 3.2 : 5.1
+        part(0.5, py + storyH / 2, -0.24, len - 0.16, storyH - 0.2, 0.06, 0x2d352e, pbr.darkCharcoalFrame)
+        const vSteps = Math.max(3, Math.floor(storyH / 0.82))
+        const hSteps = Math.max(2, Math.floor(len / 0.95))
+        for (let vi = 0; vi < vSteps; vi++) {
+          for (let hi = 0; hi < hSteps; hi++) {
+            const ht = (hi + 0.5) / hSteps
+            const vx = x + (X - x) * ht - Math.sin(a) * 0.19
+            const vz = z + (Z - z) * ht - Math.cos(a) * 0.19
+            const vy = py + 0.52 + vi * ((storyH - 0.7) / vSteps)
+            const lf = 0.32 + greenRng() * 0.14
+            b.block(vx, vy, vz, lf * 1.2, lf * 0.95, lf * 0.65, (vi + hi) % 3 ? 0x4e7c3e : 0x6b9850, foliageMat, a + greenRng() * 0.8, 0, 0, shrubbery)
+          }
+        }
+      }
+    }
     const n = Math.ceil(len / 1.39)
     for (let i = 0; i < n; i++) part(i / n, 37.41, 0.12, 0.139, 51, 0.392, 0xc6c4b9, steel)
     part(0.5, 63.442, 0.21, len + 0.45, 3.317, 0.695, ivory, silver)
@@ -182,6 +223,8 @@ export function southElevation(g: T.Group) {
   granvia(g)
   corner(g)
   const b = new Batch(g)
+  const tile = archPlasterMat()
+  const { flamedGranite } = jrPbr()
   const rooms = glazedStrip(726, 0x182732, false, 1, 20)
   const stone = 0xb6ada4,
     cap = 0xd3cdc4
@@ -197,17 +240,17 @@ export function southElevation(g: T.Group) {
       // Hollow 3F South Expansion Wing (x∈[-48.4,+19.2], z∈[103.5,111.4]):
       // thin 0.24 m backing at z=111.96 (y∈[11.78,17.26], z∈[111.84,112.08]),
       // keeping exterior rooms glass (z=112.145) & L219 intact.
-      b.block(a, 14.52, 111.96, end - from, 5.48, 0.24, 0x35424a)
+      b.block(a, 14.52, 111.96, end - from, 5.48, 0.24, 0x35424a, tile)
     } else if (i === 1) {
       // Hollow 6F South Expansion Wing with 0.24 m thin backing at z=111.96, keeping
       // bottom at y=17.28 (strictly above 3F ceiling top 17.24) and exterior glass intact.
-      b.block(a, 19.5, 111.96, end - from, 4.44, 0.24, 0x35424a)
+      b.block(a, 19.5, 111.96, end - from, 4.44, 0.24, 0x35424a, tile)
     } else {
       // Hollow 7F–13F South Expansion Wing with 0.24 m thin backing at z=111.96;
       // clamp i===8 top to 55.82 (strictly below 14F soffit 55.84).
       const centerCy = i === 8 ? 53.3015 : Y
       const centerH = i === 8 ? 5.037 : 5.07
-      b.block(a, centerCy, 111.96, end - from, centerH, 0.24, 0x35424a)
+      b.block(a, centerCy, 111.96, end - from, centerH, 0.24, 0x35424a, tile)
     }
     const n = Math.ceil((end - from) / 31)
     for (let j = 0; j < n; j++)
@@ -288,7 +331,7 @@ export function southElevation(g: T.Group) {
   b.wall(-5.91, 24.56, 119.487, 17.37, 5.477, 0, wordmark('大　阪　駅', 'O S A K A    S T A T I O N'))
   for (const x of [-24.2, 12.29]) {
     b.block(x, 19.68, 116.68, 3.33, 16.452, 7.49, cap, tile)
-    for (let k = -2; k <= 2; k++) b.block(x + k * 0.614, 19.82, 120.46, 0.023, 16.09, 0.074, 0x8d887b)
+    for (let k = -2; k <= 2; k++) b.block(x + k * 0.614, 19.82, 120.46, 0.023, 16.09, 0.074, 0x8d887b, flamedGranite)
     b.block(x - 1.37, 19.54, 120.42, 0.08, 15.83, 0.084, 0xffdeb4, glow)
   }
   for (const y of [12.18, 19.98]) {
@@ -296,33 +339,23 @@ export function southElevation(g: T.Group) {
     b.block(-5.91, y - 0.214, 120.24, 33.76, 0.118, 0.15, warm, glow)
   }
   // Close the void behind the glazed level facing the plaza.
-  b.block(-5.98, 16.31, 112.29, 32.44, 7.13, 0.261, 0x364349)
+  b.block(-5.98, 16.31, 112.29, 32.44, 7.13, 0.261, 0x364349, tile)
   b.wall(-5.98, 16.38, 112.438, 32.44, 6.973, 0, rooms)
-  const ceiling = new T.Shape(envelope.map(([x, z]) => new T.Vector2(x, -z)))
-  ceiling.holes.push(
-    new T.Path(
-      [
-        [-5, 61.45],
-        [-5, 75.2],
-        [5, 75.2],
-        [5, 61.45],
-      ].map(([x, z]) => new T.Vector2(x, -z)),
-    ),
-  )
-  for (const cut of daimaruSoffit2Cuts) {
-    ceiling.holes.push(
-      new T.Path(
-        [
-          [cut.x0, cut.z0],
-          [cut.x0, cut.z1],
-          [cut.x1, cut.z1],
-          [cut.x1, cut.z0],
-        ].map(([x, z]) => new T.Vector2(x, -z)),
-      ),
-    )
-  }
-  const soffit = new T.ShapeGeometry(ceiling)
-  const lining = new T.MeshStandardMaterial({ color: 0xdfdbd2, side: T.DoubleSide, emissive: 0x332d25 })
-  b.block(0, 11.29, 0, 1, 1, 1, 0xeee7dd, lining, 0, -Math.PI / 2, 0, soffit)
+  // Seal the 2F->3F central bridge bay interlayer plenum (y ∈ [11.16, 12.00]) cleanly
+  // along S/W/E building edges (leaving north concourse opening z=61.0 clear;
+  // redundant DoubleSide 2F ceiling lining removed now that southGate.ts covers 2F completely).
+  addWellCollar(b, {
+    x0: -5.08,
+    x1: 5.08,
+    z0: 61.0,
+    z1: 75.2,
+    yLo: 11.16,
+    yHi: 12.0,
+    thickness: 0.1,
+    outset: 0.025,
+    sides: ['S', 'W', 'E'],
+    wallColor: 0xdfd9cd,
+    trimColor: 0x45494e,
+  })
   b.finish()
 }

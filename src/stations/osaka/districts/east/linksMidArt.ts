@@ -10,6 +10,8 @@ import {
   oscRetailPbr,
   OscSignAtlas,
 } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import { hoshi } from './linksLayout.ts'
 import {
   hoshiPoint,
@@ -86,7 +88,6 @@ const coneGeo = new T.ConeGeometry(0.5, 1, 14)
 interface LinksMidMats {
   readonly linksIvoryTile: T.MeshStandardMaterial
   readonly yodoCoolTile: T.MeshStandardMaterial
-  readonly linksWarmCeiling: T.MeshStandardMaterial
   readonly yodoCeilingGrid: T.MeshStandardMaterial
   readonly abcmartConcrete: T.MeshStandardMaterial
   readonly daisoMossFloor: T.MeshStandardMaterial
@@ -106,6 +107,7 @@ interface LinksMidMats {
 }
 
 let cachedMats: LinksMidMats | null = null
+const ownedGeos: T.BufferGeometry[] = []
 
 function makeWovenTileTex(seed: number, baseHex: string, specks: readonly string[], gridRgba: string, rep = 14) {
   const rng = random(seed)
@@ -252,15 +254,6 @@ function getMats(): LinksMidMats {
       metalness: 0.06,
       emissive: 0x343a42,
       emissiveIntensity: 0.26,
-      side: T.FrontSide,
-    }),
-    linksWarmCeiling: new T.MeshStandardMaterial({
-      name: 'LINKS Mid Matte Warm Ivory Ceiling',
-      color: 0xefe9dd,
-      roughness: 0.86,
-      metalness: 0.02,
-      emissive: 0x453f36,
-      emissiveIntensity: 0.3,
       side: T.FrontSide,
     }),
     yodoCeilingGrid: new T.MeshStandardMaterial({
@@ -412,6 +405,8 @@ function getMats(): LinksMidMats {
 }
 
 onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
   if (!cachedMats) return
   for (const mat of Object.values(cachedMats)) {
     if (mat.map instanceof T.CanvasTexture) {
@@ -740,14 +735,15 @@ function buildDualWingFloorsAndCeilings(
     ...floorRamps.filter((r) => !r.id.includes('north')).map((r) => rampHolePoly(r, 0.55, 0.28)),
   ]
 
-  const addFlatSlab = (name: string, shape: T.Shape, wy: number, mat: T.Material, depth: number) => {
+  const addFlatSlab = (name: string, shape: T.Shape, wy: number, mat: T.Material, depth: number, uvScale = 0.045) => {
     const geo = new T.ExtrudeGeometry(shape, { depth, bevelEnabled: false })
+    ownedGeos.push(geo)
     geo.rotateX(-halfPi)
     // World-scale UV mapping so repeated floor/ceiling tiles look uniform and crisp at 4K!
     const pos = geo.attributes.position
     const uv = geo.attributes.uv
     for (let i = 0; i < pos.count; i++) {
-      uv.setXY(i, pos.getX(i) * 0.045, pos.getZ(i) * 0.045)
+      uv.setXY(i, pos.getX(i) * uvScale, pos.getZ(i) * uvScale)
     }
     uv.needsUpdate = true
     const mesh = new T.Mesh(geo, mat)
@@ -790,24 +786,38 @@ function buildDualWingFloorsAndCeilings(
     MAIN_LIFT_HOLE as Point[],
     ...outRamps.filter((r) => !r.id.includes('north')).map((r) => rampHolePoly(r, 0.55, 0.28)),
   ]
-  addFlatSlab(`LINKS ${y} North Ceiling`, makeWingShape(LINKS_NORTH_WING_POLY, northCeilHoles), ceilY, lm.linksWarmCeiling, 0.1)
+  const plaster = archPlasterMat()
+  const jr = jrPbr()
+  addFlatSlab(`LINKS ${y} North Ceiling`, makeWingShape(LINKS_NORTH_WING_POLY, northCeilHoles), ceilY, plaster, 0.1, 1 / 2.4)
   addFlatSlab(`Yodobashi ${y} South Ceiling`, makeWingShape(YODO_SOUTH_WING_POLY, southCeilHoles), ceilY, lm.yodoCeilingGrid, 0.1)
 
-  // --- D. North LINKS Warm Architectural Lighting (NO large glow slabs! Matte ribs + <=0.05m coves + downlights) ---
+  // --- D. North LINKS Warm Architectural Lighting (Stepped plaster coves + recessed black lighting tracks) ---
   const allNorthSkip = [
     ...northFloorHoles,
     ...ALL_MID_AND_5F_RAMPS.filter((r) => r.id.includes('north') && (r.fromY === y || r.toY === y)).map((r) =>
       rampHolePoly(r, 0.9, 0.55),
     ),
   ]
-  // Warm LINKS coffer cove strips running along North Mall Boulevard (v = -5.8 & v = -1.6)
+  // Stepped matte-plaster coffer baffles & warm perimeter cove ribbons along North Mall Boulevard (v = -6.0 & v = -1.6)
   for (const vLine of [-6.0, -1.6]) {
     for (let u = -42; u <= 42; u += 12) {
       const [x, z] = hoshiPoint(u, vLine)
       if (!inRing(LINKS_NORTH_WING_POLY as Point[], x, z) || inAnyHole(x, z, allNorthSkip, 1.4)) continue
-      // Matte trim rail + thin 0.045 m warm LED cove strip strictly below ceilY
-      main.block(x, ceilY - 0.035, z, 9.4, 0.04, 0.14, 0xf2ece0, lm.linksWarmCeiling, hoshi.yaw)
-      detail.block(x, ceilY - 0.068, z, 9.0, 0.022, 0.045, 0xffeacc, glow, hoshi.yaw)
+      // Stepped matte plaster soffit baffle + slim 0.042 m warm indirect LED cove strip strictly below ceilY
+      main.block(x, ceilY - 0.042, z, 9.6, 0.068, 0.22, 0xf5f1e8, plaster, hoshi.yaw)
+      detail.block(x, ceilY - 0.092, z, 9.2, 0.022, 0.042, 0xffeacc, glow, hoshi.yaw)
+    }
+  }
+  // Recessed matte-black linear lighting track channels running down North Mall centerline (v = -3.8)
+  for (let u = -42; u <= 42; u += 12) {
+    const [tx, tz] = hoshiPoint(u, -3.8)
+    if (!inRing(LINKS_NORTH_WING_POLY as Point[], tx, tz) || inAnyHole(tx, tz, allNorthSkip, 1.4)) continue
+    main.block(tx, ceilY - 0.028, tz, 9.2, 0.036, 0.09, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
+    for (const du of [-3.2, 0, 3.2]) {
+      const [sx, sz] = hoshiPoint(u + du, -3.8)
+      if (!inRing(LINKS_NORTH_WING_POLY as Point[], sx, sz) || inAnyHole(sx, sz, allNorthSkip, 1.1)) continue
+      detail.block(sx, ceilY - 0.072, sz, 0.12, 0.044, 0.12, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+      detail.block(sx, ceilY - 0.104, sz, 0.085, 0.016, 0.085, 0xfff2d6, glow, 0, 0, 0, discGeo)
     }
   }
   // Warm recessed downlight grid across North LINKS wing
@@ -815,7 +825,7 @@ function buildDualWingFloorsAndCeilings(
     for (let v = -12; v <= 24; v += 6.0) {
       const [x, z] = hoshiPoint(u, v)
       if (!inRing(LINKS_NORTH_WING_POLY as Point[], x, z) || inAnyHole(x, z, allNorthSkip, 1.1)) continue
-      detail.block(x, ceilY - 0.028, z, 0.18, 0.036, 0.18, 0xe4ddd0, pbr.brushedAluminum, 0, 0, 0, cylGeo)
+      detail.block(x, ceilY - 0.028, z, 0.18, 0.036, 0.18, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cylGeo)
       detail.block(x, ceilY - 0.056, z, 0.13, 0.02, 0.13, 0xfff2d6, glow, 0, 0, 0, discGeo)
     }
   }
@@ -825,7 +835,7 @@ function buildDualWingFloorsAndCeilings(
     for (let u = 35; u <= 52; u += 4.2) {
       const [x, z] = hoshiPoint(u, -3.5)
       if (inAnyHole(x, z, allNorthSkip, 0.8)) continue
-      main.block(x, ceilY - 0.08, z, 0.1, 0.12, 16.5, 0x202226, pbr.darkCharcoalFrame, hoshi.yaw)
+      main.block(x, ceilY - 0.08, z, 0.1, 0.12, 16.5, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
     }
   }
 
@@ -834,13 +844,13 @@ function buildDualWingFloorsAndCeilings(
     for (let v = -7.5; v <= 6.5; v += 1.4) {
       const [x, z] = hoshiPoint(-45.0, v)
       if (inAnyHole(x, z, allNorthSkip, 0.6)) continue
-      main.block(x, ceilY - 0.22, z, 4.2, 0.14, 0.12, 0xffffff, pbr.warmOak, hoshi.yaw)
+      main.block(x, ceilY - 0.22, z, 4.2, 0.14, 0.12, 0xffffff, jr.architecturalWood, hoshi.yaw)
     }
     // Lush dark-green hanging foliage ceiling beams over East Mollyfantasy arcade (strictly >= y + 3.05 m headroom!)
     const rng = random(5518)
     for (const vBeam of [-5.8, -1.6, 2.6]) {
       const [bx, bz] = hoshiPoint(44.2, vBeam)
-      main.block(bx, ceilY - 0.14, bz, 16.0, 0.12, 0.18, 0x202422, pbr.darkCharcoalFrame, hoshi.yaw)
+      main.block(bx, ceilY - 0.14, bz, 16.0, 0.12, 0.18, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
       for (let u = 36.8; u <= 51.6; u += 1.65) {
         const [fx, fz] = hoshiPoint(u, vBeam + (rng() - 0.5) * 0.28)
         if (inAnyHole(fx, fz, allNorthSkip, 0.7)) continue
@@ -861,7 +871,7 @@ function buildDualWingFloorsAndCeilings(
     for (let z = -178; z <= -126; z += 7.2) {
       if (!inRing(YODO_SOUTH_WING_POLY as Point[], x, z) || inAnyHole(x, z, allSouthSkip, 1.4)) continue
       // Cool matte silver luminaire spine + slim 0.052 m cool-white LED bar strictly below ceilY
-      main.block(x, ceilY - 0.036, z, 0.16, 0.04, 4.6, 0xd4dae2, pbr.brushedAluminum)
+      main.block(x, ceilY - 0.036, z, 0.16, 0.04, 4.6, 0xffffff, pbr.brushedAluminum)
       detail.block(x, ceilY - 0.068, z, 0.052, 0.022, 4.4, 0xf0f6ff, glow)
     }
   }
@@ -918,8 +928,8 @@ function buildSeamTransitionBeams(main: Batch, detail: Batch, atlas: OscSignAtla
     // local +u along segment from A to B; local +v points roughly South (+Z) into Yodobashi!
     const yaw = Math.atan2(-dz, dx)
 
-    // Matte dark-bronze transition fascia beam along ceiling seam
-    main.block(cx, beamY, cz, len - 0.16, beamH, 0.24, 0x2a2724, pbr.darkCharcoalFrame, yaw)
+    // Matte dark-charcoal transition fascia beam along ceiling seam
+    main.block(cx, beamY, cz, len - 0.16, beamH, 0.24, 0xffffff, pbr.darkCharcoalFrame, yaw)
     // Slim warm cove strip on North (LINKS) face & cool LED strip on South (Yodobashi) face (disjoint!)
     const [nx, nz] = localPoint(cx, cz, yaw, 0, -0.15)
     const [sx, sz] = localPoint(cx, cz, yaw, 0, 0.15)
@@ -937,7 +947,7 @@ function buildSeamTransitionBeams(main: Batch, detail: Batch, atlas: OscSignAtla
   const bw = lowHeadroom ? 2.6 : 3.0
   const bh = lowHeadroom ? 0.36 : 0.44
   for (const spot of connectorSpots) {
-    main.block(spot.x, signY, spot.z, bw + 0.08, bh + 0.06, 0.1, 0x242220, pbr.darkCharcoalFrame, spot.yaw)
+    main.block(spot.x, signY, spot.z, bw + 0.08, bh + 0.06, 0.1, 0xffffff, pbr.darkCharcoalFrame, spot.yaw)
     const rodH = Math.max(0.06, ceilY - (signY + bh / 2 + 0.03))
     for (const s of [-0.95, 0.95]) {
       const [rx, rz] = localPoint(spot.x, spot.z, spot.yaw, s, 0)
@@ -1005,7 +1015,7 @@ function buildEscalatorArchitecture(
   y: LinksMidFloorY,
 ) {
   const pbr = oscRetailPbr()
-  const lm = getMats()
+  const plaster = archPlasterMat()
   const { ceilY } = LINKS_MID_CEIL_BY_Y[y]
   const lowHeadroom = ceilY - y < 2.9
 
@@ -1045,20 +1055,33 @@ function buildEscalatorArchitecture(
     const isNorth = r.specId.includes('north')
     const angle = Math.atan2(r.dx, r.dz)
     const yLo = ceilY - 0.02
-    const yHi = r.to.y - 0.04
-    const apronH = Math.max(0.22, yHi - yLo)
-    const yMid = (yLo + yHi) / 2
-    const cheekMat = isNorth ? lm.linksWarmCeiling : pbr.brushedAluminum
+    const yHi = r.to.y - 0.015
+    const cheekMat = isNorth ? plaster : pbr.brushedAluminum
     const ledCol = isNorth ? 0xfff3d8 : 0xf0f6ff
 
-    // 1. Matte soffit surround framing the ceiling well (strictly outside r.w + 0.28 m!)
+    // 1. Disjoint interlayer well collar framing ceiling hole [ceilY - 0.02 .. upperFloor - 0.015] (0 corner overlap)
+    addWellCollar(main, {
+      x0: -(r.length / 2 + 0.55),
+      x1: r.length / 2 + 0.55,
+      z0: -(r.w + 0.28),
+      z1: r.w + 0.28,
+      yLo,
+      yHi,
+      thickness: 0.1,
+      outset: 0.022,
+      wallColor: isNorth ? 0xf2ede4 : 0xffffff,
+      trimColor: isNorth ? 0x5c4f42 : 0x45494e,
+      wallMaterial: cheekMat,
+      trimMaterial: pbr.darkCharcoalFrame,
+      origin: {
+        x: (r.from.x + r.to.x) / 2,
+        z: (r.from.z + r.to.z) / 2,
+        yaw: Math.atan2(-r.dz, r.dx),
+      },
+    })
     for (const s of [-1, 1]) {
-      placeOnRamp(main, r, r.length / 2, yMid, s * (r.w + 0.34), 0.12, apronH, r.length + 1.08, 0xffffff, cheekMat)
       // Horizontal recessed soffit edge cove strip strictly below ceilY
-      placeOnRamp(detail, r, r.length / 2, yLo - 0.032, s * (r.w + 0.34), 0.042, 0.024, r.length + 0.5, ledCol, glow)
-    }
-    for (const u of [-0.54, r.length + 0.54]) {
-      placeOnRamp(main, r, u, yMid, 0, r.w * 2 + 0.56, apronH, 0.12, 0xffffff, cheekMat)
+      placeOnRamp(detail, r, r.length / 2, yLo - 0.032, s * (r.w + 0.35), 0.042, 0.024, r.length + 0.5, ledCol, glow)
     }
 
     // 2. Iconic LINKS Angled Recessed Linear LED Ribs along the escalator well inner cheeks!
@@ -1084,7 +1107,7 @@ function buildEscalatorArchitecture(
         0.05,
         cheekH,
         ribLen,
-        isNorth ? 0xf2ece0 : 0xe4e8ee,
+        isNorth ? 0xf2ede4 : 0xffffff,
         cheekMat,
         slopePitch,
       )
@@ -1112,7 +1135,7 @@ function buildEscalatorArchitecture(
 
     // 4. Hanging floor blade pointing UP
     const p = rampPoint(r, -1.16, 0)
-    main.block(p.x, signY, p.z, bladeW + 0.08, bladeH + 0.06, 0.1, 0x202226, pbr.darkCharcoalFrame, angle)
+    main.block(p.x, signY, p.z, bladeW + 0.08, bladeH + 0.06, 0.1, 0xffffff, pbr.darkCharcoalFrame, angle)
     const rodH = Math.max(0.06, ceilY - (signY + bladeH / 2 + 0.03))
     for (const s of [-0.78, 0.78]) {
       const rp = rampPoint(r, -1.16, s)
@@ -1133,7 +1156,7 @@ function buildEscalatorArchitecture(
     placeOnRamp(main, r, r.length + 0.84, y + 0.018, 0, r.w * 1.88, 0.008, 0.2, 0xe8b92e, steel)
 
     const p = rampPoint(r, r.length + 1.16, 0)
-    main.block(p.x, signY, p.z, bladeW + 0.08, bladeH + 0.06, 0.1, 0x202226, pbr.darkCharcoalFrame, angle)
+    main.block(p.x, signY, p.z, bladeW + 0.08, bladeH + 0.06, 0.1, 0xffffff, pbr.darkCharcoalFrame, angle)
     const rodH = Math.max(0.06, ceilY - (signY + bladeH / 2 + 0.03))
     for (const s of [-0.78, 0.78]) {
       const rp = rampPoint(r, r.length + 1.16, s)
@@ -1240,7 +1263,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
     // Open-sightline display island with strictly disjoint vertical tiers (>= 0.022 m gaps, zero coplanar!)
     // Matte soffit canopy + thin 0.048 m perimeter cove strips (NEVER large glow ceiling!)
     const canopyY = Math.min(h - 0.38, y0 === 18 ? 2.62 : 2.08)
-    placeLocal(main, s.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0x2a2826, pbr.darkCharcoalFrame)
+    placeLocal(main, s.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0xffffff, pbr.darkCharcoalFrame)
     placeLocal(main, s.frame, ca, y0 + 0.541, cb, w - 0.06, 0.718, d - 0.06, bodyTint, bodyMat)
     placeLocal(main, s.frame, ca, y0 + 0.952, cb, w + 0.02, 0.06, d + 0.02, 0xf6f3ec, s.wing === 'yodobashi' ? lm.coolWhiteWall : pbr.travertine)
 
@@ -1255,28 +1278,28 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
         for (const side of [-0.9, 0.9]) {
           const col = caseCols[(i + (side > 0 ? 2 : 0)) % caseCols.length]
           placeLocal(detail, s.frame, sa, y0 + 1.36, cb + side, 0.54, 0.7, 0.36, col, steel)
-          placeLocal(detail, s.frame, sa, y0 + 1.78, cb + side, 0.24, 0.14, 0.04, 0x303236, pbr.brushedAluminum)
+          placeLocal(detail, s.frame, sa, y0 + 1.78, cb + side, 0.24, 0.14, 0.04, 0xffffff, pbr.darkCharcoalFrame)
         }
       } else if (s.theme === 'yodoAudio' || s.theme === 'yodoHeadphone') {
         // Floorstanding hi-fi speakers / illuminated headphone stands
         if (s.theme === 'yodoAudio') {
-          placeLocal(detail, s.frame, sa - 0.4, y0 + 1.44, cb, 0.36, 0.86, 0.4, 0x262220, pbr.walnut)
-          placeLocal(detail, s.frame, sa + 0.4, y0 + 1.18, cb, 0.72, 0.22, 0.36, 0x1e2024, pbr.darkCharcoalFrame)
+          placeLocal(detail, s.frame, sa - 0.4, y0 + 1.44, cb, 0.36, 0.86, 0.4, 0xe8ded2, pbr.walnut)
+          placeLocal(detail, s.frame, sa + 0.4, y0 + 1.18, cb, 0.72, 0.22, 0.36, 0xffffff, pbr.darkCharcoalFrame)
         } else {
           placeLocal(detail, s.frame, sa, y0 + 1.24, cb, 0.06, 0.44, 0.06, 0xffffff, pbr.brushedAluminum, 0, cylGeo)
           placeLocal(detail, s.frame, sa, y0 + 1.46, cb, 0.28, 0.22, 0.14, i % 2 ? 0x22262c : 0xe43038, steel)
         }
       } else if (s.theme === 'yodoLighting') {
         // Realistic Japanese LED ceiling-lamp demo fixtures (matte bezel + soft diffuser + small central bulb)
-        placeLocal(main, s.frame, sa, y0 + canopyY - 0.09, cb, 0.56, 0.045, 0.56, 0xe8ecf0, pbr.brushedAluminum, 0, discGeo)
+        placeLocal(main, s.frame, sa, y0 + canopyY - 0.09, cb, 0.56, 0.045, 0.56, 0xffffff, pbr.brushedAluminum, 0, discGeo)
         placeLocal(detail, s.frame, sa, y0 + canopyY - 0.135, cb, 0.44, 0.024, 0.44, 0xfff6dc, pbr.matteWhiteCeiling, 0, discGeo)
         placeLocal(detail, s.frame, sa, y0 + canopyY - 0.165, cb, 0.12, 0.022, 0.12, i % 2 ? 0xfff4d6 : 0xeef6ff, glow, 0, discGeo)
         placeLocal(detail, s.frame, sa, y0 + 1.26, cb, 0.36, 0.48, 0.36, 0xf2ece0, pbr.champagneLimestone, 0, cylGeo)
       } else if (s.theme === 'yodoMassage') {
         // Sculpted dark-espresso reclining massage chairs
-        placeLocal(detail, s.frame, sa, y0 + 1.28, cb - 0.4, 0.92, 0.54, 0.84, 0x34241c, pbr.walnut)
-        placeLocal(detail, s.frame, sa, y0 + 1.56, cb - 0.78, 0.88, 0.64, 0.26, 0x261a14, pbr.walnut)
-        placeLocal(detail, s.frame, sa, y0 + 1.14, cb + 0.38, 0.84, 0.28, 0.52, 0x3a2a22, pbr.walnut)
+        placeLocal(detail, s.frame, sa, y0 + 1.28, cb - 0.4, 0.92, 0.54, 0.84, 0xd8cac0, pbr.walnut)
+        placeLocal(detail, s.frame, sa, y0 + 1.56, cb - 0.78, 0.88, 0.64, 0.26, 0xc4b4a8, pbr.walnut)
+        placeLocal(detail, s.frame, sa, y0 + 1.14, cb + 0.38, 0.84, 0.28, 0.52, 0xe2d6cc, pbr.walnut)
       } else if (s.theme === 'yodoBedding') {
         // Crisp white-linen pillow & recovery bedding display
         placeLocal(detail, s.frame, sa, y0 + 1.18, cb, step * 0.74, 0.28, d * 0.56, 0xf4f2ee, solid)
@@ -1293,7 +1316,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
         placeLocal(detail, s.frame, sa + 0.36, y0 + 1.32, cb, 0.38, 0.26, 0.56, i % 2 ? 0xe43430 : 0x1e5cb8, solid)
       } else if (s.theme === 'yodoPiano') {
         // Sleek rosewood & matte-black upright digital pianos with crisp white/black keyboard strips
-        placeLocal(main, s.frame, sa, y0 + 1.44, cb - 0.35, 1.38, 0.88, 0.48, i % 2 ? 0x201c1a : 0x4c2e20, pbr.walnut)
+        placeLocal(main, s.frame, sa, y0 + 1.44, cb - 0.35, 1.38, 0.88, 0.48, 0xffffff, i % 2 ? pbr.darkCharcoalFrame : pbr.walnut)
         placeLocal(detail, s.frame, sa, y0 + 1.24, cb - 0.02, 1.26, 0.08, 0.24, 0xf8f8f4, solid)
         placeLocal(detail, s.frame, sa, y0 + 1.29, cb - 0.06, 1.16, 0.03, 0.1, 0x18181a, solid)
       } else if (s.theme === 'yodoToys' || s.theme === 'yodoMedia') {
@@ -1353,7 +1376,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
     const baseH = 0.16
     const fasciaH = Math.min(0.54, h * 0.2)
     const midH = Math.max(0.8, h - baseH - fasciaH - 0.044)
-    placeLocal(main, s.frame, ca, y0 + baseH / 2, cb, w, baseH, d, 0x262422, pbr.darkCharcoalFrame)
+    placeLocal(main, s.frame, ca, y0 + baseH / 2, cb, w, baseH, d, 0xffffff, pbr.darkCharcoalFrame)
     placeLocal(main, s.frame, ca, y0 + baseH + 0.022 + midH / 2, cb, w - 0.04, midH, d - 0.04, bodyTint, bodyMat)
     placeLocal(main, s.frame, ca, y0 + baseH + 0.044 + midH + fasciaH / 2, cb, w + 0.02, fasciaH, d + 0.02, 0xffffff, trimMat)
 
@@ -1368,7 +1391,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
     const fa = isNS ? ca : ca + signDir * (w / 2 - 0.01)
     const fb = isNS ? cb + signDir * (d / 2 - 0.01) : cb
     // Dark recessed showcase frame + top slim warm/cool light bar
-    placeLocal(main, s.frame, fa, showY, fb, showW, showH, 0.06, 0x202226, pbr.darkCharcoalFrame, rot)
+    placeLocal(main, s.frame, fa, showY, fb, showW, showH, 0.06, 0xffffff, pbr.darkCharcoalFrame, rot)
     const ga = isNS ? ca : ca + signDir * (w / 2 + 0.032)
     const gb = isNS ? cb + signDir * (d / 2 + 0.032) : cb
     placeLocal(detail, s.frame, ga, showY + showH / 2 - 0.05, gb, showW - 0.18, 0.026, 0.036, s.wing === 'yodobashi' ? 0xeef6ff : 0xfff2d2, glow, rot)
@@ -1384,7 +1407,7 @@ function buildShop(main: Batch, detail: Batch, atlas: OscSignAtlas, s: LinksMidS
         if (isWasher) {
           placeLocal(detail, s.frame, pa, showY - 0.24, pb, 0.68, 0.96, 0.06, 0xf2f4f8, steel, rot)
           const [dx, dz] = frameToWorld(s.frame, pa + (isNS ? 0 : signDir * 0.05), pb + (isNS ? signDir * 0.05 : 0))
-          detail.block(dx, showY - 0.16, dz, 0.42, 0.03, 0.42, 0x1a1e24, pbr.darkCharcoalFrame, frameYaw(s.frame, rot), halfPi, 0, cylGeo)
+          detail.block(dx, showY - 0.16, dz, 0.42, 0.03, 0.42, 0xffffff, pbr.darkCharcoalFrame, frameYaw(s.frame, rot), halfPi, 0, cylGeo)
         } else {
           const fCols = [0xd8dce2, 0xf4f4f0, 0x383c44, 0xc8b8a4]
           placeLocal(detail, s.frame, pa, showY - 0.02, pb, 0.74, 1.42, 0.06, fCols[k % 4], steel, rot)
@@ -1447,10 +1470,10 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
 
   if (p.kind === 'yodoTvDemoWall') {
     // 3F Yodobashi Hero 4K OLED / QLED Television Demo Wall (double-sided North & South!)
-    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0x1c1e22, pbr.darkCharcoalFrame)
-    placeLocal(main, p.frame, ca, y0 + 0.45, cb, w - 0.12, 0.54, d - 0.12, 0x242830, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0xffffff, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 0.45, cb, w - 0.12, 0.54, d - 0.12, 0xffffff, pbr.darkCharcoalFrame)
     // Central black AV wall spine rising cleanly below header (gap >= 0.03 m on both top & bottom!)
-    placeLocal(main, p.frame, ca, y0 + 1.43, cb, w - 0.24, 1.34, 0.42, 0x181a1e, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 1.43, cb, w - 0.24, 1.34, 0.42, 0xffffff, pbr.darkCharcoalFrame)
     // Overhead crimson-trimmed Yodobashi TV header beam
     placeLocal(main, p.frame, ca, y0 + h - 0.19, cb, w, 0.34, 0.54, 0xffffff, lm.yodoCrimson)
     // 5 wide 4K OLED TVs per side (10 total!) with vibrant demo artwork from 3F OscSignAtlas!
@@ -1461,13 +1484,13 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
       for (const side of [-1, 1] as const) {
         const tz = cb + side * 0.26
         // Matte black ultra-slim TV bezel
-        placeLocal(main, p.frame, tx, y0 + 1.46, tz, 2.38, 1.18, 0.05, 0x101214, pbr.darkCharcoalFrame)
+        placeLocal(main, p.frame, tx, y0 + 1.46, tz, 2.38, 1.18, 0.05, 0xffffff, pbr.darkCharcoalFrame)
         // Vibrant 4K OLED screen stamped 0.042 m proud of bezel!
         const [sx, sz] = frameToWorld(p.frame, tx, tz + side * 0.042)
         atlas.stamp(`3f-tv-screen-${i % 3}`, sx, y0 + 1.46, sz, frameYaw(p.frame, side > 0 ? 0 : pi))
         // Sleek soundbar & Blu-ray recorder deck resting >= 0.025 m above lower counter top (0.72)
         placeLocal(detail, p.frame, tx, y0 + 0.79, cb + side * 1.45, 1.65, 0.09, 0.18, 0x1a1c20, steel)
-        placeLocal(detail, p.frame, tx, y0 + 0.79, cb + side * 2.05, 0.78, 0.08, 0.36, 0x2a2c32, pbr.brushedAluminum)
+        placeLocal(detail, p.frame, tx, y0 + 0.79, cb + side * 2.05, 0.78, 0.08, 0.36, 0xffffff, pbr.darkCharcoalFrame)
       }
     }
     for (const side of [-1, 1] as const) {
@@ -1484,7 +1507,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     placeLocal(main, p.frame, p.a0 + 0.22, y0 + backWallH / 2, cb, 0.44, backWallH, d, 0xffffff, lm.whiteSubwayTile)
     // Warm honey-oak service counter + dark stone counter top on east side (a1)
     placeLocal(main, p.frame, counterA, y0 + 0.48, cb, counterW, 0.96, d, 0xffffff, pbr.warmOak)
-    placeLocal(main, p.frame, counterA, y0 + 1.012, cb, counterW + 0.06, 0.06, d + 0.06, 0x2c2826, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, counterA, y0 + 1.012, cb, counterW + 0.06, 0.06, d + 0.06, 0xffffff, pbr.darkCharcoalFrame)
     // Overhead warm-oak & white menu soffit canopy linking back wall to front counter
     placeLocal(main, p.frame, ca, y0 + h - 0.26, cb, w, 0.48, d, 0xffffff, pbr.warmOak)
     placeLocal(detail, p.frame, counterA, y0 + h - 0.535, cb, 0.048, 0.024, d - 0.5, 0xfff0cc, glow)
@@ -1501,9 +1524,9 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     atlas.stamp(`prop-${p.id}`, fx, y0 + h - 0.26, fz, frameYaw(p.frame, halfPi))
   } else if (p.kind === 'abcSneakerWall') {
     // 4F ABC-MART GRAND STAGE Multi-Tier Illuminated Sneaker Display Wall (4f_links_abcmart_sneaker_wall_03.jpg)
-    placeLocal(main, p.frame, ca, y0 + 0.09, cb, w, 0.18, d, 0x1c1e22, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 0.09, cb, w, 0.18, d, 0xffffff, pbr.darkCharcoalFrame)
     placeLocal(main, p.frame, ca + 0.22, y0 + 1.18, cb, w - 0.44, 1.94, d - 0.08, 0xeae4d6, pbr.champagneLimestone)
-    placeLocal(main, p.frame, ca, y0 + h - 0.18, cb, w + 0.02, 0.32, d + 0.02, 0x161719, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + h - 0.18, cb, w + 0.02, 0.32, d + 0.02, 0xffffff, pbr.darkCharcoalFrame)
     // Three dense illuminated sneaker display shelves in lower-mid gallery + two framed posters above!
     const shelfA = p.a0 + 0.28
     const shoeCols = [0xd42228, 0x1a3464, 0xf4f4f0, 0x202226, 0xe8b820, 0x2e7848, 0x62666e, 0xc86428]
@@ -1556,7 +1579,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     }
   } else if (p.kind === 'mollyClawBank') {
     // 5F Mollyfantasy Illuminated UFO Catcher Claw-Machine Bank!
-    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0x24262a, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0xffffff, pbr.darkCharcoalFrame)
     const cabCols = [0xf470a8, 0x38b4f0, 0xf6c828, 0x4cc474]
     const cols = 4
     const stepA = (w - 0.8) / cols
@@ -1586,7 +1609,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     }
   } else if (p.kind === 'mollyArcadeRow') {
     // 5F Mollyfantasy Rhythm & Family Arcade Cabinets + Yellow Stools (5f_links_mollyfantasy_02.jpg)
-    placeLocal(main, p.frame, ca + 0.8, y0 + h / 2, cb, w - 1.6, h, d, 0x22262c, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca + 0.8, y0 + h / 2, cb, w - 1.6, h, d, 0xffffff, pbr.darkCharcoalFrame)
     const cabCount = 6
     const stepB = (d - 0.8) / cabCount
     for (let i = 0; i < cabCount; i++) {
@@ -1604,7 +1627,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     atlas.stamp(`prop-${p.id}`, hx, y0 + h - 0.22, hz, frameYaw(p.frame, -halfPi))
   } else if (p.kind === 'yodoGachaBank') {
     // 5F Yodobashi ガチャガチャの森 Double-Deck Capsule Toy Machine Rows!
-    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0x22262c, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + 0.08, cb, w, 0.16, d, 0xffffff, pbr.darkCharcoalFrame)
     const nUnits = 10
     const stepA = (w - 0.8) / nUnits
     const gachaBodyCols = [0xf6f6f4, 0xe8343c, 0x2a88e0, 0xf6c818, 0x44b868]
@@ -1632,7 +1655,7 @@ function buildProp(main: Batch, detail: Batch, atlas: OscSignAtlas, p: LinksMidP
     }
   } else if (p.kind === 'guideMonolith') {
     const tag = `guide-${y0}`
-    placeLocal(main, p.frame, ca, y0 + h / 2, cb, w, h, d, 0x202226, pbr.darkCharcoalFrame)
+    placeLocal(main, p.frame, ca, y0 + h / 2, cb, w, h, d, 0xffffff, pbr.darkCharcoalFrame)
     placeLocal(main, p.frame, ca, y0 + h + 0.025, cb, w + 0.04, 0.05, d + 0.04, 0xffffff, p.wing === 'yodobashi' ? lm.yodoCrimson : pbr.brushedBronze)
     const [fnX, fnZ] = frameToWorld(p.frame, ca, p.b0 - 0.032)
     const [fsX, fsZ] = frameToWorld(p.frame, ca, p.b1 + 0.032)
@@ -1650,8 +1673,8 @@ function buildCafeTableAndChairs(main: Batch, detail: Batch, t: LinksCafeTableSp
   const lm = getMats()
   const y0 = t.y
   // Grounded pedestal bistro table (aligned with linksMidSeats!)
-  placeLocal(main, t.frame, t.a, y0 + 0.025, t.b, 0.44, 0.05, 0.44, 0x262422, pbr.darkCharcoalFrame, 0, discGeo)
-  placeLocal(main, t.frame, t.a, y0 + 0.385, t.b, 0.08, 0.67, 0.08, 0x262422, pbr.darkCharcoalFrame, 0, cylGeo)
+  placeLocal(main, t.frame, t.a, y0 + 0.025, t.b, 0.44, 0.05, 0.44, 0xffffff, pbr.darkCharcoalFrame, 0, discGeo)
+  placeLocal(main, t.frame, t.a, y0 + 0.385, t.b, 0.08, 0.67, 0.08, 0xffffff, pbr.darkCharcoalFrame, 0, cylGeo)
   placeLocal(main, t.frame, t.a, y0 + 0.745, t.b, 0.76, 0.045, 0.76, 0xffffff, pbr.warmOak, 0, discGeo)
   // Cute Gong cha bubble-tea cups with straws on table top!
   placeLocal(detail, t.frame, t.a - 0.14, y0 + 0.84, t.b + 0.08, 0.08, 0.13, 0.08, 0xe8c49c, steel, 0, cylGeo)
@@ -1674,7 +1697,7 @@ function buildCafeTableAndChairs(main: Batch, detail: Batch, t: LinksCafeTableSp
     const cb = t.b + ob
     for (const la of [-0.15, 0.15]) {
       for (const lb of [-0.15, 0.15]) {
-        placeLocal(detail, t.frame, ca + la, y0 + 0.215, cb + lb, 0.032, 0.43, 0.032, 0x2a2826, pbr.darkCharcoalFrame)
+        placeLocal(detail, t.frame, ca + la, y0 + 0.215, cb + lb, 0.032, 0.43, 0.032, 0xffffff, pbr.darkCharcoalFrame)
       }
     }
     placeLocal(detail, t.frame, ca, y0 + 0.455, cb, 0.4, 0.048, 0.4, 0xffffff, pbr.warmOak)
@@ -1999,9 +2022,9 @@ export function linksMidArt(scene: T.Scene): (p: Pos) => void {
         z0: -240,
         z1: -120,
         pad: 72,
-        dy: 4.8,
+        dy: 6.8,
         detailPad: 50,
-        detailDy: 3.8,
+        detailDy: 4.8,
       }).attach(mainGroup, detailGroup),
     )
   }

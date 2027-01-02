@@ -3,6 +3,9 @@ import { Reflector } from 'three/addons/objects/Reflector.js'
 import { Batch, canvas, glow, label, random, steel } from '../../../core/art.ts'
 import { cabinLayer, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../station/plenumKit.ts'
 import { Shop, pi, print } from '../districts/interiors/interiorArt.ts'
 import { southExpress as bank } from '../districts/south/sunLayout.ts'
 
@@ -269,16 +272,18 @@ function landing(
   g.position.set(bank.x, y, bank.z)
   scene.add(g)
   const { wrap, metal, bronze, strip } = materials
+  const pbr = oscRetailPbr()
   const ground = floor === 1,
     height = floor === 14 ? 3.96 : 4.26
   const stone = ground ? ivory : 0x393637,
     frame = ground ? chrome : brass
-  const cladding = ground ? masonry() : undefined
-  b.block(0, height / 2, -3.003, 6.596, height, 0.144, stone)
-  b.block(0, height - 0.078, -1.51, 6.58, 0.156, 3.05, black)
-  b.block(0, height / 2 + 1.2, -0.037, 6.58, height - 2.4, 0.102, stone)
+  const cladding = ground ? masonry() : pbr.darkCharcoalFrame
+  const casingMat = ground ? pbr.champagneLimestone : pbr.darkCharcoalFrame
+  b.block(0, height / 2, -3.003, 6.596, height, 0.144, stone, casingMat)
+  b.block(0, height - 0.078, -1.51, 6.58, 0.156, 3.05, black, pbr.darkCharcoalFrame)
+  b.block(0, height / 2 + 1.2, -0.037, 6.58, height - 2.4, 0.102, stone, casingMat)
   const pier = (x: number, w: number) => {
-    b.block(x, 1.203, -0.006, w, 2.406, 0.036, ground ? 0x9c8e7f : black)
+    b.block(x, 1.203, -0.006, w, 2.406, 0.036, ground ? 0x9c8e7f : black, casingMat)
     for (let i = 0; i < 10; i++) b.block(x, 0.13 + i * 0.26, 0.018, w - 0.008, 0.251, 0.032, stone, cladding)
     b.block(x, 0.041, 0.033, w, 0.077, 0.018, frame, steel)
   }
@@ -286,7 +291,7 @@ function landing(
   const slide = sides.map((car, i) => {
     const x = car * bank.offset,
       u = car * 0.493
-    b.block(car * 3.223, height / 2, -1.527, 0.15, height, 3.066, stone)
+    b.block(car * 3.223, height / 2, -1.527, 0.15, height, 3.066, stone, casingMat)
     pier(car * 2.84, 0.9)
     b.block(car * 3.112, 1.304, 0.042, 0.167, 2.575, 0.027, black, steel)
     if (ground) {
@@ -299,9 +304,9 @@ function landing(
     }
     b.block(x, 2.444, 0.011, 1.61, 0.087, 0.1, frame, steel)
     b.block(x, 0.011, -0.017, 1.525, 0.021, 0.199, chrome, steel)
-    for (const z of [-0.071, -0.022, 0.024, 0.07]) b.block(x, 0.022, z, 1.51, 0.004, 0.01, black)
+    for (const z of [-0.071, -0.022, 0.024, 0.07]) b.block(x, 0.022, z, 1.51, 0.004, 0.01, black, pbr.darkCharcoalFrame)
     b.block(u, 1.657, 0.043, 0.307, 1.444, 0.026, chrome, metal)
-    b.block(u, 1.727, 0.059, 0.245, 1.244, 0.012, black)
+    b.block(u, 1.727, 0.059, 0.245, 1.244, 0.012, black, pbr.darkCharcoalFrame)
     b.wall(u, 1.621, 0.067, 0.226, 1.02, 0, strip)
     b.wall(u, 2.281, 0.068, 0.222, 0.074, 0, indicators[i].material)
     b.stamp(
@@ -385,13 +390,15 @@ function landing(
 }
 
 function lining(b: Shop, width: number, metal: T.Material) {
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   b.block(0, 0.134, 0.009, width, 0.219, 0.018, chrome, metal)
-  b.block(0, 0.239, 0.022, width, 0.014, 0.018, black)
+  b.block(0, 0.239, 0.022, width, 0.014, 0.018, black, pbr.darkCharcoalFrame)
   b.block(0, 2.556, 0.022, width, 0.148, 0.044, chrome, metal)
   b.block(0, 2.504, 0.047, width, 0.024, 0.014, 0xffe7bc, glow)
   for (let i = -1; i <= 1; i++) {
     const x = (i * width) / 3
-    b.block(x, 1.363, 0.014, width / 3 - 0.025, 2.21, 0.028, ivory)
+    b.block(x, 1.363, 0.014, width / 3 - 0.025, 2.21, 0.028, ivory, plaster)
     b.light(x, 2.062, 0.032, width / 3 - 0.04, 0.832)
     if (i === 0) continue
     b.block(x * 0.5, 1.363, 0.021, 0.018, 2.217, 0.024, brass, steel)
@@ -505,9 +512,12 @@ function cabin(scene: T.Scene, metal: T.Material, indicator: T.Material) {
   g.name = 'South express cabin'
   g.visible = false
   scene.add(g)
+  const pbr = oscRetailPbr()
+  const floorStone = jrPbr().flamedGranite
+  const plaster = archPlasterMat()
   const slide = doors(g, 0, metal, true)
   const select = controls(b, indicator, metal)
-  b.block(0, 1.32, -2.893, 2.576, 2.64, 0.092, ivory)
+  b.block(0, 1.32, -2.893, 2.576, 2.64, 0.092, ivory, plaster)
   lining(b.at({ x: 0, z: -2.847, yaw: 0 }), 2.49, metal)
   b.block(0, 1.712, -2.806, 1.386, 1.34, 0.032, 0x7a6450, steel)
   const mirror = new Reflector(new T.PlaneGeometry(1.351, 1.309), {
@@ -522,24 +532,24 @@ function cabin(scene: T.Scene, metal: T.Material, indicator: T.Material) {
   mirror.getRenderTarget().texture.minFilter = T.LinearMipmapLinearFilter
   mirror.position.set(0, 1.712, -2.777)
   g.add(mirror)
-  b.block(0, -0.053, -1.48, 2.602, 0.133, 2.766, 0x9b8774)
+  b.block(0, -0.053, -1.48, 2.602, 0.133, 2.766, 0x9b8774, floorStone)
   b.block(0, 0.016, -0.198, 2.489, 0.016, 0.212, chrome, steel)
-  for (const z of [-0.14, -0.171, -0.205, -0.237]) b.block(0, 0.024, z, 1.51, 0.004, 0.009, black)
-  b.block(0, 2.674, -1.48, 2.602, 0.088, 2.766, ivory)
-  b.block(0, 2.604, -1.5, 2.188, 0.068, 2.218, black)
+  for (const z of [-0.14, -0.171, -0.205, -0.237]) b.block(0, 0.024, z, 1.51, 0.004, 0.009, black, pbr.darkCharcoalFrame)
+  b.block(0, 2.674, -1.48, 2.602, 0.088, 2.766, ivory, plaster)
+  b.block(0, 2.604, -1.5, 2.188, 0.068, 2.218, black, pbr.darkCharcoalFrame)
   for (let i = -1; i <= 1; i++) {
-    b.block(0.704 * i, 0.017, -1.541, 0.7, 0.012, 2.198, 0xbdaf9e)
+    b.block(0.704 * i, 0.017, -1.541, 0.7, 0.012, 2.198, 0xbdaf9e, pbr.champagneLimestone)
     for (let j = -1; j <= 1; j++)
       b.block(0.715 * i, 2.572, -1.5 + 0.717 * j, 0.698, 0.019, 0.701, 0xffefd1, glow)
   }
   b.block(0, 2.516, -0.201, 2.606, 0.232, 0.078, chrome, metal)
-  b.block(0, 2.514, -0.244, 0.68, 0.194, 0.023, black)
+  b.block(0, 2.514, -0.244, 0.68, 0.194, 0.023, black, pbr.darkCharcoalFrame)
   b.wall(0, 2.514, -0.259, 0.498, 0.166, pi, indicator)
   for (const d of sides) {
-    b.block(d * 1.284, 1.32, -1.526, 0.072, 2.64, 2.664, ivory)
+    b.block(d * 1.284, 1.32, -1.526, 0.072, 2.64, 2.664, ivory, plaster)
     lining(b.at({ x: d * 1.248, z: -1.526, yaw: (-d * pi) / 2 }), 2.642, metal)
     b.block(d * 1.097, 1.205, -0.2, 0.772, 2.41, 0.068, chrome, metal)
-    b.block(d * 0.735, 1.204, -0.234, 0.041, 2.4, 0.019, black)
+    b.block(d * 0.735, 1.204, -0.234, 0.041, 2.4, 0.019, black, pbr.darkCharcoalFrame)
     b.block(d * 0.755, 1.204, -0.246, 0.013, 2.4, 0.009, brass, steel)
     b.block(d * 1.188, 0.019, -1.529, 0.018, 0.01, 2.506, brass, steel)
   }

@@ -2,6 +2,8 @@ import * as T from 'three'
 import { canvas, contact, glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { downlight, glaze, plaque, print, Shop, side, wood } from '../districts/interiors/interiorArt.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../station/plenumKit.ts'
 import { platformAt, platforms } from './railProfiles.ts'
 import { waitingCeiling, waitingPairs, waitingRoom11 } from './waitingRoomLayout.ts'
 
@@ -12,7 +14,9 @@ const silver = 0xc6c6bf, charcoal = 0x252428, leather = 0x202127
 function shell(b: Shop) {
   // Black porcelain with fine grey joints and a flush metal sill.
   const width = w - 2 * wall, depth = d - 2 * wall
-  b.block(cx, 0.005, cz, width, 0.01, depth, 0x797779)
+  const granite = jrPbr().flamedGranite
+  const painted = jrPbr().paintedSteel
+  b.block(cx, 0.005, cz, width, 0.01, depth, 0x797779, granite)
   for (let i = 0; i < 26; i++) {
     const x = x0 + wall + (i + 0.5) * width / 26
     for (let k = 0; k < 6; k++) {
@@ -21,7 +25,7 @@ function shell(b: Shop) {
     }
   }
   function panels(face: Shop, width: number, n: number) {
-    face.block(0, height / 2, 0, width, height, wall - 0.014, 0x3f2d2e)
+    face.block(0, height / 2, 0, width, height, wall - 0.014, 0x3f2d2e, painted)
     face.block(0, 0.073, 0, width, 0.14, wall, charcoal, glaze)
     for (let i = 0; i < n; i++) {
       const x = width * ((i + 0.5) / n - 0.5)
@@ -36,12 +40,12 @@ function shell(b: Shop) {
   panels(b.at({ x: x0 + wall / 2, z: cz, yaw: side }), d, 3)
   const east = b.at({ x: x1 - wall / 2, z: cz, yaw: -side })
   panels(east, d, 3)
-  east.block(0.82, 0.51, 0.088, 0.39, 0.73, 0.014, 0x4a2021)
+  east.block(0.82, 0.51, 0.088, 0.39, 0.73, 0.014, 0x4a2021, painted)
   east.block(0.82, 0.51, 0.096, 0.372, 0.711, 0.012, 0x77382f, wood)
   east.stamp(plaque('消火器', '', '#a51b20', '#ffffff', 138, 42), 0.82, 0.77, 0.104, 0.3, 0.09)
 
   const h = waitingCeiling.clear
-  b.block(cx, (height + h + 0.09) / 2, cz, w, height - h - 0.09, d, 0x392c24)
+  b.block(cx, (height + h + 0.09) / 2, cz, w, height - h - 0.09, d, 0x392c24, painted)
   for (let i = 0; i < 33; i++)
     b.block(cx, h + 0.058, cz + (i - 16) * 0.101, width, 0.068, 0.055, 0xa47748, wood)
   for (let i = -3; i <= 3; i++) {
@@ -96,7 +100,7 @@ function frontage(root: T.Group, b: Shop) {
   // seated eye height. The moving pane parks inside the eastern sidelight.
   const map = canvas(128, 256, (c) => {
     const fade = c.createLinearGradient(0, 0, 0, 256)
-    for (const [at, color] of [[0, '#c7e7ee2b'], [0.42, '#c2e1ed1e'], [0.65, '#e9f3f1bf'], [1, '#eff6f2f2']] as const)
+    for (const [at, color] of [[0, '#c8d6dc24'], [0.42, '#c4d2d81a'], [0.65, '#eceff0bf'], [1, '#f2f4f5f2']] as const)
       fade.addColorStop(at, color)
     c.fillStyle = fade
     c.fillRect(0, 0, 128, 256)
@@ -145,13 +149,14 @@ function frontage(root: T.Group, b: Shop) {
 
 function threshold(b: Shop) {
   const { x, z, width } = door
+  const tactileMat = jrPbr().tactilePbr
   b.block(x, 0.013, z, width, 0.018, wall, silver, steel)
   for (const k of [-1, 1]) {
     for (let i = -1; i <= 1; i++) {
       const u = x + i * 0.32, v = z + k * 0.53
-      b.block(u, 0.019, v, 0.316, 0.012, 0.316, 0xe1b32c)
+      b.block(u, 0.019, v, 0.316, 0.012, 0.316, 0xffffff, tactileMat)
       for (let a = -2; a <= 2; a++)
-        for (let j = -2; j <= 2; j++) b.round(u + a * 0.06, 0.028, v + j * 0.06, 0.027, 0.008, 0xf9d659)
+        for (let j = -2; j <= 2; j++) b.round(u + a * 0.06, 0.028, v + j * 0.06, 0.027, 0.008, 0xffffff, tactileMat)
     }
   }
   const deck = platformAt(platforms.find((p) => p.number === 11)!, x)
@@ -159,9 +164,9 @@ function threshold(b: Shop) {
   const n = Math.round((end - start) / 0.32), step = (end - start) / n
   for (let i = 0; i < n; i++) {
     const v = start + (i + 0.5) * step
-    b.block(x, 0.012, v, 0.316, 0.014, step - 0.004, 0xe1b32c)
+    b.block(x, 0.012, v, 0.316, 0.014, step - 0.004, 0xffffff, tactileMat)
     for (const u of [-0.1, -0.033, 0.033, 0.1])
-      b.block(x + u, 0.021, v, 0.028, 0.006, step - 0.044, 0xfbd45a)
+      b.block(x + u, 0.021, v, 0.028, 0.006, step - 0.044, 0xffffff, tactileMat)
   }
 }
 
@@ -214,7 +219,7 @@ function furnishings(base: Shop) {
       const h = 0.094 + i * 0.237, z = 0.118 - i * 0.068
       b.block(0, h, 0, r.w, 0.023, r.d, tint, steel)
       for (const x of [-1, 1]) {
-        b.block(x * r.w * 0.2, h + 0.126, z, 0.193, 0.241, 0.041, 0xeae5da, undefined, 0, -0.2)
+        b.block(x * r.w * 0.2, h + 0.126, z, 0.193, 0.241, 0.041, 0xeae5da, archPlasterMat(), 0, -0.2)
         b.stamp(leaflet, x * r.w * 0.2, h + 0.13, z + 0.023, 0.186, 0.232, 0, -0.2)
       }
       b.block(0, h + 0.077, z + 0.052, r.w, 0.014, 0.012, silver, steel)
@@ -225,22 +230,24 @@ function furnishings(base: Shop) {
 function equipment(base: Shop) {
   const { x0, x1, z0, z1, counter, frame, phoneX, chargingX } = recess
   const w = x1 - x0, mid = (x0 + x1) / 2, rear = counter - 0.52, lintel = 2.31
-  const tile = 0x463a39
-  base.block(mid, height / 2, (z0 + rear) / 2, w, height, rear - z0, tile)
-  base.block(mid, (height + lintel) / 2, (rear + z1) / 2, w, height - lintel, z1 - rear, tile)
+  const tile = 0x766462
+  const tileMat = jrPbr().flamedGranite
+  const painted = jrPbr().paintedSteel
+  base.block(mid, height / 2, (z0 + rear) / 2, w, height, rear - z0, tile, tileMat)
+  base.block(mid, (height + lintel) / 2, (rear + z1) / 2, w, height - lintel, z1 - rear, tile, tileMat)
   for (const x of [x0 + frame / 2, x1 - frame / 2])
-    base.block(x, lintel / 2, (rear + z1) / 2, frame, lintel, z1 - rear, tile)
+    base.block(x, lintel / 2, (rear + z1) / 2, frame, lintel, z1 - rear, tile, tileMat)
   for (let h = 0.076; h < height; h += 0.076) {
-    if (h > lintel) base.block(mid, h, z1, w, 0.006, 0.005, charcoal)
+    if (h > lintel) base.block(mid, h, z1, w, 0.006, 0.005, charcoal, steel)
     else {
-      for (const x of [x0 + frame / 2, x1 - frame / 2]) base.block(x, h, z1, frame, 0.006, 0.005, charcoal)
-      if (h > 0.8) base.block(mid, h, rear, w - frame * 2, 0.006, 0.005, charcoal)
+      for (const x of [x0 + frame / 2, x1 - frame / 2]) base.block(x, h, z1, frame, 0.006, 0.005, charcoal, steel)
+      if (h > 0.8) base.block(mid, h, rear, w - frame * 2, 0.006, 0.005, charcoal, steel)
     }
   }
   const width = w - 2 * frame, top = 0.817
   base.block(mid, top / 2, (counter + rear) / 2, width, top, counter - rear, charcoal, glaze)
   for (let i = -1; i <= 1; i++)
-    base.block(mid + i * width / 3, 0.414, counter, width / 3 - 0.008, 0.706, 0.014, 0x353136)
+    base.block(mid + i * width / 3, 0.414, counter, width / 3 - 0.008, 0.706, 0.014, 0x353136, painted)
   base.block(mid, 0.039, counter, width, 0.068, 0.017, silver, steel)
   for (const x of [phoneX, chargingX]) {
     downlight(base, x, lintel, counter - 0.19, 0.128)
@@ -253,12 +260,12 @@ function equipment(base: Shop) {
   phone.block(0, 1.284, 0.154, 0.194, 0.045, 0.016, 0x97c575, glow)
   for (let i = -1; i <= 1; i++)
     for (let j = 0; j < 4; j++) phone.block(i * 0.041, 1.221 - j * 0.038, 0.161, 0.031, 0.027, 0.016, silver, steel)
-  phone.block(0, 0.973, 0.137, 0.16, 0.041, 0.01, charcoal)
+  phone.block(0, 0.973, 0.137, 0.16, 0.041, 0.01, charcoal, painted)
   phone.stamp(plaque('公衆電話', '', '#242826', '#f7f5e8', 144, 36), 0, 0.973, 0.144, 0.156, 0.039)
   phone.soft(-0.218, 1.175, 0.079, 0.047, 0.242, 0.053, 0x97d345, glaze)
   for (const v of [1.055, 1.295]) phone.oval(-0.201, v, 0.078, 0.109, 0.087, 0.09, 0x97d345, glaze)
-  phone.pipe(-0.218, 1.025, 0.079, -0.258, 0.83, 0.081, 0.012, charcoal)
-  phone.pipe(-0.258, 0.83, 0.081, -0.169, 0.928, 0.081, 0.012, charcoal)
+  phone.pipe(-0.218, 1.025, 0.079, -0.258, 0.83, 0.081, 0.012, charcoal, painted)
+  phone.pipe(-0.258, 0.83, 0.081, -0.169, 0.928, 0.081, 0.012, charcoal, painted)
 
   const charger = base.at({ x: chargingX, z: counter - 0.24, yaw: 0 })
   charger.soft(0, 1.205, 0, 0.418, 0.629, 0.323, 0x1c1c20, glaze)

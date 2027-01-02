@@ -5,7 +5,6 @@ import { arcade } from '../districts/east/eastLayout.ts'
 import {
   HANKYU_DEPT_LIFT_LEVELS,
   HANKYU_DEPT_LIFT_NUMBERS,
-  hankyuLiftShaftHeight,
 } from '../districts/south/hankyuMidCore.ts'
 import {
   HANSHIN_CENTRAL_LIFT,
@@ -54,20 +53,36 @@ export const hankyuDeptLift: LiftBank & { shaft: NonNullable<LiftBank['shaft']> 
   ],
 }
 
-// Per-floor Hanshin lift portal/collision heights strictly below each floor's ceiling underside:
-// B2: ceilY=-7.6 (4.4 clear), B1: 4.0 clear, 1F/2F: 4.93 clear,
-// 3F/4F: ceilY=floor+2.66 (<=2.92), 5F/6F: ceilY=floor+3.60 (<=3.92),
-// 7F/8F: ceilY=floor+3.15 (<=3.42), 9F/11F: <=4.6, 12F rooftop pavilion: 4.20 (<=4.6).
+// Per-floor Hankyu JR-Side lift shaft heights aligned strictly to each floor's finished ceilY:
+// B2: 4.08 (hankyuMarket 4.084), B1: 3.84 (depachika 3.85), 1F/2F: 5.34 (flagship 5.34/11.34),
+// 3F/4F: 2.42, 5F/6F: 3.40, 7F/8F: 2.92, 9F/10F/11F: 4.80, 12F: 4.10, 13F: 4.20.
+export function hankyuDeptLiftShaftHeight(y: number): number {
+  if (y === -12) return 4.08
+  if (y === -6) return 3.84
+  if (y === 0 || y === 6) return 5.34
+  if (y === 12 || y === 15) return 2.42
+  if (y === 18 || y === 22) return 3.4
+  if (y === 26 || y === 29.5) return 2.92
+  if (y === 33 || y === 39 || y === 45) return 4.8
+  if (y === 51) return 4.1
+  if (y === 56) return 4.2
+  return 3.4
+}
+
+// Per-floor Hanshin lift portal/collision heights aligned strictly to each floor's finished ceilY:
+// B2: -7.60 (4.40), B1: -1.72 (4.28), 1F/2F: 5.02 / 11.02 (5.02),
+// 3F/4F: 2.66, 5F/6F: 3.60, 7F/8F: 3.15, 9F: 38.20 (5.20), 11F: 49.80 (4.80), 12F roof pavilion: 4.20.
 export function hanshinLiftShaftHeight(y: number): number {
-  if (y === -12) return 4.28
-  if (y === -6) return 3.98
-  if (y === 0 || y === 6) return 4.92
-  if (y === 12 || y === 15) return 2.64
-  if (y === 18 || y === 22) return 3.56
-  if (y === 26 || y === 29.5) return 3.12
-  if (y === 33 || y === 45) return 4.56
+  if (y === -12) return 4.4
+  if (y === -6) return 4.28
+  if (y === 0 || y === 6) return 5.02
+  if (y === 12 || y === 15) return 2.66
+  if (y === 18 || y === 22) return 3.6
+  if (y === 26 || y === 29.5) return 3.15
+  if (y === 33) return 5.2
+  if (y === 45) return 4.8
   if (y === 51) return 4.2
-  return 3.12
+  return 3.15
 }
 
 // 2. Hanshin Department Store Umeda Main Store Central Elevator (中央エレベーター, B2–9F, 11 stops):
@@ -183,7 +198,7 @@ for (const y of hankyuDeptLift.levels) {
     hankyuDeptLift.shaft.width,
     hankyuDeptLift.shaft.depth,
     hankyuDeptLiftYaw,
-    hankyuLiftShaftHeight(y),
+    hankyuDeptLiftShaftHeight(y),
   )
 }
 // Hanshin Central & West 1F (y=0) & 2F (y=6) already carry 4.3 x 3.29 collision blocks in hanshinLayout.ts.

@@ -1,7 +1,8 @@
 import * as T from 'three'
-import { Batch, canvas, label, steel, steelGray, glass, contact, glow, warm } from '../../../../core/art.ts'
+import { Batch, canvas, label, steel, steelGray, contact, glow, warm } from '../../../../core/art.ts'
 import { drawArrow, umedaFaceMaterial } from '../../signage/index.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { stationLeases } from '../../station/stationLeases.ts'
 import { localPoint, type Pos } from '../../../../core/world.ts'
@@ -53,6 +54,7 @@ function terrace(g: T.Group) {
 }
 
 function liftFaces(b: Batch) {
+  const plaster = archPlasterMat()
   const { x0, x1, z0, z1 } = midoBank
   const w = x1 - x0,
     d = z1 - z0,
@@ -61,9 +63,9 @@ function liftFaces(b: Batch) {
   const rideX = x0 + (w * 2.5) / 4
   const doorLo = rideX - 0.86
   const doorHi = rideX + 0.86
-  b.block((x0 + 0.04 + doorLo) / 2, 8.596, z - 0.152, doorLo - x0 - 0.04, 5.178, d - 0.358, 0xcfc9bd)
-  b.block((doorHi + x1 - 0.04) / 2, 8.596, z - 0.152, x1 - 0.04 - doorHi, 5.178, d - 0.358, 0xcfc9bd)
-  b.block(rideX, (8.4 + 11.185) / 2, z - 0.152, doorHi - doorLo, 11.185 - 8.4, d - 0.358, 0xcfc9bd)
+  b.block((x0 + 0.04 + doorLo) / 2, 8.596, z - 0.152, doorLo - x0 - 0.04, 5.178, d - 0.358, 0xcfc9bd, plaster)
+  b.block((doorHi + x1 - 0.04) / 2, 8.596, z - 0.152, x1 - 0.04 - doorHi, 5.178, d - 0.358, 0xcfc9bd, plaster)
+  b.block(rideX, (8.4 + 11.185) / 2, z - 0.152, doorHi - doorLo, 11.185 - 8.4, d - 0.358, 0xcfc9bd, plaster)
   const panel = new T.MeshBasicMaterial({
     map: canvas(144, 79, (c) => {
       c.fillStyle = '#201e1a'
@@ -84,16 +86,16 @@ function liftFaces(b: Batch) {
     for (const side of [-1, 1]) {
       if (i !== 2) b.block(X + side * 0.418, 7.172, z1 - 0.062, 0.829, 2.306, 0.041, 0xb6b6af, steel)
       b.block(X + side * 0.844, 7.208, z1 - 0.061, 0.048, 2.388, 0.046, 0x777775, steel)
-      b.block(X + side * (w / 8 - 0.154), 7.405, z1 - 0.174, 0.307, 2.81, 0.342, ivory)
+      b.block(X + side * (w / 8 - 0.154), 7.405, z1 - 0.174, 0.307, 2.81, 0.342, ivory, plaster)
     }
     b.block(X, 6.024, z1 - 0.053, 1.661, 0.039, 0.081, 0x8c857b, steel)
     b.wall(X, 8.616, z1 - 0.075, 0.314, 0.166, 0, panel)
-    b.block(X + 0.965, 7.193, z1 - 0.043, 0.124, 0.419, 0.066, iron)
+    b.block(X + 0.965, 7.193, z1 - 0.043, 0.124, 0.419, 0.066, iron, steel)
     for (const off of [-0.087, 0.087])
       b.block(X + 0.965, 7.194 + off, z1 - 0.007, 0.08, 0.074, 0.014, 0xf1e8ce, steel)
-    b.block(X, 9.949, z1 - 0.175, w / 4 - 0.012, 2.098, 0.33, 0xd6d4cc)
+    b.block(X, 9.949, z1 - 0.175, w / 4 - 0.012, 2.098, 0.33, 0xd6d4cc, plaster)
   }
-  b.block(x, 9.207, z1 - 0.065, 5.749, 0.594, 0.103, iron)
+  b.block(x, 9.207, z1 - 0.065, 5.749, 0.594, 0.103, iron, steel)
   b.wall(
     x,
     9.205,
@@ -132,7 +134,8 @@ function front(g: T.Group) {
     b.block(lip + 0.022, 6.216, z, 0.156, 0.432, 0.241, bronze, steel)
     b.block(lip + 0.078, 8.747, z, 0.022, 4.597, 0.043, 0xffedce, glow)
   }
-  b.block(117.046, 11.128, -71.031, 19.548, 0.139, 21.949, 0xc7bfae)
+  const plaster = archPlasterMat()
+  b.block(117.046, 11.128, -71.031, 19.548, 0.139, 21.949, 0xc7bfae, plaster)
   for (let j = 0; j < 6; j++) {
     const x = 108.81 + j * 3.117
     for (const z of [-71.289, -74.62]) {
@@ -185,7 +188,7 @@ function front(g: T.Group) {
   // Double-height glazing and the slim suspended canopy over the tea shop.
   const teaZ = teaDoor.z,
     canopy = 10.498
-  b.block(lip + 0.66, canopy, teaZ, 1.631, 0.082, 3.799, 0xacbcb7, glass)
+  b.block(lip + 0.66, canopy, teaZ, 1.631, 0.082, 3.799, ARCH_GLASS_COLOR, archGlass())
   for (const end of [-1, 1]) {
     const v = teaZ + end * 1.841
     b.block(lip + 0.678, canopy - 0.032, v, 1.617, 0.067, 0.058, steelGray, steel)
@@ -204,7 +207,7 @@ function front(g: T.Group) {
   const run = teaDoor.x - start
   for (let i = 0; i < 24; i++) {
     const X = start + (run * (i + 0.5)) / 24
-    b.block(X, 8.488, -70.181, run / 24 - 0.012, 4.919, 0.079, i % 3 ? 0xc5b69f : 0xd2c3ae)
+    b.block(X, 8.488, -70.181, run / 24 - 0.012, 4.919, 0.079, i % 3 ? 0xc5b69f : 0xd2c3ae, plaster)
     b.block(X, 6.202, -70.207, run / 24 - 0.012, 0.318, 0.092, 0x625950, steel)
   }
   for (let j = 0; j < 16; j++)
@@ -283,6 +286,7 @@ function directory() {
 function seats(g: T.Group, scene: T.Scene) {
   const b = new Batch(g),
     kit = greeneryKit(scene)
+  const { architecturalWood } = jrPbr()
   for (const { x, z, seat, depth } of eventEdge) {
     if (!seat) {
       planter(b, kit, x, 6, z, 0.78, depth, 0, Math.round(8 * z + 912), 0)
@@ -292,7 +296,7 @@ function seats(g: T.Group, scene: T.Scene) {
       b.block(x, 6.203, z + d, 0.61, 0.403, 0.081, iron, steel)
       b.block(x, 6.403, z + d, 0.732, 0.075, 0.097, iron, steel)
     }
-    for (let j = -3; j <= 3; j++) b.block(x + j * 0.096, 6.472, z, 0.087, 0.078, depth, ash)
+    for (let j = -3; j <= 3; j++) b.block(x + j * 0.096, 6.472, z, 0.087, 0.078, depth, ash, architecturalWood)
     b.block(x, 6.337, z, 0.099, 0.074, 1.181, bronze, steel)
     contact(b, x, 6, z, 1.428, 1.919)
   }

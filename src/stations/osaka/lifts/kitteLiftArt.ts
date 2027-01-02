@@ -4,29 +4,21 @@ import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { ARCH_GLASS_COLOR } from '../station/portalKit.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import { kitteLift, kitteSunkenLift } from './kitteLiftLayout.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
 const travertine = 0xe3dcd0
-const warmStone = 0xd6cdbe
 const bronze = 0x50433d
 const darkBronze = 0x2e2724
 const champagneBronze = 0x9b8467
 const brass = 0xc5a26b
-const walnut = 0x624331
-const darkFloor = 0x322d2b
 const matteBlack = 0x1e2024
 const idleParkY = 34.0
 
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.06,
-  emissive: 0x453d33,
-  emissiveIntensity: 0.34,
-  side: T.FrontSide,
-})
 const doorMetal = new T.MeshStandardMaterial({
   color: champagneBronze,
   roughness: 0.32,
@@ -264,19 +256,21 @@ function landingPortal(
   scene.add(g)
 
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const jr = jrPbr()
   const isCompactUpper = y === 18 || y === 22
   const doorH = isCompactUpper ? 2.34 : 2.42
   const doorHalf = 0.86
 
   // Build freestanding travertine & champagne-bronze shaft enclosure on B1, 2F–6F
   // (1F sits cleanly inside the carved bronze core at (-236, 99) in kitte.ts).
-  // Upper heights fit flush 0.01 m beneath 4F (21.88), 5F (25.75), and 6F (31.72) ceilings.
+  // Heights align strictly to B1 (-2.04), 2F (11.61), 3F (17.75), 4F (21.87), 5F (25.74) & 6F (31.71) ceilings.
   if (y !== 0) {
-    const h = y === -6 ? 4.32 : y === 18 ? 3.87 : y === 22 ? 3.74 : y === 26 ? 5.71 : 5.42
+    const h = y === -6 ? 3.96 : y === 6 ? 5.61 : y === 12 ? 5.75 : y === 18 ? 3.87 : y === 22 ? 3.74 : 5.71
     // Back (-Z) and side (±X) travertine panels with bronze corner pilasters
-    b.block(0, h / 2, -d + 0.14, shaft.width - 0.56, h, 0.26, travertine, stone)
+    b.block(0, h / 2, -d + 0.14, shaft.width - 0.56, h, 0.26, 0xf2ebe0, pbr.travertine)
     for (const s of sides) {
-      b.block(s * (hw - 0.14), h / 2, 0, 0.26, h, shaft.depth - 0.54, travertine, stone)
+      b.block(s * (hw - 0.14), h / 2, 0, 0.26, h, shaft.depth - 0.54, 0xf2ebe0, pbr.travertine)
       b.block(s * (hw - 0.01), h / 2, -d + 0.02, 0.08, h - 0.02, 0.08, bronze, steel)
       b.block(s * (hw - 0.01), h / 2, d - 0.02, 0.08, h - 0.02, 0.08, bronze, steel)
       b.block(s * (hw + 0.01), 0.13, 0, 0.04, 0.22, shaft.depth - 0.14, darkBronze, steel)
@@ -286,9 +280,9 @@ function landingPortal(
     // Front (+Z) flanking piers & header above the sliding doorway
     const pierW = hw - doorHalf - 0.04
     for (const s of sides) {
-      b.block(s * (doorHalf + pierW / 2), h / 2, d - 0.13, pierW, h, 0.24, warmStone, stone)
+      b.block(s * (doorHalf + pierW / 2), h / 2, d - 0.13, pierW, h, 0.24, 0xeae2d4, pbr.champagneLimestone)
     }
-    b.block(0, doorH + (h - doorH) / 2, d - 0.13, doorHalf * 2, h - doorH - 0.02, 0.24, warmStone, stone)
+    b.block(0, doorH + (h - doorH) / 2, d - 0.13, doorHalf * 2, h - doorH - 0.02, 0.24, 0xeae2d4, pbr.champagneLimestone)
     // Side directional signs on north (+X) and south (-X) shaft cheeks
     const sideSignY = isCompactUpper ? 3.08 : 3.32
     const sideSignH = isCompactUpper ? 0.44 : 0.46
@@ -339,14 +333,14 @@ function landingPortal(
 
   // Yellow tactile warning pad & ribbed guide strip on east landing apron
   const padZ = d + shaft.approach
-  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.6, 0.024, 0.42, 0xffffff, jr.tactilePbr)
   for (let i = -8; i <= 8; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffdd51)
+      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffffff, jr.tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xf4bb42)
+    b.block(u, 0.014, d + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.4, 0xffffff, jr.tactilePbr)
   }
   b.finish(86)
 
@@ -382,6 +376,8 @@ function kitteCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const jr = jrPbr()
   const etchedMat = diamondEtchedBronze()
   const w = 2.48,
     d = 3.04,
@@ -390,7 +386,7 @@ function kitteCabin(scene: T.Scene, ledMat: T.Material) {
     hd = d / 2
 
   // Warm terrazzo floor, brass sill, and full-luminous MF1 ceiling panel
-  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, stone)
+  b.block(0, -0.042, 0, w, 0.078, d, 0x6a625c, jr.flamedGranite)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, brass, steel)
   b.block(0, h + 0.04, 0, w, 0.08, d, darkBronze, steel)
   for (const x of [-0.54, 0.54]) {
@@ -404,11 +400,11 @@ function kitteCabin(scene: T.Scene, ledMat: T.Material) {
   for (const s of sides) {
     b.block(s * (hw + 0.03), h / 2, 0, 0.06, h - 0.02, d - 0.02, champagneBronze, steel)
     b.wall(s * (hw - 0.008), h / 2, -0.22, d - 0.96, h - 0.12, -s * (pi / 2), etchedMat)
-    b.block(s * (hw - 0.01), 0.12, 0, 0.03, 0.22, d - 0.16, walnut, stone)
+    b.block(s * (hw - 0.01), 0.12, 0, 0.03, 0.22, d - 0.16, 0xb68d6c, pbr.walnut)
     b.pipe(s * (hw - 0.08), 0.92, -hd + 0.24, s * (hw - 0.08), 0.92, hd - 0.34, 0.042, brass, steel)
   }
   // Rear wall with champagne-bronze panels, brushed mirror & safety bar
-  b.block(0, h / 2, -hd - 0.03, w - 0.04, h - 0.02, 0.06, warmStone, stone)
+  b.block(0, h / 2, -hd - 0.03, w - 0.04, h - 0.02, 0.06, 0xeae2d4, pbr.champagneLimestone)
   b.block(0, 1.56, -hd + 0.015, 1.48, 1.38, 0.03, 0x8ea0aa, steel)
   b.pipe(-hw + 0.16, 0.92, -hd + 0.1, hw - 0.16, 0.92, -hd + 0.1, 0.042, brass, steel)
 
@@ -532,9 +528,9 @@ function buildSunkenShaftAndDeck(scene: T.Scene) {
     const gh = gy1 - gy0
     const gcy = (gy0 + gy1) / 2
     for (const s of sides) {
-      b.block(s * (hw - 0.05), gcy, 0, 0.04, gh, shaft.depth - 0.3, 0xa8ccd8, pbr.clearGlass)
+      b.block(s * (hw - 0.05), gcy, 0, 0.04, gh, shaft.depth - 0.3, ARCH_GLASS_COLOR, pbr.clearGlass)
     }
-    b.block(0, gcy, -hd + 0.05, shaft.width - 0.3, gh, 0.04, 0xa8ccd8, pbr.clearGlass)
+    b.block(0, gcy, -hd + 0.05, shaft.width - 0.3, gh, 0.04, ARCH_GLASS_COLOR, pbr.clearGlass)
   }
   // Front (+Z) glazed transoms above each landing doorway (door top + header ~ +3.32)
   for (const [fy, ty1] of [
@@ -545,7 +541,7 @@ function buildSunkenShaftAndDeck(scene: T.Scene) {
     const ty0 = fy + 3.34
     const th = ty1 - ty0
     if (th > 0.2) {
-      b.block(0, ty0 + th / 2, hd - 0.05, shaft.width - 0.3, th, 0.04, 0xa8ccd8, pbr.clearGlass)
+      b.block(0, ty0 + th / 2, hd - 0.05, shaft.width - 0.3, th, 0.04, ARCH_GLASS_COLOR, pbr.clearGlass)
     }
   }
   b.finish(125)
@@ -582,7 +578,7 @@ function buildSunkenShaftAndDeck(scene: T.Scene) {
     const mx = (x0 + x1) / 2,
       mz = (z0 + z1) / 2
     db.block(mx, 6.06, mz, len, 0.12, 0.07, matteBlack, pbr.darkCharcoalFrame, angle)
-    db.block(mx, 6.59, mz, len - 0.04, 0.91, 0.04, 0xa8ccd8, pbr.clearGlass, angle)
+    db.block(mx, 6.59, mz, len - 0.04, 0.91, 0.04, ARCH_GLASS_COLOR, pbr.clearGlass, angle)
     db.block(mx, 7.09, mz, len, 0.06, 0.07, matteBlack, pbr.darkCharcoalFrame, angle)
     const posts = Math.max(2, Math.ceil(len / 1.95))
     for (let i = 1; i < posts; i++) {
@@ -674,15 +670,16 @@ function sunkenLandingPortal(
   b.wall(0, headerY, hd + 0.062, 2.24, 0.44, 0, headerMat)
 
   // Yellow tactile warning pad & ribbed guide strip on north landing apron
+  const jr = jrPbr()
   const padZ = hd + shaft.approach
-  b.block(0, 0.015, padZ, 1.5, 0.024, 0.4, 0xe1aa30)
+  b.block(0, 0.015, padZ, 1.5, 0.024, 0.4, 0xffffff, jr.tactilePbr)
   for (let i = -7; i <= 7; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffdd51)
+      b.block(i * 0.085, 0.033, padZ + j * 0.078, 0.03, 0.014, 0.03, 0xffffff, jr.tactilePbr)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.014, hd + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.38, 0xf4bb42)
+    b.block(u, 0.014, hd + shaft.approach / 2, 0.032, 0.02, shaft.approach - 0.38, 0xffffff, jr.tactilePbr)
   }
   b.finish(95)
 
@@ -747,7 +744,7 @@ function sunkenCabin(
     hd = d / 2
 
   // Dark granite floor, brass threshold sill & warm luminous ceiling canopy
-  b.block(0, -0.04, 0, w, 0.075, d, darkFloor, stone)
+  b.block(0, -0.04, 0, w, 0.075, d, 0x6a625c, jrPbr().flamedGranite)
   b.block(0, 0.014, hd - 0.07, w - 0.08, 0.018, 0.14, brass, steel)
   b.block(0, h + 0.04, 0, w, 0.08, d, matteBlack, pbr.darkCharcoalFrame)
   b.block(0, h - 0.018, 0, w - 0.34, 0.024, d - 0.36, 0xfff2d8, glow)
@@ -760,13 +757,13 @@ function sunkenCabin(
   }
   // Panoramic dusk Sunken Garden vista behind clear FrontSide glass on rear (-Z) and sides (±X)
   b.wall(0, h / 2, -hd - 0.025, w - 0.16, h - 0.16, 0, panorama)
-  b.block(0, h / 2, -hd + 0.02, w - 0.2, h - 0.18, 0.025, 0xa8ccd8, pbr.clearGlass)
+  b.block(0, h / 2, -hd + 0.02, w - 0.2, h - 0.18, 0.025, ARCH_GLASS_COLOR, pbr.clearGlass)
   b.block(0, 0.34, -hd + 0.038, w - 0.22, 0.62, 0.036, bronze, steel)
   b.pipe(-hw + 0.14, 0.92, -hd + 0.11, hw - 0.14, 0.92, -hd + 0.11, 0.04, brass, steel)
 
   for (const s of sides) {
     b.wall(s * (hw + 0.025), h / 2, 0, d - 0.16, h - 0.16, -s * (pi / 2), panorama)
-    b.block(s * (hw - 0.02), h / 2, 0, 0.025, h - 0.18, d - 0.2, 0xa8ccd8, pbr.clearGlass)
+    b.block(s * (hw - 0.02), h / 2, 0, 0.025, h - 0.18, d - 0.2, ARCH_GLASS_COLOR, pbr.clearGlass)
     b.block(s * (hw - 0.038), 0.34, 0, 0.036, 0.62, d - 0.22, bronze, steel)
     b.pipe(s * (hw - 0.1), 0.92, -hd + 0.2, s * (hw - 0.1), 0.92, hd - 0.28, 0.04, brass, steel)
   }

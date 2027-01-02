@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import type { Point, Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
@@ -733,19 +734,25 @@ function buildCeilingAndPerimeter(
   const ceilGeo = makeDownShape(SOUTH_B1_INTERIOR_RING, [ESC_WELL_HOLE, SOUTH_LIFT_HOLE, EAST_LIFT_HOLE])
   main.block(0, CEIL_Y, 0, 1, 1, 1, 0xfaf8f2, pbr.matteWhiteCeiling, 0, halfPi, 0, ceilGeo)
 
-  // B. Escalator Well Architectural Soffit Collar (y in [-1.82, -0.10], cleanly < 1F y = 0!)
+  // B. Full 4-Sided Escalator Well Architectural Plenum Collar (y in [-1.83, -0.005], sealing cleanly to 1F slab!)
   const ewU0 = GFO_SOUTH_B1_ESCALATOR.u0 - GFO_SOUTH_B1_ESCALATOR.halfWidth - 0.1 // -12.02
   const ewU1 = GFO_SOUTH_B1_ESCALATOR.u0 + GFO_SOUTH_B1_ESCALATOR.halfWidth + 0.1 // -8.38
   const ewV0 = GFO_SOUTH_B1_ESCALATOR.v0 - 0.15 // -57.65
   const ewV1 = GFO_SOUTH_B1_ESCALATOR.v1 + 0.15 // -45.35
-  const collarH = 1.7
-  const collarY = CEIL_Y + collarH * 0.5 + 0.01 // [-1.81, -0.11]
-  // West & east side drop-walls
-  main.block(ewU0 - 0.08, collarY, (ewV0 + ewV1) * 0.5, 0.14, collarH, ewV1 - ewV0 + 0.3, 0xf4f0e8, pbr.matteWhiteCeiling)
-  main.block(ewU1 + 0.08, collarY, (ewV0 + ewV1) * 0.5, 0.14, collarH, ewV1 - ewV0 + 0.3, 0xf4f0e8, pbr.matteWhiteCeiling)
-  // North & south end fascias
-  main.block((ewU0 + ewU1) * 0.5, collarY, ewV0 - 0.08, ewU1 - ewU0, collarH, 0.14, 0xf4f0e8, pbr.matteWhiteCeiling)
-  main.block((ewU0 + ewU1) * 0.5, collarY, ewV1 + 0.08, ewU1 - ewU0, collarH, 0.14, 0xf4f0e8, pbr.matteWhiteCeiling)
+  addWellCollar(main, {
+    x0: ewU0,
+    x1: ewU1,
+    z0: ewV0,
+    z1: ewV1,
+    yLo: CEIL_Y - 0.01,
+    yHi: -0.005,
+    thickness: 0.14,
+    outset: 0.02,
+    wallColor: 0xf4f0e8,
+    trimColor: 0x8e724a,
+    wallMaterial: archPlasterMat(),
+    trimMaterial: pbr.brushedBronze,
+  })
   // Warm 3000K recessed cove trim framing the escalator well mouth at y = -1.855
   detail.block(ewU0 - 0.14, CEIL_Y - 0.035, (ewV0 + ewV1) * 0.5, 0.06, 0.03, ewV1 - ewV0 + 0.34, 0xffebc2, glow)
   detail.block(ewU1 + 0.14, CEIL_Y - 0.035, (ewV0 + ewV1) * 0.5, 0.06, 0.03, ewV1 - ewV0 + 0.34, 0xffebc2, glow)

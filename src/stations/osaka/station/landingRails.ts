@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, glow, railing, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, glow, railing, steel, steelGray, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { across, along, rampPoint, type Pos, type Ramp, type Wall } from '../../../core/world.ts'
 import { ramps, upperRails } from '../world.ts'
 import { escalatorBanks } from './midoBeltsLayout.ts'
@@ -69,7 +70,7 @@ function entry(group: T.Group, r: Ramp, ref: string) {
     H: number,
     D: number,
     ink: number,
-    m: T.Material = solid,
+    m: T.Material = jrPbr().paintedSteel,
   ) => {
     const { x, z } = rampPoint(r, v, u)
     b.block(x, h, z, W, H, D, ink, m, angle)
@@ -137,7 +138,7 @@ function guard(b: Batch, rail: Wall) {
   // Real Sakurabashi 1F B1 stairwells carry a low travertine stone knee-curb beneath
   // the glass balustrade (1f_sakurabashi_descent_right_2025.jpg).
   if (y === 0 && x >= -119 && x <= -95 && z >= 44 && z <= 61) {
-    b.block(x, 0.145, z, len + 0.02, 0.29, 0.155, 0xd8d1c2, solid, yaw)
+    b.block(x, 0.145, z, len + 0.02, 0.29, 0.155, 0xd8d1c2, jrPbr().honedMarble, yaw)
     b.block(x, 0.298, z, len + 0.026, 0.022, 0.168, 0x4b4f52, steel, yaw)
   }
   railing(b, x0, y, z0, X, Z, 'landing')

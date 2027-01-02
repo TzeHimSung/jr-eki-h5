@@ -26,6 +26,7 @@ import { atriumGear, atriumSuspension, panoramicCowls } from '../lifts/atriumLif
 import { galleryWall } from './atriumGallery.ts'
 import { ovalSoffit, ribbedMetal, upperCrossing } from './atriumLining.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import { JR, SIGN_THEMES, drawArrow, drawFloorCircle, drawOperatorBadge, signMaterial } from '../signage/index.ts'
 const pi = Math.PI
 const ivory = 0xf1e9db,
@@ -752,8 +753,12 @@ const underside = oakLining('Atrium vaulted lining', 2048, 1280, 17, c => {
 })
 
 function ceiling(b: Batch) {
+  const plaster = archPlasterMat()
   b.block(mid, 36.072, -63.65, 46.15, 24.29, 1, 0xffffff, oak, 0, pi / 2, 0, plane)
-  b.wall(mid, 37.405, -73.62, 46.15, 2.748, pi, architecturalWood, 0xddd3c1)
+  // Align the 10F oak bulkhead strictly to z = -75.73 (where the vaulted underside starts),
+  // sealing both the 36.072..37.71 ceiling step and 37.71..38.995 plenum cleanly with FrontSide box geometry.
+  b.block(mid, 37.534, -75.66, 46.15, 2.924, 0.14, 0xddd3c1, architecturalWood)
+  b.block(mid, 36.09, -75.66, 46.15, 0.044, 0.16, 0x907d60, steel)
   // An oval reveal in the upper suspended ceiling frames the long
   // 7F-10F escalators. The walking surface above has its own through cut.
   const ledge = new T.Shape()
@@ -777,6 +782,56 @@ function ceiling(b: Batch) {
   for (let i = 0; i < points.count; i++)
     uv.setXY(i, (points.getX(i) + 26.78) / (46.64 * repeat.x), (points.getY(i) - 75.73) / (27.18 * repeat.y))
   b.block(0, 37.71, 0, 1, 1, 1, 0xffffff, underside, 0, -pi / 2, 0, soffit)
+  // Full interlayer oval collar wrapping the 7F–10F escalator well (y = 37.71..38.995, outset >= 0.03 m)
+  // so no open plenum gap shows between the 37.71 vaulted soffit and the 39.00 10F deck slab.
+  const collarLo = 37.71
+  const collarHi = 38.995
+  const trimH = 0.045
+  const mainLo = collarLo + trimH + 0.001
+  const mainHi = collarHi - trimH - 0.001
+  const mainH = mainHi - mainLo
+  const mainMid = (mainLo + mainHi) / 2
+  const collarPad = 0.03
+  const collarT = 0.08
+  const rxC = 2.13 + collarPad + collarT / 2
+  const rzSouthC = 3.79 + collarPad + collarT / 2
+  const rzNorthC = 1.23 + collarPad + collarT / 2
+  const emitCollarSeg = (x0: number, z0: number, x1: number, z1: number) => {
+    const dx = x1 - x0
+    const dz = z1 - z0
+    const segLen = Math.hypot(dx, dz) + 0.018
+    const cx = (x0 + x1) / 2
+    const cz = (z0 + z1) / 2
+    const yaw = Math.atan2(-dz, dx)
+    b.block(cx, mainMid, cz, segLen, mainH, collarT, 0xe4dfd4, plaster, yaw)
+    b.block(cx, collarLo + trimH / 2, cz, segLen, trimH, collarT + 0.012, 0x9b9488, steel, yaw)
+    b.block(cx, collarHi - trimH / 2, cz, segLen, trimH, collarT + 0.012, 0x4b443e, steel, yaw)
+  }
+  for (const s of [-1, 1]) {
+    emitCollarSeg(x + s * rxC, -98.8, x + s * rxC, -90.03)
+  }
+  const southSegs = 20
+  for (let j = 0; j < southSegs; j++) {
+    const a0 = (pi * j) / southSegs
+    const a1 = (pi * (j + 1)) / southSegs
+    emitCollarSeg(
+      x + rxC * Math.cos(a0),
+      -90.03 + rzSouthC * Math.sin(a0),
+      x + rxC * Math.cos(a1),
+      -90.03 + rzSouthC * Math.sin(a1),
+    )
+  }
+  const northSegs = 14
+  for (let j = 0; j < northSegs; j++) {
+    const a0 = (pi * j) / northSegs
+    const a1 = (pi * (j + 1)) / northSegs
+    emitCollarSeg(
+      x + rxC * Math.cos(a0),
+      -98.8 - rzNorthC * Math.sin(a0),
+      x + rxC * Math.cos(a1),
+      -98.8 - rzNorthC * Math.sin(a1),
+    )
+  }
   for (let j = 0; j < 28; j++) {
     const a = (pi * j) / 28,
       c = (pi * (j + 1)) / 28
