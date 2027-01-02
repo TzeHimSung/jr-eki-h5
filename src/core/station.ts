@@ -1,4 +1,4 @@
-import type { Group, MeshStandardMaterial, Scene } from 'three'
+import type { Group, MeshStandardMaterial, Object3D, Scene } from 'three'
 import type { Localized } from '../i18n/index.ts'
 import type { LiftBank } from './lift.ts'
 import type { OpenGraphics } from './view.ts'
@@ -40,6 +40,17 @@ export interface StationToolsAdapter {
   readonly world: WalkMap & { readonly solidLevels: Rect[][] }
   readonly surveySpots: readonly SurveySpot[]
   readonly turnTarget?: { readonly placeId: string; readonly expectedLevel: string }
+  readonly lightBake?: {
+    readonly key: readonly [number, number, number]
+    readonly fillDirection: readonly [number, number, number]
+    tier(p: Pos): 0 | 1 | 2
+    zone(p: Pos): {
+      readonly hemi: readonly [number, number, number]
+      readonly sun: readonly [number, number]
+      readonly fill: readonly [number, number]
+    }
+    moving?(object: Object3D): boolean
+  }
   bake(io: BakeIO): Promise<void>
   buildOfflineScene(ctx: OfflineSceneContext): Promise<(p: Pos) => void>
 }

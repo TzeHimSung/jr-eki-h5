@@ -22,6 +22,7 @@ export interface RenderSettings {
   fsrSharpness?: number
   probe?: boolean
   ssgi?: boolean
+  bakedLighting?: string
 }
 const key = 'jr-eki.resolution'
 let current: Resolution = 'auto'

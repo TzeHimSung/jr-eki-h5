@@ -21,7 +21,8 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beltCenter, indexAt, railMargin, rampPoint, runAtRise, underpassHeight } from '../src/core/world.ts'
 import { loadStationTools, parseStationArgs } from './stations.mjs'
 
-export async function createClearance({ station = parseStationArgs().stationId, sight = false, prepareScene } = {}) {
+// Lighting needs the unmodified scene before the clearance probe opens doors.
+export async function createOfflineScene({ station = parseStationArgs().stationId, sight = false } = {}) {
   const adapter = await loadStationTools(station)
   const scene = new Scene()
   function section(name) {
@@ -65,14 +66,19 @@ export async function createClearance({ station = parseStationArgs().stationId, 
         }
       },
     })
-    if (prepareScene) {
-      scene.updateMatrixWorld(true)
-      prepareScene(scene, display)
-    }
-    return visualProbe(scene, display, adapter.world.levels)
+    return { scene, display, adapter }
   } finally {
     load.mock.restore()
   }
+}
+
+export async function createClearance({ station, sight, prepareScene } = {}) {
+  const { scene, display, adapter } = await createOfflineScene({ station, sight })
+  if (prepareScene) {
+    scene.updateMatrixWorld(true)
+    prepareScene(scene, display)
+  }
+  return visualProbe(scene, display, adapter.world.levels)
 }
 
 // For round columns the corners of the local bounding box are empty.

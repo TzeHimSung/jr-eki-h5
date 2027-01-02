@@ -26,6 +26,8 @@ import { furniture } from '../districts/south/sunLayout.ts'
 import { atriumFlights, umekita } from '../layout.ts'
 import { platformAt, platforms } from '../rail/railProfiles.ts'
 import {
+  fillDirection,
+  indoorKey,
   isUmekitaLighting,
   laboPoint,
   lampHeightLimit,
@@ -1134,16 +1136,17 @@ function stationEnvironment() {
   return env
 }
 
-export function light(scene: T.Scene, viewport?: RenderSettings) {
+export function light(scene: T.Scene, viewport?: RenderSettings, bakedKey?: readonly [number, number, number]) {
   const initial = resolveLightingZone(start, false)
   const fog = new T.FogExp2(initial.fogColor, initial.fogDensity)
   scene.fog = fog
   const hemi = new T.HemisphereLight(...initial.hemi)
   const sun = new T.DirectionalLight(...initial.sun)
-  sun.position.set(-86, 60, -43)
+  if (bakedKey) sun.position.set(...bakedKey)
+  else sun.position.set(-86, 60, -43)
   const fill = new T.DirectionalLight(...initial.fill)
-  fill.position.set(34, 68, 57)
-  sun.castShadow = true
+  fill.position.set(...fillDirection)
+  sun.castShadow = !bakedKey
   sun.shadow.mapSize.set(4096, 4096)
   Object.assign(sun.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 0.3, far: 95 })
   sun.shadow.camera.updateProjectionMatrix()
@@ -1193,8 +1196,9 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
   let prev: number | undefined
   let shelter = 1, height = initial.pointHeight, power = initial.point[2]
   const lightOffset = new T.Vector3(), right = new T.Vector3(), up = new T.Vector3()
+  const indoor = new T.Vector3(...indoorKey)
   return (time: number, p: Pos, inCar = false, exhibit?: ExhibitCue) => {
-    if (viewport) {
+    if (viewport && !bakedKey) {
       const size = viewport.fast ? 1024 : viewport.width * viewport.height > 4_000_000 ? 4096 : 2048
       sun.shadow.mapSize.set(size, size)
       sun.shadow.radius = 2.7 * size / 4096
@@ -1219,24 +1223,27 @@ export function light(scene: T.Scene, viewport?: RenderSettings) {
     height = T.MathUtils.lerp(height, zone.pointHeight, blend)
     accents(time, dt, p, inCar, exhibit)
 
-    // Snap in light space using the actual texel size, including on stairs.
-    const cover = zone.id === 'outdoorDusk' ? 0 : 1
-    shelter = T.MathUtils.lerp(shelter, cover, blend)
-    if (Math.abs(cover - shelter) < 1e-4) shelter = cover
-    lightOffset.set(-19 + shelter * 11, 26, -14 + shelter * 7)
-    right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
-    up.crossVectors(lightOffset, right).normalize()
-    const centre = sun.target.position.set(p.x, p.y, p.z)
-    const pitch = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x
-    const u = centre.dot(right), v = centre.dot(up)
-    centre.addScaledVector(right, Math.round(u / pitch) * pitch - u)
-    centre.addScaledVector(up, Math.round(v / pitch) * pitch - v)
-    sun.position.copy(centre).add(lightOffset)
-    const near = 1 + shelter * 22.9
-    if (sun.shadow.camera.near !== near) {
-      sun.shadow.camera.near = near
-      sun.shadow.camera.far = 95 - shelter * 45
-      sun.shadow.camera.updateProjectionMatrix()
+    // A baked direction stays registered to the atlas. Real-time maps still
+    // follow the visitor, snapping in light space at the actual texel size.
+    if (!bakedKey) {
+      const cover = zone.id === 'outdoorDusk' ? 0 : 1
+      shelter = T.MathUtils.lerp(shelter, cover, blend)
+      if (Math.abs(cover - shelter) < 1e-4) shelter = cover
+      lightOffset.set(-19, 26, -14).lerp(indoor, shelter)
+      right.crossVectors(sun.shadow.camera.up, lightOffset).normalize()
+      up.crossVectors(lightOffset, right).normalize()
+      const centre = sun.target.position.set(p.x, p.y, p.z)
+      const pitch = (sun.shadow.camera.right - sun.shadow.camera.left) / sun.shadow.mapSize.x
+      const u = centre.dot(right), v = centre.dot(up)
+      centre.addScaledVector(right, Math.round(u / pitch) * pitch - u)
+      centre.addScaledVector(up, Math.round(v / pitch) * pitch - v)
+      sun.position.copy(centre).add(lightOffset)
+      const near = 1 + shelter * 22.9
+      if (sun.shadow.camera.near !== near) {
+        sun.shadow.camera.near = near
+        sun.shadow.camera.far = 95 - shelter * 45
+        sun.shadow.camera.updateProjectionMatrix()
+      }
     }
     // Four active local pools. Blend away the trailing edge before changing
     // the grid cell, instead of creating a light for every luminaire.

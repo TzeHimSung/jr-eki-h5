@@ -33,6 +33,7 @@ export async function buildScene(
   districtData: Promise<readonly [UrbanData | undefined, CityAssets]>,
   enqueueShaders: () => void,
   boards: BoardRequest<OsakaBoardFace>,
+  bakedKey?: readonly [number, number, number],
 ) {
   signal.addEventListener(
     'abort',
@@ -42,7 +43,7 @@ export async function buildScene(
     { once: true },
   )
   preparePosters()
-  const illuminate = light(scene, display)
+  const illuminate = light(scene, display, bakedKey)
   const lift = stationLifts(scene)
   scene.traverse((o) => {
     if (o.type === 'HemisphereLight' || o.type === 'DirectionalLight') o.layers.enable(cabinLayer)
@@ -93,8 +94,8 @@ export async function buildScene(
 }
 
 export const osakaDeviceHooks: DeviceHooks<BakedCity, UrbanData, OsakaBoardFace, CityAssets['maps']> = {
-  buildScene: ({ scene, textures, display, signal, district: districtData, enqueueShaders, boards }) =>
-    buildScene(scene, textures, display, signal, districtData, enqueueShaders, boards),
+  buildScene: ({ scene, textures, display, signal, district: districtData, enqueueShaders, boards, bakedKey }) =>
+    buildScene(scene, textures, display, signal, districtData, enqueueShaders, boards, bakedKey),
   inspectStation(scene, gl, { w, h }) {
     const herbis = scene.getObjectByName('HERBIS transfer cabin')?.visible
     let cabinColors = 0
