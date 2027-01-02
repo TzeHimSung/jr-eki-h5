@@ -183,6 +183,28 @@ npm run survey -- atrium bridge bridge-esc-3f platform-8-rope
 - [运行时](../src/core/bakedLight.ts)在第一次着色器预热前加载并校验 gzip 文件。部署时原样分发 `.gi`，不要将内部压缩标记为 HTTP `Content-Encoding`。文件缺失、损坏或纹理上限不足时保留实时投影。在接收阴影的不透明标准材质中，按世界坐标查询高度并过滤四个深度比较结果，单独加入漫反射间接光。原有接触阴影、环境光遮蔽、反射和 SSGI 开关仍有效。退出时恢复原有材质回调并释放三张贴图。
 - [WebGL 像素测试](../tests/e2e/baked-light.mjs)只在离线场景放一面红墙，检查投影、红色反弹、楼层隔离和退出恢复。4K 巡检输出分别在 `.cache/survey-baked/` 和 `.cache/survey/`。对比时保持分辨率、人群距离、相机与后处理一致。
 
+## WebGPU 静态不透明场景回放
+
+[采集脚本](../tools/webgpu/capture.mjs)单独构建诊断版，从选站页勾选烘焙光照，进入中庭广场、搜索连络桥口、按导航行走并退站。每隔约 1.5 秒采样，核对提交面数与调用数。[打包脚本](../tools/webgpu/pack.mjs)解码游戏使用的同一份光照图集，记录 SHA-256 并保存回放输入。改动布局后先运行 `npm run bake`，只改灯光时运行 `npm run bake:gi`，然后重新采集。使用仓库自带图集可以直接执行以下命令。
+
+```sh
+npm run webgpu:prepare -- --station osaka
+npm run webgpu:replay -- --station osaka --smoke
+npm run webgpu:replay -- --station osaka --shots
+npm run webgpu:replay -- --station osaka --edge --4k
+```
+
+使用 Node.js 24 与硬件加速的 Chrome。回放需要支持反向深度采集、WebGPU、`timestamp-query`、`indirect-first-instance` 和 BC7 纹理。当前工具适配大阪的灯光、四套 2K BC7 材质和 16:9 画幅。`--smoke` 只测首个机位，`--shots` 另存部分 PNG，`--edge` 需要本机 Edge，`--4k` 用同一组机位重新光栅化至 3840 × 2160。原始输入与汇总 CSV、JSON 位于 `.cache/webgpu/<站点>/`，约需 3 GiB 空间。重新采集会覆盖旧输入。
+
+[回放器](../tools/webgpu/bench.js)在每个机位先检查像素，再预热两轮、交错计时八轮。先取每机位中位数，再对机位等权平均。GPU 时间从首个通道开始到色调映射结束，包含通道间隙。
+
+- `direct` 保留游戏原有批次裁剪，对所有可回放实例上色。
+- `frustum` 在 GPU 上对每个实例的世界包围盒做视锥测试，按原批次稳定压缩存活实例，再间接绘制。
+- `hiz` 预绘至少两边不小于 1.5 米的实心盒体正面。反向深度连续取三次 4×4 最小值，只在整个投影包围盒被挡住时剔除。正式着色前清空深度，预绘物仍上色，统计包含预绘成本。
+- `unlitgi` 在直接绘制的基础上关闭烘焙间接光、环境遮挡和静态阴影，用于检查光照是否生效。
+
+两种裁剪模式若改变深度、线性 HDR 或输出 sRGB 字节，命令会失败。对照限于同一 WebGPU 路径。透明件、已识别的动态件与特殊材质未纳入，部分合批对象只保留瞬时快照。地坪、环境反射和标牌有简化。回放不计游戏更新、资源上传、CPU 提交、比对及呈现，无法直接换算为整站帧率。游戏仍用 WebGL2 渲染场景。
+
 ## 导航烘焙
 
 改动楼板、步道、开口、实体边界、检票线、换层连接或城市几何输入后，先执行 `npm run bake`（指定其他站点可传 `-- --station <id>`）。仅改颜色、说明或视角通常不需要。以 [bake.mjs](../tools/bake.mjs) 与 [大阪工具适配器](../src/stations/osaka/tools.ts) 的读写为准：
