@@ -5,13 +5,17 @@ import {
   glass,
   glow,
   label,
+  onResetArt,
   solid,
   steel,
   steelGray,
   warm,
 } from '../../../../core/art.ts'
 import { doubleBanner, signMaterial, umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
-import { drawPortalThreshold } from '../../station/portalKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import {
   approachPosts,
@@ -32,7 +36,9 @@ import { greeneryKit } from './parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import {
   GFO_ENVELOPE_TOP,
+  GFO_LIFT_SHAFTS,
   GFO_NORTH_SPANDREL_LEVELS,
+  GFO_SLAB_METRICS,
   GFO_SOUTH_SPANDREL_LEVELS,
   GFO_TOWER_COLLARS,
   NORTH_TOWER_B_RING,
@@ -40,14 +46,11 @@ import {
   SOUTH_SOZO_SLOT,
   SOUTH_TOWER_A_RING,
 } from './gfoCoreLayout.ts'
-import { gfoSouth2fSoffitCuts, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
-import { gfoNorth2fSoffitCuts } from './gfoNorthMidLayout.ts'
+import { GFO_IC_1F_ZONE_BOX } from './gfoInterContinentalLayout.ts'
+import { GFO_SOUTH_MID_ESCALATORS, gfoSouth6fOverlookFacadeEdges } from './gfoSouthMidLayout.ts'
+import { GFO_NORTH_MID_ESCALATORS } from './gfoNorthMidLayout.ts'
 import { gfoNorth6fWindowEdges, gfoNorth9fTowerBCollarMinY } from './gfoNorthTopLayout.ts'
-import {
-  boxToRingUV,
-  GFO_SOUTH_TOP_ESCALATORS,
-  gfoSouth9fTowerACollarMinY,
-} from './gfoSouthTopLayout.ts'
+import { boxToRingUV, gfoSouth9fTowerACollarMinY } from './gfoSouthTopLayout.ts'
 import { glazedStrip, wallRuns } from '../interiors/office.ts'
 import { showcases } from '../interiors/showcases.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
@@ -56,7 +59,16 @@ const fin = 0x303236,
   lip = 0xb2b0a4,
   pearl = 0xe8e7de
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 28)
-const ivory = new T.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.57, side: T.DoubleSide })
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(g: G): G {
+  ownedGeos.push(g)
+  return g
+}
+onResetArt(() => {
+  for (const g of ownedGeos) g.dispose()
+  ownedGeos.length = 0
+})
+const ivory = new T.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.57, side: T.FrontSide })
 ivory.customProgramCacheKey = () => 'grand-front-ivory-panels'
 ivory.onBeforeCompile = (shader) => {
   shader.vertexShader =
@@ -79,18 +91,34 @@ ivory.onBeforeCompile = (shader) => {
   `,
     )
 }
-function floorBand(b: Batch, outline: Point[], hole: Point[], y: number, extraHoles: readonly Point[][] = []) {
-  const path = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
+function makeDownShape(
+  outline: readonly Point[],
+  holes: readonly (readonly Point[])[],
+  tileMeters = 0,
+): T.ShapeGeometry {
+  const path = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, z))
   const shape = new T.Shape(path(outline))
-  for (const h of [hole, ...extraHoles]) if (h.length) shape.holes.push(new T.Path(path(h)))
-  b.block(0, y - 0.43, 0, 1, 1, 1, pearl, ivory, 0, -Math.PI / 2, 0, new T.ShapeGeometry(shape))
+  for (const h of holes) if (h.length) shape.holes.push(new T.Path(path(h)))
+  const geo = trackGeo(new T.ShapeGeometry(shape))
+  if (tileMeters > 0) {
+    const uv = geo.getAttribute('uv') as T.BufferAttribute
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / tileMeters, uv.getY(i) / tileMeters)
+    uv.needsUpdate = true
+  }
+  return geo
+}
+function floorBand(b: Batch, outline: Point[], hole: Point[], y: number, extraHoles: readonly Point[][] = []) {
+  const holes = [hole, ...extraHoles].filter((h) => h.length > 0)
+  b.block(0, y - 0.43, 0, 1, 1, 1, pearl, ivory, 0, Math.PI / 2, 0, makeDownShape(outline, holes))
 }
 function galleryEdge(b: Batch, hole: Point[], y: number, trim: number) {
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   wallRuns(hole, (x, z, angle, len) => {
-    b.block(x, y - 0.4, z, len + 0.04, 0.79, 0.28, trim, solid, angle)
+    b.block(x, y - 0.4, z, len + 0.04, 0.79, 0.28, trim, plaster, angle)
     b.block(x, y - 0.12, z, len + 0.04, 0.058, 0.337, 0xeec98b, glow, angle)
     b.block(x, y - 0.76, z, len + 0.04, 0.062, 0.32, 0x464542, steel, angle)
-    b.block(x, y + 0.61, z, len, 1.06, 0.048, 0x99c1ca, glass, angle)
+    b.block(x, y + 0.61, z, len, 1.06, 0.048, ARCH_GLASS_COLOR, pane, angle)
     b.block(x, y + 1.16, z, len + 0.036, 0.094, 0.082, 0x545553, steel, angle)
     const n = Math.round(len / 1.64)
     for (let i = 0; i < n; i++) {
@@ -104,7 +132,11 @@ function roofDeck(b: Batch, outline: readonly Point[], hole: readonly Point[], y
   const path = (ring: readonly Point[]) => ring.map(([x, z]) => new T.Vector2(x, -z))
   const shape = new T.Shape(path(outline))
   if (hole.length) shape.holes.push(new T.Path(path(hole)))
-  b.block(0, y, 0, 1, 1, 1, color, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(shape))
+  const geo = trackGeo(new T.ShapeGeometry(shape))
+  const uv = geo.getAttribute('uv') as T.BufferAttribute
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 3.0, uv.getY(i) / 3.0)
+  uv.needsUpdate = true
+  b.block(0, y, 0, 1, 1, 1, color, jrPbr().flamedGranite, 0, -Math.PI / 2, 0, geo)
 }
 
 function envelope(g: T.Group, site: Site, panes: T.Material) {
@@ -113,7 +145,8 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     // Cap both South & North podium curtain walls at the 9F Open-Sky Terrace Garden deck
     // (y = 33.0) so North 9F West Terrace views of Umeda Sky Building & Grand Green stay open!
     top = north ? 33.0 : GFO_ENVELOPE_TOP.south,
-    spandrels = north ? GFO_NORTH_SPANDREL_LEVELS : GFO_SOUTH_SPANDREL_LEVELS
+    spandrels = north ? GFO_NORTH_SPANDREL_LEVELS : GFO_SOUTH_SPANDREL_LEVELS,
+    paneGlass = archGlass()
   const portalExtSign = umedaFaceMaterial(
     {
       jp: 'GRAND FRONT OSAKA',
@@ -149,7 +182,7 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
       b.block(X, h, Z, W, H, D, color, m, yaw)
     }
     if (!open) {
-      segment(0, 0, y + 2.86, w, 5.65, 0.055, 0x7b9eaa, glass)
+      segment(0, 0, y + 2.86, w, 5.65, 0.055, ARCH_GLASS_COLOR, paneGlass)
       for (const h of [0.13, 1.29, 4.35, 5.4]) segment(0, 0, y + h, w, 0.093, 0.174, fin, steel)
       for (let j = -w / 2 + 0.07; j < w / 2; j += 1.64) segment(j, 0, y + 2.76, 0.112, 5.6, 0.124, fin, steel)
     } else {
@@ -194,8 +227,14 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
         b.wall(ix, y + 5.09, iz, 4.6, 0.44, yaw + Math.PI, portalIntSign)
       }
     }
-    segment(0, 0, y + 5.73, w + 0.16, 0.53, 0.43, fin, steel)
-    segment(0, 0, y + 5.42, w + 0.068, 0.073, 0.46, warm, glow)
+    // Slab-aligned curtain spandrels sealing 1F ceiling (5.32..6.00) & 2F ceiling (11.47..12.02)
+    if (y === 0) {
+      segment(0, 0, 5.66, w + 0.16, 0.68, 0.45, fin, steel)
+      segment(0, 0.28, 5.38, w + 0.068, 0.068, 0.12, warm, glow)
+    } else {
+      segment(0, 0, 11.745, w + 0.16, 0.55, 0.51, fin, steel)
+      segment(0, 0.32, 11.46, w + 0.11, 0.068, 0.14, 0xffe5b8, glow)
+    }
     if (y === 0) continue
     const n = Math.max(1, Math.ceil(w / 19))
     // South 6F NW Observation Lounge & North 6F UMEKITA FLOOR West Window Area:
@@ -219,7 +258,7 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
       const [a, c] = at(((j + 0.5) / n - 0.5) * w, -0.71)
       for (const [y0, y1] of bands) b.wall(a, (y0 + y1) / 2, c, w / n + 0.045, y1 - y0, yaw, panes)
     }
-    segment(0, 0, (top + 12) / 2, w + 0.042, top - 12, 0.08, 0x82a4bf, glass)
+    segment(0, 0, (top + 12) / 2, w + 0.042, top - 12, 0.08, 0x8da0ad, glass)
     // Closely spaced vertical fins follow the curved Umekita elevation.
     const bays = Math.max(1, Math.round(w / (north ? 1.61 : 1.17)))
     for (let j = 0; j < bays; j++) {
@@ -237,12 +276,14 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
       if (j % 3 === 0) segment(u, 0.577, (top + 12) / 2, 0.079, top - 12, 0.067, 0xab997c, steel)
     }
     for (const h of spandrels) {
-      if (h >= top - 0.05) continue
-      segment(0, 0, h, w + 0.16, 0.28, 0.51, fin, steel)
-      segment(0, 0.32, h - 0.147, w + 0.11, 0.068, 0.14, 0xffe5b8, glow)
+      if (h <= 12.05 || h >= top - 0.05) continue
+      // 0.55 m spandrel aligned to real floor slab & ceiling plenum ([h - 0.53, h + 0.02])
+      segment(0, 0, h - 0.255, w + 0.16, 0.55, 0.51, fin, steel)
+      segment(0, 0.32, h - 0.54, w + 0.11, 0.068, 0.14, 0xffe5b8, glow)
     }
-    segment(0, 0, top, w + 0.24, 0.48, 1.43, lip, steel)
-    segment(0, 0.74, top - 0.1, w + 0.22, 0.14, 0.082, 0xffd58a, glow)
+    // Roof cornice spandrel seals 8F ceiling (32.58) cleanly up to 9F terrace curb (33.125)
+    segment(0, 0, top - 0.15, w + 0.24, 0.55, 1.43, lip, steel)
+    segment(0, 0.74, top - 0.2, w + 0.22, 0.14, 0.082, 0xffd58a, glow)
   }
   // Glaze the eastern stretch of Grand Front South 2F south facade (east of the trimmed
   // straight connecting deck at x = 13.9, u = 13.6..33.4) matching envelope() mullions.
@@ -250,21 +291,18 @@ function envelope(g: T.Group, site: Site, panes: T.Material) {
     const { u0, u1, v } = southEastGlaze
     const gw = u1 - u0,
       cx = (u0 + u1) / 2
-    b.block(cx, 8.86, v, gw, 5.65, 0.055, 0x7b9eaa, glass)
+    b.block(cx, 8.86, v, gw, 5.65, 0.055, ARCH_GLASS_COLOR, paneGlass)
     for (const h of [0.13, 1.29, 4.35, 5.4]) b.block(cx, 6 + h, v, gw, 0.093, 0.174, fin, steel)
     for (let j = u0 + 0.07; j < u1; j += 1.64) b.block(j, 8.76, v, 0.112, 5.6, 0.124, fin, steel)
     b.block(u0 + 0.11, 8.87, v, 0.21, 5.73, 0.23, fin, steel)
   }
-  // Clean architectural podium roof deck beneath Tower A (South 9F level y=33.0) so high
-  // skyline viewpoints (Granvia 19F / INOGATE / Grand Green) never look into a hollow shell;
-  // punched cleanly over the 8F->9F escalator well so the camera never clips riding to 9F!
-  if (!north) roofDeck(b, southEdge, boxToRingUV(GFO_SOUTH_TOP_ESCALATORS[2].well, 0.18), 32.92, 0x52565a)
   b.finish()
 }
 
 type TowerShellOpts = {
   panes?: T.Material
   glassColor: number
+  glassMat?: T.Material
   mullionColor: number
   mullionSpacing: number
   mullionWidth: number
@@ -298,7 +336,7 @@ function buildTowerCollar(
       }
     }
     const [gx, gz] = at(0, -0.035)
-    b.block(gx, yMid, gz, len + 0.02, h - 0.04, 0.045, opts.glassColor, glass, angle)
+    b.block(gx, yMid, gz, len + 0.02, h - 0.04, 0.045, opts.glassColor, opts.glassMat ?? glass, angle)
     const bays = Math.max(1, Math.round(len / opts.mullionSpacing))
     for (let i = 0; i <= bays; i++) {
       const [mx, mz] = at(len * (i / bays - 0.5), 0.02)
@@ -380,10 +418,11 @@ function towersBCCollars(g: T.Group) {
   })
   // Clean exterior base slab underside at y = 75.78 beneath future InterContinental 20F floor (y = 76.0)
   roofDeck(b, NORTH_TOWER_C_RING, [], 75.78, 0x4a423b)
-  // Tower C 20F Sky Lobby panoramic exterior curtain wall (y = 76.0..82.05) — translucent glazing only
-  // (ZERO opaque panes blocking the 20F sky lobby panorama!) locking onto PLATEAU 99632e72 at y = 82.0.
+  // Tower C 20F Sky Lobby panoramic exterior curtain wall (y = 76.0..82.05) — desaturated low-iron
+  // architectural glazing only (ZERO opaque panes blocking the 20F sky lobby panorama!).
   buildTowerCollar(b, NORTH_TOWER_C_RING, towerCSkyLobby.y0 + 0.02, towerCSkyLobby.y1 - 0.08, {
-    glassColor: 0x8eb8ca,
+    glassColor: ARCH_GLASS_COLOR,
+    glassMat: archGlass(),
     mullionColor: 0x3a322c,
     mullionSpacing: 2.6,
     mullionWidth: 0.1,
@@ -399,18 +438,105 @@ function towersBCCollars(g: T.Group) {
 
 function promenade(g: T.Group) {
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   const slot: Point[] = SOUTH_SOZO_SLOT.map(([x, z]) => [x, z])
-  // Temporary clean 2F interior ceiling cap outside Sozo-no-michi (y = 11.55,
-  // cleanly above Apple Umeda 11.16 and below future 3F = 12.0). The 2F -> 3F
-  // Wishbone escalator well is punched through so the flight never clips the soffit.
-  floorBand(b, southEdge, slot, 11.98, gfoSouth2fSoffitCuts)
+
+  // Complete South 1F suspended ceiling at GFO_SLAB_METRICS['1F'].ceilingY (5.32 m),
+  // punched cleanly over both 1F->2F stair/escalator wells and both South lift shafts.
+  const south1fWells = [
+    { u0: -12.67, u1: -7.73, v0: -34.2, v1: -21.8 },
+    { u0: -31.99, u1: -28.01, v0: -96.2, v1: -83.8 },
+  ] as const
+  const south1fHoles: Point[][] = [
+    ...south1fWells.map((w) => boxToRingUV(w, 0)),
+    boxToRingUV(GFO_LIFT_SHAFTS.grandFrontSouthLift.shaftBox, 0.02),
+    boxToRingUV(GFO_LIFT_SHAFTS.gfoSouthEastLift.shaftBox, 0.02),
+  ]
+  const ceil1fY = GFO_SLAB_METRICS['1F'].ceilingY! // 5.32
+  b.block(
+    0,
+    ceil1fY,
+    0,
+    1,
+    1,
+    1,
+    0xf4f0e8,
+    plaster,
+    0,
+    Math.PI / 2,
+    0,
+    makeDownShape(southEdge, south1fHoles, 2.4),
+  )
+  for (const well of south1fWells) {
+    addWellCollar(b, {
+      x0: well.u0,
+      x1: well.u1,
+      z0: well.v0,
+      z1: well.v1,
+      yLo: ceil1fY - 0.01,
+      yHi: 5.99,
+      thickness: 0.12,
+      outset: 0.02,
+      wallColor: 0xf0ece2,
+      trimColor: 0x8e724a,
+      wallMaterial: plaster,
+      trimMaterial: pbr.brushedBronze,
+    })
+  }
+
+  // Clean 2F interior ceiling cap outside Sozo-no-michi (y = 11.55,
+  // cleanly above Apple Umeda 11.16 and below 3F = 12.0). The 2F -> 3F
+  // escalator well hole matches 3F floorHoles (pad = 0.02) and is lined with a full well collar.
+  const southEsc2to3 = GFO_SOUTH_MID_ESCALATORS[0].well
+  floorBand(b, southEdge, slot, 11.98, [boxToRingUV(southEsc2to3, 0.02)])
+  addWellCollar(b, {
+    x0: southEsc2to3.u0 - 0.02,
+    x1: southEsc2to3.u1 + 0.02,
+    z0: southEsc2to3.v0 - 0.02,
+    z1: southEsc2to3.v1 + 0.02,
+    yLo: 11.54,
+    yHi: 12.01,
+    thickness: 0.12,
+    outset: 0.02,
+    wallColor: 0xf0ece2,
+    trimColor: 0x8e724a,
+    wallMaterial: plaster,
+    trimMaterial: pbr.brushedBronze,
+  })
+  // Upper plenum bulkhead sealing Apple Umeda 2F roof rim (11.238) cleanly to South 2F ceiling (11.55)
+  // while preserving Apple's curved front corners (u in [4.3, 31.3], v in [-27.2, 7.8], r = 2.6).
+  const appleBulkY = 11.395
+  const appleBulkH = 0.31
+  b.block(17.8, appleBulkY, 7.72, 21.8, appleBulkH, 0.16, 0xf2eee6, plaster)
+  b.block(17.8, appleBulkY, -27.12, 27.0, appleBulkH, 0.16, 0xf2eee6, plaster)
+  b.block(4.38, appleBulkY, -11.0, 0.16, appleBulkH, 32.4, 0xf2eee6, plaster)
+  b.block(31.22, appleBulkY, -11.0, 0.16, appleBulkH, 32.4, 0xf2eee6, plaster)
+  for (const sgn of [-1, 1]) {
+    const cx = 17.8 + sgn * (13.5 - 2.6)
+    const cz = 7.8 - 2.6
+    const segs = 8
+    const r = 2.52
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * (Math.PI / 2)
+      const a1 = ((i + 1) / segs) * (Math.PI / 2)
+      const p0u = cx + sgn * Math.cos(a0) * r
+      const p0v = cz + Math.sin(a0) * r
+      const p1u = cx + sgn * Math.cos(a1) * r
+      const p1v = cz + Math.sin(a1) * r
+      const segLen = Math.hypot(p1u - p0u, p1v - p0v)
+      const yaw = Math.atan2(p0v - p1v, p1u - p0u)
+      b.block((p0u + p1u) * 0.5, appleBulkY, (p0v + p1v) * 0.5, segLen + 0.03, appleBulkH, 0.16, 0xf2eee6, plaster, yaw)
+    }
+  }
+
   // Continuous recessed ceiling cove bulkheads sealing the 23 cm step between the
   // ivory 2F ceiling (y=11.55 at x=-5.77/+4.16) and the recessed timber soffit (y=11.44).
   for (const bx of [-5.66, 4.06]) {
-    b.block(bx, 11.46, -51.58, 0.46, 0.24, 104.85, pearl, solid)
+    b.block(bx, 11.46, -51.58, 0.46, 0.24, 104.85, pearl, plaster)
   }
   // Authentic double-height Sozo-no-michi 2F coffered timber & brass soffit cleanly at
-  // y = 11.44 (below future 3F = 12.0; dummy upper floorBands & mid-air 15.89/23.94 slats removed).
+  // y = 11.44 (below 3F = 12.0; upgraded from bare solid to walnut PBR wood coffers).
   for (let i = 0; i < 41; i++) {
     const z = -1.36 - 2.51 * i
     const lit = i % 14 === 10 || i % 14 === 11
@@ -422,8 +548,8 @@ function promenade(g: T.Group) {
         1.896,
         0.12,
         2.495,
-        lit ? 0xfffbdd : k % 2 ? 0x5f4d3e : 0x554231,
-        lit ? glow : solid,
+        lit ? 0xfffbdd : k % 2 ? 0xd8c6b0 : 0xc6ae94,
+        lit ? glow : pbr.walnut,
       )
       b.block(-1.71 + k * 1.91, 11.35, z, 0.047, 0.042, 2.51, brass, steel)
     }
@@ -492,11 +618,84 @@ const brass = 0xab8354
 
 function knowledge(g: T.Group) {
   const b = new Batch(g)
-  // Real 2F atrium balustrade (y=6) + temporary 2F ceiling / 3F underside cap (y=11.57,
-  // cleanly above MUJI 2F 11.21) & terracotta 3F atrium rim (dummy 16.55..30.2 floors and
-  // 8 fake diagonal escalator blocks removed for Phases 3–4 walkable galleries).
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+
+  // Complete North 1F suspended ceiling at GFO_SLAB_METRICS['1F'].ceilingY (5.32 m),
+  // punched cleanly over atriumEdge, both 1F->2F escalator wells, both North lift shafts,
+  // and GFO_IC_1F_ZONE_BOX (so InterContinental 1F's 5.26 soffit + 5.38 oval skylight stay 100% clear!).
+  const north1fWells = [
+    { u0: 12.92, u1: 18.28, v0: -109.2, v1: -96.8 },
+    { u0: -34.48, u1: -29.52, v0: -94.2, v1: -81.8 },
+  ] as const
+  const north1fHoles: Point[][] = [
+    atriumEdge,
+    ...north1fWells.map((w) => boxToRingUV(w, 0)),
+    boxToRingUV(GFO_LIFT_SHAFTS.grandFrontNorthLift.shaftBox, 0.02),
+    boxToRingUV(GFO_LIFT_SHAFTS.gfoNorthWestLift.shaftBox, 0.02),
+    boxToRingUV(GFO_IC_1F_ZONE_BOX, 0),
+  ]
+  const ceil1fY = GFO_SLAB_METRICS['1F'].ceilingY! // 5.32
+  b.block(
+    0,
+    ceil1fY,
+    0,
+    1,
+    1,
+    1,
+    0xf4f0e8,
+    plaster,
+    0,
+    Math.PI / 2,
+    0,
+    makeDownShape(northEdge, north1fHoles, 2.4),
+  )
+  for (const well of north1fWells) {
+    addWellCollar(b, {
+      x0: well.u0,
+      x1: well.u1,
+      z0: well.v0,
+      z1: well.v1,
+      yLo: ceil1fY - 0.01,
+      yHi: 5.99,
+      thickness: 0.12,
+      outset: 0.02,
+      wallColor: 0xf0ece2,
+      trimColor: 0x8e724a,
+      wallMaterial: plaster,
+      trimMaterial: pbr.brushedBronze,
+    })
+  }
+
+  // Real 2F atrium balustrade (y=6) + 2F ceiling / 3F underside cap (y=11.57,
+  // cleanly above MUJI 2F 11.21) & terracotta 3F atrium rim; 2F->3F escalator well
+  // cutout matches 3F floorHoles (pad = 0.02) and carries a full 4-sided well collar.
+  const northEsc2to3 = GFO_NORTH_MID_ESCALATORS[0].well
   galleryEdge(b, atriumEdge, 6, 0x343637)
-  floorBand(b, northEdge, atriumEdge, 12, gfoNorth2fSoffitCuts)
+  floorBand(b, northEdge, atriumEdge, 12, [boxToRingUV(northEsc2to3, 0.02)])
+  addWellCollar(b, {
+    x0: northEsc2to3.u0 - 0.02,
+    x1: northEsc2to3.u1 + 0.02,
+    z0: northEsc2to3.v0 - 0.02,
+    z1: northEsc2to3.v1 + 0.02,
+    yLo: 11.56,
+    yHi: 12.01,
+    thickness: 0.12,
+    outset: 0.02,
+    wallColor: 0xf0ece2,
+    trimColor: 0x8e724a,
+    wallMaterial: plaster,
+    trimMaterial: pbr.brushedBronze,
+  })
+  // Upper plenum bulkhead sealing MUJI 2F roof rim (11.238) cleanly to North 2F ceiling (11.57)
+  // (u in [-43.5, -5.5], v in [-46.3, -5.3]; stays strictly >= 11.24 > MUJI vertical ray 11.21!)
+  const mujiBulkY = 11.405
+  const mujiBulkH = 0.33
+  b.block(-5.58, mujiBulkY, -25.8, 0.16, mujiBulkH, 41.0, 0xf2eee6, plaster)
+  b.block(-43.42, mujiBulkY, -25.8, 0.16, mujiBulkH, 41.0, 0xf2eee6, plaster)
+  b.block(-24.5, mujiBulkY, -5.38, 37.68, mujiBulkH, 0.16, 0xf2eee6, plaster)
+  b.block(-24.5, mujiBulkY, -46.22, 37.68, mujiBulkH, 0.16, 0xf2eee6, plaster)
+
   galleryEdge(b, atriumEdge, 12, 0x904035)
   for (const [x, z] of [
     [-26, -108],
@@ -504,17 +703,15 @@ function knowledge(g: T.Group) {
     [8, -78],
     [8, -104],
   ]) {
-    // Cap Knowledge Plaza drum columns cleanly beneath the y = 32.92 North 9F roof deck
+    // Cap Knowledge Plaza drum columns cleanly beneath the North 9F slab (y = 32.88)
     // so zero black cylinders protrude through the open-sky 9F Terrace Garden!
     b.block(x, 16.44, z, 1.6, 32.88, 1.6, 0x3f3c3b, steel, 0, 0, 0, drum)
     for (let j = 0; j < 14; j++)
       b.block(x, 1.12 + 2.31 * j, z, 1.634, 0.052, 1.634, 0x635c54, steel, 0, 0, 0, drum)
     contact(b, x, 0, z, 3.8, 3.8)
   }
-  // Clean podium roof deck beneath North 9F Open-Sky Terrace Garden (y = 32.92, punched
-  // cleanly over atriumEdge) + glazed 35m Knowledge Plaza skylight dome!
-  roofDeck(b, northEdge, atriumEdge, 32.92, 0x52565a)
-  b.block(-8, 35, -95, 31.31, 0.093, 35.61, 0x62798b, glass)
+  // Glazed 35 m Knowledge Plaza skylight dome (redundant 32.92 solid roofDeck removed)
+  b.block(-8, 35, -95, 31.31, 0.093, 35.61, 0x98aab6, archGlass())
   // Clip skylight truss beams cleanly inside the chamfered atriumEdge polygon so beam ends
   // never protrude through the 9F skylight parapet onto the walkable North 9F Terrace Garden.
   for (let j = -7; j <= 7; j++) {
@@ -830,12 +1027,15 @@ function evergreenForestTree(parent: T.Group) {
 function decks(g: T.Group) {
   const b = new Batch(g)
   const plants = greeneryKit(g)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const deckGlass = archGlass()
   // Slim translucent canopy on the approach from the Central North Gate.
   for (const [x, z, yaw, w, len] of [
     [4.7, -129, 0, 4.28, 30.2],
     [51.25, -287.65, -0.391, 9.56, 48.2],
   ]) {
-    b.block(x, 11.32, z, w, 0.13, len, 0xe7e7dc, solid, yaw)
+    b.block(x, 11.32, z, w, 0.13, len, 0xe7e7dc, plaster, yaw)
     for (let k = -2; k <= 2; k++) {
       const [a, c] = localPoint(x, z, yaw, (k * w) / 5, 0)
       b.block(
@@ -846,7 +1046,7 @@ function decks(g: T.Group) {
         0.082,
         len,
         x < 10 ? 0xf6f3e2 : 0x887f73,
-        x < 10 ? solid : steel,
+        x < 10 ? plaster : steel,
         yaw,
       )
       if (k === 0 || (x > 10 && Math.abs(k) === 2))
@@ -856,7 +1056,7 @@ function decks(g: T.Group) {
       const [X, Z] = localPoint(x, z, yaw, w * 0.5 * d, 0)
       b.block(X, 11.16, Z, 0.121, 0.24, len, lip, steel, yaw)
       if (x > 10) {
-        b.block(X, 8.99, Z, 0.063, 4.32, 46.91, 0xd8f5ff, glass, yaw)
+        b.block(X, 8.99, Z, 0.063, 4.32, 46.91, ARCH_GLASS_COLOR, deckGlass, yaw)
       }
       if (x > 10)
         for (let j = 0; j < len; j += 6.3) {
@@ -882,7 +1082,7 @@ function decks(g: T.Group) {
   // Finished architectural 1F underside soffit, edge fascia trim & warm downlights
   // beneath the Grand Front 2F Connecting Deck and West Approach Deck (y = 5.64..5.74,
   // strictly below raw grey y = 5.84 structural slab so 1F visitors never see raw concrete).
-  const deckSoffitShape = new T.Shape(
+  const deckSoffitGeo = makeDownShape(
     [
       [-4.5, -104],
       [13.9, -104],
@@ -890,9 +1090,11 @@ function decks(g: T.Group) {
       [-4.6, -154.9],
       [-5.0, -154.9],
       [-5.0, -144.0],
-    ].map(([x, z]) => new T.Vector2(x, z)),
+    ],
+    [],
+    2.4,
   )
-  b.block(0, 5.72, 0, 1, 1, 1, 0xe6e3d8, solid, 0, Math.PI / 2, 0, new T.ShapeGeometry(deckSoffitShape))
+  b.block(0, 5.72, 0, 1, 1, 1, 0xeae7dc, plaster, 0, Math.PI / 2, 0, deckSoffitGeo)
   // Transverse architectural soffit ribs & warm recessed can downlights under main deck
   for (let z = -106.5; z >= -146.5; z -= 4.0) {
     const x0 = z < -144 ? -5.0 : -4.5 + ((-104 - z) / 40) * -0.5
@@ -927,7 +1129,7 @@ function decks(g: T.Group) {
     const yaw = Math.atan2(dx, dz)
     const mx = (ax + bx) * 0.5,
       mz = (az + bz) * 0.5
-    b.block(mx, 5.73, mz, w, 0.09, len + 0.4, 0xe6e3d8, solid, yaw)
+    b.block(mx, 5.73, mz, w, 0.09, len + 0.4, 0xeae7dc, plaster, yaw)
     for (const side of [-1, 1]) {
       const [fx, fz] = localPoint(mx, mz, yaw, side * (w * 0.5 - 0.12), 0)
       b.block(fx, 5.56, fz, 0.28, 0.58, len + 0.2, 0x665c51, steel, yaw)
@@ -951,7 +1153,7 @@ function decks(g: T.Group) {
     // Integrated warm-ash slatted timber bench attached to the deck-facing side
     b.block(seatX, 6.21, pb.z, 0.5, 0.4, pb.length - 0.08, 0x47423e, steel)
     for (let k = -2; k <= 2; k++) {
-      b.block(seatX + k * 0.095, 6.46, pb.z, 0.082, 0.068, pb.length, 0xb88b5a, solid)
+      b.block(seatX + k * 0.095, 6.46, pb.z, 0.082, 0.068, pb.length, 0xe0c8a4, pbr.warmOak)
     }
     b.block(seatX + faceSign * 0.24, 6.1, pb.z, 0.04, 0.032, pb.length - 0.24, 0xffe2a8, glow)
     contact(b, pb.x, 6.008, pb.z, pb.depth + 0.6, pb.length + 0.6)
@@ -1022,9 +1224,35 @@ export function grandFront(scene: T.Scene) {
   const plazaGroup = add(northWing, 'Knowledge Plaza', -8, -95, 195)
   const animateTree = knowledge(plazaGroup)
   const display = showcases(scene, grandRows, 'Grand Front')
+  const [southEscX, southEscZ] = localPoint(southWing.x, southWing.z, southWing.yaw, -10.2, -51.5)
+  const [northEscX, northEscZ] = localPoint(northWing.x, northWing.z, northWing.yaw, -14.75, -67.5)
   return (p: Pos, time = 0) => {
     display(p)
-    for (const { g, x, z, r } of groups) g.visible = p.y > -1 && Math.hypot(p.x - x, p.z - z) < r
+    const aboveB1Floor = p.y > -5.8
+    const inB1Band = p.y >= -6.5 && !aboveB1Floor
+    const inCellarSkyPit = inB1Band && p.x >= -94 && p.x <= -56 && p.z >= -168 && p.z <= -130
+    const nearSouthWell = inB1Band && Math.hypot(p.x - southEscX, p.z - southEscZ) < 16
+    const nearNorthWell = inB1Band && Math.hypot(p.x - northEscX, p.z - northEscZ) < 15
+    for (const { g, x, z, r } of groups) {
+      if (Math.hypot(p.x - x, p.z - z) >= r) {
+        g.visible = false
+        continue
+      }
+      if (aboveB1Floor) {
+        g.visible = true
+      } else if (
+        inCellarSkyPit &&
+        (g.name === 'Grand Front South' || g.name === 'Grand Front Tower A Collar' || g.name === 'Osaka Station approach')
+      ) {
+        g.visible = true
+      } else if (nearSouthWell && (g.name === 'Grand Front South' || g.name === 'Sozo no Michi')) {
+        g.visible = true
+      } else if (nearNorthWell && (g.name === 'Grand Front North' || g.name === 'Knowledge Plaza')) {
+        g.visible = true
+      } else {
+        g.visible = false
+      }
+    }
     if (plazaGroup.visible) animateTree(time)
   }
 }

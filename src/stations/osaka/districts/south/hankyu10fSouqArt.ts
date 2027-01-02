@@ -1,8 +1,12 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { oscRetailPbr, type OscRetailPbrPalette } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import {
   HANKYU_10F_CEIL_LOCAL_Y,
   HANKYU_10F_Y,
@@ -51,91 +55,36 @@ import {
 const pi = Math.PI
 const halfPi = pi / 2
 
-// Palette calibrated from archived real Hankyu 9F/10F photos
-const ivoryRoof = 0xebe3d4
-const creamPlaster = 0xe6dccb
-const souqCeiling = 0xf2ecdf
-const birchWood = 0xdcb989
-const honeyOak = 0xc59a67
-const walnutWood = 0x4b3526
+// Palette calibrated from archived real Hankyu 9F/10F photos for shared PBR textures
+const ivoryRoof = 0xf2ebde
+const creamPlaster = 0xeae0d0
+const souqCeiling = 0xf6f0e4
+const birchWood = 0xf4e4cc
+const honeyOak = 0xe6cda6
+const walnutWood = 0xe0ccb4
 const darkEspresso = 0x261f1b
-const marbleWhite = 0xf5f2ec
-const marbleWarm = 0xebe5da
-const onyxDark = 0x1b1a1c
+const marbleWhite = 0xf7f4ee
+const marbleWarm = 0xf0eae0
+const onyxDark = 0xd6d6dc
 const champagneGold = 0xc9ae7d
 const brushedBrass = 0xd2b16e
 const darkBronze = 0x3b2c22
+const bronzePbrTint = 0xd4c0a8
 const satinSteel = 0xc6bfb2
-const sandstoneA = 0xa88762
-const sandstoneB = 0xc3a47d
+const sandstoneA = 0xc9a882
+const sandstoneB = 0xdec29c
 const sageSlate = 0x334e54
 const foliageDark = 0x264d2b
 const foliageMid = 0x386a35
 const foliageLight = 0x528842
 
-// Shared architectural materials (non-signage)
-const plasterMat = new T.MeshStandardMaterial({
-  roughness: 0.78,
-  metalness: 0.03,
-  emissive: 0x463f35,
-  emissiveIntensity: 0.28,
-})
-
-const ceilingPlasterMat = new T.MeshStandardMaterial({
-  roughness: 0.82,
-  metalness: 0.02,
-  emissive: 0x4d463c,
-  emissiveIntensity: 0.34,
-  side: T.DoubleSide,
-})
-
-const birchMat = new T.MeshStandardMaterial({
-  roughness: 0.56,
-  metalness: 0.04,
-  emissive: 0x362717,
-  emissiveIntensity: 0.22,
-})
-
-const walnutMat = new T.MeshStandardMaterial({
-  roughness: 0.52,
-  metalness: 0.06,
-  emissive: 0x221710,
-  emissiveIntensity: 0.22,
-})
-
-const marbleMat = new T.MeshStandardMaterial({
-  roughness: 0.26,
-  metalness: 0.08,
-  emissive: 0x4b4640,
-  emissiveIntensity: 0.3,
-})
-
-const onyxMat = new T.MeshStandardMaterial({
-  roughness: 0.24,
-  metalness: 0.28,
-  emissive: 0x19181c,
-  emissiveIntensity: 0.22,
-})
-
-const sandstoneMat = new T.MeshStandardMaterial({
-  roughness: 0.88,
-  metalness: 0.04,
-  emissive: 0x322518,
-  emissiveIntensity: 0.24,
-})
-
-const bronzeMat = new T.MeshStandardMaterial({
-  roughness: 0.34,
-  metalness: 0.72,
-  emissive: 0x241910,
-  emissiveIntensity: 0.22,
-})
-
+// Dedicated FrontSide specialty materials (shared PBR materials resolved per build via Mats10f)
 const trussWhiteMat = new T.MeshStandardMaterial({
   roughness: 0.38,
   metalness: 0.32,
   emissive: 0x44423e,
   emissiveIntensity: 0.34,
+  side: T.FrontSide,
 })
 
 const foliageMat = new T.MeshStandardMaterial({
@@ -143,21 +92,35 @@ const foliageMat = new T.MeshStandardMaterial({
   metalness: 0.02,
   emissive: 0x162b16,
   emissiveIntensity: 0.24,
+  side: T.FrontSide,
 })
 
-const balustradeGlass = glass.clone()
-balustradeGlass.opacity = 0.22
-balustradeGlass.roughness = 0.08
-balustradeGlass.metalness = 0.35
+type Mats10f = {
+  readonly pbr: OscRetailPbrPalette
+  readonly plasterMat: T.Material
+  readonly ceilingPlasterMat: T.Material
+  readonly birchMat: T.Material
+  readonly walnutMat: T.Material
+  readonly marbleMat: T.Material
+  readonly onyxMat: T.Material
+  readonly sandstoneMat: T.Material
+  readonly bronzeMat: T.Material
+  readonly glassMat: T.Material
+}
 
-const showcaseGlass = glass.clone()
-showcaseGlass.opacity = 0.16
-showcaseGlass.roughness = 0.08
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(geo: G): G {
+  ownedGeos.push(geo)
+  return geo
+}
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
 
-const theaterGlass = glass.clone()
-theaterGlass.opacity = 0.28
-theaterGlass.roughness = 0.12
-theaterGlass.metalness = 0.45
+function ensureWinding(pts: T.Vector2[], wantCW: boolean): T.Vector2[] {
+  return T.ShapeUtils.isClockWise(pts) === wantCW ? pts : [...pts].reverse()
+}
 
 // Shared low-poly procedural geometries
 const drumGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
@@ -751,7 +714,8 @@ function jrWindowNightBackdrop(w: number, h: number) {
 // 1. 10F Outer Perimeter Walls (local y = 0 -> 4.85) & Surrounding Ceiling (y = 4.80)
 // ============================================================================
 
-function build10fShellAndCeiling(b: Batch, detail: Batch) {
+function build10fShellAndCeiling(b: Batch, detail: Batch, m: Mats10f) {
+  const { pbr, plasterMat, ceilingPlasterMat, birchMat, marbleMat, glassMat } = m
   const ceilH = HANKYU_10F_CEIL_LOCAL_Y // 4.80
 
   // Outer perimeter walls strictly OUTSIDE hankyuUpperOutlineUV (v_local = -0.16, thickness = 0.24)
@@ -798,7 +762,7 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
       const wSpan = winEnd - winStart
       place(wMid, 0.24, 0.20, wSpan, 0.48, 0.24, marbleWarm, marbleMat)
       place(wMid, 4.62, 0.20, wSpan, 0.44, 0.24, creamPlaster, plasterMat)
-      place(wMid, 2.44, 0.20, wSpan, 3.92, 0.05, 0xb8d4e0, theaterGlass)
+      place(wMid, 2.44, 0.20, wSpan, 3.92, 0.05, ARCH_GLASS_COLOR, glassMat)
       const [bx, bz] = localPoint(cx, cz, yaw, wMid, 0.46)
       b.wall(bx, 2.44, bz, wSpan, 3.96, yaw + pi, jrWindowNightBackdrop(wSpan, 3.96))
       const mullions = Math.ceil(wSpan / 2.3)
@@ -832,31 +796,32 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
     }
   })
 
-  // Seamless airtight 10F surrounding ceiling at local y = 4.80 (world y = 43.80)
+  // Seamless airtight downward-facing FrontSide 10F surrounding ceiling at local y = 4.80 (world y = 43.80)
   // Exact 15-vertex polygon with HANKYU_ATRIUM_VOID_UV and HANKYU_10F_CEIL_CUTS_UV cleanly cut out!
-  const ceilShape = new T.Shape(hankyuUpperOutlineUV.map(([u, v]) => new T.Vector2(u, v)))
-  ceilShape.holes.push(new T.Path(HANKYU_ATRIUM_VOID_UV.map(([u, v]) => new T.Vector2(u, v))))
+  const ceilShape = new T.Shape(ensureWinding(hankyuUpperOutlineUV.map(([u, v]) => new T.Vector2(u, v)), false))
+  ceilShape.holes.push(new T.Path(ensureWinding(HANKYU_ATRIUM_VOID_UV.map(([u, v]) => new T.Vector2(u, v)), true)))
   for (const cut of HANKYU_10F_CEIL_CUTS_UV) {
-    ceilShape.holes.push(new T.Path(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, v))))
+    ceilShape.holes.push(new T.Path(ensureWinding(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, v)), true)))
   }
-  const ceilGeo = new T.ShapeGeometry(ceilShape)
+  const ceilGeo = trackGeo(new T.ShapeGeometry(ceilShape))
   b.block(0, ceilH, 0, 1, 1, 1, souqCeiling, ceilingPlasterMat, 0, halfPi, 0, ceilGeo)
 
-  // Slim matte-ivory plenum liners sealing 10F->11F escalator wells (local y = 4.805..5.98, strictly outside cut box, non-overlapping corners)
-  const wellT = 0.08
-  const wellY0 = 4.805
-  const wellY1 = 5.98
-  const wellH = wellY1 - wellY0
-  const wellYMid = (wellY0 + wellY1) / 2
+  // Airtight escalator well collars sealing 10F->11F plenum (local y = 4.78..6.002 -> world 43.78..45.002)
   for (const cut of HANKYU_10F_CEIL_CUTS_UV) {
-    const spanU = cut.u1 - cut.u0
-    const spanV = cut.v1 - cut.v0
-    const uMid = (cut.u0 + cut.u1) / 2
-    const vMid = (cut.v0 + cut.v1) / 2
-    b.block(cut.u0 - wellT / 2, wellYMid, vMid, wellT, wellH, spanV, souqCeiling, plasterMat)
-    b.block(cut.u1 + wellT / 2, wellYMid, vMid, wellT, wellH, spanV, souqCeiling, plasterMat)
-    b.block(uMid, wellYMid, cut.v0 - wellT / 2, spanU + wellT * 2, wellH, wellT, souqCeiling, plasterMat)
-    b.block(uMid, wellYMid, cut.v1 + wellT / 2, spanU + wellT * 2, wellH, wellT, souqCeiling, plasterMat)
+    addWellCollar(b, {
+      x0: cut.u0,
+      x1: cut.u1,
+      z0: cut.v0,
+      z1: cut.v1,
+      yLo: ceilH - 0.02,
+      yHi: 6.002,
+      thickness: 0.08,
+      outset: 0.015,
+      wallColor: souqCeiling,
+      wallMaterial: plasterMat,
+      trimColor: 0xffffff,
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 
   // Recessed LED ceiling downlight grid & zone-specific ceiling articulation (all strictly below y = 4.79)
@@ -920,7 +885,8 @@ function build10fShellAndCeiling(b: Batch, detail: Batch) {
 //    Clean opening across u in [-29.85, -20.15], v = 38 for Grand Staircase!
 // ============================================================================
 
-function buildAtriumBalustrades(b: Batch, detail: Batch) {
+function buildAtriumBalustrades(b: Batch, detail: Batch, m: Mats10f) {
+  const { glassMat } = m
   const { u0, u1, v0, v1 } = HANKYU_ATRIUM_VOID_BOX_UV // u:[-39,-11], v:[38,86]
 
   const addRailSegment = (ax: number, az: number, bx: number, bz: number) => {
@@ -934,8 +900,8 @@ function buildAtriumBalustrades(b: Batch, detail: Batch) {
 
     // Base metal shoe (y = 0.005..0.085, depth 0.096 m)
     b.block(cx, 0.045, cz, len, 0.08, 0.096, satinSteel, steel, rot)
-    // Frameless tempered glass panel (y = 0.085..1.095, depth 0.036 m)
-    b.block(cx, 0.59, cz, len - 0.04, 1.01, 0.036, 0xc8dee2, balustradeGlass, rot)
+    // Frameless tempered glass panel (y = 0.085..1.095, depth 0.036 m, strictly FrontSide)
+    b.block(cx, 0.59, cz, len - 0.04, 1.01, 0.036, ARCH_GLASS_COLOR, glassMat, rot)
     // Slim brushed champagne-stainless top handrail (y = 1.095..1.155, depth 0.094 m)
     b.block(cx, 1.125, cz, len + 0.02, 0.06, 0.094, champagneGold, steel, rot)
 
@@ -968,7 +934,8 @@ function buildAtriumBalustrades(b: Batch, detail: Batch) {
 //    inset >= 0.02 m inside its layout collision solid -> 0 routes/grid hits!
 // ============================================================================
 
-function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
+function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth, m: Mats10f) {
+  const { plasterMat, birchMat, walnutMat, marbleMat, onyxMat, glassMat } = m
   const { u, v, w, d, angle, height: H, style, face } = booth
   const insetW = Math.max(0.4, w - 0.08)
   const insetD = Math.max(0.4, d - 0.08)
@@ -1053,7 +1020,7 @@ function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
     // Recessed twin restroom doorway portals (above baseboard y = 0.16..2.42, zero coplanar overlap)
     for (const sx of [-frontSpan * 0.24, frontSpan * 0.24]) {
       fPut(sx, 1.30, halfDepth - 0.035, 1.5, 2.26, 0.05, darkBronze, steel, detail)
-      fPut(sx, 1.28, halfDepth - 0.004, 1.32, 2.16, 0.02, 0x342d28, walnutMat, detail)
+      fPut(sx, 1.28, halfDepth - 0.004, 1.32, 2.16, 0.02, 0xc8b4a0, walnutMat, detail)
     }
     const sw = Math.min(frontSpan - 0.6, 5.2)
     fPut(0, 3.25, halfDepth - 0.06, sw + 0.16, 0.78, 0.12, darkBronze, steel)
@@ -1095,7 +1062,7 @@ function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
     fPut(0, 0.07, counterZ, frontSpan - 0.16, 0.14, counterDepth, trimInk, steel)
     fPut(0, 0.52, counterZ, frontSpan - 0.2, 0.76, counterDepth - 0.04, bodyInk, bodyMat)
     fPut(0, 0.94, counterZ, frontSpan - 0.14, 0.08, counterDepth + 0.02, marbleWhite, marbleMat)
-    fPut(0, 1.15, counterZ, frontSpan - 0.24, 0.34, counterDepth - 0.08, 0xd8ebe8, showcaseGlass)
+    fPut(0, 1.15, counterZ, frontSpan - 0.24, 0.34, counterDepth - 0.08, ARCH_GLASS_COLOR, glassMat)
     // Warm under-lip LED strip along counter toe/apron
     fPut(0, 0.88, counterZ + counterDepth / 2 + 0.01, frontSpan - 0.34, 0.035, 0.03, 0xffe6ba, glow, detail)
 
@@ -1109,7 +1076,7 @@ function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
 
     // High-contrast overhead luxury brand fascia strictly proud of backFront (y = 2.74..3.38)
     const sw = Math.min(frontSpan - 0.3, 6.2)
-    fPut(0, 3.06, backFront + 0.06, sw + 0.14, 0.66, 0.1, darkTheme ? onyxDark : trimInk, steel)
+    fPut(0, 3.06, backFront + 0.06, sw + 0.14, 0.66, 0.1, darkTheme ? 0x1b1a1c : trimInk, steel)
     fWall(0, 3.06, backFront + 0.125, sw, 0.58, boothFasciaSign(booth, sw, 0.58))
     contact(b, u, 0.008, v, w + 0.35, d + 0.35)
     return
@@ -1202,7 +1169,7 @@ function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
     fPut(0, 0.9, cz + 0.52, frontSpan - 0.36, 0.035, 0.03, warm, glow, detail)
     // Chrome espresso machine + brushed-brass pour-over kettle station
     fPut(-1.2, 1.24, cz - 0.08, 0.95, 0.44, 0.54, satinSteel, steel, detail)
-    fPut(0.8, 1.18, cz + 0.04, 0.85, 0.32, 0.46, 0xdbe9e6, showcaseGlass, detail)
+    fPut(0.8, 1.18, cz + 0.04, 0.85, 0.32, 0.46, ARCH_GLASS_COLOR, glassMat, detail)
     fPut(1.9, 1.15, cz, 0.26, 0.26, 0.26, brushedBrass, steel, detail, drumGeo)
 
     const sw = Math.min(frontSpan - 0.4, 5.8)
@@ -1270,7 +1237,8 @@ function build10fBooth(b: Batch, detail: Batch, booth: Hankyu10fBooth) {
   contact(b, u, 0.008, v, w + 0.35, d + 0.35)
 }
 
-function buildCrystalSalonFacade(b: Batch, detail: Batch) {
+function buildCrystalSalonFacade(b: Batch, detail: Batch, m: Mats10f) {
+  const { ceilingPlasterMat, walnutMat, marbleMat } = m
   // Solid members-only クリスタルサロン exterior monolith along u = 11.8 (v = 94.2..146.0)
   // Strictly inside HANKYU_CRYSTAL_SALON_UV (u >= 11.82) -> 0 protrusion into walkable aisle!
   const vStart = 94.2
@@ -1284,8 +1252,8 @@ function buildCrystalSalonFacade(b: Batch, detail: Batch) {
   // Refined closed double entrance doors & plaque at v = 131.5..143.5 facing west (-u)
   const doorV = 137.5
   b.block(11.88, 1.56, doorV, 0.12, 2.94, 4.4, darkBronze, steel)
-  b.block(11.85, 1.52, doorV - 0.9, 0.06, 2.8, 1.65, 0x2c2420, walnutMat)
-  b.block(11.85, 1.52, doorV + 0.9, 0.06, 2.8, 1.65, 0x2c2420, walnutMat)
+  b.block(11.85, 1.52, doorV - 0.9, 0.06, 2.8, 1.65, 0xcab6a2, walnutMat)
+  b.block(11.85, 1.52, doorV + 0.9, 0.06, 2.8, 1.65, 0xcab6a2, walnutMat)
   // Long vertical champagne-gold pulls & frosted backlit sidelights
   for (const s of [-1, 1]) {
     detail.block(11.81, 1.35, doorV + s * 0.14, 0.04, 1.25, 0.045, champagneGold, steel)
@@ -1294,9 +1262,9 @@ function buildCrystalSalonFacade(b: Batch, detail: Batch) {
   }
   b.wall(11.82, 3.62, doorV, 4.6, 0.92, -halfPi, crystalSalonPlaque(4.6, 0.92))
 
-  // Solid interior cap sealing behind Crystal Salon polygon (invisible from public, blocks any gap)
-  const csShape = new T.Shape(HANKYU_CRYSTAL_SALON_UV.map(([u, v]) => new T.Vector2(u, v)))
-  b.block(0, 4.74, 0, 1, 1, 1, marbleWarm, ceilingPlasterMat, 0, halfPi, 0, new T.ShapeGeometry(csShape))
+  // Solid downward-facing FrontSide cap sealing behind Crystal Salon polygon (invisible from public, blocks any gap)
+  const csShape = new T.Shape(ensureWinding(HANKYU_CRYSTAL_SALON_UV.map(([u, v]) => new T.Vector2(u, v)), false))
+  b.block(0, 4.74, 0, 1, 1, 1, marbleWarm, ceilingPlasterMat, 0, halfPi, 0, trackGeo(new T.ShapeGeometry(csShape)))
 }
 
 function build10fHangingWayfinding(b: Batch) {
@@ -1364,7 +1332,8 @@ function build10fHangingWayfinding(b: Batch) {
 //    balustrades, framed cleanly by horizontal inter-floor slab edge fascias!
 // ============================================================================
 
-function buildUpperAtriumWalls(b: Batch, detail: Batch) {
+function buildUpperAtriumWalls(b: Batch, detail: Batch, m: Mats10f) {
+  const { plasterMat, marbleMat, sandstoneMat, bronzeMat, glassMat } = m
   const { u0, u1, v0, v1 } = HANKYU_ATRIUM_VOID_BOX_UV // u:[-39,-11], v:[38,86]
   const yRoof = HANKYU_ATRIUM_ROOF_Y // 55.60
   const uMid = (u0 + u1) / 2 // -25.0
@@ -1443,19 +1412,19 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
     }
   }
 
-  // 1. 10F -> 11F slab edge fascia (world y = 43.804..44.996)
-  addSlabFasciaBand(43.804, 44.996, 0.18, creamPlaster, true, true)
-  // 2. 11F -> 12F slab edge fascia (world y = 49.804..50.996)
-  addSlabFasciaBand(49.804, 50.996, 0.18, creamPlaster, true, false)
-  // 3. 12F -> Atrium Roof upper frieze fascia sealing cleanly to yRoof = 55.60 (world y = 55.104..55.60)
-  addSlabFasciaBand(55.104, yRoof, 0.18, ivoryRoof, false, false)
+  // 1. 10F -> 11F slab edge fascia (world y = 43.79..45.002, zero hairline slit)
+  addSlabFasciaBand(43.79, 45.002, 0.18, creamPlaster, true, true)
+  // 2. 11F -> 12F slab edge fascia (world y = 49.79..51.002, zero hairline slit)
+  addSlabFasciaBand(49.79, 51.002, 0.18, creamPlaster, true, false)
+  // 3. 12F -> Atrium Roof upper frieze fascia sealing cleanly to yRoof = 55.60 (world y = 55.09..55.604)
+  addSlabFasciaBand(55.09, yRoof + 0.004, 0.18, ivoryRoof, false, false)
 
   // Evergreen planter trough accents cantilevered strictly on VOID face of 10F->11F slab fascia
   // (y = 44.52..45.06, 0.26 m clear of 11F frameless glass balustrades & landmarks)
   const addLedgePlanter = (u: number, v: number, len: number, alongV: boolean) => {
     const w = alongV ? 0.34 : len
     const d = alongV ? len : 0.34
-    detail.block(u, 44.66, v, w, 0.24, d, 0x4b433c, solid)
+    detail.block(u, 44.66, v, w, 0.24, d, 0x4b433c, plasterMat)
     const tufts = Math.max(3, Math.floor(len / 1.35))
     for (let i = 0; i < tufts; i++) {
       const t = -len * 0.4 + (len * 0.8 * i) / Math.max(1, tufts - 1)
@@ -1472,21 +1441,21 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   addLedgePlanter(u1 - 0.28, 72.5, 9.2, true)
 
   // ---- D. South Landmark Wall (v = 86, strictly VOID side v <= 85.94):
-  //        Ochre Sandstone Fireplace Tower (y = 39.04..55.54) + Ivy + Twin Sconces
+  //        Ochre Sandstone Fireplace Tower (y = 39.002..55.60) + Ivy + Twin Sconces
   //        + Giant Christmas Banner (y = 47.4) + 6 m x 6 m ART VISION Screen
   //        + Iconic Diagonal 11F -> 12F Glazed Escalator Visual Bridge ----
 
-  // 1. Finished warm-limestone 10F south gallery backing wall (u in [-29.05, -13.35], world y = 39.02 -> 43.78)
-  b.block(-21.2, 41.4, v1 - 0.11, 15.7, 4.76, 0.1, marbleWarm, marbleMat)
+  // 1. Finished warm-limestone 10F south gallery backing wall (u in [-29.05, -13.35], world y = 39.002 -> 43.802)
+  b.block(-21.2, 41.402, v1 - 0.11, 15.7, 4.8, 0.1, marbleWarm, marbleMat)
 
-  // 2. Full 4-Storey Warm-Ochre Sandstone Fireplace Tower (u in [-29.0, -21.0], world y = 39.04 -> 55.54)
-  //    Aligned flush above 9F lower fireplace arch (u in [-29, -21], y = 33..38.96) all the way to yRoof!
+  // 2. Full 4-Storey Warm-Ochre Sandstone Fireplace Tower (u in [-29.0, -21.0], world y = 39.002 -> 55.60)
+  //    Aligned flush above 9F lower fireplace arch (u in [-29, -21], y = 33..38.998) all the way to yRoof!
   const towerU = -25.0
   const towerW = 8.0
   const towerCourses = 15
-  const towerY0 = 39.04
-  const towerY1 = 55.54
-  const courseH = (towerY1 - towerY0) / towerCourses // 1.10 m
+  const towerY0 = 39.002
+  const towerY1 = 55.6
+  const courseH = (towerY1 - towerY0) / towerCourses // 1.107 m
   // Coursed sandstone blocks alternating warm ochre tones (#a88762 / #c3a47d)
   for (let row = 0; row < towerCourses; row++) {
     const ryLo = towerY0 + row * courseH
@@ -1512,7 +1481,7 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   }
   // Twin vertical warm glowing architectural sconces flanking the sandstone tower face
   for (const su of [towerU - 3.05, towerU + 3.05]) {
-    b.block(su, 40.55, v1 - 0.88, 0.28, 1.06, 0.14, darkBronze, bronzeMat)
+    b.block(su, 40.55, v1 - 0.88, 0.28, 1.06, 0.14, bronzePbrTint, bronzeMat)
     detail.block(su, 40.55, v1 - 0.96, 0.18, 0.92, 0.08, 0xffe6b3, glow)
   }
   // Giant festive vertical Christmas Banner mounted on upper sandstone tower (centered at y = 47.4, facing -v)
@@ -1535,7 +1504,7 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   const escSlope = Math.atan2(-5.4, 8.0) // -0.5937 rad (+X tilts down-east to 11F, -X rises up-west to 12F)
   // East 11F landing balcony deck & balustrade tying bridge cleanly into East 11F void rim
   b.block(-12.05, 45.45, v1 - 0.68, 2.1, 0.54, 1.08, 0xd6cbb8, plasterMat)
-  b.block(-12.05, 46.2, v1 - 1.18, 2.06, 0.9, 0.045, 0xc8dfe4, balustradeGlass)
+  b.block(-12.05, 46.2, v1 - 1.18, 2.06, 0.9, 0.045, ARCH_GLASS_COLOR, glassMat)
   detail.block(-12.05, 46.68, v1 - 1.18, 2.1, 0.08, 0.1, 0x2e2a28, steel)
   // Inclined structural underside truss soffit (clears ART VISION top at y = 45.38 cleanly!)
   b.block(-16.8, 48.35, v1 - 0.68, 9.6, 0.62, 1.04, 0xd4c8b5, plasterMat, 0, 0, escSlope)
@@ -1543,22 +1512,22 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   detail.block(-16.8, 48.03, v1 - 1.18, 9.54, 0.09, 0.09, darkBronze, steel, 0, 0, escSlope)
   b.block(-16.8, 48.72, v1 - 0.66, 9.5, 0.18, 0.92, 0x35312e, steel, 0, 0, escSlope)
   // Inclined glass balustrade panel & sleek charcoal handrail along atrium face
-  b.block(-16.8, 49.26, v1 - 1.15, 9.42, 0.94, 0.045, 0xc8dfe4, balustradeGlass, 0, 0, escSlope)
+  b.block(-16.8, 49.26, v1 - 1.15, 9.42, 0.94, 0.045, ARCH_GLASS_COLOR, glassMat, 0, 0, escSlope)
   detail.block(-16.8, 49.76, v1 - 1.15, 9.46, 0.09, 0.11, 0x2a2623, steel, 0, 0, escSlope)
   // Subtle recessed warm accent strip tucked cleanly inside glass base shoe
   detail.block(-16.8, 48.77, v1 - 1.16, 9.2, 0.035, 0.04, 0xffe4b0, glow, 0, 0, escSlope)
 
-  // ---- E. West Landmark Wall (u = -39, world y = 39.04 -> 43.78):
+  // ---- E. West Landmark Wall (u = -39, world y = 39.002 -> 43.802):
   //        Upper Vertical Evergreen Living Plant Wall + Vintage Dark-Bronze Hanging Clock ----
   // Living plant wall sits strictly on VOID side (u in [-38.94, -38.56], v in [50.55, 55.6])
-  // aligned flush above 9F lower plant wall (v in [50.55, 55.6], y = 33..38.96)!
+  // aligned flush above 9F lower plant wall (v in [50.55, 55.6], y = 33..38.998)!
   const plantV0 = 50.55
   const plantV1 = 55.6
   const plantMidV = (plantV0 + plantV1) / 2
-  b.block(u0 + 0.16, 41.4, plantMidV, 0.24, 4.72, plantV1 - plantV0, 0x223222, solid)
+  b.block(u0 + 0.16, 41.402, plantMidV, 0.24, 4.8, plantV1 - plantV0, 0x223222, plasterMat)
   // Crisp white/cream vertical reveal trim framing the green wall
-  b.block(u0 + 0.22, 41.4, plantV0 - 0.08, 0.34, 4.74, 0.14, creamPlaster, plasterMat)
-  b.block(u0 + 0.22, 41.4, plantV1 + 0.08, 0.34, 4.74, 0.14, creamPlaster, plasterMat)
+  b.block(u0 + 0.22, 41.402, plantV0 - 0.08, 0.34, 4.8, 0.14, creamPlaster, plasterMat)
+  b.block(u0 + 0.22, 41.402, plantV1 + 0.08, 0.34, 4.8, 0.14, creamPlaster, plasterMat)
   const plantRng = random(3959)
   for (let pv = plantV0 + 0.32; pv <= plantV1 - 0.32; pv += 0.52) {
     for (let py = 39.32; py <= 43.48; py += 0.52) {
@@ -1574,18 +1543,18 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
   const clkV = 55.2
   const clkY = 41.25
   // Ornate curved/scrolled bronze cantilever wall bracket from living wall (u = -38.8 -> -37.15)
-  b.block(u0 + 0.92, clkY + 1.24, clkV, 1.88, 0.18, 0.18, darkBronze, bronzeMat)
-  detail.pipe(u0 + 0.14, clkY + 0.55, clkV, clkU - 0.1, clkY + 1.22, clkV, 0.13, darkBronze, bronzeMat)
-  detail.pipe(u0 + 0.28, clkY + 1.18, clkV, u0 + 1.15, clkY + 1.56, clkV, 0.11, darkBronze, bronzeMat)
-  detail.dot(u0 + 1.12, clkY + 1.52, clkV, 0.36, 0.28, 0.22, darkBronze, bronzeMat, true)
+  b.block(u0 + 0.92, clkY + 1.24, clkV, 1.88, 0.18, 0.18, bronzePbrTint, bronzeMat)
+  detail.pipe(u0 + 0.14, clkY + 0.55, clkV, clkU - 0.1, clkY + 1.22, clkV, 0.13, bronzePbrTint, bronzeMat)
+  detail.pipe(u0 + 0.28, clkY + 1.18, clkV, u0 + 1.15, clkY + 1.56, clkV, 0.11, bronzePbrTint, bronzeMat)
+  detail.dot(u0 + 1.12, clkY + 1.52, clkV, 0.36, 0.28, 0.22, bronzePbrTint, bronzeMat, true)
   // Vertical hanging finial stem connecting bracket -> clock body -> illuminated scroll
-  detail.pipe(clkU, clkY - 1.95, clkV, clkU, clkY + 1.48, clkV, 0.09, darkBronze, bronzeMat)
+  detail.pipe(clkU, clkY - 1.95, clkV, clkU, clkY + 1.48, clkV, 0.09, bronzePbrTint, bronzeMat)
   // Sculpted dark-bronze clock drum housing & decorative crest lobes
-  b.block(clkU, clkY, clkV, 1.44, 1.44, 0.32, darkBronze, bronzeMat, 0, halfPi, 0, drumGeo)
-  b.block(clkU, clkY, clkV, 1.56, 1.56, 0.14, 0x56402a, bronzeMat, 0, halfPi, 0, drumGeo)
+  b.block(clkU, clkY, clkV, 1.44, 1.44, 0.32, bronzePbrTint, bronzeMat, 0, halfPi, 0, drumGeo)
+  b.block(clkU, clkY, clkV, 1.56, 1.56, 0.14, 0xe2cfb4, bronzeMat, 0, halfPi, 0, drumGeo)
   for (let i = 0; i < 8; i++) {
     const a = (i * pi) / 4
-    detail.dot(clkU + Math.cos(a) * 0.78, clkY + Math.sin(a) * 0.78, clkV, 0.24, 0.24, 0.18, darkBronze, bronzeMat, true)
+    detail.dot(clkU + Math.cos(a) * 0.78, clkY + Math.sin(a) * 0.78, clkV, 0.24, 0.24, 0.18, bronzePbrTint, bronzeMat, true)
   }
   // Two separate FrontSide antique clock dials (North & South facing, 0 DoubleSide!)
   const clockDial = vintageClockFaceMaterial(1.24)
@@ -1594,11 +1563,11 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
 
   // Glowing '阪急百貨店' bronze scroll suspended beneath the clock (y = 39.92)
   const scrollMat = vintageClockScrollMaterial(1.68, 0.42)
-  b.block(clkU, clkY - 1.32, clkV, 1.76, 0.48, 0.12, darkBronze, bronzeMat)
+  b.block(clkU, clkY - 1.32, clkV, 1.76, 0.48, 0.12, bronzePbrTint, bronzeMat)
   b.wall(clkU, clkY - 1.32, clkV + 0.075, 1.68, 0.42, 0, scrollMat)
   b.wall(clkU, clkY - 1.32, clkV - 0.075, 1.68, 0.42, pi, scrollMat)
   // Bottom ornamental finial flourish
-  detail.dot(clkU, clkY - 1.88, clkV, 0.26, 0.32, 0.16, darkBronze, bronzeMat, true)
+  detail.dot(clkU, clkY - 1.88, clkV, 0.26, 0.32, 0.16, bronzePbrTint, bronzeMat, true)
 }
 
 // ============================================================================
@@ -1607,7 +1576,8 @@ function buildUpperAtriumWalls(b: Batch, detail: Batch) {
 //    (y = 51.4, eye level with 12F Shukusai Dining) & Starry Ceiling Projections!
 // ============================================================================
 
-function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
+function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch, m: Mats10f) {
+  const { plasterMat } = m
   const { u0, u1, v0, v1 } = HANKYU_ATRIUM_VOID_BOX_UV
   const yRoof = HANKYU_ATRIUM_ROOF_Y // 55.6
   const yCove = HANKYU_ATRIUM_COVE_Y // 55.0
@@ -1638,7 +1608,7 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
   }
 
   // 3. Soft projected snowflake/truss gobo halo on the ivory ceiling directly above lighting ring
-  b.block(ringU, yRoof - 0.03, ringV, 13.5, 13.5, 1, 0xffffff, ceilingGoboHaloMaterial(), 0, halfPi, 0, new T.PlaneGeometry())
+  b.block(ringU, yRoof - 0.03, ringV, 13.5, 13.5, 1, 0xffffff, ceilingGoboHaloMaterial(), 0, halfPi, 0, trackGeo(new T.PlaneGeometry()))
 
   // 4. 8.5 m Diameter White Circular Tubular Truss Lighting Ring (y = 52.84..53.42)
   const rOuter = 4.25 // diameter = 8.5 m
@@ -1745,6 +1715,20 @@ function buildAtriumRoofAndLightingRing(b: Batch, detail: Batch) {
 // ============================================================================
 
 export function addHankyu10fSouq(root: T.Object3D): (p: Pos) => void {
+  const pbr = oscRetailPbr()
+  const mats: Mats10f = {
+    pbr,
+    plasterMat: archPlasterMat(),
+    ceilingPlasterMat: pbr.matteWhiteCeiling,
+    birchMat: pbr.warmOak,
+    walnutMat: pbr.walnut,
+    marbleMat: jrPbr().honedMarble,
+    onyxMat: pbr.darkCharcoalFrame,
+    sandstoneMat: pbr.travertine,
+    bronzeMat: pbr.brushedBronze,
+    glassMat: archGlass(),
+  }
+
   const group = new T.Group()
   group.name = 'Hankyu 10F Umeda Souq, Beauty Maison & Upper Festival Plaza Atrium'
   root.add(group)
@@ -1759,12 +1743,12 @@ export function addHankyu10fSouq(root: T.Object3D): (p: Pos) => void {
   const b10 = new Batch(floor10)
   const d10 = new Batch(floor10)
 
-  build10fShellAndCeiling(b10, d10)
-  buildAtriumBalustrades(b10, d10)
+  build10fShellAndCeiling(b10, d10, mats)
+  buildAtriumBalustrades(b10, d10, mats)
   for (const booth of hankyu10fBooths) {
-    build10fBooth(b10, d10, booth)
+    build10fBooth(b10, d10, booth, mats)
   }
-  buildCrystalSalonFacade(b10, d10)
+  buildCrystalSalonFacade(b10, d10, mats)
   build10fHangingWayfinding(b10)
 
   b10.finish(165)
@@ -1780,8 +1764,8 @@ export function addHankyu10fSouq(root: T.Object3D): (p: Pos) => void {
   const bUp = new Batch(atriumUpper)
   const dUp = new Batch(atriumUpper)
 
-  buildUpperAtriumWalls(bUp, dUp)
-  buildAtriumRoofAndLightingRing(bUp, dUp)
+  buildUpperAtriumWalls(bUp, dUp, mats)
+  buildAtriumRoofAndLightingRing(bUp, dUp, mats)
 
   bUp.finish(190)
   dUp.finish(145)

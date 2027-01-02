@@ -1,6 +1,10 @@
 import * as T from 'three'
-import { moduleCanvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
-import { downlight, pi, plaque, print, Shop, side, windowGlass, wood } from '../interiors/interiorArt.ts'
+import { moduleCanvas, glow, label, random, steel } from '../../../../core/art.ts'
+import { downlight, pi, plaque, print, Shop, side, wood } from '../interiors/interiorArt.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import {
   cafeDepth,
   cafeShape,
@@ -95,21 +99,24 @@ const tiles = new T.MeshStandardMaterial({
   }),
 })
 function entrance(b: Shop) {
-  b.block(0, 3.457, 0, 4.413, 1.418, 0.158, parchment)
+  const { champagneLimestone } = oscRetailPbr()
+  const { honedMarble, paintedSteel } = jrPbr()
+  const lowIron = archGlass()
+  b.block(0, 3.457, 0, 4.413, 1.418, 0.158, 0xffffff, champagneLimestone)
   b.block(0, 2.767, 0, 3.584, 0.074, 0.233, 0xae8052, steel)
   b.block(0, 2.727, -0.062, 3.007, 0.028, 0.073, 0xfff6de, glow)
   b.stamp(brand, 0, 3.163, 0.097, 3.976, 0.658)
   for (const [a, c] of frontSigns) {
     const d = (a + c) * 0.5
-    b.block(d, 1.379, 0, c - a, 2.774, 0.139, parchment)
+    b.block(d, 1.379, 0, c - a, 2.774, 0.139, 0xffffff, honedMarble)
     b.block(d, 1.352, 0.081, c - a - 0.033, 2.639, 0.028, 0x527477, steel)
     for (let j = 0; j <= 9; j++)
       b.block(d, 0.057 + j * 0.288, 0.104, c - a - 0.028, 0.023, 0.024, 0xfcf8e5, glow)
     for (const k of [-1, 0, 1])
       b.block(d + k * ((c - a) * 0.5 - 0.027), 1.353, 0.104, 0.02, 2.619, 0.017, 0xfff8ee, glow)
-    b.block(d, 1.545, 0.123, c - a - 0.043, 0.527, 0.036, 0x374742)
+    b.block(d, 1.545, 0.123, c - a - 0.043, 0.527, 0.036, 0x374742, paintedSteel)
     b.stamp(inset, d, 1.558, 0.146, c - a - 0.074, 0.299)
-    b.block(d, 1.353, 0.164, c - a - 0.018, 2.651, 0.012, 0x94bdc5, windowGlass)
+    b.block(d, 1.353, 0.164, c - a - 0.018, 2.651, 0.012, ARCH_GLASS_COLOR, lowIron)
   }
   for (const k of [-1, 1]) {
     b.block(k * (doorHalf + 0.012), 1.387, -0.05, 0.073, 2.806, 0.202, brass, steel)
@@ -128,15 +135,18 @@ function entrance(b: Shop) {
   blade.block(0, 3.49, 0.736, 0.081, 0.022, 0.12, milk, glow)
 }
 function amberWall(b: Shop, width: number) {
+  const plaster = archPlasterMat()
   b.block(0, 1.831, 0, width + 0.041, 3.672, 0.137, 0xe5ae7c, wood)
   b.block(0, 1.752, 0.069, width - 0.032, 3.43, 0.026, 0xf4e4ce, tiles)
   b.block(0, 0.076, 0.081, width, 0.116, 0.032, 0x816455, steel)
   b.block(0, 3.141, 0.203, width, 0.22, 0.33, 0xe0aa75, wood)
   b.block(0, 3.018, 0.183, width - 0.102, 0.041, 0.156, 0xffd091, glow)
-  b.block(0, 3.418, 0.208, width, 0.363, 0.333, 0xffedcb)
+  b.block(0, 3.418, 0.208, width, 0.363, 0.333, 0xf7e8d0, plaster)
+  b.block(0, 3.595, 0.36, width - 0.08, 0.026, 0.04, 0xffe8bf, glow)
   for (let i = 0; i < 8; i++) b.light(width * ((i + 0.5) / 8 - 0.5), 2.071, 0.099, width / 6.07, 2.95)
 }
 function interior(b: Shop) {
+  const plaster = archPlasterMat()
   const shape = new T.Shape(cafeShape.map(([x, z]) => new T.Vector2(x, -z)))
   const floor = new T.ShapeGeometry(shape)
   b.block(0, 0.016, 0, 1, 1, 1, 0xe0d8c5, floorMaterial, 0, -side, 0, floor)
@@ -147,8 +157,8 @@ function interior(b: Shop) {
     1,
     1,
     1,
-    0xffedd8,
-    solid,
+    0xf8efe0,
+    plaster,
     0,
     -side,
     0,

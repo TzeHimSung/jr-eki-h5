@@ -1,30 +1,47 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, glass, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
-import { towerBase } from './hanshinLayout.ts'
-import { HANSHIN_12F_ROOF_OUTLINE, HANSHIN_2F_CEIL_CUTS } from './hanshinUpperCore.ts'
+import { balconyFloor, towerBase } from './hanshinLayout.ts'
+import { HANSHIN_12F_ROOF_OUTLINE } from './hanshinUpperCore.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 
 const porcelain = new T.MeshStandardMaterial({
   color: 0xe6e7e3,
   emissive: 0x484841,
   metalness: 0.16,
   roughness: 0.53,
-  side: T.DoubleSide,
+  side: T.FrontSide,
 })
 const facadeGlass = glass.clone()
-facadeGlass.opacity = 0.24
-facadeGlass.side = T.DoubleSide
+facadeGlass.opacity = 0.22
+facadeGlass.side = T.FrontSide
 facadeGlass.userData = { ...glass.userData, glazing: true }
 const ivory = 0xd7d7cb,
   bronze = 0x9d8160,
   frame = 0x383d47
-const storeys = 8,
-  base = 11.82,
+const base = 11.82,
   roofHeight = 50.95
-const floor = (roofHeight - base) / storeys
+// Real Hanshin floor slab elevations (3F=12, 4F=15, 5F=18, 6F=22, 7F=26, 8F=29.5, 9F=33, 10F mech=39, 11F=45, 12F roof=51)
+// so exterior curtain spandrels & planting trays seal inter-floor plenums instead of bisecting retail windows.
+const storeyYs = [11.82, 14.86, 17.86, 21.82, 25.82, 29.34, 32.84, 38.6, 44.84, 50.95] as const
+
+const ownedGeos: T.BufferGeometry[] = []
+onResetArt(() => {
+  for (const g of ownedGeos) g.dispose()
+  ownedGeos.length = 0
+})
+
+// Outdoor 2F Midosuji balcony overhang ring strictly outside interior balconyFloor
+// (eliminates the interior 2F ceiling sandwich while covering the exterior balcony soffit).
+const exteriorBalconyOverhang: readonly Point[] = [
+  ...towerBase.slice(1, 23),
+  ...balconyFloor.slice(1, 13).reverse(),
+]
 
 // Folded aluminium petals meet the reveal on the following floor. The
 // wide end casts a shadow across the narrow end of the neighbouring bay.
@@ -45,13 +62,20 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
   const rng = random(5893),
     b = new Batch(group),
     near = new Batch(group)
+  const pbr = oscRetailPbr()
+  const roofMat = jrPbr().flamedGranite
+  const parapetGlass = archGlass()
   const blade = fold()
-  const soffitShape = new T.Shape(towerBase.map(([x, z]) => new T.Vector2(x, -z)))
-  for (const cut of HANSHIN_2F_CEIL_CUTS) {
-    soffitShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
-  }
-  const soffit = new T.ShapeGeometry(soffitShape)
-  b.block(0, 11.383, 0, 1, 1, 1, 0xf1e4d0, porcelain, 0, -Math.PI / 2, 0, soffit)
+  ownedGeos.push(blade)
+  // Downward-facing FrontSide soffit covering ONLY the exterior Midosuji balcony overhang
+  // (zero overlap with interior 2F ceiling in hanshin.ts).
+  const overhangShape = new T.Shape(exteriorBalconyOverhang.map(([x, z]) => new T.Vector2(x, z)))
+  const overhangGeo = new T.ShapeGeometry(overhangShape)
+  const ohUv = overhangGeo.getAttribute('uv') as T.BufferAttribute
+  for (let i = 0; i < ohUv.count; i++) ohUv.setXY(i, ohUv.getX(i) / 3.0, ohUv.getY(i) / 3.0)
+  ohUv.needsUpdate = true
+  ownedGeos.push(overhangGeo)
+  b.block(0, 11.383, 0, 1, 1, 1, 0xf2e8d8, pbr.champagneLimestone, 0, Math.PI / 2, 0, overhangGeo)
   wallRuns(towerBase, (x, z, a, length, i) => {
     const visible = i < 16
     const n = Math.max(1, Math.round(length / (visible ? 3.62 : 4.28)))
@@ -74,7 +98,7 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
     for (let j = 0; j < parts; j++) {
       const [X, Z] = at(((j + 0.5 - parts / 2) * length) / parts, -0.38)
       const w = length / parts
-      b.wall(X, (base + roofHeight) / 2, Z, w, roofHeight - base, a, facadeGlass, 0x7c9cad)
+      b.wall(X, (base + roofHeight) / 2, Z, w, roofHeight - base, a, facadeGlass, ARCH_GLASS_COLOR)
     }
     framePiece(0, base - 0.313, 0, length + 0.49, 0.94, 0.944, 0x61574d, steel)
     framePiece(0, base - 0.793, 0.399, length + 0.27, 0.047, 0.166, 0xffe2a4, glow)
@@ -84,21 +108,22 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
         framePiece(t - length / 2, 11.113, -2.94, 0.203, 0.051, 0.198, warm, glow)
       }
     }
-    for (let k = 0; k <= storeys; k++) {
-      const y = base + floor * k
-      framePiece(0, y, 0.112, length + 0.29, 0.466, 0.91, k % 2 ? bronze : ivory, porcelain)
-      framePiece(0, y - 0.229, 0.214, length + 0.31, 0.068, 0.804, 0xb1a181, steel)
-      if (k === storeys) continue
+    for (let k = 0; k < storeyYs.length; k++) {
+      const y = storeyYs[k]
+      framePiece(0, y, 0.112, length + 0.29, 0.42, 0.91, k % 2 ? bronze : ivory, pbr.champagneLimestone)
+      framePiece(0, y - 0.22, 0.214, length + 0.31, 0.068, 0.804, 0xb1a181, steel)
+      if (k === storeyYs.length - 1) continue
+      const storyH = storeyYs[k + 1] - y
       for (let j = 0; j < n; j++) {
         const u = pitch * (j + 0.5 - n / 2)
         const [a0, c0] = at(u - pitch * 0.429 + 0.047 * (k % 2), 0.546)
         const [A, C] = at(u, 0.193)
         b.block(
           a0,
-          y + floor / 2,
+          y + storyH / 2,
           c0,
           Math.min(pitch * 0.4, 1.52),
-          floor + 0.02,
+          storyH + 0.02,
           1.58,
           0xffffff,
           porcelain,
@@ -107,10 +132,10 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
           0,
           blade,
         )
-        framePiece(u + 0.15, y + floor * 0.47, 0, 0.069, floor, 0.18, frame, steel)
+        framePiece(u + 0.15, y + storyH * 0.48, 0, 0.069, storyH, 0.18, frame, steel)
         framePiece(
           u + 0.03,
-          y + floor - 0.67,
+          y + storyH - 0.52,
           0.29,
           pitch - 0.8,
           0.082,
@@ -120,15 +145,15 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
         )
         if (visible && pitch > 2.1) {
           // Shallow staggered planting trays behind the outermost folds.
-          b.block(A, y + 0.39, C, pitch * 0.771, 0.491, 0.692, 0x6d695a, steel, a)
+          b.block(A, y + 0.34, C, pitch * 0.771, 0.42, 0.692, 0x6d695a, steel, a)
           for (let t = 0; t < 3; t++) {
             const [X, Z] = at(u + pitch * (t - 1) * 0.21, 0.33)
             near.block(
               X,
-              y + 0.47,
+              y + 0.42,
               Z,
               0.74 + rng() * 0.29,
-              0.53 + rng() * 0.85,
+              0.48 + rng() * 0.72,
               0.63,
               t % 2 ? 0xb3c56a : 0x819f60,
               kit.mat,
@@ -141,7 +166,7 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
         }
       }
     }
-    framePiece(0, roofHeight + 0.87, 0.08, length + 0.041, 1.415, 0.094, 0x71999e, glass)
+    framePiece(0, roofHeight + 0.87, 0.08, length + 0.041, 1.415, 0.094, ARCH_GLASS_COLOR, parapetGlass)
     framePiece(0, roofHeight + 1.62, 0.09, length + 0.176, 0.088, 0.147, frame, steel)
   })
   // Cut the walkable 12F rooftop plaza out of the base roof deck so hanshinUpperArt.ts
@@ -149,7 +174,9 @@ function plantedFacade(group: T.Group, kit: ReturnType<typeof greeneryKit>) {
   // still capping the NW office shaft base and outer perimeter coping ledge.
   const roofShape = new T.Shape(towerBase.map(([x, z]) => new T.Vector2(x, -z)))
   roofShape.holes.push(new T.Path([...HANSHIN_12F_ROOF_OUTLINE].reverse().map(([x, z]) => new T.Vector2(x, -z))))
-  b.block(0, roofHeight, 0, 1, 1, 1, 0x918779, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(roofShape))
+  const roofGeo = new T.ShapeGeometry(roofShape)
+  ownedGeos.push(roofGeo)
+  b.block(0, roofHeight, 0, 1, 1, 1, 0xb6afa4, roofMat, 0, -Math.PI / 2, 0, roofGeo)
   // Keep decorative rooftop perimeter planters strictly outside HANSHIN_12F_ROOF_OUTLINE (south apron).
   for (const [j, [px, pz]] of (
     [

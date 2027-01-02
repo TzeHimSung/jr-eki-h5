@@ -1,10 +1,14 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { five } from '../districts/umekita/landmarkLayout.ts'
 import { umedaFaceMaterial, type SignThemeId } from '../signage/index.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
 import { hallCalls, hallIndicator, liftFrame } from './liftLandingArt.ts'
 import {
   HEP_FIVE_CAR_A_LOCAL,
@@ -27,33 +31,23 @@ const hepRed = 0xe01229
 const hepDeepRed = 0xa80d1e
 const hepSilver = 0xd8dce0
 const hepCharcoal = 0x2a2f36
-const hepGlassTint = 0x5c8ea6
+const hepGlassTint = ARCH_GLASS_COLOR
 
 const navioDarkBronze = 0x2d241e
 const navioFlutedBronze = 0x4b3c30
-const navioLimestone = 0xdfd7c9
-const navioMarble = 0x252220
+const navioLimestone = 0xffffff
+const navioMarble = 0x767270
 const navioChampagne = 0xc8ab78
 
 const nuCopper = 0x9d5639
 const nuDeepCopper = 0x6d3d2d
 const nuCharcoal = 0x24262a
-const nuStone = 0xd8d5ce
+const nuStone = 0xf4f2ee
 const nuBronzeRail = 0xb98a63
 
 function createDisposableMaterials() {
-  const stoneMat = new T.MeshStandardMaterial({
-    roughness: 0.64,
-    metalness: 0.06,
-    emissive: 0x3b342b,
-    emissiveIntensity: 0.26,
-  })
-  const darkMarbleMat = new T.MeshStandardMaterial({
-    roughness: 0.42,
-    metalness: 0.16,
-    emissive: 0x1c1917,
-    emissiveIntensity: 0.2,
-  })
+  const retail = oscRetailPbr()
+  const jr = jrPbr()
   const redLacquerMat = new T.MeshStandardMaterial({
     roughness: 0.24,
     metalness: 0.34,
@@ -81,24 +75,26 @@ function createDisposableMaterials() {
     emissive: 0x241d19,
     emissiveIntensity: 0.22,
   })
-  const shaftGlass = glass.clone()
-  shaftGlass.opacity = 0.26
+  const baseGlass = archGlass()
+  const shaftGlass = baseGlass.clone()
+  shaftGlass.opacity = 0.22
   shaftGlass.side = T.FrontSide
-  shaftGlass.userData = { ...glass.userData, glazing: true }
+  shaftGlass.color.set(ARCH_GLASS_COLOR)
+  shaftGlass.userData = { ...baseGlass.userData, glazing: true }
 
-  const cabinGlass = glass.clone()
-  cabinGlass.opacity = 0.22
+  const cabinGlass = baseGlass.clone()
+  cabinGlass.opacity = 0.2
   cabinGlass.side = T.FrontSide
-  cabinGlass.userData = { ...glass.userData, glazing: true }
+  cabinGlass.color.set(ARCH_GLASS_COLOR)
+  cabinGlass.userData = { ...baseGlass.userData, glazing: true }
 
-  const exteriorGlass = glass.clone()
-  exteriorGlass.opacity = 0.32
-  exteriorGlass.side = T.DoubleSide
-  exteriorGlass.userData = { ...glass.userData, glazing: true }
+  const exteriorGlass = baseGlass.clone()
+  exteriorGlass.opacity = 0.3
+  exteriorGlass.side = T.FrontSide
+  exteriorGlass.color.set(ARCH_GLASS_COLOR)
+  exteriorGlass.userData = { ...baseGlass.userData, glazing: true }
 
   const all = [
-    stoneMat,
-    darkMarbleMat,
     redLacquerMat,
     hepDoorMat,
     navioDoorMat,
@@ -111,8 +107,8 @@ function createDisposableMaterials() {
     for (const m of all) m.dispose()
   })
   return {
-    stoneMat,
-    darkMarbleMat,
+    retail,
+    jr,
     redLacquerMat,
     hepDoorMat,
     navioDoorMat,
@@ -136,16 +132,16 @@ function registerIndicatorCleanup(led: ReturnType<typeof hallIndicator>) {
   })
 }
 
-function addTactilePad(b: Batch, hd: number, approach: number) {
+function addTactilePad(b: Batch, hd: number, approach: number, tactileMat: T.Material) {
   const padZ = hd + approach
-  b.block(0, 0.014, padZ, 1.5, 0.022, 0.38, 0xe1aa30)
+  b.block(0, 0.014, padZ, 1.5, 0.022, 0.38, 0xf2c242, tactileMat)
   for (let i = -7; i <= 7; i++) {
     for (let j = -2; j <= 2; j++) {
-      b.block(i * 0.09, 0.03, padZ + j * 0.072, 0.026, 0.012, 0.026, 0xffdd51)
+      b.block(i * 0.09, 0.03, padZ + j * 0.072, 0.026, 0.012, 0.026, 0xffe05a, tactileMat)
     }
   }
   for (const u of [-0.12, -0.06, 0, 0.06, 0.12]) {
-    b.block(u, 0.013, hd + approach * 0.5, 0.03, 0.018, Math.max(0.22, approach - 0.4), 0xf4bb42)
+    b.block(u, 0.013, hd + approach * 0.5, 0.03, 0.018, Math.max(0.22, approach - 0.4), 0xf6c74a, tactileMat)
   }
 }
 
@@ -287,18 +283,18 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
 
     // Front silver aluminum piers & transom (strictly behind liftFrame z = shd - 0.017)
     for (const s of sides) {
-      b.block(s * (doorHalf + 0.01 + pierW / 2), h / 2, wallZ, pierW, h - 0.02, wallDepth, hepSilver, steel)
+      b.block(s * (doorHalf + 0.01 + pierW / 2), h / 2, wallZ, pierW, h, wallDepth, hepSilver, steel)
       // Signature HEP FIVE crimson vertical accent trim proud on outer pier corners
       b.block(s * (shw - 0.026), h / 2, shd - 0.008, 0.048, h - 0.06, 0.024, hepRed, mats.redLacquerMat)
     }
-    const transomH = h - 0.02 - (doorH + 0.01)
+    const transomH = h - (doorH + 0.01)
     if (transomH > 0.04) {
       b.block(0, doorH + 0.01 + transomH / 2, wallZ, doorHalf * 2 - 0.008, transomH, wallDepth, hepSilver, steel)
     }
 
     // Rear corner structural posts (brushed silver + crimson corner rib)
     for (const s of sides) {
-      b.block(s * (shw - post / 2), h / 2, -shd + post / 2, post, h - 0.02, post, hepSilver, steel)
+      b.block(s * (shw - post / 2), h / 2, -shd + post / 2, post, h, post, hepSilver, steel)
       b.block(s * (shw - 0.022), h / 2, -shd - 0.008, 0.044, h - 0.06, 0.02, hepRed, mats.redLacquerMat)
     }
 
@@ -308,14 +304,14 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
     const rearSpan = shaftW - post * 2 - 0.04
     const midY = h * 0.5
     const glassBot = 0.14
-    const glassTop = h - 0.14
+    const glassTop = h - 0.13
     const lowH = midY - 0.03 - glassBot
     const hiH = glassTop - (midY + 0.03)
 
     for (const s of sides) {
       const gx = s * (shw - 0.06)
       b.block(gx, 0.065, sideMidZ, 0.11, 0.12, sideSpan, hepCharcoal, steel)
-      b.block(gx, h - 0.065, sideMidZ, 0.11, 0.12, sideSpan, hepRed, mats.redLacquerMat)
+      b.block(gx, h - 0.06, sideMidZ, 0.11, 0.12, sideSpan, hepRed, mats.redLacquerMat)
       if (lowH > 0.1 && hiH > 0.1) {
         b.block(gx, midY, sideMidZ, 0.056, 0.052, sideSpan - 0.02, hepSilver, steel)
         b.block(gx, glassBot + lowH / 2, sideMidZ, 0.02, lowH - 0.02, sideSpan - 0.04, hepGlassTint, mats.shaftGlass)
@@ -328,7 +324,7 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
 
     const rz = -shd + 0.06
     b.block(0, 0.065, rz, rearSpan, 0.12, 0.11, hepCharcoal, steel)
-    b.block(0, h - 0.065, rz, rearSpan, 0.12, 0.11, hepRed, mats.redLacquerMat)
+    b.block(0, h - 0.06, rz, rearSpan, 0.12, 0.11, hepRed, mats.redLacquerMat)
     if (lowH > 0.1 && hiH > 0.1) {
       b.block(0, midY, rz, rearSpan - 0.02, 0.052, 0.056, hepSilver, steel)
       b.block(0, glassBot + lowH / 2, rz, rearSpan - 0.04, lowH - 0.02, 0.02, hepGlassTint, mats.shaftGlass)
@@ -403,7 +399,24 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
       b.wall(0, headerY, hd + 0.078, 2.22, headerH, 0, headerMat)
     }
 
-    addTactilePad(b, hd, hepFiveGlassLift.shaft.approach)
+    const nextY = hepFiveGlassLift.levels[idx + 1]
+    if (nextY !== undefined) {
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: w,
+        depth: d,
+        yLo: h - 0.015,
+        yHi: nextY - y - 0.005,
+        outset: 0.015,
+        thickness: 0.045,
+        wallColor: 0xffffff,
+        accentColor: hepRed,
+        wallMaterial: mats.retail.darkCharcoalFrame,
+      })
+    }
+
+    addTactilePad(b, hd, hepFiveGlassLift.shaft.approach, mats.jr.tactilePbr)
     b.finish(105)
 
     // Twin Companion Car B architectural glass shaft (at local x = +2.60)
@@ -414,6 +427,21 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
     const tw = hepFiveTwinCompanion.width // 2.20
     const thw = tw / 2 // 1.10
     buildGlassShaftEnclosure(tb, tw, d, h, doorH, isTop)
+    if (nextY !== undefined) {
+      addShaftCollar(tb, {
+        cx: 0,
+        cz: 0,
+        width: tw,
+        depth: d,
+        yLo: h - 0.015,
+        yHi: nextY - y - 0.005,
+        outset: 0.015,
+        thickness: 0.045,
+        wallColor: 0xffffff,
+        accentColor: hepRed,
+        wallMaterial: mats.retail.darkCharcoalFrame,
+      })
+    }
     if (isLow) lowFrame(tb, hd)
     else stdFrame(tb, hd)
     // Closed brushed-silver glass-vision doors on architectural twin Car B
@@ -555,7 +583,7 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
     cb.block(0, 2.52, 0, 1.76, 0.36, 1.14, hepRed, mats.redLacquerMat)
     cb.block(0, 2.26, 0.06, 1.48, 0.08, 0.94, 0xfff0cc, glow)
     cb.block(0, 1.36, -0.34, 1.54, 1.72, 0.08, 0xffe4ad, glow)
-    cb.block(0, 1.36, 0.48, 1.56, 1.72, 0.04, 0xa8d4e8, mats.exteriorGlass)
+    cb.block(0, 1.36, 0.48, 1.56, 1.72, 0.04, ARCH_GLASS_COLOR, mats.exteriorGlass)
     for (const s of sides) {
       cb.block(s * 0.78, 1.36, 0.08, 0.06, 1.82, 0.96, hepSilver, steel)
     }
@@ -580,7 +608,7 @@ function buildHepFiveGlassBank(scene: T.Scene, mats: MatSet) {
   const chw = cw / 2
   const chd = cd / 2
 
-  cb.block(0, -0.03, 0, cw, 0.06, cd, 0x33363c, mats.darkMarbleMat)
+  cb.block(0, -0.03, 0, cw, 0.06, cd, 0x767a80, mats.jr.flamedGranite)
   cb.block(0, 0.012, chd - 0.06, cw - 0.08, 0.016, 0.12, hepSilver, steel)
   cb.block(0, ch + 0.03, 0, cw, 0.06, cd, hepDeepRed, mats.redLacquerMat)
   for (const s of sides) {
@@ -705,6 +733,7 @@ type ArchitecturalBankSpec = {
   readonly dirAccent: string
   readonly dirRows: readonly [string, string, boolean?][]
   readonly wallColor: number
+  readonly wallMaterial: T.Material
   readonly pierTrimColor: number
   readonly accentColor: number
   readonly floorColor: number
@@ -755,7 +784,7 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
 
     // Front piers & transom strictly behind liftFrame (hd - 0.017)
     for (const s of sides) {
-      b.block(s * (doorHalf + 0.01 + pierW / 2), h / 2, wallZ, pierW, h - 0.02, wallDepth, spec.wallColor, mats.stoneMat)
+      b.block(s * (doorHalf + 0.01 + pierW / 2), h / 2, wallZ, pierW, h, wallDepth, spec.wallColor, spec.wallMaterial)
       if (spec.style === 'navio') {
         // Hankyu Men's Osaka dark-bronze vertically fluted outer pier ribs + champagne vertical cove
         for (const off of [0.05, 0.11, 0.17]) {
@@ -779,9 +808,9 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
         b.block(s * (doorHalf + 0.22), doorH / 2 + 0.02, hd - 0.006, 0.022, doorH - 0.12, 0.016, nuCopper, steel)
       }
     }
-    const transomH = h - 0.02 - (doorH + 0.01)
+    const transomH = h - (doorH + 0.01)
     if (transomH > 0.04) {
-      b.block(0, doorH + 0.01 + transomH / 2, wallZ, doorHalf * 2 - 0.008, transomH, wallDepth, spec.wallColor, mats.stoneMat)
+      b.block(0, doorH + 0.01 + transomH / 2, wallZ, doorHalf * 2 - 0.008, transomH, wallDepth, spec.wallColor, spec.wallMaterial)
     }
 
     // Side walls (±X) & rear wall (-Z) strictly disjoint from front piers (z ∈ [1.04, 1.28]) & rear wall (z ∈ [-1.30, -1.06])
@@ -791,7 +820,7 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
     const ribTop = isLow ? h - 0.08 : h - 0.26
     const ribH = Math.max(0.2, ribTop - ribBot)
     for (const s of sides) {
-      b.block(s * (hw - wallDepth / 2), h / 2, sideMidZ, wallDepth, h - 0.02, sideD, spec.wallColor, mats.stoneMat)
+      b.block(s * (hw - wallDepth / 2), h / 2, sideMidZ, wallDepth, h, sideD, spec.wallColor, spec.wallMaterial)
       b.block(s * (hw + 0.014), 0.1, sideMidZ, 0.022, 0.18, sideD - 0.08, spec.pierTrimColor, steel)
       if (!isLow) {
         b.block(s * (hw + 0.014), h - 0.14, sideMidZ, 0.022, 0.16, sideD - 0.08, spec.accentColor, steel)
@@ -801,10 +830,27 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
         b.block(s * (hw + 0.018), ribBot + ribH / 2, rz + sideMidZ, 0.024, ribH, 0.052, spec.pierTrimColor, steel)
       }
     }
-    b.block(0, h / 2, -hd + wallDepth / 2, w - 0.02, h - 0.02, wallDepth, spec.wallColor, mats.stoneMat)
+    b.block(0, h / 2, -hd + wallDepth / 2, w - 0.02, h, wallDepth, spec.wallColor, spec.wallMaterial)
     b.block(0, 0.1, -hd - 0.012, w - 0.14, 0.18, 0.022, spec.pierTrimColor, steel)
     // Dark hoistway interior back wall strictly behind door pocket
-    b.block(0, h / 2, -hd + wallDepth + 0.04, w - 0.56, h - 0.14, 0.05, 0x181716)
+    b.block(0, h / 2, -hd + wallDepth + 0.04, w - 0.56, h - 0.14, 0.05, 0xffffff, mats.retail.darkCharcoalFrame)
+
+    const nextY = lift.levels[idx + 1]
+    if (nextY !== undefined) {
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: w,
+        depth: d,
+        yLo: h - 0.015,
+        yHi: nextY - y - 0.005,
+        outset: 0.015,
+        thickness: 0.045,
+        wallColor: 0xffffff,
+        accentColor: spec.accentColor,
+        wallMaterial: mats.retail.darkCharcoalFrame,
+      })
+    }
 
     if (!isLow) {
       // Crown cornice & warm indirect lobby soffit glow strip
@@ -858,7 +904,7 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
       }
     }
 
-    addTactilePad(b, hd, lift.shaft.approach)
+    addTactilePad(b, hd, lift.shaft.approach, mats.jr.tactilePbr)
     b.finish(105)
 
     // Animated sliding landing doors tucked cleanly behind front piers at z = hd - 0.32
@@ -897,7 +943,7 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
   const chw = cw / 2
   const chd = cd / 2
 
-  cb.block(0, -0.03, 0, cw, 0.06, cd, spec.floorColor, mats.darkMarbleMat)
+  cb.block(0, -0.03, 0, cw, 0.06, cd, spec.floorColor, mats.jr.flamedGranite)
   cb.block(0, 0.012, chd - 0.06, cw - 0.08, 0.016, 0.12, spec.accentColor, steel)
   cb.block(0, ch + 0.03, 0, cw, 0.06, cd, spec.ceilingColor, steel)
   // Luminous architectural coffered ceiling panels
@@ -907,13 +953,13 @@ function buildArchitecturalBank(scene: T.Scene, mats: MatSet, spec: Architectura
     }
   }
   // Rear wall (-Z): warm stone/charcoal with full-width framed mirror & tubular handrail
-  cb.block(0, ch / 2, -chd + 0.035, cw - 0.04, ch - 0.04, 0.06, spec.wallColor, mats.stoneMat)
+  cb.block(0, ch / 2, -chd + 0.035, cw - 0.04, ch - 0.04, 0.06, spec.wallColor, spec.wallMaterial)
   cb.block(0, 1.44, -chd + 0.074, cw - 0.36, 1.24, 0.016, 0x9aa4ab, steel)
   cb.pipe(-chw + 0.18, 0.9, -chd + 0.13, chw - 0.18, 0.9, -chd + 0.13, 0.038, spec.accentColor, steel)
 
   // Side walls (±X) with lower dado, signature accent ribs & handrails
   for (const s of sides) {
-    cb.block(s * (chw + 0.026), ch / 2, 0, 0.052, ch - 0.02, cd - 0.04, spec.wallColor, mats.stoneMat)
+    cb.block(s * (chw + 0.026), ch / 2, 0, 0.052, ch - 0.02, cd - 0.04, spec.wallColor, spec.wallMaterial)
     cb.block(s * (chw - 0.008), 0.38, 0, 0.024, 0.72, cd - 0.14, spec.pierTrimColor, steel)
     cb.pipe(s * (chw - 0.078), 0.9, -chd + 0.24, s * (chw - 0.078), 0.9, chd - 0.24, 0.038, spec.accentColor, steel)
     cb.block(s * (chw - 0.18), ch / 2, chd - 0.035, 0.34, ch - 0.04, 0.06, spec.pierTrimColor, steel)
@@ -1019,6 +1065,7 @@ export function eastLandmarkLiftArt(scene: T.Scene) {
       ['B1', "Men's Beauty · Whity Link"],
     ],
     wallColor: navioLimestone,
+    wallMaterial: mats.retail.champagneLimestone,
     pierTrimColor: navioDarkBronze,
     accentColor: navioChampagne,
     floorColor: navioMarble,
@@ -1049,9 +1096,10 @@ export function eastLandmarkLiftArt(scene: T.Scene) {
       ['B1', 'FEELCYCLE · jump one · Clinics'],
     ],
     wallColor: nuStone,
+    wallMaterial: mats.retail.travertine,
     pierTrimColor: nuCharcoal,
     accentColor: nuBronzeRail,
-    floorColor: 0x26282c,
+    floorColor: 0x6f737b,
     ceilingColor: nuCharcoal,
     doorMat: mats.nuDoorMat,
     style: 'nu',

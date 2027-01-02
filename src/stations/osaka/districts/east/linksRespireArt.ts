@@ -10,6 +10,9 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addPlenumBulkhead, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { hoshi } from './linksLayout.ts'
 import {
@@ -86,38 +89,17 @@ const trapGeo = new T.CylinderGeometry(0.32, 0.5, 1, 4) // Tapered Japanese floo
 const sphere12 = new T.SphereGeometry(0.5, 12, 10)
 const boulderGeo = new T.DodecahedronGeometry(0.5, 0)
 
-// Per-visit dynamic geometries & materials cleanly disposed on onResetArt()
+// Per-visit dynamic geometries cleanly disposed on onResetArt()
 const ownedGeos: T.BufferGeometry[] = []
-let curtainGlassMat: T.MeshStandardMaterial | null = null
 
 function trackGeo<G extends T.BufferGeometry>(g: G): G {
   ownedGeos.push(g)
   return g
 }
 
-function getCurtainGlass(): T.MeshStandardMaterial {
-  if (curtainGlassMat) return curtainGlassMat
-  curtainGlassMat = new T.MeshStandardMaterial({
-    userData: { glazing: true },
-    name: 'RESPIRE 9F Perimeter Glazing',
-    color: 0xaec8d4,
-    transparent: true,
-    opacity: 0.2,
-    depthWrite: false,
-    roughness: 0.08,
-    metalness: 0.45,
-    side: T.FrontSide,
-  })
-  return curtainGlassMat
-}
-
 onResetArt(() => {
   for (const g of ownedGeos) g.dispose()
   ownedGeos.length = 0
-  if (curtainGlassMat) {
-    curtainGlassMat.dispose()
-    curtainGlassMat = null
-  }
 })
 
 // ----------------------------------------------------------------------------
@@ -467,7 +449,7 @@ function drawRespireDirectory(ctx: Ink, w: number, h: number) {
 // Reusable Architectural Element Builders (Zero Coplanar, FrontSide Only)
 // ----------------------------------------------------------------------------
 
-/** Floor-to-ceiling perimeter curtain wall & 4 wide open 3.6 m garden portals. */
+/** Floor-to-ceiling perimeter curtain wall, corner pilasters & 4 wide open 3.6 m garden portals. */
 function buildPerimeterCurtainWalls(
   main: Batch,
   detail: Batch,
@@ -476,7 +458,9 @@ function buildPerimeterCurtainWalls(
 ) {
   const Y = RESPIRE_9F_Y
   const H = RESPIRE_9F_HEIGHT // 5.4 m
-  const glassMat = getCurtainGlass()
+  const fullH = H - 0.028 // [Y + 0.028 .. Y + 5.400] — flush with floor (33.026) and ceiling (38.40)!
+  const fullMidY = Y + 0.028 + fullH * 0.5
+  const glassMat = archGlass()
 
   for (const seg of RESPIRE_9F_CURTAIN_WALLS) {
     const isNS = seg.side === 'north' // runs along u
@@ -486,38 +470,39 @@ function buildPerimeterCurtainWalls(
     const localYaw = isNS ? 0 : halfPi
 
     if (seg.kind === 'solidWall') {
-      // Solid architectural bronze & stone backing for East Banquet Room (stops at v = 10.20, clear of south wall!)
-      const solidV1 = Math.min(seg.v1, 10.2)
+      // Solid architectural walnut & bronze backing for East Banquet Room (abuts SE bronze pilaster at v = 10.22!)
+      const solidV1 = Math.min(seg.v1, 10.22)
       const solidVc = (seg.v0 + solidV1) * 0.5
       const solidSpan = isNS ? span : solidV1 - seg.v0
-      hBlock(main, uc, Y + 0.04 + H * 0.5, isNS ? vc : solidVc, isNS ? solidSpan : 0.22, H - 0.08, isNS ? 0.22 : solidSpan, 0x3b3530, pbr.walnut)
-      // Exterior dark-bronze vertical rib cladding facing +u garden
+      hBlock(main, uc, fullMidY, isNS ? vc : solidVc, isNS ? solidSpan : 0.22, fullH, isNS ? 0.22 : solidSpan, 0xffffff, pbr.walnut)
+      // Exterior dark-charcoal vertical rib cladding facing +u garden
       const ribs = Math.max(3, Math.round(solidSpan / 1.8))
       for (let i = 1; i < ribs; i++) {
         const rv = seg.v0 + (i / ribs) * solidSpan
-        hBlock(detail, seg.u1 + 0.04, Y + H * 0.5, rv, 0.06, H - 0.16, 0.08, 0xffffff, pbr.darkCharcoalFrame)
+        hBlock(detail, seg.u1 + 0.04, fullMidY, rv, 0.06, fullH - 0.08, 0.08, 0xffffff, pbr.darkCharcoalFrame)
       }
       continue
     }
 
     if (seg.kind === 'door') {
       // Wide 3.6 m OPEN walk-in garden portal (ZERO glass across walkthrough!)
-      // Crisp bronze side jambs just outside clear opening + upper glazed transom above y + 2.88 m
-      const jambH = H - 0.08
+      // Crisp dark-charcoal side jambs flush to ceiling + upper glazed transom above y + 2.86 m
       const doorHead = 2.86
       const innerSpan = Math.max(0.2, span - 0.26)
       for (const s of [-1, 1] as const) {
         const ju = isNS ? uc + s * (span * 0.5 - 0.06) : uc
         const jv = isNS ? vc : vc + s * (span * 0.5 - 0.06)
-        hBlock(main, ju, Y + 0.04 + jambH * 0.5, jv, 0.12, jambH, 0.18, 0xffffff, pbr.darkCharcoalFrame, localYaw)
+        hBlock(main, ju, fullMidY, jv, 0.12, fullH, 0.18, 0xffffff, pbr.darkCharcoalFrame, localYaw)
       }
-      // Horizontal dark-bronze transom lintel bar strictly between jambs at y + 2.86 m
+      // Horizontal dark-charcoal transom lintel bar strictly between jambs at y + 2.86 m
       hBlock(main, uc, Y + doorHead, vc, innerSpan, 0.16, 0.16, 0xffffff, pbr.darkCharcoalFrame, localYaw)
-      // Upper glazed transom pane strictly above lintel & below head [y + 2.98 .. y + H - 0.18]
-      const transH = H - doorHead - 0.34
-      hBlock(main, uc, Y + doorHead + 0.14 + transH * 0.5, vc, innerSpan - 0.04, transH, 0.04, 0xffffff, glassMat, localYaw)
-      // Top head channel strictly between jambs
-      hBlock(main, uc, Y + H - 0.09, vc, innerSpan, 0.12, 0.16, 0xffffff, pbr.darkCharcoalFrame, localYaw)
+      // Upper glazed transom pane strictly above lintel (2.94) & below head (H - 0.16)
+      const transLo = doorHead + 0.084
+      const transHi = H - 0.164
+      const transH = transHi - transLo
+      hBlock(main, uc, Y + transLo + transH * 0.5, vc, innerSpan - 0.04, transH, 0.04, ARCH_GLASS_COLOR, glassMat, localYaw)
+      // Top head channel strictly between jambs flush to ceiling [H - 0.16 .. H]
+      hBlock(main, uc, Y + H - 0.08, vc, innerSpan, 0.16, 0.16, 0xffffff, pbr.darkCharcoalFrame, localYaw)
       // Warm threshold uplight accent recessed under transom lintel
       hBlock(detail, uc, Y + doorHead - 0.105, vc, innerSpan - 0.2, 0.028, 0.05, 0xffe2a8, glow, localYaw)
 
@@ -553,68 +538,74 @@ function buildPerimeterCurtainWalls(
       continue
     }
 
-    // Full-height floor-to-ceiling perimeter curtain glass (opacity = 0.20, dark bronze mullions)
-    // Trim 0.22 m at outer NW/NE corners on north runs so perpendicular glazing never overlaps at corners!
-    const trimStart = isNS && seg.u0 <= -41.0 ? 0.22 : 0.04
-    const trimEnd = isNS && seg.u1 >= 42.0 ? 0.22 : 0.04
+    // Full-height floor-to-ceiling perimeter curtain glass cleanly abutting NW/NE/SW bronze corner pilasters!
+    const trimStart = isNS
+      ? (seg.u0 <= -41.0 ? 0.152 : 0.02)
+      : (seg.v0 <= -11.1 ? 0.152 : 0.02)
+    const trimEnd = isNS
+      ? (seg.u1 >= 42.0 ? 0.152 : 0.02)
+      : (seg.v1 >= 10.1 ? 0.032 : 0.02)
     const gSpan = Math.max(0.2, span - trimStart - trimEnd)
     const gShift = (trimStart - trimEnd) * 0.5
     const gUc = isNS ? uc + gShift : uc
     const gVc = isNS ? vc : vc + gShift
-    // Base sill shoe [y + 0.04 .. y + 0.18]
-    hBlock(main, gUc, Y + 0.11, gVc, gSpan, 0.14, 0.15, 0xffffff, pbr.darkCharcoalFrame, localYaw)
-    // Top head track [y + H - 0.16 .. y + H - 0.04]
-    hBlock(main, gUc, Y + H - 0.1, gVc, gSpan, 0.12, 0.15, 0xffffff, pbr.darkCharcoalFrame, localYaw)
+    // Base sill shoe [Y + 0.028 .. Y + 0.18] — flush with floor finish!
+    hBlock(main, gUc, Y + 0.104, gVc, gSpan, 0.152, 0.15, 0xffffff, pbr.darkCharcoalFrame, localYaw)
+    // Top head track [Y + H - 0.16 .. Y + H] — flush with ceiling!
+    hBlock(main, gUc, Y + H - 0.08, gVc, gSpan, 0.16, 0.15, 0xffffff, pbr.darkCharcoalFrame, localYaw)
     // Horizontal mid transom bar at y + 2.86 m matching door heads (depth 0.11 < mullion 0.17!)
     hBlock(main, gUc, Y + 2.86, gVc, Math.max(0.1, gSpan - 0.04), 0.09, 0.11, 0xffffff, pbr.darkCharcoalFrame, localYaw)
-    // Lower & upper clear glass panes strictly disjoint from sill/transom/head!
-    hBlock(main, gUc, Y + 1.52, gVc, Math.max(0.1, gSpan - 0.08), 2.56, 0.036, 0xffffff, glassMat, localYaw)
-    hBlock(main, gUc, Y + 4.09, gVc, Math.max(0.1, gSpan - 0.08), 2.28, 0.036, 0xffffff, glassMat, localYaw)
-    // Interior vertical dark-bronze curtain mullions every ~2.2 m (strictly interior to segment -> 0 jamb overlap!)
+    // Lower & upper neutral architectural glass panes strictly disjoint from sill/transom/head!
+    hBlock(main, gUc, Y + 1.497, gVc, Math.max(0.1, gSpan - 0.08), 2.63, 0.036, ARCH_GLASS_COLOR, glassMat, localYaw)
+    hBlock(main, gUc, Y + 4.072, gVc, Math.max(0.1, gSpan - 0.08), 2.328, 0.036, ARCH_GLASS_COLOR, glassMat, localYaw)
+    // Interior vertical brushed-bronze curtain mullions every ~2.2 m (strictly interior to segment -> 0 jamb overlap!)
     const bays = Math.max(2, Math.round(gSpan / 2.2))
     for (let i = 1; i < bays; i++) {
       const offset = (i / bays - 0.5) * gSpan
       const mu = isNS ? gUc + offset : gUc
       const mv = isNS ? gVc : gVc + offset
-      hBlock(main, mu, Y + 2.71, mv, 0.08, 5.02, 0.17, 0x3b332b, pbr.brushedBronze, localYaw)
+      hBlock(main, mu, Y + 2.71, mv, 0.08, 5.04, 0.17, 0xffffff, pbr.brushedBronze, localYaw)
     }
   }
 
-  // Solid south architectural backing wall (v = 10.44, strictly outside walk outline v = 10.30!)
-  hBlock(main, 3.7, Y + 0.04 + H * 0.5, 10.44, 77.2, H - 0.08, 0.24, 0x453e38, pbr.walnut)
+  // Solid brushed-bronze outer corner pilasters sealing NW, NE & SE perimeter junctions cleanly (0 slits, 0 overlap!)
+  hBlock(main, -41.2, fullMidY, -11.2, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // NW curtain corner
+  hBlock(main, 42.2, fullMidY, -11.2, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // NE curtain corner
+  hBlock(main, 42.2, fullMidY, 10.38, 0.32, fullH, 0.32, 0xffffff, pbr.brushedBronze) // SE banquet/south wall corner
+
+  // Solid south architectural backing wall (v = 10.44, cleanly abutting East Vestibule & SE pilasters!)
+  hBlock(main, 3.575, fullMidY, 10.44, 76.93, fullH, 0.24, 0xf2eae0, pbr.walnut)
 
   // Warm honed architectural limestone cladding & brushed-bronze corner pilasters enclosing
   // the SW Shuttle Lift Vestibule (strictly sealed corners, 0 sky leaks, 0 coplanar faces!)
-  const vestWallH = H - 0.14 // [Y + 0.06 .. Y + 5.32]
-  const vestWallMidY = Y + 0.06 + vestWallH * 0.5
-  const pilH = H - 0.02 // [Y + 0.02 .. Y + 5.40] — cleanly proud of walls & curtain sills/heads!
-  const pilMidY = Y + 0.02 + pilH * 0.5
+  const vestWallH = fullH - 0.008 // [Y + 0.032 .. Y + 5.396] — flush to floor & ceiling!
+  const vestWallMidY = Y + 0.032 + vestWallH * 0.5
 
   // 5 solid brushed-bronze corner pilasters sealing every junction (including NW garden corner & curtain joint)
-  hBlock(main, -43.16, pilMidY, 10.36, 0.3, pilH, 0.3, 0x8c7354, pbr.brushedBronze) // NW garden corner (seals 0.09 m gap!)
-  hBlock(main, -41.2, pilMidY, 10.31, 0.24, pilH, 0.38, 0x8c7354, pbr.brushedBronze) // NE step-to-curtain junction
-  hBlock(main, -43.16, pilMidY, 20.16, 0.3, pilH, 0.3, 0x8c7354, pbr.brushedBronze) // SW corner
-  hBlock(main, -35.04, pilMidY, 20.16, 0.3, pilH, 0.3, 0x8c7354, pbr.brushedBronze) // SE corner
-  hBlock(main, -35.04, pilMidY, 10.44, 0.3, pilH, 0.3, 0x8c7354, pbr.brushedBronze) // East vestibule <-> south wall
+  hBlock(main, -43.16, fullMidY, 10.36, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // NW garden corner
+  hBlock(main, -41.2, fullMidY, 10.31, 0.24, fullH, 0.38, 0xffffff, pbr.brushedBronze) // NE step-to-curtain junction
+  hBlock(main, -43.16, fullMidY, 20.16, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // SW corner
+  hBlock(main, -35.04, fullMidY, 20.16, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // SE corner
+  hBlock(main, -35.04, fullMidY, 10.44, 0.3, fullH, 0.3, 0xffffff, pbr.brushedBronze) // East vestibule <-> south wall
 
   // Warm champagne-limestone exterior walls strictly abutting the bronze pilasters
-  hBlock(main, -42.165, vestWallMidY, 10.36, 1.69, vestWallH, 0.24, 0xd8cfc0, pbr.champagneLimestone) // North step wall facing West Garden
-  hBlock(main, -43.16, vestWallMidY, 15.26, 0.24, vestWallH, 9.5, 0xd8cfc0, pbr.champagneLimestone) // West wall facing West Garden & skyline
-  hBlock(main, -35.04, vestWallMidY, 15.3, 0.24, vestWallH, 9.42, 0xd8cfc0, pbr.champagneLimestone) // East wall
-  hBlock(main, -39.1, vestWallMidY, 20.16, 7.82, vestWallH, 0.24, 0xd8cfc0, pbr.champagneLimestone) // South wall
+  hBlock(main, -42.165, vestWallMidY, 10.36, 1.69, vestWallH, 0.24, 0xf8f4ec, pbr.champagneLimestone) // North step wall facing West Garden
+  hBlock(main, -43.16, vestWallMidY, 15.26, 0.24, vestWallH, 9.5, 0xf8f4ec, pbr.champagneLimestone) // West wall facing West Garden & skyline
+  hBlock(main, -35.04, vestWallMidY, 15.3, 0.24, vestWallH, 9.42, 0xf8f4ec, pbr.champagneLimestone) // East wall
+  hBlock(main, -39.1, vestWallMidY, 20.16, 7.82, vestWallH, 0.24, 0xf8f4ec, pbr.champagneLimestone) // South wall
 
   // Sleek bronze horizontal cornice/transom bands & warm 2700K vertical sconces on garden-facing limestone walls
   // North step face (v = 10.22, facing -v into West Japanese Sky Garden)
-  hBlock(detail, -42.165, Y + 0.2, 10.225, 1.65, 0.24, 0.03, 0x3b3530, pbr.darkCharcoalFrame)
-  hBlock(main, -42.165, Y + 2.86, 10.22, 1.65, 0.1, 0.04, 0x9b805d, pbr.brushedBronze)
-  hBlock(main, -42.165, Y + 5.24, 10.215, 1.65, 0.14, 0.05, 0x9b805d, pbr.brushedBronze)
+  hBlock(detail, -42.165, Y + 0.2, 10.225, 1.65, 0.24, 0.03, 0xffffff, pbr.darkCharcoalFrame)
+  hBlock(main, -42.165, Y + 2.86, 10.22, 1.65, 0.1, 0.04, 0xffffff, pbr.brushedBronze)
+  hBlock(main, -42.165, Y + 5.24, 10.215, 1.65, 0.14, 0.05, 0xffffff, pbr.brushedBronze)
   hBlock(detail, -42.165, Y + 5.13, 10.22, 1.5, 0.032, 0.03, 0xffe2a8, glow)
   hBlock(detail, -42.165, Y + 1.85, 10.22, 0.12, 1.5, 0.04, 0x2c2824, steel)
   hBlock(detail, -42.165, Y + 1.85, 10.195, 0.05, 1.34, 0.024, 0xffe0a4, glow)
 
   // West vestibule face (u = -43.30, facing -u into West Garden & Umeda skyline)
-  hBlock(main, -43.3, Y + 2.86, 15.26, 0.04, 0.1, 9.4, 0x9b805d, pbr.brushedBronze)
-  hBlock(main, -43.305, Y + 5.24, 15.26, 0.05, 0.14, 9.4, 0x9b805d, pbr.brushedBronze)
+  hBlock(main, -43.3, Y + 2.86, 15.26, 0.04, 0.1, 9.4, 0xffffff, pbr.brushedBronze)
+  hBlock(main, -43.305, Y + 5.24, 15.26, 0.05, 0.14, 9.4, 0xffffff, pbr.brushedBronze)
   hBlock(detail, -43.3, Y + 5.13, 15.26, 0.03, 0.032, 9.1, 0xffe2a8, glow)
   for (const sv of [12.6, 15.26, 17.9] as const) {
     hBlock(detail, -43.3, Y + 1.85, sv, 0.04, 1.5, 0.12, 0x2c2824, steel)
@@ -624,7 +615,7 @@ function buildPerimeterCurtainWalls(
   // Warm vertical oak wall panel strips tucked outside SW Shuttle Lift Vestibule walk boundary
   for (const s of [-1, 1] as const) {
     const wu = s < 0 ? -43.02 : -35.18
-    hBlock(main, wu, Y + 2.55, 13.0, 0.04, 4.9, 4.6, 0xd8b88c, pbr.warmOak)
+    hBlock(main, wu, Y + 2.55, 13.0, 0.04, 4.9, 4.6, 0xffffff, pbr.warmOak)
   }
 }
 
@@ -645,22 +636,22 @@ function buildLobbyColumns(
     })
 
     // Dark veined marble plinth base [y + 0.04 .. y + 0.28]
-    hBlock(main, col.u, Y + 0.16, col.v, col.w + 0.06, 0.24, col.d + 0.06, 0x2a292b, pbr.darkCharcoalFrame)
+    hBlock(main, col.u, Y + 0.16, col.v, col.w + 0.06, 0.24, col.d + 0.06, 0xffffff, pbr.darkCharcoalFrame)
     // Core recessed bevelled bronze body [y + 0.29 .. y + H - 0.12]
     const shaftH = H - 0.42
     const shaftMidY = Y + 0.29 + shaftH * 0.5
-    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.16, shaftH, col.d - 0.16, 0x8e775c, pbr.brushedBronze)
+    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.16, shaftH, col.d - 0.16, 0xeadec8, pbr.brushedBronze)
     // Fluted projecting bronze pilasters on north/south & west/east faces (disjoint heights for 0 coplanar!)
-    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.04, shaftH - 0.04, col.d - 0.34, 0x9c8466, pbr.brushedBronze)
-    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.34, shaftH - 0.08, col.d - 0.04, 0x9c8466, pbr.brushedBronze)
+    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.04, shaftH - 0.04, col.d - 0.34, 0xffffff, pbr.brushedBronze)
+    hBlock(main, col.u, shaftMidY, col.v, col.w - 0.34, shaftH - 0.08, col.d - 0.04, 0xffffff, pbr.brushedBronze)
     // Crisp dark architectural flute grooves (3 per face, slightly proud of inner bevel)
     for (const du of [-0.45, 0, 0.45]) {
       for (const s of [-1, 1] as const) {
         hBlock(detail, col.u + du, shaftMidY, col.v + s * (col.d * 0.5 - 0.01), 0.04, shaftH - 0.08, 0.03, 0x3b3126, steel)
       }
     }
-    // Subtle dark bronze collar ring at ceiling junction [y + H - 0.11 .. y + H - 0.02]
-    hBlock(main, col.u, Y + H - 0.065, col.v, col.w + 0.04, 0.09, col.d + 0.04, 0x2d2a27, pbr.darkCharcoalFrame)
+    // Subtle dark charcoal collar ring at ceiling junction [y + H - 0.11 .. y + H - 0.01]
+    hBlock(main, col.u, Y + H - 0.06, col.v, col.w + 0.04, 0.1, col.d + 0.04, 0xffffff, pbr.darkCharcoalFrame)
 
     // Vertical glowing digital art frame (0.90 x 1.70 m) mounted proudly on flank (9f_respire_lobby_panorama_01.jpg)
     const sideSign = col.artSide === 'west' ? -1 : 1
@@ -709,7 +700,7 @@ function buildLobbyLoungeSofas(main: Batch, detail: Batch, pbr: OscRetailPbrPale
     hBlock(main, sofa.u - 0.58, Y + 0.67, sofa.v, sofa.w * 0.48, 0.4, 0.24, pal.primary, solid)
     hBlock(main, sofa.u + 1.08, Y + 0.67, sofa.v, sofa.w * 0.28, 0.4, 0.24, pal.accent, solid)
     // Warm oak integrated armrest cubby box on one end
-    hBlock(detail, sofa.u + sofa.w * 0.43, Y + 0.56, sofa.v, 0.48, 0.42, 0.58, 0xd4a672, pbr.warmOak)
+    hBlock(detail, sofa.u + sofa.w * 0.43, Y + 0.56, sofa.v, 0.48, 0.42, 0.58, 0xffffff, pbr.warmOak)
     // Soft throw cushions
     for (const [cu, cv, tint] of [
       [-1.1, -0.22, 0xe8d9ce],
@@ -740,10 +731,10 @@ function buildCuocaTableSet(
   // Central matte-black pedestal & warm walnut dining tabletop
   hBlock(main, tbl.u, Y + 0.06, tbl.v, 0.56, 0.04, 0.56, 0x24262a, steel)
   hBlock(main, tbl.u, Y + 0.4, tbl.v, 0.1, 0.66, 0.1, 0x24262a, steel)
-  hBlock(main, tbl.u, Y + 0.75, tbl.v, tbl.w, 0.055, tbl.d, 0x8e6645, pbr.walnut)
+  hBlock(main, tbl.u, Y + 0.75, tbl.v, tbl.w, 0.055, tbl.d, 0xffffff, pbr.walnut)
   // Crisp cream linen table runner & warm brass candle lamp + place settings (disjoint Y above 0.778!)
   hBlock(detail, tbl.u, Y + 0.79, tbl.v, 0.42, 0.012, tbl.d - 0.06, 0xf2ece0, solid)
-  hBlock(detail, tbl.u, Y + 0.87, tbl.v, 0.09, 0.14, 0.09, 0x9b7e50, pbr.brushedBronze, 0, 0, 0, cyl16)
+  hBlock(detail, tbl.u, Y + 0.87, tbl.v, 0.09, 0.14, 0.09, 0xffffff, pbr.brushedBronze, 0, 0, 0, cyl16)
   hBlock(detail, tbl.u, Y + 0.96, tbl.v, 0.065, 0.065, 0.065, 0xffd788, glow, 0, 0, 0, sphere12)
   for (const s of [-1, 1] as const) {
     // Dinner plate & stemware accents
@@ -752,7 +743,7 @@ function buildCuocaTableSet(
     // Modern Italian walnut & charcoal dining chairs tucked cleanly inside table collider (v +/- 0.82!)
     const cv = tbl.v + s * 0.57
     hBlock(detail, tbl.u, Y + 0.45, cv, 0.48, 0.055, 0.42, 0x3b3532, solid)
-    hBlock(detail, tbl.u, Y + 0.67, cv + s * 0.18, 0.46, 0.42, 0.055, 0x6c4c34, pbr.walnut)
+    hBlock(detail, tbl.u, Y + 0.67, cv + s * 0.18, 0.46, 0.42, 0.055, 0xffffff, pbr.walnut)
     for (const lu of [-0.19, 0.19] as const) {
       for (const lv of [-0.16, 0.16] as const) {
         hBlock(detail, tbl.u + lu, Y + 0.23, cv + lv, 0.04, 0.42, 0.04, 0x26262a, steel)
@@ -783,8 +774,8 @@ function buildGardenBed(
   const d = bed.v1 - bed.v0
   const rng = random(bed.seed)
 
-  // Low natural granite stone retaining curb [y + 0.065 .. y + 0.065 + curbH] (disjoint from 33.04 fence curb!)
-  hBlock(main, uc, Y + 0.065 + bed.curbH * 0.5, vc, w, bed.curbH, d, 0x9b978f, pbr.travertine)
+  // Low natural flamed-granite retaining curb [y + 0.065 .. y + 0.065 + curbH] (disjoint from 33.04 fence curb!)
+  hBlock(main, uc, Y + 0.065 + bed.curbH * 0.5, vc, w, bed.curbH, d, 0xd4d2cc, jrPbr().flamedGranite)
   // Dark rich garden soil & emerald moss bed cap slightly proud of curb top
   hBlock(main, uc, Y + 0.065 + bed.curbH + 0.03, vc, Math.max(0.2, w - 0.18), 0.06, Math.max(0.2, d - 0.18), 0x3b492e, solid)
 
@@ -848,9 +839,9 @@ function buildGardenBench(main: Batch, pbr: OscRetailPbrPalette, bench: RespireG
   const Y = RESPIRE_9F_Y
   const { u, v, length, depth, localYaw } = bench
   // Honed granite pedestal blocks
-  hBlock(main, u, Y + 0.21, v, Math.max(0.6, length - 0.44), 0.34, depth * 0.58, 0xbab6ae, pbr.travertine, localYaw)
+  hBlock(main, u, Y + 0.21, v, Math.max(0.6, length - 0.44), 0.34, depth * 0.58, 0xe8e4dc, pbr.travertine, localYaw)
   // Dark slatted cedar/walnut timber seat deck [y + 0.39 .. y + 0.46]
-  hBlock(main, u, Y + 0.425, v, length, 0.07, depth, 0x8b6b4d, pbr.walnut, localYaw)
+  hBlock(main, u, Y + 0.425, v, length, 0.07, depth, 0xffffff, pbr.walnut, localYaw)
   // Subtle 2700K warm under-bench amber strip on gaze (+local Z) face
   const [bx, bz] = hoshiPoint(u, v)
   const worldYaw = HOSHI_YAW + localYaw
@@ -895,14 +886,14 @@ function buildGardenPrivacyFence(skyline: Batch, pbr: OscRetailPbrPalette) {
     const fYaw = Math.atan2(iz0 - iz1, ix1 - ix0)
     const trimL = Math.max(0.2, L - 0.44)
 
-    // Base dark bronze stone coping curb [y + 0.04 .. y + 0.24]
-    skyline.block(fcx, Y + 0.14, fcz, trimL, 0.2, 0.16, 0x2a292b, pbr.darkCharcoalFrame, fYaw)
+    // Base dark charcoal stone coping curb [y + 0.04 .. y + 0.24]
+    skyline.block(fcx, Y + 0.14, fcz, trimL, 0.2, 0.16, 0xffffff, pbr.darkCharcoalFrame, fYaw)
     // Top bronze cap rail [y + fenceH - 0.06 .. y + fenceH]
-    skyline.block(fcx, Y + fenceH - 0.03, fcz, trimL, 0.06, 0.11, 0x3b332c, pbr.brushedBronze, fYaw)
-    // 10 crisp spaced horizontal dark-bronze timber slats (lets Osaka twilight skyline peek through!)
+    skyline.block(fcx, Y + fenceH - 0.03, fcz, trimL, 0.06, 0.11, 0xffffff, pbr.brushedBronze, fYaw)
+    // 10 crisp spaced horizontal dark-charcoal timber slats (lets Osaka twilight skyline peek through!)
     for (let s = 0; s < 10; s++) {
       const sy = Y + 0.36 + s * 0.2
-      skyline.block(fcx, sy, fcz, trimL, 0.088, 0.055, 0x36312d, pbr.darkCharcoalFrame, fYaw)
+      skyline.block(fcx, sy, fcz, trimL, 0.088, 0.055, 0xffffff, pbr.darkCharcoalFrame, fYaw)
     }
     // Vertical dark-bronze steel stanchion posts every ~2.6 m (strictly between curb & cap rail)
     const posts = Math.max(2, Math.round(L / 2.6))
@@ -933,6 +924,8 @@ function buildGardenPrivacyFence(skyline: Batch, pbr: OscRetailPbrPalette) {
 
 export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   const pbr = oscRetailPbr()
+  const jr = jrPbr()
+  const plaster = archPlasterMat()
   const flora = greeneryKit(scene)
 
   const mainGroup = new T.Group()
@@ -963,7 +956,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   // 1. Disjoint Floor Finishes (y = 33.026) & Mechanical Terrace (y = 32.98)
   // ==========================================================================
 
-  // A. Non-walkable South Mechanical Terrace dark gravel finish (y = 32.98, strictly outside walk outline!)
+  // A. Non-walkable South Mechanical Terrace dark granite gravel finish (y = 32.98, strictly outside walk outline!)
   main.block(
     0,
     Y - 0.02,
@@ -971,12 +964,12 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0x3c4047,
-    pbr.travertine,
+    0x787d84,
+    jr.flamedGranite,
     0,
     -halfPi,
     0,
-    makeUpShape(RESPIRE_9F_MECH_TERRACE_OUTLINE, [], 4.0),
+    makeUpShape(RESPIRE_9F_MECH_TERRACE_OUTLINE, [], 0),
   )
   // Architectural rooftop HVAC louver housings on south mechanical terrace (keeps skyline authentic)
   for (const [mu, mv, mw, md, mh] of [
@@ -984,12 +977,12 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     [4, 18.5, 14.0, 5.5, 2.4],
     [28, 18.0, 12.0, 5.2, 2.2],
   ] as const) {
-    hBlock(main, mu, Y + mh * 0.5, mv, mw, mh, md, 0x4b5058, pbr.darkCharcoalFrame)
+    hBlock(main, mu, Y + mh * 0.5, mv, mw, mh, md, 0xffffff, pbr.darkCharcoalFrame)
     hBlock(main, mu, Y + mh + 0.06, mv, mw + 0.16, 0.12, md + 0.16, 0x5c626a, steel)
   }
 
   // B. North Window Gallery pale warm-oak plank floor (u in [-41.2, 42.2], v in [-11.2, -6.55])
-  //    with exact cutout around 8F <-> 9F escalator well!
+  //    with exact cutout around 8F <-> 9F escalator well! (tileMeters=0 lets applyInstancedWorldUv scale 1:1!)
   const northGalleryRing = uvRing([
     [-41.2, -11.2],
     [42.2, -11.2],
@@ -1004,15 +997,15 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xe8d9c0,
+    0xfaf4ea,
     pbr.warmOak,
     0,
     -halfPi,
     0,
-    makeUpShape(northGalleryRing, [escWellHole], 2.4),
+    makeUpShape(northGalleryRing, [escWellHole], 0),
   )
 
-  // C. Main Sky Lobby warm travertine/limestone floor (0xe6dfd3) + SW Shuttle Lift Vestibule
+  // C. Main Sky Lobby warm travertine/limestone floor + SW Shuttle Lift Vestibule
   const mainLobbyRing = uvRing([
     [-41.2, splitV],
     [1.5, splitV],
@@ -1030,12 +1023,12 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xe6dfd3,
+    0xf8f4ec,
     pbr.travertine,
     0,
     -halfPi,
     0,
-    makeUpShape(mainLobbyRing, [], 3.2),
+    makeUpShape(mainLobbyRing, [], 0),
   )
 
   // D. Grigliato CUOCA warm champagne limestone dining floor (u in [1.5, 27.6], v in [splitV, 10.3])
@@ -1052,12 +1045,12 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xdccfb8,
+    0xf8f3ea,
     pbr.champagneLimestone,
     0,
     -halfPi,
     0,
-    makeUpShape(cuocaFloorRing, [], 2.8),
+    makeUpShape(cuocaFloorRing, [], 0),
   )
 
   // E. East Garden Foyer & Banquet floor (u in [27.6, 42.2], v in [splitV, 10.3])
@@ -1074,15 +1067,15 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xe4d9c8,
+    0xf6f0e6,
     pbr.travertine,
     0,
     -halfPi,
     0,
-    makeUpShape(eastFoyerRing, [], 3.0),
+    makeUpShape(eastFoyerRing, [], 0),
   )
 
-  // F. U-Shaped Open-Air Japanese Sky Garden light-grey granite flagstone finish (disjoint non-hole polygon!)
+  // F. U-Shaped Open-Air Japanese Sky Garden light-grey flamed granite flagstones (disjoint non-hole polygon!)
   main.block(
     0,
     Y + 0.026,
@@ -1090,19 +1083,19 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xc7c6c1,
-    pbr.travertine,
+    0xe6e4de,
+    jr.flamedGranite,
     0,
     -halfPi,
     0,
-    makeUpShape(RESPIRE_9F_GARDEN_OUTLINE, [], 2.6),
+    makeUpShape(RESPIRE_9F_GARDEN_OUTLINE, [], 0),
   )
 
   // ==========================================================================
   // 2. Indoor Ceiling STRICTLY over RESPIRE_9F_INDOOR_OUTLINE (ZERO over Garden!)
   // ==========================================================================
 
-  // A. North Window Gallery dropped pale-oak timber louver soffit (y = 38.28, facing down)
+  // A. North Window Gallery dropped pale architectural-wood soffit (y = 38.28, facing down)
   main.block(
     0,
     ceilY - 0.12,
@@ -1110,20 +1103,20 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xdfc8a5,
-    pbr.warmOak,
+    0xfcf6ea,
+    jr.architecturalWood,
     0,
     halfPi,
     0,
-    makeDownShape(northGalleryRing, [], 2.4),
+    makeDownShape(northGalleryRing, [], 0),
   )
-  // Crisp warm timber louver slats & dark linear light slots across North Window Gallery soffit
+  // Perpendicular recessed matte-black lighting tracks & warm downlights across North Window Gallery soffit
   for (let u = -40.0; u <= 41.0; u += 3.2) {
-    hBlock(detail, u, ceilY - 0.155, -8.85, 0.14, 0.04, 4.1, 0x1b1d20, steel)
-    hBlock(detail, u, ceilY - 0.18, -8.85, 0.08, 0.016, 0.24, 0xffebc2, glow)
+    hBlock(detail, u, ceilY - 0.15, -8.85, 0.11, 0.04, 4.1, 0xffffff, pbr.darkCharcoalFrame)
+    hBlock(detail, u, ceilY - 0.18, -8.85, 0.075, 0.016, 0.24, 0xffebc2, glow)
   }
 
-  // B. Main Indoor Warm Matte Ivory Ceiling (y = 38.40, facing down — Lobby + CUOCA + Foyer + SW Vestibule)
+  // B. Main Indoor Warm Matte Architectural Plaster Ceiling (y = 38.40, facing down — Lobby + CUOCA + Foyer + SW Vestibule)
   const mainCeilingRing = uvRing([
     [-41.2, splitV],
     [42.2, splitV],
@@ -1141,26 +1134,27 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0xf5f1e8,
-    pbr.matteWhiteCeiling,
+    0xf6f2ea,
+    plaster,
     0,
     halfPi,
     0,
-    makeDownShape(mainCeilingRing, [], 3.6),
+    makeDownShape(mainCeilingRing, [], 0),
   )
-  // Step cove vertical return along v = splitV (-6.55) with warm 2700K indirect cove light ribbon!
-  hBlock(main, 0.5, ceilY - 0.06, splitV, 83.4, 0.12, 0.06, 0xe8dfd0, pbr.matteWhiteCeiling)
+  // Step cove vertical plaster return along v = splitV (-6.55) + brushed-bronze lip + warm 2700K indirect cove ribbon!
+  hBlock(main, 0.5, ceilY - 0.055, splitV, 83.4, 0.11, 0.06, 0xf2ece2, plaster)
+  hBlock(detail, 0.5, ceilY - 0.118, splitV, 83.4, 0.014, 0.08, 0xffffff, pbr.brushedBronze)
   hBlock(main, 0.5, ceilY - 0.05, splitV + 0.05, 83.0, 0.04, 0.036, 0xffe2a8, glow)
 
-  // Crisp recessed dark linear light channels across Main Sky Lobby ceiling (v = -2.2, 2.2, 4.6 -> clear of Guest Lifts v=5.2!)
+  // Crisp recessed matte-black linear lighting tracks across Main Sky Lobby ceiling (v = -2.2, 2.2, 4.6)
   for (const lv of [-2.2, 2.2, 4.6] as const) {
-    hBlock(detail, -20.0, ceilY - 0.035, lv, 38.0, 0.05, 0.14, 0x1a1c20, steel)
+    hBlock(detail, -20.0, ceilY - 0.032, lv, 38.0, 0.044, 0.12, 0xffffff, pbr.darkCharcoalFrame)
     for (let u = -37.0; u <= -3.0; u += 4.2) {
-      hBlock(detail, u, ceilY - 0.065, lv, 0.18, 0.014, 0.08, 0xffefd0, glow)
+      hBlock(detail, u, ceilY - 0.064, lv, 0.16, 0.014, 0.075, 0xffefd0, glow)
     }
   }
 
-  // Sculptural cove-lit recessed ceiling coffer over Grigliato CUOCA dining hall (9f_respire_cuoca_official_03.jpg)
+  // Sculptural cove-lit recessed plaster ceiling coffer over Grigliato CUOCA dining hall (9f_respire_cuoca_official_03.jpg)
   const cofU0 = 5.2
   const cofU1 = 25.8
   const cofV0 = -5.6
@@ -1169,15 +1163,15 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   const cofVc = (cofV0 + cofV1) * 0.5
   const cofW = cofU1 - cofU0
   const cofD = cofV1 - cofV0
-  // Thin dropped architectural coffer perimeter ribs (strictly disjoint corners!) + slender warm cove glow
-  hBlock(main, cofUc, ceilY - 0.1, cofV0, cofW, 0.16, 0.18, 0xede6da, pbr.matteWhiteCeiling)
-  hBlock(main, cofUc, ceilY - 0.1, cofV1, cofW, 0.16, 0.18, 0xede6da, pbr.matteWhiteCeiling)
-  hBlock(main, cofU0, ceilY - 0.1, cofVc, 0.18, 0.16, cofD - 0.4, 0xede6da, pbr.matteWhiteCeiling)
-  hBlock(main, cofU1, ceilY - 0.1, cofVc, 0.18, 0.16, cofD - 0.4, 0xede6da, pbr.matteWhiteCeiling)
+  // Thin dropped architectural plaster coffer perimeter ribs (strictly disjoint corners!) + slender warm cove glow
+  hBlock(main, cofUc, ceilY - 0.1, cofV0, cofW, 0.16, 0.18, 0xf4efe6, plaster)
+  hBlock(main, cofUc, ceilY - 0.1, cofV1, cofW, 0.16, 0.18, 0xf4efe6, plaster)
+  hBlock(main, cofU0, ceilY - 0.1, cofVc, 0.18, 0.16, cofD - 0.4, 0xf4efe6, plaster)
+  hBlock(main, cofU1, ceilY - 0.1, cofVc, 0.18, 0.16, cofD - 0.4, 0xf4efe6, plaster)
   hBlock(detail, cofUc, ceilY - 0.14, cofV0 + 0.11, cofW - 0.3, 0.036, 0.036, 0xffe2a8, glow)
   hBlock(detail, cofUc, ceilY - 0.14, cofV1 - 0.11, cofW - 0.3, 0.036, 0.036, 0xffe2a8, glow)
 
-  // C. Upward-facing architectural roof cap strictly over RESPIRE_9F_INDOOR_OUTLINE (y = 38.68, below 39.6 tower glass)
+  // C. Upward-facing architectural roof cap strictly over RESPIRE_9F_INDOOR_OUTLINE (y = 38.68, below 38.80 tower soffit)
   main.block(
     0,
     ceilY + 0.28,
@@ -1185,13 +1179,43 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     1,
     1,
     1,
-    0x3a3e45,
+    0xffffff,
     pbr.darkCharcoalFrame,
     0,
     -halfPi,
     0,
-    makeUpShape(RESPIRE_9F_INDOOR_OUTLINE, [], 4.0),
+    makeUpShape(RESPIRE_9F_INDOOR_OUTLINE, [], 0),
   )
+
+  // D. Perimeter Plenum Bulkhead sealing [38.404 .. 38.798] — closes BOTH the 38.40..38.68 fascia
+  //    AND the 12 cm roof-cap-to-hotel-tower gap (38.68..38.80) with zero corner overlap!
+  const bulkheadRuns: readonly [number, number, number, number][] = [
+    [-41.32, -11.2, 42.32, -11.2], // North perimeter (full width over NW/NE corners)
+    [-35.16, 10.32, 42.32, 10.32], // Main south perimeter
+    [-41.2, -11.07, -41.2, 10.22], // West curtain wall perimeter
+    [42.2, -11.07, 42.2, 10.19], // East curtain/banquet perimeter
+    [-43.16, 10.34, -41.08, 10.34], // SW vestibule north step
+    [-43.16, 10.47, -43.16, 20.03], // SW vestibule west wall
+    [-43.28, 20.16, -34.92, 20.16], // SW vestibule south wall
+    [-35.04, 10.45, -35.04, 20.03], // SW vestibule east wall
+  ]
+  for (const [u0, v0, u1, v1] of bulkheadRuns) {
+    const [x0, z0] = hoshiPoint(u0, v0)
+    const [x1, z1] = hoshiPoint(u1, v1)
+    addPlenumBulkhead(main, {
+      x0,
+      z0,
+      x1,
+      z1,
+      yLo: ceilY + 0.004,
+      yHi: ceilY + 0.398,
+      thickness: 0.24,
+      color: 0xffffff,
+      trimColor: 0x9b805d,
+      material: pbr.darkCharcoalFrame,
+      trim: true,
+    })
+  }
 
   // ==========================================================================
   // 3. Perimeter Floor-to-Ceiling Glazing & 4 Open 3.6 m Garden Doors
@@ -1240,47 +1264,55 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   const deskV0 = 6.6
   const deskVc = (deskV0 + cBox.v1) * 0.5
   const deskD = cBox.v1 - deskV0
-  hBlock(main, fdUc, Y + 0.12, deskVc + 0.05, cW - 0.16, 0.18, deskD - 0.14, 0x26262a, pbr.darkCharcoalFrame)
+  hBlock(main, fdUc, Y + 0.12, deskVc + 0.05, cW - 0.16, 0.18, deskD - 0.14, 0xffffff, pbr.darkCharcoalFrame)
   hBlock(detail, fdUc, Y + 0.22, deskV0 + 0.06, cW - 0.3, 0.036, 0.036, 0xffd78e, glow)
-  hBlock(main, fdUc, Y + 0.64, deskVc, cW, 0.82, deskD, 0xcfa574, pbr.warmOak)
-  hBlock(main, fdUc, Y + 1.08, deskVc, cW + 0.08, 0.065, deskD + 0.08, 0xe8dfd0, pbr.champagneLimestone)
+  hBlock(main, fdUc, Y + 0.64, deskVc, cW, 0.82, deskD, 0xffffff, jr.architecturalWood)
+  hBlock(main, fdUc, Y + 1.08, deskVc, cW + 0.08, 0.065, deskD + 0.08, 0xf8f3ea, pbr.champagneLimestone)
   // Check-in reception monitors & subtle acrylic desk partitions along the counter
   for (const tu of [-30.0, -26.5, -24.0, -21.5, -18.0] as const) {
     hBlock(detail, tu, Y + 1.24, deskVc + 0.12, 0.42, 0.26, 0.06, 0x1e2126, steel)
     hBlock(detail, tu + 1.2, Y + 1.32, deskV0 + 0.22, 0.03, 0.42, 0.44, 0xffffff, pbr.clearGlass)
   }
 
-  // Side recessed oak wall cheeks framing the Front Desk niche
+  // Side recessed golden-oak wall cheeks framing the Front Desk niche
   for (const ch of [fd.westCheek, fd.eastCheek]) {
     const u = (ch.u0 + ch.u1) * 0.5
     const v = (ch.v0 + ch.v1) * 0.5
-    hBlock(main, u, Y + 1.85, v, ch.u1 - ch.u0, 3.6, ch.v1 - ch.v0, 0xc59764, pbr.warmOak)
+    hBlock(main, u, Y + 1.85, v, ch.u1 - ch.u0, 3.6, ch.v1 - ch.v0, 0xffffff, jr.architecturalWood)
   }
 
   // Recessed backlit monochrome Umeda Plum-Blossom (梅) mural behind Front Desk (9f_respire_front_checkin_02.jpg!)
   atlas.addPanel('front_plum_mural', 15.6, 3.2, (ctx, pw, ph) => drawPlumBlossomMural(ctx, pw, ph, false), {
     texts: ['RESPIRE Umeda Plum Blossom Mural'],
   })
-  hBlock(main, fdUc, Y + 1.82, 9.95, 16.4, 3.55, 0.12, 0x9b978e, pbr.travertine)
+  hBlock(main, fdUc, Y + 1.82, 9.95, 16.4, 3.55, 0.12, 0xe8e4dc, pbr.travertine)
   hStamp(atlas, 'front_plum_mural', fdUc, Y + 1.92, 9.84, pi) // faces -v north into Lobby!
   // Warm top-cove wash strip illuminating the plum-blossom mural
   hBlock(detail, fdUc, Y + 3.54, 9.72, 16.0, 0.04, 0.06, 0xffe4aa, glow)
 
-  // Full-width sculpted golden-oak kumiko / wood-shingle upper wall frieze above Front Desk & Self Check-In!
+  // Full-width sculpted golden-oak naguri (名栗) relief upper wall frieze above Front Desk & Self Check-In!
   // (y = 36.68 .. 38.34, spanning u in [-34.6, -10.8] -> warm architectural hallmark of RESPIRE 9F!)
   const friezeU0 = -34.6
   const friezeU1 = -10.8
   const friezeUc = (friezeU0 + friezeU1) * 0.5
   const friezeW = friezeU1 - friezeU0
   const friezeV = 6.72
-  hBlock(main, friezeUc, Y + 4.5, friezeV, friezeW, 1.62, 0.24, 0xc79253, pbr.warmOak)
-  // Horizontal sculpted wood-shingle relief battens across upper frieze (strictly above Y+3.90, clear of sign!)
-  for (let row = 0; row < 4; row++) {
-    const ry = Y + 4.1 + row * 0.32
-    hBlock(detail, friezeUc, ry, friezeV - 0.14, friezeW - 0.12, 0.09, 0.04, 0xb57f42, pbr.warmOak)
+  hBlock(main, friezeUc, Y + 4.5, friezeV, friezeW, 1.62, 0.24, 0xffffff, jr.architecturalWood)
+  // Staggered carved naguri golden-oak relief battens strictly above Y+3.92 (clear of Front Desk sign top 3.87!)
+  for (let row = 0; row < 6; row++) {
+    const ry = Y + 3.98 + row * 0.24
+    const mat = row % 2 === 0 ? jr.architecturalWood : pbr.warmOak
+    const tint = row % 2 === 0 ? 0xfcf6ea : 0xf4e8d4
+    const segs = 10
+    const segW = (friezeW - 0.16) / segs
+    for (let s = 0; s < segs; s++) {
+      const su = friezeU0 + 0.08 + (s + 0.5) * segW + (row % 2 === 0 ? 0 : 0.08)
+      const depthOut = (s + row) % 2 === 0 ? 0.045 : 0.028
+      hBlock(detail, su, ry, friezeV - 0.12 - depthOut * 0.5 - 0.004, segW - 0.04, 0.16, depthOut, tint, mat)
+    }
   }
-  // Warm 2700K ceiling-cove uplight ribbon along top of the golden-oak frieze (9f_respire_front_checkin_02.jpg)
-  hBlock(main, friezeUc, Y + 5.32, friezeV - 0.08, friezeW - 0.2, 0.045, 0.05, 0xffe09c, glow)
+  // Warm 2700K ceiling-cove uplight ribbon grazing the carved naguri golden-oak frieze (9f_respire_lobby_wide_05.jpg)
+  hBlock(main, friezeUc, Y + 5.33, friezeV - 0.12, friezeW - 0.2, 0.042, 0.05, 0xffe09c, glow)
 
   // Crisp illuminated FRONT DESK fascia sign centered on the oak frieze beam
   atlas.addPanel(
@@ -1309,18 +1341,18 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const len = run.u1 - run.u0
     hBlock(detail, midU, Y + 0.84, run.v, len, 0.05, 0.03, 0x1a1a1d, solid)
     for (const pu of [run.u0, midU, run.u1] as const) {
-      hBlock(detail, pu, Y + 0.06, run.v, 0.28, 0.04, 0.28, 0xc9cdd2, pbr.brushedAluminum, 0, 0, 0, cyl16)
-      hBlock(detail, pu, Y + 0.49, run.v, 0.05, 0.86, 0.05, 0xc9cdd2, pbr.brushedAluminum, 0, 0, 0, cyl16)
+      hBlock(detail, pu, Y + 0.06, run.v, 0.28, 0.04, 0.28, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cyl16)
+      hBlock(detail, pu, Y + 0.49, run.v, 0.05, 0.86, 0.05, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cyl16)
     }
   }
 
   // D. Self-Check-In Kiosk Bank (u in [-14.6, -11.4], v in [8.6, 10.2] — 9f_respire_lobby_escalator_8f_04.jpg)
   const sc = RESPIRE_9F_SELF_CHECKIN
   const scUc = (sc.u0 + sc.u1) * 0.5
-  hBlock(main, scUc, Y + 1.85, 9.96, 3.8, 3.6, 0.16, 0x7b7874, pbr.travertine)
+  hBlock(main, scUc, Y + 1.85, 9.96, 3.8, 3.6, 0.16, 0xd8d2c8, pbr.travertine)
   for (let i = 0; i < 3; i++) {
     const ku = sc.u0 + 0.55 + i * 1.05
-    hBlock(main, ku, Y + 0.78, 9.28, 0.62, 1.5, 0.56, 0x22252b, pbr.darkCharcoalFrame)
+    hBlock(main, ku, Y + 0.78, 9.28, 0.62, 1.5, 0.56, 0xffffff, pbr.darkCharcoalFrame)
     hBlock(detail, ku, Y + 1.18, 8.96, 0.46, 0.4, 0.04, 0x8cc2e8, glow)
   }
 
@@ -1336,7 +1368,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   // Dark charcoal stone center runner & speckled terrazzo flank strips inside alcove floor (y = 33.050)
   hBlock(main, glUc, Y + 0.05, glVc, 1.7, 0.014, glD - 0.16, 0x34363a, solid)
   for (const s of [-1, 1] as const) {
-    hBlock(main, glUc + s * 1.2, Y + 0.05, glVc, 0.68, 0.014, glD - 0.16, 0xd4cfc6, pbr.champagneLimestone)
+    hBlock(main, glUc + s * 1.2, Y + 0.05, glVc, 0.68, 0.014, glD - 0.16, 0xf2ede4, pbr.champagneLimestone)
   }
 
   // West & East solid lift bank enclosures housing 4 recessed brushed-bronze doors each (8 doors total!)
@@ -1349,13 +1381,13 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     // Crimson lacquer structural casing + warm gold-oak vertical fin accents
     hBlock(main, bu, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, glVc, bw, RESPIRE_9F_HEIGHT - 0.08, glD, 0x6b1e19, solid)
     // Lobby-facing (-v) warm golden-oak portal piers strictly below overhead fascia beam [Y+0.05..Y+3.50]
-    hBlock(main, bu, Y + 1.78, gl.v0 - 0.04, bw - 0.08, 3.45, 0.08, 0xc49052, pbr.warmOak)
+    hBlock(main, bu, Y + 1.78, gl.v0 - 0.04, bw - 0.08, 3.45, 0.08, 0xffffff, jr.architecturalWood)
     // 4 recessed brushed-bronze elevator doors facing into the showcase alcove
     for (let d = 0; d < 4; d++) {
       const dv = gl.v0 + 0.72 + d * 1.15
-      hBlock(main, bank.doorU + bank.faceDir * 0.09, Y + 1.24, dv, 0.08, 2.38, 0.86, 0x9c8260, pbr.brushedBronze)
+      hBlock(main, bank.doorU + bank.faceDir * 0.09, Y + 1.24, dv, 0.08, 2.38, 0.86, 0xffffff, pbr.brushedBronze)
       // Vertical gold-oak decorative timber fins between doors (9f_respire_guest_lifts_01.jpg)
-      hBlock(detail, bank.doorU + bank.faceDir * 0.13, Y + 2.3, dv - 0.55, 0.09, 4.4, 0.12, 0xc79a5b, pbr.warmOak)
+      hBlock(detail, bank.doorU + bank.faceDir * 0.13, Y + 2.3, dv - 0.55, 0.09, 4.4, 0.12, 0xffffff, jr.architecturalWood)
     }
     // Tall frosted-white luminous floor-indicator light blade on each side of alcove mouth
     hBlock(detail, bank.doorU + bank.faceDir * 0.16, Y + 2.55, gl.v0 + 0.42, 0.06, 1.35, 0.18, 0xfff5e0, glow)
@@ -1365,7 +1397,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   atlas.addPanel('guest_plum_endwall', 2.6, 4.6, (ctx, pw, ph) => drawPlumBlossomMural(ctx, pw, ph, true), {
     texts: ['Guest Lift Plum Blossom Art'],
   })
-  hBlock(main, glUc, Y + 2.68, gl.v1 - 0.14, 3.2, 5.24, 0.16, 0x9b978e, pbr.travertine)
+  hBlock(main, glUc, Y + 2.68, gl.v1 - 0.14, 3.2, 5.24, 0.16, 0xe8e4dc, pbr.travertine)
   hStamp(atlas, 'guest_plum_endwall', glUc, Y + 2.55, gl.v1 - 0.27, pi)
 
   // Portal fascia beam & GUESTS ONLY signage across top of Guest Lift alcove + velvet-rope barrier at mouth
@@ -1383,19 +1415,19 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
       }),
     { texts: ['客室専用エレベーター', '12F-24F', '24F-35F', 'GUESTS ONLY'] },
   )
-  hBlock(main, glUc, Y + 4.45, gl.v0 - 0.06, 9.2, 1.78, 0.18, 0x26211e, pbr.darkCharcoalFrame)
+  hBlock(main, glUc, Y + 4.45, gl.v0 - 0.06, 9.2, 1.78, 0.18, 0xffffff, pbr.darkCharcoalFrame)
   hStamp(atlas, 'guest_lifts_sign', glUc, Y + 4.2, gl.v0 - 0.2, pi)
   // Subtle bronze stanchion barrier across the alcove mouth (visual cue reinforcing solid non-enterable bay)
   hBlock(detail, glUc, Y + 0.84, gl.v0 + 0.08, 3.1, 0.045, 0.03, 0x8f281f, solid)
   for (const su of [gl.alcoveU0 + 0.15, gl.alcoveU1 - 0.15] as const) {
-    hBlock(detail, su, Y + 0.48, gl.v0 + 0.08, 0.055, 0.86, 0.055, 0xb89662, pbr.brushedBronze, 0, 0, 0, cyl16)
+    hBlock(detail, su, Y + 0.48, gl.v0 + 0.08, 0.055, 0.86, 0.055, 0xffffff, pbr.brushedBronze, 0, 0, 0, cyl16)
   }
 
   // F. Restroom / Smoking Alcove Backing Wall & Directory Board
   const rw = RESPIRE_9F_RESTROOM_WALL
   const rwUc = (rw.u0 + rw.u1) * 0.5
   const rwVc = (rw.v0 + rw.v1) * 0.5
-  hBlock(main, rwUc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, rwVc, rw.u1 - rw.u0, RESPIRE_9F_HEIGHT - 0.08, rw.v1 - rw.v0, 0xc39154, pbr.warmOak)
+  hBlock(main, rwUc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, rwVc, rw.u1 - rw.u0, RESPIRE_9F_HEIGHT - 0.08, rw.v1 - rw.v0, 0xffffff, jr.architecturalWood)
   atlas.addPanel(
     'restroom_sign',
     2.2,
@@ -1441,7 +1473,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   // G. Lobby Modular Lounge Sofas + North Window Oak Viewing Bench
   buildLobbyLoungeSofas(main, detail, pbr)
   const nwb = RESPIRE_9F_NORTH_WINDOW_BENCH
-  hBlock(main, nwb.u, Y + 0.43, nwb.v, nwb.length, 0.075, nwb.depth, 0xd8b482, pbr.warmOak)
+  hBlock(main, nwb.u, Y + 0.43, nwb.v, nwb.length, 0.075, nwb.depth, 0xffffff, pbr.warmOak)
   for (const lu of [-1.2, 0, 1.2] as const) {
     hBlock(main, nwb.u + lu, Y + 0.21, nwb.v, 0.08, 0.36, nwb.depth * 0.72, 0x26282c, steel)
   }
@@ -1452,7 +1484,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
 
   const cs = RESPIRE_9F_CUOCA_SCREENS
   const ck = RESPIRE_9F_CUOCA_KITCHEN
-  const glassMat = getCurtainGlass()
+  const glassMat = archGlass()
 
   atlas.addPanel('cuoca_logo_panel', 1.25, 2.05, drawCuocaLogoMonolith, {
     texts: ['Grigliato CUÓCA', 'グリリアート クオッカ', 'DINNER 17:30-22:00'],
@@ -1472,14 +1504,14 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const w = b.u1 - b.u0
     const d = b.v1 - b.v0
     // Dark veined-marble plinth base [y + 0.04 .. y + 0.46]
-    hBlock(main, uc, Y + 0.25, vc, w, 0.42, d, 0x2a2c30, pbr.darkCharcoalFrame)
+    hBlock(main, uc, Y + 0.25, vc, w, 0.42, d, 0xffffff, pbr.darkCharcoalFrame)
     // Matte-black vertical brand monolith column carrying `Grigliato CUÓCA` logo & glowing menu board!
     // Stops cleanly at Y + 5.10 (strictly below 38.28 timber soffit & 38.34 cove glow!)
     hBlock(main, b.u0 + 0.35, Y + 0.48 + 2.31, vc, 0.56, 4.62, 1.4, 0x16171a, steel)
     hStamp(atlas, 'cuoca_logo_panel', b.u0 + 0.03, Y + 3.45, vc, -halfPi) // faces -u west into Lobby!
     hStamp(atlas, 'cuoca_menu_board', b.u0 + 0.03, Y + 1.52, vc, -halfPi)
     // Clear glazed showcase cage & dark steel mullions wrapping the north/east corner
-    hBlock(main, uc + 0.25, Y + 2.78, b.v0 + 0.05, w - 0.4, 4.58, 0.036, 0xffffff, glassMat)
+    hBlock(main, uc + 0.25, Y + 2.78, b.v0 + 0.05, w - 0.4, 4.58, 0.036, ARCH_GLASS_COLOR, glassMat)
     hBlock(main, uc, Y + 5.16, vc, w + 0.04, 0.1, d + 0.04, 0x1b1d21, steel)
     for (const [mu, mv] of [
       [b.u0 + 0.06, b.v0 + 0.06],
@@ -1497,17 +1529,17 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const vc = (b.v0 + b.v1) * 0.5
     const w = b.u1 - b.u0
     const d = b.v1 - b.v0
-    hBlock(main, uc, Y + 0.25, vc, w, 0.42, d, 0x2a2c30, pbr.darkCharcoalFrame)
+    hBlock(main, uc, Y + 0.25, vc, w, 0.42, d, 0xffffff, pbr.darkCharcoalFrame)
     hBlock(main, uc, Y + 5.16, vc, w, 0.1, d, 0x1b1d21, steel)
-    hBlock(main, uc, Y + 2.78, vc, 0.04, 4.58, d - 0.12, 0xffffff, glassMat)
+    hBlock(main, uc, Y + 2.78, vc, 0.04, 4.58, d - 0.12, ARCH_GLASS_COLOR, glassMat)
     // Vertical steel mullions & glowing black brand strip facing Lobby
     for (let v = b.v0 + 0.1; v <= b.v1 - 0.05; v += 1.52) {
       hBlock(main, uc, Y + 2.78, v, 0.12, 4.6, 0.09, 0x1d1f23, steel)
     }
     hBlock(main, uc, Y + 2.78, 4.1, 0.36, 4.6, 1.4, 0x16171a, steel)
     hStamp(atlas, 'cuoca_logo_panel', uc - 0.22, Y + 3.45, 4.1, -halfPi)
-    // Overhead dark-bronze entrance portal beam spanning strictly between nwCornerPavilion (-5.2) & swGlassPartition (2.2)!
-    hBlock(main, 1.95, Y + 5.06, -1.5, 0.38, 0.42, 7.2, 0x2b241f, pbr.brushedBronze)
+    // Overhead brushed-bronze entrance portal beam spanning strictly between nwCornerPavilion (-5.2) & swGlassPartition (2.2)!
+    hBlock(main, 1.95, Y + 5.06, -1.5, 0.38, 0.42, 7.2, 0xffffff, pbr.brushedBronze)
     hBlock(detail, 1.95, Y + 4.82, -1.5, 0.08, 0.036, 7.0, 0xffe0a2, glow)
   }
 
@@ -1516,8 +1548,8 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const hs = cs.hostStand
     const uc = (hs.u0 + hs.u1) * 0.5
     const vc = (hs.v0 + hs.v1) * 0.5
-    hBlock(main, uc, Y + 0.56, vc, hs.u1 - hs.u0, 1.04, hs.v1 - hs.v0, 0x6a4932, pbr.walnut)
-    hBlock(detail, uc, Y + 1.1, vc, hs.u1 - hs.u0 + 0.06, 0.05, hs.v1 - hs.v0 + 0.06, 0xe8e0d2, pbr.champagneLimestone)
+    hBlock(main, uc, Y + 0.56, vc, hs.u1 - hs.u0, 1.04, hs.v1 - hs.v0, 0xffffff, pbr.walnut)
+    hBlock(detail, uc, Y + 1.1, vc, hs.u1 - hs.u0 + 0.06, 0.05, hs.v1 - hs.v0 + 0.06, 0xf8f3ea, pbr.champagneLimestone)
   }
 
   // C. Open Show Kitchen, Glowing Wood-Fired Grill/Oven & Curved Fluted Bronze Range Hood!
@@ -1532,20 +1564,20 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     hBlock(main, kUc, Y + 0.05, 8.12, kW - 1.7, 0.014, 1.36, 0x3b3835, solid)
     // Tiled travertine & honed marble open-kitchen counter strictly between west/east cheeks (u in [5.84, 24.66])!
     const innerW = kW - 1.68
-    hBlock(main, kUc, Y + 0.6, kVc, innerW, 1.06, kD, 0xe3dacb, pbr.champagneLimestone)
-    hBlock(main, kUc, Y + 1.16, kVc, innerW + 0.04, 0.06, kD + 0.08, 0x2f2b28, pbr.darkCharcoalFrame)
+    hBlock(main, kUc, Y + 0.6, kVc, innerW, 1.06, kD, 0xf8f3ea, pbr.champagneLimestone)
+    hBlock(main, kUc, Y + 1.16, kVc, innerW + 0.04, 0.06, kD + 0.08, 0xffffff, pbr.darkCharcoalFrame)
     hBlock(detail, kUc, Y + 0.14, kc.v0 - 0.02, innerW - 0.3, 0.04, 0.03, 0xffc876, glow) // warm toe-kick wash
 
     // Side enclosure wall cheeks of show kitchen
     for (const ch of [ck.westCheek, ck.eastCheek]) {
       const cu = (ch.u0 + ch.u1) * 0.5
       const cv = (ch.v0 + ch.v1) * 0.5
-      hBlock(main, cu, Y + 2.68, cv, ch.u1 - ch.u0, RESPIRE_9F_HEIGHT - 0.08, ch.v1 - ch.v0, 0x6a4b35, pbr.walnut)
+      hBlock(main, cu, Y + 2.68, cv, ch.u1 - ch.u0, RESPIRE_9F_HEIGHT - 0.08, ch.v1 - ch.v0, 0xffffff, pbr.walnut)
     }
 
     // Centerpiece Wood-Fired Hearth Oven & Glowing Ember Firebox (u = 15.2, v = 9.50)
     const ou = ck.ovenU
-    hBlock(main, ou, Y + 1.42, 9.5, ck.ovenW, 2.68, 1.3, 0xd8c8b0, pbr.travertine)
+    hBlock(main, ou, Y + 1.42, 9.5, ck.ovenW, 2.68, 1.3, 0xf4eee4, pbr.travertine)
     // Dark cast-iron hearth mouth frame (left/right/top/sill) cleanly framing the glowing wood-fire firebox!
     hBlock(main, ou - 1.12, Y + 1.48, 8.81, 0.22, 1.12, 0.1, 0x23201e, steel)
     hBlock(main, ou + 1.12, Y + 1.48, 8.81, 0.22, 1.12, 0.1, 0x23201e, steel)
@@ -1556,10 +1588,10 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     hBlock(detail, ou, Y + 1.18, 8.74, 1.48, 0.22, 0.14, 0xffbe56, glow)
 
     // Dramatic Curved Fluted Brushed-Bronze & Stone Range Hood Drum overhead (9f_respire_cuoca_official_03.jpg!)
-    hBlock(main, ou, Y + 3.92, 8.2, 5.8, 2.55, 2.4, 0x8f775c, pbr.brushedBronze)
+    hBlock(main, ou, Y + 3.92, 8.2, 5.8, 2.55, 2.4, 0xffffff, pbr.brushedBronze)
     // Horizontal brass wine-bottle display rails wrapping hood facade
     for (const hy of [2.72, 3.45, 4.2, 4.95] as const) {
-      hBlock(detail, ou, Y + hy, 6.96, 5.92, 0.055, 0.08, 0xc7a064, pbr.brushedBronze)
+      hBlock(detail, ou, Y + hy, 6.96, 5.92, 0.055, 0.08, 0xfff0d4, pbr.brushedBronze)
     }
     for (let bu = ou - 2.4; bu <= ou + 2.45; bu += 0.48) {
       hBlock(detail, bu, Y + 2.94, 6.96, 0.09, 0.32, 0.09, 0x1d2b1e, steel, 0, 0, 0, cyl16)
@@ -1569,7 +1601,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
 
     // Flanking Back-Kitchen Wine-Rack & Antipasto Display Screens (left & right of hearth oven)
     for (const wu of [9.0, 21.4] as const) {
-      hBlock(main, wu, Y + 2.4, 9.85, 5.2, 4.6, 0.16, 0x2a1f19, pbr.walnut)
+      hBlock(main, wu, Y + 2.4, 9.85, 5.2, 4.6, 0.16, 0xe8dfd6, pbr.walnut)
       hStamp(atlas, 'cuoca_wine_rack', wu, Y + 2.8, 9.72, pi)
     }
   }
@@ -1580,7 +1612,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const uc = (ew.u0 + ew.u1) * 0.5
     const vc = (ew.v0 + ew.v1) * 0.5
     const d = ew.v1 - ew.v0
-    hBlock(main, uc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, vc, ew.u1 - ew.u0, RESPIRE_9F_HEIGHT - 0.08, d, 0x4b3324, pbr.walnut)
+    hBlock(main, uc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, vc, ew.u1 - ew.u0, RESPIRE_9F_HEIGHT - 0.08, d, 0xffffff, pbr.walnut)
     // Two tall illuminated wine-rack gallery panels facing west (-u) into CUOCA dining room!
     hStamp(atlas, 'cuoca_wine_rack', ew.u0 - 0.04, Y + 2.55, 0.9, -halfPi)
     hStamp(atlas, 'cuoca_wine_rack', ew.u0 - 0.04, Y + 2.55, 6.4, -halfPi)
@@ -1602,26 +1634,26 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
   const bqD = bq.v1 - bq.v0
 
   // Solid walnut-clad Banquet Room volume
-  hBlock(main, bqUc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, bqVc, bqW, RESPIRE_9F_HEIGHT - 0.08, bqD, 0x4d3627, pbr.walnut)
+  hBlock(main, bqUc, Y + 0.04 + RESPIRE_9F_HEIGHT * 0.5, bqVc, bqW, RESPIRE_9F_HEIGHT - 0.08, bqD, 0xffffff, pbr.walnut)
   // Dark marble skirting along North Banquet Foyer wall (v = -1.8), split strictly outside the two double doors!
   for (const [su0, su1] of [
     [bq.u0, 30.8],
     [33.2, 37.0],
     [39.4, bq.u1],
   ] as const) {
-    hBlock(main, (su0 + su1) * 0.5, Y + 0.14, bq.v0 - 0.03, su1 - su0, 0.2, 0.07, 0x242529, pbr.darkCharcoalFrame)
+    hBlock(main, (su0 + su1) * 0.5, Y + 0.14, bq.v0 - 0.03, su1 - su0, 0.2, 0.07, 0xffffff, pbr.darkCharcoalFrame)
   }
   // Vertical brushed-bronze architectural reveals across Banquet Foyer wall (skipping doors & central plaque!)
   for (let u = bq.u0 + 0.8; u <= bq.u1 - 0.6; u += 2.2) {
     if (bq.doubleDoorUs.some((du) => Math.abs(u - du) < 1.65) || Math.abs(u - 35.1) < 1.5) continue
-    hBlock(detail, u, Y + 2.7, bq.v0 - 0.04, 0.06, 4.9, 0.05, 0xb89662, pbr.brushedBronze)
+    hBlock(detail, u, Y + 2.7, bq.v0 - 0.04, 0.06, 4.9, 0.05, 0xffffff, pbr.brushedBronze)
   }
   // Two grand pairs of dark walnut & bronze double Banquet doors facing north (-v) into Garden Foyer
   for (const du of bq.doubleDoorUs) {
-    hBlock(main, du, Y + 1.58, bq.v0 - 0.04, 2.32, 3.04, 0.09, 0x8f7554, pbr.brushedBronze)
+    hBlock(main, du, Y + 1.58, bq.v0 - 0.04, 2.32, 3.04, 0.09, 0xffffff, pbr.brushedBronze)
     for (const s of [-1, 1] as const) {
-      hBlock(main, du + s * 0.52, Y + 1.55, bq.v0 - 0.075, 0.98, 2.86, 0.06, 0x3b271c, pbr.walnut)
-      hBlock(detail, du + s * 0.14, Y + 1.24, bq.v0 - 0.13, 0.04, 0.72, 0.05, 0xd8b470, pbr.brushedBronze)
+      hBlock(main, du + s * 0.52, Y + 1.55, bq.v0 - 0.075, 0.98, 2.86, 0.06, 0xe8ded4, pbr.walnut)
+      hBlock(detail, du + s * 0.14, Y + 1.24, bq.v0 - 0.13, 0.04, 0.72, 0.05, 0xfff0d4, pbr.brushedBronze)
     }
     // Flanking warm vertical architectural wall sconces beside each banquet entrance
     for (const s of [-1, 1] as const) {
@@ -1644,7 +1676,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
       }),
     { texts: ['BANQUET HALL', 'バンケットルーム'] },
   )
-  hBlock(main, 35.1, Y + 3.45, bq.v0 - 0.06, 2.72, 0.7, 0.07, 0x26201b, pbr.brushedBronze)
+  hBlock(main, 35.1, Y + 3.45, bq.v0 - 0.06, 2.72, 0.7, 0.07, 0xffffff, pbr.brushedBronze)
   hStamp(atlas, 'banquet_plaque', 35.1, Y + 3.45, bq.v0 - 0.13, pi)
 
   // Garden Foyer Console Table + Warm Alabaster Lamp + Foyer North Lounge Bench
@@ -1652,8 +1684,8 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     const fc = RESPIRE_9F_FOYER_CONSOLE
     const uc = (fc.u0 + fc.u1) * 0.5
     const vc = (fc.v0 + fc.v1) * 0.5
-    hBlock(main, uc, Y + 0.44, vc, fc.u1 - fc.u0, 0.82, fc.v1 - fc.v0, 0x5d412e, pbr.walnut)
-    hBlock(detail, uc, Y + 0.88, vc, fc.u1 - fc.u0 + 0.06, 0.05, fc.v1 - fc.v0 + 0.06, 0xe8dfd0, pbr.champagneLimestone)
+    hBlock(main, uc, Y + 0.44, vc, fc.u1 - fc.u0, 0.82, fc.v1 - fc.v0, 0xffffff, pbr.walnut)
+    hBlock(detail, uc, Y + 0.88, vc, fc.u1 - fc.u0 + 0.06, 0.05, fc.v1 - fc.v0 + 0.06, 0xf8f3ea, pbr.champagneLimestone)
     // Twin warm glowing foyer alabaster table lamps & centerpiece ikebana vessel
     for (const s of [-0.88, 0.88] as const) {
       hBlock(detail, uc + s, Y + 1.06, vc, 0.14, 0.28, 0.14, 0x242220, steel, 0, 0, 0, cyl16)
@@ -1663,7 +1695,7 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     hBlock(detail, uc, Y + 1.46, vc, 0.46, 0.34, 0.38, 0x739456, solid, 0, 0, 0, boulderGeo)
 
     const fb = RESPIRE_9F_FOYER_BENCH
-    hBlock(main, fb.u, Y + 0.43, fb.v, fb.length, 0.075, fb.depth, 0xd8b482, pbr.warmOak)
+    hBlock(main, fb.u, Y + 0.43, fb.v, fb.length, 0.075, fb.depth, 0xffffff, pbr.warmOak)
     for (const lu of [-0.95, 0.95] as const) {
       hBlock(main, fb.u + lu, Y + 0.21, fb.v, 0.08, 0.36, fb.depth * 0.72, 0x26282c, steel)
     }
@@ -1730,9 +1762,9 @@ export function linksRespireArt(scene: T.Scene): (p: Pos) => void {
     z0: -240,
     z1: -170,
     pad: 80,
-    dy: 5.5,
+    dy: 6.8,
     detailPad: 52,
-    detailDy: 4.4,
+    detailDy: 4.8,
     atriumPad: 190,
     atriumMinY: 12,
   }).attach(mainGroup, detailGroup, atriumEdgeGroup)

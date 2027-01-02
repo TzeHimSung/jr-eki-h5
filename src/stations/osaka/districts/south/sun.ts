@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, glow, steel, warm } from '../../../../core/art.ts'
 import { parseArrow, umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../../../core/world.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { diningBays } from '../north/northDining.ts'
 import { patio } from './sunPatio.ts'
 import { southGallery } from './sunGallery.ts'
@@ -13,15 +16,14 @@ const pi = Math.PI,
   tan = 0xb6ada0,
   silver = 0xafb4b5,
   bronze = 0x986b43
-const plaster = new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: 0.85, emissive: 0x332e27 })
 const lamp = new T.CylinderGeometry(0.5, 0.5, 1, 12)
-const glassFace = glass.clone()
-glassFace.side = T.FrontSide
-glassFace.opacity = 0.111
 
 function frontage(g: T.Group, y: number) {
   const b = new Batch(g),
     fine = new Batch(g)
+  const plaster = archPlasterMat()
+  const glassFace = archGlass()
+  const pbr = oscRetailPbr()
   const max = y === 56 ? 4.02 : 5.027
   for (const { x, z, width: w, yaw: a, finish } of screens.filter((s) => s.y === y)) {
     const piece = (
@@ -32,7 +34,7 @@ function frontage(g: T.Group, y: number) {
       H: number,
       D: number,
       color: number,
-      m: T.Material = solid,
+      m: T.Material = plaster,
       out = b,
     ) => {
       const [X, Z] = localPoint(x, z, a, u, v)
@@ -80,19 +82,22 @@ function frontage(g: T.Group, y: number) {
     if (finish === 'wall' || finish === 'clock') {
       const clock = finish === 'clock'
       const D = clock ? 0.321 : 0.159
-      piece(0, max * 0.5, 0, w, max, D, clock ? 0xf1efe6 : pearl, plaster)
+      piece(0, max * 0.5, 0, w, max, D, clock ? 0xf1efe6 : pearl, clock ? plaster : pbr.champagneLimestone)
       piece(0, 0.106, 0, w, 0.206, D + 0.043, clock ? silver : 0x765d4c, steel)
-      const n = Math.ceil(w / (clock ? 0.06 : 1.16))
+      // Fluted architectural wall panels on 14F–16F dining/terrace walls (zero intrusion into walkways)
+      const step = clock ? 0.06 : 0.22
+      const n = Math.ceil(w / step)
       for (let i = 0; i < n; i++) {
+        const fluteMat = clock ? plaster : i % 6 === 0 ? pbr.darkCharcoalFrame : pbr.warmOak
         piece(
-          (i / n - 0.5) * w,
+          ((i + 0.5) / n - 0.5) * w,
           max * 0.5,
           0,
-          clock ? 0.008 : 0.018,
-          max - 0.022,
-          D + 0.014,
-          clock ? 0xdad7d2 : 0x9c927e,
-          plaster,
+          clock ? 0.008 : i % 6 === 0 ? 0.018 : 0.058,
+          max - 0.04,
+          D + 0.016,
+          clock ? 0xdad7d2 : i % 6 === 0 ? 0x5c5347 : 0xd6c3a8,
+          fluteMat,
           fine,
         )
       }
@@ -108,7 +113,7 @@ function frontage(g: T.Group, y: number) {
       const rail = finish === 'rail',
         h = rail ? 1.728 : max
       const n = Math.ceil(w / (rail ? 1.572 : 1.631))
-      piece(0, h / 2, 0, w, h, 0.05, 0xbad9d7, glassFace)
+      piece(0, h / 2, 0, w, h, 0.05, ARCH_GLASS_COLOR, glassFace)
       for (let i = 0; i <= n; i++) {
         const u = (i / n - 0.5) * w
         piece(u, h / 2, 0, 0.084, h, 0.149, rail ? 0xd9d8cc : silver, steel)
@@ -140,9 +145,10 @@ function frontage(g: T.Group, y: number) {
 function ceiling(g: T.Group, y: number, ring: Point[]) {
   const b = new Batch(g),
     fine = new Batch(g)
+  const plaster = archPlasterMat()
   const h = y === 56 ? 3.657 : y === 60 ? 4.463 : 4.541
   const total = y === 56 ? 4 : 5
-  const form = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z)))
+  const form = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, z)))
   const stairs = sunDecks.ramps.filter((r) => r.from.y === y && inRing(ring, r.from.x, r.from.z))
   for (const r of stairs) {
     const path = [
@@ -152,7 +158,7 @@ function ceiling(g: T.Group, y: number, ring: Point[]) {
       [1, 1],
     ].map(([k, s]) => {
       const p = rampPoint(r, k ? r.length + 0.19 : -0.18, (r.w + 0.175) * s)
-      return new T.Vector2(p.x, -p.z)
+      return new T.Vector2(p.x, p.z)
     })
     form.holes.push(new T.Path(path))
     const a = Math.atan2(r.dx, r.dz)
@@ -164,7 +170,8 @@ function ceiling(g: T.Group, y: number, ring: Point[]) {
       b.block(q.x, (h + total) / 2, q.z, 2 * r.w + 0.339, total - h, 0.097, 0x9c917a, steel, a)
     }
   }
-  b.block(0, h, 0, 1, 1, 1, pearl, plaster, 0, -pi / 2, 0, new T.ShapeGeometry(form))
+  // FrontSide ceiling plane rotated +pi/2 around X so its normal faces strictly downward (-Y).
+  b.block(0, h, 0, 1, 1, 1, pearl, plaster, 0, pi / 2, 0, new T.ShapeGeometry(form))
   const x0 = Math.min(...ring.map(([x]) => x)),
     x1 = Math.max(...ring.map(([x]) => x))
   const z0 = Math.min(...ring.map(([, z]) => z)),

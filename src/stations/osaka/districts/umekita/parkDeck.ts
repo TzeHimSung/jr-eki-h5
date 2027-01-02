@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, contact, glow, random, steel, warm } from '../../../../core/art.ts'
 import { tessellate } from '../../../../core/surface.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { satinCeilingBacksideMat } from '../../station/plenumKit.ts'
 import { gateLantern, hirameki, onHirameki, piers } from './greenLayout.ts'
 import { project } from '../../city/traffic.ts'
 import { surfaces } from '../../world.ts'
@@ -39,7 +42,7 @@ export function hiramekiRail(b: Batch, x: number, z: number, yaw: number, len: n
     const [a, c] = at(u)
     target.block(a, y, c, w, h, len + 0.015, color, m, yaw)
   }
-  bar(-0.034, 5.752, 0.23, 0.535, frame, solid)
+  bar(-0.034, 5.752, 0.23, 0.535, frame, jrPbr().paintedSteel)
   bar(-0.045, 6.012, 0.19, 0.042, 0xc9b09a, steel)
   const section = new Batch(b.parent)
   bar(0.022, 6.075, 0.11, 0.048, bronze, brass, section)
@@ -167,7 +170,7 @@ function boards(parent: T.Object3D) {
   const m = new T.Mesh(geo, timber())
   m.receiveShadow = true
   parent.add(m)
-  const under = new T.Mesh(geo, new T.MeshStandardMaterial({ color: 0x76604d, side: T.BackSide }))
+  const under = new T.Mesh(geo, satinCeilingBacksideMat('Hirameki Deck Soffit', 0x76604d, 1.8, 4.2, 0.72, 0.06))
   under.position.y = -0.49
   parent.add(under)
 }
@@ -195,14 +198,15 @@ function arch(b: Batch, from: Point, to: Point) {
 }
 
 function lantern(b: Batch) {
+  const pbr = oscRetailPbr()
   const [x, z] = gateLantern
-  b.pipe(x, 0, z, x, 5.43, z, 1.28, 0xccc4ad)
+  b.pipe(x, 0, z, x, 5.43, z, 1.28, 0xebe4d6, pbr.champagneLimestone)
   contact(b, x, 0, z, 4, 4)
   // Fluted underside of the circular arrival canopy by the South Building.
   for (let j = 0; j < 154; j++) {
     const yaw = -1.74 + (3.53 * j) / 153
     const [a, c] = localPoint(x, z, yaw, 0, -5.07)
-    b.block(a, 5.53, c, 0.254, 0.22, 9.6, 0x675041, solid, yaw)
+    b.block(a, 5.53, c, 0.254, 0.22, 9.6, 0xf4e4d0, pbr.walnut, yaw)
     b.block(a, 5.375, c, 0.044, 0.134, 9.6, 0xc0965d, brass, yaw)
     const [u, v] = localPoint(x, z, yaw, 0, -9.87)
     b.block(u, 5.79, v, 0.247, 0.57, 0.098, 0xce9c61, brass, yaw)
@@ -217,7 +221,7 @@ export function parkDeck(parent: T.Object3D) {
     const { dx, dz } = project(hirameki, x, z)
     const yaw = Math.atan2(dx, dz)
     b.pipe(x, -0.08, z, x, 5.43, z, 0.59, 0x536064, steel)
-    b.pipe(x, 0.02, z, x, 0.24, z, 0.72, 0x625c51)
+    b.pipe(x, 0.02, z, x, 0.24, z, 0.72, 0xb8b2a6, jrPbr().flamedGranite)
     b.block(x, 5.31, z, 3.47, 0.36, 0.67, frame, steel, yaw)
     b.block(x, 5.126, z, 3.06, 0.024, 0.073, warm, glow, yaw)
     for (const side of [-1, 1]) {

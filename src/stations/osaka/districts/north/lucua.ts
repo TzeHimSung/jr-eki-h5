@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, glass, label, random, solid, steel, steelGray, warm } from '../../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, random, solid, steel, steelGray, warm } from '../../../../core/art.ts'
 import type { Pos, Ramp } from '../../../../core/world.ts'
 import { northEntry, entranceZ, entryGlass, lucuaDoors, lucua, lucuaBays } from './lucuaLayout.ts'
 import { lucuaGround, terminalFront } from './lucuaGround.ts'
@@ -7,6 +7,9 @@ import { Shop } from '../interiors/interiorArt.ts'
 import { lucuaEastCeil2Wells, subtractRects } from './lucuaEastMidLayout.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
 import { oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import {
   lucuaNorthBenches,
@@ -113,9 +116,11 @@ function well(g: T.Group, r: Ramp, signs: T.Material[]) {
     }
     b.block(0, h - 0.311, z, 2.708, 0.016, 0.096, warm, glow)
   }
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const d of [-1, 1]) {
     const x = width * d
-    b.block(x, 4.921, l / 2, 0.137, 1.884, l, 0xbdbbb2)
+    b.block(x, 4.921, l / 2, 0.137, 1.884, l, 0xbdbbb2, plaster)
     for (let i = 0; i < 10; i++) {
       const z = (l * (i + 0.5)) / 10
       b.block(x - 0.073 * d, 4.844, z, 0.029, 1.632, l / 10 - 0.014, 0xd5d3c8, steel)
@@ -124,7 +129,7 @@ function well(g: T.Group, r: Ramp, signs: T.Material[]) {
     b.block(x, 5.842, l / 2, 0.225, 0.291, l, zinc, steel)
     b.block(x, 5.677, l / 2, 0.195, 0.043, l, 0xffeee1, glow)
     b.block(x, 6.119, l / 2, 0.142, 0.227, l, 0xa8a599, steel)
-    b.block(x, 6.596, l / 2, 0.032, 0.81, l - 0.17, 0x9fb1b9, glass)
+    b.block(x, 6.596, l / 2, 0.032, 0.81, l - 0.17, ARCH_GLASS_COLOR, pane)
     b.block(x, 7.064, l / 2, 0.119, 0.091, l, 0x534439, steel)
     for (let i = 0; i <= 10; i++) {
       const z = ((l - 0.082) * i) / 10 + 0.041
@@ -133,8 +138,8 @@ function well(g: T.Group, r: Ramp, signs: T.Material[]) {
     }
   }
   b.block(0, 4.908, -0.058, width * 2, 1.918, 0.099, 0xc0bcb7, steel)
-  b.block(0, 4.921, l + 0.073, width * 2, 1.884, 0.136, 0xc4c0bb)
-  b.block(0, 6.579, -0.069, width * 2, 1.02, 0.033, 0x92afb1, glass)
+  b.block(0, 4.921, l + 0.073, width * 2, 1.884, 0.136, 0xc4c0bb, plaster)
+  b.block(0, 6.579, -0.069, width * 2, 1.02, 0.033, ARCH_GLASS_COLOR, pane)
   b.block(0, 6.112, -0.068, width * 2 + 0.118, 0.218, 0.141, steelGray, steel)
   b.block(0, 7.061, -0.058, width * 2 + 0.122, 0.099, 0.131, 0x504335, steel)
   for (let i = -1; i <= 1; i++) b.block(i * w, 6.613, -0.069, 0.058, 0.873, 0.066, steelGray, steel)
@@ -175,10 +180,12 @@ function ceiling(g: T.Group) {
   soffit.rotation.x = pi / 2
   soffit.position.y = 4.004
   g.add(soffit)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   // The glass storefronts look out onto the recessed JR passage lights.
   for (const d of [-1, 1]) {
     const center = -64.71
-    b.block(62.682, 3.913, center + d * 1.932, 92.68, 0.186, 1.591, cream)
+    b.block(62.682, 3.913, center + d * 1.932, 92.68, 0.186, 1.591, cream, plaster)
     b.block(62.682, 3.809, center + d * 1.143, 92.68, 0.047, 0.134, bead, steel)
     b.block(62.682, 3.925, center + d * 0.99, 92.68, 0.032, 0.249, 0xffeace, glow)
   }
@@ -199,7 +206,7 @@ function ceiling(g: T.Group) {
     b.block(62.76, h - 0.058, z, 89.137, 0.029, 0.087, 0xfff7eb, glow)
     for (let i = 0; i < 22; i++) {
       const x = 20.728 + i * 4.021
-      b.block(x, h - 0.041, z + 0.549, 0.673, 0.045, 0.394, 0x757576)
+      b.block(x, h - 0.041, z + 0.549, 0.673, 0.045, 0.394, 0x757576, steel)
       for (let n = 0; n < 5; n++)
         b.block(x, h - 0.069, z + 0.414 + n * 0.064, 0.58, 0.018, 0.042, 0xc7c4ba, steel)
     }
@@ -215,8 +222,8 @@ function ceiling(g: T.Group) {
           tile.x1 - tile.x0,
           0.064,
           tile.z1 - tile.z0,
-          0xe3e3dc,
-          mat,
+          0xf2efe8,
+          pbr.matteWhiteCeiling,
         )
       }
       for (let k = 0; k < 10; k++) {
@@ -235,21 +242,20 @@ function ceiling(g: T.Group) {
     }
   }
   for (const { x0, x1, z0, z1 } of lucuaBays)
-    b.block((x0 + x1) / 2, 3.956, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, 0x938873)
+    b.block((x0 + x1) / 2, 3.956, (z0 + z1) / 2, x1 - x0, 0.1, z1 - z0, 0x938873, plaster)
   b.finish()
 }
 
 function front(g: T.Group, mark: T.Material) {
   const b = new Batch(g),
-    pane = glass.clone()
-  pane.opacity = 0.125
-  pane.color.setHex(0xa6bfbf)
+    pane = archGlass()
+  const { flamedGranite, matteRubber } = jrPbr()
   const z = entranceZ
   for (const [a, c] of entryGlass) {
     const w = c - a,
       x = (a + c) / 2,
       n = Math.ceil(w / 1.27)
-    b.block(x, 1.94, z, w, 3.846, 0.026, 0xc8dbd5, pane)
+    b.block(x, 1.94, z, w, 3.846, 0.026, ARCH_GLASS_COLOR, pane)
     for (let i = 0; i <= n; i++) {
       const v = a + 0.047 + ((w - 0.094) * i) / n
       b.block(v, 1.992, z, 0.067, 3.957, 0.148, black, steel)
@@ -257,21 +263,21 @@ function front(g: T.Group, mark: T.Material) {
     }
     for (const h of [0.117, 0.832, 2.932, 3.957])
       b.block(x, h, z, w, h < 0.2 ? 0.219 : 0.046, 0.131, black, steel)
-    b.block(x, 1.379, z, w, 0.035, 0.044, 0xeff2eb)
+    b.block(x, 1.379, z, w, 0.035, 0.044, 0xeff2eb, steel)
     b.block(x, 2.893, z + 0.092, w, 0.101, 0.045, 0xfff9f2, glow)
   }
   door(b, (northEntry[0] + northEntry[1]) / 2, northEntry[1] - northEntry[0], -82.136, mark)
   for (const [a, c] of lucuaDoors) {
     door(b, (a + c) / 2, c - a, z, mark)
     // The darker entries sit flush with the station floor.
-    b.block((a + c) / 2, 0.009, z - 0.81, c - a - 0.07, 0.009, 1.443, 0x555454)
+    b.block((a + c) / 2, 0.009, z - 0.81, c - a - 0.07, 0.009, 1.443, 0x555454, flamedGranite)
     for (let j = 0; j < 18; j++)
-      b.block((a + c) / 2, 0.016, z - 0.16 - j * 0.076, c - a - 0.123, 0.008, 0.019, 0x373635)
+      b.block((a + c) / 2, 0.016, z - 0.16 - j * 0.076, c - a - 0.123, 0.008, 0.019, 0x373635, matteRubber)
   }
   // The east end is drawn with the Carillon Plaza lift frontage.
   {
     const x = 22.63
-    b.block(x, 9.853, -74.411, 0.221, 0.838, 5.386, black)
+    b.block(x, 9.853, -74.411, 0.221, 0.838, 5.386, black, steel)
     b.block(x, 9.38, -74.411, 0.26, 0.111, 5.38, 0xfff4e8, glow)
     for (const d of [-1, 1]) {
       b.wall(x + d * 0.117, 9.872, -74.411, 3.77, 0.711, (d * pi) / 2, mark)
@@ -688,7 +694,7 @@ function apron(g: T.Group, atlas: OscSignAtlas) {
     h = 5.091
   const w = x1 - x0,
     x = (x0 + x1) / 2
-  b.block(x, y + h / 2, z, w, h, 0.057, 0x534d4c)
+  b.block(x, y + h / 2, z, w, h, 0.057, 0x534d4c, jrPbr().flamedGranite)
 
   const fb = lucuaNorthFrostedBay
   const count = Math.round(w / 1.548)
@@ -778,7 +784,7 @@ function apron(g: T.Group, atlas: OscSignAtlas) {
   contact(b, x, y, z, w, 0.872)
   // Glowing LUCUA fascia marks centered cleanly at y = 9.95 above the vitrines & service alcove.
   for (const fx of lucuaFasciaX) {
-    b.block(fx, 9.95, -82.24, 4.8, 0.96, 0.09, 0x2a2625)
+    b.block(fx, 9.95, -82.24, 4.8, 0.96, 0.09, 0x2a2625, pbr.darkCharcoalFrame)
     b.block(fx, 9.485, -82.295, 4.3, 0.042, 0.015, pink, glow)
   }
   b.finish()

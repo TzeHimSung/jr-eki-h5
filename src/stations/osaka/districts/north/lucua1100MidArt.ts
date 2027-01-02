@@ -1,4 +1,5 @@
 import { lostFlight } from '../../station/lostPropertyLayout.ts'
+import { addWellCollar } from '../../station/plenumKit.ts'
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
@@ -16,6 +17,7 @@ import {
   LUCUA1100_6F_BEAR_POS,
   LUCUA1100_6F_CAMP_DISPLAY,
   LUCUA1100_ESC_SPINES,
+  LUCUA1100_LIFT_EXCLUSIONS,
   LUCUA1100_MID_BLADES,
   LUCUA1100_MID_CEILINGS,
   LUCUA1100_MID_COLUMNS,
@@ -25,6 +27,7 @@ import {
   LUCUA1100_MID_SHOPS,
   LUCUA1100_MID_VOIDS,
   LUCUA1100_MID_Y,
+  lucua1100Soffit2Cuts,
   subtractBoxes,
   type Box2D,
   type Lucua1100BladeSpec,
@@ -655,24 +658,34 @@ function buildEscalatorWellDress(
     main.block(cx, y + 1.1, cz, sw + 0.04, 0.05, 0.09, 0xffffff, pbr.brushedAluminum)
   }
 
-  // Vertical oak-veneer well spandrels & warm soffit collars framing arriving wells (toFloor === floor)
+  // Full dynamic interlayer well collars sealing lowerCeilY..upperFloorY for every ascending escalator
+  const ceil = LUCUA1100_MID_CEILINGS[floor]
   for (const esc of LUCUA1100_MID_ESCALATORS) {
-    if (esc.toFloor !== floor) continue
-    const w = esc.well
-    const cx = (w.x0 + w.x1) / 2
-    const cz = (w.z0 + w.z1) / 2
-    const len = w.x1 - w.x0
-    const spanZ = w.z1 - w.z0
-    const spandrelH = floor === 2 ? 0.68 : floor === 6 ? 0.34 : 0.2
-    // Spandrel oak fascia strictly between floor y and lower floor ceiling top (zero z-fighting!)
-    for (const sz of sides) {
-      const fz = sz > 0 ? w.z1 + 0.08 : w.z0 - 0.08
-      main.block(cx, y - spandrelH / 2 - 0.02, fz, len + 0.16, spandrelH, 0.12, 0x9e7b56, pbr.warmOak)
-      main.block(cx, y - spandrelH + 0.04, fz - sz * 0.07, len, 0.036, 0.03, warm, glow)
-    }
-    // Back end spandrel opposite the arrival landing (low end of escalator)
-    const backX = esc.from[0] < esc.to[0] ? w.x0 - 0.08 : w.x1 + 0.08
-    main.block(backX, y - spandrelH / 2 - 0.02, cz, 0.12, spandrelH, spanZ + 0.24, 0x9e7b56, pbr.warmOak)
+    if (esc.fromFloor !== floor) continue
+    addWellCollar(main, {
+      ...esc.well,
+      yLo: ceil.underside - 0.02,
+      yHi: esc.toY - 0.005,
+      wallColor: 0x9e7b56,
+      wallMaterial: pbr.warmOak,
+      trimColor: 0x3b3835,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
+  }
+  if (floor === 6) {
+    // 6F -> 7F ascending North-bank escalator well collar (25.20..25.995)
+    addWellCollar(main, {
+      x0: -74.0,
+      x1: -66.0,
+      z0: -77.92,
+      z1: -74.48,
+      yLo: ceil.underside - 0.02,
+      yHi: 25.995,
+      wallColor: 0x9e7b56,
+      wallMaterial: pbr.warmOak,
+      trimColor: 0x3b3835,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
   }
 }
 
@@ -696,7 +709,7 @@ function buildVoidRimArchitecture(scene: T.Scene, pbr: OscRetailPbrPalette) {
 
     for (const floor of v.floors) {
       const y = LUCUA1100_MID_Y[floor]
-      const spandrelH = floor === 3 ? 0.72 : 0.64
+      const spandrelH = floor === 3 ? 1.1 : 0.64
       // Warm vertical oak-veneer spandrel fascias (#9e7b56) + slim warm cove trim (photo case33/04-05)
       for (const sz of sides) {
         const z = sz < 0 ? box.z0 - 0.09 : box.z1 + 0.09
@@ -799,19 +812,46 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // White Carrara marble lobby floor inlay in front of lucua1100Atrium lift apron (1f_lucua1100_atrium_lift_hall)
   main.block(-32.2, 0.014, -79.5, 3.2, 0.008, 4.0, 0xeeeae4, pbr.champagneLimestone)
 
-  // Warm oak-veneer local ceiling coves & recessed downlights under y=5.72 soffit (clear of 1F->2F well)
+  // Continuous finished 1F warm-ivory retail ceiling (5.64..5.72) cleanly cut out around esc1to2 & Atrium lift shaft
+  const ceil1 = LUCUA1100_MID_CEILINGS[1]
+  const ceil1MidY = (ceil1.underside + ceil1.top) / 2
+  const ceil1H = ceil1.top - ceil1.underside
+  const ceil1Tiles = subtractBoxes(
+    { x0: -118.8, x1: -27.2, z0: -81.8, z1: -67.8 },
+    [LUCUA1100_MID_ESCALATORS[0].well, LUCUA1100_LIFT_EXCLUSIONS.atrium.shaft],
+  )
+  for (const t of ceil1Tiles) {
+    const tw = t.x1 - t.x0
+    const td = t.z1 - t.z0
+    const tx = (t.x0 + t.x1) / 2
+    const tz = (t.z0 + t.z1) / 2
+    main.block(tx, ceil1MidY, tz, tw, ceil1H, td, 0xf6f2ea, pbr.matteWhiteCeiling)
+    const nx = Math.max(1, Math.min(7, Math.floor(tw / 6.5)))
+    const nz = Math.max(1, Math.min(3, Math.floor(td / 5.5)))
+    for (let i = 0; i < nx; i++) {
+      const lx = t.x0 + ((i + 0.5) * tw) / nx
+      for (let j = 0; j < nz; j++) {
+        const lz = t.z0 + ((j + 0.5) * td) / nz
+        if (lz >= -74.3 && lz <= -69.3 && ((lx >= -95.2 && lx <= -76.8) || (lx >= -63.7 && lx <= -33.8))) continue
+        detail.block(lx, ceil1.underside - 0.012, lz, 0.24, 0.02, 0.24, 0x3b3630, steel, 0, 0, 0, discGeo)
+        detail.block(lx, ceil1.underside - 0.024, lz, 0.16, 0.012, 0.16, 0xfff3d8, glow, 0, 0, 0, discGeo)
+      }
+    }
+  }
+
+  // Warm oak-veneer local ceiling coves & recessed downlights cleanly tucked below 5.64 ceiling (clear of 1F->2F well)
   for (const [x0, x1] of [
     [-95.0, -77.0],
     [-63.5, -34.0],
   ]) {
     const cx = (x0 + x1) / 2
     const w = x1 - x0
-    main.block(cx, 5.66, -71.8, w, 0.1, 4.6, 0xaa8056, pbr.warmOak)
+    main.block(cx, 5.58, -71.8, w, 0.08, 4.6, 0xaa8056, pbr.warmOak)
     const n = Math.max(3, Math.floor(w / 4.2))
     for (let i = 0; i < n; i++) {
       const lx = x0 + ((i + 0.5) * w) / n
-      detail.block(lx, 5.59, -71.8, 0.26, 0.02, 0.26, 0x3b3630, steel, 0, 0, 0, discGeo)
-      detail.block(lx, 5.575, -71.8, 0.18, 0.014, 0.18, 0xfff3d8, glow, 0, 0, 0, discGeo)
+      detail.block(lx, 5.525, -71.8, 0.26, 0.02, 0.26, 0x3b3630, steel, 0, 0, 0, discGeo)
+      detail.block(lx, 5.51, -71.8, 0.18, 0.014, 0.18, 0xfff3d8, glow, 0, 0, 0, discGeo)
     }
   }
 
@@ -820,13 +860,14 @@ function buildFloor1(scene: T.Scene, pbr: OscRetailPbrPalette) {
   main.block(-67.1, 0.09, -72.2, 5.34, 0.18, 3.24, 0x26262a, pbr.darkCharcoalFrame)
 
   for (const s of shops) drawStandardShop(main, detail, atlas, pbr, s)
-  placeBlades(main, atlas, blades, 5.62)
+  buildEscalatorWellDress(main, pbr, 1)
+  placeBlades(main, atlas, blades, ceil1.underside)
 
   atlas.flush(mainG, 78)
   main.finish(90)
   detail.finish(58)
 
-  const vis = oscFloorVisibility({ floorY: 0, x0: -119, x1: -27, z0: -103, z1: -62, dy: 4.8, detailDy: 3.6 })
+  const vis = oscFloorVisibility({ floorY: 0, x0: -119, x1: -27, z0: -103, z1: -62, dy: 6.5, detailDy: 3.6 })
   return vis.attach(mainG, detailG)
 }
 
@@ -882,6 +923,37 @@ function buildFloor2(scene: T.Scene, pbr: OscRetailPbrPalette) {
     { texts: ['IYEMON CAFE'] },
   )
 
+  // Finished warm-ivory 2F retail ceiling (10.90..10.98) cut cleanly around 2F->3F well, 吹抜 voids & lift shafts
+  const ceil2 = LUCUA1100_MID_CEILINGS[2]
+  const ceil2MidY = (ceil2.underside + ceil2.top) / 2
+  const ceil2H = ceil2.top - ceil2.underside
+  const ceil2Holes: Box2D[] = [
+    ...lucua1100Soffit2Cuts,
+    LUCUA1100_LIFT_EXCLUSIONS.umekita.shaft,
+    LUCUA1100_LIFT_EXCLUSIONS.atrium.shaft,
+  ]
+  const ceil2Tiles = subtractBoxes({ x0: -119.0, x1: -27.2, z0: -103.2, z1: -60.0 }, ceil2Holes)
+  for (const t of ceil2Tiles) {
+    const tw = t.x1 - t.x0
+    const td = t.z1 - t.z0
+    const tx = (t.x0 + t.x1) / 2
+    const tz = (t.z0 + t.z1) / 2
+    main.block(tx, ceil2MidY, tz, tw, ceil2H, td, 0xf7f3eb, pbr.matteWhiteCeiling)
+    if (tw > 8 && td > 3.5) {
+      detail.block(tx, ceil2.underside - 0.012, tz, tw - 1.2, 0.02, 0.06, 0x3b3d40, steel)
+    }
+    const nx = Math.max(1, Math.min(7, Math.floor(tw / 6.5)))
+    const nz = Math.max(1, Math.min(4, Math.floor(td / 6.5)))
+    for (let i = 0; i < nx; i++) {
+      const lx = t.x0 + ((i + 0.5) * tw) / nx
+      for (let j = 0; j < nz; j++) {
+        const lz = t.z0 + ((j + 0.5) * td) / nz
+        detail.block(lx, ceil2.underside - 0.012, lz, 0.24, 0.02, 0.24, 0x3b3835, steel, 0, 0, 0, discGeo)
+        detail.block(lx, ceil2.underside - 0.024, lz, 0.16, 0.012, 0.16, 0xfff3d8, glow, 0, 0, 0, discGeo)
+      }
+    }
+  }
+
   // White veined Carrara marble floor inlay beneath Urban Market & central void (#eceef0)
   main.block(-68.0, 6.012, -84.8, 66.0, 0.008, 12.2, 0xf2f4f6, pbr.champagneLimestone)
   // Patterned mosaic inlay around SABON island (2f_lucua1100_sabon_cosmetics)
@@ -909,28 +981,29 @@ function buildFloor2(scene: T.Scene, pbr: OscRetailPbrPalette) {
     }
   }
 
-  // Speckled warm-grey terrazzo square feature columns (#c7c3ba) with backlit AND THE FRIET lightbox
+  // Speckled warm-grey terrazzo square feature columns (#c7c3ba) seated flush into 10.90 ceiling
   for (const [px, pz, withSign] of [
     [-47.3, -73.5, true],
     [-61.5, -80.2, false],
     [-81.0, -76.5, false],
   ] as const) {
-    main.block(px, 8.45, pz, 0.96, 4.88, 0.96, 0xc7c3ba, pbr.travertine)
+    main.block(px, 8.45, pz, 0.96, 4.9, 0.96, 0xc7c3ba, pbr.travertine)
     main.block(px, 6.1, pz, 1.0, 0.2, 1.0, 0x3b3835, pbr.darkCharcoalFrame)
+    main.block(px, 10.86, pz, 1.02, 0.08, 1.02, 0x3b3835, pbr.darkCharcoalFrame)
     if (withSign) {
       main.block(px, 8.35, pz + 0.51, 1.58, 1.18, 0.06, 0xc8aa74, pbr.brushedBronze)
       atlas.stamp('2f-andthefriet-box', px, 8.35, pz + 0.555, 0)
     }
   }
 
-  // SABON fluted dark-grey & gold circular sink island + sparkling crystal chandelier (2f_lucua1100_sabon_cosmetics)
+  // SABON fluted dark-grey & gold circular sink island + crystal chandelier anchored flush into 10.90 ceiling
   main.block(-47.5, 6.56, -93.9, 1.75, 1.08, 1.75, 0x525558, pbr.darkCharcoalFrame, 0, 0, 0, discGeo)
   main.block(-47.5, 6.08, -93.9, 1.82, 0.12, 1.82, 0xd4b264, pbr.brushedBronze, 0, 0, 0, discGeo)
   main.block(-47.5, 7.22, -93.9, 1.38, 0.26, 1.38, 0xdfd3be, pbr.travertine, 0, 0, 0, discGeo)
-  detail.block(-47.5, 9.65, -93.9, 0.04, 2.2, 0.04, 0xd4b264, pbr.brushedBronze)
+  detail.block(-47.5, 9.825, -93.9, 0.04, 2.15, 0.04, 0xd4b264, pbr.brushedBronze)
   detail.block(-47.5, 8.75, -93.9, 1.05, 0.55, 1.05, 0xfff6dd, glow, 0, 0, 0, discGeo)
 
-  // Iyemon Cafe blush pink plaster backdrop (#e4b5aa) + copper Melt globe pendants (#c98558) (2f_lucua1100_iyemon_cafe)
+  // Iyemon Cafe blush pink plaster backdrop (#e4b5aa) + copper Melt globe pendants anchored into 10.90 ceiling
   main.block(-32.35, 7.6, -74.2, 0.14, 3.16, 2.7, 0xe4b5aa, pbr.champagneLimestone)
   atlas.stamp('2f-iyemon-canvas', -32.45, 7.9, -74.2, -halfPi)
   for (const [gx, gz, gy] of [
@@ -939,19 +1012,19 @@ function buildFloor2(scene: T.Scene, pbr: OscRetailPbrPalette) {
     [-33.8, -74.7, 8.48],
     [-36.2, -73.4, 8.85],
   ] as const) {
-    detail.block(gx, (gy + 10.6) / 2, gz, 0.02, 10.6 - gy, 0.02, 0xc98558, pbr.brushedBronze)
+    detail.block(gx, (gy + ceil2.underside) / 2, gz, 0.02, ceil2.underside - gy, 0.02, 0xc98558, pbr.brushedBronze)
     detail.dot(gx, gy, gz, 0.36, 0.34, 0.36, 0xe09b6c, glow)
   }
 
   for (const s of shops) drawStandardShop(main, detail, atlas, pbr, s)
   buildEscalatorWellDress(main, pbr, 2)
-  placeBlades(main, atlas, blades, 10.9)
+  placeBlades(main, atlas, blades, ceil2.underside)
 
   atlas.flush(mainG, 82)
   main.finish(95)
   detail.finish(60)
 
-  const vis = oscFloorVisibility({ floorY: 6, x0: -119, x1: -27, z0: -103, z1: -60, dy: 4.8, detailDy: 3.6 })
+  const vis = oscFloorVisibility({ floorY: 6, x0: -119, x1: -27, z0: -103, z1: -60, dy: 6.5, detailDy: 3.6 })
   return vis.attach(mainG, detailG)
 }
 
@@ -1034,12 +1107,20 @@ function buildFloor3(scene: T.Scene, pbr: OscRetailPbrPalette) {
     { x0: -91.5, x1: -78.0, z0: -93.0, z1: -65.0 },
   ])
 
-  // Angled warm oak-plank corridor soffit bands (#a8794c, photo 3f_lucua1100_cosme_osaka_entrance)
+  // Multi-stepped warm oak-plank corridor soffit bands + concealed indirect cove wash (#a8794c)
   for (const [x0, x1, z0, z1] of [
     [-108.0, -35.0, -69.5, -65.4],
     [-56.0, -35.5, -82.0, -78.8],
   ] as const) {
-    main.block((x0 + x1) / 2, 14.62, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xa8794c, pbr.warmOak)
+    const cx = (x0 + x1) / 2
+    const cz = (z0 + z1) / 2
+    const w = x1 - x0
+    const d = z1 - z0
+    main.block(cx, 14.64, cz, w, 0.07, d, 0x9b7148, pbr.warmOak)
+    main.block(cx, 14.575, cz, w - 0.5, 0.055, d - 0.48, 0xb28458, pbr.warmOak)
+    for (const sz of sides) {
+      detail.block(cx, 14.605, cz + sz * (d / 2 - 0.2), w - 0.8, 0.02, 0.04, 0xfff0d0, glow)
+    }
   }
 
   // ---- @cosme OSAKA Flagship Architectural Hero (East Half: x∈[-55.5,-35.4], z∈[-93.0,-81.5]) ----
@@ -1185,13 +1266,19 @@ function buildFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // Pale birch plank floor inlay (#d8c2a3) inside isetan Closet north zone!
   main.block(-71.2, 15.014, -93.8, 25.0, 0.008, 4.6, 0xd8c2a3, pbr.warmOak)
 
-  // Recessed dark-oak ribbed wood-slat ceiling coves + silver pipe track lights (4f_lucua1100_isetan_closet_corridor)
-  for (let i = 0; i < 16; i++) {
-    const sx = -84.0 + i * 1.6
-    main.block(sx, 17.61, -93.6, 0.14, 0.16, 4.4, 0x5c3e2b, pbr.walnut)
+  // Recessed dark-oak ribbed timber baffle grille coves + dark acoustic backing + silver pipe track lights
+  main.block(-72.0, 17.67, -93.6, 26.2, 0.04, 4.5, 0x262422, pbr.darkCharcoalFrame)
+  for (let i = 0; i < 24; i++) {
+    const sx = -84.6 + i * 1.1
+    main.block(sx, 17.59, -93.6, 0.11, 0.14, 4.3, 0x5c3e2b, pbr.walnut)
+  }
+  main.block(-68.0, 17.67, -67.8, 66.0, 0.04, 3.6, 0x2a2724, pbr.darkCharcoalFrame)
+  for (let i = 0; i < 36; i++) {
+    const sx = -100.0 + i * 1.82
+    main.block(sx, 17.6, -67.8, 0.1, 0.12, 3.4, 0x704e36, pbr.walnut)
   }
   for (const lz of [-68.0, -93.0]) {
-    detail.block(-72.0, 17.56, lz, 44.0, 0.04, 0.05, 0xc9ced4, pbr.brushedAluminum)
+    detail.block(-72.0, 17.52, lz, 44.0, 0.04, 0.05, 0xc9ced4, pbr.brushedAluminum)
   }
 
   // Floating white suspended "isetan Closet" header band + angled support strut

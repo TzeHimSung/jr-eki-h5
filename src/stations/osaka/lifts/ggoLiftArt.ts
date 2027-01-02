@@ -1,37 +1,27 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, warm } from '../../../core/art.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftBank, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
 import { ggoLift, ggoParkTowerLift } from './ggoLiftLayout.ts'
 import { umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
-const travertine = 0xd6cab8
-const warmStone = 0xc5b7a3
+const travertineTint = 0xf2ece0
+const warmStoneTint = 0xe4dac8
 const marketCharcoal = 0x242320
 const bronze = 0x7d654e
-const cedar = 0xa0754a
-const oakSlat = 0xc69f6f
+const bronzePbrTint = 0xe2ccb2
+const cedarPbrTint = 0xdec09e
+const oakSlatPbrTint = 0xf6e8d4
 const darkBase = 0x2e2b28
 const champagne = 0xb8aa96
 const idleParkY = 24.0
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.68,
-  metalness: 0.05,
-  emissive: 0x3b342b,
-  emissiveIntensity: 0.28,
-  side: T.FrontSide,
-})
-const woodMat = new T.MeshStandardMaterial({
-  roughness: 0.6,
-  metalness: 0.04,
-  emissive: 0x332417,
-  emissiveIntensity: 0.26,
-  side: T.FrontSide,
-})
 const doorMetal = new T.MeshStandardMaterial({
   color: champagne,
   roughness: 0.34,
@@ -130,6 +120,9 @@ function buildGgoBank(
   sharedGeos: { leafGeo: T.BoxGeometry; edgeGeo: T.BoxGeometry; innerGeo: T.BoxGeometry },
 ) {
   const { lift } = cfg
+  const pbr = oscRetailPbr()
+  const jr = jrPbr()
+  const isPark = lift === ggoParkTowerLift
   const led = floorDisplay('1F')
   const w = lift.shaft.width // 2.66
   const d = lift.shaft.depth // 2.66
@@ -150,25 +143,28 @@ function buildGgoBank(
     const b = new Batch(g)
     const isB1 = y === -6
     const isRen3f = !!cfg.oakSlat3f && y === 12
-    const h = isB1 ? 4.18 : 5.2
-    const shellTint = isB1 ? marketCharcoal : travertine
-    const shellMat = isB1 ? steel : stoneMat
-    const trimTint = isB1 ? cedar : bronze
+    // Align shaft portal cleanly to each floor's finished ceiling elevation:
+    // B1 vestibule (-1.80) / market corridor (-1.83), 1F (5.45), 2F (Park 11.42 / Gate 11.45), 3F (17.40).
+    const h = isB1 ? (isPark ? 4.22 : 4.18) : y === 12 ? 5.41 : y === 6 && isPark ? 5.43 : 5.46
+    const shellTint = isB1 ? marketCharcoal : travertineTint
+    const shellMat = isB1 ? jr.paintedSteel : pbr.travertine
+    const trimTint = isB1 ? cedarPbrTint : bronzePbrTint
+    const trimMat = isB1 ? pbr.warmOak : pbr.brushedBronze
 
-    // Front piers cleanly flanking the doorway + transom header (h=5.2 flush under 3F ceiling)
+    // Front piers cleanly flanking the doorway + transom header
     const pierW = hw - doorHalf // 0.47
     for (const s of sides) {
       b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, shellTint, shellMat)
-      b.block(s * (doorHalf + 0.055), doorH / 2 + 0.01, hd - 0.02, 0.11, doorH - 0.02, 0.08, trimTint, steel)
+      b.block(s * (doorHalf + 0.055), doorH / 2 + 0.01, hd - 0.02, 0.11, doorH - 0.02, 0.08, trimTint, trimMat)
       // Warm vertical oak slats on Gate Tower 3F matching S1 Umekita Onsen Ren foyer
       if (isRen3f) {
         for (const sl of [0.15, 0.27, 0.39]) {
-          b.block(s * (doorHalf + sl), h / 2, hd + 0.022, 0.046, h - 0.36, 0.044, oakSlat, woodMat)
+          b.block(s * (doorHalf + sl), h / 2, hd + 0.022, 0.046, h - 0.36, 0.044, oakSlatPbrTint, pbr.warmOak)
         }
       }
     }
     b.block(0, doorH + (h - 0.02 - doorH) / 2, hd - 0.14, doorHalf * 2, h - 0.02 - doorH, 0.28, shellTint, shellMat)
-    b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, trimTint, steel)
+    b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, trimTint, trimMat)
 
     // Side walls strictly behind the front piers (zero overlapping faces on y = 0 or y = h)
     const sideD = d - 0.58 // 2.08
@@ -183,27 +179,42 @@ function buildGgoBank(
           0.05,
           h - 0.4,
           isRen3f ? 0.05 : 0.08,
-          isRen3f ? oakSlat : trimTint,
-          isB1 || isRen3f ? woodMat : steel,
+          isRen3f ? oakSlatPbrTint : trimTint,
+          isB1 || isRen3f ? pbr.warmOak : pbr.brushedBronze,
         )
       }
     }
     // Solid rear wall + recessed interior shaft lining
     b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, shellTint, shellMat)
-    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, darkBase)
+    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, darkBase, jr.paintedSteel)
 
     // Ground plinth & warm luminous cornice halo matching Grand Green pillars
-    b.block(0, 0.11, -0.14, w + 0.08, 0.22, d - 0.44, darkBase, steel)
-    b.block(0, h - 0.14, 0, w + 0.1, 0.24, d + 0.1, bronze, steel)
+    b.block(0, 0.11, -0.14, w + 0.08, 0.22, d - 0.44, darkBase, jr.paintedSteel)
+    b.block(0, h - 0.14, 0, w + 0.1, 0.24, d + 0.1, bronzePbrTint, pbr.brushedBronze)
     b.block(0, h - 0.3, 0, w + 0.06, 0.045, d + 0.06, warm, glow)
+
+    // Interlayer slab collar sealing the plenum between ceiling and upper floor on 1F & 2F
+    if (y === 0 || y === 6) {
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: w,
+        depth: d,
+        yLo: h - 0.018,
+        yHi: 5.99,
+        wallColor: 0x3b3834,
+        accentColor: champagne,
+        wallMaterial: jr.paintedSteel,
+      })
+    }
 
     // Live LED floor indicator + glowing call button + bilingual Grand Green fascia header
     const ledZ = isRen3f ? hd + 0.056 : hd + 0.02
-    b.block(0, doorH + 0.27, ledZ, 0.48, 0.2, 0.028, darkBase, steel)
+    b.block(0, doorH + 0.27, ledZ, 0.48, 0.2, 0.028, darkBase, jr.paintedSteel)
     b.wall(0, doorH + 0.27, ledZ + 0.02, 0.42, 0.16, 0, led.material)
 
     const btnZ = isRen3f ? hd + 0.054 : hd + 0.015
-    b.block(doorHalf + 0.24, 1.16, btnZ, 0.16, 0.42, 0.045, darkBase, steel)
+    b.block(doorHalf + 0.24, 1.16, btnZ, 0.16, 0.42, 0.045, darkBase, jr.paintedSteel)
     for (const off of [-0.078, 0.078]) {
       b.block(doorHalf + 0.24, 1.16 + off, btnZ + 0.029, 0.064, 0.064, 0.016, warm, glow)
     }
@@ -211,7 +222,7 @@ function buildGgoBank(
     const headerY = isB1 ? 3.44 : 3.68
     const headerZ = isRen3f ? hd + 0.056 : hd + 0.02
     const copy = cfg.headerText(y)
-    b.block(0, headerY, headerZ, 2.52, 0.64, 0.06, darkBase, steel)
+    b.block(0, headerY, headerZ, 2.52, 0.64, 0.06, darkBase, jr.paintedSteel)
     b.wall(
       0,
       headerY,
@@ -271,32 +282,32 @@ function buildGgoBank(
   const chw = cw / 2
   const chd = cd / 2
 
-  cb.block(0, 0.04, 0, cw, 0.08, cd, 0x3b3630, stoneMat)
-  cb.block(0, ch - 0.04, 0, cw, 0.08, cd, darkBase, steel)
+  cb.block(0, 0.04, 0, cw, 0.08, cd, 0x787066, jr.flamedGranite)
+  cb.block(0, ch - 0.04, 0, cw, 0.08, cd, darkBase, jr.paintedSteel)
   for (const s of sides) {
     cb.block(s * 0.56, ch - 0.09, 0, 0.14, 0.024, cd - 0.38, 0xffefd0, glow)
   }
 
   // Rear mirror + stone backing + bronze handrail
-  cb.block(0, ch / 2, -chd + 0.04, cw, ch - 0.08, 0.08, warmStone, stoneMat)
-  cb.block(0, 1.44, -chd + 0.095, cw - 0.34, 1.24, 0.018, 0x9aa4a9, steel)
-  cb.block(0, 0.9, -chd + 0.15, cw - 0.28, 0.045, 0.045, bronze, steel)
+  cb.block(0, ch / 2, -chd + 0.04, cw, ch - 0.08, 0.08, warmStoneTint, pbr.travertine)
+  cb.block(0, 1.44, -chd + 0.095, cw - 0.34, 1.24, 0.018, 0xc8d2d8, pbr.brushedAluminum)
+  cb.block(0, 0.9, -chd + 0.15, cw - 0.28, 0.045, 0.045, bronzePbrTint, pbr.brushedBronze)
 
   // Cedar & limestone side walls
   for (const s of sides) {
-    cb.block(s * (chw - 0.04), ch / 2, 0, 0.08, ch - 0.08, cd - 0.12, cedar, woodMat)
-    cb.block(s * (chw - 0.09), 0.38, 0, 0.028, 0.68, cd - 0.22, warmStone, stoneMat)
-    cb.block(s * (chw - 0.13), 0.9, 0, 0.042, 0.042, cd - 0.3, bronze, steel)
+    cb.block(s * (chw - 0.04), ch / 2, 0, 0.08, ch - 0.08, cd - 0.12, cedarPbrTint, pbr.warmOak)
+    cb.block(s * (chw - 0.09), 0.38, 0, 0.028, 0.68, cd - 0.22, warmStoneTint, pbr.travertine)
+    cb.block(s * (chw - 0.13), 0.9, 0, 0.042, 0.042, cd - 0.3, bronzePbrTint, pbr.brushedBronze)
   }
 
   // Front return mullions + interior floor display + 4-button COP & 4-row directory
   for (const s of sides) {
-    cb.block(s * (chw - 0.09), ch / 2, chd - 0.05, 0.18, ch - 0.08, 0.09, bronze, steel)
+    cb.block(s * (chw - 0.09), ch / 2, chd - 0.05, 0.18, ch - 0.08, 0.09, bronzePbrTint, pbr.brushedBronze)
   }
-  cb.block(0, ch - 0.13, chd - 0.05, cw - 0.34, 0.18, 0.09, darkBase, steel)
+  cb.block(0, ch - 0.13, chd - 0.05, cw - 0.34, 0.18, 0.09, darkBase, jr.paintedSteel)
   cb.wall(0, ch - 0.13, chd - 0.11, 0.44, 0.15, pi, led.material)
 
-  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.86, 0.22, darkBase, steel)
+  cb.block(chw - 0.1, 1.18, 0.44, 0.04, 0.86, 0.22, darkBase, jr.paintedSteel)
   for (let i = 0; i < lift.levels.length; i++) {
     cb.block(chw - 0.124, 0.95 + i * 0.13, 0.44, 0.014, 0.068, 0.068, warm, glow)
   }

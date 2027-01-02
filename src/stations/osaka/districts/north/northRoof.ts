@@ -3,7 +3,6 @@ import {
   Batch,
   canvas,
   contact,
-  glass,
   glow,
   label,
   solid,
@@ -11,6 +10,8 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { parseArrow, umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { inRing, localPoint, onRamp, rampPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { cinemaHall } from './cinema.ts'
 import { diningBays } from './northDining.ts'
@@ -24,16 +25,13 @@ const pi = Math.PI,
   silver = 0xb6b9b4,
   gold = 0xaf8f59,
   black = 0x2f3030
-const plaster = new T.MeshStandardMaterial({ emissive: 0x302b25, side: T.DoubleSide, roughness: 0.84 })
 const lightWell = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
 function edges(g: T.Group, y: number) {
   const b = new Batch(g),
     detail = new Batch(g)
-  const pane = glass.clone()
-  pane.opacity = 0.136
-  pane.metalness = 0.47
-  pane.side = T.FrontSide
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const { x, z, width: w, yaw: a, finish } of upperEdges.filter((e) => e.y === y)) {
     const block = (
       u: number,
@@ -97,13 +95,13 @@ function edges(g: T.Group, y: number) {
       block(0, y === 26 ? 2.94 : 3.612, 0, w, 0.087, 0.28, 0xffefc8, glow)
     } else {
       const n = Math.ceil(w / 1.715)
-      block(0, h / 2, 0, w, h, 0.039, 0xaac5c6, pane)
+      block(0, h / 2, 0, w, h, 0.039, ARCH_GLASS_COLOR, pane)
       for (let i = 0; i <= n; i++) block(w * (i / n - 0.5), h / 2, 0, 0.065, h - 0.032, 0.122, silver, steel)
       block(0, 0.074, 0, w, 0.148, 0.154, 0x5d605f, steel)
       block(0, h - 0.064, 0, w, 0.128, 0.213, silver, steel)
       block(0, h - 0.143, 0, w, 0.031, 0.18, warm, glow)
       if (h > 3) {
-        block(0, 1.216, 0, w, 0.055, 0.087, ivory)
+        block(0, 1.216, 0, w, 0.055, 0.087, ivory, steel)
         block(0, 2.951, 0, w, 0.136, 0.214, black, steel)
         for (let i = 0; i < n; i++)
           block(w * ((i + 0.5) / n - 0.5), 3.79, 0, w / n - 0.073, 1.547, 0.067, 0xbaa595, plaster)
@@ -111,9 +109,16 @@ function edges(g: T.Group, y: number) {
     }
     // Skip the under-slab exterior skirt along the two 10F setback edges crossing
     // directly over 9F LUCUA HALL (y = 38.62 ceiling) so nothing pokes into 9F.
+    // On 11F (y = 45), extend the perimeter terrace skirt down to world y = 43.52
+    // (local -1.48 m) to seal the 0.62 m daylight slit above the 10F dining ceiling.
     if (y > 26 && !(y === 39 && x > 20.2 && x < 40.6 && z > -104.0 && z < -87.0)) {
-      block(0, -0.398, 0, w, 0.823, 0.182, ivory, plaster)
-      block(0, -0.745, 0, w - 0.03, 0.121, 0.226, gold, steel)
+      if (y === 45) {
+        block(0, -0.74, 0, w, 1.48, 0.182, ivory, plaster)
+        block(0, -1.42, 0, w - 0.03, 0.121, 0.226, gold, steel)
+      } else {
+        block(0, -0.398, 0, w, 0.823, 0.182, ivory, plaster)
+        block(0, -0.745, 0, w - 0.03, 0.121, 0.226, gold, steel)
+      }
     }
   }
   b.finish(219)
@@ -125,7 +130,9 @@ const galleryFlight = northRoof.ramps.find((r) => r.from.y === 26 && r.to.y === 
 function panels(g: T.Group, y: number, edge: Point[], h: number, lamps?: { room: Batch; well: Batch }) {
   const b = new Batch(g),
     fine = new Batch(g)
-  const roof = new T.Shape(edge.map(([x, z]) => new T.Vector2(x, -z)))
+  const plaster = archPlasterMat()
+  // Flip Y to +z with rotX = +pi/2 so FrontSide ShapeGeometry faces downward into the hall
+  const roof = new T.Shape(edge.map(([x, z]) => new T.Vector2(x, z)))
   const stairs = northRoof.ramps.filter((r) => r.from.y === y && inRing(edge, r.from.x, r.from.z))
   for (const r of stairs) {
     const corners = [
@@ -135,7 +142,7 @@ function panels(g: T.Group, y: number, edge: Point[], h: number, lamps?: { room:
       [1, -1],
     ].map(([k, s]) => {
       const q = rampPoint(r, k ? r.length + 0.13 : -0.18, s * (r.w + 0.13))
-      return new T.Vector2(q.x, -q.z)
+      return new T.Vector2(q.x, q.z)
     })
     roof.holes.push(new T.Path(corners))
     const angle = Math.atan2(r.dx, r.dz)
@@ -145,7 +152,7 @@ function panels(g: T.Group, y: number, edge: Point[], h: number, lamps?: { room:
       b.block(q.x, h - 0.068, q.z, 0.12, 0.069, r.length + 0.17, 0xffefd5, glow, angle)
     }
   }
-  b.block(0, h, 0, 1, 1, 1, ivory, plaster, 0, -pi / 2, 0, new T.ShapeGeometry(roof))
+  b.block(0, h, 0, 1, 1, 1, ivory, plaster, 0, pi / 2, 0, new T.ShapeGeometry(roof))
   const x0 = Math.min(...edge.map((q) => q[0])),
     x1 = Math.max(...edge.map((q) => q[0]))
   const z0 = Math.min(...edge.map((q) => q[1])),
@@ -179,14 +186,21 @@ function panels(g: T.Group, y: number, edge: Point[], h: number, lamps?: { room:
 
 function columnDetails(g: T.Group) {
   const b = new Batch(g)
+  const plaster = archPlasterMat()
   for (const [x, z] of diningColumns) {
-    b.block(x, 2.215, z, 0.85, 4.494, 0.842, 0xcab89c, plaster)
+    // Trim column tops cleanly below each bay's ceiling underside (3.466 m in central atrium bay, 4.165 m elsewhere)
+    const ceilH = x > -27 && x < 19 && z < -76 ? 3.537 : 4.236
+    const colTop = ceilH - 0.075
+    const capY = Math.min(3.48, colTop - 0.09)
+    const trimH = Math.max(2.6, capY - 0.42)
+    const trimMid = 0.34 + trimH / 2
+    b.block(x, colTop / 2, z, 0.85, colTop, 0.842, 0xcab89c, plaster)
     b.block(x, 0.174, z, 0.872, 0.329, 0.901, 0x52361f, steel)
-    b.block(x, 3.48, z, 0.917, 0.168, 0.938, 0x754721, steel)
-    b.block(x, 3.363, z, 0.891, 0.054, 0.878, 0xffdd98, glow)
+    b.block(x, capY, z, 0.917, 0.168, 0.938, 0x754721, steel)
+    b.block(x, capY - 0.117, z, 0.891, 0.054, 0.878, 0xffdd98, glow)
     for (const d of [-1, 1]) {
-      b.block(x + d * 0.429, 2.011, z - 0.357, 0.034, 3.166, 0.077, gold, steel)
-      b.block(x + d * 0.429, 2.011, z + 0.357, 0.034, 3.166, 0.077, gold, steel)
+      b.block(x + d * 0.429, trimMid, z - 0.357, 0.034, trimH, 0.077, gold, steel)
+      b.block(x + d * 0.429, trimMid, z + 0.357, 0.034, trimH, 0.077, gold, steel)
     }
     contact(b, x, 0.004, z, 2.55, 2.55)
   }
@@ -304,6 +318,8 @@ function atriumSigns(scene: T.Scene) {
 
 function galleryLighting(scene: T.Scene) {
   const trim = new Batch(scene)
+  const plaster = archPlasterMat()
+  const glazing = archGlass()
   // Metal ceiling and portal of the outside escalator, below Wind Plaza.
   trim.block(-34.516, 41.9, -109.86, 0.283, 5.953, 6.94, 0xc4bcb2, plaster)
   for (let i = 0; i < 9; i++)
@@ -353,8 +369,8 @@ function galleryLighting(scene: T.Scene) {
   trim.block(-59.04, 51.258, -95.578, 53.956, 2.366, 0.897, 0xccc4b6, plaster)
   for (let i = 0; i < 36; i++) {
     const x = -85.31 + i * 1.502
-    trim.block(x, 51.22, -96.055, 0.027, 2.47, 0.042, 0x857c74)
-    trim.block(x, 53.219, -95.953, 1.502, 1.643, 0.028, 0xb5d8c9, glass)
+    trim.block(x, 51.22, -96.055, 0.027, 2.47, 0.042, 0x857c74, steel)
+    trim.block(x, 53.219, -95.953, 1.502, 1.643, 0.028, ARCH_GLASS_COLOR, glazing)
     trim.block(x, 53.21, -95.993, 0.055, 1.695, 0.067, silver, steel)
     if (i > 18) trim.dot(x, 52.451, -95.617, 2.202, 1.289, 0.729, i % 3 ? 0x486338 : 0x30482e)
   }
@@ -378,9 +394,10 @@ function visitorServices(g: T.Group) {
     'links',
     'Konami Sports inner',
   )
-  b.block(-43.34, 4.408, -95.229, 5.28, 0.857, 0.286, 0x831327)
+  const plaster = archPlasterMat()
+  b.block(-43.34, 4.408, -95.229, 5.28, 0.857, 0.286, 0x831327, steel)
   b.wall(-43.34, 4.406, -95.38, 5.212, 0.794, pi, clubOuter)
-  b.block(-51.607, 3.101, -82.24, 6.86, 0.745, 0.13, 0x82172a)
+  b.block(-51.607, 3.101, -82.24, 6.86, 0.745, 0.13, 0x82172a, steel)
   b.wall(-51.607, 3.101, -82.322, 6.748, 0.69, pi, clubInner)
   const desk = upperRows.find((r) => r.stores[0][0] === 'JTB')!
   const leaflet = new T.MeshBasicMaterial({
@@ -436,7 +453,7 @@ function visitorServices(g: T.Group) {
     }),
   })
   for (const x of [desk.x - 6.87, desk.x, desk.x + 6.87]) {
-    b.block(x, 0.753, desk.z + 0.183, 1.823, 1.39, 0.331, ivory)
+    b.block(x, 0.753, desk.z + 0.183, 1.823, 1.39, 0.331, ivory, plaster)
     b.wall(x, 0.981, desk.z + 0.011, 1.744, 0.919, pi, leaflet)
     for (const y of [0.51, 0.988]) b.block(x, y, desk.z + 0.001, 1.749, 0.073, 0.026, silver, steel)
   }

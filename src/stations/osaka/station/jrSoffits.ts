@@ -1,7 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glow, moduleCanvas, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, moduleCanvas, steel, warm } from '../../../core/art.ts'
 import { coveWash, umekitaLight, westGateRings } from './jrOptics.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { addPlenumBulkhead, archPlasterMat } from './plenumKit.ts'
+import { atriumWell } from './skyCorridorLayout.ts'
 import { contains, inRing, localPoint, onRamp, rampPoint, runAtRise, type Area, type Pos, type Ramp } from '../../../core/world.ts'
 import { surfaceAt, surfaces } from '../world.ts'
 import { carillonPlaza } from '../districts/north/carillonLayout.ts'
@@ -18,7 +20,7 @@ import { midoCorner } from './jrGateLayout.ts'
 import { eastDiningBounds } from './eastDiningLayout.ts'
 import { gardenLink } from '../districts/umekita/ggoLayout.ts'
 import { areas, ramps, umekita } from '../layout.ts'
-import { centralHall, crossing, mezzanineBanks, sakuraFlights, stairOpening } from './jrMezzanine.ts'
+import { centralHall, crossing, mezzanineBanks, sakuraFlights, shiotsuruBay, stairOpening } from './jrMezzanine.ts'
 import { centralBanks } from './platformAccess.ts'
 import { umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
 import { transferLifts } from './westTransferLayout.ts'
@@ -152,7 +154,7 @@ export function lightIslands(scene: T.Scene) {
   }
 }
 
-function sheet(ribs: number, warm: boolean) {
+function sheet(ribs: number, warm: boolean, instanced = true) {
   const map = canvas(512, 512, (c) => {
     c.fillStyle = warm ? '#fffcf2' : '#f1f1ee'
     c.fillRect(0, 0, 512, 512)
@@ -168,11 +170,47 @@ function sheet(ribs: number, warm: boolean) {
         c.fillRect(0, y, 512, 1.2)
       }
   })
-  return new T.MeshStandardMaterial({
+  const normalMap = canvas(512, 512, (c) => {
+    c.fillStyle = '#8080ff'
+    c.fillRect(0, 0, 512, 512)
+    for (let i = 0; i < ribs; i++) {
+      const px = (i * 512) / ribs
+      c.fillStyle = '#5c80f6'
+      c.fillRect(px, 0, ribs > 10 ? 1.6 : 1.5, 512)
+      c.fillStyle = '#a480f6'
+      c.fillRect(px + 1.6, 0, 2, 512)
+    }
+    if (ribs <= 10)
+      for (let y = 0; y < 512; y += 128) {
+        c.fillStyle = '#805cf6'
+        c.fillRect(0, y, 512, 1.5)
+        c.fillStyle = '#80a4f6'
+        c.fillRect(0, y + 1.5, 512, 1.5)
+      }
+  })
+  const arm = canvas(512, 512, (c) => {
+    c.fillStyle = ribs > 10 ? '#f49cff' : '#f4c0ff'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#b4e4ff'
+    for (let i = 0; i < ribs; i++) {
+      c.fillRect((i * 512) / ribs, 0, ribs > 10 ? 1.8 : 1.6, 512)
+    }
+    if (ribs <= 10)
+      for (let y = 0; y < 512; y += 128) c.fillRect(0, y, 512, 1.8)
+  })
+  normalMap.colorSpace = T.NoColorSpace
+  arm.colorSpace = T.NoColorSpace
+  for (const t of [map, normalMap, arm]) t.wrapS = t.wrapT = T.RepeatWrapping
+  const mat = new T.MeshStandardMaterial({
     map,
-    roughness: ribs > 10 ? 0.28 : 0.52,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness: ribs > 10 ? 0.3 : 0.54,
     metalness: warm ? 0.14 : 0.37,
   })
+  return instanced ? applyInstancedWorldUv(mat, ribs > 10 ? 1.8 : 2.4) : mat
 }
 function subtractRect(box: RectBounds, cut: RectBounds): RectBounds[] {
   if (box.x1 <= cut.x0 + 0.01 || box.x0 >= cut.x1 - 0.01 || box.z1 <= cut.z0 + 0.01 || box.z0 >= cut.z1 - 0.01) {
@@ -262,11 +300,48 @@ function umekitaGridMaterial(tone: 'satin' | 'oak' | 'matteBlack') {
       c.fillRect(0, p + 3, 512, 2)
     }
   })
-  return new T.MeshStandardMaterial({
+  const normalMap = canvas(512, 512, (c) => {
+    c.fillStyle = '#8080ff'
+    c.fillRect(0, 0, 512, 512)
+    if (tone === 'oak') {
+      for (let y = 0; y < 512; y += 8) {
+        c.fillStyle = y % 16 === 0 ? '#8076fc' : '#808afc'
+        c.fillRect(0, y, 512, 3)
+      }
+    }
+    for (let p = 0; p < 512; p += 128) {
+      c.fillStyle = '#5680f4'
+      c.fillRect(p, 0, 3, 512)
+      c.fillStyle = '#aa80f4'
+      c.fillRect(p + 3, 0, 2, 512)
+      c.fillStyle = '#8056f4'
+      c.fillRect(0, p, 512, 3)
+      c.fillStyle = '#80aaf4'
+      c.fillRect(0, p + 3, 512, 2)
+    }
+  })
+  const arm = canvas(512, 512, (c) => {
+    c.fillStyle = tone === 'satin' ? '#f4a2ff' : tone === 'oak' ? '#f2ccff' : '#eae0ff'
+    c.fillRect(0, 0, 512, 512)
+    c.fillStyle = '#a8e8ff'
+    for (let p = 0; p < 512; p += 128) {
+      c.fillRect(p, 0, 4, 512)
+      c.fillRect(0, p, 512, 4)
+    }
+  })
+  normalMap.colorSpace = T.NoColorSpace
+  arm.colorSpace = T.NoColorSpace
+  for (const t of [map, normalMap, arm]) t.wrapS = t.wrapT = T.RepeatWrapping
+  const mat = new T.MeshStandardMaterial({
     map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
     roughness: tone === 'satin' ? 0.34 : tone === 'oak' ? 0.62 : 0.78,
     metalness: tone === 'satin' ? 0.46 : tone === 'oak' ? 0.04 : 0.12,
   })
+  return applyInstancedWorldUv(mat, 2.4)
 }
 
 function downlight(b: Batch, x: number, y: number, z: number, diameter: number, cool = false) {
@@ -315,6 +390,42 @@ function carillonSoffit(scene: T.Scene, porcelain: T.Material, alloy: T.Material
   row(120, 148, -86, terminalSouthZ, deck - 0.32, -1)
   row(108, 148, terminalSouthZ, -79.3, deck - 0.32, 0)
   row(108, 148, -79.3, -76, deck - 0.32, 1)
+
+  // Seal the 5 open 1F ceiling height-step plenums (strictly ABOVE y = 4.05..4.19
+  // so every walkway, ramp, doorway, and camera sightline stays 100% clear):
+  // 1) North Hall <-> Bus Terminal / Carillon (z = -76.04)
+  // 2) Yotsubashi-suji West/East roadway edges (x = -169.08 / -146.02, above fascia 4.14)
+  // 3) Sakurabashi South canopy & South Gate step (x = -140.06, z = 62.06)
+  // 4) West Colonnade West edge (x = -232.05, above colonnade fascia 4.05)
+  const plaster = archPlasterMat()
+  let carillonEnd = 148
+  while (carillonEnd > 109.7 && ![-79.3, -77.65, -76].every((v) => surfaceAt(carillonEnd, deck, v))) {
+    carillonEnd -= 0.1
+  }
+  const seal = (x0: number, z0: number, x1: number, z1: number, yLo: number, yHi: number, color = 0xe5e1d8) =>
+    addPlenumBulkhead(b, { x0, z0, x1, z1, yLo, yHi, thickness: 0.1, color, trimColor: 0x45494d, material: plaster })
+
+  // North Hall (y=4.05) -> 2F Bus Terminal / Footbridge (5.84) & Carillon (5.68)
+  seal(-181.27, -76.04, -169.0, -76.04, 4.06, 5.84)
+  seal(-146.1, -76.04, -140.5, -76.04, 4.06, 5.84)
+  seal(-135.2, -76.04, atriumWell.x0, -76.04, 4.06, 5.84)
+  seal(atriumWell.x1, -76.04, 13.8, -76.04, 4.06, 5.84)
+  if (carillonEnd > 109.9) seal(109.7, -76.04, carillonEnd, -76.04, 4.06, deck - 0.32)
+
+  // Yotsubashi-suji roadway opening edges (flush above 3.80..4.14 steel fascia)
+  seal(-169.08, -76, -169.08, -60, 4.145, 5.84, 0xd8d6cf)
+  seal(-146.02, -76, -146.02, -60, 4.145, 5.84, 0xd8d6cf)
+
+  // Sakurabashi South canopy west viaduct edge (x=-140.06, z∈[46,49.9]) & South Gate step (z=62.06)
+  seal(-140.06, 46, -140.06, 49.9, 4.195, 5.68, 0xd8dad6)
+  seal(-63.0, 62.06, -17.5, 62.06, 4.06, 5.84)
+  seal(-17.5, 62.06, 5.8, 62.06, 5.27, 5.84)
+  seal(6.0, 62.06, 55.0, 62.06, 4.06, 5.84)
+
+  // West Colonnade west edge (x=-232.08, above 3.89..4.05 colonnade fascia, clear of -232.00 viaduct face)
+  seal(-232.08, -60, -232.08, -51.96, 4.06, 5.84, 0xd8d6cf)
+  seal(-232.08, -48.5, -232.08, 42.5, 4.06, 5.68, 0xd8d6cf)
+
   b.finish(88)
 }
 
@@ -363,6 +474,32 @@ export function jrPanels(scene: T.Scene) {
         b.block(x, y - 0.077, z, 0.672, 0.05, 0.281, 0x585954, perforatedMetal)
         for (let slot = -2; slot <= 2; slot++)
           b.block(x, y - 0.106, z + slot * 0.05, 0.614, 0.013, 0.024, 0xbbbbb8, paintedSteel)
+      }
+      return true
+    }
+    if (a.y === 3 && a.x0 === shiotsuruBay.x0 && a.z0 === shiotsuruBay.z0) {
+      b.block(x, y, z, Math.max(0.02, w - 0.008), 0.11, Math.max(0.02, d - 0.008), 0xf0ece4, ribbedWhite)
+      if (w > 0.3) b.block(x, y - 0.062, z - d * 0.5 + 0.024, w - 0.01, 0.026, 0.044, 0xbec2c4, steel)
+      if (w > 0.8 && d > 0.8) downlight(b, x, y, z, 0.17)
+      return true
+    }
+    // B1 underground transfer passages (Midosuji Exit 8, Sakurabashi West, Y11 & connecting B1 halls):
+    // clean white aluminum slatted architectural ceilings with slim recessed linear LEDs & spots.
+    if (a.y === -6 && !below && a.style === 'underground') {
+      b.block(x, y, z, Math.max(0.02, w - 0.01), 0.11, Math.max(0.02, d - 0.01), 0xefede7, ribbedWhite)
+      if (w >= 0.4) {
+        b.block(x, y - 0.062, z - d * 0.5 + 0.024, Math.max(0.02, w - 0.01), 0.024, 0.042, 0xc2c5c7, steel)
+      }
+      if (i % 2 === 0 && w >= 0.7 && d >= 0.7) {
+        b.block(x, y - 0.068, z, 0.22, 0.036, Math.max(0.18, d - 0.24), 0x4b5056, paintedSteel)
+        b.block(x, y - 0.09, z, 0.13, 0.018, Math.max(0.12, d - 0.36), 0xfff5e2, glow)
+      } else if (w >= 1.1 && d >= 1.1 && (i + j) % 2 === 0) {
+        downlight(b, x, y, z, 0.175)
+      }
+      if ((3 * i + j) % 7 === 0 && w >= 1.4 && d >= 2.2) {
+        const X = x + w * 0.24,
+          Z = z - 0.72
+        b.block(X, y - 0.064, Z, 0.42, 0.022, 0.4, 0xc4c6c4, perforatedMetal)
       }
       return true
     }
@@ -428,9 +565,10 @@ export function jrPanels(scene: T.Scene) {
       v < -60 &&
       v >= -76 &&
       ((u >= -181.27 && u <= 16.6) || (u >= 109.7 && u <= 148))
-    if (!below && !northHall && (a.y !== 0 || u < -232 || u > 148 || v < -60 || v > 62)) return false
+    if (!below && !northHall && (a.y !== 0 || u < -232 || u > 156 || v < -60 || v > 62)) return false
     const west = !below && u < -172 && v < 46
-    const mido = u >= 108 && u < 130
+    const mido = !below && a.y === 0 && u >= 108 && u <= 156 && v >= -60 && v <= 46
+    const midoPaid = !below && a.y === 0 && u >= 53 && u <= 89 && v >= -60 && v <= 37
     const central = !below && u > -17 && u < 9.25 && v < 46
     const centralEast = !below && a.y === 0 && u >= 9.25 && u < 53 && v >= -60 && v < 62
     const south = v > 37 && u > 47 && !centralEast
@@ -454,6 +592,7 @@ export function jrPanels(scene: T.Scene) {
       !northHall &&
       !west &&
       !mido &&
+      !midoPaid &&
       !central &&
       !centralEast &&
       !south &&
@@ -686,7 +825,7 @@ export function jrPanels(scene: T.Scene) {
     if (eki) {
       // Warm timber slatted ceiling accents & spotlights for Eki Marche Osaka 1F
       for (const s of [-0.95, 0, 0.95]) {
-        b.block(x + s, y - 0.088, z, 0.085, 0.068, d - 0.06, 0xbcb6bc, architecturalWood)
+        b.block(x + s, y - 0.088, z, 0.085, 0.068, d - 0.06, 0xf5ebe0, architecturalWood)
       }
       if ((i + j) % 2 === 0) {
         spot(x - 0.45, z, 0.18)
@@ -764,11 +903,20 @@ export function jrPanels(scene: T.Scene) {
       }
     } else if (central || overGate) {
       for (const s of [-1, 1]) spot(x + s * 0.291, z, 0.139)
+    } else if (midoPaid) {
+      if (w > 0.7 && d > 0.7) {
+        if (w > 1.8 && d > 2.4) {
+          spot(x, z - d * 0.22, 0.185)
+          spot(x, z + d * 0.22, 0.185)
+        } else {
+          spot(x, z, 0.19)
+        }
+      }
     } else if (!below || (i + j) % 2 === 0) {
-      spot(x, z, 0.223)
-      if (mido || south) spot(x, z + d * 0.409, 0.19)
+      if (u < 130 || (w > 0.7 && d > 0.7)) spot(x, z, 0.223)
+      if ((mido || south) && (u < 130 || (w > 0.7 && d > 1.6))) spot(x, z + d * 0.409, 0.19)
     }
-    if ((3 * i + j) % 7 === 0) {
+    if ((3 * i + j) % 7 === 0 && (u < 130 || (w > 1.4 && d > 2.0))) {
       const X = x + w * 0.296,
         Z = z - 0.881
       b.block(X, y - 0.065, Z, 0.425, 0.022, 0.407, 0xc6c4c0, perforatedMetal)
@@ -906,22 +1054,30 @@ export function mezzanineLights(scene: T.Scene) {
     shape.holes = holes.map((a) => new T.Path(polygon(a)))
     return shape
   })
-  const cap = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshStandardMaterial({ color: 0xe1ddd3 }))
+  const lidMat = sheet(4, true, false)
+  lidMat.name = 'Midosuji continuous soffit'
+  lidMat.color.setHex(0xe1ddd3)
+  for (const tex of [lidMat.map, lidMat.normalMap, lidMat.roughnessMap]) {
+    if (tex) tex.repeat.set(1 / 2.4, 1 / 2.4)
+  }
+  const cap = new T.Mesh(new T.ShapeGeometry(shapes), lidMat)
   cap.name = 'Midosuji continuous soffit'
   cap.rotation.x = Math.PI / 2
   cap.position.y = 4.082
   g.add(cap)
-  const metal = sheet(8, true)
-  metal.map!.wrapS = metal.map!.wrapT = T.RepeatWrapping
-  metal.map!.repeat.set(1 / 4.34, 1 / 2.371)
-  centralCeiling(b, metal)
+  const centralMetal = sheet(8, true, true)
+  centralCeiling(b, centralMetal)
+  const roofMetal = sheet(8, true, false)
+  for (const tex of [roofMetal.map, roofMetal.normalMap, roofMetal.roughnessMap]) {
+    if (tex) tex.repeat.set(1 / 4.34, 1 / 2.371)
+  }
   for (const a of surfaces.filter((s) => s.style === 'paid' && s.y === 3)) {
     // Trace the baked walkable perimeter so that the light fittings and
     // the cladding leave exactly the same openings as the deck.
     const [outside, ...inside] = a.rings.map((r) => r.slice(0, -1).map(([x, z]) => new T.Vector2(x, z)))
     const shape = new T.Shape(outside)
     shape.holes = inside.map((r) => new T.Path(r))
-    const roof = new T.Mesh(new T.ShapeGeometry(shape), metal)
+    const roof = new T.Mesh(new T.ShapeGeometry(shape), roofMetal)
     roof.rotation.x = Math.PI / 2
     roof.position.y = deckSoffit
     g.add(roof)

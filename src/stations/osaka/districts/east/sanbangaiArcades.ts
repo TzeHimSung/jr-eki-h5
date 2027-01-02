@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, glow, solid, steel, steelGray, warm } from '../../../../core/art.ts'
+import { Batch, glow, steel, steelGray, warm } from '../../../../core/art.ts'
 import { onRamp, type Pos } from '../../../../core/world.ts'
 import { hankyu } from './eastLayout.ts'
 import { northMall, passageIslands, passageRows, southB1 } from './sanbangaiLayout.ts'
@@ -7,6 +7,9 @@ import { showcases } from '../interiors/showcases.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { ramps } from '../../layout.ts'
 import { umedaHangingSign } from '../../signage/index.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 
 const pi = Math.PI,
   cream = 0xe1dbcc,
@@ -32,6 +35,8 @@ function corridor(
   room.position.set(x, 0, z)
   room.rotation.y = yaw
   const b = new Batch(room)
+  const plasterMat = archPlasterMat()
+  const { honedMarble, tactilePbr } = jrPbr()
   const cuts = ramps.filter((r) => r.from.y === -6)
   const downCuts = ramps.filter((r) => r.to.y === -6)
   const toWorld = southB1.at(site)
@@ -44,7 +49,7 @@ function corridor(
     const overWell = downCuts.some((r) => onRamp(r, a, c, Math.min(width * 0.45, 2.8)))
     const base = kind === 2 ? 3.84 : 4.01
     const ring = kind === 1 && i % 3 === 1
-    b.block(0, base, v, width, 0.094, pitch - 0.02, kind === 0 ? 0xd3bc99 : cream)
+    b.block(0, base, v, width, 0.094, pitch - 0.02, kind === 0 ? 0xdcc7a8 : cream, plasterMat)
     b.block(0, base - 0.061, v - pitch / 2, width, 0.049, 0.052, steelGray, steel)
     for (const d of [-1, 1]) {
       const radius = width * 0.453
@@ -60,8 +65,8 @@ function corridor(
       )
       b.block(d * (radius - 0.21), base - 0.28, v, 0.113, 0.04, pitch - 0.034, warm, glow)
       if (!overWell) {
-        b.block(d * width * 0.35, 0.019, v, 0.114, 0.013, pitch, kind === 0 ? 0xb9845c : 0x837764)
-        b.block(d * width * 0.35, 0.019, v - pitch / 2, 0.703, 0.014, 0.441, 0xc2ab8b)
+        b.block(d * width * 0.35, 0.019, v, 0.114, 0.013, pitch, kind === 0 ? 0xc89872 : 0x988c7a, honedMarble)
+        b.block(d * width * 0.35, 0.019, v - pitch / 2, 0.703, 0.014, 0.441, 0xd4be9e, honedMarble)
       }
       if (!ring) {
         for (const j of [-1, 1])
@@ -69,8 +74,8 @@ function corridor(
       }
     }
     if (!overWell && i % 2 === 0) {
-      b.block(0, 0.018, v, width * 0.766, 0.014, 0.084, 0xae9a80)
-      b.block(0, 0.018, v + 0.185, width * 0.735, 0.014, 0.058, 0xa69a8e)
+      b.block(0, 0.018, v, width * 0.766, 0.014, 0.084, 0xc2b096, honedMarble)
+      b.block(0, 0.018, v + 0.185, width * 0.735, 0.014, 0.058, 0xbab0a2, honedMarble)
     }
     if (ring) {
       for (const [w, h] of [
@@ -93,7 +98,7 @@ function corridor(
         )
       }
     } else if (kind === 2) {
-      b.block(0, base - 0.182, v, 4.98, 0.25, 2.321, 0xe7e5df)
+      b.block(0, base - 0.182, v, 4.98, 0.25, 2.321, 0xefede7, plasterMat)
       for (let k = -2; k < 3; k++) b.block(k * 0.93, base - 0.324, v, 0.88, 0.055, 2.14, 0xffecce, glow)
     } else {
       b.block(0, base - 0.096, v, 0.6, 0.123, pitch - 0.37, 0x796e5d, metal)
@@ -101,9 +106,9 @@ function corridor(
     }
     if (!overWell) {
       const u = kind === 1 ? -1.5 : -0.91
-      b.block(u, 0.031, v, 0.321, 0.024, pitch, 0xd7aa3c, solid)
+      b.block(u, 0.031, v, 0.321, 0.024, pitch, 0xffffff, tactilePbr)
       for (const d of [-1.5, -0.5, 0.5, 1.5])
-        b.block(u + 0.067 * d, 0.052, v, 0.024, 0.022, pitch - 0.12, 0xffcc4a)
+        b.block(u + 0.067 * d, 0.052, v, 0.024, 0.022, pitch - 0.12, 0xffcc4a, tactilePbr)
     }
   }
   b.finish(91)
@@ -118,10 +123,14 @@ export function sanbangaiArcades(scene: T.Scene) {
     scene.add(g)
     return g
   }
+  const pbr = oscRetailPbr()
+  const plasterMat = archPlasterMat()
   const stores = showcases(scene, passageRows, 'North Mall and Sanbangai')
   const mall = section('Whity North Mall', northMall)
   const south = section('Hankyu South B1', hankyu)
   const north = section('Hankyu North B1', hankyu)
+  const northUndergroundCap = section('Hankyu North B1 Stairwell Sky Cap', hankyu)
+  const stairwells = section('Hankyu Sanbangai B1-1F Stairwells', hankyu)
   const petit = section('Petit Champ', hankyu)
   corridor(mall, northMall, 56, 0, pi / 2, 11.28, 111, 2)
   corridor(petit, hankyu, 58.31, -55.75, 0, 10.18, 177, 1)
@@ -194,11 +203,46 @@ export function sanbangaiArcades(scene: T.Scene) {
     front: { jp: 'B2 ウメダフードホール', en: 'B2 UMEDA FOOD HALL (18 Kitchens)', floor: 'B2', arrow: 'down' },
     back: { jp: 'キデイランド · 阪急三番街南館', en: 'Kiddy Land / Sanbangai South', arrow: 'up' },
   })
-  // Warm-lit 1F stairwell enclosure & B1 escalator-mouth header (visible only underground)
-  northSigns.block(23.56, 11.38, -181.5, 11.6, 0.16, 26, 0xded5c5)
-  for (const dx of [-2.4, 0, 2.4]) northSigns.block(23.56 + dx, 11.27, -181.5, 0.24, 0.05, 22, 0xffeed0, glow)
-  northSigns.block(23.56, 8.75, -168.6, 11.6, 5.4, 0.16, 0xd8cfc0)
-  for (const dx of [-5.72, 5.72]) northSigns.block(23.56 + dx, 8.75, -181.5, 0.16, 5.4, 26, 0xd2c8b8)
+  // Underground-only 1F stairwell visual cap (prevents sky leaks looking up from B1; hidden on 1F so 1F stays open)
+  const capBatch = new Batch(northUndergroundCap)
+  capBatch.block(23.56, 11.38, -181.5, 11.6, 0.16, 26, 0xe4dcd0, plasterMat)
+  for (const dx of [-2.4, 0, 2.4]) capBatch.block(23.56 + dx, 11.27, -181.5, 0.24, 0.05, 22, 0xffeed0, glow)
+  capBatch.block(23.56, 8.75, -168.6, 11.6, 5.4, 0.16, 0xe0d8cc, plasterMat)
+  for (const dx of [-5.72, 5.72]) capBatch.block(23.56 + dx, 8.75, -181.5, 0.16, 5.4, 26, 0xdad2c4, plasterMat)
+  capBatch.finish(118)
+
+  // Shared B1<->1F Escalator Well Collars & Flanking Ceiling Soffit Closures
+  // Visible from BOTH B1 AND 1F so looking down from 1F into Sanbangai stairwells never vanishes!
+  const swBatch = new Batch(stairwells)
+  for (const [u, v0, v1, w] of [
+    [25.64, -56.85, -44.68, 1.87], // Sanbangai South B1->1F escalator
+    [23.56, -188.5, -176.5, 1.87], // Sanbangai North B1->1F escalator
+  ] as const) {
+    addWellCollar(swBatch, {
+      x0: u - w,
+      x1: u + w,
+      z0: v0,
+      z1: v1,
+      yLo: 3.96,
+      yHi: 5.996,
+      outset: 0.04,
+      thickness: 0.1,
+      wallColor: 0xe2d9ca,
+      trimColor: 0x4b1d27,
+      wallMaterial: plasterMat,
+      trimMaterial: pbr.darkCharcoalFrame,
+      trim: true,
+    })
+  }
+  // Flanking B1 soffit filler strips closing skipped 11.8 m corridor ceiling bays beside North B1->1F well
+  for (const [fu, fw] of [
+    [19.65, 3.96],
+    [27.47, 3.96],
+  ] as const) {
+    swBatch.block(fu, 4.01, -182.5, fw, 0.094, 17.6, 0xdcc7a8, plasterMat)
+  }
+  swBatch.finish(135)
+
   umedaHangingSign(northSigns, {
     x: 23.56,
     y: 3.12,
@@ -226,7 +270,7 @@ export function sanbangaiArcades(scene: T.Scene) {
   const core = new Batch(south)
   for (const [u, v, w, d] of passageIslands) {
     const target = v < -130 ? new Batch(north) : core
-    target.block(u, 2.079, v, w, 4.15, d, 0x7c6856)
+    target.block(u, 2.079, v, w, 4.15, d, 0xe8dfd2, pbr.walnut)
     for (const s of [-1, 1]) {
       const x = u + s * (w / 2 + 0.031)
       for (let i = 0; i < d; i += 0.223)
@@ -332,11 +376,20 @@ export function sanbangaiArcades(scene: T.Scene) {
   p.finish(126)
   const [x, z] = parentAt.point(1, -67)
   const [nx, nz] = parentAt.point(-11, -175)
+  const [swNorthX, swNorthZ] = parentAt.point(23.56, -182.5)
+  const [swSouthX, swSouthZ] = parentAt.point(25.64, -50.8)
   return (q: Pos) => {
     const visible = q.y <= -0.21 && q.y >= -10
+    const nearNorthStair = q.y > -0.21 && q.y <= 3.5 && Math.hypot(q.x - swNorthX, q.z - swNorthZ) < 42
+    const nearSouthStair = q.y > -0.21 && q.y <= 3.5 && Math.hypot(q.x - swSouthX, q.z - swSouthZ) < 42
     mall.visible = visible && Math.hypot(q.x - 304, q.z - 134) < 164
-    south.visible = visible && Math.hypot(q.x - x, q.z - z) < 182
-    north.visible = visible && Math.hypot(q.x - nx, q.z - nz) < 185
+    south.visible = (visible && Math.hypot(q.x - x, q.z - z) < 182) || nearSouthStair
+    north.visible = (visible && Math.hypot(q.x - nx, q.z - nz) < 185) || nearNorthStair
+    northUndergroundCap.visible = visible && Math.hypot(q.x - nx, q.z - nz) < 185
+    stairwells.visible =
+      q.y >= -10 &&
+      q.y <= 4.5 &&
+      (Math.hypot(q.x - swNorthX, q.z - swNorthZ) < 155 || Math.hypot(q.x - swSouthX, q.z - swSouthZ) < 155)
     petit.visible = visible && Math.hypot(q.x - 394, q.z + 63) < 192
     stores(q)
   }

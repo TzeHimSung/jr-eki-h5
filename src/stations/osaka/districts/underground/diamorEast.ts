@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
-import type { Point } from '../../../../core/world.ts'
+import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { localPoint, type Point } from '../../../../core/world.ts'
 import { pi, print, Shop, side } from '../interiors/interiorArt.ts'
 import {
   fashionableEnd,
@@ -12,17 +12,15 @@ import {
   venchiFootprint,
 } from './diamorEastLayout.ts'
 import { umedaHangingSign } from '../../signage/index.ts'
+import { ramps } from '../../layout.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
-const cream = 0xf2e8d7
 const limestone = 0xe8decb
 const bronze = 0x7c6145
 const gold = 0xc9a566
-const shopPane = glass.clone()
-shopPane.opacity = 0.14
-shopPane.side = T.FrontSide
-const caseGlass = glass.clone()
-caseGlass.opacity = 0.22
-caseGlass.side = T.FrontSide
 
 function ringCentroid(ring: Point[]): Point {
   let sx = 0,
@@ -65,12 +63,15 @@ function buildCornerShell(b: Shop, spec: CornerSpec) {
   const { ring, showcases, floorColor, wallColor, fasciaColor, plinthColor, mullionColor, ceilingGlow, sign } = spec
   const [cx, cz] = ringCentroid(ring)
   const inner = insetRing(ring, 0.06)
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
+  const { honedMarble } = jrPbr()
   const floor = slabGeo(inner, false)
-  b.block(0, 0.025, 0, 1, 1, 1, floorColor, solid, 0, -side, 0, floor)
+  b.block(0, 0.025, 0, 1, 1, 1, floorColor, honedMarble, 0, -side, 0, floor)
   const ceil = slabGeo(inner, true)
   b.block(0, 3.96, 0, 1, 1, 1, ceilingGlow, glow, 0, side, 0, ceil)
   const roof = slabGeo(inner, false)
-  b.block(0, 4.14, 0, 1, 1, 1, limestone, solid, 0, -side, 0, roof)
+  b.block(0, 4.14, 0, 1, 1, 1, limestone, plaster, 0, -side, 0, roof)
 
   for (let i = 0; i < ring.length; i++) {
     const [ax, az] = ring[i]
@@ -91,9 +92,9 @@ function buildCornerShell(b: Shop, spec: CornerSpec) {
     if (showcases.includes(i)) {
       // Floor-to-ceiling crystal-clear display glazing, recessed strictly inside the footprint edge.
       q.block(0, 0.13, -0.09, w, 0.26, 0.14, plinthColor, steel)
-      q.block(0, 1.72, -0.08, w - 0.06, 2.94, 0.02, 0xd8ebe8, shopPane)
+      q.block(0, 1.72, -0.08, w - 0.06, 2.94, 0.02, ARCH_GLASS_COLOR, lowIron)
       q.block(0, 3.19, -0.08, w - 0.04, 0.045, 0.06, warm, glow)
-      q.block(0, 3.69, -0.1, w, 0.94, 0.16, fasciaColor)
+      q.block(0, 3.69, -0.1, w, 0.94, 0.16, fasciaColor, plaster)
       q.block(0, 3.22, -0.09, w, 0.055, 0.17, mullionColor, steel)
       q.block(0, 4.13, -0.09, w, 0.055, 0.17, mullionColor, steel)
       // Vertical mullions framing glass bays
@@ -108,9 +109,9 @@ function buildCornerShell(b: Shop, spec: CornerSpec) {
       }
     } else {
       // Solid full-height architectural wall sealing party/rear edges
-      q.block(0, 2.08, -0.11, w, 4.14, 0.18, wallColor)
-      q.block(0, 0.13, -0.11, w, 0.26, 0.19, plinthColor)
-      q.block(0, 3.74, -0.11, w, 0.82, 0.19, fasciaColor)
+      q.block(0, 2.08, -0.11, w, 4.14, 0.18, wallColor, plaster)
+      q.block(0, 0.13, -0.11, w, 0.26, 0.19, plinthColor, honedMarble)
+      q.block(0, 3.74, -0.11, w, 0.82, 0.19, fasciaColor, plaster)
     }
   }
 }
@@ -140,10 +141,12 @@ function buildPierreHerme(b: Shop) {
   // Interior macaron & pastry showcase along the south/Market & SW/Plaza view
   const macarons = [0xe85d75, 0x8fb86e, 0xf4d159, 0xb07aa1, 0x70422b, 0xf2b591, 0xf5e5c4]
   const q = b.at({ x: 11.4, z: 242.1, yaw: 0 })
+  const { champagneLimestone } = oscRetailPbr()
+  const lowIron = archGlass()
   // Refrigerated pastry vitrine
-  q.block(0, 0.52, 0.65, 5.4, 1.02, 0.95, 0xf4ece0)
+  q.block(0, 0.52, 0.65, 5.4, 1.02, 0.95, 0xffffff, champagneLimestone)
   q.block(0, 1.04, 0.65, 5.46, 0.05, 0.99, gold, steel)
-  q.block(0, 1.32, 0.65, 5.36, 0.52, 0.91, 0xe8f3f1, caseGlass)
+  q.block(0, 1.32, 0.65, 5.36, 0.52, 0.91, ARCH_GLASS_COLOR, lowIron)
   q.block(0, 1.56, 0.65, 5.32, 0.03, 0.14, 0xfff2d2, glow)
   for (let i = 0; i < 16; i++) {
     const x = -2.35 + i * 0.312
@@ -153,9 +156,9 @@ function buildPierreHerme(b: Shop) {
   }
   // Angled Plaza showcase counter facing SW toward Circular Plaza
   const p = b.at({ x: 7.45, z: 241.35, yaw: -0.78 })
-  p.block(0, 0.52, 0, 2.8, 1.02, 0.88, 0xf4ece0)
+  p.block(0, 0.52, 0, 2.8, 1.02, 0.88, 0xffffff, champagneLimestone)
   p.block(0, 1.04, 0, 2.85, 0.05, 0.92, gold, steel)
-  p.block(0, 1.32, 0, 2.75, 0.52, 0.84, 0xe8f3f1, caseGlass)
+  p.block(0, 1.32, 0, 2.75, 0.52, 0.84, ARCH_GLASS_COLOR, lowIron)
   for (let i = 0; i < 8; i++) {
     p.block(-1.05 + i * 0.3, 1.13, 0.15, 0.22, 0.11, 0.3, macarons[(i + 2) % macarons.length])
   }
@@ -224,10 +227,12 @@ function buildVenchi(b: Shop) {
   b.block(23.0, 3.45, 259.2, 0.12, 0.07, 2.4, 0xffdda0, glow)
 
   // Gelato pozzetti & waffle-cone counter facing Circular Plaza & Variety Street
+  const { travertine, walnut } = oscRetailPbr()
+  const lowIron = archGlass()
   const gel = b.at({ x: 16.9, z: 259.1, yaw: 0.55 })
-  gel.block(0, 0.52, 0, 4.1, 1.02, 1.05, 0x3e2519)
-  gel.block(0, 1.05, 0, 4.16, 0.06, 1.1, 0xeadbc5)
-  gel.block(0, 1.32, -0.34, 4.05, 0.48, 0.05, 0xedf6f5, caseGlass)
+  gel.block(0, 0.52, 0, 4.1, 1.02, 1.05, 0xffffff, walnut)
+  gel.block(0, 1.05, 0, 4.16, 0.06, 1.1, 0xffffff, travertine)
+  gel.block(0, 1.32, -0.34, 4.05, 0.48, 0.05, ARCH_GLASS_COLOR, lowIron)
   for (let i = 0; i < 8; i++) {
     gel.round(-1.55 + i * 0.44, 1.1, 0.14, 0.26, 0.05, 0xcfd3d6, steel)
   }
@@ -296,6 +301,38 @@ export function eastCorners(g: T.Group) {
   buildPierreHerme(b)
   buildVenchi(b)
   buildKokumin(b)
+  // Seal remaining DIAMOR B1→1F street stairwells (D-31 west & south Ekimae stairs) cleanly up to 0.00
+  const { brushedBronze, travertine } = oscRetailPbr()
+  const plaster = archPlasterMat()
+  for (const r of ramps) {
+    if (r.from.y !== -6 || r.to.y !== 0) continue
+    const isD31 = Math.abs(r.from.x + 42.9) < 2 && Math.abs(r.from.z - 254.7) < 2
+    const isSouthConnector =
+      (Math.abs(r.from.x + 43.0) < 2 && Math.abs(r.from.z - 332.4) < 2) ||
+      (Math.abs(r.from.x - 20.3) < 2 && Math.abs(r.from.z - 348.7) < 2)
+    if (!isD31 && !isSouthConnector) continue
+    const yaw = Math.atan2(r.dx, r.dz)
+    addWellCollar(b, {
+      x0: -(r.w + 0.1),
+      x1: r.w + 0.1,
+      z0: -0.72,
+      z1: r.length + 0.32,
+      yLo: 4.12,
+      yHi: 5.995,
+      outset: 0.02,
+      thickness: 0.16,
+      wallColor: 0xffffff,
+      trimColor: 0xffffff,
+      wallMaterial: travertine,
+      trimMaterial: brushedBronze,
+      origin: { x: r.from.x, z: r.from.z, yaw },
+    })
+    const spanW = 2 * (r.w + 0.13)
+    const [nx, nz] = localPoint(r.from.x, r.from.z, yaw, 0, -0.4)
+    b.block(nx, 5.955, nz, spanW, 0.05, 0.68, 0xf0e9dc, plaster, yaw)
+    const [sx, sz] = localPoint(r.from.x, r.from.z, yaw, 0, r.length + 0.2)
+    b.block(sx, 5.955, sz, spanW, 0.05, 0.28, 0xf0e9dc, plaster, yaw)
+  }
   b.compile()
 }
 
@@ -390,6 +427,8 @@ export function fashionableGallery(g: T.Group) {
   const b = new Batch(g)
   const mosaicMat = galleriaMosaic()
   const skyMat = skylightGlass()
+  const { brushedBronze, champagneLimestone, travertine } = oscRetailPbr()
+  const { flamedGranite, honedMarble } = jrPbr()
   const mosaicGeo = new T.PlaneGeometry(3.6, 3.6)
   const span = fashionableEnd - fashionableStart
   const midU = (fashionableStart + fashionableEnd) * 0.5
@@ -399,49 +438,42 @@ export function fashionableGallery(g: T.Group) {
 
   // 1. Milanese floor runner borders & inlaid Galleria mosaic medallions
   for (const s of [-1, 1]) {
-    b.block(midU, 0.015, s * 4.02, span, 0.018, 0.13, 0x5c4a3c)
-    b.block(midU, 0.017, s * 3.84, span, 0.018, 0.16, 0xaa6444)
+    b.block(midU, 0.015, s * 4.02, span, 0.018, 0.13, 0x766454, flamedGranite)
+    b.block(midU, 0.017, s * 3.84, span, 0.018, 0.16, 0xc97e5a, honedMarble)
     b.block(midU, 0.016, s * 3.66, span, 0.018, 0.12, 0x3b594e, steel)
   }
   for (const u of [28, 44, 60, 76, 108, 124]) {
     b.block(u, 0.022, 0, 1, 1, 1, 0xffffff, mosaicMat, 0, -side, 0, mosaicGeo)
   }
 
-  // 2. Continuous travertine upper entablature cornices (above 4.14 m shopfront fascias), warm cove strips
+  // 2. Continuous Italian travertine upper entablature cornices (above 4.14 m shopfront fascias), warm cove strips
   for (const s of [-1, 1]) {
-    b.block(midU, 4.25, s * 4.55, span, 0.24, 0.86, cream)
-    b.block(midU, 4.15, s * 4.2, span, 0.06, 0.18, 0xd4c09e)
+    b.block(midU, 4.25, s * 4.55, span, 0.24, 0.86, 0xffffff, travertine)
+    b.block(midU, 4.15, s * 4.2, span, 0.06, 0.18, 0xffffff, champagneLimestone)
     b.block(midU, 4.18, s * 4.12, span, 0.048, 0.07, 0xffecc6, glow)
   }
 
   // 3. Arched glass-and-steel Galleria skylight barrel vault (u = 14..142, y = 4.16..5.40)
+  //    Segmented per 4.5 m bay so skylight glass mullions stay crisp with zero 128 m UV stretch.
   const segs = 8
+  const bayPitch = 4.5
+  const bays = Math.round(span / bayPitch)
+  const segW = span / bays
   for (let k = 0; k < segs; k++) {
     const a0 = -side + (pi * k) / segs
     const a1 = -side + (pi * (k + 1)) / segs
     const z0 = hw * Math.sin(a0),
       y0 = springY + riseY * Math.cos(a0)
-    const z1 = hw * Math.sin(a1),
-      y1 = springY + riseY * Math.cos(a1)
-    const cz = (z0 + z1) * 0.5,
-      cy = (y0 + y1) * 0.5
-    const dz = z1 - z0,
-      dy = y1 - y0
-    const chord = Math.hypot(dz, dy)
-    const tilt = -Math.atan2(dy, dz)
-    // Luminous twilight skylight pane
-    b.block(midU, cy + 0.04, cz, span, 0.04, chord + 0.02, 0xffffff, skyMat, 0, tilt, 0)
     // Longitudinal ivory-white steel purlin along segment seam
     if (k > 0) b.block(midU, y0, z0, span, 0.075, 0.075, 0xede7db, steel)
   }
   // Central apex skylight ridge beam
   b.block(midU, springY + riseY - 0.02, 0, span, 0.11, 0.14, 0xede7db, steel)
 
-  // Transverse arched ivory-steel Galleria ribs every 4.5 m + cornice downlights + pendant globe lanterns
-  const bayPitch = 4.5
-  const bays = Math.round(span / bayPitch)
+  // Transverse arched ivory-steel Galleria ribs & metric skylight glass bays + cornice downlights + pendant globe lanterns
   for (let i = 0; i <= bays; i++) {
-    const u = fashionableStart + (span * i) / bays
+    const u = fashionableStart + segW * i
+    const um = u + segW * 0.5
     for (let k = 0; k < segs; k++) {
       const a0 = -side + (pi * k) / segs
       const a1 = -side + (pi * (k + 1)) / segs
@@ -450,9 +482,15 @@ export function fashionableGallery(g: T.Group) {
       const z1 = hw * Math.sin(a1),
         y1 = springY + riseY * Math.cos(a1)
       b.pipe(u, y0 - 0.03, z0, u, y1 - 0.03, z1, 0.09, 0xede7db, steel, true)
+      if (i < bays) {
+        const cz = (z0 + z1) * 0.5,
+          cy = (y0 + y1) * 0.5
+        const chord = Math.hypot(z1 - z0, y1 - y0)
+        const tilt = -Math.atan2(y1 - y0, z1 - z0)
+        b.block(um, cy + 0.04, cz, segW - 0.02, 0.04, chord + 0.02, 0xffffff, skyMat, 0, tilt, 0)
+      }
     }
     if (i < bays) {
-      const um = u + bayPitch * 0.5
       for (const s of [-1, 1]) {
         b.dot(um, 4.12, s * 4.55, 0.16, 0.045, 0.16, 0xfff0ce, glow, true)
       }
@@ -466,16 +504,30 @@ export function fashionableGallery(g: T.Group) {
     }
   }
 
-  // 4. Arched glazed end gables closing the vault cleanly at u = 14 and u = 142
+  // 4. Arched Italian travertine end gables & perimeter gallery-well plenum collar sealing B1→1F
   for (const endU of [fashionableStart, fashionableEnd]) {
     for (let k = 0; k < segs; k++) {
       const a = -side + (pi * (k + 0.5)) / segs
       const z = hw * Math.sin(a)
       const topY = springY + riseY * Math.cos(a)
       const h = Math.max(0.12, topY - 4.12)
-      b.block(endU, 4.12 + h * 0.5, z, 0.14, h, (hw * 2) / segs + 0.06, limestone)
+      b.block(endU, 4.12 + h * 0.5, z, 0.14, h, (hw * 2) / segs + 0.06, 0xffffff, travertine)
     }
   }
+  addWellCollar(b, {
+    x0: fashionableStart,
+    x1: fashionableEnd,
+    z0: -hw,
+    z1: hw,
+    yLo: 4.24,
+    yHi: 5.995,
+    outset: 0.04,
+    thickness: 0.14,
+    wallColor: 0xffffff,
+    trimColor: 0xffffff,
+    wallMaterial: travertine,
+    trimMaterial: brushedBronze,
+  })
 
   // 5. Fashionable Street hanging directory sign (suspended cleanly from apex ridge beam)
   umedaHangingSign(b, {

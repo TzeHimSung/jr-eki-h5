@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {
+  applyInstancedWorldUv,
   Batch,
   canvas,
   contact,
@@ -17,6 +18,8 @@ import { localPoint, type Pos } from '../../../../core/world.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
 import { drawOscFascia, oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { fashionable, market, variety } from './shoppingLanes.ts'
 import {
@@ -113,7 +116,7 @@ function diamorDepthMats(): DiamorDepthMats {
     }
   })
   polyMap.wrapS = polyMap.wrapT = T.RepeatWrapping
-  polyMap.repeat.set(1.2, 2.2)
+  polyMap.repeat.set(1, 1)
 
   // 2) Warm multi-tone terracotta & tan Italian brick (b1_diamor_variety_street_01/02)
   const brickMap = canvas(256, 256, (c) => {
@@ -132,7 +135,7 @@ function diamorDepthMats(): DiamorDepthMats {
     }
   })
   brickMap.wrapS = brickMap.wrapT = T.RepeatWrapping
-  brickMap.repeat.set(1.4, 2.4)
+  brickMap.repeat.set(1, 1)
 
   // 3) Dark charcoal-brown brick tile (Saint-Marc Café +R & ORIHICA inner fascia)
   const darkBrickMap = canvas(256, 128, (c) => {
@@ -151,7 +154,7 @@ function diamorDepthMats(): DiamorDepthMats {
     }
   })
   darkBrickMap.wrapS = darkBrickMap.wrapT = T.RepeatWrapping
-  darkBrickMap.repeat.set(2.5, 1.2)
+  darkBrickMap.repeat.set(1, 2)
 
   // 4) White/cream & terracotta-russet irregular stone mosaic strip (Saint-Marc & Market St)
   const mosaicMap = canvas(256, 256, (c) => {
@@ -171,7 +174,7 @@ function diamorDepthMats(): DiamorDepthMats {
     }
   })
   mosaicMap.wrapS = mosaicMap.wrapT = T.RepeatWrapping
-  mosaicMap.repeat.set(5, 1)
+  mosaicMap.repeat.set(1, 1)
 
   // 5) Wavy Italian terrazzo stone border inlay (Variety Street b1_diamor_variety_street_02.webp)
   const waveMap = canvas(512, 128, (c) => {
@@ -203,7 +206,7 @@ function diamorDepthMats(): DiamorDepthMats {
     }
   })
   waveMap.wrapS = waveMap.wrapT = T.RepeatWrapping
-  waveMap.repeat.set(2, 1)
+  waveMap.repeat.set(0.25, 1)
 
   // 6) Deep Milanese emerald marble (2026-11-02 Urban Chic at Milan West Restrooms)
   const emeraldMap = canvas(256, 256, (c) => {
@@ -294,6 +297,14 @@ function diamorDepthMats(): DiamorDepthMats {
     }),
   }
 
+  // Metric world-scale UV tiling (prevents 114 m mosaic & terrazzo UV stretching across streets)
+  applyInstancedWorldUv(cachedMats.polygonalLimestone, 1.5)
+  applyInstancedWorldUv(cachedMats.terracottaBrick, 1.2)
+  applyInstancedWorldUv(cachedMats.darkBrickTile, 1.0)
+  applyInstancedWorldUv(cachedMats.mosaicStrip, 0.94)
+  applyInstancedWorldUv(cachedMats.wavyTerrazzo, 1.48)
+  applyInstancedWorldUv(cachedMats.milanEmeraldStone, 1.8)
+
   onResetArt(() => {
     if (!cachedMats) return
     for (const mat of Object.values(cachedMats)) {
@@ -301,6 +312,7 @@ function diamorDepthMats(): DiamorDepthMats {
         const tex = mat.map
         tex.dispose()
         releaseDrawingSurface(tex.source.data)
+        mat.map = null
       }
       mat.dispose()
     }
@@ -572,6 +584,7 @@ function buildWallSconce(b: Batch, u: number, edge: number, y = 2.46) {
 function buildUnitBay(b: Batch, atlas: OscSignAtlas, bay: DiamorUnitBay) {
   const pbr = oscRetailPbr()
   const mats = diamorDepthMats()
+  const plaster = archPlasterMat()
   const sign = Math.sign(bay.edge) // -1 for north (-v) bays, +1 for south (+v) bays
   const dir = -sign // +1 points inward into corridor for north bays; -1 for south bays
   const rotFront = sign < 0 ? 0 : pi // FrontSide normal facing into corridor
@@ -581,7 +594,7 @@ function buildUnitBay(b: Batch, atlas: OscSignAtlas, bay: DiamorUnitBay) {
   const innerV = (offset: number) => bay.edge + sign * offset
 
   // Base architectural enclosure (floor, warm lit ceiling, rear & side party walls)
-  b.block(cu, 0.03, innerV(d * 0.5), len - 0.06, 0.05, d - 0.06, 0xeae2d4)
+  b.block(cu, 0.03, innerV(d * 0.5), len - 0.06, 0.05, d - 0.06, 0xffffff, pbr.champagneLimestone)
   b.block(cu, 3.92, innerV(d * 0.5), len - 0.08, 0.06, d - 0.08, 0xfff5e0, glow)
   b.block(cu, 4.14, innerV(d * 0.5), len, 0.08, d, 0xffffff, pbr.champagneLimestone)
   // Rear wall & side return walls
@@ -593,9 +606,9 @@ function buildUnitBay(b: Batch, atlas: OscSignAtlas, bay: DiamorUnitBay) {
         : bay.theme === 'koban'
           ? 0xdce0e4
           : 0xefe7da
-  b.block(cu, 2.02, innerV(d - 0.09), len - 0.04, 4.02, 0.14, rearColor)
+  b.block(cu, 2.02, innerV(d - 0.09), len - 0.04, 4.02, 0.14, rearColor, plaster)
   for (const s of [-1, 1]) {
-    b.block(cu + s * (len * 0.5 - 0.08), 2.02, innerV(d * 0.5), 0.14, 4.02, d - 0.04, rearColor)
+    b.block(cu + s * (len * 0.5 - 0.08), 2.02, innerV(d * 0.5), 0.14, 4.02, d - 0.04, rearColor, plaster)
   }
 
   // Outer corridor portal frame (travertine for East Wing/Fashionable, brick for Variety/ORIHICA,
@@ -622,7 +635,7 @@ function buildUnitBay(b: Batch, atlas: OscSignAtlas, bay: DiamorUnitBay) {
       ? mats.darkBrickTile
       : bay.theme === 'milanRestrooms'
         ? mats.milanEmeraldStone
-        : solid
+        : plaster
   const fasciaColor =
     bay.theme === 'saintMarc' || bay.theme === 'orihica' || bay.theme === 'zetteria' || bay.theme === 'milanRestrooms'
       ? 0xffffff
@@ -918,16 +931,17 @@ function buildMarketStreetDepth(g: T.Group, atlas: OscSignAtlas) {
   }
 
   // 3) Polygonal Italian Limestone Pier Pilasters + Warm Wall Sconces along existing shopfronts
+  const { flamedGranite } = jrPbr()
   const northPierUs = [20.2, 33.8, 47.6, 61.4, 75.2, 89.0, 97.0, 117.5, 137.8]
   const southPierUs = [28.2, 44.0, 60.0, 76.0, 86.0, 101.3, 116.6, 131.8]
   for (const u of northPierUs) {
     b.block(u, 1.94, -5.34, 0.54, 3.88, 0.18, 0xffffff, mats.polygonalLimestone)
-    b.block(u, 0.12, -5.32, 0.58, 0.22, 0.22, 0x8a7d6c)
+    b.block(u, 0.12, -5.32, 0.58, 0.22, 0.22, 0x9b8e7d, flamedGranite)
     buildWallSconce(b, u, -5.34, 2.46)
   }
   for (const u of southPierUs) {
     b.block(u, 1.94, 5.34, 0.54, 3.88, 0.18, 0xffffff, mats.polygonalLimestone)
-    b.block(u, 0.12, 5.32, 0.58, 0.22, 0.22, 0x8a7d6c)
+    b.block(u, 0.12, 5.32, 0.58, 0.22, 0.22, 0x9b8e7d, flamedGranite)
     buildWallSconce(b, u, 5.34, 2.46)
   }
 
@@ -970,7 +984,7 @@ function buildVarietyStreetDepth(g: T.Group, atlas: OscSignAtlas) {
       const u = us[i]
       // Terracotta-brick pilaster column flush against storefront edge
       b.block(u, 1.9, vPier, 0.52, 3.8, 0.18, 0xffffff, mats.terracottaBrick)
-      b.block(u, 0.12, vPier, 0.56, 0.22, 0.22, 0x765c4a)
+      b.block(u, 0.12, vPier, 0.56, 0.22, 0.22, 0x8d725e, jrPbr().flamedGranite)
       // Corbelled brick capital at y = 3.28..3.52
       b.block(u, 3.4, vPier - sideSign * 0.06, 0.62, 0.24, 0.28, 0xffffff, mats.terracottaBrick)
       buildWallSconce(b, u, vPier, 2.42)
@@ -1097,8 +1111,16 @@ function buildEastWingDepth(g: T.Group, atlas: OscSignAtlas) {
   const pbr = oscRetailPbr()
   const mats = diamorDepthMats()
 
-  // 1) East Wing Dining Arcade Continuous Warm Travertine Ceiling Soffits & Cove Lighting
-  //    (u = 2..73, y_local = 3.96..4.18, cleanly breaking around EV-4 lift shaft at u=56.0, v=-5.08!)
+  // 1) East Wing Dining Arcade Continuous Warm Travertine Ceiling Soffits, Recessed Plaster Coves & Lighting
+  //    (u = 2..73, y_local = 3.96..4.22, cleanly breaking around EV-4 lift shaft at u=56.0, v=-5.08!)
+  const plaster = archPlasterMat()
+  for (const [u0, u1] of [
+    [2.0, 53.0],
+    [59.0, 74.0],
+  ] as const) {
+    b.block((u0 + u1) * 0.5, 4.21, 0, u1 - u0, 0.06, 8.6, 0xf3ece0, plaster)
+  }
+  b.block(56.0, 4.21, 0.85, 6.0, 0.06, 6.9, 0xf3ece0, plaster)
   for (let u = 4; u <= 72; u += 6) {
     // Keep transverse ceiling beam clear of EV-4 shaft (u in [53.2, 58.8])
     if (u >= 53 && u <= 59) continue

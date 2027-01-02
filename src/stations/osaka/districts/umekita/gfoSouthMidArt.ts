@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
@@ -11,7 +13,7 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
-import { SOUTH_UPPER_RING, southWing } from './gfoCoreLayout.ts'
+import { GFO_SLAB_METRICS, SOUTH_UPPER_RING, southWing } from './gfoCoreLayout.ts'
 import {
   boxToRingUV,
   GFO_SOUTH_3F_Y,
@@ -42,7 +44,7 @@ import {
   type GfoSouthMidFloorY,
   type GfoSouthMidShopSpec,
 } from './gfoSouthMidLayout.ts'
-import { gfoSouth6fSoffitCuts } from './gfoSouthTopLayout.ts'
+import { GFO_SOUTH_TOP_ESCALATORS } from './gfoSouthTopLayout.ts'
 
 // ============================================================================
 // Phase 1B — Grand Front Osaka South 3F–6F 4K Twilight Architectural Art
@@ -582,16 +584,16 @@ function buildFloorArchitecture(
   }
   main.block(-14.0, y + 0.0235, -68.0, 32.0, 0.003, 0.12, 0xb89c74, pbr.brushedBronze)
 
-  // 2. Ceiling Underside Slab (strictly at GFO_SLAB_METRICS ceilingY; open over Wishbone Void on 3F–5F,
-  //    open over outgoing escalator wells & both lift shafts so 0 slab clipping!)
-  const ceilHoles: Point[][] = []
-  if (floor < 6) ceilHoles.push([...GFO_SOUTH_WISHBONE_VOID_UV])
+  // 2. Ceiling Underside Slab (strictly at GFO_SLAB_METRICS ceilingY; open over Wishbone Void on ALL
+  //    of 3F–6F so 6F ceiling never overlaps buildWishboneAtrium's 6F skylight ceiling at y=25.56!
+  //    Escalator cutouts unified with upper floorHoles at pad = 0.02 so collars align flush!)
+  const ceilHoles: Point[][] = [[...GFO_SOUTH_WISHBONE_VOID_UV]]
   for (const esc of GFO_SOUTH_MID_ESCALATORS) {
-    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.06))
+    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.02))
   }
   if (floor === 6) {
-    // Punch exact 6F ceiling cutout above the Phase 2 6F->7F South Bank escalator
-    for (const cut of gfoSouth6fSoffitCuts) ceilHoles.push([...cut])
+    // Punch exact 6F ceiling cutout above the Phase 2 6F->7F South Bank escalator (unified pad = 0.02)
+    ceilHoles.push(boxToRingUV(GFO_SOUTH_TOP_ESCALATORS[0].well, 0.02))
   }
   for (const lf of GFO_SOUTH_MID_LIFT_SHAFTS) {
     ceilHoles.push(boxToRingUV(lf.shaftBox, 0.04))
@@ -692,7 +694,8 @@ function buildFloorArchitecture(
     detail.block(cu, y + shopH - 0.06, cv, 0.88, 0.08, 0.88, 0xb89c74, pbr.brushedBronze)
   }
 
-  // 6. Escalator Well Frameless Glass Guardrails on Arriving Floor (sides + far end, entrance open!)
+  // 6. Escalator Well Frameless Glass Guardrails & Full 4-Sided Interlayer Well Collars
+  const plaster = archPlasterMat()
   for (const esc of GFO_SOUTH_MID_ESCALATORS) {
     if (esc.toFloor !== floor) continue
     const { u0, u1, v0, v1 } = esc.well
@@ -702,8 +705,26 @@ function buildFloorArchitecture(
     // Close ONLY the non-exiting far end (the end above esc.from[1])
     const closeV = esc.from[1] > esc.to[1] ? v1 + 0.06 : v0 - 0.06
     addFramelessGlassRail(main, pbr, u0 - 0.06, y, closeV, u1 + 0.06, closeV, 1.12)
-    // Cream limestone well slab fascia trimming the opening edge cleanly
-    main.block((u0 + u1) * 0.5, y - 0.24, closeV, u1 - u0 + 0.24, 0.44, 0.18, 0xf2ece0, pbr.champagneLimestone)
+    // Full 4-sided plenum well collar sealing from lower floor ceilingY up to arriving floor slab
+    // (esc2to3 collar lives in grandFront.ts promenade() so it stays visible from both 2F & 3F!)
+    if (esc.fromFloor >= 3) {
+      const lowerKey = `${esc.fromFloor}F` as '3F' | '4F' | '5F'
+      const lowerCeilY = GFO_SLAB_METRICS[lowerKey].ceilingY!
+      addWellCollar(main, {
+        x0: u0 - 0.02,
+        x1: u1 + 0.02,
+        z0: v0 - 0.02,
+        z1: v1 + 0.02,
+        yLo: lowerCeilY - 0.01,
+        yHi: y + 0.015,
+        thickness: 0.12,
+        outset: 0.02,
+        wallColor: 0xf2ece0,
+        trimColor: 0x8e724a,
+        wallMaterial: plaster,
+        trimMaterial: pbr.brushedBronze,
+      })
+    }
   }
 }
 
@@ -1529,7 +1550,7 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette) {
     [-52.2, -100.0],
     [-52.2, -88.0],
   ]
-  main.block(0, Y6 + 0.032, 0, 1, 1, 1, 0x5c8236, solid, 0, -halfPi, 0, makeUpShape(turfRing, [], 2.0))
+  main.block(0, Y6 + 0.032, 0, 1, 1, 1, 0x9ec070, jrPbr().turfPbr, 0, -halfPi, 0, makeUpShape(turfRing, [], 2.0))
 
   // Draped warm taupe floor-to-ceiling curtains framing the south & north ends of the curved glass bay
   for (const [cu, cv, cyaw] of [

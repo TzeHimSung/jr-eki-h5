@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, solid, steel } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
@@ -10,7 +12,7 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
-import { atriumEdge, NORTH_UPPER_RING, northWing } from './gfoCoreLayout.ts'
+import { GFO_SLAB_METRICS, atriumEdge, NORTH_UPPER_RING, northWing } from './gfoCoreLayout.ts'
 import {
   boxToRingUV,
   GFO_NORTH_3F_ASICS_BOUNDS,
@@ -37,7 +39,7 @@ import {
   type GfoNorthMidFloorNum,
   type GfoNorthMidShopSpec,
 } from './gfoNorthMidLayout.ts'
-import { GFO_NORTH_TOP_ESCALATOR, gfoNorth5fSoffitCuts } from './gfoNorthTopLayout.ts'
+import { GFO_NORTH_TOP_ESCALATOR } from './gfoNorthTopLayout.ts'
 
 // ============================================================================
 // Phase 3B — Grand Front Osaka North 3F–5F 4K Twilight Architectural Art
@@ -243,7 +245,7 @@ function addKnowledgeAtriumRim(
       0.004,
       0.56,
       is5fVermilion ? 0xc42c28 : 0x565552,
-      is5fVermilion ? solid : pbr.travertine,
+      is5fVermilion ? archPlasterMat() : pbr.travertine,
       yaw,
     )
   }
@@ -628,13 +630,13 @@ function buildNorthFloorArchitecture(
   }
 
   // 4. Ceiling Underside Slab (strictly at GFO_SLAB_METRICS ceilingY; open over atriumEdge,
-  //    outgoing escalator wells & ALL 3 lift shafts so ZERO slab clipping!)
+  //    outgoing escalator wells unified at pad = 0.02 & ALL 3 lift shafts so ZERO slab clipping!)
   const ceilHoles: Point[][] = [[...atriumEdge]]
   for (const esc of GFO_NORTH_MID_ESCALATORS) {
-    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.06))
+    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.02))
   }
   if (floor === 5) {
-    for (const cut of gfoNorth5fSoffitCuts) ceilHoles.push([...cut])
+    ceilHoles.push(boxToRingUV(GFO_NORTH_TOP_ESCALATOR.well, 0.02))
   }
   for (const lf of GFO_NORTH_MID_LIFT_SHAFTS) {
     ceilHoles.push(boxToRingUV(lf.shaftBox, 0.05))
@@ -724,7 +726,8 @@ function buildNorthFloorArchitecture(
     detail.block(cu, y + shopH - 0.06, cv, 0.84, 0.08, 0.84, 0xb89c74, pbr.brushedBronze)
   }
 
-  // 8. Escalator Well Frameless Glass Guardrails on Arriving Floor (sides + far end, exit open!)
+  // 8. Escalator Well Frameless Glass Guardrails & Full 4-Sided Interlayer Well Collars
+  const plaster = archPlasterMat()
   for (const esc of GFO_NORTH_MID_ESCALATORS) {
     if (esc.toFloor !== floor) continue
     const { u0, u1, v0, v1 } = esc.well
@@ -732,7 +735,26 @@ function buildNorthFloorArchitecture(
     addFramelessGlassRail(main, pbr, u1 + 0.06, y, v0, u1 + 0.06, v1, 1.12)
     const closeV = esc.from[1] > esc.to[1] ? v1 + 0.06 : v0 - 0.06
     addFramelessGlassRail(main, pbr, u0 - 0.06, y, closeV, u1 + 0.06, closeV, 1.12)
-    main.block((u0 + u1) * 0.5, y - 0.24, closeV, u1 - u0 + 0.24, 0.44, 0.18, 0x3b3e42, pbr.darkCharcoalFrame)
+    // Full 4-sided plenum well collar sealing from lower floor ceilingY up to arriving floor slab
+    // (esc2to3 collar lives in grandFront.ts knowledge() so it stays visible from both 2F & 3F!)
+    if (esc.fromFloor >= 3) {
+      const lowerKey = `${esc.fromFloor}F` as '3F' | '4F'
+      const lowerCeilY = GFO_SLAB_METRICS[lowerKey].ceilingY!
+      addWellCollar(main, {
+        x0: u0 - 0.02,
+        x1: u1 + 0.02,
+        z0: v0 - 0.02,
+        z1: v1 + 0.02,
+        yLo: lowerCeilY - 0.01,
+        yHi: y + 0.015,
+        thickness: 0.12,
+        outset: 0.02,
+        wallColor: 0x3b3e42,
+        trimColor: 0xb89c74,
+        wallMaterial: plaster,
+        trimMaterial: pbr.brushedBronze,
+      })
+    }
   }
 }
 
@@ -1360,7 +1382,7 @@ function buildNorthFloor4(scene: T.Scene, pbr: OscRetailPbrPalette) {
     } else if (fx.kind === 'infillModelPlinth') {
       // Birch plywood plinth + bright green lawn base + crisp white gabled architectural house model under clear glass!
       main.block(fx.u, Y4 + 0.52, fx.v, fx.w, 0.96, fx.d, 0xe6cfa8, pbr.warmOak)
-      detail.block(fx.u, Y4 + 1.02, fx.v, fx.w - 0.14, 0.04, fx.d - 0.14, 0x5c9638, solid)
+      detail.block(fx.u, Y4 + 1.02, fx.v, fx.w - 0.14, 0.04, fx.d - 0.14, 0x9ec070, jrPbr().turfPbr)
       // Miniature crisp white MUJI house model + cutaway wing
       detail.block(fx.u + 0.9, Y4 + 1.38, fx.v, 1.45, 0.68, 1.15, 0xf8f8f5, pbr.matteWhiteCeiling)
       detail.block(fx.u + 0.9, Y4 + 1.76, fx.v, 1.52, 0.12, 0.9, 0xd8dce2, pbr.matteWhiteCeiling)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { glow, label, steel } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import { beltDirections, type Pos } from '../../../core/world.ts'
 import { Shop, downlight, pi, plaque, print, side } from '../districts/interiors/interiorArt.ts'
 import { amenities, escalatorBanks, type EscalatorBank } from './midoBeltsLayout.ts'
@@ -25,7 +26,6 @@ const iron = 0x2a292b,
   silver = 0xc4c6c5,
   glowWhite = 0xfff9e9
 const ivory = 0xf1efe9
-const stone = new T.MeshStandardMaterial({ roughness: 0.37, metalness: 0.118 })
 const stairs = plaque('足もとにご注意ください', 'Watch your step', '#ffda25', '#292825', 331, 132)
 const office = plaque('係員専用', 'Staff Only', '#ede9e4', '#292929', 208, 63)
 const downOnly = (site: EscalatorBank) => site.ramps.every((r) => !beltDirections(r).includes(1))
@@ -132,9 +132,12 @@ function well(b: Shop, site: EscalatorBank) {
   const { halfWidth: w, length: l, platform: n } = site
   const accent = n === 3 ? 0xedb331 : 0x2389b5
   const paler = n === 5 || n === 7
+  const stone = jrPbr().honedMarble
+  const plaster = archPlasterMat()
+  const painted = jrPbr().paintedSteel
   for (const s of [-1, 1]) {
     const u = s * (w + 0.045)
-    b.block(u, 4.202, l / 2, 0.09, 8.391, l + 0.044, paler ? 0xe2dfd4 : 0xdbddd8, stone)
+    b.block(u, 4.202, l / 2, 0.09, 8.391, l + 0.044, paler ? 0xf6f3ec : 0xf0f2ee, steel)
     b.block(u, 0.274, l / 2, 0.112, 0.507, l + 0.071, steelGrey, steel)
     for (const k of [2.27, 3.969, 5.918, 6.156, 8.312])
       b.block(u, k, l / 2, 0.108, 0.032, l + 0.063, steelGrey, steel)
@@ -164,21 +167,21 @@ function well(b: Shop, site: EscalatorBank) {
   }
   // The lit lintel meets the low concourse ceiling at the foot;
   // the rising part opens into the platform canopy.
-  b.block(0, 6.164, -0.043, w * 2 + 0.144, 4.524, 0.122, 0xbbb8b0, stone)
+  b.block(0, 6.164, -0.043, w * 2 + 0.144, 4.524, 0.122, 0xd8d4cc, stone)
   b.block(0, 6.181, -0.044, w * 2 + 0.176, 0.334, 0.155, steelGrey, steel)
   b.block(0, 8.389, -0.088, w * 2 + 0.211, 0.129, 0.151, silver, steel)
   b.block(0, 7.968, -0.1, w * 2 + 0.128, 0.13, 0.047, accent, steel)
-  b.block(0, 4.059, 0.407, 2 * w, 0.103, 1.156, ivory)
+  b.block(0, 4.059, 0.407, 2 * w, 0.103, 1.156, ivory, plaster)
   for (let j = 0; j < 8; j++) b.block(0, 3.989, 0.052 + 0.122 * j, w * 2, 0.023, 0.011, 0x848784, steel)
   b.block(0, 3.961, 0.444, w * 1.21, 0.041, 0.159, glowWhite, glow)
-  b.block(0, 1.316, 9.219, w * 2, 2.598, 5.612, 0xccc8c1, stone)
+  b.block(0, 1.316, 9.219, w * 2, 2.598, 5.612, 0xe8e4dc, stone)
   b.block(0, 3.218, l + 0.049, w * 2, 0.044, 0.077, silver, steel)
-  b.block(0, 3.274, l + 0.039, w * 2, 1.482, 0.073, ivory, stone)
+  b.block(0, 3.274, l + 0.039, w * 2, 1.482, 0.073, 0xfaf8f2, stone)
   b.block(0, 1.184, l + 0.084, 1.862, 2.319, 0.056, steelGrey, steel)
   for (const d of [-1, 1]) {
     b.block(0.447 * d, 1.18, l + 0.104, 0.881, 2.269, 0.049, 0x9e9d99, steel)
     b.block(0.082 * d, 1.069, l + 0.147, 0.039, 0.317, 0.056, iron, steel)
-    for (let i = 0; i < 6; i++) b.block(0.441 * d, 0.287 + i * 0.067, l + 0.143, 0.671, 0.023, 0.016, iron)
+    for (let i = 0; i < 6; i++) b.block(0.441 * d, 0.287 + i * 0.067, l + 0.143, 0.671, 0.023, 0.016, iron, painted)
   }
   b.stamp(office, 0, 1.713, l + 0.141, 0.728, 0.23)
   // Continuous dotted warning strips span the bank beyond the comb
@@ -187,11 +190,11 @@ function well(b: Shop, site: EscalatorBank) {
     [0, -1.068],
     [6, l + 1.08],
   ]) {
-    b.block(0, h + 0.021, v, 2 * w - 0.185, 0.031, 0.409, 0xeded28, jrPbr().tactilePbr)
+    b.block(0, h + 0.021, v, 2 * w - 0.185, 0.031, 0.409, 0xffffff, jrPbr().tactilePbr)
     const n = Math.floor((2 * w - 0.293) / 0.094)
     for (let i = 0; i <= n; i++)
       for (let k = -2; k <= 2; k++)
-        b.block((i - 0.5 * n) * 0.094, h + 0.043, v + k * 0.082, 0.031, 0.016, 0.031, 0xffff57, jrPbr().tactilePbr)
+        b.block((i - 0.5 * n) * 0.094, h + 0.043, v + k * 0.082, 0.031, 0.016, 0.031, 0xffffff, jrPbr().tactilePbr)
   }
   overhead(b, site)
   if (site.triple && (n === 5 || n === 7)) jrEscalatorPosters(b, n, w)
@@ -212,47 +215,52 @@ function restroomSign(women: boolean) {
 }
 function restroom(b: Shop, a: (typeof amenities)[number]) {
   const { opening, span, lobby, width: w, depth: d } = a
-  const marbling = 0xe5e2d9
+  const stone = jrPbr().honedMarble
+  const plaster = archPlasterMat()
+  const painted = jrPbr().paintedSteel
+  const woodMat = jrPbr().architecturalWood
+  const graniteMat = jrPbr().flamedGranite
+  const marbling = 0xf6f3ec
   const color = a.women ? 0xa82945 : 0x256399
   const signal = restroomSign(a.women)
   const { screen, walls, cubicles, vanity, sideUnit, side: s, h }=a
-  b.block(0,h-0.06,-d/2,w-0.03,0.095,d-0.02,0xf4efe8)
+  b.block(0,h-0.06,-d/2,w-0.03,0.095,d-0.02,0xf4efe8,plaster)
   for (const p of walls) {
     b.block(p.u,h/2,p.v,p.w-0.014,h-0.02,p.d-0.014,marbling,stone)
     b.block(p.u,0.086,p.v,p.w-0.002,0.147,p.d-0.002,iron,steel)
   }
-  b.block(screen.u,1.444,screen.v,screen.w,2.86,screen.d,color,stone)
+  b.block(screen.u,1.444,screen.v,screen.w,2.86,screen.d,color,plaster)
   b.block(screen.u,3.408,screen.v,screen.w,h-2.88,screen.d,marbling,stone)
   b.block(opening,(h+2.681)/2,-0.114,span+0.026,h-2.69,0.196,marbling,stone)
   for (let j=0;j<8;j++)
-    b.block(opening+(j-3.5)*0.272,1.361,-lobby+0.012,0.011,2.657,0.007,0xc7bab2)
-  for (let j=1;j<10;j++) b.block(opening,j*0.269,-lobby+0.01,span,0.011,0.007,0xc6c1ba)
+    b.block(opening+(j-3.5)*0.272,1.361,-lobby+0.012,0.011,2.657,0.007,0xc7bab2,steel)
+  for (let j=1;j<10;j++) b.block(opening,j*0.269,-lobby+0.01,span,0.011,0.007,0xc6c1ba,steel)
   const edge=opening+s*span*0.5
   const size=w/2-s*edge
   for (let j=0;j<6;j++)
-    b.block(edge+s*size/2,0.688+j*0.641,-0.003,size-0.025,0.009,0.022,0xbcbab3)
-  for(let j=1;j<size;j++) b.block(edge+s*j,1.936,-0.007,0.014,3.868,0.022,0xccc8be)
+    b.block(edge+s*size/2,0.688+j*0.641,-0.003,size-0.025,0.009,0.022,0xbcbab3,steel)
+  for(let j=1;j<size;j++) b.block(edge+s*j,1.936,-0.007,0.014,3.868,0.022,0xccc8be,steel)
   for (const u of [-1,1])
     b.block(opening+u*(span/2+0.022),1.355,-0.086,0.056,2.641,0.189,sugar,stone)
-  b.block(0,3.073,-d/2,w-0.256,0.084,d-0.256,0xf4eee1)
+  b.block(0,3.073,-d/2,w-0.256,0.084,d-0.256,0xf4eee1,plaster)
   for(const v of [-0.775,-2.146,-4.553,-6.003,-7.543])
     downlight(b,v>-3?opening:cubicles.u,3.018,v,0.163)
-  b.block(cubicles.u,1.5,cubicles.v,cubicles.w-0.018,3,cubicles.d-0.016,iron)
+  b.block(cubicles.u,1.5,cubicles.v,cubicles.w-0.018,3,cubicles.d-0.016,iron,painted)
   const face=cubicles.v+cubicles.d/2
   const count=a.women?5:4
   const pitch=cubicles.w/count
   for (let i=0;i<count;i++){
     const u=cubicles.u+(i-(count-1)/2)*pitch
-    b.block(u,1.168,face,pitch-0.055,2.19,0.04,0xbfac96)
+    b.block(u,1.168,face,pitch-0.055,2.19,0.04,0xe0cca8,woodMat)
     b.block(u+0.29,1.041,face+0.039,0.061,0.168,0.039,silver,steel)
-    b.block(u+0.25,2.328,face+0.008,0.14,0.072,0.019,color)
+    b.block(u+0.25,2.328,face+0.008,0.14,0.072,0.019,color,painted)
   }
   const sinks=b.at({x:vanity.u,z:vanity.v,yaw:-s*side})
   drawCareBasins(sinks,[{x0:-vanity.d/2,x1:vanity.d/2,z0:-vanity.w/2,z1:vanity.w/2,count:4,dir:1}],stone,2.93)
   const opposite=b.at({x:sideUnit.u,z:sideUnit.v,yaw:s*side})
   if (a.women) {
-    opposite.block(0,0.473,-0.04,sideUnit.d,0.906,0.398,0xc2a68b)
-    opposite.block(0,0.948,-0.007,sideUnit.d,0.057,0.54,0x403d3c)
+    opposite.block(0,0.473,-0.04,sideUnit.d,0.906,0.398,0xe2c8a6,woodMat)
+    opposite.block(0,0.948,-0.007,sideUnit.d,0.057,0.54,0x6e6a68,graniteMat)
     for(const u of [-0.848,0,0.848]) drawCareMirror(opposite,u,-0.254,0,0.697)
   } else {
     drawCareUrinals(opposite,{x0:-sideUnit.d/2,x1:sideUnit.d/2,z0:-0.29,z1:0.29},3,stone,2.93)
@@ -272,12 +280,13 @@ function restroom(b: Shop, a: (typeof amenities)[number]) {
         0.082,
         0.006,
         i === j ? color : 0x777472,
+        painted,
       )
   tactile(b, opening - 0.822, 0.058, opening - 0.822, 4.634)
-  b.block(opening - 0.312, 0.022, 2.217, 1.579, 0.029, 0.401, 0xeeed28, jrPbr().tactilePbr)
+  b.block(opening - 0.312, 0.022, 2.217, 1.579, 0.029, 0.401, 0xffffff, jrPbr().tactilePbr)
   for (let i = -9; i <= 9; i++)
     for (let j = -2; j <= 2; j++)
-      b.block(opening - 0.312 + i * 0.078, 0.041, 2.217 + j * 0.071, 0.028, 0.012, 0.028, 0xffff52, jrPbr().tactilePbr)
+      b.block(opening - 0.312 + i * 0.078, 0.041, 2.217 + j * 0.071, 0.028, 0.012, 0.028, 0xffffff, jrPbr().tactilePbr)
 }
 
 const sugar = 0xfffcf2
@@ -295,10 +304,10 @@ export function midoBeltArt(scene: T.Scene) {
   tactile(b, 73.901, 27.042, 78.851, 27.042)
   tactile(b, 73.901, 27.042, 73.901, 27.843)
   for (const z of [-44.643, ...amenities.map((a) => a.z - a.opening + 0.822), 27.042]) {
-    b.block(78.851, 0.038, z, 0.583, 0.018, 0.583, 0xf0f03a, jrPbr().tactilePbr)
+    b.block(78.851, 0.038, z, 0.583, 0.018, 0.583, 0xffffff, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
-        b.block(78.851 + i * 0.078, 0.051, z + j * 0.078, 0.034, 0.014, 0.034, 0xffff53, jrPbr().tactilePbr)
+        b.block(78.851 + i * 0.078, 0.051, z + j * 0.078, 0.034, 0.014, 0.034, 0xffffff, jrPbr().tactilePbr)
   }
   const fine = b.compile()
   return (p: Pos) => {

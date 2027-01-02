@@ -26,6 +26,8 @@ import {
   drawArchitecturalGlassWall,
   drawPortalThreshold,
 } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import { showcases } from '../interiors/showcases.ts'
@@ -64,7 +66,6 @@ const lightRibStone = new T.MeshStandardMaterial({
   emissiveIntensity: 0.24,
   side: T.FrontSide,
 })
-const ceiling = new T.MeshStandardMaterial({ roughness: 0.8, side: T.DoubleSide })
 const splitStonePalette = [0xc2bfb8, 0xb5b2ab, 0xcac7c0, 0xa8a59e, 0xbbb8b1] as const
 
 function frostedShuttlePortalSign() {
@@ -252,12 +253,13 @@ function lift(b: Batch, x: number, y: number, z: number, count: number) {
 }
 
 function lid(b: Batch, level: number, opening: Point[]) {
-  const ring = (points: Point[]) => points.map(([x, z]) => new T.Vector2(x, -z))
+  const ring = (points: Point[]) => points.map(([x, z]) => new T.Vector2(x, z))
   const skin = new T.Shape(ring(inogateRing))
   skin.holes.push(new T.Path(ring(opening)))
   if (level < 6) skin.holes.push(new T.Path(ring(artVoid)))
   const geo = new T.ShapeGeometry(skin)
-  b.block(0, level, 0, 1, 1, 1, black, ceiling, 0, -pi / 2, 0, geo)
+  // Downward-facing (-Y) FrontSide dark ceiling panel (replaces legacy DoubleSide)
+  b.block(0, level, 0, 1, 1, 1, 0x2a2d32, oscRetailPbr().darkCharcoalFrame, 0, pi / 2, 0, geo)
 }
 
 // Linear washes pick up the staggered stone strata along the pilotis.
@@ -303,8 +305,8 @@ function portico(g: T.Group) {
   wallRuns(serviceRing, (x, z, r, w, i) => {
     // Warm granite base plinth + architectural taupe-stone upper cladding instead of flat dark gray.
     b.block(x, 0.48, z, w, 0.96, 0.252, 0x8a8278, stone, r)
-    b.block(x, 3.245, z, w, 4.57, 0.246, 0x625d59, solid, r)
-    b.block(x, 5.26, z, w, 0.54, 0.264, 0x3b3836, steel, r)
+    b.block(x, 3.15, z, w, 4.38, 0.246, 0x8a847d, jrPbr().flamedGranite, r)
+    b.block(x, 5.16, z, w, 0.36, 0.264, 0x3b3836, steel, r)
     if (i !== 0 && i !== 1) return
     const n = Math.ceil(w / 8.75)
     for (let j = 0; j < n; j++) {
@@ -314,7 +316,7 @@ function portico(g: T.Group) {
       if (i === 0 && j === 1) {
         // Recessed glazed bicycle/facility vestibule bay near the west end
         b.block(a, 2.38, c, bayW - 1.1, 4.46, 0.05, 0x2c3438, steel, r)
-        b.block(a, 2.24, c, bayW - 1.5, 4.12, 0.064, 0x8ea9b3, glass, r)
+        b.block(a, 2.24, c, bayW - 1.5, 4.12, 0.064, ARCH_GLASS_COLOR, archGlass(), r)
         for (let m = -2; m <= 2; m++) {
           const [mx, mz] = localPoint(x, z, r, u + m * ((bayW - 1.5) / 5), 0.165)
           b.block(mx, 2.24, mz, 0.08, 4.14, 0.06, 0x45413e, steel, r)
@@ -340,6 +342,7 @@ function portico(g: T.Group) {
       b.block(X, 4.899, Z, bayW - 1.06, 0.052, 0.075, warm, glow, r)
     }
   })
+  const pbr = oscRetailPbr()
   const coreStone = [0x968c80, 0xaea69b, 0xa8a096, 0x958f85, 0x8c8275]
   for (const [i, [x, z, X, Z]] of cores1.entries()) {
     const w = X - x,
@@ -347,9 +350,9 @@ function portico(g: T.Group) {
     const cx = (x + X) / 2,
       cz = (z + Z) / 2
     // Inset main body 3 cm so stone/bronze architectural cladding stays strictly inside collision bounds.
-    b.block(cx, 2.63, cz, w - 0.06, 5.27, d - 0.06, 0x5c5752)
+    b.block(cx, 2.585, cz, w - 0.06, 5.17, d - 0.06, 0x5c5752, pbr.darkCharcoalFrame)
     b.block(cx, 0.14, cz, w - 0.02, 0.28, d - 0.02, 0x3b3836, steel)
-    b.block(cx, 5.02, cz, w - 0.02, 0.48, d - 0.02, 0x343231, steel)
+    b.block(cx, 4.97, cz, w - 0.02, 0.4, d - 0.02, 0x343231, steel)
     // North face: staggered architectural limestone strata + uplight/downlight coves
     for (let k = 0; k < 19; k++) {
       const n = Math.ceil(w / 1.843)
@@ -481,26 +484,26 @@ function portico(g: T.Group) {
     const [sx0, sz0, sx1, sz1] = southCore
     const rearZ0 = -60.9
     // Rear solid body south of shaft
-    b.block((sx0 + sx1) / 2, 2.63, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.06, 5.27, sz1 - rearZ0 - 0.06, 0x5c5752)
+    b.block((sx0 + sx1) / 2, 2.585, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.06, 5.17, sz1 - rearZ0 - 0.06, 0x5c5752, pbr.darkCharcoalFrame)
     // West & east wing flanking the 1F EV bank pocket
     const wWingX1 = -224.04
     const eWingX0 = -215.16
-    b.block((sx0 + wWingX1) / 2, 2.63, (sz0 + rearZ0) / 2, wWingX1 - sx0 - 0.04, 5.27, rearZ0 - sz0 - 0.04, 0x5c5752)
-    b.block((eWingX0 + sx1) / 2, 2.63, (sz0 + rearZ0) / 2, sx1 - eWingX0 - 0.04, 5.27, rearZ0 - sz0 - 0.04, 0x5c5752)
+    b.block((sx0 + wWingX1) / 2, 2.585, (sz0 + rearZ0) / 2, wWingX1 - sx0 - 0.04, 5.17, rearZ0 - sz0 - 0.04, 0x5c5752, pbr.darkCharcoalFrame)
+    b.block((eWingX0 + sx1) / 2, 2.585, (sz0 + rearZ0) / 2, sx1 - eWingX0 - 0.04, 5.17, rearZ0 - sz0 - 0.04, 0x5c5752, pbr.darkCharcoalFrame)
     // Upper spandrel above 1F EV bank opening (set back at z >= -63.56 so lift fascia sits cleanly proud)
     b.block(
       (wWingX1 + eWingX0) / 2,
-      4.19,
+      4.145,
       (-63.56 + rearZ0) / 2,
       eWingX0 - wWingX1,
-      2.14,
+      2.05,
       rearZ0 + 63.56,
       0x343231,
       steel,
     )
     // Base & crown trim on exterior south/west/east faces
     b.block((sx0 + sx1) / 2, 0.14, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.02, 0.28, sz1 - rearZ0 - 0.02, 0x3b3836, steel)
-    b.block((sx0 + sx1) / 2, 5.02, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.02, 0.48, sz1 - rearZ0 - 0.02, 0x343231, steel)
+    b.block((sx0 + sx1) / 2, 4.97, (rearZ0 + sz1) / 2, sx1 - sx0 - 0.02, 0.4, sz1 - rearZ0 - 0.02, 0x343231, steel)
     // South & East exterior architectural limestone bays + bronze pilasters
     const sw = sx1 - sx0
     const sBays = Math.max(2, Math.round(sw / 2.6))
@@ -535,7 +538,7 @@ function portico(g: T.Group) {
     const [ex0, ez0, ex1, ez1] = eastFlank
     const ew = ex1 - ex0,
       ed = ez1 - ez0
-    b.block((ex0 + ex1) / 2, 2.63, (ez0 + ez1) / 2, ew - 0.06, 5.27, ed - 0.06, 0x5c5752)
+    b.block((ex0 + ex1) / 2, 2.585, (ez0 + ez1) / 2, ew - 0.06, 5.17, ed - 0.06, 0x5c5752, pbr.darkCharcoalFrame)
     b.block(ex1 - 0.02, 2.52, (ez0 + ez1) / 2, 0.035, 4.42, ed - 0.12, coreStone[2], stone)
     b.block(ex1 - 0.01, 4.74, (ez0 + ez1) / 2, 0.02, 0.042, ed - 0.12, 0xffe7bb, glow)
     // Interior ribbed light-grey stone facing west (-X) into EV hall:
@@ -561,9 +564,9 @@ function portico(g: T.Group) {
       pd = pz1 - pz0
     const pcx = (px0 + px1) / 2,
       pcz = (pz0 + pz1) / 2
-    b.block(pcx, 2.63, pcz, pw - 0.06, 5.27, pd - 0.06, 0x5c5752)
+    b.block(pcx, 2.585, pcz, pw - 0.06, 5.17, pd - 0.06, 0x5c5752, pbr.darkCharcoalFrame)
     b.block(pcx, 0.14, pcz, pw - 0.02, 0.28, pd - 0.02, 0x3b3836, steel)
-    b.block(pcx, 5.02, pcz, pw - 0.02, 0.48, pd - 0.02, 0x343231, steel)
+    b.block(pcx, 4.97, pcz, pw - 0.02, 0.4, pd - 0.02, 0x343231, steel)
     // North face staggered limestone strata matching neighboring cores1
     for (let k = 0; k < 19; k++) {
       const n = Math.max(1, Math.ceil(pw / 1.843))
@@ -680,7 +683,7 @@ function portico(g: T.Group) {
     const frostedMat = frostedShuttlePortalSign()
     // FrontSide graphic facing west into Exit A foyer + clean frosted backing facing east into hall
     b.wall(px - 0.015, 1.66, -64.005, 0.72, 1.44, -pi / 2, frostedMat)
-    b.block(px + 0.16, 1.66, -64.005, 0.018, 1.44, 0.72, 0xd4dce0, solid)
+    b.block(px + 0.16, 1.66, -64.005, 0.018, 1.44, 0.72, 0xd4dce0, archPlasterMat())
     // Matte-black architectural glass doors + stainless threshold track & walk-off mat
     drawPortalThreshold(b, {
       x: px + 0.09,
@@ -715,10 +718,10 @@ function portico(g: T.Group) {
   }
   for (const { x, y, z, count } of liftFronts) if (y === 0) lift(b, x, y, z, count)
   for (const [x, z] of pillars1) {
-    b.block(x, 2.605, z, 0.751, 5.21, 0.75, 0x3d4140, steel)
+    b.block(x, 2.585, z, 0.751, 5.17, 0.75, 0x3d4140, steel)
     for (const dir of [-1, 1]) {
       b.block(x + dir * 0.353, 2.53, z - 0.207, 0.034, 5.07, 0.191, silver, steel)
-      b.block(x + dir * 0.359, 2.608, z + 0.31, 0.044, 5.231, 0.046, warm, glow)
+      b.block(x + dir * 0.359, 2.58, z + 0.31, 0.044, 5.14, 0.046, warm, glow)
     }
     b.block(x, 0.1, z, 0.779, 0.192, 0.777, 0x504e4d, steel)
     contact(b, x, 0.01, z, 3.27, 3.27)
@@ -759,7 +762,7 @@ function portico(g: T.Group) {
       downlight: true,
     })
   }
-  b.block(-231.95, 4.203, -69.05, 13.978, 1.44, 0.483, 0x2c2926)
+  b.block(-231.95, 4.203, -69.05, 13.978, 1.44, 0.483, 0x2c2926, pbr.darkCharcoalFrame)
   b.block(-231.95, 3.442, -69.23, 13.978, 0.047, 0.08, 0xffe3b4, glow)
   b.wall(-231.96, 4.122, -69.318, 9.27, 1.01, pi, letters('JR 大阪駅 西口  Osaka Station', 9.27, 1.01))
   b.wall(-232.17, 4.227, -68.788, 8.01, 0.952, 0, letters('INOGATE OSAKA', 8.01, 0.952))
@@ -769,6 +772,46 @@ function portico(g: T.Group) {
     [-231.77, -54.89],
     [-236.81, -54.89],
   ])
+  // Interlayer plenum collars for 1F -> 2F escalator well and adjacent artVoid (zero shared-edge overlap)
+  addWellCollar(b, {
+    x0: -236.81,
+    x1: -231.77,
+    z0: -67.81,
+    z1: -54.89,
+    yLo: 5.15,
+    yHi: 5.995,
+    sides: ['N', 'S', 'W'],
+    wallColor: 0x34363a,
+    trimColor: brass,
+    wallMaterial: pbr.darkCharcoalFrame,
+  })
+  // East wall of 1F -> 2F escalator well south of artVoid (z in [-63.92, -54.89])
+  addWellCollar(b, {
+    x0: -236.81,
+    x1: -231.77,
+    z0: -63.92,
+    z1: -54.89,
+    yLo: 5.15,
+    yHi: 5.995,
+    sides: ['E'],
+    wallColor: 0x34363a,
+    trimColor: brass,
+    wallMaterial: pbr.darkCharcoalFrame,
+  })
+  // Shared 6.6 cm divider fascia between escalator well (-231.77) and artVoid (-231.70)
+  b.block(-231.735, 5.5725, -65.985, 0.066, 0.845, 4.09, 0x34363a, pbr.darkCharcoalFrame)
+  addWellCollar(b, {
+    x0: -231.7,
+    x1: -225.08,
+    z0: -68.03,
+    z1: -63.94,
+    yLo: 5.15,
+    yHi: 5.995,
+    sides: ['N', 'S', 'E'],
+    wallColor: 0x34363a,
+    trimColor: brass,
+    wallMaterial: pbr.darkCharcoalFrame,
+  })
   for (let j = 0; j < 36; j++) {
     const x = -252.44 + j * 1.963,
       y = 4.973
@@ -799,9 +842,7 @@ function portico(g: T.Group) {
 
 function outerGlass(g: T.Group) {
   const b = new Batch(g)
-  const pane = glass.clone()
-  pane.opacity = 0.197
-  pane.side = T.FrontSide
+  const pane = archGlass()
   for (const { x, z, yaw, length: w, open } of inoFronts) {
     const line = (
       u: number,
@@ -851,7 +892,7 @@ function outerGlass(g: T.Group) {
       continue
     }
     const n = Math.ceil(w / 1.57)
-    line(0, 8.858, 0, w, 5.67, 0.043, 0x94afb7, pane)
+    line(0, 8.858, 0, w, 5.67, 0.043, ARCH_GLASS_COLOR, pane)
     line(0, 6.124, 0, w, 0.187, 0.133, 0x4f5759, steel)
     line(0, 10.831, 0, w, 0.169, 0.184, 0x6f7273, steel)
     for (let i = 0; i <= n; i++) {
@@ -866,19 +907,32 @@ function outerGlass(g: T.Group) {
 function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   const b = new Batch(g),
     fine = new Batch(g)
+  const pbr = oscRetailPbr()
   lid(b, 11.43, [
     [-228.94, -72.57],
     [-215.75, -72.57],
     [-215.75, -68.15],
     [-228.94, -68.15],
   ])
+  // Interlayer plenum collar sealing 2F wood-slat depth & 2F -> 3F slab gap (11.02..11.995)
+  addWellCollar(b, {
+    x0: -228.94,
+    x1: -215.75,
+    z0: -72.57,
+    z1: -68.15,
+    yLo: 11.02,
+    yHi: 11.995,
+    wallColor: 0x34363a,
+    trimColor: brass,
+    wallMaterial: pbr.darkCharcoalFrame,
+  })
   const rng2f = random(202612)
   for (const [i, [x, z, X, Z]] of cores2.entries()) {
     const w = X - x
     if (i === 5) {
       // Recessed 2F BARCHICA03 lift lobby back wall & shaft live in inogateLiftArt.ts;
-      // keep only the rear solid core mass south of the lift shaft.
-      b.block((x + X) / 2, 8.67, (-57.3 + Z) / 2, w - 0.04, 5.336, Z + 57.3, black)
+      // keep only the rear solid core mass south of the lift shaft aligned cleanly to 11.43 ceiling.
+      b.block((x + X) / 2, 8.715, (-57.3 + Z) / 2, w - 0.04, 5.43, Z + 57.3, black, pbr.darkCharcoalFrame)
       continue
     }
     if (i === 1) {
@@ -888,10 +942,10 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       const rearZ0 = -60.9
       const pocketX0 = -221.3
       const pocketX1 = -217.9
-      b.block((x + X) / 2, 8.67, (rearZ0 + Z) / 2, w, 5.336, Z - rearZ0, black)
-      b.block((x + pocketX0) / 2, 8.67, (z + rearZ0) / 2, pocketX0 - x, 5.336, rearZ0 - z, black)
-      b.block((pocketX1 + X) / 2, 8.67, (z + rearZ0) / 2, X - pocketX1, 5.336, rearZ0 - z, black)
-      b.block((pocketX0 + pocketX1) / 2, 10.21, (z + rearZ0) / 2, pocketX1 - pocketX0, 2.26, rearZ0 - z, black)
+      b.block((x + X) / 2, 8.715, (rearZ0 + Z) / 2, w, 5.43, Z - rearZ0, black, pbr.darkCharcoalFrame)
+      b.block((x + pocketX0) / 2, 8.715, (z + rearZ0) / 2, pocketX0 - x, 5.43, rearZ0 - z, black, pbr.darkCharcoalFrame)
+      b.block((pocketX1 + X) / 2, 8.715, (z + rearZ0) / 2, X - pocketX1, 5.43, rearZ0 - z, black, pbr.darkCharcoalFrame)
+      b.block((pocketX0 + pocketX1) / 2, 10.255, (z + rearZ0) / 2, pocketX1 - pocketX0, 2.35, rearZ0 - z, black, pbr.darkCharcoalFrame)
 
       const portalX0 = -224.22
       const portalX1 = -214.98
@@ -899,15 +953,15 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       for (let j = 0; j < n; j++) {
         const u = x + ((j + 0.5) * w) / n
         if (u > portalX0 && u < portalX1) continue
-        b.block(u, 8.62, z - 0.051, w / n - 0.019, 5.187, 0.106, 0x62594f, steel)
+        b.block(u, 8.71, z - 0.051, w / n - 0.019, 5.4, 0.106, 0x62594f, steel)
         fine.block(u, 10.42, z - 0.123, w / n - 0.15, 0.036, 0.058, warm, glow)
       }
       // Ribbed split-face light-grey stone surround for 2F Shuttle EV portal (strictly behind z = -63.76
       // so inogateLiftArt.ts center doors, LED, and header sign have zero coplanar overlap).
-      b.block(-223.99, 8.67, -63.61, 0.46, 5.32, 0.24, 0xbab7b0, lightRibStone)
-      b.block(-215.21, 8.67, -63.61, 0.46, 5.32, 0.24, 0xbab7b0, lightRibStone)
-      b.block(-219.6, 10.21, -63.6, 8.32, 2.26, 0.22, 0xbab7b0, lightRibStone)
-      for (let k = 0; k < 21; k++) {
+      b.block(-223.99, 8.715, -63.61, 0.46, 5.43, 0.24, 0xbab7b0, lightRibStone)
+      b.block(-215.21, 8.715, -63.61, 0.46, 5.43, 0.24, 0xbab7b0, lightRibStone)
+      b.block(-219.6, 10.255, -63.6, 8.32, 2.35, 0.22, 0xbab7b0, lightRibStone)
+      for (let k = 0; k < 22; k++) {
         const ry = 6.14 + k * 0.24
         for (const px of [-223.99, -215.21]) {
           fine.block(
@@ -942,11 +996,11 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       fine.block(-219.6, 11.02, -63.84, 8.8, 0.032, 0.07, 0xfff0d0, glow)
       continue
     }
-    b.block((x + X) / 2, 8.67, (z + Z) / 2, w, 5.336, Z - z, black)
+    b.block((x + X) / 2, 8.715, (z + Z) / 2, w, 5.43, Z - z, black, pbr.darkCharcoalFrame)
     const n = Math.ceil(w / 1.114)
     for (let j = 0; j < n; j++) {
       const u = x + ((j + 0.5) * w) / n
-      b.block(u, 8.62, z - 0.051, w / n - 0.019, 5.187, 0.106, i === 3 ? 0x4c4b4b : 0x62594f, steel)
+      b.block(u, 8.71, z - 0.051, w / n - 0.019, 5.4, 0.106, i === 3 ? 0x4c4b4b : 0x62594f, steel)
       if (i !== 3) fine.block(u, 10.42, z - 0.123, w / n - 0.15, 0.036, 0.058, warm, glow)
     }
     if (i === 3) {
@@ -968,22 +1022,22 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
         }
       }
     }
-    if (x < -229.12 || x > -215.71) strip(start, -63.34)
+    if (x < -229.12 || x > -215.6) strip(start, -63.34)
     else {
-      strip(start, -72.67)
-      strip(-68.07, -63.34)
+      strip(start, -72.72)
+      strip(-68.02, -63.34)
     }
   }
   for (const [x, z] of posts2) {
-    b.block(x, 8.583, z, 0.697, 5.238, 0.69, 0x373938, steel)
+    b.block(x, 8.715, z, 0.697, 5.43, 0.69, 0x373938, steel)
     b.block(x, 6.127, z, 0.717, 0.245, 0.717, steelGray, steel)
     b.block(x, 8.672, z + 0.361, 0.053, 4.44, 0.041, warm, glow)
   }
   for (const [i, [x, z, w, d]] of seatBeds.entries()) {
     planter(b, kit, x, 6, z, w, d, 0, 217 + i, i < 3 ? 0.596 : 0, 0xfff4d6)
-    b.block(x, 6.407, z + d / 2 - 0.185, w, 0.087, 0.368, oak, beam)
+    b.block(x, 6.407, z + d / 2 - 0.185, w, 0.087, 0.368, 0xf2e4cf, pbr.warmOak)
     for (let j = -2; j <= 2; j++)
-      fine.block(x, 6.458, z + d / 2 - 0.184 + j * 0.072, w - 0.04, 0.044, 0.063, j % 2 ? 0xac7344 : 0xad855b)
+      fine.block(x, 6.458, z + d / 2 - 0.184 + j * 0.072, w - 0.04, 0.044, 0.063, j % 2 ? 0xeedcc2 : 0xe4cda8, pbr.warmOak)
   }
   umedaHangingSign(b, {
     x: -212.46,
@@ -1032,8 +1086,8 @@ function colourWalk(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
 
 function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   const b = new Batch(g)
-  const canopy = glass.clone()
-  canopy.opacity = 0.31
+  const canopy = archGlass()
+  const plaster = archPlasterMat()
   const ink = 0x333534
   const angle = -0.005
   // Beams below the old platform span the street without a new road pier,
@@ -1052,7 +1106,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   ] as const) {
     const cz = (z0 + z1) * 0.5
     const zd = z1 - z0
-    b.block(-161.815, 5.72, cz, 39.42, 0.08, zd, 0xe4e0d5, solid, angle)
+    b.block(-161.815, 5.72, cz, 39.42, 0.08, zd, 0xe4e0d5, plaster, angle)
     for (let x = -179.0; x <= -144.0; x += 5.0) {
       b.block(x, 5.665, cz, 0.14, 0.06, zd - 0.1, 0x4b4642, steel, angle)
       b.pipe(x + 2.5, 5.64, cz, x + 2.5, 5.68, cz, 0.2, 0x3b3835, steel)
@@ -1077,7 +1131,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
       zd = z1 - z0
     const cx = (x0 + x1) * 0.5,
       cz = (z0 + z1) * 0.5
-    b.block(cx, 5.72, cz, zw - 0.02, 0.08, zd - 0.02, 0xe4e0d5, solid)
+    b.block(cx, 5.72, cz, zw - 0.02, 0.08, zd - 0.02, 0xe4e0d5, plaster)
     if (zw >= 3.5 && zd >= 3.5) {
       const nx = Math.max(1, Math.floor(zw / 4.8))
       const nz = Math.max(1, Math.floor(zd / 4.8))
@@ -1107,7 +1161,7 @@ function windGarden(g: T.Group, kit: ReturnType<typeof greeneryKit>) {
   for (let i = 0; i < 26; i++) {
     const x = -180.53 + i * 1.565,
       z = -69.4 + i * 0.00782
-    b.block(x, 10.08, z, 1.536, 0.045, 6.539, 0xb3ced1, canopy, angle)
+    b.block(x, 10.08, z, 1.536, 0.045, 6.539, ARCH_GLASS_COLOR, canopy, angle)
     b.block(x - 0.76, 9.954, z, 0.097, 0.187, 6.672, ink, steel, angle)
     if (i % 2 === 0) b.block(x, 9.858, z, 0.174, 0.054, 0.162, 0xffedc7, glow)
   }

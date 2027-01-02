@@ -1,6 +1,9 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../station/portalKit.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { atriumBank, atriumLift, atriumLiftRange, atriumLiftZ, atriumStops } from './atriumLiftLayout.ts'
@@ -20,12 +23,6 @@ const panelBacking = 0x525c66
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 const carSpacing = atriumBank.width / 3
 
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.08,
-  emissive: 0x4f4438,
-  emissiveIntensity: 0.42,
-})
 const doorMetal = new T.MeshStandardMaterial({
   color: 0xaeb2b7,
   roughness: 0.34,
@@ -35,7 +32,7 @@ const doorMetal = new T.MeshStandardMaterial({
 })
 const glassTint = new T.MeshStandardMaterial({
   userData: { glazing: true },
-  color: 0x344c58,
+  color: ARCH_GLASS_COLOR,
   transparent: true,
   opacity: 0.24,
   depthWrite: false,
@@ -281,6 +278,7 @@ function operatingPanel(g: T.Group, b: Batch, front: number) {
 // mounted cleanly proud of atrium.ts's dark 0x263140 east shaft backing wall (x=17.80)
 // without overlapping any door leaves or static center/north car trims.
 function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
+  const stone = oscRetailPbr().champagneLimestone
   const uMin = -1.58
   const fullBank = y === 0 || y === 6 || y === 45
   const uMax = fullBank ? 7.92 : y === 39 ? 1.58 : 2.68
@@ -332,7 +330,7 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
       const gw = hi - lo
       const gu = (lo + hi) / 2
       b.block(gu, gCy, zFace + 0.01, gw, gh, 0.014, panelBacking, steel)
-      b.block(gu, gCy, zFace + 0.024, gw - 0.06, gh - 0.06, 0.012, 0x89b3c0, glassTint)
+      b.block(gu, gCy, zFace + 0.024, gw - 0.06, gh - 0.06, 0.012, ARCH_GLASS_COLOR, glassTint)
       const subs = Math.max(1, Math.round(gw / 0.85))
       for (let i = 0; i <= subs; i++) {
         b.block(lo + (gw * i) / subs, gCy, zFace + 0.028, 0.036, gh, 0.026, aluminum, steel)
@@ -349,7 +347,7 @@ function dressEastShaftWall(b: Batch, y: number, d: number, wallH: number) {
       const sw = shi - slo
       const su = (slo + shi) / 2
       b.block(su, sCy, zFace + 0.01, sw, sh, 0.014, panelBacking, steel)
-      b.block(su, sCy, zFace + 0.024, sw - 0.06, sh - 0.06, 0.012, 0x89b3c0, glassTint)
+      b.block(su, sCy, zFace + 0.024, sw - 0.06, sh - 0.06, 0.012, ARCH_GLASS_COLOR, glassTint)
       for (let i = 0; i <= 3; i++) {
         b.block(slo + (sw * i) / 3, sCy, zFace + 0.028, 0.036, sh, 0.026, aluminum, steel)
       }
@@ -410,6 +408,7 @@ function liftExitSign(b: Batch, y: 12 | 18, wall: number) {
 // Illuminated stone framing, ceiling soffit, cove lighting & architectural wall
 // articulation for the 3F (y=12), 5F (y=18), and 7F (y=26) lift lobbies.
 function dressUpperLobby(b: Batch, y: number, d: number, soffitH: number) {
+  const stone = oscRetailPbr().champagneLimestone
   const uNorth = 2.66 // world z = -76.0 (north balustrade)
   // 3F extends south along access corridor to z=-65.0; 5F extends to z=-68.43 (clear of atriumGallery i===2 cut).
   const uSouth = y === 12 ? -8.35 : y === 18 ? -4.9 : -1.58
@@ -553,8 +552,7 @@ function landingPortal(
   scene.add(g)
 
   const b = new Batch(g)
-
-  // The basements and cinema landings lie outside the glass shaft in atrium.ts.
+  const stone = oscRetailPbr().champagneLimestone
   if (y === -6 || y === -12) {
     const h = y === -12 ? 4.35 : 4.34
     // Back (-Z) and side (±X) limestone walls with bronze corner reveals
@@ -689,6 +687,8 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stone = oscRetailPbr().champagneLimestone
+  const floorStone = jrPbr().flamedGranite
   const w = 2.3 // inside the 2.34 m clear basement lining
   const h = atriumGear.carH
   const hd = 1.78 // fixed east door plane
@@ -700,7 +700,7 @@ function observationCabin(scene: T.Scene, ledMat: T.Material) {
 
   // The thin inner liners seal the isolated ride view up to the door pocket.
   panoramicCowls(b)
-  b.block(0, -0.009, center, w, 0.022, d, darkFloor, stone)
+  b.block(0, -0.009, center, w, 0.022, d, darkFloor, floorStone)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, aluminum, steel)
   b.block(0, h + 0.005, center, w, 0.022, d, darkFrame, steel)
   for (const x of [-0.62, 0.62]) {
@@ -778,6 +778,42 @@ export function atriumLiftArt(scene: T.Scene) {
   dressUpperLobby(b, 26, atriumLift.shaft.depth / 2, 3.22)
   b.finish(85)
 
+  // Opaque brushed-metal interlayer shaft fascia collars across the 3-car observation tower
+  const collars = new T.Group()
+  collars.name = 'Atrium observation lift shaft collars'
+  collars.position.set(atriumBank.x, 0, atriumBank.z)
+  collars.rotation.y = atriumLift.shaft.yaw
+  scene.add(collars)
+  const cb = new Batch(collars)
+  const pbr = oscRetailPbr()
+  for (const [yLo, yHi] of [
+    [4.62, 5.98],
+    [10.97, 11.98],
+    [15.56, 16.05],
+    [17.42, 17.98],
+    [21.46, 22.02],
+    [25.42, 25.98],
+    [29.24, 29.82],
+    [32.42, 32.98],
+    [37.72, 38.98],
+    [43.2, 44.98],
+  ] as const) {
+    addShaftCollar(cb, {
+      cx: 0,
+      cz: 0,
+      width: atriumBank.width,
+      depth: atriumBank.depth,
+      yLo,
+      yHi,
+      wallColor: bronze,
+      accentColor: aluminum,
+      wallMaterial: pbr.darkCharcoalFrame,
+      thickness: 0.068,
+      outset: 0.03,
+    })
+  }
+  cb.finish(120)
+
   const led = hallIndicator('2F')
   const portals = atriumLift.levels.map((y, i) => landingPortal(scene, y, atriumLift.numbers[i], led.material))
   const cabin = observationCabin(scene, led.material)
@@ -786,6 +822,7 @@ export function atriumLiftArt(scene: T.Scene) {
 
   return (_time: number, p: Pos, ride?: LiftRide) => {
     const dist = Math.hypot(p.x - atriumLift.x, p.z - atriumLift.z)
+    collars.visible = dist < 130 && p.y > -2
     gallery.visible = dist < 95 && Math.abs(p.y - gallery.position.y) < 5.2
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0

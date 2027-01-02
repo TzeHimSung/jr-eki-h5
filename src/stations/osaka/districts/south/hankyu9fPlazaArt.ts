@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { signMaterial, umedaFaceMaterial, umedaHangingSign, umedaWallSign } from '../../signage/index.ts'
+import { oscRetailPbr, type OscRetailPbrPalette } from '../oscSharedArt.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import {
   HANKYU_9F_CEIL_LOCAL_Y,
   HANKYU_9F_Y,
@@ -41,10 +44,10 @@ import {
 // Vertical Ownership Boundary (ZERO overlap with hankyu-10f-souq):
 //   - 9F perimeter walls: local y = 0.0 -> 4.85 (world y = 33.0 -> 37.85)
 //   - 9F surrounding ceilings: local y = 4.80 (world y = 37.80), void & escalator wells cut cleanly
-//   - Atrium soffit fascia: local y = 4.80 -> 5.84 (world y = 37.80 -> 38.84)
+//   - Atrium soffit fascia: local y = 4.80 -> 6.002 (world y = 37.80 -> 39.002, zero ring slit)
 //   - Grand Staircase seating flanks & backing wall: local y = 0.0 -> 5.60 (world y = 33.0 -> 38.60)
 //   - South sandstone fireplace arch base & West living plant wall base:
-//     local y = 0.0 -> 5.96 (world y = 33.0 -> 38.96, cleanly below 10F y = 39.0)
+//     local y = 0.0 -> 5.998 (world y = 33.0 -> 38.998, meeting 10F y = 39.002 seamlessly)
 //   - Centerpiece Merry-Go-Round + 8 m Mirror-Ball Tree:
 //     local y = 0.0 -> 9.45 (world y = 33.0 -> 42.45, cleanly below 10F mirror ball y = 46.2)
 // ============================================================================
@@ -52,19 +55,19 @@ import {
 const pi = Math.PI
 const halfPi = pi / 2
 
-// Verified 9F palette tokens (zero legacy dark-navy hex)
-const ceilCream = 0xe9e1d2
-const wallIvory = 0xe5dccb
-const sandstoneLight = 0xdfd4be
-const sandstoneMid = 0xd2c2a7
-const sandstoneOchreA = 0xb59168
-const sandstoneOchreB = 0xc5a47c
-const sandstoneOchreC = 0x9c7954
+// Verified 9F palette tokens calibrated for shared PBR textures (zero legacy dark-navy hex)
+const ceilCream = 0xf6efe2
+const wallIvory = 0xe8dfd0
+const sandstoneLight = 0xefe7d6
+const sandstoneMid = 0xe4d6be
+const sandstoneOchreA = 0xd2ae82
+const sandstoneOchreB = 0xdfbe94
+const sandstoneOchreC = 0xba966c
 const bronzeDark = 0x4d3f35
 const bronzeChampagne = 0xb99d77
-const timberDark = 0x4a3222
-const timberHoney = 0xc5965a
-const walnutDark = 0x6f472b
+const timberDark = 0xd8c6b2
+const timberHoney = 0xead6b6
+const walnutDark = 0xe0ceba
 const chaletRed = 0xa22522
 const chaletWhite = 0xf4efe4
 const sageStripe = 0xb9c9a2
@@ -80,58 +83,36 @@ const fairyGold = 0xffcf70
 const prismWhite = 0xf8f6f0
 const crimsonVelvet = 0x8f1e26
 
-// Dedicated FrontSide PBR materials (zero DoubleSide on signage or ceilings)
-const ceilingMat = new T.MeshStandardMaterial({
-  roughness: 0.82,
-  metalness: 0.03,
-  emissive: 0x4a4236,
-  emissiveIntensity: 0.34,
-})
-const plasterMat = new T.MeshStandardMaterial({
-  roughness: 0.76,
-  metalness: 0.04,
-  emissive: 0x3b3328,
-  emissiveIntensity: 0.28,
-})
-const sandstoneMat = new T.MeshStandardMaterial({
-  roughness: 0.84,
-  metalness: 0.04,
-  emissive: 0x362b1f,
-  emissiveIntensity: 0.24,
-})
-const woodMat = new T.MeshStandardMaterial({
-  roughness: 0.56,
-  metalness: 0.06,
-  emissive: 0x2a1d12,
-  emissiveIntensity: 0.22,
-})
+// Dedicated FrontSide specialty materials (shared PBR materials resolved per build via Mats9f)
 const foliageMat = new T.MeshStandardMaterial({
   roughness: 0.88,
   metalness: 0.02,
   emissive: 0x102211,
   emissiveIntensity: 0.24,
+  side: T.FrontSide,
 })
 const teavanaGlossMat = new T.MeshStandardMaterial({
   roughness: 0.24,
   metalness: 0.14,
   emissive: 0x4e350d,
   emissiveIntensity: 0.26,
+  side: T.FrontSide,
 })
 const mirrorSilverMat = new T.MeshStandardMaterial({
   roughness: 0.1,
   metalness: 0.92,
   emissive: 0x444c58,
   emissiveIntensity: 0.35,
+  side: T.FrontSide,
 })
-const displayGlassMat = glass.clone()
-displayGlassMat.opacity = 0.2
-displayGlassMat.side = T.FrontSide
-
-const prismGlassMat = glass.clone()
-prismGlassMat.opacity = 0.34
-prismGlassMat.roughness = 0.08
-prismGlassMat.metalness = 0.72
-prismGlassMat.side = T.FrontSide
+const prismGlassMat = new T.MeshStandardMaterial({
+  transparent: true,
+  opacity: 0.34,
+  roughness: 0.08,
+  metalness: 0.72,
+  depthWrite: false,
+  side: T.FrontSide,
+})
 
 const nightWindowMat = new T.MeshStandardMaterial({
   color: 0x182538,
@@ -139,7 +120,32 @@ const nightWindowMat = new T.MeshStandardMaterial({
   metalness: 0.65,
   emissive: 0x111a2b,
   emissiveIntensity: 0.45,
+  side: T.FrontSide,
 })
+
+type Mats9f = {
+  readonly pbr: OscRetailPbrPalette
+  readonly ceilingMat: T.Material
+  readonly plasterMat: T.Material
+  readonly sandstoneMat: T.Material
+  readonly woodMat: T.Material
+  readonly walnutMat: T.Material
+  readonly displayGlassMat: T.Material
+}
+
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(geo: G): G {
+  ownedGeos.push(geo)
+  return geo
+}
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
+
+function ensureWinding(pts: T.Vector2[], wantCW: boolean): T.Vector2[] {
+  return T.ShapeUtils.isClockWise(pts) === wantCW ? pts : [...pts].reverse()
+}
 
 // Reusable low-poly shared geometries (1 draw call per material across instanced batches)
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 16)
@@ -536,25 +542,48 @@ function watercolorArtMat(idx: number, w: number, h: number) {
 //    & 9F Outer Perimeter Walls (Inset >= 0.06 m inside hankyuUpperOutlineUV)
 // ============================================================================
 
-function buildCeilingAndEnclosure(b: Batch) {
+function buildCeilingAndEnclosure(b: Batch, m: Mats9f) {
+  const { pbr, ceilingMat, plasterMat, sandstoneMat } = m
   // 2A. Single seamless downward-facing matte cream ceiling mesh (local y = 4.80 -> world y = 37.80)
   //     Shape coordinates (u, v) rotated +pi/2 around X map to (u, 0, v) with normal (0, -1, 0).
-  const shape = new T.Shape(hankyuUpperOutlineUV.map(([u, v]) => new T.Vector2(u, v)))
+  const shape = new T.Shape(ensureWinding(hankyuUpperOutlineUV.map(([u, v]) => new T.Vector2(u, v)), false))
   const addRectHole = (box: LocalBox) => {
-    const hole = new T.Path()
-    hole.moveTo(box.u0, box.v0)
-    hole.lineTo(box.u0, box.v1)
-    hole.lineTo(box.u1, box.v1)
-    hole.lineTo(box.u1, box.v0)
-    hole.closePath()
+    const hole = new T.Path(
+      ensureWinding(
+        [
+          new T.Vector2(box.u0, box.v0),
+          new T.Vector2(box.u0, box.v1),
+          new T.Vector2(box.u1, box.v1),
+          new T.Vector2(box.u1, box.v0),
+        ],
+        true,
+      ),
+    )
     shape.holes.push(hole)
   }
   addRectHole(HANKYU_ATRIUM_VOID_BOX_UV)
   for (const well of HANKYU_ESCALATOR_WELLS_UV) {
     addRectHole(well)
   }
-  const ceilGeo = new T.ShapeGeometry(shape)
+  const ceilGeo = trackGeo(new T.ShapeGeometry(shape))
   b.block(0, HANKYU_9F_CEIL_LOCAL_Y, 0, 1, 1, 1, ceilCream, ceilingMat, 0, halfPi, 0, ceilGeo)
+
+  // Seal top 2 cm seam above hankyuUpperLinksArt well aprons (world 38.981..39.005) cleanly to 10F slab
+  for (const well of HANKYU_ESCALATOR_WELLS_UV) {
+    addWellCollar(b, {
+      x0: well.u0,
+      x1: well.u1,
+      z0: well.v0,
+      z1: well.v1,
+      yLo: 5.981,
+      yHi: 6.005,
+      thickness: 0.125,
+      outset: 0.015,
+      trim: false,
+      wallColor: 0xe6ddd0,
+      wallMaterial: pbr.champagneLimestone,
+    })
+  }
 
   // 2B. Warm recessed downlight grid & subtle ceiling coffers (strictly outside void & escalator wells)
   const nearOutline = (u: number, v: number, margin: number) =>
@@ -573,10 +602,10 @@ function buildCeilingAndEnclosure(b: Batch) {
     }
   }
 
-  // 2C. Atrium void soffit fascia aprons sealing plenum local y = 4.80 -> 5.84 (world y = 37.80 -> 38.84)
+  // 2C. Airtight atrium void soffit fascia aprons sealing plenum local y = 4.80 -> 6.002 (world y = 37.80 -> 39.002)
   const vBox = HANKYU_ATRIUM_VOID_BOX_UV
-  const apronH = 1.04
-  const apronY = HANKYU_9F_CEIL_LOCAL_Y + apronH / 2 // 5.32
+  const apronH = 1.202
+  const apronY = HANKYU_9F_CEIL_LOCAL_Y + apronH / 2 // 5.401
   const apronT = 0.14
   const spanV = vBox.v1 - vBox.v0
   const midV = (vBox.v0 + vBox.v1) / 2
@@ -593,38 +622,42 @@ function buildCeilingAndEnclosure(b: Batch) {
     b.block(uPos + apronT / 2 + 0.015, HANKYU_9F_CEIL_LOCAL_Y + 0.04, segMidV, 0.03, 0.08, segV, bronzeChampagne, steel)
     b.block(uPos + apronT / 2 + 0.02, HANKYU_9F_CEIL_LOCAL_Y + 0.13, segMidV, 0.025, 0.045, Math.max(0.2, segV - 0.4), warm, glow)
   }
-  // East void apron (continuous along u = -11)
+  // East void apron spanning strictly [vBox.v0, vBox.v1] (zero corner overlap with North/South outer runs)
   {
     const uPos = vBox.u1 + apronT / 2
-    b.block(uPos, apronY, midV, apronT, apronH, spanV + apronT * 2, wallIvory, plasterMat)
+    b.block(uPos, apronY, midV, apronT, apronH, spanV, wallIvory, plasterMat)
     b.block(uPos - apronT / 2 - 0.015, HANKYU_9F_CEIL_LOCAL_Y + 0.04, midV, 0.03, 0.08, spanV, bronzeChampagne, steel)
     b.block(uPos - apronT / 2 - 0.02, HANKYU_9F_CEIL_LOCAL_Y + 0.13, midV, 0.025, 0.045, spanV - 0.4, warm, glow)
   }
-  // South void apron split cleanly around South Sandstone Fireplace Arch (u:[-29, -21]) so chimney rises uninterrupted to 10F
-  for (const [uA, uB] of [
-    [vBox.u0, HANKYU_9F_FIREPLACE_BOX.u0],
-    [HANKYU_9F_FIREPLACE_BOX.u1, vBox.u1],
+  // South void apron extending to full outer corners [u0 - apronT, u1 + apronT], split around South Sandstone Fireplace Arch
+  for (const [uA, uB, trimA, trimB] of [
+    [vBox.u0 - apronT, HANKYU_9F_FIREPLACE_BOX.u0, vBox.u0, HANKYU_9F_FIREPLACE_BOX.u0],
+    [HANKYU_9F_FIREPLACE_BOX.u1, vBox.u1 + apronT, HANKYU_9F_FIREPLACE_BOX.u1, vBox.u1],
   ] as const) {
     const segU = uB - uA
     const segMidU = (uA + uB) / 2
+    const trimU = trimB - trimA
+    const trimMidU = (trimA + trimB) / 2
     b.block(segMidU, apronY, vBox.v1 + apronT / 2, segU, apronH, apronT, wallIvory, plasterMat)
-    b.block(segMidU, HANKYU_9F_CEIL_LOCAL_Y + 0.04, vBox.v1 - 0.015, segU, 0.08, 0.03, bronzeChampagne, steel)
-    b.block(segMidU, HANKYU_9F_CEIL_LOCAL_Y + 0.13, vBox.v1 - 0.02, Math.max(0.2, segU - 0.4), 0.045, 0.025, warm, glow)
+    b.block(trimMidU, HANKYU_9F_CEIL_LOCAL_Y + 0.04, vBox.v1 - 0.015, trimU, 0.08, 0.03, bronzeChampagne, steel)
+    b.block(trimMidU, HANKYU_9F_CEIL_LOCAL_Y + 0.13, vBox.v1 - 0.02, Math.max(0.2, trimU - 0.4), 0.045, 0.025, warm, glow)
   }
 
-  // North void apron split around the Grand Staircase opening (u:[-34,-16])
-  for (const [uA, uB] of [
-    [vBox.u0, -34.0],
-    [-16.0, vBox.u1],
+  // North void apron extending to full outer corners [u0 - apronT, u1 + apronT], split around Grand Staircase opening
+  for (const [uA, uB, trimA, trimB] of [
+    [vBox.u0 - apronT, -34.0, vBox.u0, -34.0],
+    [-16.0, vBox.u1 + apronT, -16.0, vBox.u1],
   ] as const) {
     const w = uB - uA
     const cu = (uA + uB) / 2
+    const tw = trimB - trimA
+    const tcu = (trimA + trimB) / 2
     b.block(cu, apronY, vBox.v0 - apronT / 2, w, apronH, apronT, wallIvory, plasterMat)
-    b.block(cu, HANKYU_9F_CEIL_LOCAL_Y + 0.04, vBox.v0 + 0.015, w, 0.08, 0.03, bronzeChampagne, steel)
-    b.block(cu, HANKYU_9F_CEIL_LOCAL_Y + 0.13, vBox.v0 + 0.02, w - 0.2, 0.045, 0.025, warm, glow)
+    b.block(tcu, HANKYU_9F_CEIL_LOCAL_Y + 0.04, vBox.v0 + 0.015, tw, 0.08, 0.03, bronzeChampagne, steel)
+    b.block(tcu, HANKYU_9F_CEIL_LOCAL_Y + 0.13, vBox.v0 + 0.02, tw - 0.2, 0.045, 0.025, warm, glow)
   }
-  // Slender under-slab seal directly above the Grand Staircase backing wall (y = 5.62..5.84 -> world 38.62..38.84)
-  b.block(-25.0, 5.73, vBox.v0 - apronT / 2, 18.0, 0.22, apronT, wallIvory, plasterMat)
+  // Airtight under-slab seal directly above the Grand Staircase backing wall (y = 5.56..6.002 -> world 38.56..39.002)
+  b.block(-25.0, 5.781, vBox.v0 - apronT / 2, 18.0, 0.442, apronT, wallIvory, plasterMat)
 
   // 2D. 9F Outer Perimeter Walls (local y = 0.0 -> 4.85, world y = 33.0 -> 37.85)
   //     Centered 0.14 m inward along inward normal (+dv/len, -du/len), thickness 0.16 m
@@ -710,9 +743,9 @@ function buildCeilingAndEnclosure(b: Batch) {
 
   // 2E. Three East Atrium Structural Sandstone Columns (strictly inside 0.84 x 0.84 m collision blocks)
   for (const [cu, cv] of HANKYU_9F_EAST_COLUMNS_UV) {
-    b.block(cu, 2.97, cv, 0.74, 5.94, 0.74, sandstoneLight, sandstoneMat)
+    b.block(cu, 3.0, cv, 0.74, 5.996, 0.74, sandstoneLight, sandstoneMat)
     b.block(cu, 0.14, cv, 0.8, 0.28, 0.8, bronzeDark, steel)
-    b.block(cu, 5.8, cv, 0.82, 0.28, 0.82, bronzeChampagne, steel)
+    b.block(cu, 5.86, cv, 0.82, 0.28, 0.82, bronzeChampagne, steel)
     for (const s of [-1, 1]) {
       b.block(cu + s * 0.39, 3.2, cv, 0.032, 1.35, 0.11, warm, glow)
     }
@@ -724,7 +757,8 @@ function buildCeilingAndEnclosure(b: Batch) {
 // 3. Grand Staircase Stepped Seating Flanks & Backing Wall
 // ============================================================================
 
-function buildGrandStaircaseFlanks(b: Batch) {
+function buildGrandStaircaseFlanks(b: Batch, m: Mats9f) {
+  const { plasterMat, sandstoneMat } = m
   const buildFlank = (box: LocalBox, side: 'west' | 'east') => {
     const u0 = box.u0 + 0.04
     const u1 = box.u1 - 0.04
@@ -807,16 +841,17 @@ function buildGrandStaircaseFlanks(b: Batch) {
 
 // ============================================================================
 // 4. Lower South Sandstone Fireplace Arch & Lower West Living Plant Wall
-//    (Clean vertical seam at local y = 5.96 -> world y = 38.96, below 10F y = 39)
+//    (Clean vertical seam at local y = 5.998 -> world y = 38.998, meeting 10F y = 39.002)
 // ============================================================================
 
-function buildSouthFireplaceBase(b: Batch) {
+function buildSouthFireplaceBase(b: Batch, m: Mats9f) {
+  const { sandstoneMat } = m
   const fp = HANKYU_9F_FIREPLACE_BOX
   const cu = (fp.u0 + fp.u1) / 2 // -25.0
   const cv = (fp.v0 + fp.v1) / 2 // 87.1
   const w = fp.u1 - fp.u0 - 0.08 // 7.92
   const d = fp.v1 - fp.v0 - 0.08 // 2.12
-  const h = 5.94
+  const h = 5.998
   const frontV = cv - d / 2 // faces north (-v) into Festival Plaza
 
   // Structural rear & hearth backing core (recessed behind ashlar face blocks)
@@ -880,9 +915,9 @@ function buildSouthFireplaceBase(b: Batch) {
     b.dot(cu + Math.cos(a) * 0.54, 4.35 + Math.sin(a) * 0.54, frontV - 0.06, 0.075, 0.075, 0.075, fairyGold, glow, true)
   }
 
-  // Sandstone mantel cornice at local y = 5.60 + cascading evergreen ivy clusters (cleanly <= 5.95)
+  // Sandstone mantel cornice at local y = 5.66 + cascading evergreen ivy clusters (meets 10F cleanly at 5.998)
   b.block(cu, 5.66, frontV + 0.42, w + 0.02, 0.32, 0.94, sandstoneOchreB, sandstoneMat)
-  b.block(cu, 5.88, cv, w - 0.06, 0.14, d - 0.04, sandstoneOchreA, sandstoneMat)
+  b.block(cu, 5.928, cv, w - 0.06, 0.14, d - 0.04, sandstoneOchreA, sandstoneMat)
   const rng = random(9912)
   for (let i = 0; i < 26; i++) {
     const iu = cu - w / 2 + 0.3 + ((w - 0.6) * i) / 25
@@ -897,7 +932,7 @@ function buildWestPlantWallBase(b: Batch) {
   const cv = (pw.v0 + pw.v1) / 2
   const d = pw.u1 - pw.u0 - 0.06
   const w = pw.v1 - pw.v0 - 0.06
-  const h = 5.94
+  const h = 5.998
   const frontU = pw.u1 - 0.04 // faces +u east into Festival Plaza
 
   // Dark architectural bronze frame & deep-green botanical backing panel
@@ -938,7 +973,8 @@ function buildWestPlantWallBase(b: Batch) {
 //    + Two Classic Warm-Lit Evergreen Christmas Trees
 // ============================================================================
 
-function buildChristmasCenterpiece(b: Batch) {
+function buildChristmasCenterpiece(b: Batch, m: Mats9f) {
+  const { plasterMat, walnutMat } = m
   const { u: cu, v: cv } = HANKYU_9F_CENTERPIECE
 
   // 5A. Illuminated Octagonal Carousel Stage (local y = 0.0 -> 0.44, radius <= 3.05 m inside 6.4x6.4 box)
@@ -1141,7 +1177,7 @@ function buildChristmasCenterpiece(b: Batch) {
     contact(b, tu, 0.015, tv, 2.2, 2.2)
 
     // Trunk & 5 layered evergreen pine tiers (keeping lower boughs within 1.65 m inside 1.8 m collision)
-    b.block(tu, 1.6, tv, 0.22, 1.8, 0.22, timberDark, woodMat, 0, 0, 0, discGeo)
+    b.block(tu, 1.6, tv, 0.22, 1.8, 0.22, timberDark, walnutMat, 0, 0, 0, discGeo)
     const layers = [
       { y: 1.35, r: 1.56, h: 1.1 },
       { y: 2.02, r: 1.32, h: 1.02 },
@@ -1179,7 +1215,8 @@ function buildChristmasCenterpiece(b: Batch) {
 //    Strictly inside every collision box (inset >= 0.04 m) for zero grid/margin hits!
 // ============================================================================
 
-function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
+function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number, m: Mats9f) {
+  const { plasterMat, woodMat, walnutMat, displayGlassMat } = m
   const cu = (spec.u0 + spec.u1) / 2
   const cv = (spec.v0 + spec.v1) / 2
   const spanU = spec.u1 - spec.u0
@@ -1219,28 +1256,28 @@ function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
 
   if (spec.style === 'greenhouseWhite') {
     // Authentic white open gabled timber greenhouse pavilion (photo 01 foreground!)
-    // Corner & intermediate crisp white structural timber posts
+    // Corner & intermediate crisp white painted timber posts
     const postCols = Math.max(2, Math.round(W / 2.2) + 1)
     const frontPostZ = frontZ - 0.16
     for (let i = 0; i < postCols; i++) {
       const lx = -W / 2 + 0.08 + ((W - 0.16) * i) / (postCols - 1)
       for (const lz of [backZ + 0.08, frontPostZ]) {
-        place(lx, postH / 2, lz, 0.12, postH, 0.12, chaletWhite, woodMat)
+        place(lx, postH / 2, lz, 0.12, postH, 0.12, chaletWhite, plasterMat)
       }
       // Open white gable truss rafters & ridge ties
       for (const s of [-1, 1]) {
-        place(lx, postH + roofRise / 2, (s * D) / 4, 0.09, 0.1, roofSpan, chaletWhite, woodMat, s * roofSlope)
+        place(lx, postH + roofRise / 2, (s * D) / 4, 0.09, 0.1, roofSpan, chaletWhite, plasterMat, s * roofSlope)
       }
-      place(lx, postH + 0.04, (backZ + 0.08 + frontPostZ) / 2, 0.08, 0.08, frontPostZ - (backZ + 0.08), chaletWhite, woodMat)
+      place(lx, postH + 0.04, (backZ + 0.08 + frontPostZ) / 2, 0.08, 0.08, frontPostZ - (backZ + 0.08), chaletWhite, plasterMat)
     }
     // White longitudinal eaves beams, ridge beam & sparkling warm #ffcf70 fairy-light strings
-    place(0, ridgeH, 0, W, 0.11, 0.11, chaletWhite, woodMat)
+    place(0, ridgeH, 0, W, 0.11, 0.11, chaletWhite, plasterMat)
     for (const [s, eaveZ] of [
       [-1, backZ + 0.08],
       [1, frontPostZ],
     ] as const) {
-      place(0, postH, eaveZ, W, 0.12, 0.12, chaletWhite, woodMat)
-      place(0, postH + roofRise * 0.5, s * (D * 0.25), W, 0.06, 0.06, chaletWhite, woodMat)
+      place(0, postH, eaveZ, W, 0.12, 0.12, chaletWhite, plasterMat)
+      place(0, postH + roofRise * 0.5, s * (D * 0.25), W, 0.06, 0.06, chaletWhite, plasterMat)
       const bulbs = Math.max(6, Math.round(W * 2.2))
       for (let k = 0; k < bulbs; k++) {
         const bx = -W / 2 + 0.2 + ((W - 0.4) * k) / (bulbs - 1)
@@ -1251,7 +1288,7 @@ function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
       }
     }
     // Low cream display counter along front & warm wooden merchandise shelves inside
-    place(0, 0.48, frontZ - 0.42, W - 0.24, 0.96, 0.68, 0xf2ead9, woodMat)
+    place(0, 0.48, frontZ - 0.42, W - 0.24, 0.96, 0.68, 0xf2ead9, plasterMat)
     place(0, 0.98, frontZ - 0.42, W - 0.2, 0.06, 0.74, timberHoney, woodMat)
     place(0, 0.92, backZ + 0.28, W - 0.28, 1.84, 0.36, 0xede3d0, plasterMat)
     // Display goods (ornaments, tea tins, music boxes & pastel gift boxes)
@@ -1273,12 +1310,12 @@ function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
     const bays = 6
     for (let i = 0; i <= bays; i++) {
       const lx = -W / 2 + 0.12 + ((W - 0.24) * i) / bays
-      place(lx, postH / 2, frontZ - 0.36, 0.14, postH, 0.14, timberDark, woodMat)
+      place(lx, postH / 2, frontZ - 0.36, 0.14, postH, 0.14, timberDark, walnutMat)
     }
-    place(0, 1.18, frontZ - 0.35, W - 0.16, 0.12, 0.14, timberDark, woodMat)
-    place(0, postH - 0.08, frontZ - 0.35, W - 0.16, 0.16, 0.16, timberDark, woodMat)
+    place(0, 1.18, frontZ - 0.35, W - 0.16, 0.12, 0.14, timberDark, walnutMat)
+    place(0, postH - 0.08, frontZ - 0.35, W - 0.16, 0.16, 0.16, timberDark, walnutMat)
     // Deep Bavarian burgundy-and-forest counter & glowing German ornament showcase windows
-    place(0, 0.52, frontZ - 0.28, W - 0.24, 1.04, 0.52, 0x264830, woodMat)
+    place(0, 0.52, frontZ - 0.28, W - 0.24, 1.04, 0.52, 0x264830, plasterMat)
     place(0, 1.06, frontZ - 0.28, W - 0.2, 0.06, 0.58, timberHoney, woodMat)
     place(0, 1.72, frontZ - 0.44, W - 0.56, 1.04, 0.06, 0xffe9be, glow)
     // Spinning German wooden Christmas pyramids & red nutcrackers inside the glowing bay
@@ -1302,20 +1339,22 @@ function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
     }
   } else {
     // European Christmas Chalet (ヒュッテ): dark timber or warm honey cedar + red/white pitched roof
-    const wallTint = spec.style === 'chaletRedWhite' ? timberDark : timberHoney
+    const darkChalet = spec.style === 'chaletRedWhite'
+    const wallTint = darkChalet ? timberDark : timberHoney
+    const wallTimberMat = darkChalet ? walnutMat : woodMat
     const roofStripeA = chaletRed
-    const roofStripeB = spec.style === 'chaletRedWhite' ? chaletWhite : 0x7c1f24
+    const roofStripeB = darkChalet ? chaletWhite : 0x7c1f24
 
     // Rear cabin wall & half-height side walls (front posts recessed to frontZ - 0.16 to stay cleanly behind signboard)
-    place(0, postH / 2, backZ + 0.12, W - 0.16, postH, 0.22, wallTint, woodMat)
+    place(0, postH / 2, backZ + 0.12, W - 0.16, postH, 0.22, wallTint, wallTimberMat)
     for (const s of [-1, 1]) {
-      place(s * (W / 2 - 0.12), postH / 2, -0.14, 0.2, postH, D - 0.44, wallTint, woodMat)
-      place(s * (W / 2 - 0.12), postH / 2, frontZ - 0.16, 0.14, postH, 0.14, wallTint, woodMat)
+      place(s * (W / 2 - 0.12), postH / 2, -0.14, 0.2, postH, D - 0.44, wallTint, wallTimberMat)
+      place(s * (W / 2 - 0.12), postH / 2, frontZ - 0.16, 0.14, postH, 0.14, wallTint, wallTimberMat)
     }
     // Front wooden service counter + warm illuminated showcase + interior wall wash
-    place(0, 0.5, frontZ - 0.36, W - 0.32, 1.0, 0.62, wallTint, woodMat)
-    place(0, 1.02, frontZ - 0.36, W - 0.26, 0.06, 0.68, 0xe8d4b2, woodMat)
-    place(0, 1.32, frontZ - 0.36, W - 0.44, 0.54, 0.52, 0xdfecee, displayGlassMat)
+    place(0, 0.5, frontZ - 0.36, W - 0.32, 1.0, 0.62, wallTint, wallTimberMat)
+    place(0, 1.02, frontZ - 0.36, W - 0.26, 0.06, 0.68, 0xf2e2c8, woodMat)
+    place(0, 1.32, frontZ - 0.36, W - 0.44, 0.54, 0.52, ARCH_GLASS_COLOR, displayGlassMat)
     place(0, 2.38, frontZ - 0.36, W - 0.48, 0.05, 0.12, 0xffe4ad, glow)
 
     // Merchandise on counter & back shelves
@@ -1357,10 +1396,10 @@ function buildMarketBooth(b: Batch, spec: MarketBoothSpec, rng: () => number) {
   b.wall(sfU, signY, sfV, signW, signH, yaw, marketBoothSignMat(spec, signW, signH))
 }
 
-function buildMarketBooths(b: Batch) {
+function buildMarketBooths(b: Batch, m: Mats9f) {
   const rng = random(20261215)
   for (const booth of hankyu9fMarketBooths) {
-    buildMarketBooth(b, booth, rng)
+    buildMarketBooth(b, booth, rng, m)
   }
 }
 
@@ -1368,7 +1407,8 @@ function buildMarketBooths(b: Batch) {
 // 7. Verified 2026 9F Cafés: à le Loïc PROVENCE, Marufuku Coffee, Starbucks Tea & Café
 // ============================================================================
 
-function buildCafes(b: Batch) {
+function buildCafes(b: Batch, m: Mats9f) {
+  const { plasterMat, woodMat, walnutMat, displayGlassMat } = m
   // ---- 7A. ア・ル・ロイック (à le Loïc PROVENCE, facing +u east beside Grand Staircase) ----
   {
     const box = HANKYU_9F_A_LE_LOIC_BOX
@@ -1398,7 +1438,7 @@ function buildCafes(b: Batch) {
     // Open crêpe & gelato bistro counter underneath (strictly inside footprint)
     p(0, 0.5, frontZ - 0.65, W - 0.6, 1.0, 0.84, 0xf2ecdf, plasterMat)
     p(0, 1.02, frontZ - 0.65, W - 0.56, 0.06, 0.9, timberHoney, woodMat)
-    p(0, 1.32, frontZ - 0.65, W - 0.8, 0.52, 0.72, 0xe2eeee, displayGlassMat)
+    p(0, 1.32, frontZ - 0.65, W - 0.8, 0.52, 0.72, ARCH_GLASS_COLOR, displayGlassMat)
     p(0, 2.48, frontZ - 0.65, W - 0.6, 0.05, 0.12, 0xffe9be, glow)
     // Colorful Provençal gelato pans & crêpe display trays
     const gelatoColors = [0xf4d2d8, 0xece3b4, 0xc3d99d, 0xf2b98a, 0xd8b4ce, 0xf7efe0]
@@ -1435,7 +1475,7 @@ function buildCafes(b: Batch) {
     }
 
     // Warm herringbone walnut terrace deck plinth (strictly inside footprint, y = 0.014)
-    p(0, 0.018, -0.35, W - 0.1, 0.03, D - 0.8, walnutDark, woodMat)
+    p(0, 0.018, -0.35, W - 0.1, 0.03, D - 0.8, walnutDark, walnutMat)
 
     // Full-width iconic deep charcoal-black fascia (#22201e) rising flush to 9F ceiling + glowing white OSAKA SENNICHIMAE 丸福珈琲店 sign
     p(0, 4.18, frontZ - 0.24, W, 1.24, 0.32, charcoalMarufuku, steel)
@@ -1481,10 +1521,10 @@ function buildCafes(b: Batch) {
     // Vintage dark-brown wheeled Marufuku dessert & coffee cart (at local x = -7.6, strictly inside footprint!)
     const cartX = -7.4
     const cartZ = frontZ - 1.15
-    p(cartX, 0.52, cartZ, 2.15, 0.72, 1.05, 0x261d17, woodMat)
+    p(cartX, 0.52, cartZ, 2.15, 0.72, 1.05, 0xcab6a2, walnutMat)
     p(cartX, 0.9, cartZ, 2.22, 0.06, 1.1, timberHoney, woodMat)
     // Glowing glass pastry showcase & arched taupe-brass canopy roof
-    p(cartX, 1.38, cartZ, 1.98, 0.88, 0.92, 0xe8f0ee, displayGlassMat)
+    p(cartX, 1.38, cartZ, 1.98, 0.88, 0.92, ARCH_GLASS_COLOR, displayGlassMat)
     p(cartX, 1.76, cartZ, 1.86, 0.05, 0.14, 0xffe4aa, glow)
     for (let k = -2; k <= 2; k++) {
       p(cartX + k * 0.34, 1.05, cartZ, 0.22, 0.16, 0.28, k % 2 === 0 ? 0xeac082 : 0x8b4428, solid)
@@ -1494,13 +1534,13 @@ function buildCafes(b: Batch) {
     p(cartX, 2.12, cartZ, 2.08, 0.12, 0.98, bronzeChampagne, steel)
     // Spoked wooden cart wheels on both ends
     for (const s of [-1, 1]) {
-      p(cartX + s * 0.98, 0.36, cartZ + 0.54, 0.68, 0.68, 0.1, 0x352418, woodMat, 0, 0, wheelGeo)
+      p(cartX + s * 0.98, 0.36, cartZ + 0.54, 0.68, 0.68, 0.1, 0xd4beaa, walnutMat, 0, 0, wheelGeo)
     }
 
     // Café tables, grounded black terrace chairs & grounded cream indoor lounge chairs + potted ficus trees
     for (const tx of [-3.6, -1.2, 1.2, 3.6, 6.0, 8.2]) {
       // Front terrace table & chairs (strictly inside footprint at frontZ - 1.3, grounded cleanly onto y = 0.03 plinth)
-      p(tx, 0.72, frontZ - 1.3, 0.84, 0.05, 0.66, 0x2d2927, woodMat)
+      p(tx, 0.72, frontZ - 1.3, 0.84, 0.05, 0.66, 0xcab8a8, walnutMat)
       p(tx, 0.36, frontZ - 1.3, 0.12, 0.7, 0.12, 0x22201e, steel)
       p(tx, 0.04, frontZ - 1.3, 0.42, 0.04, 0.42, 0x22201e, steel)
       for (const s of [-1, 1]) {
@@ -1515,7 +1555,7 @@ function buildCafes(b: Batch) {
         }
       }
       // Window-side lounge table & grounded cream chairs
-      p(tx, 0.72, -1.95, 0.9, 0.05, 0.72, 0x2d2927, woodMat)
+      p(tx, 0.72, -1.95, 0.9, 0.05, 0.72, 0xcab8a8, walnutMat)
       p(tx, 0.36, -1.95, 0.12, 0.7, 0.12, 0x22201e, steel)
       p(tx, 0.04, -1.95, 0.44, 0.04, 0.44, 0x22201e, steel)
       for (const s of [-1, 1]) {
@@ -1525,7 +1565,7 @@ function buildCafes(b: Batch) {
         p(tx + s * 0.74, 0.68, cz, 0.08, 0.44, 0.42, 0xebe0c8, solid)
         for (const lx of [-0.16, 0.16]) {
           for (const lz of [-0.16, 0.16]) {
-            p(cx + lx, 0.215, cz + lz, 0.045, 0.39, 0.045, walnutDark, woodMat)
+            p(cx + lx, 0.215, cz + lz, 0.045, 0.39, 0.045, walnutDark, walnutMat)
           }
         }
       }
@@ -1533,7 +1573,7 @@ function buildCafes(b: Batch) {
     // Lush potted ficus trees framing the terrace entrance (strictly inside frontZ - 0.45)
     for (const fx of [-4.9, 0.0, 4.9, 9.2]) {
       p(fx, 0.3, frontZ - 0.5, 0.56, 0.6, 0.56, 0x2b2928, solid)
-      p(fx, 1.05, frontZ - 0.5, 0.08, 1.15, 0.08, timberDark, woodMat, 0, 0, discGeo)
+      p(fx, 1.05, frontZ - 0.5, 0.08, 1.15, 0.08, timberDark, walnutMat, 0, 0, discGeo)
       const [tu, tv] = inFrame(cu, cv, yaw, fx, frontZ - 0.5)
       b.dot(tu, 1.72, tv, 0.78, 0.88, 0.78, evergreenBright, foliageMat, true)
     }
@@ -1588,7 +1628,7 @@ function buildCafes(b: Batch) {
     for (let k = 0; k < 8; k++) {
       const jx = teavanaX - 3.1 + k * 0.88
       p(jx, 1.56, backZ + 0.72, 0.28, 0.34, 0.28, jarColors[k], solid, discGeo)
-      p(jx, 1.58, backZ + 0.72, 0.32, 0.38, 0.32, 0xf2f6f6, displayGlassMat, discGeo)
+      p(jx, 1.58, backZ + 0.72, 0.32, 0.38, 0.32, ARCH_GLASS_COLOR, displayGlassMat, discGeo)
     }
 
     // Luminous white-and-oak tea service counter in front of the TEAVANA wall
@@ -1597,7 +1637,7 @@ function buildCafes(b: Batch) {
     p(teavanaX, 0.54, frontZ - 0.6, 6.8, 0.84, 0.04, 0xfff6e2, glow)
     // Espresso / Teavana brewer station & pastry dome
     p(teavanaX - 1.6, 1.32, frontZ - 1.15, 0.84, 0.44, 0.52, 0x2f2c2a, steel)
-    p(teavanaX + 1.4, 1.28, frontZ - 1.15, 1.65, 0.38, 0.54, 0xe8f0f0, displayGlassMat)
+    p(teavanaX + 1.4, 1.28, frontZ - 1.15, 1.65, 0.38, 0.54, ARCH_GLASS_COLOR, displayGlassMat)
 
     // South half: botanical watercolor textile art tapestries + caramel banquette with sage-green backrest
     for (const [idx, tx] of [-6.8, -2.2].entries()) {
@@ -1608,7 +1648,7 @@ function buildCafes(b: Batch) {
       p(tx - 1.65, 2.25, backZ + 0.58, 0.045, 1.35, 0.045, 0xffe09c, glow)
     }
     // Grounded caramel leather banquette + wooden plinth + sage-green backrest (#6d7a5e) + light oak round café tables
-    p(-4.5, 0.13, backZ + 0.68, 9.16, 0.26, 0.58, walnutDark, woodMat)
+    p(-4.5, 0.13, backZ + 0.68, 9.16, 0.26, 0.58, walnutDark, walnutMat)
     p(-4.5, 0.37, backZ + 0.68, 9.2, 0.22, 0.64, 0xb87634, solid)
     p(-4.5, 0.72, backZ + 0.38, 9.2, 0.48, 0.16, 0x6d7a5e, solid)
     for (const tx of [-7.6, -5.4, -3.2, -1.0]) {
@@ -1644,7 +1684,8 @@ function buildCafes(b: Batch) {
 //    & NE / SW Restrooms
 // ============================================================================
 
-function buildCulturalWing(b: Batch) {
+function buildCulturalWing(b: Batch, m: Mats9f) {
+  const { plasterMat, sandstoneMat, woodMat, displayGlassMat } = m
   for (const z of hankyu9fCulturalZones) {
     const cu = (z.u0 + z.u1) / 2
     const cv = (z.v0 + z.v1) / 2
@@ -1735,7 +1776,7 @@ function buildCulturalWing(b: Batch) {
       p(0, z.h / 2, frontZ - 0.16, W, z.h, 0.24, sandstoneLight, sandstoneMat)
       // Recessed gallery entry portal with warm indirect halo & bronze trim
       p(0, 1.6, frontZ - 0.22, 6.2, 3.1, 0.24, 0x3b352f, plasterMat)
-      p(0, 1.58, frontZ - 0.08, 5.6, 2.94, 0.05, 0xe8ecec, displayGlassMat)
+      p(0, 1.58, frontZ - 0.08, 5.6, 2.94, 0.05, ARCH_GLASS_COLOR, displayGlassMat)
       p(0, 3.08, frontZ - 0.06, 6.3, 0.08, 0.12, bronzeChampagne, steel)
       p(0, 3.02, frontZ - 0.12, 5.8, 0.045, 0.08, 0xffe9be, glow)
       // Gallery header signage
@@ -1911,6 +1952,17 @@ function buildWayfinding(b: Batch) {
 // ============================================================================
 
 export function addHankyu9fPlaza(root: T.Object3D) {
+  const pbr = oscRetailPbr()
+  const mats: Mats9f = {
+    pbr,
+    ceilingMat: pbr.matteWhiteCeiling,
+    plasterMat: archPlasterMat(),
+    sandstoneMat: pbr.travertine,
+    woodMat: pbr.warmOak,
+    walnutMat: pbr.walnut,
+    displayGlassMat: archGlass(),
+  }
+
   const group = new T.Group()
   group.name = 'Hankyu 9F Festival Plaza & Christmas Market 2026'
   group.position.set(hankyuSite.x, HANKYU_9F_Y, hankyuSite.z)
@@ -1918,18 +1970,18 @@ export function addHankyu9fPlaza(root: T.Object3D) {
   root.add(group)
 
   const archBatch = new Batch(group)
-  buildCeilingAndEnclosure(archBatch)
-  buildGrandStaircaseFlanks(archBatch)
-  buildSouthFireplaceBase(archBatch)
+  buildCeilingAndEnclosure(archBatch, mats)
+  buildGrandStaircaseFlanks(archBatch, mats)
+  buildSouthFireplaceBase(archBatch, mats)
   buildWestPlantWallBase(archBatch)
   buildWayfinding(archBatch)
   archBatch.finish(160)
 
   const marketBatch = new Batch(group)
-  buildChristmasCenterpiece(marketBatch)
-  buildMarketBooths(marketBatch)
-  buildCafes(marketBatch)
-  buildCulturalWing(marketBatch)
+  buildChristmasCenterpiece(marketBatch, mats)
+  buildMarketBooths(marketBatch, mats)
+  buildCafes(marketBatch, mats)
+  buildCulturalWing(marketBatch, mats)
   marketBatch.finish(125)
 
   return (p: Pos) => {

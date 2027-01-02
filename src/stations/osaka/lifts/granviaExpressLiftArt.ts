@@ -4,6 +4,7 @@ import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { oscFloorVisibility, oscRetailPbr, OscSignAtlas } from '../districts/oscSharedArt.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
 import type { Ink } from '../signage/index.ts'
 import {
   GRANVIA_EXPRESS_CARS,
@@ -724,14 +725,15 @@ function build1fHall(
 
   // 5. Tactile Warning Pad & Ribbed Guide Strip at 1F Landing (-45.30, 0, 89.25).
   //    Elevated cleanly above southGate.ts liftLobby() marble tile top (y = 0.047) so zero z-fighting!
-  d.block(-45.3, 0.056, 89.25, 0.36, 0.014, 1.2, 0xe1aa30)
+  const tactile = jrPbr().tactilePbr
+  d.block(-45.3, 0.056, 89.25, 0.36, 0.014, 1.2, 0xe1aa30, tactile)
   for (let i = -2; i <= 2; i++) {
     for (let j = -6; j <= 6; j++) {
-      d.block(-45.3 + i * 0.068, 0.067, 89.25 + j * 0.084, 0.024, 0.008, 0.024, 0xffdd51)
+      d.block(-45.3 + i * 0.068, 0.067, 89.25 + j * 0.084, 0.024, 0.008, 0.024, 0xffdd51, tactile)
     }
   }
   for (const dz of [-0.11, -0.055, 0, 0.055, 0.11]) {
-    d.block(-46.13, 0.055, 89.25 + dz, 1.26, 0.012, 0.024, 0xf4bb42)
+    d.block(-46.13, 0.055, 89.25 + dz, 1.26, 0.012, 0.024, 0xf4bb42, tactile)
   }
 
   b.finish(95)
@@ -919,14 +921,15 @@ function build19fHall(
 
   // 4. Tactile Warning Pad & Ribbed Guide Strip at 19F Landing (-45.30, 76, 89.25)
   //    Elevated cleanly at y = +0.026 (strictly above decorative 19F stone floor inlays)
-  d.block(-45.3, 0.026, 89.25, 0.36, 0.014, 1.2, 0xe1aa30)
+  const tactile = jrPbr().tactilePbr
+  d.block(-45.3, 0.026, 89.25, 0.36, 0.014, 1.2, 0xe1aa30, tactile)
   for (let i = -2; i <= 2; i++) {
     for (let j = -6; j <= 6; j++) {
-      d.block(-45.3 + i * 0.068, 0.037, 89.25 + j * 0.084, 0.024, 0.008, 0.024, 0xffdd51)
+      d.block(-45.3 + i * 0.068, 0.037, 89.25 + j * 0.084, 0.024, 0.008, 0.024, 0xffdd51, tactile)
     }
   }
   for (const dz of [-0.11, -0.055, 0, 0.055, 0.11]) {
-    d.block(-46.13, 0.025, 89.25 + dz, 1.26, 0.012, 0.024, 0xf4bb42)
+    d.block(-46.13, 0.025, 89.25 + dz, 1.26, 0.012, 0.024, 0xf4bb42, tactile)
   }
 
   b.finish(105)

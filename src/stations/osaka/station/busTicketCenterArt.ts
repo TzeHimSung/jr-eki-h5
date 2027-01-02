@@ -1,8 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, contact, dark, glass, glow, label, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, canvas, contact, dark, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { context2D } from '../../../core/canvas.ts'
 import type { Pos } from '../../../core/world.ts'
-import { windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 import { clockText, localMinutes } from '../rail/rail.ts'
 import { signMaterial, umedaFaceMaterial } from '../signage/index.ts'
 import {
@@ -19,6 +18,9 @@ import {
   nextBusRuns,
 } from './busTicketCenterLayout.ts'
 import { jrCounter, jrDrinkMachine } from './jrEquipmentKit.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { automaticDoor } from './publicDoor.ts'
 import { servicePanel } from './serviceScreens.ts'
 
@@ -27,8 +29,8 @@ const halfPi = pi / 2
 const charcoal = 0x2a3038
 const busBlue = 0x0f5396
 const champagne = 0xb5a48a
-const warmStone = 0xe5e0d4
-const oak = 0xa97d50
+const warmStone = 0xf8f4ec
+const oak = 0xd8c2a6
 const ivory = 0xf2eee4
 
 function busDepartureBoard() {
@@ -176,17 +178,17 @@ function buildShell(b: Batch) {
   const doorR = busCenterNorthDoor.x + busCenterNorthDoor.width / 2
 
   // Interior warm limestone tile floor (strictly above gallery y=0) + dark entry walk-off mats
-  b.block((busCounterX + busEastWallX) / 2, 0.015, cz, busEastWallX - busCounterX, 0.014, D - 0.38, warmStone, solid)
+  b.block((busCounterX + busEastWallX) / 2, 0.015, cz, busEastWallX - busCounterX, 0.014, D - 0.38, warmStone, jrPbr().honedMarble)
   for (const dz of [-1, 1]) {
-    b.block(busCenterNorthDoor.x, 0.023, cz + dz * (D / 2 - 0.55), 2.18, 0.008, 0.86, 0x3b4046, solid)
+    b.block(busCenterNorthDoor.x, 0.023, cz + dz * (D / 2 - 0.55), 2.18, 0.008, 0.86, 0x7c828a, jrPbr().matteRubber)
   }
 
   // Interior acoustic white ceiling + pale oak slats + twin linear recessed warm LED coves
   const ceilW = busEastWallX - busCounterX - 0.06
   const ceilCx = (busCounterX + busEastWallX) / 2
-  b.block(ceilCx, 3.68, cz, ceilW, 0.08, D - 0.42, ivory, solid)
+  b.block(ceilCx, 3.68, cz, ceilW, 0.08, D - 0.42, ivory, archPlasterMat())
   for (let x = busCounterX + 0.35; x < busEastWallX - 0.25; x += 0.46) {
-    b.block(x, 3.59, cz, 0.065, 0.09, D - 0.56, oak, wood)
+    b.block(x, 3.59, cz, 0.065, 0.09, D - 0.56, oak, jrPbr().architecturalWood)
   }
   for (const lz of [-80.95, -78.75]) {
     b.block(ceilCx, 3.57, lz, ceilW - 0.5, 0.055, 0.16, charcoal, steel)
@@ -200,7 +202,7 @@ function buildShell(b: Batch) {
   b.block(x0 + 0.1, 3.59, cz, 0.2, 0.82, D - 0.42, charcoal, steel)
   b.block(x1 - 0.1, 3.59, cz, 0.2, 0.82, D - 0.42, charcoal, steel)
   b.block(cx, H + 0.01, cz, W + 0.08, 0.05, D + 0.08, champagne, steel)
-  b.block(cx, 3.92, cz, W - 0.44, 0.12, D - 0.44, 0x565c62, solid)
+  b.block(cx, 3.92, cz, W - 0.44, 0.12, D - 0.44, 0x565c62, jrPbr().paintedSteel)
 
   // Illuminated JR Highway Bus Ticket Center & Waiting Room signs on BOTH north (bus bays) & south (1F concourse)
   const mainSign = umedaFaceMaterial(
@@ -238,7 +240,7 @@ function buildShell(b: Batch) {
 
   // East solid end wall (warm stone inside, architectural stone + champagne pilasters + directional sign outside)
   const eastW = x1 - busEastWallX
-  b.block((busEastWallX + x1) / 2, 1.59, cz, eastW, 3.18, D - 0.04, 0xd8d3c7, solid)
+  b.block((busEastWallX + x1) / 2, 1.59, cz, eastW, 3.18, D - 0.04, 0xefeae0, jrPbr().honedMarble)
   b.block(x1 - 0.01, 0.14, cz, 0.04, 0.28, D - 0.04, charcoal, steel)
   for (const ez of [z0 + 0.18, z1 - 0.18]) {
     b.block(x1 + 0.01, 1.59, ez, 0.06, 3.18, 0.16, champagne, steel)
@@ -267,16 +269,16 @@ function buildShell(b: Batch) {
   for (const s of [-1, 1]) {
     const gz = s < 0 ? z0 + 0.15 : z1 - 0.15
     // Transom glass above automatic sliding door (door track top is y=2.521)
-    b.block(busCenterNorthDoor.x, 2.86, gz, busCenterNorthDoor.width, 0.62, 0.024, 0xc7e0e6, windowGlass)
+    b.block(busCenterNorthDoor.x, 2.86, gz, busCenterNorthDoor.width, 0.62, 0.024, ARCH_GLASS_COLOR, archGlass())
     b.block(busCenterNorthDoor.x, 2.55, gz, busCenterNorthDoor.width + 0.12, 0.06, 0.12, charcoal, steel)
     for (const [xa, xb] of wallRuns) {
       const span = xb - xa
       const mx = (xa + xb) / 2
       b.block(mx, 0.08, gz, span, 0.16, 0.12, charcoal, steel)
       b.block(mx, 3.14, gz, span, 0.08, 0.12, charcoal, steel)
-      b.block(mx, 1.63, gz, span - 0.04, 2.94, 0.024, 0xc7e0e6, windowGlass)
+      b.block(mx, 1.63, gz, span - 0.04, 2.94, 0.024, ARCH_GLASS_COLOR, archGlass())
       // Subtle blue safety decal band at eye/waist height
-      b.block(mx, 1.06, gz, span - 0.08, 0.042, 0.032, busBlue, solid)
+      b.block(mx, 1.06, gz, span - 0.08, 0.042, 0.032, busBlue, jrPbr().paintedSteel)
       const bays = Math.max(1, Math.round(span / 1.68))
       for (let i = 0; i <= bays; i++) {
         const mxPos = xa + (i / bays) * span
@@ -293,7 +295,7 @@ function buildTicketOffice(b: Batch) {
   const officeW = busCounterX - x0
 
   // West solid wall, office interior floor/ceiling, warm back wall & soft light
-  b.block(x0 + 0.12, 1.59, cz, 0.24, 3.18, D - 0.04, 0xd8d3c7, solid)
+  b.block(x0 + 0.12, 1.59, cz, 0.24, 3.18, D - 0.04, 0xefeae0, jrPbr().honedMarble)
   b.block(x0 + 0.01, 0.14, cz, 0.04, 0.28, D - 0.04, charcoal, steel)
   for (const ez of [z0 + 0.18, z1 - 0.18]) {
     b.block(x0 - 0.01, 1.59, ez, 0.06, 3.18, 0.16, champagne, steel)
@@ -314,12 +316,12 @@ function buildTicketOffice(b: Batch) {
   b.wall(x0 - 0.016, 2.52, cz, 3.1, 0.62, -halfPi, westSign)
 
   // Office floor, rear cabinet wall & overhead fluorescent strip visible behind counter glass
-  b.block((x0 + 0.24 + busCounterX) / 2, 0.015, cz, officeW - 0.28, 0.014, D - 0.36, 0x7a7f84, solid)
-  b.block((x0 + 0.24 + busCounterX) / 2, 3.46, cz, officeW - 0.28, 0.08, D - 0.36, ivory, solid)
+  b.block((x0 + 0.24 + busCounterX) / 2, 0.015, cz, officeW - 0.28, 0.014, D - 0.36, 0xd4d9de, jrPbr().flamedGranite)
+  b.block((x0 + 0.24 + busCounterX) / 2, 3.46, cz, officeW - 0.28, 0.08, D - 0.36, ivory, archPlasterMat())
   b.block((x0 + 0.24 + busCounterX) / 2, 3.39, cz, officeW - 0.8, 0.03, 0.38, 0xfff8e6, glow)
   // Rear office credenza & lockers along x0+0.48
   b.block(x0 + 0.56, 0.95, cz, 0.56, 1.88, D - 0.72, 0xced3d6, steel)
-  b.block(x0 + 0.86, 1.15, cz, 0.04, 1.48, D - 1.1, 0xe8edf0, solid)
+  b.block(x0 + 0.86, 1.15, cz, 0.04, 1.48, D - 1.1, 0xe8edf0, jrPbr().paintedSteel)
   b.block(x0 + 0.887, 1.74, cz, 0.042, 0.437, 1.894, champagne, steel)
   b.wall(x0 + 0.911, 1.74, cz, 1.85, 0.398, halfPi,
     signMaterial('jr-bus-office-plaque', 1.85, 0.398, (c, w, h) => {
@@ -337,7 +339,7 @@ function buildTicketOffice(b: Batch) {
     const wz = s < 0 ? z0 + 0.1 : z1 - 0.1
     const mx = (x0 + busCounterX) / 2
     b.block(mx, 0.54, wz, officeW, 1.08, 0.18, 0x454d54, steel)
-    b.block(mx, 2.12, wz, officeW - 0.24, 2.08, 0.028, 0x99b8c4, windowGlass)
+    b.block(mx, 2.12, wz, officeW - 0.24, 2.08, 0.028, ARCH_GLASS_COLOR, archGlass())
     b.block(mx, 1.1, wz, officeW, 0.06, 0.19, champagne, steel)
     b.block(mx, 3.14, wz, officeW, 0.08, 0.19, charcoal, steel)
     for (let i = 0; i <= 2; i++) {
@@ -346,9 +348,9 @@ function buildTicketOffice(b: Batch) {
   }
 
   // East-facing 3-window staffed JR Highway Bus ticket counter (facing +X at x = busCounterX)
-  b.block(busCounterX - 0.35, 0.43, cz, 0.62, 0.86, D - 0.4, 0xd6d4cd, solid)
+  b.block(busCounterX - 0.35, 0.43, cz, 0.62, 0.86, D - 0.4, 0xefece4, jrPbr().honedMarble)
   b.block(busCounterX - 0.036, 0.1, cz, 0.05, 0.18, D - 0.42, charcoal, steel)
-  b.block(busCounterX - 0.36, 0.84, cz, 0.68, 0.03, D - 0.42, oak, wood)
+  b.block(busCounterX - 0.36, 0.84, cz, 0.68, 0.03, D - 0.42, oak, jrPbr().architecturalWood)
   const windows = [-1.1, 0, 1.1]
   const glassX = busCounterX - 0.195
   jrCounter(b, { x: busCounterX - 0.004, y: 0.913, z: cz, yaw: halfPi, w: D - 0.38, d: 0.72,
@@ -356,7 +358,7 @@ function buildTicketOffice(b: Batch) {
   for (const [idx, u] of windows.entries()) {
     const wz = cz - u
     // Open band below the pane for passing tickets over the recessed tray.
-    b.block(glassX, 1.603, wz, 0.024, 1.114, 1.026, 0xcbe3ea, windowGlass)
+    b.block(glassX, 1.603, wz, 0.024, 1.114, 1.026, ARCH_GLASS_COLOR, archGlass())
     b.block(glassX + 0.014, 1.38, wz, 0.028, 0.152, 0.152, steelGray, steel)
     b.wall(glassX + 0.016, 2.022, wz, 0.36, 0.22, halfPi, windowNumberPlaque(idx + 1))
   }
@@ -365,7 +367,7 @@ function buildTicketOffice(b: Batch) {
     b.block(glassX, 1.54, mz, 0.08, 1.28, 0.07, champagne, steel)
   }
   // Upper fascia wall above counter (y∈[2.16, 3.62]) + backlit counter header
-  b.block(busCounterX - 0.1, 2.9, cz, 0.2, 1.48, D - 0.4, 0xdedad0, solid)
+  b.block(busCounterX - 0.1, 2.9, cz, 0.2, 1.48, D - 0.4, 0xdedad0, archPlasterMat())
   b.block(busCounterX - 0.02, 2.18, cz, 0.12, 0.05, D - 0.42, warm, glow)
   b.wall(busCounterX + 0.012, 2.34, cz, 3.6, 0.38, halfPi, counterWindowHeader())
 }
@@ -397,8 +399,8 @@ function buildLoungeAndMachines(b: Batch, depBoardMat: T.Material) {
     const bw = bench.x1 - bench.x0
     const backOffset = facingSouth ? -0.22 : 0.22
     // Sculpted oak seat deck + backrest
-    b.block(bx, 0.435, bz, bw - 0.06, 0.065, 0.48, oak, wood)
-    b.block(bx, 0.72, bz + backOffset, bw - 0.06, 0.36, 0.055, oak, wood)
+    b.block(bx, 0.435, bz, bw - 0.06, 0.065, 0.48, oak, jrPbr().architecturalWood)
+    b.block(bx, 0.72, bz + backOffset, bw - 0.06, 0.36, 0.055, oak, jrPbr().architecturalWood)
     // Recessed charcoal steel underframe & legs (clear of calves/shoes)
     b.block(bx, 0.36, bz + backOffset * 0.35, bw - 0.36, 0.075, 0.26, charcoal, steel)
     for (const lx of [bench.x0 + 0.32, bx, bench.x1 - 0.32]) {
@@ -424,7 +426,7 @@ function buildLoungeAndMachines(b: Batch, depBoardMat: T.Material) {
     b.block(busMachineFrontX + 0.015, 1.32, mz, 0.02, 0.34, 0.44, dark, steel)
     servicePanel(b, 'busTicket', busMachineFrontX - 0.002, 1.32, mz, 0.36, 0.275, -halfPi)
     // IC card pad & ticket dispenser recess
-    b.block(busMachineFrontX - 0.006, 1.0, mz + 0.18, 0.03, 0.13, 0.14, 0x164f8a, solid)
+    b.block(busMachineFrontX - 0.006, 1.0, mz + 0.18, 0.03, 0.13, 0.14, 0x164f8a, jrPbr().paintedSteel)
     b.block(busMachineFrontX + 0.01, 0.76, mz, 0.04, 0.16, 0.38, 0x20262c, steel)
     b.block(machX, 0.08, mz, 0.68, 0.16, 0.74, charcoal, steel)
     contact(b, machX, 0.024, mz, 0.92, 0.96)
@@ -436,7 +438,7 @@ function buildLoungeAndMachines(b: Batch, depBoardMat: T.Material) {
   // Compact timetable & highway bus brochure rack at south-east corner
   b.block(-99.96, 0.72, -78.1, 0.34, 1.4, 0.42, charcoal, steel)
   for (const py of [0.58, 0.86, 1.14]) {
-    b.block(-100.12, py, -78.1, 0.05, 0.2, 0.34, 0xf2f0e6, solid)
+    b.block(-100.12, py, -78.1, 0.05, 0.2, 0.34, 0xf2f0e6, archPlasterMat())
   }
 }
 

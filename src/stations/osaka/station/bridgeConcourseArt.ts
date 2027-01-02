@@ -1,5 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, label, onResetArt, random, steel, steelGray, warm } from '../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../core/canvas.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import type { Pos } from '../../../core/world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
@@ -44,97 +48,117 @@ const silver = 0xc5cbce
 const bronze = 0x3b3532
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.64,
-  metalness: 0.06,
-  emissive: 0x3b362f,
-  emissiveIntensity: 0.24,
-})
-
-const clearGlass = new T.MeshStandardMaterial({
-  userData: { glazing: true },
-  color: 0x9ac0ce,
-  transparent: true,
-  opacity: 0.14,
-  depthWrite: false,
-  metalness: 0.42,
-  roughness: 0.14,
-})
+let cachedSlattedSoffit: T.MeshStandardMaterial | null = null
+let cachedSlattedTex: T.CanvasTexture[] = []
 
 function slattedSoffitMaterial() {
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#f2f1ec'
-    c.fillRect(0, 0, 512, 512)
-    // Fine parallel white aluminum acoustic slats with crisp subtle shadow grooves
-    for (let x = 0; x < 512; x += 16) {
-      c.fillStyle = '#c9ccd0'
-      c.fillRect(x, 0, 2, 512)
-      c.fillStyle = '#ffffff'
-      c.fillRect(x + 2, 0, 2, 512)
+  if (cachedSlattedSoffit) return cachedSlattedSoffit
+  const size = 256
+  const meters = 1.6
+  const rng = random(3049)
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+
+    for (let y = 0; y < size; y++) {
+      const v = (y + 0.5) / size
+      const crossSeam = Math.max(0, 1 - Math.abs(v * 2 - Math.round(v * 2)) / 0.016)
+      for (let x = 0; x < size; x++) {
+        const u = (x + 0.5) / size
+        const i = y * size + x
+        const k = i * 4
+        // 16 fine parallel architectural aluminum acoustic slats per 1.6 m (100 mm pitch)
+        const slatPhase = (u * 16) % 1
+        const groove = Math.max(0, 1 - Math.min(slatPhase, 1 - slatPhase) / 0.095)
+        const bevel = Math.max(0, 1 - Math.abs(slatPhase - 0.14) / 0.08) * 0.35
+        const brush = (rng() - 0.5) * 4.5
+        const tone = 242 + brush + 5 * bevel - 56 * groove - 28 * crossSeam
+        rgb[k] = Math.max(0, Math.min(255, tone))
+        rgb[k + 1] = Math.max(0, Math.min(255, tone - 0.5))
+        rgb[k + 2] = Math.max(0, Math.min(255, tone - 3))
+        height[i] = 0.25 * bevel - 2.4 * groove - 1.1 * crossSeam
+        const ao = 1 - 0.42 * groove - 0.18 * crossSeam
+        const rough = 0.84 + 0.14 * groove + 0.08 * crossSeam
+        packed[k] = Math.max(0, Math.min(255, 255 * ao))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
     }
-    for (let y = 0; y < 512; y += 128) {
-      c.fillStyle = '#b7babf'
-      c.fillRect(0, y, 512, 2)
+
+    const slope = size / (2000 * meters)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+  cachedSlattedTex = [map, normalMap, arm]
+  cachedSlattedSoffit = new T.MeshStandardMaterial({
+    name: '3F Bridge slatted aluminum soffit',
     map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
     roughness: 0.42,
-    metalness: 0.22,
-    emissive: 0x383a3e,
-    emissiveIntensity: 0.26,
+    metalness: 0.24,
+    side: T.FrontSide,
   })
+  applyInstancedWorldUv(cachedSlattedSoffit, meters, true)
+  return cachedSlattedSoffit
 }
 
-function marbleMaterial() {
-  const rng = random(3042)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#ece9e1'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 42; i++) {
-      c.strokeStyle = i % 3 === 0 ? '#cbc5b866' : '#dcd7cc55'
-      c.lineWidth = 1 + rng() * 3.5
-      c.beginPath()
-      const y0 = rng() * 512
-      c.moveTo(0, y0)
-      c.bezierCurveTo(160, y0 + (rng() - 0.5) * 90, 340, y0 + (rng() - 0.5) * 90, 512, y0 + (rng() - 0.5) * 60)
-      c.stroke()
-    }
-    for (let y = 0; y < 512; y += 128) {
-      c.fillStyle = '#aba69c'
-      c.fillRect(0, y, 512, 2)
-    }
-    for (let x = 0; x < 512; x += 256) {
-      c.fillStyle = '#aba69c'
-      c.fillRect(x, 0, 2, 512)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.36, metalness: 0.08, emissive: 0x34322d, emissiveIntensity: 0.22 })
-}
-
-function speckledGraniteMaterial() {
-  const rng = random(7585)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#7c7b78'
-    c.fillRect(0, 0, 512, 512)
-    for (let i = 0; i < 42000; i++) {
-      const k = i % 4
-      c.fillStyle = k === 0 ? '#2b2c2e77' : k === 1 ? '#d8d6cf66' : k === 2 ? '#50525566' : '#a8a6a066'
-      c.fillRect(rng() * 512, rng() * 512, 1 + rng() * 2.6, 1 + rng() * 2.2)
-    }
-    for (let y = 0; y < 512; y += 128) {
-      c.fillStyle = '#38393c'
-      c.fillRect(0, y, 512, 2.5)
-    }
-    for (let x = 0; x < 512; x += 256) {
-      c.fillStyle = '#38393c'
-      c.fillRect(x, 0, 2.5, 512)
-    }
-  })
-  return new T.MeshStandardMaterial({ map, roughness: 0.54, metalness: 0.08, emissive: 0x262626, emissiveIntensity: 0.2 })
-}
+onResetArt(() => {
+  for (const t of cachedSlattedTex) {
+    t.dispose()
+    releaseDrawingSurface(t.source.data)
+  }
+  cachedSlattedTex = []
+  if (cachedSlattedSoffit) {
+    cachedSlattedSoffit.map = null
+    cachedSlattedSoffit.normalMap = null
+    cachedSlattedSoffit.roughnessMap = null
+    cachedSlattedSoffit.aoMap = null
+    cachedSlattedSoffit.metalnessMap = null
+    cachedSlattedSoffit.dispose()
+    cachedSlattedSoffit = null
+  }
+})
 
 // ── 1. 3F Bridge Gate Paid Concourse Ceiling (x∈[6.15, 34.35], z∈[-59.0, 46.2]) ──
 function paidCeiling(b: Batch) {
@@ -202,8 +226,8 @@ function paidCeiling(b: Batch) {
   }
 
   // Clean vertical transition bulkhead between ovalSoffit (y=16.847) and the bright east ceiling (y=17.14)
-  b.block(19.0, 17.0, -50.2, 0.14, 0.34, 17.6, 0xe4e1d8, stoneMat)
-  b.block(15.0, 17.0, -41.4, 8.0, 0.34, 0.14, 0xe4e1d8, stoneMat)
+  b.block(19.0, 17.0, -50.2, 0.14, 0.34, 17.6, 0xe4e1d8, archPlasterMat())
+  b.block(15.0, 17.0, -41.4, 8.0, 0.34, 0.14, 0xe4e1d8, archPlasterMat())
 
   // Exterior standing-seam zinc roof cap above x∈[18.5, 34.4] so 5F Toki-no-Hiroba east overlook sees a finished roof
   b.block(26.45, 17.32, -6.4, 15.9, 0.16, 105.3, 0x9aa2a8, steel)
@@ -226,7 +250,7 @@ function paidColumns(b: Batch) {
     // Charcoal architectural lower-mid wrap (y=12.18..14.62)
     b.block(x, 13.4, z, w, 2.44, d, charcoal, steel)
     // Cream stone upper cladding rising flush into the y=17.14 slatted ceiling
-    b.block(x, 15.88, z, w, h - 2.62, d, creamStone, stoneMat)
+    b.block(x, 15.88, z, w, h - 2.62, d, 0xf4f0e8, jrPbr().honedMarble)
     // Subtle dark panel reveal seams on the stone upper
     for (const sy of [14.64, 15.48, 16.32, 17.06]) {
       b.block(x, sy, z, w + 0.025, 0.024, d + 0.025, 0x5c5c59, steel)
@@ -279,7 +303,7 @@ function paidColumns(b: Batch) {
 
   // Clad the existing x=6 steel perimeter posts clear of the Bridge Gate with slim cream stone covers
   for (const z of [-32, -24, -16, 16, 24, 32, 40]) {
-    b.block(6, 14.56, z, 0.36, 5.12, 0.44, creamStone, stoneMat)
+    b.block(6, 14.56, z, 0.36, 5.12, 0.44, 0xf4f0e8, jrPbr().honedMarble)
     b.block(6, 12.14, z, 0.39, 0.28, 0.47, darkFrame, steel)
   }
 }
@@ -418,7 +442,7 @@ function paidIcocaAndAed(b: Batch) {
     const { x, y, z, w, d, h } = booth
     const frontX = x + w / 2 // faces East (+X) into the paid concourse
     // Sky-blue ICOCA surround enclosure
-    b.block(x, y + h / 2, z, w - 0.06, h, d, 0x8cd4f0, stoneMat)
+    b.block(x, y + h / 2, z, w - 0.06, h, d, 0x8cd4f0, jrPbr().paintedSteel)
     b.block(x, y + 0.1, z, w, 0.2, d + 0.02, 0x2c343d, steel)
     b.block(x, y + h + 0.04, z, w + 0.04, 0.08, d + 0.04, 0x28384a, steel)
     // Upper continuous sky-blue ICOCA banner across the full booth face
@@ -432,7 +456,7 @@ function paidIcocaAndAed(b: Batch) {
 
     for (const {z:mz} of terminals) {
       b.block(frontX - 0.13, y + 1.16, mz, 0.26, 1.16, 0.98, 0x1c3d6e, steel)
-      b.block(frontX - 0.11, y + 1.68, mz, 0.28, 0.16, 1.0, 0xf2c822, solid)
+      b.block(frontX - 0.11, y + 1.68, mz, 0.28, 0.16, 1.0, 0xf2c822, jrPbr().paintedSteel)
       servicePanel(b,charge?'charge':'fare',frontX+0.029,y+1.32,mz,0.58,0.42,pi/2)
       b.block(frontX + 0.05, y + 0.96, mz, 0.08, 0.1, 0.68, silver, steel)
       b.block(frontX + 0.025, y + 1.08, mz + 0.381, 0.02, 0.16, 0.18, 0x26313b, steel)
@@ -452,7 +476,7 @@ function paidIcocaAndAed(b: Batch) {
         const pz = z + s * 2.02
         b.block(frontX - 0.01, y + 1.36, pz, 0.06, 1.48, 0.96, 0x1c3f6e, steel)
         b.wall(frontX+.026,y+1.36,pz,.82,1.338,pi/2,instructions(s>0))
-        b.block(frontX+.038,y+1.36,pz,.011,1.344,.824,0xe2f0eb,clearGlass)
+        b.block(frontX+.038,y+1.36,pz,.011,1.344,.824,ARCH_GLASS_COLOR,archGlass())
       }
     }
   }
@@ -462,8 +486,8 @@ function paidIcocaAndAed(b: Batch) {
 function curicoAndBenches(b: Batch) {
   for(const {bank,yaw,bottles,publicBay} of bridgeDrinks){
     if(publicBay) {
-      b.block(bank.x+0.36,13.39,bank.z,0.123,2.741,bank.d,0xdfd8cb,stoneMat)
-      b.block(bank.x,14.352,bank.z,bank.w,0.342,bank.d,0xe6e0d4,stoneMat)
+      b.block(bank.x+0.36,13.39,bank.z,0.123,2.741,bank.d,0xefeae0,jrPbr().honedMarble)
+      b.block(bank.x,14.352,bank.z,bank.w,0.342,bank.d,0xf4f0e7,jrPbr().honedMarble)
       b.block(bank.x-0.435,14.19,bank.z,0.051,0.034,bank.d-0.07,0xfff3ca,glow)
       jrRecycling(b, { x: bank.x, y: bank.y, z: bank.z + 1.224, yaw, w: 0.594, h: 1.052, d: 0.724 })
     }
@@ -481,8 +505,8 @@ function curicoAndBenches(b: Batch) {
     // The white window seats on the public side are a separate finish.
     const seatColor = 0xf0eee8, backColor = 0xe5e3dc
     const signX = bench.face === 'east' ? 1 : -1
-    b.block(bench.x, bench.y + 0.43, bench.z, bench.w - 0.1, 0.075, bench.d - 0.1, seatColor)
-    b.block(bench.x - signX * (bench.w / 2 - 0.11), bench.y + 0.71, bench.z, 0.075, 0.38, bench.d - 0.1, backColor)
+    b.block(bench.x, bench.y + 0.43, bench.z, bench.w - 0.1, 0.075, bench.d - 0.1, seatColor, jrPbr().paintedSteel)
+    b.block(bench.x - signX * (bench.w / 2 - 0.11), bench.y + 0.71, bench.z, 0.075, 0.38, bench.d - 0.1, backColor, jrPbr().paintedSteel)
     for (const dz of [-bench.d * 0.38, 0, bench.d * 0.38]) {
       b.block(bench.x, bench.y + 0.21, bench.z + dz, bench.w - 0.18, 0.42, 0.075, darkFrame, steel)
     }
@@ -503,7 +527,7 @@ function bridgeWindows(b: Batch) {
     if (width < 0.09) return
     const cz=(z0+z1)/2, cy=(top+base)/2
     const n = Math.max(1,Math.round(width/2.42))
-    b.block(x,cy,cz,0.04,top-base,width,0x9ac0ce,clearGlass)
+    b.block(x,cy,cz,0.04,top-base,width,ARCH_GLASS_COLOR,archGlass())
     for (const y of [base+0.034,13.18,15.62,top-0.039]) {
       if (y>=base) b.block(x,y,cz,0.093,0.069,width, silver,steel)
     }
@@ -879,10 +903,10 @@ function nsBridgeDetails(b: Batch) {
   // South under-escalator white enclosure + embedded touchscreen kiosk + dual LCDs + recycling unit
   const uk = bridgeSouthUnderKiosk
   const faceX = uk.x + uk.w / 2 // -2.90, facing East (+X) into the bridge walkway
-  b.block(uk.x, uk.y + uk.h / 2, uk.z, uk.w - 0.06, uk.h, uk.d, 0xefede7, stoneMat)
+  b.block(uk.x, uk.y + uk.h / 2, uk.z, uk.w - 0.06, uk.h, uk.d, 0xefede7, archPlasterMat())
   b.block(uk.x, uk.y + 0.1, uk.z, uk.w, 0.2, uk.d + 0.04, darkFrame, steel)
   // Smooth protruding curved white canopy fascia above the kiosk bay (3f_ns_bridge_south_corridor_02.webp)
-  b.block(uk.x + 0.12, uk.y + uk.h - 0.18, uk.z, uk.w + 0.18, 0.36, uk.d + 0.12, 0xf6f5f0, stoneMat)
+  b.block(uk.x + 0.12, uk.y + uk.h - 0.18, uk.z, uk.w + 0.18, 0.36, uk.d + 0.12, 0xf6f5f0, archPlasterMat())
   b.block(faceX + 0.12, uk.y + uk.h - 0.38, uk.z, 0.06, 0.036, uk.d - 0.16, 0xfff2d6, glow)
 
   // Dual stacked wall-mounted info LCD screens (z = 43.1)
@@ -897,24 +921,24 @@ function nsBridgeDetails(b: Batch) {
   b.block(faceX + 0.02, 12.68, 45.85, 0.18, 1.08, 1.18, 0x5c6268, steel)
   for (const [idx, col] of [0xd9483b, 0x2c82c9, 0x3b9b5e].entries()) {
     const rz = 45.48 + idx * 0.37
-    b.block(faceX + 0.12, 13.02, rz, 0.02, 0.16, 0.28, col, solid)
+    b.block(faceX + 0.12, 13.02, rz, 0.02, 0.16, 0.28, col, jrPbr().paintedSteel)
     b.block(faceX + 0.12, 12.76, rz, 0.02, 0.18, 0.24, 0x181c20, steel)
   }
 
   // Start beyond the service window, not in front of the map.
-  const marble = marbleMaterial()
+  const marble = jrPbr().honedMarble
   // Stop marble cleanly around the recessed vending bay (z∈[38.3, 42.1])
   for (const [z0, z1] of [
     [bridgeLine.z + bridgeLine.endV, 38.3],
     [42.1, 45.2],
   ]) {
-    b.block(5.68, 13.68, (z0 + z1) / 2, 0.18, 3.36, z1 - z0, 0xedeae2, marble)
+    b.block(5.68, 13.68, (z0 + z1) / 2, 0.18, 3.36, z1 - z0, 0xf6f3ec, marble)
     b.block(5.66, 12.1, (z0 + z1) / 2, 0.22, 0.2, z1 - z0, darkFrame, steel)
     b.block(5.64, 15.32, (z0 + z1) / 2, 0.24, 0.09, z1 - z0, darkFrame, steel)
     b.block(5.58, 15.24, (z0 + z1) / 2, 0.04, 0.036, z1 - z0 - 0.2, 0xfff0d4, glow)
   }
   // Marble lintel above the recessed vending bay
-  b.block(5.62, 14.74, 40.2, 0.3, 1.24, 3.84, 0xedeae2, marble)
+  b.block(5.62, 14.74, 40.2, 0.3, 1.24, 3.84, 0xf6f3ec, marble)
 
   // 3 backlit B0 marble-framed posters along the east south wall
   const posterSpecs = [
@@ -1054,9 +1078,9 @@ function northWest3fPortals(b: Batch) {
     [-69.1, -68.2],
     [-65.7, -64.8],
   ]) {
-    b.block(lx + 0.02, 13.29, (z0 + z1) / 2, 0.025, 2.58, z1 - z0, 0x7ea4b4, clearGlass)
+    b.block(lx + 0.02, 13.29, (z0 + z1) / 2, 0.025, 2.58, z1 - z0, ARCH_GLASS_COLOR, archGlass())
   }
-  b.block(lx + 0.02, 15.67, lz, 0.025, 1.06, lw - 0.42, 0x7ea4b4, clearGlass)
+  b.block(lx + 0.02, 15.67, lz, 0.025, 1.06, lw - 0.42, ARCH_GLASS_COLOR, archGlass())
   for (const mz of [-68.2, -65.7]) {
     b.block(lx + 0.04, 14.1, mz, 0.06, 4.2, 0.075, 0x16171a, steel)
   }
@@ -1081,7 +1105,7 @@ function northWest3fPortals(b: Batch) {
   const cx = -26.02
   const cz = -64.3
   b.block(cx, 14.26, cz, 0.44, 4.52, 0.46, 0xf5ecd4, glow)
-  b.block(cx + 0.04, 14.26, cz, 0.42, 4.54, 0.5, 0xdfe4d8, clearGlass)
+  b.block(cx + 0.04, 14.26, cz, 0.42, 4.54, 0.5, 0xe4e8e6, archGlass())
   for (const py of [12.75, 13.85, 14.95, 16.05]) {
     b.block(cx, py, cz, 0.48, 0.028, 0.52, 0x7e7b74, steel)
     for (const s of sides) {
@@ -1096,7 +1120,7 @@ function northWest3fPortals(b: Batch) {
   for (const s of sides) {
     b.block(lx, 14.26, oz + s * (ow / 2 - 0.1), 0.16, lh, 0.2, bronze, steel)
   }
-  b.block(lx + 0.02, 14.1, oz, 0.025, 4.2, ow - 0.42, 0x6f8b99, clearGlass)
+  b.block(lx + 0.02, 14.1, oz, 0.025, 4.2, ow - 0.42, ARCH_GLASS_COLOR, archGlass())
   for (const mz of [-62.75, -61.6, -60.45]) {
     b.block(lx + 0.04, 14.1, mz, 0.07, 4.2, 0.08, 0x262426, steel)
   }
@@ -1127,14 +1151,14 @@ export function officeTowerBay(b: Batch, x: number, z: number) {
   const frame = 0x2d2928
   b.block(x, 15.69, z + 0.06, 4.8, 1.82, 0.14, frame, steel)
   b.wall(x, 15.18, z + 0.15, 3.8, 0.56, 0, officeTowerSign())
-  b.block(x, 13.39, z, 2.84, 2.78, 0.024, 0xb49e84, stoneMat)
+  b.block(x, 13.39, z, 2.84, 2.78, 0.024, 0xc8b298, jrPbr().honedMarble)
   b.block(x, 14.617, z + 0.028, 2.8, 0.032, 0.026, 0xffe9bb, glow)
   b.block(x, 12.044, z + 0.06, 2.84, 0.088, 0.148, bronze, steel)
   b.block(x, 13.432, z + 0.112, 0.066, 2.7, 0.063, charcoal, steel)
   for (const s of sides) {
     b.block(x + s * 1.91, 13.39, z + 0.06, 0.98, 2.78, 0.14, frame, steel)
     b.block(x + s * 1.414, 13.432, z + 0.109, 0.048, 2.7, 0.063, silver, steel)
-    b.block(x + s * 0.72, 13.432, z + 0.109, 1.398, 2.7, 0.019, 0xacc4c8, clearGlass)
+    b.block(x + s * 0.72, 13.432, z + 0.109, 1.398, 2.7, 0.019, ARCH_GLASS_COLOR, archGlass())
     b.block(x + s * 0.714, 13.167, z + 0.124, 1.35, 0.042, 0.008, 0xc8cfcb, steel)
     for (const u of [0.48, 0.94]) b.block(x + s * u, 13.39, z + 0.019, 0.018, 2.77, 0.013, bronze, steel)
   }
@@ -1411,7 +1435,7 @@ function floorDistinctionBadges(b: Batch) {
     // Orient glass badge screen transversely along X (faces North/South, rot=0 & pi) so
     // travelers approaching escalators along the N-S corridor see the circular floor badge head-on.
     if (!onExistingRail) {
-      b.block(x, y + 0.54, z, 0.68, 1.06, 0.045, 0x98bcc9, clearGlass)
+      b.block(x, y + 0.54, z, 0.68, 1.06, 0.045, ARCH_GLASS_COLOR, archGlass())
       b.block(x, y + 1.08, z, 0.72, 0.052, 0.068, silver, steel)
       for (const s of sides) {
         b.block(x + s * 0.34, y + 0.54, z, 0.052, 1.08, 0.068, silver, steel)
@@ -1435,7 +1459,7 @@ function floorDistinctionBadges(b: Batch) {
     [4.15, -54.05],
   ]) {
     // Keep slim E/W glass side fin strictly within non-walkable flank zone + transverse front plate
-    b.block(x, 12.54, z, 0.045, 1.06, 0.62, 0x98bcc9, clearGlass)
+    b.block(x, 12.54, z, 0.045, 1.06, 0.62, ARCH_GLASS_COLOR, archGlass())
     b.block(x, 13.08, z, 0.065, 0.05, 0.66, silver, steel)
     b.wall(x + 0.04, 12.64, z, 0.48, 0.48, pi / 2, jrNavyBadge)
     b.wall(x - 0.04, 12.64, z, 0.48, 0.48, -pi / 2, jrNavyBadge)
@@ -1501,7 +1525,11 @@ function southBridgeSoffit(b: Batch) {
 }
 
 // ── 11. South Gate 3F Transfer Landing (Ribbed Silver Soffit, Granite Pillar, Granvia Wall Box) ──
-const silverRibbed = ribbedMetal('South Gate 3F silver soffit', ['#b9bec2', '#cfd4d7', '#a8aeb3'], 10)
+const silverRibbed = applyInstancedWorldUv(
+  ribbedMetal('South Gate 3F silver soffit', ['#b9bec2', '#cfd4d7', '#a8aeb3'], 10),
+  2.0,
+  true,
+)
 function southGateTransitionLanding(b: Batch) {
   // Ribbed silver metal soffit + paired recessed circular downlights (3f_southgate_landing_northbound_05.webp)
   const soffitY = 10.76 // 0.15 m below generic 10.912 2F South Gate ceiling -> zero z-fighting
@@ -1534,8 +1562,7 @@ function southGateTransitionLanding(b: Batch) {
 
   // Speckled grey granite directory pillar (← 連絡橋・連絡橋口エレベーター pointing to Lift I)
   const p = southGateDirectoryPillar
-  const graniteMat = speckledGraniteMaterial()
-  b.block(p.x, p.y + p.h / 2, p.z, p.w, p.h, p.d, 0xd4d2cc, graniteMat)
+  b.block(p.x, p.y + p.h / 2, p.z, p.w, p.h, p.d, 0xf2f0ea, jrPbr().flamedGranite)
   b.block(p.x, p.y + 0.1, p.z, p.w + 0.04, 0.2, p.d + 0.04, darkFrame, steel)
   b.block(p.x, p.y + p.h - 0.06, p.z, p.w + 0.08, 0.12, p.d + 0.08, 0x62676d, steel)
 

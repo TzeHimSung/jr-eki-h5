@@ -3,7 +3,6 @@ import {
   Batch,
   canvas,
   contact,
-  glass,
   glow,
   label,
   steel,
@@ -27,6 +26,10 @@ import {
   umedaFaceMaterial,
   umedaHangingSign,
 } from '../../signage/index.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addPlenumBulkhead, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 
 const maroon = 0x5c1727,
   ivory = 0xe2ddcf
@@ -133,9 +136,13 @@ function gateLine(
       ceilingY: y + 5.45,
     })
   }
+  const pbr = oscRetailPbr()
+  const { paintedSteel } = jrPbr()
+  const plasterMat = archPlasterMat()
+  const counterGlass = archGlass()
   for (const s of [-1, 1]) {
     const x = 18.52 * s
-    b.block(x, y + 1.88, z, 9.84, 3.76, 1.33, 0xc5bfb1)
+    b.block(x, y + 1.88, z, 9.84, 3.76, 1.33, 0xe6dfd3, pbr.champagneLimestone)
     b.block(x, y + 0.91, z + d * 0.81, 9.63, 1.8, 0.32, 0x988970, steel)
     front(
       x,
@@ -161,22 +168,22 @@ function gateLine(
       for (let j = -3; j <= 3; j++) {
         const u = x + j * 1.29
         b.block(u, y + 1.03, z + d * 1.04, 1.16, 1.88, 0.33, 0xd6d9d8, steel)
-        b.block(u, y + 1.49, z + d * 1.22, 0.87, 0.66, 0.095, 0x181819)
+        b.block(u, y + 1.49, z + d * 1.22, 0.87, 0.66, 0.095, 0x181819, paintedSteel)
         b.block(u, y + 1.49, z + d * 1.28, 0.72, 0.53, 0.045, 0x94dfec, glow)
-        for (let i = 0; i < 3; i++) b.block(u, y + 1.6 - i * 0.13, z + d * 1.31, 0.55, 0.058, 0.025, 0x305275)
-        b.block(u, y + 0.93, z + d * 1.3, 0.97, 0.1, 0.22, 0x2b2929)
+        for (let i = 0; i < 3; i++) b.block(u, y + 1.6 - i * 0.13, z + d * 1.31, 0.55, 0.058, 0.025, 0x305275, paintedSteel)
+        b.block(u, y + 0.93, z + d * 1.3, 0.97, 0.1, 0.22, 0x2b2929, paintedSteel)
         b.block(u - 0.2, y + 0.78, z + d * 1.25, 0.42, 0.065, 0.12, 0x85dc97, glow)
       }
     } else {
-      b.block(x, y + 1.57, z + d * 1.12, 8.77, 1.62, 0.17, 0x354753)
-      b.block(x, y + 0.93, z + d * 1.37, 9.05, 0.12, 0.65, ivory)
+      b.block(x, y + 1.57, z + d * 1.12, 8.77, 1.62, 0.17, 0x354753, plasterMat)
+      b.block(x, y + 0.93, z + d * 1.37, 9.05, 0.12, 0.65, 0xf2ebe0, pbr.champagneLimestone)
       for (let i = -2; i <= 2; i++) {
         b.block(x + i * 1.72, y + 1.61, z + d * 1.31, 0.085, 1.44, 0.11, steelGray, steel)
-        b.block(x + i * 1.72 + 0.41, y + 1.19, z + d * 1.29, 0.62, 0.4, 0.12, 0x22262a)
+        b.block(x + i * 1.72 + 0.41, y + 1.19, z + d * 1.29, 0.62, 0.4, 0.12, 0x22262a, paintedSteel)
       }
-      b.block(x, y + 1.69, z + d * 1.33, 8.72, 1.36, 0.04, 0xbae2ef, glass)
+      b.block(x, y + 1.69, z + d * 1.33, 8.72, 1.36, 0.04, ARCH_GLASS_COLOR, counterGlass)
     }
-    b.block(s * 31, y + 2.2, z, 15.6, 4.4, 0.5, ivory)
+    b.block(s * 31, y + 2.2, z, 15.6, 4.4, 0.5, 0xf0eae0, plasterMat)
     for (let i = 0; i < 3; i++) {
       const x = s * (26 + i * 4.68)
       front(x, 2.3, 0.29, 4.47, 1.5, schedule[i].m)
@@ -222,7 +229,7 @@ function headhouse(b: Batch) {
     }
     for (const s of [-1, 1]) {
       b.block(x + s * 0.828, 13.4, z + 0.044, 0.832, 1.53, 0.14, 0x152023, steel)
-      b.block(x + s * 0.828, 13.47, z + 0.123, 0.733, 1.27, 0.015, 0x77a2b0, glass)
+      b.block(x + s * 0.828, 13.47, z + 0.123, 0.733, 1.27, 0.015, ARCH_GLASS_COLOR, archGlass())
       b.block(x + s * 0.887, 12.26, z + 0.105, 0.46, 0.166, 0.077, 0xed5b51, glow)
       b.dot(x + s * 0.85, 14.58, z + 0.084, 0.19, 0.19, 0.094, warm, glow)
     }
@@ -304,13 +311,15 @@ function headhouse(b: Batch) {
       rods: 2,
     })
   }
-  b.block(0, 11.78, -69.2, 87, 0.41, 13, 0xab9d8d)
+  const canopyPlaster = archPlasterMat()
+  const canopySteel = jrPbr().paintedSteel
+  b.block(0, 11.78, -69.2, 87, 0.41, 13, 0xb8aa9a, jrPbr().honedMarble)
   for (let i = -4; i <= 4; i++) {
     for (let j = 0; j < 15; j++) {
       const x = i * 9.4,
         z = -72 - j * 7.6
-      b.block(x, 17.31, z, 9.39, 0.36, 7.59, ivory)
-      b.block(x, 16.99, z, 9.44, 0.45, 0.28, steelGray)
+      b.block(x, 17.31, z, 9.39, 0.36, 7.59, 0xf0eae0, canopyPlaster)
+      b.block(x, 16.99, z, 9.44, 0.45, 0.28, steelGray, canopySteel)
       b.block(x, 16.78, z, 0.37, 0.12, 7.1, warm, glow)
       if (j % 3 === 1) b.block(x + 3.91, 14.44, z, 0.33, 5.02, 0.42, steelGray, steel)
     }
@@ -449,9 +458,10 @@ function directoryMapMaterial() {
 }
 
 function terminalCores(b: Batch, c: Batch, n: Batch) {
-  const stone = 0xdfd5c5
-  const plinth = 0x4b1d27
-  const bronze = 0x85685a
+  const pbr = oscRetailPbr()
+  const { flamedGranite, paintedSteel } = jrPbr()
+  const stone = 0xf4eee4
+  const plinth = 0x6b2c3a
   const lockerBody = 0x2b3036
   const lockerDoor = 0x777d84
   const lockerAlt = 0x676d74
@@ -479,10 +489,10 @@ function terminalCores(b: Batch, c: Batch, n: Batch) {
     const cz = (z0 + z1) * 0.5
     const w = x1 - x0
     const d = z1 - z0
-    // Stacked non-overlapping strata: plinth (0..0.28), stone body (0.282..4.598), maroon frieze (4.60..5.22).
-    batch.block(cx, y + 0.14, cz, w, 0.28, d, plinth)
-    batch.block(cx, y + 2.44, cz, w, 4.316, d, stone)
-    batch.block(cx, y + 4.91, cz, w, 0.62, d, maroon)
+    // Stacked non-overlapping PBR strata: granite plinth (0..0.28), limestone body (0.282..4.598), maroon painted steel frieze (4.60..5.22).
+    batch.block(cx, y + 0.14, cz, w, 0.28, d, plinth, flamedGranite)
+    batch.block(cx, y + 2.44, cz, w, 4.316, d, stone, pbr.champagneLimestone)
+    batch.block(cx, y + 4.91, cz, w, 0.62, d, maroon, paintedSteel)
     const addXWall = (edgeX: number, dir: -1 | 1, opt: boolean | readonly Span[]) => {
       const px = edgeX + dir * 0.02
       batch.block(px, y + 4.585, cz, 0.036, 0.055, d - 0.08, 0xffeac2, glow)
@@ -490,7 +500,7 @@ function terminalCores(b: Batch, c: Batch, n: Batch) {
       for (let i = 0; i <= count; i++) {
         const z = z0 + 0.12 + ((d - 0.24) * i) / count
         if (i > 0 && i < count && blocked(z, opt)) continue
-        batch.block(px, y + 2.44, z, 0.036, 4.28, 0.16, bronze, steel)
+        batch.block(px, y + 2.44, z, 0.036, 4.28, 0.16, 0xffffff, pbr.brushedBronze)
       }
     }
     const addZWall = (edgeZ: number, dir: -1 | 1, opt: boolean | readonly Span[]) => {
@@ -500,7 +510,7 @@ function terminalCores(b: Batch, c: Batch, n: Batch) {
       for (let i = 0; i <= count; i++) {
         const x = x0 + 0.12 + ((w - 0.24) * i) / count
         if (i > 0 && i < count && blocked(x, opt)) continue
-        batch.block(x, y + 2.44, pz, 0.16, 4.28, 0.036, bronze, steel)
+        batch.block(x, y + 2.44, pz, 0.16, 4.28, 0.036, 0xffffff, pbr.brushedBronze)
       }
     }
     if (sides.west) addXWall(x0, -1, sides.west)
@@ -653,15 +663,17 @@ export function hankyuTerminal(
   gateLine(n, hkGates[2], '茶屋町口改札口', 'Chayamachi Gate', panels)
   headhouse(u)
   terminalCores(b, c, n)
+  const pbr = oscRetailPbr()
+  const plasterMat = archPlasterMat()
   for (const [floor, batch, rows] of [
     [0, b, [-20, -41, -64, -84, -137]],
     [6, c, [-48, -73, -94]],
   ] as const)
     for (const x of [-13.4, 13.4])
       for (const z of rows) {
-        batch.block(x, floor + 2.8, z, 1, 5.61, 1, 0xd4c9ba)
+        batch.block(x, floor + 2.8, z, 1, 5.61, 1, 0xf2eae0, pbr.travertine)
         for (const y of [0.12, 0.78, 2.24, 4.66])
-          batch.block(x, floor + y, z, 1.034, 0.061, 1.034, 0x85685a, steel)
+          batch.block(x, floor + y, z, 1.034, 0.061, 1.034, 0xffffff, pbr.brushedBronze)
         for (const side of [-1, 1])
           batch.block(x + side * 0.515, floor + 2.81, z, 0.048, 2.24, 0.17, warm, glow)
         contact(batch, x, floor, z, 2.51, 2.51)
@@ -779,22 +791,92 @@ export function hankyuTerminal(
       arrow: 'up',
     },
   })
-  for (const [y, batch, x0, x1, z0, z1] of [
-    [0, b, -48, 51, -150, 1],
-    [6, c, -49, 49, -106, 2],
-    [12, u, -44, 43, -63, -8],
-    [0, n, -47, 38, -252, -173],
-    [6, n, -43, 37, -209, -173],
-  ] as const) {
+  // Exact stairwell / escalator well cutouts per terminal floor zone (replacing the oversized 11.6 m cutout gap!)
+  type WellBox = readonly [x0: number, x1: number, z0: number, z1: number]
+  const subtractWells = (tile: WellBox, wells: readonly WellBox[]): WellBox[] => {
+    let pieces: WellBox[] = [tile]
+    for (const [wx0, wx1, wz0, wz1] of wells) {
+      const next: WellBox[] = []
+      for (const [tx0, tx1, tz0, tz1] of pieces) {
+        if (tx1 <= wx0 || tx0 >= wx1 || tz1 <= wz0 || tz0 >= wz1) {
+          next.push([tx0, tx1, tz0, tz1])
+          continue
+        }
+        if (tx0 < wx0) next.push([tx0, wx0, tz0, tz1])
+        if (tx1 > wx1) next.push([wx1, tx1, tz0, tz1])
+        const ix0 = Math.max(tx0, wx0)
+        const ix1 = Math.min(tx1, wx1)
+        if (tz0 < wz0) next.push([ix0, ix1, tz0, wz0])
+        if (tz1 > wz1) next.push([ix0, ix1, wz1, tz1])
+      }
+      pieces = next
+    }
+    return pieces.filter(([x0, x1, z0, z1]) => x1 - x0 > 0.08 && z1 - z0 > 0.08)
+  }
+
+  const floorSpecs: readonly [
+    y: number,
+    batch: Batch,
+    x0: number,
+    x1: number,
+    z0: number,
+    z1: number,
+    wells: readonly WellBox[],
+    openEdgesZ: readonly number[],
+  ][] = [
+    [
+      0,
+      b,
+      -48,
+      51,
+      -150,
+      1,
+      [
+        [-22.15, -15.85, -20.15, -7.85],
+        [11.85, 18.15, -20.15, -7.85],
+      ],
+      [-150],
+    ],
+    [
+      6,
+      c,
+      -49,
+      49,
+      -106,
+      2,
+      [
+        [-21.94, -16.06, -41.15, -28.85],
+        [12.06, 17.94, -41.15, -28.85],
+      ],
+      [-106],
+    ],
+    [12, u, -44, 43, -63, -8, [], []],
+    [
+      0,
+      n,
+      -47,
+      38,
+      -252,
+      -173,
+      [
+        [-30.0, -26.0, -207.15, -194.85],
+        [20.03, 25.97, -207.15, -194.85],
+      ],
+      [-252, -173],
+    ],
+    [6, n, -43, 37, -209, -173, [], [-209, -173]],
+  ]
+
+  for (const [y, batch, x0, x1, z0, z1, wells, openEdgesZ] of floorSpecs) {
     for (let i = x0 + 2; i < x1; i += 4) {
       for (let j = z0 + 2; j < z1; j += 4) {
-        const escalator =
-          (y === 0 &&
-            ((j > -26 && j < -4 && (Math.abs(i + 19) < 5.8 || Math.abs(i - 15) < 5.8)) ||
-              (j < -188 && j > -211 && (Math.abs(i + 28) < 4.3 || Math.abs(i - 23) < 5.8)))) ||
-          (y === 6 && j > -44 && j < -24 && (Math.abs(i + 19) < 5.5 || Math.abs(i - 15) < 5.5))
-        if (escalator) continue
-        batch.block(i, y + 5.45, j, 3.988, 0.15, 3.988, ivory)
+        const tile: WellBox = [i - 1.994, i + 1.994, j - 1.994, j + 1.994]
+        const pieces = subtractWells(tile, wells)
+        const full = pieces.length === 1 && pieces[0][1] - pieces[0][0] > 3.9 && pieces[0][3] - pieces[0][2] > 3.9
+        for (const [px0, px1, pz0, pz1] of pieces) {
+          batch.block((px0 + px1) / 2, y + 5.45, (pz0 + pz1) / 2, px1 - px0, 0.15, pz1 - pz0, 0xf2ede2, plasterMat)
+        }
+        if (!full) continue
         batch.block(i, y + 5.365, j, 0.039, 0.055, 3.96, 0x959698, steel)
         batch.block(i, y + 5.36, j, 3.95, 0.042, 0.046, 0x959698, steel)
         if ((i - x0 + 2) % 8 === 0) {
@@ -804,6 +886,39 @@ export function hankyuTerminal(
           for (const off of [-0.91, 0.91])
             batch.dot(i + off, y + 5.32, j + 0.94, 0.17, 0.05, 0.17, warm, glow, true)
       }
+    }
+    // Full-height interlayer stairwell / escalator well collars (y + 5.36 .. y + 5.996)
+    for (const [wx0, wx1, wz0, wz1] of wells) {
+      addWellCollar(batch, {
+        x0: wx0,
+        x1: wx1,
+        z0: wz0,
+        z1: wz1,
+        yLo: y + 5.36,
+        yHi: y + 5.996,
+        outset: 0.03,
+        thickness: 0.09,
+        wallColor: 0xebe4d8,
+        trimColor: maroon,
+        wallMaterial: plasterMat,
+        trimMaterial: pbr.darkCharcoalFrame,
+        trim: true,
+      })
+    }
+    // Perimeter ceiling-edge plenum bulkheads closing exposed 1F/2F open edge seams
+    for (const ez of openEdgesZ) {
+      addPlenumBulkhead(batch, {
+        x0,
+        z0: ez,
+        x1,
+        z1: ez,
+        yLo: y + 5.38,
+        yHi: y + 5.996,
+        thickness: 0.14,
+        color: 0xe6dfd3,
+        trimColor: maroon,
+        material: plasterMat,
+      })
     }
     for (const x of [-8, 8])
       for (const off of [-0.06, 0.06])

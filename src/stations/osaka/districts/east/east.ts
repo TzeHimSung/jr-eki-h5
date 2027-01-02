@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, solid, steel, steelGray, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, onResetArt, steel, steelGray, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import {
   arcade,
@@ -19,6 +19,10 @@ import { hankyuTerminal } from './hankyuTerminal.ts'
 import { printAtlas, Prints, storeSigns, type Lease } from '../interiors/retail-print.ts'
 import { showroom } from '../interiors/retail.ts'
 import { signMaterial, umedaFaceMaterial } from '../../signage/index.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { addPlenumBulkhead, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 // Actual shops by building and level (Hankyu Sanbangai and NU floor guides).
 // The order along the smaller shop bays is approximate, not an indoor survey.
@@ -103,9 +107,11 @@ const tenants = {
 function windows(ground: T.Group, central: T.Group, north: T.Group, shopping: T.Group) {
   const sheet = storeSigns(Object.values(tenants).flat())
   const labels = printAtlas(ground.parent!),
-    pane = glass.clone()
-  pane.opacity = 0.126
+    pane = archGlass().clone()
+  pane.color.set(ARCH_GLASS_COLOR)
+  pane.opacity = 0.14
   pane.side = T.FrontSide
+  onResetArt(() => pane.dispose())
   let seed = 615
   function row(
     root: T.Group,
@@ -152,18 +158,21 @@ function windows(ground: T.Group, central: T.Group, north: T.Group, shopping: T.
 function exterior(group: T.Group) {
   const b = new Batch(group)
   const tile = 0xd8cabc
+  const facadeGlass = archGlass()
+  const stoneMat = jrPbr().honedMarble
+  const plasterMat = archPlasterMat()
   for (const { x, z, width, side, j, opening, eastEntrance } of terminalBays) {
     const h = opening ? 6 : 0
-    b.block(x, (h + 17.77) / 2, z, 0.13, 17.77 - h, width - 0.04, 0x507887, glass)
-    if (!eastEntrance) b.block(x, 8.96, z - width / 2, 0.52, 17.91, 0.43, tile)
+    b.block(x, (h + 17.77) / 2, z, 0.13, 17.77 - h, width - 0.04, ARCH_GLASS_COLOR, facadeGlass)
+    if (!eastEntrance) b.block(x, 8.96, z - width / 2, 0.52, 17.91, 0.43, tile, stoneMat)
     for (const y of [5.65, 11.58, 17.58]) {
-      b.block(x, y, z, 0.81, 0.64, width, 0xd6c8ba)
+      b.block(x, y, z, 0.81, 0.64, width, 0xe8ddd0, stoneMat)
       b.block(x + side * 0.4, y + 0.25, z, 0.093, 0.16, width, 0x9b8171, steel)
       b.block(x + side * 0.45, y - 0.24, z, 0.063, 0.067, width, warm, glow)
       if (y < 6 && opening) continue
       for (const u of [-1, 0, 1])
         b.block(x + 0.1 * side, y - 3, z + (u * width) / 4, 0.12, 5.27, 0.061, 0x826858, steel)
-      if (y > 9) b.block(x - 0.33 * side, y - 3.47, z, 0.08, 3.99, width - 0.11, j % 3 ? 0x333238 : 0x76553f)
+      if (y > 9) b.block(x - 0.33 * side, y - 3.47, z, 0.08, 3.99, width - 0.11, j % 3 ? 0x333238 : 0x76553f, plasterMat)
     }
     if (j % 4 === 1 && !opening) {
       b.block(x + 0.34 * side, 2.37, z - width / 2, 0.29, 2, 0.26, 0x664533, steel)
@@ -191,11 +200,11 @@ function exterior(group: T.Group) {
       const u = (i + 0.5 - n / 2) * pitch
       part(u, 5.76, street ? 1.6 : 0.189, pitch, 0.74, street ? 1.58 : 0.389, 0xb19480)
       part(u, 5.33, street ? 2.25 : 0.339, pitch, 0.065, 0.117, warm, glow)
-      part(u, entry ? 14.9 : 12.19, 0, pitch - 0.006, entry ? 6.2 : 11.6, 0.17, 0x607485, glass)
+      part(u, entry ? 14.9 : 12.19, 0, pitch - 0.006, entry ? 6.2 : 11.6, 0.17, ARCH_GLASS_COLOR, facadeGlass)
       part(u, entry ? 14.9 : 12.22, 0.12, 0.176, entry ? 6.2 : 11.78, 0.29, 0xd6c6b2)
     }
   }
-  for (const { x, z } of terminalPosts) b.block(x, 8.6, z, 0.37, 17.2, 0.43, tile)
+  for (const { x, z } of terminalPosts) b.block(x, 8.6, z, 0.37, 17.2, 0.43, tile, stoneMat)
   b.block(0, 8.05, 0.53, 23.42, 2.53, 0.72, 0x441421)
   b.wall(
     0,
@@ -241,18 +250,45 @@ function exterior(group: T.Group) {
 function chayamachi(g: T.Group) {
   const b = new Batch(g)
   const copper = 0x9d5639
+  const pbr = oscRetailPbr()
+  const plasterMat = archPlasterMat()
   for (let i = 0; i < 15; i++) {
     const x = 1.73 + i * 3.47
-    // 1F Corridor Plaza coffered ceiling strictly within 1F->2F clearance (underside 5.08, top 5.42).
-    // 2F-6F copper-louver glazing wraps cleanly above in nuChayamachiArt.ts.
-    b.block(x, 5.25, -0.3, 3.46, 0.28, 13.06, 0x6b5d54)
-    b.block(x, 5.12, -0.26, 0.084, 0.12, 11.5, steelGray, steel)
+    // 1F Corridor Plaza coffered ceiling sealed continuously up to 2F floor slab (5.12..5.98),
+    // eliminating the 0.45 m plenum gap between 5.39 and 2F slab soffit 5.84!
+    b.block(x, 5.55, -0.3, 3.46, 0.86, 13.06, 0x6b5d54, plasterMat)
+    b.block(x, 5.1, -0.26, 0.084, 0.12, 11.5, steelGray, steel)
     for (const d of [-1, 1]) {
       b.block(x, 5.08, d * 4.5, 3.39, 0.064, 0.25, warm, glow)
     }
   }
+  // West entrance & east exit ceiling-to-canopy plenum header bulkheads closing the 1F passage throat
+  addPlenumBulkhead(b, {
+    x0: 1.56,
+    z0: -6.82,
+    x1: 1.56,
+    z1: 6.22,
+    yLo: 5.12,
+    yHi: 6.16,
+    thickness: 0.36,
+    color: 0x45342f,
+    trimColor: 0x2c2420,
+    material: pbr.darkCharcoalFrame,
+  })
+  addPlenumBulkhead(b, {
+    x0: 51.42,
+    z0: -6.82,
+    x1: 51.42,
+    z1: 6.22,
+    yLo: 5.12,
+    yHi: 5.98,
+    thickness: 0.16,
+    color: 0x45342f,
+    trimColor: 0x2c2420,
+    material: pbr.darkCharcoalFrame,
+  })
   for (const x of [7, 21, 36, 49]) {
-    b.pipe(x, 0, -5.8, x, 5.12, -5.8, 0.72, 0x9e9da2)
+    b.pipe(x, 0, -5.8, x, 5.12, -5.8, 0.72, 0xb8b6b4, jrPbr().honedMarble)
     contact(b, x, 0, -5.8, 1.65, 1.65)
   }
   for (const side of [-1, 1]) {
@@ -528,7 +564,7 @@ export function eastDistrict(scene: T.Scene) {
     parts.push({ g, x, z, low, high, range })
     return g
   }
-  const ground = part(hankyu, 'Hankyu BIGMAN', 0, -78, -1, 5.8, 144)
+  const ground = part(hankyu, 'Hankyu BIGMAN', 0, -78, -1, 7.2, 144)
   const central = part(hankyu, 'Hankyu 2F', 0, -54, 0.1, 13, 123)
   const top = part(hankyu, 'Hankyu 3F', 0, -55, 5.5, 23, 124)
   const north = part(hankyu, 'Hankyu Sanbangai North', -2, -210, -1, 12, 130)

@@ -1,9 +1,23 @@
 import * as T from 'three'
-import { Batch, contact, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
+import {
+  applyInstancedWorldUv,
+  Batch,
+  canvas,
+  contact,
+  glow,
+  label,
+  onResetArt,
+  random,
+  solid,
+  steel,
+  warm,
+} from '../../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { addWellCollar } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -75,16 +89,142 @@ const cyl12 = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const orb10 = new T.SphereGeometry(0.5, 10, 8)
 const cone12 = new T.ConeGeometry(0.5, 1, 12)
 
-// Track dynamically allocated ShapeGeometries for leak-free resetArt() cleanup
+// Track dynamically allocated ShapeGeometries & Nero Marquina marble PBR for leak-free resetArt() cleanup
 const ownedGeos: T.BufferGeometry[] = []
 function trackGeo<G extends T.BufferGeometry>(g: G): G {
   ownedGeos.push(g)
   return g
 }
 
+let cachedNeroMarble: T.MeshStandardMaterial | null = null
+let cachedNeroTextures: T.CanvasTexture[] = []
+
+function getNeroMarquinaMat(): T.MeshStandardMaterial {
+  if (cachedNeroMarble) return cachedNeroMarble
+  const size = 256
+  const rng = random(20261215)
+  const lattice = Float32Array.from({ length: size * size }, () => rng() - 0.5)
+  const pNoise = (u: number, v: number, nx: number, ny = nx) => {
+    const x = (u - Math.floor(u)) * nx
+    const y = (v - Math.floor(v)) * ny
+    const i = Math.floor(x)
+    const j = Math.floor(y)
+    const right = (i + 1) % nx
+    const below = ((j + 1) % ny) * size
+    const a = x - i
+    const b = y - j
+    const s = a * a * (3 - 2 * a)
+    const t = b * b * (3 - 2 * b)
+    return (
+      (lattice[j * size + i] * (1 - s) + lattice[j * size + right] * s) * (1 - t) +
+      (lattice[below + i] * (1 - s) + lattice[below + right] * s) * t
+    )
+  }
+  const seam = (x: number, w: number) => Math.max(0, 1 - Math.abs(x - Math.round(x)) / w)
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x
+        const k = i * 4
+        const u = (x + 0.5) / size
+        const v = (y + 0.5) / size
+        const grit = lattice[i]
+        const warp = pNoise(u, v, 3, 5) * 0.42 + pNoise(u, v, 9, 13) * 0.14
+        const majorVein = Math.pow(seam(u + 2 * v + warp, 0.032), 2.4)
+        const minorVein = Math.pow(seam(2 * u - v + warp * 1.4 + pNoise(u, v, 18, 26) * 0.08, 0.018), 3.0) * 0.55
+        const bevel = Math.max(seam(u * 2, 0.012), seam(v * 2, 0.012))
+        const cloud = pNoise(u, v, 6, 6) * 9 + grit * 4
+        const vein = Math.min(1, majorVein + minorVein)
+        const baseR = 23 + cloud * 0.6 + vein * 188 - bevel * 14
+        const baseG = 22 + cloud * 0.58 + vein * 182 - bevel * 14
+        const baseB = 22 + cloud * 0.55 + vein * 172 - bevel * 14
+        rgb[k] = Math.max(0, Math.min(255, baseR))
+        rgb[k + 1] = Math.max(0, Math.min(255, baseG))
+        rgb[k + 2] = Math.max(0, Math.min(255, baseB))
+        height[i] = 0.08 * grit - 0.18 * vein - 1.8 * bevel
+        const rough = Math.min(1, 0.94 + 0.12 * vein + 0.35 * bevel + 0.04 * grit)
+        packed[k] = Math.max(0, Math.min(255, 255 * (1 - 0.22 * bevel)))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
+    }
+    const slope = size / (2000 * 2.4)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
+    }
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+  cachedNeroTextures = [map, normalMap, arm]
+  cachedNeroMarble = new T.MeshStandardMaterial({
+    name: 'HEP NAVIO Polished Nero Marquina Marble',
+    map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness: 0.2,
+    metalness: 0.04,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(cachedNeroMarble, 2.4)
+  return cachedNeroMarble
+}
+
 onResetArt(() => {
   for (const g of ownedGeos) g.dispose()
   ownedGeos.length = 0
+  for (const t of cachedNeroTextures) {
+    t.dispose()
+    releaseDrawingSurface(t.source.data)
+  }
+  cachedNeroTextures = []
+  if (cachedNeroMarble) {
+    cachedNeroMarble.map = null
+    cachedNeroMarble.normalMap = null
+    cachedNeroMarble.roughnessMap = null
+    cachedNeroMarble.aoMap = null
+    cachedNeroMarble.metalnessMap = null
+    cachedNeroMarble.dispose()
+    cachedNeroMarble = null
+  }
 })
 
 // ============================================================================
@@ -476,12 +616,13 @@ function buildShellAndCeilings(
   shellBatch.block(0, 0.006, 0, 1, 1, 1, floorTint, floorMat, 0, -halfPi, 0, floorGeo)
 
   // B1F direct Whity North Mall 1 connector floor strip (disjoint v ∈ [-1.89, +8.05] -> zero overlap!)
+  const neroMarble = getNeroMarquinaMat()
   if (y === -6) {
     const cu = (NAVIO_B1_WHITY_LINK_UV.u0 + NAVIO_B1_WHITY_LINK_UV.u1) / 2
     const cw = NAVIO_B1_WHITY_LINK_UV.u1 - NAVIO_B1_WHITY_LINK_UV.u0
     shellBatch.block(cu, 0.006, 3.08, cw, 0.006, 9.94, 0xede7db, pbr.champagneLimestone)
-    // Dark marble + champagne bronze entry threshold runners along the Whity connector
-    shellBatch.block(cu, 0.012, 3.08, 3.2, 0.004, 9.4, 0x2d2a28, pbr.darkCharcoalFrame)
+    // Polished Nero Marquina black marble + champagne bronze entry threshold runners along the Whity connector
+    shellBatch.block(cu, 0.012, 3.08, 3.2, 0.004, 9.4, 0xffffff, neroMarble)
     for (const s of [-1.72, 1.72]) {
       shellBatch.block(cu + s, 0.012, 3.08, 0.14, 0.004, 9.4, 0xffffff, pbr.brushedBronze)
     }
@@ -496,17 +637,17 @@ function buildShellAndCeilings(
     addInlay(-22.4, -11.6, -29.2, -20.6, 0xf6e6ce, pbr.warmOak)
     addInlay(-35.4, -24.6, -28.0, -19.0, 0xf2e9dc, pbr.travertine)
   } else if (y === 0) {
-    // 1F Grand Entrance Atrium dark Nero Marquina marble carpet + bronze trim strips (non-overlapping!)
-    addInlay(-5.2, 5.2, -15.0, -2.5, 0x262422, pbr.darkCharcoalFrame)
+    // 1F Grand Entrance Atrium polished Nero Marquina marble carpet + bronze trim strips (non-overlapping!)
+    addInlay(-5.2, 5.2, -15.0, -2.5, 0xffffff, neroMarble)
     addInlay(-5.42, -5.22, -15.0, -2.5, 0xffffff, pbr.brushedBronze)
     addInlay(5.22, 5.42, -15.0, -2.5, 0xffffff, pbr.brushedBronze)
     addInlay(-5.42, 5.42, -15.22, -15.02, 0xffffff, pbr.brushedBronze)
     addInlay(-5.42, 5.42, -2.48, -2.28, 0xffffff, pbr.brushedBronze)
-    // STAGE 1 dark-stone showcase apron
-    addInlay(9.2, 18.2, -14.6, -8.8, 0x2d2824, pbr.darkCharcoalFrame)
+    // STAGE 1 polished Nero Marquina showcase apron
+    addInlay(9.2, 18.2, -14.6, -8.8, 0xffffff, neroMarble)
   } else if (y === 6) {
-    // 2F Luxury Atrium Overlook stone runway inlays
-    addInlay(-8.4, 8.4, -19.8, -16.4, 0x2b2724, pbr.darkCharcoalFrame)
+    // 2F Luxury Atrium Overlook polished Nero Marquina stone runway inlays
+    addInlay(-8.4, 8.4, -19.8, -16.4, 0xffffff, neroMarble)
     addInlay(-8.4, 8.4, -16.36, -16.18, 0xffffff, pbr.brushedBronze)
   } else if (y === 12) {
     // 3F JIMMY CHOO CAFÉ blush-ivory marble salon floor + bronze border
@@ -550,55 +691,65 @@ function buildShellAndCeilings(
   }
   shellBatch.finish(140, { castShadow: false })
 
-  // --- D. Non-Overlapping Escalator Well Plenum Liners (strictly <= spec.localTopY - 0.004!) ---
-  const linerY0 = ceilH + 0.004
-  const linerY1 = spec.localTopY - 0.004
-  const linerH = linerY1 - linerY0
-  if (linerH > 0.02) {
-    const linerMidY = (linerY0 + linerY1) / 2
-    const t = 0.06
-    const pad = 0.04
+  // --- D. Full-Height Interlayer Escalator Well Collars (eliminates nextFloorY - 0.55 truncation gap!) ---
+  const nextLocalY = y === -6 || y === 0 || y === 6 ? 6.0 : y === 12 || y === 15 ? 3.0 : undefined
+  if (nextLocalY !== undefined) {
+    const collarYLo = ceilH - 0.02
+    const collarYHi = nextLocalY - 0.004
     const linerMat = y === 18 ? pbr.brushedAluminum : pbr.champagneLimestone
-    const linerTint = y === 18 ? 0xdce0e6 : 0xece3d4
+    const linerTint = y === 18 ? 0xf0f2f6 : 0xf4ece0
     for (const well of depWells) {
-      const u0 = well.u0 - pad
-      const u1 = well.u1 + pad
-      const v0 = well.v0 - pad
-      const v1 = well.v1 + pad
-      const spanU = u1 - u0
-      const spanV = v1 - v0
-      const cu = (u0 + u1) / 2
-      const cv = (v0 + v1) / 2
-      // West & East liners span [v0, v1]; North & South span [u0 - t, u1 + t] -> ZERO corner overlap!
-      main.block(u0 - t / 2, linerMidY, cv, t, linerH, spanV, linerTint, linerMat)
-      main.block(u1 + t / 2, linerMidY, cv, t, linerH, spanV, linerTint, linerMat)
-      main.block(cu, linerMidY, v0 - t / 2, spanU + 2 * t, linerH, t, linerTint, linerMat)
-      main.block(cu, linerMidY, v1 + t / 2, spanU + 2 * t, linerH, t, linerTint, linerMat)
-      // Slim bronze trim collar flush below ceiling underside (on 3F/4F strictly >= 2.295 m!)
-      const trimH = 0.02
-      const trimY = ceilH - 0.014
-      main.block(u0 - t / 2, trimY, cv, t, trimH, spanV, 0xffffff, pbr.brushedBronze)
-      main.block(u1 + t / 2, trimY, cv, t, trimH, spanV, 0xffffff, pbr.brushedBronze)
-      main.block(cu, trimY, v0 - t / 2, spanU + 2 * t, trimH, t, 0xffffff, pbr.brushedBronze)
-      main.block(cu, trimY, v1 + t / 2, spanU + 2 * t, trimH, t, 0xffffff, pbr.brushedBronze)
+      addWellCollar(main, {
+        x0: well.u0,
+        x1: well.u1,
+        z0: well.v0,
+        z1: well.v1,
+        yLo: collarYLo,
+        yHi: collarYHi,
+        outset: 0.042,
+        thickness: 0.07,
+        wallColor: linerTint,
+        trimColor: 0xffffff,
+        wallMaterial: linerMat,
+        trimMaterial: pbr.brushedBronze,
+        trim: true,
+      })
     }
   }
 
-  // --- E. Open 3-Storey Entrance Atrium Rim Aprons (1F/2F) & Glass Balustrades (2F/3F) ---
+  // --- E. Open 3-Storey Entrance Atrium Rim Aprons (1F/2F), Glass Balustrades (2F/3F) & Sealed 3F Atrium Cap ---
   if (y === 0 || y === 6) {
-    // Champagne-bronze & travertine slab-edge fascia around the open 1F & 2F ceiling U-notch
-    const apronH = Math.max(0.06, linerY1 - linerY0)
-    const apronMidY = linerY0 + apronH / 2
+    // Full-height champagne-bronze & travertine slab-edge fascia around the open 1F & 2F ceiling U-notch
+    // extending seamlessly from ceilH - 0.02 all the way up to next floor slab (5.996 -> zero 0.58 m gap!)
+    const apronLo = ceilH - 0.015
+    const apronHi = 5.996
+    const trimH = 0.04
+    const bodyLo = apronLo + trimH + 0.002
+    const bodyHi = apronHi - trimH - 0.002
+    const bodyH = bodyHi - bodyLo
+    const bodyMidY = (bodyLo + bodyHi) / 2
     const { u0, u1, v0, v1 } = NAVIO_ATRIUM_VOID_UV
     const depthV = v1 - v0
     const spanU = u1 - u0
-    atriumEdge.block(u0 + 0.04, apronMidY, (v0 + v1) / 2, 0.08, apronH, depthV, 0xeae0d0, pbr.travertine)
-    atriumEdge.block(u1 - 0.04, apronMidY, (v0 + v1) / 2, 0.08, apronH, depthV, 0xeae0d0, pbr.travertine)
-    atriumEdge.block(0, apronMidY, v0 + 0.04, spanU - 0.16, apronH, 0.08, 0xeae0d0, pbr.travertine)
+    atriumEdge.block(u0 + 0.04, bodyMidY, (v0 + v1) / 2, 0.08, bodyH, depthV, 0xf2e9dc, pbr.travertine)
+    atriumEdge.block(u1 - 0.04, bodyMidY, (v0 + v1) / 2, 0.08, bodyH, depthV, 0xf2e9dc, pbr.travertine)
+    atriumEdge.block(0, bodyMidY, v0 + 0.04, spanU - 0.16, bodyH, 0.08, 0xf2e9dc, pbr.travertine)
+    for (const ty of [apronLo + trimH / 2, apronHi - trimH / 2]) {
+      atriumEdge.block(u0 + 0.04, ty, (v0 + v1) / 2, 0.092, trimH, depthV, 0xffffff, pbr.brushedBronze)
+      atriumEdge.block(u1 - 0.04, ty, (v0 + v1) / 2, 0.092, trimH, depthV, 0xffffff, pbr.brushedBronze)
+      atriumEdge.block(0, ty, v0 + 0.04, spanU - 0.16, trimH, 0.092, 0xffffff, pbr.brushedBronze)
+    }
     // Slim warm LED cove tucked cleanly along the atrium soffit edge
     atriumEdge.block(u0 + 0.09, ceilH - 0.04, (v0 + v1) / 2, 0.03, 0.03, depthV - 0.4, warm, glow)
     atriumEdge.block(u1 - 0.09, ceilH - 0.04, (v0 + v1) / 2, 0.03, 0.03, depthV - 0.4, warm, glow)
     atriumEdge.block(0, ceilH - 0.04, v0 + 0.09, spanU - 0.4, 0.03, 0.03, warm, glow)
+  }
+
+  if (y === 0) {
+    // Upper 1F atrium flank cheeks above the entrance portal (localY = 4.68..5.996) bridging v = -1.92..-0.02
+    for (const side of [-1, 1]) {
+      atriumEdge.block(side * 6.08, 5.338, -0.97, 0.14, 1.316, 1.9, 0x3b332e, pbr.darkCharcoalFrame)
+    }
   }
 
   if (y === 6 || y === 12) {
@@ -613,7 +764,7 @@ function buildShellAndCeilings(
       // Base bronze shoe (0.004..0.10)
       atriumEdge.block(cx, 0.052, cz, len, 0.096, 0.09, 0xffffff, pbr.brushedBronze, rot)
       // Clear tempered balustrade glass (0.104..1.076)
-      atriumEdge.block(cx, 0.59, cz, len - 0.04, 0.972, 0.032, 0xc8dee6, pbr.clearGlass, rot)
+      atriumEdge.block(cx, 0.59, cz, len - 0.04, 0.972, 0.032, 0xffffff, pbr.clearGlass, rot)
       // Champagne-bronze top handrail (1.080..1.140)
       atriumEdge.block(cx, 1.11, cz, len + 0.02, 0.06, 0.09, 0xffffff, pbr.brushedBronze, rot)
       const posts = Math.max(2, Math.round(len / 1.9))
@@ -627,14 +778,16 @@ function buildShellAndCeilings(
     addBalustrade(5.92, -15.72, 5.92, -1.96)
     addBalustrade(-5.86, -15.72, 5.86, -15.72)
 
-    // Slim bronze reveal cheeks bridging NW wall (v = -1.58) to hep.ts front glass mullions (v = -0.06)
+    // Full floor-to-floor bronze reveal cheeks bridging NW wall (v = -1.92) to hep.ts front glass mullions (v = -0.02)
+    const cheekH = y === 6 ? 5.992 : 2.992
     for (const side of [-1, 1]) {
-      atriumEdge.block(side * 6.08, ceilH / 2, -0.81, 0.14, ceilH - 0.04, 1.5, 0x3b332e, pbr.darkCharcoalFrame)
+      atriumEdge.block(side * 6.08, cheekH / 2 + 0.004, -0.97, 0.14, cheekH, 1.9, 0x3b332e, pbr.darkCharcoalFrame)
     }
   }
 
-  // 3F Sculpted Champagne-Bronze Chandelier Canopy inside the open 3F Atrium Void!
-  // Grounds hep.ts's 64 hanging vertical light rods (top y = 13.28) cleanly to the 3F ceiling (14.32).
+  // 3F Sculpted Champagne-Bronze Chandelier Canopy & Complete 3F Atrium Interlayer Seal!
+  // Grounds hep.ts's 64 hanging vertical light rods (top y = 13.28) cleanly to the 3F ceiling (14.32)
+  // and hermetically seals the front void (v ∈ [-1.90, +0.04]) & 3F->4F plenum (localY = 2.32..2.996).
   if (y === 12) {
     // Strictly inside the unwalkable atrium void u ∈ [-3.2, +3.2], v ∈ [-14.4, -5.6]
     atriumEdge.block(0, 1.35, -10.0, 5.6, 0.1, 8.6, 0x2a231e, pbr.darkCharcoalFrame)
@@ -646,6 +799,14 @@ function buildShellAndCeilings(
         atriumEdge.block(su, 1.85, sv, 0.06, 0.9, 0.06, 0xffffff, pbr.brushedBronze)
       }
     }
+    // 3F Front Atrium Cap Soffit bridging v = -1.90 (3F ceiling edge) cleanly to hep.ts glass wall v = +0.04
+    atriumEdge.block(0, ceilH + 0.05, -0.93, 12.14, 0.1, 1.94, 0xf4eee4, pbr.matteWhiteCeiling)
+    atriumEdge.block(0, ceilH - 0.012, -1.86, 12.04, 0.024, 0.08, 0xffffff, pbr.brushedBronze)
+    // 3F->4F Atrium Plenum Bulkhead sealing localY = 2.42..2.996 along v = -1.86 & front transom v = -0.02
+    atriumEdge.block(0, 2.71, -1.86, 12.14, 0.57, 0.12, 0x3b332e, pbr.darkCharcoalFrame)
+    // Front curtain header bulkhead meeting hep.ts 13.38 m glass portal transom cleanly (localY = 1.38..2.996)
+    atriumEdge.block(0, 2.188, -0.02, 12.14, 1.616, 0.12, 0x2c2521, pbr.darkCharcoalFrame)
+    atriumEdge.block(0, 1.395, -0.08, 12.04, 0.036, 0.04, 0xffffff, pbr.brushedBronze)
   }
 
   // --- F. Outer Perimeter Walls (Strictly OUTSIDE Floor Slab: inward = +0.20, depth = 0.24) ---
@@ -993,8 +1154,8 @@ function buildShop(
 
   // --- Special Bespoke Landmark Units ---
   if (s.style === 'stagePlinth') {
-    // 1F STAGE 1 luxury event plinth: stepped dark-marble podium + brushed-bronze feature arch + lit leather trunks!
-    main.block(cu, 0.14, cv, w, 0.28, d, 0x24201d, pbr.darkCharcoalFrame)
+    // 1F STAGE 1 luxury event plinth: stepped polished Nero Marquina podium + brushed-bronze feature arch + lit leather trunks!
+    main.block(cu, 0.14, cv, w, 0.28, d, 0xffffff, getNeroMarquinaMat())
     main.block(cu, 0.31, cv, w - 0.36, 0.06, d - 0.36, 0xffffff, pbr.brushedBronze)
     detail.block(cu, 0.35, cv, w - 0.48, 0.02, d - 0.48, warm, glow)
     main.block(cu, 0.46, cv, w - 0.64, 0.2, d - 0.64, 0x2e2824, pbr.travertine)
@@ -1123,7 +1284,7 @@ function buildShop(
       }
     } else {
       // Illuminated glass-and-bronze luxury accessory vitrines
-      detail.block(cu, 1.16, cv, w - 0.36, 0.44, d - 0.36, 0xd0e4ea, pbr.clearGlass)
+      detail.block(cu, 1.16, cv, w - 0.36, 0.44, d - 0.36, 0xffffff, pbr.clearGlass)
       detail.block(cu, 1.4, cv, w - 0.32, 0.036, d - 0.32, 0xffffff, pbr.brushedBronze)
       detail.block(cu, 0.96, cv, w - 0.46, 0.022, d - 0.46, warm, glow)
       const items = Math.max(3, Math.floor(w / 1.4))
@@ -1186,7 +1347,7 @@ function buildShop(
         const [wx, wz] = localPoint(cu, cv, rot, bu, halfDepth + 0.012)
         detail.block(wx, winBot + winH / 2, wz, bw, winH, 0.016, 0x26221e, pbr.darkCharcoalFrame, rot)
         const [gx, gz] = localPoint(cu, cv, rot, bu, halfDepth + 0.024)
-        detail.block(gx, winBot + winH / 2, gz, bw - 0.1, winH - 0.1, 0.012, 0xc8dce4, pbr.clearGlass, rot)
+        detail.block(gx, winBot + winH / 2, gz, bw - 0.1, winH - 0.1, 0.012, 0xffffff, pbr.clearGlass, rot)
         // Interior backlit top strip & stylized garment/fragrance silhouette blocks inside showcase
         const [ix, iz] = localPoint(cu, cv, rot, bu, halfDepth + 0.018)
         detail.block(ix, winTop - 0.08, iz, bw - 0.16, 0.028, 0.014, warm, glow, rot)
@@ -1243,7 +1404,7 @@ function buildCafeCounter(
   detail.block(cu, 0.96, frontV + frontD / 2 + 0.012, w - 0.3, 0.026, 0.018, warm, glow)
 
   // Glass pastry / tea caddy display showcase on bar top
-  detail.block(cu - w * 0.22, 1.24, frontV + 0.08, 1.5, 0.36, 0.52, 0xd4e6ee, pbr.clearGlass)
+  detail.block(cu - w * 0.22, 1.24, frontV + 0.08, 1.5, 0.36, 0.52, 0xffffff, pbr.clearGlass)
   detail.block(cu - w * 0.22, 1.43, frontV + 0.08, 1.54, 0.024, 0.54, 0xffffff, pbr.brushedBronze)
   // Espresso machine / British brass tea urns on bar top
   detail.block(cu + w * 0.22, 1.28, frontV - 0.06, 0.92, 0.44, 0.46, isJimmy ? 0xd8dce2 : 0xcfa45e, isJimmy ? pbr.brushedAluminum : pbr.brushedBronze)
@@ -1545,7 +1706,7 @@ export function hepNavioArt(scene: T.Scene): (p: Pos) => void {
         z0: NAVIO_WORLD_BOUNDS.z0,
         z1: NAVIO_WORLD_BOUNDS.z1,
         pad: y === -6 ? 80 : 68,
-        dy: 4.8,
+        dy: y === -6 ? 6.8 : 4.8,
         detailPad: 48,
         detailDy: 3.6,
       })

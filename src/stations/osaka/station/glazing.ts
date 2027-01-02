@@ -40,10 +40,10 @@ const coat: MeshStandardMaterial['onBeforeCompile'] = (shader) => {
     // Both vectors are in view space. Column 1 is world up, even when looking overhead.
     strip *= 1.0 - smoothstep(0.65, 0.95, abs(dot(normal, viewMatrix[1].xyz)));
     float sky = smoothstep(-.09, .58, band);
-    vec3 sheen = mix(vec3(.082,.138,.166),vec3(.41,.56,.65),sky);
+    vec3 sheen = mix(vec3(.11,.13,.14),vec3(.46,.50,.53),sky);
     float reflection = .13 + .53*fresnel + .115*sky;
     outgoingLight = mix(outgoingLight,sheen,mask*reflection);
-    outgoingLight += mask*(strip*vec3(.78,.72,.60) + bevel*vec3(.14,.29,.30));
+    outgoingLight += mask*(strip*vec3(.78,.72,.60) + bevel*vec3(.19,.21,.22));
     // Preserve the source opacity (including fades). A second layer at
     // grazing angles should not hide the interior or the opposite track.
     diffuseColor.a *= 1.0 + mask*(.88*fresnel + .47*bevel + .41*strip);

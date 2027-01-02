@@ -1,8 +1,11 @@
 import * as T from 'three'
 import { servicePanel } from './serviceScreens.ts'
 import { jrLockers } from './jrEquipmentKit.ts'
-import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, label, onResetArt, random, steel, steelGray, warm } from '../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { channelLetters } from './fasciaLetters.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import { rampPoint, rampSections, type Pos, type Ramp } from '../../../core/world.ts'
@@ -32,20 +35,125 @@ const bronze = 0x3b3532
 const silver = 0xc5cbce
 const amberLed = 0xffb85c
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.66,
-  metalness: 0.06,
-  emissive: 0x39342d,
-  emissiveIntensity: 0.24,
-})
 const liftDoorMat = new T.MeshStandardMaterial({
-  color: 0xc2c6c7,
+  color: 0xc8ccce,
   roughness: 0.28,
-  metalness: 0.72,
-  emissive: 0x26292c,
-  emissiveIntensity: 0.2,
+  metalness: 0.76,
+  side: T.FrontSide,
 })
 const disc = new T.CylinderGeometry(0.5, 0.5, 1, 14)
+
+let cachedSkyEave: T.MeshStandardMaterial | null = null
+let cachedSkyEaveTex: T.CanvasTexture[] = []
+
+function skyEaveSlatMat() {
+  if (cachedSkyEave) return cachedSkyEave
+  const size = 256
+  const meters = 1.4
+  const rng = random(866465)
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+
+    for (let y = 0; y < size; y++) {
+      const v = (y + 0.5) / size
+      // Fine parallel warm dark-grey aluminum slats running E-W along the corridor eaves
+      const slat = (v * 14) % 1
+      const groove = Math.max(0, 1 - Math.min(slat, 1 - slat) / 0.11)
+      const edge = Math.max(0, 1 - Math.abs(slat - 0.16) / 0.08) * 0.35
+      for (let x = 0; x < size; x++) {
+        const u = (x + 0.5) / size
+        const crossJoint = Math.max(0, 1 - Math.abs(u - Math.round(u)) / 0.012)
+        const i = y * size + x
+        const k = i * 4
+        const brush = (rng() - 0.5) * 6
+        const base = 96 + brush + 10 * edge - 44 * groove - 20 * crossJoint
+        rgb[k] = Math.max(0, Math.min(255, base + 3))
+        rgb[k + 1] = Math.max(0, Math.min(255, base + 1))
+        rgb[k + 2] = Math.max(0, Math.min(255, base - 2))
+        height[i] = 0.25 * edge - 2.6 * groove - 1.0 * crossJoint
+        const ao = 1 - 0.48 * groove - 0.18 * crossJoint
+        const rough = 0.82 + 0.16 * groove + 0.08 * crossJoint
+        packed[k] = Math.max(0, Math.min(255, 255 * ao))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
+    }
+
+    const slope = size / (2000 * meters)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
+    }
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+  cachedSkyEaveTex = [map, normalMap, arm]
+  cachedSkyEave = new T.MeshStandardMaterial({
+    name: 'North Gate 3F warm dark-grey slatted metal eave',
+    map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness: 0.38,
+    metalness: 0.56,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(cachedSkyEave, meters, true)
+  return cachedSkyEave
+}
+
+onResetArt(() => {
+  for (const t of cachedSkyEaveTex) {
+    t.dispose()
+    releaseDrawingSurface(t.source.data)
+  }
+  cachedSkyEaveTex = []
+  if (cachedSkyEave) {
+    cachedSkyEave.map = null
+    cachedSkyEave.normalMap = null
+    cachedSkyEave.roughnessMap = null
+    cachedSkyEave.aoMap = null
+    cachedSkyEave.metalnessMap = null
+    cachedSkyEave.dispose()
+    cachedSkyEave = null
+  }
+})
 
 // Exclude generic steel footbridge panels along the curved southeast bow where
 // this module renders the open-air clear glass balustrade from Pixta 86646598/99.
@@ -63,11 +171,11 @@ function glassBarrier(b: Batch, y: number, x0: number, z0: number, x1: number, z
   const cz = (z0 + z1) / 2
   if (fascia) {
     b.block(cx, y - 0.29, cz, len + 0.02, 0.58, 0.24, 0x5c666e, steel, yaw)
-    b.block(cx, y - 0.08, cz, len + 0.02, 0.14, 0.28, 0xdedad0, stoneMat, yaw)
+    b.block(cx, y - 0.08, cz, len + 0.02, 0.14, 0.28, 0xeae6dc, jrPbr().honedMarble, yaw)
     b.block(cx, y - 0.36, cz, len, 0.042, 0.29, warm, glow, yaw)
   }
   b.block(cx, y + 0.075, cz, len + 0.01, 0.15, 0.12, 0x5d6469, steel, yaw)
-  b.block(cx, y + 0.15 + (height - 0.2) / 2, cz, len - 0.02, height - 0.2, 0.048, 0x8eb4c2, glass, yaw)
+  b.block(cx, y + 0.15 + (height - 0.2) / 2, cz, len - 0.02, height - 0.2, 0.048, ARCH_GLASS_COLOR, archGlass(), yaw)
   b.block(cx, y + height - 0.025, cz, len + 0.03, 0.055, 0.086, silver, steel, yaw)
   if (height > 1.3) {
     b.block(cx, y + 0.94, cz, len + 0.01, 0.038, 0.072, silver, steel, yaw)
@@ -94,12 +202,12 @@ function dressOpenStair(b: Batch, r: Ramp, warmAmber: boolean) {
   }
   // Outer clear-glass infill panels & brushed stainless fascia stringers (Pixta 86646598/99).
   for (const s of sides) {
-    at(s * w, 0.54, l / 2, 0.044, 0.86, span - 0.04, 0x97bbc8, glass, true)
+    at(s * w, 0.54, l / 2, 0.044, 0.86, span - 0.04, ARCH_GLASS_COLOR, archGlass(), true)
     at(s * (w + 0.03), -0.18, l / 2, 0.085, 0.42, span + 0.14, 0x626b72, steel, true)
     at(s * (w + 0.05), -0.34, l / 2, 0.04, 0.06, span + 0.12, warmAmber ? amberLed : 0xffe6b8, glow, true)
   }
   // Clean painted underside soffit panel beneath the open-air flight.
-  at(0, -0.49, l / 2, 2 * w + 0.06, 0.06, span + 0.1, 0xc9c6bc, stoneMat, true)
+  at(0, -0.49, l / 2, 2 * w + 0.06, 0.06, span + 0.1, 0xc9c6bc, jrPbr().paintedSteel, true)
 }
 
 function pedestalSign(
@@ -143,13 +251,20 @@ function soffitOverhang(b: Batch, x0: number, x1: number, z0: number, z1: number
   const d = z1 - z0
   const cx = (x0 + x1) / 2
   const cz = (z0 + z1) / 2
-  b.block(cx, y, cz, w, 0.16, d, 0xddd8ce, stoneMat)
-  b.block(cx, y - 0.08, z1, w, 0.14, 0.16, bronze, steel)
+  const eaveMat = skyEaveSlatMat()
+  const { paintedSteel } = jrPbr()
+  // Warm dark-grey finely slatted metal canopy eaves (matching North Gate 3F outdoor sky corridor)
+  b.block(cx, y, cz, w, 0.16, d, 0xffffff, eaveMat)
+  b.block(cx, y - 0.08, z1, w, 0.14, 0.16, bronze, paintedSteel)
   const count = Math.max(2, Math.round(w / 4.6))
+  for (let i = 0; i <= count; i++) {
+    const rx = x0 + (i * w) / count
+    b.block(rx, y - 0.082, cz, 0.05, 0.022, d - 0.18, 0x3b3835, paintedSteel)
+  }
   for (let i = 0; i < count; i++) {
     const lx = x0 + ((i + 0.5) * w) / count
     for (const lz of d > 4.2 ? [z0 + d * 0.28, z0 + d * 0.72] : [cz]) {
-      b.block(lx, y - 0.09, lz, 0.24, 0.03, 0.24, 0x4b4642, steel, 0, 0, 0, disc)
+      b.block(lx, y - 0.09, lz, 0.24, 0.03, 0.24, 0x383532, paintedSteel, 0, 0, 0, disc)
       b.block(lx, y - 0.105, lz, 0.17, 0.018, 0.17, 0xfff3d8, glow, 0, 0, 0, disc)
     }
   }
@@ -186,9 +301,9 @@ function northFacadeWall(
     const sw = s1 - s0
     const sx = (s0 + s1) / 2
     b.block(sx, 12.18, z - 0.06, sw, 0.36, 0.14, bronze, steel)
-    b.block(sx, 13.5, z - 0.08, sw, 2.3, 0.12, limestone, stoneMat)
+    b.block(sx, 13.5, z - 0.08, sw, 2.3, 0.12, 0xebe6dc, jrPbr().honedMarble)
   }
-  b.block(cx, 14.65 + upperH / 2, z - 0.08, w, upperH, 0.12, warmStone, stoneMat)
+  b.block(cx, 14.65 + upperH / 2, z - 0.08, w, upperH, 0.12, 0xddd5c7, jrPbr().honedMarble)
   b.block(cx, topY - 0.22, z - 0.04, w - 0.2, 0.05, 0.08, 0xffeed2, glow)
   const bays = Math.max(1, Math.round(w / 5.4))
   const bayW = w / bays
@@ -196,9 +311,9 @@ function northFacadeWall(
     const px = x0 + bayW * i
     const hitsCut = activeCuts.some(([p0, p1]) => px > p0 - 0.12 && px < p1 + 0.12)
     if (hitsCut) {
-      b.block(px, 14.65 + upperH / 2, z - 0.02, 0.34, upperH, 0.18, 0xe2ddd2, stoneMat)
+      b.block(px, 14.65 + upperH / 2, z - 0.02, 0.34, upperH, 0.18, 0xf2ede4, jrPbr().honedMarble)
     } else {
-      b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xe2ddd2, stoneMat)
+      b.block(px, 12 + (topY - 12) / 2, z - 0.02, 0.34, topY - 12, 0.18, 0xf2ede4, jrPbr().honedMarble)
     }
   }
   const skipped = (bx: number, halfSpan: number) =>
@@ -268,8 +383,8 @@ function northFacadeWall(
       const frameH = Math.min(3.55, topY - 12.62)
       const frameCy = 12.42 + frameH / 2
       b.block(bx, frameCy, z - 0.004, winW, frameH, 0.06, bronze, steel)
-      b.block(bx, frameCy, z + 0.022, winW - 0.2, frameH - 0.22, 0.018, i % 2 === 0 ? 0x3b444c : 0x4b443e, stoneMat)
-      b.block(bx, frameCy, z + 0.036, winW - 0.18, frameH - 0.18, 0.016, 0x8bb2c0, glass)
+      b.block(bx, frameCy, z + 0.022, winW - 0.2, frameH - 0.22, 0.018, i % 2 === 0 ? 0x3b444c : 0x4b443e, jrPbr().paintedSteel)
+      b.block(bx, frameCy, z + 0.036, winW - 0.18, frameH - 0.18, 0.016, ARCH_GLASS_COLOR, archGlass())
       // Intermediate vertical mullions & transom bar
       const subs = Math.max(2, Math.round(winW / 1.45))
       for (let m = 1; m < subs; m++) {
@@ -314,9 +429,9 @@ function northFacadeWall(
       // Illuminated 3F retail display showcase window
       b.block(bx, 13.52, z - 0.005, winW, 2.16, 0.05, 0x3b3632, steel)
       b.block(bx, 13.52, z + 0.024, winW - 0.22, 1.94, 0.02, i % 4 === 0 ? 0xf3e2c6 : 0xe5decb, glow)
-      b.block(bx, 13.52, z + 0.04, winW - 0.18, 1.98, 0.016, 0x9ac0ce, glass)
+      b.block(bx, 13.52, z + 0.04, winW - 0.18, 1.98, 0.016, ARCH_GLASS_COLOR, archGlass())
       for (const h of [12.95, 13.55]) {
-        b.block(bx, h, z + 0.032, winW - 0.34, 0.045, 0.024, 0x6c5e50)
+        b.block(bx, h, z + 0.032, winW - 0.34, 0.045, 0.024, 0xcca886, jrPbr().architecturalWood)
       }
       for (const s of sides) {
         b.block(bx + s * (winW * 0.26), 13.52, z + 0.048, 0.04, 2.02, 0.03, bronze, steel)
@@ -324,8 +439,8 @@ function northFacadeWall(
     } else {
       // Architectural glass mullion bay separating retail showcases
       b.block(bx, 13.78, z - 0.004, winW, 2.86, 0.05, bronze, steel)
-      b.block(bx, 13.78, z + 0.026, winW - 0.18, 2.68, 0.018, 0x3a434a, stoneMat)
-      b.block(bx, 13.78, z + 0.038, winW - 0.16, 2.7, 0.014, 0x8bb0be, glass)
+      b.block(bx, 13.78, z + 0.026, winW - 0.18, 2.68, 0.018, 0x3a434a, jrPbr().paintedSteel)
+      b.block(bx, 13.78, z + 0.038, winW - 0.16, 2.7, 0.014, ARCH_GLASS_COLOR, archGlass())
       for (const s of [-0.25, 0, 0.25]) {
         b.block(bx + s * winW, 13.78, z + 0.048, 0.044, 2.74, 0.04, silver, steel)
       }
@@ -347,8 +462,8 @@ function oscInfoCounterArt(b: Batch) {
   // sleek white counter base, dark kick plinth, glass enclosure framing, glowing white fascia with
   // matte-black roof cap, 3 rear blue LCD displays, desktop brochures, and Prayer Room / AED / Wi-Fi signage.
   b.block(cx, y + 0.08, cz, w - 0.02, 0.16, d - 0.02, 0x25282e, steel)
-  b.block(cx, y + 0.56, cz, w - 0.08, 0.84, d - 0.08, 0xf3f2ed, stoneMat)
-  b.block(cx, y + 1.02, cz, w + 0.04, 0.08, d + 0.04, 0xebe8e0, stoneMat)
+  b.block(cx, y + 0.56, cz, w - 0.08, 0.84, d - 0.08, 0xf7f6f2, jrPbr().honedMarble)
+  b.block(cx, y + 1.02, cz, w + 0.04, 0.08, d + 0.04, 0xf2efe8, jrPbr().honedMarble)
   b.block(cx, y + 0.94, cz + halfD - 0.01, w - 0.18, 0.036, 0.04, 0xfff3d8, glow)
   // Dark service desk inset recess behind front glass counter
   b.block(cx, y + 1.54, cz - halfD + 0.1, w - 0.14, 1.08, 0.14, 0x2a2d33, steel)
@@ -358,9 +473,9 @@ function oscInfoCounterArt(b: Batch) {
     for (const sz of sides) {
       b.block(cx + sx * (halfW - 0.06), y + 1.58, cz + sz * (halfD - 0.06), 0.07, 1.12, 0.07, silver, steel)
     }
-    b.block(cx + sx * (halfW - 0.05), y + 1.56, cz, 0.032, 1.04, d - 0.18, 0x9ec2cf, glass)
+    b.block(cx + sx * (halfW - 0.05), y + 1.56, cz, 0.032, 1.04, d - 0.18, ARCH_GLASS_COLOR, archGlass())
     // Flanking glass wind-wings on the front counter corners (open central counter window)
-    b.block(cx + sx * (halfW - 0.52), y + 1.56, cz + halfD - 0.04, 0.86, 1.04, 0.032, 0xa8cad6, glass)
+    b.block(cx + sx * (halfW - 0.52), y + 1.56, cz + halfD - 0.04, 0.86, 1.04, 0.032, ARCH_GLASS_COLOR, archGlass())
     b.block(cx + sx * (halfW - 0.96), y + 1.58, cz + halfD - 0.05, 0.05, 1.08, 0.06, silver, steel)
   }
 
@@ -472,7 +587,7 @@ function oscInfoCounterArt(b: Batch) {
     const rx = cx + s * (halfW - 0.54)
     b.block(rx, y + 1.18, cz + halfD - 0.24, 0.52, 0.26, 0.2, bronze, steel)
     for (let k = -1; k <= 1; k++) {
-      b.block(rx + k * 0.14, y + 1.24, cz + halfD - 0.2, 0.11, 0.22, 0.04, k === 0 ? 0xf6eedf : 0xdde9f2)
+      b.block(rx + k * 0.14, y + 1.24, cz + halfD - 0.2, 0.11, 0.22, 0.04, k === 0 ? 0xf6eedf : 0xdde9f2, archPlasterMat())
     }
     // Tilted counter information tablet
     const tx = cx + s * 0.62
@@ -484,8 +599,8 @@ function oscInfoCounterArt(b: Batch) {
 function skyCorridorFurniture(b: Batch) {
   for (const {item,benchW,benchX} of tracksideSeats) {
     // Architectural slatted cedar bench with dark charcoal steel legs & armrests
-    b.block(benchX, item.y + 0.43, item.z, benchW, 0.075, 0.56, 0x9e744e)
-    b.block(benchX, item.y + 0.72, item.z + 0.24, benchW, 0.36, 0.065, 0x916744)
+    b.block(benchX, item.y + 0.43, item.z, benchW, 0.075, 0.56, 0xdfbfa0, jrPbr().architecturalWood)
+    b.block(benchX, item.y + 0.72, item.z + 0.24, benchW, 0.36, 0.065, 0xd0ae8e, jrPbr().architecturalWood)
     for (const dx of [-benchW * 0.4, 0, benchW * 0.4]) {
       b.block(benchX + dx, item.y + 0.22, item.z, 0.07, 0.42, 0.52, 0x2f343a, steel)
     }
@@ -494,9 +609,9 @@ function skyCorridorFurniture(b: Batch) {
     }
     if (item.hasPlanter) {
       const px = item.x + item.w / 2 - 0.44
-      b.block(px, item.y + 0.34, item.z, 0.76, 0.68, 0.72, 0x5c5249, stoneMat)
-      b.block(px, item.y + 0.69, item.z, 0.8, 0.05, 0.76, 0xd8d2c6, stoneMat)
-      b.block(px, item.y + 0.67, item.z, 0.64, 0.04, 0.6, 0x352b22)
+      b.block(px, item.y + 0.34, item.z, 0.76, 0.68, 0.72, 0x8e8378, jrPbr().flamedGranite)
+      b.block(px, item.y + 0.69, item.z, 0.8, 0.05, 0.76, 0xe8e2d7, jrPbr().honedMarble)
+      b.block(px, item.y + 0.67, item.z, 0.64, 0.04, 0.6, 0x5c4c3c, jrPbr().matteRubber)
       // Sculptural evergreen foliage crown (clean low-poly botanical cluster)
       b.dot(px, item.y + 0.96, item.z, 0.56, 0.42, 0.52, 0x3a633b)
       b.dot(px - 0.14, item.y + 1.12, item.z + 0.08, 0.38, 0.34, 0.36, 0x4b7a49)
@@ -587,7 +702,7 @@ export function skyCorridorArt(scene: T.Scene) {
   // side of the last four treads before reaching the east viewing deck.
   const rim = new T.Shape(eastCornerRing.map(([x, z]) => new T.Vector2(x - 130, -z - 53)))
   const corner = new T.ExtrudeGeometry(rim, { depth: 0.52, bevelEnabled: false }).rotateX(-pi / 2)
-  b.block(130, 11.44, -53, 1, 1, 1, 0xa8a69e, stoneMat, 0, 0, 0, corner)
+  b.block(130, 11.44, -53, 1, 1, 1, 0xcac6be, jrPbr().flamedGranite, 0, 0, 0, corner)
   for (const [x0, z0, x1, z1] of [
     [116.2, -54.6, 127.6, -49.6],
     [47.5, -57.6, 116.4, -49.6],
@@ -596,7 +711,7 @@ export function skyCorridorArt(scene: T.Scene) {
     [westApron.west, westApron.north, -12, westApron.south],
     [westSpur.west, westSpur.north, westSpur.east, westApron.north],
   ]) {
-    b.block((x0 + x1) / 2, 11.7, (z0 + z1) / 2, x1 - x0, 0.52, z1 - z0, 0xa8a69e, stoneMat)
+    b.block((x0 + x1) / 2, 11.7, (z0 + z1) / 2, x1 - x0, 0.52, z1 - z0, 0xcac6be, jrPbr().flamedGranite)
   }
 
   // 4. Tall trackside clear glass-and-aluminum windbreak railings (1.54 m tall).
@@ -622,11 +737,11 @@ export function skyCorridorArt(scene: T.Scene) {
   glassBarrier(b, 12, westSpur.west, westSpur.north, westSpur.east, westSpur.north)
   const run = north - westSpur.north
   const z = north - run / 2
-  b.block(westSpur.east + 0.09, 14.24, z, 0.16, 4.48, run, 0xad917b, stoneMat)
+  b.block(westSpur.east + 0.09, 14.24, z, 0.16, 4.48, run, 0xc4a892, jrPbr().honedMarble)
   b.block(westSpur.east - 0.02, 12.145, z, 0.07, 0.29, run, bronze, steel)
   const liftFront = westCorridorLift.z + westCorridorLift.shaft.depth / 2
   b.block((westSpur.west + westSpur.east) / 2, 16.47, (liftFront + north) / 2,
-    westSpur.east - westSpur.west, 0.18, north - liftFront, 0xd2c8bb)
+    westSpur.east - westSpur.west, 0.18, north - liftFront, 0xffffff, skyEaveSlatMat())
   for (let i = 0; i < 3; ++i) {
     b.block(westSpur.east - 1.8, 16.35, north - 1.7 - 2.8 * i, 0.22, 0.04, 0.22, warm, glow, 0, 0, 0, disc)
   }
@@ -651,10 +766,10 @@ export function skyCorridorArt(scene: T.Scene) {
   // 5. Recessed north building facades & covered soffit overhangs with circular downlights.
   // Split east facade around x∈[17.70, 19.86] so the 3F Atrium Lift (atriumLift3) lobby
   // opens cleanly northward from the 3F East Sky Corridor (per #69).
-  b.block(17.03, 14.18, -65.06, 1.34, 4.36, 0.16, limestone, stoneMat)
+  b.block(17.03, 14.18, -65.06, 1.34, 4.36, 0.16, 0xebe6dc, jrPbr().honedMarble)
   b.block(17.03, 12.18, -65.05, 1.34, 0.36, 0.18, bronze, steel)
   // Overhead limestone header above the x∈[17.70, 19.86] Atrium Lift 3F portal (y=15.30..16.36)
-  b.block(18.78, 15.83, -65.04, 2.24, 1.06, 0.18, limestone, stoneMat)
+  b.block(18.78, 15.83, -65.04, 2.24, 1.06, 0.18, 0xebe6dc, jrPbr().honedMarble)
   b.block(18.78, 15.32, -65.02, 2.2, 0.04, 0.14, 0xffeed2, glow)
   northFacadeWall(
     b,
@@ -682,14 +797,14 @@ export function skyCorridorArt(scene: T.Scene) {
   soffitOverhang(b, 16.36, 47.5, -65.0, -59.25, 16.36)
   soffitOverhang(b, 47.5, 55.5, -65.0, -57.6, 16.36)
   // Vertical fascia bulkhead closing the 1.20 m ceiling step (y∈[16.36, 17.56]) at the elbow join z=-57.6
-  b.block(51.5, 16.96, -57.6, 8.0, 1.2, 0.16, 0xddd8ce, stoneMat)
+  b.block(51.5, 16.96, -57.6, 8.0, 1.2, 0.16, 0x5c5854, jrPbr().paintedSteel)
   b.block(51.5, 17.48, -57.6, 8.0, 0.12, 0.18, bronze, steel)
   b.block(47.5, 16.28, -58.425, 0.16, 0.14, 1.65, bronze, steel)
   soffitOverhang(b, 47.5, 116.4, -57.6, -52.0)
   soffitOverhang(b, 116.4, 127.4, -54.6, -49.6)
   soffitOverhang(b, -120.0, -26.4, -57.6, -52.0)
   // Clean granite portal architrave at the 3F Atrium east opening (x=19.25, z∈[-65.2,-59.2])
-  b.block(19.46, 15.96, -62.2, 0.42, 1.08, 6.2, 0x8a7d70, stoneMat)
+  b.block(19.46, 15.96, -62.2, 0.42, 1.08, 6.2, 0xb8aba0, jrPbr().flamedGranite)
 
   // 6. Real-world facilities along the 3F corridor: Coin Lockers, Restrooms, OSC Info & Trackside Benches.
   coinLockerBank(b)
@@ -834,8 +949,8 @@ export function westCorridorLiftArt(scene: T.Scene) {
   scene.add(tower)
   const tb = new Batch(tower)
   for (const s of sides) {
-    tb.block(s * (hw - 0.12), 8.4, 0, 0.22, 16.8, d - 0.33, warmStone, stoneMat)
-    tb.block(s * (hw + 0.01), 8.4, 0, 0.04, 16.2, 0.72, 0x87acb8, glass)
+    tb.block(s * (hw - 0.12), 8.4, 0, 0.22, 16.8, d - 0.33, 0xe0d8ca, jrPbr().honedMarble)
+    tb.block(s * (hw + 0.01), 8.4, 0, 0.04, 16.2, 0.72, ARCH_GLASS_COLOR, archGlass())
     tb.block(s * (hw + 0.02), 8.4, 0, 0.06, 16.8, 0.06, bronze, steel)
   }
   tb.block(0, 16.88, 0, w + 0.16, 0.22, d + 0.16, bronze, steel)
@@ -851,12 +966,12 @@ export function westCorridorLiftArt(scene: T.Scene) {
     scene.add(g)
     const b = new Batch(g)
     const fh = (westCorridorLift.levels[idx + 1] ?? 16.8) - y
-    b.block(0, fh / 2, -hd + 0.14, w - 0.46, fh, 0.24, limestone, stoneMat)
+    b.block(0, fh / 2, -hd + 0.14, w - 0.46, fh, 0.24, 0xebe6dc, jrPbr().honedMarble)
     for (const s of sides) {
-      b.block(s * (doorHalf + (hw - doorHalf) / 2), fh / 2, hd - 0.08, hw - doorHalf, fh, 0.16, limestone, stoneMat)
+      b.block(s * (doorHalf + (hw - doorHalf) / 2), fh / 2, hd - 0.08, hw - doorHalf, fh, 0.16, 0xebe6dc, jrPbr().honedMarble)
       b.block(s * (doorHalf + 0.04), doorH / 2, hd + 0.02, 0.09, doorH + 0.06, 0.1, bronze, steel)
     }
-    b.block(0, doorH + (fh - doorH) / 2, hd - 0.08, doorHalf * 2, fh - doorH, 0.16, limestone, stoneMat)
+    b.block(0, doorH + (fh - doorH) / 2, hd - 0.08, doorHalf * 2, fh - doorH, 0.16, 0xebe6dc, jrPbr().honedMarble)
     b.block(0, doorH + 0.05, hd + 0.02, doorHalf * 2 + 0.24, 0.1, 0.1, bronze, steel)
     b.block(0, 0.02, hd + 0.02, doorHalf * 2, 0.04, 0.14, steelGray, steel)
     // Header sign, LED indicator, call panel & directory
@@ -883,14 +998,14 @@ export function westCorridorLiftArt(scene: T.Scene) {
     b.block(doorHalf + 0.24, 1.02, hd + 0.07, 0.05, 0.05, 0.015, 0xffe49e, glow)
     b.wall(-(doorHalf + 0.24), 1.48, hd + 0.02, 0.42, 0.42, 0, dirMat)
     // Yellow tactile warning pad
-    b.block(0, 0.016, hd + 0.44, 1.56, 0.018, 0.32, 0xf0f331, jrPbr().tactilePbr)
+    b.block(0, 0.016, hd + 0.44, 1.56, 0.018, 0.32, 0xffffff, jrPbr().tactilePbr)
     b.finish()
 
     const leaves = sides.map((s) => {
       const leaf = new T.Group()
       const lb = new Batch(leaf)
       lb.block(0, doorH / 2, 0, doorHalf - 0.02, doorH - 0.04, 0.05, 0xffffff, liftDoorMat)
-      lb.block(0, 1.38, 0.03, 0.2, 0.96, 0.015, 0x7ca0b0, glass)
+      lb.block(0, 1.38, 0.03, 0.2, 0.96, 0.015, ARCH_GLASS_COLOR, archGlass())
       lb.finish()
       leaf.position.set(s * (doorHalf / 2), 0, hd - 0.04)
       g.add(leaf)
@@ -909,11 +1024,11 @@ export function westCorridorLiftArt(scene: T.Scene) {
   const cw = w - 0.56
   const cd = d - 0.56
   const ch = 2.48
-  cb.block(0, 0.03, 0, cw, 0.06, cd, 0x3b3835, stoneMat)
-  cb.block(0, ch + 0.04, 0, cw, 0.08, cd, 0xd8d3c8, stoneMat)
+  cb.block(0, 0.03, 0, cw, 0.06, cd, 0x6b6660, jrPbr().flamedGranite)
+  cb.block(0, ch + 0.04, 0, cw, 0.08, cd, 0xe6e1d6, archPlasterMat())
   cb.block(0, ch - 0.01, 0, cw - 0.34, 0.03, cd - 0.34, 0xfff4dd, glow)
   for (const s of sides) {
-    cb.block(s * (cw / 2 - 0.04), ch / 2, 0, 0.08, ch, cd, 0xd3ccc0, stoneMat)
+    cb.block(s * (cw / 2 - 0.04), ch / 2, 0, 0.08, ch, cd, 0xe6dfd4, jrPbr().honedMarble)
     cb.block(s * (cw / 2 - 0.12), 0.92, 0, 0.04, 0.04, cd - 0.28, silver, steel)
   }
   for (const side of sides) {

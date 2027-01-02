@@ -1,7 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, random, solid, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, onResetArt, random, steel, warm } from '../../../core/art.ts'
 import { lightFlares, type Flare } from './jrOptics.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { channelLetters } from './fasciaLetters.ts'
 import { hourglassPosts } from './tokiPlazaLayout.ts'
 import { signMaterial } from '../signage/index.ts'
@@ -9,7 +11,36 @@ import { signMaterial } from '../signage/index.ts'
 const pi = Math.PI
 const bronze = 0x664335,
   pearl = 0xe8e7e0
-const porcelain = new T.MeshStandardMaterial({ roughness: 0.62, emissive: 0x463627, emissiveIntensity: 0.15 })
+
+let cachedLucua1100BaysGlass: T.MeshStandardMaterial | null = null
+let cachedLucuaBaysGlass: T.MeshStandardMaterial | null = null
+let frontsResetRegistered = false
+
+function lucuaBaysGlass(wing: 'LUCUA 1100' | 'LUCUA'): T.MeshStandardMaterial {
+  if (!frontsResetRegistered) {
+    frontsResetRegistered = true
+    onResetArt(() => {
+      cachedLucua1100BaysGlass?.dispose()
+      cachedLucua1100BaysGlass = null
+      cachedLucuaBaysGlass?.dispose()
+      cachedLucuaBaysGlass = null
+    })
+  }
+  if (wing === 'LUCUA 1100') {
+    if (!cachedLucua1100BaysGlass) {
+      const m = archGlass().clone()
+      m.name = 'LUCUA 1100 bays'
+      cachedLucua1100BaysGlass = m
+    }
+    return cachedLucua1100BaysGlass
+  }
+  if (!cachedLucuaBaysGlass) {
+    const m = archGlass().clone()
+    m.name = 'LUCUA bays'
+    cachedLucuaBaysGlass = m
+  }
+  return cachedLucuaBaysGlass
+}
 
 // The south entrance was refitted in 2026. A single instanced LED sleeve per
 // post carries all the points; the fall lengths approximate the four cycles.
@@ -146,6 +177,9 @@ function valanceLetters(b: Batch) {
 }
 
 function southEntrance(b: Batch) {
+  const porcelain = archPlasterMat()
+  const glazing = archGlass()
+  const { flamedGranite } = jrPbr()
   // Rounded valance continuing into a low soffit. Separate side decks leave
   // a full-width slot over the west flight up from the bridge ticket line.
   const end = new T.Shape()
@@ -160,7 +194,7 @@ function southEntrance(b: Batch) {
   valanceLetters(b)
   for (let i = -8; i <= 8; i++) {
     const x = i * 2.25
-    b.block(x, 24.158, 49.71, 0.029, 0.032, 20.58, 0x938981)
+    b.block(x, 24.158, 49.71, 0.029, 0.032, 20.58, 0x938981, steel)
     for (let j = 0; j < 9; j++) {
       const a = (j * pi) / 18,
         A = ((j + 1) * pi) / 18
@@ -189,13 +223,13 @@ function southEntrance(b: Batch) {
     [-9.53, -2.46, 54.25],
   ])
     // Keep top at y = 17.97 (0.033 m below ground mesh at 18.003) so the extended walkable 5F south deck never z-fights.
-    b.block((x0 + x1) / 2, 17.59, (z0 + 64) / 2, x1 - x0, 0.76, 64 - z0, 0xa4a398, solid)
+    b.block((x0 + x1) / 2, 17.59, (z0 + 64) / 2, x1 - x0, 0.76, 64 - z0, 0xa4a398, flamedGranite)
   for (const s of [-1, 1]) {
     for (const x of [2, 14]) {
       b.block(x * s, 21.07, 46.42, 0.72, 6.18, 0.732, pearl, porcelain)
       for (const y of [18.173, 20.24, 22.31]) b.block(x * s, y, 46.42, 0.731, 0.042, 0.744, 0x908679, steel)
     }
-    b.block(18.23 * s, 21.08, 51.95, 0.19, 6.16, 20.9, 0xb0c6ca, glass)
+    b.block(18.23 * s, 21.08, 51.95, 0.19, 6.16, 20.9, ARCH_GLASS_COLOR, glazing)
     for (let z = 41.6; z <= 62.4; z += 1.9) b.block(18.23 * s, 21.08, z, 0.23, 6.16, 0.115, pearl, steel)
   }
   // 2026 South Gate 6F backdrop: alternating dark-charcoal & glowing purple /
@@ -293,10 +327,10 @@ function southEntrance(b: Batch) {
   for (const s of [-1, 1]) {
     b.block(s * 11.25, 19.066, 62.734, 13.5, 2.133, 0.578, 0xc1b9ab, porcelain)
     b.block(s * 11.25, 20.162, 62.569, 13.5, 0.064, 0.454, 0x898888, steel)
-    for (let j = 0; j < 6; j++) b.block(s * (5.625 + 2.25 * j), 19.066, 62.435, 0.031, 2.133, 0.049, 0x766d65)
+    for (let j = 0; j < 6; j++) b.block(s * (5.625 + 2.25 * j), 19.066, 62.435, 0.031, 2.133, 0.049, 0x766d65, steel)
     b.block(s * 4.52, 20.16, 62.78, 0.19, 4.32, 0.48, pearl, steel)
     // The sliding leaves in stationEntrances retract behind these fixed sidelights.
-    b.block(s * 3.7025, 19.925, 62.94, 1.445, 3.85, 0.063, 0xa2c2c7, glass)
+    b.block(s * 3.7025, 19.925, 62.94, 1.445, 3.85, 0.063, ARCH_GLASS_COLOR, glazing)
     b.block(s * 3.7025, 19.162, 62.732, 1.41, 0.084, 0.062, 0xcbbfa8, steel)
     b.block(s * 2.98, 19.925, 62.77, 0.058, 3.85, 0.11, 0x514d42, steel)
     for (let j = 0; j < 3; j++) {
@@ -306,8 +340,8 @@ function southEntrance(b: Batch) {
   }
   // Glazed transom & crossbar spanning above the open 5.90 m doorway (y ∈ [20.90, 21.85])
   b.block(0, 20.89, 62.77, 5.902, 0.09, 0.11, 0x514d42, steel)
-  b.block(0, 21.3925, 62.94, 5.9, 0.915, 0.063, 0xa2c2c7, glass)
-  b.block(0, 17.925, 65.06, 9.01, 0.151, 3.92, 0xb4afa6)
+  b.block(0, 21.3925, 62.94, 5.9, 0.915, 0.063, ARCH_GLASS_COLOR, glazing)
+  b.block(0, 17.925, 65.06, 9.01, 0.151, 3.92, 0xb4afa6, flamedGranite)
   b.block(0, 22.053, 62.183, 10.428, 0.24, 2.096, pearl, porcelain)
   b.block(0, 21.925, 61.179, 10.317, 0.04, 0.071, warm, glow)
 }
@@ -367,70 +401,14 @@ export function shopWindows() {
   return new T.MeshBasicMaterial({ name: 'North Gate retail', map })
 }
 
-function retailBays(east: boolean) {
-  const rng = random(east ? 142 : 371)
-  const map = canvas(1200, 1200, (c) => {
-    for (let row = 0; row < 5; row++) {
-      c.save()
-      c.translate(0, row * 240)
-      const wash = c.createLinearGradient(0, 0, 0, 240)
-      const pale = east !== (row % 2 === 0)
-      wash.addColorStop(0, '#4b463e')
-      wash.addColorStop(0.22, pale ? '#c7b799' : '#bc883c')
-      wash.addColorStop(0.63, pale ? '#9f8f79' : '#844925')
-      wash.addColorStop(1, '#312e31')
-      c.fillStyle = wash
-      c.fillRect(0, 0, 1200, 240)
-      c.fillStyle = '#efcfa0'
-      c.fillRect(0, 33, 1200, 5)
-      for (let j = 0; j < 16; j++) {
-        const x = j * 75
-        for (const y of [17, 53]) {
-          c.fillStyle = '#ffffe7'
-          c.fillRect(x + rng() * 19, y, 19 + rng() * 34, 4)
-        }
-        if (row === 0 || rng() < 0.35) {
-          c.fillStyle = '#513b2a'
-          c.fillRect(x + 1, 87, 73, 125)
-          for (let k = 0; k < 5; k++) {
-            for (let l = 0; l < 8; l++) {
-              const h = 6 + 12 * rng()
-              c.fillStyle = ['#cca873', '#914936', '#94825c', '#edd4a2', '#b0825b'][Math.floor(rng() * 5)]
-              c.fillRect(x + 3 + l * 8.8, 107 + k * 24 - h, 6, h)
-            }
-            c.fillStyle = '#f4b665'
-            c.fillRect(x + 1, 110 + k * 24, 73, 2)
-          }
-        } else {
-          c.fillStyle = '#433627'
-          c.fillRect(x + 36, 125, 4, 87)
-          c.fillRect(x, 123, 75, 7)
-          for (let k = 0; k < 4; k++) {
-            c.fillStyle = ['#473633', '#e1cdad', '#bc7757', '#475262'][Math.floor(rng() * 4)]
-            c.fillRect(x + k * 18, 134 + rng() * 11, 17, 43 + rng() * 26)
-          }
-        }
-        c.fillStyle = '#b9e5de'
-        c.fillRect(x, 207, 75, 31)
-      }
-      for (let i = 0; i < 7; i++) {
-        c.fillStyle = rng() < 0.5 ? '#28405b76' : '#a5cde342'
-        c.fillRect(rng() * 1200, 0, 41 + rng() * 72, 238)
-      }
-      c.fillStyle = '#6e737288'
-      c.fillRect(0, 175, 1200, 64)
-      c.fillStyle = '#e2dcc6'
-      c.fillRect(0, 175, 1200, 4)
-      c.restore()
-    }
-  })
-  return new T.MeshBasicMaterial({ map, name: east ? 'LUCUA bays' : 'LUCUA 1100 bays' })
-}
-
 function northGate(b: Batch, windows: T.Material) {
   const rng = random(4638)
+  const porcelain = archPlasterMat()
+  const glazing = archGlass()
   // Below the long restaurant ribbon the two five-storey glazed corners
-  // turn into the court. The cladding farther out is mostly opaque.
+  // turn into the court. Transparent architectural glazing exposes the real built
+  // 5F–9F LUCUA / LUCUA 1100 interiors while outer wings remain stone-clad.
+  const levels = [18, 22, 26, 29.5, 33] as const
   for (const s of [-1, 1]) {
     const inner = s < 0 ? -26.52 : 19.46
     const center = inner + s * 9.6
@@ -438,33 +416,32 @@ function northGate(b: Batch, windows: T.Material) {
     const edge = inner + s * 19.2,
       w = Math.abs(wallEnd - edge),
       x = (edge + wallEnd) / 2
-    const bays = retailBays(s > 0)
-    // Open a clean 5F glazed window band (x∈[20.26, 44.6], y∈[18.7, 21.5]) on East so
-    // Afternoon Tea LOVE&TABLE overlooks JR Osaka Station's Great Roof trusses & Toki-no-Hiroba.
+    const bayGlass = lucuaBaysGlass(s < 0 ? 'LUCUA 1100' : 'LUCUA')
+    // Glazed 5F–9F corner curtain wall revealing real built interiors behind mullions.
     if (s > 0) {
-      b.wall(center, (21.6 + 36.2) / 2, -51.37, 19.2, 36.2 - 21.6, 0, bays)
-      b.wall(center, (17.78 + 18.7) / 2, -51.37, 19.2, 18.7 - 17.78, 0, bays)
-      b.wall((19.46 + 20.26) / 2, (18.7 + 21.6) / 2, -51.37, 20.26 - 19.46, 21.6 - 18.7, 0, bays)
-      b.block((20.26 + 44.6) / 2, (18.7 + 21.5) / 2, -51.37, 44.6 - 20.26, 21.5 - 18.7, 0.04, 0x9ec0cc, glass)
+      b.wall(center, (21.6 + 36.2) / 2, -51.37, 19.2, 36.2 - 21.6, 0, bayGlass, ARCH_GLASS_COLOR)
+      b.wall(center, (17.78 + 18.7) / 2, -51.37, 19.2, 18.7 - 17.78, 0, bayGlass, ARCH_GLASS_COLOR)
+      b.wall((19.46 + 20.26) / 2, (18.7 + 21.6) / 2, -51.37, 20.26 - 19.46, 21.6 - 18.7, 0, bayGlass, ARCH_GLASS_COLOR)
+      b.block((20.26 + 44.6) / 2, (18.7 + 21.5) / 2, -51.37, 44.6 - 20.26, 21.5 - 18.7, 0.04, ARCH_GLASS_COLOR, bayGlass)
     } else {
-      b.wall(center, 26.99, -51.37, 19.2, 18.42, 0, bays)
+      b.wall(center, 26.99, -51.37, 19.2, 18.42, 0, bayGlass, ARCH_GLASS_COLOR)
     }
-    // Split the atrium-facing return wall around the 5F Toki-no-Hiroba walk-through
+    // Split the atrium-facing return glazing around the 5F Toki-no-Hiroba walk-through
     // portals (West LUCUA 1100 z∈[-61.5,-56.5]; East LUCUA z∈[-61.0,-56.0],
-    // y∈[17.78, 21.60]) while keeping 6F–9F (y∈[21.60, 36.20]) 100% untouched.
+    // y∈[17.78, 21.60]) while keeping 6F–9F transparent into real interiors.
     const retX = inner - s * 0.394
     const retYaw = (-s * pi) / 2
     const [cutZ0, cutZ1] = s < 0 ? [-61.5, -56.5] : [-61.0, -56.0]
     const cutTopY = 21.6
-    // Upper 6F–9F return (y ∈ [21.60, 36.20], z ∈ [-65.37, -51.31])
-    b.wall(retX, (cutTopY + 36.2) / 2, -58.34, 14.06, 36.2 - cutTopY, retYaw, bays)
+    // Upper 6F–9F return glazing (y ∈ [21.60, 36.20], z ∈ [-65.37, -51.31])
+    b.wall(retX, (cutTopY + 36.2) / 2, -58.34, 14.06, 36.2 - cutTopY, retYaw, bayGlass, ARCH_GLASS_COLOR)
     // Lower 5F return flanks north & south of the open walk-through portal
     // (East starts at -64.2 so it never slices across the 5F Atrium North East portal z∈[-68.0,-64.2]).
     for (const [z0, z1] of [
       [s > 0 ? -64.2 : -65.37, cutZ0],
       [cutZ1, -51.31],
     ]) {
-      b.wall(retX, (17.78 + cutTopY) / 2, (z0 + z1) / 2, z1 - z0, cutTopY - 17.78, retYaw, bays)
+      b.wall(retX, (17.78 + cutTopY) / 2, (z0 + z1) / 2, z1 - z0, cutTopY - 17.78, retYaw, bayGlass, ARCH_GLASS_COLOR)
     }
     b.block(inner - s * 0.255, 26.99, -51.24, 0.6, 18.42, 0.432, 0xb2a993, steel)
     for (let i = 0; i <= 12; i++) {
@@ -485,26 +462,31 @@ function northGate(b: Batch, windows: T.Material) {
     } else {
       b.block(x, 26.99, -51.48, w, 18.42, 0.29, 0xb5ad9d, porcelain)
     }
-    for (let j = 0; j < 5; j++) {
-      const y = 17.78 + j * 3.684
-      const band = j === 2 ? 0.636 : 0.248
-      b.block(center, y, -51.159, 19.2, band, 0.57, 0xd4cabb, porcelain)
-      b.block(inner - 0.339 * s, y, -58.34, 0.574, band, 14.06, 0xd4cabb, porcelain)
-      b.block(x, y, -51.19, w, 0.345, 0.626, 0xb0a998, porcelain)
+    // Align exterior spandrel beams cleanly to real North Gate 5F–9F floor slabs [18, 22, 26, 29.5, 33]
+    for (let j = 0; j < levels.length; j++) {
+      const y = levels[j]
+      const nextY = j < levels.length - 1 ? levels[j + 1] : 36.156
+      const storyH = nextY - y
+      const band = j === 2 ? 0.62 : 0.36
+      b.block(center, y - band / 2 + 0.04, -51.159, 19.2, band, 0.57, 0xd4cabb, porcelain)
+      b.block(inner - 0.339 * s, y - band / 2 + 0.04, -58.34, 0.574, band, 14.06, 0xd4cabb, porcelain)
+      b.block(x, y - 0.16, -51.19, w, 0.36, 0.626, 0xb0a998, porcelain)
       if (j === 3 && s < 0) continue
       const wx = s > 0 && j === 0 ? (44.6 + wallEnd) / 2 : x
       const ww = s > 0 && j === 0 ? wallEnd - 44.6 : w
-      b.block(wx, y + 1.71, -51.304, ww, j ? 1.194 : 2.97, 0.094, 0x45515a, steel)
+      const winY = y + storyH * 0.48
+      const winH = j ? Math.min(1.24, storyH * 0.36) : 2.97
+      b.block(wx, winY, -51.304, ww, winH, 0.094, 0x45515a, steel)
       if (!j || j === 2) {
         const n = Math.ceil(ww / 16)
         for (let i = 0; i < n; i++) {
           if (j && rng() < 0.58) continue
           b.wall(
             wx + ((i - (n - 1) / 2) * ww) / n,
-            y + 1.71,
+            winY,
             -51.233,
             ww / n,
-            j ? 1.16 : 2.93,
+            winH - 0.04,
             0,
             windows,
             rng() > 0.5 ? 0xe7d3c2 : 0x8098a1,
@@ -535,8 +517,8 @@ function northGate(b: Batch, windows: T.Material) {
   }
   // Blue-grey louvers, a single glazed ribbon and the roof ventilation slots.
   b.block(1, 48.928, -51.49, 241.96, 25.69, 0.368, 0xbbb0a0, porcelain)
-  for (let x = -119; x <= 120; x += 3.1) b.block(x, 48.928, -51.296, 0.025, 25.69, 0.029, 0x81776c)
-  for (let y = 36.113; y < 61.71; y += 2.34) b.block(1, y, -51.29, 242, 0.027, 0.03, 0x81776c)
+  for (let x = -119; x <= 120; x += 3.1) b.block(x, 48.928, -51.296, 0.025, 25.69, 0.029, 0x81776c, steel)
+  for (let y = 36.113; y < 61.71; y += 2.34) b.block(1, y, -51.29, 242, 0.027, 0.03, 0x81776c, steel)
   b.block(1, 41.2, -51.257, 242, 4.178, 0.186, 0x47515c, steel)
   for (let j = 0; j < 18; j++) b.block(1, 39.25 + j * 0.23, -51.127, 242, 0.084, 0.171, 0x737d87, steel)
   for (const y of [36.156, 43.353, 47.666]) b.block(1, y, -51.074, 242, 0.298, 0.654, pearl, porcelain)
@@ -548,7 +530,7 @@ function northGate(b: Batch, windows: T.Material) {
       b.block(X, 45.54, -51.103, 0.069, 4.08, 0.175, 0xaaa096, steel)
       if (rng() < 0.33) b.block(X + 1.062, 45.54, -51.112, 2.04, 3.997, 0.052, 0x62717b, steel)
     }
-    b.block(x, 45.54, -51.027, 17, 4.043, 0.036, 0xc2d2d1, glass)
+    b.block(x, 45.54, -51.027, 17, 4.043, 0.036, ARCH_GLASS_COLOR, glazing)
   }
   for (let x = -103; x < 115; x += 25) {
     b.block(x, 54.337, -51.209, 12.387, 2.118, 0.22, 0x39383a, steel)

@@ -449,7 +449,7 @@ export function railing(
     const c = i + 1 < n ? (i + 1) * pitch - 0.0075 : length - trim
     const u = (a + c) / 2
     b.block(px(u, 0.011), (top + bottom) / 2, pz(u, 0.011), c - a, top - bottom, 0.016,
-      landing ? 0x87a6af : 0x97c6d2, glass, yaw)
+      landing ? 0xbcc6ca : 0xc4ced2, glass, yaw)
   }
   // One shared post behind each 15 mm reveal. Two wings support adjacent
   // panes, but the terminal fittings always return into their own bay.

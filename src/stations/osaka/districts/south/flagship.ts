@@ -1,6 +1,6 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, random, solid, steel, warm } from '../../../../core/art.ts'
-import { localPoint, inRing, onRamp, type Pos } from '../../../../core/world.ts'
+import { Batch, contact, glow, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
+import { localPoint, inRing, onRamp, type Point, type Pos } from '../../../../core/world.ts'
 import { arcade, hankyu } from '../east/eastLayout.ts'
 import {
   columns,
@@ -12,28 +12,94 @@ import {
   shafts,
 } from './flagshipLayout.ts'
 import { flagshipTower } from './flagshipTower.ts'
-import { HANKYU_2F_CEIL_CUTS_UV, inAnyLocalBox, localBoxRingUV } from './hankyuMidCore.ts'
+import {
+  HANKYU_2F_CEIL_CUTS_UV,
+  HANKYU_LIFT_SHAFT_UV,
+  inAnyLocalBox,
+  localBoxRingUV,
+  type LocalBox,
+} from './hankyuMidCore.ts'
+import { worldToHankyu } from './hankyuUpperLinks.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { shibataSite } from '../east/shibata.ts'
 import type { Site } from '../../../../kit/floorplan.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
-import { drawPortalThreshold } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
 
 const pi = Math.PI,
   bronze = 0xa07d50,
-  stone = 0xe0cca5,
   dark = 0x382923
-const gold = new T.MeshStandardMaterial({ emissive: 0x382319, metalness: 0.45, roughness: 0.47 })
-const plaster = new T.MeshStandardMaterial({ emissive: 0x312920, side: T.DoubleSide })
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 20)
 const ring = new T.TorusGeometry(0.46, 0.031, 6, 20)
+
+// Unified Hankyu 1F & 2F clear ceiling heights (strictly above all 1F/2F showcases <= 5.18 m
+// and above hankyuDeptLift portal height 5.32 m, eliminating the legacy 2F quadruple ceiling sandwich).
+const HANKYU_1F_CEIL_Y = 5.34
+const HANKYU_2F_CEIL_Y = 11.34
+
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(geo: G): G {
+  ownedGeos.push(geo)
+  return geo
+}
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
+
+function ensureWinding(pts: T.Vector2[], wantCW: boolean): T.Vector2[] {
+  return T.ShapeUtils.isClockWise(pts) === wantCW ? pts : [...pts].reverse()
+}
+
+function makeCeilingGeoUV(outer: readonly Point[], holes: readonly LocalBox[]): T.ShapeGeometry {
+  const shape = new T.Shape(ensureWinding(outer.map(([u, v]) => new T.Vector2(u, v)), false))
+  for (const cut of holes) {
+    shape.holes.push(new T.Path(ensureWinding(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, v)), true)))
+  }
+  return trackGeo(new T.ShapeGeometry(shape))
+}
+
+function get1fEscalatorCutsUV(): LocalBox[] {
+  return flagship.ramps
+    .filter((r) => r.from.y === 0)
+    .map((r) => {
+      const f = worldToHankyu(r.from.x, r.from.z)
+      const t = worldToHankyu(r.to.x, r.to.z)
+      const alongV = Math.abs(t[0] - f[0]) < 0.05
+      const sidePad = 0.16
+      const startPad = 0.24
+      const endPad = 0.16
+      if (alongV) {
+        const dir = Math.sign(t[1] - f[1]) || 1
+        const vA = f[1] - dir * startPad
+        const vB = t[1] + dir * endPad
+        return {
+          u0: f[0] - r.w - sidePad,
+          u1: f[0] + r.w + sidePad,
+          v0: Math.min(vA, vB),
+          v1: Math.max(vA, vB),
+        }
+      }
+      const dir = Math.sign(t[0] - f[0]) || 1
+      const uA = f[0] - dir * startPad
+      const uB = t[0] + dir * endPad
+      return {
+        u0: Math.min(uA, uB),
+        u1: Math.max(uA, uB),
+        v0: f[1] - r.w - sidePad,
+        v1: f[1] + r.w + sidePad,
+      }
+    })
+}
 
 function arches(g: T.Group) {
   const b = new Batch(g),
     detail = new Batch(g)
-  const pane = glass.clone()
-  pane.opacity = 0.17
-  pane.side = T.FrontSide
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const { x, y, z, length: w, yaw, open } of flagshipEdges) {
     const strip = (
       u: number,
@@ -49,12 +115,12 @@ function arches(g: T.Group) {
       const [X, Z] = localPoint(x, z, yaw, u, v)
       batch.block(X, y + h, Z, W, H, D, tint, m, yaw)
     }
-    strip(0, 5.524, 0.147, w + 0.095, 0.87, 0.742, stone, plaster)
+    strip(0, 5.524, 0.147, w + 0.095, 0.87, 0.742, 0xf6eee0, pbr.champagneLimestone)
     strip(0, 5.051, 0.38, w + 0.078, 0.146, 0.71, dark, steel)
     strip(0, 4.94, 0.642, w + 0.078, 0.076, 0.144, warm, glow)
     if (open) {
       if (x > -16 && x < -15 && z < 101) continue
-      strip(0, 4.182, 0, w, 1.64, 0.132, 0x957554, gold)
+      strip(0, 4.182, 0, w, 1.64, 0.132, 0xe8d4b2, pbr.brushedBronze)
       const [a, c] = localPoint(x, z, yaw, 0, 0.131)
       const signW = Math.min(w - 0.18, 6.63)
       b.wall(
@@ -94,18 +160,18 @@ function arches(g: T.Group) {
     }
     const inner = Math.abs(x + 15.27) < 0.03
     if (inner) {
-      strip(0, 2.47, 0, w, 5.09, 0.187, 0x795c49, plaster)
+      strip(0, 2.67, 0, w, 5.34, 0.187, 0xb89c82, plaster)
       for (let j = 0; j < w; j += 0.47)
-        strip(j - w / 2, 2.444, -0.116, 0.024, 4.886, 0.061, 0xc09560, steel, detail)
+        strip(j - w / 2, 2.54, -0.116, 0.024, 5.08, 0.061, 0xc09560, steel, detail)
       continue
     }
-    strip(0, 2.456, 0, w, 4.947, 0.043, 0xb8b5a2, pane)
-    strip(0, 0.261, 0.07, w, 0.52, 0.23, 0x8f7562, gold)
+    strip(0, 2.54, 0, w, 5.08, 0.043, ARCH_GLASS_COLOR, pane)
+    strip(0, 0.261, 0.07, w, 0.52, 0.23, 0xd8c4aa, pbr.brushedBronze)
     const bays = Math.ceil(w / 5.75),
       width = w / bays
     for (let k = 0; k < bays; k++) {
       const u = (k + 0.5) * width - w / 2
-      strip(u - width * 0.491, 2.54, 0.01, 0.439, 5.12, 0.421, stone, plaster)
+      strip(u - width * 0.491, 2.67, 0.01, 0.439, 5.34, 0.421, 0xf6eee0, pbr.champagneLimestone)
       for (const d of [-1, 1]) {
         strip(u + d * width * 0.445, 2.43, 0.021, 0.1, 4.76, 0.215, dark, steel)
         strip(u + d * width * 0.134, 2.11, 0.033, 0.068, 3.534, 0.149, bronze, steel)
@@ -124,44 +190,22 @@ function arches(g: T.Group) {
       }
     }
   }
-  const roofShape = new T.Shape(department.map(([x, z]) => new T.Vector2(x, -z)))
-  for (const cut of HANKYU_2F_CEIL_CUTS_UV) {
-    roofShape.holes.push(new T.Path(localBoxRingUV(cut).map(([u, v]) => new T.Vector2(u, -v))))
-  }
-  const roof = new T.ShapeGeometry(roofShape)
-  b.block(0, 11.31, 0, 1, 1, 1, 0xd5c5ae, plaster, 0, -pi / 2, 0, roof)
-  // Seal the 2F->3F ceiling plenum cleanly around each 2F->3F escalator cutout (strictly outside cut box, non-overlapping corners)
-  const wellT = 0.06
-  const wellY0 = 11.315
-  const wellY1 = 11.995
-  const wellH = wellY1 - wellY0
-  const wellYMid = (wellY0 + wellY1) / 2
-  for (const cut of HANKYU_2F_CEIL_CUTS_UV) {
-    const spanU = cut.u1 - cut.u0
-    const spanV = cut.v1 - cut.v0
-    const uMid = (cut.u0 + cut.u1) / 2
-    const vMid = (cut.v0 + cut.v1) / 2
-    b.block(cut.u0 - wellT / 2, wellYMid, vMid, wellT, wellH, spanV, stone, plaster)
-    b.block(cut.u1 + wellT / 2, wellYMid, vMid, wellT, wellH, spanV, stone, plaster)
-    b.block(uMid, wellYMid, cut.v0 - wellT / 2, spanU + wellT * 2, wellH, wellT, stone, plaster)
-    b.block(uMid, wellYMid, cut.v1 + wellT / 2, spanU + wellT * 2, wellH, wellT, stone, plaster)
-  }
   for (const [x, z] of columns) {
-    b.block(x, 5.512, z, 0.752, 11.1, 0.752, stone, plaster)
+    b.block(x, 5.67, z, 0.752, 11.34, 0.752, 0xf6eedf, pbr.champagneLimestone)
     for (const y of [0, 6]) {
-      b.block(x, y + 0.213, z, 0.786, 0.424, 0.786, bronze, steel)
-      b.block(x, y + 4.65, z, 0.883, 0.55, 0.881, 0x674527, steel)
+      b.block(x, y + 0.213, z, 0.786, 0.424, 0.786, 0xffffff, pbr.brushedBronze)
+      b.block(x, y + 5.05, z, 0.883, 0.55, 0.881, 0x674527, steel)
       for (const dir of [-1, 1]) b.block(x + dir * 0.39, y + 3.61, z, 0.043, 1.81, 0.136, warm, glow)
       contact(b, x, y + 0.015, z, 3.28, 3.28)
     }
   }
   for (const [x, z] of shafts) {
-    b.block(x, 5.682, z, 2.96, 11.36, 4.01, dark)
+    b.block(x, 5.67, z, 2.96, 11.34, 4.01, 0xd8cbc2, pbr.darkCharcoalFrame)
     for (const y of [0, 6])
       for (const d of [-1, 1]) {
-        b.block(x + 1.509 * d, y + 1.417, z, 0.081, 2.823, 3.25, bronze, steel)
+        b.block(x + 1.509 * d, y + 1.417, z, 0.081, 2.823, 3.25, 0xffffff, pbr.brushedBronze)
         for (const dir of [-1, 1])
-          b.block(x + d * 1.561, y + 1.31, z + 0.651 * dir, 0.062, 2.607, 1.287, 0xceae7d, gold)
+          b.block(x + d * 1.561, y + 1.31, z + 0.651 * dir, 0.062, 2.607, 1.287, 0xf4e0be, pbr.brushedBronze)
         b.block(x + d * 1.568, y + 2.927, z, 0.061, 0.152, 0.726, warm, glow)
         b.wall(
           x + d * 1.57,
@@ -194,18 +238,26 @@ function countersArt(g: T.Group, y: number) {
   const b = new Batch(g),
     stock = new Batch(g),
     rng = random(32186)
-  const lid = glass.clone()
-  lid.opacity = 0.118
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const lid = archGlass()
   const beauty = y === 6
+  const ceilY = beauty ? HANKYU_2F_CEIL_Y : HANKYU_1F_CEIL_Y
   for (const [i, { x, z, width: w, name }] of counters.filter((a) => a.y === y).entries()) {
-    const base = beauty ? (i % 2 ? 0x211e1f : 0xf1e6d5) : 0x9e7f54
-    b.block(x, y + 0.514, z, 1.996, 0.936, w - 0.119, base)
+    const darkCounter = beauty && i % 2 === 1
+    const baseMat = darkCounter
+      ? pbr.darkCharcoalFrame
+      : beauty
+        ? pbr.champagneLimestone
+        : pbr.warmOak
+    const baseTint = darkCounter ? 0xd0ccc8 : beauty ? 0xf8f2e6 : 0xf0dfc8
+    b.block(x, y + 0.514, z, 1.996, 0.936, w - 0.119, baseTint, baseMat)
     b.block(x, y + 0.108, z, 2.04, 0.197, w - 0.084, 0x3c3028, steel)
-    b.block(x, y + 0.989, z, 2.061, 0.069, w, 0xf8ebce, gold)
-    if (!beauty) b.block(x, y + 1.267, z, 2.032, 0.49, w - 0.143, 0xd6e5e3, lid)
+    b.block(x, y + 0.989, z, 2.061, 0.069, w, 0xfaf2e4, pbr.champagneLimestone)
+    if (!beauty) b.block(x, y + 1.267, z, 2.032, 0.49, w - 0.143, ARCH_GLASS_COLOR, lid)
     for (const side of [-1, 1]) {
       b.block(x + 0.991 * side, y + 0.92, z, 0.049, 0.04, w - 0.16, 0xffdfae, glow)
-      b.block(x + 0.166 * side, y + 2.125, z, 0.068, 2.273, 3.637, base, plaster)
+      b.block(x + 0.166 * side, y + 2.125, z, 0.068, 2.273, 3.637, baseTint, baseMat)
       b.wall(
         x + 0.203 * side,
         y + 2.872,
@@ -268,18 +320,45 @@ function countersArt(g: T.Group, y: number) {
     for (const side of [-1, 1]) b.block(x, y + 1.872, z + side * 1.801, 0.41, 2.773, 0.071, bronze, steel)
     contact(b, x, y + 0.011, z, 3.147, w + 0.91)
   }
+
+  // Single seamless downward-facing FrontSide architectural ceiling for 1F (y = 5.34) & 2F (y = 11.34)
+  // with clean escalator & lift cutouts + airtight addWellCollar plenums (eliminating 2F quadruple ceiling sandwich).
+  const escalCuts = beauty ? HANKYU_2F_CEIL_CUTS_UV : get1fEscalatorCutsUV()
+  const allCeilHoles: LocalBox[] = [...escalCuts, HANKYU_LIFT_SHAFT_UV]
+  const ceilGeo = makeCeilingGeoUV(department, allCeilHoles)
+  b.block(0, ceilY, 0, 1, 1, 1, 0xf6efe4, pbr.matteWhiteCeiling, 0, pi / 2, 0, ceilGeo)
+
+  const wellTopY = y + 5.995
+  for (const cut of escalCuts) {
+    addWellCollar(b, {
+      x0: cut.u0,
+      x1: cut.u1,
+      z0: cut.v0,
+      z1: cut.v1,
+      yLo: ceilY - 0.02,
+      yHi: wellTopY,
+      thickness: 0.08,
+      outset: 0.02,
+      wallColor: 0xf4ece0,
+      wallMaterial: plaster,
+      trimColor: 0xffffff,
+      trimMaterial: pbr.brushedBronze,
+    })
+  }
+
+  // Architectural coffer trim ribs, indirect warm coves & recessed downlights cleanly below ceilY
+  // (strictly >= y + 5.22 clearing every 1F/2F showcase <= y + 5.18, and skipping all wells & lift).
   const flights = flagship.ramps.filter((r) => r.from.y === y)
   for (let u = -54.7; u < 36; u += 4.23)
     for (let v = 25; v <= 139; v += 4.354) {
       if (!inRing(department, u, v)) continue
-      if (beauty && inAnyLocalBox(HANKYU_2F_CEIL_CUTS_UV, u, v, 2.4)) continue
+      if (inAnyLocalBox(allCeilHoles, u, v, 2.2)) continue
       const [x, z] = localPoint(arcade.x, arcade.z, arcade.yaw, u, v)
-      if (flights.some((r) => onRamp(r, x, z, 3.14))) continue
-      b.block(u, y + 4.968, v, 4.217, 0.184, 4.329, 0xe4d6c3, plaster)
+      if (flights.some((r) => onRamp(r, x, z, 2.6))) continue
       for (const side of [-1, 1]) {
-        b.block(u + side * 1.915, y + 4.834, v, 0.093, 0.14, 4.356, bronze, steel)
-        b.block(u + side * 1.821, y + 4.823, v, 0.057, 0.081, 4.306, 0xffe5b6, glow)
-        b.block(u, y + 4.801, v + side, 0.26, 0.083, 0.26, 0xffedc9, glow, 0, 0, 0, drum)
+        b.block(u + side * 1.915, ceilY - 0.052, v, 0.093, 0.088, 4.32, 0xffffff, pbr.brushedBronze)
+        b.block(u + side * 1.821, ceilY - 0.068, v, 0.057, 0.048, 4.26, 0xffe5b6, glow)
+        b.block(u, ceilY - 0.048, v + side, 0.26, 0.055, 0.26, 0xffedc9, glow, 0, 0, 0, drum)
       }
     }
   if (beauty) {
@@ -290,7 +369,7 @@ function countersArt(g: T.Group, y: number) {
       w: 5.59,
       h: 0.84,
       rot: -pi / 2,
-      ceilingY: 10.97,
+      ceilingY: ceilY,
       theme: 'hankyuDept',
       front: { jp: 'HANKYU BEAUTY', en: '化粧品・フレグランス', floor: '2F', align: 'center' },
     })
@@ -301,7 +380,7 @@ function countersArt(g: T.Group, y: number) {
       w: 5.22,
       h: 0.82,
       rot: -pi / 2,
-      ceilingY: 10.97,
+      ceilingY: ceilY,
       theme: 'hankyuDept',
       front: { jp: 'バッグギャラリー', en: 'Bag Gallery', floor: '2F', align: 'center' },
     })
@@ -313,7 +392,7 @@ function countersArt(g: T.Group, y: number) {
       w: 5.13,
       h: 0.82,
       rot: pi / 2,
-      ceilingY: 4.97,
+      ceilingY: ceilY,
       theme: 'hankyuDept',
       front: { jp: 'アクセサリー・時計', en: 'Accessories / Watches', floor: '1F', align: 'center' },
     })
@@ -324,7 +403,7 @@ function countersArt(g: T.Group, y: number) {
       w: 4.77,
       h: 0.8,
       rot: pi / 2,
-      ceilingY: 4.97,
+      ceilingY: ceilY,
       theme: 'hankyuDept',
       front: { jp: 'バッグギャラリー', en: 'Bag Gallery', floor: '1F', align: 'center' },
     })

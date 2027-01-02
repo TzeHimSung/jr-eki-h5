@@ -1,17 +1,19 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, solid, steel, steelGray, warm } from '../../../core/art.ts'
+import { Batch, contact, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
-import { windowGlass, wood } from '../districts/interiors/interiorArt.ts'
 import { signMaterial, umedaFaceMaterial } from '../signage/index.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { cocoloEntrance, kobanBox, officeTower1fPortal } from './northConcourseLayout.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 
 const pi = Math.PI
 const halfPi = pi / 2
 const charcoal = 0x2a2d32
 const bronze = 0x6f5a46
 const champagne = 0xb6a58b
-const warmOak = 0xa97d50
-const creamStone = 0xe7e1d5
+const warmOak = 0xd8c2a6
+const creamStone = 0xf8f3eb
 const slateStone = 0x4b5158
 const globeGeo = new T.SphereGeometry(0.16, 16, 12)
 
@@ -339,7 +341,7 @@ function buildKoban(b: Batch) {
   const D = z1 - z0 // 3.2
 
   // Solid architectural granite core + cantilevered dark-slate eave roof
-  b.block(cx, 1.54, cz, W - 0.12, 3.08, D - 0.12, 0xcac6bd, solid)
+  b.block(cx, 1.54, cz, W - 0.12, 3.08, D - 0.12, 0xe2ded6, jrPbr().honedMarble)
   b.block(cx, 0.18, cz, W - 0.04, 0.36, D - 0.04, slateStone, steel)
   // Cantilevered floating roof slab + dark fascia crown + warm under-eave cove
   b.block(cx, H - 0.22, cz, W + 0.56, 0.44, D + 0.56, charcoal, steel)
@@ -361,7 +363,7 @@ function buildKoban(b: Batch) {
   // Frame with 4 slim perimeter rails so nothing occludes the glowing interior showcase!
   const wx = cx - 0.72
   b.wall(wx, 1.46, z1 - 0.042, 3.48, 2.08, 0, kobanInteriorBackdrop(3.48, 2.08, false))
-  b.block(wx, 1.46, z1 - 0.012, 3.52, 2.12, 0.022, 0xcbe2ea, windowGlass)
+  b.block(wx, 1.46, z1 - 0.012, 3.52, 2.12, 0.022, ARCH_GLASS_COLOR, archGlass())
   for (const wy of [0.39, 2.53]) {
     b.block(wx, wy, z1 - 0.01, 3.64, 0.07, 0.1, charcoal, steel)
   }
@@ -371,7 +373,7 @@ function buildKoban(b: Batch) {
   // Entry door on south-east bay (warm lit foyer visible through glazed police box door)
   const dx = cx + 1.85
   b.wall(dx, 1.36, z1 - 0.042, 1.04, 2.14, 0, kobanInteriorBackdrop(1.04, 2.14, true))
-  b.block(dx, 1.36, z1 - 0.012, 1.06, 2.16, 0.022, 0xcbe2ea, windowGlass)
+  b.block(dx, 1.36, z1 - 0.012, 1.06, 2.16, 0.022, ARCH_GLASS_COLOR, archGlass())
   for (const dy of [0.27, 2.45]) b.block(dx, dy, z1 - 0.008, 1.18, 0.07, 0.09, charcoal, steel)
   for (const sx of [-0.55, 0.55]) b.block(dx + sx, 1.36, z1 - 0.008, 0.07, 2.22, 0.09, charcoal, steel)
   b.block(dx - 0.38, 1.08, z1 + 0.032, 0.04, 0.48, 0.045, steelGray, steel)
@@ -395,9 +397,9 @@ function buildCocoloAndOfficeTower(b: Batch) {
 
   // Entrance timber-charcoal portal on level landing immediately east of Lost & Found
   b.block(ex, 1.42, ez, 2.66, 2.84, 0.09, charcoal, steel)
-  b.block(ex, 1.18, ez - 0.02, 2.38, 2.26, 0.04, 0xded3c0, solid)
+  b.block(ex, 1.18, ez - 0.02, 2.38, 2.26, 0.04, 0xded3c0, archPlasterMat())
   b.wall(ex, 1.18, ez - 0.046, 2.32, 2.2, pi, cocoloDoorBackdrop(2.32, 2.2))
-  b.block(ex, 1.18, ez - 0.06, 2.38, 2.26, 0.024, 0xcbe0e4, windowGlass)
+  b.block(ex, 1.18, ez - 0.06, 2.38, 2.26, 0.024, ARCH_GLASS_COLOR, archGlass())
   // Vertical center door stiles + reservation IC/QR reader keypad
   b.block(ex, 1.18, ez - 0.072, 0.06, 2.26, 0.04, charcoal, steel)
   b.block(ex - 0.08, 1.05, ez - 0.085, 0.024, 0.44, 0.035, champagne, steel)
@@ -415,12 +417,12 @@ function buildCocoloAndOfficeTower(b: Batch) {
   const wSpan = wx1 - wx0 // 6.6
   b.block(wCx, 1.18, ez, wSpan + 0.18, 2.66, 0.09, charcoal, steel)
   b.wall(wCx, 1.16, ez - 0.048, wSpan - 0.08, 2.48, pi, cocoloInteriorBackdrop(wSpan - 0.08, 2.48))
-  b.block(wCx, 1.16, ez - 0.062, wSpan - 0.04, 2.52, 0.022, 0xcbe0e4, windowGlass)
+  b.block(wCx, 1.16, ez - 0.062, wSpan - 0.04, 2.52, 0.022, ARCH_GLASS_COLOR, archGlass())
   for (let i = 0; i <= 4; i++) {
     const mx = wx0 + (i / 4) * wSpan
-    b.block(mx, 1.18, ez - 0.06, i === 0 || i === 4 ? 0.1 : 0.055, 2.64, 0.08, warmOak, wood)
+    b.block(mx, 1.18, ez - 0.06, i === 0 || i === 4 ? 0.1 : 0.055, 2.64, 0.08, warmOak, jrPbr().architecturalWood)
   }
-  b.block(wCx, 2.52, ez - 0.04, wSpan + 0.16, 0.08, 0.1, warmOak, wood)
+  b.block(wCx, 2.52, ez - 0.04, wSpan + 0.16, 0.08, 0.1, warmOak, jrPbr().architecturalWood)
   b.block(wCx, 2.44, ez - 0.075, wSpan - 0.12, 0.026, 0.04, warm, glow)
 
   // East sunken-corridor bronze-framed architectural sidelight for North Gate Office Tower (x∈[-28.5, -24.8])
@@ -430,7 +432,7 @@ function buildCocoloAndOfficeTower(b: Batch) {
   const oSpan = ox1 - ox0
   b.block(oCx, 1.18, ez, oSpan + 0.16, 2.66, 0.09, bronze, steel)
   b.wall(oCx, 1.16, ez - 0.048, oSpan - 0.08, 2.48, pi, officeTowerSidelightBackdrop(oSpan - 0.08, 2.48))
-  b.block(oCx, 1.16, ez - 0.062, oSpan - 0.04, 2.52, 0.022, 0xbcd4dc, windowGlass)
+  b.block(oCx, 1.16, ez - 0.062, oSpan - 0.04, 2.52, 0.022, ARCH_GLASS_COLOR, archGlass())
   for (let i = 0; i <= 2; i++) {
     b.block(ox0 + (i / 2) * oSpan, 1.18, ez - 0.06, 0.08, 2.64, 0.08, bronze, steel)
   }
@@ -448,7 +450,7 @@ function buildCocoloAndOfficeTower(b: Batch) {
   // Recessed bronze-framed glazed office tower entrance doors + backlit lobby view inside
   b.block(px + 0.06, ph / 2, pz, 0.08, ph, pw + 0.24, bronze, steel)
   b.wall(px + 0.106, ph / 2, pz, pw - 0.08, ph - 0.12, halfPi, officeTowerLobbyBackdrop(pw - 0.08, ph - 0.12))
-  b.block(px + 0.12, ph / 2, pz, 0.024, ph - 0.08, pw - 0.04, 0xbad2dc, windowGlass)
+  b.block(px + 0.12, ph / 2, pz, 0.024, ph - 0.08, pw - 0.04, ARCH_GLASS_COLOR, archGlass())
   for (const mz of [pz - pw / 2, pz - 0.92, pz, pz + 0.92, pz + pw / 2]) {
     b.block(px + 0.115, ph / 2, mz, 0.075, ph, 0.065, bronze, steel)
   }
@@ -471,7 +473,7 @@ function buildCocoloAndOfficeTower(b: Batch) {
   b.wall(px + 0.156, 2.94, pz, 4.6, 0.5, halfPi, officeSign)
   b.block(px + 0.11, 2.66, pz, 0.1, 0.035, pw + 0.12, warm, glow)
   // Granite entry apron threshold
-  b.block(px + 0.24, 0.012, pz, 0.42, 0.014, pw + 0.3, 0x524c47, solid)
+  b.block(px + 0.24, 0.012, pz, 0.42, 0.014, pw + 0.3, 0x9c948c, jrPbr().flamedGranite)
 }
 
 function buildNorthHallWestFinish(b: Batch) {
@@ -481,7 +483,7 @@ function buildNorthHallWestFinish(b: Batch) {
     xb = -172.4
   const cx = (xa + xb) / 2
   const w = xb - xa
-  b.block(cx, 1.98, -60.17, w, 3.88, 0.05, creamStone, solid)
+  b.block(cx, 1.98, -60.17, w, 3.88, 0.05, creamStone, jrPbr().honedMarble)
   b.block(cx, 0.16, -60.19, w, 0.32, 0.06, charcoal, steel)
   b.block(cx, 3.74, -60.19, w, 0.38, 0.06, charcoal, steel)
   b.block(cx, 3.53, -60.2, w - 0.1, 0.032, 0.05, warm, glow)

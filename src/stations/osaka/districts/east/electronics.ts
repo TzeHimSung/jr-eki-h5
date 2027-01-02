@@ -2,6 +2,9 @@ import * as T from 'three'
 import { Batch, canvas, contact, glow, label, random, steel } from '../../../../core/art.ts'
 import { inRing, type Point } from '../../../../core/world.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { columns, demoTables } from './linksLayout.ts'
 import { LINKS_2F_CEIL_CUTS } from './linksUpperCore.ts'
 
@@ -149,15 +152,20 @@ export function electronics(group: T.Group, y: number) {
         ? ['スマートフォン', 'スマホアクセサリー', '携帯電話', 'モバイルバッテリー']
         : ['ノートパソコン', 'タブレット', 'パソコン周辺機器', 'パソコンサプライ']
   const cards = section.map(tableCard)
+  const pbr = oscRetailPbr()
+  const jr = jrPbr()
+  const plaster = archPlasterMat()
+  const colH = y < 0 ? 4.29 : 5.35
+  const ceilingY = y + colH
   const floor = y > 0 ? '2F' : mobile ? '1F' : 'B1'
   for (const [j, { x, z, w }] of demoTables.filter((a) => a.y === y).entries()) {
     const code = (Math.floor(j / 4) + Math.round((z + 141.46) / 10) + 4) % 4
     const h = y + 0.98
-    b.block(x, y + 0.43, z, w - 0.151, 0.84, 1.35, 0xd4d6d7)
-    b.block(x, y + 0.118, z, w - 0.033, 0.187, 1.398, black, steel)
-    b.block(x, y + 0.855, z, w, 0.127, 1.387, trim)
+    b.block(x, y + 0.43, z, w - 0.151, 0.84, 1.35, 0xeeece8, plaster)
+    b.block(x, y + 0.118, z, w - 0.033, 0.187, 1.398, 0xffffff, pbr.darkCharcoalFrame)
+    b.block(x, y + 0.855, z, w, 0.127, 1.387, trim, jr.paintedSteel)
     b.block(x, h - 0.056, z, w, 0.112, 1.406, snow, worktop)
-    b.block(x, h - 0.005, z, w - 0.223, 0.049, 0.129, metal, steel)
+    b.block(x, h - 0.005, z, w - 0.223, 0.049, 0.129, 0xffffff, pbr.brushedAluminum)
     for (const side of [-1, 1]) {
       const a = side > 0 ? 0 : Math.PI
       b.block(x, h - 0.033, z + side * 0.695, w - 0.081, 0.048, 0.022, 0xfff3dd, glow)
@@ -217,16 +225,23 @@ export function electronics(group: T.Group, y: number) {
     `Yodobashi column ${floor}`,
   )
   for (const [x, z] of columns) {
-    b.block(x, y + height / 2, z, 0.946, height, 0.947, 0xebe6db)
+    b.block(x, y + colH / 2, z, 0.946, colH, 0.947, 0xf2eee6, plaster)
     for (const h of [0.16, 1.457, 2.11, height - 0.57])
-      b.block(x, y + h, z, 0.967, 0.141, 0.966, h < 1 ? metal : trim)
+      b.block(x, y + h, z, 0.967, 0.141, 0.966, h < 1 ? 0xffffff : trim, h < 1 ? pbr.brushedAluminum : jr.paintedSteel)
     for (const d of [-1, 1]) b.wall(x, y + 1.788, z + 0.478 * d, 0.879, 0.336, d > 0 ? 0 : Math.PI, finish)
     contact(b, x, y + 0.012, z, 2.84, 2.84)
   }
+  const beamTop = y + height + 0.094
+  const hangerH = Math.max(0.02, ceilingY - beamTop)
   for (let x = 85.21; x < 183; x += 3.61) {
     for (let z = -175; z < -127; z += 7.6) {
       if (y < 0 && x > 173 && z > -155) continue
-      if ((y === 0 && x > 138 && x < 148 && z > -158) || (y === -6 && x > 180 && z < -164)) continue
+      if (
+        (y === 0 && x > 138 && x < 148 && z > -158) ||
+        (y === 0 && x > 181.5 && z > -171 && z < -149.5) ||
+        (y === -6 && x > 180 && z < -164)
+      )
+        continue
       if (
         y === 6 &&
         LINKS_2F_CEIL_CUTS.some((cut) =>
@@ -234,7 +249,12 @@ export function electronics(group: T.Group, y: number) {
         )
       )
         continue
-      b.block(x, y + height, z, 0.294, 0.188, 7.6, 0xb9b8b3)
+      b.block(x, y + height, z, 0.294, 0.188, 7.6, 0xe8eaee, pbr.brushedAluminum)
+      if (hangerH > 0.03) {
+        for (const dz of [-2.8, 2.8]) {
+          b.block(x, beamTop + hangerH * 0.5, z + dz, 0.044, hangerH, 0.044, 0xffffff, pbr.darkCharcoalFrame)
+        }
+      }
       for (const d of [-1, 1])
         b.block(x + d * 0.071, y + height - 0.111, z, 0.091, 0.042, 7.24, 0xf5f6ff, glow)
     }
