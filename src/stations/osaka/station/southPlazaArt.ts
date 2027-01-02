@@ -1,6 +1,7 @@
 import type { Object3D } from 'three'
 import { Batch, glow, label, railing, steel, steelGray, warm } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import type { Ramp } from '../../../core/world.ts'
 import { signMaterial, umedaHangingSign } from '../signage/index.ts'
 import { escalator62, escalator62Spec } from './midoSouthDetailsLayout.ts'
@@ -34,10 +35,10 @@ function aprons(b: Batch, bank: Ramp) {
       }
     }
     const warning = z + outward * 1.16
-    b.block(x, y + 0.019, warning, 2 * bank.w - 0.12, 0.026, 0.36, 0xe5dd29, jrPbr().tactilePbr)
+    b.block(x, y + 0.019, warning, 2 * bank.w - 0.12, 0.026, 0.36, 0xffffff, jrPbr().tactilePbr)
     for (let i = -bank.w + 0.133; i < bank.w - 0.116; i += 0.092)
       for (const offset of [-0.099, 0, 0.099])
-        b.block(x + i, y + 0.038, warning + offset, 0.026, 0.012, 0.025, 0xffff46, jrPbr().tactilePbr)
+        b.block(x + i, y + 0.038, warning + offset, 0.026, 0.012, 0.025, 0xffffff, jrPbr().tactilePbr)
     for (const side of [-1, 1])
       b.block(x + side * (bank.w - 0.04), y + 0.061, z + outward * 0.38, 0.16, 0.096, 0.66, 0x798082, steel)
   }
@@ -57,20 +58,22 @@ function elbow(b: Batch, turn: (typeof plazaTurns)[number]) {
   railing(b, outer, 0, pad.z1 + 0.034, outer, well.z1 - 0.034)
 
   const h = pad.y
-  b.block(x, h - 0.12, z, 2 * w, 0.23, 2 * w, 0xa19b8b)
-  b.block(x, h / 2, rear - 0.032, 2 * w + 0.13, -h, 0.078, 0xcec9bd)
-  b.block(inner - side * 0.04, h / 2, z, 0.079, -h, 2 * w, 0xded9d1)
+  const plaster = archPlasterMat()
+  const stoneMat = jrPbr().honedMarble
+  b.block(x, h - 0.12, z, 2 * w, 0.23, 2 * w, 0xa19b8b, plaster)
+  b.block(x, h / 2, rear - 0.032, 2 * w + 0.13, -h, 0.078, 0xe8e2d6, stoneMat)
+  b.block(inner - side * 0.04, h / 2, z, 0.079, -h, 2 * w, 0xf2ede4, stoneMat)
   const middle = (upper.from.x + upper.to.x) / 2
   for (const d of [-1, 1]) {
     const edge = z + d * (w + 0.044)
-    b.block(middle, h / 2 - 0.051, edge, upper.length, -h + 0.122, 0.091, 0xcac5b9)
+    b.block(middle, h / 2 - 0.051, edge, upper.length, -h + 0.122, 0.091, 0xe4dfd2, stoneMat)
     b.block(middle, -0.093, edge - d * 0.05, upper.length, 0.14, 0.032, steelGray, steel)
     b.block(middle, -0.198, edge - d * 0.05, upper.length, 0.032, 0.024, warm, glow)
   }
   const len = lower.from.z - pad.z1
   for (const edge of [pad.x0,pad.x1]) {
     const u = edge + Math.sign(edge - x) * 0.041
-    b.block(u, -1.19, pad.z1 + len / 2, 0.08, 2.35, len, 0xc8c0b5)
+    b.block(u, -1.19, pad.z1 + len / 2, 0.08, 2.35, len, 0xe2dbd0, stoneMat)
     b.block(u, -2.311, pad.z1 + len / 2, 0.105, 0.036, len, steelGray, steel)
   }
   b.block(x, -0.09, well.z1 + 0.05, 2*w, 0.171, 0.09, steelGray, steel)
@@ -119,9 +122,9 @@ export function southPlazaArt(parent: Object3D) {
       },
       back: { jp: '地下中央通路', en: 'Central passage', floor: 'B1' },
     })
-    b.block(x, 0.023, z + 0.37, 0.323, 0.029, 2.8, 0xf6f338, jrPbr().tactilePbr)
+    b.block(x, 0.023, z + 0.37, 0.323, 0.029, 2.8, 0xffffff, jrPbr().tactilePbr)
     for(const i of [-0.104, -0.036, 0.036, 0.104])
-      b.block(x + i, 0.045, z + 0.37, 0.025, 0.02, 2.8, 0xffff4c, jrPbr().tactilePbr)
+      b.block(x + i, 0.045, z + 0.37, 0.025, 0.02, 2.8, 0xffffff, jrPbr().tactilePbr)
   }
   const enc = escalator62Spec.groundEnclosure
   for (const d of [-1,1]) {

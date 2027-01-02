@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { Batch, canvas, glow, label, steel, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { lifts as cinemaLifts } from '../districts/north/cinemaLayout.ts'
@@ -18,12 +20,6 @@ const bronze = 0x745d4a
 const nickel = 0xd0cfca
 const darkFloor = 0x353134
 
-const stone = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.06,
-  emissive: 0x4b4238,
-  emissiveIntensity: 0.36,
-})
 const doorMetal = new T.MeshStandardMaterial({
   color: 0xb3a8a0,
   roughness: 0.34,
@@ -102,6 +98,8 @@ function diningCore(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const stone = pbr.champagneLimestone
   const w = cinemaLifts.w // 10.5
   const d = cinemaCoreDepth // 6.24
   const h = 4.21 // clears the 10F 4.236 m acoustic ceiling
@@ -122,7 +120,7 @@ function diningCore(scene: T.Scene, ledMat: T.Material) {
   for (const x of [-3.36, 0, 3.36]) {
     if (x !== 0) {
       b.block(x, 1.44, front - 0.11, 2.34, 2.88, 0.14, nickel, steel)
-      b.block(x, 1.25, front - 0.04, 2.1, 2.5, 0.05, coal)
+      b.block(x, 1.25, front - 0.04, 2.1, 2.5, 0.05, coal, pbr.darkCharcoalFrame)
       for (const s of sides) {
         b.block(x + s * 0.506, 1.23, front + 0.008, 1.004, 2.46, 0.044, 0xb3a8a0, steel)
       }
@@ -172,6 +170,20 @@ function diningCore(scene: T.Scene, ledMat: T.Material) {
     b.block(s * (w / 2 - 0.06), h / 2, -0.08, 0.12, h - 0.04, d - 0.16, champagne, steel)
     b.block(s * (w / 2 - 0.06), 0.12, -0.08, 0.15, 0.22, d - 0.12, bronze, steel)
   }
+  // Seal the 10F ceiling (43.21) -> 11F Cinema floor (45.00) shaft interlayer cleanly
+  addShaftCollar(b, {
+    cx: 0,
+    cz: 0,
+    width: w,
+    depth: d,
+    yLo: 4.22,
+    yHi: 5.98,
+    wallColor: coal,
+    accentColor: champagne,
+    wallMaterial: pbr.darkCharcoalFrame,
+    thickness: 0.07,
+    outset: 0.025,
+  })
   b.finish(90)
   return g
 }
@@ -240,6 +252,8 @@ function cinemaCabin(scene: T.Scene, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const stone = oscRetailPbr().champagneLimestone
+  const floorStone = jrPbr().flamedGranite
   const w = 2.52,
     d = 3.32,
     h = 2.66,
@@ -247,7 +261,7 @@ function cinemaCabin(scene: T.Scene, ledMat: T.Material) {
     hd = d / 2
 
   // Dark terrazzo floor, stainless sill, and warm coffered LED ceiling
-  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, stone)
+  b.block(0, -0.042, 0, w, 0.078, d, darkFloor, floorStone)
   b.block(0, 0.014, hd - 0.08, w - 0.08, 0.018, 0.16, nickel, steel)
   b.block(0, h + 0.04, 0, w, 0.08, d, coal, steel)
   for (const x of [-0.55, 0.55]) {

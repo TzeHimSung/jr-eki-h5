@@ -1,5 +1,6 @@
 import * as T from 'three'
 import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import type { Point, Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
@@ -712,17 +713,25 @@ function buildCeilingAndPerimeter(
   ])
   main.block(0, CEIL_Y, 0, 1, 1, 1, 0xfaf8f2, pbr.matteWhiteCeiling, 0, halfPi, 0, ceilGeo)
 
-  // B. Escalator Well Architectural Soffit Collar (y in [-1.81, -0.11], cleanly < 1F y = 0!)
+  // B. Full 4-Sided Escalator Well Architectural Plenum Collar (y in [-1.83, -0.005], sealing cleanly to 1F slab!)
   const ewU0 = GFO_NORTH_B1_ESCALATOR.u0 - GFO_NORTH_B1_ESCALATOR.halfWidth - 0.1 // -16.57
   const ewU1 = GFO_NORTH_B1_ESCALATOR.u0 + GFO_NORTH_B1_ESCALATOR.halfWidth + 0.1 // -12.93
   const ewV0 = GFO_NORTH_B1_ESCALATOR.v1 - 0.15 // -73.65
   const ewV1 = GFO_NORTH_B1_ESCALATOR.v0 + 0.15 // -61.35
-  const collarH = 1.7
-  const collarY = CEIL_Y + collarH * 0.5 + 0.01 // [-1.81, -0.11]
-  main.block(ewU0 - 0.08, collarY, (ewV0 + ewV1) * 0.5, 0.14, collarH, ewV1 - ewV0 + 0.3, 0xf4f0e8, pbr.matteWhiteCeiling)
-  main.block(ewU1 + 0.08, collarY, (ewV0 + ewV1) * 0.5, 0.14, collarH, ewV1 - ewV0 + 0.3, 0xf4f0e8, pbr.matteWhiteCeiling)
-  main.block((ewU0 + ewU1) * 0.5, collarY, ewV0 - 0.08, ewU1 - ewU0, collarH, 0.14, 0xf4f0e8, pbr.matteWhiteCeiling)
-  main.block((ewU0 + ewU1) * 0.5, collarY, ewV1 + 0.08, ewU1 - ewU0, collarH, 0.14, 0xf4f0e8, pbr.matteWhiteCeiling)
+  addWellCollar(main, {
+    x0: ewU0,
+    x1: ewU1,
+    z0: ewV0,
+    z1: ewV1,
+    yLo: CEIL_Y - 0.01,
+    yHi: -0.005,
+    thickness: 0.14,
+    outset: 0.02,
+    wallColor: 0xf4f0e8,
+    trimColor: 0x8e724a,
+    wallMaterial: archPlasterMat(),
+    trimMaterial: pbr.brushedBronze,
+  })
   // Warm 3000K recessed cove trim framing the escalator well mouth
   detail.block(ewU0 - 0.14, CEIL_Y - 0.035, (ewV0 + ewV1) * 0.5, 0.06, 0.03, ewV1 - ewV0 + 0.34, 0xffebc2, glow)
   detail.block(ewU1 + 0.14, CEIL_Y - 0.035, (ewV0 + ewV1) * 0.5, 0.06, 0.03, ewV1 - ewV0 + 0.34, 0xffebc2, glow)
@@ -890,7 +899,7 @@ function buildEventLab(
 
   // A. Event Lab Black Exposed-Truss Ceiling Deck (cleanly fills EVENT_LAB_CEIL_HOLE!)
   const darkDeck = makeDownShape(EVENT_LAB_CEIL_HOLE)
-  main.block(0, CEIL_Y, 0, 1, 1, 1, 0x26292e, solid, 0, halfPi, 0, darkDeck)
+  main.block(0, CEIL_Y, 0, 1, 1, 1, 0x2e3238, archPlasterMat(), 0, halfPi, 0, darkDeck)
 
   // Exposed matte-charcoal structural steel space-truss beams & overhead HVAC ducts
   // (b1f_north_eventlab_01.jpg & 02.jpg!)
@@ -1196,7 +1205,7 @@ function buildWorldBeerMuseum(
     } else if (f.kind === 'beerBackBar') {
       // Iconic deep crimson/burgundy bar back-wall with arched walnut mirror moldings,
       // backlit bottle gallery shelves, and draft tap menu board!
-      main.block(cu, BASE_Y + kH * 0.5, cv, du - 0.06, kH, dv - 0.06, 0x7e1e26, solid)
+      main.block(cu, BASE_Y + kH * 0.5, cv, du - 0.06, kH, dv - 0.06, 0x86222a, archPlasterMat())
       // Dark-walnut lower wainscoting & upper cornice soffit
       main.block(f.u0 - 0.02, BASE_Y + 0.56, cv, 0.14, 1.12, dv - 0.2, 0x603c26, pbr.walnut)
       main.block(f.u0 - 0.08, CEIL_Y - 0.26, cv, 0.28, 0.44, dv - 0.1, 0x563622, pbr.walnut)
@@ -1226,7 +1235,7 @@ function buildWorldBeerMuseum(
       // Bar stools tucked cleanly at u = 20.88; open floor u in [22.5, 24.45] for
       // bartenders standing at u = 23.45 -> ZERO waist clipping!
       const barU = 21.85
-      main.block(barU, BASE_Y + 0.52, cv, 1.06, 1.02, dv - 0.2, 0x7c1f27, solid)
+      main.block(barU, BASE_Y + 0.52, cv, 1.06, 1.02, dv - 0.2, 0x84222b, archPlasterMat())
       // Cream & dark-iron scrollwork decorative apron panel on west customer face
       main.block(barU - 0.54, BASE_Y + 0.52, cv, 0.04, 0.84, dv - 0.5, 0xf2e8d4, pbr.champagneLimestone)
       for (let sv = f.v0 + 0.8; sv <= f.v1 - 0.8; sv += 1.05) {

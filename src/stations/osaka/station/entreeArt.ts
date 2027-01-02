@@ -1,7 +1,10 @@
 import * as T from 'three'
 import { canvas, contact, glow, label, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
-import { Shop, downlight, glaze, plaque, print, terminal, windowGlass, wood } from '../districts/interiors/interiorArt.ts'
+import { Shop, downlight, glaze, plaque, print, terminal, wood } from '../districts/interiors/interiorArt.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { signMaterial } from '../signage/index.ts'
 import { equipmentArt } from './publicEquipmentArt.ts'
 import { exchange, exchangeKiosk } from './currencyExchange.ts'
@@ -37,7 +40,17 @@ function warmGlossTileMaterial(repeatX: number, repeatZ: number) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.22, metalness: 0.1 })
+  const base = jrPbr().honedMarble
+  return new T.MeshStandardMaterial({
+    map,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.24,
+    metalness: 0.08,
+    side: T.FrontSide,
+  })
 }
 
 function cofferedCeilingMaterial(repeatX: number, repeatZ: number) {
@@ -54,12 +67,16 @@ function cofferedCeilingMaterial(repeatX: number, repeatZ: number) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(repeatX, repeatZ)
+  const base = archPlasterMat()
   return new T.MeshStandardMaterial({
     map,
-    roughness: 0.48,
-    metalness: 0.12,
-    emissive: 0x3b362e,
-    emissiveIntensity: 0.28,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.56,
+    metalness: 0.06,
+    side: T.FrontSide,
   })
 }
 
@@ -208,16 +225,18 @@ function hall(b: Shop) {
     warmGlossTileMaterial(across/2.86,(z1-z0)/2.86),'Entree Marche warm stone')
   b.block(middle,4.104,(z0+z1)/2,across-0.104,0.168,z1-z0-0.104,0xfff9ee,
     cofferedCeilingMaterial(6,8))
+  const painted = jrPbr().paintedSteel
+  const plaster = archPlasterMat()
   for(let j=0;j<8;++j) for(let i=0;i<6;++i) {
     const x=x0+(i+0.5)*across/6,z=z0+(j+0.5)*(z1-z0)/8
     downlight(b,x,4.027,z,0.228)
     if((i+j)%3===1) {
-      b.block(x+0.568,4.006,z,0.529,0.034,0.519,0xaaa498)
-      for(let a=0; a<8; a++) b.block(x+0.568,3.985,z+(a-3.5)*0.059,0.489,0.012,0.025,0xf8f5ee)
+      b.block(x+0.568,4.006,z,0.529,0.034,0.519,0xaaa498,painted)
+      for(let a=0; a<8; a++) b.block(x+0.568,3.985,z+(a-3.5)*0.059,0.489,0.012,0.025,0xf8f5ee,painted)
     }
   }
   for(const r of entreeWalls) {
-    b.block(r.x,r.h/2,r.z,r.w-0.022,r.h-0.006,r.d-0.022,0xefe9de)
+    b.block(r.x,r.h/2,r.z,r.w-0.022,r.h-0.006,r.d-0.022,0xefe9de,plaster)
     b.block(r.x,0.142,r.z,r.w-0.005,0.267,r.d-0.005,ink,steel)
   }
   for(const p of [west,north,convenience]) {
@@ -385,15 +404,16 @@ function giftEnds(b: Shop, r: Fixture) {
       f.block(x,y+0.105,0.031,0.131,0.015,0.122,paper,glaze,0,0.52)
     }
   }
+  const plaster = archPlasterMat()
   for(let i=0;i<3;i++) {
     const x=0.137+i*0.228
     for(let j=0;j<4;++j) {
       const y=0.867+j*0.068
-      f.block(x,y,0.055,0.218,0.065,0.395,0xf4bcba)
+      f.block(x,y,0.055,0.218,0.065,0.395,0xf4bcba,plaster)
       f.stamp(akafuku,x,y,0.257,0.082,0.063)
     }
     for(let j=0;j<3+i%2;++j)
-      f.block(x-0.74,0.867+j*0.071,0.056,0.217,0.066,0.396,j%2?0xebc68f:0xb78349)
+      f.block(x-0.74,0.867+j*0.071,0.056,0.217,0.066,0.396,j%2?0xebc68f:0xb78349,plaster)
   }
 }
 
@@ -401,21 +421,23 @@ function gifts(b: Shop, r: Fixture, i: number) {
   const trim=i===0?0.664:0
   const length=r.w-trim
   const f=b.at({x:r.x+trim/2,z:r.z,yaw:0})
+  const stoneMat = jrPbr().honedMarble
+  const plaster = archPlasterMat()
   contact(f,0,0,0,length+0.237,r.d+0.223)
   f.block(0,0.439,0,length-0.087,0.843,r.d-0.081,oak,wood)
   f.block(0,0.089,0,length-0.042,0.143,r.d-0.047,walnut,steel)
-  f.block(0,0.874,0,length,0.051,r.d,paper)
-  f.block(0,1.052,0,length-0.281,0.323,r.d-0.712,paper)
+  f.block(0,0.874,0,length,0.051,r.d,0xfffdf6,stoneMat)
+  f.block(0,1.052,0,length-0.281,0.323,r.d-0.712,paper,plaster)
   f.block(0,1.226,0,length-0.235,0.026,r.d-0.678,warm,glow)
   const cols = Math.floor((length-0.142)/0.304)
   const pitch=(length-0.168)/cols
   for(let j=0;j<cols;++j) {
     const x=pitch*(j-(cols-1)/2)
     const k=(i+Math.floor(j/2))%tags.length
-    f.block(x,1.327,0,pitch-0.014,0.172,r.d-0.881,boxColors[(k+2)%tags.length])
+    f.block(x,1.327,0,pitch-0.014,0.172,r.d-0.881,boxColors[(k+2)%tags.length],plaster)
     for(const s of [-1,1]) {
       const z=s*(r.d/2-0.181)
-      for(let l=0;l<2+((i+j)%3);l++) f.block(x,0.939+l*0.077,z,pitch-0.014,0.072,0.334,boxColors[k])
+      for(let l=0;l<2+((i+j)%3);l++) f.block(x,0.939+l*0.077,z,pitch-0.014,0.072,0.334,boxColors[k],plaster)
       f.stamp(tags[k],x,1.019,z+s*0.173,pitch*0.673,0.136,s===1?0:pi)
       f.stamp(tags[(k+2)%tags.length],x,1.324,s*(r.d/2-0.435),pitch*0.63,0.124,s===1?0:pi)
     }
@@ -507,7 +529,7 @@ function shelfRow(b: Shop, span: number, z: number, y: number, rowH: number, ind
       b.block(x,y+h/2,front-r,r*2,h,r*2,color,glaze,0,0,0,bottle)
       b.block(x,y+h+0.011,front-r,0.054,0.025,0.054,paper,glaze,0,0,0,bottle)
     } else {
-      b.block(x,y+h/2,front-0.136,pitch-0.012,h,0.272,color)
+      b.block(x,y+h/2,front-0.136,pitch-0.012,h,0.272,color,archPlasterMat())
       if(deli) b.block(x,y+h,front-0.136,pitch-0.007,0.018,0.279,paper,glaze)
     }
     b.stamp(face,x,y+h*0.508,front+0.002,pitch*(drinks?0.721:0.894),h*0.884)
@@ -519,8 +541,8 @@ function grocery(b: Shop,r: Fixture,index: number) {
   const width=turn?r.d:r.w, depth=turn?r.w:r.d
   const f=b.at({...r,yaw:turn?-side:0})
   contact(f,0,0,0,width+0.234,depth+0.218)
-  f.block(0,0.093,0,width-0.055,0.143,depth-0.044,ink)
-  f.block(0,r.h/2,0,width-0.043,r.h-0.048,depth-0.689,0xece7d9)
+  f.block(0,0.093,0,width-0.055,0.143,depth-0.044,ink,jrPbr().paintedSteel)
+  f.block(0,r.h/2,0,width-0.043,r.h-0.048,depth-0.689,0xece7d9,archPlasterMat())
   for(const s of [-1,1]) {
     const front=f.at({x:0,z:0,yaw:s===1?0:pi})
     for(let j=0;j<4;++j) {
@@ -550,7 +572,7 @@ function wallCase(b: Shop,r: Fixture,yaw: number,index: number,department: Depar
     f.block(x,r.h/2,0,0.042,r.h-0.03,d-0.01,cold?silver:walnut,cold?steel:wood)
     if(j===n) break
     if(cold) {
-      f.block(x+(w-0.046)/n/2,r.h/2,face+0.023,w/n-0.054,r.h-0.501,0.015,0xc3dfef,windowGlass)
+      f.block(x+(w-0.046)/n/2,r.h/2,face+0.023,w/n-0.054,r.h-0.501,0.015,ARCH_GLASS_COLOR,archGlass())
       f.block(x+0.077,1.218,face+0.046,0.031,0.39,0.016,ink,steel)
     }
   }
@@ -561,8 +583,9 @@ function wallCase(b: Shop,r: Fixture,yaw: number,index: number,department: Depar
   f.block(0,2.627,-0.007,w-0.029,0.053,d-0.063,gold,steel)
   f.block(0,2.582,0.073,w-0.061,0.034,d-0.228,warm,glow)
   if(convenience) {
+    const painted = jrPbr().paintedSteel
     for(const [k,color] of [0x0a7950,0xc9362a,0xf88c28].entries())
-      f.block(0,2.84+k*0.097,face-0.04,w-0.064,0.073,0.031,color)
+      f.block(0,2.84+k*0.097,face-0.04,w-0.064,0.073,0.031,color,painted)
   }
   if(cold) {
     const [jp,en]=[['冷凍おみやげ','Frozen souvenirs'],['お弁当・おにぎり','Bento & rice balls'],['冷たいお飲み物','Chilled drinks']][index]
@@ -575,7 +598,7 @@ function wallCase(b: Shop,r: Fixture,yaw: number,index: number,department: Depar
       f.stamp(catalog[(index+s+1)%4],x,3.177,face-0.012,0.565,0.949)
     }
   } else if(convenience) {
-    f.block(0,3.087,face-0.012,3.748,0.738,0.108,0xf5eee1)
+    f.block(0,3.087,face-0.012,3.748,0.738,0.108,0xf5eee1,archPlasterMat())
     f.stamp(plaque('7-ELEVEN','Heart-in','#fffef8','#007655',450,86),0,3.087,face+0.046,3.72,0.71)
   } else {
     f.stamp(tags[index],0,3.187,face-0.043,Math.min(w-0.3,1.848),0.812)
@@ -585,11 +608,13 @@ function wallCase(b: Shop,r: Fixture,yaw: number,index: number,department: Depar
 function kitchen(b: Shop) {
   const r=entreeService.kitchen
   const f=b.at({...r,yaw:side})
-  f.block(-0.69,0.021,0.873,3.954,0.006,0.952,0x3d3a39)
+  const plaster = archPlasterMat()
+  const painted = jrPbr().paintedSteel
+  f.block(-0.69,0.021,0.873,3.954,0.006,0.952,0x3d3a39,jrPbr().matteRubber)
   f.block(0,0.483,0,r.d-0.041,0.922,0.698,oak,wood)
   f.block(0,0.078,0,r.d,0.12,0.724,ink,steel)
   f.block(0,0.961,0,r.d,0.061,0.776,paper,glaze)
-  f.block(0,1.453,-0.357,r.d,0.943,0.049,0xece8dd)
+  f.block(0,1.453,-0.357,r.d,0.943,0.049,0xece8dd,plaster)
   for(let i=0;i<9;i++) {
     const x=(i-4)*0.601
     f.block(x,0.519,0.357,0.59,0.753,0.022,0xe1b886,wood)
@@ -609,7 +634,7 @@ function kitchen(b: Shop) {
     f.block(x-0.083,y,0.308,0.471,0.289,0.027,ink,glaze)
     f.block(x+0.116,y,0.347,0.03,0.256,0.047,paper,steel)
     f.stamp(panel,x+0.239,y,0.306,0.141,0.248)
-    for(let j=0;j<4;j++) f.block(x-0.109,y-0.048+j*0.029,0.324,0.334,0.007,0.002,0x41484b)
+    for(let j=0;j<4;j++) f.block(x-0.109,y-0.048+j*0.029,0.324,0.334,0.007,0.002,0x41484b,painted)
   }
   const coffee = plaque('COFFEE','SEVEN CAFE','#242527','#fff2df',177,86)
   for(let i=0;i<4;i++) {
@@ -627,8 +652,8 @@ function kitchen(b: Shop) {
   }
   f.block(2.139,1.125,0.013,0.94,0.283,0.543,ink,steel)
   for(const x of [1.783,1.96,2.137,2.314,2.491]) {
-    f.round(x,1.401,0.121,0.123,0.27,paper)
-    for(let j=0;j<6;j++) f.round(x,1.36+j*0.035,0.121,0.136,0.014,0xe2d7bb)
+    f.round(x,1.401,0.121,0.123,0.27,paper,plaster)
+    for(let j=0;j<6;j++) f.round(x,1.36+j*0.035,0.121,0.136,0.014,0xe2d7bb,plaster)
   }
   f.stamp(plaque('電子レンジ','MICROWAVE','#fffcf1','#212326',232,70),-1.938,0.675,0.374,1.019,0.288)
   f.stamp(exchange,-1.981,2.162,-0.371,1.021,0.495)
@@ -657,9 +682,10 @@ function kitchen(b: Shop) {
 function banking(b: Shop) {
   exchangeKiosk(b.at({...entreeService.exchange,yaw:side}))
   const mark=plaque('7','BANK','#bf2531','#fef8e9',129,142)
+  const painted = jrPbr().paintedSteel
   for(const m of entreeAtms) {
     const panel=b.at(m)
-    panel.block(0,0.41,0.358,0.694,0.712,0.014,0xbe2730)
+    panel.block(0,0.41,0.358,0.694,0.712,0.014,0xbe2730,painted)
     panel.stamp(mark,0,0.41,0.368,0.646,0.682)
   }
   const t=b.at({...entreeService.baskets,yaw:side})
@@ -670,12 +696,12 @@ function banking(b: Shop) {
   }
   for(let j=0;j<15;++j) {
     const y=0.171+j*0.06
-    t.block(0,y,0,0.417,0.06,0.573,0x184c39)
-    t.block(0,y+0.021,0,0.438,0.017,0.589,0x237559)
+    t.block(0,y,0,0.417,0.06,0.573,0x184c39,painted)
+    t.block(0,y+0.021,0,0.438,0.017,0.589,0x237559,painted)
   }
   for(const s of [-1,1]) {
-    t.block(s*0.202,1.087,0,0.026,0.146,0.578,0x225640)
-    t.block(0,1.087,s*0.278,0.396,0.146,0.022,0x225640)
+    t.block(s*0.202,1.087,0,0.026,0.146,0.578,0x225640,painted)
+    t.block(0,1.087,s*0.278,0.396,0.146,0.022,0x225640,painted)
   }
 }
 
@@ -703,11 +729,11 @@ function register(b: Shop) {
       f.block(x+s*0.66,0.519,0.996,0.031,0.804,0.024,gold,steel)
       f.block(x+s*0.61,3.596,0.644,0.015,0.938,0.015,ink,steel)
     }
-    f.block(x,2.918,0.644,1.483,0.505,0.068,ink)
+    f.block(x,2.918,0.644,1.483,0.505,0.068,ink,jrPbr().paintedSteel)
     const yen=plaque('¥   CASHIER','レジ','#293431','#fffdf5',326,107)
     for(const s of [-1,1]) f.stamp(yen,x,2.918,0.644+s*0.039,1.449,0.462,s===1?0:pi)
     for(let i=0;i<7;i++)
-      f.block(x-0.253+i*0.085,1.171,-0.822,0.069,0.293,0.171,i%2?0xe7dac5:paper)
+      f.block(x-0.253+i*0.085,1.171,-0.822,0.069,0.293,0.171,i%2?0xe7dac5:paper,archPlasterMat())
   }
   const guide=f.at({x:r.w/2-0.138,z:0,yaw:side})
   guide.block(0,3.554,0,0.032,1.002,0.032,silver,steel)

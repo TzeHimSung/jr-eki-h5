@@ -1,8 +1,11 @@
 import * as T from 'three'
-import { Batch, contact, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, random, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { umedaHangingSign, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import { oscFloorVisibility, oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
 import { canopy, jamSite } from './ggoLayout.ts'
 import {
@@ -471,6 +474,8 @@ function buildShell(
   extB: Batch,
   pbr: ReturnType<typeof oscRetailPbr>,
 ) {
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
   const wU0 = GGO_NORTH_3F_ESC2.u0 - GGO_NORTH_3F_ESC2.half + 0.04
   const wU1 = GGO_NORTH_3F_ESC2.u0 + GGO_NORTH_3F_ESC2.half - 0.04
   const wV0 = GGO_NORTH_3F_ESC2.v1 + 0.04
@@ -491,20 +496,31 @@ function buildShell(
   mainB.block(0, FLOOR_TERRACE_Y, 0, 1, 1, 1, TERRACE_OAK, pbr.warmOak, 0, -halfPi, 0, terraceFloorGeo)
 
   // 3. Charcoal woven carpet zone inlays (J4 Blooming Camp & J5 Connect — strictly south of ESC2 well!)
-  mainB.block(-34.2, FLOOR_CARPET_Y, -53.8, 16.5, 0.012, 7.4, CHARCOAL_CARPET, solid)
-  mainB.block(-44.6, FLOOR_CARPET_Y, -62.5, 11.2, 0.012, 9.8, CHARCOAL_CARPET, solid, -0.774)
+  mainB.block(-34.2, FLOOR_CARPET_Y, -53.8, 16.5, 0.012, 7.4, CHARCOAL_CARPET, plaster)
+  mainB.block(-44.6, FLOOR_CARPET_Y, -62.5, 11.2, 0.012, 9.8, CHARCOAL_CARPET, plaster, -0.774)
 
-  // 4. ESC2 glass well guardrails on 3F (aligned flush inside baked opening; north top landing open!)
+  // 4. ESC2 glass well guardrails on 3F & 2F->3F interlayer well collar (11.43..11.98)
+  addWellCollar(mainB, {
+    x0: GGO_NORTH_3F_ESC2.well.u0,
+    x1: GGO_NORTH_3F_ESC2.well.u1,
+    z0: GGO_NORTH_3F_ESC2.well.v0,
+    z1: GGO_NORTH_3F_ESC2.well.v1,
+    yLo: 11.43,
+    yHi: 11.98,
+    wallColor: 0xd8d5ce,
+    trimColor: 0x383c42,
+    wallMaterial: plaster,
+  })
   const wLenV = wV1 - wV0
   const wMidV = (wV0 + wV1) / 2
   const wLenU = wU1 - wU0
   const wMidU = (wU0 + wU1) / 2
   for (const edgeU of [wU0, wU1]) {
-    mainB.block(edgeU, Y0 + 0.58, wMidV, 0.05, 1.12, wLenV, 0xb8d4de, pbr.clearGlass)
+    mainB.block(edgeU, Y0 + 0.58, wMidV, 0.05, 1.12, wLenV, ARCH_GLASS_COLOR, pbr.clearGlass)
     mainB.block(edgeU, Y0 + 1.15, wMidV, 0.08, 0.055, wLenV + 0.06, 0x33373b, pbr.darkCharcoalFrame)
     mainB.block(edgeU, Y0 + 0.06, wMidV, 0.12, 0.12, wLenV + 0.06, 0x3a3e42, pbr.darkCharcoalFrame)
   }
-  mainB.block(wMidU, Y0 + 0.58, wV1, wLenU, 1.12, 0.05, 0xb8d4de, pbr.clearGlass)
+  mainB.block(wMidU, Y0 + 0.58, wV1, wLenU, 1.12, 0.05, ARCH_GLASS_COLOR, pbr.clearGlass)
   mainB.block(wMidU, Y0 + 1.15, wV1, wLenU + 0.08, 0.055, 0.08, 0x33373b, pbr.darkCharcoalFrame)
   mainB.block(wMidU, Y0 + 0.06, wV1, wLenU + 0.08, 0.12, 0.12, 0x3a3e42, pbr.darkCharcoalFrame)
 
@@ -560,7 +576,7 @@ function buildShell(
     [-14.5, -59.3, 24.0, 0.32],
   ]
   for (const [u, v, w, d] of oliveBeams) {
-    mainB.block(u, 17.34, v, w, 0.34, d, OLIVE_BEAM, solid)
+    mainB.block(u, 17.34, v, w, 0.34, d, OLIVE_BEAM, plaster)
   }
 
   // Suspended matte-charcoal linear warm LED track bars (y = 16.52, thin 0.045 m glow strip!)
@@ -582,7 +598,7 @@ function buildShell(
       const t = ((i + 0.5) / nSpots - 0.5) * (len - 1.0)
       const [su, sv] = localPoint(u, v, yaw, t, 0)
       mainB.pipe(su, 16.6, sv, su, CEIL_INDOOR_Y, sv, 0.028, 0x3b3f44, steel)
-      mainB.block(su, 16.38, sv, 0.11, 0.16, 0.11, 0xf2f0ea, solid, 0, 0, 0, cylGeo)
+      mainB.block(su, 16.38, sv, 0.11, 0.16, 0.11, 0xf2f0ea, jp.paintedSteel, 0, 0, 0, cylGeo)
     }
   }
 
@@ -599,7 +615,7 @@ function buildShell(
       const offset = GGO_NORTH_3F_TERRACE_GATE.portalHalfWidth + flank / 2
       for (const s of [-1, 1]) {
         const [fu, fv] = localPoint(u, v, yaw, s * offset, 0)
-        extB.block(fu, Y0 + 2.75, fv, flank, 5.45, 0.05, 0xa8c6d2, pbr.clearGlass, yaw)
+        extB.block(fu, Y0 + 2.75, fv, flank, 5.45, 0.05, ARCH_GLASS_COLOR, pbr.clearGlass, yaw)
         extB.block(fu, Y0 + 0.12, fv, flank, 0.24, 0.18, 0x33373c, pbr.darkCharcoalFrame, yaw)
         const nMul = Math.max(2, Math.ceil(flank / 2.2))
         for (let m = 0; m <= nMul; m++) {
@@ -610,12 +626,12 @@ function buildShell(
       // Sleek glazed transom & warm linear threshold cove over the 6.2 m terrace portal
       extB.block(u, Y0 + 3.45, v, portalW + 0.24, 0.18, 0.24, 0x2a2e33, pbr.darkCharcoalFrame, yaw)
       extB.block(u, Y0 + 3.34, v, portalW - 0.12, 0.042, 0.1, 0xffdfb0, glow, yaw)
-      extB.block(u, Y0 + 4.5, v, portalW, 1.95, 0.05, 0xa8c6d2, pbr.clearGlass, yaw)
+      extB.block(u, Y0 + 4.5, v, portalW, 1.95, 0.05, ARCH_GLASS_COLOR, pbr.clearGlass, yaw)
       return
     }
 
     // Full-height perimeter curtain wall with dark-charcoal mullions
-    extB.block(u, Y0 + 2.74, v, len, 5.44, 0.05, 0xa8c6d2, pbr.clearGlass, yaw)
+    extB.block(u, Y0 + 2.74, v, len, 5.44, 0.05, ARCH_GLASS_COLOR, pbr.clearGlass, yaw)
     extB.block(u, Y0 + 0.12, v, len, 0.24, 0.2, 0x34383d, pbr.darkCharcoalFrame, yaw)
     extB.block(u, Y0 + 3.75, v, len, 0.09, 0.16, 0x34383d, pbr.darkCharcoalFrame, yaw)
     const bays = Math.max(1, Math.ceil(len / 2.6))
@@ -632,7 +648,7 @@ function buildShell(
     extB.block(u, Y0 - 0.18, v, len + 0.12, 0.44, 0.32, 0x45494e, pbr.darkCharcoalFrame, yaw)
     // Slim dark base channel + crystal-clear frameless glass + satin top rail (h = 1.25 m)
     extB.block(u, Y0 + 0.09, v, len, 0.14, 0.14, 0x2e3237, pbr.darkCharcoalFrame, yaw)
-    extB.block(u, Y0 + 0.68, v, len, 1.08, 0.036, 0xb8d4de, pbr.clearGlass, yaw)
+    extB.block(u, Y0 + 0.68, v, len, 1.08, 0.036, ARCH_GLASS_COLOR, pbr.clearGlass, yaw)
     extB.block(u, Y0 + 1.24, v, len + 0.04, 0.045, 0.075, 0xbec4c8, pbr.brushedAluminum, yaw)
     const posts = Math.max(2, Math.ceil(len / 2.4))
     for (let j = 0; j <= posts; j++) {
@@ -663,14 +679,16 @@ function addStripedWall(
     [2.76, 3.72, 0xccc9c1],
     [3.76, h - 0.16, CONCRETE_DARK],
   ]
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
   const [bu, bv] = localPoint(u, v, yaw, 0, normalOffset)
   for (const [y0, y1, tint] of bands) {
-    b.block(bu, Y0 + (y0 + y1) / 2, bv, w - 0.08, y1 - y0, 0.045, tint, solid, yaw)
+    b.block(bu, Y0 + (y0 + y1) / 2, bv, w - 0.08, y1 - y0, 0.045, tint, plaster, yaw)
   }
   // Crisp coral-red horizontal accent stripes between bands
   const [su, sv] = localPoint(u, v, yaw, 0, normalOffset + 0.028)
   for (const sy of [1.4, 2.74]) {
-    b.block(su, Y0 + sy, sv, w - 0.08, 0.036, 0.02, CORAL_RED, solid, yaw)
+    b.block(su, Y0 + sy, sv, w - 0.08, 0.036, 0.02, CORAL_RED, jp.paintedSteel, yaw)
   }
 }
 
@@ -687,6 +705,8 @@ function buildIndoorZones(
   kit: ReturnType<typeof greeneryKit>,
 ) {
   const rng = random(30315)
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
 
   for (const f of ggoNorth3fFixtures) {
     if (f.j6) continue // J6 open-sky terrace & pavilion built in buildJ6Terrace()
@@ -702,7 +722,7 @@ function buildIndoorZones(
         if (isJ1) {
           // West (-u) glazed facade overlooking central gallery
           const gx = f.u + frontFace
-          mainB.block(gx, Y0 + 2.25, f.v, 0.045, 4.4, f.d - 0.2, 0xb2cfd9, pbr.clearGlass)
+          mainB.block(gx, Y0 + 2.25, f.v, 0.045, 4.4, f.d - 0.2, ARCH_GLASS_COLOR, pbr.clearGlass)
           mainB.block(gx, Y0 + 4.92, f.v, 0.16, 0.96, f.d, 0x26292e, pbr.darkCharcoalFrame)
           mainB.block(gx - 0.08, Y0 + 4.4, f.v, 0.05, 0.042, f.d - 0.4, 0xffdfb0, glow)
           const nM = Math.ceil(f.d / 2.4)
@@ -714,14 +734,14 @@ function buildIndoorZones(
           for (let j = 0; j < 4; j++) {
             const zv = f.v - 7.2 + j * 4.8
             detailB.block(gx + 1.15, Y0 + 0.76, zv, 1.3, 0.06, 2.4, 0xd8be9a, pbr.warmOak)
-            detailB.block(gx + 1.15, Y0 + 1.05, zv, 0.35, 0.48, 0.85, 0xeae5db, solid)
+            detailB.block(gx + 1.15, Y0 + 1.05, zv, 0.35, 0.48, 0.85, 0xeae5db, plaster)
             detailB.block(gx + 1.05, Y0 + 3.4, zv, 0.14, 0.045, 1.8, 0xffe4b8, glow)
           }
           litAtlas.stamp('j1j2Header', gx - 0.1, Y0 + 4.92, f.v - 2.0, -halfPi, { w: 5.4, h: 0.72 })
         } else {
           // South (-v) glazed facade facing central J3 gallery
           const gz = f.v + frontFace
-          mainB.block(f.u, Y0 + 2.25, gz, f.w - 0.2, 4.4, 0.045, 0xb2cfd9, pbr.clearGlass)
+          mainB.block(f.u, Y0 + 2.25, gz, f.w - 0.2, 4.4, 0.045, ARCH_GLASS_COLOR, pbr.clearGlass)
           mainB.block(f.u, Y0 + 4.92, gz, f.w, 0.96, 0.16, 0x26292e, pbr.darkCharcoalFrame)
           mainB.block(f.u, Y0 + 4.4, gz - 0.08, f.w - 0.4, 0.042, 0.05, 0xffdfb0, glow)
           const nM = Math.ceil(f.w / 2.4)
@@ -770,8 +790,8 @@ function buildIndoorZones(
         mainB.block(f.u - hw + 0.02, Y0 + 0.08, f.v - 0.3, 0.05, 0.04, f.d - 1.0, 0xffdca4, glow)
 
         // Pastry vitrine & espresso machine on countertop
-        detailB.block(f.u - 0.9, Y0 + 1.32, f.v + hd - 0.45, 1.35, 0.5, 0.62, 0xc2dce4, pbr.clearGlass)
-        detailB.block(f.u - 0.9, Y0 + 1.16, f.v + hd - 0.45, 1.2, 0.14, 0.5, 0xdfb882, solid)
+        detailB.block(f.u - 0.9, Y0 + 1.32, f.v + hd - 0.45, 1.35, 0.5, 0.62, ARCH_GLASS_COLOR, pbr.clearGlass)
+        detailB.block(f.u - 0.9, Y0 + 1.16, f.v + hd - 0.45, 1.2, 0.14, 0.5, 0xf6e6ce, pbr.warmOak)
         detailB.block(f.u + 1.15, Y0 + 1.34, f.v + hd - 0.45, 0.85, 0.54, 0.54, 0x35393e, pbr.brushedAluminum)
 
         // Suspended matte-black header fascia (north + west L-wrap, miter-clear at NW corner)
@@ -804,7 +824,7 @@ function buildIndoorZones(
           // Scattered acoustic felt seat cushions along each tier
           for (let c = 0; c < 3; c++) {
             const cz = f.v - 3.0 + c * 3.0 + (s % 2 ? 0.55 : -0.45)
-            detailB.block(su, Y0 + h + 0.06, cz, 0.44, 0.065, 0.72, cushionTones[(s + c) % cushionTones.length], solid)
+            detailB.block(su, Y0 + h + 0.06, cz, 0.44, 0.065, 0.72, cushionTones[(s + c) % cushionTones.length], plaster)
           }
         }
         // Architectural oak & dark-steel side cheeks framing the amphitheater cleanly
@@ -815,7 +835,7 @@ function buildIndoorZones(
         }
         // Rear upper safety glass guardrail at top bleacher edge (+u)
         const rearU = f.u + f.w / 2 - 0.06
-        mainB.block(rearU, Y0 + 2.95, f.v, 0.04, 1.05, f.d - 0.2, 0xb8d4de, pbr.clearGlass)
+        mainB.block(rearU, Y0 + 2.95, f.v, 0.04, 1.05, f.d - 0.2, ARCH_GLASS_COLOR, pbr.clearGlass)
         mainB.block(rearU, Y0 + 3.48, f.v, 0.07, 0.05, f.d, 0x35383c, pbr.darkCharcoalFrame)
         break
       }
@@ -897,7 +917,7 @@ function buildIndoorZones(
           mainB.block(f.u + side * (f.w / 2 - 0.45), Y0 + 0.265, f.v, 0.92, 0.53, f.d + 0.02, WARM_WALNUT, pbr.walnut)
         }
         // Dark soil bed + lush indoor greenery & ornamental trees
-        mainB.block(f.u, Y0 + 0.53, f.v, f.w - 0.38, 0.04, f.d - 0.38, 0x332b22, solid)
+        mainB.block(f.u, Y0 + 0.53, f.v, f.w - 0.38, 0.04, f.d - 0.38, 0x5e5246, jp.flamedGranite)
         mainB.block(f.u, Y0 + 0.06, f.v + f.d / 2 + 0.015, f.w - 0.2, 0.036, 0.04, 0xffd89c, glow)
         mainB.block(f.u, Y0 + 0.06, f.v - f.d / 2 - 0.015, f.w - 0.2, 0.036, 0.04, 0xffd89c, glow)
         // Indoor foliage clusters + 2 slender ficus/olive indoor trees
@@ -918,7 +938,7 @@ function buildIndoorZones(
         const tableColors = [0xc94943, 0x357ea8, 0xe0c49a]
         for (let i = 0; i < 3; i++) {
           const tx = f.u - 2.1 + i * 2.1
-          detailB.block(tx, Y0 + 0.73, f.v, 1.12, 0.055, 1.12, tableColors[i], i === 2 ? pbr.warmOak : solid, 0, 0, 0, cylGeo)
+          detailB.block(tx, Y0 + 0.73, f.v, 1.12, 0.055, 1.12, tableColors[i], i === 2 ? pbr.warmOak : jp.paintedSteel, 0, 0, 0, cylGeo)
           for (let l = 0; l < 3; l++) {
             const ang = (l * pi * 2) / 3
             detailB.pipe(tx + Math.cos(ang) * 0.36, Y0 + 0.04, f.v + Math.sin(ang) * 0.36, tx + Math.cos(ang) * 0.28, Y0 + 0.71, f.v + Math.sin(ang) * 0.28, 0.04, i === 1 ? 0xdcb43e : 0x45494e, steel)
@@ -950,7 +970,7 @@ function buildIndoorZones(
         litAtlas.stamp('jamStudioHeader', f.u, Y0 + 4.35, f.v - f.d / 2 - 0.088, pi, { w: 5.6, h: 0.72 })
         for (const dx of [-5.8, 5.8]) {
           const dz = f.v - f.d / 2 - 0.075
-          mainB.block(f.u + dx, Y0 + 1.25, dz, 1.32, 2.38, 0.036, CORAL_RED, solid)
+          mainB.block(f.u + dx, Y0 + 1.25, dz, 1.32, 2.38, 0.036, CORAL_RED, jp.paintedSteel)
           mainB.block(f.u + dx, Y0 + 1.25, dz - 0.028, 1.2, 2.26, 0.032, 0x35393e, pbr.darkCharcoalFrame)
         }
         break
@@ -982,7 +1002,7 @@ function buildIndoorZones(
         mainB.block(f.u, Y0 + 0.04, f.v, f.w - 0.18, 0.04, f.d - 0.24, 0xd9d2c4, pbr.travertine)
 
         // Floor-to-ceiling matte-black aluminum glass front partition + member door!
-        mainB.block(f.u, Y0 + 2.24, frontZ - 0.04, f.w - 0.14, 4.38, 0.04, 0xb6d2dc, pbr.clearGlass)
+        mainB.block(f.u, Y0 + 2.24, frontZ - 0.04, f.w - 0.14, 4.38, 0.04, ARCH_GLASS_COLOR, pbr.clearGlass)
         // Frosted privacy mid-band strip
         mainB.block(f.u, Y0 + 1.35, frontZ - 0.015, f.w - 0.2, 0.58, 0.015, 0xdfe6e8, pbr.frostedGlass)
         // Header beam + mullions + member-only door frame & amber IC card-reader LED
@@ -1009,7 +1029,7 @@ function buildIndoorZones(
         // Dual dark monitors + warm brass desk lamp inside studio
         for (const mx of [-0.55, 0.55]) {
           detailB.block(f.u + 0.1 + mx, Y0 + 1.06, deskZ - 0.15, 0.58, 0.34, 0.035, 0x1e2329, pbr.darkCharcoalFrame)
-          detailB.block(f.u + 0.1 + mx, Y0 + 1.06, deskZ - 0.13, 0.5, 0.26, 0.012, 0x4b6a7c, solid)
+          detailB.block(f.u + 0.1 + mx, Y0 + 1.06, deskZ - 0.13, 0.5, 0.26, 0.012, 0x4b6a7c, jp.paintedSteel)
         }
         // Warm recessed office ceiling LED bar (thin 0.045 m — cozy twilight interior, ZERO blowout!)
         mainB.block(f.u, Y0 + 3.85, deskZ, 2.2, 0.045, 0.12, 0xffe4b5, glow)
@@ -1018,8 +1038,8 @@ function buildIndoorZones(
         detailB.block(f.u + 0.15, Y0 + 1.88, backZ + 0.6, 2.24, 0.045, 0.52, 0xd4b68c, pbr.warmOak)
         // Ergonomic office chairs
         for (const cx of [-0.65, 0.65]) {
-          detailB.block(f.u + 0.1 + cx, Y0 + 0.46, deskZ + 0.95, 0.46, 0.06, 0.46, 0x3d4246, solid)
-          detailB.block(f.u + 0.1 + cx, Y0 + 0.78, deskZ + 1.14, 0.44, 0.54, 0.05, 0x484d52, solid)
+          detailB.block(f.u + 0.1 + cx, Y0 + 0.46, deskZ + 0.95, 0.46, 0.06, 0.46, 0x3d4246, plaster)
+          detailB.block(f.u + 0.1 + cx, Y0 + 0.78, deskZ + 1.14, 0.44, 0.54, 0.05, 0x484d52, plaster)
         }
         break
       }
@@ -1034,7 +1054,7 @@ function buildIndoorZones(
         const chairSide = f.variant === 0 ? 1 : -1
         for (let i = -2; i <= 2; i++) {
           const [cu, cv] = localPoint(f.u, f.v, f.yaw, chairSide * 0.65, i * 0.96)
-          detailB.block(cu, Y0 + 0.46, cv, 0.4, 0.05, 0.4, i % 2 ? 0x627c68 : 0xd0a25a, solid, f.yaw)
+          detailB.block(cu, Y0 + 0.46, cv, 0.4, 0.05, 0.4, i % 2 ? 0x627c68 : 0xd0a25a, plaster, f.yaw)
           detailB.pipe(cu, Y0 + 0.04, cv, cu, Y0 + 0.44, cv, 0.04, 0x3a3e42, steel)
         }
         break
@@ -1116,6 +1136,8 @@ function buildJ6Terrace(
 ) {
   const rng = random(30366)
   const jYaw = j6Site.yaw
+  const plaster = archPlasterMat()
+  const jp = jrPbr()
 
   // Helper placing a box in J6 local (a, b) frame cleanly into jamSite Batch
   const j6Block = (
@@ -1127,7 +1149,7 @@ function buildJ6Terrace(
     h: number,
     d: number,
     color: number,
-    mat: T.Material = solid,
+    mat: T.Material = plaster,
     extraYaw = 0,
     geo?: T.BufferGeometry,
   ) => {
@@ -1161,13 +1183,13 @@ function buildJ6Terrace(
       // Full-height clear architectural glazing & slim dark-steel mullions on all 4 pavilion walls
       for (const side of [-1, 1]) {
         // +b (SW park-facing) & -b (NE) walls
-        j6Block(extB, fa, fb + side * hd, Y0 + 2.04, f.w, 4.02, 0.045, 0xa8c6d2, pbr.clearGlass)
+        j6Block(extB, fa, fb + side * hd, Y0 + 2.04, f.w, 4.02, 0.045, ARCH_GLASS_COLOR, pbr.clearGlass)
         j6Block(extB, fa, fb + side * hd, Y0 + 0.1, f.w, 0.16, 0.14, 0x2c3036, pbr.darkCharcoalFrame)
         for (let k = -3; k <= 3; k++) {
           j6Block(extB, fa + k * 2.5, fb + side * hd, Y0 + 2.04, 0.09, 4.04, 0.14, 0x2c3036, pbr.darkCharcoalFrame)
         }
         // +a (SE J5 entry facing) & -a (NW Sky Building facing) walls
-        j6Block(extB, fa + side * hw, fb, Y0 + 2.04, 0.045, 4.02, f.d, 0xa8c6d2, pbr.clearGlass)
+        j6Block(extB, fa + side * hw, fb, Y0 + 2.04, 0.045, 4.02, f.d, ARCH_GLASS_COLOR, pbr.clearGlass)
         j6Block(extB, fa + side * hw, fb, Y0 + 0.1, 0.14, 0.16, f.d, 0x2c3036, pbr.darkCharcoalFrame)
         for (let k = -3; k <= 3; k++) {
           j6Block(extB, fa + side * hw, fb + k * 2.5, Y0 + 2.04, 0.14, 4.04, 0.09, 0x2c3036, pbr.darkCharcoalFrame)
@@ -1195,7 +1217,7 @@ function buildJ6Terrace(
           j6Block(detailB, ra, rb, Y0 + 0.74, 0.95, 0.055, 2.2, 0xdec299, pbr.warmOak)
           j6Block(detailB, ra, rb, Y0 + 0.37, 0.7, 0.72, 1.8, 0x45494e, steel)
           for (const d of [-0.65, 0.65]) {
-            j6Block(detailB, ra + 0.72, rb + d, Y0 + 0.45, 0.38, 0.05, 0.38, (row + col) % 2 ? 0xd96b57 : 0x5c8496, solid)
+            j6Block(detailB, ra + 0.72, rb + d, Y0 + 0.45, 0.38, 0.05, 0.38, (row + col) % 2 ? 0xd96b57 : 0x5c8496, plaster)
           }
         }
         // Suspended warm linear ceiling light bars illuminating the event hall softly at twilight
@@ -1206,7 +1228,7 @@ function buildJ6Terrace(
       // Raised mitered warm-concrete & oak rooftop planters brimming with shrubs & glowing winter trees!
       j6Block(extB, fa, fb, Y0 + 0.32, f.w, 0.62, f.d, 0xaba79d, pbr.champagneLimestone)
       j6Block(extB, fa, fb, Y0 + 0.64, f.w + 0.08, 0.075, f.d + 0.08, 0xd4b58b, pbr.warmOak)
-      j6Block(mainB, fa, fb, Y0 + 0.66, f.w - 0.26, 0.04, f.d - 0.26, 0x332b22, solid)
+      j6Block(mainB, fa, fb, Y0 + 0.66, f.w - 0.26, 0.04, f.d - 0.26, 0x5e5246, jp.flamedGranite)
       // Subtle warm under-planter toe-kick cove light
       const alongA = f.w > f.d
       if (alongA) {
@@ -1329,7 +1351,7 @@ export function ggoNorthUpperArt(scene: T.Scene): (p: Pos) => void {
     z0,
     z1,
     pad: 80,
-    dy: 6.4,
+    dy: 6.8,
     detailPad: 55,
     detailDy: 4.8,
     atriumPad: 240,

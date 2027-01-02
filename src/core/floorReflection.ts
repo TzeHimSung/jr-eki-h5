@@ -69,10 +69,10 @@ export function floorReflection(camera: T.PerspectiveCamera, hdr: T.WebGLRenderT
         vec2 extent=abs(delta.xy)*vec2(textureSize(depthMap,0));
         float lo=.5/max(.0001,max(extent.x,extent.y));
         if(lo>=1.) return;
-        float jitter=interleavedNoise()*.8;
-        for(int i=1;i<=14;i++){
-          float s=(float(i)-jitter)/(14.-jitter);
-          float hi=s*(.35+.65*s);
+        float jitter=interleavedNoise()*.95;
+        for(int i=1;i<=18;i++){
+          float s=(float(i)-jitter)/(18.-jitter);
+          float hi=s*(.30+.70*s);
           if(hi<=lo) continue;
           vec3 q=start+hi*delta;
           float sceneZ=textureLod(depthMap,q.xy,0.).r;

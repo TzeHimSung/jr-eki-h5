@@ -3,6 +3,10 @@ import { Batch, moduleCanvas, glow, label, random, steel, warm } from '../../../
 import type { LiftBank } from '../../../core/lift.ts'
 import { print } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
+import { jrPbr } from '../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { polishedBlackGraniteMat } from '../districts/west/herbisWalk.ts'
 
 const stops = [
   ['B2', 'ガーデンアベニュー', 'Garden Avenue'],
@@ -176,13 +180,36 @@ function shell(b: Batch, w: number, d: number, i: number) {
     cap = 0.11 + rows * 0.7,
     tint = [0xe3d3b6, 0xf5efde, 0xede4d5][i],
     face = i === 1 ? tile : stone
-  b.block(0, -0.008, 0, 2 * w, 0.016, 2 * d, graphite)
-  b.block(0, (height + cap) / 2, 0, 2 * w, height - cap, 2 * d, bronze, steel)
-  b.block(0, cap / 2, -d + 0.04, 2 * w, cap, 0.08, bronze)
-  b.block(0, (cap + 2.19) / 2, d - 0.025, 2 * w, cap - 2.19, 0.05, bronze)
+  const { brushedBronze } = oscRetailPbr()
+  const { flamedGranite, paintedSteel } = jrPbr()
+  const blackGranite = polishedBlackGraniteMat()
+  const lowIron = archGlass()
+  b.block(0, -0.008, 0, 2 * w, 0.016, 2 * d, 0x3b3c40, flamedGranite)
+  b.block(0, (height + cap) / 2, 0, 2 * w, height - cap, 2 * d, 0xffffff, brushedBronze)
+  // Sleek bronze crown reveal & architectural low-iron glass spandrel collar (strictly within v <= d + 0.048)
+  if (height - cap > 0.08) {
+    b.block(0, height - 0.024, 0, 2 * w + 0.036, 0.044, 2 * d + 0.036, 0x2e2a27, paintedSteel)
+    b.block(0, cap + 0.022, 0, 2 * w + 0.028, 0.032, 2 * d + 0.028, 0xffffff, brushedBronze)
+  }
+  b.block(0, cap / 2, -d + 0.04, 2 * w, cap, 0.08, 0xffffff, blackGranite)
+  b.block(0, (cap + 2.19) / 2, d - 0.025, 2 * w, cap - 2.19, 0.05, 0xffffff, blackGranite)
+  // Architectural low-iron glass transom band above doorway header on front & upper shaft sides
+  const glassLo = 2.68
+  const glassHi = Math.min(cap - 0.04, height - 0.14)
+  if (glassHi - glassLo > 0.35) {
+    const gh = glassHi - glassLo
+    const gy = (glassLo + glassHi) / 2
+    b.block(0, gy, d + 0.026, 2 * w - 0.16, gh, 0.022, ARCH_GLASS_COLOR, lowIron)
+    b.block(0, gy, -d - 0.022, 2 * w - 0.16, gh, 0.02, ARCH_GLASS_COLOR, lowIron)
+    for (const s of sides) {
+      b.block(s * (w + 0.022), gy, 0, 0.02, gh, 2 * d - 0.16, ARCH_GLASS_COLOR, lowIron)
+      b.block(s * (w - 0.05), gy, d + 0.028, 0.06, gh + 0.04, 0.03, 0xffffff, brushedBronze)
+    }
+    b.block(0, glassHi + 0.015, d + 0.028, 2 * w - 0.06, 0.03, 0.032, 0xffffff, brushedBronze)
+  }
   for (const s of sides) {
-    b.block(s * (w - 0.05), cap / 2, 0.015, 0.1, cap, 2 * d - 0.13, bronze)
-    b.block((s * (w + 0.585)) / 2, 1.1, d - 0.025, w - 0.585, 2.2, 0.05, bronze)
+    b.block(s * (w - 0.05), cap / 2, 0.015, 0.1, cap, 2 * d - 0.13, 0xffffff, blackGranite)
+    b.block((s * (w + 0.585)) / 2, 1.1, d - 0.025, w - 0.585, 2.2, 0.05, 0xffffff, blackGranite)
     if (i === 2) {
       b.block(0, cap + 0.063, s * d, w * 2, 0.029, 0.025, warm, glow)
       b.block(s * w, cap + 0.063, 0, 0.025, 0.029, 2 * d, warm, glow)
@@ -200,16 +227,18 @@ function shell(b: Batch, w: number, d: number, i: number) {
 
 function callPanel(b: Batch, d: number, i: number, led: T.Material) {
   const x = 0.94
-  b.block(-x, 1.48, d + 0.014, 0.48, 0.54, 0.033, bronze, steel)
+  const { brushedBronze } = oscRetailPbr()
+  const { paintedSteel } = jrPbr()
+  b.block(-x, 1.48, d + 0.014, 0.48, 0.54, 0.033, 0xffffff, brushedBronze)
   b.wall(-x, 1.48, d + 0.034, 0.455, 0.515, 0, directory)
   b.block(x, 1.253, d + 0.018, 0.254, 0.951, 0.043, silver, trim)
-  b.block(x, 1.605, d + 0.033, 0.398, 0.171, 0.046, graphite, steel)
+  b.block(x, 1.605, d + 0.033, 0.398, 0.171, 0.046, graphite, paintedSteel)
   b.wall(x, 1.605, d + 0.061, 0.36, 0.136, 0, led)
   for (const sign of sides) {
     if (i + sign < 0 || i + sign >= stops.length) continue
     const y = 1.036 + (i === 1 ? sign * 0.093 : 0)
-    b.block(x, y, d + 0.045, 0.145, 0.144, 0.024, graphite)
-    b.block(x, y, d + 0.058, 0.12, 0.12, 0.012, bronze, steel)
+    b.block(x, y, d + 0.045, 0.145, 0.144, 0.024, graphite, paintedSteel)
+    b.block(x, y, d + 0.058, 0.12, 0.12, 0.012, 0xffffff, brushedBronze)
     for (const s of sides)
       b.block(x + s * 0.019, y, d + 0.066, 0.016, 0.062, 0.008, warm, glow, 0, 0, s * sign * 0.74)
   }
@@ -217,7 +246,7 @@ function callPanel(b: Batch, d: number, i: number, led: T.Material) {
     for (let j = 0; j < 3; j++) {
       const u = x + s * 0.014,
         y = 1.32 + 0.027 * j
-      b.pipe(u, y, d + 0.037, u, y, d + 0.049, 0.013, graphite)
+      b.pipe(u, y, d + 0.037, u, y, d + 0.049, 0.013, graphite, paintedSteel)
     }
 }
 
@@ -237,22 +266,24 @@ export function herbisPortal(
   scene.add(g)
   shell(b, shaft.width / 2, d, index)
   callPanel(b, d, index, led)
+  const { brushedBronze } = oscRetailPbr()
+  const { paintedSteel, tactilePbr } = jrPbr()
   for (const s of sides) {
     b.block(s * 0.641, 1.115, d - 0.001, 0.112, 2.23, 0.109, 0xffffff, trim)
-    b.block(s * 0.592, 1.095, d + 0.053, 0.014, 2.19, 0.009, graphite)
+    b.block(s * 0.592, 1.095, d + 0.053, 0.014, 2.19, 0.009, graphite, paintedSteel)
   }
   b.block(0, 2.227, d - 0.001, 1.395, 0.074, 0.109, silver, steel)
   b.block(0, 2.21, d + 0.054, 1.159, 0.018, 0.007, warm, glow)
-  b.block(0, 2.435, d + 0.025, 2.17, 0.397, 0.07, bronze, steel)
+  b.block(0, 2.435, d + 0.025, 2.17, 0.397, 0.07, 0xffffff, brushedBronze)
   b.wall(0, 2.435, d + 0.064, 2.112, 0.343, 0, headers[index])
   b.block(0, 0.012, d - 0.032, 1.224, 0.027, 0.164, silver, steel)
-  for (const z of [-0.09, -0.057, -0.024, 0.009]) b.block(0, 0.026, d + z, 1.17, 0.003, 0.007, graphite)
+  for (const z of [-0.09, -0.057, -0.024, 0.009]) b.block(0, 0.026, d + z, 1.17, 0.003, 0.007, graphite, paintedSteel)
   const v = d + shaft.approach
   tactile(b, 0, d + 0.05, 0, v - 0.174)
-  b.block(0, 0.02, v, 1.41, 0.018, 0.348, 0xe5b432)
+  b.block(0, 0.02, v, 1.41, 0.018, 0.348, 0xe5b432, tactilePbr)
   for (let j = -8; j <= 8; j++)
     for (let k = -2; k <= 2; k++)
-      b.pipe(j * 0.081, 0.028, v + k * 0.068, j * 0.081, 0.043, v + k * 0.068, 0.034, 0xffdb58)
+      b.pipe(j * 0.081, 0.028, v + k * 0.068, j * 0.081, 0.043, v + k * 0.068, 0.034, 0xffdb58, tactilePbr)
   b.finish()
 
   const doors = sides.map((s) => {

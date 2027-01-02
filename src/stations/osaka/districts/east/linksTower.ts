@@ -1,7 +1,9 @@
 import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
-import { Batch, canvas, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, random, solid, steel } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { hotelHeight, newFront, roofLine, southOutline } from './linksLayout.ts'
 import { RESPIRE_8F_9F_RAMPS } from './linksUpperCore.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
@@ -103,11 +105,17 @@ function annexBay() {
 const annexGlazing = new T.MeshStandardMaterial({
   userData: { glazing: true },
   transparent: true,
-  opacity: 0.22,
+  opacity: 0.2,
   depthWrite: false,
-  metalness: 0.52,
-  roughness: 0.12,
-  side: T.DoubleSide,
+  metalness: 0.34,
+  roughness: 0.1,
+  side: T.FrontSide,
+})
+
+const ownedTowerGeos: T.BufferGeometry[] = []
+onResetArt(() => {
+  for (const geo of ownedTowerGeos) geo.dispose()
+  ownedTowerGeos.length = 0
 })
 
 function artwork(w: number, h: number, paint: (c: CanvasRenderingContext2D) => void) {
@@ -579,7 +587,7 @@ export function shoppingPodium(scene: T.Group) {
         const color = glass[Math.floor(rng() * glass.length)]
         if (annex) {
           const [wx, wz] = at(u, 0.08)
-          b.wall(wx, (sill8 + head8) / 2, wz, d * 0.56, head8 - sill8, a, annexGlazing, 0x8fb2c6)
+          b.wall(wx, (sill8 + head8) / 2, wz, d * 0.56, head8 - sill8, a, annexGlazing, ARCH_GLASS_COLOR)
         } else {
           const [wx, wz] = at(u, 0.017)
           b.wall(wx, (sill + head) / 2, wz, d * 0.383, head - sill + 0.051, a, pane, color)
@@ -627,7 +635,9 @@ export function shoppingPodium(scene: T.Group) {
         ]
         deckShape.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
       }
-      b.block(0, height, 0, 1, 1, 1, 0x696b6e, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(deckShape))
+      const deckGeo = new T.ShapeGeometry(deckShape)
+      ownedTowerGeos.push(deckGeo)
+      b.block(0, height, 0, 1, 1, 1, 0x696b6e, sheeting, 0, -Math.PI / 2, 0, deckGeo)
     } else {
       roof(b, contour, height, 0x696b6e)
     }
@@ -642,12 +652,20 @@ export function shoppingPodium(scene: T.Group) {
 export function hotel(g: T.Group) {
   const b = new Batch(g),
     rng = random(9064)
+  const pbr = oscRetailPbr()
   const eaves = 140.77,
     rooms = 24,
     first = eaves - rooms * 3.6
+  // Seal the cantilevered 10F–35F tower soffit overhang at y = 38.80 above the 9F sky garden (FrontSide facing down)
+  const towerSoffitShape = new T.Shape(roofLine.map(([x, z]) => new T.Vector2(x, z)))
+  const towerSoffitGeo = new T.ShapeGeometry(towerSoffitShape)
+  ownedTowerGeos.push(towerSoffitGeo)
+  b.block(0, 38.8, 0, 1, 1, 1, 0xffffff, pbr.darkCharcoalFrame, 0, Math.PI / 2, 0, towerSoffitGeo)
   const panes = glazedStrip(4652, 0x161c20, true, rooms, 19)
   panes.color.multiplyScalar(0.46)
+  panes.side = T.FrontSide
   const lounge = glazedStrip(176, 0x324653, false, 3, 23)
+  lounge.side = T.FrontSide
   wallRuns(roofLine, (x, z, yaw, w) => {
     const trim = (
       u: number,
@@ -693,7 +711,7 @@ export function hotel(g: T.Group) {
   roof(b, roofLine, eaves + 0.13, 0x53575b)
   b.block(0, 144.82, -1.1, 53.7, 2 * (hotelHeight - 144.82), 10.6, 0x6d7278, sheeting)
   for (let j = -4; j <= 4; j++) {
-    b.block(j * 5.89, 144.7, 4.21, 5.51, 7.471, 0.086, 0x36414c)
+    b.block(j * 5.89, 144.7, 4.21, 5.51, 7.471, 0.086, 0xffffff, pbr.darkCharcoalFrame)
     for (let k = -8; k <= 8; k++)
       b.block(j * 5.89, 144.7 + k * 0.419, 4.285, 5.48, 0.122, 0.087, silver, steel)
   }

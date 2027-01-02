@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { Batch, canvas, dark, glass, glow, label, steel, steelGray, warm } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { satinCeilingBacksideMat } from '../station/plenumKit.ts'
 import { packSignQuads } from '../../../kit/signage/canvas.ts'
 import { mezzanineFootprints } from '../station/jrMezzanine.ts'
 import { ramps, fareWalls, exposed, platformExits, walkY, type Pos } from '../world.ts'
@@ -654,7 +655,7 @@ export function wayfinding(scene: T.Scene) {
         })
         const ceiling = new T.ShapeGeometry(roofs)
         ceiling.clearGroups()
-        const m = new T.Mesh(ceiling, new T.MeshStandardMaterial({ color: 0xd3d0bc, side: T.BackSide }))
+        const m = new T.Mesh(ceiling, satinCeilingBacksideMat('B1 Shared Acoustic Soffit', 0xdcd9d0, 1.2, 1.0, 0.64, 0.12))
         m.rotation.x = -Math.PI / 2
         m.position.y = y + 4.3
         g.add(m)

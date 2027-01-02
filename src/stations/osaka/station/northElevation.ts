@@ -2,12 +2,14 @@ import * as T from 'three'
 import { Batch, canvas, glow, label, random, steel, warm } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { channelLetters } from './fasciaLetters.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 
 const pi = Math.PI,
   ivory = 0xe4e0d9,
   nickel = 0x98999a,
   ink = 0x26282a
-const porcelain = new T.MeshStandardMaterial({ roughness: 0.618, emissive: 0x453e36 })
 
 function litRooms(columns: number, floors: number, seed: number, shop = false) {
   const rng = random(seed)
@@ -72,6 +74,8 @@ function outerName(s: string, small: string, color: string) {
 }
 
 function office(g: T.Group) {
+  const porcelain = archPlasterMat()
+  const { flamedGranite } = jrPbr()
   // PLATEAU bldg_a7a0f325, north wall 600, roof returns 58 and 76–84:
   // the office slab runs north-south beside the terrace, not across it.
   const b = new Batch(g),
@@ -82,7 +86,7 @@ function office(g: T.Group) {
     height = top - y0
   const windows = litRooms(32, floors, 1463),
     ends = litRooms(16, floors, 117)
-  b.block(-99.67, (top + y0) / 2, -82.86, 26.49, height, 57.97, 0x273742)
+  b.block(-99.67, (top + y0) / 2, -82.86, 26.49, height, 57.97, 0x273742, steel)
   b.block(-104.87, y0 - 0.59, -82.8, 36.94, 1.18, 58.37, 0xb0b0ac, steel)
   for (const s of [-1, 1]) {
     const z = -82.86 + s * 29.044,
@@ -110,17 +114,17 @@ function office(g: T.Group) {
   }
   for (let j = 0; j < 11; j++)
     b.block(-119 + j * 0.383, 111.13, -97.778, 0.101, 81.92, 0.251, 0x686466, steel)
-  for (let i = 0; i < 28; i++) detail.block(-123.476, 70 + i * 2.96, -82.77, 0.046, 0.034, 29.75, 0x9c9289)
+  for (let i = 0; i < 28; i++) detail.block(-123.476, 70 + i * 2.96, -82.77, 0.046, 0.034, 29.75, 0x9c9289, steel)
   b.block(-99.64, 144.2, -82.86, 26.88, 0.183, 58.179, ivory, steel)
   for (const x of [-112.15, -86.99]) {
-    b.pipe(x, 144.379, -110.84, x, 146.48, -110.84, 0.072, nickel)
+    b.pipe(x, 144.379, -110.84, x, 146.48, -110.84, 0.072, nickel, steel)
     b.block(x, 146.52, -110.84, 0.177, 0.217, 0.177, 0xff311d, glow)
   }
   // Open braced storey above the enclosed lifts and service rooms.
   b.block(-117.2, 62.04, -82.73, 12.5, 13.91, 29.75, ivory, porcelain)
   b.block(-99.7, 62.097, -83.78, 18.79, 12.86, 25.83, 0x363b3d, steel)
   for (const x of [-111.66, -87.45]) {
-    b.block(x, 62.077, -83.03, 1.306, 13.112, 1.546, ivory)
+    b.block(x, 62.077, -83.03, 1.306, 13.112, 1.546, ivory, flamedGranite)
     for (const z of [-110.98, -96.96, -82.95, -68.94]) {
       b.pipe(x, 55.64, z, x, 68.53, z + 7.007, 0.837, ivory, steel, true)
       b.pipe(x, 68.53, z + 7.007, x, 55.64, z + 14.01, 0.837, ivory, steel, true)
@@ -166,6 +170,8 @@ function ribLight() {
 }
 
 function westWall(g: T.Group) {
+  const porcelain = archPlasterMat()
+  const { flamedGranite } = jrPbr()
   const b = new Batch(g),
     close = new Batch(g)
   const lamps = ribLight(),
@@ -173,10 +179,10 @@ function westWall(g: T.Group) {
   const z = -116.38
   // Retain the setback below the wind garden and the cut at its east
   // escalator. This volume starts above the 2F Umekita approach.
-  b.block(-72.34, 24.97, -109.96, 102.61, 27.71, 12.43, 0x393940)
-  b.block(-79.27, 41.82, -110.29, 88.38, 6.032, 12.01, 0x4f5154)
+  b.block(-72.34, 24.97, -109.96, 102.61, 27.71, 12.43, 0x393940, flamedGranite)
+  b.block(-79.27, 41.82, -110.29, 88.38, 6.032, 12.01, 0x4f5154, flamedGranite)
   b.block(-118.13, 33.45, -109.87, 10.81, 44.88, 12.92, 0xc3beb6, porcelain)
-  b.block(-27.18, 41.75, z + 0.933, 14, 6.1, 1.775, 0x746d61)
+  b.block(-27.18, 41.75, z + 0.933, 14, 6.1, 1.775, 0x746d61, flamedGranite)
   for (let i = 0; i < 14; i++) {
     const x = -34.18 + i * 1.036
     b.block(x, 41.842, -114.469, 1.015, 5.99, 0.082, 0xc6c7c0, porcelain)
@@ -311,6 +317,8 @@ function carillonWindows() {
 }
 
 function eastWall(g: T.Group) {
+  const porcelain = archPlasterMat()
+  const { flamedGranite } = jrPbr()
   const b = new Batch(g),
     detail = new Batch(g)
   const shops = litRooms(18, 7, 161, true)
@@ -321,7 +329,7 @@ function eastWall(g: T.Group) {
   b.block(35.77, 57.586, -111.29, 9.87, 6.296, 9.93, 0xc5b9a8, porcelain)
   b.wall(25.24, 24.686, -114.705, 10.33, 27.91, pi, shops)
   b.wall(82.97, 24.768, -85.592, 83.16, 27.53, pi, shops)
-  b.block(82.97, 25.01, -84.215, 83.57, 28.061, 2.213, 0xbaa88c)
+  b.block(82.97, 25.01, -84.215, 83.57, 28.061, 2.213, 0xbaa88c, flamedGranite)
   // Split south of z=-54.6 so the 3F East Sky Corridor arcade (y∈[12,17.78])
   // passes cleanly beneath the 4F-9F LUCUA southeast curtain wall without
   // altering any glazed retail frontage north of z=-54.6.
@@ -361,15 +369,7 @@ function eastWall(g: T.Group) {
   // Keep the translucent spandrels separate from the lit rooms, instead of
   // making every shop floor a single luminous strip.
   const court = carillonWindows()
-  const glaze = new T.MeshStandardMaterial({
-    userData: { glazing: true },
-    color: 0x84a6ad,
-    transparent: true,
-    opacity: 0.17,
-    depthWrite: false,
-    roughness: 0.21,
-    metalness: 0.37,
-  })
+  const glaze = archGlass()
   const northD = cutZ - -85.237
   const northCz = (-85.237 + cutZ) / 2
   const southD = -49.447 - cutZ
@@ -387,9 +387,9 @@ function eastWall(g: T.Group) {
   b.block(125.286, (pocketY1 + 39.243) / 2, (hall10Z1 + cutZ) / 2, 3.328, 39.243 - pocketY1, cutZ - hall10Z1, 0x6d7474, porcelain)
   b.block(125.286, upperCy, southCz, 3.328, upperH, southD, 0x6d7474, porcelain)
   b.wall(126.965, 25.126, northCz, northD - 0.08, 27.979, pi / 2, court, 0xeef3f5)
-  b.block(127.012, 25.136, northCz, 0.035, 27.89, northD - 0.08, 0xb8d8dc, glaze)
+  b.block(127.012, 25.136, northCz, 0.035, 27.89, northD - 0.08, ARCH_GLASS_COLOR, glaze)
   b.wall(126.965, upperCy, southCz, southD - 0.04, upperH - 0.1, pi / 2, litRooms(2, 5, 840, true), 0xeef3f5)
-  b.block(127.012, upperCy, southCz, 0.035, upperH - 0.12, southD - 0.04, 0xb8d8dc, glaze)
+  b.block(127.012, upperCy, southCz, 0.035, upperH - 0.12, southD - 0.04, ARCH_GLASS_COLOR, glaze)
   b.wall(125.261, 25.136, -85.266, 3.31, 27.91, pi, litRooms(3, 7, 484, true), 0x85929e)
   b.wall(125.261, upperCy, -49.42, 3.31, upperH - 0.12, 0, litRooms(3, 5, 479, true), 0x9ba6ad)
   for (let i = 0; i < 7; i++) {
@@ -419,7 +419,7 @@ function eastWall(g: T.Group) {
     const y = 12.39 + j * 4.187
     b.block(35.52, y, -116.59, 10.335, 0.075, 0.145, 0x928e89, steel)
     for (let i = 0; i < 8; i++)
-      detail.block(30.61 + i * 1.416, y + 2.031, -116.583, 0.034, 4.162, 0.13, 0xb4b0ac)
+      detail.block(30.61 + i * 1.416, y + 2.031, -116.583, 0.034, 4.162, 0.13, 0xb4b0ac, steel)
   }
   b.wall(35.61, 16.5, -116.741, 8.73, 1.983, pi, outerName('LUCUA', '', '#fc79af'))
   b.wall(124.247, 48.14, -64.41, 24.633, 4.798, pi / 2, outerName('NORTH GATE BLDG.', '', '#f3fbff'))
@@ -429,6 +429,7 @@ function eastWall(g: T.Group) {
 }
 
 function frame(g: T.Group) {
+  const porcelain = archPlasterMat()
   const b = new Batch(g)
   // Stone portal in front of the atrium. The underside follows the
   // measured mouth of the 10F garden instead of ending at the 2F rail.

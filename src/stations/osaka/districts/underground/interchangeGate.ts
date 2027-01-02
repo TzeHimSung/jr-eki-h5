@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, steel } from '../../../../core/art.ts'
+import { Batch, contact, glow, steel } from '../../../../core/art.ts'
 import { gatePrints, type GatePrints } from '../../signage/interchangeSigns.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 
 export type GateDesign = {
   code: 'M16' | 'T20' | 'Y11' | 'HS01' | 'JR-H44'
@@ -22,7 +25,6 @@ const black = 0x1b2129,
   blue = 0x0163ba
 const sheet = new T.PlaneGeometry(),
   column = new T.CylinderGeometry(0.5, 0.5, 1, 28)
-const enamel = new T.MeshStandardMaterial({ roughness: 0.37, metalness: 0.06 })
 const floor = -Math.PI / 2
 
 // The rounded reader end projects well past the kick plate on the real machines.
@@ -96,7 +98,7 @@ function machines(b: Batch, d: Batch, s: GateDesign, p: GatePrints) {
       d.block(x + 0.163 * side, 0.626, 0, 0.007, 0.009, 1.911, 0x535559)
       d.block(x + 0.163 * side, 0.921, -0.129, 0.009, 0.037, 1.208, black)
       b.block(x + 0.168 * side, 0.639, 0.636, 0.027, 0.353, 0.446, 0x34383b)
-      b.block(x + 0.184 * side, 0.644, 0.622, 0.018, 0.32, 0.38, jr ? 0x184280 : 0xffbc2a, enamel)
+      b.block(x + 0.184 * side, 0.644, 0.622, 0.018, 0.32, 0.38, jr ? 0x184280 : 0xffbc2a, steel)
     }
     d.block(x, 0.997, 0.659, 0.279, 0.064, 0.29, black, steel, 0, 0.29)
     d.block(x, 1.033, 0.666, 0.21, 0.223, 1, 0xffffff, p.reader(), 0, floor + 0.29, 0, sheet)
@@ -141,7 +143,7 @@ function machines(b: Batch, d: Batch, s: GateDesign, p: GatePrints) {
         0.297,
         0.048,
         leaf,
-        enamel,
+        steel,
         yaw,
       )
       if (!entry)
@@ -174,35 +176,40 @@ function suspended(b: Batch, x: number, y: number, z: number, w: number, h: numb
 }
 
 function shell(b: Batch, d: Batch, s: GateDesign) {
+  const plaster = archPlasterMat()
+  const { brushedAluminum } = oscRetailPbr()
   const w = s.width - 0.034,
     hs = s.code === 'HS01',
     jr = s.code === 'JR-H44'
   const grid = (hs && s.exit === '東口') || (s.code === 'M16' && s.exit === '南改札')
-  const stone = hs ? 0xded2ba : s.code === 'T20' ? 0xeee3de : pearl
-  b.block(0, 1.94, -7.4, w, 3.88, 0.141, stone, hs ? steel : enamel)
+  const stone = hs ? 0xf2eadc : s.code === 'T20' ? 0xf5f0eb : 0xf7f7f4
+  b.block(0, 1.94, -7.4, w, 3.88, 0.141, stone, plaster)
   b.block(0, 0.105, -7.312, w, 0.21, 0.04, 0x7b8081, steel)
   for (let y = 0.25; y < 3.77; y += hs ? 0.109 : 0.571)
-    d.block(0, y, -7.321, w - 0.03, 0.009, 0.025, hs ? 0x5e5249 : 0x878b8b)
+    d.block(0, y, -7.321, w - 0.03, 0.009, 0.025, hs ? 0x5e5249 : 0x878b8b, steel)
   for (let x = -w / 2 + 1.06; x < w / 2 - 0.09; x += hs ? 1.26 : 0.984)
-    d.block(x, 1.93, -7.323, 0.009, 3.72, 0.019, 0x8c8984)
+    d.block(x, 1.93, -7.323, 0.009, 3.72, 0.019, 0x8c8984, steel)
   for (const side of [-1, 1]) {
-    b.block(side * (w / 2 - 0.083), 1.94, -3.41, 0.166, 3.88, 7.98, stone, enamel)
+    b.block(side * (w / 2 - 0.083), 1.94, -3.41, 0.166, 3.88, 7.98, stone, plaster)
     b.block(side * (w / 2 - 0.173), 0.11, -3.41, 0.038, 0.22, 7.98, 0x7d8282, steel)
+    // Brushed stainless corner guards at front & rear jambs (strictly within [-w/2, w/2])
+    for (const cz of [0.55, -7.31]) {
+      b.block(side * (w / 2 - 0.166), 1.94, cz, 0.042, 3.86, 0.042, 0xcbd0d4, steel)
+    }
   }
-  // The front edge is below the surrounding gallery ceiling. Vary the
-  // reflected ceiling rhythm as well as the frames around the signs.
-  b.block(0, 3.825, -3.125, w, 0.126, 8.64, grid ? 0xbfc3c4 : 0xe0ded6, steel)
+  // Brushed aluminum linear slatted ceiling (strictly within y <= 3.89)
+  b.block(0, 3.825, -3.125, w, 0.126, 8.64, grid ? 0xbfc3c4 : 0xffffff, grid ? steel : brushedAluminum)
   const spacing = grid ? 1.052 : jr ? 0.147 : 0.268
   for (let x = -w / 2 + spacing; x < w / 2 - 0.07; x += spacing) {
     d.block(
       x,
       grid ? 3.711 : 3.752,
       -3.125,
-      grid ? 0.079 : 0.012,
-      grid ? 0.125 : 0.028,
-        8.61,
-      grid ? black : 0x777a78,
-      steel,
+      grid ? 0.079 : 0.022,
+      grid ? 0.125 : 0.034,
+      8.61,
+      grid ? black : 0xffffff,
+      grid ? steel : brushedAluminum,
     )
   }
   for (let j = 0; j < (grid ? 9 : 4); j++) {
@@ -214,8 +221,8 @@ function shell(b: Batch, d: Batch, s: GateDesign) {
       w,
       grid ? 0.117 : 0.082,
       grid ? 0.076 : 0.121,
-      grid ? black : 0xbdc1be,
-      steel,
+      grid ? black : 0xffffff,
+      grid ? steel : brushedAluminum,
     )
   }
   for (const z of [0.29, -2.12, -4.34, -6.72]) {
@@ -231,16 +238,18 @@ function shell(b: Batch, d: Batch, s: GateDesign) {
       }
     }
   }
-  b.block(0, 0.007, -4.24, w, 0.014, 6.3, hs ? 0xcac6bd : 0xd6d3ca)
+  b.block(0, 0.007, -4.24, w, 0.014, 6.3, hs ? 0xe5e0d7 : 0xebe9e2, plaster)
   for (let z = -1.123; z > -7.36; z -= 0.61) d.block(0, 0.015, z, w, 0.003, 0.009, 0x8f918f)
   for (let x = -w / 2 + 0.61; x < w / 2 - 0.021; x += 0.61)
     d.block(x, 0.015, -4.24, 0.009, 0.003, 6.3, 0x8f918f)
 }
 
 function stairHead(b: Batch, x: number) {
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
   // Only the upper edge of the descent is visible from this floor.
-  b.block(x, 1.893, -7.263, 3.289, 3.77, 0.091, 0x737d82, enamel)
-  b.block(x, 2.793, -6.151, 3.508, 0.337, 2.304, 0xb9c0be, enamel, 0, -0.16)
+  b.block(x, 1.893, -7.263, 3.289, 3.77, 0.091, 0x8b9499, plaster)
+  b.block(x, 2.793, -6.151, 3.508, 0.337, 2.304, 0xcad0ce, plaster, 0, -0.16)
   for (let j = 0; j < 3; j++) {
     b.block(x, 2.441 + j * 0.129, -6.909 + j * 0.789, 2.674, 0.051, 0.086, 0xd8ebf6, glow)
     b.block(x, 0.822 + j * 0.35, -7.206, 3.269, 0.019, 0.031, 0x4a5558)
@@ -250,9 +259,9 @@ function stairHead(b: Batch, x: number) {
   for (let i = 0; i < 9; i++) b.block(x, 0.027, -4.64 - i * 0.303, 3.194, 0.012, 0.042, 0x909398, steel)
   for (const side of [-1, 1]) {
     const u = x + side * 1.656
-    b.block(u + 0.131 * side, 1.475, -6.127, 0.178, 2.947, 2.305, 0xbdc1bf, enamel)
+    b.block(u + 0.131 * side, 1.475, -6.127, 0.178, 2.947, 2.305, 0xd0d4d2, plaster)
     b.block(u + 0.131 * side, 1.474, -4.972, 0.185, 2.946, 0.054, silver, steel)
-    b.block(u, 0.422, -5.831, 0.182, 0.825, 2.892, 0xb5c9c9, glass)
+    b.block(u, 0.422, -5.831, 0.182, 0.825, 2.892, ARCH_GLASS_COLOR, lowIron)
     b.block(u, 0.113, -5.831, 0.228, 0.198, 2.892, silver, steel)
     b.block(u, 0.873, -5.831, 0.194, 0.085, 2.892, 0x687579, steel)
     b.pipe(u, 0.936, -4.401, u, 0.936, -7.277, 0.069, black)
@@ -282,7 +291,7 @@ function paidHall(b: Batch, d: Batch, s: GateDesign, p: GatePrints, edge: number
   if (level) {
     for (const [i, n] of [4, 3, 2, 1].entries()) {
       const x = (i - 1.5) * Math.min(4.41, edge * 0.592)
-      b.block(x, 1.883, -5.862, 0.816, 3.766, 0.813, 0x252a30, enamel)
+      b.block(x, 1.883, -5.862, 0.816, 3.766, 0.813, 0x252a30, steel)
       b.block(x, 1.253, -5.439, 0.824, 0.122, 0.053, n > 2 ? navy : 0xa3222d)
       b.wall(x, 1.748, -5.424, 0.592, 0.682, 0, p.number(n))
       b.block(x + 0.763, 0.027, -4.074, 0.254, 0.016, 5.66, 0xf3be51)
@@ -292,10 +301,10 @@ function paidHall(b: Batch, d: Batch, s: GateDesign, p: GatePrints, edge: number
     const x = sign * (edge + 0.261)
     const round = !jr && s.code !== 'HS01'
     if (round) {
-      b.block(x, 1.873, -3.522, 0.741, 3.746, 0.741, pearl, enamel, 0, 0, 0, column)
+      b.block(x, 1.873, -3.522, 0.741, 3.746, 0.741, pearl, archPlasterMat(), 0, 0, 0, column)
       b.block(x, 0.087, -3.522, 0.764, 0.17, 0.764, silver, steel, 0, 0, 0, column)
     } else {
-      b.block(x, 1.874, -3.522, 0.719, 3.748, 0.754, jr ? pearl : black, enamel)
+      b.block(x, 1.874, -3.522, 0.719, 3.748, 0.754, jr ? pearl : black, jr ? archPlasterMat() : steel)
       b.block(x, 1.963, -3.522, 0.742, 0.118, 0.772, jr ? blue : navy)
     }
     const count = level ? 1 : jr ? 3 : sign === side ? 1 : 2
@@ -353,7 +362,7 @@ function pier(b: Batch, d: Batch, s: GateDesign, p: GatePrints, x: number) {
   const porcelain = s.code === 'T20' ? 0xf0e9e4 : pearl
   const w = jr || hs ? 0.79 : 0.768
   if (round) {
-    b.block(x, 1.875, 0.102, w, 3.75, w, porcelain, enamel, 0, 0, 0, column)
+    b.block(x, 1.875, 0.102, w, 3.75, w, porcelain, archPlasterMat(), 0, 0, 0, column)
     b.block(x, 0.079, 0.102, w + 0.037, 0.158, w + 0.037, silver, steel, 0, 0, 0, column)
     for (const y of [0.98, 2.16, 3.06])
       d.block(x, y, 0.102, w + 0.012, 0.011, w + 0.012, 0x676b69, steel, 0, 0, 0, column)
@@ -372,7 +381,7 @@ function pier(b: Batch, d: Batch, s: GateDesign, p: GatePrints, x: number) {
         )
       }
   } else {
-    b.block(x, 1.871, 0.067, w, 3.742, 0.908, hs ? black : porcelain, enamel)
+    b.block(x, 1.871, 0.067, w, 3.742, 0.908, hs ? black : 0xf7f7f4, hs ? steel : archPlasterMat())
     for (const side of [-1, 1])
       d.block(x + side * (w / 2 - 0.017), 1.87, 0.523, 0.037, 3.733, 0.029, silver, steel)
     for (const y of [0.127, 1.056, 2.38, 3.412])
@@ -395,13 +404,15 @@ function fascia(b: Batch, s: GateDesign, p: GatePrints, edge: number) {
   } else {
     const w = Math.min(7.417, 2 * edge + 0.147)
     const framed = s.mode === 'out' && s.code === 'Y11'
-    if (framed) b.block(0, 3.207, 0.229, edge * 2, 1.134, 1.338, pearl)
+    if (framed) b.block(0, 3.207, 0.229, edge * 2, 1.134, 1.338, 0xf6f6f2, archPlasterMat())
     suspended(b, 0, s.mode === 'both' ? 2.946 : 3.181, 0.991, w, w / 8, p.name)
     if (s.mode === 'out') suspended(b, 0, 2.384, 0.768, 2.416, 0.462, p.restriction())
   }
 }
 
 function windows(b: Batch, d: Batch, s: GateDesign, x: number, w: number) {
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
   const intercom = s.code === 'JR-H44' && s.exit === '東改札口'
   const trim = s.code === 'HS01' ? 0x293a47 : s.code === 'JR-H44' ? blue : 0x1b3988
   const theme = s.code === 'HS01' ? 'hanshin' : s.code === 'JR-H44' ? 'jrDark' : 'metro'
@@ -416,15 +427,15 @@ function windows(b: Batch, d: Batch, s: GateDesign, x: number, w: number) {
     theme,
     `Interchange ${s.code} ${intercom ? 'intercom' : 'info'}`,
   )
-  b.block(x, 1.89, -1.484, w, 3.78, 0.159, 0xb3b4ae)
+  b.block(x, 1.89, -1.484, w, 3.78, 0.159, 0xd8d9d4, plaster)
   b.block(x, 1.602, -1.381, w * 0.815, 0.802, 0.082, 0x39434c)
   b.block(x, 0.454, -0.482, w, 0.908, 2.049, 0xb8bbb7, steel)
-  b.block(x, 3.012, -0.481, w, 1.53, 2.046, pearl, enamel)
+  b.block(x, 3.012, -0.481, w, 1.53, 2.046, 0xf6f6f2, plaster)
   b.block(x, 2.249, 0.41, w, 0.083, 0.312, trim, steel)
   b.block(x, 2.225, -0.159, w * 0.792, 0.039, 0.169, 0xfff8d9, glow)
   b.block(x, 0.913, 0.47, w + 0.08, 0.112, 0.871, silver, steel)
   b.block(x, 0.835, 0.558, w, 0.051, 0.111, trim)
-  b.block(x, 1.612, 0.458, w - 0.077, 1.33, 0.022, 0xb5e6fa, glass)
+  b.block(x, 1.612, 0.458, w - 0.077, 1.33, 0.022, ARCH_GLASS_COLOR, lowIron)
   for (const side of [-1, 1]) {
     b.block(x + side * (w / 2 - 0.061), 1.597, -0.499, 0.121, 1.441, 2.061, silver, steel)
     b.block(x + side * w * 0.256, 1.569, 0.484, 0.059, 1.34, 0.068, silver, steel)
@@ -484,7 +495,6 @@ function wings(b: Batch, d: Batch, s: GateDesign, p: GatePrints, edge: number, s
     pier(b, d, s, p, post)
     const length = Math.min(width, side === staff ? 4.317 : 5.406)
     const x = side * (start + length / 2)
-    const plain = hs ? 0xe4d8bf : jr ? 0xe8e4dc : 0xe1e3e1
     const tickets = s.mode !== 'out' && length > 2.73 && s.exit !== '百貨店口' && s.exit !== '中東改札'
     let remainder = width
     if ((side === staff && length >= 1.218) || tickets) {
@@ -494,10 +504,10 @@ function wings(b: Batch, d: Batch, s: GateDesign, p: GatePrints, edge: number, s
     }
     if (remainder > 0.002) {
       const u = side * (end - remainder / 2)
-      b.block(u, 1.88, -0.476, remainder, 3.76, 2.112, plain, enamel)
+      b.block(u, 1.88, -0.476, remainder, 3.76, 2.112, hs ? 0xf2eadc : 0xf7f7f3, archPlasterMat())
       b.block(u, 0.095, 0.597, remainder, 0.19, 0.057, 0x8c9496, steel)
       for (let y = 0.213; y < 3.739; y += hs ? 0.117 : 0.584)
-        d.block(u, y, 0.581, remainder, 0.012, 0.015, 0x8c8984)
+        d.block(u, y, 0.581, remainder, 0.012, 0.015, 0x8c8984, steel)
       if (east && remainder > 0.874) b.wall(u, 1.893, 0.614, 0.819, 2.095, 0, p.pier())
       else if (remainder > 0.968) {
         const posters = Math.min(2, Math.floor(remainder / 0.968))
@@ -520,9 +530,19 @@ function wings(b: Batch, d: Batch, s: GateDesign, p: GatePrints, edge: number, s
         p.restriction(),
       )
     }
-    b.block(side * (start + width / 2), 3.711, 0.489, width, 0.093, 0.893, 0xc5c6be, steel)
+    b.block(
+      side * (start + width / 2),
+      3.711,
+      0.489,
+      width,
+      0.093,
+      0.893,
+      east ? 0xbfc3c4 : 0xffffff,
+      east ? steel : oscRetailPbr().brushedAluminum,
+    )
     b.block(side * (start + width / 2), 3.652, 0.787, width, 0.029, 0.122, 0xfff5df, glow)
-    b.block(side * (end - 0.056), 1.857, 0.401, 0.166, 3.712, 0.606, plain)
+    b.block(side * (end - 0.056), 1.857, 0.401, 0.166, 3.712, 0.606, hs ? 0xf2eadc : 0xf7f7f3, archPlasterMat())
+    b.block(side * (end - 0.122), 1.857, 0.688, 0.036, 3.7, 0.036, 0xcbd0d4, steel)
   }
 }
 

@@ -144,10 +144,10 @@ export const LUCUA_INTERIOR_LIFT_BOXES = {
 
 export function lucuaLiftShaftHeight(y: number): number {
   if (y === 0) return 5.08
-  if (y === 6) return 4.96
-  if (y === 12 || y === 15) return 2.74
-  if (y === 18) return 3.56
-  if (y === 22) return 3.24
+  if (y === 6) return 4.88
+  if (y === 12 || y === 15) return 2.68
+  if (y === 18) return 3.52
+  if (y === 22) return 3.2
   if (y === 26 || y === 29.5) return 3.2
   if (y === 33) return 5.56
   return 4.18

@@ -1,10 +1,12 @@
 import * as T from 'three'
-import { glow, label, random, steel } from '../../../core/art.ts'
+import { Batch, glow, label, random, steel } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { addPlenumBulkhead, archPlasterMat } from './plenumKit.ts'
 import { across, type Point, type Pos } from '../../../core/world.ts'
 import {
   stair57Z,
   midoBanks,
+  midoLoopAprons,
   qb,
   qbFront,
   transferLockers,
@@ -203,6 +205,10 @@ function bank(b: Shop, bank: MidoBank) {
   const width = hi - lo,
     mid = (lo + hi) / 2
   const p = b.at({ x: r.from.x, z: r.from.z, yaw: Math.atan2(r.dx, r.dz) })
+  const plaster = archPlasterMat()
+  const stoneMat = jrPbr().honedMarble
+  const dadoMat = jrPbr().flamedGranite
+  const stoneTint = 0xf4f1ea
   // Narrow stone returns between the three fixed flights at the south approach.
   for (let i = 1; i < bank.ramps.length; ++i) {
     const a = bank.ramps[i - 1], c = bank.ramps[i]
@@ -210,7 +216,7 @@ function bank(b: Shop, bank: MidoBank) {
     const centre = (offsets[i - 1] + a.w + offsets[i] - c.w) * 0.5
     const slope = Math.atan2(3, r.length)
     const run = Math.hypot(3, r.length)
-    p.block(centre, 1.89, r.length / 2, 0.176, 0.92, run - 0.15, stone, undefined, 0, -slope)
+    p.block(centre, 1.89, r.length / 2, 0.176, 0.92, run - 0.15, stoneTint, stoneMat, 0, -slope)
     p.block(centre, 2.395, r.length / 2, 0.212, 0.048, run - 0.12, metal, steel, 0, -slope)
   }
   const wings = bank.ramps.length === 5
@@ -242,11 +248,12 @@ function bank(b: Shop, bank: MidoBank) {
     if (y === 6) p.block(mid, y + 4.592, v, w + 0.087, 0.111, 0.138, metal, steel)
     for (const s of [-1, 1]) p.block(mid + w * 0.391 * s, a + 0.5 * (h + d), v, 0.049, d, 0.048, metal, steel)
   }
-  // Continue the wall of the landing to the head of the 1F shaft.
+  // Continue the wall of the landing to the head of the 1F shaft, extending
+  // cleanly down to y = 2.808 (deckSoffit = 2.814) so zero interlayer gap shows.
   // Tread margins are measured from the physical inside face of each rail.
   if (r.from.y === 0) {
-    const y = 4.298
-    p.block(mid, 5.717, r.length * 0.427, width + 0.424, 0.111, r.length + 1.564, cream)
+    const y = 4.253
+    p.block(mid, 5.717, r.length * 0.427, width + 0.424, 0.111, r.length + 1.564, cream, plaster)
     for (const x of [lo + 0.39, hi - 0.39]) {
       p.block(x, 5.633, r.length * 0.43, 0.286, 0.062, r.length + 1.274, iron, steel)
       p.block(x, 5.592, r.length * 0.43, 0.183, 0.026, r.length + 1.217, light, glow)
@@ -254,35 +261,35 @@ function bank(b: Shop, bank: MidoBank) {
     for (let i = 0; i < 15; i++) p.block(mid, 5.645, -0.951 + i * 0.524, width, 0.035, 0.013, metal, steel)
     for (const s of [-1, 1]) {
       const x = (s < 0 ? lo : hi) + s * 0.023
-      p.block(x, y, r.length * 0.5, 0.087, 2.801, r.length, cream)
+      p.block(x, y, r.length * 0.5, 0.087, 2.891, r.length, cream, plaster)
       for (const k of [3.077, 3.844, 4.621, 5.392])
         p.block(x, k, r.length * 0.5, 0.101, 0.011, r.length, metal, steel)
       for (let i = 0; i < 6; i++) p.block(x, y, (r.length * i) / 6, 0.105, 2.658, 0.016, metal, steel)
       p.block(x, 5.308, r.length * 0.5, 0.116, 0.081, r.length, 0xcac7be, steel)
     }
-    p.block(mid, 4.874, -0.047, width + 0.182, 1.614, 0.094, stone)
+    p.block(mid, 4.874, -0.047, width + 0.182, 1.614, 0.094, stoneTint, stoneMat)
     p.block(mid, 4.088, -0.057, width + 0.205, 0.095, 0.131, iron, steel)
   } else {
     if (bank.id !== 46) {
-      p.block(mid, 2.839, r.length * 0.5, width + 0.092, 0.155, r.length + 0.012, stone)
-      p.block(mid, 4.423, r.length, width + 0.096, 3.112, 0.091, stone)
+      p.block(mid, 2.839, r.length * 0.5, width + 0.092, 0.155, r.length + 0.012, stoneTint, stoneMat)
+      p.block(mid, 4.423, r.length, width + 0.096, 3.112, 0.091, stoneTint, stoneMat)
       for (const s of [-1, 1])
         p.block(mid + s * width * 0.302, 2.738, r.length * 0.5, 0.163, 0.051, r.length - 0.448, light, glow)
     } else {
       const c = stairCupboard
-      p.block(mid, 5.598, r.length + 0.095, width + 0.145, 0.583, 0.211, stone)
-      b.block(c.x, 4.132, c.z, c.width, 2.236, c.depth, stone)
+      p.block(mid, 5.598, r.length + 0.095, width + 0.145, 0.583, 0.211, stoneTint, stoneMat)
+      b.block(c.x, 4.132, c.z, c.width, 2.236, c.depth, stoneTint, stoneMat)
       b.block(c.x - 0.731, 4.105, c.z, 0.113, 2.155, c.depth - 0.101, 0xaaa7a2, steel)
       for (let i = -3; i <= 3; i++)
         b.block(c.x - 0.805, 4.11, c.z + i * 0.638, 0.021, 2.139, 0.025, 0x5c5956, steel)
-      b.block(c.x, 5.231, c.z, c.width, 0.404, c.depth, stone)
+      b.block(c.x, 5.231, c.z, c.width, 0.404, c.depth, stoneTint, stoneMat)
     }
     const panel = plaque('足もとにご注意ください', 'Watch your step', '#f4d239', '#24241e', 518, 106)
     for (const s of [-1, 1]) {
       const x = (s < 0 ? lo : hi) + s * 0.013
       // The upper well meets the platform-side parapet at y=6.
-      p.block(x, 4.399, r.length * 0.5, 0.093, 3.218, r.length + 0.056, stone)
-      p.block(x, 3.484, r.length * 0.5, 0.104, 0.893, r.length + 0.015, 0x605c57)
+      p.block(x, 4.399, r.length * 0.5, 0.093, 3.218, r.length + 0.056, stoneTint, stoneMat)
+      p.block(x, 3.484, r.length * 0.5, 0.104, 0.893, r.length + 0.015, 0x96918a, dadoMat)
       for (let j = 1; j < 8; j++) p.block(x, 4.371, (r.length * j) / 8, 0.113, 3.108, 0.012, 0x888681, steel)
       for (const y of [3.287, 3.66, 3.926, 4.784, 5.482])
         p.block(x, y, r.length * 0.5, 0.115, 0.018, r.length + 0.015, 0x7c7c79, steel)
@@ -361,7 +368,9 @@ function ceiling(b: Shop) {
       d = z1 - z0,
       cx = (x0 + x1) * 0.5,
       cz = (z0 + z1) * 0.5
-    b.block(cx, 5.735, cz, w, 0.12, d, offWhiteGrid)
+    const plaster = archPlasterMat()
+    const gridBar = jrPbr().paintedSteel
+    b.block(cx, 5.735, cz, w, 0.12, d, offWhiteGrid, plaster)
     // Satin white ribbed aluminum strip bordering east/south arrival (x in [88.6, 92.17], top 5.674 < 5.680)
     const ribW = x1 - 88.6
     b.block(88.6 + ribW * 0.5, 5.656, cz, ribW, 0.036, d, 0xf2f3f5, steel)
@@ -372,10 +381,10 @@ function ceiling(b: Shop) {
     const gridW = 88.6 - x0
     const gx = x0 + gridW * 0.5
     for (let u = x0 + 0.6; u < 88.6; u += 0.6) {
-      b.block(u, 5.67, cz, 0.014, 0.01, d, 0xc3c6cc)
+      b.block(u, 5.67, cz, 0.014, 0.01, d, 0xc3c6cc, gridBar)
     }
     for (let v = z0 + 0.6; v < z1; v += 0.6) {
-      b.block(gx, 5.67, v, gridW, 0.01, 0.014, 0xc3c6cc)
+      b.block(gx, 5.67, v, gridW, 0.01, 0.014, 0xc3c6cc, gridBar)
     }
     // Circular recessed LED downlights on clean 2.4 m architectural grid
     for (const lx of [80.2, 82.6, 85.0, 87.4, 90.2]) {
@@ -434,10 +443,10 @@ function strips(b: Shop) {
     [105.962, 19.62],
     [84.725, -53.851],
   ]) {
-    b.block(x, 3.037, z, 0.571, 0.014, 0.571, 0xeef12f, jrPbr().tactilePbr)
+    b.block(x, 3.037, z, 0.571, 0.014, 0.571, 0xffffff, jrPbr().tactilePbr)
     for (let i = -3; i <= 3; i++)
       for (let j = -3; j <= 3; j++)
-        b.block(x + 0.077 * i, 3.049, z + 0.077 * j, 0.032, 0.013, 0.032, 0xffff5a, jrPbr().tactilePbr)
+        b.block(x + 0.077 * i, 3.049, z + 0.077 * j, 0.032, 0.013, 0.032, 0xffffff, jrPbr().tactilePbr)
   }
 }
 
@@ -654,6 +663,40 @@ function transferLobby(scene: T.Scene) {
     if (g.visible && small.visible && Math.hypot(p.x - 82, p.z - 44) < 36) for (const tick of b.ticks) tick(time)
   }
 }
+// Seal the exposed 0.186 m vertical interlayer edge between the 1F undercroft
+// soffit (y = 2.814) and the Midosuji M2 slabs (y = 3.00) along all overhanging
+// apron edges and under the top combs of banks 56, 57, and 58.
+function sealMidoM2Rims(b: Batch) {
+  const rimMat = jrPbr().paintedSteel
+  const rimColor = 0x7a756c
+  const yLo = 2.81
+  const yHi = 3.002
+  const edge = (x0: number, z0: number, x1: number, z1: number, top = yHi) =>
+    addPlenumBulkhead(b, { x0, z0, x1, z1, yLo, yHi: top, thickness: 0.08, color: rimColor, material: rimMat, trim: false })
+
+  const [mainLoop, eastTurn, eastLink] = midoLoopAprons
+  // Main Loop M2 overhanging north edge (split cleanly around bank 58 x in [69.01, 78.79])
+  edge(mainLoop.x0, mainLoop.z0 + 0.04, 68.96, mainLoop.z0 + 0.04)
+  edge(78.84, mainLoop.z0 + 0.04, eastLink.x0, mainLoop.z0 + 0.04)
+  edge(mainLoop.x0 + 0.04, mainLoop.z0, mainLoop.x0 + 0.04, mainLoop.z1)
+  edge(mainLoop.x0, mainLoop.z1 - 0.04, mainLoop.x1, mainLoop.z1 - 0.04)
+  edge(mainLoop.x1 - 0.04, mainLoop.z0, mainLoop.x1 - 0.04, mainLoop.z1)
+  // East return & narrow link rims (split cleanly around bank 57 x in [99.33, 105.39])
+  edge(eastTurn.x0, eastTurn.z0 + 0.04, 99.27, eastTurn.z0 + 0.04)
+  edge(105.45, eastTurn.z0 + 0.04, eastTurn.x1, eastTurn.z0 + 0.04)
+  edge(eastTurn.x0 + 0.04, eastTurn.z0, eastTurn.x0 + 0.04, eastTurn.z1)
+  edge(eastTurn.x0, eastTurn.z1 - 0.04, eastLink.x0, eastTurn.z1 - 0.04)
+  edge(eastLink.x0 + 0.04, eastLink.z0, eastLink.x0 + 0.04, eastLink.z1)
+  // 11-Track M2 (78.226..92.172 × -56.884..-50.044) overhanging south & west edges (skip bank 56 x in [83.35, 89.51])
+  edge(78.226, -50.044 - 0.04, 83.29, -50.044 - 0.04)
+  edge(89.57, -50.044 - 0.04, 92.172, -50.044 - 0.04)
+  edge(78.226 + 0.04, -56.884, 78.226 + 0.04, -50.044)
+  // Flush under-comb fascia bulkheads at the upper M2 step-off edge of banks 56, 57, 58 (strictly below y = 3.00)
+  edge(83.35, -52.42, 89.51, -52.42, 2.995)
+  edge(99.33, stair57Z + 0.04, 105.39, stair57Z + 0.04, 2.995)
+  edge(69.01, 34.75, 78.79, 34.75, 2.995)
+}
+
 export function midoLandingArt(scene: T.Scene) {
   const transfer = transferLobby(scene)
   const room = new T.Group()
@@ -665,6 +708,9 @@ export function midoLandingArt(scene: T.Scene) {
   hallDetails(b)
   for (const q of midoBanks) bank(b, q)
   const detail = b.compile()
+  const rims = new Batch(room)
+  sealMidoM2Rims(rims)
+  rims.finish()
   const shop = new T.Group()
   shop.name = 'Midosuji QB House'
   shop.position.y = 3

@@ -10,12 +10,15 @@ import { herbisTerminal } from './herbisTerminal.ts'
 import { westArt } from './westArt.ts'
 import { inogateArt } from './inogate.ts'
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, glow, label, random, steel, warm } from '../../../../core/art.ts'
 import { signMaterial } from '../../signage/index.ts'
-import { localPoint, type Pos, type Point } from '../../../../core/world.ts'
+import { localPoint, type Pos } from '../../../../core/world.ts'
 import { buildings } from '../../world.ts'
 import { wallRuns } from '../interiors/office.ts'
 import { jpTower, kitte } from './kitte.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 
 function showcase(i: number) {
   const rng = random(1996 + i)
@@ -64,7 +67,7 @@ function showcase(i: number) {
     c.fillStyle = '#ffdf9f'
     c.fillRect(48, 718, 672, 4)
   })
-  return new T.MeshBasicMaterial({ map, side: T.DoubleSide })
+  return new T.MeshBasicMaterial({ map, side: T.FrontSide })
 }
 function fasciaPlate(title: string, sub: string, bg: string, ink: string, worldW: number, worldH: number) {
   return signMaterial(
@@ -102,6 +105,7 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
   const [id, shop, sign, bg, ink, hue] = record
   const site = buildings.find((a) => a.id.startsWith('bldg_' + id))!
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
   const flagship = id === '7db6a1f4',
     old = shop.startsWith('大阪駅前'),
     byRun = streetFlagships[id]
@@ -118,7 +122,7 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
       H: number,
       d: number,
       tint: number,
-      m: T.Material = solid,
+      m: T.Material = pbr.darkCharcoalFrame,
     ) => {
       const [a, c] = at(t, v)
       b.block(a, y, c, w, H, d, tint, m, yaw)
@@ -131,10 +135,10 @@ function streetDoors(g: T.Group, record: Frontage, panes: T.Material[]) {
       width = len / count
     for (let j = 0; j < count; j++) {
       const t = width * (j + 0.5 - count / 2)
-      strip(t, h / 2, 0.02, width - 0.09, h - 0.24, 0.15, 0x1a2229)
+      strip(t, h / 2, 0.02, width - 0.09, h - 0.24, 0.15, 0xffffff, pbr.darkCharcoalFrame)
       const [a, c] = at(t, 0.113)
       b.wall(a, h * 0.52, c, width - 0.21, h - 0.4, yaw, panes[(j + Math.round(Math.abs(z))) % panes.length])
-      strip(t, h / 2, 0.154, width - 0.29, h - 0.21, 0.048, hue, glass)
+      strip(t, h / 2, 0.154, width - 0.29, h - 0.21, 0.048, ARCH_GLASS_COLOR, archGlass())
       strip(t - width / 2, h * 0.5, 0.143, 0.23, h, 0.27, old ? 0xb9b8ae : (flag?.trim ?? 0x514639), steel)
       for (const u of [-0.25, 0, 0.25])
         strip(t + u * width, h * 0.5, 0.17, 0.049, h - 0.23, 0.063, 0x4d4b45, steel)
@@ -202,7 +206,7 @@ function entPlinth(scene: T.Scene) {
       tower.y + 0.015,
       0.105,
       bus ? 0x873242 : 0x665d57,
-      solid,
+      archPlasterMat(),
       yaw,
     )
   })

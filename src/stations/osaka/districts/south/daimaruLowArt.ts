@@ -624,7 +624,7 @@ function buildEscalatorArchitecture(
   const angle = Math.atan2(ramp.dx, ramp.dz)
   const t = 0.12
   const yLo = lowerCeilY - 0.02
-  const yHi = e.toY - 0.02
+  const yHi = e.toY - 0.005
   const apronH = Math.max(0.2, yHi - yLo)
   const yMid = (yLo + yHi) / 2
   const spanU = ramp.length + t * 2
@@ -660,7 +660,7 @@ function buildEscalatorArchitecture(
   for (const s of [-1, 1]) {
     const v = s * (ramp.w + 0.06)
     place(upperBatch, ramp.length / 2, e.toY + 0.09, v, 0.11, 0.18, ramp.length + 0.14, 0xffffff, pbr.brushedAluminum)
-    place(upperBatch, ramp.length / 2, e.toY + 0.56, v, 0.036, 0.76, ramp.length - 0.08, 0xb8d6e0, pbr.clearGlass)
+    place(upperBatch, ramp.length / 2, e.toY + 0.56, v, 0.036, 0.76, ramp.length - 0.08, 0xb4c4ca, pbr.clearGlass)
     place(upperBatch, ramp.length / 2, e.toY + guardH, v, 0.084, 0.056, ramp.length + 0.16, 0xffffff, pbr.brushedBronze)
     const posts = Math.max(4, Math.round(ramp.length / 1.6))
     for (let i = 0; i <= posts; i++) {
@@ -669,7 +669,7 @@ function buildEscalatorArchitecture(
   }
   // Closed rear drop-guard at u = -0.06
   place(upperBatch, -0.06, e.toY + 0.09, 0, ramp.w * 2 + 0.24, 0.18, 0.11, 0xffffff, pbr.brushedAluminum)
-  place(upperBatch, -0.06, e.toY + 0.56, 0, ramp.w * 2 + 0.1, 0.76, 0.036, 0xb8d6e0, pbr.clearGlass)
+  place(upperBatch, -0.06, e.toY + 0.56, 0, ramp.w * 2 + 0.1, 0.76, 0.036, 0xb4c4ca, pbr.clearGlass)
   place(upperBatch, -0.06, e.toY + guardH, 0, ramp.w * 2 + 0.26, 0.056, 0.084, 0xffffff, pbr.brushedBronze)
 
   // High-visibility yellow safety comb approach strips at lower boarding & upper exit
@@ -1205,6 +1205,14 @@ function build3fCeilingAndLighting(main: Batch, detail: Batch) {
   }
   // South Expansion Wing warm gallery cove
   main.block(-14.6, DAIMARU_3F_CEIL_Y - 0.03, 103.6, 60.0, 0.04, 0.24, 0xfff0d4, glow)
+  // Recessed slotted linear HVAC diffusers flanking the 3F luxury promenade (strictly below 17.14 -> 0 coplanar)
+  for (let x = -50; x <= 42; x += 8) {
+    for (const dz of [84.3, 91.0]) {
+      if (dz === 84.3 && x > -38 && x < -23) continue
+      detail.block(x, DAIMARU_3F_CEIL_Y - 0.022, dz, 3.2, 0.028, 0.14, 0x26282c, pbr.darkCharcoalFrame)
+      detail.block(x, DAIMARU_3F_CEIL_Y - 0.042, dz, 3.28, 0.008, 0.18, 0xd8dce0, pbr.brushedAluminum)
+    }
+  }
 }
 
 function faceRot(dir: DaimaruFaceDir): number {

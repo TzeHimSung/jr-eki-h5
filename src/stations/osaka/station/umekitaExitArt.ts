@@ -1,6 +1,7 @@
 import { Group, type Object3D } from 'three'
-import { Batch, glass, glow, label, steel } from '../../../core/art.ts'
+import { Batch, glow, label, steel } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { localPoint, runAtRise, underpassHeight, type Pos } from '../../../core/world.ts'
 import {
   JR,
@@ -232,7 +233,7 @@ function buildPortal(parent: Object3D, a: Exit) {
       b.block(x, 4.437, start, 0.109, 3.041, 0.033, 0x606870, steel)
     }
     b.block(x, 1.44, 0.18, 0.139, 2.84, 0.248, graphite, steel)
-    b.block(x, 1.479, 0.042, 0.114, 2.737, 0.035, 0xf9bd21)
+    b.block(x, 1.479, 0.042, 0.114, 2.737, 0.035, 0xf9bd21, jrPbr().paintedSteel)
     b.block(x + s * 0.059, 1.545, 0.716, 0.019, 2.193, 0.729, graphite, steel)
     b.wall(x + s * 0.073, 1.545, 0.716, 0.68, 2.124, (s * pi) / 2, marker)
     b.block(x, 2.685, soffit / 2, 0.129, 0.031, soffit - 0.271, 0xffedc7, glow)
@@ -240,7 +241,7 @@ function buildPortal(parent: Object3D, a: Exit) {
       b.block(x, 2.858, (soffit * k) / Math.ceil(soffit / 1.43), 0.114, 5.622, 0.021, 0x606870, steel)
     // Raised glass fins and the upper lightbox remain outside both
     // walking shoulders. The existing parapet ends at y=1.12.
-    b.block(x, 7.976, centre, 0.035, 1.699, span, 0xc9e0e2, glass)
+    b.block(x, 7.976, centre, 0.035, 1.699, span, ARCH_GLASS_COLOR, archGlass())
     for (const i of [0, 1, 2, 3]) {
       const z = streetEnd - (i * span) / 3
       b.block(x, 7.489, z, 0.097, 2.963, 0.088, metal, steel)
@@ -259,8 +260,8 @@ function buildPortal(parent: Object3D, a: Exit) {
   b.block(0, 4.061, 0.073, 2 * w - 0.078, 0.699, 0.102, metal, steel)
   for (const s of [-1, 1]) b.block(s * w * 0.693, 4.406, depth / 2, 0.07, 0.029, depth - 0.164, led, glow)
   const gap = first ? 0.519 : 0.251
-  b.block(0, 0.018, -0.674 - gap / 2, 0.321, 0.019, gap, 0xeef326, jrPbr().tactilePbr)
-  for (let i = 0; i < 4; i++) b.block((i - 1.5) * 0.069, 0.034, -0.675 - gap / 2, 0.019, 0.014, gap, 0xffff43, jrPbr().tactilePbr)
+  b.block(0, 0.018, -0.674 - gap / 2, 0.321, 0.019, gap, 0xffffff, jrPbr().tactilePbr)
+  for (let i = 0; i < 4; i++) b.block((i - 1.5) * 0.069, 0.034, -0.675 - gap / 2, 0.019, 0.014, gap, 0xffffff, jrPbr().tactilePbr)
   // Aoba Plaza already has a suspended JR entrance sign over bank 1.
   // A low numbered edge leaves that name visible from the plaza.
   const scale = first ? 0.624 : 1

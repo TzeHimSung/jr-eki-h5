@@ -6,12 +6,14 @@ import { Shop, downlight, pi, print, side } from '../interiors/interiorArt.ts'
 import { linksChannel } from './linksMedia.ts'
 import { linksNorth } from './linksNorth.ts'
 import { drawArrow, drawOperatorBadge } from '../../signage/index.ts'
+import { addPlenumBulkhead, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 
 const ebony = 0x282627
-const stone = 0x928880
 const warm = 0xffedc8
 const trim = 0xb4ad9f
-const white = 0xf4eee6
+const white = 0xf4efe7
 
 const jr = print(904, 163, (c, w, h) => {
   c.fillStyle = '#fffdf9'
@@ -51,31 +53,42 @@ const winter = print(216, 332, (c, w, h) => {
 })
 
 function columns(b: Shop, y: number, ad: T.Material) {
+  const pbr = oscRetailPbr()
+  const { flamedGranite } = jrPbr()
   for (const { u, v, sides, y: level } of cPiers) {
     if (level !== y) continue
     const p = b.at({ x: u, z: v, yaw: 0 })
-    p.block(0, 1.936, 0, 1.419, 3.676, 1.326, 0x554d48)
+    p.block(0, 1.936, 0, 1.419, 3.676, 1.326, 0x9a9690, flamedGranite)
     for (const d of [-1, 1]) {
       for (let i = 0; i < 3; i++) {
         const h = 0.917 + i * 1.134
-        p.block(0, h, d * 0.651, 1.387, 1.123, 0.071, stone)
-        p.block(d * 0.692, h, 0, 0.066, 1.117, 1.276, stone)
+        p.block(0, h, d * 0.651, 1.387, 1.123, 0.071, 0xd8d6d2, flamedGranite)
+        p.block(d * 0.692, h, 0, 0.066, 1.117, 1.276, 0xd8d6d2, flamedGranite)
       }
-      p.block(d * 0.663, 2.073, 0.674, 0.026, 3.184, 0.068, ebony, steel)
+      p.block(d * 0.663, 2.073, 0.674, 0.026, 3.184, 0.068, 0xffffff, pbr.darkCharcoalFrame)
     }
     for (const d of sides) {
       const panel = p.at({ x: 0, z: 0, yaw: d * side })
-      panel.block(0, 1.665, 0.756, 0.788, 2.307, 0.106, ebony, steel)
-      panel.block(0, 1.665, 0.808, 0.681, 2.201, 0.044, 0x252426)
+      panel.block(0, 1.665, 0.756, 0.788, 2.307, 0.106, 0xffffff, pbr.darkCharcoalFrame)
+      panel.block(0, 1.665, 0.808, 0.681, 2.201, 0.044, 0xffffff, pbr.darkCharcoalFrame)
       panel.wall(0, 1.665, 0.831, 0.6058, 2 * 1.0756, 0, ad)
       panel.block(0, 1.665, 0.835, 0.611, 0.009, 0.01, 0x232323, steel)
     }
-    p.block(0, 0.203, 0, 1.726, 0.388, 1.529, 0xa89c8e)
+    p.block(0, 0.203, 0, 1.726, 0.388, 1.529, 0xc6c2bc, flamedGranite)
     for (const h of [0.106, 0.336, 0.393])
-      p.block(0, h, 0, 1.742, 0.038, 1.537, h === 0.106 ? 0x5d564f : trim, steel)
-    p.block(0, 0.433, 0, 1.677, 0.047, 1.501, 0xbbb3a9)
+      p.block(
+        0,
+        h,
+        0,
+        1.742,
+        0.038,
+        1.537,
+        0xffffff,
+        h === 0.106 ? pbr.darkCharcoalFrame : pbr.brushedAluminum,
+      )
+    p.block(0, 0.433, 0, 1.677, 0.047, 1.501, 0xd4d0ca, flamedGranite)
     p.stamp(winter, 0.078, 1.537, 0.692, 0.464, 0.696)
-    p.block(-0.496, 2.421, 0.728, 0.207, 0.626, 0.065, ebony, steel)
+    p.block(-0.496, 2.421, 0.728, 0.207, 0.626, 0.065, 0xffffff, pbr.darkCharcoalFrame)
     p.block(-0.496, 2.423, 0.765, 0.178, 0.574, 0.036, warm, glow)
     for (let j = -2; j <= 2; j++) p.block(-0.496 + 0.035 * j, 2.423, 0.793, 0.01, 0.587, 0.018, ebony, steel)
     for (const h of [2.16, 2.706]) p.block(-0.496, h, 0.791, 0.173, 0.016, 0.014, ebony, steel)
@@ -83,35 +96,87 @@ function columns(b: Shop, y: number, ad: T.Material) {
 }
 
 function passageCeiling(b: Shop, y: number) {
-  // Opaque perimeter soffit with genuinely recessed light wells. The
-  // brighter ceiling inside each coffer remains above the sight lines.
-  const span = 90,
-    x = span * 0.5 - 3.6
-  b.block(x, 3.974, 3.109, span, 0.194, 6.18, white)
-  b.block(x, 3.69, 0.996, span, 0.38, 1.969, white)
-  b.block(x, 3.69, 5.621, span, 0.38, 1.18, white)
-  b.block(x, 3.771, 0.062, span, 0.511, 0.138, trim, steel)
-  b.block(x, 3.717, 6.068, span, 0.534, 0.148, trim, steel)
-  for (const v of [1.921, 5.058]) {
-    b.block(x, 3.489, v, span, 0.081, 0.247, 0xc4b7ac)
-    b.block(x, 3.633, v, span, 0.396, 0.118, 0xebe7db)
-  }
+  // Single clean architectural matte-plaster coffered ceiling with strictly disjoint Y/Z
+  // tiers (zero duplicate overlapping soffits) and well collars sealing each recessed coffer.
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const span = 90
+  const xStart = -3.6
+  const xEnd = xStart + span
+  const x = xStart + span * 0.5
+
+  // 1. Recessed coffer ceiling slab [3.89 .. 4.05] spanning cleanly between edge channels
+  b.block(x, 3.97, 3.08, span, 0.16, 5.88, 0xf6f2ea, plaster)
+
+  // 2. North & South dropped perimeter soffits [3.50 .. 3.884] (strictly disjoint below top slab!)
+  b.block(x, 3.692, 1.03, span, 0.384, 1.78, white, plaster) // v ∈ [0.14 .. 1.92]
+  b.block(x, 3.692, 5.55, span, 0.384, 0.94, white, plaster) // v ∈ [5.08 .. 6.02]
+
+  // 3. Outer brushed-aluminum perimeter edge trims strictly outside soffits & top slab
+  b.block(x, 3.775, 0.07, span, 0.55, 0.13, 0xeae6de, pbr.brushedAluminum) // v ∈ [0.005 .. 0.135]
+  b.block(x, 3.775, 6.09, span, 0.55, 0.13, 0xeae6de, pbr.brushedAluminum) // v ∈ [6.025 .. 6.155]
+
+  // 4. Vertical ceiling-step plenum bulkhead sealing the south edge up to the main 1F/2F ceiling (5.36)
+  //    Sits at v = 6.08 (v ∈ [6.03 .. 6.13], strictly clear of linksNorth.ts wall return at v >= 6.165!)
+  addPlenumBulkhead(b, {
+    x0: xStart,
+    z0: 6.08,
+    x1: xEnd,
+    z1: 6.08,
+    yLo: 4.054,
+    yHi: 5.355,
+    thickness: 0.1,
+    color: 0xeee8dc,
+    trimColor: 0x45494e,
+    material: plaster,
+  })
+
+  // 5. 12 cross-ribs strictly between N/S dropped soffits (v ∈ [1.926 .. 5.074]) + proud soffit caps
+  const bayPitch = span / 12 // 7.5 m
+  const ribW = 1.68
   for (let j = 0; j < 12; j++) {
-    const u = -3.6 + ((j + 0.5) * span) / 12
-    b.block(u, 3.685, 3.493, 1.693, 0.404, 3.302, white)
-    b.block(u, 3.475, 3.492, 1.764, 0.064, 3.179, 0xf3ece1)
+    const u = xStart + (j + 0.5) * bayPitch
+    b.block(u, 3.692, 3.5, ribW, 0.384, 3.148, white, plaster)
+    // Proud bottom reveal cap strictly disjoint below cross-rib [3.445 .. 3.495]
+    b.block(u, 3.47, 3.5, ribW + 0.06, 0.05, 3.1, 0xf2ebe0, plaster)
     for (const d of [-1, 1]) {
-      b.block(u, 3.441, 3.517 + d * 1.188, 1.443, 0.021, 0.069, 0x565552, steel)
-      b.block(u, 3.784, 3.489 + d * 1.418, 5.821, 0.039, 0.133, 0xffcc87, glow)
-      b.block(u + d * 2.847, 3.786, 3.488, 0.091, 0.029, 2.924, 0xffcf89, glow)
-      downlight(b, u + d * 0.527, 3.443, 3.53, 0.149)
+      b.block(u, 3.432, 3.5 + d * 1.188, 1.44, 0.02, 0.068, 0xffffff, pbr.darkCharcoalFrame)
+      downlight(b, u + d * 0.527, 3.438, 3.53, 0.149)
       for (const v of [0.582, 5.519]) downlight(b, u + d * 1.51, 3.483, v, 0.176)
     }
     if (j === 1 || j === 5 || j === 9) {
-      b.block(u, 2.97, 3.59, 0.127, 0.623, 3.221, 0x6e6a64, steel)
+      b.block(u, 2.97, 3.59, 0.127, 0.623, 3.221, 0xffffff, pbr.darkCharcoalFrame)
       b.stamp(jr, u - 0.069, 2.969, 3.59, 3.19, 0.588, -side)
       b.stamp(north, u + 0.069, 2.969, 3.59, 3.19, 0.588, side)
       for (const v of [2.237, 4.931]) b.block(u, 3.397, v, 0.038, 0.263, 0.034, trim, steel)
+    }
+
+    // 6. Seal each recessed rectangular light well cleanly with addWellCollar + warm indirect coves
+    if (j < 11) {
+      const wellX0 = u + ribW * 0.5 + 0.08
+      const wellX1 = u + bayPitch - ribW * 0.5 - 0.08
+      const wellZ0 = 1.98
+      const wellZ1 = 5.02
+      addWellCollar(b, {
+        x0: wellX0,
+        x1: wellX1,
+        z0: wellZ0,
+        z1: wellZ1,
+        yLo: 3.505,
+        yHi: 3.884,
+        thickness: 0.048,
+        outset: 0.016,
+        wallColor: 0xeee8dc,
+        trimColor: 0xc2bab0,
+        wallMaterial: plaster,
+        trimMaterial: pbr.brushedAluminum,
+      })
+      const wellCx = (wellX0 + wellX1) * 0.5
+      const wellSpan = wellX1 - wellX0 - 0.12
+      for (const d of [-1, 1]) {
+        b.block(wellCx, 3.79, 3.5 + d * 1.44, wellSpan, 0.034, 0.09, 0xffcc87, glow)
+        b.block(wellCx + d * (wellSpan * 0.5 - 0.02), 3.79, 3.5, 0.08, 0.028, 2.78, 0xffcf89, glow)
+      }
     }
   }
   // Add the fine square bars over glazing only, never over a portal.
@@ -121,9 +186,9 @@ function passageCeiling(b: Shop, y: number) {
     const n = Math.ceil(f.length / 1.73)
     for (let i = 0; i < n; i++) {
       const x = u + (i / n - 0.5) * f.length
-      for (const d of [0.028, 0.141]) b.block(x + d, 1.779, 0.113, 0.022, 3.432, 0.021, 0x595553, steel)
+      for (const d of [0.028, 0.141]) b.block(x + d, 1.779, 0.113, 0.022, 3.432, 0.021, 0xffffff, pbr.darkCharcoalFrame)
     }
-    for (const h of [0.422, 0.55, 3.04, 3.124]) b.block(u, h, 0.123, f.length, 0.021, 0.027, 0x565556, steel)
+    for (const h of [0.422, 0.55, 3.04, 3.124]) b.block(u, h, 0.123, f.length, 0.021, 0.027, 0xffffff, pbr.darkCharcoalFrame)
   }
 }
 

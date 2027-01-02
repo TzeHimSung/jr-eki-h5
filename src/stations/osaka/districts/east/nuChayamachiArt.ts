@@ -3,6 +3,8 @@ import { Batch, canvas, contact, glow, label, onResetArt, random, steel, warm } 
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { addShaftCollar, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -271,14 +273,14 @@ function getMats(): NuMats {
     }),
     exteriorGlazing: new T.MeshStandardMaterial({
       userData: { glazing: true },
-      name: 'NU Curtain Wall Warm Dusk Glazing',
-      color: 0x5c7d8c,
+      name: 'NU Curtain Wall Low-Iron Dusk Glazing',
+      color: ARCH_GLASS_COLOR,
       transparent: true,
-      opacity: 0.46,
-      roughness: 0.14,
-      metalness: 0.36,
-      emissive: 0x3a2b1c,
-      emissiveIntensity: 0.34,
+      opacity: 0.34,
+      roughness: 0.12,
+      metalness: 0.28,
+      emissive: 0x2a2218,
+      emissiveIntensity: 0.18,
       depthWrite: false,
       side: T.FrontSide,
     }),
@@ -589,45 +591,60 @@ function buildNuExterior(parent: T.Group, pbr: OscRetailPbrPalette, mats: NuMats
     const nz = du / len
     const outRot = Math.atan2(nx, nz)
 
-    // Continuous perimeter spandrel beams at each floor deck (strictly flush with perimeter)
-    for (const fy of [6.0, 12.0, 15.0, 18.0, 22.0, 26.55]) {
-      b.block(mu + nx * 0.08, fy, mv + nz * 0.08, len + 0.16, 0.36, 0.2, 0x302925, pbr.darkCharcoalFrame, edgeYaw)
+    // Full interlayer perimeter spandrel closures (closing all 0.38–0.40 m slab-to-ceiling gaps cleanly!)
+    // Disjoint X/Z normal tiers: inner bulkhead nx ∈ [-0.07, +0.07], glazing [0.08, 0.11],
+    // exterior spandrel [0.115, 0.195], mullions [0.20, 0.24], copper louvers [0.26, 0.46].
+    const spandrelBands: readonly [yLo: number, yHi: number, innerHi: number][] = [
+      [5.06, 6.18, 5.996],
+      [11.06, 12.18, 11.996],
+      [14.3, 15.18, 14.996],
+      [17.3, 18.18, 17.996],
+      [21.1, 22.18, 21.996],
+      [25.78, 26.85, 26.82],
+    ]
+    for (const [yLo, yHi, innerHi] of spandrelBands) {
+      // Interior interlayer plenum closure flush with floor/ceiling perimeter (disjoint from upper floor sill >= upperY + 0.004)
+      const inH = innerHi - yLo
+      b.block(mu, yLo + inH * 0.5, mv, len + 0.06, inH, 0.14, 0x36312d, pbr.darkCharcoalFrame, edgeYaw)
+      // Exterior spandrel band proud of glazing (zero coplanar overlap with glazing or mullions)
+      const exH = yHi - yLo
+      b.block(mu + nx * 0.155, yLo + exH * 0.5, mv + nz * 0.155, len + 0.18, exH, 0.08, 0x302925, pbr.darkCharcoalFrame, edgeYaw)
     }
-    // Curtain glazing backing (y = 6.2..26.5, non-coplanar with louver fins)
-    b.block(mu + nx * 0.06, 16.35, mv + nz * 0.06, len - 0.04, 20.3, 0.08, 0xffffff, mats.exteriorGlazing, edgeYaw)
+    // Curtain glazing backing (y = 6.0..26.5, strictly non-coplanar with inner bulkhead, spandrels & louver fins)
+    b.block(mu + nx * 0.095, 16.25, mv + nz * 0.095, len - 0.04, 20.5, 0.03, 0xffffff, mats.exteriorGlazing, edgeYaw)
     // Vertical dark aluminum curtain mullions every ~4.5 m
     const bays = Math.max(2, Math.round(len / 4.5))
     for (let k = 0; k <= bays; k++) {
       const f = k / bays - 0.5
-      const pu = mu + du * f + nx * 0.12
-      const pv = mv + dv * f + nz * 0.12
-      b.block(pu, 16.35, pv, 0.12, 20.4, 0.14, 0xffffff, pbr.darkCharcoalFrame, edgeYaw)
+      const pu = mu + du * f + nx * 0.22
+      const pv = mv + dv * f + nz * 0.22
+      b.block(pu, 16.25, pv, 0.12, 20.5, 0.04, 0xffffff, pbr.darkCharcoalFrame, edgeYaw)
     }
 
     // Authentic warm oxidized-copper horizontal louver fins wrapping 3F–6F (y = 11.4..26.6, every 0.52 m!)
     // Matches 1f_nu_chayamachi_exterior_2024.webp & 1f_nu_chayamachi_side_facade_2026.webp!
     for (let ly = 11.55; ly <= 26.45; ly += 0.52) {
       const finMat = Math.round(ly * 2) % 3 === 0 ? mats.oxidizedCopperDark : mats.oxidizedCopper
-      b.block(mu + nx * 0.28, ly, mv + nz * 0.28, len + 0.1, 0.12, 0.22, 0xffffff, finMat, edgeYaw)
+      b.block(mu + nx * 0.36, ly, mv + nz * 0.36, len + 0.1, 0.12, 0.2, 0xffffff, finMat, edgeYaw)
     }
 
     // West entrance facade signage (edge 4: (1.8, -5.6) -> (1.8, 6.0), facing -u west toward Chayamachi Street!)
     if (i === 4) {
-      atlas.stamp('ext-animate', mu + nx * 0.44, 12.2, mv + nz * 0.44, outRot)
-      atlas.stamp('ext-tower-vinyl-4f', 1.8 + nx * 0.22, 8.6, 2.2, outRot)
-      atlas.stamp('ext-tower-records-6f', 1.8 + nx * 0.22, 8.6, 4.7, outRot)
-      atlas.stamp('ext-nu-copper-logo', mu + nx * 0.44, 17.0, mv + nz * 0.44, outRot)
-      atlas.stamp('ext-roof-tower', mu + nx * 0.44, 25.5, mv + nz * 0.44, outRot)
+      atlas.stamp('ext-animate', mu + nx * 0.5, 12.2, mv + nz * 0.5, outRot)
+      atlas.stamp('ext-tower-vinyl-4f', 1.8 + nx * 0.27, 8.6, 2.2, outRot)
+      atlas.stamp('ext-tower-records-6f', 1.8 + nx * 0.27, 8.6, 4.7, outRot)
+      atlas.stamp('ext-nu-copper-logo', mu + nx * 0.5, 17.0, mv + nz * 0.5, outRot)
+      atlas.stamp('ext-roof-tower', mu + nx * 0.5, 25.5, mv + nz * 0.5, outRot)
     }
     // NW chamfer facade copper NU emblem & rooftop TOWER RECORDS
     if (i === 3) {
-      atlas.stamp('ext-nu-copper-logo', mu + nx * 0.44, 17.0, mv + nz * 0.44, outRot)
-      atlas.stamp('ext-roof-tower', mu + nx * 0.44, 25.5, mv + nz * 0.44, outRot)
+      atlas.stamp('ext-nu-copper-logo', mu + nx * 0.5, 17.0, mv + nz * 0.5, outRot)
+      atlas.stamp('ext-roof-tower', mu + nx * 0.5, 25.5, mv + nz * 0.5, outRot)
     }
     // South facade (edge 0) 2F Tower Records & Vinyl decals visible along side street
     if (i === 0) {
-      atlas.stamp('ext-tower-vinyl-4f', 12.0, 8.6, 6.0 + nz * 0.22, outRot)
-      atlas.stamp('ext-tower-records-6f', 16.0, 8.6, 6.0 + nz * 0.22, outRot)
+      atlas.stamp('ext-tower-vinyl-4f', 12.0, 8.6, 6.0 + nz * 0.27, outRot)
+      atlas.stamp('ext-tower-records-6f', 16.0, 8.6, 6.0 + nz * 0.27, outRot)
     }
   }
 
@@ -745,7 +762,7 @@ function buildShopUnit(
         part(detail, cx, 0.44, frontDepth * 0.5 - 0.02, cw * 0.46, 0.38, 0.04, i % 2 === 0 ? 0xff3cb8 : 0x24d8ff, glow)
         part(detail, cx, 0.44, -frontDepth * 0.5 + 0.02, cw * 0.46, 0.38, 0.04, i % 2 === 0 ? 0x24d8ff : 0xff3cb8, glow)
         // Upper acrylic showcase cabinet with neon top frame
-        part(main, cx, 1.42, 0, cw - 0.12, 1.06, frontDepth - 0.16, 0xd4eeff, pbr.clearGlass)
+        part(main, cx, 1.42, 0, cw - 0.12, 1.06, frontDepth - 0.16, 0xffffff, pbr.clearGlass)
         part(main, cx, 1.98, 0, cw - 0.08, 0.14, frontDepth - 0.08, 0x16389c, pbr.darkCharcoalFrame)
         part(detail, cx, 1.9, frontDepth * 0.5 - 0.02, cw - 0.14, 0.045, 0.04, i % 2 === 0 ? 0x3ce8ff : 0xff4cc0, glow)
         part(detail, cx, 1.9, -frontDepth * 0.5 + 0.02, cw - 0.14, 0.045, 0.04, i % 2 === 0 ? 0xff4cc0 : 0x3ce8ff, glow)
@@ -896,7 +913,7 @@ function buildShopUnit(
     // Open counter alcove already exposes the barista/clerk behind the waist-high counter; skip opaque front glazing!
   } else if (s.theme === 'feelcycle') {
     // Neon cyan/magenta framing & stylized studio spin-bike silhouettes behind glass
-    part(detail, 0, 1.35, frontDepth * 0.5 - 0.01, frontW - 0.8, 2.2, 0.04, 0x82c4e2, pbr.clearGlass)
+    part(detail, 0, 1.35, frontDepth * 0.5 - 0.01, frontW - 0.8, 2.2, 0.04, 0xffffff, pbr.clearGlass)
     part(detail, 0, 2.48, frontDepth * 0.5 + 0.02, frontW - 0.7, 0.045, 0.04, 0x00d8ff, glow)
     part(detail, 0, 0.24, frontDepth * 0.5 + 0.02, frontW - 0.7, 0.045, 0.04, 0xff2eb8, glow)
   } else if (s.theme === 'ishibashiGuitarWall') {
@@ -944,7 +961,7 @@ function buildShopUnit(
     const cnt = Math.max(3, Math.floor(frontW / 3.0))
     for (let i = 0; i < cnt; i++) {
       const gx = -frontW * 0.42 + ((i + 0.5) / cnt) * (frontW * 0.84)
-      part(detail, gx, 1.02, frontDepth * 0.5 + 0.04, 1.3, 1.2, 0.06, 0x8cd8ff, pbr.clearGlass)
+      part(detail, gx, 1.02, frontDepth * 0.5 + 0.04, 1.3, 1.2, 0.06, 0xffffff, pbr.clearGlass)
       part(detail, gx, 1.65, frontDepth * 0.5 + 0.06, 1.3, 0.045, 0.04, i % 2 === 0 ? 0x2ce8ff : 0xff3cb8, glow)
     }
   } else if (s.theme === 'towerVinylWall') {
@@ -962,7 +979,7 @@ function buildShopUnit(
     part(detail, 0, 0.98, frontDepth * 0.5 + 0.06, frontW - 0.76, 0.04, 0.2, 0x1e1c1a, pbr.darkCharcoalFrame)
   } else {
     // Retail glazing bay + warm top reveal
-    part(detail, 0, Math.min(1.5, s.h * 0.46), frontDepth * 0.5 + 0.01, frontW - 0.8, Math.min(2.4, s.h - 1.0), 0.03, 0xb8d4de, pbr.clearGlass)
+    part(detail, 0, Math.min(1.5, s.h * 0.46), frontDepth * 0.5 + 0.01, frontW - 0.8, Math.min(2.4, s.h - 1.0), 0.03, 0xffffff, pbr.clearGlass)
   }
 
   // Secondary side fascia when specified
@@ -1007,7 +1024,7 @@ function buildFloor(
   const incomingRamps = NU_RAMPS.filter((r) => r.toY === y)
   const outgoingRamps = NU_RAMPS.filter((r) => r.fromY === y)
   const floorHoles: Point[][] = [NU_LIFT_HOLE_UV as Point[], ...incomingRamps.map((r) => nuRampCutUV(r, 0, 0))]
-  const ceilHoles: Point[][] = [NU_LIFT_HOLE_UV as Point[], ...outgoingRamps.map((r) => nuRampCutUV(r, 0.5, 0.25))]
+  const ceilHoles: Point[][] = [NU_LIFT_HOLE_UV as Point[], ...outgoingRamps.map((r) => nuRampCutUV(r, 0.2, 0.12))]
 
   const floorMat =
     y === -6
@@ -1038,6 +1055,57 @@ function buildFloor(
   mainGroup.add(makeNuSlab(`NU ${y} Floor`, outline, floorHoles, y + 0.002, 0.008, floorMat, y === 22 ? 0.34 : 0.28))
   const ceilThickness = Math.max(0.08, spec.topY - spec.undersideY)
   mainGroup.add(makeNuSlab(`NU ${y} Ceiling`, outline, ceilHoles, spec.undersideY, ceilThickness, ceilMat, 0.2))
+
+  // Full-height interlayer escalator well collars & NW lift shaft cutout collars
+  // (removes the nextFloorY - 0.55 truncation gap cleanly from undersideY to nextFloorY - 0.004!)
+  const nextFloorOf: Partial<Record<NuFloorY, NuFloorY>> = {
+    [-6]: 0,
+    0: 6,
+    6: 12,
+    12: 15,
+    15: 18,
+    18: 22,
+  }
+  const nextY = nextFloorOf[y]
+  if (nextY !== undefined) {
+    const wellCollarColor = y === 12 || y === 15 ? 0x1646a8 : y === -6 || y === 18 ? 0x3b3e44 : 0xe8e2d6
+    const wellCollarMat = y === 12 || y === 15 ? archPlasterMat() : y === -6 || y === 18 ? pbr.darkCharcoalFrame : archPlasterMat()
+    for (const r of outgoingRamps) {
+      const uLo = Math.min(r.u0, r.u1) - 0.2
+      const uHi = Math.max(r.u0, r.u1) + 0.2
+      const vLo = r.v0 - r.w - 0.12
+      const vHi = r.v0 + r.w + 0.12
+      addWellCollar(main, {
+        x0: uLo,
+        x1: uHi,
+        z0: vLo,
+        z1: vHi,
+        yLo: spec.undersideY - 0.02,
+        yHi: r.toY - 0.004,
+        outset: 0.025,
+        thickness: 0.08,
+        wallColor: wellCollarColor,
+        trimColor: 0x2d2926,
+        wallMaterial: wellCollarMat,
+        trimMaterial: pbr.darkCharcoalFrame,
+        trim: true,
+      })
+    }
+    addShaftCollar(main, {
+      cx: NU_LIFT_SPEC.u,
+      cz: NU_LIFT_SPEC.v,
+      width: NU_LIFT_SPEC.width + 0.16,
+      depth: NU_LIFT_SPEC.depth + 0.16,
+      yaw: 0,
+      yLo: spec.undersideY - 0.02,
+      yHi: nextY - 0.004,
+      outset: 0.025,
+      thickness: 0.08,
+      wallColor: 0x383432,
+      accentColor: 0xb65d35,
+      wallMaterial: pbr.darkCharcoalFrame,
+    })
+  }
 
   // --- B. Floor-Specific Architectural Signature Ceilings, Flooring & Columns ---
   if (y === 0) {
@@ -1203,8 +1271,8 @@ function buildFloor(
         // B1 is underground — solid architectural perimeter walls all around!
         main.block(mu, y + hWall * 0.5, mv, len, hWall, 0.14, 0xffffff, pbr.darkCharcoalFrame, yaw)
       } else {
-        // 2F–6F: low perimeter sill curb inside curtain glazing so glass skyline views stay open!
-        main.block(mu, y + 0.28, mv, len, 0.56, 0.14, 0xffffff, pbr.darkCharcoalFrame, yaw)
+        // 2F–6F: low perimeter sill curb inside curtain glazing (starts at y + 0.004 -> zero overlap w/ interlayer bulkhead!)
+        main.block(mu, y + 0.284, mv, len, 0.56, 0.14, 0xffffff, pbr.darkCharcoalFrame, yaw)
       }
     }
   }
@@ -1212,7 +1280,7 @@ function buildFloor(
   // --- C. 3-Side Glass & Copper Guardrails around Upper Escalator Wells + Overhead Blades ---
   for (const gr of nuWellGuardrails.filter((g) => g.y === y)) {
     main.block(gr.u, y + 0.08, gr.v, gr.w, 0.16, gr.d, 0xffffff, pbr.darkCharcoalFrame)
-    main.block(gr.u, y + 0.58, gr.v, Math.max(0.06, gr.w - 0.04), 0.84, Math.max(0.06, gr.d - 0.06), 0xc8e0ec, pbr.clearGlass)
+    main.block(gr.u, y + 0.58, gr.v, Math.max(0.06, gr.w - 0.04), 0.84, Math.max(0.06, gr.d - 0.06), 0xffffff, pbr.clearGlass)
     main.block(gr.u, y + 1.03, gr.v, gr.w + 0.02, 0.07, gr.d + 0.02, 0xffffff, mats.oxidizedCopper)
   }
 
@@ -1326,7 +1394,7 @@ export function nuChayamachiArt(scene: T.Scene): (p: Pos) => void {
       z0: cz - 32,
       z1: cz + 32,
       pad: 72,
-      dy: 4.8,
+      dy: 6.8,
       detailPad: 46,
       detailDy: 3.6,
     })

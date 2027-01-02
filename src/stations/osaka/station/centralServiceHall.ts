@@ -4,6 +4,9 @@ import { centralOfficeHours } from './serviceScreenFaces.ts'
 import { jrBenchRows, jrCounter, jrDrinkMachine, jrRecycling } from './jrEquipmentKit.ts'
 import { hallSeats } from './hallSeating.ts'
 import { Batch, canvas, contact, glow, label, steel } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { beltCenter, rampPoint, type Pos } from '../../../core/world.ts'
 import { centralBanks, centralPier } from './platformAccess.ts'
 import {
@@ -52,23 +55,6 @@ const downlightGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 const postGeo = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const sconceGeo = new T.CylinderGeometry(0.14, 0.14, 0.42, 16, 1, false, -pi * 0.5, pi)
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.62,
-  metalness: 0.06,
-  emissive: 0x36312a,
-  emissiveIntensity: 0.22,
-})
-
-const clearGlass = new T.MeshStandardMaterial({
-  userData: { glazing: true },
-  color: 0xa6c7cf,
-  transparent: true,
-  opacity: 0.17,
-  depthWrite: false,
-  metalness: 0.38,
-  roughness: 0.12,
-})
-
 function diagonalCheckerMaterial(repeatX: number, repeatZ: number) {
   const map = canvas(512, 512, (c) => {
     c.fillStyle = '#eeece6'
@@ -88,7 +74,17 @@ function diagonalCheckerMaterial(repeatX: number, repeatZ: number) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.26, metalness: 0.08 })
+  const base = jrPbr().honedMarble
+  return new T.MeshStandardMaterial({
+    map,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.28,
+    metalness: 0.06,
+    side: T.FrontSide,
+  })
 }
 
 function warmFloorTileMaterial(repeatX: number, repeatZ: number) {
@@ -108,7 +104,17 @@ function warmFloorTileMaterial(repeatX: number, repeatZ: number) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.34, metalness: 0.06 })
+  const base = jrPbr().honedMarble
+  return new T.MeshStandardMaterial({
+    map,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.36,
+    metalness: 0.05,
+    side: T.FrontSide,
+  })
 }
 
 function gridCeilingMaterial(repeatX: number, repeatZ: number) {
@@ -128,12 +134,16 @@ function gridCeilingMaterial(repeatX: number, repeatZ: number) {
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
   map.repeat.set(repeatX, repeatZ)
+  const base = archPlasterMat()
   return new T.MeshStandardMaterial({
     map,
-    roughness: 0.56,
-    metalness: 0.08,
-    emissive: 0x3b3a36,
-    emissiveIntensity: 0.26,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.62,
+    metalness: 0.04,
+    side: T.FrontSide,
   })
 }
 
@@ -248,27 +258,31 @@ function serviceFasciaSign(
 function reception(b: Batch) {
   const blue = 0x1255ac
   const steelGrey = 0x585f68
+  const stoneMat = jrPbr().honedMarble
+  const painted = jrPbr().paintedSteel
+  const plaster = archPlasterMat()
+  const glassMat = archGlass()
   for (const p of receptionPartitions) {
     const cx = (p.x0+p.x1)/2, cz = (p.z0+p.z1)/2
-    b.block(cx, 2.1, cz, p.x1-p.x0, 4.2, p.z1-p.z0, 0xe4e3de, stoneMat)
+    b.block(cx, 2.1, cz, p.x1-p.x0, 4.2, p.z1-p.z0, 0xf6f4ef, stoneMat)
     b.block(cx, 0.115, cz, p.x1-p.x0+0.02, 0.23, p.z1-p.z0+0.02, steelGrey, steel)
   }
   for (const { z0, z1, door } of receptionGlass) {
     const cz = (z0 + z1) / 2, len = z1 - z0
-    b.block(10.38, 1.54, cz, 0.07, 3.04, len, 0x9ec0c9, clearGlass)
+    b.block(10.38, 1.54, cz, 0.07, 3.04, len, ARCH_GLASS_COLOR, glassMat)
     for (const y of [0.08,3.04]) b.block(10.38, y, cz, 0.12, 0.121, len, silver, steel)
     for (const z of [z0+0.026,z1-0.026]) b.block(10.38, 1.54, z, 0.093, 3.04, 0.045, silver, steel)
     if (door === tourismDoor) {
       b.wall(10.323, 0.56, cz, len - 0.08, 0.92, -pi/2, osakaSkylineGlassBand('w'+cz,len-0.08,0.92))
     } else {
-      b.block(10.38, 1.044, cz, 0.079, 0.106, len-0.045, blue)
+      b.block(10.38, 1.044, cz, 0.079, 0.106, len-0.045, blue, painted)
     }
   }
   for (const door of [tisPassDoor,tisExchangeDoor,tourismDoor]) {
     b.block(door.x + 0.105, 2.88, door.z, 0.18, 0.436, door.width, silver, steel)
     if (door === tourismDoor) continue
     const n = door === tisPassDoor ? '1' : '2'
-    b.block(10.214, 2.32, door.z, 0.036, 0.26, 0.29, steelGrey)
+    b.block(10.214, 2.32, door.z, 0.036, 0.26, 0.29, steelGrey, painted)
     b.wall(10.187, 2.32, door.z, 0.269, 0.246, -pi/2,
       signMaterial('tis-door-'+n, 0.269, 0.246, (c,w,h) => {
         c.fillStyle = '#f6f6f1'
@@ -288,7 +302,7 @@ function reception(b: Batch) {
   }, { name:'TiS blue pier sign', texts:['日本旅行'], role:'travel-agency', lit:true }))
 
   const north = tisNorthDoor
-  b.block(north.x, 3.638, -42.613, 4.846, 0.837, 0.49, travertine)
+  b.block(north.x, 3.638, -42.613, 4.846, 0.837, 0.49, 0xf6f0e4, stoneMat)
   b.block(north.x, 2.847, -42.661, north.width, 0.671, 0.135, 0xc9cecf, steel)
   b.wall(north.x, 2.939, -42.784, 1.97, 0.51, pi, signMaterial('tis-north-header',1.97,0.51,(c,w,h) => {
     c.fillStyle = '#113eac'
@@ -300,22 +314,22 @@ function reception(b: Batch) {
       c.fillRect(0.08*w+i*w*0.051,(0.452-i*0.091)*h,w*0.052,h*0.122)
     }
   }, {lit:true,role:'travel-agency',texts:['日本旅行']}))
-  b.block(north.x,0.034,-41.829,1.906,0.015,1.158,0x144799)
+  b.block(north.x,0.034,-41.829,1.906,0.015,1.158,0x144799,jrPbr().matteRubber)
   for (const s of [-1,1]) {
     const x = north.x+s*1.707
     for (const [i, color] of [0xa0c3d7,0xf1debd,0x409787,0xd96b54].entries()) {
-      b.block(x,0.282+i*0.244,-42.614,0.78,0.235,0.05,color)
-      b.block(x-0.154,0.312+i*0.244,-42.644,0.35,0.051,0.012,0xecebe3)
+      b.block(x,0.282+i*0.244,-42.614,0.78,0.235,0.05,color,plaster)
+      b.block(x-0.154,0.312+i*0.244,-42.644,0.35,0.051,0.012,0xecebe3,plaster)
       b.block(x,0.169+i*0.244,-42.681,0.812,0.018,0.116,silver,steel)
     }
-    b.block(x,1.207,-42.614,0.776,0.121,0.06,blue)
+    b.block(x,1.207,-42.614,0.776,0.121,0.06,blue,painted)
   }
   const router = tisWifi
   b.block(router.x,0.878,router.z,router.w,1.74,router.d,0x26303a,steel)
   b.wall(router.x-router.w/2-0.011,1.536,router.z,0.64,0.19,-pi/2,
     umedaFaceMaterial({jp:'WiFiBOX',en:'Pick-up / Return',align:'center'},0.64,0.19,'jrDark','TiS WiFiBOX'))
   for (let i=0; i<7; i++) {
-    b.block(router.x-0.372,0.281+i*0.15,router.z,0.035,0.119,0.565,0x10181f)
+    b.block(router.x-0.372,0.281+i*0.15,router.z,0.035,0.119,0.565,0x10181f,painted)
     for (const d of [-1,1])
       b.block(router.x-0.396,0.28+i*0.15,router.z+0.132*d,0.031,0.026,0.197,i%3===1?0x818894:0x91dcc4,glow)
   }
@@ -324,9 +338,9 @@ function reception(b: Batch) {
   for (const [i,z] of [-26.77,-26.05,-25.33,-24.61,-23.89].entries()) {
     for (let k=0;k<4;++k)
       b.block(20.89,1.029+k*0.027,z,0.393,0.027,0.303,k===3 ?
-        [0x71b85d,0x3e73b7,0xe39e49,0xb64b28,0x74aaba][i] : 0xf2eddf)
+        [0x71b85d,0x3e73b7,0xe39e49,0xb64b28,0x74aaba][i] : 0xf2eddf,plaster)
     b.block(21.6,1.242,z,0.097,0.449,0.61,0xe9d4a9,steel)
-    b.block(21.543,1.25,z,0.026,0.37,0.514,[0x319293,0x859dab,0xe99589,0x929238,0xffcc60][i])
+    b.block(21.543,1.25,z,0.026,0.37,0.514,[0x319293,0x859dab,0xe99589,0x929238,0xffcc60][i],plaster)
   }
   // A solid return, not an entrance from the narrow eastern passage.
   b.wall(45.789,1.669,-17.26,3.452,1.82,pi/2,umedaFaceMaterial({
@@ -334,14 +348,14 @@ function reception(b: Batch) {
   },3.452,1.82,'jrDark','Ticket hall south entrance'))
 
   // XA1 and XA2 are dedicated collection terminals, not ticket vending machines.
-  b.block(13.28,1.146,-33.978,2.78,2.292,0.648,0xe3e3df)
+  b.block(13.28,1.146,-33.978,2.78,2.292,0.648,0xe3e3df,plaster)
   b.wall(13.28,2.033,-34.315,2.62,0.412,pi,umedaFaceMaterial(
     {jp:'JR E-Ticket exchange',en:'',align:'center'},2.62,0.412,'jrDark','JR E-Ticket exchange'))
   for (const [i,x] of tisExchange.entries()) {
     b.block(x,0.911,-34.19,0.83,1.687,0.331,0x9a9999,steel)
-    b.block(x,1.474,-34.342,0.78,0.54,0.065,0x6bab34)
+    b.block(x,1.474,-34.342,0.78,0.54,0.065,0x6bab34,painted)
     b.block(x,1.054,-34.33,0.887,0.078,0.24,0xcfcfcd,steel)
-    b.block(x,0.764,-34.341,0.78,0.246,0.092,0x1b2430)
+    b.block(x,0.764,-34.341,0.78,0.246,0.092,0x1b2430,painted)
     b.block(x,0.68,-34.367,0.793,0.028,0.11,0xfff4d9,glow)
     servicePanel(b,i?'xa2':'xa1',x,1.474,-34.389,.603,.441,pi)
   }
@@ -354,24 +368,24 @@ function reception(b: Batch) {
       for (let i=0; i<n; ++i) {
         const u = x + 0.324 * (i-(n-1)/2)
         b.block(u,0.34+row*0.262,z+0.185,0.274,0.232,0.045,
-          [0x0091b3,0xa7c891,0xfcf4dc,0xedb05e,0xda666b,0x233f71][(i + row*2)%6])
-        b.block(u,0.381+row*0.262,z+0.212,0.212,0.04,0.012,0xffffff)
+          [0x0091b3,0xa7c891,0xfcf4dc,0xedb05e,0xda666b,0x233f71][(i + row*2)%6],plaster)
+        b.block(u,0.381+row*0.262,z+0.212,0.212,0.04,0.012,0xffffff,plaster)
       }
       b.block(x,0.235+row*0.262,z+0.215,w,0.055,0.034,0xdadde1,steel)
     }
   }
 
   // The rail inquiries window faces the concourse, not the shop behind it.
-  b.block(10.72, 0.49, -24.45, 0.863, 0.951, 4.732, charcoal)
-  b.block(10.71, 0.993, -24.45, 0.934, 0.068, 4.831, warmIvory)
+  b.block(10.72, 0.49, -24.45, 0.863, 0.951, 4.732, charcoal, painted)
+  b.block(10.71, 0.993, -24.45, 0.934, 0.068, 4.831, 0xfaf6ee, stoneMat)
   b.block(10.251, 0.94, -24.45, 0.038, 0.113, 4.786, blue, glow)
-  b.block(12.52, 1.553, -24.45, 0.25, 3.107, 4.829, travertine)
+  b.block(12.52, 1.553, -24.45, 0.25, 3.107, 4.829, 0xf6f0e4, stoneMat)
   for (const k of [-1,1]) {
-    b.block(11.79,0.466,-24.45+k*2.357,1.573,0.934,0.13,0x5a5e64)
-    b.block(11.76,1.893,-24.45+k*2.357,1.591,1.875,0.049,0xcdd8d9,clearGlass)
+    b.block(11.79,0.466,-24.45+k*2.357,1.573,0.934,0.13,0x5a5e64,painted)
+    b.block(11.76,1.893,-24.45+k*2.357,1.591,1.875,0.049,ARCH_GLASS_COLOR,glassMat)
     b.block(10.84,1.086,-24.45+k*1.053,0.067,0.19,0.084,charcoal,steel)
     b.block(10.84,1.318,-24.45+k*1.053,0.063,0.331,0.542,charcoal,steel)
-    b.block(10.68,1.076,-24.45+k*1.54,0.276,0.093,0.33,0xf2efea)
+    b.block(10.68,1.076,-24.45+k*1.54,0.276,0.093,0.33,0xf2efea,plaster)
   }
   b.wall(12.38,2.249,-24.45,4.3,0.502,-pi/2,umedaFaceMaterial(
     { jp:'鉄道案内所', en:'JR Information', icons:['train'], align:'center' },
@@ -420,11 +434,15 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   }
 
   // ── 3. Perimeter Travertine Piers (1.0 m granite plinth + warm crescent wall sconces) ──
+  const stoneMat = jrPbr().honedMarble
+  const painted = jrPbr().paintedSteel
+  const plaster = archPlasterMat()
+  const glassMat = archGlass()
   for (const p of servicePiers) {
     b.block(p.x, 0.5, p.z, 1.04, 1.0, 1.04, darkGranite, steel)
     for (const jy of [0.24, 0.56, 0.99]) b.block(p.x, jy, p.z, 1.06, 0.02, 1.06, 0x1e2024, steel)
-    b.block(p.x, 2.54, p.z, 1.0, 3.08, 1.0, travertine, stoneMat)
-    for (const sy of [1.76, 2.52, 3.28]) b.block(p.x, sy, p.z, 1.02, 0.018, 1.02, 0xaba294)
+    b.block(p.x, 2.54, p.z, 1.0, 3.08, 1.0, 0xf6f0e4, stoneMat)
+    for (const sy of [1.76, 2.52, 3.28]) b.block(p.x, sy, p.z, 1.02, 0.018, 1.02, 0xaba294, steel)
     contact(b, p.x, 0, p.z, 1.32, 1.32)
     // Warm crescent wall sconce(s) on outward pier face(s)
     for (const dir of p.sconce) {
@@ -708,26 +726,26 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       },
       { pxPerMeter: 220, lit: true, name: `Crosta north panel ${key}`, theme: 'jrWhite', role: 'window' },
     )
-  b.block(32.21, 1.54, -42.4, 2.38, 3.08, 0.34, taupeCrosta)
+  b.block(32.21, 1.54, -42.4, 2.38, 3.08, 0.34, taupeCrosta, plaster)
   b.wall(32.21, 1.54, -42.6, 2.18, 2.88, pi, crostaSidePanel('left', true))
-  b.block(38.14, 1.54, -42.4, 2.28, 3.08, 0.34, taupeCrosta)
+  b.block(38.14, 1.54, -42.4, 2.28, 3.08, 0.34, taupeCrosta, plaster)
   b.wall(38.14, 1.54, -42.6, 2.18, 2.88, pi, crostaSidePanel('right', false))
   for (const s of [-1,1]) {
     const width = (3.6 - crostaDoor.width)/2
     const x = crostaDoor.x + s * (crostaDoor.width + width)/2
-    b.block(x,1.53,-42.391,width,3.053,0.084,0xadc5d3,clearGlass)
+    b.block(x,1.53,-42.391,width,3.053,0.084,ARCH_GLASS_COLOR,glassMat)
     b.block(x-s*width/2,1.53,-42.391,0.06,3.053,0.118,silver,steel)
   }
   b.block(35.2, 2.88, -42.4, 3.6, 0.40, 0.22, silver, steel)
 
   // Crosta backroom core + luggage storage counter (svCore_crostaRoom & svCounter_crosta)
-  b.block(34.89, 2.04, -31.15, 9.82, 4.08, 10.3, 0xeae5dc, stoneMat)
+  b.block(34.89, 2.04, -31.15, 9.82, 4.08, 10.3, 0xf8f4ec, stoneMat)
   // Baggage reception counter (x∈[31.1, 39.2], z∈[-37.6, -36.3], facing North)
-  b.block(35.15, 0.46, -37.284, 8.0, 0.92, 0.598, taupeCrosta)
+  b.block(35.15, 0.46, -37.284, 8.0, 0.92, 0.598, taupeCrosta, plaster)
   b.block(35.15, 0.94, -37.266, 8.08, 0.06, 0.674, warmIvory, steel)
   b.block(35.15, 0.14, -37.58, 8.0, 0.28, 0.06, darkGranite, steel)
   // Crosta interior counter header + luggage rack visual behind counter
-  b.block(35.15, 2.86, -36.36, 7.6, 0.56, 0.16, crostaRed)
+  b.block(35.15, 2.86, -36.36, 7.6, 0.56, 0.16, crostaRed, painted)
   b.wall(
     35.15,
     2.86,
@@ -759,19 +777,19 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   // Travel passes through the northern door, currency exchange opposite door 2.
   const travel = umedaFaceMaterial({ jp:'日本旅行  TiS大阪', en:'JR-WEST RAIL PASS  /  Tours  /  Hotels', align:'center' },
     3.49,0.691,'jrDark','TiS Travel')
-  b.block(19.76,0.438,-40.36,1.023,0.876,3.67,0xece8de)
+  b.block(19.76,0.438,-40.36,1.023,0.876,3.67,0xece8de,plaster)
   jrCounter(b, { x: 19.207, y: 0.927, z: -40.36, yaw: -pi / 2, w: 3.72, d: 1.069,
     windows: [-1.03, 0.12, 1.13], color: oak, display: 'travel' })
-  b.block(22.72,1.69,-40.36,0.369,3.38,3.7,0x144996)
+  b.block(22.72,1.69,-40.36,0.369,3.38,3.7,0x144996,painted)
   b.wall(22.509,2.344,-40.36,3.49,0.691,-pi/2,travel)
-  b.block(19.762,0.5,-36.08,1.046,1,4.78,0xeef1ee)
+  b.block(19.762,0.5,-36.08,1.046,1,4.78,0xeef1ee,plaster)
   b.block(19.75,1.012,-36.08,1.09,0.052,4.81,0xdee1df,steel)
-  b.block(19.24,0.947,-36.08,0.029,0.056,4.8,0x003589)
-  b.block(22.698,1.63,-36.08,0.405,3.26,4.8,0xd22a34)
-  b.block(19.481,2.007,-36.55,0.043,1.682,3.42,0xccdfe9,clearGlass)
+  b.block(19.24,0.947,-36.08,0.029,0.056,4.8,0x003589,painted)
+  b.block(22.698,1.63,-36.08,0.405,3.26,4.8,0xd22a34,painted)
+  b.block(19.481,2.007,-36.55,0.043,1.682,3.42,ARCH_GLASS_COLOR,glassMat)
   for (const z of [-38.28,-36.55,-34.82])
     b.block(19.48,1.99,z,0.072,1.948,0.061,0xe4e1dd,steel)
-  b.block(19.663,1.36,-34.332,0.702,2.72,0.925,0x092a62)
+  b.block(19.663,1.36,-34.332,0.702,2.72,0.925,0x092a62,painted)
   b.wall(19.298,1.674,-34.332,0.801,1.62,-pi/2,
     signMaterial('central-fx-sign',0.801,1.62,(c,w,h) => {
       c.fillStyle = '#103176'
@@ -793,13 +811,13 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
       c.fillStyle='#db2846'
       c.fillRect(w*0.65,h*0.94,w*0.25,h*0.018)
     },{name:'Travelex TiS Osaka',role:'ticket-screen',texts:['Travelex']}))
-  b.block(19.642,2.798,-36.49,0.631,0.496,3.9,0x112c69)
+  b.block(19.642,2.798,-36.49,0.631,0.496,3.9,0x112c69,painted)
   b.wall(19.31,2.803,-36.49,3.78,0.461,-pi/2,umedaFaceMaterial(
     {jp:'外貨両替  Travelex',en:'Currency Exchange',align:'center'},3.78,0.461,'jrDark','TiS Osaka Currency Exchange'))
 
   // ── 8. Travel Service Center OSAKA (svCounter_tourism & svCounter_jrInfo, 1f_central_travel_service_center_desk.jpg) ──
   // OSAKA CONVENTION & TOURISM BUREAU charcoal/orange counter (x∈[20.4, 23.02], z∈[-32.4, -27.5])
-  b.block(20.892, 0.48, -29.95, 0.902, 0.96, 4.82, charcoal)
+  b.block(20.892, 0.48, -29.95, 0.902, 0.96, 4.82, charcoal, painted)
   jrCounter(b, { x: 20.4, y: 1.01, z: -29.95, yaw: -pi / 2, w: 4.88, d: 0.96,
     windows: [-1.57, 0, 1.57], color: 0xf2f0ea, display: 'tourism' })
   b.block(20.43, 0.907, -29.95, 0.044, 0.052, 4.84, 0xe87b1e, glow)
@@ -864,8 +882,8 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   )
 
   // Visitor maps (x∈[20.4, 23.02], z∈[-27.3, -23.0])
-  b.block(21.7, 0.48, -25.15, 2.52, 0.96, 4.22, charcoal)
-  b.block(21.7, 0.98, -25.15, 2.6, 0.06, 4.28, 0xf2f0ea)
+  b.block(21.7, 0.48, -25.15, 2.52, 0.96, 4.22, charcoal, painted)
+  b.block(21.7, 0.98, -25.15, 2.6, 0.06, 4.28, 0xfaf6ee, stoneMat)
   b.block(20.43, 0.92, -25.15, 0.06, 0.14, 4.24, 0x0072bc, glow)
   b.block(21.1, 3.04, -25.15, 0.24, 0.64, 4.26, charcoal, steel)
   b.wall(
@@ -899,7 +917,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   const midX1 = centralWindows.x1
   const midW = midX1 - midX0
   const midCx = (midX0 + midX1) / 2
-  b.block(midCx, 0.455, -24.298, midW, 0.91, 0.916, 0x32363c)
+  b.block(midCx, 0.455, -24.298, midW, 0.91, 0.916, 0x32363c, painted)
   const boothW = midW / centralWindows.count
   const windows = Array.from({ length: centralWindows.count }, (_, i) => (i + 0.5) * boothW - midW / 2)
   jrCounter(b, { x: midCx, y: 0.965, z: centralWindows.front - 0.01, w: midW, d: 1.028,
@@ -930,7 +948,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
     )
   }
   // White architectural backwall & iconic "みどりの窓口" sign (1f_central_midori_ticket_office_south_2026.webp)
-  b.block(midCx, 2.52, -25.95, midW + 0.2, 3.24, 0.12, 0xf2f0ea)
+  b.block(midCx, 2.52, -25.95, midW + 0.2, 3.24, 0.12, 0xf2f0ea, plaster)
   b.wall(
     midCx,
     2.78,
@@ -999,7 +1017,7 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
         b.block(px, 0.03, zLine, 0.3, 0.05, 0.3, 0x22252a, steel, 0, 0, 0, postGeo)
         b.block(px, 0.48, zLine, 0.055, 0.92, 0.055, 0x262930, steel, 0, 0, 0, postGeo)
       }
-      b.block((beltX0 + beltX1) / 2, 0.82, zLine, beltSpan, 0.055, 0.018, 0x1c1e22)
+      b.block((beltX0 + beltX1) / 2, 0.82, zLine, beltSpan, 0.055, 0.018, 0x1c1e22, jrPbr().matteRubber)
     }
     b.block(standX, 0.74, -19.3, 0.62, 1.44, 0.12, 0x24272d, steel)
     b.wall(standX, 0.96, -19.22, 0.56, 1.04, 0, queueGuideMat(isBlue))
@@ -1010,15 +1028,15 @@ function buildServiceCore(parent: T.Group, ticketing: ReturnType<typeof jrTicket
   ticketing.centralTicketBanks(b)
 
   // This is the outer return of the public restrooms, not Lost & Found.
-  b.block(42.658,1.535,-42.546,4.57,3.068,0.202,travertine,stoneMat)
+  b.block(42.658,1.535,-42.546,4.57,3.068,0.202,0xf6f0e4,stoneMat)
   b.block(42.658,0.307,-42.665,4.57,0.618,0.057,darkGranite,steel)
 
   // East Midori backing wall (svWallE_midoriBack) + SE showcase wall (svWallS_seShowcase) with JR route maps
-  b.block(45.5, 1.54, -23.75, 0.52, 3.08, 4.44, travertine, stoneMat)
+  b.block(45.5, 1.54, -23.75, 0.52, 3.08, 4.44, 0xf6f0e4, stoneMat)
   b.block(45.78, 1.65, -23.75, 0.08, 1.64, 3.8, 0x3b4048, steel)
   b.wall(45.84, 1.65, -23.75, 3.64, 1.48, pi / 2, ticketing.routes)
 
-  b.block(42.99, 1.54, -13.52, 3.92, 3.08, 0.44, travertine, stoneMat)
+  b.block(42.99, 1.54, -13.52, 3.92, 3.08, 0.44, 0xf6f0e4, stoneMat)
   b.block(42.99, 1.65, -13.28, 3.5, 1.64, 0.08, 0x3b4048, steel)
   b.wall(42.99, 1.65, -13.22, 3.34, 1.48, 0, ticketing.routes)
 
@@ -1051,7 +1069,7 @@ function centralEscalatorMouths(b: Batch) {
     const { half, front, back, cap } = centralPier
     const centre = rampPoint(r, (front + back) / 2)
     const depth = back - front
-    b.block(centre.x, cap / 2, centre.z, 2 * half - 0.16, cap, depth, 0xf3f0e8, stoneMat, yaw)
+    b.block(centre.x, cap / 2, centre.z, 2 * half - 0.16, cap, depth, 0xfaf7f0, jrPbr().honedMarble, yaw)
     b.block(centre.x, 0.38, centre.z, 2 * half - 0.12, 0.76, depth + 0.026, charcoal, steel, yaw)
     for (const y of [0.23, 0.48, 0.73])
       b.block(centre.x, y, centre.z, 2 * half - 0.11, 0.018, depth + 0.032, 0x17181a, steel, yaw)
@@ -1323,7 +1341,7 @@ export function buildCentralPaidHall(parent: T.Group) {
       b.block(xRow, yRow - 0.04, r.z, 0.22, 0.04, r.d - 0.2, silver, steel)
       for (let col = 0; col < 8; col++) {
         const lz = r.z - r.d / 2 + 0.26 + col * 0.27
-        b.block(xRow + 0.04, yRow + 0.08, lz, 0.03, 0.22, 0.18, leafletCols[(row * 3 + col) % leafletCols.length])
+        b.block(xRow + 0.04, yRow + 0.08, lz, 0.03, 0.22, 0.18, leafletCols[(row * 3 + col) % leafletCols.length], archPlasterMat())
       }
     }
     // Iconic bright yellow JR wall directional plate pointing north to centralPaidNorth fare adjustment

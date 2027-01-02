@@ -3,7 +3,6 @@ import {
   Batch,
   canvas,
   contact,
-  glass,
   glow,
   label,
   random,
@@ -12,11 +11,14 @@ import {
   warm,
 } from '../../../../core/art.ts'
 import { windows, arcadeColumns, doorClear, arches } from './eastLayout.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 
 const brass = 0xae8751,
-  bronze = 0x372a27,
-  stone = 0xe3ceae
+  bronze = 0x372a27
 const west = Math.PI / 2
 
 // 2026 Hankyu Umeda Main Store 1F Concourse Windows ("Warmest White Christmas" /
@@ -40,18 +42,17 @@ function displays(b: Batch) {
   ]
   const domeGeo = new T.SphereGeometry(1.66, 22, 16)
   const coneGeo = new T.CylinderGeometry(0.08, 0.5, 1, 12)
-  const snowGlass = glass.clone()
-  snowGlass.opacity = 0.22
-  snowGlass.color.set(0xe6f4fb)
-  snowGlass.side = T.FrontSide
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const glazing = archGlass()
 
   for (const [i, z] of windows.entries()) {
     const [title, main, accent, back, pedestal] = themes[i]
     // Deep recessed architectural vitrine walls & festive starlight ribbed backdrop
-    b.block(-13.74, 5, z, 0.23, 9.52, 8.17, back)
-    b.block(-11.7, 0.44, z, 4.1, 0.23, 8.22, pedestal)
+    b.block(-13.74, 5, z, 0.23, 9.52, 8.17, back, plaster)
+    b.block(-11.7, 0.44, z, 4.1, 0.23, 8.22, pedestal, plaster)
     for (const s of [-1, 1]) {
-      b.block(-11.61, 4.94, z + s * 4.11, 4.34, 9.36, 0.155, bronze)
+      b.block(-11.61, 4.94, z + s * 4.11, 4.34, 9.36, 0.155, 0xd8cbc2, pbr.darkCharcoalFrame)
       b.block(-9.63, 4.94, z + s * 4.1, 0.49, 9.47, 0.31, bronze, steel)
       b.block(-9.38, 5, z + s * 4, 0.032, 9.11, 0.044, brass, steel)
       b.block(-12.1, 9.25, z + s * 2.1, 2.8, 0.06, 3.83, 0xfff2db, glow)
@@ -60,7 +61,7 @@ function displays(b: Batch) {
         b.block(-13.56, 5.75, z + s * (0.17 + j * 0.46), 0.032, 7.1, 0.066, accent, steel)
     }
     for (const y of [0.57, 6.62, 9.45]) {
-      b.block(-9.6, y, z, 0.43, 0.27, 8.34, bronze)
+      b.block(-9.6, y, z, 0.43, 0.27, 8.34, 0xd8cbc2, pbr.darkCharcoalFrame)
       b.block(-9.38, y, z, 0.025, 0.038, 8.02, brass, steel)
     }
     for (let j = -3; j <= 3; j++) b.block(-9.62, 8.01, z + j * 1.02, 0.15, 2.9, 0.082, bronze, steel)
@@ -120,7 +121,7 @@ function displays(b: Batch) {
       b.dot(gx + Math.cos(a) * r, sy, z + Math.sin(a) * r, 0.075, 0.075, 0.075, 0xffffff, glow)
     }
     // Translucent crystal Snow Globe dome enveloping the miniature scene
-    b.block(gx, 3.56, z, 1, 1, 1, 0xe8f6fc, snowGlass, 0, 0, 0, domeGeo)
+    b.block(gx, 3.56, z, 1, 1, 1, 0xe4eef4, glazing, 0, 0, 0, domeGeo)
 
     // Flanking holiday gift piles & hanging crystal stars on left/right of the Snow Globe
     for (const side of [-1, 1]) {
@@ -155,16 +156,19 @@ function displays(b: Batch) {
     b.block(-9.82, 0.92, z, 0.06, 0.5, 2.38, brass, steel)
     b.wall(-9.78, 0.92, z, 2.3, 0.46, west, badge)
 
-    b.block(-9.58, 5.015, z, 0.043, 9.01, 8, 0xcde4e7, glass)
+    b.block(-9.58, 5.015, z, 0.043, 9.01, 8, ARCH_GLASS_COLOR, glazing)
   }
 }
 
 function wroughtPortal(b: Batch, z: number, w: number) {
   // Deep lintel, arched transom, bronze branching tracery, four glazed doors.
+  const pbr = oscRetailPbr()
+  const { honedMarble } = jrPbr()
+  const glazing = archGlass()
   const x = -14.63
   for (const s of [-1, 1]) {
     b.block(x, 4.47, z + (s * w) / 2, 0.74, 8.94, 0.24, bronze, steel)
-    b.block(-12.3, 5.33, z + s * (w / 2 + 0.4), 5.02, 10.67, 0.68, stone)
+    b.block(-12.3, 5.33, z + s * (w / 2 + 0.4), 5.02, 10.67, 0.68, 0xfaf2e4, honedMarble)
   }
   for (let i = 0; i < 28; i++) {
     const a = (i * Math.PI) / 28,
@@ -174,7 +178,7 @@ function wroughtPortal(b: Batch, z: number, w: number) {
     const u = z + w * 0.5 * Math.cos(a),
       v = z + w * 0.5 * Math.cos(A)
     b.pipe(x, y, u, x, Y, v, 0.165, bronze, steel)
-    b.block(x - 0.09, (Y + 10.47) / 2, (u + v) / 2, 0.35, 10.51 - Y, Math.abs(v - u) + 0.035, stone)
+    b.block(x - 0.09, (Y + 10.47) / 2, (u + v) / 2, 0.35, 10.51 - Y, Math.abs(v - u) + 0.035, 0xfaf2e4, pbr.champagneLimestone)
   }
   b.block(x - 0.2, 6.3, z, 0.062, 6.86, w, 0xf3c581, glow)
   for (let i = -7; i <= 7; i++) {
@@ -195,7 +199,7 @@ function wroughtPortal(b: Batch, z: number, w: number) {
     b.block(x + 0.087, 1.09, Z, 0.058, 0.69, 0.068, 0xead3a9, steel)
   }
   for (const d of [-1, 1]) {
-    b.block(x, 1.48, z + (d * (w + doorClear)) / 4, 0.075, 2.89, (w - doorClear) / 2, 0x8ba8ac, glass)
+    b.block(x, 1.48, z + (d * (w + doorClear)) / 4, 0.075, 2.89, (w - doorClear) / 2, ARCH_GLASS_COLOR, glazing)
     b.block(x, 1.46, z + d * (doorClear / 2 + 0.063), 0.161, 2.917, 0.11, brass, steel)
   }
 }
@@ -204,18 +208,20 @@ function wroughtPortal(b: Batch, z: number, w: number) {
 // description of the Umeda flagship, not the old row of poster stands.
 export function departmentArcade(g: T.Group) {
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
+  const { honedMarble } = jrPbr()
   displays(b)
   for (const [z, w] of arches) wroughtPortal(b, z, w)
-  b.block(-11.36, 10.17, 49.7, 3.62, 1.18, 105.4, stone)
+  b.block(-11.36, 10.17, 49.7, 3.62, 1.18, 105.4, 0xf8f0e2, pbr.champagneLimestone)
   for (const z of arcadeColumns) {
-    b.block(-10.26, 5.26, z, 1.2, 10.51, 1.61, stone)
-    b.block(-9.64, 0.47, z, 0.56, 0.94, 1.72, 0xcab695)
+    b.block(-10.26, 5.26, z, 1.2, 10.51, 1.61, 0xfaf3e6, honedMarble)
+    b.block(-9.64, 0.47, z, 0.56, 0.94, 1.72, 0xe6d6bc, pbr.travertine)
     for (const y of [0.073, 1.07, 6.4, 9.9]) b.block(-9.63, y, z, 0.3, 0.051, 1.69, 0x99856b, steel)
     b.block(-9.28, 4.25, z, 0.45, 2.51, 0.32, bronze, steel)
     b.block(-9.1, 4.52, z, 0.44, 1.46, 0.41, 0xffe6ab, glow)
     for (const y of [3.77, 5.3]) b.block(-9.07, y, z, 0.51, 0.127, 0.49, bronze, steel)
-    b.block(8.23, 5.37, z, 1.15, 10.7, 1.6, 0xf2e5ce)
-    b.block(8.23, 0.56, z, 1.22, 1.12, 1.68, 0xb6a692)
+    b.block(8.23, 5.37, z, 1.15, 10.7, 1.6, 0xfff8ec, honedMarble)
+    b.block(8.23, 0.56, z, 1.22, 1.12, 1.68, 0xdad0c2, pbr.travertine)
     for (const y of [0.17, 0.9, 3.6, 9.82]) b.block(8.23, y, z, 1.24, 0.06, 1.71, brass, steel)
     b.block(7.6, 4.4, z, 0.27, 1.68, 0.31, warm, glow)
     contact(b, 8.23, 0, z, 2.42, 2.67)
@@ -230,17 +236,28 @@ export function departmentArcade(g: T.Group) {
   })
   const sign = new T.MeshBasicMaterial({ map: ad })
   for (const [z] of arches) b.wall(-14.29, 3.12, z, 3.87, 0.63, west, sign)
+  // All 549 coffered arcade ceiling bays upgraded from bare solid to honedMarble / champagneLimestone PBR.
   for (let j = 0; j < 61; j++) {
     const z = 1.5 + j * 1.65
     for (const s of [-1, 1]) b.block(s * 8.2, 10.01, z, 2.9, 0.062, 1.642, warm, glow)
     for (let i = -4; i < 5; i++) {
       const x = 1.65 * i
-      b.block(x, 9.97, z, 1.643, 0.11, 1.642, (i + j) % 3 ? 0xe7dac5 : 0xd6cdbf)
-      if ((i + j) % 3 === 0) b.dot(x, 9.892, z, 0.154, 0.057, 0.154, 0xfffaed, glow, true)
+      const isInlay = (i + j) % 3 === 0
+      b.block(
+        x,
+        9.97,
+        z,
+        1.643,
+        0.11,
+        1.642,
+        isInlay ? 0xf2ebe0 : 0xffffff,
+        isInlay ? honedMarble : pbr.champagneLimestone,
+      )
+      if (isInlay) b.dot(x, 9.892, z, 0.154, 0.057, 0.154, 0xfffaed, glow, true)
     }
   }
   for (const s of [-1, 1]) {
-    b.block(s * 7.47, 9.86, 51, 0.27, 0.33, 100, stone)
+    b.block(s * 7.47, 9.86, 51, 0.27, 0.33, 100, 0xfaf2e4, pbr.champagneLimestone)
     b.block(s * 7.64, 9.78, 51, 0.085, 0.089, 100, 0xfff1d6, glow)
     for (const x of [4.98, 5.43, 6.2, 8.98]) b.block(s * x, 0.016, 51, 0.043, 0.016, 100, 0x75604d, steel)
   }

@@ -4,6 +4,9 @@ import { diamorLamp } from './diamorLamp.ts'
 import { downlight, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { crownRadius, diamor, diamorColumns, piazzaYaw } from './undergroundLayout.ts'
 import { drawArrow } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const ivory = 0xebdfc8,
   champagne = 0xbc9f71,
@@ -216,7 +219,7 @@ function columns(b: Shop) {
     b.block(x, 2.038, z, jacketDiameter, 4.076, jacketDiameter, 0xffffff, travertine, 0, 0, 0, pillar)
     b.round(x, 0.113, z, 1.267, 0.206, 0xcab89a, steel)
     b.round(x, 0.229, z, 1.235, 0.032, 0xdcc79a, steel)
-    b.round(x, 3.973, z, 1.292, 0.146, ivory)
+    b.round(x, 3.973, z, 1.292, 0.146, 0xf6ebd8, travertine)
     b.round(x, 4.026, z, 1.441, 0.076, 0xd3c9af, steel)
     b.round(x, 4.101, z, 1.314, 0.083, 0xfff0d1, glow)
     if (i % 2 === 0 || i === 5) {
@@ -258,20 +261,24 @@ function crown(b: Shop) {
       }
     }),
   })
+  const plaster = archPlasterMat()
+  const { champagneLimestone, travertine: siennaTravertine } = oscRetailPbr()
+  const { honedMarble } = jrPbr()
   disk(crownRadius + 0.33, 4.795, 0xffffff, dome)
-  disk(0.627, 4.75, 0xdec7ad)
+  disk(0.627, 4.75, 0xe8d5bc, plaster)
   disk(0.558, 4.743, 0xfff8df, glow)
-  disk(0.449, 4.734, 0xf5ead4)
+  disk(0.449, 4.734, 0xf5ead4, plaster)
   downlight(b, 0, 4.698, 0, 0.199)
   b.block(0, 4.479, 0, crownRadius, 0.679, crownRadius, ivory, inside, 0, 0, 0, shell)
-  band(7.373, crownRadius + 0.17, 4.103, ivory)
+  band(crownRadius - 0.18, crownRadius - 0.04, 4.76, 0xffe9c2, glow)
+  band(7.373, crownRadius + 0.17, 4.103, 0xffffff, champagneLimestone)
   band(7.541, 7.582, 4.086, champagne, steel)
   band(7.342, 7.386, 4.089, 0xffe6bb, glow)
-  band(7.75, 9.781, 4.13, 0xebdfca)
-  band(9.67, 12.112, 4.187, 0x60564c)
+  band(7.75, 9.781, 4.13, 0xffffff, honedMarble)
+  band(9.67, 12.112, 4.187, 0x70655a, plaster)
   band(9.654, 9.728, 4.032, bronze, steel)
   band(9.711, 9.794, 4.024, 0xffedc6, glow)
-  band(12.026, 12.889, 4.108, ivory)
+  band(12.026, 12.889, 4.108, 0xffffff, siennaTravertine)
   band(12.052, 12.136, 4.06, 0xffedcf, glow)
   for (let i = 0; i < 192; i++) {
     const a = (i * pi) / 96
@@ -282,8 +289,8 @@ function crown(b: Shop) {
       if (Math.cos(6 * (a - piazzaYaw)) < 0.858) downlight(r, 0, 4.103, 8.982, 0.157)
     }
     if (i % 8 === 0) {
-      r.block(0, 4.086, 8.54, 0.024, 0.057, 2.247, 0xbeb09b)
-      r.block(0, 4.341, 7.79, 0.04, 0.41, 0.097, 0xcfc4ac)
+      r.block(0, 4.086, 8.54, 0.024, 0.057, 2.247, 0xffffff, siennaTravertine)
+      r.block(0, 4.341, 7.79, 0.04, 0.41, 0.097, 0xffffff, champagneLimestone)
       downlight(r, 0, 4.765, 5.641, 0.121)
     }
   }

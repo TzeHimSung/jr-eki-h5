@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, random, solid, steel } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
@@ -12,6 +14,7 @@ import {
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
 import {
+  GFO_SLAB_METRICS,
   atriumEdge,
   NORTH_9F_TERRACE_RING,
   NORTH_TOWER_B_RING,
@@ -587,9 +590,10 @@ function buildUpperAtriumFacades(scene: T.Scene, pbr: OscRetailPbrPalette) {
       1.14,
     )
 
-    // ---- 7F Non-Public Member-Only ナレッジサロン Illuminated Atrium Band (y = 25.60..29.40) ----
+    // ---- 7F Non-Public Member-Only ナレッジサロン Illuminated Atrium Band (y = 25.55..29.40) ----
+    // Lower edge extends cleanly to y = 25.55 (sealing the 4 cm seam with 6F ceiling y = 25.56!)
     const [sp7u, sp7v] = atOut(0, 0.18)
-    atrium.block(sp7u, 25.82, sp7v, len + 0.06, 0.44, 0.34, 0x383b40, pbr.darkCharcoalFrame, yaw)
+    atrium.block(sp7u, 25.795, sp7v, len + 0.06, 0.49, 0.34, 0x383b40, pbr.darkCharcoalFrame, yaw)
     const [gl7u, gl7v] = atOut(0, 0.22)
     atrium.block(gl7u, 27.64, gl7v, len, 3.12, 0.038, 0xffffff, pbr.clearGlass, yaw)
     // Recessed warm amber Knowledge Salon acoustic wood backdrop & illuminated ceiling cove (strictly outside atriumEdge!)
@@ -917,7 +921,7 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
     0,
     -halfPi,
     0,
-    makeUpShape(plazaRing, [[...atriumEdge], boxToRingUV(GFO_NORTH_TOP_ESCALATOR.well, 0.04)], 2.6),
+    makeUpShape(plazaRing, [[...atriumEdge], boxToRingUV(GFO_NORTH_TOP_ESCALATOR.well, 0.02)], 2.6),
   )
   // 2B. UMEKITA FLOOR Main Dining Hall Desaturated Natural Oak Plank Base (u in [-31.7, +28.5], v in [-70.8, +2.8])
   main.block(-1.6, Y6 + 0.026, -34.0, 60.2, 0.004, 73.6, 0xc2ad92, pbr.travertine)
@@ -1015,13 +1019,26 @@ function buildFloor6(scene: T.Scene, pbr: OscRetailPbrPalette, kit: ReturnType<t
     }
   }
 
-  // 5. Arriving 5F->6F Escalator Well Glass Guardrails (south exit v = -90.5 OPEN!)
+  // 5. Arriving 5F->6F Escalator Well Glass Guardrails & Full 4-Sided Interlayer Well Collar
   {
     const { u0, u1, v0, v1 } = GFO_NORTH_TOP_ESCALATOR.well
     addFramelessGlassRail(main, pbr, u0 - 0.06, Y6, v0, u0 - 0.06, v1, 1.14)
     addFramelessGlassRail(main, pbr, u1 + 0.06, Y6, v0, u1 + 0.06, v1, 1.14)
     addFramelessGlassRail(main, pbr, u0 - 0.06, Y6, v0 - 0.06, u1 + 0.06, v0 - 0.06, 1.14)
-    main.block((u0 + u1) * 0.5, Y6 - 0.22, v0 - 0.06, u1 - u0 + 0.24, 0.42, 0.18, 0x3b3e42, pbr.darkCharcoalFrame)
+    addWellCollar(main, {
+      x0: u0 - 0.02,
+      x1: u1 + 0.02,
+      z0: v0 - 0.02,
+      z1: v1 + 0.02,
+      yLo: GFO_SLAB_METRICS['5F'].ceilingY! - 0.01,
+      yHi: Y6 + 0.015,
+      thickness: 0.12,
+      outset: 0.02,
+      wallColor: 0x3b3e42,
+      trimColor: 0xb89662,
+      wallMaterial: archPlasterMat(),
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 
   // 6. Structural 6F Gallery Columns
@@ -1567,7 +1584,7 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
   //    (ZERO roof over open-sky 北館テラスガーデン!)
   for (const ring of [NORTH_TOWER_B_RING, GFO_NORTH_9F_VESTIBULE_RING_UV] as const) {
     main.block(0, ceilY, 0, 1, 1, 1, 0xf6f4ee, pbr.matteWhiteCeiling, 0, halfPi, 0, makeDownShape(ring, [], 3.5))
-    main.block(0, 37.86, 0, 1, 1, 1, 0x484c52, solid, 0, -halfPi, 0, makeUpShape(ring, [], 4.0))
+    main.block(0, 37.86, 0, 1, 1, 1, 0xb4b8be, jrPbr().flamedGranite, 0, -halfPi, 0, makeUpShape(ring, [], 4.0))
   }
   // Sleek dark cornice trim wrapping the East Glass Penthouse Vestibule roof edge
   const vb = GFO_NORTH_9F_VESTIBULE_BOX
@@ -1849,7 +1866,7 @@ function buildFloor9TerraceGarden(scene: T.Scene, pbr: OscRetailPbrPalette, kit:
     } else if (fx.kind === 'terraceBerm') {
       // Sculpted pale-granite curbed raised garden berm + lush lawn top + evergreen trees + warm bollards!
       main.block(fx.u, base9 + 0.2, fx.v, fx.w, 0.4, fx.d, 0xd8d6d0, pbr.champagneLimestone, fx.yaw)
-      main.block(fx.u, base9 + 0.43, fx.v, fx.w - 0.34, 0.08, fx.d - 0.34, 0x4c7232, solid, fx.yaw)
+      main.block(fx.u, base9 + 0.43, fx.v, fx.w - 0.34, 0.08, fx.d - 0.34, 0x96b868, jrPbr().turfPbr, fx.yaw)
 
       const treeCount = Math.max(2, Math.min(5, Math.floor((fx.w * fx.d) / 18)))
       for (let t = 0; t < treeCount; t++) {
@@ -1914,7 +1931,7 @@ function buildFloor9TerraceGarden(scene: T.Scene, pbr: OscRetailPbrPalette, kit:
       main.block(fx.u, Y9 + 0.12, fx.v, fx.w, 0.18, fx.d, 0xb89c7e, pbr.travertine)
       main.block(fx.u, Y9 + 0.28, fx.v - 0.35, fx.w - 0.8, 0.14, fx.d - 0.7, 0xc4a888, pbr.travertine)
       main.block(fx.u, Y9 + 0.48, fx.v - 1.35, fx.w - 0.4, 0.48, 0.36, 0x9c9ea0, pbr.travertine)
-      detail.block(fx.u, Y9 + 0.4, fx.v + 0.65, fx.w - 1.2, 0.06, 1.1, 0x4c7232, solid)
+      detail.block(fx.u, Y9 + 0.4, fx.v + 0.65, fx.w - 1.2, 0.06, 1.1, 0x96b868, jrPbr().turfPbr)
       for (let i = -2; i <= 2; i++) {
         detail.block(fx.u + i * 0.92, Y9 + 0.48, fx.v + 0.65, 0.44, 0.36, 0.44, 0x7ca656, kit.mat, i * 1.1, 0, 0, kit.shrubbery)
       }

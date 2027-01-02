@@ -11,6 +11,9 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import { hoshi } from './linksLayout.ts'
 import {
   hoshiPoint,
@@ -347,11 +350,11 @@ function getMats(): LinksUpperMats {
     skylineGlazing: new T.MeshStandardMaterial({
       userData: { glazing: true },
       name: 'LINKS 8F Skyline Clear Glazing',
-      color: 0xb8d4e4,
+      color: ARCH_GLASS_COLOR,
       transparent: true,
-      opacity: 0.2,
-      roughness: 0.12,
-      metalness: 0.14,
+      opacity: 0.18,
+      roughness: 0.08,
+      metalness: 0.3,
       depthWrite: false,
       side: T.FrontSide,
     }),
@@ -420,9 +423,20 @@ function makeUpFloorGeo(ring: readonly Point[], holes: readonly (readonly Point[
   return geo
 }
 
-function makeCeilingSlabGeo(ring: readonly Point[], holes: readonly (readonly Point[])[], depth = 0.09): T.ExtrudeGeometry {
+function makeCeilingSlabGeo(
+  ring: readonly Point[],
+  holes: readonly (readonly Point[])[],
+  depth = 0.09,
+  tileMeters = 2.4,
+): T.ExtrudeGeometry {
   const geo = trackGeo(new T.ExtrudeGeometry(makeShapeWithHoles(ring, holes), { depth, bevelEnabled: false }))
   geo.rotateX(-halfPi)
+  if (tileMeters > 0) {
+    const pos = geo.getAttribute('position') as T.BufferAttribute
+    const uv = geo.getAttribute('uv') as T.BufferAttribute
+    for (let i = 0; i < pos.count; i++) uv.setXY(i, pos.getX(i) / tileMeters, pos.getZ(i) / tileMeters)
+    uv.needsUpdate = true
+  }
   return geo
 }
 
@@ -819,29 +833,31 @@ function buildFloorShell(
   if (y === LINKS_6F_Y) {
     // 6F ISHII SPORTS warm oak plank camping deck zone (6f_links_ishii_sports_02.jpg)
     const [cx, cz] = hoshiPoint(10.5, -9.6)
-    main.block(cx, y + 0.036, cz, 28.0, 0.006, 7.2, 0xe8d6b8, pbr.warmOak, hoshi.yaw)
+    main.block(cx, y + 0.036, cz, 28.0, 0.006, 7.2, 0xf8eedf, pbr.warmOak, hoshi.yaw)
     // 6F ART SPORTS red running-track corridor inlay along south boulevard
     main.block(112.0, y + 0.036, -138.0, 44.0, 0.006, 1.8, 0xb8382c, solid)
     main.block(112.0, y + 0.041, -138.0, 43.4, 0.003, 0.06, 0xf6f4ee, solid)
   } else if (y === LINKS_7F_Y) {
     // 7F SALON de LINKS serene ivory travertine zone at west end
     const [sx, sz] = hoshiPoint(-41.0, -4.5)
-    main.block(sx, y + 0.036, sz, 24.0, 0.006, 15.0, 0xf4eee4, pbr.travertine, hoshi.yaw)
+    main.block(sx, y + 0.036, sz, 24.0, 0.006, 15.0, 0xf8f4ec, pbr.travertine, hoshi.yaw)
   } else {
     // 8F North Wing warm oak promenade along WeWork / Starbucks / RESPIRE approach
     const [wx, wz] = hoshiPoint(2.0, -1.0)
-    main.block(wx, y + 0.036, wz, 76.0, 0.006, 4.6, 0xdcb88e, pbr.warmOak, hoshi.yaw)
+    main.block(wx, y + 0.036, wz, 76.0, 0.006, 4.6, 0xffffff, pbr.warmOak, hoshi.yaw)
     // 8F RESPIRE Portal stone foyer carpet
     const [rx, rz] = hoshiPoint(-39.5, 4.0)
-    main.block(rx, y + 0.036, rz, 14.0, 0.006, 6.2, 0xe6ded0, pbr.champagneLimestone, hoshi.yaw)
+    main.block(rx, y + 0.036, rz, 14.0, 0.006, 6.2, 0xf8f4ec, pbr.champagneLimestone, hoshi.yaw)
     // 8F Benitora walk-in herringbone wood floor inlay
-    main.block(87.8, y + 0.036, -128.4, 14.6, 0.006, 3.0, 0xd8ba92, pbr.warmOak)
+    main.block(87.8, y + 0.036, -128.4, 14.6, 0.006, 3.0, 0xffffff, pbr.warmOak)
   }
 
   // 2) Solid Extruded Ceiling Slab [ceilY .. ceilY + 0.09] with oriented escalator & lift cutouts!
   //    On 8F, wells.ceilHoles cuts RESPIRE_8F_9F_RAMPS cleanly out of the 8F ceiling!
-  const ceilGeo = makeCeilingSlabGeo(LINKS_UPPER_OUTLINE, wells.ceilHoles, 0.09)
-  const ceilMat = y === LINKS_6F_Y ? mats.industrialCeil : pbr.matteWhiteCeiling
+  const plaster = archPlasterMat()
+  const jr = jrPbr()
+  const ceilGeo = makeCeilingSlabGeo(LINKS_UPPER_OUTLINE, wells.ceilHoles, 0.09, y === LINKS_6F_Y ? 3.2 : 2.4)
+  const ceilMat = y === LINKS_6F_Y ? mats.industrialCeil : plaster
   const ceilMesh = new T.Mesh(ceilGeo, ceilMat)
   ceilMesh.name = `LINKS ${y} Ceiling Slab`
   ceilMesh.position.y = ceilY
@@ -853,6 +869,7 @@ function buildFloorShell(
   //    Edges 28..44 = North Tower East + North + West perimeter (8F has open 30.05..32.15 skyline windows!)
   const wallH = ceilY - y - 0.04
   const ring = LINKS_UPPER_OUTLINE as Point[]
+  const glassMat = archGlass()
   wallRuns(ring, (x, z, yaw, len, i) => {
     const isNorthTowerOuter = i >= 28 && i <= 44
     // Inward normal (+v points inside outline because wallRuns computes outward yaw on CW/CCW check; verify!)
@@ -865,17 +882,17 @@ function buildFloorShell(
     if (y === LINKS_8F_Y && isNorthTowerOuter) {
       // 8F PANORAMIC SKYLINE WINDOWS (30.05 .. 32.15 aligned with linksTower.ts annexBay!)
       // Low sill kneewall [29.53 .. 30.05]
-      main.block(wx, y + 0.29, wz, segLen, 0.52, 0.12, 0x322b26, pbr.darkCharcoalFrame, yaw)
+      main.block(wx, y + 0.29, wz, segLen, 0.52, 0.12, 0xffffff, pbr.darkCharcoalFrame, yaw)
       // Bronze window sill cap [30.054 .. 30.094]
       main.block(wx, 30.074, wz, segLen - 0.02, 0.04, 0.16, 0xffffff, pbr.brushedBronze, yaw)
       // Upper window header soffit [32.15 .. 32.63]
-      main.block(wx, 32.39, wz, segLen, 0.48, 0.14, 0x2a2624, pbr.darkCharcoalFrame, yaw)
+      main.block(wx, 32.39, wz, segLen, 0.48, 0.14, 0xffffff, pbr.darkCharcoalFrame, yaw)
       // Thin warm pelmet cove [32.11 .. 32.142]
       const [gx, gz] = localPoint(wx, wz, yaw, 0, inwardSign * 0.08)
       detail.block(gx, 32.126, gz, Math.max(0.08, segLen - 0.12), 0.032, 0.03, 0xffe4b4, glow, yaw)
-      // Recessed clear skyline glazing [30.10 .. 32.10] (opacity = 0.20 -> open Osaka night skyline!)
-      main.block(wx, 31.1, wz, segLen - 0.06, 2.0, 0.024, 0xffffff, mats.skylineGlazing, yaw)
-      // Slender dark-bronze vertical mullions every ~2.7 m
+      // Recessed neutral architectural skyline glazing [30.10 .. 32.10] (open Osaka night skyline!)
+      main.block(wx, 31.1, wz, segLen - 0.06, 2.0, 0.024, ARCH_GLASS_COLOR, glassMat, yaw)
+      // Slender dark-charcoal vertical mullions every ~2.7 m
       const bays = Math.max(1, Math.round(segLen / 2.7))
       for (let b = 0; b <= bays; b++) {
         const u = (b / bays - 0.5) * (segLen - 0.08)
@@ -889,9 +906,9 @@ function buildFloorShell(
           ? mats.industrialCeil
           : y === LINKS_8F_Y
             ? pbr.walnut
-            : mats.warmPlaster
-      const mainWallTint = y === LINKS_8F_Y ? 0xd8c8b4 : 0xffffff
-      main.block(wx, y + 0.1, wz, segLen, 0.14, 0.12, 0x2e2a26, pbr.darkCharcoalFrame, yaw)
+            : plaster
+      const mainWallTint = y === LINKS_8F_Y ? 0xf2eae0 : y === LINKS_7F_Y ? 0xf5f1e8 : 0xffffff
+      main.block(wx, y + 0.1, wz, segLen, 0.14, 0.12, 0xffffff, pbr.darkCharcoalFrame, yaw)
       const upperH = Math.max(0.4, wallH - 0.18)
       main.block(wx, y + 0.176 + upperH * 0.5, wz, segLen, upperH, 0.1, mainWallTint, mainWallMat, yaw)
     }
@@ -907,14 +924,14 @@ function buildFloorShell(
     const mz = (z0 + z1) * 0.5
     // Skip beam segment if it crosses an escalator ceiling hole
     if (inAnyPoly(mx, mz, wells.ceilHoles, 1.4)) continue
-    main.block(mx, ceilY - 0.12, mz, len - 0.6, 0.18, 0.24, y === LINKS_6F_Y ? 0x2a2d32 : 0xdcc49e, y === LINKS_6F_Y ? pbr.darkCharcoalFrame : pbr.warmOak, yaw)
+    main.block(mx, ceilY - 0.12, mz, len - 0.6, 0.18, 0.24, 0xffffff, y === LINKS_6F_Y ? pbr.darkCharcoalFrame : pbr.warmOak, yaw)
     detail.block(mx, ceilY - 0.228, mz, len - 1.0, 0.028, 0.046, 0xffe8c0, glow, yaw)
   }
 
   // 5) Floor-Specific Ceiling Architecture & Spotlights (strictly outside ceilHoles & <= 0.055 m glow!)
   const skipHoles = [...wells.ceilHoles, ...wells.floorHoles]
   if (y === LINKS_6F_Y) {
-    // 6F North Wing ISHII SPORTS: Exposed galvanized round HVAC ducts + white track rails & spotlights!
+    // 6F North Wing ISHII SPORTS: Exposed galvanized round HVAC ducts + matte-black lighting track rails & spotlights!
     for (const hv of [-10.5, -5.2, 0.2, 6.2]) {
       for (let u = -48; u <= 42; u += 10) {
         const [ax, az] = hoshiPoint(u, hv)
@@ -926,29 +943,46 @@ function buildFloorShell(
         detail.pipe(ax, ceilY - 0.26, az, bx, ceilY - 0.26, bz, 0.24, 0xb8bec4)
       }
     }
-    // Crisp white track-light spotlights across 6F (North & South)
+    // Continuous recessed matte-black lighting tracks carrying 6F North Wing spotlights
+    for (const hv of [-8.0, -1.5, 4.5]) {
+      for (let u = -46; u <= 42; u += 14.0) {
+        const [tx, tz] = hoshiPoint(u + 5.5, hv)
+        if (!inRing(ring, tx, tz) || inAnyPoly(tx, tz, skipHoles, 1.8)) continue
+        main.block(tx, ceilY - 0.04, tz, 11.4, 0.044, 0.09, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
+      }
+    }
+    // Crisp track-light spotlights across 6F (North & South)
     for (let u = -46; u <= 48; u += 7.0) {
       for (const hv of [-8.0, -1.5, 4.5]) {
         const [sx, sz] = hoshiPoint(u, hv)
         if (!inRing(ring, sx, sz) || inAnyPoly(sx, sz, skipHoles, 1.5)) continue
-        detail.block(sx, ceilY - 0.14, sz, 0.14, 0.18, 0.14, 0xeeece6, steel, 0, 0, 0, cylGeo)
-        detail.block(sx, ceilY - 0.244, sz, 0.11, 0.024, 0.11, 0xfff6e0, glow, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.14, sz, 0.14, 0.15, 0.14, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.232, sz, 0.11, 0.024, 0.11, 0xfff6e0, glow, 0, 0, 0, cylGeo)
       }
     }
     for (let x = 84; x <= 194; x += 8.0) {
       for (let z = -176; z <= -132; z += 8.0) {
         if (!inRing(ring, x, z) || inAnyPoly(x, z, skipHoles, 1.6)) continue
-        detail.block(x, ceilY - 0.11, z, 0.15, 0.14, 0.15, 0xf2f0ea, pbr.brushedAluminum, 0, 0, 0, cylGeo)
+        detail.block(x, ceilY - 0.11, z, 0.15, 0.14, 0.15, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cylGeo)
         detail.block(x, ceilY - 0.194, z, 0.12, 0.024, 0.12, 0xfff5de, glow, 0, 0, 0, cylGeo)
       }
     }
   } else if (y === LINKS_7F_Y) {
-    // 7F NITORI: Suspended matte-white soffit framing beams over model room islands (7f_links_nitori_02.jpg)
+    // 7F NITORI: Stepped matte-plaster soffit framing beams + warm perimeter coves over model room islands
     for (const hv of [-12.2, -6.2, 1.0]) {
       for (let u = -22; u <= 42; u += 12) {
         const [mx, mz] = hoshiPoint(u + 5.5, hv)
         if (!inRing(ring, mx, mz) || inAnyPoly(mx, mz, skipHoles, 1.8)) continue
-        main.block(mx, ceilY - 0.14, mz, 11.2, 0.14, 0.18, 0xf5f2eb, pbr.matteWhiteCeiling, hoshi.yaw)
+        main.block(mx, ceilY - 0.1, mz, 11.2, 0.12, 0.22, 0xf5f1e8, plaster, hoshi.yaw)
+        detail.block(mx, ceilY - 0.178, mz, 10.6, 0.022, 0.042, 0xffeacc, glow, hoshi.yaw)
+      }
+    }
+    // Recessed matte-black lighting tracks along 7F North Wing showrooms
+    for (const hv of [-9.5, -2.5, 4.5]) {
+      for (let u = -46; u <= 40; u += 14.4) {
+        const [tx, tz] = hoshiPoint(u + 5.8, hv)
+        if (!inRing(ring, tx, tz) || inAnyPoly(tx, tz, skipHoles, 1.8)) continue
+        main.block(tx, ceilY - 0.032, tz, 11.4, 0.036, 0.09, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
       }
     }
     // Warm recessed LED downlight cans across 7F
@@ -956,47 +990,54 @@ function buildFloorShell(
       for (const hv of [-9.5, -2.5, 4.5]) {
         const [sx, sz] = hoshiPoint(u, hv)
         if (!inRing(ring, sx, sz) || inAnyPoly(sx, sz, skipHoles, 1.5)) continue
-        detail.block(sx, ceilY - 0.06, sz, 0.16, 0.06, 0.16, 0xeae6de, pbr.brushedAluminum, 0, 0, 0, cylGeo)
-        detail.block(sx, ceilY - 0.104, sz, 0.12, 0.022, 0.12, 0xfff0d0, glow, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.072, sz, 0.14, 0.044, 0.14, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.108, sz, 0.11, 0.022, 0.11, 0xfff0d0, glow, 0, 0, 0, cylGeo)
       }
     }
     for (let x = 84; x <= 194; x += 8.0) {
       for (let z = -176; z <= -132; z += 8.0) {
         if (!inRing(ring, x, z) || inAnyPoly(x, z, skipHoles, 1.6)) continue
-        detail.block(x, ceilY - 0.06, z, 0.16, 0.06, 0.16, 0xeae6de, pbr.brushedAluminum, 0, 0, 0, cylGeo)
+        detail.block(x, ceilY - 0.06, z, 0.16, 0.06, 0.16, 0xffffff, pbr.brushedAluminum, 0, 0, 0, cylGeo)
         detail.block(x, ceilY - 0.104, z, 0.12, 0.022, 0.12, 0xfff2d6, glow, 0, 0, 0, cylGeo)
       }
     }
   } else {
-    // 8F LINKS DINING South Wing: Warm slatted timber ceiling strips + 2700K hanging lanterns!
+    // 8F LINKS DINING South Wing: Warm slatted architectural timber ceiling strips + 2700K hanging lanterns!
     for (let x = 84; x <= 188; x += 3.2) {
       for (const zBand of [-138.0, -165.0] as const) {
         if (!inRing(ring, x, zBand) || inAnyPoly(x, zBand, skipHoles, 1.8)) continue
-        main.block(x, ceilY - 0.11, zBand, 0.16, 0.14, 6.2, 0xc89a6a, pbr.warmOak)
+        main.block(x, ceilY - 0.11, zBand, 0.16, 0.14, 6.2, 0xffffff, jr.architecturalWood)
       }
     }
-    // 8F North Wing WeWork & RESPIRE Corridor warm slatted wood ceiling soffit (8f_links_wework_entrance.jpg)
+    // 8F North Wing WeWork & RESPIRE Corridor warm slatted architectural timber ceiling soffit
     for (let u = -42; u <= 46; u += 2.8) {
       const [sx, sz] = hoshiPoint(u, -1.0)
       if (!inRing(ring, sx, sz) || inAnyPoly(sx, sz, skipHoles, 2.0)) continue
-      main.block(sx, ceilY - 0.1, sz, 0.16, 0.12, 4.4, 0xbe9060, pbr.warmOak, hoshi.yaw)
+      main.block(sx, ceilY - 0.1, sz, 0.16, 0.12, 4.4, 0xf8eedf, jr.architecturalWood, hoshi.yaw)
     }
     // 8F 2700K Warm Hanging Dining Street Lanterns along Main Boulevards
     for (let x = 86; x <= 182; x += 9.6) {
       for (const z of [-138.0, -165.5]) {
         if (!inRing(ring, x, z) || inAnyPoly(x, z, skipHoles, 2.0)) continue
-        detail.block(x, ceilY - 0.28, z, 0.024, 0.42, 0.024, 0x262422, pbr.darkCharcoalFrame)
+        detail.block(x, ceilY - 0.28, z, 0.024, 0.42, 0.024, 0xffffff, pbr.darkCharcoalFrame)
         detail.block(x, ceilY - 0.56, z, 0.34, 0.24, 0.34, 0xffd796, glow, 0, 0, 0, orbGeo)
-        detail.block(x, ceilY - 0.42, z, 0.16, 0.04, 0.16, 0x32261e, pbr.walnut, 0, 0, 0, cylGeo)
-        detail.block(x, ceilY - 0.7, z, 0.14, 0.04, 0.14, 0x32261e, pbr.walnut, 0, 0, 0, cylGeo)
+        detail.block(x, ceilY - 0.42, z, 0.16, 0.04, 0.16, 0xffffff, pbr.walnut, 0, 0, 0, cylGeo)
+        detail.block(x, ceilY - 0.7, z, 0.14, 0.04, 0.14, 0xffffff, pbr.walnut, 0, 0, 0, cylGeo)
       }
     }
-    // 8F North Wing warm recessed spotlight cans
+    // 8F North Wing recessed matte-black lighting tracks + warm spotlight cans
+    for (const hv of [-11.5, 1.5]) {
+      for (let u = -45; u <= 38; u += 15.0) {
+        const [tx, tz] = hoshiPoint(u + 6.0, hv)
+        if (!inRing(ring, tx, tz) || inAnyPoly(tx, tz, skipHoles, 2.0)) continue
+        main.block(tx, ceilY - 0.032, tz, 11.8, 0.036, 0.09, 0xffffff, pbr.darkCharcoalFrame, hoshi.yaw)
+      }
+    }
     for (let u = -46; u <= 46; u += 7.5) {
       for (const hv of [-11.5, 1.5]) {
         const [sx, sz] = hoshiPoint(u, hv)
         if (!inRing(ring, sx, sz) || inAnyPoly(sx, sz, skipHoles, 1.8)) continue
-        detail.block(sx, ceilY - 0.07, sz, 0.14, 0.08, 0.14, 0x2a2622, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.078, sz, 0.14, 0.056, 0.14, 0xffffff, pbr.darkCharcoalFrame, 0, 0, 0, cylGeo)
         detail.block(sx, ceilY - 0.122, sz, 0.1, 0.022, 0.1, 0xffe4b0, glow, 0, 0, 0, cylGeo)
       }
     }
@@ -1024,18 +1065,20 @@ function buildPiersAndEscalatorSigns(
   y: LinksUpperFloorY,
 ) {
   const { ceilY } = LINKS_UPPER_CEIL_BY_Y[y]
+  const plaster = archPlasterMat()
   const colH = ceilY - y - 0.24
-  const pierMat = y === LINKS_6F_Y ? mats.polishedConcrete : y === LINKS_7F_Y ? mats.warmPlaster : pbr.walnut
-  const pierTint = y === LINKS_8F_Y ? 0xd2b898 : 0xffffff
+  const pierMat = y === LINKS_6F_Y ? mats.polishedConcrete : y === LINKS_7F_Y ? plaster : pbr.walnut
+  const pierTint = y === LINKS_8F_Y ? 0xf2e6d8 : y === LINKS_7F_Y ? 0xf5f1e8 : 0xffffff
 
   for (const [px, pz] of linksUpperPiersByY[y]) {
     // Grounded plinth [y+0.028..y+0.168], main column [y+0.172..ceilY-0.068], thin bronze capital [ceilY-0.064..ceilY-0.02]
-    main.block(px, y + 0.098, pz, 0.94, 0.14, 0.94, 0x2a2c30, pbr.darkCharcoalFrame)
+    main.block(px, y + 0.098, pz, 0.94, 0.14, 0.94, 0xffffff, pbr.darkCharcoalFrame)
     main.block(px, y + 0.172 + colH * 0.5, pz, 0.88, colH, 0.88, pierTint, pierMat)
     detail.block(px, ceilY - 0.042, pz, 0.92, 0.044, 0.92, 0xffffff, pbr.brushedBronze)
   }
 
-  // Hanging double-sided escalator wayfinding blades at outgoing & incoming landings
+  // Interlayer well collars sealing EVERY outgoing 6F/7F/8F escalator ceiling cutout cleanly
+  // (8F -> 9F caps strictly at 32.905 m, 1.5 cm below linksTower.ts:630 annex podium roof deck at 32.92 m!)
   const allRamps: readonly LinksRampSpec[] = [...LINKS_UPPER_RAMPS, ...RESPIRE_8F_9F_RAMPS]
   const bladeH = 0.42
   const bladeY = ceilY - 0.48
@@ -1050,14 +1093,38 @@ function buildPiersAndEscalatorSigns(
     const yaw = Math.atan2(ux, uz) // faces along ramp travel direction
 
     if (r.fromY === y) {
+      const isRespire = r.toY === 33
+      const padAlong = isRespire ? 0.6 : 0.55
+      const padSide = isRespire ? 0.32 : 0.3
+      const collarYLo = ceilY - 0.02
+      const collarYHi = isRespire ? 32.905 : r.toY - 0.02
+      addWellCollar(main, {
+        x0: -(len / 2 + padAlong),
+        x1: len / 2 + padAlong,
+        z0: -(r.w + padSide),
+        z1: r.w + padSide,
+        yLo: collarYLo,
+        yHi: collarYHi,
+        thickness: 0.1,
+        outset: 0.024,
+        wallColor: y === LINKS_6F_Y ? 0xe0ddd6 : isRespire ? 0xede4d6 : 0xf2ede4,
+        trimColor: isRespire ? 0xffffff : 0x45494e,
+        wallMaterial: plaster,
+        trimMaterial: isRespire ? pbr.brushedBronze : pbr.darkCharcoalFrame,
+        origin: {
+          x: (r.x0 + r.x1) * 0.5,
+          z: (r.z0 + r.z1) * 0.5,
+          yaw: Math.atan2(-dz, dx),
+        },
+      })
+
       const pid = `esc-${r.id}-up`
       if (atlas.hasPanel(pid)) {
         // Hang strictly ahead of ramp entry (-1.2 m along entry approach, clear of ceiling hole!)
         const bx = r.x0 - ux * 1.15
         const bz = r.z0 - uz * 1.15
-        const isRespire = r.toY === 33
         const bw = isRespire ? 2.7 : 2.3
-        main.block(bx, bladeY, bz, bw + 0.08, bladeH + 0.06, 0.08, isRespire ? 0x3c3228 : 0x23262c, pbr.darkCharcoalFrame, yaw)
+        main.block(bx, bladeY, bz, bw + 0.08, bladeH + 0.06, 0.08, 0xffffff, pbr.darkCharcoalFrame, yaw)
         for (const s of [-0.75, 0.75]) {
           const [rx, rz] = localPoint(bx, bz, yaw, s, 0)
           detail.block(rx, bladeY + bladeH * 0.5 + stemH * 0.5 + 0.03, rz, 0.03, stemH, 0.03, 0x62666e, steel)
@@ -1074,7 +1141,7 @@ function buildPiersAndEscalatorSigns(
         const bx = r.x1 + ux * 1.15
         const bz = r.z1 + uz * 1.15
         const bw = 2.3
-        main.block(bx, bladeY, bz, bw + 0.08, bladeH + 0.06, 0.08, 0x23262c, pbr.darkCharcoalFrame, yaw)
+        main.block(bx, bladeY, bz, bw + 0.08, bladeH + 0.06, 0.08, 0xffffff, pbr.darkCharcoalFrame, yaw)
         for (const s of [-0.75, 0.75]) {
           const [rx, rz] = localPoint(bx, bz, yaw, s, 0)
           detail.block(rx, bladeY + bladeH * 0.5 + stemH * 0.5 + 0.03, rz, 0.03, stemH, 0.03, 0x62666e, steel)
@@ -1091,7 +1158,7 @@ function buildPiersAndEscalatorSigns(
   for (const offsetV of [-2.4, 2.4]) {
     const [rx, rz] = hoshiPoint(20.0, 13.75 + offsetV * 2.2)
     if (inRing(LINKS_UPPER_OUTLINE as Point[], rx, rz) && !inAnyPoly(rx, rz, LINKS_UPPER_WELL_CUTS[y].ceilHoles, 0.8)) {
-      main.block(rx, ceilY - 0.08, rz, 9.4, 0.08, 0.22, 0xf2ede4, pbr.matteWhiteCeiling, hoshi.yaw)
+      main.block(rx, ceilY - 0.08, rz, 9.4, 0.08, 0.22, 0xf2ede4, plaster, hoshi.yaw)
       detail.block(rx, ceilY - 0.132, rz, 9.0, 0.024, 0.045, 0xffebd0, glow, hoshi.yaw)
     }
   }
@@ -1099,8 +1166,8 @@ function buildPiersAndEscalatorSigns(
   // Floor Directory Monolith beside Central Lift Arrival Plaza (matches registered LINKS_UPPER_DIR_POS collider!)
   const dx = LINKS_UPPER_DIR_POS.x
   const dz = LINKS_UPPER_DIR_POS.z
-  main.block(dx, y + 0.12, dz, 1.24, 0.18, 0.34, 0x22252b, pbr.darkCharcoalFrame)
-  main.block(dx, y + 1.06, dz, 1.14, 1.66, 0.2, 0x2a2d34, pbr.darkCharcoalFrame)
+  main.block(dx, y + 0.12, dz, 1.24, 0.18, 0.34, 0xffffff, pbr.darkCharcoalFrame)
+  main.block(dx, y + 1.06, dz, 1.14, 1.66, 0.2, 0xffffff, pbr.darkCharcoalFrame)
   detail.block(dx, y + 1.92, dz, 1.18, 0.05, 0.24, 0xb51624, solid)
   atlas.stamp(`guide-${y}`, dx, y + 1.08, dz + 0.125, 0)
   atlas.stamp(`guide-${y}`, dx, y + 1.08, dz - 0.125, pi)
@@ -1131,7 +1198,7 @@ function buildPortal(
     detail.block(bx, headerY - beamH * 0.5 - 0.025, bz, pt.span - 0.3, 0.028, 0.046, 0xfff0cc, glow, pt.yaw)
     for (let u = -pt.span * 0.44; u <= pt.span * 0.44; u += 0.9) {
       const [sx, sz] = at(u, 0)
-      detail.block(sx, ceilY - 0.09, sz, 0.14, 0.12, 2.2, 0xd8b88c, pbr.warmOak, pt.yaw)
+      detail.block(sx, ceilY - 0.09, sz, 0.14, 0.12, 2.2, 0xffffff, pbr.warmOak, pt.yaw)
     }
     const [fx, fz] = at(0, 0.168)
     const [kx, kz] = at(0, -0.168)
@@ -1140,7 +1207,7 @@ function buildPortal(
   } else if (pt.style === 'respire8fPortal') {
     // Grand RESPIRE 8F Hotel Entrance Portal: bronze & kumiko framing over RESPIRE Express Lift approach!
     const [bx, bz] = at(0, 0)
-    main.block(bx, headerY, bz, pt.span, 0.54, 0.36, 0x2a231e, pbr.darkCharcoalFrame, pt.yaw)
+    main.block(bx, headerY, bz, pt.span, 0.54, 0.36, 0xffffff, pbr.darkCharcoalFrame, pt.yaw)
     // Backlit golden kumiko frieze bar along lower soffit & warm bronze trim
     detail.block(bx, headerY - 0.295, bz, pt.span - 0.2, 0.036, 0.055, 0xffd78c, glow, pt.yaw)
     detail.block(bx, headerY + 0.295, bz, pt.span + 0.08, 0.045, 0.4, 0xffffff, pbr.brushedBronze, pt.yaw)
@@ -1148,7 +1215,7 @@ function buildPortal(
     const colH = headerY - 0.27 - (y + 0.16)
     for (const side of [-1, 1] as const) {
       const [px, pz] = at(side * (pt.span * 0.5 - 0.26), 0)
-      main.block(px, y + 0.09, pz, 0.52, 0.13, 0.46, 0x241e1a, pbr.darkCharcoalFrame, pt.yaw)
+      main.block(px, y + 0.09, pz, 0.52, 0.13, 0.46, 0xffffff, pbr.darkCharcoalFrame, pt.yaw)
       main.block(px, y + 0.16 + colH * 0.5, pz, 0.44, colH, 0.38, 0xffffff, mats.kumikoWood, pt.yaw)
       for (const f of [-1, 1] as const) {
         const [rx, rz] = localPoint(px, pz, pt.yaw, 0, f * 0.21)
@@ -1162,7 +1229,7 @@ function buildPortal(
   } else if (pt.style === 'respireWayfinder') {
     // Overhead suspended directional banner pointing right to the 8F<->9F RESPIRE Hotel Escalator!
     const [bx, bz] = at(0, 0)
-    main.block(bx, headerY, bz, pt.span, 0.52, 0.18, 0x28211c, pbr.darkCharcoalFrame, pt.yaw)
+    main.block(bx, headerY, bz, pt.span, 0.52, 0.18, 0xffffff, pbr.darkCharcoalFrame, pt.yaw)
     detail.block(bx, headerY - 0.285, bz, pt.span - 0.16, 0.028, 0.045, 0xffd78c, glow, pt.yaw)
     const stemH = Math.max(0.12, ceilY - (headerY + 0.26) - 0.02)
     for (const u of [-pt.span * 0.36, pt.span * 0.36]) {
@@ -1176,12 +1243,12 @@ function buildPortal(
   } else if (pt.style === 'linksDiningArch') {
     // Warm timber suspended archway welcoming visitors into 8F LINKS DINING
     const [bx, bz] = at(0, 0)
-    main.block(bx, headerY, bz, pt.span, 0.54, 0.3, 0x704a2c, pbr.walnut, pt.yaw)
+    main.block(bx, headerY, bz, pt.span, 0.54, 0.3, 0xffffff, pbr.walnut, pt.yaw)
     detail.block(bx, headerY - 0.295, bz, pt.span - 0.24, 0.03, 0.048, 0xffd994, glow, pt.yaw)
     const stemH = Math.max(0.12, ceilY - (headerY + 0.27) - 0.02)
     for (const u of [-pt.span * 0.42, 0, pt.span * 0.42]) {
       const [sx, sz] = at(u, 0)
-      detail.block(sx, headerY + 0.27 + stemH * 0.5, sz, 0.05, stemH, 0.05, 0x262422, pbr.darkCharcoalFrame, pt.yaw)
+      detail.block(sx, headerY + 0.27 + stemH * 0.5, sz, 0.05, stemH, 0.05, 0xffffff, pbr.darkCharcoalFrame, pt.yaw)
     }
     const [fx, fz] = at(0, 0.178)
     const [kx, kz] = at(0, -0.178)
@@ -1217,7 +1284,7 @@ function buildShop(
     const backZ = solidZ - 0.75
     const backFrontZ = backZ + backD * 0.5
     const [bx, bz] = at(0, backZ)
-    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, backD, 0x26282c, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, backD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, backD - 0.04, 0xffffff, mats.ishiiTimberLogs, s.yaw)
     // Iconic Blue Mountain Circle + White '石井スポーツ ISHII SPORTS' logo mounted proud on log wall!
     const [lx, lz] = at(0, backFrontZ + 0.036)
@@ -1225,11 +1292,11 @@ function buildShop(
     // Sculpted wood-ribbed canopy overhang over checkout (6f_links_ishii_sports_01.jpg)
     for (let u = -s.w * 0.44; u <= s.w * 0.44; u += 0.88) {
       const [rx, rz] = at(u, frontZ - 0.68)
-      detail.block(rx, y + s.h - 0.22, rz, 0.14, 0.26, 1.36, 0xd8b688, pbr.warmOak, s.yaw)
+      detail.block(rx, y + s.h - 0.22, rz, 0.14, 0.26, 1.36, 0xffffff, pbr.warmOak, s.yaw)
     }
     // Concrete-topped warm oak service counter + POS screens strictly inside collider footprint
     const [cx, cz] = at(-1.2, frontZ - 0.46)
-    main.block(cx, y + 0.48, cz, s.w * 0.66, 0.88, 0.62, 0xd4b282, pbr.warmOak, s.yaw)
+    main.block(cx, y + 0.48, cz, s.w * 0.66, 0.88, 0.62, 0xffffff, pbr.warmOak, s.yaw)
     main.block(cx, y + 0.955, cz, s.w * 0.66 + 0.04, 0.06, 0.68, 0xffffff, mats.polishedConcrete, s.yaw)
     for (const pu of [-3.6, -1.2, 1.2]) {
       const [px, pz] = at(pu, frontZ - 0.48)
@@ -1244,7 +1311,7 @@ function buildShop(
   if (s.theme === 'ishiiProjection') {
     const wallD = s.d - 0.12
     const [bx, bz] = at(0, -0.06)
-    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0x22252a, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, wallD - 0.04, 0x2b2f36, mats.industrialCeil, s.yaw)
     // Wide glowing alpine projection screen mounted proud on +Z face, strictly inside s.d collider!
     const [sx, sz] = at(0, frontZ - 0.084)
@@ -1264,9 +1331,9 @@ function buildShop(
   if (s.theme === 'ishiiTentDeck') {
     // Low timber pallet platform + pitched 3D tents strictly inside s.w x s.d (6f_links_ishii_sports_02.jpg)
     const [bx, bz] = at(0, -0.05)
-    main.block(bx, y + 0.14, bz, s.w - 0.06, 0.22, s.d - 0.1, 0xd8b98a, pbr.warmOak, s.yaw)
+    main.block(bx, y + 0.14, bz, s.w - 0.06, 0.22, s.d - 0.1, 0xffffff, pbr.warmOak, s.yaw)
     // Dark slatted pallet risers underneath
-    main.block(bx, y + 0.268, bz, s.w - 0.18, 0.03, s.d - 0.22, 0xb89668, pbr.warmOak, s.yaw)
+    main.block(bx, y + 0.268, bz, s.w - 0.18, 0.03, s.d - 0.22, 0xead8be, pbr.warmOak, s.yaw)
 
     if (s.id.includes('West')) {
       // Iconic Ochre/Tan Conical Teepee Tent + Olive Dome Tent!
@@ -1285,10 +1352,10 @@ function buildShop(
       for (const fu of [-1.2, 1.2]) {
         for (const fv of [-1.1, 1.1]) {
           const [px, pz] = localPoint(r1x, r1z, s.yaw, fu, fv)
-          detail.block(px, y + 0.88, pz, 0.07, 1.16, 0.07, 0x26292e, pbr.darkCharcoalFrame, s.yaw)
+          detail.block(px, y + 0.88, pz, 0.07, 1.16, 0.07, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
         }
       }
-      main.block(r1x, y + 1.48, r1z, 2.6, 0.06, 2.4, 0x2c3036, pbr.darkCharcoalFrame, s.yaw)
+      main.block(r1x, y + 1.48, r1z, 2.6, 0.06, 2.4, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
       main.block(r1x, y + 1.52, r1z, 2.5, 2.0, 2.3, 0xd86228, solid, s.yaw, 0, 0, domeGeo)
       // Dusty-rose dome tent center
       const [t3x, t3z] = at(0.9, 0.4)
@@ -1307,8 +1374,8 @@ function buildShop(
   if (s.theme === 'ishiiPillar') {
     const [bx, bz] = at(0, 0)
     const pd = s.d - 0.14
-    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, pd, 0x181a1e, pbr.darkCharcoalFrame, s.yaw)
-    main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, pd - 0.04, 0x24262a, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, pd, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, pd - 0.04, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     const [fx, fz] = at(0, pd * 0.5 + 0.036)
     const [kx, kz] = at(0, -pd * 0.5 - 0.036)
     atlas.stamp('ishii-entrance-mark', fx, y + 1.72, fz, s.yaw)
@@ -1325,12 +1392,12 @@ function buildShop(
     const [wx, wz] = at(0, -s.d * 0.42)
     main.block(wx, y + 0.62, wz, s.w - 0.3, 0.96, 0.16, 0xf2eee6, mats.warmPlaster, s.yaw)
     main.block(wx, y + 1.62, wz, s.w - 0.3, 1.0, 0.03, 0xffffff, pbr.clearGlass, s.yaw)
-    main.block(wx, y + 2.14, wz, s.w - 0.24, 0.06, 0.08, 0x24272c, pbr.darkCharcoalFrame, s.yaw)
+    main.block(wx, y + 2.14, wz, s.w - 0.24, 0.06, 0.08, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     const mullCount = Math.max(3, Math.floor(s.w / 2.2))
     for (let m = 0; m <= mullCount; m++) {
       const u = (m / mullCount - 0.5) * (s.w - 0.34)
       const [mx, mz] = localPoint(wx, wz, s.yaw, u, 0)
-      detail.block(mx, y + 1.62, mz, 0.05, 0.98, 0.07, 0x24272c, pbr.darkCharcoalFrame, s.yaw)
+      detail.block(mx, y + 1.62, mz, 0.05, 0.98, 0.07, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     }
 
     if (s.theme === 'nitoriLiving') {
@@ -1349,27 +1416,27 @@ function buildShop(
       }
       // Oak coffee table
       const [tx, tz] = at(-1.2, 1.05)
-      main.block(tx, y + 0.44, tz, 1.8, 0.06, 0.95, 0xd4a974, pbr.warmOak, s.yaw)
+      main.block(tx, y + 0.44, tz, 1.8, 0.06, 0.95, 0xffffff, pbr.warmOak, s.yaw)
       for (const lu of [-0.74, 0.74]) {
         const [lx, lz] = localPoint(tx, tz, s.yaw, lu, 0)
-        detail.block(lx, y + 0.28, lz, 0.07, 0.26, 0.76, 0xc49862, pbr.warmOak, s.yaw)
+        detail.block(lx, y + 0.28, lz, 0.07, 0.26, 0.76, 0xf2e6d4, pbr.warmOak, s.yaw)
       }
       // Right wooden TV sideboard + framed art
       const [tvx, tvz] = at(3.8, -0.6)
       const [tvsx, tvsz] = localPoint(tvx, tvz, s.yaw, 0, -0.14)
-      main.block(tvx, y + 0.4, tvz, 3.2, 0.52, 0.68, 0xd2a672, pbr.warmOak, s.yaw)
+      main.block(tvx, y + 0.4, tvz, 3.2, 0.52, 0.68, 0xffffff, pbr.warmOak, s.yaw)
       detail.block(tvsx, y + 1.02, tvsz, 1.4, 0.68, 0.06, 0x1b1e24, steel, s.yaw)
     } else if (s.theme === 'nitoriDining') {
       // Oak dining table + white kitchen sideboard scaled strictly inside s.w x s.d!
       const tblW = Math.min(2.6, s.w * 0.26)
       const tblU = -s.w * 0.24
       const [tx, tz] = at(tblU, 0.45)
-      main.block(tx, y + 0.74, tz, tblW, 0.07, 1.12, 0xd8b282, pbr.warmOak, s.yaw)
+      main.block(tx, y + 0.74, tz, tblW, 0.07, 1.12, 0xffffff, pbr.warmOak, s.yaw)
       const legU = tblW * 0.4
       for (const lu of [-legU, legU]) {
         for (const lv of [-0.4, 0.4]) {
           const [lx, lz] = localPoint(tx, tz, s.yaw, lu, lv)
-          detail.block(lx, y + 0.42, lz, 0.07, 0.56, 0.07, 0xc29664, pbr.warmOak, s.yaw)
+          detail.block(lx, y + 0.42, lz, 0.07, 0.56, 0.07, 0xf2e6d4, pbr.warmOak, s.yaw)
         }
       }
       // White kitchen cabinet unit strictly inside east half of island
@@ -1377,12 +1444,12 @@ function buildShop(
       const cabU = s.w * 0.5 - cabW * 0.5 - 0.35
       const [kx, kz] = at(cabU, -0.55)
       main.block(kx, y + 0.56, kz, cabW, 0.84, 0.76, 0xf2eee6, mats.warmPlaster, s.yaw)
-      main.block(kx, y + 1.02, kz, cabW + 0.06, 0.05, 0.82, 0xd6b488, pbr.warmOak, s.yaw)
+      main.block(kx, y + 1.02, kz, cabW + 0.06, 0.05, 0.82, 0xffffff, pbr.warmOak, s.yaw)
     } else {
       // Model Double Bed with blush/ivory duvet & nightstands!
       const [bdx, bdz] = at(-1.6, 0.2)
       const [dvx, dvz] = localPoint(bdx, bdz, s.yaw, 0, 0.14)
-      main.block(bdx, y + 0.36, bdz, 2.3, 0.42, 2.4, 0xd6b488, pbr.warmOak, s.yaw)
+      main.block(bdx, y + 0.36, bdz, 2.3, 0.42, 2.4, 0xffffff, pbr.warmOak, s.yaw)
       main.block(dvx, y + 0.66, dvz, 2.18, 0.24, 2.1, 0xf4deda, solid, s.yaw)
       for (const pu of [-0.54, 0.54]) {
         const [px, pz] = localPoint(bdx, bdz, s.yaw, pu, -0.78)
@@ -1390,7 +1457,7 @@ function buildShop(
       }
       // Second bedding shelf display on east side
       const [shx, shz] = at(3.6, -0.5)
-      main.block(shx, y + 0.84, shz, 4.2, 1.4, 0.9, 0xe8d8be, pbr.warmOak, s.yaw)
+      main.block(shx, y + 0.84, shz, 4.2, 1.4, 0.9, 0xffffff, pbr.warmOak, s.yaw)
     }
     // Suspended teal NITORI zone banner overhead
     const [fx, fz] = at(0, frontZ - 0.1)
@@ -1405,35 +1472,35 @@ function buildShop(
     // Transparent black-steel-mullioned co-working lounge visible from BOTH South promenade & North skyline!
     // Interior warm oak floor pad inside WeWork
     const [cx, cz] = at(0, 0)
-    main.block(cx, y + 0.044, cz, s.w - 0.1, 0.01, s.d - 0.1, 0xcfa472, pbr.warmOak, s.yaw)
+    main.block(cx, y + 0.044, cz, s.w - 0.1, 0.01, s.d - 0.1, 0xffffff, pbr.warmOak, s.yaw)
     // Top matte-black header fascia beam around WeWork perimeter
     const headerH = 0.48
     const headerY = y + s.h - headerH * 0.5
     const [fTopX, fTopZ] = at(0, frontZ - 0.08)
-    main.block(fTopX, headerY, fTopZ, s.w, headerH, 0.16, 0x181a1e, pbr.darkCharcoalFrame, s.yaw)
+    main.block(fTopX, headerY, fTopZ, s.w, headerH, 0.16, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     const [bTopX, bTopZ] = at(0, -frontZ + 0.08)
-    main.block(bTopX, headerY, bTopZ, s.w, headerH, 0.16, 0x181a1e, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bTopX, headerY, bTopZ, s.w, headerH, 0.16, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
 
     // Full-height black-steel-mullioned glass facade on South (+Z) AND North (-Z)
     const glassH = s.h - headerH - 0.12
     const glassY = y + 0.08 + glassH * 0.5
     const [fGlassX, fGlassZ] = at(0, frontZ - 0.08)
-    main.block(fGlassX, glassY, fGlassZ, s.w - 0.2, glassH, 0.03, 0xffffff, mats.skylineGlazing, s.yaw)
+    main.block(fGlassX, glassY, fGlassZ, s.w - 0.2, glassH, 0.03, ARCH_GLASS_COLOR, archGlass(), s.yaw)
     const [bGlassX, bGlassZ] = at(0, -frontZ + 0.08)
-    main.block(bGlassX, glassY, bGlassZ, s.w - 0.2, glassH, 0.03, 0xffffff, mats.skylineGlazing, s.yaw)
+    main.block(bGlassX, glassY, bGlassZ, s.w - 0.2, glassH, 0.03, ARCH_GLASS_COLOR, archGlass(), s.yaw)
     // Black steel vertical mullions & door frames (8f_links_wework_entrance.jpg)
     const bays = 12
     for (let i = 0; i <= bays; i++) {
       const u = (i / bays - 0.5) * (s.w - 0.18)
       const [mfx, mfz] = at(u, frontZ - 0.08)
-      detail.block(mfx, glassY, mfz, 0.075, glassH, 0.12, 0x181a1e, pbr.darkCharcoalFrame, s.yaw)
+      detail.block(mfx, glassY, mfz, 0.075, glassH, 0.12, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
       const [mbx, mbz] = at(u, -frontZ + 0.08)
-      detail.block(mbx, glassY, mbz, 0.075, glassH, 0.12, 0x181a1e, pbr.darkCharcoalFrame, s.yaw)
+      detail.block(mbx, glassY, mbz, 0.075, glassH, 0.12, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     }
     // Matte-black sculptural feature pier housing THE iconic vertical stepped multicolor neon art (strictly inside s.d!)
     const neonU = -3.8
     const [npx, npz] = at(neonU, frontZ - 0.25)
-    main.block(npx, y + (s.h - headerH) * 0.5, npz, 2.2, s.h - headerH, 0.32, 0x15171b, pbr.darkCharcoalFrame, s.yaw)
+    main.block(npx, y + (s.h - headerH) * 0.5, npz, 2.2, s.h - headerH, 0.32, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     // Stepped vertical parallel neon LED tubes (Electric Blue, Lime-Yellow, Vivid Magenta per 8f_links_wework_lounge.jpg!)
     const neonColors = [0x2478ff, 0xd8f838, 0xff2eb8, 0xd8f838, 0x2478ff]
     neonColors.forEach((col, ni) => {
@@ -1453,7 +1520,7 @@ function buildShop(
     // Inside WeWork: Warm-lit oak floor-to-ceiling bookshelf partition, round lounge tables & wood reception!
     for (const shelfU of [-10.0, 5.5]) {
       const [shx, shz] = at(shelfU, -0.7)
-      main.block(shx, y + 1.25, shz, 6.2, 2.34, 0.34, 0xc89964, pbr.warmOak, s.yaw)
+      main.block(shx, y + 1.25, shz, 6.2, 2.34, 0.34, 0xffffff, pbr.warmOak, s.yaw)
       // Warm backlit horizontal shelf grooves + colorful books
       for (let tier = 0; tier < 4; tier++) {
         const ty = y + 0.44 + tier * 0.52
@@ -1467,10 +1534,10 @@ function buildShop(
     }
     // Warm wood reception desk & lounge tables visible through front glass
     const [recX, recZ] = at(-1.0, -0.4)
-    main.block(recX, y + 0.54, recZ, 3.6, 0.96, 0.72, 0xba8854, pbr.warmOak, s.yaw)
+    main.block(recX, y + 0.54, recZ, 3.6, 0.96, 0.72, 0xffffff, pbr.warmOak, s.yaw)
     for (const lu of [-8.8, 3.0, 9.6]) {
       const [ltx, ltz] = at(lu, 0.95)
-      detail.block(ltx, y + 0.42, ltz, 0.95, 0.06, 0.95, 0xf2eee6, pbr.champagneLimestone, s.yaw, 0, 0, cylGeo)
+      detail.block(ltx, y + 0.42, ltz, 0.95, 0.06, 0.95, 0xf8f4ec, pbr.champagneLimestone, s.yaw, 0, 0, cylGeo)
       detail.block(ltx, y + 0.22, ltz, 0.14, 0.36, 0.14, 0x24262a, steel, s.yaw, 0, 0, cylGeo)
     }
     // Crisp glowing white 'wework' header signs mounted above main entrance doors
@@ -1486,7 +1553,7 @@ function buildShop(
     // Low walnut & deep-green espresso bar counter strictly inside s.w x s.d + overhead menu canopy!
     const [cx, cz] = at(0, 0)
     main.block(cx, y + 0.52, cz, s.w - 0.1, 0.96, s.d * 0.72, 0xffffff, mats.starbucksGreen, s.yaw)
-    main.block(cx, y + 1.03, cz, s.w - 0.04, 0.06, s.d * 0.72 + 0.08, 0xd8b688, pbr.warmOak, s.yaw)
+    main.block(cx, y + 1.03, cz, s.w - 0.04, 0.06, s.d * 0.72 + 0.08, 0xffffff, pbr.warmOak, s.yaw)
     // Espresso machine & glass pastry showcase on countertop
     const [ex, ez] = at(-2.4, -0.1)
     detail.block(ex, y + 1.28, ez, 1.35, 0.44, 0.58, 0x26292e, steel, s.yaw)
@@ -1494,11 +1561,11 @@ function buildShop(
     detail.block(px, y + 1.28, pz, 1.8, 0.44, 0.62, 0xffffff, pbr.clearGlass, s.yaw)
     // Overhead suspended walnut menu canopy + green Starbucks fascia & siren emblem
     const canopyY = y + 2.54
-    main.block(cx, canopyY, cz, s.w, 0.36, 0.36, 0x62442c, pbr.walnut, s.yaw)
+    main.block(cx, canopyY, cz, s.w, 0.36, 0.36, 0xffffff, pbr.walnut, s.yaw)
     detail.block(cx, canopyY - 0.205, cz, s.w - 0.3, 0.024, 0.044, 0xffe4ae, glow, s.yaw)
     for (const pu of [-s.w * 0.42, s.w * 0.42]) {
       const [rx, rz] = at(pu, 0)
-      detail.block(rx, y + 1.06 + (canopyY - y - 1.24) * 0.5, rz, 0.09, canopyY - y - 1.24, 0.09, 0x26282c, pbr.darkCharcoalFrame, s.yaw)
+      detail.block(rx, y + 1.06 + (canopyY - y - 1.24) * 0.5, rz, 0.09, canopyY - y - 1.24, 0.09, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     }
     const [fx, fz] = at(0, 0.215)
     const [kx, kz] = at(0, -0.215)
@@ -1516,8 +1583,8 @@ function buildShop(
     const wallZ = solidZ - 0.36
     const wallFrontZ = wallZ + wallD * 0.5
     const [bx, bz] = at(0, wallZ)
-    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0x281e18, pbr.darkCharcoalFrame, s.yaw)
-    main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, wallD - 0.04, 0x523b2c, pbr.walnut, s.yaw)
+    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, wallD - 0.04, 0xffffff, pbr.walnut, s.yaw)
     // Iconic Gold-Leaf Chinese Ink Dragon Folding Screen mounted proudly behind walk-in dining banquette!
     const [dx, dz] = at(0, wallFrontZ + 0.036)
     atlas.stamp('benitora-dragon-screen', dx, y + 1.72, dz, s.yaw)
@@ -1530,13 +1597,13 @@ function buildShop(
     const beamH = 0.56
     const beamY = y + s.h - beamH * 0.5
     const [topX, topZ] = at(0, frontZ - 0.14)
-    main.block(topX, beamY, topZ, s.w, beamH, 0.28, 0x483224, pbr.walnut, s.yaw)
+    main.block(topX, beamY, topZ, s.w, beamH, 0.28, 0xffffff, pbr.walnut, s.yaw)
     const [fsx, fsz] = at(0, frontZ + 0.036)
     atlas.stamp(s.id, fsx, beamY, fsz, s.yaw)
     // Tall 4-tier glass food-sample showcase vitrine on west end of storefront (covered by matching layout collider!)
     const [vx, vz] = at(s.w * 0.34, frontZ - 0.34)
-    main.block(vx, y + 0.28, vz, 3.9, 0.46, 0.58, 0x241d18, pbr.darkCharcoalFrame, s.yaw)
-    main.block(vx, y + 1.32, vz, 3.86, 1.56, 0.52, 0x201914, pbr.darkCharcoalFrame, s.yaw)
+    main.block(vx, y + 0.28, vz, 3.9, 0.46, 0.58, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
+    main.block(vx, y + 1.32, vz, 3.86, 1.56, 0.52, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     const [vfx, vfz] = at(s.w * 0.34, frontZ - 0.04)
     atlas.stamp('benitora-food-vitrine', vfx, y + 1.32, vfz, s.yaw)
     // Warm silk lotus lanterns & red festive lanterns hanging strictly above 2.25 m headroom!
@@ -1556,13 +1623,13 @@ function buildShop(
     const wallZ = solidZ - 0.08
     const wallFrontZ = wallZ + wallD * 0.5
     const [bx, bz] = at(0, wallZ)
-    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0x36241a, pbr.walnut, s.yaw)
+    main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, wallD, 0xffffff, pbr.walnut, s.yaw)
     main.block(bx, y + 0.174 + (s.h - 0.174) * 0.5, bz, s.w - 0.08, s.h - 0.174, wallD - 0.04, 0xf2ede2, mats.warmPlaster, s.yaw)
     // Brown brick backsplash + framed dark-steel open kitchen window strictly inside solidD!
     const [kwx, kwz] = at(0, wallFrontZ + 0.036)
     const [kwpx, kwpz] = localPoint(kwx, kwz, s.yaw, 0, 0.046)
     main.block(kwx, y + 0.58, kwz, s.w - 1.4, 0.72, 0.06, 0x4c2b22, solid, s.yaw)
-    main.block(kwx, y + 1.44, kwz, s.w * 0.52, 0.94, 0.07, 0x1c1a18, pbr.darkCharcoalFrame, s.yaw)
+    main.block(kwx, y + 1.44, kwz, s.w * 0.52, 0.94, 0.07, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     detail.block(kwpx, y + 1.44, kwpz, s.w * 0.48, 0.82, 0.02, 0xf4ecd8, mats.warmPlaster, s.yaw)
     // Crisp white upper bulkhead + sculptural 'うなぎの中庄' sign + walnut diamond kumiko transom (bottom >= y + 2.26!)
     const [topX, topZ] = at(0, frontZ - 0.14)
@@ -1585,7 +1652,7 @@ function buildShop(
   if (s.lowIsland) {
     const [bx, bz] = at(0, solidZ)
     const baseH = 0.84
-    main.block(bx, y + 0.09, bz, s.w, 0.12, solidD, 0x26292e, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, y + 0.09, bz, s.w, 0.12, solidD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     const bodyMat =
       s.theme === 'bunBun'
         ? mats.bunBunYellow
@@ -1621,7 +1688,7 @@ function buildShop(
     // Clean matte-white overhead sign beam (<= 0.04 m thin warm cove strip, NEVER giant glow box!)
     const signY = Math.min(ceilY - 0.42, y + 2.44)
     const signW = Math.min(5.2, Math.max(2.6, s.w - 1.6))
-    main.block(bx, signY, bz, signW + 0.16, 0.44, 0.18, 0x26292e, pbr.darkCharcoalFrame, s.yaw)
+    main.block(bx, signY, bz, signW + 0.16, 0.44, 0.18, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
     detail.block(bx, signY - 0.242, bz, signW, 0.024, 0.04, 0xffecc8, glow, s.yaw)
     const stemH = Math.max(0.12, ceilY - (signY + 0.22) - 0.02)
     for (const su of [-signW * 0.4, signW * 0.4]) {
@@ -1659,11 +1726,11 @@ function buildShop(
                 : pbr.champagneLimestone
 
   // Grounded plinth [y+0.03..y+0.17] + recessed shell [y+0.174..y+s.h-0.46] + full-depth overhead fascia crown [y+s.h-0.456..y+s.h]
-  main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, bodyD, 0x24262b, pbr.darkCharcoalFrame, s.yaw)
+  main.block(bx, y + 0.1, bz, s.w - 0.04, 0.14, bodyD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
   const midH = Math.max(0.8, s.h - 0.64)
   main.block(bx, y + 0.174 + midH * 0.5, bz, s.w - 0.08, midH, bodyD - 0.04, 0xffffff, bodyMat, s.yaw)
   const crownY = y + s.h - 0.228
-  main.block(cxTop, crownY, czTop, s.w, 0.452, solidD, 0x26292e, pbr.darkCharcoalFrame, s.yaw)
+  main.block(cxTop, crownY, czTop, s.w, 0.452, solidD, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
   // Thin warm architectural cove under fascia crown (bottom >= y + 2.36 m)
   const [coveX, coveZ] = localPoint(cxTop, czTop, s.yaw, 0, solidD * 0.5 - 0.04)
   detail.block(coveX, y + s.h - 0.478, coveZ, Math.max(0.6, s.w - 0.24), 0.028, 0.04, 0xffe6b8, glow, s.yaw)
@@ -1680,12 +1747,12 @@ function buildShop(
     for (let i = 0; i < slatCount; i++) {
       const u = ((i + 0.5) / slatCount - 0.5) * (s.w - 0.8)
       const [sx, sz] = at(u, bodyFrontZ + 0.04)
-      detail.block(sx, y + 1.12, sz, 0.06, 1.82, 0.05, 0xc89a64, pbr.warmOak, s.yaw)
+      detail.block(sx, y + 1.12, sz, 0.06, 1.82, 0.05, 0xffffff, pbr.warmOak, s.yaw)
     }
     if (s.vitrine) {
       // Illuminated glass food-sample showcase vitrine nestled strictly inside the recessed storefront niche!
       const [vx, vz] = at(-s.w * 0.24, bodyFrontZ + 0.21)
-      main.block(vx, y + 0.36, vz, 1.9, 0.64, 0.36, 0x2a241e, pbr.darkCharcoalFrame, s.yaw)
+      main.block(vx, y + 0.36, vz, 1.9, 0.64, 0.36, 0xffffff, pbr.darkCharcoalFrame, s.yaw)
       main.block(vx, y + 1.2, vz, 1.86, 1.0, 0.32, 0xffffff, pbr.clearGlass, s.yaw)
       for (const tu of [-0.54, 0, 0.54]) {
         const [px, pz] = localPoint(vx, vz, s.yaw, tu, 0)
@@ -1755,7 +1822,7 @@ function buildTable(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, t: Lin
   const legSpan = Math.max(0.4, t.w * 0.4)
   for (const lu of [-legSpan, legSpan]) {
     const [lx, lz] = localPoint(t.x, t.z, t.yaw, lu, 0)
-    main.block(lx, y + 0.374, lz, 0.075, 0.692, Math.min(0.46, t.d * 0.64), 0x26282e, pbr.darkCharcoalFrame, t.yaw)
+    main.block(lx, y + 0.374, lz, 0.075, 0.692, Math.min(0.46, t.d * 0.64), 0xffffff, pbr.darkCharcoalFrame, t.yaw)
   }
   main.block(t.x, y + 0.749, t.z, t.w, 0.05, t.d, topTint, topMat, t.yaw)
   contact(main, t.x, y + 0.028, t.z, t.w + 0.35, t.d + 0.35)
@@ -1767,18 +1834,18 @@ function buildTable(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, t: Lin
   const usable = Math.max(0.4, t.w - 0.7)
   const pitch = perSide > 1 ? usable / (perSide - 1) : 0
   const seatV = t.d * 0.5 + 0.26
-  const chairTint = t.style === 'starbucks' || t.style === 'starbucksWindow' ? 0x3b3530 : t.style === 'benitora' ? 0x4e3626 : 0xc8a06e
+  const chairMat = t.style === 'starbucks' || t.style === 'starbucksWindow' || t.style === 'benitora' ? pbr.walnut : pbr.warmOak
 
   for (const side of seatSides) {
     for (let i = 0; i < perSide; i++) {
       const u = perSide > 1 ? -usable * 0.5 + i * pitch : 0
       const [cx, cz] = localPoint(t.x, t.z, t.yaw, u, side * seatV)
       const cYaw = t.yaw + (side === 1 ? pi : 0)
-      detail.block(cx, y + 0.23, cz, 0.34, 0.4, 0.34, 0x26282c, pbr.darkCharcoalFrame, cYaw)
-      detail.block(cx, y + 0.46, cz, 0.38, 0.055, 0.38, chairTint, pbr.warmOak, cYaw)
+      detail.block(cx, y + 0.23, cz, 0.34, 0.4, 0.34, 0xffffff, pbr.darkCharcoalFrame, cYaw)
+      detail.block(cx, y + 0.46, cz, 0.38, 0.055, 0.38, 0xffffff, chairMat, cYaw)
       if (t.style !== 'starbucksWindow') {
         const [bx, bz] = localPoint(cx, cz, cYaw, 0, -0.165)
-        detail.block(bx, y + 0.68, bz, 0.38, 0.38, 0.05, chairTint, pbr.warmOak, cYaw)
+        detail.block(bx, y + 0.68, bz, 0.38, 0.38, 0.05, 0xffffff, chairMat, cYaw)
       }
     }
   }
@@ -2052,9 +2119,9 @@ export function linksUpperArt(scene: T.Scene): (p: Pos) => void {
         z0: -241,
         z1: -119,
         pad: 72,
-        dy: 4.8,
+        dy: 6.8,
         detailPad: 50,
-        detailDy: 3.8,
+        detailDy: 4.8,
       }).attach(mainGroup, detailGroup),
     )
   }

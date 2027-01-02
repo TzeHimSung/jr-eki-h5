@@ -1,12 +1,14 @@
 import * as T from 'three'
-import { Batch, glow, solid, steel, warm } from '../../../../core/art.ts'
-import { onRamp } from '../../../../core/world.ts'
+import { Batch, glow, steel, warm } from '../../../../core/art.ts'
+import { localPoint, onRamp } from '../../../../core/world.ts'
 import { ramps } from '../../layout.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const pi = Math.PI
 const halfPi = pi / 2
-const ceilingStone = 0xdad7cf
 const bronzeTrim = 0x826c54
 const darkFrame = 0x262a30
 
@@ -19,6 +21,9 @@ function ceilingRun(
   width: number,
   warmTone = true,
 ) {
+  const plaster = archPlasterMat()
+  const { brushedAluminum, brushedBronze, warmOak } = oscRetailPbr()
+  const { paintedSteel } = jrPbr()
   const dx = x1 - x0
   const dz = z1 - z0
   const len = Math.hypot(dx, dz)
@@ -35,27 +40,65 @@ function ceilingRun(
     const cx = x0 + dx * t
     const cz = z0 + dz * t
     if (b1Ramps.some((r) => onRamp(r, cx, cz, 4.6))) continue
-    // Transverse architectural rib + recessed cove lighting strip at local y=4.05 (world -1.95)
-    b.block(cx, 4.08, cz, width, 0.14, 0.22, warmTone ? 0xc2b6a2 : ceilingStone, solid, yaw)
+    // Continuous finished architectural ceiling slab cleanly below -1.70 (local y = 4.19..4.25)
+    b.block(
+      cx,
+      4.21,
+      cz,
+      width,
+      0.06,
+      seg + 0.02,
+      warmTone ? 0xf3eee4 : 0xffffff,
+      warmTone ? plaster : brushedAluminum,
+      yaw,
+    )
+    // Transverse architectural rib + longitudinal slatted baffles
+    b.block(
+      cx,
+      4.11,
+      cz,
+      width,
+      0.12,
+      0.2,
+      0xffffff,
+      warmTone ? warmOak : brushedAluminum,
+      yaw,
+    )
+    if (!warmTone) {
+      for (const slatU of [-width * 0.16, 0, width * 0.16]) {
+        b.block(cx + perpX * slatU, 4.135, cz + perpZ * slatU, 0.14, 0.07, seg - 0.06, 0xffffff, brushedAluminum, yaw)
+      }
+    }
+    // Recessed slim architectural LED light troughs at local y = 4.02 (world -1.98)
     for (const s of [-1, 1]) {
       const off = s * (width * 0.34)
-      b.block(cx + perpX * off, 4.02, cz + perpZ * off, 0.26, 0.08, seg - 0.14, darkFrame, steel, yaw)
+      b.block(cx + perpX * off, 4.06, cz + perpZ * off, 0.24, 0.09, seg - 0.14, darkFrame, paintedSteel, yaw)
       b.block(
         cx + perpX * off,
-        3.97,
+        4.01,
         cz + perpZ * off,
-        0.16,
-        0.036,
+        0.1,
+        0.028,
         seg - 0.28,
         warmTone ? 0xffe9c7 : 0xf2faff,
         glow,
         yaw,
       )
     }
-    // Subtle ceiling edge molding rails
+    // Ceiling edge molding rails
     for (const s of [-1, 1]) {
       const edge = s * (width * 0.48)
-      b.block(cx + perpX * edge, 4.04, cz + perpZ * edge, 0.14, 0.12, seg, bronzeTrim, steel, yaw)
+      b.block(
+        cx + perpX * edge,
+        4.08,
+        cz + perpZ * edge,
+        0.14,
+        0.12,
+        seg,
+        0xffffff,
+        warmTone ? brushedBronze : brushedAluminum,
+        yaw,
+      )
     }
   }
 }
@@ -200,6 +243,35 @@ export function stationUnderpass(g: T.Group) {
       arrow: 'up',
     },
   })
+
+  // Seal Central North B1→1F escalator mouths cleanly up to 0.00
+  const plaster = archPlasterMat()
+  const { brushedAluminum } = oscRetailPbr()
+  for (const r of ramps) {
+    if (r.from.y !== -6 || r.to.y !== 0) continue
+    if (r.from.z > -50 || r.from.z < -85 || Math.abs(r.from.x) > 30) continue
+    const yaw = Math.atan2(r.dx, r.dz)
+    addWellCollar(b, {
+      x0: -(r.w + 0.1),
+      x1: r.w + 0.1,
+      z0: -0.72,
+      z1: r.length + 0.32,
+      yLo: 4.12,
+      yHi: 5.995,
+      outset: 0.02,
+      thickness: 0.16,
+      wallColor: 0xf2f0ea,
+      trimColor: 0xffffff,
+      wallMaterial: plaster,
+      trimMaterial: brushedAluminum,
+      origin: { x: r.from.x, z: r.from.z, yaw },
+    })
+    const spanW = 2 * (r.w + 0.13)
+    const [nx, nz] = localPoint(r.from.x, r.from.z, yaw, 0, -0.4)
+    b.block(nx, 5.955, nz, spanW, 0.05, 0.68, 0xf2f0ea, plaster, yaw)
+    const [sx, sz] = localPoint(r.from.x, r.from.z, yaw, 0, r.length + 0.2)
+    b.block(sx, 5.955, sz, spanW, 0.05, 0.28, 0xf2f0ea, plaster, yaw)
+  }
 
   b.finish(128)
 }

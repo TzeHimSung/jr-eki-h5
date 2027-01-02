@@ -2,8 +2,11 @@ import * as T from 'three'
 import { canvas, contact, glow, label, random, steel } from '../../../core/art.ts'
 import type { Point, Pos } from '../../../core/world.ts'
 import {
-  Shop, downlight, glaze, pi, plaque, print, side, terminal, windowGlass, wood,
+  Shop, downlight, glaze, pi, plaque, print, side, terminal, wood,
 } from '../districts/interiors/interiorArt.ts'
+import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import {
   paletteBays, paletteBounds, paletteCases, paletteEntry, paletteIsland, paletteOutline,
   palettePiers, paletteRental, paletteShell, paletteShelves, paletteSplay, paletteStaff,
@@ -41,12 +44,24 @@ function planks() {
   })
   map.wrapS=map.wrapT=T.RepeatWrapping
   map.repeat.set(0.64,0.384)
-  return new T.MeshStandardMaterial({map,roughness:0.41,emissive:0x56412e})
+  const base=jrPbr().architecturalWood
+  return new T.MeshStandardMaterial({
+    map,
+    normalMap:base.normalMap,
+    roughnessMap:base.roughnessMap,
+    aoMap:base.aoMap,
+    metalnessMap:base.metalnessMap,
+    roughness:0.44,
+    metalness:0.02,
+    side:T.FrontSide,
+  })
 }
 
 function shell(b:Shop) {
   const deck=slab(paletteOutline)
-  const plaster=new T.MeshStandardMaterial({roughness:0.59,emissive:0x58534a})
+  const plaster=archPlasterMat()
+  const granite=jrPbr().flamedGranite
+  const painted=jrPbr().paintedSteel
   b.block(0,floor,0,1,0.019,1,0xffffff,planks(),0,0,0,deck)
   b.block(0,h,0,1,0.16,1,paper,plaster,0,0,0,deck)
   const bevel=slab(paletteSplay)
@@ -58,14 +73,14 @@ function shell(b:Shop) {
     const x=(left+right)/2, z=(top+bottom)/2, w=right-left,d=bottom-top
     b.block(x,h/2,z,w,h-0.012,d,0xeae6dc,plaster)
     if (r.z0!==z0) continue
-    b.block(x,0.56,z0+0.02,w,1.084,0.021,ink)
-    for (let j=0;j<3;j++) b.block(x,0.265+j*0.316,z0+0.011,w-0.003,0.307,0.013,0x525153)
+    b.block(x,0.56,z0+0.02,w,1.084,0.021,0x585664,granite)
+    for (let j=0;j<3;j++) b.block(x,0.265+j*0.316,z0+0.011,w-0.003,0.307,0.013,0x8c8a8e,granite)
     b.block(x,1.052,z0+0.016,w-0.002,0.041,0.027,ink,steel)
     for (const u of [-1,1])
       b.block(x+u*(w/2-0.021),2.036,z0+0.03,0.032,4.012,0.046,tin,steel)
   }
   for (const r of paletteWindows) {
-    b.block(r.x,1.568,r.z,r.w-0.039,3.086,0.022,0xb1d9eb,windowGlass)
+    b.block(r.x,1.568,r.z,r.w-0.039,3.086,0.022,ARCH_GLASS_COLOR,archGlass())
     b.block(r.x,3.536,r.z,r.w,1.001,r.d-0.036,paper,plaster)
     for (let i=0;i<=4;i++) b.block(r.x+(i-2)*(r.w-0.049)/4,1.56,r.z,0.049,3.064,0.095,ink,steel)
     for (const y of [0.117,3.017]) b.block(r.x,y,r.z,r.w,0.183,0.117,ink,steel)
@@ -80,9 +95,9 @@ function shell(b:Shop) {
     }
   }
   for (const x of [14.32,21.67,29.12,35.54]) {
-    b.block(x,3.992,43.83,0.94,0.048,0.833,0x9c968b)
-    b.block(x,3.96,43.83,0.663,0.047,0.589,paper)
-    for (let i=-4;i<=4;i++) b.block(x+0.097*i,3.921,43.83,0.061,0.035,0.77,paper)
+    b.block(x,3.992,43.83,0.94,0.048,0.833,0x9c968b,painted)
+    b.block(x,3.96,43.83,0.663,0.047,0.589,paper,painted)
+    for (let i=-4;i<=4;i++) b.block(x+0.097*i,3.921,43.83,0.061,0.035,0.77,paper,painted)
   }
 }
 
@@ -108,7 +123,7 @@ function portals(b:Shop) {
   for (const bay of paletteBays) {
     const f=b.at(bay)
     f.block(0,3.641,-0.172,bay.w,0.774,0.327,paper,glaze)
-    for (let i=-24;i<=24;i++) f.block(i*bay.w/50,3.641,0.009,0.032,0.718,0.052,0xf0e6d5)
+    for (let i=-24;i<=24;i++) f.block(i*bay.w/50,3.641,0.009,0.032,0.718,0.052,0xf0e6d5,archPlasterMat())
     for (const y of [3.277,3.973]) f.block(0,y,0.038,bay.w,0.031,0.026,light,glow)
     f.block(0,0.029,0.332,bay.w,0.007,0.046,brass,steel)
     for (const s of [-1,1]) {
@@ -264,8 +279,8 @@ function rack(b:Shop,r:PaletteFixture,yaw:number,sets:Item[][],double=false) {
   const rows=r.h>2?5:r.h>1.72?4:3
   const pitch=(r.h-0.45)/rows
   f.block(0,0.175,0,w-0.033,0.295,d-0.031,maple,wood)
-  f.block(0,0.074,0,w-0.057,0.095,d-0.029,cocoa)
-  f.block(0,(r.h+0.28)/2,double?0:-d/2+0.022,w-0.043,r.h-0.32,0.033,paper)
+  f.block(0,0.074,0,w-0.057,0.095,d-0.029,cocoa,wood)
+  f.block(0,(r.h+0.28)/2,double?0:-d/2+0.022,w-0.043,r.h-0.32,0.033,paper,archPlasterMat())
   for (let i=0;i<=n;i++) f.block((i-n/2)*span,r.h/2+0.15,0,0.023,r.h-0.3,d-0.022,tin,steel)
   for (let j=0;j<=rows;j++) f.block(0,0.324+j*pitch,0,w-0.016,0.042,d-0.006,maple,wood)
   for (const turn of double?[0,pi]:[0]) {
@@ -322,7 +337,7 @@ function roundDisplay(b:Shop) {
   contact(f,0,floor-0.018,0,diameter+0.63,diameter+0.63)
   f.block(0,0.079,0,diameter-0.071,0.106,diameter-0.071,cocoa,wood,0,0,0,circle)
   f.block(0,0.26,0,diameter-0.018,0.263,diameter-0.018,maple,wood,0,0,0,circle)
-  f.round(0,1.158,0,0.912,1.602,paper)
+  f.round(0,1.158,0,0.912,1.602,paper,archPlasterMat())
   f.round(0,r.h-0.119,0,1.369,0.238,cocoa,wood)
   for (const y of [1.945,r.h-0.018]) f.round(0,y,0,1.382,0.024,brass,steel)
   const petals=print(121,82,(c,w,h)=>{
@@ -380,7 +395,7 @@ function sideDisplays(b:Shop) {
     const w=r.w-0.021,z=r.d/2-0.012
     f.block(0,0.398,0,w,0.744,2*z,paper,glaze)
     f.block(0,0.053,0,w+0.012,0.054,2*z+0.011,color,glaze)
-    f.block(0,(0.77+r.h)/2,-z+0.024,w-0.006,r.h-0.77,0.048,paper)
+    f.block(0,(0.77+r.h)/2,-z+0.024,w-0.006,r.h-0.77,0.048,paper,archPlasterMat())
     if (yellow) {
       f.stamp(stripe,0,0.391,z+0.002,w-0.007,0.718)
       f.stamp(stripe,w/2+0.002,0.391,0,0.622,0.718,side)
@@ -484,14 +499,15 @@ const batteryPanel=print(151,288,(c,w,h)=>{
 function rentals(b:Shop) {
   const {wifi,charge}=paletteRental
   const router=b.at({...wifi,yaw:0}), battery=b.at({...charge,yaw:0})
+  const painted=jrPbr().paintedSteel
   router.block(0,0.472,0,0.468,0.839,0.421,0x322e2c,steel)
   router.stamp(wifiPanel,0,0.477,0.213,0.461,0.819)
-  for (const s of [-1,1]) router.block(s*0.193,0.053,0,0.054,0.054,0.329,ink)
+  for (const s of [-1,1]) router.block(s*0.193,0.053,0,0.054,0.054,0.329,ink,painted)
   router.block(0,0.901,0,0.503,0.029,0.456,ink,steel)
   router.soft(0,1.17,0,0.372,0.51,0.369,0x121216,glaze)
   for (let i=0;i<5;i++) for (const s of [-1,1]) {
     const y=0.978+i*0.083
-    router.block(s*0.082,y,0.187,0.136,0.05,0.012,0x06050b)
+    router.block(s*0.082,y,0.187,0.136,0.05,0.012,0x06050b,painted)
     router.block(s*0.082,y+0.014,0.196,0.112,0.007,0.009,tin,steel)
   }
   router.stamp(plaque('WiFiBOX','','#151419',white,144,36),0,1.369,0.187,0.277,0.063)
@@ -509,16 +525,16 @@ function rentals(b:Shop) {
   router.block(0,1.572,-0.08,0.391,0.239,1,0xffffff,display,0,-0.212,0,new T.PlaneGeometry())
 
   battery.block(0,0.566,0,0.48,0.832,0.447,0x15b4c9,glaze)
-  battery.block(0,0.088,0,0.485,0.124,0.452,0xffe037)
+  battery.block(0,0.088,0,0.485,0.124,0.452,0xffe037,painted)
   battery.stamp(batteryPanel,0,0.563,0.225,0.476,0.829)
   battery.block(0,0.992,0,0.486,0.027,0.452,paper,glaze)
   battery.block(0,1.117,0,0.381,0.229,0.278,paper,glaze)
   battery.stamp(plaque('充電レンタル','ChargeSPOT','#156ea9',white,171,74),0,1.114,0.141,0.337,0.154)
   for (let i=-2;i<=2;i++) {
     battery.block(i*0.064,1.259,0.014,0.049,0.074,0.128,paper,glaze)
-    battery.block(i*0.064,1.288,0.078,0.036,0.008,0.009,0x13b6c9)
+    battery.block(i*0.064,1.288,0.078,0.036,0.008,0.009,0x13b6c9,painted)
   }
-  battery.block(0,1.408,-0.133,0.387,0.43,0.032,paper)
+  battery.block(0,1.408,-0.133,0.387,0.43,0.032,paper,painted)
   battery.stamp(plaque('スマホ充電','レンタル','#ffe442','#174070',155,126),0,1.46,-0.113,0.374,0.299)
 }
 

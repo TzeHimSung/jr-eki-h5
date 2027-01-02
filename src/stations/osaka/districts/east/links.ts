@@ -1,12 +1,16 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial, umedaHangingSign } from '../../signage/index.ts'
 import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { foodAlley } from '../south/oishii.ts'
 import {
   oishii,
   linksEdges,
+  linksPlan,
   groundOutline,
   linksRows,
   hotelDoor,
@@ -17,7 +21,7 @@ import {
   hoshi,
 } from './linksLayout.ts'
 import { hotel, shoppingPodium } from './linksTower.ts'
-import { LINKS_2F_CEIL_CUTS } from './linksUpperCore.ts'
+import { LINKS_2F_CEIL_CUTS, LINKS_MID_RAMPS } from './linksUpperCore.ts'
 import { showcases } from '../interiors/showcases.ts'
 import { linksPassage } from './linksPassage.ts'
 import { shelter } from './linksDeck.ts'
@@ -30,14 +34,29 @@ const pi = Math.PI,
   frame = 0x323b42,
   grey = 0x969c99
 const drum = new T.CylinderGeometry(0.5, 0.5, 1, 32)
-const lightStone = new T.MeshStandardMaterial({ emissive: 0x5a5148, roughness: 0.59, side: T.DoubleSide })
+const ownedGeos: T.BufferGeometry[] = []
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
+
+function makeDownCeilingGeo(ring: readonly Point[], holes: readonly (readonly Point[])[]): T.ShapeGeometry {
+  const shape = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, z)))
+  for (const h of holes) {
+    shape.holes.push(new T.Path(h.map(([x, z]) => new T.Vector2(x, z))))
+  }
+  const geo = new T.ShapeGeometry(shape)
+  ownedGeos.push(geo)
+  return geo
+}
 
 function facade(g: T.Group) {
   const b = new Batch(g),
     trim = new Batch(g)
-  const pane = glass.clone()
-  pane.opacity = 0.12
-  pane.side = T.FrontSide
+  const pbr = oscRetailPbr()
+  const jr = jrPbr()
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const { x, y, z, yaw, length: w, open } of linksEdges) {
     const element = (
       u: number,
@@ -55,12 +74,12 @@ function facade(g: T.Group) {
     }
     if (y < 0) {
       if (!open) {
-        element(0, 2.135, 0, w, 4.27, 0.143, 0xd3cbc1)
-        for (const h of [0.117, 1.111, 3.92]) element(0, h, 0, w, 0.147, 0.166, frame, steel)
+        element(0, 2.135, 0, w, 4.27, 0.143, 0xeee7dc, plaster)
+        for (const h of [0.117, 1.111, 3.92]) element(0, h, 0, w, 0.147, 0.166, 0xffffff, pbr.darkCharcoalFrame)
         for (const h of [1.278, 3.79])
-          element(0, h, 0, w, 0.056, 0.167, h < 2 ? 0xb32b2d : 0xffefda, h < 2 ? solid : glow)
+          element(0, h, 0, w, 0.056, 0.167, h < 2 ? 0xb51724 : 0xffefda, h < 2 ? jr.paintedSteel : glow)
         const n = Math.ceil(w / 2.527)
-        for (let i = 0; i < n; i++) element((i / n - 0.5) * w, 2.131, 0, 0.048, 4.257, 0.196, grey, steel)
+        for (let i = 0; i < n; i++) element((i / n - 0.5) * w, 2.131, 0, 0.048, 4.257, 0.196, 0xd8dcde, pbr.brushedAluminum)
         if (w > 14) {
           const b1Sign = umedaFaceMaterial(
             { jp: 'ヨドバシカメラ・LINKS UMEDA', en: 'MULTIMEDIA UMEDA', floor: 'B1' },
@@ -75,7 +94,7 @@ function facade(g: T.Group) {
           }
         }
       } else {
-        element(0, 3.87, 0, w, 0.8, 0.18, frame, steel)
+        element(0, 3.87, 0, w, 0.8, 0.18, 0xffffff, pbr.darkCharcoalFrame)
         element(0, 3.46, 0, w - 0.03, 0.062, 0.226, warm, glow)
         // Two angled B1 openings at x=179.15 & x=184.15 meet at a wall-less open corner (182.1, -120.5).
         const b1Jambs = x > 175 && x < 182 ? [-1] : x > 182 && x < 188 ? [1] : [-1, 1]
@@ -100,7 +119,7 @@ function facade(g: T.Group) {
       continue
     }
     element(0, 5.72, 0, w + 0.19, 0.571, 0.731, metal, steel)
-    element(0, 5.39, 0.111, w + 0.069, 0.116, 0.574, 0x252831)
+    element(0, 5.39, 0.111, w + 0.069, 0.116, 0.574, 0xffffff, pbr.darkCharcoalFrame)
     element(0, 5.36, 0.348, w + 0.053, 0.061, 0.052, warm, glow)
     if (open) {
       // Upper clerestory glazing & mullions (h = 3.58..5.33) aligned to the portal below
@@ -108,17 +127,17 @@ function facade(g: T.Group) {
       const clearW = w - jambW * 2
       const clH = 1.75
       const clMid = 3.58 + clH / 2
-      element(0, clMid, 0, Math.max(0.2, clearW - 0.01), clH - 0.02, 0.026, ARCH_GLASS_COLOR, archGlass())
+      element(0, clMid, 0, Math.max(0.2, clearW - 0.01), clH - 0.02, 0.026, ARCH_GLASS_COLOR, pane)
       for (const s of [-1, 1]) {
-        element(s * (w / 2 - jambW / 2), clMid, 0, jambW, clH, 0.28, 0x26292e, steel)
+        element(s * (w / 2 - jambW / 2), clMid, 0, jambW, clH, 0.28, 0xffffff, pbr.darkCharcoalFrame)
       }
       const clBays = Math.max(2, Math.ceil(clearW / 1.68))
       for (let i = 1; i < clBays; i++) {
         const mu = -clearW / 2 + (clearW * i) / clBays
-        element(mu, clMid, 0, 0.056, clH, 0.14, 0x26292e, steel)
+        element(mu, clMid, 0, 0.056, clH, 0.14, 0xffffff, pbr.darkCharcoalFrame)
       }
-      element(0, 5.29, 0, clearW + 0.02, 0.08, 0.24, 0x26292e, steel)
-      element(0, 3.461, 0, w + 0.18, 0.23, 0.782, frame, steel)
+      element(0, 5.29, 0, clearW + 0.02, 0.08, 0.24, 0xffffff, pbr.darkCharcoalFrame)
+      element(0, 3.461, 0, w + 0.18, 0.23, 0.782, 0xffffff, pbr.darkCharcoalFrame)
       element(0, 3.313, 0, w - 0.12, 0.042, 0.416, white, glow)
       // Skip parked doors/mat on interactive concourseDoors (143, 0/6, -119.48) if ever opened,
       // and on 1F Umeda Exit 4 subway stair mouth (173.3, 0, -119.5) occupied by streetFour().
@@ -146,48 +165,118 @@ function facade(g: T.Group) {
       }
       continue
     }
-    element(0, 2.69, 0, w, 5.43, 0.059, 0x6f94ac, pane)
-    for (const h of [0.12, 3.5, 4.82]) element(0, h, 0, w, 0.147, 0.17, frame, steel)
+    element(0, 2.69, 0, w, 5.43, 0.059, ARCH_GLASS_COLOR, pane)
+    for (const h of [0.12, 3.5, 4.82]) element(0, h, 0, w, 0.147, 0.17, 0xffffff, pbr.darkCharcoalFrame)
     const n = Math.ceil(w / 1.672)
     for (let j = 0; j < n; j++) {
       const u = w * (j / n - 0.5)
-      element(u, 2.711, 0, j % 6 === 0 ? 0.172 : 0.083, 5.423, 0.177, frame, steel)
-      element(u, 2.71, 0.079, 0.037, 5.43, 0.063, grey, steel, trim)
+      element(u, 2.711, 0, j % 6 === 0 ? 0.172 : 0.083, 5.423, 0.177, 0xffffff, pbr.darkCharcoalFrame)
+      element(u, 2.71, 0.079, 0.037, 5.43, 0.063, 0xd8dcde, pbr.brushedAluminum, trim)
       if (j % 6 === 1) element(u + 0.69, 5.15, 0.031, 1.271, 0.034, 0.117, 0xffd798, glow, trim)
     }
   }
-  const outline = new T.Shape(groundOutline.map(([x, z]) => new T.Vector2(x, -z)))
-  for (const cut of LINKS_2F_CEIL_CUTS) {
-    outline.holes.push(new T.Path([...cut].reverse().map(([x, z]) => new T.Vector2(x, -z))))
+
+  // 1F main architectural plaster ceiling at y = 5.36 (FrontSide facing down), cleanly cut around
+  // the 3 indoor 1F->2F escalator wells and the East LINKS Vision atrium opening, plus interlayer collars.
+  const ramps1F = linksPlan.ramps.filter(
+    (r) => r.from.y === 0 && r.to.y === 6 && inRing(groundOutline, (r.from.x + r.to.x) * 0.5, (r.from.z + r.to.z) * 0.5),
+  )
+  const cuts1F: Point[][] = ramps1F.map((r) => {
+    const minX = Math.min(r.from.x, r.to.x) - r.w - 0.3
+    const maxX = Math.max(r.from.x, r.to.x) + r.w + 0.3
+    const minZ = Math.min(r.from.z, r.to.z) - 0.55
+    const maxZ = Math.max(r.from.z, r.to.z) + 0.55
+    return [
+      [minX, minZ],
+      [maxX, minZ],
+      [maxX, maxZ],
+      [minX, maxZ],
+    ]
+  })
+  const visionAtriumCut: Point[] = (
+    [
+      [-5.75, -14.95],
+      [5.75, -14.95],
+      [5.75, 1.45],
+      [-5.75, 1.45],
+    ] as const
+  ).map(([u, v]) => localPoint(visionSite.x, visionSite.z, visionSite.yaw, u, v))
+  b.block(0, 5.36, 0, 1, 1, 1, 0xf4f0e8, plaster, 0, pi / 2, 0, makeDownCeilingGeo(groundOutline, [...cuts1F, visionAtriumCut]))
+
+  // Seal all 3 indoor 1F->2F escalator plenums (5.34..5.98) and the East atrium rim strictly outside cutouts
+  for (const r of ramps1F) {
+    addWellCollar(b, {
+      x0: Math.min(r.from.x, r.to.x) - r.w - 0.3,
+      x1: Math.max(r.from.x, r.to.x) + r.w + 0.3,
+      z0: Math.min(r.from.z, r.to.z) - 0.55,
+      z1: Math.max(r.from.z, r.to.z) + 0.55,
+      yLo: 5.34,
+      yHi: 5.98,
+      wallColor: 0xebe6dc,
+      trimColor: 0x45494e,
+      wallMaterial: plaster,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
   }
-  // Keep 2F flat ceiling slab at y = 11.36: cleanly below all 3F->4F escalator underframes
-  // (minY = 11.451) and strictly above 2F timber slats (top 11.293) and light rails (top 11.284).
-  b.block(0, 11.36, 0, 1, 1, 1, 0xf0ebe7, lightStone, 0, -pi / 2, 0, new T.ShapeGeometry(outline))
-  // Line the 0.64 m slab plenum around each 2F->3F escalator well (11.36..12.00) strictly outside
-  // the cut polygon so the escalator throat never narrows and the plenum stays cleanly sealed.
-  for (const cut of LINKS_2F_CEIL_CUTS) {
-    const cx = cut.reduce((s, p) => s + p[0], 0) / cut.length
-    const cz = cut.reduce((s, p) => s + p[1], 0) / cut.length
-    const thick = 0.06
-    for (let i = 0; i < cut.length; i++) {
-      const [x0, z0] = cut[i]
-      const [x1, z1] = cut[(i + 1) % cut.length]
-      const dx = x1 - x0
-      const dz = z1 - z0
-      const len = Math.hypot(dx, dz)
-      const mx = (x0 + x1) * 0.5
-      const mz = (z0 + z1) * 0.5
-      let ox = -dz / len
-      let oz = dx / len
-      if (ox * (mx - cx) + oz * (mz - cz) < 0) {
-        ox = -ox
-        oz = -oz
-      }
-      const yaw = Math.atan2(-dz, dx)
-      const span = len > 5 ? len + thick * 2 : len - 0.004
-      b.block(mx + ox * (thick * 0.5), 11.68, mz + oz * (thick * 0.5), span, 0.632, thick, 0xe8e2da, lightStone, yaw)
-    }
+  addWellCollar(b, {
+    x0: -5.75,
+    x1: 5.75,
+    z0: -14.95,
+    z1: 1.45,
+    yLo: 5.34,
+    yHi: 5.98,
+    origin: visionSite,
+    wallColor: 0xebe6dc,
+    trimColor: 0x45494e,
+    wallMaterial: plaster,
+    trimMaterial: pbr.darkCharcoalFrame,
+  })
+
+  // Seal the two B1->1F Yodobashi/LINKS escalator plenums (-1.72..-0.02) aligned to B1 soffits.json holes
+  for (const [x0, x1, z0, z1] of [
+    [111.15, 116.85, -202.84, -188.15],
+    [182.87, 187.13, -181.14, -168.25],
+  ] as const) {
+    addWellCollar(b, {
+      x0,
+      x1,
+      z0,
+      z1,
+      yLo: -1.72,
+      yHi: -0.02,
+      outset: 0.03,
+      wallColor: 0xeae5dc,
+      trimColor: 0x45494e,
+      wallMaterial: plaster,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
   }
+
+  // Keep 2F flat ceiling slab at y = 11.36 (FrontSide facing down): cleanly below all 3F->4F escalator
+  // underframes (minY = 11.451) and strictly above 2F timber slats (top 11.293) and light rails (top 11.284).
+  b.block(0, 11.36, 0, 1, 1, 1, 0xf4f0e8, plaster, 0, pi / 2, 0, makeDownCeilingGeo(groundOutline, LINKS_2F_CEIL_CUTS))
+
+  // Seal the 0.64 m slab plenum around each 2F->3F escalator well (11.34..11.98) strictly outside
+  // the cut polygon with pure-Batch FrontSide well collars (zero corner overlap).
+  for (const r of LINKS_MID_RAMPS.filter((spec) => spec.fromY === 6)) {
+    const dx = r.x1 - r.x0
+    const dz = r.z1 - r.z0
+    const len = Math.hypot(dx, dz)
+    addWellCollar(b, {
+      x0: -(len * 0.5 + 0.55),
+      x1: len * 0.5 + 0.55,
+      z0: -(r.w + 0.3),
+      z1: r.w + 0.3,
+      yLo: 11.34,
+      yHi: 11.98,
+      origin: { x: (r.x0 + r.x1) * 0.5, z: (r.z0 + r.z1) * 0.5, yaw: Math.atan2(-dz, dx) },
+      wallColor: 0xebe6dc,
+      trimColor: 0x45494e,
+      wallMaterial: plaster,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
+  }
+
   const in2FCeilCut = (x: number, z: number) => {
     for (const dx of [-1.8, 0, 1.8]) {
       for (const dz of [-1.6, 0, 1.6]) {
@@ -200,12 +289,13 @@ function facade(g: T.Group) {
   for (const y of [0, 6])
     for (let j = 0; j < 28; j++) {
       const x = 86.23 + j * 3.2
-      b.block(x, 5.138 + y, -126.41, 0.074, 0.053, 12.46, 0xffe9cd, glow)
+      // Keep south perimeter light bars cleanly south of electronics.ts ceiling beams (z <= -125.6)
+      b.block(x, 5.138 + y, -122.8, 0.074, 0.053, 5.0, 0xffe9cd, glow)
       for (let k = -1; k <= 1; k++) {
         const z = -183.61 - k * 2.72 + (x - 139) * 0.124
         if (x > 109 && x < 125 && y === 0) continue
         if (y === 6 && in2FCeilCut(x, z)) continue
-        b.block(x, y + 5.23, z, 3.197, 0.126, 2.683, k === 0 ? 0xc3ae8f : 0xb59d86, lightStone, -0.124)
+        b.block(x, y + 5.23, z, 3.197, 0.126, 2.683, k === 0 ? 0xffffff : 0xefe2d0, pbr.warmOak, -0.124)
         b.block(x, y + 5.14, z - 1.29, 3.197, 0.058, 0.076, warm, glow, -0.124)
       }
     }
@@ -225,10 +315,10 @@ function facade(g: T.Group) {
     }
     // Split facade around the 4.40 m open RESPIRE hotel entrance passage (u ∈ [-2.2, +2.2])
     // with 3.37 m clear headroom under the lintel transom and non-coplanar joint depths.
-    for (const s of [-1, 1]) door(s * 4.115, 2.693, 0, 3.83, 5.386, 0.219, 0x312720, steel)
-    door(0, 4.38, 0, 4.42, 2.02, 0.211, 0x312720, steel)
-    for (const s of [-1, 1]) door(s * 2.26, 1.685, 0.145, 0.08, 3.37, 0.06, 0xc5ba9b, steel)
-    door(0, 3.41, 0.145, 4.6, 0.07, 0.06, 0xc5ba9b, steel)
+    for (const s of [-1, 1]) door(s * 4.115, 2.693, 0, 3.83, 5.386, 0.219, 0xffffff, pbr.darkCharcoalFrame)
+    door(0, 4.38, 0, 4.42, 2.02, 0.211, 0xffffff, pbr.darkCharcoalFrame)
+    for (const s of [-1, 1]) door(s * 2.26, 1.685, 0.145, 0.08, 3.37, 0.06, 0xffffff, pbr.brushedBronze)
+    door(0, 3.41, 0.145, 4.6, 0.07, 0.06, 0xffffff, pbr.brushedBronze)
     drawPortalThreshold(b, {
       x: hotelDoor.x,
       y,
@@ -247,8 +337,8 @@ function facade(g: T.Group) {
     })
     for (let j = 3; j <= 6; j++)
       for (const d of [-1, 1]) {
-        door(d * (j * 0.801 + 0.243), 1.79, 0.167, 0.032, 3.57, 0.146, 0xc09764, steel)
-        door(d * (j * 0.801 + 0.243), 1.79, -0.155, 0.032, 3.57, 0.076, 0xc09764, steel)
+        door(d * (j * 0.801 + 0.243), 1.79, 0.167, 0.032, 3.57, 0.146, 0xffffff, pbr.warmOak)
+        door(d * (j * 0.801 + 0.243), 1.79, -0.155, 0.032, 3.57, 0.076, 0xffffff, pbr.warmOak)
       }
     door(0, 3.62, 0.2, 11.7, 0.08, 0.18, 0xffdf97, glow)
     const [x, z] = localPoint(hotelDoor.x, hotelDoor.z, hotelDoor.yaw, 0, 0.142)
@@ -410,24 +500,26 @@ function displays(g: T.Group) {
     if (i < 2) b.block(x, -1.34, z, 1.19, 0.059, 1.2, 0xecdcbf, glow, yaw)
     contact(b, x, -6, z, 2.91, 2.91)
   }
+  const pbr = oscRetailPbr()
+  const atriumGlass = archGlass()
   for (const d of [-1, 1]) {
     const [x, z] = at(5.56 * d, -6.09)
-    b.block(x, -0.793, z, 0.163, 1.712, 14.92, 0x646361, steel, yaw)
-    b.block(x, 0.541, z, 0.051, 1.049, 14.92, 0xa2bccd, glass, yaw)
-    b.block(x, 1.11, z, 0.123, 0.117, 14.93, grey, steel, yaw)
+    b.block(x, -0.793, z, 0.163, 1.712, 14.92, 0xffffff, pbr.darkCharcoalFrame, yaw)
+    b.block(x, 0.541, z, 0.051, 1.049, 14.92, ARCH_GLASS_COLOR, atriumGlass, yaw)
+    b.block(x, 1.11, z, 0.123, 0.117, 14.93, 0xffffff, pbr.brushedAluminum, yaw)
     b.block(x, -0.096, z, 0.19, 0.052, 14.92, warm, glow, yaw)
     for (let k = 0; k <= 10; k++) {
       const [A, C] = at(5.56 * d, -13.55 + k * 1.492)
-      b.block(A, 0.539, C, 0.101, 1.117, 0.051, metal, steel, yaw)
+      b.block(A, 0.539, C, 0.101, 1.117, 0.051, 0xffffff, pbr.darkCharcoalFrame, yaw)
     }
   }
   const [a, c] = at(0, 1.37)
-  b.block(a, -0.781, c, 11.28, 1.694, 0.162, frame, steel, yaw)
-  b.block(a, 0.546, c, 11.28, 1.117, 0.046, 0xa4c0cd, glass, yaw)
-  b.block(a, 1.111, c, 11.33, 0.107, 0.127, grey, steel, yaw)
+  b.block(a, -0.781, c, 11.28, 1.694, 0.162, 0xffffff, pbr.darkCharcoalFrame, yaw)
+  b.block(a, 0.546, c, 11.28, 1.117, 0.046, ARCH_GLASS_COLOR, atriumGlass, yaw)
+  b.block(a, 1.111, c, 11.33, 0.107, 0.127, 0xffffff, pbr.brushedAluminum, yaw)
   for (let k = -4; k <= 4; k++) {
     const [x, z] = at(k * 1.239, 1.37)
-    b.block(x, 0.54, z, 0.084, 1.08, 0.101, grey, steel, yaw)
+    b.block(x, 0.54, z, 0.084, 1.08, 0.101, 0xffffff, pbr.brushedAluminum, yaw)
   }
   const { x, z } = roundScreen
   const r = 6 / (2 * pi)

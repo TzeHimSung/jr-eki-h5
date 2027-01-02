@@ -1,21 +1,39 @@
 import * as T from 'three'
-import { Batch, canvas, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, random, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
+import { arcade } from '../east/eastLayout.ts'
 import { glazedStrip, roof, wallRuns } from '../interiors/office.ts'
-import { HANKYU_13F_ROOFTOP_DECK_WORLD, HANKYU_2F_CEIL_CUTS_WORLD } from './hankyuMidCore.ts'
+import { department } from './flagshipLayout.ts'
+import { HANKYU_13F_ROOFTOP_DECK_WORLD } from './hankyuMidCore.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 
 const pale = 0xe2ddcf,
   terracotta = 0x9b6852,
   bronze = 0x634334,
   brown = 0x513930
-const fired = new T.MeshStandardMaterial({ emissive: 0x331e19, roughness: 0.74, side: T.DoubleSide })
-const tile = new T.MeshStandardMaterial({ emissive: 0x383731, roughness: 0.56, side: T.DoubleSide })
+const fired = new T.MeshStandardMaterial({ emissive: 0x331e19, roughness: 0.74, side: T.FrontSide })
+const tile = new T.MeshStandardMaterial({ emissive: 0x383731, roughness: 0.56, side: T.FrontSide })
 const glazing = new T.MeshStandardMaterial({
   emissive: 0x1f282b,
   roughness: 0.31,
   metalness: 0.43,
-  side: T.DoubleSide,
+  side: T.FrontSide,
 })
+
+const ownedGeos: T.BufferGeometry[] = []
+function trackGeo<G extends T.BufferGeometry>(geo: G): G {
+  ownedGeos.push(geo)
+  return geo
+}
+onResetArt(() => {
+  for (const geo of ownedGeos) geo.dispose()
+  ownedGeos.length = 0
+})
+
+function ensureWinding(pts: T.Vector2[], wantCW: boolean): T.Vector2[] {
+  return T.ShapeUtils.isClockWise(pts) === wantCW ? pts : [...pts].reverse()
+}
 
 // The two PLATEAU volumes meet above the concourse. Retain their upper
 // plant and roof levels, but build the public base as one continuous skin.
@@ -78,12 +96,13 @@ export function flagshipTower(parent: T.Group) {
   const inset = glazedStrip(1127, 0x223139, false, 3, 14)
   const title = lettering(false),
     crest = lettering(true)
-  const sootShape = new T.Shape(podium.map(([x, z]) => new T.Vector2(x, -z)))
-  for (const cut of HANKYU_2F_CEIL_CUTS_WORLD) {
-    sootShape.holes.push(new T.Path(cut.map(([x, z]) => new T.Vector2(x, -z))))
-  }
-  const soot = new T.ShapeGeometry(sootShape)
-  b.block(0, 11.457, 0, 1, 1, 1, 0xe8e1d2, tile, 0, -Math.PI / 2, 0, soot)
+  // Exterior podium overhang soffit ring (podium \ department): strictly outside 2F interior
+  // (eliminating the duplicate 2F interior ceiling sandwich) and strictly FrontSide downward-facing.
+  const deptWorld = department.map(([u, v]) => localPoint(arcade.x, arcade.z, arcade.yaw, u, v))
+  const sootShape = new T.Shape(ensureWinding(podium.map(([x, z]) => new T.Vector2(x, z)), false))
+  sootShape.holes.push(new T.Path(ensureWinding(deptWorld.map(([x, z]) => new T.Vector2(x, z)), true)))
+  const soot = trackGeo(new T.ShapeGeometry(sootShape))
+  b.block(0, 11.457, 0, 1, 1, 1, 0xf2ebe0, archPlasterMat(), 0, Math.PI / 2, 0, soot)
   wallRuns(podium, (x, z, yaw, w, i) => {
     const at = (u: number, v: number) => localPoint(x, z, yaw, u, v)
     const part = (
@@ -163,9 +182,12 @@ export function flagshipTower(parent: T.Group) {
       b.wall(U, 13.32, V, 10.39, 2.373, yaw, title)
     }
   })
-  const podiumRoofShape = new T.Shape(podium.map(([x, z]) => new T.Vector2(x, -z)))
-  podiumRoofShape.holes.push(new T.Path(HANKYU_13F_ROOFTOP_DECK_WORLD.map(([x, z]) => new T.Vector2(x, -z))))
-  b.block(0, 64.22, 0, 1, 1, 1, 0x635955, solid, 0, -Math.PI / 2, 0, new T.ShapeGeometry(podiumRoofShape))
+  const podiumRoofShape = new T.Shape(ensureWinding(podium.map(([x, z]) => new T.Vector2(x, -z)), false))
+  podiumRoofShape.holes.push(
+    new T.Path(ensureWinding(HANKYU_13F_ROOFTOP_DECK_WORLD.map(([x, z]) => new T.Vector2(x, -z)), true)),
+  )
+  const podiumRoofGeo = trackGeo(new T.ShapeGeometry(podiumRoofShape))
+  b.block(0, 64.22, 0, 1, 1, 1, 0xb8b0aa, jrPbr().flamedGranite, 0, -Math.PI / 2, 0, podiumRoofGeo)
   // The tall, cool white tower has closely spaced upright surrounds,
   // deliberately distinct from the deep horizontal department-store bands.
   const high = glazedStrip(8716, 0x18232d, false, 25, 20)

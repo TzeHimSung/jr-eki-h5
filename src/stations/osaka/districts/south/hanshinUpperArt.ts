@@ -4,6 +4,8 @@ import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import type { Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -302,17 +304,34 @@ function build8F(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // ART GALLERY crisp pale-stone gallery floor zone (y + 0.032 -> disjoint!)
   main.block(140.4, Y + 0.032, 279.0, 9.8, 0.004, 24.0, 0xf2eee6, pbr.champagneLimestone)
 
-  // Flat warm-white ceiling with 8F->9F escalator ceiling cutouts
+  // Flat warm-white ceiling with 8F->9F escalator ceiling cutouts + oak/bronze plenum collars
   const c8Holes = HANSHIN_UPPER_WELLS.f8CeilHoles.map((h) => boxToRing(h, 0.04))
   main.block(0, ceilY, 0, 1, 1, 1, 0xf6f2ea, pbr.matteWhiteCeiling, 0, halfPi, 0, makeDownShape(HANSHIN_8F_OUTLINE, c8Holes, 4.0))
+  for (const h of HANSHIN_UPPER_WELLS.f8CeilHoles) {
+    addWellCollar(main, {
+      x0: h.x0 - 0.04,
+      x1: h.x1 + 0.04,
+      z0: h.z0 - 0.04,
+      z1: h.z1 + 0.04,
+      yLo: ceilY - 0.02,
+      yHi: HANSHIN_9F_Y + 0.022,
+      thickness: 0.09,
+      outset: 0.02,
+      wallColor: 0xe6d6bc,
+      trimColor: 0x9f815c,
+      wallMaterial: pbr.warmOak,
+      trimMaterial: pbr.brushedBronze,
+    })
+  }
 
   // Track-light rails & crisp white cylindrical track spotlights across 8F Event Hall (strictly clipped to outline!)
+  const plaster = archPlasterMat()
   for (let x = 44; x <= 128; x += 6.5) {
     const runs = clipAxisRuns(HANSHIN_8F_OUTLINE, HANSHIN_UPPER_WELLS.f8CeilHoles, x, 'z', 190, 235, 1.0)
     for (const [z0, z1] of runs) {
       detail.block(x, ceilY - 0.055, (z0 + z1) * 0.5, 0.06, 0.045, z1 - z0, 0xeae6de, steel)
       for (let z = z0 + 1.0; z <= z1 - 0.8; z += 4.2) {
-        detail.block(x + 0.14, ceilY - 0.14, z, 0.11, 0.16, 0.11, 0xf2efe8, solid, 0, 0.22, 0, cylGeo)
+        detail.block(x + 0.14, ceilY - 0.14, z, 0.11, 0.16, 0.11, 0xf2efe8, plaster, 0, 0.22, 0, cylGeo)
         detail.block(x + 0.14, ceilY - 0.22, z + 0.02, 0.08, 0.022, 0.08, 0xfff3d8, glow, 0, 0, 0, cylGeo)
       }
     }
@@ -324,7 +343,7 @@ function build8F(scene: T.Scene, pbr: OscRetailPbrPalette) {
       const mx = (x0 + x1) * 0.5
       detail.block(mx, ceilY - 0.055, z, x1 - x0, 0.045, 0.06, 0xe8e4dc, steel)
       for (let sx = x0 + 1.8; sx <= x1 - 1.8; sx += 3.8) {
-        detail.block(sx, ceilY - 0.14, z, 0.11, 0.15, 0.11, 0xf2efe8, solid, 0, 0, 0, cylGeo)
+        detail.block(sx, ceilY - 0.14, z, 0.11, 0.15, 0.11, 0xf2efe8, plaster, 0, 0, 0, cylGeo)
         detail.block(sx, ceilY - 0.215, z, 0.08, 0.022, 0.08, 0xffebd0, glow, 0, 0, 0, cylGeo)
       }
     }
@@ -359,7 +378,7 @@ function build8F(scene: T.Scene, pbr: OscRetailPbrPalette) {
         detail.block(px, Y + 1.24, isl.z + sd * (isl.d * 0.36), 0.04, 0.66, 0.04, 0xcfd4d8, steel)
       }
     }
-    detail.block(isl.x, Y + 1.32, isl.z, isl.w - 0.16, 0.035, isl.d * 0.72, 0xf7f5ef, solid)
+    detail.block(isl.x, Y + 1.32, isl.z, isl.w - 0.16, 0.035, isl.d * 0.72, 0xf7f5ef, pbr.matteWhiteCeiling)
     // Assorted winter fair & gift boxes stocked neatly on shelves
     const cols = Math.min(10, Math.floor(isl.w / 1.1))
     for (let c = 0; c < cols; c++) {
@@ -439,9 +458,9 @@ function build8F(scene: T.Scene, pbr: OscRetailPbrPalette) {
     z0: 185,
     z1: 320,
     pad: 72,
-    dy: 4.5,
+    dy: 6.8,
     detailPad: 48,
-    detailDy: 3.6,
+    detailDy: 4.5,
   }).attach(mainGroup, detailGroup)
 }
 
@@ -842,6 +861,8 @@ function build9F(scene: T.Scene, pbr: OscRetailPbrPalette, flora: ReturnType<typ
   }
 
   // 9. Food Hall Communal Dining Tables + Starbucks Tables + Cushioned Chairs
+  const chairFabric = archPlasterMat()
+  const stoolLeather = jrPbr().matteRubber
   for (const tb of HANSHIN_9F_TABLES) {
     const topMat = tb.kind === 'sbuxTable' ? pbr.walnut : pbr.warmOak
     const topTint = tb.kind === 'sbuxTable' ? 0xb59578 : 0xf2e6d0
@@ -859,9 +880,9 @@ function build9F(scene: T.Scene, pbr: OscRetailPbrPalette, flora: ReturnType<typ
         const seatV = side * (tb.d * 0.5 + 0.15)
         const [cx, cz] = localPoint(tb.x, tb.z, tb.yaw, ux, seatV)
         const cyaw = tb.yaw + (side > 0 ? pi : 0)
-        main.block(cx, Y + 0.45, cz, 0.46, 0.055, 0.44, tb.kind === 'sbuxTable' ? 0x5c4636 : 0x767c82, solid, cyaw)
+        main.block(cx, Y + 0.45, cz, 0.46, 0.055, 0.44, tb.kind === 'sbuxTable' ? 0x6b5240 : 0x868c92, chairFabric, cyaw)
         const [bx, bz] = localPoint(cx, cz, cyaw, 0, -0.2)
-        main.block(bx, Y + 0.69, bz, 0.46, 0.42, 0.05, tb.kind === 'sbuxTable' ? 0x5c4636 : 0x767c82, solid, cyaw)
+        main.block(bx, Y + 0.69, bz, 0.46, 0.42, 0.05, tb.kind === 'sbuxTable' ? 0x6b5240 : 0x868c92, chairFabric, cyaw)
         for (const lx of [-0.18, 0.18]) {
           for (const lz of [-0.17, 0.17]) {
             const [fx, fz] = localPoint(cx, cz, cyaw, lx, lz)
@@ -887,7 +908,7 @@ function build9F(scene: T.Scene, pbr: OscRetailPbrPalette, flora: ReturnType<typ
       const [sx, sz] = localPoint(bar.x, bar.z, bar.yaw, u, -(bar.d * 0.5 - 0.18))
       detail.block(sx, Y + 0.045, sz, 0.36, 0.03, 0.36, 0xc2c7cc, steel, 0, 0, 0, cylGeo)
       detail.block(sx, Y + 0.29, sz, 0.055, 0.48, 0.055, 0xc2c7cc, steel, 0, 0, 0, cylGeo)
-      main.block(sx, Y + 0.55, sz, 0.38, 0.075, 0.38, isBotani ? 0x222326 : 0x5c4a3a, solid, 0, 0, 0, cylGeo)
+      main.block(sx, Y + 0.55, sz, 0.38, 0.075, 0.38, isBotani ? 0x3b3e44 : 0x765f4c, stoolLeather, 0, 0, 0, cylGeo)
     }
   }
 
@@ -905,7 +926,7 @@ function build9F(scene: T.Scene, pbr: OscRetailPbrPalette, flora: ReturnType<typ
     z0: 185,
     z1: 286,
     pad: 76,
-    dy: 6.2,
+    dy: 6.8,
     detailPad: 52,
     detailDy: 5.2,
   }).attach(mainGroup, detailGroup)
@@ -1053,6 +1074,142 @@ function build9fVenue(
     const [rx, rz] = localPoint(fx, fz, rot, 0, 0.14)
     detail.block(rx, Y + 2.56, rz, 2.05, 0.045, 0.045, 0x3b2c20, pbr.walnut, rot)
   }
+}
+
+// ============================================================================
+// 2B. Iconic 9F -> 11F 6.80 m Full-Height Escalator Canyon Well (y = 38.20..45.00)
+//     Dark-charcoal architectural metal shaft + diagonal warm-white backlit
+//     light channels parallel to the escalator incline (0 walkway intrusion,
+//     always visible from 9F, throughout the 9F->11F ride, and from 11F).
+// ============================================================================
+
+function build9fTo11fCanyon(scene: T.Scene, pbr: OscRetailPbrPalette) {
+  const canyonGroup = new T.Group()
+  canyonGroup.name = 'Hanshin 9F-11F Escalator Canyon Well'
+  scene.add(canyonGroup)
+
+  const b = new Batch(canyonGroup)
+  const f9Hole = HANSHIN_UPPER_WELLS.f9CeilHoles[0]
+  const f11Hole = HANSHIN_UPPER_WELLS.f11FloorHoles[0]
+  const yLo = HANSHIN_CEIL_SPECS.F9.ceilY // 38.20
+  const yHi = HANSHIN_11F_Y // 45.00
+
+  // Outer dark-charcoal metal canyon shaft wrapping strictly outside 9F ceiling cutout
+  const cx0 = f9Hole.x0 - 0.04 // 123.86
+  const cx1 = f9Hole.x1 + 0.04 // 127.14
+  const cz0 = f9Hole.z0 - 0.04 // 244.16
+  const cz1 = f9Hole.z1 + 0.04 // 270.04
+  addWellCollar(b, {
+    x0: cx0,
+    x1: cx1,
+    z0: cz0,
+    z1: cz1,
+    yLo: yLo - 0.02,
+    yHi: yHi + 0.005,
+    thickness: 0.12,
+    outset: 0.02,
+    wallColor: 0x262a31,
+    trimColor: 0xb6bcc4,
+    wallMaterial: pbr.darkCharcoalFrame,
+    trimMaterial: steel,
+  })
+
+  // Horizontal dark-charcoal top soffit closure bridging the wider 9F canyon shaft
+  // [123.84..127.16] x [244.14..270.06] cleanly to the 11F floor cutout [124.45..126.55] x [245.0..269.0]
+  const inX0 = cx0 - 0.02 // 123.84
+  const inX1 = cx1 + 0.02 // 127.16
+  const inZ0 = cz0 - 0.02 // 244.14
+  const inZ1 = cz1 + 0.02 // 270.06
+  const fullW = inX1 - inX0
+  const midX = (inX0 + inX1) * 0.5
+  const soffitY = yHi - 0.06
+  const soffitH = 0.11
+  const northD = f11Hole.z0 - 0.02 - inZ0
+  const southD = inZ1 - (f11Hole.z1 + 0.02)
+  const midLen = f11Hole.z1 - f11Hole.z0 + 0.02
+  const midZ = (f11Hole.z0 + f11Hole.z1) * 0.5
+  const westW = f11Hole.x0 - 0.02 - inX0
+  const eastW = inX1 - (f11Hole.x1 + 0.02)
+  b.block(midX, soffitY, inZ0 + northD * 0.5, fullW, soffitH, northD, 0x22262c, pbr.darkCharcoalFrame)
+  b.block(midX, soffitY, inZ1 - southD * 0.5, fullW, soffitH, southD, 0x22262c, pbr.darkCharcoalFrame)
+  b.block(inX0 + westW * 0.5, soffitY, midZ, westW, soffitH, midLen, 0x22262c, pbr.darkCharcoalFrame)
+  b.block(inX1 - eastW * 0.5, soffitY, midZ, eastW, soffitH, midLen, 0x22262c, pbr.darkCharcoalFrame)
+
+  // Crisp metallic 11F well rim strictly outside f11Hole (zero walkway intrusion)
+  addWellCollar(b, {
+    x0: f11Hole.x0,
+    x1: f11Hole.x1,
+    z0: f11Hole.z0,
+    z1: f11Hole.z1,
+    yLo: yHi - 0.13,
+    yHi: yHi + 0.025,
+    thickness: 0.045,
+    outset: 0.02,
+    wallColor: 0x383e46,
+    wallMaterial: pbr.darkCharcoalFrame,
+    trim: false,
+  })
+
+  // Rhythmic matte-charcoal vertical seam fins along both canyon sidewalls
+  const spanY = yHi - yLo - 0.28
+  const midY = (yLo + yHi) * 0.5
+  for (let z = 245.5; z <= 268.6; z += 2.6) {
+    for (const sx of [inX0 + 0.032, inX1 - 0.032]) {
+      b.block(sx, midY, z, 0.038, spanY, 0.055, 0x1d2026, steel)
+    }
+  }
+
+  // Iconic diagonal warm-white backlit light channels parallel to the 9F->11F escalator slope (dy/dz = 0.5)
+  const slope = 12 / 24
+  const pitch = Math.atan2(12, 24)
+  const cosP = Math.cos(pitch)
+  const sinP = Math.sin(pitch)
+  const clipZ0 = inZ0 + 0.32
+  const clipZ1 = inZ1 - 0.32
+  const clipY0 = yLo + 0.24
+  const clipY1 = yHi - 0.26
+
+  for (const yBase of [34.2, 35.9, 37.6, 39.3, 41.0, 42.7]) {
+    const zStart = Math.max(clipZ0, 245 + (clipY0 - yBase) / slope)
+    const zEnd = Math.min(clipZ1, 245 + (clipY1 - yBase) / slope)
+    if (zEnd - zStart < 0.7) continue
+    const zMid = (zStart + zEnd) * 0.5
+    const yMid = yBase + slope * (zMid - 245)
+    const diagLen = Math.hypot(zEnd - zStart, slope * (zEnd - zStart))
+    for (const side of [-1, 1] as const) {
+      const wx = side < 0 ? inX0 + 0.072 : inX1 - 0.072
+      // Warm-white linear backlit strip recessed cleanly inside sidewall cove
+      b.block(wx, yMid, zMid, 0.022, 0.11, diagLen, 0xfff1d6, glow, 0, -pitch, 0)
+      // Slim brushed-aluminum top & bottom light-trough reflector lips (0.51 m clear of escalator!)
+      for (const sOff of [-0.072, 0.072] as const) {
+        b.block(
+          wx,
+          yMid + sOff * cosP,
+          zMid - sOff * sinP,
+          0.036,
+          0.026,
+          diagLen,
+          0xbac0c8,
+          steel,
+          0,
+          -pitch,
+          0,
+        )
+      }
+    }
+  }
+
+  // Horizontal warm-white perimeter reveal strips at canyon entrance (9F ceil) & exit (11F soffit)
+  for (const sx of [inX0 + 0.068, inX1 - 0.068]) {
+    b.block(sx, yLo + 0.09, (clipZ0 + clipZ1) * 0.5, 0.024, 0.036, clipZ1 - clipZ0, 0xffecc8, glow)
+    b.block(sx, yHi - 0.17, (clipZ0 + clipZ1) * 0.5, 0.024, 0.036, clipZ1 - clipZ0, 0xffecc8, glow)
+  }
+
+  b.finish(125)
+  return visibleNear(
+    canyonGroup,
+    (p) => p.y >= 29 && p.y <= 49 && p.x >= 70 && p.x <= 185 && p.z >= 190 && p.z <= 315,
+  )
 }
 
 // ============================================================================
@@ -1655,12 +1812,14 @@ export function hanshinUpperArt(scene: T.Scene): (p: Pos) => void {
   const flora = greeneryKit(scene)
   const tick8F = build8F(scene, pbr)
   const tick9F = build9F(scene, pbr, flora)
+  const tickCanyon = build9fTo11fCanyon(scene, pbr)
   const tick11F = build11F(scene, pbr)
   const tick12F = build12FRoof(scene, pbr, flora)
 
   return (p: Pos) => {
     tick8F(p)
     tick9F(p)
+    tickCanyon(p)
     tick11F(p)
     tick12F(p)
   }

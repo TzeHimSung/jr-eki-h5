@@ -3,6 +3,8 @@ import { Batch, canvas, glow, label, onResetArt, random, steel, warm } from '../
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { rampPoint, type Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { addWellCollar } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import {
   drawOscFascia,
   OSC_PALETTE,
@@ -477,13 +479,7 @@ function buildEscalatorWellArchitecture(
   if (!ramp) return
 
   const angle = Math.atan2(ramp.dx, ramp.dz)
-  const t = 0.12
-  const yLo = lowerCeilY - 0.02
-  const yHi = upperFloorY - 0.02
-  const apronH = Math.max(0.18, yHi - yLo)
-  const yMid = (yLo + yHi) / 2
-  const spanU = ramp.length + t * 2
-  const spanV = ramp.w * 2 + t * 2
+  const well = escalatorWellBox(e, 0)
 
   const place = (
     target: Batch,
@@ -500,15 +496,19 @@ function buildEscalatorWellArchitecture(
     target.block(p.x, y, p.z, wV, hY, dU, col, mat, angle)
   }
 
-  // Opaque champagne-limestone well apron sealing plenum between lower ceiling & upper slab
-  // (placed in lowerBatch so players on the lower floor always see the complete well collar)
+  // Full dynamic champagne-limestone well collar sealing plenum cleanly between lowerCeilY & upperFloorY
+  addWellCollar(lowerBatch, {
+    ...well,
+    yLo: lowerCeilY - 0.02,
+    yHi: upperFloorY - 0.005,
+    thickness: 0.11,
+    wallColor: 0xf2ece1,
+    wallMaterial: pbr.champagneLimestone,
+    trimColor: 0x9f815c,
+    trimMaterial: pbr.brushedBronze,
+  })
   for (const s of [-1, 1]) {
-    place(lowerBatch, ramp.length / 2, yMid, s * (ramp.w + t / 2), t, apronH, spanU, 0xf2ece1, pbr.champagneLimestone)
-    place(lowerBatch, ramp.length / 2, yLo + 0.025, s * (ramp.w + t + 0.07), 0.16, 0.05, spanU + 0.24, 0xffffff, pbr.brushedBronze)
-    place(lowerBatch, ramp.length / 2, yLo + 0.09, s * (ramp.w - 0.01), 0.025, 0.035, ramp.length - 0.3, warm, glow)
-  }
-  for (const u of [-t / 2, ramp.length + t / 2]) {
-    place(lowerBatch, u, yMid, 0, spanV, apronH, t, 0xf2ece1, pbr.champagneLimestone)
+    place(lowerBatch, ramp.length / 2, lowerCeilY + 0.06, s * (ramp.w + 0.015), 0.025, 0.03, ramp.length - 0.3, warm, glow)
   }
 
   // Upper floor (y = upperFloorY) sleek glass balustrade guard around the well opening
@@ -517,7 +517,7 @@ function buildEscalatorWellArchitecture(
   for (const s of [-1, 1]) {
     const v = s * (ramp.w + 0.06)
     place(upperBatch, ramp.length / 2, upperFloorY + 0.09, v, 0.11, 0.18, ramp.length + 0.14, 0xffffff, pbr.brushedAluminum)
-    place(upperBatch, ramp.length / 2, upperFloorY + 0.56, v, 0.036, 0.8, ramp.length - 0.08, 0xb8d6e0, pbr.clearGlass)
+    place(upperBatch, ramp.length / 2, upperFloorY + 0.56, v, 0.036, 0.8, ramp.length - 0.08, ARCH_GLASS_COLOR, pbr.clearGlass)
     place(upperBatch, ramp.length / 2, upperFloorY + guardH, v, 0.082, 0.055, ramp.length + 0.16, 0xffffff, pbr.brushedBronze)
     const posts = Math.max(4, Math.round(ramp.length / 1.6))
     for (let i = 0; i <= posts; i++) {
@@ -526,7 +526,7 @@ function buildEscalatorWellArchitecture(
   }
   // Back drop-guard at u = -0.06 (closed end of well on upper floor)
   place(upperBatch, -0.06, upperFloorY + 0.09, 0, ramp.w * 2 + 0.24, 0.18, 0.11, 0xffffff, pbr.brushedAluminum)
-  place(upperBatch, -0.06, upperFloorY + 0.56, 0, ramp.w * 2 + 0.1, 0.8, 0.036, 0xb8d6e0, pbr.clearGlass)
+  place(upperBatch, -0.06, upperFloorY + 0.56, 0, ramp.w * 2 + 0.1, 0.8, 0.036, ARCH_GLASS_COLOR, pbr.clearGlass)
   place(upperBatch, -0.06, upperFloorY + guardH, 0, ramp.w * 2 + 0.26, 0.055, 0.082, 0xffffff, pbr.brushedBronze)
 
   // High-visibility yellow safety comb approach strips at both lower & upper landings
@@ -767,7 +767,7 @@ function buildStandardShop(
         isZ ? vw : 0.024,
         winH,
         isZ ? 0.024 : vw,
-        0xb4d0da,
+        ARCH_GLASS_COLOR,
         pbr.clearGlass,
       )
 
@@ -896,7 +896,7 @@ function buildPerimeterWallsAndOverlooks(main: Batch, y: LucuaEastFloorY) {
     const cz = (z0 + z1) / 2
     if (glazed) {
       main.block(x, y + 0.52, cz, 0.12, 1.04, len, 0xf2ece0, pbr.champagneLimestone)
-      main.block(x, y + 1.04 + (h - 1.24) / 2, cz, 0.04, h - 1.24, len, 0xa8cad8, pbr.clearGlass)
+      main.block(x, y + 1.04 + (h - 1.24) / 2, cz, 0.04, h - 1.24, len, ARCH_GLASS_COLOR, pbr.clearGlass)
       main.block(x, ceilY - 0.1, cz, 0.14, 0.2, len, 0xffffff, pbr.brushedBronze)
       const bays = Math.max(1, Math.round(len / 2.2))
       for (let i = 0; i <= bays; i++) {
@@ -913,7 +913,7 @@ function buildPerimeterWallsAndOverlooks(main: Batch, y: LucuaEastFloorY) {
     const cx = (x0 + x1) / 2
     if (glazed) {
       main.block(cx, y + 0.45, z, len, 0.9, 0.12, 0xf2ece0, pbr.champagneLimestone)
-      main.block(cx, y + 0.9 + (h - 1.1) / 2, z, len, h - 1.1, 0.04, 0xa8cad8, pbr.clearGlass)
+      main.block(cx, y + 0.9 + (h - 1.1) / 2, z, len, h - 1.1, 0.04, ARCH_GLASS_COLOR, pbr.clearGlass)
       main.block(cx, ceilY - 0.1, z, len, 0.2, 0.14, 0xffffff, pbr.brushedBronze)
       const bays = Math.max(1, Math.round(len / 2.4))
       for (let i = 0; i <= bays; i++) {
@@ -1918,7 +1918,7 @@ export function lucuaEastMidArt(scene: T.Scene): (p: Pos) => void {
       z0: -103.5,
       z1: -59.5,
       pad: 65,
-      dy: 4.8,
+      dy: 6.5,
       detailPad: 45,
       detailDy: 3.6,
     }).attach(floor2.mainGroup, floor2.detailGroup),

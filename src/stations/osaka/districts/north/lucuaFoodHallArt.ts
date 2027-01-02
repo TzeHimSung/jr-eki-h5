@@ -1,7 +1,11 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import {
   LUCUA_B2_CEIL_LOCAL_Y,
   LUCUA_B2_FOODHALL_BOUNDS,
@@ -38,53 +42,29 @@ const leather = 0x6b3e28
 const tealBadge = 0x3b9a8e
 const whitePanel = 0xf4f0e8
 
-const oakMat = new T.MeshStandardMaterial({
-  roughness: 0.62,
-  metalness: 0.04,
-  emissive: 0x2c1d10,
-  emissiveIntensity: 0.24,
-})
+let oakMat: T.Material
+let darkWoodMat: T.Material
+let concreteMat: T.Material
+let plasterMat: T.Material
+let brickMat: T.Material
+let ceilingPlenumMat: T.Material
+let foodGlassMat: T.Material
 
-const darkWoodMat = new T.MeshStandardMaterial({
-  roughness: 0.58,
-  metalness: 0.05,
-  emissive: 0x1e130c,
-  emissiveIntensity: 0.24,
-})
-
-const concreteMat = new T.MeshStandardMaterial({
-  roughness: 0.86,
-  metalness: 0.04,
-  emissive: 0x2b2723,
-  emissiveIntensity: 0.24,
-})
-
-const plasterMat = new T.MeshStandardMaterial({
-  roughness: 0.76,
-  metalness: 0.03,
-  emissive: 0x3a332a,
-  emissiveIntensity: 0.26,
-})
-
-const brickMat = new T.MeshStandardMaterial({
-  roughness: 0.84,
-  metalness: 0.04,
-  emissive: 0x2d150d,
-  emissiveIntensity: 0.24,
-})
-
-const ceilingPlenumMat = new T.MeshStandardMaterial({
-  roughness: 0.82,
-  metalness: 0.08,
-  emissive: 0x1c1c1e,
-  emissiveIntensity: 0.22,
-})
+function refreshFoodHallMaterials() {
+  const retail = oscRetailPbr()
+  const jr = jrPbr()
+  oakMat = retail.warmOak
+  darkWoodMat = retail.walnut
+  concreteMat = jr.flamedGranite
+  plasterMat = archPlasterMat()
+  brickMat = jr.flamedGranite
+  ceilingPlenumMat = archPlasterMat()
+  foodGlassMat = archGlass()
+}
 
 const foilDuctMat = new T.MeshStandardMaterial({
-  roughness: 0.26,
+  roughness: 0.28,
   metalness: 0.72,
-  emissive: 0x2e3136,
-  emissiveIntensity: 0.2,
 })
 
 const drumGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
@@ -643,7 +623,7 @@ function buildKitchenAndMarket(b: Batch, detail: Batch) {
   b.block(mcX, 0.59, mcZ, mcW, 0.72, mcD, oakWarm, oakMat)
   b.block(mcX, 0.98, mcZ, mcW - 0.12, 0.06, mcD - 0.12, 0xbec4c8, steel)
   // Glass chilled case canopy + bright interior lighting
-  b.block(mcX, 1.24, mcZ, mcW - 0.18, 0.44, mcD - 0.2, 0xcbe2e8, glass)
+  b.block(mcX, 1.24, mcZ, mcW - 0.18, 0.44, mcD - 0.2, ARCH_GLASS_COLOR, foodGlassMat)
   b.block(mcX, 1.44, mcZ, mcW - 0.26, 0.04, 0.16, 0xfff5e0, glow)
   // Colorful meat & charcuterie trays arrayed inside
   for (let ix = 0; ix < 14; ix++) {
@@ -1001,7 +981,7 @@ function buildStarbucksReserveBar(b: Batch, detail: Batch) {
     // Copper pour-over stand + carafes
     for (let k = -1; k <= 1; k++) {
       detail.pipe(bx + 2.2 + k * 0.36, 1.05, z1 - 0.52, bx + 2.2 + k * 0.36, 1.38, z1 - 0.52, 0.03, copper, steel)
-      detail.block(bx + 2.2 + k * 0.36, 1.16, z1 - 0.52, 0.14, 0.18, 0.14, 0x3c2214, glass)
+      detail.block(bx + 2.2 + k * 0.36, 1.16, z1 - 0.52, 0.14, 0.18, 0.14, 0x3c2214, foodGlassMat)
     }
   }
   // Backlit dark-walnut coffee bean & merchandise wall shelving
@@ -1118,7 +1098,7 @@ function buildTenantStorefront(b: Batch, detail: Batch, t: FoodHallTenant, heigh
   // Upper illuminated brand fascia canopy (y = height - 0.96 .. height - 0.04)
   const fasciaH = 0.88
   const fasciaY = height - 0.06 - fasciaH / 2
-  b.block(cx, fasciaY, frontZ - out * 0.42, innerW, fasciaH, 0.84, t.bg, solid)
+  b.block(cx, fasciaY, frontZ - out * 0.42, innerW, fasciaH, 0.84, t.bg, plasterMat)
   // Under-canopy warm wash strip
   b.block(cx, height - 0.06 - fasciaH - 0.04, frontZ - out * 0.18, innerW - 0.24, 0.04, 0.12, 0xfff0ce, glow)
   // Brand fascia signage (0.025 m proud of fascia front)
@@ -1138,7 +1118,7 @@ function buildTenantStorefront(b: Batch, detail: Batch, t: FoodHallTenant, heigh
   const counterMat = isDessert ? plasterMat : oakMat
   b.block(cx, 0.11, frontZ - out * 0.42, innerW - 0.16, 0.2, 0.72, charcoal, steel)
   b.block(cx, 0.59, frontZ - out * 0.44, innerW - 0.08, 0.74, 0.76, counterColor, counterMat)
-  b.block(cx, 1.0, frontZ - out * 0.42, innerW, 0.075, 0.84, isDessert ? 0xffffff : cream, solid)
+  b.block(cx, 1.0, frontZ - out * 0.42, innerW, 0.075, 0.84, isDessert ? 0xffffff : cream, plasterMat)
   b.block(cx, 0.93, frontZ - out * 0.03, innerW - 0.2, 0.03, 0.04, warm, glow)
 
   // POS terminal on left + glass display showcase on right
@@ -1148,7 +1128,7 @@ function buildTenantStorefront(b: Batch, detail: Batch, t: FoodHallTenant, heigh
 
   const vitX = cx + innerW * 0.16 * out
   const vitW = Math.min(innerW * 0.46, 2.6)
-  b.block(vitX, 1.32, frontZ - out * 0.36, vitW, 0.56, 0.56, 0xcbe4eb, glass)
+  b.block(vitX, 1.32, frontZ - out * 0.36, vitW, 0.56, 0.56, ARCH_GLASS_COLOR, foodGlassMat)
   b.block(vitX, 1.59, frontZ - out * 0.36, vitW - 0.08, 0.03, 0.08, 0xfff2d2, glow)
   addVitrineDishProps(detail, t.kind, vitX, 1.04, frontZ - out * 0.36)
 
@@ -1257,6 +1237,7 @@ function buildFoodHallSeating(b: Batch, detail: Batch) {
 // ============================================================================
 
 export function addLucuaFoodHall(root: T.Object3D) {
+  refreshFoodHallMaterials()
   const group = new T.Group()
   group.name = 'LUCUA FOOD HALL & Kitchen & Market B2'
   group.position.y = LUCUA_B2_Y

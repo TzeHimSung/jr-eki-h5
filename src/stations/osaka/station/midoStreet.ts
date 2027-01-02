@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, solid, steel, steelGray } from '../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, steel, steelGray } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import type { Pos } from '../../../core/world.ts'
 import { pi, plaque, print, Shop, side } from '../districts/interiors/interiorArt.ts'
 import { screen, southColumns, southTruss, pylon, wallEast, busPiers, wallStart } from './midoStreetLayout.ts'
@@ -100,10 +101,11 @@ function southRoof(b: Shop) {
     front.block(0, v, -0.307, w + 0.061, 0.055, 0.637, 0xd2cebd, steel)
     front.block(0, v + 0.056, -0.298, w + 0.054, 0.026, 0.611, iron, steel)
   }
-  for (let j = -6; j <= 6; j++) front.block(j * 0.841, 3.52, -0.069, 0.015, 0.668, 0.019, 0x585657)
-  front.block(1.698, 3.536, -0.05, 6.638, 0.621, 0.073, 0x69676a)
+  const painted = jrPbr().paintedSteel
+  for (let j = -6; j <= 6; j++) front.block(j * 0.841, 3.52, -0.069, 0.015, 0.668, 0.019, 0x585657, painted)
+  front.block(1.698, 3.536, -0.05, 6.638, 0.621, 0.073, 0x69676a, painted)
   front.stamp(stationLetters, 1.698, 3.54, -0.009, 6.606, 0.584)
-  front.block(1.68, 3.127, -0.431, 6.666, 0.091, 0.172, 0x535250)
+  front.block(1.68, 3.127, -0.431, 6.666, 0.091, 0.172, 0x535250, painted)
   front.block(1.68, 3.064, -0.43, 6.507, 0.037, 0.13, 0xffeed2, glow)
   // Close the last two bays left by the diagonal stair cut in the
   // older hall ceiling. Keep the falling edge over the opening slim.
@@ -151,10 +153,10 @@ function southRoof(b: Shop) {
   })
   sign.stamp(backGate, 0, 3.078, -0.089, 6.106, 0.948, pi)
   for (const s of [-1, 1]) sign.block(s * 2.651, 3.797, 0, 0.056, 0.533, 0.076, iron, steel)
-  b.block(156.76, 0.027, 39.801, 0.621, 0.016, 3.877, 0xeddd29, jrPbr().tactilePbr)
+  b.block(156.76, 0.027, 39.801, 0.621, 0.016, 3.877, 0xffffff, jrPbr().tactilePbr)
   for (let i = -3; i <= 3; i++)
     for (let j = -23; j <= 23; j++)
-      b.round(156.76 + 0.08 * i, 0.043, 39.801 + 0.081 * j, 0.038, 0.018, 0xffff52, jrPbr().tactilePbr)
+      b.round(156.76 + 0.08 * i, 0.043, 39.801 + 0.081 * j, 0.038, 0.018, 0xffffff, jrPbr().tactilePbr)
 }
 
 // Ventilated grey casework, flush aluminium sill and the tiled service
@@ -167,11 +169,13 @@ function housing(scene: T.Group, b: Shop, boards?: BoardRequest<VisionFrame>) {
   scene.add(led)
   const h = screen.y
   const face = b.at(screen)
+  const stoneMat = jrPbr().honedMarble
+  const painted = jrPbr().paintedSteel
   face.block(0, 6.192, -1.279, 5.517, 4.47, 2.262, 0xbcbab4, steel)
   face.block(0, h, -0.124, 4.978, 3.046, 0.221, 0x212225, steel)
-  face.block(0, 4.24, -1.296, 5.532, 0.489, 2.412, pearl)
+  face.block(0, 4.24, -1.296, 5.532, 0.489, 2.412, 0xf8f4ec, stoneMat)
   for (const z of [-0.12, -2.43]) {
-    for (let i = -4; i <= 4; i++) face.block(i * 0.623, 6.224, z, 0.61, 4.438, 0.054, 0xc9c7be)
+    for (let i = -4; i <= 4; i++) face.block(i * 0.623, 6.224, z, 0.61, 4.438, 0.054, 0xe4e2da, stoneMat)
     for (let i = 0; i < 6; i++)
       face.block(0, 4.466 + i * 0.699, z + (z > -1 ? 0.024 : -0.024), 5.493, 0.014, 0.025, bronze, steel)
   }
@@ -185,17 +189,17 @@ function housing(scene: T.Group, b: Shop, boards?: BoardRequest<VisionFrame>) {
   face.block(0, 8.482, -1.225, 5.727, 0.073, 2.508, steelGray, steel)
   face.block(0, 8.395, -0.106, 5.677, 0.068, 0.24, 0x62625f, steel)
   const { x, z, width, depth, height } = pylon
-  b.block(x, height / 2, z, width - 0.074, height, depth - 0.055, 0x8f9090)
+  b.block(x, height / 2, z, width - 0.074, height, depth - 0.055, 0x8f9090, painted)
   const rows = 17
   for (let i = 0; i < rows; i++) {
     for (const s of [-1, 1]) {
       const y = ((i + 0.5) * height) / rows
-      b.block(x + s * (width / 2 - 0.024), y, z, 0.047, height / rows - 0.013, depth - 0.04, pearl)
-      b.block(x, y, z + s * (depth / 2 - 0.013), width - 0.066, height / rows - 0.013, 0.025, pearl)
+      b.block(x + s * (width / 2 - 0.024), y, z, 0.047, height / rows - 0.013, depth - 0.04, 0xf8f4ec, stoneMat)
+      b.block(x, y, z + s * (depth / 2 - 0.013), width - 0.066, height / rows - 0.013, 0.025, 0xf8f4ec, stoneMat)
     }
   }
   for (const s of [-1, 0, 1])
-    b.block(x + width / 2, height / 2, z + s * 0.622, 0.019, height, 0.014, steelGray)
+    b.block(x + width / 2, height / 2, z + s * 0.622, 0.019, height, 0.014, steelGray, steel)
   b.block(x, 0.188, z, width, 0.339, depth, iron, steel)
   b.block(x, 10.186, z, width + 0.022, 0.79, depth + 0.02, 0x666b6a, steel)
   for (let i = 0; i < 14; i++)
@@ -238,8 +242,9 @@ function wrap(i: number) {
 }
 function columns(b: Shop) {
   const jacket = new T.CylinderGeometry(0.5, 0.5, 1, 36, 1, true)
+  const stoneMat = jrPbr().honedMarble
   for (const [i, { x, z, w }] of southColumns.entries()) {
-    b.round(x, 1.88, z, w - 0.066, 3.729, pearl)
+    b.round(x, 1.88, z, w - 0.066, 3.729, 0xf8f4ec, stoneMat)
     b.round(x, 0.218, z, w, 0.413, 0xb6bab9, steel)
     for (const y of [0.066, 0.375, 0.514, 2.747, 3.317]) b.round(x, y, z, w - 0.022, 0.034, steelGray, steel)
     b.round(x, 2.805, z, w - 0.009, 0.067, 0x4e5051, steel)
@@ -257,7 +262,7 @@ function crossSignal(parent: T.Group, b: Shop) {
   b.pipe(x, 3.38, z, x, 2.56, z, 0.052, iron, steel)
   b.block(x, 2.781, z, 0.252, 0.849, 0.447, 0x1c2122, steel)
   for (const s of [-1, 1]) {
-    b.block(x + 0.125, 2.781 + s * 0.197, z, 0.078, 0.367, 0.363, 0x102321)
+    b.block(x + 0.125, 2.781 + s * 0.197, z, 0.078, 0.367, 0.363, 0x102321, jrPbr().paintedSteel)
     b.block(x + 0.198, 2.975 + s * 0.197, z, 0.213, 0.04, 0.429, 0x353c3d, steel)
   }
   function light(stop: boolean) {
@@ -380,14 +385,17 @@ function busArcade(b: Shop) {
   const track = b.at(wallEast)
   const center = width - 1.064
   const green = 0x548b7c
+  const plaster = archPlasterMat()
+  const stoneMat = jrPbr().honedMarble
+  const painted = jrPbr().paintedSteel
   // The narrow asphalt strip under the railway shares its continuous
   // guidance line with the sheltered waiting edge beside the bus stops.
-  track.block(0, 3.846, center, length, 0.153, 5.823, 0xe0ddd2)
-  track.block(0, 0.018, width, length, 0.024, 0.333, 0xf0e929, jrPbr().tactilePbr)
-  for (let i = -2; i <= 2; i++) track.block(0, 0.034, width + i * 0.066, length, 0.014, 0.024, 0xffff4f, jrPbr().tactilePbr)
-  track.block(0, 1.873, -0.112, length, 3.731, 0.164, 0xccc5b5)
+  track.block(0, 3.846, center, length, 0.153, 5.823, 0xe0ddd2, plaster)
+  track.block(0, 0.018, width, length, 0.024, 0.333, 0xffffff, jrPbr().tactilePbr)
+  for (let i = -2; i <= 2; i++) track.block(0, 0.034, width + i * 0.066, length, 0.014, 0.024, 0xffffff, jrPbr().tactilePbr)
+  track.block(0, 1.873, -0.112, length, 3.731, 0.164, 0xe8e2d4, stoneMat)
   track.block(0, 0.2, -0.038, length, 0.359, 0.071, 0x79746a, steel)
-  track.block(0, 1.33, -0.033, length, 0.128, 0.063, green)
+  track.block(0, 1.33, -0.033, length, 0.128, 0.063, green, painted)
   const segments = 26,
     pitch = length / segments
   const directory = busGuide()
@@ -412,7 +420,7 @@ function busArcade(b: Shop) {
   const toNorth = makeArcadeSign('大阪駅 御堂筋北口', 'Midosuji North Gate')
   for (let i = 0; i < segments; i++) {
     const u = ((i + 0.5) / segments - 0.5) * length
-    track.block(u, 3.754, center, pitch - 0.029, 0.051, 5.758, 0xd7d4c9)
+    track.block(u, 3.754, center, pitch - 0.029, 0.051, 5.758, 0xd7d4c9, plaster)
     for (const v of [0.54, 4.468]) {
       track.block(u, 3.68, v, pitch - 0.055, 0.123, 0.308, 0x777976, steel)
       track.block(u, 3.603, v, pitch - 0.111, 0.032, 0.189, 0xfff8df, glow)
@@ -445,10 +453,10 @@ function busArcade(b: Shop) {
   }
   for (const p of busPiers) {
     const pillar = b.at(p)
-    pillar.block(0, 1.976, 0, 0.816, 3.88, 0.714, pearl)
+    pillar.block(0, 1.976, 0, 0.816, 3.88, 0.714, 0xf8f4ec, stoneMat)
     pillar.block(0, 0.179, 0, 0.84, 0.357, 0.738, 0x7a726a, steel)
-    pillar.block(0, 1.316, 0, 0.841, 0.284, 0.74, green)
-    for (const y of [0.723, 1.673, 2.608, 3.498]) pillar.block(0, y, 0, 0.825, 0.015, 0.728, bronze)
+    pillar.block(0, 1.316, 0, 0.841, 0.284, 0.74, green, painted)
+    for (const y of [0.723, 1.673, 2.608, 3.498]) pillar.block(0, y, 0, 0.825, 0.015, 0.728, bronze, steel)
     for (const d of [-1, 1]) {
       pillar.stamp(waiting, 0, 2.258, d * 0.36, 0.581, 0.188, d > 0 ? 0 : pi)
     }
@@ -462,8 +470,8 @@ function busArcade(b: Shop) {
     for (const v of [2.241, 4.34]) track.block(u, 3.571, v, 0.036, 0.533, 0.04, steelGray, steel)
   }
   const len = tip - wallStart
-  b.block((tip + wallStart) / 2, 1.927, north + 0.086, len, 3.815, 0.172, 0xc8c1b4)
-  b.block((tip + wallStart) / 2, 1.327, north + 0.015, len, 0.151, 0.074, green)
+  b.block((tip + wallStart) / 2, 1.927, north + 0.086, len, 3.815, 0.172, 0xe6dfd2, stoneMat)
+  b.block((tip + wallStart) / 2, 1.327, north + 0.015, len, 0.151, 0.074, green, painted)
   for (let i = 0; i < 13; i++)
     b.block(wallStart + ((i + 0.5) * len) / 13, 2.363, north + 0.009, 0.172, 0.96, 0.029, 0x828279, steel)
 }

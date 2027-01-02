@@ -3,6 +3,8 @@ import { Batch, glow, label, onResetArt, random, solid, steel } from '../../../.
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -614,7 +616,7 @@ function buildFloorShell(
       y === HANKYU_6F_Y ? pbr.champagneLimestone : y === HANKYU_7F_Y ? pbr.travertine : pbr.matteWhiteCeiling
     const wallInk = y === HANKYU_6F_Y ? 0xf6f0e4 : y === HANKYU_7F_Y ? 0xf5f0e6 : 0xf0ece2
     const baseMat = y === HANKYU_8F_Y ? pbr.warmOak : pbr.darkCharcoalFrame
-    const baseInk = y === HANKYU_8F_Y ? 0x9c7c56 : 0x2e2a26
+    const baseInk = y === HANKYU_8F_Y ? 0xd8be98 : 0xc8c2bc
 
     // Disjoint vertical tiers (0 coplanar faces!)
     place(trimAlong, 0.075, 0.20, effLen, 0.14, 0.24, baseInk, baseMat)
@@ -646,45 +648,31 @@ function buildFloorShell(
   const ceilTint = y === HANKYU_6F_Y ? 0xf6f1e8 : y === HANKYU_7F_Y ? 0xf8f5ee : 0xf4f1ea
   main.block(0, localCeilY, 0, 1, 1, 1, ceilTint, pbr.matteWhiteCeiling, 0, halfPi, 0, ceilGeo)
 
-  // 3) Slim Non-Overlapping Well Plenum Liners (localCeilY + 0.004 .. nextFloorY - y - 0.01)
-  const linerLo = localCeilY + 0.004
-  const linerHi = topY - y - 0.01
-  const linerH = Math.max(0.1, linerHi - linerLo)
-  const linerMidY = (linerLo + linerHi) * 0.5
-  const linerT = 0.08
-
+  // 3) Airtight Non-Overlapping Escalator Well Collars (localCeilY - 0.03 .. nextFloorY + 0.002)
+  const linerMat = y === HANKYU_8F_Y ? pbr.warmOak : pbr.champagneLimestone
+  const linerInk = y === HANKYU_8F_Y ? 0xead6b6 : 0xf2ebe0
   for (const w of departing) {
-    const cu0 = w.u0 - 0.08
-    const cu1 = w.u1 + 0.08
-    const cv0 = w.v0 - 0.08
-    const cv1 = w.v1 + 0.08
-    const uMid = (cu0 + cu1) * 0.5
-    const vMid = (cv0 + cv1) * 0.5
-    const uSpan = cu1 - cu0
-    const vSpan = cv1 - cv0
-    const linerMat = y === HANKYU_8F_Y ? pbr.warmOak : pbr.champagneLimestone
-    const linerInk = y === HANKYU_8F_Y ? 0xead6b6 : 0xf2ebe0
-
-    // West & East full-length sides strictly OUTSIDE [cu0, cu1]
-    main.block(cu0 - linerT * 0.5, linerMidY, vMid, linerT, linerH, vSpan + linerT * 2, linerInk, linerMat)
-    main.block(cu1 + linerT * 0.5, linerMidY, vMid, linerT, linerH, vSpan + linerT * 2, linerInk, linerMat)
-    // North & South inner spans strictly BETWEEN west & east liners (zero corner overlap!)
-    main.block(uMid, linerMidY, cv0 - linerT * 0.5, uSpan - 0.004, linerH, linerT, linerInk, linerMat)
-    main.block(uMid, linerMidY, cv1 + linerT * 0.5, uSpan - 0.004, linerH, linerT, linerInk, linerMat)
-
-    // Slim brushed-bronze ceiling reveal collar strictly outside well cutout at localCeilY - 0.025
-    const trimY = localCeilY - 0.025
-    const trimT = 0.07
-    detail.block(cu0 - trimT * 0.5, trimY, vMid, trimT, 0.04, vSpan + trimT * 2, 0xffffff, pbr.brushedBronze)
-    detail.block(cu1 + trimT * 0.5, trimY, vMid, trimT, 0.04, vSpan + trimT * 2, 0xffffff, pbr.brushedBronze)
-    detail.block(uMid, trimY, cv0 - trimT * 0.5, uSpan - 0.004, 0.04, trimT, 0xffffff, pbr.brushedBronze)
-    detail.block(uMid, trimY, cv1 + trimT * 0.5, uSpan - 0.004, 0.04, trimT, 0xffffff, pbr.brushedBronze)
+    addWellCollar(main, {
+      x0: w.u0 - 0.065,
+      x1: w.u1 + 0.065,
+      z0: w.v0 - 0.065,
+      z1: w.v1 + 0.065,
+      yLo: localCeilY - 0.03,
+      yHi: topY - y + 0.002,
+      thickness: 0.08,
+      outset: 0.015,
+      wallColor: linerInk,
+      wallMaterial: linerMat,
+      trimColor: 0xffffff,
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 
   // 4) Zone Floor Inlays (strictly at localY = 0.010, thickness 0.006 -> zero z-fighting with slab!)
+  const plaster = archPlasterMat()
   if (y === HANKYU_6F_Y) {
     // Alain Ducasse herringbone warm walnut salon floor
-    main.block(-53.5, 0.01, 48.3, 12.0, 0.006, 9.2, 0xd8b88e, pbr.walnut)
+    main.block(-53.5, 0.01, 48.3, 12.0, 0.006, 9.2, 0xe8d4ba, pbr.walnut)
     // Hermès & Rolex SE grand honed limestone court inlay
     main.block(15.6, 0.01, 118.0, 10.6, 0.006, 26.0, 0xf2e9dc, pbr.champagneLimestone)
     // Fashion Lounge & Watch Lounge warm travertine carpet bands
@@ -692,16 +680,16 @@ function buildFloorShell(
     main.block(-9.5, 0.01, 103.6, 6.2, 0.006, 3.0, 0xe8dfd0, pbr.travertine)
   } else if (y === HANKYU_7F_Y) {
     // Meissen Café refined European taupe carpet inlay
-    main.block(22.0, 0.01, 100.0, 18.4, 0.006, 6.0, 0xcabfb2, solid)
+    main.block(22.0, 0.01, 100.0, 18.4, 0.006, 6.0, 0xcabfb2, plaster)
     // comfortQ charcoal designer showcase rug framed by pale oak display border (7f_hankyu_comfortq_02.jpg)
     main.block(-2.6, 0.008, 111.2, 23.6, 0.005, 13.0, 0xf0e0c4, pbr.warmOak)
-    main.block(-2.6, 0.014, 111.2, 21.6, 0.005, 11.2, 0x4c4844, solid)
+    main.block(-2.6, 0.014, 111.2, 21.6, 0.005, 11.2, 0x4c4844, plaster)
   } else {
     // 8F GREEN AGE unfired shikkui stone-plaster floor bands (split around Concourse escalators)
     main.block(-22.2, 0.01, 64.0, 23.2, 0.006, 56.0, 0xece7dc, pbr.travertine)
     main.block(-1.2, 0.01, 60.0, 3.6, 0.006, 64.0, 0xece7dc, pbr.travertine)
     // Kanmi Koyori dark slate-tatami Japanese tea-house floor
-    main.block(23.0, 0.01, 99.8, 17.0, 0.006, 5.8, 0x363434, solid)
+    main.block(23.0, 0.01, 99.8, 17.0, 0.006, 5.8, 0x767272, jrPbr().flamedGranite)
     // 2026-04 Contemporary Art Gallery pale ash wood-plank gallery floor (8f_hankyu_art_gallery_07.jpg)
     main.block(28.6, 0.01, 122.2, 13.0, 0.006, 20.4, 0xf0dec4, pbr.warmOak)
   }
@@ -748,8 +736,8 @@ function buildFloorShell(
     }
     // 3 matte-black sculptural conical pendants above comfortQ dining table (bottom at 2.40 m >= 2.38 m!)
     for (const du of [-2.0, -1.4, -0.8]) {
-      detail.block(du, 2.74, 111.8, 0.018, 0.32, 0.018, 0x1e2024, pbr.darkCharcoalFrame)
-      detail.block(du, 2.50, 111.8, 0.28, 0.18, 0.28, 0x222428, pbr.darkCharcoalFrame, 0, 0, 0, coneGeo)
+      detail.block(du, 2.74, 111.8, 0.018, 0.32, 0.018, 0xbec2c8, pbr.darkCharcoalFrame)
+      detail.block(du, 2.50, 111.8, 0.28, 0.18, 0.28, 0xc8ccd2, pbr.darkCharcoalFrame, 0, 0, 0, coneGeo)
       detail.block(du, 2.40, 111.8, 0.12, 0.02, 0.12, 0xffe6b4, glow, 0, 0, 0, cylGeo)
     }
   } else {
@@ -791,7 +779,7 @@ function buildFloorShell(
         if (!inHankyuUpperOutlineUV(u, v) || inAnyLocalBox(allWells, u, v, 1.4)) continue
         // Skip Art Gallery interior (gets dedicated museum perimeter cove + white track lights below)
         if (u >= 21.5 && u <= 36.5 && v >= 110.5 && v <= 134.0) continue
-        detail.block(u, localCeilY - 0.025, v, 0.34, 0.026, 0.16, 0x1e2022, pbr.darkCharcoalFrame)
+        detail.block(u, localCeilY - 0.025, v, 0.34, 0.026, 0.16, 0xbec2c6, pbr.darkCharcoalFrame)
         detail.block(u - 0.08, localCeilY - 0.044, v, 0.09, 0.014, 0.09, 0xfff2d8, glow, 0, 0, 0, cylGeo)
         detail.block(u + 0.08, localCeilY - 0.044, v, 0.09, 0.014, 0.09, 0xfff2d8, glow, 0, 0, 0, cylGeo)
       }
@@ -799,10 +787,10 @@ function buildFloorShell(
 
     // Kanmi Koyori warm shoji box hanging lanterns (strictly localY = 2.48..2.72 >= 2.38 m!)
     for (const lu of [17.4, 21.0, 24.6, 28.2]) {
-      detail.block(lu, 2.81, 99.6, 0.02, 0.2, 0.02, 0x3b2c20, pbr.walnut)
+      detail.block(lu, 2.81, 99.6, 0.02, 0.2, 0.02, 0xc8b4a0, pbr.walnut)
       detail.block(lu, 2.6, 99.6, 0.36, 0.24, 0.36, 0xffe4b4, glow)
-      detail.block(lu, 2.72, 99.6, 0.39, 0.025, 0.39, 0x5c3e2b, pbr.walnut)
-      detail.block(lu, 2.48, 99.6, 0.39, 0.025, 0.39, 0x5c3e2b, pbr.walnut)
+      detail.block(lu, 2.72, 99.6, 0.39, 0.025, 0.39, 0xe0ccb6, pbr.walnut)
+      detail.block(lu, 2.48, 99.6, 0.39, 0.025, 0.39, 0xe0ccb6, pbr.walnut)
     }
 
     // Contemporary Art Gallery crisp white-cube perimeter LED light frame & white track spots (8f_hankyu_art_gallery_07.jpg)
@@ -848,7 +836,7 @@ function buildColumnsAndWayfinding(
 
   for (const [cu, cv] of HANKYU_MID_COLUMNS_UV) {
     // Disjoint plinth [0.005..0.145], main shaft [0.15..localCeilY-0.09], capital [localCeilY-0.085..localCeilY-0.02]
-    main.block(cu, 0.075, cv, plinthW, 0.14, plinthW, y === HANKYU_8F_Y ? 0x625a50 : 0x2a2724, pbr.darkCharcoalFrame)
+    main.block(cu, 0.075, cv, plinthW, 0.14, plinthW, y === HANKYU_8F_Y ? 0xe0d6c8 : 0xc8c2bc, pbr.darkCharcoalFrame)
     main.block(cu, 0.15 + shaftH * 0.5, cv, shaftW, shaftH, shaftW, colTint, colMat)
     detail.block(
       cu,
@@ -864,8 +852,8 @@ function buildColumnsAndWayfinding(
 
   // Floor Directory Monolith beside JR Lift Lobby (collider 0.44 x 1.24 -> inset >= 0.05 m!)
   const { u: du, v: dv } = HANKYU_MIDHIGH_DIR_UV
-  main.block(du, 0.09, dv, 0.34, 0.16, 1.14, 0x2a242c, pbr.darkCharcoalFrame)
-  main.block(du, 1.06, dv, 0.24, 1.76, 1.04, 0x4a325c, solid)
+  main.block(du, 0.09, dv, 0.34, 0.16, 1.14, 0xc8becd, pbr.darkCharcoalFrame)
+  main.block(du, 1.06, dv, 0.24, 1.76, 1.04, 0x4a325c, archPlasterMat())
   detail.block(du, 1.97, dv, 0.3, 0.05, 1.08, 0xffffff, pbr.brushedBronze)
   // Stamped faces strictly inside 0.44 collider (0.145*2 = 0.29 <= 0.34 -> inset 0.075 m!)
   atlas.stamp(`guide-${y}`, du + 0.145, 1.08, dv, halfPi)
@@ -903,7 +891,7 @@ function buildColumnsAndWayfinding(
       if (pid) {
         const bx = r.fromUV[0] - ux * 1.15
         const bz = r.fromUV[1] - uz * 1.15
-        main.block(bx, bladeY, bz, bladeW + 0.08, bladeH + 0.05, 0.07, 0x2b242c, pbr.darkCharcoalFrame, yaw)
+        main.block(bx, bladeY, bz, bladeW + 0.08, bladeH + 0.05, 0.07, 0xcac0ce, pbr.darkCharcoalFrame, yaw)
         for (const s of [-0.72, 0.72]) {
           const [rx, rz] = localPoint(bx, bz, yaw, s, 0)
           detail.block(rx, bladeY + bladeH * 0.5 + stemH * 0.5 + 0.02, rz, 0.026, stemH, 0.026, 0xffffff, pbr.brushedBronze)
@@ -919,7 +907,7 @@ function buildColumnsAndWayfinding(
       if (pid) {
         const bx = r.toUV[0] + ux * 1.15
         const bz = r.toUV[1] + uz * 1.15
-        main.block(bx, bladeY, bz, bladeW + 0.08, bladeH + 0.05, 0.07, 0x2b242c, pbr.darkCharcoalFrame, yaw)
+        main.block(bx, bladeY, bz, bladeW + 0.08, bladeH + 0.05, 0.07, 0xcac0ce, pbr.darkCharcoalFrame, yaw)
         for (const s of [-0.72, 0.72]) {
           const [rx, rz] = localPoint(bx, bz, yaw, s, 0)
           detail.block(rx, bladeY + bladeH * 0.5 + stemH * 0.5 + 0.02, rz, 0.026, stemH, 0.026, 0xffffff, pbr.brushedBronze)
@@ -961,7 +949,7 @@ function buildPortal(
     if (pt.piers) {
       for (const side of [-1, 1] as const) {
         const [pu, pv] = at(side * (pt.span * 0.5 - (pt.pierW ?? 0.56) * 0.5), 0)
-        main.block(pu, 0.075, pv, pw, 0.14, pd, 0x2e2a26, pbr.darkCharcoalFrame, pt.yaw)
+        main.block(pu, 0.075, pv, pw, 0.14, pd, 0xc8c2bc, pbr.darkCharcoalFrame, pt.yaw)
         main.block(pu, 0.15 + (lintelLo - 0.16) * 0.5, pv, pw, lintelLo - 0.16, pd, 0xf2e9dc, pbr.champagneLimestone, pt.yaw)
         detail.block(pu, 0.15 + (lintelLo - 0.16) * 0.5, pv, 0.04, lintelLo - 0.22, pd + 0.012, 0xffffff, pbr.brushedBronze, pt.yaw)
       }
@@ -979,7 +967,7 @@ function buildPortal(
   if (pt.style === 'ducassePortal') {
     // Overhead Alain Ducasse mosaic-framed portal header (bottom at 2.58 m >= 2.38 m!)
     const headerY = 2.94
-    main.block(bx, headerY, bz, pt.span, 0.72, 0.22, 0x222326, pbr.darkCharcoalFrame, pt.yaw)
+    main.block(bx, headerY, bz, pt.span, 0.72, 0.22, 0xc2c6cc, pbr.darkCharcoalFrame, pt.yaw)
     detail.block(bx, headerY - 0.375, bz, pt.span - 0.2, 0.025, 0.04, 0xffe4b6, glow, pt.yaw)
     const [fx, fz] = at(0, 0.132)
     const [kx, kz] = at(0, -0.132)
@@ -998,7 +986,7 @@ function buildPortal(
     if (pt.piers) {
       for (const side of [-1, 1] as const) {
         const [pu, pv] = at(side * (pt.span * 0.5 - (pt.pierW ?? 0.52) * 0.5), 0)
-        main.block(pu, 0.07, pv, pw, 0.13, pd, 0x625444, pbr.walnut, pt.yaw)
+        main.block(pu, 0.07, pv, pw, 0.13, pd, 0xdccab6, pbr.walnut, pt.yaw)
         main.block(pu, 0.14 + (lintelLo - 0.15) * 0.5, pv, pw, lintelLo - 0.15, pd, 0xf2eadb, pbr.champagneLimestone, pt.yaw)
         detail.block(pu, lintelLo * 0.5, pv, pw + 0.02, 0.04, pd + 0.02, 0xffffff, pbr.brushedBronze, pt.yaw)
       }
@@ -1070,25 +1058,25 @@ function buildShop(
     const backD = inD * 0.48
     const backZ = -halfD + backD * 0.5
     const backFront = backZ + backD * 0.5
-    put(0, 0.075, backZ, inW, 0.14, backD, 0x1c1d20, pbr.darkCharcoalFrame)
-    put(0, 0.15 + (H - 0.16) * 0.5, backZ, inW, H - 0.16, backD, 0x26272a, pbr.darkCharcoalFrame)
+    put(0, 0.075, backZ, inW, 0.14, backD, 0xc0c4ca, pbr.darkCharcoalFrame)
+    put(0, 0.15 + (H - 0.16) * 0.5, backZ, inW, H - 0.16, backD, 0xd0d4da, pbr.darkCharcoalFrame)
     // Iconic glowing ALAIN DUCASSE SALON DES MANUFACTURES PARIS matte wall + menu niche (6f_hankyu_ducasse_salon_01.jpg)
     stampFront('hk6f-ducasse-hero-sign', -inW * 0.16, 1.92, backFront + 0.028, { w: Math.min(4.6, inW * 0.52), h: 1.5 })
     // Warm arched backlit walnut pâtisserie shelves on right half (6f_hankyu_luxury_ducasse_interior_03.jpg)
     const archX = inW * 0.24
     const archW = Math.min(3.4, inW * 0.38)
-    put(archX, 1.72, backFront + 0.04, archW, 1.48, 0.06, 0x5c3e2b, pbr.walnut, detail)
+    put(archX, 1.72, backFront + 0.04, archW, 1.48, 0.06, 0xe0ccb6, pbr.walnut, detail)
     put(archX, 2.38, backFront + 0.08, archW - 0.2, 0.03, 0.04, 0xffdba0, glow, detail)
     for (const sy of [1.45, 1.92]) {
-      put(archX, sy, backFront + 0.1, archW - 0.16, 0.04, 0.14, 0xc89a66, pbr.warmOak, detail)
+      put(archX, sy, backFront + 0.1, archW - 0.16, 0.04, 0.14, 0xe6cda6, pbr.warmOak, detail)
     }
     // Espresso & Dessert Bar Counter in front half (strictly inside inD!)
     const barZ = halfD - 0.44
-    put(0, 0.48, barZ, inW - 0.16, 0.94, 0.78, 0x3b2a1e, pbr.walnut)
+    put(0, 0.48, barZ, inW - 0.16, 0.94, 0.78, 0xcab49e, pbr.walnut)
     put(0, 0.98, barZ, inW - 0.12, 0.06, 0.84, 0xe8e0d4, pbr.champagneLimestone)
     put(0, 0.91, barZ + 0.41, inW - 0.3, 0.026, 0.026, 0xffdba0, glow, detail)
     put(-inW * 0.2, 1.24, barZ - 0.04, 0.92, 0.44, 0.46, 0xd4d8dc, steel, detail)
-    put(inW * 0.15, 1.22, barZ + 0.04, 1.4, 0.38, 0.44, 0xd8ebe8, pbr.clearGlass, detail)
+    put(inW * 0.15, 1.22, barZ + 0.04, 1.4, 0.38, 0.44, 0xffffff, pbr.clearGlass, detail)
     return
   }
 
@@ -1097,21 +1085,21 @@ function buildShop(
     const coreD = inD * 0.6
     const coreZ = -halfD + coreD * 0.5
     const frontFace = coreZ + coreD * 0.5
-    put(0, 0.45, coreZ, inW, 0.88, inD * 0.94, 0x222326, pbr.darkCharcoalFrame)
-    put(0, H * 0.5, coreZ, inW, H - 0.04, coreD, 0x232428, pbr.darkCharcoalFrame)
+    put(0, 0.45, coreZ, inW, 0.88, inD * 0.94, 0xc6c9cf, pbr.darkCharcoalFrame)
+    put(0, H * 0.5, coreZ, inW, H - 0.04, coreD, 0xcacecf, pbr.darkCharcoalFrame)
     // 4 tiers of warm backlit black shelves filled with signature kraft-gold chocolate gift boxes & glass cacao domes
     const bays = Math.max(2, Math.round(inW / 1.8))
     const bayW = (inW - 0.2) / bays
     for (let k = 0; k <= bays; k++) {
       const px = -inW * 0.5 + 0.1 + k * bayW
-      put(px, 1.82, frontFace + 0.16, 0.055, 1.82, 0.32, 0x1a1b1e, pbr.darkCharcoalFrame, detail)
+      put(px, 1.82, frontFace + 0.16, 0.055, 1.82, 0.32, 0xbcc0c6, pbr.darkCharcoalFrame, detail)
     }
     for (const sy of [1.14, 1.56, 1.98, 2.4]) {
-      put(0, sy, frontFace + 0.16, inW - 0.16, 0.036, 0.3, 0x1d1e22, pbr.darkCharcoalFrame, detail)
+      put(0, sy, frontFace + 0.16, inW - 0.16, 0.036, 0.3, 0xc0c4ca, pbr.darkCharcoalFrame, detail)
       put(0, sy - 0.03, frontFace + 0.06, inW - 0.26, 0.02, 0.024, 0xffe2b0, glow, detail)
       for (let i = 0; i < bays * 3; i++) {
         const bx = -inW * 0.44 + (inW * 0.88 * i) / Math.max(1, bays * 3 - 1)
-        const boxTone = i % 3 === 0 ? 0xd2b07e : i % 3 === 1 ? 0xc29864 : 0x563928
+        const boxTone = i % 3 === 0 ? 0xebd4ae : i % 3 === 1 ? 0xdec092 : 0xb28a68
         put(bx, sy + 0.13, frontFace + 0.16, 0.32, 0.2, 0.18, boxTone, pbr.warmOak, detail)
       }
     }
@@ -1123,8 +1111,8 @@ function buildShop(
   // --- C. 6F Alain Ducasse Signature Mirrored French-Typography Pillar ---
   if (s.style === 'ducassePillar') {
     const pw = Math.min(inW, inD)
-    put(0, 0.08, 0, pw, 0.15, pw, 0x22201e, pbr.darkCharcoalFrame)
-    put(0, 0.16 + (H - 0.18) * 0.5, 0, pw - 0.04, H - 0.18, pw - 0.04, 0x3b3024, pbr.darkCharcoalFrame)
+    put(0, 0.08, 0, pw, 0.15, pw, 0xc4c0bc, pbr.darkCharcoalFrame)
+    put(0, 0.16 + (H - 0.18) * 0.5, 0, pw - 0.04, H - 0.18, pw - 0.04, 0xd8cab8, pbr.darkCharcoalFrame)
     // Stamp mirrored French manifesto on all 4 vertical faces (strictly inside pw!)
     const fOff = (pw - 0.04) * 0.5 + 0.016
     for (const r of [0, halfPi, pi, -halfPi]) {
@@ -1139,10 +1127,10 @@ function buildShop(
     // Central matte charcoal monolith tower
     const coreW = Math.min(inW, 1.5)
     const coreD = Math.min(inD, 1.5)
-    put(0, H * 0.5, 0, coreW, H - 0.04, coreD, 0x2e3339, pbr.darkCharcoalFrame)
+    put(0, H * 0.5, 0, coreW, H - 0.04, coreD, 0xd2d8e0, pbr.darkCharcoalFrame)
     // Angled matte charcoal acoustic partition wing extending along storefront length
     if (inW > coreW + 0.6) {
-      put(0, 1.18, -coreD * 0.36, inW, 2.32, 0.12, 0x2b3036, pbr.darkCharcoalFrame)
+      put(0, 1.18, -coreD * 0.36, inW, 2.32, 0.12, 0xccd2da, pbr.darkCharcoalFrame)
     }
     // Iconic vertical 'comfortQ' logo + backlit lookbook screen stamped on both front & back of monolith
     const fOff = coreD * 0.5 + 0.02
@@ -1171,7 +1159,7 @@ function buildShop(
     put(-inW * 0.38, 1.05, halfD - 0.36, 0.07, 0.85, 0.07, 0x624e38, pbr.walnut, detail, cylGeo)
     put(-inW * 0.38, 1.54, halfD - 0.36, 0.78, 0.68, 0.78, 0x5c764c, solid, detail, orbGeo)
     if (!s.noFascia) {
-      put(0, 0.92, -halfD + 0.18, Math.min(inW - 0.2, 3.6), 0.38, 0.12, 0x2e3238, pbr.darkCharcoalFrame)
+      put(0, 0.92, -halfD + 0.18, Math.min(inW - 0.2, 3.6), 0.38, 0.12, 0xd0d6de, pbr.darkCharcoalFrame)
       stampFront(s.id, 0, 0.92, -halfD + 0.258, { w: Math.min(inW - 0.32, 3.4), h: 0.32 })
     }
     return
@@ -1195,7 +1183,7 @@ function buildShop(
         put(vx + px, 1.48, frontFace + 0.11, 0.24, 0.24, 0.05, 0xf8f8fc, solid, detail, cylGeo, 0, halfPi)
         put(vx + px, 1.82, frontFace + 0.11, 0.14, 0.24, 0.14, 0xe8f0fa, solid, detail, cylGeo)
       }
-      put(vx, 1.68, frontFace + 0.16, 1.76, 1.08, 0.02, 0xd4e6ee, pbr.clearGlass, detail)
+      put(vx, 1.68, frontFace + 0.16, 1.76, 1.08, 0.02, 0xffffff, pbr.clearGlass, detail)
     }
     // Tufted deep forest-green banquette along lower front edge (inside inD!)
     const banqZ = halfD - 0.26
@@ -1234,7 +1222,7 @@ function buildShop(
       put(rx, 0.96, tileFrontZ + 0.138, 0.014, 0.17, 0.012, 0x143c26, solid, detail)
     }
     // Clear workshop viewing window glass
-    put(0, 1.66, tileFrontZ - 0.04, inW * 0.66, 1.24, 0.025, 0xd4ece4, pbr.clearGlass, detail)
+    put(0, 1.66, tileFrontZ - 0.04, inW * 0.66, 1.24, 0.025, 0xffffff, pbr.clearGlass, detail)
     // Glowing white LOEWE wordmark over emerald ceramic tile fascia (inset >= 0.08 m!)
     stampFront('hk8f-loewe-sign', 0, H - 0.32, tileFrontZ + 0.148, { w: Math.min(inW - 0.4, 4.2), h: 0.56 })
     return
@@ -1244,7 +1232,7 @@ function buildShop(
   if (s.style === 'adaLab') {
     const backD = inD * 0.46
     const backZ = -halfD + backD * 0.5
-    put(0, H * 0.5, backZ, inW, H - 0.04, backD, 0x1c2220, pbr.darkCharcoalFrame)
+    put(0, H * 0.5, backZ, inW, H - 0.04, backD, 0xb8c8c2, pbr.darkCharcoalFrame)
     // 3 dramatic illuminated glass aquascape / paludarium tanks along the storefront
     const nTanks = Math.max(2, Math.floor(inW / 3.4))
     const span = (inW - 0.6) / nTanks
@@ -1253,17 +1241,17 @@ function buildShop(
       const tw = span - 0.36
       const tz = halfD - 0.44
       // Matte-black minimalist steel aquarium stand
-      put(tx, 0.44, tz, tw, 0.86, 0.72, 0x1a1e1d, pbr.darkCharcoalFrame)
+      put(tx, 0.44, tz, tw, 0.86, 0.72, 0xb4bebc, pbr.darkCharcoalFrame)
       // Glowing aquatic moss, driftwood & cool-white LED water glow inside glass tank
       put(tx, 1.18, tz, tw - 0.14, 0.54, 0.56, 0x3b7a52, solid, detail)
       put(tx, 1.38, tz, tw - 0.24, 0.28, 0.34, 0x62a866, solid, detail)
-      put(tx, 1.24, tz, tw - 0.06, 0.72, 0.66, 0xbef4e4, pbr.clearGlass, detail)
+      put(tx, 1.24, tz, tw - 0.06, 0.72, 0.66, 0xe6faf4, pbr.clearGlass, detail)
       // Suspended crisp daylight LED light bar strictly over tank
       put(tx, 1.84, tz, tw - 0.12, 0.04, 0.16, 0xc8d0d4, pbr.brushedAluminum, detail)
       put(tx, 1.805, tz, tw - 0.2, 0.025, 0.1, 0xd8fff4, glow, detail)
     }
     // Crisp ADA LAB fascia
-    put(0, H - 0.28, halfD - 0.16, inW - 0.1, 0.46, 0.14, 0x182b24, pbr.darkCharcoalFrame)
+    put(0, H - 0.28, halfD - 0.16, inW - 0.1, 0.46, 0.14, 0xb4d2c6, pbr.darkCharcoalFrame)
     stampFront(s.id, 0, H - 0.28, halfD - 0.072)
     return
   }
@@ -1284,20 +1272,20 @@ function buildShop(
   // --- J. 8F Reclaimed Old-Hankyu Pine Plank Feature Wall (8f_green_age_official_02.webp) ---
   if (s.style === 'reclaimedPineWall') {
     // Slim dark charcoal glazing backing + row of vertical raw-edge honey-pine planks hung on brushed aluminum rods!
-    put(0, H * 0.5, -halfD + 0.12, inW, H - 0.04, 0.12, 0x3b3834, pbr.darkCharcoalFrame)
+    put(0, H * 0.5, -halfD + 0.12, inW, H - 0.04, 0.12, 0xd8d2cc, pbr.darkCharcoalFrame)
     const planks = Math.max(5, Math.floor(inW / 0.72))
     for (let i = 0; i < planks; i++) {
       const px = -inW * 0.45 + (inW * 0.9 * i) / Math.max(1, planks - 1)
       const ph = 1.48 + (i % 3) * 0.28
       const py = 1.42 + (i % 2) * 0.14
-      const pTone = i % 3 === 0 ? 0xe0b67a : i % 3 === 1 ? 0xc89254 : 0x9c6638
+      const pTone = i % 3 === 0 ? 0xf2dfc0 : i % 3 === 1 ? 0xe4c69e : 0xcfa880
       put(px, H * 0.5, 0.06, 0.036, H - 0.08, 0.036, 0xffffff, pbr.brushedAluminum, detail)
       put(px, py, 0.12, 0.36, ph, 0.06, pTone, pbr.warmOak)
     }
     // Tall charcoal botanical planters flanking both ends
     for (const side of [-1, 1] as const) {
       const fx = side * (inW * 0.44)
-      put(fx, 0.34, halfD - 0.24, 0.34, 0.64, 0.34, 0x424448, pbr.darkCharcoalFrame, detail, cylGeo)
+      put(fx, 0.34, halfD - 0.24, 0.34, 0.64, 0.34, 0xdce0e4, pbr.darkCharcoalFrame, detail, cylGeo)
       put(fx, 1.05, halfD - 0.24, 0.62, 0.88, 0.62, 0x3e6a3c, solid, detail, orbGeo)
     }
     return
@@ -1321,14 +1309,14 @@ function buildShop(
       put(rx, 0.52, 0.1, inW / bays - 0.55, 0.98, 0.7, 0xd8c6a8, pbr.warmOak)
       put(rx, 1.16, 0.1, inW / bays - 0.8, 0.24, 0.42, k % 2 === 0 ? 0x386648 : 0xc8642c, solid, detail)
     }
-    put(0, H - 0.24, halfD - 0.14, Math.min(inW - 0.6, 5.2), 0.42, 0.1, 0x3b4a3c, pbr.darkCharcoalFrame)
+    put(0, H - 0.24, halfD - 0.14, Math.min(inW - 0.6, 5.2), 0.42, 0.1, 0xc6d8c8, pbr.darkCharcoalFrame)
     stampFront(s.id, 0, H - 0.24, halfD - 0.072)
     return
   }
 
   // --- L. 8F Kanmi Koyori Warm-Ivory Logo Screen & Dark-Walnut Slat Wall (8f_hankyu_kanmikoyori_facade_06.jpg) ---
   if (s.style === 'kanmiWall') {
-    put(0, H * 0.5, 0, inW, H - 0.04, inD - 0.04, 0x4b382a, pbr.walnut)
+    put(0, H * 0.5, 0, inW, H - 0.04, inD - 0.04, 0xd4bea8, pbr.walnut)
     if (s.noFascia) {
       // Iconic warm-ivory square K-emblem feature screen facing West (inset >= 0.08 m!)
       put(0, H * 0.5, halfD - 0.1, inW - 0.16, H - 0.12, 0.1, 0xf6eedc, pbr.matteWhiteCeiling)
@@ -1336,7 +1324,7 @@ function buildShop(
     } else {
       // Horizontal cedar/walnut slats + warm logo screen
       for (let sy = 0.4; sy < H - 0.2; sy += 0.36) {
-        put(0, sy, halfD - 0.07, inW - 0.2, 0.03, 0.035, 0x70543c, pbr.walnut, detail)
+        put(0, sy, halfD - 0.07, inW - 0.2, 0.03, 0.035, 0xead8c4, pbr.walnut, detail)
       }
       stampFront('hk8f-kanmi-logo', 0, 1.46, halfD - 0.03, { w: 2.2, h: 2.2 })
     }
@@ -1406,7 +1394,7 @@ function buildShop(
         : isBlush
           ? 0xf4e8e4
           : isDark
-            ? 0x26282c
+            ? 0xd2d6dc
             : isGreen
               ? 0xe4cca8
               : 0xf4efe6
@@ -1425,10 +1413,10 @@ function buildShop(
   const frontZ = bodyZ + bodyD * 0.5
 
   // Disjoint baseboard [0.005..0.145], body [0.15..H-0.52], upper fascia cornice [H-0.50..H-0.02]
-  put(0, 0.075, bodyZ, inW, 0.14, bodyD, isRolex ? 0xc8a458 : 0x282624, isRolex ? pbr.brushedBronze : pbr.darkCharcoalFrame)
+  put(0, 0.075, bodyZ, inW, 0.14, bodyD, isRolex ? 0xf4e2b8 : 0xcbc6c2, isRolex ? pbr.brushedBronze : pbr.darkCharcoalFrame)
   const midH = Math.max(0.4, H - 0.68)
   put(0, 0.15 + midH * 0.5, bodyZ, inW, midH, bodyD, wallTint, wallMat)
-  put(0, H - 0.26, bodyZ, inW, 0.48, bodyD, isDark ? 0x1d1f24 : 0xe8dfd0, isDark ? pbr.darkCharcoalFrame : trimMat)
+  put(0, H - 0.26, bodyZ, inW, 0.48, bodyD, isDark ? 0xc2c6ce : 0xe8dfd0, isDark ? pbr.darkCharcoalFrame : trimMat)
 
   // Signature architectural storefront vitrines strictly inside inD (frontZ .. frontZ + 0.12 <= halfD!)
   if (s.style !== 'restroom' && inW >= 3.0) {
@@ -1466,7 +1454,7 @@ function buildShop(
       } else if (isBaccarat) {
         // Sparkling crystal decanter & chandelier glimmer
         put(bx, vy + 0.16, frontZ + 0.075, 0.44, 0.24, 0.05, 0xfffaf4, glow, detail, orbGeo)
-        put(bx, vy - 0.22, frontZ + 0.075, 0.24, 0.32, 0.05, 0xd8eef8, pbr.clearGlass, detail, cylGeo)
+        put(bx, vy - 0.22, frontZ + 0.075, 0.24, 0.32, 0.05, 0xffffff, pbr.clearGlass, detail, cylGeo)
       } else if (isLeica) {
         // Iconic Leica red dot emblem + sleek black camera body
         put(bx, vy + 0.16, frontZ + 0.075, 0.26, 0.26, 0.03, 0xd62027, solid, detail, cylGeo, 0, halfPi)
@@ -1502,7 +1490,7 @@ function buildShop(
         put(bx, vy - 0.04, frontZ + 0.075, 0.26, 0.56, 0.04, rng() > 0.5 ? 0xe6dfd2 : 0x3a3632, solid, detail, cylGeo)
       }
       // Subtle front glass reflection pane
-      put(bx, vy, frontZ + 0.105, vw, vh, 0.016, 0xcce0e8, pbr.clearGlass, detail)
+      put(bx, vy, frontZ + 0.105, vw, vh, 0.016, 0xffffff, pbr.clearGlass, detail)
     }
   }
 
@@ -1539,26 +1527,26 @@ function buildTable(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, t: Han
 
   if (t.style === 'ducasseRound') {
     // Round dark-slate Parisian bistro table + warm cognac leather chairs (6f_hankyu_luxury_ducasse_interior_03.jpg)
-    put(0, 0.04, 0, 0.44, 0.06, 0.44, 0x1d1e20, pbr.darkCharcoalFrame, main, cylGeo)
-    put(0, 0.38, 0, 0.08, 0.66, 0.08, 0x1d1e20, pbr.darkCharcoalFrame, main, cylGeo)
-    put(0, 0.73, 0, tw, 0.045, td, 0x262628, pbr.darkCharcoalFrame, main, cylGeo)
+    put(0, 0.04, 0, 0.44, 0.06, 0.44, 0xc0c2c6, pbr.darkCharcoalFrame, main, cylGeo)
+    put(0, 0.38, 0, 0.08, 0.66, 0.08, 0xc0c2c6, pbr.darkCharcoalFrame, main, cylGeo)
+    put(0, 0.73, 0, tw, 0.045, td, 0xcaccd2, pbr.darkCharcoalFrame, main, cylGeo)
   } else if (t.style === 'meissenTea') {
     // Sage-green draped European porcelain café table (7f_hankyu_meissen_interior_03.jpg)
-    put(0, 0.36, 0, 0.14, 0.68, 0.14, 0x242220, pbr.darkCharcoalFrame, main, cylGeo)
+    put(0, 0.36, 0, 0.14, 0.68, 0.14, 0xc6c2be, pbr.darkCharcoalFrame, main, cylGeo)
     put(0, 0.65, 0, tw - 0.02, 0.22, td - 0.02, 0x62805a, solid)
     put(0, 0.76, 0, tw, 0.04, td, 0x76946c, solid)
     // Tiny porcelain teacup accent
     put(0, 0.81, 0, 0.14, 0.07, 0.14, 0xffffff, solid, detail, cylGeo)
   } else if (t.style === 'kanmiTea') {
     // Natural Japanese oak wagashi tea table (8f_hankyu_kanmikoyori_facade_06.jpg)
-    put(0, 0.36, 0, tw - 0.16, 0.68, 0.08, 0x8e6a46, pbr.warmOak)
-    put(0, 0.73, 0, tw, 0.05, td, 0xd8b484, pbr.warmOak)
+    put(0, 0.36, 0, tw - 0.16, 0.68, 0.08, 0xd8be9a, pbr.warmOak)
+    put(0, 0.73, 0, tw, 0.05, td, 0xecd8b8, pbr.warmOak)
   } else {
     // comfortQ sculptural matte-black architectural dining table (7f_hankyu_comfortq_02.jpg)
     for (const sx of [-tw * 0.38, tw * 0.38]) {
-      put(sx, 0.36, 0, 0.07, 0.7, td - 0.14, 0x222428, pbr.darkCharcoalFrame)
+      put(sx, 0.36, 0, 0.07, 0.7, td - 0.14, 0xc4c8ce, pbr.darkCharcoalFrame)
     }
-    put(0, 0.74, 0, tw, 0.055, td, 0x26282c, pbr.darkCharcoalFrame)
+    put(0, 0.74, 0, tw, 0.055, td, 0xcad0d6, pbr.darkCharcoalFrame)
   }
 
   // Tucked-under chairs strictly inside layout table collider (seatV = d/2 + 0.24, outer edge d/2 + 0.41 <= d/2 + 0.54!)
@@ -1581,7 +1569,7 @@ function buildTable(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, t: Han
       const lu = perSide > 1 ? -usable * 0.5 + i * pitch : 0
       const cv = side * (t.d * 0.5 + 0.24)
       // Seat cushion + legs + backrest strictly inside collider
-      put(lu, 0.22, cv, 0.34, 0.42, 0.34, 0x282422, pbr.darkCharcoalFrame, detail)
+      put(lu, 0.22, cv, 0.34, 0.42, 0.34, 0xcac4be, pbr.darkCharcoalFrame, detail)
       put(lu, 0.45, cv, 0.38, 0.06, 0.36, chairTint, chairMat, detail)
       put(lu, 0.68, cv + side * 0.14, 0.38, 0.4, 0.07, chairTint, chairMat, detail)
     }
@@ -1639,7 +1627,7 @@ function buildBench(main: Batch, detail: Batch, pbr: OscRetailPbrPalette, b: Han
   } else {
     // Minimalist museum gallery viewing bench (Contemporary Art Gallery, 8f_hankyu_art_gallery_07.jpg)
     for (const sx of [-len * 0.4, len * 0.4]) {
-      put(sx, 0.16, 0, 0.08, 0.3, dep - 0.12, 0x262628, pbr.darkCharcoalFrame)
+      put(sx, 0.16, 0, 0.08, 0.3, dep - 0.12, 0xcaccd0, pbr.darkCharcoalFrame)
     }
     put(0, 0.38, 0, len, 0.16, dep, 0x5c6056, solid)
   }
@@ -1812,9 +1800,9 @@ export function hankyuMidHighArt(scene: T.Scene): (p: Pos) => void {
         z0: HANKYU_Z0,
         z1: HANKYU_Z1,
         pad: 70,
-        dy: 4.6,
+        dy: 6.8,
         detailPad: 48,
-        detailDy: 3.6,
+        detailDy: 4.8,
       }).attach(mainGroup, detailGroup),
     )
   }

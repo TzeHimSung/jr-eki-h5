@@ -1,6 +1,7 @@
 import { visibleNear } from '../../../core/runtime/textureStream.ts'
 import { jrPbr } from './jrPbrPalette.ts'
-import { drawArchitecturalGlassWall } from './portalKit.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawArchitecturalGlassWall } from './portalKit.ts'
 import * as T from 'three'
 import {
   Batch,
@@ -9,7 +10,6 @@ import {
   glass,
   steelGray,
   dark,
-  solid,
   canvas,
   label,
   contact,
@@ -93,7 +93,7 @@ function thresholds(b: Batch, g: TicketLine, card: T.Material) {
   const lanes = jrIcLanes(g)
   const near = g.guidance.v
   for (const d of [-1, 1]) {
-    b.block(d * 0.946, y + 0.009, 0, 0.105, 0.017, g.pierV * 2 - 1.346, 0x373938)
+    b.block(d * 0.946, y + 0.009, 0, 0.105, 0.017, g.pierV * 2 - 1.346, 0x373938, jrPbr().flamedGranite)
     for (const v of lanes) {
       b.block(
         d * (Math.abs(v - near) < 0.1 ? 2.19 : 1.711),
@@ -373,9 +373,6 @@ function northGuidance(b: Batch) {
   }
 }
 
-const westBalustrade = glass.clone()
-westBalustrade.opacity = 0.17
-westBalustrade.metalness = 0.16
 
 type TileBox = { x0: number; x1: number; z0: number; z1: number }
 type ObliqueCut = { r: Ramp; t0: number; t1: number; hw: number }
@@ -610,6 +607,8 @@ function b1TransferWall(
 
 // Use the exposed run only: the two ends open onto INOGATE and KITTE.
 function westColonnade(b: Batch, edge: number, z0: number, z1: number, top: number) {
+  const { flamedGranite, honedMarble, paintedSteel } = jrPbr()
+  const balustradeGlass = archGlass()
   const x = edge - 0.05, span = z1 - z0, mid = (z0 + z1) / 2
   const bays = Math.max(1, Math.round(span / 14))
   const step = (span - 1.36) / bays
@@ -617,8 +616,8 @@ function westColonnade(b: Batch, edge: number, z0: number, z1: number, top: numb
   b.block(x + 0.26, top - 0.334, mid, 0.086, 0.052, span - 0.08, 0xffe6bf, glow)
   for (let i = 0; i <= bays; i++) {
     const z = z0 + 0.68 + i * step
-    b.block(x, top / 2, z, 0.54, top, 1.06, 0x494747)
-    b.block(x, 0.21, z, 0.66, 0.42, 1.22, 0x313033)
+    b.block(x, top / 2, z, 0.54, top, 1.06, 0x494747, honedMarble)
+    b.block(x, 0.21, z, 0.66, 0.42, 1.22, 0x313033, flamedGranite)
     b.block(x, 0.437, z, 0.604, 0.04, 1.16, 0x938c7e, steel)
     b.block(x, top - 0.465, z, 0.76, 0.32, 1.32, 0x383a3e, steel)
     for (const side of [-1, 1])
@@ -626,16 +625,16 @@ function westColonnade(b: Batch, edge: number, z0: number, z1: number, top: numb
     if (i === bays) continue
     // Folded warm reflector between the capitals; leave the view out
     // below the fascia and above the glazed handrail completely open.
-    b.block(x + 0.558, top - 0.166, z + step / 2, 0.38, 0.059, step - 1.34, 0xe6c39b, solid, 0, 0, 0.53)
+    b.block(x + 0.558, top - 0.166, z + step / 2, 0.38, 0.059, step - 1.34, 0xe6c39b, paintedSteel, 0, 0, 0.53)
     b.block(x + 0.432, top - 0.291, z + step / 2, 0.071, 0.038, step - 1.42, 0xffd498, glow)
     const clear = step - 1.06, panels = Math.max(1, Math.ceil(clear / 2.4))
     const pitch = clear / panels
-    b.block(x, 0.09, z + step / 2, 0.29, 0.18, step - 1.2, 0x555253)
+    b.block(x, 0.09, z + step / 2, 0.29, 0.18, step - 1.2, 0x555253, flamedGranite)
     b.pipe(x, 1.15, z + 0.53, x, 1.15, z + step - 0.53, 0.063, steelGray, steel)
     for (let j = 0; j < panels; j++) {
       const start = z + 0.53 + j * pitch
       if (j) b.block(x, 0.66, start, 0.084, 0.98, 0.054, steelGray, steel)
-      b.block(x, 0.615, start + pitch / 2, 0.024, 0.87, pitch - 0.056, 0xc2e3dd, westBalustrade)
+      b.block(x, 0.615, start + pitch / 2, 0.024, 0.87, pitch - 0.056, ARCH_GLASS_COLOR, balustradeGlass)
     }
   }
 }
@@ -750,7 +749,7 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         drawArchitecturalGlassWall(b, { x: midX, y, z: midZ, yaw: angle, length, height: H })
         return
       }
-      b.block(midX, y + H / 2, midZ, length, H, 0.14, 0xe9e4d6, solid, angle)
+      b.block(midX, y + H / 2, midZ, length, H, 0.14, 0xe9e4d6, archPlasterMat(), angle)
       for (const off of [0.11, 1.26, H - 0.15])
         b.block(midX, y + off, midZ, length * 0.999, 0.13, 0.19, steelGray, steel, angle)
       for (let j = 0; j < length; j += 2.4)
@@ -800,6 +799,15 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
         lights.block(-140.06 - cx, top - 0.11, 54 - cz, 0.12, 0.036, 16.1, 0x45494d, steel)
         lights.block(-110.5 - cx, top + 0.02, 62.06 - cz, 59.0, 0.24, 0.1, 0xd8dad6, paintedSteel)
         lights.block(-110.5 - cx, top - 0.11, 62.06 - cz, 59.04, 0.036, 0.12, 0x45494d, steel)
+      }
+      if (y === 0 && !a.ring && a.z0 < -60 && a.z1 > -76 && a.x0 < -146.1 && a.x1 > -169.0) {
+        // Cut North Hall ceiling tiles flush at the Yotsubashi-suji roadway opening (-169.0 .. -146.1).
+        axisCuts.push({
+          x0: -169.0 - cx,
+          x1: -146.1 - cx,
+          z0: -76 - cz,
+          z1: -60 - cz,
+        })
       }
       if (hasAtriumWell) {
         axisCuts.push({
@@ -866,8 +874,6 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
           const x = -width / 2 + (i + 0.5) * sx,
             z = -depth / 2 + (j + 0.5) * sz
           const [u, v] = localPoint(cx, cz, rot, x, z)
-          // Leave Yotsubashi-suji's 4 open-air traffic lanes clear of 1F concourse ceiling tiles.
-          if (y === 0 && v >= -76 && v <= -60 && u > -169.0 && u < -146.1) continue
           if (y === 0 && u > deli.x && u < deli.x + deli.depth && Math.abs(v - deli.z) < deli.width / 2)
             continue
           if (y === 0 && mezzanine.some((m) => contains(m, u, v, 2.1))) continue
@@ -900,31 +906,27 @@ export function halls(scene: T.Scene, ticketing = jrTicketing()) {
               Math.max(0.02, pw - 0.012),
               0.106,
               Math.max(0.02, pd - 0.016),
-              y < 0 ? 0xe9e5d8 : 0xd4d5ce,
-              perforatedMetal,
+              y < 0 ? 0xedeae0 : 0xe4e2da,
+              archPlasterMat(),
             )
             if (pw >= 0.4) {
               for (let k = 0; k < 3; k++)
-                lights.block(lx + pw * (k / 3 - 0.5), top - 0.073, lz, 0.028, 0.048, pd, 0x717576, steel)
+                lights.block(lx + pw * (k / 3 - 0.5), top - 0.062, lz, 0.024, 0.026, pd, 0xa8aca9, steel)
             }
             if (i % 2 === 0 && pw >= 0.7 && pd >= 0.6) {
-              lights.block(lx, top - 0.114, lz, 0.51, 0.122, pd - 0.16, 0x384249, paintedSteel)
-              for (const o of [-0.123, 0.123])
-                lights.block(
-                  lx + o,
-                  top - 0.188,
-                  lz,
-                  0.156,
-                  0.03,
-                  Math.max(0.1, pd - 0.41),
-                  y < 0 ? 0xfff3de : 0xf6faff,
-                  glow,
-                )
+              lights.block(lx, top - 0.068, lz, 0.22, 0.036, Math.max(0.16, pd - 0.24), 0x4b5056, paintedSteel)
+              lights.block(
+                lx,
+                top - 0.09,
+                lz,
+                0.13,
+                0.018,
+                Math.max(0.1, pd - 0.36),
+                y < 0 ? 0xfff3de : 0xfff8ec,
+                glow,
+              )
             } else if (j % 3 === 1 && pw >= 1.4 && pd >= 2.4) {
-              lights.block(lx, top - 0.083, lz, 1.21, 0.048, 0.69, 0x64676b, perforatedMetal)
-              for (let k = 0; k < 10; k++)
-                lights.block(lx, top - 0.11, lz - 0.288 + k * 0.065, 1.17, 0.038, 0.022, 0xb7bdbd, steel)
-              lights.dot(lx, top - 0.11, lz + 1, 0.17, 0.12, 0.17, 0xfaf8e8, paintedSteel)
+              lights.block(lx, top - 0.064, lz, 0.52, 0.024, 0.46, 0xc2c5c3, perforatedMetal)
             }
           }
         }

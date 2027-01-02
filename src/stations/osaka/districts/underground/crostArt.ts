@@ -1,6 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, label, onResetArt, random, steel, warm } from '../../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { rampPoint, type Pos, type Ramp } from '../../../../core/world.ts'
 import { Shop, shell, terminal, plaque, print } from '../interiors/interiorArt.ts'
 import { floorOverlay } from '../../station/floorOverlay.ts'
@@ -87,68 +91,194 @@ const matsukiyoYellow = 0xf2dd00
 const matsukiyoNavy = 0x16307a
 const qbBlue = 0x0052a5
 const sakuraWhite = 0xeeefec
-const tactileGold = 0xf0f42c
-const tactileRidge = 0xffff4f
 const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 14)
 
-const shopGlass = glass.clone()
-shopGlass.side = T.FrontSide
-shopGlass.opacity = 0.15
-shopGlass.color.setHex(0xb8d7df)
-
-const matteStoneMat = new T.MeshStandardMaterial({
-  roughness: 0.72,
-  metalness: 0.05,
-  emissive: 0x3b352c,
-  emissiveIntensity: 0.24,
-})
-
-const brightWhiteWallMat = new T.MeshStandardMaterial({
-  roughness: 0.65,
-  metalness: 0.04,
-  emissive: 0x45474a,
-  emissiveIntensity: 0.28,
-})
-
 // ----------------------------------------------------------------------------
-// Procedural Architectural Surface Materials
+// Procedural Architectural Surface Materials (World-Meter UV + PBR Relief)
 // ----------------------------------------------------------------------------
-function crostRibbedCeilingMaterial(repeatX = 1, repeatZ = 1) {
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#f2f1ec'
-    c.fillRect(0, 0, 512, 512)
-    // Signature CROST linear white slatted/ribbed acoustic ceiling
-    for (let x = 0; x < 512; x += 16) {
-      c.fillStyle = '#c9cbc9'
-      c.fillRect(x, 0, 2, 512)
-      c.fillStyle = '#faf9f5'
-      c.fillRect(x + 2, 0, 12, 512)
+type CrostReliefSample = (
+  u: number,
+  v: number,
+  grit: number,
+) => [r: number, g: number, b: number, heightMm: number, roughness: number, ao?: number]
+
+function makeCrostPbr(
+  name: string,
+  meters: number,
+  roughness: number,
+  metalness: number,
+  sample: CrostReliefSample,
+  worldAligned: boolean,
+  emissive = 0x000000,
+  emissiveIntensity = 0,
+) {
+  const size = 256
+  const rng = random(20261201 + name.length * 131)
+  const lattice = Float32Array.from({ length: size * size }, () => rng() - 0.5)
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+    for (let y = 0; y < size; y++) {
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x
+        const k = i * 4
+        const [r, g, b, mm, rough, ao = 1] = sample((x + 0.5) / size, (y + 0.5) / size, lattice[i])
+        rgb[k] = Math.max(0, Math.min(255, r))
+        rgb[k + 1] = Math.max(0, Math.min(255, g))
+        rgb[k + 2] = Math.max(0, Math.min(255, b))
+        height[i] = mm
+        packed[k] = Math.max(0, Math.min(255, 255 * ao))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
     }
-    // Cross panel seam joints
-    c.fillStyle = '#b4b7b9'
-    for (let y = 0; y < 512; y += 128) {
-      c.fillRect(0, y, 512, 2.5)
+    const slope = size / (2000 * meters)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+
+  const mat = new T.MeshStandardMaterial({
+    name,
     map,
-    roughness: 0.42,
-    metalness: 0.12,
-    emissive: 0x4b4c49,
-    emissiveIntensity: 0.34,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness,
+    metalness,
+    emissive,
+    emissiveIntensity,
+    side: T.FrontSide,
   })
+  applyInstancedWorldUv(mat, meters, worldAligned)
+  return { mat, textures: [map, normalMap, arm] as T.Texture[] }
 }
 
-function crostTileFloorMaterial(repeatX = 1, repeatZ = 1) {
-  const rng = random(20261215)
-  return floorOverlay('CROST stone', 0.3, [repeatX, repeatZ], (c, joint) => {
+type CrostSurfaceCache = {
+  ribbedCeiling: T.MeshStandardMaterial
+  daimaruBaffle: T.MeshStandardMaterial
+  daimaruBrick: T.MeshStandardMaterial
+  crostFloor: T.MeshStandardMaterial
+  sakuraFloor: T.MeshStandardMaterial
+  textures: T.Texture[]
+}
+let cachedCrostSurfaces: CrostSurfaceCache | null = null
+
+function crostSurfaces(): CrostSurfaceCache {
+  if (cachedCrostSurfaces) return cachedCrostSurfaces
+
+  // Signature CROST linear white slatted/ribbed acoustic ceiling with world UV & real groove normal relief
+  const ribbed = makeCrostPbr(
+    'CROST white ribbed acoustic ceiling',
+    1.6,
+    0.44,
+    0.16,
+    (u, v, grit) => {
+      const slat = (u * 16) % 1
+      const groove = Math.max(0, 1 - Math.min(slat, 1 - slat) / 0.1)
+      const cross = Math.max(0, 1 - Math.abs(v * 2 - Math.round(v * 2)) / 0.018)
+      const tone = 244 + 4 * grit - 48 * groove - 26 * cross
+      return [tone, tone - 0.5, tone - 2.5, 0.18 * grit - 2.2 * groove - 1.1 * cross, 0.86 + 0.12 * groove, 1 - 0.34 * groove - 0.16 * cross]
+    },
+    true,
+    0x3a3b38,
+    0.05,
+  )
+
+  // Crisp light warm-grey fine aluminum slats PBR for Daimaru B1 Central South Hall (low emissiveIntensity 0.08)
+  const baffle = makeCrostPbr(
+    'Daimaru B1 warm-grey fine aluminum slat ceiling',
+    1.6,
+    0.36,
+    0.54,
+    (u, v, grit) => {
+      const slat = (u * 18) % 1
+      const groove = Math.max(0, 1 - Math.min(slat, 1 - slat) / 0.14)
+      const highlight = Math.max(0, 1 - Math.abs(slat - 0.2) / 0.1) * 0.4
+      const purlin = Math.max(0, 1 - Math.abs(v * 2 - Math.round(v * 2)) / 0.022)
+      const base = 196 + 7 * grit + 14 * highlight - 96 * groove - 42 * purlin
+      return [base + 4, base + 1, base - 4, 0.2 * grit + 0.3 * highlight - 3.2 * groove - 1.4 * purlin, 0.78 + 0.2 * groove, 1 - 0.5 * groove - 0.2 * purlin]
+    },
+    true,
+    0xd6d1c7,
+    0.08,
+  )
+
+  // Warm Daimaru terracotta brick cladding with recessed mortar joints & normal/roughness relief
+  const brick = makeCrostPbr(
+    'Daimaru B1 warm terracotta brick',
+    1.6,
+    0.66,
+    0.04,
+    (u, v, grit) => {
+      const row = Math.floor(v * 16)
+      const uOff = (u * 4 + (row % 2) * 0.5) % 1
+      const vOff = (v * 16) % 1
+      const mortar = Math.max(
+        Math.max(0, 1 - Math.min(uOff, 1 - uOff) / 0.045),
+        Math.max(0, 1 - Math.min(vOff, 1 - vOff) / 0.1),
+      )
+      const brickHash = Math.sin(row * 17.3 + Math.floor(u * 4 + (row % 2) * 0.5) * 43.1) * 14
+      const r = 148 + brickHash + 12 * grit
+      const g = 86 + brickHash * 0.65 + 8 * grit
+      const b = 62 + brickHash * 0.5 + 6 * grit
+      return [
+        r * (1 - mortar) + 202 * mortar,
+        g * (1 - mortar) + 192 * mortar,
+        b * (1 - mortar) + 178 * mortar,
+        0.5 * grit - 2.4 * mortar,
+        0.86 + 0.12 * mortar,
+        1 - 0.28 * mortar,
+      ]
+    },
+    false,
+  )
+
+  const rngTile = random(20261215)
+  const crostFloor = floorOverlay('CROST stone', 0.3, [42, 2.2], (c, joint) => {
     c.fillStyle = '#ddd2be'
     c.fillRect(0, 0, 512, 512)
     for (let y = 0; y < 512; y += 128) {
       for (let x = 0; x < 512; x += 128) {
-        const d = Math.floor((rng() - 0.5) * 12)
+        const d = Math.floor((rngTile() - 0.5) * 12)
         c.fillStyle = `rgb(${222 + d},${211 + d},${191 + d})`
         c.fillRect(x + 2, y + 2, 124, 124)
       }
@@ -159,12 +289,8 @@ function crostTileFloorMaterial(repeatX = 1, repeatZ = 1) {
       joint(i, 0, 2.5, 512)
     }
   })
-}
 
-function sakuraStripedFloorMaterial(repeatX = 1, repeatZ = 1) {
-  return floorOverlay('Sakurabashi striped terrazzo', 0.32, [repeatX, repeatZ], (c, joint) => {
-    // Wide alternating soft-charcoal & warm light-gray terrazzo bands (~26 cm pair)
-    // matching b1_sakurabashi_avenue_showcase_wall_2025.webp without high-frequency moire
+  const sakuraFloor = floorOverlay('Sakurabashi striped terrazzo', 0.32, [1.6, 3.6], (c, joint) => {
     c.fillStyle = '#d6d7d3'
     c.fillRect(0, 0, 512, 512)
     for (let y = 0; y < 512; y += 128) {
@@ -177,73 +303,48 @@ function sakuraStripedFloorMaterial(repeatX = 1, repeatZ = 1) {
       c.fillStyle = '#a9aba8'
       joint(0, y + 124, 512, 4)
     }
-    // Subtle longitudinal stone slab joints
     c.fillStyle = '#a4a6a4'
     for (let x = 0; x < 512; x += 256) {
       joint(x, 0, 2, 512)
     }
   })
+
+  const textures: T.Texture[] = [
+    ...ribbed.textures,
+    ...baffle.textures,
+    ...brick.textures,
+    crostFloor.map!, crostFloor.normalMap!, crostFloor.roughnessMap!,
+    sakuraFloor.map!, sakuraFloor.normalMap!, sakuraFloor.roughnessMap!,
+  ]
+  cachedCrostSurfaces = {
+    ribbedCeiling: ribbed.mat,
+    daimaruBaffle: baffle.mat,
+    daimaruBrick: brick.mat,
+    crostFloor,
+    sakuraFloor,
+    textures,
+  }
+  return cachedCrostSurfaces
 }
 
-function daimaruBrickMaterial(repeatX = 1, repeatZ = 1) {
-  const rng = random(20260911)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#c8beb2'
-    c.fillRect(0, 0, 512, 512)
-    const rowH = 32
-    const brickW = 128
-    for (let row = 0; row < 16; row++) {
-      const off = (row % 2) * (brickW / 2)
-      for (let col = -1; col <= 4; col++) {
-        const s = Math.floor((rng() - 0.5) * 26)
-        c.fillStyle = `rgb(${144 + s},${84 + Math.floor(s * 0.65)},${62 + Math.floor(s * 0.5)})`
-        c.fillRect(col * brickW + off + 3, row * rowH + 3, brickW - 6, rowH - 6)
-      }
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({
-    map,
-    roughness: 0.68,
-    metalness: 0.04,
-    emissive: 0x341c13,
-    emissiveIntensity: 0.22,
-  })
-}
-
-function daimaruBaffleCeilingMaterial(repeatX = 1, repeatZ = 1) {
-  const map = canvas(512, 512, (c) => {
-    // Architectural warm slate-charcoal troughs & brushed silver-grey linear baffle louvers
-    // matching b1_daimaru_central_south_hall_2026.jpg (readable slats, never pitch-black!)
-    c.fillStyle = '#333841'
-    c.fillRect(0, 0, 512, 512)
-    for (let x = 0; x < 512; x += 32) {
-      c.fillStyle = '#484f5b'
-      c.fillRect(x + 4, 0, 20, 512)
-      c.fillStyle = '#78808d'
-      c.fillRect(x + 6, 0, 15, 512)
-      c.fillStyle = '#9ca4b0'
-      c.fillRect(x + 6, 0, 4, 512)
-    }
-    // Transverse suspension grid purlins
-    c.fillStyle = '#4c525d'
-    for (let y = 0; y < 512; y += 128) {
-      c.fillRect(0, y, 512, 4)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  map.anisotropy = 8
-  return new T.MeshStandardMaterial({
-    map,
-    emissiveMap: map,
-    roughness: 0.48,
-    metalness: 0.14,
-    emissive: 0xebe4d8,
-    emissiveIntensity: 0.56,
-  })
-}
+onResetArt(() => {
+  if (!cachedCrostSurfaces) return
+  for (const t of cachedCrostSurfaces.textures) {
+    t.dispose()
+    if (t instanceof T.CanvasTexture) releaseDrawingSurface(t.source.data)
+  }
+  for (const m of [
+    cachedCrostSurfaces.ribbedCeiling,
+    cachedCrostSurfaces.daimaruBaffle,
+    cachedCrostSurfaces.daimaruBrick,
+    cachedCrostSurfaces.crostFloor,
+    cachedCrostSurfaces.sakuraFloor,
+  ]) {
+    m.map = m.normalMap = m.roughnessMap = m.aoMap = m.metalnessMap = null
+    m.dispose()
+  }
+  cachedCrostSurfaces = null
+})
 
 // Helper: yellow tactile paving strip strictly proud of B1 floor (+0.028 m)
 function tactileStrip(b: Batch, x0: number, z0: number, x1: number, z1: number) {
@@ -252,9 +353,9 @@ function tactileStrip(b: Batch, x0: number, z0: number, x1: number, z1: number) 
   const yaw = Math.atan2(x1 - x0, z1 - z0)
   const cx = (x0 + x1) / 2
   const cz = (z0 + z1) / 2
-  b.block(cx, 0.026, cz, 0.34, 0.012, len, tactileGold, jrPbr().tactilePbr, yaw)
+  b.block(cx, 0.026, cz, 0.34, 0.012, len, 0xffffff, jrPbr().tactilePbr, yaw)
   for (const off of [-0.1, -0.035, 0.035, 0.1]) {
-    b.block(cx + Math.cos(yaw) * off, 0.034, cz - Math.sin(yaw) * off, 0.024, 0.008, len, tactileRidge, jrPbr().tactilePbr, yaw)
+    b.block(cx + Math.cos(yaw) * off, 0.034, cz - Math.sin(yaw) * off, 0.024, 0.008, len, 0xffffff, jrPbr().tactilePbr, yaw)
   }
 }
 
@@ -284,7 +385,7 @@ function buildWellApron(b: Batch, r: Ramp, yLo: number) {
     hY: number,
     dU: number,
     ink: number,
-    mat: T.Material = matteStoneMat,
+    mat: T.Material = jrPbr().honedMarble,
   ) => {
     const { x, z } = rampPoint(r, u, v)
     b.block(x, y, z, wV, hY, dU, ink, mat, angle)
@@ -292,13 +393,13 @@ function buildWellApron(b: Batch, r: Ramp, yLo: number) {
 
   const collarY = CROST_CEIL_WORLD_Y - 0.06 // -2.38, thickness 0.05 -> [-2.405, -2.355], cleanly below ceiling -2.35
   for (const s of [-1, 1]) {
-    place(r.length / 2, yMid, s * (r.w + t / 2), t, h, spanU, crostStone)
+    place(r.length / 2, yMid, s * (r.w + t / 2), t, h, spanU, 0xf2ece0)
     place(r.length / 2, collarY, s * (r.w + t + 0.14), 0.34, 0.05, spanU + 0.56, crostTrimDark, steel)
     place(r.length / 2, yHi - 0.04, s * (r.w + t / 2), t + 0.02, 0.08, spanU + 0.02, crostSilver, steel)
     place(r.length / 2, yLo + 0.18, s * (r.w - 0.02), 0.035, 0.045, r.length - 0.4, warm, glow)
   }
   for (const u of [-t / 2, r.length + t / 2]) {
-    place(u, yMid, 0, spanV, h, t, crostStone)
+    place(u, yMid, 0, spanV, h, t, 0xf2ece0)
     place(u, yHi - 0.04, 0, spanV + 0.02, 0.08, t + 0.02, crostSilver, steel)
   }
   place(-t - 0.14, collarY, 0, spanV - 0.04, 0.05, 0.34, crostTrimDark, steel)
@@ -504,10 +605,12 @@ function buildTaxFreePillar(b: Batch, shop: CrostTenantSpec, faceZ: number) {
 
 function pharmacyArt(parent: T.Group) {
   const { room, columns, stands, checkout, stock } = crostPharmacy
+  const { honedMarble, paintedSteel } = jrPbr()
+  const plaster = archPlasterMat()
   const root = new Shop(parent)
   const b = root.at(room.site)
   shell(b, room, 0xf3f0e8, 0xf4f4f1, 0x96948d, 2.79)
-  b.block(0, 0.019, -room.d / 2, room.w - 0.2, 0.024, room.d - 0.01, 0xe3e1d6)
+  b.block(0, 0.019, -room.d / 2, room.w - 0.2, 0.024, room.d - 0.01, 0xf2f0e8, honedMarble)
   for (const u of [-15, -10, -5, 0, 5, 10, 15]) {
     for (const v of [-1.3, -3.06, -4.8]) {
       b.block(u, 3.37, v, 3.94, 0.06, 0.24, 0xa9a9a1, steel)
@@ -529,7 +632,7 @@ function pharmacyArt(parent: T.Group) {
   })
   for (const [i,col] of columns.entries()) {
     const p = b.at(col)
-    p.block(0, room.h / 2 + 0.08, 0, col.w, room.h - 0.16, col.d, 0xdad8d1)
+    p.block(0, room.h / 2 + 0.08, 0, col.w, room.h - 0.16, col.d, 0xe4e2dc, plaster)
     p.block(0, 0.08, 0, col.w + 0.02, 0.16, col.d + 0.02, crostTrimDark, steel)
     p.block(0,1.56,0.34,0.59,1.01,0.06,0x333232,steel)
     p.stamp(i % 2 ? promo : plaque('肌', 'SKIN CARE', '#ac4864', '#fff4ea', 224, 360), 0, 1.56, 0.382, 0.54, 0.91)
@@ -538,7 +641,7 @@ function pharmacyArt(parent: T.Group) {
   const categories = ['医薬品', 'ヘルスケア', 'スキンケア', 'コスメ', '日用品', 'ヘアケア']
   const rng = random(11067)
   const wall = b.at(stock)
-  wall.block(0, 1.25, 0, stock.w, 2.48, stock.d - 0.04, 0xebe9e5)
+  wall.block(0, 1.25, 0, stock.w, 2.48, stock.d - 0.04, 0xebe9e5, plaster)
   const bay = (stock.w - 0.08) / 12
   const packs = ['Pure', 'MORI', '潤', 'CLEAR', '彩', 'C+'].map((name, i) => print(130, 160, (c,w,h) => {
     c.fillStyle = '#' + colors[i].toString(16)
@@ -556,7 +659,7 @@ function pharmacyArt(parent: T.Group) {
     wall.stamp(plaque(categories[i % 6], '', '#173682', '#fff36d'), u, 2.31, 0.391, bay - 0.04, 0.31)
     for (let j = 0; j < 6; j++) {
       const y = 0.24 + j * 0.312
-      wall.block(u, y, 0.36, bay - 0.018, 0.042, 0.14, 0xf1f0eb)
+      wall.block(u, y, 0.36, bay - 0.018, 0.042, 0.14, 0xf1f0eb, paintedSteel)
       for (let k = 0; k < 7; k++) {
         const x = u + (k - 3) * bay / 7, index = (i + (k >> 1) + j * 2) % 6
         const height = 0.17 + rng() * 0.073
@@ -571,12 +674,12 @@ function pharmacyArt(parent: T.Group) {
   for (const f of stands) {
     const s = b.at(f)
     s.block(0, 0.12, 0, f.w, 0.22, f.d, 0x303239, steel)
-    s.block(0, 0.77, 0, f.w, 1.2, 0.073, 0xe9e6de)
+    s.block(0, 0.77, 0, f.w, 1.2, 0.073, 0xe9e6de, paintedSteel)
     for (let j = 0; j < 4; j++) {
       const y = 0.25 + 0.283 * j
-      s.block(0, y, 0, f.w, 0.043, f.d, 0xeae9e4)
+      s.block(0, y, 0, f.w, 0.043, f.d, 0xeae9e4, paintedSteel)
       for (const side of [-1, 1]) {
-        s.block(0, y, side * 0.433, f.w, 0.046, 0.01, matsukiyoYellow)
+        s.block(0, y, side * 0.433, f.w, 0.046, 0.01, matsukiyoYellow, paintedSteel)
         for (let k = 0; k < 10; k++) {
           const x = (k - 4.5) * 0.195, h = 0.14 + rng() * 0.084
           const index = (Math.floor(k / 3) + j + Math.round(Math.abs(f.x))) % 6
@@ -592,50 +695,54 @@ function pharmacyArt(parent: T.Group) {
         }
       }
     }
-    s.block(0, 1.37, 0, f.w, 0.04, f.d, 0xfef8ec)
-    s.block(-f.w / 2, 0.78, 0, 0.052, 1.11, f.d - 0.03, 0xebece9)
+    s.block(0, 1.37, 0, f.w, 0.04, f.d, 0xfef8ec, paintedSteel)
+    s.block(-f.w / 2, 0.78, 0, 0.052, 1.11, f.d - 0.03, 0xebece9, paintedSteel)
     s.stamp(promo,-f.w / 2 - 0.029,0.78,0,0.61,1.02,-halfPi)
   }
   const till = b.at(checkout)
-  till.block(0, 0.52, 1.1, checkout.w, 1.02, 0.94, matsukiyoNavy)
-  for (const side of [-1, 1]) till.block(side * 1.57, 0.51, -0.46, 0.2, 1.02, 2.24, matsukiyoNavy)
-  till.block(0, 1.03, 1.1, checkout.w, 0.065, 0.96, 0xebeae8)
+  till.block(0, 0.52, 1.1, checkout.w, 1.02, 0.94, matsukiyoNavy, paintedSteel)
+  for (const side of [-1, 1]) till.block(side * 1.57, 0.51, -0.46, 0.2, 1.02, 2.24, matsukiyoNavy, paintedSteel)
+  till.block(0, 1.03, 1.1, checkout.w, 0.065, 0.96, 0xf4f3f0, honedMarble)
   terminal(till, -0.67, 1.0625, 1.09, plaque('レジ', 'CHECKOUT', '#152b78'))
   till.stamp(plaque('お会計', 'CHECKOUT', '#ffe932', '#142d7c'), 0, 0.59, 1.59, 1.75, 0.35)
   return root.compile()
 }
 
 function southCorner(parent: T.Group) {
+  const { honedMarble, architecturalWood, paintedSteel } = jrPbr()
+  const { walnut: walnutMat } = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const glassMat = archGlass()
   const root = new Shop(parent)
   const { room: salon, fittings: [ticket, bench, service] } = crostQb
   const q = root.at(salon.site)
   const ink = 0x202630
   shell(q, salon, 0xf0efea, 0xf3f4f1, ink, 2.257)
-  q.block(0, 0.012, -salon.d/2, salon.w-0.13, 0.026, salon.d-0.02, 0xd2d4d4)
-  q.block(1.257, 1.239, -0.072, 0.622, 2.476, 0.1, 0x45484c)
+  q.block(0, 0.012, -salon.d/2, salon.w-0.13, 0.026, salon.d-0.02, 0xe4e6e6, honedMarble)
+  q.block(1.257, 1.239, -0.072, 0.622, 2.476, 0.1, 0x45484c, paintedSteel)
   q.stamp(plaque('QB','HOUSE','#162a45','#fff',196,206), 1.257,1.5,-0.012,0.51,0.538)
   q.block(-0.383,2.385,0.394,0.083,0.306,0.831,ink,steel)
   const blade = plaque('QB HOUSE','','#18283b','#fff',354,118)
   for (const side of [-1,1]) q.stamp(blade,-0.383+side*0.05,2.385,0.394,0.802,0.268,side*halfPi)
   q.block(-1.216,1.895,-0.057,0.156,0.49,0.183,ink,steel)
   for (const [i, col] of [0x30594c,0xffb313,0x6b2827].entries())
-    q.oval(-1.216,1.744+i*0.15,0.033,0.118,0.118,0.052,col,i===1?glow:solid)
+    q.oval(-1.216,1.744+i*0.15,0.033,0.118,0.118,0.052,col,i===1?glow:paintedSteel)
   const box = q.at(ticket)
   box.block(0,0.802,0,ticket.w,1.604,ticket.d,0xe5eaf0,steel)
-  box.block(0,1.286,0.298,0.48,0.33,0.032,ink)
+  box.block(0,1.286,0.298,0.48,0.33,0.032,ink,paintedSteel)
   box.stamp(plaque('ご利用券','TICKET','#015e99'),0,1.285,0.32,0.422,0.2)
-  for (const y of [0.822,0.944]) box.block(-0.016,y,0.3,0.29,0.041,0.042,ink)
+  for (const y of [0.822,0.944]) box.block(-0.016,y,0.3,0.29,0.041,0.042,ink,paintedSteel)
   const waiting = q.at(bench)
-  waiting.block(0,0.231,0,0.48,0.402,bench.d-0.03,0x867761)
+  waiting.block(0,0.231,0,0.48,0.402,bench.d-0.03,0xcab49a,architecturalWood)
   for (const seat of qbSeats) {
     const z = salon.site.x - seat.x - bench.z
     waiting.soft(0,seat.height-0.06,z,0.59,0.12,0.695,qbBlue)
     waiting.soft(0.238,0.769,z,0.116,0.59,0.69,0x506f8d)
   }
-  q.block(0,1.235,service.z+service.d/2,service.w,2.46,0.054,0xcce1ed,shopGlass)
+  q.block(0,1.235,service.z+service.d/2,service.w,2.46,0.054,ARCH_GLASS_COLOR,glassMat)
   for (let i=0;i<4;i++) {
     const z = -7.56-i*1.89
-    q.block(-1.352,1.125,z,0.208,2.178,1.72,0xac8966)
+    q.block(-1.352,1.125,z,0.208,2.178,1.72,0xe6cba8,architecturalWood)
     q.block(-1.238,1.485,z,0.041,1.087,0.963,0xd9edfa,glow)
     q.round(0.037,0.249,z,0.426,0.495,0xb3b9bf,steel)
     q.soft(0.038,0.655,z,0.77,0.32,0.71,ink)
@@ -646,7 +753,7 @@ function southCorner(parent: T.Group) {
   const { room, fittings:[rack, ...stands] } = crostShirts
   const b = root.at(room.site)
   shell(b, room, 0xe0d6c6, 0xfff7ec, 0x50433e, 2.69)
-  b.block(0,0.016,-room.d/2,room.w-0.16,0.024,room.d-0.01,0xbb9272)
+  b.block(0,0.016,-room.d/2,room.w-0.16,0.024,room.d-0.01,0xebd0b4,architecturalWood)
   const linen = [0xeff5f8,0x657187,0xb4c6da,0xf4f2e7,0xbc959e,0x324455]
   const collar = print(128,128,c => {
     c.fillStyle='#36343663'
@@ -665,38 +772,38 @@ function southCorner(parent: T.Group) {
     label(c,'SLIM',95,92,10,'#384a5b',700,'center')
   })
   const r = b.at(rack)
-  r.block(0,1.251,-0.176,rack.w,2.49,0.13,walnutWood)
+  r.block(0,1.251,-0.176,rack.w,2.49,0.13,0xffffff,walnutMat)
   for (let i=0;i<12;i++) {
     const x = (i-5.5)*1.149
     for (const h of [0.224,0.753,1.282,1.811]) {
-      r.block(x,h,0,1.136,0.043,0.49,0x927158)
+      r.block(x,h,0,1.136,0.043,0.49,0xd4b698,architecturalWood)
       for (let j=-1;j<=1;j++) {
         const tone = linen[(i*3+j+Math.floor(h*4.4)+1)%linen.length]
         r.block(x+j*0.348,h+0.184,0.061,0.322,0.314,0.328,tone)
         r.stamp(collar,x+j*0.348,h+0.184,0.23,0.319,0.311)
       }
     }
-    r.block(x-0.569,1.271,0,0.04,2.398,0.49,walnutWood)
+    r.block(x-0.569,1.271,0,0.04,2.398,0.49,0xffffff,walnutMat)
     b.block(x,3.049,-1.67,0.71,0.041,0.11,0xfff7d8,glow)
   }
   for (const [i,f] of stands.entries()) {
     const s = b.at(f)
-    s.block(0,0.127,0,f.w,0.216,f.d,0x49352a)
+    s.block(0,0.127,0,f.w,0.216,f.d,0xeee2d8,walnutMat)
     for (const k of [-0.647,0.647]) s.block(k,0.761,0,0.04,1.096,0.04,ink,steel)
     s.block(0,1.298,0,1.35,0.041,0.04,ink,steel)
     for (let j=0;j<10;j++) {
       const x=(j-4.5)*0.116
       s.block(x,0.802,0,0.102,0.757,0.416,linen[(i+j)%linen.length])
-      s.block(x,1.22,0,0.069,0.099,0.15,0xc9ac82)
+      s.block(x,1.22,0,0.069,0.099,0.15,0xc9ac82,architecturalWood)
     }
   }
-  b.block(0,3.19,-0.08,room.w,0.89,0.237,ink)
+  b.block(0,3.19,-0.08,room.w,0.89,0.237,ink,paintedSteel)
   b.stamp(plaque('TOKYO SHIRTS','BRICK HOUSE','#242c3c','#fff',1040,128),0,3.18,0.054,5.6,0.69)
   const { lower, passage } = southReturn
-  root.block(passage.x0-0.053,1.79,48.52,0.093,3.578,6.55,walnutWood)
-  root.block(passage.x0-0.017,1.52,48.47,0.054,1.62,3.87,0x302722)
+  root.block(passage.x0-0.053,1.79,48.52,0.093,3.578,6.55,0xffffff,walnutMat)
+  root.block(passage.x0-0.017,1.52,48.47,0.054,1.62,3.87,0x302722,paintedSteel)
   root.stamp(plaque('SUIT SELECT','CROST OSAKA','#3e3029','#e7ccac'),passage.x0+0.021,1.52,48.47,2.04,0.49,halfPi)
-  root.block(lower.from.x,2.657,48.38,2*lower.w+0.084,0.113,6.21,0xe6e4de)
+  root.block(lower.from.x,2.657,48.38,2*lower.w+0.084,0.113,6.21,0xe6e4de,plaster)
   for (const z of [46.22,48.33,50.44]) root.block(lower.from.x,2.586,z,0.8,0.029,0.096,0xf8f6e7,glow)
   return root.compile()
 }
@@ -712,7 +819,7 @@ function buildCrostStorefronts(b: Batch) {
 
     // Left & right brushed architectural dividing piers
     for (const px of [shop.x0 + 0.11, shop.x1 - 0.11]) {
-      b.block(px, ceilY / 2, faceZ - 0.16, 0.22, ceilY, 0.36, crostPierBeige, matteStoneMat)
+      b.block(px, ceilY / 2, faceZ - 0.16, 0.22, ceilY, 0.36, 0xeee6d8, jrPbr().honedMarble)
       b.block(px, 0.12, faceZ - 0.16, 0.24, 0.24, 0.4, crostTrimDark, steel)
     }
 
@@ -766,9 +873,9 @@ function buildCrostAedAlcove(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
 
   // Clean white tiled shallow recessed enclosure (z0 = 35.85 -> unmistakably visible from arcade!)
-  b.block(cx, ceilY / 2, z0 - 0.12, w - 0.04, ceilY, 0.24, sakuraWhite, brightWhiteWallMat)
+  b.block(cx, ceilY / 2, z0 - 0.12, w - 0.04, ceilY, 0.24, sakuraWhite, archPlasterMat())
   for (const sx of [x0 + 0.08, x1 - 0.08]) {
-    b.block(sx, ceilY / 2, (z0 + z1 - 0.06) / 2, 0.1, ceilY, z1 - z0 - 0.06, crostPierBeige, matteStoneMat)
+    b.block(sx, ceilY / 2, (z0 + z1 - 0.06) / 2, 0.1, ceilY, z1 - z0 - 0.06, 0xeee6d8, jrPbr().honedMarble)
   }
   // Flush upper fascia bulkhead aligned with adjacent shops #8 and #7 (y in [2.82, 3.68])
   b.block(cx, 3.24, (z0 + z1) / 2, w - 0.04, 0.86, z1 - z0, crostTrimDark, steel)
@@ -811,7 +918,7 @@ function buildCrostAedAlcove(b: Batch) {
   const aedZ = z0 + 0.14
   b.block(aedX, 1.44, aedZ, 0.72, 1.24, 0.24, 0xd8272b, steel)
   b.block(aedX, 2.1, aedZ + 0.06, 0.68, 0.06, 0.14, 0xff3b3f, glow)
-  b.block(aedX, 1.44, aedZ + 0.13, 0.6, 1.04, 0.04, 0xffffff, brightWhiteWallMat)
+  b.block(aedX, 1.44, aedZ + 0.13, 0.6, 1.04, 0.04, 0xffffff, archPlasterMat())
   const aedGraphic = signMaterial(
     'crost-wall-aed-cabinet',
     0.62,
@@ -909,7 +1016,7 @@ function buildCrostNorthAlcoves(b: Batch) {
     const { x0, x1, z1 } = alc.backSolid
     const w = x1 - x0
     const cx = (x0 + x1) / 2
-    b.block(cx, ceilY / 2, z1 - 0.14, w, ceilY, 0.28, crostStone, matteStoneMat)
+    b.block(cx, ceilY / 2, z1 - 0.14, w, ceilY, 0.28, 0xf2ece0, jrPbr().honedMarble)
     b.block(cx, 0.14, z1, w, 0.28, 0.08, crostTrimDark, steel)
     b.block(cx, ceilY - 0.18, z1, w, 0.32, 0.08, crostTrimDark, steel)
 
@@ -995,7 +1102,7 @@ function buildCrostAdColumns(b: Batch) {
 
   for (const [idx, col] of crostAdColumns.entries()) {
     // Pale beige-gray stone column with dark skirting & stainless-framed backlit portrait lightbox
-    b.block(col.x, ceilY / 2, col.z, 0.84, ceilY, 0.84, crostPierBeige, matteStoneMat)
+    b.block(col.x, ceilY / 2, col.z, 0.84, ceilY, 0.84, 0xeee6d8, jrPbr().honedMarble)
     b.block(col.x, 0.13, col.z, 0.88, 0.26, 0.88, crostTrimDark, steel)
     b.block(col.x, ceilY - 0.08, col.z, 0.9, 0.16, 0.9, crostSilver, steel)
     // Stainless frame & backlit poster facing NORTH (-Z) into the CROST main promenade
@@ -1006,7 +1113,9 @@ function buildCrostAdColumns(b: Batch) {
 
 function buildCrostSouthDaimaruFronts(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y
-  const brickMat = daimaruBrickMaterial(4, 1.4)
+  const { daimaruBrick: brickMat } = crostSurfaces()
+  const { honedMarble } = jrPbr()
+  const glassMat = archGlass()
   const edge = CROST_FRONT + 9
   for (const [x0, x1, portalX, brickW] of [
     [-91.0, -16.2, -48.0, 6.2],
@@ -1014,14 +1123,14 @@ function buildCrostSouthDaimaruFronts(b: Batch) {
   ] as const) {
     const w = x1 - x0
     const cx = (x0 + x1) / 2
-    b.block(cx, ceilY / 2, edge - 0.12, w, ceilY, 0.03, daimaruCream, matteStoneMat)
+    b.block(cx, ceilY / 2, edge - 0.12, w, ceilY, 0.03, 0xf6f0e6, honedMarble)
     b.block(cx, 0.14, edge - 0.142, w, 0.28, 0.012, crostTrimDark, steel)
     b.block(cx, ceilY - 0.18, edge - 0.18, w, 0.32, 0.06, crostBronze, steel)
     // Illuminated Daimaru Umeda B1 direct side entrance portal framed in warm brick
-    b.block(portalX, 1.55, edge - 0.17, brickW, 3.1, 0.04, daimaruBrick, brickMat)
+    b.block(portalX, 1.55, edge - 0.17, brickW, 3.1, 0.04, 0xffffff, brickMat)
     const glassW = Math.min(3.8, brickW - 0.8)
     b.block(portalX, 1.32, edge - 0.22, glassW, 2.52, 0.02, 0xfff0d4, glow)
-    b.block(portalX, 1.32, edge - 0.255, glassW, 2.52, 0.01, 0xaad0db, shopGlass)
+    b.block(portalX, 1.32, edge - 0.255, glassW, 2.52, 0.01, ARCH_GLASS_COLOR, glassMat)
     const signW = Math.min(4.2, brickW - 0.3)
     const signH = 0.56
     b.block(portalX, 2.9, edge - 0.2, signW + 0.14, signH + 0.08, 0.08, crostTrimDark, steel)
@@ -1207,7 +1316,7 @@ function buildSouthConnector(b: Batch) {
   // 3c. Iconic Square Stone Column topped with LUCUA SOUTH / DAIMARU Lightbox & Directory
   //     (b1_crost_escalator67_southgate_entry_2026.jpg)
   const col = SOUTH_GATE_DIRECTORY_COLUMN
-  b.block(col.x, ceilY / 2, col.z, col.w - 0.06, ceilY, col.d - 0.06, crostPierBeige, matteStoneMat)
+  b.block(col.x, ceilY / 2, col.z, col.w - 0.06, ceilY, col.d - 0.06, 0xeee6d8, jrPbr().honedMarble)
   b.block(col.x, 0.14, col.z, col.w + 0.02, 0.28, col.d + 0.02, crostTrimDark, steel)
   // Upper dark bezel housing the twin glowing LUCUA SOUTH / DAIMARU brand lightboxes
   b.block(col.x, 2.74, col.z, col.w + 0.04, 0.78, col.d + 0.04, crostTrimDark, steel)
@@ -1310,7 +1419,7 @@ function buildSouthConnector(b: Batch) {
   b.wall(col.x + col.w / 2 + 0.045, 1.46, col.z, 1.18, 1.88, halfPi, blueTotem)
 
   // 3d. Connector West & East Daimaru Brick & Glazed Showcase Fronts
-  const brickMat = daimaruBrickMaterial(3.2, 1.3)
+  const { daimaruBrick: brickMat } = crostSurfaces()
   for (const [box, isWest] of [
     [CONNECTOR_WEST_TRIM, true],
     [CONNECTOR_EAST_TRIM, false],
@@ -1323,7 +1432,7 @@ function buildSouthConnector(b: Batch) {
     const dir = isWest ? 1 : -1
     const rot = isWest ? halfPi : -halfPi
 
-    b.block(cx, ceilY / 2, cz, w, ceilY, d, daimaruBrick, brickMat)
+    b.block(cx, ceilY / 2, cz, w, ceilY, d, 0xffffff, brickMat)
     b.block(faceX + dir * 0.02, 0.14, cz, 0.08, 0.28, d, crostTrimDark, steel)
     b.block(faceX + dir * 0.02, ceilY - 0.16, cz, 0.08, 0.3, d, crostBronze, steel)
     // Warm glazed Daimaru B1F Gochiso Paradise entrance & patisserie showcase mural (no blown-out glow slab!)
@@ -1535,6 +1644,9 @@ function buildDaimaruInteriorMural(bay: DaimaruShopBay, w: number, h: number) {
 }
 
 function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.Material) {
+  const { honedMarble, paintedSteel } = jrPbr()
+  const plaster = archPlasterMat()
+  const glassMat = archGlass()
   const isWest = bay.side === 'west'
   const x0 = isWest ? -15.9 : 8.55
   const x1 = isWest ? -14.55 : 9.9
@@ -1561,13 +1673,13 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
       if (flen < 0.2) continue
       const fcz = (fz0 + fz1) / 2
       // Flanking structural back box + illuminated showcase interior (disjoint from end piers & jambs)
-      b.block(cx - dir * 0.36, ceilY / 2, fcz, w - 0.75, ceilY, flen - 0.04, 0x3b2d24, matteStoneMat)
-      b.block(faceX - dir * 0.36, 0.48, fcz, 0.44, 0.88, Math.max(0.24, flen - 0.12), isWest ? 0xe8dac4 : 0x623b2a, matteStoneMat)
-      b.block(faceX - dir * 0.36, 0.95, fcz, 0.48, 0.05, Math.max(0.24, flen - 0.08), 0xf8f3e8, brightWhiteWallMat)
-      b.block(faceX - dir * 0.36, 1.24, fcz, 0.4, 0.46, Math.max(0.2, flen - 0.16), 0xd8eef4, shopGlass)
+      b.block(cx - dir * 0.36, ceilY / 2, fcz, w - 0.75, ceilY, flen - 0.04, 0x3b2d24, paintedSteel)
+      b.block(faceX - dir * 0.36, 0.48, fcz, 0.44, 0.88, Math.max(0.24, flen - 0.12), isWest ? 0xf4ead8 : 0x7a4e3a, honedMarble)
+      b.block(faceX - dir * 0.36, 0.95, fcz, 0.48, 0.05, Math.max(0.24, flen - 0.08), 0xf8f3e8, honedMarble)
+      b.block(faceX - dir * 0.36, 1.24, fcz, 0.4, 0.46, Math.max(0.2, flen - 0.16), ARCH_GLASS_COLOR, glassMat)
       b.block(faceX - dir * 0.32, 2.68, fcz, 0.16, 0.05, Math.max(0.2, flen - 0.14), 0xffe8be, glow)
       // Flanking clear glass & bottom/top aluminum rails
-      b.block(faceX - dir * 0.04, 1.44, fcz, 0.04, 2.52, flen - 0.02, 0xaad0db, shopGlass)
+      b.block(faceX - dir * 0.04, 1.44, fcz, 0.04, 2.52, flen - 0.02, ARCH_GLASS_COLOR, glassMat)
       b.block(faceX - dir * 0.04, 0.08, fcz, 0.09, 0.16, flen - 0.02, crostTrimDark, steel)
       b.block(faceX - dir * 0.04, 2.78, fcz, 0.09, 0.09, flen - 0.02, crostSilver, steel)
     }
@@ -1576,7 +1688,7 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
     for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
       // At the west stair the end jamb already occupies the last reveal.
       if (pz + 0.24 > portal.z0 && pz - 0.24 < portal.z1) continue
-      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
+      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? 0xf6f0e6 : 0xffffff, isWest ? honedMarble : brickMat)
       b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
     }
 
@@ -1598,14 +1710,14 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
       [portal.z0 - 0.52, portal.z0 - 0.14],
       [portal.z1 + 0.52, portal.z1 + 0.14],
     ] as const) {
-      b.block(faceX + dir * 0.065, 1.32, leafZ, 0.03, 2.4, 0.82, 0xaad0db, shopGlass)
+      b.block(faceX + dir * 0.065, 1.32, leafZ, 0.03, 2.4, 0.82, ARCH_GLASS_COLOR, glassMat)
       b.block(faceX + dir * 0.065, 0.06, leafZ, 0.05, 0.12, 0.84, darkBronze, steel)
       b.block(faceX + dir * 0.065, 2.58, leafZ, 0.05, 0.08, 0.84, darkBronze, steel)
       b.block(faceX + dir * 0.095, 1.12, pullZ, 0.035, 0.72, 0.035, crostBronze, steel)
     }
   } else {
     // Opaque structural back box cleanly recessed inside halls.ts walls (zero z-fighting)
-    b.block(cx - dir * 0.36, ceilY / 2, cz, w - 0.75, ceilY, len - 0.04, 0x3b2d24, matteStoneMat)
+    b.block(cx - dir * 0.36, ceilY / 2, cz, w - 0.75, ceilY, len - 0.04, 0x3b2d24, paintedSteel)
 
     // Warm illuminated category-matched boutique interior mural proudly mounted behind glass
     const muralW = Math.max(2.4, len - 0.48)
@@ -1613,10 +1725,10 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
     b.block(faceX - dir * 0.32, 2.68, cz, 0.16, 0.05, len - 0.56, 0xffe8be, glow)
 
     // Sleek patisserie / deli / bakery showcase counter with marble top, glass hood & slim LED bar
-    const counterCol = bay.category === 'deli' ? 0x623b2a : bay.category === 'cafe' ? 0x2e231c : 0xe8dac4
-    b.block(faceX - dir * 0.36, 0.48, cz, 0.44, 0.88, len - 0.82, counterCol, matteStoneMat)
-    b.block(faceX - dir * 0.36, 0.95, cz, 0.48, 0.05, len - 0.78, 0xf8f3e8, brightWhiteWallMat)
-    b.block(faceX - dir * 0.36, 1.24, cz, 0.4, 0.46, len - 0.92, 0xd8eef4, shopGlass)
+    const counterCol = bay.category === 'deli' ? 0x7a4e3a : bay.category === 'cafe' ? 0x3d3028 : 0xf4ead8
+    b.block(faceX - dir * 0.36, 0.48, cz, 0.44, 0.88, len - 0.82, counterCol, honedMarble)
+    b.block(faceX - dir * 0.36, 0.95, cz, 0.48, 0.05, len - 0.78, 0xf8f3e8, honedMarble)
+    b.block(faceX - dir * 0.36, 1.24, cz, 0.4, 0.46, len - 0.92, ARCH_GLASS_COLOR, glassMat)
     b.block(faceX - dir * 0.36, 1.45, cz, 0.05, 0.025, len - 0.96, 0xffebc4, glow)
     // Vibrant 3D tiered merchandising trays inside the clear glass display hood
     const trays = Math.max(3, Math.floor((len - 1.2) / 1.05))
@@ -1629,18 +1741,18 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
           : bay.category === 'wagashi'
             ? [0x9a4d30, 0x56743d, 0xdfc284][i % 3]
             : [0xebb980, 0xe26e82, 0x7c4b32][i % 3]
-      b.block(faceX - dir * 0.36, 1.07, tz, 0.3, 0.14, tStep - 0.22, treatCol, brightWhiteWallMat)
-      b.block(faceX - dir * 0.42, 1.25, tz, 0.2, 0.12, tStep - 0.3, 0xfff5e4, brightWhiteWallMat)
+      b.block(faceX - dir * 0.36, 1.07, tz, 0.3, 0.14, tStep - 0.22, treatCol, plaster)
+      b.block(faceX - dir * 0.42, 1.25, tz, 0.2, 0.12, tStep - 0.3, 0xfff5e4, plaster)
     }
 
     // Flanking warm terracotta-brick / cream stone piers between bays
     for (const pz of [bay.z0 + 0.22, bay.z1 - 0.22]) {
-      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? daimaruCream : daimaruBrick, isWest ? matteStoneMat : brickMat)
+      b.block(faceX - dir * 0.16, ceilY / 2, pz, 0.34, ceilY, 0.44, isWest ? 0xf6f0e6 : 0xffffff, isWest ? honedMarble : brickMat)
       b.block(faceX - dir * 0.16, 0.12, pz, 0.38, 0.24, 0.48, crostTrimDark, steel)
     }
 
     // Full-height clear architectural storefront glass & slender aluminum mullions
-    b.block(faceX - dir * 0.04, 1.44, cz, 0.04, 2.74, len - 0.46, 0xaad0db, shopGlass)
+    b.block(faceX - dir * 0.04, 1.44, cz, 0.04, 2.74, len - 0.46, ARCH_GLASS_COLOR, glassMat)
     b.block(faceX - dir * 0.04, 0.08, cz, 0.09, 0.16, len - 0.44, crostTrimDark, steel)
     b.block(faceX - dir * 0.04, 2.82, cz, 0.09, 0.09, len - 0.44, crostSilver, steel)
     if (bay.hasPortalDoor) {
@@ -1684,7 +1796,8 @@ function buildDaimaruStorefrontFace(b: Batch, bay: DaimaruShopBay, brickMat: T.M
 }
 
 function buildDaimaruCentralSouthHall(b: Batch) {
-  const brickMat = daimaruBrickMaterial(2.2, 1.3)
+  const { daimaruBrick: brickMat } = crostSurfaces()
+  const { honedMarble } = jrPbr()
   const ceilY = DAIMARU_CEIL_LOCAL_Y
 
   // 4a. Full-height glazed illuminated Gochiso Paradise storefronts on BOTH West & East sides
@@ -1694,7 +1807,7 @@ function buildDaimaruCentralSouthHall(b: Batch) {
 
   // Clean brick & wood header surround over the existing East vending/locker recess (z in [102.6, 108.0])
   // Inset strictly inside [9.82, 9.90] so >= 0.19 m clear of walkable x<=9.63 and >= 0.03 m clear of x=9.93 wall.
-  b.block(9.86, ceilY / 2, 105.3, 0.08, ceilY, 5.4, daimaruBrick, brickMat)
+  b.block(9.86, ceilY / 2, 105.3, 0.08, ceilY, 5.4, 0xffffff, brickMat)
   b.block(9.2, 3.26, 105.3, 1.3, 0.84, 5.4, crostTrimDark, steel)
 
   // 4b. Five signature cream-tiled & vivid royal-blue digital ad piers (x = -10.8, z = 82..122)
@@ -1752,7 +1865,7 @@ function buildDaimaruCentralSouthHall(b: Batch) {
 
   for (const pier of daimaruAdPiers) {
     // Cream-tiled pier core + deep navy-blue upper wrap + dark metal plinth
-    b.block(pier.x, ceilY / 2, pier.z, pier.w - 0.06, ceilY, pier.d - 0.06, daimaruCream, matteStoneMat)
+    b.block(pier.x, ceilY / 2, pier.z, pier.w - 0.06, ceilY, pier.d - 0.06, 0xf6f0e6, honedMarble)
     b.block(pier.x, 0.14, pier.z, pier.w + 0.02, 0.28, pier.d + 0.02, crostTrimDark, steel)
     b.block(pier.x, ceilY - 0.14, pier.z, pier.w + 0.04, 0.28, pier.d + 0.04, crostTrimDark, steel)
     // Bright backlit royal-blue vertical ad screens on East (+X), North (-Z), and South (+Z) faces
@@ -1844,8 +1957,8 @@ function buildDaimaruCentralSouthHall(b: Batch) {
   for (const fx of [-8.8, 6.8]) {
     const end = fx < 0 ? plaza73.to.z : 130
     const middle = (stripeStart + end) / 2
-    b.block(fx, 0.025, middle, 0.56, 0.008, end - stripeStart, 0xa86446, solid)
-    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, middle, 0.14, 0.008, end - stripeStart, daimaruCream, solid)
+    b.block(fx, 0.025, middle, 0.56, 0.008, end - stripeStart, 0xc27a58, honedMarble)
+    b.block(fx + (fx < 0 ? 0.42 : -0.42), 0.025, middle, 0.14, 0.008, end - stripeStart, 0xf6f0e6, honedMarble)
   }
   tactileStrip(b, 4.2, CROST_FRONT + 6.37, 4.2, 134.0)
 }
@@ -1857,7 +1970,8 @@ function buildDaimaruCentralSouthHall(b: Batch) {
 function buildDiagonalCorridor(b: Batch) {
   const ceilY = CROST_CEIL_LOCAL_Y + 0.06 // local 3.74 -> world -2.26
   const width = 8.4
-  const ribMat = crostRibbedCeilingMaterial(1.6, 1.4)
+  const { ribbedCeiling: ribMat } = crostSurfaces()
+  const plaster = archPlasterMat()
 
   for (let s = 1; s < DIAGONAL_CORRIDOR_PATH.length; s++) {
     const [x0, z0] = DIAGONAL_CORRIDOR_PATH[s - 1]
@@ -1877,7 +1991,7 @@ function buildDiagonalCorridor(b: Batch) {
       const cz = z0 + dz * t
 
       // Opaque backing slab + white ribbed ceiling panel
-      b.block(cx, ceilY + 0.08, cz, width + 0.3, 0.1, seg + 0.18, 0xd8d4c9, solid, yaw)
+      b.block(cx, ceilY + 0.08, cz, width + 0.3, 0.1, seg + 0.18, 0xd8d4c9, plaster, yaw)
       b.block(cx, ceilY, cz, width, 0.06, seg + 0.12, 0xf2f1ec, ribMat, yaw)
 
       // Transverse bronze architectural rib + recessed twin LED strips
@@ -2050,7 +2164,8 @@ function buildSakurabashiAvenue(b: Batch) {
   const sMid = (sStart + sEnd) / 2
   const wmx = SAKURA_EAST_WALL_START[0] + ux * sMid + inX * 0.08
   const wmz = SAKURA_EAST_WALL_START[1] + uz * sMid + inZ * 0.08
-  b.block(wmx, ceilY / 2, wmz, 0.1, ceilY, wallSpan, sakuraWhite, brightWhiteWallMat, wallYaw)
+  const plaster = archPlasterMat()
+  b.block(wmx, ceilY / 2, wmz, 0.1, ceilY, wallSpan, sakuraWhite, plaster, wallYaw)
   b.block(wmx + inX * 0.05, 0.14, wmz + inZ * 0.05, 0.08, 0.28, wallSpan, crostTrimDark, steel, wallYaw)
 
   // Official 42.448 m x 2.06 m East Showcase Wall (7 bays x 6.064 m = 42.448 m exact!)
@@ -2087,7 +2202,7 @@ function buildSakurabashiAvenue(b: Batch) {
   b.block(smx + inX * 0.85, ceilY - 0.06, smz + inZ * 0.85, 0.07, 0.06, showLen, crostSilver, steel, wallYaw)
 
   // 6b. West Wall crisp white modular cladding + 4 backlit diptych frames (x = -119.22, facing East)
-  b.block(SAKURA_WEST_X + 0.12, ceilY / 2, 70.25, 0.12, ceilY, 51.4, sakuraWhite, brightWhiteWallMat)
+  b.block(SAKURA_WEST_X + 0.12, ceilY / 2, 70.25, 0.12, ceilY, 51.4, sakuraWhite, plaster)
   b.block(SAKURA_WEST_X + 0.19, 0.14, 70.25, 0.06, 0.28, 51.4, crostTrimDark, steel)
   const westPosterMat = signMaterial(
     'sakura-ave-west-poster',
@@ -2135,7 +2250,7 @@ function buildSakurabashiAvenue(b: Batch) {
   }
 
   // 6d. Striped terrazzo non-slip walkway floor + yellow tactile guide along East showcase side
-  const stripedMat = sakuraStripedFloorMaterial(1.6, 3.6)
+  const { sakuraFloor: stripedMat } = crostSurfaces()
   for (let z = 60.8; z < 95.0; z += 4.0) {
     const zMid = z + 2.0
     const xE = sakuraEastX(zMid)
@@ -2158,7 +2273,7 @@ function buildSakurabashiAvenue(b: Batch) {
     const cw = xE - SAKURA_WEST_X + 0.2
     const cx = (SAKURA_WEST_X + xE) / 2
     // Solid watertight white ceiling slab
-    b.block(cx, ceilY + 0.06, zMid, cw, 0.12, dz + 0.06, sakuraWhite, brightWhiteWallMat)
+    b.block(cx, ceilY + 0.06, zMid, cw, 0.12, dz + 0.06, sakuraWhite, plaster)
     // Signature transverse recessed white linear LED strip (b1_sakurabashi_avenue_showcase_wall_2025.webp)
     b.block(cx, ceilY - 0.02, zMid, cw - 1.4, 0.05, 0.24, crostTrimDark, steel)
     b.block(cx, ceilY - 0.05, zMid, cw - 1.56, 0.03, 0.16, 0xf8fcff, glow)
@@ -2166,7 +2281,7 @@ function buildSakurabashiAvenue(b: Batch) {
   // Continuation soffit & linear lighting south of z=96 toward KITTE/Nishi-Umeda (z in [96, 134])
   for (let z = 96.0; z < 134.0; z += 4.0) {
     const zMid = z + 2.0
-    b.block(-112.6, ceilY + 0.08, zMid, 13.6, 0.12, 4.04, sakuraWhite, brightWhiteWallMat)
+    b.block(-112.6, ceilY + 0.08, zMid, 13.6, 0.12, 4.04, sakuraWhite, plaster)
     b.block(-112.6, ceilY - 0.03, zMid, 11.4, 0.04, 0.2, 0xf6fbff, glow)
   }
 
@@ -2257,7 +2372,7 @@ function buildTiledCeiling(
       for (let j = 0; j < nz; j++) {
         const cz = reg.z0 + (j + 0.5) * sz
         // Opaque watertight backing slab immediately above visible acoustic panel
-        b.block(cx, ceilY + 0.08, cz, sx + 0.03, 0.09, sz + 0.03, backingColor, solid)
+        b.block(cx, ceilY + 0.08, cz, sx + 0.03, 0.09, sz + 0.03, backingColor, archPlasterMat())
         b.block(cx, ceilY, cz, sx + 0.015, 0.06, sz + 0.015, darkMode ? 0xffffff : 0xf4f3ee, mat)
         if ((i + j) % 2 === 0 && sx >= 1.2 && sz >= 1.2) {
           ceilingSpot(b, cx, ceilY, cz, darkMode ? 0.22 : 0.18, true)
@@ -2268,9 +2383,7 @@ function buildTiledCeiling(
 }
 
 function buildCrostCeilingsFloorAndSigns(b: Batch) {
-  const crostCeilMat = crostRibbedCeilingMaterial(1.2, 1.2)
-  const daimaruCeilMat = daimaruBaffleCeilingMaterial(1.5, 1.5)
-  const crostFloorMat = crostTileFloorMaterial(42, 2.2)
+  const { ribbedCeiling: crostCeilMat, daimaruBaffle: daimaruCeilMat, crostFloor: crostFloorMat } = crostSurfaces()
 
   // 7a. CROST Beige Large-Format Stone Tile Floor + Continuous East-West Tactile Guide
   b.block(-9.2, 0.024, CROST_FRONT + 4.45, 203.2, 0.008, 8.85, 0xffffff, crostFloorMat)

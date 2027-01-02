@@ -6,7 +6,7 @@ const rise = 1.08
 const radius = (halfSpan * halfSpan + rise * rise) / (2 * rise)
 const angle = Math.asin(halfSpan / radius)
 const center = 4.92 + rise - radius
-const membrane = new T.MeshStandardMaterial({ roughness: 0.83, emissive: 0x302e24 })
+const membrane = new T.MeshStandardMaterial({ roughness: 0.83, emissive: 0x302e24, emissiveIntensity: 0.04 })
 const enamel = new T.MeshStandardMaterial({ roughness: 0.48, metalness: 0.29 })
 
 // Sweep a rectangular section across the tracks. Only its X dimension is

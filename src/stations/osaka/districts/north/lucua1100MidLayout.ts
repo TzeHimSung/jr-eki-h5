@@ -160,8 +160,10 @@ export const LUCUA1100_MID_Y = {
   6: 22,
 } as const satisfies Record<Lucua1100FloorNum, number>
 
-// Ceilings strictly <= y_above - 0.22 m and cleanly below station.ts 7F plates (y=25.33)
+// Ceilings strictly <= y_above - 0.22 m and cleanly below station.ts 2F/7F plates (11.255 / 25.33)
 export const LUCUA1100_MID_CEILINGS = {
+  1: { underside: 5.64, top: 5.72, clear: 5.56, nextFloorY: 6 },
+  2: { underside: 10.9, top: 10.98, clear: 4.86, nextFloorY: 12 },
   3: { underside: 14.7, top: 14.76, clear: 2.66, nextFloorY: 15 },
   4: { underside: 17.7, top: 17.76, clear: 2.66, nextFloorY: 18 },
   5: { underside: 21.54, top: 21.62, clear: 3.48, nextFloorY: 22 },

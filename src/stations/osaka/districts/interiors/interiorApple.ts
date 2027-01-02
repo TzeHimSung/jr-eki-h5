@@ -1,4 +1,5 @@
 import { contact, glow, label, steel } from '../../../../core/art.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { apple, appleTables, avenues, genius, pickup } from './interiorLayout.ts'
 import { Shop, downlight, glaze, ledge, pi, plaque, print, side, wood, type Print } from './interiorArt.ts'
 
@@ -173,6 +174,8 @@ function wallBays(b: Shop) {
     plaque(name, '', '', '#272320', 428, 85),
   )
   const colors = [0xe7d4c9, 0x687e9a, 0xedd19a, 0xaca78d, 0x2c3346, 0xc97468, 0x848582, 0x93b3ba]
+  const pbrOak = oscRetailPbr().warmOak
+  const paleOakTint = 0xf4e4ca
   for (const f of avenues) {
     const r = b.at(f),
       i = f.x < 0 ? 0 : 1
@@ -180,14 +183,14 @@ function wallBays(b: Shop) {
     const w = f.w / bays.length
     for (const [j, n] of bays.entries()) {
       const p = r.at({ x: (j + 0.5 - bays.length / 2) * w, z: 0, yaw: 0 })
-      p.block(0, 2.42, -0.466, w - 0.022, 4.82, 0.15, maple, wood)
-      p.block(0, 3.967, -0.108, w - 0.017, 1.674, 0.79, maple, wood)
-      p.block(-w / 2, 1.59, -0.09, 0.09, 3.13, 0.95, maple, wood)
+      p.block(0, 2.42, -0.466, w - 0.022, 4.82, 0.15, paleOakTint, pbrOak)
+      p.block(0, 3.967, -0.108, w - 0.017, 1.674, 0.79, paleOakTint, pbrOak)
+      p.block(-w / 2, 1.59, -0.09, 0.09, 3.13, 0.95, paleOakTint, pbrOak)
       p.light(0, 3.92, 0.296, w, 1.61)
       if (n === 0 || n === 3) {
         const width = w - 0.411,
           height = width * 0.59
-        p.block(0, 1.774, 0.074, w - 0.126, 3.055, 0.643, maple, wood)
+        p.block(0, 1.774, 0.074, w - 0.126, 3.055, 0.643, paleOakTint, pbrOak)
         p.block(0, 1.787, 0.391, width + 0.056, height + 0.066, 0.037, 0x231c17, steel)
         if (n === 3 && i === 0) p.stamp(session, 0, 1.79, 0.415, width, height)
         else p.wall(0, 1.79, 0.415, width, height, 0, screens[n === 3 ? 0 : i])
@@ -247,15 +250,17 @@ function service(b: Shop) {
     c.stroke()
     label(c, 'Pickup', w / 2, 213, 54, '#2c241b', 540, 'center')
   })
+  const pbrOak = oscRetailPbr().warmOak
+  const paleOakTint = 0xf4e4ca
   for (const [i, f] of [genius, pickup].entries()) {
     const p = b.at(f)
     const part = f.w / (i ? 2 : 4)
     for (let k = 0; k < (i ? 2 : 4); k++) {
       const x = (k + 0.5) * part - f.w / 2
-      p.block(x, 2.401, -1.255, part - 0.012, 4.796, 0.36, maple, wood)
-      p.block(x, 3.934, -0.182, part - 0.018, 1.734, 1.847, maple, wood)
+      p.block(x, 2.401, -1.255, part - 0.012, 4.796, 0.36, paleOakTint, pbrOak)
+      p.block(x, 3.934, -0.182, part - 0.018, 1.734, 1.847, paleOakTint, pbrOak)
       p.light(x, 3.92, 0.75, part, 1.68)
-      p.block(x - part / 2, 1.547, -0.182, 0.092, 3.09, 1.847, maple, wood)
+      p.block(x - part / 2, 1.547, -0.182, 0.092, 3.09, 1.847, paleOakTint, pbrOak)
       p.stamp(i ? bagSign : geniusSign, x, 2.198, -1.064, 1.05, 0.86)
       p.block(x, 2.994, -0.19, part - 0.15, 0.03, 0.109, 0xfffcdc, glow)
       const top = !i && k < 2 ? 0.772 : 1.026
@@ -310,25 +315,26 @@ export function appleStore(b: Shop) {
   const name = plaque('Apple 梅田', '', '', '#fffff8', 600, 120)
   b.stamp(mark, 6.374, 2.58, -0.123, 1.58, 1.82)
   b.stamp(name, 6.374, 1.31, -0.122, 2.08, 0.431)
+  const pbrOak = oscRetailPbr().warmOak
   for (const f of apple.walls.filter((wall) => wall.x < -13)) {
     const p = b.at({ x: f.x - 0.104, z: f.z, yaw: -side })
     const count = Math.ceil(f.w / 1.617)
     for (let i = 0; i < count; i++) {
       const x = ((i + 0.5 - count / 2) * f.w) / count
-      p.block(x, h / 2, 0, f.w / count - 0.013, h - 0.094, 0.007, 0xc99960, wood)
+      p.block(x, h / 2, 0, f.w / count - 0.013, h - 0.094, 0.007, 0xe8cfb0, pbrOak)
       p.light(x, 3.921, 0.004, f.w / count, 2.064)
     }
     if (f.z > -14) p.stamp(mark, 0, 2.443, 0.011, 1.773, 2.044)
   }
   const west = b.at(apple.doors[1])
-  west.block(0, 4.032, -0.227, 3.349, 1.971, 0.61, maple, wood)
+  west.block(0, 4.032, -0.227, 3.349, 1.971, 0.61, 0xf4e4ca, pbrOak)
   west.stamp(name, 0, 3.722, 0.087, 2.756, 0.613)
   west.block(0, 3.031, -0.227, 3.241, 0.037, 0.144, 0xffe6b2, glow)
   for (let i = -19; i <= 19; i++) {
     const x = i * 0.669,
       corner = Math.max(0, Math.abs(x) - w / 2 + radius + 0.14)
     const end = -0.34 - radius + Math.sqrt(radius ** 2 - corner ** 2)
-    b.block(x, h - 0.313, (end - d) / 2, 0.136, 0.3, d + end - 0.16, 0xffe0af, wood)
+    b.block(x, h - 0.313, (end - d) / 2, 0.136, 0.3, d + end - 0.16, 0xfae8cc, pbrOak)
     if (i % 3 === 0) {
       for (let j = 0; j < 9; j++) downlight(b, x + 0.32, 4.79, -4.32 - 3.57 * j, 0.197)
     }

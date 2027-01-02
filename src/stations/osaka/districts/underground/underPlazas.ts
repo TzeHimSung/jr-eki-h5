@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, contact, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import { izumiColumns } from './undergroundLayout.ts'
 import { signMaterial, umedaFaceMaterial } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const ring = new T.TorusGeometry(1, 0.012, 6, 60)
 const plate = new T.CircleGeometry(1, 80)
@@ -14,28 +17,39 @@ const lamp = new T.SphereGeometry(0.5, 12, 8)
 export function waterTree(g: T.Group) {
   const b = new Batch(g),
     rng = random(2019)
+  const plaster = archPlasterMat()
+  const { brushedAluminum, darkCharcoalFrame } = oscRetailPbr()
+  const { honedMarble } = jrPbr()
   for (const [x, z] of izumiColumns) {
-    b.block(x, 2.15, z, 0.87, 4.32, 0.87, 0xe3ded3, solid, 0, 0, 0, cylinder)
-    b.block(x, 0.18, z, 0.9, 0.36, 0.9, 0x69777d, steel, 0, 0, 0, cylinder)
-    b.block(x, 4.06, z, 1.05, 0.38, 1.05, 0xf6f2ea, solid, 0, 0, 0, cylinder)
+    b.block(x, 2.15, z, 0.87, 4.32, 0.87, 0xffffff, honedMarble, 0, 0, 0, cylinder)
+    b.block(x, 0.18, z, 0.9, 0.36, 0.9, 0x8d979c, steel, 0, 0, 0, cylinder)
+    b.block(x, 4.06, z, 1.05, 0.38, 1.05, 0xf6f2ea, plaster, 0, 0, 0, cylinder)
     contact(b, x, 0, z, 1.91, 1.91)
   }
   b.block(0, 4.19, 0, 7.59, 7.59, 1, 0x112737, steel, -0.02, Math.PI / 2, 0, plate)
+  // Recessed architectural ceiling light troughs & brushed aluminum wave-ribbed radial louvers (below 4.30 soffit)
   for (const r of [7.64, 7.93, 10.07, 10.28]) {
-    b.block(0, 4.112, 0, r, r, r, 0xf5efdc, glow, 0, Math.PI / 2, 0, ring)
+    const channelGeo = new T.TorusGeometry(r, 0.04, 6, 60)
+    b.block(0, 4.155, 0, 1, 1, 1, 0xffffff, darkCharcoalFrame, 0, Math.PI / 2, 0, channelGeo)
+    b.block(0, 4.118, 0, r, r, r, 0xefe7d4, glow, 0, Math.PI / 2, 0, ring)
+  }
+  for (const [ri, r] of [8.85, 11.2, 12.85].entries()) {
+    const baffleGeo = new T.TorusGeometry(r, 0.055, 6, 64)
+    b.block(0, 4.19 + (ri % 2) * 0.025, 0, 1, 1, 1, 0xffffff, brushedAluminum, 0, Math.PI / 2, 0, baffleGeo)
   }
   for (let i = 0; i < 32; i++) {
     const a = (i * Math.PI) / 16
+    const wave = 0.022 * Math.sin(i * 0.8)
     b.pipe(
       7.65 * Math.sin(a),
-      4.153,
+      4.165 + wave,
       7.65 * Math.cos(a),
       13.6 * Math.sin(a),
-      4.153,
+      4.165 + wave,
       13.6 * Math.cos(a),
-      0.037,
-      0x514239,
-      steel,
+      0.068,
+      0xffffff,
+      brushedAluminum,
       true,
     )
   }

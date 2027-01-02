@@ -2,6 +2,7 @@ import * as T from 'three'
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js'
 import { Batch, canvas, glass, glow, label, moduleCanvas, random, solid, steel } from '../../../core/art.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { ARCH_GLASS_COLOR } from '../station/portalKit.ts'
 import { coveWash, umekitaLight } from '../station/jrOptics.ts'
 import { predictActivation } from '../../../core/runtime/textureStream.ts'
 import { contains, onRamp, type Pos } from '../../../core/world.ts'
@@ -828,7 +829,42 @@ function tracksideHardware(b: TrackBatch, t: Track, kmGeos: T.BufferGeometry[]) 
   }
 }
 
+const m2DeckZones = areas.filter((a) => a.y === 3 && (a.paid || a.style === 'gallery'))
+
+// Split low track-bed slabs across M2 transfer zones (y = 3, ceiling 5.43 m) so
+// the y = 4.35..4.54 sub-ballast soffit never hangs 1.08 m below M2 ceilings while
+// upward-facing ballastRibbon & betweenRails remain continuous from 2F platforms.
+function spansOutsideM2(t: Track, from: number, to: number): [number, number][] {
+  const cuts: [number, number][] = []
+  const lo = Math.max(from, -160)
+  const hi = Math.min(to, 175)
+  let runStart: number | null = null
+  for (let s = lo; s <= hi + 0.001; s += 0.5) {
+    const ss = Math.min(s, hi)
+    const p = trackAt(t, ss)
+    const overM2 = m2DeckZones.some(
+      (a) => p.x >= a.x0 - 1.65 && p.x <= a.x1 + 1.65 && p.z >= a.z0 - 1.65 && p.z <= a.z1 + 1.65,
+    )
+    if (overM2 && runStart === null) runStart = ss
+    else if (!overM2 && runStart !== null) {
+      cuts.push([runStart, ss])
+      runStart = null
+    }
+  }
+  if (runStart !== null) cuts.push([runStart, hi])
+  if (!cuts.length) return [[from, to]]
+  const out: [number, number][] = []
+  let cur = from
+  for (const [c0, c1] of cuts) {
+    if (c0 > cur + 0.05) out.push([cur, c0])
+    cur = Math.max(cur, c1)
+  }
+  if (to > cur + 0.05) out.push([cur, to])
+  return out
+}
+
 function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material, strip: T.Material) {
+  const { flamedGranite } = jrPbr()
   const { side, start, end } = t
   const underground = t.y < 0
   const from = underground ? start - 92 : -595
@@ -842,8 +878,12 @@ function trackBed(b: TrackBatch, ties: TrackBatch, t: Track, gravel: T.Material,
     for (let i = 0; i < count; i++)
       b.block(from + (i + 0.5) * pitch, -1.324, 0, pitch - 0.018, 0.15, 2.368, 0x969795)
   } else {
-    b.block(bed, -1.555, 0, to - from, 0.184, 3.246, 0x4d5054)
-    b.block(mid, -1.41, -side * 1.696, length, 0.12, 0.17, 0x5a5d5b)
+    for (const [s0, s1] of spansOutsideM2(t, from, to)) {
+      b.block((s0 + s1) / 2, -1.555, 0, s1 - s0, 0.184, 3.246, 0x4d5054, flamedGranite)
+    }
+    for (const [s0, s1] of spansOutsideM2(t, start, end)) {
+      b.block((s0 + s1) / 2, -1.41, -side * 1.696, s1 - s0, 0.12, 0.17, 0x5a5d5b, flamedGranite)
+    }
     const stones = new T.Mesh(ballastRibbon(t, from, to), gravel)
     stones.receiveShadow = true
     b.parent.add(stones)
@@ -1000,6 +1040,7 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
     for (let x = extent; x <= limit; x += 2.5) b.block(s * x, 0.566, z, 0.079, 1.13, 0.089, aluminum, steel)
   }
   if (t.barrier === 'rope') return ropeDoors(parent, b, t)
+  const { paintedSteel } = jrPbr()
   const gates = [-1, 1].map((dir) => {
     const group = new T.Group()
     parent.add(group)
@@ -1012,17 +1053,17 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
   for (const x of [...doors, extent + half]) {
     const width = x - half - start
     const mid = start + width / 2
-    b.block(mid, 0.638, z, width, 1.276, 0.243, porcelain)
+    b.block(mid, 0.638, z, width, 1.276, 0.243, porcelain, paintedSteel)
     b.block(mid, 1.265, z, width, 0.041, 0.253, aluminum, steel)
-    b.block(mid, 0.083, z, width, 0.164, 0.254, dark)
+    b.block(mid, 0.083, z, width, 0.164, 0.254, dark, paintedSteel)
     for (const d of [-1, 1]) {
       const edge = mid + d * (width / 2 - 0.145)
-      b.block(edge, 1.229, z, 0.29, 0.091, 0.267, yellow)
-      b.block(edge, 1.068, z + side * 0.125, 0.155, 0.145, 0.024, dark)
+      b.block(edge, 1.229, z, 0.29, 0.091, 0.267, yellow, paintedSteel)
+      b.block(edge, 1.068, z + side * 0.125, 0.155, 0.145, 0.024, dark, paintedSteel)
       b.block(edge, 1.091, z + side * 0.144, 0.076, 0.041, 0.021, 0x57e4ae, glow)
-      b.block(edge - d * 0.852, 0.669, z + side * 0.126, 0.027, 1.173, 0.023, 0x808a89)
+      b.block(edge - d * 0.852, 0.669, z + side * 0.126, 0.027, 1.173, 0.023, 0x808a89, paintedSteel)
     }
-    b.block(mid, 0.824, z + 0.13 * side, width, 0.121, 0.021, t.color)
+    b.block(mid, 0.824, z + 0.13 * side, width, 0.121, 0.021, t.color, paintedSteel)
     start = x + half
     if (x >= extent) break
     if (t.stock === 'loop') {
@@ -1037,11 +1078,11 @@ function barriers(parent: T.Group, b: Batch, t: Track, side: number, notice: T.M
     }
     for (const { batch, dir } of gates) {
       const X = x + (dir * half) / 2
-      batch.block(X, height / 2, z, half, height - 0.076, 0.039, 0x87b7bf, glass)
-      batch.block(X, 0.184, z, half, 0.266, 0.082, porcelain)
+      batch.block(X, height / 2, z, half, height - 0.076, 0.039, ARCH_GLASS_COLOR, glass)
+      batch.block(X, 0.184, z, half, 0.266, 0.082, porcelain, paintedSteel)
       batch.block(X, height - 0.088, z, half, 0.103, 0.086, aluminum, steel)
-      batch.block(X, 0.824, z, half, 0.122, 0.059, t.color)
-      batch.block(x + dir * 0.032, height / 2, z, 0.057, height - 0.077, 0.086, yellow)
+      batch.block(X, 0.824, z, half, 0.122, 0.059, t.color, paintedSteel)
+      batch.block(x + dir * 0.032, height / 2, z, 0.057, height - 0.077, 0.086, yellow, paintedSteel)
     }
   }
   const leaves = gates.map((g) => {

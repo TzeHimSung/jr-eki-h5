@@ -1,12 +1,14 @@
 import * as T from 'three'
-import { Batch, moduleCanvas, glow, label, rod16, solid, steel, warm, type Color } from '../../../core/art.ts'
+import { Batch, moduleCanvas, glow, label, rod16, steel, warm, type Color } from '../../../core/art.ts'
 import { localPoint } from '../../../core/world.ts'
 import { ramps } from '../layout.ts'
+import { surfaces } from '../world.ts'
 import { bridgeLifts } from '../lifts/bridgeLiftLayout.ts'
 import { westDeckFor, umekitaPlatformLifts } from '../lifts/westLiftLayout.ts'
 import { fenceSpans } from '../station/flightEdges.ts'
 import { coveWash, umekitaLight } from '../station/jrOptics.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../station/plenumKit.ts'
 import { undergroundBoardXs } from './railProfiles.ts'
 import { JR, JR_LINES, signMaterial, type JrLineCode } from '../signage/index.ts'
 import { platformAt, platformPosts, stationSign, tracks, type Platform } from './rail.ts'
@@ -119,7 +121,7 @@ const acousticSoffit = new T.MeshStandardMaterial({
   roughness: 0.52,
   metalness: 0.14,
   emissive: 0x383631,
-  emissiveIntensity: 0.26,
+  emissiveIntensity: 0.06,
   map: moduleCanvas(512, 512, (c) => {
     c.fillStyle = '#e7e5dd'
     c.fillRect(0, 0, 512, 512)
@@ -209,16 +211,17 @@ function glassWing(b: Bay, l: number, s: number, gap: number, cover: number) {
 // Keep the LED tubes separate. The dark sleeves are visible even from the
 // next platform; the longitudinal wiring is screened on the underside.
 function lights(b: Bay, l: number, v: number, s: number, inside: boolean) {
+  const { paintedSteel } = jrPbr()
   const steelwork = inside ? 0xbfc8c6 : slate
   b.block(0, 4.526, v, l + 0.022, 0.116, 0.476, steelwork, steel)
-  b.block(0, 4.466, v, l + 0.024, 0.032, 0.336, 0x293238)
+  b.block(0, 4.466, v, l + 0.024, 0.032, 0.336, 0x293238, paintedSteel)
   const n = Math.max(1, Math.round(l / 2.73))
   for (const d of [-1, 1]) {
-    b.block(0, 4.614, v + d * 0.178, l + 0.034, 0.064, 0.047, charcoal)
+    b.block(0, 4.614, v + d * 0.178, l + 0.034, 0.064, 0.047, charcoal, paintedSteel)
     for (let i = 0; i < n; i++) {
       const x = l * ((i + 0.5) / n - 0.5)
       b.block(x, 4.432, v + d * 0.094, l / n - 0.144, 0.05, 0.067, inside ? 0xf3fcff : 0xffefdb, glow)
-      b.block(x + l / (2 * n) - 0.036, 4.428, v + d * 0.094, 0.127, 0.073, 0.099, charcoal)
+      b.block(x + l / (2 * n) - 0.036, 4.428, v + d * 0.094, 0.127, 0.073, 0.099, charcoal, paintedSteel)
     }
   }
   for (const u of [-0.36, 0.36]) {
@@ -237,13 +240,14 @@ function bridge(
   acoustic = false,
   liftBay = false,
 ) {
+  const { paintedSteel } = jrPbr()
   const v = (s * (cover + gap)) / 2,
     width = cover - gap
   b.block(0, 5.173, v, 0.218, 0.287, width, 0x5c686b, steel)
   b.block(0, 5.031, v, 0.423, 0.063, width, 0xadbbb9, steel)
-  b.block(0, 5.313, v, l + 0.012, 0.132, width, 0x909593)
+  b.block(0, 5.313, v, l + 0.012, 0.132, width, 0x909593, archPlasterMat())
   for (let j = 0; j < 7; j++) b.block(((j - 3) * l) / 7, 5.199, v, 0.042, 0.111, width, slate, steel)
-  for (const dx of [-0.318, 0.318]) b.block(l * dx, 4.87, s * (cover - 1.84), 0.063, 0.712, 0.063, aluminium)
+  for (const dx of [-0.318, 0.318]) b.block(l * dx, 4.87, s * (cover - 1.84), 0.063, 0.712, 0.063, aluminium, paintedSteel)
   if (!gap) {
     b.block(0, 5.117, s * 0.635, l, 0.215, 0.528, 0x263740, steel)
     b.block(0, 4.997, s * 0.635, l - 0.12, 0.037, 0.137, 0xffebc7, glow)
@@ -281,6 +285,7 @@ function steelwork(
   acousticBridge = false,
   liftBay = false,
 ) {
+  const { matteRubber, paintedSteel } = jrPbr()
   const cover = half + 0.44,
     rail = Math.max(gap + 0.487, half - 1.43)
   const enamel = kind === 'west' || kind === 'north'
@@ -301,7 +306,7 @@ function steelwork(
         0.116,
         width * Math.hypot(incline, 1),
         frame,
-        solid,
+        paintedSteel,
         0,
         s * Math.atan(incline),
       )
@@ -326,7 +331,7 @@ function steelwork(
       const trayZ = s * Math.max(1.12, rail - 0.66)
       b.block(0, 4.635, trayZ, l - 0.18, 0.048, 0.34, 0xffffff, perforatedTray)
       for (const dz of [-0.085, 0.085]) {
-        b.block(0, 4.688, trayZ + dz, l - 0.16, 0.044, 0.056, 0x1d2227)
+        b.block(0, 4.688, trayZ + dz, l - 0.16, 0.044, 0.056, 0x1d2227, matteRubber)
       }
       for (const ux of [-0.28, 0.28]) {
         b.block(l * ux, 4.755, trayZ, 0.046, 0.19, 0.38, slate, steel)
@@ -360,10 +365,10 @@ function steelwork(
         0,
         s * Math.atan(rise),
       )
-      b.block(0, 4.857 + (run * rise) / 2, s * z, 0.155, run * rise + 0.227, 0.115, slate)
+      b.block(0, 4.857 + (run * rise) / 2, s * z, 0.155, run * rise + 0.227, 0.115, slate, paintedSteel)
       if (kind === 'open') {
         b.block(0, 4.921, s * (rail + 0.382), l + 0.033, 0.126, 0.122, charcoal, steel)
-        b.block(0, 4.89, s * (rail + 0.543), l + 0.033, 0.057, 0.061, charcoal)
+        b.block(0, 4.89, s * (rail + 0.543), l + 0.033, 0.057, 0.061, charcoal, paintedSteel)
       }
     }
     if (gap) {
@@ -378,35 +383,37 @@ function steelwork(
     for (const s of [-1, 1]) {
       const z = (s * width) / 2
       b.block(0, 4.611, z, l + 0.037, 0.242, 0.038, frame, steel)
-      b.block(0, 4.806, z * 0.644, l + 0.033, 0.079, 0.093, 0x282b2c)
+      b.block(0, 4.806, z * 0.644, l + 0.033, 0.079, 0.093, 0x282b2c, paintedSteel)
     }
   }
 }
 
 function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayIndex: number, worldX: number, liftX: number, boards: number[]) {
+  const { paintedSteel, perforatedMetal } = jrPbr()
+  const plaster = archPlasterMat()
   const crown = 4.751 + (odd ? 0.008 : 0)
   for (const s of [-1, 1]) {
     const width = half + 5.65 - gap,
       v = s * (gap + width / 2)
     const rail = Math.max(gap + 0.45, half - 1.26)
     // When the bays turn, the outer edge above the rails opens by up
-    // to 0.27 m. Stagger the interlocking concrete soffits by 8 mm.
-    b.block(0, crown, v, l + 0.326, 0.143, width, 0xb8b9b5)
-    b.block(0, crown - 0.096, v, 0.047, 0.064, width, 0x767f82)
+    // to 0.27 m. Stagger the interlocking architectural soffits by 8 mm.
+    b.block(0, crown, v, l + 0.326, 0.143, width, 0xb8b9b5, plaster)
+    b.block(0, crown - 0.096, v, 0.047, 0.064, width, 0x767f82, paintedSteel)
     const inner = rail - 0.44 - gap
-    b.block(0, crown - 0.13, s * (gap + inner / 2), l + 0.146, 0.135, inner, 0xd7dcda)
+    b.block(0, crown - 0.13, s * (gap + inner / 2), l + 0.146, 0.135, inner, 0xd7dcda, perforatedMetal)
     for (let j = 1; j < 5; j++) {
-      b.block((j / 5 - 0.5) * l, crown - 0.201, s * (gap + inner / 2), 0.017, 0.018, inner, 0x959da1)
+      b.block((j / 5 - 0.5) * l, crown - 0.201, s * (gap + inner / 2), 0.017, 0.018, inner, 0x959da1, paintedSteel)
     }
-    if (gap) b.block(0, crown - 0.18, s * gap, l + 0.087, 0.377, 0.116, aluminium)
-    b.block(0, 4.564, s * rail, l + 0.094, 0.18, 0.921, 0x535a5d)
-    b.block(0, 4.506, s * (rail - 0.165), l + 0.086, 0.246, 0.145, 0xdce2e0)
+    if (gap) b.block(0, crown - 0.18, s * gap, l + 0.087, 0.377, 0.116, aluminium, paintedSteel)
+    b.block(0, 4.564, s * rail, l + 0.094, 0.18, 0.921, 0x535a5d, paintedSteel)
+    b.block(0, 4.506, s * (rail - 0.165), l + 0.086, 0.246, 0.145, 0xdce2e0, paintedSteel)
     const lightZ = s * (rail + 0.199)
     b.block(0, 4.432, lightZ, l - 0.027, 0.086, 0.323, 0xffffff, umekitaLight)
     b.block(0, 4.415, lightZ, l, 1.12, 1, 0xffffff, coveWash, 0, Math.PI / 2, 0, pane)
     b.block(0, 4.428, s * (rail + 0.024), l + 0.077, 0.095, 0.032, aluminium, steel)
     b.block(0, 4.436, s * (rail - 0.343), l + 0.034, 0.154, 0.233, 0xffffff, louvres)
-    b.block(0, 4.612, s * (half - 0.16), l + 0.038, 0.125, 0.834, 0xbcbfbd)
+    b.block(0, 4.612, s * (half - 0.16), l + 0.038, 0.125, 0.834, 0xbcbfbd, perforatedMetal)
   }
   const clearOfLiftsAndBoards =
     !gap &&
@@ -419,6 +426,7 @@ function tunnel(b: Bay, l: number, half: number, gap: number, odd: boolean, bayI
 }
 
 function northWall(b: Bay, half: number, l: number, i: number, west: boolean, lastWest = false) {
+  const { paintedSteel } = jrPbr()
   if (west) {
     // Platform 11 west windscreen glass curtain wall (x in [-181, -147]):
     // solid brushed-aluminum lower kick-panel, frosted safety band, clear
@@ -431,7 +439,7 @@ function northWall(b: Bay, half: number, l: number, i: number, west: boolean, la
     for (let k = -1; k <= 1; k++) {
       b.block((k * l) / 3, 0.56, z0 + 0.068, l / 3 - 0.15, 0.68, 0.032, 0xb8c1c5, steel)
     }
-    b.block(0, 0.955, z0 + 0.088, bayClear, 0.054, 0.02, 0x0072bc)
+    b.block(0, 0.955, z0 + 0.088, bayClear, 0.054, 0.02, 0x0072bc, paintedSteel)
     b.block(0, 1.055, z0 + 0.01, bayClear, 0.07, 0.16, aluminium, steel)
     // Lower frosted translucent safety band + crystal-clear upper windscreen glass
     b.block(0, 1.36, z0, bayClear, 0.48, 0.024, 0xffffff, frostedGlass)
@@ -460,9 +468,9 @@ function northWall(b: Bay, half: number, l: number, i: number, west: boolean, la
     b.block(0, 4.18, z0 + 0.175, l - 0.24, 0.036, 0.052, 0xf4faff, glow)
     return
   }
-  b.block(0, 2.36, -half + 0.1, l + 0.02, 4.76, 0.193, 0x65727d)
-  b.block(0, 1.66, -half + 0.211, l - 0.16, 2.32, 0.066, 0xb4bdbc)
-  b.block(0, 2.96, -half + 0.223, l, 0.093, 0.076, 0x165c94)
+  b.block(0, 2.36, -half + 0.1, l + 0.02, 4.76, 0.193, 0x65727d, archPlasterMat())
+  b.block(0, 1.66, -half + 0.211, l - 0.16, 2.32, 0.066, 0xb4bdbc, paintedSteel)
+  b.block(0, 2.96, -half + 0.223, l, 0.093, 0.076, 0x165c94, paintedSteel)
   b.block(0, 3.47, -half + 0.22, l - 0.4, 0.069, 0.025, warm, glow)
   if (i % 3 === 1 && posters.length) {
     b.block(0, 1.645, -half + 0.261, 4.32, 1.94, 0.084, 0x313940, steel)
@@ -571,6 +579,7 @@ function smokeShaftPlaque() {
 }
 
 function platformExtensions(b: Bay, p: Platform) {
+  const { flamedGranite, paintedSteel } = jrPbr()
   const islandTracks = tracks.filter((t) => t.number === p.number || t.number === p.number + 1)
   const sides = islandTracks.map((t) => ({ side: -t.side, material: stationPlate(t) }))
 
@@ -642,7 +651,7 @@ function platformExtensions(b: Bay, p: Platform) {
       }
       for (const ez of [a + 0.08, c - 0.08]) {
         b.block(ox, 0.74, ez, 0.09, 1.44, 0.09, charcoal, steel)
-        b.block(ox, 1.33, ez, 0.104, 0.11, 0.104, 0xf2c318)
+        b.block(ox, 1.33, ez, 0.104, 0.11, 0.104, 0xf2c318, paintedSteel)
         b.block(ox, 1.49, ez, 0.072, 0.082, 0.072, 0xff3b2f, glow)
       }
       if (len > 2.2) {
@@ -660,7 +669,7 @@ function platformExtensions(b: Bay, p: Platform) {
       const sW = 1.24
       const sD = 1.68
       // Concrete/steel structural deck bracket & stainless-clad vertical smoke shaft
-      b.block(sx, -0.18, 0, sW + 0.36, 0.36, sD + 0.28, 0x596066)
+      b.block(sx, -0.18, 0, sW + 0.36, 0.36, sD + 0.28, 0x596066, flamedGranite)
       b.block(sx, 2.62, 0, sW, 5.24, sD, 0xbcc4c7, steel)
       for (const ux of [-1, 1]) {
         for (const uz of [-1, 1]) {
@@ -705,21 +714,22 @@ function downspout(b: Bay, half: number, offset: number) {
 }
 
 function uprights(b: Bay, p: Platform, posts: typeof platformPosts) {
+  const { paintedSteel } = jrPbr()
   for (const f of posts) {
     b.origin = f
     const paint = f.x < -147 ? 0xe0dfd8 : 0x82898c
     b.block(0, 2.399, 0, 0.316, 4.798, 0.354, paint, steel)
     b.block(0, 0.111, 0, 0.46, 0.223, 0.489, slate, steel)
     b.block(0, 0.251, 0, 0.414, 0.069, 0.415, aluminium, steel)
-    b.block(0, 3.102, 0, 0.363, 0.441, 0.376, 0xbf4738)
+    b.block(0, 3.102, 0, 0.363, 0.441, 0.376, 0xbf4738, paintedSteel)
     for (const s of [-1, 1]) {
       for (const u of [-1, 1]) {
         b.block(u * 0.161, 2.188, s * 0.167, 0.048, 3.837, 0.043, aluminium, steel)
-        b.block(u * 0.176, 0.246, s * 0.191, 0.053, 0.069, 0.051, charcoal)
+        b.block(u * 0.176, 0.246, s * 0.191, 0.053, 0.069, 0.051, charcoal, paintedSteel)
       }
-      b.block(0, 2.581, s * 0.181, 0.21, 3.875, 0.041, paint)
+      b.block(0, 2.581, s * 0.181, 0.21, 3.875, 0.041, paint, paintedSteel)
       for (let k = -2; k <= 2; k++)
-        b.block(0, 3.12 + k * 0.082, s * 0.207, 0.328, 0.045, 0.019, 0xf7f2e4, solid, 0, 0, -0.247 * s)
+        b.block(0, 3.12 + k * 0.082, s * 0.207, 0.328, 0.045, 0.019, 0xf7f2e4, paintedSteel, 0, 0, -0.247 * s)
       b.pipe(0, 3.532, s * 0.159, 0, 4.692, s * 2.106, 0.147, paint, steel, true)
     }
     b.block(0, 4.723, 0, 0.206, 0.216, f.width - 0.295, paint, steel)
@@ -847,6 +857,37 @@ export function canopy(b: Bay, p: Platform) {
           }
         }
       }
+    }
+  }
+  // Seal the 2F->3F Bridge Concourse internal stair/escalator well plenums
+  // (y = 11.13..12.00 on P1, y = 11.32..12.00 on P3/5/7/9) strictly outside each
+  // baked 3F floor cutout ring (East arrival edge x = 24.1 remains open).
+  const bridge3f = surfaces.find((s) => s.y === 12 && s.style === 'bridge')
+  if (bridge3f && p.number !== 11) {
+    const centerZ = platformAt(p, 18.3).z
+    for (const ring of bridge3f.rings.slice(1)) {
+      const xs = ring.map((pt) => pt[0])
+      const zs = ring.map((pt) => pt[1])
+      const x0 = Math.min(...xs),
+        x1 = Math.max(...xs),
+        z0 = Math.min(...zs),
+        z1 = Math.max(...zs)
+      if (x0 < 12.1 || x1 > 24.5 || centerZ < z0 - 2 || centerZ > z1 + 2) continue
+      b.origin = { x: 0, z: 0, yaw: 0 }
+      addWellCollar(b, {
+        x0,
+        x1,
+        z0,
+        z1,
+        yLo: p.number === 1 ? 5.132 : 5.32,
+        yHi: 5.995,
+        outset: 0.028,
+        thickness: 0.08,
+        sides: ['N', 'S', 'W'],
+        wallColor: 0xdcd9d0,
+        trimColor: 0x4b5157,
+        wallMaterial: archPlasterMat(),
+      })
     }
   }
   uprights(b, p, posts)

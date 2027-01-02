@@ -1,8 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, random, steel } from '../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, random, steel } from '../../../core/art.ts'
 import type { Pos } from '../../../core/world.ts'
 import { localMinutes } from '../rail/rail.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { umedaFaceMaterial, type Ink } from '../signage/index.ts'
 import { akatsukiBed, akatsukiDoors, akatsukiPiers, akatsukiPortal, akatsukiSite } from './akatsukiLayout.ts'
 
@@ -13,13 +15,15 @@ const plinthTop = 2.176
 function terrazzo(b: Batch) {
   const tile = 0.627
   const size = 11 * tile
-  b.block(0, 0.008, 0, size, 0.008, size, 0x403b35)
+  const graniteMat = jrPbr().flamedGranite
+  const marbleMat = jrPbr().honedMarble
+  b.block(0, 0.008, 0, size, 0.008, size, 0x726a60, graniteMat)
   for (let i = -5; i <= 5; i++) {
     for (let j = -5; j <= 5; j++) {
       const edge = Math.max(Math.abs(i), Math.abs(j)) === 5
       const light = !edge && (i + j) % 2 === 0
-      const color = light ? 0xe2daca : edge ? 0x443d38 : 0x594e44
-      b.block(i * tile, 0.015, j * tile, tile - 0.004, 0.006, tile - 0.004, color)
+      const color = light ? 0xf6f0e4 : edge ? 0x766c64 : 0x948474
+      b.block(i * tile, 0.015, j * tile, tile - 0.004, 0.006, tile - 0.004, color, light ? marbleMat : graniteMat)
     }
   }
   // Flush metal floor inlay on the Central Gate approach.
@@ -163,12 +167,14 @@ function planters(root: T.Group, b: Batch) {
     const dx = Math.cos(rot), dz = -Math.sin(rot)
     const w = (corner % 2 ? side : front) / 3
     const v = ((corner % 2 ? front : side) + rim) / 2
+    const graniteMat = jrPbr().flamedGranite
+    const woodMat = jrPbr().architecturalWood
     for (const k of [-1, 0, 1]) {
       const x = k * w * dx - v * dz, z = k * w * dz + v * dx
-      b.block(x, height / 2 + 0.018, z, w - 0.01, height - 0.019, rim - 0.01, 0x343425, undefined, rot)
+      b.block(x, height / 2 + 0.018, z, w - 0.01, height - 0.019, rim - 0.01, 0x68664e, graniteMat, rot)
       const a = x - (rim / 2) * dz, c = z + (rim / 2) * dx
       for (let j = 0; j < 4; j++) {
-        b.block(a, 0.092 + 0.104 * j, c, w - 0.043, 0.095, 0.031, 0x534632, undefined, rot)
+        b.block(a, 0.092 + 0.104 * j, c, w - 0.043, 0.095, 0.031, 0x8c7658, woodMat, rot)
       }
       for (const s of [-1, 1]) {
         const shift = (s * (w - 0.049)) / 2
@@ -199,14 +205,16 @@ function northDoors(b: Batch) {
   const { x, pitch, opening, height, lintel, top } = akatsukiPortal
   const width = 3 * pitch
   const pocket = (pitch - opening) / 2
+  const glassMat = archGlass()
+  const painted = jrPbr().paintedSteel
   for (const d of akatsukiDoors) {
     // Keep fixed side panes on the bus side of the door tracks. Both
     // retracting leaves can park behind these jambs without intersecting.
     for (const s of [-1, 1]) {
       const u = d.x - x + s * (opening + pocket) / 2
-      b.block(u, height / 2, -0.107, pocket, height, 0.029, 0xbdd7dd, glass)
+      b.block(u, height / 2, -0.107, pocket, height, 0.029, ARCH_GLASS_COLOR, glassMat)
       b.block(u, 0.092, -0.107, pocket, 0.168, 0.075, silver, steel)
-      b.block(u, 1.035, -0.107, pocket, 0.039, 0.033, d.stripe)
+      b.block(u, 1.035, -0.107, pocket, 0.039, 0.033, d.stripe, painted)
       b.block(u, height + 0.07, -0.059, pocket, 0.139, 0.16, silver, steel)
       const jamb = u - s * (pocket / 2 - 0.048)
       b.block(jamb, height / 2, -0.106, 0.079, height, 0.075, silver, steel)
@@ -219,7 +227,7 @@ function northDoors(b: Batch) {
     b.block(u, (lintel + top) / 2, 0, 0.073, top - lintel, 0.162, silver, steel)
   }
   b.block(0, (height + 0.141 + lintel) / 2, 0, width, lintel - height - 0.141, 0.29, silver, steel)
-  b.block(0, (lintel + top) / 2, 0, width, top - lintel, 0.034, 0xb4cdd3, glass)
+  b.block(0, (lintel + top) / 2, 0, width, top - lintel, 0.034, ARCH_GLASS_COLOR, glassMat)
   b.block(0, top - 0.038, 0, width, 0.075, 0.196, silver, steel)
   const bus = umedaFaceMaterial(
     { jp: 'JR高速バスのりば', en: 'JR Highway Bus', icons: ['bus'] },
@@ -308,9 +316,10 @@ function mediaWall(b: Batch) {
     toneMapped: false,
     name: 'Akatsuki travel posters',
   })
+  const stoneMat = jrPbr().honedMarble
   for (const { sign, u, offset } of akatsukiPiers) {
-    b.block(u, top / 2, 0, pier, top, 0.608, stone)
-    for (let j = 1; j <= 6; j++) b.block(u, j * 0.619, 0, pier + 0.01, 0.018, 0.616, 0x715b4d)
+    b.block(u, top / 2, 0, pier, top, 0.608, 0xd4bf9e, stoneMat)
+    for (let j = 1; j <= 6; j++) b.block(u, j * 0.619, 0, pier + 0.01, 0.018, 0.616, 0x715b4d, steel)
     b.block(u, 1.215, offset, 0.351, 2.428, cabinet, graphite, steel)
     b.wall(u - sign * 0.182, 1.354, offset, cabinet - 0.055, 1.984, -sign * half, posters)
     for (let i = -2; i <= 2; i++) {
@@ -332,7 +341,7 @@ function mediaWall(b: Batch) {
     for (let j = -2; j <= 2; j++)
       b.block(j * 2.21, 5.45 + s * 1.54, 0.728, 2.203, 0.031, 0.082, silver, steel)
   }
-  b.block(0, 4.632, -0.045, width, 1.492, 0.302, 0x928574)
+  b.block(0, 4.632, -0.045, width, 1.492, 0.302, 0x928574, archPlasterMat())
   for (const u of [-5.06, -2.53, 0, 2.53, 5.06]) b.block(u, 3.879, 0.28, 0.164, 0.023, 0.167, 0xfee9cb, glow)
 
   // JR 2026 pp.1–2: one 11 x 3 m panel, fifteen-second cuts. As at

@@ -1,7 +1,10 @@
 import * as T from 'three'
-import { Batch, glass, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { Batch, glow, label, random, solid, steel } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { archGlass } from '../../station/portalKit.ts'
 import {
   drawOscFascia,
   OSC_PALETTE,
@@ -50,8 +53,8 @@ const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 const ductGeo = new T.CylinderGeometry(0.5, 0.5, 1, 12)
 
 // Palette tokens calibrated to archived B2F 阪神バル横丁 real photos
-const ceilBarDark = 0x43464b
-const ceilGourmetGray = 0x676a6e
+const ceilBarDark = 0x4d5157
+const ceilGourmetGray = 0x767a80
 const ductSilver = 0xbec2c6
 const stonePalette = [0xc7b99f, 0xb5a489, 0x9f8f76, 0xd1c4aa, 0xa8987e] as const
 const brickPalette = [0x8e4434, 0x7e3b2d, 0x994c3a, 0x703428] as const
@@ -441,6 +444,7 @@ function buildSignAtlas(): OscSignAtlas {
 // ----------------------------------------------------------------------------
 function buildCeilingsAndLighting(main: Batch, detail: Batch, atlas: OscSignAtlas) {
   const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   const wells = hanshinB2EscalatorWells.map((w) => w.wellBox)
   const inAnyWell = (x: number, z: number, pad = 0.65) =>
     wells.some((h) => x >= h.x0 - pad && x <= h.x1 + pad && z >= h.z0 - pad && z <= h.z1 + pad)
@@ -459,7 +463,7 @@ function buildCeilingsAndLighting(main: Batch, detail: Batch, atlas: OscSignAtla
       0.14,
       r.z1 - r.z0,
       ceilGourmetGray,
-      solid,
+      plaster,
     )
   }
 
@@ -477,7 +481,7 @@ function buildCeilingsAndLighting(main: Batch, detail: Batch, atlas: OscSignAtla
       0.14,
       r.z1 - r.z0,
       ceilBarDark,
-      solid,
+      plaster,
     )
   }
 
@@ -489,23 +493,28 @@ function buildCeilingsAndLighting(main: Batch, detail: Batch, atlas: OscSignAtla
     detail.block(lx, Y + 3.96, 183.1, 0.12, 0.05, 8.2, warmSpot, glow)
   }
 
-  // 2d. Structural Slab-Gap Escalator Well Skirt Liners & Overhead B1F Blades
+  // 2d. Structural Slab-Gap Escalator Well Collars (sealed flush to B1 y = -6.00) & Overhead B1F Blades
   for (const well of hanshinB2EscalatorWells) {
     const b = well.wellBox
     const cx = (b.x0 + b.x1) / 2
     const cz = (b.z0 + b.z1) / 2
     const wX = b.x1 - b.x0
-    const wZ = b.z1 - b.z0
-    const skirtBot = CEIL_Y + 0.01
-    const skirtTop = -6.04
-    const skirtH = skirtTop - skirtBot
-    const skirtMid = (skirtBot + skirtTop) / 2
-    for (const sz of [b.z0 - 0.05, b.z1 + 0.05]) {
-      main.block(cx, skirtMid, sz, wX + 0.14, skirtH, 0.1, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
-      detail.block(cx, CEIL_Y - 0.03, sz, wX, 0.04, 0.05, warmUnderGlow, glow)
-    }
-    for (const sx of [b.x0 - 0.05, b.x1 + 0.05]) {
-      main.block(sx, skirtMid, cz, 0.1, skirtH, wZ, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
+    addWellCollar(main, {
+      x0: b.x0,
+      x1: b.x1,
+      z0: b.z0,
+      z1: b.z1,
+      yLo: CEIL_Y - 0.02,
+      yHi: -5.99,
+      thickness: 0.1,
+      outset: 0.02,
+      wallColor: 0x3b4047,
+      trimColor: 0x9f815c,
+      wallMaterial: pbr.darkCharcoalFrame,
+      trimMaterial: pbr.brushedBronze,
+    })
+    for (const sz of [b.z0 - 0.04, b.z1 + 0.04]) {
+      detail.block(cx, CEIL_Y - 0.04, sz, wX, 0.036, 0.045, warmUnderGlow, glow)
     }
     // Suspended bilingual overhead escalator blade cleanly west of boarding end (fromX -> toX ascends East +X)
     const bladeX = well.fromX - 1.15
@@ -589,11 +598,12 @@ function buildShellAndPortals(main: Batch, detail: Batch, atlas: OscSignAtlas) {
     main.block(cx, Y + w.height - topH / 2, cz, bw, topH, bd, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
   }
 
-  // 3b. Structural Industrial Columns (exposed concrete core + charcoal steel base & warm collar)
+  // 3b. Structural Industrial Columns (exposed architectural granite-concrete + charcoal steel base & warm collar)
+  const colMat = jrPbr().flamedGranite
   for (const col of hanshinB2Columns) {
-    const colTint = col.zone === 'bar' ? 0x6c6e72 : 0x8e8c88
+    const colTint = col.zone === 'bar' ? 0x909296 : 0xb2b0ac
     main.block(col.x, Y + 0.12, col.z, col.w, 0.24, col.d, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
-    main.block(col.x, Y + 0.244 + (HANSHIN_B2_CLEAR_H - 0.4) / 2, col.z, col.w - 0.04, HANSHIN_B2_CLEAR_H - 0.4, col.d - 0.04, colTint, solid)
+    main.block(col.x, Y + 0.244 + (HANSHIN_B2_CLEAR_H - 0.4) / 2, col.z, col.w - 0.04, HANSHIN_B2_CLEAR_H - 0.4, col.d - 0.04, colTint, colMat)
     main.block(col.x, CEIL_Y - 0.08, col.z, col.w, 0.15, col.d, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
     detail.block(col.x, Y + 3.25, col.z, col.w + 0.02, 0.06, col.d + 0.02, 0xffffff, pbr.brushedBronze)
   }
@@ -610,7 +620,7 @@ function buildShellAndPortals(main: Batch, detail: Batch, atlas: OscSignAtlas) {
     const jx = pCx + s * 3.04
     main.block(jx, Y + 1.65, 187.38, 0.14, 3.3, 0.28, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
     // Open pocketed glass door leaf flush parallel to side wall (z in [186.1, 187.25])
-    detail.block(jx - s * 0.11, Y + 1.4, 186.55, 0.035, 2.75, 1.35, 0xb8d4de, pbr.clearGlass)
+    detail.block(jx - s * 0.11, Y + 1.4, 186.55, 0.035, 2.75, 1.35, 0xffffff, pbr.clearGlass)
     detail.block(jx - s * 0.11, Y + 2.8, 186.55, 0.06, 0.06, 1.38, 0xffffff, pbr.brushedBronze)
   }
   // Double-sided suspended directional sign ("阪神バル横丁" North-facing / "阪神電車 東改札" South-facing)
@@ -640,7 +650,7 @@ function buildShellAndPortals(main: Batch, detail: Batch, atlas: OscSignAtlas) {
   // 3e. West Gate ② Decorative Diamor Glass Portal on West Wall (x = 22.86, z in [222.8, 226.2])
   const dZ = 224.5
   main.block(22.92, Y + 1.5, dZ, 0.1, 3.0, 3.6, OSC_PALETTE.darkCharcoal, pbr.darkCharcoalFrame)
-  main.block(22.97, Y + 1.4, dZ, 0.04, 2.72, 3.3, 0xb8d4de, pbr.clearGlass)
+  main.block(22.97, Y + 1.4, dZ, 0.04, 2.72, 3.3, 0xffffff, pbr.clearGlass)
   for (const gz of [dZ - 1.68, dZ, dZ + 1.68]) {
     detail.block(22.99, Y + 1.4, gz, 0.08, 2.78, 0.08, 0xffffff, pbr.brushedBronze)
   }
@@ -746,12 +756,13 @@ function buildHangingIronRackWithIvy(
   const longX = w >= d
   const span = (longX ? w : d) - 0.6
   const nBottles = Math.min(12, Math.max(4, Math.floor(span / 0.58)))
+  const bottleGlass = archGlass()
   for (let i = 0; i < nBottles; i++) {
     const off = -span / 2 + ((i + 0.5) * span) / nBottles
     const bx = longX ? cx + off : cx
     const bz = longX ? cz : cz + off
     const col = [0x3b6e3c, 0x8e4a22, 0xc8a454, 0x2a4430][i % 4]
-    detail.block(bx, rackY - rackH / 2 + 0.16, bz, 0.09, 0.26, 0.09, col, glass, 0, 0, 0, cylGeo)
+    detail.block(bx, rackY - rackH / 2 + 0.16, bz, 0.09, 0.26, 0.09, col, bottleGlass, 0, 0, 0, cylGeo)
   }
   // Trailing botanical ivy tufts draped over the black iron frame (matching saito_02.jpg!)
   if (withIvy) {
@@ -1069,7 +1080,7 @@ function buildShopUnit(
   // Mid-lower embossed/frosted reeded glass pane [0.86, 1.56] (signature Grill Ron detail from saito_03.jpg!)
   blockOriented(main, wallInward, Y + 1.21, frontSpan - 0.28, 0.68, 0.04, 0xf2ece2, pbr.frostedGlass)
   // Upper clear dining-view glass pane [1.58, 2.74]
-  blockOriented(main, wallInward, Y + 2.16, frontSpan - 0.28, 1.14, 0.035, 0xc8dce2, pbr.clearGlass)
+  blockOriented(main, wallInward, Y + 2.16, frontSpan - 0.28, 1.14, 0.035, 0xffffff, pbr.clearGlass)
   // Horizontal timber transom bars at y = 0.86, 1.57, 2.75
   for (const ty of [0.86, 1.57, 2.75]) {
     blockOriented(main, wallInward - 0.02, Y + ty, frontSpan - 0.08, 0.09, 0.2, frameTint, frameMat)
@@ -1120,13 +1131,14 @@ function buildShopUnit(
 // ----------------------------------------------------------------------------
 function buildAllSeats(detail: Batch) {
   const pbr = oscRetailPbr()
+  const cushionLeather = jrPbr().matteRubber
   for (const s of hanshinB2SeatSpecs) {
     const legH = s.height - 0.065
     const legMat = s.style === 'barStool' ? pbr.darkCharcoalFrame : pbr.walnut
     const legTint = s.style === 'barStool' ? 0x222428 : 0xffffff
     const cushionColor =
-      s.style === 'waitStool' ? 0x4b3328 : s.style === 'cafeStool' ? 0x7c5a3e : 0x5c3e2c
-    const cushionMat = s.style === 'barStool' ? pbr.warmOak : solid
+      s.style === 'waitStool' ? 0x7c5a46 : s.style === 'cafeStool' ? 0x9c7654 : 0x8a6448
+    const cushionMat = s.style === 'barStool' ? pbr.warmOak : cushionLeather
     const radius = s.style === 'waitStool' ? 0.185 : 0.195
 
     // 4 grounded legs from exact floor Y = -12 up to underside of seat cushion
@@ -1161,12 +1173,13 @@ function buildAllSeats(detail: Batch) {
 // ----------------------------------------------------------------------------
 function buildFloorJointAccents(detail: Batch) {
   // Subtle matte concrete architectural grid lines matching saito_02/03/04 floor joints
+  const seamMat = jrPbr().flamedGranite
   const seamY = Y + 0.012
   for (const x of [36.0, 56.0, 88.0, 92.8, 114.0, 134.8]) {
-    detail.block(x, seamY, 210.0, 0.05, 0.004, 34.0, 0x7a7874, solid)
+    detail.block(x, seamY, 210.0, 0.05, 0.004, 34.0, 0x9a9894, seamMat)
   }
   for (const z of [196.4, 209.8, 223.8]) {
-    detail.block(84.0, seamY, z, 112.0, 0.004, 0.05, 0x7a7874, solid)
+    detail.block(84.0, seamY, z, 112.0, 0.004, 0.05, 0x9a9894, seamMat)
   }
 }
 
@@ -1197,14 +1210,14 @@ export function hanshinB2Art(scene: T.Scene): (p: Pos) => void {
   detail.finish(65)
   atlas.flush(mainGroup, 95)
 
-  // Strict per-floor visibility culling (matches required contract parameters exactly)
+  // Strict per-floor visibility culling (6.8 m dy keeps B2 Bar Yokocho visible from B1 escalator tops)
   return oscFloorVisibility({
     floorY: -12,
     x0: 20,
     x1: 146,
     z0: 176,
     z1: 240,
-    dy: 5.5,
-    detailDy: 4.5,
+    dy: 6.8,
+    detailDy: 4.8,
   }).attach(mainGroup, detailGroup)
 }

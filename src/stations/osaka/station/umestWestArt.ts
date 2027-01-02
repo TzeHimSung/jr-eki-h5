@@ -1,6 +1,8 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, moduleCanvas, onResetArt, random, solid, steel } from '../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, moduleCanvas, onResetArt, random, steel } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { westGateRings } from './jrOptics.ts'
 import type { Pos } from '../../../core/world.ts'
 import { westGateArcadeArt } from './westGateArcadeArt.ts'
@@ -98,11 +100,17 @@ function terracottaTileMaterial(): T.MeshStandardMaterial {
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
+  const base = jrPbr().honedMarble
   cachedTerracottaTile = new T.MeshStandardMaterial({
     name: 'UMEST terracotta arcade floor',
     map,
-    roughness: 0.42,
-    metalness: 0.06,
+    normalMap: base.normalMap,
+    roughnessMap: base.roughnessMap,
+    aoMap: base.aoMap,
+    metalnessMap: base.metalnessMap,
+    roughness: 0.44,
+    metalness: 0.05,
+    side: T.FrontSide,
   })
   return cachedTerracottaTile
 }
@@ -568,11 +576,12 @@ function drawWestGateExteriorPlaza(b: Batch) {
   // (matches 1f_umest_102, 1f_umest_103, 1f_west_gate_ns_passage_artpillars_2024.webp)
   const facetGeo = new T.ConeGeometry(0.68, 0.34, 4)
   facetGeo.rotateX(pi)
+  const plaster = archPlasterMat()
   for (const fx of [-205.95, -218.25]) {
-    b.block(fx, 3.88, -34.2, 0.92, 0.12, 28.4, 0xebeae5)
+    b.block(fx, 3.88, -34.2, 0.92, 0.12, 28.4, 0xebeae5, plaster)
     b.block(fx, 3.62, -34.2, 0.08, 0.04, 28.2, 0xfff3d6, glow)
     for (let z = -47.6; z <= -20.6; z += 1.02) {
-      b.block(fx, 3.74, z, 1, 1, 1, 0xf2f1ec, undefined, pi / 4, 0, 0, facetGeo)
+      b.block(fx, 3.74, z, 1, 1, 1, 0xf2f1ec, plaster, pi / 4, 0, 0, facetGeo)
     }
   }
 
@@ -585,9 +594,13 @@ function drawWestGateExteriorPlaza(b: Batch) {
 // ── 3. Relocated Eki Marche Osaka UMEST West Gate North Wing (101-103) ──
 function drawUmestNorthWing(b: Batch) {
   const marble = westMarbleMaterial()
+  const plaster = archPlasterMat()
+  const painted = jrPbr().paintedSteel
+  const woodMat = jrPbr().architecturalWood
+  const glassMat = archGlass()
   const northTenants = umestTenants.filter(t=>t.wing==='north' && t.code!=='101')
   const end=northTenants[0].z1, start=northTenants[1].z0
-  b.block(-202.45,1.96,(end+start)/2,2.2,3.92,end-start,0x262425)
+  b.block(-202.45,1.96,(end+start)/2,2.2,3.92,end-start,0x262425,painted)
   b.block(-203.5, 3.68, -34.2, 4.22, 0.48, 27.16, 0x2c2e34, steel)
   // Flanking & intermediate white marble + teal glass-mosaic piers (aligned flush to x=-205.6)
   for (const pz of [-20.95, -29.1, -38.3, -47.45]) {
@@ -649,14 +662,14 @@ function drawUmestNorthWing(b: Batch) {
     // Recessed warm lit interior ceiling & tenant-authentic rear wall (zero pitch-black voids!)
     b.block((frontX + backX) * 0.5, 3.32, cz, backX - frontX, 0.1, fullSpan, 0xfff4da, glow)
     const backWallCol = t.code === '102' ? 0x443e3a : 0xe5cca0
-    b.block(backX, 1.66, cz, 0.12, 3.32, fullSpan, backWallCol)
+    b.block(backX, 1.66, cz, 0.12, 3.32, fullSpan, backWallCol, plaster)
 
     if (t.code === '102') {
       // 102 beard papa's (matches 1f_umest_102_beardpapas_west_gate_2026.webp!)
       // Signature bright yellow side jamb walls sealing cleanly to the flanking marble piers + glowing poster boxes
       for (const s of [-1, 1]) {
         const jz = cz + s * (fullSpan * 0.5 - 0.18)
-        b.block(frontX + 0.55, 1.66, jz, 1.42, 3.32, 0.34, 0xf2c300)
+        b.block(frontX + 0.55, 1.66, jz, 1.42, 3.32, 0.34, 0xf2c300, painted)
         b.block(frontX + 0.06, 2.02, jz - s * 0.19, 0.52, 0.92, 0.04, 0xfff5c8, glow)
       }
       // Warm backlit pastry kitchen backsplash & golden choux oven/rack trays behind counter
@@ -710,7 +723,7 @@ function drawUmestNorthWing(b: Batch) {
       b.wall(backX - 0.085, 1.56, cz, span - 0.6, 1.68, -pi / 2, bpKitchenMat)
 
       // Crisp white pastry counter + promotional graphic front apron + glowing choux cream puffs display
-      b.block(frontX + 0.42, 0.48, cz, 0.88, 0.96, span - 0.72, 0xf8f6ee)
+      b.block(frontX + 0.42, 0.48, cz, 0.88, 0.96, span - 0.72, 0xf8f6ee, plaster)
       const bpCounterApron = signMaterial(
         'umest-102-beard-papas-apron',
         span - 1.0,
@@ -741,10 +754,10 @@ function drawUmestNorthWing(b: Batch) {
         { pxPerMeter: 180, maxW: 1024, maxH: 160, lit: true, name: 'UMEST 102 beard papas counter apron', theme: 'jrWhite', texts: ['パイシュー', 'クッキーシュー'], role: 'storefront' },
       )
       b.wall(frontX - 0.042, 0.56, cz, span - 1.0, 0.58, -pi / 2, bpCounterApron)
-      b.block(frontX + 0.22, 1.34, cz, 0.52, 0.68, span - 1.0, 0xd8eaec, glass)
+      b.block(frontX + 0.22, 1.34, cz, 0.52, 0.68, span - 1.0, ARCH_GLASS_COLOR, glassMat)
       for (let k = -3; k <= 3; k++) {
-        b.dot(frontX + 0.28, 1.14, cz + k * 0.66, 0.24, 0.14, 0.24, 0xd99b43)
-        b.dot(frontX + 0.28, 1.32, cz + k * 0.66, 0.22, 0.12, 0.22, 0xe8b760)
+        b.dot(frontX + 0.28, 1.14, cz + k * 0.66, 0.24, 0.14, 0.24, 0xd99b43, plaster)
+        b.dot(frontX + 0.28, 1.32, cz + k * 0.66, 0.22, 0.12, 0.22, 0xe8b760, plaster)
       }
       // Illuminated charcoal header + bright cyan-yellow menu board behind counter
       const bpHeader = signMaterial(
@@ -780,39 +793,39 @@ function drawUmestNorthWing(b: Batch) {
     } else {
       // North wing 103: the lit case and curtain are recessed behind the timber uprights.
       for (const s of [-1, 1]) {
-        b.block(frontX + 0.3, 1.66, cz + s * (span * 0.5 - 0.14), 0.9, 3.32, 0.24, hinoki)
+        b.block(frontX + 0.3, 1.66, cz + s * (span * 0.5 - 0.14), 0.9, 3.32, 0.24, 0xf4d8b2, woodMat)
       }
       // Cedar roof eave with warm recessed under-eave LED glow
-      b.block(frontX + 0.22, 3.04, cz, 0.72, 0.24, span - 0.2, 0xc89a64)
+      b.block(frontX + 0.22, 3.04, cz, 0.72, 0.24, span - 0.2, 0xe6be8c, woodMat)
       b.block(frontX + 0.08, 3.18, cz, 0.48, 0.04, span - 0.3, 0xffeec4, glow)
       // Glowing rear shoji screen grid (障子)
       b.block(backX - 0.08, 1.88, cz, 0.04, 1.56, span - 2.2, 0xe3cfaa, glow)
       for (let m = -5; m <= 5; m++) {
-        b.block(backX - 0.119, 1.88, cz + m * 0.42, 0.03, 1.58, 0.028, 0x65432b)
+        b.block(backX - 0.119, 1.88, cz + m * 0.42, 0.03, 1.58, 0.028, 0x9c724d, woodMat)
       }
       for (const hy of [1.4, 1.72, 2.04, 2.36]) {
-        b.block(backX - 0.129, hy, cz, 0.03, 0.026, span - 2.2, 0x724e32)
+        b.block(backX - 0.129, hy, cz, 0.03, 0.026, span - 2.2, 0xa87e58, woodMat)
       }
       // Timber counter with warm backlit lattice showcase + iconic red/pink Akafuku boxes
-      b.block(frontX + 0.4, 0.51, cz, 0.86, 0.98, span - 0.8, 0xbf905e)
+      b.block(frontX + 0.4, 0.51, cz, 0.86, 0.98, span - 0.8, 0xdeb684, woodMat)
       b.block(frontX - 0.052, 0.51, cz, 0.04, 0.72, span - 1.23, 0xe3ac67, glow)
       for (let g = -38; g <= 38; g++)
-        b.block(frontX - 0.099, 0.52, cz + g * 0.075, 0.055, 0.81, 0.044, 0x805033)
+        b.block(frontX - 0.099, 0.52, cz + g * 0.075, 0.055, 0.81, 0.044, 0xa8744e, woodMat)
       for (const h of [0.115, 0.92])
-        b.block(frontX - 0.075, h, cz, 0.17, 0.062, span - 0.8, 0x825738)
+        b.block(frontX - 0.075, h, cz, 0.17, 0.062, span - 0.8, 0xaa7c56, woodMat)
       b.block(frontX - 0.16, 0.19, cz, 0.042, 0.032, span - 1.0, 0xfdd17b, glow)
-      b.block(frontX + 0.27, 1.026, cz, 0.9, 0.062, span - 0.78, 0x523121)
-      b.block(frontX - 0.13, 1.207, cz, 0.011, 0.295, span - 1.18, 0xc1dcdf, glass)
-      b.block(frontX + 0.22, 1.362, cz, 0.712, 0.016, span - 1.17, 0xdededa, glass)
+      b.block(frontX + 0.27, 1.026, cz, 0.9, 0.062, span - 0.78, 0x7c5038, woodMat)
+      b.block(frontX - 0.13, 1.207, cz, 0.011, 0.295, span - 1.18, ARCH_GLASS_COLOR, glassMat)
+      b.block(frontX + 0.22, 1.362, cz, 0.712, 0.016, span - 1.17, ARCH_GLASS_COLOR, glassMat)
       for (const u of [-2.94, -1.47, 0, 1.47, 2.94])
         b.block(frontX - 0.106, 1.213, cz + u, 0.036, 0.304, 0.025, 0xd2b07d, steel)
       for (let k = -5; k <= 5; k++) {
         const v = cz + k * 0.52
-        b.block(frontX + 0.24, 1.087, v, 0.323, 0.055, 0.36, 0x4e2a20)
-        b.block(frontX + 0.24, 1.147, v, 0.3, 0.068, 0.35, k % 3 === 0 ? 0xa33438 : 0xf3c9c2)
-        b.block(frontX + 0.24, 1.149, v + 0.039, 0.31, 0.074, 0.106, 0xfff4e0)
-        b.block(frontX + 0.081, 1.148, v + 0.039, 0.012, 0.043, 0.04, 0x9e3032)
-        b.block(frontX - 0.034, 1.101, v, 0.013, 0.084, 0.16, 0xffedd1, solid, 0, 0, -0.24)
+        b.block(frontX + 0.24, 1.087, v, 0.323, 0.055, 0.36, 0x7c5038, woodMat)
+        b.block(frontX + 0.24, 1.147, v, 0.3, 0.068, 0.35, k % 3 === 0 ? 0xa33438 : 0xf3c9c2, plaster)
+        b.block(frontX + 0.24, 1.149, v + 0.039, 0.31, 0.074, 0.106, 0xfff4e0, plaster)
+        b.block(frontX + 0.081, 1.148, v + 0.039, 0.012, 0.043, 0.04, 0x9e3032, plaster)
+        b.block(frontX - 0.034, 1.101, v, 0.013, 0.084, 0.16, 0xffedd1, plaster, 0, 0, -0.24)
       }
       // Crisp white hanging noren curtain (暖簾) with sumi-ink "赤福" calligraphy
       const norenMat = signMaterial(
@@ -845,7 +858,7 @@ function drawUmestNorthWing(b: Batch) {
       b.wall(frontX - 0.04, 2.66, cz, span - 0.5, 0.58, -pi / 2, norenMat)
       for (let n = 0; n < 8; n++) {
         const v = cz + (n - 3.5) * (span - 0.5) / 8
-        b.block(frontX - 0.002, 2.644, v, 0.047, 0.562 + (n % 3) * 0.029, (span - 0.5) / 8 - 0.018, 0xf5ede0)
+        b.block(frontX - 0.002, 2.644, v, 0.047, 0.562 + (n % 3) * 0.029, (span - 0.5) / 8 - 0.018, 0xf5ede0, plaster)
       }
     }
     contact(b, frontX, 0.011, cz, 1.4, span)
@@ -867,22 +880,24 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
   for (let z = -39.5; z <= 39.5; z += 3.0) {
     b.block(-170.44, 0.01, z, 2.74, 3.0, 1, 0xffffff, terraTile, 0, -pi / 2, 0, tileGeo)
   }
+  const plaster = archPlasterMat()
+  const graniteMat = jrPbr().flamedGranite
   // Yellow tactile guidance strip down the center of the terracotta UMEST sidewalk (x=-170.35),
   // terminating flush at the (-170.35, 42.9) crosswalk junction pad (z = 42.60).
-  b.block(-170.35, 0.019, (-41.25 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -41.25, 0xeee929, jrPbr().tactilePbr)
+  b.block(-170.35, 0.019, (-41.25 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -41.25, 0xffffff, jrPbr().tactilePbr)
 
   // Only the blank service gap remains opaque between HUB and Kukuru.
   const pub = eastTenants.find(t=>t.code==='203')!
   const tako = eastTenants.find(t=>t.code==='204')!
-  b.block(-171.871,1.958,(pub.z0+tako.z1)/2,.114,3.912,pub.z0-tako.z1,brickDark)
+  b.block(-171.871,1.958,(pub.z0+tako.z1)/2,.114,3.912,pub.z0-tako.z1,0x524846,graniteMat)
   // Upper sloped concrete haunch frieze along arcade top (1f_umest_202_205_under_viaduct_2025.webp)
-  b.block(-171.62, 3.68, 0.4, 0.44, 0.52, 81.2, terracottaLight)
+  b.block(-171.62, 3.68, 0.4, 0.44, 0.52, 81.2, terracottaLight, plaster)
   b.block(-171.56, 3.38, 0.4, 0.06, 0.04, 80.8, 0xffd2b8, glow)
 
   // Neon pier in the services gap, behind the tactile line.
   {
     const nz = (pub.z0+tako.z1)/2
-    b.block(-171.72, 1.96, nz, 0.22, 3.92, 2.4, brickDark)
+    b.block(-171.72, 1.96, nz, 0.22, 3.92, 2.4, 0x524846, graniteMat)
     b.block(-171.6, 1.96, nz, 0.06, 2.28, 1.24, 0x131622, steel)
     const neonMat = signMaterial(
       'umest-east-neon-pier-sign',
@@ -936,7 +951,7 @@ function drawUmestEastUnderViaductArcade(b: Batch) {
 
   for(const t of eastTenants) {
     const pz=t.z1+(t.code==='201'?-.236:.084)
-    b.block(t.x1-.174,1.88,pz,.282,3.76,.461,terracotta)
+    b.block(t.x1-.174,1.88,pz,.282,3.76,.461,terracotta,plaster)
     b.block(t.x1-.164,.089,pz,.288,.174,.478,charcoal,steel)
     b.block(t.x1-.028,1.358,pz,.035,.037,.454,0xff48b1,glow)
     const id = signMaterial('umest-bay-'+t.code,.412,.494,(c,w,h)=>{
@@ -1082,7 +1097,7 @@ function drawWestSakurabashiViaductZone(b: Batch) {
     b.block(p.x, p.h * 0.5, p.z, p.w - 0.08, p.h, p.d - 0.08, 0xcacbc8, greyStone)
     // Chamfered dark-granite protective collision plinth at base
     b.block(p.x, 0.34, p.z, p.w, 0.68, p.d, 0x383c42, steel)
-    b.block(p.x, 0.72, p.z, p.w + 0.02, 0.06, p.d + 0.02, 0xe8b824, solid)
+    b.block(p.x, 0.72, p.z, p.w + 0.02, 0.06, p.d + 0.02, 0xe8b824, jrPbr().paintedSteel)
     // Concrete pier capital meeting steel girders
     b.block(p.x, p.h - 0.14, p.z, p.w + 0.16, 0.28, p.d + 0.16, 0x9fa3a6, greyStone)
     contact(b, p.x, 0.011, p.z, p.w + 0.8, p.d + 0.8)
@@ -1114,8 +1129,8 @@ function drawWestSakurabashiViaductZone(b: Batch) {
   const cwZ = (cw.z0 + cw.z1) * 0.5
   const cwD = cw.z1 - cw.z0
   // Tactile crosswalk curb aprons on west & east sidewalk entries
-  b.block(-169.35, 0.019, cwZ, 0.52, 0.018, cwD, 0xeee929, jrPbr().tactilePbr)
-  b.block(-146.75, 0.019, cwZ, 0.52, 0.018, cwD, 0xeee929, jrPbr().tactilePbr)
+  b.block(-169.35, 0.019, cwZ, 0.52, 0.018, cwD, 0xffffff, jrPbr().tactilePbr)
+  b.block(-146.75, 0.019, cwZ, 0.52, 0.018, cwD, 0xffffff, jrPbr().tactilePbr)
 
   // Green-walk illuminated pedestrian signal heads mounted cleanly north of the 4.6 m portals (zero clash!)
   // (1f_west_to_sakurabashi_viaduct_crosswalk_2026.webp top-right green walk man!)
@@ -1318,19 +1333,20 @@ function drawWestSakurabashiViaductZone(b: Batch) {
   //    cleanly segmented around the (-144.2, 42.9) T-junction, (-132.0, 42.9) Sakurabashi spine,
   //    and (-170.35, 42.9) UMEST sidewalk with zero vertical overlap or protruding blocks.
   const tactileMat = jrPbr().tactilePbr
+  const borderMat = jrPbr().flamedGranite
   const tactileJunctionPad = (jx: number, jz: number) => {
-    b.block(jx, 0.019, jz, 0.6, 0.018, 0.6, 0xeee929, tactileMat)
+    b.block(jx, 0.019, jz, 0.6, 0.018, 0.6, 0xffffff, tactileMat)
     for (let si = -2; si <= 2; si++) {
       for (let sj = -2; sj <= 2; sj++) {
-        b.block(jx + si * 0.1, 0.032, jz + sj * 0.1, 0.032, 0.008, 0.032, 0xffff56, tactileMat)
+        b.block(jx + si * 0.1, 0.032, jz + sj * 0.1, 0.032, 0.008, 0.032, 0xffffff, tactileMat)
       }
     }
   }
   const hBorder = (x0: number, x1: number, bz: number) => {
-    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.008, bz, x1 - x0, 0.008, 0.24, 0x33373e)
+    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.008, bz, x1 - x0, 0.008, 0.24, 0x646870, borderMat)
   }
   const hTactile = (x0: number, x1: number, tz: number) => {
-    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.019, tz, x1 - x0, 0.018, 0.34, 0xeee929, tactileMat)
+    if (x1 - x0 > 0.08) b.block((x0 + x1) * 0.5, 0.019, tz, x1 - x0, 0.018, 0.34, 0xffffff, tactileMat)
   }
   // West side (x in [-199.9, -169.61]): break borders cleanly at UMEST sidewalk spine x = -170.35
   hBorder(-199.5, -170.58, 42.9 - 1.75)
@@ -1350,7 +1366,7 @@ function drawWestSakurabashiViaductZone(b: Batch) {
   hTactile(-146.49, -144.5, 42.9)
   hTactile(-143.9, -132.2, 42.9)
   hTactile(-131.8, -123.0, 42.9)
-  b.block(-144.2, 0.019, (-52.5 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -52.5, 0xeee929, tactileMat)
+  b.block(-144.2, 0.019, (-52.5 + 42.6) * 0.5, 0.34, 0.018, 42.6 - -52.5, 0xffffff, tactileMat)
 }
 
 export function umestWestArt(scene: T.Scene) {
