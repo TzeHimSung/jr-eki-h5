@@ -11,6 +11,7 @@ export interface Station {
   readonly area: Localized
   readonly accent: string
   readonly backdrop?: StationBackdrop
+  readonly bakedLighting?: string
 }
 
 export type StationEntry = Station &
@@ -36,6 +37,7 @@ export const stations: readonly StationEntry[] = [
     japanese: '大阪駅',
     area: { 'zh-CN': '梅田全街区 · 10+ 商业体', en: 'Umeda District · 10+ Complexes' },
     accent: '#0072bc',
+    bakedLighting: './stations/osaka/lighting.gi',
     backdrop: {
       image: './stations/osaka/backdrop.jpg',
       label: { 'zh-CN': '大阪站 · 时空广场', en: 'Osaka Station · Time and Space Plaza' },

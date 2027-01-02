@@ -6,6 +6,7 @@ import { withDeferredPrints } from '../printedTexture.ts'
 import { glass, glow, resetArt, restoreModuleCanvases, solid, steel } from '../art.ts'
 import { detailVisibility, prepareStationMatrices, shadowChanges } from '../stationMatrices.ts'
 import { tightenBatchBounds } from '../batchBounds.ts'
+import { loadBakedLight } from '../bakedLight.ts'
 import { cameraClip } from '../cameraClip.ts'
 import { cameraBoom, predictBoom } from '../boom.ts'
 import { firstFrameReady } from '../firstFrame.ts'
@@ -40,6 +41,7 @@ export interface SceneBuildContext<
   readonly scene: T.Scene
   readonly textures: KTX2Loader
   readonly display: RenderSettings
+  readonly bakedKey?: readonly [number, number, number]
   readonly signal: AbortSignal
   readonly district: Promise<readonly [TStreets | undefined, { geometry: TGeometry; maps: TMaps }]>
   readonly enqueueShaders: () => void
@@ -145,24 +147,36 @@ export async function createDevice<
   const boardChannel = (boot.boards as BoardChannel<TFace> | undefined) ?? hooks.createBoardWorker?.() ?? null
   const boards = boardQueue<TFace>(signal, (map) => renderer.initTexture(map), boardChannel)
   const model = peopleLoader(textures)
-  const [traveller, others, animate] = await loadTogether([
+  const [traveller, others, { animate, baked }] = await loadTogether([
     model('traveller'),
     loadTogether(bodies.map((name) => model(name))),
-    withDeferredPrints(() =>
-      hooks.buildScene({
+    withDeferredPrints(async () => {
+      // Commit to the baked path only after the entire optional file is valid,
+      // and before the first precompile, including on the main-thread device.
+      const baked = display.bakedLighting
+        ? await loadBakedLight(display.bakedLighting, signal, renderer.capabilities.maxTextureSize)
+        : undefined
+      if (baked) renderer.shadowMap.enabled = false
+      const animate = await hooks.buildScene({
         scene,
         textures,
         display,
+        bakedKey: baked?.key,
         signal,
         district,
-        enqueueShaders: image!.enqueue,
+        enqueueShaders() {
+          baked?.bind(scene)
+          image!.enqueue()
+        },
         boards: boards.request,
-      }),
-    ),
+      })
+      return { animate, baked }
+    }),
     crowdReady,
   ])
   revoke()
   signal.throwIfAborted()
+  baked?.bind(scene)
   image.enqueue()
   prepareDepth(scene, cam)
   scene.updateMatrixWorld(true)
@@ -173,6 +187,7 @@ export async function createDevice<
   const hero = traveller(true)
   scene.add(hero.root)
   const walkers = crowds(scene, others, looks, { renderer, signal })
+  baked?.bind(scene)
   const drawTrail = trail(scene)
   const actors = scene.children.slice(actorStart)
   if (output?.motion && output.prepare) {
@@ -287,7 +302,7 @@ export async function createDevice<
         await image!.ready()
         signal.throwIfAborted()
       }
-      renderer.shadowMap.needsUpdate = true
+      renderer.shadowMap.needsUpdate = !baked
       image!.render(display.fast, reflectiveFloor, false, 0, 320, 180, warmLayout)
     }
     stream.prepareSigns(frame.p)
@@ -385,7 +400,7 @@ export async function createDevice<
       streaming: stream.stats,
       batching: batches.stats,
       shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
-      lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow },
+      lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow, baked: baked?.stats() },
       layers: cam.layers.mask,
       position: cam.position.toArray(),
       d: cam.position.distanceTo(aim),
@@ -495,7 +510,7 @@ export async function createDevice<
     scene.updateMatrixWorld()
     renderer.info.reset()
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)
-    renderer.shadowMap.needsUpdate = shadowsChanged(frame.player, walkers.stats.near) || resetShadows
+    renderer.shadowMap.needsUpdate = !baked && (shadowsChanged(frame.player, walkers.stats.near) || resetShadows)
     if (output) {
       submission.renderWidth = plan.width
       submission.renderHeight = plan.height

@@ -47,6 +47,8 @@ export function createJapanMap(options: JapanMapOptions) {
   const svg = document.querySelector<SVGSVGElement>('#japan-map')!
   const labelSvg = document.querySelector<SVGSVGElement>('#japan-map-labels')!
   const popover = el('map-popover')
+  const lighting = el('lighting-option')
+  el<HTMLInputElement>('baked-lighting').checked = new URLSearchParams(location.search).get('lighting') === 'baked'
   const close = popover.querySelector<HTMLButtonElement>('.popover-close')!
   const enter = popover.querySelector<HTMLButtonElement>('.popover-cta')!
   const reset = el<HTMLButtonElement>('map-reset')
@@ -222,6 +224,7 @@ export function createJapanMap(options: JapanMapOptions) {
     options.onPreview(stop.station)
     surface.querySelector(`[data-stop="${stop.id}"]`)!.classList.add('preview-pin')
     enter.dataset.mapStation = stop.id
+    lighting.hidden = !stop.station?.bakedLighting
     enter.disabled = stop.status !== 'enabled'
     popover.hidden = false
     renderLocale()

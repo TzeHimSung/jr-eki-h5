@@ -1,4 +1,5 @@
 import { tisRoom } from './station/centralServiceLayout.ts'
+import { fillDirection, indoorKey, resolveLightingZone } from './station/lightingZones.ts'
 import { islandBounds } from './station/centralIslandsLayout.ts'
 import { deliBounds } from './station/courtDiningLayout.ts'
 import { entreeBounds } from './station/entreeLayout.ts'
@@ -312,6 +313,14 @@ export const stationTools: StationToolsAdapter = {
   world,
   surveySpots,
   turnTarget: { placeId: 'bridgeGate', expectedLevel: '3F' },
+  lightBake: {
+    key: indoorKey,
+    fillDirection,
+    tier: ({ x, y, z }) => Math.abs(x) <= 120 && z >= -128 && z <= 96 && y >= 0 && y <= 18
+      ? 2 : Math.abs(x) <= 225 && Math.abs(z) <= 175 ? 1 : 0,
+    zone: p => resolveLightingZone(p, false),
+    moving: o => /^(train|consist|car|door)-|\bcabin\b/i.test(o.name),
+  },
   bake: bakeOsaka,
   buildOfflineScene: buildOsakaOfflineScene,
 }

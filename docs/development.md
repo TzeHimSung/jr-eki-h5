@@ -154,13 +154,34 @@ node tools/refs.mjs index --station osaka
 
 释放 GPU 副本和退站销毁是两件事。退站清空画布像素；无 OffscreenCanvas 时，下一次进站仍复用主线程装入的模块。只在模块初始化时使用 [moduleCanvas](../src/core/art.ts)，由设备启动按原画法恢复已释放的源；普通按次创建的屏幕不要登记。机场巴士与列车车顶的惰性缓存另在首次组装时检查共用像素源。不能只监听材质销毁事件，实例化列车使用的是克隆材质。
 
-[场景照明](../src/stations/osaka/station/environment.ts) 中只有主方向光实时投影，地面另外使用烘焙光照，角色脚下有接触阴影。精细档在主画面不超过 400 万像素时用 2048² 阴影图，超过时用 4096²。流畅档用 1024²。
+默认[场景照明](../src/stations/osaka/station/environment.ts)中只有主方向光实时投影。地面另外使用画布绘制的局部明暗和灯光，角色脚下有接触阴影。精细档在主画面不超过 400 万像素时用 2048² 阴影图，超过时用 4096²。流畅档用 1024²。
 
 [PCF 过滤](../src/core/shadows.ts) 在光源的纹素网格内取样。精细档将 3×3 加权核拆成四次硬件双线性比较，流畅档使用一次。保留 Three.js 的深度方向、偏移和阴影强度处理。升级 Three.js 时，检查 `shadowmap_pars_fragment` 是否仍匹配，并运行 [阴影回归](../tests/core/shadow-filter.test.mjs)。过滤代码只在场景编译和绘制期间替换，无法匹配时沿用引擎默认实现。
 
 [静态实例剔除](../src/core/batchBounds.ts) 先检查包围球，再用包围盒排除实际落在视锥外的批次。主镜头、电梯镜子和阴影相机各自判定，保留画面外能投影到画面内的物体。父节点移动后重新计算世界包围盒，实例数据变化后回到原来的视锥检查。
 
 2026-12-18 在 GTX 1650 SUPER、无头 Chrome、精细档中交替开关合批 Pre-Z 进行对照。对原位置的大型不透明盒体额外预写深度，2K 中庭的平均 GPU 计时从 25.26 毫秒变为 25.19 毫秒，4K 大厅从 32.07 毫秒变为 32.42 毫秒。两处收益不一致，因此保留原有深度测试，未启用额外预写。
+
+## 大阪站静态阴影与间接光
+
+在大阪站预览卡勾选「烘焙 GI 与静态阴影」，或在入口网址加 `?lighting=baked` 预选。默认和其他车站不请求此资源。用 `?test=1&lighting=baked` 进站后，`(await walk.inspect()).lighting` 应报告 `shadow` 为 0，`baked` 中有区块数、图集字节数和材质数。回到选站页取消勾选再进站，确认实时投影恢复。
+
+改动静态遮挡物、楼板、实例底色或[灯光配置](../src/stations/osaka/station/lightingZones.ts)后，用 Node.js 24 在项目根目录生成 [lighting.gi](../public/stations/osaka/lighting.gi)。运行 `npm run bake` 时，配置了光照的车站会在几何与导航生成后自动启动独立的 Node 进程，读取最新楼板并重烘光照。只改材质或灯光可以单独运行 `npm run bake:gi`，该命令不会改动导航文件。大阪站图集压缩后约 10.7 MiB，解压后三张纹理合计约 80.9 MiB。
+
+```sh
+npm run bake:gi -- --station osaka
+node --experimental-strip-types --test tests/core/baked-light.test.mjs
+node tests/e2e/baked-light.mjs
+npm run build
+npm run survey -- --baked atrium bridge bridge-esc-3f platform-8-rope
+npm run survey -- atrium bridge bridge-esc-3f platform-8-rope
+```
+
+- [离线入口](../tools/bakeLight.mjs)读取站点工具适配器中的 `lightBake` 和检查镜头净空时使用的离线场景。[几何提取](../tools/lib/lightGeometry.mjs)展开不透明静态实例的世界变换，跳过蒙皮、移动祖先、动态矩阵、门扇、车厢、轿厢和小于采样尺度的细节。新增运动部件时标明 `userData.dynamicMotion` 或在站点适配器补充运动判定，以免残留投影。
+- [烘焙器](../tools/lib/lightBake.mjs)按实际楼板三角形分配 16 m 方格。区块高度从楼面到上一层下沿，最高 4 m。把投影体沿固定主光方向光栅化到 R8 高度图。每米在核心区、邻近街区和外围分别采 10、4、2 个纹素。主光方向固定，室外也用室内方向。上层开口、高处结构和远景不保证与实时投影一致。
+- 对静态表面按线性底色、金属度、面法线、主光可见度、分区环境光和补光估计出射辐亮度。以 0.25 m 或 0.5 m 体素沿射线寻找首个命中面，积分一次漫反射。每米布置两层探针，离地 0.32 m 按余弦半球采样，1.65 m 按球面采样。每探针 24 至 64 条射线，最远 5 m。探针未解析每张材质贴图，细墙、层间大开口和狭小空间可能出现漏光。随玩家移动的点灯和动态展示屏不参与反弹计算。
+- [运行时](../src/core/bakedLight.ts)在第一次着色器预热前加载并校验 gzip 文件。部署时原样分发 `.gi`，不要将内部压缩标记为 HTTP `Content-Encoding`。文件缺失、损坏或纹理上限不足时保留实时投影。在接收阴影的不透明标准材质中，按世界坐标查询高度并过滤四个深度比较结果，单独加入漫反射间接光。原有接触阴影、环境光遮蔽、反射和 SSGI 开关仍有效。退出时恢复原有材质回调并释放三张贴图。
+- [WebGL 像素测试](../tests/e2e/baked-light.mjs)只在离线场景放一面红墙，检查投影、红色反弹、楼层隔离和退出恢复。4K 巡检输出分别在 `.cache/survey-baked/` 和 `.cache/survey/`。对比时保持分辨率、人群距离、相机与后处理一致。
 
 ## 导航烘焙
 

@@ -87,6 +87,7 @@ export const zh = {
 
   walkSettings: '漫游设置',
   presentation: '渲染模式',
+  bakedLighting: '烘焙 GI 与静态阴影',
   nativeGpu: 'WebGPU · 原生',
   fsrGpu: 'WebGPU · AMD FSR 3.1',
   fsrQuality: 'FSR 3.1 档位',

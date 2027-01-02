@@ -16,6 +16,10 @@ import { laboWallSpec, umekitaLaboFrame, UMEKITA_B1_Y } from './umekitaLaboLayou
 import { fountainBoySpec } from './westGateLayout.ts'
 import { seesWestHall } from './westTransferLayout.ts'
 
+// The offline rig and the indoor end of the real-time blend share a bearing.
+export const indoorKey = [-8, 26, -7] as const
+export const fillDirection = [34, 68, 57] as const
+
 type LightingZone = {
   readonly id: string
   readonly hemi: readonly [sky: number, ground: number, intensity: number]

@@ -51,6 +51,8 @@ export async function startGame(visit: Visit, station: StationScene) {
     stats = false,
     redraw = false
   const display: RenderSettings = { width: 1, height: 1, fast: false, presentation }
+  if (visit.station.bakedLighting && el<HTMLInputElement>('baked-lighting').checked)
+    display.bakedLighting = new URL(visit.station.bakedLighting, document.baseURI).href
   const fsr = el('fsr-controls')
   const syncFsr = fsrControls(fsr, display, signal, () => {
     redraw = true

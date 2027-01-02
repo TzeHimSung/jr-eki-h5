@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
+import { gunzipSync } from 'node:zlib'
 import * as T from 'three'
+import { decodeLight } from '../../../src/core/bakedLight.ts'
+import { stations } from '../../../src/stations/registry.ts'
 import { disposeScene } from '../../../src/core/lifecycle.ts'
 import { contains, rampPoint } from '../../../src/core/world.ts'
 import { areas, places, ramps, start } from '../../../src/stations/osaka/world.ts'
@@ -77,6 +81,37 @@ async function environment(t) {
 
 const release = (scene) => disposeScene(scene, { dispose() {}, forceContextLoss() {} })
 const points = (scene) => scene.children.filter((o) => o.isPointLight)
+
+test('the shipped atlas follows the indoor rig, separates storeys and keeps local lights alive', async t => {
+  const { light } = await environment(t)
+  const { stationTools } = await import('../../../src/stations/osaka/tools.ts')
+  const path = stations.find(s => s.id === stationTools.id).bakedLighting
+  const bytes = gunzipSync(readFileSync(new URL('../../../public/' + path, import.meta.url)))
+  const { header, pages, depth, bounce } = decodeLight(bytes, 8192)
+  assert.deepEqual(header.key, stationTools.lightBake.key)
+  assert.ok(depth.some(Boolean) && bounce.some((x, i) => x > 0 && i % 4 !== 3))
+  const { origin, size } = header
+  function lookup({ x, y, z }) {
+    const u = Math.floor(x / 16) - origin[0], v = Math.floor(z / 16) - origin[2]
+    const i = ((v * size[1] + Math.floor(y * 2) - origin[1]) * size[0] + u) * 4
+    assert.ok(pages[i + 3] > 0)
+    assert.equal((pages[i + 2] + origin[1]) / 2 + (pages[i + 3] >> 2) / 20, y)
+    return pages[i] + 256 * pages[i + 1]
+  }
+  lookup(start)
+  lookup(place('bridgeGate'))
+  const lobby = { x: 23, z: -73.33 }
+  assert.equal(new Set([-6, 0, 6].map(y => lookup({ ...lobby, y }))).size, 3)
+  const scene = new T.Scene(), tick = light(scene, undefined, header.key)
+  const sun = scene.children.find(o => o.isDirectionalLight)
+  for (const [i, p] of [start, place('northPark'), place('bridgeGate')].entries()) {
+    tick(i * 10, p)
+    assert.equal(sun.castShadow, false)
+    assert.deepEqual(sun.position.toArray(), header.key)
+    assert.ok(points(scene).some(l => l.intensity > 0))
+  }
+  release(scene)
+})
 
 test('the grid never pierces M2 or its soffits, even on the first frame after a higher ceiling', async (t) => {
   const { light } = await environment(t)

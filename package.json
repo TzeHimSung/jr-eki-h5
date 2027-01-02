@@ -5,6 +5,7 @@
   "license": "SEE LICENSE IN LICENSE",
   "scripts": {
     "bake": "node --experimental-strip-types tools/bake.mjs",
+    "bake:gi": "node --experimental-strip-types tools/bakeLight.mjs",
     "routes": "node --experimental-strip-types tools/routes.mjs --geometry",
     "grid": "node --experimental-strip-types tools/routes.mjs --grid",
     "sightlines": "node --experimental-strip-types tools/sightlines.mjs",
