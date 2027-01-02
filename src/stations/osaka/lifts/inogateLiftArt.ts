@@ -5,6 +5,7 @@ import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
 import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
 import {
   inogateAlcoveW,
   inogateAlcoveX,
@@ -228,9 +229,11 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
   scene.add(g)
 
   const b = new Batch(g)
+  const pbr = oscRetailPbr()
   const is2F = y === 6
-  const h = is2F ? 3.4 : y === 18 ? 3.2 : 2.79
-  const wallColor = is2F ? 0x62594f : y === 12 ? 0x97735b : y === 15 ? 0xb58459 : 0x665247
+  const h = is2F ? 3.4 : y === 18 ? 3.62 : 2.82
+  const wallColor = is2F ? 0x62594f : y === 12 ? 0xd9bfa8 : y === 15 ? 0xe8cfb0 : 0xc6b0a2
+  const wallMat = is2F ? steel : y === 15 ? pbr.warmOak : pbr.walnut
   const w = inogateAlcoveW - 0.08 // 6.25 m -> cleanly clear of alcove side panels
   const halfW = w / 2 // 3.125
   const code = y === 6 ? '2F' : y === 12 ? '3F' : y === 15 ? '4F' : '5F'
@@ -243,8 +246,8 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
   const wallH = h - 0.04
   const wallMidY = 0.02 + wallH / 2
 
-  b.block(-halfW + eastW / 2, wallMidY, -0.1, eastW, wallH, 0.16, wallColor, is2F ? steel : woodMat)
-  b.block(openWest + westW / 2, wallMidY, -0.1, westW, wallH, 0.16, wallColor, is2F ? steel : woodMat)
+  b.block(-halfW + eastW / 2, wallMidY, -0.1, eastW, wallH, 0.16, wallColor, wallMat)
+  b.block(openWest + westW / 2, wallMidY, -0.1, westW, wallH, 0.16, wallColor, wallMat)
   b.block(
     activeLocalX,
     doorH + (h - 0.02 - doorH) / 2,
@@ -253,7 +256,7 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
     h - 0.02 - doorH,
     0.16,
     wallColor,
-    is2F ? steel : woodMat,
+    wallMat,
   )
 
   // Iron skirting (split around active East doorway) & top cornice matching BARCHICA03/INOGATE
@@ -265,7 +268,7 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
   // Corner light-seal pilasters tucked cleanly behind the back-wall seams so
   // no distant facade daylight ever peeks past the alcove return walls.
   for (const s of sides) {
-    b.block(s * (inogateAlcoveW / 2 - 0.02), wallMidY, -0.22, 0.24, wallH - 0.04, 0.14, soot)
+    b.block(s * (inogateAlcoveW / 2 - 0.02), wallMidY, -0.22, 0.24, wallH - 0.04, 0.14, soot, pbr.darkCharcoalFrame)
   }
 
   // Recessed inner shaft enclosure behind active East car so open doors never show rear void
@@ -273,10 +276,10 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
   const shaftD = inogateLiftDepth - 0.18 // 2.42
   const shaftH = h - 0.1
   for (const s of sides) {
-    b.block(activeLocalX + s * (shaftW / 2 + 0.05), 0.04 + shaftH / 2, -0.24 - shaftD / 2, 0.1, shaftH, shaftD, soot)
+    b.block(activeLocalX + s * (shaftW / 2 + 0.05), 0.04 + shaftH / 2, -0.24 - shaftD / 2, 0.1, shaftH, shaftD, soot, pbr.darkCharcoalFrame)
   }
-  b.block(activeLocalX, 0.04 + shaftH / 2, -0.24 - shaftD, shaftW + 0.18, shaftH, 0.12, soot)
-  b.block(activeLocalX, h - 0.04, -0.24 - shaftD / 2, shaftW + 0.14, 0.08, shaftD, soot)
+  b.block(activeLocalX, 0.04 + shaftH / 2, -0.24 - shaftD, shaftW + 0.18, shaftH, 0.12, soot, pbr.darkCharcoalFrame)
+  b.block(activeLocalX, h - 0.04, -0.24 - shaftD / 2, shaftW + 0.14, 0.08, shaftD, soot, pbr.darkCharcoalFrame)
 
   // Active East car portal frame, live floor LED display & transom accent
   for (const s of sides) {
@@ -314,7 +317,7 @@ function buildLandingWall(scene: T.Scene, y: number, ledMat: T.Material) {
     for (const v of [0.85, 1.7, 2.55]) {
       b.block(0, 3.385, v, w - 0.9, 0.022, 0.14, 0xffebc6, glow)
     }
-    b.block(0, 4.44, 3.24, w + 0.16, 1.9, 0.14, 0x62594f, steel)
+    b.block(0, 4.46, 3.24, w + 0.16, 1.94, 0.14, 0x62594f, steel)
     b.block(0, 4.44, 3.33, w - 0.2, 0.036, 0.04, warm, glow)
     b.block(0, 3.92, 3.34, 3.84, 0.62, 0.07, soot, steel)
     b.wall(
@@ -468,6 +471,7 @@ function buildShuttleBank(scene: T.Scene) {
     scene.add(g)
 
     const b = new Batch(g)
+    const pbr = oscRetailPbr()
     if (y === 0) {
       // 1F portal matches neighboring liftFronts doors at local z = hd + 0.181 (world z = -71.21)
       b.block(0, 1.52, hd + 0.08, 2.69, 3.06, 0.16, soot, steel)
@@ -477,20 +481,44 @@ function buildShuttleBank(scene: T.Scene) {
       b.block(1.42, 1.18, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
       b.block(1.42, 1.06, hd + 0.216, 0.056, 0.056, 0.014, warm, glow)
       b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: w,
+        depth: d,
+        yLo: 5.15,
+        yHi: 5.995,
+        wallColor: 0x34383e,
+        accentColor: bronze,
+        thickness: 0.06,
+        outset: 0.025,
+      })
     } else {
-      // 2F freestanding travertine & bronze shuttle shaft on Colour Walk
-      const h = 4.56
+      // 2F freestanding travertine & bronze shuttle shaft on Colour Walk (aligned cleanly to 2F ceiling 11.43)
+      const h = 5.04
       const pierW = hw - doorHalf
       for (const s of sides) {
-        b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, champagne, woodMat)
+        b.block(s * (doorHalf + pierW / 2), h / 2, hd - 0.14, pierW, h - 0.04, 0.28, 0xf0e8da, pbr.champagneLimestone)
         b.block(s * (doorHalf + 0.05), doorH / 2, hd - 0.02, 0.1, doorH, 0.08, bronze, steel)
-        b.block(s * (hw - 0.12), h / 2, -0.14, 0.24, h - 0.04, d - 0.56, champagne, woodMat)
+        b.block(s * (hw - 0.12), h / 2, -0.14, 0.24, h - 0.04, d - 0.56, 0xf0e8da, pbr.champagneLimestone)
       }
-      b.block(0, doorH + (h - doorH) / 2, hd - 0.14, doorHalf * 2, h - doorH - 0.02, 0.28, champagne, woodMat)
+      b.block(0, doorH + (h - doorH) / 2, hd - 0.14, doorHalf * 2, h - doorH - 0.02, 0.28, 0xf0e8da, pbr.champagneLimestone)
       b.block(0, doorH + 0.12, hd - 0.02, doorHalf * 2 + 0.22, 0.24, 0.08, bronze, steel)
-      b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, champagne, woodMat)
+      b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, 0xf0e8da, pbr.champagneLimestone)
       b.block(0, h - 0.22, 0, w + 0.08, 0.36, d + 0.08, soot, steel)
       b.block(0, h - 0.42, 0, w + 0.04, 0.044, d + 0.04, warm, glow)
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: w,
+        depth: d,
+        yLo: 5.045,
+        yHi: 5.425,
+        wallColor: 0x34383e,
+        accentColor: bronze,
+        thickness: 0.06,
+        outset: 0.025,
+      })
       b.block(0, doorH + 0.28, hd + 0.02, 0.48, 0.2, 0.03, soot, steel)
       b.wall(0, doorH + 0.28, hd + 0.044, 0.42, 0.16, 0, led.material)
       b.block(doorHalf + 0.22, 1.12, hd + 0.02, 0.14, 0.36, 0.04, soot, steel)
@@ -729,7 +757,19 @@ function buildOfficeShuttleBank(scene: T.Scene) {
       // 1F Water Walk Shuttle EV Hall bank (x in [-224.01, -215.19], z = -63.61)
       // Outer piers, hollow-pocket inter-car stone piers, flanking matte-black cars (EV4/EV6),
       // active center car (EV5) jambs, live LED, header fascia & brass 1·2·6 plaque.
-      const bankH = 4.54
+      const bankH = 4.58
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: shaft.width,
+        depth: d,
+        yLo: 4.66,
+        yHi: 5.99,
+        wallColor: 0x2c3036,
+        accentColor: bronze,
+        thickness: 0.06,
+        outset: 0.025,
+      })
       for (const s of sides) {
         // Outer piers [-4.41, -3.86] and [3.86, 4.41]
         b.block(s * 4.135, bankH / 2, hd - 0.1, 0.55, bankH, 0.2, 0xcad0d2, pbr.travertine)
@@ -856,6 +896,18 @@ function buildOfficeShuttleBank(scene: T.Scene) {
       b.wall(1.305, 2.08, hd + 0.232, 0.38, 0.57, 0, brassPlaque)
       // Tactile warning pad at 2F active landing approach
       b.block(0, 0.016, hd + 0.56, 1.56, 0.018, 0.34, 0xf0f331, jrPbr().tactilePbr)
+      addShaftCollar(b, {
+        cx: 0,
+        cz: 0,
+        width: shaft.width,
+        depth: d,
+        yLo: 5.045,
+        yHi: 5.425,
+        wallColor: 0x2c3036,
+        accentColor: bronze,
+        thickness: 0.06,
+        outset: 0.025,
+      })
     } else {
       // 6F Sky Lobby (y = 22): wide-open 100% PUBLIC ribbed-stone EV3-EV6 portal archway
       // (NO security glass doors, matching 6f_sky_lobby_shuttle_exit_2026.webp).

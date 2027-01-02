@@ -3,6 +3,8 @@ import { Batch, canvas, contact, glow, label, onResetArt, random, steel, warm } 
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -517,7 +519,7 @@ function buildWestLimestoneFacade(
   ]
   for (const [wz, ww] of windowBays) {
     main.block(fx + 0.06, 1.72, wz, 0.42, 3.38, ww, 0x2e2a26, pbr.darkCharcoalFrame)
-    main.block(fx - 0.16, 1.72, wz, 0.06, 3.06, ww - 0.16, 0xc8dce6, pbr.clearGlass)
+    main.block(fx - 0.16, 1.72, wz, 0.06, 3.06, ww - 0.16, 0xffffff, pbr.clearGlass)
     // Warm vertical showcase interior backlight strip
     detail.block(fx - 0.02, 3.16, wz, 0.06, 0.04, ww - 0.24, 0xffe6b6, glow)
   }
@@ -541,7 +543,7 @@ function buildWestLimestoneFacade(
   // (est-west-wall-n z <= -0.20, est-west-wall-s z >= 4.80) so the open portal stays 100% clear!
   for (const dz of [EST_WEST_PORTAL_Z.z0 - 0.26, EST_WEST_PORTAL_Z.z1 + 0.26]) {
     main.block(fx, 1.34, dz, 0.14, 2.68, 0.44, 0xffffff, pbr.darkCharcoalFrame)
-    main.block(fx - 0.05, 1.34, dz, 0.04, 2.42, 0.32, 0xc8dce8, pbr.clearGlass)
+    main.block(fx - 0.05, 1.34, dz, 0.04, 2.42, 0.32, 0xffffff, pbr.clearGlass)
   }
   // Glowing White 3D `EST` Hero Sign centered above portal arch!
   atlas.addPanel('est-west-hero-logo', 2.4, 0.64, drawEstHeroLogo, { texts: ['EST'] })
@@ -606,7 +608,7 @@ function buildEstShop(
     atlas.stamp(`f-${s.id}`, fx, 3.22, fz, rotY)
 
     // Minimalist birch plywood illuminated display niches & nested tables visible across portal
-    part(detail, -frontW * 0.3, 1.32, frontD * 0.5 - 0.01, 2.8, 2.5, 0.04, 0xd8e2e8, pbr.clearGlass)
+    part(detail, -frontW * 0.3, 1.32, frontD * 0.5 - 0.01, 2.8, 2.5, 0.04, 0xffffff, pbr.clearGlass)
     for (const ny of [0.52, 1.12, 1.72, 2.28]) {
       part(detail, -frontW * 0.3, ny, frontD * 0.5 + 0.03, 2.6, 0.08, 0.24, 0xffffff, mats.birchPlywood)
     }
@@ -712,7 +714,7 @@ function buildEstShop(
     }
   } else {
     // Retail arcade showcase glazing
-    part(detail, 0, 1.48, frontD * 0.5 + 0.01, frontW - 0.8, 2.38, 0.03, 0xc2d8e4, pbr.clearGlass)
+    part(detail, 0, 1.48, frontD * 0.5 + 0.01, frontW - 0.8, 2.38, 0.03, 0xffffff, pbr.clearGlass)
   }
 }
 
@@ -771,25 +773,57 @@ export function estFoodhallArt(scene: T.Scene): (p: Pos) => void {
     makeWorldSlab('EST Under-Viaduct Acoustic Ceiling', EST_INDOOR_OUTLINE, 3.91, EST_CEIL_TOP_Y - 3.91, mats.acousticDeckDark, 0.14),
   )
 
-  // West/Central Arcade Crisp Grey Linear Soffit Ribs & Recessed Linear LEDs (y = 3.74..3.88)
-  for (let x = 385; x <= 443; x += 3.6) {
-    main.block(x, 3.84, 2.2, 0.22, 0.14, 15.8, 0xc8ccd0, pbr.matteWhiteCeiling)
-    if (Math.round(x) % 7 === 0) detail.block(x + 1.8, 3.86, 2.2, 0.06, 0.035, 10.0, 0xfff4de, glow)
+  // West/Central Arcade Crisp Architectural Linear Soffit Ribs & Recessed Linear LEDs (y = 3.74..3.91)
+  const plasterMat = archPlasterMat()
+  for (let x = 384.5; x <= 443.5; x += 3.2) {
+    const northEdge = -5.8 - ((x - 381.5) / (445.5 - 381.5)) * 3.0
+    const zLo = northEdge + 0.35
+    const zHi = 12.65
+    const zSpan = zHi - zLo
+    const zMidRib = (zLo + zHi) * 0.5
+    main.block(x, 3.84, zMidRib, 0.22, 0.14, zSpan, 0xd8dadf, plasterMat)
+    if (Math.round(x) % 6 === 0) {
+      detail.block(x + 1.6, 3.86, zMidRib, 0.06, 0.035, zSpan - 2.4, 0xfff4de, glow)
+    }
   }
 
-  // East EST FOODHALL Exposed Foil-Wrapped JR Viaduct Acoustic Ducts (y = 3.84..3.91)
-  // + Warm Walnut Linear Timber Louver Soffit (y = 3.72..3.82, directly matching 1f_est_foodhall_02/04.jpg!)
+  // East EST FOODHALL Exposed Foil-Wrapped JR Viaduct Acoustic Ducts (y = 3.86..3.91)
+  // + Authentic Dense Walnut Linear Ceiling Slats (pitch 0.28 m, y = 3.745..3.855, strictly < 3.995 girders!)
   for (const dz of [-11.5, -6.5, -1.5, 3.0]) {
-    main.block(472.0, 3.875, dz, 42.0, 0.07, 1.35, 0xffffff, mats.viaductFoilDuct)
+    main.block(472.0, 3.885, dz, 42.0, 0.05, 1.35, 0xffffff, mats.viaductFoilDuct)
   }
-  for (let z = -12.8; z <= 3.6; z += 0.56) {
-    const xStart = z < -9.5 ? 454.0 : 447.0
-    const xEnd = z > 1.0 ? 482.0 : 494.0
+  const scanRangeX = (ring: readonly Point[], z: number): [number, number] | null => {
+    const xs: number[] = []
+    for (let i = 0; i < ring.length; i++) {
+      const [x0, z0] = ring[i]
+      const [x1, z1] = ring[(i + 1) % ring.length]
+      if ((z0 <= z && z1 > z) || (z1 <= z && z0 > z)) {
+        xs.push(x0 + ((z - z0) * (x1 - x0)) / (z1 - z0))
+      }
+    }
+    if (xs.length < 2) return null
+    xs.sort((a, b) => a - b)
+    return [xs[0], xs[xs.length - 1]]
+  }
+  for (let z = -18.8; z <= 11.6; z += 0.28) {
+    const span = scanRangeX(foodhallRing, z)
+    if (!span) continue
+    const xStart = Math.max(446.6, span[0] + 0.45)
+    const xEnd = Math.min(497.4, span[1] - 0.45)
     const len = xEnd - xStart
-    if (len < 4) continue
-    main.block((xStart + xEnd) * 0.5, EST_SOFFIT_Y + 0.04, z, len, 0.08, 0.08, 0xffffff, pbr.walnut)
+    if (len < 2.2) continue
+    main.block((xStart + xEnd) * 0.5, EST_SOFFIT_Y + 0.06, z, len, 0.11, 0.055, 0xffffff, pbr.walnut)
   }
-  // Warm subtle pendant/recessed spotlight accents under walnut louvers
+  // Dark-charcoal transverse ceiling baffle carrier channels tucked cleanly above the walnut slats (y = 3.875)
+  for (let cx = 450.5; cx <= 494.5; cx += 4.8) {
+    const zNorth = cx <= 454 ? -8.8 - ((cx - 445.5) / 8.5) * 2.0 : -10.8 - ((cx - 454) / 44) * 9.4
+    const zSouth = cx <= 474 ? 13.0 - ((cx - 445.5) / 28.5) * 5.4 : 7.6 - ((cx - 474) / 24) * 5.0
+    const zSpan = zSouth - zNorth - 0.9
+    if (zSpan > 2) {
+      main.block(cx, 3.875, (zNorth + zSouth) * 0.5, 0.075, 0.04, zSpan, 0xffffff, pbr.darkCharcoalFrame)
+    }
+  }
+  // Warm subtle recessed spotlight accents tucked cleanly under walnut linear slats
   for (let x = 452; x <= 490; x += 6.2) {
     for (const z of [-8.2, -4.2, -0.4]) {
       detail.block(x, EST_SOFFIT_Y - 0.015, z, 0.18, 0.03, 0.18, 0xffe4a8, glow)
@@ -822,10 +856,10 @@ export function estFoodhallArt(scene: T.Scene): (p: Pos) => void {
     const nz = -dx / len
     main.block(
       (x0 + x1) * 0.5 + nx * 0.16,
-      1.94,
+      1.96,
       (z0 + z1) * 0.5 + nz * 0.16,
       len + 0.12,
-      3.88,
+      3.92,
       0.16,
       0xffffff,
       pbr.champagneLimestone,
@@ -837,10 +871,11 @@ export function estFoodhallArt(scene: T.Scene): (p: Pos) => void {
   const px = EST_FOODHALL_PORTAL_X
   const pzMid = (EST_FOODHALL_PORTAL_Z.z0 + EST_FOODHALL_PORTAL_Z.z1) * 0.5 // +0.6
   const pSpan = EST_FOODHALL_PORTAL_Z.z1 - EST_FOODHALL_PORTAL_Z.z0 // 4.8 m
-  // Walnut-clad side piers & wood soffit canopy
+  // Walnut-clad side piers, wood soffit canopy & continuous ceiling-plenum bulkhead (3.744..3.914)
   main.block(px, 1.87, -4.8, 1.4, 3.74, 6.0, 0xffffff, pbr.walnut)
   main.block(px, 1.87, 5.1, 1.4, 3.74, 4.2, 0xffffff, pbr.walnut)
   main.block(px, 3.46, pzMid, 1.6, 0.56, pSpan + 0.4, 0xffffff, pbr.walnut)
+  main.block(px, 3.83, -0.3, 1.42, 0.17, 15.0, 0xffffff, pbr.walnut)
   // Matte-black steel portal jamb mullions tucked strictly inside est-fh-pier-n (z <= -1.80) & est-fh-pier-s (z >= 3.00)
   for (const sz of [EST_FOODHALL_PORTAL_Z.z0 - 0.16, EST_FOODHALL_PORTAL_Z.z1 + 0.16]) {
     main.block(px, 1.56, sz, 0.12, 3.12, 0.28, 0x1c1e22, pbr.darkCharcoalFrame)
@@ -849,19 +884,29 @@ export function estFoodhallArt(scene: T.Scene): (p: Pos) => void {
   atlas.stamp('est-foodhall-marquee', px - 0.83, 3.32, pzMid, -halfPi)
   atlas.stamp('est-foodhall-marquee', px + 0.83, 3.32, pzMid, halfPi)
 
-  // 6. Signature White Square Columns with Grey Dado & Hand-Painted Black Tree-Graffiti Murals (1f_est_foodhall_02/04.jpg!)
+  // 6. Signature White Square Columns with Dark-Grey Granite Plinths, Tree-Graffiti Murals & Ceiling Capitals
+  const { flamedGranite } = jrPbr()
   for (const col of estTreeColumns) {
-    main.block(col.x, EST_SOFFIT_Y * 0.5, col.z, col.w, EST_SOFFIT_Y, col.d, 0xf2ede2, pbr.matteWhiteCeiling)
+    // Grounded dark-grey granite plinth [0.01..0.34] + dark charcoal reveal collar [0.342..0.372] (strictly inside collider!)
+    main.block(col.x, 0.175, col.z, col.w, 0.33, col.d, 0x5c6066, flamedGranite)
+    main.block(col.x, 0.357, col.z, col.w, 0.03, col.d, 0xffffff, pbr.darkCharcoalFrame)
+    // Matte painted plaster shaft [0.374..3.74] slightly inset so plinth & mural faces stay non-coplanar
+    const bodyH = EST_SOFFIT_Y - 0.374
+    main.block(col.x, 0.374 + bodyH * 0.5, col.z, col.w - 0.02, bodyH, col.d - 0.02, 0xf2ede2, plasterMat)
+    // Upper dark-charcoal capital collar [3.744..3.914] meeting the 3.91 ceiling deck cleanly
+    main.block(col.x, 3.829, col.z, col.w, 0.17, col.d, 0xffffff, pbr.darkCharcoalFrame)
     contact(main, col.x, 0.012, col.z, col.w + 0.45, col.d + 0.45)
     const tid = `tree-${col.id}`
-    atlas.addPanel(tid, col.w, 3.42, (c, w, h) => drawTreeGraffitiColumn(c, w, h, col.slogan), { texts: [col.slogan] })
-    // Stamp tree mural cleanly onto all 4 vertical sides (+0.015 m proud, strictly FrontSide)
-    atlas.stamp(tid, col.x, 1.72, col.z + col.d * 0.5 + 0.015, 0)
-    atlas.stamp(tid, col.x, 1.72, col.z - col.d * 0.5 - 0.015, pi)
-    atlas.stamp(tid, col.x + col.w * 0.5 + 0.015, 1.72, col.z, halfPi)
-    atlas.stamp(tid, col.x - col.w * 0.5 - 0.015, 1.72, col.z, -halfPi)
+    atlas.addPanel(tid, col.w - 0.02, 3.32, (c, w, h) => drawTreeGraffitiColumn(c, w, h, col.slogan), { texts: [col.slogan] })
+    // Stamp tree mural cleanly onto all 4 vertical sides above plinth (+0.012 m proud of shaft, inside collider)
+    const muralOffW = (col.w - 0.02) * 0.5 + 0.012
+    const muralOffD = (col.d - 0.02) * 0.5 + 0.012
+    atlas.stamp(tid, col.x, 2.04, col.z + muralOffD, 0)
+    atlas.stamp(tid, col.x, 2.04, col.z - muralOffD, pi)
+    atlas.stamp(tid, col.x + muralOffW, 2.04, col.z, halfPi)
+    atlas.stamp(tid, col.x - muralOffW, 2.04, col.z, -halfPi)
     // Slim dark steel downpipe accent beside column (just like 1f_est_foodhall_02.jpg!)
-    detail.pipe(col.x - col.w * 0.5 - 0.06, 0, col.z - col.d * 0.35, col.x - col.w * 0.5 - 0.06, EST_SOFFIT_Y, col.z - col.d * 0.35, 0.07, 0x1e2024, steel)
+    detail.pipe(col.x - col.w * 0.5 - 0.06, 0, col.z - col.d * 0.35, col.x - col.w * 0.5 - 0.06, 3.91, col.z - col.d * 0.35, 0.07, 0x1e2024, steel)
   }
 
   // 7. Low Walnut-and-Black-Steel Share Zone Divider Railings (1f_est_foodhall_04.jpg)

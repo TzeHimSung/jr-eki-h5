@@ -1,8 +1,12 @@
 import * as T from 'three'
-import { Batch, contact, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, contact, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { Shop, glaze, pi, plaque, print, windowGlass, wood, type Print } from '../interiors/interiorArt.ts'
 import { signMaterial, umedaWallSign } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import {
   ATRIUM_LIFT_SHAFT_BOX,
   CARILLON_LIFT_SHAFT_BOX,
@@ -52,46 +56,35 @@ const ivory = 0xf5ecd9
 const ropeRed = 0xa81f28
 const ropeBlue = 0x1c3a74
 
-// Dedicated B2 materials (all FrontSide — zero DoubleSide on signage/fabrics)
-const ceilBeigeMat = new T.MeshStandardMaterial({
-  roughness: 0.78,
-  metalness: 0.04,
-  emissive: 0x3b3428,
-  emissiveIntensity: 0.36,
-})
-const ceilDarkMat = new T.MeshStandardMaterial({
-  roughness: 0.84,
-  metalness: 0.06,
-  emissive: 0x161210,
-  emissiveIntensity: 0.24,
-})
-const wallWarmMat = new T.MeshStandardMaterial({
-  roughness: 0.76,
-  metalness: 0.04,
-  emissive: 0x322b22,
-  emissiveIntensity: 0.28,
-})
-const brickDarkMat = new T.MeshStandardMaterial({
-  roughness: 0.86,
-  metalness: 0.05,
-  emissive: 0x1a1412,
-  emissiveIntensity: 0.22,
-})
+// Shared PBR B2 materials refreshed per visit (all FrontSide — zero flat untextured plaster)
+let ceilBeigeMat: T.Material
+let ceilDarkMat: T.Material
+let wallWarmMat: T.Material
+let brickDarkMat: T.Material
+let smokeGlassMat: T.Material
+
+function refreshBarchicaMaterials() {
+  const retail = oscRetailPbr()
+  const jr = jrPbr()
+  ceilBeigeMat = retail.matteWhiteCeiling
+  ceilDarkMat = archPlasterMat()
+  wallWarmMat = archPlasterMat()
+  brickDarkMat = jr.flamedGranite
+  smokeGlassMat = archGlass()
+}
+
 const tileGlossMat = new T.MeshStandardMaterial({
   roughness: 0.2,
   metalness: 0.18,
   emissive: 0x121216,
-  emissiveIntensity: 0.22,
+  emissiveIntensity: 0.08,
 })
 const norenMat = new T.MeshStandardMaterial({
   roughness: 0.88,
   metalness: 0.02,
   emissive: 0x201912,
-  emissiveIntensity: 0.22,
+  emissiveIntensity: 0.08,
 })
-const smokeGlassMat = glass.clone()
-smokeGlassMat.opacity = 0.18
-smokeGlassMat.side = T.FrontSide
 
 const lanternGeo = new T.CylinderGeometry(0.45, 0.45, 1, 12)
 const domeGeo = new T.CylinderGeometry(0.24, 0.5, 1, 14)
@@ -826,7 +819,7 @@ function drawCommonCounterInterior(
   b.block(0, 0.025, (frontZ + backZ) / 2, innerW, 0.022, usableD - 0.46, darkWalnut, wood)
   b.block(0, 3.94, (frontZ + backZ) / 2, innerW, 0.44, usableD - 0.44, ceilCharcoal, ceilDarkMat)
   // Back wall & flanking side partition walls (cleanly offset from exterior)
-  b.block(0, 1.9, backZ + 0.06, innerW, 3.64, 0.12, backWallCol, solid)
+  b.block(0, 1.9, backZ + 0.06, innerW, 3.64, 0.12, backWallCol, wallWarmMat)
   for (const s of [-1, 1]) {
     b.block(s * (w / 2 - 0.1), 2.1, -depth / 2, 0.16, 4.14, depth - 0.08, stain, wood)
   }
@@ -1376,7 +1369,7 @@ function drawAlcove(b: Batch, detail: Batch, alcove: BarchicaAlcove) {
   if (alcove.kind === 'smoking') {
     // Dark bronze mullioned frosted-glass smoking lounge (exact B2F floorplan feature)
     b.block(cx, 3.42, insetZ - dir * 0.08, w - 0.08, 1.24, 0.16, portalBlack, steel)
-    b.block(cx, 1.38, insetZ - dir * 0.02, w - 0.24, 2.54, 0.04, 0x9fb5bc, smokeGlassMat)
+    b.block(cx, 1.38, insetZ - dir * 0.02, w - 0.24, 2.54, 0.04, ARCH_GLASS_COLOR, smokeGlassMat)
     b.block(cx, 1.38, insetZ - dir * 0.26, w - 0.4, 2.4, 0.04, 0x3b3530, wallWarmMat)
     b.block(cx, 2.66, insetZ - dir * 0.18, w - 0.4, 0.04, 0.08, 0xffe4ac, glow)
     for (const s of [-1, 1]) {
@@ -1470,6 +1463,7 @@ function drawAlcove(b: Batch, detail: Batch, alcove: BarchicaAlcove) {
 // ============================================================================
 
 export function addLucuaBarchica(root: T.Object3D) {
+  refreshBarchicaMaterials()
   const group = new T.Group()
   group.name = 'LUCUA Barchica B2'
   group.position.y = LUCUA_B2_Y

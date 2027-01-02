@@ -1,4 +1,7 @@
 import { contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { coat, fabric } from './garments.ts'
 import { muji, clothing, fitting, folded, forms, register, stage, textiles } from './interiorLayout.ts'
 import { Shop, downlight, glaze, ledge, pi, plaque, side, terminal, wood } from './interiorArt.ts'
@@ -177,9 +180,10 @@ function stageDisplay(b: Shop) {
     label(c, ['冬の装い', '冬のニット', '冬の小物'][i % 3], 55, 204, 88, '#353525')
     label(c, 'グランフロント大阪', 59, 342, 31, '#423b2b')
   })
-  m.block(0, 1.644, -0.867, 6.405, 2.91, 0.172, 0x383730)
+  const pbrSteel = jrPbr().paintedSteel
+  m.block(0, 1.644, -0.867, 6.405, 2.91, 0.172, 0x48463e, pbrSteel)
   m.wall(0, 1.646, -0.774, 6.28, 2.648, 0, weave)
-  m.block(0, 2.532, -1.059, 4.78, 0.446, 0.216, black)
+  m.block(0, 2.532, -1.059, 4.78, 0.446, 0.216, black, pbrSteel)
   m.stamp(plaque('ReMUJI', '', '', '#f8efe0', 384, 84), 0, 2.527, -1.176, 2.43, 0.423, pi)
   m.pipe(-3.019, 2.051, -1.236, 3.019, 2.051, -1.236, 0.043, black, steel)
   for (const s of [-1, 1]) m.block(s * 3.006, 2.051, -1.049, 0.043, 0.043, 0.445, black, steel)
@@ -188,14 +192,14 @@ function stageDisplay(b: Shop) {
     hook.pipe(0, 1.845, 0, 0, 2.076, 0, 0.021, 0xd4ba87, steel)
     coat(hook, sizeTag, 0.983, cotton[i], 1.24, 1.55, i % 3)
   }
-  p.block(-0.41, 0.222, 0.186, 5.56, 0.053, 3.566, 0x9a8671)
-  p.soft(-0.735, 0.51, -0.697, 3.87, 0.505, 1.43, 0xd1c4ae)
-  for (const s of [-1, 1]) p.soft(-0.735 + s * 1.873, 0.746, -0.697, 0.279, 0.738, 1.41, 0xd7cbb3)
+  p.block(-0.41, 0.222, 0.186, 5.56, 0.053, 3.566, 0x9a8671, fabric)
+  p.soft(-0.735, 0.51, -0.697, 3.87, 0.505, 1.43, 0xd1c4ae, fabric)
+  for (const s of [-1, 1]) p.soft(-0.735 + s * 1.873, 0.746, -0.697, 0.279, 0.738, 1.41, 0xd7cbb3, fabric)
   for (let i = -1; i <= 1; i++) {
-    p.soft(-0.735 + i * 1.134, 0.812, -0.518, 1.121, 0.22, 1.051, 0xe3d9c8)
-    p.soft(-0.735 + i * 1.134, 1.074, -1.28, 1.123, 0.977, 0.312, 0xe2d5c3, solid, 0, -0.121)
+    p.soft(-0.735 + i * 1.134, 0.812, -0.518, 1.121, 0.22, 1.051, 0xe3d9c8, fabric)
+    p.soft(-0.735 + i * 1.134, 1.074, -1.28, 1.123, 0.977, 0.312, 0xe2d5c3, fabric, 0, -0.121)
   }
-  p.soft(-1.913, 1.217, -0.884, 0.605, 0.611, 0.276, 0x837767, solid, 0.32, -0.17)
+  p.soft(-1.913, 1.217, -0.884, 0.605, 0.611, 0.276, 0x837767, fabric, 0.32, -0.17)
   p.block(0.09, 0.943, -0.57, 0.591, 0.063, 1.096, 0x7d4e44)
   p.block(0.09, 0.746, -0.024, 0.591, 0.441, 0.053, 0x7d4e44)
   p.round(-0.342, 0.697, 1.219, 1.42, 0.096, oak, wood)
@@ -223,9 +227,11 @@ export function mujiStore(b: Shop) {
   const checkout = plaque('お会計', 'CASHIER', '#4b453e', '#fdf5dc')
   const fittingSign = plaque('試着室', 'FITTING ROOM', '#4b453e', '#fdf5dc')
   const { h, w, d } = muji
+  const plaster = archPlasterMat()
+  const pbrOak = oscRetailPbr().warmOak
   for (let i = -8; i <= 8; i++) {
     const x = i * 2.326
-    b.block(x, h - 0.344, -d / 2 - 0.164, 0.161, 0.331, d - 0.55, 0xe6e0d4)
+    b.block(x, h - 0.344, -d / 2 - 0.164, 0.161, 0.331, d - 0.55, 0xeae4d8, plaster)
     if (i % 3 === 0)
       b.pipe(x + 0.493, h - 0.458, -0.708, x + 0.493, h - 0.458, -d + 0.776, 0.431, 0xb8b7b0, steel)
     for (let j = 1; j < 11; j++) {
@@ -236,19 +242,19 @@ export function mujiStore(b: Shop) {
     }
   }
   for (const s of [-1, 1]) b.block(s * 10.21, 4.357, -19.1, 0.129, 0.119, 37.6, 0xffefd5, glow)
-  b.block(0, 4.246, -0.236, 7.84, 1.426, 0.282, 0x721b28)
+  b.block(0, 4.246, -0.236, 7.84, 1.426, 0.282, 0x7a202e, plaster)
   b.stamp(sign, 0, 4.246, -0.086, 7.78, 1.401)
   b.stamp(sign, 0, 4.246, -0.387, 7.78, 1.401, pi)
   const p = b.at(fitting),
     q = b.at(register)
   for (let j = 0; j < 6; j++) {
     const x = (j - 2.5) * 3.2
-    p.block(x, 1.666, 0, 3.18, 3.332, 3.858, oak, wood)
-    p.block(x, 1.272, 1.941, 2.54, 2.544, 0.021, 0x483827)
+    p.block(x, 1.666, 0, 3.18, 3.332, 3.858, 0xe8d4b8, pbrOak)
+    p.block(x, 1.272, 1.941, 2.54, 2.544, 0.021, 0x483827, plaster)
     for (let k = -7; k <= 7; k++)
-      p.block(x + k * 0.154, 1.324, 1.944, 0.153, 2.355, 0.059, k % 2 ? 0x726b63 : 0x92887a, solid, 0.059 * k)
-    q.block(x, 1.657, -1.38, 3.18, 3.307, 0.582, pine, wood)
-    q.block(x, 0.498, 1.379, 3.19, 0.996, 0.993, oak, wood)
+      p.block(x + k * 0.154, 1.324, 1.944, 0.153, 2.355, 0.059, k % 2 ? 0x726b63 : 0x92887a, fabric, 0.059 * k)
+    q.block(x, 1.657, -1.38, 3.18, 3.307, 0.582, 0xf2e2c8, pbrOak)
+    q.block(x, 0.498, 1.379, 3.19, 0.996, 0.993, 0xe8d4b8, pbrOak)
     ledge(q, x, 1.033, 1.348, 3.202, 1.114, pine)
     terminal(q, x, 1.034, 1.315, sign)
     for (let i = 0; i < 3; i++)

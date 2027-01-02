@@ -12,6 +12,7 @@ import {
   OscSignAtlas,
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
+import { addShaftCollar, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
 import {
   FERRIS_BARRIER_FRONT_UV,
   FERRIS_BARRIER_REAR_UV,
@@ -29,6 +30,7 @@ import {
   HEP_FIVE_ATRIUM_RING_FLOORS,
   HEP_FIVE_B1_INTERIOR_UV,
   HEP_FIVE_CEIL_SPECS,
+  HEP_FIVE_LIFT_HOLE_UV,
   HEP_FIVE_RING_UV,
   HEP_FIVE_RING_VISUAL_UV,
   HEP_FIVE_SITE,
@@ -491,10 +493,11 @@ function addGlassBalustrade(
     b.block(px, y + 0.134 + glassH * 0.5, pz, 0.038, glassH - 0.01, 0.054, 0xc8cfd6, steel, yaw)
   }
   if (withFasciaGlow && fasciaBottomY !== undefined) {
-    // Slab edge silver fascia & warm cove glow strictly below y + 0.012 (never coplanar w/ floor!)
-    const fTop = y + 0.01
+    // Slab edge brushed-silver fascia extending full interlayer from lower ceiling up to upper slab
+    // (fTop = y + 0.016 stays strictly below y + 0.018 floor overlay -> zero coplanar overlap!)
+    const fTop = y + 0.016
     const fH = Math.max(0.14, fTop - fasciaBottomY)
-    b.block(cx, fasciaBottomY + fH * 0.5, cz, len + 0.04, fH, 0.14, 0xd8dde2, pbr.brushedAluminum, yaw)
+    b.block(cx, fasciaBottomY + fH * 0.5, cz, len + 0.04, fH, 0.14, 0xf2f4f7, pbr.brushedAluminum, yaw)
     b.block(cx, fasciaBottomY + 0.045, cz, len - 0.04, 0.042, 0.165, 0xffe4b8, glow, yaw)
   }
 }
@@ -913,7 +916,7 @@ function buildShopfront(
         ? pbr.darkCharcoalFrame
         : s.style === 'fashionWarm' || s.style === 'dressChampagne' || s.style === 'seoulBeige'
           ? pbr.champagneLimestone
-          : solid
+          : archPlasterMat()
 
   // Solid recessed shop core (inset 0.16 m behind front plane so display bay has real depth!)
   const [coreX, coreZ] = atShop(0, shopDepth * 0.5 + 0.08)
@@ -1229,9 +1232,16 @@ export function hepFiveArt(scene: T.Scene): (p: Pos) => void {
   root.add(atriumEdgeGroup)
   const ab = new Batch(atriumEdgeGroup)
 
+  const prevFloorOf: Readonly<Record<number, HepFiveFloorY>> = {
+    6: 0,
+    12: 6,
+    15: 12,
+    18: 15,
+    22: 18,
+  }
   for (const y of HEP_FIVE_ATRIUM_RING_FLOORS) {
-    // Silver fascia extends strictly below y + 0.010 down to previous floor's ceilY (never coplanar!)
-    const fasciaDepth = y === 15 || y === 18 ? 0.56 : 0.78
+    // Brushed-silver atrium fascia meets previous floor's ceiling cleanly (eliminating the 10–14 cm slit!)
+    const prevCeilY = HEP_FIVE_CEIL_SPECS[prevFloorOf[y]].ceilY
     for (const [aUV, bUV] of HEP_FIVE_ATRIUM_RAILS_UV) {
       addGlassBalustrade(
         ab,
@@ -1241,7 +1251,7 @@ export function hepFiveArt(scene: T.Scene): (p: Pos) => void {
         y,
         1.12,
         true,
-        y - fasciaDepth,
+        prevCeilY - 0.02,
       )
     }
   }
@@ -1249,18 +1259,89 @@ export function hepFiveArt(scene: T.Scene): (p: Pos) => void {
   // 4 iconic white cylindrical atrium mega-columns rising seamlessly across 1F–6F
   for (const [cu, cv] of HEP_FIVE_ATRIUM_COLUMNS_UV) {
     const [wx, wz] = hepFiveToWorld(cu, cv)
-    ab.block(wx, 12.56, wz, 0.96, 25.04, 0.96, 0xf2f0eb, mats.wallPlaster, HEP_FIVE_SITE.yaw, 0, 0, fineCylGeo)
+    ab.block(wx, 12.58, wz, 0.96, 25.08, 0.96, 0xf2f0eb, mats.wallPlaster, HEP_FIVE_SITE.yaw, 0, 0, fineCylGeo)
     for (const y of [0, 6, 12, 15, 18, 22]) {
-      ab.block(wx, y + 0.14, wz, 1.04, 0.2, 1.04, 0xd5dae0, pbr.brushedAluminum, HEP_FIVE_SITE.yaw, 0, 0, fineCylGeo)
+      ab.block(wx, y + 0.14, wz, 1.04, 0.2, 1.04, 0xf0f2f5, pbr.brushedAluminum, HEP_FIVE_SITE.yaw, 0, 0, fineCylGeo)
     }
   }
 
   // 6F Atrium Cap structural steel anchor beams (y = 24.96..25.10) holding `hep.ts`'s whale cables
   for (const cv of [-5.5, -10.0, -16.2]) {
     const [bx, bz] = hepFiveToWorld(-0.4, cv)
-    ab.block(bx, 25.02, bz, 12.8, 0.14, 0.26, 0xd5dae0, pbr.brushedAluminum, HEP_FIVE_SITE.yaw)
+    ab.block(bx, 25.02, bz, 12.8, 0.14, 0.26, 0xf0f2f5, pbr.brushedAluminum, HEP_FIVE_SITE.yaw)
   }
   ab.finish(140)
+
+  // Interlayer Escalator Well Collars (B1–7F) & Twin Glass Observation Lift Shaft Collars (1F–7F)
+  // Kept visible across all floors so looking up OR down any well/shaft never exposes open ceiling plenums.
+  const plenumGroup = new T.Group()
+  plenumGroup.name = 'HEP FIVE Interlayer Plenum Collars (B1F–7F)'
+  root.add(plenumGroup)
+  const pb = new Batch(plenumGroup)
+
+  for (const e of hepFiveEscalators) {
+    const lowerCeilY = HEP_FIVE_CEIL_SPECS[e.fromY].ceilY
+    addWellCollar(pb, {
+      x0: e.wellUV.u0,
+      x1: e.wellUV.u1,
+      z0: e.wellUV.v0,
+      z1: e.wellUV.v1,
+      yLo: lowerCeilY - 0.02,
+      yHi: e.toY - 0.004,
+      outset: 0.025,
+      thickness: 0.08,
+      wallColor: 0xf2f4f7,
+      trimColor: 0x383d44,
+      wallMaterial: pbr.brushedAluminum,
+      trimMaterial: pbr.darkCharcoalFrame,
+      origin: HEP_FIVE_SITE,
+    })
+  }
+
+  // Wrap the hepFiveGlass twin observation lift slab cutout across every floor interlayer (1F->7F)
+  const liftHoleU = (HEP_FIVE_LIFT_HOLE_UV.u0 + HEP_FIVE_LIFT_HOLE_UV.u1) * 0.5
+  const liftHoleV = (HEP_FIVE_LIFT_HOLE_UV.v0 + HEP_FIVE_LIFT_HOLE_UV.v1) * 0.5
+  const liftHoleW = HEP_FIVE_LIFT_HOLE_UV.u1 - HEP_FIVE_LIFT_HOLE_UV.u0
+  const liftHoleD = HEP_FIVE_LIFT_HOLE_UV.v1 - HEP_FIVE_LIFT_HOLE_UV.v0
+  const [liftHoleX, liftHoleZ] = hepFiveToWorld(liftHoleU, liftHoleV)
+  const liftPairs: readonly [HepFiveFloorY, HepFiveFloorY][] = [
+    [0, 6],
+    [6, 12],
+    [12, 15],
+    [15, 18],
+    [18, 22],
+    [22, 26],
+  ]
+  for (const [fromY, toY] of liftPairs) {
+    addShaftCollar(pb, {
+      cx: liftHoleX,
+      cz: liftHoleZ,
+      width: liftHoleW,
+      depth: liftHoleD,
+      yaw: HEP_FIVE_SITE.yaw,
+      yLo: HEP_FIVE_CEIL_SPECS[fromY].ceilY - 0.02,
+      yHi: toY - 0.004,
+      outset: 0.03,
+      thickness: 0.08,
+      wallColor: 0xf0f2f6,
+      accentColor: 0xc8cfd6,
+      wallMaterial: pbr.brushedAluminum,
+    })
+  }
+  pb.finish(125)
+
+  visibilityUpdaters.push(
+    visibleNear(
+      plenumGroup,
+      (p) =>
+        p.y >= -8.0 &&
+        p.y <= 30.0 &&
+        p.x >= BOUNDS.x0 - 95 &&
+        p.x <= BOUNDS.x1 + 95 &&
+        p.z >= BOUNDS.z0 - 95 &&
+        p.z <= BOUNDS.z1 + 95,
+    ),
+  )
 
   visibilityUpdaters.push(
     visibleNear(
@@ -1335,11 +1416,11 @@ export function hepFiveArt(scene: T.Scene): (p: Pos) => void {
       }
     }
 
-    // 3. Architectural Interior Perimeter Walls (mirroring layout openings cleanly!)
+    // 3. Architectural Interior Perimeter Walls (meeting ceiling cleanly with zero top slit!)
     const wallBase = y + 0.034
-    const wallH = Math.min(spec.ceilY - y - 0.05, spec.maxShopH + 0.04)
+    const wallH = Math.max(1.0, spec.ceilY - wallBase)
     const drawWallSeg = (x: number, z: number, yaw: number, len: number) => {
-      batch.block(x, wallBase + wallH * 0.5, z, len, wallH, 0.16, 0xf1eee8, mats.wallPlaster, yaw)
+      batch.block(x, wallBase + wallH * 0.5, z, len, wallH, 0.16, 0xf1eee8, archPlasterMat(), yaw)
       batch.block(x, wallBase + 0.09, z, len, 0.16, 0.2, 0x353940, pbr.darkCharcoalFrame, yaw)
     }
 
@@ -1514,7 +1595,7 @@ export function hepFiveArt(scene: T.Scene): (p: Pos) => void {
     }
 
     // 6. Per-Floor Visibility Culling via oscFloorVisibility()
-    const dy = y === -6 ? 4.6 : y === 0 || y === 6 ? 6.6 : y === 12 || y === 15 ? 4.6 : 5.4
+    const dy = y === -6 ? 6.8 : y === 0 || y === 6 ? 6.8 : y === 12 || y === 15 ? 4.8 : 5.4
     const guard = oscFloorVisibility({
       floorY: y,
       x0: BOUNDS.x0,

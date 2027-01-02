@@ -1,6 +1,11 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, contact, glow, label, onResetArt, random, steel } from '../../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { floorOverlay } from '../../station/floorOverlay.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { diningFurniture } from '../../station/diningFurniture.ts'
 import { plaque, print, Shop, wood } from '../interiors/interiorArt.ts'
@@ -49,155 +54,206 @@ const discGeo = new T.CylinderGeometry(0.5, 0.5, 1, 16)
 const potGeo = new T.CylinderGeometry(0.28, 0.21, 0.42, 12)
 const barrelGeo = new T.CylinderGeometry(0.32, 0.29, 0.72, 14)
 
-const clearGlass = new T.MeshStandardMaterial({
-  userData: { glazing: true },
-  color: 0xa6cad6,
-  transparent: true,
-  opacity: 0.16,
-  depthWrite: false,
-  metalness: 0.35,
-  roughness: 0.14,
-})
-
 const frostedGlass = new T.MeshStandardMaterial({
   color: 0xfff7e8,
   emissive: 0xffeacc,
-  emissiveIntensity: 0.55,
+  emissiveIntensity: 0.42,
   roughness: 0.35,
   metalness: 0.08,
+  side: T.FrontSide,
 })
 
 // ----------------------------------------------------------------------------
-// Shared Procedural Architectural Materials
+// Shared Procedural Architectural Materials (World-Meter UV + PBR Relief)
 // ----------------------------------------------------------------------------
-function beigeTileFloorMaterial() {
-  const rng = random(20260714)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#e4d8c4'
-    c.fillRect(0, 0, 512, 512)
-    for (let y = 0; y < 512; y += 128) {
-      for (let x = 0; x < 512; x += 128) {
-        const v = Math.floor((rng() - 0.5) * 10)
-        c.fillStyle = `rgb(${228 + v},${216 + v},${196 + v})`
-        c.fillRect(x + 2, y + 2, 124, 124)
+type EkiSurfaceCache = {
+  beigeFloor: T.MeshStandardMaterial
+  timberFloor: T.MeshStandardMaterial
+  sakuraFloor: T.MeshStandardMaterial
+  whiteGrid: T.MeshStandardMaterial
+  textures: T.Texture[]
+}
+let cachedEkiSurfaces: EkiSurfaceCache | null = null
+
+function buildGridReliefTriplet(meters: number) {
+  const size = 256
+  const rng = random(20260721)
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+    for (let y = 0; y < size; y++) {
+      const v = (y + 0.5) / size
+      const sy = Math.max(0, 1 - Math.abs(v * 4 - Math.round(v * 4)) / 0.032)
+      for (let x = 0; x < size; x++) {
+        const u = (x + 0.5) / size
+        const sx = Math.max(0, 1 - Math.abs(u * 4 - Math.round(u * 4)) / 0.032)
+        const seam = Math.max(sx, sy)
+        const i = y * size + x
+        const k = i * 4
+        const grit = (rng() - 0.5) * 4.5
+        const tone = 242 + grit - 36 * seam
+        rgb[k] = Math.max(0, Math.min(255, tone))
+        rgb[k + 1] = Math.max(0, Math.min(255, tone))
+        rgb[k + 2] = Math.max(0, Math.min(255, tone - 3))
+        height[i] = 0.15 * grit - 1.8 * seam
+        const ao = 1 - 0.24 * seam
+        const rough = 0.88 + 0.1 * seam
+        packed[k] = Math.max(0, Math.min(255, 255 * ao))
+        packed[k + 1] = Math.max(0, Math.min(255, 255 * rough))
+        packed[k + 2] = 255
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
       }
     }
-    c.fillStyle = '#bfb19b'
-    for (let i = 0; i < 512; i += 128) {
-      c.fillRect(0, i, 512, 2)
-      c.fillRect(i, 0, 2, 512)
+    const slope = size / (2000 * meters)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.44, metalness: 0.05 })
+    return { diffuse, normal, arm }
+  }
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+  return { map, normalMap, arm }
 }
 
-function timberPlankFloorMaterial() {
-  const rng = random(20260717)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#a97e52'
-    c.fillRect(0, 0, 512, 512)
-    for (let row = 0; row < 16; row++) {
-      const y = row * 32
-      const shade = Math.floor((rng() - 0.5) * 26)
-      c.fillStyle = `rgb(${168 + shade},${124 + Math.floor(shade * 0.8)},${80 + Math.floor(shade * 0.6)})`
-      c.fillRect(0, y + 1, 512, 30)
-      c.fillStyle = '#735131'
-      c.fillRect(0, y, 512, 1.5)
-      const seam = ((row * 173) % 440) + 36
-      c.fillRect(seam, y, 2, 32)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.54, metalness: 0.04 })
+function ekiSurfaces(): EkiSurfaceCache {
+  if (cachedEkiSurfaces) return cachedEkiSurfaces
+  const rngBeige = random(20260714)
+  const beigeFloor = applyInstancedWorldUv(
+    floorOverlay('Eki Marche beige tile floor', 0.36, [1, 1], (c, joint) => {
+      c.fillStyle = '#e4d8c4'
+      c.fillRect(0, 0, 512, 512)
+      for (let y = 0; y < 512; y += 128) {
+        for (let x = 0; x < 512; x += 128) {
+          const v = Math.floor((rngBeige() - 0.5) * 10)
+          c.fillStyle = `rgb(${228 + v},${216 + v},${196 + v})`
+          c.fillRect(x + 2, y + 2, 124, 124)
+        }
+      }
+      c.fillStyle = '#bfb19b'
+      for (let i = 0; i < 512; i += 128) {
+        joint(0, i, 512, 2.5)
+        joint(i, 0, 2.5, 512)
+      }
+    }),
+    2.4,
+    true,
+  )
+
+  const rngTimber = random(20260717)
+  const timberFloor = applyInstancedWorldUv(
+    floorOverlay('BIO-RAL timber plank floor', 0.44, [1, 1], (c, joint) => {
+      c.fillStyle = '#a97e52'
+      c.fillRect(0, 0, 512, 512)
+      for (let row = 0; row < 16; row++) {
+        const y = row * 32
+        const shade = Math.floor((rngTimber() - 0.5) * 26)
+        c.fillStyle = `rgb(${168 + shade},${124 + Math.floor(shade * 0.8)},${80 + Math.floor(shade * 0.6)})`
+        c.fillRect(0, y + 1, 512, 30)
+        c.fillStyle = '#735131'
+        joint(0, y, 512, 2)
+        const seam = ((row * 173) % 440) + 36
+        joint(seam, y, 2, 32)
+      }
+    }),
+    2.0,
+    true,
+  )
+
+  const sakuraFloor = applyInstancedWorldUv(
+    floorOverlay('Sakurabashi granite floor', 0.34, [1, 1], (c, joint) => {
+      c.fillStyle = '#cacbc7'
+      c.fillRect(0, 0, 512, 512)
+      c.fillStyle = '#a4a6a2'
+      for (let i = 0; i < 512; i += 128) {
+        joint(0, i, 512, 2.5)
+        joint(i, 0, 2.5, 512)
+      }
+      c.fillStyle = '#33363b'
+      for (const [x, y] of [
+        [128, 128],
+        [384, 384],
+      ]) {
+        c.fillRect(x - 16, y - 16, 32, 32)
+      }
+    }),
+    2.4,
+    true,
+  )
+
+  const grid = buildGridReliefTriplet(2.4)
+  const whiteGrid = applyInstancedWorldUv(
+    new T.MeshStandardMaterial({
+      name: 'Eki Marche 600mm white acoustic ceiling',
+      map: grid.map,
+      normalMap: grid.normalMap,
+      roughnessMap: grid.arm,
+      aoMap: grid.arm,
+      metalnessMap: grid.arm,
+      roughness: 0.48,
+      metalness: 0.14,
+      side: T.FrontSide,
+    }),
+    2.4,
+    true,
+  )
+
+  const textures: T.Texture[] = [
+    beigeFloor.map!, beigeFloor.normalMap!, beigeFloor.roughnessMap!,
+    timberFloor.map!, timberFloor.normalMap!, timberFloor.roughnessMap!,
+    sakuraFloor.map!, sakuraFloor.normalMap!, sakuraFloor.roughnessMap!,
+    grid.map, grid.normalMap, grid.arm,
+  ]
+  cachedEkiSurfaces = { beigeFloor, timberFloor, sakuraFloor, whiteGrid, textures }
+  return cachedEkiSurfaces
 }
 
-function sakuraGraniteFloorMaterial(repeatX = 1, repeatZ = 1) {
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#cacbc7'
-    c.fillRect(0, 0, 512, 512)
-    c.fillStyle = '#a4a6a2'
-    for (let i = 0; i < 512; i += 128) {
-      c.fillRect(0, i, 512, 2)
-      c.fillRect(i, 0, 2, 512)
-    }
-    // Signature Sakurabashi small charcoal square accent inserts at grid intersections
-    c.fillStyle = '#33363b'
-    for (const [x, y] of [
-      [128, 128],
-      [384, 384],
-    ]) {
-      c.fillRect(x - 16, y - 16, 32, 32)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  map.repeat.set(repeatX, repeatZ)
-  return new T.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.06 })
-}
-
-function oakCeilingMaterial() {
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#cfa472'
-    c.fillRect(0, 0, 512, 512)
-    for (let x = 0; x < 512; x += 32) {
-      c.fillStyle = x % 64 === 0 ? '#c39562' : '#d5ad7c'
-      c.fillRect(x + 2, 0, 28, 512)
-      c.fillStyle = '#8b633c'
-      c.fillRect(x, 0, 2, 512)
-    }
-    for (let y = 0; y < 512; y += 256) {
-      c.fillStyle = '#996e45'
-      c.fillRect(0, y, 512, 2)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({
-    map,
-    roughness: 0.56,
-    metalness: 0.04,
-    emissive: 0x3c2b1a,
-    emissiveIntensity: 0.22,
-  })
-}
-
-function whiteGridSoffitMaterial() {
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#f2f2ee'
-    c.fillRect(0, 0, 512, 512)
-    c.fillStyle = '#c4c6c8'
-    for (let i = 0; i < 512; i += 128) {
-      c.fillRect(0, i, 512, 2)
-      c.fillRect(i, 0, 2, 512)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({
-    map,
-    roughness: 0.44,
-    metalness: 0.14,
-    emissive: 0x3b3d40,
-    emissiveIntensity: 0.24,
-  })
-}
-
-function travertineWallMaterial() {
-  const rng = random(20261215)
-  const map = canvas(512, 512, (c) => {
-    c.fillStyle = '#ded3c0'
-    c.fillRect(0, 0, 512, 512)
-    for (let y = 0; y < 512; y += 64) {
-      const shift = Math.floor((rng() - 0.5) * 14)
-      c.fillStyle = `rgb(${222 + shift},${211 + shift},${192 + shift})`
-      c.fillRect(0, y + 1, 512, 62)
-      c.fillStyle = '#b4a792'
-      c.fillRect(0, y, 512, 2)
-      const joint = (y * 3 + 180) % 512
-      c.fillRect(joint, y, 2, 64)
-    }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.58, metalness: 0.05 })
-}
+onResetArt(() => {
+  if (!cachedEkiSurfaces) return
+  for (const t of cachedEkiSurfaces.textures) {
+    t.dispose()
+    if (t instanceof T.CanvasTexture) releaseDrawingSurface(t.source.data)
+  }
+  for (const m of [
+    cachedEkiSurfaces.beigeFloor,
+    cachedEkiSurfaces.timberFloor,
+    cachedEkiSurfaces.sakuraFloor,
+    cachedEkiSurfaces.whiteGrid,
+  ]) {
+    m.map = m.normalMap = m.roughnessMap = m.aoMap = m.metalnessMap = null
+    m.dispose()
+  }
+  cachedEkiSurfaces = null
+})
 
 function hirobaStripePanelMaterial(worldW: number, worldH: number) {
   return signMaterial(
@@ -773,8 +829,8 @@ function aedCabinetMaterial(worldW: number, worldH: number) {
 // 1. Floors & Full Self-Contained Ceilings (Eki Marche + BIO-RAL + Sakurabashi)
 // ----------------------------------------------------------------------------
 function buildFloorsAndCeilings(b: Batch) {
-  const beigeFloor = beigeTileFloorMaterial()
-  const timberFloor = timberPlankFloorMaterial()
+  const { beigeFloor, timberFloor, sakuraFloor, whiteGrid } = ekiSurfaces()
+  const { architecturalWood, honedMarble } = jrPbr()
 
   // Warm beige large-tile floor patches strictly inside Eki Marche's shopfront/door
   // boundary (west wall x=-79.62, R01/Door 4 z=36.79, F18/Door 3/R09 z=42.17, Door 2 z=29.34),
@@ -805,7 +861,7 @@ function buildFloorsAndCeilings(b: Batch) {
   b.block(-57.2, 0.017, 17.4, 13.6, 0.012, 11.6, 0xffffff, timberFloor)
 
   // G02 7-Eleven glossy white tile floor (y top = 0.023)
-  b.block(-50.8, 0.017, -23.0, 5.0, 0.012, 15.2, whiteTile)
+  b.block(-50.8, 0.017, -23.0, 5.0, 0.012, 15.2, 0xf8f8f5, honedMarble)
 
   // Sakurabashi Paid Hall light-granite + charcoal-diamond floor (y top = 0.023,
   // world-meter UV tiling at 2.4 m per 4x4 tile repeat so 0.6 m tiles & 0.15 m dark accents
@@ -817,15 +873,14 @@ function buildFloorsAndCeilings(b: Batch) {
     [-121.8, -82.2, sakuraWell.z1, 33.6],
   ] as const) {
     const w = x1 - x0, d = z1 - z0
-    b.block((x0 + x1) / 2, 0.017, (z0 + z1) / 2, w, 0.012, d, 0xffffff, sakuraGraniteFloorMaterial(w / 2.4, d / 2.4))
+    b.block((x0 + x1) / 2, 0.017, (z0 + z1) / 2, w, 0.012, d, 0xffffff, sakuraFloor)
   }
 
-  const oakCeil = oakCeilingMaterial()
   for (const { x0, x1, z0, z1 } of ekiHighBays.oak) {
-    b.block((x0 + x1) / 2, 3.91, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xffffff, oakCeil)
+    b.block((x0 + x1) / 2, 3.91, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xf5e8d6, architecturalWood)
     for (let z = -58; z <= 40; z += 4) {
       if (z > z0 + 0.08 && z < z1 - 0.08) {
-        b.block((x0 + x1) / 2, 3.82, z, x1 - x0, 0.1, 0.14, warmOak)
+        b.block((x0 + x1) / 2, 3.82, z, x1 - x0, 0.1, 0.14, 0xdec6aa, architecturalWood)
       }
       const lampZ = z + 1.8
       if (lampZ < z0 + 0.13 || lampZ > z1 - 0.13) continue
@@ -837,15 +892,9 @@ function buildFloorsAndCeilings(b: Batch) {
     }
   }
 
-  const grid = whiteGridSoffitMaterial()
   for (const { x0, x1, z0, z1 } of [...ekiHighBays.sakura, ...ekiHighBays.concourse]) {
     const w = x1 - x0, d = z1 - z0
-    // Align the 600 mm grid across panel cuts without a new canvas for each piece.
-    const panel = grid.clone()
-    panel.map = grid.map!.clone()
-    panel.map.repeat.set(w / 2.4, d / 2.4)
-    panel.map.offset.set(x0 / 2.4, z0 / 2.4)
-    b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, w, 0.08, d, 0xffffff, panel)
+    b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, w, 0.08, d, 0xffffff, whiteGrid)
     for (let x = -119.7; x < -48.5; x += 4.2) {
       if (x < x0 + 0.34 || x > x1 - 0.34) continue
       for (let z = -57.6; z < 45.4; z += 4.6) {
@@ -866,13 +915,13 @@ function buildFloorsAndCeilings(b: Batch) {
 }
 
 function buildCeilingReturns(b: Batch) {
-  const { paintedSteel } = jrPbr()
+  const { paintedSteel, architecturalWood } = jrPbr()
   // Fit each return on the high side of a shared edge. Public concourse & Sakurabashi
   // returns use satin off-white architectural cladding with slim bronze trim, never raw brown boxes.
   for (const [key, bays] of Object.entries(ekiHighBays)) {
     const publicFace = key === 'sakura' || key === 'concourse'
-    const color = publicFace ? 0xf6f4ee : warmOak
-    const mat = publicFace ? paintedSteel : solid
+    const color = publicFace ? 0xf6f4ee : 0xe4ceb2
+    const mat = publicFace ? paintedSteel : architecturalWood
     for (const p of bays) {
       for (const f of [...ekiLowDeck, sakuraWell]) {
         const bottom = f === sakuraWell ? 3.87 : ekiSoffitY
@@ -964,17 +1013,18 @@ function buildCeilingReturns(b: Batch) {
 function buildBioralDucts(b: Batch) {
   // The north runs sit below the crossing. Turn up *after* its edge,
   // keeping the risers out of the produce case and the two walking aisles.
+  const { paintedSteel, architecturalWood } = jrPbr()
   const [{ x0, x1, z0, z1 }] = ekiHighBays.bioral
   const turn = z0 + 0.22
-  b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xf2f1ec)
+  b.block((x0 + x1) / 2, 3.93, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xf2f1ec, archPlasterMat())
   for (const x of [-63.6, -61.4, -56.6, -52.6]) {
-    b.pipe(x, 2.65, 11.8, x, 2.65, turn, 0.15, 0xf5f5f2)
-    b.pipe(x, 2.65, turn, x, 3.74, turn, 0.15, 0xf5f5f2)
-    b.pipe(x, 3.74, turn, x, 3.74, 23.2, 0.15, 0xf5f5f2)
+    b.pipe(x, 2.65, 11.8, x, 2.65, turn, 0.15, 0xf5f5f2, paintedSteel)
+    b.pipe(x, 2.65, turn, x, 3.74, turn, 0.15, 0xf5f5f2, paintedSteel)
+    b.pipe(x, 3.74, turn, x, 3.74, 23.2, 0.15, 0xf5f5f2, paintedSteel)
   }
   for (const z of [13.4, 17.6, 21.6]) {
     const y = z < turn ? 2.65 : 3.74
-    b.pipe(-63.7, y, z, -50.6, y, z, 0.11, 0xededeb)
+    b.pipe(-63.7, y, z, -50.6, y, z, 0.11, 0xededeb, paintedSteel)
   }
   for (const x of [-62.4, -58.4, -55.0, -51.4]) {
     for (const [a, end, y] of [[11.9, turn, 2.52], [turn, 23.1, 3.58]]) {
@@ -986,17 +1036,18 @@ function buildBioralDucts(b: Batch) {
       }
     }
   }
-  b.block(-57.7, 2.63, 11.4, 15.1, 0.22, 0.14, warmOak)
-  b.block(x0, 2.63, (11.4 + z0) / 2, 0.14, 0.22, z0 - 11.4, warmOak)
-  b.block(x0, 3.68, (z0 + z1) / 2, 0.14, 0.52, z1 - z0, warmOak)
+  b.block(-57.7, 2.63, 11.4, 15.1, 0.22, 0.14, 0xdec6aa, architecturalWood)
+  b.block(x0, 2.63, (11.4 + z0) / 2, 0.14, 0.22, z0 - 11.4, 0xdec6aa, architecturalWood)
+  b.block(x0, 3.68, (z0 + z1) / 2, 0.14, 0.52, z1 - z0, 0xdec6aa, architecturalWood)
 }
 
 // ----------------------------------------------------------------------------
 // 2. Central Eki Maru Hiroba Plaza & R12 With Green
 // ----------------------------------------------------------------------------
 function buildHirobaAndWithGreen(b: Batch) {
+  const { architecturalWood, flamedGranite } = jrPbr()
   const {x:cx,z:cz,w:cw,d:cd,h:ch} = hiroba
-  b.block(cx, ch / 2, cz, cw, ch, cd, warmOak)
+  b.block(cx, ch / 2, cz, cw, ch, cd, 0xe2ccb0, architecturalWood)
   // Matte-black steel corner frame posts & top/bottom trim rails
   for (const sx of [-1, 1]) {
     for (const sz of [-1, 1]) {
@@ -1028,7 +1079,7 @@ function buildHirobaAndWithGreen(b: Batch) {
     b.wall(cx, 3.22, faceZ + sz * 0.025, 1.56, 0.62, rot, logoMat)
     b.wall(cx, 2.08, faceZ + sz * 0.025, 0.72, 0.96, rot, posterMat)
     // Low oak backrest panel behind cafe tables
-    b.block(cx, 0.88, faceZ + sz * 0.03, cw - 0.4, 0.56, 0.04, honeyOak)
+    b.block(cx, 0.88, faceZ + sz * 0.03, cw - 0.4, 0.56, 0.04, 0xf2e2cc, architecturalWood)
   }
   for (const sx of [-1, 1]) {
     const faceX = cx + sx * (cw / 2 + 0.025)
@@ -1036,11 +1087,11 @@ function buildHirobaAndWithGreen(b: Batch) {
     b.wall(faceX, ch / 2, cz, cd - 0.12, ch - 0.18, rot, ewStripe)
     b.wall(faceX + sx * 0.025, 3.22, cz, 1.56, 0.62, rot, logoMat)
     b.wall(faceX + sx * 0.025, 2.08, cz, 0.72, 0.96, rot, posterMat)
-    b.block(faceX + sx * 0.03, 0.88, cz, 0.04, 0.56, cd - 0.4, honeyOak)
+    b.block(faceX + sx * 0.03, 0.88, cz, 0.04, 0.56, cd - 0.4, 0xf2e2cc, architecturalWood)
   }
 
   for (const {x:px,z:pz} of hirobaPots) {
-    b.block(px, 0.22, pz, 1, 1, 1, 0x2f2d2b, solid, 0, 0, 0, potGeo)
+    b.block(px, 0.22, pz, 1, 1, 1, 0x56524e, flamedGranite, 0, 0, 0, potGeo)
     b.dot(px, 0.66, pz, 0.62, 0.48, 0.62, 0x3b7638)
     b.dot(px + 0.14, 0.88, pz - 0.1, 0.44, 0.36, 0.44, 0x4d8e44)
     b.dot(px - 0.12, 0.84, pz + 0.12, 0.42, 0.34, 0.42, 0x356932)
@@ -1091,6 +1142,7 @@ function buildHirobaAndWithGreen(b: Batch) {
 // 3. F17 BIO-RAL Dual-Aisle Walk-Through Natural Supermarket
 // ----------------------------------------------------------------------------
 function buildBioralSupermarket(b: Batch) {
+  const { architecturalWood, honedMarble } = jrPbr()
   const bioralSign = bioralPlankSignMaterial(2.1, 1.18)
   const bioralBanner = bioralPlankSignMaterial(6.4, 0.66)
 
@@ -1099,7 +1151,7 @@ function buildBioralSupermarket(b: Batch) {
   const ix = (island.x0 + island.x1) / 2
   // Recessed timber backdrop wall (z in [15.10, 17.30]) leaving z in [13.88, 15.10] open
   // for the 3-tier organic produce display stand straight out of 1f_ekimarche_bioral_produce_f17.jpg!
-  b.block(ix, ekiLowFront / 2, 16.2, 1.54, ekiLowFront, 2.2, warmOak)
+  b.block(ix, ekiLowFront / 2, 16.2, 1.54, ekiLowFront, 2.2, 0xe2ccb0, architecturalWood)
   b.block(ix, 2.02, 16.2, 1.6, 1.32, 2.24, 0x6f7476, steel)
   for (const sx of [-1, 1]) {
     b.wall(ix + sx * 0.825, 2.04, 16.2, 2.1, 1.18, sx > 0 ? pi / 2 : -pi / 2, bioralSign)
@@ -1116,8 +1168,8 @@ function buildBioralSupermarket(b: Batch) {
   }
   // The four barrels flank the steps in pairs, not the solid sign backing.
   const shelf = 0.95
-  b.block(ix, 0.35, 14.52, shelf, 0.7, 1.16, 0x6e4726)
-  for (const dx of [-0.31, 0, 0.31]) b.block(ix + dx, 0.35, 13.924, 0.295, 0.56, 0.032, 0x855630)
+  b.block(ix, 0.35, 14.52, shelf, 0.7, 1.16, 0xb08b6a, architecturalWood)
+  for (const dx of [-0.31, 0, 0.31]) b.block(ix + dx, 0.35, 13.924, 0.295, 0.56, 0.032, 0xc49c78, architecturalWood)
   const tierPalette = [
     [0xf2c94c, 0x74b542, 0xe87b28, 0xf2ead6, 0xd83b2c], // tier 0 (bottom front)
     [0xe87b28, 0x60a33a, 0x86c450, 0xf08c28, 0x4f8e34], // tier 1 (mid)
@@ -1127,8 +1179,8 @@ function buildBioralSupermarket(b: Batch) {
     const ty = 0.76 + tier * 0.31
     const tz = 14.12 + tier * 0.34
     const depth = 15.1 - tz + 0.18
-    b.block(ix, ty, 15.1 - depth / 2, shelf, 0.12, depth, darkOak)
-    if (tier) b.block(ix, ty - 0.155, 15.1 - depth / 2, shelf - 0.016, 0.19, depth, 0x6e4726)
+    b.block(ix, ty, 15.1 - depth / 2, shelf, 0.12, depth, 0x9c7b60, architecturalWood)
+    if (tier) b.block(ix, ty - 0.155, 15.1 - depth / 2, shelf - 0.016, 0.19, depth, 0xb08b6a, architecturalWood)
     for (let k = -2; k <= 2; k++) {
       const col = tierPalette[tier][k + 2]
       b.dot(ix + k * 0.18, ty + 0.143, tz, 0.171, 0.17, 0.203, col)
@@ -1138,7 +1190,7 @@ function buildBioralSupermarket(b: Batch) {
   for (const side of [-1, 1]) for (const row of [0, 1]) {
     const bx = ix + side * 0.685, bz = island.z0 + 0.29 + row * 0.45
     const isCitrus = (side > 0) === (row === 0)
-    b.block(bx, 0.38, bz, 0.61, 1, 0.61, 0x7a5130, solid, 0, 0, 0, barrelGeo)
+    b.block(bx, 0.38, bz, 0.61, 1, 0.61, 0xba9474, architecturalWood, 0, 0, 0, barrelGeo)
     for (const dy of [0.22, 0.54]) b.block(bx, dy, bz, 0.398, 0.035, 0.398, 0x262524, steel, 0, 0, 0, discGeo)
     for (let k = 0; k < 5; k++) {
       const a = (k * pi * 2) / 5
@@ -1148,8 +1200,8 @@ function buildBioralSupermarket(b: Batch) {
 
   // The chiller base meets the sign wall at z=17.3, inside the island footprint.
   b.block(ix, 0.52, 19.1, 1.64, 1.04, 3.6, matteBlack, steel)
-  b.block(ix, 1.16, 19.2, 1.56, 0.28, 3.3, 0xb8d4dc, clearGlass)
-  b.block(ix, 1.06, 19.2, 1.42, 0.04, 3.1, 0xe8ddc6)
+  b.block(ix, 1.16, 19.2, 1.56, 0.28, 3.3, ARCH_GLASS_COLOR, archGlass())
+  b.block(ix, 1.06, 19.2, 1.42, 0.04, 3.1, 0xf4ecd8, honedMarble)
   for (let k = 0; k < 7; k++) {
     const dz = 17.75 + k * 0.48
     b.block(ix - 0.34, 1.12, dz, 0.42, 0.12, 0.34, k % 2 ? 0xd9a85c : 0x6ea848)
@@ -1175,7 +1227,7 @@ function buildBioralSupermarket(b: Batch) {
   b.block(-64.658,ekiLowFront/2,17.4,.678,ekiLowFront,11.2,matteBlack,steel)
   b.block(-64.19,2.374,17.4,.668,.731,11.172,matteBlack,steel)
   b.wall(-63.79,2.36,17.4,6.4,.66,pi/2,bioralBanner)
-  b.block(-64.96,ekiLowFront/2,17.4,.08,ekiLowFront,11.2,honeyOak)
+  b.block(-64.96,ekiLowFront/2,17.4,.08,ekiLowFront,11.2,0xf2e2cc,architecturalWood)
   b.block(-49.264,ekiLowFront/2,17.6,1.067,ekiLowFront,11.2,matteBlack,steel)
   b.block(-49.976,2.374,17.6,.751,.731,11.16,matteBlack,steel)
   b.wall(-50.395, 2.36, 17.6, 6.4, 0.66, -pi / 2, bioralBanner)
@@ -1185,28 +1237,31 @@ function buildBioralSupermarket(b: Batch) {
 // 4. G02 7-Eleven Heart-in + Gate Woven-Wood "?" Info Counter & Wall AED
 // ----------------------------------------------------------------------------
 function buildSevenElevenAndGateInfo(b: Batch) {
+  const { architecturalWood, paintedSteel } = jrPbr()
+  const { walnut: walnutMat } = oscRetailPbr()
+  const plaster = archPlasterMat()
   // G02 7-Eleven Heart-in (x in [-53.2, -48.3], z in [-30.6, -15.4])
   // Suspended bright white & tri-color light fascia along wide open west front
   const fasciaW = 14.8
   const fasciaH = 0.84
   const fasciaMat = sevenElevenFasciaMaterial(fasciaW, fasciaH)
-  b.block(-52.75, 3.22, -23.0, 0.24, fasciaH + 0.08, fasciaW + 0.2, whiteTile)
+  b.block(-52.75, 3.22, -23.0, 0.24, fasciaH + 0.08, fasciaW + 0.2, whiteTile, paintedSteel)
   b.wall(-52.895, 3.22, -23.0, fasciaW, fasciaH, -pi / 2, fasciaMat)
   // Bright white overhead ceiling grid inside G02
-  b.block(-50.6, 3.62, -23.0, 4.4, 0.08, 15.0, whiteTile)
+  b.block(-50.6, 3.62, -23.0, 4.4, 0.08, 15.0, whiteTile, plaster)
   for (let z = -29.0; z <= -17.0; z += 3.0) {
     b.block(-50.8, 3.55, z, 2.8, 0.03, 0.42, 0xffffff, glow)
   }
   // The open aisle and the live exchange display share this backing.
-  b.block(-48.381,1.781,-23,.125,3.54,15.2,0xf2efe8)
-  b.block(-48.52,1.325,-25.337,.342,2.59,8.423,0xd7d9d8)
+  b.block(-48.381,1.781,-23,.125,3.54,15.2,0xf2efe8,plaster)
+  b.block(-48.52,1.325,-25.337,.342,2.59,8.423,0xd7d9d8,paintedSteel)
   const { x0, x1, z0, z1 } = ekiMarcheBlocks.find((r) => r.id === 'g02NorthReturn')!
   const end = -29.509 // End at the first cooler's jamb, not over its glazed door.
-  b.block(x1 + 0.45, 1.28, (z0 + end) / 2, 0.9, 2.56, end - z0, 0xe5e1d9)
-  b.block((x0 + x1) / 2, 1.28, (z0 + z1 - 0.018) / 2, x1 - x0, 2.56, z1 - z0 - 0.018, 0xe6e8e4)
+  b.block(x1 + 0.45, 1.28, (z0 + end) / 2, 0.9, 2.56, end - z0, 0xe5e1d9, plaster)
+  b.block((x0 + x1) / 2, 1.28, (z0 + z1 - 0.018) / 2, x1 - x0, 2.56, z1 - z0 - 0.018, 0xe6e8e4, plaster)
   b.block((x0 + x1) / 2, 1.24, z1 - 0.011, 1.3, 1.72, 0.02, 0xfff8ea, glow)
-  b.block(-50.535,.517,-16.5,.499,1.008,2.16,0xf4f4f0)
-  b.block(-50.523,1.035,-16.5,.555,.061,2.186,0x008161)
+  b.block(-50.535,.517,-16.5,.499,1.008,2.16,0xf4f4f0,paintedSteel)
+  b.block(-50.523,1.035,-16.5,.555,.061,2.186,0x008161,paintedSteel)
   b.block(-50.45,1.234,-15.866,.276,.325,.44,0x262930,steel)
   const fxSign=umedaFaceMaterial(
     {jp:'セブン銀行 ATM · 外貨両替',en:'Seven Bank ATM · Currency Exchange',align:'center'},
@@ -1217,12 +1272,12 @@ function buildSevenElevenAndGateInfo(b: Batch) {
   // --- Gate Woven-Wood Illuminated "?" Information Counter + Wall AED + ATM ---
   // Footprint: gateInfoCounter x in [-50.4, -48.72], z in [-10.2, -4.1], h = 2.60
   // South counter section (z in [-8.2, -4.1]): backlit woven-wood "?" counter
-  b.block(-50.021, 0.5, -6.15, 0.701, 1.0, 4.06, walnut)
-  b.block(-50.021, 1.03, -6.15, 0.753, 0.07, 4.16, 0x3b2a1e)
+  b.block(-50.021, 0.5, -6.15, 0.701, 1.0, 4.06, 0xffffff, walnutMat)
+  b.block(-50.021, 1.03, -6.15, 0.753, 0.07, 4.16, 0xd8c8ba, walnutMat)
   const wovenMat = wovenWoodFrontMaterial(3.92, 0.86)
   b.wall(-50.405, 0.5, -6.15, 3.92, 0.86, -pi / 2, wovenMat)
   // Back warm oak wall & suspended "?" Information emblem
-  b.block(-48.86, 1.9, -7.15, 0.22, 3.8, 6.06, warmOak)
+  b.block(-48.86, 1.9, -7.15, 0.22, 3.8, 6.06, 0xe2ccb0, architecturalWood)
   const infoHeader = signMaterial(
     'eki-gate-info-qmark',
     2.4,
@@ -1246,8 +1301,8 @@ function buildSevenElevenAndGateInfo(b: Batch) {
   b.block(-49.75, 2.38, -6.15, 0.1, 0.72, 2.48, 0x261d17, steel)
   b.wall(-49.825, 2.38, -6.15, 2.4, 0.66, -pi / 2, infoHeader)
   // North recess (z in [-10.2, -8.2]): Wall-mounted red AED cabinet + glowing ATM kiosk
-  b.block(-49.262,1.298,-9.2,.761,2.56,1.96,0xdfd6c6)
-  b.block(-49.986,1.258,-8.644,.679,2.477,.818,0xdfd6c6)
+  b.block(-49.262,1.298,-9.2,.761,2.56,1.96,0xdfd6c6,plaster)
+  b.block(-49.986,1.258,-8.644,.679,2.477,.818,0xdfd6c6,plaster)
   // Wall AED cabinet facing west
   const aedMat = aedCabinetMaterial(0.56, 0.78)
   b.block(-50.34, 1.54, -8.65, 0.14, 0.84, 0.62, 0xcf2229, steel)
@@ -1268,8 +1323,9 @@ function buildEkiGatePaidApproach(b: Batch) {
   b.block(-46.08, 3.22, 4.0, 0.1, portalH + 0.08, portalW + 0.14, matteBlack, steel)
   b.wall(-46.005, 3.22, 4.0, portalW, portalH, pi / 2, portalMat)
   // Warm honey-oak vestibule soffit spanning cleanly between gate (x=-48) and portal beam (x=-46.05)
+  const { architecturalWood, paintedSteel } = jrPbr()
   for (const { x0, x1, z0, z1 } of ekiHighBays.portal) {
-    b.block((x0 + x1) / 2, 3.84, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, honeyOak)
+    b.block((x0 + x1) / 2, 3.84, (z0 + z1) / 2, x1 - x0, 0.08, z1 - z0, 0xf2e2cc, architecturalWood)
   }
   for (const lz of [-1.2, 1.4, 4.0, 6.6, 9.2]) {
     const low = lz >= ekiHighBays.portal[0].z1
@@ -1346,8 +1402,8 @@ function buildEkiGatePaidApproach(b: Batch) {
     const innerZ = isNorth ? z1 : z0
     const innerDir = isNorth ? 1 : -1
     const innerRot = isNorth ? 0 : pi
-    b.block((x0 + x1) / 2, height / 2, cz, x1 - x0 - 0.04, height, z1 - z0 - 0.04, honeyOak)
-    b.block((x0 + x1) / 2, 0.12, cz, x1 - x0, 0.24, z1 - z0, charcoal)
+    b.block((x0 + x1) / 2, height / 2, cz, x1 - x0 - 0.04, height, z1 - z0 - 0.04, 0xf2e2cc, architecturalWood)
+    b.block((x0 + x1) / 2, 0.12, cz, x1 - x0, 0.24, z1 - z0, charcoal, paintedSteel)
     // Hours plaque & bronze perforated wing panel facing into the turnstile vestibule
     b.wall(-44.95, 1.66, innerZ + innerDir * 0.025, 1.12, 0.52, innerRot, hoursMat)
     b.wall(-46.5, 0.68, innerZ + innerDir * 0.025, 1.16, 0.96, innerRot, bronzeGateMat)
@@ -1370,13 +1426,14 @@ function buildEkiGatePaidApproach(b: Batch) {
 // 8. 1F Sakurabashi Gate Paid Hall (x in [-122, -82], z in [-60, 37])
 // ----------------------------------------------------------------------------
 function buildSakurabashiPaidHall(b: Batch) {
-  const travMat = travertineWallMaterial()
+  const { travertine: travMat } = oscRetailPbr()
+  const { architecturalWood, paintedSteel } = jrPbr()
 
   // --- Iconic West & East Columns with Sloped Frosted Glowing Light Wings & Sky-Blue ICOCA Wraps ---
   for (const col of sakuraPaidColumns) {
     const { x, z, w, d, h, wingDir, id } = col
     // Column core + dark plinth
-    b.block(x, h / 2, z, w - 0.04, h, d - 0.04, 0x3ba8dc)
+    b.block(x, h / 2, z, w - 0.04, h, d - 0.04, 0x3ba8dc, paintedSteel)
     b.block(x, 0.14, z, w + 0.04, 0.28, d + 0.04, charcoal, steel)
     // Sky-blue ICOCA wraps on all 4 vertical faces (offset >= 0.025 m)
     const wrapMat = sakuraIcocaWrapMaterial(w - 0.08, 2.52, id)
@@ -1405,7 +1462,7 @@ function buildSakurabashiPaidHall(b: Batch) {
   b.block(-118.38, 3.56, -20.0, 0.06, 0.05, 71.2, 0xfff1d2, glow)
   // Rhythmic travertine pilasters & JR route/safety frames along the 72 m west wall
   for (let pz = -52; pz <= 12; pz += 8.0) {
-    b.block(-118.42, 1.92, pz, 0.16, 3.84, 0.48, travertine)
+    b.block(-118.42, 1.92, pz, 0.16, 3.84, 0.48, 0xf8f3ea, travMat)
   }
 
   // East Paid-Hall Travertine Poster & JR Map Wall (sakuraEastWallArt: x in [-84.8, -82.2], z in [-24.0, -4.0])
@@ -1428,8 +1485,8 @@ function buildSakurabashiPaidHall(b: Batch) {
   // --- Double-Sided Oak Waiting Benches inside Sakurabashi Paid Hall ---
   for (const bench of sakuraPaidBenches) {
     const { x, z, w, d } = bench
-    b.block(x, 0.44, z, w - 0.08, 0.08, d - 0.12, warmOak)
-    b.block(x, 0.72, z, 0.1, 0.42, d - 0.24, darkOak)
+    b.block(x, 0.44, z, w - 0.08, 0.08, d - 0.12, 0xe4ceb2, architecturalWood)
+    b.block(x, 0.72, z, 0.1, 0.42, d - 0.24, 0x9c7d62, architecturalWood)
     for (let dz = -d / 2 + 0.55; dz <= d / 2 - 0.5; dz += 1.15) {
       b.block(x, 0.22, z + dz, w - 0.22, 0.44, 0.08, charcoal, steel)
     }
@@ -1540,20 +1597,23 @@ function buildEkiWayfinding(b: Batch) {
 
 function buildHirobaSeatsAndStand(scene: T.Group) {
   const b = new Shop(scene)
+  const { paintedSteel } = jrPbr()
+  const plaster = archPlasterMat()
+  const glassMat = archGlass()
   diningFurniture(b, hirobaDining, { wood: 0xc8a57d, top: 0x635147, fabric: 0xe6d7b4 })
   for (const t of hirobaDining.tables) {
     const q = b.at(t)
-    q.block(0, 1.019, 0, 0.586, 0.448, 0.014, 0xbfd9dc, clearGlass)
+    q.block(0, 1.019, 0, 0.586, 0.448, 0.014, ARCH_GLASS_COLOR, glassMat)
     for (const s of [-1, 1]) q.block(s * 0.213, 0.807, 0, 0.035, 0.064, 0.108, 0x989b97, steel)
   }
   const q = b.at(maisen),
     w = maisen.w
   q.block(0, 0.536, -0.359, w, 1.04, 0.683, 0x643525, wood)
   q.block(0, 1.063, -0.351, w + 0.045, 0.067, 0.706, 0xe8c799, wood)
-  q.block(0, 0.5, -0.009, w - 0.04, 0.888, 0.032, 0x183243)
+  q.block(0, 0.5, -0.009, w - 0.04, 0.888, 0.032, 0x183243, paintedSteel)
   q.stamp(plaque('とんかつ まい泉', 'MAISEN  /  TOKYO', '#183243', '#fff5da'), 0, 0.511, 0.015, 2.13, 0.52)
-  q.block(0, 1.269, -0.045, w - 0.156, 0.36, 0.024, 0xc9e6e6, clearGlass)
-  q.block(0, 1.472, -0.325, w - 0.156, 0.026, 0.568, 0xdcefee, clearGlass)
+  q.block(0, 1.269, -0.045, w - 0.156, 0.36, 0.024, ARCH_GLASS_COLOR, glassMat)
+  q.block(0, 1.472, -0.325, w - 0.156, 0.026, 0.568, ARCH_GLASS_COLOR, glassMat)
   const carton = print(124, 62, (c, W, H) => {
     c.fillStyle = '#192838'
     c.fillRect(0, 0, W, H)
@@ -1565,15 +1625,15 @@ function buildHirobaSeatsAndStand(scene: T.Group) {
     const x = (i - 5.5) * 0.311
     for (let j = 0; j < 2 + (i % 3 === 0 ? 1 : 0); j++) {
       const y = 1.142 + j * 0.088
-      q.block(x, y, -0.285, 0.296, 0.082, 0.314, 0xebe1d1)
+      q.block(x, y, -0.285, 0.296, 0.082, 0.314, 0xebe1d1, plaster)
       q.stamp(carton, x, y, -0.124, 0.281, 0.078)
     }
   }
   for (const s of [-1, 1]) {
     q.block(s * (w / 2 - 0.051), 1.238, -0.59, 0.048, 2.334, 0.047, 0xb79063, steel)
-    q.block(s * (w / 2 - 0.049), 0.496, -1.18, 0.081, 0.925, 1.053, 0x193141)
+    q.block(s * (w / 2 - 0.049), 0.496, -1.18, 0.081, 0.925, 1.053, 0x193141, paintedSteel)
   }
-  q.block(0, 2.131, -0.59, w, 0.538, 0.08, 0x193141)
+  q.block(0, 2.131, -0.59, w, 0.538, 0.08, 0x193141, paintedSteel)
   q.stamp(
     plaque('ヒレかつサンド ・ お弁当 ・ カレー', '12.07 - 12.15    MAISEN', '#193141', '#fff4d8'),
     0,

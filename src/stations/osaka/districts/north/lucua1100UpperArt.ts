@@ -2,6 +2,7 @@ import * as T from 'three'
 import { Batch, glow, label, onResetArt, solid, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Pos } from '../../../../core/world.ts'
 import type { Ink } from '../../signage/index.ts'
+import { addWellCollar } from '../../station/plenumKit.ts'
 import {
   drawOscFascia,
   oscFloorVisibility,
@@ -677,21 +678,18 @@ function buildUpperEscalatorDress(
     main.block(cx, y + 1.1, cz, sw + 0.04, 0.048, 0.086, 0xffffff, pbr.brushedAluminum)
   }
 
+  const ceil = LUCUA1100_UPPER_CEILINGS[floor]
   for (const esc of LUCUA1100_UPPER_ESCALATORS) {
-    if (esc.toFloor !== floor) continue
-    const w = esc.well
-    const cx = (w.x0 + w.x1) / 2
-    const cz = (w.z0 + w.z1) / 2
-    const len = w.x1 - w.x0
-    const spanZ = w.z1 - w.z0
-    const spandrelH = floor === 7 ? 0.34 : 0.2
-    for (const sz of sides) {
-      const fz = sz > 0 ? w.z1 + 0.08 : w.z0 - 0.08
-      main.block(cx, y - spandrelH / 2 - 0.025, fz, len + 0.16, spandrelH, 0.11, woodTint, woodMat)
-      main.block(cx, y - spandrelH + 0.035, fz - sz * 0.068, len - 0.08, 0.032, 0.028, warm, glow)
-    }
-    const backX = esc.from[0] < esc.to[0] ? w.x0 - 0.08 : w.x1 + 0.08
-    main.block(backX, y - spandrelH / 2 - 0.025, cz, 0.11, spandrelH, spanZ + 0.22, woodTint, woodMat)
+    if (esc.fromFloor !== floor) continue
+    addWellCollar(main, {
+      ...esc.well,
+      yLo: ceil.underside - 0.02,
+      yHi: esc.toY - 0.005,
+      wallColor: woodTint,
+      wallMaterial: woodMat,
+      trimColor: 0x3b3835,
+      trimMaterial: pbr.darkCharcoalFrame,
+    })
   }
 }
 
@@ -802,18 +800,27 @@ function buildFloor7(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // 3D Fluted Ivory Ceramic Pillars along KEYUCA & Promenade (collided via LUCUA1100_UPPER_COLUMNS)
   for (const col of LUCUA1100_UPPER_COLUMNS) {
     if (col.floor !== 7) continue
-    main.block(col.x, 27.58, col.z, 0.86, 3.12, 0.86, 0xf2ebe0, pbr.champagneLimestone)
-    // Slim vertical bronze edge trims
+    main.block(col.x, 27.58, col.z, 0.84, 3.12, 0.84, 0xf2ebe0, pbr.champagneLimestone)
+    main.block(col.x, 26.09, col.z, 0.92, 0.18, 0.92, 0x3b3835, pbr.darkCharcoalFrame)
+    main.block(col.x, 29.15, col.z, 0.92, 0.12, 0.92, 0xffffff, pbr.brushedBronze)
+    // Slim vertical bronze corner trims + sculpted vertical fluted ribs on all open faces
     for (const sx of sides) {
       for (const sz of sides) {
-        detail.block(col.x + sx * 0.44, 27.58, col.z + sz * 0.44, 0.04, 3.1, 0.04, 0xffffff, pbr.brushedBronze)
+        detail.block(col.x + sx * 0.43, 27.58, col.z + sz * 0.43, 0.04, 2.9, 0.04, 0xffffff, pbr.brushedBronze)
+      }
+    }
+    for (const off of [-0.26, -0.13, 0, 0.13, 0.26]) {
+      for (const s of sides) {
+        if (col.id.includes('keyuca') && s > 0) continue
+        detail.block(col.x + off, 27.58, col.z + s * 0.43, 0.052, 2.86, 0.032, 0xeae1d3, pbr.travertine)
+        detail.block(col.x + s * 0.43, 27.58, col.z + off, 0.032, 2.86, 0.052, 0xeae1d3, pbr.travertine)
       }
     }
     if (col.id.includes('keyuca')) {
       // Sculptural 3D horizontal ceramic tile wave ribs & digital lookbook screen (7f_lucua1100_keyuca_corridor.jpg)
       for (let r = 0; r < 10; r++) {
         const ry = 26.32 + r * 0.26
-        detail.block(col.x, ry, col.z + 0.45, 0.78, 0.08, 0.04, 0xe6ddd0, pbr.travertine)
+        detail.block(col.x, ry, col.z + 0.44, 0.78, 0.08, 0.04, 0xe6ddd0, pbr.travertine)
       }
       main.block(col.x + 0.455, 27.52, col.z, 0.036, 1.24, 0.66, 0x1e2024, pbr.darkCharcoalFrame)
       atlas.stamp('7f-keyuca-pillar-screen', col.x + 0.482, 27.52, col.z, halfPi)
@@ -1313,12 +1320,14 @@ function buildFloor9(scene: T.Scene, pbr: OscRetailPbrPalette) {
       const iz = Math.round((gz + 104) / tileD)
       const isWalnutTile = (ix + iz) % 2 === 0
       if (isWalnutTile) {
-        main.block(gx, 38.46, gz, tileW - 0.14, 0.14, tileD - 0.14, 0x6e4930, pbr.walnut)
+        main.block(gx, 38.45, gz, tileW - 0.12, 0.18, tileD - 0.12, 0x6e4930, pbr.walnut)
+        detail.block(gx, 38.345, gz, tileW - 0.44, 0.035, tileD - 0.44, 0x4b3120, pbr.walnut)
         if ((ix + iz) % 4 === 0) {
-          detail.block(gx, 38.37, gz, 0.18, 0.016, 0.18, 0xffefcc, glow, 0, 0, 0, discGeo)
+          detail.block(gx, 38.318, gz, 0.2, 0.016, 0.2, 0xffefcc, glow, 0, 0, 0, discGeo)
         }
       } else {
-        main.block(gx, 38.52, gz, tileW - 0.24, 0.08, tileD - 0.24, 0x1d1b1a, pbr.darkCharcoalFrame)
+        main.block(gx, 38.53, gz, tileW - 0.2, 0.1, tileD - 0.2, 0x1d1b1a, pbr.darkCharcoalFrame)
+        detail.block(gx, 38.47, gz, tileW - 0.46, 0.025, 0.06, 0xffffff, pbr.brushedBronze)
       }
     }
   }

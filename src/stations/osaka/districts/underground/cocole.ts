@@ -23,6 +23,10 @@ import {
   windowGlass,
   wood,
 } from '../interiors/interiorArt.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const white = 0xf8f4ea,
   mint = 0xb2d3c8,
@@ -60,6 +64,10 @@ birch.repeat.set(0.335, 0.33)
 birch.anisotropy = 8
 const flooring = new T.MeshStandardMaterial({ map: birch, roughness: 0.41 })
 function shell(b: Shop) {
+  const plaster = archPlasterMat()
+  const lowIron = archGlass()
+  const { champagneLimestone } = oscRetailPbr()
+  const { honedMarble } = jrPbr()
   const outline = new T.Shape(cocoEdge.map(([x, z]) => new T.Vector2(x, -z)))
   b.block(0, 0.017, 0, 1, 1, 1, 0xfffaf1, flooring, 0, -side, 0, new T.ShapeGeometry(outline))
   b.block(
@@ -70,7 +78,7 @@ function shell(b: Shop) {
     1,
     1,
     white,
-    glaze,
+    plaster,
     0,
     -side,
     0,
@@ -80,17 +88,17 @@ function shell(b: Shop) {
   const angle = Math.atan2(a[1] - c[1], c[0] - a[0]),
     len = Math.hypot(a[0] - c[0], a[1] - c[1])
   const rear = b.at({ x: (a[0] + c[0]) / 2, z: (a[1] + c[1]) / 2, yaw: angle })
-  rear.block(0, 1.877, 0.109, len, 3.731, 0.06, mint)
-  rear.block(0, 2.983, 0.317, len - 0.371, 0.083, 0.363, white)
+  rear.block(0, 1.877, 0.109, len, 3.731, 0.06, mint, plaster)
+  rear.block(0, 2.983, 0.317, len - 0.371, 0.083, 0.363, white, plaster)
   rear.block(0, 2.928, 0.451, len - 0.456, 0.037, 0.061, 0xfff3dd, glow)
   const bank = b.at(lockerRun)
-  bank.block(0, 1.844, -0.685, 5.134, 3.653, 0.068, mint)
+  bank.block(0, 1.844, -0.685, 5.134, 3.653, 0.068, mint, plaster)
   bank.block(0, 0.157, -0.738, 5.16, 0.292, 0.063, oatmeal, wood)
   bank.stamp(name, 0, 1.982, -0.727, 2.063, 0.657, pi)
   const middle = (cocoDoors[0] + cocoDoors[1]) * 0.5,
     entryWidth = cocoDoors[1] - cocoDoors[0]
   const facade = b.at({ x: middle, z: 256.704, yaw: 0 })
-  facade.block(0, 3.389, 0, entryWidth + 0.054, 1.542, 0.116, white)
+  facade.block(0, 3.389, 0, entryWidth + 0.054, 1.542, 0.116, 0xffffff, champagneLimestone)
   facade.block(0, 2.641, -0.031, entryWidth + 0.023, 0.134, 0.273, gold, steel)
   facade.block(0, 2.565, -0.079, entryWidth - 0.172, 0.031, 0.138, 0xfff5ea, glow)
   facade.stamp(name, 0, 3.179, 0.064, 2.651, 0.845)
@@ -98,14 +106,14 @@ function shell(b: Shop) {
   for (const [[x, z], [X, Z]] of cocoFronts) {
     const f = b.at({ x: (x + X) * 0.5, z: (z + Z) * 0.5, yaw: pi + Math.atan2(z - Z, X - x) })
     const w = Math.hypot(X - x, Z - z)
-    f.block(0, 3.352, 0, w + 0.066, 1.619, 0.124, white)
-    f.block(0, 0.143, 0, w + 0.069, 0.286, 0.128, mint)
+    f.block(0, 3.352, 0, w + 0.066, 1.619, 0.124, 0xffffff, champagneLimestone)
+    f.block(0, 0.143, 0, w + 0.069, 0.286, 0.128, mint, plaster)
     f.block(0, 0.043, 0, w + 0.067, 0.071, 0.139, gold, steel)
-    f.block(0, 1.391, 0.003, w - 0.04, 2.319, 0.025, 0xe4f4f5, windowGlass)
+    f.block(0, 1.391, 0.003, w - 0.04, 2.319, 0.025, ARCH_GLASS_COLOR, lowIron)
     f.block(0, 2.594, 0.031, w + 0.042, 0.08, 0.106, gold, steel)
     f.block(0, 2.522, -0.058, w - 0.159, 0.039, 0.061, 0xffebbf, glow)
     for (const k of [-1, 1]) {
-      f.block(k * (w * 0.5 - 0.057), 1.331, 0, 0.124, 2.526, 0.124, white)
+      f.block(k * (w * 0.5 - 0.057), 1.331, 0, 0.124, 2.526, 0.124, 0xffffff, honedMarble)
       f.block(k * (w * 0.5 - 0.133), 1.331, 0.044, 0.023, 2.533, 0.036, gold, steel)
     }
     if (z < 256) {
@@ -166,7 +174,7 @@ export function tableware(g: T.Group) {
   roundStand(b.at({ ...chinaPod, yaw: 0 }))
   const cashier = b.at(cocoDesk)
   cashier.block(0, 0.487, -0.018, 1.414, 0.901, 0.451, oatmeal, wood)
-  cashier.block(0, 0.961, -0.021, 1.463, 0.071, 0.504, white)
+  cashier.block(0, 0.961, -0.021, 1.463, 0.071, 0.504, 0xffffff, jrPbr().honedMarble)
   cashier.stamp(name, 0, 0.516, 0.218, 0.812, 0.271)
   terminal(cashier, 0.23, 1.006, -0.118, plaque('CocoLe', '', '#7c9683', '#fffef4', 198, 112))
   for (const [x, z] of [

@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glow, label, random, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, contact, glow, label, random, steel, warm } from '../../../core/art.ts'
+import { jrPbr } from './jrPbrPalette.ts'
 import { rampPoint, runAtRise, type Area, type Pos } from '../../../core/world.ts'
 import { seesWestHall } from './westTransferLayout.ts'
 import { westPiers, westPosts } from '../layout.ts'
@@ -91,7 +92,74 @@ function granite() {
       c.fillRect(rng() * 512, rng() * 1024, size, size * (0.52 + rng() * 0.9))
     }
   })
-  return new T.MeshStandardMaterial({ map, roughness: 0.247, metalness: 0.17 })
+  map.wrapS = map.wrapT = T.RepeatWrapping
+  const { normalMap, roughnessMap, aoMap, metalnessMap } = jrPbr().flamedGranite
+  const mat = new T.MeshStandardMaterial({
+    name: 'West Gate granite pier',
+    map,
+    normalMap,
+    roughnessMap,
+    aoMap,
+    metalnessMap,
+    roughness: 0.28,
+    metalness: 0.17,
+  })
+  return applyInstancedWorldUv(mat, 1.8)
+}
+
+function westBackingMaterial() {
+  const map = canvas(512, 512, (c) => {
+    c.fillStyle = '#b6bbb9'
+    c.fillRect(0, 0, 512, 512)
+    for (let p = 0; p < 512; p += 128) {
+      c.fillStyle = '#6c7274'
+      c.fillRect(p, 0, 2, 512)
+      c.fillRect(0, p, 512, 2)
+      c.fillStyle = '#d3d7d5'
+      c.fillRect(p + 2, 0, 2, 512)
+      c.fillRect(0, p + 2, 512, 2)
+    }
+  })
+  const normalMap = canvas(512, 512, (c) => {
+    c.fillStyle = '#8080ff'
+    c.fillRect(0, 0, 512, 512)
+    for (let p = 0; p < 512; p += 128) {
+      c.fillStyle = '#5c80f6'
+      c.fillRect(p, 0, 2, 512)
+      c.fillStyle = '#a480f6'
+      c.fillRect(p + 2, 0, 2, 512)
+      c.fillStyle = '#805cf6'
+      c.fillRect(0, p, 512, 2)
+      c.fillStyle = '#80a4f6'
+      c.fillRect(0, p + 2, 512, 2)
+    }
+  })
+  const arm = canvas(512, 512, (c) => {
+    c.fillStyle = '#f298ff'
+    c.fillRect(0, 0, 512, 512)
+    for (let p = 0; p < 512; p += 128) {
+      c.fillStyle = '#b8e0ff'
+      c.fillRect(p, 0, 3, 512)
+      c.fillRect(0, p, 512, 3)
+    }
+  })
+  normalMap.colorSpace = T.NoColorSpace
+  arm.colorSpace = T.NoColorSpace
+  for (const t of [map, normalMap, arm]) {
+    t.wrapS = t.wrapT = T.RepeatWrapping
+    t.repeat.set(1 / 2.4, 1 / 2.4)
+  }
+  return new T.MeshStandardMaterial({
+    name: 'West Hall upper lining',
+    map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness: 0.56,
+    metalness: 0.22,
+    side: T.FrontSide,
+  })
 }
 
 function platformSigns(n: number) {
@@ -185,7 +253,7 @@ export function westHallBacking(g: T.Group, a: Area, height: number) {
     })
     shape.holes.push(new T.Path(points))
   }
-  const lid = new T.Mesh(new T.ShapeGeometry(shape), new T.MeshStandardMaterial({ color: 0xb2b7b6 }))
+  const lid = new T.Mesh(new T.ShapeGeometry(shape), westBackingMaterial())
   lid.name = 'West Hall upper lining'
   lid.rotation.x = Math.PI / 2
   lid.position.y = height + 0.11
@@ -199,6 +267,7 @@ export function westWaiting(scene: T.Scene) {
   scene.add(g)
   const grills = ['淀屋橋', '天神橋', '水晶橋', '戎橋'].map(lattice)
   const stone = granite()
+  const { paintedSteel } = jrPbr()
   const face = 0.886, center = 2.019, height = 3.618
   for (const { x, z, pattern } of westPiers) {
     const pier = new T.Group(),
@@ -229,7 +298,7 @@ export function westWaiting(scene: T.Scene) {
         p.block(a, 2.021, c, 0.019, 3.68, 0.042, 0xbab19f, steel, angle)
       }
     }
-    for (let h = 0.945; h < 3.84; h += 0.88) p.block(0, h, 0, 1.69, 0.013, 1.69, 0x22252a)
+    for (let h = 0.945; h < 3.84; h += 0.88) p.block(0, h, 0, 1.69, 0.013, 1.69, 0x22252a, steel)
     p.block(0, 0.084, 0, 1.774, 0.164, 1.774, 0x141516, steel)
     p.block(0, 3.89, 0, 1.772, 0.131, 1.772, 0x25272a, steel)
     p.finish()
@@ -250,7 +319,7 @@ export function westWaiting(scene: T.Scene) {
     post.position.set(x, 0, z)
     post.rotation.y = yaw
     g.add(post)
-    p.block(0, 1.95, 0, 1.932, 3.86, 0.784, 0x24272a)
+    p.block(0, 1.95, 0, 1.932, 3.86, 0.784, 0x24272a, paintedSteel)
     p.wall(-0.988, 1.982, 0, 0.77, 3.768, -Math.PI / 2, front)
     for (const d of [-1, 1]) {
       p.wall(0, 1.982, 0.414 * d, 1.888, 3.768, d > 0 ? 0 : Math.PI, side)
@@ -273,7 +342,7 @@ export function westWaiting(scene: T.Scene) {
     for (const [lo, hi] of [...holes.sort((a,b) => a[0]-b[0]), [38.52, 38.52]]) {
       if (lo > start + 0.1) {
         const mid = (start + lo) * 0.5
-        b.block(x, 3.877, mid, 0.163, 0.087, lo - start, 0xd3d2ce)
+        b.block(x, 3.877, mid, 0.163, 0.087, lo - start, 0xd3d2ce, paintedSteel)
         b.block(x, 3.826, mid, 0.102, 0.022, lo - start, warm, glow)
       }
       start = Math.max(start, hi)

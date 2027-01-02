@@ -16,6 +16,8 @@ import {
   type Color,
 } from '../../../../core/art.ts'
 import { localPoint } from '../../../../core/world.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
 import type { Room } from './interiorLayout.ts'
 
 export const pi = Math.PI,
@@ -25,6 +27,7 @@ const ball = new T.SphereGeometry(0.5, 12, 8)
 const chamfer = new RoundedBoxGeometry(1, 1, 1, 1, 0.085)
 export const glaze = new T.MeshStandardMaterial({ roughness: 0.2, metalness: 0.09 })
 export const windowGlass = glass.clone()
+windowGlass.color.set(ARCH_GLASS_COLOR)
 windowGlass.opacity = 0.145
 windowGlass.metalness = 0.42
 windowGlass.side = T.FrontSide
@@ -322,6 +325,13 @@ export class Shop extends Batch {
 
 export function shell(b: Shop, room: Room, wall: number, ceiling: number, frame: number, lintel: number) {
   const { w, h, d, radius } = room
+  const plaster = archPlasterMat()
+  const pane = archGlass()
+  // Raise Apple Umeda & MUJI 2F roof thickness up to y = 5.235 (world 11.235, strictly inside
+  // the 5.25 envelope) so it meets grandFront.ts 2F plenum bulkheads (11.240..11.55/11.57)
+  // seamlessly and eliminates the 0.39 m ceiling gap!
+  const isGfo2f = room.id === 'appleUmeda' || room.id === 'muji'
+  const roofDepth = isGfo2f ? 5.235 - (h - 0.163) : 0.16
   if (radius) {
     const shape = new T.Shape(),
       x = w / 2 - 0.14 - radius,
@@ -333,18 +343,18 @@ export function shell(b: Shop, room: Room, wall: number, ceiling: number, frame:
     shape.lineTo(-x - radius, d)
     shape.lineTo(-x - radius, depth)
     shape.absarc(-x, depth, radius, pi, pi + side, false)
-    const roof = new T.ExtrudeGeometry(shape, { depth: 0.16, bevelEnabled: false }).rotateX(-side)
-    b.block(0, h - 0.163, 0, 1, 1, 1, ceiling, solid, 0, 0, 0, roof)
-  } else b.block(0, h - 0.083, -d / 2, w - 0.064, 0.16, d - 0.032, ceiling)
+    const roof = new T.ExtrudeGeometry(shape, { depth: roofDepth, bevelEnabled: false }).rotateX(-side)
+    b.block(0, h - 0.163, 0, 1, 1, 1, ceiling, plaster, 0, 0, 0, roof)
+  } else b.block(0, h - 0.163 + roofDepth / 2, -d / 2, w - 0.064, roofDepth, d - 0.032, ceiling, plaster)
   for (const f of room.walls) {
     const p = b.at(f)
-    p.block(0, h / 2, 0, f.w, h - 0.01, f.d, wall)
+    p.block(0, h / 2, 0, f.w, h - 0.01, f.d, wall, plaster)
     p.block(0, 0.084, 0.108, f.w, 0.161, 0.016, frame, steel)
   }
   for (const f of room.windows) {
     const p = b.at(f),
       n = Math.ceil(f.w / 2.87)
-    p.block(0, h / 2, 0, f.w, h - 0.12, 0.04, 0xb3e0ec, windowGlass)
+    p.block(0, h / 2, 0, f.w, h - 0.12, 0.04, ARCH_GLASS_COLOR, pane)
     for (const y of [0.052, h - 0.22]) p.block(0, y, 0, f.w, 0.095, 0.102, frame, steel)
     if (f.w < 1) continue
     for (let i = 0; i <= n; i++) {

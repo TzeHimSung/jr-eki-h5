@@ -4,6 +4,9 @@ import type { Point, Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
 import type { Ink } from '../../signage/index.ts'
 import { oscFloorVisibility, oscRetailPbr, OscSignAtlas } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { addPlenumBulkhead, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { upperEdge } from './barchicaLayout.ts'
 import {
@@ -57,7 +60,8 @@ function getFacadeGlass(): T.MeshStandardMaterial {
   if (!facadeGlassMat) {
     facadeGlassMat = new T.MeshStandardMaterial({
       name: 'INOGATE 6F Exterior Curtain Wall Glass',
-      color: 0xa8c6d2,
+      userData: { glazing: true },
+      color: ARCH_GLASS_COLOR,
       transparent: true,
       opacity: 0.2,
       depthWrite: false,
@@ -605,6 +609,10 @@ function buildExteriorShell(b: Batch, atlasMain: OscSignAtlas, edgeGroup: T.Grou
     put(0, 28.25, 0, w, 0.14, 0.18, 0x34393e, steel)
     // Top aluminum spandrel cap [28.324, 28.50] cleanly meeting PLATEAU 4fbf020a (28.5)
     put(0, 28.412, 0, w + 0.08, 0.176, 0.28, 0xd4dae0, pbr.brushedAluminum)
+    // Interior perimeter curtain plenum bulkhead [27.44, 28.172] sealing the ceiling-to-transom void
+    if (w > 0.5) {
+      put(0, 27.806, -0.14, w - 0.37, 0.732, 0.08, 0x22262b, pbr.darkCharcoalFrame)
+    }
 
     // Matte-charcoal vertical steel mullions (strictly proud of glass -> 0 coplanar!)
     const n = Math.max(1, Math.round(w / 2.4))
@@ -617,7 +625,7 @@ function buildExteriorShell(b: Batch, atlasMain: OscSignAtlas, edgeGroup: T.Grou
 
   // Solid structural roof cap at y = 28.44 over indoor 6F (x >= -287.5)
   const indoorRoofUp = makeUpShape(inogate6fCeilingRing)
-  b.block(0, ROOF_TOP_Y, 0, 1, 1, 1, 0x45494d, solid, 0, -halfPi, 0, indoorRoofUp)
+  b.block(0, ROOF_TOP_Y, 0, 1, 1, 1, 0x62666b, jrPbr().flamedGranite, 0, -halfPi, 0, indoorRoofUp)
 
   // Sky Garden perimeter roof overhang cap (open central sky well x in [-302.4, -292.8] x z in [-69.8, -58.8]
   // strictly west of the 7F-8F mechanical transfer crown & PLATEAU 4fbf020a tower face at x = -292.7!)
@@ -631,7 +639,7 @@ function buildExteriorShell(b: Batch, atlasMain: OscSignAtlas, edgeGroup: T.Grou
   ]
   const sgSkyWellHole = rectRing(-302.4, -292.8, -69.8, -58.8)
   const sgRoofUp = makeUpShape(sgOuterRing, [sgSkyWellHole])
-  b.block(0, ROOF_TOP_Y, 0, 1, 1, 1, 0x45494d, solid, 0, -halfPi, 0, sgRoofUp)
+  b.block(0, ROOF_TOP_Y, 0, 1, 1, 1, 0x62666b, jrPbr().flamedGranite, 0, -halfPi, 0, sgRoofUp)
 
   // Authentic 7F-8F dark-ribbed mechanical transfer crown (y in [28.504, 38.24]) strictly on x >= -292.6
   // (outer pilaster face at -292.78 stays cleanly east of the -292.80 Sky Garden sky-well rim while
@@ -673,7 +681,7 @@ function buildExteriorShell(b: Batch, atlasMain: OscSignAtlas, edgeGroup: T.Grou
     put(0, 38.235, 0, w + 0.06, 0.026, 0.38, 0xbec5cc, pbr.brushedAluminum)
   })
   // Solid flat transfer-crown roof deck at y = 38.22 (normal +Y)
-  b.block(0, crownTopY, 0, 1, 1, 1, 0x3b4046, solid, 0, -halfPi, 0, makeUpShape(crownRing))
+  b.block(0, crownTopY, 0, 1, 1, 1, 0x585c62, jrPbr().flamedGranite, 0, -halfPi, 0, makeUpShape(crownRing))
 
   // Iconic exterior backlit SHARE LOUNGE east window sign visible from LUCUA 1100 & Wind Garden
   b.block(-181.62, 26.25, -76.5, 0.06, 0.88, 5.72, 0x16181c, steel)
@@ -714,8 +722,8 @@ function buildFloorsAndCeilings(main: Batch, detail: Batch) {
   // Architectural bronze threshold bar cleanly separating indoor floor & Sky Garden deck
   main.block(-287.5, Y0 + 0.024, -63.2, 0.032, 0.022, 4.0, 0xffffff, pbr.brushedBronze)
 
-  // 3. Dark acoustic carpet inside SHARE LOUNGE ROOM A & ROOM B (y = 22.036)
-  main.block(-184.0, FLOOR_CARPET, -74.6, 4.7, 0.008, 19.6, 0x26282c, solid)
+  // 3. Dark acoustic carpet inside SHARE LOUNGE ROOM A & ROOM B (y = 22.036, pebbled matte PBR)
+  main.block(-184.0, FLOOR_CARPET, -74.6, 4.7, 0.008, 19.6, 0x9ea2aa, jrPbr().matteRubber)
 
   // 4. CEILING FINISH A: Sky Lobby 1 & 2 Warm Natural Wood Slatted Louver Ceiling (x in [-242.5, -203.5])
   const lobbyRing: Point[] = [
@@ -725,7 +733,7 @@ function buildFloorsAndCeilings(main: Batch, detail: Batch) {
     [-242.5, -52.12],
   ]
   const lobbyBackGeo = makeDownShape(lobbyRing)
-  main.block(0, CEIL_LOBBY_BACK_Y, 0, 1, 1, 1, 0x1e2024, solid, 0, halfPi, 0, lobbyBackGeo)
+  main.block(0, CEIL_LOBBY_BACK_Y, 0, 1, 1, 1, 0x1e2024, pbr.darkCharcoalFrame, 0, halfPi, 0, lobbyBackGeo)
 
   // N-S natural timber louvers (30x180 mm aesthetic rhythm, 0.44 m pitch -> crisp 4K look & low draw cost)
   for (let x = -242.2; x <= -203.8; x += 0.44) {
@@ -742,16 +750,17 @@ function buildFloorsAndCeilings(main: Batch, detail: Batch) {
   }
 
   // 5. CEILING FINISH B: Dark Glossy Charcoal / Obsidian Panel Ceiling in TSUTAYA/Starbucks & SHARE LOUNGE
+  //    Aligned cleanly to x = -287.55, -242.5, and -203.5 with vertical step bulkheads closing the 10 cm seams.
   const westDarkRing: Point[] = [
-    [-287.4, Number((inogateNorthZ(-287.4) + 0.12).toFixed(2))],
-    [-242.6, Number((inogateNorthZ(-242.6) + 0.12).toFixed(2))],
-    [-242.6, -52.12],
-    [-287.4, -52.12],
+    [-287.55, Number((inogateNorthZ(-287.55) + 0.12).toFixed(2))],
+    [-242.5, Number((inogateNorthZ(-242.5) + 0.12).toFixed(2))],
+    [-242.5, -52.12],
+    [-287.55, -52.12],
   ]
   main.block(0, CEIL_DARK_Y, 0, 1, 1, 1, 0x16181c, pbr.darkCharcoalFrame, 0, halfPi, 0, makeDownShape(westDarkRing))
 
   const eastDarkRing: Point[] = [
-    [-203.4, Number((inogateNorthZ(-203.4) + 0.12).toFixed(2))],
+    [-203.5, Number((inogateNorthZ(-203.5) + 0.12).toFixed(2))],
     [-185.44, -85.1],
     [-181.4, -85.16],
     [-181.5, -61.28],
@@ -759,9 +768,29 @@ function buildFloorsAndCeilings(main: Batch, detail: Batch) {
     [-183.85, -57.85],
     [-198.85, -57.85],
     [-198.85, -52.12],
-    [-203.4, -52.12],
+    [-203.5, -52.12],
   ]
   main.block(0, CEIL_DARK_Y, 0, 1, 1, 1, 0x16181c, pbr.darkCharcoalFrame, 0, halfPi, 0, makeDownShape(eastDarkRing))
+
+  // Close vertical stepped ceiling seams at x = -242.5, x = -203.5, and Sky Garden split x = -287.55
+  for (const [sx, yHi] of [
+    [-242.5, CEIL_LOBBY_BACK_Y - 0.002],
+    [-203.5, CEIL_LOBBY_BACK_Y - 0.002],
+    [-287.55, 27.578],
+  ] as const) {
+    addPlenumBulkhead(main, {
+      x0: sx,
+      z0: Number((inogateNorthZ(sx) + 0.2).toFixed(2)),
+      x1: sx,
+      z1: -52.2,
+      yLo: CEIL_DARK_Y + 0.002,
+      yHi,
+      thickness: 0.08,
+      color: 0x1e2126,
+      material: pbr.darkCharcoalFrame,
+      trim: false,
+    })
+  }
 
   // Glossy ceiling architectural grid ribs & warm linear LED coves (TSUTAYA/Starbucks + SHARE LOUNGE)
   for (let x = -284.0; x <= -245.0; x += 4.8) {
@@ -842,8 +871,8 @@ function addGroundedChair(
       }
     }
   }
-  put(0, fy + 0.452, 0, 0.44, 0.06, 0.44, seatColor, solid)
-  put(0, fy + 0.672, -0.19, 0.44, 0.376, 0.06, seatColor, solid)
+  put(0, fy + 0.452, 0, 0.44, 0.06, 0.44, seatColor, archPlasterMat())
+  put(0, fy + 0.672, -0.19, 0.44, 0.376, 0.06, seatColor, archPlasterMat())
 }
 
 function addBookSpines(detail: Batch, x0: number, x1: number, shelfY: number, z: number, seed: number) {
@@ -889,7 +918,7 @@ function buildEvBankFacade(
   const cx = (f.x0 + f.x1) * 0.5
   const w = f.x1 - f.x0
   const pierW = 1.45
-  const h = 5.38
+  const h = 5.436
   const frontZ = f.z0
 
   // Flanking horizontal-ribbed split-face light-grey stone piers
@@ -913,7 +942,7 @@ function buildEvBankFacade(
   const innerW = w - pierW * 2 - 0.04
   const backZ = f.z1 - 0.45
   // Dark matte hoistway back wall behind car doors
-  main.block(cx, BASE_IN + h * 0.5, backZ, innerW, h, 0.4, 0x202327, solid)
+  main.block(cx, BASE_IN + h * 0.5, backZ, innerW, h, 0.4, 0x202327, pbr.darkCharcoalFrame)
   // Recessed matte-black elevator doors + warm vertical light reveals
   const pitch = innerW / carCount
   for (let i = 0; i < carCount; i++) {
@@ -1078,7 +1107,7 @@ function buildFixture(
 
     case 'vestibuleWall': {
       // Ribbed-stone & clear-glass 風除室 vestibule framing the open Sky Garden doorway (z in [-65.2, -61.2])
-      const h = 5.4
+      const h = 5.436
       main.block(cx, BASE_IN + h * 0.5, cz, w - 0.1, h, d - 0.04, 0xd4d7d5, pbr.travertine)
       // Horizontal split-face stone ribs on both west & east vestibule faces
       for (let ry = 0.4; ry < 4.9; ry += 0.38) {
@@ -1100,7 +1129,7 @@ function buildFixture(
 
     case 'swServiceCore': {
       // Closed matte-charcoal back-of-house service core (サービスEV / 事務室) with subtle vertical reveals
-      const h = 5.4
+      const h = 5.436
       main.block(cx, BASE_IN + h * 0.5, cz, w, h, d, 0x26292e, pbr.darkCharcoalFrame)
       for (let rx = f.x0 + 1.5; rx < f.x1 - 0.6; rx += 1.8) {
         detail.block(rx, BASE_IN + h * 0.5, f.z0 - 0.014, 0.03, h - 0.2, 0.02, 0x3b4046, steel)
@@ -1194,11 +1223,11 @@ function buildFixture(
       const backZ = f.front === 'north' ? f.z1 - 0.12 : f.z0 + 0.12
       const tableZ = f.front === 'north' ? f.z0 + 0.42 : f.z1 - 0.42
       const olive = 0x565d3f
-      main.block(cx, BASE_IN + 0.12, sofaZ, w - 0.2, 0.24, 0.78, 0x242320, solid)
-      main.block(cx, BASE_IN + 0.34, sofaZ, w - 0.22, 0.196, 0.76, olive, solid)
-      main.block(cx, BASE_IN + 0.64, backZ, w - 0.22, 0.44, 0.18, olive, solid)
+      main.block(cx, BASE_IN + 0.12, sofaZ, w - 0.2, 0.24, 0.78, 0x242320, pbr.darkCharcoalFrame)
+      main.block(cx, BASE_IN + 0.34, sofaZ, w - 0.22, 0.196, 0.76, olive, archPlasterMat())
+      main.block(cx, BASE_IN + 0.64, backZ, w - 0.22, 0.44, 0.18, olive, archPlasterMat())
       for (const side of [-1, 1]) {
-        main.block(cx + side * (w * 0.5 - 0.18), BASE_IN + 0.48, sofaZ, 0.16, 0.48, 0.76, olive, solid)
+        main.block(cx + side * (w * 0.5 - 0.18), BASE_IN + 0.48, sofaZ, 0.16, 0.48, 0.76, olive, archPlasterMat())
       }
       // Paired round oak café tables in front of the sofa
       for (const side of [-1, 1]) {
@@ -1322,10 +1351,10 @@ function buildFixture(
     case 'skyLobbyBench': {
       // North modular dark-grey lounge sofa islands (6f_sky_lobby_shuttle_exit_2026.webp)
       const sofaColor = 0x45474b
-      main.block(cx, BASE_IN + 0.08, cz, w - 0.16, 0.16, d - 0.16, 0x242629, solid)
-      main.block(cx, BASE_IN + 0.28, cz, w - 0.08, 0.236, d - 0.08, sofaColor, solid)
+      main.block(cx, BASE_IN + 0.08, cz, w - 0.16, 0.16, d - 0.16, 0x242629, pbr.darkCharcoalFrame)
+      main.block(cx, BASE_IN + 0.28, cz, w - 0.08, 0.236, d - 0.08, sofaColor, archPlasterMat())
       // Low central backrest spine dividing north-facing & south-facing seats
-      main.block(cx, BASE_IN + 0.58, cz, w - 0.6, 0.36, 0.34, 0x3b3d42, solid)
+      main.block(cx, BASE_IN + 0.58, cz, w - 0.6, 0.36, 0.34, 0x3b3d42, archPlasterMat())
       // Integrated warm-oak side-table cap at the east end
       detail.block(f.x1 - 0.32, BASE_IN + 0.44, cz, 0.54, 0.04, d - 0.24, 0xd8b489, pbr.walnut)
       break
@@ -1333,7 +1362,7 @@ function buildFixture(
 
     case 'skyLobbyColumn': {
       // Glossy matte-black architectural structural column (6f_sky_lobby_umekita_scope_esca_2024.jpg)
-      const h = 5.4
+      const h = 5.436
       detail.block(cx, BASE_IN + 0.07, cz, w + 0.03, 0.14, d + 0.03, 0x383c42, steel)
       main.block(cx, BASE_IN + 0.142 + (h - 0.142) * 0.5, cz, w, h - 0.142, d, 0x1a1c20, pbr.darkCharcoalFrame)
       break
@@ -1354,7 +1383,7 @@ function buildFixture(
     case 'evBankShuttleRear': {
       // Clean ribbed-stone side return walls + rear shaft core strictly behind z = -60.92
       // (zero overlap with inogateOfficeShuttleLift 6F monolith [-224.01, -215.19] x [-63.61, -60.95]!)
-      const h = 5.38
+      const h = 5.436
       main.block(f.x0 + 0.16, BASE_IN + h * 0.5, cz, 0.3, h, d - 0.12, 0xd4d7d5, pbr.travertine)
       main.block(f.x1 - 0.16, BASE_IN + h * 0.5, cz, 0.3, h, d - 0.12, 0xd4d7d5, pbr.travertine)
       main.block(cx, BASE_IN + h * 0.5, -53.55, w - 0.66, h, 2.86, 0x26292e, pbr.darkCharcoalFrame)
@@ -1367,7 +1396,7 @@ function buildFixture(
 
     case 'eastRestroomCore': {
       // Public Restroom (多目的トイレ / MWC1 / WWC1) & Smoking Room (喫煙室) portals along south 廊下2
-      const h = 5.38
+      const h = 5.436
       main.block(cx, BASE_IN + h * 0.5, cz + 0.16, w, h, d - 0.32, 0x222529, pbr.darkCharcoalFrame)
       // Matte-black vertical slats along the Restroom portal (west two-thirds)
       for (let rx = f.x0 + 0.4; rx <= -189.2; rx += 0.28) {
@@ -1382,7 +1411,7 @@ function buildFixture(
     }
 
     case 'eastCorridorEndCore': {
-      const h = 5.38
+      const h = 5.436
       main.block(cx, BASE_IN + h * 0.5, cz, w, h, d, 0x24272c, pbr.darkCharcoalFrame)
       // Glowing green Japanese emergency exit sign at east end of 廊下2 (6f_east_corridor_restroom_portal_2024.jpg)
       detail.block(f.x0 - 0.03, BASE_IN + 3.05, cz, 0.04, 0.28, 0.34, 0x4be38a, glow)
@@ -1410,7 +1439,7 @@ function buildShareLoungeInterior(
   const rx = f.x0 // -203.5 exact public/paid boundary
 
   // 1. South warm-grey smooth plaster partition wall along 廊下2 (z = -64.4)
-  main.block(-193.6, BASE_IN + 2.68, -64.48, 19.6, 5.36, 0.16, 0xcac6be, pbr.champagneLimestone)
+  main.block(-193.6, BASE_IN + 2.718, -64.48, 19.6, 5.436, 0.16, 0xcac6be, pbr.champagneLimestone)
 
   // 2. Exact Public/Paid Boundary at x = -203.5 (6f_share_lounge_entrance_boundary_official.webp):
   //    a) North low ribbed dark-charcoal snack L-counter (z in [-82.5, -73.0], height 1.04 m)
@@ -1428,7 +1457,7 @@ function buildShareLoungeInterior(
 
   //    b) South matte-black check-in reception desk (z in [-71.0, -64.8], height 1.04 m)
   //       Leaves space behind desk at (-201.9, -68.4) open for receptionist!
-  main.block(rx + 0.42, BASE_IN + 0.12, -67.9, 0.72, 0.14, 5.9, 0x15171a, solid)
+  main.block(rx + 0.42, BASE_IN + 0.12, -67.9, 0.72, 0.14, 5.9, 0x15171a, pbr.darkCharcoalFrame)
   detail.block(rx + 0.04, BASE_IN + 0.05, -67.9, 0.03, 0.04, 5.7, 0xffdfb0, glow)
   main.block(rx + 0.42, BASE_IN + 0.6, -67.9, 0.8, 0.82, 6.0, 0x1a1c20, pbr.darkCharcoalFrame)
   main.block(rx + 0.42, BASE_IN + 1.03, -67.9, 0.84, 0.04, 6.04, 0x26282c, steel)
@@ -1438,7 +1467,7 @@ function buildShareLoungeInterior(
     atlasMain.stamp('shareLoungeIpad', rx + 0.33, BASE_IN + 1.16, iz, -halfPi)
   }
   // Vertical matte-black back accent pier behind reception holding pricing/hours board
-  main.block(rx + 2.4, BASE_IN + 2.68, -65.9, 0.24, 5.36, 2.5, 0x181a1e, pbr.darkCharcoalFrame)
+  main.block(rx + 2.4, BASE_IN + 2.718, -65.9, 0.24, 5.436, 2.5, 0x181a1e, pbr.darkCharcoalFrame)
   atlasMain.stamp('shareLoungeRates', rx + 2.24, BASE_IN + 1.85, -65.9, -halfPi)
 
   //    c) Low sleek stanchion ribbon closing the check-in throat (z in [-73.0, -71.0])
@@ -1458,8 +1487,8 @@ function buildShareLoungeInterior(
   //    (6f_share_lounge_sofa_twilight_ccc_2024.jpg)
   for (const sx of [-199.4, -195.2]) {
     // Modular charcoal leather sofa facing north/south
-    main.block(sx, BASE_IN + 0.26, -74.8, 3.2, 0.44, 0.96, 0x36383c, solid)
-    main.block(sx, BASE_IN + 0.62, -74.4, 3.2, 0.32, 0.22, 0x2e3034, solid)
+    main.block(sx, BASE_IN + 0.26, -74.8, 3.2, 0.44, 0.96, 0x36383c, archPlasterMat())
+    main.block(sx, BASE_IN + 0.62, -74.4, 3.2, 0.32, 0.22, 0x2e3034, archPlasterMat())
     // Sculptural veined-marble coffee table
     main.block(sx, BASE_IN + 0.22, -76.35, 2.2, 0.42, 0.88, 0x9ea3a8, pbr.champagneLimestone)
     // Facing fabric lounge armchairs
@@ -1471,8 +1500,8 @@ function buildShareLoungeInterior(
   for (let i = 0; i < 6; i++) {
     const wx = -200.5 + i * 2.1
     const wz = inogateNorthZ(wx) + 1.35
-    main.block(wx, BASE_IN + 0.24, wz, 0.88, 0.36, 0.76, 0x9f7b44, solid)
-    main.block(wx, BASE_IN + 0.56, wz + 0.28, 0.88, 0.36, 0.18, 0x94703c, solid)
+    main.block(wx, BASE_IN + 0.24, wz, 0.88, 0.36, 0.76, 0x9f7b44, archPlasterMat())
+    main.block(wx, BASE_IN + 0.56, wz + 0.28, 0.88, 0.36, 0.18, 0x94703c, archPlasterMat())
   }
 
   // 4. Central Illuminated Bookcase & Drink/Snack Bar Island (x in [-199.5, -192.0] x z in [-71.5, -66.0])
@@ -1494,7 +1523,7 @@ function buildShareLoungeInterior(
     // Longitudinal walnut spine divider + desk surfaces
     main.block(colX, BASE_IN + 0.68, -77.6, 0.08, 1.32, 9.2, 0xaa7348, pbr.walnut)
     for (const side of [-1, 1]) {
-      main.block(colX + side * 0.42, BASE_IN + 0.72, -77.6, 0.74, 0.044, 9.0, 0x4e4842, solid)
+      main.block(colX + side * 0.42, BASE_IN + 0.72, -77.6, 0.74, 0.044, 9.0, 0xc2b2a0, pbr.walnut)
     }
     // Transverse walnut booth walls & caramel leather swivel chairs
     for (let i = 0; i <= 5; i++) {
@@ -1521,12 +1550,12 @@ function buildShareLoungeInterior(
   // 7. Far-East Corner Glass Meeting Rooms: ROOM A (NE, 8-seat) & ROOM B (SE, 10-seat)
   //    (6f_share_lounge_room_a_twilight_ccc_2024.jpg & 6f_share_lounge_room_b_trainview_night_official.jpg)
   // Glazed west partition separating meeting rooms from focus desks (glass inset 0.02 m top/bottom -> 0 coplanar!)
-  main.block(-186.35, BASE_IN + 2.68, -74.6, 0.06, 5.32, 19.72, 0xffffff, pbr.clearGlass)
+  main.block(-186.35, BASE_IN + 2.718, -74.6, 0.06, 5.396, 19.72, 0xffffff, pbr.clearGlass)
   for (const mz of [-84.2, -79.2, -73.0, -68.6, -64.8]) {
-    main.block(-186.35, BASE_IN + 2.68, mz, 0.1, 5.36, 0.1, 0xffffff, pbr.darkCharcoalFrame)
+    main.block(-186.35, BASE_IN + 2.718, mz, 0.1, 5.436, 0.1, 0xffffff, pbr.darkCharcoalFrame)
   }
   // Matte-black acoustic divider between ROOM A (north) & ROOM B (south)
-  main.block(-184.0, BASE_IN + 2.68, -72.8, 4.6, 5.36, 0.16, 0x1a1c20, pbr.darkCharcoalFrame)
+  main.block(-184.0, BASE_IN + 2.718, -72.8, 4.6, 5.436, 0.16, 0x1a1c20, pbr.darkCharcoalFrame)
 
   // ROOM A (NE corner: walnut 8-seat conference table + tan fabric armchairs)
   const roomAY = FLOOR_CARPET + 0.004

@@ -1,10 +1,14 @@
 import * as T from 'three'
-import { moduleCanvas, contact, glow, label, random, solid, steel } from '../../../../core/art.ts'
-import { back, casualEdge, casualLeases, casualPiers } from './diamorLayout.ts'
+import { moduleCanvas, contact, glow, label, random, steel } from '../../../../core/art.ts'
+import { localPoint } from '../../../../core/world.ts'
+import { back, casualEdge, casualLeases, casualPiers, diamorExits, diamondPoint } from './diamorLayout.ts'
 import { downlight, glaze, pi, plaque, print, Shop, side } from '../interiors/interiorArt.ts'
 import { tactile } from './metroTactile.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { drawArrow, drawOperatorBadge } from '../../signage/index.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 
 const cream = 0xf0e5d2,
   pewter = 0x888582,
@@ -140,6 +144,9 @@ function services(b: Shop) {
   }
 }
 function links(b: Shop) {
+  const plaster = archPlasterMat()
+  const { brushedBronze, champagneLimestone, travertine } = oscRetailPbr()
+  const { flamedGranite, paintedSteel, tactilePbr } = jrPbr()
   for (const [i, ref] of ['D-33', 'D-39・D-41'].entries()) {
     const a = casualLeases[i][1],
       c = casualLeases[i + 1][0],
@@ -149,12 +156,12 @@ function links(b: Shop) {
       [a, -1],
       [c, 1],
     ]) {
-      b.block(5.068, 1.976, v, 2.814, 3.962, 0.092, cream)
-      b.block(5.059, 0.146, v, 2.819, 0.296, 0.155, 0xa38e79, steel)
+      b.block(5.068, 1.976, v, 2.814, 3.962, 0.092, 0xffffff, travertine)
+      b.block(5.059, 0.146, v, 2.819, 0.296, 0.155, 0xffffff, brushedBronze)
       b.block(6.341, 1.994, v + d * 0.037, 0.216, 3.996, 0.118, leaf, steel)
       b.block(6.453, 1.997, v + d * 0.037, 0.026, 3.93, 0.039, 0xffedca, glow)
     }
-    b.block(4.681, 3.704, m, 3.584, 0.916, width + 0.033, cream)
+    b.block(4.681, 3.704, m, 3.584, 0.916, width + 0.033, 0xffffff, champagneLimestone)
     b.block(6.394, 3.136, m, 0.182, 0.719, width + 0.072, charcoal, steel)
     b.stamp(passage(ref), 6.491, 3.147, m, width - 0.08, 0.684, side)
     b.stamp(eastGuide, 6.294, 3.107, m, width - 0.315, 0.473, -side)
@@ -164,7 +171,7 @@ function links(b: Shop) {
     tactile(b, 6.442, m, 9.036, m, 0.041)
     for (const x of [9.031, i ? -0.859 : 0.012]) {
       const y = x > casualEdge ? 0.041 : 0
-      b.block(x, y + 0.041, m, 0.554, 0.021, 0.555, 0xeeaf39)
+      b.block(x, y + 0.041, m, 0.554, 0.021, 0.555, 0xeeaf39, tactilePbr)
       for (let j = -3; j <= 3; j++)
         for (let l = -3; l <= 3; l++) b.round(x + j * 0.075, y + 0.055, m + l * 0.075, 0.041, 0.014, 0xffd74b)
     }
@@ -179,27 +186,27 @@ function links(b: Shop) {
   ])
     tactile(b, u, v, u, z)
   // Close the returns around the D-33 turn and the recessed shops.
-  b.block(2.485, 2.048, 9.397, 2.41, 4.104, 0.072, cream)
-  b.block(1.152, 2.049, 13.19, 4.942, 4.116, 0.144, cream)
-  b.block(-1.359, 2.054, 11.283, 0.116, 4.108, 3.799, cream)
-  b.block(1.17, 0.116, 13.114, 4.895, 0.233, 0.073, pewter)
-  b.block(-1.294, 0.116, 11.27, 0.052, 0.233, 3.744, pewter)
-  b.block(0.077, 3.783, 11.286, 6.009, 0.145, 3.608, cream)
+  b.block(2.485, 2.048, 9.397, 2.41, 4.104, 0.072, 0xffffff, travertine)
+  b.block(1.152, 2.049, 13.19, 4.942, 4.116, 0.144, 0xffffff, travertine)
+  b.block(-1.359, 2.054, 11.283, 0.116, 4.108, 3.799, 0xffffff, travertine)
+  b.block(1.17, 0.116, 13.114, 4.895, 0.233, 0.073, 0x9b968e, flamedGranite)
+  b.block(-1.294, 0.116, 11.27, 0.052, 0.233, 3.744, 0x9b968e, flamedGranite)
+  b.block(0.077, 3.783, 11.286, 6.009, 0.145, 3.608, 0xf2ece0, plaster)
   b.block(1.146, 3.683, 11.289, 4.697, 0.083, 0.119, bright, glow)
   for (const [a, c] of [
     [30.519, 46.395],
     [50.797, 67.146],
   ]) {
-    b.block(back + 0.023, 2.111, (a + c) / 2, 0.073, 4.228, c - a, 0xe7ded4)
-    b.block(back - 0.018, 0.161, (a + c) / 2, 0.044, 0.304, c - a, 0x8b8177)
+    b.block(back + 0.023, 2.111, (a + c) / 2, 0.073, 4.228, c - a, 0xffffff, champagneLimestone)
+    b.block(back - 0.018, 0.161, (a + c) / 2, 0.044, 0.304, c - a, 0xffffff, brushedBronze)
     b.block(back - 0.015, 3.234, (a + c) / 2, 0.037, 0.041, c - a, 0xffefd4, glow)
-    for (let z = a; z < c; z += 1.392) b.block(back - 0.023, 1.758, z, 0.027, 2.969, 0.013, 0xa69a8e)
+    for (let z = a; z < c; z += 1.392) b.block(back - 0.023, 1.758, z, 0.027, 2.969, 0.013, 0xffffff, brushedBronze)
   }
   for (const [v, s] of [
     [30.558, 1],
     [67.13, -1],
   ]) {
-    b.block(0.612, 2.136, v, 6.04, 4.255, 0.082, cream)
+    b.block(0.612, 2.136, v, 6.04, 4.255, 0.082, 0xffffff, travertine)
     b.stamp(backplate, 0.53, 2.975, v + s * 0.05, 1.744, 0.489, s > 0 ? 0 : pi)
   }
   for (const [x, z, w, d] of [
@@ -208,24 +215,53 @@ function links(b: Shop) {
     [1.918, 32.27, 3.39, 3.301],
     [1.855, 65.244, 3.53, 3.593],
   ]) {
-    b.block(x, 3.993, z, w, 0.181, d, 0xe6dece)
+    b.block(x, 3.993, z, w, 0.181, d, 0xf1eadc, plaster)
   }
   for (let i = 0; i < 14; i++) {
     const z = 31.782 + i * 2.622
-    b.block(-1.002, 3.854, z, 1.607, 0.046, 0.222, 0x77716a)
+    b.block(-1.002, 3.854, z, 1.607, 0.046, 0.222, 0x77716a, paintedSteel)
     b.block(-1.002, 3.816, z, 1.496, 0.041, 0.154, bright, glow)
   }
   for (const z of [32, 44.37, 48.61, 52.817, 65.801]) downlight(b, 1.836, 3.884, z)
+  // Seal D-33, D-39, D-41 B1→1F stairwells cleanly up to 0.00 in diamond local coordinates
+  for (const r of diamorExits) {
+    const [lx0, lz0] = diamondPoint(r.from.x, r.from.z)
+    const [lx1, lz1] = diamondPoint(r.to.x, r.to.z)
+    const lyaw = Math.atan2(lx1 - lx0, lz1 - lz0)
+    addWellCollar(b, {
+      x0: -(r.w + 0.1),
+      x1: r.w + 0.1,
+      z0: -0.72,
+      z1: r.length + 0.32,
+      yLo: 4.06,
+      yHi: 5.995,
+      outset: 0.02,
+      thickness: 0.16,
+      wallColor: 0xffffff,
+      trimColor: 0xffffff,
+      wallMaterial: travertine,
+      trimMaterial: brushedBronze,
+      origin: { x: lx0, z: lz0, yaw: lyaw },
+    })
+    const spanW = 2 * (r.w + 0.13)
+    const [nx, nz] = localPoint(lx0, lz0, lyaw, 0, -0.4)
+    b.block(nx, 5.955, nz, spanW, 0.05, 0.68, 0xf2ece0, plaster, lyaw)
+    const [sx, sz] = localPoint(lx0, lz0, lyaw, 0, r.length + 0.2)
+    b.block(sx, 5.955, sz, spanW, 0.05, 0.28, 0xf2ece0, plaster, lyaw)
+  }
   services(b)
 }
 
 function arcade(b: Shop) {
   const { mat, shrubbery } = greeneryKit(b.parent)
+  const plaster = archPlasterMat()
+  const { brushedBronze, champagneLimestone, travertine } = oscRetailPbr()
+  const { honedMarble } = jrPbr()
   for (const { x, z } of casualPiers) {
     b.round(x, 1.872, z, 1.025, 3.743, 0xffffff, alabaster)
     b.round(x, 0.107, z, 1.13, 0.197, 0x977345, steel)
     b.round(x, 0.226, z, 1.106, 0.042, 0xebd69e, steel)
-    b.round(x, 3.594, z, 1.102, 0.144, 0xe7d8c3)
+    b.round(x, 3.594, z, 1.102, 0.144, 0xf3e8d6, alabaster)
     b.round(x, 3.711, z, 1.195, 0.124, 0xb29967, steel)
     b.round(x, 3.806, z, 1.263, 0.073, bright, glow)
     contact(b, x, 0.015, z, 2.153, 2.153)
@@ -234,9 +270,10 @@ function arcade(b: Shop) {
     pitch = 3.65
   for (let j = 0; j < 21; j++) {
     const z = start + (j + 0.5) * pitch
-    b.block(8.649, 4.074, z, 4.376, 0.184, pitch - 0.012, 0xe4decc)
+    b.block(8.649, 4.074, z, 4.376, 0.184, pitch - 0.012, 0xf3ece0, plaster)
     b.block(8.73, 3.969, z, 3.19, 0.042, 0.138, bright, glow)
-    b.block(10.312, 3.929, z, 0.16, 0.242, pitch, 0xece6df)
+    b.block(10.312, 3.929, z, 0.16, 0.242, pitch, 0xffffff, travertine)
+    b.block(10.22, 3.84, z, 0.04, 0.036, pitch - 0.04, 0xffecc6, glow)
     for (const x of [6.836, 10.543]) downlight(b, x, 3.976, z + 0.989, 0.163)
     for (let k = -6; k < 6; k++) {
       const y = (m: number) => 4.164 - 0.359 * (m / 6) ** 2
@@ -249,8 +286,8 @@ function arcade(b: Shop) {
         0.359 / Math.cos(roll),
         0.104,
         pitch,
-        0xe7dfcc,
-        solid,
+        0xf3ece0,
+        plaster,
         0,
         0,
         roll,
@@ -288,13 +325,13 @@ function arcade(b: Shop) {
     panel = (60.239 - 13.523) / bays
   for (let i = 0; i < bays; i++) {
     const z = 13.523 + (i + 0.5) * panel
-    // The east side is a blind wall, not a duplicate of the clothing stores.
-    b.block(14.737, 2.011, z, 0.071, 4.03, panel - 0.012, 0xe4c5b9)
+    // The east side is a blind wall clad in warm Sienna Italian marble & travertine, not duplicate stores.
+    b.block(14.737, 2.011, z, 0.071, 4.03, panel - 0.012, 0xf8e2d2, honedMarble)
     for (const y of [0.173, 0.839, 1.735, 2.629]) {
-      b.block(14.689, y, z, 0.036, y < 0.2 ? 0.234 : 0.014, panel, 0xa98e78)
+      b.block(14.689, y, z, 0.036, y < 0.2 ? 0.234 : 0.014, panel, 0xffffff, brushedBronze)
     }
-    b.block(14.684, 1.871, z - panel / 2, 0.01, 3.423, 0.026, 0x937a69)
-    b.block(14.56, 2.684, z, 0.385, 0.277, 2.817, 0x987c67)
+    b.block(14.684, 1.871, z - panel / 2, 0.01, 3.423, 0.026, 0xffffff, brushedBronze)
+    b.block(14.56, 2.684, z, 0.385, 0.277, 2.817, 0xffffff, travertine)
     b.block(14.357, 2.494, z, 0.066, 0.028, 2.814, bright, glow)
     for (let i = 0; i < 7; i++)
       b.block(
@@ -314,7 +351,7 @@ function arcade(b: Shop) {
     for (let i = 0; i < 9; i++)
       b.block(14.36, 3.526, z + i * 0.071 - 0.298, 0.03, 0.286, 0.031, 0x82776a, steel)
   }
-  b.block(8.672, 0.022, 35.01, 4.384, 0.026, 75.31, 0xd5c5a6)
+  b.block(8.672, 0.022, 35.01, 4.384, 0.026, 75.31, 0xffffff, champagneLimestone)
   for (let j = 0; j < 105; j++) {
     for (let k = 0; k < 3; k++)
       b.block(

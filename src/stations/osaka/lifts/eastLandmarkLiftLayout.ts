@@ -18,31 +18,31 @@ export type EastLandmarkLift = LiftBank & {
   readonly shaft: NonNullable<LiftBank['shaft']>
 }
 
-// Per-floor structural shaft & portal heights strictly below each building's
-// ceiling underside (3F/4F clear height is 2.32 m; all other floors >= 3.12 m).
+// Per-floor structural shaft & portal heights flush with each building's
+// ceiling underside (zero floating ceiling gap; interlayer collars seal above).
 export function hepFiveLiftShaftHeight(y: number): number {
-  if (y === 0 || y === 6) return 4.92
-  if (y === 12 || y === 15) return 2.28
-  if (y === 18 || y === 22) return 3.04
-  if (y === 26) return 4.6
-  return 3.04
-}
-
-export function hepNavioLiftShaftHeight(y: number): number {
-  if (y === -6) return 4.06
-  if (y === 0 || y === 6) return 4.92
-  if (y === 12 || y === 15) return 2.28
-  if (y === 18) return 3.12
+  if (y === 0 || y === 6) return 5.08
+  if (y === 12 || y === 15) return 2.32
+  if (y === 18 || y === 22) return 3.12
+  if (y === 26) return 4.8
   return 3.12
 }
 
+export function hepNavioLiftShaftHeight(y: number): number {
+  if (y === -6) return 4.18
+  if (y === 0 || y === 6) return 5.08
+  if (y === 12 || y === 15) return 2.32
+  if (y === 18) return 3.2
+  return 3.2
+}
+
 export function nuChayamachiLiftShaftHeight(y: number): number {
-  if (y === -6) return 4.06
-  if (y === 0 || y === 6) return 4.92
-  if (y === 12 || y === 15) return 2.28
-  if (y === 18) return 3.04
-  if (y === 22) return 3.5
-  return 3.04
+  if (y === -6) return 4.18
+  if (y === 0 || y === 6) return 5.08
+  if (y === 12 || y === 15) return 2.32
+  if (y === 18) return 3.12
+  if (y === 22) return 3.8
+  return 3.12
 }
 
 // 1. HEP FIVE Twin West External Red-Hooded See-Through Glass Lifts (1F–7F):

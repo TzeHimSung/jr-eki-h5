@@ -1,6 +1,7 @@
 import type * as T from 'three'
-import { Batch, glow, label, solid, steel } from '../../../core/art.ts'
+import { Batch, glow, label, steel } from '../../../core/art.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import { glaze } from '../districts/interiors/interiorArt.ts'
 import { tactile } from '../districts/underground/metroTactile.ts'
 import { drawPictogram, signMaterial, type Ink } from '../signage/index.ts'
@@ -48,10 +49,10 @@ function entranceGuide(b: Batch) {
   tactile(b, u, v, mapX + 0.19, v)
   tactile(b, mapX, v - 0.19, mapX, stop + 0.19)
   for (const z of [v, stop]) {
-    b.block(mapX, 0.022, z, 0.38, 0.018, 0.38, 0xf1f432, jrPbr().tactilePbr)
+    b.block(mapX, 0.022, z, 0.38, 0.018, 0.38, 0xffffff, jrPbr().tactilePbr)
     for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) {
       const x = mapX + i * 0.068, pz = z + j * 0.068
-      b.pipe(x, 0.031, pz, x, 0.043, pz, 0.033, 0xffff58, jrPbr().tactilePbr)
+      b.pipe(x, 0.031, pz, x, 0.043, pz, 0.033, 0xffffff, jrPbr().tactilePbr)
     }
   }
   const map = signMaterial('umekita-care-guide', 0.8, 0.76, (c, w, h) => {
@@ -136,10 +137,10 @@ function wayfinding(b: Batch, signs: Signs) {
     b.block(x, 2.32, z + 0.056, 1.58, 0.1, 0.058, black, steel)
     b.block(x, 2.32, z + 0.089, 0.25, 0.023, 0.012, 0xffffff, signs.care.accessible.lights[i])
     b.wall(x, 1.4, z + 0.07, 0.84, 1.18, 0, accessible)
-    for (let i = 0; i < 8; i++) b.block(x, 0.19 + i * 0.035, z + 0.066, 0.76, 0.014, 0.012, 0x1c493a)
+    for (let i = 0; i < 8; i++) b.block(x, 0.19 + i * 0.035, z + 0.066, 0.76, 0.014, 0.012, 0x1c493a, jrPbr().paintedSteel)
     b.block(x - 0.95, 1.01, z + 0.033, 0.19, 0.42, 0.064, trim, steel)
     for (const side of [-1, 1]) b.block(x - 0.95, 1.01 + side * 0.08, z + 0.071, 0.1, 0.09, 0.02,
-      side > 0 ? 0x478462 : 0x515757)
+      side > 0 ? 0x478462 : 0x515757, jrPbr().paintedSteel)
   }
 }
 
@@ -151,7 +152,7 @@ function cubicles(b: Batch, signs: Signs) {
     const pitch = (end - start) / count, x = rear.x1
     for (let i = 0; i < count; i++) {
       const z = start + (i + 0.5) * pitch
-      b.block(x + 0.014, 1.18, z, 0.024, 2.34, 0.96, black)
+      b.block(x + 0.014, 1.18, z, 0.024, 2.34, 0.96, black, jrPbr().paintedSteel)
       b.block(x + 0.032, 1.15, z, 0.024, 2.19, 0.89, 0xf3f0e7, glaze)
       b.block(x + 0.064, 1, z + 0.342, 0.063, 0.23, 0.048, trim, steel)
       for (const y of [0.25, 1.98]) b.block(x + 0.044, y, z - 0.44, 0.03, 0.08, 0.034, trim, steel)
@@ -166,11 +167,11 @@ export function drawUmekitaCare(b: Batch, signs: Signs) {
     const { x0, x1, z0, z1 } = wall
     const x = (x0 + x1) / 2, z = (z0 + z1) / 2
     const dark = wall === rear || wall === north || wall === divider
-    b.block(x, h / 2, z, x1 - x0, h, z1 - z0, dark ? 0x55585b : 0xe7dfd1)
+    b.block(x, h / 2, z, x1 - x0, h, z1 - z0, dark ? 0x989ca0 : 0xf6f0e4, dark ? jrPbr().flamedGranite : jrPbr().honedMarble)
     b.block(x, 0.064, z, x1 - x0 + 0.012, 0.115, z1 - z0 + 0.012, 0x88847b, steel)
   }
   b.block(cx, 0.005, cz, width, 0.01, depth, 0x948f88, glaze)
-  b.block(cx, (h + 4.28) / 2, cz, width, 4.28 - h, depth, 0xeeeae1)
+  b.block(cx, (h + 4.28) / 2, cz, width, 4.28 - h, depth, 0xeeeae1, archPlasterMat())
   portal(b, signs)
   const detail = new Batch(b.parent)
   entranceGuide(detail)
@@ -179,10 +180,10 @@ export function drawUmekitaCare(b: Batch, signs: Signs) {
   drawCareBasins(detail, umekitaBasins, glaze, h)
   drawCareUrinals(detail, umekitaUrinals, umekitaUrinals.count, glaze, h)
   for (let x = x0 + 0.6; x < x1; x += 0.6)
-    detail.block(x, 0.011, cz, 0.005, 0.003, depth, 0x736f6b, solid)
+    detail.block(x, 0.011, cz, 0.005, 0.003, depth, 0x736f6b, jrPbr().paintedSteel)
   for (let z = z0 + 0.6; z < z1; z += 0.6) {
-    detail.block(cx, 0.012, z, width, 0.003, 0.005, 0x736f6b)
-    detail.block(cx, h - 0.003, z, width - 0.02, 0.01, 0.012, 0x6a665e)
+    detail.block(cx, 0.012, z, width, 0.003, 0.005, 0x736f6b, jrPbr().paintedSteel)
+    detail.block(cx, h - 0.003, z, width - 0.02, 0.01, 0.012, 0x6a665e, steel)
   }
   for (const z of [-21.5, -19.6, -17.8, -14.2, -12.4, -10.6]) {
     for (let x = -53.8; x < x1; x += 1.83) {

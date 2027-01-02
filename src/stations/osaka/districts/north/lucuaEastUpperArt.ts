@@ -3,6 +3,8 @@ import { Batch, canvas, glow, label, onResetArt, random, steel, warm } from '../
 import { releaseDrawingSurface } from '../../../../core/canvas.ts'
 import { rampPoint, type Pos } from '../../../../core/world.ts'
 import { drawArrow, type Ink } from '../../signage/index.ts'
+import { addWellCollar } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import {
   drawOscFascia,
   OSC_PALETTE,
@@ -675,13 +677,7 @@ function buildUpperEscalatorWell(
   if (!ramp) return
 
   const angle = Math.atan2(ramp.dx, ramp.dz)
-  const t = 0.12
-  const yLo = lowerCeilY - 0.02
-  const yHi = upperFloorY - 0.02
-  const apronH = Math.max(0.18, yHi - yLo)
-  const yMid = (yLo + yHi) / 2
-  const spanU = ramp.length + t * 2
-  const spanV = ramp.w * 2 + t * 2
+  const well = upperEscalatorWellBox(e, 0)
 
   const place = (
     target: Batch,
@@ -698,14 +694,19 @@ function buildUpperEscalatorWell(
     target.block(p.x, y, p.z, wV, hY, dU, col, mat, angle)
   }
 
-  // Opaque champagne-limestone well collar sealing plenum cleanly between lower ceiling & upper slab
+  // Full dynamic champagne-limestone well collar sealing plenum cleanly between lowerCeilY & upperFloorY
+  addWellCollar(lowerBatch, {
+    ...well,
+    yLo: lowerCeilY - 0.02,
+    yHi: upperFloorY - 0.005,
+    thickness: 0.11,
+    wallColor: 0xf2ece1,
+    wallMaterial: pbr.champagneLimestone,
+    trimColor: 0x9f815c,
+    trimMaterial: pbr.brushedBronze,
+  })
   for (const s of [-1, 1]) {
-    place(lowerBatch, ramp.length / 2, yMid, s * (ramp.w + t / 2), t, apronH, spanU, 0xf2ece1, pbr.champagneLimestone)
-    place(lowerBatch, ramp.length / 2, yLo + 0.025, s * (ramp.w + t + 0.07), 0.16, 0.05, spanU + 0.24, 0xffffff, pbr.brushedBronze)
-    place(lowerBatch, ramp.length / 2, yLo + 0.09, s * (ramp.w - 0.01), 0.025, 0.035, ramp.length - 0.3, warm, glow)
-  }
-  for (const u of [-t / 2, ramp.length + t / 2]) {
-    place(lowerBatch, u, yMid, 0, spanV, apronH, t, 0xf2ece1, pbr.champagneLimestone)
+    place(lowerBatch, ramp.length / 2, lowerCeilY + 0.06, s * (ramp.w + 0.015), 0.025, 0.03, ramp.length - 0.3, warm, glow)
   }
 
   // Upper floor sleek glass balustrade guard (sides ±(w+0.06) and back end u=-0.06; top exit u=len open!)
@@ -713,7 +714,7 @@ function buildUpperEscalatorWell(
   for (const s of [-1, 1]) {
     const v = s * (ramp.w + 0.06)
     place(upperBatch, ramp.length / 2, upperFloorY + 0.1, v, 0.11, 0.16, ramp.length + 0.14, 0xffffff, pbr.brushedAluminum)
-    place(upperBatch, ramp.length / 2, upperFloorY + 0.58, v, 0.036, 0.78, ramp.length - 0.08, 0xb8d6e0, pbr.clearGlass)
+    place(upperBatch, ramp.length / 2, upperFloorY + 0.58, v, 0.036, 0.78, ramp.length - 0.08, ARCH_GLASS_COLOR, pbr.clearGlass)
     place(upperBatch, ramp.length / 2, upperFloorY + guardH, v, 0.082, 0.055, ramp.length + 0.16, 0xffffff, pbr.brushedBronze)
     const posts = Math.max(4, Math.round(ramp.length / 1.8))
     for (let i = 0; i <= posts; i++) {
@@ -721,7 +722,7 @@ function buildUpperEscalatorWell(
     }
   }
   place(upperBatch, -0.06, upperFloorY + 0.1, 0, ramp.w * 2 + 0.24, 0.16, 0.11, 0xffffff, pbr.brushedAluminum)
-  place(upperBatch, -0.06, upperFloorY + 0.58, 0, ramp.w * 2 + 0.1, 0.78, 0.036, 0xb8d6e0, pbr.clearGlass)
+  place(upperBatch, -0.06, upperFloorY + 0.58, 0, ramp.w * 2 + 0.1, 0.78, 0.036, ARCH_GLASS_COLOR, pbr.clearGlass)
   place(upperBatch, -0.06, upperFloorY + guardH, 0, ramp.w * 2 + 0.26, 0.055, 0.082, 0xffffff, pbr.brushedBronze)
 
   // High-visibility yellow safety comb approach strips (strictly proud of y + 0.013 floor inlay!)
@@ -991,7 +992,7 @@ function buildUpperStandardShop(
         isZ ? vw : 0.02,
         winH,
         isZ ? 0.02 : vw,
-        0xb4d0da,
+        ARCH_GLASS_COLOR,
         pbr.clearGlass,
       )
 

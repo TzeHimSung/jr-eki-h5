@@ -1,6 +1,8 @@
 import * as T from 'three'
 import { Batch, canvas, contact, glow, random, solid, steel, warm } from '../../../../core/art.ts'
 import { umedaFaceMaterial } from '../../signage/index.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import { greeneryKit } from '../umekita/parkFlora.ts'
 import { planter } from '../interiors/planter.ts'
 import {
@@ -115,18 +117,19 @@ function gravel() {
       }
     }
   })
-  const m = new T.MeshStandardMaterial({ map, roughness: 0.95, emissive: 0x262421 })
+  const m = new T.MeshStandardMaterial({ map, roughness: 0.95, emissive: 0x262421, emissiveIntensity: 0.16 })
   return m
 }
 
 function stoneLantern(b: Batch, x: number, y: number, z: number, size: number) {
+  const { flamedGranite } = jrPbr()
   const column = (
     d: number,
     h: number,
     elevation: number,
     c: number,
     g: T.BufferGeometry = drum,
-    m: T.Material = solid,
+    m: T.Material = flamedGranite,
   ) => {
     b.block(x, y + elevation * size, z, d * size, h * size, d * size, c, m, 0.23, 0, 0, g)
   }
@@ -144,6 +147,7 @@ function stoneLantern(b: Batch, x: number, y: number, z: number, size: number) {
       0.432 * size,
       0.072 * size,
       granite,
+      flamedGranite,
     )
   }
   column(0.985, 0.239, 1.277, granite, lanternTop)
@@ -151,6 +155,7 @@ function stoneLantern(b: Batch, x: number, y: number, z: number, size: number) {
 }
 
 function fountain(g: T.Group, b: Batch, x: number, z: number) {
+  const { flamedGranite, architecturalWood } = jrPbr()
   const basin = new T.LatheGeometry(
     [
       [0.194, 0],
@@ -163,12 +168,12 @@ function fountain(g: T.Group, b: Batch, x: number, z: number) {
     ].map(([r, h]) => new T.Vector2(r, h)),
     18,
   )
-  b.block(x, 0.219, z, 1, 1, 1, 0x968f82, solid, 0, 0, 0, basin)
+  b.block(x, 0.219, z, 1, 1, 1, 0x968f82, flamedGranite, 0, 0, 0, basin)
   b.block(x, 0.593, z, 0.618, 0.046, 0.618, 0x234647, water, 0, 0, 0, drum)
-  b.pipe(x, 0.287, z - 0.842, x, 1.191, z - 0.842, 0.083, 0x998558)
-  b.pipe(x, 1.151, z - 0.979, x, 0.963, z - 0.048, 0.116, 0xbb9c59)
-  b.pipe(x, 1.102, z - 0.733, x, 1.097, z - 0.681, 0.13, 0x6d6035)
-  b.pipe(x, 0.989, z - 0.186, x, 0.981, z - 0.158, 0.122, 0x786a33)
+  b.pipe(x, 0.287, z - 0.842, x, 1.191, z - 0.842, 0.083, 0x998558, architecturalWood)
+  b.pipe(x, 1.151, z - 0.979, x, 0.963, z - 0.048, 0.116, 0xbb9c59, architecturalWood)
+  b.pipe(x, 1.102, z - 0.733, x, 1.097, z - 0.681, 0.13, 0x6d6035, architecturalWood)
+  b.pipe(x, 0.989, z - 0.186, x, 0.981, z - 0.158, 0.122, 0x786a33, architecturalWood)
   b.pipe(x, 0.615, z - 0.048, x, 0.943, z - 0.048, 0.017, 0xc2e2d8, stream)
   const rings = Array.from({ length: 3 }, () => {
     const r = new T.Mesh(new T.TorusGeometry(0.29, 0.007, 5, 34), stream)
@@ -197,14 +202,15 @@ export function yawaragiGarden(g: T.Group) {
     }),
     roughness: 0.91,
   })
-  b.block(x, 0.107, z, w, 0.207, d, 0xb7ac9a)
+  const { flamedGranite, architecturalWood } = jrPbr()
+  b.block(x, 0.107, z, w, 0.207, d, 0xb7ac9a, flamedGranite)
   b.block(x, 0.224, z, w - 0.227, 0.051, d - 0.196, 0xfdfcf7, gravel())
   for (let i = 0; i < 29; i++) {
     const u = x + ((i - 14) * w) / 29
-    b.block(u, 0.15, z + d / 2 - 0.105, w / 29 - 0.018, 0.296, 0.214, 0xb5ab96)
-    if (i % 2 === 0) b.block(u, 0.438, z + d / 2 - 0.24, 0.122, 0.421, 0.121, 0xd0cec0)
+    b.block(u, 0.15, z + d / 2 - 0.105, w / 29 - 0.018, 0.296, 0.214, 0xb5ab96, flamedGranite)
+    if (i % 2 === 0) b.block(u, 0.438, z + d / 2 - 0.24, 0.122, 0.421, 0.121, 0xd0cec0, flamedGranite)
   }
-  b.pipe(x - w * 0.478, 0.594, z + d / 2 - 0.24, x + w * 0.478, 0.594, z + d / 2 - 0.24, 0.069, 0xd1b57c)
+  b.pipe(x - w * 0.478, 0.594, z + d / 2 - 0.24, x + w * 0.478, 0.594, z + d / 2 - 0.24, 0.069, 0xd1b57c, architecturalWood)
   for (let i = 0; i < 6; i++) {
     const u = x + (i - 2.5) * 5.48,
       v = z + ((i % 2) - 0.5) * 1.167
@@ -246,7 +252,7 @@ export function yawaragiGarden(g: T.Group) {
         0.43 + rng() * 0.71,
         0.46 + rng() * 0.35,
         0x8a8079,
-        solid,
+        flamedGranite,
         rng() * 6,
         0.211,
         0.109,
@@ -272,14 +278,14 @@ export function yawaragiGarden(g: T.Group) {
     b.block(lx, baseY + 0.08 + lh / 2, lz, 0.16, lh - 0.06, 0.16, idx % 2 ? 0xffd584 : 0xffe7ab, glow, 0, 0, 0, drum)
     for (let k = 0; k < 4; k++) {
       const a = (k * pi) / 2 + pi / 4
-      b.block(lx + Math.cos(a) * 0.105, baseY + 0.08 + lh / 2, lz + Math.sin(a) * 0.105, 0.028, lh, 0.028, 0x5d432e)
+      b.block(lx + Math.cos(a) * 0.105, baseY + 0.08 + lh / 2, lz + Math.sin(a) * 0.105, 0.028, lh, 0.028, 0x5d432e, architecturalWood)
     }
     b.block(lx, baseY + 0.09 + lh, lz, 0.26, 0.045, 0.26, 0x5c4c3a, steel, 0, 0, 0, drum)
   }
   const tick = fountain(g, b, 2.85, -110.89)
   for (const u of [-9.12, 0.15, 10.36, 19.63]) {
-    b.block(u, 0.217, -109.48, 2.691, 0.432, 0.68, granite)
-    for (let k = 0; k < 8; k++) b.block(u, 0.458, -109.774 + 0.084 * k, 2.692, 0.061, 0.074, teak)
+    b.block(u, 0.217, -109.48, 2.691, 0.432, 0.68, granite, flamedGranite)
+    for (let k = 0; k < 8; k++) b.block(u, 0.458, -109.774 + 0.084 * k, 2.692, 0.061, 0.074, teak, architecturalWood)
     b.block(u, 0.102, -109.132, 2.56, 0.031, 0.042, warm, glow)
   }
   b.finish(129)
@@ -318,14 +324,15 @@ function turf(b: Batch) {
     }
   })
   map.wrapS = map.wrapT = T.RepeatWrapping
-  const grass = new T.MeshStandardMaterial({ map, roughness: 0.94, emissive: 0x1c1810 })
+  const grass = new T.MeshStandardMaterial({ map, roughness: 0.94, emissive: 0x1c1810, emissiveIntensity: 0.18 })
   b.block(0, 0.019, 0, 1, 1, 1, 0xffffff, grass, 0, -pi / 2, 0, geo)
 }
 
 function pergola(b: Batch, x: number, z: number) {
+  const { architecturalWood } = jrPbr()
   const tint = 0x925236
-  b.block(x, 0.178, z, 7.68, 0.316, 2.77, 0x48352b)
-  for (let j = 0; j < 16; j++) b.block(x, 0.341, z + (j - 7.5) * 0.171, 7.683, 0.065, 0.161, 0xb6784f)
+  b.block(x, 0.178, z, 7.68, 0.316, 2.77, 0x48352b, architecturalWood)
+  for (let j = 0; j < 16; j++) b.block(x, 0.341, z + (j - 7.5) * 0.171, 7.683, 0.065, 0.161, 0xb6784f, architecturalWood)
   for (const side of [-1, 1]) {
     b.block(x, 0.148, z + side * 1.393, 7.62, 0.054, 0.052, warm, glow)
     for (const d of [-1, 1]) {
@@ -333,10 +340,10 @@ function pergola(b: Batch, x: number, z: number) {
       b.block(x + 3.521 * d, 1.67, z + side * 0.981, 0.188, 0.214, 0.193, aluminum, steel)
     }
   }
-  b.block(x, 3.307, z, 7.598, 0.234, 2.738, tint)
+  b.block(x, 3.307, z, 7.598, 0.234, 2.738, tint, architecturalWood)
   for (let j = 0; j < 31; j++) {
-    b.block(x + (j - 15) * 0.239, 3.474, z, 0.168, 0.147, 2.722, 0xa06441)
-    b.block(x + (j - 15) * 0.239, 3.168, z, 0.172, 0.106, 2.718, walnut)
+    b.block(x + (j - 15) * 0.239, 3.474, z, 0.168, 0.147, 2.722, 0xa06441, architecturalWood)
+    b.block(x + (j - 15) * 0.239, 3.168, z, 0.172, 0.106, 2.718, walnut, architecturalWood)
   }
   for (const u of [-2.4, 0, 2.4]) {
     b.block(x + u, 3.115, z, 0.261, 0.064, 0.263, warm, glow)
@@ -351,19 +358,20 @@ function pergola(b: Batch, x: number, z: number) {
     }
   }
   for (const d of [-1, 1]) {
-    b.block(x + d * 1.727, 0.59, z, 3.392, 0.446, 0.895, 0x764733)
-    for (let j = -4; j < 5; j++) b.block(x + d * 1.727, 0.836, z + j * 0.095, 3.39, 0.059, 0.088, teak)
+    b.block(x + d * 1.727, 0.59, z, 3.392, 0.446, 0.895, 0x764733, architecturalWood)
+    for (let j = -4; j < 5; j++) b.block(x + d * 1.727, 0.836, z + j * 0.095, 3.39, 0.059, 0.088, teak, architecturalWood)
   }
   contact(b, x, 0.016, z, 8.23, 4.1)
 }
 
 function windVane(g: T.Group, b: Batch) {
+  const { flamedGranite } = jrPbr()
   const { x, z, w, d } = windPool
-  b.block(x, 0.083, z, w, 0.15, d, 0x2b312b)
+  b.block(x, 0.083, z, w, 0.15, d, 0x2b312b, flamedGranite)
   b.block(x, 0.178, z, w - 0.278, 0.064, d - 0.286, 0x28505d, water)
   for (const s of [-1, 1]) {
-    b.block(x, 0.204, z + s * (d * 0.5 - 0.069), w, 0.247, 0.139, 0x8a8375)
-    b.block(x + s * (w * 0.5 - 0.069), 0.202, z, 0.139, 0.246, d, 0x8a8375)
+    b.block(x, 0.204, z + s * (d * 0.5 - 0.069), w, 0.247, 0.139, 0x8a8375, flamedGranite)
+    b.block(x + s * (w * 0.5 - 0.069), 0.202, z, 0.139, 0.246, d, 0x8a8375, flamedGranite)
     b.block(x, 0.212, z + s * (d * 0.5 - 0.173), w - 0.24, 0.019, 0.032, 0xd9f1fd, glow)
   }
   const base = new T.LatheGeometry(
@@ -378,7 +386,7 @@ function windVane(g: T.Group, b: Batch) {
     ].map((q) => new T.Vector2(...q)),
     32,
   )
-  const basalt = new T.MeshStandardMaterial({ roughness: 0.63, metalness: 0.17, emissive: 0x353637 })
+  const basalt = new T.MeshStandardMaterial({ roughness: 0.63, metalness: 0.17, emissive: 0x353637, emissiveIntensity: 0.18 })
   b.block(x, 0.195, z, 1, 1, 1, 0x8b8b87, basalt, 0, 0, 0, base)
   b.block(x, 3.675, z, 0.167, 0.398, 0.166, aluminum, steel, 0, 0, 0, drum)
   const vane = new T.Group(),
@@ -399,9 +407,11 @@ function windVane(g: T.Group, b: Batch) {
 }
 
 function farmGate(b: Batch) {
+  const { architecturalWood, flamedGranite } = jrPbr()
+  const plaster = archPlasterMat()
   const x = -86.14,
     z = -103.01
-  b.block(x, 3.269, z, 0.344, 0.928, 5.26, walnut)
+  b.block(x, 3.269, z, 0.344, 0.928, 5.26, walnut, architecturalWood)
   b.wall(
     x + 0.179,
     3.295,
@@ -415,17 +425,17 @@ function farmGate(b: Batch) {
   // behind a barrier, not a route marker leading through a closed door.
   for (let i = 0; i < 36; i++) {
     const u = x - (i + 0.5) * 0.312
-    b.block(u, 0.158 * i + 0.068, z, 0.316, 0.173, 5.12, 0xc3baaa)
+    b.block(u, 0.158 * i + 0.068, z, 0.316, 0.173, 5.12, 0xc3baaa, flamedGranite)
     b.block(u + 0.117, 0.158 * i + 0.147, z, 0.051, 0.031, 5.06, 0x716557, steel)
   }
   for (const d of [-1, 1]) {
-    b.block(x - 5.66, 4.893, z + 2.601 * d, 11.42, 9.82, 0.14, 0xb7b8b4)
+    b.block(x - 5.66, 4.893, z + 2.601 * d, 11.42, 9.82, 0.14, 0xb7b8b4, plaster)
     b.pipe(x, 1.174, z + 2.371 * d, x - 11.22, 6.845, z + 2.371 * d, 0.063, aluminum, steel)
-    b.block(x, 1.864, z + 2.455 * d, 0.203, 3.748, 0.319, walnut)
+    b.block(x, 1.864, z + 2.455 * d, 0.203, 3.748, 0.319, walnut, architecturalWood)
     b.block(x, 0.62, z + 1.181 * d, 0.087, 1.211, 0.092, aluminum, steel)
   }
-  b.block(x - 11.325, 5.092, z, 0.26, 10.18, 5.241, 0x8d928a)
-  b.pipe(x, 1.18, z - 2.41, x, 1.18, z + 2.41, 0.046, 0x77503a)
+  b.block(x - 11.325, 5.092, z, 0.26, 10.18, 5.241, 0x8d928a, plaster)
+  b.pipe(x, 1.18, z - 2.41, x, 1.18, z + 2.41, 0.046, 0x77503a, architecturalWood)
   b.wall(
     x + 0.059,
     1.054,
@@ -440,13 +450,15 @@ function farmGate(b: Batch) {
 export function windPlaza(g: T.Group) {
   const b = new Batch(g),
     plants = greeneryKit(g)
+  const { architecturalWood } = jrPbr()
+  const plaster = archPlasterMat()
   turf(b)
   deckLights(b)
   for (const [x, z] of terraceSeats) pergola(b, x, z)
   for (const [i, [x, z]] of deckPlanters.entries()) {
     planter(b, plants, x, 0.014, z, 4.35, 2.87, 0, 11 + i, 0.616, 0xfff4d6)
     for (const side of [-1, 1]) {
-      for (let j = 0; j < 4; j++) b.block(x, 0.268 + 0.113 * j, z + side * 1.444, 4.347, 0.097, 0.062, teak)
+      for (let j = 0; j < 4; j++) b.block(x, 0.268 + 0.113 * j, z + side * 1.444, 4.347, 0.097, 0.062, teak, architecturalWood)
       b.block(x, 0.174, z + 1.463 * side, 4.343, 0.048, 0.044, 0xffdc94, glow)
     }
   }
@@ -469,9 +481,9 @@ export function windPlaza(g: T.Group) {
     const faceSign = mb.yaw === 0 ? 1 : -1
     const mastZ = mb.z - faceSign * 0.18
     // Slatted teak & walnut timber bench base with recessed warm LED under-glow
-    b.block(mb.x, 0.19, mb.z, mb.w - 0.08, 0.36, mb.d - 0.08, walnut)
+    b.block(mb.x, 0.19, mb.z, mb.w - 0.08, 0.36, mb.d - 0.08, walnut, architecturalWood)
     for (let s = -3; s <= 3; s++) {
-      b.block(mb.x, 0.43, mb.z + s * (mb.d / 7.4), mb.w, 0.068, mb.d / 8.5, teak)
+      b.block(mb.x, 0.43, mb.z + s * (mb.d / 7.4), mb.w, 0.068, mb.d / 8.5, teak, architecturalWood)
     }
     b.block(mb.x, 0.08, mb.z + faceSign * (mb.d * 0.5 - 0.02), mb.w - 0.18, 0.032, 0.04, 0xffdc94, glow)
     contact(b, mb.x, 0.016, mb.z, mb.w + 0.65, mb.d + 0.65)
@@ -491,15 +503,15 @@ export function windPlaza(g: T.Group) {
       for (const armY of [2.56, 3.88]) {
         b.block(mb.x + side * 0.38, armY, mastZ, 0.7, 0.035, 0.035, aluminum, steel)
       }
-      b.block(bx, 3.22, mastZ, 0.6, 1.3, 0.022, 0xeae7de, solid)
+      b.block(bx, 3.22, mastZ, 0.6, 1.3, 0.022, 0xeae7de, plaster)
       b.wall(bx, 3.22, mastZ + 0.024, 0.58, 1.28, 0, windBanner)
       b.wall(bx, 3.22, mastZ - 0.024, 0.58, 1.28, pi, windBanner)
     }
   }
   const plate = windMonument
-  b.block(plate.x, 0.731, plate.z, 0.391, 1.462, plate.w, walnut)
+  b.block(plate.x, 0.731, plate.z, 0.391, 1.462, plate.w, walnut, architecturalWood)
   for (let i = -12; i <= 12; i++)
-    b.block(plate.x, 0.734, plate.z + i * 0.174, 0.415, 1.46, 0.164, i % 3 ? teak : 0x875030)
+    b.block(plate.x, 0.734, plate.z + i * 0.174, 0.415, 1.46, 0.164, i % 3 ? teak : 0x875030, architecturalWood)
   for (const d of [-1, 1])
     b.wall(
       plate.x + d * 0.216,

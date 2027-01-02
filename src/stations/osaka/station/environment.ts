@@ -40,6 +40,7 @@ import { laboPiers, UMEKITA_B1_Y } from './umekitaLaboLayout.ts'
 import { fountainBoySpec } from './westGateLayout.ts'
 import { linkHall, liftWall, westBank } from './westTransferLayout.ts'
 import { canvas, random } from '../../../core/art.ts'
+import { satinCeilingBacksideMat } from './plenumKit.ts'
 
 function bakeFloor(y: number, bounds: T.Box3) {
   // Preserve the city-wide texel grid and its first four mip levels. Only
@@ -259,7 +260,7 @@ function localFinish(y: number) {
       diffuseColor.rgb*=base;
       trim=0.;
       glaze=.427;
-    }else if(p.y> -60. && p.y<62. && p.x> -232. && p.x<148. && finish>.9){
+    }else if((p.y> -60. || (p.y> -76.5 && p.x> -108. && p.x<=19.46)) && p.y<62. && p.x> -232. && p.x<148. && finish>.9){
       vec3 lightStone=vec3(.945,.967,.957);
       vec3 charcoal=vec3(.102,.116,.137);
       vec3 stone=lightStone;
@@ -279,6 +280,13 @@ function localFinish(y: number) {
         if(abs(margin-9.82)<.2)inlay=1.;
         stone=vec3(.955,.942,.887);
         charcoal=vec3(.142,.151,.148);
+      }else if(p.x> -17. && p.x<10. && p.y>=46. && p.y<62.){
+        // Central South Colonnade: warm ivory stone with subtle transverse terracotta inlays
+        tile=(p-vec2(-3.25,46.))/.60;
+        inlay=float(mod(floor(tile.y),5.)==0. && abs(p.x+3.25)<9.8);
+        stone=vec3(.952,.930,.874);
+        charcoal=vec3(.65,.40,.29);
+        glaze=.52;
       }else if(p.x> -201.&&p.x< -172. && p.y<40.8){
         vec2 west = p-vec2(-190.,-5.);
         tile=west/.604;
@@ -302,7 +310,7 @@ function localFinish(y: number) {
         vec2 k=mod(floor(tile),vec2(4.,6.));
         inlay=float((k.x<2.&&k.y==1.)||(k.x>=2.&&k.y==4.));
         charcoal=vec3(.337,.35,.351);
-      }else if(p.x>54.&&p.x<129.&&p.y<46.){
+      }else if(p.x>54.&&p.x<148.&&p.y<46.){
         tile=(p-vec2(108.,-9.))/.479;
         bool checked=(p.x>105.&&p.x<128.&&
           (abs(p.y+9.)<6.754||p.y< -49.93 || p.y>37.3))||
@@ -318,6 +326,14 @@ function localFinish(y: number) {
       vec2 tileId=floor(tile);
       float noise=fract(dot(tileId,vec2(.7631,.5413)));
       diffuseColor.rgb*=mix(stone,charcoal,inlay)*(.945+.114*noise);
+      trim=0.;
+    }else if(finish>.5){
+      // Indoor 1F commercial floors (KITTE, INOGATE, Grand Front, Grand Green, Dept Stores)
+      tile=p/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.42;
+      grout=.64;
       trim=0.;
     }`
   if (y === 3)
@@ -382,6 +398,13 @@ function localFinish(y: number) {
       diffuseColor.rgb*=mix(vec3(.604,.538,.411),vec3(1.),smoothstep(.009,.023+fwidth(edge),edge));
       glaze=.432;
       trim=0.;
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.42;
+      grout=.64;
+      trim=0.;
     }`
   if (y === 12)
     return `
@@ -413,6 +436,13 @@ function localFinish(y: number) {
       glaze=.56;
       grout=.48;
       trim=0.;
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.42;
+      grout=.64;
+      trim=0.;
     }`
   if (y === 18)
     return `
@@ -441,6 +471,13 @@ function localFinish(y: number) {
         grout=.52;
         trim=0.;
       }
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.42;
+      grout=.64;
+      trim=0.;
     }`
   if (y === 56 || y === 60 || y === 65 || y === 70)
     return `
@@ -487,48 +524,65 @@ function localFinish(y: number) {
       tile.y+=mod(floor(tile.x),3.)*.333;
       diffuseColor.rgb*=vec3(.825,.604,.44);
       glaze=0.;
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.44;
+      grout=.62;
+      trim=0.;
     }`
   if (y === 33)
     return `
-    vec2 hk=${floorAxis(arcade)};
-    bool inPlaza=hk.x>= -39.2&&hk.x<= -10.8&&hk.y>=37.8&&hk.y<=86.2;
-    if(inPlaza){
-      // Hankyu 9F Festival Plaza: warm honey sandstone flagstone with cream travertine divider bands
-      float border=min(min(abs(hk.x+39.0),abs(hk.x+11.0)),min(abs(hk.y-38.0),abs(hk.y-86.0)));
-      float band=min(abs(hk.x+25.0),abs(hk.y-66.0));
-      if(border<1.25||band<0.55){
-        tile=hk/.68;
-        float grain=fract(dot(floor(tile),vec2(.413,.629)));
-        diffuseColor.rgb*=vec3(1.07,1.01,.89)*(.95+.08*grain);
-        glaze=.42;
-        grout=.62;
+    if(groundPos.x>165.&&groundPos.y>25.){
+      vec2 hk=${floorAxis(arcade)};
+      bool inPlaza=hk.x>= -39.2&&hk.x<= -10.8&&hk.y>=37.8&&hk.y<=86.2;
+      if(inPlaza){
+        // Hankyu 9F Festival Plaza: warm honey sandstone flagstone with cream travertine divider bands
+        float border=min(min(abs(hk.x+39.0),abs(hk.x+11.0)),min(abs(hk.y-38.0),abs(hk.y-86.0)));
+        float band=min(abs(hk.x+25.0),abs(hk.y-66.0));
+        if(border<1.25||band<0.55){
+          tile=hk/.68;
+          float grain=fract(dot(floor(tile),vec2(.413,.629)));
+          diffuseColor.rgb*=vec3(1.07,1.01,.89)*(.95+.08*grain);
+          glaze=.42;
+          grout=.62;
+        }else{
+          tile=hk/vec2(.74,.58);
+          tile.x+=fract(floor(tile.y)*.3819);
+          float flag=fract(dot(floor(tile),vec2(.5231,.7193)));
+          diffuseColor.rgb*=mix(vec3(.92,.78,.56),vec3(1.08,.95,.72),flag);
+          glaze=.30;
+          grout=.74;
+        }
+        trim=0.;
       }else{
-        tile=hk/vec2(.74,.58);
-        tile.x+=fract(floor(tile.y)*.3819);
-        float flag=fract(dot(floor(tile),vec2(.5231,.7193)));
-        diffuseColor.rgb*=mix(vec3(.92,.78,.56),vec3(1.08,.95,.72),flag);
-        glaze=.30;
-        grout=.74;
+        // 9F surrounding Event Hall, cafes & cultural wing: warm cream limestone tile
+        tile=hk/.68;
+        float grain=fract(dot(floor(tile),vec2(.371,.613)));
+        diffuseColor.rgb*=vec3(1.07,1.02,.93)*(.96+.07*grain);
+        glaze=.38;
+        grout=.68;
+        trim=0.;
       }
-      trim=0.;
-    }else{
-      // 9F surrounding Event Hall, cafes & cultural wing: warm cream limestone tile
-      tile=hk/.68;
-      float grain=fract(dot(floor(tile),vec2(.371,.613)));
-      diffuseColor.rgb*=vec3(1.07,1.02,.93)*(.96+.07*grain);
-      glaze=.38;
-      grout=.68;
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.44;
+      grout=.62;
       trim=0.;
     }`
   if (y === 39)
     return `
-    if(groundPos.x<160.&&groundPos.y> -99.75){
+    if(groundPos.x<160.&&groundPos.y> -99.75&&groundPos.y< -50.){
       tile=groundPos/vec2(.64,.428);
       tile.x+=.5*mod(floor(tile.y),2.);
       vec2 uv=floor(tile);
       float tint=fract(sin(dot(uv,vec2(3.21,79.055)))*218.54);
       diffuseColor.rgb*=mix(vec3(.43,.363,.293),vec3(.91,.773,.584),tint);
       glaze=.27;
+      trim=0.;
     }else if(groundPos.x>=160.){
       vec2 hk=${floorAxis(arcade)};
       if(hk.y<89.0){
@@ -551,15 +605,22 @@ function localFinish(y: number) {
         grout=.42;
         trim=0.;
       }
+    }else if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.44;
+      grout=.62;
+      trim=0.;
     }`
   if (y === linkHall.y)
     return `
     if(groundPos.x>${linkHall.x0.toFixed(2)}&&groundPos.x<${linkHall.x1.toFixed(2)}
        &&groundPos.y>${linkHall.z0.toFixed(2)}&&groundPos.y<${linkHall.z1.toFixed(2)}
        &&(groundPos.y<${westBank.from.z.toFixed(2)}||groundPos.x<${liftWall.toFixed(2)})){
-      tile=groundPos/.90;
-      diffuseColor.rgb*=vec3(.62,.67,.74);
-      glaze=.31;
+      tile=groundPos/.60;
+      diffuseColor.rgb*=vec3(.78,.79,.80);
+      glaze=.34;
       grout=.74;
       trim=0.;
     }else if(groundPos.x>= -112.2&&groundPos.x<=126.2&&groundPos.y>= -104.2&&groundPos.y<= -63.8){
@@ -618,7 +679,16 @@ function localFinish(y: number) {
       diffuseColor.rgb*=vec3(.49,.554,.626);
       glaze=.28;
     }`
-  if (y !== -6) return ''
+  if (y !== -6)
+    return `
+    if(finish>.5){
+      tile=groundPos/.6;
+      float grain=fract(dot(floor(tile),vec2(.413,.629)));
+      diffuseColor.rgb*=.965+.07*grain;
+      glaze=.44;
+      grout=.62;
+      trim=0.;
+    }`
   return `
     vec2 passage=${floorAxis(m16)};
     vec2 valley=${floorAxis(t20)};
@@ -640,6 +710,15 @@ function localFinish(y: number) {
       diffuseColor.rgb*=vec3(.99,1.03,1.08);
       glaze=0.;
       grout=.84;
+      trim=0.;
+    }else if(groundPos.x>= -16.0&&groundPos.x<=10.0&&groundPos.y>=56.4&&groundPos.y<=136.3){
+      // CROST / Daimaru B1 Central South Hall: warm cream terrazzo with subtle terracotta accents
+      tile=groundPos/.60;
+      float diagBand=step(.44,abs(fract((groundPos.x+groundPos.y)*.072)-.5))*step(abs(groundPos.x+3.),7.8);
+      float grain=fract(dot(floor(tile),vec2(.3817,.6413)));
+      diffuseColor.rgb*=mix(vec3(1.05,1.01,.94),vec3(.86,.67,.56),diagBand*.42)*(.96+.06*grain);
+      glaze=.54;
+      grout=.62;
       trim=0.;
     }else if(groundPos.x>= -58.5&&groundPos.x< -16.0&&groundPos.y>=63.5&&groundPos.y<=122.5){
       // Daimaru Umeda B1F West Sweets Hall: polished white marble (#eceae4) with subtle warm-beige/grey tile accents
@@ -674,29 +753,35 @@ function localFinish(y: number) {
       glaze=.352;
       trim=0.;
     }else if(apron.x> -68.&&apron.x<36.&&apron.y> -24.&&apron.y<40.){
-      tile=apron/.915;
+      tile=apron/.60;
       vec2 k=floor(tile);
       float variation=fract(dot(k,vec2(.3113,.4329)));
-      diffuseColor.rgb*=mix(vec3(.483,.527,.573),vec3(.743,.779,.81),variation);
-      glaze=.288;
+      diffuseColor.rgb*=mix(vec3(.65,.66,.67),vec3(.84,.84,.83),variation);
+      glaze=.32;
       trim=0.;
     }else if(abs(passage.x)<26.&&passage.y> -129.&&passage.y<113.){
       tile=passage/vec2(.447,.447);
-      diffuseColor.rgb*=vec3(.74,.808,.91);
-      glaze=.42;
+      diffuseColor.rgb*=vec3(.84,.86,.89);
+      glaze=.44;
+      trim=0.;
     }else if(abs(valley.x)<11.1&&valley.y> -121.33&&valley.y<48.){
       tile=valley/vec2(.441,.44);
       float edgeBand=step(6.83,abs(valley.x));
-      diffuseColor.rgb*=mix(vec3(.624,.741,.882),vec3(.49,.46,.544),edgeBand);
-      glaze=.38;
+      diffuseColor.rgb*=mix(vec3(.78,.82,.87),vec3(.56,.54,.59),edgeBand);
+      glaze=.40;
+      trim=0.;
     }else if(abs(terminal.x)<15.9&&abs(terminal.y)<91.){
-      tile=terminal/vec2(.562,.439);
-      diffuseColor.rgb*=vec3(.72,.824,.974);
-      glaze=.45;
+      // Sakurabashi Underground Ave / Nishi-Umeda: neutral light grey-white granite with dark edge trim
+      tile=terminal/vec2(.56,.44);
+      float strip=step(4.6,abs(terminal.x))*step(abs(terminal.x),5.15);
+      diffuseColor.rgb*=mix(vec3(.89,.90,.91),vec3(.42,.44,.46),strip);
+      glaze=.46;
+      trim=0.;
     }else if(abs(tozai.x)<88.&&abs(tozai.y)<13.81){
-      tile=tozai/vec2(.67,.67);
-      diffuseColor.rgb*=vec3(.81,.926,.965);
-      glaze=.55;
+      tile=tozai/vec2(.60,.60);
+      diffuseColor.rgb*=vec3(.88,.90,.91);
+      glaze=.52;
+      trim=0.;
     }else if(groundPos.x>199.&&groundPos.x<344.&&abs(groundPos.y-29.45-max(0.,groundPos.x-296.)*.224)<4.79){
       vec2 lane=vec2(groundPos.x,groundPos.y-29.45-max(0.,groundPos.x-296.)*.224);
       tile=lane/.608;
@@ -762,7 +847,14 @@ function clusterFloorSurfaces<T extends (typeof surfaces)[number]>(list: readonl
 }
 
 export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?: RenderSettings) {
-  const soffitMat = new T.MeshStandardMaterial({ color: 0x8a8c8d, side: T.BackSide })
+  const soffitMat = satinCeilingBacksideMat('Station Floor Slab Soffit', 0xbcb9b1, 1.8, 3.6, 0.56, 0.18)
+  const skirtMat = new T.MeshStandardMaterial({
+    name: 'Station Floor Slab Edge Fascia',
+    color: 0xa9a69f,
+    roughness: 0.54,
+    metalness: 0.22,
+    side: T.FrontSide,
+  })
   const floors: { active: { value: number }; y: number }[] = []
   for (const y of levels) {
     const active = { value: 0 }
@@ -776,6 +868,9 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         colors: number[] = [],
         ix: number[] = [],
         polish: number[] = []
+      const skirtPos: number[] = [],
+        skirtNorm: number[] = [],
+        skirtIx: number[] = []
       for (const a of cluster) {
         const { faces, points } = tessellate(a)
         const i = pos.length / 3
@@ -793,6 +888,40 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
           )
           uv.push(v.x / 3.6, v.y / 3.6)
         }
+        // Seal exposed 0.16 m slab edges on all elevated slabs (outer + holes) and 1F indoor/well cutouts (holes only).
+        if (y >= 0 && !['park', 'sidewalk', 'cross'].includes(a.style)) {
+          const yLo = y - 0.16
+          const yHi = y - 0.002
+          const firstRing = y === 0 ? 1 : 0
+          for (let rIdx = firstRing; rIdx < a.rings.length; rIdx++) {
+            const ring = a.rings[rIdx]
+            const n = ring.length - 1
+            if (n < 3) continue
+            let area2 = 0
+            for (let k = 0; k < n; k++) {
+              area2 += ring[k][0] * ring[k + 1][1] - ring[k + 1][0] * ring[k][1]
+            }
+            const wantPlusDz = rIdx === 0 ? area2 > 0 : area2 < 0
+            for (let k = 0; k < n; k++) {
+              const [x0, z0] = ring[k]
+              const [x1, z1] = ring[k + 1]
+              const dx = x1 - x0
+              const dz = z1 - z0
+              const len = Math.hypot(dx, dz)
+              if (len < 1e-4) continue
+              const nx = (wantPlusDz ? dz : -dz) / len
+              const nz = (wantPlusDz ? -dx : dx) / len
+              const base = skirtPos.length / 3
+              skirtPos.push(x0, yLo, z0, x1, yLo, z1, x1, yHi, z1, x0, yHi, z0)
+              skirtNorm.push(nx, 0, nz, nx, 0, nz, nx, 0, nz, nx, 0, nz)
+              if (wantPlusDz) {
+                skirtIx.push(base, base + 3, base + 2, base, base + 2, base + 1)
+              } else {
+                skirtIx.push(base, base + 1, base + 2, base, base + 2, base + 3)
+              }
+            }
+          }
+        }
       }
       if (pos.length === 0) continue
       const geo = new T.BufferGeometry()
@@ -807,6 +936,16 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
         soffit.rotation.x = -Math.PI / 2
         soffit.position.y = y - 0.16
         scene.add(soffit)
+        if (skirtPos.length > 0) {
+          const sGeo = new T.BufferGeometry()
+          sGeo.setAttribute('position', new T.Float32BufferAttribute(skirtPos, 3))
+          sGeo.setAttribute('normal', new T.Float32BufferAttribute(skirtNorm, 3))
+          sGeo.setIndex(skirtIx)
+          sGeo.computeBoundingSphere()
+          const skirt = new T.Mesh(sGeo, skirtMat)
+          skirt.name = `Floor slab skirt y=${y}`
+          scene.add(skirt)
+        }
       }
       const m = stone.clone()
       m.vertexColors = true
@@ -879,6 +1018,7 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
           float fine=max(rim.x,rim.y);
           vec3 slate=vec3(.109,.174,.267);
           diffuseColor.rgb*=mix(slate,vec3(.93,.91,.85),max(groove,fine*.74));
+          glaze=.34;
         }`
             : ''
         }

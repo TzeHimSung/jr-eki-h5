@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { glow, label, solid, steel, warm } from '../../../../core/art.ts'
+import { localPoint } from '../../../../core/world.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import { Shop, plaque, print, windowGlass, wood } from '../interiors/interiorArt.ts'
 import { restaurants, type Restaurant } from './northDiningLayout.ts'
 
@@ -118,10 +120,25 @@ function specialties(b: Shop, { kind, dish }: Restaurant, i: number, h: number) 
 
 // The public aisle stops at the host's station. The sample case closest
 // to it uses the same specialty as the recessed board and table settings.
-function restaurant(hall: Shop, room: Restaurant, i: number) {
+function restaurant(hall: Shop, room: Restaurant, i: number, floorY: number) {
   const { name, kind, dish, ink, depth: d, width: w } = room
   const b = hall.at(room),
     tint = '#' + ink.toString(16).padStart(6, '0')
+  const plaster = archPlasterMat()
+  // Check if this 10F restaurant overlaps the lowered central atrium bay ceiling (h0 = 3.537, underside 3.466)
+  let lowBay = false
+  if (floorY === 39) {
+    const corners = [
+      [-w / 2, 0],
+      [w / 2, 0],
+      [-w / 2, -d],
+      [w / 2, -d],
+    ].map(([u, v]) => localPoint(room.x, room.z, room.yaw, u, v))
+    const xMin = Math.min(...corners.map((c) => c[0]))
+    const xMax = Math.max(...corners.map((c) => c[0]))
+    const zMin = Math.min(...corners.map((c) => c[1]))
+    lowBay = xMax > -27.2 && xMin < 19.2 && zMin < -75.8
+  }
   const japanese = ['fried', 'hotpot', 'eel', 'pancake', 'sushi', 'noodles', 'seafood'].includes(kind)
   const metal = i % 3 ? bronze : 0x726962
   const finish = japanese
@@ -138,24 +155,27 @@ function restaurant(hall: Shop, room: Restaurant, i: number) {
     }
   })
   const menu = plaque(dish, '', japanese ? '#f1e3c3' : tint, japanese ? '#38261e' : '#fff7da', 284, 84)
-  const h = 3.72,
+  const h = lowBay ? 3.24 : 3.72,
     usable = Math.min(d, 8.32)
   b.block(0, h / 2, -d + 0.107, w, h, 0.209, finish, wood)
   b.block(0, h / 2, -usable + 0.131, w - 0.12, h, 0.251, ink, wood)
   b.block(0, 0.052, -d / 2, w, 0.096, d - 0.019, 0x906444, wood)
-  b.block(0, 3.877, -d / 2, w, 0.321, d, 0x464344)
+  b.block(0, lowBay ? 3.34 : 3.877, -d / 2, w, lowBay ? 0.2 : 0.321, d, 0x464344, plaster)
   for (const s of [-1, 1]) {
     b.block(s * (w / 2 - 0.061), h / 2, -d / 2, 0.122, h, d, finish, wood)
-    b.block(s * (w / 2 - 0.119), 1.58, -0.138, 0.221, 3.158, 0.251, metal, steel)
-    b.block(s * (w / 2 - 0.119), 1.8, -0.013, 0.067, 2.852, 0.022, 0xffdfa7, glow)
+    const jambH = Math.min(3.158, h - 0.04)
+    b.block(s * (w / 2 - 0.119), jambH / 2, -0.138, 0.221, jambH, 0.251, metal, steel)
+    b.block(s * (w / 2 - 0.119), jambH * 0.56, -0.013, 0.067, jambH - 0.3, 0.022, 0xffdfa7, glow)
     for (let j = 1; j < Math.min(Math.floor(w / 4), Math.floor(usable / 1.31)); j++)
-      b.block(s * w * 0.235, 1.73, -j * 1.31, 0.079, 3.31, 0.079, finish, wood)
+      b.block(s * w * 0.235, Math.min(1.73, (h - 0.14) / 2), -j * 1.31, 0.079, Math.min(3.31, h - 0.14), 0.079, finish, wood)
   }
   const sw = Math.min(w * 0.825, Math.max(4.75, name.length * 0.576))
-  b.block(0, 3.386, -0.284, w, 1.345, 0.496, ink, wood)
-  b.block(0, 2.747, -0.314, w, 0.088, 0.536, bronze, steel)
-  b.block(0, 2.683, -0.314, w - 0.233, 0.043, 0.434, 0xffdda2, glow)
-  b.stamp(sign, 0, 3.22, -0.029, sw, 0.834)
+  const fasciaH = lowBay ? 0.72 : 1.345
+  const fasciaY = lowBay ? 3.06 : 3.386
+  b.block(0, fasciaY, -0.284, w, fasciaH, 0.496, ink, wood)
+  b.block(0, lowBay ? 2.68 : 2.747, -0.314, w, 0.088, 0.536, bronze, steel)
+  b.block(0, lowBay ? 2.62 : 2.683, -0.314, w - 0.233, 0.043, 0.434, 0xffdda2, glow)
+  b.stamp(sign, 0, lowBay ? 3.05 : 3.22, -0.029, sw, lowBay ? 0.62 : 0.834)
   const host = -w * 0.142,
     glass = w * 0.204,
     caseWidth = Math.min(w * 0.252, 4.629)
@@ -205,7 +225,7 @@ function restaurant(hall: Shop, room: Restaurant, i: number) {
     for (let k = 0; k < 4; k++)
       b.block(-w * (0.457 - 0.084 * k), 1.399, -0.166, 0.038, 2.489, 0.083, metal, steel)
   }
-  frontage(b, room, i, japanese, finish)
+  frontage(b, room, i, japanese, finish, h)
   for (const side of [-1, 1]) {
     const x = w * side * 0.347
     for (let j = 0; j < 2; j++) {
@@ -218,7 +238,7 @@ function restaurant(hall: Shop, room: Restaurant, i: number) {
         b.round(x + 0.37 * s, 0.932, z, 0.271, 0.026, porcelain)
         b.round(x + 0.188 * s, 0.984, z + 0.311, 0.091, 0.145, 0xb9d1da, windowGlass)
       }
-      b.pipe(x, 3.74, z, x, 2.65, z, 0.036, 0x434141)
+      b.pipe(x, h - 0.02, z, x, 2.65, z, 0.036, 0x434141, steel)
       if (japanese) {
         b.oval(x, 2.421, z, 0.387, 0.521, 0.395, i % 2 ? 0xffb778 : 0xfbe6ba, glow)
         for (const a of [-1, 1]) b.round(x, 2.424 + 0.245 * a, z, 0.177, 0.056, black)
@@ -229,7 +249,7 @@ function restaurant(hall: Shop, room: Restaurant, i: number) {
     }
   }
 }
-function frontage(b: Shop, r: Restaurant, i: number, japanese: boolean, finish: number) {
+function frontage(b: Shop, r: Restaurant, i: number, japanese: boolean, finish: number, roomH: number) {
   const { width: w, depth: d, dish, ink, kind } = r
   const accent = '#' + ink.toString(16).padStart(6, '0')
   const menu = print(304, 432, (c, W, H) => {
@@ -298,12 +318,13 @@ function frontage(b: Shop, r: Restaurant, i: number, japanese: boolean, finish: 
   // seen when crossing between dining streets.
   for (const s of [-1, 1]) {
     const n = Math.ceil(d / 1.36)
+    const sideH = roomH - 0.06
     for (let j = 0; j < n; j++) {
       const z = (-(j + 0.5) * d) / n
-      b.block(s * (w * 0.5 + 0.003), 1.872, z, 0.017, 3.655, d / n - 0.033, finish, wood)
-      b.block(s * (w * 0.5 + 0.004), 1.866, z + d / (2 * n), 0.018, 3.672, 0.023, black, steel)
+      b.block(s * (w * 0.5 + 0.003), sideH / 2 + 0.04, z, 0.017, sideH, d / n - 0.033, finish, wood)
+      b.block(s * (w * 0.5 + 0.004), sideH / 2 + 0.04, z + d / (2 * n), 0.018, sideH, 0.023, black, steel)
     }
-    for (const h of [0.125, 2.92, 3.37])
+    for (const h of [0.125, Math.min(2.92, roomH - 0.42), Math.min(3.37, roomH - 0.08)])
       b.block(s * (w * 0.5 + 0.008), h, -d / 2, 0.022, 0.107, d - 0.018, bronze, steel)
     if (d > 5.12) {
       b.block(s * (w * 0.5 + 0.006), 1.717, -d * 0.48, 0.021, 1.782, 1.236, black, steel)
@@ -313,13 +334,14 @@ function frontage(b: Shop, r: Restaurant, i: number, japanese: boolean, finish: 
   const n = Math.ceil(w / 1.286)
   for (let j = 0; j < n; j++) {
     const x = w * (j / n - 0.5)
-    b.block(x, 1.86, -d - 0.001, 0.021, 3.702, 0.022, bronze, steel)
+    b.block(x, roomH / 2, -d - 0.001, 0.021, roomH - 0.02, 0.022, bronze, steel)
     if (j % 3 === 1) {
       b.block(x, 1.914, -d - 0.008, 0.194, 0.871, 0.018, 0x494032, steel)
       b.block(x, 1.914, -d - 0.016, 0.113, 0.718, 0.006, 0xffdb96, glow)
     }
   }
-  for (const h of [0.133, 2.92, 3.62]) b.block(0, h, -d - 0.006, w - 0.01, 0.094, 0.024, black, steel)
+  for (const h of [0.133, Math.min(2.92, roomH - 0.42), Math.min(3.62, roomH - 0.08)])
+    b.block(0, h, -d - 0.006, w - 0.01, 0.094, 0.024, black, steel)
   if (japanese || kind === 'cafe') {
     const m = Math.floor(w / 4.4)
     for (let j = 0; j < m; j++) {
@@ -353,7 +375,7 @@ export function diningBays(scene: T.Scene, units: Restaurant[] = restaurants, y 
       if (y === 56) g.scale.y = 0.894
       sections.set(key, { g, b: new Shop(g) })
     }
-    restaurant(sections.get(key)!.b, r, i)
+    restaurant(sections.get(key)!.b, r, i, y)
   }
   const bays = [...sections].map(([i, { g, b }]) => ({ x: (i + 0.5) * 48, g, detail: b.compile() }))
   return (p: { x: number; y: number; z: number }) => {

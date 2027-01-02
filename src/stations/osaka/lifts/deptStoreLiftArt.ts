@@ -1,11 +1,14 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
 import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { cabinLayer, liftFloor, type LiftBank, type LiftRide } from '../../../core/lift.ts'
 import type { Pos } from '../../../core/world.ts'
-import { hankyuLiftShaftHeight } from '../districts/south/hankyuMidCore.ts'
+import { oscRetailPbr } from '../districts/oscSharedArt.ts'
+import { addShaftCollar } from '../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../station/portalKit.ts'
 import {
   hankyuDeptLift,
+  hankyuDeptLiftShaftHeight,
   hankyuDeptLiftYaw,
   hanshinDeptLift,
   hanshinDeptLiftYaw,
@@ -19,27 +22,21 @@ import { umedaFaceMaterial } from '../signage/index.ts'
 
 const pi = Math.PI
 const sides = [-1, 1] as const
-const hkCream = 0xdfd5c5
-const hkUpperLimestone = 0xe8dfd0
+const hkCream = 0xf4ece0
+const hkUpperLimestone = 0xf8f3ea
 const hkFlutedBronze = 0x5c4c3f
 const hkChampagne = 0xb79b78
 const hkOpalGlass = 0xf2f0e6
 const hkAmberLintel = 0xffca6e
 const hkMaroon = 0x5c2231
 const hkBrass = 0xc39766
-const hsStone = 0x54473d
+const hsStone = 0x7a695a
 const hsGold = 0xbb9b65
 const darkBase = 0x282623
 const eastCharcoal = 0x232830
 const eastMullion = 0x353c45
 const eastChampagne = 0xbda584
 
-const stoneMat = new T.MeshStandardMaterial({
-  roughness: 0.64,
-  metalness: 0.06,
-  emissive: 0x3b342b,
-  emissiveIntensity: 0.28,
-})
 const hkDoorMat = new T.MeshStandardMaterial({
   color: hkBrass,
   roughness: 0.3,
@@ -61,15 +58,6 @@ const hsEastDoorMat = new T.MeshStandardMaterial({
   emissive: 0x25272b,
   emissiveIntensity: 0.22,
 })
-const eastShaftGlass = glass.clone()
-eastShaftGlass.opacity = 0.24
-eastShaftGlass.side = T.DoubleSide
-eastShaftGlass.userData = { ...glass.userData, glazing: true }
-
-const eastPavilionGlass = glass.clone()
-eastPavilionGlass.opacity = 0.34
-eastPavilionGlass.side = T.DoubleSide
-eastPavilionGlass.userData = { ...glass.userData, glazing: true }
 
 function floorDisplay(initial: string, bg: string, border: string) {
   let last = ''
@@ -167,6 +155,8 @@ function directoryMat(title: string, subtitle: string, accent: string, rows: rea
 
 // 1. Hankyu Department Store Umeda Main Store (B2–13F, 15 stops)
 function buildHankyuDeptBank(scene: T.Scene) {
+  const pbr = oscRetailPbr()
+  const stoneMat = pbr.champagneLimestone
   const led = floorDisplay('1F', '#2a121a', '#c39766')
   const { width: w, depth: d } = hankyuDeptLift.shaft // 2.66 x 2.66
   const hw = w / 2
@@ -193,7 +183,7 @@ function buildHankyuDeptBank(scene: T.Scene) {
 
     const b = new Batch(g)
     const upper = y >= 33
-    const h = hankyuLiftShaftHeight(y)
+    const h = hankyuDeptLiftShaftHeight(y)
     const doorH = h < 2.6 ? 2.04 : h < 3.1 ? 2.18 : 2.38
     const lintelH = h < 2.6 ? 0.045 : h < 3.1 ? 0.07 : h < 3.6 ? 0.12 : 0.16
     const pierW = hw - doorHalf
@@ -218,7 +208,7 @@ function buildHankyuDeptBank(scene: T.Scene) {
       }
     }
     b.block(0, h / 2, -hd + 0.14, w - 0.04, h - 0.04, 0.28, stoneColor, stoneMat)
-    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, darkBase)
+    b.block(0, h / 2, -hd + 0.34, w - 0.56, h - 0.2, 0.08, 0xffffff, pbr.darkCharcoalFrame)
 
     if (upper) {
       // Real-world 9F-13F architectural portal: cream limestone + dark bronze vertically-fluted outer piers
@@ -293,9 +283,9 @@ function buildHankyuDeptBank(scene: T.Scene) {
       b.block(0, ledY, hd + 0.02, 0.48, 0.2, 0.028, plateColor, steel)
       b.wall(0, ledY, hd + 0.04, 0.42, 0.16, 0, led.material)
 
-      const headerH = h < 3.6 ? 0.42 : 0.54
+      const headerH = h < 3.6 ? 0.42 : h < 4.0 ? 0.44 : 0.54
       const backH = headerH + 0.08
-      const headerY = h < 3.6 ? 3.01 : h < 4.3 ? 3.3 : upper ? 3.56 : 3.68
+      const headerY = h < 3.6 ? 3.01 : h < 4.0 ? 3.16 : h < 4.3 ? 3.3 : upper ? 3.56 : 3.68
       b.block(0, headerY, hd + 0.02, 2.52, backH, 0.06, plateColor, steel)
       b.wall(
         0,
@@ -423,7 +413,7 @@ function buildHankyuDeptBank(scene: T.Scene) {
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
     for (const { g, y, slide } of portals) {
-      g.visible = dist < 115 && Math.abs(p.y - y) < (y >= 12 && y <= 29.5 ? 4.5 : 8.5)
+      g.visible = dist < 115 && Math.abs(p.y - y) < (y >= 12 && y <= 29.5 ? 6.8 : 8.5)
       slide(docked && ride.y === y ? open : 0)
     }
     cabinG.visible = !!ride
@@ -465,15 +455,17 @@ function hanshinPortalDoorHeight(h: number): number {
 }
 
 function hanshinFloorVis(dist: number, py: number, floorY: number): boolean {
-  if (floorY >= 12 && floorY <= 29.5) return dist < 95 && Math.abs(py - floorY) < 4.5
-  return dist < 110 && Math.abs(py - floorY) < 6.5
+  if (floorY >= 12 && floorY <= 29.5) return dist < 95 && Math.abs(py - floorY) < 6.8
+  return dist < 110 && Math.abs(py - floorY) < 6.8
 }
 
 // 2 & 3. Shared walnut-stone & champagne-gold builder for Hanshin Central (B2–9F) & West (B1–9F) banks.
-// Respects strict per-floor ceiling heights (3F/4F <= 2.64 m, 7F/8F <= 3.12 m, 5F/6F <= 3.56 m, etc.)
+// Respects strict per-floor ceiling heights (3F/4F = 2.66 m, 7F/8F = 3.15 m, 5F/6F = 3.60 m, 9F = 5.20 m)
 // with zero coplanar face overlaps and reactive FSR 3.1 LEDs.
 function buildHanshinStoneBank(scene: T.Scene, opts: HanshinStoneBankOpts) {
   const { lift, yaw, bankTag, jpHeader, enHeader, dirSubtitle, directoryRows } = opts
+  const pbr = oscRetailPbr()
+  const stoneMat = pbr.travertine
   const led = floorDisplay('1F', '#211d1a', '#bb9b65')
   const { width: w, depth: d } = lift.shaft // ~4.30 x 3.29
   const hw = w / 2
@@ -524,7 +516,7 @@ function buildHanshinStoneBank(scene: T.Scene, opts: HanshinStoneBankOpts) {
       b.block(s * (hw + 0.014), h - 0.09, 0, 0.022, 0.12, sideD - 0.06, hsGold, steel)
     }
     b.block(0, h / 2, -hd + wallT / 2, w - 0.02, h - 0.02, wallT, hsStone, stoneMat)
-    b.block(0, h / 2, -hd + wallT + 0.044, w - 0.72, h - 0.16, 0.06, darkBase)
+    b.block(0, h / 2, -hd + wallT + 0.044, w - 0.72, h - 0.16, 0.06, 0xffffff, pbr.darkCharcoalFrame)
 
     // Preserve static decorative opposite elevator facade on 1F & 2F matching hanshin.ts
     if (y === 0 || y === 6) {
@@ -742,9 +734,12 @@ function buildHanshinStoneBank(scene: T.Scene, opts: HanshinStoneBankOpts) {
 // Sleek dark-charcoal anodized frame with transparent glass shaft enclosure on B1–11F
 // and a signature dark-glass rooftop elevator pavilion with warm canopy lighting on 12F.
 function buildHanshinEastGlassBank(scene: T.Scene) {
+  const pbr = oscRetailPbr()
+  const stoneMat = pbr.travertine
+  const glassMat = archGlass()
   const led = floorDisplay('1F', '#161b21', '#bda584')
-  const { width: w, depth: d } = hanshinEastLift.shaft // 3.20 x 3.00
-  const hw = w / 2 // 1.60
+  const { width: w, depth: d } = hanshinEastLift.shaft // 3.00 x 3.00
+  const hw = w / 2 // 1.50
   const hd = d / 2 // 1.50
   const doorHalf = 0.84
   const leafGeos = new Map<number, T.BoxGeometry>()
@@ -757,6 +752,36 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
     }
     return geo
   }
+
+  // Opaque brushed dark-charcoal interlayer shaft collars sealing all 11 floor slab/plenum
+  // transitions (B1->1F, 1F->2F, 2F->3F, 3F->4F, 4F->5F, 5F->6F, 6F->7F, 7F->8F, 8F->9F,
+  // 9F->11F mechanical zone, and 11F->12F roof deck) cleanly behind the glass observation shaft.
+  const collarG = new T.Group()
+  collarG.name = 'Hanshin East Glass Lift Interlayer Collars'
+  collarG.position.set(hanshinEastLift.x, 0, hanshinEastLift.z)
+  scene.add(collarG)
+  const collarB = new Batch(collarG)
+  for (let idx = 0; idx < hanshinEastLift.levels.length - 1; idx++) {
+    const floorY = hanshinEastLift.levels[idx]
+    const nextY = hanshinEastLift.levels[idx + 1]
+    const yLo = floorY + hanshinLiftShaftHeight(floorY) - 0.02
+    const yHi = nextY + 0.02
+    addShaftCollar(collarB, {
+      cx: 0,
+      cz: 0,
+      width: w,
+      depth: d,
+      yaw: hanshinEastLiftYaw,
+      yLo,
+      yHi,
+      wallColor: 0x262b33,
+      accentColor: eastChampagne,
+      wallMaterial: pbr.darkCharcoalFrame,
+      thickness: 0.08,
+      outset: 0.026,
+    })
+  }
+  collarB.finish(120)
 
   const portals = hanshinEastLift.levels.map((y, idx) => {
     const code = liftFloor(hanshinEastLift.numbers[idx])
@@ -771,10 +796,9 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
     const h = hanshinLiftShaftHeight(y)
     const doorH = hanshinPortalDoorHeight(h)
     const post = 0.16
-    const pierW = hw - doorHalf - 0.004 // 0.756
+    const pierW = hw - doorHalf - 0.004
     const frameDepth = 0.24
-    const glassMat = isRoof ? eastPavilionGlass : eastShaftGlass
-    const glassTint = isRoof ? 0x354b57 : 0x7ba4b4
+    const glassTint = isRoof ? 0x5c6b74 : ARCH_GLASS_COLOR
 
     // Front portal dark-charcoal anodized aluminum surround split cleanly around doorway
     for (const s of sides) {
@@ -785,11 +809,11 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
         pierW,
         h - 0.02,
         frameDepth,
-        eastCharcoal,
-        steel,
+        0xffffff,
+        pbr.darkCharcoalFrame,
       )
       // Champagne-bronze vertical doorway trim & corner pilaster highlight
-      b.block(s * (doorHalf + 0.042), doorH / 2 + 0.005, hd + 0.024, 0.076, doorH - 0.01, 0.042, eastChampagne, steel)
+      b.block(s * (doorHalf + 0.042), doorH / 2 + 0.005, hd + 0.024, 0.076, doorH - 0.01, 0.042, 0xffffff, pbr.brushedBronze)
       b.block(s * (hw - 0.04), h / 2, hd + 0.014, 0.052, h - 0.08, 0.022, eastMullion, steel)
     }
     const transomH = h - 0.01 - doorH
@@ -800,15 +824,15 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
       doorHalf * 2 - 0.008,
       transomH - 0.008,
       frameDepth,
-      eastCharcoal,
-      steel,
+      0xffffff,
+      pbr.darkCharcoalFrame,
     )
     const lintelH = h < 3.0 ? 0.052 : 0.1
-    b.block(0, doorH + lintelH / 2 + 0.004, hd + 0.024, doorHalf * 2 + 0.164, lintelH, 0.042, eastChampagne, steel)
+    b.block(0, doorH + lintelH / 2 + 0.004, hd + 0.024, doorHalf * 2 + 0.164, lintelH, 0.042, 0xffffff, pbr.brushedBronze)
 
     // Rear corner structural columns (strictly behind front portal)
     for (const s of sides) {
-      b.block(s * (hw - post / 2), h / 2, -hd + post / 2, post, h - 0.02, post, eastCharcoal, steel)
+      b.block(s * (hw - post / 2), h / 2, -hd + post / 2, post, h - 0.02, post, 0xffffff, pbr.darkCharcoalFrame)
     }
 
     // Top & bottom horizontal perimeter beams around the transparent glass shaft
@@ -816,17 +840,17 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
     const sideMidZ = (hd - frameDepth + (-hd + post)) / 2
     const rearSpan = w - post * 2 - 0.02
     for (const s of sides) {
-      b.block(s * (hw - 0.06), 0.08, sideMidZ, 0.11, 0.15, sideSpan, eastCharcoal, steel)
-      b.block(s * (hw - 0.06), h - 0.08, sideMidZ, 0.11, 0.15, sideSpan, eastCharcoal, steel)
+      b.block(s * (hw - 0.06), 0.08, sideMidZ, 0.11, 0.15, sideSpan, 0xffffff, pbr.darkCharcoalFrame)
+      b.block(s * (hw - 0.06), h - 0.08, sideMidZ, 0.11, 0.15, sideSpan, 0xffffff, pbr.darkCharcoalFrame)
       // Mid-height dark mullion transom & vertical glass mullion
       b.block(s * (hw - 0.05), h * 0.5, sideMidZ, 0.06, 0.06, sideSpan - 0.04, eastMullion, steel)
       b.block(s * (hw - 0.05), h / 2, sideMidZ, 0.06, h - 0.32, 0.06, eastMullion, steel)
-      // Transparent observation glass side pane (strictly between top & bottom beams)
+      // Transparent observation glass side pane (strictly FrontSide, between top & bottom beams)
       b.block(s * (hw - 0.05), h / 2, sideMidZ, 0.024, h - 0.32, sideSpan - 0.04, glassTint, glassMat)
     }
     // Rear (-Z, facing east toward Midosuji) transparent glass curtain + internal hoistway rails
-    b.block(0, 0.08, -hd + 0.06, rearSpan, 0.15, 0.11, eastCharcoal, steel)
-    b.block(0, h - 0.08, -hd + 0.06, rearSpan, 0.15, 0.11, eastCharcoal, steel)
+    b.block(0, 0.08, -hd + 0.06, rearSpan, 0.15, 0.11, 0xffffff, pbr.darkCharcoalFrame)
+    b.block(0, h - 0.08, -hd + 0.06, rearSpan, 0.15, 0.11, 0xffffff, pbr.darkCharcoalFrame)
     b.block(0, h * 0.5, -hd + 0.05, rearSpan - 0.04, 0.06, 0.06, eastMullion, steel)
     for (const u of [-rearSpan * 0.28, rearSpan * 0.28]) {
       b.block(u, h / 2, -hd + 0.05, 0.06, h - 0.32, 0.06, eastMullion, steel)
@@ -968,10 +992,10 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
     cb.block(s * 0.62, ch - 0.09, 0, 0.12, 0.024, cd - 0.36, 0xfff0d2, glow)
   }
   // Panoramic glass rear wall (-Z) framed in dark charcoal steel + bronze handrail
-  cb.block(0, 0.24, -chd + 0.04, cw - 0.12, 0.34, 0.06, eastCharcoal, steel)
-  cb.block(0, ch - 0.14, -chd + 0.04, cw - 0.12, 0.14, 0.06, eastCharcoal, steel)
-  cb.block(0, 1.38, -chd + 0.04, cw - 0.16, 1.9, 0.026, 0x7ba4b4, eastShaftGlass)
-  cb.block(0, 0.92, -chd + 0.12, cw - 0.3, 0.042, 0.042, eastChampagne, steel)
+  cb.block(0, 0.24, -chd + 0.04, cw - 0.12, 0.34, 0.06, 0xffffff, pbr.darkCharcoalFrame)
+  cb.block(0, ch - 0.14, -chd + 0.04, cw - 0.12, 0.14, 0.06, 0xffffff, pbr.darkCharcoalFrame)
+  cb.block(0, 1.38, -chd + 0.04, cw - 0.16, 1.9, 0.026, ARCH_GLASS_COLOR, glassMat)
+  cb.block(0, 0.92, -chd + 0.12, cw - 0.3, 0.042, 0.042, 0xffffff, pbr.brushedBronze)
 
   // Side walls with warm charcoal panels & bronze handrails
   for (const s of sides) {
@@ -1030,6 +1054,7 @@ function buildHanshinEastGlassBank(scene: T.Scene) {
     const dist = Math.hypot(p.x - hanshinEastLift.x, p.z - hanshinEastLift.z)
     const docked = ride && (ride.y === ride.from || ride.y === ride.to)
     const open = docked ? ride.open : 0
+    collarG.visible = dist < 120 && p.y >= -8 && p.y <= 55
     for (const { g, y, isRoof, slide } of portals) {
       g.visible = isRoof
         ? dist < 190 && (Math.abs(p.y - y) < 12 || p.y >= 26)

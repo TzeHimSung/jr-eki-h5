@@ -1,7 +1,7 @@
-import * as T from 'three'
-import { Batch, glass, glow, label, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, glow, label, steel, warm } from '../../../../core/art.ts'
 import { signMaterial } from '../../signage/index.ts'
-import { drawPortalThreshold } from '../../station/portalKit.ts'
+import { ARCH_GLASS_COLOR, archGlass, drawPortalThreshold } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { lucua1100Pavilions, type Lucua1100Pavilion, type Lucua1100Shop } from './lucua1100GroundLayout.ts'
 
 const pi = Math.PI
@@ -113,8 +113,11 @@ function drawPavilion(b: Batch, p: Lucua1100Pavilion) {
   const winH = 2.66
   const bayW = w / p.shops.length
 
+  const { travertine, champagneLimestone } = oscRetailPbr()
+  const glazing = archGlass()
+
   // Core recessed solid box & roof crown
-  b.block(cx, H / 2, cz, w - 0.14, H - 0.04, d - 0.18, warmStone, solid)
+  b.block(cx, H / 2, cz, w - 0.14, H - 0.04, d - 0.18, warmStone, travertine)
   b.block(cx, H - fasciaH / 2, cz, w, fasciaH, d, charcoal, steel)
   b.block(cx, H - 0.03, cz, w + 0.08, 0.06, d + 0.08, champagne, steel)
   b.block(cx, 0.12, cz, w - 0.02, 0.24, d - 0.04, charcoal, steel)
@@ -122,7 +125,7 @@ function drawPavilion(b: Batch, p: Lucua1100Pavilion) {
   // End stone returns with champagne trim
   for (const sx of [-1, 1]) {
     const ex = cx + sx * (w / 2 - 0.05)
-    b.block(ex, (H - fasciaH) / 2, cz, 0.1, H - fasciaH, d - 0.04, cream, solid)
+    b.block(ex, (H - fasciaH) / 2, cz, 0.1, H - fasciaH, d - 0.04, cream, champagneLimestone)
     b.block(ex + sx * 0.04, 1.85, cz, 0.04, 3.1, d - 0.4, champagne, steel)
   }
 
@@ -140,7 +143,7 @@ function drawPavilion(b: Batch, p: Lucua1100Pavilion) {
       b.block(bx, H - fasciaH - 0.04, faceZ - s * 0.02, bayW - 0.28, 0.04, 0.08, warm, glow)
       // Recessed lit showcase backdrop + front glass pane
       b.wall(bx, 0.24 + winH / 2, faceZ - s * 0.06, bayW - 0.34, winH - 0.12, yaw, wMat)
-      b.block(bx, 0.24 + winH / 2, faceZ - s * 0.015, bayW - 0.28, winH, 0.022, 0xcbe0e6, glass)
+      b.block(bx, 0.24 + winH / 2, faceZ - s * 0.015, bayW - 0.28, winH, 0.022, ARCH_GLASS_COLOR, glazing)
       // Pilaster dividers between bays
       b.block(p.x0 + i * bayW + 0.06, (H - fasciaH) / 2, faceZ - s * 0.02, 0.12, H - fasciaH, 0.12, champagne, steel)
     }

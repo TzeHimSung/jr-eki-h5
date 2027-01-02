@@ -1,6 +1,10 @@
 import * as T from 'three'
 import { Batch, canvas, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import { signMaterial, umedaHangingSign } from '../../signage/index.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import type { Pos, Point } from '../../../../core/world.ts'
 import { ship, iceRinkSite, cellarRows } from './plazaLayout.ts'
 import { showcases } from '../interiors/showcases.ts'
@@ -44,10 +48,14 @@ function letters(text: string, worldW: number, worldH: number) {
 function vessel(g: T.Group) {
   const b = new Batch(g),
     detail = new Batch(g)
+  const pbr = oscRetailPbr()
+  const granite = jrPbr().flamedGranite
   const shipGlass = glass.clone()
-  shipGlass.opacity = 0.19
+  shipGlass.opacity = 0.21
   shipGlass.side = T.FrontSide
-  shipGlass.color.set(0x83ced7)
+  shipGlass.depthWrite = false
+  shipGlass.color.set(ARCH_GLASS_COLOR)
+  shipGlass.userData.glazing = true
   // The two end walls rake in under the roof, not straight up.
   for (const [x, dir] of [
     [-19.82, -1],
@@ -57,7 +65,7 @@ function vessel(g: T.Group) {
     const slope = Math.atan(6.76 / 12.3)
     for (let j = 0; j < 9; j++) {
       const z = (j - 4) * 1.25
-      b.block((x + end) / 2, 6.15, z, 0.088, 14.02, 1.204, 0xd4f6ff, shipGlass, 0, 0, dir * slope)
+      b.block((x + end) / 2, 6.15, z, 0.088, 14.02, 1.204, 0xebf1f3, shipGlass, 0, 0, dir * slope)
       b.pipe(x, 0, z - 0.62, end, 12.3, z - 0.62, 0.174, frame, steel, true)
       b.pipe(x + dir * 0.46, 0, z - 0.62, end + dir * 0.46, 12.49, z - 0.62, 0.098, bar, steel, true)
     }
@@ -76,7 +84,7 @@ function vessel(g: T.Group) {
       const x = 2 + (i - 11.5) * 1.797
       const height = Math.min(12.3, Math.max(1.6, (21.81 - Math.abs(x - 2)) / 0.55))
       const lean = (x - 2) * 0.125
-      b.block(x, height / 2, s * 5.51, 1.78, height, 0.052, 0xabdbdb, shipGlass)
+      b.block(x, height / 2, s * 5.51, 1.78, height, 0.052, 0xdbe5e8, shipGlass)
       b.block(x - 0.89, height / 2, s * 5.56, 0.113, height, 0.119, frame, steel)
       b.pipe(x, 0, s * 5.82, x - (lean * height) / 12.3, height, s * 5.82, 0.153, bar, steel, true)
       if (i % 2 === 0) {
@@ -125,15 +133,15 @@ function vessel(g: T.Group) {
   }
   for (let j = 0; j <= 24; j++) b.block(2, 12.62, (j - 12) * 0.46, 30.2, 0.095, 0.028, bar, steel)
   b.block(2, 12.95, 0, 30.4, 0.594, 0.85, frame, steel)
-  b.block(2, 0.084, 0, 43.3, 0.19, 11.12, 0x66554c)
+  b.block(2, 0.084, 0, 43.3, 0.19, 11.12, 0x9c8b7e, granite)
   const woodLight = new T.MeshStandardMaterial({ emissive: 0x7e4721, emissiveIntensity: 0.76 })
   const woodPanel = new T.MeshStandardMaterial({ emissive: 0xd0793b, emissiveIntensity: 0.62 })
   b.block(2, 2.44, 0, 30.95, 4.772, 0.114, 0xffe0c5, woodPanel)
   for (const z of [-1.9, 1.9]) {
     b.block(1.8, 0.73, z, 25, 1.1, 1.17, 0x845736, woodLight)
-    b.block(1.8, 1.313, z, 25.11, 0.096, 1.25, marble)
+    b.block(1.8, 1.313, z, 25.11, 0.096, 1.25, 0xebe5d8, pbr.champagneLimestone)
     for (const y of [1.85, 2.46, 3.06]) {
-      b.block(1.8, y, z * 0.53, 24.76, 0.096, 0.43, oak)
+      b.block(1.8, y, z * 0.53, 24.76, 0.096, 0.43, 0xdcc29e, pbr.warmOak)
       b.block(1.8, y - 0.053, z * 0.56, 24.61, 0.046, 0.073, warm, glow)
       for (let i = 0; i < 84; i++) {
         const x = -10.2 + i * 0.289
@@ -155,8 +163,8 @@ function vessel(g: T.Group) {
       detail.pipe(x, 3.058, z, x, 3.12, z, 0.384, 0xffcd81, glow)
       for (const d of [-1, 1]) {
         const u = x + d * 0.69
-        detail.block(u, 0.59, z, 0.44, 0.078, 0.461, oak)
-        detail.block(u + d * 0.23, 0.941, z, 0.063, 0.37, 0.471, 0x68472e)
+        detail.block(u, 0.59, z, 0.44, 0.078, 0.461, 0xdcc29e, pbr.warmOak)
+        detail.block(u + d * 0.23, 0.941, z, 0.063, 0.37, 0.471, 0xc4a482, pbr.walnut)
         for (const t of [-1, 1]) detail.pipe(u + 0.18 * t, 0.176, z, u + 0.18 * t, 0.571, z, 0.041, frame)
         detail.pipe(x + 0.214 * d, 0.956, z, x + 0.214 * d, 1.108, z, 0.129, marble)
       }
@@ -233,7 +241,10 @@ function waterfall(g: T.Group) {
   })
   noise.wrapS = noise.wrapT = T.RepeatWrapping
   noise.repeat.set(4, 0.4)
-  const foam = new T.MeshBasicMaterial({ map: noise, color: 0xd0eef5, side: T.DoubleSide })
+  const pbr = oscRetailPbr()
+  const granite = jrPbr().flamedGranite
+  const railGlass = archGlass()
+  const foam = new T.MeshBasicMaterial({ map: noise, color: 0xd0eef5, side: T.FrontSide })
   foam.userData.reactive = 0.85
   const landing = new T.MeshStandardMaterial({ color: 0x3b6069, metalness: 0.28, roughness: 0.17 })
   for (let i = 0; i < 26; i++) {
@@ -243,17 +254,17 @@ function waterfall(g: T.Group) {
     const z1 = -139.62
     const z = (z0 + z1) / 2,
       len = z1 - z0
-    b.block(x, y - 3, z, 0.91, 5.98, len, 0x464845)
+    b.block(x, y - 3, z, 0.91, 5.98, len, 0x909490, granite)
     b.block(x, y, z, 0.913, 0.039, len, 0xbed8e2, landing)
     b.block(x + 0.46, y - 0.11, z, 0.024, 0.224, len, 0xffffff, foam)
     b.block(x + 0.434, y + 0.015, z, 0.053, 0.025, len, 0x98cedc, glow)
     for (const offset of [-0.5, 0.5]) {
-      b.block(x, y + 0.053, z + len * offset, 0.931, 0.21, 0.136, 0xab9c88)
-      b.block(x, y + 0.171, z + len * offset, 0.94, 0.045, 0.203, marble)
+      b.block(x, y + 0.053, z + len * offset, 0.931, 0.21, 0.136, 0xd8cab6, pbr.travertine)
+      b.block(x, y + 0.171, z + len * offset, 0.94, 0.045, 0.203, 0xede8dc, pbr.champagneLimestone)
     }
   }
   b.block(-79.84, -5.965, -143.3, 1.437, 0.09, 6.9, 0x658992, landing)
-  b.block(-79.24, -5.89, -143.3, 0.23, 0.25, 7.96, marble)
+  b.block(-79.24, -5.89, -143.3, 0.23, 0.25, 7.96, 0xede8dc, pbr.champagneLimestone)
   // Open-air court reveals the full thickness of the ground slab.
   const arc: Point[] = [
     [-109.4, -139.4],
@@ -269,9 +280,9 @@ function waterfall(g: T.Group) {
       [X, Z] = arc[i],
       len = Math.hypot(X - x, Z - z)
     const a = Math.atan2(z - Z, X - x)
-    b.block((x + X) / 2, -0.82, (z + Z) / 2, len + 0.041, 1.72, 0.28, marble, solid, a)
+    b.block((x + X) / 2, -0.82, (z + Z) / 2, len + 0.041, 1.72, 0.28, 0xebe5d8, pbr.champagneLimestone, a)
     b.block((x + X) / 2, -1.58, (z + Z) / 2, len + 0.023, 0.085, 0.36, 0xffde92, glow, a)
-    b.block((x + X) / 2, 0.59, (z + Z) / 2, len, 1.086, 0.045, 0x9faea9, glass, a)
+    b.block((x + X) / 2, 0.59, (z + Z) / 2, len, 1.086, 0.045, ARCH_GLASS_COLOR, railGlass, a)
     const n = Math.ceil(len / 1.75)
     b.pipe(x, 1.15, z, X, 1.15, Z, 0.085, bar, steel)
     for (let j = 0; j < n; j++) {
@@ -329,15 +340,17 @@ function tedHyber(g: T.Group) {
   const ringGeo = new T.RingGeometry(0.42, 0.5, 28)
 
   // Shallow dark-granite reflecting basin crowning the cascade headwater
-  b.block(0, 0.12, 0, 3.72, 0.24, 3.72, 0x3b3d3e, solid)
+  const pbr = oscRetailPbr()
+  const granite = jrPbr().flamedGranite
+  b.block(0, 0.12, 0, 3.72, 0.24, 3.72, 0x84888a, granite)
   b.block(0, 0.255, 0, 3.34, 0.04, 3.34, 0x5c96a4, waterPool)
   for (const s of [-1, 1]) {
-    b.block(s * 1.76, 0.265, 0, 0.22, 0.08, 3.76, marble, solid)
-    b.block(0, 0.265, s * 1.76, 3.32, 0.08, 0.22, marble, solid)
+    b.block(s * 1.76, 0.265, 0, 0.22, 0.08, 3.76, 0xede8dc, pbr.champagneLimestone)
+    b.block(0, 0.265, s * 1.76, 3.32, 0.08, 0.22, 0xede8dc, pbr.champagneLimestone)
     b.block(s * 1.62, 0.285, 0, 0.03, 0.025, 3.24, 0x9ce3f0, glow)
   }
   // Submerged dark basalt plinth beneath the bear's feet
-  b.block(0, 0.33, 0, 1.46, 0.12, 1.46, 0x2e3133, solid)
+  b.block(0, 0.33, 0, 1.46, 0.12, 1.46, 0x6c7074, granite)
 
   // Sculptural 3.5 m standing emerald bear (facing local +Z)
   // Legs & rounded paws
@@ -407,7 +420,7 @@ function tedHyber(g: T.Group) {
     transparent: true,
     opacity: 0.56,
     depthWrite: false,
-    side: T.DoubleSide,
+    side: T.FrontSide,
   })
   rippleMat.userData.reactive = 0.85
   rippleMat.userData.transparency = 0.65
@@ -506,16 +519,17 @@ function iceRink(g: T.Group) {
   iceMesh.receiveShadow = true
   g.add(iceMesh)
 
-  const shieldGlass = glass.clone()
-  shieldGlass.opacity = 0.17
-  shieldGlass.color.set(0xcceeff)
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
+  const granite = jrPbr().flamedGranite
+  const shieldGlass = archGlass()
 
   const dasher = (x: number, z: number, w: number, d: number, alongX: boolean) => {
-    b.block(x, 0.553, z, w, 1.014, d, 0xf2f6fa)
-    b.block(x, 1.09, z, w + (alongX ? 0 : 0.06), 0.052, d + (alongX ? 0.06 : 0), oak)
+    b.block(x, 0.553, z, w, 1.014, d, 0xf2f6fa, plaster)
+    b.block(x, 1.09, z, w + (alongX ? 0 : 0.06), 0.052, d + (alongX ? 0.06 : 0), 0xdec4a0, pbr.warmOak)
     const gw = alongX ? w - 0.06 : 0.024
     const gd = alongX ? 0.024 : d - 0.06
-    b.block(x, 1.29, z, gw, 0.34, gd, 0xd8f0fa, shieldGlass)
+    b.block(x, 1.29, z, gw, 0.34, gd, ARCH_GLASS_COLOR, shieldGlass)
     const span = alongX ? w : d
     const posts = Math.max(2, Math.round(span / 2.4))
     for (let i = 0; i <= posts; i++) {
@@ -620,10 +634,10 @@ function iceRink(g: T.Group) {
   // Tickets & Skate Rental winter timber chalet northwest of the rink (-14.4, -8.2)
   const cx = -14.4,
     cz = -8.2
-  b.block(cx, 0.072, cz, 4.3, 0.136, 2.5, 0x282d33)
-  b.block(cx, 1.442, cz - 0.12, 4.24, 2.596, 2.24, 0x7b5235)
-  b.block(cx, 1.02, cz + 1.09, 3.6, 0.84, 0.16, 0x5c3c27)
-  b.block(cx, 1.47, cz + 1.12, 3.74, 0.054, 0.3, marble)
+  b.block(cx, 0.072, cz, 4.3, 0.136, 2.5, 0x6a7076, granite)
+  b.block(cx, 1.442, cz - 0.12, 4.24, 2.596, 2.24, 0xd6ba96, pbr.warmOak)
+  b.block(cx, 1.02, cz + 1.09, 3.6, 0.84, 0.16, 0xc8ae92, pbr.walnut)
+  b.block(cx, 1.47, cz + 1.12, 3.74, 0.054, 0.3, 0xede8dc, pbr.champagneLimestone)
   b.block(cx, 2.02, cz + 1.035, 3.52, 0.98, 0.05, 0xffe3b5, glow)
   for (let s = -1; s <= 1; s++) b.block(cx + s * 1.12, 2.02, cz + 1.08, 0.05, 0.98, 0.036, frame, steel)
   b.block(cx, 2.93, cz + 0.12, 4.76, 0.36, 3.06, 0x1b2330, steel)
@@ -773,6 +787,7 @@ function iceRink(g: T.Group) {
 }
 function cellar(g: T.Group) {
   const b = new Batch(g)
+  const cellarOak = oscRetailPbr().warmOak
   for (let j = 0; j < 22; j++) {
     const x = -68.2 + j * 2.42
     if (x > -30) continue
@@ -780,7 +795,7 @@ function cellar(g: T.Group) {
       if (z < -180 && x < -59) continue
       b.block(x, -1.84, z, 0.084, 0.14, 6.5, frame, steel)
       b.block(x, -1.922, z, 0.049, 0.05, 6.1, warm, glow)
-      for (const d of [-1, 1]) b.block(x + d * 0.137, -1.86, z, 0.067, 0.208, 6.48, oak)
+      for (const d of [-1, 1]) b.block(x + d * 0.137, -1.86, z, 0.067, 0.208, 6.48, 0xdcc29e, cellarOak)
     }
   }
   for (const [x, z, yaw, d] of [
@@ -791,7 +806,7 @@ function cellar(g: T.Group) {
     for (let k = -4; k <= 4; k++) {
       const u = x + Math.cos(yaw) * k * 0.58,
         v = z - Math.sin(yaw) * k * 0.58
-      b.block(u, -1.785, v, 0.073, 0.14, d, oak, solid, yaw)
+      b.block(u, -1.785, v, 0.073, 0.14, d, 0xdcc29e, cellarOak, yaw)
       if (k % 2 === 1 || k % 2 === -1) b.block(u, -1.868, v, 0.042, 0.05, d - 0.21, warm, glow, yaw)
     }
   }

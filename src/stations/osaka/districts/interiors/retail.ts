@@ -1,5 +1,6 @@
 import * as T from 'three'
-import { Batch, type Color, cube, dark, glow, random, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, type Color, cube, dark, glow, random, steel, warm } from '../../../../core/art.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import { Prints, tenants, type Tenant } from './retail-print.ts'
 
 const orb = new T.SphereGeometry(0.5, 10, 7)
@@ -49,6 +50,7 @@ export function showroom(
     cos = Math.round(Math.cos(angle))
   const X = (u: number, depth: number) => x + u * cos - depth * sin
   const Z = (u: number, depth: number) => z - u * sin - depth * cos
+  const plaster = archPlasterMat()
   function shape(b: Batch) {
     return (
       u: number,
@@ -58,7 +60,7 @@ export function showroom(
       H: number,
       d: number,
       color: Color,
-      mat: T.Material = solid,
+      mat: T.Material = plaster,
       geo?: T.BufferGeometry,
       roll = 0,
     ) => b.block(X(u, depth), y + h, Z(u, depth), w, H, d, color, mat, angle, 0, roll, geo)
@@ -133,7 +135,7 @@ export function showroom(
         0.04,
         0.583,
         color,
-        solid,
+        plaster,
         angle,
         0.333,
       )
@@ -150,7 +152,7 @@ export function showroom(
     block(u, (top + h + 0.16) / 2, depth, 0.016, top - h - 0.16, 0.016, espresso)
     block(u, h + 0.08, depth, 0.1, 0.16, 0.1, brass, steel)
     item(u, h - 0.091, depth, 0.27, japanese ? 0.45 : 0.27, 0.27, porcelain, glow, orb)
-    if (!boutique && !japanese) item(u, h - 0.03, depth, 0.43, 0.21, 0.43, tint, solid, flare)
+    if (!boutique && !japanese) item(u, h - 0.03, depth, 0.43, 0.21, 0.43, tint, plaster, flare)
     if (japanese) block(u, h - 0.31, depth, 0.12, 0.042, 0.12, espresso)
   }
 
@@ -162,10 +164,10 @@ export function showroom(
     item(u, h + 0.154, depth, 0.414, 0.304, 0.186, c)
     item(u, h + 0.205, depth - 0.094, 0.405, 0.135, 0.021, c)
     item(u, h + 0.146, depth - 0.113, 0.071, 0.056, 0.02, brass)
-    item(u, h + 0.293, depth, 0.25, 0.28, 0.19, c, solid, handle)
+    item(u, h + 0.293, depth, 0.25, 0.28, 0.19, c, plaster, handle)
   }
   function bottle(u: number, h: number, depth: number, c: Color, size: number) {
-    item(u, h + size / 2, depth, 0.135, size, 0.115, c, solid, drum)
+    item(u, h + size / 2, depth, 0.135, size, 0.115, c, plaster, drum)
     item(u, h + size + 0.029, depth, 0.08, 0.072, 0.078, brass)
     item(u, h + size * 0.51, depth - 0.057, 0.086, size * 0.4, 0.018, porcelain)
   }
@@ -187,7 +189,7 @@ export function showroom(
           item(u + j * 0.084, 2.13 + H / 2, 2.373, 0.045, H, 0.015, j % 4 ? 0x89e3df : 0xfab268, glow)
         }
       } else {
-        item(u + 0.69, 1.36, 1.67, 0.205, 0.493, 0.189, 0xc9c59b, solid, drum)
+        item(u + 0.69, 1.36, 1.67, 0.205, 0.493, 0.189, 0xc9c59b, plaster, drum)
         item(u - 0.643, 1.14, 1.58, 0.38, 0.06, 0.231, 0x544336)
       }
     }
@@ -205,8 +207,8 @@ export function showroom(
         const u = gap * (i + 0.5 - count * 0.5)
         if (key === 'plants') {
           const pot = j % 2 ? 0x995b45 : i % 3 ? porcelain : 0x615c51
-          item(u, level + 0.164, depth, 0.231, 0.271, 0.212, pot, solid, drum)
-          item(u, level + 0.31, depth, 0.261, 0.056, 0.237, pot, solid, drum)
+          item(u, level + 0.164, depth, 0.231, 0.271, 0.212, pot, plaster, drum)
+          item(u, level + 0.31, depth, 0.261, 0.056, 0.237, pot, plaster, drum)
           item(u, level + 0.462, depth, 0.034, 0.361, 0.041, 0x36562a)
           for (let k = 0; k < 8; k++) {
             const t = k * 2.399,
@@ -219,7 +221,7 @@ export function showroom(
               0.293,
               0.084,
               [0x435d34, 0x557b43, 0x8a934d, 0x719d55][k % 4],
-              solid,
+              plaster,
               orb,
               -side * (0.6 + rnd() * 0.82),
             )
@@ -227,7 +229,7 @@ export function showroom(
         } else if (key === 'shoes') {
           const tint = [0xead8cc, 0x795548, 0x4e4a42, 0x363538, 0x9f4438, 0x43566e][(i + j) % 6]
           item(u, level + 0.068, depth, 0.43, 0.051, 0.168, porcelain)
-          item(u - 0.009, level + 0.131, depth, 0.414, 0.116, 0.163, tint, solid, orb)
+          item(u - 0.009, level + 0.131, depth, 0.414, 0.116, 0.163, tint, plaster, orb)
           item(u + 0.096, level + 0.167, depth, 0.229, 0.139, 0.14, tint)
           for (let k = 0; k < 3; k++)
             item(u - 0.06 + k * 0.039, level + 0.182 + k * 0.018, depth, 0.022, 0.015, 0.156, porcelain)
@@ -242,7 +244,7 @@ export function showroom(
               0.38,
               0.207,
               [0x306249, 0xd1a84b, 0x254446, 0xba824b][(i + j) % 4],
-              solid,
+              plaster,
               drum,
             )
             item(x, level + 0.418, depth, 0.219, 0.054, 0.219, brass, steel, drum)
@@ -327,8 +329,8 @@ export function showroom(
         item(x, h + 0.068, 1.081, 0.312, 0.022, 0.722, 0xcbb69a)
         for (const d of [-1, 1]) {
           const c = [0x753a2b, 0xc57b37, 0xb8536b, 0xf5d7a4][(Math.floor(j / 2) + i) % 4]
-          item(x, h + 0.127, 1.071 + 0.179 * d, 0.209, 0.202, 0.209, 0xca8441, solid, ringPastry)
-          item(x, h + 0.149, 1.071 + 0.179 * d, 0.208, 0.139, 0.208, c, solid, ringPastry)
+          item(x, h + 0.127, 1.071 + 0.179 * d, 0.209, 0.202, 0.209, 0xca8441, plaster, ringPastry)
+          item(x, h + 0.149, 1.071 + 0.179 * d, 0.208, 0.139, 0.208, c, plaster, ringPastry)
         }
       }
     }
@@ -386,7 +388,7 @@ export function showroom(
       for (let i = 0; i < n; i++) {
         const x = spacing * (i + 0.5 - n / 2)
         if (key === 'camera') {
-          item(x, H + 0.203, 2.26, 0.217, 0.345, 0.217, 0x1e2023, solid, drum)
+          item(x, H + 0.203, 2.26, 0.217, 0.345, 0.217, 0x1e2023, plaster, drum)
           for (const y of [0.12, 0.26, 0.33])
             item(x, H + y, 2.26, 0.221, 0.022, 0.221, y === 0.26 ? brass : 0x535656, steel, drum)
         } else {
@@ -463,8 +465,8 @@ export function showroom(
         const h = 0.82 + rnd() * 0.39
         const c = fabrics[(Math.floor(j / 3) + seed) % fabrics.length]
         item(u, 2.26, 2.23, 0.032, 0.155, 0.032, brass)
-        item(u, 2.21 - h, 2.23, 0.184, h, 0.538, c, solid, coat)
-        item(u, 1.88, 1.999, 0.091, 0.51, 0.081, c, solid, orb)
+        item(u, 2.21 - h, 2.23, 0.184, h, 0.538, c, plaster, coat)
+        item(u, 1.88, 1.999, 0.091, 0.51, 0.081, c, plaster, orb)
       }
       continue
     }
@@ -509,17 +511,17 @@ export function showroom(
           0.91,
           0.189,
           key === 'tailor' ? 0x363338 : porcelain,
-          solid,
+          plaster,
           drum,
         )
-        item(u + s * 0.106, base + 0.066, d - 0.061, 0.168, 0.139, 0.321, espresso, solid, orb)
-        item(u + s * 0.287, base + 1.16, d, 0.155, 0.623, 0.205, c, solid, drum, s * 0.195)
-        item(u + s * 0.199, base + 1.431, d, 0.212, 0.142, 0.198, c, solid, orb)
-        item(u + s * 0.358, base + 0.821, d, 0.097, 0.184, 0.12, porcelain, solid, orb)
+        item(u + s * 0.106, base + 0.066, d - 0.061, 0.168, 0.139, 0.321, espresso, plaster, orb)
+        item(u + s * 0.287, base + 1.16, d, 0.155, 0.623, 0.205, c, plaster, drum, s * 0.195)
+        item(u + s * 0.199, base + 1.431, d, 0.212, 0.142, 0.198, c, plaster, orb)
+        item(u + s * 0.358, base + 0.821, d, 0.097, 0.184, 0.12, porcelain, plaster, orb)
       }
-      item(u, base + 1.531, d, 0.15, 0.224, 0.149, porcelain, solid, drum)
-      item(u, base + 1.73, d - 0.014, 0.227, 0.296, 0.25, porcelain, solid, orb)
-      item(u, base + 0.756, d, 0.579, 0.795, 0.34, c, solid, coat)
+      item(u, base + 1.531, d, 0.15, 0.224, 0.149, porcelain, plaster, drum)
+      item(u, base + 1.73, d - 0.014, 0.227, 0.296, 0.25, porcelain, plaster, orb)
+      item(u, base + 0.756, d, 0.579, 0.795, 0.34, c, plaster, coat)
       if (key !== 'tailor') {
         const long = i === -1
         item(
@@ -530,18 +532,18 @@ export function showroom(
           long ? 0.805 : 0.666,
           0.466,
           i === 1 ? 0x393947 : c,
-          solid,
+          plaster,
           flare,
         )
         if (i === 0) {
-          item(u, base + 1.515, d, 0.329, 0.1, 0.279, brass, solid, drum)
-          item(u - 0.13, base + 1.354, d - 0.137, 0.099, 0.363, 0.031, brass, solid, drum, -0.243)
+          item(u, base + 1.515, d, 0.329, 0.1, 0.279, brass, steel, drum)
+          item(u - 0.13, base + 1.354, d - 0.137, 0.099, 0.363, 0.031, brass, steel, drum, -0.243)
         }
       }
-      item(u, base + 1.052, d, 0.464, 0.057, 0.302, espresso, solid, drum)
-      item(u, base + 1.052, d - 0.153, 0.083, 0.059, 0.014, brass)
+      item(u, base + 1.052, d, 0.464, 0.057, 0.302, espresso, plaster, drum)
+      item(u, base + 1.052, d - 0.153, 0.083, 0.059, 0.014, brass, steel)
       for (let k = 0; k < 3; k++)
-        item(u, base + 1.144 + k * 0.108, d - 0.152, 0.032, 0.032, 0.034, brass, solid, orb)
+        item(u, base + 1.144 + k * 0.108, d - 0.152, 0.032, 0.032, 0.034, brass, steel, orb)
       ticket(u, base + 0.064, d - 0.369, i + 1)
     }
     return
@@ -557,7 +559,7 @@ export function showroom(
     block(center - 0.61, 1.23, 1.94, 0.63, 0.365, 0.416, 0xb5bdc2, steel)
     block(center - 0.61, 1.16, 1.73, 0.57, 0.155, 0.062, espresso)
     for (let i = 0; i < 4; i++)
-      item(center - 0.82 + i * 0.138, 1.476, 1.9, 0.113, 0.128, 0.113, porcelain, solid, drum)
+      item(center - 0.82 + i * 0.138, 1.476, 1.9, 0.113, 0.128, 0.113, porcelain, plaster, drum)
   }
 
   const tables = boutique || cafe || key === 'books'
@@ -599,7 +601,7 @@ export function showroom(
                 0.071,
                 0.081,
                 [0xee9849, 0x729244, 0xb44224][l],
-                solid,
+                plaster,
                 orb,
               )
           } else if (key === 'bakery') {
@@ -612,7 +614,7 @@ export function showroom(
                 0.119 - l * l * 0.024,
                 0.201 - l * l * 0.053,
                 l === 0 ? 0xffbf5d : 0xd7853c,
-                solid,
+                plaster,
                 orb,
               )
           } else if (key === 'wagashi') {
@@ -624,33 +626,33 @@ export function showroom(
               0.135,
               0.199,
               [0xf6b8c6, porcelain, 0x9cb763, 0xc48544][variant],
-              solid,
+              plaster,
               orb,
             )
-            item(p, h + 0.153, d, 0.059, 0.027, 0.067, 0x5e752f, solid, orb)
+            item(p, h + 0.153, d, 0.059, 0.027, 0.067, 0x5e752f, plaster, orb)
           } else {
             const cocoa = key === 'chocolate' || variant === 2
             if (variant === 1) {
-              item(p, h + 0.064, d, 0.239, 0.086, 0.239, 0xc58946, solid, drum)
+              item(p, h + 0.064, d, 0.239, 0.086, 0.239, 0xc58946, plaster, drum)
               for (let layer = 0; layer < 4; layer++) {
                 const r = 0.213 - 0.038 * layer
-                item(p, h + 0.109 + layer * 0.044, d, r, 0.078, r, cocoa ? 0x723734 : 0xeac081, solid, orb)
+                item(p, h + 0.109 + layer * 0.044, d, r, 0.078, r, cocoa ? 0x723734 : 0xeac081, plaster, orb)
               }
-              item(p, h + 0.272, d, 0.07, 0.054, 0.076, 0x7f3925, solid, orb)
+              item(p, h + 0.272, d, 0.07, 0.054, 0.076, 0x7f3925, plaster, orb)
               continue
             }
             if (variant === 3) {
               item(p, h + 0.061, d, 0.207, 0.074, 0.213, 0xe69346)
               item(p, h + 0.124, d, 0.203, 0.063, 0.208, cocoa ? 0x743124 : 0x95b65b)
               item(p, h + 0.166, d, 0.21, 0.031, 0.212, porcelain)
-              item(p, h + 0.216, d, 0.119, 0.094, 0.138, 0xffbf34, solid, orb)
+              item(p, h + 0.216, d, 0.119, 0.094, 0.138, 0xffbf34, plaster, orb)
               continue
             }
-            item(p, h + 0.092, d, 0.206, 0.141, 0.206, cocoa ? 0x68322b : 0xf5c481, solid, drum)
-            item(p, h + 0.089, d, 0.209, 0.029, 0.209, cocoa ? 0xbe6c4b : 0xe85658, solid, drum)
-            item(p, h + 0.169, d, 0.215, 0.041, 0.215, cocoa ? espresso : porcelain, solid, drum)
-            item(p, h + 0.219, d, 0.079, 0.081, 0.079, 0xd22634, solid, orb)
-            item(p + 0.054, h + 0.214, d, 0.058, 0.052, 0.055, 0x533c60, solid, orb)
+            item(p, h + 0.092, d, 0.206, 0.141, 0.206, cocoa ? 0x68322b : 0xf5c481, plaster, drum)
+            item(p, h + 0.089, d, 0.209, 0.029, 0.209, cocoa ? 0xbe6c4b : 0xe85658, plaster, drum)
+            item(p, h + 0.169, d, 0.215, 0.041, 0.215, cocoa ? espresso : porcelain, plaster, drum)
+            item(p, h + 0.219, d, 0.079, 0.081, 0.079, 0xd22634, plaster, orb)
+            item(p + 0.054, h + 0.214, d, 0.058, 0.052, 0.055, 0x533c60, plaster, orb)
           }
         }
       }
@@ -665,12 +667,12 @@ export function showroom(
     block(u, h - 0.05, 0.883, w, 0.093, 0.771, 0xe4c39c)
     for (const s of [-1, 1]) block(u + s * w * 0.39, h / 2, 0.883, 0.057, h - 0.18, 0.652, trim, steel)
     if (cafe) {
-      item(u, h + 0.019, 0.885, 0.308, 0.027, 0.308, porcelain, solid, drum)
-      item(u, h + 0.105, 0.885, 0.197, 0.157, 0.197, porcelain, solid, drum)
-      item(u, h + 0.184, 0.885, 0.163, 0.009, 0.163, espresso, solid, drum)
-      item(u + 0.101, h + 0.113, 0.885, 0.145, 0.162, 0.166, porcelain, solid, handle, -Math.PI / 2)
-      item(u + 0.374, 0.401, 1.37, 0.073, 0.558, 0.073, dark, solid, drum)
-      item(u + 0.374, 0.68, 1.37, 0.424, 0.105, 0.424, tint, solid, drum)
+      item(u, h + 0.019, 0.885, 0.308, 0.027, 0.308, porcelain, plaster, drum)
+      item(u, h + 0.105, 0.885, 0.197, 0.157, 0.197, porcelain, plaster, drum)
+      item(u, h + 0.184, 0.885, 0.163, 0.009, 0.163, espresso, plaster, drum)
+      item(u + 0.101, h + 0.113, 0.885, 0.145, 0.162, 0.166, porcelain, plaster, handle, -Math.PI / 2)
+      item(u + 0.374, 0.401, 1.37, 0.073, 0.558, 0.073, dark, plaster, drum)
+      item(u + 0.374, 0.68, 1.37, 0.424, 0.105, 0.424, tint, plaster, drum)
     } else if (key === 'bags') {
       bag(u - 0.221, h, 0.786, fabrics[(j + seed + 1) % 8])
       block(u + 0.26, h + 0.061, 0.982, 0.446, 0.122, 0.271, 0xffe5c7)

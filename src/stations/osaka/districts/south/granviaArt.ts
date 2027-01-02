@@ -489,17 +489,17 @@ function granviaMats(): GranviaMats {
     }),
     obsidianPolished: std('Granvia Obsidian Polished', {
       color: 0x141518,
-      roughness: 0.16,
-      metalness: 0.34,
+      roughness: 0.07,
+      metalness: 0.84,
       emissive: 0x090a0d,
-      emissiveIntensity: 0.14,
+      emissiveIntensity: 0.08,
     }),
     skyLobbyMarble: std('Granvia 19F Sky Lobby Marble', {
       map: makeSkyLobbyMarbleTex(),
-      roughness: 0.26,
-      metalness: 0.12,
+      roughness: 0.09,
+      metalness: 0.16,
       emissive: 0x1d1c1b,
-      emissiveIntensity: 0.18,
+      emissiveIntensity: 0.1,
     }),
     plumWovenRug: std('Granvia 19F Plum Woven Rug', {
       color: 0x5e505d,
@@ -1656,22 +1656,53 @@ function build1fBaseZones(main: Batch, detail: Batch, atlas1f: OscSignAtlas) {
   }
   detail.block(-49.3, 3.28, 100.45, 0.04, 1.78, 0.04, 0xffffff, pbr.brushedBronze, 0, 0, 0, cylGeo)
 
-  // ---- C. West, North & South Sculptural Marble Entrances Overhead Headers ----
+  // ---- C. West, North & South Sculptural Travertine Arch Entrances ----
   westCanopy(main, detail, atlas1f)
-  // West interior sculptural travertine & champagne-gold inner header (x in [-58.90, -58.38])
+  // West interior sculptural travertine arch surround (x in [-58.90, -58.38], clear opening z in [75.44, 81.56])
   main.block(-58.64, 3.95, 78.5, 0.5, 0.78, 7.2, 0xffffff, pbr.travertine)
   main.block(-58.64, 3.51, 78.5, 0.54, 0.08, 6.2, 0xffffff, pbr.brushedBronze)
+  main.block(-58.64, 4.4, 78.5, 0.56, 0.09, 7.36, 0xffffff, pbr.travertine)
+  for (const s of [-1, 1]) {
+    const pz = 78.5 + s * 3.42
+    main.block(-58.64, 1.72, pz, 0.48, 3.36, 0.38, 0xffffff, pbr.travertine)
+    detail.block(-58.64, 0.11, pz, 0.52, 0.2, 0.44, 0xffffff, pbr.brushedBronze)
+    detail.block(-58.64, 3.45, pz, 0.54, 0.1, 0.46, 0xffffff, pbr.travertine)
+    // Stepped sculptural arch haunch corbels tucked in upper doorway corners (y >= 2.98 -> clear headroom!)
+    detail.block(-58.64, 3.32, 78.5 + s * 2.96, 0.46, 0.24, 0.44, 0xffffff, pbr.travertine)
+    detail.block(-58.64, 3.16, 78.5 + s * 3.1, 0.4, 0.16, 0.22, 0xffffff, pbr.travertine)
+  }
   atlas1f.stamp('1f-west-inner-header', -58.37, 3.95, 78.5, halfPi)
 
-  // North interior sculptural travertine & obsidian header (x in [-54.80, -46.65], z in [62.08, 62.64])
+  // North interior sculptural travertine arch surround (x in [-54.80, -46.65], z in [62.08, 62.64])
   main.block(-50.5, 3.95, 62.36, 8.1, 0.82, 0.54, 0xffffff, pbr.travertine)
   main.block(-50.5, 3.5, 62.36, 7.2, 0.08, 0.58, 0xffffff, m.obsidianPolished)
+  main.block(-50.5, 4.42, 62.36, 8.26, 0.09, 0.6, 0xffffff, pbr.travertine)
+  for (const s of [-1, 1]) {
+    const px = -50.5 + s * 3.86
+    main.block(px, 1.72, 62.36, 0.42, 3.36, 0.52, 0xffffff, pbr.travertine)
+    detail.block(px, 0.11, 62.36, 0.46, 0.2, 0.56, 0xffffff, pbr.brushedBronze)
+    detail.block(px, 3.45, 62.36, 0.48, 0.1, 0.58, 0xffffff, pbr.travertine)
+    detail.block(-50.5 + s * 3.42, 3.32, 62.36, 0.44, 0.24, 0.48, 0xffffff, pbr.travertine)
+    detail.block(-50.5 + s * 3.56, 3.16, 62.36, 0.22, 0.16, 0.46, 0xffffff, pbr.travertine)
+  }
   atlas1f.stamp('1f-entrance-header', -50.5, 3.95, 62.65, 0)
   atlas1f.stamp('1f-entrance-header', -50.5, 3.95, 62.07, pi)
 
-  // South interior sculptural travertine & obsidian overhead arch beam (z in [103.26, 103.66], clear of southGate.ts!)
+  // South interior sculptural travertine arch surround (z in [103.26, 103.66], clear of southGate.ts!)
   main.block(-35.34, 3.96, 103.46, 8.2, 0.8, 0.38, 0xffffff, pbr.travertine)
   main.block(-35.34, 3.52, 103.46, 8.16, 0.07, 0.42, 0xffffff, m.obsidianPolished)
+  main.block(-35.34, 4.42, 103.46, 8.38, 0.09, 0.44, 0xffffff, pbr.travertine)
+  // West jamb sits inside 1f-south-pier-w [-40.12, -39.46]; east side meets mullion overhead (y >= 3.08)
+  for (const s of [-1, 1]) {
+    const px = s > 0 ? -31.24 : -39.78
+    if (s < 0) {
+      main.block(px, 1.72, 103.46, 0.36, 3.36, 0.36, 0xffffff, pbr.travertine)
+      detail.block(px, 0.11, 103.46, 0.4, 0.2, 0.4, 0xffffff, pbr.brushedBronze)
+      detail.block(px, 3.45, 103.46, 0.42, 0.1, 0.42, 0xffffff, pbr.travertine)
+    }
+    detail.block(px - s * 0.38, 3.32, 103.46, 0.42, 0.24, 0.34, 0xffffff, pbr.travertine)
+    detail.block(px - s * 0.24, 3.16, 103.46, 0.22, 0.16, 0.32, 0xffffff, pbr.travertine)
+  }
   atlas1f.stamp('1f-entrance-header', -35.34, 3.96, 103.25, pi)
 
   // ---- D. Royal Granvia Purple (#4b3468) Ornate Floral Crest Wraps on arcPillars ----
@@ -2002,6 +2033,27 @@ function build19fFloorsAndCeilings(
   for (let s = 0; s < 5; s++) {
     detail.block(22.6 + s * 7.2, GRANVIA_19F_CEIL_UNDERSIDE - 0.044, 78.6, 6.0, 0.016, 0.036, 0xffe8c2, glow)
   }
+  // 19F Luxury Dark-Mirror Recessed Coffered Ceiling Bays framed in champagne bronze & warm cove washes
+  // (strictly disjoint Y tiers below 81.55 soffit & clear of recesses/channels -> 0 coplanar!)
+  const mirrorCoffers: readonly [cx: number, cz: number, w: number, d: number][] = [
+    [-31.0, 74.8, 12.0, 6.4],
+    [-19.5, 74.8, 7.6, 6.4],
+    [-32.0, 89.2, 14.0, 4.4],
+    [28.0, 82.6, 12.8, 4.0],
+    [43.0, 82.6, 12.0, 4.0],
+  ]
+  for (const [mcx, mcz, mcw, mcd] of mirrorCoffers) {
+    // Dark-mirror glossy inset plate (y ∈ [81.510, 81.534])
+    main.block(mcx, 81.522, mcz, mcw - 0.32, 0.024, mcd - 0.32, 0xffffff, m.obsidianPolished)
+    // Perimeter champagne-bronze stepped coffer border rails (y ∈ [81.468, 81.504], strictly disjoint!)
+    for (const sz of [-1, 1]) {
+      detail.block(mcx, 81.486, mcz + sz * (mcd / 2 - 0.08), mcw, 0.036, 0.14, 0xffffff, pbr.brushedBronze)
+      detail.block(mcx, 81.506, mcz + sz * (mcd / 2 - 0.19), mcw - 0.44, 0.012, 0.03, 0xffe7bd, glow)
+    }
+    for (const sx of [-1, 1]) {
+      detail.block(mcx + sx * (mcw / 2 - 0.08), 81.486, mcz, 0.14, 0.036, mcd - 0.3, 0xffffff, pbr.brushedBronze)
+    }
+  }
 
   // ---- C. Mirror-Black Recessed Lobby Coffer & Sculptural Multi-Box Wireframe Brass Chandelier ----
   const fc = GRANVIA_19F_CEIL_RECESSES.frontChandelier
@@ -2009,8 +2061,11 @@ function build19fFloorsAndCeilings(
   const fcz = (fc.z0 + fc.z1) / 2
   const fcw = fc.x1 - fc.x0
   const fcd = fc.z1 - fc.z0
-  // Glossy obsidian recessed mirror soffit (y in [81.56, 81.64]) + warm perimeter cove glow
+  // Glossy obsidian recessed mirror soffit (y in [81.56, 81.64]) + brushed-bronze coffer cross-ribs + warm cove glow
   main.block(fcx, 81.6, fcz, fcw, 0.08, fcd, 0xffffff, m.obsidianPolished)
+  for (let i = 1; i <= 3; i++) {
+    detail.block(fc.x0 + (fcw * i) / 4, 81.542, fcz, 0.12, 0.024, fcd - 0.32, 0xffffff, pbr.brushedBronze)
+  }
   detail.block(fcx, 81.51, fc.z0 + 0.08, fcw - 0.2, 0.03, 0.05, 0xffe6bc, glow)
   detail.block(fcx, 81.51, fc.z1 - 0.08, fcw - 0.2, 0.03, 0.05, 0xffe6bc, glow)
   detail.block(fc.x0 + 0.08, 81.51, fcz, 0.05, 0.03, fcd - 0.2, 0xffe6bc, glow)

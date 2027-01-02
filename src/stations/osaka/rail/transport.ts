@@ -2,7 +2,7 @@ import type { bindCars } from './railMotion.ts'
 import type { BoardRequest } from '../../../core/runtime/boardQueue.ts'
 import type { BoardFace } from './platformPainter.ts'
 import * as T from 'three'
-import { applyInstancedWorldUv, Batch, canvas, glass, glow, rod16, steel, steelGray, warm, solid } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, rod16, steel, steelGray, warm, solid } from '../../../core/art.ts'
 import { motionSource } from '../../../core/objectMotion.ts'
 import {
   beltAt,
@@ -18,6 +18,7 @@ import {
 } from '../../../core/world.ts'
 import { fenceSpans } from '../station/flightEdges.ts'
 import { jrPbr } from '../station/jrPbrPalette.ts'
+import { archGlass } from '../station/portalKit.ts'
 import { areas, ramps } from '../layout.ts'
 import { mezzanineTop } from '../station/jrMezzanine.ts'
 import { westBanks } from '../station/platformAccess.ts'
@@ -394,7 +395,7 @@ function flights(scene: T.Scene) {
       // The fixed South Gate stairs have glass only below their outside rails.
       if (r.moving || (glazedStairs.has(bank) && Math.abs(lane) === 1))
         b.block(x, h / 2 + 0.49, l / 2, 0.018, (r.moving ? 0.86 : 0.82) * Math.cos(slope),
-          span, 0x92c2c9, glass, 0, -slope)
+          span, 0xb8c4ca, archGlass(), 0, -slope)
       const posts = Math.ceil(n / (r.moving ? 7 : 4))
       for (let i = 0; i < posts + Number(ends.includes(1)); i++) {
         const y = h * i / posts, z = l * i / posts
@@ -408,24 +409,25 @@ function flights(scene: T.Scene) {
     }
     const fixed = !r.paired && !r.direction
     const width = r.moving ? w : 2 * w
+    const { flamedGranite, paintedSteel, tactilePbr } = jrPbr()
     if (h === 0) {
-      b.block(0, -0.086, l / 2, width, 0.172, l, 0xaaa8a2)
+      b.block(0, -0.086, l / 2, width, 0.172, l, 0xaaa8a2, flamedGranite)
       for (const z of [0.28, l - 0.28]) {
-        b.block(0, 0.008, z, width - 0.24, 0.014, 0.24, 0xf2bd37)
+        b.block(0, 0.008, z, width - 0.24, 0.014, 0.24, 0xffffff, tactilePbr)
         for (let x = -width / 2 + 0.16; x < width / 2 - 0.1; x += 0.094)
-          b.block(x, 0.02, z, 0.034, 0.012, 0.17, 0xffdd55)
+          b.block(x, 0.02, z, 0.034, 0.012, 0.17, 0xffffff, tactilePbr)
       }
     } else for (let j = 0; fixed && j < n; j++) {
       b.block(0, j * rise, (j + 0.5) * run, width, rise, run, 0xafa9a2, stoneTread)
       if (bank.landings && bank.centerRail) for (const side of [-1, 1])
         b.block(side * (w - 0.29), (j + 0.5) * rise + 0.004, (j + 0.48) * run, 0.24, 0.008, run * 0.68,
-          j % 2 ? 0xd55544 : 0xeac634)
+          j % 2 ? 0xd55544 : 0xeac634, paintedSteel)
     }
     if (fixed)
       for (const k of ends) {
-        b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xe6ae36)
+        b.block(0, k * h + 0.022, k * l + (k ? 0.53 : -0.53), width - 0.16, 0.04, 0.33, 0xffffff, tactilePbr)
         for (let i = -width / 2 + 0.15; i < width / 2 - 0.09; i += 0.088)
-          b.block(i, k * h + 0.046, k * l + (k ? 0.53 : -0.53), 0.027, 0.012, 0.29, 0xffda51)
+          b.block(i, k * h + 0.046, k * l + (k ? 0.53 : -0.53), 0.027, 0.012, 0.29, 0xffffff, tactilePbr)
       }
     const belts = r.moving
       ? beltDirections(r).map((s) => {
@@ -519,17 +521,18 @@ function flights(scene: T.Scene) {
 // Seats face along the line, not toward the rails. The whole unit including
 // the baseplate and armrests fits the 4.0 x 0.96 m obstacle used for routing.
 function seats(b: Bay, side: number, paint: number) {
+  const { paintedSteel } = jrPbr()
   for (const x of columnRows) {
     const u = x * side
     b.block(u, 0.055, 0, 0.41, 0.09, 0.84, 0x484e50, steel)
     b.block(u, 0.226, 0, 0.137, 0.339, 0.628, 0x737e81, steel)
     b.block(u, 0.361, 0, 0.417, 0.083, 0.91, 0xa9b3b4, steel)
     for (const z of [-columnHalf, columnHalf]) {
-      b.block(u, columnHeight - 0.052, z, 0.461, 0.104, 0.429, paint, solid, 0, 0, side * 0.066)
-      b.block(u - 0.237 * side, 0.695, z, 0.079, 0.49, 0.427, paint, solid, 0, 0, side * 0.144)
-      b.block(u - 0.273 * side, 0.929, z, 0.084, 0.084, 0.406, paint)
+      b.block(u, columnHeight - 0.052, z, 0.461, 0.104, 0.429, paint, paintedSteel, 0, 0, side * 0.066)
+      b.block(u - 0.237 * side, 0.695, z, 0.079, 0.49, 0.427, paint, paintedSteel, 0, 0, side * 0.144)
+      b.block(u - 0.273 * side, 0.929, z, 0.084, 0.084, 0.406, paint, paintedSteel)
       for (const v of [-0.108, -0.036, 0.036, 0.108])
-        b.block(u - 0.207 * side, 0.782, z + v, 0.012, 0.119, 0.017, 0x3f5156, solid, 0, 0, side * 0.144)
+        b.block(u - 0.207 * side, 0.782, z + v, 0.012, 0.119, 0.017, 0x3f5156, paintedSteel, 0, 0, side * 0.144)
     }
     for (const z of [-0.448, 0, 0.448]) {
       b.pipe(u + side * 0.122, 0.41, z, u + side * 0.122, 0.594, z, 0.029, steelGray, steel)
@@ -574,7 +577,7 @@ function furniture(b: Bay, p: Platform) {
       const aboveCabinet = s === 1 && aedColumns.has(f)
       b.wall(0, aboveCabinet ? 2.314 : 1.793, s * 0.252, 0.321,
         aboveCabinet ? 0.91 : 1.284, s === 1 ? 0 : Math.PI, jrColumnNameplate(faceLine))
-      b.block(0, aboveCabinet ? 2.86 : 2.557, s * 0.223, 0.381, 0.074, 0.044, faceTrack.color)
+      b.block(0, aboveCabinet ? 2.86 : 2.557, s * 0.223, 0.381, 0.074, 0.044, faceTrack.color, jrPbr().paintedSteel)
       seats(b, s, below ? 0x708792 : 0x537c80)
     }
     hangLoopPlate(b, sides, false, below ? 4.46 : 4.495)

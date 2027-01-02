@@ -1,5 +1,7 @@
 import * as T from 'three'
 import { Batch, glow, label, onResetArt, random, solid, steel } from '../../../../core/art.ts'
+import { addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
 import { visibleNear } from '../../../../core/runtime/textureStream.ts'
 import { inRing, localPoint, type Point, type Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
@@ -12,6 +14,7 @@ import {
   type OscRetailPbrPalette,
 } from '../oscSharedArt.ts'
 import {
+  GFO_SLAB_METRICS,
   SOUTH_9F_TERRACE_RING,
   SOUTH_TOWER_A_RING,
   SOUTH_UPPER_RING,
@@ -498,10 +501,10 @@ function buildDiningFloorShell(
   main.block(-13.6, y + 0.024, -68.0, 30.8, 0.003, 0.14, 0xb89c74, pbr.brushedBronze)
   main.block(2.0, y + 0.024, -76.0, 0.14, 0.003, 46.0, 0xb89c74, pbr.brushedBronze)
 
-  // 2. Ceiling Underside Slab (7F = 29.08, 8F = 32.58; punched over outgoing escalator well & both lift shafts!)
+  // 2. Ceiling Underside Slab (7F = 29.08, 8F = 32.58; unified pad = 0.02 matching upper floorHoles!)
   const ceilHoles: Point[][] = []
   for (const esc of GFO_SOUTH_TOP_ESCALATORS) {
-    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.06))
+    if (esc.fromFloor === floor) ceilHoles.push(boxToRingUV(esc.well, 0.02))
   }
   for (const lf of GFO_SOUTH_TOP_LIFT_SHAFTS) {
     ceilHoles.push(boxToRingUV(lf.shaftBox, 0.04))
@@ -582,7 +585,8 @@ function buildDiningFloorShell(
     detail.block(cu, y + shopH - 0.08, cv, 0.88, 0.08, 0.88, 0xb89c74, pbr.brushedBronze)
   }
 
-  // 6. Arriving Escalator Well Frameless Glass Guardrails (exiting end open!)
+  // 6. Arriving Escalator Well Frameless Glass Guardrails & Full 4-Sided Interlayer Well Collars
+  const plaster = archPlasterMat()
   for (const esc of GFO_SOUTH_TOP_ESCALATORS) {
     if (esc.toFloor !== floor) continue
     const { u0, u1, v0, v1 } = esc.well
@@ -590,7 +594,22 @@ function buildDiningFloorShell(
     addFramelessGlassRail(main, pbr, u1 + 0.06, y, v0, u1 + 0.06, v1, 1.12)
     const closeV = esc.from[1] > esc.to[1] ? v1 + 0.06 : v0 - 0.06
     addFramelessGlassRail(main, pbr, u0 - 0.06, y, closeV, u1 + 0.06, closeV, 1.12)
-    main.block((u0 + u1) * 0.5, y - 0.24, closeV, u1 - u0 + 0.24, 0.44, 0.18, 0xefe8dc, pbr.champagneLimestone)
+    const lowerKey = `${esc.fromFloor}F` as '6F' | '7F'
+    const lowerCeilY = GFO_SLAB_METRICS[lowerKey].ceilingY!
+    addWellCollar(main, {
+      x0: u0 - 0.02,
+      x1: u1 + 0.02,
+      z0: v0 - 0.02,
+      z1: v1 + 0.02,
+      yLo: lowerCeilY - 0.01,
+      yHi: y + 0.015,
+      thickness: 0.12,
+      outset: 0.02,
+      wallColor: 0xefe8dc,
+      trimColor: 0x8e724a,
+      wallMaterial: plaster,
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 }
 
@@ -1440,8 +1459,8 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
     1,
     1,
     1,
-    0x484c52,
-    solid,
+    0xb4b8be,
+    jrPbr().flamedGranite,
     0,
     -halfPi,
     0,
@@ -1451,13 +1470,27 @@ function buildFloor9Indoor(scene: T.Scene, pbr: OscRetailPbrPalette) {
   // 3. Full-Height Tower A Glazed Curtain Wall with Exact Open Terrace Doorway Portals!
   buildTowerA9fCurtainWall(main, detail, pbr, GFO_SOUTH_9F_TERRACE_PORTALS)
 
-  // 4. Arriving 8F->9F Escalator Well Glass Guardrails (south exit v = -52.5 open!)
+  // 4. Arriving 8F->9F Escalator Well Glass Guardrails & Full 4-Sided Interlayer Well Collar
   {
     const { u0, u1, v0, v1 } = esc8to9.well
     addFramelessGlassRail(main, pbr, u0 - 0.06, Y9, v0, u0 - 0.06, v1, 1.12)
     addFramelessGlassRail(main, pbr, u1 + 0.06, Y9, v0, u1 + 0.06, v1, 1.12)
     // Close north end (v0 = -61.0) since esc8to9 arrives south at v1 = -52.5!
     addFramelessGlassRail(main, pbr, u0 - 0.06, Y9, v0 - 0.06, u1 + 0.06, v0 - 0.06, 1.12)
+    addWellCollar(main, {
+      x0: u0 - 0.02,
+      x1: u1 + 0.02,
+      z0: v0 - 0.02,
+      z1: v1 + 0.02,
+      yLo: GFO_SLAB_METRICS['8F'].ceilingY! - 0.01,
+      yHi: Y9 + 0.015,
+      thickness: 0.12,
+      outset: 0.02,
+      wallColor: 0xefe8dc,
+      trimColor: 0x8e724a,
+      wallMaterial: archPlasterMat(),
+      trimMaterial: pbr.brushedBronze,
+    })
   }
 
   // ---- HERO 1: THE COSMOPOLITAN GRILL | BAR | TERRACE (9f_south_cosmopolitan_interior_01 & bar_02.jpg!) ----
@@ -1874,7 +1907,7 @@ function buildFloor9TerraceGarden(scene: T.Scene, pbr: OscRetailPbrPalette, kit:
     } else if (fx.kind === 'terraceBerm') {
       // Sculpted pale-stone curbed raised garden berm + lush lawn top + multi-species greeneryKit trees & shrubs!
       main.block(fx.u, base9 + 0.2, fx.v, fx.w, 0.4, fx.d, 0xded7ca, pbr.champagneLimestone, fx.yaw)
-      main.block(fx.u, base9 + 0.43, fx.v, fx.w - 0.36, 0.08, fx.d - 0.36, 0x4c7432, solid, fx.yaw)
+      main.block(fx.u, base9 + 0.43, fx.v, fx.w - 0.36, 0.08, fx.d - 0.36, 0x96b868, jrPbr().turfPbr, fx.yaw)
 
       // Populate multi-trunked evergreen & deciduous rooftop trees (greeneryKit!) with warm base uplights!
       const treeCount = Math.max(2, Math.min(5, Math.floor((fx.w * fx.d) / 18)))

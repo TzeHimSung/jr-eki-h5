@@ -1,5 +1,8 @@
 import * as T from 'three'
 import { glow, label, random, steel, warm } from '../../../../core/art.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import { pi, plaque, print, Shop, side, windowGlass, wood } from '../interiors/interiorArt.ts'
 import { type Restaurant } from '../north/northDiningLayout.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
@@ -30,9 +33,10 @@ const signs = {
 const notice = plaque('LUCUA SOUTH', 'COMING SOON', '#f4f0e7', '#3c2c23', 712, 209)
 function hoarding(b: Shop, length: number, height: number) {
   const n = Math.ceil(length / 1.25)
-  b.block(0, height / 2, 0, length, height, 0.037, cream)
+  const plaster = archPlasterMat()
+  b.block(0, height / 2, 0, length, height, 0.037, cream, plaster)
   for (let i = 0; i < n; i++) b.block((i / n - 0.5) * length, height / 2, 0, 0.012, height, 0.049, ash, steel)
-  b.block(0, 0.131, 0, length, 0.252, 0.074, 0x88796b)
+  b.block(0, 0.131, 0, length, 0.252, 0.074, 0x88796b, plaster)
   b.block(0, 2.759, 0, length, 0.107, 0.052, 0xbd8e55, steel)
   for (let i = 0; i < Math.floor(length / 7.4); i++) {
     b.stamp(notice, length * ((i + 0.5) / Math.floor(length / 7.4) - 0.5), 1.596, 0.027, 2.865, 0.842)
@@ -41,20 +45,22 @@ function hoarding(b: Shop, length: number, height: number) {
 function serviceBay(base: Shop, unit: (typeof stations)[number], h: number) {
   const { w, d, type } = unit
   const b = base.at(unit).at({ x: 0, z: d / 2, yaw: 0 })
+  const pbr = oscRetailPbr()
+  const plaster = archPlasterMat()
   if (type === 'info') {
     b.block(0, 0.553, -d / 2, w, 1.105, d, 0xc3aa89, wood)
-    b.block(0, 1.105, -d / 2, w + 0.015, 0.065, d + 0.023, cream)
-    b.block(0, 1.473, -d + 0.05, 1.168, 0.347, 0.112, black)
+    b.block(0, 1.105, -d / 2, w + 0.015, 0.065, d + 0.023, cream, pbr.champagneLimestone)
+    b.block(0, 1.473, -d + 0.05, 1.168, 0.347, 0.112, black, pbr.darkCharcoalFrame)
     b.stamp(signs.info, 0, 0.749, 0.018, 1.829, 0.439)
     const mark = plaque('？', '', '#3d3428', '#fff9dc', 256, 256)
     b.block(0, 2.04, -0.919, 0.731, 0.73, 0.106, black, steel)
     b.stamp(mark, 0, 2.064, -0.862, 0.682, 0.681)
     for (let i = 0; i < 4; i++)
-      b.block(-0.92 + 0.096 * i, 1.235, -0.212, 0.082, 0.19, 0.112, i % 2 ? 0xdb803d : 0xebce89)
+      b.block(-0.92 + 0.096 * i, 1.235, -0.212, 0.082, 0.19, 0.112, i % 2 ? 0xdb803d : 0xebce89, plaster)
     return
   }
   const bank = type === 'lift'
-  b.block(0, h / 2, -d / 2, w, h, d, bank ? 0xc8b9a2 : 0xd7cbb6)
+  b.block(0, h / 2, -d / 2, w, h, d, bank ? 0xc8b9a2 : 0xd7cbb6, bank ? pbr.champagneLimestone : plaster)
   b.block(0, 0.127, 0.016, w, 0.225, 0.036, black, steel)
   const count = bank && w > 6.38 ? 2 : 1
   for (let i = 0; i <= w / 1.371; i++) b.block(-w / 2 + i * 1.371, h / 2, 0.013, 0.021, h, 0.032, ash, steel)
@@ -77,7 +83,7 @@ function serviceBay(base: Shop, unit: (typeof stations)[number], h: number) {
         0.131,
       )
     } else {
-      b.block(x, 1.209, 0.107, 1.954, 2.376, 0.015, 0x3a332b)
+      b.block(x, 1.209, 0.107, 1.954, 2.376, 0.015, 0x3a332b, pbr.walnut)
       b.block(x - 0.836, 1.135, 0.169, 0.07, 2.27, 0.174, brass, steel)
       if (type === 'wc') {
         for (const dir of [-1, 1]) {
@@ -139,20 +145,21 @@ function desk(
   ink: number,
 ) {
   const s = b.at({ x, z, yaw })
-  s.block(0, 2.241, -d / 2 + 0.063, w, 4.489, 0.126, cream)
+  const plaster = archPlasterMat()
+  s.block(0, 2.241, -d / 2 + 0.063, w, 4.489, 0.126, cream, plaster)
   s.block(0, 2.239, -0.582, w, 4.48, d - 1.203, ink, wood)
   s.block(0, 3.599, d / 2 - 0.502, w, 1.714, 0.98, ink, wood)
   for (const a of [-1, 1]) {
-    s.block(((w - 1.21) * a) / 2, 1.486, d / 2 - 0.782, 1.216, 2.972, 1.535, cream)
+    s.block(((w - 1.21) * a) / 2, 1.486, d / 2 - 0.782, 1.216, 2.972, 1.535, cream, plaster)
     s.block(((w - 1.81) * a) / 2, 1.53, d / 2 - 0.037, 0.104, 3.063, 0.052, brass, steel)
   }
-  s.block(0, 1.414, d / 2 - 1.171, w - 1.568, 2.64, 0.036, 0xe9ddc5)
+  s.block(0, 1.414, d / 2 - 1.171, w - 1.568, 2.64, 0.036, 0xe9ddc5, plaster)
   for (const dir of [-1, 1])
     s.block(dir * (w / 2 - 0.358), 1.429, d / 2 - 0.801, 0.71, 2.845, 1.55, ink, wood)
   s.block(0, 1.081, d / 2 - 0.283, w - 2.396, 0.085, 0.554, 0xb98757, wood)
-  s.block(0, 0.513, d / 2 - 0.067, w - 2.404, 1.047, 0.125, ink)
+  s.block(0, 0.513, d / 2 - 0.067, w - 2.404, 1.047, 0.125, ink, plaster)
   s.block(0, 2.713, d / 2 - 0.052, w - 2.266, 0.164, 0.114, 0xffe8a8, glow)
-  s.block(0, 3.371, d / 2 - 0.037, w - 0.047, 0.995, 0.123, cream)
+  s.block(0, 3.371, d / 2 - 0.037, w - 0.047, 0.995, 0.123, cream, plaster)
   s.stamp(plaque(name, en, '', '#3a3224', 891, 174), 0, 3.359, d / 2 + 0.031, 4.67, 0.914)
   for (const i of [-1, 1]) {
     s.soft(i * 1.019, 1.332, d / 2 - 0.278, 0.578, 0.348, 0.093, black)
@@ -228,26 +235,28 @@ function capsuleIsland(b: Shop) {
       }
     }),
   )
+  const plaster = archPlasterMat()
+  const pane = archGlass()
   for (const [X, Z, width, yaw] of capsuleRows) {
     const count = Math.floor(width / 0.383),
       w = width / count
     b.block(X, 0.968, Z, width, 1.866, 0.69, cream, steel, yaw)
     for (const d of [-1, 1]) {
       const s = b.at({ x: X, z: Z, yaw: yaw + (d < 0 ? pi : 0) })
-      s.block(0, 1.884, 0, width, 0.107, 1.068, 0xf3f0eb)
+      s.block(0, 1.884, 0, width, 0.107, 1.068, 0xf3f0eb, plaster)
       s.block(0, 1.824, 0.509, width, 0.026, 0.039, 0xfffdea, glow)
       for (let k = 0; k < count; k++)
         for (let j = 0; j < 2; j++) {
           const x = w * (k + 0.5 - count / 2),
             h = 0.083 + j * 0.879
-          s.block(x, h + 0.297, 0.403, w - 0.014, 0.519, 0.222, 0xfcfaf1)
-          s.block(x, h + 0.112, 0.513, 0.23, 0.115, 0.036, 0x636566)
-          s.block(x, h + 0.102, 0.525, 0.215, 0.068, 0.027, 0x939ca5, windowGlass)
+          s.block(x, h + 0.297, 0.403, w - 0.014, 0.519, 0.222, 0xfcfaf1, plaster)
+          s.block(x, h + 0.112, 0.513, 0.23, 0.115, 0.036, 0x636566, steel)
+          s.block(x, h + 0.102, 0.525, 0.215, 0.068, 0.027, ARCH_GLASS_COLOR, pane)
           s.stamp(instructions, x, h + 0.32, 0.519, w * 0.889, 0.304)
           s.oval(x + 0.084, h + 0.29, 0.527, 0.126, 0.123, 0.071, metal, steel)
           s.block(x + 0.083, h + 0.291, 0.565, 0.091, 0.032, 0.019, 0xededeb, steel, 0, 0, pi * 0.22)
-          s.block(x + 0.109, h + 0.465, 0.528, 0.041, 0.077, 0.017, black)
-          s.block(x, h + 0.666, 0.373, 0.366, w - 0.014, 0.348, 0xd7e7e9, capWindow, 0, 0, side, shell)
+          s.block(x + 0.109, h + 0.465, 0.528, 0.041, 0.077, 0.017, black, steel)
+          s.block(x, h + 0.666, 0.373, 0.366, w - 0.014, 0.348, ARCH_GLASS_COLOR, capWindow, 0, 0, side, shell)
           s.block(x - w * 0.48, h + 0.666, 0.373, 0.369, 0.019, 0.349, 0x727479, steel, 0, 0, side, shell)
           s.stamp(merch[Math.floor(rng() * merch.length)], x, h + 0.671, 0.552, w - 0.047, 0.229)
           for (const dir of [-1, 1]) {
@@ -262,9 +271,9 @@ function capsuleIsland(b: Shop) {
             )
           }
         }
-      for (const u of [-1, 1]) s.block(u * (width / 2 - 0.025), 1.018, 0.232, 0.065, 1.858, 0.587, cream)
+      for (const u of [-1, 1]) s.block(u * (width / 2 - 0.025), 1.018, 0.232, 0.065, 1.858, 0.587, cream, plaster)
       s.stamp(fascia, 0, 2.32, 0.086, 4.273, 0.727)
-      s.block(0, 2.327, 0, 4.312, 0.761, 0.152, cream)
+      s.block(0, 2.327, 0, 4.312, 0.761, 0.152, cream, plaster)
     }
   }
 }

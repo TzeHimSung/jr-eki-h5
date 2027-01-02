@@ -164,7 +164,7 @@ export function waterCurtain(scene: T.Scene, boards?: BoardRequest<OsakaBoardFac
   plaqueGroup.position.set(x, 0, z)
   scene.add(plaqueGroup)
   const pb = new Batch(plaqueGroup)
-  pb.block(-4.22, 1.98, -0.465, 1.46, 3.96, 0.08, 0x736d66)
+  pb.block(-4.22, 1.98, -0.465, 1.46, 3.96, 0.08, 0x736d66, flamedGranite)
   pb.block(-4.22, 1.54, -0.402, 0.78, 0.58, 0.044, 0x3b2c22, steel)
   // Slim bronze museum picture-light bar above the commemorative plaque
   pb.block(-4.22, 1.92, -0.355, 0.64, 0.042, 0.12, 0x4b3b2f, steel)

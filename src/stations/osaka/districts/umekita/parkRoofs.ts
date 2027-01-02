@@ -1,6 +1,10 @@
 import * as T from 'three'
-import { Batch, canvas, contact, glass, glow, label, solid, steel, warm } from '../../../../core/art.ts'
+import { Batch, canvas, contact, glow, label, steel, warm } from '../../../../core/art.ts'
 import { localPoint, type Point } from '../../../../core/world.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
+import { jrPbr } from '../../station/jrPbrPalette.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
+import { archGlass, ARCH_GLASS_COLOR } from '../../station/portalKit.ts'
 import { hirameki, kitchen, ombra, plat, squareFeet } from './greenLayout.ts'
 import { project } from '../../city/traffic.ts'
 
@@ -169,7 +173,7 @@ function rig(b: Batch) {
       if (i % 6 === 0) b.pipe(x, 9.49, z, x, 12.65, z, 0.024, frame, steel)
       if (i % 2 === 0) {
         b.pipe(x, 9.52, z, cx + Math.cos(t) * 4.84, 9.52, cz + Math.sin(t) * 4.84, 0.06, frame, steel)
-        b.block(x, 9.23, z, 0.27, 0.46, 0.24, 0x181c22, solid, -t, 0, 0.21)
+        b.block(x, 9.23, z, 0.27, 0.46, 0.24, 0x242830, jrPbr().paintedSteel, -t, 0, 0.21)
         b.pipe(x + 0.055, 8.969, z, x + 0.055, 9.002, z, 0.182, warm, glow)
         // GRAND GREEN HOLIDAY 2026 winter starlight pendant drops suspended beneath the Rohto Heart Square rig
         const dropY = 7.45 + (i % 6) * 0.22
@@ -206,7 +210,7 @@ function trattoria(b: Batch, x: number, y: number, z: number, h: number) {
       for (let i = 0; i < 12; i++) {
         const X = a + 0.256 * Math.cos((i * Math.PI) / 6),
           Z = c + 0.256 * Math.sin((i * Math.PI) / 6)
-        b.pipe(X, y, Z, X, y + h - 0.2, Z, 0.013, 0xc7b584)
+        b.pipe(X, y, Z, X, y + h - 0.2, Z, 0.013, 0xe8d8b0, oscRetailPbr().brushedBronze)
       }
       for (let i = 1; i < 8; i++)
         b.pipe(a, y + i * 0.53, c, a, y + i * 0.53 + 0.015, c, 0.556, 0xbaaf9d, litOak)
@@ -221,7 +225,7 @@ function trattoria(b: Batch, x: number, y: number, z: number, h: number) {
     b.pipe(u, 1.11, v, u, 1.42, v, 2.34, 0x375643, tiled)
     b.pipe(u, 1.85, v, u, h - 0.16, v, 0.32, 0x94968f, steel)
     const [i, k] = at(0.39, -2.1)
-    b.block(i, 1.475, k, 1.19, 0.46, 0.18, 0x1b1712, solid, yaw)
+    b.block(i, 1.475, k, 1.19, 0.46, 0.18, 0x38322c, jrPbr().flamedGranite, yaw)
     for (let j = -3; j <= 3; j++) {
       const [X, Z] = at(0.39 + j * 0.13, -2.21)
       b.dot(X, 1.32, Z, 0.14, 0.19 + 0.115 * Math.cos(j * 3.4), 0.09, j % 2 ? 0xff781f : 0xffbc62, glow)
@@ -253,7 +257,10 @@ function pavilion(b: Batch, ring: Point[], name: string, levels: number, roof?: 
   const story = levels > 1 ? 4.38 : 3.74
   const ceiling = new T.ShapeGeometry(new T.Shape(ring.map(([x, z]) => new T.Vector2(x, -z))))
   ceiling.rotateX(-Math.PI / 2)
-  const plaster = new T.MeshStandardMaterial({ side: T.DoubleSide, color: 0xc8966f, emissive: 0x7b5536 })
+  const soffit = new T.ShapeGeometry(new T.Shape(ring.map(([x, z]) => new T.Vector2(x, z))))
+  soffit.rotateX(Math.PI / 2)
+  const plaster = archPlasterMat()
+  const glazing = archGlass()
   b.block(0, 0.07, 0, 1, 1, 1, wood, litOak, 0, 0, 0, ceiling)
   for (let floor = 0; floor < levels; floor++) {
     const y = floor * story
@@ -261,7 +268,21 @@ function pavilion(b: Batch, ring: Point[], name: string, levels: number, roof?: 
     // corner of the lift landing. Keep the ground-floor footprint intact.
     const facade: Point[] =
       floor > 0 ? ring.map(([x, z], i) => (i < 2 ? [x + 1.03, z + 0.176] : [x, z])) : ring
-    b.block(0, y + story - 0.14, 0, 1, 1, 1, 0xe1c8a0, plaster, 0, 0, 0, ceiling)
+    b.block(0, y + story - 0.14, 0, 1, 1, 1, 0xe8d0ae, plaster, 0, 0, 0, soffit)
+    b.block(
+      0,
+      y + story - 0.02,
+      0,
+      1,
+      1,
+      1,
+      floor < levels - 1 ? wood : 0x68645d,
+      floor < levels - 1 ? litOak : plaster,
+      0,
+      0,
+      0,
+      ceiling,
+    )
     if (levels > 1) trattoria(b, center.x, y, center.y, story)
     else {
       b.block(center.x, y + story * 0.5, center.y, 5, story, 4.4, wood, litOak)
@@ -286,7 +307,7 @@ function pavilion(b: Batch, ring: Point[], name: string, levels: number, roof?: 
         b.block(u, y + 0.574, v, len, 1.08, 0.146, 0x453934, litOak, angle)
         const [s, t] = at(0, -0.23)
         b.block(s, y + 1.067, t, len, 0.079, 0.62, 0xcbab8f, ivory, angle)
-      } else b.block(u, y + story * 0.5, v, len, 0.91 * story, 0.042, 0xa1bbbf, glass, angle)
+      } else b.block(u, y + story * 0.5, v, len, 0.91 * story, 0.042, ARCH_GLASS_COLOR, glazing, angle)
       const [L, R] = at(0, -0.43)
       b.block(L, y + story - 0.35, R, len - 0.5, 0.034, 0.095, 0xffcf8f, glow, angle)
       if ((i === (levels > 1 ? 1 : 0) || i === Math.floor(ring.length / 2)) && floor === levels - 1) {
@@ -304,7 +325,7 @@ function pavilion(b: Batch, ring: Point[], name: string, levels: number, roof?: 
         }
         if (j % 2 === 0) {
           const [k, l] = at(s + (len / n) * 0.5, -1.28)
-          b.pipe(k, y + 2.64, l, k, y + story, l, 0.021, frame)
+          b.pipe(k, y + 2.64, l, k, y + story, l, 0.021, frame, steel)
           b.dot(k, y + 2.58, l, 0.31, 0.28, 0.31, 0xffc67b, glow)
         }
         if (!terrace && !floor && j === Math.floor(n / 2)) {

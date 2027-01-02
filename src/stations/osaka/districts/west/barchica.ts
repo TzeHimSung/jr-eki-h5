@@ -2,6 +2,9 @@ import * as T from 'three'
 import { Batch, contact, glass, glow, label, random, solid, steel, warm } from '../../../../core/art.ts'
 import type { Pos } from '../../../../core/world.ts'
 import { wallRuns } from '../../../../kit/floorplan.ts'
+import { addPlenumBulkhead, addWellCollar, archPlasterMat } from '../../station/plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from '../../station/portalKit.ts'
+import { oscRetailPbr } from '../oscSharedArt.ts'
 import {
   Shop,
   downlight,
@@ -31,40 +34,153 @@ import {
 const soot = 0x292925,
   aluminium = 0xbcc4c8,
   oak = 0xce9866
-const vellum = new T.MeshStandardMaterial({ emissive: 0x362918, roughness: 0.89, side: T.DoubleSide })
+const vellum = new T.MeshStandardMaterial({ emissive: 0x362918, roughness: 0.89, side: T.FrontSide })
 const diffused = new T.MeshStandardMaterial({ emissive: 0x654a2d, roughness: 0.8 })
 const lantern = new T.CylinderGeometry(0.45, 0.45, 1, 12)
 
 function facade(group: T.Group) {
   const b = new Shop(group),
     trim = new Batch(group)
-  const pane = glass.clone()
-  pane.opacity = 0.38
-  pane.side = T.FrontSide
+  const pbr = oscRetailPbr()
+  const pane = archGlass()
   const silver = new T.MeshStandardMaterial({ metalness: 0.26, roughness: 0.38, emissive: 0x23272c })
-  const roofShape = new T.Shape(upperEdge.map(([x, z]) => new T.Vector2(x, z)))
-  // Cut 5F -> 6F ESCAホール escalator well opening so ascending riders clear the ceiling cleanly.
-  roofShape.holes.push(
+  const holePath = (x0: number, x1: number, z0: number, z1: number) =>
     new T.Path([
-      new T.Vector2(-237.4, -68.4),
-      new T.Vector2(-237.4, -64.2),
-      new T.Vector2(-224.0, -64.2),
-      new T.Vector2(-224.0, -68.4),
-    ]),
+      new T.Vector2(x0, z0),
+      new T.Vector2(x0, z1),
+      new T.Vector2(x1, z1),
+      new T.Vector2(x1, z0),
+    ])
+  const makeDownRoof = (ring: readonly [number, number][], hole?: [number, number, number, number]) => {
+    const s = new T.Shape(ring.map(([x, z]) => new T.Vector2(x, z)))
+    if (hole) s.holes.push(holePath(...hole))
+    return new T.ShapeGeometry(s)
+  }
+
+  // 3F full ceiling: west-to-center acoustic plaster at 14.82 (strictly above 14.8135 lit rafts
+  // and below 14.84 4F structural slab) + BLUE YARD east ceiling at 14.68 with clean step bulkhead.
+  const split3fX = -217.7
+  const split3fNorthZ = -72.39 - ((split3fX + 305.67) * 12.84) / 120.23 // -81.78
+  const ceil3fWestRing: [number, number][] = [
+    upperEdge[0],
+    [split3fX, Number(split3fNorthZ.toFixed(2))],
+    [split3fX, -51.96],
+    upperEdge[8],
+    upperEdge[9],
+    upperEdge[10],
+  ]
+  const ceil3fEastRing: [number, number][] = [
+    [split3fX, Number(split3fNorthZ.toFixed(2))],
+    upperEdge[1],
+    upperEdge[2],
+    upperEdge[3],
+    upperEdge[4],
+    upperEdge[5],
+    upperEdge[6],
+    upperEdge[7],
+    [split3fX, -51.96],
+  ]
+  b.block(
+    0,
+    14.82,
+    0,
+    1,
+    1,
+    1,
+    0xe8e0d2,
+    archPlasterMat(),
+    0,
+    side,
+    0,
+    makeDownRoof(ceil3fWestRing, [-235.89, -227.11, -68.42, -64.26]),
   )
-  const roof = new T.ShapeGeometry(roofShape)
-  b.block(0, 21.85, 0, 1, 1, 1, 0x444543, solid, 0, side, 0, roof)
+  b.block(0, 14.68, 0, 1, 1, 1, 0xeae2d4, archPlasterMat(), 0, side, 0, makeDownRoof(ceil3fEastRing))
+  addPlenumBulkhead(trim, {
+    x0: split3fX,
+    z0: -81.6,
+    x1: split3fX,
+    z1: -52.1,
+    yLo: 14.682,
+    yHi: 14.818,
+    thickness: 0.08,
+    color: 0xe6ded0,
+    material: archPlasterMat(),
+    trim: false,
+  })
+
+  // 4F complete full-footprint ceiling at 17.82 (cleanly punched for 4F -> 5F escalator well)
+  b.block(
+    0,
+    17.82,
+    0,
+    1,
+    1,
+    1,
+    0xeae3d6,
+    archPlasterMat(),
+    0,
+    side,
+    0,
+    makeDownRoof(upperEdge, [-233.95, -225.14, -72.47, -68.26]),
+  )
+
+  // 5F finished dark industrial ceiling at 21.62 (strictly below 6F 21.84 slab so visible from 5F!)
+  // cleanly punched for the 5F -> 6F ESCAホール escalator well [-236.25, -225.15] x [-68.24, -64.40].
+  const roof5f = makeDownRoof(upperEdge, [-236.25, -225.15, -68.24, -64.4])
+  b.block(0, 21.62, 0, 1, 1, 1, 0x32363c, pbr.darkCharcoalFrame, 0, side, 0, roof5f)
+  // Upper plenum deck backing at 21.85 occluded cleanly inside the 21.62..21.85 ceiling void.
+  b.block(0, 21.85, 0, 1, 1, 1, 0x26292e, pbr.darkCharcoalFrame, 0, side, 0, roof5f)
+
+  // Interlayer well collars sealing 3F -> 4F, 4F -> 5F, and 5F -> 6F escalator apertures
+  addWellCollar(trim, {
+    x0: -235.89,
+    x1: -227.11,
+    z0: -68.42,
+    z1: -64.26,
+    yLo: 14.56,
+    yHi: 14.995,
+    wallColor: 0xe6ded0,
+    trimColor: 0x3f4348,
+    wallMaterial: archPlasterMat(),
+  })
+  addWellCollar(trim, {
+    x0: -233.95,
+    x1: -225.14,
+    z0: -72.47,
+    z1: -68.26,
+    yLo: 17.56,
+    yHi: 17.995,
+    wallColor: 0xe8e0d2,
+    trimColor: 0x3f4348,
+    wallMaterial: archPlasterMat(),
+  })
+  addWellCollar(trim, {
+    x0: -236.25,
+    x1: -225.15,
+    z0: -68.24,
+    z1: -64.4,
+    yLo: 21.58,
+    yHi: 22.015,
+    wallColor: 0x2c3036,
+    trimColor: brass,
+    wallMaterial: pbr.darkCharcoalFrame,
+  })
+
   wallRuns(upperEdge, (x, z, yaw, w, i) => {
     const p = b.at({ x, z, yaw })
     const n = Math.max(1, Math.round(w / 1.56)),
       pitch = w / n
     for (const y of [12, 15, 18]) {
-      const h = y === 18 ? 3.85 : 2.84
+      const h = y === 18 ? 3.62 : 2.82
       p.block(0, y + 0.13, 0, w + 0.1, 0.58, 0.288, aluminium, silver)
       p.block(0, y + 0.417, 0, w + 0.087, 0.021, 0.31, 0xd9e1ea, silver)
-      p.block(0, y + (h + 0.42) / 2, 0, w, h - 0.42, 0.04, 0x96bfca, pane)
+      p.block(0, y + (h + 0.42) / 2, 0, w, h - 0.42, 0.04, ARCH_GLASS_COLOR, pane)
       p.block(0, y + h - 0.42, 0, w, 0.075, 0.116, 0x414949, steel)
       p.block(0, y + h - 0.085, 0, w, 0.169, 0.124, 0x3f4a50, steel)
+      if (y === 18) {
+        // Perimeter spandrel closure between 5F 21.62 ceiling and 21.82 crown edge
+        p.block(0, 21.72, 0, w + 0.08, 0.2, 0.24, 0x363b40, steel)
+      }
       for (let j = 0; j < n; j++) {
         const u = j * pitch - w * 0.5
         p.block(u, y + (h + 0.42) / 2, 0, 0.067, h - 0.42, 0.139, 0x3b454a, steel)
@@ -84,7 +200,7 @@ function facade(group: T.Group) {
 // islands. At the core these turn into recessed lift and washroom lobbies.
 function panel(b: Shop, f: Frontage, menu?: Print) {
   const { w, use, y } = f,
-    h = y === 18 ? 3.2 : 2.79
+    h = y === 18 ? 3.62 : y === 12 && f.x > -217.7 ? 2.68 : 2.82
   const shutter = use === 507 || use === 508
   const color = shutter ? 0x999ea0 : y === 12 ? 0x97735b : y === 15 ? 0xb58459 : 0x665247
   b.block(0, h / 2 + 0.004, -0.123, w + 0.024, h - 0.008, 0.173, color, shutter ? steel : wood)
@@ -180,16 +296,19 @@ function setTable(b: Shop, x: number, z: number, w: number, c: number) {
   contact(b, x, 0.02, z, w + 0.93, 1.46)
 }
 
-function dining(b: Shop, w: number, h: number, c: number, depth: number) {
-  b.block(0, h * 0.5, -depth, w, h, 0.071, walnut, wood)
+function dining(b: Shop, w: number, h: number, c: number, depth: number, ceilH = h) {
+  b.block(0, ceilH * 0.5, -depth, w, ceilH, 0.071, walnut, wood)
   b.block(0, 0.033, -depth * 0.5, w - 0.012, 0.04, depth, 0x765338, wood)
   if (depth < 2) {
     b.block(0, h - 0.093, -depth * 0.5, w, 0.181, depth, walnut, wood)
     b.block(0, (h + 2.31) / 2, -0.102, w, h - 2.31, 0.177, 0x6c4c3a, wood)
     b.block(0, 2.304, -0.053, w, 0.024, 0.04, warm, glow)
-    for (const d of [-1, 1]) b.block(d * (w / 2 - 0.021), h * 0.5, -0.174, 0.101, h, 0.324, iron, steel)
+    for (const d of [-1, 1]) b.block(d * (w / 2 - 0.021), ceilH * 0.5, -0.174, 0.101, ceilH, 0.324, iron, steel)
+    if (ceilH > h + 0.04) {
+      b.block(0, (h + ceilH) * 0.5, -0.102, w, ceilH - h, 0.177, 0x3b3532, steel)
+    }
   }
-  b.block(0, 1.197, -0.051, w - 0.014, 2.38, 0.024, 0xb0d4d8, windowGlass)
+  b.block(0, 1.197, -0.051, w - 0.014, 2.38, 0.024, ARCH_GLASS_COLOR, windowGlass)
   for (const y of [0.16, 1.01, 2.29]) b.block(0, y, -0.05, w, 0.039, 0.066, soot, steel)
   const n = Math.max(1, Math.floor(w / 2.14))
   for (let i = 0; i < n; i++) {
@@ -328,9 +447,10 @@ function serve(b: Shop, x: number, z: number, id: number) {
 // same local frame as the lease. Nothing below the lintel sticks into the aisle.
 function restaurant(b: Shop, w: number, y: number, id: number, menu: Print) {
   const [name, category] = barchicaTenants[id]
-  const h = y === 18 ? 3.19 : 2.77
+  const h = y === 18 ? 3.19 : 2.82
+  const ceilH = y === 18 ? 3.62 : 2.82
   if (id === 522) {
-    b.block(0, h / 2, -0.143, w, h, 0.248, 0x3b362b, wood)
+    b.block(0, ceilH / 2, -0.143, w, ceilH, 0.248, 0x3b362b, wood)
     b.block(0, 1.14, -0.014, 1.372, 2.28, 0.056, iron, steel)
     b.block(0, 1.103, 0.017, 1.201, 2.206, 0.026, 0x25201d, wood)
     b.block(-0.482, 1.065, 0.073, 0.047, 0.668, 0.088, brass, steel)
@@ -366,11 +486,14 @@ function restaurant(b: Shop, w: number, y: number, id: number, menu: Print) {
   const fascia = plaque(name, '', background, ink, 745, 134)
   b.block(0, h - 0.091, -1.356, w - 0.012, 0.173, 2.727, stain, wood)
   b.block(0, 0.032, -1.389, counter + 0.17, 0.044, 2.733, walnut, wood)
-  b.block(0, h * 0.5, -2.724, counter + 0.172, h, 0.163, paint, dark ? wood : solid)
+  b.block(0, ceilH * 0.5, -2.724, counter + 0.172, ceilH, 0.163, paint, dark ? wood : archPlasterMat())
+  if (ceilH > h + 0.04) {
+    b.block(0, (h + ceilH) * 0.5, -0.231, w - 0.04, ceilH - h, 0.322, 0x302e2c, steel)
+  }
   for (const s of [-1, 1]) {
-    b.block(s * (w / 2 - 0.057), h / 2, -1.371, 0.102, h, 2.74, stain, wood)
+    b.block(s * (w / 2 - 0.057), ceilH / 2, -1.371, 0.102, ceilH, 2.74, stain, wood)
     if (room) {
-      dining(b.at({ x: s * (w / 2 - room / 2 - 0.102), z: 0, yaw: 0 }), room, h, accent, 2.73)
+      dining(b.at({ x: s * (w / 2 - room / 2 - 0.102), z: 0, yaw: 0 }), room, h, accent, 2.73, ceilH)
       b.block(s * (counter / 2 + 0.028), 1.3, -1.366, 0.066, 2.57, 2.733, stain, wood)
     }
     const u = s * (w / 2 - 0.131)
@@ -511,7 +634,7 @@ function gallery(b: Shop, y: number) {
       const u = w * ((k + 0.5) / n - 0.5)
       p.block(u, 3.35, 0, 0.05, 0.52, 0.806, 0x636b6c, steel)
       p.block(u, 2.99, 0, 0.071, 0.061, 2.055, aluminium, steel)
-      for (const d of [-1, 1]) p.block(u, 3.415, d * 0.97, 0.027, 0.85, 0.029, iron, steel)
+      for (const d of [-1, 1]) p.block(u, 3.305, d * 0.97, 0.027, 0.63, 0.029, iron, steel)
       if (k % 2) continue
       p.block(u, 2.92, 0, 0.17, 0.11, 1.943, soot, steel)
       for (const s of [-1, 1]) p.block(u + s * 0.04, 2.86, 0, 0.042, 0.036, 1.839, 0xfff5df, glow)
@@ -560,7 +683,7 @@ function gallery(b: Shop, y: number) {
   const floor = plaque('バルチカ03   ' + (y / 3 - 1) + 'F', '', '#242427', '#f9efda', 584, 102)
   for (const d of [-1, 1]) {
     holder.stamp(floor, 0, h, d * 0.052, 2.32, 0.364, d === 1 ? 0 : pi)
-    holder.pipe(d * 0.911, h, 0, d * 0.911, y === 18 ? 3.84 : 2.72, 0, 0.023, iron)
+    holder.pipe(d * 0.911, h, 0, d * 0.911, y === 18 ? 3.62 : 2.82, 0, 0.023, iron)
   }
 }
 
@@ -580,9 +703,9 @@ function meganedo(b: Shop) {
     p.round(0, 1.237, 0, 1.214, 0.497, 0x46362e, wood)
     p.round(0, 1.495, 0, 1.28, 0.036, brass, steel)
     p.round(0, 2.353, 0, 0.11, 1.72, iron, steel)
-    p.round(0, 2.651, 0, 3.71, 0.586, 0x26221d)
+    p.round(0, 2.651, 0, 3.71, 0.586, 0x26221d, oscRetailPbr().darkCharcoalFrame)
     p.round(0, 2.347, 0, 3.58, 0.045, 0xe6b478, diffused)
-    p.pipe(0, 3.15, 0, 0, 3.84, 0, 0.075, soot, steel)
+    p.pipe(0, 3.15, 0, 0, 3.62, 0, 0.075, soot, steel)
     for (let i = 0; i < 12; i++)
       downlight(p, 1.54 * Math.sin((i * pi) / 6), 2.312, 1.54 * Math.cos((i * pi) / 6), 0.153)
     for (let i = 0; i < 14; i++) {
@@ -642,7 +765,7 @@ function bandstand(b: Shop) {
     for (const y of [0.475, 0.733]) p.pipe(s * 1.641, y, -1.516, s * 1.641, y, -1.49, 0.209, 0x1b1b1c)
     p.block(s * 1.752, 2.56, 0, 0.073, 0.121, 4.93, soot, steel)
     p.block(0, 2.56, s * 2.43, 3.5, 0.121, 0.074, soot, steel)
-    for (const d of [-1, 1]) p.pipe(s * 1.752, 2.58, d * 2.43, s * 1.752, 2.836, d * 2.43, 0.043, iron)
+    for (const d of [-1, 1]) p.pipe(s * 1.752, 2.58, d * 2.43, s * 1.752, 2.68, d * 2.43, 0.043, iron)
     for (let j = -2; j <= 2; j++) {
       const a = s * 1.746,
         z = j * 0.904
@@ -656,7 +779,7 @@ function library(b: Shop) {
   const rng = random(502)
   const p = b.at({ x: records.x, z: records.z, yaw: pi })
   const { w } = records
-  p.block(0, 1.39, -0.455, w, 2.768, 0.187, walnut, wood)
+  p.block(0, 1.34, -0.455, w, 2.68, 0.187, walnut, wood)
   p.block(0, 0.471, 0.056, w, 0.93, 0.986, oak, wood)
   p.block(0, 0.054, 0.063, w, 0.097, 1.006, soot)
   const covers = Array.from({ length: 30 }, (_, i) =>
@@ -723,12 +846,12 @@ function blueYard(b: Shop) {
     for (const d of [-0.37, -0.12, 0.12, 0.37])
       p.block(d * span, 2.533, 0.104, 0.048, 0.421, 0.071, oak, wood)
     for (const h of [2.309, 2.752]) p.block(0, h, 0.142, span + 0.025, 0.034, 0.058, warm, glow)
-    p.block(0, 2.73, 0.874, span + 0.02, 0.123, 1.55, 0xf2e6d5, vellum)
-    if (j % 4 === 2) downlight(p, 0, 2.648, 1.037, 0.135)
+    p.block(0, 2.62, 0.874, span + 0.02, 0.105, 1.55, 0xf2e6d5, vellum)
+    if (j % 4 === 2) downlight(p, 0, 2.548, 1.037, 0.135)
   }
   b.block(
     -217.7,
-    2.792,
+    2.655,
     -68.8,
     4.77,
     4.77,
@@ -754,7 +877,7 @@ function blueYard(b: Shop) {
     bar.block(0, 2.389, z, w - 0.047, 0.098, 0.168, iron, steel)
     for (let i = -6; i <= 6; i++) {
       bar.round(i * 0.48, 2.324, z, 0.073, 0.05, warm, glow)
-      if (i % 3 === 0) bar.pipe(i * 0.48, 2.39, z, i * 0.48, 2.791, z, 0.025, iron, steel)
+      if (i % 3 === 0) bar.pipe(i * 0.48, 2.39, z, i * 0.48, 2.68, z, 0.025, iron, steel)
     }
   }
   for (let i = -25; i <= 25; i++) bar.block(i * 0.127, 0.532, -0.489, 0.065, 0.829, 0.049, walnut, wood)
@@ -769,10 +892,10 @@ function blueYard(b: Shop) {
   library(b)
   bandstand(b)
   for (const z of [-65, -77.1]) {
-    b.block(-193, 2.781, z, 15.662, 0.097, 3.682, walnut, wood)
+    b.block(-193, 2.63, z, 15.662, 0.08, 3.682, walnut, wood)
     for (const d of [-1, 1]) {
-      b.block(-193, 2.702, z + d * 1.819, 15.672, 0.091, 0.095, iron, steel)
-      b.block(-193, 2.674, z + d * 1.788, 15.68, 0.023, 0.076, warm, glow)
+      b.block(-193, 2.57, z + d * 1.819, 15.672, 0.08, 0.095, iron, steel)
+      b.block(-193, 2.54, z + d * 1.788, 15.68, 0.023, 0.076, warm, glow)
     }
   }
   for (const site of banquettes) {
@@ -792,12 +915,12 @@ function blueYard(b: Shop) {
         p.round(u, 0.806, -0.111, 0.269, 0.025, ivory, glaze)
         waterGlass(p, u + t * 0.214, 0.792, 0.008)
       }
-      p.block(x, 2.695, 0, 0.074, 0.103, 1.694, soot, steel)
+      p.block(x, 2.58, 0, 0.074, 0.09, 1.694, soot, steel)
       if (site.yaw === 0.1064) {
-        for (const v of [-0.741, 0.741]) p.pipe(x, 2.713, v, x, 2.836, v, 0.029, iron)
-        downlight(p, x, 2.609, 0, 0.139)
+        for (const v of [-0.741, 0.741]) p.pipe(x, 2.60, v, x, 2.68, v, 0.029, iron)
+        downlight(p, x, 2.50, 0, 0.139)
       } else {
-        p.pipe(x, 2.665, 0, x, 2.5, 0, 0.027, iron)
+        p.pipe(x, 2.56, 0, x, 2.5, 0, 0.027, iron)
         p.round(x, 2.267, 0, 0.382, 0.51, 0xffdfab, glow)
         for (const h of [2.01, 2.525]) p.round(x, h, 0, 0.433, 0.046, iron, steel)
         for (let j = 0; j < 13; j++)
@@ -864,7 +987,8 @@ export function barchicaArt(scene: T.Scene) {
         if (f.use === 'window' || f.use === 'lift') continue
         if (f.use === 304) blueYard(b)
         else if (f.use === 514) meganedo(b)
-        else if (f.use === 'tables') dining(q, f.w - 0.271, y === 18 ? 3.18 : 2.77, 0x8f4a32, 1.828)
+        else if (f.use === 'tables')
+          dining(q, f.w - 0.271, y === 18 ? 3.18 : 2.82, 0x8f4a32, 1.828, y === 18 ? 3.62 : 2.82)
         else if (typeof f.use === 'number' && barchicaTenants[f.use])
           restaurant(q, f.w, y, f.use, menus.get(f.use)!)
         else {

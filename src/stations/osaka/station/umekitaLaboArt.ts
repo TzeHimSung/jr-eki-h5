@@ -1,6 +1,9 @@
 import * as T from 'three'
-import { Batch, canvas, glass, glow, label, solid, steel, warm } from '../../../core/art.ts'
+import { applyInstancedWorldUv, Batch, canvas, glow, label, onResetArt, steel, warm } from '../../../core/art.ts'
+import { releaseDrawingSurface } from '../../../core/canvas.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
+import { ARCH_GLASS_COLOR, archGlass } from './portalKit.ts'
 import { umekitaLight } from './jrOptics.ts'
 import { localPoint, type Pos } from '../../../core/world.ts'
 import type { ExhibitCue } from '../../../core/exhibit.ts'
@@ -62,24 +65,46 @@ const satinAlum = 0xaab0b5
 const brushed = 0xc9ced2
 const paleOak = 0xb89b72
 
-const clearPortalGlass = new T.MeshStandardMaterial({
-  userData: { glazing: true },
-  color: 0xa4c8d6,
-  transparent: true,
-  opacity: 0.28,
-  depthWrite: false,
-  metalness: 0.42,
-  roughness: 0.14,
-})
-
 const frostedBlueGlass = new T.MeshStandardMaterial({
-  color: 0xd4e1de,
-  emissive: 0x88abc4,
-  emissiveIntensity: 0.27,
+  color: 0xffffff,
+  emissive: 0x5c809a,
+  emissiveIntensity: 0.24,
   transparent: true,
   opacity: 0.72,
   roughness: 0.32,
   metalness: 0.15,
+  side: T.FrontSide,
+})
+
+const screenGlass = new T.MeshStandardMaterial({
+  userData: { glazing: true },
+  color: 0xffffff,
+  transparent: true,
+  opacity: 0.11,
+  depthWrite: false,
+  metalness: 0.32,
+  roughness: 0.1,
+  side: T.FrontSide,
+})
+
+let cachedWhiteSoffit: T.MeshStandardMaterial | null = null
+let cachedWhiteSoffitTextures: T.CanvasTexture[] = []
+
+onResetArt(() => {
+  for (const t of cachedWhiteSoffitTextures) {
+    t.dispose()
+    releaseDrawingSurface(t.source.data)
+  }
+  cachedWhiteSoffitTextures = []
+  if (cachedWhiteSoffit) {
+    cachedWhiteSoffit.map = null
+    cachedWhiteSoffit.normalMap = null
+    cachedWhiteSoffit.roughnessMap = null
+    cachedWhiteSoffit.aoMap = null
+    cachedWhiteSoffit.metalnessMap = null
+    cachedWhiteSoffit.dispose()
+    cachedWhiteSoffit = null
+  }
 })
 
 // ── Shared Material Generators (strictly FrontSide, aspect err <= 5%, zero legacy dark navy) ──
@@ -102,26 +127,99 @@ function diagonalStripeCapMaterial() {
     c.fillRect(0, 0, 256, 6)
     c.fillRect(0, 122, 256, 6)
   })
-  return new T.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.16 })
+  return new T.MeshStandardMaterial({ map, roughness: 0.42, metalness: 0.16, side: T.FrontSide })
 }
 
-function b2WhiteRibbedSoffitMaterial() {
-  const map = canvas(512, 256, (c) => {
-    c.fillStyle = '#eceeea'
-    c.fillRect(0, 0, 512, 256)
-    for (let y = 0; y < 256; y += 16) {
-      c.fillStyle = '#cfd4d8'
-      c.fillRect(0, y, 512, 3)
-      c.fillStyle = '#ffffff'
-      c.fillRect(0, y + 3, 512, 4)
+// World-aligned metric white aluminum slat soffit shared seamlessly across the
+// B2 tunnel ShapeGeometry lining and all four BoxGeometry portal hoods (zero scale jump).
+function b2WhiteRibbedSoffitMaterial(): T.MeshStandardMaterial {
+  if (cachedWhiteSoffit) return cachedWhiteSoffit
+  const size = 256
+  const tileM = 1.6
+  let pixels: { diffuse: ImageData; normal: ImageData; arm: ImageData } | null | undefined
+
+  const paintAll = (c: CanvasRenderingContext2D) => {
+    const diffuse = c.createImageData?.(size, size)
+    if (!diffuse?.data?.length) return null
+    const normal = c.createImageData(size, size)
+    const arm = c.createImageData(size, size)
+    const rgb = diffuse.data
+    const n = normal.data
+    const packed = arm.data
+    const height = new Float32Array(size * size)
+
+    for (let y = 0; y < size; y++) {
+      const slot = y % 16
+      const groove = slot < 3
+      const bevel = slot === 3 || slot === 15
+      for (let x = 0; x < size; x++) {
+        const i = y * size + x
+        const k = i * 4
+        const seam = x % 128 === 0
+        const grain = Math.sin((x + y * 0.25) * 0.7) * 1.4
+        const base = groove ? 176 : bevel ? 228 : 244
+        const tone = Math.max(0, Math.min(255, base + grain - (seam ? 18 : 0)))
+        rgb[k] = tone
+        rgb[k + 1] = tone
+        rgb[k + 2] = Math.max(0, tone - 2)
+        height[i] = groove ? -5.0 : bevel ? -1.4 : 0.0
+        const ao = groove ? 0.56 : bevel ? 0.9 : 1.0
+        const rough = groove ? 0.62 : 0.34
+        packed[k] = Math.round(ao * 255)
+        packed[k + 1] = Math.round(rough * 255)
+        packed[k + 2] = groove ? 110 : 210
+        rgb[k + 3] = packed[k + 3] = n[k + 3] = 255
+      }
     }
-  })
-  map.wrapS = map.wrapT = T.RepeatWrapping
-  return new T.MeshStandardMaterial({ map, roughness: 0.35, metalness: 0.25 })
-}
 
-const screenGlass=clearPortalGlass.clone()
-screenGlass.opacity=.106
+    const slope = size / (2000 * tileM)
+    for (let y = 0; y < size; y++) {
+      const row = y * size
+      const above = ((y + size - 1) % size) * size
+      const below = ((y + 1) % size) * size
+      for (let x = 0; x < size; x++) {
+        const k = (row + x) * 4
+        const dx = (height[row + ((x + size - 1) % size)] - height[row + ((x + 1) % size)]) * slope
+        const dy = (height[below + x] - height[above + x]) * slope
+        const unit = 127.5 / Math.sqrt(dx * dx + dy * dy + 1)
+        n[k] = 127.5 + unit * dx
+        n[k + 1] = 127.5 + unit * dy
+        n[k + 2] = 127.5 + unit
+      }
+    }
+    return { diffuse, normal, arm }
+  }
+
+  const layer = (channel: 'diffuse' | 'normal' | 'arm') => {
+    const tex = canvas(size, size, (c) => {
+      if (pixels === undefined) pixels = paintAll(c)
+      if (!pixels) return
+      c.putImageData(pixels[channel], 0, 0)
+    })
+    tex.wrapS = tex.wrapT = T.RepeatWrapping
+    if (channel !== 'diffuse') tex.colorSpace = T.NoColorSpace
+    return tex
+  }
+
+  const map = layer('diffuse')
+  const normalMap = layer('normal')
+  const arm = layer('arm')
+  pixels = null
+  cachedWhiteSoffitTextures = [map, normalMap, arm]
+  cachedWhiteSoffit = new T.MeshStandardMaterial({
+    name: 'Umekita B2 white ribbed aluminum soffit',
+    map,
+    normalMap,
+    roughnessMap: arm,
+    aoMap: arm,
+    metalnessMap: arm,
+    roughness: 0.36,
+    metalness: 0.32,
+    side: T.FrontSide,
+  })
+  applyInstancedWorldUv(cachedWhiteSoffit, tileM, true)
+  return cachedWhiteSoffit
+}
 // Tall black backlit ginkgo-leaf restroom pillar (b1_umekita_sensor_restrooms_dx.jpg)
 function ginkgoRestroomPillarMat(worldW: number, worldH: number) {
   return signMaterial(
@@ -639,9 +737,9 @@ function beltAprons(b: Batch, portal: B1PortalSpec) {
     const boarding = belt.direction !== d
     const z = v + d * 0.882
     const width = 2 * belt.w - 0.18
-    b.block(beltU, y + 0.025, z, width, 0.024, 0.37, 0xf1eb2c, jrPbr().tactilePbr)
+    b.block(beltU, y + 0.025, z, width, 0.024, 0.37, 0xffffff, jrPbr().tactilePbr)
     for (let j = -6; j <= 6; ++j) for (let k = -1; k <= 1; ++k)
-      b.block(beltU + j * 0.1, y + 0.042, z + k * 0.088, 0.031, 0.015, 0.031, 0xffff5a, jrPbr().tactilePbr)
+      b.block(beltU + j * 0.1, y + 0.042, z + k * 0.088, 0.031, 0.015, 0.031, 0xffffff, jrPbr().tactilePbr)
     if (!boarding)
       b.block(beltU, y + 0.035, v + d * 1.49, 0.58, 0.58, 1, 0xffffff, noEntry, 0, -pi / 2, 0, plate)
     if (!boarding) continue
@@ -650,7 +748,7 @@ function beltAprons(b: Batch, portal: B1PortalSpec) {
       b.block(x, y + 0.58, v + d * 0.638, 0.156, 1.15, 0.112, brushed, steel)
       b.block(x, y + 0.957, v + d * 0.702, 0.143, 0.187, 0.02, 0x244351, steel)
       b.block(x, y + 0.978, v + d * 0.72, 0.087, 0.085, 0.015, 0x8dffe1, glow)
-      b.block(x, y + 0.69, v + d * 0.706, 0.071, 0.071, 0.016, 0xc22d22)
+      b.block(x, y + 0.69, v + d * 0.706, 0.071, 0.071, 0.016, 0xc22d22, jrPbr().paintedSteel)
     }
   }
 }
@@ -1152,13 +1250,14 @@ function buildB1Concourse(scene: T.Scene) {
     b.block(pier.u, 2.14, pier.v, pier.w, pier.h, pier.d, charcoal, steel)
     b.block(pier.u, 0.09, pier.v, pier.w + 0.05, 0.18, pier.d + 0.05, 0x262a31, steel)
     // Vertical pale-oak wood slats wrapping north/south & outer east edges
+    const oakMat = jrPbr().architecturalWood
     for (let s = -4; s <= 4; s++) {
       const off = s * 0.115
       for (const side of [-1, 1]) {
-        b.block(pier.u + off, 1.48, pier.v + side * (pier.d * 0.5 + 0.024), 0.055, 2.74, 0.04, paleOak)
+        b.block(pier.u + off, 1.48, pier.v + side * (pier.d * 0.5 + 0.024), 0.055, 2.74, 0.04, 0xebd4b2, oakMat)
       }
       if (Math.abs(s) >= 4) {
-        b.block(pier.u + pier.w * 0.5 + 0.024, 1.48, pier.v + off, 0.04, 2.74, 0.055, paleOak)
+        b.block(pier.u + pier.w * 0.5 + 0.024, 1.48, pier.v + off, 0.04, 2.74, 0.055, 0xebd4b2, oakMat)
       }
     }
   }
@@ -1169,7 +1268,7 @@ function buildB1Concourse(scene: T.Scene) {
     const {dx,dz,yaw,u,v,height}=t
     b.block(u+dx*.048,height,v+dz*.048,.745,1.297,.053,0x13171c,steel,yaw)
     b.wall(u+dx*.079,height,v+dz*.079,.68,1.211,yaw,projection.panel)
-    b.block(u+dx*.092,height,v+dz*.092,.693,1.223,.01,0xc6e6ee,screenGlass,yaw)
+    b.block(u+dx*.092,height,v+dz*.092,.693,1.223,.01,ARCH_GLASS_COLOR,screenGlass,yaw)
   }
 
   // Low backless oak & charcoal LABO waiting benches + backed unpaid benches
@@ -1229,10 +1328,10 @@ function buildB1Concourse(scene: T.Scene) {
       const dx=span*w
       const shade=[0xbd554d,0xc79352,0x326a56,0x3f515e][(i+j)%4]
       b.block(u,y-.077,z-.066,dx-.024,.022,.118,0x909ba5,steel)
-      b.block(u,y-.031,z-.064,dx*.68,.071,.078,shade)
-      b.block(u,y+.009,z-.063,dx*.698,.014,.082,0xfaf2d5)
-      b.block(u-.02,y-.032,z-.064,.051,.103,.086,0xe9c280)
-      b.block(u,y,z-.01,dx-.009,h*.102,.012,0xcbe4f5,clearPortalGlass)
+      b.block(u,y-.031,z-.064,dx*.68,.071,.078,shade,archPlasterMat())
+      b.block(u,y+.009,z-.063,dx*.698,.014,.082,0xfaf2d5,archPlasterMat())
+      b.block(u-.02,y-.032,z-.064,.051,.103,.086,0xe9c280,archPlasterMat())
+      b.block(u,y,z-.01,dx-.009,h*.102,.012,ARCH_GLASS_COLOR,archGlass())
       b.block(u-dx/2+.018,y,z+.006,.016,.163,.017,(i+j)%3?0x4e95ff:0x24c56a,glow)
       for(const s of [-1,1]){
         b.block(u+s*(dx/2-.006),y,z-.055,.012,h*.105,.14,0xf2f5ee,steel)
@@ -1268,10 +1367,10 @@ function buildB1Concourse(scene: T.Scene) {
       b.block(u + side * (w / 2 - 0.033), 1.02, front + 0.15, 0.066, 0.46, 0.3, white, steel)
       b.block(u + side * 0.078, 1.173, front + 0.16, 0.02, 0.096, 0.038, charcoal, steel)
     }
-    b.block(u, 0.981, front + 0.177, 0.436, 0.313, 0.193, 0xdd3124)
+    b.block(u, 0.981, front + 0.177, 0.436, 0.313, 0.193, 0xdd3124, jrPbr().paintedSteel)
     b.block(u, 1.217, front + 0.16, 0.174, 0.024, 0.038, charcoal, steel)
-    b.block(u, 0.985, front + 0.077, 0.289, 0.04, 0.014, 0xf5ea9b)
-    b.block(u, 1.02, front + 0.013, w - 0.132, 0.46, 0.022, 0xa8c8d8, clearPortalGlass)
+    b.block(u, 0.985, front + 0.077, 0.289, 0.04, 0.014, 0xf5ea9b, jrPbr().paintedSteel)
+    b.block(u, 1.02, front + 0.013, w - 0.132, 0.46, 0.022, ARCH_GLASS_COLOR, archGlass())
     b.block(u - 0.309, 1.02, front - 0.016, 0.033, 0.285, 0.034, 0x65707a, steel)
     b.block(u + 0.24, 1.88, front - 0.02, 0.05, 0.05, 0.03, 0x3ef078, glow)
     b.wall(u, 1.58, front - 0.026, 0.64, 0.4, pi, aedSignMat(0.64, 0.4))
@@ -1395,7 +1494,7 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
 
     // Full-height clear glass smoke-enclosure side panels flanking the rising escalator/stair well
     const gx = s * (w + 0.22)
-    b.block(gx, 2.31, 3.3, 0.036, 4.46, 6.2, 0xa8ccd8, clearPortalGlass)
+    b.block(gx, 2.31, 3.3, 0.036, 4.46, 6.2, ARCH_GLASS_COLOR, archGlass())
     b.block(gx, 0.09, 3.3, 0.1, 0.18, 6.3, charcoal, steel)
     b.block(gx, 4.54, 3.3, 0.12, 0.16, 6.3, satinAlum, steel)
     for (let mz = 0.2; mz <= 6.4; mz += 1.55) {
@@ -1403,24 +1502,26 @@ function buildPortalAssembly(scene: T.Scene, portal: B1PortalSpec, whiteSoffitMa
     }
 
     // Vivid yellow 0.90 m full-height exit wrap panel on outer flank return (z = 0.62, proud 0.03 m)
-    b.block(gx + s * 0.04, 1.65, 0.62, 0.05, 2.8, 0.96, 0xe8c41a)
+    b.block(gx + s * 0.04, 1.65, 0.62, 0.05, 2.8, 0.96, 0xe8c41a, jrPbr().paintedSteel)
     b.wall(gx + s * 0.085, 1.65, 0.62, 0.9, 2.7, (s * pi) / 2, yellowWrap)
   }
 
   const { back, returnAt } = portal
+  const painted = jrPbr().paintedSteel
+  const plaster = archPlasterMat()
   for (const d of [-1, 1]) {
     const x = d * (w + 0.22)
     const depth = back - returnAt
     const centre = (back + returnAt) / 2
     b.block(x, 2.39, centre, 0.096, 4.74, depth, 0xa9adaf, steel)
     b.block(x, 0.09, centre, 0.12, 0.18, depth, charcoal, steel)
-    b.block(x, 4.39, centre, 0.112, 0.08, depth, 0xb73137)
-    b.block(x, 5.25, length / 2, 0.112, 1.5, length, 0xe9ebec)
+    b.block(x, 4.39, centre, 0.112, 0.08, depth, 0xb73137, painted)
+    b.block(x, 5.25, length / 2, 0.112, 1.5, length, 0xe9ebec, plaster)
     for (let i = 0; i < 5; i++)
       b.block(x + d * 0.052, 2.29, returnAt + depth * i / 5, 0.013, 4.19, 0.018, darkPanel, steel)
   }
   b.block(0, 3, back, 2 * w + 0.44, 6, 0.1, 0xc6c9c9, steel)
-  b.block(0, 0.094, back + 0.06, 2 * w + 0.48, 0.18, 0.025, charcoal)
+  b.block(0, 0.094, back + 0.06, 2 * w + 0.48, 0.18, 0.025, charcoal, painted)
   b.block(0, 1.15, back + 0.069, 1.14, 2.29, 0.032, darkPanel, steel)
   b.block(0, 1.14, back + 0.094, 1.045, 2.22, 0.038, 0xc5c7c5, steel)
   b.block(-0.381, 1.03, back + 0.129, 0.123, 0.032, 0.058, charcoal, steel)
@@ -1502,7 +1603,7 @@ function buildB2Piers(scene: T.Scene, stripeCap: T.Material, soffit: T.Material)
       const hydFace = pier.lateral > 0 ? -1 : 1
       const hz = hydFace * (halfD + 0.018)
       pb.block(0, 0.92, hz, 0.62, 1.38, 0.04, 0xd8dce0, steel)
-      pb.block(0, 0.86, hz + hydFace * 0.016, 0.5, 1.18, 0.025, 0xc82028)
+      pb.block(0, 0.86, hz + hydFace * 0.016, 0.5, 1.18, 0.025, 0xc82028, jrPbr().paintedSteel)
       pb.block(0, 1.54, hz + hydFace * 0.022, 0.1, 0.1, 0.04, 0xff2828, glow)
       pb.wall(0, 1.12, hz + hydFace * 0.05, 0.32, 0.14, hydFace > 0 ? 0 : pi, hydrantMat)
     }

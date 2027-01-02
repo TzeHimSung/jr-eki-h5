@@ -21,6 +21,7 @@ import { areas, ramps } from '../layout.ts'
 import { bridgeLine } from './jrGateLayout.ts'
 import { lightFlares, type Flare } from './jrOptics.ts'
 import { jrPbr } from './jrPbrPalette.ts'
+import { archPlasterMat } from './plenumKit.ts'
 import { clockwork } from './stationClocks.ts'
 import { atrium, lettering, lightClock } from './atrium.ts'
 import { clockFascia } from './atriumLining.ts'
@@ -690,6 +691,8 @@ function gateBuildings(b: Batch) {
     [84.4, 87.6],
     [101.0, 104.2],
   ]
+  const { paintedSteel } = jrPbr()
+  const plaster = archPlasterMat()
   for (const sign of [-1, 1]) {
     const end = sign < 0 ? 120 : 62.6,
       z = sign < 0 ? -58.3 : 56,
@@ -713,14 +716,14 @@ function gateBuildings(b: Batch) {
           b.block((52.02 + c) / 2, 14.53, (56.4 + z + depth + 0.05) / 2, c - 52.02, 6.5, z + depth + 0.05 - 56.4, 0x303c46, steel)
         }
         b.block(x, 16.38, z, len, 0.229, 0.326, 0xc29877, glow)
-        b.block(x, 12, z, len, 0.68, 0.84, ivory)
+        b.block(x, 12, z, len, 0.68, 0.84, ivory, paintedSteel)
         // Finished ivory underside soffit cladding & transverse steel ribs under both
         // South Gate 3F trackside cantilever wings (z ∈ [56.41, 61.20]) facing Platform 1.
         const wingX0 = a < 0 ? -62.24 : 6.0
         const wingX1 = a < 0 ? -12.0 : 52.0
         const wingCx = (wingX0 + wingX1) / 2
         const wingW = wingX1 - wingX0
-        b.block(wingCx, 11.65, (56.41 + 61.2) / 2, wingW, 0.26, 61.2 - 56.41, ivory)
+        b.block(wingCx, 11.65, (56.41 + 61.2) / 2, wingW, 0.26, 61.2 - 56.41, ivory, paintedSteel)
         b.block(wingCx, 11.505, 57.6, wingW - 0.4, 0.03, 0.12, 0xffefd7, glow)
         for (let u = wingX0 + 1.36; u < wingX1 - 0.4; u += 2.72) {
           b.block(u, 11.49, (56.45 + 61.15) / 2, 0.12, 0.08, 61.15 - 56.45, 0x645e59, steel)
@@ -746,7 +749,7 @@ function gateBuildings(b: Batch) {
           const sx = (s0 + s1) / 2
           const sw = s1 - s0
           b.block(sx, (11.98 + 14.68) / 2, -58.33, sw, 14.68 - 11.98, 0.34, 0x303c46, steel)
-          b.block(sx, 12, z, sw, 0.68, 0.84, ivory)
+          b.block(sx, 12, z, sw, 0.68, 0.84, ivory, paintedSteel)
         }
         for (let u = a; u < c; u += 2.72) {
           const inPortal = cuts.some(([p0, p1]) => u > p0 - 0.12 && u < p1 + 0.12)
@@ -760,7 +763,6 @@ function gateBuildings(b: Batch) {
     }
   }
   // Eave supports stay outside the swept envelope of the nearest train.
-  const { paintedSteel } = jrPbr()
   for (let x = -88; x <= 88; x += 11) {
     b.block(x, roofY(-50) - 4.51, -51.5, 2.29, 1, 3.92, ivory, paintedSteel)
     if (Math.abs(x) <= 11) continue
@@ -830,9 +832,9 @@ function gateBuildings(b: Batch) {
         soffitCuts,
       )
       for (const t of tiles)
-        b.block((t.x0 + t.x1) / 2, 11.57, (t.z0 + t.z1) / 2, t.x1 - t.x0, 0.63, t.z1 - t.z0, ivory)
+        b.block((t.x0 + t.x1) / 2, 11.57, (t.z0 + t.z1) / 2, t.x1 - t.x0, 0.63, t.z1 - t.z0, ivory, plaster)
     } else {
-      b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory)
+      b.block(x, 11.57, z, c - a - 0.04, 0.63, depth - 0.04, ivory, plaster)
     }
     const narrowWalkway = depth < 12
     if (narrowWalkway) {
@@ -843,7 +845,7 @@ function gateBuildings(b: Batch) {
       // LUCUA East's indoor 2F ceiling (z > -82.05) completely untouched.
       const extZ = -83.645
       const extDepth = 3.17
-      b.block(x, 10.92, extZ, c - a - 0.04, 0.06, extDepth, ivory)
+      b.block(x, 10.92, extZ, c - a - 0.04, 0.06, extDepth, ivory, paintedSteel)
       b.block(a + 0.04, 11.0, extZ, 0.08, 0.24, extDepth, 0x645e59, steel)
       for (let u = a + 1; u < c; u += 3) {
         b.block(u, 10.835, extZ, 0.133, 0.11, extDepth - 0.06, 0x645e59, steel)
@@ -886,11 +888,11 @@ function gateBuildings(b: Batch) {
   // Hollowed South Gate 3F podium exterior perimeter skins (0.36 m thick, y∈[11.51,17.89]):
   // replaces solid [-65,52]×[74,104] block so Daimaru 3F Main Floor, twin North-Vestibules
   // (x∈[-58,-12] & [6,51.4]) and South Expansion Wing (x∈[-48.4,19.2]) are 100% hollow inside.
-  b.block(-64.82, 14.7, 89, 0.36, 6.38, 30, 0x44454b) // West skin (x∈[-65.00,-64.64])
-  b.block(-63.62, 14.7, 74.18, 2.0, 6.38, 0.36, 0x44454b) // West trackside step seal (x∈[-64.62,-62.62])
-  b.block(51.82, 14.7, (56.4 + 104) / 2, 0.36, 6.38, 104 - 56.4, 0x44454b) // East skin (x∈[51.64,52.00], z∈[56.4,104])
-  b.block((-64.62 + -48.9) / 2, 14.7, 103.82, -48.9 - -64.62, 6.38, 0.36, 0x44454b) // South-West skin outside South Wing
-  b.block((19.74 + 51.62) / 2, 14.7, 103.82, 51.62 - 19.74, 6.38, 0.36, 0x44454b) // South-East skin outside South Wing
+  b.block(-64.82, 14.7, 89, 0.36, 6.38, 30, 0x44454b, paintedSteel) // West skin (x∈[-65.00,-64.64])
+  b.block(-63.62, 14.7, 74.18, 2.0, 6.38, 0.36, 0x44454b, paintedSteel) // West trackside step seal (x∈[-64.62,-62.62])
+  b.block(51.82, 14.7, (56.4 + 104) / 2, 0.36, 6.38, 104 - 56.4, 0x44454b, paintedSteel) // East skin (x∈[51.64,52.00], z∈[56.4,104])
+  b.block((-64.62 + -48.9) / 2, 14.7, 103.82, -48.9 - -64.62, 6.38, 0.36, 0x44454b, paintedSteel) // South-West skin outside South Wing
+  b.block((19.74 + 51.62) / 2, 14.7, 103.82, 51.62 - 19.74, 6.38, 0.36, 0x44454b, paintedSteel) // South-East skin outside South Wing
   b.finish()
 }
 
@@ -1071,10 +1073,7 @@ function lamps(b: Batch) {
 }
 
 function tokiDetails(b: Batch) {
-  for (let k = -3; k <= 3; k++) b.block(5.2 * k, 18.011, 0, 0.393, 0.007, 82.96, 0xe7e4db)
-  for (let z = -39; z <= 39; z += 6) b.block(0, 18.014, z, 36.95, 0.007, 0.393, 0xe7e4db)
   for (const s of [-1, 1]) {
-    for (let z = -41; z < 41.5; z += 0.9) b.block(s * 17.09, 18.012, z, 2.4, 0.007, 0.249, 0x9ca1a4)
     b.block(18.38 * s, 18.096, 0, 0.26, 0.18, 82.98, 0x555d61, steel)
     b.block(18.452 * s, 18.934, 0, 0.105, 0.107, 82.98, 0xc6cdd0, steel)
     for (let z = -41; z < 41.5; z += 2) b.block(18.432 * s, 18.61, z, 0.104, 1.07, 0.083, 0x9eaaac, steel)
@@ -1089,17 +1088,17 @@ function tokiDetails(b: Batch) {
     grass: winterGrass,
     shrubbery: winterShrub,
   } = greeneryKit(b.parent)
-  const { architecturalWood, flamedGranite } = jrPbr()
+  const { architecturalWood, flamedGranite, matteRubber, paintedSteel } = jrPbr()
   for(const [idx,{x,z}] of tokiPlanterBenches.entries()) {
     const s=Math.sign(x)
     contact(b, x, 18, z, 4, 6.6)
-    b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x705f5e, flamedGranite)
-    b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x929fc1, architecturalWood)
-    b.block(x + s * 0.28, 18.827, z, 1.43, 0.054, 3.96, 0xb0a083, steel)
-    b.block(x + s * 0.28, 18.86, z, 1.24, 0.03, 3.68, 0x332b22)
+    b.block(x, 18.21, z, 1.89, 0.42, 3.91, 0x5c5b59, flamedGranite)
+    b.block(x + s * 0.28, 18.612, z, 1.39, 0.49, 3.89, 0x3a3e44, paintedSteel)
+    b.block(x + s * 0.28, 18.827, z, 1.43, 0.054, 3.96, 0x6f6960, steel)
+    b.block(x + s * 0.28, 18.86, z, 1.24, 0.03, 3.68, 0x332b22, matteRubber)
     b.block(x - s * 0.952, 18.258, z, 0.066, 0.042, 3.76, warm, glow)
     for (let k = 0; k < 22; k++)
-      b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0xcca596 : 0xe3cbd9, architecturalWood)
+      b.block(x - s * 0.697, 18.456, z - 1.86 + k * 0.177, 0.592, 0.082, 0.159, k % 3 ? 0xf2e6d4 : 0xe4d2ba, architecturalWood)
     const treeScale = 0.27 + rng() * 0.04
     const kind = idx % 2 === 0 ? 0 : 3
     const treeYaw = rng() * 6.28

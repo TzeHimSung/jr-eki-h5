@@ -130,10 +130,10 @@ const granite: Relief = (u, v, grit) => {
 }
 
 const acoustic: Relief = (u, v, grit) => {
-  const x = (32 * u) % 1 - 0.5, y = (32 * v) % 1 - 0.5
-  const hole = T.MathUtils.smoothstep(0.25 - Math.sqrt(x * x + y * y), 0, 0.16)
-  const satin = 230 + 6 * grit - 134 * hole
-  return [satin, satin + 1, satin + 3, 0.13 * grit - 2.6 * hole, 0.81 + 0.19 * hole, 1 - 0.8 * hole]
+  const x = (48 * u) % 1 - 0.5, y = (48 * v) % 1 - 0.5
+  const hole = T.MathUtils.smoothstep(0.22 - Math.sqrt(x * x + y * y), 0, 0.14)
+  const satin = 232 + 5 * grit - 76 * hole
+  return [satin, satin + 1, satin + 2, 0.11 * grit - 1.7 * hole, 0.82 + 0.18 * hole, 1 - 0.55 * hole]
 }
 
 // Five rows of rounded warning blisters on a 300 mm non-slip tile.
@@ -155,11 +155,12 @@ const frost: Relief = (_u, _v, grit) =>
   [224 + 8 * grit, 236 + 8 * grit, 238 + 8 * grit, 0.13 * grit, 0.95 + 0.09 * grit]
 
 const turf: Relief = (u, v, grit) => {
-  const nap = noise(u, v, 6, 4)
-  const blade = noise(u + 0.018 * noise(u, v, 18, 22), v, 182, 53)
-  const tip = noise(u - v, v, 123, 92)
-  const tint = 19 * nap + 54 * blade + 31 * tip + 22 * grit
-  return [83 + tint, 118 + tint, 54 + tint * 0.65, 3.2 * blade + 1.8 * tip + grit, 0.96 - 0.08 * blade]
+  const macro = noise(u, v, 2, 2)
+  const nap = noise(u + 0.08 * macro, v - 0.06 * macro, 5, 4)
+  const blade = noise(u + 0.022 * noise(u, v, 14, 19), v, 168, 61)
+  const tip = noise(u - v, v, 117, 89)
+  const tint = 14 * macro + 15 * nap + 42 * blade + 24 * tip + 18 * grit
+  return [84 + tint, 117 + tint, 55 + tint * 0.66, 2.8 * blade + 1.5 * tip + grit, 0.95 - 0.07 * blade]
 }
 
 const palette = {

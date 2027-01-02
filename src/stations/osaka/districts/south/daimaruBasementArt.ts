@@ -1928,17 +1928,32 @@ function buildB1CeilingsAndFloorInlays(main: Batch, detail: Batch) {
   )
   const bandExclusions: readonly Bounds2D[] = [westUpClear, chandelierZone]
   for (let z = 68.5; z <= 116.5; z += 4.0) {
-    // Dark charcoal-slate recessed soffit band (strictly clipped outside escalator well & chandelier plaza)
-    for (const r of subtractRects([{ x0: -50.2, x1: -18.2, z0: z - 0.75, z1: z + 0.75 }], bandExclusions)) {
-      main.block((r.x0 + r.x1) / 2, ceilY - 0.08, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.14, r.z1 - r.z0, 0xffffff, mats.gochiparaCharcoalSoffit)
+    // Gochipara multi-tier dark-grey mirror-trimmed stepped architectural beams
+    // (strictly disjoint Y & Z tiers, clipped cleanly outside escalator well & chandelier plaza)
+    for (const r of subtractRects([{ x0: -50.2, x1: -18.2, z0: z - 0.82, z1: z + 0.82 }], bandExclusions)) {
+      const rw = r.x1 - r.x0
+      const rd = r.z1 - r.z0
+      const rcx = (r.x0 + r.x1) / 2
+      const rcz = (r.z0 + r.z1) / 2
+      // Upper stepped charcoal-slate coffer base (y ∈ [ceilY - 0.095, ceilY - 0.015])
+      main.block(rcx, ceilY - 0.055, rcz, rw, 0.08, rd, 0xffffff, mats.gochiparaCharcoalSoffit)
+      // Lower narrower stepped dark-grey beam rib + flanking specular Refex mirror edge trim
+      if (rd > 0.72) {
+        main.block(rcx, ceilY - 0.145, rcz, rw, 0.08, rd - 0.36, 0x33373d, mats.gochiparaCharcoalSoffit)
+        for (const s of [-1, 1]) {
+          const trimZ = rcz + s * (rd / 2 - 0.135)
+          main.block(rcx, ceilY - 0.145, trimZ, rw, 0.064, 0.05, 0xffffff, mats.gochiparaRefexMirror)
+          detail.block(rcx, ceilY - 0.102, rcz + s * (rd / 2 - 0.065), rw - 0.12, 0.012, 0.024, 0xffe8c2, glow)
+        }
+      }
       for (let x = Math.ceil((r.x0 + 1.2) / 4.6) * 4.6; x <= r.x1 - 1.2; x += 4.6) {
-        detail.dot(x, ceilY - 0.16, (r.z0 + r.z1) / 2, 0.16, 0.04, 0.16, 0xfff4dc, glow)
+        detail.dot(x, ceilY - 0.21, rcz, 0.16, 0.036, 0.16, 0xfff4dc, glow)
       }
     }
     // Flanking glossy silver Refex mirrored ceiling strip (strictly clipped outside escalator well & chandelier plaza)
-    const mz = z + 1.85
-    for (const r of subtractRects([{ x0: -50.2, x1: -18.2, z0: mz - 0.9, z1: mz + 0.9 }], bandExclusions)) {
-      main.block((r.x0 + r.x1) / 2, ceilY - 0.03, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.04, r.z1 - r.z0, 0xffffff, mats.gochiparaRefexMirror)
+    const mz = z + 1.92
+    for (const r of subtractRects([{ x0: -50.2, x1: -18.2, z0: mz - 0.86, z1: mz + 0.86 }], bandExclusions)) {
+      main.block((r.x0 + r.x1) / 2, ceilY - 0.032, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.04, r.z1 - r.z0, 0xffffff, mats.gochiparaRefexMirror)
     }
   }
 
@@ -2008,14 +2023,20 @@ function buildB1CeilingsAndFloorInlays(main: Batch, detail: Batch) {
     for (const r of stripRects) {
       main.block((r.x0 + r.x1) / 2, ceilY + 0.04, (r.z0 + r.z1) / 2, r.x1 - r.x0, 0.08, r.z1 - r.z0, 0xf2eee6, pbr.matteWhiteCeiling)
     }
-    // Warm recessed ceiling downlights + dark charcoal recessed tray accent
+    // Warm recessed ceiling downlights + Gochipara dark-grey mirror-trimmed stepped beam accent
     const zm = (z0 + z1) / 2
     if ((zm < 85.4 || zm > 90.4) && (zm + 0.7 < steps71.z0 || zm - 0.7 > steps71.z1)) {
       const trayX1 = Math.min(xMax - 1.2, 22.0)
       if (trayX1 > 12.6) {
-        detail.block((12.0 + trayX1) / 2, ceilY - 0.03, zm, trayX1 - 12.0, 0.05, 1.4, 0xffffff, mats.gochiparaCharcoalSoffit)
+        const tw = trayX1 - 12.0
+        const tcx = (12.0 + trayX1) / 2
+        detail.block(tcx, ceilY - 0.038, zm, tw, 0.048, 1.44, 0xffffff, mats.gochiparaCharcoalSoffit)
+        detail.block(tcx, ceilY - 0.098, zm, tw, 0.052, 1.06, 0x33373d, mats.gochiparaCharcoalSoffit)
+        for (const s of [-1, 1]) {
+          detail.block(tcx, ceilY - 0.098, zm + s * 0.57, tw, 0.042, 0.044, 0xffffff, mats.gochiparaRefexMirror)
+        }
         for (let lx = 13.0; lx <= trayX1 - 0.6; lx += 3.4) {
-          detail.dot(lx, ceilY - 0.065, zm, 0.16, 0.03, 0.16, 0xffe8c2, glow)
+          detail.dot(lx, ceilY - 0.142, zm, 0.16, 0.028, 0.16, 0xffe8c2, glow)
         }
       }
     }
@@ -2164,8 +2185,8 @@ function buildB1WestSweetsFixtures(main: Batch, detail: Batch, b1Atlas: OscSignA
       detail.block(cx, canY - 0.36, cz, 3.3, 0.03, 0.24, 0xfff4d8, glow)
       // Dried-flower botanical accents atop canopy
       for (const fx of [-1.1, 0, 1.1]) {
-        detail.block(cx + fx, canY + 0.44, cz, 0.62, 0.18, 0.22, 0xb8d4de, pbr.clearGlass)
-        detail.dot(cx + fx, canY + 0.46, cz, 0.36, 0.14, 0.14, 0xd8a862)
+        detail.block(cx + fx, canY + 0.44, cz, 0.62, 0.18, 0.22, 0xb4c4ca, pbr.clearGlass)
+        detail.dot(cx + fx, canY + 0.46, cz, 0.36, 0.14, 0.14, 0xd8a862, pbr.champagneLimestone)
       }
       b1Atlas.stamp(`b1-${f.id}`, cx, canY, cz + 0.205, 0)
       b1Atlas.stamp(`b1-${f.id}`, cx, canY, cz - 0.205, pi)

@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { contact, glow, moduleCanvas, random, solid, steel, warm } from '../../../../core/art.ts'
 import { signMaterial } from '../../signage/index.ts'
+import { archPlasterMat } from '../../station/plenumKit.ts'
 import { Shop, pi, plaque, print, side, windowGlass, wood, type Print } from '../interiors/interiorArt.ts'
 import { lucuaBays } from './lucuaLayout.ts'
 
@@ -62,13 +63,14 @@ function lettering({ name, kind }: Bay) {
 // Local +Z looks out of a window. A single pane keeps the recessed
 // merchandise legible even when the visitor looks along an entire run.
 function windowFrame(b: Shop, w: number, face: Print, colour: number, trim: number) {
+  const plaster = archPlasterMat()
   // Lap the return under the front rail rather than double up the
   // horizontal faces where the two cornices meet.
   const lap = Math.abs(b.yaw) === side ? 0.008 : 0
-  b.block(0, 3.373, -0.228, w, 1.055 - lap, 0.351, colour)
+  b.block(0, 3.373, -0.228, w, 1.055 - lap, 0.351, colour, plaster)
   b.block(0, 2.849, -0.178, w - 0.018, 0.047 - lap, 0.297, trim, steel)
   b.block(0, 0.081, -0.124, w, 0.153 - lap, 0.163, trim, steel)
-  b.block(0, 0.168, -0.113, w - 0.08, 0.022 - lap, 0.122, colour)
+  b.block(0, 0.168, -0.113, w - 0.08, 0.022 - lap, 0.122, colour, plaster)
   b.wall(0, 1.494, -0.131, w - 0.106, 2.69, 0, windowGlass, 0xdbebed)
   const n = Math.ceil(w / 2.58)
   for (let i = 0; i <= n; i++) {
@@ -89,15 +91,16 @@ function windowFrame(b: Shop, w: number, face: Print, colour: number, trim: numb
 }
 
 function shell(b: Shop, bay: Bay, face: Print, colour: number, trim: number) {
+  const plaster = archPlasterMat()
   const { x0, x1, z0, z1, island, kind } = bay
   const w = x1 - x0,
     d = z1 - z0
   b.block(0, 0.052, -d / 2, w - 0.105, 0.093, d - 0.136, kind === 'fashion' ? 0xd7ae80 : 0xded6cb, wood)
-  b.block(0, 3.819, -d / 2, w - 0.098, 0.169, d - 0.16, 0xdad4c7)
-  if (!island) b.block(0, 1.926, -d + 0.08, w - 0.02, 3.832, 0.146, colour)
+  b.block(0, 3.819, -d / 2, w - 0.098, 0.169, d - 0.16, 0xdad4c7, plaster)
+  if (!island) b.block(0, 1.926, -d + 0.08, w - 0.02, 3.832, 0.146, colour, plaster)
   for (const s of [-1, 1]) {
     const connected = lucuaBays.some((q) => q.z0 === z0 && (s < 0 ? q.x1 === x0 : q.x0 === x1))
-    if (connected) b.block(s * (w / 2 - 0.061), 1.95, -d / 2, 0.119, 3.897, d - 0.147, colour)
+    if (connected) b.block(s * (w / 2 - 0.061), 1.95, -d / 2, 0.119, 3.897, d - 0.147, colour, plaster)
     else windowFrame(b.at({ x: (s * w) / 2, z: -d / 2, yaw: s * side }), d - 0.11, face, colour, trim)
   }
   const n = Math.ceil(w / 1.76)
@@ -191,7 +194,7 @@ function shelf(b: Shop, w: number, y: number, z: number, finish: number) {
 }
 
 function panel(b: Shop, w: number, finish: number) {
-  b.block(0, 1.501, -0.249, w - 0.011, 2.817, 0.072, finish)
+  b.block(0, 1.501, -0.249, w - 0.011, 2.817, 0.072, finish, archPlasterMat())
   b.light(0, 1.761, -0.201, w - 0.02, 2.248)
   b.block(0, 0.388, -0.065, w - 0.088, 0.579, 0.424, finish, wood)
   for (const s of [-1, 1]) b.block(s * (w / 2 - 0.027), 1.52, -0.015, 0.054, 2.821, 0.41, finish, wood)

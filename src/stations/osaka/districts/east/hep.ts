@@ -7,7 +7,6 @@ import {
   canvas,
   contact,
   dark,
-  glass,
   glow,
   label,
   random,
@@ -84,13 +83,13 @@ function cabins(parent: T.Group) {
   const window = new T.InstancedMesh(
     new RoundedBoxGeometry(2.11, 1.17, 1.83, 1, 0.13),
     new T.MeshStandardMaterial({
-      color: 0x9ab8c8,
-      emissive: 0x273b52,
-      metalness: 0.36,
-      roughness: 0.09,
+      color: ARCH_GLASS_COLOR,
+      emissive: 0x222c36,
+      metalness: 0.3,
+      roughness: 0.1,
       transparent: true,
       depthWrite: false,
-      opacity: 0.62,
+      opacity: 0.56,
     }),
     count,
   )
@@ -453,7 +452,7 @@ function mall(b: Batch, near: Batch, mens: boolean) {
         const u = ((j + 0.5) / bays - 0.5) * w
         const display = (j + index * 2 + (x < site.x ? 1 : 0)) % displays.length
         image(near, u, 2.32, 0.06, w / bays, 4.52, displays[display])
-        strip(u, 2.25, 0.55, w / bays, 4.51, 0.04, 0xafced8, glass, near)
+        strip(u, 2.25, 0.55, w / bays, 4.51, 0.04, ARCH_GLASS_COLOR, archGlass(), near)
         strip(u - w / bays / 2, 2.36, 0.39, 0.31, 4.68, 0.76, silver, steel, near)
         strip(u, 0.15, 0.47, w / bays, 0.3, 0.46, 0x695f55, steel, near)
         strip(u, 0.31, 0.48, w / bays - 0.21, 0.025, 0.38, warm, glow, near)
