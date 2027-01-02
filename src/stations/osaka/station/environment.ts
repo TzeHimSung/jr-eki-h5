@@ -39,7 +39,7 @@ import { hourglassPosts, lampPlanters, TOKI_Y, turfZones } from './tokiPlazaLayo
 import { laboPiers, UMEKITA_B1_Y } from './umekitaLaboLayout.ts'
 import { fountainBoySpec } from './westGateLayout.ts'
 import { linkHall, liftWall, westBank } from './westTransferLayout.ts'
-import { canvas, random } from '../../../core/art.ts'
+import { canvas, floorLighting, random } from '../../../core/art.ts'
 
 function bakeFloor(y: number, bounds: T.Box3) {
   // Preserve the city-wide texel grid and its first four mip levels. Only
@@ -817,6 +817,10 @@ export function ground(scene: T.Scene, stone: T.MeshStandardMaterial, viewport?:
       geo.computeBoundingBox()
       const lights = bakeFloor(y, geo.boundingBox!)
       floor.userData.bake = lights.texture
+      floorLighting.set(m, {
+        spill: lights.texture, transform: lights.transform,
+        inlay: y === 6 ? [-3.75, -94.2, 23.9, -111.2, -80] : undefined,
+      })
       m.customProgramCacheKey = () => floorProgramCacheKey(y)
       // The linear RGBA16F target has a spare alpha channel. A negative value
       // marks polished stone only; ordinary coverage and additive lights cannot
@@ -1041,6 +1045,7 @@ export function light(scene: T.Scene, viewport?: RenderSettings, bakedKey?: read
     }),
   )
   sky.userData.cameraIgnore = true
+  sky.material.userData.nightSky = true
   sky.renderOrder = -20
   sky.frustumCulled = false
   scene.add(sky)

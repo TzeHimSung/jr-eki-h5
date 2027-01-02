@@ -15,13 +15,15 @@ import { projectedMip } from '../../src/core/runtime/textureDensity.ts'
 
 test('only FSR 3.1 upscaling scales below the requested pixel budget; legacy quality migrates to fsr', () => {
   const size = { width: 3840, height: 2160 }
-  for (const mode of [undefined, 'gl', 'native', 'dlss', 'xess', 'unknown']) {
+  for (const mode of [undefined, 'gl', 'scene', 'native', 'dlss', 'xess', 'unknown']) {
     const plan = renderPlan(size, mode, true)
     assert.equal(plan.width, size.width)
     assert.equal(plan.height, size.height)
     assert.equal(plan.fsr, false)
-    assert.equal(plan.gpu, mode === 'native')
+    assert.equal(plan.gpu, mode === 'native' || mode === 'scene')
   }
+  assert.equal(normalizePresentation('scene'), 'scene')
+  assert.deepEqual(renderPlan(size, 'scene', false), { ...size, fsr: false, gpu: false, ratio: 1 })
   assert.equal(normalizePresentation('quality'), 'fsr')
   assert.equal(normalizePresentation('fsr'), 'fsr')
   assert.equal(normalizePresentation('native'), 'native')

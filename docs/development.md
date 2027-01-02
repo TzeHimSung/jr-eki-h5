@@ -183,6 +183,24 @@ npm run survey -- atrium bridge bridge-esc-3f platform-8-rope
 - [运行时](../src/core/bakedLight.ts)在第一次着色器预热前加载并校验 gzip 文件。部署时原样分发 `.gi`，不要将内部压缩标记为 HTTP `Content-Encoding`。文件缺失、损坏或纹理上限不足时保留实时投影。在接收阴影的不透明标准材质中，按世界坐标查询高度并过滤四个深度比较结果，单独加入漫反射间接光。原有接触阴影、环境光遮蔽、反射和 SSGI 开关仍有效。退出时恢复原有材质回调并释放三张贴图。
 - [WebGL 像素测试](../tests/e2e/baked-light.mjs)只在离线场景放一面红墙，检查投影、红色反弹、楼层隔离和退出恢复。4K 巡检输出分别在 `.cache/survey-baked/` 和 `.cache/survey/`。对比时保持分辨率、人群距离、相机与后处理一致。
 
+## 实时 WebGPU 场景
+
+选站页选择「WebGPU · 原生场景 + 烘焙 GI（实验）」。大阪站加载同一份 `lighting.gi`，改动烘焙输入后执行 `npm run bake`。旧的 `native` 和 `fsr` 路径保持独立。需要支持 BC 压缩纹理、非零间接实例偏移和足够存储缓冲区的 WebGPU 设备。仍通过 WebGL 2 初始化 Three 资源、检测 KTX2 支持并提供备用渲染。设备不可用时直接用 WebGL 2。若显示画布已由 WebGPU 接管而图集或场景初始化失败，使用 WebGL 2 绘制并由 WebGPU 呈现。运行中设备丢失沿用原有退出与重试流程。
+
+[实时渲染器](../src/core/runtime/gpuScene.ts) 读取已更新的相机、层、场景层级与动画。共享几何和静态实例驻留在 GPU，列车复用车厢姿态表，人物复用骨架、表情和步态数据。最远层行人根据位置与朝向重建低模，保留原有距离设置。主视锥筛选之后，符合条件的不透明实例批次由 [可见性通道](../src/core/runtime/gpuVisibility.ts) 先绘制大实心盒，逐级取反向深度最小值，按包围盒筛选并稳定压缩索引，再调用 `drawIndexedIndirect`。精细档对预绘的四个深度样本全部取最小值，流畅档使用单样本。在独立深度上重新绘制完整颜色，透明批次按渲染顺序和距离排序。静态标牌通过可见性和版本号按需上传，超过软预算时回收冷纹理。切换视角和新区域仍可能产生上传停顿。
+
+此路径没有逐帧拷贝 WebGL 场景图像。原生场景使用烘焙 GI、静态阴影、环境贴图与局部灯光。玻璃、部分定制材质和反射为近似实现，暂未移植平面反射、SSGI 和动态探针。调试时 `walk.inspect()` 返回实际 WebGPU 中间行读数，`pipeline.webgpu.handoffs` 应为零。三角形统计含深度预绘与着色，间接实例数量使用最近完成的异步回读。提交间隔包含设备排队与 CPU 工作，不能当作显示器帧率或纯 GPU 用时。
+
+```sh
+npm run build
+npm run webgpu:scene
+npm run webgpu:scene -- --gl
+npm run webgpu:scene -- --edge --4k --smoke --reenter
+npm run survey -- --station osaka --scene atrium bridge bridge-esc-3f platform-8-rope
+```
+
+前两轮漫游均通过选站、搜索和导航实走，记录在 `.cache/native/`。短测验证切换分辨率、退站和光照文件损坏。以下独立回放仅测静态子集。
+
 ## WebGPU 静态不透明场景回放
 
 [采集脚本](../tools/webgpu/capture.mjs)单独构建诊断版，从选站页勾选烘焙光照，进入中庭广场、搜索连络桥口、按导航行走并退站。每隔约 1.5 秒采样，核对提交面数与调用数。[打包脚本](../tools/webgpu/pack.mjs)解码游戏使用的同一份光照图集，记录 SHA-256 并保存回放输入。改动布局后先运行 `npm run bake`，只改灯光时运行 `npm run bake:gi`，然后重新采集。使用仓库自带图集可以直接执行以下命令。
@@ -218,7 +236,7 @@ npm run webgpu:replay -- --station osaka --edge --4k
 
 ### WebGPU 输出与 AMD FSR 3.1 Upscaler
 
-设备线程在拿到显示画布上下文前探测 WebGPU。呈现模式收敛为 `gl`（WebGL 2）、`native`（WebGPU · 原生）与 `fsr`（WebGPU · AMD FSR 3.1）；旧本地存档中的 `quality` 自动迁移至 `fsr`，旧 FSR 1 `ultra` 档位迁移至 `quality`。
+设备线程在拿到显示画布上下文前探测 WebGPU。可选模式有 `gl`（WebGL 2）、`native`（WebGPU · 原生）、`scene`（原生场景实验）与 `fsr`（WebGPU · AMD FSR 3.1）；旧本地存档中的 `quality` 自动迁移至 `fsr`，旧 FSR 1 `ultra` 档位迁移至 `quality`。
 
 **WebGPU · 原生（`native`）。** WebGL 2 保持原有 4× MSAA（精细档）或 FXAA（流畅档）与 ACES Filmic + sRGB 输出，经不透明预乘 `copyExternalImageToTexture` 由 WebGPU 单遍直出，无投影抖动、运动矢量或时域历史开销。
 

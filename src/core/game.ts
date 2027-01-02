@@ -51,7 +51,7 @@ export async function startGame(visit: Visit, station: StationScene) {
     stats = false,
     redraw = false
   const display: RenderSettings = { width: 1, height: 1, fast: false, presentation }
-  if (visit.station.bakedLighting && el<HTMLInputElement>('baked-lighting').checked)
+  if (visit.station.bakedLighting && (presentation === 'scene' || el<HTMLInputElement>('baked-lighting').checked))
     display.bakedLighting = new URL(visit.station.bakedLighting, document.baseURI).href
   const fsr = el('fsr-controls')
   const syncFsr = fsrControls(fsr, display, signal, () => {
@@ -618,13 +618,20 @@ export async function startGame(visit: Visit, station: StationScene) {
   render(0)
   await graphics.first
   fsr.hidden = graphics.stats.presentation !== 'fsr'
+  for (const id of ['probe', 'ssgi']) {
+    const control = el<HTMLSelectElement>(id)
+    control.disabled = graphics.stats.presentation === 'scene'
+    if (control.disabled) control.value = 'off'
+  }
   const presenter = el('current-presenter')
   if (presentation !== 'gl' && graphics.stats.presentation === 'gl') {
     presenter.setAttribute('data-i18n', 'gpuUnavailable')
     presenter.textContent = t('gpuUnavailable')
-  } else if (presentation === 'gl') presenter.textContent = 'WebGL 2'
-  else {
-    const key = presentation === 'fsr' ? 'fsrGpu' : 'nativeGpu'
+  } else if (presentation === 'gl') {
+    presenter.removeAttribute('data-i18n')
+    presenter.textContent = 'WebGL 2'
+  } else {
+    const key = graphics.stats.presentation === 'scene' ? 'sceneGpu' : presentation === 'fsr' ? 'fsrGpu' : 'nativeGpu'
     presenter.setAttribute('data-i18n', key)
     presenter.textContent = t(key)
   }

@@ -180,6 +180,7 @@ function uniform(chest: T.Bone, food: boolean, style: number) {
 
 function winterMaterial(template: T.MeshStandardMaterial, tint: number, fabric: number) {
   const m = template.clone()
+  m.userData.cloth = { tint: new T.Color(tint).toArray(), fabric }
   m.onBeforeCompile = (shader) => {
     shader.uniforms.outerwear = { value: new T.Color(tint) }
     shader.uniforms.fabric = { value: fabric }
@@ -414,7 +415,7 @@ export function crowds(
   scene: T.Scene,
   templates: Awaited<ReturnType<ReturnType<typeof peopleLoader>>>[],
   source: WalkMap | Costume[],
-  gpu?: { renderer: T.WebGLRenderer; signal: AbortSignal },
+  gpu?: { renderer: T.WebGLRenderer; signal: AbortSignal; meshDistance?: boolean },
 ) {
   // Geometry-only tests can run the same producers synchronously.
   const local = Array.isArray(source) ? undefined : pedestrians(source)
@@ -438,6 +439,7 @@ export function crowds(
       gpu.signal,
       templates.map((t) => t.parts[0]),
       population,
+      gpu.meshDistance,
     )
   const active = new Map<number, Person>()
   const pool = new Map<number, Person[]>()

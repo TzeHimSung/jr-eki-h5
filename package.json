@@ -7,6 +7,7 @@
     "bake": "node --experimental-strip-types tools/bake.mjs",
     "bake:gi": "node --experimental-strip-types tools/bakeLight.mjs",
     "webgpu:prepare": "node tools/webgpu/prepare.mjs",
+    "webgpu:scene": "node tools/webgpu/scene.mjs",
     "webgpu:replay": "node tools/webgpu/run.mjs",
     "routes": "node --experimental-strip-types tools/routes.mjs --geometry",
     "grid": "node --experimental-strip-types tools/routes.mjs --grid",

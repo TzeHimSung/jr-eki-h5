@@ -135,7 +135,7 @@ function install(data: ReturnType<typeof decodeLight>, signal: AbortSignal) {
       })
     })
   }
-  return { key: header.key, bind, stats: () => ({ pages: layout.count, bytes: layout.bytes, materials: restore.size }) }
+  return { data, key: header.key, bind, stats: () => ({ pages: layout.count, bytes: layout.bytes, materials: restore.size }) }
 }
 
 export async function loadBakedLight(url: string, signal: AbortSignal, limit: number) {

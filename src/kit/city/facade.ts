@@ -49,6 +49,7 @@ export function evalFrontage(
 export function facade(atlas: T.Texture | null) {
   return new T.ShaderMaterial({
     side: T.DoubleSide,
+    userData: { nightFacade: true },
     uniforms: { atlas: { value: atlas } },
     defines: atlas ? { ...styles, SURVEY_IMAGE: 1 } : { ...styles },
     vertexShader: `

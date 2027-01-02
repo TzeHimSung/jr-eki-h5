@@ -247,28 +247,30 @@ export function crowdBatches(
   signal: AbortSignal,
   parts: Part[],
   population: number[],
+  meshDistance = false,
 ) {
   const motion = motionSource(scene)
   const poses = bakeStride()
   const { data: palette, width, height } = poses.image
   const total = population.reduce((a, b) => a + b, 0)
-  const atlas = silhouettes(renderer, parts[0], poses)
+  const atlas = meshDistance ? undefined : silhouettes(renderer, parts[0], poses)
   signal.addEventListener(
     'abort',
     () => {
       poses.dispose()
-      atlas.dispose()
+      atlas?.dispose()
     },
     { once: true },
   )
   const medium = parts.map((part, i) => bodyBatch(part, 2000, population[i], poses))
   const low = parts.map((part, i) => bodyBatch(part, 480, population[i], poses))
-  const cards = distantBatch(atlas.texture, total)
+  const cards = atlas && distantBatch(atlas.texture, total)
   const ground = new T.PlaneGeometry(1.26, 1.75).rotateX(-Math.PI / 2)
   const contact = instances(ground, shadow, total, 'crowd-contacts')
   const meshes = [...medium, ...low].map((b) => b.mesh)
   if (motion) for (const mesh of meshes) motion.prepareCrowd(mesh.geometry, mesh.instanceMatrix.count)
-  meshes.push(cards.mesh, contact)
+  if(cards)meshes.push(cards.mesh)
+  meshes.push(contact)
   const uploads = meshes.map(prepareUpload)
   scene.add(...meshes)
   return {
@@ -287,13 +289,15 @@ export function crowdBatches(
       offset: number,
     ) {
       const frame = walking ? Math.floor(((cycle / tau) % 1) * frames) : frames
-      if (tier === 3) {
+      if (tier === 3 && cards) {
         cards.put(a, look, frame, eye)
         motion?.rigid(look, cards.mesh.geometry, matrix)
       } else {
         const batch = tier === 1 ? medium : low
         const body = batch[look.profile]
-        body.put(a, look, frame, data, offset)
+        // The furthest tier has no transform in the frame packet. Build it
+        // from the agent when the scene uses mesh LOD instead of GL cards.
+        body.put(a, look, frame, tier === 3 ? undefined : data, offset)
         motion?.crowd(look, body.mesh.geometry, matrix, frame)
         matrix.makeRotationY(a.yaw).setPosition(a.x, a.y + 0.026, a.z)
         contact.setMatrixAt(contact.count++, matrix)
