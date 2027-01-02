@@ -81,7 +81,7 @@ export async function createDevice<
       ? await openPresentation(canvas, scene, requested, signal, (error) => report({ kind: 'error', error }))
       : undefined
   signal.throwIfAborted()
-  const activeMode: Presentation = output ? requested : 'gl'
+  let activeMode: Presentation = output ? requested : 'gl'
   const isFsr = activeMode === 'fsr'
   const surface = output?.scene ?? canvas
   let plan = renderPlan(display, activeMode, !!output)
@@ -132,7 +132,7 @@ export async function createDevice<
   )
   signal.throwIfAborted()
   restoreModuleCanvases()
-  image = film(renderer, scene, cam, signal, activeMode)
+  image = film(renderer, scene, cam, signal, activeMode === 'scene' ? 'native' : activeMode)
   const urls = new Map<string, string>()
   if (typeof document === 'undefined') {
     for (const [name, blob] of files) urls.set(name, URL.createObjectURL(blob))
@@ -145,7 +145,11 @@ export async function createDevice<
   }
   signal.addEventListener('abort', revoke, { once: true })
   const boardChannel = (boot.boards as BoardChannel<TFace> | undefined) ?? hooks.createBoardWorker?.() ?? null
-  const boards = boardQueue<TFace>(signal, (map) => renderer.initTexture(map), boardChannel)
+  let native: Awaited<ReturnType<typeof import('./gpuScene.ts').openScene>> | undefined
+  let inspected: Promise<void> | undefined
+  const boards = boardQueue<TFace>(signal, (map) => {
+    if (!native) renderer.initTexture(map)
+  }, boardChannel)
   const model = peopleLoader(textures)
   const [traveller, others, { animate, baked }] = await loadTogether([
     model('traveller'),
@@ -166,7 +170,7 @@ export async function createDevice<
         district,
         enqueueShaders() {
           baked?.bind(scene)
-          image!.enqueue()
+          if (activeMode !== 'scene') image!.enqueue()
         },
         boards: boards.request,
       })
@@ -177,7 +181,7 @@ export async function createDevice<
   revoke()
   signal.throwIfAborted()
   baked?.bind(scene)
-  image.enqueue()
+  if (activeMode !== 'scene') image.enqueue()
   prepareDepth(scene, cam)
   scene.updateMatrixWorld(true)
   const cast = cameraClip(scene),
@@ -186,7 +190,11 @@ export async function createDevice<
   const actorStart = scene.children.length
   const hero = traveller(true)
   scene.add(hero.root)
-  const walkers = crowds(scene, others, looks, { renderer, signal })
+  const walkers = crowds(scene, others, looks, {
+    renderer,
+    signal,
+    meshDistance: activeMode === 'scene' && !!baked && cam.reversedDepth,
+  })
   baked?.bind(scene)
   const drawTrail = trail(scene)
   const actors = scene.children.slice(actorStart)
@@ -204,7 +212,23 @@ export async function createDevice<
   scene.updateMatrixWorld(true)
   scene.matrixWorldAutoUpdate = false
   prepareStationMatrices(scene)
-  prepareGlass(scene, glass)
+  if (activeMode === 'scene') {
+    if (output?.target && baked && cam.reversedDepth) {
+      try {
+        const { openScene } = await import('./gpuScene.ts')
+        signal.throwIfAborted()
+        native = await openScene(output.target, scene, baked.data, walkers.poseTexture)
+      } catch (error) {
+        signal.throwIfAborted()
+        console.warn('Scene pipeline unavailable', error)
+      }
+    }
+    if (!native) {
+      activeMode = 'native'
+      image.enqueue()
+    }
+  }
+  if (!native) prepareGlass(scene, glass)
   const details: T.Mesh[] = []
   const stream = textureStream(renderer, signal)
   const cutouts = new Set<T.CanvasTexture>()
@@ -254,7 +278,7 @@ export async function createDevice<
     if (obj instanceof T.InstancedMesh) tightenBatchBounds(obj)
     if (obj instanceof T.Mesh && obj.userData.drawDistance !== undefined) details.push(obj)
   })
-  const batches = viewBatches(scene, [solid, steel, glow])
+  const batches = native ? undefined : viewBatches(scene, [solid, steel, glow])
   const updateDetails = detailVisibility(details)
   const shadowsChanged = shadowChanges(scene, cam, hero.root)
   const aim = new T.Vector3(),
@@ -287,16 +311,22 @@ export async function createDevice<
     const direction = cam.quaternion.clone()
     const y = new T.Vector3(0, 1, 0)
     const rotation = new T.Quaternion()
-    for (const map of cutouts) stream.prime(map)
+    if (!native) for (const map of cutouts) stream.prime(map)
     cutouts.clear()
     let fadeReady = false
-    const warmLayout = resizeSurface(320, 180)
+    const warmLayout = native ? undefined : resizeSurface(320, 180)
     for (const i of [3, 2, 4, 1, 5]) {
       cam.quaternion.copy(direction).premultiply(rotation.setFromAxisAngle(y, (i * Math.PI) / 3))
       walkers.present(frame.data, frame.count, frame.p, cam, 0, frame.time)
       const fade = !fadeReady && walkers.warmFade()
       if (fade) fadeReady = true
       scene.updateMatrixWorld()
+      if (native) {
+        native.render(cam, 320, 180, display.fast, false)
+        await output!.ready()
+        signal.throwIfAborted()
+        continue
+      }
       if (i === 3 || fade) {
         image!.enqueue()
         await image!.ready()
@@ -305,8 +335,9 @@ export async function createDevice<
       renderer.shadowMap.needsUpdate = !baked
       image!.render(display.fast, reflectiveFloor, false, 0, 320, 180, warmLayout)
     }
-    stream.prepareSigns(frame.p)
     cam.quaternion.copy(direction)
+    if (native) return
+    stream.prepareSigns(frame.p)
     resizeSurface(plan.width, plan.height)
   }
 
@@ -319,10 +350,10 @@ export async function createDevice<
     const row = new Uint8Array(bw * 4)
     // Sample mid-row of Tile 0 (top tile in vertical layout) so color coverage is meaningful.
     const sampleY = isFsr && bh === h * 3 ? Math.floor(bh - h / 2) : Math.floor(bh / 2)
-    gl.readPixels(0, sampleY, bw, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
-    const colors = new Set(new Uint32Array(row.buffer)).size
+    if (!native) gl.readPixels(0, sampleY, bw, 1, gl.RGBA, gl.UNSIGNED_BYTE, row)
+    const colors = native?.stats.visibility.colors ?? new Set(new Uint32Array(row.buffer)).size
     const attributes = gl.getContextAttributes()
-    const extra = hooks.inspectStation?.(scene, gl, { w: bw, h: bh }) ?? {}
+    const extra = native ? {} : hooks.inspectStation?.(scene, gl, { w: bw, h: bh }) ?? {}
     const target = image!.reflectionTarget
     let hits = 0
     if (target) {
@@ -383,9 +414,9 @@ export async function createDevice<
         ...p,
         output: [canvas.width, canvas.height],
         handoffCanvas: isFsr ? [bw, bh] : undefined,
-        webgpu: output?.stats,
+        webgpu: native ? { ...native.stats, handoffs: output?.stats.frames } : output?.stats,
         fsrInput: isFsr ? image!.fsrInput : undefined,
-        input: output && {
+        input: !native && output && {
           opaque: row.every((byte, i) => i % 4 !== 3 || byte === 255),
           premultiplied: attributes?.premultipliedAlpha,
           depthBuffer: attributes?.depth,
@@ -398,7 +429,7 @@ export async function createDevice<
       reflection: target && { width: target.width, height: target.height, hits },
       boards: boards.stats,
       streaming: stream.stats,
-      batching: batches.stats,
+      batching: batches?.stats,
       shaders: { ...image!.shaders, resident: renderer.info.programs?.length ?? 0 },
       lighting: { casters, shadowMap: shadow === 4096, receiver, pbr: surfaces.size, shadow, baked: baked?.stats() },
       layers: cam.layers.mask,
@@ -422,7 +453,7 @@ export async function createDevice<
   function paint(layout?: FsrHandoffLayout) {
     handoff = isFsr ? layout : undefined
     if (riding || !cam.layers.isEnabled(0)) scenePass()
-    else batches.render(scenePass)
+    else batches!.render(scenePass)
     if (isFsr) walkers.capturePoses(hero)
   }
 
@@ -435,7 +466,7 @@ export async function createDevice<
     Object.assign(display, frame.display)
     if (resized) {
       plan = renderPlan(display, activeMode, !!output)
-      if (!first) resizeSurface(plan.width, plan.height)
+      if (!first && !native) resizeSurface(plan.width, plan.height)
     }
     const { p, time } = frame
     if (cam.aspect !== frame.aspect || first) {
@@ -509,6 +540,11 @@ export async function createDevice<
     walkers.present(frame.data, frame.count, p, cam, 0, frame.time)
     scene.updateMatrixWorld()
     renderer.info.reset()
+    if (native) {
+      inspected = native.render(cam, plan.width, plan.height, fast, boot.debug && frame.inspect)
+      cam.updateMatrixWorld = original
+      return stale
+    }
     image!.probe.update(display.probe && !fast && !riding ? reflectiveFloor : null, p, actors, busy)
     renderer.shadowMap.needsUpdate = !baked && (shadowsChanged(frame.player, walkers.stats.near) || resetShadows)
     if (output) {
@@ -543,10 +579,10 @@ export async function createDevice<
       presentation: activeMode,
       width,
       height,
-      calls: renderer.info.render.calls,
-      triangles: renderer.info.render.triangles,
-      textures: renderer.info.memory.textures,
-      geometries: renderer.info.memory.geometries,
+      calls: native?.stats.calls ?? renderer.info.render.calls,
+      triangles: native?.stats.visibility.triangles ?? renderer.info.render.triangles,
+      textures: native ? native.stats.textures.resident : renderer.info.memory.textures,
+      geometries: native?.stats.geometries ?? renderer.info.memory.geometries,
       deviceStart: performance.timeOrigin + begin,
       deviceMs: now - begin,
       frameBytes: frame.player.byteLength + frame.data.byteLength + frame.cars.byteLength,
@@ -579,7 +615,8 @@ export async function createDevice<
       const faces = image!.probe.stats.faces
       const uploading = uploaded !== boards.stats.uploaded
       const stale = draw(data, uploading || performance.now() - begin > 7)
-      if (!first)
+      if (inspected) await inspected
+      if (!first && !native)
         stream.step(
           cam,
           data.p,

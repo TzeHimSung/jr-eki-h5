@@ -8,6 +8,8 @@ struct Tile { start:u32, count:u32, batch:u32, first:u32 }
 @group(0) @binding(5) var z16:texture_2d<f32>;
 @group(0) @binding(6) var z64:texture_2d<f32>;
 override occlusion:bool;
+override width:u32=0u;
+override height:u32=0u;
 // Reversed Z: the farthest covered pixel gives a conservative lower bound.
 fn blocked(z:texture_2d<f32>, a:vec2f,b:vec2f,sz:f32,nearest:f32)->bool {
  let lo=vec2i(a/sz);let hi=vec2i(b/sz);
@@ -22,7 +24,7 @@ fn hidden(q:vec4f,ext:vec4f)->bool {
  let wmin=q.w-ext.w;let wmax=q.w+ext.w;
  if(wmin<=0.066){return false;}
  let p=vec2f(q.x,-q.y);let l=p-ext.xy;let h=p+ext.xy;
- let s=vec2f(textureDimensions(z4))*2.;let mx=s*2.-1.;
+ let s=select(vec2f(textureDimensions(z4))*2.,vec2f(f32(width),f32(height))*.5,width>0u);let mx=s*2.-1.;
  let a=clamp(s*(1.+min(l/wmin,l/wmax))-1.,vec2f(0.),mx);
  let b=clamp(s*(1.+max(h/wmin,h/wmax))+1.,vec2f(0.),mx);
  let span=max(b.x-a.x,b.y-a.y);

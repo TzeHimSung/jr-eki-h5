@@ -1,4 +1,4 @@
-export type Presentation = 'gl' | 'native' | 'fsr'
+export type Presentation = 'gl' | 'native' | 'fsr' | 'scene'
 
 const fsrRatios = {
   native: 1.0,
@@ -11,7 +11,7 @@ export type FsrQuality = keyof typeof fsrRatios
 
 // Migrate retired 'quality' (legacy custom temporal) into FSR 3.1.
 export function normalizePresentation(value: unknown): Presentation {
-  if (value === 'native') return 'native'
+  if (value === 'scene' || value === 'native') return value
   if (value === 'fsr' || value === 'quality') return 'fsr'
   return 'gl'
 }
@@ -34,8 +34,8 @@ export function renderPlan(
   mode: string | undefined,
   available: boolean,
 ) {
-  const normalized = mode === 'native' || mode === 'fsr' || mode === 'quality' ? normalizePresentation(mode) : 'gl'
-  const gpu = available && (normalized === 'native' || normalized === 'fsr')
+  const normalized = normalizePresentation(mode)
+  const gpu = available && normalized !== 'gl'
   const fsr = gpu && normalized === 'fsr'
   const ratio = fsr ? fsrRatios[fsrQuality(preset)] : 1
   const scale = (n: number) => (ratio === 1 ? n : Math.max(1, Math.round(n / ratio)))

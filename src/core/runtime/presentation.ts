@@ -3,7 +3,12 @@ import { gpuFrameLimit } from '../frameQueue.ts'
 import type { Presentation } from '../renderPlan.ts'
 import { fsr3Pipelines, type Fsr3RenderArgs } from './fsr3/pipeline.ts'
 
-declare const GPUTextureUsage: { TEXTURE_BINDING: number; RENDER_ATTACHMENT: number; COPY_DST: number }
+declare const GPUTextureUsage: {
+  TEXTURE_BINDING: number
+  RENDER_ATTACHMENT: number
+  COPY_DST: number
+  COPY_SRC: number
+}
 
 type Surface = HTMLCanvasElement | OffscreenCanvas
 
@@ -114,7 +119,17 @@ export async function openPresentation(
   try {
     const adapter = await gpu.requestAdapter({ powerPreference: 'high-performance' })
     if (!adapter || adapter.info?.isFallbackAdapter || signal.aborted) return
-    device = await adapter.requestDevice()
+    const features: GPUFeatureName[] = ['indirect-first-instance', 'texture-compression-bc']
+    device = await adapter.requestDevice(
+      mode === 'scene'
+        ? {
+            requiredFeatures: features,
+            requiredLimits: {
+              maxStorageBufferBindingSize: Math.min(256 << 20, adapter.limits.maxStorageBufferBindingSize),
+            },
+          }
+        : {},
+    )
     const format = gpu.getPreferredCanvasFormat()
     const onFail = (error: unknown) => {
       if (!signal.aborted) fail(String(error))
@@ -126,7 +141,17 @@ export async function openPresentation(
     signal.throwIfAborted()
     const ctx = canvas.getContext('webgpu') as GPUCanvasContext | null
     if (!ctx) throw Error('No WebGPU canvas context')
-    ctx.configure({ device, format, alphaMode: 'opaque' })
+    ctx.configure({
+      device,
+      format,
+      alphaMode: 'opaque',
+      ...(mode === 'scene'
+        ? {
+            viewFormats: [(format + '-srgb') as GPUTextureFormat],
+            usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
+          }
+        : {}),
+    })
     const output = build(ctx, canvas)
     void device.lost.then(({ reason, message }) => {
       if (!signal.aborted && reason !== 'destroyed') fail('WebGPU device lost: ' + message)
@@ -135,7 +160,7 @@ export async function openPresentation(
       if (!signal.aborted) fail('WebGPU: ' + e.error.message)
     })
     signal.addEventListener('abort', output.dispose, { once: true })
-    return output
+    return { ...output, target: mode === 'scene' ? { device, canvas, ctx, format } : undefined }
   } catch (e) {
     device?.destroy()
     signal.throwIfAborted()

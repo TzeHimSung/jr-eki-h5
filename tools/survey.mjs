@@ -9,9 +9,10 @@ import { loadStationTools, parseStationArgs } from './stations.mjs'
 const { stationId, rest } = parseStationArgs()
 const adapter = await loadStationTools(stationId)
 const baseline = rest.includes('--baseline')
-const baked = rest.includes('--baked')
+const scene = rest.includes('--scene')
+const baked = scene || rest.includes('--baked')
 if (baked && !adapter.lightBake) throw Error(`No static lighting rig for ${stationId}`)
-const folder = (baseline ? '.cache/survey-before' : '.cache/survey') + (baked ? '-baked' : '')
+const folder = (baseline ? '.cache/survey-before' : '.cache/survey') + (scene ? '-scene' : baked ? '-baked' : '')
 const names = rest.filter((s) => !s.startsWith('--'))
 const selected = adapter.surveySpots.filter(([name]) => !names.length || names.includes(name))
 if (!selected.length) throw Error('No matching checkpoint')
@@ -31,9 +32,10 @@ try {
     })
     await page.goto(app.resolvedUrls.local[0] + '?test=1')
     await page.click('#menu-toggle')
+    if (scene) await page.selectOption('#menu-presentation', 'scene')
     if (!baseline) await page.selectOption('#menu-resolution', '2160p')
     await page.click(`[data-station=${stationId}]`)
-    if (baked) await page.check('#baked-lighting')
+    if (baked && !scene) await page.check('#baked-lighting')
     await page.click(`[data-map-station=${stationId}]`)
     await page.waitForFunction(
       () => !!window.walk || document.querySelector('#load-error')?.offsetWidth,
@@ -43,7 +45,8 @@ try {
     if (!(await page.evaluate(() => !!window.walk)))
       throw Error(errors.join('\n') || 'Could not load station ' + stationId)
     if (baked) {
-      const { lighting } = await page.evaluate(() => walk.inspect())
+      const { lighting, pipeline } = await page.evaluate(() => walk.inspect())
+      if (scene && pipeline.webgpu?.algorithm !== 'scene') throw Error('WebGPU scene fell back')
       if (!lighting.baked?.materials || lighting.shadow) throw Error('Static lighting was not installed')
       console.log('Baked lighting', lighting.baked)
     }

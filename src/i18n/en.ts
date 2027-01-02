@@ -90,6 +90,7 @@ export const en: typeof zh = {
   walkSettings: 'Walk Settings',
   presentation: 'Renderer',
   bakedLighting: 'Baked GI and static shadows',
+  sceneGpu: 'WebGPU · Scene + baked GI (experimental)',
   nativeGpu: 'WebGPU · Native',
   fsrGpu: 'WebGPU · AMD FSR 3.1',
   fsrQuality: 'FSR 3.1 preset',

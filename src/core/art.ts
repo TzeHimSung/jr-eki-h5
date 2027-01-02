@@ -24,6 +24,7 @@ export function applyInstancedWorldUv(m: T.MeshStandardMaterial, scale = 3.0, wo
   // Three already disables blending for opaque surfaces. Make that explicit
   // so it need not compile a separate OPAQUE variant just to force alpha to 1.
   if (!m.transparent && m.blending === T.NormalBlending) m.blending = T.NoBlending
+  m.userData.uvMeters = worldAligned ? -scale : scale
   m.customProgramCacheKey = () => 'instanced-world-uv'
   m.onBeforeCompile = (shader) => {
     shader.uniforms.uWorldUvScale = { value: scale }
@@ -64,6 +65,14 @@ export function applyInstancedWorldUv(m: T.MeshStandardMaterial, scale = 3.0, wo
   m.needsUpdate = true
   return m
 }
+
+// Keep auxiliary floor maps out of Material.userData. Three serializes that
+// object during clone(), and these textures already belong to the scene.
+export const floorLighting = new WeakMap<T.Material, {
+  spill: T.Texture
+  transform: T.Vector3
+  inlay?: readonly [number, number, number, number, number]
+}>()
 
 export const glow = new T.MeshBasicMaterial({ toneMapped: false, color: new T.Color(2.3, 2.3, 2.3) })
 export const glass = new T.MeshStandardMaterial({

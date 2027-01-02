@@ -1,4 +1,5 @@
 import * as T from 'three'
+import { rigidPalette } from '../../core/rigidPalette.ts'
 
 // One texel holds the yaw and X/Z offset for a whole rigid car. A single
 // palette per visit lets trains share materials and depth draws. Bake the slot
@@ -77,6 +78,7 @@ export function createGpuCarBatches(slots: number, carLength = 20) {
       mesh.material = variant
       mesh.customDepthMaterial = depth
       mesh.userData.vertexMotion = true
+      rigidPalette.set(mesh, pose)
       mesh.userData.shadowPose = shadowPose
       mesh.boundingSphere = new T.Sphere(new T.Vector3(), half + 4)
       mesh.intersectsFrustum = intersects

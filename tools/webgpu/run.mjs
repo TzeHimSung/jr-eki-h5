@@ -26,7 +26,9 @@ const server = createServer((req, res) => {
   }
   if (!/^\/(?:[a-z]+\.(?:wgsl|js)|pack\/[a-z0-9]+\.(?:json|bin))$/.test(req.url)) return res.writeHead(404).end()
   try {
-    res.end(readFileSync(resolve(req.url.startsWith('/pack/') ? '.' : source, '.' + req.url)))
+    const common = /^\/(atlas|cull|compact|depth|min|tone)\.wgsl$/.test(req.url)
+    const dir = common ? resolve(source, '../../src/core/runtime') : req.url.startsWith('/pack/') ? '.' : source
+    res.end(readFileSync(resolve(dir, '.' + req.url)))
   } catch {
     res.writeHead(404).end()
   }

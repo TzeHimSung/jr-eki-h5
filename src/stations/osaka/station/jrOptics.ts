@@ -54,6 +54,7 @@ export function washPier(b: Batch, x: number, y: number, z: number, yaw: number,
 // Face the viewer in view space without updating hundreds of sprites on the CPU.
 // Keep the fixture's depth, so beams, columns and passing trains occlude the glow.
 const flare = new T.ShaderMaterial({
+  userData: { radialFlare: true },
   ...additive,
   vertexShader: `
     varying vec2 offset;
